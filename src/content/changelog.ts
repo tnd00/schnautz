@@ -18,6 +18,7 @@ export const CHANGELOG: readonly Release[] = [
         h: 'Besser',
         items: [
           'Bei Durak steht „Passen“ rechts unter dem Daumen und „Nachlegen“ links.',
+          'Im Ergebnisblatt stehen die Texte rechts in allen Zeilen bündig, auch in deiner eigenen.',
           'Im hellen Design sind der Revanche-Hinweis, die Namen unter Audio-Reaktionen und die Schilder bei Würfen wieder lesbar.',
         ],
       },

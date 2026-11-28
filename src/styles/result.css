@@ -320,7 +320,8 @@
   }
 }
 
-/* Wurfziel-Punkt rechts (feedback.css) nicht über die Kernzahl legen */
-#overlay .paper.result.rs .row.rr[data-act='aim'] {
+/* Wurfziel-Punkt rechts (feedback.css) nicht über die Kernzahl legen. Alle Zeilen halten den Platz frei, auch die
+ * eigene ohne Punkt, sonst stehen die Texte rechts nicht bündig (User 28.11.2026) */
+#overlay .paper.result.rs .rows:has(.row[data-act='aim']) .row.rr {
   padding-right: 26px;
 }
