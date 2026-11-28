@@ -34,16 +34,19 @@ const ICON_LOCK = svg(
  * Doppelte Zeit gibt es nur in der Shithead-Tauschrunde und beim Ansehen zu Beginn jeder Cabo-Runde, bei Cabo dazu
  * etwas mehr für Fähigkeiten (src/game/clock.ts).
  */
+/** AFK (2.9): nach drei abgelaufenen Uhren hintereinander spielt die KI weiter, bis man wieder da ist */
+const AFK = 'Danach zieht die KI einmal für dich, nach drei verpassten Zügen am Stück, bis du wieder da bist';
+
 function turnSub(s: number, game: GameKind): string {
   if (!s) return 'Niemand wird gehetzt';
   switch (game) {
     case 'shithead':
-      return `Danach spielt die KI einmal für dich, in der Tauschrunde nach ${s * 2} s`;
+      return `${AFK}. In der Tauschrunde nach ${s * 2} s`;
     case 'cabo':
-      return `Danach spielt die KI einmal für dich, beim Ansehen nach ${s * 2} s, mit Fähigkeit ${CB_POWER_SECS} s später`;
+      return `${AFK}. Beim Ansehen nach ${s * 2} s, mit Fähigkeit ${CB_POWER_SECS} s später`;
     case 'schnautz':
     case 'durak':
-      return 'Danach spielt die KI einmal für dich';
+      return AFK;
     default:
       return unreachable(game);
   }

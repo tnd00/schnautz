@@ -1000,11 +1000,11 @@ body:not(.intable) .menu .t-only {
  * kein Etikett und er liegt nie auf Name oder Pille (Punkt 88). Farbe der Schrift der Pille, in beiden Looks lesbar */
 .opp .clk {
   position: absolute;
-  left: 7px;
-  right: 7px;
-  bottom: 1.5px;
-  height: 2px;
-  border-radius: 1px;
+  left: 4px;
+  right: 4px;
+  bottom: 1px;
+  height: 3px;
+  border-radius: 2px;
   overflow: hidden;
   background: color-mix(in srgb, currentColor 28%, transparent);
   /* Ein Pixel in der Farbe der Pille darüber trennt den Balken von Zahl und Zeichen */

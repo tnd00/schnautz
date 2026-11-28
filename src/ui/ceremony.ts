@@ -257,7 +257,9 @@ export function stopTableFx(): void {
  * Lobby, endet alles vom Tisch, auch ein Shithead-Ablauf, der die Lobby sonst bis zu seinem Ende zurückhielte.
  */
 export function ceremonyGuard(v: View): void {
-  if (v.phase === 'lobby' && App.view && App.view.phase !== 'lobby') stopTableFx();
+  // In die Lobby oder eine neue Partie („Neue Partie“, Revanche): Was von der alten noch läuft, hört sofort auf
+  const old = App.view;
+  if (old && old.phase !== 'lobby' && (v.phase === 'lobby' || v.games !== old.games)) stopTableFx();
   if (ZER.games < 0) return;
   if (v.game === ZER.game && v.phase === 'over' && v.games === ZER.games) return;
   ZER.gen++;

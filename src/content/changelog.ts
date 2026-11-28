@@ -29,7 +29,7 @@ export const CHANGELOG: readonly Release[] = [
           'Hat jemand die Karte bei Cabo gerade erst überdeckt, zählt dein Schnapp noch eine Sekunde lang.',
           'Legst du bei Cabo eine Karte mit Fähigkeit ab, bekommst du 10 Sekunden mehr für die Aktion.',
           'Die Cabo-KI schnappt gemächlicher und übersieht auch mal eine Karte.',
-          'Kannst du bei Durak nichts mehr nachlegen, erinnert dich der Knopf „Passen“ nach ein paar Sekunden. Das sieht nur du.',
+          'Kannst du bei Durak nichts mehr nachlegen, erinnert dich der Knopf „Passen“ nach ein paar Sekunden. Das siehst nur du.',
           'Trümpfe in deiner Hand tragen bei Durak einen feinen Streifen am oberen Rand. Über und unter den Karten in der Tischmitte ist gleich viel Luft.',
           'Brichst du eine Partie ab oder geht es zurück in die Lobby, hören Flüge, Meldungen, Sprechblasen, Würfe, Einblendungen und die Zeremonie sofort auf.',
           'Die Restzeit der anderen läuft als feiner Balken in ihrer Pille ab, bei Durak in der Kartenzahl. Kein Etikett verdeckt ihn mehr.',

@@ -23,6 +23,8 @@ export function dkNudge(must: boolean, still: () => boolean): void {
   N.on = must;
   N.lit = false;
   clearTimeout(N.t);
+  // Lage vorbei (gepasst, neuer Wert): Der Knopf hört sofort auf zu pulsieren, nicht erst beim nächsten Zeichnen
+  document.querySelector(`#me .${CLS}`)?.classList.remove(CLS);
   if (!must) return;
   N.t = setTimeout(() => {
     if (!still()) return;
