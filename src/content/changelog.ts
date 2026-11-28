@@ -26,6 +26,7 @@ export const CHANGELOG: readonly Release[] = [
       {
         h: 'Besser',
         items: [
+          'Wer weg ist, meldet sich am Ende einer Runde oder Partie von selbst bereit. „Nochmal“ wartet nicht auf ihn.',
           'Hat jemand die Karte bei Cabo gerade erst überdeckt, zählt dein Schnapp noch eine Sekunde lang.',
           'Legst du bei Cabo eine Karte mit Fähigkeit ab, bekommst du 10 Sekunden mehr für die Aktion.',
           'Die Cabo-KI schnappt gemächlicher und übersieht auch mal eine Karte.',

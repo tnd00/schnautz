@@ -16,8 +16,10 @@ import {
   fitFindings,
   hostTable,
   joinTable,
+  devJump,
   myId,
   phone,
+  unlockDev,
   view,
 } from './helpers';
 
@@ -129,6 +131,35 @@ test(`AFK: dreimal Zeit um (${SECS} s), die KI spielt für den Gast, bis er wied
     await expect(guest.locator('#me .outmsg.away')).toHaveCount(0);
     await expect(host.locator(`.opp[data-pid="${gid}"] .zz`)).toHaveCount(0);
   });
+  expect(errors.list).toEqual([]);
+});
+
+test('AFK: Wer weg ist, meldet sich am Partieende bereit, „Nochmal“ wartet nicht auf ihn', async ({ browser }) => {
+  test.setTimeout(2 * 60_000);
+  const errors = new Errors();
+  const hctx = await desktop(browser);
+  await unlockDev(hctx);
+  const host = errors.watch(await hctx.newPage(), 'host');
+  const guest = errors.watch(await (await phone(browser)).newPage(), 'gast');
+  const code = await hostTable(host, 'Tahna');
+  await chooseGame(host, 'shithead');
+  await joinTable(guest, code, 'Lena');
+  await expect.poll(async () => (await view(host))?.players.filter((p) => !p.bot).length).toBe(2);
+  const gid = await myId(guest);
+  await host.click('[data-act=start]');
+  await expect(guest.locator('#scr-game')).toBeVisible();
+  await devJump(host, 'sh-any', ['over']);
+  const games = (await view(host))!.games;
+  await host.evaluate((id) => {
+    const w = window.__schnautz!;
+    const p = w.H.st!.players.find((x) => x.id === id);
+    if (p) p.away = true;
+    w.act(w.H.st!, w.App.me, { type: 'ready' });
+    w.hostCommit();
+  }, gid);
+  // Der Gast tippt nichts, trotzdem beginnt die nächste Partie, und er bleibt weg
+  await expect.poll(async () => (await view(host))?.games, { timeout: 20_000 }).toBe(games + 1);
+  expect((await view(host))?.players.find((p) => p.id === gid)?.away).toBe(true);
   expect(errors.list).toEqual([]);
 });
 

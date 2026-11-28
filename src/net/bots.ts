@@ -409,14 +409,18 @@ export function botTick(): void {
     return;
   }
   clearSwaps();
-  // KIs warten auf Menschen, statt sie mit "bereit" zu drängeln
-  const humansNeeded = st.players.some((p) => !p.bot && p.online && (st.phase === 'over' || !p.out));
+  // KIs warten auf Menschen, statt sie mit "bereit" zu drängeln. Wer weg ist (AFK), zählt nicht als wartender Mensch
+  const humansNeeded = st.players.some((p) => !p.bot && !p.away && p.online && (st.phase === 'over' || !p.out));
   let who: Player | null = null;
   let a0: Action | null = null;
   for (const p of st.players) {
-    if (!p.bot) continue;
+    // Wer weg ist, meldet sich am Rundenende wie eine KI bereit (2.9), seine Züge macht die Uhr
+    const afk = !p.bot && !!p.away;
+    if (!p.bot && !afk) continue;
     const a = botDecide(viewFor(st, p.id), undefined, 'normal');
-    if (!a || isReaction(a) || (a.type === 'ready' && humansNeeded)) continue;
+    // Abwesende melden sich sofort bereit, KIs warten auf die Menschen
+    if (!a || isReaction(a) || (a.type === 'ready' && humansNeeded && !afk)) continue;
+    if (afk && a.type !== 'ready') continue;
     who = p;
     a0 = a;
     break;
@@ -437,17 +441,20 @@ export function botTick(): void {
       BOTS.key = null;
       const s = H.st;
       if (App.role !== 'host' || !s) return;
-      // Inzwischen von einem Menschen übernommen: nichts tun, der nächste Tick plant neu
-      if (!s.players[pIdx(s, botId)]?.bot) {
+      // Inzwischen von einem Menschen übernommen (oder wieder da): nichts tun, der nächste Tick plant neu
+      const pl = s.players[pIdx(s, botId)];
+      const afk = !!pl && !pl.bot && !!pl.away;
+      if (!pl?.bot && !afk) {
         botTick();
         return;
       }
       const a = botDecide(viewFor(s, botId), undefined, 'normal');
-      if (!a || isReaction(a)) {
+      if (!a || isReaction(a) || (afk && a.type !== 'ready')) {
         botTick();
         return;
       }
-      const e = act(s, botId, a);
+      // Für Abwesende zählt das Bereitmelden nicht als eigener Zug, sie bleiben weg
+      const e = act(s, botId, a, undefined, afk);
       if (e) {
         // Sollte nie passieren, aber das Spiel darf nicht hängen
         console.warn('KI-Zug abgelehnt', e, a);
