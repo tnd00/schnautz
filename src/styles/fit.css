@@ -304,8 +304,10 @@
     padding: 10px 8px 8px;
     border-radius: 20px;
   }
+  /* Oben Luft für die eigene Uhr, die halb auf der Kante des Platzes sitzt (immer, sonst springt der Kopf) */
   .mehead {
     min-height: 30px;
+    margin-top: 7px;
     padding: 0 44px;
     gap: 8px;
     flex-wrap: nowrap;

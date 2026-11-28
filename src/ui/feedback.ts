@@ -815,14 +815,27 @@ function labelText(pid: string | undefined, text: string, mineText?: string): st
   return `${name} ${me && mineText ? mineText : text}`.trim();
 }
 
+/** Pillen-Meldungen: immer nur eine, danach 2 s Pause. Was in die Pause fällt, entfällt (User 28.11.2026). */
+export const PILL_GAP_MS = 2000;
+const PILL = { at: 0 };
+const PILLS = '#fly :is(.fieldlbl, .nopelbl):not(.out)';
+
+/** Darf jetzt eine Pille kommen? Wichtiges (Automatisches, ein Grund) räumt die alte weg und kommt immer. */
+function pillTurn(force: boolean): boolean {
+  if (!force && (Date.now() - PILL.at < PILL_GAP_MS || document.querySelector(PILLS))) return false;
+  if (force) document.querySelectorAll(PILLS).forEach((o) => o.remove());
+  PILL.at = Date.now();
+  return true;
+}
+
 /**
  * Kurzer Hinweis, wer gerade was getan hat ("Heinzi nimmt 5 Karten"). Er erscheint in der Spielfläche,
- * damit er keinen Gegner verdeckt, bin ich am Zug im Band über dem eigenen Platz. Mehrere stehen untereinander.
- * `mineText` ist die Form für einen selbst ("Du nimmst 5 Karten"). Still, den Ton entscheidet `emit`.
+ * damit er keinen Gegner verdeckt, bin ich am Zug im Band über dem eigenen Platz. Es steht immer nur einer da
+ * (pillTurn). `mineText` ist die Form für einen selbst ("Du nimmst 5 Karten"). Still, den Ton entscheidet `emit`.
  * `urgent` (Automatisches) wartet nicht auf eine große Meldung im Band und liegt über ihr.
  */
 export function floatLabel(pid: string | undefined, text: string, mineText?: string, urgent = false): void {
-  if (offGame()) return;
+  if (offGame() || !pillTurn(urgent)) return;
   const f = document.createElement('div');
   f.className = 'fieldlbl';
   f.textContent = labelText(pid, text, mineText);
@@ -859,6 +872,8 @@ function dropLabel(cls: string): void {
 export function fixedLabel(cls: string, text: string, anchor: Element | null, duration = 2400, dy = 10): void {
   if (!anchor || !text || offGame()) return;
   dropLabel(cls);
+  // Ein Grund zum eigenen Tipp kommt immer und ersetzt die Pille, die gerade steht
+  if (cls === 'nopelbl') pillTurn(true);
   const f = document.createElement('div');
   f.className = cls;
   f.textContent = text;
