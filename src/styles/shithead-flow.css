@@ -1003,7 +1003,8 @@ body:not(.intable) .menu .t-only {
   align-self: stretch;
   flex: none;
   height: 3px;
-  margin: 5px 22px 0;
+  /* Unten 4 px Luft zur Pille auf der Unterkante (Cabo am PC hat sonst nur 2 px) */
+  margin: 4px 22px 4px;
   border-radius: 2px;
   overflow: hidden;
   color: var(--tb-accent);
@@ -1023,7 +1024,7 @@ body:not(.intable) .menu .t-only {
   color: var(--tb-lose);
 }
 #table[data-clock] .opp:not(:has(> .clk)) > .ometa {
-  margin-bottom: 8px;
+  margin-bottom: 11px;
 }
 /* Mittig auf der Oberkante des Platzes, halb darüber. Meldungen hängen über ihr (bandIn in src/ui/feedback.ts) */
 .clk.mine {
