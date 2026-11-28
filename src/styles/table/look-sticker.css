@@ -272,9 +272,15 @@
 /* Wie in Legacy behält der gesperrte Hauptknopf Stanzrand und Schatten, nur blasser. Gesperrt bleibt er antippbar
  * und nennt seinen Grund (aria-disabled) */
 :root[data-look='sticker'] body.ingame .me .actions .btn.primary[aria-disabled='true'] {
+  /* Der Hauptzug bleibt auch gesperrt klar der Hauptknopf (User 28.11.2026), nur etwas blasser */
+  opacity: 0.8;
   box-shadow:
     inset 0 0 0 var(--tb-cut) var(--tb-btn-go-line),
     var(--tb-btn-shadow);
+}
+/* Aufnehmen tritt zurück: halb durchsichtig statt weiß, damit der Hauptzug rechts hervorsticht */
+:root[data-look='sticker'] body.ingame .me .actions .btn.ghost[data-intent='take'] {
+  background: color-mix(in srgb, var(--tb-btn-alt-bg) 50%, transparent);
 }
 :root[data-look='sticker'] body.ingame .btn.pulse {
   animation: none;
