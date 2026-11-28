@@ -14,6 +14,8 @@
   --tb-text: var(--st-paper);
   --tb-text-soft: var(--st-ink-soft);
   --tb-ink: var(--st-ink);
+  /* Variante D „weniger Schwarz“ (Zweig v2-9-d): Nachtblau für Hauptknopf, große Meldungen, Uhr und KI-Schild */
+  --tb-deep: #3d3a8c;
   --tb-accent: var(--st-ink); /* neutral, an .g-<spiel> die Spielfarbe */
   --tb-accent-strong: var(--st-ink);
   --tb-on-accent: var(--st-ink);
@@ -75,42 +77,42 @@
   --tb-cnt-bg: var(--st-paper);
   --tb-cnt-text: var(--st-ink);
   --tb-cnt-shadow: var(--tb-shadow-flat);
-  --tb-tag-bg: var(--st-ink);
-  --tb-tag-text: var(--st-paper);
+  --tb-tag-bg: var(--st-paper);
+  --tb-tag-text: var(--st-ink);
   --tb-tag-case: none;
   --tb-tag-track: 0;
-  --tb-tag-line: 0 0 0 2.5px var(--st-paper);
+  --tb-tag-line: 0 0 0 1.5px var(--st-line);
   --tb-tag-turn-bg: var(--st-paper); /* neutral, an .g-<spiel> die Spielfarbe */
   --tb-tag-turn-text: var(--st-ink);
   --tb-tag-alert-bg: var(--st-paper);
   --tb-tag-alert-text: var(--st-ink);
-  --tb-tag-knock-bg: var(--st-ink);
-  --tb-tag-knock-text: var(--st-paper);
+  --tb-tag-knock-bg: var(--st-paper);
+  --tb-tag-knock-text: var(--st-ink);
 
   /* Zahlen und Werte */
   --tb-num-bg: var(--st-paper);
   --tb-num-text: var(--st-ink);
-  --tb-num-ink-bg: var(--st-ink);
-  --tb-num-ink-text: var(--st-paper);
+  --tb-num-ink-bg: var(--st-paper);
+  --tb-num-ink-text: var(--st-ink);
   --tb-num-shadow:
     0 1px 1px color-mix(in srgb, var(--st-ink) 20%, transparent),
     0 4px 8px -3px color-mix(in srgb, var(--st-ink) 30%, transparent);
-  --tb-val-bg: var(--st-ink);
-  --tb-val-text: var(--st-paper);
-  --tb-val-line: 0 0 0 2.5px var(--st-paper);
+  --tb-val-bg: var(--st-paper);
+  --tb-val-text: var(--st-ink);
+  --tb-val-line: 0 0 0 1.5px var(--st-line);
   --tb-val-shadow:
     0 1px 1px color-mix(in srgb, var(--st-ink) 20%, transparent),
     0 4px 8px -3px color-mix(in srgb, var(--st-ink) 30%, transparent);
-  --tb-val-soft: rgba(255, 255, 255, 0.45);
+  --tb-val-soft: color-mix(in srgb, var(--st-ink) 50%, transparent);
 
   /* KI */
-  --tb-bot-bg: var(--st-ink);
+  --tb-bot-bg: var(--tb-deep);
   --tb-bot-text: var(--st-paper);
   --tb-av-bot-bg: var(--st-field);
 
   /* Knöpfe */
   --tb-btn-radius: 18px;
-  --tb-btn-go-bg: var(--st-ink);
+  --tb-btn-go-bg: var(--tb-deep);
   --tb-btn-go-text: var(--st-paper);
   --tb-btn-go-gloss: linear-gradient(152deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 40%);
   --tb-btn-go-line: var(--st-paper);
@@ -155,18 +157,18 @@
   --tb-suit-red: var(--card-red, #d81f3c);
 
   /* Meldungen und Reaktionen */
-  --tb-fx-ann-bg: var(--st-ink);
+  --tb-fx-ann-bg: var(--tb-deep);
   --tb-fx-ann-text: var(--st-paper);
   --tb-fx-ann-title: var(--st-paper);
   --tb-fx-ann-soft: rgba(255, 255, 255, 0.82);
   --tb-fx-ann-line: var(--st-paper);
   --tb-fx-ann-shadow: var(--st-shadow-lift);
-  --tb-fx-label-bg: var(--st-ink);
+  --tb-fx-label-bg: var(--tb-deep);
   --tb-fx-label-text: var(--st-paper);
   --tb-fx-label-line: var(--st-paper);
   --tb-fx-emotes-bg: var(--st-sheet);
   --tb-fx-emote-bg: var(--st-paper);
-  --tb-fx-emote-on: var(--st-ink);
+  --tb-fx-emote-on: var(--tb-deep);
   --tb-fx-emote-on-text: var(--st-paper);
   --tb-fx-emotes-gloss: radial-gradient(120% 60% at 0% 0%, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0) 60%);
   --tb-fx-emotes-line: var(--st-paper);
@@ -185,7 +187,7 @@
   --tb-sheet-row: var(--st-paper);
   --tb-sheet-row-line: transparent;
   --tb-sheet-win-bg: var(--st-field); /* neutral, an .g-<spiel> die Spielfarbe */
-  --tb-sheet-lose-bg: var(--st-ink);
+  --tb-sheet-lose-bg: var(--tb-deep);
   --tb-sheet-lose-text: var(--st-paper);
   --tb-sheet-shadow: var(--st-shadow-sheet);
   --tb-sheet-dim: var(--st-dim);
@@ -214,12 +216,12 @@
   --tb-card-open-line: color-mix(in srgb, var(--st-ink) 35%, transparent); /* Cabo: Karte offen für alle, Rand */
   --tb-card-face: var(--st-paper); /* Kartensticker in der Legende */
   --tb-trump-mark: var(--st-ink); /* Trumpfstern auf den eigenen Durak-Karten, Tinte wie in der Legende */
-  --tb-clock-bg: var(--st-ink); /* Countdown des 4er-Fensters */
+  --tb-clock-bg: var(--tb-deep); /* Countdown des 4er-Fensters */
   --tb-log-text: var(--st-ink); /* Einträge im Verlauf */
   --tb-side-solid: var(--st-sheet); /* Seitenleiste als Bogen am Handy */
-  --tb-hand-pill-bg: var(--st-ink); /* Pille mit der Zahl der Handkarten */
-  --tb-mark-bg: var(--st-ink); /* Wertmarke an Cabo-Karten (Schrift --tb-val-text) */
-  --tb-mark-text: var(--tb-val-text); /* dito Schrift */
+  --tb-hand-pill-bg: var(--st-paper); /* Pille mit der Zahl der Handkarten */
+  --tb-mark-bg: var(--st-paper); /* Wertmarke an Cabo-Karten (Schrift --tb-val-text) */
+  --tb-mark-text: var(--st-ink); /* dito Schrift */
   --tb-mark-zero: var(--st-cabo); /* dito bei null, Limette mit Tinte (--tb-on-accent) */
   --tb-swap-bg: var(--tb-zone-bg); /* eigener Platz in der Tauschrunde, helle Matte wie die Mitte */
   --tb-board-bg: none; /* dunkles Tuch für Regeln, Bestenliste und Ergebnis */
@@ -248,7 +250,7 @@
     inset 0 0 0 2px var(--tb-on-accent); /* dito im Puls, Umriss statt Leuchten */
   --tb-snap: var(--st-cabo); /* Schnappen bei Cabo (Grundfarbe für color-mix), Ring in Limette */
   /* Holz, Braun und Schande */
-  --tb-fx-wood-bg: var(--st-ink); /* Meldung „geklopft“ als Tinten-Etikett (Schrift --tb-tag-knock-text) */
+  --tb-fx-wood-bg: var(--tb-deep); /* Meldung „geklopft“ als Tinten-Etikett (Schrift --tb-tag-knock-text) */
   --tb-fx-wood-soft: rgba(255, 255, 255, 0.82); /* dito Unterzeile */
   --tb-knock-text: var(--st-ink); /* geklopft in der Statuszeile, Spruch auf Holz */
   --tb-fx-taunt: rgba(

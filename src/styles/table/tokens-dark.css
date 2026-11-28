@@ -30,6 +30,7 @@
   --tb-text: var(--sn-text);
   --tb-text-soft: var(--sn-soft);
   --tb-ink: var(--sn-text);
+  --tb-deep: var(--sn-ink);
   --tb-accent: var(--sn-text); /* neutral, an .g-<spiel> die Spielfarbe */
   --tb-accent-strong: var(--sn-ink);
   --tb-on-accent: var(--st-ink);

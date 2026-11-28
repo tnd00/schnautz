@@ -652,3 +652,17 @@
 :root[data-look='sticker'] body.ingame .chatform .input::placeholder {
   color: var(--tb-side-soft);
 }
+
+/* Variante D: Leben im weißen Wert mit Tintenrand, Kartenzahl bei Durak in Tinte, Tausch-Vorschau bei Schnautz
+ * bleibt nachtblau (Spielfarbe auf Weiß wäre zu blass) */
+:root[data-look='sticker'] body.ingame .val .coaster {
+  box-shadow: inset 0 0 0 1.5px var(--tb-ink);
+}
+:root[data-look='sticker'] body.ingame .bighand .bhn,
+:root[data-look='sticker'] body.ingame .bighand .bhn b {
+  color: var(--tb-ink);
+}
+:root[data-look='sticker'] body.ingame .pill.pre {
+  background: var(--tb-deep);
+  color: var(--st-paper);
+}

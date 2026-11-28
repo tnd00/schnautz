@@ -20,6 +20,7 @@
   --tb-text: var(--cream); /* Schrift direkt auf dem Grund */
   --tb-text-soft: #b4cbc0; /* Nebentext */
   --tb-ink: var(--cream); /* Tinte für Zeichen auf hellen Bausteinen */
+  --tb-deep: var(--tb-shade); /* Nachtblau im Sticker-Look, Legacy liest es nur über die Schnautz-Vorschau */
   --tb-accent: var(--brass-hi); /* am Zug, Hervorhebung */
   --tb-accent-strong: var(--brass); /* gefüllte Akzente */
   --tb-on-accent: #2a1a05; /* Schrift auf Akzent */
