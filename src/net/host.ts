@@ -85,6 +85,8 @@ export const H = {
   winId: null as number | null,
   /** Stand des Verlaufs beim letzten Versand. */
   commitN: 0,
+  /** Stand des Verlaufs fürs Spiel-Log (src/net/stats.ts). Nach dem Fortsetzen der aktuelle, sonst käme alles noch einmal */
+  statN: 0,
   /** Zeitsperren für Würfe und Klänge, nur im Speicher */
   rate: newRateBook(),
   /**
@@ -126,6 +128,7 @@ function resetHost(): void {
   H.keys = Object.create(null);
   H.retries = 0;
   H.commitN = 0;
+  H.statN = H.st?.n ?? 0;
   H.rate = newRateBook();
   H.live = false;
   App.view = null;
@@ -235,6 +238,7 @@ function hostOpen(resume: boolean): void {
     // Die Gäste brauchen einen Moment zum Neuverbinden, bevor die 4er-Sperre endet
     if (first && resume && H.st?.sh?.win?.lock) H.st.sh.win.until = Date.now() + RESUME_WINDOW_MS;
     if (vsBots && H.st) startVsBots(H.st, vsBots);
+    if (first && !resume) logStats(true);
     hostCommit();
     if (first && resume) showBackHint();
   });
@@ -595,12 +599,36 @@ export function stopHostClocks(): void {
 }
 
 /** Nach jeder Änderung: speichern, an alle senden, selbst anzeigen, KI anstoßen. */
+/** Was im Spiel-Log landet: Start, Ende und Abbruch einer Partie */
+const STAT_KINDS = new Set(['game', 'shend', 'dkend', 'cbend', 'winner', 'abort']);
+
+/**
+ * Spiel-Log in Supabase, nur auf der Live-Seite (nie lokal, in Vorschauen oder Tests). Das Stück lädt erst nach, wenn
+ * es etwas zu schreiben gibt, deshalb geht eine Kopie des Stands mit.
+ */
+function logStats(tisch: boolean): void {
+  const st = H.st;
+  if (!st) return;
+  // Der Tisch selbst verschiebt den Wasserstand nicht, ein Start gegen die KI im selben Zug kommt danach
+  const fresh = tisch ? [] : st.log.filter((e) => e.n > H.statN);
+  if (!tisch) H.statN = st.n;
+  if (typeof location === 'undefined' || location.hostname !== 'tnd00.github.io') return;
+  if (!tisch && !fresh.some((e) => STAT_KINDS.has(e.k))) return;
+  const snap = structuredClone({ st, fresh });
+  const code = App.code;
+  const now = Date.now();
+  void import('./stats').then((m) =>
+    m.sendStats(tisch ? [m.tischRow(snap.st, code)] : m.statRows(snap.st, snap.fresh, code, now)),
+  );
+}
+
 export function hostCommit(): void {
   const st = H.st;
   if (!st || !H.live) return;
   pruneSeats(st);
   const fresh = st.log.filter((e) => e.n > H.commitN);
   H.commitN = st.n;
+  logStats(false);
   hostWin(st, fresh);
   // Die Uhr fürs Zeitlimit steht, solange die Animation oder die 4er-Sperre läuft
   const win = st.game === 'shithead' ? st.sh?.win : null;
