@@ -351,14 +351,14 @@ function hookFitSheet(): void {
 }
 
 /**
- * Inhalt des Ergebnisblatts: Kopf, Schlüsselzeile, Duell oder Spruch, Tipps, eigene Zeile, alle übrigen als
- * Einzeiler, Fuß mit Reaktionen und Knöpfen. Jede Platz-ID steht genau einmal als `.row[data-pid]` da.
+ * Inhalt des Ergebnisblatts: Kopf, Schlüsselzeile, Duell oder Spruch, Tipps, alle übrigen als Einzeiler in der
+ * Reihenfolge der Plätze, die eigene darunter an ihrem Platz und mit Rahmen (User 28.11.2026), Fuß mit Reaktionen
+ * und Knöpfen. Jede Platz-ID steht genau einmal als `.row[data-pid]` da.
  */
 export function renderSheet(v: View, s: Sheet): string {
   const me = v.players.find((p) => p.id === App.me) ?? null;
   const key = s.key ? s.rows.find((r) => r.id === s.key) : undefined;
-  const own = s.rows.find((r) => r.id === App.me && r.id !== s.key);
-  const rest = s.rows.filter((r) => r !== key && r !== own);
+  const rest = s.rows.filter((r) => r !== key);
   const waits = sheetWaits(v);
   const mark = (id: string): WaitMark => (waits.ids.includes(id) ? (waits.shown ? 2 : 1) : 0);
   const row = (r: SheetRow, isKey: boolean, cards: boolean): string => sheetRowHTML(v, r, isKey, cards, mark(r.id));
@@ -378,7 +378,6 @@ export function renderSheet(v: View, s: Sheet): string {
     (s.keyNote ? `<p class="rnote">${s.keyNote}</p>` : '') +
     say +
     s.bets +
-    (own ? row(own, false, !!s.rowCards) : '') +
     rest.map((r) => row(r, false, !!s.rowCards)).join('') +
     (s.extra ?? '') +
     '</div>' +

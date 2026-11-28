@@ -1033,13 +1033,13 @@ body:not(.intable) .menu .t-only {
   bottom: 9px;
   color: var(--tb-turn-line);
 }
-/* Mittig auf der Oberkante des Platzes, fast ganz darüber, damit die Pille im Kopf frei bleibt. Meldungen hängen
- * über ihr (bandIn in src/ui/feedback.ts) */
+/* Mittig auf der Oberkante des Platzes, halb darüber. Meldungen hängen über ihr (bandIn in src/ui/feedback.ts) */
 .clk.mine {
   position: absolute;
-  bottom: calc(100% - 1px);
+  bottom: 100%;
   left: 50%;
-  transform: translateX(-50%);
+  /* Die Kante des eigenen Platzes läuft genau durch die Mitte der Uhr, wie die Pillen an den Gegnerkacheln */
+  transform: translate(-50%, 50%);
   z-index: 9;
   display: inline-flex;
   align-items: center;

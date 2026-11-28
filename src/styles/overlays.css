@@ -181,10 +181,14 @@ body.logopen .peek {
   background: color-mix(in srgb, var(--tb-dusk) 88%, transparent);
   backdrop-filter: blur(4px);
 }
-/* Beim Ansehen des Tisches nach einer Runde: kein Reaktionsfenster am Tisch, die Leiste unten reicht */
+/* Beim Ansehen des Tisches nach einer Runde: kein Reaktionsfenster am Tisch, die Leiste unten reicht. Knöpfe und Satz
+ * am eigenen Platz würden unter ihr verdeckt stehen, sie halten nur ihren Platz (User 28.11.2026) */
 body.peeking #emofab,
 body.peeking #emotes {
   display: none !important;
+}
+body.peeking #me :is(.actions, .outmsg) {
+  visibility: hidden;
 }
 
 /* toast */

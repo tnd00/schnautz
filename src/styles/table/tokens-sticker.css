@@ -323,4 +323,7 @@
   --tb-tag-turn-bg: var(--g);
   --tb-brand-bg: var(--g);
   --tb-sheet-win-bg: color-mix(in srgb, var(--g) 34%, var(--st-paper));
+  /* Ablageziel beim Ziehen in der Spielfarbe statt Tinte (User 28.11.2026), wie im dunklen Thema */
+  --tb-target-ring: 0 0 0 3px var(--g), 0 0 0 6px var(--st-paper);
+  --tb-target-soft: 0 0 0 2px var(--g);
 }

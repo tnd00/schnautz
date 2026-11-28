@@ -101,10 +101,9 @@
   line-height: 1.1;
   text-align: right;
 }
-/* Fläche nur innerhalb des Rands, sonst ragt sie unter dem Rahmen der eigenen Zeile (Innenschatten) hervor */
+/* Der Rahmen der eigenen Zeile liegt ganz außen (look-sticker.css), die Fläche reicht bis an ihn heran */
 #overlay .paper.result.rs .row.rr.mine {
   box-shadow: inset 3px 0 0 var(--tb-accent);
-  background-clip: padding-box;
 }
 /* Ohne Plätze (Schnautz am Rundenende) bleibt die Platzspalte leer und schmal, die Namen bekommen ihre Breite */
 #overlay .paper.result.rs .rows.noplace .row.rr {

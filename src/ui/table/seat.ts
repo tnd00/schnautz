@@ -26,13 +26,23 @@ export function tagHTML(t: TagModel | null): string {
 
 /** KI-Zeichen vor dem Namen */
 const BOT = `<i class="botb" title="${TABLE.bot}">KI</i>`;
+/** KI-Zeichen als kleines Quadrat, so groß wie Krone oder 💩, wenn beide sich ein Feld teilen */
+const BOT_SQ = `<i class="botb sq" title="${TABLE.bot}">KI</i>`;
 /** AFK (2.9): Die KI spielt für diesen Menschen, bis er wieder da ist. Steht wie das KI-Zeichen vor dem Namen */
 const AWAY = `<i class="zz" title="${TABLE.away.seat}">💤</i>`;
 
 /**
- * Eine Gegnerkachel: Etikett oben, Karten, Namenszeile, Wert und Eckaufkleber (unten links) auf der Unterkante. Ist sie
- * Wurfziel, öffnet ein Tipp die Wurfleiste wie heute über data-act="aim". Aufkleber und Wert nennt der Satz `say`.
+ * Eine Gegnerkachel: Etikett oben, Karten, Namenszeile, Wert auf der Unterkante. Krone, 💩 oder 🤡 stehen vor dem
+ * Namen und wechseln sich am Handy mit dem KI-Schild ab (User 28.11.2026, spart am meisten Platz). Ist sie Wurfziel,
+ * öffnet ein Tipp die Wurfleiste wie heute über data-act="aim". Zeichen und Wert nennt der Satz `say`.
  */
+/** Feld vor dem Namen: Zeichen und KI-Schild (oder 💤) teilen es sich, zwei wechseln sich ab (fit.css .marks.two) */
+function lead(marks: string, bot: boolean, away: boolean): string {
+  if (!marks) return bot ? BOT : away ? AWAY : '';
+  const second = bot ? BOT_SQ : away ? AWAY : '';
+  return `<span class="marks${second ? ' two' : ''}" aria-hidden="true">${marks}${second}</span>`;
+}
+
 export function seatHTML(m: SeatModel): string {
   const cls = ['opp', ...m.cls, ...m.st.filter((s) => OLD_ST.has(s))].join(' ');
   const away = !m.bot && !!App.view?.players.some((p) => p.id === m.id && p.away);
@@ -41,9 +51,8 @@ export function seatHTML(m: SeatModel): string {
   return (
     `<div data-pid="${esc(m.id)}" class="${cls}" data-st="${m.st.join(' ')}"${m.role ? ` data-role="${m.role}"` : ''}` +
     ` role="listitem" aria-label="${esc(TABLE.seat(m.name, say))}"${aim}>` +
-    (m.marks ? `<span class="rmark" aria-hidden="true">${m.marks}</span>` : '') +
     `<div class="tb-body">${m.body}</div>` +
-    `<div class="ometa">${m.bot ? BOT : away ? AWAY : ''}<span class="nm">${esc(m.name)}</span>` +
+    `<div class="ometa">${lead(m.marks, !!m.bot, away)}<span class="nm">${esc(m.name)}</span>` +
     `<span class="tb-count">${m.count}</span></div>` +
     `${m.value}${tagHTML(m.tag)}${m.badges ?? ''}</div>`
   );

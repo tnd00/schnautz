@@ -73,17 +73,18 @@ describe('Platz', () => {
     expect(qsa(parseHTML(h), '.opp > .tb-body > .tcards')).toHaveLength(1);
     expect(qsa(parseHTML(h), '.opp > .tag')).toHaveLength(1);
   });
-  it('Eckaufkleber, KI-Zeichen und Wert auf der Unterkante', () => {
+  it('Zeichen vor dem Namen im Wechsel mit KI, Wert auf der Unterkante', () => {
     const h = seatHTML({
       ...SEAT,
       marks: '<span class="reign">👑</span>',
       bot: true,
       value: valueHTML({ k: 'cards', html: '5', title: '5 Handkarten', cls: 'hcount' }),
     });
-    expect(one(h, '.opp > .rmark')['aria-hidden']).toBe('true');
-    one(h, '.opp > .rmark .reign');
-    one(h, '.ometa > .botb');
-    expect(h.indexOf('class="botb"')).toBeLessThan(h.indexOf('class="nm"'));
+    expect(one(h, '.ometa > .marks.two')['aria-hidden']).toBe('true');
+    one(h, '.ometa > .marks .reign');
+    one(h, '.ometa > .marks > .botb.sq');
+    expect(h.indexOf('class="botb sq"')).toBeLessThan(h.indexOf('class="nm"'));
+    expect(qsa(parseHTML(seatHTML({ ...SEAT, bot: true })), '.ometa > .botb')).toHaveLength(1);
     const v = one(h, '.opp > .val.hcount');
     expect(v['data-k']).toBe('cards');
     expect(v.title).toBe('5 Handkarten');

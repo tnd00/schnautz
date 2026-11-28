@@ -180,7 +180,16 @@ function szBar(v: View, both: boolean): BarModel {
   const whyKnock = szWhyNot(v, App.me, 'knock');
   const kt = whyText(whyKnock);
   return {
+    // Die häufigsten Züge rechts unter dem Daumen (User 28.11.2026): Alle drei | Tauschen, Klopfen | Schieben
     btns: [
+      {
+        act: 'swapAll',
+        label: `Alle drei → ${shortVal(handValue(v.middle, v.rules))}`,
+        intent: 'alt',
+        cls: 'ghost',
+        ok: true,
+        title: 'Alle drei Karten mit der Mitte tauschen',
+      },
       {
         act: 'swap',
         label: 'Tauschen',
@@ -192,15 +201,6 @@ function szBar(v: View, both: boolean): BarModel {
         title: both ? undefined : SZ_STATUS.tip,
       },
       {
-        act: 'swapAll',
-        label: `Alle drei → ${shortVal(handValue(v.middle, v.rules))}`,
-        intent: 'alt',
-        cls: 'ghost',
-        ok: true,
-        title: 'Alle drei Karten mit der Mitte tauschen',
-      },
-      { act: 'pass', label: 'Schieben', intent: 'alt', cls: 'ghost', ok: true },
-      {
         act: 'knock',
         label: 'Klopfen',
         intent: 'call',
@@ -209,6 +209,7 @@ function szBar(v: View, both: boolean): BarModel {
         why: whyKnock,
         title: kt ?? 'Alle anderen haben noch einen Zug',
       },
+      { act: 'pass', label: 'Schieben', intent: 'alt', cls: 'ghost', ok: true },
     ],
     extra: whyKnock?.e === 'sz.knockEarly' && kt ? `<div class="hint">${esc(kt)}</div>` : '',
   };

@@ -89,7 +89,7 @@ describe('Schnautz auf den Bausteinen', () => {
     expect(sel('#me [data-act=swap][aria-disabled]')).toHaveLength(0);
   });
 
-  it('Leben als Wert, Krone als Eckaufkleber, KI vor dem Namen, Runde in der Mitte', () => {
+  it('Leben als Wert, Krone vor dem Namen im Wechsel mit KI, Runde in der Mitte', () => {
     const st = play(table());
     st.reigns = { schnautz: { win: 'a', lose: null, game: 'schnautz' } };
     st.round = 3;
@@ -97,8 +97,8 @@ describe('Schnautz auf den Bausteinen', () => {
     st.knocker = 'b';
     st.afterKnock = 2;
     const { opps, sel } = draw(st);
-    expect(sel('.opp[data-pid=a] > .rmark .reign')).toHaveLength(1);
-    expect(sel('.opp[data-pid=b] > .rmark')).toHaveLength(0);
+    expect(sel('.opp[data-pid=a] .ometa .marks .reign')).toHaveLength(1);
+    expect(sel('.opp[data-pid=b] .reign')).toHaveLength(0);
     expect(sel('.opp[data-pid=a] .ometa .botb')).toHaveLength(1);
     expect(sel('.opp .tb-count > *')).toHaveLength(0);
     expect(sel('.opp[data-pid=a] > .val.hcount[data-k=lives] .lives .coaster')).toHaveLength(3);

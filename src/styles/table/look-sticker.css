@@ -398,6 +398,10 @@
 :root[data-look='sticker'] body.ingame .ann.sea .ann-t {
   color: var(--tb-fx-sea-title);
 }
+/* Unterzeile und Spruch auf dem weißen Schwimm-Sticker in Tinte, sonst stehen sie weiß auf Weiß */
+:root[data-look='sticker'] body.ingame .ann.sea :is(.ann-s, .ann-s .tt) {
+  color: var(--tb-text-soft);
+}
 :root[data-look='sticker'] body.ingame .ann.brown {
   background: var(--tb-fx-brown-bg);
   box-shadow:
@@ -513,9 +517,10 @@
   color: inherit;
   font-weight: 800;
 }
+/* Rahmen der eigenen Zeile ganz außen, kein Streifen Weiß dahinter (User 28.11.2026) */
 :root[data-look='sticker'] body.ingame #overlay .paper.sheet .row.mine {
   box-shadow:
-    inset 0 0 0 2px var(--tb-sheet-ink),
+    0 0 0 2px var(--tb-sheet-ink),
     var(--tb-shadow-flat);
 }
 :root[data-look='sticker'] body.ingame #overlay .paper.sheet :is(.row .who > span, .rcore, .foot .waittxt) {
@@ -656,11 +661,11 @@
 /* Variante D: Leben im weißen Wert mit Tintenrand, Kartenzahl bei Durak in Tinte, Tausch-Vorschau bei Schnautz
  * bleibt nachtblau (Spielfarbe auf Weiß wäre zu blass) */
 :root[data-look='sticker'] body.ingame .val .coaster {
-  box-shadow: inset 0 0 0 1.5px var(--tb-ink);
+  box-shadow: inset 0 0 0 1.5px var(--tb-val-text);
 }
-:root[data-look='sticker'] body.ingame .bighand .bhn,
-:root[data-look='sticker'] body.ingame .bighand .bhn b {
-  color: var(--tb-ink);
+/* Schrift der Pille: im Hellen Tinte auf Weiß, im Dunkeln hell auf dunkler Pille */
+:root[data-look='sticker'] body.ingame .bighand :is(.bhn, .bhn b, .bht) {
+  color: var(--tb-val-text);
 }
 :root[data-look='sticker'] body.ingame .pill.pre {
   background: var(--tb-deep);

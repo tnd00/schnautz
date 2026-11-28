@@ -152,23 +152,24 @@ describe('Durak auf den Bausteinen', () => {
     expect(dkBtnState(viewFor(st, 'h'), 'dkgo')).toMatchObject({ ok: false, why: { e: 'dk.passed' } });
   });
 
-  it('Krone und Durak-Zeichen als Eckaufkleber, KI vor dem Namen, bis zur Enthüllung verborgen', () => {
+  it('Krone und Durak-Zeichen vor dem Namen im Wechsel mit KI, bis zur Enthüllung verborgen', () => {
     const { st } = table(4);
     st.players.forEach((p) => p.id !== 'h' && (p.bot = true));
     st.players.find((p) => p.id === 'b')!.dkc = 2;
     st.reigns = { durak: { win: 'a', lose: 'b', game: 'durak' } };
     const { opps, sel } = draw(st, 'h');
-    expect(sel('.opp[data-pid=a] > .rmark .reign, .opp[data-pid=b] > .rmark .reign')).toHaveLength(2);
+    expect(sel('.opp[data-pid=a] .ometa .marks.two .reign, .opp[data-pid=b] .ometa .marks.two .reign')).toHaveLength(2);
     expect(opps.find((o) => o.id === 'a')?.marks).toContain('👑');
     expect(opps.find((o) => o.id === 'b')?.marks).toContain(LOSER_MARK.durak);
     expect(sel('.opp .ometa .botb')).toHaveLength(3);
+    expect(sel('.opp > .rmark')).toEqual([]);
     expect(sel('.opp[data-pid=b] .ometa .shc')).toHaveLength(1);
     expect(opps.find((o) => o.id === 'a')?.say).toBe('KI, trägt die Krone, 3 Handkarten, verteidigt');
     expect(opps.find((o) => o.id === 'b')?.say).toBe('KI, amtierender Durak, 3 Handkarten');
     App.zerHide = 'b';
     try {
       const hid = draw(st, 'h');
-      expect(hid.sel('.opp[data-pid=b] .rmark')).toEqual([]);
+      expect(hid.sel('.opp[data-pid=b] .reign')).toEqual([]);
       expect(hid.opps.find((o) => o.id === 'b')?.say).toBe('KI');
     } finally {
       App.zerHide = '';

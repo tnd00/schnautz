@@ -183,7 +183,8 @@ describe('Token-Blöcke', () => {
     const five = ['--tb-accent', '--tb-brand-bg', '--tb-sheet-win-bg', '--tb-tag-turn-bg'];
     const st = tbNames(parsed.sticker.get(`${STICKER_G} ${GAME_IS}`) ?? []);
     const dk = tbNames(parsed.dark.get(`${DARK} ${GAME_IS}`) ?? []);
-    expect(st).toEqual(five);
+    // Dazu das Ablageziel beim Ziehen, das im Hellen wie im Dunkeln die Spielfarbe trägt
+    expect(st).toEqual([...five, '--tb-target-ring', '--tb-target-soft'].sort());
     expect(five.every((n) => dk.includes(n))).toBe(true);
     expect(dk.every((n) => legacy.includes(n))).toBe(true);
   });
