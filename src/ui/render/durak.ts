@@ -466,11 +466,11 @@ function dkBar(v: View): BarModel {
   let slots = 1;
   if (role === 'lead') btns.push(btn('dkgo', 'primary', `Angreifen${many}`, 'go'));
   else if (role === 'throw' && D) {
-    // Der Zug nach vorn steht rechts unter dem Daumen, Passen links (wie Shithead und Schnautz, User 28.11.2026)
+    // Nachlegen links, Passen rechts unter dem Daumen: Wer nicht angreift, passt meistens (User 28.11.2026)
     const can = dkBtnState(v, 'dkgo').ok;
     const cls = `${can ? 'ghost' : 'primary'}${dkNudgeLit() ? ' dknudge' : ''}`;
-    btns.push(btn('dkpass', cls, D.done.includes(App.me) ? 'Gepasst ✓' : 'Passen', 'alt'));
     btns.push(btn('dkgo', can ? 'primary' : 'ghost', `Nachlegen${many}`, 'go'));
+    btns.push(btn('dkpass', cls, D.done.includes(App.me) ? 'Gepasst ✓' : 'Passen', 'alt'));
     slots = 2;
   } else if (role === 'defend' && D) {
     // Aufnehmen links, Schlagen rechts unter dem Daumen, Weiterschieben in der Mitte (fester leerer Platz, wenn es fehlt)

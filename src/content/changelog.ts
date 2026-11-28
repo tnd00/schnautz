@@ -10,6 +10,17 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    v: '2.9.1',
+    date: '2026-11-28',
+    title: 'Unterm Daumen',
+    groups: [
+      {
+        h: 'Besser',
+        items: ['Bei Durak steht „Passen“ rechts unter dem Daumen und „Nachlegen“ links.'],
+      },
+    ],
+  },
+  {
     v: '2.9',
     date: '2026-11-28',
     title: 'Faire Runde',
