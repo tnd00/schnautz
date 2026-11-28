@@ -186,6 +186,9 @@ export function deviationWords(r: Rules, g: GameKind): string[] {
  * Dieselben Abweichungen für die Karte „Sonderregeln“ im Regelfenster: kurzer Titel und ein erklärender Satz
  * (User 28.11.2026). Ausgeschaltete Regeln sagen, dass sie hier nicht gelten, und nennen, was sie sonst täten.
  */
+/** Satzende für Untertitel, die im Bogen ohne Punkt stehen */
+const dot = (s: string): string => (/[.!?]$/.test(s) ? s : `${s}.`);
+
 export function deviationNotes(r: Rules, g: GameKind): { title: string; text: string }[] {
   const out: { title: string; text: string }[] = [];
   if (g === 'schnautz' && r.lives !== DEFAULT_RULES.lives)
@@ -210,8 +213,8 @@ export function deviationNotes(r: Rules, g: GameKind): { title: string; text: st
     .forEach((d) =>
       out.push(
         d.on
-          ? { title: d.label, text: d.sub }
-          : { title: `${d.label} aus`, text: `Gilt an diesem Tisch nicht. ${d.sub}` },
+          ? { title: d.label, text: dot(d.sub) }
+          : { title: `Ohne „${d.label}“`, text: `Gilt an diesem Tisch nicht. Im Original heißt es „${dot(d.sub)}“` },
       ),
     );
   return out;

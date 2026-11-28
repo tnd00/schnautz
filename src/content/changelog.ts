@@ -40,7 +40,7 @@ export const CHANGELOG: readonly Release[] = [
           'Krone, 💩 und 🤡 stehen an den Gegnerkacheln wieder vor dem Namen und wechseln sich am Handy mit dem KI-Schild ab.',
           'Im Ergebnisblatt stehst du an deinem Platz in der Reihe, dein Rahmen liegt ganz außen. Beim Ziehen leuchtet die Ablage in der Farbe des Spiels.',
           'Deine Uhr sitzt mittig auf der Kante deines Platzes. In allen vier Spielen liegt der Hauptzug rechts unter dem Daumen, seltene Züge wie Aufnehmen oder Cabo stehen links.',
-          'Beim Vorspulen springt Schnautz ohne Ergebnisblatt von Runde zu Runde. Die Karte „Sonderregeln“ erklärt jede Regel in einem kurzen Satz.',
+          'Beim Vorspulen springt Schnautz ohne Ergebnisblatt von Runde zu Runde. Die Karte „Sonderregeln“ erklärt jede Regel in einem kurzen Satz, abgeschaltete heißen „Ohne …“ und nennen das Original.',
           'Es steht immer nur eine kleine Meldung da, danach ist kurz Ruhe. Der Grund zu deinem eigenen Tipp, deine eigenen Züge und die Hinweise, was du tun kannst, kommen trotzdem sofort. Alle kleinen Meldungen stehen in jedem Spiel oben an der Tischmitte, bei Durak auf dem Etikett „Trumpf“, auch am eigenen Zug.',
           'Bei Cabo steht ⚡ Schnappen vorn in der Knopfreihe, der Hauptzug bleibt rechts unter dem Daumen.',
           'Kurzhinweise stehen immer oben am Stapel, auch wenn du dran bist oder der Stapel leer ist. Sprechblasen hängen unter der Kartenzahl der Gegner. Die Karten in den Gegnerkacheln haben mehr Luft zum Etikett.',

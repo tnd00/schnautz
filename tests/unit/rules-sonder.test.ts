@@ -17,7 +17,9 @@ describe('sonderHTML', () => {
     expect(h).toContain('<section class="rsec rsonder g-shithead"><h3>Sonderregeln</h3>');
     expect(h).toContain('<li><b>45 s pro Zug</b> Läuft die Zeit ab, zieht die KI einmal für dich.</li>');
     expect(h).toMatch(
-      DEFAULT_RULES.sh.ten ? /<li><b>10 verbrennt aus<\/b> Gilt an diesem Tisch nicht\. / : /<li><b>10 verbrennt<\/b> /,
+      DEFAULT_RULES.sh.ten
+        ? /<li><b>Ohne „10 verbrennt“<\/b> Gilt an diesem Tisch nicht\. Im Original heißt es „.+\.“<\/li>/
+        : /<li><b>10 verbrennt<\/b> .+\.<\/li>/,
     );
     // Die Shithead-Regel gehört nicht in die Karte von Durak, das Zeitlimit gilt für alle
     expect(sonderHTML(r, 'durak')).not.toContain('verbrennt');
