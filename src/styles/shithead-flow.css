@@ -995,26 +995,22 @@ body:not(.intable) .menu .t-only {
   color: var(--brass);
 }
 
-/* Zeitlimit: Balken bei Gegnern, kleine Uhr am eigenen Platz (src/ui/clock.ts) */
-/* Bei Gegnern läuft der Balken in der Pille ab (Wert auf der Unterkante, bei Durak die Zahl im Fächer), so verdeckt ihn
- * kein Etikett und er liegt nie auf Name oder Pille (Punkt 88). Farbe der Schrift der Pille, in beiden Looks lesbar */
-.opp .clk {
-  position: absolute;
-  left: 4px;
-  right: 4px;
-  bottom: 1px;
+/* Zeitlimit: bei Gegnern eine Leiste unter dem Namen, am eigenen Platz eine kleine Uhr (src/ui/clock.ts) */
+/* Die Leiste steht im Fluss zwischen Name und Pille (User 28.11.2026). Läuft das Zeitlimit, halten alle Kacheln den
+ * Platz frei (data-clock in src/ui/render/index.ts), sonst springt die Reihe bei jedem Zugwechsel */
+.opp > .clk {
+  position: relative;
+  align-self: stretch;
+  flex: none;
   height: 3px;
+  margin: 5px 22px 0;
   border-radius: 2px;
   overflow: hidden;
-  background: color-mix(in srgb, currentColor 28%, transparent);
-  /* Ein Pixel in der Farbe der Pille darüber trennt den Balken von Zahl und Zeichen */
-  box-shadow: 0 -1px 0 var(--tb-val-bg);
+  color: var(--tb-accent);
+  background: color-mix(in srgb, currentColor 25%, transparent);
   pointer-events: none;
 }
-.opp .bhn > .clk {
-  box-shadow: 0 -1px 0 var(--tb-hand-pill-bg);
-}
-.opp .clk::before {
+.opp > .clk::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -1023,15 +1019,11 @@ body:not(.intable) .menu .t-only {
   transform: scaleX(var(--p, 1));
   transition: transform 0.25s linear;
 }
-.opp .clk.low::before {
-  background: var(--tb-lose);
+.opp > .clk.low {
+  color: var(--tb-lose);
 }
-/* Ohne Pille an der Kachel (sollte es nicht geben): unten in der Kachel */
-.opp > .clk {
-  left: 14px;
-  right: 14px;
-  bottom: 9px;
-  color: var(--tb-turn-line);
+#table[data-clock] .opp:not(:has(> .clk)) > .ometa {
+  margin-bottom: 8px;
 }
 /* Mittig auf der Oberkante des Platzes, halb darüber. Meldungen hängen über ihr (bandIn in src/ui/feedback.ts) */
 .clk.mine {

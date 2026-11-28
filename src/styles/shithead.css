@@ -71,9 +71,6 @@
   border-radius: 999px;
   padding: 2px 8px;
 }
-.hcount.zero {
-  opacity: 0.5;
-}
 .tcards {
   display: flex;
   gap: 7px;

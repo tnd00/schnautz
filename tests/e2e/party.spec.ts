@@ -252,20 +252,21 @@ test('Abbruch und Fenster: nichts vom Tisch läuft über Lobby oder Fenster, der
         ).length,
     );
 
-  await test.step('Zeitbalken der Gegner liegt in der Pille (Wert oder Zahl im Fächer)', async () => {
+  await test.step('Zeitleiste der Gegner steht unter dem Namen, über der Pille', async () => {
     // Die Uhr haben nur Menschen: In der Tauschrunde steht sie an der Kachel des Gasts und umgekehrt
     for (const p of [host, guest]) {
-      await expect(p.locator('.opp .clk').first()).toBeAttached();
+      await expect(p.locator('.opp > .clk').first()).toBeAttached();
       const where = await p.evaluate(() =>
-        [...document.querySelectorAll('.opp .clk')].map((c) => {
-          const pill = c.parentElement!;
+        [...document.querySelectorAll<HTMLElement>('.opp .clk')].map((c) => {
+          const tile = c.parentElement!;
           const a = c.getBoundingClientRect();
-          const b = pill.getBoundingClientRect();
-          const inside = a.left >= b.left && a.right <= b.right && a.top >= b.top && a.bottom <= b.bottom;
-          return `${pill.matches('.opp > .val, .bhn') ? 'Pille' : pill.className}${inside ? '' : ' ragt heraus'}`;
+          const name = tile.querySelector(':scope > .ometa')!.getBoundingClientRect();
+          const val = tile.querySelector(':scope > .val')?.getBoundingClientRect();
+          const below = a.top >= name.bottom - 1 && (!val || a.bottom <= val.top + 1);
+          return `${c.previousElementSibling?.matches('.ometa') ? 'unter dem Namen' : tile.className}${below ? '' : ' liegt falsch'}`;
         }),
       );
-      expect(where).toEqual(['Pille']);
+      expect(where).toEqual(['unter dem Namen']);
     }
   });
   await test.step('Ein offenes Fenster liegt über Flügen, Sprechblasen und Meldungen', async () => {

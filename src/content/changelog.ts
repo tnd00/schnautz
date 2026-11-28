@@ -17,6 +17,8 @@ export const CHANGELOG: readonly Release[] = [
       {
         h: 'Besser',
         items: [
+          'Die Restzeit der anderen läuft als eigene Leiste unter ihrem Namen statt klein in der Pille. Alle Kacheln halten dafür den Platz frei, damit nichts springt.',
+          'Hat jemand bei Shithead keine Handkarten mehr, bleibt die Pille mit der 0 so kräftig wie sonst.',
           'Bei Durak steht „Passen“ rechts unter dem Daumen und „Nachlegen“ links.',
           'Im Ergebnisblatt stehen die Texte rechts in allen Zeilen bündig, auch in deiner eigenen.',
           'Im hellen Design sind der Revanche-Hinweis, die Namen unter Audio-Reaktionen und die Schilder bei Würfen wieder lesbar.',

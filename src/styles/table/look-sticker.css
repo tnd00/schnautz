@@ -552,12 +552,6 @@
 }
 
 /* ---------- Zeitlimit ---------- */
-:root[data-look='sticker'] body.ingame .opp > .clk::before {
-  background: var(--tb-turn-line);
-}
-:root[data-look='sticker'] body.ingame .opp > .clk.low::before {
-  background: var(--tb-lose);
-}
 :root[data-look='sticker'] body.ingame .clk.mine {
   color: var(--tb-val-text);
   border-color: transparent;

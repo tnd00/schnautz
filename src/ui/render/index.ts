@@ -37,6 +37,8 @@ export function render(): void {
     rememberGame(v.game);
     const tbl = $('#table');
     tbl.dataset.game = v.game;
+    // Platz für die Leiste der Gegner-Uhr in allen Kacheln, sobald ein anderer Mensch eine Uhr bekommen kann
+    tbl.toggleAttribute('data-clock', v.rules.turnSecs > 0 && v.players.some((p) => !p.bot && p.id !== App.me));
     tbl.classList.toggle('swap', v.game === 'shithead' && v.phase === 'swap');
     // Das Raster der Shithead-Tauschrunde gehört nur dorthin, sonst bliebe das Karussell aus
     if (v.game !== 'shithead') clearSwapGrid();

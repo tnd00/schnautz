@@ -1,5 +1,5 @@
 /*
- * Zeitlimit anzeigen: Bei Gegnern ein schmaler Balken in der Pille, der abläuft, am eigenen Platz eine kleine Uhr mit
+ * Zeitlimit anzeigen: Bei Gegnern eine Leiste unter dem Namen, die abläuft, am eigenen Platz eine kleine Uhr mit
  * Sekunden.
  * Die Restzeit kommt mit jeder Ansicht vom Host, dazwischen zählt die Anzeige selbst weiter.
  */
@@ -89,10 +89,13 @@ export function markClocks(): void {
     c.setAttribute('aria-label', 'Restzeit für diesen Zug');
     // Die Uhr selbst sagt nichts an, der Vorleser meldet einmal die letzten 5 Sekunden
     c.setAttribute('role', 'timer');
-    c.innerHTML = id === App.me ? '<i></i><b></b>' : '';
-    // Bei Gegnern in die Pille (Wert auf der Unterkante, bei Durak und Shithead ohne Tischkarten die Zahl im Fächer)
-    const pill = id === App.me ? null : (el.querySelector(':scope > .val') ?? el.querySelector('.bhn'));
-    (pill ?? el).appendChild(c);
+    // Bei Gegnern als Leiste direkt unter dem Namen, nicht mehr in der Pille (User 28.11.2026)
+    const meta = id === App.me ? null : el.querySelector(':scope > .ometa');
+    if (meta) meta.after(c);
+    else {
+      if (id === App.me) c.innerHTML = '<i></i><b></b>';
+      el.appendChild(c);
+    }
   });
   tick();
 }
