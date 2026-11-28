@@ -186,18 +186,18 @@ describe('Durak auf den Bausteinen', () => {
     expect(sel('#me .dkhand .card.dim, #me .dkhand .card.pick')).toEqual([]);
   });
 
-  it('feste Knopfplätze: Weiterschieben steht hinten und lässt beim Wegfallen einen Platz frei', () => {
+  it('feste Knopfplätze: Aufnehmen links, Weiterschieben in der Mitte, Schlagen rechts, frei bleibt der Platz', () => {
     const { st } = table(3, true);
     expect(act(st, 'h', { type: 'dkattack', idx: [0] })).toBeNull();
     const acts = (r: ReturnType<typeof draw>) => r.sel('#me .actions > *').map((e) => e.attrs['data-act'] ?? null);
     const a = draw(st, 'a');
-    expect(acts(a)).toEqual(['dkbeat', 'dktake', 'dktransfer']);
+    expect(acts(a)).toEqual(['dktake', 'dktransfer', 'dkbeat']);
     expect(a.sel('#me .actions.slots')).toHaveLength(1);
     // a schlägt die Sieben, b legt seine Sieben nach: Weiterschieben geht nicht mehr, sein Platz bleibt frei
     expect(act(st, 'a', { type: 'dkdefend', a: 0, i: 0 })).toBeNull();
     expect(act(st, 'b', { type: 'dkattack', idx: [0] })).toBeNull();
     const b = draw(st, 'a');
-    expect(acts(b)).toEqual(['dkbeat', 'dktake', null]);
+    expect(acts(b)).toEqual(['dktake', null, 'dkbeat']);
     expect(b.sel('#me .actions .bslot[aria-hidden=true]')).toHaveLength(1);
     // Wer nachlegen darf, hat zwei Plätze
     expect(draw(st, 'h').sel('#me .actions.slots > .btn')).toHaveLength(2);

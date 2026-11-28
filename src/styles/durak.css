@@ -221,14 +221,15 @@
   background: var(--tb-trump-mark);
 }
 /* Nur noch Passen geht (src/ui/durak/nudge.ts): dezenter Umriss, der kommt und geht */
+/* Der eigene Rand des Knopfs (im Hellen weiß) pulsiert in der Spielfarbe, kein zweiter Umriss (User 28.11.2026) */
 .dkme .dknudge {
-  outline: 2px solid var(--tb-accent);
-  outline-offset: 2px;
-  animation: dkNudge 1.8s ease-in-out infinite;
+  animation: dkNudge 1.6s ease-in-out infinite;
 }
 @keyframes dkNudge {
   50% {
-    outline-color: transparent;
+    box-shadow:
+      inset 0 0 0 max(var(--tb-cut), 2px) var(--tb-accent),
+      var(--tb-btn-shadow);
   }
 }
 :where(html.calm) :is(.dkpair.target .dka, .dknudge) {

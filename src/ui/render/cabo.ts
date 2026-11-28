@@ -525,22 +525,23 @@ function cbBar(v: View, C: CbView): BarModel {
   };
   const btns: BarButton[] = [];
   switch (role) {
+    // Der häufigste Zug rechts unter dem Daumen, der teure Ruf links (wie in den anderen Spielen, User 28.11.2026)
     case 'draw':
-      btns.push(b('cbdeck', 'go', 'primary', twoLabel('Vom Stapel', 'Ziehen'), C.deck > 0));
+      btns.push(b('cbcabo', 'call', 'wood cabo', '📣 Cabo!', !C.cabo));
       btns.push(
         b('cbpile', 'alt', 'ghost', twoLabel('Ablage nehmen', 'Ablage'), C.pile.length > 0 && !!cbMine(v)?.length),
       );
-      btns.push(b('cbcabo', 'call', 'wood cabo', '📣 Cabo!', !C.cabo));
+      btns.push(b('cbdeck', 'go', 'primary', twoLabel('Vom Stapel', 'Ziehen'), C.deck > 0));
       break;
     case 'hold': {
       const fromDeck = C.hold?.from === 'deck';
       const pw = fromDeck && C.hold?.c ? cbPower(C.hold.c) : null;
       // Die Breite für „9 eintauschen“ ist reserviert, dann wächst der Knopf beim Wählen nicht und bricht nie um
       const swap = `<span>${n > 1 ? `${n} eintauschen` : 'Eintauschen'}</span><span aria-hidden="true">9 eintauschen</span>`;
-      btns.push(b('cbswap', 'go', 'primary', `<span class="cbres">${swap}</span>`, n > 0));
       // Am Handy reicht das Zeichen der Fähigkeit, sonst bricht „Eintauschen“ daneben um
       const discard = pw ? twoLabel(`Ablegen + ${POWER_NAME[pw]}`, `Ablegen ${POWER_ICON[pw]}`) : 'Ablegen';
       btns.push(b('cbdiscard', 'alt', 'ghost', discard, fromDeck));
+      btns.push(b('cbswap', 'go', 'primary', `<span class="cbres">${swap}</span>`, n > 0));
       break;
     }
     case 'ownpeek':
@@ -548,8 +549,8 @@ function cbBar(v: View, C: CbView): BarModel {
       btns.push(b('cbskip', 'alt', 'ghost', 'Auslassen', true));
       break;
     case 'blind':
-      btns.push(b('cbblind', 'go', 'primary', 'Blind tauschen', n === 1 && !!App.cs.opp));
       btns.push(b('cbskip', 'alt', 'ghost', 'Auslassen', true));
+      btns.push(b('cbblind', 'go', 'primary', 'Blind tauschen', n === 1 && !!App.cs.opp));
       break;
     default:
       break;

@@ -466,18 +466,22 @@ function dkBar(v: View): BarModel {
   let slots = 1;
   if (role === 'lead') btns.push(btn('dkgo', 'primary', `Angreifen${many}`, 'go'));
   else if (role === 'throw' && D) {
+    // Der Zug nach vorn steht rechts unter dem Daumen, Passen links (wie Shithead und Schnautz, User 28.11.2026)
     const can = dkBtnState(v, 'dkgo').ok;
-    btns.push(btn('dkgo', can ? 'primary' : 'ghost', `Nachlegen${many}`, 'go'));
     const cls = `${can ? 'ghost' : 'primary'}${dkNudgeLit() ? ' dknudge' : ''}`;
     btns.push(btn('dkpass', cls, D.done.includes(App.me) ? 'Gepasst ✓' : 'Passen', 'alt'));
+    btns.push(btn('dkgo', can ? 'primary' : 'ghost', `Nachlegen${many}`, 'go'));
     slots = 2;
   } else if (role === 'defend' && D) {
+    // Aufnehmen links, Schlagen rechts unter dem Daumen, Weiterschieben in der Mitte (fester leerer Platz, wenn es fehlt)
     const beat = btn('dkbeat', 'primary', 'Schlagen', 'go');
-    btns.push(beat, btn('dktake', beat.ok ? 'ghost' : 'wood', 'Aufnehmen', 'take'));
+    btns.push(btn('dktake', beat.ok ? 'ghost' : 'wood', 'Aufnehmen', 'take'));
     slots = v.rules.dk?.transfer ? 3 : 2;
     // Weiterschieben steht da, solange es in diesem Angriff noch gehen könnte
     if (v.rules.dk?.transfer && !D.table.some((p) => p.d))
       btns.push(btn('dktransfer', 'wood', twoLabel(`Weiterschieben${many}`, 'Schieben'), 'alt'));
+    btns.push(beat);
+    if (slots === 3) return { btns, extra: betActionHTML(v), slots, hole: 1 };
   }
   return { btns, extra: betActionHTML(v), ...(btns.length ? { slots } : {}) };
 }

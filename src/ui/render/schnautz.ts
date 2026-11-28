@@ -171,8 +171,9 @@ function szBar(v: View, both: boolean): BarModel {
   if (v.phase === 'choose' && dealerId(v) === App.me)
     return {
       btns: [
-        { act: 'keep', label: 'Blatt behalten', intent: 'go', cls: 'primary', ok: true },
+        // Hauptknopf rechts unter dem Daumen, wie in allen vier Spielen
         { act: 'take', label: 'Zweites Blatt nehmen', intent: 'alt', cls: 'ghost', ok: true },
+        { act: 'keep', label: 'Blatt behalten', intent: 'go', cls: 'primary', ok: true },
       ],
     };
   if (!myTurn(v)) return { btns: [] };
