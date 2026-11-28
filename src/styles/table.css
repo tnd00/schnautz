@@ -109,28 +109,7 @@
 /* Eckaufkleber (SeatModel.marks): Krone oder amtierender Verlierer unten links, halb über der Unterkante wie der
  * Wert. Oben liegt das Etikett, das jede Breite haben kann, unten nur die kurze Pille. Seitlich bleibt er in der
  * eigenen Kachel, sonst ragt er auf den Nachbarn */
-.opp > .rmark {
-  position: absolute;
-  bottom: -13px;
-  left: 8px;
-  z-index: 2;
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  font-size: 13px;
-  line-height: 1;
-  background: var(--tb-val-bg);
-  box-shadow: var(--tb-val-line), var(--tb-val-shadow);
-}
-.opp > .rmark .reign {
-  font-size: inherit;
-}
 /* Ohne Wert (Durak) braucht der Aufkleber unten dieselbe Luft zur Namenszeile */
-.opp:has(> .rmark) {
-  padding-bottom: 12px;
-}
 .opp.offline .nm::after {
   content: ' · offline';
   color: var(--tb-offline-text);

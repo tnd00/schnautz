@@ -140,9 +140,6 @@
   font-weight: 750;
   font-variant-numeric: tabular-nums lining-nums;
 }
-:root[data-look='sticker'] body.ingame .opp > .rmark {
-  rotate: calc(var(--tb-tilt) * 3deg);
-}
 
 /* Etiketten: Tinte mit weißem Rand, am Zug in Spielfarbe */
 :root[data-look='sticker'] body.ingame .tag {

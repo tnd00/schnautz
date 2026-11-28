@@ -75,7 +75,7 @@
     /* Platz für die Beschriftung, die oben aus dem Stapelkasten ragt, und den Wert auf der Unterkante der Kacheln */
     margin-bottom: 6px;
   }
-  .opps:has(> .opp > :is(.val, .rmark)) {
+  .opps:has(> .opp > .val) {
     margin-bottom: 12px;
   }
   .opp > .val {
@@ -86,20 +86,7 @@
     min-height: 18px;
   }
   /* Eckaufkleber unten links auf Höhe des Werts, der Wert rückt dafür ein Stück nach rechts */
-  .opp > .rmark {
-    bottom: -12px;
-    left: 3px;
-    width: 18px;
-    height: 18px;
-    font-size: 12px;
-  }
-  .opp:has(> .rmark) > .val {
-    left: calc(50% + 10px);
-  }
   /* Neben dem Aufkleber reicht die Welle, „schwimmt“ ausgeschrieben passt nicht mehr in die Kachel */
-  body.ingame .opp:has(> .rmark) > .val .swim .swt {
-    display: none;
-  }
   .opp .ometa .botb {
     flex: none;
     padding: 0 3px;
@@ -116,8 +103,8 @@
     border-radius: 14px;
   }
   /* Wert und Aufkleber ragen halb in die Kachel, die Namenszeile bleibt darüber frei */
-  .opp:has(> :is(.val, .rmark)),
-  .opp.sh:has(> :is(.val, .rmark)) {
+  .opp:has(> .val),
+  .opp.sh:has(> .val) {
     padding-bottom: 13px;
   }
   /* Muss nach der Regel oben stehen, sonst verliert die Hervorhebung gegen den neutralen Rahmen */
@@ -718,8 +705,8 @@
     padding: 12px 4px 4px;
     gap: 0;
   }
-  .opp:has(> :is(.val, .rmark)),
-  .opp.sh:has(> :is(.val, .rmark)) {
+  .opp:has(> .val),
+  .opp.sh:has(> .val) {
     padding-bottom: 9px;
   }
   /* Leben sind so hoch wie die Pille bei Shithead (oben), die Namenszeile braucht darüber etwas mehr Luft */

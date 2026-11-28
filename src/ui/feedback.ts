@@ -778,8 +778,7 @@ export function chatBubble(pid: string | undefined, text: string): void {
   // Unter Gegnern auch unter Wert und Eckaufkleber auf der Unterkante, der Zipfel (8,5 px) berührt sie nicht
   let low = r.bottom;
   if (below)
-    for (const k of el.querySelectorAll(':scope > :is(.val, .rmark)'))
-      low = Math.max(low, k.getBoundingClientRect().bottom);
+    for (const k of el.querySelectorAll(':scope > .val')) low = Math.max(low, k.getBoundingClientRect().bottom);
   let top = below ? low + 12 : r.top - 8;
   let stacked = false;
   const others = [...document.querySelectorAll<HTMLElement>('#fly .bubble:not(.out)')].filter((o) => o !== b);
