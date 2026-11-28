@@ -31,6 +31,8 @@ export type RuleDef = {
   def: boolean;
   label: string;
   sub: string;
+  /** Satz für die Karte „Sonderregeln“, wenn die Regel abgeschaltet ist und der Untertitel beide Fälle nennt */
+  off?: string;
 };
 
 export function ruleDefs(r: Rules, g: GameKind): RuleDef[] {
@@ -91,6 +93,7 @@ export function ruleDefs(r: Rules, g: GameKind): RuleDef[] {
           def: DEFAULT_RULES.cb.open,
           label: 'Offen liegen',
           sub: 'Karten von der Ablage liegen offen vor dir, aus bleiben sie verdeckt und alle müssen sie sich merken',
+          off: 'Karten von der Ablage bleiben verdeckt, alle müssen sie sich merken.',
         },
         {
           attr: 'cbrule',
@@ -214,7 +217,10 @@ export function deviationNotes(r: Rules, g: GameKind): { title: string; text: st
       out.push(
         d.on
           ? { title: d.label, text: dot(d.sub) }
-          : { title: `Ohne „${d.label}“`, text: `Gilt an diesem Tisch nicht. Im Original heißt es „${dot(d.sub)}“` },
+          : {
+              title: `Ohne „${d.label}“`,
+              text: d.off ?? `Gilt an diesem Tisch nicht. Im Standard heißt es „${dot(d.sub)}“`,
+            },
       ),
     );
   return out;

@@ -18,7 +18,7 @@ describe('sonderHTML', () => {
     expect(h).toContain('<li><b>45 s pro Zug</b> Läuft die Zeit ab, zieht die KI einmal für dich.</li>');
     expect(h).toMatch(
       DEFAULT_RULES.sh.ten
-        ? /<li><b>Ohne „10 verbrennt“<\/b> Gilt an diesem Tisch nicht\. Im Original heißt es „.+\.“<\/li>/
+        ? /<li><b>Ohne „10 verbrennt“<\/b> Gilt an diesem Tisch nicht\. Im Standard heißt es „.+\.“<\/li>/
         : /<li><b>10 verbrennt<\/b> .+\.<\/li>/,
     );
     // Die Shithead-Regel gehört nicht in die Karte von Durak, das Zeitlimit gilt für alle
@@ -31,5 +31,9 @@ describe('sonderHTML', () => {
       `<li><b>${DEFAULT_RULES.lives + 2} Leben</b> Alle starten mit ${DEFAULT_RULES.lives + 2} statt ${DEFAULT_RULES.lives} Leben.</li>`,
     );
     expect(sonderHTML(rules({ turnSecs: 0 }), 'cabo')).toContain('<li><b>Ohne Zeitlimit</b> Niemand wird gehetzt');
+    // Nennt der Untertitel beide Fälle, steht für „aus“ ein eigener Satz
+    expect(sonderHTML(rules({ cb: { ...DEFAULT_RULES.cb, open: false } }), 'cabo')).toContain(
+      '<li><b>Ohne „Offen liegen“</b> Karten von der Ablage bleiben verdeckt, alle müssen sie sich merken.</li>',
+    );
   });
 });

@@ -902,7 +902,7 @@ test('Cabo-Schalter offen liegen: Bogen, Abweichung beim Gast, Regeln und Legend
   await guest.setViewportSize({ width: 390, height: 844 });
   await guest.click('#btn-rules');
   const rules = guest.locator('#modal .rules');
-  await expect(rules.locator('.rsonder')).toContainText('Offen liegen aus');
+  await expect(rules.locator('.rsonder')).toContainText('Ohne „Offen liegen“');
   await expect(rules.locator('.glance')).toContainText('Auch Karten von der Ablage liegen verdeckt');
   await expect(rules).toContainText('sie liegt an diesem Tisch danach verdeckt vor dir');
   await expect(rules).toContainText('bis der Ring voll ist');

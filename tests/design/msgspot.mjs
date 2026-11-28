@@ -27,6 +27,8 @@ import {
   view,
 } from './lib.mjs';
 
+/** Look für alle Spiele, sticker oder legacy */
+const LOOK = arg('look', null);
 const sizes = arg('sizes', '375x548,360x640,390x844,430x932,1280x860').split(',');
 const findings = [];
 const rows = [];
@@ -109,7 +111,7 @@ const bubbles = (page) =>
   });
 
 async function shithead(browser, size) {
-  const ctx = await context(browser, size);
+  const ctx = await context(browser, size, { look: LOOK });
   const page = await ctx.newPage();
   try {
     await hostTable(page);
@@ -132,6 +134,7 @@ async function shithead(browser, size) {
       await sleep(500);
       res[k] = await hint(page, 'wirft 4er rein');
       await shot(page, `msgspot-sh-${k}-${size}`);
+      await checkReason(page, 'shithead', size, k);
     }
     const gap = (a, b) => Math.max(Math.abs((a?.top ?? 0) - (b?.top ?? 0)), Math.abs((a?.left ?? 0) - (b?.left ?? 0)));
     const d = gap(res.leer.msg, res.karte.msg);
@@ -159,7 +162,7 @@ async function shithead(browser, size) {
 }
 
 async function schnautz(browser, size) {
-  const ctx = await context(browser, size);
+  const ctx = await context(browser, size, { look: LOOK });
   const page = await ctx.newPage();
   try {
     await hostTable(page);
@@ -184,6 +187,7 @@ async function schnautz(browser, size) {
       const k = mine ? 'zug' : 'warten';
       note({ game: 'schnautz', size, k, ...m });
       await shot(page, `msgspot-sz-${k}-${size}`);
+      await checkReason(page, 'schnautz', size, k);
       // Oben heißt: die Meldung beginnt über der Mitte der Tischmitte
       if (m.msg && m.center && m.msg.top + m.msg.h / 2 > (m.center.top + m.center.bottom) / 2)
         findings.push(`schnautz ${size} ${k}: Hinweis unten (${m.msg.top}, Mitte ${m.center.top}-${m.center.bottom})`);
@@ -193,26 +197,71 @@ async function schnautz(browser, size) {
   }
 }
 
-/** Durak: Grund wie nach einem Tipp auf eine ausgegraute Karte, gemessen wie der Hinweis. */
-const reason = (page) =>
-  page.evaluate(async () => {
+/** Längster Grund aus src/content/texts/reject.ts */
+const LONG = 'Du hast gepasst. Nachlegen geht erst wieder bei einem neuen Wert oder wenn aufgenommen wird.';
+
+/**
+ * Grund wie nach einem Tipp auf eine ausgegraute Karte. Misst Lage, Breite im Fenster und Abstand zu den Pillen der
+ * Gegner und zum Ring des 4er-Fensters (negativ heißt Überlappung).
+ */
+const reason = (page, text = LONG) =>
+  page.evaluate(async (text) => {
     const fb = await import(/* @vite-ignore */ '/src/ui/feedback.ts');
     for (const o of document.querySelectorAll('#fly .mid')) o.remove();
+    await new Promise((r) => setTimeout(r, fb.PILL_GAP_MS + 100));
     fb.fixedLabel(
       'nopelbl',
-      'Den Wert gibt es auf dem Tisch nicht',
+      text,
       document.querySelector('#center .pile') ?? document.querySelector('#center'),
       2600,
       14,
     );
     await new Promise((r) => setTimeout(r, 450));
     const el = document.querySelector('#fly .nopelbl');
-    const b = el?.getBoundingClientRect();
-    return b ? { top: Math.round(b.top), h: Math.round(b.height) } : null;
+    if (!el) return null;
+    el.style.animation = 'none';
+    const b = el.getBoundingClientRect();
+    const gap = (o) => {
+      const r = o.getBoundingClientRect();
+      if (!r.width) return null;
+      const dx = Math.max(r.left - b.right, b.left - r.right);
+      const dy = Math.max(r.top - b.bottom, b.top - r.bottom);
+      return Math.round(Math.max(dx, dy));
+    };
+    const vals = [...document.querySelectorAll('#opps .opp > .val, #opps .opp .ometa')]
+      .map(gap)
+      .filter((x) => x !== null);
+    const ring = document.querySelector('#wincd');
+    return {
+      top: Math.round(b.top),
+      h: Math.round(b.height),
+      left: Math.round(b.left),
+      right: Math.round(innerWidth - b.right),
+      opp: vals.length ? Math.min(...vals) : null,
+      ring: ring ? gap(ring) : null,
+    };
+  }, text);
+
+/** Grund prüfen: ganz im Fenster, frei von Gegnerpillen und Ring, obere Hälfte der Tischmitte */
+async function checkReason(page, game, size, k) {
+  const r = await reason(page);
+  const c = await page.evaluate(() => {
+    const b = document.querySelector('#center')?.getBoundingClientRect();
+    return b && { top: Math.round(b.top), bottom: Math.round(b.bottom) };
   });
+  note({ game, size, k, reason: r, center: c });
+  await shot(page, `msgspot-${game}-grund-${k}-${size}`);
+  if (!r || !c) return findings.push(`${game} ${size} ${k}: Grund fehlt`);
+  if (r.left < 4 || r.right < 4)
+    findings.push(`${game} ${size} ${k}: Grund ragt aus dem Fenster (${r.left}/${r.right})`);
+  if (r.opp !== null && r.opp < 2) findings.push(`${game} ${size} ${k}: Grund auf einer Gegnerkachel (${r.opp})`);
+  if (r.ring !== null && r.ring < 2) findings.push(`${game} ${size} ${k}: Grund auf dem 4er-Ring (${r.ring})`);
+  if (r.top + r.h / 2 > (c.top + c.bottom) / 2 || r.top + r.h < c.top)
+    findings.push(`${game} ${size} ${k}: Grund bei ${r.top}+${r.h}, Tischmitte ${c.top}-${c.bottom}`);
+}
 
 async function durak(browser, size) {
-  const ctx = await context(browser, size);
+  const ctx = await context(browser, size, { look: LOOK });
   const page = await ctx.newPage();
   try {
     await hostTable(page);
@@ -262,6 +311,28 @@ async function durak(browser, size) {
   }
 }
 
+async function cabo(browser, size) {
+  const ctx = await context(browser, size, { look: LOOK });
+  const page = await ctx.newPage();
+  try {
+    await hostTable(page);
+    await chooseGame(page, 'cabo');
+    await fillSeats(page, 4);
+    await startGame(page);
+    await poll(async () => (await view(page))?.phase === 'peek', { timeout: 40_000, what: 'Cabo Ansehen' });
+    await page.evaluate(() => (window.__schnautz.BOTS.hold = true));
+    await hostAct(page, null, { type: 'force' });
+    await poll(async () => (await view(page))?.phase === 'play', { what: 'Cabo Spiel' });
+    for (const mine of [false, true]) {
+      await setSt(page, { mine });
+      await sleep(600);
+      await checkReason(page, 'cabo', size, mine ? 'zug' : 'warten');
+    }
+  } finally {
+    await ctx.close();
+  }
+}
+
 const stop = await serve();
 const browser = await launch();
 try {
@@ -270,6 +341,7 @@ try {
     await shithead(browser, size).catch((e) => findings.push(`shithead ${size}: FEHLER ${e.message}`));
     await schnautz(browser, size).catch((e) => findings.push(`schnautz ${size}: FEHLER ${e.message}`));
     await durak(browser, size).catch((e) => findings.push(`durak ${size}: FEHLER ${e.message}`));
+    await cabo(browser, size).catch((e) => findings.push(`cabo ${size}: FEHLER ${e.message}`));
   }
 } finally {
   await browser.close();
