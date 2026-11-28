@@ -444,7 +444,8 @@ function openSheet(mark: ReturnType<typeof holdFocus>): void {
 /** Schreibt #overlay: wartet auf Meldungen und Zeremonie, zeigt bei „Tisch ansehen“ die Leiste, sonst das Blatt. */
 export function renderResult(v: View, s: Sheet | null): void {
   const ov = $('#overlay');
-  if (!s) {
+  // Beim Vorspulen kein Blatt zwischen den Runden, nur am Partieende (User 28.11.2026)
+  if (!s || (v.phase === 'end' && ffwdInLog(v.log))) {
     ov.innerHTML = '';
     closeSheet();
     return;

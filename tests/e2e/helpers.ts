@@ -221,7 +221,7 @@ export async function fitFindings(page: Page, keys: string[] = []): Promise<stri
       if (max > H + 1) out.push(`Tisch reicht bis ${Math.round(max)} (${who})`);
     }
     // Eckaufkleber und Etiketten ragen über die Gegnerkachel: oben oder unten nicht abgeschnitten, nicht übereinander
-    document.querySelectorAll<HTMLElement>('.opp > .rmark, .opp > .tag').forEach((el) => {
+    document.querySelectorAll<HTMLElement>('.opp .ometa .marks, .opp > .tag').forEach((el) => {
       if (!shown(el) || getComputedStyle(el).visibility === 'hidden') return;
       const r = el.getBoundingClientRect();
       // Außerhalb des Bildes (Karussell schiebt Kacheln seitlich hinaus) sieht es niemand

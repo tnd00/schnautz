@@ -1,6 +1,6 @@
 /*
  * Schnautz und Cabo: Nach einer Runde startet der Host die nächste von selbst, wenn nach 10 Sekunden noch nicht
- * alle bereit sind. Am Ende der Partie nicht, dann wartet das Ergebnisfenster.
+ * alle bereit sind, beim Vorspulen gleich nach den Meldungen. Am Ende der Partie nicht, dann wartet das Ergebnisfenster.
  */
 import { act } from '../game/actions';
 import { AUTO_NEXT_MS } from '../game/constants';
@@ -11,6 +11,7 @@ import type { Timer } from '../ui/dom';
 import { annLeft } from '../ui/feedback';
 import { seqMsOf } from '../ui/shithead/sequence';
 import { H, hostCommit } from './host';
+import { ffwdInLog } from './pace';
 
 /** So lange laufen ungefähr die Meldungen zur Runde, bevor das Ergebnisfenster steht */
 const LEAD_MS = 2500;
@@ -44,7 +45,10 @@ export function hostAutoNext(st: State, fresh: LogEntry[]): boolean {
   if (key === NEXT.key) return false;
   stopAutoNext();
   NEXT.key = key;
-  NEXT.at = Date.now() + Math.max(LEAD_MS, pauseOf(st, fresh)) + AUTO_NEXT_MS;
+  // Beim Vorspulen geht es nach den Meldungen gleich weiter, ohne Blatt und ohne Countdown
+  NEXT.at = ffwdInLog(st.log)
+    ? Date.now() + pauseOf(st, fresh)
+    : Date.now() + Math.max(LEAD_MS, pauseOf(st, fresh)) + AUTO_NEXT_MS;
   NEXT.t = setTimeout(() => {
     NEXT.t = null;
     const s = H.st;

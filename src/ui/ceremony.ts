@@ -101,7 +101,7 @@ export function zerSlow(on: boolean, games?: number): void {
 /** Kanten der Kachel samt Pille, Etikett und Aufkleber, die über ihren Rand ragen, damit der Ring nichts davon deckt */
 function outline(el: HTMLElement, r: DOMRect): { l: number; t: number; r: number; b: number } {
   const b = { l: r.left, t: r.top, r: r.right, b: r.bottom };
-  for (const k of el.querySelectorAll<HTMLElement>(':scope > .val, :scope > .tag, :scope > .rmark')) {
+  for (const k of el.querySelectorAll<HTMLElement>(':scope > .val, :scope > .tag')) {
     const q = k.getBoundingClientRect();
     if (!q.width || getComputedStyle(k).visibility === 'hidden') continue;
     b.l = Math.min(b.l, q.left);

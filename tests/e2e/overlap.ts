@@ -81,9 +81,9 @@ export function overlapFindings(): string[] {
   check(clocks, status);
   check(myClock, myCards, 4);
   check(myCards, all('#table .actions .btn', 'Knopf'), 4);
-  // An der Gegnerkachel: Eckaufkleber (Krone, Shithead), Etikett, KI-Zeichen, Name, Pille und Zähler untereinander
+  // An der Gegnerkachel: Zeichen vor dem Namen (Krone, Shithead), Etikett, KI-Zeichen, Name, Pille und Zähler untereinander
   const tile = (a: Item, b: Item) => a.el.closest('.opp') === b.el.closest('.opp');
-  const marks = all('.opp > .rmark', 'Aufkleber');
+  const marks = all('.opp .ometa .marks', 'Zeichen');
   const tags = [
     ...all('.opp > .tag', 'Etikett'),
     ...all('.opp .botb', 'KI'),

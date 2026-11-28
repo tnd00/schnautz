@@ -398,7 +398,7 @@ export async function measure(page, extra = []) {
     }
     // Eckaufkleber und Etiketten über der Gegnerkachel: oben oder unten abgeschnitten oder übereinander (wie fitFindings)
     const marks = [];
-    document.querySelectorAll('.opp > .rmark, .opp > .tag').forEach((el) => {
+    document.querySelectorAll('.opp .ometa .marks, .opp > .tag').forEach((el) => {
       if (!el.getClientRects().length || getComputedStyle(el).visibility === 'hidden') return;
       const r = el.getBoundingClientRect();
       // Außerhalb des Bildes (Karussell schiebt Kacheln seitlich hinaus) sieht es niemand
