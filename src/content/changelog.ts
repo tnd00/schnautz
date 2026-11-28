@@ -20,6 +20,7 @@ export const CHANGELOG: readonly Release[] = [
           'Läuft deine Uhr dreimal hintereinander ab, spielt die KI für dich weiter, bis du „Ich bin wieder da“ tippst. Am Tisch sehen alle ein 💤 vor deinem Namen. Niemand wartet mehr die volle Zeit auf dich.',
           'Bei Cabo gibt es den Schalter „Offen liegen“. Schaltest du ihn aus, liegen Karten von der Ablage verdeckt vor dir und auch der Blindtausch deckt nichts mehr auf. Strafkarten bleiben offen.',
           'Bei Cabo schnappst du ohne Knopf. Bist du nicht dran, halte deine Karte kurz gedrückt, bis der Ring am Finger voll ist. Ein kurzer Tipp schnappt nie.',
+          'Weniger Schwarz am Tisch: Werte, Etiketten und Zahlen sind weiß, Hauptknopf und große Meldungen nachtblau. Der Tisch wirkt leichter, Wichtiges bleibt kräftig.',
           'Im Menü ⋯ gibt es den Bogen „Ton“ mit Ton an und aus, Lautstärke, Ton bei deinem Zug und ob du das Soundboard der anderen hörst. „Bedienung“ hat nur noch die Bedienung.',
         ],
       },
