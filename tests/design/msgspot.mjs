@@ -5,7 +5,9 @@
  *
  * Shithead nicht am Zug: ein Kurzhinweis bei leerem Stapel mit 4er-Fenster und derselbe mit einer Karte, beide müssen
  * gleich hoch stehen. Schnautz nicht am Zug und am eigenen Zug: Kurzhinweise stehen oben an der Tischmitte. Dazu je
- * Spiel eine Sprechblase an jedem Gegner, sie darf Kachel und Pille nicht berühren. Befund endet mit Code 1.
+ * Spiel eine Sprechblase an jedem Gegner, sie darf Kachel und Pille nicht berühren. Durak wartend und am eigenen
+ * Angriff: Hinweis und Grund stehen auf der Tischmitte in ihrer oberen Hälfte, also an der Pille „Trumpf“ und nie im
+ * Band zwischen Tisch und eigenem Platz. Befund endet mit Code 1.
  */
 import {
   arg,
@@ -54,6 +56,8 @@ const hint = (page, text) =>
     const fb = await import(/* @vite-ignore */ '/src/ui/feedback.ts');
     for (const o of document.querySelectorAll('#fly .mid')) o.remove();
     const bot = s.App.view.players.find((p) => p.bot && p.id !== s.App.me);
+    // Die Pillen-Pause (PILL_GAP_MS) der vorigen Messung abwarten, sonst fällt der Hinweis weg
+    await new Promise((r) => setTimeout(r, fb.PILL_GAP_MS + 100));
     fb.floatLabel(bot.id, text);
     await new Promise((r) => setTimeout(r, 450));
     const r = (sel) => {
@@ -189,6 +193,75 @@ async function schnautz(browser, size) {
   }
 }
 
+/** Durak: Grund wie nach einem Tipp auf eine ausgegraute Karte, gemessen wie der Hinweis. */
+const reason = (page) =>
+  page.evaluate(async () => {
+    const fb = await import(/* @vite-ignore */ '/src/ui/feedback.ts');
+    for (const o of document.querySelectorAll('#fly .mid')) o.remove();
+    fb.fixedLabel(
+      'nopelbl',
+      'Den Wert gibt es auf dem Tisch nicht',
+      document.querySelector('#center .pile') ?? document.querySelector('#center'),
+      2600,
+      14,
+    );
+    await new Promise((r) => setTimeout(r, 450));
+    const el = document.querySelector('#fly .nopelbl');
+    const b = el?.getBoundingClientRect();
+    return b ? { top: Math.round(b.top), h: Math.round(b.height) } : null;
+  });
+
+async function durak(browser, size) {
+  const ctx = await context(browser, size);
+  const page = await ctx.newPage();
+  try {
+    await hostTable(page);
+    await chooseGame(page, 'durak');
+    await fillSeats(page, 4);
+    await startGame(page);
+    await poll(async () => (await view(page))?.phase === 'play', { timeout: 40_000, what: 'Durak Spiel' });
+    await page.evaluate(() => (window.__schnautz.BOTS.hold = true));
+    await poll(() => page.evaluate(() => !window.__schnautz.SEQ.busy), { what: 'Ablauf' });
+    for (const mine of [false, true]) {
+      await page.evaluate((mine) => {
+        const s = window.__schnautz;
+        const st = s.H.st;
+        const bots = st.players.filter((p) => p.bot).map((p) => p.id);
+        st.dk.table = [];
+        st.dk.done = [];
+        st.dk.take = false;
+        st.dk.att = mine ? s.App.me : bots[0];
+        st.dk.def = mine ? bots[0] : bots[1];
+        st.n++;
+        s.hostCommit();
+      }, mine);
+      await sleep(700);
+      const k = mine ? 'zug' : 'warten';
+      const m = await hint(page, 'legt nach');
+      await shot(page, `msgspot-dk-hint-${k}-${size}`);
+      const r = await reason(page);
+      await shot(page, `msgspot-dk-grund-${k}-${size}`);
+      note({ game: 'durak', size, k, msg: m.msg, reason: r, cap: m.cap, center: m.center });
+      const mid = m.center && (m.center.top + m.center.bottom) / 2;
+      for (const [what, o] of [
+        ['Hinweis', m.msg && { top: m.msg.top, h: m.msg.h }],
+        ['Grund', r],
+      ]) {
+        if (!o || !m.center) {
+          findings.push(`durak ${size} ${k}: ${what} fehlt`);
+          continue;
+        }
+        if (o.top + o.h / 2 > mid || o.top + o.h < m.center.top)
+          findings.push(
+            `durak ${size} ${k}: ${what} bei ${o.top}+${o.h}, Tischmitte ${m.center.top}-${m.center.bottom}`,
+          );
+      }
+    }
+  } finally {
+    await ctx.close();
+  }
+}
+
 const stop = await serve();
 const browser = await launch();
 try {
@@ -196,6 +269,7 @@ try {
     parseSize(size);
     await shithead(browser, size).catch((e) => findings.push(`shithead ${size}: FEHLER ${e.message}`));
     await schnautz(browser, size).catch((e) => findings.push(`schnautz ${size}: FEHLER ${e.message}`));
+    await durak(browser, size).catch((e) => findings.push(`durak ${size}: FEHLER ${e.message}`));
   }
 } finally {
   await browser.close();

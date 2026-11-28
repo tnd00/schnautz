@@ -185,13 +185,13 @@ function bandNow(): { g: BandGeo; left: number; width: number } | null {
 }
 
 /**
- * Kurzhinweise (wer was getan hat) stehen auch am eigenen Zug oben am Stapel wie in der Spielfläche, sonst springen
- * sie beim Zugwechsel zwischen oben und unten. Grund, Automatisches und Sprüche bleiben im Band, in der Tauschrunde
- * und ohne genug Spielfläche auch die Kurzhinweise.
+ * Kleine Meldungen (Kurzhinweis, Grund, Automatisches) stehen immer oben am Etikett des Stapels, auch am eigenen Zug,
+ * in allen Spielen gleich (User 28.11.2026, Durak 101 und 103). Es steht ohnehin nur eine gleichzeitig (pillTurn).
+ * Im Band bleiben Sprüche, in der Tauschrunde und ohne genug Spielfläche auch die kleinen Meldungen.
  */
-const hintUp = (urgent: boolean): boolean => !urgent && App.view?.phase !== 'swap' && !!fieldRect();
+const hintUp = (): boolean => App.view?.phase !== 'swap' && !!fieldRect();
 const bandFor = (el: HTMLElement): ReturnType<typeof bandNow> =>
-  el.classList.contains('fieldlbl') && hintUp(el.dataset.urgent === '1') ? null : bandNow();
+  (el.classList.contains('fieldlbl') || el.classList.contains('nopelbl')) && hintUp() ? null : bandNow();
 
 /** Steht gerade eine große Meldung im Band? Dann warten Hinweise und Sprüche (waitsForBig). */
 const bigInBand = (): boolean => !!$opt('#announce.band .ann:not(.out)');
@@ -216,9 +216,9 @@ const bandPills = (but?: HTMLElement): HTMLElement[] =>
   [...document.querySelectorAll<HTMLElement>('#fly .mid.band')].filter(
     (o) => o !== but && !onStage(o) && !o.classList.contains('out') && o.style.top !== '-999px',
   );
-/** Dazu die Kurzhinweise oben (hintUp): Gibt der Stapel nach, weicht ihnen die Bühne wie den kleinen Meldungen */
+/** Dazu die kleinen Meldungen oben (hintUp): Gibt der Stapel nach, weicht ihnen die Bühne wie den kleinen im Band */
 const stagePills = (): Span[] =>
-  [...bandPills(), ...document.querySelectorAll<HTMLElement>('#fly .fieldlbl.mid:not(.band):not(.out)')]
+  [...bandPills(), ...document.querySelectorAll<HTMLElement>('#fly :is(.fieldlbl, .nopelbl).mid:not(.band):not(.out)')]
     .filter((o) => o.style.top !== '-999px')
     .map(restBox);
 
@@ -1017,11 +1017,12 @@ function smallMsg(m: Msg, taunt: string, urgent: boolean): void {
     toast(labelText(m.pid, m.text, m.mine));
     return;
   }
-  if (taunt && bandNow() && !hintUp(urgent)) {
+  if (taunt && bandNow() && !hintUp()) {
     comboLabel(labelText(m.pid, m.text, m.mine), taunt);
     return;
   }
-  floatLabel(m.pid, m.text, m.mine, urgent);
+  // Anleitungen ohne Platz (Cabo-Hinweise, Notizen) und eigene Meldungen warten nicht auf die 2-s-Pause
+  floatLabel(m.pid, m.text, m.mine, urgent || !m.pid || m.pid === App.me);
   if (taunt) tauntLabel(taunt);
 }
 

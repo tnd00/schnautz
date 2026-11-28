@@ -558,7 +558,8 @@ function cbBar(v: View, C: CbView): BarModel {
   if (cbCanSnap(v)) {
     const on = App.cs.snap;
     const label = on ? twoLabel('Doch nicht', '✕') : twoLabel('⚡ Schnappen', '⚡');
-    btns.push({ ...b('cbsnapmode', 'toggle', `${on ? 'primary' : 'ghost'} snapb`, label, true), on });
+    // Vorn, damit der Hauptzug auch mit Schnappen rechts unter dem Daumen bleibt
+    btns.unshift({ ...b('cbsnapmode', 'toggle', `${on ? 'primary' : 'ghost'} snapb`, label, true), on });
   }
   return { btns };
 }
