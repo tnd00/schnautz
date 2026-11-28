@@ -11,21 +11,23 @@ describe('sonderHTML', () => {
     for (const g of ['schnautz', 'shithead', 'durak', 'cabo'] as const) expect(sonderHTML(DEFAULT_RULES, g)).toBe('');
   });
 
-  it('listet Abweichungen des gezeigten Spiels, groß geschrieben', () => {
+  it('listet Abweichungen des gezeigten Spiels mit kurzem Satz', () => {
     const r = rules({ turnSecs: 45, sh: { ...DEFAULT_RULES.sh, ten: !DEFAULT_RULES.sh.ten } });
     const h = sonderHTML(r, 'shithead');
     expect(h).toContain('<section class="rsec rsonder g-shithead"><h3>Sonderregeln</h3>');
-    expect(h).toContain('<li>45 s pro Zug</li>');
-    expect(h).toContain(`<li>10 verbrennt ${DEFAULT_RULES.sh.ten ? 'aus' : 'an'}</li>`);
+    expect(h).toContain('<li><b>45 s pro Zug</b> Läuft die Zeit ab, zieht die KI einmal für dich.</li>');
+    expect(h).toMatch(
+      DEFAULT_RULES.sh.ten ? /<li><b>10 verbrennt aus<\/b> Gilt an diesem Tisch nicht\. / : /<li><b>10 verbrennt<\/b> /,
+    );
     // Die Shithead-Regel gehört nicht in die Karte von Durak, das Zeitlimit gilt für alle
     expect(sonderHTML(r, 'durak')).not.toContain('verbrennt');
-    expect(sonderHTML(r, 'durak')).toContain('<li>45 s pro Zug</li>');
+    expect(sonderHTML(r, 'durak')).toContain('<b>45 s pro Zug</b>');
   });
 
   it('nennt Leben bei Schnautz und Zielpunkte bei Cabo', () => {
     expect(sonderHTML(rules({ lives: DEFAULT_RULES.lives + 2 }), 'schnautz')).toContain(
-      `<li>${DEFAULT_RULES.lives + 2} Leben</li>`,
+      `<li><b>${DEFAULT_RULES.lives + 2} Leben</b> Alle starten mit ${DEFAULT_RULES.lives + 2} statt ${DEFAULT_RULES.lives} Leben.</li>`,
     );
-    expect(sonderHTML(rules({ turnSecs: 0 }), 'cabo')).toContain('<li>Ohne Zeitlimit</li>');
+    expect(sonderHTML(rules({ turnSecs: 0 }), 'cabo')).toContain('<li><b>Ohne Zeitlimit</b> Niemand wird gehetzt');
   });
 });

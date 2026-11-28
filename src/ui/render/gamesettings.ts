@@ -182,6 +182,41 @@ export function deviationWords(r: Rules, g: GameKind): string[] {
   return out;
 }
 
+/**
+ * Dieselben Abweichungen für die Karte „Sonderregeln“ im Regelfenster: kurzer Titel und ein erklärender Satz
+ * (User 28.11.2026). Ausgeschaltete Regeln sagen, dass sie hier nicht gelten, und nennen, was sie sonst täten.
+ */
+export function deviationNotes(r: Rules, g: GameKind): { title: string; text: string }[] {
+  const out: { title: string; text: string }[] = [];
+  if (g === 'schnautz' && r.lives !== DEFAULT_RULES.lives)
+    out.push({
+      title: `${num(r.lives)} Leben`,
+      text: `Alle starten mit ${num(r.lives)} statt ${DEFAULT_RULES.lives} Leben.`,
+    });
+  const target = (r.cb ?? DEFAULT_RULES.cb).target;
+  if (g === 'cabo' && target !== DEFAULT_RULES.cb.target)
+    out.push({
+      title: `Bis ${num(target)} Punkte`,
+      text: `Wer zuerst über ${num(target)} Punkte kommt, beendet die Partie.`,
+    });
+  if (r.turnSecs !== DEFAULT_RULES.turnSecs)
+    out.push(
+      r.turnSecs
+        ? { title: `${r.turnSecs} s pro Zug`, text: 'Läuft die Zeit ab, zieht die KI einmal für dich.' }
+        : { title: 'Ohne Zeitlimit', text: 'Niemand wird gehetzt, es läuft keine Uhr.' },
+    );
+  ruleDefs(r, g)
+    .filter((d) => d.on !== d.def)
+    .forEach((d) =>
+      out.push(
+        d.on
+          ? { title: d.label, text: d.sub }
+          : { title: `${d.label} aus`, text: `Gilt an diesem Tisch nicht. ${d.sub}` },
+      ),
+    );
+  return out;
+}
+
 /* ---------- Bogen, nachgeladen ---------- */
 
 type Sheet = typeof import('./gamesettings-sheet');

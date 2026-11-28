@@ -165,18 +165,17 @@ body.ingame .top .brand::before {
 #btn-rules.special {
   position: relative;
 }
+/* Kleiner und in der Ecke des Knopfs, sonst schneidet ihn der obere Bildrand ab (User 28.11.2026) */
 #btn-rules.special::after {
   content: '';
   position: absolute;
-  top: -4px;
-  right: -4px;
-  width: 12px;
-  height: 12px;
+  top: 3px;
+  right: 3px;
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
   background: var(--g);
-  box-shadow:
-    0 0 0 2px var(--st-ink),
-    0 0 0 4px var(--st-paper);
+  box-shadow: 0 0 0 1.5px var(--st-ink);
 }
 .top .grow {
   flex: 1;

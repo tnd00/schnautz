@@ -21,7 +21,7 @@ import { App } from '../app';
 import { num } from '../dom';
 import { CABO_KING_HTML, zuWord } from '../helpers';
 import { legendGrid, legendTitle } from './legend';
-import { deviationWords } from './gamesettings';
+import { deviationNotes } from './gamesettings';
 import { sheetHTML } from '../dialog';
 import { GAME_NAME, GAMES, LOSER_MARK, unreachable } from '../../game/games';
 
@@ -73,12 +73,12 @@ export function rulesHTML(game?: GameKind): string {
   return sheetHTML({ kind: `rules g-${g}`, title: 'Regeln', head: tabs + jumps, body });
 }
 
-/** Karte „Sonderregeln“: was am Tisch vom Standard abweicht, als Liste. Leer, wenn nach Standard gespielt wird. */
+/** Karte „Sonderregeln“: was am Tisch vom Standard abweicht, je mit kurzem Satz. Leer, wenn nach Standard gespielt wird. */
 export function sonderHTML(r: Rules, g: GameKind): string {
-  const words = deviationWords(r, g);
-  return words.length
+  const notes = deviationNotes(r, g);
+  return notes.length
     ? `<section class="rsec rsonder g-${g}"><h3>Sonderregeln</h3><ul>` +
-        words.map((w) => `<li>${w.charAt(0).toUpperCase()}${w.slice(1)}</li>`).join('') +
+        notes.map((n) => `<li><b>${n.title}</b> ${n.text}</li>`).join('') +
         '</ul></section>'
     : '';
 }
