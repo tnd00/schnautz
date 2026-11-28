@@ -229,39 +229,6 @@ body.peeking #emotes {
 }
 
 /* Spielauswahl */
-.gamesel {
-  display: flex;
-  gap: 4px;
-  background: color-mix(in srgb, var(--tb-shade) 28%, transparent);
-  padding: 4px;
-  border-radius: 14px;
-  margin: 0 0 12px;
-}
-.gamesel button {
-  flex: 1;
-  border: 0;
-  background: none;
-  padding: 10px 8px;
-  border-radius: 10px;
-  font-weight: 700;
-  color: var(--tb-muted);
-  font-size: 15px;
-}
-.gamesel button.on {
-  background: linear-gradient(180deg, var(--brass-hi), var(--brass));
-  color: var(--tb-on-accent);
-  box-shadow: 0 2px 8px color-mix(in srgb, var(--tb-shade) 25%, transparent);
-}
-.gamesel button:disabled {
-  cursor: default;
-}
-.gamesel.light {
-  background: color-mix(in srgb, var(--tb-sheet-ink) 8%, transparent);
-  margin: 0 46px 14px 22px;
-}
-.gamesel.light button {
-  color: var(--tb-sheet-soft);
-}
 .shc {
   font-size: 12px;
   font-weight: 700;

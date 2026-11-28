@@ -303,27 +303,6 @@ body.logopen #fly .bubble {
 }
 
 /* Lobby: KI */
-.badge.kib {
-  color: var(--sea);
-  border-color: color-mix(in srgb, var(--tb-sea) 45%, transparent);
-}
-.xbtn {
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  border: 1px solid color-mix(in srgb, var(--tb-text) 20%, transparent);
-  background: color-mix(in srgb, var(--tb-shade) 25%, transparent);
-  color: var(--cream);
-  font-size: 18px;
-  line-height: 1;
-  display: grid;
-  place-items: center;
-  flex: none;
-}
-.xbtn:hover {
-  border-color: var(--tb-lose);
-  color: var(--tb-tag-alert-text);
-}
 .seats li.addbot {
   background: transparent;
   border: 0;
@@ -543,8 +522,7 @@ body.logopen #fly .bubble {
 .me,
 .mehead .nm,
 .swhead b,
-.paper .row,
-.outrow .chip {
+.paper .row {
   position: relative;
 }
 .opp[data-act='aim'] {
@@ -852,22 +830,6 @@ body.logopen #fly .bubble {
   top: 50%;
   translate: 0 -50%;
   font-size: 26px;
-}
-.outrow .chip > .tossmark.tomato,
-.outrow .chip > .tossmark.egg {
-  width: 26px;
-  top: 50%;
-}
-.outrow .chip > .tossmark.crown {
-  left: -6px;
-  top: -14px;
-  font-size: 18px;
-}
-.outrow .chip > .tossmark.poo,
-.outrow .chip > .tossmark.heart,
-.outrow .chip > .tossmark.bunny {
-  top: 50%;
-  font-size: 20px;
 }
 .paper .row[data-act='aim'] {
   cursor: pointer;

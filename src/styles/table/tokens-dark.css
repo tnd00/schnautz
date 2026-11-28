@@ -71,8 +71,6 @@
   --tb-seat-shadow: var(--tb-edge), var(--tb-shadow-flat);
   --tb-seat-radius: 16px;
   --tb-turn-line: var(--sn-text);
-  --tb-turn-glow: var(--tb-edge), 0 0 0 3px var(--sn-text), var(--sn-shadow-lift-sm);
-  --tb-turn-ring: var(--sn-text);
   --tb-me-bg: transparent;
   --tb-me-line: transparent;
   --tb-me-turn: none;
@@ -336,9 +334,6 @@
   --tb-tag-turn-bg: var(--g);
   --tb-brand-bg: var(--g);
   --tb-sheet-win-bg: color-mix(in srgb, var(--g) 16%, var(--sn-paper));
-  --tb-turn-glow: var(--tb-edge), 0 0 0 3px var(--g), var(--sn-shadow-lift-sm);
-  /* Bei Nacht ersetzt die Spielfarbe den hellen Ring (tokens.md), auf heller Karte trennt ihn innen die Tinte */
-  --tb-turn-ring: var(--g);
   --tb-target-ring: 0 0 0 3px var(--sn-ink), 0 0 0 6px var(--g);
   --tb-target-soft: 0 0 0 2px var(--g);
 }

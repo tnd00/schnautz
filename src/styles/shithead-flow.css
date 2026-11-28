@@ -461,23 +461,6 @@
     padding-right: 14px;
   }
 }
-.outrow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  margin-top: 10px;
-  font: 600 12px/1.2 var(--ui);
-  color: var(--tb-muted);
-}
-.outrow .chip {
-  padding: 4px 10px;
-  border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--tb-text) 18%, transparent);
-  background: color-mix(in srgb, var(--tb-shade) 20%, transparent);
-  color: var(--cream);
-  cursor: pointer;
-}
 .emo {
   position: fixed;
   z-index: 57;
@@ -696,42 +679,10 @@
 }
 
 /* Ton-Schalter im Menü gibt es nur auf schmalen Handys */
-.menu .m-only {
-  display: none;
-}
 
 /* Bestenliste */
 .paper.board {
   width: min(520px, 100%);
-}
-.btable {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin: 6px 0 4px 22px;
-}
-.brow {
-  display: grid;
-  grid-template-columns: 24px minmax(0, 1fr) repeat(4, 54px);
-  align-items: center;
-  gap: 4px;
-  padding: 8px 8px;
-  border-radius: 12px;
-  background: var(--tb-sheet-row);
-  border: 1px solid var(--tb-sheet-row-line);
-}
-.brow.bhead {
-  background: none;
-  border: 0;
-  padding-top: 0;
-  padding-bottom: 0;
-}
-.brow.top {
-  background: color-mix(in srgb, var(--tb-accent-strong) 16%, transparent);
-  border-color: color-mix(in srgb, var(--tb-accent-strong) 55%, transparent);
-}
-.brow.mine .bn {
-  color: var(--tb-sheet-win-text);
 }
 .bp {
   font-family: var(--display);
@@ -751,38 +702,12 @@
   font-weight: 800;
   font-size: 18px;
 }
-.bhead .bv {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  font-size: 15px;
-  line-height: 1.1;
-}
-.bhead .bv small {
-  font-family: var(--ui);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  color: var(--tb-sheet-soft);
-  white-space: nowrap;
-}
 @media (max-width: 520px) {
   .paper .lg {
     margin-left: 16px;
   }
-  .btable {
-    margin-left: 0;
-  }
-  .brow {
-    grid-template-columns: 18px minmax(0, 1fr) repeat(4, 42px);
-    padding: 7px 6px;
-    gap: 2px;
-  }
   .bv {
     font-size: 16px;
-  }
-  .bhead .bv small {
-    font-size: 12px;
   }
 }
 
@@ -862,9 +787,6 @@
   border: 1px solid color-mix(in srgb, var(--tb-text) 14%, transparent);
   color: var(--cream);
 }
-.paper.sheet .gamesel {
-  margin: 0 46px 14px 0;
-}
 .rsec {
   margin-top: 10px;
   padding: 12px 14px 13px;
@@ -907,31 +829,10 @@
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tb-text) 16%, transparent);
   color: var(--cream);
 }
-.paper.sheet .btable {
-  margin: 4px 0 2px;
-}
-.paper.sheet .brow {
-  background: color-mix(in srgb, var(--tb-shade) 22%, transparent);
-  border-color: color-mix(in srgb, var(--tb-text) 8%, transparent);
-}
-.paper.sheet .brow.bhead {
-  background: none;
-  border-color: transparent;
-}
-.paper.sheet .brow.top {
-  background: color-mix(in srgb, var(--tb-accent) 13%, transparent);
-  border-color: color-mix(in srgb, var(--tb-accent) 50%, transparent);
-}
-.paper.sheet .brow.mine .bn {
-  color: var(--brass-hi);
-}
 .paper.sheet .bp {
   color: var(--tb-muted);
   text-align: center;
   font-size: 17px;
-}
-.paper.sheet .bhead .bv small {
-  color: var(--tb-muted);
 }
 .paper.sheet .shc {
   background: color-mix(in srgb, var(--tb-shade) 25%, transparent);
@@ -1016,14 +917,6 @@
   }
   .paper.sheet .lg {
     margin-left: 0;
-  }
-  .paper.sheet .brow {
-    grid-template-columns: 24px minmax(0, 1fr) repeat(4, 46px);
-  }
-  .paper.sheet .bhead .bv small {
-    white-space: normal;
-    text-align: center;
-    line-height: 1.1;
   }
 }
 
@@ -1334,15 +1227,6 @@ body:not(.intable) .menu .t-only {
 }
 
 /* Bestenliste mit Tipp-Punkten: eine Spalte mehr */
-.btable.c5 .brow {
-  grid-template-columns: 24px minmax(0, 1fr) repeat(5, 48px);
-}
-@media (max-width: 560px) {
-  .btable.c5 .brow,
-  .paper.sheet .btable.c5 .brow {
-    grid-template-columns: 18px minmax(0, 1fr) repeat(5, 38px);
-  }
-}
 
 /* Revanche im Ergebnisfenster */
 .paper.sheet .btn.rv {

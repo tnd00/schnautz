@@ -78,9 +78,6 @@
   body.intable #btn-sound {
     display: none;
   }
-  body.intable .menu .m-only {
-    display: block;
-  }
   .top {
     gap: 6px;
   }

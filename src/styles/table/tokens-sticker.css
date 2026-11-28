@@ -56,8 +56,6 @@
   --tb-seat-shadow: var(--tb-edge), var(--tb-shadow-flat);
   --tb-seat-radius: 16px;
   --tb-turn-line: var(--st-ink);
-  --tb-turn-glow: var(--tb-edge), 0 0 0 3px var(--st-ink), var(--st-shadow-lift-sm);
-  --tb-turn-ring: var(--st-ink);
   --tb-me-bg: transparent;
   --tb-me-line: transparent;
   --tb-me-turn: none;
