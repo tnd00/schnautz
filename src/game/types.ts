@@ -37,6 +37,8 @@ export interface DkRules {
 export interface CbRules {
   target: number;
   snap: boolean;
+  /** Karten von der Ablage (und per Blindtausch) liegen offen wie in der zweiten Ausgabe. Aus: sie bleiben verdeckt */
+  open: boolean;
 }
 
 export interface Rules {
@@ -97,6 +99,10 @@ export interface Player {
   dkc?: number;
   /** Cabo: Punkte in der laufenden Partie */
   cbp?: number;
+  /** AFK (2.9): abgelaufene Uhren hintereinander, ein eigener Zug setzt zurück */
+  afk?: number;
+  /** AFK (2.9): Die KI spielt für diesen Menschen, bis er „Ich bin wieder da“ tippt. Der Platz bleibt sein Platz */
+  away?: boolean;
   stats?: Partial<Record<GameKind, PlayerStats>>;
 }
 

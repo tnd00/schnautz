@@ -500,7 +500,7 @@ describe('Kronen je Spiel', () => {
       );
       expect(r.sh).toEqual(g === 'shithead' ? DEFAULT_RULES.sh : { ...DEFAULT_RULES.sh, eight: false, seven: false });
       expect(r.dk).toEqual(g === 'durak' ? DEFAULT_RULES.dk : { transfer: true });
-      expect(r.cb).toEqual(g === 'cabo' ? DEFAULT_RULES.cb : { target: 50, snap: true });
+      expect(r.cb).toEqual(g === 'cabo' ? DEFAULT_RULES.cb : { target: 50, snap: true, open: true });
     }
   });
 });

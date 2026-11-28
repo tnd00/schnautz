@@ -20,7 +20,7 @@ export const DEFAULT_RULES: Readonly<Rules> = {
   knockDouble: false,
   sh: { two: true, three: true, seven: true, ten: true, eight: true, four: true, cut: true, deck5: false },
   dk: { transfer: false },
-  cb: { target: 100, snap: false },
+  cb: { target: 100, snap: false, open: true },
 };
 
 export const EMOTES: readonly string[] = ['😂', '🫵', '🤡', '💩', '🔥', '😭', '👏', '🙈'];

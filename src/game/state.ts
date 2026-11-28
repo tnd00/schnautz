@@ -188,6 +188,7 @@ export function sanitizeRules(r: unknown, old?: Rules): Rules {
   if (src.cb && typeof src.cb === 'object') {
     const cb = src.cb as Record<string, unknown>;
     if ('snap' in cb) o.cb.snap = !!cb.snap;
+    if ('open' in cb) o.cb.open = !!cb.open;
     const t = Number(cb.target);
     if (CB_TARGETS.includes(t)) o.cb.target = t;
   }
@@ -218,6 +219,7 @@ export function migrate(st: State): void {
   if (typeof st.rules.dk.transfer !== 'boolean') st.rules.dk.transfer = DEFAULT_RULES.dk.transfer;
   if (!st.rules.cb || typeof st.rules.cb !== 'object') st.rules.cb = { ...DEFAULT_RULES.cb };
   if (typeof st.rules.cb.snap !== 'boolean') st.rules.cb.snap = DEFAULT_RULES.cb.snap;
+  if (typeof st.rules.cb.open !== 'boolean') st.rules.cb.open = DEFAULT_RULES.cb.open;
   if (!CB_TARGETS.includes(st.rules.cb.target)) st.rules.cb.target = DEFAULT_RULES.cb.target;
   (Object.keys(DEFAULT_RULES.sh) as (keyof ShRules)[]).forEach((k) => {
     if (!(k in st.rules.sh)) st.rules.sh[k] = DEFAULT_RULES.sh[k];
