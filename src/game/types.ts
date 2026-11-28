@@ -400,6 +400,10 @@ export type LogEntry = LogBase &
     | { k: 'back' }
     /** Zeit abgelaufen, die KI hat einen Zug für die Person gemacht */
     | { k: 'timeout' }
+    /** AFK (2.9): dreimal hintereinander abgelaufen, die KI spielt für die Person, bis sie wieder da ist */
+    | { k: 'away' }
+    /** AFK (2.9): Die Person ist wieder da und spielt selbst */
+    | { k: 'here' }
     | { k: 'game'; g: number; game?: GameKind }
     | { k: 'round'; r: number; start?: string }
     | { k: 'keep' }
@@ -558,6 +562,8 @@ export type Action =
     }
   | { type: 'game'; game: GameKind }
   | { type: 'start' }
+  /** AFK (2.9): „Ich bin wieder da“, die KI gibt den Platz zurück */
+  | { type: 'here' }
   | { type: 'addbot' }
   | { type: 'rmbot'; id: string }
   | { type: 'tolobby' }

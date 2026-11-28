@@ -495,6 +495,10 @@ function onAction(a: string, t: HTMLElement, viaCar = false): void {
     case 'keep':
       doAct({ type: 'keep' });
       break;
+    // AFK (2.9): „Ich bin wieder da“ am eigenen Platz
+    case 'here':
+      doAct({ type: 'here' });
+      break;
     case 'take':
       sfx('card');
       doAct({ type: 'take' });

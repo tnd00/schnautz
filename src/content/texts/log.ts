@@ -139,6 +139,20 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
       ),
   ],
   timeout: (t, e) => ['big', '⏰ Zeit um, die KI spielt einmal für ' + t.whom(e.p, e.name) + '.'],
+  away: (t, e) => [
+    'big',
+    '💤 ' +
+      t.who(e.p, e.name) +
+      t.vb(
+        e.p,
+        ' warst dreimal nicht da. Die KI spielt für dich, bis du wieder tippst.',
+        ' war dreimal nicht da. Die KI spielt jetzt für ' + t.whom(e.p, e.name) + '.',
+      ),
+  ],
+  here: (t, e) => [
+    'big',
+    t.who(e.p, e.name) + t.vb(e.p, ' bist wieder da und spielst selbst.', ' ist wieder da und spielt selbst.'),
+  ],
   back: (t, e) => [
     'big',
     t.who(e.p, e.name) + t.vb(e.p, ' bist zurück und spielst wieder selbst.', ' ist zurück und spielt wieder selbst.'),
