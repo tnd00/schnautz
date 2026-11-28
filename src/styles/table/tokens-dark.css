@@ -37,6 +37,8 @@
   --tb-shade: #04031a;
   --tb-line: var(--sn-line);
   --tb-lose: var(--sn-ink);
+  /* Auf der dunklen Kachel hell, sonst verschwindet die Leiste der Gegner-Uhr in den letzten Sekunden */
+  --tb-clk-low: var(--sn-text);
   --tb-reject-bg: var(--sn-paper);
   --tb-reject-text: var(--sn-text);
   --tb-sea: #6ea6ff;

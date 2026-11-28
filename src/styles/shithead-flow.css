@@ -1021,7 +1021,7 @@ body:not(.intable) .menu .t-only {
   transition: transform 0.25s linear;
 }
 .opp > .clk.low {
-  color: var(--tb-lose);
+  color: var(--tb-clk-low);
 }
 #table[data-clock] .opp:not(:has(> .clk)) > .ometa {
   margin-bottom: 11px;

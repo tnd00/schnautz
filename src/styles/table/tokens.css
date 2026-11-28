@@ -27,6 +27,7 @@
   --tb-shade: #000; /* dunkle Schleier (Grundfarbe für color-mix) */
   --tb-line: color-mix(in srgb, var(--cream) 16%, transparent); /* dünne Kanten und Trenner */
   --tb-lose: #e0675d; /* Verlust, Verlierer */
+  --tb-clk-low: var(--tb-lose); /* Leiste der Gegner-Uhr in den letzten Sekunden */
   --tb-reject-bg: color-mix(in srgb, var(--tb-shade) 30%, transparent); /* Ablehnungsgrund Fläche, geschätzt */
   --tb-reject-text: var(--cream); /* Ablehnungsgrund Schrift, geschätzt */
   --tb-sea: var(--sea); /* Schwimmen, Schieben, geschätzt */
