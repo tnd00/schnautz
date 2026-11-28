@@ -294,10 +294,11 @@ export async function unlockDev(ctx: BrowserContext): Promise<void> {
 
 /**
  * Zeitraffer aus dem Dev-Menü (`src/dev/menu.ts`), etwa sh-any, dk-any, cb-win, sz-win, sz-round oder cb-round.
- * Er sucht höchstens 9 Sekunden und meldet sonst „Keine passende Partie gefunden“, deshalb bis zu drei Versuche.
+ * Er sucht höchstens 9 Sekunden und meldet sonst „Keine passende Partie gefunden“. Unter Last (volle E2E-Reihe) reicht
+ * das bei Cabo zu acht manchmal nicht, deshalb bis zu fünf Versuche.
  */
 export async function devJump(host: Page, id: string, phases = ['end', 'over']): Promise<void> {
-  for (let k = 0; k < 3; k++) {
+  for (let k = 0; k < 5; k++) {
     await host.click('#btn-menu');
     await host.click('#menu-dev');
     await host.locator(`#modal [data-act=dev][data-dev=${id}]`).click();

@@ -8,10 +8,10 @@ export const SOUND_TEXT = {
   volume: 'Lautstärke',
   volumeText: (pct: number) => `${pct} Prozent`,
   turnTone: 'Ton bei deinem Zug',
-  turnToneSub: 'Klingelt, wenn du dran bist',
+  turnToneSub: 'Klingelt, wenn du dran bist. „Wenn weg“ heißt, du schaust gerade woanders hin',
   turnToneOpts: [
     ['always', 'Immer'],
-    ['away', 'Wenn ich wegschaue'],
+    ['away', 'Wenn weg'],
     ['off', 'Nie'],
   ],
   sb: 'Soundboard der anderen hören',
