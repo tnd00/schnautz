@@ -575,8 +575,14 @@
     0 0 0 2px var(--tb-turn-line),
     var(--tb-shadow-lift-sm);
 }
+/* Wurf, Revanche und Audio-Reaktion wie die kleinen Meldungen: Tinte auf Papier statt auf dem dunklen Etikett */
 :root[data-look='sticker'] body.ingame :is(.tosslbl, .duellbl, .emo.snd small) {
-  color: var(--tb-tag-text);
+  color: var(--tb-bubble-text);
+  background: var(--tb-bubble-bg);
+  border-color: transparent;
+  box-shadow:
+    0 0 0 2px var(--tb-turn-line),
+    var(--tb-shadow-lift-sm);
 }
 :root[data-look='sticker'] body.ingame .turnnote > span {
   color: var(--tb-side-text);

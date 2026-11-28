@@ -16,7 +16,10 @@ export const CHANGELOG: readonly Release[] = [
     groups: [
       {
         h: 'Besser',
-        items: ['Bei Durak steht „Passen“ rechts unter dem Daumen und „Nachlegen“ links.'],
+        items: [
+          'Bei Durak steht „Passen“ rechts unter dem Daumen und „Nachlegen“ links.',
+          'Im hellen Design sind der Revanche-Hinweis, die Namen unter Audio-Reaktionen und die Schilder bei Würfen wieder lesbar.',
+        ],
       },
     ],
   },
