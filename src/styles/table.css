@@ -429,6 +429,10 @@
   min-width: 0;
   margin-left: 0;
 }
+/* AFK: Über den eigenen Karten zählt jede Zeile, der Satz steht ohne Polster direkt über dem Knopf */
+.me .outmsg.away {
+  padding: 0;
+}
 
 /* side / log */
 .side {

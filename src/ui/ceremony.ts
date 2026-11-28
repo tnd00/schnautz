@@ -10,11 +10,21 @@ import { App } from './app';
 import { focusOpp, CAR_GLIDE_MS } from './carousel';
 import { plain, sentences } from './a11y/say';
 import { $opt, esc, num, reduceMotion, type Timer } from './dom';
-import { announce, dropAnnouncements, holdForAnnouncements, holdOverlay, panelFor, skipHint } from './feedback';
+import {
+  announce,
+  dropAnnouncements,
+  holdForAnnouncements,
+  holdOverlay,
+  panelFor,
+  resetAnnouncements,
+  skipHint,
+} from './feedback';
 import { nameOf } from './helpers';
 import { render } from './render/index';
 import { renderLog } from './render/log';
-import { SEQ } from './shithead/sequence';
+import { resetSeq, SEQ } from './shithead/sequence';
+import { resetToss } from './toss';
+import { resetCaboUI } from './cabo/input';
 import { planOf, type Stage, ZER_REVEAL_MS } from './ceremony-plan';
 import { paletteOf, sparkOf } from './look';
 import { prefs } from './prefs';
@@ -226,10 +236,28 @@ export function resetCeremony(): void {
 }
 
 /**
+ * Zurück in die Lobby (Partie abbrechen, Zur Lobby, Neue Partie): Abläufe, Flüge, Meldungen, Sprechblasen, Würfe,
+ * Cabo-Einblendungen und die Zeremonie enden sofort, nichts läuft über der Lobby weiter (Punkt 82). Verlassen und
+ * neuer Tisch räumen dasselbe über resetTableUI ab.
+ */
+export function stopTableFx(): void {
+  resetSeq();
+  resetAnnouncements();
+  resetToss();
+  resetCaboUI();
+  resetCeremony();
+  App.holdUntil = 0;
+  if (App.holdT) clearTimeout(App.holdT);
+  App.holdT = null;
+}
+
+/**
  * Jede neue Ansicht: Gehört sie nicht mehr zur Partie der Zeremonie (Lobby, neue Tauschrunde),
- * wird alles abgebrochen. Chat oder Reaktionen während der Zeitlupe lassen sie laufen.
+ * wird alles abgebrochen. Chat oder Reaktionen während der Zeitlupe lassen sie laufen. Geht es vom Tisch in die
+ * Lobby, endet alles vom Tisch, auch ein Shithead-Ablauf, der die Lobby sonst bis zu seinem Ende zurückhielte.
  */
 export function ceremonyGuard(v: View): void {
+  if (v.phase === 'lobby' && App.view && App.view.phase !== 'lobby') stopTableFx();
   if (ZER.games < 0) return;
   if (v.game === ZER.game && v.phase === 'over' && v.games === ZER.games) return;
   ZER.gen++;

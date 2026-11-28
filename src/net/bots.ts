@@ -5,6 +5,7 @@
  */
 import { act, fallbackMove, soundOk } from '../game/actions';
 import { hasBets, shBetsOn, shCanBet } from '../game/bets';
+import { CB_CLOCK } from '../game/cabo';
 import { botRematchSeat } from '../game/rematch';
 import { rankOf, suitOf } from '../game/cards';
 import { handValue } from '../game/schnautz';
@@ -25,6 +26,9 @@ import { botBet } from '../bots/bets';
 import { revealDelayOf } from '../ui/ceremony-plan';
 import { onlyBotsPlaying, szResult } from '../game/games';
 import { animFloor, fastDelay, fastOk, ffwdInLog, type PaceIn } from './pace';
+
+// Karenz beim Cabo-Schnappen: Nur der Gastgeber rechnet Züge, er bringt die Uhr mit (src/game/cabo.ts)
+CB_CLOCK.now = () => Date.now();
 
 /** Wie oft die KI eine Gelegenheit außer der Reihe bemerkt (in Prozent). */
 const NOTICE_THROW = 88;
@@ -275,8 +279,18 @@ function botReact(st: State): void {
   });
 }
 
-/** Wie lange "denkt" die KI über diesen Zug nach? */
-function thinkTime(st: State, who: Player, a: Action): number {
+/**
+ * AFK (2.9): So lange „denkt“ die KI, wenn sie für jemanden zieht, der weg ist (Uhr in src/net/clock.ts). Laufende
+ * Abläufe und die 4er-Sperre rechnet die Uhr selbst davor.
+ */
+export function awayMs(st: State, id: string): number {
+  const who = st.players[pIdx(st, id)];
+  const a = who ? botDecide(viewFor(st, id, true), undefined, 'normal') : null;
+  return who && a ? thinkTime(st, who, a, false) : 1500;
+}
+
+/** Wie lange "denkt" die KI über diesen Zug nach? `watch`: bei Shithead erst den laufenden Ablauf abwarten */
+function thinkTime(st: State, who: Player, a: Action, watch = true): number {
   if (paced(st)) return fastMs(a.type === 'ready' ? 'ready' : 'turn', App.holdUntil - Date.now());
   const r = Math.random();
   let d: number;
@@ -332,14 +346,15 @@ function thinkTime(st: State, who: Player, a: Action): number {
       d = 1100 + r * 1000;
       break;
     case 'cbsnap':
-      d = 500 + r * 700;
+      // Wie ein Mensch, der erst hinschauen muss (2.9). Wie oft sie es übersieht, steht in src/bots/cabo.ts
+      d = 1200 + r * 1400;
       break;
     default:
       d = a.type === 'pass' && passIsObvious(st, who.id) ? 800 + r * 600 : 1200 + r * 1400;
   }
   if (ANN.busy) d += 700;
   // Bei Shithead erst zuschauen, bis die laufende Animation durch ist
-  if (st.game === 'shithead') d += seqLeft();
+  if (st.game === 'shithead' && watch) d += seqLeft();
   return d;
 }
 
@@ -349,6 +364,8 @@ function thinkTime(st: State, who: Player, a: Action): number {
  */
 function botSwapRound(st: State): void {
   clearTurnTimer();
+  // Die Phase beim Planen merken: st ist H.st, ein Vergleich beim Auslösen sähe sonst immer die aktuelle
+  const phase = st.phase;
   st.players.forEach((p) => {
     if (!p.bot || p.out || p.ready || BOTS.swap[p.id]) return;
     const a = botDecide(viewFor(st, p.id), undefined, 'normal');
@@ -357,7 +374,7 @@ function botSwapRound(st: State): void {
       () => {
         delete BOTS.swap[p.id];
         const s = H.st;
-        if (App.role !== 'host' || !s || s.phase !== st.phase) return;
+        if (App.role !== 'host' || !s || s.phase !== phase) return;
         const me = s.players[pIdx(s, p.id)];
         if (!me?.bot || me.ready) return;
         const a2 = botDecide(viewFor(s, p.id), undefined, 'normal');

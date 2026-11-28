@@ -23,6 +23,14 @@ export function legendOn(mobile: boolean): boolean {
 }
 
 function legendItems(game: GameKind, rules: Rules): LegendItem[] {
+  // AFK (2.9) gilt in allen vier Spielen, aber nur mit Zeitlimit
+  const afk: LegendItem[] = rules.turnSecs
+    ? [['💤', 'Dreimal Zeit um', 'Dann spielt die KI für dich, bis du „Ich bin wieder da“ tippst.']]
+    : [];
+  return [...gameItems(game, rules), ...afk];
+}
+
+function gameItems(game: GameKind, rules: Rules): LegendItem[] {
   switch (game) {
     case 'shithead':
       return legendSh(rules);
@@ -150,8 +158,18 @@ function legendCabo(rules: Rules): LegendItem[] {
       'e',
     ],
   ];
+  it.push(
+    R.open
+      ? ['👀', 'Offen liegen', 'Karten von der Ablage liegen offen vor dir, alle sehen sie.', 'e']
+      : ['🙈', 'Verdeckt', 'Auch Karten von der Ablage liegen verdeckt vor dir. Merken!', 'e'],
+  );
   if (R.snap)
-    it.push(['⚡', 'Schnappen', 'Gleichen Wert jederzeit auf die Ablage werfen. Daneben kostet eine Strafkarte.', 'e']);
+    it.push([
+      '⚡',
+      'Schnappen',
+      'Gleichen Wert jederzeit auf die Ablage werfen, außer der Reihe per Halten. Daneben kostet eine Strafkarte.',
+      'e',
+    ]);
   return it;
 }
 

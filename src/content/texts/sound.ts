@@ -1,0 +1,19 @@
+/* Bogen „Ton“ (src/ui/render/sound.ts). Nur dort importieren, sonst landet er im Einstiegsstück. */
+
+export const SOUND_TEXT = {
+  title: 'Ton',
+  lead: 'Gilt nur auf diesem Gerät.',
+  sound: 'Ton',
+  soundSub: 'Alle Klänge am Tisch',
+  volume: 'Lautstärke',
+  volumeText: (pct: number) => `${pct} Prozent`,
+  turnTone: 'Ton bei deinem Zug',
+  turnToneSub: 'Klingelt, wenn du dran bist',
+  turnToneOpts: [
+    ['always', 'Immer'],
+    ['away', 'Wenn ich wegschaue'],
+    ['off', 'Nie'],
+  ],
+  sb: 'Soundboard der anderen hören',
+  sbSub: 'Aus, wenn dir Hupe und Posaune reichen',
+} as const;

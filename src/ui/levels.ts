@@ -165,8 +165,10 @@ export function cueOf(e: LogEntry, c: LevelCtx): Cue | null {
     case 'join':
     case 'leave':
     case 'back':
-    case 'here':
       return lobby || mine || !e.p ? null : SMALL;
+    // Wieder da: alle hören es (AFK, 2.9)
+    case 'here':
+      return lobby || mine || !e.p ? null : AUTO;
     // AFK: alle hören es, die KI übernimmt (wie tobot), die Person selbst bekommt es groß
     case 'away':
       return mine ? BIG : AUTO;

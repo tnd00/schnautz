@@ -589,7 +589,12 @@ function endCur(skipped: boolean): void {
   o?.onEnd?.(skipped);
 }
 
+/** Nicht mehr am Tisch (Lobby, Startseite): Was ein Zeitgeber noch nachreicht, erscheint nicht mehr (Punkt 82). */
+const offGame = (): boolean => !document.body.classList.contains('ingame');
+
+/** Alle Meldungen weg, dazu alles in der Effekt-Ebene #fly (Flüge, Sprechblasen, Hinweise, Konfetti). */
 export function resetAnnouncements(): void {
+  $opt('#fly')?.replaceChildren();
   ANN.q = [];
   clearTimeout(ANN.t);
   ANN.busy = false;
@@ -608,6 +613,7 @@ export function dropAnnouncements(cls: string): void {
 }
 
 export function announce(o: Announcement): void {
+  if (offGame()) return;
   ANN.q.push(o);
   if (!ANN.busy) annNext();
 }
@@ -721,7 +727,7 @@ function addTemp(parent: HTMLElement, tag: string, cls: string, text: string, li
  */
 export function chatBubble(pid: string | undefined, text: string): void {
   const el = panelFor(pid);
-  if (!el || !pid) return;
+  if (!el || !pid || offGame()) return;
   for (const old of document.querySelectorAll<HTMLElement>('#fly .bubble')) if (old.dataset.pid === pid) old.remove();
   const r = el.getBoundingClientRect();
   const b = document.createElement('div');
@@ -785,6 +791,7 @@ function labelText(pid: string | undefined, text: string, mineText?: string): st
  * `urgent` (Automatisches) wartet nicht auf eine große Meldung im Band und liegt über ihr.
  */
 export function floatLabel(pid: string | undefined, text: string, mineText?: string, urgent = false): void {
+  if (offGame()) return;
   const f = document.createElement('div');
   f.className = 'fieldlbl';
   f.textContent = labelText(pid, text, mineText);
@@ -819,7 +826,7 @@ function dropLabel(cls: string): void {
 
 /** Einblendung über einem Element, die nicht beim nächsten Rendern verschwindet. Still, den Ton entscheidet `emit`. */
 export function fixedLabel(cls: string, text: string, anchor: Element | null, duration = 2400, dy = 10): void {
-  if (!anchor || !text) return;
+  if (!anchor || !text || offGame()) return;
   dropLabel(cls);
   const f = document.createElement('div');
   f.className = cls;
@@ -860,7 +867,7 @@ function comboLabel(hint: string, taunt: string, duration = 2800): void {
 }
 
 export function boomFx(ch: string, el: Element | null): void {
-  if (!el) return;
+  if (!el || offGame()) return;
   const r = el.getBoundingClientRect();
   const f = document.createElement('div');
   f.className = 'fxboom';

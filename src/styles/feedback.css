@@ -54,6 +54,11 @@
   }
 }
 
+/* Weg vom Tisch (Lobby, Startseite) ist nichts mehr zu sehen, auch nicht, was ein Zeitgeber nachreicht (Punkt 82) */
+body:not(.ingame) :is(#fly, #announce) {
+  display: none;
+}
+
 /* große Meldungen */
 #announce {
   position: fixed;

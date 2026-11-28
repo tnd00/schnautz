@@ -86,6 +86,14 @@ export function ruleDefs(r: Rules, g: GameKind): RuleDef[] {
       return [
         {
           attr: 'cbrule',
+          key: 'open',
+          on: cr.open,
+          def: DEFAULT_RULES.cb.open,
+          label: 'Offen liegen',
+          sub: 'Karten von der Ablage liegen offen vor dir, aus bleiben sie verdeckt und alle müssen sie sich merken',
+        },
+        {
+          attr: 'cbrule',
           key: 'snap',
           on: cr.snap,
           def: DEFAULT_RULES.cb.snap,

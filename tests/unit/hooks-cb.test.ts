@@ -192,7 +192,9 @@ describe('Cabo auf NewTable', () => {
     App.zerHide = '';
     const shown = tableOf(st, 'h');
     expect(qsa(shown, '.opp[data-pid=a] .tag.king')).toHaveLength(1);
-    expect(qsa(shown, '.opp[data-pid=a] > .rmark .reign')).toHaveLength(1);
+    // Das Etikett „👑 Cabo-König“ trägt die Krone schon, ein zweiter Aufkleber fällt weg (K4)
+    expect(qsa(shown, '.opp[data-pid=a] > .rmark')).toEqual([]);
+    expect(qsa(shown, '.opp[data-pid=a]')[0].attrs['aria-label']).toMatch(/König/);
     expect(qsa(shown, '.opp[data-pid=a] > .val')[0].attrs.title).toBe('12 Punkte');
   });
 });

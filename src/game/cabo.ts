@@ -8,7 +8,8 @@
  * bekommt 10 dazu, Kamikaze (zwei Damen und beide schwarzen Könige) gibt allen anderen 50. Genau 100 fällt einmal
  * pro Partie auf 50. Wer über die Zielpunkte kommt, beendet die Partie, die wenigsten Punkte gewinnen.
  * Wissen hängt an Platz-IDs und wandert beim Tauschen mit der Karte. Die KI sieht ihr Wissen in der Ansicht und
- * vergisst selbst, Menschen bekommen nur eine kurze Einblendung.
+ * vergisst selbst, Menschen bekommen nur eine kurze Einblendung. Mit dem Schalter „offen liegen“ aus (2.9) bleiben
+ * Karten von der Ablage und per Blindtausch verdeckt, Strafen liegen weiter offen.
  */
 import { cbVal, rnd, shDeck } from './cards';
 import {
@@ -26,6 +27,41 @@ import { phaseReject, rj, type Reject } from './reject';
 import { offerRematch, settleDuel } from './rematch';
 import { addLog, countGame, pIdx, statsOf } from './state';
 import type { Action, ActResult, CaboResult, Card, CbReveal, CbSlot, CbState, Rng, State, Table } from './types';
+
+/** Karenz beim Schnappen (2.9): So lange nach dem Überdecken zählt ein Schnapp noch auf die gesehene Karte */
+export const CB_SNAP_GRACE_MS = 1000;
+
+/**
+ * Uhr des Gastgebers für die Karenz (src/net/bots.ts setzt sie). Ohne Uhr gibt es keine Karenz, so bleiben Spiellogik,
+ * KI-Kalibrierung und Tests ohne echte Zeit. Tests geben `now` direkt an cbAct.
+ */
+export const CB_CLOCK: { now: (() => number) | null } = { now: null };
+
+/** Nur beim Gastgeber und nie in der Ansicht: wann welche Ablagekarte überdeckt wurde. Jede Runde hat ihren eigenen */
+const COVERED = new WeakMap<CbState, Map<Card, number>>();
+
+/** Karten auf die Ablage. Die bisherige Oberkarte gilt ab `now` als überdeckt. */
+function toPile(C: CbState, cards: Card[], now: number | undefined): void {
+  const top = C.pile[C.pile.length - 1];
+  if (top !== undefined && now !== undefined) {
+    const m = COVERED.get(C) ?? new Map<Card, number>();
+    COVERED.set(C, m.set(top, now));
+  }
+  C.pile.push(...cards);
+}
+
+/** Platz direkt über der gesehenen Karte, wenn sie vor weniger als CB_SNAP_GRACE_MS überdeckt wurde, sonst -1. */
+function graceAt(C: CbState, seen: unknown, now: number | undefined): number {
+  if (typeof seen !== 'string' || now === undefined) return -1;
+  const t = COVERED.get(C)?.get(seen);
+  const i = C.pile.lastIndexOf(seen);
+  return t !== undefined && i >= 0 && now - t < CB_SNAP_GRACE_MS ? i + 1 : -1;
+}
+
+/** Ohne „offen liegen“: Alle haben die Karte gesehen, also merken sie sich ihren Platz wie nach dem Ansehen. */
+function seenByAll(C: CbState, s: CbSlot): void {
+  Object.keys(C.P).forEach((id) => ((C.know[id] ??= {})[s.id] = { c: s.c, t: C.t }));
+}
 
 function cb(st: State): CbState {
   if (!st.cb) throw new Error('Cabo ist nicht gestartet');
@@ -148,7 +184,15 @@ export function cbBegin(st: State): void {
   st.players.forEach((p) => (p.ready = false));
 }
 
-export function cbAct(st: State, pid: string, pi: number, a: Action, rng?: Rng): ActResult {
+/** `now`: Uhr des Gastgebers in ms für die Karenz beim Schnappen, ohne Angabe CB_CLOCK. */
+export function cbAct(
+  st: State,
+  pid: string,
+  pi: number,
+  a: Action,
+  rng?: Rng,
+  now: number | undefined = CB_CLOCK.now?.(),
+): ActResult {
   const C = st.cb;
   if (!C) return rj('any.notStarted');
   const row = C.P[pid];
@@ -170,7 +214,7 @@ export function cbAct(st: State, pid: string, pi: number, a: Action, rng?: Rng):
     if (st.players.every((p) => p.ready || !C.P[p.id])) cbBegin(st);
     return null;
   }
-  if (a.type === 'cbsnap') return snap(st, pid, a.id, a.top);
+  if (a.type === 'cbsnap') return snap(st, pid, a.id, a.top, now);
   if (st.phase !== 'play') return phaseReject(st) ?? rj('any.unknown');
   const cur = cbCurrent(st);
   if (cur !== pid) return cur ? rj('any.notYourTurn', { p: cur }) : rj('any.notYourTurn');
@@ -189,7 +233,7 @@ export function cbAct(st: State, pid: string, pi: number, a: Action, rng?: Rng):
       C.hold = { by: pid, c, from };
       addLog(st, from === 'pile' ? { k: 'cbdraw', p: pid, from, c } : { k: 'cbdraw', p: pid, from });
       st.last = { k: 'cbdraw', p: pid, n: st.n };
-      return into ? swap(st, pid, into, rng) : null;
+      return into ? swap(st, pid, into, rng, now) : null;
     }
     case 'cbcabo': {
       if (C.hold || C.power) return rj('cb.caboLate');
@@ -207,13 +251,13 @@ export function cbAct(st: State, pid: string, pi: number, a: Action, rng?: Rng):
       return null;
     }
     case 'cbswap':
-      return swap(st, pid, a.ids, rng);
+      return swap(st, pid, a.ids, rng, now);
     case 'cbdiscard': {
       if (!C.hold) return rj('cb.drawFirst');
       if (C.hold.from === 'pile') return rj('cb.mustSwap');
       const c = C.hold.c;
       C.hold = null;
-      C.pile.push(c);
+      toPile(C, [c], now);
       const power = cbPower(c);
       addLog(st, power ? { k: 'cbdiscard', p: pid, c, power } : { k: 'cbdiscard', p: pid, c });
       st.last = { k: 'cbdiscard', p: pid, n: st.n, cards: [c] };
@@ -253,6 +297,7 @@ export function cbAct(st: State, pid: string, pi: number, a: Action, rng?: Rng):
       const mine = row[i];
       const theirs = other[j];
       [mine.c, theirs.c] = [theirs.c, mine.c];
+      // Offen wandert mit der Karte. Ohne „offen liegen“ kommt sie verdeckt an (unten)
       [mine.up, theirs.up] = [theirs.up, mine.up];
       if (!mine.up) delete mine.up;
       if (!theirs.up) delete theirs.up;
@@ -265,6 +310,12 @@ export function cbAct(st: State, pid: string, pi: number, a: Action, rng?: Rng):
         if (a1) k[theirs.id] = a1;
         if (b1) k[mine.id] = b1;
       });
+      if (st.rules.cb?.open === false)
+        [mine, theirs].forEach((s) => {
+          if (!s.up) return;
+          delete s.up;
+          seenByAll(C, s);
+        });
       addLog(st, {
         k: 'cbblind',
         p: pid,
@@ -288,7 +339,7 @@ export function cbAct(st: State, pid: string, pi: number, a: Action, rng?: Rng):
 }
 
 /** Gezogene Karte gegen einen oder mehrere eigene Plätze tauschen. */
-function swap(st: State, pid: string, raw: unknown, rng?: Rng): ActResult {
+function swap(st: State, pid: string, raw: unknown, rng: Rng | undefined, now: number | undefined): ActResult {
   const C = cb(st);
   if (!C.hold) return rj('cb.drawFirst');
   const row = C.P[pid];
@@ -296,13 +347,14 @@ function swap(st: State, pid: string, raw: unknown, rng?: Rng): ActResult {
   if (!ids) return rj('cb.pickSwap');
   const hold = C.hold;
   C.hold = null;
-  const up = hold.from === 'pile';
+  // Von der Ablage liegt die Karte offen, außer der Schalter „offen liegen“ ist aus
+  const up = hold.from === 'pile' && st.rules.cb?.open !== false;
   const slots = ids.map((id) => row[slotIdx(row, id)]);
   const vals = slots.map((s) => cbVal(s.c));
   const same = vals.every((x) => x === vals[0]);
   if (slots.length === 1 || same) {
     const out = slots.map((s) => s.c);
-    C.pile.push(...out);
+    toPile(C, out, now);
     const first = slots[0];
     first.c = hold.c;
     if (up) first.up = true;
@@ -311,12 +363,13 @@ function swap(st: State, pid: string, raw: unknown, rng?: Rng): ActResult {
     // Die übrigen Plätze fallen weg, die Reihe wird kürzer
     C.P[pid] = row.filter((s) => s === first || !slots.includes(s));
     (C.know[pid] ??= {})[first.id] = { c: hold.c, t: C.t };
+    if (hold.from === 'pile' && !up) seenByAll(C, first);
     addLog(st, { k: 'cbswap', p: pid, out, ok: true, slots: slots.length, ids, ...(up ? { up: true } : {}) });
     st.last = { k: 'cbswap', p: pid, n: st.n, cards: out };
   } else {
     // Daneben: Die Karten liegen jetzt offen, die gezogene geht auf die Ablage, dazu eine Strafkarte
     slots.forEach((s) => (s.up = true));
-    C.pile.push(hold.c);
+    toPile(C, [hold.c], now);
     const pen = C.deck.length > 0;
     if (pen) row.push({ id: C.sid++, c: C.deck.pop() as Card });
     addLog(st, {
@@ -347,8 +400,10 @@ function intoOf(a: Action, row: readonly { id: number }[]): number[] | false | u
 /**
  * Schnappen: außer der Reihe eine eigene Karte auf eine gleiche oben auf der Ablage werfen. `top` ist die Oberkarte,
  * die man gesehen hat. Liegt inzwischen eine andere oben, hat man das Rennen verloren: Ablehnung ohne Strafkarte.
+ * Karenz (2.9): Wurde die gesehene Karte vor weniger als CB_SNAP_GRACE_MS überdeckt und passt der Wert, zählt der
+ * Schnapp trotzdem. Die Karte kommt direkt auf die gesehene, unter die neueren.
  */
-function snap(st: State, pid: string, id: number, seen: unknown): ActResult {
+function snap(st: State, pid: string, id: number, seen: unknown, now: number | undefined): ActResult {
   const C = cb(st);
   if (!st.rules.cb?.snap) return rj('cb.snapOff');
   if (st.phase !== 'play') return phaseReject(st) ?? rj('any.unknown');
@@ -358,14 +413,21 @@ function snap(st: State, pid: string, id: number, seen: unknown): ActResult {
   const top = C.pile[C.pile.length - 1];
   const i = slotIdx(row, id);
   if (!top) return rj('cb.pileEmpty');
-  if (seen !== undefined && seen !== top) return rj('cb.snapLate');
+  // Wo die Karte hinkommt: oben, oder in der Karenz direkt auf die gesehene
+  const at = seen === undefined || seen === top ? C.pile.length : graceAt(C, seen, now);
+  if (at < 0) return rj('cb.snapLate');
   if (i < 0) return rj('cb.pickOwn');
   const s = row[i];
-  if (cbVal(s.c) === cbVal(top)) {
+  const late = at < C.pile.length;
+  if (cbVal(s.c) === cbVal(C.pile[at - 1])) {
     row.splice(i, 1);
-    C.pile.push(s.c);
+    if (late) C.pile.splice(at, 0, s.c);
+    else toPile(C, [s.c], now);
     forget(st, s.id);
     addLog(st, { k: 'cbsnap', p: pid, c: s.c, ok: true, id: s.id });
+  } else if (late) {
+    // Die Karenz hilft nur dem richtigen Schnapp, ein falscher war einfach zu spät
+    return rj('cb.snapLate');
   } else {
     // Daneben: Die Karte liegt offen und es gibt eine Strafkarte
     s.up = true;

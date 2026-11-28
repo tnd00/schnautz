@@ -11,6 +11,7 @@ import { isGame, unreachable } from './games';
 import { dkAct, dkAuto, dkWaiting } from './durak';
 import { cbAct, cbAuto, cbBegin, cbWaiting } from './cabo';
 import { betPart } from './bets';
+import { noteHere } from './clock';
 import { phaseReject, rj } from './reject';
 
 const MAX_EMOTES_IN_LOG = 6;
@@ -46,8 +47,9 @@ function logAbort(st: State, pid: string): void {
 /**
  * Führt eine Aktion aus. Gibt `null` zurück, wenn sie geklappt hat, sonst einen Hinweis für die Person.
  * Aktionen von Gästen kommen ungeprüft aus dem Netz, deshalb wird hier alles validiert.
+ * `auto`: Die KI zieht für einen Menschen (Uhr abgelaufen oder weg), das zählt nicht als eigener Zug (AFK).
  */
-export function act(st: State, pid: string, a: Action, rng?: Rng): ActResult {
+export function act(st: State, pid: string, a: Action, rng?: Rng, auto = false): ActResult {
   if (!a || typeof a.type !== 'string') return rj('any.unknown');
   migrate(st);
   const pi = pIdx(st, pid);
@@ -95,6 +97,11 @@ export function act(st: State, pid: string, a: Action, rng?: Rng): ActResult {
       st.rules = sanitizeRules(a.rules, st.rules);
       st.players.forEach((p) => {
         p.lives = st.rules.lives;
+        // Ohne Uhr spielt keine KI für jemanden, der weg ist
+        if (!st.rules.turnSecs) {
+          delete p.afk;
+          delete p.away;
+        }
       });
       syncSeats(st);
       return null;
@@ -165,8 +172,18 @@ export function act(st: State, pid: string, a: Action, rng?: Rng): ActResult {
       me.ready = true;
       checkReady(st, rng);
       return null;
+    case 'here':
+      noteHere(st, pid);
+      return null;
   }
 
+  const err = gameMove(st, pid, pi, a, rng);
+  // Ein eigener Zug zeigt, dass die Person da ist
+  if (!err && !auto) noteHere(st, pid);
+  return err;
+}
+
+function gameMove(st: State, pid: string, pi: number, a: Action, rng?: Rng): ActResult {
   switch (st.game) {
     case 'shithead':
       return a.type.startsWith('sh') ? shAct(st, pid, pi, a, rng) : rj('any.unknown');
@@ -185,7 +202,7 @@ export function act(st: State, pid: string, a: Action, rng?: Rng): ActResult {
 export function fallbackMove(st: State, pid: string, rng?: Rng): void {
   switch (st.game) {
     case 'shithead':
-      if (st.phase === 'swap') act(st, pid, { type: 'shready' }, rng);
+      if (st.phase === 'swap') act(st, pid, { type: 'shready' }, rng, true);
       else shAuto(st, pid, rng);
       return;
     case 'durak':
@@ -195,7 +212,7 @@ export function fallbackMove(st: State, pid: string, rng?: Rng): void {
       cbAuto(st, pid, rng);
       return;
     case 'schnautz':
-      act(st, pid, st.phase === 'choose' ? { type: 'keep' } : { type: 'pass' }, rng);
+      act(st, pid, st.phase === 'choose' ? { type: 'keep' } : { type: 'pass' }, rng, true);
       return;
     default:
       unreachable(st.game);
@@ -237,7 +254,7 @@ function skipOffline(st: State, rng?: Rng): ActResult {
       const who = st.phase === 'choose' ? st.players[st.dealer] : st.phase === 'play' ? st.players[st.turn] : null;
       if (!who) return null;
       if (who.online) return rj('any.allHere', { p: who.id });
-      return act(st, who.id, { type: st.phase === 'choose' ? 'keep' : 'pass' }, rng);
+      return act(st, who.id, { type: st.phase === 'choose' ? 'keep' : 'pass' }, rng, true);
     }
     default:
       return unreachable(st.game);

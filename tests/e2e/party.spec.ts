@@ -207,3 +207,112 @@ test('Übernahme am Tisch: kleine Meldung für alle, „samt Karten“ nur für 
   await expect(guest.locator('#fly .fieldlbl', { hasText: 'Du übernimmst' })).toHaveCount(0);
   expect(errors.list).toEqual([]);
 });
+
+test('Abbruch und Fenster: nichts vom Tisch läuft über Lobby oder Fenster, der Zeitbalken liegt in der Pille', async ({
+  browser,
+}) => {
+  test.setTimeout(2 * 60_000);
+  const errors = new Errors();
+  const host = errors.watch(await (await desktop(browser)).newPage(), 'host');
+  const guest = errors.watch(await (await phone(browser)).newPage(), 'gast');
+  const code = await hostTable(host, 'Tahna');
+  await joinTable(guest, code, 'Lena');
+  await fillWithBots(host, 3);
+  await host.click('[data-act=game][data-g=shithead]');
+  await host.evaluate(() => {
+    const w = window.__schnautz!;
+    // Die KIs warten, so bleibt die Tauschrunde offen und jede Kachel hat ihre Uhr
+    w.BOTS.hold = true;
+    w.act(w.H.st!, w.App.me, { type: 'rules', rules: { turnSecs: 30 } });
+    w.hostCommit();
+  });
+  await host.click('[data-act=start]');
+  await expect(host.locator('#scr-game')).toBeVisible();
+  await expect(guest.locator('#scr-game')).toBeVisible();
+  // Dev-Effekte schreibt nur der Gastgeber direkt ins Protokoll (src/dev/menu.ts), hier dieselben Einträge
+  const fx = (fxs: string[]) =>
+    host.evaluate((list) => {
+      const w = window.__schnautz!;
+      const st = w.H.st!;
+      const to = st.players.find((p) => p.bot)!.id;
+      w.act(st, w.App.me, { type: 'toss', item: 'tomato', to });
+      w.act(st, w.App.me, { type: 'chat', text: 'Gleich gibt es Ärger' });
+      for (const f of list) {
+        st.n++;
+        st.log.push({ k: 'dev', fx: f, to, n: st.n } as never);
+      }
+      w.hostCommit();
+    }, fxs);
+  /** Elemente aus Effekt-Ebene, Meldungen und Zeremonie, die gerade zu sehen sind */
+  const live = (p: Page = host) =>
+    p.evaluate(
+      () =>
+        [...document.querySelectorAll<HTMLElement>('#fly > *, #announce > *, #zer:not([hidden])')].filter(
+          (el) => el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden',
+        ).length,
+    );
+
+  await test.step('Zeitbalken der Gegner liegt in der Pille (Wert oder Zahl im Fächer)', async () => {
+    // Die Uhr haben nur Menschen: In der Tauschrunde steht sie an der Kachel des Gasts und umgekehrt
+    for (const p of [host, guest]) {
+      await expect(p.locator('.opp .clk').first()).toBeAttached();
+      const where = await p.evaluate(() =>
+        [...document.querySelectorAll('.opp .clk')].map((c) => {
+          const pill = c.parentElement!;
+          const a = c.getBoundingClientRect();
+          const b = pill.getBoundingClientRect();
+          const inside = a.left >= b.left && a.right <= b.right && a.top >= b.top && a.bottom <= b.bottom;
+          return `${pill.matches('.opp > .val, .bhn') ? 'Pille' : pill.className}${inside ? '' : ' ragt heraus'}`;
+        }),
+      );
+      expect(where).toEqual(['Pille']);
+    }
+  });
+  await test.step('Ein offenes Fenster liegt über Flügen, Sprechblasen und Meldungen', async () => {
+    await host.click('#btn-rules');
+    await expect(host.locator('#modal .paper')).toBeVisible();
+    await fx(['ann', 'confetti', 'poo']);
+    await expect.poll(live).toBeGreaterThan(0);
+    // An der Mitte jedes Effekts liegt das Fenster oben (Fläche oder Abdunklung)
+    const above = await host.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>('#fly > *, #announce > *')]
+        .filter((el) => el.getClientRects().length)
+        .map((el) => {
+          const r = el.getBoundingClientRect();
+          const x = Math.min(innerWidth - 1, Math.max(0, r.left + r.width / 2));
+          const y = Math.min(innerHeight - 1, Math.max(0, r.top + r.height / 2));
+          const top = document.elementFromPoint(x, y);
+          return top?.closest('#modal') ? '' : `${el.className} über dem Fenster`;
+        })
+        .filter(Boolean),
+    );
+    expect(above).toEqual([]);
+    await host.click('#modal [data-act=closemodal]');
+  });
+
+  await test.step('Zur Lobby mitten im Ablauf: alles endet sofort, nichts kommt nach', async () => {
+    await expect.poll(live, { timeout: 8000 }).toBe(0);
+    await fx(['ann', 'confetti', 'poo']);
+    await expect.poll(live).toBeGreaterThan(0);
+    await host.evaluate(() => {
+      const w = window.__schnautz!;
+      // Ein laufender Shithead-Ablauf hält neue Ansichten sonst bis zu seinem Ende zurück
+      w.SEQ.busy = true;
+      w.SEQ.endAt = Date.now() + 5000;
+      w.act(w.H.st!, w.App.me, { type: 'tolobby' });
+      w.hostCommit();
+    });
+    await expect(host.locator('#scr-lobby')).toBeVisible({ timeout: 1000 });
+    expect(await live()).toBe(0);
+    expect(await seqBusy(host)).toBe(false);
+    await expect(guest.locator('#scr-lobby')).toBeVisible();
+    // Auch was Zeitgeber noch nachreichen wollten (Sprüche, Hinweise, Blasen), bleibt weg, beim Gast ebenso
+    for (let i = 0; i < 6; i++) {
+      await host.waitForTimeout(400);
+      expect(await live()).toBe(0);
+      expect(await live(guest)).toBe(0);
+    }
+  });
+
+  expect(errors.list).toEqual([]);
+});

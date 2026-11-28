@@ -4,6 +4,7 @@
  * Nachgeladen über gamesettings.ts, das die Lobby bei jeder neuen Ansicht aufruft. Geht die Partie los oder schließt
  * der Tisch, verschwindet der Bogen von selbst. Die Listener für change und input hängen in events.ts am document.
  */
+import { CB_POWER_SECS } from '../../game/clock';
 import { DEFAULT_RULES, CB_TARGETS, TURN_SECS } from '../../game/constants';
 import type { GameKind, Rules, View } from '../../game/types';
 import { GAME_NAME, unreachable } from '../../game/games';
@@ -29,14 +30,17 @@ const ICON_LOCK = svg(
   2,
 );
 
-/** Doppelte Zeit gibt es nur in der Shithead-Tauschrunde und beim Ansehen zu Beginn jeder Cabo-Runde. */
+/**
+ * Doppelte Zeit gibt es nur in der Shithead-Tauschrunde und beim Ansehen zu Beginn jeder Cabo-Runde, bei Cabo dazu
+ * etwas mehr für Fähigkeiten (src/game/clock.ts).
+ */
 function turnSub(s: number, game: GameKind): string {
   if (!s) return 'Niemand wird gehetzt';
   switch (game) {
     case 'shithead':
       return `Danach spielt die KI einmal für dich, in der Tauschrunde nach ${s * 2} s`;
     case 'cabo':
-      return `Danach spielt die KI einmal für dich, beim Ansehen nach ${s * 2} s`;
+      return `Danach spielt die KI einmal für dich, beim Ansehen nach ${s * 2} s, mit Fähigkeit ${CB_POWER_SECS} s später`;
     case 'schnautz':
     case 'durak':
       return 'Danach spielt die KI einmal für dich';

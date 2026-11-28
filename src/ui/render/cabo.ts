@@ -450,7 +450,9 @@ export function cbStatus(v: View): Status {
         n > 1
           ? CB_STATUS.holdMany(n)
           : fromPile
-            ? CB_STATUS.holdPile
+            ? v.rules.cb?.open === false
+              ? CB_STATUS.holdPileHidden
+              : CB_STATUS.holdPile
             : pw
               ? CB_STATUS.holdPower(POWER_LONG[pw])
               : CB_STATUS.holdPlain;
@@ -763,7 +765,8 @@ export function cbHintText(v: View, C: CbView, role: CbRole, snap: boolean): str
         ? `${CB_STATUS.last} ${cbLastSub(C.left.filter((id) => id !== App.me).length, !!cbMine(v)?.length)}`
         : null;
     case 'hold': {
-      if (C.hold?.from === 'pile') return once('pile') ? CB_TABLE.pileOpen : null;
+      if (C.hold?.from === 'pile')
+        return once('pile') ? (v.rules.cb?.open === false ? CB_TABLE.pileHidden : CB_TABLE.pileOpen) : null;
       const pw = C.hold?.c ? cbPower(C.hold.c) : null;
       return once('deck') ? (pw ? CB_STATUS.holdPower(POWER_LONG[pw]) : CB_STATUS.holdPlain) : null;
     }

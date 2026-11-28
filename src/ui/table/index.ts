@@ -82,7 +82,7 @@ export function renderTable(v: View, o: RenderOpts = {}): void {
     me.dataset.pid = App.me;
     me.dataset.st = m && !('out' in m) ? m.st.join(' ') : '';
     zone(me, 'group', m ? meLabel(m) : '');
-    me.innerHTML = m ? meHTML(m, st.quick) : '';
+    me.innerHTML = m ? meHTML(m, st.quick, !!v.players.find((p) => p.id === App.me && p.away && !p.bot)) : '';
   }
   // Plätze neu geschrieben: Hand einpassen, Karussell, Uhren und Würfe wieder an ihre Kacheln
   if (parts.includes('opps') || parts.includes('me')) {

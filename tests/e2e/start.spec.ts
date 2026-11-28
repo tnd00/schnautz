@@ -110,6 +110,66 @@ test('Regeln und Updates laden nach: Sticker auf der Startseite, Menü in der Lo
   expect(errors.list).toEqual([]);
 });
 
+test('Menü ⋯: feste Reihenfolge, der Bogen Ton schaltet Ton und Soundboard, Bedienung hat nichts zum Hören', async ({
+  browser,
+}) => {
+  const errors = new Errors();
+  const page = errors.watch(await (await phone(browser)).newPage(), 'host');
+  await page.goto(START);
+  if (await page.locator('.playbtn').isVisible()) await page.click('.playbtn');
+  await page.fill('#name', 'Tahna');
+  await page.click('#btn-bots');
+  await expect(page.locator('#scr-lobby')).toBeVisible();
+  await page.click('#btn-menu');
+  const items = await page.locator('#menu .mi:visible').allTextContents();
+  expect(items.map((t) => t.trim())).toEqual([
+    'Einladen',
+    'Regeln',
+    'Bestenliste',
+    'Ton',
+    'Bedienung',
+    'Design',
+    'Updates',
+    'Tisch auflösen',
+  ]);
+  // Keine Schalter mehr direkt im Menü
+  await expect(page.locator('#menu [role=switch]')).toHaveCount(0);
+  await page.click('#menu-tone');
+  await expect(page.locator('#menu')).toBeHidden();
+  const sheet = page.locator('#modal .paper.sound');
+  await expect(sheet.locator('.dlg-title')).toHaveText('Ton');
+  const muted = () => page.evaluate(() => window.__schnautz?.App.muted);
+  const sbOff = () => page.evaluate(() => window.__schnautz?.App.sbOff);
+  const sound = sheet.locator('input[data-act=sound]');
+  await expect(sound).toBeChecked();
+  await sound.uncheck();
+  expect(await muted()).toBe(true);
+  await sound.check();
+  expect(await muted()).toBe(false);
+  const sb = sheet.locator('input[data-act=sbtoggle]');
+  await expect(sb).toBeChecked();
+  await sb.uncheck();
+  expect(await sbOff()).toBe(true);
+  await expect(sheet.locator('[data-pref=volume]')).toBeVisible();
+  await expect(sheet).toContainText('Ton bei deinem Zug');
+  await sheet.locator('.seg[data-pref=turnTone][data-v=off]').click();
+  await expect(sheet.locator('.seg[data-pref=turnTone][data-v=off]')).toHaveAttribute('aria-pressed', 'true');
+  // Nach dem Neuöffnen steht alles noch so
+  await page.click('#modal [data-act=closemodal]');
+  await page.click('#btn-menu');
+  await page.click('#menu-tone');
+  await expect(sheet.locator('input[data-act=sbtoggle]')).not.toBeChecked();
+  await expect(sheet.locator('.seg[data-pref=turnTone][data-v=off]')).toHaveAttribute('aria-pressed', 'true');
+  await page.click('#modal [data-act=closemodal]');
+  await page.click('#btn-menu');
+  await page.click('#menu-prefs');
+  const prefs = page.locator('#modal .paper.prefs');
+  await expect(prefs.locator('.dlg-title')).toHaveText('Bedienung');
+  await expect(prefs.locator('[data-pref=volume], [data-pref=turnTone], [data-act=sound]')).toHaveCount(0);
+  await expect(prefs.locator('[data-pref=calm]').first()).toBeVisible();
+  expect(errors.list).toEqual([]);
+});
+
 test('Langsames Netz: der Ladebildschirm steht sofort und geht erst mit dem Haupt-CSS', async ({ browser }) => {
   const page = await (await phone(browser)).newPage();
   const tbCut = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--tb-cut'));

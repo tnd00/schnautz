@@ -1,25 +1,42 @@
-/* Zeitlimit: Wer hat gerade die Uhr? Die Uhr selbst läuft beim Host (src/net/clock.ts). */
+/* Zeitlimit: Wer hat gerade die Uhr? Die Uhr selbst läuft beim Host (src/net/clock.ts). Dazu AFK (2.9). */
 import { dkWaiting } from './durak';
 import { addLog, pIdx } from './state';
-import type { State } from './types';
+import type { LogEntry, State } from './types';
+
+/** AFK: Nach so vielen abgelaufenen Uhren hintereinander spielt die KI für die Person, bis sie wieder da ist */
+export const AFK_LIMIT = 3;
+
+/** Cabo (2.9): Wer eine Karte mit Fähigkeit ablegt, bekommt so viele Sekunden dazu, die Uhr beginnt nicht neu */
+export const CB_POWER_SECS = 10;
 
 export interface ClockTurn {
   /** Menschen, die gerade dran sind (in der Tauschrunde alle, die noch nicht fertig sind) */
   ids: string[];
-  /** Ändert sich mit jedem neuen Zug, dann beginnt die Uhr von vorn */
+  /** Ändert sich mit jedem neuen Zug, dann beginnt die Uhr von vorn. Auch, wenn jemand weg ist oder wieder da */
   key: string;
   swap: boolean;
+  /** Alle, auf die die Uhr wartet, sind weg (`away`): Die KI zieht für sie in ihrer eigenen Taktung */
+  away: boolean;
+  /** Millisekunden, die zur laufenden Uhr dazukommen, ohne dass sie neu beginnt (Cabo: Fähigkeit nach dem Ablegen) */
+  extra: number;
 }
 
 /** Wer gerade dran ist und keine KI ist. KIs ziehen von selbst, für sie läuft keine Uhr. */
 export function clockTurn(st: State): ClockTurn {
-  const none: ClockTurn = { ids: [], key: '', swap: false };
+  const t = baseTurn(st);
+  if (!t.ids.length) return t;
+  const away = t.ids.every((id) => !!st.players[pIdx(st, id)]?.away);
+  return away ? { ...t, key: `${t.key}|away`, away } : t;
+}
+
+function baseTurn(st: State): ClockTurn {
+  const none: ClockTurn = { ids: [], key: '', swap: false, away: false, extra: 0 };
   if (!st.rules.turnSecs) return none;
   const base = `${st.game}|${st.games}|${st.round}|${st.phase}`;
   // Tauschrunde bei Shithead und Ansehen bei Cabo: alle gleichzeitig, doppelte Zeit
   if (st.phase === 'swap' || st.phase === 'peek') {
     const ids = st.players.filter((p) => !p.bot && !p.out && !p.ready).map((p) => p.id);
-    return ids.length ? { ids, key: base, swap: true } : none;
+    return ids.length ? { ids, key: base, swap: true, away: false, extra: 0 } : none;
   }
   // Durak: Es können mehrere gleichzeitig dran sein, etwa alle, die noch fertig sagen müssen
   if (st.game === 'durak') {
@@ -28,18 +45,63 @@ export function clockTurn(st: State): ClockTurn {
       const p = st.players[pIdx(st, id)];
       return !!p && !p.bot;
     });
-    return ids.length ? { ids, key: `${base}|${st.dk.bout}|${st.last?.n ?? 0}`, swap: false } : none;
+    return ids.length
+      ? { ids, key: `${base}|${st.dk.bout}|${st.last?.n ?? 0}`, swap: false, away: false, extra: 0 }
+      : none;
   }
   const i = st.phase === 'choose' ? st.dealer : st.phase === 'play' ? st.turn : -1;
   const p = st.players[i];
   if (!p || p.bot || p.out || st.sh?.finished.includes(p.id)) return none;
-  // Cabo: Die Uhr gilt für den ganzen Zug (ziehen, tauschen oder ablegen, Fähigkeit), Schnappen ändert nichts
-  if (st.game === 'cabo') return { ids: [p.id], key: `${base}|${i}|t${st.cb?.t ?? 0}`, swap: false };
+  // Cabo: Die Uhr gilt für den ganzen Zug (ziehen, tauschen oder ablegen, Fähigkeit), Schnappen ändert nichts. Für
+  // die Fähigkeit gibt es Zeit dazu
+  if (st.game === 'cabo') {
+    const extra = st.cb?.power ? CB_POWER_SECS * 1000 : 0;
+    return { ids: [p.id], key: `${base}|${i}|t${st.cb?.t ?? 0}`, swap: false, away: false, extra };
+  }
   // Jeder Zug setzt `last` neu, auch wenn dieselbe Person nochmal dran ist (etwa nach einer 10)
-  return { ids: [p.id], key: `${base}|${i}|${st.last?.n ?? 0}`, swap: false };
+  return { ids: [p.id], key: `${base}|${i}|${st.last?.n ?? 0}`, swap: false, away: false, extra: 0 };
 }
 
-/** Im Verlauf festhalten, dass die Zeit abgelaufen ist und die KI gezogen hat. */
+/**
+ * Im Verlauf festhalten, dass die Zeit abgelaufen ist und die KI gleich zieht. Wer weg ist, bekommt keine Meldung,
+ * dort spielt die KI ohnehin.
+ */
 export function noteTimeout(st: State, pid: string): void {
+  if (st.players[pIdx(st, pid)]?.away) return;
   addLog(st, { k: 'timeout', p: pid });
+}
+
+/** Hat die KI nach dem Ablauf ab Eintrag `from` für die Person bei Durak nur gepasst? */
+function onlyPassed(log: readonly LogEntry[], pid: string, from: number): boolean {
+  const own = log.filter((e) => e.n > from && e.p === pid && e.k !== 'timeout');
+  return own.length > 0 && own.every((e) => e.k === 'dkpass');
+}
+
+/**
+ * AFK: Nach dem Ersatzzug der KI (`from` ist `st.n` vor noteTimeout) zählen. Beim dritten Ablauf hintereinander wird
+ * die Meldung zu „weg“ und die KI spielt für die Person, bis sie selbst zieht oder „Ich bin wieder da“ tippt. Die
+ * Tauschrunde und das Ansehen bei Cabo zählen nicht, ebenso bei Durak ein Ablauf, in dem die KI nur gepasst hat (wer
+ * da war, hat vielleicht nur das Passen vergessen).
+ */
+export function countTimeout(st: State, pid: string, from: number, swap: boolean): void {
+  const p = st.players[pIdx(st, pid)];
+  if (!p || p.bot || p.away || swap) return;
+  if (st.game === 'durak' && onlyPassed(st.log, pid, from)) return;
+  p.afk = (p.afk ?? 0) + 1;
+  if (p.afk < AFK_LIMIT) return;
+  p.away = true;
+  // Eine Meldung statt zwei: Der Eintrag „Zeit um“ vor dem Zug wird zu „weg“
+  const i = st.log.findIndex((e) => e.n === from + 1 && e.k === 'timeout' && e.p === pid);
+  if (i >= 0) st.log[i] = { k: 'away', p: pid, name: p.name, n: st.log[i].n };
+  else addLog(st, { k: 'away', p: pid });
+}
+
+/** Ein eigener Zug oder „Ich bin wieder da“: Zähler auf null, wer weg war, spielt wieder selbst. */
+export function noteHere(st: State, pid: string): void {
+  const p = st.players[pIdx(st, pid)];
+  if (!p || p.bot) return;
+  if (p.afk) p.afk = 0;
+  if (!p.away) return;
+  delete p.away;
+  addLog(st, { k: 'here', p: pid });
 }

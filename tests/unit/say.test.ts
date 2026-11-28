@@ -121,6 +121,11 @@ const classes = () => {
     toggle: (c: string, on?: boolean) => ((on ?? !s.has(c)) ? s.add(c) : s.delete(c), s.has(c)),
   };
 };
+const ingame = () => {
+  const c = classes();
+  c.add('ingame');
+  return c;
+};
 const fakeEl = () => ({
   classList: classes(),
   style: { top: '', removeProperty: () => '' },
@@ -139,7 +144,8 @@ describe('Vorleser in emit', () => {
     vi.useFakeTimers();
     const ann = fakeEl();
     vi.stubGlobal('document', {
-      body: { classList: classes() },
+      // Meldungen erscheinen nur am Tisch (body.ingame)
+      body: { classList: ingame() },
       hidden: false,
       createElement: fakeEl,
       querySelector: (sel: string) => (sel === '#announce' ? ann : null),

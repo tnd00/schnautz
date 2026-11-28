@@ -52,6 +52,7 @@ import type {
   SeatState,
   TagModel,
 } from '../table/types';
+import { dkNudge, dkNudgeLit } from '../durak/nudge';
 import { betActionHTML, betsOnMeSub, betSub } from './bets';
 import { dkcHTML, reignHTML } from './marks';
 import { betResultHTML, botsOnlyHTML, type Sheet, type SheetRow } from './result';
@@ -87,6 +88,12 @@ export function dkCanPass(v: View): boolean {
   const D = v.dk;
   if (!D || dkRole(v) !== 'throw') return false;
   return (D.take || !dkOpen(D).length) && !D.done.includes(App.me);
+}
+
+/** Ich darf passen, aber keine Handkarte darf nachgelegt werden: Dann bleibt nur Passen (Erinnerung in durak/nudge.ts). */
+export function dkMustPass(v: View): boolean {
+  const hand = dkMine(v);
+  return !!hand?.length && dkCanPass(v) && hand.every((c) => dkAttackError(v, App.me, [c]));
 }
 
 /** Offene Angriffe, die diese Karte schlagen kann (Tischindizes). */
@@ -461,7 +468,8 @@ function dkBar(v: View): BarModel {
   else if (role === 'throw' && D) {
     const can = dkBtnState(v, 'dkgo').ok;
     btns.push(btn('dkgo', can ? 'primary' : 'ghost', `Nachlegen${many}`, 'go'));
-    btns.push(btn('dkpass', can ? 'ghost' : 'primary', D.done.includes(App.me) ? 'Gepasst ✓' : 'Passen', 'alt'));
+    const cls = `${can ? 'ghost' : 'primary'}${dkNudgeLit() ? ' dknudge' : ''}`;
+    btns.push(btn('dkpass', cls, D.done.includes(App.me) ? 'Gepasst ✓' : 'Passen', 'alt'));
     slots = 2;
   } else if (role === 'defend' && D) {
     const beat = btn('dkbeat', 'primary', 'Schlagen', 'go');
@@ -473,8 +481,6 @@ function dkBar(v: View): BarModel {
   }
   return { btns, extra: betActionHTML(v), ...(btns.length ? { slots } : {}) };
 }
-
-/** Zeichen auf Trumpfkarten der eigenen Hand, unter dem Wert in der Ecke, die beim Überlappen frei bleibt */
 
 /** Eigener Platz: Kopf, Hand, Knöpfe. Wer nicht mitspielt, bekommt einen Satz. */
 function dkMe(v: View): MeModel | MeOut | null {
@@ -610,5 +616,8 @@ export const dkSpec: NewTable = {
   status: dkStatus,
   sheet: dkSheet,
   drag: true,
-  after: () => fitHand(),
+  after: (v) => {
+    fitHand();
+    dkNudge(dkMustPass(v), () => !!App.view && App.view.game === 'durak' && dkMustPass(App.view));
+  },
 };

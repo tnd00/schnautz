@@ -8,7 +8,7 @@
  * bekommen Sticker. Wer jetzt im Bogen „Design“ wählt, landet unter `design` (Migration, tests/unit/prefs.test.ts).
  *
  * Ruhig hat eine Quelle, die Klasse `calm` an html: applyCalm setzt sie, reduceMotion() in dom.ts und das CSS
- * (`:where(html.calm)`) lesen sie. Der Bogen „Bedienung“ lädt nach (src/ui/render/prefs.ts).
+ * (`:where(html.calm)`) lesen sie. Die Bögen „Bedienung“ und „Ton“ laden nach (src/ui/render/prefs.ts, sound.ts).
  */
 import { asPrefs, type Prefs } from '../net/protocol';
 import { LS } from './storage';
@@ -56,6 +56,11 @@ export const calm = (): boolean => {
 /** Bogen „Bedienung“ in #modal, lädt beim ersten Öffnen nach. */
 export function openPrefs(): void {
   void import('./render/prefs').then((m) => m.renderPrefs());
+}
+
+/** Bogen „Ton“ in #modal, lädt ebenso nach. */
+export function openSound(): void {
+  void import('./render/sound').then((m) => m.renderSound());
 }
 
 let watching = false;

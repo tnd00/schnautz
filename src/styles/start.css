@@ -135,8 +135,8 @@ body:not(.ingame) #btn-rules {
   gap: 7px;
   font-weight: 750;
 }
-/* Außerhalb des Tisches gibt es nichts zu hören: Der Ton-Schalter steht nur im Menü ⋯ */
-body:not(.ingame) .top #btn-sound {
+/* Ton steht nur im Bogen „Ton“ im Menü ⋯, oben gibt es keinen zweiten Schalter (2.9) */
+.top #btn-sound {
   display: none;
 }
 body:not(.ingame) #btn-menu {

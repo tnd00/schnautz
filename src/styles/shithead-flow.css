@@ -447,6 +447,15 @@
 .bshort {
   display: none;
 }
+/* „Alle 3“ statt „Alle 3 wählen“ zwischen Aufnehmen und Ausspielen, sonst zwei Zeilen */
+@media (max-width: 380px) {
+  .shme .actions .blong {
+    display: none;
+  }
+  .shme .actions .bshort {
+    display: inline;
+  }
+}
 @media (max-width: 520px) {
   .paper .foot .blong,
   .peek .blong {
@@ -987,30 +996,42 @@ body:not(.intable) .menu .t-only {
 }
 
 /* Zeitlimit: Balken bei Gegnern, kleine Uhr am eigenen Platz (src/ui/clock.ts) */
-/* Unten in der Kachel über der Pille (oben verdecken ihn Etiketten, User 28.11.2026). Die Pille ragt 7 px in die
- * Kachel, der Balken sitzt knapp darüber */
-.opp > .clk {
+/* Bei Gegnern läuft der Balken in der Pille ab (Wert auf der Unterkante, bei Durak die Zahl im Fächer), so verdeckt ihn
+ * kein Etikett und er liegt nie auf Name oder Pille (Punkt 88). Farbe der Schrift der Pille, in beiden Looks lesbar */
+.opp .clk {
   position: absolute;
-  left: 14px;
-  right: 14px;
-  bottom: 9px;
-  height: 3px;
-  border-radius: 2px;
+  left: 7px;
+  right: 7px;
+  bottom: 1.5px;
+  height: 2px;
+  border-radius: 1px;
   overflow: hidden;
-  background: color-mix(in srgb, var(--tb-shade) 35%, transparent);
+  background: color-mix(in srgb, currentColor 28%, transparent);
+  /* Ein Pixel in der Farbe der Pille darüber trennt den Balken von Zahl und Zeichen */
+  box-shadow: 0 -1px 0 var(--tb-val-bg);
   pointer-events: none;
 }
-.opp > .clk::before {
+.opp .bhn > .clk {
+  box-shadow: 0 -1px 0 var(--tb-hand-pill-bg);
+}
+.opp .clk::before {
   content: '';
   position: absolute;
   inset: 0;
-  background: var(--brass-hi);
+  background: currentColor;
   transform-origin: left;
   transform: scaleX(var(--p, 1));
   transition: transform 0.25s linear;
 }
-.opp > .clk.low::before {
+.opp .clk.low::before {
   background: var(--tb-lose);
+}
+/* Ohne Pille an der Kachel (sollte es nicht geben): unten in der Kachel */
+.opp > .clk {
+  left: 14px;
+  right: 14px;
+  bottom: 9px;
+  color: var(--tb-turn-line);
 }
 /* Mittig auf der Oberkante des Platzes, fast ganz darüber, damit die Pille im Kopf frei bleibt. Meldungen hängen
  * über ihr (bandIn in src/ui/feedback.ts) */

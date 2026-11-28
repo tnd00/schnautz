@@ -45,6 +45,19 @@ export const TABLE = {
   empty: 'leer',
   /** KI-Zeichen am Namen */
   bot: 'KI-Platz',
+  /** AFK (2.9): dreimal Zeit um, die KI spielt für diesen Menschen, bis er wieder da ist */
+  away: {
+    /** Satz über dem Knopf am eigenen Platz */
+    me: 'Die KI spielt für dich.',
+    btn: 'Ich bin wieder da',
+    /** 💤 vor dem Namen an der Kachel, für Vorleser und Tooltip */
+    seat: 'gerade weg, die KI spielt',
+    /** Meldungen am Tisch (src/ui/effects.ts): an alle anderen klein mit Ton, an sich selbst groß */
+    note: (name: string) => `💤 ${name} ist wohl eingeschlafen, die KI übernimmt.`,
+    selfTitle: 'Eingeschlafen?',
+    selfSub: 'Dreimal Zeit um, die KI spielt jetzt für dich. Tipp auf „Ich bin wieder da“, sobald du zurück bist.',
+    back: (name: string) => `${name} ist wieder wach und spielt selbst.`,
+  },
   /**
    * Kurze Etiketten an der Kachel, in allen vier Spielen dieselben Wörter. Der volle Satz steht im Vorlesetext des
    * Platzes.

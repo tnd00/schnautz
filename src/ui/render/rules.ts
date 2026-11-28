@@ -15,6 +15,8 @@ import {
   SH_WIN_MS,
 } from '../../game/constants';
 import type { CbRules, DkRules, GameKind, Rules, ShRules } from '../../game/types';
+import { CB_SNAP_GRACE_MS } from '../../game/cabo';
+import { CB_POWER_SECS } from '../../game/clock';
 import { App } from '../app';
 import { num } from '../dom';
 import { CABO_KING_HTML, zuWord } from '../helpers';
@@ -86,13 +88,14 @@ export function sonderHTML(r: Rules, g: GameKind): string {
  * Cabo-Runde (src/game/clock.ts), Schnautz und Durak haben nichts davon.
  */
 function timeText(g: GameKind, s: number): string {
-  const ki = 'Läuft die Zeit ab, spielt die KI einmal für dich, danach spielst du ganz normal weiter.';
+  const ki =
+    'Läuft die Zeit ab, spielt die KI einmal für dich, danach spielst du ganz normal weiter. Läuft sie dreimal hintereinander ab, spielt die KI so lange für dich, bis du „Ich bin wieder da“ tippst.';
   switch (g) {
     case 'durak':
     case 'schnautz':
       return `Jeder Zug hat ${s} Sekunden. ${ki} Solange Karten fliegen, steht die Uhr.`;
     case 'cabo':
-      return `Jeder Zug hat ${s} Sekunden, das Ansehen zu Beginn jeder Runde ${s * 2}. ${ki} Solange Karten fliegen, steht die Uhr.`;
+      return `Jeder Zug hat ${s} Sekunden, das Ansehen zu Beginn jeder Runde ${s * 2}. Legst du eine Karte mit Fähigkeit ab, bekommst du ${CB_POWER_SECS} Sekunden dazu. ${ki} Solange Karten fliegen, steht die Uhr.`;
     case 'shithead':
       return `Jeder Zug hat ${s} Sekunden, die Tauschrunde ${s * 2}. ${ki} Solange Karten fliegen oder 4er reinkommen, steht die Uhr.`;
     default:
@@ -264,7 +267,10 @@ function rulesCabo(R: CbRules, glance: string): string {
     jsec(
       'Zug',
       'Dein Zug',
-      'Du ziehst vom Stapel oder nimmst die oberste Karte der Ablage. Die Karte tauschst du gegen eine deiner Karten ein, die alte kommt offen auf die Ablage. Eine Karte von der Ablage musst du eintauschen, sie liegt danach offen vor dir.',
+      'Du ziehst vom Stapel oder nimmst die oberste Karte der Ablage. Die Karte tauschst du gegen eine deiner Karten ein, die alte kommt offen auf die Ablage. Eine Karte von der Ablage musst du eintauschen, ' +
+        (R.open
+          ? 'sie liegt danach offen vor dir.'
+          : 'sie liegt an diesem Tisch danach verdeckt vor dir. Gesehen haben sie trotzdem alle.'),
       'Du darfst auch mehrere Karten mit gleichem Wert auf einmal gegen die gezogene eintauschen. Dann liegen weniger Karten vor dir. Haben sie nicht alle den gleichen Wert, bleiben sie offen liegen, die gezogene geht auf die Ablage und du bekommst eine Strafkarte.',
       'Eine Karte vom Stapel darfst du auch gleich wieder ablegen. Hat sie eine Fähigkeit, darfst du sie nutzen.',
     ) +
@@ -273,7 +279,8 @@ function rulesCabo(R: CbRules, glance: string): string {
       'Fähigkeiten',
       'Mit einer 7 oder 8 darfst du 👁️ ansehen. Du schaust dir eine eigene Karte an.',
       'Mit einer 9 oder 10 darfst du 🔍 spionieren. Du schaust dir eine Karte von jemand anderem an.',
-      'Mit Bube oder Dame gibt es einen 🔀 Blindtausch. Du tauschst eine deiner Karten gegen eine fremde, angesehen wird dabei keine der beiden. Kanntest du deine Karte, weißt du danach, was jetzt drüben liegt.',
+      'Mit Bube oder Dame gibt es einen 🔀 Blindtausch. Du tauschst eine deiner Karten gegen eine fremde, angesehen wird dabei keine der beiden. Kanntest du deine Karte, weißt du danach, was jetzt drüben liegt. ' +
+        (R.open ? 'Eine offene Karte bleibt dabei offen.' : 'Auch eine offene Karte kommt dabei verdeckt an.'),
       'Das geht nur mit Karten, die du vom Stapel ziehst und gleich ablegst. Du darfst die Fähigkeit auch verfallen lassen.',
     ) +
     sec(
@@ -301,6 +308,8 @@ function rulesCabo(R: CbRules, glance: string): string {
       ? sec(
           'Schnappen',
           'Liegt oben auf der Ablage eine Karte und du hast eine mit dem gleichen Wert, darfst du sie während der Runde jederzeit draufwerfen, auch wenn du nicht dran bist. Dann liegt eine Karte weniger vor dir.',
+          'Bist du nicht dran, hältst du deine Karte kurz gedrückt, bis der Ring voll ist. Ein kurzer Tipp schnappt nie, so landet nichts aus Versehen auf der Ablage. Am Zug und mit der Tastatur geht es über den Knopf ⚡ Schnappen.',
+          `Hat jemand die Karte gerade erst überdeckt, zählt dein Schnapp noch ${CB_SNAP_GRACE_MS === 1000 ? 'eine Sekunde' : `${CB_SNAP_GRACE_MS / 1000} Sekunden`} lang. Deine Karte kommt dann direkt auf die gesehene.`,
           'Liegst du daneben, bleibt deine Karte offen liegen und du bekommst eine Strafkarte. Also erst denken, dann schnappen.',
         )
       : sec(
@@ -309,7 +318,8 @@ function rulesCabo(R: CbRules, glance: string): string {
         )) +
     sec(
       'Die KI',
-      'Die KI schummelt nicht und vergisst auch mal was. Je länger sie eine Karte nicht gesehen hat, desto eher ist die Karte vergessen. Manchmal merkt sie sich sogar einen falschen Wert. Genau wie ihr nach dem dritten Bier.',
+      'Die KI schummelt nicht und vergisst auch mal was. Je länger sie eine Karte nicht gesehen hat, desto eher ist die Karte vergessen. Manchmal merkt sie sich sogar einen falschen Wert. Genau wie ihr nach dem dritten Bier.' +
+        (R.snap ? ' Beim Schnappen braucht sie einen Moment und übersieht auch mal eine Karte.' : ''),
     ) +
     sec(
       'Revanche',

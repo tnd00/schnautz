@@ -9,6 +9,7 @@ import { beginBatch, chatBubble, emit, fixedLabel, noteBig, tauntLabel, toast } 
 import { cueOf, type LevelCtx } from './levels';
 import { seatVia } from './band';
 import { SEAT } from '../content/texts/seat';
+import { TABLE } from '../content/texts/table';
 import { myMoveNow, myTurn, nameOf, pById } from './helpers';
 import { betEffect, BETUI } from './render/bets';
 import { duelResult, duelRunning, rematchAnn } from './render/rematch';
@@ -154,6 +155,22 @@ function seatEffect(c: LevelCtx, e: LogEntry): void {
       return;
     case 'back':
       emit(cueOf(e, c), { text: SEAT.back(nm()), toast: asToast });
+      return;
+    // AFK (2.9): Wer dreimal nicht da war, bekommt es groß mit Ton, alle anderen klein
+    case 'away':
+      if (e.p === App.me) {
+        haptic('big');
+        emit(cueOf(e, c), {
+          text: TABLE.away.selfTitle,
+          icon: '💤',
+          sub: TABLE.away.selfSub,
+          ms: 2400,
+          sfx: 'timeout',
+        });
+      } else emit(cueOf(e, c), { text: TABLE.away.note(nm()), toast: asToast });
+      return;
+    case 'here':
+      emit(cueOf(e, c), { text: TABLE.away.back(nm()), toast: asToast });
       return;
     case 'join':
       emit(cueOf(e, c), { text: SEAT.join(nm()), toast: asToast });

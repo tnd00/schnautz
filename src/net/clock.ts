@@ -3,27 +3,32 @@
  * Ist sie abgelaufen, macht die normale KI genau einen Zug (in der Tauschrunde: tauschen und fertig, bei Cabo den
  * ganzen Zug).
  * Das gilt auch für den Host selbst und für alle, die gerade offline sind.
+ * AFK (2.9): Nach drei Abläufen hintereinander ist jemand weg, dann läuft die Uhr nur so lange, wie die KI nachdenkt.
  */
 import { botDecide } from '../bots/index';
 import { act, fallbackMove } from '../game/actions';
-import { clockTurn, noteTimeout } from '../game/clock';
+import { clockTurn, countTimeout, noteTimeout } from '../game/clock';
+import { pIdx } from '../game/state';
 import type { State, View } from '../game/types';
 import { viewFor } from '../game/view';
 import { App } from '../ui/app';
 import type { Timer } from '../ui/dom';
+import { awayMs } from './bots';
 import { H, hostCommit } from './host';
 
 export const CLOCK = {
   key: '',
   until: 0,
   total: 0,
+  /** Cabo: Zusatzzeit für eine offene Fähigkeit, die schon draufgerechnet ist (ClockTurn.extra) */
+  extra: 0,
   ids: [] as string[],
   t: null as Timer | null,
 };
 
 export function resetClock(): void {
   if (CLOCK.t) clearTimeout(CLOCK.t);
-  Object.assign(CLOCK, { key: '', until: 0, total: 0, ids: [], t: null });
+  Object.assign(CLOCK, { key: '', until: 0, total: 0, extra: 0, ids: [], t: null });
 }
 
 /** Nach jeder Änderung: neuer Zug, neue Uhr. `pauseMs`: so lange laufen noch Animation oder Sperre. */
@@ -36,13 +41,25 @@ export function hostClock(st: State, pauseMs: number): void {
   if (turn.key !== CLOCK.key) {
     if (CLOCK.t) clearTimeout(CLOCK.t);
     CLOCK.key = turn.key;
-    CLOCK.total = st.rules.turnSecs * 1000 * (turn.swap ? 2 : 1);
+    CLOCK.total = turn.away ? awayMs(st, turn.ids[0]) : st.rules.turnSecs * 1000 * (turn.swap ? 2 : 1);
     CLOCK.until = Date.now() + Math.max(0, pauseMs) + CLOCK.total;
+    CLOCK.extra = 0;
     const key = turn.key;
     CLOCK.t = setTimeout(() => timeUp(key), CLOCK.until - Date.now());
   }
-  // In der Tauschrunde werden es weniger, sobald jemand fertig ist
-  CLOCK.ids = turn.ids;
+  // Cabo: Fähigkeit abgelegt, die Uhr bekommt Zeit dazu statt neu zu beginnen (src/game/clock.ts)
+  const extra = turn.extra ?? 0;
+  if (extra > CLOCK.extra) {
+    const d = extra - CLOCK.extra;
+    CLOCK.extra = extra;
+    CLOCK.total += d;
+    CLOCK.until += d;
+    if (CLOCK.t) clearTimeout(CLOCK.t);
+    const key = turn.key;
+    CLOCK.t = setTimeout(() => timeUp(key), CLOCK.until - Date.now());
+  }
+  // In der Tauschrunde werden es weniger, sobald jemand fertig ist. Wer weg ist, bekommt keine Anzeige
+  CLOCK.ids = turn.ids.filter((id) => !st.players[pIdx(st, id)]?.away);
 }
 
 /** Restzeit für eine Ansicht. Der Host bekommt zusätzlich das Ende, damit seine Anzeige nicht springt. */
@@ -83,14 +100,20 @@ function timeUp(key: string): void {
  * ganzen Zug zu Ende, denn die Uhr läuft erst mit dem nächsten Zug neu (src/game/clock.ts).
  */
 function autoMove(st: State, id: string, swap: boolean): void {
+  const from = st.n;
   noteTimeout(st, id);
+  playFor(st, id, swap);
+  countTimeout(st, id, from, swap);
+}
+
+function playFor(st: State, id: string, swap: boolean): void {
   const t0 = st.cb?.t;
   const caboTurn = () => st.game === 'cabo' && st.phase === 'play' && st.cb?.t === t0 && st.players[st.turn]?.id === id;
   for (let i = 0; i < 12; i++) {
     // Mit dem eigenen Wissen der Person, sonst würfe die KI gemerkte gute Karten weg
     const a = botDecide(viewFor(st, id, true), undefined, 'normal');
     if (!a) break;
-    const err = act(st, id, a);
+    const err = act(st, id, a, undefined, true);
     if (err) {
       fallbackMove(st, id);
       if (!caboTurn()) return;

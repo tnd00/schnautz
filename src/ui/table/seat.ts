@@ -4,6 +4,7 @@
  * `tb-body` und `tb-count` stehen mit `display: contents` (table.css), damit Legacy gleich bleibt.
  */
 import { TABLE } from '../../content/texts/table';
+import { App } from '../app';
 import { cardHTML } from '../cards';
 import { esc } from '../dom';
 import type { SeatModel, TagModel } from './types';
@@ -25,6 +26,8 @@ export function tagHTML(t: TagModel | null): string {
 
 /** KI-Zeichen vor dem Namen */
 const BOT = `<i class="botb" title="${TABLE.bot}">KI</i>`;
+/** AFK (2.9): Die KI spielt für diesen Menschen, bis er wieder da ist. Steht wie das KI-Zeichen vor dem Namen */
+const AWAY = `<i class="zz" title="${TABLE.away.seat}">💤</i>`;
 
 /**
  * Eine Gegnerkachel: Etikett oben, Karten, Namenszeile, Wert und Eckaufkleber (unten links) auf der Unterkante. Ist sie
@@ -32,13 +35,15 @@ const BOT = `<i class="botb" title="${TABLE.bot}">KI</i>`;
  */
 export function seatHTML(m: SeatModel): string {
   const cls = ['opp', ...m.cls, ...m.st.filter((s) => OLD_ST.has(s))].join(' ');
+  const away = !m.bot && !!App.view?.players.some((p) => p.id === m.id && p.away);
+  const say = away ? `${TABLE.away.seat}, ${m.say}` : m.say;
   const aim = m.aim && !m.st.includes('target') ? ` data-act="aim" title="${esc(TABLE.aim(m.name))}"` : '';
   return (
     `<div data-pid="${esc(m.id)}" class="${cls}" data-st="${m.st.join(' ')}"${m.role ? ` data-role="${m.role}"` : ''}` +
-    ` role="listitem" aria-label="${esc(TABLE.seat(m.name, m.say))}"${aim}>` +
+    ` role="listitem" aria-label="${esc(TABLE.seat(m.name, say))}"${aim}>` +
     (m.marks ? `<span class="rmark" aria-hidden="true">${m.marks}</span>` : '') +
     `<div class="tb-body">${m.body}</div>` +
-    `<div class="ometa">${m.bot ? BOT : ''}<span class="nm">${esc(m.name)}</span>` +
+    `<div class="ometa">${m.bot ? BOT : away ? AWAY : ''}<span class="nm">${esc(m.name)}</span>` +
     `<span class="tb-count">${m.count}</span></div>` +
     `${m.value}${tagHTML(m.tag)}${m.badges ?? ''}</div>`
   );

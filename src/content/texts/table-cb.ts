@@ -33,8 +33,11 @@ export const CB_TABLE = {
   /** Zeichen und Anhang am Namen einer Karte, die offen in einer Reihe liegt (von der Ablage, daneben gegriffen) */
   open: 'offen',
   openSay: ', liegt offen',
-  /** Einmal je Partie, wenn ich von der Ablage nehme */
+  /** Einmal je Partie, wenn ich von der Ablage nehme, je nach Schalter „offen liegen“ */
   pileOpen: 'Karten von der Ablage liegen danach offen vor dir, alle haben sie gesehen.',
+  pileHidden: 'Karten von der Ablage liegen danach verdeckt vor dir. Merk sie dir gut.',
+  /** Kurzer Tipp auf eine eigene Karte, wenn ich nicht dran bin und schnappen könnte */
+  holdHint: 'Zum Schnappen die Karte kurz halten.',
   /** Fremde gezogene Karte über der Reihe */
   held: 'Gezogene Karte',
   /** Stapel und Ablage, antippbar */

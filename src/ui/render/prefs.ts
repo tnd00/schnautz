@@ -1,6 +1,6 @@
 /*
- * Bogen „Bedienung“ in #modal (Plan 4.10, gefuehl.md 3.7): Ruhig, Karten ziehen (nur wenn ein Spiel es kann),
- * Vibration (nur wo es sie gibt), Lautstärke und Zug-Ton. Lädt nach (openPrefs in src/ui/prefs.ts) und nutzt die
+ * Bogen „Bedienung“ in #modal (Plan 4.10, gefuehl.md 3.7): Ruhig, Karten ziehen (nur wenn ein Spiel es kann), Zoom
+ * und Vibration (nur wo es sie gibt). Alles zum Hören steht im Bogen „Ton“ (render/sound.ts). Lädt nach (openPrefs in src/ui/prefs.ts) und nutzt die
  * Zeilen des Spiel-Bogens (.gset). Die Bedienelemente tragen data-pref statt data-act, events.ts kennt sie nicht, die
  * Handler hängen hier am Bogen.
  */
@@ -11,12 +11,11 @@ import { canVibrate } from '../a11y/haptic';
 import { sheetHTML } from '../dialog';
 import { $opt, esc } from '../dom';
 import { applyCalm, prefs, setPref, type Prefs } from '../prefs';
-import { setSbVolume, sfx } from '../sound';
 import { specOf } from '../table/spec';
 
 type Opts = readonly (readonly [string, string])[];
 
-function segRow(key: 'calm' | 'turnTone', label: string, sub: string, opts: Opts, cur: string): string {
+export function segRow(key: 'calm' | 'turnTone', label: string, sub: string, opts: Opts, cur: string): string {
   const btn = ([v, text]: readonly [string, string]) =>
     `<button type="button" class="st-num seg${v === cur ? ' on' : ''}" data-pref="${key}" data-v="${v}" aria-pressed="${v === cur}">${esc(text)}</button>`;
   return (
@@ -38,23 +37,12 @@ function switchRow(
   );
 }
 
-const pct = (v: number): number => Math.round(v * 100);
-
 /** Den Schalter gibt es erst, wenn mindestens ein Spiel ziehen kann */
 const canDrag = (): boolean =>
   GAMES.some((g) => {
     const s = specOf(g);
     return !!s.drag;
   });
-
-function volumeRow(v: number): string {
-  return (
-    `<div class="rrow rtime"><span class="rt">${T.volume}</span>` +
-    `<input type="range" class="range" min="0" max="100" step="10" value="${pct(v)}" data-pref="volume" ` +
-    `aria-label="${T.volume}" aria-valuetext="${T.volumeText(pct(v))}">` +
-    `<b class="st-num tval">${pct(v)} %</b></div>`
-  );
-}
 
 function bodyHTML(p: Prefs): string {
   return (
@@ -67,14 +55,12 @@ function bodyHTML(p: Prefs): string {
       : '') +
     switchRow('zoom', T.zoom, T.zoomSub, p.zoom) +
     (canVibrate() ? switchRow('haptic', T.haptic, T.hapticSub, p.haptic) : '') +
-    volumeRow(p.volume) +
-    segRow('turnTone', T.turnTone, T.turnToneSub, T.turnToneOpts, p.turnTone) +
     '</div>'
   );
 }
 
 /** Auswahl in einer Reihe umschalten, ohne neu zu zeichnen (der Fokus bleibt am Knopf) */
-function pick(btn: HTMLElement): void {
+export function pick(btn: HTMLElement): void {
   const key = btn.dataset.pref;
   const v = btn.dataset.v ?? '';
   for (const b of btn.parentElement?.querySelectorAll<HTMLElement>('.seg') ?? []) {
@@ -102,18 +88,6 @@ function wire(paper: HTMLElement): void {
     if (key === 'drag')
       for (const k of ['dragSame', 'zones'])
         paper.querySelector<HTMLElement>(`[data-pref="${k}"]`)?.closest('label')?.toggleAttribute('hidden', !t.checked);
-    // Zum Hören, wie laut es jetzt ist
-    if (key === 'volume') void sfx('pop');
-  });
-  paper.addEventListener('input', (e) => {
-    const t = e.target;
-    if (!(t instanceof HTMLInputElement) || t.dataset.pref !== 'volume') return;
-    const n = Number(t.value);
-    setPref('volume', n / 100);
-    setSbVolume();
-    t.setAttribute('aria-valuetext', T.volumeText(n));
-    const out = t.parentElement?.querySelector('.tval');
-    if (out) out.textContent = `${n} %`;
   });
 }
 

@@ -14,6 +14,8 @@ export const CB_STATUS = {
   holdMany: (n: number): string =>
     `Du tauschst ${n} Karten auf einmal ein. Sind sie nicht alle gleich, gibt es eine Strafkarte.`,
   holdPile: 'Tausch sie gegen eine deiner Karten oder mehrere gleiche ein. Sie liegt danach offen.',
+  /** Dasselbe mit dem Schalter „offen liegen“ aus */
+  holdPileHidden: 'Tausch sie gegen eine deiner Karten oder mehrere gleiche ein. Sie liegt danach verdeckt.',
   holdPower: (what: string): string =>
     `Tausch sie gegen eine deiner Karten ein oder leg sie ab, dann darfst du ${what}.`,
   holdPlain: 'Tausch sie gegen eine oder mehrere gleiche Karten ein oder leg sie ab.',

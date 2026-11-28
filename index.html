@@ -333,7 +333,7 @@
             data-act="ltab"
             data-t="game"
           >
-            <i class="ltab-dot" aria-hidden="true"></i>Spiel und Regeln
+            Spiel und Regeln
           </button>
         </div>
         <div class="lpane lp-table" data-pane="table" id="lpane-table" role="tabpanel" aria-labelledby="ltab-table">
@@ -451,15 +451,9 @@
         <button class="mi mi-rules" data-act="menurules">Regeln</button>
         <button class="mi mi-board" data-act="board">Bestenliste</button>
       </div>
-      <div class="mgroup mg-sound">
-        <button class="mi mi-sound" data-act="sound" id="menu-sound" role="switch" aria-checked="true">
-          Ton<span class="msw" aria-hidden="true"></span>
-        </button>
-        <button class="mi mi-sb g-only" data-act="sbtoggle" id="menu-sb" role="switch" aria-checked="true">
-          Soundboard<span class="msw" aria-hidden="true"></span>
-        </button>
-      </div>
-      <div class="mgroup mg-app">
+      <!-- mg-sound: Auf der Startseite fehlt die erste Gruppe, die Regel in lobby.css nimmt dann die Linie weg -->
+      <div class="mgroup mg-app mg-sound">
+        <button class="mi mi-sound" data-act="tone" id="menu-tone">Ton</button>
         <button
           class="mi mi-prefs"
           data-act="prefs"

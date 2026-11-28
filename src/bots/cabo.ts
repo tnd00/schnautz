@@ -57,6 +57,9 @@ export function botCbRecall(v: View, owner: string, s: CbSlotView, lvl: BotLevel
 
 const est = (x: number | null): number => (x == null ? UNKNOWN : x);
 
+/** So oft bemerkt die KI eine Karte, die sie schnappen könnte (2.9: drei von vier) */
+export const SNAP_SEEN = 0.75;
+
 interface Mine {
   s: CbSlotView;
   v: number | null;
@@ -93,11 +96,12 @@ export function botCabo(v: View, rng?: Rng, lvl: BotLevel = 'normal'): Action | 
   const ms = mine(v, lvl);
   const cfg = BOT_CFG[lvl];
   const top = C.pile[C.pile.length - 1];
-  // Schnappen: Eine Karte, die sie für gleich hält, fliegt drauf, auch wenn sie sich irrt
+  // Schnappen: Eine Karte, die sie für gleich hält, fliegt drauf, auch wenn sie sich irrt. Etwa jedes vierte Mal
+  // übersieht sie es wie ein Mensch (SNAP_SEEN)
   const busy = C.hold?.by === v.me || C.power?.by === v.me;
   if (v.rules.cb?.snap && top && !busy) {
     const hit = ms.find((m) => m.v != null && m.v === cbVal(top));
-    if (hit && hash01(`${v.me}|snap|${C.t}|${hit.s.id}`) < 0.7) return { type: 'cbsnap', id: hit.s.id };
+    if (hit && hash01(`${v.me}|snap|${C.t}|${hit.s.id}`) < SNAP_SEEN) return { type: 'cbsnap', id: hit.s.id };
   }
   if (v.players[v.turn]?.id !== v.me) return null;
   // Fähigkeit nach dem Ablegen

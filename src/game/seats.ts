@@ -97,6 +97,9 @@ export function takeSeat(st: State, seatId: string, name: string): void {
   delete p.offSince;
   delete p.gone;
   p.stats = {};
+  // Neuer Mensch, neue Zählung (AFK)
+  delete p.afk;
+  delete p.away;
   p.wins = 0;
   p.shc = 0;
   p.dkc = 0;
@@ -134,6 +137,9 @@ export function reclaimSeat(st: State, seatId: string): void {
   delete p.left;
   p.online = true;
   delete p.offSince;
+  // Wer zurückkommt, ist da, auch wenn er vor dem Gehen weg war (AFK)
+  delete p.afk;
+  delete p.away;
   // Die KI kann in der Tauschrunde schon bereit gewesen sein, tauschen soll die Person selbst. Beim Cabo-Ansehen
   // nicht, denn dort hätte sie ihre zwei Karten schon gesehen
   if (st.phase === 'swap') p.ready = false;

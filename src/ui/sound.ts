@@ -1,6 +1,6 @@
 /* Kleine Klänge, mit der Web Audio API erzeugt. Kein Ton, bevor jemand geklickt hat (Browser-Regel). */
 import { App } from './app';
-import { $ } from './dom';
+import { $, $opt } from './dom';
 import { loadSamples, startSample, type SampleName } from './samples';
 import { trombone } from './soundboard';
 import { dlog } from './devlog';
@@ -329,7 +329,11 @@ const ICON_SOUND =
 
 export function renderSoundBtn(): void {
   $('#btn-sound').innerHTML = App.muted ? ICON_MUTED : ICON_SOUND;
-  // Im Menü sind Ton und Soundboard Schalter, ihr Zustand steht in aria-checked
-  $('#menu-sound').setAttribute('aria-checked', String(!App.muted));
-  $('#menu-sb').setAttribute('aria-checked', String(!App.sbOff));
+  // Die Schalter im Bogen „Ton“, falls er offen ist
+  const sw = (act: string, on: boolean) => {
+    const el = $opt<HTMLInputElement>(`#modal input[data-act="${act}"]`);
+    if (el) el.checked = on;
+  };
+  sw('sound', !App.muted);
+  sw('sbtoggle', !App.sbOff);
 }

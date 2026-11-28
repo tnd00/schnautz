@@ -66,6 +66,14 @@ const SAMPLES: { [K in LogKind]: readonly Sample<K>[] } = {
     { k: 'timeout', p: 'z', name: 'Zora' },
     { k: 'timeout', p: 'z' },
   ],
+  away: [
+    { k: 'away', p: 'a' },
+    { k: 'away', p: 'z', name: 'Zora' },
+  ],
+  here: [
+    { k: 'here', p: 'a' },
+    { k: 'here', p: 'z', name: 'Zora' },
+  ],
   game: [
     { k: 'game', g: 2, game: 'shithead' },
     { k: 'game', g: 3, game: 'schnautz' },

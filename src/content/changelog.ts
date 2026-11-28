@@ -10,6 +10,36 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    v: '2.9',
+    date: '2026-11-28',
+    title: 'Faire Runde',
+    groups: [
+      {
+        h: 'Neu',
+        items: [
+          'Läuft deine Uhr dreimal hintereinander ab, spielt die KI für dich weiter, bis du „Ich bin wieder da“ tippst. Am Tisch sehen alle ein 💤 vor deinem Namen. Niemand wartet mehr die volle Zeit auf dich.',
+          'Bei Cabo gibt es den Schalter „Offen liegen“. Schaltest du ihn aus, liegen Karten von der Ablage verdeckt vor dir und auch der Blindtausch deckt nichts mehr auf. Strafkarten bleiben offen.',
+          'Bei Cabo schnappst du ohne Knopf. Bist du nicht dran, halte deine Karte kurz gedrückt, bis der Ring am Finger voll ist. Ein kurzer Tipp schnappt nie.',
+          'Im Menü ⋯ gibt es den Bogen „Ton“ mit Ton an und aus, Lautstärke, Ton bei deinem Zug und ob du das Soundboard der anderen hörst. „Bedienung“ hat nur noch die Bedienung.',
+        ],
+      },
+      {
+        h: 'Besser',
+        items: [
+          'Hat jemand die Karte bei Cabo gerade erst überdeckt, zählt dein Schnapp noch eine Sekunde lang.',
+          'Legst du bei Cabo eine Karte mit Fähigkeit ab, bekommst du 10 Sekunden mehr für die Aktion.',
+          'Die Cabo-KI schnappt gemächlicher und übersieht auch mal eine Karte.',
+          'Kannst du bei Durak nichts mehr nachlegen, erinnert dich der Knopf „Passen“ nach ein paar Sekunden. Das sieht nur du.',
+          'Trümpfe in deiner Hand tragen bei Durak einen feinen Streifen am oberen Rand. Über und unter den Karten in der Tischmitte ist gleich viel Luft.',
+          'Brichst du eine Partie ab oder geht es zurück in die Lobby, hören Flüge, Meldungen, Sprechblasen, Würfe, Einblendungen und die Zeremonie sofort auf.',
+          'Die Restzeit der anderen läuft als feiner Balken in ihrer Pille ab, bei Durak in der Kartenzahl. Kein Etikett verdeckt ihn mehr.',
+          'Am Partieende steht 💩 oder 👑 nur noch einmal am Platz, im Etikett. In der Lobby zeigen nur noch Regel-Knopf und Spielkarte einen Punkt für Sonderregeln.',
+          'Auf schmalen Handys heißt der Knopf kurz „Alle 3“ und bleibt einzeilig. Oben gibt es keinen zweiten Ton-Knopf mehr.',
+        ],
+      },
+    ],
+  },
+  {
     v: '2.8',
     date: '2026-11-28',
     title: 'Neuer Tisch',

@@ -5,18 +5,28 @@
 import { TABLE } from '../../content/texts/table';
 import { esc } from '../dom';
 import { barHTML } from './bar';
-import type { MeModel, MeOut } from './types';
+import type { BarModel, MeModel, MeOut } from './types';
 
 export const isOut = (m: MeModel | MeOut): m is MeOut => 'out' in m;
 
-/** Inhalt von #me. `quick`: Knöpfe außer der Reihe aus dem Status, sie stehen hinten in der Knopfleiste */
-export function meHTML(m: MeModel | MeOut, quick = ''): string {
+/**
+ * AFK (2.9): Statt der Knöpfe des Spiels der Satz und darunter „Ich bin wieder da“ als Hauptknopf, in allen vier Spielen
+ * gleich und wie beim Zuschauen (.outmsg über der Knopfleiste)
+ */
+const AWAY_BAR: BarModel = { btns: [{ act: 'here', label: TABLE.away.btn, intent: 'go', cls: 'primary', ok: true }] };
+
+/**
+ * Inhalt von #me. `quick`: Knöpfe außer der Reihe aus dem Status, sie stehen hinten in der Knopfleiste. `away`: Die
+ * KI spielt für mich (AFK), die Karten bleiben zu sehen.
+ */
+export function meHTML(m: MeModel | MeOut, quick = '', away = false): string {
   if (isOut(m)) return `<div class="outmsg">${esc(m.out)}</div>${barHTML(m.bar ?? null, quick)}`;
   const h = m.head;
   const head = h
     ? `<div class="mehead">${h.marks}<span class="nm">Du</span>${h.count ?? ''}${h.tags ?? ''}${h.pill ?? ''}</div>`
     : '';
-  return `${m.lead ?? ''}${head}${m.rows}${barHTML(m.bar, quick)}`;
+  const bar = away ? `<div class="outmsg away">${esc(TABLE.away.me)}</div>${barHTML(AWAY_BAR)}` : barHTML(m.bar, quick);
+  return `${m.lead ?? ''}${head}${m.rows}${bar}`;
 }
 
 /** Klassen von #me: me, die alten Klassen des Spiels und die Zustände turn, looking und swapping wie heute */

@@ -20,13 +20,4 @@ export const PREFS_TEXT = {
   dragSameSub: 'Bei Shithead kommen beim Ziehen ohne Wahl alle gleichen Karten mit',
   haptic: 'Vibration',
   hapticSub: 'Kurz brummen, wenn dir etwas passiert',
-  volume: 'Lautstärke',
-  volumeText: (pct: number) => `${pct} Prozent`,
-  turnTone: 'Zug-Ton',
-  turnToneSub: 'Klingelt, wenn du dran bist',
-  turnToneOpts: [
-    ['always', 'Immer'],
-    ['away', 'Wenn ich wegschaue'],
-    ['off', 'Nie'],
-  ],
 } as const;

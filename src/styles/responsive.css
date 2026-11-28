@@ -74,10 +74,6 @@
   .paper p {
     padding-left: 16px;
   }
-  /* Am Tisch ist die Kopfzeile knapp: Der Ton-Schalter wandert ins Menü */
-  body.intable #btn-sound {
-    display: none;
-  }
   .top {
     gap: 6px;
   }

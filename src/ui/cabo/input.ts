@@ -6,19 +6,20 @@
  */
 import { cbWhyNot } from '../../game/cabo';
 import { CB_REVEAL_MS } from '../../game/constants';
-import type { Action, LogEntry, View } from '../../game/types';
+import type { Action, Card, LogEntry, View } from '../../game/types';
+import { CB_TABLE } from '../../content/texts/table-cb';
 import { doAct } from '../../net/dispatch';
 import { App } from '../app';
 import { CAR, carouselRelease } from '../carousel';
 import type { Timer } from '../dom';
 import { render } from '../render/index';
 import { cbBtnAct, cbCanSnap, cbMine, cbProbe, cbRole, type CbBtn } from '../render/cabo';
-import { noteTap, showReject, tauntLabel } from '../feedback';
+import { emit, noteTap, showReject, tauntLabel } from '../feedback';
 import { barGuard } from '../table/bar';
 import { sfx, unlockAudio } from '../sound';
 import { taunt } from '../taunts';
 
-const CBT = { t: null as Timer | null };
+const CBT = { t: null as Timer | null, hold: false };
 
 /** Was ich in dieser Runde schon gesehen habe (Besitzer und Platz), für den Spruch beim zweiten Hinsehen */
 const SEEN = { key: '', cards: new Map<string, string>() };
@@ -140,14 +141,29 @@ export function cbTapMine(id: number): void {
     case 'blind':
       App.cs.ids = cur.includes(id) ? [] : [id];
       break;
-    // Nicht wählbar: Die Karte nennt ihren Grund, ein Zug geht dabei nie raus
+    // Nicht wählbar: Die Karte nennt ihren Grund, ein Zug geht dabei nie raus. Nicht am Zug schnappt erst Halten
     default: {
+      if (cbRole(v) === 'wait' && cbCanSnap(v)) {
+        emit({ level: 'small' }, { text: CB_TABLE.holdHint });
+        return;
+      }
       const a = cbProbe(v, id);
       if (a) explainMine(v, id, a);
       return;
     }
   }
   redraw();
+}
+
+/**
+ * Eigene Karte lange genug gehalten (./hold.ts): schnappen mit der Oberkarte, die beim Aufsetzen oben lag. Liegt
+ * beim Gastgeber inzwischen eine neuere darauf, hilft die Karenz (src/game/cabo.ts).
+ */
+export function cbHoldSnap(id: number, top: Card | undefined): void {
+  const v = App.view;
+  if (!v || App.busy || cbRole(v) !== 'wait' || !cbCanSnap(v) || !cbMine(v)?.some((s) => s.id === id)) return;
+  unlockAudio();
+  send({ type: 'cbsnap', id, top });
 }
 
 /** Fremde Karte angetippt (nur beim Spionieren und Blindtausch). */
@@ -191,6 +207,14 @@ export function cbButton(kind: CbBtn, fromButton = true): void {
  * Schnappen bleibt an, solange es noch geht.
  */
 export function cbSyncSelection(prev: View | null, v: View): void {
+  // Schnappen per Halten lädt beim ersten Cabo-Tisch nach, das Einstiegsstück bleibt klein
+  if (v.game === 'cabo' && !CBT.hold && typeof document !== 'undefined') {
+    CBT.hold = true;
+    import('./hold').then(
+      (m) => m.initHold(),
+      () => (CBT.hold = false),
+    );
+  }
   const P = prev?.cb;
   const C = v.cb;
   const rowSig = (x: View['cb']) => JSON.stringify(x?.P[App.me]?.map((s) => s.id) ?? null);

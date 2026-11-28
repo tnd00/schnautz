@@ -26,6 +26,30 @@ exports[`Verlauf aus dem Textkatalog > rendert jede Logart wortgleich zur Fassun
     "big",
     "<b>Lena</b> hat die Partie abgebrochen.",
   ],
+  "away {"k":"away","p":"a"} aus Sicht von a (shithead)": [
+    "big",
+    "💤 <b>Du</b> warst dreimal nicht da. Die KI spielt für dich, bis du wieder tippst.",
+  ],
+  "away {"k":"away","p":"a"} aus Sicht von b (shithead)": [
+    "big",
+    "💤 <b>Lena</b> war dreimal nicht da. Die KI spielt jetzt für <b>Lena</b>.",
+  ],
+  "away {"k":"away","p":"a"} aus Sicht von o (shithead)": [
+    "big",
+    "💤 <b>Lena</b> war dreimal nicht da. Die KI spielt jetzt für <b>Lena</b>.",
+  ],
+  "away {"k":"away","p":"z","name":"Zora"} aus Sicht von a (shithead)": [
+    "big",
+    "💤 <b>Zora</b> war dreimal nicht da. Die KI spielt jetzt für <b>Zora</b>.",
+  ],
+  "away {"k":"away","p":"z","name":"Zora"} aus Sicht von b (shithead)": [
+    "big",
+    "💤 <b>Zora</b> war dreimal nicht da. Die KI spielt jetzt für <b>Zora</b>.",
+  ],
+  "away {"k":"away","p":"z","name":"Zora"} aus Sicht von o (shithead)": [
+    "big",
+    "💤 <b>Zora</b> war dreimal nicht da. Die KI spielt jetzt für <b>Zora</b>.",
+  ],
   "back {"k":"back","p":"a"} aus Sicht von a (shithead)": [
     "big",
     "<b>Du</b> bist zurück und spielst wieder selbst.",
@@ -724,6 +748,30 @@ exports[`Verlauf aus dem Textkatalog > rendert jede Logart wortgleich zur Fassun
   "game {"k":"game","g":4,"game":"cabo"} aus Sicht von o (shithead)": [
     "round",
     "Partie 4 beginnt · Cabo",
+  ],
+  "here {"k":"here","p":"a"} aus Sicht von a (shithead)": [
+    "big",
+    "<b>Du</b> bist wieder da und spielst selbst.",
+  ],
+  "here {"k":"here","p":"a"} aus Sicht von b (shithead)": [
+    "big",
+    "<b>Lena</b> ist wieder da und spielt selbst.",
+  ],
+  "here {"k":"here","p":"a"} aus Sicht von o (shithead)": [
+    "big",
+    "<b>Lena</b> ist wieder da und spielt selbst.",
+  ],
+  "here {"k":"here","p":"z","name":"Zora"} aus Sicht von a (shithead)": [
+    "big",
+    "<b>Zora</b> ist wieder da und spielt selbst.",
+  ],
+  "here {"k":"here","p":"z","name":"Zora"} aus Sicht von b (shithead)": [
+    "big",
+    "<b>Zora</b> ist wieder da und spielt selbst.",
+  ],
+  "here {"k":"here","p":"z","name":"Zora"} aus Sicht von o (shithead)": [
+    "big",
+    "<b>Zora</b> ist wieder da und spielt selbst.",
   ],
   "join {"k":"join","p":"a","bot":true} aus Sicht von a (shithead)": [
     "sys",

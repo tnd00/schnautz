@@ -7,11 +7,29 @@ import { LOSER_MARK, LOSER_NAME, reignOf, unreachable } from '../../game/games';
 export function reignHTML(v: View, id: string): string {
   const rg = reignOf(v);
   const mark = LOSER_MARK[v.game];
+  // Am Partieende trägt das Etikett dasselbe Zeichen („💩 Shithead“, „👑 Cabo-König“), dann kein zweiter Aufkleber
+  if (v.phase === 'over' && labeled(v, id)) return '';
   if (mark && rg?.lose === id && App.zerHide !== id)
     return `<span class="reign" title="Amtierender ${LOSER_NAME[v.game]}">${mark}</span>`;
   // Bei Cabo ist der neue König bis zur Enthüllung noch geheim
   if (rg?.win === id && App.zerHide !== id) return `<span class="reign" title="${crownTitle(v.game)}">👑</span>`;
   return '';
+}
+
+/** Steht am Partieende im Etikett der Titel samt Zeichen? Verlierer bei Shithead und Durak, König bei Cabo. */
+function labeled(v: View, id: string): boolean {
+  switch (v.game) {
+    case 'shithead':
+      return v.sh?.shithead === id;
+    case 'durak':
+      return v.dk?.durak === id;
+    case 'cabo':
+      return v.winner === id;
+    case 'schnautz':
+      return false;
+    default:
+      return unreachable(v.game);
+  }
 }
 
 /** Wofür die Krone steht: Bei Cabo ist es ein Titel, der bleibt, bis jemand anderes gewinnt. */

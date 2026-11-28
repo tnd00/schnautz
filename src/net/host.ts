@@ -573,7 +573,8 @@ function hostWin(st: State, fresh: LogEntry[]): void {
       const s2 = H.st;
       const win = s2?.sh?.win;
       if (!s2 || !win?.lock || win.id !== w.id) return;
-      act(s2, App.me, { type: 'shunlock', id: w.id });
+      // Das Fenster schließt der Gastgeber für alle, kein eigener Zug (AFK)
+      act(s2, App.me, { type: 'shunlock', id: w.id }, undefined, true);
       hostCommit();
     },
     Math.max(0, w.until - Date.now()),

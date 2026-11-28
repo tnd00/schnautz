@@ -61,7 +61,7 @@ import { closePick, openPick, placePick, sendToss, TOSS } from './toss';
 import { dkButton, dkTapHand, dkTapTable } from './durak/input';
 import { cbButton, cbTapMine, cbTapOpp } from './cabo/input';
 import { openDesign } from './look';
-import { openPrefs, prefs } from './prefs';
+import { openPrefs, openSound, prefs } from './prefs';
 import { dragCancel } from './table/drag';
 import { dragOn } from './table/index';
 
@@ -205,7 +205,7 @@ function devTap(): void {
   withDev((m) => m.openDev());
 }
 
-/** Ton an oder aus, aus der Kopfzeile oder mobil aus dem Menü. */
+/** Ton an oder aus, aus der Kopfzeile oder im Bogen „Ton“. */
 function toggleSound(): void {
   App.muted = !App.muted;
   LS.set('muted', App.muted);
@@ -422,7 +422,6 @@ function onAction(a: string, t: HTMLElement, viaCar = false): void {
       setSbVolume();
       renderSoundBtn();
       renderEmotes();
-      // Schalter im Menü: Das Menü bleibt offen, damit man den neuen Zustand sieht
       break;
     case 'emote': {
       document.body.classList.remove('emoopen');
@@ -611,6 +610,10 @@ function onAction(a: string, t: HTMLElement, viaCar = false): void {
     case 'prefs':
       $('#menu').hidden = true;
       openPrefs();
+      break;
+    case 'tone':
+      $('#menu').hidden = true;
+      openSound();
       break;
     case 'reloadapp':
       reloadApp();

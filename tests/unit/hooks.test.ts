@@ -503,10 +503,13 @@ describe('Shithead nach Runde 3', () => {
     expect(anna?.marks).toBe('');
     expect(anna?.say).not.toContain(SH_TABLE.reign);
     expect(anna?.say).not.toContain(TABLE.crown);
-    // Nach der Enthüllung trägt sie ihn
+    // Nach der Enthüllung trägt sie ihn im Etikett „💩 Shithead“, ohne zweiten Aufkleber mit demselben Zeichen (K4)
     const after = shModels(st).opps.find((o) => o.id === 'a');
-    expect(after?.marks).toContain('reign');
+    expect(after?.marks).toBe('');
+    expect(after?.tag?.text).toContain('💩');
     expect(after?.say).toContain(SH_TABLE.reign);
+    // Der Gewinner behält seine Krone, sein Etikett nennt nur den Platz
+    expect(shModels(st).opps.find((o) => o.id === 'b')?.marks).toContain('reign');
   });
 
   it('gesperrter Knopf nennt beim Tipp seinen Grund und schickt keinen Zug, während eines Ablaufs schweigt er', () => {

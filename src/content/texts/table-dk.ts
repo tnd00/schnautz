@@ -34,6 +34,8 @@ export const DK_TABLE = {
       .join(', '),
   /** Tischmitte mit dem Trumpf */
   center: (suit: string): string => `Tischmitte, Trumpf ${suit}`,
+  /** Kurzhinweis nach „Du“, wenn nur noch Passen geht (src/ui/durak/nudge.ts, nur am eigenen Gerät) */
+  mustPass: 'hast nichts zum Nachlegen, also passen',
   /** Wer nicht mitspielt */
   out: 'Du spielst diese Partie nicht mit.',
 } as const;

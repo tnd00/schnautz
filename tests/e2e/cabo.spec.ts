@@ -598,11 +598,11 @@ test(
     const r2 = await myRow(host);
     const top = (await mustView(host)).cb!.pile.at(-1);
     n = await lastN(host);
-    held = await grab(host, host.locator(PILE_DROP), host.locator(SLOT(r2[2].id)));
+    held = await grab(host, host.locator(PILE_DROP), host.locator(SLOT(r2[0].id)));
     await expect(host.locator(GHOST_LABEL)).toHaveText('Nehmen und tauschen');
     await held.release();
     await expect.poll(async () => (await logSince(host, n)).map((e) => e.k)).toEqual(['cbdraw', 'cbswap']);
-    expect((await myRow(host)).find((s) => s.id === r2[2].id)).toMatchObject({ c: top, up: true });
+    expect((await myRow(host)).find((s) => s.id === r2[0].id)).toMatchObject({ c: top, up: true });
     await dragIdle(host);
 
     // Schnappen außer der Reihe: richtig fliegt die Karte raus, nur die Ablage leuchtet und fängt nur unter dem Finger
@@ -738,5 +738,219 @@ test('Cabo ziehen: Blindtausch ins Karussell, Halten am Rand dreht weiter, Wisch
   await host.mouse.up();
   expect(t1).not.toBe(t0);
   await expect(host.locator(GHOST)).toHaveCount(0);
+  expect(errors.list).toEqual([]);
+});
+
+/** Finger aufsetzen, `ms` halten und loslassen (Chromium über CDP). `during` läuft, solange der Finger liegt. */
+async function hold(page: Page, target: string, ms: number, during?: () => Promise<void>): Promise<void> {
+  const b = await page.locator(target).boundingBox();
+  if (!b) throw new Error('Ziel nicht sichtbar');
+  const p = { x: b.x + b.width / 2, y: b.y + b.height / 2, id: 1 };
+  const cdp = await page.context().newCDPSession(page);
+  try {
+    const t0 = Date.now();
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [p] });
+    if (during) await during();
+    await page.waitForTimeout(Math.max(0, ms - (Date.now() - t0)));
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  } finally {
+    await cdp.detach().catch(() => undefined);
+  }
+}
+
+/** Zwei gleiche aus dem Stapel (ohne Könige): eine oben auf die Ablage, eine auf meinen ersten Platz */
+const TWINS =
+  'const D = st.cb.deck; const rk = (c) => c.split(":")[0].slice(1);' +
+  ' const a = D.find((c) => rk(c) !== "K" && D.some((d) => d !== c && rk(d) === rk(c)));' +
+  ' const b = D.find((d) => d !== a && rk(d) === rk(a)); st.cb.deck = D.filter((c) => c !== a && c !== b);' +
+  ' const r = st.cb.P[me]; st.cb.deck.push(r[0].c); r[0].c = a; delete r[0].up; st.cb.pile.push(b);';
+
+test('Cabo am Handy: Schnappen per Halten mit Ring, kurzer Tipp nennt den Weg, Karenz, offen liegen aus', async ({
+  browser,
+}) => {
+  test.setTimeout(2 * 60_000);
+  const errors = new Errors();
+  const host = errors.watch(await (await phone(browser)).newPage(), 'host');
+  await hostTable(host, 'Tahna');
+  await chooseGame(host, 'cabo');
+  await withSettings(host, 'cabo', async (sheet) => {
+    await sheet.locator('[data-cbrule=snap]').check();
+    await sheet.locator('[data-cbrule=open]').uncheck();
+    await expect.poll(async () => (await view(host))?.rules.cb).toMatchObject({ snap: true, open: false });
+  });
+  await lobbyTab(host, 'table');
+  for (let i = 0; i < 3; i++) await host.click('[data-act=addbot]');
+  await expect.poll(() => playerCount(host)).toBe(4);
+  await startGame(host);
+  await waitForPhase(host, ['peek'], 20_000);
+  const me = await myId(host);
+  const HINT = '#fly .fieldlbl';
+  const pile = async () => (await mustView(host)).cb!.pile;
+
+  // Kurzer Tipp außer der Reihe schnappt nicht, er nennt den Weg
+  await setCb(host, 'other', TWINS);
+  const r0 = await myRow(host);
+  let n = await lastN(host);
+  await tap(host, host.locator(SLOT(r0[0].id)));
+  await expect(host.locator(HINT).filter({ hasText: 'kurz halten' })).toHaveCount(1);
+  if (process.env.SHOTS) {
+    await host.waitForTimeout(500);
+    await host.screenshot({ path: `${process.env.SHOTS}/cabo-hint-hold.png` });
+  }
+  expect(await ownLog(host, n, 'cbsnap', me)).toBeUndefined();
+  await expect(host.locator(HINT).filter({ hasText: 'kurz halten' })).toHaveCount(0, { timeout: 5000 });
+
+  // Halten: Ring am Finger, nach 350 ms fliegt die Karte, der Klick danach bringt keinen Hinweis
+  n = await lastN(host);
+  await hold(host, SLOT(r0[0].id), 600, () => expect(host.locator('.cbhold-ring')).toHaveCount(1, { timeout: 300 }));
+  await expect.poll(async () => (await ownLog(host, n, 'cbsnap', me))?.ok).toBe(true);
+  await expect(host.locator('.cbhold-ring')).toHaveCount(0);
+  await host.waitForTimeout(700);
+  await expect(host.locator(HINT).filter({ hasText: 'kurz halten' })).toHaveCount(0);
+  expect(await myRow(host)).toHaveLength(r0.length - 1);
+
+  // Karenz: Während der Finger liegt, legt die KI am Zug eine andere Karte ab. Der Schnapp zählt trotzdem und die Karte
+  // kommt direkt auf die gesehene
+  await setCb(
+    host,
+    'other',
+    TWINS +
+      ' const x = st.cb.deck.find((c) => ["A", "2", "3", "4", "5", "6"].includes(rk(c)) && rk(c) !== rk(a));' +
+      ' st.cb.deck = st.cb.deck.filter((c) => c !== x); st.cb.deck.push(x);' +
+      ' st.turn = (st.players.findIndex((p) => p.id === me) + 1) % st.players.length;',
+  );
+  const r1 = await myRow(host);
+  const seen = (await pile()).at(-1);
+  n = await lastN(host);
+  await hold(host, SLOT(r1[0].id), 600, () =>
+    host.evaluate(() => {
+      const S = window.__schnautz!;
+      const st = S.H.st!;
+      const cur = st.players[st.turn].id;
+      S.act(st, cur, { type: 'cbdraw', from: 'deck' });
+      S.act(st, cur, { type: 'cbdiscard' });
+      S.hostCommit();
+    }),
+  );
+  await expect.poll(async () => (await ownLog(host, n, 'cbsnap', me))?.ok).toBe(true);
+  const p1 = await pile();
+  expect(p1.at(-3)).toBe(seen);
+  expect(p1.at(-1)).not.toBe(seen);
+  expect(await myRow(host)).toHaveLength(r1.length - 1);
+  await dragIdle(host);
+
+  // Offen liegen aus: Die Karte von der Ablage liegt danach verdeckt, ohne Zeichen „offen“
+  await setCb(host, 'me');
+  const r2 = await myRow(host);
+  await host.click('#center .cbpile[data-act=cbpile]');
+  await expect(host.locator(HINT).filter({ hasText: 'verdeckt' })).toHaveCount(1);
+  if (process.env.SHOTS) {
+    await host.waitForTimeout(500);
+    await host.screenshot({ path: `${process.env.SHOTS}/cabo-hint-hidden.png` });
+  }
+  await host.locator(SLOT(r2[0].id)).click();
+  expect(await button(host, 'cbswap')).toBe(true);
+  await expect.poll(async () => (await myRow(host)).find((s) => s.id === r2[0].id)).toEqual({ id: r2[0].id });
+  await expect(host.locator(`${SLOT(r2[0].id)} .cbup`)).toHaveCount(0);
+  expect(await fitFindings(host, ['#me', '#center'])).toEqual([]);
+  expect(errors.list).toEqual([]);
+});
+
+test('Cabo-Schalter offen liegen: Bogen, Abweichung beim Gast, Regeln und Legende passen', async ({ browser }) => {
+  const errors = new Errors();
+  const SP = process.env.SHOTS;
+  const host = errors.watch(await (await phone(browser)).newPage(), 'host');
+  const code = await hostTable(host, 'Tahna');
+  await chooseGame(host, 'cabo');
+  const guest = errors.watch(await (await phone(browser)).newPage(), 'guest');
+  await joinTable(guest, code, 'Lena Langname 16');
+  await expect.poll(() => playerCount(host)).toBe(2);
+  // Im Original an. Aus ist eine Abweichung, beim Gast als Chip und in den Regeln als Sonderregel
+  await withSettings(host, 'cabo', async (sheet) => {
+    const sw = sheet.locator('[data-cbrule=open]');
+    await expect(sw).toBeChecked();
+    await sw.uncheck();
+    await sheet.locator('[data-cbrule=snap]').check();
+    await expect.poll(async () => (await view(host))?.rules.cb).toMatchObject({ open: false, snap: true });
+    // 20 Sekunden pro Zug (Index in TURN_SECS): Die Zeile nennt die Zeit für Fähigkeiten
+    await sheet.locator('[data-range=turnSecs]').evaluate((el: HTMLInputElement) => {
+      el.value = '3';
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await expect(sheet.locator('#tsub')).toContainText('mit Fähigkeit 10 s später');
+    for (const [w, h] of [
+      [390, 844],
+      [360, 640],
+    ]) {
+      await host.setViewportSize({ width: w, height: h });
+      await expect(sheet.locator('.rrow.dev').filter({ hasText: 'Offen liegen' })).toHaveCount(1);
+      if (SP) await host.screenshot({ path: `${SP}/cabo-gset-${w}x${h}.png` });
+    }
+  });
+  await expect(guest.locator('#scr-lobby .rc.off').filter({ hasText: 'Offen liegen' })).toHaveCount(1);
+  for (const [w, h] of [
+    [390, 844],
+    [375, 548],
+    [360, 640],
+  ]) {
+    await guest.setViewportSize({ width: w, height: h });
+    await lobbyTab(guest, 'game');
+    expect(await fitFindings(guest, ['#scr-lobby'])).toEqual([]);
+    if (SP) await guest.screenshot({ path: `${SP}/cabo-guest-lobby-${w}x${h}.png` });
+  }
+  // Regeln beim Gast: Sonderregel, Zeichen in der Legende und der Text zum Nehmen von der Ablage
+  await guest.setViewportSize({ width: 390, height: 844 });
+  await guest.click('#btn-rules');
+  const rules = guest.locator('#modal .rules');
+  await expect(rules.locator('.rsonder')).toContainText('Offen liegen aus');
+  await expect(rules.locator('.glance')).toContainText('Auch Karten von der Ablage liegen verdeckt');
+  await expect(rules).toContainText('sie liegt an diesem Tisch danach verdeckt vor dir');
+  await expect(rules).toContainText('bis der Ring voll ist');
+  if (SP) {
+    await guest.waitForTimeout(800);
+    await guest.screenshot({ path: `${SP}/cabo-guest-rules.png` });
+  }
+  await guest.keyboard.press('Escape');
+  await expect(rules).toHaveCount(0);
+  // Am PC steht die Legende neben dem Tisch, mit Zeitlimit, Schnappen und verdeckter Ablage
+  await host.setViewportSize({ width: 1280, height: 860 });
+  await host.evaluate(() => {
+    const S = window.__schnautz!;
+    S.act(S.H.st!, S.App.me, { type: 'rules', rules: { turnSecs: 20 } });
+    S.act(S.H.st!, S.App.me, { type: 'addbot' });
+    S.hostCommit();
+  });
+  await startGame(host);
+  await waitForPhase(host, ['peek'], 20_000);
+  await expect(host.locator('.legend')).toContainText('Verdeckt');
+  expect(await fitFindings(host, ['#me', '#center'])).toEqual([]);
+  if (SP) {
+    await host.waitForTimeout(2500);
+    await host.locator('#legend .lg > :last-child').scrollIntoViewIfNeeded();
+    await host.screenshot({ path: `${SP}/cabo-pc-legend.png` });
+  }
+  // Auch als Gast schnappt Halten außer der Reihe
+  const gid = await myId(guest);
+  await host.evaluate(
+    ({ gid, twins }) => {
+      const S = window.__schnautz!;
+      S.BOTS.hold = true;
+      const st = S.H.st!;
+      st.players.forEach((p) => {
+        if (!p.ready && st.phase === 'peek')
+          S.act(st, p.id, { type: 'cblook', ids: st.cb!.P[p.id].slice(0, 2).map((s) => s.id) });
+      });
+      st.turn = st.players.findIndex((p) => p.id === S.App.me);
+      st.cb!.t += 1;
+      new Function('st', 'me', twins)(st, gid);
+      S.hostCommit();
+    },
+    { gid, twins: TWINS },
+  );
+  await expect.poll(async () => (await mustView(guest)).cb?.P[gid]?.length).toBe(4);
+  await expect.poll(async () => (await mustView(guest)).phase).toBe('play');
+  const n = await lastN(host);
+  await hold(guest, SLOT((await mustView(guest)).cb!.P[gid][0].id), 600);
+  await expect.poll(async () => (await ownLog(host, n, 'cbsnap', gid))?.ok).toBe(true);
   expect(errors.list).toEqual([]);
 });

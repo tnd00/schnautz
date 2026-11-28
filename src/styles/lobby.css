@@ -1404,14 +1404,6 @@ body:not(.ingame) #netcode {
   #scr-lobby .ltabs .on .ltab-n {
     background: var(--st-field);
   }
-  #scr-lobby .ltab-dot {
-    flex: none;
-    width: 11px;
-    height: 11px;
-    border-radius: 50%;
-    background: var(--g);
-    box-shadow: 0 0 0 2px var(--st-paper);
-  }
   #scr-lobby .lpane {
     display: none;
   }
@@ -1833,9 +1825,6 @@ body:not(.ingame) #netcode {
 #menu .mi-sound {
   --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M11 5 6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13'/%3E%3C/svg%3E");
 }
-#menu .mi-sb {
-  --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='4' width='7' height='7' rx='2'/%3E%3Crect x='13' y='4' width='7' height='7' rx='2'/%3E%3Crect x='4' y='13' width='7' height='7' rx='2'/%3E%3Crect x='13' y='13' width='7' height='7' rx='2'/%3E%3C/svg%3E");
-}
 #menu .mi-updates {
   --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M11 3l1.8 5.2L18 10l-5.2 1.8L11 17l-1.8-5.2L4 10l5.2-1.8zM19 15v5M16.5 17.5h5'/%3E%3C/svg%3E");
 }
@@ -1928,39 +1917,6 @@ body:not(.ingame) #menu .g-only {
   display: none;
 }
 /* Schalter mit sichtbarem Zustand statt „ausschalten“ */
-#menu .msw {
-  position: relative;
-  flex: none;
-  width: 48px;
-  height: 28px;
-  margin-left: auto;
-  border-radius: 999px;
-  background: var(--st-field);
-  box-shadow: inset 0 0 0 2px var(--st-ink);
-  transition: background-color 0.18s;
-}
-#menu .msw::after {
-  content: '';
-  position: absolute;
-  top: 5px;
-  left: 5px;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: var(--st-paper);
-  box-shadow:
-    0 0 0 2px var(--st-ink),
-    0 2px 3px rgba(26, 24, 48, 0.3);
-  transition: translate 0.22s var(--st-ease);
-}
-#menu [aria-checked='true'] .msw {
-  background: var(--st-ink);
-}
-#menu [aria-checked='true'] .msw::after {
-  translate: 20px 0;
-  background: var(--st-paper);
-  box-shadow: 0 0 0 2px var(--st-paper);
-}
 /* Abbrechen und Gehen stehen abgesetzt unten auf eigenem weißem Feld, ohne Spielfarbe und ohne Rot.
  * Was danach kommt, fragt ohnehin noch einmal nach */
 #menu .mgroup.mg-danger {
@@ -2045,8 +2001,4 @@ body:not(.ingame) #menu .g-only {
 :where(html.calm) #menu.menu,
 :where(html.calm) #menu.menu + .menudim {
   animation: none;
-}
-:where(html.calm) #menu .msw,
-:where(html.calm) #menu .msw::after {
-  transition: none;
 }

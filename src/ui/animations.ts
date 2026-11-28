@@ -296,7 +296,8 @@ export function dropOn(el: HTMLElement, ch: string, onLand?: () => void, stay = 
   );
   let landed = false;
   const land = () => {
-    if (landed) return;
+    // Nach Abbruch oder Wechsel in die Lobby ist das Ziel weg: kein Spritzer und kein Plopp mehr
+    if (landed || !d.isConnected) return;
     landed = true;
     sfx('plop');
     splash(x, y + 10, POO_SPLASH);

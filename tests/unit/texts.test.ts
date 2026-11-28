@@ -117,6 +117,8 @@ const SAMPLES: { [K in LogKind]: readonly Omit<Extract<LogEntry, { k: K }>, 'n'>
   tobot: [{ k: 'tobot', p: 'a' }],
   back: [{ k: 'back', p: 'a' }],
   timeout: [{ k: 'timeout', p: 'a' }],
+  away: [{ k: 'away', p: 'a' }],
+  here: [{ k: 'here', p: 'a' }],
   game: [
     { k: 'game', g: 2, game: 'shithead' },
     { k: 'game', g: 1 },

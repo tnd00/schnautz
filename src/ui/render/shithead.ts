@@ -25,7 +25,7 @@ import { SH_TABLE } from '../../content/texts/table-sh';
 import { TABLE } from '../../content/texts/table';
 import { ceremonyOn } from '../ceremony';
 import { endMain, turnMain, waitSub, type Status } from '../status';
-import { barGuard } from '../table/bar';
+import { barGuard, twoLabel } from '../table/bar';
 import { renderTable } from '../table/index';
 import { fitHand, handHTML, whyText } from '../table/hand';
 import { cardsMini, deckCards } from '../table/pile';
@@ -534,7 +534,14 @@ function shBar(v: View, mine: OwnCards, src: Source | null, canAny: boolean): Ba
     ];
     // Den mittleren Platz nimmt sonst der 4er- oder Bombe-Knopf aus dem Status (shQuick, barHTML setzt ihn dorthin)
     if (all)
-      btns.splice(1, 0, { act: 'shselall', label: `Alle ${sameN} wählen`, intent: 'alt', cls: 'ghost', ok: true });
+      btns.splice(1, 0, {
+        act: 'shselall',
+        // Schmale Handys: „Alle 3“, sonst bricht der Knopf zweizeilig um (shithead-flow.css)
+        label: twoLabel(`Alle ${sameN} wählen`, `Alle ${sameN}`),
+        intent: 'alt',
+        cls: 'ghost',
+        ok: true,
+      });
     // Der mittlere Platz bleibt frei, bis „Alle n wählen“ kommt, sonst rutschen Aufnehmen und Ausspielen
     return { btns, slots: 3, hole: 1 };
   }
