@@ -184,6 +184,15 @@ function bandNow(): { g: BandGeo; left: number; width: number } | null {
   return b ? { g: bandGeo(b), left: b.left, width: b.width } : null;
 }
 
+/**
+ * Kurzhinweise (wer was getan hat) stehen auch am eigenen Zug oben am Stapel wie in der Spielfläche, sonst springen
+ * sie beim Zugwechsel zwischen oben und unten. Grund, Automatisches und Sprüche bleiben im Band, in der Tauschrunde
+ * und ohne genug Spielfläche auch die Kurzhinweise.
+ */
+const hintUp = (urgent: boolean): boolean => !urgent && App.view?.phase !== 'swap' && !!fieldRect();
+const bandFor = (el: HTMLElement): ReturnType<typeof bandNow> =>
+  el.classList.contains('fieldlbl') && hintUp(el.dataset.urgent === '1') ? null : bandNow();
+
 /** Steht gerade eine große Meldung im Band? Dann warten Hinweise und Sprüche (waitsForBig). */
 const bigInBand = (): boolean => !!$opt('#announce.band .ann:not(.out)');
 
@@ -207,6 +216,11 @@ const bandPills = (but?: HTMLElement): HTMLElement[] =>
   [...document.querySelectorAll<HTMLElement>('#fly .mid.band')].filter(
     (o) => o !== but && !onStage(o) && !o.classList.contains('out') && o.style.top !== '-999px',
   );
+/** Dazu die Kurzhinweise oben (hintUp): Gibt der Stapel nach, weicht ihnen die Bühne wie den kleinen Meldungen */
+const stagePills = (): Span[] =>
+  [...bandPills(), ...document.querySelectorAll<HTMLElement>('#fly .fieldlbl.mid:not(.band):not(.out)')]
+    .filter((o) => o.style.top !== '-999px')
+    .map(restBox);
 
 type Mode = 'cap' | 'center';
 /** Wie lange eine Meldung steht und ob sie zum Schluss ausblendet (sonst blendet ihre Animation selbst aus) */
@@ -238,7 +252,7 @@ function placeMessage(el: HTMLElement, mode: Mode, life: Life, urgent = false): 
   el.classList.add('mid');
   el.dataset.mode = mode;
   if (urgent) el.dataset.urgent = '1';
-  if (waitsForBig({ band: !!bandNow(), bigLive: bigInBand(), urgent })) {
+  if (waitsForBig({ band: !!bandFor(el), bigLive: bigInBand(), urgent })) {
     WAIT.push({ el, mode, life, at: Date.now(), kind: 'big' });
     return true;
   }
@@ -309,7 +323,7 @@ function flushWait(): void {
     const waits =
       w.kind === 'room'
         ? parkedWaits({ band, urgentLive: band ? urgentLive() : 0 })
-        : waitsForBig({ band, bigLive: big, urgent: false });
+        : waitsForBig({ band: !!bandFor(w.el), bigLive: big, urgent: false });
     if (waits) WAIT.push(w);
     else showMessage(w.el, w.mode, w.life);
   }
@@ -320,14 +334,14 @@ function flushWait(): void {
  * realignFeedback.
  */
 function positionMessage(el: HTMLElement, mode: Mode, fresh = false): void {
-  const band = bandNow();
+  const band = bandFor(el);
   el.classList.toggle('band', !!band);
   if (band) {
     el.style.left = `${Math.round(band.left + band.width / 2)}px`;
     el.style.setProperty('--bw', `${Math.round(band.width - 8)}px`);
     if (onStage(el)) {
       el.style.removeProperty('min-width');
-      const pills = bandPills().map(restBox);
+      const pills = stagePills();
       const h = el.offsetHeight;
       const top = stageTop(band.g, h, stageRoom(band.g, pills, h), pills);
       el.style.top = `${Math.round(top)}px`;
@@ -378,16 +392,28 @@ function positionMessage(el: HTMLElement, mode: Mode, fresh = false): void {
   const taken = [...document.querySelectorAll<HTMLElement>('#fly .mid')]
     .filter((o) => o !== el && !o.classList.contains('out') && o.style.top !== '-999px')
     .map(restBox);
-  // Der Ring des 4er-Fensters am Stapel bleibt frei, wenn die Meldung über ihn reichen würde
-  const ring = shown('#wincd');
-  const x = area.left + area.width / 2;
-  if (ring && ring.left < x + el.offsetWidth / 2 && ring.right > x - el.offsetWidth / 2) taken.push(ring);
   taken.sort((p, q) => p.top - q.top);
   for (const o of taken) if (top < o.bottom + 4 && top + h > o.top - 4) top = o.bottom + 4;
   // Ist das Reaktionsfenster offen, rückt die Meldung darüber
   const limit = emotesTop() - 6;
   if (top + h > limit) top = Math.max(opps, limit - h);
   el.style.top = `${Math.round(top)}px`;
+  // Der Ring des 4er-Fensters rechts oben am Stapel bleibt frei: Reicht die Meldung auf seine Höhe, rückt sie links
+  // daneben. Auch ohne Ring, sonst springt sie, wenn das Fenster aufgeht oder schließt
+  const ring = shown('#wincd') ?? ringSpot();
+  const w = el.offsetWidth;
+  const x = area.left + area.width / 2;
+  if (ring && top < ring.bottom + 4 && top + h > ring.top - 4 && x + w / 2 > ring.left - 4 && x - w / 2 < ring.right)
+    el.style.left = `${Math.round(Math.max(area.left + w / 2 + 4, ring.left - 4 - w / 2))}px`;
+}
+
+/**
+ * Wo der Ring des 4er-Fensters bei Shithead stünde: 30 px rund, mittig auf der rechten Kante des Stapels, bündig mit
+ * seiner Oberkante (shithead-flow.css, .pile .wincd).
+ */
+function ringSpot(): { left: number; right: number; top: number; bottom: number } | null {
+  const p = App.view?.game === 'shithead' ? shown('#center .pile') : null;
+  return p && { left: p.right - 15, right: p.right + 15, top: p.top, bottom: p.top + 30 };
 }
 
 /** Inline-Maße einer festen Ebene, um die Lage vor und nach dem Zeichnen zu vergleichen. */
@@ -432,7 +458,7 @@ function placeStage(el: HTMLElement, band: { g: BandGeo; left: number; width: nu
     height: 'auto',
   });
   const anns = [...el.querySelectorAll<HTMLElement>('.ann:not(.out)')];
-  const pills = bandPills().map(restBox);
+  const pills = stagePills();
   // Erst die volle Höhe, dann der Platz neben den kleinen Meldungen, dann was davon hineinpasst
   const lay = () => {
     let full = 0;
@@ -749,7 +775,12 @@ export function chatBubble(pid: string | undefined, text: string): void {
   const half = w / 2;
   const x = Math.min(Math.max(cx, 8 + half), innerWidth - 8 - half);
   // Reden mehrere gleichzeitig, rückt die neue Blase unter (oder über) die schon sichtbaren
-  let top = below ? r.bottom + 8 : r.top - 8;
+  // Unter Gegnern auch unter Wert und Eckaufkleber auf der Unterkante, der Zipfel (8,5 px) berührt sie nicht
+  let low = r.bottom;
+  if (below)
+    for (const k of el.querySelectorAll(':scope > :is(.val, .rmark)'))
+      low = Math.max(low, k.getBoundingClientRect().bottom);
+  let top = below ? low + 12 : r.top - 8;
   let stacked = false;
   const others = [...document.querySelectorAll<HTMLElement>('#fly .bubble:not(.out)')].filter((o) => o !== b);
   for (let k = 0; k < others.length; k++) {
@@ -959,15 +990,16 @@ export function emit(cue: Cue | null, m: Msg): void {
 }
 
 /**
- * Mittel und klein: der Hinweis, im Band mit dem Spruch als eine Meldung, in der Spielfläche der Spruch mittig
- * daneben. Automatisches (`urgent`) wartet nicht auf eine große Meldung im Band.
+ * Mittel und klein: der Hinweis, im Band mit dem Spruch als eine Meldung. Steht der Hinweis oben (hintUp, auch am
+ * eigenen Zug), kommt der Spruch für sich, in der Spielfläche mittig, im Band auf der Bühne. Automatisches (`urgent`)
+ * wartet nicht auf eine große Meldung im Band.
  */
 function smallMsg(m: Msg, taunt: string, urgent: boolean): void {
   if (m.toast) {
     toast(labelText(m.pid, m.text, m.mine));
     return;
   }
-  if (taunt && bandNow()) {
+  if (taunt && bandNow() && !hintUp(urgent)) {
     comboLabel(labelText(m.pid, m.text, m.mine), taunt);
     return;
   }

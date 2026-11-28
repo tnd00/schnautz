@@ -110,7 +110,7 @@
     min-width: 0;
     max-width: 190px;
     gap: 4px;
-    padding: 12px 4px 6px;
+    padding: 16px 4px 6px;
     border-color: var(--tb-seat-line);
     background: var(--tb-seat-bg);
     border-radius: 14px;
@@ -713,8 +713,8 @@
   }
   .opp,
   .opp.sh {
-    padding: 10px 4px 4px;
-    gap: 2px;
+    padding: 12px 4px 4px;
+    gap: 0;
   }
   .opp:has(> :is(.val, .rmark)),
   .opp.sh:has(> :is(.val, .rmark)) {

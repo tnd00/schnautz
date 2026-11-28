@@ -10,7 +10,8 @@
  *
  * Prüfungen (je Zeile ein Urteil, Befunde stehen in band.json):
  *   swap    Shithead-Tauschrunde: große Meldung und Hinweis über dem eigenen Platz, nie über Karten oder Gegnern
- *   pair    am eigenen Zug Hinweis und Spruch zusammen, sichtbar und nicht abgeschnitten (Durak: Aufnehmen und
+ *   pair    am eigenen Zug Spruch und Hinweis (oben am Stapel, nur ohne Spielfläche mit im Spruch), sichtbar und
+ *           nicht abgeschnitten (Durak: Aufnehmen und
  *           Nehmen anderer, Shithead: Aufnehmen ab 6 Karten), jeder Spruch des Topfs mit „Lena“ und langem Namen
  *   big     am eigenen Zug große Meldungen des Spiels (Durak: Weiterschieben an dich, Bito anderer und eigener),
  *           Titel und Unterzeile vollständig, nichts über Stapel, Regelzeile, Gegnern oder eigenem Platz
@@ -408,7 +409,7 @@ async function checkPair(page, meta, game) {
         await sleep(450);
         const o = await inspect(page, '#fly .tauntlbl:not(.out)', TURN_OBST);
         const hint = await page.evaluate(
-          () => document.querySelector('#fly .tauntlbl:not(.out) .hint')?.textContent ?? '',
+          () => document.querySelector('#fly .tauntlbl:not(.out) .hint, #fly .fieldlbl:not(.out)')?.textContent ?? '',
         );
         const j = judge(o);
         const v = j.startsWith('ok') && /nimmt/.test(hint) ? j : `${j}${/nimmt/.test(hint) ? '' : '; ohne Hinweis'}`;

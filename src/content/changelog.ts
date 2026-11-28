@@ -41,6 +41,7 @@ export const CHANGELOG: readonly Release[] = [
           'Im Ergebnisblatt stehst du an deinem Platz in der Reihe, dein Rahmen liegt ganz außen. Beim Ziehen leuchtet die Ablage in der Farbe des Spiels.',
           'Deine Uhr sitzt mittig auf der Kante deines Platzes. In allen vier Spielen liegt der Hauptzug rechts unter dem Daumen, seltene Züge wie Aufnehmen oder Cabo stehen links.',
           'Beim Vorspulen springt Schnautz ohne Ergebnisblatt von Runde zu Runde. Die Karte „Sonderregeln“ erklärt jede Regel in einem kurzen Satz.',
+          'Kurzhinweise stehen immer oben am Stapel, auch wenn du dran bist oder der Stapel leer ist. Sprechblasen hängen unter der Kartenzahl der Gegner. Die Karten in den Gegnerkacheln haben mehr Luft zum Etikett.',
           'Die Meldung zum Schwimmen zeigt ihren Text wieder. Beim Ansehen des Tisches nach einer Runde verdeckt die Leiste unten nichts mehr.',
         ],
       },

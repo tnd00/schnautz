@@ -18,6 +18,8 @@
     /* Allein oder zu zweit nicht über die ganze Breite ziehen */
     max-width: 300px;
     min-height: 0;
+    /* Feste Höhe: oben so knapp wie vor dem Abstand zum Etikett (fit.css), sonst rückt die Pille an den Namen */
+    padding-top: 12px;
     justify-content: center;
     container-type: size;
   }
