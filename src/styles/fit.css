@@ -731,7 +731,8 @@
   }
   .me {
     gap: 6px;
-    padding-top: 6px;
+    /* Luft für die halbe Uhr auf der Kante */
+    padding-top: 9px;
   }
   .me .actions .btn {
     min-height: 38px;

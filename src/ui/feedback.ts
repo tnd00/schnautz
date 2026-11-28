@@ -819,10 +819,14 @@ export const PILL_GAP_MS = 2000;
 const PILL = { at: 0 };
 const PILLS = '#fly :is(.fieldlbl, .nopelbl):not(.out)';
 
-/** Darf jetzt eine Pille kommen? Wichtiges (Automatisches, ein Grund) räumt die alte weg und kommt immer. */
+/**
+ * Darf jetzt eine Pille kommen? Gezählt werden nur Meldungen zum Spielgeschehen, Automatisches kommt immer. Die neue
+ * ersetzt, was gerade steht, auch einen Grund zum eigenen Tipp.
+ */
 function pillTurn(force: boolean): boolean {
-  if (!force && (Date.now() - PILL.at < PILL_GAP_MS || document.querySelector(PILLS))) return false;
-  if (force) document.querySelectorAll(PILLS).forEach((o) => o.remove());
+  const busy = Date.now() - PILL.at < PILL_GAP_MS || !!document.querySelector('#fly .fieldlbl:not(.out)');
+  if (!force && busy) return false;
+  document.querySelectorAll(PILLS).forEach((o) => o.remove());
   PILL.at = Date.now();
   return true;
 }
@@ -871,8 +875,8 @@ function dropLabel(cls: string): void {
 export function fixedLabel(cls: string, text: string, anchor: Element | null, duration = 2400, dy = 10): void {
   if (!anchor || !text || offGame()) return;
   dropLabel(cls);
-  // Ein Grund zum eigenen Tipp kommt immer und ersetzt die Pille, die gerade steht
-  if (cls === 'nopelbl') pillTurn(true);
+  // Ein Grund zum eigenen Tipp kommt immer und ersetzt die Pille, die gerade steht, ohne eine Pause auszulösen
+  if (cls === 'nopelbl') document.querySelectorAll('#fly .fieldlbl:not(.out)').forEach((o) => o.remove());
   const f = document.createElement('div');
   f.className = cls;
   f.textContent = text;

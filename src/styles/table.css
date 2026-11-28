@@ -292,6 +292,8 @@
   display: flex;
   align-items: center;
   gap: 10px;
+  /* Luft für die halbe Uhr auf der Kante des Platzes */
+  margin-top: 6px;
   flex-wrap: wrap;
   justify-content: center;
 }
