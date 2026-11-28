@@ -11,7 +11,7 @@ import { botDecide } from './bots/index';
 import { viewFor } from './game/view';
 import { BOTS } from './net/bots';
 import { G } from './net/guest';
-import { H, hostCommit, initHostTabs } from './net/host';
+import { H, hostCommit, initHostTabs, statsLoading } from './net/host';
 import { loadIce } from './net/ice';
 import { cleanCode } from './net/ids';
 import { App } from './ui/app';
@@ -61,8 +61,9 @@ applyCalm();
  */
 window.addEventListener('vite:preloadError', (e) => {
   // Nur stilles Vorladen von Regeln oder Updates: nichts tun, beim Öffnen wird neu versucht (src/ui/lazy.ts). Das
-  // Legacy- und das dunkle Design melden ihren Fehler selbst und bleiben beim alten Stand (src/ui/look.ts)
-  if (lazyQuiet() || lookLoading()) return;
+  // Legacy- und das dunkle Design melden ihren Fehler selbst und bleiben beim alten Stand (src/ui/look.ts), das
+  // Spiel-Log schweigt (src/net/host.ts)
+  if (lazyQuiet() || lookLoading() || statsLoading()) return;
   const last = SS.get<number>('preloadAt', 0);
   if (Date.now() - last < 60_000) {
     showUpdate(updateText(), true);

@@ -601,6 +601,9 @@ export function stopHostClocks(): void {
 /** Nach jeder Änderung: speichern, an alle senden, selbst anzeigen, KI anstoßen. */
 /** Was im Spiel-Log landet: Start, Ende und Abbruch einer Partie */
 const STAT_KINDS = new Set(['game', 'shend', 'dkend', 'cbend', 'winner', 'abort']);
+/** Lädt das Stück fürs Spiel-Log gerade? Dann ist ein Ladefehler still (vite:preloadError in main.ts lädt nicht neu) */
+let statLoads = 0;
+export const statsLoading = (): boolean => statLoads > 0;
 
 /**
  * Spiel-Log in Supabase, nur auf der Live-Seite (nie lokal, in Vorschauen oder Tests). Das Stück lädt erst nach, wenn
@@ -617,9 +620,12 @@ function logStats(tisch: boolean): void {
   const snap = structuredClone({ st, fresh });
   const code = App.code;
   const now = Date.now();
-  void import('./stats').then((m) =>
-    m.sendStats(tisch ? [m.tischRow(snap.st, code)] : m.statRows(snap.st, snap.fresh, code, now)),
-  );
+  statLoads++;
+  // Das Log darf das Spiel nie stören: Fehlt das Stück (alte Version, Blocker), passiert einfach nichts
+  import('./stats')
+    .then((m) => m.sendStats(tisch ? [m.tischRow(snap.st, code)] : m.statRows(snap.st, snap.fresh, code, now)))
+    .catch(() => undefined)
+    .finally(() => statLoads--);
 }
 
 export function hostCommit(): void {
