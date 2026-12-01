@@ -13,8 +13,12 @@
 #table[data-game='durak'] .center .cap .suit {
   font-size: 1.15em;
 }
-#table[data-game='durak'] .center .cap .suit.red {
+#table[data-game='durak'] .center :is(.cap, .dkdeck) .suit.red {
   color: var(--tb-lose);
+}
+/* Leerer Stapel: das Trumpfzeichen bleibt sichtbar */
+.dkdeck .emptyslot .suit {
+  font-size: 2em;
 }
 
 /* Stapel, darunter quer der offene Trumpf */
@@ -40,6 +44,50 @@
 }
 .dkdeck .emptyslot {
   z-index: 2;
+}
+/* Stempel nach Bito (src/ui/durak/flights.ts) */
+.dkbito[data-stamp]::after {
+  content: attr(data-stamp);
+  position: absolute;
+  left: 50%;
+  top: 38%;
+  translate: -50% -50%;
+  rotate: -3deg;
+  padding: 1px 8px;
+  border-radius: 8px;
+  font-weight: 900;
+  font-size: 15px;
+  color: var(--tb-accent);
+  background: var(--tb-seat-bg);
+  box-shadow: inset 0 0 0 2px var(--tb-accent);
+  animation: dkStamp 0.28s ease-out both;
+}
+@keyframes dkStamp {
+  from {
+    scale: 1.7;
+    opacity: 0;
+  }
+}
+/* Richtungschip „Elfi → Kalle“ vor der Zeile unter dem Angriff, lange Namen gekürzt */
+.dkdir b {
+  display: inline-block;
+  max-width: 7em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+}
+/* Weiterschieben in eigener Farbe, nicht wie Aufnehmen */
+.dkme .btn.dkpush {
+  min-width: 0;
+  color: var(--tb-sea);
+  border-color: var(--tb-sea);
+}
+/* Lange Namen im Knopf mit Auslassungspunkten statt Umbruch */
+.dkme .btn.dkpush > * {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* Angriffe */
@@ -120,6 +168,7 @@
 }
 /* Bito so breit wie Stapel samt Trumpf: Dann steht der Angriff und seine Zeile darunter genau in der Mitte */
 #table[data-game='durak'] .burned {
+  position: relative;
   min-width: calc(clamp(70px, 18vw, 96px) * 1.42);
 }
 
@@ -209,6 +258,9 @@
   #table[data-game='durak'] .burned {
     min-width: calc(var(--u) * 22);
   }
+  .dkdir b {
+    max-width: 4.6em;
+  }
 }
 
 /* Trumpf in der eigenen Hand: feiner Streifen am oberen Rand, er wandert mit der Karte */
@@ -232,7 +284,7 @@
       var(--tb-btn-shadow);
   }
 }
-:where(html.calm) :is(.dkpair.target .dka, .dknudge) {
+:where(html.calm) :is(.dkpair.target .dka, .dknudge, .dkbito::after) {
   animation: none;
 }
 @media (max-width: 960px) and (max-height: 650px) {

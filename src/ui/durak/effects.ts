@@ -2,12 +2,13 @@ import { suitOf } from '../../game/cards';
 import { SUIT_SYM } from '../../game/constants';
 import type { LogEntry } from '../../game/types';
 import { App } from '../app';
-import { esc, num } from '../dom';
-import { emit } from '../feedback';
-import { cueOf, type LevelCtx } from '../levels';
+import { DK_TABLE } from '../../content/texts/table-dk';
+import { esc, listJoin, num } from '../dom';
+import { boomFx, emit, panelFor } from '../feedback';
+import { cueOf, type Cue, type LevelCtx } from '../levels';
 import { nameOf, vb } from '../helpers';
 import { sfx } from '../sound';
-import { shitheadCeremony } from '../ceremony';
+import { shitheadCeremony, zerHold } from '../ceremony';
 import { ZER_SHDONE_MS } from '../ceremony-plan';
 import { taunt } from '../taunts';
 
@@ -59,7 +60,8 @@ export function durakEffect(c: LevelCtx, e0: LogEntry): void {
         mine: `schiebst weiter an ${to}`,
         icon: '↪️',
         tone: 'red',
-        title: `${N(e.p, e.name)} schiebt weiter an dich!`,
+        title: DK_TABLE.pushedTitle,
+        sub: DK_TABLE.pushedSub(N(e.p, e.name)),
         sfx: 'knock',
         taunt: taunt('dkTransferOnMe', { name: nameOf(v, e.p, e.name) }, e.n),
         ms: 1800,
@@ -86,6 +88,7 @@ export function durakEffect(c: LevelCtx, e0: LogEntry): void {
           ? taunt('dkBigPickupSelf', { n }, e.n)
           : taunt('dkBigPickupOther', { name: nameOf(v, e.p, e.name), n }, e.n),
       });
+      deckEmpty(c, e);
       return;
     }
     case 'dkbito':
@@ -101,12 +104,18 @@ export function durakEffect(c: LevelCtx, e0: LogEntry): void {
         taunt: taunt('dkBitoSelf', null, e.n),
         ms: 1600,
       });
+      deckEmpty(c, e);
       return;
     case 'dkout': {
+      // Unentschieden: eine Meldung beim Ende statt einer je Platz
+      if (fresh.some((x) => x.k === 'dkend' && !x.p)) return;
       // Direkt vor der Zeremonie nur kurz. Teilt sich jemand den Platz, gibt es keinen Siegerjubel
       const toEnd = fresh.some((x) => x.k === 'dkend' && x.p);
-      const shared = fresh.some((x) => x.k === 'dkout' && x.place === e.place && x.p !== e.p);
+      const mates = fresh.flatMap((x) => (x.k === 'dkout' && x.place === e.place && x.p !== e.p ? [x.p] : []));
+      const shared = mates.length > 0;
       const solo = e.place === 1 && !shared;
+      // Erst die Zeitlupe des letzten Angriffs, dann „… ist fertig!“ und die Enthüllung (src/ui/ceremony.ts)
+      if (toEnd) zerHold(v, fresh);
       emit(cue, {
         pid: e.p,
         text: `ist fertig auf Platz ${num(e.place)}`,
@@ -114,7 +123,9 @@ export function durakEffect(c: LevelCtx, e0: LogEntry): void {
         icon: solo ? '🥇' : '✅',
         tone: 'gold',
         title: N(e.p, e.name) + vb(e.p, ' bist fertig!', ' ist fertig!'),
-        sub: 'Platz ' + num(e.place) + (shared ? ', gleichzeitig mit anderen.' : '.'),
+        sub: shared
+          ? DK_TABLE.sharedPlace(num(e.place), listJoin(mates.map((id) => (id === App.me ? 'dir' : N(id)))))
+          : `Platz ${num(e.place)}.`,
         taunt: taunt('dkWinSelf', null, e.n),
         ms: toEnd ? ZER_SHDONE_MS : mine ? 2200 : 1600,
       });
@@ -125,16 +136,36 @@ export function durakEffect(c: LevelCtx, e0: LogEntry): void {
       if (prev.phase === 'over' || v.phase !== 'over') return;
       if (e.p) shitheadCeremony(v, e);
       else {
+        // Eine Meldung mit den Namen der Letzten, die gleichzeitig fertig wurden, 🤝 an ihren Plätzen
+        const outs = fresh.flatMap((x) => (x.k === 'dkout' ? [x] : []));
+        const last = Math.max(0, ...outs.map((x) => num(x.place)));
+        const ids = outs.filter((x) => x.place === last).flatMap((x) => (x.p ? [x.p] : []));
+        const me = ids.includes(App.me);
+        const names = [...(me ? ['Du'] : []), ...ids.filter((id) => id !== App.me).map((id) => N(id))];
+        ids.forEach((id) => boomFx('🤝', panelFor(id)));
         // Das Ergebnisfenster wartet, bis die Meldungen durch sind
         emit(cue, {
-          text: 'Unentschieden!',
+          text: DK_TABLE.tie.title,
           icon: '🤝',
           tone: 'gold',
-          sub: 'Die Letzten sind gleichzeitig fertig geworden. Diesmal gibt es keinen Durak.',
+          sub: names.length > 1 ? DK_TABLE.tie.sub(listJoin(names), me) : 'Diesmal gibt es keinen Durak.',
           ms: 2600,
           hold: 250,
         });
       }
       return;
   }
+}
+
+const MID: Cue = { level: 'mid' };
+
+/**
+ * Einmal pro Partie: Der Stapel ist mit diesem Angriff leer geworden. Nur am letzten Ende des Schubs und nicht, wenn
+ * die Partie im selben Schub vorbei ist. Mittel, nach dem Hinweis zum Angriff (eine kleine Meldung zugleich).
+ */
+function deckEmpty(c: LevelCtx, e: LogEntry): void {
+  const { prev, v, fresh } = c;
+  if (v.phase !== 'play' || !num(prev.dk?.deck) || num(v.dk?.deck)) return;
+  if (fresh.filter((x) => x.k === 'dkbito' || x.k === 'dkpickup').at(-1) !== e) return;
+  emit(MID, { text: DK_TABLE.deckEmpty });
 }

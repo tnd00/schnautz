@@ -10,10 +10,13 @@ import { $opt, reduceMotion } from '../dom';
 import { panelFor } from '../feedback';
 import { dragLanded } from '../table/drag';
 import { dkCount } from '../../game/durak';
+import { dkSlowFly } from '../ceremony';
 
 export interface DkSnap {
   /** Karte und wo sie vor dem Zeichnen lag */
   cards: Map<Card, DOMRect>;
+  /** Der offene Trumpf unter dem Stapel */
+  trump: DOMRect | null;
 }
 
 const rectOf = (el: Element | null | undefined): DOMRect | null => (el ? el.getBoundingClientRect() : null);
@@ -30,24 +33,32 @@ export function dkSnap(prev: View | null): DkSnap | null {
     const d = rectOf(pair?.querySelector('.dkd'));
     if (p.d && d) cards.set(p.d, d);
   });
-  return { cards };
+  return { cards, trump: rectOf($opt('#center .dktrump .card')) };
 }
 
 /** Mitte eines Platzes als kleines Rechteck, von dem eine Karte losfliegt. */
-function seatRect(pid: string | undefined, w: number): Rect | null {
+export function seatRect(pid: string | undefined, w: number): Rect | null {
   const el = panelFor(pid);
   const r = el?.getBoundingClientRect();
   if (!r) return null;
   return { left: r.left + r.width / 2 - w / 2, top: r.top + r.height / 3 - w * 0.7, width: w, height: w * 1.4 };
 }
 
-const cardW = (): number => $opt<HTMLElement>('#center .dkpair .card, #center .deck .card')?.offsetWidth ?? 60;
+export const cardW = (): number => $opt<HTMLElement>('#center .dkpair .card, #center .deck .card')?.offsetWidth ?? 60;
 
 /** Nach dem Zeichnen: Flüge zwischen alter und neuer Ansicht. */
 export function dkFlights(prev: View, v: View, snap: DkSnap | null, fresh: LogEntry[]): void {
   const P = prev.dk;
   const D = v.dk;
-  if (!P || !D || !snap || reduceMotion() || prev.games !== v.games) return;
+  if (!P || !D || !snap || prev.games !== v.games) return;
+  const end = fresh.find((e) => e.k === 'dkbito' || e.k === 'dkpickup');
+  // Stempel, Richtungschip, Packen und offener Trumpf laden nach, damit das Einstiegsstück klein bleibt
+  KINO ??= import('./kino');
+  KINO.then(
+    (m) => m.dkKino(prev, v, snap, fresh),
+    () => (KINO = null),
+  );
+  if (reduceMotion()) return;
   const w = cardW();
   const mine = App.playRects && Date.now() - App.playRects.t < 6000 ? App.playRects : null;
   // Nach einem Abwurf gleiten die eigenen Karten von der Abwurfstelle ohne Bogen an ihren Platz
@@ -62,21 +73,28 @@ export function dkFlights(prev: View, v: View, snap: DkSnap | null, fresh: LogEn
       if (!to) return;
       const r = by === App.me ? mine?.rects[own] : undefined;
       if (r) own++;
+      const def = sel === '.dkd';
       flyG(r ?? seatRect(by, w), to.getBoundingClientRect(), c, {
         ...(r && glide ? { from: r } : {}),
         w: to.offsetWidth,
         hideEl: to,
         dur: 420,
         spin: by === App.me ? -6 : 8,
+        // Die Abwehr landet schon gedreht wie auf dem Tisch (durak.css) und mit kleinem Aufprall
+        ...(def ? { rot: '9deg' } : {}),
       });
+      if (def) to.animate([{ scale: 1.08 }, { scale: 1 }], { duration: 120, delay: 420 });
     };
     fly(p.a, p.by, '.dka');
     if (p.d) fly(p.d, D.def, '.dkd');
   });
   if (mine && own) App.playRects = null;
-  // Angriff vorbei: alles weg oder zu dem, der aufnimmt
-  const end = fresh.find((e) => e.k === 'dkbito' || e.k === 'dkpickup');
+  // Angriff vorbei: alles weg oder zu dem, der aufnimmt. Ab sechs Karten fliegt das Aufnehmen als ein Packen
   if (end && !D.table.length) {
+    const pack = end.k === 'dkpickup' && num(end.cnt) >= 6;
+    const gap = pack ? 6 : 40;
+    // Partieende mit Durak: alles in Zeitlupe (Zeiten in ceremony-plan.ts dkSlowMs)
+    const slow = dkSlowFly(v, fresh);
     const target =
       end.k === 'dkbito'
         ? rectOf($opt('#center .dkbito'))
@@ -84,10 +102,11 @@ export function dkFlights(prev: View, v: View, snap: DkSnap | null, fresh: LogEn
     let k = 0;
     snap.cards.forEach((r, c) => {
       flyG(r, target, c, {
+        ...slow?.(k === 0),
         w: r.width,
         fade: true,
         dur: 520,
-        delay: 80 + k++ * 40,
+        delay: 80 + k++ * gap,
         spin: end.k === 'dkbito' ? 14 : -10,
       });
     });
@@ -97,7 +116,7 @@ export function dkFlights(prev: View, v: View, snap: DkSnap | null, fresh: LogEn
       late.forEach((c) => {
         if (snap.cards.has(c)) return;
         const from = e.p === App.me && mine?.rects[own] ? mine.rects[own++] : seatRect(e.p, w);
-        flyG(from, target, c, { w, fade: true, dur: 520, delay: 80 + k++ * 40 });
+        flyG(from, target, c, { ...slow?.(k === 0), w, fade: true, dur: 520, delay: 80 + k++ * gap });
       });
     });
   }
@@ -120,10 +139,11 @@ export function dkFlights(prev: View, v: View, snap: DkSnap | null, fresh: LogEn
       const els = Array.from(document.querySelectorAll<HTMLElement>('#me .dkhand .card'));
       hand.forEach((c, i) => {
         if (before.has(c) || snap.cards.has(c) || !els[i]) return;
-        flyG(deck, els[i].getBoundingClientRect(), c, {
+        const open = c === D.trump && num(D.deck) === 0;
+        flyG(open ? (snap.trump ?? deck) : deck, els[i].getBoundingClientRect(), c, {
           w: els[i].offsetWidth,
           hideEl: els[i],
-          flip: true,
+          flip: !open,
           dur: 560,
           delay: 560 + d++ * 80,
         });
@@ -133,3 +153,5 @@ export function dkFlights(prev: View, v: View, snap: DkSnap | null, fresh: LogEn
 }
 
 const num = (x: unknown): number => (typeof x === 'number' ? x : 0);
+
+let KINO: Promise<typeof import('./kino')> | null = null;

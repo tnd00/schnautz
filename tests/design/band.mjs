@@ -434,7 +434,12 @@ async function checkPair(page, meta, game) {
 /** Große Meldungen des Spiels am eigenen Zug: vollständig und nirgends darüber. */
 const BIGS = {
   durak: [
-    ['transfer', [{ k: 'dktransfer', p: 'LONG', to: 'ME', cards: ['H6'] }], null, ['schiebt weiter an dich!']],
+    [
+      'transfer',
+      [{ k: 'dktransfer', p: 'LONG', to: 'ME', cards: ['H6'] }],
+      null,
+      ['Weitergeschoben!', 'schiebt an dich weiter.'],
+    ],
     ['bito', [{ k: 'dkbito', p: 'LONG', cnt: 12 }], { limit: 6 }, ['wehrt alles ab.', 'Bito-Stapel']],
     ['bito-mine', [{ k: 'dkbito', p: 'ME', cnt: 12 }], { limit: 6 }, ['Du wehrst alles ab.', 'Bito-Stapel']],
   ],

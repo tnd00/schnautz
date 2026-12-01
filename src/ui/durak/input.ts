@@ -96,9 +96,16 @@ export function dkTapHand(i: number): void {
   }
   // Sonst auswählen. Gleiche Werte zum Weiterschieben lassen sich sammeln
   const more = cur.length ? [...cur, i].map((x) => hand[x]) : [];
+  const same = canTransfer && cur.length > 0 && !cur.includes(i) && rankOf(hand[cur[0]]) === rankOf(c);
+  const tooMany = same ? dkTransferError(v, App.me, more) : null;
+  // Eine weitere Karte gleichen Werts, die zum Schieben zu viel wäre, ersetzt nicht still die gewählte: Grund nennen
+  if (tooMany && !targets.length) {
+    noteTap('dkh', [handSel(i)]);
+    showReject(tooMany, 'dkh');
+    return;
+  }
   if (cur.includes(i)) App.ds.idx = cur.filter((x) => x !== i);
-  else if (canTransfer && cur.length && rankOf(hand[cur[0]]) === rankOf(c) && !dkTransferError(v, App.me, more))
-    App.ds.idx = [...cur, i];
+  else if (same && !tooMany) App.ds.idx = [...cur, i];
   else App.ds.idx = [i];
   App.ds.pair = null;
   redraw();

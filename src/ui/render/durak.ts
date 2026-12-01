@@ -12,6 +12,7 @@ import {
   dkAttackers,
   dkCount,
   dkLive,
+  dkNextTarget,
   dkOpen,
   dkRoom,
   dkTransferError,
@@ -130,7 +131,8 @@ function dkTag(v: View, D: DkView, p: Player, waiting: readonly string[]): TagMo
   // Hängt nur an der Passen-Liste, nie an Handkarten
   if (D.table.length && D.done.includes(p.id)) return { text: T.passed, kind: 'done', cls: 'done' };
   if (D.table.length && on && dkCount(v, p.id)) return { text: T.add, kind: 'turn', cls: 'turn', think };
-  if (p.id === D.att) return { text: T.att, kind: 'role', cls: 'att' };
+  // Nach dem Weiterschieben greift an, wer geschoben hat (wie der Richtungschip)
+  if (p.id === dkFrom(v, D)) return { text: T.att, kind: 'role', cls: 'att' };
   const n = v.phase === 'play' ? shBetsOn(v, p.id).length : 0;
   return n ? { text: `🔮 ${n}`, kind: 'bet', cls: 'bet', title: SH_TABLE.tag.bets } : null;
 }
@@ -188,9 +190,10 @@ function dkCenter(v: View): CenterModel | null {
   const targets = role === 'defend' && sel.cards.length === 1 ? dkTargets(v, sel.cards[0]) : [];
   const dn = num(D.deck);
   const trumpCard = dn ? `<div class="dktrump" title="Trumpf">${cardHTML(D.trump, { key: '' })}</div>` : '';
-  // Liegt nur noch der Trumpf, gibt es keinen Kartenrücken mehr darüber
+  // Liegt nur noch der Trumpf, gibt es keinen Kartenrücken mehr darüber. Leer zeigt der Platz das Trumpfzeichen
+  const empty = `<div class="emptyslot" title="Trumpf ${SUIT_NAME[ts]}">${suitHTML(ts)}</div>`;
   const deck =
-    (dn > 1 ? deckCards(Math.min(dn - 1, 2)) : dn ? '' : `<div class="emptyslot">${TABLE.empty}</div>`) +
+    (dn > 1 ? deckCards(Math.min(dn - 1, 2)) : dn ? '' : empty) +
     (dn ? numHTML(dn, { cls: 'pcount', title: 'Karten zum Nachziehen' }) : '') +
     trumpCard;
   const pairs = D.table
@@ -217,9 +220,11 @@ function dkCenter(v: View): CenterModel | null {
       : D.take
         ? `${W(v, D.def)}${vb(D.def, ' nimmst', ' nimmt')} auf · ${room ? `noch ${room} dazu` : 'voll'}`
         : room
-          ? `Platz für ${room} ${room === 1 ? 'Karte' : 'Karten'}`
+          ? `Platz für ${room}`
           : 'voll';
-  const empty = over ? '<div class="emptyslot">Vorbei</div>' : '<div class="emptyslot">Hier wird angegriffen</div>';
+  const none = over ? '<div class="emptyslot">Vorbei</div>' : '<div class="emptyslot">Hier wird angegriffen</div>';
+  // Wer greift wen an, beim Aufnehmen nennt die Zeile den Namen schon
+  const dir = over || D.take ? '' : `${dirHTML(v, D)} · `;
   return {
     cap: `Trumpf ${suitHTML(ts)} ${SUIT_NAME[ts]}`,
     label: DK_TABLE.center(SUIT_NAME[ts]),
@@ -231,7 +236,7 @@ function dkCenter(v: View): CenterModel | null {
         title: '',
         ...(over ? {} : { drop: 'table' as const }),
         // Die Zeile nennt Namen als <b>, deshalb im Slot statt als Klartext in cnt
-        body: (pairs || empty) + (info ? `<span class="cnt">${info}</span>` : ''),
+        body: (pairs || none) + (info ? `<span class="cnt">${dir}${info}</span>` : ''),
       },
       {
         k: 'counter',
@@ -242,6 +247,25 @@ function dkCenter(v: View): CenterModel | null {
       },
     ],
   };
+}
+
+/**
+ * Wer zuletzt angegriffen hat: nach Weiterschieben die Person, die geschoben hat, sonst der Angreifer. Der Verlauf
+ * reicht bis zum Anfang des Angriffs zurück.
+ */
+function dkFrom(v: View, D: DkView): string {
+  for (let i = v.log.length - 1; i >= 0; i--) {
+    const e = v.log[i];
+    if (e.k === 'dktransfer' && e.to === D.def && e.p) return e.p;
+    if ((e.k === 'dkattack' && e.lead) || e.k === 'dkdeal' || e.k === 'dkbito' || e.k === 'dkpickup') break;
+  }
+  return D.att;
+}
+
+/** Richtungschip „Elfi → Kalle“, springt beim Weiterschieben weiter (src/ui/durak/flights.ts) */
+function dirHTML(v: View, D: DkView): string {
+  const nm = (id: string, k: 'att' | 'def') => esc(id === App.me ? DK_TABLE.dirMe[k] : nameOf(v, id));
+  return `<span class="dkdir"><b>${nm(dkFrom(v, D), 'att')}</b> → <b>${nm(D.def, 'def')}</b></span>`;
 }
 
 /** Längster Hauptsatz ohne Markup, der am Handy noch in eine Zeile passt. Längere Sätze kürzt die Zeile. */
@@ -478,8 +502,13 @@ function dkBar(v: View): BarModel {
     btns.push(btn('dktake', beat.ok ? 'ghost' : 'wood', 'Aufnehmen', 'take'));
     slots = v.rules.dk?.transfer ? 3 : 2;
     // Weiterschieben steht da, solange es in diesem Angriff noch gehen könnte
-    if (v.rules.dk?.transfer && !D.table.some((p) => p.d))
-      btns.push(btn('dktransfer', 'wood', twoLabel(`Weiterschieben${many}`, 'Schieben'), 'alt'));
+    if (v.rules.dk?.transfer && !D.table.some((p) => p.d)) {
+      // Mit Ziel „→ Kalle“ (vorgelesen „Schieben an Kalle“), in eigener Farbe statt wie Aufnehmen. Die lange Form
+      // schnitt schon am PC kurze Namen ab, die Zahl fällt nur am Handy weg.
+      const to = DK_TABLE.push(nameOf(v, dkNextTarget(v, App.me)));
+      const label = twoLabel(`${esc(to.short)}${many}`, esc(to.short));
+      btns.push({ ...btn('dktransfer', 'ghost dkpush', label, 'alt'), aria: `${to.long}${many}`, title: to.long });
+    }
     btns.push(beat);
     if (slots === 3) return { btns, extra: betActionHTML(v), slots, hole: 1 };
   }
@@ -567,9 +596,13 @@ export function dkSheet(v: View): Sheet | null {
   const first = v.winner;
   const lead = loser ? '' : 'Die Letzten sind gleichzeitig fertig geworden. Diesmal gibt es keinen Durak.';
   let tt: Sheet['taunt'] = null;
+  // Ab dem zweiten Mal Durak der Wiederholungsspruch, die Zählerzeile des Durak fällt dann weg (der Spruch nennt sie)
+  const again = loser ? num(pById(v, loser)?.dkc) : 0;
   if (loser) {
     const seed = `d${v.games}`;
-    if (loser === App.me) tt = { text: taunt('dkLoserSelf', null, seed), good: false };
+    if (again >= 2)
+      tt = { text: taunt('dkDurakAgain', { name: nameOf(v, loser, names[loser]), n: again }, seed), good: false };
+    else if (loser === App.me) tt = { text: taunt('dkLoserSelf', null, seed), good: false };
     else if (first === App.me) tt = { text: taunt('dkWinSelf', null, seed), good: true };
     else tt = { text: taunt('dkLoserOther', { name: nameOf(v, loser, names[loser]) }, seed), good: false };
   }
@@ -583,7 +616,7 @@ export function dkSheet(v: View): Sheet | null {
     const place = num(p?.place) || i + 1;
     const top = first === id;
     const what = isL ? DK_SHEET.left(left.length) : top ? DK_SHEET.first : place === 1 ? DK_SHEET.tie : DK_SHEET.done;
-    const n = num(p?.dkc);
+    const n = isL && again >= 2 ? 0 : num(p?.dkc);
     const count = n ? DK_SHEET.count(n) : '';
     // Kurzform für lange Namen am Handy: Platz und Krone sagen „fertig“ und „zuerst“ schon, der Zähler wie am Tisch
     const short = n ? DK_SHEET.countShort(n) : top ? DK_SHEET.firstShort : place === 1 ? DK_SHEET.tieShort : undefined;

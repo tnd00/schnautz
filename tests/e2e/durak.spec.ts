@@ -561,3 +561,33 @@ test('Durak: Schiebefeld am PC und Schalter „Karten ziehen“ aus', async ({ b
   await expect.poll(async () => (await tableOf(page)).map((p) => p.a)).toEqual(['C7']);
   expect(errors.list).toEqual([]);
 });
+
+test('Durak am Handy mit fünf Gegnern: Verteidiger im Bild, Richtungschip und Bito-Stapel', async ({ browser }) => {
+  const errors = new Errors();
+  const page = errors.watch(await (await phone(browser)).newPage(), 'host');
+  await hostDrag(page, 'durak', { bots: 5, hold: true, rules: { seats: 6 } });
+  await waitForPhase(page, ['play'], 20_000);
+  // Ich greife den vierten Gegner an, die anderen KIs haben nichts mehr zum Nachlegen
+  const ids = await rig(page, { att: 0, def: 4, hands: [['C7', 'S9'], ['DA'], [], [], ['C9', 'D10'], []] });
+  const def = page.locator(`.opp[data-pid="${ids[4]}"]`);
+  // Das Karussell zentriert den Verteidiger, auch wenn ich angreife
+  const inView = async () => {
+    const b = await def.boundingBox();
+    return !!b && b.x >= 0 && b.x + b.width <= 390;
+  };
+  await expect.poll(inView, { timeout: 5000 }).toBe(true);
+  await expect(page.locator('#center .dkdir')).toContainText('Du →');
+  await page.locator('#me [data-act=dkh][data-fk="hand:C7"]').click();
+  await button(page, 'dkgo');
+  await expect.poll(async () => (await tableOf(page)).length).toBe(1);
+  await expect.poll(inView, { timeout: 5000 }).toBe(true);
+  await botAct(page, ids[4], { type: 'dkdefend', a: 0, i: 0, ac: 'C7', c: 'C9' });
+  await expect(pairAt(page, 0).locator('.dkd')).toHaveCount(1);
+  // Die KI mit der Pik-Ass passt, ich passe: Bito, die Karten liegen auf dem Bito-Stapel mit Stempel
+  await botAct(page, ids[1], { type: 'dkpass' });
+  await button(page, 'dkpass');
+  await expect(page.locator('#center .dkbito b')).toHaveText('2');
+  await expect(page.locator('#center .dkbito[data-stamp]')).toHaveCount(1);
+  expect(await fitFindings(page, ['#me'])).toEqual([]);
+  expect(errors.list).toEqual([]);
+});

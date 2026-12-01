@@ -5,7 +5,7 @@
  */
 
 /* Beschriftung der Mitte: das Farbzeichen des Trumpfs in Kartenrot, wie auf der Karte (Legacy nimmt dort Rot) */
-:root[data-look='sticker'] #table[data-game='durak'] .center .cap .suit.red {
+:root[data-look='sticker'] #table[data-game='durak'] .center :is(.cap, .dkdeck) .suit.red {
   color: var(--tb-suit-red);
 }
 
@@ -53,4 +53,12 @@
 :root[data-look='sticker'] body.ingame .dkshow .more {
   color: var(--tb-text-soft);
   font-weight: 800;
+}
+
+/* Weiterschieben: Seeblau als Schrift und Stanzrand, Fläche wie die anderen Knöpfe */
+:root[data-look='sticker'] body.ingame .btn.ghost.dkpush {
+  color: var(--tb-sea-text);
+  box-shadow:
+    inset 0 0 0 var(--tb-cut) var(--tb-sea),
+    var(--tb-btn-shadow);
 }

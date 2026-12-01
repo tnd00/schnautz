@@ -93,11 +93,16 @@ export const REJECT_TEXT: Readonly<Record<RejectCode, Tpl>> = {
   },
   'dk.transferOff': 'Weiterschieben ist an diesem Tisch aus.',
   'dk.notDefender': 'Das kann nur, wer verteidigt.',
-  'dk.transferLate': 'Weiterschieben geht nur, bevor du etwas geschlagen hast.',
+  'dk.transferLate': 'Schon geschlagen, Schieben geht nicht mehr.',
   'dk.taking': 'Du nimmst schon auf.',
   'dk.tableEmpty': 'Noch liegt nichts auf dem Tisch.',
   'dk.transferRank': 'Weiterschieben geht nur mit dem gleichen Wert.',
-  'dk.nextShort': 'Der Nächste hat dafür zu wenige Karten.',
+  'dk.nextShort': (f) => {
+    const p = f.name('p');
+    const n = f.num('n');
+    if (!p || f.me('p')) return 'Der Nächste hat dafür zu wenige Karten.';
+    return n == null ? `${p} hat dafür zu wenige Karten.` : `${p} hat nur ${n} ${n === 1 ? 'Karte' : 'Karten'}.`;
+  },
   'dk.pairGone': 'Diese Karte liegt nicht auf dem Tisch.',
   'dk.beaten': 'Diese Karte ist schon geschlagen.',
   'dk.noBeat': 'Die Karte schlägt das nicht.',

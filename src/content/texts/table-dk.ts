@@ -38,4 +38,22 @@ export const DK_TABLE = {
   mustPass: 'hast nichts zum Nachlegen, also passen',
   /** Wer nicht mitspielt */
   out: 'Du spielst diese Partie nicht mit.',
+  /** Richtungschip unter dem Angriff, eigener Platz in der passenden Form („Du → Kalle“, „Elfi → dich“) */
+  dirMe: { att: 'Du', def: 'dich' },
+  /** Knopf Weiterschieben mit Ziel, lang und am Handy kurz */
+  push: (name: string): { long: string; short: string } => ({ long: `Schieben an ${name}`, short: `→ ${name}` }),
+  /** Stempel auf dem Bito-Stapel */
+  bito: 'Bito!',
+  /** Einmal pro Partie, wenn der Stapel leer ist (mittel) */
+  deckEmpty: 'Stapel leer! Ab jetzt ist fertig, wer keine Karten mehr hat.',
+  /** Große Meldung an den, den das Weiterschieben trifft, Unterzeile mit Namen (HTML, maskiert) */
+  pushedTitle: 'Weitergeschoben!',
+  pushedSub: (name: string): string => `${name} schiebt an dich weiter.`,
+  /** Unentschieden in einer Meldung. `names` ist schon verbunden („Du und Rudi“), `me` heißt: ich bin dabei */
+  tie: {
+    title: 'Unentschieden!',
+    sub: (names: string, me: boolean): string => `${names} ${me ? 'seid' : 'sind'} gleichzeitig fertig. Kein Durak.`,
+  },
+  /** Geteilter Platz bei „fertig“ mit Namen */
+  sharedPlace: (place: number, names: string): string => `Platz ${place}, gleichzeitig mit ${names}.`,
 } as const;

@@ -12,7 +12,8 @@ import type { Card, DkState, State } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
 import { App } from '../../src/ui/app';
 import { seatOrder } from '../../src/ui/helpers';
-import { dkBtnState } from '../../src/ui/render/durak';
+import { trumpOwner } from '../../src/ui/durak/kino';
+import { dkBtnState, dkSheet } from '../../src/ui/render/durak';
 import { meClass, meHTML } from '../../src/ui/table/me';
 import { centerHTML } from '../../src/ui/table/pile';
 import { seatHTML } from '../../src/ui/table/seat';
@@ -210,5 +211,76 @@ describe('Durak auf den Bausteinen', () => {
     const { m, sel } = draw(st, 'z');
     expect(m).toMatchObject({ out: 'Du spielst diese Partie nicht mit.' });
     expect(sel('#me.shme.dkme .outmsg')).toHaveLength(1);
+  });
+
+  it('Richtungschip nennt Angreifer und Verteidiger und springt beim Schieben weiter, Schieben mit Ziel', () => {
+    const { st } = table(3, true);
+    const chip = (me: string): string => {
+      draw(st, me);
+      const body =
+        specOf('durak')
+          .center(viewFor(st, me))
+          ?.stacks.find((x) => x.k === 'table')?.body ?? '';
+      return /<span class="dkdir">(.*?)<\/span>/.exec(body)?.[1].replace(/<[^>]+>/g, '') ?? '';
+    };
+    expect(chip('h')).toBe('Du → Lena');
+    expect(chip('a')).toBe('Tina → dich');
+    expect(act(st, 'h', { type: 'dkattack', idx: [0] })).toBeNull();
+    // a verteidigt: Knopf mit Ziel in eigener Farbe
+    const a = draw(st, 'a');
+    const push = a.sel('#me .actions [data-act=dktransfer]')[0];
+    expect(push?.attrs.class).toContain('dkpush');
+    const bar = 'out' in a.m ? '' : JSON.stringify(a.m.bar);
+    expect(bar).toContain('Schieben an Tom');
+    expect(bar).toContain('→ Tom');
+    // a schiebt mit der Pik-Sieben an b weiter
+    expect(act(st, 'a', { type: 'dktransfer', idx: [1] })).toBeNull();
+    expect(chip('h')).toBe('Lena → Tom');
+    expect(chip('b')).toBe('Lena → dich');
+  });
+
+  it('leerer Stapel zeigt das Trumpfzeichen statt „leer“', () => {
+    const { st, D } = table(3);
+    D.deck = [];
+    const { sel } = draw(st, 'h');
+    expect(sel('#center .dkdeck .emptyslot .suit.red')).toHaveLength(1);
+    expect(sel('#center .dktrump')).toEqual([]);
+  });
+
+  it('ab dem zweiten Mal Durak der Wiederholungsspruch ohne Zählerzeile', () => {
+    const { st } = table(3);
+    st.phase = 'over';
+    st.result = { reason: 'durak', ranking: ['h', 'a'], durak: 'b', names: {} };
+    const lose = st.players.find((p) => p.id === 'b')!;
+    lose.dkc = 1;
+    App.me = 'h';
+    const once = dkSheet(viewFor(st, 'h'));
+    expect(once?.rows.find((r) => r.id === 'b')?.core).toContain('1× Durak');
+    lose.dkc = 3;
+    const again = dkSheet(viewFor(st, 'h'));
+    expect(again?.taunt?.text).toMatch(/Tom/);
+    expect(again?.taunt?.text).toMatch(/3/);
+    expect(again?.rows.find((r) => r.id === 'b')?.core).not.toContain('Durak');
+  });
+
+  it('die letzte Karte vom Stapel, der offene Trumpf, geht an den Letzten in der Nachziehreihe', () => {
+    const { st, D } = table(3);
+    D.deck = ['H6'];
+    const prev = viewFor(st, 'b');
+    expect(act(st, 'h', { type: 'dkattack', idx: [0] })).toBeNull();
+    expect(act(st, 'a', { type: 'dkdefend', a: 0, i: 0 })).toBeNull();
+    expect(act(st, 'h', { type: 'dkpass' })).toBeNull();
+    expect(act(st, 'b', { type: 'dkpass' })).toBeNull();
+    const v = viewFor(st, 'b');
+    expect(v.dk?.deck).toBe(0);
+    App.me = 'b';
+    // h greift an und zieht zuerst nach, der Stapel hatte nur noch den Trumpf
+    expect(
+      trumpOwner(
+        prev,
+        v,
+        v.log.filter((e) => e.n > Math.max(...prev.log.map((x) => x.n))),
+      ),
+    ).toBe('h');
   });
 });
