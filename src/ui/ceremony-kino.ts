@@ -8,6 +8,8 @@
  *   bekommt einen Sticker, danach fällt die Krone.
  * - Zeitlupe des letzten Durak-Angriffs und ein unsichtbarer Platzhalter in der Warteschlange der großen Meldungen,
  *   der Fertig-Meldung, Krönung und Revanche hinter Zeitlupe, Zählshow und Anlauf hält.
+ * - Schnautz (2.11, Punkt 27): Nach dem Aufdecken der letzten Runde versinkt, wer zuletzt unterging, mit 🫧 und
+ *   „Blub“, dann fällt die Krone. Das Banner der letzten Runde steht dafür im Platzhalter.
  *
  * Ruhig gibt es dieselben Zeichen und Zahlen ohne Bewegung.
  */
@@ -23,11 +25,14 @@ import { plain, say, sentences } from './a11y/say';
 import { flyG, type FlyGOptions } from './animations';
 import { App } from './app';
 import { ZER, zerSlow } from './ceremony';
-import { CB_CLIMB_MS, CB_RUN_MS, dkSlowMs, ZER_SLOW_FLIGHT_MS } from './ceremony-plan';
+import { focusOpp } from './carousel';
+import { CB_CLIMB_MS, CB_RUN_MS, dkSlowMs, SZ_SINK_MS, ZER_SLOW_FLIGHT_MS } from './ceremony-plan';
 import { $opt, num, reduceMotion } from './dom';
-import { announce, type Announcement, holdForAnnouncements, panelFor, skipAnnouncement } from './feedback';
+import { announce, type Announcement, emit, holdForAnnouncements, panelFor, skipAnnouncement } from './feedback';
+import { nameOf } from './helpers';
 import { prefs } from './prefs';
 import { CBK } from './render/cabo';
+import { SZK } from './render/schnautz';
 import { audio, sfx, tone } from './sound';
 
 /** Unsichtbarer Platzhalter, solange er dran ist, und die Partie, deren Durak-Zeitlupe schon wartet */
@@ -341,4 +346,87 @@ export function climb(v: View, gen: number): void {
     if (live) requestAnimationFrame(frame);
   };
   frame();
+}
+
+/** Was gerade versinkt: Regel für die Kacheln und aufsteigende Blasen, beides räumt `unsink` ab */
+const SINK = { css: null as HTMLStyleElement | null, els: [] as HTMLElement[] };
+
+/** Blubbern: kurze, nach oben gleitende Töne wie aufsteigende Blasen */
+function blub(): void {
+  const ac = audio();
+  if (!ac || App.muted) return;
+  const out = ac.createGain();
+  out.gain.value = prefs().volume;
+  out.connect(ac.destination);
+  const t0 = ac.currentTime + 0.01;
+  [0, 0.13, 0.22, 0.38, 0.47].forEach((d, i) => tone(ac, 260 + i * 70, t0 + d, 0.09, 'sine', 0.12, out, 520 + i * 90));
+  setTimeout(() => out.disconnect(), 1200);
+}
+
+/**
+ * Schnautz: Wer in der letzten Runde unterging, versinkt mit 🫧 und „Blub“ (bei Feuer auch mehrere). Die Kachel
+ * sinkt und blasst ab und bleibt so bis zum Ende der Zeremonie. Als Regel statt am Element, denn der Tisch zeichnet
+ * die Kachel dazwischen neu (Ende des Aufdeckens, Enthüllung). Ruhig blasst sie nur ab, die Blasen stehen still.
+ */
+function sink(v: View, ids: string[]): void {
+  unsink();
+  if (!ids.length) return;
+  emit({ level: 'small' }, { text: ZER_TEXT.sink(nameOf(v, ids[0]), ids.length, ids[0] === App.me) });
+  blub();
+  const opp = ids.find((id) => id !== App.me);
+  if (opp) focusOpp(opp);
+  // translate statt transform, das Karussell setzt die Lage der Kachel per transform. Der eigene Platz sinkt nicht
+  // aus dem Bild, er blasst nur ab
+  const calm = reduceMotion();
+  const rule = (id: string): string =>
+    id === App.me
+      ? `#table #me{${calm ? 'opacity:.35' : 'animation:zsinkMe .9s ease-in both'}}`
+      : `#opps .opp[data-pid="${CSS.escape(id)}"]{${calm ? 'opacity:.35' : 'animation:zsink .9s ease-in both'}}`;
+  SINK.css = document.createElement('style');
+  SINK.css.textContent = ids.map(rule).join('');
+  document.head.append(SINK.css);
+  const fly = $opt('#fly');
+  for (const id of ids) {
+    const r = panelFor(id)?.getBoundingClientRect();
+    if (!fly || !r?.width) continue;
+    const b = document.createElement('div');
+    b.className = 'zsink';
+    b.setAttribute('aria-hidden', 'true');
+    b.innerHTML = '<i>🫧</i><i>🫧</i><i>🫧</i>';
+    b.style.left = `${r.left + r.width / 2}px`;
+    b.style.top = `${r.top + r.height * 0.4}px`;
+    fly.append(b);
+    SINK.els.push(b);
+  }
+}
+
+/** Kacheln zurück, Blasen weg (Ende der Zeremonie, Abbruch) */
+export function unsink(): void {
+  SINK.css?.remove();
+  SINK.css = null;
+  SINK.els.forEach((b) => b.remove());
+  SINK.els = [];
+}
+
+/**
+ * Schnautz: Die Krönung wartet auf das Aufdecken der letzten Runde (kann übersprungen werden), dessen Banner im
+ * Platzhalter steht. Danach versinkt, wer zuletzt unterging, dann fällt die Krone.
+ */
+export function sinkWait(v: View, ids: string[], gen: number): void {
+  const ms = ids.length ? SZ_SINK_MS : 0;
+  curtain((SZK.left?.() ?? 0) + ms + 460, (end) => {
+    const go = (): void => {
+      if (gen !== ZER.gen) return;
+      const left = SZK.left?.() ?? 0;
+      if (left > 0) {
+        setTimeout(go, Math.min(left, 100));
+        return;
+      }
+      // Das Banner der letzten Runde (pointe) macht Platz. Kurz warten, bis das Aufdecken fertig gezeichnet hat
+      if (CUR.el) CUR.el.style.display = 'none';
+      setTimeout(() => gen === ZER.gen && sink(v, ids), 60);
+      setTimeout(end, ms + 60);
+    };
+    go();
+  });
 }

@@ -20,6 +20,14 @@
       "{name} sitzt noch auf Karten. Wir anderen sitzen bequem.",
       "Sei lieb zu {name}. Oder auch nicht 😇"
     ],
+    "shAgain": [
+      "{name} ist zum {n}. Mal Shithead. Der Titel hat schon einen Stammplatz 💩",
+      "Shithead Nummer {n} für {name}. Ab jetzt führen wir eine Strichliste.",
+      "{name} und der Shithead-Titel, eine Liebesgeschichte in {n} Kapiteln.",
+      "Das {n}. Mal Shithead für {name}. Das ist kein Pech mehr, das ist Können.",
+      "{name} sammelt Shithead-Titel. Inzwischen sind es {n} 💩",
+      "Der Haufen kennt den Weg zu {name} inzwischen auswendig. Zum {n}. Mal."
+    ],
     "shWinSelf": [
       "Zuerst fertig. Die anderen dürfen noch ein bisschen üben.",
       "Hände leer, Gewissen rein. Viel Spaß noch da unten 😎",

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { cbShowPlan } from '../../src/game/cabo-show';
 import { GAMES } from '../../src/game/games';
-import type { CaboResult, Card, GameKind, LogEntry } from '../../src/game/types';
+import { SZ_SHOW, szShowPlan } from '../../src/game/schnautz-show';
+import type { CaboResult, Card, GameKind, LogEntry, SchnautzResult } from '../../src/game/types';
+import { TAUNTS } from '../../src/content/taunts';
 import {
   CB_RUN_MS,
   decisivePlay,
@@ -9,6 +11,8 @@ import {
   planOf,
   revealDelayOf,
   slowExtraMs,
+  SZ_SINK_MS,
+  szSinkMs,
   ZER_SHDONE_MS,
   ZER_SLOW_FLIGHT_MS,
 } from '../../src/ui/ceremony-plan';
@@ -20,7 +24,7 @@ describe('Zeitplan der Zeremonie', () => {
     const fresh = [
       e({ k: 'shplay', p: 'a', cards: ['HA'], src: 'hand' }, 1),
       e({ k: 'shplay', p: 'b', cards: ['H5', 'D5'], src: 'down' }, 2),
-      e({ k: 'shburn', p: 'b', four: false, cut: false }, 3),
+      e({ k: 'shburn', p: 'b', four: false, cut: false, cnt: 5 }, 3),
       e({ k: 'shdone', p: 'b', place: 2 }, 4),
       e({ k: 'shend', p: 'c' }, 5),
     ];
@@ -44,10 +48,10 @@ describe('Zeitplan der Zeremonie', () => {
 });
 
 describe('Drehbuch je Spiel (planOf)', () => {
-  it('deckt alle Spiele ab, Schnautz ohne Zeremonie', () => {
+  it('deckt alle Spiele ab, Schnautz seit 2.11 mit Krönung', () => {
     const kinds = GAMES.map((g) => [g, planOf(g).kind] as const);
     expect(Object.fromEntries(kinds)).toEqual({
-      schnautz: 'none',
+      schnautz: 'crown',
       shithead: 'shame',
       durak: 'shame',
       cabo: 'crown',
@@ -62,7 +66,18 @@ describe('Drehbuch je Spiel (planOf)', () => {
     expect(look('shithead')).toEqual(['💩', 'shend', 'shdone', 'trombone', 'Shithead']);
     expect(look('durak')).toEqual(['🤡', 'dkend', 'dkout', 'bells', 'Durak']);
     expect(look('cabo')).toEqual(['👑', 'cbend', null, 'crown', 'Cabo-König']);
-    expect(look('schnautz')).toBeNull();
+    expect(look('schnautz')).toEqual(['👑', 'szend', null, 'crown', 'Sieger']);
+  });
+
+  it('nimmt ab dem zweiten Titel den Wiederholungsspruch, die Töpfe gibt es mit {name} und {n}', () => {
+    const again = Object.fromEntries(
+      GAMES.map((g) => [g, (planOf(g) as { taunts?: { again?: string } }).taunts?.again]),
+    );
+    expect(again).toEqual({ schnautz: undefined, shithead: 'shAgain', durak: 'dkDurakAgain', cabo: 'cbKingAgain' });
+    for (const k of ['shAgain', 'dkDurakAgain', 'cbKingAgain']) {
+      expect(TAUNTS.screen[k]?.length, k).toBeGreaterThan(3);
+      for (const line of TAUNTS.screen[k]) expect(line, k).toMatch(/\{name\}[^]*\{n\}|\{n\}[^]*\{name\}/);
+    }
   });
 });
 
@@ -100,7 +115,8 @@ describe('Wartezeit bis zur Enthüllung (revealDelayOf)', () => {
     for (const g of GAMES) {
       const p = planOf(g);
       if (p.kind === 'none') continue;
-      expect(p.leadMs, g).toBe(ZER_SHDONE_MS + 840);
+      // Schnautz: Ohne Aufdecken (Vorspulen) steht vorher das Banner der letzten Runde
+      expect(p.leadMs, g).toBe(g === 'schnautz' ? SZ_SHOW.banner + 540 : ZER_SHDONE_MS + 840);
       expect(revealDelayOf(g, [e({ k: p.endKind, p: 'c' } as Partial<LogEntry> & { k: string }, 1)], 0), g).toBe(
         p.leadMs,
       );
@@ -108,19 +124,16 @@ describe('Wartezeit bis zur Enthüllung (revealDelayOf)', () => {
   });
 
   it('fällt bei Schnautz nicht auf Shithead zurück', () => {
-    const p = planOf('schnautz');
-    expect(p.kind).toBe('none');
-    expect(p).not.toHaveProperty('mark');
-    // Auch ein alter Shithead-Eintrag im Verlauf löst an einem Schnautz-Tisch keine Wartezeit aus
+    // Ein alter Shithead-Eintrag im Verlauf löst an einem Schnautz-Tisch keine Wartezeit aus
     expect(revealDelayOf('schnautz', sh, 2500)).toBe(0);
+    expect(revealDelayOf('shithead', [e({ k: 'szend', p: 'a', down: ['b'] }, 1)], 0)).toBe(0);
   });
 
-  it('ist 0 ohne Partieende des eigenen Spiels und bei Schnautz immer', () => {
+  it('ist 0 ohne Partieende des eigenen Spiels', () => {
     expect(revealDelayOf('shithead', [e({ k: 'shplay', p: 'b', cards: ['H5'], src: 'hand' }, 1)], 800)).toBe(0);
     expect(revealDelayOf('durak', sh, 0)).toBe(0);
     expect(revealDelayOf('cabo', sh, 0)).toBe(0);
     expect(revealDelayOf('schnautz', sh, 0)).toBe(0);
-    expect(revealDelayOf('schnautz', [e({ k: 'winner', p: 'a' }, 1)], 0)).toBe(0);
   });
 });
 
@@ -186,5 +199,45 @@ describe('Zeitlupe und Zählshow vor der Enthüllung (2.10)', () => {
     expect(revealDelayOf('cabo', cb, 0, { result: r, ffwd: true })).toBe(ZER_SHDONE_MS + 840);
     expect(revealDelayOf('cabo', cb, 0)).toBe(ZER_SHDONE_MS + 840);
     expect(revealDelayOf('cabo', cb.slice(0, 1), 0, { result: r })).toBe(0);
+  });
+});
+
+describe('Schnautz: Aufdecken, Versinken, Krone (2.11, Punkt 27)', () => {
+  const ids = ['a', 'b', 'c', 'd'];
+  const r: SchnautzResult = {
+    reason: 'knock',
+    by: null,
+    knocker: 'a',
+    hands: Object.fromEntries(ids.map((id) => [id, ['H7', 'S8', 'C9'] as Card[]])),
+    vals: Object.fromEntries(ids.map((id, i) => [id, { v: 20 + i, kind: 'normal' as const, suit: 'H' as const }])),
+    losers: ['a'],
+    changes: { a: { n: 1, to: 'out' } },
+    round: 12,
+  };
+  const result = r;
+  const res = e({ k: 'result', reason: 'knock', by: 'a', changes: r.changes, tie: false, names: {} }, 1);
+  const end = (down: string[]) => [res, e({ k: 'szend', p: 'd', down }, 2)];
+
+  it('wartet auf das Aufdecken der letzten Runde und das Versinken, Gast und Gastgeber rechnen gleich', () => {
+    const show = szShowPlan(r, false).ms;
+    expect(show).toBeGreaterThan(0);
+    expect(szSinkMs(end(['a']))).toBe(SZ_SINK_MS);
+    expect(revealDelayOf('schnautz', end(['a']), 0, { result })).toBe(show + SZ_SINK_MS + 300);
+    const json = JSON.parse(JSON.stringify(result)) as SchnautzResult;
+    expect(revealDelayOf('schnautz', end(['a']), 0, { result: json })).toBe(show + SZ_SINK_MS + 300);
+    // Ging niemand unter (alle anderen gegangen), versinkt auch niemand
+    expect(revealDelayOf('schnautz', end([]), 0, { result })).toBe(show + 300);
+    // „Zeit um!“ läuft neben der Show, gewartet wird auf das Längere
+    expect(revealDelayOf('schnautz', [e({ k: 'timeout', p: 'a' }, 0), ...end(['a'])], 0, { result })).toBe(
+      show + SZ_SINK_MS + 300,
+    );
+  });
+
+  it('zählt die Show am Rundenende nicht doppelt und spielt beim Vorspulen nichts', () => {
+    // Am Rundenende ohne szend rechnet nur autonext mit der Show, revealDelayOf ist 0
+    expect(revealDelayOf('schnautz', [res], 0, { result })).toBe(0);
+    expect(revealDelayOf('schnautz', end(['a']), 0, { result, ffwd: true })).toBe(SZ_SHOW.banner + 540);
+    // Ohne Sieger keine Krone und kein Versinken
+    expect(szSinkMs([res, e({ k: 'szend', down: ['a'] }, 2)])).toBe(0);
   });
 });

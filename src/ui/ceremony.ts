@@ -5,7 +5,8 @@
  * Darstellung, jeder Browser spielt sie selbst aus dem Logeintrag shend, dkend oder cbend. Antippen beendet sie.
  * Seit 2.10: Bei Durak fliegen vorher die Karten des letzten Angriffs in Zeitlupe, die Enthüllung klingt nach
  * Narrenschellen und bringt Krawatte oder Schulterklappen. Bei Cabo kommt erst die Zählshow, dann der Anlauf
- * (Gesamtstände zählen hoch), dann die Krone. Was davon nur hier gebraucht wird, lädt nach (ceremony-kino.ts).
+ * (Gesamtstände zählen hoch), dann die Krone. Seit 2.11 auch Schnautz: erst das Aufdecken der letzten Runde, dann
+ * versinkt, wer zuletzt unterging, mit 🫧, dann die Krone. Was davon nur hier gebraucht wird, lädt nach (ceremony-kino.ts).
  */
 import type { GameKind, LogEntry, View } from '../game/types';
 import { ZER_TEXT } from '../content/texts/ceremony';
@@ -37,9 +38,9 @@ import { prefs } from './prefs';
 import { sfx } from './sound';
 import { taunt } from './taunts';
 
-type EndEntry = Extract<LogEntry, { k: 'shend' | 'dkend' | 'cbend' }>;
+type EndEntry = Extract<LogEntry, { k: 'shend' | 'dkend' | 'cbend' | 'szend' }>;
 
-const isEnd = (e: LogEntry): e is EndEntry => e.k === 'shend' || e.k === 'dkend' || e.k === 'cbend';
+const isEnd = (e: LogEntry): e is EndEntry => e.k === 'shend' || e.k === 'dkend' || e.k === 'cbend' || e.k === 'szend';
 
 export const ZER = {
   /** Enthüllung läuft */
@@ -60,7 +61,7 @@ export const ZER = {
 };
 
 type Kino = typeof import('./ceremony-kino');
-/** Narrenschellen, Krawatte und Anlauf laden an Durak- und Cabo-Tischen nach, damit das Einstiegsstück klein bleibt */
+/** Narrenschellen, Krawatte, Anlauf und Versinken laden außer bei Shithead nach, damit das Einstiegsstück klein bleibt */
 let KINO: Kino | null = null;
 let KP: Promise<void> | null = null;
 
@@ -228,7 +229,7 @@ function reveal(v: View, pid: string, gen: number, six: number): void {
       const l = prefs().look;
       const colors = paletteOf(l, look.palette);
       // Wer den Titel zum ersten Mal hat, bekommt zusätzlich Funken
-      const spark = sparkOf(l, crown);
+      const spark = sparkOf(l, crown && look.palette === 'gold');
       confetti({
         colors: first ? [...colors, spark, spark] : [...colors],
         n: 80,
@@ -252,6 +253,7 @@ export function stopCeremony(skipped: boolean): void {
   releaseLog();
   unhide();
   mark();
+  KINO?.unsink();
   const z = stage();
   if (z) {
     z.classList.remove('reveal', 'hole', 'nohole', 'slow', 'crown');
@@ -299,7 +301,7 @@ export function stopTableFx(): void {
  * Lobby, endet alles vom Tisch, auch ein Shithead-Ablauf, der die Lobby sonst bis zu seinem Ende zurückhielte.
  */
 export function ceremonyGuard(v: View): void {
-  if (v.game === 'durak' || v.game === 'cabo') loadKino();
+  if (v.game !== 'shithead') loadKino();
   guard(v);
   mark(v);
 }
@@ -329,8 +331,11 @@ function message(v: View, e: EndEntry, look: Stage): { title: string; sub: strin
   const stays = e.k === 'cbend' && !!e.again && !mine ? look.taunts.stays : undefined;
   const t = mine ? taunt(look.taunts.self, null, e.n) : taunt(stays ?? look.taunts.other, { name }, e.n);
   const cnt = look.count(v, pid);
-  let sub = `<span class="tt">${esc(t)}</span>`;
-  if (cnt >= 2) sub += `<span class="zer-n">Zum ${cnt}. Mal ${look.what} an diesem Tisch.</span>`;
+  // Ab dem zweiten Titel an diesem Tisch der Wiederholungsspruch, er nennt die Zahl selbst (Punkt 16). Er redet in
+  // der dritten Person, für einen selbst bleibt der eigene Spruch mit Zählerzeile
+  const again = !stays && !mine && cnt >= 2 ? look.taunts.again : undefined;
+  let sub = `<span class="tt">${esc(again ? taunt(again, { name, n: cnt }, e.n) : t)}</span>`;
+  if (cnt >= 2 && !again) sub += `<span class="zer-n">Zum ${cnt}. Mal ${look.what} an diesem Tisch.</span>`;
   const hit = 'hits' in e ? e.hits?.[App.me] : undefined;
   const bet = (v.sh?.bets ?? v.dk?.bets)?.[App.me];
   if (hit) sub += `<span class="tt bt">🔮 Richtig getippt! +${num(hit.q)} ${hit.q === 1 ? 'Punkt' : 'Punkte'}.</span>`;
@@ -339,13 +344,16 @@ function message(v: View, e: EndEntry, look: Stage): { title: string; sub: strin
   const said = [...sub.matchAll(/<span[^>]*>(.*?)<\/span>/g)].map((x) => plain(x[1]));
   sub += `<span class="zer-hint">${skipHint()}</span>`;
   const cls = crown ? 'g' : 'r';
-  const title = mine
-    ? `Du bist ${crown ? '' : 'der '}<span class="${cls}">${what}!</span>`
-    : `${esc(name)} ist ${crown ? '' : 'der '}<span class="${cls}">${what}!</span>`;
+  const title =
+    e.k === 'szend'
+      ? ZER_TEXT.won(mine ? '' : esc(name))
+      : mine
+        ? `Du bist ${crown ? '' : 'der '}<span class="${cls}">${what}!</span>`
+        : `${esc(name)} ist ${crown ? '' : 'der '}<span class="${cls}">${what}!</span>`;
   return { title, sub, say: sentences(plain(title), ...said) };
 }
 
-/** Startet die Zeremonie zum Eintrag shend, dkend oder cbend. Die Enthüllung beginnt, wenn die Meldung dran ist. */
+/** Startet die Zeremonie zum Eintrag shend, dkend, cbend oder szend. Die Enthüllung beginnt, wenn die Meldung dran ist. */
 export function shitheadCeremony(v: View, e: EndEntry): void {
   const pid = e.p;
   if (!pid) return;
@@ -364,11 +372,16 @@ export function shitheadCeremony(v: View, e: EndEntry): void {
   ZER.games = v.games;
   ZER.game = v.game;
   const gen = ++ZER.gen;
-  ZER.logN = e.n;
+  // Schnautz: Hält das Aufdecken der letzten Runde den Verlauf schon früher an, bleibt es dabei. Das Kino gibt ihn
+  // dann nicht frei, solange die Zeremonie wartet (ZER.games, src/ui/schnautz/kino.ts)
+  ZER.logN = e.k === 'szend' && ZER.logN && ZER.logN < e.n ? ZER.logN : e.n;
   renderLog(v);
-  // Cabo: erst die Zählshow der letzten Runde, dann zählen die Gesamtstände hoch, dann fällt die Krone. Beim
-  // Vorspulen gibt es beides nicht. Der Platzhalter hält auch die Revanche-Ansage dahinter
-  if (e.k === 'cbend' && !ffwdInLog(v.log)) KINO?.crownWait(v, gen);
+  // Cabo: erst die Zählshow der letzten Runde, dann zählen die Gesamtstände hoch, dann fällt die Krone. Schnautz:
+  // erst das Aufdecken, dann versinkt, wer zuletzt unterging. Beim Vorspulen gibt es beides nicht. Der Platzhalter
+  // hält auch die Revanche-Ansage dahinter
+  const ff = ffwdInLog(v.log);
+  if (e.k === 'cbend' && !ff) KINO?.crownWait(v, gen);
+  if (e.k === 'szend' && !ff) KINO?.sinkWait(v, e.down ?? [], gen);
   const m = message(v, e, look);
   announce({
     icon: look.mark,

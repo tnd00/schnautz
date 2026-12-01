@@ -119,6 +119,14 @@
       "{name} verteidigt den Thron. Die Revolution ist vertagt.",
       "Die Krone bleibt bei {name}. Der Rest bleibt Fußvolk."
     ],
+    "cbKingAgain": [
+      "{name} ist zum {n}. Mal Cabo-König. Die Krone sitzt wie angegossen 👑",
+      "Krone Nummer {n} für {name}. Der Thron hat schon eine Delle.",
+      "Zum {n}. Mal Cabo-König. {name} merkt sich offenbar alles.",
+      "{name} sammelt Kronen. Inzwischen sind es {n} 👑",
+      "Das {n}. Mal gekrönt. Wer holt {name} endlich vom Thron?",
+      "{name} regiert zum {n}. Mal. Das Volk murrt schon leise."
+    ],
     "cbBlindOnMe": [
       "{name} hat blind mit dir getauscht. Weißt du noch, was du hattest? 😈",
       "Eine deiner Karten ist jetzt bei {name}. Und umgekehrt.",

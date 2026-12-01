@@ -38,3 +38,62 @@
 :where(html.calm) .zover {
   animation: none;
 }
+/* Schnautz (2.11): Wer zuletzt unterging, versinkt (Regel setzt src/ui/ceremony-kino.ts), Blasen steigen auf */
+@keyframes zsink {
+  to {
+    translate: 0 10px;
+    opacity: 0.35;
+  }
+}
+@keyframes zsinkMe {
+  to {
+    opacity: 0.35;
+  }
+}
+#fly .zsink {
+  position: fixed;
+  z-index: 49;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+#fly .zsink > i {
+  position: absolute;
+  left: -0.5em;
+  font-style: normal;
+  font-size: 26px;
+  line-height: 1;
+  opacity: 0;
+  animation: zsinkUp 1.1s ease-out forwards;
+}
+#fly .zsink > i:nth-child(2) {
+  left: 0.4em;
+  font-size: 18px;
+  animation-delay: 0.25s;
+}
+#fly .zsink > i:nth-child(3) {
+  left: -1.3em;
+  font-size: 14px;
+  animation-delay: 0.45s;
+}
+@keyframes zsinkUp {
+  15% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    translate: 0 -46px;
+  }
+}
+:where(html.calm) #fly .zsink > i {
+  animation: none;
+  opacity: 1;
+}
+/* Schnautz-Krönung unter Sticker: Ring in der Spielfarbe statt Limette (die gehört Cabo), Legacy bleibt Gold */
+:root:not([data-look='legacy']) body.g-schnautz #zer.crown {
+  --tb-crown: var(--tb-accent);
+  --tb-crown-hi: var(--tb-accent);
+  --tb-zer-glow-hi:
+    0 0 0 3px var(--tb-on-accent), 0 0 0 9px color-mix(in srgb, var(--tb-accent) 45%, transparent),
+    inset 0 0 0 2px var(--tb-on-accent);
+}

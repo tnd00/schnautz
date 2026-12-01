@@ -2,10 +2,12 @@
  * Drehbuch der Zeremonie am Partieende, ohne DOM, damit Node-Tests und die KI beim Host es nutzen können.
  * Bei Shithead fliegt die letzte Karte in Zeitlupe, bei Durak die Karten des letzten Angriffs, danach steht kurz die
  * Fertig-Meldung, dann kommt die Enthüllung. Bei Cabo kommt erst die Zählshow, dann zählen die Gesamtstände hoch
- * (Anlauf), dann fällt die Krone. Aussehen, Klang und Sprüche je Spiel stehen in `planOf`, die Wartezeit der KI in
- * `revealDelayOf`.
+ * (Anlauf), dann fällt die Krone. Bei Schnautz (2.11) kommt erst das Aufdecken der letzten Runde, dann versinkt,
+ * wer zuletzt unterging, dann wird der Sieger gekrönt. Aussehen, Klang und Sprüche je Spiel stehen in `planOf`, die
+ * Wartezeit der KI in `revealDelayOf`.
  */
 import { cbShowMs } from '../game/cabo-show';
+import { SZ_SHOW, szShowMs } from '../game/schnautz-show';
 import { LOSER_NAME, unreachable } from '../game/games';
 import type { Card, GameKind, LogEntry, Result, View } from '../game/types';
 import type { PaletteName } from './look';
@@ -23,11 +25,13 @@ export const CB_CLIMB_MS = 900;
 export const CB_RUN_MS = CB_CLIMB_MS + 500;
 /** Vom Ende einer Wartezeit bis die Meldung der Enthüllung steht (annClose, 240 ms, plus Einblenden) */
 const ANN_IN_MS = 300;
+/** Schnautz: So lange versinkt, wer zuletzt unterging, mit 🫧 und „Blub“, bevor die Krone fällt */
+export const SZ_SINK_MS = 1400;
 /** Durak: So fliegen die Karten am Ende eines Angriffs (src/ui/durak/flights.ts, dort dieselben Zahlen) */
 const DK_FLY = { lead: 80, dur: 520, gap: 40, pack: 6 } as const;
 
 /** Logart, mit der eine Partie samt Zeremonie endet */
-export type EndKind = 'shend' | 'dkend' | 'cbend';
+export type EndKind = 'shend' | 'dkend' | 'cbend' | 'szend';
 
 type PlayEntry = Extract<LogEntry, { k: 'shplay' | 'shthrow' | 'shbomb' }>;
 
@@ -46,8 +50,11 @@ export interface Stage {
   palette: PaletteName;
   /** Posaune bei Schande, Narrenschellen beim Durak, Fanfare bei Krönung */
   sfx: 'trombone' | 'bells' | 'crown';
-  /** Spruchtöpfe, `stays` wenn der Cabo-König die Krone verteidigt */
-  taunts: { self: string; other: string; stays?: string };
+  /**
+   * Spruchtöpfe, `stays` wenn der Cabo-König die Krone verteidigt, `again` ab dem zweiten Titel an diesem Tisch (mit
+   * {name} und {n}, ersetzt dann die Zählerzeile)
+   */
+  taunts: { self: string; other: string; stays?: string; again?: string };
   /** Wie oft diese Person den Titel schon hat */
   count: (v: View, pid: string) => number;
   /** So lange nach dem Ablauf (und einer Zeitlupe) beginnt ungefähr die Enthüllung */
@@ -103,7 +110,7 @@ const DONE_LEAD_MS = ZER_SHDONE_MS + 240 + 600;
 /** Lief im letzten Zug die Uhr ab, steht vorher noch „Zeit um!“ da (src/ui/effects.ts, 2000 ms plus Pause) */
 const TIMEOUT_LEAD_MS = 2240;
 
-/** Wie die Zeremonie in diesem Spiel aussieht und klingt. Schnautz hat (noch) keine. */
+/** Wie die Zeremonie in diesem Spiel aussieht und klingt. */
 export function planOf(game: GameKind): CeremonyPlan {
   switch (game) {
     case 'shithead':
@@ -116,7 +123,7 @@ export function planOf(game: GameKind): CeremonyPlan {
         tone: 'brown',
         palette: 'brown',
         sfx: 'trombone',
-        taunts: { self: 'shLoserSelf', other: 'shLoserOther' },
+        taunts: { self: 'shLoserSelf', other: 'shLoserOther', again: 'shAgain' },
         count: (v, id) => num(seat(v, id)?.shc),
         leadMs: DONE_LEAD_MS,
       };
@@ -130,7 +137,7 @@ export function planOf(game: GameKind): CeremonyPlan {
         tone: 'red',
         palette: 'jester',
         sfx: 'bells',
-        taunts: { self: 'dkLoserSelf', other: 'dkLoserOther' },
+        taunts: { self: 'dkLoserSelf', other: 'dkLoserOther', again: 'dkDurakAgain' },
         count: (v, id) => num(seat(v, id)?.dkc),
         // Wer zuletzt rausgeht, steht wie bei Shithead kurz als Fertig-Meldung da
         leadMs: DONE_LEAD_MS,
@@ -145,14 +152,27 @@ export function planOf(game: GameKind): CeremonyPlan {
         tone: 'gold',
         palette: 'gold',
         sfx: 'crown',
-        taunts: { self: 'cbKingSelf', other: 'cbKingOther', stays: 'cbKingStays' },
+        taunts: { self: 'cbKingSelf', other: 'cbKingOther', stays: 'cbKingStays', again: 'cbKingAgain' },
         count: (v, id) => num(seat(v, id)?.stats?.cabo?.wins),
         // Ohne Zählshow (Vorspulen) steht vor der Krönung die Rundenmeldung (1600 ms plus Pause)
         leadMs: DONE_LEAD_MS,
       };
     case 'schnautz':
-      // Schnautz schreibt kein Partieende mit Zeremonie, ein alter Eintrag im Verlauf darf keine 💩-Show auslösen
-      return { kind: 'none' };
+      return {
+        kind: 'crown',
+        endKind: 'szend',
+        doneKind: null,
+        mark: '👑',
+        what: 'Sieger',
+        tone: 'gold',
+        // Die goldene Palette ist unter Sticker Limette, und die gehört Cabo
+        palette: 'party',
+        sfx: 'crown',
+        taunts: { self: 'gameWinSelf', other: 'gameLoseSelf' },
+        count: (v, id) => num(seat(v, id)?.stats?.schnautz?.wins),
+        // Ohne Aufdecken (Vorspulen) steht vor der Krönung das Banner der letzten Runde
+        leadMs: SZ_SHOW.banner + 240 + ANN_IN_MS,
+      };
     default:
       return unreachable(game);
   }
@@ -168,7 +188,8 @@ export interface RevealCtx {
  * Ab wann ungefähr die Enthüllung läuft, 0 ohne Partieende dieses Spiels im Schub. Ohne View, weil der Gastgeber
  * mit State rechnet. Die KI wartet so lange mit Sprüchen, Würfen und Klängen, der Countdown zur nächsten Runde
  * ebenso. `seqMs` ist die Dauer des Shithead-Ablauf. Shithead hat darin seine Zeitlupe, Durak die Zeitlupe des
- * letzten Angriffs (läuft neben „Zeit um!“), Cabo die Zählshow samt Anlauf.
+ * letzten Angriffs (läuft neben „Zeit um!“), Cabo die Zählshow samt Anlauf, Schnautz das Aufdecken der letzten
+ * Runde (src/game/schnautz-show.ts) samt Versinken. Am Rundenende (`end`) ist sie 0, die Show zählt nie doppelt.
  */
 export function revealDelayOf(game: GameKind, entries: readonly LogEntry[], seqMs: number, o: RevealCtx = {}): number {
   const plan = planOf(game);
@@ -187,7 +208,18 @@ export function revealDelayOf(game: GameKind, entries: readonly LogEntry[], seqM
       if (!show) return seqMs + late + plan.leadMs;
       return seqMs + Math.max(late, show) + CB_RUN_MS + ANN_IN_MS;
     }
+    case 'szend': {
+      const show = szShowMs(entries, o.result, ffwd);
+      if (!show) return seqMs + late + plan.leadMs;
+      return seqMs + Math.max(late, show) + szSinkMs(entries) + ANN_IN_MS;
+    }
     default:
       return unreachable(plan.endKind);
   }
 }
+
+/** Schnautz: Dauer des Versinkens vor der Krönung, 0 wenn in der letzten Runde niemand unterging */
+export const szSinkMs = (entries: readonly LogEntry[]): number => {
+  const e = entries.find((x) => x.k === 'szend');
+  return e?.k === 'szend' && e.p && Array.isArray(e.down) && e.down.length ? SZ_SINK_MS : 0;
+};
