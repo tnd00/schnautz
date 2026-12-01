@@ -177,8 +177,9 @@ body.ingame:has(#table[data-game='cabo']) .cbbars.on::after {
   line-height: 1;
   padding: 2px 6px;
   border-radius: 999px;
-  background: var(--tb-ink);
-  color: var(--tb-light);
+  /* Die Pille in umgekehrten Farben, liest sich in Sticker, dunkel und Legacy auf dem Tischgrund */
+  background: var(--tb-val-text);
+  color: var(--tb-val-bg);
   white-space: nowrap;
   pointer-events: none;
 }

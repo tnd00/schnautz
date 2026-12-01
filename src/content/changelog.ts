@@ -20,7 +20,7 @@ export const CHANGELOG: readonly Release[] = [
           'Am Rundenende deckt der Tisch Platz für Platz auf, die Summen zählen hoch und am Rufer landet „Geschafft!“ oder „Daneben! +10“. Ab fünf Leuten drehen die Karten eines Platzes gleichzeitig. Antippen überspringt die Show.',
           'Cabo rufst du, indem du den Knopf kurz hältst, bis der Ring voll ist. Ein kurzer Tipp fragt erst nach, damit niemand aus Versehen ruft.',
           'Nach dem Ansehen oder Spionieren hast du zwei Sekunden Ruhe zum Merken, bevor die KI weiterzieht. Die spionierte Karte steht dabei groß in der Mitte, nur bei dir.',
-          'Nach einem Blindtausch tragen beide Plätze kurz eine Spur 🔀 und die Meldung nennt, welche Karten getauscht wurden.',
+          'Nach einem Blindtausch tragen beide Plätze kurz eine Spur 🔀 und die Meldung nennt, welche Plätze getauscht wurden.',
           'In der letzten Runde laufen Kinobalken und alle sehen, wer noch einen Zug hat. Vor dem allerletzten Zug heißt es „Letzte Chance“.',
           'Am Partieende zählen die Punkte in den Pillen hoch, wer über das Ziel geht, bekommt „über 100!“ und dann fällt die Krone.',
         ],
