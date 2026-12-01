@@ -100,6 +100,14 @@ describe('Banner am Rundenende', () => {
     const long = (id: string) => (id === 'me' ? 'du' : `Wolfgang-Amadeus-${id}`);
     const out = bannerOf({ ...r, changes: { k: { n: 1, to: 'out' }, h: { n: 1, to: 'out' } } }, long, 'me');
     expect(out.plaques).toEqual(['🫧 2 Leute gehen unter']);
+    // Selbst mit anderen untergegangen: eine Plakette, damit das Banner bei Feuer höchstens zwei Zeilen hat
+    const withMe = { me: { n: 1, to: 'out' as const }, k: { n: 1, to: 'out' as const } };
+    expect(bannerOf({ ...r, changes: withMe }, nm, 'me').plaques).toEqual(['🫧 Du und Kalle gehen unter']);
+    const many = { ...withMe, h: { n: 1, to: 'out' as const }, t: life() };
+    expect(bannerOf({ ...r, changes: many }, nm, 'me').plaques).toEqual([
+      '🫧 Du und 2 andere gehen unter',
+      '💔 Trudi verliert ein Leben',
+    ]);
   });
 
   it('31 mit Stern in Gold, Gleichstand ohne Plakette', () => {

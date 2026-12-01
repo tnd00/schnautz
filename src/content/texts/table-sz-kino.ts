@@ -33,6 +33,8 @@ export const SZ_KINO = {
     life: (n: number): string => `💔 ${n === 2 ? 'Zwei Leben' : 'Ein Leben'} weg`,
     swim: '🛟 Du schwimmst jetzt',
     out: '🫧 Du gehst unter',
+    /** Untergang zusammen mit anderen, eine Plakette statt zwei */
+    outWith: (names: string): string => `🫧 Du und ${names} gehen unter`,
   },
   /** Gleiche Folgen anderer, zusammengefasst */
   others: {
@@ -45,6 +47,8 @@ export const SZ_KINO = {
   },
   /** Statt vieler Namen in einer Plakette */
   people: (n: number): string => `${n} Leute`,
+  /** Statt vieler Namen neben „Du“ */
+  othersN: (n: number): string => `${n} andere`,
   /** Rundenansage, klein: „Runde 3 · Elfi gibt, du fängst an“, Runde 1 stattdessen „Runde 1 · “ und das Ziel */
   round: (r: number, dealer: string, dMine: boolean, start: string, sMine: boolean): string =>
     `Runde ${r} · ${dealer} ${dMine ? 'gibst' : 'gibt'}, ${start} ${sMine ? 'fängst' : 'fängt'} an`,

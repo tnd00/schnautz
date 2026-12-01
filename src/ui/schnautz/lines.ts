@@ -74,8 +74,13 @@ export function bannerOf(r: SchnautzResult, nm: (id: string) => string, me: stri
   }
   const plaques: string[] = [];
   const own = r.changes[me];
-  if (own) plaques.push(own.to === 'life' ? K.mine.life(own.n) : K.mine[own.to]);
   const others = Object.keys(r.changes).filter((id) => id !== me);
+  const outs = others.filter((id) => r.changes[id].to === 'out');
+  // Selbst mit anderen untergegangen: eine Plakette, sonst passt das Banner bei Feuer in 360x640 nicht
+  if (own?.to === 'out' && outs.length) {
+    const n = names(outs);
+    plaques.push(K.mine.outWith(outs.length > 1 || n.length > 22 ? K.othersN(outs.length) : n));
+  } else if (own) plaques.push(own.to === 'life' ? K.mine.life(own.n) : K.mine[own.to]);
   // Namen nur, solange die Plakette eine Zeile bleibt (höchstens zwei, kurz), sonst die Zahl
   const group = (ids: string[], fn: (n: string, many: boolean) => string) => {
     const n = names(ids);
@@ -83,8 +88,8 @@ export function bannerOf(r: SchnautzResult, nm: (id: string) => string, me: stri
   };
   const to = (t: LifeChange['to'], n?: number) =>
     others.filter((id) => r.changes[id].to === t && (n == null || r.changes[id].n === n));
-  // Wer untergeht, steht immer mit Namen da
-  group(to('out'), K.others.out);
+  // Wer untergeht, steht immer mit Namen da (oder schon in der eigenen Plakette)
+  if (own?.to !== 'out') group(outs, K.others.out);
   const swim = to('swim');
   const lives = [to('life', 1), to('life', 2)];
   const kinds = [swim, ...lives].filter((g) => g.length).length;
