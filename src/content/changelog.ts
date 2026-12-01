@@ -10,6 +10,43 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    v: '2.11',
+    date: '2026-12-01',
+    title: 'Aufgedeckt!',
+    groups: [
+      {
+        h: 'Neu bei Schnautz',
+        items: [
+          'Nach dem Klopfen deckt der Tisch reihum ab dem Klopfer auf, jeder Platz zeigt seinen Wert. Die schwächste Hand bekommt 💔, ihr Leben fliegt weg und ein kurzes Banner sagt, was passiert ist. Antippen überspringt die Show.',
+          'Bei 31 und Feuer heben sich die drei Karten in die Mitte, mit Stern oder Flammen.',
+          'Wer schwimmt, bekommt 🛟 an die Kachel. Nach der Show steht an jedem Platz der Wert mit seiner Folge, auch nach dem Neuladen.',
+          'Jede Runde beginnt mit einer kleinen Ansage, wer gibt und wer anfängt.',
+          'Am Partieende versinkt, wer zuletzt untergeht, mit Blasen und Blub, dann fällt die Krone auf den Sieger.',
+          'Das Ergebnisblatt ist eine Rangliste mit verlorenen Leben, 31 und Feuer je Platz. Dazu gibt es neue Sprüche, etwa wenn mehrere gemeinsam verlieren oder der Klopfer erwischt wird.',
+        ],
+      },
+      {
+        h: 'Neu bei Shithead',
+        items: [
+          'Sind nur noch zwei übrig, heißt es „Finale!“ mit beiden Namen und kurzer Fanfare. Das gilt auch bei Durak.',
+          'Verbrennen und Bomben nennen, wie viele Karten weg sind.',
+          'Nach einem neuen Stapel sagt ein kleiner Hinweis, bis wann du noch 4er reinwerfen kannst.',
+          'Während ein Zug noch abläuft, zeigen Kacheln und Nachziehstapel den Stand davor, statt vorzugreifen.',
+          'Wer zum wiederholten Mal Shithead ist oder bei Cabo König wird, bekommt einen eigenen Spruch.',
+        ],
+      },
+      {
+        h: 'Besser',
+        items: [
+          'Ab 10 Handkarten bei Shithead und 15 bei Durak liegen gleiche Werte als Stapel aufeinander. Ein Tipp wählt die nächste Karte des Stapels.',
+          'Neue aufgenommene Klänge fürs Legen und Aufnehmen. Am iPhone kommt der Ton nach einem Tab-Wechsel wieder.',
+          'Im ruhigen Modus bleiben alle Meldungen sichtbar und Shithead zeigt jeden Schritt, nur ohne Flüge.',
+          'Am PC berühren sich bei Shithead Uhr und Pille nicht mehr.',
+        ],
+      },
+    ],
+  },
+  {
     v: '2.10',
     date: '2026-12-01',
     title: 'Großes Kino',
@@ -566,7 +603,7 @@ export const CHANGELOG: readonly Release[] = [
         h: 'Neu',
         items: [
           'Schnautz im Browser für zwei bis vier Leute. Tisch eröffnen, Link schicken, losspielen.',
-          'Bierdeckel als Leben, schwimmen nach dem letzten, Feuer mit drei Assen.',
+          'Leben zum Verlieren, schwimmen nach dem letzten, Feuer mit drei Assen.',
           'Geber bekommt auf Wunsch ein zweites Blatt, klopfen beendet die Runde.',
           'Chat am Tisch, Töne und Wiedereinstieg nach einem Verbindungsabbruch.',
         ],

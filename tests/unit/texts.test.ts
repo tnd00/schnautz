@@ -51,7 +51,7 @@ const RULES: readonly (readonly [string, RegExp])[] = [
   ['Doppelpunkt-Label', /(?:^|[.!?]\s+)[A-ZÄÖÜ][\wäöüß-]*(?: [\wäöüß-]+){0,2}:\s/],
   ['„Spieler“ statt „Leute“ oder „Person“', /[Ss]pieler/],
   ['„Host“ statt „Gastgeber“', /\bHosts?\b/],
-  ['„Bierdeckel“ statt „Leben“', /Bierdeckel/],
+  ['„Deckel“ oder „Bierdeckel“ statt „Leben“', /[Dd]eckel/],
   ['„Raum“ statt „Tisch“', /\bR[aä]ume?s?\b/],
 ];
 
@@ -155,7 +155,10 @@ const SAMPLES: { [K in LogKind]: readonly Omit<Extract<LogEntry, { k: K }>, 'n'>
     { k: 'result', reason: 'knock', by: null, changes: {}, tie: true, names: {} },
     { k: 'result', reason: 'quit', by: null, changes: { a: { n: 1, to: 'out' } }, tie: false, names: { a: 'Lena' } },
   ],
-  winner: [{ k: 'winner', p: 'a' }, { k: 'winner' }],
+  szend: [
+    { k: 'szend', p: 'a', down: ['b'] },
+    { k: 'szend', down: [] },
+  ],
   lobby: [{ k: 'lobby' }],
   abort: [
     { k: 'abort', p: 'a', game: 'shithead' },
@@ -185,9 +188,9 @@ const SAMPLES: { [K in LogKind]: readonly Omit<Extract<LogEntry, { k: K }>, 'n'>
     { k: 'shbomb', p: 'a', cards: ['H9', 'S9', 'C9', 'D9'], src: 'up', out: false },
   ],
   shburn: [
-    { k: 'shburn', p: 'a', four: true, cut: true },
-    { k: 'shburn', p: 'a', four: true, cut: false },
-    { k: 'shburn', p: 'a', four: false, cut: false },
+    { k: 'shburn', p: 'a', four: true, cut: true, cnt: 8 },
+    { k: 'shburn', p: 'a', four: true, cut: false, cnt: 4 },
+    { k: 'shburn', p: 'a', four: false, cut: false, cnt: 1 },
   ],
   shpickup: [
     { k: 'shpickup', p: 'a', cnt: 1 },
