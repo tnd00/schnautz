@@ -454,7 +454,9 @@ export type LogEntry = LogBase &
     | { k: 'dkbito'; cnt: number }
     | { k: 'dkpickup'; cnt: number }
     | { k: 'dkout'; place: number }
-    | { k: 'dkend'; hits?: Record<string, { q: number; name: string }> }
+    /** six (2.10): Durak mit Krawatte (1) oder Schulterklappen (2), nur mit 36 Karten, unbeantwortete Sechsen beim
+     * letzten Aufnehmen */
+    | { k: 'dkend'; hits?: Record<string, { q: number; name: string }>; six?: 1 | 2 }
     | { k: 'cbdeal'; r: number; start: string }
     | { k: 'cblook'; ids?: number[] }
     | { k: 'cbdraw'; from: 'deck' | 'pile'; c?: Card }

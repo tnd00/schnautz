@@ -149,7 +149,8 @@ export function dkTransferError(t: Table, pid: string, cards: Card[]): Reject | 
   const total = D.table.length + cards.length;
   if (total > DK_MAX_ATTACK) return rj('dk.room', { n: Math.max(0, DK_MAX_ATTACK - D.table.length) });
   const nd = dkNextTarget(t, pid);
-  if (nd === pid || dkCount(t, nd) < total) return rj('dk.nextShort', { p: nd });
+  // Wie viele Karten der Nächste hat, ist öffentlich (Fächer an der Kachel), der Text nennt Namen und Zahl
+  if (nd === pid || dkCount(t, nd) < total) return rj('dk.nextShort', { p: nd, n: dkCount(t, nd) });
   return null;
 }
 
@@ -423,6 +424,8 @@ function resolve(st: State, beaten: boolean, _rng?: Rng): void {
   const D = dk(st);
   const def = D.def;
   const cards = D.table.flatMap((p) => (p.d ? [p.a, p.d] : [p.a]));
+  // Krawatte und Schulterklappen (2.10): unbeantwortete Sechsen, die der Verteidiger aufnehmen muss
+  const sixes = beaten || D.size !== 36 ? 0 : D.table.filter((p) => !p.d && rankOf(p.a) === '6').length;
   if (beaten) {
     D.discard += cards.length;
     addLog(st, { k: 'dkbito', p: def, cnt: cards.length });
@@ -440,7 +443,8 @@ function resolve(st: State, beaten: boolean, _rng?: Rng): void {
   finish(st);
   const live = dkLiveIds(st);
   if (live.length <= 1) {
-    dkEnd(st, live[0] ?? null);
+    const durak = live[0] ?? null;
+    dkEnd(st, durak, durak === def && sixes ? (Math.min(2, sixes) as 1 | 2) : undefined);
     return;
   }
   // Geschlagen: Der Verteidiger greift als Nächstes an. Aufgenommen: Er setzt aus
@@ -485,7 +489,7 @@ function finish(st: State): void {
 }
 
 /** Partie vorbei: Bilanz, Krone, Narrenkappe, Tipps, dann Revanche. `dkend` steht vor allem, was danach kommt. */
-function dkEnd(st: State, durak: string | null): void {
+function dkEnd(st: State, durak: string | null, six?: 1 | 2): void {
   const D = dk(st);
   D.durak = durak;
   st.phase = 'over';
@@ -519,10 +523,12 @@ function dkEnd(st: State, durak: string | null): void {
   const bets = shSettleBets(st, durak);
   if (bets.length) st.result.bets = bets;
   const hits = Object.fromEntries(bets.filter((b) => b.ok).map((b) => [b.p, { q: b.q, name: names[b.p] ?? '' }]));
-  addLog(
-    st,
-    Object.keys(hits).length ? { k: 'dkend', p: durak ?? undefined, hits } : { k: 'dkend', p: durak ?? undefined },
-  );
+  addLog(st, {
+    k: 'dkend',
+    p: durak ?? undefined,
+    ...(Object.keys(hits).length ? { hits } : {}),
+    ...(six ? { six } : {}),
+  });
   settleDuel(st);
   offerRematch(st, durak ? [durak] : []);
 }

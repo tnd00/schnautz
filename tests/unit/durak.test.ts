@@ -305,7 +305,11 @@ describe('Durak: Weiterschieben', () => {
     D.def = 'p1';
     D.limit = 3;
     act(st, 'h', { type: 'dkattack', idx: [0, 1] });
-    expect(msgOf(act(st, 'p1', { type: 'dktransfer', idx: [0] }))).toBe('Der Nächste hat dafür zu wenige Karten.');
+    // Name und Kartenzahl des Nächsten, beides ist am Tisch ohnehin zu sehen
+    const r = act(st, 'p1', { type: 'dktransfer', idx: [0] });
+    expect(r).toEqual({ e: 'dk.nextShort', a: { p: 'p2', n: 2 } });
+    expect(msgOf(r, st)).toBe('P2 hat nur 2 Karten.');
+    expect(msgOf(r, st, 'p2')).toBe('Der Nächste hat dafür zu wenige Karten.');
   });
 });
 
@@ -602,5 +606,76 @@ describe('Durak: Karten statt Indizes', () => {
     expect(D.table.map((p) => p.d)).toEqual(['S9', 'C10']);
     expect(D.P.p1).toContain('HA');
     expect(msgOf(act(st, 'h', { type: 'dkattack', idx: [0], cards: ['S7'] }))).toBe('Die Karte ist nicht mehr da.');
+  });
+});
+
+describe('Durak: Krawatte und Schulterklappen', () => {
+  /** Zwei Leute, h greift p1 mit `att` an, p1 kann nur `def` schlagen und nimmt dann auf */
+  function last(att: Card[], p1: Card[], size = 36): { st: State; D: DkState } {
+    const { st, D } = table(2, 41);
+    D.size = size;
+    D.trump = 'H6';
+    D.deck = [];
+    D.P.h = att;
+    D.P.p1 = p1;
+    D.discard = size - att.length - p1.length;
+    D.att = 'h';
+    D.def = 'p1';
+    D.limit = att.length;
+    return { st, D };
+  }
+  const end = (st: State) => st.log.find((e) => e.k === 'dkend');
+
+  it('eine unbeantwortete Sechs beim letzten Aufnehmen ist die Krawatte', () => {
+    const { st, D } = last(['C6'], ['D7', 'D8']);
+    act(st, 'h', { type: 'dkattack', idx: [0] });
+    act(st, 'p1', { type: 'dktake' });
+    expect(D.durak).toBe('p1');
+    expect(end(st)).toMatchObject({ k: 'dkend', p: 'p1', six: 1 });
+  });
+
+  it('zwei sind Schulterklappen, mehr als zwei bleiben zwei', () => {
+    const two = last(['C6', 'S6'], ['D7', 'D8']);
+    act(two.st, 'h', { type: 'dkattack', idx: [0, 1] });
+    act(two.st, 'p1', { type: 'dktake' });
+    expect(end(two.st)).toMatchObject({ six: 2 });
+    const three = last(['C6', 'S6', 'D6'], ['C7', 'C8', 'S7']);
+    act(three.st, 'h', { type: 'dkattack', idx: [0, 1, 2] });
+    act(three.st, 'p1', { type: 'dktake' });
+    expect(end(three.st)).toMatchObject({ six: 2 });
+  });
+
+  it('geschlagene Sechsen zählen nicht', () => {
+    const { st, D } = last(['C6', 'S6'], ['C9', 'D8']);
+    act(st, 'h', { type: 'dkattack', idx: [0, 1] });
+    act(st, 'p1', { type: 'dkdefend', a: 0, i: D.P.p1.indexOf('C9') });
+    act(st, 'p1', { type: 'dktake' });
+    expect(D.durak).toBe('p1');
+    expect(end(st)).toMatchObject({ six: 1 });
+  });
+
+  it('nicht mit 52 Karten', () => {
+    const { st } = last(['C6'], ['D7', 'D8'], 52);
+    act(st, 'h', { type: 'dkattack', idx: [0] });
+    act(st, 'p1', { type: 'dktake' });
+    expect(end(st)).toMatchObject({ p: 'p1' });
+    expect(end(st)).not.toHaveProperty('six');
+  });
+
+  it('nicht ohne Aufnehmen, auch wenn der letzte Angriff Sechsen hatte', () => {
+    const { st, D } = table(3, 42);
+    D.trump = 'H6';
+    D.deck = [];
+    D.P.h = ['C6'];
+    D.P.p1 = ['C7'];
+    D.P.p2 = ['S6', 'S9'];
+    D.discard = 36 - 4;
+    D.att = 'h';
+    D.def = 'p1';
+    D.limit = 1;
+    act(st, 'h', { type: 'dkattack', idx: [0] });
+    act(st, 'p1', { type: 'dkdefend', a: 0, i: 0 });
+    expect(D.durak).toBe('p2');
+    expect(end(st)).not.toHaveProperty('six');
   });
 });

@@ -203,7 +203,7 @@ const SAMPLES: { [K in LogKind]: readonly Sample<K>[] } = {
     { k: 'dkpickup', p: 'a', cnt: 9 },
   ],
   dkout: [{ k: 'dkout', p: 'a', place: 2 }],
-  dkend: [{ k: 'dkend', p: 'a' }, { k: 'dkend' }],
+  dkend: [{ k: 'dkend', p: 'a' }, { k: 'dkend' }, { k: 'dkend', p: 'a', six: 1 }, { k: 'dkend', p: 'b', six: 2 }],
   cbdeal: [
     { k: 'cbdeal', r: 1, start: 'a' },
     { k: 'cbdeal', r: 2, start: 'b' },

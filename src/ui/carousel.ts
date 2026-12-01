@@ -5,6 +5,7 @@
  * schnappt es zurück zur Person am Zug.
  * Jeder Gegner steht genau einmal im DOM, damit Flugkarten, Sprechblasen und Tests ihn weiter finden.
  */
+import { unreachable } from '../game/games';
 import type { View } from '../game/types';
 import { App } from './app';
 import { $, isMobile } from './dom';
@@ -43,10 +44,23 @@ export const CAR_GLIDE_MS = SLIDE_MS;
 /** So lange ohne Bewegung am Trackpad gilt als losgelassen. */
 const WHEEL_IDLE_MS = 700;
 
-const actorOf = (v: View): string | null =>
-  v.phase === 'choose' ? dealerId(v) : v.phase === 'play' ? turnId(v) : null;
+function actorOf(v: View): string | null {
+  switch (v.game) {
+    case 'durak':
+      // Kino P7: Der Verteidiger steht in der Mitte, auch wenn ich angreife. Verteidige ich selbst, der Angreifer
+      if (v.phase !== 'play' || !v.dk) return null;
+      return v.dk.def !== App.me ? v.dk.def : v.dk.att;
+    case 'schnautz':
+    case 'shithead':
+    case 'cabo':
+      return v.phase === 'choose' ? dealerId(v) : v.phase === 'play' ? turnId(v) : null;
+    default:
+      return unreachable(v.game);
+  }
+}
 
-const actorFor = (v: View): string | null => (CAR.who ?? actorOf)(v);
+/** Durak entscheidet das Karussell selbst (Verteidiger), die anderen Spiele über ihre Spec (`CAR.who`) */
+const actorFor = (v: View): string | null => (v.game === 'durak' ? actorOf(v) : (CAR.who ?? actorOf)(v));
 
 /**
  * Schmaler darf eine Kachel am PC nicht werden, sonst ragen ihre Tischkarten in die Nachbarn (1024x768 zu acht, Restbefund

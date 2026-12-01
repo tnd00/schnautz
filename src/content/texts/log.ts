@@ -394,7 +394,11 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
   dkend: (t, e) => [
     'big',
     e.p
-      ? LOSER_MARK.durak + ' ' + t.who(e.p, e.name) + t.vb(e.p, ' bist der Durak!', ' ist der Durak!')
+      ? LOSER_MARK.durak +
+        ' ' +
+        t.who(e.p, e.name) +
+        t.vb(e.p, ' bist der Durak', ' ist der Durak') +
+        (e.six === 2 ? ' mit Schulterklappen!' : e.six === 1 ? ' mit Krawatte!' : '!')
       : '🤝 Unentschieden! Die Letzten sind gleichzeitig fertig geworden. Diesmal gibt es keinen Durak.',
   ],
 

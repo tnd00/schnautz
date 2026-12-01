@@ -6,7 +6,7 @@
 import { type DataConnection, Peer } from 'peerjs';
 import { hostAutoNext, nextFor, stopAutoNext } from './autonext';
 import { botChatter, botTick, fastOn } from './bots';
-import { clockFor, hostClock, resetClock } from './clock';
+import { clockFor, hostClock, noteMemo, resetClock } from './clock';
 import { act, soundOk } from '../game/actions';
 import { EMOTE_HOST_WINDOW_MS, REMATCH_ANN_MS, SH_WIN_MS, TOSS_HOST_WINDOW_MS } from '../game/constants';
 import { checkReady, quitPlayer } from '../game/flow';
@@ -94,6 +94,10 @@ export const H = {
    * zweiter Tab, der noch auf den Tischcode wartet, keine eigene Kopie weiterspielt (Wartebildschirm).
    */
   live: false,
+  /** Cabo (2.10): Bis dahin warten KI und Uhr nach dem Ansehen eines Menschen (Merkpause, src/net/clock.ts) */
+  memoUntil: 0,
+  /** Cabo (2.10): Bis dahin läuft die Zählshow, die KI meldet sich erst danach bereit (src/net/autonext.ts) */
+  showUntil: 0,
 };
 
 function info(conn: DataConnection): ConnInfo {
@@ -640,7 +644,9 @@ export function hostCommit(): void {
   const win = st.game === 'shithead' ? st.sh?.win : null;
   // Startet mit einer Revanche-Forderung gleich die neue Partie, steht die Uhr bis die Ansage durch ist
   const rematchAnn = fresh.some((e) => e.k === 'rematch') ? REMATCH_ANN_MS : 0;
-  hostClock(st, Math.max(seqMsOf(fresh), win?.lock ? num(win.until) - Date.now() : 0) + rematchAnn);
+  // Cabo: Nach dem Ansehen eines Menschen steht die Uhr für die Merkpause (src/game/cabo-show.ts)
+  const memo = noteMemo(st, fresh);
+  hostClock(st, Math.max(seqMsOf(fresh), win?.lock ? num(win.until) - Date.now() : 0, memo) + rematchAnn);
   botChatter();
   hostSave();
   H.conns.forEach((conn, pid) => hostSend(conn, { t: 'state', s: hostView(st, pid) }));

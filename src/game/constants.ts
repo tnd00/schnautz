@@ -82,6 +82,8 @@ export const CB_RESET_AT = 100;
 export const CB_RESET_TO = 50;
 /** So lange sieht man eine Karte, die man sich angesehen hat */
 export const CB_REVEAL_MS = 3500;
+/** Merkpause (2.10): Nach dem eigenen Ansehen oder Spionieren eines Menschen warten KI und Uhr so lange */
+export const CB_MEMO_MS = 2000;
 /** Durak: so viele Karten auf der Hand, höchstens so viele Angriffskarten, ab so vielen Leuten das volle Deck */
 export const DK_HAND = 6;
 export const DK_MAX_ATTACK = 6;

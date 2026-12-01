@@ -3,6 +3,7 @@
  * alle bereit sind, beim Vorspulen gleich nach den Meldungen. Am Ende der Partie nicht, dann wartet das Ergebnisfenster.
  */
 import { act } from '../game/actions';
+import { cbShowMs } from '../game/cabo-show';
 import { AUTO_NEXT_MS } from '../game/constants';
 import type { LogEntry, State, View } from '../game/types';
 import { App } from '../ui/app';
@@ -21,20 +22,22 @@ const NEXT = { key: '', at: 0, t: null as Timer | null };
 export function stopAutoNext(): void {
   if (NEXT.t) clearTimeout(NEXT.t);
   Object.assign(NEXT, { key: '', at: 0, t: null });
+  H.showUntil = 0;
 }
 
 /**
  * Wie lange der Gastgeber nach diesem Schub noch Meldungen zeigt. Läuft eine Zeremonie, zählt sie mit,
  * damit der Countdown nie in die Show fällt.
  */
-function pauseOf(st: State, fresh: LogEntry[]): number {
+function pauseOf(st: State, fresh: LogEntry[], show: number): number {
   const seq = seqMsOf(fresh);
-  return Math.max(seq + annLeft() + 400, revealDelayOf(st.game, fresh, seq));
+  return Math.max(seq + annLeft() + 400, show + revealDelayOf(st.game, fresh, seq));
 }
 
 /**
  * Nach jeder Änderung: Steht eine Schnautz- oder Cabo-Runde am Ende, läuft der Countdown zur nächsten. Er beginnt
- * erst, wenn die Meldungen zur Runde durch sind. Gibt true zurück, wenn gerade ein neuer Countdown beginnt.
+ * erst, wenn die Meldungen zur Runde und bei Cabo die Zählshow durch sind. Gibt true zurück, wenn gerade ein neuer
+ * Countdown beginnt.
  */
 export function hostAutoNext(st: State, fresh: LogEntry[]): boolean {
   if ((st.game !== 'schnautz' && st.game !== 'cabo') || st.phase !== 'end') {
@@ -45,10 +48,14 @@ export function hostAutoNext(st: State, fresh: LogEntry[]): boolean {
   if (key === NEXT.key) return false;
   stopAutoNext();
   NEXT.key = key;
+  // Cabo: Der Countdown beginnt erst nach der Zählshow, Gäste rechnen dieselbe Dauer (src/game/cabo-show.ts)
+  const ffwd = ffwdInLog(st.log);
+  const show = cbShowMs(fresh, st.result, ffwd);
+  H.showUntil = Date.now() + show;
   // Beim Vorspulen geht es nach den Meldungen gleich weiter, ohne Blatt und ohne Countdown
-  NEXT.at = ffwdInLog(st.log)
-    ? Date.now() + pauseOf(st, fresh)
-    : Date.now() + Math.max(LEAD_MS, pauseOf(st, fresh)) + AUTO_NEXT_MS;
+  NEXT.at = ffwd
+    ? Date.now() + pauseOf(st, fresh, show)
+    : Date.now() + Math.max(LEAD_MS, pauseOf(st, fresh, show)) + AUTO_NEXT_MS;
   NEXT.t = setTimeout(() => {
     NEXT.t = null;
     const s = H.st;

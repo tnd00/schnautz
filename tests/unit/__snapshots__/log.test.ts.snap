@@ -575,6 +575,18 @@ exports[`Verlauf aus dem Textkatalog > rendert jede Logart wortgleich zur Fassun
     "",
     "<b>Lena</b> schlägt <span class="cs r">♥7</span> mit <span class="cs r">♥9</span>.",
   ],
+  "dkend {"k":"dkend","p":"a","six":1} aus Sicht von a (shithead)": [
+    "big",
+    "🤡 <b>Du</b> bist der Durak mit Krawatte!",
+  ],
+  "dkend {"k":"dkend","p":"a","six":1} aus Sicht von b (shithead)": [
+    "big",
+    "🤡 <b>Lena</b> ist der Durak mit Krawatte!",
+  ],
+  "dkend {"k":"dkend","p":"a","six":1} aus Sicht von o (shithead)": [
+    "big",
+    "🤡 <b>Lena</b> ist der Durak mit Krawatte!",
+  ],
   "dkend {"k":"dkend","p":"a"} aus Sicht von a (shithead)": [
     "big",
     "🤡 <b>Du</b> bist der Durak!",
@@ -586,6 +598,18 @@ exports[`Verlauf aus dem Textkatalog > rendert jede Logart wortgleich zur Fassun
   "dkend {"k":"dkend","p":"a"} aus Sicht von o (shithead)": [
     "big",
     "🤡 <b>Lena</b> ist der Durak!",
+  ],
+  "dkend {"k":"dkend","p":"b","six":2} aus Sicht von a (shithead)": [
+    "big",
+    "🤡 <b>Tom &amp; Jo</b> ist der Durak mit Schulterklappen!",
+  ],
+  "dkend {"k":"dkend","p":"b","six":2} aus Sicht von b (shithead)": [
+    "big",
+    "🤡 <b>Du</b> bist der Durak mit Schulterklappen!",
+  ],
+  "dkend {"k":"dkend","p":"b","six":2} aus Sicht von o (shithead)": [
+    "big",
+    "🤡 <b>Tom &amp; Jo</b> ist der Durak mit Schulterklappen!",
   ],
   "dkend {"k":"dkend"} aus Sicht von a (shithead)": [
     "big",

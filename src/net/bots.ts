@@ -12,6 +12,7 @@ import { handValue } from '../game/schnautz';
 import { addLog, pIdx } from '../game/state';
 import type { Action, Card, LogEntry, Player, State, TossItem } from '../game/types';
 import { viewFor } from '../game/view';
+import { cbShowMs } from '../game/cabo-show';
 import { gateAct, H, hostCommit } from './host';
 import { tableQuiet } from './rate';
 import { App } from '../ui/app';
@@ -296,7 +297,8 @@ function thinkTime(st: State, who: Player, a: Action, watch = true): number {
   let d: number;
   switch (a.type) {
     case 'ready':
-      return Math.max(4000 + r * 1500, App.holdUntil - Date.now() + 3500);
+      // Cabo: erst nach der Zählshow, sonst begänne die nächste Runde mitten im Aufdecken
+      return Math.max(4000 + r * 1500, App.holdUntil - Date.now() + 3500, H.showUntil - Date.now() + 1500);
     case 'shswap':
       return 450 + r * 350 + (ANN.busy ? 700 : 0);
     case 'shready':
@@ -462,7 +464,8 @@ export function botTick(): void {
       }
       hostCommit();
     },
-    thinkTime(st, who, a0),
+    // Cabo-Merkpause: Nach dem Ansehen eines Menschen wartet die KI erst ab (src/net/clock.ts)
+    thinkTime(st, who, a0) + Math.max(0, H.memoUntil - Date.now()),
   );
 }
 
@@ -537,7 +540,12 @@ export function botChatter(): void {
     return bs.length ? bs[Math.floor(Math.random() * bs.length)] : null;
   };
   // Am Partieende reagiert die KI erst, wenn die Zeremonie den Shithead, Durak oder Cabo-König enthüllt hat
-  const endWait = revealDelayOf(st.game, fresh, seqMsOf(fresh));
+  // Cabo: erst nach der Zählshow (src/game/cabo-show.ts), am Partieende rechnet revealDelayOf sie samt Anlauf mit
+  const ffwd = ffwdInLog(st.log);
+  const endWait = Math.max(
+    revealDelayOf(st.game, fresh, seqMsOf(fresh), { ffwd, result: st.result }),
+    cbShowMs(fresh, st.result, ffwd),
+  );
   // Durak: Letzter Angriff, Rausgehen und Ende kommen zusammen. Dann gehört die Bühne dem Ende,
   // Sprüche wie "Wer bleibt übrig?" passen nicht mehr, auch nicht bei Unentschieden
   const dkOver = fresh.some((e) => e.k === 'dkend');

@@ -7,9 +7,10 @@
  */
 import { botDecide } from '../bots/index';
 import { act, fallbackMove } from '../game/actions';
+import { cbMemoMs } from '../game/cabo-show';
 import { clockTurn, countTimeout, noteTimeout } from '../game/clock';
 import { pIdx } from '../game/state';
-import type { State, View } from '../game/types';
+import type { LogEntry, State, View } from '../game/types';
 import { viewFor } from '../game/view';
 import { App } from '../ui/app';
 import type { Timer } from '../ui/dom';
@@ -29,6 +30,16 @@ export const CLOCK = {
 export function resetClock(): void {
   if (CLOCK.t) clearTimeout(CLOCK.t);
   Object.assign(CLOCK, { key: '', until: 0, total: 0, extra: 0, ids: [], t: null });
+}
+
+/**
+ * Cabo-Merkpause (2.10): Nach jeder Änderung beim Host, vor `hostClock`, die Merkpause dieses Schubs vormerken
+ * (`cbMemoMs`, `H.memoUntil`). Gibt die Restzeit zurück, die KI-Taktung (src/net/bots.ts) wartet sie ebenso ab.
+ */
+export function noteMemo(st: State, fresh: readonly LogEntry[]): number {
+  const ms = cbMemoMs(st, fresh);
+  if (ms) H.memoUntil = Math.max(H.memoUntil, Date.now() + ms);
+  return Math.max(0, H.memoUntil - Date.now());
 }
 
 /** Nach jeder Änderung: neuer Zug, neue Uhr. `pauseMs`: so lange laufen noch Animation oder Sperre. */
