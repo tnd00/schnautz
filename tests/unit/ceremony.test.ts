@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { cbShowPlan } from '../../src/game/cabo-show';
 import { GAMES } from '../../src/game/games';
-import type { GameKind, LogEntry } from '../../src/game/types';
+import type { CaboResult, Card, GameKind, LogEntry } from '../../src/game/types';
 import {
+  CB_RUN_MS,
   decisivePlay,
+  dkSlowMs,
   planOf,
   revealDelayOf,
   slowExtraMs,
@@ -57,7 +60,7 @@ describe('Drehbuch je Spiel (planOf)', () => {
       return p.kind === 'none' ? null : [p.mark, p.endKind, p.doneKind, p.sfx, p.what];
     };
     expect(look('shithead')).toEqual(['💩', 'shend', 'shdone', 'trombone', 'Shithead']);
-    expect(look('durak')).toEqual(['🤡', 'dkend', 'dkout', 'trombone', 'Durak']);
+    expect(look('durak')).toEqual(['🤡', 'dkend', 'dkout', 'bells', 'Durak']);
     expect(look('cabo')).toEqual(['👑', 'cbend', null, 'crown', 'Cabo-König']);
     expect(look('schnautz')).toBeNull();
   });
@@ -81,7 +84,7 @@ describe('Wartezeit bis zur Enthüllung (revealDelayOf)', () => {
     expect(revealDelayOf('shithead', late, 1000)).toBe(1000 + slow + 2240 + 1940);
   });
 
-  it('rechnet bei Durak und Cabo mit denselben Zeiten ohne Zeitlupe', () => {
+  it('rechnet bei Durak und Cabo ohne Zeitlupe und ohne Zählshow mit denselben Zeiten', () => {
     const dk = [e({ k: 'dkout', p: 'b', place: 2 }, 1), e({ k: 'dkend', p: 'c' }, 2)];
     const cb = [e({ k: 'cbround', scores: {}, caller: null, ok: null, kami: null }, 1), e({ k: 'cbend', p: 'c' }, 2)];
     expect(revealDelayOf('durak', dk, 0)).toBe(ZER_SHDONE_MS + 840);
@@ -118,5 +121,70 @@ describe('Wartezeit bis zur Enthüllung (revealDelayOf)', () => {
     expect(revealDelayOf('cabo', sh, 0)).toBe(0);
     expect(revealDelayOf('schnautz', sh, 0)).toBe(0);
     expect(revealDelayOf('schnautz', [e({ k: 'winner', p: 'a' }, 1)], 0)).toBe(0);
+  });
+});
+
+describe('Zeitlupe und Zählshow vor der Enthüllung (2.10)', () => {
+  const dkEnd = (k: 'dkbito' | 'dkpickup', cnt: number, durak: string | null = 'c') => [
+    e({ k: 'dkdefend', p: 'b', a: 'S9', d: 'SK' }, 1),
+    e({ k, p: 'b', cnt }, 2),
+    e({ k: 'dkout', p: 'b', place: 2 }, 3),
+    e({ k: 'dkend', p: durak ?? undefined }, 4),
+  ];
+
+  it('Durak: Die Karten des letzten Angriffs fliegen in Zeitlupe, die Enthüllung wartet darauf', () => {
+    const lead = ZER_SHDONE_MS + 840;
+    // Vier Karten zum Bito-Stapel: 80 ms Vorlauf, 40 ms Abstand, 520 ms Flug, dazu die Zeitlupe
+    const slow = 80 + 3 * 40 + 520 + ZER_SLOW_FLIGHT_MS;
+    expect(dkSlowMs(dkEnd('dkbito', 4), false)).toBe(slow);
+    expect(revealDelayOf('durak', dkEnd('dkbito', 4), 0)).toBe(slow + lead);
+    // Ab sechs Karten fliegt das Aufnehmen als ein Packen mit 6 ms Abstand
+    expect(dkSlowMs(dkEnd('dkpickup', 8), false)).toBe(80 + 7 * 6 + 520 + ZER_SLOW_FLIGHT_MS);
+    // „Zeit um!“ läuft neben der Zeitlupe, gewartet wird auf das Längere
+    const late = [e({ k: 'timeout', p: 'b' }, 0), ...dkEnd('dkbito', 4)];
+    expect(revealDelayOf('durak', late, 0)).toBe(Math.max(slow, 2240) + lead);
+  });
+
+  it('Durak: keine Zeitlupe beim Vorspulen und beim Unentschieden', () => {
+    expect(dkSlowMs(dkEnd('dkbito', 4), true)).toBe(0);
+    expect(revealDelayOf('durak', dkEnd('dkbito', 4), 0, { ffwd: true })).toBe(ZER_SHDONE_MS + 840);
+    expect(dkSlowMs(dkEnd('dkbito', 4, null), false)).toBe(0);
+    // Ohne Ende im Schub gibt es auch keine Zeitlupe
+    expect(dkSlowMs(dkEnd('dkbito', 4).slice(0, 3), false)).toBe(0);
+  });
+
+  const result = (o: Partial<CaboResult> = {}): CaboResult => ({
+    reason: 'cabo',
+    sums: { a: 3, b: 12, c: 20, d: 30 },
+    scores: { a: 0, b: 12, c: 20, d: 30 },
+    totals: { a: 40, b: 70, c: 90, d: 104 },
+    caller: 'a',
+    ok: true,
+    kami: null,
+    resets: [],
+    hands: Object.fromEntries(['a', 'b', 'c', 'd'].map((id) => [id, Array<Card>(4).fill('H5')])),
+    names: {},
+    ...o,
+  });
+  const cb = [e({ k: 'cbround', scores: {}, caller: 'a', ok: true, kami: null }, 1), e({ k: 'cbend', p: 'a' }, 2)];
+
+  it('Cabo: Die Krone fällt nach Zählshow und Anlauf, Gast und Gastgeber rechnen dieselbe Show', () => {
+    const r = result();
+    const show = cbShowPlan(r, false).ms;
+    expect(show).toBeGreaterThan(0);
+    expect(revealDelayOf('cabo', cb, 0, { result: r })).toBe(show + CB_RUN_MS + 300);
+    // Nach JSON (wie beim Gast) dieselbe Zahl
+    const json = JSON.parse(JSON.stringify(r)) as CaboResult;
+    expect(revealDelayOf('cabo', cb, 0, { result: json })).toBe(revealDelayOf('cabo', cb, 0, { result: r }));
+    // Läuft „Zeit um!“ länger als die Show, zählt das Längere
+    const late = [e({ k: 'timeout', p: 'b' }, 0), ...cb];
+    expect(revealDelayOf('cabo', late, 0, { result: r })).toBe(show + CB_RUN_MS + 300);
+  });
+
+  it('Cabo: Beim Vorspulen gibt es weder Show noch Anlauf, ohne Ende im Schub keine Wartezeit', () => {
+    const r = result();
+    expect(revealDelayOf('cabo', cb, 0, { result: r, ffwd: true })).toBe(ZER_SHDONE_MS + 840);
+    expect(revealDelayOf('cabo', cb, 0)).toBe(ZER_SHDONE_MS + 840);
+    expect(revealDelayOf('cabo', cb.slice(0, 1), 0, { result: r })).toBe(0);
   });
 });

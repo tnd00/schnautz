@@ -1,10 +1,13 @@
 /*
  * Drehbuch der Zeremonie am Partieende, ohne DOM, damit Node-Tests und die KI beim Host es nutzen können.
- * Bei Shithead fliegt die letzte Karte in Zeitlupe, danach steht kurz die Fertig-Meldung, dann kommt die Enthüllung.
- * Aussehen, Klang und Sprüche je Spiel stehen in `planOf`, die Wartezeit der KI in `revealDelayOf`.
+ * Bei Shithead fliegt die letzte Karte in Zeitlupe, bei Durak die Karten des letzten Angriffs, danach steht kurz die
+ * Fertig-Meldung, dann kommt die Enthüllung. Bei Cabo kommt erst die Zählshow, dann zählen die Gesamtstände hoch
+ * (Anlauf), dann fällt die Krone. Aussehen, Klang und Sprüche je Spiel stehen in `planOf`, die Wartezeit der KI in
+ * `revealDelayOf`.
  */
+import { cbShowMs } from '../game/cabo-show';
 import { LOSER_NAME, unreachable } from '../game/games';
-import type { Card, GameKind, LogEntry, View } from '../game/types';
+import type { Card, GameKind, LogEntry, Result, View } from '../game/types';
 import type { PaletteName } from './look';
 
 /** Zusätzliche Flugzeit der entscheidenden Karte in Zeitlupe */
@@ -15,6 +18,13 @@ export const SEQ_CARD_GAP_MS = 110;
 export const ZER_SHDONE_MS = 1100;
 /** So lange läuft die Enthüllung */
 export const ZER_REVEAL_MS = 3800;
+/** Cabo: Anlauf vor der Krönung, die Gesamtstände zählen so lange hoch und stehen dann kurz */
+export const CB_CLIMB_MS = 900;
+export const CB_RUN_MS = CB_CLIMB_MS + 500;
+/** Vom Ende einer Wartezeit bis die Meldung der Enthüllung steht (annClose, 240 ms, plus Einblenden) */
+const ANN_IN_MS = 300;
+/** Durak: So fliegen die Karten am Ende eines Angriffs (src/ui/durak/flights.ts, dort dieselben Zahlen) */
+const DK_FLY = { lead: 80, dur: 520, gap: 40, pack: 6 } as const;
 
 /** Logart, mit der eine Partie samt Zeremonie endet */
 export type EndKind = 'shend' | 'dkend' | 'cbend';
@@ -34,14 +44,12 @@ export interface Stage {
   tone: 'brown' | 'red' | 'gold';
   /** Farben des Konfettis, je Look aus paletteOf (src/ui/look.ts) */
   palette: PaletteName;
-  /** Posaune bei Schande, Fanfare bei Krönung */
-  sfx: 'trombone' | 'crown';
+  /** Posaune bei Schande, Narrenschellen beim Durak, Fanfare bei Krönung */
+  sfx: 'trombone' | 'bells' | 'crown';
   /** Spruchtöpfe, `stays` wenn der Cabo-König die Krone verteidigt */
   taunts: { self: string; other: string; stays?: string };
   /** Wie oft diese Person den Titel schon hat */
   count: (v: View, pid: string) => number;
-  /** Zug für die Zeitlupe, heute nur Shithead */
-  slow: (fresh: readonly LogEntry[]) => PlayEntry | null;
   /** So lange nach dem Ablauf (und einer Zeitlupe) beginnt ungefähr die Enthüllung */
   leadMs: number;
 }
@@ -77,7 +85,18 @@ export function decisivePlay(fresh: readonly LogEntry[]): PlayEntry | null {
 export const slowExtraMs = (e: { cards?: Card[] }): number =>
   ZER_SLOW_FLIGHT_MS + Math.max(0, (e.cards?.length ?? 1) - 1) * SEQ_CARD_GAP_MS;
 
-const noSlow = (): null => null;
+/**
+ * Durak (Punkt 13): Endet die Partie mit einem Durak, fliegen die Karten des letzten Angriffs in Zeitlupe zum
+ * Bito-Stapel oder zu dem, der aufnimmt. So lange dauert es, bis die letzte gelandet ist. 0 beim Vorspulen.
+ */
+export function dkSlowMs(fresh: readonly LogEntry[], ffwd: boolean): number {
+  if (ffwd || !fresh.some((e) => e.k === 'dkend' && e.p)) return 0;
+  const end = fresh.find((e) => e.k === 'dkbito' || e.k === 'dkpickup');
+  if (!end) return 0;
+  const n = Math.max(1, num(end.cnt));
+  const gap = end.k === 'dkpickup' && n >= 6 ? DK_FLY.pack : DK_FLY.gap;
+  return DK_FLY.lead + (n - 1) * gap + DK_FLY.dur + ZER_SLOW_FLIGHT_MS;
+}
 
 /** Fertig-Meldung, kurze Pause und Anlauf der Bühne bis zur Enthüllung */
 const DONE_LEAD_MS = ZER_SHDONE_MS + 240 + 600;
@@ -99,7 +118,6 @@ export function planOf(game: GameKind): CeremonyPlan {
         sfx: 'trombone',
         taunts: { self: 'shLoserSelf', other: 'shLoserOther' },
         count: (v, id) => num(seat(v, id)?.shc),
-        slow: decisivePlay,
         leadMs: DONE_LEAD_MS,
       };
     case 'durak':
@@ -111,10 +129,9 @@ export function planOf(game: GameKind): CeremonyPlan {
         what: LOSER_NAME.durak,
         tone: 'red',
         palette: 'jester',
-        sfx: 'trombone',
+        sfx: 'bells',
         taunts: { self: 'dkLoserSelf', other: 'dkLoserOther' },
         count: (v, id) => num(seat(v, id)?.dkc),
-        slow: noSlow,
         // Wer zuletzt rausgeht, steht wie bei Shithead kurz als Fertig-Meldung da
         leadMs: DONE_LEAD_MS,
       };
@@ -130,8 +147,7 @@ export function planOf(game: GameKind): CeremonyPlan {
         sfx: 'crown',
         taunts: { self: 'cbKingSelf', other: 'cbKingOther', stays: 'cbKingStays' },
         count: (v, id) => num(seat(v, id)?.stats?.cabo?.wins),
-        slow: noSlow,
-        // Vor der Krönung steht die Rundenmeldung (1600 ms plus Pause), das trifft ungefähr dieselbe Zeit
+        // Ohne Zählshow (Vorspulen) steht vor der Krönung die Rundenmeldung (1600 ms plus Pause)
         leadMs: DONE_LEAD_MS,
       };
     case 'schnautz':
@@ -142,15 +158,36 @@ export function planOf(game: GameKind): CeremonyPlan {
   }
 }
 
+/** Was der Gastgeber zusätzlich weiß: Vorspulen (`ffwdInLog`) und das Ergebnis für die Cabo-Zählshow */
+export interface RevealCtx {
+  ffwd?: boolean;
+  result?: Result | null;
+}
+
 /**
  * Ab wann ungefähr die Enthüllung läuft, 0 ohne Partieende dieses Spiels im Schub. Ohne View, weil der Gastgeber
  * mit State rechnet. Die KI wartet so lange mit Sprüchen, Würfen und Klängen, der Countdown zur nächsten Runde
- * ebenso. `seqMs` ist die Dauer des Shithead-Ablaufs, nur dann gibt es eine Zeitlupe.
+ * ebenso. `seqMs` ist die Dauer des Shithead-Ablauf. Shithead hat darin seine Zeitlupe, Durak die Zeitlupe des
+ * letzten Angriffs (läuft neben „Zeit um!“), Cabo die Zählshow samt Anlauf.
  */
-export function revealDelayOf(game: GameKind, entries: readonly LogEntry[], seqMs: number): number {
+export function revealDelayOf(game: GameKind, entries: readonly LogEntry[], seqMs: number, o: RevealCtx = {}): number {
   const plan = planOf(game);
   if (plan.kind === 'none' || !entries.some((e) => e.k === plan.endKind)) return 0;
-  const d = seqMs > 0 ? plan.slow(entries) : null;
   const late = entries.some((e) => e.k === 'timeout') ? TIMEOUT_LEAD_MS : 0;
-  return seqMs + (d ? slowExtraMs(d) : 0) + late + plan.leadMs;
+  const ffwd = !!o.ffwd;
+  switch (plan.endKind) {
+    case 'shend': {
+      const d = seqMs > 0 ? decisivePlay(entries) : null;
+      return seqMs + (d ? slowExtraMs(d) : 0) + late + plan.leadMs;
+    }
+    case 'dkend':
+      return seqMs + Math.max(late, dkSlowMs(entries, ffwd)) + plan.leadMs;
+    case 'cbend': {
+      const show = cbShowMs(entries, o.result, ffwd);
+      if (!show) return seqMs + late + plan.leadMs;
+      return seqMs + Math.max(late, show) + CB_RUN_MS + ANN_IN_MS;
+    }
+    default:
+      return unreachable(plan.endKind);
+  }
 }

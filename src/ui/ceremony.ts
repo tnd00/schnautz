@@ -3,15 +3,21 @@
  * fällt auf den Platz des Verlierers, sein Zeichen (💩 oder 🤡) plumpst darauf, die Posaune spielt und Konfetti
  * fällt. Bei Cabo ist es eine Krönung: goldener Ring um den neuen Cabo-König, die Krone fällt, Fanfare. Reine
  * Darstellung, jeder Browser spielt sie selbst aus dem Logeintrag shend, dkend oder cbend. Antippen beendet sie.
+ * Seit 2.10: Bei Durak fliegen vorher die Karten des letzten Angriffs in Zeitlupe, die Enthüllung klingt nach
+ * Narrenschellen und bringt Krawatte oder Schulterklappen. Bei Cabo kommt erst die Zählshow, dann der Anlauf
+ * (Gesamtstände zählen hoch), dann die Krone. Was davon nur hier gebraucht wird, lädt nach (ceremony-kino.ts).
  */
 import type { GameKind, LogEntry, View } from '../game/types';
-import { confetti, dropOn } from './animations';
+import { ZER_TEXT } from '../content/texts/ceremony';
+import { ffwdInLog } from '../net/pace';
+import { confetti, dropOn, type FlyGOptions } from './animations';
 import { App } from './app';
 import { focusOpp, CAR_GLIDE_MS } from './carousel';
 import { plain, sentences } from './a11y/say';
 import { $opt, esc, num, reduceMotion, type Timer } from './dom';
 import {
   announce,
+  type Announcement,
   dropAnnouncements,
   holdForAnnouncements,
   holdOverlay,
@@ -53,6 +59,36 @@ export const ZER = {
   t: null as Timer | null,
 };
 
+type Kino = typeof import('./ceremony-kino');
+/** Narrenschellen, Krawatte und Anlauf laden an Durak- und Cabo-Tischen nach, damit das Einstiegsstück klein bleibt */
+let KINO: Kino | null = null;
+let KP: Promise<void> | null = null;
+
+function loadKino(): void {
+  KP ??= import('./ceremony-kino').then(
+    (m) => {
+      KINO = m;
+      m.sixMark(App.view);
+    },
+    () => {
+      KP = null;
+    },
+  );
+}
+
+/** Krawatte oder Schulterklappen am Platz neu setzen (bleiben, solange jemand Durak ist) */
+const mark = (v: View | null = App.view): void => KINO?.sixMark(v);
+
+/** Cabo, letzte Runde mit Kamikaze: Pointe im wartenden Platzhalter der Krönung (ceremony-kino.ts) */
+export const zerPointe = (m: Pick<Announcement, 'icon' | 'tone' | 'title' | 'sub'>): boolean => !!KINO?.pointe(m);
+
+/** Durak-Ende (src/ui/durak/flights.ts): Zusatz für flyG, damit der letzte Angriff in Zeitlupe fliegt, sonst null */
+export const dkSlowFly = (v: View, fresh: readonly LogEntry[]): ((first: boolean) => FlyGOptions) | null =>
+  KINO?.slowFly(v, fresh) ?? null;
+
+/** Durak-Ende (src/ui/durak/effects.ts): Fertig-Meldung und Enthüllung warten auf die Zeitlupe */
+export const zerHold = (v: View, fresh: readonly LogEntry[]): void => KINO?.hold(v, fresh);
+
 /** Wer zuerst fertig war, bei Shithead und Durak. */
 const firstOf = (v: View): string | undefined => (v.sh?.finished ?? v.dk?.finished)?.[0];
 
@@ -71,12 +107,15 @@ export function hideShithead(v: View, fresh: readonly LogEntry[]): void {
   App.zerHide = e.p;
   ZER.games = v.games;
   ZER.game = v.game;
+  loadKino();
+  mark(v);
 }
 
 /** Ab jetzt darf man es sehen. */
 function unhide(): void {
   if (!App.zerHide) return;
   App.zerHide = '';
+  mark();
   if (App.view && App.role) render();
 }
 
@@ -144,7 +183,7 @@ function track(): void {
 }
 
 /** Bühne an: Abdunkeln, Spotlicht, Posaune, Haufen und Konfetti. */
-function reveal(v: View, pid: string, gen: number): void {
+function reveal(v: View, pid: string, gen: number, six: number): void {
   const cur = App.view;
   if (gen !== ZER.gen || !cur || cur.game !== v.game || cur.phase !== 'over' || cur.games !== v.games) return;
   const look = planOf(v.game);
@@ -165,7 +204,7 @@ function reveal(v: View, pid: string, gen: number): void {
   $opt<HTMLElement>('#zer .zer-ring')?.style.setProperty('--zmark', `'${look.mark}'`);
   z.classList.add('reveal');
   track();
-  ZER.stop = sfx(look.sfx);
+  ZER.stop = look.sfx === 'bells' ? (KINO?.bells() ?? sfx('trombone')) : sfx(look.sfx);
   if (crown) setTimeout(() => gen === ZER.gen && ZER.on && sfx('win'), 650);
   const calm = reduceMotion();
   const ring = $opt('#zer .zer-ring');
@@ -175,6 +214,8 @@ function reveal(v: View, pid: string, gen: number): void {
       const el = panelFor(pid);
       if (el && !calm && z.classList.contains('hole')) dropOn(el, look.mark, () => ring?.classList.add('mark'));
       else ring?.classList.add('mark');
+      // Krawatte oder Schulterklappen: Die Sechs fliegt nach dem Zeichen auf den Platz
+      if (six) KINO?.sixFly(v, pid, gen);
     },
     // Erst zoomt das Spotlicht heran, dann plumpst der Haufen
     moved ? CAR_GLIDE_MS + 300 : 500,
@@ -210,6 +251,7 @@ export function stopCeremony(skipped: boolean): void {
   ZER.games = -1;
   releaseLog();
   unhide();
+  mark();
   const z = stage();
   if (z) {
     z.classList.remove('reveal', 'hole', 'nohole', 'slow', 'crown');
@@ -257,6 +299,12 @@ export function stopTableFx(): void {
  * Lobby, endet alles vom Tisch, auch ein Shithead-Ablauf, der die Lobby sonst bis zu seinem Ende zurückhielte.
  */
 export function ceremonyGuard(v: View): void {
+  if (v.game === 'durak' || v.game === 'cabo') loadKino();
+  guard(v);
+  mark(v);
+}
+
+function guard(v: View): void {
   // In die Lobby oder eine neue Partie („Neue Partie“, Revanche): Was von der alten noch läuft, hört sofort auf
   const old = App.view;
   if (old && old.phase !== 'lobby' && (v.phase === 'lobby' || v.games !== old.games)) stopTableFx();
@@ -274,14 +322,15 @@ function message(v: View, e: EndEntry, look: Stage): { title: string; sub: strin
   const pid = e.p ?? '';
   const mine = pid === App.me;
   const name = nameOf(v, pid, e.name);
-  const what = look.what;
+  // Durak mit Krawatte oder Schulterklappen (Punkt 14), der Zähler bleibt beim Durak
+  const what = e.k === 'dkend' && e.six ? ZER_TEXT.six(e.six) : look.what;
   const crown = look.kind === 'crown';
   // Verteidigt der Cabo-König die Krone, gibt es dafür einen eigenen Spruch
   const stays = e.k === 'cbend' && !!e.again && !mine ? look.taunts.stays : undefined;
   const t = mine ? taunt(look.taunts.self, null, e.n) : taunt(stays ?? look.taunts.other, { name }, e.n);
   const cnt = look.count(v, pid);
   let sub = `<span class="tt">${esc(t)}</span>`;
-  if (cnt >= 2) sub += `<span class="zer-n">Zum ${cnt}. Mal ${what} an diesem Tisch.</span>`;
+  if (cnt >= 2) sub += `<span class="zer-n">Zum ${cnt}. Mal ${look.what} an diesem Tisch.</span>`;
   const hit = 'hits' in e ? e.hits?.[App.me] : undefined;
   const bet = (v.sh?.bets ?? v.dk?.bets)?.[App.me];
   if (hit) sub += `<span class="tt bt">🔮 Richtig getippt! +${num(hit.q)} ${hit.q === 1 ? 'Punkt' : 'Punkte'}.</span>`;
@@ -317,6 +366,9 @@ export function shitheadCeremony(v: View, e: EndEntry): void {
   const gen = ++ZER.gen;
   ZER.logN = e.n;
   renderLog(v);
+  // Cabo: erst die Zählshow der letzten Runde, dann zählen die Gesamtstände hoch, dann fällt die Krone. Beim
+  // Vorspulen gibt es beides nicht. Der Platzhalter hält auch die Revanche-Ansage dahinter
+  if (e.k === 'cbend' && !ffwdInLog(v.log)) KINO?.crownWait(v, gen);
   const m = message(v, e, look);
   announce({
     icon: look.mark,
@@ -327,7 +379,7 @@ export function shitheadCeremony(v: View, e: EndEntry): void {
     ms: ZER_REVEAL_MS,
     // annNext spricht ihn nach onShow, also mit der Enthüllung und erst nach unhide (App.zerHide)
     say: m.say,
-    onShow: () => reveal(v, pid, gen),
+    onShow: () => reveal(v, pid, gen, e.k === 'dkend' ? num(e.six) : 0),
     onEnd: (skipped) => {
       if (gen === ZER.gen) stopCeremony(skipped);
     },

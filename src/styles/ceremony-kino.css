@@ -1,0 +1,40 @@
+/*
+ * Zeremonie-Kino (src/ui/ceremony-kino.ts): Sticker „über 100!“ im Anlauf der Cabo-Krönung, an der Gegnerkachel
+ * oben in der Mitte (dort steht bis zur Enthüllung kein Etikett), am eigenen Platz über der Punkte-Pille.
+ */
+.mehead .pill:has(> .zover) {
+  position: relative;
+}
+.zover {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 2px);
+  transform: translateX(-50%) rotate(-3deg);
+  z-index: 3;
+  font-size: 0.78em;
+  font-weight: 800;
+  line-height: 1;
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: var(--tb-tag-alert-bg);
+  color: var(--tb-tag-alert-text);
+  box-shadow: 0 0 0 1.5px currentColor;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: zoverIn 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.3);
+}
+.opp > .zover {
+  top: 0;
+  bottom: auto;
+  font-size: 12px;
+  transform: translate(-50%, -50%) rotate(-3deg);
+}
+@keyframes zoverIn {
+  from {
+    scale: 0.4;
+    opacity: 0;
+  }
+}
+:where(html.calm) .zover {
+  animation: none;
+}
