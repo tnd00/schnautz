@@ -63,7 +63,7 @@ const SAMPLES: { [K in LogKind]: Omit<Extract<LogEntry, { k: K }>, 'n'> } = {
   renew: { k: 'renew' },
   knock: { k: 'knock', p: 'a' },
   result: { k: 'result', reason: 'knock', by: 'a', changes: { a: { to: 'life', n: 1 } }, tie: false, names: {} },
-  winner: { k: 'winner', p: 'a' },
+  szend: { k: 'szend', p: 'a', down: ['b'] },
   lobby: { k: 'lobby' },
   abort: { k: 'abort', p: ME, game: 'shithead' },
   ffwd: { k: 'ffwd', p: ME },
@@ -76,7 +76,7 @@ const SAMPLES: { [K in LogKind]: Omit<Extract<LogEntry, { k: K }>, 'n'> } = {
   shplay: { k: 'shplay', p: 'a', cards: ['H5'], src: 'hand' },
   shthrow: { k: 'shthrow', p: 'a', cards: ['H4'] },
   shbomb: { k: 'shbomb', p: 'a', cards: ['H9', 'D9', 'S9', 'C9'], src: 'hand', out: true },
-  shburn: { k: 'shburn', p: 'a', four: false, cut: false },
+  shburn: { k: 'shburn', p: 'a', four: false, cut: false, cnt: 4 },
   shpickup: { k: 'shpickup', p: 'a', cnt: 3 },
   shblindfail: { k: 'shblindfail', p: 'a', card: 'H3', cnt: 4 },
   shdone: { k: 'shdone', p: 'a', place: 2 },
@@ -155,11 +155,16 @@ describe('Rückmeldestufen (levels.ts)', () => {
   });
 
   it('stuft Verbrennen nach Kartenzahl, Bombe immer groß', () => {
-    const burn = L({ k: 'shburn', p: 'a', four: false, cut: false });
+    const few = L({ k: 'shburn', p: 'a', four: false, cut: false, cnt: 4 });
+    const many = L({ k: 'shburn', p: 'a', four: false, cut: false, cnt: SAY.burnBig });
+    expect(cue(few, ctx('shithead', [few]))?.level).toBe('mid');
+    expect(cue(many, ctx('shithead', [many]))?.level).toBe('big');
+    // Einträge vor 2.11 ohne `cnt` rechnen aus den Ansichten
+    const burn = L({ k: 'shburn', p: 'a', four: false, cut: false } as unknown as LogInput);
     const sh = (burned: number) => ({ burned }) as View['sh'];
     expect(cue(burn, ctx('shithead', [burn], { prev: { sh: sh(0) }, v: { sh: sh(4) } }))?.level).toBe('mid');
     expect(cue(burn, ctx('shithead', [burn], { prev: { sh: sh(0) }, v: { sh: sh(SAY.burnBig) } }))?.level).toBe('big');
-    const bomb = L({ k: 'shburn', p: 'a', four: true, cut: true });
+    const bomb = L({ k: 'shburn', p: 'a', four: true, cut: true, cnt: 4 });
     expect(cue(bomb, ctx('shithead', [bomb]))?.level).toBe('big');
   });
 
@@ -242,12 +247,12 @@ describe('Rückmeldestufen (levels.ts)', () => {
     });
 
     it('Shithead: Bombe wird mittel, das eigene Fertig oder Platz 1 bleibt groß', () => {
-      const bomb = L({ k: 'shburn', p: ME, four: true, cut: false });
+      const bomb = L({ k: 'shburn', p: ME, four: true, cut: false, cnt: 4 });
       expect(cue(bomb, ctx('shithead', [bomb]))?.level).toBe('big');
       const done = L({ k: 'shdone', p: ME, place: 1 });
       expect(batch(ctx('shithead', [bomb, done]))).toEqual(['mid', 'big']);
       // Bombe außer der Reihe von anderen, ich werde fertig
-      const cut = L({ k: 'shburn', p: 'a', four: true, cut: true });
+      const cut = L({ k: 'shburn', p: 'a', four: true, cut: true, cnt: 4 });
       const mine3 = L({ k: 'shdone', p: ME, place: 3 });
       expect(batch(ctx('shithead', [cut, mine3]))).toEqual(['mid', 'big']);
       // Platz 1 von anderen schlägt meine Bombe, ein späterer Platz anderer nicht
@@ -258,7 +263,7 @@ describe('Rückmeldestufen (levels.ts)', () => {
     });
 
     it('Shithead: Verbrennen mit 12 Karten wird mittel, das Fertig bleibt groß', () => {
-      const burn = L({ k: 'shburn', p: ME, four: false, cut: false });
+      const burn = L({ k: 'shburn', p: ME, four: false, cut: false, cnt: 12 });
       const o = { prev: { sh: sh(0) }, v: { sh: sh(12) } };
       expect(cue(burn, ctx('shithead', [burn], o))?.level).toBe('big');
       const done = L({ k: 'shdone', p: ME, place: 2 });
@@ -266,7 +271,7 @@ describe('Rückmeldestufen (levels.ts)', () => {
     });
 
     it('Steht das Partieende im Schub, ist Fertig ein Takt und nichts wird gekürzt', () => {
-      const bomb = L({ k: 'shburn', p: ME, four: true, cut: false });
+      const bomb = L({ k: 'shburn', p: ME, four: true, cut: false, cnt: 4 });
       const done = L({ k: 'shdone', p: ME, place: 1 });
       const end = L({ k: 'shend', p: 'b' });
       expect(batch(ctx('shithead', [bomb, done, end]))).toEqual(['big', 'big', null]);
@@ -280,8 +285,8 @@ describe('Rückmeldestufen (levels.ts)', () => {
 
     it('Ablauf (sequence.ts): Stufe nach den Karten des Schritts, Vorrang über den ganzen Schub', () => {
       type Burn = Extract<LogEntry, { k: 'shburn' }>;
-      const bomb = L({ k: 'shburn', p: ME, four: true, cut: false }) as Burn;
-      const burn = L({ k: 'shburn', p: ME, four: false, cut: false }) as Burn;
+      const bomb = L({ k: 'shburn', p: ME, four: true, cut: false, cnt: 4 }) as Burn;
+      const burn = L({ k: 'shburn', p: ME, four: false, cut: false, cnt: 12 }) as Burn;
       const done = L({ k: 'shdone', p: ME, place: 1 });
       // Der Ablauf kennt nur seinen Stand vor und nach dem Schritt, die Ansicht steht schon am Ende des Schubs
       const alone = ctx('shithead', [burn]);

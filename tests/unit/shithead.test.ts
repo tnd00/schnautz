@@ -217,7 +217,7 @@ describe('Shithead: 4er reinwerfen und Bombe', () => {
     expect(S.pile).toEqual([]);
     expect(S.burned).toHaveLength(4);
     expect(st.players[st.turn].id).toBe('p2');
-    expect(st.log.filter((x) => x.k === 'shburn').pop()).toMatchObject({ p: 'p2', four: true, cut: true });
+    expect(st.log.filter((x) => x.k === 'shburn').pop()).toMatchObject({ p: 'p2', four: true, cut: true, cnt: 4 });
     // Nach der Bombe beginnt ein neuer Stapel mit neuem Fenster
     assert.ok(S.win, 'neues Fenster');
     expect(S.win.id).not.toBe(oldId);
@@ -243,7 +243,7 @@ describe('Shithead: 4er reinwerfen und Bombe', () => {
     expect(S.pile).toEqual([]);
     expect(S.burned).toHaveLength(4);
     expect(st.players[st.turn].id).toBe('p2');
-    expect(st.log.filter((x) => x.k === 'shburn').pop()).toMatchObject({ p: 'p2', four: true, cut: false });
+    expect(st.log.filter((x) => x.k === 'shburn').pop()).toMatchObject({ p: 'p2', four: true, cut: false, cnt: 4 });
     shCardsOk(st);
   });
 
@@ -666,5 +666,32 @@ describe('Shithead: zufällige Partien', () => {
       quitOk++;
     }
     expect(quitOk).toBeGreaterThan(1450);
+  });
+});
+
+describe('Verbrennen mit Zahl (2.11)', () => {
+  it('schreibt die Zahl der verbrannten Karten in shburn', () => {
+    const rng = rngF(42);
+    const st = newState('h', 'H');
+    addPlayer(st, 'p1', 'A');
+    addPlayer(st, 'p2', 'B');
+    act(st, 'h', { type: 'game', game: 'shithead' }, rng);
+    act(st, 'h', { type: 'rules', rules: { turnSecs: 0 } }, rng);
+    act(st, 'h', { type: 'start' }, rng);
+    let n = st.n;
+    let burned = 0;
+    let burns = 0;
+    playOut(st, rng, (s) => {
+      // Was seit dem letzten Blick verbrannt ist, steht als Summe in den neuen shburn-Einträgen
+      const cnt = s.log
+        .filter((e) => e.n > n && e.k === 'shburn')
+        .reduce((a, e) => a + (e.k === 'shburn' ? e.cnt : 0), 0);
+      burns += s.log.filter((e) => e.n > n && e.k === 'shburn').length;
+      expect(cnt).toBe(s.sh!.burned.length - burned);
+      n = s.n;
+      burned = s.sh!.burned.length;
+      return false;
+    });
+    expect(burns).toBeGreaterThan(0);
   });
 });

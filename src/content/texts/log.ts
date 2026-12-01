@@ -239,7 +239,7 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
     });
     return ['big', parts.join(' ')];
   },
-  winner: (t, e) => [
+  szend: (t, e) => [
     'big',
     e.p
       ? '🏆 ' + t.who(e.p, e.name) + t.vb(e.p, ' gewinnst die Partie!', ' gewinnt die Partie!')
@@ -283,7 +283,8 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
     'big',
     (e.four ? '💣 Bombe! ' : '🔥 ') +
       t.who(e.p, e.name) +
-      t.vb(e.p, ' verbrennst den Stapel.', ' verbrennt den Stapel.'),
+      t.vb(e.p, ' verbrennst den Stapel', ' verbrennt den Stapel') +
+      (num(e.cnt) ? ' (' + t.count(e.cnt) + ').' : '.'),
   ],
   shpickup: (t, e) => [
     '',

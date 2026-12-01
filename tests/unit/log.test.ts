@@ -114,7 +114,10 @@ const SAMPLES: { [K in LogKind]: readonly Sample<K>[] } = {
     { k: 'result', reason: 'quit', by: null, changes: { a: { n: 1, to: 'out' } }, tie: false, names: { a: 'Lena' } },
     { k: 'result', reason: 'schnautz', by: 'z', changes: { z: { n: 1, to: 'out' } }, tie: false, names: { z: 'Zora' } },
   ],
-  winner: [{ k: 'winner', p: 'a' }, { k: 'winner' }],
+  szend: [
+    { k: 'szend', p: 'a', down: ['b'] },
+    { k: 'szend', down: [] },
+  ],
   lobby: [{ k: 'lobby' }],
   abort: [
     { k: 'abort', p: 'a', game: 'shithead' },
@@ -148,9 +151,9 @@ const SAMPLES: { [K in LogKind]: readonly Sample<K>[] } = {
     { k: 'shbomb', p: 'a', cards: ['H9', 'S9', 'C9', 'D9'], src: 'up', out: false },
   ],
   shburn: [
-    { k: 'shburn', p: 'a', four: true, cut: true },
-    { k: 'shburn', p: 'a', four: true, cut: false },
-    { k: 'shburn', p: 'a', four: false, cut: false },
+    { k: 'shburn', p: 'a', four: true, cut: true, cnt: 8 },
+    { k: 'shburn', p: 'a', four: true, cut: false, cnt: 4 },
+    { k: 'shburn', p: 'a', four: false, cut: false, cnt: 1 },
   ],
   shpickup: [
     { k: 'shpickup', p: 'a', cnt: 1 },

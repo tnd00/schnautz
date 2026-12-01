@@ -1496,41 +1496,41 @@ exports[`Verlauf aus dem Textkatalog > rendert jede Logart wortgleich zur Fassun
     "big",
     "💣 <b>Lena</b> wirft <span class="cs r">♥9</span> <span class="cs">♠9</span> <span class="cs">♣9</span> <span class="cs r">♦9</span> als Bombe ein.",
   ],
-  "shburn {"k":"shburn","p":"a","four":false,"cut":false} aus Sicht von a (shithead)": [
+  "shburn {"k":"shburn","p":"a","four":false,"cut":false,"cnt":1} aus Sicht von a (shithead)": [
     "big",
-    "🔥 <b>Du</b> verbrennst den Stapel.",
+    "🔥 <b>Du</b> verbrennst den Stapel (1 Karte).",
   ],
-  "shburn {"k":"shburn","p":"a","four":false,"cut":false} aus Sicht von b (shithead)": [
+  "shburn {"k":"shburn","p":"a","four":false,"cut":false,"cnt":1} aus Sicht von b (shithead)": [
     "big",
-    "🔥 <b>Lena</b> verbrennt den Stapel.",
+    "🔥 <b>Lena</b> verbrennt den Stapel (1 Karte).",
   ],
-  "shburn {"k":"shburn","p":"a","four":false,"cut":false} aus Sicht von o (shithead)": [
+  "shburn {"k":"shburn","p":"a","four":false,"cut":false,"cnt":1} aus Sicht von o (shithead)": [
     "big",
-    "🔥 <b>Lena</b> verbrennt den Stapel.",
+    "🔥 <b>Lena</b> verbrennt den Stapel (1 Karte).",
   ],
-  "shburn {"k":"shburn","p":"a","four":true,"cut":false} aus Sicht von a (shithead)": [
+  "shburn {"k":"shburn","p":"a","four":true,"cut":false,"cnt":4} aus Sicht von a (shithead)": [
     "big",
-    "💣 Bombe! <b>Du</b> verbrennst den Stapel.",
+    "💣 Bombe! <b>Du</b> verbrennst den Stapel (4 Karten).",
   ],
-  "shburn {"k":"shburn","p":"a","four":true,"cut":false} aus Sicht von b (shithead)": [
+  "shburn {"k":"shburn","p":"a","four":true,"cut":false,"cnt":4} aus Sicht von b (shithead)": [
     "big",
-    "💣 Bombe! <b>Lena</b> verbrennt den Stapel.",
+    "💣 Bombe! <b>Lena</b> verbrennt den Stapel (4 Karten).",
   ],
-  "shburn {"k":"shburn","p":"a","four":true,"cut":false} aus Sicht von o (shithead)": [
+  "shburn {"k":"shburn","p":"a","four":true,"cut":false,"cnt":4} aus Sicht von o (shithead)": [
     "big",
-    "💣 Bombe! <b>Lena</b> verbrennt den Stapel.",
+    "💣 Bombe! <b>Lena</b> verbrennt den Stapel (4 Karten).",
   ],
-  "shburn {"k":"shburn","p":"a","four":true,"cut":true} aus Sicht von a (shithead)": [
+  "shburn {"k":"shburn","p":"a","four":true,"cut":true,"cnt":8} aus Sicht von a (shithead)": [
     "big",
-    "💣 Bombe! <b>Du</b> verbrennst den Stapel.",
+    "💣 Bombe! <b>Du</b> verbrennst den Stapel (8 Karten).",
   ],
-  "shburn {"k":"shburn","p":"a","four":true,"cut":true} aus Sicht von b (shithead)": [
+  "shburn {"k":"shburn","p":"a","four":true,"cut":true,"cnt":8} aus Sicht von b (shithead)": [
     "big",
-    "💣 Bombe! <b>Lena</b> verbrennt den Stapel.",
+    "💣 Bombe! <b>Lena</b> verbrennt den Stapel (8 Karten).",
   ],
-  "shburn {"k":"shburn","p":"a","four":true,"cut":true} aus Sicht von o (shithead)": [
+  "shburn {"k":"shburn","p":"a","four":true,"cut":true,"cnt":8} aus Sicht von o (shithead)": [
     "big",
-    "💣 Bombe! <b>Lena</b> verbrennt den Stapel.",
+    "💣 Bombe! <b>Lena</b> verbrennt den Stapel (8 Karten).",
   ],
   "shdeal {"k":"shdeal"} aus Sicht von a (shithead)": [
     "sys",
@@ -1727,6 +1727,30 @@ exports[`Verlauf aus dem Textkatalog > rendert jede Logart wortgleich zur Fassun
     "",
     "<b>Lena</b> tauscht alle drei Karten.",
   ],
+  "szend {"k":"szend","down":[]} aus Sicht von a (shithead)": [
+    "big",
+    "Die Partie ist vorbei.",
+  ],
+  "szend {"k":"szend","down":[]} aus Sicht von b (shithead)": [
+    "big",
+    "Die Partie ist vorbei.",
+  ],
+  "szend {"k":"szend","down":[]} aus Sicht von o (shithead)": [
+    "big",
+    "Die Partie ist vorbei.",
+  ],
+  "szend {"k":"szend","p":"a","down":["b"]} aus Sicht von a (shithead)": [
+    "big",
+    "🏆 <b>Du</b> gewinnst die Partie!",
+  ],
+  "szend {"k":"szend","p":"a","down":["b"]} aus Sicht von b (shithead)": [
+    "big",
+    "🏆 <b>Lena</b> gewinnt die Partie!",
+  ],
+  "szend {"k":"szend","p":"a","down":["b"]} aus Sicht von o (shithead)": [
+    "big",
+    "🏆 <b>Lena</b> gewinnt die Partie!",
+  ],
   "take {"k":"take","p":"a"} aus Sicht von a (shithead)": [
     "",
     "<b>Du</b> nimmst blind das zweite Blatt.",
@@ -1826,30 +1850,6 @@ exports[`Verlauf aus dem Textkatalog > rendert jede Logart wortgleich zur Fassun
   "toss {"k":"toss","p":"a","item":"tomato","to":"b"} aus Sicht von a (shithead)": null,
   "toss {"k":"toss","p":"a","item":"tomato","to":"b"} aus Sicht von b (shithead)": null,
   "toss {"k":"toss","p":"a","item":"tomato","to":"b"} aus Sicht von o (shithead)": null,
-  "winner {"k":"winner","p":"a"} aus Sicht von a (shithead)": [
-    "big",
-    "🏆 <b>Du</b> gewinnst die Partie!",
-  ],
-  "winner {"k":"winner","p":"a"} aus Sicht von b (shithead)": [
-    "big",
-    "🏆 <b>Lena</b> gewinnt die Partie!",
-  ],
-  "winner {"k":"winner","p":"a"} aus Sicht von o (shithead)": [
-    "big",
-    "🏆 <b>Lena</b> gewinnt die Partie!",
-  ],
-  "winner {"k":"winner"} aus Sicht von a (shithead)": [
-    "big",
-    "Die Partie ist vorbei.",
-  ],
-  "winner {"k":"winner"} aus Sicht von b (shithead)": [
-    "big",
-    "Die Partie ist vorbei.",
-  ],
-  "winner {"k":"winner"} aus Sicht von o (shithead)": [
-    "big",
-    "Die Partie ist vorbei.",
-  ],
 }
 `;
 

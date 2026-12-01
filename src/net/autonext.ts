@@ -4,6 +4,7 @@
  */
 import { act } from '../game/actions';
 import { cbShowMs } from '../game/cabo-show';
+import { szShowMs } from '../game/schnautz-show';
 import { AUTO_NEXT_MS } from '../game/constants';
 import type { LogEntry, State, View } from '../game/types';
 import { App } from '../ui/app';
@@ -27,7 +28,8 @@ export function stopAutoNext(): void {
 
 /**
  * Wie lange der Gastgeber nach diesem Schub noch Meldungen zeigt. Läuft eine Zeremonie, zählt sie mit,
- * damit der Countdown nie in die Show fällt.
+ * damit der Countdown nie in die Show fällt. Der Countdown läuft nur bei `end`, `revealDelayOf` nur bei `over`,
+ * die Show zählt also nie doppelt.
  */
 function pauseOf(st: State, fresh: LogEntry[], show: number): number {
   const seq = seqMsOf(fresh);
@@ -36,7 +38,7 @@ function pauseOf(st: State, fresh: LogEntry[], show: number): number {
 
 /**
  * Nach jeder Änderung: Steht eine Schnautz- oder Cabo-Runde am Ende, läuft der Countdown zur nächsten. Er beginnt
- * erst, wenn die Meldungen zur Runde und bei Cabo die Zählshow durch sind. Gibt true zurück, wenn gerade ein neuer
+ * erst, wenn die Meldungen zur Runde und die Show (Cabo-Zählshow, Schnautz-Aufdecken) durch sind. Gibt true zurück, wenn gerade ein neuer
  * Countdown beginnt.
  */
 export function hostAutoNext(st: State, fresh: LogEntry[]): boolean {
@@ -48,9 +50,10 @@ export function hostAutoNext(st: State, fresh: LogEntry[]): boolean {
   if (key === NEXT.key) return false;
   stopAutoNext();
   NEXT.key = key;
-  // Cabo: Der Countdown beginnt erst nach der Zählshow, Gäste rechnen dieselbe Dauer (src/game/cabo-show.ts)
+  // Cabo und Schnautz: Der Countdown beginnt erst nach der Show, Gäste rechnen dieselbe Dauer
+  // (src/game/cabo-show.ts, src/game/schnautz-show.ts). Je Spiel ist höchstens eine davon nicht 0
   const ffwd = ffwdInLog(st.log);
-  const show = cbShowMs(fresh, st.result, ffwd);
+  const show = cbShowMs(fresh, st.result, ffwd) + szShowMs(fresh, st.result, ffwd);
   H.showUntil = Date.now() + show;
   // Beim Vorspulen geht es nach den Meldungen gleich weiter, ohne Blatt und ohne Countdown
   NEXT.at = ffwd

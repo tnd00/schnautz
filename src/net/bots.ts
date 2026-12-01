@@ -13,6 +13,7 @@ import { addLog, pIdx } from '../game/state';
 import type { Action, Card, LogEntry, Player, State, TossItem } from '../game/types';
 import { viewFor } from '../game/view';
 import { cbShowMs } from '../game/cabo-show';
+import { szShowMs } from '../game/schnautz-show';
 import { gateAct, H, hostCommit } from './host';
 import { tableQuiet } from './rate';
 import { App } from '../ui/app';
@@ -540,11 +541,13 @@ export function botChatter(): void {
     return bs.length ? bs[Math.floor(Math.random() * bs.length)] : null;
   };
   // Am Partieende reagiert die KI erst, wenn die Zeremonie den Shithead, Durak oder Cabo-König enthüllt hat
-  // Cabo: erst nach der Zählshow (src/game/cabo-show.ts), am Partieende rechnet revealDelayOf sie samt Anlauf mit
+  // Cabo: erst nach der Zählshow (src/game/cabo-show.ts), am Partieende rechnet revealDelayOf sie samt Anlauf mit.
+  // Schnautz: erst nach dem Aufdecken am Rundenende (src/game/schnautz-show.ts), auch in der letzten Runde
   const ffwd = ffwdInLog(st.log);
   const endWait = Math.max(
     revealDelayOf(st.game, fresh, seqMsOf(fresh), { ffwd, result: st.result }),
     cbShowMs(fresh, st.result, ffwd),
+    szShowMs(fresh, st.result, ffwd),
   );
   // Durak: Letzter Angriff, Rausgehen und Ende kommen zusammen. Dann gehört die Bühne dem Ende,
   // Sprüche wie "Wer bleibt übrig?" passen nicht mehr, auch nicht bei Unentschieden
@@ -700,8 +703,8 @@ export function botChatter(): void {
       case 'result': {
         const ids = Object.keys(e.changes ?? {});
         if (ids.length && !ids.some((id) => bot(id))) {
-          say(anyBot(), 'mockLoseLife', 0.3);
-          emo(anyBot(), '😂', 0.2);
+          say(anyBot(), 'mockLoseLife', 0.3, endWait);
+          emo(anyBot(), '😂', 0.2, endWait);
         }
         const out = ids.find((id) => e.changes[id].to === 'out' && !bot(id));
         if (out) {
@@ -710,7 +713,7 @@ export function botChatter(): void {
         }
         break;
       }
-      case 'winner':
+      case 'szend':
         if (e.p && !bot(e.p)) toss(tossBot(), 'crown', e.p, 0.3);
         break;
       case 'shdone':
@@ -802,19 +805,21 @@ export function botChatter(): void {
         if (e.reason === 'schnautz') say(bot(e.by), 'schnautz', 0.8);
         else if (e.reason === 'feuer') say(bot(e.by), 'feuer', 0.85);
         if (e.reason === 'schnautz' || e.reason === 'feuer') snd(realBot(e.by), 'horn', 0.3);
+        // Wer 31 oder Feuer hat, ruft es gleich, die Folgen kommentiert die KI erst nach dem Aufdecken
         Object.entries(e.changes ?? {}).forEach(([id, c]) => {
-          say(bot(id), c.to === 'out' ? 'out' : c.to === 'swim' ? 'swim' : 'loseLife', c.to === 'life' ? 0.35 : 0.7);
+          const cat = c.to === 'out' ? 'out' : c.to === 'swim' ? 'swim' : 'loseLife';
+          say(bot(id), cat, c.to === 'life' ? 0.35 : 0.7, endWait);
         });
         const res = szResult(st.result);
         if (res?.vals && e.reason === 'knock') {
           const max = Math.max(...Object.values(res.vals).map((x) => x.v));
           const top = Object.keys(res.vals).filter((id) => res.vals[id].v === max);
-          if (top.length === 1) say(bot(top[0]), 'roundWin', 0.3);
+          if (top.length === 1) say(bot(top[0]), 'roundWin', 0.3, endWait);
         }
         break;
       }
-      case 'winner':
-        say(bot(e.p), 'winGame', 0.85);
+      case 'szend':
+        say(bot(e.p), 'winGame', 0.85, endWait);
         snd(realBot(e.p), 'horn', 0.4);
         break;
       case 'shburn':

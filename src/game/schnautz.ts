@@ -71,6 +71,9 @@ export function startGame(st: State, rng?: Rng): ActResult {
     p.ready = false;
     delete p.gone;
     delete p.outRound;
+    delete p.szLost;
+    delete p.sz31;
+    delete p.szFire;
   });
   st.games++;
   st.round = 0;
@@ -204,10 +207,15 @@ export function finishRound(st: State, reason: SchnautzReason, by: string | null
   losers.forEach((id) => {
     const p = st.players[pIdx(st, id)];
     const n = reason !== 'feuer' && st.rules.knockDouble && id === st.knocker ? 2 : 1;
+    // Gezählt werden nur echte Leben, der Untergang selbst kostet keins
+    let lost = 0;
     for (let i = 0; i < n && !p.out; i++) {
-      if (p.lives > 0) p.lives--;
-      else p.out = true;
+      if (p.lives > 0) {
+        p.lives--;
+        lost++;
+      } else p.out = true;
     }
+    p.szLost = (p.szLost ?? 0) + lost;
     if (p.out) p.outRound = st.round;
     changes[id] = { n, to: p.out ? 'out' : p.lives === 0 ? 'swim' : 'life' };
     const ps = statsOf(p, 'schnautz');
@@ -218,6 +226,8 @@ export function finishRound(st: State, reason: SchnautzReason, by: string | null
     if (bp) {
       const ps = statsOf(bp, 'schnautz');
       ps.hot = (ps.hot ?? 0) + 1;
+      if (reason === 'feuer') bp.szFire = (bp.szFire ?? 0) + 1;
+      else bp.sz31 = (bp.sz31 ?? 0) + 1;
     }
   }
   const hands: Record<string, Card[]> = {};
@@ -237,7 +247,10 @@ export function finishRound(st: State, reason: SchnautzReason, by: string | null
   } else st.phase = 'end';
 }
 
-/** Schnautz ist vorbei: Wer übrig bleibt, gewinnt die Partie. */
+/**
+ * Schnautz ist vorbei: Wer übrig bleibt, gewinnt die Partie. Feste Reihenfolge wie `shEnd`: countGame, setReign,
+ * `szend` (Sieger und wer zuletzt unterging), settleDuel mit `rematchend`, offerRematch.
+ */
 export function declareWinner(st: State, winner: { id: string; wins: number } | null): void {
   st.phase = 'over';
   st.turn = -1;
@@ -248,7 +261,8 @@ export function declareWinner(st: State, winner: { id: string; wins: number } | 
     p.ready = false;
   });
   setReign(st, 'schnautz', st.winner);
-  addLog(st, { k: 'winner', p: st.winner ?? undefined });
+  const down = st.players.filter((p) => p.out && p.outRound === st.round).map((p) => p.id);
+  addLog(st, st.winner ? { k: 'szend', p: st.winner, down } : { k: 'szend', down });
   settleDuel(st);
   // Revanche fordern darf, wer in der letzten Runde rausgeflogen ist
   const res = szResult(st.result);

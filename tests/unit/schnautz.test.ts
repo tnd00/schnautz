@@ -296,3 +296,68 @@ describe('Schnautz', () => {
     expect(st.players[1].name).toBe('max 2');
   });
 });
+
+describe('Schnautz-Partieende (2.11)', () => {
+  /** Drei Leute mit je einem Leben, Feuer an, ohne Uhr. Die Hände legt der Test selbst. */
+  function table(): State {
+    const rng = rngF(11);
+    const st = newState('h', 'H');
+    addPlayer(st, 'p1', 'A');
+    addPlayer(st, 'p2', 'B');
+    act(st, 'h', { type: 'rules', rules: { lives: 1, feuer: true, knockDouble: false, turnSecs: 0 } }, rng);
+    act(st, 'h', { type: 'start' }, rng);
+    return st;
+  }
+  const seat = (st: State, id: string) => st.players.find((p) => p.id === id)!;
+
+  it('zählt pro Partie verlorene Leben (ohne den Untergang), 31 und Feuer, die Rundenzahl und die Reihenfolge des Untergangs', () => {
+    const st = table();
+    // Runde 1: p1 hat 31, p2 hat die niedrigste Hand und schwimmt
+    st.hands = { h: ['H7', 'S8', 'C9'], p1: ['HA', 'HK', 'H10'], p2: ['D7', 'S7', 'C8'] };
+    finishRound(st, 'schnautz', 'p1');
+    expect(seat(st, 'p1')).toMatchObject({ sz31: 1 });
+    expect(seat(st, 'p2')).toMatchObject({ szLost: 1, lives: 0 });
+    expect(seat(st, 'h').szLost).toBeUndefined();
+    startRound(st, rngF(1), false);
+    // Runde 2: Feuer beim Gastgeber, p1 schwimmt, p2 geht unter
+    st.hands = { h: ['HA', 'SA', 'CA'], p1: ['D7', 'S8', 'C9'], p2: ['H7', 'S9', 'C10'] };
+    finishRound(st, 'feuer', 'h');
+    expect(seat(st, 'h')).toMatchObject({ szFire: 1 });
+    // Der Untergang kostet kein Leben mehr, es zählt nur das eine aus Runde 1
+    expect(seat(st, 'p2')).toMatchObject({ szLost: 1, out: true, outRound: 2 });
+    startRound(st, rngF(2), false);
+    // Runde 3: Klopfen, p1 geht unter, der Gastgeber gewinnt
+    st.knocker = 'h';
+    st.hands = { h: ['HA', 'HK', 'H9'], p1: ['D7', 'S8', 'C9'] };
+    st.rematchDuel = { by: 'p1', vs: 'h', game: st.games, n: 1 };
+    const before = st.n;
+    finishRound(st, 'knock', 'h');
+    expect(st.phase).toBe('over');
+    expect(st.round).toBe(3);
+    expect(seat(st, 'p1')).toMatchObject({ szLost: 1, outRound: 3 });
+    // Feste Reihenfolge: result, szend (Sieger und wer zuletzt unterging), rematchend, dann das Angebot
+    const kinds = st.log.filter((e) => e.n > before).map((e) => e.k);
+    expect(kinds).toEqual(['result', 'szend', 'rematchend']);
+    expect(st.log.find((e) => e.k === 'szend')).toMatchObject({ p: 'h', down: ['p1'] });
+    expect(st.log.some((e) => (e.k as string) === 'winner')).toBe(false);
+    // countGame und setReign stehen vor szend, das Angebot danach
+    expect(st.reigns?.schnautz?.win).toBe('h');
+    expect(seat(st, 'h').stats?.schnautz).toMatchObject({ games: 1, wins: 1, hot: 1 });
+    expect(st.rematch).toEqual({ game: st.games, can: ['p1'], by: null });
+    // Eine neue Partie fängt bei null an
+    for (const p of st.players) act(st, p.id, { type: 'ready' }, rngF(3));
+    st.players.forEach((p) => {
+      expect(p.szLost ?? p.sz31 ?? p.szFire).toBeUndefined();
+    });
+  });
+
+  it('nennt bei Feuer in der letzten Runde alle, die zugleich untergehen', () => {
+    const st = table();
+    st.players.forEach((p) => {
+      p.lives = 0;
+    });
+    st.hands = { h: ['HA', 'SA', 'CA'], p1: ['D7', 'S8', 'C9'], p2: ['H7', 'S9', 'C10'] };
+    finishRound(st, 'feuer', 'h');
+    expect(st.log.at(-1)).toMatchObject({ k: 'szend', p: 'h', down: ['p1', 'p2'] });
+  });
+});

@@ -426,7 +426,7 @@
           },
           "n": 126
         },
-        { "k": "winner", "p": "b-696647deffff", "name": "Heinzi", "n": 127 }
+        { "k": "szend", "p": "b-696647deffff", "down": ["h-16d608eeff41"], "name": "Heinzi", "n": 127 }
       ],
       "n": 127,
       "games": 1,

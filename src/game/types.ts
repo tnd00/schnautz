@@ -62,7 +62,7 @@ export interface Rules {
 export interface PlayerStats {
   games: number;
   wins: number;
-  /** Schnautz: verlorene Leben (im Spiel als Bierdeckel gezeichnet) */
+  /** Schnautz: verlorene Leben über alle Partien */
   coasters?: number;
   /** Schnautz: Runden, die man mit 31 oder Feuer beendet hat */
   hot?: number;
@@ -92,8 +92,12 @@ export interface Player {
   gone?: boolean;
   offSince?: number;
   place?: number;
-  /** Schnautz: In dieser Runde ist der Platz rausgeflogen (für Revanche und Duelle) */
+  /** Schnautz: In dieser Runde ist der Platz rausgeflogen (für Revanche, Duelle und die Rangliste am Ende) */
   outRound?: number;
+  /** Schnautz, nur diese Partie (2.11, Endblatt): verlorene Leben, Runden mit 31 und mit Feuer. Fehlt bei 0 */
+  szLost?: number;
+  sz31?: number;
+  szFire?: number;
   shc?: number;
   /** So oft Durak gewesen */
   dkc?: number;
@@ -421,7 +425,8 @@ export type LogEntry = LogBase &
         tie: boolean;
         names: Record<string, string>;
       }
-    | { k: 'winner' }
+    /** Schnautz-Partieende (2.11, ersetzt `winner`): `p` gewinnt, `down` ging zuletzt unter (Feuer: auch mehrere) */
+    | { k: 'szend'; down: string[] }
     | { k: 'lobby' }
     /** Der Gastgeber bricht die laufende Partie ab (Neue Partie oder Zur Lobby). `bets`: Es lagen Tipps, sie verfallen */
     | { k: 'abort'; game: GameKind; bets?: boolean }
@@ -437,7 +442,7 @@ export type LogEntry = LogBase &
     | { k: 'shthrow'; cards: Card[]; src?: ShSource }
     | { k: 'shbomb'; cards: Card[]; src: ShSource; out: boolean }
     /** cut: außer der Reihe, jemand anderes war dran (nicht zu verwechseln mit rules.sh.cut, der Regel „Bombe einwerfen“) */
-    | { k: 'shburn'; four: boolean; cut: boolean }
+    | { k: 'shburn'; four: boolean; cut: boolean; cnt: number }
     | { k: 'shpickup'; cnt: number }
     | { k: 'shblindfail'; card: Card; cnt: number }
     | { k: 'shdone'; place: number }

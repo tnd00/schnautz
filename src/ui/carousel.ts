@@ -5,7 +5,7 @@
  * schnappt es zurück zur Person am Zug.
  * Jeder Gegner steht genau einmal im DOM, damit Flugkarten, Sprechblasen und Tests ihn weiter finden.
  */
-import { unreachable } from '../game/games';
+import { szResult, unreachable } from '../game/games';
 import type { View } from '../game/types';
 import { App } from './app';
 import { $, isMobile } from './dom';
@@ -51,6 +51,10 @@ function actorOf(v: View): string | null {
       if (v.phase !== 'play' || !v.dk) return null;
       return v.dk.def !== App.me ? v.dk.def : v.dk.att;
     case 'schnautz':
+      // Kino P32: Am Rundenende springt es zuerst zu den Betroffenen (wer ein Leben verliert, schwimmt oder rausfliegt)
+      if (v.phase === 'end' || v.phase === 'over')
+        return szResult(v.result)?.losers.find((id) => id !== App.me) ?? null;
+      return v.phase === 'choose' ? dealerId(v) : v.phase === 'play' ? turnId(v) : null;
     case 'shithead':
     case 'cabo':
       return v.phase === 'choose' ? dealerId(v) : v.phase === 'play' ? turnId(v) : null;
@@ -59,8 +63,11 @@ function actorOf(v: View): string | null {
   }
 }
 
-/** Durak entscheidet das Karussell selbst (Verteidiger), die anderen Spiele über ihre Spec (`CAR.who`) */
-const actorFor = (v: View): string | null => (v.game === 'durak' ? actorOf(v) : (CAR.who ?? actorOf)(v));
+/**
+ * Durak entscheidet das Karussell selbst (Verteidiger), die anderen Spiele über ihre Spec (`CAR.who`). Sagt die Spec
+ * nichts (Schnautz am Rundenende), gilt `actorOf`, so kann eine Show am Rundenende das Karussell trotzdem führen.
+ */
+const actorFor = (v: View): string | null => (v.game === 'durak' ? actorOf(v) : (CAR.who?.(v) ?? actorOf(v)));
 
 /**
  * Schmaler darf eine Kachel am PC nicht werden, sonst ragen ihre Tischkarten in die Nachbarn (1024x768 zu acht, Restbefund

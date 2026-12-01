@@ -124,7 +124,7 @@ describe('Cabo-Merkpause', () => {
     const st = cabo();
     st.game = 'shithead';
     expect(cbMemoMs(st, [L({ k: 'cbpeek', p: 'h', id: 0 })])).toBe(0);
-    expect(cbMemoMs(st, [L({ k: 'shburn', p: 'h', four: true, cut: false })])).toBe(0);
+    expect(cbMemoMs(st, [L({ k: 'shburn', p: 'h', four: true, cut: false, cnt: 4 })])).toBe(0);
     expect(SH_WIN_MS).toBe(2000);
   });
 });

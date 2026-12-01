@@ -311,9 +311,10 @@ export function shWhyNot(t: Table, pid: string, ref: ShCardRef): Reject | null {
 
 export function shBurnNow(st: State, pid: string, cut: boolean): void {
   const S = sh(st);
+  const cnt = S.pile.length;
   S.burned.push(...S.pile);
   S.pile = [];
-  addLog(st, { k: 'shburn', p: pid, four: true, cut });
+  addLog(st, { k: 'shburn', p: pid, four: true, cut, cnt });
   st.last = { k: 'shburn', p: pid, n: st.n };
 }
 
@@ -419,9 +420,10 @@ export function shAfterPlay(st: State, pid: string, cards: Card[], src: ShSource
   const burn = r === '10' && R.ten;
   const four = !burn && shFour(st);
   if (burn || four) {
+    const cnt = S.pile.length;
     S.burned.push(...S.pile);
     S.pile = [];
-    addLog(st, { k: 'shburn', p: pid, four, cut: false });
+    addLog(st, { k: 'shburn', p: pid, four, cut: false, cnt });
     st.last = { k: 'shburn', p: pid, n: st.n };
   }
   const skip = r === '8' && R.eight && !burn && !four ? cards.length : 0;

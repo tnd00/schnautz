@@ -36,7 +36,7 @@ describe('pro Zug höchstens ein Großes', () => {
   });
 
   it('steht ein Ende im Schub, wird nichts gekürzt (annLeft und Enthüllung bleiben gleich)', () => {
-    for (const k of ['shend', 'dkend', 'cbend', 'result', 'winner', 'cbround', 'rematchend'] as const) {
+    for (const k of ['shend', 'dkend', 'cbend', 'result', 'szend', 'cbround', 'rematchend'] as const) {
       expect(holdsBatch([{ k: 'shplay' }, { k }])).toBe(true);
       const b = newBatch([{ k }]);
       expect(levelInBatch(BIG, b)).toBe('big');

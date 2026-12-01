@@ -217,7 +217,7 @@ export function cueOf(e: LogEntry, c: LevelCtx): Cue | null {
       const taunt = Object.keys(e.changes || {}).length > 0;
       return withTaunt(e.reason === 'schnautz' || e.reason === 'feuer' ? BIG : BEAT, taunt);
     }
-    case 'winner':
+    case 'szend':
       return e.p ? withTaunt(BEAT, true) : null;
     // Shithead
     case 'shdeal':
@@ -229,7 +229,8 @@ export function cueOf(e: LogEntry, c: LevelCtx): Cue | null {
     case 'shbomb':
       return SMALL;
     case 'shburn':
-      return burnCue(e, (c.v.sh?.burned ?? 0) - (c.prev.sh?.burned ?? 0), c);
+      // Seit 2.11 zählt der Eintrag selbst (`cnt`), ältere Einträge rechnen aus den Ansichten
+      return burnCue(e, typeof e.cnt === 'number' ? e.cnt : (c.v.sh?.burned ?? 0) - (c.prev.sh?.burned ?? 0), c);
     case 'shpickup':
       return e.cnt >= SAY.pickupTaunt ? withTaunt(MID, true) : SMALL;
     case 'shblindfail':

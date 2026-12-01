@@ -76,6 +76,17 @@ describe('Nachrichtengröße', () => {
     expect(v.log.length).toBeLessThan(80);
   });
 
+  it('Schnautz-Zähler pro Partie passen am vollsten Tisch in die Ansicht', () => {
+    const st = fullTable('schnautz', 8);
+    act(st, 'h', { type: 'start' }, rngF(1));
+    st.round = 99;
+    st.players.forEach((p) => Object.assign(p, { szLost: 99, sz31: 99, szFire: 99, outRound: 99 }));
+    const v = viewFor(st, 'h');
+    expect(v.players.every((p) => p.szLost === 99 && p.sz31 === 99 && p.szFire === 99)).toBe(true);
+    expect(bytes({ ...v, log: [] })).toBeLessThan(6000);
+    expect(bytes({ t: 'state', s: fitView(v) })).toBeLessThanOrEqual(VIEW_MAX_BYTES + 20);
+  });
+
   it.each([
     ['schnautz', 8],
     ['shithead', 8],

@@ -70,6 +70,16 @@ describe('statRows', () => {
     expect(statRows(st, [{ n: st.n + 3, k: 'chat', p: 'h', text: 'hi' }], 'XY', 0)).toEqual([]);
   });
 
+  it('Schnautz-Ende über szend mit Sieger und wer zuletzt unterging', () => {
+    const st = table('schnautz');
+    act(st, 'h', { type: 'start' }, rngF(1));
+    setReign(st, 'schnautz', 'p1');
+    const end = statRows(st, [{ n: st.n + 1, k: 'szend', p: 'p1', down: ['h'] }], 'XY', 0);
+    expect(end).toEqual([
+      expect.objectContaining({ art: 'ende', spiel: 'schnautz', sieger: 'Gast', verlierer: 'Gastgeber' }),
+    ]);
+  });
+
   it('Tisch mit dem Gastgeber, Namen und Code gekürzt wie in der Tabelle', () => {
     const st = newState('h', 'Bartholomäus-Kim-Lang');
     expect(tischRow(st, 'ABCDEFGHIJKLMNOP')).toMatchObject({
