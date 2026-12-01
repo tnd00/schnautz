@@ -933,6 +933,9 @@ body.logopen #fly .bubble {
     opacity: 0;
   }
 }
+/* Ruhig: Kurzhinweise stehen still da, bis sie weggeräumt werden (fieldPop endete sonst sofort unsichtbar) */
+:where(html.calm) .fieldlbl,
+:where(html.calm) .floatlbl,
 :where(html.calm) .tossmark,
 :where(html.calm) .tossmark *,
 :where(html.calm) .tossfly,

@@ -18,6 +18,7 @@ import { dragLanded } from '../table/drag';
 import { renderTable } from '../table/index';
 import { sfx } from '../sound';
 import { taunt } from '../taunts';
+import { SH_TABLE } from '../../content/texts/table-sh';
 import { zerSlow } from '../ceremony';
 import { decisivePlay, SEQ_CARD_GAP_MS, slowExtraMs, ZER_SLOW_FLIGHT_MS } from '../ceremony-plan';
 
@@ -46,6 +47,8 @@ export const SEQ = {
   t: null as Timer | null,
   /** Wird beim Verlassen des Tisches erhöht, alte Timer laufen dann ins Leere. */
   gen: 0,
+  /** Ansicht vor dem Ablauf: Kacheln und Zähler zeigen bis zum Ende den alten Stand (src/ui/render/shithead.ts) */
+  prev: null as View | null,
   done: null as (() => void) | null,
 };
 
@@ -62,16 +65,20 @@ export function resetSeq(): void {
   SEQ.next = null;
   SEQ.ov = null;
   SEQ.done = null;
+  SEQ.prev = null;
   SEQ.gen++;
 }
 
 export function burnAnn(v: View, e: Entry<'shburn'>): Announcement {
   const nm = nameOf(v, e.p, e.name);
   const mine = e.p === App.me;
+  // Seit 2.11 mit Zahl der verbrannten Karten, ältere Einträge ohne
+  const n = typeof e.cnt === 'number' && e.cnt > 0 ? e.cnt : 0;
+  const gone = n ? `${SH_TABLE.gone(n)} ` : '';
   // `cut` heißt außer der Reihe: Jemand anderes war dran. Nur dann kommen die Sprüche übers Dazwischenfunken
   if (e.cut) {
     const t = mine ? taunt('bombSelf', null, e.n) : taunt('bombOther', { name: nm }, e.n);
-    return { icon: '💣', tone: 'red', title: 'Bombe!', sub: `<span class="tt">${esc(t)}</span>`, ms: 2000 };
+    return { icon: '💣', tone: 'red', title: 'Bombe!', sub: `${gone}<span class="tt">${esc(t)}</span>`, ms: 2000 };
   }
   // Vier Gleiche heißen auch im eigenen Zug Bombe. Erst die Tatsache, dann der Spruch
   if (e.four) {
@@ -80,7 +87,7 @@ export function burnAnn(v: View, e: Entry<'shburn'>): Announcement {
       icon: '💣',
       tone: 'red',
       title: 'Bombe!',
-      sub: `${esc(nm)}${vb(e.p, ' machst', ' macht')} die vier voll.<span class="tt">${esc(t)}</span>`,
+      sub: `${esc(nm)}${vb(e.p, ' machst', ' macht')} die vier voll. ${gone}<span class="tt">${esc(t)}</span>`,
       ms: 2000,
     };
   }
@@ -88,10 +95,18 @@ export function burnAnn(v: View, e: Entry<'shburn'>): Announcement {
     icon: '🔥',
     tone: 'red',
     title: 'Verbrannt!',
-    sub: `${esc(nm)}${vb(e.p, ' verbrennst', ' verbrennt')} den Stapel.`,
+    sub: `${esc(nm)} ${esc(SH_TABLE.burn(n, mine))}.`,
     ms: 1300,
   };
 }
+
+/** Satz zum Verbrennen für mittel und klein, mit Zahl wie die große Meldung */
+export const burnMsg = (e: Entry<'shburn'>): { text: string; mine: string } => {
+  const n = typeof e.cnt === 'number' && e.cnt > 0 ? e.cnt : 0;
+  return e.four
+    ? { text: 'macht die vier voll', mine: 'machst die vier voll' }
+    : { text: SH_TABLE.burn(n, false), mine: SH_TABLE.burn(n, true) };
+};
 
 /**
  * Plant die Schritte vom alten zum neuen Stapel. Passt das Ergebnis nicht exakt
@@ -99,7 +114,9 @@ export function burnAnn(v: View, e: Entry<'shburn'>): Announcement {
  */
 export function shPlan(prev: View, v: View, fresh: LogEntry[]): Step[] {
   if (v.game !== 'shithead' || prev.game !== 'shithead' || !prev.sh || !v.sh || prev.games !== v.games) return [];
-  if (reduceMotion() || document.hidden) return [];
+  // Im ruhigen Modus läuft derselbe Ablauf ohne Flüge (runStep), sonst gingen Zwischenstände wie die blinde Karte
+  // verloren. Im verdeckten Tab sieht ihn niemand
+  if (document.hidden) return [];
   let pile = prev.sh.pile.slice();
   let burned = num(prev.sh.burned);
   const steps: Step[] = [];
@@ -128,6 +145,7 @@ export function shPlan(prev: View, v: View, fresh: LogEntry[]): Step[] {
   const d = decisivePlay(fresh);
   if (d) steps.forEach((s) => s.k === 'play' && s.e === d && (s.slow = true));
   planFresh = fresh;
+  SEQ.prev = prev;
   return steps;
 }
 
@@ -253,13 +271,15 @@ function runStep(s: Step, v: View, fresh: readonly LogEntry[]): void {
   const nm = nameOf(v, e.p, e.name);
   // Stufe und Ton wie ohne Ablauf (src/ui/shithead/effects.ts), damit beide Wege gleich klingen und dasselbe sagen
   const lc: LevelCtx = { prev: v, v, fresh, me: App.me, seqd: false };
+  // Ruhig: dieselben Schritte, Stände und Meldungen nacheinander, nur ohne Flüge, Flammen und Wackeln
+  const calm = reduceMotion();
   switch (s.k) {
     case 'play': {
       ov.pile = s.pile;
       paintCenter(v);
       const cards = s.e.cards;
       const els = pileEls();
-      const n = Math.min(cards.length, els.length);
+      const n = calm ? 0 : Math.min(cards.length, els.length);
       const rects = srcRects(e.p, s.src, n);
       const base = els.length - n;
       for (let k = 0; k < n; k++) {
@@ -313,18 +333,19 @@ function runStep(s: Step, v: View, fresh: readonly LogEntry[]): void {
       break;
     }
     case 'burn': {
-      pileEls().forEach((c, k) => {
-        c.style.setProperty('--bd', `${k * 0.05}s`);
-        c.classList.add('burning');
-      });
-      boomFx(s.e.four ? '💣' : '🔥', $opt('#center .pile'));
+      if (!calm) {
+        pileEls().forEach((c, k) => {
+          c.style.setProperty('--bd', `${k * 0.05}s`);
+          c.classList.add('burning');
+        });
+        boomFx(s.e.four ? '💣' : '🔥', $opt('#center .pile'));
+      }
       // Stufe nach den Karten dieses Schritts: ov.burned ist der Stand davor (later() setzt ihn erst nach dem
       // Verbrennen auf s.burned). Ein großes Fertig im Schub (lc.fresh) macht das Verbrennen mittel
       const a = burnAnn(v, s.e);
       emit(burnCue(s.e, s.burned - ov.burned, lc), {
         pid: e.p,
-        text: s.e.four ? 'macht die vier voll' : 'verbrennt den Stapel',
-        mine: s.e.four ? 'machst die vier voll' : 'verbrennst den Stapel',
+        ...burnMsg(s.e),
         icon: a.icon,
         tone: a.tone,
         title: a.title,
@@ -345,7 +366,7 @@ function runStep(s: Step, v: View, fresh: readonly LogEntry[]): void {
       ov.pile = s.pile;
       paintCenter(v);
       const bt = pileEls().pop();
-      const br = srcRects(e.p, 'down', 1)[0];
+      const br = srcRects(e.p, 'down', calm ? 0 : 1)[0];
       if (bt && br) {
         flyG(br, bt.getBoundingClientRect(), s.e.card, {
           w: bt.offsetWidth,
@@ -359,7 +380,7 @@ function runStep(s: Step, v: View, fresh: readonly LogEntry[]): void {
       }
       later(() => {
         const p2 = $opt('#center .pile');
-        if (p2) shakeEl(p2);
+        if (p2 && !calm) shakeEl(p2);
         emit(cueOf(s.e, lc), {
           pid: e.p,
           text: 'legt blind, passt nicht!',
@@ -378,7 +399,7 @@ function runStep(s: Step, v: View, fresh: readonly LogEntry[]): void {
       const hand = shSrcEl(e.p, 'hand');
       const hr = hand?.getBoundingClientRect();
       const hw = hand?.querySelector<HTMLElement>('.card')?.offsetWidth ?? 30;
-      if (pr && hr) {
+      if (pr && hr && !calm) {
         const target = {
           left: hr.left + hr.width / 2 - hw / 2,
           top: hr.top + hr.height / 2 - hw * 0.7,
@@ -416,7 +437,7 @@ function runStep(s: Step, v: View, fresh: readonly LogEntry[]): void {
           }),
         200,
       );
-      sfx('card');
+      sfx('take');
       break;
     }
   }

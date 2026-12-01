@@ -106,8 +106,9 @@ function tick(): void {
     setUrgency(null);
     return;
   }
-  const l = left();
-  const p = CLK.total ? Math.min(1, l / CLK.total) : 0;
+  // Während Ablauf und 4er-Sperre liegt das Ende weiter weg als das Limit: Die Anzeige bleibt so lange voll stehen
+  const l = CLK.total ? Math.min(left(), CLK.total) : left();
+  const p = CLK.total ? l / CLK.total : 0;
   setUrgency(CLK.ids.includes(App.me) ? urgency(p) : null);
   const s = Math.ceil(l / 1000);
   if (CLK.ids.includes(App.me) && s >= 1 && s <= TICK_S && !document.hidden) {

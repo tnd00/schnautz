@@ -284,3 +284,10 @@
 .shme .actions .btn.primary[aria-disabled='true'] {
   box-shadow: var(--tb-btn-shadow);
 }
+/* Am PC etwas Luft zwischen umbrochenem Namen und der Pille auf der Unterkante (Restbefund 2.10, sonst 2 px). Läuft
+ * das Zeitlimit, hält die Regel in shithead-flow.css den Platz der Uhr frei */
+@media (min-width: 961px) {
+  .opp.sh:not(:has(> .clk)) > .ometa {
+    margin-bottom: 4px;
+  }
+}

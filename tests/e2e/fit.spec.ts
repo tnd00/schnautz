@@ -393,10 +393,15 @@ for (const v of LOOKS)
       // Der Gast meldet sich bereit, der Gastgeber noch nicht: Wartetext statt Knopf. Beim Rundenende läuft der
       // Countdown, deshalb nur messen, solange das Blatt noch steht
       const ready = guest.locator('#overlay .paper.result [data-act=ready]').first();
-      if (await ready.isVisible()) {
-        await ready.click();
-        await expect(guest.locator('#overlay .waittxt')).toBeVisible();
-      } else test.info().annotations.push({ type: 'Hinweis', description: 'Blatt schon weg, bereit nicht gemessen' });
+      // Unter Last kann der Countdown den Knopf mitten im Klick abhängen: kurz versuchen statt bis zur Zeitgrenze
+      const clicked =
+        (await ready.isVisible()) &&
+        (await ready.click({ timeout: 3000 }).then(
+          () => true,
+          () => false,
+        ));
+      if (clicked) await expect(guest.locator('#overlay .waittxt')).toBeVisible();
+      else test.info().annotations.push({ type: 'Hinweis', description: 'Blatt schon weg, bereit nicht gemessen' });
       for (const s of SHEET_PHONE) {
         if (!(await guest.locator('#overlay .paper.result').isVisible())) break;
         await resize(guest, s);
@@ -439,3 +444,88 @@ test(named('Schnautz am PC: Vorschau beim Tauschen schiebt die Reaktionsleiste n
   }
   expect(errors.list).toEqual([]);
 });
+
+/**
+ * Stapelhand (2.11): 24 Handkarten bei Shithead und Durak passen am kleinen Handy ohne Scrollen, jeder Stapel und jede
+ * einzelne Karte bleibt mindestens 28 px breit und hoch antippbar. Die Hand wird beim Gastgeber direkt im Spielstand
+ * gesetzt (zwei Decks bei Shithead, Trümpfe bei Durak hinten wie im Spiel).
+ */
+for (const game of ['shithead', 'durak'] as const) {
+  test(named(`${game}: 24 Handkarten stapeln sich und passen in 360x640`), async ({ browser }) => {
+    const errors = new Errors();
+    const ctx = await phoneCtx(browser);
+    const host = errors.watch(await ctx.newPage(), 'host');
+    await host.setViewportSize(size('360x640'));
+    await hostTable(host, 'Tahna');
+    await chooseGame(host, game);
+    await fillWithBots(host, 4);
+    await host.click('[data-act=start]');
+    if (game === 'shithead') {
+      await waitForPhase(host, ['swap']);
+      await host.evaluate(() => {
+        const s = window.__schnautz;
+        if (s?.H.st && !s.act(s.H.st, s.App.me, { type: 'force' })) s.hostCommit();
+      });
+    }
+    await waitForPhase(host, ['play']);
+    await host.evaluate((g) => {
+      const s = window.__schnautz;
+      const st = s?.H.st;
+      if (!s || !st) throw new Error('kein Gastgeber');
+      const me = s.App.me;
+      const suits = ['C', 'S', 'H', 'D'];
+      if (g === 'shithead' && st.sh) {
+        const ranks = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'B', 'D', 'K'];
+        // Je Wert zwei Karten, die zweite aus dem zweiten Deck: zwölf Stapel
+        st.sh.P[me].hand = ranks.flatMap((r, k) => [`${suits[k % 4]}${r}`, `${suits[(k + 1) % 4]}${r}:2`]);
+        st.turn = st.players.findIndex((p) => p.id === me);
+        st.sh.win = null;
+        st.sh.pile = [];
+      } else if (st.dk) {
+        const ts = st.dk.trump[0];
+        const other = suits.filter((x) => x !== ts);
+        const ranks = ['6', '7', '8', '9', '10', 'B'];
+        // Drei Karten je Wert ohne Trumpf, dazu sechs Trümpfe einzeln hinten
+        st.dk.P[me] = [...ranks.flatMap((r) => other.map((x) => `${x}${r}`)), ...ranks.map((r) => `${ts}${r}`)];
+      }
+      st.n++;
+      s.hostCommit();
+    }, game);
+    await expect(host.locator('#me .tb-hand .stkn').first()).toBeVisible();
+    await host.waitForTimeout(2500);
+    await check(host, `${game} 24 Handkarten 360x640`, ['#me', '#me .actions']);
+    // Antippbar: die oberste Karte jedes Stapels und jede einzelne Karte, gemessen an der sichtbaren Fläche
+    const small = await host.evaluate(() => {
+      const cards = [...document.querySelectorAll<HTMLElement>('#me .tb-hand .card')];
+      const out: string[] = [];
+      cards.forEach((c, k) => {
+        const single = !c.classList.contains('stk') && !cards[k + 1]?.classList.contains('stk');
+        if (!c.classList.contains('stop') && !single) return;
+        const r = c.getBoundingClientRect();
+        let best = 0;
+        for (let y = r.top + 2; y < r.bottom; y += 2) {
+          const xs: number[] = [];
+          for (let x = r.left + 1; x < r.right; x += 2)
+            if (document.elementFromPoint(x, y)?.closest('.card') === c) xs.push(x);
+          if (!xs.length) continue;
+          const mx = (xs[0] + xs[xs.length - 1]) / 2;
+          let h = 0;
+          while (y + h < r.bottom && document.elementFromPoint(mx, y + h)?.closest('.card') === c) h += 2;
+          best = Math.max(best, Math.min(xs[xs.length - 1] - xs[0] + 2, h));
+        }
+        if (best < 28) out.push(`${c.getAttribute('aria-label')} ${best}px`);
+      });
+      return out;
+    });
+    expect.soft(small, 'Karten unter 28 px antippbar').toEqual([]);
+    if (game === 'shithead') {
+      // Zwei Tipps auf denselben Stapel wählen beide Karten dieses Werts
+      const top = host.locator('#me .tb-hand .card.stop').first();
+      await top.click();
+      await host.locator('#me .tb-hand .card.stop').first().click();
+      await expect.poll(() => host.evaluate(() => window.__schnautz?.App.ss.idx.length)).toBe(2);
+      await expect(host.locator('#me [data-act=shplay]')).toContainText('2×');
+    }
+    expect(errors.list).toEqual([]);
+  });
+}

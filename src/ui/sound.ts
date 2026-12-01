@@ -45,7 +45,7 @@ export function unlockAudio(): void {
     }
   }
   // Safari kennt neben suspended auch interrupted
-  if (AC.state !== 'running') void AC.resume().catch(() => undefined);
+  if (AC.state !== 'running') revive();
   // Ein stummer Mini-Ton direkt im Tipp schaltet Web Audio auf iPhones zuverlässig frei
   if (!primed) {
     primed = true;
@@ -61,6 +61,26 @@ export function unlockAudio(): void {
   }
   loadSamples(AC);
 }
+
+/**
+ * iOS lässt den Kontext nach einem Tabwechsel, Anruf oder Sperrbildschirm oft stehen, manchmal sogar mit „running“.
+ * Anwerfen und nach 300 ms prüfen, ob die Zeit läuft. Steht sie, kommt beim nächsten Tipp ein neuer Kontext, die
+ * geladenen Aufnahmen bleiben (AudioBuffer gehören keinem Kontext).
+ */
+function revive(): void {
+  const ac = AC;
+  if (!ac || document.hidden) return;
+  void ac.resume().catch(() => undefined);
+  const t0 = ac.currentTime;
+  setTimeout(() => {
+    if (AC !== ac || ac.currentTime > t0) return;
+    dlog('audio', `Audio steht (${ac.state}), neu beim nächsten Tipp`);
+    void ac.close().catch(() => undefined);
+    AC = null;
+    primed = false;
+  }, 300);
+}
+if (typeof document !== 'undefined') document.addEventListener('visibilitychange', revive);
 
 /** Laufender Audio-Kontext oder null. Solange er nicht läuft, wird nichts eingeplant, sonst plärrt es später auf einmal. */
 export function audio(): AudioContext | null {
@@ -159,6 +179,8 @@ const SFX = {
   /** Karten werden ausgeteilt */
   deal: (a, t, o) => [0, 0.07, 0.14].forEach((d) => noise(a, t + d, 0.05, 'highpass', 3000, 0.25, o)),
   card: (a, t, o) => tone(a, 320, t, 0.06, 'triangle', 0.05, o),
+  /** Stapel aufnehmen (Aufnahme take, bis dahin kurzes Rascheln) */
+  take: (a, t, o) => [0, 0.05, 0.1, 0.15].forEach((d) => noise(a, t + d, 0.05, 'highpass', 2500, 0.2, o)),
   knock: (a, t, o) => {
     thump(a, t, o);
     thump(a, t + 0.17, o);
@@ -228,6 +250,8 @@ export const SOUND_NAMES = Object.keys(SFX) as SoundName[];
 
 /** Für diese Töne gibt es Aufnahmen, die erzeugten Klänge springen nur ein, solange sie noch laden. */
 const SAMPLE_OF: Partial<Record<SoundName, SampleName>> = {
+  card: 'card',
+  take: 'take',
   splat: 'tomato',
   crack: 'egg',
   plop: 'poo',

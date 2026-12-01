@@ -561,7 +561,17 @@ function dkMe(v: View): MeModel | MeOut | null {
     },
     rows:
       '<div class="shrow">' +
-      (hn ? handHTML({ kind: 'row', cls: 'shhand dkhand', label: SH_TABLE.hand(hn), cards, fit: true }) : '') +
+      // Ab 15 Handkarten stapeln sich gleiche Werte, Trümpfe für sich (Stapelhand in src/ui/table/hand.ts)
+      (hn
+        ? handHTML({
+            kind: 'row',
+            cls: 'shhand dkhand',
+            label: SH_TABLE.hand(hn),
+            cards,
+            fit: true,
+            ...(hn >= 15 ? { group: 'rank' as const } : {}),
+          })
+        : '') +
       '</div>',
     bar: dkBar(v),
     st: turn ? ['turn'] : [],

@@ -26,6 +26,7 @@ import {
   type Point,
 } from './drag';
 import {
+  chooseGame,
   closeAll,
   desktop,
   Errors,
@@ -496,9 +497,7 @@ test('ausgegraute Karte antippen: Grund am Tisch, die Auswahl bleibt leer', asyn
   // Die 10 verbrennt zwei Karten im Ablauf: Unter zehn Karten ist das ein Hinweis, keine große Ansage
   await host.click(`#me [data-act=shplay]${LIVE}`);
   await expect.poll(() => seqBusy(host)).toBe(true);
-  await expect(host.locator('#fly .fieldlbl, .floatlbl').filter({ hasText: /verbrenn(st|t) den Stapel/ })).toHaveCount(
-    1,
-  );
+  await expect(host.locator('#fly .fieldlbl, .floatlbl').filter({ hasText: /verbrenn(st|t) 2 Karten/ })).toHaveCount(1);
   await expect(host.locator('#announce')).not.toContainText('Verbrannt');
   expect(errors.list).toEqual([]);
 });
@@ -827,5 +826,52 @@ test('Ziehen mit der Maus am PC: Stapel, blinde Karte, Schalter aus', async ({ b
     await page.click(`#me [data-act=shplay]${LIVE}`);
     await waitForChange(page, n0);
   });
+  expect(errors.list).toEqual([]);
+});
+
+test('Ruhig: blind daneben zeigt die Karte am Stapel und „passt nicht“ ohne Flug', async ({ browser }) => {
+  const errors = new Errors();
+  const ctx = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+    reducedMotion: 'reduce',
+  });
+  const host = errors.watch(await ctx.newPage(), 'host');
+  await hostTable(host, 'Tahna');
+  await chooseGame(host, 'shithead');
+  await fillWithBots(host, 2);
+  await startGame(host);
+  await waitForPhase(host, ['swap']);
+  await host.click('[data-act=shready]');
+  await waitForPhase(host, ['play']);
+  // Nur noch eine verdeckte Karte, die nicht auf den König passt
+  await host.evaluate(() => {
+    const s = window.__schnautz;
+    const st = s?.H.st;
+    if (!s || !st?.sh) throw new Error('kein Gastgeber');
+    const P = st.sh.P[s.App.me];
+    P.hand = [];
+    P.up = [];
+    P.down = ['C5'];
+    st.sh.pile = ['HK'];
+    st.sh.win = null;
+    st.turn = st.players.findIndex((p) => p.id === s.App.me);
+    st.n++;
+    s.hostCommit();
+  });
+  await host.locator('#me [data-act=shd]').first().click();
+  // Der Ablauf läuft auch ruhig: Die blinde Karte liegt kurz auf dem Stapel, dann kommt die Meldung
+  await expect(host.locator('#center .pile .card[data-r="5"]')).toBeVisible();
+  await expect.poll(() => seqBusy(host)).toBe(true);
+  await expect(
+    host
+      .locator('#fly, #announce')
+      .getByText(/passt nicht/)
+      .first(),
+  ).toBeVisible();
+  // Keine Flüge im ruhigen Modus
+  expect(await host.locator('#fly .g3d').count()).toBe(0);
+  await expect.poll(() => seqBusy(host)).toBe(false);
   expect(errors.list).toEqual([]);
 });

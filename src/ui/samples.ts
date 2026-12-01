@@ -5,6 +5,7 @@
  */
 export type SampleName =
   | 'bunny'
+  | 'card'
   | 'clap'
   | 'crick'
   | 'crown'
@@ -17,11 +18,13 @@ export type SampleName =
   | 'poo'
   | 'roll'
   | 'sad'
+  | 'take'
   | 'tomato';
 
 /** Lautstärke je Aufnahme, damit alle ungefähr gleich laut wirken */
 const GAIN: Readonly<Record<SampleName, number>> = {
   bunny: 1.1,
+  card: 0.5,
   clap: 0.9,
   crick: 1.2,
   crown: 0.8,
@@ -34,6 +37,7 @@ const GAIN: Readonly<Record<SampleName, number>> = {
   poo: 0.8,
   roll: 0.9,
   sad: 0.95,
+  take: 0.6,
   tomato: 0.9,
 };
 

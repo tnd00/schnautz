@@ -187,7 +187,11 @@ function shTag(v: View, p: Player): TagModel | null {
  * sähen zwei Kartenrücken aus wie verdeckte Tischkarten, die man nur einzeln aufdecken darf. Höchstens vier Karten,
  * damit es auch in schmale Kacheln passt. Am Ende liegen die übrigen Handkarten offen.
  */
-function shSeat(v: View, p: Player): SeatModel | null {
+function shSeat(v0: View, p0: Player): SeatModel | null {
+  // Während eines Ablaufs zeigen die Kacheln noch den Stand davor, sonst verrät die Zahl die blinde Karte vorab
+  const old = SEQ.ov && SEQ.prev?.sh?.P[p0.id] ? SEQ.prev : null;
+  const v = old ?? v0;
+  const p = (old && pById(old, p0.id)) || p0;
   const S = v.sh;
   const P = S?.P[p.id];
   if (!S || !P) return null;
@@ -259,7 +263,8 @@ function shCenter(v: View): CenterModel | null {
   const ov = SEQ.ov;
   const pile = ov ? ov.pile : S.pile;
   const burned = ov ? ov.burned : num(S.burned);
-  const dn = num(S.deck);
+  // Nachgezogen wird erst nach dem Ablauf sichtbar, wie bei den Kacheln
+  const dn = num((ov && SEQ.prev?.sh ? SEQ.prev.sh : S).deck);
   let pileHTML = '';
   for (let k = Math.max(0, pile.length - 5); k < pile.length; k++) {
     // Jede Karte liegt leicht schief, aber immer gleich (Hash statt Zufall). Nur wenig, sonst ragt sie in den Hinweis darunter
@@ -584,7 +589,17 @@ function shMe(v: View): MeModel | MeOut | null {
   });
   const rows =
     `<div class="shrow${focus ? ' focus' : ''}">${shTableHTML(v, mine, true, focus)}` +
-    (hand.length ? handHTML({ kind: 'row', cls: 'shhand', label: SH_TABLE.hand(hand.length), cards, fit: true }) : '') +
+    // Ab 10 Handkarten stapeln sich gleiche Werte (Stapelhand in src/ui/table/hand.ts)
+    (hand.length
+      ? handHTML({
+          kind: 'row',
+          cls: 'shhand',
+          label: SH_TABLE.hand(hand.length),
+          cards,
+          fit: true,
+          ...(hand.length >= 10 ? { group: 'rank' as const } : {}),
+        })
+      : '') +
     '</div>';
   const pill = hand.length
     ? `${hand.length}${HAND_ICON}<span class="hw">${TABLE.handWord(hand.length)}</span>`

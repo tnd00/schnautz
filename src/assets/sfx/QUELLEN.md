@@ -1,8 +1,8 @@
 # Klänge
 
-Alle Aufnahmen stammen von freesound.org und stehen unter CC0 (gemeinfrei). Sie wurden gekürzt, ausgeblendet, in der Lautstärke angeglichen und als Mono-MP3 gespeichert.
+Alle Aufnahmen stammen von freesound.org oder aus Kenneys Paket „Casino Audio“ (kenney.nl/assets/casino-audio, Version 1.1) und stehen unter CC0 (gemeinfrei). Sie wurden gekürzt, ausgeblendet, in der Lautstärke angeglichen und als Mono-MP3 gespeichert.
 
-| Datei      | Freesound                                  | Titel                               |
+| Datei      | Quelle                                     | Titel                               |
 | ---------- | ------------------------------------------ | ----------------------------------- |
 | horn.mp3   | 170583 von audiosmedia                     | Party horn                          |
 | roll.mp3   | 197763 von owowowwo                        | drum roll                           |
@@ -18,3 +18,5 @@ Alle Aufnahmen stammen von freesound.org und stehen unter CC0 (gemeinfrei). Sie 
 | deal.mp3   | 571577 von el_boss                         | Playing Card Deal Variation 1       |
 | heart.mp3  | 22416 von Lunardrive, 879799 von Qvantor   | Four Heartbeats und Music Box Chime |
 | bunny.mp3  | 444493 von Breviceps                       | Cartoon Smooch                      |
+| card.mp3   | Kenney Casino Audio                        | card-place-2                        |
+| take.mp3   | Kenney Casino Audio                        | card-fan-1                          |

@@ -55,4 +55,9 @@ export const SH_TABLE = {
   throwIn: 'Reinwerfen!',
   /** Tischmitte mit dem Regelhinweis zum Stapel */
   center: (n: number, info: string): string => `Tischmitte, ${cards(n, 'Karte', 'Karten')} auf dem Stapel. ${info}`,
+  /** Verbrennen mit Zahl (2.11) ohne Namen, `n` fehlt bei Einträgen von vor 2.11 */
+  burn: (n: number | undefined, mine: boolean): string =>
+    `${mine ? 'verbrennst' : 'verbrennt'} ${n ? cards(n, 'Karte', 'Karten') : 'den Stapel'}`,
+  /** Bombe mit Zahl */
+  gone: (n: number): string => `${cards(n, 'Karte', 'Karten')} weg.`,
 } as const;

@@ -16,6 +16,7 @@ import { duelResult, duelRunning, rematchAnn } from './render/rematch';
 import { updateTitle } from './screens';
 import { sfx, sfxCalm } from './sound';
 import { shitheadEffect } from './shithead/effects';
+import { shKino } from './table/hand';
 import { durakEffect } from './durak/effects';
 import { caboEffect } from './cabo/effects';
 import { schnautzEffect } from './schnautz/effects';
@@ -71,6 +72,8 @@ export function effects(prev: View, v: View, seqd = false): void {
     }
     if (e.k === 'shbet') betEffect(c, e);
   });
+  // Finale-Band bei Shithead und Durak (src/ui/shithead/kino.ts, lädt nach)
+  if (fresh.some((e) => e.k === 'shdone' || e.k === 'dkout')) void shKino().then((m) => m.finale(prev, v));
   if (prev.phase === 'lobby' && v.phase === 'lobby') lobbyPeople(prev, v, fresh);
   // Zu Beginn der Revanche-Partie ein kurzer Hinweis am Tisch
   const started = fresh.some(

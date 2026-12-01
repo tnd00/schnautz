@@ -1,0 +1,37 @@
+/*
+ * Stapelhand (Großes Kino Punkt 1, src/ui/table/hand.ts), nachgeladen ab 10 Handkarten bei Shithead und 15 bei Durak:
+ * gleiche Werte liegen aufeinander, die oberste Karte trägt die Zahl. Gewählte schauen angehoben darunter hervor.
+ * Höhere Spezifität als die Grundregeln der Hand (shithead.css, fit.css), damit nichts von der Ladereihenfolge abhängt.
+ */
+#me .tb-hand .card.stk {
+  margin-left: calc(4px - var(--hw));
+}
+/* Gewählte bleiben in ihrer Lage, sonst deckten sie die oberste Karte ihres Stapels oder den Nachbarn zu */
+#me .tb-hand:has(.stk) .card.sel {
+  z-index: 1;
+}
+/* Durak: Die Trümpfe rücken etwas ab */
+#me .tb-hand .card.tgap {
+  margin-left: calc(var(--hw) * var(--ov, -0.06) + 10px);
+}
+/* Reihen überlappen weniger, damit auch die obere Reihe 28 px hoch antippbar bleibt */
+#me .tb-hand:has(.stk) .card.r2 {
+  margin-top: calc(var(--hw) * -1.4 + 40px);
+}
+#me .tb-hand .stkn {
+  position: absolute;
+  top: -9px;
+  left: calc(var(--cw) * 0.24);
+  z-index: 1;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  font: 800 11px/18px var(--tb-name-family, inherit);
+  font-variant-numeric: tabular-nums lining-nums;
+  text-align: center;
+  color: var(--tb-val-text);
+  background: var(--tb-val-bg);
+  box-shadow: var(--tb-val-line), var(--tb-val-shadow);
+  pointer-events: none;
+}

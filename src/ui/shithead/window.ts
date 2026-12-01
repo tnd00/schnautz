@@ -1,7 +1,14 @@
-/* Shithead: Countdown der kurzen Sperre bei einem neuen Stapel (nur für die Person am Zug sichtbar). */
+/*
+ * Shithead: Countdown der kurzen Sperre bei einem neuen Stapel als Ring am Stapel. Danach bleibt das 4er-Fenster
+ * offen, bis die Person am Zug legt, das sagt eine kleine Meldung allen, die selbst reinwerfen könnten.
+ */
 import { SH_WIN_MS } from '../../game/constants';
+import { shCanThrow } from '../../game/shithead';
 import type { View } from '../../game/types';
+import { App } from '../app';
 import { $opt, num } from '../dom';
+import { pById, turnId } from '../helpers';
+import { shKino } from '../table/hand';
 
 export const WIN = {
   id: null as number | null,
@@ -17,6 +24,11 @@ function stopTicker(): void {
 /** Übernimmt Fenster und Restzeit aus der Ansicht und startet die Anzeige. */
 export function syncWin(v: View | null): void {
   const w = v?.game === 'shithead' && v.phase === 'play' ? v.sh?.win : null;
+  // Sperre vorbei, das Fenster bleibt offen: Wer selbst 4er reinwerfen kann, liest
+  // einmal klein, bis wann. Nicht bei KIs am Zug, die legen gleich
+  const t = v && turnId(v);
+  if (v && w && !w.lock && WIN.id === w.id && t && t !== App.me && !pById(v, t)?.bot && shCanThrow(v, App.me))
+    void shKino().then((m) => m.openNote(v, t));
   if (!w?.lock) {
     WIN.id = null;
     stopTicker();

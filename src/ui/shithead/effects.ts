@@ -8,7 +8,7 @@ import { sfx } from '../sound';
 import { shitheadCeremony } from '../ceremony';
 import { ZER_SHDONE_MS } from '../ceremony-plan';
 import { taunt } from '../taunts';
-import { burnAnn } from './sequence';
+import { burnAnn, burnMsg } from './sequence';
 
 const cards = (n: number) => `${n} ${n === 1 ? 'Karte' : 'Karten'}`;
 
@@ -24,14 +24,14 @@ export function shitheadEffect(c: LevelCtx, e: LogEntry): void {
   const mine = e.p === App.me;
   const cue = cueOf(e, c);
   if (!seqd) {
-    if ((e.k === 'shplay' || e.k === 'shpickup' || e.k === 'shblindfail' || e.k === 'shthrow') && !mine) sfx('card');
+    if ((e.k === 'shplay' || e.k === 'shblindfail' || e.k === 'shthrow') && !mine) sfx('card');
+    if (e.k === 'shpickup' && !mine) sfx('take');
     switch (e.k) {
       case 'shburn': {
         const a = burnAnn(v, e);
         emit(cue, {
           pid: e.p,
-          text: e.four ? 'macht die vier voll' : 'verbrennt den Stapel',
-          mine: e.four ? 'machst die vier voll' : 'verbrennst den Stapel',
+          ...burnMsg(e),
           icon: a.icon,
           tone: a.tone,
           title: a.title,

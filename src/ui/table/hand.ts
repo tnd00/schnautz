@@ -13,6 +13,32 @@ import type { CardRef, HandCard, HandModel } from './types';
 /** Grund als Klartext für Vorleser und Tipp, aus Sicht der eigenen Ansicht */
 export const whyText = (r: Reject | null | undefined): string | null => (r ? rejectText(r, ctxOfView(App.view)) : null);
 
+let STK: typeof import('../shithead/kino') | null = null;
+/** Shithead-Kino (Stapelhand, Finale-Band, 4er-Hinweis): eine Ladestelle für alle */
+export const shKino = (): Promise<typeof import('../shithead/kino')> => import('../shithead/kino');
+
+/** Eine Karte der Hand. `stop`: Tabulatorstelle, `more` und `cls` hängt die Stapelhand an (src/ui/shithead/kino.ts) */
+export function handCard(x: HandCard, stop: boolean, more = '', cls = x.cls): string {
+  return cardHTML(x.c, {
+    key: x.fk ?? `hand:${x.c ?? x.i}`,
+    act: x.act,
+    i: x.i,
+    sid: x.sid,
+    owner: x.owner,
+    sel: x.sel,
+    dim: x.dim,
+    why: whyText(x.why),
+    backName: x.label,
+    drag: x.drag,
+    drop: x.drop,
+    tab: stop ? 0 : -1,
+    extra: (x.extra ?? '') + more,
+    trump: x.trump,
+    cls,
+    style: x.delay != null ? `--d:${x.delay}s` : undefined,
+  });
+}
+
 /**
  * Hand als HTML. Eine Tabulatorstelle pro Gruppe (gefuehl 3.5): die gewählte oder sonst die erste antippbare Karte,
  * die Pfeiltasten wandern von dort (src/ui/events.ts).
@@ -20,33 +46,20 @@ export const whyText = (r: Reject | null | undefined): string | null => (r ? rej
 export function handHTML(h: HandModel): string {
   const tap = h.cards.filter((x) => x.act);
   const stop = tap.find((x) => x.sel) ?? tap[0];
-  const cards = h.cards.map((x: HandCard) =>
-    cardHTML(x.c, {
-      key: x.fk ?? `hand:${x.c ?? x.i}`,
-      act: x.act,
-      i: x.i,
-      sid: x.sid,
-      owner: x.owner,
-      sel: x.sel,
-      dim: x.dim,
-      why: whyText(x.why),
-      backName: x.label,
-      drag: x.drag,
-      drop: x.drop,
-      tab: x === stop ? 0 : -1,
-      extra: x.extra,
-      trump: x.trump,
-      cls: x.cls,
-      style: x.delay != null ? `--d:${x.delay}s` : undefined,
-    }),
-  );
+  // Stapelhand ab 10 (Shithead) und 15 (Durak) Karten: Das Stück lädt beim ersten Mal nach und zeichnet dann neu
+  if (h.group && !STK) void shKino().then((m) => ((STK = m), m.redraw()));
+  const cards = h.group && STK ? STK.stackHTML(h.cards, stop) : h.cards.map((x) => handCard(x, x === stop)).join('');
   return (
     `<div class="${h.cls} tb-hand" data-kind="${h.kind}"${h.fit ? ' data-fit' : ''}` +
-    ` role="group" aria-label="${esc(h.label)}"${h.style ? ` style="${h.style}"` : ''}>${cards.join('')}</div>`
+    ` role="group" aria-label="${esc(h.label)}"${h.style ? ` style="${h.style}"` : ''}>${cards}</div>`
   );
 }
 
 const MAX_ROWS = 3;
+/** So breit schaut ein Stapel mindestens heraus (28 px antippbar plus Rand) */
+const STACK_TAP = 30;
+/** So weit ragt jede Karte unter der obersten eines Stapels heraus, wie in shithead-stack.css */
+const STACK_STEP = 4;
 
 interface HandRows {
   rows: number;
@@ -55,9 +68,9 @@ interface HandRows {
 }
 
 /** Wie viele Reihen braucht die Hand bei dieser Kartenbreite und wie weit schaut jede Karte heraus? */
-function handRows(n: number, hw: number, avail: number, mobile: boolean): HandRows {
-  // Jede Karte soll mindestens so weit herausschauen, dass man Wert und Farbe erkennt
-  const minSlice = mobile ? Math.max(15, hw * 0.27) : Math.max(20, hw * 0.3);
+function handRows(n: number, hw: number, avail: number, mobile: boolean, stacked: boolean): HandRows {
+  // Jede Karte soll mindestens so weit herausschauen, dass man Wert und Farbe erkennt. Stapel bleiben 28 px antippbar
+  const minSlice = stacked ? STACK_TAP : mobile ? Math.max(15, hw * 0.27) : Math.max(20, hw * 0.3);
   let rows = 1;
   let per: number;
   let slice: number;
@@ -80,33 +93,40 @@ export function fitHand(el0?: HTMLElement | null): void {
   el.querySelectorAll('.hbr').forEach((x) => x.remove());
   el.classList.remove('many');
   const cards = Array.from(el.querySelectorAll<HTMLElement>('.card'));
-  const n = cards.length;
   cards.forEach((c) => c.classList.remove('r2'));
-  if (!n) return;
+  if (!cards.length) return;
+  // Stapelhand: Nur die erste Karte jedes Stapels braucht Platz, die übrigen liegen darunter
+  const under = el.querySelectorAll('.stk').length;
+  const n = cards.length - under;
   const row = el.parentElement as HTMLElement;
   const meEl = $('#me');
   const mcs = getComputedStyle(meEl);
   let avail = meEl.clientWidth - parseFloat(mcs.paddingLeft || '0') - parseFloat(mcs.paddingRight || '0');
   const tc = row.querySelector<HTMLElement>('.tcards');
   if (tc && getComputedStyle(row).flexDirection === 'row') avail -= tc.offsetWidth + 26;
-  avail -= 24 + 6;
+  avail -= 24 + 6 + under * STACK_STEP + (el.querySelector('.tgap') ? 10 : 0);
   const mobile = isMobile();
   let hw = cards[0].offsetWidth || 80;
-  let L = handRows(n, hw, avail, mobile);
+  let L = handRows(n, hw, avail, mobile, !!under);
   // Mobil wird es mit mehreren Reihen eng: kleinere Karten, damit Stapel und Knöpfe Platz behalten
   if (L.rows > 1 && mobile) {
     el.classList.add('many');
     hw = cards[0].offsetWidth || hw;
-    L = handRows(n, hw, avail, mobile);
+    L = handRows(n, hw, avail, mobile, !!under);
   }
   el.style.setProperty('--ov', Math.max(-0.82, Math.min(-0.06, L.slice / hw - 1)).toFixed(3));
-  for (let r = 1; r < L.rows; r++) {
-    const first = cards[r * L.per];
-    if (!first) break;
-    const br = document.createElement('i');
-    br.className = 'hbr';
-    el.insertBefore(br, first);
-    for (let k = r * L.per; k < Math.min(n, (r + 1) * L.per); k++) cards[k].classList.add('r2');
+  // Neue Reihe vor jeder `per`-ten Karte, die einen Stapel beginnt, ihre Stapelkarten wandern mit
+  let head = -1;
+  for (const c of cards) {
+    if (!c.classList.contains('stk')) {
+      head++;
+      if (head && head % L.per === 0) {
+        const br = document.createElement('i');
+        br.className = 'hbr';
+        el.insertBefore(br, c);
+      }
+    }
+    if (head >= L.per) c.classList.add('r2');
   }
 }
 

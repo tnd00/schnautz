@@ -1310,3 +1310,10 @@ body:not(.intable) .menu .t-only {
     font-size: 13px;
   }
 }
+/* Tauschrunde am PC: Die eigene Uhr sitzt halb über der Oberkante, dort hängen auch die Pillen der Gegnerkacheln.
+ * Etwas Abstand, sonst berühren sie sich (Restbefund 2.10, Legacy bis 4 px Überlappung) */
+@media (min-width: 961px) {
+  .me.swapping:has(> .clk.mine) {
+    margin-top: 18px;
+  }
+}
