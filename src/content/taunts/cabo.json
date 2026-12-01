@@ -13,16 +13,16 @@
       "Cabo! Die anderen rechnen jetzt ganz hektisch nach."
     ],
     "cbCaboOther": [
-      "{name} ruft Cabo! Jetzt zählt jeder Zug 😬",
-      "Cabo von {name}. Du hast noch genau einen Versuch.",
+      "Jetzt zählt jeder Zug 😬",
+      "Du hast noch genau einen Versuch.",
       "{name} fühlt sich sicher. Vielleicht ein bisschen zu sicher?",
-      "Cabo! {name} grinst schon. Mach das Grinsen kaputt.",
-      "Letzte Chance! {name} hat Cabo gerufen.",
-      "{name} hat Cabo gesagt. Jetzt bloß keine Panik.",
-      "Cabo von {name}. Entweder klug gezählt oder gleich zehn Punkte reicher.",
+      "{name} grinst schon. Mach das Grinsen kaputt.",
+      "Ein Zug noch, dann wird gezählt.",
+      "Jetzt bloß keine Panik.",
+      "Entweder klug gezählt oder gleich zehn Punkte reicher.",
       "{name} will die Runde beenden. Hast du was dagegen?",
       "Noch ein Zug, dann wird abgerechnet. Danke für den Stress, {name}.",
-      "{name} ruft Cabo. Wenn das schiefgeht, gibt es zehn obendrauf 😈"
+      "Wenn das schiefgeht, gibt es zehn obendrauf 😈"
     ],
     "cbCaboOkSelf": [
       "Cabo sitzt! Null Punkte für dich, Kopfschmerzen für alle anderen 😎",

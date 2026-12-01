@@ -6,8 +6,8 @@
  */
 import { cbPower, cbWaiting, cbWhyNot } from '../../game/cabo';
 import { cbVal, rankOf, suitOf } from '../../game/cards';
-import { CB_KAMI, CB_PENALTY, CB_RESET_AT, CB_RESET_TO, CB_REVEAL_MS } from '../../game/constants';
-import type { Action, CaboResult, Card, CbSlotView, CbView, Player, View } from '../../game/types';
+import { CB_KAMI, CB_PENALTY, CB_RESET_AT, CB_RESET_TO, CB_REVEAL_MS, SUIT_SYM } from '../../game/constants';
+import type { Action, CaboResult, Card, CbSlotView, CbView, LogEntry, Player, View } from '../../game/types';
 import { App } from '../app';
 import { cardHTML, cardName } from '../cards';
 import { esc, num } from '../dom';
@@ -40,6 +40,29 @@ import type {
   SeatState,
   TagModel,
 } from '../table/types';
+
+/**
+ * Kino (2.10): src/ui/cabo/kino.ts lädt beim ersten Cabo-Tisch nach und hängt sich hier ein (Zählshow, Spur nach
+ * Blindtausch, große Spionagekarte, letzte Runde). Ohne Kino zeichnet der Tisch wie bisher.
+ */
+export const CBK: {
+  /** Platz verdeckt zeichnen (Zählshow) oder mit Zusatzklassen */
+  slot?: (v: View, owner: string, id: number) => { hide?: boolean; cls?: string } | null;
+  seat?: (v: View, p: Player, m: SeatModel) => void;
+  me?: (v: View, m: MeModel) => void;
+  actor?: (v: View) => string | null;
+  /** Lief für diese Runde die Zählshow? Dann urteilt das Blatt nicht noch einmal */
+  played?: (v: View) => boolean;
+  after?: (v: View) => void;
+  /** Startet die Zählshow zu `cbround`, false ohne Show (Vorspulen) */
+  show?: (v: View, e: Extract<LogEntry, { k: 'cbround' }>, kami: () => void) => boolean;
+  /** Restdauer der Zählshow in ms */
+  left?: () => number;
+  trail?: (v: View, e: Extract<LogEntry, { k: 'cbblind' }>) => void;
+  reveal?: (v: View) => void;
+  /** Nach Doppeltausch oder Schnappen gleiten die übrigen Plätze von `was` (Besitzer:Platz) an ihre Stelle */
+  slide?: (pid: string, was: Map<string, DOMRect>, skip?: number) => void;
+} = {};
 
 export type CbRole = 'look' | 'looked' | 'draw' | 'hold' | 'ownpeek' | 'spy' | 'blind' | 'wait' | 'none';
 
@@ -221,10 +244,13 @@ interface SlotOpts {
  * Karte (`.cbslot > .card`), damit Legacy gleich aussieht. Antippbar ist er ein Knopf mit Namen und Fokus-Schlüssel.
  */
 function slotHTML(v: View, owner: string, s: CbSlotView, o: SlotOpts = {}): string {
-  const seen = s.c ? null : cbSeen(owner, s.id);
-  const c = s.c ?? seen;
+  const k = CBK.slot?.(v, owner, s.id);
+  const seen = s.c || k?.hide ? null : cbSeen(owner, s.id);
+  const c = k?.hide ? null : (s.c ?? seen);
   const pick = o.pick ?? !!o.act;
-  const cls = ['cbslot', s.up && 'up', seen && 'seen', o.sel && 'sel', pick && 'pick'].filter(Boolean).join(' ');
+  const cls = ['cbslot', s.up && 'up', seen && 'seen', o.sel && 'sel', pick && 'pick', k?.cls]
+    .filter(Boolean)
+    .join(' ');
   // Der Balken, der die Restzeit zeigt, läuft beim Neuzeichnen an derselben Stelle weiter
   const left = seen ? Math.max(0, App.cbShow.until - Date.now()) : 0;
   const style = seen ? ` style="--cbms:${CB_REVEAL_MS}ms; --cbgone:${CB_REVEAL_MS - left}ms"` : '';
@@ -265,7 +291,11 @@ function cbTag(v: View, C: CbView, p: Player, waiting: string[]): TagModel | nul
   const T = CB_TABLE.tag;
   if (v.phase === 'peek') return p.ready ? { text: TABLE.tag.ready, kind: 'done', cls: 'done' } : turn(T.look);
   if (C.cabo === p.id) return { text: T.call, kind: 'call', cls: 'cabo' };
-  if (!waiting.includes(p.id)) return C.cabo && C.left.includes(p.id) ? plain(T.again) : null;
+  // Letzte Runde: wer noch darf, trägt „letzter Zug“, danach abgehakt
+  if (!waiting.includes(p.id)) {
+    if (!C.cabo || !C.P[p.id]) return null;
+    return C.left.includes(p.id) ? plain(T.again) : { text: T.lastDone, kind: 'done', cls: 'done' };
+  }
   if (C.power?.by === p.id) return turn(C.power.kind === 'peek' ? T.look : C.power.kind === 'spy' ? T.spy : T.blind);
   return turn(C.hold?.by === p.id ? T.hold : TABLE.tag.turn);
 }
@@ -306,12 +336,15 @@ function cbSeat(v: View, p: Player): SeatModel | null {
   const tag = cbTag(v, C, p, waiting);
   const pts = cbShownPoints(v, p);
   const marks = reignHTML(v, p.id);
-  return {
+  // Ab 15 Punkten vor dem Ziel ein Tinten-Sticker, kein Rot (gefuehl.md P26)
+  const rest = num(v.rules.cb?.target ?? 100) - pts;
+  const near = v.phase !== 'over' && rest > 0 && rest <= 15 ? `<span class="cbrest">${CB_TABLE.rest(rest)}</span>` : '';
+  const m: SeatModel = {
     id: p.id,
     name: p.name,
     marks,
     bot: !!p.bot,
-    value: valueHTML({ k: 'points', html: CB_TABLE.points(pts), title: CB_TABLE.points(pts) }),
+    value: valueHTML({ k: 'points', html: CB_TABLE.points(pts) + near, title: CB_TABLE.points(pts) }),
     count: '',
     tag,
     body:
@@ -323,6 +356,8 @@ function cbSeat(v: View, p: Player): SeatModel | null {
     // reignHTML ist bis zur Krönung leer, das Etikett ebenso. „Cabo gerufen“ statt des Etiketts mit 📣
     say: CB_TABLE.seat({ bot: !!p.bot, crown: !!marks, points: pts, called, tag: called ? '' : (tag?.text ?? '') }),
   };
+  CBK.seat?.(v, p, m);
+  return m;
 }
 
 /** Stapel wie deckCards, aber jeder Rücken ist Quelle fürs Ziehen, wenn ich ziehen darf */
@@ -598,7 +633,7 @@ function cbMe(v: View): MeModel | MeOut | null {
       drag: canDragSlot,
     }),
   );
-  return {
+  const m: MeModel = {
     head: {
       marks: reignHTML(v, me.id),
       tags: (called ? `<span class="tag cabo">${CB_TABLE.tag.call}</span>` : '') + score,
@@ -612,6 +647,8 @@ function cbMe(v: View): MeModel | MeOut | null {
     cls: ['shme', 'cbme'],
     say: CB_TABLE.me({ turn, called, points: n }),
   };
+  CBK.me?.(v, m);
+  return m;
 }
 
 export function caboResult(v: View): CaboResult | null {
@@ -619,8 +656,8 @@ export function caboResult(v: View): CaboResult | null {
 }
 
 /**
- * Kernzahl jeder Zeile, kurz, damit lange Namen stehen bleiben. Der Stand steht rechts. Die Summe nur, wenn sie von
- * den Punkten abweicht (Rufer, Kamikaze, Strafe). Bei Kamikaze zählt die Summe der anderen nicht, ihre 50 erklärt
+ * Kernzahl jeder Zeile: am Rundenende die nachrechenbare Wertzeile und die Punkte der Runde, der Stand steht rechts.
+ * Bei Kamikaze zählt die Summe der anderen nicht, ihre 50 erklärt
  * schon der Satz unter dem Titel. Am Partieende steht das Urteil der letzten Runde in der Zeile, denn der Kopf nennt
  * dann nur den König. Urteil und Rückfall auf 50 stecken in `.cbwhy`, damit sie am Handy unter den Namen rücken
  * (src/styles/cabo.css).
@@ -634,20 +671,27 @@ function rowNote(r: CaboResult, id: string, over: boolean): string {
     const why = r.kami === id ? 'Kamikaze' : r.caller === id && r.ok === false ? 'Cabo daneben' : '';
     return why ? `<span class="cbwhy">${why} · +${score}</span>` : `+${score}`;
   }
-  const withSum = score !== sum && !(r.kami && r.kami !== id);
-  const note = `${withSum ? `Summe ${sum} · ` : ''}+${score}${reset}`;
+  // Nachrechenbar: „13♠ · 12♥ · 0♦ = 25“, bei Kamikaze zählt die Summe der anderen nicht
+  const vals = (r.hands[id] ?? [])
+    .map(
+      (c) =>
+        `${cbVal(c)}<small class="cs${suitOf(c) === 'H' || suitOf(c) === 'D' ? ' r' : ''}">${SUIT_SYM[suitOf(c)]}</small>`,
+    )
+    .join(' · ');
+  // Die Punkte der Runde nur, wenn sie von der Summe abweichen (Rufer, Strafe, Kamikaze)
+  const line = !(r.kami && r.kami !== id) && vals ? `<span class="cbvl">${vals} = ${sum}</span>` : '';
+  const note = line && score === sum ? `${line}${reset}` : `${line ? `${line} · ` : ''}+${score}${reset}`;
   // Wer auf 50 zurückfällt, bekommt am Handy ebenfalls eine zweite Zeile
   return reset ? `<span class="cbwhy">${note}</span>` : note;
 }
 
 /**
- * Kurzform der Kernzahl am Rundenende ohne Summe, wenn ein langer Name sonst nicht ganz passt (fitRows in
- * src/ui/render/result.ts). Warum die Punkte von der Summe abweichen, sagt der Satz unter dem Titel.
+ * Kurzform der Kernzahl am Rundenende ohne Wertzeile, wenn ein langer Name sonst nicht ganz passt (fitRows in
+ * src/ui/render/result.ts).
  */
 function rowShort(r: CaboResult, id: string, over: boolean): string | undefined {
-  const sum = num(r.sums[id]);
   const score = num(r.scores[id]);
-  if (over || score === sum || (r.kami && r.kami !== id)) return undefined;
+  if (over || (r.kami && r.kami !== id)) return undefined;
   const reset = r.resets.includes(id) ? ` · auf ${CB_RESET_TO}` : '';
   return reset ? `<span class="cbwhy">+${score}${reset}</span>` : `+${score}`;
 }
@@ -697,6 +741,10 @@ export function cbSheet(v: View): Sheet | null {
       : 'Unentschieden!';
     // Wer über die Grenze kam, zeigen die Punkte rechts. Bei acht Leuten kostet der Satz sonst zwei Zeilen
     lead = w ? '' : 'Vorne liegen mehrere gleichauf, diesmal gibt es keinen neuen König.';
+  } else if (CBK.played?.(v)) {
+    // Das Urteil kam schon in der Zählshow, das Blatt zeigt nur noch die Tabelle
+    title = `Runde ${num(v.round)}`;
+    lead = '';
   } else if (r.kami) {
     icon = '💥';
     title = 'Kamikaze!';
@@ -797,12 +845,15 @@ function cbHint(v: View): void {
 
 export const cbSpec: NewTable = {
   badge: false,
-  actor: (v) => (v.phase === 'play' ? turnId(v) : null),
+  actor: (v) => CBK.actor?.(v) ?? (v.phase === 'play' ? turnId(v) : null),
   seat: cbSeat,
   center: cbCenter,
   me: cbMe,
   status: cbStatus,
   sheet: cbSheet,
   drag: true,
-  after: cbHint,
+  after: (v) => {
+    cbHint(v);
+    CBK.after?.(v);
+  },
 };

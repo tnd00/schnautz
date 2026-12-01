@@ -4,13 +4,19 @@
  * Gastgeber, src/game/cabo.ts). Ein kurzer Tipp schnappt nie, er nennt nur den Weg (cbTapMine). Wandert der Finger
  * so weit wie die Schwelle fürs Ziehen, gehört die Geste dem Ziehen. Am Zug bleibt alles beim Alten, Tastatur und
  * Vorleser nehmen den Knopf „Schnappen“. Nachgeladen von ./input.ts beim ersten Cabo-Tisch, ohne eigenes CSS.
+ *
+ * Cabo rufen (2.10): Den Knopf „Cabo!“ 0,6 s halten füllt einen Ring in Spielfarbe mit Trommelwirbel und ruft. Ein
+ * kurzer Tipp, ein Klick vom Vorleser oder ein kurzes Enter öffnet stattdessen die Rückfrage (cbButton). Die Tastatur
+ * hält Enter oder Leertaste.
  */
+import { cbWhyNot } from '../../game/cabo';
 import type { Card } from '../../game/types';
 import { haptic } from '../a11y/haptic';
 import { App } from '../app';
 import { cbCanSnap, cbRole } from '../render/cabo';
 import { pastSlop, pointerKind, type PointerKind } from '../table/dragmath';
-import { cbHoldSnap } from './input';
+import { cbButton, cbCallNow, cbHoldSnap } from './input';
+import { drum } from './kino';
 
 /** So lange hält der Finger, bis geschnappt wird */
 export const HOLD_MS = 350;
@@ -80,6 +86,11 @@ function done(): void {
 }
 
 function onDown(e: PointerEvent): void {
+  const call = callBtn(e.target);
+  if (call) {
+    if (K.id === -1 && !K.key) callDown(e, call);
+    return;
+  }
   // Ein zweiter Finger bricht ab
   if (H.id !== -1) return stop();
   if (!e.isPrimary || e.button !== 0 || !canHold()) return;
@@ -99,6 +110,7 @@ function onDown(e: PointerEvent): void {
 }
 
 function onMove(e: PointerEvent): void {
+  if (e.pointerId === K.id && pastSlop(K.kind, e.clientX - K.x, e.clientY - K.y)) callStop();
   if (e.pointerId === H.id && pastSlop(H.kind, e.clientX - H.x, e.clientY - H.y)) stop();
 }
 
@@ -108,6 +120,7 @@ function onEnd(e: PointerEvent): void {
     H.eatUntil = Date.now() + EAT_MS;
   }
   if (e.pointerId === H.id) stop();
+  if (e.pointerId === K.id) callStop();
 }
 
 function eatClick(e: MouseEvent): void {
@@ -116,6 +129,89 @@ function eatClick(e: MouseEvent): void {
   if (!(e.target instanceof Element) || !e.target.closest('#table')) return;
   e.preventDefault();
   e.stopPropagation();
+}
+
+/** So lange hält man „Cabo!“, bis gerufen wird */
+export const CALL_MS = 600;
+
+const K = {
+  id: -1,
+  key: false,
+  x: 0,
+  y: 0,
+  kind: 'touch' as PointerKind,
+  t: 0 as ReturnType<typeof setTimeout> | 0,
+  ring: null as HTMLElement | null,
+  hush: null as (() => void) | null,
+};
+
+const callBtn = (t: EventTarget | null): HTMLElement | null =>
+  t instanceof Element ? t.closest<HTMLElement>('#me [data-act="cbcabo"]') : null;
+
+/** Darf ich gerade rufen? Sonst nennt der Knopf beim Tipp seinen Grund wie bisher. */
+function canCall(): boolean {
+  const v = App.view;
+  return !!v && v.game === 'cabo' && !App.busy && cbRole(v) === 'draw' && !cbWhyNot(v, App.me, { type: 'cbcabo' });
+}
+
+function callStop(): void {
+  if (K.t) clearTimeout(K.t);
+  K.t = 0;
+  K.id = -1;
+  K.key = false;
+  K.ring?.remove();
+  K.ring = null;
+  K.hush?.();
+  K.hush = null;
+}
+
+function callStart(btn: HTMLElement): void {
+  const r = btn.getBoundingClientRect();
+  K.ring = ringAt(r.left + r.width / 2, r.top + r.height / 2, CALL_MS);
+  K.hush = drum(CALL_MS);
+  K.t = setTimeout(() => {
+    const id = K.id;
+    K.t = 0;
+    K.hush = null;
+    callStop();
+    if (!canCall()) return;
+    // Den Klick nach dem Loslassen schlucken, sonst käme die Rückfrage hinterher
+    H.eat = id;
+    if (id === -1) H.eatUntil = Date.now() + EAT_MS;
+    haptic('mid');
+    cbCallNow();
+  }, CALL_MS);
+}
+
+/** Zeiger auf „Cabo!“: halten ruft, früh loslassen lässt den Klick durch (Rückfrage) */
+function callDown(e: PointerEvent, btn: HTMLElement): void {
+  if (!e.isPrimary || e.button !== 0 || !canCall()) return;
+  Object.assign(K, { id: e.pointerId, x: e.clientX, y: e.clientY, kind: pointerKind(e.pointerType) });
+  callStart(btn);
+}
+
+const isHoldKey = (e: KeyboardEvent): boolean => e.key === 'Enter' || e.key === ' ';
+
+function onKeyDown(e: KeyboardEvent): void {
+  if (!isHoldKey(e) || !callBtn(e.target)) return;
+  e.preventDefault();
+  if (e.repeat || K.key || K.t) return;
+  if (!canCall()) {
+    cbButton('cbcabo');
+    return;
+  }
+  K.key = true;
+  callStart(callBtn(e.target) as HTMLElement);
+}
+
+function onKeyUp(e: KeyboardEvent): void {
+  if (!isHoldKey(e) || !callBtn(e.target)) return;
+  e.preventDefault();
+  if (!K.key) return;
+  // Zu früh losgelassen: wie ein kurzer Tipp, also die Rückfrage
+  const early = !!K.t;
+  callStop();
+  if (early) cbButton('cbcabo');
 }
 
 let on = false;
@@ -129,8 +225,10 @@ export function initHold(): void {
   window.addEventListener('pointerup', onEnd);
   window.addEventListener('pointercancel', onEnd);
   window.addEventListener('click', eatClick, true);
+  document.addEventListener('keydown', onKeyDown, true);
+  document.addEventListener('keyup', onKeyUp, true);
   // Langes Drücken öffnet sonst am Android das Kontextmenü
   window.addEventListener('contextmenu', (e) => {
-    if (H.id !== -1 || H.eat !== -1) e.preventDefault();
+    if (H.id !== -1 || H.eat !== -1 || K.id !== -1) e.preventDefault();
   });
 }

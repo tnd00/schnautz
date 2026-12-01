@@ -376,8 +376,12 @@ describe('Ergebnisblatt Cabo', () => {
     // Karten am Rundenende in jeder Zeile, die Schlüsselzeile zeigt sie
     expect(key.cards).toEqual(LOW);
     expect(self.s.rows.find((x) => x.id === 'b')!.cards).toEqual(HIGH);
-    // Summe nur, wenn sie von den Punkten abweicht
-    expect(self.core).toEqual({ h: 'Summe 6 · +0', a: '+20', b: '+36' });
+    // Nachrechenbare Wertzeile, die Punkte der Runde nur, wenn sie von der Summe abweichen
+    expect(self.core).toEqual({
+      h: '1♥ · 2♥ · 3♥ · 0♥ = 6 · +0',
+      a: '5♥ · 5♦ · 5♠ · 5♣ = 20',
+      b: '9♥ · 9♦ · 9♠ · 9♣ = 36',
+    });
     const them = sheetFor(st, 'a');
     expect(them.s.title).toBe('Cabo geschafft!');
     expect(them.s.lead).toBe('H hatte am wenigsten.');
@@ -396,10 +400,14 @@ describe('Ergebnisblatt Cabo', () => {
     expect(self.s.taunt?.good).toBe(false);
     expect(self.s.taunt?.text).toBeTruthy();
     expect(self.s.rows.find((x) => x.id === 'a')!.tone).toBe('lose');
-    expect(self.core).toEqual({ h: '+6', a: 'Summe 10 · +20', b: '+36' });
-    // Kurzform ohne Summe für lange Namen am Handy (fitRows), nur wo die Summe abweicht
+    expect(self.core).toEqual({
+      h: '1♥ · 2♥ · 3♥ · 0♥ = 6',
+      a: '2♥ · 3♥ · 4♥ · 1♥ = 10 · +20',
+      b: '9♥ · 9♦ · 9♠ · 9♣ = 36',
+    });
+    // Kurzform ohne Wertzeile für lange Namen am Handy (fitRows)
     expect(self.s.rows.find((x) => x.id === 'a')!.short).toBe('+20');
-    expect(self.s.rows.find((x) => x.id === 'h')!.short).toBeUndefined();
+    expect(self.s.rows.find((x) => x.id === 'h')!.short).toBe('+6');
     const them = sheetFor(st, 'h');
     expect(them.s.lead).toBe('Anna bekommt 10 Strafpunkte obendrauf.');
     expect(them.s.taunt?.text).toBeTruthy();
@@ -418,7 +426,7 @@ describe('Ergebnisblatt Cabo', () => {
     expect(s.rows.find((x) => x.id === 'b')!.hat).toBe('💥');
     expect(s.rows.find((x) => x.id === 'h')!.hat).toBe('📣');
     // Die Summe der anderen zählt bei Kamikaze nicht, ihre 50 erklärt der Satz unter dem Titel
-    expect(core).toEqual({ h: '+50', a: '+50', b: 'Summe 50 · +0' });
+    expect(core).toEqual({ h: '+50', a: '+50', b: '12♠ · 12♣ · 13♠ · 13♣ = 50 · +0' });
     expect(s.rows.find((x) => x.id === 'b')!.cards).toEqual(KAMI);
     expect(s.taunt?.text).toBeTruthy();
     rowsOnce(s, r);
@@ -433,8 +441,14 @@ describe('Ergebnisblatt Cabo', () => {
     expect(them.s.key).toBeNull();
     expect(them.s.taunt).toBeNull();
     expect(them.s.next).toBe('round');
-    expect(them.core).toEqual({ h: '+6 · auf 50', a: '+20', b: '+36' });
-    expect(them.s.rows.find((x) => x.id === 'h')!.core).toBe('<span class="cbwhy">+6 · auf 50</span>');
+    expect(them.core).toEqual({
+      h: '1♥ · 2♥ · 3♥ · 0♥ = 6 · auf 50',
+      a: '5♥ · 5♦ · 5♠ · 5♣ = 20',
+      b: '9♥ · 9♦ · 9♠ · 9♣ = 36',
+    });
+    expect(them.s.rows.find((x) => x.id === 'h')!.core).toMatch(
+      /^<span class="cbwhy"><span class="cbvl">.* = 6<\/span> · auf 50<\/span>$/,
+    );
     expect(them.s.rows.find((x) => x.id === 'h')!.val).toBe('50');
     rowsOnce(them.s, them.r);
     // Wer zurückfällt, bekommt einen eigenen Spruch

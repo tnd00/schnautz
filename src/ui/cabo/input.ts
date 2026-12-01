@@ -13,13 +13,14 @@ import { App } from '../app';
 import { CAR, carouselRelease } from '../carousel';
 import type { Timer } from '../dom';
 import { render } from '../render/index';
-import { cbBtnAct, cbCanSnap, cbMine, cbProbe, cbRole, type CbBtn } from '../render/cabo';
+import { CBK, cbBtnAct, cbCanSnap, cbMine, cbProbe, cbRole, type CbBtn } from '../render/cabo';
+import { confirmBox } from '../events';
 import { emit, noteTap, showReject, tauntLabel } from '../feedback';
 import { barGuard } from '../table/bar';
 import { sfx, unlockAudio } from '../sound';
 import { taunt } from '../taunts';
 
-const CBT = { t: null as Timer | null, hold: false };
+const CBT = { t: null as Timer | null, hold: false, kino: false };
 
 /** Was ich in dieser Runde schon gesehen habe (Besitzer und Platz), für den Spruch beim zweiten Hinsehen */
 const SEEN = { key: '', cards: new Map<string, string>() };
@@ -166,6 +167,15 @@ export function cbHoldSnap(id: number, top: Card | undefined): void {
   send({ type: 'cbsnap', id, top });
 }
 
+/** Cabo rufen, nachdem jemand den Knopf gehalten oder die Rückfrage bestätigt hat (./hold.ts). */
+export function cbCallNow(): void {
+  const v = App.view;
+  const a: Action = { type: 'cbcabo' };
+  if (!v || App.busy || cbRole(v) !== 'draw' || cbWhyNot(v, App.me, a)) return;
+  unlockAudio();
+  send(a);
+}
+
 /** Fremde Karte angetippt (nur beim Spionieren und Blindtausch). */
 export function cbTapOpp(owner: string, id: number): void {
   const v = App.view;
@@ -193,7 +203,9 @@ export function cbButton(kind: CbBtn, fromButton = true): void {
   const role = cbRole(v);
   // Ausgegraute Knöpfe, Stapel und Ablage nennen ihren Grund statt still nichts zu tun
   const a = cbBtnAct(kind);
-  if (a) trySend(v, a);
+  // Ein kurzer Tipp ruft nicht gleich, er fragt nach. Halten ruft sofort (./hold.ts)
+  if (a?.type === 'cbcabo' && !cbWhyNot(v, App.me, a)) confirmBox(CB_TABLE.callAsk, CB_TABLE.callOk, cbCallNow);
+  else if (a) trySend(v, a);
   else if (kind === 'cbskip') {
     if (role === 'ownpeek' || role === 'spy' || role === 'blind') send({ type: 'cbskip' });
   } else if (kind === 'cbsnapmode' && cbCanSnap(v)) {
@@ -213,6 +225,14 @@ export function cbSyncSelection(prev: View | null, v: View): void {
     import('./hold').then(
       (m) => m.initHold(),
       () => (CBT.hold = false),
+    );
+  }
+  // Kino (Zählshow, Spur, große Spionagekarte) lädt ebenso nach und hängt sich in src/ui/render/cabo.ts ein
+  if (v.game === 'cabo' && !CBT.kino && typeof document !== 'undefined') {
+    CBT.kino = true;
+    import('./kino').then(
+      () => undefined,
+      () => (CBT.kino = false),
     );
   }
   const P = prev?.cb;
@@ -285,6 +305,9 @@ export function cbSyncReveal(prev: View | null, v: View, fresh: readonly LogEntr
   // Was jemand gleich nach dem Ansehen tauscht oder wegschnappt, ist nicht mehr die gezeigte Karte
   const own = fresh.filter((e) => e.p === App.me && (e.k === 'cblook' || e.k === 'cbpeek' || e.k === 'cbspy'));
   dropChanged(fresh, own.length ? own[own.length - 1].n : 0);
+  // Merkpause: Gastgeber hält KI und Uhr kurz an, hier steht nur der Hinweis
+  if (own.length) emit({ level: 'small' }, { text: CB_TABLE.memo, delay: 200 });
+  CBK.reveal?.(v);
   // Eine fremde Karte soll nicht gleich aus dem Karussell gleiten, weil schon die nächste Person dran ist
   if (App.cbShow.items.some((x) => x.owner !== App.me)) CAR.hold = App.cbShow.until;
   // Schaut man sich dieselbe Karte noch einmal an, hat man sie wohl vergessen

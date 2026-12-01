@@ -7,8 +7,9 @@ import { type Announcement, emit, shakePanel } from '../feedback';
 import { cueOf, type LevelCtx } from '../levels';
 import { nameOf, vb } from '../helpers';
 import { sfx } from '../sound';
-import { shitheadCeremony } from '../ceremony';
+import { shitheadCeremony, zerPointe } from '../ceremony';
 import { taunt } from '../taunts';
+import { CBK } from '../render/cabo';
 
 type CbEntry = Extract<LogEntry, { k: `cb${string}` }>;
 
@@ -84,11 +85,16 @@ export function caboEffect(c: LevelCtx, e0: LogEntry): void {
         taunt: taunt('cbSpyOnMe', { name: nameOf(v, e.p, e.name) }, e.n),
       });
       return;
-    case 'cbblind':
+    case 'cbblind': {
+      // Welche Plätze, ist öffentlich (die Rücken fliegen sichtbar), die Karten selbst bleiben verdeckt
+      const at = (o: string, id: number) => (v.cb?.P[o]?.findIndex((s) => s.id === id) ?? -1) + 1;
+      const [i, j] = [at(e.p ?? '', e.id), at(e.to, e.oid)];
+      const pos = i && j ? ` (${i}. gegen ${j}.)` : '';
+      CBK.trail?.(v, e);
       emit(cue, {
         pid: e.p,
-        text: `tauscht blind mit ${toWhom(e.to, e.tn)}`,
-        mine: `tauschst blind mit ${toWhom(e.to, e.tn)}`,
+        text: `tauscht blind mit ${toWhom(e.to, e.tn)}${pos}`,
+        mine: `tauschst blind mit ${toWhom(e.to, e.tn)}${pos}`,
         sfx: 'smack',
         taunt: taunt('cbBlindOnMe', { name: nameOf(v, e.p, e.name) }, e.n),
       });
@@ -97,6 +103,7 @@ export function caboEffect(c: LevelCtx, e0: LogEntry): void {
         haptic('mid');
       }
       return;
+    }
     case 'cbcabo': {
       sfx('knock');
       setTimeout(() => sfx('duel'), 250);
@@ -138,7 +145,6 @@ export function caboEffect(c: LevelCtx, e0: LogEntry): void {
         title = 'Kamikaze!';
         tone = 'red';
         sub = `${N(e.kami)}${vb(e.kami, ' hast', ' hat')} zwei Damen und zwei schwarze Könige. Alle anderen bekommen ${CB_KAMI}.`;
-        sfx('bomb');
       } else if (e.caller) {
         icon = e.ok ? '🎯' : '🙈';
         title = e.ok ? 'Cabo geschafft!' : 'Cabo daneben!';
@@ -146,9 +152,20 @@ export function caboEffect(c: LevelCtx, e0: LogEntry): void {
         sub = e.ok
           ? `${N(e.caller)}${vb(e.caller, ' hattest', ' hatte')} am wenigsten.`
           : `${N(e.caller)}${vb(e.caller, ' bekommst', ' bekommt')} ${CB_PENALTY} Strafpunkte obendrauf.`;
-        setTimeout(() => sfx(e.ok === (e.caller === App.me) ? 'win' : 'lose'), 250);
       }
-      emit(cue, { text: title, icon, tone, sub, ms: ending ? 1600 : 2200, hold: 300 });
+      const kami = (): void => {
+        sfx('bomb');
+        // Letzte Runde: im Platzhalter der Krönung, damit die Pointe vor Krone und Revanche steht
+        if (ending && zerPointe({ icon, tone, title, sub })) return;
+        emit(cue, { text: title, icon, tone, sub, ms: ending ? 1600 : 2200, hold: 300 });
+      };
+      // Live zu Ende gespielt: die Zählshow deckt auf, Stempel oder Kamikaze ist ihre Pointe (src/ui/cabo/kino.ts)
+      if (prev.phase === 'play' && prev.games === v.games && CBK.show?.(v, e, kami)) return;
+      if (e.kami) kami();
+      else {
+        if (e.caller) setTimeout(() => sfx(e.ok === (e.caller === App.me) ? 'win' : 'lose'), 250);
+        emit(cue, { text: title, icon, tone, sub, ms: ending ? 1600 : 2200, hold: 300 });
+      }
       return;
     }
     case 'cbreset':
@@ -156,23 +173,36 @@ export function caboEffect(c: LevelCtx, e0: LogEntry): void {
         pid: e.p,
         text: `landet genau auf ${CB_RESET_AT} und fällt auf ${CB_RESET_TO}`,
         mine: `landest genau auf ${CB_RESET_AT} und fällst auf ${CB_RESET_TO}`,
-        delay: 400,
+        // Nach der Zählshow, sonst nähme es ihre Pointe vorweg
+        delay: 400 + (CBK.left?.() ?? 0),
       });
       return;
-    case 'cbend':
+    case 'cbend': {
       if (prev.phase === 'over' || v.phase !== 'over') return;
-      if (e.p) shitheadCeremony(v, e);
-      else {
-        emit(cue, {
-          text: 'Unentschieden!',
-          icon: '🤝',
-          tone: 'gold',
-          sub: 'Vorne liegen mehrere gleichauf. Diesmal gibt es keinen neuen Cabo-König.',
-          ms: 2600,
-          hold: 250,
-        });
-      }
+      const crown = (): void => {
+        if (e.p) shitheadCeremony(v, e);
+        else {
+          emit(cue, {
+            text: 'Unentschieden!',
+            icon: '🤝',
+            tone: 'gold',
+            sub: 'Vorne liegen mehrere gleichauf. Diesmal gibt es keinen neuen Cabo-König.',
+            ms: 2600,
+            hold: 250,
+          });
+        }
+      };
+      // Erst nach der Zählshow der letzten Runde. Die Krönung wartet selbst (src/ui/ceremony.ts, revealDelayOf),
+      // damit sie vor der Revanche-Ansage in der Warteschlange steht
+      const wait = e.p ? 0 : (CBK.left?.() ?? 0);
+      if (!wait) crown();
+      else
+        setTimeout(() => {
+          const now = App.view;
+          if (now?.game === 'cabo' && now.games === v.games && now.phase === 'over') crown();
+        }, wait);
       return;
+    }
     default:
       return;
   }

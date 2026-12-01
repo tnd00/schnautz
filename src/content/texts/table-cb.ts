@@ -49,13 +49,21 @@ export const CB_TABLE = {
     `Vom Stapel ziehen, ${n ? `${n} ${n === 1 ? 'Karte' : 'Karten'} im Stapel` : TABLE.empty}`,
   /** Tischmitte, dahinter die Zeile über den Stapeln */
   center: (cap: string): string => `Tischmitte, ${cap}`,
+  /** Ab 15 Punkten vor dem Ziel als Sticker in der Gegnerkachel */
+  rest: (n: number): string => `noch ${n}`,
+  /** Merkpause nach eigenem Ansehen, nur am eigenen Gerät */
+  memo: 'Gut merken',
+  /** Kurzer Tipp auf „Cabo!“ fragt nach, Halten ruft sofort */
+  callAsk: 'Cabo rufen?',
+  callOk: 'Ja, Cabo!',
   /** Etiketten, die es nur bei Cabo gibt */
   tag: {
     look: 'schaut',
     spy: 'spioniert',
     blind: 'tauscht blind',
     hold: 'überlegt',
-    again: 'noch einmal',
+    again: 'letzter Zug',
+    lastDone: '✓ letzter Zug',
     call: '📣 Cabo!',
     king: '👑 Cabo-König',
   },

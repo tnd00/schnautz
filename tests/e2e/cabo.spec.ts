@@ -97,7 +97,12 @@ async function cbMove(page: Page, v: View, me: string, cabo: boolean): Promise<b
       return await button(page, 'cbswap');
     }
     const mineSoFar = v.log.filter((e) => e.k === 'cbdraw' && e.p === me && e.n > lastDeal(v)).length;
-    if (cabo && !C.cabo && mineSoFar >= 1) return await button(page, 'cbcabo');
+    // Ein kurzer Tipp auf „Cabo!“ fragt nach (Halten ruft sofort, eigener Test)
+    if (cabo && !C.cabo && mineSoFar >= 1) {
+      if (!(await button(page, 'cbcabo'))) return false;
+      await page.click('#cfm-ok', { timeout: 5000 });
+      return true;
+    }
     // Stapel in der Mitte antippen, das geht ohne Knopfsperre
     if (C.deck > 0) {
       await page.click('#center .cbdeck[data-act=cbdeck]', { timeout: 5000 });
@@ -789,6 +794,8 @@ test('Cabo am Handy: Schnappen per Halten mit Ring, kurzer Tipp nennt den Weg, K
 
   // Kurzer Tipp außer der Reihe schnappt nicht, er nennt den Weg
   await setCb(host, 'other', TWINS);
+  // setCb lässt alle ansehen, „Gut merken“ kommt 200 ms später und würde den Hinweis sonst ersetzen
+  await expect(host.locator(HINT).filter({ hasText: 'Gut merken' })).toHaveCount(1);
   const r0 = await myRow(host);
   let n = await lastN(host);
   await tap(host, host.locator(SLOT(r0[0].id)));
@@ -952,5 +959,104 @@ test('Cabo-Schalter offen liegen: Bogen, Abweichung beim Gast, Regeln und Legend
   const n = await lastN(host);
   await hold(guest, SLOT((await mustView(guest)).cb!.P[gid][0].id), 600);
   await expect.poll(async () => (await ownLog(host, n, 'cbsnap', gid))?.ok).toBe(true);
+  expect(errors.list).toEqual([]);
+});
+
+test('Cabo-Zählshow: verdeckt aufdecken, Summen zählen, Blatt und Countdown erst danach', async ({ browser }) => {
+  test.setTimeout(4 * 60_000);
+  const errors = new Errors();
+  const host = errors.watch(await (await desktop(browser)).newPage(), 'host');
+  await hostTable(host, 'Tahna');
+  await quickBots(host);
+  await chooseCabo(host, false);
+  for (let i = 0; i < 3; i++) await host.click('[data-act=addbot]');
+  await expect.poll(() => playerCount(host)).toBe(4);
+  await host.click('[data-act=start]');
+  await waitForPhase(host, ['peek'], 20_000);
+  const me = await myId(host);
+  // Bis zum Rundenende spielen, ich rufe in meinem zweiten Zug Cabo
+  let v = await mustView(host);
+  for (const stop = Date.now() + 150_000; Date.now() < stop && v.phase !== 'end' && v.phase !== 'over';) {
+    await host.waitForTimeout((await cbMove(host, v, me, true)) ? 150 : 60);
+    v = await mustView(host);
+  }
+  expect(['end', 'over']).toContain(v.phase);
+  const t0 = Date.now();
+  // Während der Show: noch verdeckte Karten, kein Blatt, eine laufende Summe
+  await expect(host.locator('#overlay .paper.result')).toBeHidden();
+  expect(await host.locator('#opps .cbslot > .card.back').count()).toBeGreaterThan(0);
+  await expect(host.locator('.tag.cbsum').first()).toBeVisible({ timeout: 4000 });
+  // Danach das Blatt ohne zweites Urteil, der Countdown beginnt erst jetzt
+  await expect(host.locator('#overlay .paper.result')).toBeVisible({ timeout: 20_000 });
+  expect(Date.now() - t0).toBeGreaterThan(4000);
+  const end = await mustView(host);
+  expect(Object.values(end.cb?.P ?? {}).every((row) => row.every((s) => !!s.c))).toBe(true);
+  expect(await host.locator('#opps .cbslot > .card.back').count()).toBe(0);
+  if (end.phase === 'end') {
+    await expect(host.locator('#overlay .result h2')).toContainText('Runde');
+    expect(end.next ?? 0).toBeGreaterThan(8000);
+  }
+  expect(errors.list).toEqual([]);
+});
+
+test('Cabo rufen: Halten ruft sofort, kurzer Tipp und kurzes Enter fragen nach', async ({ browser }) => {
+  test.setTimeout(2 * 60_000);
+  const errors = new Errors();
+  const host = errors.watch(await (await desktop(browser)).newPage(), 'host');
+  await hostTable(host, 'Tahna');
+  await chooseGame(host, 'cabo');
+  await lobbyTab(host, 'table');
+  for (let i = 0; i < 3; i++) await host.click('[data-act=addbot]');
+  await expect.poll(() => playerCount(host)).toBe(4);
+  await startGame(host);
+  await waitForPhase(host, ['peek'], 20_000);
+  const me = await myId(host);
+  const CALL = `#me [data-act=cbcabo]${LIVE}`;
+  const again = 'st.cb.cabo = null; st.cb.left = [];';
+  const called = async (n: number) => !!(await ownLog(host, n, 'cbcabo', me));
+
+  // Kurzer Tipp: Rückfrage, Abbrechen ruft nicht, Bestätigen ruft
+  await setCb(host, 'me', again);
+  let n = await lastN(host);
+  await host.waitForTimeout(450);
+  await host.locator(CALL).click();
+  await expect(host.locator('#modal h2')).toHaveText('Cabo rufen?');
+  await host.click('#modal [data-act=closemodal]');
+  expect(await called(n)).toBe(false);
+  await host.waitForTimeout(450);
+  await host.locator(CALL).click();
+  await host.click('#cfm-ok');
+  await expect.poll(() => called(n)).toBe(true);
+
+  // Halten: Ring in Spielfarbe, nach 0,6 s gerufen, ohne Rückfrage
+  await setCb(host, 'me', again);
+  n = await lastN(host);
+  await host.waitForTimeout(450);
+  const box = (await host.locator(CALL).boundingBox())!;
+  await host.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await host.mouse.down();
+  await expect(host.locator('.cbhold-ring')).toHaveCount(1);
+  await host.waitForTimeout(800);
+  await host.mouse.up();
+  await expect.poll(() => called(n)).toBe(true);
+  await host.waitForTimeout(300);
+  await expect(host.locator('#modal .paper')).toHaveCount(0);
+
+  // Tastatur: Enter halten ruft, kurzes Enter fragt nach
+  await setCb(host, 'me', again);
+  n = await lastN(host);
+  await host.waitForTimeout(450);
+  await host.locator(CALL).focus();
+  await host.keyboard.down('Enter');
+  await host.waitForTimeout(800);
+  await host.keyboard.up('Enter');
+  await expect.poll(() => called(n)).toBe(true);
+  await setCb(host, 'me', again);
+  n = await lastN(host);
+  await host.waitForTimeout(450);
+  await host.locator(CALL).focus();
+  await host.keyboard.press('Enter');
+  await expect(host.locator('#modal h2')).toHaveText('Cabo rufen?');
+  expect(await called(n)).toBe(false);
   expect(errors.list).toEqual([]);
 });

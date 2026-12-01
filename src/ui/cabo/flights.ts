@@ -9,6 +9,7 @@ import { flyG } from '../animations';
 import { App } from '../app';
 import { $opt, reduceMotion } from '../dom';
 import { dragLanded } from '../table/drag';
+import { CBK } from '../render/cabo';
 
 export interface CbSnap {
   /** Platz (Besitzer und Platz-ID) und wo er vor dem Zeichnen lag */
@@ -172,7 +173,12 @@ export function cbFlights(prev: View, v: View, snap: CbSnap, fresh: LogEntry[]):
           flyG(
             drew.get(pid) ?? heldFrom(pid),
             slot.getBoundingClientRect(),
-            e.up ? (C.P[pid]?.find((s) => s.id === ids[0])?.c ?? null) : null,
+            // Meine eigene Tauschkarte kenne ich: offen fliegen, am Platz liegt sie wieder verdeckt
+            e.up
+              ? (C.P[pid]?.find((s) => s.id === ids[0])?.c ?? null)
+              : pid === App.me
+                ? (prev.cb?.hold?.c ?? null)
+                : null,
             {
               w: c?.offsetWidth ?? w,
               hideEl: c ?? undefined,
@@ -189,6 +195,8 @@ export function cbFlights(prev: View, v: View, snap: CbSnap, fresh: LogEntry[]):
             from: held(pid),
           });
         if (e.pen) penalty(pid);
+        // Ortsgedächtnis: Die übrigen Karten gleiten an ihre neue Stelle (src/ui/cabo/kino.ts)
+        if (e.ok && ids.length > 1) CBK.slide?.(pid, snap.slots, ids[0]);
         return;
       }
       case 'cbsnap': {
@@ -205,6 +213,7 @@ export function cbFlights(prev: View, v: View, snap: CbSnap, fresh: LogEntry[]):
           home(pid, e.id, e.c, at(pid, e.id));
           penalty(pid);
         }
+        if (e.ok) CBK.slide?.(pid, snap.slots);
         return;
       }
       case 'cbblind': {

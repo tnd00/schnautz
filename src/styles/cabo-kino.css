@@ -1,0 +1,202 @@
+/*
+ * Cabo-Kino (2.10): lädt mit src/ui/cabo/kino.ts beim ersten Cabo-Tisch nach, nicht im Haupt-CSS. Farben nur über
+ * Tisch-Tokens, damit Sticker, dunkel und Legacy passen. Kein Rot außer auf Karten und Farbzeichen.
+ */
+
+/* Zählshow: Karte dreht sich auf, ab 5 Leuten alle eines Platzes zugleich und etwas langsamer */
+.cbslot.cbflip > .card {
+  animation: cbShowFlip 200ms var(--tb-ease, ease-out) both;
+}
+.cbslot.cbflip.slow > .card {
+  animation-duration: 360ms;
+}
+@keyframes cbShowFlip {
+  from {
+    transform: perspective(600px) rotateY(90deg);
+  }
+}
+
+/* Laufende Summe und „+11“ als Etikett, das bei jedem Wechsel kurz springt */
+.opp > .tag.cbsum,
+.cbme .tag.cbsum {
+  font-variant-numeric: tabular-nums;
+  animation: cbPop 220ms var(--tb-ease, ease-out);
+}
+.val.cbjump,
+.pill.cbjump {
+  animation: cbPop 320ms var(--tb-ease, ease-out);
+}
+/* `scale` statt `transform`, sonst verlöre die Punkte-Pille ihr translateX(-50%) und spränge zur Seite */
+@keyframes cbPop {
+  40% {
+    scale: 1.18;
+  }
+}
+
+/* Stempel am Rufer: „Geschafft!“ in Spielfarbe, „Daneben! +10“ in Tinte */
+#fly .cbstamp {
+  position: fixed;
+  z-index: 61;
+  pointer-events: none;
+  transform: translate(-50%, -50%) rotate(-3deg);
+  font: var(--tb-display-weight, 800) 26px/1 var(--tb-display, Georgia, serif);
+  white-space: nowrap;
+  padding: 10px 16px;
+  border-radius: 14px;
+  background: var(--tb-ink);
+  color: var(--tb-light);
+  box-shadow:
+    0 0 0 3px var(--tb-light),
+    var(--tb-shadow-lift);
+  animation: cbStamp 350ms cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+#fly .cbstamp.ok {
+  background: var(--tb-accent);
+  color: var(--tb-on-accent);
+  box-shadow:
+    0 0 0 3px var(--tb-ink),
+    var(--tb-shadow-lift);
+}
+@keyframes cbStamp {
+  from {
+    transform: translate(-50%, -50%) rotate(-3deg) scale(2.2);
+    opacity: 0;
+  }
+}
+
+/* Spur nach Blindtausch: Rahmen mit 🔀, nach der Landung einmal wackeln */
+.cbslot.cbtrail {
+  position: relative;
+}
+.cbslot.cbtrail > .card {
+  outline: 2.5px dashed var(--tb-ink);
+  outline-offset: 2px;
+}
+.cbslot.cbtrail::before {
+  content: '🔀';
+  position: absolute;
+  z-index: 3;
+  top: -8px;
+  right: -8px;
+  font-size: 13px;
+  line-height: 1;
+  padding: 2px;
+  border-radius: 999px;
+  background: var(--tb-light);
+  box-shadow: 0 0 0 1.5px var(--tb-ink);
+  pointer-events: none;
+}
+.cbslot.cbtrail.wob > .card {
+  animation: cbWob 420ms ease-in-out 660ms;
+}
+@keyframes cbWob {
+  25% {
+    transform: rotate(-3deg);
+  }
+  75% {
+    transform: rotate(3deg);
+  }
+}
+
+/* Spionierte Karte groß in der Spielfläche, nur im eigenen Browser */
+#fly .cbspy {
+  position: fixed;
+  z-index: 58;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  animation: cbSpyIn 240ms var(--tb-ease, ease-out) both;
+}
+#fly .cbspy > .card {
+  width: clamp(70px, 22vmin, 120px);
+  height: auto;
+  aspect-ratio: 5 / 7;
+  box-shadow:
+    0 0 0 3px var(--tb-sea),
+    var(--tb-shadow-lift);
+}
+#fly .cbspy > span {
+  font: 700 14px/1.2 var(--ui, system-ui, sans-serif);
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--tb-light);
+  color: var(--tb-ink);
+  box-shadow: 0 0 0 2px var(--tb-ink);
+  white-space: nowrap;
+}
+@keyframes cbSpyIn {
+  from {
+    transform: translate(-50%, -50%) scale(0.6);
+    opacity: 0;
+  }
+}
+
+/* Letzte Runde nach dem Ruf: schmale Kinobalken oben und unten, ohne den Tisch zu verdecken */
+.cbbars {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  pointer-events: none;
+}
+.cbbars::before,
+.cbbars::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 5px;
+  background: var(--tb-ink);
+  transform: scaleY(0);
+  transition: transform 300ms var(--tb-ease, ease-out);
+}
+.cbbars::before {
+  top: 0;
+  transform-origin: top;
+}
+.cbbars::after {
+  bottom: 0;
+  transform-origin: bottom;
+}
+/* Nur am Cabo-Tisch: Wer mitten in der letzten Runde zur Lobby geht, bringt sonst die Balken ins nächste Spiel mit */
+body.ingame:has(#table[data-game='cabo']) .cbbars.on::before,
+body.ingame:has(#table[data-game='cabo']) .cbbars.on::after {
+  transform: none;
+}
+
+/* „noch 8“ als Tinten-Sticker unter der Punkte-Pille, über der Kachel verdeckte es den Namen (`.opp > .val` ist der Bezug) */
+.val .cbrest {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 3px);
+  transform: translateX(-50%) rotate(-2deg);
+  font-size: 0.78em;
+  font-weight: 800;
+  line-height: 1;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--tb-ink);
+  color: var(--tb-light);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* Wertzeile im Ergebnisblatt: kleine Farbzeichen, Rot nur dort */
+.cbvl small.cs {
+  font-size: 0.75em;
+  margin-left: 1px;
+}
+.cbvl small.cs.r {
+  color: var(--tb-suit-red);
+}
+
+:where(html.calm) :is(.cbslot.cbflip > .card, .cbslot.cbtrail.wob > .card, .cbsum, .cbjump),
+:where(html.calm) #fly :is(.cbstamp, .cbspy) {
+  animation: none;
+}
+:where(html.calm) .cbbars::before,
+:where(html.calm) .cbbars::after {
+  transition: none;
+}
