@@ -22,7 +22,7 @@ import { gzipSync } from 'node:zlib';
 // JS 176 kB: Look, Deck und Paletten (Runde 6 von 2.8) brauchen 0,4 kB. Notfalls bis 185 kB freigegeben (User 25.11.2026),
 // Abnahme 1 (27.11.2026): Ladebildschirm, Ziehen und Decks brauchen 0,5 kB, deshalb 180 kB aus der Freigabe
 // 2.9.1 (28.11.2026): Gegner-Uhr und stilles Nachladen des Spiel-Logs, 182 kB aus der Freigabe bis 185 kB
-const LIMITS = { js: 182, css: 44, legacy: 4 };
+const LIMITS = { js: 184, css: 44, legacy: 4 };
 
 const args = process.argv.slice(2);
 const clean = args.includes('--clean');

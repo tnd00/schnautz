@@ -10,6 +10,42 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    v: '2.10',
+    date: '2026-12-01',
+    title: 'Großes Kino',
+    groups: [
+      {
+        h: 'Neu bei Cabo',
+        items: [
+          'Am Rundenende deckt der Tisch Platz für Platz auf, die Summen zählen hoch und am Rufer landet „Geschafft!“ oder „Daneben! +10“. Ab fünf Leuten drehen die Karten eines Platzes gleichzeitig. Antippen überspringt die Show.',
+          'Cabo rufst du, indem du den Knopf kurz hältst, bis der Ring voll ist. Ein kurzer Tipp fragt erst nach, damit niemand aus Versehen ruft.',
+          'Nach dem Ansehen oder Spionieren hast du zwei Sekunden Ruhe zum Merken, bevor die KI weiterzieht. Die spionierte Karte steht dabei groß in der Mitte, nur bei dir.',
+          'Nach einem Blindtausch tragen beide Plätze kurz eine Spur 🔀 und die Meldung nennt, welche Karten getauscht wurden.',
+          'In der letzten Runde laufen Kinobalken und alle sehen, wer noch einen Zug hat. Vor dem allerletzten Zug heißt es „Letzte Chance“.',
+          'Am Partieende zählen die Punkte in den Pillen hoch, wer über das Ziel geht, bekommt „über 100!“ und dann fällt die Krone.',
+        ],
+      },
+      {
+        h: 'Neu bei Durak',
+        items: [
+          'Ist der Stapel leer, bleibt das Trumpfzeichen an seinem Platz stehen und alle hören einmal „Stapel leer!“. Die letzte Karte fliegt offen zu dem, der sie zieht.',
+          'Der Schieben-Knopf zeigt, an wen es geht. Ein Chip unter dem Angriff zeigt, wer gerade wen angreift.',
+          'Bito bekommt einen Stempel, großes Aufnehmen fliegt als ein Packen und wer etwas zugeschoben bekommt, sieht groß „Weitergeschoben!“.',
+          'Das Partieende läuft in Zeitlupe mit Narrenschellen. Wer mit unbeantworteten Sechsen aufnehmen muss, ist der Durak mit Krawatte oder sogar mit Schulterklappen.',
+          'Sind zwei gleichzeitig fertig, gibt es eine Meldung „Unentschieden!“ statt zwei. Wer zum zweiten Mal Durak ist, bekommt im Ergebnisblatt einen eigenen Spruch.',
+        ],
+      },
+      {
+        h: 'Besser',
+        items: [
+          'Im Cabo-Ergebnisblatt stehen die Kartenwerte jedes Platzes. Fehlen jemandem nur noch 15 Punkte oder weniger bis zum Ziel, zeigt ein Etikett an der Kachel, wie viele es noch sind.',
+          'Bei Durak nennen die Gründe beim Schieben Namen und Kartenzahl. Ist der Tisch voll, holt das Karussell immer den Platz heran, der gerade verteidigt.',
+          'Nach einem Tausch bei Cabo gleiten die übrigen Plätze an ihre neue Stelle, statt zu springen.',
+        ],
+      },
+    ],
+  },
+  {
     v: '2.9.1',
     date: '2026-11-28',
     title: 'Unterm Daumen',
