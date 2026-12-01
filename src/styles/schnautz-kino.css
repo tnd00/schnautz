@@ -1,0 +1,202 @@
+/*
+ * Schnautz-Kino (2.11): lädt mit src/ui/schnautz/kino.ts beim ersten Schnautz-Tisch nach, nicht im Haupt-CSS.
+ * Farben nur über Tisch-Tokens, damit Sticker, dunkel und Legacy passen. Kein Rot außer auf Karten. Nur Farbe und
+ * Bewegung, keine Lage: Etikett, Pille und Wert behalten ihre Stelle aus dem Haupt-CSS.
+ */
+
+/* Aufdecken: die drei Karten eines Platzes drehen sich (eigene Achse, die Fächerneigung bleibt) */
+.opp .ocards.szflip > .card {
+  animation: szFlip 250ms var(--tb-ease, ease-out) both;
+}
+@keyframes szFlip {
+  from {
+    rotate: y 90deg;
+  }
+}
+
+/* Wertplakette oben an der Kachel und an der eigenen Pille: hell mit Rand, die niedrigste Hand in Tinte */
+body.ingame #table .tag.szv,
+body.ingame #table .pill.szv {
+  background: var(--tb-val-bg);
+  color: var(--tb-val-text);
+  box-shadow: 0 0 0 2px var(--tb-val-text);
+  text-transform: none;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+body.ingame #table .tag.szv.lo,
+body.ingame #table .pill.szv.lo {
+  background: var(--tb-val-text);
+  color: var(--tb-val-bg);
+  box-shadow: 0 0 0 2px var(--tb-val-bg);
+}
+/* `scale` statt `transform`, sonst verlöre das Etikett seine Lage */
+.tag.szv.pop,
+.pill.szv.pop {
+  animation: szPop 300ms cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+@keyframes szPop {
+  from {
+    scale: 0.4;
+    opacity: 0;
+  }
+}
+/* 💔 blinkt zweimal, höchstens zweimal pro Sekunde */
+.tag.szv.blink,
+.pill.szv.blink {
+  animation: szBlink 500ms steps(1) 2;
+}
+@keyframes szBlink {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+/* 31 und Feuer: die drei Karten heben sich in die Mitte, mit Stempel ⭐ 31 oder Flammen an den Assen */
+#fly .szlift {
+  position: fixed;
+  z-index: 58;
+  pointer-events: none;
+  display: flex;
+  transform: translate(-50%, -50%);
+  animation: szLift 450ms cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+#fly .szlift > .card {
+  --cw: clamp(56px, 17vmin, 92px);
+  position: relative;
+  box-shadow: var(--tb-shadow-lift);
+}
+#fly .szlift > .card + .card {
+  margin-left: calc(var(--cw) * -0.3);
+}
+#fly .szlift > .card:nth-child(1) {
+  rotate: -8deg;
+}
+#fly .szlift > .card:nth-child(3) {
+  rotate: 8deg;
+}
+#fly .szlift .szfl {
+  position: absolute;
+  left: 50%;
+  bottom: -10px;
+  translate: -50% 0;
+  font-size: 26px;
+  font-style: normal;
+  line-height: 1;
+  animation: szFlame 600ms ease-in-out infinite alternate;
+}
+@keyframes szFlame {
+  to {
+    scale: 1.2;
+  }
+}
+#fly .szlift .szstamp {
+  position: absolute;
+  left: 50%;
+  bottom: -14px;
+  translate: -50% 0;
+  rotate: -3deg;
+  white-space: nowrap;
+  font: var(--tb-display-weight, 800) 22px/1 var(--tb-display, Georgia, serif);
+  padding: 7px 13px;
+  border-radius: 14px;
+  background: var(--tb-accent);
+  color: var(--tb-on-accent);
+  box-shadow:
+    0 0 0 3px var(--tb-ink),
+    var(--tb-shadow-lift);
+  animation: szStamp 350ms 250ms cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+@keyframes szLift {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 20%) scale(0.6);
+  }
+}
+@keyframes szStamp {
+  from {
+    opacity: 0;
+    scale: 2;
+  }
+}
+
+/* Das verlorene Leben fliegt groß aus der Kachel (statt nur aus dem Wert zu fallen wie bei markLost) */
+.coaster.justlost.szfly::before {
+  z-index: 3;
+  animation: szLifeFly 900ms cubic-bezier(0.3, 0.7, 0.4, 1) forwards;
+}
+@keyframes szLifeFly {
+  40% {
+    transform: translateY(-260%) rotate(300deg) scale(1.8);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(160%, -900%) rotate(720deg) scale(0.6);
+  }
+}
+
+/* Folgen im Banner als Plaketten, wie der Wert einer Person. Nebeneinander, solange die Breite reicht */
+.ann .szcqs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  /* Zeilenabstand größer als die Schräge von 1,5 Grad, sonst berühren sich die Ränder zweier Zeilen */
+  gap: 12px 8px;
+  margin-top: 8px;
+}
+.ann .szcq {
+  max-width: 100%;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-weight: 800;
+  background: var(--tb-val-bg);
+  color: var(--tb-val-text);
+  box-shadow: 0 0 0 2px var(--tb-val-text);
+  rotate: -1.5deg;
+}
+/* Kleine Spielfläche (feedback.css, #announce.tight): Plaketten kleiner und enger */
+#announce.tight .ann .szcqs {
+  gap: 9px 6px;
+  margin-top: 5px;
+}
+#announce.tight .ann .szcq {
+  padding: 3px 10px;
+  font-size: 12px;
+}
+
+/* Schwimmen: 🛟 an der Kachel, die Wellen am Wert schaukeln sanft */
+.opp > .szswim {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  z-index: 2;
+  font-size: 15px;
+  font-style: normal;
+  line-height: 1;
+  pointer-events: none;
+}
+.szswims .swim svg {
+  animation: szWave 2.6s ease-in-out infinite;
+}
+@keyframes szWave {
+  50% {
+    translate: 2px 1px;
+  }
+}
+
+/* Endblatt: Bilanz der Partie in der rechten Spalte */
+.sztl {
+  white-space: nowrap;
+  /* Kleiner als ein Handwert, damit Name und Runde in einer Zeile bleiben */
+  font-size: 0.72em;
+  font-variant-numeric: tabular-nums;
+}
+
+:where(html.calm) :is(.opp .ocards.szflip > .card, .tag.szv, .pill.szv, .szswims .swim svg),
+:where(html.calm) #fly :is(.szlift, .szlift .szfl, .szlift .szstamp) {
+  animation: none;
+}
+/* Ruhig: das Leben ist gleich weg, ohne Flug */
+:where(html.calm) .coaster.justlost.szfly::before {
+  content: none;
+}

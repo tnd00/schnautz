@@ -25,6 +25,7 @@ import {
   closeAll,
   desktop,
   Errors,
+  fillWithBots,
   fitFindings,
   hostTable,
   joinTable,
@@ -418,6 +419,227 @@ test('Schnautz: Tauschen per Ziehen allein mit KI', { tag: DRAG_TAG }, async ({ 
   await held.release();
   await expect.poll(() => swappedSince(page, me, v.n, s)).toBe(true);
   await dragIdle(page);
+  expect(errors.list).toEqual([]);
+});
+
+/** Merkt im Browser, wann jeder Platz seine Wertplakette bekommt und wann das Blatt erscheint (alle 40 ms). */
+async function watchShow(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const w = window as unknown as { __szw: { t0: number; plq: Record<string, number>; sheet: number } };
+    w.__szw = { t0: Date.now(), plq: {}, sheet: 0 };
+    const tick = setInterval(() => {
+      const t = Date.now() - w.__szw.t0;
+      document.querySelectorAll<HTMLElement>('#opps .opp[data-pid]').forEach((o) => {
+        if (o.querySelector('.tag.szv') && !(o.dataset.pid! in w.__szw.plq)) w.__szw.plq[o.dataset.pid!] = t;
+      });
+      if (document.querySelector('#me .pill.szv') && !('me' in w.__szw.plq)) w.__szw.plq.me = t;
+      if (document.querySelector('#overlay .paper.result') && !w.__szw.sheet) {
+        w.__szw.sheet = t;
+        clearInterval(tick);
+      }
+    }, 40);
+  });
+}
+
+const showLog = (page: Page) =>
+  page.evaluate(() => (window as unknown as { __szw: { plq: Record<string, number>; sheet: number } }).__szw);
+
+test('Schnautz-Rundenende: reihum aufdecken, Countdown erst danach, Host und Gast gleich lang', async ({ browser }) => {
+  test.setTimeout(2 * 60_000);
+  const errors = new Errors();
+  const host = errors.watch(await (await desktop(browser)).newPage(), 'host');
+  const guest = errors.watch(await (await phone(browser)).newPage(), 'gast');
+  const code = await hostTable(host, 'Tahna');
+  await joinTable(guest, code, 'Lena');
+  await fillWithBots(host, 4);
+  await startGame(host);
+  await waitForPhase(host, ['choose', 'play']);
+  await expect(guest.locator('#scr-game')).toBeVisible();
+  const me = await myId(host);
+  const gid = await myId(guest);
+  // Feste Lage: ich klopfe mit 29, der Gast hat die schwächste Hand, der Platz vor mir beendet die Runde mit Schieben
+  const ids = await host.evaluate(
+    ({ me, gid }) => {
+      const s = window.__schnautz!;
+      s.BOTS.hold = true;
+      const st = s.H.st!;
+      const list = st.players.map((p) => p.id);
+      const hands = [
+        ['HK', 'HD', 'H9'],
+        ['SK', 'SD', 'S8'],
+      ];
+      let k = 0;
+      for (const id of list)
+        st.hands[id] = id === me ? ['DA', 'DK', 'D8'] : id === gid ? ['C7', 'S8', 'H9'] : hands[k++];
+      st.middle = ['S7', 'H8', 'D9'];
+      st.phase = 'play';
+      st.result = null;
+      st.knocker = me;
+      st.afterKnock = 1;
+      st.passes = 0;
+      st.turn = (list.indexOf(me) + list.length - 1) % list.length;
+      st.n++;
+      s.hostCommit();
+      return list;
+    },
+    { me, gid },
+  );
+  await expect.poll(async () => (await mustView(guest)).knocker).toBe(me);
+  const last = ids[(ids.indexOf(me) + ids.length - 1) % ids.length];
+  // Vor dem Rundenende zeigt kein Browser fremde Karten
+  expect(Array.isArray((await mustView(guest)).hands[me])).toBe(false);
+  await Promise.all([watchShow(host), watchShow(guest)]);
+  const e = await host.evaluate((p) => {
+    const s = window.__schnautz!;
+    const r = s.act(s.H.st!, p, { type: 'pass' });
+    if (!r) s.hostCommit();
+    return r ? JSON.stringify(r) : null;
+  }, last);
+  expect(e).toBeNull();
+  await waitForPhase(guest, ['end']);
+  // Während der Show: fremde Karten noch verdeckt, ✊ am Klopfer, kein Blatt
+  await expect(guest.locator('#opps .opp .ocards .card.back').first()).toBeVisible();
+  await expect(guest.locator(`#opps .opp[data-pid="${me}"] .tag`)).toContainText('✊');
+  await expect(host.locator('#overlay .paper.result')).toBeHidden();
+  await expect(host.locator('#overlay .paper.result')).toBeVisible({ timeout: 20_000 });
+  await expect(guest.locator('#overlay .paper.result')).toBeVisible({ timeout: 20_000 });
+  const [h, g] = [await showLog(host), await showLog(guest)];
+  // Reihum ab dem Klopfer in Sitzreihenfolge, je etwa 400 ms auseinander
+  const order = [...ids.slice(ids.indexOf(me)), ...ids.slice(0, ids.indexOf(me))];
+  for (const [log, self] of [
+    [h, me],
+    [g, gid],
+  ] as const) {
+    const at = order.map((id) => log.plq[id === self ? 'me' : id]);
+    expect(at.every((t) => typeof t === 'number')).toBe(true);
+    for (let i = 1; i < at.length; i++) {
+      expect(at[i] - at[i - 1]).toBeGreaterThan(200);
+      expect(at[i] - at[i - 1]).toBeLessThan(800);
+    }
+    // Das Blatt kommt erst nach Blinken, Flug und Banner
+    expect(log.sheet - at.at(-1)!).toBeGreaterThan(3500);
+  }
+  // Host und Gast sehen dieselbe Dauer
+  expect(Math.abs(h.sheet - g.sheet)).toBeLessThan(1200);
+  // Der Countdown beginnt erst nach der Show: beim Erscheinen des Blatts stehen noch fast die vollen 10 Sekunden
+  await expect(guest.locator('#overlay .nextcd')).toHaveText(/^(10|9|8)$/);
+  await expect(host.locator('#overlay .nextcd')).toHaveText(/^(10|9|8)$/);
+  // Danach Werte mit Folge an den Plätzen, der Klopfer behält ✊
+  await guest.click('#overlay [data-act=peek]');
+  await expect(guest.locator(`#opps .opp[data-pid="${me}"] .tag.szv`)).toContainText('✊ 29');
+  expect(errors.list).toEqual([]);
+});
+
+/** Zeitpunkte der Partie-Zeremonie in diesem Browser: Banner, Versinken, Enthüllung, Krone am Sieger */
+async function watchCrown(page: Page, win: string): Promise<void> {
+  await page.evaluate((win) => {
+    type W = { t0: number; hid: number; leak: number; banner: number; sink: number; reveal: number; title: string };
+    const w = window as unknown as { __zw: W };
+    w.__zw = { t0: Date.now(), hid: 0, leak: 0, banner: 0, sink: 0, reveal: 0, title: '' };
+    const sel = `:is(#opps .opp[data-pid="${win}"], #me) .reign`;
+    const tick = setInterval(() => {
+      const z = w.__zw;
+      const t = Date.now() - z.t0;
+      const hide = window.__schnautz?.App.zerHide === win;
+      if (hide) z.hid++;
+      // Bis zur Enthüllung steht nirgends die Krone am Sieger
+      if (hide && document.querySelector(sel)) z.leak++;
+      const ann = [...document.querySelectorAll<HTMLElement>('#announce .ann')].find((a) => a.offsetParent);
+      if (!z.banner && ann?.textContent?.includes('Aufgedeckt')) z.banner = t;
+      if (!z.sink && document.querySelector('#fly .zsink')) z.sink = t;
+      if (!z.reveal && document.querySelector('#zer.reveal.crown')) {
+        z.reveal = t;
+        z.title = document.querySelector('#announce .ann.zer .ann-t')?.textContent ?? '';
+      }
+      if (z.reveal && t > z.reveal + 500) clearInterval(tick);
+    }, 30);
+  }, win);
+}
+
+const crownLog = (page: Page) =>
+  page.evaluate(
+    () =>
+      (
+        window as unknown as {
+          __zw: { hid: number; leak: number; banner: number; sink: number; reveal: number; title: string };
+        }
+      ).__zw,
+  );
+
+test('Schnautz-Partieende: Aufdecken, Versinken, Krone bei Host und Gast, 👑 bis zur Enthüllung verborgen', async ({
+  browser,
+}) => {
+  test.setTimeout(2 * 60_000);
+  const errors = new Errors();
+  const host = errors.watch(await (await desktop(browser)).newPage(), 'host');
+  const guest = errors.watch(await (await phone(browser)).newPage(), 'gast');
+  const code = await hostTable(host, 'Tahna');
+  await joinTable(guest, code, 'Lena');
+  await fillWithBots(host, 4);
+  await startGame(host);
+  await waitForPhase(host, ['choose', 'play']);
+  await expect(guest.locator('#scr-game')).toBeVisible();
+  const me = await myId(host);
+  const gid = await myId(guest);
+  // Letzte Runde: Die KIs sind schon raus, der Gast schwimmt und hat die schwächste Hand, ich klopfe mit 29
+  await host.evaluate(
+    ({ me, gid }) => {
+      const s = window.__schnautz!;
+      s.BOTS.hold = true;
+      const st = s.H.st!;
+      st.round = 5;
+      for (const p of st.players) {
+        if (p.id !== me && p.id !== gid) Object.assign(p, { out: true, outRound: 3, lives: 0 });
+        if (p.id === gid) p.lives = 0;
+      }
+      st.hands[me] = ['DA', 'DK', 'D8'];
+      st.hands[gid] = ['C7', 'S8', 'H9'];
+      st.middle = ['S7', 'H8', 'D9'];
+      st.phase = 'play';
+      st.result = null;
+      st.knocker = me;
+      st.afterKnock = 1;
+      st.passes = 0;
+      st.turn = st.players.findIndex((p) => p.id === gid);
+      st.n++;
+      s.hostCommit();
+    },
+    { me, gid },
+  );
+  await expect.poll(async () => (await mustView(guest)).knocker).toBe(me);
+  await Promise.all([watchCrown(host, me), watchCrown(guest, me)]);
+  const e = await host.evaluate((p) => {
+    const s = window.__schnautz!;
+    const r = s.act(s.H.st!, p, { type: 'pass' });
+    if (!r) s.hostCommit();
+    return r ? JSON.stringify(r) : null;
+  }, gid);
+  expect(e).toBeNull();
+  await waitForPhase(guest, ['over']);
+  const end = (await mustView(host)).log.find((x) => x.k === 'szend');
+  expect(end).toMatchObject({ p: me, down: [gid] });
+  // Während der Show: Krone verborgen, kein Blatt
+  await expect.poll(() => guest.evaluate(() => window.__schnautz?.App.zerHide ?? '')).toBe(me);
+  await expect(guest.locator(`#opps .opp[data-pid="${me}"] .reign`)).toHaveCount(0);
+  await expect(host.locator('#overlay .paper.result')).toBeHidden();
+  await expect.poll(async () => (await crownLog(host)).reveal, { timeout: 25_000 }).toBeGreaterThan(0);
+  await expect.poll(async () => (await crownLog(guest)).reveal, { timeout: 25_000 }).toBeGreaterThan(0);
+  const [h, g] = [await crownLog(host), await crownLog(guest)];
+  for (const z of [h, g]) {
+    expect(z.hid).toBeGreaterThan(10);
+    expect(z.leak).toBe(0);
+    // Erst das Banner der letzten Runde, dann versinkt der Gast, dann fällt die Krone
+    expect(z.banner).toBeGreaterThan(0);
+    expect(z.sink).toBeGreaterThan(z.banner);
+    expect(z.reveal).toBeGreaterThan(z.sink + 1000);
+  }
+  expect(h.title).toContain('Du gewinnst!');
+  expect(g.title).toContain('Tahna gewinnt!');
+  expect(Math.abs(h.reveal - g.reveal)).toBeLessThan(1500);
+  // Nach der Enthüllung trägt der Sieger die Krone, danach kommt das Blatt
+  await expect(guest.locator(`#opps .opp[data-pid="${me}"] .reign`)).toHaveText('👑');
+  await expect(guest.locator('#overlay .paper.result')).toBeVisible({ timeout: 15_000 });
+  await expect(host.locator('#overlay .paper.result')).toBeVisible({ timeout: 15_000 });
   expect(errors.list).toEqual([]);
 });
 

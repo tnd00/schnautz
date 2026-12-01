@@ -1,0 +1,60 @@
+{
+  "screen": {
+    "scAgainSelf": [
+      "Schon wieder du? Langsam kennen dich die Leben persönlich.",
+      "Zweimal hintereinander. Das nennt man dann wohl Serie.",
+      "Leben futsch, wie letzte Runde. Wird langsam luftig bei dir 💨",
+      "Du sammelst Niederlagen wie andere Sammelkarten.",
+      "Gleiches Spiel wie eben. Nur dass es nicht lustiger wird.",
+      "Wiederholungstat erkannt. Die Karten haben was gegen dich."
+    ],
+    "scKnockSelf": [
+      "Geklopft und selbst reingefallen. Mutig war es ja.",
+      "Wer klopft, sollte die Karten dafür haben. Nur so als Tipp.",
+      "Selbst geklopft, selbst verloren. Effizient.",
+      "Das Klopfen war lauter als deine Hand 🥁",
+      "Klopf, klopf. Wer ist da? Dein verlorenes Leben.",
+      "Großer Auftritt, kleine Hand. Kommt vor."
+    ],
+    "scAgainOther": [
+      "Schon wieder {name}! Kommt vor. Hier offenbar öfter.",
+      "Ausgerechnet {name} und das zweimal am Stück 🙃",
+      "{name} bleibt sich treu. Wieder ein Leben weg.",
+      "Zweite Runde, gleiches Opfer. {name}, alles gut bei dir?",
+      "{name} hat ein Abo aufs Verlieren abgeschlossen.",
+      "Da ist {name} ja schon wieder. Diesmal mit noch weniger Leben."
+    ],
+    "scLoseMany": [
+      "{name} verlieren gemeinsam. Geteiltes Leid ist halbes Leid 🤝",
+      "Gleich mehrere erwischt. {name}, ihr seid ein schönes Team.",
+      "{name} geben zusammen ab. Gruppenrabatt gibt es keinen.",
+      "Doppelt hält besser, sagen {name} jetzt bestimmt nicht.",
+      "Sammelbestellung für {name}, je ein Leben weniger 📦",
+      "{name} haben sich wohl abgesprochen. Schlecht abgesprochen."
+    ],
+    "scKnockOther": [
+      "{name} klopft und fällt selbst rein. Großes Kino 🍿",
+      "Selbst geklopft, selbst erwischt. Danke, {name}!",
+      "{name} war sich so sicher. Wir lieben das.",
+      "Wer klopft, muss liefern, {name}. Hat nicht geklappt.",
+      "{name} hat sich verklopft 🥁",
+      "Mutig geklopft, {name}. Leider war Mut nicht genug."
+    ],
+    "scSchnautzOther": [
+      "{name} hat 31. Angeber.",
+      "Einunddreißig bei {name}. Da kann man nur staunen. Und verlieren.",
+      "{name} zaubert 31 auf den Tisch ⭐",
+      "31 für {name}. Die anderen gucken sehr dumm aus der Wäsche.",
+      "{name} macht Schnautz. Ab jetzt wird {name} unerträglich.",
+      "Volle 31 bei {name}. Hat da jemand gemischt?"
+    ],
+    "scFeuerOther": [
+      "Drei Asse bei {name}. Alle anderen dürfen jetzt löschen 🔥",
+      "{name} legt Feuer. Der Tisch brennt, nur {name} nicht.",
+      "Feuer von {name}! Bitte Ruhe bewahren und Leben abgeben.",
+      "{name} hat drei Asse. Das ist kein Glück mehr, das ist Brandstiftung.",
+      "Alle verbrannt außer {name}. Schöne Grüße vom Feuerwehrfest 🚒",
+      "{name} zündelt mit drei Assen. Und alle anderen zahlen."
+    ]
+  }
+}

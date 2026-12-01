@@ -4,7 +4,7 @@
  * Beschriftung der Mitte. Am Rundenende trägt jede betroffene Kachel eine Plakette (Farbe nie allein).
  */
 import { handValue, szWhyNot } from '../../game/schnautz';
-import type { HandValue, LifeChange, Player, SchnautzResult, View } from '../../game/types';
+import type { HandValue, LifeChange, LogEntry, Player, SchnautzResult, View } from '../../game/types';
 import { activeList } from '../../game/state';
 import { onlyBotsPlaying } from '../../game/games';
 import { rj } from '../../game/reject';
@@ -25,6 +25,23 @@ import { handHTML, whyText } from '../table/hand';
 import { tagHTML, valueHTML } from '../table/seat';
 import type { NewTable } from '../table/spec';
 import type { BarModel, CenterModel, HandCard, MeModel, MeState, SeatModel, SeatState, TagModel } from '../table/types';
+import type { LevelCtx } from '../levels';
+
+/**
+ * Kino (2.11): src/ui/schnautz/kino.ts lädt beim ersten Schnautz-Tisch nach und hängt sich hier ein (Rundenende
+ * reihum, Werte mit Folge, Schwimmen, Rundenansage, Sprüche zur Lage). Ohne Kino zeichnet der Tisch wie bisher.
+ */
+export const SZK: {
+  seat?: (v: View, p: Player, m: SeatModel) => void;
+  me?: (v: View, m: MeModel) => void;
+  actor?: (v: View) => string | null;
+  /** Restdauer der Show am Rundenende in ms */
+  left?: () => number;
+  result?: (c: LevelCtx, e: Extract<LogEntry, { k: 'result' }>) => void;
+  round?: (c: LevelCtx, e: Extract<LogEntry, { k: 'round' }>) => void;
+  /** Spruch im Blatt am Rundenende */
+  taunt?: (v: View, r: SchnautzResult) => Sheet['taunt'];
+} = {};
 
 const cl = (...xs: (string | false | null | undefined)[]): string => xs.filter(Boolean).join(' ');
 
@@ -90,7 +107,7 @@ function szSeat(v: View, p: Player): SeatModel {
   if (p.out) st.push('out');
   if (!p.online) st.push('offline');
   if (rm) st.push(rm);
-  return {
+  const m: SeatModel = {
     id: p.id,
     name: p.name,
     marks: reignHTML(v, p.id),
@@ -115,6 +132,8 @@ function szSeat(v: View, p: Player): SeatModel {
       tag: tag?.title ?? tag?.text ?? '',
     }),
   };
+  SZK.seat?.(v, p, m);
+  return m;
 }
 
 /** Stapel mit seiner Zahl und die Mitte: drei offene Karten, beim Wählen des Gebers das zweite Blatt verdeckt */
@@ -226,7 +245,8 @@ function szMe(v: View): MeModel {
   const lives = me && !plaqueSaysLives(r, App.me) ? livesHTML(me, v.rules) : '';
   const marks = reignHTML(v, App.me);
   const pq = plaque(v, r, App.me);
-  if (!me || me.out)
+  // Wer in dieser Runde untergeht, sieht die eigene Hand bis zur nächsten Runde weiter (Kino P32)
+  if (!me || (me.out && !r?.hands[App.me]))
     return {
       ...base,
       head: { marks, count: lives, tags: pq ? tagHTML(pq) : '' },
@@ -278,7 +298,7 @@ function szMe(v: View): MeModel {
     delay: 0.1 + i * 0.1,
   }));
   const on = playing || (v.phase === 'choose' && dealer);
-  return {
+  const m: MeModel = {
     head: { marks, count: lives, tags: tag ? tagHTML(tag) : '', pill },
     rows: handHTML({ kind: 'fan3', cls: 'hand', label: SZ_TABLE.hand(cards.length), cards }),
     bar: szBar(v, both),
@@ -292,6 +312,8 @@ function szMe(v: View): MeModel {
       val: hv.kind !== 'none' ? fmtVal(hv.v) : '',
     }),
   };
+  SZK.me?.(v, m);
+  return m;
 }
 
 /** Zeichnet den ganzen Tisch neu, etwa nach einer Auswahl (events.ts) */
@@ -386,7 +408,7 @@ function lifeCore(c: LifeChange, mine: boolean): { hat: string; core: string; sh
   return { hat: '💔', core: out(SZ_SHEET.life(c.n)), short: out(SZ_SHEET.lifeShort(c.n)) };
 }
 
-/** Leben kurz wie in der Punkteleiste: ein Deckel und die Zahl, wer schwimmt, nur das Zeichen */
+/** Leben kurz: ein Punkt und die Zahl, wer schwimmt, nur das Zeichen */
 function livesShort(p: Pick<Player, 'out' | 'lives'>): string {
   if (p.out) return SZ_SHEET.outShort;
   if (p.lives === 0) return `<span class="swim" title="schwimmt">${SWIM_ICON}</span>`;
@@ -418,29 +440,26 @@ function sheetTitle(v: View, r: SchnautzResult): string {
  * Feuer, „hat geklopft“), so bleibt bei acht Leuten am kurzen Handy Platz für alle Zeilen.
  */
 function sheetLead(v: View, r: SchnautzResult): string {
+  // Die Zahl der Runden steht sonst in der Zeile, wer zuletzt unterging (eine Zeile weniger am kurzen Handy)
+  if (v.phase === 'over')
+    return Object.values(r.changes).some((c) => c.to === 'out') ? '' : SZ_SHEET.rounds(num(v.round));
   return r.reason === 'quit' ? SZ_SHEET.quit(esc(nameOf(v, r.by)), r.by === App.me) : '';
 }
 
+/** Bilanz der Partie in der rechten Spalte: verlorene Leben, 31 und Feuer (Kino P28) */
+const tally = (p: Player): string =>
+  `<span class="sztl" title="${SZ_SHEET.tallySay(num(p.szLost), num(p.sz31), num(p.szFire))}">` +
+  [`💔${num(p.szLost)}`, p.sz31 && `⭐${p.sz31}`, p.szFire && `🔥${p.szFire}`].filter(Boolean).join(' ') +
+  '</span>';
+
 function sheetTaunt(v: View, r: SchnautzResult): Sheet['taunt'] {
-  const myC = r.changes[App.me];
-  const loserIds = Object.keys(r.changes);
   if (v.phase === 'over' && v.winner) {
     return v.winner === App.me
       ? { text: taunt('gameWinSelf', null, `o${v.games}`), good: true }
       : { text: taunt('gameLoseSelf', { name: nameOf(v, v.winner) }, `o${v.games}`), good: false };
   }
-  const seed = `o${v.games}:${v.round}`;
-  if (myC)
-    return {
-      text: taunt(myC.to === 'out' ? 'scOutSelf' : myC.to === 'swim' ? 'scSwimSelf' : 'scLoseSelf', null, seed),
-      good: false,
-    };
-  if (loserIds.length && r.reason !== 'quit') {
-    const c0 = r.changes[loserIds[0]];
-    const key = c0.to === 'out' ? 'scOutOther' : c0.to === 'swim' ? 'scSwimOther' : 'scLoseOther';
-    return { text: taunt(key, { name: nameOf(v, loserIds[0]) }, seed), good: true };
-  }
-  return null;
+  // Welcher Topf zur Lage passt, entscheidet das Kino (src/ui/schnautz/lines.ts)
+  return SZK.taunt?.(v, r) ?? null;
 }
 
 /**
@@ -478,7 +497,7 @@ export function szSheet(v: View): Sheet | null {
           name: nm(p.id),
           hat: lc?.hat ?? (isBest ? '🏅' : undefined),
           core: lc?.core ?? (isBest ? `<span class="conseq good">${SZ_SHEET.best}</span>` : livesHTML(p, v.rules)),
-          // Kurz: die 🏅 sagt „beste Hand“ schon, die Leben stehen als Deckel mit Zahl
+          // Kurz: die 🏅 sagt „beste Hand“ schon, die Leben stehen als Punkt mit Zahl
           short: lc?.short ?? (isBest ? '' : livesShort(p)),
           val: valOf(p.id),
           cards: r.hands[p.id],
@@ -510,8 +529,7 @@ export function szSheet(v: View): Sheet | null {
               name: nm(win.id),
               hat: '👑',
               core: SZ_SHEET.winner(win.id === App.me),
-              val: valOf(win.id),
-              cards: r.hands[win.id],
+              val: tally(win),
               tone: 'win',
             } satisfies SheetRow,
           ]
@@ -524,9 +542,9 @@ export function szSheet(v: View): Sheet | null {
           name: nm(p.id),
           hat: last ? '🫧' : undefined,
           core: p.outRound ? SZ_SHEET.outIn(num(p.outRound)) : SZ_SHEET.outBefore,
-          // 🫧 und der Satz unter dem Sieger sagen schon, wann sie rausflogen
-          short: last ? '' : p.outRound ? SZ_SHEET.outInShort(num(p.outRound)) : SZ_SHEET.outShort,
-          val: valOf(p.id),
+          // Kurz nur die Bilanz: die Rangfolge sagt schon, wer wann rausflog, so bleibt jede Zeile einzeilig
+          short: '',
+          val: tally(p),
           tone: last ? 'lose' : undefined,
         };
       }),
@@ -534,7 +552,7 @@ export function szSheet(v: View): Sheet | null {
     key = win?.id ?? null;
     if (lastDown.length) {
       const ids = [...lastDown.filter((id) => id === App.me), ...lastDown.filter((id) => id !== App.me)];
-      keyNote = SZ_SHEET.lastDownNote(listJoin(ids.map(nm)), ids.length, ids.includes(App.me));
+      keyNote = SZ_SHEET.lastDownNote(listJoin(ids.map(nm)), ids.length, ids.includes(App.me), num(v.round));
     }
   }
   // Die Schlüsselzeile trägt Karten, ihr Handwert steht mit in der Folge statt allein in der Kartenreihe
@@ -546,7 +564,7 @@ export function szSheet(v: View): Sheet | null {
     const lost2 = r.changes[row.id]?.to === 'life' && r.changes[row.id].n > 1;
     const short = knocked ? `${SZ_SHEET.knockedShort}${lost2 && row.short ? ` · ${row.short}` : ''}` : row.short;
     return row.id === key && row.val != null
-      ? { ...row, core: `${core} · ${SZ_SHEET.handVal(row.val)}`, short: undefined, val: undefined }
+      ? { ...row, core: `${core} · ${over ? row.val : SZ_SHEET.handVal(row.val)}`, short: undefined, val: undefined }
       : { ...row, core, short };
   });
   const myC = r.changes[App.me];
@@ -574,9 +592,12 @@ export function szSheet(v: View): Sheet | null {
   };
 }
 
+let kino = false;
+
 export const szSpec: NewTable = {
   badge: true,
-  actor,
+  // Während der Show am Rundenende führt der Platz, der gerade aufdeckt, das Karussell
+  actor: (v) => SZK.actor?.(v) ?? actor(v),
   seat: szSeat,
   center: szCenter,
   me: szMe,
@@ -584,4 +605,9 @@ export const szSpec: NewTable = {
   sheet: szSheet,
   // Adapter in src/ui/schnautz/drag.ts, lädt mit dem Motor nach
   drag: true,
+  after() {
+    if (kino) return;
+    kino = true;
+    import('../schnautz/kino').catch(() => (kino = false));
+  },
 };

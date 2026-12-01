@@ -47,6 +47,11 @@ export const SZ_SHEET = {
   outBefore: 'schon raus',
   winner: (mine: boolean): string => (mine ? 'bleibst übrig' : 'bleibt übrig'),
   outIn: (round: number): string => `raus in Runde ${round}`,
+  /** Kopf am Partieende, nur wenn niemand zuletzt unterging (sonst nennt die Zeile darunter die letzte Runde) */
+  rounds: (n: number): string => `${n} ${n === 1 ? 'Runde' : 'Runden'} gespielt`,
+  /** Bilanz einer Person für Vorleser und Hinweis */
+  tallySay: (lost: number, s31: number, fire: number): string =>
+    [`${lost} Leben verloren`, s31 && `${s31}-mal 31`, fire && `${fire}-mal Feuer`].filter(Boolean).join(', '),
   /*
    * Kurzformen, wenn ein langer Name neben der Kernzahl sonst nicht ganz passt (fitRows in src/ui/render/result.ts).
    * Wo das Zeichen vor dem Namen es schon sagt (💔 ein Leben weg, 🛟 schwimmt, 🏅 beste Hand), bleibt sie leer.
@@ -54,8 +59,7 @@ export const SZ_SHEET = {
   lifeShort: (n: number): string => (n === 1 ? '' : `−${n} Leben`),
   outShort: 'raus',
   knockedShort: 'geklopft',
-  outInShort: (round: number): string => `Runde ${round}`,
-  /** „Tom ist zuletzt untergegangen.“, `names` schon verbunden, `me` ob „Du“ dabei ist */
-  lastDownNote: (names: string, count: number, me: boolean): string =>
-    `🫧 ${names} ${count > 1 ? (me ? 'seid' : 'sind') : me ? 'bist' : 'ist'} zuletzt untergegangen.`,
+  /** „Tom ist in Runde 7 zuletzt untergegangen.“ (die Zahl der Runden der Partie), `names` schon verbunden, `me` ob „Du“ dabei ist */
+  lastDownNote: (names: string, count: number, me: boolean, round: number): string =>
+    `🫧 ${names} ${count > 1 ? (me ? 'seid' : 'sind') : me ? 'bist' : 'ist'} in Runde ${round} zuletzt untergegangen.`,
 } as const;

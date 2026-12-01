@@ -5,28 +5,28 @@
       "Autsch. Da geht es hin, dein schönes Leben.",
       "Ein Leben abgeben bitte. Quittung gibt es keine.",
       "Das war die schwächste Hand am Tisch. Leider deine.",
-      "Leben futsch. Wird langsam luftig bei dir 💨",
       "Nicht weinen, es ist nur ein Leben. Ein kleines.",
       "Deine Karten hatten heute wohl was Besseres vor.",
-      "Einmal Leben zum Mitnehmen, nur halt nicht für dich."
+      "Einmal Leben zum Mitnehmen, nur halt nicht für dich.",
+      "Knapp daneben ist auch vorbei. Und es war nicht knapp."
     ],
     "scLoseOther": [
       "{name} gibt ein Leben ab. Danke für die Spende 🙏",
       "Ein Leben weniger für {name}. Wir trauern kurz. Fertig.",
-      "{name} hatte die schwächste Hand. Kommt vor. Hier öfter.",
       "Da schrumpft das Polster von {name}. Wie schade aber auch.",
       "{name} zahlt die Runde mit einem Leben.",
-      "Ausgerechnet {name}? Na gut, das Leben nehmen wir gern.",
       "{name} verliert ein Leben. Die Fassung hoffentlich nicht.",
-      "Leben adé, {name}. Das kommt nicht wieder 👋"
+      "Leben adé, {name}. Das kommt nicht wieder 👋",
+      "{name} hatte die schwächste Hand. Passiert den Besten. Meistens anderen.",
+      "Einmal Pech für {name}, bitte schön verpackt 🎁"
     ],
     "scSwimSelf": [
-      "Du schwimmst. Schwimmflügel nicht vergessen 🛟",
-      "Alle Leben weg. Ab jetzt wird gepaddelt.",
+      "Schwimmflügel nicht vergessen 🛟",
+      "Ab jetzt wird gepaddelt.",
       "Willkommen im tiefen Wasser. Ist frisch, oder?",
       "Noch ein Patzer, dann gehst du unter. Kein Druck.",
-      "Du schwimmst jetzt. Seepferdchen hast du hoffentlich.",
-      "Letzte Chance. Das Wasser steht dir bis zum Hals 🌊",
+      "Seepferdchen hast du hoffentlich.",
+      "Das Wasser steht dir bis zum Hals 🌊",
       "Leben hast du keine mehr, dafür nasse Füße.",
       "Bitte ruhig weiteratmen. Verlieren ist ab jetzt verboten."
     ],
@@ -42,13 +42,13 @@
     ],
     "scOutSelf": [
       "Blub. Das war es für dich.",
-      "Du bist raus. Zuschauen ist auch schön, sagt man.",
-      "Untergegangen. Dein Handtuch liegt am Beckenrand 🏖️",
-      "Feierabend für dich. Die anderen spielen noch um was.",
-      "Raus bist du. Hol schon mal Snacks für die Gewinner.",
+      "Zuschauen ist auch schön, sagt man.",
+      "Dein Handtuch liegt am Beckenrand 🏖️",
+      "Die anderen spielen noch um was. Du um gar nichts mehr.",
+      "Hol schon mal Snacks für die Gewinner.",
       "Das Wasser war wohl doch zu tief.",
       "Ab auf die Tribüne. Von dort redet es sich leichter.",
-      "Ausgeschieden. Nächstes Mal mit Karten, die was können."
+      "Nächstes Mal mit Karten, die was können."
     ],
     "scOutOther": [
       "{name} ist raus. Blub blub 🫧",

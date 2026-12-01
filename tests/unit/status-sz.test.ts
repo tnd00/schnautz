@@ -374,6 +374,8 @@ describe('Ergebnisblatt Schnautz', () => {
     delete st.hands.a;
     st.hands.h = ['HA', 'HK', 'HD'];
     st.hands.b = ['H7', 'D8', 'C9'];
+    // Ein Leben ging früher verloren, der Untergang selbst zählt nicht mit
+    st.players.find((p) => p.id === 'b')!.szLost = 1;
     finishRound(st, 'knock', 'h');
     expect(st.phase).toBe('over');
     App.me = 'b';
@@ -381,20 +383,30 @@ describe('Ergebnisblatt Schnautz', () => {
     expect(s.next).toBe('game');
     expect(s.key).toBe('h');
     expect(strip(s.title)).toBe('H gewinnt!');
-    expect(s.keyNote).toBe('🫧 Du bist zuletzt untergegangen.');
+    expect(s.keyNote).toBe(`🫧 Du bist in Runde ${st.round} zuletzt untergegangen.`);
     expect(s.rows.map((r) => [r.id, r.place])).toEqual([
       ['h', 1],
       ['b', 2],
       ['a', 3],
     ]);
     expect(s.rows.find((r) => r.id === 'b')!.tone).toBe('lose');
-    // Kurzformen: „Runde 1“ statt „raus in Runde 1“
+    // Kurzform leer: die Rangfolge sagt, wann jemand rausflog, die Bilanz bleibt stehen
     expect(s.rows.find((r) => r.id === 'a')!.core).toBe('raus in Runde 1');
-    expect(s.rows.find((r) => r.id === 'a')!.short).toBe('Runde 1');
+    expect(s.rows.find((r) => r.id === 'a')!.short).toBe('');
+    // Rangliste (Kino P28): Zahl der Runden in der Zeile zum Untergang, je Person verlorene Leben, 31 und Feuer der
+    // Partie, die letzte Runde nur als Zeile (keine Karten mehr am Sieger)
+    expect(s.lead).toBe('');
+    expect(strip(s.rows.find((r) => r.id === 'b')!.val ?? '')).toBe('💔1');
+    expect(s.rows.find((r) => r.id === 'h')!.cards).toBeUndefined();
+    st.players.find((p) => p.id === 'b')!.sz31 = 2;
+    st.players.find((p) => p.id === 'b')!.szFire = 1;
+    const sb = szSheet(viewFor(st, 'b'))!.rows.find((r) => r.id === 'b')!.val!;
+    expect(strip(sb)).toBe('💔1 ⭐2 🔥1');
+    expect(sb).toContain('title="1 Leben verloren, 2-mal 31, 1-mal Feuer"');
     App.me = 'h';
     const sh = szSheet(viewFor(st, 'h'))!;
     expect(strip(sh.title)).toBe('Du gewinnst!');
-    expect(sh.keyNote).toBe('🫧 Bert ist zuletzt untergegangen.');
+    expect(sh.keyNote).toBe(`🫧 Bert ist in Runde ${st.round} zuletzt untergegangen.`);
     // Lange Namen: kurzer Titel, der Name steht in der Siegerzeile
     st.players.find((p) => p.id === 'h')!.name = 'Wolfgang-Amadeus';
     App.me = 'b';

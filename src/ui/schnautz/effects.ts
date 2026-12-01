@@ -1,14 +1,14 @@
 import type { LogEntry } from '../../game/types';
-import { confetti } from '../animations';
 import { App } from '../app';
+import { shitheadCeremony } from '../ceremony';
 import { esc } from '../dom';
-import { type Announcement, emit, holdForAnnouncements, shakePanel } from '../feedback';
+import { emit, shakePanel } from '../feedback';
 import { cueOf, type LevelCtx } from '../levels';
-import { nameOf, roundBest, vb } from '../helpers';
+import { nameOf } from '../helpers';
+import { SZK } from '../render/schnautz';
 import { sfx } from '../sound';
-import { taunt } from '../taunts';
 
-/** Schnautz: Klopfen, Schieben, Behalten, Tauschen, neue Mitte, Rundenergebnis und Partiesieg. */
+/** Schnautz: Klopfen, Schieben, Behalten, Tauschen, neue Mitte, Rundenansage, Rundenergebnis und Partiesieg. */
 export function schnautzEffect(c: LevelCtx, e: LogEntry): void {
   const { v } = c;
   const cue = cueOf(e, c);
@@ -34,78 +34,13 @@ export function schnautzEffect(c: LevelCtx, e: LogEntry): void {
   if (e.k === 'pass') emit(cue, { pid: e.p, text: 'schiebt' });
   if (e.k === 'keep') emit(cue, { pid: e.p, text: 'behält' });
   if (e.k === 'take') emit(cue, { pid: e.p, text: 'nimmt blind' });
-  if (e.k === 'result') {
-    const best = roundBest(v);
-    const c = e.changes?.[App.me];
-    const ids = Object.keys(e.changes || {});
-    const nmOf = (id: string) => (id === App.me ? 'Du' : N(id, e.names?.[id]));
-    let lines = ids.map((id) => {
-      const ch = e.changes[id],
-        me2 = id === App.me;
-      if (ch.to === 'out') return nmOf(id) + (me2 ? ' bist raus.' : ' ist raus.');
-      if (ch.to === 'swim') return nmOf(id) + (me2 ? ' schwimmst jetzt.' : ' schwimmt jetzt.');
-      return nmOf(id) + (me2 ? ' verlierst ' : ' verliert ') + (ch.n === 2 ? 'zwei Leben.' : 'ein Leben.');
-    });
-    let title: string;
-    let icon: string;
-    let tone: Announcement['tone'] = '';
-    if (e.reason === 'schnautz') {
-      title = 'Schnautz!';
-      icon = '⭐';
-      tone = 'gold';
-      lines.unshift(N(e.by, e.by ? e.names?.[e.by] : undefined) + vb(e.by, ' hast', ' hat') + ' 31.');
-    } else if (e.reason === 'feuer') {
-      title = 'Feuer!';
-      icon = '🔥';
-      tone = 'red';
-      lines = [
-        N(e.by, e.by ? e.names?.[e.by] : undefined) +
-          vb(e.by, ' hast', ' hat') +
-          ' drei Asse. Alle anderen verlieren ein Leben.',
-      ];
-    } else {
-      title = 'Aufgedeckt!';
-      icon = '🃏';
-    }
-    if (!ids.length && e.reason !== 'quit') lines.push('Gleichstand. Niemand verliert ein Leben.');
-    let tt = '';
-    if (c) tt = taunt(c.to === 'out' ? 'scOutSelf' : c.to === 'swim' ? 'scSwimSelf' : 'scLoseSelf', null, e.n);
-    else if (ids.length && e.reason !== 'quit') {
-      const l0 = ids[0],
-        c0 = e.changes[l0];
-      tt = taunt(
-        c0.to === 'out' ? 'scOutOther' : c0.to === 'swim' ? 'scSwimOther' : 'scLoseOther',
-        { name: RN(l0, e.names?.[l0]) },
-        e.n,
-      );
-    }
-
-    if (c) {
-      tone = c.to === 'swim' ? 'sea' : 'red';
-      icon = c.to === 'out' ? '🫧' : c.to === 'swim' ? '🛟' : '💔';
-    } else if (best.indexOf(App.me) >= 0 && ids.length && e.reason !== 'feuer') {
-      tone = 'gold';
-      icon = '🏅';
-      lines.push('Du hattest die beste Hand.');
-    }
-    emit(cue, { text: title, icon, tone, sub: lines.join(' '), taunt: tt, ms: 2300, hold: 400 });
-    // Wer den Tisch verlässt, beendet die Runde ohne Meldung, das Ergebnis wartet trotzdem kurz
-    if (e.reason === 'quit') holdForAnnouncements(400);
-    setTimeout(() => {
-      sfx(c ? 'lose' : 'win');
-    }, 300);
+  // Rundenende und Rundenansage spielt das Kino (src/ui/schnautz/kino.ts), es lädt mit dem ersten Tisch
+  if (e.k === 'result' || e.k === 'round') {
+    const run = () => (e.k === 'result' ? SZK.result?.(c, e) : SZK.round?.(c, e));
+    if (SZK.result) run();
+    else void import('./kino').then(run);
   }
-  if (e.k === 'winner' && e.p) {
-    emit(cue, {
-      pid: e.p,
-      text: 'gewinnt die Partie!',
-      mine: 'gewinnst die Partie!',
-      icon: '🏆',
-      tone: 'gold',
-      taunt: mine ? taunt('gameWinSelf', null, e.n) : taunt('gameLoseSelf', { name: RN(e.p, e.name) }, e.n),
-      ms: 2600,
-      hold: 300,
-    });
-    if (mine) setTimeout(confetti, 600);
-  }
+  // Partieende mit Zeremonie (src/ui/ceremony.ts): Sie wartet selbst auf das Aufdecken der letzten Runde und steht
+  // so vor der Revanche-Ansage
+  if (e.k === 'szend' && e.p && c.prev.phase !== 'over' && v.phase === 'over') shitheadCeremony(v, e);
 }
