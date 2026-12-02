@@ -28,9 +28,9 @@ const rangeRow = (pref: 'volume' | 'musicVol', label: string, v: number): string
   `aria-label="${label}" aria-valuetext="${T.volumeText(v)}">` +
   `<b class="st-num tval">${v} %</b></div>`;
 
-/** Schalter für eine Vorliebe (Musik in der Lobby, Musik am Tisch) */
-const prefSwitch = (pref: 'music' | 'musicTable', label: string, sub: string, on: boolean): string =>
-  `<label class="rrow"><span class="rl"><span class="rt">${label}</span><small>${sub}</small></span>` +
+/** Schalter für eine Vorliebe (Musik in der Lobby, Musik am Tisch), ohne Untertitel, damit der Bogen am Handy passt */
+const prefSwitch = (pref: 'music' | 'musicTable', label: string, on: boolean): string =>
+  `<label class="rrow"><span class="rl"><span class="rt">${label}</span></span>` +
   `<input type="checkbox" class="switch" data-pref="${pref}"${on ? ' checked' : ''}></label>`;
 
 function bodyHTML(): string {
@@ -41,8 +41,8 @@ function bodyHTML(): string {
     rangeRow('volume', T.volume, pct(p.volume)) +
     segRow('turnTone', T.turnTone, T.turnToneSub, T.turnToneOpts, p.turnTone) +
     switchRow('sbtoggle', T.sb, T.sbSub, !App.sbOff) +
-    prefSwitch('music', T.music, T.musicSub, p.music) +
-    prefSwitch('musicTable', T.musicTable, T.musicTableSub, p.musicTable) +
+    prefSwitch('music', T.music, p.music) +
+    prefSwitch('musicTable', T.musicTable, p.musicTable) +
     rangeRow('musicVol', T.musicVol, pct(p.musicVol)) +
     '</div>'
   );
