@@ -43,7 +43,7 @@
   white-space: nowrap;
   padding: 10px 16px;
   border-radius: 14px;
-  background: var(--tb-ink);
+  background: var(--tb-solid-ink);
   color: var(--tb-light);
   box-shadow:
     0 0 0 3px var(--tb-light),
@@ -148,7 +148,7 @@
   left: 0;
   right: 0;
   height: 5px;
-  background: var(--tb-ink);
+  background: var(--tb-solid-ink);
   transform: scaleY(0);
   transition: transform 300ms var(--tb-ease, ease-out);
 }

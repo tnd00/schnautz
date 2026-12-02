@@ -23,7 +23,7 @@ export const DEFAULT_RULES: Readonly<Rules> = {
   cb: { target: 100, snap: false, open: true },
 };
 
-export const EMOTES: readonly string[] = ['😂', '🫵', '🤡', '💩', '🔥', '😭', '👏', '🙈'];
+export const EMOTES: readonly string[] = ['😂', '🫵', '🤡', '💩', '🔥', '😭', '👏', '🙈', '🤝', '🙏'];
 
 /** Wurfgeschosse: Zeichen und wie lange sie am Ziel kleben */
 export const TOSS_ITEMS: readonly TossItem[] = ['tomato', 'egg', 'poo', 'crown', 'heart', 'bunny'];

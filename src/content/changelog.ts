@@ -12,12 +12,17 @@ export const CHANGELOG: readonly Release[] = [
   {
     v: '2.12.3',
     date: '2026-12-02',
-    title: 'Punkt im Knopf',
+    title: 'Punkt im Knopf und zwei Reaktionen',
     groups: [
+      {
+        h: 'Neu',
+        items: ['Zwei neue Reaktionen, 🤝 und 🙏.'],
+      },
       {
         h: 'Besser',
         items: [
           'Der Punkt für geänderte Regeln sitzt auf den Spielkarten in der Lobby jetzt im Knopf Regeln, mittig am rechten Rand.',
+          'Bei Cabo ist der Stempel „Daneben!“ im dunklen Design wieder gut lesbar.',
         ],
       },
     ],

@@ -222,6 +222,7 @@
 
   /* Grundfarben und Flächen der Abläufe */
   --tb-light: #fff; /* helle Schleier und Weiß auf kräftigen Flächen (Grundfarbe für color-mix) */
+  --tb-solid-ink: var(--tb-ink); /* Tintenfläche (Cabo-Stempel, Kino-Balken), in Legacy wie bisher */
   --tb-muted: var(--muted); /* leiser Nebentext (Legenden, Hinweise, Verlauf) */
   --tb-alert: var(--red); /* Rot für Verlust und Spott auf hellem Grund (Grundfarbe für color-mix) */
   --tb-dusk: #08160f; /* dunkle Etiketten über dem Tisch (Grundfarbe für color-mix) */
