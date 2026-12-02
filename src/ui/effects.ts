@@ -198,6 +198,8 @@ function lobbyPeople(prev: View, v: View, fresh: LogEntry[]): void {
     else if ((e.k === 'join' && !e.bot) || e.k === 'back') came.push(nameOf(v, e.p, e.name));
     const was = pById(prev, e.p);
     if (e.k === 'leave' && was && !was.bot) went.push(e.name ?? was.name);
+    // Die anderen sehen, warum der Platz verschwindet (wer rausfliegt, landet ohnehin auf der Startseite)
+    if (e.k === 'kick' && e.to !== App.me) toast(`${nameOf(v, e.p, e.name)} wirft ${e.out} raus. Tschüss!`);
   });
   if (came.length || taken.length) sfxCalm('msg', 400);
   for (const t of taken) toast(t);

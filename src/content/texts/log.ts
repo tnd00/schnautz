@@ -47,6 +47,8 @@ export function persp(f: Fmt) {
     du: (id: string | null | undefined, fb?: string) => f.esc(self(id) ? 'du' : f.name(id, fb)),
     /** Verbform passend zu „Du“ oder einem Namen, etwa vb(id, ' legst', ' legt') */
     vb: (id: string | null | undefined, du: string, er: string) => (self(id) ? du : er),
+    /** Roher Name am Tisch, nie „Du“ */
+    name: f.name,
     wrap: f.wrap,
     esc: f.esc,
     card: f.card,
@@ -113,13 +115,19 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
   join: (t, e) =>
     e.bot
       ? ['sys', e.name ? t.wrap(e.name) + ' (KI) setzt sich an den Tisch.' : 'Eine KI setzt sich an den Tisch.']
-      : ['sys', t.who(e.p, e.name) + ' sitzt jetzt mit am Tisch.'],
+      : // „Du“ nur, solange der Platz noch dieselbe Person hat. Übernimmt später jemand den Platz, ist er nicht gemeint
+        [
+          'sys',
+          (e.name && !(t.self(e.p) && t.name(e.p) === e.name) ? t.wrap(e.name) : t.who(e.p)) +
+            ' sitzt jetzt mit am Tisch.',
+        ],
   quit: (t, e) => [
     'big',
     t.who(e.p, e.name) +
       t.vb(e.p, ' hast den Tisch verlassen und bist raus.', ' hat den Tisch verlassen und ist raus.'),
   ],
   leave: (t, e) => ['sys', t.wrap(e.name || 'Jemand') + ' ist gegangen.'],
+  kick: (t, e) => ['sys', t.who(e.p, e.name) + t.vb(e.p, ' wirfst ', ' wirft ') + t.wrap(e.out) + ' raus. Tschüss!'],
   takeover: (t, e) => [
     'big',
     t.who(e.p, e.name) +

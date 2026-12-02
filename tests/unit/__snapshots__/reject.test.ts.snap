@@ -73,6 +73,7 @@ exports[`Katalog > zeigt jeden Wortlaut im Schnappschuss, die Sätze für Gäste
   "net.update": "An diesem Tisch läuft eine neuere Version. Lade die Seite neu, dann kannst du mitspielen.",
   "seat.full": "Der Tisch ist voll.",
   "seat.fullPlaying": "Die Partie läuft schon und alle Plätze sind besetzt.",
+  "seat.kicked": "Der Gastgeber hat dich rausgeworfen. An diesen Tisch kommst du nicht mehr zurück.",
   "seat.taken": "Dieser Platz ist schon besetzt.",
   "seat.tooFew": "Ihr braucht mindestens zwei Leute am Tisch.",
   "seat.tooMany": "Durak geht mit höchstens 8 Leuten.",

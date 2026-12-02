@@ -1311,9 +1311,9 @@ body:not(.intable) .menu .t-only {
   }
 }
 /* Tauschrunde am PC: Die eigene Uhr sitzt halb über der Oberkante, dort hängen auch die Pillen der Gegnerkacheln.
- * Etwas Abstand, sonst berühren sie sich (Restbefund 2.10, Legacy bis 4 px Überlappung) */
+ * Etwas Abstand, sonst berühren sie sich (Restbefund 2.10, Legacy bis 4 px Überlappung, als Gast in 1024x768 noch 3 px) */
 @media (min-width: 961px) {
   .me.swapping:has(> .clk.mine) {
-    margin-top: 18px;
+    margin-top: 21px;
   }
 }

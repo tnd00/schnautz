@@ -33,6 +33,8 @@ export const REJECT_CODES = [
   'seat.full',
   'seat.fullPlaying',
   'seat.taken',
+  // Rausgeworfen oder gesperrt (Rauswerfen in der Lobby), die Einladung endet
+  'seat.kicked',
   // Draht
   'net.oldPage',
   // Gast mit älterem Build (Neulade-Pflicht ab 2.8). Die Vorlage nennt „Lade die Seite neu“, damit Gäste von 2.7

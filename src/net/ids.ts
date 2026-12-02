@@ -17,8 +17,11 @@ export function genId(prefix: string): string {
   return `${prefix}-${Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')}`;
 }
 
+// Ein ganzer Einladungslink zählt ab dem #
 export const cleanCode = (s: unknown): string =>
   String(s || '')
+    .split('#')
+    .pop()!
     .toUpperCase()
     .replace(/[^A-Z0-9]/g, '')
     .slice(0, CODE_LEN);

@@ -91,6 +91,8 @@ void cssReady().then(() => {
   if (back) void resumeBack(back).finally(bootStart);
   else bootStart();
   if (cleanCode(location.hash.slice(1)) && LS.get('name', '')) $('#btn-join').focus();
+  // Ein zweiter Einladungslink im offenen Tab ändert nur den Hash, die Startseite übernimmt den neuen Code
+  addEventListener('hashchange', () => !$('#scr-start').hidden && initStart());
   // Zugang für die Ende-zu-Ende-Tests, nur beim Entwickeln oder mit lokalem PeerServer (Testparameter)
   if (import.meta.env.DEV || new URLSearchParams(location.search).has('peerhost')) {
     window.__schnautz = { App, H, G, SEQ, applyView, hostCommit, act, BOTS, botDecide, viewFor };

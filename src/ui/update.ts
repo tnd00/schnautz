@@ -95,10 +95,9 @@ let reloading = false;
 /** Rückweg für einen Gast, den der Gastgeber wegen alter Version abgewiesen hat (er sitzt nicht mehr am Tisch) */
 let backAfter: BackMark | null = null;
 
-/** Merker lesen. Ein Tab mit 2.6 hat nur die Rolle als Text geschrieben, das zählt wie ein Update. */
+/** Merker lesen (ungeprüft aus sessionStorage). */
 export function peekBackMark(): BackMark | null {
   const m = SS.get<unknown>(MARK, null);
-  if (m === 'host' || m === 'guest') return { role: m, code: '', name: '', why: 'update' };
   if (!m || typeof m !== 'object') return null;
   const o = m as Record<string, unknown>;
   if (o.role !== 'host' && o.role !== 'guest') return null;

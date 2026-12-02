@@ -256,7 +256,7 @@ function lift(r: SchnautzResult): void {
   el.style.top = `${mid.top + mid.height / 2}px`;
   fly.append(el);
   S.lift = el;
-  sfx(fire ? 'burn' : 'win');
+  sfx(fire ? 'burn' : 'thirtyone');
 }
 
 /** Banner „Aufgedeckt!“, „Schnautz!“ oder „Feuer!“ mit einer Zeile und den Folgen als Plaketten */

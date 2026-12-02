@@ -51,6 +51,10 @@ const SAMPLES: { [K in LogKind]: readonly Sample<K>[] } = {
     { k: 'leave', p: 'z', name: 'Zora <3' },
     { k: 'leave', p: 'z' },
   ],
+  kick: [
+    { k: 'kick', p: 'a', to: 'z', out: 'Zora <3' },
+    { k: 'kick', p: 'b', to: 'z', out: 'Zora' },
+  ],
   quit: [{ k: 'quit', p: 'a' }],
   takeover: [
     { k: 'takeover', p: 'a', from: 'KI Igor & Co' },

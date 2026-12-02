@@ -395,6 +395,8 @@ export type LogEntry = LogBase &
   (
     | { k: 'join'; bot?: boolean }
     | { k: 'leave' }
+    /** Der Gastgeber (`p`) wirft jemanden aus der Lobby, `to` ist dessen Platz, `out` sein Name */
+    | { k: 'kick'; to: string; out: string }
     | { k: 'quit' }
     /** Ein Mensch übernimmt einen KI-Platz, `from` ist der alte Name. `lobby`: in der Lobby, also ohne Karten */
     | { k: 'takeover'; from: string; lobby?: true }
@@ -519,6 +521,8 @@ export interface State {
   rematchDuel?: RematchDuel | null;
   /** Wer bei Schnautz zuletzt verloren hat und deshalb die nächste Runde anfängt. */
   loser?: string | null;
+  /** Sperrliste nach dem Rauswerfen: Namen klein und Schlüssel (src/game/seats.ts). Nur beim Gastgeber, nie in der View */
+  ban?: string[];
 }
 
 /** Shithead-Spieler aus Sicht eines Mitspielers: fremde Hand und verdeckte Karten nur als Anzahl. */
@@ -534,7 +538,7 @@ export interface ShView extends Omit<ShState, 'deck' | 'burned' | 'P'> {
   P: Record<string, ShPlayerView>;
 }
 
-export interface View extends Omit<State, 'deck' | 'discard' | 'spare' | 'hands' | 'sh' | 'dk' | 'cb'> {
+export interface View extends Omit<State, 'deck' | 'discard' | 'spare' | 'hands' | 'sh' | 'dk' | 'cb' | 'ban'> {
   deck: number;
   discard: number;
   spare: number;
@@ -573,6 +577,8 @@ export type Action =
   | { type: 'here' }
   | { type: 'addbot' }
   | { type: 'rmbot'; id: string }
+  /** Gastgeber wirft einen Menschen aus der Lobby, Name und Schlüssel bleiben an diesem Tisch gesperrt */
+  | { type: 'kick'; id: string }
   | { type: 'tolobby' }
   /** Nach der Partie: Revanche fordern, zählt auch als bereit */
   | { type: 'rematch'; bot?: boolean }

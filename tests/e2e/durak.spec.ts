@@ -178,7 +178,7 @@ test('Durak gegen zwei KIs bis zum Ende', async ({ browser }) => {
     // Oberfläche in einem Zug lesen, sonst kommt ein KI-Zug dazwischen. Die ausgegrauten Karten bleiben
     // antippbar und nennen ihren Grund am Tisch, statt still nichts zu tun
     const passed = await p.evaluate(
-      ([tap, live]) => {
+      async ([tap, live]) => {
         const s = window.__schnautz;
         const D = s?.App.view?.dk;
         if (!s || !D || s.App.view?.phase !== 'play' || !D.table.length || !D.done.includes(s.App.me)) return null;
@@ -191,6 +191,9 @@ test('Durak gegen zwei KIs bis zum Ende', async ({ browser }) => {
         const dim = document.querySelector<HTMLElement>('#me .dkhand .card.dim[data-act=dkh]');
         if (tap && dim && !s.App.busy) {
           dim.click();
+          // Der Grund kommt aus einem nachgeladenen Stück, also einen Augenblick später
+          for (let i = 0; i < 20 && !document.querySelector('#fly .nopelbl'); i++)
+            await new Promise((r) => setTimeout(r, 25));
           res.why = document.querySelector('#fly .nopelbl')?.textContent ?? '';
         }
         return res;

@@ -112,6 +112,7 @@ const SAMPLES: { [K in LogKind]: readonly Omit<Extract<LogEntry, { k: K }>, 'n'>
     { k: 'join', p: 'a', bot: true },
   ],
   leave: [{ k: 'leave', p: 'a', name: 'Lena' }],
+  kick: [{ k: 'kick', p: 'a', to: 'b', out: 'Kalle' }],
   quit: [{ k: 'quit', p: 'a' }],
   takeover: [{ k: 'takeover', p: 'a', from: 'Bodo' }],
   tobot: [{ k: 'tobot', p: 'a' }],

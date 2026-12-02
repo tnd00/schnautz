@@ -36,12 +36,12 @@ export const SZ_KINO = {
     /** Untergang zusammen mit anderen, eine Plakette statt zwei */
     outWith: (names: string): string => `🫧 Du und ${names} gehen unter`,
   },
-  /** Gleiche Folgen anderer, zusammengefasst */
+  /** Gleiche Folgen anderer, zusammengefasst. `n` 0: ein oder zwei Leben gemischt */
   others: {
     life:
       (n: number): Group =>
       (names, many) =>
-        `💔 ${names} ${many ? 'verlieren je' : 'verliert'} ${leben(n)}`,
+        n ? `💔 ${names} ${many ? 'verlieren je' : 'verliert'} ${leben(n)}` : `💔 ${names} verlieren Leben`,
     swim: ((names, many) => `🛟 ${names} ${many ? 'schwimmen' : 'schwimmt'} jetzt`) as Group,
     out: ((names, many) => `🫧 ${names} ${many ? 'gehen' : 'geht'} unter`) as Group,
   },

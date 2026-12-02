@@ -4,6 +4,7 @@ import { CB_TARGETS, cloneRules, DEFAULT_RULES, LOG_LIMIT, MAX_SEATS, MIN_SEATS,
 import type { GameKind, LogEntry, LogInput, Player, PlayerStats, Rng, Rules, ShRules, State } from './types';
 import { isGame, setReign } from './games';
 import { rj, type Reject } from './reject';
+import { dropLog } from './view';
 
 export function mkPlayer(id: string, name: string, lives = 3, bot = false): Player {
   const p: Player = { id, name, lives: lives || 3, out: false, ready: false, online: true, wins: 0 };
@@ -91,7 +92,7 @@ export function addLog(st: State, input: LogInput): void {
   st.n++;
   e.n = st.n;
   st.log.push(e);
-  if (st.log.length > LOG_LIMIT) st.log.splice(0, st.log.length - LOG_LIMIT);
+  if (st.log.length > LOG_LIMIT) dropLog(st.log, st.log.length - LOG_LIMIT);
 }
 
 /** Nur Chat, Reaktionen, Würfe oder Klänge: Am Spiel hat sich nichts geändert, die KI muss nicht neu planen. */
@@ -210,6 +211,8 @@ export function migrate(st: State): void {
     delete (st as { reign?: unknown }).reign;
   }
   if (st.reigns && typeof st.reigns !== 'object') delete st.reigns;
+  // Die Sperrliste kommt aus dem Speicher des Gastgebers, krumm heißt weg
+  if (st.ban && !Array.isArray(st.ban)) delete st.ban;
   // Ältere Tische kannten keine Platzzahl: so viele wie schon da sind, mindestens wie früher vier
   if (typeof st.rules.seats !== 'number') st.rules.seats = Math.max(DEFAULT_RULES.seats, st.players.length);
   if (typeof st.rules.fill !== 'boolean') st.rules.fill = DEFAULT_RULES.fill;

@@ -58,6 +58,7 @@ import {
   poll,
   save,
   serve,
+  setRules,
   shot,
   sizeList,
   sleep,
@@ -295,10 +296,10 @@ async function fx(page, game, entries, prevDk = null) {
 
 /**
  * Hindernisse am eigenen Zug: Stapel samt Regelzeile, Gegner, Inhalt des eigenen Platzes und seine runden Knöpfe. Den
- * Rand des eigenen Platzes dürfen kleine Meldungen bis 8 px decken (src/ui/band.ts, dip), das prüft `judge`.
+ * Rand des eigenen Platzes dürfen kleine Meldungen bis 8 px decken (src/ui/band.ts, dip), das prüft `judge`. Der leere
+ * untere Rand der Mitte zählt nicht (src/ui/feedback.ts, pileBottom).
  */
 const TURN_OBST = [
-  '#center',
   '#center .cnt',
   '#center *',
   '#opps .opp',
@@ -309,6 +310,11 @@ const TURN_OBST = [
   '#emofab',
   '#logfab',
 ];
+/**
+ * Kleine Meldungen stehen seit 2.8 auch am eigenen Zug oben an der Tischmitte (src/ui/feedback.ts, hintUp, User
+ * 28.11.2026), ihre Lage dort misst msgspot.mjs. Hier zählt von der Mitte nur die Regelzeile
+ */
+const PILL_OBST = TURN_OBST.filter((q) => q !== '#center *');
 /** So weit darf eine kleine Meldung höchstens auf den Rand des eigenen Platzes */
 const ME_EDGE = 8;
 
@@ -496,7 +502,7 @@ async function reason(page, game) {
 }
 
 async function checkReason(page, meta, game) {
-  const pillObst = TURN_OBST;
+  const pillObst = PILL_OBST;
   // Grund allein
   await clear(page);
   const via0 = await reason(page, game);
@@ -506,7 +512,7 @@ async function checkReason(page, meta, game) {
   await shot(page, `band-${meta.game}-${meta.role}-reason-${meta.size}`);
   // Automatisches und Grund, jeweils während eine große Meldung steht, dann beide zusammen
   const [, entries, prevDk] = BIGS[game][0];
-  const autoObst = TURN_OBST;
+  const autoObst = PILL_OBST;
   /** Liegen kleine und große Meldung übereinander? */
   const overlap = (o, big) => {
     if (!o?.rect || !big?.rect) return '';
@@ -621,7 +627,7 @@ async function checkSpy(page, host, meta) {
   await sleep(600);
   if (ok) await page.locator('#me .cbslot[data-act=cbm]').first().click({ force: true }); // trägt ab 4b aria-disabled mit Grund
   await sleep(300);
-  const o = await inspect(page, '#fly .nopelbl:not(.out)', TURN_OBST);
+  const o = await inspect(page, '#fly .nopelbl:not(.out)', PILL_OBST);
   await record(page, { ...meta, check: 'spy reason' }, o, { verdict: ok ? undefined : 'nicht beim Spionieren' });
   await shot(page, `band-cabo-${meta.role}-spy-${meta.size}`);
   await power(false);
@@ -1010,6 +1016,8 @@ async function run(browser, game, role, group) {
   try {
     const code = await hostTable(host, 'Tahna');
     await chooseGame(host, game);
+    // 4er reinwerfen ist seit 2.11.0 aus. Bombe, 4er und das Fenster am Stapel gibt es nur mit Regel an
+    if (game === 'shithead') await setRules(host, { sh: { four: true } });
     await fillSeats(host, 8);
     let page = host;
     if (role === 'guest') {

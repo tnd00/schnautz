@@ -136,6 +136,7 @@ const fakeEl = () => ({
   addEventListener: () => {},
   appendChild: () => {},
   remove: () => {},
+  querySelector: () => null,
   querySelectorAll: () => [],
 });
 

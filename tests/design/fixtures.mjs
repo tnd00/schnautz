@@ -26,6 +26,7 @@ import {
   longNames,
   poll,
   serve,
+  setRules,
   sleep,
   startGame,
   view,
@@ -134,6 +135,8 @@ async function make(browser, game, fx) {
     const host = watchErrors(await ctx.newPage(), 'host', errors);
     const code = await hostTable(host, fx.long ? LONG_HOST : 'Tahna');
     await chooseGame(host, game);
+    // 4er reinwerfen ist seit 2.11.0 aus. Die Stände im Repo entstanden mit Regel an (4er-Fenster am Stapel)
+    if (game === 'shithead') await setRules(host, { sh: { four: true } });
     await fillSeats(host, fx.seats);
     if (fx.long) await longNames(host);
     let guest = null;

@@ -21,6 +21,7 @@ import {
   poll,
   save,
   serve,
+  setRules,
   shot,
   sleep,
   startGame,
@@ -87,7 +88,7 @@ const hint = (page, text) =>
 /** Sprechblase an jedem sichtbaren Gegner: Abstand ihres Zipfels zu Kachel und Pille (negativ heißt Überlappung). */
 const bubbles = (page) =>
   page.evaluate(async () => {
-    const fb = await import(/* @vite-ignore */ '/src/ui/feedback.ts');
+    const fb = await import(/* @vite-ignore */ '/src/ui/bubble.ts');
     const out = [];
     for (const o of document.querySelectorAll('#opps .opp')) {
       const r = o.getBoundingClientRect();
@@ -116,6 +117,8 @@ async function shithead(browser, size) {
   try {
     await hostTable(page);
     await chooseGame(page, 'shithead');
+    // 4er reinwerfen ist seit 2.11.0 aus, das Fenster gibt es nur mit Regel an
+    await setRules(page, { sh: { four: true } });
     await fillSeats(page, 4);
     await startGame(page);
     await poll(async () => (await view(page))?.phase === 'swap', { what: 'Tauschrunde' });
@@ -150,7 +153,7 @@ async function shithead(browser, size) {
       if (b.tile < 0 || (b.pill !== null && b.pill < 2)) findings.push(`shithead ${size}: Blase ${JSON.stringify(b)}`);
     }
     await page.evaluate(async () => {
-      const fb = await import(/* @vite-ignore */ '/src/ui/feedback.ts');
+      const fb = await import(/* @vite-ignore */ '/src/ui/bubble.ts');
       const o = document.querySelector('#opps .opp');
       fb.chatBubble(o?.dataset.pid, 'Na, wer traut sich?');
     });

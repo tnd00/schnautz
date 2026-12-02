@@ -34,6 +34,7 @@ import {
   myId,
   phone,
   playerCount,
+  reasonShown,
   START,
   startGame,
   view,
@@ -183,20 +184,20 @@ test('zwei Browser spielen Schnautz', async ({ browser }) => {
         if (!other) throw new Error('Spieler unbekannt');
         // Seit 2.8 tragen die Karten dann aria-disabled mit Grund, force wie beim Klopfen unten
         await expect(other.locator('#me [data-act=hand][data-i="0"]')).toHaveAttribute('aria-disabled', 'true');
-        await other.click('#me [data-act=hand][data-i="0"]', { force: true });
-        await expect(other.locator('#fly .nopelbl')).toHaveText('Du bist gerade nicht dran.');
+        // Gründe über reasonShown: Kurz nach dem Zug davor ersetzt dessen Hinweis die Pille sonst nach Millisekunden
+        await reasonShown(other, 'Du bist gerade nicht dran.', () =>
+          other.click('#me [data-act=hand][data-i="0"]', { force: true }),
+        );
         // Tauschen ohne Auswahl ist ausgegraut und nennt beim Tipp den Grund
         const swap = p.locator('#me [data-act=swap]');
         await expect(swap).toHaveAttribute('aria-disabled', 'true');
-        await swap.click({ force: true });
-        await expect(p.locator('#fly .nopelbl')).toHaveText('Wähle zuerst eine Karte.');
+        await reasonShown(p, 'Wähle zuerst eine Karte.', () => swap.click({ force: true }));
         expect((await mustView(host)).turn).toBe(v.turn);
       }
       const knock = p.locator('#me [data-act=knock]');
       await expect(knock).toHaveAttribute('aria-disabled', 'true');
       // force: Playwright hält aria-disabled für nicht klickbar, ein Mensch kann trotzdem tippen
-      await knock.click({ force: true });
-      await expect(p.locator('#fly .nopelbl')).toHaveText('Klopfen geht erst, wenn jeder einmal dran war.');
+      await reasonShown(p, 'Klopfen geht erst, wenn jeder einmal dran war.', () => knock.click({ force: true }));
       // Abgelehnt heißt: nichts geändert, dieselbe Person ist noch dran
       expect((await mustView(host)).turn).toBe(v.turn);
       await step(host, byId, 'swap');
@@ -407,9 +408,17 @@ test('Schnautz: Tauschen per Ziehen allein mit KI', { tag: DRAG_TAG }, async ({ 
   await waitForPhase(page, ['play']);
   await dragReady(page);
   const me = await myId(page);
+  // Eine Ansicht je Abfrage: Beendet die KI die Runde vorher (31, Feuer), steht turn bei -1 und es geht erst nach dem
+  // Countdown (10 s) mit der nächsten Runde weiter
   await expect
-    .poll(async () => (await mustView(page)).players[(await mustView(page)).turn].id, { timeout: 30_000 })
-    .toBe(me);
+    .poll(
+      async () => {
+        const w = await mustView(page);
+        return w.phase === 'play' && w.players[w.turn]?.id === me;
+      },
+      { timeout: 45_000 },
+    )
+    .toBe(true);
   const v = await mustView(page);
   const s = calmSwap(v);
   const held = await grab(page, handCard(page, s.h), midCard(page, s.m));

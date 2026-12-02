@@ -10,6 +10,40 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    v: '2.11.1',
+    date: '2026-12-02',
+    title: 'Feinschliff',
+    groups: [
+      {
+        h: 'Neu',
+        items: [
+          'Der Gastgeber kann in der Lobby Leute rauswerfen. Nach einer kurzen Rückfrage fliegt die Person raus und kommt an diesen Tisch nicht mehr zurück. Wer offline ist, verschwindet wie bisher ohne Sperre.',
+          'Eigene Klänge für Bombe, Klopfen, Bito, 31 und das Blubbern beim Versinken.',
+          'Beim Gastgeber geht der Bildschirm nicht mehr aus, solange sein Tisch offen ist. Alle anderen behalten ihn während der Partie an.',
+          'Ein ganzer Einladungslink lässt sich ins Codefeld einfügen. Ein zweiter Link im offenen Tab führt an den neuen Tisch.',
+          'Bevor du deinen Tisch auf der Startseite verwirfst, kommt eine Rückfrage.',
+        ],
+      },
+      {
+        h: 'Besser',
+        items: [
+          'Meldungen überdecken sich nicht mehr. Kleine Hinweise warten auf das Ende einer großen Ansage. Gründe und „Zeit um“ bleiben lesbar stehen.',
+          'Toasts sind am Tisch kleiner und stehen oben über der Kopfzeile, nie über den Gegnern oder hinter dem Ergebnisblatt.',
+          'Die Krone landet bei der Krönung auf den Karten statt auf Leben oder Punkten.',
+          'Verliert jemand zwei Leben, sagt das Schnautz-Banner das jetzt richtig. Es kommt auch beim ersten Rundenende vor der Krone.',
+          'Im Schnautz-Ergebnisblatt steht „2 Leben weg“ statt „−2 Leben“. Wer klopft und nichts verliert, zeigt dort seine Leben.',
+          'Zweizeilige Titel im Ergebnisblatt stehen mittig, alle Namen haben dieselbe Größe.',
+          'Am PC passt der Tisch jetzt genau ins Fenster. Am Handy quer bleibt der eigene Platz im Bild.',
+          'Pille und runde Knöpfe berühren sich nicht mehr, der ⚡-Knopf bei Cabo ist größer und „Vorspulen“ passt auch aufs schmale Handy.',
+          'Sprechblasen ragen weniger in die Tischmitte.',
+          'Bei Cabo gibt falsches Schnappen auch in der Karenzsekunde eine Strafkarte.',
+          'Nach langem Vorspulen sehen Gäste weiter, dass vorgespult wird.',
+          'Übernimmt jemand einen Platz, nennt der Verlauf beim Hinsetzen weiter die Person von damals.',
+        ],
+      },
+    ],
+  },
+  {
     v: '2.11',
     date: '2026-12-01',
     title: 'Aufgedeckt!',

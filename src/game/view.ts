@@ -1,5 +1,5 @@
 import { DEFAULT_RULES } from './constants';
-import type { CbView, DkView, ShView, State, View } from './types';
+import type { CbView, DkView, LogEntry, ShView, State, View } from './types';
 
 const VIEW_LOG_LIMIT = 90;
 
@@ -13,16 +13,40 @@ const utf8 = new TextEncoder();
 const bytesOf = (x: unknown): number => utf8.encode(JSON.stringify(x)).byteLength;
 
 /**
- * Kürzt den Verlauf von vorn, bis die Ansicht in eine Nachricht passt. Lange Chatnachrichten mit
- * Emojis würden sie sonst bei vollem Tisch sprengen und die Gäste verlören die Verbindung.
+ * Stelle des `ffwd`, der noch gilt, sonst -1: der jüngste, solange danach keine neue Partie, keine Lobby und keine
+ * Übernahme durch einen Menschen kam (`ffwdInLog` in src/net/pace.ts).
+ */
+export function ffwdAt(log: readonly LogEntry[]): number {
+  for (let i = log.length - 1; i >= 0; i--) {
+    const k = log[i].k;
+    if (k === 'ffwd') return i;
+    if (k === 'game' || k === 'takeover' || k === 'back' || k === 'lobby') return -1;
+  }
+  return -1;
+}
+
+/**
+ * Streicht die ersten `cut` Einträge des Verlaufs (an Ort und Stelle). Ein geltendes `ffwd` bleibt vorn stehen, sonst
+ * läsen alle nach langem Vorspulen wieder „Der Gastgeber kann vorspulen.“ und bekämen Show und Countdown zurück.
+ */
+export function dropLog(log: LogEntry[], cut: number): LogEntry[] {
+  const f = ffwdAt(log);
+  const ff = log.splice(0, cut)[f];
+  if (ff) log.unshift(ff);
+  return log;
+}
+
+/**
+ * Kürzt den Verlauf von vorn, bis die Ansicht in eine Nachricht passt (dazu höchstens ein geltendes `ffwd`, die Grenze
+ * hat genug Luft). Lange Chatnachrichten mit Emojis würden sie sonst bei vollem Tisch sprengen und die Gäste
+ * verlören die Verbindung.
  */
 export function fitView(v: View, max = VIEW_MAX_BYTES): View {
   let over = bytesOf(v) - max;
-  if (over <= 0) return v;
   let cut = 0;
   // Jeder Eintrag kostet sein JSON plus ein Komma
   while (over > 0 && cut < v.log.length) over -= bytesOf(v.log[cut++]) + 1;
-  v.log = v.log.slice(cut);
+  dropLog(v.log, cut);
   return v;
 }
 
@@ -34,6 +58,8 @@ export function fitView(v: View, max = VIEW_MAX_BYTES): View {
  */
 export function viewFor(st: State, pid: string, ownKnow = false): View {
   const copy = structuredClone(st);
+  // Die Sperrliste (Namen und Schlüssel) verlässt den Gastgeber nie
+  delete copy.ban;
   const hands: View['hands'] = {};
   Object.entries(copy.hands).forEach(([id, h]) => {
     hands[id] = id === pid ? h : h.length;
@@ -98,7 +124,7 @@ export function viewFor(st: State, pid: string, ownKnow = false): View {
     sh,
     dk,
     cb,
-    log: copy.log.slice(-VIEW_LOG_LIMIT),
+    log: dropLog(copy.log, copy.log.length - VIEW_LOG_LIMIT),
     me: pid,
   };
 }

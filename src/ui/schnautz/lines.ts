@@ -95,8 +95,12 @@ export function bannerOf(r: SchnautzResult, nm: (id: string) => string, me: stri
   const kinds = [swim, ...lives].filter((g) => g.length).length;
   // Mehr als zwei Plaketten (Feuer, mehrere Folgen): Schwimmen und Leben weg in einer Plakette, damit das Banner
   // auch in 360x640 in die Spielfläche passt
-  if (plaques.length + kinds > 2) group([...swim, ...lives[0], ...lives[1]], K.others.life(1));
-  else {
+  // „je ein Leben“ nur, wenn es für alle stimmt (der erwischte Klopfer verliert zwei, auch beim Schwimmen)
+  if (plaques.length + kinds > 2) {
+    const all = [...swim, ...lives[0], ...lives[1]];
+    const ns = new Set(all.map((id) => r.changes[id].n));
+    group(all, K.others.life(ns.size > 1 ? 0 : [...ns][0]));
+  } else {
     group(swim, K.others.swim);
     lives.forEach((g, i) => group(g, K.others.life(i + 1)));
   }

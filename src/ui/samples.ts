@@ -4,6 +4,9 @@
  * samples-urls.ts und kommen erst mit dem ersten Tipp per import(), denn kleine Aufnahmen bettet Vite als Daten ein.
  */
 export type SampleName =
+  | 'bito'
+  | 'blub'
+  | 'bomb'
   | 'bunny'
   | 'card'
   | 'clap'
@@ -14,15 +17,20 @@ export type SampleName =
   | 'emote'
   | 'heart'
   | 'horn'
+  | 'knock'
   | 'ooh'
   | 'poo'
   | 'roll'
   | 'sad'
   | 'take'
+  | 'thirtyone'
   | 'tomato';
 
 /** Lautstärke je Aufnahme, damit alle ungefähr gleich laut wirken */
 const GAIN: Readonly<Record<SampleName, number>> = {
+  bito: 0.5,
+  blub: 0.7,
+  bomb: 0.7,
   bunny: 1.1,
   card: 0.5,
   clap: 0.9,
@@ -33,11 +41,13 @@ const GAIN: Readonly<Record<SampleName, number>> = {
   emote: 0.6,
   heart: 0.6,
   horn: 1,
+  knock: 0.6,
   ooh: 0.9,
   poo: 0.8,
   roll: 0.9,
   sad: 0.95,
   take: 0.6,
+  thirtyone: 0.7,
   tomato: 0.9,
 };
 

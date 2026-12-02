@@ -5,6 +5,7 @@
  */
 import { livePlayers, onlyBotsPlaying, unreachable } from '../game/games';
 import type { GameKind, LogEntry, State } from '../game/types';
+import { ffwdAt } from '../game/view';
 
 /** Takte beim Vorspulen in Millisekunden */
 export const FAST = {
@@ -87,17 +88,10 @@ export function fastDelay({ kind, r, floor, hold = 0 }: PaceIn): number {
 
 /**
  * Steht im Verlauf, dass der Gastgeber diese Partie vorspult? Der jüngste `ffwd` zählt, solange danach keine neue
- * Partie, keine Lobby und keine Übernahme durch einen Menschen kam. So lesen es Gäste, und der Gastgeber nach dem
- * Neuladen, denn `BOTS.fast` lebt nur im Speicher.
+ * Partie, keine Lobby und keine Übernahme durch einen Menschen kam (`ffwdAt`). So lesen es Gäste, und der Gastgeber
+ * nach dem Neuladen, denn `BOTS.fast` lebt nur im Speicher.
  */
-export function ffwdInLog(log: readonly LogEntry[]): boolean {
-  for (let i = log.length - 1; i >= 0; i--) {
-    const k = log[i].k;
-    if (k === 'ffwd') return true;
-    if (k === 'game' || k === 'takeover' || k === 'back' || k === 'lobby') return false;
-  }
-  return false;
-}
+export const ffwdInLog = (log: readonly LogEntry[]): boolean => ffwdAt(log) >= 0;
 
 /**
  * Darf das Vorspulen für diese Partie weiterlaufen? Dieselbe Partie, sie läuft noch (bei Schnautz auch zwischen

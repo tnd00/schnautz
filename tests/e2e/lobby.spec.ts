@@ -1,13 +1,26 @@
 /*
- * Lobby: Wer offline sitzt, bekommt beim Gastgeber dasselbe × wie eine KI. Und mit „Bewegung reduzieren“ rückt die
+ * Lobby: Wer offline sitzt, bekommt beim Gastgeber dasselbe × wie eine KI und wird ohne Sperre entfernt. Rauswerfen
+ * (2.11.1) gilt für alle, die online sind, und sperrt Name und Schlüssel an diesem Tisch. Und mit „Bewegung reduzieren“ rückt die
  * Handy-Lobby nach Reiterwechsel und Größenwechsel richtig zusammen.
  */
 import { expect, test, type Page } from '@playwright/test';
-import { chooseGame, closeAll, desktop, Errors, hostTable, joinTable, lobbyTab, mustView, view } from './helpers';
+import {
+  chooseGame,
+  closeAll,
+  desktop,
+  Errors,
+  hostTable,
+  joinTable,
+  lobbyTab,
+  menuConfirm,
+  mustView,
+  START,
+  view,
+} from './helpers';
 
 test.afterEach(closeAll);
 
-test('× entfernt in der Lobby einen Menschen, der offline sitzt', async ({ browser }) => {
+test('× entfernt in der Lobby einen Menschen, der offline sitzt, ohne Sperre', async ({ browser }) => {
   const errors = new Errors();
   const host = errors.watch(await (await desktop(browser)).newPage(), 'host');
   const code = await hostTable(host, 'Tahna');
@@ -18,13 +31,12 @@ test('× entfernt in der Lobby einen Menschen, der offline sitzt', async ({ brow
     .poll(async () => (await view(host))?.players.map((p) => `${p.name}:${p.online}`))
     .toEqual(['Tahna:true', 'Lena:true']);
 
-  // Solange Lena da ist, gibt es kein ×, beim Gastgeber selbst nie
+  // Beim Gastgeber selbst gibt es nie ein ×
   const lena = host.locator('#seats .lseat', { hasText: 'Lena' });
   await expect(lena).toBeVisible();
-  await expect(lena.locator('[data-act=rmbot]')).toHaveCount(0);
-  await expect(host.locator('#seats .lseat.is-me [data-act=rmbot]')).toHaveCount(0);
+  await expect(host.locator('#seats .lseat.is-me .lx')).toHaveCount(0);
 
-  // Lena schließt den Browser, ihr Platz steht offline da und bekommt das ×. Der Gastgeber schließt die Verbindung
+  // Lena schließt den Browser, ihr Platz steht offline da. Der Gastgeber schließt die Verbindung
   // gleich mit, sonst merkt er es erst über den Herzschlag nach gut 16 Sekunden
   await gctx.close();
   await host.evaluate(() => {
@@ -101,5 +113,99 @@ test('Bewegung reduzieren: Handy-Lobby passt nach Reiterwechsel und Größenwech
     await lobbyTab(host, 'game');
     expect(await paneTrouble(host), `game bei ${size.width}x${size.height}`).toEqual([]);
   }
+  expect(errors.list).toEqual([]);
+});
+
+/** Beitreten mit Code und Name, das an diesem Tisch scheitern soll: zurück auf der Startseite mit Grund. */
+async function joinFails(page: Page, code: string, name: string, why: string): Promise<void> {
+  // Nur der Hash anders lädt die Seite nicht neu, der Code im Feld bliebe der alte
+  await page.goto('about:blank');
+  await page.goto(`${START}#${code}`);
+  await page.fill('#name', name);
+  await page.click('#btn-join');
+  await expect(page.locator('#start-err')).toHaveText(why);
+  await expect(page.locator('#scr-lobby')).toBeHidden();
+}
+
+test('Rauswerfen: Gast fliegt mit Grund raus, Name und Schlüssel bleiben an diesem Tisch gesperrt', async ({
+  browser,
+}) => {
+  const errors = new Errors();
+  const host = errors.watch(await (await desktop(browser)).newPage(), 'host');
+  const code = await hostTable(host, 'Tahna');
+  const kalle = await (await desktop(browser)).newPage();
+  await joinTable(kalle, code, 'Kalle');
+  await expect.poll(async () => (await view(host))?.players.map((p) => p.name)).toEqual(['Tahna', 'Kalle']);
+
+  // Rückfrage, Abbrechen lässt Kalle sitzen
+  const x = host.locator('#seats .lseat', { hasText: 'Kalle' }).locator('[data-act=kick]');
+  await expect(x).toHaveAttribute('aria-label', 'Kalle rauswerfen');
+  await x.click();
+  await expect(host.locator('#modal')).toContainText('Kalle rauswerfen?');
+  await host.click('#modal [data-act=closemodal]');
+  expect((await mustView(host)).players.length).toBe(2);
+  await x.click();
+  await host.click('#cfm-ok');
+
+  await expect.poll(async () => (await view(host))?.players.map((p) => p.name)).toEqual(['Tahna']);
+  expect((await mustView(host)).log.at(-1)).toMatchObject({ k: 'kick', out: 'Kalle' });
+  // Der Fokus landet auf dem frei gewordenen Platz
+  await expect(host.locator('#seats .addseat').first()).toBeFocused();
+  // Die Sperrliste bleibt beim Gastgeber
+  expect(JSON.stringify(await mustView(host))).not.toContain('"ban"');
+
+  const why = 'Der Gastgeber hat dich rausgeworfen. An diesen Tisch kommst du nicht mehr zurück.';
+  await expect(kalle.locator('#scr-start')).toBeVisible();
+  await expect(kalle.locator('#start-err')).toHaveText(why);
+  expect(await kalle.evaluate(() => localStorage.getItem('schnautz:guest'))).toBeNull();
+
+  // Gleicher Schlüssel (selber Tab) mit neuem Name, gleicher Name in einem frischen Browser: beides abgewiesen
+  await joinFails(kalle, code, 'Neuer Name', why);
+  const other = await (await desktop(browser)).newPage();
+  await joinFails(other, code, 'KALLE', why);
+  // Auch nach dem Neuladen des Gastgebers
+  await host.reload();
+  await expect(host.locator('#scr-lobby')).toBeVisible();
+  await joinFails(other, code, 'kalle', why);
+  expect((await mustView(host)).players.map((p) => p.name)).toEqual(['Tahna']);
+
+  // Ein neuer Tisch des Gastgebers ist frei
+  await menuConfirm(host, '#menu-leave');
+  const code2 = await hostTable(host, 'Tahna');
+  expect(code2).not.toBe(code);
+  // Erst beitreten, wenn der neue Tisch erreichbar ist, sonst endet der Beitritt beim ersten peer-unavailable
+  await expect.poll(() => host.evaluate(() => window.__schnautz!.H.live)).toBe(true);
+  await kalle.goto('about:blank');
+  await joinTable(kalle, code2, 'Kalle');
+  await expect.poll(async () => (await view(host))?.players.map((p) => p.name)).toEqual(['Tahna', 'Kalle']);
+  expect(errors.list).toEqual([]);
+});
+
+test('Rauswerfen: die anderen sehen es, ein Namensvetter auf eigenem Platz bleibt nach dem Neuladen', async ({
+  browser,
+}) => {
+  const errors = new Errors();
+  const host = errors.watch(await (await desktop(browser)).newPage(), 'host');
+  const code = await hostTable(host, 'Tahna');
+  const kalle = await (await desktop(browser)).newPage();
+  await joinTable(kalle, code, 'Kalle');
+  const twin = errors.watch(await (await desktop(browser)).newPage(), 'twin');
+  await joinTable(twin, code, 'Kalle');
+  await expect.poll(async () => (await view(host))?.players.map((p) => p.name)).toEqual(['Tahna', 'Kalle', 'Kalle 2']);
+
+  await host.locator('#seats [data-act=kick][aria-label="Kalle rauswerfen"]').click();
+  await host.click('#cfm-ok');
+  await expect(twin.locator('#toasts')).toContainText('Tahna wirft Kalle raus. Tschüss!');
+
+  // Gleicher getippter Name, aber eigener Schlüssel auf eigenem Platz: nicht gesperrt
+  await twin.reload();
+  await expect(twin.locator('#scr-lobby')).toBeVisible();
+  await expect
+    .poll(async () => (await view(host))?.players.map((p) => [p.name, p.online]))
+    .toEqual([
+      ['Tahna', true],
+      ['Kalle 2', true],
+    ]);
+  await expect(twin.locator('#start-err')).toBeHidden();
   expect(errors.list).toEqual([]);
 });

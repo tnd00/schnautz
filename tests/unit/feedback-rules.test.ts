@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { LogEntry } from '../../src/game/types';
 import { genitive, SEAT } from '../../src/content/texts/seat';
 import {
+  fieldAround,
   holdsBatch,
   levelInBatch,
   movedEnough,
@@ -81,6 +82,29 @@ describe('Lage der Meldungen', () => {
     expect(movedEnough(a, { ...a, left: 96 })).toBe(false);
     expect(movedEnough(a, { ...a, top: 210 })).toBe(true);
     expect(movedEnough(a, { ...a, height: 40 })).toBe(true);
+  });
+});
+
+describe('große Meldung weicht Grund und Automatischem in der Spielfläche', () => {
+  const f = { left: 0, top: 100, width: 300, height: 300 };
+  it('ohne kleine Meldung in der Spielfläche bleibt alles', () => {
+    expect(fieldAround(f, [])).toEqual(f);
+    expect(fieldAround(f, [{ top: 40, bottom: 90 }])).toEqual(f);
+  });
+  it('nimmt den größeren Teil unter oder über den kleinen', () => {
+    expect(fieldAround(f, [{ top: 120, bottom: 150 }])).toEqual({ ...f, top: 154, height: 246 });
+    expect(fieldAround(f, [{ top: 330, bottom: 360 }])).toEqual({ ...f, top: 100, height: 226 });
+  });
+  it('mehrere kleine zählen als ein Block', () => {
+    expect(
+      fieldAround(f, [
+        { top: 120, bottom: 150 },
+        { top: 152, bottom: 180 },
+      ]),
+    ).toEqual({ ...f, top: 184, height: 216 });
+  });
+  it('bleibt zu wenig Platz, gilt die ganze Spielfläche', () => {
+    expect(fieldAround({ ...f, height: 100 }, [{ top: 130, bottom: 170 }])).toEqual({ ...f, height: 100 });
   });
 });
 

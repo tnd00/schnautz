@@ -78,8 +78,6 @@ function plaque(v: View, r: SchnautzResult | null, id: string): TagModel | null 
 const plaqueSaysLives = (r: SchnautzResult | null, id: string): boolean =>
   !!r?.changes[id] && r.changes[id].to !== 'life';
 
-const crowned = (v: View, id: string): boolean => !!reignHTML(v, id);
-
 const back = (deal: boolean, d: number): string =>
   cardHTML(null, { key: '', cls: deal ? 'deal' : '', style: `--d:${d}s` });
 
@@ -107,16 +105,18 @@ function szSeat(v: View, p: Player): SeatModel {
   if (p.out) st.push('out');
   if (!p.online) st.push('offline');
   if (rm) st.push(rm);
+  const marks = reignHTML(v, p.id);
+  const hold = plaqueSaysLives(r, p.id);
   const m: SeatModel = {
     id: p.id,
     name: p.name,
-    marks: reignHTML(v, p.id),
+    marks,
     bot: !!p.bot,
     value: valueHTML({
       k: 'lives',
       html: p.out ? SZ_TABLE.lives(p) : livesHTML(p, v.rules),
       title: SZ_TABLE.lives(p),
-      cls: plaqueSaysLives(r, p.id) ? 'hold' : undefined,
+      cls: hold ? 'hold' : undefined,
     }),
     count: '',
     tag,
@@ -127,8 +127,8 @@ function szSeat(v: View, p: Player): SeatModel {
     cls: rm ? [`r${rm}`] : [],
     say: SZ_TABLE.seat({
       bot: !!p.bot,
-      crown: crowned(v, p.id),
-      lives: plaqueSaysLives(r, p.id) ? '' : SZ_TABLE.lives(p),
+      crown: !!marks,
+      lives: hold ? '' : SZ_TABLE.lives(p),
       tag: tag?.title ?? tag?.text ?? '',
     }),
   };
@@ -558,11 +558,12 @@ export function szSheet(v: View): Sheet | null {
   // Die Schlüsselzeile trägt Karten, ihr Handwert steht mit in der Folge statt allein in der Kartenreihe
   rows = rows.map((row) => {
     // Wer geklopft hat, steht in der eigenen Zeile, statt einer eigenen Zeile unter dem Titel. Kurz bleibt
-    // „geklopft“, das Zeichen davor sagt, wie es ausging. Nur zwei Leben weg (Klopfen doppelt) steht noch dabei
+    // „geklopft“, das Zeichen davor sagt, wie es ausging. Dazu die Leben, wenn keins weg ist, und zwei Leben weg
     const knocked = !over && r.reason === 'knock' && row.id === r.knocker;
     const core = knocked ? `${SZ_SHEET.knocked(row.id === App.me)} · ${row.core}` : row.core;
-    const lost2 = r.changes[row.id]?.to === 'life' && r.changes[row.id].n > 1;
-    const short = knocked ? `${SZ_SHEET.knockedShort}${lost2 && row.short ? ` · ${row.short}` : ''}` : row.short;
+    const c = r.changes[row.id];
+    const keep = !c || (c.to === 'life' && c.n > 1);
+    const short = knocked ? `${SZ_SHEET.knockedShort}${keep && row.short ? ` · ${row.short}` : ''}` : row.short;
     return row.id === key && row.val != null
       ? { ...row, core: `${core} · ${over ? row.val : SZ_SHEET.handVal(row.val)}`, short: undefined, val: undefined }
       : { ...row, core, short };

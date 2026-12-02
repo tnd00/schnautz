@@ -84,9 +84,10 @@ function seatHTML(v: View, p: Player, i: number, fresh: boolean): string {
     marks +
     (p.bot ? BOT_TAG : '') +
     (tag ? `<span class="st-tag stag">${tag}</span>` : '') +
-    // Entfernen kann der Gastgeber KIs und alle, die gerade offline sind, nie sich selbst
-    (host && !me && p.id !== v.host && (p.bot || !p.online)
-      ? `<button class="lx" data-act="rmbot" data-id="${esc(p.id)}" aria-label="${esc(p.name)} entfernen">${ICON_X}</button>`
+    // KIs und alle, die offline sind (etwa mit leerem Akku), entfernt der Gastgeber ohne Sperre. Wer online sitzt,
+    // fliegt nach kurzer Rückfrage raus und bleibt gesperrt. Nie der Gastgeber selbst
+    (host && !me && p.id !== v.host
+      ? `<button class="lx" data-act="${p.bot || !p.online ? 'rmbot' : 'kick'}" data-id="${esc(p.id)}" aria-label="${esc(p.name)} ${p.bot || !p.online ? 'entfernen' : 'rauswerfen'}">${ICON_X}</button>`
       : '') +
     '</li>'
   );

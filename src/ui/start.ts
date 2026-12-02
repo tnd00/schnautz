@@ -121,6 +121,8 @@ export function readName(): string | null {
     return null;
   }
   LS.set('name', n);
+  // Name und Platzschlüssel sollen bleiben, auch wenn das Handy knapp an Speicher ist
+  void navigator.storage?.persist?.().catch(() => false);
   return n;
 }
 

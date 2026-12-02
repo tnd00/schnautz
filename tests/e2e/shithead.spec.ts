@@ -142,6 +142,10 @@ test('zwei Browser spielen Shithead bis zum Ende', async ({ browser }) => {
       await expect.poll(async () => (await view(guest))?.rules.sh.eight).toBe(false);
       await sheet.locator('[data-shrule=eight]').click();
       await expect.poll(async () => (await view(guest))?.rules.sh.eight).toBe(true);
+      // 4er reinwerfen ist seit 2.11 aus. Diese Partie schaltet es ein, damit 4er-Fenster und Reinwerfen im E2E laufen
+      expect((await mustView(guest)).rules.sh.four).toBe(false);
+      await sheet.locator('[data-shrule=four]').click();
+      await expect.poll(async () => (await view(guest))?.rules.sh.four).toBe(true);
     });
     await startGame(host);
     await expect(guest.locator('#scr-game')).toBeVisible();
@@ -171,10 +175,13 @@ test('zwei Browser spielen Shithead bis zum Ende', async ({ browser }) => {
     }
   });
   const quick = { shthrow: 0, shbomb: 0 };
+  // Wie oft der Gastgeber ein offenes 4er-Fenster gezeigt hat (es öffnet bei jedem leeren Stapel, also auch zu Beginn)
+  let wins = 0;
   await test.step('spielen bis einer Shithead ist', async () => {
     for (let i = 0; i < 3000; i++) {
       const v = await mustView(host);
       if (v.phase === 'over') break;
+      if (v.sh?.win) wins++;
       let moved = false;
       for (const p of pages) {
         const q = await quickMove(p);
@@ -203,7 +210,9 @@ test('zwei Browser spielen Shithead bis zum Ende', async ({ browser }) => {
     const end = await mustView(host);
     expect(end.phase).toBe('over');
     expect(end.sh?.shithead).toBeTruthy();
-    console.log('Schnelle Aktionen', quick);
+    console.log('Schnelle Aktionen', quick, '4er-Fenster gesehen', wins);
+    // Mit der Regel an lief der Weg übers 4er-Fenster mindestens einmal
+    expect(wins + quick.shthrow).toBeGreaterThan(0);
   });
 
   await test.step('Ergebnis, neue Partie und zurück zu Schnautz', async () => {

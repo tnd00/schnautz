@@ -54,7 +54,7 @@ describe('Codeliste', () => {
   it('hat jeden Code genau einmal, alle in einer der acht Gruppen', () => {
     expect(new Set(REJECT_CODES).size).toBe(REJECT_CODES.length);
     for (const e of REJECT_CODES) expect(e).toMatch(/^(?:any|seat|net|sh|dk|cb|sz|bet)\.[a-z][A-Za-z]+$/);
-    expect(REJECT_CODES.length).toBe(92);
+    expect(REJECT_CODES.length).toBe(93);
   });
 
   it('erkennt Codes und Ablehnungen', () => {
@@ -336,6 +336,7 @@ const COMMON = new Set([
   'start',
   'addbot',
   'rmbot',
+  'kick',
   'tolobby',
   'rematch',
   'restart',
@@ -378,6 +379,7 @@ function everyAction(st: State, pid: string, rng: Rng): Action[] {
     { type: 'start' },
     { type: 'addbot' },
     { type: 'rmbot', id: someone() },
+    { type: 'kick', id: someone() },
     { type: 'rematch' },
     { type: 'skip' },
     { type: 'ready' },

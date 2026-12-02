@@ -4,6 +4,17 @@
  * Kommt zuletzt, damit diese Regeln die allgemeinen Größen überschreiben.
  */
 
+/* Toasts liegen am Tisch kurz über der Kopfzeile (auch über dem Hinweis auf eine neue Version), nie über den Gegnern
+ * oder dem Titel des Ergebnisblatts: kompakt, damit auch zwei Zeilen über den Kacheln enden */
+body.ingame .toasts {
+  top: max(4px, env(safe-area-inset-top));
+}
+body.ingame .toast {
+  padding: 5px 12px;
+  font-size: 13px;
+  line-height: 1.25;
+}
+
 /* Am Desktop liegt rechts der Verlauf. Meldungen, Ergebnis und Toasts zentrieren sich über dem Tisch */
 @media (min-width: 961px) {
   body.ingame #announce,
@@ -14,6 +25,11 @@
   body.ingame .netbar,
   body.ingame .peek {
     left: calc((100% - var(--side)) / 2);
+  }
+  /* Nicht strecken: Gestreckt wüchse der Tisch um den negativen Rand von fitDesktop (src/ui/fit.ts), die Seite war
+   * dann bis 15 px höher als das Fenster (Restbefund 2.11) */
+  body.ingame .table {
+    align-self: start;
   }
 }
 
@@ -292,12 +308,16 @@
     border-radius: 20px;
   }
   /* Oben Luft für die eigene Uhr, die halb auf der Kante des Platzes sitzt (immer, sonst springt der Kopf) */
+  /* Enge Lücken: Krone, Du, Etikett und Pille passen so auch bei 360 px zwischen die runden Knöpfe (Restbefund 2.11) */
   .mehead {
     min-height: 30px;
     margin-top: 7px;
     padding: 0 44px;
-    gap: 8px;
+    gap: 4px;
     flex-wrap: nowrap;
+  }
+  .mehead > .tag {
+    letter-spacing: 0.04em;
   }
   .mehead .nm {
     flex: none;
@@ -327,6 +347,11 @@
     flex: 1 1 30%;
     padding: 0 8px;
     font-size: 14px;
+  }
+  /* „⏩ Vorspulen“, „Neue Partie“ und „Zur Lobby“ in einer Reihe: bei 360 px stieß die erste sonst an ihren Rand */
+  .me .actions:has([data-act='ffwd']) .btn {
+    padding: 0 4px;
+    font-size: 13px;
   }
   .outmsg {
     padding: 8px 0;
@@ -681,6 +706,10 @@
 
 /* Sehr kurze Bildschirme (etwa iPhone SE mit Browserleisten): alles etwas enger */
 @media (max-width: 960px) and (max-height: 650px) {
+  /* Reicht die Höhe nicht (Handy quer), ragt der Tisch oben hinaus statt unten: Der eigene Platz bleibt ganz im Bild */
+  body.ingame .table {
+    justify-content: flex-end;
+  }
   body.ingame .top {
     min-height: 44px;
     padding-top: max(4px, env(safe-area-inset-top));

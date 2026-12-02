@@ -42,7 +42,7 @@ const COVERED = new WeakMap<CbState, Map<Card, number>>();
 
 /** Karten auf die Ablage. Die bisherige Oberkarte gilt ab `now` als überdeckt. */
 function toPile(C: CbState, cards: Card[], now: number | undefined): void {
-  const top = C.pile[C.pile.length - 1];
+  const top = C.pile.at(-1);
   if (top !== undefined && now !== undefined) {
     const m = COVERED.get(C) ?? new Map<Card, number>();
     COVERED.set(C, m.set(top, now));
@@ -400,8 +400,8 @@ function intoOf(a: Action, row: readonly { id: number }[]): number[] | false | u
 /**
  * Schnappen: außer der Reihe eine eigene Karte auf eine gleiche oben auf der Ablage werfen. `top` ist die Oberkarte,
  * die man gesehen hat. Liegt inzwischen eine andere oben, hat man das Rennen verloren: Ablehnung ohne Strafkarte.
- * Karenz (2.9): Wurde die gesehene Karte vor weniger als CB_SNAP_GRACE_MS überdeckt und passt der Wert, zählt der
- * Schnapp trotzdem. Die Karte kommt direkt auf die gesehene, unter die neueren.
+ * Karenz (2.9): Wurde die gesehene Karte vor weniger als CB_SNAP_GRACE_MS überdeckt, zählt der Schnapp auf sie.
+ * Passt der Wert, kommt die Karte direkt auf die gesehene, unter die neueren, sonst gibt es wie immer eine Strafkarte.
  */
 function snap(st: State, pid: string, id: number, seen: unknown, now: number | undefined): ActResult {
   const C = cb(st);
@@ -410,7 +410,7 @@ function snap(st: State, pid: string, id: number, seen: unknown, now: number | u
   // Mitten im eigenen Zug nicht, sonst könnte man die letzte Karte loswerden und die gezogene nicht mehr tauschen
   if (C.hold?.by === pid || C.power?.by === pid) return rj('cb.finishTurn');
   const row = C.P[pid];
-  const top = C.pile[C.pile.length - 1];
+  const top = C.pile.at(-1);
   const i = slotIdx(row, id);
   if (!top) return rj('cb.pileEmpty');
   // Wo die Karte hinkommt: oben, oder in der Karenz direkt auf die gesehene
@@ -425,11 +425,9 @@ function snap(st: State, pid: string, id: number, seen: unknown, now: number | u
     else toPile(C, [s.c], now);
     forget(st, s.id);
     addLog(st, { k: 'cbsnap', p: pid, c: s.c, ok: true, id: s.id });
-  } else if (late) {
-    // Die Karenz hilft nur dem richtigen Schnapp, ein falscher war einfach zu spät
-    return rj('cb.snapLate');
   } else {
-    // Daneben: Die Karte liegt offen und es gibt eine Strafkarte
+    // Daneben, auch in der Karenz (sonst wäre ein falscher Schnapp dort ein Raten ohne Risiko): Die Karte liegt offen
+    // und es gibt eine Strafkarte
     s.up = true;
     if (C.deck.length) row.push({ id: C.sid++, c: C.deck.pop() as Card });
     addLog(st, { k: 'cbsnap', p: pid, c: s.c, ok: false, id: s.id });
@@ -465,7 +463,7 @@ export function cbWhyNot(t: Table, pid: string, a: Action): Reject | null {
     if (t.phase !== 'play') return phaseReject(t) ?? rj('any.unknown');
     if (C.hold?.by === pid || C.power?.by === pid) return rj('cb.finishTurn');
     if (!C.pile.length) return rj('cb.pileEmpty');
-    if (a.top !== undefined && a.top !== C.pile[C.pile.length - 1]) return rj('cb.snapLate');
+    if (a.top !== undefined && a.top !== C.pile.at(-1)) return rj('cb.snapLate');
     return has(row, a.id) ? null : rj('cb.pickOwn');
   }
   if (t.phase !== 'play') return phaseReject(t) ?? rj('any.unknown');

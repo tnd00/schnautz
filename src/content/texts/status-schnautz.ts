@@ -56,7 +56,7 @@ export const SZ_SHEET = {
    * Kurzformen, wenn ein langer Name neben der Kernzahl sonst nicht ganz passt (fitRows in src/ui/render/result.ts).
    * Wo das Zeichen vor dem Namen es schon sagt (💔 ein Leben weg, 🛟 schwimmt, 🏅 beste Hand), bleibt sie leer.
    */
-  lifeShort: (n: number): string => (n === 1 ? '' : `−${n} Leben`),
+  lifeShort: (n: number): string => (n === 1 ? '' : `${n} Leben weg`),
   outShort: 'raus',
   knockedShort: 'geklopft',
   /** „Tom ist in Runde 7 zuletzt untergegangen.“ (die Zahl der Runden der Partie), `names` schon verbunden, `me` ob „Du“ dabei ist */

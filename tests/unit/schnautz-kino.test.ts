@@ -128,6 +128,21 @@ describe('Banner am Rundenende', () => {
     expect(tie.plaques).toEqual([]);
   });
 
+  it('zusammengefasste Folgen sagen nur „je ein Leben“, wenn es für alle stimmt', () => {
+    const r = res({
+      knocker: 'k',
+      vals: { k: hv(19), h: hv(19, 'C'), t: hv(19, 'S'), me: hv(19, 'H'), u: hv(25) },
+      losers: ['k', 'h', 't', 'me'],
+      changes: { me: life(), k: life(2), h: { n: 1, to: 'swim' } },
+    });
+    expect(bannerOf(r, nm, 'me').plaques).toEqual(['💔 Ein Leben weg', '💔 Hotte und Kalle verlieren Leben']);
+    // Der Klopfer schwimmt nach zwei Leben
+    const swim2 = { ...r, changes: { me: life(), k: { n: 2, to: 'swim' as const }, h: life() } };
+    expect(bannerOf(swim2, nm, 'me').plaques).toEqual(['💔 Ein Leben weg', '💔 Kalle und Hotte verlieren Leben']);
+    const two = { ...r, changes: { me: { n: 1, to: 'out' as const }, k: life(2), h: { n: 1, to: 'out' as const } } };
+    expect(bannerOf(two, nm, 'me').plaques).toEqual(['🫧 Du und Hotte gehen unter', '💔 Kalle verliert zwei Leben']);
+  });
+
   it('viele gleiche Folgen nennen die Zahl statt aller Namen', () => {
     const ids = ['a', 'b', 'c', 'd'];
     const r = res({

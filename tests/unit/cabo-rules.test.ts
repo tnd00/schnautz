@@ -96,7 +96,7 @@ describe('Cabo-Karenz beim Schnappen', () => {
     cardsOk(C);
   });
 
-  it('nach einer Sekunde, ohne Uhr oder mit falschem Wert ist es zu spät, ohne Strafkarte', () => {
+  it('nach einer Sekunde oder ohne Uhr ist es zu spät, ohne Strafkarte', () => {
     const { st, C } = table(6, { snap: true });
     const b = other(st);
     const seen = freshTop(C);
@@ -106,15 +106,29 @@ describe('Cabo-Karenz beim Schnappen', () => {
     const snap = (id: number, now?: number) => at(st, b, { type: 'cbsnap', id, top: seen }, now);
     expect(codeOf(snap(C.P[b][0].id, 20_000 + CB_SNAP_GRACE_MS))).toBe('cb.snapLate');
     expect(codeOf(snap(C.P[b][0].id))).toBe('cb.snapLate');
-    // Falscher Wert in der Karenz: einfach zu spät, nicht daneben
-    const wrong = C.P[b].find((s) => cbVal(s.c) !== cbVal(seen))!;
-    expect(codeOf(snap(wrong.id, 20_100))).toBe('cb.snapLate');
     expect(JSON.stringify({ C, n: st.n })).toBe(before);
     // Auf die aktuelle Oberkarte gilt alles wie bisher: daneben kostet eine Strafkarte
     const top = C.pile.at(-1)!;
     const miss = C.P[b].find((s) => cbVal(s.c) !== cbVal(top))!;
     expect(at(st, b, { type: 'cbsnap', id: miss.id, top }, 20_100)).toBeNull();
     expect(miss.up).toBe(true);
+    cardsOk(C);
+  });
+
+  it('falscher Wert in der Karenz ist daneben: Karte offen, Strafkarte, nichts auf die Ablage', () => {
+    const { st, C } = table(6, { snap: true });
+    const b = other(st);
+    const seen = freshTop(C);
+    coverWith(st, C, seen, 20_000);
+    const pile = [...C.pile];
+    const len = C.P[b].length;
+    const wrong = C.P[b].find((s) => cbVal(s.c) !== cbVal(seen))!;
+    const n0 = st.n;
+    expect(at(st, b, { type: 'cbsnap', id: wrong.id, top: seen }, 20_100)).toBeNull();
+    expect(wrong.up).toBe(true);
+    expect(C.P[b]).toHaveLength(len + 1);
+    expect(C.pile).toEqual(pile);
+    expect(st.log.filter((e) => e.n > n0)).toMatchObject([{ k: 'cbsnap', p: b, ok: false, c: wrong.c }]);
     cardsOk(C);
   });
 

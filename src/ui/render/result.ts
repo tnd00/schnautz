@@ -305,9 +305,10 @@ function fitWait(): void {
 
 /**
  * Namen im Blatt werden nie gekürzt. Passt einer neben seiner Kernzahl nicht ganz, nehmen erst alle Zeilen die
- * Kurzform (ein Wortlaut im ganzen Blatt), dann wird der Name etwas kleiner (`snug`, result.css), zuletzt rückt die
- * Kernzahl unter den Namen (`under`). ⏳ zählt dabei immer mit, auch solange es verborgen ist, so sieht das Blatt
- * nach dem eigenen Bereitmelden aus wie davor.
+ * Kurzform (ein Wortlaut im ganzen Blatt), dann werden alle Namen etwas kleiner (`snug`, result.css), zuletzt rückt
+ * die Kernzahl unter den Namen (`under`). ⏳ zählt dabei immer mit, auch solange es verborgen ist, so sieht das Blatt
+ * nach dem eigenen Bereitmelden aus wie davor. Nur ein Name aus 16 mal W passt auch dann nicht ganz (Auslassungspunkte),
+ * Umbrechen ließe das Blatt am Handy scrollen.
  */
 function fitRows(): void {
   const sheet = document.querySelector<HTMLElement>('#overlay .paper.result');
@@ -315,24 +316,20 @@ function fitRows(): void {
   const rows = [...sheet.querySelectorAll<HTMLElement>('.row.rr')];
   const held = [...sheet.querySelectorAll<HTMLElement>('.rwait[hidden]')];
   held.forEach((w) => (w.hidden = false));
-  const tight = (row: HTMLElement): boolean => {
-    const nm = row.querySelector<HTMLElement>(':scope > .rnm');
-    return !!nm && overflows(nm);
-  };
+  const tight = (row: HTMLElement): boolean => overflows(row.querySelector(':scope > .rnm') as HTMLElement);
+  const key = (row: HTMLElement): boolean => row.classList.contains('key');
   const form = (row: HTMLElement, i: number): void =>
     row.querySelectorAll<HTMLElement>(':scope > .rcore > .cf').forEach((f, k) => (f.hidden = k !== i));
+  const one = rows.filter((r) => !key(r));
   for (const row of rows) {
     row.classList.remove('snug', 'under');
     form(row, 0);
   }
-  if (rows.some((r) => !r.classList.contains('key') && tight(r))) rows.forEach((r) => form(r, 1));
-  for (const row of rows) {
-    if (!tight(row)) continue;
-    row.classList.add('snug');
-    if (!tight(row) || row.classList.contains('key')) continue;
-    row.classList.replace('snug', 'under');
-    if (tight(row)) row.classList.add('snug');
-  }
+  if (one.some(tight)) rows.forEach((r) => form(r, 1));
+  // Eine Namensgröße für alle Einzeiler: Wird einer kleiner, werden es alle
+  const all = one.some(tight);
+  for (const row of rows) if ((all && !key(row)) || tight(row)) row.classList.add('snug');
+  for (const row of rows) if (!key(row) && tight(row)) row.classList.add('under');
   held.forEach((w) => (w.hidden = true));
 }
 

@@ -75,6 +75,24 @@ export interface Box {
   height: number;
 }
 
+/** So hoch muss der Platz neben Grund und Automatischem mindestens sein, damit die große Meldung dorthin ausweicht */
+export const AROUND_MIN = 60;
+
+/**
+ * Grund und Automatisches liegen in der Spielfläche über der großen Meldung, sie weicht ihnen aus wie im Band: Die
+ * große bekommt den größeren Teil der Spielfläche `f` über oder unter den kleinen (`spans`, senkrecht). Ist der zu
+ * klein, bleibt die ganze Spielfläche.
+ */
+export function fieldAround(f: Box, spans: readonly { top: number; bottom: number }[], min = AROUND_MIN): Box {
+  const bottom = f.top + f.height;
+  const cut = spans.filter((s) => s.bottom > f.top && s.top < bottom);
+  if (!cut.length) return f;
+  const hi = Math.min(...cut.map((s) => s.top)) - 4;
+  const lo = Math.max(...cut.map((s) => s.bottom)) + 4;
+  const [top, end] = hi - f.top >= bottom - lo ? [f.top, hi] : [lo, bottom];
+  return end - top >= min ? { ...f, top, height: end - top } : f;
+}
+
 /** Nach dem Zeichnen nur verschieben, wenn sich die Lage um mehr als ein paar Pixel ändert (kein Flackern). */
 export const MOVE_TOL = 4;
 export const movedEnough = (a: Partial<Box>, b: Partial<Box>, tol = MOVE_TOL): boolean =>

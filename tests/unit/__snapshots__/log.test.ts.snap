@@ -845,6 +845,30 @@ exports[`Verlauf aus dem Textkatalog > rendert jede Logart wortgleich zur Fassun
     "",
     "<b>Lena</b> behält das eigene Blatt.",
   ],
+  "kick {"k":"kick","p":"a","to":"z","out":"Zora <3"} aus Sicht von a (shithead)": [
+    "sys",
+    "<b>Du</b> wirfst <b>Zora &lt;3</b> raus. Tschüss!",
+  ],
+  "kick {"k":"kick","p":"a","to":"z","out":"Zora <3"} aus Sicht von b (shithead)": [
+    "sys",
+    "<b>Lena</b> wirft <b>Zora &lt;3</b> raus. Tschüss!",
+  ],
+  "kick {"k":"kick","p":"a","to":"z","out":"Zora <3"} aus Sicht von o (shithead)": [
+    "sys",
+    "<b>Lena</b> wirft <b>Zora &lt;3</b> raus. Tschüss!",
+  ],
+  "kick {"k":"kick","p":"b","to":"z","out":"Zora"} aus Sicht von a (shithead)": [
+    "sys",
+    "<b>Tom &amp; Jo</b> wirft <b>Zora</b> raus. Tschüss!",
+  ],
+  "kick {"k":"kick","p":"b","to":"z","out":"Zora"} aus Sicht von b (shithead)": [
+    "sys",
+    "<b>Du</b> wirfst <b>Zora</b> raus. Tschüss!",
+  ],
+  "kick {"k":"kick","p":"b","to":"z","out":"Zora"} aus Sicht von o (shithead)": [
+    "sys",
+    "<b>Tom &amp; Jo</b> wirft <b>Zora</b> raus. Tschüss!",
+  ],
   "knock {"k":"knock","p":"a"} aus Sicht von a (shithead)": [
     "big",
     "<b>Du</b> klopfst! Alle anderen haben noch einen Zug.",

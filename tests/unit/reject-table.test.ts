@@ -36,7 +36,7 @@ describe('Ablehnungen am Tisch als Codes', () => {
 
   it('Lobby-Aktionen von Gästen: any.hostOnly', () => {
     const st = lobby();
-    for (const type of ['rules', 'game', 'start', 'addbot', 'rmbot', 'tolobby', 'restart', 'skip', 'force'])
+    for (const type of ['rules', 'game', 'start', 'addbot', 'rmbot', 'kick', 'tolobby', 'restart', 'skip', 'force'])
       expect(codeOf(res(st, 'p1', { type })), type).toBe('any.hostOnly');
     expect(msgOf(res(st, 'p1', { type: 'start' }))).toBe('Nur der Gastgeber kann das.');
   });
@@ -46,6 +46,7 @@ describe('Ablehnungen am Tisch als Codes', () => {
     expect(codeOf(res(st, 'h', { type: 'rules', rules: {} }))).toBe('any.lobbyOnly');
     expect(codeOf(res(st, 'h', { type: 'game', game: 'durak' }))).toBe('any.lobbyOnly');
     expect(codeOf(res(st, 'h', { type: 'rmbot', id: 'p1' }))).toBe('any.lobbyOnly');
+    expect(codeOf(res(st, 'h', { type: 'kick', id: 'p1' }))).toBe('any.lobbyOnly');
     expect(codeOf(res(st, 'h', { type: 'start' }))).toBe('any.running');
     expect(codeOf(res(lobby(), 'h', { type: 'restart' }))).toBe('any.notStarted');
   });

@@ -14,7 +14,12 @@ import { deviations } from './render/gamesettings';
 
 export type Screen = 'start' | 'wait' | 'lobby' | 'game';
 
+let wake: typeof import('./wake') | undefined;
+
 export function showScreen(name: Screen): void {
+  // Bildschirm bleibt an: beim Gastgeber ab der Lobby, sonst während der Partie (src/ui/wake.ts lädt nach)
+  const awake = name === 'game' || (name === 'lobby' && App.role === 'host');
+  if ('wakeLock' in navigator && (awake || wake)) void import('./wake').then((m) => (wake = m).sync(awake));
   (['start', 'wait', 'lobby', 'game'] as const).forEach((s) => {
     $(`#scr-${s}`).hidden = s !== name;
   });

@@ -86,7 +86,7 @@ export const parseSize = (s) => {
 export const isPhoneSize = (s) => parseSize(s).width <= 960;
 
 /** Härtefall: 16 Zeichen lange Namen */
-export const LONG_GUEST = 'Bartholomäus-Kim';
+export const LONG_GUEST = flag('wide') ? 'W'.repeat(16) : 'Bartholomäus-Kim';
 
 export const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
@@ -258,14 +258,15 @@ export async function fillSeats(page, n) {
 }
 
 /** Härtefall: alle KIs bekommen 16 Zeichen lange Namen (nur zum Messen, direkt im Spielstand). */
-export async function longNames(page) {
-  await page.evaluate(() => {
+export async function longNames(page, wide = flag('wide')) {
+  await page.evaluate((w) => {
     const s = window.__schnautz;
     let k = 0;
-    for (const p of s.H.st.players) if (p.bot) p.name = `Wolfgang-Amadeu${k++}`.slice(0, 16);
+    // `--wide`: 16 mal W, der breiteste Name, den das Feld zulässt
+    for (const p of s.H.st.players) if (p.bot) p.name = w ? 'W'.repeat(16) : `Wolfgang-Amadeu${k++}`.slice(0, 16);
     s.H.st.n++;
     s.hostCommit();
-  });
+  }, wide);
   await sleep(150);
 }
 
@@ -449,6 +450,17 @@ export async function measure(page, extra = []) {
             `Tippfläche ${b.dataset.act ?? name(b)} ${Math.round(r.height)} px, ${miss.map((m) => m[0]).join('/')} daneben`,
           );
       });
+    // Runde Knöpfe am eigenen Platz (Reaktionen, Chat) gegen Kopf und Pille: unter 2 px Abstand ist ein Befund
+    document.querySelectorAll('.fab').forEach((f) => {
+      const a = f.getBoundingClientRect();
+      if (!a.width || getComputedStyle(f).visibility === 'hidden') return;
+      document.querySelectorAll('#me :is(.pill, .nm, .marks, .tag)').forEach((p) => {
+        const b = p.getBoundingClientRect();
+        if (!b.width) return;
+        const gap = Math.max(b.left - a.right, a.left - b.right, b.top - a.bottom, a.top - b.bottom);
+        if (gap < 2) taps.push(`Abstand ${name(f)} / ${name(p)} ${Math.round(gap)} px`);
+      });
+    });
     return {
       taps,
       marks,

@@ -125,6 +125,34 @@ export function takeSeat(st: State, seatId: string, name: string): void {
   );
 }
 
+/**
+ * Sperrliste: Namen klein und Schlüssel (`k-` plus Hex) in einer Liste, höchstens 30, damit der gespeicherte Tisch
+ * klein bleibt.
+ */
+export function banKey(st: State, x: string | undefined): void {
+  if (x && (st.ban ??= []).push(x) > 30) st.ban.shift();
+}
+
+/**
+ * Rauswerfen (nur Lobby, nur Menschen, nie der Gastgeber): Platz weg, Name gesperrt. Den Schlüssel kennt nur der
+ * Gastgeber, er sperrt ihn mit `banKey`, sobald er den Eintrag `kick` sieht.
+ */
+export function kickSeat(st: State, by: string, id: string): ActResult {
+  if (st.phase !== 'lobby') return rj('any.lobbyOnly');
+  const i = pIdx(st, id);
+  const p = st.players[i];
+  if (!p || p.bot || p.id === st.host) return rj('any.noSuchSeat');
+  banKey(st, p.name.toLowerCase());
+  st.players.splice(i, 1);
+  // Weniger Leute verletzen keine Platzgrenze, syncSeats wäre hier ohne Wirkung
+  addLog(st, { k: 'kick', p: by, to: p.id, out: p.name });
+  return null;
+}
+
+/** Gesperrt an diesem Tisch? Namen vergleicht es wie `isOwnLeftSeat` ohne Groß und Klein. */
+export const isBanned = (st: State, key: string, name: string): boolean =>
+  !!st.ban?.some((x) => x === key || x === name.toLowerCase());
+
 /** KI-Platz, den eine Person mit diesem Namen verlassen hat. */
 export const isOwnLeftSeat = (p: Player, name: string): boolean =>
   !!p.bot && !!p.left && p.name.toLowerCase() === name.toLowerCase();

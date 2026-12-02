@@ -15,7 +15,7 @@
  * Gekürzter Wartetext ist ein Befund, auch wenn er erst mit einer späteren Zahl des Countdowns kippen würde.
  * `--hard`: Härtefälle im Spielstand des Gastgebers nachstellen, die der Zufall selten trifft (Shithead und Durak
  * mit 12 Restkarten und drei Tipps, Cabo daneben mit 6 Karten beim Rufer). Mit `--long` heißt auch der Gastgeber
- * 16 Zeichen lang.
+ * 16 Zeichen lang, mit `--long --wide` heißen alle 16 mal W.
  *
  * Schnautz und Cabo starten die nächste Runde nach 10 Sekunden. Was danach noch fehlt, steht als „nicht gemessen“
  * in der Liste. Mit `--ready` deshalb je Größe ein Lauf (`--sizes=360x640`, dann `--sizes=375x548` und so weiter).
@@ -47,7 +47,7 @@ import {
 } from './lib.mjs';
 
 /** Härtefall: auch der Gastgeber mit 16 Zeichen */
-const LONG_HOST = 'Tahna-Kristoffer';
+const LONG_HOST = flag('wide') ? 'W'.repeat(16) : 'Tahna-Kristoffer';
 
 const games = arg('games', 'shithead,durak,cabo,schnautz').split(',');
 const states = arg('states', 'over').split(',');

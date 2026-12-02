@@ -48,6 +48,10 @@
   #table[data-game='schnautz'] .mehead:has(.pill.pre) .tag {
     display: none;
   }
+  /* Wer raus ist, braucht den alten Wert nicht mehr, mit 31 oder Feuer reichte der Kopf sonst bis an die runden Knöpfe */
+  #table[data-game='schnautz'] .mehead:has(> .outt) .pill {
+    display: none;
+  }
 }
 
 @media (max-width: 960px) {

@@ -449,6 +449,16 @@ function onAction(a: string, t: HTMLElement, viaCar = false): void {
     case 'rmbot':
       doAct({ type: 'rmbot', id: String(t.dataset.id) });
       break;
+    case 'kick': {
+      const p = v && pById(v, String(t.dataset.id));
+      if (p)
+        confirmBox(`${p.name} rauswerfen? An diesen Tisch kommt ${p.name} nicht mehr zurück.`, 'Rauswerfen', () => {
+          doAct({ type: 'kick', id: p.id });
+          // Der Knopf ist mit dem Platz weg: nach dem Schließen des Fensters (dialog.ts) auf den frei gewordenen Platz
+          setTimeout(() => $opt('#seats .addseat')?.focus());
+        });
+      break;
+    }
     case 'rulestab':
       openRules(t.dataset.g as GameKind);
       break;
@@ -696,10 +706,17 @@ function onAction(a: string, t: HTMLElement, viaCar = false): void {
       }
       break;
     }
-    case 'dropresume':
-      LS.del(String(t.dataset.k));
-      renderResume();
+    case 'dropresume': {
+      const k = String(t.dataset.k);
+      const drop = () => {
+        LS.del(k);
+        renderResume();
+      };
+      // Den eigenen Tisch gibt es danach nicht mehr, deshalb erst fragen
+      if (k === 'host') confirmBox('Deinen Tisch verwerfen? Fortsetzen geht danach nicht mehr.', 'Verwerfen', drop);
+      else drop();
       break;
+    }
   }
 }
 

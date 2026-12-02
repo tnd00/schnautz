@@ -4,7 +4,7 @@ import { beginGame, checkReady, nextRound, toLobby } from './flow';
 import { checkInstant, endTurn, renewMiddle } from './schnautz';
 import { shAct, shAuto, shBegin } from './shithead';
 import { challenge, rematchOpen } from './rematch';
-import { fillForStart, syncSeats } from './seats';
+import { fillForStart, kickSeat, syncSeats } from './seats';
 import { activeList, addBot, addLog, maxSeats, migrate, nextActive, pIdx, removePlayer, sanitizeRules } from './state';
 import type { Action, ActResult, LogEntry, Rng, State } from './types';
 import { isGame, unreachable } from './games';
@@ -139,6 +139,8 @@ export function act(st: State, pid: string, a: Action, rng?: Rng, auto = false):
       syncSeats(st);
       return null;
     }
+    case 'kick':
+      return isHost ? kickSeat(st, pid, String(a.id || '')) : HOST_ONLY;
     case 'tolobby':
       if (!isHost) return HOST_ONLY;
       logAbort(st, pid);
@@ -293,7 +295,10 @@ function schnautzMove(st: State, pid: string, pi: number, a: Action, rng?: Rng):
       return rj('any.unknown');
   }
   if (st.phase !== 'play') return phaseReject(st) ?? rj('any.unknown');
-  if (pi !== st.turn) return rj('any.notYourTurn', { p: st.players[st.turn]?.id ?? '' });
+  if (pi !== st.turn) {
+    const now = st.players[st.turn]?.id;
+    return now ? rj('any.notYourTurn', { p: now }) : rj('any.notYourTurn');
+  }
   const hand = st.hands[pid];
   switch (a.type) {
     case 'swap': {

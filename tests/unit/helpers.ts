@@ -109,6 +109,7 @@ export const REJECT_SAMPLES: Readonly<Record<RejectCode, RejectArgs | undefined>
   'seat.full': undefined,
   'seat.fullPlaying': undefined,
   'seat.taken': undefined,
+  'seat.kicked': undefined,
   'net.oldPage': { g: 'cabo' },
   'net.update': undefined,
   'net.hostOld': undefined,

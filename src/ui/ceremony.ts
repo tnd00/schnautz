@@ -14,6 +14,7 @@ import { ffwdInLog } from '../net/pace';
 import { confetti, dropOn, type FlyGOptions } from './animations';
 import { App } from './app';
 import { focusOpp, CAR_GLIDE_MS } from './carousel';
+import { haptic } from './a11y/haptic';
 import { plain, sentences } from './a11y/say';
 import { $opt, esc, num, reduceMotion, type Timer } from './dom';
 import {
@@ -213,7 +214,13 @@ function reveal(v: View, pid: string, gen: number, six: number): void {
     () => {
       if (gen !== ZER.gen || !ZER.on) return;
       const el = panelFor(pid);
-      if (el && !calm && z.classList.contains('hole')) dropOn(el, look.mark, () => ring?.classList.add('mark'));
+      // Am eigenen Platz auf die Karten wie bei den Gegnern, die Kopfzeile mit Leben und Punkten bleibt frei
+      const at = el?.querySelector<HTMLElement>(':scope>.mehead+*') ?? el;
+      if (at && !calm && z.classList.contains('hole'))
+        dropOn(at, look.mark, () => {
+          ring?.classList.add('mark');
+          if (at !== el) haptic('big');
+        });
       else ring?.classList.add('mark');
       // Krawatte oder Schulterklappen: Die Sechs fliegt nach dem Zeichen auf den Platz
       if (six) KINO?.sixFly(v, pid, gen);
@@ -261,14 +268,13 @@ export function stopCeremony(skipped: boolean): void {
     setTimeout(() => !ZER.on && !ZER.slow && (z.hidden = true), 260);
   }
   ZER.slow = false;
-  if (skipped) {
-    ZER.stop?.();
-    document.querySelectorAll<HTMLElement>('.zerc, .zerdrop').forEach((c) => {
-      c.style.transition = 'opacity .2s';
-      c.style.opacity = '0';
-      setTimeout(() => c.remove(), 220);
-    });
-  }
+  // Der Haufen geht mit der Zeremonie, sonst schimmert er durch das aufgehende Blatt (über „1.“ oder Knöpfen)
+  if (skipped) ZER.stop?.();
+  document.querySelectorAll<HTMLElement>(skipped ? '.zerc, .zerdrop' : '.zerdrop').forEach((c) => {
+    c.style.transition = 'opacity .2s';
+    c.style.opacity = '0';
+    setTimeout(() => c.remove(), 220);
+  });
   ZER.stop = null;
 }
 
@@ -312,11 +318,9 @@ function guard(v: View): void {
   if (old && old.phase !== 'lobby' && (v.phase === 'lobby' || v.games !== old.games)) stopTableFx();
   if (ZER.games < 0) return;
   if (v.game === ZER.game && v.phase === 'over' && v.games === ZER.games) return;
-  ZER.gen++;
   // Die neue Ansicht zeichnet gleich ohnehin alles neu
-  App.zerHide = '';
+  resetCeremony();
   dropAnnouncements('zer');
-  stopCeremony(true);
 }
 
 /** Meldung für den Verlierer, mit Spruch, Zähler und Ergebnis des eigenen Tipps, dazu derselbe Text für den Vorleser. */
@@ -347,9 +351,7 @@ function message(v: View, e: EndEntry, look: Stage): { title: string; sub: strin
   const title =
     e.k === 'szend'
       ? ZER_TEXT.won(mine ? '' : esc(name))
-      : mine
-        ? `Du bist ${crown ? '' : 'der '}<span class="${cls}">${what}!</span>`
-        : `${esc(name)} ist ${crown ? '' : 'der '}<span class="${cls}">${what}!</span>`;
+      : `${mine ? 'Du bist' : `${esc(name)} ist`} ${crown ? '' : 'der '}<span class="${cls}">${what}!</span>`;
   return { title, sub, say: sentences(plain(title), ...said) };
 }
 
@@ -401,19 +403,10 @@ export function shitheadCeremony(v: View, e: EndEntry): void {
   holdOverlay();
 }
 
-/** Dev-Menü: Die Enthüllung der letzten Partie noch einmal zeigen, nur in diesem Browser. */
-export function replayCeremony(): boolean {
-  const v = App.view;
-  if (!v || v.phase !== 'over' || ZER.on) return false;
-  const look = planOf(v.game);
-  if (look.kind === 'none') return false;
-  for (let i = v.log.length - 1; i >= 0; i--) {
-    const e = v.log[i];
-    if (!isEnd(e) || e.k !== look.endKind || !e.p) continue;
-    shitheadCeremony(v, e);
-    return true;
-  }
-  return false;
+/** Dev-Menü: Die Enthüllung der letzten Partie noch einmal zeigen, nur in diesem Browser (lädt mit dem Kino) */
+export function replayCeremony(): void {
+  loadKino();
+  void KP?.then(() => KINO?.replay());
 }
 
 /** Tippt jemand während der Enthüllung auf den Tisch, ist sie vorbei. */

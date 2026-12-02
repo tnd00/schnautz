@@ -506,7 +506,11 @@ function guestMsg(raw: unknown): void {
         return;
       }
       const back = { code: App.code, name: App.name };
+      // Rausgeworfen: kein Fortsetzen (den Merker fürs Neuladen löscht showStartError) und der Code bringt nichts mehr
+      const kicked = r.code === 'seat.kicked';
+      if (kicked) LS.del('guest');
       guestFail(r.text, !keepsInvite(typeof m.msg === 'string' ? m.msg : undefined, r.code));
+      if (kicked) $<HTMLInputElement>('#joincode').value = '';
       // Diese Seite ist älter als der Tisch: neu laden und danach von selbst wieder beitreten
       if (r.code === 'net.update') reloadSoon(newerThanMe(), back);
       return;

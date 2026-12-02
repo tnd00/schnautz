@@ -54,7 +54,10 @@ export function szWhyNot(t: Table, pid: string, move: SzMove): Reject | null {
     return pi === t.dealer ? null : rj('sz.dealerOnly', { p: t.players[t.dealer]?.id ?? '' });
   }
   if (t.phase !== 'play') return phaseReject(t) ?? rj('any.unknown');
-  if (pi !== t.turn) return rj('any.notYourTurn', { p: t.players[t.turn]?.id ?? '' });
+  if (pi !== t.turn) {
+    const now = t.players[t.turn]?.id;
+    return now ? rj('any.notYourTurn', { p: now }) : rj('any.notYourTurn');
+  }
   if (move !== 'knock') return null;
   if (t.knocker) return rj('sz.knocked', { p: t.knocker });
   if (!t.rules.knockFirst && t.turns < activeList(t).length) return rj('sz.knockEarly');

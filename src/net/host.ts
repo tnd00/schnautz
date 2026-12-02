@@ -10,7 +10,7 @@ import { clockFor, hostClock, noteMemo, resetClock } from './clock';
 import { act, soundOk } from '../game/actions';
 import { EMOTE_HOST_WINDOW_MS, REMATCH_ANN_MS, SH_WIN_MS, TOSS_HOST_WINDOW_MS } from '../game/constants';
 import { checkReady, quitPlayer } from '../game/flow';
-import { isOwnLeftSeat, reclaimSeat, seatGuest, syncSeats, takeSeat } from '../game/seats';
+import { banKey, isBanned, isOwnLeftSeat, reclaimSeat, seatGuest, syncSeats, takeSeat } from '../game/seats';
 import { cosmeticOnly, migrate, newState, pIdx, removePlayer } from '../game/state';
 import type { Action, GameKind, LogEntry, State, View } from '../game/types';
 import { fitView, viewFor } from '../game/view';
@@ -360,6 +360,11 @@ function hostHello(conn: DataConnection, st: State, m: Extract<GuestMessage, { t
   }
   // Eigene Gast-ID oder ein Platz, den dieser Gast mit seinem Schlüssel schon hatte
   const ownSeat = !!key && H.keys[pid] === key && pIdx(st, pid) >= 0;
+  // Wer auf dem eigenen Platz sitzt, ist nie gesperrt, auch wenn jemand mit gleichem Namen rausflog
+  if (!ownSeat && isBanned(st, key, name)) {
+    rejectConn(conn, st, pid, rj('seat.kicked'));
+    return;
+  }
   if (!key || ci.pid) return;
   // Eine Platz-ID, die nicht mehr diesem Gast gehört (übernommen oder weg): wie ein frischer Beitritt
   if (!GUEST_ID.test(pid) && !ownSeat) pid = genId('p');
@@ -632,12 +637,26 @@ function logStats(tisch: boolean): void {
     .finally(() => statLoads--);
 }
 
+/** Rausgeworfen: Schlüssel sperren, Gast sofort mit Grund trennen. Platz (kickSeat) und Schlüssel (pruneSeats) gehen. */
+function hostKick(st: State, fresh: LogEntry[]): void {
+  for (const e of fresh) {
+    if (e.k !== 'kick') continue;
+    banKey(st, H.keys[e.to]);
+    const conn = H.conns.get(e.to);
+    // Ohne Eintrag in conns ist das Schließen für hostClosed kein Verbindungsabbruch mehr
+    H.conns.delete(e.to);
+    if (conn) rejectConn(conn, st, e.to, rj('seat.kicked'));
+  }
+}
+
 export function hostCommit(): void {
   const st = H.st;
   if (!st || !H.live) return;
-  pruneSeats(st);
   const fresh = st.log.filter((e) => e.n > H.commitN);
   H.commitN = st.n;
+  // Vor dem Aufräumen der Schlüssel, sonst wäre der des Rausgeworfenen schon weg
+  hostKick(st, fresh);
+  pruneSeats(st);
   logStats(false);
   hostWin(st, fresh);
   // Die Uhr fürs Zeitlimit steht, solange die Animation oder die 4er-Sperre läuft

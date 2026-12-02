@@ -6,17 +6,16 @@
  */
 import { plain, resetSay, say, sayBatch, sentences } from './a11y/say';
 import { App } from './app';
-import { SAY_TEXT } from '../content/texts/a11y';
 import { $, $opt, esc, type Timer } from './dom';
 import { render } from './render/index';
 import type { Cue } from './levels';
 import type { Reject } from '../game/reject';
-import type { LogEntry } from '../game/types';
 import { ctxOfView, rejectText } from '../content/texts';
+import type { LogEntry } from '../game/types';
 import { myMoveNow } from './helpers';
 import { sfx, sfxCalm, type SoundName } from './sound';
 import { dragCancel } from './table/drag';
-import { type BatchState, type Box, levelInBatch, movedEnough, newBatch, toneOf } from './feedback-rules';
+import { type BatchState, type Box, fieldAround, levelInBatch, movedEnough, newBatch, toneOf } from './feedback-rules';
 import {
   type BandGeo,
   type BandIn,
@@ -75,7 +74,7 @@ function emotesBox(): Span | null {
 const emotesTop = (): number => emotesBox()?.top ?? Infinity;
 
 /** Oberkante des eigenen Platzes samt Uhr, die mittig über seinem Rand sitzt. Meldungen bleiben darüber. */
-function meTop(): number | null {
+export function meTop(): number | null {
   const me = shown('#me');
   if (!me) return null;
   const c = shown('#me > .clk.mine');
@@ -256,16 +255,27 @@ function placeMessage(el: HTMLElement, mode: Mode, life: Life, urgent = false): 
     WAIT.push({ el, mode, life, at: Date.now(), kind: 'big' });
     return true;
   }
+  // Ein frischer Grund bleibt stehen (pillTurn), die Pille kommt danach
+  if (el.matches('.fieldlbl') && freshReason($opt('#fly .nopelbl:not(.out)'))) {
+    park(el);
+    return true;
+  }
   showMessage(el, mode, life);
   return true;
 }
 
-function showMessage(el: HTMLElement, mode: Mode, life: Life): void {
+function showMessage(el: HTMLElement, mode: Mode, life: Life, at = Date.now()): void {
   el.style.top = '-999px';
   $('#fly').appendChild(el);
   const own = { life } as { life: Life; t?: Timer };
   LIFE.set(el, own);
   positionMessage(el, mode, true);
+  // Hinweise und Sprüche, die eine große Meldung schneiden, warten auf ihr Ende, auch in der Spielfläche
+  if (el.isConnected && rankOf(el) === 0 && yieldToBig(bigRects(), [pillRect(el)]).length) {
+    el.remove();
+    WAIT.push({ el, mode, life, at, kind: 'big' });
+    return;
+  }
   // Schon beim Setzen verdrängt und geparkt: Die Uhr läuft erst, wenn sie wirklich zu sehen ist
   if (!el.isConnected) return;
   own.t = setTimeout(() => {
@@ -316,16 +326,16 @@ function park(el: HTMLElement): void {
 function flushWait(): void {
   if (!WAIT.length) return;
   const band = !!bandNow();
-  const big = bigInBand();
+  const big = !!$opt('#announce .ann:not(.out)');
   const now = Date.now();
   for (const w of WAIT.splice(0)) {
     if (now - w.at > WAIT_MAX || !atTable()) continue;
     const waits =
       w.kind === 'room'
-        ? parkedWaits({ band, urgentLive: band ? urgentLive() : 0 })
-        : waitsForBig({ band: !!bandFor(w.el), bigLive: big, urgent: false });
+        ? parkedWaits({ band, urgentLive: band ? urgentLive() : 0 }) || !!$opt('#fly .nopelbl:not(.out)')
+        : big;
     if (waits) WAIT.push(w);
-    else showMessage(w.el, w.mode, w.life);
+    else showMessage(w.el, w.mode, w.life, w.at);
   }
 }
 
@@ -373,21 +383,22 @@ function positionMessage(el: HTMLElement, mode: Mode, fresh = false): void {
       }
       fade(old);
     }
-    // Die große Meldung im Band weicht der neuen kleinen und lässt dafür eher ihren Spruch weg. Bliebe nicht einmal
-    // ihr ganzer Titel, schließt sie, wenn gerade ein Grund oder Automatisches kommt (nie die Zeremonie)
+    // Die große Meldung im Band weicht der neuen kleinen und lässt dafür eher ihren Spruch weg (bigYields)
     const ann = $opt('#announce.band');
-    if (ann?.querySelector('.ann:not(.out)') && !placeStage(ann, band) && fresh && rankOf(el) > 0 && !ANN.cur?.cls)
-      skipAnnouncement();
+    if (fresh && rankOf(el) > 0) bigYields();
+    else if (ann?.querySelector('.ann:not(.out)')) placeStage(ann, band);
     return;
   }
   const area = fieldRect() ?? fieldRect(0);
   if (!area) return;
   el.style.removeProperty('--bw');
   el.style.removeProperty('min-width');
+  el.classList.remove('slim');
   el.style.left = `${Math.round(area.left + area.width / 2)}px`;
-  const h = el.offsetHeight;
+  let h = el.offsetHeight;
   const cap = shown('#center .cap');
-  const opps = oppsBottom() ?? area.top;
+  // Etwas Luft zu den Pillen unter den Gegnern
+  const opps = (oppsBottom() ?? area.top) + 3;
   let top = mode === 'cap' && cap ? Math.max(opps, cap.bottom - h) : area.top + Math.max(0, (area.height - h) / 2);
   const taken = [...document.querySelectorAll<HTMLElement>('#fly .mid')]
     .filter((o) => o !== el && !o.classList.contains('out') && o.style.top !== '-999px')
@@ -403,8 +414,30 @@ function positionMessage(el: HTMLElement, mode: Mode, fresh = false): void {
   const ring = shown('#wincd') ?? ringSpot();
   const w = el.offsetWidth;
   const x = area.left + area.width / 2;
-  if (ring && top < ring.bottom + 4 && top + h > ring.top - 4 && x + w / 2 > ring.left - 4 && x - w / 2 < ring.right)
-    el.style.left = `${Math.round(Math.max(area.left + w / 2 + 4, ring.left - 4 - w / 2))}px`;
+  if (ring && top < ring.bottom + 4 && top + h > ring.top - 4 && x + w / 2 > ring.left - 4 && x - w / 2 < ring.right) {
+    const nx = Math.max(area.left + w / 2 + 4, ring.left - 4 - w / 2);
+    el.style.left = `${Math.round(nx)}px`;
+    // Zu breit für den Platz neben dem Ring (langer Grund am kleinen Handy): darüber, dafür etwas kleiner
+    if (nx + w / 2 > ring.left - 3) {
+      el.classList.add('slim');
+      h = el.offsetHeight;
+      el.style.top = `${Math.round(Math.max(opps - 1, Math.min(top, ring.top - 3 - h)))}px`;
+    }
+  }
+  if (fresh && rankOf(el) > 0) bigYields();
+}
+
+/**
+ * Grund und Automatisches liegen über der großen Meldung, sie weicht ihnen aus (src/ui/band.ts): in der Spielfläche
+ * über oder unter sie (fieldAround), im Band neben sie. Bleibt dort nicht einmal ihr ganzer Titel, schließt sie (nie
+ * die Zeremonie).
+ */
+function bigYields(): void {
+  const ann = $opt('#announce');
+  if (!ann?.querySelector('.ann:not(.out)')) return;
+  const band = bandNow();
+  if (!band) placeInField(ann);
+  else if (!placeStage(ann, band) && !ANN.cur?.cls) skipAnnouncement();
 }
 
 /**
@@ -473,7 +506,10 @@ function placeStage(el: HTMLElement, band: { g: BandGeo; left: number; width: nu
     return { room, avail, h, top: stageTop(g, h, room, pills) };
   };
   for (const a of anns) a.style.removeProperty('min-width');
-  const { room, avail, h, top } = lay();
+  const fit = lay();
+  const { room, avail, h } = fit;
+  // Ganz oben im Band reicht die geneigte Ecke (Sticker) sonst bis an die Pillen der Gegner: wenn Platz ist, 2 px tiefer
+  const top = fit.top > g.zone.top + 0.5 ? fit.top : Math.max(fit.top, Math.min(fit.top + 2, room.bottom - h));
   const whole =
     h <= avail + 1 &&
     !anns.some((a) => a.classList.contains('d-t2')) &&
@@ -500,7 +536,8 @@ function placeStage(el: HTMLElement, band: { g: BandGeo; left: number; width: nu
  * große Meldung in der Spielfläche blendet kleine aus, die sie schneidet (fadeUnder).
  */
 function placeInField(el: HTMLElement | null): void {
-  if (!el) return;
+  // Blendet die Meldung gerade aus, bleibt sie, wo sie ist (sonst schrumpft die Ebene auf einen Balken)
+  if (!el?.querySelector('.ann:not(.out)')) return;
   ensureResize();
   const was = el.classList.contains('band') ? 'band' : el.classList.contains('field') ? 'field' : '';
   // Gerade erst eingehängt (annNext), noch nie gesetzt
@@ -533,11 +570,15 @@ function placeInField(el: HTMLElement | null): void {
         });
       }
     };
-    put(f);
+    // Grund und Automatisches in der Spielfläche liegen obenauf, die große Meldung weicht ihnen aus
+    const urgent = [...document.querySelectorAll<HTMLElement>('#fly .mid:not(.band):not(.out)')]
+      .filter((o) => rankOf(o) > 0 && o.style.top !== '-999px')
+      .map(restBox);
+    put(f && fieldAround(f, urgent));
     // Eine neue große Meldung hat Vorrang: Kleine an der Stapelkante, die sie schneidet, blenden aus. Sonst stünde
     // etwa „… wirft eine Bombe ein“ auf ihrem Zeichen. Das gilt auch, wenn sie erst beim nächsten Zeichnen dorthin
     // rückt
-    if (fresh || el.style.top !== top0) fadeUnder(el);
+    if (fresh || el.style.top !== top0) fadeUnder();
   }
   const now = el.classList.contains('band') ? 'band' : el.classList.contains('field') ? 'field' : '';
   for (const a of el.querySelectorAll<HTMLElement>('.ann')) {
@@ -547,27 +588,40 @@ function placeInField(el: HTMLElement | null): void {
 }
 
 /**
- * Kleine Meldungen in der Spielfläche (`cap`), die eine große Meldung in der Ebene `layer` schneidet, blenden aus
- * (src/ui/band.ts, yieldToBig). Beide aus der gesetzten Lage ohne Transform, denn beide springen gerade erst auf. Was
- * über die Ebene hinausragt, schneidet sie ab und zählt nicht.
+ * Hinweise in der Spielfläche (`cap`), die eine große Meldung schneidet, blenden aus (src/ui/band.ts, yieldToBig).
+ * Beide aus der gesetzten Lage ohne Transform, denn beide springen gerade erst auf. Grund und Automatisches bleiben,
+ * ihnen weicht die große Meldung (bigYields).
  */
-function fadeUnder(layer: HTMLElement): void {
-  const box = layer.getBoundingClientRect();
-  const bigs: Rect[] = [...layer.querySelectorAll<HTMLElement>('.ann:not(.out)')].map((a) => ({
-    left: Math.max(box.left, box.left + a.offsetLeft),
-    top: Math.max(box.top, box.top + a.offsetTop),
-    right: Math.min(box.right, box.left + a.offsetLeft + a.offsetWidth),
-    bottom: Math.min(box.bottom, box.top + a.offsetTop + a.offsetHeight),
-  }));
+function fadeUnder(): void {
   const pills = [...document.querySelectorAll<HTMLElement>('#fly .mid:not(.band):not(.out)')].filter(
-    (o) => o.dataset.mode === 'cap' && o.style.top !== '-999px',
+    (o) => o.dataset.mode === 'cap' && o.style.top !== '-999px' && rankOf(o) === 0,
   );
-  // Kleine Meldungen stehen mittig auf ihrer gesetzten Lage (translateX(-50%))
-  const rects = pills.map((o): Rect => {
-    const x = parseFloat(o.style.left) || 0;
-    return { left: x - o.offsetWidth / 2, right: x + o.offsetWidth / 2, ...restBox(o) };
+  for (const i of yieldToBig(bigRects(), pills.map(pillRect))) fade(pills[i]);
+}
+
+/**
+ * Große Meldungen aus der gesetzten Lage ohne Transform, die Ebene schneidet ab. Dazu oben und unten, was ihre
+ * Neigung im Sticker-Look (bis 3 Grad) an den Ecken herausragen lässt.
+ */
+function bigRects(): Rect[] {
+  const layer = $opt('#announce');
+  if (!layer) return [];
+  const box = layer.getBoundingClientRect();
+  return [...layer.querySelectorAll<HTMLElement>('.ann:not(.out)')].map((a) => {
+    const tilt = a.offsetWidth * 0.027;
+    return {
+      left: Math.max(box.left, box.left + a.offsetLeft),
+      top: Math.max(box.top, box.top + a.offsetTop) - tilt,
+      right: Math.min(box.right, box.left + a.offsetLeft + a.offsetWidth),
+      bottom: Math.min(box.bottom, box.top + a.offsetTop + a.offsetHeight) + tilt,
+    };
   });
-  for (const i of yieldToBig(bigs, rects)) fade(pills[i]);
+}
+
+/** Kleine Meldungen stehen mittig auf ihrer gesetzten Lage (translateX(-50%)) */
+function pillRect(o: HTMLElement): Rect {
+  const x = parseFloat(o.style.left) || 0;
+  return { left: x - o.offsetWidth / 2, right: x + o.offsetWidth / 2, ...restBox(o) };
 }
 
 /** Größenwechsel richtet laufende Meldungen neu aus. Erst beim ersten Gebrauch angemeldet, nicht beim Laden. */
@@ -747,64 +801,9 @@ function addTemp(parent: HTMLElement, tag: string, cls: string, text: string, li
   return el;
 }
 
-/**
- * Sprechblase an einem Platz. Sie liegt in der festen Effekt-Ebene, damit der Tischrand sie nicht abschneidet
- * und das nächste Rendern sie nicht löscht. Gegner sitzen oben, ihre Blase hängt deshalb unter dem Platz.
- */
+/** Sprechblase an einem Platz (src/ui/bubble.ts, lädt beim ersten Mal nach) */
 export function chatBubble(pid: string | undefined, text: string): void {
-  const el = panelFor(pid);
-  if (!el || !pid || offGame()) return;
-  for (const old of document.querySelectorAll<HTMLElement>('#fly .bubble')) if (old.dataset.pid === pid) old.remove();
-  const r = el.getBoundingClientRect();
-  const b = document.createElement('div');
-  b.className = 'bubble';
-  b.dataset.pid = pid;
-  b.textContent = text;
-  // Links am Rand gemessen und die Breite festgehalten, sonst bricht sie an ihrer Stelle anders um und ragt aus dem Bild
-  b.style.left = '0px';
-  $('#fly').appendChild(b);
-  // offsetWidth ohne die Skalierung der Einblendung, ein Pixel mehr gegen Rundung
-  const w = b.offsetWidth + 1;
-  b.style.width = `${w}px`;
-  const h = b.offsetHeight;
-  say(SAY_TEXT.chat(App.view?.players.find((p) => p.id === pid)?.name ?? '', text), 'info');
-  const below = el.classList.contains('opp');
-  b.classList.toggle('down', below);
-  // Seitlich im Bild halten, der Zipfel zeigt trotzdem auf den Platz
-  const cx = r.left + r.width / 2;
-  const half = w / 2;
-  const x = Math.min(Math.max(cx, 8 + half), innerWidth - 8 - half);
-  // Reden mehrere gleichzeitig, rückt die neue Blase unter (oder über) die schon sichtbaren
-  // Unter Gegnern auch unter Wert und Eckaufkleber auf der Unterkante, der Zipfel (8,5 px) berührt sie nicht
-  let low = r.bottom;
-  if (below)
-    for (const k of el.querySelectorAll(':scope > .val')) low = Math.max(low, k.getBoundingClientRect().bottom);
-  let top = below ? low + 12 : r.top - 8;
-  let stacked = false;
-  const others = [...document.querySelectorAll<HTMLElement>('#fly .bubble:not(.out)')].filter((o) => o !== b);
-  for (let k = 0; k < others.length; k++) {
-    let moved = false;
-    for (const o of others) {
-      const q = o.getBoundingClientRect();
-      const y0 = below ? top : top - h;
-      if (x - half < q.right + 4 && x - half + w > q.left - 4 && y0 < q.bottom + 4 && y0 + h > q.top - 4) {
-        top = below ? q.bottom + 6 : q.top - 6;
-        moved = stacked = true;
-      }
-    }
-    if (!moved) break;
-  }
-  if (stacked) b.classList.add('stacked');
-  // Im Bild und über dem eigenen Platz samt Uhr bleiben: Ist darunter zu wenig Platz (Tauschrunde, kurze Handys),
-  // rückt sie auf die eigene Kachel statt auf Uhr, Kopf und runde Knöpfe
-  top = below ? Math.min(top, (meTop() ?? innerHeight - 8) - h) : Math.max(top, h + 8);
-  b.style.left = `${Math.round(x)}px`;
-  b.style.top = `${Math.round(top)}px`;
-  b.style.setProperty('--ax', `${Math.round(cx - x)}px`);
-  setTimeout(() => {
-    b.classList.add('out');
-    setTimeout(() => b.remove(), 300);
-  }, 2800);
+  if (!offGame()) void import('./bubble').then((m) => m.chatBubble(pid, text));
 }
 
 /** Name vor dem Satz wie am Tisch üblich: „Lena nimmt 5 Karten“, für einen selbst „Du nimmst 5 Karten“. */
@@ -813,6 +812,10 @@ function labelText(pid: string | undefined, text: string, mineText?: string): st
   const name = !pid ? '' : me ? 'Du' : (App.view?.players.find((p) => p.id === pid)?.name ?? '');
   return `${name} ${me && mineText ? mineText : text}`.trim();
 }
+
+/** Ein Grund zum eigenen Tipp, der noch keine 1,2 s steht, war noch nicht zu lesen */
+const freshReason = (o: HTMLElement | null): boolean =>
+  !!o?.matches('.nopelbl') && Date.now() - Number(o.dataset.at) < 1200;
 
 /** Pillen-Meldungen: immer nur eine, danach 2 s Pause. Was in die Pause fällt, entfällt (User 28.11.2026). */
 export const PILL_GAP_MS = 2000;
@@ -826,7 +829,7 @@ const PILLS = '#fly :is(.fieldlbl, .nopelbl):not(.out)';
 function pillTurn(force: boolean): boolean {
   const busy = Date.now() - PILL.at < PILL_GAP_MS || !!document.querySelector('#fly .fieldlbl:not(.out)');
   if (!force && busy) return false;
-  document.querySelectorAll(PILLS).forEach((o) => o.remove());
+  document.querySelectorAll<HTMLElement>(PILLS).forEach((o) => freshReason(o) || o.remove());
   PILL.at = Date.now();
   return true;
 }
@@ -849,13 +852,12 @@ export function floatLabel(pid: string | undefined, text: string, mineText?: str
 }
 
 /**
- * Gründe früherer Ablehnungen ausblenden (src/ui/band.ts: ein Grund weicht sonst nie). Ein ganz frischer Grund bleibt,
- * er kann zu einem Tipp während des Ablaufs gehören, der gerade erst abgelehnt wurde.
+ * Gründe früherer Ablehnungen ausblenden (src/ui/band.ts: ein Grund weicht sonst nie). Ein frischer Grund bleibt, bis
+ * er zu lesen war: Er kann zu einem Tipp während des Ablaufs gehören, dessen eigener Zug erst danach gemeldet wird.
  */
 function dropReasons(): void {
-  const now = Date.now();
   for (const o of document.querySelectorAll<HTMLElement>('#fly .nopelbl:not(.out)')) {
-    if (now - Number(o.dataset.at ?? 0) < 500) continue;
+    if (freshReason(o)) continue;
     o.classList.add('out');
     setTimeout(() => {
       o.remove();
@@ -875,8 +877,12 @@ function dropLabel(cls: string): void {
 export function fixedLabel(cls: string, text: string, anchor: Element | null, duration = 2400, dy = 10): void {
   if (!anchor || !text || offGame()) return;
   dropLabel(cls);
-  // Ein Grund zum eigenen Tipp kommt immer und ersetzt die Pille, die gerade steht, ohne eine Pause auszulösen
-  if (cls === 'nopelbl') document.querySelectorAll('#fly .fieldlbl:not(.out)').forEach((o) => o.remove());
+  // Ein Grund zum eigenen Tipp kommt immer und ersetzt die Pille, die gerade steht, ohne eine Pause auszulösen.
+  // Automatisches wartet, bis der Grund weg ist
+  if (cls === 'nopelbl')
+    document
+      .querySelectorAll<HTMLElement>('#fly .fieldlbl:not(.out)')
+      .forEach((o) => (rankOf(o) ? park(o) : o.remove()));
   const f = document.createElement('div');
   f.className = cls;
   f.textContent = text;
@@ -1043,6 +1049,8 @@ export function realignFeedback(): void {
   // Der Reihe nach neu setzen, älteste zuerst, damit die Stapel dieselbe Ordnung behalten
   for (const el of live) el.style.top = '-999px';
   live.forEach((el, i) => {
+    // Unterwegs geparkt oder verdrängt (positionMessage im Band)
+    if (!el.isConnected || el.classList.contains('out')) return;
     positionMessage(el, el.dataset.mode as 'cap' | 'center');
     const now = boxOfStyle(el);
     const old = was[i];
@@ -1054,7 +1062,7 @@ export function realignFeedback(): void {
 }
 
 /** Zuletzt angetippte Karten oder Knöpfe je Aktion, damit eine Ablehnung das Richtige wackeln lässt. */
-const TAP = { act: '', sel: [] as string[], at: 0 };
+export const TAP = { act: '', sel: [] as string[], at: 0 };
 
 /** Merkt sich, was zur Aktion gehört (Selektoren, weil das nächste Zeichnen die Elemente ersetzt). */
 export function noteTap(act: string, sel: readonly string[]): void {
@@ -1063,51 +1071,14 @@ export function noteTap(act: string, sel: readonly string[]): void {
   TAP.at = Date.now();
 }
 
-/** Aktionen am Tisch: Ablehnungen dazu erscheinen am Stapel, alles andere als Toast. */
-const TABLE_ACT = /^(sh(?!bet)|dk|cb)[a-z]*$|^(swap|swapAll|pass|knock|keep|take|skip)$/;
-
-/** Ablehnungen, die nie an den Tisch gehören: Plätze und Netz. */
-const isSeatOrNet = (r: Reject): boolean => /^(seat|net)\./.test(r.e);
-
-/** Was soll wackeln? Erst die gemerkten Karten, sonst der Knopf zur Aktion, sonst der eigene Platz. */
-function rejectTargets(act: string | null): HTMLElement[] {
-  if (act && TAP.act === act && Date.now() - TAP.at < 8000) {
-    const els = TAP.sel.map((q) => $opt(q)).filter((x): x is HTMLElement => !!x);
-    if (els.length) return els;
-  }
-  const btn = act ? $opt(`#me [data-act="${act}"], #center [data-act="${act}"]`) : null;
-  if (btn) return [btn];
-  const me = $opt('#me');
-  return me ? [me] : [];
-}
-
 /**
- * Grund am Tisch: Lehnt der Gastgeber einen Zug ab, wackelt die angetippte Karte und der Grund steht klein am
- * Stapel. Lobby, Plätze, Netz und alles in Fenstern bleiben Toasts. `act` ist der Typ der abgelehnten Aktion.
+ * Grund am Tisch (src/ui/reject-show.ts, lädt beim ersten Mal nach). `act` ist der Typ der abgelehnten Aktion.
+ * Gehört die Ablehnung zum abgelegten Geist (Ziehen), fliegt er sofort zurück, statt 2,5 Sekunden zu warten.
  */
 export function showReject(r: Reject, act?: string | null, fallback?: string): void {
-  // Gehört die Ablehnung zum abgelegten Geist (Ziehen), fliegt er gleich zurück, statt 2,5 Sekunden zu warten
   dragCancel('reject', act);
-  const text = rejectText(r, ctxOfView(App.view), fallback);
-  if (!text) return;
-  const v = App.view;
-  const atTable =
-    !!v &&
-    v.phase !== 'lobby' &&
-    document.body.classList.contains('ingame') &&
-    !!act &&
-    TABLE_ACT.test(act) &&
-    !isSeatOrNet(r) &&
-    !$opt('#overlay .modal') &&
-    !$opt('#modal .paper') &&
-    !!$opt('#center');
-  if (!atTable) {
-    toast(text);
-    return;
-  }
-  for (const el of rejectTargets(act ?? null)) shakeEl(el);
-  // Toasts liest der Vorleser schon über #toasts, der Grund am Stapel kommt hierüber
-  say(text, 'mine');
-  sfxCalm('nope', 400, 0.6);
-  fixedLabel('nopelbl', text, $opt('#center .pile') ?? $opt('#center'), 2600, 14);
+  // Fehlt das Stück (offline, neue Version online), kommt der Grund wenigstens als Toast
+  void import('./reject-show')
+    .then((m) => m.showReject(r, act, fallback))
+    .catch(() => toast(rejectText(r, ctxOfView(App.view), fallback)));
 }

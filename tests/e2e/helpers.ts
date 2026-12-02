@@ -151,6 +151,29 @@ export async function hostTable(page: Page, name: string): Promise<string> {
   return code;
 }
 
+/**
+ * Tippt per `tap` und prüft, dass der Grund am Tisch (`#fly .nopelbl`) mit `text` erschien. Gemerkt wird jeder Grund
+ * beim Einfügen, unabhängig davon, wie lange er steht (feedback.ts, pillTurn lässt einen frischen Grund 1,2 s stehen).
+ */
+export async function reasonShown(page: Page, text: string, tap: () => Promise<unknown>): Promise<void> {
+  await page.evaluate(() => {
+    const w = window as unknown as { __why?: string[] };
+    if (w.__why) {
+      w.__why.length = 0;
+      return;
+    }
+    const seen: string[] = (w.__why = []);
+    new MutationObserver((ms) => {
+      for (const m of ms)
+        m.addedNodes.forEach((n) => {
+          if (n instanceof HTMLElement && n.classList.contains('nopelbl')) seen.push(n.textContent ?? '');
+        });
+    }).observe(document.querySelector('#fly') as Node, { childList: true });
+  });
+  await tap();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __why: string[] }).__why)).toContain(text);
+}
+
 /** Mit Code über den Einladungslink beitreten. */
 export async function joinTable(page: Page, code: string, name: string): Promise<void> {
   await page.goto(`${START}#${code}`);

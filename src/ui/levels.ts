@@ -51,8 +51,6 @@ export const SAY = {
   bitoTaunt: 6,
   /** Shithead: Verbrennen ab so vielen Karten ist groß, darunter mittel */
   burnBig: 10,
-  /** Durak: Verlauf „Schöner Fächer.“ ab so vielen Karten */
-  fan: 8,
 } as const;
 
 const SMALL: Cue = { level: 'small' };
@@ -164,6 +162,7 @@ export function cueOf(e: LogEntry, c: LevelCtx): Cue | null {
     // Kommen und Gehen: in der Lobby ein Toast (lobbyPeople), am Tisch klein
     case 'join':
     case 'leave':
+    case 'kick':
     case 'back':
       return lobby || mine || !e.p ? null : SMALL;
     // Wieder da: alle hören es (AFK, 2.9)

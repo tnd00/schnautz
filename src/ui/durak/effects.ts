@@ -100,7 +100,7 @@ export function durakEffect(c: LevelCtx, e0: LogEntry): void {
         tone: 'gold',
         title: `Bito! ${N(e.p, e.name)}${vb(e.p, ' wehrst', ' wehrt')} alles ab.`,
         sub: `${num(e.cnt)} Karten gehen auf den Bito-Stapel.`,
-        sfx: 'deal',
+        sfx: 'bito',
         taunt: taunt('dkBitoSelf', null, e.n),
         ms: 1600,
       });

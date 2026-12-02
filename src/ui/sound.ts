@@ -203,6 +203,10 @@ const SFX = {
     thump(a, t + 0.12, o);
     tone(a, 90, t, 0.55, 'square', 0.045, o);
   },
+  /** Bito, 31 und Blubbern: Ersatz, solange die Aufnahme lädt */
+  bito: (a, t, o) => tone(a, 440, t, 0.12, 'triangle', 0.06, o),
+  thirtyone: (a, t, o) => tone(a, 1047, t, 0.3, 'triangle', 0.07, o),
+  blub: (a, t, o) => tone(a, 300, t, 0.15, 'sine', 0.1, o, 700),
   nope: (a, t, o) => {
     tone(a, 260, t, 0.14, 'square', 0.04, o);
     tone(a, 200, t + 0.13, 0.22, 'square', 0.04, o);
@@ -261,6 +265,11 @@ const SAMPLE_OF: Partial<Record<SoundName, SampleName>> = {
   trombone: 'sad',
   love: 'heart',
   smack: 'bunny',
+  bomb: 'bomb',
+  knock: 'knock',
+  bito: 'bito',
+  blub: 'blub',
+  thirtyone: 'thirtyone',
 };
 
 const NOOP = (): void => undefined;

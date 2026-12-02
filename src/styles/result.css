@@ -32,8 +32,9 @@
   padding: 0;
   font-size: clamp(20px, 5.4vw, 28px);
   line-height: 1.15;
-  text-align: left;
+  text-align: center;
   text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 #overlay .paper.result.rs .lead {
   margin: 0;

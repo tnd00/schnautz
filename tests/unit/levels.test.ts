@@ -46,6 +46,7 @@ function batch(c: LevelCtx): (Level | null)[] {
 const SAMPLES: { [K in LogKind]: Omit<Extract<LogEntry, { k: K }>, 'n'> } = {
   join: { k: 'join', p: 'a' },
   leave: { k: 'leave', p: 'a' },
+  kick: { k: 'kick', p: 'a', to: 'b', out: 'Kalle' },
   quit: { k: 'quit', p: 'a' },
   takeover: { k: 'takeover', p: 'a', from: 'Bodo' },
   tobot: { k: 'tobot', p: 'a' },
@@ -343,7 +344,6 @@ describe('Rückmeldestufen (levels.ts)', () => {
       cbSpyEvery: 2,
       bitoTaunt: 6,
       burnBig: 10,
-      fan: 8,
     });
   });
 });

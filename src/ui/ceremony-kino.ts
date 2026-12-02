@@ -20,16 +20,17 @@ import { rankOf } from '../game/cards';
 import { CB_RESET_AT } from '../game/constants';
 import { reignOf } from '../game/games';
 import type { Card, LogEntry, View } from '../game/types';
+import { szShowPlan } from '../game/schnautz-show';
 import { ffwdInLog } from '../net/pace';
 import { plain, say, sentences } from './a11y/say';
 import { flyG, type FlyGOptions } from './animations';
 import { App } from './app';
-import { ZER, zerSlow } from './ceremony';
+import { shitheadCeremony, ZER, zerSlow } from './ceremony';
 import { focusOpp } from './carousel';
-import { CB_CLIMB_MS, CB_RUN_MS, dkSlowMs, SZ_SINK_MS, ZER_SLOW_FLIGHT_MS } from './ceremony-plan';
+import { CB_CLIMB_MS, CB_RUN_MS, dkSlowMs, planOf, SZ_SINK_MS, ZER_SLOW_FLIGHT_MS } from './ceremony-plan';
 import { $opt, num, reduceMotion } from './dom';
 import { announce, type Announcement, emit, holdForAnnouncements, panelFor, skipAnnouncement } from './feedback';
-import { nameOf } from './helpers';
+import { nameOf, schnautzResult } from './helpers';
 import { prefs } from './prefs';
 import { CBK } from './render/cabo';
 import { SZK } from './render/schnautz';
@@ -351,18 +352,6 @@ export function climb(v: View, gen: number): void {
 /** Was gerade versinkt: Regel für die Kacheln und aufsteigende Blasen, beides räumt `unsink` ab */
 const SINK = { css: null as HTMLStyleElement | null, els: [] as HTMLElement[] };
 
-/** Blubbern: kurze, nach oben gleitende Töne wie aufsteigende Blasen */
-function blub(): void {
-  const ac = audio();
-  if (!ac || App.muted) return;
-  const out = ac.createGain();
-  out.gain.value = prefs().volume;
-  out.connect(ac.destination);
-  const t0 = ac.currentTime + 0.01;
-  [0, 0.13, 0.22, 0.38, 0.47].forEach((d, i) => tone(ac, 260 + i * 70, t0 + d, 0.09, 'sine', 0.12, out, 520 + i * 90));
-  setTimeout(() => out.disconnect(), 1200);
-}
-
 /**
  * Schnautz: Wer in der letzten Runde unterging, versinkt mit 🫧 und „Blub“ (bei Feuer auch mehrere). Die Kachel
  * sinkt und blasst ab und bleibt so bis zum Ende der Zeremonie. Als Regel statt am Element, denn der Tisch zeichnet
@@ -372,7 +361,7 @@ function sink(v: View, ids: string[]): void {
   unsink();
   if (!ids.length) return;
   emit({ level: 'small' }, { text: ZER_TEXT.sink(nameOf(v, ids[0]), ids.length, ids[0] === App.me) });
-  blub();
+  sfx('blub');
   const opp = ids.find((id) => id !== App.me);
   if (opp) focusOpp(opp);
   // translate statt transform, das Karussell setzt die Lage der Kachel per transform. Der eigene Platz sinkt nicht
@@ -414,10 +403,15 @@ export function unsink(): void {
  */
 export function sinkWait(v: View, ids: string[], gen: number): void {
   const ms = ids.length ? SZ_SINK_MS : 0;
-  curtain((SZK.left?.() ?? 0) + ms + 460, (end) => {
+  // Lädt das Schnautz-Kino noch (langsames Netz), wartet der Platzhalter so lange, wie das Aufdecken dauern wird,
+  // und etwas für das Laden, damit das Banner trotzdem vor der Krone steht
+  const r = SZK.left ? null : schnautzResult(v);
+  const est = r ? szShowPlan(r, false).ms + 1500 : 0;
+  const t0 = Date.now();
+  curtain((SZK.left?.() ?? est) + ms + 460, (end) => {
     const go = (): void => {
       if (gen !== ZER.gen) return;
-      const left = SZK.left?.() ?? 0;
+      const left = SZK.left?.() ?? est - (Date.now() - t0);
       if (left > 0) {
         setTimeout(go, Math.min(left, 100));
         return;
@@ -429,4 +423,18 @@ export function sinkWait(v: View, ids: string[], gen: number): void {
     };
     go();
   });
+}
+
+/** Dev-Menü (replayCeremony in src/ui/ceremony.ts): Die Enthüllung der letzten Partie noch einmal zeigen */
+export function replay(): void {
+  const v = App.view;
+  if (!v || v.phase !== 'over' || ZER.on) return;
+  const look = planOf(v.game);
+  if (look.kind === 'none') return;
+  for (let i = v.log.length - 1; i >= 0; i--) {
+    const e = v.log[i];
+    if (e.k !== look.endKind || !e.p) continue;
+    shitheadCeremony(v, e as Parameters<typeof shitheadCeremony>[1]);
+    return;
+  }
 }

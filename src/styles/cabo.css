@@ -406,8 +406,10 @@
   .cbme .actions .btn {
     flex: 1 1 0;
   }
+  /* Mit nur ⚡ sonst ein 28 px schmaler Streifen */
   .cbme .actions .btn.snapb {
     flex: 0 0 auto;
+    min-width: 40px;
   }
 }
 

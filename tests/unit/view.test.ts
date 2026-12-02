@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { act } from '../../src/game/actions';
-import { addPlayer, newState } from '../../src/game/state';
+import { LOG_LIMIT } from '../../src/game/constants';
+import { addLog, addPlayer, newState } from '../../src/game/state';
 import type { GameKind, State } from '../../src/game/types';
-import { fitView, VIEW_MAX_BYTES, viewFor } from '../../src/game/view';
+import { dropLog, fitView, VIEW_MAX_BYTES, viewFor } from '../../src/game/view';
+import { ffwdInLog } from '../../src/net/pace';
 import { botDecide } from '../../src/bots/index';
 import { rngF } from './helpers';
 
@@ -100,5 +102,57 @@ describe('Nachrichtengröße', () => {
     expect(sent).toBeLessThan(PEER_LIMIT);
     // Ohne Verlauf bleibt die Ansicht klein, damit für den Verlauf immer genug Platz ist
     expect(rest).toBeLessThan(6000);
+  });
+});
+
+describe('Vorspulen bleibt im gekürzten Verlauf', () => {
+  /** Laufende Schnautz-Partie, die vorgespult wird, danach `n` Chatzeilen mit Emojis */
+  function spooled(n: number): State {
+    const st = fullTable('schnautz', 8);
+    act(st, 'h', { type: 'start' }, rngF(1));
+    addLog(st, { k: 'ffwd', p: 'h' });
+    for (let i = 0; i < n; i++) act(st, st.players[i % 8].id, { type: 'chat', text: '🎲'.repeat(60) });
+    return st;
+  }
+
+  it('viewFor behält das geltende ffwd vorn, auch wenn der Verlauf es längst abgeschnitten hätte', () => {
+    const st = spooled(120);
+    const v = viewFor(st, 'g-xxxxxxxxx1');
+    expect(v.log[0].k).toBe('ffwd');
+    expect(v.log.at(-1)!.n).toBe(st.n);
+    expect(v.log.length).toBe(91);
+    expect(ffwdInLog(v.log)).toBe(true);
+  });
+
+  it('auch der Verlauf im Spielstand hält das ffwd über LOG_LIMIT hinaus', () => {
+    const st = spooled(200);
+    expect(st.log[0].k).toBe('ffwd');
+    expect(st.log.length).toBe(LOG_LIMIT + 1);
+    expect(ffwdInLog(fitView(viewFor(st, 'g-xxxxxxxxx1')).log)).toBe(true);
+  });
+
+  it('fitView kürzt bis zur Grenze, nur das ffwd kommt dazu', () => {
+    const v = fitView(viewFor(spooled(120), 'h'), 6000);
+    expect(bytes(v)).toBeLessThanOrEqual(6000 + bytes(v.log[0]) + 1);
+    expect(v.log[0].k).toBe('ffwd');
+    expect(ffwdInLog(v.log)).toBe(true);
+  });
+
+  it('ein ffwd aus einer früheren Partie fällt normal heraus', () => {
+    const st = spooled(0);
+    addLog(st, { k: 'lobby' });
+    for (let i = 0; i < 120; i++) act(st, 'h', { type: 'chat', text: 'hallo' });
+    const v = viewFor(st, 'h');
+    expect(v.log.some((e) => e.k === 'ffwd')).toBe(false);
+    expect(v.log.length).toBe(90);
+  });
+
+  it('dropLog streicht an Ort und Stelle und hält das ffwd', () => {
+    const st = spooled(10);
+    const log = st.log;
+    const last = log.at(-1);
+    expect(dropLog(log, log.length - 3)).toBe(log);
+    expect(log.map((e) => e.k)).toEqual(['ffwd', 'chat', 'chat', 'chat']);
+    expect(log.at(-1)).toBe(last);
   });
 });

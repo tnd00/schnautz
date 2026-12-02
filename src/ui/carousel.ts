@@ -93,6 +93,12 @@ function circ(d: number, n: number): number {
 const boxesOf = (el: HTMLElement): HTMLElement[] =>
   [...el.children].filter((x) => x.classList.contains('opp')) as HTMLElement[];
 
+/** Versatz, bei dem `pid` auf kürzestem Weg in der Mitte steht, sonst NaN. */
+function toward(el: HTMLElement, pid: string | null): number {
+  const i = boxesOf(el).findIndex((b) => b.dataset.pid === pid);
+  return i < 0 ? NaN : CAR.shown + circ(i - CAR.shown, CAR.n);
+}
+
 /** Setzt alle Gegner an ihren Platz. `animate`: gleitend, sonst sofort. */
 function place(el: HTMLElement, off: number, animate: boolean): void {
   const boxes = boxesOf(el);
@@ -158,8 +164,8 @@ export function layoutOpps(v: View): void {
   // Bei jedem Zugwechsel zur Person am Zug. Bin ich selbst dran oder wische gerade, bleibt es stehen
   if (actor !== CAR.actor && !CAR.drag && !CAR.wheeling && Date.now() >= CAR.hold) {
     CAR.actor = actor;
-    const i = boxesOf(el).findIndex((b) => b.dataset.pid === actor);
-    if (actor && actor !== App.me && i >= 0) target = CAR.shown + circ(i - CAR.shown, n);
+    const to = toward(el, actor);
+    if (actor !== App.me && to === to) target = to;
   }
   place(el, CAR.shown, false);
   if (target !== CAR.shown) {
@@ -185,9 +191,8 @@ function snapBack(el: HTMLElement): void {
   const v = App.view;
   const actor = v ? actorFor(v) : null;
   CAR.actor = actor;
-  const i = boxesOf(el).findIndex((b) => b.dataset.pid === actor);
-  if (actor && actor !== App.me && i >= 0) snap(el, CAR.shown + circ(i - CAR.shown, CAR.n));
-  else snap(el, Math.round(CAR.shown));
+  const to = toward(el, actor);
+  snap(el, actor !== App.me && to === to ? to : Math.round(CAR.shown));
 }
 
 /** Liegt die Mitte der Kachel außerhalb des sichtbaren Bereichs? */
@@ -202,11 +207,10 @@ export function offscreen(box: Element): boolean {
 export function carouselShow(pid: string): number {
   const el = $('#opps');
   if (!el.classList.contains('car')) return 0;
-  const boxes = boxesOf(el);
-  const i = boxes.findIndex((b) => b.dataset.pid === pid);
-  if (i < 0 || !offscreen(boxes[i])) return 0;
+  const box = boxesOf(el).find((b) => b.dataset.pid === pid);
+  if (!box || !offscreen(box)) return 0;
   CAR.hold = Infinity;
-  snap(el, CAR.shown + circ(i - CAR.shown, CAR.n));
+  snap(el, toward(el, pid));
   return SLIDE_MS;
 }
 
@@ -214,11 +218,9 @@ export function carouselShow(pid: string): number {
 export function focusOpp(pid: string): boolean {
   const el = $('#opps');
   if (!el.classList.contains('car') || CAR.drag || CAR.wheeling) return false;
-  const boxes = boxesOf(el);
-  const i = boxes.findIndex((b) => b.dataset.pid === pid);
-  if (i < 0) return false;
-  const to = CAR.shown + circ(i - CAR.shown, CAR.n);
-  if (Math.abs(to - CAR.shown) < 0.01) return false;
+  const to = toward(el, pid);
+  // Fehlt die Kachel, ist `to` NaN und der Vergleich falsch
+  if (!(Math.abs(to - CAR.shown) >= 0.01)) return false;
   CAR.actor = pid;
   snap(el, to);
   return true;
