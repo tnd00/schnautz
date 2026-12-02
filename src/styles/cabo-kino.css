@@ -123,8 +123,9 @@
   padding: 5px 10px;
   border-radius: 999px;
   background: var(--tb-light);
-  color: var(--tb-ink);
-  box-shadow: 0 0 0 2px var(--tb-ink);
+  /* Weißes Etikett: Tinte, die auch im dunklen Thema dunkel bleibt (--tb-ink wäre dort fast weiß) */
+  color: var(--tb-solid-ink);
+  box-shadow: 0 0 0 2px var(--tb-solid-ink);
   white-space: nowrap;
 }
 /* Schwarzer König: eigene und fremde nebeneinander, je Karte oben und ihr Etikett darunter */
