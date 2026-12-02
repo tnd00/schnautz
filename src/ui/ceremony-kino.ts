@@ -31,10 +31,9 @@ import { CB_CLIMB_MS, CB_RUN_MS, dkSlowMs, planOf, SZ_SINK_MS, ZER_SLOW_FLIGHT_M
 import { $opt, num, reduceMotion } from './dom';
 import { announce, type Announcement, emit, holdForAnnouncements, panelFor, skipAnnouncement } from './feedback';
 import { nameOf, schnautzResult } from './helpers';
-import { prefs } from './prefs';
 import { CBK } from './render/cabo';
 import { SZK } from './render/schnautz';
-import { audio, sfx, tone } from './sound';
+import { sfx } from './sound';
 
 /** Unsichtbarer Platzhalter, solange er dran ist, und die Partie, deren Durak-Zeitlupe schon wartet */
 const CUR = { el: null as HTMLElement | null, held: -1 };
@@ -127,28 +126,6 @@ export function hold(v: View, fresh: readonly LogEntry[]): void {
   const until = Date.now() + ms;
   curtain(ms + 400, (end) => setTimeout(end, Math.max(0, until - Date.now())));
   holdForAnnouncements();
-}
-
-/** Narrenschellen: drei Schüttler aus kleinen, leicht verstimmten Schellen. Gibt eine Funktion zum Abbrechen zurück. */
-export function bells(): () => void {
-  const ac = audio();
-  if (!ac || App.muted) return () => undefined;
-  const out = ac.createGain();
-  out.gain.value = prefs().volume;
-  out.connect(ac.destination);
-  const t0 = ac.currentTime + 0.01;
-  for (let s = 0; s < 3; s++)
-    for (let i = 0; i < 6; i++) {
-      const f = 2100 + ((i * 431 + s * 173) % 1400);
-      const t = t0 + s * 0.34 + i * 0.028;
-      const g = s === 2 ? 0.03 : 0.05;
-      tone(ac, f, t, 0.24, 'triangle', g, out);
-      tone(ac, f * 2.76, t, 0.09, 'sine', g / 3, out);
-    }
-  return () => {
-    out.gain.setTargetAtTime(0, ac.currentTime, 0.02);
-    setTimeout(() => out.disconnect(), 300);
-  };
 }
 
 const SIX = { pid: '', six: 0, landed: -1, el: null as HTMLStyleElement | null };

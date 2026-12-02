@@ -13,6 +13,9 @@ import egg from '../assets/sfx/egg.mp3';
 import emote from '../assets/sfx/emote.mp3';
 import heart from '../assets/sfx/heart.mp3';
 import horn from '../assets/sfx/horn.mp3';
+import jcrown from '../assets/sfx/jcrown.mp3';
+import jshame from '../assets/sfx/jshame.mp3';
+import jwin from '../assets/sfx/jwin.mp3';
 import knock from '../assets/sfx/knock.mp3';
 import msg from '../assets/sfx/msg.mp3';
 import ooh from '../assets/sfx/ooh.mp3';
@@ -39,6 +42,9 @@ export const URLS: Readonly<Record<SampleName, string>> = {
   emote,
   heart,
   horn,
+  jcrown,
+  jshame,
+  jwin,
   knock,
   msg,
   ooh,
@@ -66,6 +72,9 @@ export const GAIN: Readonly<Record<SampleName, number>> = {
   emote: 0.72,
   heart: 0.6,
   horn: 1,
+  jcrown: 0.8,
+  jshame: 0.8,
+  jwin: 0.8,
   knock: 1.1,
   msg: 0.3,
   ooh: 0.9,

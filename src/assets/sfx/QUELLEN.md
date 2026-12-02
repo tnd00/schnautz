@@ -35,3 +35,11 @@ Alle Klänge wurden gekürzt, ausgeblendet, in der Lautstärke angeglichen und a
 ## Musik
 
 `src/assets/music/lobby.mp3` ist mit ElevenLabs erzeugt (Music v2.5, Gratisplan) aus der Beschreibung „Cheeky funky party groove for a casual card game with friends, bouncy slap bass, tight drums, short brass stabs, playful clavinet, upbeat 105 BPM, instrumental“. Die letzten 1,5 Sekunden sind in den Anfang überblendet, damit die Schleife ohne Naht läuft, Lautheit -20 LUFS, Stereo mit 96 kbit/s.
+
+Die Jingles der Zeremonie sind ebenfalls mit ElevenLabs Music v2.5 erzeugt, Stille am Ende entfernt, kurz ausgeblendet, -20 LUFS, Stereo mit 96 kbit/s.
+
+| Datei      | Anlass                                   | Beschreibung                                                                                 |
+| ---------- | ---------------------------------------- | -------------------------------------------------------------------------------------------- |
+| jcrown.mp3 | Krönung bei Schnautz und Cabo            | Short royal funk fanfare for crowning the winner, regal brass over slap bass and clavinet    |
+| jshame.mp3 | Enthüllung bei Shithead und Durak        | Short comedic funk sting for revealing the loser, descending wah-wah brass over a funky bass |
+| jwin.mp3   | Als Erster fertig bei Shithead und Durak | Very short triumphant funk sting, quick slap bass run into a bright brass hit                |

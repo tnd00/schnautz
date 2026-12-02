@@ -263,6 +263,10 @@ const SFX = {
   trombone: (a, t, o) => void trombone(a, t, o),
   /** Krone funkelt */
   crown: (a, t, o) => [1047, 1319, 1568, 2093].forEach((f, i) => tone(a, f, t + i * 0.06, 0.3, 'triangle', 0.05, o)),
+  /** Jingles der Zeremonie (Aufnahmen jshame und jcrown), bis sie geladen sind Posaune und Funkeln */
+  shame: (a, t, o) => void trombone(a, t, o),
+  coronation: (a, t, o) =>
+    [1047, 1319, 1568, 2093].forEach((f, i) => tone(a, f, t + i * 0.06, 0.3, 'triangle', 0.05, o)),
 } satisfies Record<string, Sfx>;
 
 export type SoundName = keyof typeof SFX;
@@ -289,6 +293,9 @@ const SAMPLE_OF: Partial<Record<SoundName, SampleName>> = {
   thirtyone: 'thirtyone',
   burn: 'burn',
   msg: 'msg',
+  win: 'jwin',
+  shame: 'jshame',
+  coronation: 'jcrown',
 };
 
 const NOOP = (): void => undefined;

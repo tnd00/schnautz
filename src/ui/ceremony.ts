@@ -206,8 +206,7 @@ function reveal(v: View, pid: string, gen: number, six: number): void {
   $opt<HTMLElement>('#zer .zer-ring')?.style.setProperty('--zmark', `'${look.mark}'`);
   z.classList.add('reveal');
   track();
-  ZER.stop = look.sfx === 'bells' ? (KINO?.bells() ?? sfx('trombone')) : sfx(look.sfx);
-  if (crown) setTimeout(() => gen === ZER.gen && ZER.on && sfx('win'), 650);
+  ZER.stop = sfx(look.sfx);
   const calm = reduceMotion();
   const ring = $opt('#zer .zer-ring');
   setTimeout(

@@ -22,6 +22,7 @@ export const CHANGELOG: readonly Release[] = [
           'Brennt der Stapel, faucht es richtig. Meldungen kommen mit einem leisen Blubb.',
           'Tomate, Ei, Haufen und Emojis klingen neu, im Soundboard auch Trommelwirbel und Grillen.',
           'Auf der Startseite und in der Lobby läuft jetzt Musik. Am Tisch ist Ruhe, abschalten lässt sie sich im Bogen „Ton“.',
+          'Krönung, Enthüllung des Verlierers und „als Erster fertig“ kommen mit eigenen Jingles.',
         ],
       },
       {
