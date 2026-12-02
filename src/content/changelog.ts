@@ -22,7 +22,7 @@ export const CHANGELOG: readonly Release[] = [
           'Durak meldet den Trumpf, das Weiterschieben und den leeren Stapel hörbar, ebenso einen Gleichstand.',
           'Bei Cabo klingen Ansehen, Schnappen, der Blindtausch und der Sturz auf 50 jeweils eigen.',
           'Du hörst jetzt auch Chatnachrichten, wer kommt oder geht und wenn eine KI einen Platz übernimmt.',
-          'Bereit melden, Menüs und Bögen öffnen und schließen klingen ebenfalls.',
+          'Bereit melden klingt ebenfalls.',
           'In der Lobby wechseln sich zwei Stücke ab, jedes läuft ein paar Durchgänge lang und blendet weich ins nächste.',
           'Jedes Spiel hat am Tisch seine eigene Musik, gespielt von derselben Funk-Band in der Farbe des Spiels.',
           'Krönung, Enthüllung und Platz 1 haben je Spiel einen eigenen Jingle. Er darf ins Ergebnisblatt hinein ausklingen.',

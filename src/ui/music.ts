@@ -16,7 +16,6 @@ import { App } from './app';
 import { ZER } from './ceremony';
 import { $ } from './dom';
 import { prefs } from './prefs';
-import { noteTap } from './dialog';
 import { nextSwitch, where as at } from './playlist';
 import { audio, master, sfx, sfxCount, unlockAudio } from './sound';
 
@@ -263,7 +262,6 @@ document.addEventListener(
     const sw = el.matches('input[type=checkbox], [role=switch]');
     setTimeout(() => {
       if (sfxCount() !== n) return;
-      noteTap();
       sfx(sw ? 'toggle' : 'tap', sw ? 1 : 0.6);
     }, 0);
   },

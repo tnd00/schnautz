@@ -9,7 +9,6 @@ import cabo from '../assets/sfx/cabo.mp3';
 import card from '../assets/sfx/card.mp3';
 import chat from '../assets/sfx/chat.mp3';
 import clap from '../assets/sfx/clap.mp3';
-import close from '../assets/sfx/close.mp3';
 import crick from '../assets/sfx/crick.mp3';
 import crown from '../assets/sfx/crown.mp3';
 import deal from '../assets/sfx/deal.mp3';
@@ -39,7 +38,6 @@ import lift from '../assets/sfx/lift.mp3';
 import msg from '../assets/sfx/msg.mp3';
 import nope from '../assets/sfx/nope.mp3';
 import ooh from '../assets/sfx/ooh.mp3';
-import open from '../assets/sfx/open.mp3';
 import peek from '../assets/sfx/peek.mp3';
 import poo from '../assets/sfx/poo.mp3';
 import ready from '../assets/sfx/ready.mp3';
@@ -74,7 +72,6 @@ export const URLS: Readonly<Record<SampleName, string>> = {
   card,
   chat,
   clap,
-  close,
   crick,
   crown,
   deal,
@@ -104,7 +101,6 @@ export const URLS: Readonly<Record<SampleName, string>> = {
   msg,
   nope,
   ooh,
-  open,
   peek,
   poo,
   ready,
@@ -140,7 +136,6 @@ export const GAIN: Readonly<Record<SampleName, number>> = {
   card: 0.36,
   chat: 0.3,
   clap: 1.1,
-  close: 0.22,
   crick: 0.79,
   crown: 0.8,
   deal: 1.1,
@@ -170,7 +165,6 @@ export const GAIN: Readonly<Record<SampleName, number>> = {
   msg: 0.3,
   nope: 0.4,
   ooh: 1.1,
-  open: 0.25,
   peek: 0.45,
   poo: 1.1,
   ready: 0.4,
