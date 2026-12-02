@@ -8,3 +8,8 @@
   -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
 }
+/* Namensnennung der Klänge direkt unter der Versionszeile (überschreibt overlays.css) */
+#modal .updates .relfoot + .relfoot {
+  margin-top: 0;
+  padding-top: 0;
+}
