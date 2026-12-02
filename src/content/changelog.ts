@@ -26,7 +26,7 @@ export const CHANGELOG: readonly Release[] = [
           'Jeder Tipp auf einen Knopf, Schalter oder eine Karte gibt einen leisen Ton, wenn die Aktion nicht schon selbst klingt.',
           'Krönung, Enthüllung des Durak, „als Erster fertig“ und die Revanche kommen mit eigenen Jingles. Beim Shithead bleibt die Posaune.',
           'Trefferflächen beim Ziehen sind wieder aus, auch wenn du sie früher eingeschaltet hattest.',
-          'Am Handy steht das KI-Zeichen neben Krone oder Haufen wieder mittig, und die beiden wechseln ruhiger. Der Punkt am Regeln-Knopf am Tisch ist kleiner und hat einen gleichmäßigen Rand.',
+          'Am Handy steht das KI-Zeichen neben Krone oder Haufen wieder mittig. Die beiden wechseln jetzt ruhiger. Der Punkt am Regeln-Knopf am Tisch ist kleiner und hat einen gleichmäßigen Rand.',
           'Auf den Spielkarten in der Lobby ist Regeln jetzt weiß und trägt den Punkt, wenn etwas vom Standard abweicht. Gäste sehen Einstellungen grau, öffnen können sie es weiter.',
         ],
       },
