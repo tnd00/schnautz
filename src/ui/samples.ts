@@ -20,7 +20,6 @@ export type SampleName =
   | 'horn'
   | 'jduel'
   | 'jcrown'
-  | 'jshame'
   | 'jwin'
   | 'knock'
   | 'msg'

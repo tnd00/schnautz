@@ -258,9 +258,8 @@ const SFX = {
   slowmo: (a, t, o) => tone(a, 300, t, 1.6, 'sine', 0.06, o, 100),
   /** Traurige Posaune für den Shithead (Ersatz, solange die Aufnahme lädt) */
   trombone: (a, t, o) => void trombone(a, t, o),
-  /** Jingles der Zeremonie (Aufnahmen jcrown und jshame), bis sie laden Funkeln und Posaune */
+  /** Jingle der Krönung (Aufnahme jcrown), bis sie lädt Funkeln */
   coronation: (a, t, o) => [1047, 1319, 1568].forEach((f, i) => tone(a, f, t + i * 0.08, 0.35, 'triangle', 0.05, o)),
-  shame: (a, t, o) => void trombone(a, t, o),
   /** Krone funkelt */
   crown: (a, t, o) => [1047, 1319, 1568, 2093].forEach((f, i) => tone(a, f, t + i * 0.06, 0.3, 'triangle', 0.05, o)),
 } satisfies Record<string, Sfx>;
@@ -288,9 +287,8 @@ const SAMPLE_OF: Partial<Record<SoundName, SampleName>> = {
   blub: 'blub',
   thirtyone: 'thirtyone',
   duel: 'jduel',
-  // Zeremonie: Krönung bei Schnautz und Cabo, Enthüllung bei Durak (Shithead behält die Posaune)
+  // Zeremonie: Krönung bei Schnautz und Cabo, Shithead und Durak behalten die Posaune
   coronation: 'jcrown',
-  shame: 'jshame',
   tap: 'tap',
   burn: 'burn',
   msg: 'msg',
@@ -313,7 +311,7 @@ export function sfx(name: SoundName, vol = 1): () => void {
     const out = master(ac);
     const played = sample ? startSample(ac, sample, out, Math.max(0, vol)) : null;
     if (played) {
-      // Jingles (jcrown, jshame, jwin, jduel): Musik schweigt so lange
+      // Jingles (jcrown, jwin, jduel): Musik schweigt so lange
       if (sample?.[0] === 'j') musicDuck(played.dur);
       return played.stop;
     }

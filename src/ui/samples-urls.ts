@@ -15,7 +15,6 @@ import heart from '../assets/sfx/heart.mp3';
 import horn from '../assets/sfx/horn.mp3';
 import jcrown from '../assets/sfx/jcrown.mp3';
 import jduel from '../assets/sfx/jduel.mp3';
-import jshame from '../assets/sfx/jshame.mp3';
 import jwin from '../assets/sfx/jwin.mp3';
 import knock from '../assets/sfx/knock.mp3';
 import msg from '../assets/sfx/msg.mp3';
@@ -46,7 +45,6 @@ export const URLS: Readonly<Record<SampleName, string>> = {
   horn,
   jcrown,
   jduel,
-  jshame,
   jwin,
   knock,
   msg,
@@ -72,13 +70,12 @@ export const GAIN: Readonly<Record<SampleName, number>> = {
   crick: 0.99,
   crown: 0.8,
   deal: 0.7,
-  egg: 0.99,
+  egg: 0.9,
   emote: 0.72,
   heart: 0.6,
   horn: 1,
   jcrown: 0.8,
   jduel: 0.8,
-  jshame: 0.8,
   jwin: 0.8,
   knock: 1.1,
   msg: 0.3,
@@ -90,5 +87,5 @@ export const GAIN: Readonly<Record<SampleName, number>> = {
   // Tipp-Ton, music.ts spielt ihn mit 0,6: leise, er kommt bei fast jedem Tipp
   tap: 0.3,
   thirtyone: 0.97,
-  tomato: 1.1,
+  tomato: 0.9,
 };

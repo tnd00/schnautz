@@ -12,13 +12,15 @@ export const CHANGELOG: readonly Release[] = [
   {
     v: '2.12.1',
     date: '2026-12-02',
-    title: 'Chat und Uhr',
+    title: 'Chat, Uhr und Klänge',
     groups: [
       {
         h: 'Besser',
         items: [
           'Am Handy zoomt der Chat beim Antippen nicht mehr heran. Das Tippen hakt nicht mehr.',
           'In den letzten 5 Sekunden deines Zugs tickt die Uhr lauter, die Musik macht dann Pause.',
+          'Tomate und Ei klingen wieder wie früher.',
+          'Bei Durak kommt zur Enthüllung jetzt auch die Posaune wie bei Shithead.',
         ],
       },
     ],

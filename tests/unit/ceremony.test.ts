@@ -64,7 +64,7 @@ describe('Drehbuch je Spiel (planOf)', () => {
       return p.kind === 'none' ? null : [p.mark, p.endKind, p.doneKind, p.sfx, p.what];
     };
     expect(look('shithead')).toEqual(['💩', 'shend', 'shdone', 'trombone', 'Shithead']);
-    expect(look('durak')).toEqual(['🤡', 'dkend', 'dkout', 'shame', 'Durak']);
+    expect(look('durak')).toEqual(['🤡', 'dkend', 'dkout', 'trombone', 'Durak']);
     expect(look('cabo')).toEqual(['👑', 'cbend', null, 'coronation', 'Cabo-König']);
     expect(look('schnautz')).toEqual(['👑', 'szend', null, 'coronation', 'Sieger']);
   });
