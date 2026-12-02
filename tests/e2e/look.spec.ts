@@ -201,6 +201,14 @@ test('Design: Tisch in Legacy, Menü und Fenster bleiben Sticker, zurück zu Sti
     const menu = await skin(page, '#menu');
     await page.click('#menu [data-act=menurules]');
     await expect(page.locator('#modal .paper')).toBeVisible();
+    // Maus aus dem Bogen und erst messen, wenn alle endlichen Animationen und Übergänge im Bogen durch sind, sonst
+    // misst es unter Last mitten im Auftritt oder im Hover-Schatten des Elements, das unter dem Zeiger lag
+    await page.mouse.move(0, 0);
+    await page.waitForFunction(() =>
+      (document.querySelector('#modal .paper')?.getAnimations({ subtree: true }) ?? []).every(
+        (a) => a.effect?.getTiming().iterations === Infinity || a.playState === 'finished',
+      ),
+    );
     const rules = await skin(page, '#modal .paper');
     await page.keyboard.press('Escape');
     await expect(page.locator('#modal .paper')).toHaveCount(0);
