@@ -119,8 +119,12 @@ export interface Prefs {
   volume: number;
   /** Ton, wenn ich dran bin. away: nur bei verdecktem Tab oder nach kurzer Ruhe */
   turnTone: 'always' | 'away' | 'off';
-  /** Musik auf Startseite und in der Lobby (src/ui/music.ts) */
+  /** Musik in der Lobby (src/ui/music.ts), auch der Lautsprecher oben in der Lobby */
   music: boolean;
+  /** Leise Musik am Tisch */
+  musicTable: boolean;
+  /** Lautstärke der Musik von 0 bis 1, für Lobby und Tisch gemeinsam */
+  musicVol: number;
 }
 
 /** Standard je Vorliebe, für alle Sticker mit Vinyl. DEFAULT_LOOK in src/ui/look.ts liest den Wert von hier. */
@@ -137,6 +141,8 @@ export const PREFS_DEFAULT: Readonly<Prefs> = {
   volume: 1,
   turnTone: 'away',
   music: true,
+  musicTable: true,
+  musicVol: 1,
 };
 
 /** Genau einer der erlaubten Werte, sonst der Standard */
@@ -152,6 +158,7 @@ export function asPrefs(x: unknown): Prefs {
   const o: Record<string, unknown> = isObj(x) && !Array.isArray(x) ? x : {};
   const d = PREFS_DEFAULT;
   const vol = o.volume;
+  const mv = o.musicVol;
   return {
     look: oneOf(o.look, ['sticker', 'legacy'], d.look),
     deck: oneOf(o.deck, ['vinyl', 'vinyl-dark', 'classic'], d.deck),
@@ -165,6 +172,8 @@ export function asPrefs(x: unknown): Prefs {
     volume: typeof vol === 'number' && Number.isFinite(vol) ? Math.min(1, Math.max(0, vol)) : d.volume,
     turnTone: oneOf(o.turnTone, ['always', 'away', 'off'], d.turnTone),
     music: boolOr(o.music, d.music),
+    musicTable: boolOr(o.musicTable, d.musicTable),
+    musicVol: typeof mv === 'number' && Number.isFinite(mv) ? Math.min(1, Math.max(0, mv)) : d.musicVol,
   };
 }
 

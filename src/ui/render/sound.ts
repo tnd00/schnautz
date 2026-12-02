@@ -9,7 +9,7 @@ import { App } from '../app';
 import { sheetHTML } from '../dialog';
 import { $opt } from '../dom';
 import { prefs, setPref } from '../prefs';
-import { musicSync, setSbVolume, sfx } from '../sound';
+import { musicSync, renderSoundBtn, setSbVolume, sfx } from '../sound';
 import { pick, segRow } from './prefs';
 
 const pct = (v: number): number => Math.round(v * 100);
@@ -21,20 +21,29 @@ function switchRow(act: 'sound' | 'sbtoggle', label: string, sub: string, on: bo
   );
 }
 
+/** Regler in Prozent, für Lautstärke und Musiklautstärke */
+const rangeRow = (pref: 'volume' | 'musicVol', label: string, v: number): string =>
+  `<div class="rrow rtime"><span class="rt">${label}</span>` +
+  `<input type="range" class="range" min="0" max="100" step="10" value="${v}" data-pref="${pref}" ` +
+  `aria-label="${label}" aria-valuetext="${T.volumeText(v)}">` +
+  `<b class="st-num tval">${v} %</b></div>`;
+
+/** Schalter für eine Vorliebe (Musik in der Lobby, Musik am Tisch) */
+const prefSwitch = (pref: 'music' | 'musicTable', label: string, sub: string, on: boolean): string =>
+  `<label class="rrow"><span class="rl"><span class="rt">${label}</span><small>${sub}</small></span>` +
+  `<input type="checkbox" class="switch" data-pref="${pref}"${on ? ' checked' : ''}></label>`;
+
 function bodyHTML(): string {
   const p = prefs();
-  const v = pct(p.volume);
   return (
     `<p class="lead">${T.lead}</p><div class="rlist">` +
     switchRow('sound', T.sound, T.soundSub, !App.muted) +
-    `<div class="rrow rtime"><span class="rt">${T.volume}</span>` +
-    `<input type="range" class="range" min="0" max="100" step="10" value="${v}" data-pref="volume" ` +
-    `aria-label="${T.volume}" aria-valuetext="${T.volumeText(v)}">` +
-    `<b class="st-num tval">${v} %</b></div>` +
+    rangeRow('volume', T.volume, pct(p.volume)) +
     segRow('turnTone', T.turnTone, T.turnToneSub, T.turnToneOpts, p.turnTone) +
     switchRow('sbtoggle', T.sb, T.sbSub, !App.sbOff) +
-    `<label class="rrow"><span class="rl"><span class="rt">${T.music}</span><small>${T.musicSub}</small></span>` +
-    `<input type="checkbox" class="switch" data-pref="music"${p.music ? ' checked' : ''}></label>` +
+    prefSwitch('music', T.music, T.musicSub, p.music) +
+    prefSwitch('musicTable', T.musicTable, T.musicTableSub, p.musicTable) +
+    rangeRow('musicVol', T.musicVol, pct(p.musicVol)) +
     '</div>'
   );
 }
@@ -46,9 +55,11 @@ function wire(paper: HTMLElement): void {
   });
   paper.addEventListener('input', (e) => {
     const t = e.target;
-    if (!(t instanceof HTMLInputElement) || t.dataset.pref !== 'volume') return;
+    const k = t instanceof HTMLInputElement ? t.dataset.pref : '';
+    if (!(t instanceof HTMLInputElement) || (k !== 'volume' && k !== 'musicVol')) return;
     const n = Number(t.value);
-    setPref('volume', n / 100);
+    setPref(k, n / 100);
+    // setSbVolume führt auch die Musik nach (musicSync)
     setSbVolume();
     t.setAttribute('aria-valuetext', T.volumeText(n));
     const out = t.parentElement?.querySelector('.tval');
@@ -59,9 +70,12 @@ function wire(paper: HTMLElement): void {
     const t = e.target;
     if (!(t instanceof HTMLInputElement)) return;
     if (t.dataset.pref === 'volume') void sfx('pop');
-    if (t.dataset.pref === 'music') {
-      setPref('music', t.checked);
+    const k = t.dataset.pref;
+    if (k === 'music' || k === 'musicTable') {
+      setPref(k, t.checked);
       musicSync();
+      // Der Lautsprecher oben in der Lobby zeigt die Lobby-Musik
+      renderSoundBtn();
     }
   });
 }

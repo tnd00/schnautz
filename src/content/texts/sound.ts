@@ -16,6 +16,9 @@ export const SOUND_TEXT = {
   ],
   sb: 'Soundboard der anderen hören',
   sbSub: 'Aus, wenn dir Hupe und Posaune reichen',
-  music: 'Musik',
-  musicSub: 'In der Lobby, am Tisch leiser',
+  music: 'Musik in der Lobby',
+  musicSub: 'Auch der Lautsprecher oben in der Lobby',
+  musicTable: 'Musik am Tisch',
+  musicTableSub: 'Leise unter den Klängen',
+  musicVol: 'Musiklautstärke',
 } as const;

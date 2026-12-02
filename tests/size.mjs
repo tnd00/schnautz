@@ -24,7 +24,8 @@ import { gzipSync } from 'node:zlib';
 // 2.9.1 (28.11.2026): Gegner-Uhr und stilles Nachladen des Spiel-Logs, 182 kB aus der Freigabe bis 185 kB
 // 2.11 (01.12.2026): Schnautz-Rundenende und Stapelhand, 184,4 kB, damit ist die Freigabe von 185 kB ausgeschöpft
 // 2.12 (02.12.2026): Schlüsselnachweis beim Zurückkehren (Audit 13), vom User freigegeben, 185,5 kB
-const LIMITS = { js: 185.5, css: 44, legacy: 4 };
+// 2.12 (02.12.2026): Musik mit eigenen Schaltern, Pausen bei Jingles und Tipp-Töne, vom User freigegeben, 186,5 kB
+const LIMITS = { js: 186.5, css: 44, legacy: 4 };
 
 const args = process.argv.slice(2);
 const clean = args.includes('--clean');

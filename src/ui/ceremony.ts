@@ -36,7 +36,7 @@ import { resetCaboUI } from './cabo/input';
 import { planOf, type Stage, ZER_REVEAL_MS } from './ceremony-plan';
 import { paletteOf, sparkOf } from './look';
 import { prefs } from './prefs';
-import { sfx } from './sound';
+import { musicSync, sfx } from './sound';
 import { taunt } from './taunts';
 
 type EndEntry = Extract<LogEntry, { k: 'shend' | 'dkend' | 'cbend' | 'szend' }>;
@@ -255,6 +255,7 @@ export function stopCeremony(skipped: boolean): void {
   ZER.t = null;
   cancelAnimationFrame(ZER.raf);
   ZER.on = false;
+  musicSync();
   ZER.games = -1;
   releaseLog();
   unhide();

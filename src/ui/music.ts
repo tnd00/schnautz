@@ -1,32 +1,41 @@
 /*
- * Musik in der Lobby und leiser am Tisch: je eine Funk-Schleife (ElevenLabs, src/assets/sfx/QUELLEN.md), beim Wechsel
- * blendet die eine aus und die andere ein. Lädt nach, was laufen soll, entscheidet musicSync in sound.ts. Jedes Stück
- * (rund 0,5 MB) holt erst der erste Wunsch danach, ein Fehlschlag bleibt still und der nächste versucht es neu.
+ * Musik in der Lobby und leiser am Tisch: je eine Funk-Schleife (ElevenLabs, src/assets/sfx/QUELLEN.md). Beide lassen
+ * sich im Bogen „Ton“ einzeln abschalten, die Lautstärke teilen sie. Beim Wechsel blendet die eine aus, die andere
+ * weich ein und macht dort weiter, wo sie aufgehört hat. Während Jingles und Zeremonie schweigt sie (duck, ZER.on).
+ * Lädt nach, musicSync in sound.ts stößt an. Jedes Stück (rund 0,5 MB) holt erst der erste Wunsch danach.
  */
 import lobby from '../assets/music/lobby.mp3';
 import table from '../assets/music/table.mp3';
 import { App } from './app';
+import { ZER } from './ceremony';
 import { $ } from './dom';
 import { prefs } from './prefs';
 import { audio, master } from './sound';
 
 export type Track = 'lobby' | 'table';
 const URL: Record<Track, string> = { lobby, table };
-/** Unter den Klängen, am Tisch noch leiser, damit Sprüche und Tipps durchkommen */
-const VOL: Record<Track, number> = { lobby: 0.35, table: 0.2 };
+/** Unter den Klängen, am Tisch deutlich leiser, damit Sprüche und Tipps durchkommen */
+const VOL: Record<Track, number> = { lobby: 0.35, table: 0.1 };
 
 let want: Track | '' = '';
 const BUF = new Map<Track, Promise<AudioBuffer | null>>();
-let cur: { track: Track; src: AudioBufferSourceNode; g: GainNode } | null = null;
+/** Wo jedes Stück zuletzt stand, damit es nach dem Tisch nicht von vorn beginnt */
+const POS: Record<Track, number> = { lobby: 0, table: 0 };
+let cur: { track: Track; src: AudioBufferSourceNode; g: GainNode; at: number; from: number } | null = null;
+/** Bis wann ein Jingle läuft */
+let duckUntil = 0;
+let duckT: ReturnType<typeof setTimeout> | null = null;
 
 function fadeOut(): void {
   if (!cur) return;
-  const { src, g } = cur;
+  const { track, src, g, at, from } = cur;
   cur = null;
   try {
     const t = g.context.currentTime;
-    g.gain.setTargetAtTime(0, t, 0.25);
-    src.stop(t + 1.5);
+    const len = src.buffer?.duration || 1;
+    POS[track] = (from + t - at) % len;
+    g.gain.setTargetAtTime(0, t, 0.4);
+    src.stop(t + 2.5);
   } catch {
     /* Kontext schon zu */
   }
@@ -47,27 +56,33 @@ function load(ac: AudioContext, track: Track): Promise<AudioBuffer | null> {
   return b;
 }
 
+/** Ziel-Lautstärke jetzt: still während Jingle und Zeremonie, sonst Stück mal Musiklautstärke */
+const level = (t: Track): number => (ZER.on || Date.now() < duckUntil ? 0 : VOL[t] * prefs().musicVol);
+
 /**
- * Musik erst ab Lobby (Tisch eröffnet oder beigetreten), am Tisch leiser ein eigenes Stück, auf der Startseite keine.
- * Dazu Ton an, Musik an und Tab sichtbar. Ausgang ist der Hauptregler, also gilt die Lautstärke mit.
+ * Lobby-Musik erst ab Lobby (Tisch eröffnet oder beigetreten), am Tisch die leise, auf der Startseite keine. Dazu Ton
+ * an, das jeweilige Stück an und Tab sichtbar. Ausgang ist der Hauptregler, also gilt die Lautstärke mit.
  */
 export function sync(): void {
   const ac = audio();
+  const p = prefs();
   const track: Track | '' = document.body.classList.contains('ingame')
-    ? 'table'
-    : $('#scr-lobby').hidden
+    ? p.musicTable
+      ? 'table'
+      : ''
+    : $('#scr-lobby').hidden || !p.music
       ? ''
       : 'lobby';
-  want = ac && !App.muted && prefs().music && !document.hidden ? track : '';
+  want = ac && !App.muted && !document.hidden ? track : '';
   if (!want || !ac) return fadeOut();
-  const out = master(ac);
-  // Läuft schon im selben Kontext: nur wieder hochblenden
+  // Läuft schon im selben Kontext: nur die Lautstärke nachführen (Regler, Jingle vorbei, Zeremonie vorbei)
   if (cur?.track === want && cur.g.context === ac) {
-    cur.g.gain.setTargetAtTime(VOL[want], ac.currentTime, 0.5);
+    cur.g.gain.setTargetAtTime(level(want), ac.currentTime, level(want) ? 0.8 : 0.08);
     return;
   }
   fadeOut();
   const t = want;
+  const out = master(ac);
   void load(ac, t).then((b) => {
     if (!b || want !== t || cur || ac.state !== 'running') return;
     const src = ac.createBufferSource();
@@ -75,10 +90,20 @@ export function sync(): void {
     src.buffer = b;
     src.loop = true;
     g.gain.value = 0;
-    g.gain.setTargetAtTime(VOL[t], ac.currentTime, 0.6);
+    // Weich einblenden, rund drei Sekunden
+    g.gain.setTargetAtTime(level(t), ac.currentTime, 1);
     src.connect(g);
     g.connect(out);
-    src.start();
-    cur = { track: t, src, g };
+    const from = POS[t] % b.duration;
+    src.start(0, from);
+    cur = { track: t, src, g, at: ac.currentTime, from };
   });
+}
+
+/** Ein Jingle läuft `sec` Sekunden: Musik schnell aus, danach weich wieder ein. */
+export function duck(sec: number): void {
+  duckUntil = Math.max(duckUntil, Date.now() + sec * 1000 + 300);
+  sync();
+  if (duckT) clearTimeout(duckT);
+  duckT = setTimeout(sync, duckUntil - Date.now() + 20);
 }

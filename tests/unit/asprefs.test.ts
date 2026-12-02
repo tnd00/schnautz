@@ -18,6 +18,8 @@ const FULL: Prefs = {
   volume: 0.3,
   turnTone: 'always',
   music: false,
+  musicTable: false,
+  musicVol: 0.4,
 };
 
 describe('asPrefs', () => {
@@ -50,6 +52,9 @@ describe('asPrefs', () => {
     expect(asPrefs({ ...FULL, haptic: 0 })).toEqual({ ...FULL, haptic: PREFS_DEFAULT.haptic });
     expect(asPrefs({ ...FULL, turnTone: 'sometimes' })).toEqual({ ...FULL, turnTone: PREFS_DEFAULT.turnTone });
     expect(asPrefs({ ...FULL, music: 'aus' })).toEqual({ ...FULL, music: PREFS_DEFAULT.music });
+    expect(asPrefs({ ...FULL, musicTable: 1 })).toEqual({ ...FULL, musicTable: PREFS_DEFAULT.musicTable });
+    expect(asPrefs({ ...FULL, musicVol: 7 })).toEqual({ ...FULL, musicVol: 1 });
+    expect(asPrefs({ ...FULL, musicVol: 'laut' })).toEqual({ ...FULL, musicVol: PREFS_DEFAULT.musicVol });
   });
 
   it('nimmt die Lautstärke nur als endliche Zahl und kappt sie auf 0 bis 1', () => {

@@ -297,7 +297,11 @@ export function sfx(name: SoundName, vol = 1): () => void {
     const sample = SAMPLE_OF[name];
     const out = master(ac);
     const played = sample ? startSample(ac, sample, out, Math.max(0, vol)) : null;
-    if (played) return played.stop;
+    if (played) {
+      // Jingles (jcrown, jshame, jwin, jduel): Musik schweigt so lange
+      if (sample?.[0] === 'j') void import('./music').then((m) => m.duck(played.dur), NOOP);
+      return played.stop;
+    }
     // Eigener Bus pro Ton, damit er sich sanft abbrechen lässt
     const g = ac.createGain();
     g.gain.value = Math.max(0, vol);
