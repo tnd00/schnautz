@@ -48,10 +48,6 @@
   #table[data-game='schnautz'] .mehead:has(.pill.pre) .tag {
     display: none;
   }
-  /* Wer raus ist, braucht den alten Wert nicht mehr, mit 31 oder Feuer reichte der Kopf sonst bis an die runden Knöpfe */
-  #table[data-game='schnautz'] .mehead:has(> .outt) .pill {
-    display: none;
-  }
   /* Neben Krone oder „schwimmt“ wird der Kopf bei 360 px zu breit, „beste Hand“ sagen Banner und Blatt schon */
   #table[data-game='schnautz'] .mehead:has(> .swim, > .reign) > .tag[data-k='king'] {
     display: none;
