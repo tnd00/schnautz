@@ -209,3 +209,37 @@ export function seatGuest(st: State, pid: string, name: string): SeatResult {
     err: st.phase === 'lobby' ? rj('seat.full') : rj('seat.fullPlaying'),
   };
 }
+
+/** Gast-IDs, wie ids.ts sie erzeugt. Alles andere ist ein Platz, der dem Gast nicht (mehr) gehört. */
+const GUEST_ID = /^p-[0-9a-f]{12}$/;
+
+/** Was ein hello mit dem Platz macht. `fresh` liefert eine neue Gast-ID, `keys` und `alias` hält der Host. */
+export type HelloSeat = { k: 'reject'; r: Reject } | { k: 'own' | 'reclaim' | 'take' | 'new'; pid: string };
+
+/**
+ * Die Entscheidung beim Anmelden, ohne etwas zu ändern: Nur wer den Schlüssel eines Platzes kennt, kommt auf ihn.
+ * Fremde Platz-IDs mit falschem Schlüssel werden abgewiesen, KI-Plätze übernommen, Gesperrte bleiben draußen.
+ */
+export function helloSeat(
+  st: State,
+  keys: Readonly<Record<string, string>>,
+  alias: Readonly<Record<string, string>>,
+  pid: string,
+  key: string,
+  name: string,
+  fresh: () => string,
+): HelloSeat {
+  // Eigene Gast-ID oder ein Platz, den dieser Gast mit seinem Schlüssel schon hatte
+  const ownSeat = !!key && keys[pid] === key && pIdx(st, pid) >= 0;
+  // Wer auf dem eigenen Platz sitzt, ist nie gesperrt, auch wenn jemand mit gleichem Namen rausflog
+  if (!ownSeat && isBanned(st, key, name)) return { k: 'reject', r: rj('seat.kicked') };
+  // Eine Platz-ID, die nicht mehr diesem Gast gehört (übernommen oder weg): wie ein frischer Beitritt
+  if (!GUEST_ID.test(pid) && !ownSeat) pid = fresh();
+  // Umleitungen nur für IDs, die selbst kein Platz sind, sonst landet der echte Besitzer woanders
+  if (alias[pid] && pIdx(st, pid) < 0) pid = alias[pid];
+  const p = st.players[pIdx(st, pid)];
+  // Mit dem eigenen Schlüssel ist es die Person, die gegangen war, sonst eine Übernahme
+  if (p?.bot) return { k: keys[pid] === key || isOwnLeftSeat(p, name) ? 'reclaim' : 'take', pid };
+  if (p && keys[pid] && keys[pid] !== key) return { k: 'reject', r: rj('seat.taken') };
+  return { k: p ? 'own' : 'new', pid };
+}

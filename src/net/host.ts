@@ -10,7 +10,7 @@ import { clockFor, hostClock, noteMemo, resetClock } from './clock';
 import { act, soundOk } from '../game/actions';
 import { EMOTE_HOST_WINDOW_MS, REMATCH_ANN_MS, SH_WIN_MS, TOSS_HOST_WINDOW_MS } from '../game/constants';
 import { checkReady, quitPlayer } from '../game/flow';
-import { banKey, isBanned, isOwnLeftSeat, reclaimSeat, seatGuest, syncSeats, takeSeat } from '../game/seats';
+import { banKey, helloSeat, reclaimSeat, seatGuest, syncSeats, takeSeat } from '../game/seats';
 import { cosmeticOnly, migrate, newState, pIdx, removePlayer } from '../game/state';
 import type { Action, GameKind, LogEntry, State, View } from '../game/types';
 import { fitView, viewFor } from '../game/view';
@@ -36,7 +36,7 @@ import {
 } from './protocol';
 import { ctxOfState, rejectLog } from '../content/texts';
 import { type Reject, rj } from '../game/reject';
-import { allowBurst, newRateBook, rateSound } from './rate';
+import { allowAct, allowBurst, newRateBook, rateSound } from './rate';
 import { FAST } from './pace';
 import { keepSignal, safeClose, safeDestroy } from './signal';
 import { dlog } from '../ui/devlog';
@@ -53,7 +53,6 @@ import {
   type Claim,
 } from './tablock';
 
-const GUEST_ID = /^p-[0-9a-f]{12}$/;
 const HEARTBEAT_MS = 5000;
 const GUEST_TIMEOUT_MS = 16000;
 const LOBBY_DROP_MS = 75000;
@@ -311,10 +310,18 @@ function hostFail(msg: string, destroyDelay = 0): void {
   showStartError(msg);
 }
 
+/** So lange darf eine Verbindung ohne angenommenes hello offen bleiben */
+const HELLO_WAIT_MS = 30_000;
+
 function hostAttach(conn: DataConnection): void {
   conn.on('data', (m) => hostMsg(conn, m));
   conn.on('close', () => hostClosed(conn));
   conn.on('error', () => hostClosed(conn));
+  // Wer nach 30 Sekunden keinen Platz hat (nie oder falsch angemeldet), fliegt raus, sonst stauen sich Verbindungen.
+  // Gäste geben schon nach 15 Sekunden selbst auf, ein echter Beitritt ist also längst durch.
+  setTimeout(() => {
+    if (!info(conn).pid) safeClose(conn);
+  }, HELLO_WAIT_MS);
 }
 
 function hostSend(conn: DataConnection, m: HostMessage): void {
@@ -358,30 +365,16 @@ function hostHello(conn: DataConnection, st: State, m: Extract<GuestMessage, { t
     noteGuestVersion(name, v);
     return;
   }
-  // Eigene Gast-ID oder ein Platz, den dieser Gast mit seinem Schlüssel schon hatte
-  const ownSeat = !!key && H.keys[pid] === key && pIdx(st, pid) >= 0;
-  // Wer auf dem eigenen Platz sitzt, ist nie gesperrt, auch wenn jemand mit gleichem Namen rausflog
-  if (!ownSeat && isBanned(st, key, name)) {
-    rejectConn(conn, st, pid, rj('seat.kicked'));
+  const seat = helloSeat(st, H.keys, H.alias, pid, key, name, () => genId('p'));
+  if (seat.k === 'reject') {
+    rejectConn(conn, st, pid, seat.r);
     return;
   }
   if (!key || ci.pid) return;
-  // Eine Platz-ID, die nicht mehr diesem Gast gehört (übernommen oder weg): wie ein frischer Beitritt
-  if (!GUEST_ID.test(pid) && !ownSeat) pid = genId('p');
-  let takeover = false;
-  // Umleitungen nur für IDs, die selbst kein Platz sind, sonst landet der echte Besitzer woanders
-  if (H.alias[pid] && pIdx(st, pid) < 0) pid = H.alias[pid];
+  pid = seat.pid;
+  if (seat.k === 'reclaim') reclaimSeat(st, pid);
+  else if (seat.k === 'take') takeSeat(st, pid, name);
   let p = st.players[pIdx(st, pid)];
-  if (p?.bot) {
-    // Mit dem eigenen Schlüssel ist es die Person, die gegangen war, sonst eine Übernahme
-    if (H.keys[pid] === key || isOwnLeftSeat(p, name)) reclaimSeat(st, pid);
-    else takeSeat(st, pid, name);
-    takeover = true;
-  }
-  if (p && H.keys[pid] && H.keys[pid] !== key && !takeover) {
-    rejectConn(conn, st, pid, rj('seat.taken'));
-    return;
-  }
   if (!p) {
     // Auch der Platz, auf dem dieselbe Person gerade offline sitzt (neuer Tab oder Browser, gleicher Name)
     const r = seatGuest(st, pid, name);
@@ -443,6 +436,7 @@ function hostMsg(conn: DataConnection, raw: unknown): void {
     case 'act': {
       const a = m.a as Action | undefined;
       const now = Date.now();
+      if (!allowAct(H.rate, id, now)) return;
       // Einfacher Schutz gegen Spam, Reaktionen, Würfe und Klänge prüft gateAct
       if (a?.type === 'chat') {
         if (now - ci.chat < 600) return;

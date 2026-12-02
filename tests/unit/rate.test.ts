@@ -9,7 +9,7 @@ import {
   TOSS_GAP_MS,
   TOSS_HOST_WINDOW_MS,
 } from '../../src/game/constants';
-import { allowBurst, newRateBook, rateSound, tableQuiet } from '../../src/net/rate';
+import { allowAct, allowBurst, newRateBook, rateSound, tableQuiet } from '../../src/net/rate';
 import { burst, resetBurst } from '../../src/ui/burst';
 
 describe('Sperre im Browser', () => {
@@ -81,5 +81,17 @@ describe('Sperren beim Host', () => {
     expect(tableQuiet(b, 6)).toBe(false);
     expect(tableQuiet(b, 4 + 6000)).toBe(true);
     expect(rateSound(b, 'c', 4 + 6000)).toBe('ok');
+  });
+});
+
+describe('Bremse für Züge beim Host', () => {
+  it('lässt 20 Züge pro Sekunde und Platz durch, den 21. nicht, und eine Sekunde später wieder', () => {
+    const book = newRateBook();
+    const t0 = 50_000;
+    for (let i = 0; i < 20; i++) expect(allowAct(book, 'p1', t0 + i * 10)).toBe(true);
+    expect(allowAct(book, 'p1', t0 + 300)).toBe(false);
+    // Andere Plätze sind davon nicht betroffen
+    expect(allowAct(book, 'p2', t0 + 300)).toBe(true);
+    expect(allowAct(book, 'p1', t0 + 1000)).toBe(true);
   });
 });

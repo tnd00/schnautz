@@ -4,8 +4,8 @@ import { botDecide } from '../../src/bots/index';
 import { act } from '../../src/game/actions';
 import { quitPlayer, toBot } from '../../src/game/flow';
 import { finishRound } from '../../src/game/schnautz';
-import { reclaimSeat, seatGuest, startPlan, takeSeat } from '../../src/game/seats';
-import { addPlayer, maxSeats, migrate, newState, pIdx } from '../../src/game/state';
+import { banKey, helloSeat, reclaimSeat, seatGuest, startPlan, takeSeat } from '../../src/game/seats';
+import { addBot, addPlayer, maxSeats, migrate, newState, pIdx } from '../../src/game/state';
 import { GAMES, reignOf, resetRulesFor, setReign } from '../../src/game/games';
 import { DEFAULT_RULES } from '../../src/game/constants';
 import type { Card, State } from '../../src/game/types';
@@ -519,5 +519,44 @@ describe('Kronen je Spiel', () => {
       expect(r.dk).toEqual(g === 'durak' ? DEFAULT_RULES.dk : { transfer: true });
       expect(r.cb).toEqual(g === 'cabo' ? DEFAULT_RULES.cb : { target: 50, snap: true, open: true });
     }
+  });
+});
+
+describe('Anmelden: Platz nur mit passendem Schlüssel', () => {
+  const LENA = 'p-0123456789ab';
+  const KALLE = 'p-ba9876543210';
+  const fresh = () => 'p-ffffffffffff';
+  function table() {
+    const st = newState('h', 'Host');
+    addPlayer(st, LENA, 'Lena');
+    addBot(st, rngF(4));
+    return { st, keys: { [LENA]: 'schluessel-lena' } as Record<string, string> };
+  }
+
+  it('fremde Platz-ID mit falschem Schlüssel wird abgewiesen', () => {
+    const { st, keys } = table();
+    const r = helloSeat(st, keys, {}, LENA, 'geraten', 'Kalle', fresh);
+    expect(r.k === 'reject' && r.r.e).toBe('seat.taken');
+  });
+
+  it('mit eigenem Schlüssel kommt man auf den eigenen Platz', () => {
+    const { st, keys } = table();
+    expect(helloSeat(st, keys, {}, LENA, 'schluessel-lena', 'Lena', fresh)).toEqual({ k: 'own', pid: LENA });
+  });
+
+  it('eine KI-Platz-ID wird übernommen, eine neue Gast-ID bekommt einen neuen Platz', () => {
+    const { st, keys } = table();
+    const bot = st.players.find((p) => p.bot)!;
+    // Die Platz-ID einer KI ist keine Gast-ID: Sie zählt wie ein frischer Beitritt, die KI bleibt, wo sie ist
+    expect(helloSeat(st, keys, {}, bot.id, 'k', 'Kalle', fresh)).toEqual({ k: 'new', pid: 'p-ffffffffffff' });
+    // Über die Umleitung des Hosts landet der Gast auf dem KI-Platz und übernimmt ihn
+    expect(helloSeat(st, keys, { [KALLE]: bot.id }, KALLE, 'k', 'Kalle', fresh)).toEqual({ k: 'take', pid: bot.id });
+  });
+
+  it('wer rausgeworfen wurde, bleibt draußen, auch mit neuer ID', () => {
+    const { st, keys } = table();
+    banKey(st, 'schluessel-kalle');
+    const r = helloSeat(st, keys, {}, KALLE, 'schluessel-kalle', 'Kalle', fresh);
+    expect(r.k === 'reject' && r.r.e).toBe('seat.kicked');
   });
 });

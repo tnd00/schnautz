@@ -38,6 +38,13 @@ export function allowBurst(
   return true;
 }
 
+/**
+ * Bremse für alle Züge eines Platzes: 20 pro Sekunde schafft kein Mensch, ein manipulierter Gast mit einer Schleife
+ * aber schon, und jeder Zug löst beim Host Speichern und Senden an alle aus.
+ */
+export const allowAct = (book: RateBook, pid: string, now: number): boolean =>
+  allowBurst(book, 'act', pid, 1000, now, 20);
+
 /** Platzsperre plus Tischfenster: Ist am Tisch zu viel los, wird der Klang nur noch gezeigt. */
 export function rateSound(book: RateBook, pid: string, now: number): RateVerdict {
   if (!allowBurst(book, 'sound', pid, SOUND_HOST_WINDOW_MS, now)) return 'seat';

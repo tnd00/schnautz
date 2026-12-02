@@ -176,9 +176,15 @@ export function noteHostVersion(v: string | undefined): void {
   if (cmpVersion(v, APP_VERSION) > 0) reloadSoon(newerThanMe());
 }
 
-/** Gastgeber: Ein Gast kommt mit neuerer Version, also sofort nachsehen und neu laden. */
+let guestNewer = false;
+
+/**
+ * Gastgeber: Ein Gast kommt mit neuerer Version, also sofort nachsehen und neu laden. Nur einmal pro Sitzung, sonst
+ * kann ein Gast mit erfundener Version den Gastgeber mit Abfragen und Hinweisen fluten.
+ */
 export function noteGuestVersion(name: string, v: string | undefined): void {
-  if (cmpVersion(v, APP_VERSION) <= 0) return;
+  if (guestNewer || cmpVersion(v, APP_VERSION) <= 0) return;
+  guestNewer = true;
   void check(true).then((found) => {
     if (!found) showUpdate(UPD.guestNewer(name), true);
   });
