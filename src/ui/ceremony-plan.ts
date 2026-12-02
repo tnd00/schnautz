@@ -49,8 +49,8 @@ export interface Stage {
   /** Farben des Konfettis, je Look aus paletteOf (src/ui/look.ts) */
   palette: PaletteName;
   /** Posaune bei Schande, Narrenschellen beim Durak, Fanfare bei Krönung */
-  /** Jingle der Zeremonie (Aufnahmen jshame und jcrown, Ersatz Posaune und Funkeln) */
-  sfx: 'shame' | 'coronation';
+  /** Jingle der Zeremonie (Aufnahmen jshame und jcrown in SAMPLE_OF, bis sie geladen sind Posaune und Funkeln) */
+  sfx: 'trombone' | 'crown';
   /**
    * Spruchtöpfe, `stays` wenn der Cabo-König die Krone verteidigt, `again` ab dem zweiten Titel an diesem Tisch (mit
    * {name} und {n}, ersetzt dann die Zählerzeile)
@@ -123,7 +123,7 @@ export function planOf(game: GameKind): CeremonyPlan {
         what: LOSER_NAME.shithead,
         tone: 'brown',
         palette: 'brown',
-        sfx: 'shame',
+        sfx: 'trombone',
         taunts: { self: 'shLoserSelf', other: 'shLoserOther', again: 'shAgain' },
         count: (v, id) => num(seat(v, id)?.shc),
         leadMs: DONE_LEAD_MS,
@@ -137,7 +137,7 @@ export function planOf(game: GameKind): CeremonyPlan {
         what: LOSER_NAME.durak,
         tone: 'red',
         palette: 'jester',
-        sfx: 'shame',
+        sfx: 'trombone',
         taunts: { self: 'dkLoserSelf', other: 'dkLoserOther', again: 'dkDurakAgain' },
         count: (v, id) => num(seat(v, id)?.dkc),
         // Wer zuletzt rausgeht, steht wie bei Shithead kurz als Fertig-Meldung da
@@ -152,7 +152,7 @@ export function planOf(game: GameKind): CeremonyPlan {
         what: 'Cabo-König',
         tone: 'gold',
         palette: 'gold',
-        sfx: 'coronation',
+        sfx: 'crown',
         taunts: { self: 'cbKingSelf', other: 'cbKingOther', stays: 'cbKingStays', again: 'cbKingAgain' },
         count: (v, id) => num(seat(v, id)?.stats?.cabo?.wins),
         // Ohne Zählshow (Vorspulen) steht vor der Krönung die Rundenmeldung (1600 ms plus Pause)
@@ -168,7 +168,7 @@ export function planOf(game: GameKind): CeremonyPlan {
         tone: 'gold',
         // Die goldene Palette ist unter Sticker Limette, und die gehört Cabo
         palette: 'party',
-        sfx: 'coronation',
+        sfx: 'crown',
         taunts: { self: 'gameWinSelf', other: 'gameLoseSelf' },
         count: (v, id) => num(seat(v, id)?.stats?.schnautz?.wins),
         // Ohne Aufdecken (Vorspulen) steht vor der Krönung das Banner der letzten Runde

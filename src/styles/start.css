@@ -135,9 +135,15 @@ body:not(.ingame) #btn-rules {
   gap: 7px;
   font-weight: 750;
 }
-/* Ton steht nur im Bogen „Ton“ im Menü ⋯, oben gibt es keinen zweiten Schalter (2.9) */
-.top #btn-sound {
+/* Ton steht im Bogen „Ton“ im Menü ⋯. Nur in der Lobby steht oben der Lautsprecher für die Musik, dort fällt Regeln
+   weg, weil die Spielkarten ihn schon haben (User 02.12.2026). Startseite und Tisch bleiben ohne */
+.top #btn-sound,
+body:has(#scr-lobby:not([hidden])) #btn-rules {
   display: none;
+}
+body:has(#scr-lobby:not([hidden])) .top #btn-sound {
+  display: grid;
+  rotate: 1.5deg;
 }
 body:not(.ingame) #btn-menu {
   rotate: -1.5deg;

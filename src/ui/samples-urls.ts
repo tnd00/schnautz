@@ -7,13 +7,13 @@ import burn from '../assets/sfx/burn.mp3';
 import card from '../assets/sfx/card.mp3';
 import clap from '../assets/sfx/clap.mp3';
 import crick from '../assets/sfx/crick.mp3';
-import crown from '../assets/sfx/crown.mp3';
 import deal from '../assets/sfx/deal.mp3';
 import egg from '../assets/sfx/egg.mp3';
 import emote from '../assets/sfx/emote.mp3';
 import heart from '../assets/sfx/heart.mp3';
 import horn from '../assets/sfx/horn.mp3';
 import jcrown from '../assets/sfx/jcrown.mp3';
+import jduel from '../assets/sfx/jduel.mp3';
 import jshame from '../assets/sfx/jshame.mp3';
 import jwin from '../assets/sfx/jwin.mp3';
 import knock from '../assets/sfx/knock.mp3';
@@ -36,13 +36,13 @@ export const URLS: Readonly<Record<SampleName, string>> = {
   card,
   clap,
   crick,
-  crown,
   deal,
   egg,
   emote,
   heart,
   horn,
   jcrown,
+  jduel,
   jshame,
   jwin,
   knock,
@@ -66,13 +66,13 @@ export const GAIN: Readonly<Record<SampleName, number>> = {
   card: 0.38,
   clap: 0.9,
   crick: 0.99,
-  crown: 0.8,
   deal: 0.7,
   egg: 0.99,
   emote: 0.72,
   heart: 0.6,
   horn: 1,
   jcrown: 0.8,
+  jduel: 0.8,
   jshame: 0.8,
   jwin: 0.8,
   knock: 1.1,

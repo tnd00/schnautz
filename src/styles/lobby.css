@@ -276,7 +276,7 @@ body:not(.ingame) #netcode {
   box-shadow: none;
   outline: 2.5px solid var(--st-ink);
 }
-/* Plätze wie der Knopf Einstellungen auf der Spielkarte (.lgc-set): weiße Fläche, feine Kante, weicher Schatten
+/* Plätze wie die weißen Knöpfe auf der Spielkarte (.lgc-b): weiße Fläche, feine Kante, weicher Schatten
  * (User 27.11.2026). Der Stanzrand bleibt als Fläche, damit die Maße gleich bleiben. */
 #scr-lobby .lseat.st {
   background-clip: border-box;
@@ -612,18 +612,19 @@ body:not(.ingame) #netcode {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* Regeln tritt zurück, Einstellungen ist der weiße Hauptknopf der Karte */
-#scr-lobby .lgc-b:not(.lgc-set) {
-  background: rgba(255, 255, 255, 0.42);
-  box-shadow: inset 0 0 0 1.5px rgba(26, 24, 48, 0.12);
-}
-#scr-lobby .lgc-set {
+/* Regeln und (beim Gastgeber) Einstellungen sind weiße Knöpfe, bei Gästen tritt Einstellungen grau zurück, weil sie
+   dort nur lesen (User 02.12.2026) */
+#scr-lobby .lgc-b:not(.lgc-ro) {
   background: var(--st-paper);
   font-weight: 800;
   box-shadow:
     inset 0 0 0 1.5px rgba(26, 24, 48, 0.08),
     0 1px 2px rgba(26, 24, 48, 0.22),
     0 3px 6px -3px rgba(26, 24, 48, 0.3);
+}
+#scr-lobby .lgc-ro {
+  background: rgba(255, 255, 255, 0.42);
+  box-shadow: inset 0 0 0 1.5px rgba(26, 24, 48, 0.12);
 }
 /* Punkt in der Farbe des Spiels mit Tintenring: Hier weicht etwas vom Standard ab */
 #scr-lobby .lgc-dot {

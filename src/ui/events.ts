@@ -54,14 +54,14 @@ import { copyLink, setNet, setWait, shareLink, showScreen, updateTitle } from '.
 import { fitHand, grabRects } from './shithead/hand';
 import { shWhyTap } from './shithead/input';
 import { setSbBlock } from './soundboard';
-import { renderSoundBtn, setSbVolume, sfx, unlockAudio } from './sound';
+import { musicSync, renderSoundBtn, setSbVolume, sfx, unlockAudio } from './sound';
 import { initStart, lastGame, leaveInvite, readName, renderResume, showStartError } from './start';
 import { LS, SS } from './storage';
 import { closePick, openPick, placePick, sendToss, TOSS } from './toss';
 import { dkButton, dkTapHand, dkTapTable } from './durak/input';
 import { cbButton, cbTapMine, cbTapOpp } from './cabo/input';
 import { openDesign } from './look';
-import { openPrefs, openSound, prefs } from './prefs';
+import { openPrefs, openSound, prefs, setPref } from './prefs';
 import { dragCancel } from './table/drag';
 import { dragOn } from './table/index';
 
@@ -217,6 +217,13 @@ function toggleSound(): void {
     unlockAudio();
     sfx('card');
   }
+}
+
+/** Lautsprecher oben in der Lobby: nur die Musik, der ganze Ton steht im Bogen „Ton“ */
+function toggleMusic(): void {
+  setPref('music', !prefs().music);
+  renderSoundBtn();
+  musicSync();
 }
 
 function leaveTable(): void {
@@ -1130,7 +1137,7 @@ export function initEvents(): void {
   $('#modal').addEventListener('click', (e) => {
     if ((e.target as Element).classList.contains('modal')) $('#modal').innerHTML = '';
   });
-  $('#btn-sound').onclick = toggleSound;
+  $('#btn-sound').onclick = toggleMusic;
   $('#btn-board').onclick = () => {
     if (App.view) $('#modal').innerHTML = boardHTML(App.view);
   };

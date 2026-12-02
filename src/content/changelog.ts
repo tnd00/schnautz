@@ -21,8 +21,9 @@ export const CHANGELOG: readonly Release[] = [
           'Neue Klänge für Klopfen, 31, Schwimmen und die Bombe.',
           'Brennt der Stapel, faucht es richtig. Meldungen kommen mit einem leisen Blubb.',
           'Tomate, Ei, Haufen und Emojis klingen neu, im Soundboard auch Trommelwirbel und Grillen.',
-          'Auf der Startseite und in der Lobby läuft jetzt Musik. Am Tisch ist Ruhe, abschalten lässt sie sich im Bogen „Ton“.',
-          'Krönung, Enthüllung des Verlierers und „als Erster fertig“ kommen mit eigenen Jingles.',
+          'Sobald du einen Tisch eröffnest oder beitrittst, läuft Musik, am Tisch leiser ein ruhigeres Stück. Der Lautsprecher oben in der Lobby und der Schalter im Bogen „Ton“ schalten sie aus.',
+          'Krönung, Enthüllung des Verlierers, „als Erster fertig“ und die Revanche kommen mit eigenen Jingles.',
+          'Auf den Spielkarten in der Lobby ist Regeln jetzt weiß und trägt den Punkt, wenn etwas vom Standard abweicht. Gäste sehen Einstellungen grau, öffnen können sie es weiter.',
         ],
       },
       {

@@ -124,7 +124,8 @@ function seatControl(v: View, flip: boolean): string {
 
 /**
  * Ein Spiel als große Karte. Die Fläche wählt beim Gastgeber das Spiel, darunter stehen zwei kleine Knöpfe für
- * Regeln und Einstellungen. Gäste sehen die Fläche ohne Wahl, Einstellungen nur beim gewählten Spiel.
+ * Regeln und Einstellungen. Gäste sehen die Fläche ohne Wahl, Einstellungen nur beim gewählten Spiel und grau, weil
+ * sie dort nur lesen können.
  */
 function gameCard(v: View, g: GameKind, host: boolean, slap: boolean): string {
   const on = v.game === g;
@@ -138,19 +139,18 @@ function gameCard(v: View, g: GameKind, host: boolean, slap: boolean): string {
     ? `<button class="lgc-face" data-act="game" data-g="${g}" aria-pressed="${on}"` +
       `${tooMany ? ` disabled title="${name} geht mit höchstens ${maxSeats(g)} Leuten"` : ''}>${inner}</button>`
     : `<div class="lgc-face">${inner}</div>`;
-  // Weicht etwas vom Standard ab, trägt der Knopf Einstellungen einen Punkt in der Farbe des Spiels
+  // Weicht etwas vom Standard ab, trägt der Knopf Regeln einen Punkt in der Farbe des Spiels (User 02.12.2026)
   const changed = deviations(v.rules, g).length > 0;
-  const btn = (act: string, icon: string, label: string, cls = '', extra = '') =>
+  const btn = (act: string, icon: string, label: string, cls = '', extra = '', dot = false) =>
     `<button class="lgc-b${cls}" data-act="${act}" data-g="${g}" aria-label="${label} für ${name}${extra}">${icon}` +
-    `<span class="lgc-l">${label}</span>${cls && changed ? '<span class="lgc-dot" aria-hidden="true"></span>' : ''}</button>`;
+    `<span class="lgc-l">${label}</span>${dot ? '<span class="lgc-dot" aria-hidden="true"></span>' : ''}</button>`;
   return (
     `<article class="lgc st g-${g} ${TILT[g]}${on ? ' on' : ''}${on && slap ? ' st-stick' : ''}${tooMany ? ' off' : ''}" ` +
     `aria-label="${name}${on ? ', gewählt' : ''}">${face}` +
     (on ? `<span class="lg-check" aria-hidden="true">${ICON_CHECK}</span>` : '') +
-    `<div class="lgc-acts${host || on ? '' : ' one'}">${btn('rulestab', ICON_BOOK, 'Regeln')}` +
-    (host || on
-      ? btn('gsettings', ICON_SLIDERS, 'Einstellungen', ' lgc-set', changed ? ', anders als Standard' : '')
-      : '') +
+    `<div class="lgc-acts${host || on ? '' : ' one'}">` +
+    btn('rulestab', ICON_BOOK, 'Regeln', '', changed ? ', anders als Standard' : '', changed) +
+    (host || on ? btn('gsettings', ICON_SLIDERS, 'Einstellungen', host ? '' : ' lgc-ro') : '') +
     '</div></article>'
   );
 }

@@ -11,7 +11,7 @@ let AC: AudioContext | null = null;
 let MASTER: GainNode | null = null;
 
 /** Der Hauptregler des Kontexts, beim ersten Mal angelegt */
-function master(ac: AudioContext): GainNode {
+export function master(ac: AudioContext): GainNode {
   if (!MASTER || MASTER.context !== ac) {
     MASTER = ac.createGain();
     MASTER.connect(ac.destination);
@@ -89,15 +89,8 @@ if (typeof document !== 'undefined')
     musicSync();
   });
 
-let MUSIC = false;
-/** Musik auf Start und Lobby: Ton an, Musik an, nicht am Tisch, Tab sichtbar. Das Stück lädt erst beim ersten Mal. */
-export function musicSync(): void {
-  const ac = audio();
-  const on = !!ac && !App.muted && prefs().music && !document.hidden && !document.body.classList.contains('ingame');
-  if (!on && !MUSIC) return;
-  MUSIC = true;
-  void import('./music').then((m) => m.sync(ac, on, ac && master(ac)), NOOP);
-}
+/** Musik nach Ansicht, Ton und Vorliebe: entscheidet und spielt src/ui/music.ts (lädt nach, die Stücke erst bei Bedarf) */
+export const musicSync = (): void => void import('./music').then((m) => m.sync(), NOOP);
 
 /** Laufender Audio-Kontext oder null. Solange er nicht läuft, wird nichts eingeplant, sonst plärrt es später auf einmal. */
 export function audio(): AudioContext | null {
@@ -263,10 +256,6 @@ const SFX = {
   trombone: (a, t, o) => void trombone(a, t, o),
   /** Krone funkelt */
   crown: (a, t, o) => [1047, 1319, 1568, 2093].forEach((f, i) => tone(a, f, t + i * 0.06, 0.3, 'triangle', 0.05, o)),
-  /** Jingles der Zeremonie (Aufnahmen jshame und jcrown), bis sie geladen sind Posaune und Funkeln */
-  shame: (a, t, o) => void trombone(a, t, o),
-  coronation: (a, t, o) =>
-    [1047, 1319, 1568, 2093].forEach((f, i) => tone(a, f, t + i * 0.06, 0.3, 'triangle', 0.05, o)),
 } satisfies Record<string, Sfx>;
 
 export type SoundName = keyof typeof SFX;
@@ -280,10 +269,11 @@ const SAMPLE_OF: Partial<Record<SoundName, SampleName>> = {
   splat: 'tomato',
   crack: 'egg',
   plop: 'poo',
-  crown: 'crown',
+  // Zeremonie: Krönung und Enthüllung spielen die Jingles, das Soundboard behält die Posaune (sad)
+  crown: 'jcrown',
   pop: 'emote',
   deal: 'deal',
-  trombone: 'sad',
+  trombone: 'jshame',
   love: 'heart',
   smack: 'bunny',
   bomb: 'bomb',
@@ -291,11 +281,10 @@ const SAMPLE_OF: Partial<Record<SoundName, SampleName>> = {
   bito: 'bito',
   blub: 'blub',
   thirtyone: 'thirtyone',
+  duel: 'jduel',
   burn: 'burn',
   msg: 'msg',
   win: 'jwin',
-  shame: 'jshame',
-  coronation: 'jcrown',
 };
 
 const NOOP = (): void => undefined;
@@ -365,11 +354,7 @@ export function setSbVolume(): void {
 const AWAY_MS = 3000;
 let lastInput = 0;
 if (typeof document !== 'undefined') {
-  const note = (): void => {
-    lastInput = Date.now();
-    // Der erste Tipp irgendwo schaltet den Ton frei, sonst käme die Musik der Startseite erst am Tisch
-    if (!AC) unlockAudio();
-  };
+  const note = (): void => void (lastInput = Date.now());
   document.addEventListener('pointerdown', note, { capture: true, passive: true });
   document.addEventListener('keydown', note, { capture: true, passive: true });
 }
@@ -392,7 +377,8 @@ const ICON_SOUND =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
 
 export function renderSoundBtn(): void {
-  $('#btn-sound').innerHTML = App.muted ? ICON_MUTED : ICON_SOUND;
+  // Oben steht der Knopf nur in der Lobby und schaltet dort die Musik
+  $('#btn-sound').innerHTML = prefs().music ? ICON_SOUND : ICON_MUTED;
   // Die Schalter im Bogen „Ton“, falls er offen ist
   const sw = (act: string, on: boolean) => {
     const el = $opt<HTMLInputElement>(`#modal input[data-act="${act}"]`);
