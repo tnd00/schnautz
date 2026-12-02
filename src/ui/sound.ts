@@ -383,10 +383,11 @@ function turnToneNow(): boolean {
   }
 }
 
-const ICON_MUTED =
-  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m22 9-6 6M16 9l6 6"/></svg>';
-const ICON_SOUND =
-  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
+/** Musiknote für den Knopf oben in der Lobby, durchgestrichen, wenn die Lobby-Musik aus ist */
+const NOTE =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>';
+const ICON_SOUND = NOTE + '</svg>';
+const ICON_MUTED = NOTE + '<path d="m3 3 18 18"/></svg>';
 
 export function renderSoundBtn(): void {
   // Oben steht der Knopf nur in der Lobby und schaltet dort die Musik
