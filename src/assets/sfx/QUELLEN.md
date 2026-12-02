@@ -1,6 +1,6 @@
 # Klänge
 
-Ein Teil der Aufnahmen stammt von freesound.org oder aus Kenneys Paketen „Casino Audio“ (kenney.nl/assets/casino-audio, Version 1.1), „Impact Sounds“ (kenney.nl/assets/impact-sounds, Version 1.0) und „Interface Sounds“ (kenney.nl/assets/interface-sounds, Version 1.0) und steht unter CC0 (gemeinfrei).
+Ein Teil der Aufnahmen stammt von freesound.org oder aus Kenneys Paket „Impact Sounds“ (kenney.nl/assets/impact-sounds, Version 1.0) und steht unter CC0 (gemeinfrei).
 
 Die übrigen sind seit Version 2.12 mit ElevenLabs erzeugt (Sound Effects v3, elevenlabs.io, Gratisplan). Der Gratisplan verlangt Namensnennung, deshalb steht „Klänge von ElevenLabs“ auch auf der Seite Updates im Spiel. Die Beschreibung, aus der jeder Klang erzeugt wurde, steht in der Tabelle.
 
