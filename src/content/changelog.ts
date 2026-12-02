@@ -23,11 +23,13 @@ export const CHANGELOG: readonly Release[] = [
           'Mit fremden Karten schnappen darfst du beim Schnappen auch fremde Karten nehmen und gibst dafür eine eigene ab.',
           'Rufer geschützt heißt, nach dem Ruf tauscht und schnappt niemand mehr mit der Person, die gerufen hat.',
           'Kamikaze lässt sich jetzt ausschalten.',
+          'Scrollt die Gegnerleiste oben, steht darin auch eine Kachel „Du“. Sie zeigt, wann du dran oder als Nächstes dran bist.',
         ],
       },
       {
         h: 'Besser',
         items: [
+          'Die Gegnerleiste bleibt nach dem Wischen stehen, wo du sie loslässt. Erst wenn jemand Neues dran ist, fährt sie weiter.',
           'Gehst du in einen anderen Tab oder raus aus dem Browser, hören Musik und Klänge auf und kommen beim Zurückkommen wieder. Am PC reicht schon ein anderes Fenster davor.',
         ],
       },

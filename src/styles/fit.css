@@ -788,7 +788,7 @@ body.ingame .toast {
   user-select: none;
   -webkit-user-select: none;
 }
-.opps.car .opp {
+.opps.car :is(.opp, .oppme) {
   position: absolute;
   left: 0;
   min-width: 0;
@@ -798,6 +798,28 @@ body.ingame .toast {
     transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1),
     border-color 0.2s,
     background 0.2s;
+}
+
+/* Eigene Kachel „Du“ (src/ui/table/opponents.ts), nur im Karussell, ohne Fläche und gestrichelt, also kein Gegner */
+.opps:not(.car) > .oppme {
+  display: none;
+}
+.oppme {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 2px dashed color-mix(in srgb, var(--tb-text) 45%, transparent);
+  border-radius: var(--tb-seat-radius);
+  color: var(--tb-text);
+  font-size: 12px;
+  font-weight: 700;
+}
+.oppme b {
+  font-size: 16px;
+}
+.oppme[data-st='turn'] {
+  border: 2px solid var(--tb-accent);
 }
 
 @media (max-width: 960px) {

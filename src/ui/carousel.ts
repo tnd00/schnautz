@@ -1,8 +1,9 @@
 /*
  * Gegner-Karussell: Gibt es mehr Gegner, als nebeneinander passen, stehen drei (am Desktop fünf) in der Mitte
  * und die nächsten schauen links und rechts angeschnitten hervor. Es dreht endlos im Uhrzeigersinn, ohne
- * Scrollbalken. Wer dran ist, rückt von selbst in die Mitte. Wischen geht jederzeit, beim Loslassen
- * schnappt es zurück zur Person am Zug.
+ * Scrollbalken. Wer neu dran ist, rückt von selbst in die Mitte. Wischen geht jederzeit, beim Loslassen bleibt es dort
+ * stehen (User 02.12.2026), erst der nächste Zugwechsel holt die Person am Zug. Die eigene Kachel „Du“ (.oppme) steht
+ * mit im Kreis, bin ich dran, steht sie in der Mitte.
  * Jeder Gegner steht genau einmal im DOM, damit Flugkarten, Sprechblasen und Tests ihn weiter finden.
  */
 import { szResult, unreachable } from '../game/games';
@@ -91,11 +92,11 @@ function circ(d: number, n: number): number {
 }
 
 const boxesOf = (el: HTMLElement): HTMLElement[] =>
-  [...el.children].filter((x) => x.classList.contains('opp')) as HTMLElement[];
+  [...el.children].filter((x) => x.matches('.opp, .oppme')) as HTMLElement[];
 
-/** Versatz, bei dem `pid` auf kürzestem Weg in der Mitte steht, sonst NaN. */
+/** Versatz, bei dem `pid` auf kürzestem Weg in der Mitte steht, sonst NaN. Für mich die Kachel „Du“. */
 function toward(el: HTMLElement, pid: string | null): number {
-  const i = boxesOf(el).findIndex((b) => b.dataset.pid === pid);
+  const i = boxesOf(el).findIndex((b) => (pid === App.me ? b.matches('.oppme') : b.dataset.pid === pid));
   return i < 0 ? NaN : CAR.shown + circ(i - CAR.shown, CAR.n);
 }
 
@@ -128,8 +129,10 @@ function place(el: HTMLElement, off: number, animate: boolean): void {
     b.style.transform = `translateX(${(x0 + s * CAR.step).toFixed(1)}px)`;
     b.style.visibility = Math.abs(s) < reach + 0.5 ? '' : 'hidden';
     b.dataset.slot = String(s);
-    h = Math.max(h, b.offsetHeight);
+    if (b.matches('.opp')) h = Math.max(h, b.offsetHeight);
   });
+  // Die Kachel „Du“ ist so hoch wie die Gegner, bestimmt die Höhe aber nicht mit
+  boxes.forEach((b) => b.matches('.oppme') && (b.style.height = `${h}px`));
   el.style.height = `${Math.ceil(h + pt + pb)}px`;
 }
 
@@ -137,7 +140,7 @@ function clear(el: HTMLElement): void {
   el.classList.remove('car');
   el.style.removeProperty('height');
   boxesOf(el).forEach((b) => {
-    ['transition', 'width', 'top', 'transform', 'visibility'].forEach((k) => b.style.removeProperty(k));
+    ['transition', 'width', 'top', 'transform', 'visibility', 'height'].forEach((k) => b.style.removeProperty(k));
     delete b.dataset.slot;
   });
 }
@@ -146,8 +149,9 @@ function clear(el: HTMLElement): void {
 export function layoutOpps(v: View): void {
   const el = $('#opps');
   const n = boxesOf(el).length;
-  // In der Tauschrunde am Handy stehen alle als Kacheln da, wenn sie groß genug werden (layoutSwapOpps)
-  const on = n > visible() && !el.dataset.grid;
+  // In der Tauschrunde am Handy stehen alle als Kacheln da, wenn sie groß genug werden (layoutSwapOpps). Die eigene
+  // Kachel zählt dafür nicht mit
+  const on = el.querySelectorAll(':scope > .opp').length > visible() && !el.dataset.grid;
   if (!on) {
     clear(el);
     CAR.n = n;
@@ -161,11 +165,11 @@ export function layoutOpps(v: View): void {
   CAR.n = n;
   const actor = actorFor(v);
   let target = CAR.shown;
-  // Bei jedem Zugwechsel zur Person am Zug. Bin ich selbst dran oder wische gerade, bleibt es stehen
+  // Bei jedem Zugwechsel zur Person am Zug, bin ich dran, zur Kachel „Du“. Wische ich gerade, bleibt es stehen
   if (actor !== CAR.actor && !CAR.drag && !CAR.wheeling && Date.now() >= CAR.hold) {
     CAR.actor = actor;
     const to = toward(el, actor);
-    if (actor !== App.me && to === to) target = to;
+    if (to === to) target = to;
   }
   place(el, CAR.shown, false);
   if (target !== CAR.shown) {
@@ -186,13 +190,16 @@ function snap(el: HTMLElement, to: number): void {
   place(el, to, true);
 }
 
-/** Loslassen: sofort zurück zur Person, die gerade dran ist. Bin ich selbst dran, zum nächsten Gegner. */
+/** Loslassen nach dem Wischen: auf die nächste ganze Kachel einrasten und dort bleiben. */
+const rest = (el: HTMLElement): void => snap(el, Math.round(CAR.shown));
+
+/** Zurück zur Person, die gerade dran ist (nach einem festgehaltenen Wurf). */
 function snapBack(el: HTMLElement): void {
   const v = App.view;
   const actor = v ? actorFor(v) : null;
   CAR.actor = actor;
   const to = toward(el, actor);
-  snap(el, actor !== App.me && to === to ? to : Math.round(CAR.shown));
+  snap(el, to === to ? to : Math.round(CAR.shown));
 }
 
 /** Liegt die Mitte der Kachel außerhalb des sichtbaren Bereichs? */
@@ -280,7 +287,7 @@ export function initCarousel(onTap?: (pid: string) => void, onAct?: (el: HTMLEle
     if (!d || d.id !== e.pointerId) return;
     CAR.drag = null;
     if (d.moved) {
-      snapBack(el);
+      rest(el);
       return;
     }
     // Mit Festhalten erreicht der Klick die Kachel nicht immer, deshalb hier selbst nachsehen
@@ -315,7 +322,7 @@ export function initCarousel(onTap?: (pid: string) => void, onAct?: (el: HTMLEle
       // Das Trackpad meldet kein Loslassen, nur Bewegung samt Nachschwingen. Erst wenn eine Weile nichts kommt, zurück
       CAR.wheelT = window.setTimeout(() => {
         CAR.wheeling = false;
-        snapBack(el);
+        rest(el);
       }, WHEEL_IDLE_MS);
     },
     { passive: false },

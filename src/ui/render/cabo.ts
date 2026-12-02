@@ -454,7 +454,8 @@ function cbCenter(v: View): CenterModel | null {
   } else if (C.power) {
     // Die Karte liegt schon auf der Ablage, hier steht nur, was sie gerade erlaubt
     hold = emptySlot(CB_POWER[C.power.kind].sign, undefined, ' cbpow');
-    if (C.power.by === App.me) holdCnt = CB_POWER[C.power.kind].name;
+    // Nach dem Ansehen mit dem König liegen beide Karten groß darüber, die Knöpfe sagen den Rest
+    if (C.power.by === App.me && !C.power.look) holdCnt = CB_POWER[C.power.kind].name;
   }
   let cap = `Runde ${num(v.round)} · bis ${num(v.rules.cb?.target ?? 100)} Punkte`;
   if (C.cabo && play) {

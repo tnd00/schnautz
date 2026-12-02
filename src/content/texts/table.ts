@@ -27,6 +27,8 @@ const handWord = (n: number): string => (n === 1 ? 'Handkarte' : 'Handkarten');
 export const TABLE = {
   /** Liste der Gegnerkacheln */
   opps: 'Leute am Tisch',
+  /** Eigene Kachel im Gegner-Karussell (User 02.12.2026): wer ich bin und ob ich dran oder als Nächstes dran bin */
+  meTile: { me: 'Du', turn: 'dran', next: 'als Nächstes' },
   /** Knopfleiste am eigenen Platz */
   bar: 'Aktionen',
   /** Rücken ohne eigenen Namen, aber antippbar */

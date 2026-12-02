@@ -7,5 +7,5 @@ export const CB_POWER = {
   peek: { sign: '👁️', name: 'Ansehen' },
   spy: { sign: '🔍', name: 'Spionieren' },
   swap: { sign: '🔀', name: 'Blindtausch' },
-  king: { sign: '👀', name: 'Königstausch' },
+  king: { sign: '👑', name: 'Königstausch' },
 } as const;
