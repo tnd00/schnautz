@@ -39,7 +39,8 @@ export function playDevFx(e: Pick<DevEntry, 'fx' | 's' | 'to'>): void {
       replayCeremony();
       return;
     case 'sfx':
-      if (SOUND_NAMES.includes(e.s as SoundName)) sfx(e.s as SoundName);
+      // Auch Aufnahmen ohne erzeugten Ersatz; unbekannte Namen bleiben in sfx() still
+      if (SOUND_NAMES.includes(e.s as SoundName) || /^[a-z_]{2,16}$/.test(e.s ?? '')) sfx(e.s as SoundName);
       return;
   }
 }

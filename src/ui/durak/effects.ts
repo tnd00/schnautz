@@ -83,7 +83,7 @@ export function durakEffect(c: LevelCtx, e0: LogEntry): void {
         pid: e.p,
         text: `nimmt ${cards(n)}`,
         mine: `nimmst ${cards(n)}`,
-        sfx: mine ? 'lose' : 'take',
+        sfx: 'take',
         taunt: mine
           ? taunt('dkBigPickupSelf', { n }, e.n)
           : taunt('dkBigPickupOther', { name: nameOf(v, e.p, e.name), n }, e.n),
@@ -129,7 +129,9 @@ export function durakEffect(c: LevelCtx, e0: LogEntry): void {
         taunt: taunt('dkWinSelf', null, e.n),
         ms: toEnd ? ZER_SHDONE_MS : mine ? 2200 : 1600,
       });
-      if (mine && solo) setTimeout(() => sfx('win'), 200);
+      // Allein als Erster raus: eigener Jingle; sonst ein kurzes Fertig (nicht beim Letzten, da folgt die Zeremonie)
+      if (mine && solo) setTimeout(() => sfx('jwin_dk'), 200);
+      else if (!toEnd) setTimeout(() => sfx('done'), 200);
       return;
     }
     case 'dkend':

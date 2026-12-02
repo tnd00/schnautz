@@ -2,9 +2,10 @@
 import { App } from './app';
 import { $, $opt } from './dom';
 import { loadSamples, startSample, type SampleName } from './samples';
-import { trombone } from './soundboard';
 import { dlog } from './devlog';
 import { prefs } from './prefs';
+// Auch für die Aufteilung der Stücke wichtig: ohne diesen Import lädt die Startseite 103 kB (gamesettings) vorab mit
+import { trombone } from './soundboard';
 
 let AC: AudioContext | null = null;
 /** Hauptregler zwischen allen Klängen und dem Ausgang: Lautstärke aus den Vorlieben, stumm auf null */
@@ -211,11 +212,6 @@ const SFX = {
     thump(a, t, o);
     thump(a, t + 0.17, o);
   },
-  win: (a, t, o) => [523, 659, 784, 1047].forEach((f, i) => tone(a, f, t + i * 0.1, 0.35, 'triangle', 0.08, o)),
-  lose: (a, t, o) => {
-    tone(a, 392, t, 0.3, 'triangle', 0.07, o);
-    tone(a, 311, t + 0.16, 0.45, 'triangle', 0.07, o);
-  },
   /** Leiser Tipp auf Knöpfe und Schalter (music.ts), Ersatz bis die Aufnahme lädt */
   tap: (a, t, o) => tone(a, 1150, t, 0.05, 'sine', 0.05, o, 800),
   pop: (a, t, o) => {
@@ -268,12 +264,11 @@ const SFX = {
     tone(a, 392, t + 0.05, 0.22, 'sawtooth', 0.05, o);
     tone(a, 523, t + 0.25, 0.4, 'sawtooth', 0.05, o);
   },
+  /** Verlierer-Jingles bei Shithead und Durak: bis die Aufnahme lädt, die erzeugte Posaune */
+  jlose_sh: (a, t, o) => void trombone(a, t, o),
+  jlose_dk: (a, t, o) => void trombone(a, t, o),
   /** Zeitlupe: tiefer, fallender Ton */
   slowmo: (a, t, o) => tone(a, 300, t, 1.6, 'sine', 0.06, o, 100),
-  /** Traurige Posaune für den Shithead (Ersatz, solange die Aufnahme lädt) */
-  trombone: (a, t, o) => void trombone(a, t, o),
-  /** Jingle der Krönung (Aufnahme jcrown), bis sie lädt Funkeln */
-  coronation: (a, t, o) => [1047, 1319, 1568].forEach((f, i) => tone(a, f, t + i * 0.08, 0.35, 'triangle', 0.05, o)),
   /** Krone funkelt */
   crown: (a, t, o) => [1047, 1319, 1568, 2093].forEach((f, i) => tone(a, f, t + i * 0.06, 0.3, 'triangle', 0.05, o)),
 } satisfies Record<string, Sfx>;
@@ -293,7 +288,6 @@ const SAMPLE_OF: Partial<Record<SoundName, SampleName>> = {
   crown: 'crown',
   pop: 'emote',
   deal: 'deal',
-  trombone: 'sad',
   love: 'heart',
   smack: 'bunny',
   bomb: 'bomb',
@@ -302,12 +296,13 @@ const SAMPLE_OF: Partial<Record<SoundName, SampleName>> = {
   blub: 'blub',
   thirtyone: 'thirtyone',
   duel: 'jduel',
-  // Zeremonie: Krönung bei Schnautz und Cabo, Shithead und Durak behalten die Posaune
-  coronation: 'jcrown',
   tap: 'tap',
   burn: 'burn',
   msg: 'msg',
-  win: 'jwin',
+  turn: 'turn',
+  nope: 'nope',
+  jlose_sh: 'jlose_sh',
+  jlose_dk: 'jlose_dk',
   slowmo: 'slowmo',
   tick: 'tick',
   timeout: 'timeout',
@@ -330,7 +325,7 @@ export function sfx(name: SoundName, vol = 1): () => void {
     const out = master(ac);
     const played = sample ? startSample(ac, sample, out, Math.max(0, vol)) : null;
     if (played) {
-      // Jingles (jcrown, jwin, jduel): Musik schweigt so lange
+      // Jingles (jstart, jround_*, jwin_*, jlose_*, jduel, jtie): Musik schweigt so lange
       if (sample?.[0] === 'j') musicDuck(played.dur);
       return played.stop;
     }

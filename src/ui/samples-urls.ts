@@ -5,6 +5,7 @@ import bomb from '../assets/sfx/bomb.mp3';
 import bot from '../assets/sfx/bot.mp3';
 import bunny from '../assets/sfx/bunny.mp3';
 import burn from '../assets/sfx/burn.mp3';
+import cabo from '../assets/sfx/cabo.mp3';
 import card from '../assets/sfx/card.mp3';
 import chat from '../assets/sfx/chat.mp3';
 import clap from '../assets/sfx/clap.mp3';
@@ -13,6 +14,7 @@ import crick from '../assets/sfx/crick.mp3';
 import crown from '../assets/sfx/crown.mp3';
 import deal from '../assets/sfx/deal.mp3';
 import deckempty from '../assets/sfx/deckempty.mp3';
+import done from '../assets/sfx/done.mp3';
 import draw from '../assets/sfx/draw.mp3';
 import egg from '../assets/sfx/egg.mp3';
 import emote from '../assets/sfx/emote.mp3';
@@ -20,17 +22,22 @@ import fire from '../assets/sfx/fire.mp3';
 import flip from '../assets/sfx/flip.mp3';
 import heart from '../assets/sfx/heart.mp3';
 import horn from '../assets/sfx/horn.mp3';
-import jcrown from '../assets/sfx/jcrown.mp3';
 import jduel from '../assets/sfx/jduel.mp3';
+import jlose_dk from '../assets/sfx/jlose_dk.mp3';
+import jlose_sh from '../assets/sfx/jlose_sh.mp3';
 import jround_l from '../assets/sfx/jround_l.mp3';
 import jround_w from '../assets/sfx/jround_w.mp3';
 import jstart from '../assets/sfx/jstart.mp3';
 import jtie from '../assets/sfx/jtie.mp3';
-import jwin from '../assets/sfx/jwin.mp3';
+import jwin_cb from '../assets/sfx/jwin_cb.mp3';
+import jwin_dk from '../assets/sfx/jwin_dk.mp3';
+import jwin_sh from '../assets/sfx/jwin_sh.mp3';
+import jwin_sz from '../assets/sfx/jwin_sz.mp3';
 import knock from '../assets/sfx/knock.mp3';
 import leave from '../assets/sfx/leave.mp3';
 import lift from '../assets/sfx/lift.mp3';
 import msg from '../assets/sfx/msg.mp3';
+import nope from '../assets/sfx/nope.mp3';
 import ooh from '../assets/sfx/ooh.mp3';
 import open from '../assets/sfx/open.mp3';
 import peek from '../assets/sfx/peek.mp3';
@@ -49,9 +56,11 @@ import tap from '../assets/sfx/tap.mp3';
 import thirtyone from '../assets/sfx/thirtyone.mp3';
 import tick from '../assets/sfx/tick.mp3';
 import timeout from '../assets/sfx/timeout.mp3';
+import toggle from '../assets/sfx/toggle.mp3';
 import tomato from '../assets/sfx/tomato.mp3';
 import transfer from '../assets/sfx/transfer.mp3';
 import trump from '../assets/sfx/trump.mp3';
+import turn from '../assets/sfx/turn.mp3';
 import type { SampleName } from './samples';
 
 export const URLS: Readonly<Record<SampleName, string>> = {
@@ -61,6 +70,7 @@ export const URLS: Readonly<Record<SampleName, string>> = {
   bot,
   bunny,
   burn,
+  cabo,
   card,
   chat,
   clap,
@@ -69,6 +79,7 @@ export const URLS: Readonly<Record<SampleName, string>> = {
   crown,
   deal,
   deckempty,
+  done,
   draw,
   egg,
   emote,
@@ -76,17 +87,22 @@ export const URLS: Readonly<Record<SampleName, string>> = {
   flip,
   heart,
   horn,
-  jcrown,
   jduel,
+  jlose_dk,
+  jlose_sh,
   jround_l,
   jround_w,
   jstart,
   jtie,
-  jwin,
+  jwin_cb,
+  jwin_dk,
+  jwin_sh,
+  jwin_sz,
   knock,
   leave,
   lift,
   msg,
+  nope,
   ooh,
   open,
   peek,
@@ -105,9 +121,11 @@ export const URLS: Readonly<Record<SampleName, string>> = {
   thirtyone,
   tick,
   timeout,
+  toggle,
   tomato,
   transfer,
   trump,
+  turn,
 };
 
 /** Lautstärke je Aufnahme, damit alle ungefähr gleich laut wirken */
@@ -118,7 +136,8 @@ export const GAIN: Readonly<Record<SampleName, number>> = {
   bot: 0.4,
   bunny: 1.1,
   burn: 0.6,
-  card: 0.38,
+  cabo: 0.9,
+  card: 0.36,
   chat: 0.3,
   clap: 1.1,
   close: 0.22,
@@ -126,6 +145,7 @@ export const GAIN: Readonly<Record<SampleName, number>> = {
   crown: 0.8,
   deal: 1.1,
   deckempty: 0.5,
+  done: 0.5,
   draw: 0.45,
   egg: 0.9,
   emote: 0.73,
@@ -133,17 +153,22 @@ export const GAIN: Readonly<Record<SampleName, number>> = {
   flip: 0.45,
   heart: 0.6,
   horn: 0.98,
-  jcrown: 0.8,
   jduel: 0.91,
+  jlose_dk: 1.1,
+  jlose_sh: 1.1,
   jround_l: 0.7,
   jround_w: 0.7,
   jstart: 0.7,
   jtie: 0.7,
-  jwin: 0.8,
+  jwin_cb: 1.1,
+  jwin_dk: 0.92,
+  jwin_sh: 0.59,
+  jwin_sz: 0.88,
   knock: 1.1,
   leave: 0.35,
   lift: 0.25,
   msg: 0.3,
+  nope: 0.4,
   ooh: 1.1,
   open: 0.25,
   peek: 0.45,
@@ -164,7 +189,9 @@ export const GAIN: Readonly<Record<SampleName, number>> = {
   // Uhr, clock.ts spielt ihn mit 1,6
   tick: 0.16,
   timeout: 0.45,
+  toggle: 0.2,
   tomato: 0.9,
   transfer: 0.6,
   trump: 0.6,
+  turn: 0.35,
 };

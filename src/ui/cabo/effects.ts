@@ -119,8 +119,7 @@ export function caboEffect(c: LevelCtx, e0: LogEntry): void {
       return;
     }
     case 'cbcabo': {
-      sfx('knock');
-      setTimeout(() => sfx('duel'), 250);
+      sfx('cabo');
       if (!mine) shakePanel(e.p);
       const t = mine ? taunt('cbCaboSelf', null, e.n) : taunt('cbCaboOther', { name: nameOf(v, e.p, e.name) }, e.n);
       emit(cue, {

@@ -53,6 +53,6 @@ export function showReject(r: Reject, act?: string | null, fallback?: string): v
   for (const el of rejectTargets(act ?? null)) shakeEl(el);
   // Toasts liest der Vorleser schon über #toasts, der Grund am Stapel kommt hierüber
   say(text, 'mine');
-  sfxCalm('nope', 400, 0.6);
+  sfxCalm('nope', 400);
   fixedLabel('nopelbl', text, $opt('#center .pile') ?? $opt('#center'), 2600, 14);
 }

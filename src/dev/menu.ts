@@ -35,6 +35,7 @@ import { prefs } from '../ui/prefs';
 import { sampleStatus } from '../ui/samples';
 import { SEQ } from '../ui/shithead/sequence';
 import { audio, sfx, SOUND_NAMES, type SoundName, unlockAudio } from '../ui/sound';
+import { URLS } from '../ui/samples-urls';
 import { boardSfx, SOUND_META } from '../ui/soundboard';
 import { LS } from '../ui/storage';
 import { playToss } from '../ui/toss';
@@ -230,7 +231,8 @@ function soundsHTML(): string {
   return (
     toAllHTML() +
     grid(
-      SOUND_NAMES.map((s) => btn('sfx', s, ` data-s="${s}"`)),
+      // Erzeugte Töne und alle Aufnahmen, auch die ohne erzeugten Ersatz
+      [...new Set([...SOUND_NAMES, ...Object.keys(URLS)])].sort().map((s) => btn('sfx', s, ` data-s="${s}"`)),
       'snd',
     ) +
     grid(

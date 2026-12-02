@@ -1,25 +1,40 @@
 /*
- * Musik in der Lobby und leiser am Tisch: je eine Funk-Schleife (ElevenLabs, src/assets/sfx/QUELLEN.md). Beide lassen
+ * Musik in der Lobby (A und C im Wechsel) und leiser am Tisch, dort je Spiel eine eigene Funk-Schleife (ElevenLabs,
+ * src/assets/sfx/QUELLEN.md). Lobby und Tisch lassen
  * sich im Bogen „Ton“ einzeln abschalten, die Lautstärke teilen sie. Beim Wechsel blendet die eine aus, die andere
  * weich ein und macht dort weiter, wo sie aufgehört hat. Während Jingles und Zeremonie schweigt sie (duck, ZER.on).
  * Lädt nach, musicSync in sound.ts stößt an. Jedes Stück (rund 0,5 MB) holt erst der erste Wunsch danach.
  */
 import lobbyA from '../assets/music/lobby-a.mp3';
 import lobbyC from '../assets/music/lobby-c.mp3';
-import table from '../assets/music/table.mp3';
+import tableCb from '../assets/music/table-cb.mp3';
+import tableDk from '../assets/music/table-dk.mp3';
+import tableSh from '../assets/music/table-sh.mp3';
+import tableSz from '../assets/music/table-sz.mp3';
+import type { GameKind } from '../game/types';
 import { App } from './app';
 import { ZER } from './ceremony';
 import { $ } from './dom';
 import { prefs } from './prefs';
 import { noteTap } from './dialog';
+import { nextSwitch, where as at } from './playlist';
 import { audio, master, sfx, sfxCount, unlockAudio } from './sound';
 
 export type Track = 'lobby' | 'table';
-type Piece = 'lobbyA' | 'lobbyC' | 'table';
-const URL: Record<Piece, string> = { lobbyA, lobbyC, table };
-/** Stücke je Musik: mehrere wechseln sich nach REPEAT Durchgängen ab (Lobby A und C, Wunsch des Users) */
-const LIST: Record<Track, Piece[]> = { lobby: ['lobbyA', 'lobbyC'], table: ['table'] };
+type Piece = 'lobbyA' | 'lobbyC' | GameKind;
+const URL: Record<Piece, string> = {
+  lobbyA,
+  lobbyC,
+  schnautz: tableSz,
+  shithead: tableSh,
+  durak: tableDk,
+  cabo: tableCb,
+};
+/** Stücke je Musik: in der Lobby wechseln A und C nach REPEAT Durchgängen (Wunsch des Users), am Tisch das des Spiels */
+const list = (t: Track): Piece[] => (t === 'lobby' ? ['lobbyA', 'lobbyC'] : [App.view?.game ?? 'schnautz']);
 const REPEAT = 3;
+/** Beim Wechsel blenden die Stücke über zwei Takte (105 BPM) ineinander, taktgenau */
+const XF = (2 * 240) / 105;
 /** Unter den Klängen, am Tisch deutlich leiser, damit Sprüche und Tipps durchkommen */
 const VOL: Record<Track, number> = { lobby: 0.35, table: 0.1 };
 /**
@@ -27,7 +42,14 @@ const VOL: Record<Track, number> = { lobby: 0.35, table: 0.1 };
  * Polster und Stille des MP3-Kodierers an den Dateienden nicht. LEN sind ganze Phrasen (loopfind2.py beim Schneiden).
  */
 const PRE = 0.5;
-const LEN: Record<Piece, number> = { lobbyA: 73.138435, lobbyC: 73.145079, table: 41.74839 };
+const LEN: Record<Piece, number> = {
+  lobbyA: 73.138435,
+  lobbyC: 73.145079,
+  schnautz: 76.809206,
+  shithead: 76.800317,
+  durak: 60.004989,
+  cabo: 60.002721,
+};
 /** Ein Stück liegt REPEAT Durchgänge lang in der Playlist */
 const span = (p: Piece): number => REPEAT * LEN[p];
 
@@ -43,7 +65,17 @@ const READY = new Set<Piece>();
  */
 const POS: Record<Track, number> = { lobby: 0, table: 0 };
 /** at: Audio-Zeit, zu der die Playlist-Stelle `from` erklang */
-let cur: { track: Track; src: AudioBufferSourceNode; g: GainNode; at: number; from: number } | null = null;
+let cur: {
+  track: Track;
+  /** Stücke der Playlist, am Tisch hängt es am Spiel */
+  key: string;
+  src: AudioBufferSourceNode;
+  /** Eigene Lautstärke der Quelle fürs Überblenden, g ist die der ganzen Musik */
+  sg: GainNode;
+  g: GainNode;
+  at: number;
+  from: number;
+} | null = null;
 /** Nächster Stückwechsel der laufenden Playlist */
 let nextT: ReturnType<typeof setTimeout> | null = null;
 /** Bis wann ein Jingle läuft */
@@ -51,15 +83,7 @@ let duckUntil = 0;
 let duckT: ReturnType<typeof setTimeout> | null = null;
 
 /** Welches Stück der Playlist an Stelle `pos` läuft und wie weit es darin ist */
-function where(t: Track, pos: number): { i: number; off: number } {
-  const l = LIST[t];
-  let x = pos % l.reduce((s, p) => s + span(p), 0);
-  for (let i = 0; i < l.length; i++) {
-    if (x < span(l[i])) return { i, off: x };
-    x -= span(l[i]);
-  }
-  return { i: 0, off: 0 };
-}
+const where = (t: Track, pos: number): { i: number; off: number } => at(list(t).map(span), pos);
 
 function fadeOut(): void {
   if (nextT) clearTimeout(nextT);
@@ -101,41 +125,50 @@ function source(
   g: GainNode,
   when: number,
   off: number,
-): AudioBufferSourceNode {
+): { src: AudioBufferSourceNode; sg: GainNode } {
   const src = ac.createBufferSource();
+  const sg = ac.createGain();
   src.buffer = b;
   src.loop = true;
   src.loopStart = PRE;
   src.loopEnd = PRE + LEN[p];
-  src.connect(g);
+  src.connect(sg);
+  sg.connect(g);
   src.start(when, PRE + (off % LEN[p]));
-  return src;
+  return { src, sg };
 }
 
 /**
- * Hat die Playlist mehrere Stücke, wechselt sie am Ende des Abschnitts genau auf der Schleifengrenze (Audio-Uhr) zum
- * nächsten. Eine Sekunde vorher wird die neue Quelle geplant, das nächste Stück lädt schon beim Start mit.
+ * Hat die Playlist mehrere Stücke, blendet sie zum Ende des Abschnitts über XF ins nächste: Das neue setzt XF vor der
+ * Schleifengrenze des alten an seinem Schleifenanfang ein, so bleiben die Takte deckungsgleich (beide 105 BPM).
+ * Eine Sekunde vorher wird die neue Quelle geplant, das nächste Stück lädt schon beim Start mit.
  */
 function plan(ac: AudioContext): void {
-  if (!cur || LIST[cur.track].length < 2) return;
+  if (!cur || list(cur.track).length < 2) return;
   const c = cur;
-  const { i, off } = where(c.track, c.from + Math.max(0, ac.currentTime - c.at));
-  const l = LIST[c.track];
-  const np = l[(i + 1) % l.length];
+  const l = list(c.track);
+  const { ni, end, when, next } = nextSwitch(l.map(span), ac.currentTime, c.at, c.from, XF);
+  const np = l[ni];
   void load(ac, np);
-  const left = span(l[i]) - off;
-  const when = ac.currentTime + left;
   nextT = setTimeout(
     () => {
       void load(ac, np).then((b) => {
         if (!b || cur !== c || ac.state !== 'running') return;
-        const s = source(ac, b, np, c.g, when, 0);
-        c.src.stop(when + 0.02);
-        cur = { ...c, src: s, at: when, from: c.from + (when - c.at) };
+        // Unter Last verpasst: das neue Stück setzt trotzdem taktgenau ein, mit dem schon vergangenen Stück Vorlauf
+        const t0 = Math.max(when, ac.currentTime + 0.05);
+        const t1 = Math.max(end, t0 + 0.1);
+        const n = source(ac, b, np, c.g, t0, t0 - when);
+        n.sg.gain.setValueAtTime(0, t0);
+        n.sg.gain.linearRampToValueAtTime(1, t1);
+        c.sg.gain.setValueAtTime(1, t0);
+        c.sg.gain.linearRampToValueAtTime(0, t1);
+        c.src.stop(t1 + 0.05);
+        // Das neue Stück lief zur Audio-Zeit `when` am Anfang seines Abschnitts (Playlist-Stelle `next`)
+        cur = { ...c, ...n, at: when, from: next };
         plan(ac);
       });
     },
-    Math.max(0, left - 1) * 1000,
+    Math.max(0, when - ac.currentTime - 1) * 1000,
   );
 }
 
@@ -161,7 +194,7 @@ export function sync(): void {
   want = ac && !App.muted && !document.hidden ? track : '';
   if (!want || !ac) return fadeOut();
   // Läuft schon im selben Kontext: nur die Lautstärke nachführen (Regler, Jingle vorbei, Zeremonie vorbei)
-  if (cur?.track === want && cur.g.context === ac) {
+  if (cur?.track === want && cur.key === list(want).join() && cur.g.context === ac) {
     cur.g.gain.setTargetAtTime(level(want), ac.currentTime, level(want) ? 0.8 : 0.08);
     return;
   }
@@ -169,7 +202,7 @@ export function sync(): void {
   const t = want;
   const out = master(ac);
   const { i, off } = where(t, POS[t]);
-  const piece = LIST[t][i];
+  const piece = list(t)[i];
   void load(ac, piece).then((b) => {
     if (!b || want !== t || cur || ac.state !== 'running') return;
     const g = ac.createGain();
@@ -177,8 +210,7 @@ export function sync(): void {
     // Weich einblenden, rund drei Sekunden
     g.gain.setTargetAtTime(level(t), ac.currentTime, 1);
     g.connect(out);
-    const src = source(ac, b, piece, g, 0, off);
-    cur = { track: t, src, g, at: ac.currentTime, from: POS[t] };
+    cur = { track: t, key: list(t).join(), ...source(ac, b, piece, g, 0, off), g, at: ac.currentTime, from: POS[t] };
     plan(ac);
   });
 }
@@ -227,10 +259,12 @@ document.addEventListener(
     if (!el || el.matches(':disabled')) return;
     unlockAudio();
     const n = sfxCount();
+    // Schalter klicken eigen, alles andere bekommt den Tipp-Ton
+    const sw = el.matches('input[type=checkbox], [role=switch]');
     setTimeout(() => {
       if (sfxCount() !== n) return;
       noteTap();
-      sfx('tap', 0.6);
+      sfx(sw ? 'toggle' : 'tap', sw ? 1 : 0.6);
     }, 0);
   },
   true,

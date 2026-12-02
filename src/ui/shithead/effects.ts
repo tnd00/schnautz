@@ -86,7 +86,9 @@ export function shitheadEffect(c: LevelCtx, e: LogEntry): void {
       taunt: taunt('shWinSelf', null, e.n),
       ms: toEnd ? ZER_SHDONE_MS : mine ? 2200 : 1600,
     });
-    if (mine && e.place === 1) setTimeout(() => sfx('win'), 200);
+    // Als Erster raus: eigener Jingle; sonst ein kurzes Fertig (nicht beim Letzten, da folgt die Zeremonie)
+    if (mine && e.place === 1) setTimeout(() => sfx('jwin_sh'), 200);
+    else if (!toEnd) setTimeout(() => sfx('done'), 200);
   }
   // Der Shithead steht fest: Zeremonie statt einfacher Meldung
   if (e.k === 'shend' && e.p && prev.phase !== 'over' && v.phase === 'over') shitheadCeremony(v, e);
