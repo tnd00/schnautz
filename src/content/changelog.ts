@@ -23,6 +23,15 @@ export const CHANGELOG: readonly Release[] = [
           'Tomate, Ei, Haufen und Emojis klingen neu, im Soundboard auch Trommelwirbel und Grillen.',
         ],
       },
+      {
+        h: 'Besser',
+        items: [
+          'Tippt der Gastgeber „Neue Partie“, während jemand kurz offline ist, behält diese Person Platz und Bilanz.',
+          'Klänge, die bei schwachem WLAN nicht ankamen, laden beim nächsten Tipp nach.',
+          'Geht ein Klopfer, der schon schwimmt, mit „Klopfer zahlt doppelt“ unter, zählt die Bestenliste das nur einmal.',
+          'Der Tisch hält mehr aus, wenn ein Gast zu viele Züge auf einmal schickt.',
+        ],
+      },
     ],
   },
   {
