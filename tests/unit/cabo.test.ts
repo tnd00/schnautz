@@ -45,7 +45,7 @@ describe('Cabo: Werte und Fähigkeiten', () => {
     expect(['HA', 'C2', 'S10', 'DB', 'HD', 'CK', 'SK', 'HK', 'DK'].map(cbVal)).toEqual([
       1, 2, 10, 11, 12, 13, 13, 0, 0,
     ]);
-    expect(['H7', 'C8', 'S9', 'D10', 'HB', 'CD', 'SK', 'D6'].map(cbPower)).toEqual([
+    expect(['H7', 'C8', 'S9', 'D10', 'HB', 'CD', 'SK', 'D6'].map((c) => cbPower(c, undefined))).toEqual([
       'peek',
       'peek',
       'spy',

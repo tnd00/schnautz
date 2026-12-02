@@ -104,6 +104,13 @@ export const REJECT_CODES = [
   // Schnappen mit `top`, aber oben liegt inzwischen eine andere Karte: kein Zug, keine Strafkarte
   'cb.snapLate',
   'cb.finishTurn',
+  // Hausregeln aus Cambio (2.13)
+  'cb.noKing',
+  'cb.noTrade',
+  'cb.kingGone',
+  'cb.guarded',
+  'cb.stealOff',
+  'cb.pickGive',
   // Schnautz
   'sz.chosen',
   'sz.dealerOnly',

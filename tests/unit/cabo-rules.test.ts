@@ -72,7 +72,7 @@ function cardsOk(C: CbState): void {
 /** Die Person am Zug zieht eine Karte ohne Fähigkeit mit anderem Wert als `not` und legt sie zur Zeit `now` ab. */
 function coverWith(st: State, C: CbState, not: Card, now?: number): Card {
   const a = cur(st);
-  const c = nextDraw(C, (x) => !cbPower(x) && cbVal(x) !== cbVal(not));
+  const c = nextDraw(C, (x) => !cbPower(x, undefined) && cbVal(x) !== cbVal(not));
   expect(at(st, a, { type: 'cbdraw', from: 'deck' }, now)).toBeNull();
   expect(at(st, a, { type: 'cbdiscard' }, now)).toBeNull();
   return c;
@@ -176,7 +176,7 @@ describe('Cabo: mehr Zeit für Fähigkeiten', () => {
     const a = cur(st);
     const t0 = clockTurn(st);
     expect(t0).toMatchObject({ ids: [a], extra: 0 });
-    nextDraw(C, (x) => cbPower(x) === 'peek');
+    nextDraw(C, (x) => cbPower(x, undefined) === 'peek');
     act(st, a, { type: 'cbdraw', from: 'deck' });
     expect(clockTurn(st)).toMatchObject({ key: t0.key, extra: 0 });
     act(st, a, { type: 'cbdiscard' });
@@ -188,7 +188,7 @@ describe('Cabo: mehr Zeit für Fähigkeiten', () => {
     expect(t1.extra).toBe(0);
     // Ohne Fähigkeit gibt es nichts dazu
     const b = cur(st);
-    nextDraw(C, (x) => !cbPower(x));
+    nextDraw(C, (x) => !cbPower(x, undefined));
     act(st, b, { type: 'cbdraw', from: 'deck' });
     act(st, b, { type: 'cbdiscard' });
     expect(clockTurn(st).extra).toBe(0);
@@ -202,7 +202,7 @@ describe('Cabo: mehr Zeit für Fähigkeiten', () => {
       const a = cur(st);
       hostClock(st, 0);
       const until0 = CLOCK.until;
-      nextDraw(C, (x) => cbPower(x) === 'peek');
+      nextDraw(C, (x) => cbPower(x, undefined) === 'peek');
       act(st, a, { type: 'cbdraw', from: 'deck' });
       act(st, a, { type: 'cbdiscard' });
       hostClock(st, 0);
@@ -256,7 +256,7 @@ describe('Cabo-Schalter „offen liegen“', () => {
       expect([x.up, y.up]).toEqual([true, true]);
       // Wieder an a: Bube ziehen, ablegen und die offene Karte gegen eine von b tauschen
       st.turn = pIdx(st, a);
-      nextDraw(C, (c) => cbPower(c) === 'swap');
+      nextDraw(C, (c) => cbPower(c, undefined) === 'swap');
       act(st, a, { type: 'cbdraw', from: 'deck' });
       act(st, a, { type: 'cbdiscard' });
       const moved = x.c;

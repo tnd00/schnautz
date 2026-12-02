@@ -163,6 +163,7 @@ export function removePlayer(st: State, id: string): void {
 const BOOL_RULES = ['feuer', 'dealerChoice', 'knockFirst', 'knockDouble'] as const;
 const SH_BOOL_RULES = ['two', 'three', 'seven', 'ten', 'eight', 'four', 'cut', 'deck5'] as const;
 const DK_BOOL_RULES = ['transfer'] as const;
+const CB_BOOL_RULES = ['snap', 'open', 'minus', 'king', 'steal', 'guard', 'kami'] as const;
 
 /** Übernimmt nur bekannte Regeln mit gültigen Werten, alles andere bleibt wie vorher. */
 export function sanitizeRules(r: unknown, old?: Rules): Rules {
@@ -194,8 +195,9 @@ export function sanitizeRules(r: unknown, old?: Rules): Rules {
   }
   if (src.cb && typeof src.cb === 'object') {
     const cb = src.cb as Record<string, unknown>;
-    if ('snap' in cb) o.cb.snap = !!cb.snap;
-    if ('open' in cb) o.cb.open = !!cb.open;
+    CB_BOOL_RULES.forEach((k) => {
+      if (k in cb) o.cb[k] = !!cb[k];
+    });
     const t = Number(cb.target);
     if (CB_TARGETS.includes(t)) o.cb.target = t;
   }
@@ -227,8 +229,9 @@ export function migrate(st: State): void {
   if (!st.rules.dk || typeof st.rules.dk !== 'object') st.rules.dk = { ...DEFAULT_RULES.dk };
   if (typeof st.rules.dk.transfer !== 'boolean') st.rules.dk.transfer = DEFAULT_RULES.dk.transfer;
   if (!st.rules.cb || typeof st.rules.cb !== 'object') st.rules.cb = { ...DEFAULT_RULES.cb };
-  if (typeof st.rules.cb.snap !== 'boolean') st.rules.cb.snap = DEFAULT_RULES.cb.snap;
-  if (typeof st.rules.cb.open !== 'boolean') st.rules.cb.open = DEFAULT_RULES.cb.open;
+  CB_BOOL_RULES.forEach((k) => {
+    if (typeof st.rules.cb[k] !== 'boolean') st.rules.cb[k] = DEFAULT_RULES.cb[k];
+  });
   if (!CB_TARGETS.includes(st.rules.cb.target)) st.rules.cb.target = DEFAULT_RULES.cb.target;
   (Object.keys(DEFAULT_RULES.sh) as (keyof ShRules)[]).forEach((k) => {
     if (!(k in st.rules.sh)) st.rules.sh[k] = DEFAULT_RULES.sh[k];

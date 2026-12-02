@@ -135,6 +135,12 @@ export const REJECT_TEXT: Readonly<Record<RejectCode, Tpl>> = {
   'cb.snapOff': 'Schnappen ist an diesem Tisch aus.',
   'cb.snapLate': 'Zu spät, oben liegt schon eine andere Karte.',
   'cb.finishTurn': 'Spiel erst deinen Zug zu Ende.',
+  'cb.noKing': 'Ansehen und tauschen geht nur mit einem schwarzen König.',
+  'cb.noTrade': 'Sieh dir zuerst eine eigene und eine fremde Karte an.',
+  'cb.kingGone': 'Eine der beiden Karten ist inzwischen weg, du kannst nur noch behalten.',
+  'cb.guarded': (f) => (f.has('p') ? `${f.name('p')} hat gerufen, die Karten sind geschützt.` : null),
+  'cb.stealOff': 'Fremde Karten schnappen ist an diesem Tisch aus.',
+  'cb.pickGive': 'Wähle die eigene Karte, die du dafür abgibst.',
   'sz.chosen': 'Die Karten sind schon verteilt, gewählt wird jetzt nicht mehr.',
   'sz.dealerOnly': 'Das entscheidet, wer gibt.',
   'sz.choosing': (f) => {

@@ -10,6 +10,8 @@
  * Wissen hängt an Platz-IDs und wandert beim Tauschen mit der Karte. Die KI sieht ihr Wissen in der Ansicht und
  * vergisst selbst, Menschen bekommen nur eine kurze Einblendung. Mit dem Schalter „offen liegen“ aus (2.9) bleiben
  * Karten von der Ablage und per Blindtausch verdeckt, Strafen liegen weiter offen.
+ * Hausregeln aus Cambio (2.13), jede ein eigener Schalter: roter König −1, schwarzer König zum Ansehen und Tauschen,
+ * fremde Karten schnappen (dafür eine eigene abgeben), Rufer geschützt. Kamikaze lässt sich abschalten.
  */
 import { cbVal, rnd, shDeck } from './cards';
 import {
@@ -26,7 +28,19 @@ import { setReign } from './games';
 import { phaseReject, rj, type Reject } from './reject';
 import { offerRematch, settleDuel } from './rematch';
 import { addLog, countGame, pIdx, startSeats, statsOf } from './state';
-import type { Action, ActResult, CaboResult, Card, CbReveal, CbSlot, CbState, Rng, State, Table } from './types';
+import type {
+  Action,
+  ActResult,
+  CaboResult,
+  Card,
+  CbPower,
+  CbReveal,
+  CbSlot,
+  CbState,
+  Rng,
+  State,
+  Table,
+} from './types';
 
 /** Karenz beim Schnappen (2.9): So lange nach dem Überdecken zählt ein Schnapp noch auf die gesehene Karte */
 export const CB_SNAP_GRACE_MS = 1000;
@@ -71,14 +85,25 @@ function cb(st: State): CbState {
 /** Wer gerade dran ist. */
 export const cbCurrent = (st: Pick<State, 'players' | 'turn'>): string | null => st.players[st.turn]?.id ?? null;
 
-/** Fähigkeit einer abgelegten Karte. */
-export function cbPower(c: Card): 'peek' | 'spy' | 'swap' | null {
+/** Fähigkeit einer abgelegten Karte. Mit `rules.king` (Hausregel) hat auch der schwarze König eine. */
+export function cbPower(c: Card, rules: { king?: boolean } | undefined): CbPower | null {
   const v = cbVal(c);
   if (v === 7 || v === 8) return 'peek';
   if (v === 9 || v === 10) return 'spy';
   if (v === 11 || v === 12) return 'swap';
+  if (v === 13 && rules?.king) return 'king';
   return null;
 }
+
+/** Wert einer Karte nach den Regeln dieses Tischs: Mit der Hausregel `minus` zählt der rote König −1 statt 0. */
+export const cbValAt = (t: Pick<Table, 'rules'>, c: Card): number => {
+  const v = cbVal(c);
+  return v === 0 && t.rules.cb?.minus ? -1 : v;
+};
+
+/** Hausregel „Rufer geschützt“: Mit dieser Person tauscht und schnappt nach dem Ruf niemand mehr. */
+const guarded = (t: Pick<Table, 'rules'> & { cb?: { cabo: string | null } | null }, to: string): boolean =>
+  !!t.rules.cb?.guard && t.cb?.cabo === to;
 
 /** Kamikaze: genau zwei Zwölfen und zwei Dreizehnen, sonst nichts. */
 export function cbKamikaze(cards: Card[]): boolean {
@@ -213,7 +238,7 @@ export function cbAct(
     if (st.players.every((p) => p.ready || !C.P[p.id])) cbBegin(st);
     return null;
   }
-  if (a.type === 'cbsnap') return snap(st, pid, a.id, a.top, now);
+  if (a.type === 'cbsnap') return snap(st, pid, a, now);
   if (st.phase !== 'play') return phaseReject(st) ?? rj('any.unknown');
   const cur = cbCurrent(st);
   if (cur !== pid) return cur ? rj('any.notYourTurn', { p: cur }) : rj('any.notYourTurn');
@@ -257,7 +282,7 @@ export function cbAct(
       const c = C.hold.c;
       C.hold = null;
       toPile(C, [c], now);
-      const power = cbPower(c);
+      const power = cbPower(c, st.rules.cb);
       addLog(st, power ? { k: 'cbdiscard', p: pid, c, power } : { k: 'cbdiscard', p: pid, c });
       st.last = { k: 'cbdiscard', p: pid, n: st.n, cards: [c] };
       if (power) C.power = { by: pid, kind: power, c };
@@ -290,40 +315,41 @@ export function cbAct(
       const to = otherId(C, pid, a.to);
       const other = to ? C.P[to] : null;
       if (!to || !other) return rj('cb.pickOther');
+      if (guarded(st, to)) return rj('cb.guarded', { p: to });
       const i = slotIdx(row, a.id);
       const j = slotIdx(other, a.oid);
       if (i < 0 || j < 0) return rj('cb.pickPair');
-      const mine = row[i];
-      const theirs = other[j];
-      [mine.c, theirs.c] = [theirs.c, mine.c];
-      // Offen wandert mit der Karte. Ohne „offen liegen“ kommt sie verdeckt an (unten)
-      [mine.up, theirs.up] = [theirs.up, mine.up];
-      if (!mine.up) delete mine.up;
-      if (!theirs.up) delete theirs.up;
-      // Wissen wandert mit der Karte: Wer wusste, was hier lag, weiß jetzt, was dort liegt
-      Object.values(C.know).forEach((k) => {
-        const a1 = k[mine.id];
-        const b1 = k[theirs.id];
-        delete k[mine.id];
-        delete k[theirs.id];
-        if (a1) k[theirs.id] = a1;
-        if (b1) k[mine.id] = b1;
-      });
-      if (st.rules.cb?.open === false)
-        [mine, theirs].forEach((s) => {
-          if (!s.up) return;
-          delete s.up;
-          seenByAll(C, s);
-        });
-      addLog(st, {
-        k: 'cbblind',
-        p: pid,
-        to,
-        tn: st.players[pIdx(st, to)]?.name,
-        id: mine.id,
-        oid: theirs.id,
-      });
-      st.last = { k: 'cbblind', p: pid, n: st.n };
+      trade(st, pid, to, row[i], other[j], false);
+      endTurn(st, rng);
+      return null;
+    }
+    case 'cbking': {
+      if (C.power?.kind !== 'king' || C.power.look) return rj('cb.noKing');
+      const to = otherId(C, pid, a.to);
+      const other = to ? C.P[to] : null;
+      if (!to || !other) return rj('cb.pickOther');
+      if (guarded(st, to)) return rj('cb.guarded', { p: to });
+      const i = slotIdx(row, a.id);
+      const j = slotIdx(other, a.oid);
+      if (i < 0 || j < 0) return rj('cb.pickPair');
+      learn(st, pid, [
+        { owner: pid, slot: row[i].id, c: row[i].c },
+        { owner: to, slot: other[j].id, c: other[j].c },
+      ]);
+      C.power.look = { id: row[i].id, to, oid: other[j].id };
+      addLog(st, { k: 'cbking', p: pid, to, tn: st.players[pIdx(st, to)]?.name, id: row[i].id, oid: other[j].id });
+      return null;
+    }
+    case 'cbtrade': {
+      const look = C.power?.kind === 'king' ? C.power.look : undefined;
+      if (!look) return rj('cb.noTrade');
+      const other = C.P[look.to];
+      // Wurde eine der beiden inzwischen weggeschnappt, bleibt nur Behalten
+      const i = slotIdx(row, look.id);
+      const j = other ? slotIdx(other, look.oid) : -1;
+      if (i < 0 || j < 0) return rj('cb.kingGone');
+      if (guarded(st, look.to)) return rj('cb.guarded', { p: look.to });
+      trade(st, pid, look.to, row[i], other[j], true);
       endTurn(st, rng);
       return null;
     }
@@ -335,6 +361,48 @@ export function cbAct(
     }
   }
   return rj('any.unknown');
+}
+
+/** Zwei Karten zwischen `pid` und `to` tauschen (Blindtausch oder König). Wissen und Offen wandern mit der Karte. */
+function trade(st: State, pid: string, to: string, mine: CbSlot, theirs: CbSlot, king: boolean): void {
+  const C = cb(st);
+  [mine.c, theirs.c] = [theirs.c, mine.c];
+  // Offen wandert mit der Karte. Ohne „offen liegen“ kommt sie verdeckt an (unten)
+  [mine.up, theirs.up] = [theirs.up, mine.up];
+  if (!mine.up) delete mine.up;
+  if (!theirs.up) delete theirs.up;
+  // Wissen wandert mit der Karte: Wer wusste, was hier lag, weiß jetzt, was dort liegt
+  Object.values(C.know).forEach((k) => {
+    const a1 = k[mine.id];
+    const b1 = k[theirs.id];
+    delete k[mine.id];
+    delete k[theirs.id];
+    if (a1) k[theirs.id] = a1;
+    if (b1) k[mine.id] = b1;
+  });
+  // Eine noch laufende Einblendung zeigt die Karte dort, wo sie jetzt liegt
+  Object.values(C.reveal).forEach((r) =>
+    r.items.forEach((x) => {
+      if (x.slot === mine.id) Object.assign(x, { owner: to, slot: theirs.id });
+      else if (x.slot === theirs.id) Object.assign(x, { owner: pid, slot: mine.id });
+    }),
+  );
+  if (st.rules.cb?.open === false)
+    [mine, theirs].forEach((s) => {
+      if (!s.up) return;
+      delete s.up;
+      seenByAll(C, s);
+    });
+  addLog(st, {
+    k: 'cbblind',
+    p: pid,
+    to,
+    tn: st.players[pIdx(st, to)]?.name,
+    id: mine.id,
+    oid: theirs.id,
+    ...(king ? { king: true } : {}),
+  });
+  st.last = { k: 'cbblind', p: pid, n: st.n };
 }
 
 /** Gezogene Karte gegen einen oder mehrere eigene Plätze tauschen. */
@@ -402,7 +470,7 @@ function intoOf(a: Action, row: readonly { id: number }[]): number[] | false | u
  * Karenz (2.9): Wurde die gesehene Karte vor weniger als CB_SNAP_GRACE_MS überdeckt, zählt der Schnapp auf sie.
  * Passt der Wert, kommt die Karte direkt auf die gesehene, unter die neueren, sonst gibt es wie immer eine Strafkarte.
  */
-function snap(st: State, pid: string, id: number, seen: unknown, now: number | undefined): ActResult {
+function snap(st: State, pid: string, a: Extract<Action, { type: 'cbsnap' }>, now: number | undefined): ActResult {
   const C = cb(st);
   if (!st.rules.cb?.snap) return rj('cb.snapOff');
   if (st.phase !== 'play') return phaseReject(st) ?? rj('any.unknown');
@@ -410,26 +478,41 @@ function snap(st: State, pid: string, id: number, seen: unknown, now: number | u
   if (C.hold?.by === pid || C.power?.by === pid) return rj('cb.finishTurn');
   const row = C.P[pid];
   const top = C.pile.at(-1);
-  const i = slotIdx(row, id);
   if (!top) return rj('cb.pileEmpty');
   // Wo die Karte hinkommt: oben, oder in der Karenz direkt auf die gesehene
-  const at = seen === undefined || seen === top ? C.pile.length : graceAt(C, seen, now);
+  const at = a.top === undefined || a.top === top ? C.pile.length : graceAt(C, a.top, now);
   if (at < 0) return rj('cb.snapLate');
-  if (i < 0) return rj('cb.pickOwn');
-  const s = row[i];
+  // Fremd schnappen (Hausregel): `to` ist die Person, der die Karte gehört. Reihenfolge der Gründe wie cbWhyNot
+  const own = a.to === undefined || a.to === pid;
+  if (!own && !st.rules.cb?.steal) return rj('cb.stealOff');
+  const to = own ? pid : otherId(C, pid, a.to);
+  if (!to) return rj('cb.pickOther');
+  if (!own && guarded(st, to)) return rj('cb.guarded', { p: to });
+  const from = C.P[to];
+  const i = slotIdx(from, a.id);
+  if (i < 0) return rj(own ? 'cb.pickOwn' : 'cb.pickOther');
+  // Wer fremd schnappt, sagt vorher, welche eigene Karte er dafür abgibt
+  const g = own ? -1 : slotIdx(row, Number(a.give));
+  if (!own && row.length && g < 0) return rj('cb.pickGive');
+  const s = from[i];
   const late = at < C.pile.length;
+  const tn = own ? {} : { to, tn: st.players[pIdx(st, to)]?.name };
   if (cbVal(s.c) === cbVal(C.pile[at - 1])) {
-    row.splice(i, 1);
+    from.splice(i, 1);
     if (late) C.pile.splice(at, 0, s.c);
     else toPile(C, [s.c], now);
     forget(st, s.id);
-    addLog(st, { k: 'cbsnap', p: pid, c: s.c, ok: true, id: s.id });
+    // Die abgegebene Karte wandert samt Platz-ID, also samt Wissen und Offen, an die frei gewordene Stelle
+    const gave = g >= 0 ? row.splice(g, 1)[0] : undefined;
+    if (gave) from.splice(i, 0, gave);
+    addLog(st, { k: 'cbsnap', p: pid, c: s.c, ok: true, id: s.id, ...tn, ...(gave ? { give: gave.id } : {}) });
   } else {
-    // Daneben, auch in der Karenz (sonst wäre ein falscher Schnapp dort ein Raten ohne Risiko): Die Karte liegt offen
-    // und es gibt eine Strafkarte
-    s.up = true;
+    // Daneben, auch in der Karenz (sonst wäre ein falscher Schnapp dort ein Raten ohne Risiko): Die eigene Karte liegt
+    // offen, eine fremde geht verdeckt zurück, aber alle haben sie gesehen. Dazu eine Strafkarte
+    if (own) s.up = true;
+    else seenByAll(C, s);
     if (C.deck.length) row.push({ id: C.sid++, c: C.deck.pop() as Card });
-    addLog(st, { k: 'cbsnap', p: pid, c: s.c, ok: false, id: s.id });
+    addLog(st, { k: 'cbsnap', p: pid, c: s.c, ok: false, id: s.id, ...tn });
   }
   // Absichtlich kein st.last: Schnappen ist kein Zug, Uhr und Denkpause der Person am Zug laufen weiter
   // Hat die Strafkarte den Stapel geleert, bevor die Person am Zug gezogen hat, ist die Runde vorbei
@@ -463,7 +546,13 @@ export function cbWhyNot(t: Table, pid: string, a: Action): Reject | null {
     if (C.hold?.by === pid || C.power?.by === pid) return rj('cb.finishTurn');
     if (!C.pile.length) return rj('cb.pileEmpty');
     if (a.top !== undefined && a.top !== C.pile.at(-1)) return rj('cb.snapLate');
-    return has(row, a.id) ? null : rj('cb.pickOwn');
+    if (a.to === undefined || a.to === pid) return has(row, a.id) ? null : rj('cb.pickOwn');
+    if (!t.rules.cb?.steal) return rj('cb.stealOff');
+    const o = other(a.to);
+    if (!o) return rj('cb.pickOther');
+    if (guarded(t, a.to)) return rj('cb.guarded', { p: a.to });
+    if (!has(o, a.id)) return rj('cb.pickOther');
+    return row.length && !has(row, a.give) ? rj('cb.pickGive') : null;
   }
   if (t.phase !== 'play') return phaseReject(t) ?? rj('any.unknown');
   const cur = cbCurrent(t);
@@ -494,11 +583,21 @@ export function cbWhyNot(t: Table, pid: string, a: Action): Reject | null {
       const o = other(a.to);
       return o && has(o, a.id) ? null : rj('cb.pickOther');
     }
-    case 'cbblind': {
-      if (C.power?.kind !== 'swap') return rj('cb.noBlind');
+    case 'cbblind':
+    case 'cbking': {
+      if (a.type === 'cbblind' ? C.power?.kind !== 'swap' : C.power?.kind !== 'king' || C.power.look)
+        return rj(a.type === 'cbblind' ? 'cb.noBlind' : 'cb.noKing');
       const o = other(a.to);
       if (!o) return rj('cb.pickOther');
+      if (guarded(t, a.to)) return rj('cb.guarded', { p: a.to });
       return has(row, a.id) && has(o, a.oid) ? null : rj('cb.pickPair');
+    }
+    case 'cbtrade': {
+      const look = C.power?.kind === 'king' ? C.power.look : undefined;
+      if (!look) return rj('cb.noTrade');
+      const o: readonly { id: number }[] | undefined = C.P[look.to];
+      if (!has(row, look.id) || !o || !has(o, look.oid)) return rj('cb.kingGone');
+      return guarded(t, look.to) ? rj('cb.guarded', { p: look.to }) : null;
     }
     case 'cbskip':
       return null;
@@ -529,9 +628,9 @@ function endRound(st: State): void {
   const C = cb(st);
   const ids = st.players.map((p) => p.id).filter((id) => C.P[id]);
   const hands = Object.fromEntries(ids.map((id) => [id, C.P[id].map((s) => s.c)]));
-  const sums = Object.fromEntries(ids.map((id) => [id, hands[id].reduce((s, c) => s + cbVal(c), 0)]));
+  const sums = Object.fromEntries(ids.map((id) => [id, hands[id].reduce((s, c) => s + cbValAt(st, c), 0)]));
   // Mit zwei Decks können zwei Leute gleichzeitig Kamikaze haben, dann bekommen beide 0
-  const kamis = ids.filter((id) => cbKamikaze(hands[id]));
+  const kamis = st.rules.cb?.kami === false ? [] : ids.filter((id) => cbKamikaze(hands[id]));
   const kami = kamis[0] ?? null;
   const caller = C.cabo;
   const scores: Record<string, number> = {};
@@ -541,7 +640,8 @@ function endRound(st: State): void {
     ids.forEach((id) => (scores[id] = sums[id]));
     if (caller && caller in sums) {
       ok = ids.every((id) => id === caller || sums[caller] <= sums[id]);
-      scores[caller] = ok ? 0 : sums[caller] + CB_PENALTY;
+      // Mit der Hausregel −1 kann die Summe negativ sein, dann behält sie, wer erfolgreich gerufen hat
+      scores[caller] = ok ? Math.min(0, sums[caller]) : sums[caller] + CB_PENALTY;
     }
   }
   const resets: string[] = [];

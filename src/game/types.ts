@@ -39,6 +39,16 @@ export interface CbRules {
   snap: boolean;
   /** Karten von der Ablage (und per Blindtausch) liegen offen wie in der zweiten Ausgabe. Aus: sie bleiben verdeckt */
   open: boolean;
+  /** Hausregeln aus Cambio (2.13), jede einzeln: roter König zählt −1 statt 0 */
+  minus: boolean;
+  /** Schwarzer König vom Stapel: eine eigene und eine fremde Karte ansehen, dann tauschen oder behalten */
+  king: boolean;
+  /** Beim Schnappen auch fremde Karten, dafür bekommt die Person eine eigene Karte */
+  steal: boolean;
+  /** Nach dem Ruf tauscht und schnappt niemand mehr mit der Person, die gerufen hat */
+  guard: boolean;
+  /** Kamikaze (zwei Damen und beide schwarzen Könige), Standard an */
+  kami: boolean;
 }
 
 export interface Rules {
@@ -286,6 +296,8 @@ export interface DkView extends Omit<DkState, 'deck' | 'P'> {
   P: Record<string, Card[] | number>;
 }
 
+export type CbPower = 'peek' | 'spy' | 'swap' | 'king';
+
 /** Ein Platz in der Cabo-Reihe: feste ID, Karte und ob sie offen liegt (dann sehen sie alle) */
 export interface CbSlot {
   id: number;
@@ -317,8 +329,11 @@ export interface CbState {
   sid: number;
   /** Gezogene Karte der Person am Zug */
   hold: { by: string; c: Card; from: 'deck' | 'pile' } | null;
-  /** Fähigkeit nach dem Ablegen: eigene ansehen, fremde ansehen, blind tauschen */
-  power: { by: string; kind: 'peek' | 'spy' | 'swap'; c: Card } | null;
+  /**
+   * Fähigkeit nach dem Ablegen: eigene ansehen, fremde ansehen, blind tauschen, mit schwarzem König (Hausregel)
+   * ansehen und dann tauschen. `look` sind die beiden angesehenen Plätze des Königs
+   */
+  power: { by: string; kind: CbPower; c: Card; look?: { id: number; to: string; oid: number } } | null;
   cabo: string | null;
   /** Wer nach dem Cabo-Ruf noch einmal dran ist */
   left: string[];
@@ -465,13 +480,14 @@ export type LogEntry = LogBase &
     | { k: 'cblook'; ids?: number[] }
     | { k: 'cbdraw'; from: 'deck' | 'pile'; c?: Card }
     | { k: 'cbswap'; out: Card[]; ok: boolean; slots: number; ids?: number[]; up?: boolean; pen?: boolean }
-    | { k: 'cbdiscard'; c: Card; power?: 'peek' | 'spy' | 'swap' }
+    | { k: 'cbdiscard'; c: Card; power?: CbPower }
     | { k: 'cbpeek'; id?: number }
     | { k: 'cbspy'; to: string; tn?: string; id?: number }
-    | { k: 'cbblind'; to: string; tn?: string; id: number; oid: number }
+    | { k: 'cbblind'; to: string; tn?: string; id: number; oid: number; king?: boolean }
+    | { k: 'cbking'; to: string; tn?: string; id: number; oid: number }
     | { k: 'cbskip' }
     | { k: 'cbcabo' }
-    | { k: 'cbsnap'; c: Card; ok: boolean; id?: number }
+    | { k: 'cbsnap'; c: Card; ok: boolean; id?: number; to?: string; tn?: string; give?: number }
     | { k: 'cbround'; scores: Record<string, number>; caller: string | null; ok: boolean | null; kami: string | null }
     | { k: 'cbreset' }
     | { k: 'cbend'; again?: boolean }
@@ -630,12 +646,17 @@ export type Action =
   | { type: 'cbspy'; to: string; id: number }
   | { type: 'cbblind'; id: number; to: string; oid: number }
   | { type: 'cbskip' }
+  /** Schwarzer König (Hausregel): eine eigene und eine fremde Karte ansehen */
+  | { type: 'cbking'; id: number; to: string; oid: number }
+  /** Nach `cbking`: die beiden angesehenen Karten tauschen, behalten ist `cbskip` */
+  | { type: 'cbtrade' }
   /**
    * Schnappen: eigene Karte außer der Reihe auf eine gleiche oben auf der Ablage werfen. `top` ist die Oberkarte, die
    * man gesehen hat (ziehen.md 6.1). Liegt inzwischen eine andere oben, lehnt der Gastgeber mit `cb.snapLate` ab, ohne
-   * Strafkarte. Ohne `top` gilt die Regel von vorher.
+   * Strafkarte. Ohne `top` gilt die Regel von vorher. Mit `to` (Hausregel „fremde Karten schnappen“) ist `id` ein Platz
+   * von `to`, passt sie, bekommt `to` dafür den eigenen Platz `give` (Pflicht, solange man noch Karten hat).
    */
-  | { type: 'cbsnap'; id: number; top?: Card };
+  | { type: 'cbsnap'; id: number; top?: Card; to?: string; give?: number };
 
 export type ActionType = Action['type'];
 

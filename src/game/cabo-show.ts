@@ -100,6 +100,6 @@ export function cbMemoMs(st: State, fresh: readonly LogEntry[]): number {
   };
   const looks = fresh.filter((e) => e.k === 'cblook');
   const lastLook = st.phase === 'play' && looks.length > 0 && human(looks[looks.length - 1].p);
-  const peek = fresh.some((e) => (e.k === 'cbpeek' || e.k === 'cbspy') && human(e.p));
+  const peek = fresh.some((e) => (e.k === 'cbpeek' || e.k === 'cbspy' || e.k === 'cbking') && human(e.p));
   return lastLook || peek ? CB_MEMO_MS : 0;
 }

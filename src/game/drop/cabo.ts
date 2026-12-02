@@ -96,7 +96,7 @@ function pairOf(v: View, me: string, src: CbDragKey, dst: DropKey): { a: Action;
       }
       if (dst.z !== 'pile') return null;
       const h = C.hold;
-      const f = h?.by === me && h.from === 'deck' && h.c ? cbPower(h.c) : null;
+      const f = h?.by === me && h.from === 'deck' && h.c ? cbPower(h.c, v.rules.cb) : null;
       return { a: { type: 'cbdiscard' }, say: f ? { k: 'cb.discard', a: { f } } : { k: 'cb.discard' } };
     }
     case 'pile':
