@@ -69,14 +69,6 @@ export const CBK: {
 export type CbRole =
   'look' | 'looked' | 'draw' | 'hold' | 'ownpeek' | 'spy' | 'blind' | 'king' | 'kingdo' | 'wait' | 'none';
 
-/** Was eine abgelegte Karte kann: Zeichen, Name für Knöpfe und Etiketten, Verb für Hinweise („du darfst …“). */
-const POWER_LONG = {
-  peek: 'eine eigene Karte ansehen',
-  spy: 'spionieren',
-  swap: 'blind tauschen',
-  king: 'zwei Karten ansehen und tauschen',
-} as const;
-
 /** Unbestimmt und bestimmt: „eine Dame“, „die Dame“, „einen roten König“. Zahlen bleiben Zahlen. */
 const CB_WORDS: Record<string, [string, string]> = {
   A: ['ein Ass', 'das Ass'],
@@ -541,7 +533,7 @@ export function cbStatus(v: View): Status {
               ? CB_STATUS.holdPileHidden
               : CB_STATUS.holdPile
             : pw
-              ? CB_STATUS.holdPower(POWER_LONG[pw])
+              ? CB_STATUS.holdPower(CB_POWER[pw].may)
               : CB_STATUS.holdPlain;
       st = {
         main: `<em>${c ? cbHeld(cbCardWords(v, c, false).name, fromPile) : STATUS.myTurn}</em>`,
@@ -576,7 +568,7 @@ export function cbStatus(v: View): Status {
       break;
     case 'wait': {
       let sub = '';
-      if (C.power?.by === cur) sub = cbOtherPower(plainName(v, cur), POWER_LONG[C.power.kind]);
+      if (C.power?.by === cur) sub = cbOtherPower(plainName(v, cur), CB_POWER[C.power.kind].may);
       else if (C.hold?.by === cur) {
         const cw = C.hold.from === 'pile' && C.hold.c ? cbCardWords(v, C.hold.c, true) : null;
         sub = cw ? cbOtherPile(plainName(v, cur), cw.name, cw.val) : cbOtherDeck(plainName(v, cur));
@@ -905,7 +897,7 @@ export function cbHintText(v: View, C: CbView, role: CbRole, snap: boolean): str
       if (C.hold?.from === 'pile')
         return once('pile') ? (v.rules.cb?.open === false ? CB_TABLE.pileHidden : CB_TABLE.pileOpen) : null;
       const pw = C.hold?.c ? cbPower(C.hold.c, v.rules.cb) : null;
-      return once('deck') ? (pw ? CB_STATUS.holdPower(POWER_LONG[pw]) : CB_STATUS.holdPlain) : null;
+      return once('deck') ? (pw ? CB_STATUS.holdPower(CB_POWER[pw].may) : CB_STATUS.holdPlain) : null;
     }
     case 'ownpeek':
       return CB_STATUS.ownpeekSub;

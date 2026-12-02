@@ -1,3 +1,4 @@
+import { CB_POWER } from '../../content/texts/common';
 import { CB_KAMI, CB_PENALTY, CB_RESET_AT, CB_RESET_TO } from '../../game/constants';
 import type { LogEntry } from '../../game/types';
 import { haptic } from '../a11y/haptic';
@@ -14,14 +15,6 @@ import { CBK } from '../render/cabo';
 type CbEntry = Extract<LogEntry, { k: `cb${string}` }>;
 
 const isCb = (e: LogEntry): e is CbEntry => e.k.startsWith('cb');
-
-/** Was eine abgelegte Karte erlaubt, als kurzer Hinweis am Platz. */
-const CB_POWER_LABEL = {
-  peek: ['darf eine eigene Karte ansehen', 'darfst eine eigene Karte ansehen'],
-  spy: ['darf spionieren', 'darfst spionieren'],
-  swap: ['darf blind tauschen', 'darfst blind tauschen'],
-  king: ['darf zwei Karten ansehen und tauschen', 'darfst zwei Karten ansehen und tauschen'],
-} as const;
 
 /** Cabo: Rundenbeginn, Klänge am Tisch, Cabo-Ruf, Spionieren und Blindtausch, Schnappen, Abrechnung, Krönung. */
 export function caboEffect(c: LevelCtx, e0: LogEntry): void {
@@ -70,8 +63,8 @@ export function caboEffect(c: LevelCtx, e0: LogEntry): void {
     case 'cbdiscard':
       if (!mine) sfx('card');
       if (e.power) {
-        const [er, du] = CB_POWER_LABEL[e.power];
-        emit(cue, { pid: e.p, text: er, mine: du });
+        const may = CB_POWER[e.power].may;
+        emit(cue, { pid: e.p, text: `darf ${may}`, mine: `darfst ${may}` });
       }
       return;
     case 'cbpeek':

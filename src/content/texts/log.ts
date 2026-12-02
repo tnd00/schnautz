@@ -4,8 +4,9 @@
  * den sich jedes Ziel selbst baut (der Verlauf mit fett gesetzten, maskierten Namen und Kartenchips).
  */
 import { CB_KAMI, CB_PENALTY, CB_RESET_AT, CB_RESET_TO } from '../../game/constants';
+import { CB_POWER } from './common';
 import { GAME_NAME, LOSER_MARK, isGame } from '../../game/games';
-import type { CbPower, GameKind, LogEntry, LogKind } from '../../game/types';
+import type { GameKind, LogEntry, LogKind } from '../../game/types';
 
 /** Wie ein Ziel Namen, Texte und Karten darstellt. HTML-Ziele maskieren in wrap und esc, Text-Ziele nicht. */
 export interface Fmt {
@@ -68,14 +69,6 @@ const pts = (n: number): string => (n < 0 ? '−' + -n : String(n));
 
 /** Cabo: Zahlwort für mehrere gleiche Karten auf einmal */
 const NUM_WORD: Readonly<Record<number, string>> = { 2: 'zwei', 3: 'drei', 4: 'vier', 5: 'fünf', 6: 'sechs' };
-
-/** Cabo: was die abgelegte Karte erlaubt, nach „darf“ (die Namen der Fähigkeiten stehen in common.ts) */
-const CB_MAY: Readonly<Record<CbPower, string>> = {
-  peek: 'eine eigene Karte ansehen',
-  spy: 'spionieren',
-  swap: 'blind tauschen',
-  king: 'zwei Karten ansehen und tauschen',
-};
 
 /** Wie ein Duell unentschieden ausgeht, je Spiel für „Ihr“ und für zwei andere */
 export const TIE_TEXT: Readonly<Record<GameKind, readonly [string, string]>> = {
@@ -450,7 +443,7 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
       t.vb(e.p, ' legst ', ' legt ') +
       t.card(e.c) +
       ' ab' +
-      (e.power ? t.vb(e.p, ' und darfst ', ' und darf ') + CB_MAY[e.power] : '') +
+      (e.power ? t.vb(e.p, ' und darfst ', ' und darf ') + CB_POWER[e.power].may : '') +
       '.',
   ],
   cbpeek: (t, e) => [

@@ -3,7 +3,7 @@
  * und die nächsten schauen links und rechts angeschnitten hervor. Es dreht endlos im Uhrzeigersinn, ohne
  * Scrollbalken. Wer neu dran ist, rückt von selbst in die Mitte. Wischen geht jederzeit, beim Loslassen bleibt es dort
  * stehen (User 02.12.2026), erst der nächste Zugwechsel holt die Person am Zug. Die eigene Kachel „Du“ (.oppme) steht
- * mit im Kreis, bin ich dran, steht sie in der Mitte.
+ * mit im Kreis, zwischen dem letzten und dem ersten Gegner.
  * Jeder Gegner steht genau einmal im DOM, damit Flugkarten, Sprechblasen und Tests ihn weiter finden.
  */
 import { szResult, unreachable } from '../game/games';
@@ -165,11 +165,12 @@ export function layoutOpps(v: View): void {
   CAR.n = n;
   const actor = actorFor(v);
   let target = CAR.shown;
-  // Bei jedem Zugwechsel zur Person am Zug, bin ich dran, zur Kachel „Du“. Wische ich gerade, bleibt es stehen
+  // Bei jedem Zugwechsel zur Person am Zug. Bin ich selbst dran (dann steht „Du“ gleich neben der Mitte, wo eben die
+  // Person vor mir stand) oder wische gerade, bleibt es stehen
   if (actor !== CAR.actor && !CAR.drag && !CAR.wheeling && Date.now() >= CAR.hold) {
     CAR.actor = actor;
     const to = toward(el, actor);
-    if (to === to) target = to;
+    if (actor !== App.me && to === to) target = to;
   }
   place(el, CAR.shown, false);
   if (target !== CAR.shown) {
@@ -199,7 +200,7 @@ function snapBack(el: HTMLElement): void {
   const actor = v ? actorFor(v) : null;
   CAR.actor = actor;
   const to = toward(el, actor);
-  snap(el, to === to ? to : Math.round(CAR.shown));
+  snap(el, actor !== App.me && to === to ? to : Math.round(CAR.shown));
 }
 
 /** Liegt die Mitte der Kachel außerhalb des sichtbaren Bereichs? */
