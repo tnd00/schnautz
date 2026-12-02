@@ -9,7 +9,7 @@ import { App } from './app';
 import { SAY_TEXT } from '../content/texts/a11y';
 import { $opt, num } from './dom';
 import { panelFor } from './feedback';
-import { sfx } from './sound';
+import { musicDuck, sfx } from './sound';
 
 export const CLK = {
   end: 0,
@@ -115,7 +115,9 @@ function tick(): void {
     if (s !== CLK.tickS) {
       if (s === TICK_S) say(SAY_TEXT.clock5, 'turn');
       CLK.tickS = s;
-      sfx('tick');
+      // Lauter als früher und die Musik schweigt im eigenen Countdown, sonst geht das Ticken unter
+      sfx('tick', 1.6);
+      musicDuck(1.2);
     }
   } else CLK.tickS = 0;
   document.querySelectorAll<HTMLElement>('.clk').forEach((c) => {

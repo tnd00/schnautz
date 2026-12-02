@@ -515,9 +515,10 @@
   padding-bottom: max(10px, env(safe-area-inset-bottom));
   border-top: 1px solid var(--tb-side-line);
 }
+/* 16 px: Darunter zoomt Safari am iPhone beim Antippen heran, danach passt der Tisch nicht mehr auf den Bildschirm */
 .chatform .input {
   height: 42px;
-  font-size: 15px;
+  font-size: 16px;
 }
 .chatform .btn {
   min-height: 42px;

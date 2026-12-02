@@ -89,6 +89,8 @@ if (typeof document !== 'undefined')
     musicSync();
   });
 
+/** Musik für `sec` Sekunden stumm (Jingle, eigener Countdown), danach weich wieder ein */
+export const musicDuck = (sec: number): void => void import('./music').then((m) => m.duck(sec), NOOP);
 /** Musik nach Ansicht, Ton und Vorliebe: entscheidet und spielt src/ui/music.ts (lädt nach, die Stücke erst bei Bedarf) */
 export const musicSync = (): void => void import('./music').then((m) => m.sync(), NOOP);
 
@@ -312,7 +314,7 @@ export function sfx(name: SoundName, vol = 1): () => void {
     const played = sample ? startSample(ac, sample, out, Math.max(0, vol)) : null;
     if (played) {
       // Jingles (jcrown, jshame, jwin, jduel): Musik schweigt so lange
-      if (sample?.[0] === 'j') void import('./music').then((m) => m.duck(played.dur), NOOP);
+      if (sample?.[0] === 'j') musicDuck(played.dur);
       return played.stop;
     }
     // Eigener Bus pro Ton, damit er sich sanft abbrechen lässt

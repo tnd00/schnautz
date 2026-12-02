@@ -1023,6 +1023,9 @@ export function initEvents(): void {
   // Die Wurfleiste folgt ihrem Ziel und schließt, wenn das Ergebnisfenster scrollt
   $('#overlay').addEventListener('scroll', closePick, { capture: true, passive: true });
   window.addEventListener('resize', () => {
+    // Am Handy ändert die Tastatur beim Tippen (Wortvorschläge) ständig die Größe: nicht jedes Mal den Tisch neu
+    // vermessen, das bremst das Tippen. Wenn die Tastatur zugeht, kommt noch ein resize und holt alles nach
+    if (isMobile() && document.activeElement?.matches('input, textarea')) return;
     const v = App.view;
     if ((v?.game === 'shithead' || v?.game === 'durak') && v.phase !== 'lobby') fitHand();
     if (v?.game === 'shithead' && v.phase !== 'lobby') layoutSwapOpps(v);
