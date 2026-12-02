@@ -23,6 +23,7 @@ import poo from '../assets/sfx/poo.mp3';
 import roll from '../assets/sfx/roll.mp3';
 import sad from '../assets/sfx/sad.mp3';
 import take from '../assets/sfx/take.mp3';
+import tap from '../assets/sfx/tap.mp3';
 import thirtyone from '../assets/sfx/thirtyone.mp3';
 import tomato from '../assets/sfx/tomato.mp3';
 import type { SampleName } from './samples';
@@ -52,6 +53,7 @@ export const URLS: Readonly<Record<SampleName, string>> = {
   roll,
   sad,
   take,
+  tap,
   thirtyone,
   tomato,
 };
@@ -82,6 +84,8 @@ export const GAIN: Readonly<Record<SampleName, number>> = {
   roll: 1.1,
   sad: 0.95,
   take: 0.77,
+  // Tipp-Ton, music.ts spielt ihn mit 0,6: leise, er kommt bei fast jedem Tipp
+  tap: 0.3,
   thirtyone: 0.97,
   tomato: 1.1,
 };

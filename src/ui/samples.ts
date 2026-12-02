@@ -28,6 +28,7 @@ export type SampleName =
   | 'roll'
   | 'sad'
   | 'take'
+  | 'tap'
   | 'thirtyone'
   | 'tomato';
 

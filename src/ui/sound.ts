@@ -284,6 +284,7 @@ const SAMPLE_OF: Partial<Record<SoundName, SampleName>> = {
   blub: 'blub',
   thirtyone: 'thirtyone',
   duel: 'jduel',
+  tap: 'tap',
   burn: 'burn',
   msg: 'msg',
   win: 'jwin',

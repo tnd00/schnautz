@@ -29,6 +29,7 @@ Alle Klänge wurden gekürzt, ausgeblendet, in der Lautstärke angeglichen und a
 | poo.mp3       | ElevenLabs                               | Cartoon squishy plop, soft wet comedic drop                                    |
 | emote.mp3     | ElevenLabs                               | Soft cartoon bubble pop, short, rounded and cute                               |
 | roll.mp3      | ElevenLabs                               | Short snare drum roll building up, ending in a cymbal crash                    |
+| tap.mp3       | ElevenLabs                               | Very soft short user interface tap, rounded bubbly plastic click               |
 | crick.mp3     | ElevenLabs                               | Crickets chirping in awkward silence                                           |
 
 ## Musik
