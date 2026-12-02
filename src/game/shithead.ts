@@ -2,7 +2,7 @@
 import { rankOf, shDeck, shSort } from './cards';
 import { DEFAULT_RULES, SH_ORD, SH_TWO_DECKS } from './constants';
 import { checkReady } from './flow';
-import { addLog, countGame, nextActive, pIdx, statsOf } from './state';
+import { addLog, countGame, nextActive, pIdx, startSeats, statsOf } from './state';
 import type {
   Action,
   ActResult,
@@ -74,15 +74,14 @@ function sh(st: State): ShState {
 export const shDecksFor = (n: number, R: ShRules): number =>
   n >= SH_TWO_DECKS || (n === SH_TWO_DECKS - 1 && R.deck5) ? 2 : 1;
 
-export function shStart(st: State, rng?: Rng): ActResult {
-  const keep = st.players.filter((p) => p.id === st.host || (st.phase === 'lobby' ? p.online : !p.gone));
+export function shStart(st: State, rng?: Rng, keepOffline = false): ActResult {
+  const keep = startSeats(st, keepOffline);
   if (keep.length < 2) return rj('seat.tooFew', { min: 2 });
   st.players = keep;
   st.players.forEach((p) => {
     p.out = false;
     p.ready = false;
     p.place = 0;
-    delete p.gone;
     p.shc ??= 0;
   });
   st.games++;
@@ -343,7 +342,7 @@ export function shDraw(st: State, P: ShPlayerState): void {
   shSort(P.hand);
 }
 
-export function shEnd(st: State, loser: string | null, quitter?: string): void {
+export function shEnd(st: State, loser: string | null): void {
   const S = sh(st);
   S.shithead = loser;
   S.win = null;
@@ -355,7 +354,7 @@ export function shEnd(st: State, loser: string | null, quitter?: string): void {
     }
   }
   const names = Object.fromEntries(st.players.map((p) => [p.id, p.name]));
-  st.result = { reason: 'shithead', ranking: S.finished.slice(), shithead: loser, quit: quitter ?? null, names };
+  st.result = { reason: 'shithead', ranking: S.finished.slice(), shithead: loser, names };
   st.phase = 'over';
   st.turn = -1;
   st.winner = S.finished[0] ?? null;
@@ -366,7 +365,7 @@ export function shEnd(st: State, loser: string | null, quitter?: string): void {
   }
   countGame(st, 'shithead', st.winner);
   st.players.forEach((p) => {
-    if (p.gone || !p.place) return;
+    if (!p.place) return;
     const ps = statsOf(p, 'shithead');
     ps.places = (ps.places ?? 0) + p.place;
   });
@@ -382,7 +381,7 @@ export function shEnd(st: State, loser: string | null, quitter?: string): void {
     Object.keys(hits).length ? { k: 'shend', p: loser ?? undefined, hits } : { k: 'shend', p: loser ?? undefined },
   );
   settleDuel(st);
-  offerRematch(st, loser && !quitter ? [loser] : []);
+  offerRematch(st, loser ? [loser] : []);
 }
 
 const stillPlaying = (st: State): Player[] => st.players.filter((x) => !x.out && !sh(st).finished.includes(x.id));

@@ -274,6 +274,17 @@ describe('Schnautz', () => {
     expect(p1.stats?.schnautz).toEqual({ games: 1, wins: 1, hot: 1 });
     expect(h.stats?.shithead).toBeUndefined();
 
+    // Schwimmender Klopfer mit „Klopfer zahlt doppelt“: Er geht einmal unter, die Bestenliste zählt eins
+    const t = newState('h', 'H');
+    addPlayer(t, 'p1', 'A');
+    act(t, 'h', { type: 'rules', rules: { dealerChoice: false, lives: 1, knockDouble: true } }, rng);
+    act(t, 'h', { type: 'start' }, rng);
+    t.players[0].lives = 0;
+    t.knocker = 'h';
+    t.hands = { h: ['C7', 'S8', 'D9'], p1: ['HA', 'HK', 'H9'] };
+    finishRound(t, 'knock', 'h');
+    expect(t.players[0].stats?.schnautz?.coasters).toBe(1);
+
     // Wer mitten in der Partie geht, wird zur KI. Sie spielt unter dem Namen weiter und führt die Bilanz fort
     st.players.forEach((p) => act(st, p.id, { type: 'ready' }, rng));
     quitPlayer(st, 'p1', rng);

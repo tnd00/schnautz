@@ -14,7 +14,7 @@ import { App } from '../app';
 import { cardHTML, HAND_ICON } from '../cards';
 import { reignHTML } from './marks';
 import { $, esc, hashStr, isMobile, num } from '../dom';
-import { myTurn, nameOf, onlyBotsPlaying, pById, turnId, vb } from '../helpers';
+import { myTurn, nameOf, onlyBotsPlaying, pById, turnId } from '../helpers';
 import { SEQ } from '../shithead/sequence';
 import { winLeft, winSecs } from '../shithead/window';
 import { taunt } from '../taunts';
@@ -707,9 +707,8 @@ export function shSheet(v: View): Sheet | null {
         ? `${nm(loser)} ist der <span class="r">Shithead!</span>`
         : 'Partie vorbei';
   const first = r.ranking[0];
-  const lead = r.quit ? `${nm(r.quit)}${vb(r.quit, ' hast', ' hat')} den Tisch verlassen.` : '';
   let tt: Sheet['taunt'] = null;
-  if (!r.quit && loser) {
+  if (loser) {
     const seed = `o${v.games}`;
     if (loser === App.me) tt = { text: taunt('shLoserSelf', null, seed), good: false };
     else if (first === App.me) tt = { text: taunt('shWinSelf', null, seed), good: true };
@@ -741,7 +740,7 @@ export function shSheet(v: View): Sheet | null {
   return {
     icon: loser === App.me ? LOSER_MARK.shithead : loser ? '🏆' : '👋',
     title,
-    lead,
+    lead: '',
     key: loser,
     taunt: tt,
     bets: betResultHTML(v, r.bets, r.shithead, 'Shithead'),

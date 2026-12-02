@@ -288,7 +288,6 @@ function result(c: LevelCtx, e: Result): void {
   const plan = r ? szShowPlan(r, ffwdInLog(v.log)) : null;
   if (!r || !plan?.ms) {
     banner(c, e);
-    if (e.reason === 'quit') App.holdUntil = Math.max(App.holdUntil, Date.now() + 400);
     return;
   }
   stop();

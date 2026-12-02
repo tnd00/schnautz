@@ -532,12 +532,12 @@ export function botChatter(): void {
     return i >= 0 && st.players[i].bot ? st.players[i] : null;
   };
   const anyBot = (): Player | null => {
-    const bs = st.players.filter((p) => p.bot && !p.gone);
+    const bs = st.players.filter((p) => p.bot);
     return bs.length ? bs[Math.floor(Math.random() * bs.length)] : null;
   };
   /** Eine KI außer `id`, damit niemand über sich selbst spottet */
   const otherBot = (id: string | null | undefined): Player | null => {
-    const bs = st.players.filter((p) => p.bot && !p.gone && p.id !== id);
+    const bs = st.players.filter((p) => p.bot && p.id !== id);
     return bs.length ? bs[Math.floor(Math.random() * bs.length)] : null;
   };
   // Am Partieende reagiert die KI erst, wenn die Zeremonie den Shithead, Durak oder Cabo-König enthüllt hat
@@ -578,10 +578,10 @@ export function botChatter(): void {
   // Plätze, auf denen nach dem Gehen eines Menschen die KI weiterspielt, werfen und tröten nie
   const realBot = (id: string | null | undefined): Player | null => {
     const p = bot(id);
-    return p && !p.left && !p.gone ? p : null;
+    return p && !p.left ? p : null;
   };
   const tossBot = (): Player | null => {
-    const bs = st.players.filter((p) => p.bot && !p.left && !p.gone);
+    const bs = st.players.filter((p) => p.bot && !p.left);
     return bs.length ? bs[Math.floor(Math.random() * bs.length)] : null;
   };
   /** Wurf einer KI, erst wenn die laufende Animation durch ist */

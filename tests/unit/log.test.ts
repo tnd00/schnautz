@@ -55,7 +55,6 @@ const SAMPLES: { [K in LogKind]: readonly Sample<K>[] } = {
     { k: 'kick', p: 'a', to: 'z', out: 'Zora <3' },
     { k: 'kick', p: 'b', to: 'z', out: 'Zora' },
   ],
-  quit: [{ k: 'quit', p: 'a' }],
   takeover: [
     { k: 'takeover', p: 'a', from: 'KI Igor & Co' },
     { k: 'takeover', p: 'a', from: 'KI Igor & Co', lobby: true },
@@ -115,7 +114,6 @@ const SAMPLES: { [K in LogKind]: readonly Sample<K>[] } = {
     },
     { k: 'result', reason: 'knock', by: null, changes: { b: { n: 2, to: 'life' } }, tie: false, names: {} },
     { k: 'result', reason: 'knock', by: null, changes: {}, tie: true, names: {} },
-    { k: 'result', reason: 'quit', by: null, changes: { a: { n: 1, to: 'out' } }, tie: false, names: { a: 'Lena' } },
     { k: 'result', reason: 'schnautz', by: 'z', changes: { z: { n: 1, to: 'out' } }, tie: false, names: { z: 'Zora' } },
   ],
   szend: [

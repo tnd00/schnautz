@@ -69,7 +69,7 @@ export function szShowOrder(r: SchnautzResult): string[] {
 /** Fahrplan der Show. `ffwd`: Der Gastgeber spult vor (`ffwdInLog`), dann gibt es keine Show. */
 export function szShowPlan(r: SchnautzResult, ffwd: boolean): SzShowPlan {
   const order = szShowOrder(r);
-  if (ffwd || r.reason === 'quit' || !order.length) return NONE;
+  if (ffwd || !order.length) return NONE;
   const hot = r.reason === 'schnautz' || r.reason === 'feuer';
   let t: number = SZ_SHOW.lead;
   let seats: SzShowSeat[];

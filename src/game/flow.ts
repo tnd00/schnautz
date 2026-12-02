@@ -47,22 +47,22 @@ export function nextRound(st: State, rng?: Rng): void {
   }
 }
 
-export function beginGame(st: State, rng?: Rng): ActResult {
+export function beginGame(st: State, rng?: Rng, keepOffline = false): ActResult {
   switch (st.game) {
     case 'shithead':
       st.dk = null;
       st.cb = null;
-      return shStart(st, rng);
+      return shStart(st, rng, keepOffline);
     case 'durak':
       st.cb = null;
-      return dkStart(st, rng);
+      return dkStart(st, rng, keepOffline);
     case 'cabo':
-      return cbStart(st, rng);
+      return cbStart(st, rng, keepOffline);
     case 'schnautz':
       st.sh = null;
       st.dk = null;
       st.cb = null;
-      return startGame(st, rng);
+      return startGame(st, rng, keepOffline);
     default:
       return unreachable(st.game);
   }
@@ -92,15 +92,14 @@ export function toBot(st: State, pid: string, rng?: Rng): void {
   p.left = true;
   p.online = true;
   delete p.offSince;
-  delete p.gone;
   addLog(st, { k: 'tobot', p: pid });
   // War die Person die Letzte, auf die alle gewartet haben, geht es jetzt weiter
   if (st.phase === 'end' || st.phase === 'over' || st.phase === 'swap' || st.phase === 'peek') checkReady(st, rng);
 }
 
-export function toLobby(st: State): void {
+export function toLobby(st: State, keepOffline = false): void {
   st.phase = 'lobby';
-  st.players = st.players.filter((p) => p.online || p.id === st.host);
+  if (!keepOffline) st.players = st.players.filter((p) => p.online || p.id === st.host);
   st.players.forEach((p) => {
     p.lives = st.rules.lives;
     p.out = false;

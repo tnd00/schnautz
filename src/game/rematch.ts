@@ -47,7 +47,7 @@ export function settleDuel(st: State): void {
   if (!d || d.game !== st.games || d.res) return;
   const by = byId(st, d.by);
   const vs = byId(st, d.vs);
-  if (!by || !vs || by.gone || vs.gone) {
+  if (!by || !vs) {
     st.rematchDuel = null;
     return;
   }

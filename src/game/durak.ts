@@ -13,7 +13,7 @@ import { DK_HAND, DK_MAX_ATTACK, MAX_SEATS, MIN_SEATS, SH_ORD } from './constant
 import { reignOf, setReign } from './games';
 import { phaseReject, rj, type Reject } from './reject';
 import { offerRematch, settleDuel } from './rematch';
-import { addLog, countGame, pIdx, statsOf } from './state';
+import { addLog, countGame, pIdx, startSeats, statsOf } from './state';
 import type { Action, ActResult, Card, DkPair, DkState, DkView, Rng, State, Suit, Table } from './types';
 
 type DkAny = DkState | DkView;
@@ -210,8 +210,8 @@ function beginBout(st: State, att: string, def?: string): void {
   syncTurn(st);
 }
 
-export function dkStart(st: State, rng?: Rng): ActResult {
-  const keep = st.players.filter((p) => p.id === st.host || (st.phase === 'lobby' ? p.online : !p.gone));
+export function dkStart(st: State, rng?: Rng, keepOffline = false): ActResult {
+  const keep = startSeats(st, keepOffline);
   if (keep.length < MIN_SEATS) return rj('seat.tooFew', { min: MIN_SEATS });
   if (keep.length > MAX_SEATS.durak) return rj('seat.tooMany', { max: MAX_SEATS.durak, g: 'durak' });
   st.players = keep;
@@ -219,7 +219,6 @@ export function dkStart(st: State, rng?: Rng): ActResult {
     p.out = false;
     p.ready = false;
     p.place = 0;
-    delete p.gone;
     p.dkc ??= 0;
   });
   st.games++;
@@ -513,7 +512,7 @@ function dkEnd(st: State, durak: string | null, six?: 1 | 2): void {
   }
   countGame(st, 'durak', st.winner);
   st.players.forEach((p) => {
-    if (p.gone || !p.place) return;
+    if (!p.place) return;
     const ps = statsOf(p, 'durak');
     ps.places = (ps.places ?? 0) + p.place;
   });

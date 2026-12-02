@@ -95,7 +95,6 @@ export function takeSeat(st: State, seatId: string, name: string): void {
   p.name = uniqueName(st, name, p.id);
   p.online = true;
   delete p.offSince;
-  delete p.gone;
   p.stats = {};
   // Neuer Mensch, neue Zählung (AFK)
   delete p.afk;
@@ -193,7 +192,6 @@ export function seatGuest(st: State, pid: string, name: string): SeatResult {
   if (ghost) {
     ghost.online = true;
     delete ghost.offSince;
-    delete ghost.gone;
     return { id: ghost.id };
   }
   if (st.phase === 'lobby' && st.players.length < seatLimit(st)) {

@@ -174,7 +174,6 @@ export function cueOf(e: LogEntry, c: LevelCtx): Cue | null {
     case 'takeover':
     case 'tobot':
       return lobby || mine || !e.p ? null : AUTO;
-    case 'quit':
     case 'game':
     case 'lobby':
     case 'abort':
@@ -212,7 +211,6 @@ export function cueOf(e: LogEntry, c: LevelCtx): Cue | null {
     case 'knock':
       return BIG;
     case 'result': {
-      if (e.reason === 'quit') return null;
       const taunt = Object.keys(e.changes || {}).length > 0;
       return withTaunt(e.reason === 'schnautz' || e.reason === 'feuer' ? BIG : BEAT, taunt);
     }

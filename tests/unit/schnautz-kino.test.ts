@@ -199,7 +199,6 @@ describe('Sprüche zur Lage', () => {
     const fire = res({ reason: 'feuer', by: 'k', vals: {}, losers: ['me'], changes: { me: { n: 1, to: 'swim' } } });
     expect(tauntOf(fire, 'me', [])?.cat).toBe('scSwimSelf');
     expect(tauntOf({ ...fire, changes: { me: life() } }, 'me', [])?.cat).toBe('scFeuerOther');
-    expect(tauntOf(res({ reason: 'quit', vals: {} }), 'me', [])).toBeNull();
   });
 
   it('jeder Topf, den tauntOf nennen kann, hat Sprüche', () => {

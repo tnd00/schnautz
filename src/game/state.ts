@@ -47,15 +47,21 @@ export function statsOf(p: Player, game: GameKind): PlayerStats {
   return (p.stats[game] ??= { games: 0, wins: 0 });
 }
 
-/** Partie zu Ende: Wer bis zum Schluss am Tisch saß, bekommt sie gezählt, wer gegangen ist, nicht. */
+/** Partie zu Ende: Alle Plätze bekommen sie gezählt (wer ging, spielt als KI unter seinem Namen weiter). */
 export function countGame(st: State, game: GameKind, winner: string | null): void {
   st.players.forEach((p) => {
-    if (p.gone) return;
     const s = statsOf(p, game);
     s.games++;
     if (p.id === winner) s.wins++;
   });
 }
+
+/**
+ * Wer bei einem Start sitzen bleibt: In der Lobby räumt offline Sitzende ihren Platz, nach dem Partieende und bei
+ * „Neue Partie“ (`keepOffline`) bleiben alle, wer kurz weg ist, kommt so an den eigenen Platz zurück.
+ */
+export const startSeats = (st: State, keepOffline = false): Player[] =>
+  st.players.filter((p) => p.id === st.host || p.online || keepOffline || st.phase !== 'lobby');
 
 export function pIdx(st: { players: Player[] }, id: string | null | undefined): number {
   return st.players.findIndex((p) => p.id === id);

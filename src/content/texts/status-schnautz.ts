@@ -34,7 +34,6 @@ export const SZ_SHEET = {
   schnautz: 'Schnautz!',
   feuer: 'Feuer!',
   shown: 'Aufgedeckt',
-  quit: (name: string, mine: boolean): string => `${name} ${mine ? 'hast' : 'hat'} den Tisch verlassen.`,
   knocked: (mine: boolean): string => (mine ? 'hast geklopft' : 'hat geklopft'),
   /** Handwert in der Schlüsselzeile */
   handVal: (val: string): string => `Hand ${val}`,

@@ -89,7 +89,6 @@ export interface Player {
   bot?: boolean;
   /** KI-Platz, auf dem vorher ein Mensch saß (er kann ihn unter seinem Namen zurückholen) */
   left?: boolean;
-  gone?: boolean;
   offSince?: number;
   place?: number;
   /** Schnautz: In dieser Runde ist der Platz rausgeflogen (für Revanche, Duelle und die Rangliste am Ende) */
@@ -122,7 +121,7 @@ export interface LifeChange {
   to: 'out' | 'swim' | 'life';
 }
 
-export type SchnautzReason = 'feuer' | 'schnautz' | 'knock' | 'quit';
+export type SchnautzReason = 'feuer' | 'schnautz' | 'knock';
 
 export interface SchnautzResult {
   reason: SchnautzReason;
@@ -139,7 +138,6 @@ export interface ShitheadResult {
   reason: 'shithead';
   ranking: string[];
   shithead: string | null;
-  quit: string | null;
   names: Record<string, string>;
   /** Alle Tipps dieser Partie mit Treffer oder nicht */
   bets?: ShBetResult[];
@@ -397,7 +395,6 @@ export type LogEntry = LogBase &
     | { k: 'leave' }
     /** Der Gastgeber (`p`) wirft jemanden aus der Lobby, `to` ist dessen Platz, `out` sein Name */
     | { k: 'kick'; to: string; out: string }
-    | { k: 'quit' }
     /** Ein Mensch übernimmt einen KI-Platz, `from` ist der alte Name. `lobby`: in der Lobby, also ohne Karten */
     | { k: 'takeover'; from: string; lobby?: true }
     /** Jemand geht mitten in der Partie, die KI spielt unter dem Namen weiter */

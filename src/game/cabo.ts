@@ -25,7 +25,7 @@ import {
 import { setReign } from './games';
 import { phaseReject, rj, type Reject } from './reject';
 import { offerRematch, settleDuel } from './rematch';
-import { addLog, countGame, pIdx, statsOf } from './state';
+import { addLog, countGame, pIdx, startSeats, statsOf } from './state';
 import type { Action, ActResult, CaboResult, Card, CbReveal, CbSlot, CbState, Rng, State, Table } from './types';
 
 /** Karenz beim Schnappen (2.9): So lange nach dem Überdecken zählt ein Schnapp noch auf die gesehene Karte */
@@ -115,8 +115,8 @@ function forget(st: State, slot: number): void {
   Object.values(cb(st).know).forEach((k) => delete k[slot]);
 }
 
-export function cbStart(st: State, rng?: Rng): ActResult {
-  const keep = st.players.filter((p) => p.id === st.host || (st.phase === 'lobby' ? p.online : !p.gone));
+export function cbStart(st: State, rng?: Rng, keepOffline = false): ActResult {
+  const keep = startSeats(st, keepOffline);
   if (keep.length < 2) return rj('seat.tooFew', { min: MIN_SEATS });
   if (keep.length > MAX_SEATS.cabo) return rj('seat.tooMany', { max: MAX_SEATS.cabo, g: 'cabo' });
   st.players = keep;
@@ -125,7 +125,6 @@ export function cbStart(st: State, rng?: Rng): ActResult {
     p.ready = false;
     p.place = 0;
     p.cbp = 0;
-    delete p.gone;
   });
   st.games++;
   st.round = 0;
@@ -622,7 +621,7 @@ function cbEnd(st: State, r: CaboResult): void {
   }
   countGame(st, 'cabo', winner);
   st.players.forEach((p) => {
-    if (p.gone || !p.place) return;
+    if (!p.place) return;
     const ps = statsOf(p, 'cabo');
     ps.places = (ps.places ?? 0) + p.place;
   });

@@ -104,7 +104,7 @@ export function bannerOf(r: SchnautzResult, nm: (id: string) => string, me: stri
     group(swim, K.others.swim);
     lives.forEach((g, i) => group(g, K.others.life(i + 1)));
   }
-  const ev = r.reason === 'quit' ? 'knock' : r.reason;
+  const ev = r.reason;
   return {
     icon: K.icon[ev],
     title: K.title[ev],
@@ -139,7 +139,6 @@ export interface SzTaunt {
  * Verluste. Wiederholungstäter nur, wenn sie auch die Vorrunde verloren haben, mehrere Verlierer gemeinsam.
  */
 export function tauntOf(r: SchnautzResult, me: string, prev: readonly string[]): SzTaunt | null {
-  if (r.reason === 'quit') return null;
   const c = r.changes;
   const ids = Object.keys(c);
   const mine = c[me];

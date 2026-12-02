@@ -113,7 +113,6 @@ const SAMPLES: { [K in LogKind]: readonly Omit<Extract<LogEntry, { k: K }>, 'n'>
   ],
   leave: [{ k: 'leave', p: 'a', name: 'Lena' }],
   kick: [{ k: 'kick', p: 'a', to: 'b', out: 'Kalle' }],
-  quit: [{ k: 'quit', p: 'a' }],
   takeover: [{ k: 'takeover', p: 'a', from: 'Bodo' }],
   tobot: [{ k: 'tobot', p: 'a' }],
   back: [{ k: 'back', p: 'a' }],
@@ -154,7 +153,6 @@ const SAMPLES: { [K in LogKind]: readonly Omit<Extract<LogEntry, { k: K }>, 'n'>
     },
     { k: 'result', reason: 'knock', by: null, changes: { b: { n: 2, to: 'life' } }, tie: false, names: {} },
     { k: 'result', reason: 'knock', by: null, changes: {}, tie: true, names: {} },
-    { k: 'result', reason: 'quit', by: null, changes: { a: { n: 1, to: 'out' } }, tie: false, names: { a: 'Lena' } },
   ],
   szend: [
     { k: 'szend', p: 'a', down: ['b'] },

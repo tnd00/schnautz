@@ -422,6 +422,23 @@ describe('Neue Partie, wenn nur noch KIs spielen', () => {
     act(st, 'h', { type: 'tolobby' }, rng);
     expect(msgOf(act(st, 'h', { type: 'restart' }, rng))).toBe('Die Partie hat noch gar nicht angefangen.');
   });
+
+  it('wer gerade kurz offline ist, behält bei „Neue Partie“ Platz und Bilanz, „Zur Lobby“ räumt ihn', () => {
+    const rng = rngF(13);
+    const st = newState('h', 'Host');
+    addPlayer(st, 'p1', 'Lena');
+    act(st, 'h', { type: 'rules', rules: { fill: true, seats: 4 } }, rng);
+    act(st, 'h', { type: 'game', game: 'shithead' }, rng);
+    act(st, 'h', { type: 'start' }, rng);
+    const lena = st.players[pIdx(st, 'p1')];
+    lena.stats = { shithead: { games: 3, wins: 1 } };
+    lena.online = false;
+    expect(act(st, 'h', { type: 'restart' }, rng)).toBeNull();
+    expect(st.players).toHaveLength(4);
+    expect(st.players[pIdx(st, 'p1')]?.stats?.shithead?.wins).toBe(1);
+    act(st, 'h', { type: 'tolobby' }, rng);
+    expect(pIdx(st, 'p1')).toBe(-1);
+  });
 });
 
 describe('Kronen je Spiel', () => {

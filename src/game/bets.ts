@@ -105,7 +105,7 @@ export function shSettleBets(st: State, loser: string | null): ShBetResult[] {
     .sort(([, a], [, b]) => a.n - b.n)
     .forEach(([pid, b]) => {
       const p = st.players[pIdx(st, pid)];
-      if (!p || p.gone) return;
+      if (!p) return;
       const q = Math.min(Math.max(1, Math.round(b.q)), MAX_SEATS[st.game] - 2);
       const ok = !!loser && b.on === loser;
       const ps = statsOf(p, st.game);

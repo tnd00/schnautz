@@ -150,8 +150,9 @@ export function act(st: State, pid: string, a: Action, rng?: Rng, auto = false):
       if (!isHost) return HOST_ONLY;
       if (st.phase === 'lobby') return rj('any.notStarted');
       logAbort(st, pid);
-      toLobby(st);
-      return beginGame(st, rng);
+      // Wer gerade kurz offline ist (Handy gesperrt), behält den Platz wie beim Neustart nach dem Partieende
+      toLobby(st, true);
+      return beginGame(st, rng, true);
     case 'skip':
       if (!isHost) return HOST_ONLY;
       return skipOffline(st, rng);

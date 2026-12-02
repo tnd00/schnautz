@@ -2,7 +2,7 @@
 import { newDeck, rankOf, rnd, shuffle, suitOf } from './cards';
 import { MIN_SEATS, RANK_VAL, SUITS } from './constants';
 import { phaseReject, rj, type Reject } from './reject';
-import { activeList, addLog, countGame, nextActive, pIdx, prevActive, statsOf } from './state';
+import { activeList, addLog, countGame, nextActive, pIdx, prevActive, startSeats, statsOf } from './state';
 import type {
   ActResult,
   Card,
@@ -64,15 +64,14 @@ export function szWhyNot(t: Table, pid: string, move: SzMove): Reject | null {
   return null;
 }
 
-export function startGame(st: State, rng?: Rng): ActResult {
-  const keep = st.players.filter((p) => p.id === st.host || (st.phase === 'lobby' ? p.online : !p.gone));
+export function startGame(st: State, rng?: Rng, keepOffline = false): ActResult {
+  const keep = startSeats(st, keepOffline);
   if (keep.length < MIN_SEATS) return rj('seat.tooFew', { min: MIN_SEATS });
   st.players = keep;
   st.players.forEach((p) => {
     p.lives = st.rules.lives;
     p.out = false;
     p.ready = false;
-    delete p.gone;
     delete p.outRound;
     delete p.szLost;
     delete p.sz31;
@@ -222,7 +221,8 @@ export function finishRound(st: State, reason: SchnautzReason, by: string | null
     if (p.out) p.outRound = st.round;
     changes[id] = { n, to: p.out ? 'out' : p.lives === 0 ? 'swim' : 'life' };
     const ps = statsOf(p, 'schnautz');
-    ps.coasters = (ps.coasters ?? 0) + n;
+    // Bestenliste: echte Leben plus der Untergang, auch wenn der Klopfer doppelt zahlen müsste
+    ps.coasters = (ps.coasters ?? 0) + lost + (p.out ? 1 : 0);
   });
   if ((reason === 'schnautz' || reason === 'feuer') && by) {
     const bp = st.players[pIdx(st, by)];

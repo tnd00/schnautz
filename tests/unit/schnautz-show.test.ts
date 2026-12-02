@@ -69,10 +69,9 @@ describe('Schnautz-Rundenende: Fahrplan', () => {
     expect(p.bannerAt).toBe(SZ_SHOW.lead + 2 * SZ_SHOW.seat + SZ_SHOW.tail);
   });
 
-  it('keine Show beim Vorspulen, beim Gehen oder ohne Rundenende im Schub', () => {
+  it('keine Show beim Vorspulen oder ohne Rundenende im Schub', () => {
     const r = res({ a: 20, b: 29 });
     expect(szShowPlan(r, true).ms).toBe(0);
-    expect(szShowPlan({ ...r, reason: 'quit' }, false).ms).toBe(0);
     expect(szShowMs([result], r, false)).toBe(szShowPlan(r, false).ms);
     expect(szShowMs([result], r, true)).toBe(0);
     expect(szShowMs([{ n: 3, k: 'knock', p: 'a' }], r, false)).toBe(0);

@@ -34,10 +34,10 @@ const nameOf = (st: State, id: string | null | undefined): string | undefined =>
 };
 const people = (st: State): Pick<StatRow, 'leute' | 'kis'> => ({
   leute: st.players
-    .filter((p) => !p.bot && !p.gone)
+    .filter((p) => !p.bot)
     .map((p) => cut(p.name, 16))
     .slice(0, 8),
-  kis: Math.min(8, st.players.filter((p) => p.bot && !p.gone).length),
+  kis: Math.min(8, st.players.filter((p) => p.bot).length),
 });
 
 /** Zeilen zu den neuen Einträgen im Verlauf. Rein bis auf die Uhr, `now` kommt von außen. */

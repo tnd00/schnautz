@@ -121,11 +121,6 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
           (e.name && !(t.self(e.p) && t.name(e.p) === e.name) ? t.wrap(e.name) : t.who(e.p)) +
             ' sitzt jetzt mit am Tisch.',
         ],
-  quit: (t, e) => [
-    'big',
-    t.who(e.p, e.name) +
-      t.vb(e.p, ' hast den Tisch verlassen und bist raus.', ' hat den Tisch verlassen und ist raus.'),
-  ],
   leave: (t, e) => ['sys', t.wrap(e.name || 'Jemand') + ' ist gegangen.'],
   kick: (t, e) => ['sys', t.who(e.p, e.name) + t.vb(e.p, ' wirfst ', ' wirft ') + t.wrap(e.out) + ' raus. Tschüss!'],
   takeover: (t, e) => [

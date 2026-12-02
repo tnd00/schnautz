@@ -54,7 +54,7 @@ export function isNewGame(game: GameKind, version: string): boolean {
 
 export const isGame = (x: unknown): x is GameKind => typeof x === 'string' && (GAMES as readonly string[]).includes(x);
 
-const SZ_REASONS: ReadonlySet<string> = new Set(['feuer', 'schnautz', 'knock', 'quit']);
+const SZ_REASONS: ReadonlySet<string> = new Set(['feuer', 'schnautz', 'knock']);
 
 /** Schnautz-Ergebnis oder null, ohne andere Spiele für Schnautz zu halten. */
 export const szResult = (r: Result | null | undefined): SchnautzResult | null =>

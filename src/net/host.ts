@@ -407,7 +407,6 @@ function hostHello(conn: DataConnection, st: State, m: Extract<GuestMessage, { t
   ci.pid = pid;
   p.online = true;
   delete p.offSince;
-  delete p.gone;
   hostSend(conn, { t: 'welcome', pid, v: APP_VERSION });
   ci.v = v;
   dlog('net', `${name} kommt an den Tisch, Version ${ci.v ?? 'unbekannt'}`);

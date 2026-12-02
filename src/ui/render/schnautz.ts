@@ -441,9 +441,9 @@ function sheetTitle(v: View, r: SchnautzResult): string {
  */
 function sheetLead(v: View, r: SchnautzResult): string {
   // Die Zahl der Runden steht sonst in der Zeile, wer zuletzt unterging (eine Zeile weniger am kurzen Handy)
-  if (v.phase === 'over')
-    return Object.values(r.changes).some((c) => c.to === 'out') ? '' : SZ_SHEET.rounds(num(v.round));
-  return r.reason === 'quit' ? SZ_SHEET.quit(esc(nameOf(v, r.by)), r.by === App.me) : '';
+  return v.phase === 'over' && !Object.values(r.changes).some((c) => c.to === 'out')
+    ? SZ_SHEET.rounds(num(v.round))
+    : '';
 }
 
 /** Bilanz der Partie in der rechten Spalte: verlorene Leben, 31 und Feuer (Kino P28) */
@@ -513,7 +513,7 @@ export function szSheet(v: View): Sheet | null {
       })),
     ];
     key = losers.includes(App.me) ? App.me : (r.losers.find((id) => losers.includes(id)) ?? losers[0] ?? null);
-    if (!losers.length && r.reason !== 'quit') keyNote = SZ_SHEET.tie;
+    if (!losers.length) keyNote = SZ_SHEET.tie;
   } else {
     const lastDown = losers.filter((id) => r.changes[id].to === 'out');
     const others = v.players
@@ -575,7 +575,7 @@ export function szSheet(v: View): Sheet | null {
       ? lifeCore(myC, true).hat
       : best.includes(App.me) && losers.length
         ? '🏅'
-        : !losers.length && r.reason !== 'quit'
+        : !losers.length
           ? '🤝'
           : '🃏';
   return {

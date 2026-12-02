@@ -941,18 +941,6 @@ exports[`Verlauf aus dem Textkatalog > rendert jede Logart wortgleich zur Fassun
     "",
     "<b>Lena</b> schiebt.",
   ],
-  "quit {"k":"quit","p":"a"} aus Sicht von a (shithead)": [
-    "big",
-    "<b>Du</b> hast den Tisch verlassen und bist raus.",
-  ],
-  "quit {"k":"quit","p":"a"} aus Sicht von b (shithead)": [
-    "big",
-    "<b>Lena</b> hat den Tisch verlassen und ist raus.",
-  ],
-  "quit {"k":"quit","p":"a"} aus Sicht von o (shithead)": [
-    "big",
-    "<b>Lena</b> hat den Tisch verlassen und ist raus.",
-  ],
   "rematch {"k":"rematch","p":"a","to":"b","tn":"Tom & Jo","c":1} aus Sicht von a (cabo)": [
     "big",
     "⚔️ Du forderst <b>Tom &amp; Jo</b> zur Revanche.",
@@ -1384,18 +1372,6 @@ exports[`Verlauf aus dem Textkatalog > rendert jede Logart wortgleich zur Fassun
   "result {"k":"result","reason":"knock","by":null,"changes":{},"tie":true,"names":{}} aus Sicht von o (shithead)": [
     "big",
     "Aufgedeckt. Gleichstand. Niemand verliert ein Leben.",
-  ],
-  "result {"k":"result","reason":"quit","by":null,"changes":{"a":{"n":1,"to":"out"}},"tie":false,"names":{"a":"Lena"}} aus Sicht von a (shithead)": [
-    "big",
-    "Aufgedeckt. <b>Du</b> bist raus.",
-  ],
-  "result {"k":"result","reason":"quit","by":null,"changes":{"a":{"n":1,"to":"out"}},"tie":false,"names":{"a":"Lena"}} aus Sicht von b (shithead)": [
-    "big",
-    "Aufgedeckt. <b>Lena</b> ist raus.",
-  ],
-  "result {"k":"result","reason":"quit","by":null,"changes":{"a":{"n":1,"to":"out"}},"tie":false,"names":{"a":"Lena"}} aus Sicht von o (shithead)": [
-    "big",
-    "Aufgedeckt. <b>Lena</b> ist raus.",
   ],
   "result {"k":"result","reason":"schnautz","by":"a","changes":{"b":{"n":1,"to":"life"},"c":{"n":1,"to":"swim"}},"tie":false,"names":{"b":"Tom & Jo","c":"Elfi"}} aus Sicht von a (shithead)": [
     "big",
