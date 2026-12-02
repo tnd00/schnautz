@@ -122,6 +122,7 @@ export async function startGame(page: Page): Promise<void> {
 /** Tisch eröffnen und den Code zurückgeben. Danach ist der Reiter Tisch offen und kein Fenster mehr. */
 export async function hostTable(page: Page, name: string): Promise<string> {
   await page.goto(START);
+  await startReady(page);
   // Am Handy liegen Name und Knöpfe im Bogen hinter „Tisch aufmachen“
   if (await page.locator('.playbtn').isVisible()) await page.click('.playbtn');
   await page.fill('#name', name);
@@ -175,8 +176,17 @@ export async function reasonShown(page: Page, text: string, tap: () => Promise<u
 }
 
 /** Mit Code über den Einladungslink beitreten. */
+/**
+ * Startseite fertig aufgebaut: initStart hat den gespeicherten Namen schon eingetragen. Wer vorher tippt, dem hängt
+ * initStart sonst den alten Namen davor („Neuer NameKalle“), weil das Feld beim Aufbau kurz leer ist.
+ */
+export async function startReady(page: Page): Promise<void> {
+  await expect(page.locator('#st-games > *').first()).toBeAttached();
+}
+
 export async function joinTable(page: Page, code: string, name: string): Promise<void> {
   await page.goto(`${START}#${code}`);
+  await startReady(page);
   await page.fill('#name', name);
   await page.click('#btn-join');
   await expect(page.locator('#scr-lobby, #scr-game').first()).toBeVisible();

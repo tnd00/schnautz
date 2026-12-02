@@ -15,6 +15,7 @@ import {
   menuConfirm,
   mustView,
   START,
+  startReady,
   view,
 } from './helpers';
 
@@ -121,6 +122,7 @@ async function joinFails(page: Page, code: string, name: string, why: string): P
   // Nur der Hash anders lädt die Seite nicht neu, der Code im Feld bliebe der alte
   await page.goto('about:blank');
   await page.goto(`${START}#${code}`);
+  await startReady(page);
   await page.fill('#name', name);
   await page.click('#btn-join');
   await expect(page.locator('#start-err')).toHaveText(why);
