@@ -3,6 +3,7 @@ import bito from '../assets/sfx/bito.mp3';
 import blub from '../assets/sfx/blub.mp3';
 import bomb from '../assets/sfx/bomb.mp3';
 import bunny from '../assets/sfx/bunny.mp3';
+import burn from '../assets/sfx/burn.mp3';
 import card from '../assets/sfx/card.mp3';
 import clap from '../assets/sfx/clap.mp3';
 import crick from '../assets/sfx/crick.mp3';
@@ -13,6 +14,7 @@ import emote from '../assets/sfx/emote.mp3';
 import heart from '../assets/sfx/heart.mp3';
 import horn from '../assets/sfx/horn.mp3';
 import knock from '../assets/sfx/knock.mp3';
+import msg from '../assets/sfx/msg.mp3';
 import ooh from '../assets/sfx/ooh.mp3';
 import poo from '../assets/sfx/poo.mp3';
 import roll from '../assets/sfx/roll.mp3';
@@ -27,6 +29,7 @@ export const URLS: Readonly<Record<SampleName, string>> = {
   blub,
   bomb,
   bunny,
+  burn,
   card,
   clap,
   crick,
@@ -37,6 +40,7 @@ export const URLS: Readonly<Record<SampleName, string>> = {
   heart,
   horn,
   knock,
+  msg,
   ooh,
   poo,
   roll,

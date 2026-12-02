@@ -270,6 +270,8 @@ const SAMPLE_OF: Partial<Record<SoundName, SampleName>> = {
   bito: 'bito',
   blub: 'blub',
   thirtyone: 'thirtyone',
+  burn: 'burn',
+  msg: 'msg',
 };
 
 const NOOP = (): void => undefined;

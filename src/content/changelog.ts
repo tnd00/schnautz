@@ -10,6 +10,22 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    v: '2.12.0',
+    date: '2026-12-02',
+    title: 'Neue Klänge',
+    groups: [
+      {
+        h: 'Neu',
+        items: [
+          'Karten klingen jetzt nach echtem Papier auf Holz. Ablegen und Aufnehmen sind neu, jede Karte klingt ein bisschen anders.',
+          'Neue Klänge für Klopfen, 31, Schwimmen und die Bombe.',
+          'Brennt der Stapel, faucht es richtig. Meldungen kommen mit einem leisen Blubb.',
+          'Tomate, Ei, Haufen und Emojis klingen neu, im Soundboard auch Trommelwirbel und Grillen.',
+        ],
+      },
+    ],
+  },
+  {
     v: '2.11.1',
     date: '2026-12-02',
     title: 'Feinschliff',

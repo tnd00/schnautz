@@ -47,6 +47,8 @@ export function updatesHTML(): string {
       '<p class="lead">Was sich mit jeder Version am Tisch geändert hat.</p>' +
       rel +
       // Fünf schnelle Tipps hier öffnen das versteckte Dev-Menü (src/ui/events.ts)
-      `<p class="relfoot" data-act="devtap">Version ${esc(APP_VERSION)}${BUILD ? ` · Build ${esc(BUILD)}` : ''}</p>`,
+      `<p class="relfoot" data-act="devtap">Version ${esc(APP_VERSION)}${BUILD ? ` · Build ${esc(BUILD)}` : ''}</p>` +
+      // Namensnennung für die Klänge aus dem ElevenLabs-Gratisplan (src/assets/sfx/QUELLEN.md)
+      '<p class="relfoot">Klänge von ElevenLabs, freesound.org und Kenney</p>',
   });
 }

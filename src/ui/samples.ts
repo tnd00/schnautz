@@ -1,5 +1,5 @@
 /*
- * Aufgenommene Klänge (CC0, Quellen in src/assets/sfx/QUELLEN.md). Sie werden beim ersten Tipp geladen.
+ * Aufgenommene Klänge (CC0 oder mit ElevenLabs erzeugt, Quellen in src/assets/sfx/QUELLEN.md). Sie werden beim ersten Tipp geladen.
  * Bis dahin oder wenn das Laden scheitert, springen die erzeugten Klänge aus sound.ts ein. Die Adressen stehen in
  * samples-urls.ts und kommen erst mit dem ersten Tipp per import(), denn kleine Aufnahmen bettet Vite als Daten ein.
  */
@@ -8,6 +8,7 @@ export type SampleName =
   | 'blub'
   | 'bomb'
   | 'bunny'
+  | 'burn'
   | 'card'
   | 'clap'
   | 'crick'
@@ -18,6 +19,7 @@ export type SampleName =
   | 'heart'
   | 'horn'
   | 'knock'
+  | 'msg'
   | 'ooh'
   | 'poo'
   | 'roll'
@@ -29,27 +31,32 @@ export type SampleName =
 /** Lautstärke je Aufnahme, damit alle ungefähr gleich laut wirken */
 const GAIN: Readonly<Record<SampleName, number>> = {
   bito: 0.5,
-  blub: 0.7,
-  bomb: 0.7,
+  blub: 0.87,
+  bomb: 1.1,
   bunny: 1.1,
-  card: 0.5,
+  burn: 0.6,
+  card: 0.38,
   clap: 0.9,
-  crick: 1.2,
+  crick: 0.99,
   crown: 0.8,
   deal: 0.7,
-  egg: 0.9,
-  emote: 0.6,
+  egg: 0.99,
+  emote: 0.72,
   heart: 0.6,
   horn: 1,
-  knock: 0.6,
+  knock: 1.1,
+  msg: 0.3,
   ooh: 0.9,
-  poo: 0.8,
-  roll: 0.9,
+  poo: 1.1,
+  roll: 1.1,
   sad: 0.95,
-  take: 0.6,
-  thirtyone: 0.7,
-  tomato: 0.9,
+  take: 0.77,
+  thirtyone: 0.97,
+  tomato: 1.1,
 };
+
+/** Klänge, die oft hintereinander kommen, bekommen leicht wechselnde Tonhöhe, damit sie nicht maschinell wirken */
+const JITTER: ReadonlySet<SampleName> = new Set(['card', 'deal', 'take']);
 
 const BUF = new Map<SampleName, AudioBuffer>();
 let started = false;
@@ -96,12 +103,13 @@ export function startSample(
   const s = ac.createBufferSource();
   const g = ac.createGain();
   s.buffer = b;
+  s.playbackRate.value = JITTER.has(name) ? 0.96 + Math.random() * 0.08 : 1;
   g.gain.value = vol * GAIN[name];
   s.connect(g);
   g.connect(out);
   s.start(at || ac.currentTime);
   return {
-    dur: b.duration,
+    dur: b.duration / s.playbackRate.value,
     stop: () => {
       try {
         g.gain.setTargetAtTime(0, ac.currentTime, 0.015);
