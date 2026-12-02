@@ -317,30 +317,6 @@ export function dropOn(el: HTMLElement, ch: string, onLand?: () => void, stay = 
   };
 }
 
-/** Regen aus Emojis, etwa Kackhaufen für den Shithead. */
-export function rain(ch: string, n: number): void {
-  fall(
-    () => {
-      const c = document.createElement('i');
-      c.className = 'rainp';
-      c.textContent = ch;
-      c.style.cssText = `left:${Math.random() * innerWidth}px; font-size:${22 + Math.random() * 26}px`;
-      return c;
-    },
-    {
-      n,
-      spread: 180,
-      startY: 0,
-      endBelow: 120,
-      rot: () => (Math.random() - 0.5) * 540,
-      endOpacity: 0.95,
-      dur: [2200, 1600],
-      maxDelay: 800,
-      easing: 'cubic-bezier(.35,.4,.6,1)',
-    },
-  );
-}
-
 export interface Rect {
   left: number;
   top: number;

@@ -36,7 +36,10 @@ const BUF = new Map<SampleName, { b: AudioBuffer; g: number }>();
 let started = false;
 let total = 0;
 
-/** Lädt alle Aufnahmen einmal, sobald es einen Audio-Kontext gibt. Fehler bleiben still. */
+/**
+ * Lädt die Aufnahmen, sobald es einen Audio-Kontext gibt. Fehler bleiben still, scheitert eine (schwaches WLAN),
+ * holt der nächste Tipp die fehlenden nach.
+ */
 export function loadSamples(ac: AudioContext): void {
   if (started) return;
   started = true;
@@ -45,14 +48,15 @@ export function loadSamples(ac: AudioContext): void {
       const names = Object.keys(URLS) as SampleName[];
       total = names.length;
       names.forEach((k) => {
+        if (BUF.has(k)) return;
         fetch(URLS[k])
           .then((r) => r.arrayBuffer())
           .then((b) => ac.decodeAudioData(b))
           .then((b) => BUF.set(k, { b, g: GAIN[k] }))
-          .catch(() => undefined);
+          .catch(() => (started = false));
       });
     })
-    .catch(() => undefined);
+    .catch(() => (started = false));
 }
 
 /** Dev-Menü: Wie viele Aufnahmen sind geladen? */

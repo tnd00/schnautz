@@ -478,14 +478,6 @@
   pointer-events: none;
   filter: drop-shadow(0 8px 14px color-mix(in srgb, var(--tb-shade) 45%, transparent));
 }
-.rainp {
-  position: fixed;
-  top: -70px;
-  z-index: 56;
-  pointer-events: none;
-  font-style: normal;
-  line-height: 1;
-}
 .reign {
   display: inline-block;
   animation: wob 1.6s ease-in-out infinite;

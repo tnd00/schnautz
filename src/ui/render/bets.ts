@@ -28,13 +28,6 @@ function cardsLeft(v: View, id: string): number {
   return P ? count(P.hand) + count(P.up) + count(P.down) : 0;
 }
 
-/** 🔮 mit Zahl an der Kachel, wenn auf diese Person getippt wurde. */
-export function betTagHTML(v: View, id: string): string {
-  if (v.phase !== 'play') return '';
-  const n = shBetsOn(v, id).length;
-  return n ? `<span class="tag bet" title="So oft getippt">🔮 ${n}</span>` : '';
-}
-
 /** Untertitel für Fertige und für alle, auf die getippt wurde. */
 export function betSub(v: View, place: number): string | null {
   if (shCanBet(v, App.me)) return `Platz ${num(place)}. Tipp jetzt, wer ${LOSER_NAME[v.game]} wird.`;
