@@ -119,6 +119,8 @@ export interface Prefs {
   volume: number;
   /** Ton, wenn ich dran bin. away: nur bei verdecktem Tab oder nach kurzer Ruhe */
   turnTone: 'always' | 'away' | 'off';
+  /** Musik auf Startseite und in der Lobby (src/ui/music.ts) */
+  music: boolean;
 }
 
 /** Standard je Vorliebe, für alle Sticker mit Vinyl. DEFAULT_LOOK in src/ui/look.ts liest den Wert von hier. */
@@ -134,6 +136,7 @@ export const PREFS_DEFAULT: Readonly<Prefs> = {
   haptic: true,
   volume: 1,
   turnTone: 'away',
+  music: true,
 };
 
 /** Genau einer der erlaubten Werte, sonst der Standard */
@@ -161,6 +164,7 @@ export function asPrefs(x: unknown): Prefs {
     haptic: boolOr(o.haptic, d.haptic),
     volume: typeof vol === 'number' && Number.isFinite(vol) ? Math.min(1, Math.max(0, vol)) : d.volume,
     turnTone: oneOf(o.turnTone, ['always', 'away', 'off'], d.turnTone),
+    music: boolOr(o.music, d.music),
   };
 }
 

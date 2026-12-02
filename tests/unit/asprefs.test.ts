@@ -17,6 +17,7 @@ const FULL: Prefs = {
   haptic: false,
   volume: 0.3,
   turnTone: 'always',
+  music: false,
 };
 
 describe('asPrefs', () => {
@@ -25,6 +26,7 @@ describe('asPrefs', () => {
     expect(PREFS_DEFAULT.look).toBe('sticker');
     expect(PREFS_DEFAULT.deck).toBe('vinyl');
     expect(PREFS_DEFAULT.theme).toBe('light');
+    expect(PREFS_DEFAULT.music).toBe(true);
   });
 
   it('übernimmt gültige Werte unverändert', () => {
@@ -47,6 +49,7 @@ describe('asPrefs', () => {
     expect(asPrefs({ ...FULL, drag: 'false' })).toEqual({ ...FULL, drag: PREFS_DEFAULT.drag });
     expect(asPrefs({ ...FULL, haptic: 0 })).toEqual({ ...FULL, haptic: PREFS_DEFAULT.haptic });
     expect(asPrefs({ ...FULL, turnTone: 'sometimes' })).toEqual({ ...FULL, turnTone: PREFS_DEFAULT.turnTone });
+    expect(asPrefs({ ...FULL, music: 'aus' })).toEqual({ ...FULL, music: PREFS_DEFAULT.music });
   });
 
   it('nimmt die Lautstärke nur als endliche Zahl und kappt sie auf 0 bis 1', () => {

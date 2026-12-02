@@ -9,7 +9,7 @@ import { App } from '../app';
 import { sheetHTML } from '../dialog';
 import { $opt } from '../dom';
 import { prefs, setPref } from '../prefs';
-import { setSbVolume, sfx } from '../sound';
+import { musicSync, setSbVolume, sfx } from '../sound';
 import { pick, segRow } from './prefs';
 
 const pct = (v: number): number => Math.round(v * 100);
@@ -33,6 +33,8 @@ function bodyHTML(): string {
     `<b class="st-num tval">${v} %</b></div>` +
     segRow('turnTone', T.turnTone, T.turnToneSub, T.turnToneOpts, p.turnTone) +
     switchRow('sbtoggle', T.sb, T.sbSub, !App.sbOff) +
+    `<label class="rrow"><span class="rl"><span class="rt">${T.music}</span><small>${T.musicSub}</small></span>` +
+    `<input type="checkbox" class="switch" data-pref="music"${p.music ? ' checked' : ''}></label>` +
     '</div>'
   );
 }
@@ -54,7 +56,13 @@ function wire(paper: HTMLElement): void {
   });
   // Zum Hören, wie laut es jetzt ist
   paper.addEventListener('change', (e) => {
-    if (e.target instanceof HTMLInputElement && e.target.dataset.pref === 'volume') void sfx('pop');
+    const t = e.target;
+    if (!(t instanceof HTMLInputElement)) return;
+    if (t.dataset.pref === 'volume') void sfx('pop');
+    if (t.dataset.pref === 'music') {
+      setPref('music', t.checked);
+      musicSync();
+    }
   });
 }
 

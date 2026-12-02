@@ -38,7 +38,10 @@ export function unlockAudio(): void {
       AC = new Ctx();
       const ac = AC;
       dlog('audio', `Audio angelegt, ${ac.state}`);
-      ac.onstatechange = () => dlog('audio', `Audio ${ac.state}`);
+      ac.onstatechange = () => {
+        dlog('audio', `Audio ${ac.state}`);
+        musicSync();
+      };
     } catch (er) {
       dlog('err', `Audio ließ sich nicht anlegen: ${String(er)}`);
       return;
@@ -80,7 +83,21 @@ function revive(): void {
     primed = false;
   }, 300);
 }
-if (typeof document !== 'undefined') document.addEventListener('visibilitychange', revive);
+if (typeof document !== 'undefined')
+  document.addEventListener('visibilitychange', () => {
+    revive();
+    musicSync();
+  });
+
+let MUSIC = false;
+/** Musik auf Start und Lobby: Ton an, Musik an, nicht am Tisch, Tab sichtbar. Das Stück lädt erst beim ersten Mal. */
+export function musicSync(): void {
+  const ac = audio();
+  const on = !!ac && !App.muted && prefs().music && !document.hidden && !document.body.classList.contains('ingame');
+  if (!on && !MUSIC) return;
+  MUSIC = true;
+  void import('./music').then((m) => m.sync(ac, on, ac && master(ac)), NOOP);
+}
 
 /** Laufender Audio-Kontext oder null. Solange er nicht läuft, wird nichts eingeplant, sonst plärrt es später auf einmal. */
 export function audio(): AudioContext | null {
@@ -332,6 +349,7 @@ export function sbBus(ac: AudioContext): GainNode {
 
 /** Stummschalten und Lautstärke wirken sofort, auch mitten in einem Klang. */
 export function setSbVolume(): void {
+  musicSync();
   if (SB) SB.gain.value = App.muted || App.sbOff ? 0 : 0.7;
   if (MASTER) MASTER.gain.value = App.muted ? 0 : prefs().volume;
 }
@@ -340,7 +358,11 @@ export function setSbVolume(): void {
 const AWAY_MS = 3000;
 let lastInput = 0;
 if (typeof document !== 'undefined') {
-  const note = (): void => void (lastInput = Date.now());
+  const note = (): void => {
+    lastInput = Date.now();
+    // Der erste Tipp irgendwo schaltet den Ton frei, sonst käme die Musik der Startseite erst am Tisch
+    if (!AC) unlockAudio();
+  };
   document.addEventListener('pointerdown', note, { capture: true, passive: true });
   document.addEventListener('keydown', note, { capture: true, passive: true });
 }

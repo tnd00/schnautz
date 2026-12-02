@@ -31,3 +31,7 @@ Alle Klänge wurden gekürzt, ausgeblendet, in der Lautstärke angeglichen und a
 | emote.mp3     | ElevenLabs                               | Soft cartoon bubble pop, short, rounded and cute                               |
 | roll.mp3      | ElevenLabs                               | Short snare drum roll building up, ending in a cymbal crash                    |
 | crick.mp3     | ElevenLabs                               | Crickets chirping in awkward silence                                           |
+
+## Musik
+
+`src/assets/music/lobby.mp3` ist mit ElevenLabs erzeugt (Music v2.5, Gratisplan) aus der Beschreibung „Cheeky funky party groove for a casual card game with friends, bouncy slap bass, tight drums, short brass stabs, playful clavinet, upbeat 105 BPM, instrumental“. Die letzten 1,5 Sekunden sind in den Anfang überblendet, damit die Schleife ohne Naht läuft, Lautheit -20 LUFS, Stereo mit 96 kbit/s.

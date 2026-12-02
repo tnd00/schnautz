@@ -11,6 +11,7 @@ import { themeColorOf } from './look';
 import { prefs } from './prefs';
 import { GAME_NAME } from '../game/games';
 import { deviations } from './render/gamesettings';
+import { musicSync } from './sound';
 
 export type Screen = 'start' | 'wait' | 'lobby' | 'game';
 
@@ -29,6 +30,7 @@ export function showScreen(name: Screen): void {
   });
   // Am Tisch passt mobil alles auf einen Bildschirm, ohne Scrollen
   document.body.classList.toggle('ingame', name === 'game');
+  musicSync();
   // Ladebildschirm: nur die Rückkehr an den eigenen Platz oder Tisch zeigt ihn über dem Warten (src/ui/loading.ts)
   bootFor(
     name,
