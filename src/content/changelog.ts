@@ -30,7 +30,8 @@ export const CHANGELOG: readonly Release[] = [
         items: [
           'Sind nur noch zwei übrig, heißt es „Finale!“ mit beiden Namen und kurzer Fanfare. Das gilt auch bei Durak.',
           'Verbrennen und Bomben nennen, wie viele Karten weg sind.',
-          'Nach einem neuen Stapel sagt ein kleiner Hinweis, bis wann du noch 4er reinwerfen kannst.',
+          '„4er reinwerfen“ ist bei neuen Tischen aus und lässt sich in den Einstellungen einschalten.',
+          'Nach einem neuen Stapel sagt ein kleiner Hinweis, bis wann du noch 4er reinwerfen kannst, wenn die Regel an ist.',
           'Während ein Zug noch abläuft, zeigen Kacheln und Nachziehstapel den Stand davor, statt vorzugreifen.',
         ],
       },

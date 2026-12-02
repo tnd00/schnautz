@@ -25,6 +25,7 @@ function table(seed = 7): State {
   addPlayer(st, 'a', 'Anna');
   addPlayer(st, 'b', 'Bert');
   act(st, 'h', { type: 'game', game: 'shithead' }, rng);
+  st.rules.sh.four = true;
   act(st, 'h', { type: 'start' }, rng);
   return st;
 }

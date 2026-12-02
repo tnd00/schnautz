@@ -15,6 +15,8 @@ function shTable(players: string[], seed: number): { st: State; S: ShState; take
   const st = newState('h', 'H');
   players.slice(1).forEach((id, i) => addPlayer(st, id, `P${i}`));
   act(st, 'h', { type: 'game', game: 'shithead' }, rng);
+  // Die Fälle hier prüfen das 4er-Fenster mit, die Regel ist seit 2.11 standardmäßig aus
+  st.rules.sh.four = true;
   act(st, 'h', { type: 'start' }, rng);
   const S = st.sh;
   assert.ok(S);

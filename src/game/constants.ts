@@ -18,7 +18,7 @@ export const DEFAULT_RULES: Readonly<Rules> = {
   dealerChoice: true,
   knockFirst: false,
   knockDouble: false,
-  sh: { two: true, three: true, seven: true, ten: true, eight: true, four: true, cut: true, deck5: false },
+  sh: { two: true, three: true, seven: true, ten: true, eight: true, four: false, cut: true, deck5: false },
   dk: { transfer: false },
   cb: { target: 100, snap: false, open: true },
 };
