@@ -4,7 +4,20 @@
  * Normaler Tisch: Freie Plätze bleiben in der Lobby frei, der Start füllt sie mit KI.
  */
 import { expect, test } from '@playwright/test';
-import { chooseGame, closeAll, Errors, mustView, phone, START, startGame, view, waitForPhase } from './helpers';
+import {
+  chooseGame,
+  closeAll,
+  desktop,
+  Errors,
+  hostTable,
+  menuConfirm,
+  mustView,
+  phone,
+  START,
+  startGame,
+  view,
+  waitForPhase,
+} from './helpers';
 
 test.afterEach(closeAll);
 
@@ -188,4 +201,54 @@ test('Langsames Netz: der Ladebildschirm steht sofort und geht erst mit dem Haup
   // Weg geht er erst mit dem Haupt-CSS, die Startseite blitzt also nie ungestylt auf
   await expect(page.locator('#boot')).toHaveClass(/\boff\b/, { timeout: 15_000 });
   expect(await tbCut()).not.toBe('');
+});
+
+test('Einladungslink: ganzer Link im Codefeld, neuer Link im offenen Tab, getippter Name bleibt', async ({
+  browser,
+}) => {
+  const errors = new Errors();
+  const page = errors.watch(await (await desktop(browser)).newPage(), 'gast');
+  await page.goto(START);
+  await page.fill('#joincode', 'Komm an den Tisch: https://tnd00.github.io/schnautz/#k7q2m');
+  await expect(page.locator('#joincode')).toHaveValue('K7Q2M');
+
+  await page.fill('#name', 'Lena');
+  await page.evaluate(() => (location.hash = '#ABCDE'));
+  await expect(page.locator('#joincode')).toHaveValue('ABCDE');
+  await expect(page.locator('#btn-join')).toHaveText('An den Tisch');
+  await expect(page.locator('#name')).toHaveValue('Lena');
+  expect(errors.list).toEqual([]);
+});
+
+test('Bildschirm bleibt an: beim Gastgeber ab der Lobby, frei nach dem Verlassen', async ({ browser }) => {
+  const errors = new Errors();
+  const ctx = await desktop(browser);
+  // Ohne echtes Gerät: wakeLock nachbauen und mitschreiben, was angefragt und freigegeben wird
+  await ctx.addInitScript(() => {
+    const log: string[] = [];
+    (window as unknown as { __wl: string[] }).__wl = log;
+    Object.defineProperty(navigator, 'wakeLock', {
+      configurable: true,
+      value: {
+        request: () => {
+          log.push('req');
+          const t = new EventTarget() as EventTarget & { release: () => Promise<void> };
+          t.release = () => {
+            log.push('rel');
+            t.dispatchEvent(new Event('release'));
+            return Promise.resolve();
+          };
+          return Promise.resolve(t);
+        },
+      },
+    });
+  });
+  const host = errors.watch(await ctx.newPage(), 'host');
+  const wl = () => host.evaluate(() => (window as unknown as { __wl: string[] }).__wl.join(','));
+  await hostTable(host, 'Tahna');
+  await expect.poll(wl).toBe('req');
+  await menuConfirm(host, '#menu-leave');
+  await expect(host.locator('#scr-start')).toBeVisible();
+  await expect.poll(wl).toBe('req,rel');
+  expect(errors.list).toEqual([]);
 });

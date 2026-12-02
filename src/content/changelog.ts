@@ -33,7 +33,7 @@ export const CHANGELOG: readonly Release[] = [
           'Verliert jemand zwei Leben, sagt das Schnautz-Banner das jetzt richtig. Es kommt auch beim ersten Rundenende vor der Krone.',
           'Im Schnautz-Ergebnisblatt steht „2 Leben weg“ statt „−2 Leben“. Wer klopft und nichts verliert, zeigt dort seine Leben.',
           'Zweizeilige Titel im Ergebnisblatt stehen mittig, alle Namen haben dieselbe Größe.',
-          'Am PC passt der Tisch jetzt genau ins Fenster. Am Handy quer bleibt der eigene Platz im Bild.',
+          'Am PC passt der Tisch jetzt genau ins Fenster.',
           'Pille und runde Knöpfe berühren sich nicht mehr, der ⚡-Knopf bei Cabo ist größer und „Vorspulen“ passt auch aufs schmale Handy.',
           'Sprechblasen ragen weniger in die Tischmitte.',
           'Bei Cabo gibt falsches Schnappen auch in der Karenzsekunde eine Strafkarte.',

@@ -52,6 +52,10 @@
   #table[data-game='schnautz'] .mehead:has(> .outt) .pill {
     display: none;
   }
+  /* Neben Krone oder „schwimmt“ wird der Kopf bei 360 px zu breit, „beste Hand“ sagen Banner und Blatt schon */
+  #table[data-game='schnautz'] .mehead:has(> .swim, > .reign) > .tag[data-k='king'] {
+    display: none;
+  }
 }
 
 @media (max-width: 960px) {

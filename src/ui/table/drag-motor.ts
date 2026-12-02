@@ -671,8 +671,8 @@ let started: DragMotor | null = null;
 export function startMotor(): DragMotor {
   if (started) return started;
   // Grund am Tisch und Sprechblasen laden sonst erst beim ersten Mal nach und kämen dann spürbar zu spät
-  void import('../reject-show');
-  void import('../bubble');
+  import('../reject-show').catch(() => {});
+  import('../bubble').catch(() => {});
   table()?.addEventListener('pointerdown', onDown);
   window.addEventListener('pointermove', onMove, { passive: false });
   window.addEventListener('pointerup', onUp);
