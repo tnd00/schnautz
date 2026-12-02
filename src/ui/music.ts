@@ -10,7 +10,7 @@ import { App } from './app';
 import { ZER } from './ceremony';
 import { $ } from './dom';
 import { prefs } from './prefs';
-import { audio, master } from './sound';
+import { audio, master, sfx, sfxCount, unlockAudio } from './sound';
 
 export type Track = 'lobby' | 'table';
 const URL: Record<Track, string> = { lobby, table };
@@ -114,3 +114,23 @@ export function duck(sec: number): void {
   if (duckT) clearTimeout(duckT);
   duckT = setTimeout(sync, duckUntil - Date.now() + 20);
 }
+
+/** Was beim Antippen klingt: Knöpfe, Schalter, Reiter, Regler und alles mit einer Aktion, keine Textfelder */
+const TAPPABLE =
+  'button, a[href], [data-act], [role=button], [role=radio], [role=tab], [role=switch], input[type=checkbox], input[type=range]';
+
+/**
+ * Jede Aktion klingt: Ein Tipp bekommt einen leisen Ton, außer die Aktion spielt im selben Moment selbst einen (Karte,
+ * Emoji, Ablehnung). Der erste Tipp schaltet den Ton frei, Musik gibt es trotzdem erst ab der Lobby.
+ */
+document.addEventListener(
+  'click',
+  (e) => {
+    const el = e.target instanceof Element ? e.target.closest(TAPPABLE) : null;
+    if (!el || el.matches(':disabled')) return;
+    unlockAudio();
+    const n = sfxCount();
+    setTimeout(() => sfxCount() === n && sfx('tap', 0.6), 0);
+  },
+  true,
+);

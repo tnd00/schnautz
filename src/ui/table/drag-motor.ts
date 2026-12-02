@@ -254,7 +254,7 @@ function layout(): void {
   const reach = reachOf(targets(), c ? boxOf(c) : null, D.home);
   D.zones.forEach((z, i) => (z.reach = reach[i]));
   for (const el of document.querySelectorAll('#fly .tb-reach')) el.remove();
-  if (!prefs().zones) return;
+  if (!prefs().hitZones) return;
   const fly = document.getElementById('fly');
   for (const z of D.zones) {
     if (!z.res.ok) continue;

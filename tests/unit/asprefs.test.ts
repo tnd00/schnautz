@@ -11,7 +11,7 @@ const FULL: Prefs = {
   theme: 'dark',
   calm: 'on',
   drag: false,
-  zones: true,
+  hitZones: true,
   dragSame: false,
   zoom: true,
   haptic: false,
@@ -29,6 +29,9 @@ describe('asPrefs', () => {
     expect(PREFS_DEFAULT.deck).toBe('vinyl');
     expect(PREFS_DEFAULT.theme).toBe('light');
     expect(PREFS_DEFAULT.music).toBe(true);
+    // Trefferflächen sind aus, auch wenn ein älterer Stand sie unter dem alten Namen eingeschaltet hatte
+    expect(PREFS_DEFAULT.hitZones).toBe(false);
+    expect(asPrefs({ zones: true }).hitZones).toBe(false);
   });
 
   it('übernimmt gültige Werte unverändert', () => {

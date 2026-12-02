@@ -25,14 +25,14 @@ export function segRow(key: 'calm' | 'turnTone', label: string, sub: string, opt
 }
 
 function switchRow(
-  key: 'drag' | 'zones' | 'dragSame' | 'zoom' | 'haptic',
+  key: 'drag' | 'hitZones' | 'dragSame' | 'zoom' | 'haptic',
   label: string,
   sub: string,
   on: boolean,
   hide = false,
 ): string {
   return (
-    `<label class="rrow${key === 'zones' || key === 'dragSame' ? ' rsub' : ''}"${hide ? ' hidden' : ''}><span class="rl"><span class="rt">${label}</span><small>${sub}</small></span>` +
+    `<label class="rrow${key === 'hitZones' || key === 'dragSame' ? ' rsub' : ''}"${hide ? ' hidden' : ''}><span class="rl"><span class="rt">${label}</span><small>${sub}</small></span>` +
     `<input type="checkbox" class="switch" data-pref="${key}"${on ? ' checked' : ''}></label>`
   );
 }
@@ -51,7 +51,7 @@ function bodyHTML(p: Prefs): string {
     (canDrag()
       ? switchRow('drag', T.drag, T.dragSub, p.drag) +
         switchRow('dragSame', T.dragSame, T.dragSameSub, p.dragSame, !p.drag) +
-        switchRow('zones', T.zones, T.zonesSub, p.zones, !p.drag)
+        switchRow('hitZones', T.zones, T.zonesSub, p.hitZones, !p.drag)
       : '') +
     switchRow('zoom', T.zoom, T.zoomSub, p.zoom) +
     (canVibrate() ? switchRow('haptic', T.haptic, T.hapticSub, p.haptic) : '') +
@@ -82,11 +82,11 @@ function wire(paper: HTMLElement): void {
     const t = e.target;
     if (!(t instanceof HTMLInputElement)) return;
     const key = t.dataset.pref;
-    if (key === 'drag' || key === 'zones' || key === 'dragSame' || key === 'zoom' || key === 'haptic')
+    if (key === 'drag' || key === 'hitZones' || key === 'dragSame' || key === 'zoom' || key === 'haptic')
       setPref(key, t.checked);
     // Mitziehen und Trefferflächen gibt es nur mit Ziehen
     if (key === 'drag')
-      for (const k of ['dragSame', 'zones'])
+      for (const k of ['dragSame', 'hitZones'])
         paper.querySelector<HTMLElement>(`[data-pref="${k}"]`)?.closest('label')?.toggleAttribute('hidden', !t.checked);
   });
 }

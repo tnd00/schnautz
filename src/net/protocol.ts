@@ -108,7 +108,8 @@ export interface Prefs {
   /** Karten ziehen */
   drag: boolean;
   /** Trefferflächen beim Ziehen sichtbar machen, Standard aus */
-  zones: boolean;
+  /** Neuer Name seit 2.12: Ein früher gespeichertes „an“ unter `zones` gilt nicht mehr, Standard aus (User) */
+  hitZones: boolean;
   /** Shithead: eine ungewählte Karte zieht alle gleichen der Reihe mit */
   dragSame: boolean;
   /** Zoomen mit zwei Fingern, Standard aus (Doppeltipp zoomt nie) */
@@ -134,7 +135,7 @@ export const PREFS_DEFAULT: Readonly<Prefs> = {
   theme: 'light',
   calm: 'auto',
   drag: true,
-  zones: false,
+  hitZones: false,
   dragSame: true,
   zoom: false,
   haptic: true,
@@ -165,7 +166,7 @@ export function asPrefs(x: unknown): Prefs {
     theme: oneOf(o.theme, ['light', 'dark'], d.theme),
     calm: oneOf(o.calm, ['auto', 'on', 'off'], d.calm),
     drag: boolOr(o.drag, d.drag),
-    zones: boolOr(o.zones, d.zones),
+    hitZones: boolOr(o.hitZones, d.hitZones),
     dragSame: boolOr(o.dragSame, d.dragSame),
     zoom: boolOr(o.zoom, d.zoom),
     haptic: boolOr(o.haptic, d.haptic),

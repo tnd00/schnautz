@@ -200,6 +200,8 @@ const SFX = {
     tone(a, 392, t, 0.3, 'triangle', 0.07, o);
     tone(a, 311, t + 0.16, 0.45, 'triangle', 0.07, o);
   },
+  /** Leiser Tipp auf Knöpfe und Schalter (music.ts), Ersatz bis die Aufnahme lädt */
+  tap: (a, t, o) => tone(a, 1150, t, 0.05, 'sine', 0.05, o, 800),
   pop: (a, t, o) => {
     tone(a, 880, t, 0.08, 'sine', 0.06, o);
     tone(a, 1320, t + 0.05, 0.1, 'sine', 0.05, o);
@@ -290,9 +292,14 @@ const SAMPLE_OF: Partial<Record<SoundName, SampleName>> = {
 const NOOP = (): void => undefined;
 
 /** Spielton. `vol` unter 1 dämpft, etwa für fremde Würfe. Gibt eine Funktion zurück, die den Ton abbricht. */
+let LAST = 0;
+/** Zähler aller gespielten Töne, der Tipp-Ton (music.ts) sieht daran, ob eine Aktion schon selbst klang */
+export const sfxCount = (): number => LAST;
+
 export function sfx(name: SoundName, vol = 1): () => void {
   const ac = audio();
   if (App.muted || !ac || (name === 'turn' && !turnToneNow())) return NOOP;
+  LAST++;
   try {
     const sample = SAMPLE_OF[name];
     const out = master(ac);
