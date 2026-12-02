@@ -10,6 +10,19 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    v: '2.12.2',
+    date: '2026-12-02',
+    title: 'Automatisch hell oder dunkel',
+    groups: [
+      {
+        h: 'Neu',
+        items: [
+          'Im Bogen „Design“ gibt es „Automatisch“: Der Tisch wird hell oder dunkel wie dein Handy, die Karten passen sich mit an. Das ist jetzt der Standard, wer schon selbst gewählt hat, behält seine Wahl.',
+        ],
+      },
+    ],
+  },
+  {
     v: '2.12.1',
     date: '2026-12-02',
     title: 'Chat, Uhr und Klänge',

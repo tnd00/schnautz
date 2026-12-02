@@ -8,6 +8,7 @@ export const DESIGN_TEXT = {
   lead: 'Gilt am Tisch und nur auf diesem Gerät.',
   look: 'Design',
   looks: [
+    ['auto', 'Automatisch', 'Hell oder dunkel wie dein Handy, die Karten passen sich mit an.'],
     ['sticker', 'Sticker', 'Bunt und frech. So sieht der Tisch jetzt aus.'],
     ['dark', 'Sticker dunkel', 'Genauso frech, nur für die Runde nach Mitternacht.'],
     ['legacy', 'Legacy', 'Grüner Filz und Messing. Für alle, die früher alles besser fanden.'],

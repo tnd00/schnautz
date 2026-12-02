@@ -17,6 +17,7 @@ const FULL: Prefs = {
   haptic: false,
   volume: 0.3,
   turnTone: 'always',
+  auto: false,
   music: false,
   musicTable: false,
   musicVol: 0.4,

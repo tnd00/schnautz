@@ -33,9 +33,27 @@ function stored(): Record<string, unknown> {
   return rest;
 }
 
-/** Alle Vorlieben, geprüft */
+let darkMq: MediaQueryList | undefined;
+/** Gerät steht auf dunkel (die Abfrage entsteht einmal, prefs() läuft oft) */
+const sysDark = (): boolean =>
+  typeof window !== 'undefined' && !!(darkMq ??= window.matchMedia?.('(prefers-color-scheme: dark)'))?.matches;
+
+/**
+ * Alle Vorlieben, geprüft. „Automatisch“ (Standard, solange niemand Design, Deck oder Thema selbst gewählt hat) liefert
+ * Sticker mit Vinyl oder Sticker dunkel mit Vinyl dunkel, je nachdem, wie das Gerät steht (User 02.12.2026).
+ */
 export function prefs(): Prefs {
-  return asPrefs({ ...stored(), look: read('design'), deck: read('deck'), theme: read('theme') });
+  const s = stored();
+  const look = read('design');
+  const deck = read('deck');
+  const theme = read('theme');
+  // Nur gültige eigene Werte zählen als Wahl, ein kaputter Eintrag lässt „Automatisch“ an
+  const own = asPrefs({ look, deck, theme });
+  const chosen = look === own.look || deck === own.deck || theme === own.theme;
+  const p = asPrefs({ ...s, auto: s.auto ?? !chosen, look, deck, theme });
+  if (!p.auto) return p;
+  const dark = sysDark();
+  return { ...p, look: 'sticker', theme: dark ? 'dark' : 'light', deck: dark ? 'vinyl-dark' : 'vinyl' };
 }
 
 /** Eine Vorliebe speichern */

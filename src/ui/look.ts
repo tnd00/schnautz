@@ -125,10 +125,19 @@ function redraw(): void {
  * nur einmal. Lädt es nicht, bleibt alles beim Alten und das Ergebnis ist false (der Bogen meldet es). Sticker dunkel
  * ebenso mit seinem Stück. Sticker und Sticker dunkel setzen auch das Thema.
  */
-export async function setLook(d: Design): Promise<boolean> {
+export async function setLook(d: Design | 'auto'): Promise<boolean> {
   const n = ++pick;
-  const ok = d === 'legacy' ? await loadLegacy() : d === 'dark' ? await loadDark() : true;
-  if (ok && n === pick) {
+  // Automatisch: das dunkle Stück nur laden, wenn das Gerät gerade dunkel steht
+  const dark = d === 'dark' || (d === 'auto' && window.matchMedia?.('(prefers-color-scheme: dark)').matches);
+  const ok = d === 'legacy' ? await loadLegacy() : dark ? await loadDark() : true;
+  if (ok && n === pick && d === 'auto') {
+    setPref('auto', true);
+    redraw();
+  } else if (ok && n === pick) {
+    // Eine eigene Wahl beendet „Automatisch“, das Deck bleibt so, wie es gerade aussieht
+    const deck = prefs().deck;
+    setPref('auto', false);
+    setPref('deck', deck);
     setPref('look', d === 'legacy' ? 'legacy' : 'sticker');
     if (d !== 'legacy') setPref('theme', d === 'dark' ? 'dark' : 'light');
     redraw();
@@ -138,9 +147,22 @@ export async function setLook(d: Design): Promise<boolean> {
 
 /** Speichert das Kartendeck und wendet es an. Karten haben in beiden Decks dieselben Maße. */
 export function setDeck(d: Deck): void {
+  // Auch hier endet „Automatisch“, das Design bleibt so, wie es gerade aussieht
+  const p = prefs();
+  if (p.auto) {
+    setPref('auto', false);
+    setPref('look', p.look);
+    setPref('theme', p.theme);
+  }
   setPref('deck', d);
   applyLook();
 }
+
+// Automatisch folgt dem Gerät auch, wenn es umschaltet (etwa abends von selbst)
+if (typeof window !== 'undefined')
+  window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change', () => {
+    if (prefs().auto) redraw();
+  });
 
 /** Bogen „Design“ (Menü ⋯) in #modal, lädt beim ersten Öffnen nach wie „Bedienung“. */
 export function openDesign(): void {

@@ -9,17 +9,23 @@ import { calm, prefs, setPref } from '../../src/ui/prefs';
 
 let mem: Map<string, string>;
 let sysCalm = false;
+let sysDark = false;
 
 beforeEach(() => {
   mem = new Map();
   sysCalm = false;
+  sysDark = false;
   vi.stubGlobal('window', {
     localStorage: {
       getItem: (k: string) => mem.get(k) ?? null,
       setItem: (k: string, v: string) => void mem.set(k, v),
       removeItem: (k: string) => void mem.delete(k),
     },
-    matchMedia: (q: string) => ({ matches: q.includes('reduced-motion') && sysCalm }),
+    matchMedia: (q: string) => ({
+      get matches() {
+        return (q.includes('reduced-motion') && sysCalm) || (q.includes('color-scheme: dark') && sysDark);
+      },
+    }),
   });
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -41,12 +47,27 @@ describe('prefs', () => {
     expect(JSON.parse(mem.get('schnautz:prefs') ?? '')).toEqual({ volume: 0.4, turnTone: 'off' });
     expect(prefs()).toEqual({
       ...PREFS_DEFAULT,
+      auto: false,
       look: 'legacy',
       deck: 'classic',
       theme: 'dark',
       volume: 0.4,
       turnTone: 'off',
     });
+  });
+
+  it('Automatisch ist Standard und folgt dem Gerät, eine eigene Wahl im Speicher schaltet es ab', () => {
+    sysDark = true;
+    expect(prefs()).toMatchObject({ auto: true, look: 'sticker', theme: 'dark', deck: 'vinyl-dark' });
+    sysDark = false;
+    expect(prefs()).toMatchObject({ auto: true, look: 'sticker', theme: 'light', deck: 'vinyl' });
+    // Wer früher schon selbst gewählt hat, behält seine Wahl
+    mem.set('schnautz:deck', '"classic"');
+    sysDark = true;
+    expect(prefs()).toMatchObject({ auto: false, theme: 'light', deck: 'classic' });
+    // Ausdrücklich wieder an
+    setPref('auto', true);
+    expect(prefs()).toMatchObject({ auto: true, theme: 'dark', deck: 'vinyl-dark' });
   });
 
   it('gibt allen mit dem alten Standard Legacy jetzt Sticker, eine neue Wahl gilt', () => {
@@ -79,12 +100,13 @@ describe('prefs', () => {
     Object.assign(ls, { getItem: blocked, setItem: blocked });
     setPref('look', 'legacy');
     setPref('drag', false);
-    expect(prefs()).toEqual({ ...PREFS_DEFAULT, look: 'legacy', drag: false });
+    expect(prefs()).toEqual({ ...PREFS_DEFAULT, auto: false, look: 'legacy', drag: false });
     // Geht der Speicher wieder, gilt er und die Sitzungswerte fallen weg
     Object.assign(ls, { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => mem.set(k, v) });
     setPref('look', 'sticker');
     setPref('drag', true);
-    expect(prefs()).toEqual(PREFS_DEFAULT);
+    // Eine eigene Wahl im Speicher heißt: nicht mehr automatisch
+    expect(prefs()).toEqual({ ...PREFS_DEFAULT, auto: false });
     expect(mem.get('schnautz:design')).toBe('"sticker"');
   });
 

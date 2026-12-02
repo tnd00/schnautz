@@ -105,7 +105,8 @@ describe('look', () => {
     const legacy = setLook('legacy');
     // Legacy gilt und wird gespeichert, erst wenn sein Stück geladen ist, dann auch die Browserleiste am Tisch
     expect(html.dataset.look).toBe('sticker');
-    expect(store['schnautz:design']).toBeUndefined();
+    // Die Deckwahl hat Automatisch beendet und das Design als Sticker festgehalten, Legacy steht noch nicht da
+    expect(store['schnautz:design']).toBe('"sticker"');
     expect(await legacy).toBe(true);
     expect(store['schnautz:design']).toBe('"legacy"');
     expect(html.dataset).toEqual({ look: 'legacy', deck: 'classic' });
@@ -168,8 +169,9 @@ describe('look', () => {
   it('zeigt Sticker dunkel als eigene Wahl, das Thema zählt nur unter Sticker', () => {
     expect(designOf({ look: 'sticker', theme: 'dark' })).toBe('dark');
     expect(designOf({ look: 'legacy', theme: 'dark' })).toBe('legacy');
-    const html = designHTML({ ...PREFS_DEFAULT, theme: 'dark' });
+    const html = designHTML({ ...PREFS_DEFAULT, auto: false, theme: 'dark' });
     expect([...html.matchAll(/data-dsg="look" data-v="(\w+)"/g)].map((m) => m[1])).toEqual([
+      'auto',
       'sticker',
       'dark',
       'legacy',
@@ -178,7 +180,9 @@ describe('look', () => {
   });
 
   it('zeigt im Bogen zwei Radiogruppen mit der aktuellen Wahl', () => {
-    const html = designHTML({ ...PREFS_DEFAULT, look: 'legacy', deck: 'vinyl' });
+    const html = designHTML({ ...PREFS_DEFAULT, auto: false, look: 'legacy', deck: 'vinyl' });
+    // Mit Automatisch steht die Wahl auf „Automatisch“
+    expect(designHTML(PREFS_DEFAULT)).toContain('aria-checked="true" tabindex="0" data-dsg="look" data-v="auto"');
     expect(html.match(/role="radiogroup"/g)).toHaveLength(2);
     const checked = [...html.matchAll(/data-dsg="(\w+)" data-v="([\w-]+)"/g)].filter((m) =>
       html.includes(`aria-checked="true" tabindex="0" data-dsg="${m[1]}" data-v="${m[2]}"`),

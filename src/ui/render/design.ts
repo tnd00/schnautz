@@ -69,7 +69,7 @@ export function designHTML(p: Prefs): string {
   return (
     `<p class="lead">${T.lead}</p>` +
     `<div class="dsg-tabs" role="tablist">${tabBtn('look', T.look)}${tabBtn('deck', T.deck)}</div>` +
-    group('look', T.look, T.looks, designOf(p)) +
+    group('look', T.look, T.looks, p.auto ? 'auto' : designOf(p)) +
     group('deck', T.deck, T.decks, p.deck)
   );
 }
@@ -90,17 +90,30 @@ function choose(btn: HTMLElement): void {
   const v = btn.dataset.v;
   mark(btn);
   // Lädt ein Stück noch, zählt auch die Wahl des gespeicherten Designs: Sie hebt die ladende Wahl auf
-  if (btn.dataset.dsg === 'look' && (v !== designOf(prefs()) || lookLoading()))
-    void setLook(v as Design).then((ok) => {
-      if (ok) return;
-      const back = btn.parentElement?.querySelector<HTMLElement>(`[data-v="${designOf(prefs())}"]`);
+  const cur = (): string => (prefs().auto ? 'auto' : designOf(prefs()));
+  if (btn.dataset.dsg === 'look' && (v !== cur() || lookLoading()))
+    void setLook(v as Design | 'auto').then((ok) => {
+      // Automatisch zeigt im Reiter Kartendeck das Deck, das jetzt gilt
+      if (ok) return void markDeck(btn);
+      const back = btn.parentElement?.querySelector<HTMLElement>(`[data-v="${cur()}"]`);
       if (back) {
         mark(back);
         if (document.activeElement === btn) back.focus();
       }
       toast(v === 'dark' ? T.darkFail : T.legacyFail);
     });
-  else if (btn.dataset.dsg === 'deck' && v !== prefs().deck) setDeck(v as Deck);
+  else if (btn.dataset.dsg === 'deck' && (v !== prefs().deck || prefs().auto)) {
+    setDeck(v as Deck);
+    // Eine eigene Deckwahl beendet Automatisch, im Reiter Design steht dann das Design, das gerade gilt
+    const look = btn.closest('.paper')?.querySelector<HTMLElement>(`[data-dsg="look"][data-v="${designOf(prefs())}"]`);
+    if (look) mark(look);
+  }
+}
+
+/** Im Reiter Kartendeck das Deck markieren, das jetzt gilt */
+function markDeck(from: HTMLElement): void {
+  const d = from.closest('.paper')?.querySelector<HTMLElement>(`[data-dsg="deck"][data-v="${prefs().deck}"]`);
+  if (d) mark(d);
 }
 
 const STEP: Record<string, number> = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 };

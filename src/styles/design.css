@@ -134,3 +134,14 @@
   box-shadow: inset 0 0 0 6px var(--st-ink);
   background-image: radial-gradient(circle, var(--st-paper) 0 4px, transparent 4.5px);
 }
+/* Automatisch: halb Sticker, halb Sticker dunkel */
+.dsg-auto {
+  background: linear-gradient(135deg, #6f6cf0 50%, #1b194e 50%);
+}
+.dsg-auto i:first-child {
+  background: #fff;
+  box-shadow: 0 0 0 2px var(--st-ink);
+}
+.dsg-auto i + i {
+  background: var(--st-shithead);
+}

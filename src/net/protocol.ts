@@ -120,6 +120,8 @@ export interface Prefs {
   volume: number;
   /** Ton, wenn ich dran bin. away: nur bei verdecktem Tab oder nach kurzer Ruhe */
   turnTone: 'always' | 'away' | 'off';
+  /** Design und Kartendeck hell oder dunkel wie das Gerät (Sticker mit Vinyl oder Sticker dunkel mit Vinyl dunkel) */
+  auto: boolean;
   /** Musik in der Lobby (src/ui/music.ts), auch der Lautsprecher oben in der Lobby */
   music: boolean;
   /** Leise Musik am Tisch */
@@ -141,6 +143,7 @@ export const PREFS_DEFAULT: Readonly<Prefs> = {
   haptic: true,
   volume: 1,
   turnTone: 'away',
+  auto: true,
   music: true,
   musicTable: true,
   musicVol: 1,
@@ -172,6 +175,7 @@ export function asPrefs(x: unknown): Prefs {
     haptic: boolOr(o.haptic, d.haptic),
     volume: typeof vol === 'number' && Number.isFinite(vol) ? Math.min(1, Math.max(0, vol)) : d.volume,
     turnTone: oneOf(o.turnTone, ['always', 'away', 'off'], d.turnTone),
+    auto: boolOr(o.auto, d.auto),
     music: boolOr(o.music, d.music),
     musicTable: boolOr(o.musicTable, d.musicTable),
     musicVol: typeof mv === 'number' && Number.isFinite(mv) ? Math.min(1, Math.max(0, mv)) : d.musicVol,
