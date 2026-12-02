@@ -216,7 +216,8 @@ for (const game of GAMES) {
     await host.click('[data-act=start]');
     await expect(guest.locator('#scr-game')).toBeVisible();
     await bothAway(host, game, gid);
-    await expect(host.locator(`.opp[data-pid="${gid}"] .zz`)).toBeVisible();
+    // Im Karussell (mit der Kachel „Du“ seit 2.13 auch am PC zu acht) kann die Kachel gerade außer Sicht sein
+    await expect(host.locator(`.opp[data-pid="${gid}"] .zz`)).toHaveCount(1);
     // Tauschrunde und Ansehen zuerst, dann der laufende Tisch
     const phase = (await view(host))?.phase;
     if (phase === 'swap' || phase === 'peek') {
