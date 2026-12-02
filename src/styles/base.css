@@ -166,14 +166,15 @@ body.ingame .top .brand::before {
   position: relative;
 }
 /* Kleiner und in der Ecke des Knopfs, sonst schneidet ihn der obere Bildrand ab (User 28.11.2026). Ring und Punkt in
-   ganzen Pixeln (2 px, 10 px), 1,5 px rundet am Handy oben und unten verschieden (User 02.12.2026) */
+   ganzen Pixeln (2 px, 8 px), 1,5 px rundet am Handy oben und unten verschieden, und weit genug in der Ecke,
+   damit die Rundung des Knopfs nichts abschneidet (User 02.12.2026) */
 #btn-rules.special::after {
   content: '';
   position: absolute;
-  top: 2px;
-  right: 2px;
-  width: 10px;
-  height: 10px;
+  top: 4px;
+  right: 4px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   background: var(--g);
   box-shadow: 0 0 0 2px var(--st-ink);
