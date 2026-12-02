@@ -67,6 +67,8 @@ interface ConnInfo {
   replaced: boolean;
   /** Version des Gastes aus hello */
   v?: string;
+  /** Einmalwert dieser Verbindung für den Schlüsselnachweis */
+  nonce?: string;
 }
 
 export const H = {
@@ -314,6 +316,11 @@ function hostFail(msg: string, destroyDelay = 0): void {
 const HELLO_WAIT_MS = 30_000;
 
 function hostAttach(conn: DataConnection): void {
+  const ci = info(conn);
+  ci.nonce = genId('n');
+  const hi = () => hostSend(conn, { t: 'nonce', n: ci.nonce! });
+  if (conn.open) hi();
+  else conn.on('open', hi);
   conn.on('data', (m) => hostMsg(conn, m));
   conn.on('close', () => hostClosed(conn));
   conn.on('error', () => hostClosed(conn));
@@ -370,7 +377,12 @@ function hostHello(conn: DataConnection, st: State, m: Extract<GuestMessage, { t
     rejectConn(conn, st, pid, seat.r);
     return;
   }
-  if (!key || ci.pid) return;
+  if (ci.pid) return;
+  // Ohne Schlüssel oder mit falschem Nachweis gibt es keinen Platz
+  if (!key) {
+    rejectConn(conn, st, pid, rj('seat.taken'));
+    return;
+  }
   pid = seat.pid;
   if (seat.k === 'reclaim') reclaimSeat(st, pid);
   else if (seat.k === 'take') takeSeat(st, pid, name);
@@ -413,7 +425,13 @@ function hostMsg(conn: DataConnection, raw: unknown): void {
   const ci = info(conn);
   ci.seen = Date.now();
   if (m.t === 'hello') {
-    hostHello(conn, st, m);
+    if (typeof m.kh !== 'string') return hostHello(conn, st, m);
+    // Zurückkehrender Gast: Der Host rechnet den Nachweis mit dem gespeicherten Schlüssel nach
+    const known = H.keys[String(m.pid || '')] ?? '';
+    void import('./proof')
+      .then(({ proof }) => proof(known, ci.nonce ?? ''))
+      .then((kh) => H.st && hostHello(conn, H.st, { ...m, key: known && kh === m.kh ? known : '' }))
+      .catch(() => undefined);
     return;
   }
   const id = ci.pid;

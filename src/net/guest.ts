@@ -176,7 +176,34 @@ export const G = {
   fakeV: '',
   /** Seit wann der Gast auf einen Gastgeber mit älterer Version wartet, 0 ohne (hostOldSearch) */
   oldAt: 0,
+  /** Wartet auf den Einmalwert für den Schlüsselnachweis (sayHello) */
+  helloTo: null as Timer | null,
 };
+
+/**
+ * hello an den Gastgeber. Wer an diesem Tisch mit diesem Platz und Schlüssel schon begrüßt wurde, schickt den
+ * Schlüssel nie im Klartext, sondern wartet auf den Einmalwert und schickt nur den Nachweis (src/net/proof.ts).
+ * Ein Gastgeber älterer Version schickt keinen: Nach 5 Sekunden geht das hello ohne Schlüssel raus, er weist es dann
+ * wegen der Version ab. Ein frischer Schlüssel geht wie bisher mit, der Gastgeber kennt ihn ja noch nicht.
+ */
+function sayHello(nonce?: string): void {
+  const m: GuestMessage = { t: 'hello', pid: App.me, key: App.key, name: App.name, v: G.fakeV || APP_VERSION };
+  const gs = asSavedGuest(LS.get<unknown>('guest', null));
+  const known = G.ever || (gs?.code === App.code && gs.pid === App.me && gs.key === App.key);
+  if (!known || !globalThis.crypto?.subtle) return void sendToHost(m);
+  const conn = G.conn;
+  if (nonce === undefined) {
+    G.helloTo = setTimeout(() => {
+      G.helloTo = null;
+      if (G.conn === conn) sendToHost({ ...m, key: '' });
+    }, 5000);
+    return;
+  }
+  void import('./proof')
+    .then(({ proof }) => proof(App.key, nonce))
+    .then((kh) => G.conn === conn && sendToHost({ ...m, key: '', kh: kh ?? '' }))
+    .catch(() => undefined);
+}
 
 /**
  * Beitreten oder an den eigenen Tisch zurück. `resume` (ohne Angabe: Dieser Platz wurde an diesem Tisch schon
@@ -386,7 +413,9 @@ function guestConnect(): void {
     G.pending = false;
     G.fails = 0;
     G.lastPong = Date.now();
-    sendToHost({ t: 'hello', pid: App.me, key: App.key, name: App.name, v: G.fakeV || APP_VERSION });
+    if (G.helloTo) clearTimeout(G.helloTo);
+    G.helloTo = null;
+    sayHello();
   });
   conn.on('data', (m) => {
     if (G.conn === conn) guestMsg(m);
@@ -450,6 +479,14 @@ function guestMsg(raw: unknown): void {
   const m = asMessage<HostMessage>(raw);
   if (!m) return;
   switch (m.t) {
+    case 'nonce':
+      // Nur wer auf den Einmalwert wartet, antwortet, sonst ist das hello schon raus
+      if (G.helloTo && typeof m.n === 'string') {
+        clearTimeout(G.helloTo);
+        G.helloTo = null;
+        sayHello(m.n);
+      }
+      return;
     case 'pong':
       G.lastPong = Date.now();
       if (G.pingAt) G.rtt = G.lastPong - G.pingAt;

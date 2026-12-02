@@ -8,14 +8,19 @@ import { rejectText, type RejectCtx } from '../content/texts';
 
 /** Gast → Gastgeber */
 export type GuestMessage =
-  /** `v`: Version der Seite, fehlt bei älteren Ständen */
-  | { t: 'hello'; pid: string; key: string; name: string; v?: string }
+  /**
+   * `v`: Version der Seite, fehlt bei älteren Ständen. `kh`: Wer an diesem Tisch schon saß, schickt statt `key` nur
+   * den Nachweis aus Schlüssel und Einmalwert (src/net/proof.ts), `key` ist dann leer.
+   */
+  | { t: 'hello'; pid: string; key: string; name: string; v?: string; kh?: string }
   | { t: 'ping' }
   | { t: 'act'; a: Action }
   | { t: 'bye' };
 
 /** Gastgeber → Gast */
 export type HostMessage =
+  /** Einmalwert für den Schlüsselnachweis, gleich nach dem Öffnen jeder Verbindung */
+  | { t: 'nonce'; n: string }
   | { t: 'welcome'; pid: string; v?: string }
   | { t: 'state'; s: View }
   | { t: 'pong' }
