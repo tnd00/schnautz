@@ -10,6 +10,19 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    v: '2.12.3',
+    date: '2026-12-02',
+    title: 'Punkt im Knopf',
+    groups: [
+      {
+        h: 'Besser',
+        items: [
+          'Der Punkt für geänderte Regeln sitzt auf den Spielkarten in der Lobby jetzt im Knopf Regeln, mittig am rechten Rand.',
+        ],
+      },
+    ],
+  },
+  {
     v: '2.12.2',
     date: '2026-12-02',
     title: 'Automatisch hell oder dunkel',

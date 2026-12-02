@@ -626,18 +626,21 @@ body:not(.ingame) #netcode {
   background: rgba(255, 255, 255, 0.42);
   box-shadow: inset 0 0 0 1.5px rgba(26, 24, 48, 0.12);
 }
-/* Punkt in der Farbe des Spiels mit Tintenring: Hier weicht etwas vom Standard ab */
+/* Punkt in der Farbe des Spiels mit Tintenring: Hier weicht etwas vom Standard ab. Er sitzt im Knopf, mittig und so
+   weit vom rechten Rand wie das Symbol vom linken (User 02.12.2026), der Text läuft nicht darunter */
+#scr-lobby .lgc-b:has(.lgc-dot) {
+  padding-right: 30px;
+}
 #scr-lobby .lgc-dot {
   position: absolute;
-  top: -4px;
-  right: -4px;
-  width: 13px;
-  height: 13px;
+  top: 50%;
+  right: 10px;
+  width: 10px;
+  height: 10px;
   border-radius: 50%;
   background: var(--g);
-  box-shadow:
-    0 0 0 2px var(--st-ink),
-    0 0 0 4px var(--st-paper);
+  box-shadow: 0 0 0 2px var(--st-ink);
+  translate: 0 -50%;
 }
 @media (hover: hover) {
   #scr-lobby .lgc-b:hover {
@@ -652,15 +655,28 @@ body:not(.ingame) #netcode {
 @container lgc (min-width: 232px) {
   #scr-lobby .lgc-acts {
     flex-direction: row;
-    gap: 6px;
-    padding-left: 7px;
-    padding-right: 7px;
+    gap: 5px;
+    padding-left: 5px;
+    padding-right: 5px;
   }
   #scr-lobby .lgc-b {
     flex: 1 1 auto;
     justify-content: center;
-    gap: 6px;
-    padding: 0 8px;
+    gap: 5px;
+    padding: 0 6px;
+  }
+  #scr-lobby .lgc-b svg {
+    width: 16px;
+    height: 16px;
+  }
+  /* Zwei Knöpfe in einer Reihe sind knapp: kleinerer Punkt, gleicher Abstand rechts wie das Symbol links */
+  #scr-lobby .lgc-b:has(.lgc-dot) {
+    padding-right: 21px;
+  }
+  #scr-lobby .lgc-dot {
+    right: 6px;
+    width: 8px;
+    height: 8px;
   }
   #scr-lobby .lgc-acts.one .lgc-b {
     flex: 0 1 auto;
