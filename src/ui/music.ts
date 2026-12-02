@@ -24,7 +24,11 @@ const PRE = 0.5;
 const LEN: Record<Track, number> = { lobby: 36.569206, table: 41.74839 };
 
 let want: Track | '' = '';
+/** Dev-Menü: dieses Stück statt des üblichen ('' still), null wie eingestellt */
+let force: Track | '' | null = null;
 const BUF = new Map<Track, Promise<AudioBuffer | null>>();
+/** Fertig dekodierte Stücke, fürs Dev-Menü */
+const READY = new Set<Track>();
 /** Wo jedes Stück zuletzt stand (Sekunden ab Schleifenanfang), damit es nach dem Tisch nicht von vorn beginnt */
 const POS: Record<Track, number> = { lobby: 0, table: 0 };
 let cur: { track: Track; src: AudioBufferSourceNode; g: GainNode; at: number; from: number } | null = null;
@@ -52,6 +56,7 @@ function load(ac: AudioContext, track: Track): Promise<AudioBuffer | null> {
     b = fetch(URL[track])
       .then((r) => r.arrayBuffer())
       .then((x) => ac.decodeAudioData(x))
+      .then((d) => (READY.add(track), d))
       .catch(() => {
         BUF.delete(track);
         return null;
@@ -71,13 +76,15 @@ const level = (t: Track): number => (ZER.on || Date.now() < duckUntil ? 0 : VOL[
 export function sync(): void {
   const ac = audio();
   const p = prefs();
-  const track: Track | '' = document.body.classList.contains('ingame')
-    ? p.musicTable
-      ? 'table'
-      : ''
-    : $('#scr-lobby').hidden || !p.music
-      ? ''
-      : 'lobby';
+  const track: Track | '' =
+    force ??
+    (document.body.classList.contains('ingame')
+      ? p.musicTable
+        ? 'table'
+        : ''
+      : $('#scr-lobby').hidden || !p.music
+        ? ''
+        : 'lobby');
   want = ac && !App.muted && !document.hidden ? track : '';
   if (!want || !ac) return fadeOut();
   // Läuft schon im selben Kontext: nur die Lautstärke nachführen (Regler, Jingle vorbei, Zeremonie vorbei)
@@ -105,6 +112,27 @@ export function sync(): void {
     src.start(0, PRE + from);
     cur = { track: t, src, g, at: ac.currentTime, from };
   });
+}
+
+/** Dev-Menü: Stand der Musik */
+export const musicStatus = (): {
+  want: Track | '';
+  force: Track | '' | null;
+  cur: Track | '';
+  ready: Track[];
+  duck: number;
+} => ({
+  want,
+  force,
+  cur: cur?.track ?? '',
+  ready: [...READY],
+  duck: Math.max(0, duckUntil - Date.now()),
+});
+
+/** Dev-Menü: ein Stück erzwingen, '' für Stille, null für wie eingestellt */
+export function musicForce(t: Track | '' | null): void {
+  force = t;
+  sync();
 }
 
 /** Ein Jingle läuft `sec` Sekunden: Musik schnell aus, danach weich wieder ein. */

@@ -11,6 +11,7 @@ import { EMOTES, SOUNDS, TOSS_ICON, TOSS_ITEMS } from '../game/constants';
 import { APP_VERSION } from '../content/version';
 import { ctxOfState, rejectLog, rejectText } from '../content/texts';
 import { act } from '../game/actions';
+import { AFK_LIMIT } from '../game/clock';
 import { rematchOpen } from '../game/rematch';
 import { addLog } from '../game/state';
 import type { Action, DevFx, State, TossItem } from '../game/types';
@@ -29,12 +30,15 @@ import { sheetHTML } from '../ui/dialog';
 import { ANN, toast } from '../ui/feedback';
 import { nameOf } from '../ui/helpers';
 import { resetTableUI } from '../ui/reset';
+import { duck, musicForce, musicStatus, type Track } from '../ui/music';
+import { prefs } from '../ui/prefs';
 import { sampleStatus } from '../ui/samples';
 import { SEQ } from '../ui/shithead/sequence';
 import { audio, sfx, SOUND_NAMES, type SoundName, unlockAudio } from '../ui/sound';
+import { boardSfx, SOUND_META } from '../ui/soundboard';
 import { LS } from '../ui/storage';
 import { playToss } from '../ui/toss';
-import { BUILD, reloadApp } from '../ui/update';
+import { armBackHint, BUILD, reloadApp, showBackHint } from '../ui/update';
 import { spool, spoolCheck, type Spooled, type SpoolGoal, type SpoolWant } from './spool';
 
 interface Jump {
@@ -69,14 +73,25 @@ const JUMPS: Record<State['game'], Jump[]> = {
   ],
 };
 
-const EFFECTS: [DevFx, string][] = [
+/** Effekt, Beschriftung und bei der Ansage die Stufe (`s`) */
+const EFFECTS: [DevFx, string, string?][] = [
   ['ceremony', 'Zeremonie nochmal'],
   ['confetti', 'Konfetti'],
   ['poo', 'Kackhaufen auf mich'],
-  ['ann', 'Ansage'],
+  ['ann', 'Große Meldung'],
+  ['ann', 'Mittlere Meldung', 'mid'],
+  ['ann', 'Kleine Meldung', 'small'],
   ['toast', 'Kurzer Hinweis'],
   ['updbar', 'Hinweis neue Version'],
 ];
+
+const TRACK: Record<Track, string> = { lobby: 'Lobby', table: 'Tisch' };
+/** So lange steht der Ladebildschirm zur Probe */
+const BOOT_MS = 2000;
+/** So lange schweigt die Musik bei der Probe einer Jingle-Pause */
+const DUCK_S = 4;
+/** Zeitfenster für die Anzeige der Sperren gegen Dauerfeuer */
+const RATE_SHOW_MS = 5000;
 
 const KIND: Record<DevLogKind, string> = {
   err: 'Fehler',
@@ -103,6 +118,7 @@ const DEV = {
   toAll: true,
   /** Aufgeklappte Bereiche, bleiben beim nächsten Öffnen so */
   open: new Set(['jump', 'react', 'fx']),
+  bootT: null as ReturnType<typeof setTimeout> | null,
 };
 
 const btn = (dev: string, label: string, data = ''): string =>
@@ -169,6 +185,8 @@ function jumpsHTML(): string {
   list.push(...mine);
   if (CLOCK.key) list.push(btn('timeup', 'Zeit sofort ablaufen lassen'));
   if (rematchBot(st)) list.push(btn('rematch-bot', 'KI fordert Revanche'));
+  const me = st.players.find((p) => p.id === App.me);
+  if (st.phase !== 'lobby' && me && !me.bot && !me.away) list.push(btn('away', 'Ich gelte als weg (AFK)'));
   if (st.phase !== 'lobby') list.push(btn('restart', 'Partie neu starten'));
   const show = st.game === 'shithead' ? 'ganz normal, mit Zeitlupe und Zeremonie' : 'ganz normal';
   return (
@@ -200,7 +218,12 @@ function toAllHTML(): string {
 }
 
 function fxHTML(): string {
-  return toAllHTML() + grid(EFFECTS.map(([f, label]) => btn('fx', label, ` data-s="${f}"`)));
+  return (
+    toAllHTML() +
+    grid(EFFECTS.map(([f, label, s]) => btn('fx', label, ` data-f="${f}"${s ? ` data-s="${s}"` : ''}`))) +
+    grid([btn('boot', 'Ladebildschirm'), btn('backhint', 'Hinweis zurück am Tisch')]) +
+    note('Ladebildschirm und Rückkehr-Hinweis gibt es nur hier.')
+  );
 }
 
 function soundsHTML(): string {
@@ -210,9 +233,44 @@ function soundsHTML(): string {
       SOUND_NAMES.map((s) => btn('sfx', s, ` data-s="${s}"`)),
       'snd',
     ) +
+    grid(
+      SOUNDS.map((s) => btn('sb', `${SOUND_META[s]?.icon ?? ''} ${SOUND_META[s]?.label ?? s}`, ` data-s="${s}"`)),
+      'snd',
+    ) +
     grid([btn('unlock', 'Ton freischalten')]) +
+    note('Oben die Spielklänge samt Jingles, darunter das Soundboard. Bei allen kommt das Soundboard von einer KI.') +
     '<div class="drows" id="dev-audio"></div>'
   );
+}
+
+function musicHTML(): string {
+  const list = (['lobby', 'table'] as Track[]).map((t) => btn('mus', `${TRACK[t]}-Musik`, ` data-s="${t}"`));
+  return (
+    '<div class="drows" id="dev-music"></div>' +
+    grid([
+      ...list,
+      btn('mus', 'Musik aus', ' data-s="off"'),
+      btn('mus', 'Wie eingestellt', ' data-s="auto"'),
+      btn('duck', `Jingle-Pause ${DUCK_S} s`),
+    ]) +
+    note('Nur auf diesem Gerät. Der Ton muss an sein, die Musikschalter im Bogen „Ton“ zählen hier nicht.')
+  );
+}
+
+function musicRows(): Row[] {
+  const m = musicStatus();
+  const p = prefs();
+  const name = (t: Track | ''): string => (t ? TRACK[t] : 'keins');
+  return [
+    ['Läuft', name(m.cur)],
+    ['Gewünscht', `${name(m.want)}${m.force === null ? '' : ' · im Dev-Menü erzwungen'}`],
+    ['Geladen', m.ready.map(name).join(', ') || 'noch nichts'],
+    [
+      'Einstellung',
+      `Lobby ${p.music ? 'an' : 'aus'} · Tisch ${p.musicTable ? 'an' : 'aus'} · ${Math.round(p.musicVol * 100)} %`,
+    ],
+    ['Jingle-Pause', m.duck ? `noch ${(m.duck / 1000).toFixed(1)} s` : 'keine'],
+  ];
 }
 
 function protoHTML(): string {
@@ -254,7 +312,17 @@ function infoRows(): Row[] {
       const name = v ? nameOf(v, c.pid) : c.pid;
       rows.push([name, `${c.open ? 'offen' : 'zu'} · ${ago(c.seen)} · ${c.v ?? 'Version unbekannt'}`]);
     });
-    rows.push(['KI', `${BOTS.hold ? 'angehalten' : 'läuft'} · Zug ${BOTS.timer ? 'geplant' : 'nicht geplant'}`]);
+    rows.push([
+      'KI',
+      `${BOTS.hold ? 'angehalten' : 'läuft'} · Zug ${BOTS.timer ? 'geplant' : 'nicht geplant'} · Vorspulen ${
+        BOTS.fast === null ? 'aus' : `Partie ${BOTS.fast}`
+      }${BOTS.quick ? ' · Testtakt' : ''}`,
+    ]);
+    rows.push(['Sperren', rateLine()]);
+    rows.push([
+      'Spiel-Log',
+      location.hostname === 'tnd00.github.io' ? `schreibt, bis Nr. ${H.statN}` : 'aus, nur auf der Live-Seite',
+    ]);
   } else if (App.role === 'guest') {
     rows.push(['Verbindung', G.conn?.open ? 'offen' : 'zu']);
     rows.push(['Antwortzeit', G.rtt ? `${G.rtt} ms` : 'noch keine']);
@@ -268,6 +336,11 @@ function infoRows(): Row[] {
     const turn = v.phase === 'play' || v.phase === 'choose' ? v.players[v.turn] : undefined;
     rows.push(['Spiel', `${v.game} · ${v.phase} · Runde ${v.round} · Partie ${v.games}`]);
     rows.push(['Am Zug', turn ? nameOf(v, turn.id) : 'niemand']);
+    const away = v.players.filter((p) => p.away || p.afk);
+    rows.push([
+      'Weg (AFK)',
+      away.map((p) => `${nameOf(v, p.id)}${p.away ? ' weg' : ''} · ${p.afk ?? 0} Abläufe`).join(', ') || 'niemand',
+    ]);
     rows.push(['Plätze', `${v.players.length}, davon ${bots} KI, ${online} Menschen online`]);
     rows.push(['Regeln', JSON.stringify(v.rules)]);
     if (v.rematch) rows.push(['Revanche', JSON.stringify(v.rematch)]);
@@ -305,6 +378,10 @@ function infoRows(): Row[] {
     'Darstellung',
     `${coarse ? 'Touch' : 'Maus'} · Bewegung ${reduceMotion() ? 'reduziert' : 'normal'}${u ? ` · --u ${u}` : ''}`,
   ]);
+  const h = document.documentElement.dataset;
+  rows.push(['Design', `${h.look ?? '?'} · Deck ${h.deck ?? '?'} · Thema ${h.theme ?? 'hell'}`]);
+  rows.push(['Vorlieben', JSON.stringify(prefs())]);
+  rows.push(['Schlüsselnachweis', globalThis.crypto?.subtle ? 'möglich' : 'nicht möglich, Seite ohne https']);
   rows.push(['Browser', navigator.userAgent]);
   rows.push(['Speicher', storageLine()]);
   return rows;
@@ -320,6 +397,21 @@ function audioRows(): Row[] {
     ['Aufnahmen', s.started ? `${s.loaded} von ${s.total} geladen` : 'laden beim ersten Tipp'],
     ['Ton', `${App.muted ? 'aus' : 'an'} · Soundboard ${App.sbOff ? 'stumm' : 'an'}`],
   ];
+}
+
+/** Sperren gegen Dauerfeuer beim Host (rate.ts): Treffer je Art und Platz in den letzten Sekunden */
+function rateLine(): string {
+  const now = Date.now();
+  const v = App.view;
+  const seats = Object.entries(H.rate.seat)
+    .map(([key, ts]) => {
+      const n = ts.filter((t) => now - t < RATE_SHOW_MS).length;
+      const [kind, pid] = key.split('|');
+      return n ? `${kind} ${v ? nameOf(v, pid) : pid} ${n}` : '';
+    })
+    .filter(Boolean);
+  const table = H.rate.table.filter((t) => now - t < RATE_SHOW_MS).length;
+  return `${seats.join(', ') || 'nichts'} · Tischklänge ${table}, letzte ${RATE_SHOW_MS / 1000} s`;
 }
 
 function storageLine(): string {
@@ -339,6 +431,8 @@ function toolsHTML(): string {
   // Sticker dunkel steht seit Runde 6 im Bogen „Design“, hier gibt es dafür keinen Schalter mehr
   const list = [btn('reload', 'Neu laden, zurück an den Tisch')];
   if (App.role === 'guest') list.push(btn('drop', 'Verbindung kurz trennen'));
+  // Die Gäste kommen von selbst zurück und weisen dabei ihren Platzschlüssel nach (proof.ts)
+  if (App.role === 'host' && H.conns.size) list.push(btn('dropall', 'Alle Gäste kurz trennen'));
   list.push(btn('hide', 'Dev-Menü ausblenden'));
   return grid(list);
 }
@@ -355,6 +449,7 @@ function devBody(): string {
     section('react', 'Würfe und Reaktionen', reactHTML()) +
     section('fx', 'Effekte', fxHTML()) +
     section('snd', 'Klänge', soundsHTML()) +
+    section('mus', 'Musik', musicHTML()) +
     section(
       'log',
       'Protokoll',
@@ -378,6 +473,7 @@ function refresh(): void {
     if (el.innerHTML !== h) el.innerHTML = h;
   };
   set('snd', '#dev-audio', () => rowsHTML(audioRows()));
+  set('mus', '#dev-music', () => rowsHTML(musicRows()));
   set('log', '#dev-log', protoHTML);
   set('raw', '#dev-raw', rawHTML);
   set('info', '#dev-info', () => rowsHTML(infoRows()));
@@ -551,7 +647,7 @@ function copy(text: string, what: string): void {
 }
 
 /** Diese Knöpfe lassen das Fenster offen, alles andere schließt es, damit man den Effekt sieht. */
-const STAY = new Set(['sfx', 'unlock', 'copylog', 'clearlog', 'copyraw', 'copyinfo']);
+const STAY = new Set(['sfx', 'sb', 'unlock', 'mus', 'duck', 'copylog', 'clearlog', 'copyraw', 'copyinfo']);
 
 function stayAct(id: string, s: string): void {
   switch (id) {
@@ -559,6 +655,21 @@ function stayAct(id: string, s: string): void {
       unlockAudio();
       if (host() && DEV.toAll) fx({ fx: 'sfx', s });
       else sfx(s as SoundName);
+      return;
+    case 'sb': {
+      unlockAudio();
+      const bot = randomBot();
+      if (host() && DEV.toAll && bot) hostDo(bot, { type: 'sound', s, bot: true });
+      else if (!boardSfx(s)) toast('Das Soundboard ist stumm oder der Ton ist aus.');
+      return;
+    }
+    case 'mus':
+      unlockAudio();
+      musicForce(s === 'auto' ? null : s === 'off' ? '' : (s as Track));
+      if (App.muted) toast('Der Ton ist aus, die Musik bleibt still.');
+      return;
+    case 'duck':
+      duck(DUCK_S);
       return;
     case 'unlock':
       unlockAudio();
@@ -574,7 +685,7 @@ function stayAct(id: string, s: string): void {
       copy(JSON.stringify(App.view?.log ?? [], null, 1), 'Verlauf');
       return;
     case 'copyinfo':
-      copy([...infoRows(), ...audioRows()].map(([k, v]) => `${k}: ${v}`).join('\n'), 'Infos');
+      copy([...infoRows(), ...audioRows(), ...musicRows()].map(([k, v]) => `${k}: ${v}`).join('\n'), 'Infos');
       return;
   }
 }
@@ -629,8 +740,36 @@ export function devAct(id: string, t: HTMLElement): void {
       if (bot) hostDo(bot, { type: 'chat', text: pick(Object.values(BOT_LINES).flat()), bot: true });
       else toast('Keine KI am Tisch.');
       break;
-    case 'fx':
-      fx({ fx: s as DevFx, ...(s === 'poo' ? { to: App.me } : {}) });
+    case 'fx': {
+      const f = t.dataset.f as DevFx;
+      fx({ fx: f, ...(s ? { s } : {}), ...(f === 'poo' ? { to: App.me } : {}) });
+      break;
+    }
+    case 'boot': {
+      const b = $opt('#boot');
+      if (!b) break;
+      if (DEV.bootT) clearTimeout(DEV.bootT);
+      b.classList.remove('off');
+      DEV.bootT = setTimeout(() => b.classList.add('off'), BOOT_MS);
+      break;
+    }
+    case 'backhint':
+      armBackHint();
+      showBackHint();
+      break;
+    case 'away': {
+      const me = st?.players.find((p) => p.id === App.me);
+      if (!st || !me || me.bot || me.away) break;
+      // Wie nach dem dritten Ablauf der Uhr (countTimeout): Die KI spielt, bis ich ziehe oder „wieder da“ tippe
+      me.afk = AFK_LIMIT;
+      me.away = true;
+      addLog(st, { k: 'away', p: App.me });
+      hostCommit();
+      break;
+    }
+    case 'dropall':
+      dlog('dev', `Alle ${H.conns.size} Gäste absichtlich getrennt`);
+      H.conns.forEach((c) => c.close());
       break;
     case 'reload':
       reloadApp();

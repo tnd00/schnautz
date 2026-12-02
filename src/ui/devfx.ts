@@ -23,9 +23,9 @@ export function playDevFx(e: Pick<DevEntry, 'fx' | 's' | 'to'>): void {
       return;
     }
     case 'ann':
-      // Ein Takt, damit die Testansage nie gekürzt wird
+      // Ein Takt, damit die Testansage nie gekürzt wird. `s` wählt mittel oder klein (Hinweis in der Spielfläche)
       emit(
-        { level: 'big', beat: true },
+        { level: e.s === 'mid' || e.s === 'small' ? e.s : 'big', beat: true },
         { text: 'Testansage', icon: '🛠', tone: 'wood', sub: 'So sieht eine Meldung am Tisch aus.', ms: 1800 },
       );
       return;
