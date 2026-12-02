@@ -208,7 +208,7 @@ function pointe(r: CaboResult, kami: () => void): void {
   const c = r.caller;
   if (!c || r.ok === null) return;
   const text = r.ok ? CB_KINO.stampOk : CB_KINO.stampFail(CB_PENALTY);
-  sfx(r.ok === (c === App.me) ? 'win' : 'lose');
+  sfx(r.ok === (c === App.me) ? 'jround_w' : 'jround_l');
   say(`${nameOf(App.view as View, c)}: ${text}`);
   const box = panelFor(c)?.getBoundingClientRect();
   const fly = $opt('#fly');

@@ -45,14 +45,14 @@ export function caboEffect(c: LevelCtx, e0: LogEntry): void {
       return;
     }
     case 'cblook':
-      if (mine) sfx('pop');
+      if (mine) sfx('peek');
       return;
     case 'cbdraw':
-      if (!mine) sfx('card');
+      if (!mine) sfx('draw');
       if (!mine && e.from === 'pile') emit(cue, { pid: e.p, text: 'nimmt von der Ablage' });
       return;
     case 'cbswap': {
-      if (!mine) sfx('card');
+      if (!mine) sfx('swap');
       if (!e.ok) {
         shakePanel(e.p);
         emit(cue, { pid: e.p, text: 'greift daneben, Strafkarte!', mine: 'greifst daneben, Strafkarte!', sfx: 'nope' });
@@ -68,10 +68,16 @@ export function caboEffect(c: LevelCtx, e0: LogEntry): void {
       }
       return;
     case 'cbpeek':
-      if (!mine) emit(cue, { pid: e.p, text: 'schaut sich eine Karte an' });
+      if (mine) sfx('peek');
+      else {
+        sfx('flip', 0.6);
+        emit(cue, { pid: e.p, text: 'schaut sich eine Karte an' });
+      }
       return;
     case 'cbspy':
       if (mine) return;
+      // Gilt es mir, klopft es (sfx unten), sonst nur ein leises Umdrehen
+      if (e.to !== App.me) sfx('flip', 0.6);
       emit(cue, {
         pid: e.p,
         text: `spioniert bei ${toWhom(e.to, e.tn)}`,
@@ -81,6 +87,7 @@ export function caboEffect(c: LevelCtx, e0: LogEntry): void {
       return;
     case 'cbking':
       if (mine) return;
+      if (e.to !== App.me) sfx('flip', 0.6);
       emit(cue, {
         pid: e.p,
         text: `sieht sich je eine Karte bei sich und ${toWhom(e.to, e.tn)} an`,
@@ -101,7 +108,7 @@ export function caboEffect(c: LevelCtx, e0: LogEntry): void {
         pid: e.p,
         text: `tauscht${how} mit ${toWhom(e.to, e.tn)}${pos}`,
         mine: `tauschst${how} mit ${toWhom(e.to, e.tn)}${pos}`,
-        sfx: 'smack',
+        sfx: 'swap',
         // Die Sprüche sagen teils „blind“
         taunt: e.king ? undefined : taunt('cbBlindOnMe', { name: nameOf(v, e.p, e.name) }, e.n),
       });
@@ -132,7 +139,7 @@ export function caboEffect(c: LevelCtx, e0: LogEntry): void {
       // Fremd geschnappt (Hausregel): bei wem
       const at = e.to ? ` bei ${toWhom(e.to, e.tn)}` : '';
       if (e.ok) {
-        emit(cue, { pid: e.p, text: `schnappt${at}!`, mine: `schnappst${at}!`, sfx: 'pop' });
+        emit(cue, { pid: e.p, text: `schnappt${at}!`, mine: `schnappst${at}!`, sfx: 'snap' });
         if (e.to === App.me && !mine) {
           shakePanel(App.me);
           haptic('mid');
@@ -168,6 +175,8 @@ export function caboEffect(c: LevelCtx, e0: LogEntry): void {
           ? `${N(e.caller)}${vb(e.caller, ' hattest', ' hatte')} am wenigsten.`
           : `${N(e.caller)}${vb(e.caller, ' bekommst', ' bekommt')} ${CB_PENALTY} Strafpunkte obendrauf.`;
       }
+      // Stapel leer ohne Rufer: einmal für alle, noch vor der Zählshow
+      if (!e.kami && !e.caller) sfx('deckempty');
       const kami = (): void => {
         sfx('bomb');
         // Letzte Runde: im Platzhalter der Krönung, damit die Pointe vor Krone und Revanche steht
@@ -178,20 +187,23 @@ export function caboEffect(c: LevelCtx, e0: LogEntry): void {
       if (prev.phase === 'play' && prev.games === v.games && CBK.show?.(v, e, kami)) return;
       if (e.kami) kami();
       else {
-        if (e.caller) setTimeout(() => sfx(e.ok === (e.caller === App.me) ? 'win' : 'lose'), 250);
+        if (e.caller) setTimeout(() => sfx(e.ok === (e.caller === App.me) ? 'jround_w' : 'jround_l'), 250);
         emit(cue, { text: title, icon, tone, sub, ms: ending ? 1600 : 2200, hold: 300 });
       }
       return;
     }
-    case 'cbreset':
+    case 'cbreset': {
+      // Nach der Zählshow, sonst nähme es ihre Pointe vorweg. emit spielt sfx sofort, der Klang wartet deshalb selbst
+      const delay = 400 + (CBK.left?.() ?? 0);
+      if (cue) setTimeout(() => sfx('reset'), delay);
       emit(cue, {
         pid: e.p,
         text: `landet genau auf ${CB_RESET_AT} und fällt auf ${CB_RESET_TO}`,
         mine: `landest genau auf ${CB_RESET_AT} und fällst auf ${CB_RESET_TO}`,
-        // Nach der Zählshow, sonst nähme es ihre Pointe vorweg
-        delay: 400 + (CBK.left?.() ?? 0),
+        delay,
       });
       return;
+    }
     case 'cbend': {
       if (prev.phase === 'over' || v.phase !== 'over') return;
       const crown = (): void => {
@@ -204,6 +216,7 @@ export function caboEffect(c: LevelCtx, e0: LogEntry): void {
             sub: 'Vorne liegen mehrere gleichauf. Diesmal gibt es keinen neuen Cabo-König.',
             ms: 2600,
             hold: 250,
+            sfx: 'jtie',
           });
         }
       };

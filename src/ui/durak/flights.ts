@@ -11,6 +11,7 @@ import { panelFor } from '../feedback';
 import { dragLanded } from '../table/drag';
 import { dkCount } from '../../game/durak';
 import { dkSlowFly } from '../ceremony';
+import { sfxCalm } from '../sound';
 
 export interface DkSnap {
   /** Karte und wo sie vor dem Zeichnen lag */
@@ -58,6 +59,8 @@ export function dkFlights(prev: View, v: View, snap: DkSnap | null, fresh: LogEn
     (m) => m.dkKino(prev, v, snap, fresh),
     () => (KINO = null),
   );
+  // Nachziehen klingt einmal, wenn die Karten vom Stapel losfliegen, auch ohne Bewegung
+  if (num(D.deck) < num(P.deck)) setTimeout(() => sfxCalm('draw', 600), 520);
   if (reduceMotion()) return;
   const w = cardW();
   const mine = App.playRects && Date.now() - App.playRects.t < 6000 ? App.playRects : null;

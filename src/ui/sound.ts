@@ -278,7 +278,8 @@ const SFX = {
   crown: (a, t, o) => [1047, 1319, 1568, 2093].forEach((f, i) => tone(a, f, t + i * 0.06, 0.3, 'triangle', 0.05, o)),
 } satisfies Record<string, Sfx>;
 
-export type SoundName = keyof typeof SFX;
+/** Klänge nur als Aufnahme, ohne erzeugten Ersatz: still, bis sie geladen sind (spart Platz im Einstiegsstück) */
+export type SoundName = keyof typeof SFX | SampleName;
 /** Alle Klänge, fürs Dev-Menü */
 export const SOUND_NAMES = Object.keys(SFX) as SoundName[];
 
@@ -307,6 +308,9 @@ const SAMPLE_OF: Partial<Record<SoundName, SampleName>> = {
   burn: 'burn',
   msg: 'msg',
   win: 'jwin',
+  slowmo: 'slowmo',
+  tick: 'tick',
+  timeout: 'timeout',
 };
 
 const NOOP = (): void => undefined;
@@ -321,7 +325,8 @@ export function sfx(name: SoundName, vol = 1): () => void {
   if (App.muted || !ac || (name === 'turn' && !turnToneNow())) return NOOP;
   LAST++;
   try {
-    const sample = SAMPLE_OF[name];
+    const gen = SFX[name as keyof typeof SFX] as Sfx | undefined;
+    const sample = gen ? SAMPLE_OF[name as keyof typeof SFX] : (name as SampleName);
     const out = master(ac);
     const played = sample ? startSample(ac, sample, out, Math.max(0, vol)) : null;
     if (played) {
@@ -329,11 +334,12 @@ export function sfx(name: SoundName, vol = 1): () => void {
       if (sample?.[0] === 'j') musicDuck(played.dur);
       return played.stop;
     }
+    if (!gen) return NOOP;
     // Eigener Bus pro Ton, damit er sich sanft abbrechen lässt
     const g = ac.createGain();
     g.gain.value = Math.max(0, vol);
     g.connect(out);
-    SFX[name](ac, ac.currentTime + 0.01, g);
+    gen(ac, ac.currentTime + 0.01, g);
     return () => {
       try {
         g.gain.setTargetAtTime(0, ac.currentTime, 0.015);

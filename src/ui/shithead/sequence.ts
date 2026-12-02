@@ -317,7 +317,8 @@ function runStep(s: Step, v: View, fresh: readonly LogEntry[]): void {
         });
       }
       if (s.slow) later(() => zerSlow(false), stepMs(s));
-      if (!mine || s.src !== 'hand') sfx('card');
+      // Verdeckte Karten drehen sich beim Legen um
+      if (!mine || s.src !== 'hand') sfx(s.src === 'down' ? 'flip' : 'card');
       if (s.e.k === 'shthrow')
         emit(cueOf(s.e, lc), { pid: e.p, text: 'wirft 4er rein', mine: 'wirfst 4er rein', delay: 0 });
       if (s.e.k === 'shbomb') {
@@ -378,6 +379,7 @@ function runStep(s: Step, v: View, fresh: readonly LogEntry[]): void {
           ...glide(e.p, 'down', br),
         });
       }
+      sfx('flip');
       later(() => {
         const p2 = $opt('#center .pile');
         if (p2 && !calm) shakeEl(p2);

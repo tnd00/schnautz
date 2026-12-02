@@ -6,6 +6,7 @@
  * damit Klick-Handler wie der von #cfm-ok erhalten bleiben.
  */
 import { $opt, reduceMotion } from './dom';
+import { sfxCalm } from './sound';
 
 const CLOSE_ICON =
   '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.5 6.5l11 11m0-11-11 11"/></svg>';
@@ -40,6 +41,20 @@ export function sheetHTML(s: Sheet): string {
 }
 
 /* ---------- Verhalten ---------- */
+
+/** Wann der Tipp-Ton zuletzt klang (music.ts meldet ihn) */
+let tapAt = 0;
+export const noteTap = (): void => {
+  tapAt = performance.now();
+};
+
+/**
+ * Fenster, Menü und Ergebnisblatt gehen auf oder zu. Im selben Moment wie der Tipp gespielt, schluckt dieser Klang den
+ * Tipp-Ton (sfxCount). Nachgeladene Fenster kommen erst nach dem Tipp, dann bleibt es beim Tipp.
+ */
+export function sheetSfx(kind: 'open' | 'close'): void {
+  if (performance.now() - tapAt > 150) sfxCalm(kind, 150);
+}
 
 // summary gehört dazu: Die Bereiche im Dev-Menü sind aufklappbare details
 const FOCUSABLE =
@@ -121,6 +136,7 @@ function onChange(box: HTMLElement): void {
     if (open) {
       open = false;
       inner = null;
+      sheetSfx('close');
       restore();
     }
     return;
@@ -128,6 +144,7 @@ function onChange(box: HTMLElement): void {
   decorate(paper);
   if (!open) {
     open = true;
+    sheetSfx('open');
     const a = document.activeElement;
     trigger = a instanceof HTMLElement && a !== document.body && !box.contains(a) ? a : pressed;
     triggerKey = keyOf(trigger);
@@ -234,7 +251,12 @@ function initMenu(): void {
   new MutationObserver(() => {
     if (menu.hidden === was) return;
     was = menu.hidden;
-    if (menu.hidden) return;
+    if (menu.hidden) {
+      // Ein Eintrag schließt das Menü mit seiner Aktion, die klingt selbst (Tipp oder Fenster auf)
+      if (!pressed?.closest('#menu')) sheetSfx('close');
+      return;
+    }
+    sheetSfx('open');
     const first = focusables(menu).find((el) => el.classList.contains('mi'));
     first?.focus({ preventScroll: true });
   }).observe(menu, { attributes: true, attributeFilter: ['hidden'] });

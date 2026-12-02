@@ -76,7 +76,9 @@ function tapSel(a: Action): string[] {
 function send(a: Action): void {
   clearSel();
   App.busy = true;
-  if (a.type === 'cbdraw' || a.type === 'cbswap' || a.type === 'cbdiscard' || a.type === 'cbsnap') sfx('card');
+  if (a.type === 'cbdraw') sfx('draw');
+  else if (a.type === 'cbswap') sfx('swap');
+  else if (a.type === 'cbdiscard' || a.type === 'cbsnap') sfx('card');
   noteTap(a.type, tapSel(a));
   if (App.role === 'host') {
     // Der Gastgeber lehnt sofort ab: erst neu zeichnen (Auswahl weg), damit die Ablehnung am neuen Element wackelt

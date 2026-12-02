@@ -28,7 +28,7 @@ function zone(dst: DropKey): HTMLElement | null {
 
 function commit(_v: View, a: Action): void {
   if (a.type !== 'swap') return;
-  sfx('card');
+  sfx('swap');
   noteTap('swap', [cardAt('hand', a.h), cardAt('mid', a.m)]);
   doAct(a);
 }

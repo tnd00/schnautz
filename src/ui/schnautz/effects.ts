@@ -6,7 +6,7 @@ import { emit, shakePanel } from '../feedback';
 import { cueOf, type LevelCtx } from '../levels';
 import { nameOf } from '../helpers';
 import { SZK } from '../render/schnautz';
-import { sfx } from '../sound';
+import { sfx, sfxCalm } from '../sound';
 
 /** Schnautz: Klopfen, Schieben, Behalten, Tauschen, neue Mitte, Rundenansage, Rundenergebnis und Partiesieg. */
 export function schnautzEffect(c: LevelCtx, e: LogEntry): void {
@@ -28,11 +28,15 @@ export function schnautzEffect(c: LevelCtx, e: LogEntry): void {
     });
     if (!mine) shakePanel(e.p);
   }
-  if ((e.k === 'swap' || e.k === 'swapAll') && !mine) sfx('card');
+  // Eigene Züge klingen schon beim Tippen (src/ui/events.ts, drag.ts)
+  if ((e.k === 'swap' || e.k === 'swapAll') && !mine) sfx('swap');
   if (e.k === 'swapAll') emit(cue, { pid: e.p, text: 'tauscht alle drei' });
-  if (e.k === 'renew') emit(cue, { text: 'Neue Mitte' });
+  if (e.k === 'renew') emit(cue, { text: 'Neue Mitte', sfx: 'shuffle' });
+  // Schieben und Behalten nur leise, sie kommen oft
+  if ((e.k === 'pass' || e.k === 'keep') && !mine) sfxCalm('msg', 300, 0.7);
   if (e.k === 'pass') emit(cue, { pid: e.p, text: 'schiebt' });
   if (e.k === 'keep') emit(cue, { pid: e.p, text: 'behält' });
+  if (e.k === 'take' && !mine) sfx('draw');
   if (e.k === 'take') emit(cue, { pid: e.p, text: 'nimmt blind' });
   // Rundenende und Rundenansage spielt das Kino (src/ui/schnautz/kino.ts), es lädt mit dem ersten Tisch
   if (e.k === 'result' || e.k === 'round') {

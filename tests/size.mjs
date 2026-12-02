@@ -25,8 +25,8 @@ import { gzipSync } from 'node:zlib';
 // 2.11 (01.12.2026): Schnautz-Rundenende und Stapelhand, 184,4 kB, damit ist die Freigabe von 185 kB ausgeschöpft
 // 2.12 (02.12.2026): Schlüsselnachweis beim Zurückkehren (Audit 13), vom User freigegeben, 185,5 kB
 // 2.12 (02.12.2026): Musik mit eigenen Schaltern, Pausen bei Jingles und Tipp-Töne, vom User freigegeben, 186,5 kB
-// 2.13 (02.12.2026): Cambio-Hausregeln für Cabo, vom User freigegeben, 189,5 kB
-const LIMITS = { js: 189.5, css: 44, legacy: 4 };
+// 2.13 (02.12.2026): Cambio-Hausregeln für Cabo, 189,5 kB; 2.14 (03.12.2026): neue Klänge und Auslöser, vom User freigegeben, 190 kB
+const LIMITS = { js: 190, css: 44, legacy: 4 };
 
 const args = process.argv.slice(2);
 const clean = args.includes('--clean');

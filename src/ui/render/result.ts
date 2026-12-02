@@ -9,6 +9,7 @@ import { ffwdInLog } from '../../net/pace';
 import { App } from '../app';
 import { cardHTML } from '../cards';
 import { holdFocus, restoreFocus } from '../a11y/focus';
+import { sheetSfx } from '../dialog';
 import { $, $opt, esc, isMobile, listJoin, num } from '../dom';
 import { holdOverlay } from '../feedback';
 import { aimAttrs } from './marks';
@@ -435,6 +436,7 @@ function openSheet(mark: ReturnType<typeof holdFocus>): void {
     return;
   }
   sheetOpen = true;
+  sheetSfx('open');
   if (!typing(document.activeElement)) h.focus({ preventScroll: true });
 }
 
@@ -450,6 +452,8 @@ export function renderResult(v: View, s: Sheet | null): void {
   if (holdOverlay()) return;
   const me = v.players.find((p) => p.id === App.me) ?? null;
   if (App.peek) {
+    // „Tisch ansehen“ schließt das Blatt von Hand. Zu Beginn der neuen Runde geht es still, dort wird gemischt
+    if (sheetOpen) sheetSfx('close');
     ov.innerHTML = peekHTML(v, me);
     closeSheet();
     return;

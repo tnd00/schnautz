@@ -24,7 +24,8 @@ export function shitheadEffect(c: LevelCtx, e: LogEntry): void {
   const mine = e.p === App.me;
   const cue = cueOf(e, c);
   if (!seqd) {
-    if ((e.k === 'shplay' || e.k === 'shblindfail' || e.k === 'shthrow') && !mine) sfx('card');
+    if ((e.k === 'shplay' || e.k === 'shblindfail' || e.k === 'shthrow') && !mine)
+      sfx(e.k === 'shblindfail' || (e.k === 'shplay' && e.src === 'down') ? 'flip' : 'card');
     if (e.k === 'shpickup' && !mine) sfx('take');
     switch (e.k) {
       case 'shburn': {

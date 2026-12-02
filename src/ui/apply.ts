@@ -16,7 +16,7 @@ import { renderLog } from './render/log';
 import { SEQ, runSeq, shPlan, totalMs, type Step } from './shithead/sequence';
 import { syncWin } from './shithead/window';
 import { syncClock } from './clock';
-import { sfxCalm } from './sound';
+import { sfx, sfxCalm } from './sound';
 import { ceremonyGuard, hideShithead, ZER, zerSlow } from './ceremony';
 import { liveFx } from './livefx';
 import { syncNext } from './nextround';
@@ -143,8 +143,11 @@ function setAnimations(prev: View | null, v: View): void {
   if (v.last && v.last.n > (prev?.last?.n ?? 0) && v.last.k === 'shplay' && v.last.p !== App.me)
     App.anim.pilePop = true;
   if (v.game === 'shithead' && v.phase === 'swap' && prev?.phase !== 'swap') App.anim.deal = true;
-  // Karten erscheinen: kurzes Austeilgeräusch
-  if (prev && (App.anim.deal || App.anim.dealMid)) sfxCalm('deal', 600);
+  // Karten erscheinen: kurzes Austeilgeräusch, bei neuer Runde oder Partie vorher gemischt
+  if (prev && App.anim.deal && (v.round !== prev.round || v.games !== prev.games)) {
+    sfx('shuffle');
+    setTimeout(() => sfxCalm('deal', 600), 450);
+  } else if (prev && (App.anim.deal || App.anim.dealMid)) sfxCalm('deal', 600);
 }
 
 /** Startet eine Shithead-Sequenz. Gibt false zurück, wenn das Zeichnen scheitert (dann normal weiter). */

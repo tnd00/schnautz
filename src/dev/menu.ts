@@ -264,7 +264,7 @@ function musicRows(): Row[] {
   return [
     ['Läuft', name(m.cur)],
     ['Gewünscht', `${name(m.want)}${m.force === null ? '' : ' · im Dev-Menü erzwungen'}`],
-    ['Geladen', m.ready.map(name).join(', ') || 'noch nichts'],
+    ['Geladen', m.ready.join(', ') || 'noch nichts'],
     [
       'Einstellung',
       `Lobby ${p.music ? 'an' : 'aus'} · Tisch ${p.musicTable ? 'an' : 'aus'} · ${Math.round(p.musicVol * 100)} %`,

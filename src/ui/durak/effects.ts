@@ -45,7 +45,7 @@ export function durakEffect(c: LevelCtx, e0: LogEntry): void {
         sub = `Niemand hat Trumpf, das Los entscheidet: ${N(e.att)}${vb(e.att, ' greifst', ' greift')} ${whom(e.def)} an.`;
       else
         sub = `${N(e.att)}${vb(e.att, ' hast', ' hat')} den kleinsten Trumpf und${vb(e.att, ' greifst', ' greift')} ${whom(e.def)} an.`;
-      emit(cue, { text: `Trumpf ist ${SUIT_NAME[s]}`, icon: SUIT_SYM[s], tone: 'gold', sub, ms: 2400 });
+      emit(cue, { text: `Trumpf ist ${SUIT_NAME[s]}`, icon: SUIT_SYM[s], tone: 'gold', sub, sfx: 'trump', ms: 2400 });
       return;
     }
     case 'dkattack':
@@ -62,7 +62,7 @@ export function durakEffect(c: LevelCtx, e0: LogEntry): void {
         tone: 'red',
         title: DK_TABLE.pushedTitle,
         sub: DK_TABLE.pushedSub(N(e.p, e.name)),
-        sfx: 'knock',
+        sfx: 'transfer',
         taunt: taunt('dkTransferOnMe', { name: nameOf(v, e.p, e.name) }, e.n),
         ms: 1800,
       });
@@ -83,7 +83,7 @@ export function durakEffect(c: LevelCtx, e0: LogEntry): void {
         pid: e.p,
         text: `nimmt ${cards(n)}`,
         mine: `nimmst ${cards(n)}`,
-        sfx: mine ? 'lose' : 'pop',
+        sfx: mine ? 'lose' : 'take',
         taunt: mine
           ? taunt('dkBigPickupSelf', { n }, e.n)
           : taunt('dkBigPickupOther', { name: nameOf(v, e.p, e.name), n }, e.n),
@@ -149,6 +149,7 @@ export function durakEffect(c: LevelCtx, e0: LogEntry): void {
           icon: '🤝',
           tone: 'gold',
           sub: names.length > 1 ? DK_TABLE.tie.sub(listJoin(names), me) : 'Diesmal gibt es keinen Durak.',
+          sfx: 'jtie',
           ms: 2600,
           hold: 250,
         });
@@ -167,5 +168,5 @@ function deckEmpty(c: LevelCtx, e: LogEntry): void {
   const { prev, v, fresh } = c;
   if (v.phase !== 'play' || !num(prev.dk?.deck) || num(v.dk?.deck)) return;
   if (fresh.filter((x) => x.k === 'dkbito' || x.k === 'dkpickup').at(-1) !== e) return;
-  emit(MID, { text: DK_TABLE.deckEmpty });
+  emit(MID, { text: DK_TABLE.deckEmpty, sfx: 'deckempty' });
 }

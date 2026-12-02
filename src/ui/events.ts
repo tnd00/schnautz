@@ -355,6 +355,7 @@ function onAction(a: string, t: HTMLElement, viaCar = false): void {
       doAct({ type: 'shpickup' });
       break;
     case 'shready':
+      sfx('ready');
       doAct({ type: 'shready' });
       break;
     case 'legend': {
@@ -484,7 +485,7 @@ function onAction(a: string, t: HTMLElement, viaCar = false): void {
       break;
     case 'swap':
       if (App.sel.h != null && App.sel.m != null) {
-        sfx('card');
+        sfx('swap');
         noteTap('swap', [
           `#me [data-act="hand"][data-i="${App.sel.h}"]`,
           `#center [data-act="mid"][data-i="${App.sel.m}"]`,
@@ -493,7 +494,7 @@ function onAction(a: string, t: HTMLElement, viaCar = false): void {
       } else if (v) showReject(szWhyNot(v, App.me, 'swap') ?? rj('any.pickCard'), 'swap');
       break;
     case 'swapAll':
-      sfx('card');
+      sfx('swap');
       doAct({ type: 'swapAll' });
       break;
     case 'pass':
@@ -518,7 +519,7 @@ function onAction(a: string, t: HTMLElement, viaCar = false): void {
       doAct({ type: 'here' });
       break;
     case 'take':
-      sfx('card');
+      sfx('draw');
       doAct({ type: 'take' });
       break;
     case 'ready':
@@ -527,6 +528,8 @@ function onAction(a: string, t: HTMLElement, viaCar = false): void {
     case 'start':
       // Gesperrt gezeichnet (Shithead „Für X spielen“ in der 4er-Sperre): Grund aus dem Spiel statt Zug
       if (a === 'skip' ? !shBtnOk(v, a, t) : t.getAttribute('aria-disabled') === 'true') break;
+      // Bereit melden (nächste Runde, Revanche annehmen) klingt statt des Tipp-Tons
+      if (a === 'ready') sfx('ready');
       doAct({ type: a });
       break;
     case 'lives':

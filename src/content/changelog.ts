@@ -10,6 +10,32 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    v: '2.14.0',
+    date: '2026-12-03',
+    title: 'Jede Aktion klingt',
+    groups: [
+      {
+        h: 'Neu',
+        items: [
+          'Viele neue Klänge, etwa fürs Mischen zum Start, fürs Ziehen, Aufdecken und Tauschen einer Karte und fürs Anheben mit dem Finger.',
+          'Neue Spiele beginnen mit einem kurzen Jingle, gewonnene und verlorene Runden bei Schnautz und Cabo haben eigene.',
+          'Durak meldet den Trumpf, das Weiterschieben und den leeren Stapel hörbar, ebenso einen Gleichstand.',
+          'Bei Cabo klingen Ansehen, Schnappen, der Blindtausch und der Sturz auf 50 jeweils eigen.',
+          'Du hörst jetzt auch Chatnachrichten, wer kommt oder geht und wenn eine KI einen Platz übernimmt.',
+          'Bereit melden, Menüs und Bögen öffnen und schließen klingen ebenfalls.',
+          'In der Lobby wechseln sich zwei Stücke ab, jedes läuft ein paar Durchgänge lang.',
+        ],
+      },
+      {
+        h: 'Besser',
+        items: [
+          'Fast alle Klänge sind neu aufgenommen, auch Uhr, Zeitlupe, Zeit um und das Soundboard.',
+          'Die Revanche-Fanfare ist kürzer und passt zur Ansage.',
+        ],
+      },
+    ],
+  },
+  {
     v: '2.13.0',
     date: '2026-12-02',
     title: 'Hausregeln aus Cambio',

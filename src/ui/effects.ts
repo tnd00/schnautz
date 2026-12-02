@@ -39,6 +39,8 @@ export function effects(prev: View, v: View, seqd = false): void {
     if (e.k === 'timeout') timeoutEffect(c, e);
     seatEffect(c, e);
     if (e.k === 'chat' && e.p !== App.me) {
+      // Fremde Nachricht: kurzer Klang, mehrere KI-Sprüche hintereinander nur einmal
+      sfxCalm('chat', 400);
       setTimeout(() => {
         chatBubble(e.p, e.text);
       }, 30);
@@ -72,6 +74,8 @@ export function effects(prev: View, v: View, seqd = false): void {
     }
     if (e.k === 'shbet') betEffect(c, e);
   });
+  // Neue Partie: kurzer Startjingle für alle (bei der Revanche klingt schon das Duell)
+  if (fresh.some((e) => e.k === 'game') && !fresh.some((e) => e.k === 'rematch')) sfx('jstart');
   // Finale-Band bei Shithead und Durak (src/ui/shithead/kino.ts, lädt nach)
   if (fresh.some((e) => e.k === 'shdone' || e.k === 'dkout')) void shKino().then((m) => m.finale(prev, v));
   if (prev.phase === 'lobby' && v.phase === 'lobby') lobbyPeople(prev, v, fresh);
@@ -151,13 +155,13 @@ function seatEffect(c: LevelCtx, e: LogEntry): void {
   const asToast = seatVia({ phase: c.v.phase, sheet: !!$opt('#overlay .modal') }) === 'toast';
   switch (e.k) {
     case 'takeover':
-      emit(cueOf(e, c), { text: SEAT.takeover(e.name ?? nm(), e.from), toast: asToast });
+      emit(cueOf(e, c), { text: SEAT.takeover(e.name ?? nm(), e.from), toast: asToast, sfx: 'sit' });
       return;
     case 'tobot':
-      emit(cueOf(e, c), { text: SEAT.tobot(nm()), toast: asToast });
+      emit(cueOf(e, c), { text: SEAT.tobot(nm()), toast: asToast, sfx: 'bot' });
       return;
     case 'back':
-      emit(cueOf(e, c), { text: SEAT.back(nm()), toast: asToast });
+      emit(cueOf(e, c), { text: SEAT.back(nm()), toast: asToast, sfx: 'sit' });
       return;
     // AFK (2.9): Wer dreimal nicht da war, bekommt es groß mit Ton, alle anderen klein
     case 'away':
@@ -176,7 +180,7 @@ function seatEffect(c: LevelCtx, e: LogEntry): void {
       emit(cueOf(e, c), { text: TABLE.away.back(nm()), toast: asToast });
       return;
     case 'join':
-      emit(cueOf(e, c), { text: SEAT.join(nm()), toast: asToast });
+      emit(cueOf(e, c), { text: SEAT.join(nm()), toast: asToast, ...(e.bot ? {} : { sfx: 'sit' as const }) });
       return;
     default:
       return;
@@ -199,15 +203,18 @@ function lobbyPeople(prev: View, v: View, fresh: LogEntry[]): void {
     const was = pById(prev, e.p);
     if (e.k === 'leave' && was && !was.bot) went.push(e.name ?? was.name);
     // Die anderen sehen, warum der Platz verschwindet (wer rausfliegt, landet ohnehin auf der Startseite)
-    if (e.k === 'kick' && e.to !== App.me) toast(`${nameOf(v, e.p, e.name)} wirft ${e.out} raus. Tschüss!`);
+    if (e.k === 'kick' && e.to !== App.me) {
+      sfxCalm('leave', 400);
+      toast(`${nameOf(v, e.p, e.name)} wirft ${e.out} raus. Tschüss!`);
+    }
   });
-  if (came.length || taken.length) sfxCalm('msg', 400);
+  if (came.length || taken.length) sfxCalm('sit', 400);
   for (const t of taken) toast(t);
   if (came.length) {
     toast(`${listJoin(came)} ${came.length === 1 ? 'sitzt' : 'sitzen'} jetzt mit am Tisch.`);
   }
   if (went.length) {
-    sfxCalm('card', 400, 0.7);
+    sfxCalm('leave', 400, 0.8);
     toast(`${listJoin(went)} ${went.length === 1 ? 'ist' : 'sind'} gegangen.`);
   }
 }

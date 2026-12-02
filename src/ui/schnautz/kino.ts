@@ -256,7 +256,7 @@ function lift(r: SchnautzResult): void {
   el.style.top = `${mid.top + mid.height / 2}px`;
   fly.append(el);
   S.lift = el;
-  sfx(fire ? 'burn' : 'thirtyone');
+  sfx(fire ? 'fire' : 'thirtyone');
 }
 
 /** Banner „Aufgedeckt!“, „Schnautz!“ oder „Feuer!“ mit einer Zeile und den Folgen als Plaketten */
@@ -267,7 +267,7 @@ function banner(c: LevelCtx, e: Result): void {
   const b = bannerOf(r, (id) => (id === App.me ? 'du' : esc(nameOf(c.v, id, e.names?.[id]))), App.me);
   const qs = b.plaques.map((q) => `<span class="szcq">${q}</span>`).join('');
   const sub = b.line + (qs ? `<span class="szcqs">${qs}</span>` : '');
-  setTimeout(() => sfx(r.changes[App.me] ? 'lose' : 'win'), 300);
+  setTimeout(() => sfx(r.changes[App.me] ? 'jround_l' : 'jround_w'), 300);
   // Letzte Runde: Das Banner steht im wartenden Platzhalter der Krönung, sonst käme es erst nach Krone und Revanche
   if (c.v.phase === 'over' && zerPointe({ icon: b.icon, tone: b.tone, title: b.title, sub })) return;
   emit(cue, {

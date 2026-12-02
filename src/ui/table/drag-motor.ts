@@ -35,6 +35,7 @@ import { CAR, carouselRelease } from '../carousel';
 import type { Timer } from '../dom';
 import { fixedLabel, shakeEl } from '../feedback';
 import { calm, prefs } from '../prefs';
+import { sfx } from '../sound';
 import { closePick } from '../toss';
 import type { DragAdapter, DragMotor, Landed } from './drag';
 import {
@@ -401,6 +402,8 @@ function begin(v: View): boolean {
   D.said = '';
   armRest();
   haptic('small');
+  // Erst hier ist die Karte wirklich angehoben, ein bloßer Tipp kommt nie bis begin
+  sfx('lift', 0.8);
   const face = ad.face?.(key, v);
   say(DRAG_SR.lift(face ? cardName(face) : grab.getAttribute('aria-label') || DRAG_SR.card, D.els.length), 'mine');
   frame();
