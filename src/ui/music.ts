@@ -16,10 +16,16 @@ export type Track = 'lobby' | 'table';
 const URL: Record<Track, string> = { lobby, table };
 /** Unter den Klängen, am Tisch deutlich leiser, damit Sprüche und Tipps durchkommen */
 const VOL: Record<Track, number> = { lobby: 0.35, table: 0.1 };
+/**
+ * Die Dateien tragen je 0,5 s echte Musik vor und nach der Schleife, wiederholt wird nur [PRE, PRE + LEN). So stören
+ * Polster und Stille des MP3-Kodierers an den Dateienden nicht. LEN sind je 16 Takte (loopfind.py beim Schneiden).
+ */
+const PRE = 0.5;
+const LEN: Record<Track, number> = { lobby: 36.569206, table: 41.74839 };
 
 let want: Track | '' = '';
 const BUF = new Map<Track, Promise<AudioBuffer | null>>();
-/** Wo jedes Stück zuletzt stand, damit es nach dem Tisch nicht von vorn beginnt */
+/** Wo jedes Stück zuletzt stand (Sekunden ab Schleifenanfang), damit es nach dem Tisch nicht von vorn beginnt */
 const POS: Record<Track, number> = { lobby: 0, table: 0 };
 let cur: { track: Track; src: AudioBufferSourceNode; g: GainNode; at: number; from: number } | null = null;
 /** Bis wann ein Jingle läuft */
@@ -32,8 +38,7 @@ function fadeOut(): void {
   cur = null;
   try {
     const t = g.context.currentTime;
-    const len = src.buffer?.duration || 1;
-    POS[track] = (from + t - at) % len;
+    POS[track] = (from + t - at) % LEN[track];
     g.gain.setTargetAtTime(0, t, 0.4);
     src.stop(t + 2.5);
   } catch {
@@ -89,13 +94,15 @@ export function sync(): void {
     const g = ac.createGain();
     src.buffer = b;
     src.loop = true;
+    src.loopStart = PRE;
+    src.loopEnd = PRE + LEN[t];
     g.gain.value = 0;
     // Weich einblenden, rund drei Sekunden
     g.gain.setTargetAtTime(level(t), ac.currentTime, 1);
     src.connect(g);
     g.connect(out);
-    const from = POS[t] % b.duration;
-    src.start(0, from);
+    const from = POS[t] % LEN[t];
+    src.start(0, PRE + from);
     cur = { track: t, src, g, at: ac.currentTime, from };
   });
 }
