@@ -28,50 +28,27 @@ export type SampleName =
   | 'thirtyone'
   | 'tomato';
 
-/** Lautstärke je Aufnahme, damit alle ungefähr gleich laut wirken */
-const GAIN: Readonly<Record<SampleName, number>> = {
-  bito: 0.5,
-  blub: 0.87,
-  bomb: 1.1,
-  bunny: 1.1,
-  burn: 0.6,
-  card: 0.38,
-  clap: 0.9,
-  crick: 0.99,
-  crown: 0.8,
-  deal: 0.7,
-  egg: 0.99,
-  emote: 0.72,
-  heart: 0.6,
-  horn: 1,
-  knock: 1.1,
-  msg: 0.3,
-  ooh: 0.9,
-  poo: 1.1,
-  roll: 1.1,
-  sad: 0.95,
-  take: 0.77,
-  thirtyone: 0.97,
-  tomato: 1.1,
-};
-
 /** Klänge, die oft hintereinander kommen, bekommen leicht wechselnde Tonhöhe, damit sie nicht maschinell wirken */
 const JITTER: ReadonlySet<SampleName> = new Set(['card', 'deal', 'take']);
 
-const BUF = new Map<SampleName, AudioBuffer>();
+/** Geladene Aufnahmen samt Lautstärke (GAIN kommt mit den Adressen aus samples-urls.ts, das spart Platz im Einstiegsstück) */
+const BUF = new Map<SampleName, { b: AudioBuffer; g: number }>();
 let started = false;
+let total = 0;
 
 /** Lädt alle Aufnahmen einmal, sobald es einen Audio-Kontext gibt. Fehler bleiben still. */
 export function loadSamples(ac: AudioContext): void {
   if (started) return;
   started = true;
   import('./samples-urls')
-    .then(({ URLS }) => {
-      (Object.keys(URLS) as SampleName[]).forEach((k) => {
+    .then(({ URLS, GAIN }) => {
+      const names = Object.keys(URLS) as SampleName[];
+      total = names.length;
+      names.forEach((k) => {
         fetch(URLS[k])
           .then((r) => r.arrayBuffer())
           .then((b) => ac.decodeAudioData(b))
-          .then((buf) => BUF.set(k, buf))
+          .then((b) => BUF.set(k, { b, g: GAIN[k] }))
           .catch(() => undefined);
       });
     })
@@ -82,7 +59,7 @@ export function loadSamples(ac: AudioContext): void {
 export const sampleStatus = (): { started: boolean; loaded: number; total: number } => ({
   started,
   loaded: BUF.size,
-  total: Object.keys(GAIN).length,
+  total,
 });
 
 /** Spielt eine Aufnahme. Gibt ihre Länge in Sekunden zurück oder null, wenn sie noch nicht geladen ist. */
@@ -98,13 +75,14 @@ export function startSample(
   vol = 1,
   at = 0,
 ): { dur: number; stop: () => void } | null {
-  const b = BUF.get(name);
-  if (!b) return null;
+  const e = BUF.get(name);
+  if (!e) return null;
+  const b = e.b;
   const s = ac.createBufferSource();
   const g = ac.createGain();
   s.buffer = b;
   s.playbackRate.value = JITTER.has(name) ? 0.96 + Math.random() * 0.08 : 1;
-  g.gain.value = vol * GAIN[name];
+  g.gain.value = vol * e.g;
   s.connect(g);
   g.connect(out);
   s.start(at || ac.currentTime);

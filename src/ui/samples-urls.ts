@@ -1,4 +1,4 @@
-/* Adressen der Aufnahmen, nachgeladen von loadSamples in samples.ts beim ersten Tipp */
+/* Adressen und Lautstärke der Aufnahmen, nachgeladen von loadSamples in samples.ts beim ersten Tipp */
 import bito from '../assets/sfx/bito.mp3';
 import blub from '../assets/sfx/blub.mp3';
 import bomb from '../assets/sfx/bomb.mp3';
@@ -48,4 +48,31 @@ export const URLS: Readonly<Record<SampleName, string>> = {
   take,
   thirtyone,
   tomato,
+};
+
+/** Lautstärke je Aufnahme, damit alle ungefähr gleich laut wirken */
+export const GAIN: Readonly<Record<SampleName, number>> = {
+  bito: 0.5,
+  blub: 0.87,
+  bomb: 1.1,
+  bunny: 1.1,
+  burn: 0.6,
+  card: 0.38,
+  clap: 0.9,
+  crick: 0.99,
+  crown: 0.8,
+  deal: 0.7,
+  egg: 0.99,
+  emote: 0.72,
+  heart: 0.6,
+  horn: 1,
+  knock: 1.1,
+  msg: 0.3,
+  ooh: 0.9,
+  poo: 1.1,
+  roll: 1.1,
+  sad: 0.95,
+  take: 0.77,
+  thirtyone: 0.97,
+  tomato: 1.1,
 };
