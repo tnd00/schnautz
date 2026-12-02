@@ -178,6 +178,8 @@ export const G = {
   oldAt: 0,
   /** Wartet auf den Einmalwert für den Schlüsselnachweis (sayHello) */
   helloTo: null as Timer | null,
+  /** Auf dieser Verbindung ging ein Nachweis statt des Schlüssels raus */
+  proofSent: false,
 };
 
 /**
@@ -201,7 +203,7 @@ function sayHello(nonce?: string): void {
   }
   void import('./proof')
     .then(({ proof }) => proof(App.key, nonce))
-    .then((kh) => G.conn === conn && sendToHost({ ...m, key: '', kh: kh ?? '' }))
+    .then((kh) => G.conn === conn && sendToHost({ ...m, key: '', kh: kh ?? '' }) && (G.proofSent = true))
     .catch(() => undefined);
 }
 
@@ -415,6 +417,7 @@ function guestConnect(): void {
     G.lastPong = Date.now();
     if (G.helloTo) clearTimeout(G.helloTo);
     G.helloTo = null;
+    G.proofSent = false;
     sayHello();
   });
   conn.on('data', (m) => {
@@ -540,6 +543,14 @@ function guestMsg(raw: unknown): void {
       dlog('net', `Abgewiesen: ${r.text}${r.code ? ` [${r.code}]` : ''}`);
       if (r.code === 'net.hostOld') {
         waitHostReload();
+        return;
+      }
+      // Nachweis abgelehnt: Platz samt Schlüssel ist beim Gastgeber weg (etwa offline geräumt und zurück in der Lobby).
+      // Neu beitreten mit frischem Platz und Schlüssel, der alte geht nie im Klartext raus
+      if (r.code === 'seat.taken' && G.proofSent) {
+        dlog('net', 'Schlüssel beim Gastgeber unbekannt, neu beitreten');
+        LS.del('guest');
+        guestStart(App.code, App.name, genId('p'), genId('k'), false);
         return;
       }
       const back = { code: App.code, name: App.name };

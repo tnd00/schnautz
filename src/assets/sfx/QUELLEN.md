@@ -35,7 +35,7 @@ Alle Klänge wurden gekürzt, ausgeblendet, in der Lautstärke angeglichen und a
 
 ## Musik
 
-`src/assets/music/lobby.mp3` ist mit ElevenLabs erzeugt (Music v2.5, Gratisplan) aus der Beschreibung „Cheeky funky party groove for a casual card game with friends, bouncy slap bass, tight drums, short brass stabs, playful clavinet, upbeat 105 BPM, instrumental“. Die letzten 1,5 Sekunden sind in den Anfang überblendet, damit die Schleife ohne Naht läuft, Lautheit -20 LUFS, Stereo mit 96 kbit/s.
+`src/assets/music/lobby.mp3` ist mit ElevenLabs erzeugt (Music v2.5, Gratisplan) aus der Beschreibung „Cheeky funky party groove for a casual card game with friends, bouncy slap bass, tight drums, short brass stabs, playful clavinet, upbeat 105 BPM, instrumental“. Die Schleife ist an zwei passenden Stellen im Takt geschnitten (16 Takte, Schnitt mit 40 ms Überblendung), davor und danach steht je eine halbe Sekunde echte Musik, damit Polster des Kodierers nicht stören. Lautheit -20 LUFS, Stereo mit 96 kbit/s.
 
 Die Jingles der Zeremonie sind ebenfalls mit ElevenLabs Music v2.5 erzeugt, Stille am Ende entfernt, kurz ausgeblendet, -20 LUFS, Stereo mit 96 kbit/s.
 
@@ -45,4 +45,4 @@ Die Jingles der Zeremonie sind ebenfalls mit ElevenLabs Music v2.5 erzeugt, Stil
 | jshame.mp3 | Enthüllung bei Durak                     | Short comedic funk sting for revealing the loser, descending wah-wah brass over a funky bass |
 | jwin.mp3   | Als Erster fertig bei Shithead und Durak | Very short triumphant funk sting, quick slap bass run into a bright brass hit                |
 
-`src/assets/music/table.mp3` (leise am Tisch) ist ebenso erzeugt aus „Quiet jazzy funk lounge background for a game night, soft vibraphone chords, softly walking bass, light brushes, relaxed, no lead melody, 92 BPM, instrumental“ und genauso zur Schleife gemacht.
+`src/assets/music/table.mp3` (leise am Tisch) ist ebenso erzeugt aus „Quiet jazzy funk lounge background for a game night, soft vibraphone chords, softly walking bass, light brushes, relaxed, no lead melody, 92 BPM, instrumental“ und genauso zur Schleife gemacht (16 Takte).

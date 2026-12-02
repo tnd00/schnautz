@@ -196,6 +196,8 @@ function reveal(v: View, pid: string, gen: number, six: number): void {
   const z = stage();
   if (!z) return;
   ZER.on = true;
+  // Musik schweigt während der ganzen Zeremonie, nicht nur solange ein Jingle läuft (Shithead hat die Posaune)
+  musicSync();
   ZER.pid = pid;
   const moved = focusOpp(pid);
   z.hidden = false;

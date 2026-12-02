@@ -173,3 +173,31 @@ test('Gast mit altem Build lädt nach der Abweisung von selbst neu und landet am
   await expect.poll(() => playerCount(host)).toBe(2);
   expect(errors.list).toEqual([]);
 });
+
+test('Gastgeber kennt den Schlüssel nicht mehr: der Gast kommt mit frischem Schlüssel zurück, statt abgewiesen zu werden', async ({
+  browser,
+}) => {
+  const errors = new Errors();
+  const host = errors.watch(await (await desktop(browser)).newPage(), 'host');
+  const guest = errors.watch(await (await desktop(browser)).newPage(), 'gast');
+  const code = await hostTable(host, 'Tahna');
+  await joinTable(guest, code, 'Lena');
+  await expect.poll(async () => (await view(host))?.players.map((p) => p.name)).toEqual(['Tahna', 'Lena']);
+  const seat = await myId(guest);
+  const key = await guest.evaluate(() => window.__schnautz!.App.key);
+  // Wie nach Räumen und „Zur Lobby“: Der Schlüssel des Platzes ist beim Gastgeber weg, dann reißt die Verbindung ab
+  await host.evaluate((id) => {
+    const s = window.__schnautz!;
+    delete s.H.keys[id];
+    s.H.conns.forEach((c) => c.close());
+  }, seat);
+  // Der Gast schickt nur den Nachweis, wird abgewiesen und tritt mit frischem Schlüssel neu bei. Der Gastgeber setzt
+  // ihn über den gleichen Namen wieder auf seinen Platz
+  await expect.poll(() => guest.evaluate(() => window.__schnautz!.App.key), { timeout: 30_000 }).not.toBe(key);
+  await expect
+    .poll(async () => (await view(host))?.players.find((p) => p.name === 'Lena')?.online, { timeout: 30_000 })
+    .toBe(true);
+  await expect(guest.locator('#scr-lobby')).toBeVisible();
+  expect(await playerCount(host)).toBe(2);
+  expect(errors.list).toEqual([]);
+});
