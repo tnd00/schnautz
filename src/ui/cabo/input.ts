@@ -13,14 +13,18 @@ import { App } from '../app';
 import { CAR, carouselRelease } from '../carousel';
 import type { Timer } from '../dom';
 import { render } from '../render/index';
-import { CBK, cbBtnAct, cbCanSnap, cbMine, cbProbe, cbRole, type CbBtn } from '../render/cabo';
+import { CBK, cbBtnAct, cbCanSnap, cbMine, cbOppProbe, cbProbe, cbRole, cbStealing, type CbBtn } from '../render/cabo';
 import { confirmBox } from '../events';
 import { emit, noteTap, showReject, tauntLabel } from '../feedback';
 import { barGuard } from '../table/bar';
 import { sfx, unlockAudio } from '../sound';
 import { taunt } from '../taunts';
 
-const CBT = { t: null as Timer | null, hold: false, kino: false };
+/**
+ * `top` ist die Oberkarte, die beim Wählen einer fremden Karte zum Schnappen oben lag (Hausregel), `viaHold`, ob das
+ * Halten den Schnapp-Modus dafür angeschaltet hat (dann schaltet Abbrechen ihn wieder aus).
+ */
+const CBT = { t: null as Timer | null, hold: false, kino: false, top: undefined as Card | undefined, viaHold: false };
 
 /** Was ich in dieser Runde schon gesehen habe (Besitzer und Platz), für den Spruch beim zweiten Hinsehen */
 const SEEN = { key: '', cards: new Map<string, string>() };
@@ -45,13 +49,19 @@ function tapSel(a: Action): string[] {
     case 'cbswap':
       return a.ids.map(mineSel);
     case 'cbpeek':
-    case 'cbsnap':
       return [mineSel(a.id)];
+    case 'cbsnap':
+      return a.to && a.to !== App.me
+        ? [opp(a.to, a.id), ...(a.give != null ? [mineSel(a.give)] : [])]
+        : [mineSel(a.id)];
     // Die eigene Reihe steht in #me, nicht in #opps
     case 'cbspy':
       return [a.to === App.me ? mineSel(a.id) : opp(a.to, a.id)];
     case 'cbblind':
+    case 'cbking':
       return [mineSel(a.id), ...(a.to ? [opp(a.to, a.oid)] : [])];
+    case 'cbtrade':
+      return ['#me [data-act="cbtrade"]'];
     case 'cbdraw':
       return [a.from === 'pile' ? '#center .cbpile' : '#center .cbdeck', `#me [data-act="cb${a.from}"]`];
     case 'cbdiscard':
@@ -85,24 +95,19 @@ function send(a: Action): void {
  * denselben Codes, die der Gastgeber schicken würde (cbWhyNot).
  */
 function trySend(v: View, a: Action): void {
-  const no = cbWhyNot(v, App.me, a);
-  if (!no) {
-    send(a);
-    return;
-  }
-  noteTap(a.type, tapSel(a));
-  showReject(no, a.type);
+  if (!explain(v, a, tapSel(a))) send(a);
 }
 
 /**
- * Eigene Karte, die gerade nicht wählbar ist: nur den Grund zeigen, nie einen Zug schicken. Die angetippte Karte
- * wackelt. Gibt es keinen Grund, passiert nichts.
+ * Geht der Zug nicht, wackelt, was unter `sels` steht, der Grund steht am Tisch und es kommt true. Ein Zug geht dabei
+ * nie raus, so nennen auch gerade nicht wählbare Karten ihren Grund.
  */
-function explainMine(v: View, id: number, a: Action): void {
+function explain(v: View, a: Action, sels: string[]): boolean {
   const no = cbWhyNot(v, App.me, a);
-  if (!no) return;
-  noteTap(a.type, [mineSel(id)]);
+  if (!no) return false;
+  noteTap(a.type, sels);
   showReject(no, a.type);
+  return true;
 }
 
 /** Abwurf beim Ziehen (src/ui/cabo/drag.ts): geprüft hat schon dropOf, geschickt wird wie beim Tippen */
@@ -118,8 +123,11 @@ export function cbTapMine(id: number): void {
   if (!v || !row || App.busy || !row.some((s) => s.id === id)) return;
   unlockAudio();
   if (App.cs.snap && cbCanSnap(v)) {
+    const o = App.cs.opp;
+    // Fremde Karte schon gewählt (Hausregel): Die angetippte eigene ist die, die man dafür abgibt
+    if (o) send({ type: 'cbsnap', id: o.id, to: o.to, top: CBT.top, give: id });
     // Mit der gesehenen Oberkarte: liegt beim Gastgeber schon eine andere oben, gibt es keine Strafkarte
-    send({ type: 'cbsnap', id, top: v.cb?.pile.at(-1) });
+    else send({ type: 'cbsnap', id, top: v.cb?.pile.at(-1) });
     return;
   }
   const cur = App.cs.ids;
@@ -140,6 +148,7 @@ export function cbTapMine(id: number): void {
       send({ type: 'cbpeek', id });
       return;
     case 'blind':
+    case 'king':
       App.cs.ids = cur.includes(id) ? [] : [id];
       break;
     // Nicht wählbar: Die Karte nennt ihren Grund, ein Zug geht dabei nie raus. Nicht am Zug schnappt erst Halten
@@ -149,7 +158,7 @@ export function cbTapMine(id: number): void {
         return;
       }
       const a = cbProbe(v, id);
-      if (a) explainMine(v, id, a);
+      if (a) explain(v, a, [mineSel(id)]);
       return;
     }
   }
@@ -176,7 +185,7 @@ export function cbCallNow(): void {
   send(a);
 }
 
-/** Fremde Karte angetippt (nur beim Spionieren und Blindtausch). */
+/** Fremde Karte angetippt (Spionieren, Blindtausch, schwarzer König und fremd schnappen). */
 export function cbTapOpp(owner: string, id: number): void {
   const v = App.view;
   if (!v || App.busy || owner === App.me || !v.cb?.P[owner]?.some((s) => s.id === id)) return;
@@ -186,9 +195,36 @@ export function cbTapOpp(owner: string, id: number): void {
     send({ type: 'cbspy', to: owner, id });
     return;
   }
-  if (role !== 'blind') return;
+  const steal = cbStealing(v);
+  if (role !== 'blind' && role !== 'king' && !steal) return;
+  // Wer gerufen hat, ist geschützt (Hausregel): nur den Grund zeigen
+  const probe = cbOppProbe(v, owner, id);
+  if (probe && explain(v, probe, tapSel(probe))) return;
   const o = App.cs.opp;
-  App.cs.opp = o && o.to === owner && o.id === id ? null : { to: owner, id };
+  if (o && o.to === owner && o.id === id) App.cs.opp = null;
+  else if (steal) return cbStealPick(owner, id, v.cb.pile.at(-1), CBT.viaHold);
+  else App.cs.opp = { to: owner, id };
+  redraw();
+}
+
+/**
+ * Fremde Karte zum Schnappen gewählt (Hausregel, per Tipp oder Halten in ./hold.ts): merken samt Oberkarte, dann wählt
+ * man die eigene, die man dafür abgibt (Hinweis über cbHint). Ohne eigene Karten geht der Schnapp gleich raus.
+ */
+export function cbStealPick(owner: string, id: number, top: Card | undefined, viaHold: boolean): void {
+  const v = App.view;
+  if (!v) return;
+  if (!cbMine(v)?.length) return trySend(v, { type: 'cbsnap', id, to: owner, top });
+  App.cs = { ids: [], opp: { to: owner, id }, snap: true };
+  Object.assign(CBT, { top, viaHold });
+  redraw();
+}
+
+/** Tipp neben Karten und Knöpfe (src/ui/events.ts): eine gewählte fremde Karte zum Schnappen fällt wieder weg. */
+export function cbTapAway(): void {
+  if (App.view?.game !== 'cabo' || !App.cs.snap || !App.cs.opp) return;
+  App.cs = { ids: [], opp: null, snap: !CBT.viaHold };
+  CBT.viaHold = false;
   redraw();
 }
 
@@ -207,8 +243,10 @@ export function cbButton(kind: CbBtn, fromButton = true): void {
   if (a?.type === 'cbcabo' && !cbWhyNot(v, App.me, a)) confirmBox(CB_TABLE.callAsk, CB_TABLE.callOk, cbCallNow);
   else if (a) trySend(v, a);
   else if (kind === 'cbskip') {
-    if (role === 'ownpeek' || role === 'spy' || role === 'blind') send({ type: 'cbskip' });
+    if (role === 'ownpeek' || role === 'spy' || role === 'blind' || role === 'king' || role === 'kingdo')
+      send({ type: 'cbskip' });
   } else if (kind === 'cbsnapmode' && cbCanSnap(v)) {
+    CBT.viaHold = false;
     App.cs = { ids: [], opp: null, snap: !App.cs.snap };
     redraw();
   }
@@ -247,12 +285,18 @@ export function cbSyncSelection(prev: View | null, v: View): void {
     P.t === C.t &&
     !!P.hold === !!C.hold &&
     P.power?.kind === C.power?.kind &&
+    !!P.power?.look === !!C.power?.look &&
     rowSig(P) === rowSig(C);
   const snap = App.cs.snap && cbCanSnap(v);
+  if (!snap) CBT.viaHold = false;
   if (!same) {
-    App.cs = { ids: [], opp: null, snap };
+    // Eine zum Schnappen gewählte fremde Karte bleibt, solange sie noch da ist und oben dieselbe Karte liegt
+    const o = App.cs.opp;
+    const keep = snap && o && C?.pile.at(-1) === CBT.top && C?.P[o.to]?.some((s) => s.id === o.id) ? o : null;
+    App.cs = { ids: [], opp: keep, snap };
     return;
   }
+  if (!snap && App.cs.snap) App.cs.opp = null;
   App.cs.snap = snap;
   // Inzwischen weggeschnappte Karten sind nicht mehr gewählt, eigene wie fremde
   const mine = new Set((C?.P[App.me] ?? []).map((s) => s.id));
@@ -271,7 +315,11 @@ function changedSlots(fresh: readonly LogEntry[], from: number): Set<string> {
     else if (e.k === 'cbblind') {
       add(e.p, e.id);
       add(e.to, e.oid);
-    } else if (e.k === 'cbsnap' && e.ok) add(e.p, e.id);
+    } else if (e.k === 'cbsnap' && e.ok) {
+      // Fremd geschnappt (Hausregel): Die abgegebene Karte wechselt die Reihe
+      add(e.to ?? e.p, e.id);
+      add(e.p, e.give);
+    }
   });
   return out;
 }
@@ -303,7 +351,9 @@ export function cbSyncReveal(prev: View | null, v: View, fresh: readonly LogEntr
     items: r.items.map((x) => ({ ...x })),
   };
   // Was jemand gleich nach dem Ansehen tauscht oder wegschnappt, ist nicht mehr die gezeigte Karte
-  const own = fresh.filter((e) => e.p === App.me && (e.k === 'cblook' || e.k === 'cbpeek' || e.k === 'cbspy'));
+  const own = fresh.filter(
+    (e) => e.p === App.me && (e.k === 'cblook' || e.k === 'cbpeek' || e.k === 'cbspy' || e.k === 'cbking'),
+  );
   dropChanged(fresh, own.length ? own[own.length - 1].n : 0);
   // Merkpause: Gastgeber hält KI und Uhr kurz an, hier steht nur der Hinweis
   if (own.length) emit({ level: 'small' }, { text: CB_TABLE.memo, delay: 200 });

@@ -139,7 +139,9 @@ function legendCabo(rules: Rules): LegendItem[] {
   const R = rules.cb ?? DEFAULT_RULES.cb;
   const it: LegendItem[] = [
     ['A', 'Wenig ist gut', 'Ass 1, 2 bis 10 wie draufsteht, Bube 11, Dame 12.'],
-    ['K', 'König 13 oder 0', 'Schwarz zählt 13, Rot zählt 0 und ist Gold wert.', 'r'],
+    R.minus
+      ? ['K', 'König 13 oder −1', 'Schwarz zählt 13, Rot zählt −1 und ist Gold wert.', 'r']
+      : ['K', 'König 13 oder 0', 'Schwarz zählt 13, Rot zählt 0 und ist Gold wert.', 'r'],
     ['7/8', 'Ansehen', 'Vom Stapel ziehen, ablegen und eine eigene Karte ansehen.'],
     ['9/10', 'Spionieren', 'Ablegen und eine Karte von jemand anderem ansehen.'],
     ['J/Q', 'Blindtausch', 'Ablegen und eine eigene Karte ungesehen gegen eine fremde tauschen.'],
@@ -150,7 +152,6 @@ function legendCabo(rules: Rules): LegendItem[] {
       `Statt zu ziehen. Alle anderen sind noch einmal dran. Hast du nicht am wenigsten, gibt es ${CB_PENALTY} Strafpunkte obendrauf.`,
       'e',
     ],
-    ['💥', 'Kamikaze', `Zwei Damen und zwei schwarze Könige geben allen anderen ${CB_KAMI}, dir 0.`, 'e'],
     [
       `${CB_RESET_AT}`,
       `Zurück auf ${CB_RESET_TO}`,
@@ -158,6 +159,22 @@ function legendCabo(rules: Rules): LegendItem[] {
       'e',
     ],
   ];
+  if (R.kami)
+    it.push(['💥', 'Kamikaze', `Zwei Damen und zwei schwarze Könige geben allen anderen ${CB_KAMI}, dir 0.`, 'e']);
+  if (R.king)
+    it.push([
+      '👑',
+      'Schwarzer König',
+      'Abgelegt vom Stapel eine eigene und eine fremde Karte ansehen, dann tauschen oder behalten.',
+      'e',
+    ]);
+  if (R.guard)
+    it.push([
+      '🛡️',
+      'Rufer geschützt',
+      'Nach dem Ruf tauscht und schnappt niemand mehr mit der Person. Ansehen geht.',
+      'e',
+    ]);
   it.push(
     R.open
       ? ['👀', 'Offen liegen', 'Karten von der Ablage liegen offen vor dir, alle sehen sie.', 'e']
@@ -170,6 +187,8 @@ function legendCabo(rules: Rules): LegendItem[] {
       'Gleichen Wert jederzeit auf die Ablage werfen, außer der Reihe per Halten. Daneben kostet eine Strafkarte.',
       'e',
     ]);
+  if (R.snap && R.steal)
+    it.push(['🤏', 'Fremde schnappen', 'Auch fremde Karten schnappen, dafür gibst du eine eigene ab.', 'e']);
   return it;
 }
 

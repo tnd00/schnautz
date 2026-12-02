@@ -10,6 +10,7 @@ import type { Action, CaboResult, Card, State, View } from '../../src/game/types
 import { viewFor } from '../../src/game/view';
 import { App } from '../../src/ui/app';
 import { cbHintText, cbRole, cbSheet, cbStatus } from '../../src/ui/render/cabo';
+import { CB_TABLE } from '../../src/content/texts/table-cb';
 import type { Sheet } from '../../src/ui/render/result';
 import type { Status } from '../../src/ui/status';
 import { codeOf, rngF } from './helpers';
@@ -185,6 +186,56 @@ describe('Statuszeile Cabo', () => {
     expect(statusFor(st, other(st)).s.sub).toBe(
       'Tippe die Karte an, die zur Ablage passt. Daneben gibt es eine Strafkarte.',
     );
+  });
+
+  it('Hausregeln: schwarzer König wählen, ansehen, entscheiden', () => {
+    const st = play();
+    const me = turnOf(st);
+    const o = other(st);
+    st.cb!.hold = { by: me, c: 'SK', from: 'deck' };
+    expect(statusFor(st, me).text).toBe(
+      'Du hast einen schwarzen König gezogen. | Tausch sie gegen eine oder mehrere gleiche Karten ein oder leg sie ab.',
+    );
+    st.rules.cb!.king = true;
+    expect(statusFor(st, me).text).toBe(
+      'Du hast einen schwarzen König gezogen. | Tausch sie gegen eine deiner Karten ein oder leg sie ab, dann darfst du zwei Karten ansehen und tauschen.',
+    );
+    st.cb!.hold = null;
+    st.cb!.power = { by: me, kind: 'king', c: 'SK' };
+    App.me = me;
+    expect(cbRole(viewFor(st, me))).toBe('king');
+    expect(statusFor(st, me).text).toBe(
+      'Königstausch! | Wähle eine eigene und eine fremde Karte. Du siehst dir beide an und entscheidest dann.',
+    );
+    App.cs.ids = [st.cb!.P[me][0].id];
+    App.cs.opp = { to: o, id: st.cb!.P[o][0].id };
+    expect(statusFor(st, me).text).toBe('Königstausch! | Alles gewählt. Tippe auf Ansehen.');
+    expect(statusFor(st, o).text).toMatch(/ ist dran\. \| \w+ darf zwei Karten ansehen und tauschen\.$/);
+    App.cs = { ids: [], opp: null, snap: false };
+    App.me = me;
+    st.cb!.power.look = { id: st.cb!.P[me][0].id, to: o, oid: st.cb!.P[o][0].id };
+    expect(cbRole(viewFor(st, me))).toBe('kingdo');
+    expect(statusFor(st, me).text).toBe('Tauschen? | Tausch die beiden markierten Karten oder behalte deine.');
+    const v = viewFor(st, me);
+    expect(cbHintText(v, v.cb!, 'kingdo', false)).toBe('Tausch die beiden markierten Karten oder behalte deine.');
+    st.cb!.P[o].shift();
+    expect(cbWhyNot(viewFor(st, me), me, { type: 'cbtrade' })?.e).toBe('cb.kingGone');
+  });
+
+  it('Hausregeln: fremd schnappen fragt nach der eigenen Karte, Punkte mit echtem Minus', () => {
+    const st = play(3, true);
+    st.rules.cb!.steal = true;
+    st.cb!.pile.push('H5');
+    const me = other(st);
+    App.cs.snap = true;
+    expect(statusFor(st, me).s.sub).toBe('Tippe die Karte an, die zur Ablage passt. Daneben gibt es eine Strafkarte.');
+    const o = st.players.find((p) => p.id !== me && p.id !== turnOf(st))!.id;
+    App.cs.opp = { to: o, id: st.cb!.P[o][0].id };
+    expect(statusFor(st, me).s.sub).toBe('Welche Karte gibst du dafür ab?');
+    const v = viewFor(st, me);
+    expect(cbHintText(v, v.cb!, cbRole(v), true)).toBe('Welche Karte gibst du dafür ab?');
+    expect(CB_TABLE.points(-1)).toBe('\u22121 Punkt');
+    expect(CB_TABLE.points(-3)).toBe('\u22123 Punkte');
   });
 
   it('offline am Zug: Gastgeber bekommt den Knopf, Gäste lesen, dass das Spiel wartet', () => {

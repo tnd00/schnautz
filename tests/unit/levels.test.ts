@@ -102,6 +102,7 @@ const SAMPLES: { [K in LogKind]: Omit<Extract<LogEntry, { k: K }>, 'n'> } = {
   cbpeek: { k: 'cbpeek', p: 'a' },
   cbspy: { k: 'cbspy', p: 'a', to: 'b' },
   cbblind: { k: 'cbblind', p: 'a', to: 'b', id: 1, oid: 2 },
+  cbking: { k: 'cbking', p: 'a', to: 'b', id: 1, oid: 2 },
   cbskip: { k: 'cbskip', p: 'a' },
   cbcabo: { k: 'cbcabo', p: 'a' },
   cbsnap: { k: 'cbsnap', p: 'a', c: 'H5', ok: true },

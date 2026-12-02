@@ -4,7 +4,7 @@
  * Bausteine in src/ui/table. Was man ansieht, blitzt nur kurz auf (App.cbShow), danach muss man es sich merken. Was
  * ich gerade tun kann, steht in `cbRole`. Tipps verarbeitet src/ui/cabo/input.ts.
  */
-import { cbPower, cbWaiting, cbWhyNot } from '../../game/cabo';
+import { cbPower, cbValAt, cbWaiting, cbWhyNot } from '../../game/cabo';
 import { cbVal, rankOf, suitOf } from '../../game/cards';
 import { CB_KAMI, CB_PENALTY, CB_RESET_AT, CB_RESET_TO, CB_REVEAL_MS, SUIT_SYM } from '../../game/constants';
 import type { Action, CaboResult, Card, CbSlotView, CbView, LogEntry, Player, View } from '../../game/types';
@@ -16,6 +16,7 @@ import { unreachable } from '../../game/games';
 import { taunt } from '../taunts';
 import { reignHTML } from './marks';
 import { botsOnlyHTML, type Sheet, type SheetRow } from './result';
+import { CB_POWER } from '../../content/texts/common';
 import { OFFLINE_WAIT, offline, playFor, STATUS } from '../../content/texts/status';
 import { CB_STATUS, cbHeld, cbLastSub, cbOtherDeck, cbOtherPile, cbOtherPower } from '../../content/texts/status-cb';
 import { TABLE } from '../../content/texts/table';
@@ -64,15 +65,16 @@ export const CBK: {
   slide?: (pid: string, was: Map<string, DOMRect>, skip?: number) => void;
 } = {};
 
-export type CbRole = 'look' | 'looked' | 'draw' | 'hold' | 'ownpeek' | 'spy' | 'blind' | 'wait' | 'none';
+/** `king` wählt zwei Karten zum Ansehen, `kingdo` entscheidet danach über den Tausch (Hausregel schwarzer König) */
+export type CbRole =
+  'look' | 'looked' | 'draw' | 'hold' | 'ownpeek' | 'spy' | 'blind' | 'king' | 'kingdo' | 'wait' | 'none';
 
 /** Was eine abgelegte Karte kann: Zeichen, Name für Knöpfe und Etiketten, Verb für Hinweise („du darfst …“). */
-const POWER_ICON = { peek: '👁️', spy: '🔍', swap: '🔀' } as const;
-const POWER_NAME = { peek: 'Ansehen', spy: 'Spionieren', swap: 'Blindtausch' } as const;
 const POWER_LONG = {
   peek: 'eine eigene Karte ansehen',
   spy: 'spionieren',
   swap: 'blind tauschen',
+  king: 'zwei Karten ansehen und tauschen',
 } as const;
 
 /** Unbestimmt und bestimmt: „eine Dame“, „die Dame“, „einen roten König“. Zahlen bleiben Zahlen. */
@@ -86,7 +88,7 @@ const CB_WORDS: Record<string, [string, string]> = {
  * Eine Cabo-Karte im Satz, der Name vor dem Wert: „eine Dame“ und „, 12“. Bei Zahlenkarten ist der Name schon
  * der Wert, dort gibt es keinen Nachsatz.
  */
-function cbCardWords(c: Card, def: boolean): { name: string; val: string } {
+function cbCardWords(v: View, c: Card, def: boolean): { name: string; val: string } {
   const r = rankOf(c);
   const red = suitOf(c) === 'H' || suitOf(c) === 'D';
   const w: [string, string] | undefined =
@@ -96,7 +98,7 @@ function cbCardWords(c: Card, def: boolean): { name: string; val: string } {
         : ['einen schwarzen König', 'den schwarzen König']
       : CB_WORDS[r];
   if (!w) return { name: `${def ? 'die' : 'eine'} ${r}`, val: '' };
-  return { name: w[def ? 1 : 0], val: `, ${cbVal(c)}` };
+  return { name: w[def ? 1 : 0], val: `, ${CB_TABLE.val(cbValAt(v, c))}` };
 }
 
 /** Eigene Reihe, wenn ich diese Runde mitspiele. */
@@ -111,16 +113,46 @@ export function cbRole(v: View): CbRole {
   if (v.phase === 'peek') return pById(v, App.me)?.ready ? 'looked' : 'look';
   if (v.phase !== 'play') return 'none';
   if (turnId(v) !== App.me) return 'wait';
-  if (C.power?.by === App.me) return C.power.kind === 'peek' ? 'ownpeek' : C.power.kind === 'spy' ? 'spy' : 'blind';
+  if (C.power?.by === App.me) {
+    const k = C.power.kind;
+    return k === 'peek' ? 'ownpeek' : k === 'spy' ? 'spy' : k === 'swap' ? 'blind' : C.power.look ? 'kingdo' : 'king';
+  }
   if (C.hold?.by === App.me) return 'hold';
   return 'draw';
 }
 
-/** Darf ich gerade schnappen? Nur mit Schalter, während der Runde und wenn ich nicht gerade selbst ziehe. */
+/**
+ * Darf ich gerade schnappen? Nur mit Schalter, während der Runde und wenn ich nicht gerade selbst ziehe. Ohne eigene
+ * Karten nur noch fremde (Hausregel), dann ohne Abgabe.
+ */
 export function cbCanSnap(v: View): boolean {
   const C = v.cb;
   const role = cbRole(v);
-  return !!v.rules.cb?.snap && !!C?.pile.length && !!cbMine(v)?.length && (role === 'wait' || role === 'draw');
+  const mine = cbMine(v);
+  return (
+    !!v.rules.cb?.snap &&
+    !!C?.pile.length &&
+    !!mine &&
+    (mine.length > 0 || !!v.rules.cb.steal) &&
+    (role === 'wait' || role === 'draw')
+  );
+}
+
+/** Schnapp-Modus mit der Hausregel „fremde Karten schnappen“: Dann sind auch fremde Karten wählbar. */
+export function cbStealing(v: View): boolean {
+  return App.cs.snap && !!v.rules.cb?.steal && cbCanSnap(v);
+}
+
+/**
+ * Zug, an dem eine fremde Karte ihren Grund prüft, solange die Person, die gerufen hat, geschützt ist (Hausregel
+ * „Rufer geschützt“). Sonst null, dann ist die Karte wählbar. Er geht nie raus.
+ */
+export function cbOppProbe(v: View, to: string, oid: number): Action | null {
+  if (!v.rules.cb?.guard || v.cb?.cabo !== to) return null;
+  const role = cbRole(v);
+  if (role === 'blind') return { type: 'cbblind', id: -1, to, oid };
+  if (role === 'king') return { type: 'cbking', id: -1, to, oid };
+  return cbStealing(v) ? { type: 'cbsnap', id: oid, to } : null;
 }
 
 /**
@@ -133,7 +165,8 @@ export function cbSlotsDrag(v: View): boolean {
 }
 
 /** Knöpfe am eigenen Platz, Stapel und Ablage */
-export type CbBtn = 'cbdeck' | 'cbpile' | 'cbcabo' | 'cbswap' | 'cbdiscard' | 'cbblind' | 'cbskip' | 'cbsnapmode';
+export type CbBtn =
+  'cbdeck' | 'cbpile' | 'cbcabo' | 'cbswap' | 'cbdiscard' | 'cbblind' | 'cbking' | 'cbtrade' | 'cbskip' | 'cbsnapmode';
 
 /** Zug hinter einem Knopf, Stapel oder der Ablage, für den Tipp und für den Grund am gesperrten Knopf. */
 export function cbBtnAct(kind: CbBtn): Action | null {
@@ -151,6 +184,10 @@ export function cbBtnAct(kind: CbBtn): Action | null {
       return { type: 'cbdiscard' };
     case 'cbblind':
       return { type: 'cbblind', id: App.cs.ids[0] ?? -1, to: o?.to ?? '', oid: o?.id ?? -1 };
+    case 'cbking':
+      return { type: 'cbking', id: App.cs.ids[0] ?? -1, to: o?.to ?? '', oid: o?.id ?? -1 };
+    case 'cbtrade':
+      return { type: 'cbtrade' };
     // Ohne eigenen Zug dahinter, cbButton in src/ui/cabo/input.ts erledigt sie
     case 'cbskip':
     case 'cbsnapmode':
@@ -191,7 +228,8 @@ export function cbShownPoints(v: View, p: Player): number {
   const r = caboResult(v);
   if (!App.zerHide || v.phase !== 'over' || !r || !(p.id in r.scores)) return num(p.cbp);
   const before = r.resets.includes(p.id) ? CB_RESET_AT : num(r.totals[p.id]);
-  return Math.max(0, before - num(r.scores[p.id]));
+  // Mit der Hausregel −1 kann der Stand auch unter 0 liegen
+  return before - num(r.scores[p.id]);
 }
 
 /** Wie stark sich Karten überlappen, damit `n` Karten in den Platz für `room` Karten passen. */
@@ -201,7 +239,10 @@ const overlap = (n: number, room: number): number => (n <= room ? 0 : (room - 1)
  * Wertmarke unter offenen Karten. Die Zahl zeichnet CSS aus `data-v`, den Wert nennt schon der Name der Karte, und als
  * Text stünde sie in Ablage und Plätzen zwischen den Wörtern ihres Namens (WCAG 2.5.3).
  */
-const valBadge = (c: Card): string => `<span class="cbv${cbVal(c) === 0 ? ' zero' : ''}" data-v="${cbVal(c)}"></span>`;
+const valBadge = (v: View, c: Card): string => {
+  const n = cbValAt(v, c);
+  return `<span class="cbv${n <= 0 ? ' zero' : ''}" data-v="${CB_TABLE.val(n)}"></span>`;
+};
 
 /**
  * Eine Karte ohne eigene Rolle, die Rolle trägt der Platz drumherum. Offen nennt sie ihren Wert („Pik 7, 7 Punkte“).
@@ -212,12 +253,13 @@ const card = (
   cls = '',
   mute = false,
   dd: { drag?: 'pile' | 'hold' | 'deck' | false; drop?: 'pile' | 'hold' } = {},
+  v?: View,
 ): string =>
   cardHTML(c ?? null, {
     key: '',
     cls,
     mute,
-    value: c ? cbVal(c) : undefined,
+    value: c ? (v ? cbValAt(v, c) : cbVal(c)) : undefined,
     drag: dd.drag || undefined,
     drop: dd.drop,
   });
@@ -258,7 +300,7 @@ function slotHTML(v: View, owner: string, s: CbSlotView, o: SlotOpts = {}): stri
   const why = o.act && !pick && o.probe ? whyText(cbWhyNot(v, App.me, o.probe)) : null;
   // Offen in der Reihe (von der Ablage, daneben gegriffen): ein Zeichen, damit es nicht wie kurz angesehen wirkt
   const open = s.up && (v.phase === 'play' || v.phase === 'peek');
-  const name = `${o.name ?? ''}${c ? `: ${cardName(c)}${TABLE.points(cbVal(c))}` : CB_TABLE.hidden}${open ? CB_TABLE.openSay : ''}`;
+  const name = `${o.name ?? ''}${c ? `: ${cardName(c)}${TABLE.points(cbValAt(v, c))}` : CB_TABLE.hidden}${open ? CB_TABLE.openSay : ''}`;
   const attrs = o.act
     ? ` data-act="${o.act}" data-fk="cb:${esc(owner)}:${s.id}" role="button" tabindex="0"` +
       ` aria-pressed="${!!o.sel}" aria-label="${esc(name)}"` +
@@ -268,8 +310,8 @@ function slotHTML(v: View, owner: string, s: CbSlotView, o: SlotOpts = {}): stri
   const dd = ` data-o="${esc(owner)}" data-drop="slot"${o.drag ? ' data-drag="slot"' : ''}`;
   return (
     `<div class="${cls}" data-sid="${s.id}"${dd}${attrs}${style}>` +
-    card(c, App.anim.deal ? 'deal' : '') +
-    (c ? valBadge(c) : '') +
+    card(c, App.anim.deal ? 'deal' : '', false, {}, v) +
+    (c ? valBadge(v, c) : '') +
     (seen ? '<span class="cbeye" aria-hidden="true">👁️</span>' : '') +
     (open ? `<span class="cbup" aria-hidden="true">${CB_TABLE.open}</span>` : '') +
     '</div>'
@@ -287,7 +329,7 @@ function cbTag(v: View, C: CbView, p: Player, waiting: string[]): TagModel | nul
     if (v.winner === p.id) return { text: CB_TABLE.tag.king, kind: 'king', cls: 'king' };
     return p.place ? plain(TABLE.tag.place(num(p.place))) : null;
   }
-  if (v.phase === 'end' && r && p.id in r.scores) return plain(`+${num(r.scores[p.id])}`);
+  if (v.phase === 'end' && r && p.id in r.scores) return plain(signed(num(r.scores[p.id])));
   const T = CB_TABLE.tag;
   if (v.phase === 'peek') return p.ready ? { text: TABLE.tag.ready, kind: 'done', cls: 'done' } : turn(T.look);
   if (C.cabo === p.id) return { text: T.call, kind: 'call', cls: 'cabo' };
@@ -296,7 +338,10 @@ function cbTag(v: View, C: CbView, p: Player, waiting: string[]): TagModel | nul
     if (!C.cabo || !C.P[p.id]) return null;
     return C.left.includes(p.id) ? plain(T.again) : { text: T.lastDone, kind: 'done', cls: 'done' };
   }
-  if (C.power?.by === p.id) return turn(C.power.kind === 'peek' ? T.look : C.power.kind === 'spy' ? T.spy : T.blind);
+  const pk = C.power?.by === p.id ? C.power.kind : null;
+  // Mit dem schwarzen König schaut man erst und überlegt dann
+  if (pk)
+    return turn(pk === 'spy' ? T.spy : pk === 'swap' ? T.blind : pk === 'king' && C.power?.look ? T.hold : T.look);
   return turn(C.hold?.by === p.id ? T.hold : TABLE.tag.turn);
 }
 
@@ -313,20 +358,26 @@ function cbSeat(v: View, p: Player): SeatModel | null {
   if (!C) return null;
   const row = C.P[p.id];
   const role = cbRole(v);
-  const act = role === 'spy' || role === 'blind' ? 'cbo' : '';
+  const act = role === 'spy' || role === 'blind' || role === 'king' || cbStealing(v) ? 'cbo' : '';
   const waiting = waitingOf(v);
+  // Mit dem schwarzen König bleiben beide angesehenen Plätze markiert, bis entschieden ist
+  const look = role === 'kingdo' ? C.power?.look : undefined;
   const slots = row
     ? row
-        .map((s, i) =>
-          slotHTML(v, p.id, s, {
+        .map((s, i) => {
+          const probe = act ? cbOppProbe(v, p.id, s.id) : null;
+          return slotHTML(v, p.id, s, {
             act,
-            sel: App.cs.opp?.to === p.id && App.cs.opp.id === s.id,
+            pick: !!act && !probe,
+            probe,
+            sel: (App.cs.opp?.to === p.id && App.cs.opp.id === s.id) || (look?.to === p.id && look.oid === s.id),
             name: CB_TABLE.theirs(i, p.name),
-          }),
-        )
+          });
+        })
         .join('')
     : `<div class="tnone">${CB_TABLE.later}</div>`;
-  const held = C.hold?.by === p.id ? `<div class="cbheld" title="${CB_TABLE.held}">${card(C.hold.c)}</div>` : '';
+  const held =
+    C.hold?.by === p.id ? `<div class="cbheld" title="${CB_TABLE.held}">${card(C.hold.c, '', false, {}, v)}</div>` : '';
   const called = C.cabo === p.id && v.phase === 'play';
   const st: SeatState[] = [];
   if (waiting.includes(p.id)) st.push('turn');
@@ -383,27 +434,27 @@ function cbCenter(v: View): CenterModel | null {
   const pileTap = pileAct || (live ? (role === 'hold' ? 'cbdiscard' : 'cbpile') : '');
   const pile = top
     ? // Untere Karte ohne sichtbaren Text, sonst stünde ihr Wert im Knopf „Von der Ablage nehmen“ (WCAG 2.5.3)
-      (under ? card(under, 'under', true) : '') +
-      card(top, App.anim.pilePop ? 'pop' : '', false, { drag: canPile && 'pile', drop: 'pile' }) +
-      valBadge(top)
+      (under ? card(under, 'under', true, {}, v) : '') +
+      card(top, App.anim.pilePop ? 'pop' : '', false, { drag: canPile && 'pile', drop: 'pile' }, v) +
+      valBadge(v, top)
     : emptySlot(TABLE.empty, 'pile');
   // Die Namen von Stapel und Ablage enthalten, was sichtbar darauf steht (WCAG 2.5.3)
-  const pileSay = top ? `, ${cardName(top)}${TABLE.points(cbVal(top))}` : `, ${TABLE.empty}`;
+  const pileSay = top ? `, ${cardName(top)}${TABLE.points(cbValAt(v, top))}` : `, ${TABLE.empty}`;
   // Meine gezogene Karte liegt groß in der Mitte, fremde schweben über der Reihe der Person
   const mineHeld = C.hold?.by === App.me && C.hold.c;
   let hold = emptySlot('gezogen', 'hold');
   let holdCnt = '';
   if (mineHeld && C.hold?.c) {
-    hold = card(C.hold.c, 'held', false, { drag: role === 'hold' && 'hold', drop: 'hold' }) + valBadge(C.hold.c);
-    const pw = C.hold.from === 'deck' ? cbPower(C.hold.c) : null;
+    hold = card(C.hold.c, 'held', false, { drag: role === 'hold' && 'hold', drop: 'hold' }, v) + valBadge(v, C.hold.c);
+    const pw = C.hold.from === 'deck' ? cbPower(C.hold.c, v.rules.cb) : null;
     // Am Handy bleibt nur das Zeichen der Fähigkeit, wie im Knopf „Ablegen 🔀“
     holdCnt = pw
-      ? `<span class="cnl">Deine Karte · </span>${POWER_ICON[pw]}<span class="cnl"> ${POWER_NAME[pw]}</span>`
+      ? `<span class="cnl">Deine Karte · </span>${CB_POWER[pw].sign}<span class="cnl"> ${CB_POWER[pw].name}</span>`
       : 'Deine Karte';
   } else if (C.power) {
     // Die Karte liegt schon auf der Ablage, hier steht nur, was sie gerade erlaubt
-    hold = emptySlot(POWER_ICON[C.power.kind], undefined, ' cbpow');
-    if (C.power.by === App.me) holdCnt = POWER_NAME[C.power.kind];
+    hold = emptySlot(CB_POWER[C.power.kind].sign, undefined, ' cbpow');
+    if (C.power.by === App.me) holdCnt = CB_POWER[C.power.kind].name;
   }
   let cap = `Runde ${num(v.round)} · bis ${num(v.rules.cb?.target ?? 100)} Punkte`;
   if (C.cabo && play) {
@@ -480,7 +531,7 @@ export function cbStatus(v: View): Status {
     case 'hold': {
       const c = C.hold?.c;
       const fromPile = C.hold?.from === 'pile';
-      const pw = !fromPile && c ? cbPower(c) : null;
+      const pw = !fromPile && c ? cbPower(c, v.rules.cb) : null;
       const sub =
         n > 1
           ? CB_STATUS.holdMany(n)
@@ -491,7 +542,11 @@ export function cbStatus(v: View): Status {
             : pw
               ? CB_STATUS.holdPower(POWER_LONG[pw])
               : CB_STATUS.holdPlain;
-      st = { main: `<em>${c ? cbHeld(cbCardWords(c, false).name, fromPile) : STATUS.myTurn}</em>`, sub, tone: 'turn' };
+      st = {
+        main: `<em>${c ? cbHeld(cbCardWords(v, c, false).name, fromPile) : STATUS.myTurn}</em>`,
+        sub,
+        tone: 'turn',
+      };
       break;
     }
     case 'ownpeek':
@@ -507,11 +562,22 @@ export function cbStatus(v: View): Status {
         tone: 'turn',
       };
       break;
+    case 'king':
+      st = {
+        main: `<em>${CB_STATUS.king}</em>`,
+        sub: n && App.cs.opp ? CB_STATUS.kingReady : CB_STATUS.kingSub,
+        tone: 'turn',
+      };
+      break;
+    // Ist eine der beiden Karten inzwischen weg, nennt der gesperrte Knopf „Tauschen“ den Grund
+    case 'kingdo':
+      st = { main: `<em>${CB_STATUS.kingDo}</em>`, sub: CB_STATUS.kingDoSub, tone: 'turn' };
+      break;
     case 'wait': {
       let sub = '';
       if (C.power?.by === cur) sub = cbOtherPower(plainName(v, cur), POWER_LONG[C.power.kind]);
       else if (C.hold?.by === cur) {
-        const cw = C.hold.from === 'pile' && C.hold.c ? cbCardWords(C.hold.c, true) : null;
+        const cw = C.hold.from === 'pile' && C.hold.c ? cbCardWords(v, C.hold.c, true) : null;
         sub = cw ? cbOtherPile(plainName(v, cur), cw.name, cw.val) : cbOtherDeck(plainName(v, cur));
       } else if (C.cabo) sub = C.left.includes(App.me) ? CB_STATUS.again : CB_STATUS.noMore;
       st = { main: turnMain(v, cur), sub, tone: C.cabo ? 'knock' : 'calm' };
@@ -532,7 +598,8 @@ export function cbStatus(v: View): Status {
       }
       break;
   }
-  if ((role === 'draw' || role === 'wait') && cbCanSnap(v) && App.cs.snap) st = { ...st, sub: CB_STATUS.snap };
+  if ((role === 'draw' || role === 'wait') && cbCanSnap(v) && App.cs.snap)
+    st = { ...st, sub: App.cs.opp ? CB_STATUS.give : CB_STATUS.snap };
   // Wer gerade aufhält und offline ist. Wer selbst noch ansehen muss, liest erst seinen eigenen Hinweis
   const waiting = cbWaiting(v);
   const off = v.players.find((p) => waiting.includes(p.id) && !p.online && !p.bot && p.id !== App.me);
@@ -570,11 +637,11 @@ function cbBar(v: View, C: CbView): BarModel {
       break;
     case 'hold': {
       const fromDeck = C.hold?.from === 'deck';
-      const pw = fromDeck && C.hold?.c ? cbPower(C.hold.c) : null;
+      const pw = fromDeck && C.hold?.c ? cbPower(C.hold.c, v.rules.cb) : null;
       // Die Breite für „9 eintauschen“ ist reserviert, dann wächst der Knopf beim Wählen nicht und bricht nie um
       const swap = `<span>${n > 1 ? `${n} eintauschen` : 'Eintauschen'}</span><span aria-hidden="true">9 eintauschen</span>`;
       // Am Handy reicht das Zeichen der Fähigkeit, sonst bricht „Eintauschen“ daneben um
-      const discard = pw ? twoLabel(`Ablegen + ${POWER_NAME[pw]}`, `Ablegen ${POWER_ICON[pw]}`) : 'Ablegen';
+      const discard = pw ? twoLabel(`Ablegen + ${CB_POWER[pw].name}`, `Ablegen ${CB_POWER[pw].sign}`) : 'Ablegen';
       btns.push(b('cbdiscard', 'alt', 'ghost', discard, fromDeck));
       btns.push(b('cbswap', 'go', 'primary', `<span class="cbres">${swap}</span>`, n > 0));
       break;
@@ -583,9 +650,21 @@ function cbBar(v: View, C: CbView): BarModel {
     case 'spy':
       btns.push(b('cbskip', 'alt', 'ghost', 'Auslassen', true));
       break;
+    // Schwarzer König auf denselben Plätzen wie der Blindtausch: links weglassen, rechts weiter
     case 'blind':
+    case 'king': {
+      const ok = n === 1 && !!App.cs.opp;
       btns.push(b('cbskip', 'alt', 'ghost', 'Auslassen', true));
-      btns.push(b('cbblind', 'go', 'primary', 'Blind tauschen', n === 1 && !!App.cs.opp));
+      btns.push(
+        role === 'king'
+          ? b('cbking', 'go', 'primary', 'Ansehen', ok)
+          : b('cbblind', 'go', 'primary', 'Blind tauschen', ok),
+      );
+      break;
+    }
+    case 'kingdo':
+      btns.push(b('cbskip', 'alt', 'ghost', 'Behalten', true));
+      btns.push(b('cbtrade', 'go', 'primary', 'Tauschen', !cbWhyNot(v, App.me, { type: 'cbtrade' })));
       break;
     default:
       break;
@@ -608,13 +687,16 @@ function cbMe(v: View): MeModel | MeOut | null {
   if (!me || !row) return { out: CB_TABLE.out, cls: ['shme', 'cbme'] };
   const role = cbRole(v);
   const snap = App.cs.snap && cbCanSnap(v);
-  const pickable = role === 'look' || role === 'hold' || role === 'ownpeek' || role === 'blind' || snap;
+  const pickable =
+    role === 'look' || role === 'hold' || role === 'ownpeek' || role === 'blind' || role === 'king' || snap;
   // Auch sonst antippbar, dann nennt die Karte ihren Grund (src/ui/cabo/input.ts)
   const tappable = pickable || ((v.phase === 'play' || v.phase === 'peek') && role !== 'looked');
   const sel = new Set(App.cs.ids);
+  const look = role === 'kingdo' ? C.power?.look : undefined;
+  if (look) sel.add(look.id);
   const r = caboResult(v);
   const score =
-    v.phase === 'end' && r && App.me in r.scores ? `<span class="tag">+${num(r.scores[App.me])}</span>` : '';
+    v.phase === 'end' && r && App.me in r.scores ? `<span class="tag">${signed(num(r.scores[App.me]))}</span>` : '';
   const called = C.cabo === App.me && v.phase === 'play';
   const turn = v.phase === 'play' && cbWaiting(v).includes(App.me);
   const st: MeState[] = [];
@@ -662,28 +744,32 @@ export function caboResult(v: View): CaboResult | null {
  * dann nur den König. Urteil und Rückfall auf 50 stecken in `.cbwhy`, damit sie am Handy unter den Namen rücken
  * (src/styles/cabo.css).
  */
-function rowNote(r: CaboResult, id: string, over: boolean): string {
+function rowNote(v: View, r: CaboResult, id: string, over: boolean): string {
   const sum = num(r.sums[id]);
   const score = num(r.scores[id]);
+  const plus = signed(score);
   const reset = r.resets.includes(id) ? ` · auf ${CB_RESET_TO}` : '';
   if (over) {
     if (reset) return `<span class="cbwhy">genau 100 · auf ${CB_RESET_TO}</span>`;
     const why = r.kami === id ? 'Kamikaze' : r.caller === id && r.ok === false ? 'Cabo daneben' : '';
-    return why ? `<span class="cbwhy">${why} · +${score}</span>` : `+${score}`;
+    return why ? `<span class="cbwhy">${why} · ${plus}</span>` : plus;
   }
   // Nachrechenbar: „13♠ · 12♥ · 0♦ = 25“, bei Kamikaze zählt die Summe der anderen nicht
   const vals = (r.hands[id] ?? [])
     .map(
       (c) =>
-        `${cbVal(c)}<small class="cs${suitOf(c) === 'H' || suitOf(c) === 'D' ? ' r' : ''}">${SUIT_SYM[suitOf(c)]}</small>`,
+        `${CB_TABLE.val(cbValAt(v, c))}<small class="cs${suitOf(c) === 'H' || suitOf(c) === 'D' ? ' r' : ''}">${SUIT_SYM[suitOf(c)]}</small>`,
     )
     .join(' · ');
   // Die Punkte der Runde nur, wenn sie von der Summe abweichen (Rufer, Strafe, Kamikaze)
-  const line = !(r.kami && r.kami !== id) && vals ? `<span class="cbvl">${vals} = ${sum}</span>` : '';
-  const note = line && score === sum ? `${line}${reset}` : `${line ? `${line} · ` : ''}+${score}${reset}`;
+  const line = !(r.kami && r.kami !== id) && vals ? `<span class="cbvl">${vals} = ${CB_TABLE.val(sum)}</span>` : '';
+  const note = line && score === sum ? `${line}${reset}` : `${line ? `${line} · ` : ''}${plus}${reset}`;
   // Wer auf 50 zurückfällt, bekommt am Handy ebenfalls eine zweite Zeile
   return reset ? `<span class="cbwhy">${note}</span>` : note;
 }
+
+/** Punkte einer Runde mit Vorzeichen: „+12“ oder „−1“ (Hausregel roter König −1) */
+const signed = (n: number): string => (n < 0 ? CB_TABLE.val(n) : `+${n}`);
 
 /**
  * Kurzform der Kernzahl am Rundenende ohne Wertzeile, wenn ein langer Name sonst nicht ganz passt (fitRows in
@@ -693,7 +779,7 @@ function rowShort(r: CaboResult, id: string, over: boolean): string | undefined 
   const score = num(r.scores[id]);
   if (over || (r.kami && r.kami !== id)) return undefined;
   const reset = r.resets.includes(id) ? ` · auf ${CB_RESET_TO}` : '';
-  return reset ? `<span class="cbwhy">+${score}${reset}</span>` : `+${score}`;
+  return reset ? `<span class="cbwhy">${signed(score)}${reset}</span>` : signed(score);
 }
 
 /** Spruch passend zum Ende der Runde oder der Partie, aus meiner Sicht. */
@@ -771,9 +857,9 @@ export function cbSheet(v: View): Sheet | null {
       place: over ? num(pById(v, id)?.place) || i + 1 : i + 1,
       name: nm(id),
       hat: win ? '👑' : r.kami === id ? '💥' : r.caller === id ? '📣' : undefined,
-      core: rowNote(r, id, over),
+      core: rowNote(v, r, id, over),
       short: rowShort(r, id, over),
-      val: String(num(r.totals[id])),
+      val: CB_TABLE.val(num(r.totals[id])),
       // Am Rundenende zählen die Karten von Rufer oder Kamikaze, am Partieende nur noch die Punkte
       cards: over ? undefined : (r.hands[id] ?? []),
       tone: win || ok ? 'win' : fail ? 'lose' : undefined,
@@ -808,7 +894,7 @@ export function cbHintText(v: View, C: CbView, role: CbRole, snap: boolean): str
     HINT.once.add(id);
     return true;
   };
-  if (snap) return CB_STATUS.snap;
+  if (snap) return App.cs.opp ? CB_STATUS.give : CB_STATUS.snap;
   switch (role) {
     case 'draw':
       return C.cabo
@@ -817,7 +903,7 @@ export function cbHintText(v: View, C: CbView, role: CbRole, snap: boolean): str
     case 'hold': {
       if (C.hold?.from === 'pile')
         return once('pile') ? (v.rules.cb?.open === false ? CB_TABLE.pileHidden : CB_TABLE.pileOpen) : null;
-      const pw = C.hold?.c ? cbPower(C.hold.c) : null;
+      const pw = C.hold?.c ? cbPower(C.hold.c, v.rules.cb) : null;
       return once('deck') ? (pw ? CB_STATUS.holdPower(POWER_LONG[pw]) : CB_STATUS.holdPlain) : null;
     }
     case 'ownpeek':
@@ -826,6 +912,10 @@ export function cbHintText(v: View, C: CbView, role: CbRole, snap: boolean): str
       return CB_STATUS.spySub;
     case 'blind':
       return CB_STATUS.blindSub;
+    case 'king':
+      return CB_STATUS.kingSub;
+    case 'kingdo':
+      return CB_STATUS.kingDoSub;
     default:
       return null;
   }
@@ -836,7 +926,10 @@ function cbHint(v: View): void {
   const C = v.cb;
   const role = cbRole(v);
   const snap = App.cs.snap && cbCanSnap(v);
-  const key = C && v.phase === 'play' ? `${v.games}:${num(v.round)}:${role}:${snap}:${C.hold?.from ?? ''}` : '';
+  const key =
+    C && v.phase === 'play'
+      ? `${v.games}:${num(v.round)}:${role}:${snap && (App.cs.opp ? 'give' : 1)}:${C.hold?.from ?? ''}`
+      : '';
   if (key === HINT.key) return;
   HINT.key = key;
   const text = C && key ? cbHintText(v, C, role, snap) : null;

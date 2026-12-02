@@ -6,14 +6,14 @@
  *   die Oberfläche deckt nur auf, was `cbround` ohnehin offenlegt. Jede neue Ansicht zeichnet den Stand zur Uhrzeit,
  *   passt die Ansicht nicht mehr (neue Runde, andere Partie), endet die Show sofort. Antippen oder Esc überspringt.
  * - Spur nach Blindtausch: beide Plätze 5 s mit 🔀-Rahmen, einmal wackeln.
- * - Spionierte Karte groß in der Spielfläche, nur im eigenen Browser.
+ * - Spionierte Karte groß in der Spielfläche, nur im eigenen Browser, beim schwarzen König beide angesehenen.
  * - Letzte Runde nach dem Ruf: schmale Kinobalken, „Letzte Chance“ mit Trommelwirbel vor dem allerletzten Zug.
  */
 import '../../styles/cabo-kino.css';
 import { CB_SHOW, cbShowPlan, type CbShowPlan } from '../../game/cabo-show';
-import { cbVal } from '../../game/cards';
+import { cbValAt } from '../../game/cabo';
 import { CB_PENALTY, CB_RESET_AT } from '../../game/constants';
-import type { CaboResult, LogEntry, Player, View } from '../../game/types';
+import type { CaboResult, LogEntry, Player, Table, View } from '../../game/types';
 import { CB_TABLE } from '../../content/texts/table-cb';
 import { CB_KINO } from '../../content/texts/table-cb-kino';
 import { ffwdInLog } from '../../net/pace';
@@ -73,12 +73,18 @@ export function landAt(plan: CbShowPlan, r: CaboResult, id: string): number {
   return late && plan.stampAt != null ? plan.stampAt + 300 : s.sumAt + 250;
 }
 
-/** Laufende Summe eines Platzes zur Zeit `t` der Show, null bevor seine erste Karte offen ist. */
-export function sumAt(plan: CbShowPlan, r: CaboResult, id: string, t: number): number | null {
+/** Laufende Summe eines Platzes zur Zeit `t` der Show, null bevor seine erste Karte offen ist. `tb` gibt die Regeln (−1). */
+export function sumAt(
+  plan: CbShowPlan,
+  r: CaboResult,
+  id: string,
+  t: number,
+  tb: Pick<Table, 'rules'> = { rules: {} as Table['rules'] },
+): number | null {
   const s = plan.seats.find((x) => x.id === id);
   const hand = r.hands[id] ?? [];
   if (!s || t < s.at) return null;
-  if (!plan.together) return hand.reduce((a, c, k) => a + (t >= (s.cards[k] ?? 0) ? cbVal(c) : 0), 0);
+  if (!plan.together) return hand.reduce((a, c, k) => a + (t >= (s.cards[k] ?? 0) ? cbValAt(tb, c) : 0), 0);
   const t1 = s.at + CB_SHOW.flip;
   if (t < t1) return null;
   return Math.round(num(r.sums[id]) * Math.min(1, (t - t1) / CB_SHOW.count));
@@ -108,9 +114,13 @@ function seatNow(v: View, p: Player): { tag: string | null; pts: number; jump: b
   const t = ms();
   const land = landAt(plan, r, p.id);
   const landed = t >= land;
-  const sum = sumAt(plan, r, p.id, t);
+  const sum = sumAt(plan, r, p.id, t, v);
   return {
-    tag: landed ? `+${num(r.scores[p.id])}` : sum == null ? null : String(sum),
+    tag: landed
+      ? (r.scores[p.id] < 0 ? '' : '+') + CB_TABLE.val(num(r.scores[p.id]))
+      : sum == null
+        ? null
+        : CB_TABLE.val(sum),
     pts: landed ? cbShownPoints(v, p) : before(r, p.id),
     jump: landed && t - land < 500,
     on: activeId() === p.id,
@@ -273,18 +283,27 @@ function trailCls(v: View, owner: string, id: number): string {
   return age < TRAIL_MS ? `cbtrail${age < FLIP_WIN ? ' wob' : ''}` : '';
 }
 
-/** Spionierte Karte groß in der Spielfläche, nur hier zu sehen und nur so lange wie die Einblendung */
+/**
+ * Spionierte Karte groß in der Spielfläche, nur hier zu sehen und nur so lange wie die Einblendung. Beim schwarzen
+ * König (Hausregel) stehen die eigene und die fremde nebeneinander, damit man vergleichen und entscheiden kann.
+ */
 function reveal(v: View): void {
-  const it = App.cbShow.items.find((x) => x.owner !== App.me);
+  const its = App.cbShow.items;
   const mid = $opt('#center')?.getBoundingClientRect();
   const fly = $opt('#fly');
-  if (!it || !mid || !fly || App.cbShow.until <= Date.now()) return;
+  if (!its.some((x) => x.owner !== App.me) || !mid || !fly || App.cbShow.until <= Date.now()) return;
   $opt('#fly .cbspy')?.remove();
-  const i = v.cb?.P[it.owner]?.findIndex((s) => s.id === it.slot) ?? -1;
   const el = document.createElement('div');
-  el.className = 'cbspy';
+  el.className = `cbspy${its.length > 1 ? ' two' : ''}`;
   el.setAttribute('aria-hidden', 'true');
-  el.innerHTML = cardHTML(it.c) + `<span>${esc(CB_KINO.spyBig(nameOf(v, it.owner), i, cbVal(it.c)))}</span>`;
+  el.innerHTML = its
+    .map((it) => {
+      const i = v.cb?.P[it.owner]?.findIndex((s) => s.id === it.slot) ?? -1;
+      const val = CB_TABLE.val(cbValAt(v, it.c));
+      const txt = it.owner === App.me ? CB_KINO.ownBig(i, val) : CB_KINO.spyBig(nameOf(v, it.owner), i, val);
+      return cardHTML(it.c) + `<span>${esc(txt)}</span>`;
+    })
+    .join('');
   el.style.left = `${mid.left + mid.width / 2}px`;
   el.style.top = `${mid.top + mid.height / 2}px`;
   fly.append(el);

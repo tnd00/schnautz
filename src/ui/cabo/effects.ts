@@ -20,6 +20,7 @@ const CB_POWER_LABEL = {
   peek: ['darf eine eigene Karte ansehen', 'darfst eine eigene Karte ansehen'],
   spy: ['darf spionieren', 'darfst spionieren'],
   swap: ['darf blind tauschen', 'darfst blind tauschen'],
+  king: ['darf zwei Karten ansehen und tauschen', 'darfst zwei Karten ansehen und tauschen'],
 } as const;
 
 /** Cabo: Rundenbeginn, Klänge am Tisch, Cabo-Ruf, Spionieren und Blindtausch, Schnappen, Abrechnung, Krönung. */
@@ -85,18 +86,31 @@ export function caboEffect(c: LevelCtx, e0: LogEntry): void {
         taunt: taunt('cbSpyOnMe', { name: nameOf(v, e.p, e.name) }, e.n),
       });
       return;
+    case 'cbking':
+      if (mine) return;
+      emit(cue, {
+        pid: e.p,
+        text: `sieht sich je eine Karte bei sich und ${toWhom(e.to, e.tn)} an`,
+        sfx: e.to === App.me ? 'knock' : undefined,
+        taunt: taunt('cbSpyOnMe', { name: nameOf(v, e.p, e.name) }, e.n),
+      });
+      return;
     case 'cbblind': {
       // Welche Plätze, ist öffentlich (die Rücken fliegen sichtbar), die Karten selbst bleiben verdeckt
       const at = (o: string, id: number) => (v.cb?.P[o]?.findIndex((s) => s.id === id) ?? -1) + 1;
       const [i, j] = [at(e.p ?? '', e.id), at(e.to, e.oid)];
       const pos = i && j ? ` (${i}. gegen ${j}.)` : '';
       CBK.trail?.(v, e);
+      // Mit dem König (Hausregel) nach dem Ansehen, also nicht blind. Die große Einblendung hat ihren Zweck erfüllt
+      const how = e.king ? '' : ' blind';
+      if (mine) document.querySelector('#fly .cbspy')?.remove();
       emit(cue, {
         pid: e.p,
-        text: `tauscht blind mit ${toWhom(e.to, e.tn)}${pos}`,
-        mine: `tauschst blind mit ${toWhom(e.to, e.tn)}${pos}`,
+        text: `tauscht${how} mit ${toWhom(e.to, e.tn)}${pos}`,
+        mine: `tauschst${how} mit ${toWhom(e.to, e.tn)}${pos}`,
         sfx: 'smack',
-        taunt: taunt('cbBlindOnMe', { name: nameOf(v, e.p, e.name) }, e.n),
+        // Die Sprüche sagen teils „blind“
+        taunt: e.king ? undefined : taunt('cbBlindOnMe', { name: nameOf(v, e.p, e.name) }, e.n),
       });
       if (e.to === App.me && !mine) {
         shakePanel(App.me);
@@ -121,19 +135,27 @@ export function caboEffect(c: LevelCtx, e0: LogEntry): void {
       });
       return;
     }
-    case 'cbsnap':
-      if (e.ok) emit(cue, { pid: e.p, text: 'schnappt!', mine: 'schnappst!', sfx: 'pop' });
-      else {
+    case 'cbsnap': {
+      // Fremd geschnappt (Hausregel): bei wem
+      const at = e.to ? ` bei ${toWhom(e.to, e.tn)}` : '';
+      if (e.ok) {
+        emit(cue, { pid: e.p, text: `schnappt${at}!`, mine: `schnappst${at}!`, sfx: 'pop' });
+        if (e.to === App.me && !mine) {
+          shakePanel(App.me);
+          haptic('mid');
+        }
+      } else {
         shakePanel(e.p);
         emit(cue, {
           pid: e.p,
-          text: 'schnappt daneben, Strafkarte!',
-          mine: 'schnappst daneben, Strafkarte!',
+          text: `schnappt${at} daneben, Strafkarte!`,
+          mine: `schnappst${at} daneben, Strafkarte!`,
           sfx: 'nope',
-          taunt: taunt('cbSnapFailSelf', null, e.n),
+          taunt: e.to ? undefined : taunt('cbSnapFailSelf', null, e.n),
         });
       }
       return;
+    }
     case 'cbround': {
       // Kurz vorab, das Ergebnisfenster danach zeigt alles genau
       let icon = '🃏';

@@ -83,11 +83,25 @@ function revive(): void {
     primed = false;
   }, 300);
 }
-if (typeof document !== 'undefined')
+/**
+ * Seite verdeckt (anderer Tab, Browser verlassen, Handy gesperrt): alles anhalten. Mit der Audio-Sitzung „playback“
+ * spielt iOS sonst im Hintergrund weiter (User 02.12.2026). Zurück wirft revive den Kontext an, die Musik kommt über
+ * onstatechange wieder.
+ */
+function hush(): void {
+  if (AC?.state === 'running') void AC.suspend().catch(() => undefined);
+}
+if (typeof document !== 'undefined') {
   document.addEventListener('visibilitychange', () => {
-    revive();
     musicSync();
+    if (document.hidden) hush();
+    else revive();
   });
+  addEventListener('pagehide', hush);
+  // Am PC auch, wenn das Fenster den Fokus verliert (anderes Programm davor), am Handy nicht
+  addEventListener('blur', () => matchMedia('(pointer: fine)').matches && hush());
+  addEventListener('focus', revive);
+}
 
 /** Musik für `sec` Sekunden stumm (Jingle, eigener Countdown), danach weich wieder ein */
 export const musicDuck = (sec: number): void => void import('./music').then((m) => m.duck(sec), NOOP);

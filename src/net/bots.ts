@@ -345,6 +345,8 @@ function thinkTime(st: State, who: Player, a: Action, watch = true): number {
     case 'cbpeek':
     case 'cbspy':
     case 'cbblind':
+    case 'cbking':
+    case 'cbtrade':
     case 'cbskip':
       d = 1100 + r * 1000;
       break;
@@ -875,6 +877,7 @@ export function botChatter(): void {
         if (!cbKingTalks) say(bot(e.p), 'cbForgot', 0.1);
         break;
       case 'cbspy':
+      case 'cbking':
         if (!cbKingTalks) say(bot(e.p), 'cbSpy', 0.2);
         break;
       case 'cbblind':

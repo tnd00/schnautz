@@ -1061,3 +1061,84 @@ test('Cabo rufen: Halten ruft sofort, kurzer Tipp und kurzes Enter fragen nach',
   expect(await called(n)).toBe(false);
   expect(errors.list).toEqual([]);
 });
+
+test('Cabo-Hausregeln am Handy: schwarzer König ansehen und tauschen, fremd schnappen mit Abgabe', async ({
+  browser,
+}) => {
+  test.setTimeout(2 * 60_000);
+  const errors = new Errors();
+  const host = errors.watch(await (await phone(browser)).newPage(), 'host');
+  await hostTable(host, 'Tahna');
+  await chooseGame(host, 'cabo');
+  await lobbyTab(host, 'table');
+  for (let i = 0; i < 3; i++) await host.click('[data-act=addbot]');
+  await expect.poll(() => playerCount(host)).toBe(4);
+  await startGame(host);
+  await waitForPhase(host, ['peek'], 20_000);
+  const me = await myId(host);
+  const HINT = '#fly .fieldlbl';
+  const shot = async (name: string) => {
+    if (!process.env.SHOTS) return;
+    await host.waitForTimeout(400);
+    await host.screenshot({ path: `${process.env.SHOTS}/${name}.png` });
+  };
+
+  // Schwarzer König: eine eigene und eine fremde Karte wählen, ansehen, beide bleiben markiert, dann tauschen
+  await setCb(
+    host,
+    'me',
+    `st.rules.cb.king = true; st.cb.power = { by: me, kind: 'king', c: 'SK' }; st.cb.pile.push('SK')`,
+  );
+  await expect(host.locator('#announce .ann')).toHaveCount(0, { timeout: 20_000 });
+  const mine = (await myRow(host))[0].id;
+  await tap(host, host.locator(SLOT(mine)));
+  const opp = host.locator('#opps .cbslot[data-act=cbo]').first();
+  const to = (await opp.getAttribute('data-o')) ?? '';
+  const oid = Number(await opp.getAttribute('data-sid'));
+  await tap(host, opp);
+  await shot('cabo-king-pick');
+  expect(await fitFindings(host, ['#me'])).toEqual([]);
+  let n = await lastN(host);
+  await host.waitForTimeout(450);
+  await tap(host, host.locator(`#me [data-act=cbking]${LIVE}`));
+  await expect.poll(async () => (await mustView(host)).cb?.power?.look).toEqual({ id: mine, to, oid });
+  await expect(host.locator('#table .cbslot.seen')).toHaveCount(2);
+  await expect(host.locator('#me .cbslot.sel')).toHaveCount(1);
+  await expect(host.locator('#opps .cbslot.sel')).toHaveCount(1);
+  await expect(host.locator(`#me [data-act=cbtrade]${LIVE}`)).toHaveCount(1);
+  await expect(host.locator('#me [data-act=cbskip]')).toHaveText('Behalten');
+  await shot('cabo-king-decide');
+  expect(await fitFindings(host, ['#me'])).toEqual([]);
+  await host.waitForTimeout(450);
+  await tap(host, host.locator(`#me [data-act=cbtrade]${LIVE}`));
+  await expect.poll(async () => (await ownLog(host, n, 'cbblind', me))?.king).toBe(true);
+
+  // Fremd schnappen: Schnapp-Modus, fremde Karte wählen, dann die eigene, die man dafür abgibt
+  await setCb(
+    host,
+    'other',
+    'st.rules.cb.steal = true; const D = st.cb.deck; const rk = (c) => c.split(":")[0].slice(1);' +
+      ' const a = D.find((c) => rk(c) !== "K" && D.some((d) => d !== c && rk(d) === rk(c)));' +
+      ' const b = D.find((d) => d !== a && rk(d) === rk(a)); st.cb.deck = D.filter((c) => c !== a && c !== b);' +
+      ' const o = st.players.find((p) => p.id !== me && p.id !== st.players[st.turn].id).id;' +
+      ' const r = st.cb.P[o]; st.cb.deck.push(r[0].c); r[0].c = a; delete r[0].up; st.cb.pile.push(b);',
+  );
+  const v = await mustView(host);
+  const victim = v.players.find((p) => p.id !== me && p.id !== v.players[v.turn].id)!.id;
+  const prey = v.cb!.P[victim][0].id;
+  const give = (await myRow(host))[0].id;
+  const before = (await myRow(host)).length;
+  await expect(host.locator('#announce .ann')).toHaveCount(0, { timeout: 20_000 });
+  expect(await button(host, 'cbsnapmode')).toBe(true);
+  await tap(host, host.locator(`#opps .opp[data-pid="${victim}"] .cbslot[data-sid="${prey}"]`));
+  await expect(host.locator(HINT).filter({ hasText: 'Welche Karte gibst du dafür ab?' })).toHaveCount(1);
+  await expect(host.locator('#opps .cbslot.sel')).toHaveCount(1);
+  await shot('cabo-steal-give');
+  expect(await fitFindings(host, ['#me'])).toEqual([]);
+  n = await lastN(host);
+  await tap(host, host.locator(SLOT(give)));
+  await expect.poll(async () => ownLog(host, n, 'cbsnap', me)).toMatchObject({ ok: true, to: victim, id: prey, give });
+  expect(await myRow(host)).toHaveLength(before - 1);
+  expect((await mustView(host)).cb!.P[victim].some((s) => s.id === give)).toBe(true);
+  expect(errors.list).toEqual([]);
+});

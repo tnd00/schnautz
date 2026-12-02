@@ -10,6 +10,30 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    v: '2.13.0',
+    date: '2026-12-02',
+    title: 'Hausregeln aus Cambio',
+    groups: [
+      {
+        h: 'Neu',
+        items: [
+          'Cabo hat in den Einstellungen vier Hausregeln aus Cambio, jede einzeln schaltbar und erst mal aus.',
+          'Roter König −1 lässt den roten König −1 zählen. Wer richtig ruft und unter 0 liegt, behält die Minuspunkte.',
+          'Mit dem schwarzen König siehst du eine eigene und eine fremde Karte an und tauschst dann oder behältst.',
+          'Mit fremden Karten schnappen darfst du beim Schnappen auch fremde Karten nehmen und gibst dafür eine eigene ab.',
+          'Rufer geschützt heißt, nach dem Ruf tauscht und schnappt niemand mehr mit der Person, die gerufen hat.',
+          'Kamikaze lässt sich jetzt ausschalten.',
+        ],
+      },
+      {
+        h: 'Besser',
+        items: [
+          'Gehst du in einen anderen Tab oder raus aus dem Browser, hören Musik und Klänge auf und kommen beim Zurückkommen wieder. Am PC reicht schon ein anderes Fenster davor.',
+        ],
+      },
+    ],
+  },
+  {
     v: '2.12.3',
     date: '2026-12-02',
     title: 'Punkt im Knopf und zwei Reaktionen',

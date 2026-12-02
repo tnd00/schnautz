@@ -127,6 +127,18 @@
   box-shadow: 0 0 0 2px var(--tb-ink);
   white-space: nowrap;
 }
+/* Schwarzer König: eigene und fremde nebeneinander, je Karte oben und ihr Etikett darunter */
+#fly .cbspy.two {
+  display: grid;
+  grid: auto auto / auto-flow;
+  gap: 8px 14px;
+  justify-items: center;
+}
+#fly .cbspy.two > span {
+  max-width: 42vw;
+  white-space: normal;
+  text-align: center;
+}
 @keyframes cbSpyIn {
   from {
     transform: translate(-50%, -50%) scale(0.6);

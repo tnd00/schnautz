@@ -5,8 +5,10 @@
 import { TABLE } from './table';
 
 export const CB_TABLE = {
+  /** Zahl mit echtem Minuszeichen (U+2212), mit der Hausregel kann der rote König −1 zählen */
+  val: (n: number): string => (n < 0 ? `−${-n}` : String(n)),
   /** Punkte dieser Partie, auch sichtbar im Wert am Platz und in der Pille am eigenen Platz */
-  points: (n: number): string => `${n} ${n === 1 ? 'Punkt' : 'Punkte'}`,
+  points: (n: number): string => `${CB_TABLE.val(n)} ${Math.abs(n) === 1 ? 'Punkt' : 'Punkte'}`,
   /**
    * Satz am Gegnerplatz ohne Namen, etwa „KI, trägt die Krone, 23 Punkte, Cabo gerufen, ist dran“. Krone und
    * Etikett sind bis zur Krönung leer, die Punkte zeigen dann noch den Stand vor der letzten Runde.

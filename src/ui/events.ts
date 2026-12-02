@@ -59,7 +59,7 @@ import { initStart, lastGame, leaveInvite, readName, renderResume, showStartErro
 import { LS, SS } from './storage';
 import { closePick, openPick, placePick, sendToss, TOSS } from './toss';
 import { dkButton, dkTapHand, dkTapTable } from './durak/input';
-import { cbButton, cbTapMine, cbTapOpp } from './cabo/input';
+import { cbButton, cbTapAway, cbTapMine, cbTapOpp } from './cabo/input';
 import { openDesign } from './look';
 import { openPrefs, openSound, prefs, setPref } from './prefs';
 import { dragCancel } from './table/drag';
@@ -296,6 +296,8 @@ function onAction(a: string, t: HTMLElement, viaCar = false): void {
     case 'cbswap':
     case 'cbskip':
     case 'cbblind':
+    case 'cbking':
+    case 'cbtrade':
     case 'cbsnapmode':
       cbButton(a);
       break;
@@ -1057,6 +1059,8 @@ export function initEvents(): void {
     const t = target.closest<HTMLElement>('[data-act]');
     // Während der Zeremonie überspringt ein Tipp auf die Tischmitte sie
     if (!t && ceremonyOn() && target.closest('#center')) skipAnnouncement();
+    // Cabo: Tipp daneben lässt eine zum Schnappen gewählte fremde Karte wieder los
+    if (!t && target.closest('#table')) cbTapAway();
     if (t?.dataset.act) onAction(t.dataset.act, t);
   });
   document.addEventListener('keydown', (e) => {

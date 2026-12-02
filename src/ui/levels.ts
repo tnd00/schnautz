@@ -281,6 +281,7 @@ export function cueOf(e: LogEntry, c: LevelCtx): Cue | null {
     case 'cbpeek':
       return mine ? null : SMALL;
     case 'cbspy':
+    case 'cbking':
       if (mine) return null;
       return e.to === c.me ? withTaunt(MID, e.n % SAY.cbSpyEvery === 0) : SMALL;
     case 'cbblind':

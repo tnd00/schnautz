@@ -239,16 +239,24 @@ const SAMPLES: { [K in LogKind]: readonly Sample<K>[] } = {
   cbblind: [
     { k: 'cbblind', p: 'a', to: 'b', tn: 'Tom & Jo', id: 1, oid: 2 },
     { k: 'cbblind', p: 'a', to: 'z', tn: 'Zora', id: 1, oid: 2 },
+    { k: 'cbblind', p: 'a', to: 'b', tn: 'Tom & Jo', id: 1, oid: 2, king: true },
+  ],
+  cbking: [
+    { k: 'cbking', p: 'a', to: 'b', tn: 'Tom & Jo', id: 1, oid: 2 },
+    { k: 'cbking', p: 'a', to: 'z', tn: 'Zora', id: 1, oid: 2 },
   ],
   cbskip: [{ k: 'cbskip', p: 'a' }],
   cbcabo: [{ k: 'cbcabo', p: 'a' }],
   cbsnap: [
     { k: 'cbsnap', p: 'a', c: 'H5', ok: true },
     { k: 'cbsnap', p: 'a', c: 'H5', ok: false },
+    { k: 'cbsnap', p: 'a', c: 'H5', ok: true, id: 1, to: 'b', tn: 'Tom & Jo', give: 3 },
+    { k: 'cbsnap', p: 'a', c: 'H5', ok: false, id: 1, to: 'b', tn: 'Tom & Jo' },
   ],
   cbround: [
     { k: 'cbround', scores: { a: 0, b: 50, c: 50 }, caller: null, ok: null, kami: 'a' },
     { k: 'cbround', scores: { a: 0, b: 12, c: 5 }, caller: 'a', ok: true, kami: null },
+    { k: 'cbround', scores: { a: -2, b: 12, c: 5 }, caller: 'a', ok: true, kami: null },
     { k: 'cbround', scores: { a: 22, b: 12, c: 5 }, caller: 'a', ok: false, kami: null },
     { k: 'cbround', scores: { a: 8, b: 12, c: 5 }, caller: 'b', ok: null, kami: null },
     { k: 'cbround', scores: { a: 8, b: 12, c: 5 }, caller: null, ok: null, kami: null },

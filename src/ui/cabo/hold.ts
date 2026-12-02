@@ -3,19 +3,23 @@
  * füllt sich. Ist er voll, geht der Schnapp mit der Oberkarte raus, die beim Aufsetzen oben lag (Karenz beim
  * Gastgeber, src/game/cabo.ts). Ein kurzer Tipp schnappt nie, er nennt nur den Weg (cbTapMine). Wandert der Finger
  * so weit wie die Schwelle fürs Ziehen, gehört die Geste dem Ziehen. Am Zug bleibt alles beim Alten, Tastatur und
- * Vorleser nehmen den Knopf „Schnappen“. Nachgeladen von ./input.ts beim ersten Cabo-Tisch, ohne eigenes CSS.
+ * Vorleser nehmen den Knopf „Schnappen“. Mit der Hausregel „fremde Karten schnappen“ geht das auch auf fremden Karten,
+ * danach wählt man die eigene, die man dafür abgibt (cbHoldSteal). Nachgeladen von ./input.ts beim ersten Cabo-Tisch,
+ * ohne eigenes CSS.
  *
  * Cabo rufen (2.10): Den Knopf „Cabo!“ 0,6 s halten füllt einen Ring in Spielfarbe mit Trommelwirbel und ruft. Ein
  * kurzer Tipp, ein Klick vom Vorleser oder ein kurzes Enter öffnet stattdessen die Rückfrage (cbButton). Die Tastatur
  * hält Enter oder Leertaste.
  */
 import { cbWhyNot } from '../../game/cabo';
-import type { Card } from '../../game/types';
+import type { Action, Card } from '../../game/types';
 import { haptic } from '../a11y/haptic';
 import { App } from '../app';
 import { cbCanSnap, cbRole } from '../render/cabo';
 import { pastSlop, pointerKind, type PointerKind } from '../table/dragmath';
-import { cbButton, cbCallNow, cbHoldSnap } from './input';
+import { noteTap, showReject } from '../feedback';
+import { unlockAudio } from '../sound';
+import { cbButton, cbCallNow, cbHoldSnap, cbStealPick } from './input';
 import { drum } from './kino';
 
 /** So lange hält der Finger, bis geschnappt wird */
@@ -28,6 +32,8 @@ const EAT_MS = 450;
 const H = {
   id: -1,
   sid: -1,
+  /** Wem die gehaltene Karte gehört */
+  owner: '',
   top: undefined as Card | undefined,
   x: 0,
   y: 0,
@@ -77,12 +83,29 @@ function ringAt(x: number, y: number, ms: number): HTMLElement {
 }
 
 function done(): void {
-  const { sid, top, id } = H;
+  const { sid, top, id, owner } = H;
   stop();
   if (!canHold()) return;
   H.eat = id;
   haptic('small');
-  cbHoldSnap(sid, top);
+  if (owner === App.me) cbHoldSnap(sid, top);
+  else steal(owner, sid, top);
+}
+
+/**
+ * Fremde Karte gehalten (Hausregel): Schnapp-Modus an mit dieser Karte, danach wählt man die eigene, die man dafür
+ * abgibt. Gesperrt (etwa geschützt nach dem Ruf) nennt sie nur ihren Grund.
+ */
+function steal(owner: string, id: number, top: Card | undefined): void {
+  const v = App.view;
+  if (!v?.cb?.P[owner]?.some((s) => s.id === id)) return;
+  unlockAudio();
+  const a: Action = { type: 'cbsnap', id, to: owner, top };
+  const no = cbWhyNot(v, App.me, a);
+  if (no && no.e !== 'cb.pickGive') {
+    noteTap(a.type, [`#opps .opp[data-pid="${CSS.escape(owner)}"] .cbslot[data-sid="${id}"]`]);
+    showReject(no, a.type);
+  } else cbStealPick(owner, id, top, true);
 }
 
 function onDown(e: PointerEvent): void {
@@ -94,12 +117,18 @@ function onDown(e: PointerEvent): void {
   // Ein zweiter Finger bricht ab
   if (H.id !== -1) return stop();
   if (!e.isPrimary || e.button !== 0 || !canHold()) return;
-  const el = e.target instanceof Element ? e.target.closest<HTMLElement>('#me .cbslot[data-act="cbm"]') : null;
+  const el =
+    e.target instanceof Element
+      ? e.target.closest<HTMLElement>('#me .cbslot[data-act="cbm"], #opps .cbslot[data-o]')
+      : null;
   const sid = Number(el?.dataset.sid);
-  if (!el || !Number.isInteger(sid)) return;
+  const owner = el?.closest('#me') ? App.me : (el?.dataset.o ?? '');
+  // Fremde Karten nur mit der Hausregel, sonst gehört die Geste dem Karussell
+  if (!el || !Number.isInteger(sid) || (owner !== App.me && !App.view?.rules.cb?.steal)) return;
   Object.assign(H, {
     id: e.pointerId,
     sid,
+    owner,
     top: App.view?.cb?.pile.at(-1),
     x: e.clientX,
     y: e.clientY,

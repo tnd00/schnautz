@@ -3,7 +3,7 @@
  * gamesettings-sheet.ts, das nachgeladen wird. Die Lobby (render/lobby.ts) ruft syncGameSettings bei jeder neuen
  * Ansicht auf und stößt damit das Laden an, damit der Bogen beim ersten Tipp schon da ist.
  */
-import { CB_TWO_DECKS, DEFAULT_RULES, DK_FULL_DECK, SH_TWO_DECKS, SH_WIN_MS } from '../../game/constants';
+import { CB_KAMI, CB_TWO_DECKS, DEFAULT_RULES, DK_FULL_DECK, SH_TWO_DECKS, SH_WIN_MS } from '../../game/constants';
 import type { CbRules, DkRules, GameKind, Rules, ShRules, View } from '../../game/types';
 import { LOSER_MARK, unreachable } from '../../game/games';
 export { resetRulesFor } from '../../game/games';
@@ -85,6 +85,14 @@ export function ruleDefs(r: Rules, g: GameKind): RuleDef[] {
     }
     case 'cabo': {
       const cr: CbRules = r.cb ?? DEFAULT_RULES.cb;
+      const c = (key: 'minus' | 'king' | 'steal' | 'guard', label: string, sub: string): RuleDef => ({
+        attr: 'cbrule',
+        key,
+        on: cr[key],
+        def: DEFAULT_RULES.cb[key],
+        label,
+        sub,
+      });
       return [
         {
           attr: 'cbrule',
@@ -103,6 +111,23 @@ export function ruleDefs(r: Rules, g: GameKind): RuleDef[] {
           label: 'Schnappen',
           sub: 'Gleichen Wert wie oben auf der Ablage jederzeit draufwerfen, daneben kostet eine Strafkarte',
         },
+        {
+          attr: 'cbrule',
+          key: 'kami',
+          on: cr.kami,
+          def: DEFAULT_RULES.cb.kami,
+          label: 'Kamikaze',
+          sub: `Zwei Damen und beide schwarzen Könige, alle anderen bekommen ${CB_KAMI}`,
+          off: 'Zwei Damen und beide schwarzen Könige zählen hier ganz normal.',
+        },
+        c('minus', 'Roter König −1', 'Zählt −1 wie bei Cambio, wer richtig ruft, behält Minuspunkte'),
+        c('king', 'Schwarzer König spähen', 'Aus Cambio, eigene und fremde ansehen, dann tauschen'),
+        c(
+          'steal',
+          'Fremde Karten schnappen',
+          cr.snap ? 'Aus Cambio, dafür gibst du eine eigene ab' : 'Aus Cambio, wirkt nur mit Schnappen',
+        ),
+        c('guard', 'Rufer geschützt', 'Aus Cambio, nach dem Ruf kein Tausch und kein Schnappen bei der Person'),
       ];
     }
     case 'schnautz': {

@@ -5,7 +5,7 @@
  */
 import { CB_KAMI, CB_PENALTY, CB_RESET_AT, CB_RESET_TO } from '../../game/constants';
 import { GAME_NAME, LOSER_MARK, isGame } from '../../game/games';
-import type { GameKind, LogEntry, LogKind } from '../../game/types';
+import type { CbPower, GameKind, LogEntry, LogKind } from '../../game/types';
 
 /** Wie ein Ziel Namen, Texte und Karten darstellt. HTML-Ziele maskieren in wrap und esc, Text-Ziele nicht. */
 export interface Fmt {
@@ -63,14 +63,18 @@ export type P = ReturnType<typeof persp>;
 /** Eine Zeile im Verlauf: CSS-Klasse und Text im Format des Ziels. null heißt, die Art steht nicht im Verlauf. */
 export type LogLine = readonly [cls: string, text: string] | null;
 
+/** Punkte mit echtem Minuszeichen (roter König −1) */
+const pts = (n: number): string => (n < 0 ? '−' + -n : String(n));
+
 /** Cabo: Zahlwort für mehrere gleiche Karten auf einmal */
 const NUM_WORD: Readonly<Record<number, string>> = { 2: 'zwei', 3: 'drei', 4: 'vier', 5: 'fünf', 6: 'sechs' };
 
 /** Cabo: was die abgelegte Karte erlaubt, nach „darf“ (die Namen der Fähigkeiten stehen in common.ts) */
-const CB_MAY: Readonly<Record<'peek' | 'spy' | 'swap', string>> = {
+const CB_MAY: Readonly<Record<CbPower, string>> = {
   peek: 'eine eigene Karte ansehen',
   spy: 'spionieren',
   swap: 'blind tauschen',
+  king: 'zwei Karten ansehen und tauschen',
 };
 
 /** Wie ein Duell unentschieden ausgeht, je Spiel für „Ihr“ und für zwei andere */
@@ -457,10 +461,20 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
     '',
     '🔍 ' + t.who(e.p, e.name) + t.vb(e.p, ' spionierst ', ' spioniert ') + t.whom(e.to, e.tn) + ' aus.',
   ],
+  cbking: (t, e) => [
+    '',
+    '👑 ' +
+      t.who(e.p, e.name) +
+      t.vb(e.p, ' schaust dir eine eigene Karte und eine von ', ' schaut sich eine eigene Karte und eine von ') +
+      t.toWhom(e.to, e.tn) +
+      ' an.',
+  ],
   cbblind: (t, e) => [
     '',
     t.who(e.p, e.name) +
-      t.vb(e.p, ' tauschst blind eine Karte mit ', ' tauscht blind eine Karte mit ') +
+      (e.king
+        ? t.vb(e.p, ' tauschst nach dem Ansehen eine Karte mit ', ' tauscht nach dem Ansehen eine Karte mit ')
+        : t.vb(e.p, ' tauschst blind eine Karte mit ', ' tauscht blind eine Karte mit ')) +
       t.toWhom(e.to, e.tn) +
       (t.self(e.to) ? '. Hoffentlich war es nicht dein roter König.' : '.'),
   ],
@@ -472,13 +486,27 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
   ],
   cbsnap: (t, e) =>
     e.ok
-      ? ['', '⚡ ' + t.who(e.p, e.name) + t.vb(e.p, ' schnappst ', ' schnappt ') + t.card(e.c) + ' auf die Ablage.']
+      ? [
+          '',
+          '⚡ ' +
+            t.who(e.p, e.name) +
+            t.vb(e.p, ' schnappst ', ' schnappt ') +
+            t.card(e.c) +
+            (e.to ? ' von ' + t.toWhom(e.to, e.tn) : '') +
+            ' auf die Ablage' +
+            (e.to && e.give !== undefined
+              ? t.vb(e.p, ' und gibst dafür eine eigene her.', ' und gibt dafür eine eigene her.')
+              : '.'),
+        ]
       : [
           'big',
           t.who(e.p, e.name) +
             t.vb(e.p, ' schnappst mit ', ' schnappt mit ') +
             t.card(e.c) +
-            ' daneben. Zu gierig! Die Karte bleibt offen liegen, dazu gibt es eine Strafkarte.',
+            (e.to ? ' von ' + t.toWhom(e.to, e.tn) : '') +
+            ' daneben. Zu gierig! ' +
+            (e.to ? 'Alle kennen die Karte jetzt' : 'Die Karte bleibt offen liegen') +
+            ', dazu gibt es eine Strafkarte.',
         ],
   cbround: (t, e) => {
     const c = e.caller;
@@ -492,7 +520,12 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
         CB_KAMI +
         '.';
     else if (c && e.ok === true)
-      head = '🎯 ' + t.who(c) + t.vb(c, ' hattest mit Cabo recht, 0 Punkte.', ' hatte mit Cabo recht, 0 Punkte.');
+      head =
+        '🎯 ' +
+        t.who(c) +
+        t.vb(c, ' hattest mit Cabo recht, ', ' hatte mit Cabo recht, ') +
+        pts(Math.min(0, num(e.scores?.[c]))) +
+        (num(e.scores?.[c]) === -1 ? ' Punkt.' : ' Punkte.');
     else if (c && e.ok === false)
       head =
         '🙈 ' +
@@ -504,7 +537,7 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
     const scores = e.scores || {};
     const list = Object.keys(scores)
       .sort((a, b) => num(scores[a]) - num(scores[b]))
-      .map((id) => t.nm(id) + ' +' + num(scores[id]))
+      .map((id) => t.nm(id) + ' ' + (num(scores[id]) < 0 ? '' : '+') + pts(num(scores[id])))
       .join(' · ');
     return ['big', head + (list ? ' ' + list : '')];
   },

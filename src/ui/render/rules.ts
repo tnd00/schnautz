@@ -244,6 +244,22 @@ function rulesDurak(R: DkRules, glance: string): string {
   );
 }
 
+/** Hausregeln aus Cambio (2.13), nur die eingeschalteten */
+function cambioHTML(R: CbRules): string {
+  const ps = [
+    R.minus && 'Der rote König zählt −1 statt 0. Wer richtig Cabo ruft und unter 0 liegt, behält die Minuspunkte.',
+    R.king &&
+      'Legst du einen schwarzen König vom Stapel ab, darfst du 👑 eine eigene und eine fremde Karte ansehen. Danach tauschst du die beiden oder behältst sie.',
+    R.steal &&
+      (R.snap
+        ? 'Du darfst auch fremde Karten schnappen. Passt sie, gibst du dafür eine eigene Karte an ihren Platz. Liegst du daneben, kennen alle die fremde Karte und du bekommst eine Strafkarte.'
+        : 'Fremde Karten schnappen ist an, wirkt aber erst, wenn auch Schnappen an ist.'),
+    R.guard &&
+      'Hat jemand Cabo gerufen, tauscht und schnappt niemand mehr mit dieser Person. Ansehen und spionieren geht weiter.',
+  ].filter((x): x is string => !!x);
+  return ps.length ? jsec('Cambio', 'Hausregeln aus Cambio', ...ps) : '';
+}
+
 function rulesCabo(R: CbRules, glance: string): string {
   const targets = CB_TARGETS.join(' oder ');
   return (
@@ -256,7 +272,9 @@ function rulesCabo(R: CbRules, glance: string): string {
     sec(
       'Kartenwerte',
       'Das Ass zählt 1, die 2 bis 10 zählen, was draufsteht. Der Bube zählt 11, die Dame 12, der schwarze König 13.',
-      'Der rote König zählt 0 und ist die beste Karte im Spiel. Wer einen hat, sollte ihn nicht hergeben.',
+      R.minus
+        ? 'Der rote König zählt an diesem Tisch −1 und ist die beste Karte im Spiel. Wer einen hat, sollte ihn nicht hergeben.'
+        : 'Der rote König zählt 0 und ist die beste Karte im Spiel. Wer einen hat, sollte ihn nicht hergeben.',
     ) +
     jsec(
       'Aufbau',
@@ -291,8 +309,10 @@ function rulesCabo(R: CbRules, glance: string): string {
     jsec(
       'Wertung',
       'Wertung',
-      `Am Ende zählt die Summe deiner Karten. Wer Cabo ruft und am wenigsten hat, bekommt 0 Punkte. Gleichstand reicht dafür. Hat jemand weniger, gibt es die eigene Summe und ${CB_PENALTY} Strafpunkte obendrauf. Großes Maul, große Strafe.`,
-      `Liegen bei jemandem genau zwei Damen und zwei schwarze Könige und sonst nichts, ist das Kamikaze. Alle anderen bekommen ${CB_KAMI} Punkte, die Person selbst 0. Das schlägt jeden Cabo-Ruf.`,
+      `Am Ende zählt die Summe deiner Karten. Wer Cabo ruft und am wenigsten hat, bekommt 0 Punkte${R.minus ? ', eine Summe unter 0 bleibt stehen' : ''}. Gleichstand reicht dafür. Hat jemand weniger, gibt es die eigene Summe und ${CB_PENALTY} Strafpunkte obendrauf. Großes Maul, große Strafe.`,
+      R.kami
+        ? `Liegen bei jemandem genau zwei Damen und zwei schwarze Könige und sonst nichts, ist das Kamikaze. Alle anderen bekommen ${CB_KAMI} Punkte, die Person selbst 0. Das schlägt jeden Cabo-Ruf.`
+        : 'Kamikaze ist an diesem Tisch aus, zwei Damen und zwei schwarze Könige zählen ganz normal.',
       `Wer genau auf ${CB_RESET_AT} Punkte kommt, fällt auf ${CB_RESET_TO} zurück. Das klappt einmal pro Partie.`,
     ) +
     sec(
@@ -316,6 +336,7 @@ function rulesCabo(R: CbRules, glance: string): string {
           'Schnappen',
           'Schnappen ist ein Schalter in der Lobby und normalerweise aus. Ist es an, darf jeder eine Karte mit dem gleichen Wert wie oben auf der Ablage jederzeit draufwerfen, auch außer der Reihe. Daneben kostet eine Strafkarte.',
         )) +
+    cambioHTML(R) +
     sec(
       'Die KI',
       'Die KI schummelt nicht und vergisst auch mal was. Je länger sie eine Karte nicht gesehen hat, desto eher ist die Karte vergessen. Manchmal merkt sie sich sogar einen falschen Wert. Genau wie ihr nach dem dritten Bier.' +

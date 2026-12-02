@@ -62,6 +62,18 @@ exports[`Verlauf aus dem Textkatalog > rendert jede Logart wortgleich zur Fassun
     "big",
     "<b>Lena</b> ist zurück und spielt wieder selbst.",
   ],
+  "cbblind {"k":"cbblind","p":"a","to":"b","tn":"Tom & Jo","id":1,"oid":2,"king":true} aus Sicht von a (shithead)": [
+    "",
+    "<b>Du</b> tauschst nach dem Ansehen eine Karte mit <b>Tom &amp; Jo</b>.",
+  ],
+  "cbblind {"k":"cbblind","p":"a","to":"b","tn":"Tom & Jo","id":1,"oid":2,"king":true} aus Sicht von b (shithead)": [
+    "",
+    "<b>Lena</b> tauscht nach dem Ansehen eine Karte mit dir. Hoffentlich war es nicht dein roter König.",
+  ],
+  "cbblind {"k":"cbblind","p":"a","to":"b","tn":"Tom & Jo","id":1,"oid":2,"king":true} aus Sicht von o (shithead)": [
+    "",
+    "<b>Lena</b> tauscht nach dem Ansehen eine Karte mit <b>Tom &amp; Jo</b>.",
+  ],
   "cbblind {"k":"cbblind","p":"a","to":"b","tn":"Tom & Jo","id":1,"oid":2} aus Sicht von a (shithead)": [
     "",
     "<b>Du</b> tauschst blind eine Karte mit <b>Tom &amp; Jo</b>.",
@@ -230,6 +242,30 @@ exports[`Verlauf aus dem Textkatalog > rendert jede Logart wortgleich zur Fassun
     "big",
     "🤝 Unentschieden! Vorne liegen mehrere gleichauf. Diesmal gibt es keinen neuen Cabo-König.",
   ],
+  "cbking {"k":"cbking","p":"a","to":"b","tn":"Tom & Jo","id":1,"oid":2} aus Sicht von a (shithead)": [
+    "",
+    "👑 <b>Du</b> schaust dir eine eigene Karte und eine von <b>Tom &amp; Jo</b> an.",
+  ],
+  "cbking {"k":"cbking","p":"a","to":"b","tn":"Tom & Jo","id":1,"oid":2} aus Sicht von b (shithead)": [
+    "",
+    "👑 <b>Lena</b> schaut sich eine eigene Karte und eine von dir an.",
+  ],
+  "cbking {"k":"cbking","p":"a","to":"b","tn":"Tom & Jo","id":1,"oid":2} aus Sicht von o (shithead)": [
+    "",
+    "👑 <b>Lena</b> schaut sich eine eigene Karte und eine von <b>Tom &amp; Jo</b> an.",
+  ],
+  "cbking {"k":"cbking","p":"a","to":"z","tn":"Zora","id":1,"oid":2} aus Sicht von a (shithead)": [
+    "",
+    "👑 <b>Du</b> schaust dir eine eigene Karte und eine von <b>Zora</b> an.",
+  ],
+  "cbking {"k":"cbking","p":"a","to":"z","tn":"Zora","id":1,"oid":2} aus Sicht von b (shithead)": [
+    "",
+    "👑 <b>Lena</b> schaut sich eine eigene Karte und eine von <b>Zora</b> an.",
+  ],
+  "cbking {"k":"cbking","p":"a","to":"z","tn":"Zora","id":1,"oid":2} aus Sicht von o (shithead)": [
+    "",
+    "👑 <b>Lena</b> schaut sich eine eigene Karte und eine von <b>Zora</b> an.",
+  ],
   "cblook {"k":"cblook","p":"a","ids":[0,1]} aus Sicht von a (shithead)": null,
   "cblook {"k":"cblook","p":"a","ids":[0,1]} aus Sicht von b (shithead)": null,
   "cblook {"k":"cblook","p":"a","ids":[0,1]} aus Sicht von o (shithead)": null,
@@ -256,6 +292,18 @@ exports[`Verlauf aus dem Textkatalog > rendert jede Logart wortgleich zur Fassun
   "cbreset {"k":"cbreset","p":"a"} aus Sicht von o (shithead)": [
     "big",
     "<b>Lena</b> landet genau auf 100 und fällt zurück auf 50. Glück gehabt!",
+  ],
+  "cbround {"k":"cbround","scores":{"a":-2,"b":12,"c":5},"caller":"a","ok":true,"kami":null} aus Sicht von a (shithead)": [
+    "big",
+    "🎯 <b>Du</b> hattest mit Cabo recht, −2 Punkte. Du −2 · Elfi +5 · Tom &amp; Jo +12",
+  ],
+  "cbround {"k":"cbround","scores":{"a":-2,"b":12,"c":5},"caller":"a","ok":true,"kami":null} aus Sicht von b (shithead)": [
+    "big",
+    "🎯 <b>Lena</b> hatte mit Cabo recht, −2 Punkte. Lena −2 · Elfi +5 · Du +12",
+  ],
+  "cbround {"k":"cbround","scores":{"a":-2,"b":12,"c":5},"caller":"a","ok":true,"kami":null} aus Sicht von o (shithead)": [
+    "big",
+    "🎯 <b>Lena</b> hatte mit Cabo recht, −2 Punkte. Lena −2 · Elfi +5 · Tom &amp; Jo +12",
   ],
   "cbround {"k":"cbround","scores":{"a":0,"b":12,"c":5},"caller":"a","ok":true,"kami":null} aus Sicht von a (shithead)": [
     "big",
@@ -332,6 +380,18 @@ exports[`Verlauf aus dem Textkatalog > rendert jede Logart wortgleich zur Fassun
   "cbskip {"k":"cbskip","p":"a"} aus Sicht von a (shithead)": null,
   "cbskip {"k":"cbskip","p":"a"} aus Sicht von b (shithead)": null,
   "cbskip {"k":"cbskip","p":"a"} aus Sicht von o (shithead)": null,
+  "cbsnap {"k":"cbsnap","p":"a","c":"H5","ok":false,"id":1,"to":"b","tn":"Tom & Jo"} aus Sicht von a (shithead)": [
+    "big",
+    "<b>Du</b> schnappst mit <span class="cs r">♥5</span> von <b>Tom &amp; Jo</b> daneben. Zu gierig! Alle kennen die Karte jetzt, dazu gibt es eine Strafkarte.",
+  ],
+  "cbsnap {"k":"cbsnap","p":"a","c":"H5","ok":false,"id":1,"to":"b","tn":"Tom & Jo"} aus Sicht von b (shithead)": [
+    "big",
+    "<b>Lena</b> schnappt mit <span class="cs r">♥5</span> von dir daneben. Zu gierig! Alle kennen die Karte jetzt, dazu gibt es eine Strafkarte.",
+  ],
+  "cbsnap {"k":"cbsnap","p":"a","c":"H5","ok":false,"id":1,"to":"b","tn":"Tom & Jo"} aus Sicht von o (shithead)": [
+    "big",
+    "<b>Lena</b> schnappt mit <span class="cs r">♥5</span> von <b>Tom &amp; Jo</b> daneben. Zu gierig! Alle kennen die Karte jetzt, dazu gibt es eine Strafkarte.",
+  ],
   "cbsnap {"k":"cbsnap","p":"a","c":"H5","ok":false} aus Sicht von a (shithead)": [
     "big",
     "<b>Du</b> schnappst mit <span class="cs r">♥5</span> daneben. Zu gierig! Die Karte bleibt offen liegen, dazu gibt es eine Strafkarte.",
@@ -343,6 +403,18 @@ exports[`Verlauf aus dem Textkatalog > rendert jede Logart wortgleich zur Fassun
   "cbsnap {"k":"cbsnap","p":"a","c":"H5","ok":false} aus Sicht von o (shithead)": [
     "big",
     "<b>Lena</b> schnappt mit <span class="cs r">♥5</span> daneben. Zu gierig! Die Karte bleibt offen liegen, dazu gibt es eine Strafkarte.",
+  ],
+  "cbsnap {"k":"cbsnap","p":"a","c":"H5","ok":true,"id":1,"to":"b","tn":"Tom & Jo","give":3} aus Sicht von a (shithead)": [
+    "",
+    "⚡ <b>Du</b> schnappst <span class="cs r">♥5</span> von <b>Tom &amp; Jo</b> auf die Ablage und gibst dafür eine eigene her.",
+  ],
+  "cbsnap {"k":"cbsnap","p":"a","c":"H5","ok":true,"id":1,"to":"b","tn":"Tom & Jo","give":3} aus Sicht von b (shithead)": [
+    "",
+    "⚡ <b>Lena</b> schnappt <span class="cs r">♥5</span> von dir auf die Ablage und gibt dafür eine eigene her.",
+  ],
+  "cbsnap {"k":"cbsnap","p":"a","c":"H5","ok":true,"id":1,"to":"b","tn":"Tom & Jo","give":3} aus Sicht von o (shithead)": [
+    "",
+    "⚡ <b>Lena</b> schnappt <span class="cs r">♥5</span> von <b>Tom &amp; Jo</b> auf die Ablage und gibt dafür eine eigene her.",
   ],
   "cbsnap {"k":"cbsnap","p":"a","c":"H5","ok":true} aus Sicht von a (shithead)": [
     "",

@@ -4,7 +4,7 @@
  * nicht wieder. Manche Karten merkt sie sich von Anfang an falsch (3 daneben). Das ist gewollt, sonst wäre sie gegen
  * Menschen unschlagbar. Alles hängt nur an KI, Platz und Zeitpunkt des Ansehens, darum entscheidet sie stabil.
  */
-import { cbVal } from '../game/cards';
+import { cbValAt, cbWhyNot } from '../game/cabo';
 import type { Action, CbSlotView, CbView, Rng, View } from '../game/types';
 import { BOT_CFG, type BotLevel, botRand } from './config';
 
@@ -39,7 +39,7 @@ const FORGET: Readonly<Record<BotLevel, { per: number; max: number; wrong: numbe
  * hat, manchmal leicht daneben. null heißt: keine Ahnung.
  */
 export function botCbRecall(v: View, owner: string, s: CbSlotView, lvl: BotLevel = 'normal'): number | null {
-  if (s.c && (s.up || v.phase !== 'play')) return cbVal(s.c);
+  if (s.c && (s.up || v.phase !== 'play')) return cbValAt(v, s.c);
   const C = v.cb;
   const k = C?.know?.[s.id];
   if (!C || !k) return null;
@@ -51,8 +51,8 @@ export function botCbRecall(v: View, owner: string, s: CbSlotView, lvl: BotLevel
   if (hash01(key) < Math.min(f.max, f.per * age)) return null;
   // Falsch gemerkt, aber nie direkt nach dem Ansehen, und mal zu hoch, mal zu tief
   if (age >= 1 && hash01(`${key}|w`) < f.wrong)
-    return Math.max(0, Math.min(13, cbVal(k.c) + (hash01(`${key}|d`) < 0.5 ? -3 : 3)));
-  return cbVal(k.c);
+    return Math.max(0, Math.min(13, cbValAt(v, k.c) + (hash01(`${key}|d`) < 0.5 ? -3 : 3)));
+  return cbValAt(v, k.c);
 }
 
 const est = (x: number | null): number => (x == null ? UNKNOWN : x);
@@ -83,6 +83,37 @@ function worst(ms: Mine[]): Mine | null {
   return w;
 }
 
+/**
+ * Schwarzer König (Hausregel): erst die schlechteste eigene Karte und eine fremde ansehen (bekannt niedrig, sonst bei
+ * der Person mit den wenigsten Punkten), danach tauschen, wenn die fremde niedriger ist.
+ */
+function botKing(v: View, C: CbView, ms: Mine[], free: View['players'], lvl: BotLevel): Action {
+  const look = C.power?.look;
+  if (look) {
+    const own = ms.find((m) => m.s.id === look.id);
+    const s = C.P[look.to]?.find((x) => x.id === look.oid);
+    const trade: Action = { type: 'cbtrade' };
+    const ok = own && s && !cbWhyNot(v, v.me, trade);
+    return ok && est(botCbRecall(v, look.to, s, lvl)) < est(own.v) ? trade : { type: 'cbskip' };
+  }
+  const w = worst(ms);
+  let pick: { to: string; id: number; val: number } | null = null;
+  free.forEach((p) =>
+    C.P[p.id].forEach((s) => {
+      const x = botCbRecall(v, p.id, s, lvl);
+      if (x != null && (!pick || x < pick.val)) pick = { to: p.id, id: s.id, val: x };
+    }),
+  );
+  const known = pick as { to: string; id: number; val: number } | null;
+  if (!w) return { type: 'cbskip' };
+  if (known && known.val < est(w.v)) return { type: 'cbking', id: w.s.id, to: known.to, oid: known.id };
+  const low = [...free].sort((a, b) => (a.cbp ?? 0) - (b.cbp ?? 0)).find((p) => C.P[p.id].some((s) => !s.up));
+  if (!low) return { type: 'cbskip' };
+  const row = C.P[low.id].filter((s) => !s.up);
+  const s = row[Math.floor(hash01(`${v.me}|king|${C.t}`) * row.length)];
+  return { type: 'cbking', id: w.s.id, to: low.id, oid: s.id };
+}
+
 export function botCabo(v: View, rng?: Rng, lvl: BotLevel = 'normal'): Action | null {
   const C: CbView | null | undefined = v.cb;
   if (!C || !C.P[v.me]) return null;
@@ -99,9 +130,21 @@ export function botCabo(v: View, rng?: Rng, lvl: BotLevel = 'normal'): Action | 
   // Schnappen: Eine Karte, die sie für gleich hält, fliegt drauf, auch wenn sie sich irrt. Etwa jedes vierte Mal
   // übersieht sie es wie ein Mensch (SNAP_SEEN)
   const busy = C.hold?.by === v.me || C.power?.by === v.me;
+  // Werte vergleicht sie nach den Tischregeln, cbValAt ändert nur den roten König, Gleichheit bleibt also gleich
+  const tv = top ? cbValAt(v, top) : null;
   if (v.rules.cb?.snap && top && !busy) {
-    const hit = ms.find((m) => m.v != null && m.v === cbVal(top));
+    const hit = ms.find((m) => m.v != null && m.v === tv);
     if (hit && hash01(`${v.me}|snap|${C.t}|${hit.s.id}`) < SNAP_SEEN) return { type: 'cbsnap', id: hit.s.id };
+    // Hausregel: fremde Karte schnappen, dafür die schlechteste eigene abgeben (nur mit snap, cbWhyNot prüft Schutz)
+    if (v.rules.cb?.steal) {
+      const give = worst(ms)?.s.id;
+      for (const p of v.players) {
+        if (p.id === v.me) continue;
+        const s = C.P[p.id]?.find((x) => botCbRecall(v, p.id, x, lvl) === tv);
+        const a: Action | null = s ? { type: 'cbsnap', id: s.id, top, to: p.id, give } : null;
+        if (a && !cbWhyNot(v, v.me, a) && hash01(`${v.me}|steal|${C.t}|${p.id}|${a.id}`) < SNAP_SEEN) return a;
+      }
+    }
   }
   if (v.players[v.turn]?.id !== v.me) return null;
   // Fähigkeit nach dem Ablegen
@@ -116,6 +159,9 @@ export function botCabo(v: View, rng?: Rng, lvl: BotLevel = 'normal'): Action | 
     const others = v.players
       .map((_, k) => v.players[(mi + 1 + k) % n])
       .filter((p) => p.id !== v.me && C.P[p.id]?.length);
+    // Hausregel „Rufer geschützt“: mit der rufenden Person wird nicht getauscht, Spionieren geht weiter
+    const free = others.filter((p) => !(v.rules.cb?.guard && p.id === C.cabo));
+    if (C.power.kind === 'king') return botKing(v, C, ms, free, lvl);
     if (C.power.kind === 'spy') {
       // Wer Cabo gerufen hat, ist am spannendsten, sonst irgendeine unbekannte Karte
       const cands = others.flatMap((p) =>
@@ -131,7 +177,7 @@ export function botCabo(v: View, rng?: Rng, lvl: BotLevel = 'normal'): Action | 
     const w = worst(ms);
     if (!w || est(w.v) < 8) return { type: 'cbskip' };
     let best: { to: string; id: number; val: number } | null = null;
-    others.forEach((p) =>
+    free.forEach((p) =>
       C.P[p.id].forEach((s) => {
         const x = botCbRecall(v, p.id, s, lvl);
         if (x != null && x < est(w.v) - 3 && (!best || x < best.val)) best = { to: p.id, id: s.id, val: x };
@@ -139,8 +185,8 @@ export function botCabo(v: View, rng?: Rng, lvl: BotLevel = 'normal'): Action | 
     );
     const b = best as { to: string; id: number; val: number } | null;
     if (b) return { type: 'cbblind', id: w.s.id, to: b.to, oid: b.id };
-    if (w.v != null && w.v >= 10 && botRand(rng) < 0.35 && others.length) {
-      const p = others[Math.floor(botRand(rng) * others.length)];
+    if (w.v != null && w.v >= 10 && botRand(rng) < 0.35 && free.length) {
+      const p = free[Math.floor(botRand(rng) * free.length)];
       const s = C.P[p.id][Math.floor(botRand(rng) * C.P[p.id].length)];
       return { type: 'cbblind', id: w.s.id, to: p.id, oid: s.id };
     }
@@ -148,7 +194,7 @@ export function botCabo(v: View, rng?: Rng, lvl: BotLevel = 'normal'): Action | 
   }
   // Gezogene Karte: tauschen, wenn sie besser ist, mehrere gleiche auf einmal loswerden, sonst ablegen
   if (C.hold?.c) {
-    const hv = cbVal(C.hold.c);
+    const hv = cbValAt(v, C.hold.c);
     const groups = new Map<number, Mine[]>();
     ms.forEach((m) => {
       if (m.v != null) groups.set(m.v, [...(groups.get(m.v) ?? []), m]);
@@ -176,7 +222,7 @@ export function botCabo(v: View, rng?: Rng, lvl: BotLevel = 'normal'): Action | 
   const late = C.deck <= n * 1.5 && known >= ms.length - 2 && guess <= brave + 4;
   if (!C.cabo && !tooEarly && (sure || late)) return { type: 'cbcabo' };
   const w = worst(ms);
-  if (top && w && cbVal(top) <= 3 && est(w.v) >= cbVal(top) + 4) return { type: 'cbdraw', from: 'pile' };
+  if (tv != null && w && tv <= 3 && est(w.v) >= tv + 4) return { type: 'cbdraw', from: 'pile' };
   // Hat eine Strafkarte den Stapel geleert, bleibt nur die Ablage
   if (!C.deck) return top ? { type: 'cbdraw', from: 'pile' } : C.cabo ? null : { type: 'cbcabo' };
   return { type: 'cbdraw', from: 'deck' };

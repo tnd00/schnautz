@@ -36,4 +36,13 @@ describe('sonderHTML', () => {
       '<li><b>Ohne „Offen liegen“</b> Karten von der Ablage bleiben verdeckt, alle müssen sie sich merken.</li>',
     );
   });
+
+  it('erklärt die Cabo-Hausregeln und sagt, wenn fremd schnappen erst mit Schnappen wirkt', () => {
+    const h = sonderHTML(rules({ cb: { ...DEFAULT_RULES.cb, minus: true, steal: true, kami: false } }), 'cabo');
+    expect(h).toContain('<b>Roter König −1</b> Zählt −1 wie bei Cambio, wer richtig ruft, behält Minuspunkte.');
+    expect(h).toContain('wirkt nur mit Schnappen.');
+    expect(h).toContain('<b>Ohne „Kamikaze“</b> Zwei Damen und beide schwarzen Könige zählen hier ganz normal.');
+    const on = sonderHTML(rules({ cb: { ...DEFAULT_RULES.cb, snap: true, steal: true } }), 'cabo');
+    expect(on).not.toContain('wirkt nur');
+  });
 });

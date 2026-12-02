@@ -110,6 +110,16 @@ export function cbFlights(prev: View, v: View, snap: CbSnap, fresh: LogEntry[]):
       case 'cbspy':
         if (pid !== App.me) lift(e.to, [e.id]);
         return;
+      case 'cbking':
+        if (pid !== App.me) {
+          lift(pid, [e.id]);
+          lift(e.to, [e.oid]);
+        }
+        return;
+      case 'cbsnap':
+        // Auch ohne Bewegung: alle müssen die fremde Karte gesehen haben
+        if (!e.ok && e.to) peek(e.to, e.id, e.c, calm);
+        break;
       default:
         break;
     }
@@ -201,8 +211,10 @@ export function cbFlights(prev: View, v: View, snap: CbSnap, fresh: LogEntry[]):
       }
       case 'cbsnap': {
         const to = pileTop();
+        // Fremd geschnappt (Hausregel): die Karte kommt aus der Reihe von e.to
+        const owner = e.to ?? pid;
         if (e.ok && to)
-          flyG(snap.slots.get(key(pid, e.id)), to.getBoundingClientRect(), e.c, {
+          flyG(snap.slots.get(key(owner, e.id)), to.getBoundingClientRect(), e.c, {
             w: to.offsetWidth,
             hideEl: to,
             dur: 380,
@@ -210,8 +222,21 @@ export function cbFlights(prev: View, v: View, snap: CbSnap, fresh: LogEntry[]):
             from: at(pid, e.id),
           });
         else if (!e.ok) {
-          home(pid, e.id, e.c, at(pid, e.id));
+          if (!e.to) home(pid, e.id, e.c, at(pid, e.id));
           penalty(pid);
+        }
+        // Dafür wandert die abgegebene eigene Karte an die frei gewordene Stelle
+        const gave = e.ok && e.to && e.give != null ? slotEl(e.to, e.give)?.querySelector<HTMLElement>('.card') : null;
+        if (gave) {
+          const s = C.P[e.to ?? '']?.find((x) => x.id === e.give);
+          flyG(snap.slots.get(key(pid, e.give)), gave.getBoundingClientRect(), s?.up ? (s.c ?? null) : null, {
+            w: gave.offsetWidth,
+            hideEl: gave,
+            dur: 560,
+            delay: 200,
+            arc: 70,
+            spin: 12,
+          });
         }
         if (e.ok) CBK.slide?.(pid, snap.slots);
         return;
@@ -248,6 +273,18 @@ export function cbFlights(prev: View, v: View, snap: CbSnap, fresh: LogEntry[]):
         return;
     }
   });
+
+  /** Daneben bei fremd: Die Karte hebt sich offen, alle sehen sie, und liegt danach wieder verdeckt. */
+  function peek(owner: string, id: number | undefined, c: Card, still: boolean): void {
+    const el = slotEl(owner, id)?.querySelector<HTMLElement>('.card');
+    const r = el?.getBoundingClientRect();
+    if (!el || !r) return;
+    const o = { w: el.offsetWidth, hideEl: el, arc: 0 };
+    if (still) return flyG(r, r, c, { ...o, dur: 1600 });
+    flyG(r, r, c, { ...o, dur: 320, flip: true });
+    // Erst danach, sonst läge die offene Kopie schon über dem Umdrehen
+    setTimeout(() => flyG(r, r, c, { ...o, dur: 1300, arc: 26 }), 300);
+  }
 
   /** Strafkarte: ein Rücken vom Stapel an den neuen, letzten Platz. */
   function penalty(pid: string): void {

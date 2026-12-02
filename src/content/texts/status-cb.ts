@@ -26,6 +26,14 @@ export const CB_STATUS = {
   blind: 'Blindtausch!',
   blindSub: 'Wähle eine eigene und eine fremde Karte. Was du bekommst, siehst du nicht.',
   blindReady: 'Alles gewählt. Tippe auf Blind tauschen.',
+  /** Schwarzer König (Hausregel): erst zwei Karten wählen und ansehen, dann tauschen oder behalten */
+  king: 'Königstausch!',
+  kingSub: 'Wähle eine eigene und eine fremde Karte. Du siehst dir beide an und entscheidest dann.',
+  kingReady: 'Alles gewählt. Tippe auf Ansehen.',
+  kingDo: 'Tauschen?',
+  kingDoSub: 'Tausch die beiden markierten Karten oder behalte deine.',
+  /** Fremde Karte zum Schnappen gewählt (Hausregel), jetzt die eigene dafür */
+  give: 'Welche Karte gibst du dafür ab?',
   again: 'Du bist danach noch einmal dran.',
   noMore: 'Du hast keinen Zug mehr in dieser Runde.',
   snap: 'Tippe die Karte an, die zur Ablage passt. Daneben gibt es eine Strafkarte.',

@@ -45,7 +45,9 @@ function setHand(C: CbState, pid: string, cards: Card[]): void {
   C.P[pid].forEach((s, i) => {
     const c = cards[i];
     if (!c || c === s.c) return;
-    const where = Object.values(C.P).flatMap((r) => r).find((x) => x.c === c);
+    const where = Object.values(C.P)
+      .flatMap((r) => r)
+      .find((x) => x.c === c);
     if (where) where.c = s.c;
     else {
       C.deck = C.deck.filter((x) => x !== c);
@@ -246,7 +248,11 @@ describe('Fremde Karten schnappen', () => {
     C.pile.push(top);
     const twin = C.deck.find((x) => rankOf(x) === '5')!;
     setHand(C, b, [C.P[b][0].c, twin]);
-    setHand(C, c, C.P[c].map((s) => s.c).map((x) => (rankOf(x) === '5' ? C.deck.find((d) => rankOf(d) === '9')! : x)));
+    setHand(
+      C,
+      c,
+      C.P[c].map((s) => s.c).map((x) => (rankOf(x) === '5' ? C.deck.find((d) => rankOf(d) === '9')! : x)),
+    );
     return { st, C, a, b, c, top, twin };
   }
 

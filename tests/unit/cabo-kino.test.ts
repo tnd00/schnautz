@@ -69,6 +69,16 @@ describe('Zählshow: Summe und Punkte nach Fahrplan', () => {
     const k = cbShowPlan(kami, false);
     for (const id of ['a', 'b', 'd']) expect(landAt(k, kami, id)).toBeGreaterThan(k.stampAt!);
   });
+
+  it('mit der Hausregel −1 zählt der rote König beim Aufdecken −1', () => {
+    const r = res({ a: ['HK', 'H5'], b: ['HA', 'HA'] });
+    const p = cbShowPlan(r, false);
+    const s = p.seats.find((x) => x.id === 'a')!;
+    const { rules } = newState('h', 'H');
+    const minus = { rules: { ...rules, cb: { ...rules.cb, minus: true } } };
+    expect(sumAt(p, r, 'a', s.sumAt)).toBe(5);
+    expect(sumAt(p, r, 'a', s.sumAt, minus)).toBe(4);
+  });
 });
 
 /** Cabo zu dritt, alle haben angesehen */
