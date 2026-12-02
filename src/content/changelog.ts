@@ -30,6 +30,7 @@ export const CHANGELOG: readonly Release[] = [
         h: 'Besser',
         items: [
           'Die Gegnerleiste bleibt nach dem Wischen stehen, wo du sie loslässt. Erst wenn jemand Neues dran ist, fährt sie weiter.',
+          'Ein kurzer Hinweis wie „Gut merken“ verdeckt die Rundenanzeige jetzt ganz, statt dass sie an den Seiten hervorschaut.',
           'Gehst du in einen anderen Tab oder raus aus dem Browser, hören Musik und Klänge auf und kommen beim Zurückkommen wieder. Am PC reicht schon ein anderes Fenster davor.',
         ],
       },

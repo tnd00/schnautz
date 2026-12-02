@@ -120,14 +120,14 @@ export function ruleDefs(r: Rules, g: GameKind): RuleDef[] {
           sub: `Zwei Damen und beide schwarzen Könige, alle anderen bekommen ${CB_KAMI}`,
           off: 'Zwei Damen und beide schwarzen Könige zählen hier ganz normal.',
         },
-        c('minus', 'Roter König −1', 'Zählt −1 wie bei Cambio, wer richtig ruft, behält Minuspunkte'),
-        c('king', 'Schwarzer König spähen', 'Aus Cambio, eigene und fremde ansehen, dann tauschen'),
+        c('minus', 'Roter König −1', 'Aus Cambio, wer richtig ruft, behält das Minus'),
+        c('king', 'Schwarzer König spähen', 'Aus Cambio, ansehen und dann tauschen'),
         c(
           'steal',
           'Fremde Karten schnappen',
           cr.snap ? 'Aus Cambio, dafür gibst du eine eigene ab' : 'Aus Cambio, wirkt nur mit Schnappen',
         ),
-        c('guard', 'Rufer geschützt', 'Aus Cambio, nach dem Ruf kein Tausch und kein Schnappen bei der Person'),
+        c('guard', 'Rufer geschützt', 'Aus Cambio, nach dem Ruf sicher vor Tausch'),
       ];
     }
     case 'schnautz': {

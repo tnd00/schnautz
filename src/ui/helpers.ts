@@ -33,6 +33,22 @@ export function nameOf(v: View, id: string | null | undefined, fallback?: string
 export const turnId = (v: View): string | null => (v.turn >= 0 ? (v.players[v.turn]?.id ?? null) : null);
 export const dealerId = (v: View): string | null => (v.dealer >= 0 ? (v.players[v.dealer]?.id ?? null) : null);
 export const myTurn = (v: View): boolean => v.phase === 'play' && turnId(v) === App.me;
+/**
+ * Bin ich nach der Person am Zug dran (Kachel „Du“ im Karussell)? Wer raus oder bei Shithead fertig ist und wer bei
+ * Cabo erst später dazukam, wird übersprungen. Wer gerufen oder geklopft hat, kommt nicht mehr dran. Durak hat keine
+ * feste Reihe.
+ */
+export function nextIsMe(v: View): boolean {
+  if (v.game === 'durak' || v.phase !== 'play' || v.turn < 0) return false;
+  if (v.knocker === App.me || v.cb?.cabo === App.me) return false;
+  const n = v.players.length;
+  for (let k = 1; k < n; k++) {
+    const p = v.players[(v.turn + k) % n];
+    if (!p.out && !v.sh?.finished.includes(p.id) && (!v.cb || p.id in v.cb.P)) return p.id === App.me;
+  }
+  return false;
+}
+
 /** Muss ich gerade etwas tun? Bei Durak können mehrere dran sein, auch wer nur passen soll. */
 export function myMoveNow(v: View): boolean {
   switch (v.game) {

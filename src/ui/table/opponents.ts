@@ -5,21 +5,9 @@
  */
 import { TABLE } from '../../content/texts/table';
 import type { View } from '../../game/types';
-import { App } from '../app';
-import { myMoveNow, seatOrder } from '../helpers';
+import { myMoveNow, nextIsMe, seatOrder } from '../helpers';
 import { seatHTML } from './seat';
 import type { NewTable } from './spec';
-
-/** Bin ich nach der Person am Zug dran? Wer raus ist, wird übersprungen. Durak hat keine feste Reihe */
-function nextIsMe(v: View): boolean {
-  if (v.game === 'durak' || v.phase !== 'play' || v.turn < 0) return false;
-  const n = v.players.length;
-  for (let k = 1; k < n; k++) {
-    const p = v.players[(v.turn + k) % n];
-    if (!p.out) return p.id === App.me;
-  }
-  return false;
-}
 
 function meTileHTML(v: View): string {
   const st = myMoveNow(v) ? 'turn' : nextIsMe(v) ? 'next' : '';
