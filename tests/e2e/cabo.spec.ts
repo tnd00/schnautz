@@ -907,8 +907,8 @@ test('Cabo-Schalter offen liegen: Bogen, Abweichung beim Gast, Regeln und Legend
   }
   // Regeln beim Gast: Sonderregel, Zeichen in der Legende und der Text zum Nehmen von der Ablage
   await guest.setViewportSize({ width: 390, height: 844 });
-  // In der Lobby stehen die Regeln auf der Spielkarte, oben ist dort der Lautsprecher für die Musik
-  await guest.click('[data-act=rulestab][data-g=cabo]');
+  // In der Lobby stehen die Regeln auf der Spielkarte, oben ist dort die Musiknote
+  await guest.click('#scr-lobby [data-act=rulestab][data-g=cabo]');
   const rules = guest.locator('#modal .rules');
   await expect(rules.locator('.rsonder')).toContainText('Ohne „Offen liegen“');
   await expect(rules.locator('.glance')).toContainText('Auch Karten von der Ablage liegen verdeckt');
