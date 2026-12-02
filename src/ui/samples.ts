@@ -12,6 +12,7 @@ export type SampleName =
   | 'card'
   | 'clap'
   | 'crick'
+  | 'crown'
   | 'deal'
   | 'egg'
   | 'emote'

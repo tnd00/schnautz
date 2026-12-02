@@ -12,6 +12,7 @@ Alle Klänge wurden gekürzt, ausgeblendet, in der Lautstärke angeglichen und a
 | ooh.mp3       | 870650 von CHallSmith                    | Group Ooh 1                                                                    |
 | clap.mp3      | 462362 von Breviceps                     | Small applause                                                                 |
 | sad.mp3       | 175409 von kirbydx                       | wah wah sad trombone                                                           |
+| crown.mp3     | 511485 von MLaudio                       | cartoon_wink_magic_sparkle                                                     |
 | deal.mp3      | 571577 von el_boss                       | Playing Card Deal Variation 1                                                  |
 | heart.mp3     | 22416 von Lunardrive, 879799 von Qvantor | Four Heartbeats und Music Box Chime                                            |
 | bunny.mp3     | 444493 von Breviceps                     | Cartoon Smooch                                                                 |
@@ -41,7 +42,7 @@ Die Jingles der Zeremonie sind ebenfalls mit ElevenLabs Music v2.5 erzeugt, Stil
 | Datei      | Anlass                                   | Beschreibung                                                                                 |
 | ---------- | ---------------------------------------- | -------------------------------------------------------------------------------------------- |
 | jcrown.mp3 | Krönung bei Schnautz und Cabo            | Short royal funk fanfare for crowning the winner, regal brass over slap bass and clavinet    |
-| jshame.mp3 | Enthüllung bei Shithead und Durak        | Short comedic funk sting for revealing the loser, descending wah-wah brass over a funky bass |
+| jshame.mp3 | Enthüllung bei Durak                     | Short comedic funk sting for revealing the loser, descending wah-wah brass over a funky bass |
 | jwin.mp3   | Als Erster fertig bei Shithead und Durak | Very short triumphant funk sting, quick slap bass run into a bright brass hit                |
 
 `src/assets/music/table.mp3` (leise am Tisch) ist ebenso erzeugt aus „Quiet jazzy funk lounge background for a game night, soft vibraphone chords, softly walking bass, light brushes, relaxed, no lead melody, 92 BPM, instrumental“ und genauso zur Schleife gemacht.

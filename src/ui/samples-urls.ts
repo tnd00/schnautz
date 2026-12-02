@@ -7,6 +7,7 @@ import burn from '../assets/sfx/burn.mp3';
 import card from '../assets/sfx/card.mp3';
 import clap from '../assets/sfx/clap.mp3';
 import crick from '../assets/sfx/crick.mp3';
+import crown from '../assets/sfx/crown.mp3';
 import deal from '../assets/sfx/deal.mp3';
 import egg from '../assets/sfx/egg.mp3';
 import emote from '../assets/sfx/emote.mp3';
@@ -37,6 +38,7 @@ export const URLS: Readonly<Record<SampleName, string>> = {
   card,
   clap,
   crick,
+  crown,
   deal,
   egg,
   emote,
@@ -68,6 +70,7 @@ export const GAIN: Readonly<Record<SampleName, number>> = {
   card: 0.38,
   clap: 0.9,
   crick: 0.99,
+  crown: 0.8,
   deal: 0.7,
   egg: 0.99,
   emote: 0.72,

@@ -50,7 +50,7 @@ export interface Stage {
   palette: PaletteName;
   /** Posaune bei Schande, Narrenschellen beim Durak, Fanfare bei Krönung */
   /** Jingle der Zeremonie (Aufnahmen jshame und jcrown in SAMPLE_OF, bis sie geladen sind Posaune und Funkeln) */
-  sfx: 'trombone' | 'crown';
+  sfx: 'trombone' | 'shame' | 'coronation';
   /**
    * Spruchtöpfe, `stays` wenn der Cabo-König die Krone verteidigt, `again` ab dem zweiten Titel an diesem Tisch (mit
    * {name} und {n}, ersetzt dann die Zählerzeile)
@@ -137,7 +137,7 @@ export function planOf(game: GameKind): CeremonyPlan {
         what: LOSER_NAME.durak,
         tone: 'red',
         palette: 'jester',
-        sfx: 'trombone',
+        sfx: 'shame',
         taunts: { self: 'dkLoserSelf', other: 'dkLoserOther', again: 'dkDurakAgain' },
         count: (v, id) => num(seat(v, id)?.dkc),
         // Wer zuletzt rausgeht, steht wie bei Shithead kurz als Fertig-Meldung da
@@ -152,7 +152,7 @@ export function planOf(game: GameKind): CeremonyPlan {
         what: 'Cabo-König',
         tone: 'gold',
         palette: 'gold',
-        sfx: 'crown',
+        sfx: 'coronation',
         taunts: { self: 'cbKingSelf', other: 'cbKingOther', stays: 'cbKingStays', again: 'cbKingAgain' },
         count: (v, id) => num(seat(v, id)?.stats?.cabo?.wins),
         // Ohne Zählshow (Vorspulen) steht vor der Krönung die Rundenmeldung (1600 ms plus Pause)
@@ -168,7 +168,7 @@ export function planOf(game: GameKind): CeremonyPlan {
         tone: 'gold',
         // Die goldene Palette ist unter Sticker Limette, und die gehört Cabo
         palette: 'party',
-        sfx: 'crown',
+        sfx: 'coronation',
         taunts: { self: 'gameWinSelf', other: 'gameLoseSelf' },
         count: (v, id) => num(seat(v, id)?.stats?.schnautz?.wins),
         // Ohne Aufdecken (Vorspulen) steht vor der Krönung das Banner der letzten Runde
