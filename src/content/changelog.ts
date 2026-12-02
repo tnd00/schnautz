@@ -10,6 +10,20 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    v: '2.12.1',
+    date: '2026-12-02',
+    title: 'Chat und Uhr',
+    groups: [
+      {
+        h: 'Besser',
+        items: [
+          'Am Handy zoomt der Chat beim Antippen nicht mehr heran. Das Tippen hakt nicht mehr.',
+          'In den letzten 5 Sekunden deines Zugs tickt die Uhr lauter, die Musik macht dann Pause.',
+        ],
+      },
+    ],
+  },
+  {
     v: '2.12.0',
     date: '2026-12-02',
     title: 'Neue Klänge',
@@ -26,8 +40,6 @@ export const CHANGELOG: readonly Release[] = [
           'Jeder Tipp auf einen Knopf, Schalter oder eine Karte gibt einen leisen Ton, wenn die Aktion nicht schon selbst klingt.',
           'Krönung, Enthüllung des Durak, „als Erster fertig“ und die Revanche kommen mit eigenen Jingles. Beim Shithead bleibt die Posaune.',
           'Trefferflächen beim Ziehen sind wieder aus, auch wenn du sie früher eingeschaltet hattest.',
-          'Am Handy zoomt der Chat beim Antippen nicht mehr heran. Das Tippen hakt nicht mehr.',
-          'In den letzten 5 Sekunden deines Zugs tickt die Uhr lauter, die Musik macht dann Pause.',
           'Bei Shithead lassen mehrere 8er nur die anderen aussetzen, du selbst setzt nie aus. Zu zweit bist du nach jeder Zahl von 8ern wieder dran.',
           'Am Handy steht das KI-Zeichen neben Krone oder Haufen wieder mittig. Die beiden wechseln jetzt ruhiger. Der Punkt am Regeln-Knopf am Tisch ist kleiner und hat einen gleichmäßigen Rand.',
           'Auf den Spielkarten in der Lobby ist Regeln jetzt weiß und trägt den Punkt, wenn etwas vom Standard abweicht. Gäste sehen Einstellungen grau, öffnen können sie es weiter.',
