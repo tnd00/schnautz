@@ -174,14 +174,17 @@ body.ingame .toast {
     font-size: 12px;
     line-height: 1;
   }
+  /* Ohne den Innenabstand von .opp .ometa .botb, sonst wird das KI-Zeichen breiter als das Feld und rutscht aus der Mitte */
   .opp .ometa .marks .botb.sq {
+    padding: 0;
     font-size: 12px;
   }
+  /* Jedes Zeichen steht gut zwei Sekunden, schneller wirkt es unruhig (User 02.12.2026) */
   .opp .ometa .marks.two > * {
-    animation: markSwap 2.6s ease-in-out infinite;
+    animation: markSwap 6s ease-in-out infinite;
   }
   .opp .ometa .marks.two > :nth-child(2) {
-    animation-delay: -1.3s;
+    animation-delay: -3s;
   }
   .opp.offline .nm {
     color: var(--tb-offline-text);
