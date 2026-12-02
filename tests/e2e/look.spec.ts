@@ -35,7 +35,8 @@ test('Design: Wahl über das Menü wirkt sofort und bleibt nach dem Neuladen', a
   await expect(sheet).toBeVisible();
   await expect(page.locator('#menu')).toBeHidden();
   await expect(sheet.locator('[role=radiogroup]')).toHaveCount(2);
-  await expect(radio('look', 'sticker')).toHaveAttribute('aria-checked', 'true');
+  // Ein frisches Gerät steht auf Automatisch, im hellen Browser also Sticker mit Vinyl (User 02.12.2026)
+  await expect(radio('look', 'auto')).toHaveAttribute('aria-checked', 'true');
   await expect(radio('deck', 'vinyl')).toHaveAttribute('aria-checked', 'true');
 
   // Legacy wirkt sofort, der Bogen bleibt offen, der Tisch dahinter bleibt stehen
@@ -332,7 +333,7 @@ test('Design: kaputter, alter oder gesperrter Speicher ergibt den Standard', asy
   expect(errors.list).toEqual([]);
 });
 
-test('Design: lädt das Legacy-Stück nicht, bleibt Sticker gewählt und ein Toast sagt es', async ({ browser }) => {
+test('Design: lädt das Legacy-Stück nicht, bleibt die bisherige Wahl und ein Toast sagt es', async ({ browser }) => {
   const ctx = await desktop(browser);
   await seed(ctx, {});
   // Wie nach einer Veröffentlichung oder ohne Netz: das nachgeladene Stück kommt nicht an
@@ -345,13 +346,13 @@ test('Design: lädt das Legacy-Stück nicht, bleibt Sticker gewählt und ein Toa
   const radio = (v: string) => page.locator(`#modal [role=radio][data-dsg=look][data-v=${v}]`);
   await radio('legacy').click();
   await expect(page.locator('#toasts .toast')).toContainText('Legacy will gerade nicht laden');
-  await expect(radio('sticker')).toHaveAttribute('aria-checked', 'true');
+  await expect(radio('auto')).toHaveAttribute('aria-checked', 'true');
   await expect(radio('legacy')).toHaveAttribute('aria-checked', 'false');
   await expect(html).toHaveAttribute('data-look', 'sticker');
   expect(await page.evaluate(() => localStorage.getItem('schnautz:design'))).not.toBe('"legacy"');
 });
 
-test('Design: lädt das dunkle Stück nicht, bleibt Sticker hell ohne Neuladen und ein Toast sagt es', async ({
+test('Design: lädt das dunkle Stück nicht, bleibt hell bei der bisherigen Wahl ohne Neuladen und ein Toast sagt es', async ({
   browser,
 }) => {
   const ctx = await desktop(browser);
@@ -367,7 +368,7 @@ test('Design: lädt das dunkle Stück nicht, bleibt Sticker hell ohne Neuladen u
   const radio = (v: string) => page.locator(`#modal [role=radio][data-dsg=look][data-v=${v}]`);
   await radio('dark').click();
   await expect(page.locator('#toasts .toast')).toContainText('Sticker dunkel will gerade nicht laden');
-  await expect(radio('sticker')).toHaveAttribute('aria-checked', 'true');
+  await expect(radio('auto')).toHaveAttribute('aria-checked', 'true');
   await expect(radio('dark')).toHaveAttribute('aria-checked', 'false');
   await expect(html).toHaveAttribute('data-theme', 'light');
   expect(await page.evaluate(() => localStorage.getItem('schnautz:theme'))).not.toBe('"dark"');
