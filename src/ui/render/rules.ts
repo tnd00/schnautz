@@ -123,7 +123,7 @@ function rulesSh(R: ShRules, glance: string): string {
   if (R.two) sp.push('Die 2 geht immer. Danach ist wieder alles erlaubt.');
   if (R.three) sp.push('Die 3 ist durchsichtig. Sie geht immer und für den Nächsten zählt die Karte darunter.');
   if (R.seven) sp.push('Nach einer 7 muss der Nächste 7 oder niedriger legen.');
-  if (R.eight) sp.push('Jede 8 lässt eine Person aussetzen.');
+  if (R.eight) sp.push('Jede 8 lässt eine andere Person aussetzen, du selbst setzt nie aus.');
   if (R.ten) sp.push('Die 10 geht immer und verbrennt den Stapel. Wer sie legt, ist gleich nochmal dran.');
   sp.push(
     'Vier gleiche Karten hintereinander sind eine Bombe und verbrennen den Stapel ebenfalls. Wer die vierte legt, ist gleich nochmal dran.',

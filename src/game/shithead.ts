@@ -329,10 +329,18 @@ export function shNextIdx(st: State, i: number): number {
   return i;
 }
 
+/**
+ * Zug weitergeben. `skip` (je 8 eine) lässt nur andere aussetzen: Gezählt wird reihum über die anderen, wer gelegt
+ * hat, setzt nie selbst aus. Danach ist dran, wer folgt, das kann auch die Person sein, die gelegt hat (User 02.12.2026).
+ */
 export function shAdvance(st: State, skip: number): void {
-  let j = st.turn;
-  for (let s = 0; s <= skip; s++) j = shNextIdx(st, j);
-  st.turn = j;
+  const me = st.turn;
+  let j = me;
+  for (let s = 0; s < skip; s++) {
+    j = shNextIdx(st, j);
+    if (j === me) j = shNextIdx(st, j);
+  }
+  st.turn = shNextIdx(st, j);
 }
 
 /** Zieht wieder auf drei Handkarten nach, solange der Stapel reicht. */

@@ -51,7 +51,7 @@ function legendSh(rules: Rules): LegendItem[] {
   if (R.two) it.push(['2', 'Neustart', 'Geht immer. Danach ist wieder alles erlaubt.']);
   if (R.three) it.push(['3', 'Durchsichtig', 'Geht immer. Es zählt die Karte darunter.']);
   if (R.seven) it.push(['7', 'Drunter', 'Der Nächste muss 7 oder niedriger legen.']);
-  if (R.eight) it.push(['8', 'Aussetzen', 'Jede 8 lässt eine Person aussetzen.']);
+  if (R.eight) it.push(['8', 'Aussetzen', 'Jede 8 lässt eine andere Person aussetzen.']);
   if (R.ten) it.push(['10', 'Verbrennt', 'Geht immer. Der Stapel ist weg und du legst nochmal.']);
   it.push([
     '4×',

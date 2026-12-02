@@ -2,7 +2,7 @@ import { strict as assert } from 'node:assert';
 import { describe, expect, it } from 'vitest';
 import { act } from '../../src/game/actions';
 import { quitPlayer } from '../../src/game/flow';
-import { shCanBomb, shCanPlay, shCanThrow } from '../../src/game/shithead';
+import { shAdvance, shCanBomb, shCanPlay, shCanThrow } from '../../src/game/shithead';
 import { addBot, addPlayer, newState } from '../../src/game/state';
 import type { Action, Card, ShRules, ShState, State } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
@@ -695,5 +695,43 @@ describe('Verbrennen mit Zahl (2.11)', () => {
       return false;
     });
     expect(burns).toBeGreaterThan(0);
+  });
+});
+
+describe('Shithead: 8 aussetzen', () => {
+  /** Tisch mit `n` Plätzen im Spiel, ohne Fertige */
+  function table(n: number): State {
+    const st = newState('h', 'H');
+    for (let i = 1; i < n; i++) addPlayer(st, `p${i}`, `P${i}`);
+    act(st, 'h', { type: 'game', game: 'shithead' }, rngF(5));
+    act(st, 'h', { type: 'start' }, rngF(5));
+    return st;
+  }
+  const after = (st: State, skip: number): string => {
+    st.turn = 0;
+    shAdvance(st, skip);
+    return st.players[st.turn].id;
+  };
+
+  it('zu zweit bist du nach beliebig vielen 8ern wieder dran, du setzt nie selbst aus', () => {
+    const st = table(2);
+    expect(after(st, 0)).toBe('p1');
+    for (const k of [1, 2, 3, 4]) expect(after(st, k)).toBe('h');
+  });
+
+  it('zu dritt zählen die 8er reihum über die anderen', () => {
+    const st = table(3);
+    expect(after(st, 0)).toBe('p1');
+    expect(after(st, 1)).toBe('p2');
+    expect(after(st, 2)).toBe('h');
+    // p1, p2 und wieder p1 setzen aus, dann ist p2 dran
+    expect(after(st, 3)).toBe('p2');
+  });
+
+  it('Fertige zählen nicht mit', () => {
+    const st = table(4);
+    st.sh!.finished.push('p2');
+    expect(after(st, 1)).toBe('p3');
+    expect(after(st, 2)).toBe('h');
   });
 });

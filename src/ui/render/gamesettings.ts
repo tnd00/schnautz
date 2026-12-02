@@ -52,7 +52,7 @@ export function ruleDefs(r: Rules, g: GameKind): RuleDef[] {
         t('ten', '10 verbrennt', 'Geht immer, der Stapel ist weg und du legst gleich nochmal'),
         t('seven', '7 heißt drunter', 'Der Nächste muss 7 oder niedriger legen'),
         t('three', '3 ist durchsichtig', 'Geht immer, es zählt die Karte darunter'),
-        t('eight', '8 lässt aussetzen', 'Jede 8 lässt eine Person aussetzen'),
+        t('eight', '8 lässt aussetzen', 'Jede 8 lässt eine andere Person aussetzen'),
         t(
           'four',
           '4er reinwerfen',
