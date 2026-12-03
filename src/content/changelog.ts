@@ -38,6 +38,7 @@ export const CHANGELOG: readonly Release[] = [
           'In den letzten Sekunden deiner Uhr wird die Musik nur leiser, statt ganz zu verstummen. Das Ticken hörst du trotzdem.',
           'Wer den Tisch verlässt, hört die Tischmusik sofort enden. Vorher lief sie in der Lobby manchmal weiter.',
           'Bei Cabo ist die Zeile unter einer angesehenen Karte in der Mitte im dunklen Design wieder lesbar.',
+          'Bei Cabo steht „offen“ jetzt oben an der Karte, die Punktzahl unten. Vorher lagen beide übereinander.',
         ],
       },
     ],

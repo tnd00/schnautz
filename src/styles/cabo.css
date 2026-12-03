@@ -168,11 +168,12 @@
     transform: scaleX(0);
   }
 }
-/* Offen in der Reihe (von der Ablage, daneben gegriffen): kleines Etikett, anders als die kurze 👁️-Einblendung */
+/* Offen in der Reihe (von der Ablage, daneben gegriffen): kleines Etikett, anders als die kurze 👁️-Einblendung.
+   Oben mittig, unten sitzt die Wertmarke (.cbv), oben rechts das 👁️ */
 .cbup {
   position: absolute;
   left: 50%;
-  bottom: -6px;
+  top: -6px;
   transform: translateX(-50%);
   z-index: 4;
   padding: 0 4px;
