@@ -21,6 +21,7 @@ const FULL: Prefs = {
   music: false,
   musicTable: false,
   musicVol: 0.4,
+  tableVol: 0.3,
 };
 
 describe('asPrefs', () => {
@@ -59,6 +60,8 @@ describe('asPrefs', () => {
     expect(asPrefs({ ...FULL, musicTable: 1 })).toEqual({ ...FULL, musicTable: PREFS_DEFAULT.musicTable });
     expect(asPrefs({ ...FULL, musicVol: 7 })).toEqual({ ...FULL, musicVol: 1 });
     expect(asPrefs({ ...FULL, musicVol: 'laut' })).toEqual({ ...FULL, musicVol: PREFS_DEFAULT.musicVol });
+    expect(asPrefs({ ...FULL, tableVol: -2 })).toEqual({ ...FULL, tableVol: 0 });
+    expect(asPrefs({ ...FULL, tableVol: null })).toEqual({ ...FULL, tableVol: PREFS_DEFAULT.tableVol });
   });
 
   it('nimmt die Lautstärke nur als endliche Zahl und kappt sie auf 0 bis 1', () => {

@@ -25,6 +25,7 @@ export const CHANGELOG: readonly Release[] = [
           'Bereit melden klingt ebenfalls.',
           'In der Lobby wechseln sich zwei Stücke ab, jedes läuft ein paar Durchgänge lang und blendet weich ins nächste.',
           'Jedes Spiel hat am Tisch seine eigene Musik, gespielt von derselben Funk-Band in der Farbe des Spiels.',
+          'Im Bogen Ton haben Lobby-Musik und Tischmusik je einen eigenen Regler neben ihrem Schalter. Die Tischmusik ist etwas lauter als bisher.',
           'Krönung, Enthüllung und Platz 1 haben je Spiel einen eigenen Jingle. Er darf ins Ergebnisblatt hinein ausklingen.',
           'Der Cabo-Ruf hat einen eigenen Tusch, wer fertig wird, bekommt einen kleinen Pop, Schalter klicken hörbar.',
         ],

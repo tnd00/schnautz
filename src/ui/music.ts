@@ -34,8 +34,8 @@ const list = (t: Track): Piece[] => (t === 'lobby' ? ['lobbyA', 'lobbyC'] : [App
 const REPEAT = 3;
 /** Beim Wechsel blenden die Stücke über zwei Takte (105 BPM) ineinander, taktgenau */
 const XF = (2 * 240) / 105;
-/** Unter den Klängen, am Tisch deutlich leiser, damit Sprüche und Tipps durchkommen */
-const VOL: Record<Track, number> = { lobby: 0.35, table: 0.1 };
+/** Unter den Klängen, am Tisch leiser (eigener Regler tableVol, Standard 60 % davon), damit Sprüche und Tipps durchkommen */
+const VOL: Record<Track, number> = { lobby: 0.35, table: 0.25 };
 /**
  * Die Dateien tragen je 0,5 s echte Musik vor und nach der Schleife, wiederholt wird nur [PRE, PRE + LEN). So stören
  * Polster und Stille des MP3-Kodierers an den Dateienden nicht. LEN sind ganze Phrasen (loopfind2.py beim Schneiden).
@@ -172,7 +172,8 @@ function plan(ac: AudioContext): void {
 }
 
 /** Ziel-Lautstärke jetzt: still während Jingle und Zeremonie, sonst Stück mal Musiklautstärke */
-const level = (t: Track): number => (ZER.on || Date.now() < duckUntil ? 0 : VOL[t] * prefs().musicVol);
+const level = (t: Track): number =>
+  ZER.on || Date.now() < duckUntil ? 0 : VOL[t] * (t === 'table' ? prefs().tableVol : prefs().musicVol);
 
 /**
  * Lobby-Musik erst ab Lobby (Tisch eröffnet oder beigetreten), am Tisch die leise, auf der Startseite keine. Dazu Ton

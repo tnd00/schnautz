@@ -16,7 +16,7 @@ export const SOUND_TEXT = {
   ],
   sb: 'Soundboard der anderen hören',
   sbSub: 'Aus, wenn dir Hupe und Posaune reichen',
-  music: 'Musik in der Lobby',
-  musicTable: 'Musik am Tisch',
-  musicVol: 'Musiklautstärke',
+  music: 'Lobby-Musik',
+  musicTable: 'Tischmusik',
+  volOf: (what: string) => `Lautstärke ${what}`,
 } as const;

@@ -22,16 +22,27 @@ function switchRow(act: 'sound' | 'sbtoggle', label: string, sub: string, on: bo
 }
 
 /** Regler in Prozent, für Lautstärke und Musiklautstärke */
-const rangeRow = (pref: 'volume' | 'musicVol', label: string, v: number): string =>
+const rangeRow = (pref: 'volume', label: string, v: number): string =>
   `<div class="rrow rtime"><span class="rt">${label}</span>` +
   `<input type="range" class="range" min="0" max="100" step="10" value="${v}" data-pref="${pref}" ` +
   `aria-label="${label}" aria-valuetext="${T.volumeText(v)}">` +
   `<b class="st-num tval">${v} %</b></div>`;
 
-/** Schalter für eine Vorliebe (Musik in der Lobby, Musik am Tisch), ohne Untertitel, damit der Bogen am Handy passt */
-const prefSwitch = (pref: 'music' | 'musicTable', label: string, on: boolean): string =>
-  `<label class="rrow"><span class="rl"><span class="rt">${label}</span></span>` +
-  `<input type="checkbox" class="switch" data-pref="${pref}"${on ? ' checked' : ''}></label>`;
+/**
+ * Musik in einer Zeile: Regler für die Lautstärke und Schalter, damit der Bogen am Handy ohne Scrollen passt (2.14,
+ * je ein Regler für Lobby und Tisch). Die Prozentzahl nennt nur der Vorleser.
+ */
+const musicRow = (
+  pref: 'music' | 'musicTable',
+  vol: 'musicVol' | 'tableVol',
+  label: string,
+  on: boolean,
+  v: number,
+): string =>
+  `<div class="rrow rtime"><span class="rt">${label}</span>` +
+  `<input type="range" class="range" min="0" max="100" step="10" value="${v}" data-pref="${vol}" ` +
+  `aria-label="${T.volOf(label)}" aria-valuetext="${T.volumeText(v)}">` +
+  `<input type="checkbox" class="switch" data-pref="${pref}" aria-label="${label}"${on ? ' checked' : ''}></div>`;
 
 function bodyHTML(): string {
   const p = prefs();
@@ -41,9 +52,8 @@ function bodyHTML(): string {
     rangeRow('volume', T.volume, pct(p.volume)) +
     segRow('turnTone', T.turnTone, T.turnToneSub, T.turnToneOpts, p.turnTone) +
     switchRow('sbtoggle', T.sb, T.sbSub, !App.sbOff) +
-    prefSwitch('music', T.music, p.music) +
-    prefSwitch('musicTable', T.musicTable, p.musicTable) +
-    rangeRow('musicVol', T.musicVol, pct(p.musicVol)) +
+    musicRow('music', 'musicVol', T.music, p.music, pct(p.musicVol)) +
+    musicRow('musicTable', 'tableVol', T.musicTable, p.musicTable, pct(p.tableVol)) +
     '</div>'
   );
 }
@@ -56,7 +66,7 @@ function wire(paper: HTMLElement): void {
   paper.addEventListener('input', (e) => {
     const t = e.target;
     const k = t instanceof HTMLInputElement ? t.dataset.pref : '';
-    if (!(t instanceof HTMLInputElement) || (k !== 'volume' && k !== 'musicVol')) return;
+    if (!(t instanceof HTMLInputElement) || (k !== 'volume' && k !== 'musicVol' && k !== 'tableVol')) return;
     const n = Number(t.value);
     setPref(k, n / 100);
     // setSbVolume führt auch die Musik nach (musicSync)

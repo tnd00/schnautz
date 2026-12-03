@@ -42,3 +42,7 @@
     padding-block: 4px;
   }
 }
+/* Bogen „Ton“: Die Regler beginnen bündig, egal wie lang die Beschriftung ist (Lautstärke, Lobby-Musik, Tischmusik) */
+#modal .gset.sound .rtime {
+  grid-template-columns: 7.2em minmax(0, 1fr) auto;
+}

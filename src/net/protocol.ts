@@ -126,8 +126,10 @@ export interface Prefs {
   music: boolean;
   /** Leise Musik am Tisch */
   musicTable: boolean;
-  /** Lautstärke der Musik von 0 bis 1, für Lobby und Tisch gemeinsam */
+  /** Lautstärke der Lobby-Musik von 0 bis 1 */
   musicVol: number;
+  /** Lautstärke der Tischmusik von 0 bis 1, eigener Regler (2.14) */
+  tableVol: number;
 }
 
 /** Standard je Vorliebe, für alle Sticker mit Vinyl. DEFAULT_LOOK in src/ui/look.ts liest den Wert von hier. */
@@ -147,6 +149,7 @@ export const PREFS_DEFAULT: Readonly<Prefs> = {
   music: true,
   musicTable: true,
   musicVol: 1,
+  tableVol: 0.6,
 };
 
 /** Genau einer der erlaubten Werte, sonst der Standard */
@@ -163,6 +166,7 @@ export function asPrefs(x: unknown): Prefs {
   const d = PREFS_DEFAULT;
   const vol = o.volume;
   const mv = o.musicVol;
+  const tv = o.tableVol;
   return {
     look: oneOf(o.look, ['sticker', 'legacy'], d.look),
     deck: oneOf(o.deck, ['vinyl', 'vinyl-dark', 'classic'], d.deck),
@@ -179,6 +183,7 @@ export function asPrefs(x: unknown): Prefs {
     music: boolOr(o.music, d.music),
     musicTable: boolOr(o.musicTable, d.musicTable),
     musicVol: typeof mv === 'number' && Number.isFinite(mv) ? Math.min(1, Math.max(0, mv)) : d.musicVol,
+    tableVol: typeof tv === 'number' && Number.isFinite(tv) ? Math.min(1, Math.max(0, tv)) : d.tableVol,
   };
 }
 

@@ -269,7 +269,7 @@ function musicRows(): Row[] {
     ['Geladen', m.ready.join(', ') || 'noch nichts'],
     [
       'Einstellung',
-      `Lobby ${p.music ? 'an' : 'aus'} · Tisch ${p.musicTable ? 'an' : 'aus'} · ${Math.round(p.musicVol * 100)} %`,
+      `Lobby ${p.music ? 'an' : 'aus'} · Tisch ${p.musicTable ? 'an' : 'aus'} · Lobby ${Math.round(p.musicVol * 100)} % · Tisch ${Math.round(p.tableVol * 100)} %`,
     ],
     ['Jingle-Pause', m.duck ? `noch ${(m.duck / 1000).toFixed(1)} s` : 'keine'],
   ];
