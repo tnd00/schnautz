@@ -77,14 +77,21 @@ let cur: {
 } | null = null;
 /** Nächster Stückwechsel der laufenden Playlist */
 let nextT: ReturnType<typeof setTimeout> | null = null;
-/** Bis wann ein Jingle läuft */
+/** Bis wann ein Jingle läuft (Musik still) */
 let duckUntil = 0;
-let duckT: ReturnType<typeof setTimeout> | null = null;
+/** Bis wann der eigene Countdown läuft: Musik nur leiser, damit man das Ticken hört (Wunsch des Users) */
+let dimUntil = 0;
+const DIM = 0.3;
 
 /** Welches Stück der Playlist an Stelle `pos` läuft und wie weit es darin ist */
 const where = (t: Track, pos: number): { i: number; off: number } => at(list(t).map(span), pos);
 
-function fadeOut(): void {
+/**
+ * Musik aus. Wer den Tisch verlässt, hört die Tischmusik sofort enden (Wunsch des Users), sonst blendet sie weich aus.
+ * Danach hängt die Musik fest vom Ausgang ab: Steht der Audio-Kontext gerade (Seite verdeckt), friert sonst das
+ * Ausblenden ein und die alte Musik spielt beim Weiterlaufen neben der neuen.
+ */
+function fadeOut(now = false): void {
   if (nextT) clearTimeout(nextT);
   nextT = null;
   if (!cur) return;
@@ -93,11 +100,17 @@ function fadeOut(): void {
   try {
     const t = g.context.currentTime;
     POS[track] = from + Math.max(0, t - at);
+    if (now) {
+      g.disconnect();
+      src.stop();
+      return;
+    }
     g.gain.setTargetAtTime(0, t, 0.4);
     src.stop(t + 2.5);
   } catch {
     /* Kontext schon zu */
   }
+  setTimeout(() => g.disconnect(), 2600);
 }
 
 function load(ac: AudioContext, p: Piece): Promise<AudioBuffer | null> {
@@ -173,7 +186,9 @@ function plan(ac: AudioContext): void {
 
 /** Ziel-Lautstärke jetzt: still während Jingle und Zeremonie, sonst Stück mal Musiklautstärke */
 const level = (t: Track): number =>
-  ZER.on || Date.now() < duckUntil ? 0 : VOL[t] * (t === 'table' ? prefs().tableVol : prefs().musicVol);
+  ZER.on || Date.now() < duckUntil
+    ? 0
+    : VOL[t] * (t === 'table' ? prefs().tableVol : prefs().musicVol) * (Date.now() < dimUntil ? DIM : 1);
 
 /**
  * Lobby-Musik erst ab Lobby (Tisch eröffnet oder beigetreten), am Tisch die leise, auf der Startseite keine. Dazu Ton
@@ -192,13 +207,17 @@ export function sync(): void {
         ? ''
         : 'lobby');
   want = ac && !App.muted && !document.hidden ? track : '';
-  if (!want || !ac) return fadeOut();
+  // Tisch verlassen: Tischmusik sofort aus
+  const leave = cur?.track === 'table' && want !== 'table';
+  if (!want || !ac) return fadeOut(leave);
   // Läuft schon im selben Kontext: nur die Lautstärke nachführen (Regler, Jingle vorbei, Zeremonie vorbei)
   if (cur?.track === want && cur.key === list(want).join() && cur.g.context === ac) {
-    cur.g.gain.setTargetAtTime(level(want), ac.currentTime, level(want) ? 0.8 : 0.08);
+    // Leiser werden geht schnell, lauter weich
+    const lv = level(want);
+    cur.g.gain.setTargetAtTime(lv, ac.currentTime, lv < cur.g.gain.value ? 0.08 : 0.8);
     return;
   }
-  fadeOut();
+  fadeOut(leave);
   const t = want;
   const out = master(ac);
   const { i, off } = where(t, POS[t]);
@@ -236,12 +255,14 @@ export function musicForce(t: Track | '' | null): void {
   sync();
 }
 
-/** Ein Jingle läuft `sec` Sekunden: Musik schnell aus, danach weich wieder ein. */
-export function duck(sec: number): void {
-  duckUntil = Math.max(duckUntil, Date.now() + sec * 1000 + 300);
+/** Ein Jingle läuft `sec` Sekunden: Musik schnell aus (mit `dim` nur leiser), danach weich wieder ein. */
+export function duck(sec: number, dim = false): void {
+  const until = Date.now() + sec * 1000 + 300;
+  if (dim) dimUntil = Math.max(dimUntil, until);
+  else duckUntil = Math.max(duckUntil, until);
   sync();
-  if (duckT) clearTimeout(duckT);
-  duckT = setTimeout(sync, duckUntil - Date.now() + 20);
+  // Je Ende ein eigener Nachzug, so kommt die Musik auch zurück, wenn Jingle und Countdown sich überlappen
+  setTimeout(sync, until - Date.now() + 20);
 }
 
 /** Was beim Antippen klingt: Knöpfe, Schalter, Reiter, Regler und alles mit einer Aktion, keine Textfelder */

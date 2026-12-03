@@ -104,8 +104,8 @@ if (typeof document !== 'undefined') {
   addEventListener('focus', revive);
 }
 
-/** Musik für `sec` Sekunden stumm (Jingle, eigener Countdown), danach weich wieder ein */
-export const musicDuck = (sec: number): void => void import('./music').then((m) => m.duck(sec), NOOP);
+/** Musik für `sec` Sekunden stumm (Jingle) oder mit `dim` nur leiser (eigener Countdown), danach weich wieder ein */
+export const musicDuck = (sec: number, dim = false): void => void import('./music').then((m) => m.duck(sec, dim), NOOP);
 /** Musik nach Ansicht, Ton und Vorliebe: entscheidet und spielt src/ui/music.ts (lädt nach, die Stücke erst bei Bedarf) */
 export const musicSync = (): void => void import('./music').then((m) => m.sync(), NOOP);
 

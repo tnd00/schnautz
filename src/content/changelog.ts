@@ -35,6 +35,8 @@ export const CHANGELOG: readonly Release[] = [
         items: [
           'Fast alle Klänge sind neu aufgenommen, auch Uhr, Zeitlupe, Zeit um und das Soundboard.',
           'Die Revanche-Fanfare ist kürzer und passt zur Ansage.',
+          'In den letzten Sekunden deiner Uhr wird die Musik nur leiser, statt ganz zu verstummen. Das Ticken hörst du trotzdem.',
+          'Wer den Tisch verlässt, hört die Tischmusik sofort enden. Vorher lief sie in der Lobby manchmal weiter.',
           'Bei Cabo ist die Zeile unter einer angesehenen Karte in der Mitte im dunklen Design wieder lesbar.',
         ],
       },

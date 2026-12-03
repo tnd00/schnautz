@@ -115,9 +115,9 @@ function tick(): void {
     if (s !== CLK.tickS) {
       if (s === TICK_S) say(SAY_TEXT.clock5, 'turn');
       CLK.tickS = s;
-      // Lauter als früher und die Musik schweigt im eigenen Countdown, sonst geht das Ticken unter
+      // Lauter als früher und die Musik wird im eigenen Countdown leiser, sonst geht das Ticken unter
       sfx('tick', 1.6);
-      musicDuck(1.2);
+      musicDuck(1.2, true);
     }
   } else CLK.tickS = 0;
   document.querySelectorAll<HTMLElement>('.clk').forEach((c) => {
