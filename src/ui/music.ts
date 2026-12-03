@@ -34,8 +34,8 @@ const list = (t: Track): Piece[] => (t === 'lobby' ? ['lobbyA', 'lobbyC'] : [App
 const REPEAT = 3;
 /** Beim Wechsel blenden die Stücke über zwei Takte (105 BPM) ineinander, taktgenau */
 const XF = (2 * 240) / 105;
-/** Unter den Klängen, am Tisch leiser (eigener Regler tableVol, Standard 60 % davon), damit Sprüche und Tipps durchkommen */
-const VOL: Record<Track, number> = { lobby: 0.35, table: 0.25 };
+/** Unter den Klängen, am Tisch leiser (eigener Regler tableVol, Standard 60 % davon), damit Sprüche und Tipps durchkommen. 2.14: beide halbiert (User) */
+const VOL: Record<Track, number> = { lobby: 0.175, table: 0.125 };
 /**
  * Die Dateien tragen je 0,5 s echte Musik vor und nach der Schleife, wiederholt wird nur [PRE, PRE + LEN). So stören
  * Polster und Stille des MP3-Kodierers an den Dateienden nicht. LEN sind ganze Phrasen (loopfind2.py beim Schneiden).
