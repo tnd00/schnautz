@@ -385,7 +385,8 @@ function begin(v: View): boolean {
   // Wurfleiste und Reaktionsfenster zu (ziehen.md 5.6), am Handy verhindert tableBusy() den Start ohnehin
   closePick();
   document.body.classList.remove('emoopen');
-  CAR.hold = Infinity;
+  // Höchstens 20 s: Bleibt die Freigabe in finish aus (Abbruch), folgt das Karussell danach wieder der Person am Zug
+  CAR.hold = Date.now() + 20_000;
   const g = document.createElement('div');
   g.className = 'tb-ghost';
   g.setAttribute('aria-hidden', 'true');

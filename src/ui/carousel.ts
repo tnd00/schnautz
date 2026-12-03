@@ -22,6 +22,8 @@ export const CAR = {
   /** Für wen zuletzt automatisch zentriert wurde */
   actor: null as string | null,
   n: 0,
+  /** Zahl der Gegner; nur wenn sie sich ändert, beginnt das Karussell von vorn (die Kachel „Du“ kommt und geht) */
+  opps: 0,
   step: 1,
   drag: null as { x: number; off: number; moved: boolean; id: number } | null,
   wheelT: 0,
@@ -151,22 +153,25 @@ export function layoutOpps(v: View): void {
   const n = boxesOf(el).length;
   // In der Tauschrunde am Handy stehen alle als Kacheln da, wenn sie groß genug werden (layoutSwapOpps). Die eigene
   // Kachel zählt dafür nicht mit
-  const on = el.querySelectorAll(':scope > .opp').length > visible() && !el.dataset.grid;
+  const opps = el.querySelectorAll(':scope > .opp').length;
+  const on = opps > visible() && !el.dataset.grid;
   if (!on) {
     clear(el);
     CAR.n = n;
+    CAR.opps = opps;
     return;
   }
   el.classList.add('car');
-  if (CAR.n !== n) {
+  if (CAR.opps !== opps) {
     CAR.shown = 0;
     CAR.actor = null;
   }
   CAR.n = n;
+  CAR.opps = opps;
   const actor = actorFor(v);
   let target = CAR.shown;
-  // Bei jedem Zugwechsel zur Person am Zug. Bin ich selbst dran (dann steht „Du“ gleich neben der Mitte, wo eben die
-  // Person vor mir stand) oder wische gerade, bleibt es stehen
+  // Bei jedem Zugwechsel zur Person am Zug. Bin ich selbst dran (die Kachel „Du“ ist dann weg, der Kreis schließt sich)
+  // oder wische gerade, bleibt es stehen
   if (actor !== CAR.actor && !CAR.drag && !CAR.wheeling && Date.now() >= CAR.hold) {
     CAR.actor = actor;
     const to = toward(el, actor);
@@ -211,13 +216,14 @@ export function offscreen(box: Element): boolean {
   return (box as HTMLElement).style.visibility === 'hidden' || cx < o.left || cx > o.right;
 }
 
-/** Dreht eine Kachel in die Mitte und hält sie dort, bis carouselRelease. Gibt zurück, wie lange das Drehen dauert. */
+/** Dreht eine Kachel in die Mitte und hält sie dort, bis carouselRelease (höchstens 10 s). Gibt zurück, wie lange das Drehen dauert. */
 export function carouselShow(pid: string): number {
   const el = $('#opps');
   if (!el.classList.contains('car')) return 0;
   const box = boxesOf(el).find((b) => b.dataset.pid === pid);
   if (!box || !offscreen(box)) return 0;
-  CAR.hold = Infinity;
+  // Höchstens 10 s, falls die Freigabe ausbleibt; sonst folgt das Karussell nie wieder der Person am Zug
+  CAR.hold = Date.now() + 10_000;
   snap(el, toward(el, pid));
   return SLIDE_MS;
 }

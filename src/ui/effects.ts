@@ -97,7 +97,8 @@ export function effects(prev: View, v: View, seqd = false): void {
   }
   const was = myMoveNow(prev) && !prev.sh?.win?.lock;
   if (myMoveNow(v) && !v.sh?.win?.lock && !was) {
-    sfx('turn');
+    // Bei Durak ist man sehr oft dran: dort ein leiser, kurzer Blasen-Ton statt der Marimba (User 03.12.2026)
+    sfx(v.game === 'durak' ? 'turnsoft' : 'turn');
     haptic('big');
   }
   updateTitle();

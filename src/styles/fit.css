@@ -818,9 +818,6 @@ body.ingame .toast {
 .oppme b {
   font-size: 16px;
 }
-.oppme[data-st='turn'] {
-  border: 2px solid var(--tb-accent);
-}
 
 @media (max-width: 960px) {
   /* Im Karussell sind die Gegner schmaler: Namenszeile kompakter, damit kurze Namen ganz passen */

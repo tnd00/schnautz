@@ -63,7 +63,8 @@ export type SampleName =
   | 'tomato'
   | 'transfer'
   | 'trump'
-  | 'turn';
+  | 'turn'
+  | 'turnsoft';
 
 /** Klänge, die oft hintereinander kommen, bekommen leicht wechselnde Tonhöhe, damit sie nicht maschinell wirken */
 const JITTER: ReadonlySet<SampleName> = new Set(['card', 'deal', 'take']);

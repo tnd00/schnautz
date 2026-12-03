@@ -59,6 +59,7 @@ import tomato from '../assets/sfx/tomato.mp3';
 import transfer from '../assets/sfx/transfer.mp3';
 import trump from '../assets/sfx/trump.mp3';
 import turn from '../assets/sfx/turn.mp3';
+import turnsoft from '../assets/sfx/turnsoft.mp3';
 import type { SampleName } from './samples';
 
 export const URLS: Readonly<Record<SampleName, string>> = {
@@ -122,6 +123,7 @@ export const URLS: Readonly<Record<SampleName, string>> = {
   transfer,
   trump,
   turn,
+  turnsoft,
 };
 
 /** Lautstärke je Aufnahme, damit alle ungefähr gleich laut wirken */
@@ -188,4 +190,5 @@ export const GAIN: Readonly<Record<SampleName, number>> = {
   transfer: 0.6,
   trump: 0.6,
   turn: 0.35,
+  turnsoft: 0.25,
 };

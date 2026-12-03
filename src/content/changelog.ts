@@ -40,6 +40,8 @@ export const CHANGELOG: readonly Release[] = [
           'Wer den Tisch verlässt, hört die Tischmusik sofort enden. Vorher lief sie in der Lobby manchmal weiter.',
           'Bei Cabo ist die Zeile unter einer angesehenen Karte in der Mitte im dunklen Design wieder lesbar.',
           'Bei Cabo steht „offen“ jetzt oben an der Karte, die Punktzahl unten. Vorher lagen beide übereinander.',
+          'Bei Durak bist du oft dran, deshalb klingt dort ein leiser, kurzer Ton statt der Marimba.',
+          'Ab vier Gegnern verschwindet die Kachel „Du“ oben, wenn du dran bist und am Ende, wenn gezählt wird. Die Gegnerleiste holt wieder zuverlässig die Person am Zug in die Mitte.',
         ],
       },
     ],
