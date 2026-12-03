@@ -68,6 +68,8 @@ let cur: {
   track: Track;
   /** Stücke der Playlist, am Tisch hängt es am Spiel */
   key: string;
+  /** Zuletzt angesteuerte Lautstärke (gain.value liest während einer Rampe je nach Browser einen alten Wert) */
+  lv: number;
   src: AudioBufferSourceNode;
   /** Eigene Lautstärke der Quelle fürs Überblenden, g ist die der ganzen Musik */
   sg: GainNode;
@@ -214,7 +216,8 @@ export function sync(): void {
   if (cur?.track === want && cur.key === list(want).join() && cur.g.context === ac) {
     // Leiser werden geht schnell, lauter weich
     const lv = level(want);
-    cur.g.gain.setTargetAtTime(lv, ac.currentTime, lv < cur.g.gain.value ? 0.08 : 0.8);
+    cur.g.gain.setTargetAtTime(lv, ac.currentTime, lv < cur.lv ? 0.08 : 0.8);
+    cur.lv = lv;
     return;
   }
   fadeOut(leave);
@@ -227,9 +230,18 @@ export function sync(): void {
     const g = ac.createGain();
     g.gain.value = 0;
     // Weich einblenden, rund drei Sekunden
-    g.gain.setTargetAtTime(level(t), ac.currentTime, 1);
+    const lv = level(t);
+    g.gain.setTargetAtTime(lv, ac.currentTime, 1);
     g.connect(out);
-    cur = { track: t, key: list(t).join(), ...source(ac, b, piece, g, 0, off), g, at: ac.currentTime, from: POS[t] };
+    cur = {
+      track: t,
+      key: list(t).join(),
+      lv,
+      ...source(ac, b, piece, g, 0, off),
+      g,
+      at: ac.currentTime,
+      from: POS[t],
+    };
     plan(ac);
   });
 }

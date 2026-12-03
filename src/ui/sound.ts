@@ -317,7 +317,7 @@ export const sfxCount = (): number => LAST;
 
 export function sfx(name: SoundName, vol = 1): () => void {
   const ac = audio();
-  if (App.muted || !ac || (name === 'turn' && !turnToneNow())) return NOOP;
+  if (App.muted || !ac || ((name === 'turn' || name === 'turnsoft') && !turnToneNow())) return NOOP;
   LAST++;
   try {
     const gen = SFX[name as keyof typeof SFX] as Sfx | undefined;
