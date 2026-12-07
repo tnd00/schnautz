@@ -49,6 +49,8 @@ export function updatesHTML(): string {
       // Fünf schnelle Tipps hier öffnen das versteckte Dev-Menü (src/ui/events.ts)
       `<p class="relfoot" data-act="devtap">Version ${esc(APP_VERSION)}${BUILD ? ` · Build ${esc(BUILD)}` : ''}</p>` +
       // Namensnennung für die Klänge aus dem ElevenLabs-Gratisplan (src/assets/sfx/QUELLEN.md)
-      '<p class="relfoot">Klänge von ElevenLabs, freesound.org und Kenney</p>',
+      '<p class="relfoot">Klänge von ElevenLabs, freesound.org und Kenney</p>' +
+      // Eigene Seite (public/datenschutz.html), damit der App Store eine feste Adresse hat
+      '<p class="relfoot"><a href="./datenschutz.html" target="_blank" rel="noopener">Datenschutz</a></p>',
   });
 }

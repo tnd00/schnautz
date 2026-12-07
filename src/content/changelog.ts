@@ -15,6 +15,10 @@ export const CHANGELOG: readonly Release[] = [
     title: 'Schneller zurück am Tisch',
     groups: [
       {
+        h: 'Neu',
+        items: ['Ganz unten unter Updates steht jetzt, welche Daten Schnautz speichert und wofür.'],
+      },
+      {
         h: 'Besser',
         items: [
           'War der Gastgeber kurz weg, etwa in einer anderen App, findet dein Gerät den Tisch danach schneller wieder.',
