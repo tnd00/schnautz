@@ -10,6 +10,19 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    v: '2.15.0',
+    date: '2026-12-07',
+    title: 'Schneller zurück am Tisch',
+    groups: [
+      {
+        h: 'Besser',
+        items: [
+          'War der Gastgeber kurz weg, etwa in einer anderen App, findet dein Gerät den Tisch danach schneller wieder.',
+        ],
+      },
+    ],
+  },
+  {
     v: '2.14.0',
     date: '2026-12-03',
     title: 'Jede Aktion klingt',
