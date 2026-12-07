@@ -31,7 +31,7 @@ export default defineConfig(
     },
   },
   {
-    files: ['tests/**', '*.config.ts', '*.config.js'],
+    files: ['tests/**', 'app/*.mjs', '*.config.ts', '*.config.js'],
     languageOptions: { globals: { ...globals.node } },
   },
   prettier,

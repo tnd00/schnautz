@@ -13,6 +13,7 @@ import { sfx } from './sound';
 import { SS } from './storage';
 import { dlog } from './devlog';
 import { tableBusy } from './table/index';
+import { isApp, WEB_URL } from './native';
 import { dkWaiting } from '../game/durak';
 import type { View } from '../game/types';
 
@@ -144,12 +145,27 @@ export function initBackMark(): void {
   });
 }
 
-/** Neu laden und danach an den Tisch zurück, als hätte man „Fortsetzen“ getippt. */
+/** Woher die App neue Stände holt. Zum Testen beim Bauen per VITE_UPDATE_BASE auf einen Server am Mac stellbar. */
+const APP_BASE: string = import.meta.env.VITE_UPDATE_BASE || WEB_URL;
+
+/**
+ * Neu laden und danach an den Tisch zurück, als hätte man „Fortsetzen“ getippt. Die App lädt dafür erst den neuen Stand,
+ * denn ihr eingebauter ändert sich durch Neuladen nicht. Scheitert das, bleibt der Hinweis mit Knopf für einen neuen
+ * Versuch, statt denselben Stand endlos neu zu laden.
+ */
 export function reloadApp(): void {
   const m: BackMark | null = App.role ? { role: App.role, code: App.code, name: App.name, why: 'update' } : backAfter;
   if (m) SS.set(MARK, m);
   reloading = true;
-  location.reload();
+  if (!isApp()) return location.reload();
+  void import('../native/updater')
+    .then((u) => u.applyAppUpdate(APP_BASE))
+    .catch(() => false)
+    .then((ok) => {
+      if (ok) return;
+      reloading = false;
+      showUpdate(updateText(), true);
+    });
 }
 
 /** Nach einer Rückkehr ohne Tippen kommt am Tisch einmal kurz „Zurück an deinem Tisch.“ */
@@ -248,7 +264,7 @@ export function reloadSoon(target: string, back?: { code: string; name: string }
 async function check(force = false): Promise<boolean> {
   if (!BUILD || (!force && (shown || document.hidden))) return false;
   try {
-    const r = await fetch(`./version.json?t=${Date.now()}`, { cache: 'no-store' });
+    const r = await fetch(`${isApp() ? APP_BASE : './'}version.json?t=${Date.now()}`, { cache: 'no-store' });
     if (!r.ok) return false;
     const j = (await r.json()) as { build?: unknown };
     if (typeof j.build === 'string' && j.build !== BUILD) {
@@ -263,6 +279,7 @@ async function check(force = false): Promise<boolean> {
 }
 
 export function initUpdateCheck(): void {
+  if (isApp()) void import('../native/updater').then((u) => u.ready());
   setInterval(() => void check(), CHECK_MS);
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) void check();

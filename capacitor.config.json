@@ -3,6 +3,15 @@
   "appName": "Schnautz",
   "webDir": "dist",
   "backgroundColor": "#6f6cf0",
-  "ios": { "path": "app/ios" },
-  "plugins": { "CapacitorUpdater": { "autoUpdate": false } }
+  "ios": {
+    "path": "app/ios"
+  },
+  "plugins": {
+    "CapacitorUpdater": {
+      "autoUpdate": false,
+      "statsUrl": "",
+      "updateUrl": "",
+      "channelUrl": ""
+    }
+  }
 }

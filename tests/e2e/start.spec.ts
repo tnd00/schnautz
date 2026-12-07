@@ -252,3 +252,15 @@ test('Bildschirm bleibt an: beim Gastgeber ab der Lobby, frei nach dem Verlassen
   await expect.poll(wl).toBe('req,rel');
   expect(errors.list).toEqual([]);
 });
+
+test('Im Browser lädt nichts aus der App: kein Stück für Vibration oder Nachladen', async ({ browser }) => {
+  const ctx = await phone(browser);
+  const page = await ctx.newPage();
+  const native: string[] = [];
+  page.on('request', (r) => {
+    if (/\/(haptics|updater|web)-[^/]*\.js/.test(r.url())) native.push(r.url());
+  });
+  await hostTable(page, 'Anton');
+  await expect(page.locator('#scr-lobby')).toBeVisible();
+  expect(native).toEqual([]);
+});
