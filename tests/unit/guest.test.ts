@@ -4,6 +4,7 @@ import { addPlayer, newState } from '../../src/game/state';
 import { isReject } from '../../src/game/reject';
 import { msgOf } from './helpers';
 import {
+  connectTimeout,
   EXPIRE_WAIT_MS,
   JOIN_GIVEUP_MS,
   keepsInvite,
@@ -113,6 +114,16 @@ describe('Suche nach dem Tisch, zurück an den eigenen Platz', () => {
   it('zeigt keinen WLAN-Rat nach der kurzen Frist', () => {
     expect(searchStep(back(), T0 + JOIN_GIVEUP_MS).t).toBe('wait');
     expect(searchStep(back({ signal: false }), T0 + JOIN_GIVEUP_MS).t).toBe('wait');
+  });
+});
+
+describe('Frist für einen Verbindungsversuch', () => {
+  it('lässt dem ersten Beitritt Zeit für langsame TURN-Wege', () => {
+    expect(connectTimeout(false)).toBe(15000);
+  });
+
+  it('gibt nach einer Pause schneller auf, damit der zurückgekehrte Gastgeber bald gefunden wird', () => {
+    expect(connectTimeout(true)).toBe(6000);
   });
 });
 

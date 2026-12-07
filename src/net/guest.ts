@@ -31,6 +31,14 @@ import { dlog } from '../ui/devlog';
 
 const RETRY_MS = 2500;
 const CONNECT_TIMEOUT_MS = 15000;
+/**
+ * Schon einmal verbunden: Ist der Gastgeber weg (App im Hintergrund), hängt jeder Versuch bis zur Frist. Kürzer, damit
+ * der Gast den zurückgekehrten Gastgeber bald findet, statt einen alten Versuch abzuwarten.
+ */
+const RECONNECT_TIMEOUT_MS = 6000;
+
+/** Frist eines Verbindungsversuchs. ever: Der Gast war an diesem Tisch schon einmal verbunden. */
+export const connectTimeout = (ever: boolean): number => (ever ? RECONNECT_TIMEOUT_MS : CONNECT_TIMEOUT_MS);
 const HEARTBEAT_MS = 4000;
 const HOST_TIMEOUT_MS = 16000;
 
@@ -408,7 +416,7 @@ function guestConnect(): void {
     G.notFound = 0;
     if (!G.ever && !G.stopped && !G.oldAt) waitSlow();
     guestRetry();
-  }, CONNECT_TIMEOUT_MS);
+  }, connectTimeout(G.ever));
   conn.on('open', () => {
     if (G.conn !== conn) return;
     clearConnTo();
