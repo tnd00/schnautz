@@ -12,6 +12,7 @@ import { prefs } from './prefs';
 import { GAME_NAME } from '../game/games';
 import { deviations } from './render/gamesettings';
 import { musicSync } from './sound';
+import { inviteUrl, isApp } from './native';
 
 export type Screen = 'start' | 'wait' | 'lobby' | 'game';
 
@@ -94,7 +95,7 @@ export function setWait(text: string, sub = ''): void {
   $('#wait-sub').textContent = sub;
 }
 
-export const shareLink = (): string => `${location.href.split('#')[0]}#${App.code}`;
+export const shareLink = (): string => inviteUrl(App.code, location.href, isApp());
 
 export function copyLink(): void {
   const link = shareLink();

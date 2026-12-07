@@ -52,6 +52,7 @@ import {
   TAB,
   type Claim,
 } from './tablock';
+import { isApp } from '../ui/native';
 
 const HEARTBEAT_MS = 5000;
 const GUEST_TIMEOUT_MS = 16000;
@@ -635,7 +636,8 @@ function logStats(tisch: boolean): void {
   // Der Tisch selbst verschiebt den Wasserstand nicht, ein Start gegen die KI im selben Zug kommt danach
   const fresh = tisch ? [] : st.log.filter((e) => e.n > H.statN);
   if (!tisch) H.statN = st.n;
-  if (typeof location === 'undefined' || location.hostname !== 'tnd00.github.io') return;
+  // Die App zählt wie die Live-Seite, sie hat keine eigene Webadresse
+  if (typeof location === 'undefined' || (location.hostname !== 'tnd00.github.io' && !isApp())) return;
   if (!tisch && !fresh.some((e) => STAT_KINDS.has(e.k))) return;
   const snap = structuredClone({ st, fresh });
   const code = App.code;
