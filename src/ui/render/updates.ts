@@ -5,6 +5,7 @@ import { APP_VERSION } from '../../content/version';
 import { esc } from '../dom';
 import { sheetHTML } from '../dialog';
 import { BUILD } from '../update';
+import { isApp, privacyUrl } from '../native';
 
 const DATE = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'long', year: 'numeric' });
 
@@ -51,6 +52,6 @@ export function updatesHTML(): string {
       // Namensnennung für die Klänge aus dem ElevenLabs-Gratisplan (src/assets/sfx/QUELLEN.md)
       '<p class="relfoot">Klänge von ElevenLabs, freesound.org und Kenney</p>' +
       // Eigene Seite (public/datenschutz.html), damit der App Store eine feste Adresse hat
-      '<p class="relfoot"><a href="./datenschutz.html" target="_blank" rel="noopener">Datenschutz</a></p>',
+      `<p class="relfoot"><a href="${privacyUrl(isApp())}" target="_blank" rel="noopener">Datenschutz</a></p>`,
   });
 }

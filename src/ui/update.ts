@@ -13,7 +13,7 @@ import { sfx } from './sound';
 import { SS } from './storage';
 import { dlog } from './devlog';
 import { tableBusy } from './table/index';
-import { isApp, WEB_URL } from './native';
+import { isApp, isNewerBuild, WEB_URL } from './native';
 import { dkWaiting } from '../game/durak';
 import type { View } from '../game/types';
 
@@ -158,15 +158,21 @@ export function reloadApp(): void {
   if (m) SS.set(MARK, m);
   reloading = true;
   if (!isApp()) return location.reload();
-  void import('../native/updater')
-    .then((u) => u.applyAppUpdate(APP_BASE))
+  void prepareApp()
+    .then((id) => (id ? import('../native/updater').then((u) => u.switchTo(id)) : false))
     .catch(() => false)
     .then((ok) => {
       if (ok) return;
+      appNext = null;
       reloading = false;
       showUpdate(updateText(), true);
     });
 }
+
+/** Download des neuen Stands in der App, einmal je Anlauf. Beginnt schon beim Erkennen, damit das Umschalten kurz ist. */
+let appNext: Promise<string | null> | null = null;
+const prepareApp = (): Promise<string | null> =>
+  (appNext ??= import('../native/updater').then((u) => u.fetchAppUpdate(APP_BASE, BUILD)).catch(() => null));
 
 /** Nach einer Rückkehr ohne Tippen kommt am Tisch einmal kurz „Zurück an deinem Tisch.“ */
 let backHint = false;
@@ -241,6 +247,7 @@ const busy = (): boolean => tableBusy() || !!$opt('#modal')?.firstElementChild;
 export function reloadSoon(target: string, back?: { code: string; name: string }): void {
   if (back) backAfter = { role: 'guest', code: back.code, name: back.name, why: 'update' };
   if (soon) return;
+  if (isApp()) void prepareApp();
   if (SS.get<string>(TARGET, '') === target) {
     // Schon einmal dafür neu geladen und doch nicht angekommen: nur der Hinweis mit Knopf
     dlog('net', `Neuladen für ${target} brachte keinen neuen Stand, nur Hinweis`);
@@ -255,6 +262,8 @@ export function reloadSoon(target: string, back?: { code: string; name: string }
     const dt = Date.now() - t0;
     if (dt < SOON_MIN_MS || (App.view && myTurn(App.view)) || (dt < SOON_MAX_MS && busy())) return;
     if (soon) clearInterval(soon);
+    // Frei für den nächsten Anlauf: In der App kann das Umschalten scheitern, dann muss ein neues reloadSoon greifen
+    soon = null;
     SS.set(TARGET, target);
     reloadApp();
   }, 500);
@@ -267,7 +276,8 @@ async function check(force = false): Promise<boolean> {
     const r = await fetch(`${isApp() ? APP_BASE : './'}version.json?t=${Date.now()}`, { cache: 'no-store' });
     if (!r.ok) return false;
     const j = (await r.json()) as { build?: unknown };
-    if (typeof j.build === 'string' && j.build !== BUILD) {
+    // Die App lädt nur nach vorn, ihr eingebauter Stand ist oft neuer als die Webseite
+    if (typeof j.build === 'string' && (isApp() ? isNewerBuild(j.build, BUILD) : j.build !== BUILD)) {
       dlog('net', `Neue Version auf dem Server: ${j.build}`);
       reloadSoon(j.build);
       return true;

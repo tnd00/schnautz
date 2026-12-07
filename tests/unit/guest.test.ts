@@ -119,11 +119,17 @@ describe('Suche nach dem Tisch, zurück an den eigenen Platz', () => {
 
 describe('Frist für einen Verbindungsversuch', () => {
   it('lässt dem ersten Beitritt Zeit für langsame TURN-Wege', () => {
-    expect(connectTimeout(false)).toBe(15000);
+    expect(connectTimeout(false, 0)).toBe(15000);
   });
 
   it('gibt nach einer Pause schneller auf, damit der zurückgekehrte Gastgeber bald gefunden wird', () => {
-    expect(connectTimeout(true)).toBe(6000);
+    expect(connectTimeout(true, 0)).toBe(6000);
+    expect(connectTimeout(true, 1)).toBe(6000);
+  });
+
+  it('lässt nach zwei kurzen Fehlversuchen wieder die volle Zeit, damit langsame Wege im Mobilnetz nicht verhungern', () => {
+    expect(connectTimeout(true, 2)).toBe(15000);
+    expect(connectTimeout(true, 3)).toBe(6000);
   });
 });
 

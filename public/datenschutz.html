@@ -115,7 +115,8 @@
         <li>ein STUN-Server von Google (stun.l.google.com), der deinem Gerät seine öffentliche Adresse nennt,</li>
         <li>
           ein TURN-Server von Cloudflare, falls keine direkte Verbindung klappt. Dann läuft der verschlüsselte Verkehr
-          über ihn, ohne dass Cloudflare ihn lesen kann.
+          über ihn, ohne dass Cloudflare ihn lesen kann. Die kurzlebigen Zugangsdaten dafür holt jedes Gerät beim Start
+          bei einem kleinen Dienst, der ebenfalls bei Cloudflare läuft.
         </li>
       </ul>
 
@@ -137,8 +138,9 @@
       <h2>Webseite und App</h2>
       <p>
         Webseite und Updates der App liegen bei GitHub Pages. GitHub sieht beim Abruf deine IP-Adresse. Die App lädt
-        neue Stände von dort, prüft sie über eine Prüfsumme und schickt dabei nichts über dich. Schriften und Klänge
-        liegen bei Schnautz selbst, es werden keine fremden Schriftdienste abgefragt.
+        neue Stände von dort und prüft sie über eine Prüfsumme. Für die Updates legt die App eine zufällige Kennung an,
+        die dein Gerät nicht verlässt. Schriften und Klänge liegen bei Schnautz selbst, es werden keine fremden
+        Schriftdienste abgefragt.
       </p>
       <p>
         GitHub, Cloudflare, Google und PeerJS können Daten auch in den USA verarbeiten. Für GitHub, Cloudflare und

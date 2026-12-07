@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { inviteUrl, isApp, WEB_URL } from '../../src/ui/native';
+import { inviteUrl, isApp, isNewerBuild, privacyUrl, WEB_URL } from '../../src/ui/native';
 
 describe('App oder Browser', () => {
   afterEach(() => {
@@ -33,5 +33,31 @@ describe('Einladungslink', () => {
     expect(inviteUrl('AB12C', 'https://tnd00.github.io/schnautz/?a=1#OLD', false)).toBe(
       'https://tnd00.github.io/schnautz/?a=1#AB12C',
     );
+  });
+});
+
+describe('Neuerer Stand', () => {
+  it('nimmt eine höhere Version als neuer', () => {
+    expect(isNewerBuild('2.15.1-a', '2.15.0-zz')).toBe(true);
+    expect(isNewerBuild('2.14.0-zz', '2.15.0-a')).toBe(false);
+  });
+
+  it('vergleicht bei gleicher Version den Zeitstempel im Build', () => {
+    expect(isNewerBuild('2.15.0-mxclr9ug', '2.15.0-mxclkaxi')).toBe(true);
+    expect(isNewerBuild('2.15.0-mxclkaxi', '2.15.0-mxclr9ug')).toBe(false);
+    expect(isNewerBuild('2.15.0-mxclkaxi', '2.15.0-mxclkaxi')).toBe(false);
+  });
+
+  it('lässt kaputte Angaben nie als neuer durch', () => {
+    expect(isNewerBuild('quatsch', '2.15.0-a')).toBe(false);
+    expect(isNewerBuild('2.15.0-a', '')).toBe(false);
+    expect(isNewerBuild('', '2.15.0-a')).toBe(false);
+  });
+});
+
+describe('Datenschutz-Link', () => {
+  it('zeigt in der App auf die Webseite, weil capacitor:// außerhalb nichts öffnet', () => {
+    expect(privacyUrl(true)).toBe('https://tnd00.github.io/schnautz/datenschutz.html');
+    expect(privacyUrl(false)).toBe('./datenschutz.html');
   });
 });

@@ -37,8 +37,12 @@ const CONNECT_TIMEOUT_MS = 15000;
  */
 const RECONNECT_TIMEOUT_MS = 6000;
 
-/** Frist eines Verbindungsversuchs. ever: Der Gast war an diesem Tisch schon einmal verbunden. */
-export const connectTimeout = (ever: boolean): number => (ever ? RECONNECT_TIMEOUT_MS : CONNECT_TIMEOUT_MS);
+/**
+ * Frist eines Verbindungsversuchs. ever: Der Gast war an diesem Tisch schon einmal verbunden. fails: Fehlversuche in
+ * Folge. Jeder dritte bekommt wieder die volle Zeit, damit ein langsamer Weg über TURN im Mobilnetz nicht verhungert.
+ */
+export const connectTimeout = (ever: boolean, fails: number): number =>
+  ever && fails % 3 !== 2 ? RECONNECT_TIMEOUT_MS : CONNECT_TIMEOUT_MS;
 const HEARTBEAT_MS = 4000;
 const HOST_TIMEOUT_MS = 16000;
 
@@ -403,20 +407,23 @@ function guestConnect(): void {
   G.pending = true;
   G.tryAt = Date.now();
   clearConnTo();
-  G.connTo = setTimeout(() => {
-    // Nur den eigenen Versuch abräumen, nie einen neueren
-    if (G.conn !== conn) return;
-    G.connTo = null;
-    G.pending = false;
-    if (conn.open) return;
-    G.conn = null;
-    safeClose(conn);
-    G.fails++;
-    // Zeitgrenze ohne „gibt es nicht“: Den Tisch gibt es, die direkte Verbindung hakt. Die letzte Auskunft zählt.
-    G.notFound = 0;
-    if (!G.ever && !G.stopped && !G.oldAt) waitSlow();
-    guestRetry();
-  }, connectTimeout(G.ever));
+  G.connTo = setTimeout(
+    () => {
+      // Nur den eigenen Versuch abräumen, nie einen neueren
+      if (G.conn !== conn) return;
+      G.connTo = null;
+      G.pending = false;
+      if (conn.open) return;
+      G.conn = null;
+      safeClose(conn);
+      G.fails++;
+      // Zeitgrenze ohne „gibt es nicht“: Den Tisch gibt es, die direkte Verbindung hakt. Die letzte Auskunft zählt.
+      G.notFound = 0;
+      if (!G.ever && !G.stopped && !G.oldAt) waitSlow();
+      guestRetry();
+    },
+    connectTimeout(G.ever, G.fails),
+  );
   conn.on('open', () => {
     if (G.conn !== conn) return;
     clearConnTo();
