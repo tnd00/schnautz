@@ -12,3 +12,6 @@ skills-lock.json
 # Arbeitsstände der Design-Skill (Entwürfe, Fragen, Belege), unverändert ablegen
 .impeccable
 .superpowers
+
+# iOS-Projekt der App (Capacitor erzeugt es, Xcode pflegt es)
+app/ios

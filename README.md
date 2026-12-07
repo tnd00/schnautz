@@ -79,6 +79,16 @@ Jeder Push auf `main` baut die Seite über GitHub Actions und veröffentlicht si
 
 In den Repository-Einstellungen muss unter Pages als Quelle „GitHub Actions“ ausgewählt sein.
 
+## App für iOS
+
+Die App ist dieselbe Seite in einer Capacitor-Hülle (`capacitor.config.json`, Projekt in `app/ios`). Native Teile wie die Vibration liegen in `src/native` und laden nur in der App nach (`isApp()` in `src/ui/native.ts`), die Webseite bleibt davon unberührt.
+
+- `npm run app:ios` baut die Seite und kopiert sie ins iOS-Projekt.
+- Danach `app/ios/App/App.xcodeproj` in Xcode öffnen, unter Signing & Capabilities das eigene Team wählen und mit ▶ aufs angeschlossene iPhone spielen.
+- Ohne Xcode-Fenster geht es mit `xcodebuild -project app/ios/App/App.xcodeproj -scheme App -destination 'id=<Gerät>' -allowProvisioningUpdates build` und `xcrun devicectl device install app`.
+
+Den Projektnamen `App` nicht ändern, sonst findet `cap sync` das Projekt nicht mehr.
+
 ## Spielregeln
 
 Die Regeln aller Spiele öffnen auf der Startseite die Spiel-Sticker, ab der Lobby das Buch-Symbol oben rechts. Bei Shithead lässt sich in der Lobby einstellen, welche Sonderkarten gelten, bei Durak das Weiterschieben und bei Cabo Zielpunkte und Schnappen. Durak folgt den Regeln von [Pagat](https://pagat.com/beating/podkidnoy_durak.html) (Podkidnoy) mit 36 Karten bis sechs und 52 Karten ab sieben Leuten. Cabo folgt der zweiten Ausgabe von 2019, umgerechnet auf normale Karten: Ass 1, Bube 11, Dame 12, schwarzer König 13, roter König 0.
