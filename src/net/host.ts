@@ -636,8 +636,9 @@ function logStats(tisch: boolean): void {
   // Der Tisch selbst verschiebt den Wasserstand nicht, ein Start gegen die KI im selben Zug kommt danach
   const fresh = tisch ? [] : st.log.filter((e) => e.n > H.statN);
   if (!tisch) H.statN = st.n;
-  // Die App zählt wie die Live-Seite, sie hat keine eigene Webadresse
+  // Die App zählt wie die Live-Seite, sie hat keine eigene Webadresse. Testbuilds mit eigener Update-Adresse nie
   if (typeof location === 'undefined' || (location.hostname !== 'tnd00.github.io' && !isApp())) return;
+  if (import.meta.env.VITE_UPDATE_BASE) return;
   if (!tisch && !fresh.some((e) => STAT_KINDS.has(e.k))) return;
   const snap = structuredClone({ st, fresh });
   const code = App.code;
