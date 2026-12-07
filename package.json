@@ -1,7 +1,7 @@
 {
   "name": "schnautz-online",
   "private": true,
-  "version": "2.14.0",
+  "version": "2.15.0",
   "description": "Schnautz (Schwimmen, 31) und Shithead online im Browser spielen, direkt von Browser zu Browser.",
   "type": "module",
   "engines": {
@@ -25,12 +25,17 @@
     "check": "npm run typecheck && npm run lint && npm run format:check && npm test"
   },
   "dependencies": {
+    "@capacitor/core": "^9.1.0",
+    "@capacitor/haptics": "^9.0.0",
+    "@capgo/capacitor-updater": "^9.0.6",
     "@fontsource-variable/bricolage-grotesque": "^5.3.0",
     "@fontsource-variable/fraunces": "^5.3.0",
     "peerjs": "^1.5.5"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
+    "@capacitor/cli": "^9.1.0",
+    "@capacitor/ios": "^9.1.0",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.65.1",
     "@types/node": "^24.0.0",
