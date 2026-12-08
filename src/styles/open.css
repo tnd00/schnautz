@@ -35,15 +35,21 @@
 }
 #modal .open .oacts {
   display: flex;
-  gap: 8px;
-  flex: none;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px 8px;
+  min-width: 0;
   margin-left: auto;
 }
+/* Die Grundwahl klappt in eine eigene Zeile unter „Melden“ und „Blockieren“, sonst wird es am Handy zu breit */
 #modal .open .owhy {
   display: flex;
+  order: 1;
   flex: 1 1 100%;
+  flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 8px;
+  gap: 6px 8px;
 }
 #modal .open .owhy[hidden] {
   display: none;

@@ -93,7 +93,11 @@ async function melden(st: State, code: string, frei: number, laeuft: boolean): P
   const me = st.players.find((p) => p.id === App.me);
   if (me && !me.dh) {
     const dh = await deviceHash();
-    if (dh) me.dh = dh;
+    // Gleich allen schicken, sonst kann man den Gastgeber an einem ruhigen Tisch erst nach dem nächsten Zug blockieren
+    if (dh) {
+      me.dh = dh;
+      if (H.st === st) hostCommit();
+    }
   }
   const res = await rpc('tisch_melden', {
     p_code: code,
