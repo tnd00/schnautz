@@ -42,6 +42,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
     return new Response('Kein JSON', { status: 400 });
   }
   if (!Number.isSafeInteger(id) || id < 1) return new Response('Keine Nummer', { status: 400 });
+  // Ohne Mail-Zugang nichts als gemailt markieren, die Meldung bleibt in der Tabelle offen
+  if (!Deno.env.get('RESEND_API_KEY') || !Deno.env.get('MAIL_TO')) return new Response('Mail fehlt', { status: 503 });
 
   const m = await claim(id).catch(() => null);
   if (!m) return new Response('Nichts zu tun', { status: 200 });
