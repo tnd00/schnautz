@@ -111,6 +111,7 @@ const SAMPLES: { [K in LogKind]: Omit<Extract<LogEntry, { k: K }>, 'n'> } = {
   cbend: { k: 'cbend', p: 'a' },
   paroll: { k: 'paroll', p: 'a', d: [3, 3, 5, 6, 1], r: 1 },
   pascore: { k: 'pascore', p: 'a', f: 'full', pts: 25 },
+  pastich: { k: 'pastich', d: { a: [6, 6, 5, 1, 2], b: [3, 3, 3, 2, 1] } },
   paend: { k: 'paend', p: 'a' },
   dev: { k: 'dev', fx: 'confetti' },
 };

@@ -33,6 +33,7 @@ import { renderLog } from './render/log';
 import { resetSeq, SEQ } from './shithead/sequence';
 import { resetToss } from './toss';
 import { resetCaboUI } from './cabo/input';
+import { resetGameUIs } from './game-ui';
 import { planOf, type Stage, ZER_REVEAL_MS } from './ceremony-plan';
 import { paletteOf, sparkOf } from './look';
 import { prefs } from './prefs';
@@ -297,6 +298,7 @@ export function stopTableFx(): void {
   resetAnnouncements();
   resetToss();
   resetCaboUI();
+  resetGameUIs();
   resetCeremony();
   App.holdUntil = 0;
   if (App.holdT) clearTimeout(App.holdT);

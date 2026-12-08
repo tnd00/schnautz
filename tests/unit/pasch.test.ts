@@ -6,7 +6,7 @@ import { reignOf } from '../../src/game/games';
 import { registerLogic } from '../../src/game/lazy-games';
 import { paExtra, paLogic, paOpen, paScore, paTotal, paUpper, paWhyNot } from '../../src/game/pasch';
 import { addPlayer, newState } from '../../src/game/state';
-import type { PaCard, PaField, PaRules, PaState, State } from '../../src/game/types';
+import type { LogEntry, PaCard, PaField, PaRules, PaState, State } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
 import { codeOf, rngF } from './helpers';
 
@@ -271,7 +271,7 @@ describe('Pasch: ganze Partie', () => {
     expect(Object.keys(pa(st).P[st.players[0].id]).sort()).toEqual([...PA_SHORT].sort());
   });
 
-  it('Gleichstand vorn: geteilter Platz 1, Krone an den Ersten in Sitzreihenfolge', () => {
+  it('Gleichstand vorn: Stechen vor paend, Verlierer des Stechens wird Zweiter', () => {
     const st = table(3);
     const full = Object.fromEntries(PA_FIELDS.map((f) => [f, 0])) as PaCard;
     st.players.forEach((p) => (pa(st).P[p.id] = { ...full }));
@@ -280,11 +280,22 @@ describe('Pasch: ganze Partie', () => {
     st.turn = 2;
     pa(st).P[st.players[0].id].chance = 10;
     pa(st).P[st.players[1].id].chance = 10;
-    rolled(st, [1, 2, 3, 1, 3]);
-    expect(act(st, last, { type: 'pascore', f: 'chance' })).toBeNull();
+    rolled(st, [1, 1, 1, 1, 2]);
+    const before = st.log.length;
+    expect(act(st, last, { type: 'pascore', f: 'chance' }, rngF(7))).toBeNull();
     expect(st.phase).toBe('over');
-    expect(st.players.map((p) => p.place)).toEqual([1, 1, 1]);
-    expect(st.winner).toBe(st.players[0].id);
+    const ks = st.log.slice(before).map((e) => e.k);
+    expect(ks).toContain('pastich');
+    expect(ks.lastIndexOf('pastich')).toBeLessThan(ks.indexOf('paend'));
+    const tie = [st.players[0].id, st.players[1].id];
+    const last2 = st.log.filter((e) => e.k === 'pastich').at(-1) as Extract<LogEntry, { k: 'pastich' }>;
+    const sum = (id: string): number => last2.d[id].reduce((a, b) => a + b, 0);
+    const w = Object.keys(last2.d).reduce((a, b) => (sum(b) > sum(a) ? b : a));
+    expect(st.winner).toBe(w);
+    expect(tie).toContain(w);
+    expect(st.players.map((p) => p.place).sort()).toEqual([1, 2, 3]);
+    expect(st.players.find((p) => p.id === w)!.place).toBe(1);
+    expect(st.players[2].place).toBe(3);
   });
 
   it('Krone verteidigt: paend mit again, Revanche wertet nach Punkten', () => {

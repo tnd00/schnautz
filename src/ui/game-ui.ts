@@ -6,7 +6,7 @@
  * Ladefehler wie bei PeerJS: Beim stillen Vorladen passiert nichts, wartet jemand darauf, lädt main.ts die Seite neu.
  */
 import { isLazy, type LazyKind } from '../game/lazy-games';
-import type { GameKind, LogEntry } from '../game/types';
+import type { GameKind, LogEntry, View } from '../game/types';
 import type { CeremonyPlan } from './ceremony-plan';
 import type { LevelCtx } from './levels';
 import type { TableSpec } from './table/spec';
@@ -19,6 +19,16 @@ export interface GameUI {
   effect(c: LevelCtx, e: LogEntry): void;
   /** Drehbuch der Zeremonie am Partieende (src/ui/ceremony-plan.ts) */
   plan: CeremonyPlan;
+  /** Tipp auf ein `[data-act]` am Tisch (src/ui/events.ts onAction fragt das Spiel zuerst). true: erledigt. */
+  tap?(a: string, t: HTMLElement): boolean;
+  /** Vor dem Zeichnen einer neuen Ansicht (src/ui/apply.ts, wie cbSyncSelection): Auswahl und Einblendungen abgleichen */
+  sync?(prev: View | null, v: View, fresh: LogEntry[]): void;
+  /** Vor dem Zeichnen: Lage merken, aus der danach `flights` fliegt (wie cbSnap) */
+  snap?(prev: View): unknown;
+  /** Nach dem Zeichnen: Würfe und Flüge von der gemerkten Lage aus (wie cbFlights), bei allen am Tisch */
+  flights?(prev: View, v: View, snap: unknown, fresh: LogEntry[]): void;
+  /** Tisch verlassen, neuer Tisch oder Zeremonie vorbei: Einblendungen und Auswahl weg (wie resetCaboUI) */
+  reset?(): void;
 }
 
 const UI: Partial<Record<LazyKind, GameUI>> = {};
@@ -28,6 +38,14 @@ export function registerUI(g: LazyKind, m: GameUI): void {
 }
 
 export const uiOf = (g: LazyKind): GameUI | null => UI[g] ?? null;
+
+/** Oberfläche des Spiels dieser Ansicht, nur bei nachgeladenen Spielen */
+export const lazyUI = (g: GameKind): GameUI | null => (isLazy(g) ? (UI[g] ?? null) : null);
+
+/** Alle geladenen Spiele räumen ihre Einblendungen ab (reset.ts, ceremony.ts) */
+export function resetGameUIs(): void {
+  Object.values(UI).forEach((m) => m.reset?.());
+}
 
 /** Für Weichen der Oberfläche: Das Stück ist da, sonst hätte applyView die Ansicht nicht durchgelassen. */
 export function needUI(g: LazyKind): GameUI {

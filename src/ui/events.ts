@@ -65,7 +65,8 @@ import { openCmd } from './open';
 import type { OpenCmd } from '../open';
 import { dragCancel } from './table/drag';
 import { dragOn } from './table/index';
-import { gameMissing, loadGame } from './game-ui';
+import { gameMissing, loadGame, uiOf } from './game-ui';
+import { isLazy } from '../game/lazy-games';
 
 /** Shithead: Karte antippen (Tauschrunde oder Auswahl zum Ausspielen). */
 function shTap(kind: 'h' | 'u', i: number): void {
@@ -257,6 +258,7 @@ function quickLock(): boolean {
 /** `viaCar`: Der Tipp kam schon aufgelöst aus dem Karussell (initCarousel), dann gilt keine Doppelklick-Sperre. */
 function onAction(a: string, t: HTMLElement, viaCar = false): void {
   const v = App.view;
+  if (v && isLazy(v.game) && uiOf(v.game)?.tap?.(a, t)) return;
   const i = Number(t.dataset.i);
   switch (a) {
     case 'hand':

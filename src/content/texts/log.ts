@@ -571,6 +571,14 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
         : t.who(e.p, e.name) + t.vb(e.p, ' streichst ', ' streicht ') + (f ?? 'ein Feld') + '.';
     return ['', head + (num(e.x) > 0 ? ' Noch ein Pasch, ' + num(e.x) + ' obendrauf!' : '')];
   },
+  pastich: (t, e) => [
+    '',
+    '🎲 Stechen um den Sieg! ' +
+      Object.entries(e.d && typeof e.d === 'object' ? e.d : {})
+        .map(([id, d]) => t.who(id) + ' ' + (Array.isArray(d) ? d.reduce((a: number, b) => a + num(b), 0) : 0))
+        .join(', ') +
+      '.',
+  ],
   paend: (t, e) => [
     'big',
     e.p

@@ -52,8 +52,8 @@
  *   Bonus oben: PA_BONUS, wenn paUpper(card) mindestens PA_BONUS_AT ist (auch in der kurzen Partie).
  *
  * Partieende in der festen Reihenfolge wie cbEnd: phase 'over', turn -1, Sieger mit den meisten Punkten (paTotal,
- *   bei Gleichstand vorn teilen sich alle Platz 1, Sieger mit Krone ist der Erste in Sitzreihenfolge unter ihnen),
- *   place je Platz (1 plus Zahl der Besseren), setReign(st, 'pasch', winner) nur mit Sieger
+ *   bei Gleichstand vorn entscheidet das Stechen: Logeinträge `pastich` vor `paend`),
+ *   place je Platz (1 plus Zahl der Besseren, wer das Stechen verliert, wird Zweiter), setReign(st, 'pasch', winner) nur mit Sieger
  *   (Krone, keine Schande), wins++ beim Sieger, countGame(st, 'pasch', winner), statsOf(p, 'pasch').places, Log
  *   { k: 'paend', p: winner, again? } (again: der bisherige Kronenträger gewinnt wieder), settleDuel(st), mit Sieger
  *   offerRematch(st, Plätze mit den wenigsten Punkten). Tipps gibt es bei Pasch nicht.
@@ -257,14 +257,14 @@ function move(st: State, pid: string, _pi: number, a: Action, rng?: Rng): ActRes
       P.held[a.i] = !P.held[a.i];
       return null;
     case 'pascore':
-      score(st, P, pid, a.f);
+      score(st, P, pid, a.f, rng);
       return null;
     default:
       return rj('any.unknown');
   }
 }
 
-function score(st: State, P: PaState, pid: string, f: PaField): void {
+function score(st: State, P: PaState, pid: string, f: PaField, rng?: Rng): void {
   const r = rulesOf(st);
   const card = P.P[pid];
   const pts = paScore(P.dice, f, card, r);
@@ -277,24 +277,45 @@ function score(st: State, P: PaState, pid: string, f: PaField): void {
   P.t++;
   const n = st.players.length;
   P.r = Math.min(fieldsOf(r).length, 1 + Math.floor(P.t / n));
-  if (Object.values(P.P).every((c) => !paOpen(c, r).length)) paEnd(st, P);
+  if (Object.values(P.P).every((c) => !paOpen(c, r).length)) paEnd(st, P, rng);
   else st.turn = (st.turn + 1) % n;
 }
 
-/** Partie vorbei: die meisten Punkte gewinnen und bekommen die Krone. Keine Schande, keine Tipps. */
-function paEnd(st: State, P: PaState): void {
+/**
+ * Stechen (Entscheidung des Users 8.12.2026): Liegen vorn mehrere gleichauf, würfelt der Gastgeber für jeden von ihnen
+ * fünf Würfel, die höchste Summe gewinnt, sonst noch einmal unter den Besten. Je Runde ein Logeintrag `pastich` vor
+ * `paend`. Gibt die Reihenfolge zurück: zuerst der Sieger, dann die anderen Gleichen.
+ */
+function stich(st: State, top: string[], rng?: Rng): string {
+  let left = top;
+  while (left.length > 1) {
+    const d: Record<string, number[]> = {};
+    left.forEach((id) => (d[id] = Array.from({ length: 5 }, () => 1 + Math.floor(rnd(rng) * 6))));
+    addLog(st, { k: 'pastich', d });
+    const sum = (id: string): number => d[id].reduce((a, b) => a + b, 0);
+    const best = Math.max(...left.map(sum));
+    left = left.filter((id) => sum(id) === best);
+  }
+  return left[0];
+}
+
+/** Partie vorbei: die meisten Punkte gewinnen und bekommen die Krone, Gleichstand vorn entscheidet das Stechen. */
+function paEnd(st: State, P: PaState, rng?: Rng): void {
   st.phase = 'over';
   st.turn = -1;
   const ids = st.players.map((p) => p.id).filter((id) => P.P[id]);
   const tot = (id: string): number => paTotal(P.P[id], P.x[id] ?? 0);
   const high = Math.max(...ids.map(tot));
-  // Gleichstand vorn: alle teilen Platz 1, die Krone geht an den Ersten in Sitzreihenfolge
-  const winner = ids.find((id) => tot(id) === high) ?? null;
+  const top = ids.filter((id) => tot(id) === high);
+  const winner = top.length ? stich(st, top, rng) : null;
   const again = !!winner && st.reigns?.pasch?.win === winner;
   st.winner = winner;
   ids.forEach((id) => {
     const p = st.players[pIdx(st, id)];
-    if (p) p.place = 1 + ids.filter((x) => tot(x) > tot(id)).length;
+    // Wer das Stechen verliert, steht auf Platz 2
+    if (p)
+      p.place =
+        1 + ids.filter((x) => tot(x) > tot(id)).length + (top.length > 1 && top.includes(id) && id !== winner ? 1 : 0);
   });
   if (winner) setReign(st, 'pasch', winner);
   if (winner) {

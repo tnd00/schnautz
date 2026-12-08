@@ -26,7 +26,7 @@ import { dkSyncSelection } from './durak/input';
 import { dkFlights, dkSnap } from './durak/flights';
 import { cbSyncReveal, cbSyncSelection } from './cabo/input';
 import { cbFlights, cbSnap } from './cabo/flights';
-import { gameMissing, loadGame } from './game-ui';
+import { gameMissing, lazyUI, loadGame } from './game-ui';
 import { setWait, showScreen } from './screens';
 import { GAME_NAME } from '../game/games';
 
@@ -109,6 +109,8 @@ export function applyView(v: View): void {
   dkSyncSelection(prev, v);
   cbSyncSelection(prev, v);
   cbSyncReveal(prev, v, fresh);
+  const lui = lazyUI(v.game);
+  lui?.sync?.(prev, v, fresh);
   setAnimations(prev, v);
 
   const steps = prev ? shPlan(prev, v, fresh) : [];
@@ -126,10 +128,12 @@ export function applyView(v: View): void {
   // Durak: Wo lagen die Karten vor dem Zeichnen? Danach fliegen sie von dort
   const dsnap = prev ? dkSnap(prev) : null;
   const csnap = prev ? cbSnap(prev) : null;
+  const lsnap = prev && lui?.snap ? lui.snap(prev) : null;
   render();
   if (prev) runFlights(prev, v);
   if (prev && dsnap) dkFlights(prev, v, dsnap, fresh);
   if (prev && csnap) cbFlights(prev, v, csnap, fresh);
+  if (prev) lui?.flights?.(prev, v, lsnap, fresh);
   markLost(lostNow, v);
   placePick();
   if (!prev) ownSeat(v);

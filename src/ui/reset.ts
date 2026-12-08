@@ -12,6 +12,7 @@ import { resetToss } from './toss';
 import { resetBetUI } from './render/bets';
 import { resetCeremony } from './ceremony';
 import { resetCaboUI } from './cabo/input';
+import { resetGameUIs } from './game-ui';
 
 /** Alles zurücksetzen, was zu einem Tisch gehört (Verlassen, neuer Tisch, Fortsetzen). */
 export function resetTableUI(): void {
@@ -33,6 +34,7 @@ export function resetTableUI(): void {
   resetBetUI();
   resetCeremony();
   resetCaboUI();
+  resetGameUIs();
   CAR.hold = 0;
   App.fxSync = true;
   App.aim = null;

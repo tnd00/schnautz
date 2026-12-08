@@ -542,7 +542,9 @@ export type LogEntry = LogBase &
     | { k: 'paroll'; d: number[]; r: number; h?: number[] }
     /** Pasch: `p` trägt `pts` Punkte bei `f` ein, `x`: Zusatzbonus eines weiteren Paschs (PA_EXTRA) */
     | { k: 'pascore'; f: PaField; pts: number; x?: number }
-    /** Pasch-Partieende wie cbend: `p` gewinnt (bei Gleichstand vorn der Erste in Sitzreihenfolge), `again`: Krone verteidigt */
+    /** Pasch-Stechen bei Gleichstand vorn: `d` die fünf Würfel je Platz-ID dieser Runde (der Gastgeber würfelt), vor paend */
+    | { k: 'pastich'; d: Record<string, number[]> }
+    /** Pasch-Partieende wie cbend: `p` gewinnt (bei Gleichstand vorn nach dem Stechen), `again`: Krone verteidigt */
     | { k: 'paend'; again?: boolean }
     // Nur der Host schreibt ihn direkt, es gibt keine Aktion dafür. Der Verlauf zeigt ihn nicht
     | { k: 'dev'; fx: DevFx; s?: string; to?: string }

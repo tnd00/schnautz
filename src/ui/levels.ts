@@ -303,6 +303,8 @@ export function cueOf(e: LogEntry, c: LevelCtx): Cue | null {
       return null;
     case 'pascore':
       return mine ? null : SMALL;
+    case 'pastich':
+      return BEAT;
     case 'paend':
       return endCue(e, c);
     default: {

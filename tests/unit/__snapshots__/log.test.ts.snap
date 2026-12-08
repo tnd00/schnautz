@@ -1109,6 +1109,18 @@ exports[`Verlauf aus dem Textkatalog > rendert jede Logart wortgleich zur Fassun
     "",
     "<b>Lena</b> schiebt.",
   ],
+  "pastich {"k":"pastich","d":{"a":[6,6,5,1,2],"b":[3,3,3,2,1]}} aus Sicht von a (shithead)": [
+    "",
+    "🎲 Stechen um den Sieg! <b>Du</b> 20, <b>Tom &amp; Jo</b> 12.",
+  ],
+  "pastich {"k":"pastich","d":{"a":[6,6,5,1,2],"b":[3,3,3,2,1]}} aus Sicht von b (shithead)": [
+    "",
+    "🎲 Stechen um den Sieg! <b>Lena</b> 20, <b>Du</b> 12.",
+  ],
+  "pastich {"k":"pastich","d":{"a":[6,6,5,1,2],"b":[3,3,3,2,1]}} aus Sicht von o (shithead)": [
+    "",
+    "🎲 Stechen um den Sieg! <b>Lena</b> 20, <b>Tom &amp; Jo</b> 12.",
+  ],
   "rematch {"k":"rematch","p":"a","to":"b","tn":"Tom & Jo","c":1} aus Sicht von a (cabo)": [
     "big",
     "⚔️ Du forderst <b>Tom &amp; Jo</b> zur Revanche.",
