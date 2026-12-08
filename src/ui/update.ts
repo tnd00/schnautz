@@ -14,6 +14,7 @@ import { SS } from './storage';
 import { dlog } from './devlog';
 import { tableBusy } from './table/index';
 import { isApp, isNewerBuild, WEB_URL } from './native';
+import { setNativeVersion } from './app-games';
 import { dkWaiting } from '../game/durak';
 import type { View } from '../game/types';
 
@@ -289,7 +290,8 @@ async function check(force = false): Promise<boolean> {
 }
 
 export function initUpdateCheck(): void {
-  if (isApp()) void import('../native/updater').then((u) => u.ready());
+  if (isApp())
+    void import('../native/updater').then((u) => (u.ready(), u.nativeVersion())).then((v) => v && setNativeVersion(v));
   setInterval(() => void check(), CHECK_MS);
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) void check();

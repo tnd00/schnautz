@@ -16,6 +16,7 @@ import { shcHTML } from './shithead';
 import { dkcHTML } from './marks';
 import { GAME_NAME, GAMES } from '../../game/games';
 import { openedVsBots } from '../../net/host';
+import { offeredGames } from '../app-games';
 import {
   deviations,
   deviationWords,
@@ -156,7 +157,9 @@ function gameCard(v: View, g: GameKind, host: boolean, slap: boolean): string {
 }
 
 function gameCards(v: View, host: boolean, slap: boolean): string {
-  return `<div class="lgames">${GAMES.map((g) => gameCard(v, g, host, slap)).join('')}</div>`;
+  // In der App nur Spiele ihrer Version, wählt ein Gastgeber im Browser ein neueres, steht es trotzdem da
+  const list = offeredGames().includes(v.game) ? offeredGames() : [...offeredGames(), v.game];
+  return `<div class="lgames">${list.map((g) => gameCard(v, g, host, slap)).join('')}</div>`;
 }
 
 /**

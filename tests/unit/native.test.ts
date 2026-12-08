@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { inviteUrl, isApp, isNewerBuild, privacyUrl, WEB_URL } from '../../src/ui/native';
+import { gamesFor } from '../../src/ui/app-games';
 
 describe('App oder Browser', () => {
   afterEach(() => {
@@ -59,5 +60,16 @@ describe('Datenschutz-Link', () => {
   it('zeigt in der App auf die Webseite, weil capacitor:// außerhalb nichts öffnet', () => {
     expect(privacyUrl(true)).toBe('https://tnd00.github.io/schnautz/datenschutz.html');
     expect(privacyUrl(false)).toBe('./datenschutz.html');
+  });
+});
+
+describe('Spiele in der App', () => {
+  it('bietet nur Spiele an, die es schon in der installierten App-Version gab', () => {
+    expect(gamesFor('2.4.0')).toEqual(['schnautz', 'shithead', 'durak']);
+    expect(gamesFor('2.5.0')).toEqual(['schnautz', 'shithead', 'durak', 'cabo']);
+  });
+
+  it('bietet alles an, wenn die Version unbekannt ist', () => {
+    expect(gamesFor('')).toEqual(['schnautz', 'shithead', 'durak', 'cabo']);
   });
 });

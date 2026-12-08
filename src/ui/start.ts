@@ -2,7 +2,8 @@
  * Startbildschirm: vier Spiel-Sticker, Name, Tisch aufmachen, gegen die KI spielen oder mit Code beitreten.
  * Kommt jemand über einen Einladungslink (#CODE), wird das Formular zur Einladung an genau diesen Tisch.
  */
-import { GAME_NAME, GAMES, isGame, isNewGame } from '../game/games';
+import { GAME_NAME, isGame, isNewGame } from '../game/games';
+import { offeredGames } from './app-games';
 import type { GameKind } from '../game/types';
 import { APP_VERSION } from '../content/version';
 import { cleanCode, cleanName } from '../net/ids';
@@ -40,18 +41,20 @@ export function showStartError(msg: string): void {
  * „Neu“ klebt innen in der Ecke, damit nichts in den Nachbarn ragt. Antippen öffnet die Regeln dieses Spiels.
  */
 function gameStickers(): string {
-  return GAMES.map((g) => {
-    const name = GAME_NAME[g];
-    const isNew = isNewGame(g, APP_VERSION);
-    const neu = isNew ? '<span class="st-tag st-r4" aria-hidden="true">Neu</span>' : '';
-    return (
-      `<li><button class="st st-lift st-game g-${g} ${TILT[g]}" data-act="rulestab" data-g="${g}" ` +
-      `aria-label="${name}${isNew ? ', neu' : ''}. ${AKA[g]}. Regeln ansehen">` +
-      `<span class="st-game-in"><span class="st-game-top"><span class="st-mark" aria-hidden="true">${MARK[g]}</span>${neu}</span>` +
-      `<span class="st-game-name">${name}</span><span class="st-game-aka">${AKA[g]}</span>` +
-      `<span class="st-game-tag">${TAG[g]}</span><span class="st-help" aria-hidden="true">?</span></span></button></li>`
-    );
-  }).join('');
+  return offeredGames()
+    .map((g) => {
+      const name = GAME_NAME[g];
+      const isNew = isNewGame(g, APP_VERSION);
+      const neu = isNew ? '<span class="st-tag st-r4" aria-hidden="true">Neu</span>' : '';
+      return (
+        `<li><button class="st st-lift st-game g-${g} ${TILT[g]}" data-act="rulestab" data-g="${g}" ` +
+        `aria-label="${name}${isNew ? ', neu' : ''}. ${AKA[g]}. Regeln ansehen">` +
+        `<span class="st-game-in"><span class="st-game-top"><span class="st-mark" aria-hidden="true">${MARK[g]}</span>${neu}</span>` +
+        `<span class="st-game-name">${name}</span><span class="st-game-aka">${AKA[g]}</span>` +
+        `<span class="st-game-tag">${TAG[g]}</span><span class="st-help" aria-hidden="true">?</span></span></button></li>`
+      );
+    })
+    .join('');
 }
 
 /** Zählt jedes Zeichnen der Karten, damit eine späte Antwort der Sperre keine neuere Fassung überschreibt. */

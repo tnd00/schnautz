@@ -12,6 +12,15 @@ export function ready(): void {
   CapacitorUpdater.notifyAppReady().catch(() => {});
 }
 
+/** Version der installierten App (aus dem Store), nicht die des nachgeladenen Stands. Leer, wenn unbekannt. */
+export async function nativeVersion(): Promise<string> {
+  try {
+    return (await CapacitorUpdater.getBuiltinVersion()).version;
+  } catch {
+    return '';
+  }
+}
+
 /** Lädt den Stand von `base` herunter, wenn er neuer ist als `current`. Gibt Capgos Kennung zurück oder null. */
 export async function fetchAppUpdate(base: string, current: string): Promise<string | null> {
   try {
