@@ -8,6 +8,8 @@ Live unter <https://tnd00.github.io/schnautz/>.
 
 Es gibt keinen eigenen Server. Die Browser verbinden sich direkt über WebRTC ([PeerJS](https://peerjs.com/)), der öffentliche PeerJS-Server vermittelt nur den ersten Kontakt. Der Browser, der den Tisch eröffnet, ist der Host: Er hält den vollständigen Spielzustand, prüft jeden Zug und schickt jedem Gast nur die Ansicht, die dieser sehen darf. Fremde Handkarten verlassen den Host also nie.
 
+Offene Tische (seit 2.16) stehen in einer kleinen Liste bei Supabase (Projekt „cards“, `supabase/migrations`). Der Gastgeber meldet seinen Tisch dort alle 30 Sekunden, andere lesen die Liste und treten wie mit Code bei. Der öffentliche Schlüssel kommt nur über Prüffunktionen an die Tabellen. Meldungen landen in einer Tabelle, eine Edge Function (`supabase/functions/meldung-mail`) schickt dazu eine Mail. Gesperrt wird ein Gerät mit einer Zeile in `public.gesperrt`, die Mail nennt sie fertig.
+
 Lädt jemand die Seite neu, kann er mit einem Klick an denselben Platz zurück. Auch der Host kann seinen Tisch nach einem Neuladen fortsetzen, weil der Zustand im Browser gespeichert wird.
 
 ## Loslegen
@@ -58,6 +60,7 @@ src/
   game/            Spielregeln ohne Browser: Zustand, Züge, Ansichten pro Person
   bots/            Entscheidungen der KI-Mitspieler
   dev/             Verstecktes Dev-Menü, wird erst beim Öffnen geladen
+  open/            Offene Tische: Wächter für Chat und Namen, Liste, Melden, Kurzsprüche (lädt nach)
   net/             Verbindung über PeerJS (Host, Gast, Nachrichten) und Taktung der KI am Tisch
   ui/              Oberfläche: Zeichnen, Animationen, Eingaben, Töne
     render/        Ein Modul pro Bildschirmbereich
@@ -68,7 +71,8 @@ tests/
   unit/            Spiellogik, darunter ein Fuzz-Test über 3000 Shithead-Partien
   e2e/             Zwei Browser spielen mit Playwright gegeneinander
   sim/             KI-Kalibrierung
-public/            Dateien, die unverändert mitkommen (Favicon)
+public/            Dateien, die unverändert mitkommen (Favicon, Datenschutzseite)
+supabase/          Migration und Edge Function für offene Tische (nur von Hand eingespielt)
 ```
 
 `game` kennt weder Browser noch Netzwerk. Die Ordner `bots`, `ui` und `net` bauen darauf auf. Deshalb lässt sich die komplette Spiellogik in Node testen und die KI spielt mit genau denselben Regeln wie Menschen.
