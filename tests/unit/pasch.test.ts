@@ -228,15 +228,17 @@ describe('Pasch: Joker und weitere Pasche', () => {
   });
 });
 
-/** Spielt mit auto bis zum Ende, prüft dabei die Uhr: neuer Schlüssel pro Zug, nicht pro Wurf */
+/** Spielt mit auto bis zum Ende, prüft dabei die Uhr: neuer Schlüssel pro Wurf, Schütteln ändert nichts */
 function playAll(st: State): number {
   let turns = 0;
   for (; st.phase === 'play' && turns < 2000; turns++) {
     const me = cur(st);
     const key = clockTurn(st).key;
     if (st.rules.turnSecs) expect(key).not.toBe('');
-    expect(act(st, me, { type: 'paroll' })).toBeNull();
+    expect(act(st, me, { type: 'pashake' })).toBeNull();
     expect(clockTurn(st).key).toBe(key);
+    expect(act(st, me, { type: 'paroll' })).toBeNull();
+    if (key) expect(clockTurn(st).key).not.toBe(key);
     expect(paLogic.auto(st, me)).toBeNull();
     if (st.phase === 'play' && key) expect(clockTurn(st).key).not.toBe(key);
   }
@@ -307,6 +309,22 @@ describe('Pasch: ganze Partie', () => {
     expect(st.players.find((p) => p.id === w)!.place).toBe(1);
     expect(st.players.find((p) => p.id === (w === a ? b : a))!.place).toBe(2);
     expect(st.players[2].place).toBe(3);
+  });
+
+  it('Uhr pro Wurf: neu nach jedem Wurf, nach dem dritten 1,5-fache Zeit', () => {
+    const st = table(2);
+    st.rules.turnSecs = 20;
+    const me = cur(st);
+    const k0 = clockTurn(st);
+    expect(k0.extra).toBe(0);
+    const keys = [k0.key];
+    for (let r = 1; r <= 3; r++) {
+      expect(act(st, me, { type: 'paroll' }, rngF(r))).toBeNull();
+      const t = clockTurn(st);
+      expect(keys).not.toContain(t.key);
+      keys.push(t.key);
+      expect(t.extra).toBe(r === 3 ? 10000 : 0);
+    }
   });
 
   it('Stechen per Ersatzzug (Uhr, KI) läuft bis zum Ende', () => {

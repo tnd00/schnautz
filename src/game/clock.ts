@@ -1,4 +1,5 @@
 /* Zeitlimit: Wer hat gerade die Uhr? Die Uhr selbst läuft beim Host (src/net/clock.ts). Dazu AFK (2.9). */
+import { PA_ROLLS } from './constants';
 import { dkWaiting } from './durak';
 import { addLog, pIdx } from './state';
 import type { LogEntry, State } from './types';
@@ -58,9 +59,13 @@ function baseTurn(st: State): ClockTurn {
     const extra = st.cb?.power ? CB_POWER_SECS * 1000 : 0;
     return { ids: [p.id], key: `${base}|${i}|t${st.cb?.t ?? 0}`, swap: false, away: false, extra };
   }
-  // Pasch: Die Uhr gilt für den ganzen Zug (drei Würfe und Eintragen), sie beginnt erst mit dem nächsten Platz neu
-  if (st.game === 'pasch')
-    return { ids: [p.id], key: `${base}|${i}|t${st.pa?.t ?? 0}`, swap: false, away: false, extra: 0 };
+  // Pasch (Wunsch des Users 9.12.2026): Die Uhr gilt pro Wurf und beginnt nach jedem Wurf neu. Nach dem letzten
+  // Wurf bleibt die halbe Zeit mehr zum Entscheiden (1,5-fach), Schütteln ändert nichts
+  if (st.game === 'pasch') {
+    const roll = st.pa?.roll ?? 0;
+    const extra = roll >= PA_ROLLS ? st.rules.turnSecs * 500 : 0;
+    return { ids: [p.id], key: `${base}|${i}|t${st.pa?.t ?? 0}|r${roll}`, swap: false, away: false, extra };
+  }
   // Jeder Zug setzt `last` neu, auch wenn dieselbe Person nochmal dran ist (etwa nach einer 10)
   return { ids: [p.id], key: `${base}|${i}|${st.last?.n ?? 0}`, swap: false, away: false, extra: 0 };
 }
