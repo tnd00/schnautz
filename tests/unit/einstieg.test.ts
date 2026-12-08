@@ -1,0 +1,29 @@
+/*
+ * Was nicht ins Einstiegsstück gehört (Plan Hub Stufe 0): Module, die nur per import() nachladen dürfen. Ein statischer
+ * Import zöge sie in den Einstieg, `npm run size` merkt das erst, wenn die Grenze reißt.
+ */
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+const SRC = join(import.meta.dirname, '../../src');
+const files = (d: string): string[] =>
+  readdirSync(d, { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory() ? files(join(d, e.name)) : /\.ts$/.test(e.name) ? [join(d, e.name)] : [],
+  );
+const SOURCES = files(SRC).map((f) => ({ f: f.slice(SRC.length + 1), text: readFileSync(f, 'utf8') }));
+
+/** Statische Importe (ohne `import type`) eines Moduls, als Liste „Datei: Zeile“ */
+function staticImports(spec: RegExp): string[] {
+  const hits: string[] = [];
+  for (const { f, text } of SOURCES)
+    for (const m of text.matchAll(/^import\s+(?!type\b)[^;]*?from\s+'([^']+)'/gms))
+      if (spec.test(m[1]!)) hits.push(`${f}: ${m[0].split('\n')[0]}`);
+  return hits;
+}
+
+describe('Einstiegsstück', () => {
+  it('lädt PeerJS nur über src/net/peerlib.ts nach', () => {
+    expect(staticImports(/^peerjs$/)).toEqual([]);
+  });
+});

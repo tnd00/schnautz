@@ -1,3 +1,78 @@
+/* ---------- Updates: eine Version pro Abschnitt, Versionen als Zahl-Sticker ---------- */
+#modal .dlg.updates .rsec.rel + .rsec.rel {
+  margin-top: 24px;
+  padding-top: 22px;
+  border-top: 2px dashed var(--st-line);
+}
+#modal .relh {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-bottom: 12px;
+}
+#modal .relv.st-num {
+  padding: 0.28em 0.55em 0.3em;
+  border-radius: 0.6em;
+  background: var(--st-paper);
+  color: var(--st-ink);
+  font-size: 15px;
+}
+#modal .relv.st-num.st-ink {
+  background: var(--st-ink);
+  color: var(--st-paper);
+}
+#modal .dlg .relh h3 {
+  margin: 0;
+  font-size: 19px;
+}
+#modal .reld {
+  margin-left: auto;
+  color: var(--st-ink-soft);
+  font-size: 13px;
+}
+#modal .relnow {
+  color: var(--st-ink);
+  font-size: inherit;
+  font-weight: 800;
+  letter-spacing: 0;
+  text-transform: none;
+}
+#modal .relg + .relg {
+  margin-top: 14px;
+}
+#modal .relg h4 {
+  display: inline-block;
+  margin: 0 0 6px;
+  padding: 4px 10px 5px;
+  border-radius: 9px;
+  background: var(--st-field);
+  color: var(--st-ink);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  text-transform: none;
+}
+#modal .relg ul {
+  margin: 0;
+  padding-left: 20px;
+}
+#modal .relg li {
+  margin: 4px 0;
+  color: var(--st-ink-soft);
+  font-size: 15px;
+  line-height: 1.5;
+}
+#modal .relg li::marker {
+  color: var(--st-ground);
+}
+#modal .updates .relfoot {
+  margin: 22px 0 0;
+  padding: 14px 0;
+  color: var(--st-ink-soft);
+  font-size: 12.5px;
+}
+
 /* Seite „Updates“ (src/ui/render/updates.ts, lädt nach): Versionszeile, fünf Tipps öffnen das Dev-Menü */
 .updates .relfoot {
   margin: 16px 0 0;

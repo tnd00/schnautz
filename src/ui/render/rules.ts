@@ -1,3 +1,4 @@
+import '../../styles/rules.css';
 import {
   AUTO_NEXT_MS,
   CB_HAND,

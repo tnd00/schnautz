@@ -27,6 +27,8 @@ import { gzipSync } from 'node:zlib';
 // 2.12 (02.12.2026): Musik mit eigenen Schaltern, Pausen bei Jingles und Tipp-Töne, vom User freigegeben, 186,5 kB
 // 2.13 (02.12.2026): Cambio-Hausregeln für Cabo, 189,5 kB; 2.14 (03.12.2026): neue Klänge und Auslöser, vom User freigegeben, 190 kB;
 // 2.15 (07.12.2026): App-Anbindung (App erkennen, Vibration, Nachladen), vom User freigegeben, 191 kB
+// Hub Stufe 0 (08.12.2026): PeerJS lädt nach (169 kB belegt), CSS von Regeln, Bestenliste und Updates lädt mit ihrem
+// Fenster (42,4 kB belegt). Die Grenzen bleiben, der Platz ist für Hub und neue Spiele
 const LIMITS = { js: 191, css: 44, legacy: 4 };
 
 const args = process.argv.slice(2);

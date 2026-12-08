@@ -3,7 +3,8 @@
  * seine gefilterte Ansicht. Der Zustand wird lokal gespeichert, damit man nach dem Neuladen
  * weitermachen kann.
  */
-import { type DataConnection, Peer } from 'peerjs';
+import type { DataConnection, Peer } from 'peerjs';
+import { loadPeer, peerLib } from './peerlib';
 import { hostAutoNext, nextFor, stopAutoNext } from './autonext';
 import { botChatter, botTick, fastOn } from './bots';
 import { clockFor, hostClock, noteMemo, resetClock } from './clock';
@@ -237,7 +238,17 @@ function hostOpen(resume: boolean): void {
     H.peer = null;
     safeDestroy(old);
   }
-  const peer = new Peer(PREFIX + App.code, peerOptions());
+  const P = peerLib();
+  if (!P) {
+    // PeerJS lädt nach (src/net/peerlib.ts). Danach weiter, solange dieser Tab noch denselben Tisch aufbaut
+    const code = App.code;
+    const again = () => {
+      if (App.role === 'host' && App.code === code && !H.peer) hostOpen(resume);
+    };
+    void loadPeer().then(again, () => setTimeout(again, 3000));
+    return;
+  }
+  const peer = new P.Peer(PREFIX + App.code, peerOptions());
   H.peer = peer;
   const cur = () => H.peer === peer;
   let opened = false;

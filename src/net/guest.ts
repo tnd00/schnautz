@@ -1,5 +1,6 @@
 /* Gast: verbindet sich mit dem Gastgeber, schickt Züge und zeigt die empfangene Ansicht. */
-import { type DataConnection, Peer } from 'peerjs';
+import type { DataConnection, Peer } from 'peerjs';
+import { loadPeer, peerLib } from './peerlib';
 import { App } from '../ui/app';
 import { applyView } from '../ui/apply';
 import { $, num, type Timer } from '../ui/dom';
@@ -357,7 +358,18 @@ function guestPeer(): void {
     G.peer = null;
     safeDestroy(o);
   }
-  const peer = new Peer(peerOptions());
+  const P = peerLib();
+  if (!P) {
+    // PeerJS lädt nach (src/net/peerlib.ts), danach weiter, solange die Suche noch läuft
+    void loadPeer().then(
+      () => {
+        if (!G.stopped && !G.peer) guestPeer();
+      },
+      () => guestRetry(true),
+    );
+    return;
+  }
+  const peer = new P.Peer(peerOptions());
   G.peer = peer;
   const cur = () => G.peer === peer && !G.stopped;
   peer.on('open', () => {

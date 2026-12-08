@@ -1,4 +1,5 @@
 /* Bestenliste: Bilanz am Tisch, das gewählte Spiel zuerst, danach jedes Spiel, das hier schon lief. */
+import '../../styles/board.css';
 import type { GameKind, Player, PlayerStats, View } from '../../game/types';
 import { App } from '../app';
 import { esc, num } from '../dom';

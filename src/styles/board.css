@@ -1,0 +1,180 @@
+/*
+ * Fenster Bestenliste (src/ui/render/board.ts).
+ * Lädt mit seinem Fenster nach (Plan Hub Stufe 0, Platz im Haupt-CSS). Handy und „Bewegung reduzieren“ stehen am
+ * Ende, damit sie wie vorher nach der Grundregel kommen.
+ */
+/* ---------- Bestenliste: ein Abschnitt pro Spiel in seiner Farbe ---------- */
+#modal .lbs + .lbs {
+  margin-top: 28px;
+}
+#modal .lbh {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin: 0 0 12px;
+}
+#modal .lbg {
+  display: inline-block;
+  padding: 6px 13px 8px;
+  border: 5px solid var(--st-paper);
+  border-radius: 16px;
+  background: var(--g);
+  font-size: 21px;
+  line-height: 1;
+  rotate: -1deg;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.5),
+    var(--st-shadow);
+}
+#modal .lbs:nth-of-type(even) .lbg {
+  rotate: 1deg;
+}
+#modal .lbn {
+  color: var(--st-ink-soft);
+  font-size: 14px;
+  font-weight: 650;
+}
+#modal .lbn .st-num {
+  font-size: 14px;
+}
+#modal .lbnone {
+  margin: 0;
+  color: var(--st-ink-soft);
+  font-size: 15px;
+}
+#modal .lbt {
+  --st-lbcol: 62px;
+  display: grid;
+  gap: 6px;
+}
+#modal .lbt.c4 {
+  --st-lbn: 4;
+}
+#modal .lbt.c5 {
+  --st-lbn: 5;
+}
+#modal .lbr {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) repeat(var(--st-lbn, 4), var(--st-lbcol));
+  align-items: center;
+  column-gap: 4px;
+  min-height: 48px;
+  padding: 6px 10px;
+  border-radius: 14px;
+  background: var(--st-paper);
+}
+#modal .lbr.lbhead {
+  min-height: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  background: none;
+}
+#modal .lbr.top {
+  background: color-mix(in srgb, var(--g) 34%, var(--st-paper));
+}
+#modal .lbr.mine .lbname {
+  font-weight: 850;
+}
+#modal .lbp {
+  color: var(--st-ink-soft);
+  font-size: 15px;
+  font-weight: 800;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+#modal .lbm {
+  font-size: 21px;
+  line-height: 1;
+}
+#modal .lbw {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+#modal .lbw .reign {
+  flex: none;
+  margin-right: 5px;
+}
+#modal .lbname {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#modal .lbc {
+  color: var(--st-ink-soft);
+  font-size: 12px;
+  font-weight: 750;
+  line-height: 1.15;
+  text-align: center;
+  white-space: nowrap;
+}
+#modal .lbv {
+  color: var(--st-ink);
+  font-size: 18px;
+  font-weight: 800;
+  text-align: center;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+/* Leer: ein frecher Satz statt einer Tabelle voller Nullen */
+#modal .lbempty {
+  display: grid;
+  justify-items: center;
+  padding: 18px 8px 8px;
+  text-align: center;
+}
+#modal .lbcup {
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  border: 7px solid var(--st-paper);
+  border-radius: 30px;
+  background: var(--g, var(--st-paper));
+  font-size: 46px;
+  line-height: 1;
+  rotate: var(--tilt);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.5),
+    var(--st-shadow);
+}
+#modal .lbempty .lbbig {
+  margin: 20px 0 8px;
+  font-size: clamp(28px, 7.4vw, 34px);
+  line-height: 1.05;
+}
+#modal .lbempty p:last-child {
+  max-width: 36ch;
+  margin: 0;
+  color: var(--st-ink-soft);
+  font-size: 15.5px;
+  line-height: 1.5;
+}
+
+@media (max-width: 640px) {
+  /* Bestenliste: Name oben, Zahlen darunter genau unter ihren Überschriften */
+  #modal .lbr {
+    grid-template-columns: 28px repeat(var(--st-lbn, 4), minmax(0, 1fr));
+    row-gap: 2px;
+    padding: 8px 8px 6px;
+  }
+  #modal .lbr > .lbp {
+    grid-row: 1 / span 2;
+  }
+  #modal .lbr > .lbw {
+    grid-column: 2 / -1;
+    grid-row: 1;
+  }
+  #modal .lbr > .lbv {
+    grid-row: 2;
+  }
+  #modal .lbr.lbhead > .lbp {
+    grid-row: 1;
+  }
+  #modal .lbr.lbhead > .lbw {
+    display: none;
+  }
+}

@@ -13,6 +13,7 @@
 import type { GameKind } from '../game/types';
 import { $ } from './dom';
 import { toast } from './feedback';
+import { loadPeer } from '../net/peerlib';
 
 type RulesMod = typeof import('./render/rules');
 type UpdatesMod = typeof import('./render/updates');
@@ -135,6 +136,7 @@ export function initLazy(): void {
   const idle = () => {
     preloadRules();
     preloadUpdates();
+    loadPeer(true).catch(() => {});
   };
   const later = () =>
     'requestIdleCallback' in window ? window.requestIdleCallback(idle, { timeout: 5000 }) : setTimeout(idle, 3000);
