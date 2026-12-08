@@ -30,6 +30,15 @@ interface Fill {
 type Tpl = string | ((f: Fill) => string | null);
 
 const NUM_WORD: Readonly<Record<number, string>> = { 2: 'zwei' };
+/** Pasch: obere Felder im Dativ Plural, „zu den Vierern“ */
+const PA_UPPER_DAT: Readonly<Record<number, string>> = {
+  1: 'Einern',
+  2: 'Zweiern',
+  3: 'Dreiern',
+  4: 'Vierern',
+  5: 'Fünfern',
+  6: 'Sechsern',
+};
 
 export const REJECT_TEXT: Readonly<Record<RejectCode, Tpl>> = {
   'any.unknown': 'Unbekannte Aktion.',
@@ -148,6 +157,17 @@ export const REJECT_TEXT: Readonly<Record<RejectCode, Tpl>> = {
   'cb.guarded': (f) => (f.has('p') ? `${f.name('p')} hat gerufen, die Karten sind geschützt.` : null),
   'cb.stealOff': 'Fremde Karten schnappen ist an diesem Tisch aus.',
   'cb.pickGive': 'Wähle die eigene Karte, die du dafür abgibst.',
+  'pa.noRoll': 'Erst würfeln.',
+  'pa.noRolls': 'Du hast schon dreimal gewürfelt. Trag jetzt ein Feld ein.',
+  'pa.allHeld': 'Alle Würfel sind gehalten. Gib einen frei oder trag ein Feld ein.',
+  'pa.taken': 'Dieses Feld ist schon eingetragen.',
+  'pa.noField': 'Dieses Feld gibt es in dieser Partie nicht.',
+  'pa.noDie': 'Diesen Würfel gibt es nicht.',
+  'pa.joker': (f) => {
+    const n = PA_UPPER_DAT[f.num('n') ?? 0];
+    return n ? `Dieser Pasch gehört zuerst zu den ${n}.` : 'Dieser Pasch gehört zuerst in sein oberes Feld.';
+  },
+  'pa.jokerLow': 'Solange unten ein Feld frei ist, gehört der Pasch nach unten.',
   'sz.chosen': 'Die Karten sind schon verteilt, gewählt wird jetzt nicht mehr.',
   'sz.dealerOnly': 'Das entscheidet, wer gibt.',
   'sz.choosing': (f) => {

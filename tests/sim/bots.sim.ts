@@ -8,14 +8,15 @@ import { BOT_CFG, type BotLevel } from '../../src/bots/config';
 import { botDecide } from '../../src/bots/index';
 import { act } from '../../src/game/actions';
 import { addPlayer, newState } from '../../src/game/state';
-import type { GameKind, Rng } from '../../src/game/types';
+import { paTotal } from '../../src/game/pasch';
+import type { GameKind, Rng, State } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
 import { msgOf, rngF } from '../unit/helpers';
 
 const N = Number(process.env.SIM_GAMES ?? 600);
 
-/** Spielt eine Partie und liefert den Platz des Siegers (Schnautz) oder des Shitheads. */
-function partie(levels: BotLevel[], seed: number, game: GameKind): number | null {
+/** Spielt eine Partie bis zum Ende (oder bis der Wächter greift) und liefert den Stand. */
+function spiel(levels: BotLevel[], seed: number, game: GameKind): State {
   const rng: Rng = rngF(seed);
   const st = newState('p0', 'P0');
   levels.slice(1).forEach((_, i) => addPlayer(st, `p${i + 1}`, `P${i + 1}`));
@@ -38,6 +39,12 @@ function partie(levels: BotLevel[], seed: number, game: GameKind): number | null
     }
     if (!moved) throw new Error(`Kein Zug möglich in Phase ${st.phase}`);
   }
+  return st;
+}
+
+/** Spielt eine Partie und liefert den Platz des Siegers (Schnautz) oder des Shitheads. */
+function partie(levels: BotLevel[], seed: number, game: GameKind): number | null {
+  const st = spiel(levels, seed, game);
   if (st.phase !== 'over') return null;
   const id = game === 'shithead' ? st.sh?.shithead : st.winner;
   return id ? Number(id.slice(1)) : null;
@@ -85,6 +92,44 @@ describe('KI-Kalibrierung', () => {
     const q = match(['normal', 'weak'], 'shithead', 3);
     console.log('Shithead Quote (verloren)\n ', fmt(['normal', 'weak'], q));
     expect(q[1]).toBeGreaterThan(q[0]);
+  });
+
+  it('Pasch: stärkere Stufen gewinnen deutlich öfter', () => {
+    /** Siegquote (Gleichstand zählt halb) und Durchschnittspunkte je Stufe, Plätze rotieren */
+    const duel = (levels: BotLevel[], seed0: number) => {
+      const wins = [0, 0];
+      const pts = [0, 0];
+      for (let g = 0; g < N; g++) {
+        const rot = g % 2;
+        const st = spiel([levels[rot], levels[1 - rot]], seed0 * 100_000 + g, 'pasch');
+        expect(st.phase).toBe('over');
+        const tot = [0, 1].map((i) => paTotal(st.pa!.P[`p${i}`], st.pa!.x[`p${i}`] ?? 0));
+        // Sitz i spielt Stufe (i + rot) % 2
+        tot.forEach((t, i) => (pts[(i + rot) % 2] += t));
+        if (tot[0] === tot[1]) wins.forEach((_, i) => (wins[i] += 0.5));
+        else wins[((tot[0] > tot[1] ? 0 : 1) + rot) % 2]++;
+      }
+      return { q: wins.map((w) => (100 * w) / N), avg: pts.map((p) => p / N) };
+    };
+    const t0 = performance.now();
+    const a = duel(['normal', 'weak'], 4);
+    const b = duel(['strong', 'normal'], 5);
+    const c = duel(['strong', 'weak'], 6);
+    const ms = (performance.now() - t0) / (3 * N);
+    const line = (l: BotLevel[], r: { q: number[]; avg: number[] }) =>
+      l.map((x, i) => `${x} ${r.q[i].toFixed(1)} % (Ø ${r.avg[i].toFixed(0)} Punkte)`).join(', ');
+    console.log(
+      'Pasch Siegquote zu zweit\n ',
+      line(['normal', 'weak'], a),
+      '\n ',
+      line(['strong', 'normal'], b),
+      '\n ',
+      line(['strong', 'weak'], c),
+      `\n  ${ms.toFixed(1)} ms je Partie`,
+    );
+    expect(a.q[0]).toBeGreaterThan(a.q[1]);
+    expect(b.q[0]).toBeGreaterThan(b.q[1]);
+    expect(c.q[0]).toBeGreaterThan(60);
   });
 
   it('Stufen sind sinnvoll konfiguriert', () => {

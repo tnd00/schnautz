@@ -109,6 +109,9 @@ const SAMPLES: { [K in LogKind]: Omit<Extract<LogEntry, { k: K }>, 'n'> } = {
   cbround: { k: 'cbround', scores: {}, caller: null, ok: null, kami: null },
   cbreset: { k: 'cbreset', p: 'a' },
   cbend: { k: 'cbend', p: 'a' },
+  paroll: { k: 'paroll', p: 'a', d: [3, 3, 5, 6, 1], r: 1 },
+  pascore: { k: 'pascore', p: 'a', f: 'full', pts: 25 },
+  paend: { k: 'paend', p: 'a' },
   dev: { k: 'dev', fx: 'confetti' },
 };
 
@@ -316,6 +319,19 @@ describe('Rückmeldestufen (levels.ts)', () => {
     expect(cue(end, ctx('cabo', [end], { prev: { phase: 'over' }, v: { phase: 'over' } }))).toBeNull();
     const tie = L({ k: 'dkend' });
     expect(cue(tie, ctx('durak', [tie], { v: { phase: 'over' } }))).toEqual({ level: 'big', beat: true });
+    const pa = L({ k: 'paend', p: 'a' });
+    expect(cue(pa, ctx('pasch', [pa], { v: { phase: 'over' } }))).toEqual({ level: 'big' });
+    const paTie = L({ k: 'paend' });
+    expect(cue(paTie, ctx('pasch', [paTie], { v: { phase: 'over' } }))).toEqual({ level: 'big', beat: true });
+  });
+
+  it('meldet bei Pasch Würfe gar nicht und fremdes Eintragen klein (vorläufig bis Stufe 3)', () => {
+    const roll = L({ k: 'paroll', p: 'a', d: [6, 6, 6, 6, 6], r: 1 });
+    expect(cue(roll, ctx('pasch', [roll]))).toBeNull();
+    const other = L({ k: 'pascore', p: 'a', f: 'full', pts: 25 });
+    expect(cue(other, ctx('pasch', [other]))).toEqual({ level: 'small' });
+    const mine = L({ k: 'pascore', p: ME, f: 'n1', pts: 0 });
+    expect(cue(mine, ctx('pasch', [mine]))).toBeNull();
   });
 
   it('macht Treffen auf mich stärker als bei anderen', () => {

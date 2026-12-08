@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { botDecide } from '../../src/bots/index';
 import { act, fallbackMove } from '../../src/game/actions';
-import { EMOTES, TOSS_ITEMS } from '../../src/game/constants';
+import { EMOTES, PA_FIELDS, TOSS_ITEMS } from '../../src/game/constants';
 import { GAME_NAME, GAMES } from '../../src/game/games';
 import { isReject, isRejectCode, phaseReject, REJECT_CODES, rj, type RejectCode } from '../../src/game/reject';
 import { addPlayer, newState } from '../../src/game/state';
@@ -54,7 +54,7 @@ describe('Codeliste', () => {
   it('hat jeden Code genau einmal, alle in einer der neun Gruppen', () => {
     expect(new Set(REJECT_CODES).size).toBe(REJECT_CODES.length);
     for (const e of REJECT_CODES) expect(e).toMatch(/^(?:any|seat|net|open|sh|dk|cb|sz|pa|bet)\.[a-z][A-Za-z]+$/);
-    expect(REJECT_CODES.length).toBe(106);
+    expect(REJECT_CODES.length).toBe(114);
   });
 
   it('erkennt Codes und Ablehnungen', () => {
@@ -358,7 +358,8 @@ function ownAction(game: GameKind, type: string): boolean {
     case 'schnautz':
       return ['keep', 'take', 'swap', 'swapAll', 'pass', 'knock'].includes(type);
     case 'pasch':
-      return type.startsWith('pa');
+      // Nicht startsWith('pa'), sonst zählte das Schnautz-Passen mit
+      return ['paroll', 'pahold', 'pascore'].includes(type);
   }
 }
 
@@ -415,6 +416,9 @@ function everyAction(st: State, pid: string, rng: Rng): Action[] {
     { type: 'cbblind', id: n(4), to: someone(), oid: n(4) },
     { type: 'cbskip' },
     { type: 'cbsnap', id: n(4) },
+    { type: 'paroll', keep: rng() < 0.5 ? undefined : idx() },
+    { type: 'pahold', i: n(5) },
+    { type: 'pascore', f: PA_FIELDS[n(PA_FIELDS.length)] },
     // Die zerstörerischen zuletzt, sie laufen ohnehin auf einer Kopie
     { type: 'force' },
     { type: 'restart' },
@@ -445,6 +449,7 @@ describe('Zufallspartien: jede Aktion an jeden Platz in jeder Phase', () => {
       ...['shswap', 'shready', 'shplay', 'shpickup', 'shblind', 'shthrow', 'shbomb', 'shunlock', 'shbet'],
       ...['dkattack', 'dkdefend', 'dktake', 'dkpass', 'dktransfer'],
       ...['cblook', 'cbdraw', 'cbcabo', 'cbswap', 'cbdiscard', 'cbpeek', 'cbspy', 'cbblind', 'cbskip', 'cbsnap'],
+      ...['paroll', 'pahold', 'pascore'],
     ] as ActionType[];
     expect([...new Set(SENT)].sort()).toEqual([...new Set(all)].sort());
   });
@@ -512,8 +517,8 @@ describe('Zufallspartien: jede Aktion an jeden Platz in jeder Phase', () => {
         phases.add(st.phase);
         for (const pid of [...st.players.map((p) => p.id), 'p-weg']) probe(pid);
         expect([...problems]).toEqual([]);
-        // Die Partie ist durch mehrere Phasen gelaufen, sonst prüft der Test zu wenig
-        expect(phases.size).toBeGreaterThanOrEqual(game === 'durak' ? 3 : 4);
+        // Die Partie ist durch mehrere Phasen gelaufen, sonst prüft der Test zu wenig (Durak und Pasch ohne Rundenende)
+        expect(phases.size).toBeGreaterThanOrEqual(game === 'durak' || game === 'pasch' ? 3 : 4);
         // Und es wurde wirklich abgelehnt, auch mit Gründen des eigenen Spiels
         const prefix = { shithead: 'sh.', durak: 'dk.', cabo: 'cb.', schnautz: 'sz.', pasch: 'pa.' }[game];
         for (const e of ['any.notSeated', 'any.hostOnly', 'any.unknown', 'any.over']) expect(codes, e).toContain(e);

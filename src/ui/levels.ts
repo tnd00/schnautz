@@ -148,7 +148,7 @@ export function burnCue(e: Extract<LogEntry, { k: 'shburn' }>, n: number, c: Lev
 }
 
 /** Partieende mit Zeremonie oder Unentschieden, nur beim Wechsel nach „over“. */
-function endCue(e: Extract<LogEntry, { k: 'shend' | 'dkend' | 'cbend' }>, c: LevelCtx): Cue | null {
+function endCue(e: Extract<LogEntry, { k: 'shend' | 'dkend' | 'cbend' | 'paend' }>, c: LevelCtx): Cue | null {
   if (c.prev.phase === 'over' || c.v.phase !== 'over') return null;
   if (e.p) return BIG;
   // Shithead ohne Shithead zeigt heute nichts, Durak und Cabo melden das Unentschieden
@@ -297,6 +297,13 @@ export function cueOf(e: LogEntry, c: LevelCtx): Cue | null {
     case 'cbreset':
       return SMALL;
     case 'cbend':
+      return endCue(e, c);
+    // Pasch (vorläufig, eigene Stufen für Pasch geworfen, Bonus und Streichen kommen mit dem Tisch in Stufe 3)
+    case 'paroll':
+      return null;
+    case 'pascore':
+      return mine ? null : SMALL;
+    case 'paend':
       return endCue(e, c);
     default: {
       // Der Compiler meldet jede fehlende Art. Eine unbekannte Art von einem neueren Gastgeber bleibt still

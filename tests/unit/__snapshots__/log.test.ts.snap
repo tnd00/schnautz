@@ -1001,6 +1001,102 @@ exports[`Verlauf aus dem Textkatalog > rendert jede Logart wortgleich zur Fassun
     "sys",
     "Zurück in der Lobby.",
   ],
+  "paend {"k":"paend","p":"a","again":true} aus Sicht von a (shithead)": [
+    "big",
+    "👑 <b>Du</b> verteidigst die Krone bei Pasch!",
+  ],
+  "paend {"k":"paend","p":"a","again":true} aus Sicht von b (shithead)": [
+    "big",
+    "👑 <b>Lena</b> verteidigt die Krone bei Pasch!",
+  ],
+  "paend {"k":"paend","p":"a","again":true} aus Sicht von o (shithead)": [
+    "big",
+    "👑 <b>Lena</b> verteidigt die Krone bei Pasch!",
+  ],
+  "paend {"k":"paend","p":"a"} aus Sicht von a (shithead)": [
+    "big",
+    "👑 <b>Du</b> gewinnst Pasch!",
+  ],
+  "paend {"k":"paend","p":"a"} aus Sicht von b (shithead)": [
+    "big",
+    "👑 <b>Lena</b> gewinnt Pasch!",
+  ],
+  "paend {"k":"paend","p":"a"} aus Sicht von o (shithead)": [
+    "big",
+    "👑 <b>Lena</b> gewinnt Pasch!",
+  ],
+  "paend {"k":"paend"} aus Sicht von a (shithead)": [
+    "big",
+    "🤝 Unentschieden! Vorne liegen mehrere gleichauf.",
+  ],
+  "paend {"k":"paend"} aus Sicht von b (shithead)": [
+    "big",
+    "🤝 Unentschieden! Vorne liegen mehrere gleichauf.",
+  ],
+  "paend {"k":"paend"} aus Sicht von o (shithead)": [
+    "big",
+    "🤝 Unentschieden! Vorne liegen mehrere gleichauf.",
+  ],
+  "paroll {"k":"paroll","p":"a","d":[3,3,3,6,3],"r":2,"h":[0,1,2]} aus Sicht von a (shithead)": [
+    "",
+    "🎲 <b>Du</b> würfelst 3 · 3 · 3 · 6 · 3.",
+  ],
+  "paroll {"k":"paroll","p":"a","d":[3,3,3,6,3],"r":2,"h":[0,1,2]} aus Sicht von b (shithead)": [
+    "",
+    "🎲 <b>Lena</b> würfelt 3 · 3 · 3 · 6 · 3.",
+  ],
+  "paroll {"k":"paroll","p":"a","d":[3,3,3,6,3],"r":2,"h":[0,1,2]} aus Sicht von o (shithead)": [
+    "",
+    "🎲 <b>Lena</b> würfelt 3 · 3 · 3 · 6 · 3.",
+  ],
+  "paroll {"k":"paroll","p":"a","d":[3,3,5,6,1],"r":1} aus Sicht von a (shithead)": [
+    "",
+    "🎲 <b>Du</b> würfelst 3 · 3 · 5 · 6 · 1.",
+  ],
+  "paroll {"k":"paroll","p":"a","d":[3,3,5,6,1],"r":1} aus Sicht von b (shithead)": [
+    "",
+    "🎲 <b>Lena</b> würfelt 3 · 3 · 5 · 6 · 1.",
+  ],
+  "paroll {"k":"paroll","p":"a","d":[3,3,5,6,1],"r":1} aus Sicht von o (shithead)": [
+    "",
+    "🎲 <b>Lena</b> würfelt 3 · 3 · 5 · 6 · 1.",
+  ],
+  "pascore {"k":"pascore","p":"a","f":"full","pts":25} aus Sicht von a (shithead)": [
+    "",
+    "<b>Du</b> trägst 25 bei Full House ein.",
+  ],
+  "pascore {"k":"pascore","p":"a","f":"full","pts":25} aus Sicht von b (shithead)": [
+    "",
+    "<b>Lena</b> trägt 25 bei Full House ein.",
+  ],
+  "pascore {"k":"pascore","p":"a","f":"full","pts":25} aus Sicht von o (shithead)": [
+    "",
+    "<b>Lena</b> trägt 25 bei Full House ein.",
+  ],
+  "pascore {"k":"pascore","p":"a","f":"k4","pts":20,"x":50} aus Sicht von a (shithead)": [
+    "",
+    "<b>Du</b> trägst 20 bei Viererpasch ein. Noch ein Pasch, 50 obendrauf!",
+  ],
+  "pascore {"k":"pascore","p":"a","f":"k4","pts":20,"x":50} aus Sicht von b (shithead)": [
+    "",
+    "<b>Lena</b> trägt 20 bei Viererpasch ein. Noch ein Pasch, 50 obendrauf!",
+  ],
+  "pascore {"k":"pascore","p":"a","f":"k4","pts":20,"x":50} aus Sicht von o (shithead)": [
+    "",
+    "<b>Lena</b> trägt 20 bei Viererpasch ein. Noch ein Pasch, 50 obendrauf!",
+  ],
+  "pascore {"k":"pascore","p":"a","f":"n1","pts":0} aus Sicht von a (shithead)": [
+    "",
+    "<b>Du</b> streichst Einer.",
+  ],
+  "pascore {"k":"pascore","p":"a","f":"n1","pts":0} aus Sicht von b (shithead)": [
+    "",
+    "<b>Lena</b> streicht Einer.",
+  ],
+  "pascore {"k":"pascore","p":"a","f":"n1","pts":0} aus Sicht von o (shithead)": [
+    "",
+    "<b>Lena</b> streicht Einer.",
+  ],
   "pass {"k":"pass","p":"a"} aus Sicht von a (shithead)": [
     "",
     "<b>Du</b> schiebst.",

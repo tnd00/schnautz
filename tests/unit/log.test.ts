@@ -264,6 +264,16 @@ const SAMPLES: { [K in LogKind]: readonly Sample<K>[] } = {
   ],
   cbreset: [{ k: 'cbreset', p: 'a' }],
   cbend: [{ k: 'cbend', p: 'a' }, { k: 'cbend', p: 'a', again: true }, { k: 'cbend' }],
+  paroll: [
+    { k: 'paroll', p: 'a', d: [3, 3, 5, 6, 1], r: 1 },
+    { k: 'paroll', p: 'a', d: [3, 3, 3, 6, 3], r: 2, h: [0, 1, 2] },
+  ],
+  pascore: [
+    { k: 'pascore', p: 'a', f: 'full', pts: 25 },
+    { k: 'pascore', p: 'a', f: 'n1', pts: 0 },
+    { k: 'pascore', p: 'a', f: 'k4', pts: 20, x: 50 },
+  ],
+  paend: [{ k: 'paend', p: 'a' }, { k: 'paend', p: 'a', again: true }, { k: 'paend' }],
   dev: [{ k: 'dev', fx: 'confetti' }],
 };
 

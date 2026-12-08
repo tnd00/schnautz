@@ -123,7 +123,7 @@ function rulesOf(g: GameKind, r: Rules, glance: string): string {
     case 'cabo':
       return rulesCabo(r.cb ?? DEFAULT_RULES.cb, glance);
     case 'pasch':
-      // Stufe 1 schreibt die Regeln, bis dahin ist Pasch versteckt
+      // Stufe 3 schreibt die Regelseite, bis dahin ist Pasch versteckt
       return glance;
     default:
       return unreachable(g);

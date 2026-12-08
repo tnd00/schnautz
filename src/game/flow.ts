@@ -139,6 +139,7 @@ export function toLobby(st: State, keepOffline = false): void {
     sh: null,
     dk: null,
     cb: null,
+    pa: null,
     rematch: null,
     rematchDuel: null,
   } satisfies Partial<State>);

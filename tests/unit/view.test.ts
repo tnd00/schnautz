@@ -6,10 +6,14 @@ import type { GameKind, State } from '../../src/game/types';
 import { dropLog, fitView, VIEW_MAX_BYTES, viewFor } from '../../src/game/view';
 import { ffwdInLog } from '../../src/net/pace';
 import { botDecide } from '../../src/bots/index';
+import { PA_FIELDS } from '../../src/game/constants';
+import { registerLogic } from '../../src/game/lazy-games';
+import { paLogic } from '../../src/game/pasch';
 import { rngF } from './helpers';
 
 /** Grenze von PeerJS für eine Nachricht im JSON-Kanal */
 const PEER_LIMIT = 16_300;
+registerLogic('pasch', paLogic);
 const bytes = (x: unknown): number => new TextEncoder().encode(JSON.stringify(x)).byteLength;
 
 /** Voller Tisch mit 16 Zeichen langen Namen voller Umlaute */
@@ -165,5 +169,38 @@ describe('Vorspulen bleibt im gekürzten Verlauf', () => {
     expect(dropLog(log, log.length - 3)).toBe(log);
     expect(log.map((e) => e.k)).toEqual(['ffwd', 'chat', 'chat', 'chat']);
     expect(log.at(-1)).toBe(last);
+  });
+});
+
+describe('Pasch am vollsten Tisch', () => {
+  it('8 Leute mit vollen Blöcken bleiben klein, mit Emoji-Chat unter der Grenze', () => {
+    const rng = rngF(5);
+    const st = fullTable('pasch', 8);
+    expect(act(st, 'h', { type: 'start' }, rng)).toBeNull();
+    const spam = '😂'.repeat(120);
+    let sent = 0;
+    // Bis kurz vor Schluss: alle Blöcke fast voll, jeder Wurf im Verlauf, dazu ständig Chat
+    for (let i = 0; st.phase === 'play'; i++) {
+      const id = st.players[st.turn].id;
+      act(st, st.players[i % 8].id, { type: 'chat', text: spam }, rng);
+      act(st, id, { type: 'paroll' }, rng);
+      act(st, id, { type: 'paroll', keep: [0] }, rng);
+      expect(paLogic.auto(st, id, rng)).toBeNull();
+      const v = viewFor(st, st.players[i % 8].id);
+      v.clock = { ids: [id], left: 12345, total: 20000 };
+      sent = Math.max(sent, bytes({ t: 'state', s: fitView(v) }));
+    }
+    expect(st.log.some((e) => e.k === 'paend')).toBe(true);
+    expect(sent).toBeLessThanOrEqual(VIEW_MAX_BYTES + 20);
+    // Der vollste Block: alle Felder dreistellig, Zusatzbonus bei allen
+    const P = st.pa!;
+    st.players.forEach((p) => {
+      P.P[p.id] = Object.fromEntries(PA_FIELDS.map((f) => [f, 100]));
+      P.x[p.id] = 650;
+    });
+    const v = viewFor(st, 'h');
+    expect(v.pa).toEqual(st.pa);
+    expect(bytes({ ...v, log: [] })).toBeLessThan(6000);
+    expect(bytes({ t: 'state', s: fitView(v) })).toBeLessThanOrEqual(VIEW_MAX_BYTES + 20);
   });
 });

@@ -1,7 +1,7 @@
 /*
  * Zeitlimit beim Host: Für jeden Menschen am Zug läuft eine Uhr. Sie steht, solange Animation oder 4er-Sperre laufen.
- * Ist sie abgelaufen, macht die normale KI genau einen Zug (in der Tauschrunde: tauschen und fertig, bei Cabo den
- * ganzen Zug).
+ * Ist sie abgelaufen, macht die normale KI genau einen Zug (in der Tauschrunde: tauschen und fertig, bei Cabo und
+ * Pasch den ganzen Zug).
  * Das gilt auch für den Host selbst und für alle, die gerade offline sind.
  * AFK (2.9): Nach drei Abläufen hintereinander ist jemand weg, dann läuft die Uhr nur so lange, wie die KI nachdenkt.
  */
@@ -107,8 +107,8 @@ function timeUp(key: string): void {
 }
 
 /**
- * Die normale KI zieht für jemanden. Klappt ihr Zug nicht, gibt es einen einfachen Ersatzzug. Bei Cabo spielt sie den
- * ganzen Zug zu Ende, denn die Uhr läuft erst mit dem nächsten Zug neu (src/game/clock.ts).
+ * Die normale KI zieht für jemanden. Klappt ihr Zug nicht, gibt es einen einfachen Ersatzzug. Bei Cabo und Pasch spielt
+ * sie den ganzen Zug zu Ende, denn die Uhr läuft erst mit dem nächsten Zug neu (src/game/clock.ts).
  */
 function autoMove(st: State, id: string, swap: boolean): void {
   const from = st.n;
@@ -118,8 +118,10 @@ function autoMove(st: State, id: string, swap: boolean): void {
 }
 
 function playFor(st: State, id: string, swap: boolean): void {
-  const t0 = st.cb?.t;
-  const caboTurn = () => st.game === 'cabo' && st.phase === 'play' && st.cb?.t === t0 && st.players[st.turn]?.id === id;
+  // Cabo und Pasch: die Uhr gilt für den ganzen Zug (Zugnummer t), also spielt die KI ihn zu Ende
+  const turnNo = () => (st.game === 'cabo' ? st.cb?.t : st.game === 'pasch' ? st.pa?.t : undefined);
+  const t0 = turnNo();
+  const sameTurn = () => t0 !== undefined && st.phase === 'play' && turnNo() === t0 && st.players[st.turn]?.id === id;
   for (let i = 0; i < 12; i++) {
     // Mit dem eigenen Wissen der Person, sonst würfe die KI gemerkte gute Karten weg
     const a = botDecide(viewFor(st, id, true), undefined, 'normal');
@@ -127,7 +129,7 @@ function playFor(st: State, id: string, swap: boolean): void {
     const err = act(st, id, a, undefined, true);
     if (err) {
       fallbackMove(st, id);
-      if (!caboTurn()) return;
+      if (!sameTurn()) return;
       continue;
     }
     // Ein Zug reicht, nur die Tauschrunde geht bis "fertig". Bei Cabo ist nach dem Ansehen Schluss, auch wenn
@@ -136,8 +138,8 @@ function playFor(st: State, id: string, swap: boolean): void {
       if (a.type === 'shready' || a.type === 'cblook') return;
       continue;
     }
-    if (!caboTurn()) return;
+    if (!sameTurn()) return;
   }
-  // Notfalls einfache Ersatzzüge, bis der Cabo-Zug wirklich vorbei ist, sonst liefe keine Uhr mehr
-  for (let i = 0; i < 4 && caboTurn(); i++) fallbackMove(st, id);
+  // Notfalls einfache Ersatzzüge, bis der Cabo- oder Pasch-Zug wirklich vorbei ist, sonst liefe keine Uhr mehr
+  for (let i = 0; i < 4 && sameTurn(); i++) fallbackMove(st, id);
 }

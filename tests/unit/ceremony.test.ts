@@ -55,6 +55,8 @@ describe('Drehbuch je Spiel (planOf)', () => {
       shithead: 'shame',
       durak: 'shame',
       cabo: 'crown',
+      // Pasch: Platzhalter, das Drehbuch mit Krönung kommt in Stufe 3 des Hub-Plans
+      pasch: 'none',
     });
   });
 
@@ -73,7 +75,13 @@ describe('Drehbuch je Spiel (planOf)', () => {
     const again = Object.fromEntries(
       PLAYABLE.map((g) => [g, (planOf(g) as { taunts?: { again?: string } }).taunts?.again]),
     );
-    expect(again).toEqual({ schnautz: undefined, shithead: 'shAgain', durak: 'dkDurakAgain', cabo: 'cbKingAgain' });
+    expect(again).toEqual({
+      schnautz: undefined,
+      shithead: 'shAgain',
+      durak: 'dkDurakAgain',
+      cabo: 'cbKingAgain',
+      pasch: undefined,
+    });
     for (const k of ['shAgain', 'dkDurakAgain', 'cbKingAgain']) {
       expect(TAUNTS.screen[k]?.length, k).toBeGreaterThan(3);
       for (const line of TAUNTS.screen[k]) expect(line, k).toMatch(/\{name\}[^]*\{n\}|\{n\}[^]*\{name\}/);

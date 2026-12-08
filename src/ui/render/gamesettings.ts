@@ -3,8 +3,16 @@
  * gamesettings-sheet.ts, das nachgeladen wird. Die Lobby (render/lobby.ts) ruft syncGameSettings bei jeder neuen
  * Ansicht auf und stößt damit das Laden an, damit der Bogen beim ersten Tipp schon da ist.
  */
-import { CB_KAMI, CB_TWO_DECKS, DEFAULT_RULES, DK_FULL_DECK, SH_TWO_DECKS, SH_WIN_MS } from '../../game/constants';
-import type { CbRules, DkRules, GameKind, Rules, ShRules, View } from '../../game/types';
+import {
+  CB_KAMI,
+  CB_TWO_DECKS,
+  DEFAULT_RULES,
+  DK_FULL_DECK,
+  PA_EXTRA,
+  SH_TWO_DECKS,
+  SH_WIN_MS,
+} from '../../game/constants';
+import type { CbRules, DkRules, GameKind, PaRules, Rules, ShRules, View } from '../../game/types';
 import { LOSER_MARK, unreachable } from '../../game/games';
 export { resetRulesFor } from '../../game/games';
 import { num } from '../dom';
@@ -25,7 +33,7 @@ export const turnText = (s: number): string => (s ? `${s} Sekunden pro Zug` : 'o
 
 /** Eine Regel als Schalter. Gesperrt bei Gästen. */
 export type RuleDef = {
-  attr: 'rule' | 'shrule' | 'dkrule' | 'cbrule';
+  attr: 'rule' | 'shrule' | 'dkrule' | 'cbrule' | 'parule';
   key: string;
   on: boolean;
   def: boolean;
@@ -150,9 +158,29 @@ export function ruleDefs(r: Rules, g: GameKind): RuleDef[] {
         t('knockDouble', 'Klopfer verliert doppelt', 'Wer klopft und am wenigsten hat, verliert zwei Leben'),
       ];
     }
-    case 'pasch':
-      // Stufe 1 bringt die Schalter „Weitere Pasche“ und „Kurze Partie“
-      return [];
+    case 'pasch': {
+      const pr: PaRules = r.pa ?? DEFAULT_RULES.pa;
+      const t = (key: keyof PaRules, label: string, sub: string, off?: string): RuleDef => ({
+        attr: 'parule',
+        key,
+        on: pr[key],
+        def: DEFAULT_RULES.pa[key],
+        label,
+        sub,
+        ...(off ? { off } : {}),
+      });
+      // Ohne Pasch-Feld (Kurze Partie) gibt es keine weiteren Pasche, der Schalter hätte keinen Zweck
+      const more = t(
+        'more',
+        'Weitere Pasche',
+        `Jeder weitere Pasch gibt ${PA_EXTRA} obendrauf und zählt als Joker, wenn sein oberes Feld schon voll ist`,
+        'Ein weiterer Pasch zählt wie jeder andere Wurf, ohne Zusatzpunkte und ohne Joker.',
+      );
+      return [
+        ...(pr.short ? [] : [more]),
+        t('short', 'Kurze Partie', 'Nur Einer bis Sechser und Chance, gut für große Runden'),
+      ];
+    }
     default:
       return unreachable(g);
   }

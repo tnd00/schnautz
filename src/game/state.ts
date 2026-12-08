@@ -164,6 +164,7 @@ const BOOL_RULES = ['feuer', 'dealerChoice', 'knockFirst', 'knockDouble'] as con
 const SH_BOOL_RULES = ['two', 'three', 'seven', 'ten', 'eight', 'four', 'cut', 'deck5'] as const;
 const DK_BOOL_RULES = ['transfer'] as const;
 const CB_BOOL_RULES = ['snap', 'open', 'minus', 'king', 'steal', 'guard', 'kami'] as const;
+const PA_BOOL_RULES = ['more', 'short'] as const;
 
 /** Übernimmt nur bekannte Regeln mit gültigen Werten, alles andere bleibt wie vorher. */
 export function sanitizeRules(r: unknown, old?: Rules): Rules {
@@ -208,6 +209,12 @@ export function sanitizeRules(r: unknown, old?: Rules): Rules {
       if (k in dk) o.dk[k] = !!dk[k];
     });
   }
+  if (src.pa && typeof src.pa === 'object') {
+    const pa = src.pa as Record<string, unknown>;
+    PA_BOOL_RULES.forEach((k) => {
+      if (k in pa) o.pa[k] = !!pa[k];
+    });
+  }
   return o;
 }
 
@@ -235,6 +242,10 @@ export function migrate(st: State): void {
     if (typeof st.rules.cb[k] !== 'boolean') st.rules.cb[k] = DEFAULT_RULES.cb[k];
   });
   if (!CB_TARGETS.includes(st.rules.cb.target)) st.rules.cb.target = DEFAULT_RULES.cb.target;
+  if (!st.rules.pa || typeof st.rules.pa !== 'object') st.rules.pa = { ...DEFAULT_RULES.pa };
+  PA_BOOL_RULES.forEach((k) => {
+    if (typeof st.rules.pa[k] !== 'boolean') st.rules.pa[k] = DEFAULT_RULES.pa[k];
+  });
   (Object.keys(DEFAULT_RULES.sh) as (keyof ShRules)[]).forEach((k) => {
     if (!(k in st.rules.sh)) st.rules.sh[k] = DEFAULT_RULES.sh[k];
   });

@@ -213,8 +213,11 @@ function gameMove(st: State, pid: string, pi: number, a: Action, rng?: Rng): Act
       return a.type.startsWith('cb') ? cbAct(st, pid, pi, a, rng) : rj('any.unknown');
     case 'schnautz':
       return schnautzMove(st, pid, pi, a, rng);
-    case 'pasch':
-      return logicOf(st.game)?.move(st, pid, pi, a, rng) ?? rj('net.loading', { g: st.game });
+    case 'pasch': {
+      // Nicht mit ??: Ein gelungener Zug liefert null
+      const L = logicOf(st.game);
+      return L ? L.move(st, pid, pi, a, rng) : rj('net.loading', { g: st.game });
+    }
     default:
       return unreachable(st.game);
   }

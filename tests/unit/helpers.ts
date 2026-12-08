@@ -16,14 +16,15 @@ import type {
 } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
 import { GAMES, szResult } from '../../src/game/games';
-import { isLazy } from '../../src/game/lazy-games';
+// Das Stück Pasch trägt Logik, KI und Oberfläche ein wie am Tisch, damit alle Unit-Tests Pasch durchspielen können
+import '../../src/ui/pasch/index';
 import type { RejectArgs, RejectCode } from '../../src/game/reject';
 import { addPlayer, newState } from '../../src/game/state';
 import type { SeatResult } from '../../src/game/seats';
 import { rejectText, type RejectCtx } from '../../src/content/texts';
 
-/** Spiele, die sich schon durchspielen lassen. Pasch kommt mit Stufe 1 des Hub-Plans dazu (Logik registriert). */
-export const PLAYABLE: readonly GameKind[] = GAMES.filter((g) => !isLazy(g));
+/** Spiele, die sich durchspielen lassen: alle, seit Pasch Logik und KI hat (Hub-Plan Stufe 1) */
+export const PLAYABLE: readonly GameKind[] = GAMES;
 
 /** Reproduzierbarer Zufall (LCG), damit fehlschlagende Partien nachspielbar sind. */
 export function rngF(seed: number): Rng {
@@ -187,6 +188,14 @@ export const REJECT_SAMPLES: Readonly<Record<RejectCode, RejectArgs | undefined>
   'cb.guarded': { p: 'p1' },
   'cb.stealOff': undefined,
   'cb.pickGive': undefined,
+  'pa.noRoll': undefined,
+  'pa.noRolls': undefined,
+  'pa.allHeld': undefined,
+  'pa.taken': undefined,
+  'pa.noField': undefined,
+  'pa.noDie': undefined,
+  'pa.joker': { n: 4 },
+  'pa.jokerLow': undefined,
   'sz.chosen': undefined,
   'sz.dealerOnly': { p: 'p1' },
   'sz.choosing': { p: 'p1' },

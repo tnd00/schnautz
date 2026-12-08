@@ -1134,6 +1134,10 @@ export function initEvents(): void {
       doAct({ type: 'rules', rules: { cb: { [t.dataset.cbrule]: t.checked } } });
       return;
     }
+    if (t.dataset?.parule) {
+      doAct({ type: 'rules', rules: { pa: { [t.dataset.parule]: t.checked } } });
+      return;
+    }
     if (t.dataset?.rule) doAct({ type: 'rules', rules: { [t.dataset.rule]: t.checked } });
     if (t.dataset?.range === 'turnSecs') doAct({ type: 'rules', rules: { turnSecs: TURN_SECS[Number(t.value)] ?? 0 } });
   });

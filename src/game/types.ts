@@ -51,6 +51,17 @@ export interface CbRules {
   kami: boolean;
 }
 
+/** Pasch (Plan Hub): Einstellungen in der Lobby */
+export interface PaRules {
+  /**
+   * „Weitere Pasche“, Standard an: Jeder weitere Fünferpasch, nachdem das Feld Pasch mit 50 eingetragen ist, gibt
+   * 50 dazu und ist Joker (passendes oberes Feld frei: dorthin, sonst jedes untere Feld voll, sonst 0 in einem oberen)
+   */
+  more: boolean;
+  /** „Kurze Partie“, Standard aus: nur Einer bis Sechser und Chance */
+  short: boolean;
+}
+
 export interface Rules {
   /** Plätze am Tisch, die Höchstzahl hängt vom Spiel ab (`maxSeats`) */
   seats: number;
@@ -68,6 +79,7 @@ export interface Rules {
   sh: ShRules;
   dk: DkRules;
   cb: CbRules;
+  pa: PaRules;
 }
 
 /** Bilanz in einem Spiel, seit der Tisch offen ist. Wie oft jemand Shithead war, steht in `Player.shc`. */
@@ -372,6 +384,37 @@ export interface CbView extends Omit<CbState, 'deck' | 'P' | 'hold' | 'know' | '
   reveal?: CbReveal;
 }
 
+/**
+ * Pasch: die Felder des Blocks. Oben Einer bis Sechser (`n1` bis `n6`), unten Dreierpasch (`k3`), Viererpasch (`k4`),
+ * Full House, kleine und große Straße, Pasch und Chance. Reihenfolge und Punkte in src/game/constants.ts (PA_*)
+ */
+export type PaField =
+  'n1' | 'n2' | 'n3' | 'n4' | 'n5' | 'n6' | 'k3' | 'k4' | 'full' | 'small' | 'large' | 'pasch' | 'chance';
+
+/** Pasch: ein Block. Eingetragene Felder mit ihren Punkten (auch 0), freie Felder fehlen. Der Bonus oben wird gerechnet */
+export type PaCard = Partial<Record<PaField, number>>;
+
+/**
+ * Pasch: Es gibt nichts Verdecktes, die Ansicht trägt den Zustand unverändert (`View.pa`). Wer dran ist, sagt
+ * `State.turn` (Index in `players`). Vertrag und Abläufe stehen oben in src/game/pasch.ts.
+ */
+export interface PaState {
+  /** Die fünf Würfel mit Augen 1 bis 6, vor dem ersten Wurf eines Zugs alle 0 */
+  dice: number[];
+  /** Gehalten, gleicher Index wie `dice`. Ein neuer Zug beginnt ohne gehaltene Würfel */
+  held: boolean[];
+  /** Würfe im laufenden Zug, 0 bis PA_ROLLS */
+  roll: number;
+  /** Zählt die Züge der Partie, jedes Eintragen zählt weiter. Schlüssel der Uhr (Uhr pro Zug wie cb.t) */
+  t: number;
+  /** Runde ab 1. Sind alle Blöcke voll, ist die Partie vorbei */
+  r: number;
+  /** Block je Platz-ID */
+  P: Record<string, PaCard>;
+  /** Zusatzbonus aus weiteren Paschen je Platz-ID (Vielfache von PA_EXTRA), fehlt bei 0 */
+  x: Record<string, number>;
+}
+
 export interface Reign {
   win: string | null;
   lose?: string | null;
@@ -495,6 +538,12 @@ export type LogEntry = LogBase &
     | { k: 'cbround'; scores: Record<string, number>; caller: string | null; ok: boolean | null; kami: string | null }
     | { k: 'cbreset' }
     | { k: 'cbend'; again?: boolean }
+    /** Pasch: `p` würfelt, `d` sind alle fünf Würfel danach, `r` der Wurf im Zug (1 bis 3), `h` die gehaltenen Indizes */
+    | { k: 'paroll'; d: number[]; r: number; h?: number[] }
+    /** Pasch: `p` trägt `pts` Punkte bei `f` ein, `x`: Zusatzbonus eines weiteren Paschs (PA_EXTRA) */
+    | { k: 'pascore'; f: PaField; pts: number; x?: number }
+    /** Pasch-Partieende wie cbend: `p` gewinnt (bei Gleichstand vorn der Erste in Sitzreihenfolge), `again`: Krone verteidigt */
+    | { k: 'paend'; again?: boolean }
     // Nur der Host schreibt ihn direkt, es gibt keine Aktion dafür. Der Verlauf zeigt ihn nicht
     | { k: 'dev'; fx: DevFx; s?: string; to?: string }
   );
@@ -530,6 +579,8 @@ export interface State {
   games: number;
   dk?: DkState | null;
   cb?: CbState | null;
+  /** Pasch: alles offen, die Ansicht trägt es unverändert */
+  pa?: PaState | null;
   /** Krone und Verlierer-Titel je Spiel, sie bleiben, bis dort jemand Neues gewinnt (src/game/games.ts) */
   reigns?: Partial<Record<GameKind, Reign>>;
   /** Nach der Partie: Revanche anbieten */
@@ -582,10 +633,11 @@ export type Action =
   | { type: 'sound'; s: string; bot?: boolean; quiet?: boolean }
   | {
       type: 'rules';
-      rules: Partial<Omit<Rules, 'sh' | 'dk' | 'cb'>> & {
+      rules: Partial<Omit<Rules, 'sh' | 'dk' | 'cb' | 'pa'>> & {
         sh?: Partial<ShRules>;
         dk?: Partial<DkRules>;
         cb?: Partial<CbRules>;
+        pa?: Partial<PaRules>;
       };
     }
   | { type: 'game'; game: GameKind }
@@ -660,7 +712,16 @@ export type Action =
    * Strafkarte. Ohne `top` gilt die Regel von vorher. Mit `to` (Hausregel „fremde Karten schnappen“) ist `id` ein Platz
    * von `to`, passt sie, bekommt `to` dafür den eigenen Platz `give` (Pflicht, solange man noch Karten hat).
    */
-  | { type: 'cbsnap'; id: number; top?: Card; to?: string; give?: number };
+  | { type: 'cbsnap'; id: number; top?: Card; to?: string; give?: number }
+  /**
+   * Pasch: alle nicht gehaltenen Würfel werfen. Mit `keep` (Indizes 0 bis 4, für die KI) hält der Gastgeber vorher
+   * genau diese Würfel, im ersten Wurf eines Zugs gilt `keep` nicht
+   */
+  | { type: 'paroll'; keep?: number[] }
+  /** Pasch: Würfel `i` halten oder wieder freigeben (umschalten), erst nach dem ersten Wurf */
+  | { type: 'pahold'; i: number }
+  /** Pasch: Feld eintragen, das beendet den Zug */
+  | { type: 'pascore'; f: PaField };
 
 export type ActionType = Action['type'];
 

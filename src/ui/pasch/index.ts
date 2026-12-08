@@ -1,26 +1,18 @@
 /*
  * Stück Pasch (Plan Hub): lädt nach (src/ui/game-ui.ts) und trägt Spiellogik, KI und Oberfläche in ihre Verzeichnisse
- * ein. Stand Stufe 0: nur das Gerüst, Pasch lässt sich in der Lobby wählen, aber noch nicht spielen. Regeln und KI kommen
- * in Stufe 1, der Tisch in Stufe 3. Die Würfel-Labels aller Designs laden mit (table/tokens-dice.css).
+ * ein. Regeln und KI stehen in src/game/pasch.ts und src/bots/pasch.ts (Stufe 1), der Tisch hier bleibt Platzhalter
+ * bis Stufe 3. Die Würfel-Labels aller Designs laden mit (table/tokens-dice.css).
  */
 import '../../styles/table/tokens-dice.css';
 import { registerLogic } from '../../game/lazy-games';
-import { rj } from '../../game/reject';
+import { paLogic } from '../../game/pasch';
 import { registerBot } from '../../bots/lazy';
+import { botPasch } from '../../bots/pasch';
 import { registerUI } from '../game-ui';
 
-registerLogic('pasch', {
-  begin: () => rj('any.unknown'),
-  nextRound: () => {},
-  move: () => rj('any.unknown'),
-  auto: () => null,
-  waiting: () => [],
-  live: () => [],
-  resetRules: () => ({}),
-  duel: () => 'tie',
-});
+registerLogic('pasch', paLogic);
 
-registerBot('pasch', () => null);
+registerBot('pasch', botPasch);
 
 registerUI('pasch', {
   spec: {

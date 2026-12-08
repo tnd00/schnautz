@@ -1,0 +1,364 @@
+import { describe, expect, it } from 'vitest';
+import { act, fallbackMove } from '../../src/game/actions';
+import { clockTurn, countTimeout } from '../../src/game/clock';
+import { DEFAULT_RULES, PA_FIELDS, PA_SHORT } from '../../src/game/constants';
+import { reignOf } from '../../src/game/games';
+import { registerLogic } from '../../src/game/lazy-games';
+import { paExtra, paLogic, paOpen, paScore, paTotal, paUpper, paWhyNot } from '../../src/game/pasch';
+import { addPlayer, newState } from '../../src/game/state';
+import type { PaCard, PaField, PaRules, PaState, State } from '../../src/game/types';
+import { viewFor } from '../../src/game/view';
+import { codeOf, rngF } from './helpers';
+
+registerLogic('pasch', paLogic);
+
+const R: PaRules = DEFAULT_RULES.pa;
+const S = (dice: number[], f: PaField, card: PaCard = {}, r: PaRules = R) => paScore(dice, f, card, r);
+
+/** Pasch-Tisch mit `n` Leuten, gestartet. */
+function table(n: number, seed = 1, pa: Partial<PaRules> = {}, turnSecs = 0): State {
+  const rng = rngF(seed);
+  const st = newState('h', 'Host');
+  expect(act(st, 'h', { type: 'game', game: 'pasch' }, rng)).toBeNull();
+  act(st, 'h', { type: 'rules', rules: { turnSecs, seats: Math.max(4, n), fill: false, pa } }, rng);
+  for (let i = 1; i < n; i++) addPlayer(st, `p${i}`, `P${i}`);
+  expect(act(st, 'h', { type: 'start' }, rng)).toBeNull();
+  expect(st.players).toHaveLength(n);
+  return st;
+}
+const cur = (st: State) => st.players[st.turn].id;
+const pa = (st: State) => st.pa as PaState;
+/** Würfel setzen, als wäre schon einmal geworfen */
+function rolled(st: State, dice: number[]): void {
+  pa(st).dice = dice;
+  pa(st).roll = 1;
+}
+
+describe('Pasch: Felder', () => {
+  it('oben zählt die Summe dieser Augen', () => {
+    expect(S([1, 1, 3, 5, 1], 'n1')).toBe(3);
+    expect(S([6, 6, 6, 2, 6], 'n6')).toBe(24);
+    expect(S([2, 3, 4, 5, 6], 'n1')).toBe(0);
+  });
+  it('Dreier- und Viererpasch zählen alle Augen', () => {
+    expect(S([3, 3, 3, 5, 6], 'k3')).toBe(20);
+    expect(S([3, 3, 2, 5, 6], 'k3')).toBe(0);
+    expect(S([4, 4, 4, 4, 1], 'k4')).toBe(17);
+    expect(S([4, 4, 4, 4, 4], 'k4')).toBe(20);
+    expect(S([4, 4, 4, 1, 1], 'k4')).toBe(0);
+  });
+  it('Full House braucht drei und zwei Gleiche, fünf Gleiche nur als Joker', () => {
+    expect(S([2, 2, 5, 5, 5], 'full')).toBe(25);
+    expect(S([2, 2, 5, 5, 1], 'full')).toBe(0);
+    expect(S([5, 5, 5, 5, 2], 'full')).toBe(0);
+    expect(S([5, 5, 5, 5, 5], 'full')).toBe(0);
+    expect(S([5, 5, 5, 5, 5], 'full', { pasch: 50 })).toBe(25);
+    expect(S([5, 5, 5, 5, 5], 'full', { pasch: 0 })).toBe(0);
+    expect(S([5, 5, 5, 5, 5], 'full', { pasch: 50 }, { more: false, short: false })).toBe(0);
+  });
+  it('Straßen zählen auch mit Doppelten', () => {
+    expect(S([1, 2, 3, 4, 4], 'small')).toBe(30);
+    expect(S([3, 4, 5, 6, 3], 'small')).toBe(30);
+    expect(S([1, 2, 3, 5, 6], 'small')).toBe(0);
+    expect(S([2, 3, 4, 5, 6], 'small')).toBe(30);
+    expect(S([5, 3, 4, 2, 1], 'large')).toBe(40);
+    expect(S([1, 2, 3, 4, 6], 'large')).toBe(0);
+    expect(S([1, 2, 3, 4, 4], 'large')).toBe(0);
+    expect(S([6, 6, 6, 6, 6], 'large', { pasch: 50 })).toBe(40);
+  });
+  it('Pasch und Chance', () => {
+    expect(S([6, 6, 6, 6, 6], 'pasch')).toBe(50);
+    expect(S([6, 6, 6, 6, 5], 'pasch')).toBe(0);
+    expect(S([1, 2, 3, 4, 6], 'chance')).toBe(16);
+  });
+  it('vor dem ersten Wurf zählt nichts', () => {
+    expect(PA_FIELDS.map((f) => S([0, 0, 0, 0, 0], f)).every((x) => x === 0)).toBe(true);
+  });
+  it('Bonus 35 genau ab 63 oben, Zusatzbonus kommt dazu', () => {
+    const at: PaCard = { n1: 3, n2: 6, n3: 9, n4: 12, n5: 15, n6: 18 };
+    expect(paUpper(at)).toBe(63);
+    expect(paTotal(at)).toBe(98);
+    expect(paTotal({ ...at, n1: 2 })).toBe(62);
+    expect(paTotal({ ...at, chance: 20, pasch: 50 }, 100)).toBe(63 + 35 + 70 + 100);
+  });
+  it('Zusatzbonus nur nach eingetragenem Pasch mit 50 und nur mit „Weitere Pasche“', () => {
+    expect(paExtra([2, 2, 2, 2, 2], { pasch: 50 }, R)).toBe(50);
+    expect(paExtra([2, 2, 2, 2, 2], {}, R)).toBe(0);
+    expect(paExtra([2, 2, 2, 2, 2], { pasch: 0 }, R)).toBe(0);
+    expect(paExtra([2, 2, 2, 2, 2], { pasch: 50 }, { more: false, short: false })).toBe(0);
+    expect(paExtra([2, 2, 2, 2, 3], { pasch: 50 }, R)).toBe(0);
+  });
+  it('freie Felder in Blockreihenfolge, kurze Partie nur mit sieben', () => {
+    expect(paOpen({ n2: 4, chance: 10 }, R)).toEqual(PA_FIELDS.filter((f) => f !== 'n2' && f !== 'chance'));
+    expect(paOpen({}, { more: true, short: true })).toEqual([...PA_SHORT]);
+    expect(PA_SHORT).toHaveLength(7);
+  });
+});
+
+describe('Pasch: Zug', () => {
+  it('Start: Blöcke leer, Würfel auf null, Runde 1', () => {
+    const st = table(3);
+    const P = pa(st);
+    expect(st.phase).toBe('play');
+    expect(Object.keys(P.P)).toEqual(['h', 'p1', 'p2']);
+    expect(Object.values(P.P).every((c) => Object.keys(c).length === 0)).toBe(true);
+    expect(P).toMatchObject({ dice: [0, 0, 0, 0, 0], roll: 0, t: 0, r: 1, x: {} });
+    expect(st.log.some((e) => e.k === 'game' && e.game === 'pasch')).toBe(true);
+    // Wer beginnt, entscheidet der Zufall des Gastgebers (diese Startwerte streuen den ersten Wert von rngF)
+    const starts = new Set([0, 1, 2, 3].map((k) => cur(table(3, k * 2 ** 30))));
+    expect(starts.size).toBe(3);
+  });
+
+  it('Halten erst nach dem ersten Wurf, höchstens drei Würfe', () => {
+    const st = table(2);
+    const me = cur(st);
+    const rng = rngF(9);
+    expect(codeOf(act(st, me, { type: 'pahold', i: 0 }, rng))).toBe('pa.noRoll');
+    expect(codeOf(act(st, me, { type: 'pascore', f: 'chance' }, rng))).toBe('pa.noRoll');
+    expect(act(st, me, { type: 'paroll' }, rng)).toBeNull();
+    const first = [...pa(st).dice];
+    expect(first.every((d) => d >= 1 && d <= 6)).toBe(true);
+    expect(act(st, me, { type: 'pahold', i: 2 }, rng)).toBeNull();
+    expect(pa(st).held).toEqual([false, false, true, false, false]);
+    expect(codeOf(act(st, me, { type: 'pahold', i: 5 }, rng))).toBe('pa.noDie');
+    expect(act(st, me, { type: 'paroll' }, rng)).toBeNull();
+    expect(pa(st).dice[2]).toBe(first[2]);
+    const log = st.log.filter((e) => e.k === 'paroll');
+    expect(log[1]).toMatchObject({ r: 2, h: [2], p: me });
+    expect(log[0]).not.toHaveProperty('h');
+    // keep setzt genau diese Würfel
+    expect(codeOf(act(st, me, { type: 'paroll', keep: [0, 0] }, rng))).toBe('pa.noDie');
+    expect(codeOf(act(st, me, { type: 'paroll', keep: [0, 1, 2, 3, 4] }, rng))).toBe('pa.allHeld');
+    const before = [...pa(st).dice];
+    expect(act(st, me, { type: 'paroll', keep: [0, 4] }, rng)).toBeNull();
+    expect(pa(st).held).toEqual([true, false, false, false, true]);
+    expect([pa(st).dice[0], pa(st).dice[4]]).toEqual([before[0], before[4]]);
+    expect(codeOf(act(st, me, { type: 'paroll' }, rng))).toBe('pa.noRolls');
+  });
+
+  it('fremder Zug wird abgelehnt, auch Schnautz-Passen und Fremdes', () => {
+    const st = table(3);
+    const other = st.players.find((p) => p.id !== cur(st))!.id;
+    expect(codeOf(act(st, other, { type: 'paroll' }))).toBe('any.notYourTurn');
+    expect(codeOf(act(st, cur(st), { type: 'pass' }))).toBe('any.unknown');
+    expect(codeOf(act(st, cur(st), { type: 'cbcabo' }))).toBe('any.unknown');
+  });
+
+  it('Eintragen: genau ein freies Feld, auch mit 0, dann der nächste Platz', () => {
+    const st = table(3);
+    const me = cur(st);
+    const i0 = st.turn;
+    rolled(st, [1, 2, 2, 4, 6]);
+    expect(codeOf(act(st, me, { type: 'pascore', f: 'nope' as PaField }))).toBe('pa.noField');
+    expect(act(st, me, { type: 'pascore', f: 'pasch' })).toBeNull();
+    expect(pa(st).P[me].pasch).toBe(0);
+    expect(st.log.at(-1)).toMatchObject({ k: 'pascore', p: me, f: 'pasch', pts: 0 });
+    expect(st.turn).toBe((i0 + 1) % 3);
+    expect(pa(st)).toMatchObject({ dice: [0, 0, 0, 0, 0], held: [false, false, false, false, false], roll: 0, t: 1 });
+    // Das Feld ist belegt, wenn man wieder dran ist
+    pa(st).t = 3;
+    st.turn = i0;
+    rolled(st, [6, 6, 6, 6, 6]);
+    expect(codeOf(act(st, me, { type: 'pascore', f: 'pasch' }))).toBe('pa.taken');
+  });
+
+  it('Runde zählt weiter, wenn alle einmal dran waren', () => {
+    const st = table(2);
+    for (let i = 0; i < 2; i++) expect(paLogic.auto(st, cur(st))).toBeNull();
+    expect(pa(st)).toMatchObject({ t: 2, r: 2 });
+  });
+});
+
+describe('Pasch: Joker und weitere Pasche', () => {
+  function jokerTable(card: PaCard, dice = [4, 4, 4, 4, 4], rules: Partial<PaRules> = {}) {
+    const st = table(2, 1, rules);
+    const me = cur(st);
+    pa(st).P[me] = { ...card };
+    rolled(st, dice);
+    return { st, me };
+  }
+
+  it('zuerst in das passende obere Feld, mit 50 obendrauf', () => {
+    const { st, me } = jokerTable({ pasch: 50 });
+    expect(paWhyNot(st, me, { type: 'pascore', f: 'full' })).toMatchObject({ e: 'pa.joker', a: { n: 4 } });
+    expect(codeOf(act(st, me, { type: 'pascore', f: 'chance' }))).toBe('pa.joker');
+    expect(act(st, me, { type: 'pascore', f: 'n4' })).toBeNull();
+    expect(pa(st).P[me].n4).toBe(20);
+    expect(pa(st).x[me]).toBe(50);
+    expect(st.log.at(-1)).toMatchObject({ k: 'pascore', f: 'n4', pts: 20, x: 50 });
+  });
+
+  it('oberes Feld voll: jedes untere Feld zählt voll, oben ist verboten', () => {
+    const { st, me } = jokerTable({ pasch: 50, n4: 12 });
+    expect(codeOf(act(st, me, { type: 'pascore', f: 'n1' }))).toBe('pa.jokerLow');
+    expect(act(st, me, { type: 'pascore', f: 'large' })).toBeNull();
+    expect(pa(st).P[me].large).toBe(40);
+    expect(pa(st).x[me]).toBe(50);
+  });
+
+  it('unten alles voll: 0 in einem freien oberen Feld', () => {
+    const low = { k3: 1, k4: 1, full: 25, small: 30, large: 40, pasch: 50, chance: 9 };
+    const { st, me } = jokerTable({ ...low, n4: 8 });
+    expect(act(st, me, { type: 'pascore', f: 'n2' })).toBeNull();
+    expect(pa(st).P[me].n2).toBe(0);
+  });
+
+  it('ohne 50 bei Pasch, ohne den Schalter oder in der kurzen Partie gibt es keinen Joker', () => {
+    for (const [card, rules] of [
+      [{ pasch: 0 }, {}],
+      [{ pasch: 50 }, { more: false }],
+      [{}, {}],
+    ] as const) {
+      const { st, me } = jokerTable(card, [3, 3, 3, 3, 3], rules);
+      expect(paWhyNot(st, me, { type: 'pascore', f: 'chance' })).toBeNull();
+      expect(act(st, me, { type: 'pascore', f: 'full' })).toBeNull();
+      expect(pa(st).P[me].full).toBe(0);
+      expect(pa(st).x[me]).toBeUndefined();
+    }
+    const short = jokerTable({}, [3, 3, 3, 3, 3], { short: true });
+    expect(codeOf(act(short.st, short.me, { type: 'pascore', f: 'full' }))).toBe('pa.noField');
+    expect(act(short.st, short.me, { type: 'pascore', f: 'n1' })).toBeNull();
+  });
+
+  it('wer gerade Pasch einträgt, bekommt keinen Zusatzbonus', () => {
+    const { st, me } = jokerTable({});
+    expect(act(st, me, { type: 'pascore', f: 'pasch' })).toBeNull();
+    expect(pa(st).P[me].pasch).toBe(50);
+    expect(pa(st).x[me]).toBeUndefined();
+  });
+});
+
+/** Spielt mit auto bis zum Ende, prüft dabei die Uhr: neuer Schlüssel pro Zug, nicht pro Wurf */
+function playAll(st: State): number {
+  let turns = 0;
+  for (; st.phase === 'play' && turns < 2000; turns++) {
+    const me = cur(st);
+    const key = clockTurn(st).key;
+    if (st.rules.turnSecs) expect(key).not.toBe('');
+    expect(act(st, me, { type: 'paroll' })).toBeNull();
+    expect(clockTurn(st).key).toBe(key);
+    expect(paLogic.auto(st, me)).toBeNull();
+    if (st.phase === 'play' && key) expect(clockTurn(st).key).not.toBe(key);
+  }
+  return turns;
+}
+
+describe('Pasch: ganze Partie', () => {
+  it.each([2, 8])('%i Leute spielen bis paend, Sieger bekommt die Krone', (n) => {
+    const st = table(n, 5, {}, 20);
+    st.players.forEach((p) => (p.bot = false));
+    expect(playAll(st)).toBe(n * PA_FIELDS.length);
+    expect(st.phase).toBe('over');
+    expect(pa(st).r).toBe(PA_FIELDS.length);
+    expect(Object.values(pa(st).P).every((c) => paOpen(c, R).length === 0)).toBe(true);
+    const tot = (id: string) => paTotal(pa(st).P[id], pa(st).x[id] ?? 0);
+    const high = Math.max(...st.players.map((p) => tot(p.id)));
+    expect(st.winner).toBe(st.players.find((p) => tot(p.id) === high)!.id);
+    expect(reignOf(st)?.win).toBe(st.winner);
+    expect(reignOf(st)?.lose ?? null).toBeNull();
+    st.players.forEach((p) => expect(p.place).toBe(1 + st.players.filter((x) => tot(x.id) > tot(p.id)).length));
+    const end = st.log.findIndex((e) => e.k === 'paend');
+    expect(st.log[end]).toMatchObject({ p: st.winner });
+    expect(st.log.slice(end + 1).every((e) => e.k !== 'pascore')).toBe(true);
+    expect(st.players.find((p) => p.id === st.winner)!.stats?.pasch?.wins).toBe(1);
+    expect(st.rematch?.can.length).toBeGreaterThan(0);
+    expect(st.rematch?.can).not.toContain(st.winner);
+  });
+
+  it('kurze Partie hat sieben Runden', () => {
+    const st = table(3, 2, { short: true });
+    expect(playAll(st)).toBe(3 * 7);
+    expect(Object.keys(pa(st).P[st.players[0].id]).sort()).toEqual([...PA_SHORT].sort());
+  });
+
+  it('Gleichstand vorn: geteilter Platz 1, Krone an den Ersten in Sitzreihenfolge', () => {
+    const st = table(3);
+    const full = Object.fromEntries(PA_FIELDS.map((f) => [f, 0])) as PaCard;
+    st.players.forEach((p) => (pa(st).P[p.id] = { ...full }));
+    const last = st.players[2].id;
+    delete pa(st).P[last].chance;
+    st.turn = 2;
+    pa(st).P[st.players[0].id].chance = 10;
+    pa(st).P[st.players[1].id].chance = 10;
+    rolled(st, [1, 2, 3, 1, 3]);
+    expect(act(st, last, { type: 'pascore', f: 'chance' })).toBeNull();
+    expect(st.phase).toBe('over');
+    expect(st.players.map((p) => p.place)).toEqual([1, 1, 1]);
+    expect(st.winner).toBe(st.players[0].id);
+  });
+
+  it('Krone verteidigt: paend mit again, Revanche wertet nach Punkten', () => {
+    const st = table(2, 3);
+    playAll(st);
+    const w = st.winner!;
+    const loser = st.players.find((p) => p.id !== w)!.id;
+    expect(act(st, loser, { type: 'rematch' })).toBeNull();
+    expect(act(st, w, { type: 'ready' })).toBeNull();
+    expect(st.phase).toBe('play');
+    expect(st.games).toBe(2);
+    // Der Verteidiger gewinnt sicher
+    const full = Object.fromEntries(PA_FIELDS.map((f) => [f, 0])) as PaCard;
+    st.players.forEach((p) => (pa(st).P[p.id] = { ...full }));
+    delete pa(st).P[cur(st)].chance;
+    pa(st).P[w].n6 = 30;
+    rolled(st, [1, 1, 1, 2, 2]);
+    expect(act(st, cur(st), { type: 'pascore', f: 'chance' })).toBeNull();
+    expect(st.winner).toBe(w);
+    expect(st.log.filter((e) => e.k === 'paend').at(-1)).toMatchObject({ p: w, again: true });
+    expect(st.log.at(-1)).toMatchObject({ k: 'rematchend', p: loser, res: 'lost' });
+  });
+});
+
+describe('Pasch: Rahmen', () => {
+  it('waiting, live und die offene Ansicht', () => {
+    const st = table(3);
+    expect(paLogic.waiting(st)).toEqual([cur(st)]);
+    expect(paLogic.live(st).map((p) => p.id)).toEqual(['h', 'p1', 'p2']);
+    const v = viewFor(st, 'p1');
+    expect(v.pa).toEqual(st.pa);
+    expect(paLogic.waiting(v)).toEqual([cur(st)]);
+    expect(paWhyNot(v, cur(st), { type: 'paroll' })).toBeNull();
+  });
+
+  it('auto spielt den ganzen Zug, auch über fallbackMove, und lehnt fremde Plätze ab', () => {
+    const st = table(3);
+    const me = cur(st);
+    const other = st.players.find((p) => p.id !== me)!.id;
+    expect(codeOf(paLogic.auto(st, other))).toBe('any.notYourTurn');
+    fallbackMove(st, me);
+    expect(pa(st).t).toBe(1);
+    expect(Object.keys(pa(st).P[me])).toHaveLength(1);
+    // Nach einem Wurf nimmt auto das Feld mit den meisten Punkten
+    rolled(st, [2, 2, 2, 3, 3]);
+    const next = cur(st);
+    expect(paLogic.auto(st, next)).toBeNull();
+    expect(pa(st).P[next]).toEqual({ full: 25 });
+  });
+
+  it('AFK: drei abgelaufene Uhren, dann spielt die KI', () => {
+    const st = table(2, 1, {}, 20);
+    st.players.forEach((p) => (p.bot = false));
+    const me = cur(st);
+    for (let i = 0; i < 3; i++) {
+      st.turn = st.players.findIndex((p) => p.id === me);
+      const from = st.n;
+      expect(clockTurn(st).ids).toEqual([me]);
+      fallbackMove(st, me);
+      countTimeout(st, me, from, clockTurn(st).swap);
+    }
+    expect(st.players.find((p) => p.id === me)!.away).toBe(true);
+    st.turn = st.players.findIndex((p) => p.id === me);
+    expect(clockTurn(st).away).toBe(true);
+    // Ein eigener Zug holt zurück
+    expect(act(st, me, { type: 'paroll' })).toBeNull();
+    expect(st.players.find((p) => p.id === me)!.away).toBeUndefined();
+  });
+
+  it('Schalter in der Lobby und Zurücksetzen', () => {
+    const st = newState('h', 'Host');
+    act(st, 'h', { type: 'game', game: 'pasch' });
+    act(st, 'h', { type: 'rules', rules: { pa: { short: true } } });
+    expect(st.rules.pa).toEqual({ more: true, short: true });
+    expect(paLogic.resetRules()).toEqual({ pa: { more: true, short: false } });
+  });
+});

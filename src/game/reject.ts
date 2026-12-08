@@ -121,6 +121,17 @@ export const REJECT_CODES = [
   'cb.guarded',
   'cb.stealOff',
   'cb.pickGive',
+  // Pasch (Plan Hub)
+  'pa.noRoll',
+  'pa.noRolls',
+  'pa.allHeld',
+  'pa.taken',
+  'pa.noField',
+  // Würfel-Index außerhalb 0 bis 4 oder doppelt (nur bei krummen Nachrichten, die Oberfläche schickt das nie)
+  'pa.noDie',
+  // Weitere Pasche als Joker: erst das passende obere Feld (`n` Augen), dann unten, erst danach 0 oben
+  'pa.joker',
+  'pa.jokerLow',
   // Schnautz
   'sz.chosen',
   'sz.dealerOnly',

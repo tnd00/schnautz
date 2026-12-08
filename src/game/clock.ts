@@ -58,6 +58,9 @@ function baseTurn(st: State): ClockTurn {
     const extra = st.cb?.power ? CB_POWER_SECS * 1000 : 0;
     return { ids: [p.id], key: `${base}|${i}|t${st.cb?.t ?? 0}`, swap: false, away: false, extra };
   }
+  // Pasch: Die Uhr gilt für den ganzen Zug (drei Würfe und Eintragen), sie beginnt erst mit dem nächsten Platz neu
+  if (st.game === 'pasch')
+    return { ids: [p.id], key: `${base}|${i}|t${st.pa?.t ?? 0}`, swap: false, away: false, extra: 0 };
   // Jeder Zug setzt `last` neu, auch wenn dieselbe Person nochmal dran ist (etwa nach einer 10)
   return { ids: [p.id], key: `${base}|${i}|${st.last?.n ?? 0}`, swap: false, away: false, extra: 0 };
 }

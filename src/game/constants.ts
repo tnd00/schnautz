@@ -1,4 +1,4 @@
-import type { GameKind, Rank, Rules, Suit, TossItem } from './types';
+import type { GameKind, PaField, Rank, Rules, Suit, TossItem } from './types';
 
 export const SUITS: readonly Suit[] = ['C', 'S', 'H', 'D'];
 export const SUIT_SYM: Record<Suit, string> = { C: '♣', S: '♠', H: '♥', D: '♦' };
@@ -22,6 +22,7 @@ export const DEFAULT_RULES: Readonly<Rules> = {
   sh: { two: true, three: true, seven: true, ten: true, eight: true, four: false, cut: true, deck5: false },
   dk: { transfer: false },
   cb: { target: 100, snap: false, open: true, minus: false, king: false, steal: false, guard: false, kami: true },
+  pa: { more: true, short: false },
 };
 
 export const EMOTES: readonly string[] = ['😂', '🫵', '🤡', '💩', '🔥', '😭', '👏', '🙈', '🤝', '🙏'];
@@ -117,11 +118,45 @@ export const SH_ORD: Readonly<Record<Rank, number>> = {
   K: 13,
   A: 14,
 };
+/** Pasch: fünf Würfel, bis zu drei Würfe pro Zug */
+export const PA_DICE = 5;
+export const PA_ROLLS = 3;
+/** Pasch: Felder in Blockreihenfolge. Oben zählt `n<k>` die Augen k. Die kurze Partie spielt nur PA_SHORT */
+export const PA_UPPER: readonly PaField[] = ['n1', 'n2', 'n3', 'n4', 'n5', 'n6'];
+export const PA_LOWER: readonly PaField[] = ['k3', 'k4', 'full', 'small', 'large', 'pasch', 'chance'];
+// Ausgeschrieben statt gespreizt, damit das Einstiegsstück sie beim Tree-Shaking verliert
+export const PA_FIELDS: readonly PaField[] = [
+  'n1',
+  'n2',
+  'n3',
+  'n4',
+  'n5',
+  'n6',
+  'k3',
+  'k4',
+  'full',
+  'small',
+  'large',
+  'pasch',
+  'chance',
+];
+export const PA_SHORT: readonly PaField[] = ['n1', 'n2', 'n3', 'n4', 'n5', 'n6', 'chance'];
+/** Pasch: Bonus oben ab so vielen Punkten, feste Punkte unten, Zusatzbonus je weiterem Pasch */
+export const PA_BONUS_AT = 63;
+export const PA_BONUS = 35;
+export const PA_FIXED: Readonly<Partial<Record<PaField, number>>> = { full: 25, small: 30, large: 40, pasch: 50 };
+export const PA_EXTRA = 50;
 /** Schnautz und Cabo: so lange wartet die nächste Runde, wenn nicht alle bereit sind */
 export const AUTO_NEXT_MS = 10_000;
 
 export const SUIT_ORD: Readonly<Record<Suit, number>> = { C: 0, S: 1, H: 2, D: 3 };
 
 export function cloneRules(r: Readonly<Rules> = DEFAULT_RULES): Rules {
-  return { ...r, sh: { ...r.sh }, dk: { ...(r.dk ?? DEFAULT_RULES.dk) }, cb: { ...(r.cb ?? DEFAULT_RULES.cb) } };
+  return {
+    ...r,
+    sh: { ...r.sh },
+    dk: { ...(r.dk ?? DEFAULT_RULES.dk) },
+    cb: { ...(r.cb ?? DEFAULT_RULES.cb) },
+    pa: { ...(r.pa ?? DEFAULT_RULES.pa) },
+  };
 }

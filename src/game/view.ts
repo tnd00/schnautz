@@ -110,6 +110,7 @@ export function viewFor(st: State, pid: string, ownKnow = false): View {
       ...(shows[pid] && C.t <= shows[pid].t + 1 ? { reveal: shows[pid] } : {}),
     };
   }
+  // Pasch kommt mit `...copy` unverändert mit, dort ist nichts verdeckt
   return {
     ...copy,
     game: copy.game || 'schnautz',
@@ -118,6 +119,7 @@ export function viewFor(st: State, pid: string, ownKnow = false): View {
       sh: copy.rules.sh ?? { ...DEFAULT_RULES.sh },
       dk: copy.rules.dk ?? { ...DEFAULT_RULES.dk },
       cb: copy.rules.cb ?? { ...DEFAULT_RULES.cb },
+      pa: copy.rules.pa ?? { ...DEFAULT_RULES.pa },
     },
     deck: st.deck.length,
     discard: st.discard.length,

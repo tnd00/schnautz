@@ -4,7 +4,7 @@
  * den sich jedes Ziel selbst baut (der Verlauf mit fett gesetzten, maskierten Namen und Kartenchips).
  */
 import { CB_KAMI, CB_PENALTY, CB_RESET_AT, CB_RESET_TO } from '../../game/constants';
-import { CB_POWER } from './common';
+import { CB_POWER, PA_FIELD_NAME } from './common';
 import { GAME_NAME, LOSER_MARK, isGame } from '../../game/games';
 import type { GameKind, LogEntry, LogKind } from '../../game/types';
 
@@ -553,6 +553,33 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
           t.vb(e.p, ' verteidigst die Krone und bleibst Cabo-König!', ' verteidigt die Krone und bleibt Cabo-König!')
         : '👑 ' + t.who(e.p, e.name) + t.vb(e.p, ' bist der neue Cabo-König!', ' ist der neue Cabo-König!')
       : '🤝 Unentschieden! Vorne liegen mehrere gleichauf. Diesmal gibt es keinen neuen Cabo-König.',
+  ],
+  paroll: (t, e) => [
+    '',
+    '🎲 ' +
+      t.who(e.p, e.name) +
+      t.vb(e.p, ' würfelst', ' würfelt') +
+      (Array.isArray(e.d) && e.d.length ? ' ' + e.d.map(num).join(' · ') : '') +
+      '.',
+  ],
+  pascore: (t, e) => {
+    const f = Object.hasOwn(PA_FIELD_NAME, e.f) ? PA_FIELD_NAME[e.f] : null;
+    const n = num(e.pts);
+    const head =
+      n > 0
+        ? t.who(e.p, e.name) + t.vb(e.p, ' trägst ', ' trägt ') + n + (f ? ' bei ' + f : ' Punkte') + ' ein.'
+        : t.who(e.p, e.name) + t.vb(e.p, ' streichst ', ' streicht ') + (f ?? 'ein Feld') + '.';
+    return ['', head + (num(e.x) > 0 ? ' Noch ein Pasch, ' + num(e.x) + ' obendrauf!' : '')];
+  },
+  paend: (t, e) => [
+    'big',
+    e.p
+      ? e.again
+        ? '👑 ' +
+          t.who(e.p, e.name) +
+          t.vb(e.p, ' verteidigst die Krone bei Pasch!', ' verteidigt die Krone bei Pasch!')
+        : '👑 ' + t.who(e.p, e.name) + t.vb(e.p, ' gewinnst Pasch!', ' gewinnt Pasch!')
+      : '🤝 Unentschieden! Vorne liegen mehrere gleichauf.',
   ],
 };
 
