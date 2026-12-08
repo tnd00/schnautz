@@ -177,6 +177,8 @@ test('zwei Browser spielen Shithead bis zum Ende', async ({ browser }) => {
   const quick = { shthrow: 0, shbomb: 0 };
   // Wie oft der Gastgeber ein offenes 4er-Fenster gezeigt hat (es öffnet bei jedem leeren Stapel, also auch zu Beginn)
   let wins = 0;
+  // Reguläre Züge über die Oberfläche, beide Plätze zusammen
+  let moves = 0;
   await test.step('spielen bis einer Shithead ist', async () => {
     for (let i = 0; i < 3000; i++) {
       const v = await mustView(host);
@@ -195,11 +197,28 @@ test('zwei Browser spielen Shithead bis zum Ende', async ({ browser }) => {
         await host.waitForTimeout(300);
         continue;
       }
+      // Die einfache Regel kann sich im Endspiel endlos im Kreis drehen (zwei Könige wandern hin und her, wer keinen
+      // hat, nimmt auf). Nach 160 Zügen ziehen beide Plätze deshalb mit der Strategie der KI, wie in bots.spec.ts.
+      if (moves > 160 && v.sh && !v.sh.win?.lock) {
+        const ok = await host.evaluate((id) => {
+          const w = window.__schnautz;
+          const st = w?.H.st;
+          if (!w || !st || w.SEQ.busy) return false;
+          const a = w.botDecide(w.viewFor(st, id, true));
+          if (!a || w.act(st, id, a)) return false;
+          w.hostCommit();
+          return true;
+        }, v.players[v.turn].id);
+        if (ok) await waitForChange(host, v.n);
+        else await host.waitForTimeout(250);
+        continue;
+      }
       for (let k = 0; k < pages.length; k++) {
         const p = pages[k];
         if (await seqBusy(p)) continue;
         const pv = await view(p);
         if (pv && (await myMove(p, pv, ids[k]))) {
+          moves++;
           await waitForChange(host, v.n);
           moved = true;
           break;
