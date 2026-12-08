@@ -11,7 +11,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import postcss, { type Declaration, type Root, type Rule } from 'postcss';
 import { describe, expect, it } from 'vitest';
-import { GAMES } from '../../src/game/games';
 
 const STYLES = path.resolve(__dirname, '../../src/styles');
 const OPEN_MARK = '/* tb: offen */';
@@ -21,7 +20,8 @@ const STICKER = ':root';
 /** Spielfarben unter Sticker: gilt auch ohne Attribut, nie unter Legacy */
 const STICKER_G = ":root:not([data-look='legacy'])";
 const DARK = ":root[data-look='sticker'][data-theme='dark']";
-const GAME_IS = `:is(${GAMES.map((g) => `.g-${g}`).join(', ')})`;
+/** Spielklassen am Präfix g- (src/styles/games.css), kein Spiel muss hier eingetragen werden */
+const GAME_IS = ":is([class^='g-'], [class*=' g-'])";
 
 const TOKEN_FILES = { legacy: 'table/tokens.css', sticker: 'table/tokens-sticker.css', dark: 'table/tokens-dark.css' };
 
