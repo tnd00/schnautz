@@ -15,6 +15,7 @@ import { App } from '../ui/app';
 import { isApp } from '../ui/native';
 import { LS } from '../ui/storage';
 import { deviceHash } from './device';
+import { toast } from '../ui/feedback';
 import { H, hostCommit } from './host';
 
 /** Ort und öffentlicher Schlüssel wie in src/net/stats.ts */
@@ -60,6 +61,8 @@ function tableKey(code: string): string {
 
 /** Zuletzt gemeldeter Stand (Code, frei, läuft, Spiel, Gastgeber) und wann */
 let sentSig = '';
+/** Hinweis bei abgelehntem Eintrag schon gezeigt */
+let warned = false;
 let sentAt = 0;
 
 const hostName = (st: State): string => (st.players.find((p) => p.id === st.host)?.name ?? '').slice(0, 16);
@@ -111,7 +114,15 @@ async function melden(st: State, code: string, frei: number, laeuft: boolean): P
     p_kennung: st.players.find((p) => p.id === st.host)?.dh ?? '',
     p_leute: st.players.flatMap((p) => (!p.bot && p.dh ? [p.dh] : [])).slice(0, 8),
   });
-  if (!res.ok) return;
+  if (!res.ok) {
+    // Abgelehnt (etwa drei Tische hinter einer Adresse oder Name gesperrt): einmal sagen, nicht bei jedem Versuch
+    if (res.status < 500 && !warned) {
+      warned = true;
+      toast('Dein Tisch steht gerade nicht in der Liste. Einladen mit dem Code geht weiter.');
+    }
+    return;
+  }
+  warned = false;
   const out = (await res.json()) as { gesperrt?: unknown };
   const banned = Array.isArray(out?.gesperrt) ? out.gesperrt.filter((x): x is string => typeof x === 'string') : [];
   if (!banned.length) return;

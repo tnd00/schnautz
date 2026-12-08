@@ -79,16 +79,39 @@ describe('Offene Tische: Schalter', () => {
 
   it('geht mit passenden Namen an und wieder aus, nur in der Lobby', () => {
     const rng = rngF(2);
-    const st = lobby(2);
+    const st = lobby(1);
     setOpenGuard(guard);
     expect(act(st, 'h', { type: 'rules', rules: { open: true } })).toBeNull();
     expect(st.rules.open).toBe(true);
     expect(act(st, 'h', { type: 'rules', rules: { open: false } })).toBeNull();
     expect(st.rules.open).toBe(false);
     act(st, 'h', { type: 'rules', rules: { open: true } });
+    addBot(st, rng);
     act(st, 'h', { type: 'start' }, rng);
     expect(codeOf(act(st, 'h', { type: 'rules', rules: { open: false } }))).toBe('any.lobbyOnly');
     expect(st.rules.open).toBe(true);
+  });
+
+  it('bleibt offen, solange andere Menschen sitzen, andere Regeln gehen weiter', () => {
+    const st = lobby(2);
+    setOpenGuard(guard);
+    act(st, 'h', { type: 'rules', rules: { open: true } });
+    expect(codeOf(act(st, 'h', { type: 'rules', rules: { open: false } }))).toBe('open.locked');
+    expect(st.rules.open).toBe(true);
+    expect(act(st, 'h', { type: 'rules', rules: { lives: 4 } })).toBeNull();
+    expect(st.rules.open).toBe(true);
+  });
+
+  it('beim Aufmachen verschwindet freier Chat von vorher, KI-Sprüche bleiben', () => {
+    const rng = rngF(5);
+    const st = lobby(2);
+    addBot(st, rng);
+    const bot = st.players.find((p) => p.bot)!;
+    act(st, 'p1', { type: 'chat', text: 'privater Kram' });
+    act(st, bot.id, { type: 'chat', text: 'Na, schon nervös?', bot: true });
+    setOpenGuard(guard);
+    expect(act(st, 'h', { type: 'rules', rules: { open: true } })).toBeNull();
+    expect(chats(st).map((e) => e.text)).toEqual(['Na, schon nervös?']);
   });
 });
 

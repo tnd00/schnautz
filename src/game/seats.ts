@@ -71,11 +71,14 @@ export function fillForStart(st: State, rng?: Rng): ActResult {
 }
 
 /** Welchen KI-Platz bekommt jemand? Gleicher Name zuerst, dann Plätze, die noch im Spiel sind, sonst der letzte. */
-function botSeatFor(st: State, name: string): Player | null {
+/** Offene Tische: Ein Name allein holt keinen Platz zurück, das Gerät (`dh`) muss passen. Unter Freunden reicht er. */
+const sameDevice = (st: State, p: Player, dh: string | undefined): boolean => !st.rules.open || (!!dh && p.dh === dh);
+
+function botSeatFor(st: State, name: string, dh?: string): Player | null {
   const bots = st.players.filter((p) => p.bot);
   if (!bots.length) return null;
   const lower = name.toLowerCase();
-  const same = bots.find((p) => p.name.toLowerCase() === lower);
+  const same = bots.find((p) => p.name.toLowerCase() === lower && sameDevice(st, p, dh));
   if (same) return same;
   const fin = betPart(st)?.finished ?? [];
   const playing = bots.filter((p) => !p.out && !fin.includes(p.id));
@@ -92,6 +95,8 @@ export function takeSeat(st: State, seatId: string, name: string): void {
   const from = p.name;
   delete p.bot;
   delete p.left;
+  // Neuer Besitzer, neues Gerät: Der Gastgeber trägt dessen dh gleich nach
+  delete p.dh;
   p.name = uniqueName(st, name, p.id);
   p.online = true;
   delete p.offSince;
@@ -184,9 +189,13 @@ export function reclaimSeat(st: State, seatId: string): void {
  * Ein Mensch mit diesem Namen, der gerade offline am Tisch sitzt: Das ist die Person selbst, etwa mit neuem Tab oder
  * Browser. Der Gastgeber zählt nicht, KI-Plätze holt `reclaimSeat` zurück.
  */
-function ghostSeatFor(st: State, name: string): Player | null {
+function ghostSeatFor(st: State, name: string, dh?: string): Player | null {
   const lower = name.toLowerCase();
-  return st.players.find((p) => !p.bot && !p.online && p.id !== st.host && p.name.toLowerCase() === lower) ?? null;
+  return (
+    st.players.find(
+      (p) => !p.bot && !p.online && p.id !== st.host && p.name.toLowerCase() === lower && sameDevice(st, p, dh),
+    ) ?? null
+  );
 }
 
 /**
@@ -194,8 +203,8 @@ function ghostSeatFor(st: State, name: string): Player | null {
  * Lobby ein freier Platz, sonst ein KI-Platz. Läuft schon eine Partie, geht nur ein KI-Platz, den der Gast dann
  * mitten im Spiel übernimmt.
  */
-export function seatGuest(st: State, pid: string, name: string): SeatResult {
-  const ghost = ghostSeatFor(st, name);
+export function seatGuest(st: State, pid: string, name: string, dh?: string): SeatResult {
+  const ghost = ghostSeatFor(st, name, dh);
   if (ghost) {
     ghost.online = true;
     delete ghost.offSince;
@@ -205,10 +214,10 @@ export function seatGuest(st: State, pid: string, name: string): SeatResult {
     const err = addPlayer(st, pid, name);
     return err ? { err } : { id: pid };
   }
-  const seat = botSeatFor(st, name);
+  const seat = botSeatFor(st, name, dh);
   if (seat) {
     // Gleicher Name auf dem Platz, den ein Mensch verlassen hat: Das ist die Person selbst
-    if (isOwnLeftSeat(seat, name)) reclaimSeat(st, seat.id);
+    if (isOwnLeftSeat(seat, name) && sameDevice(st, seat, dh)) reclaimSeat(st, seat.id);
     else takeSeat(st, seat.id, name);
     return { id: seat.id };
   }
@@ -235,6 +244,7 @@ export function helloSeat(
   key: string,
   name: string,
   fresh: () => string,
+  dh?: string,
 ): HelloSeat {
   // Eigene Gast-ID oder ein Platz, den dieser Gast mit seinem Schlüssel schon hatte
   const ownSeat = !!key && keys[pid] === key && pIdx(st, pid) >= 0;
@@ -246,7 +256,8 @@ export function helloSeat(
   if (alias[pid] && pIdx(st, pid) < 0) pid = alias[pid];
   const p = st.players[pIdx(st, pid)];
   // Mit dem eigenen Schlüssel ist es die Person, die gegangen war, sonst eine Übernahme
-  if (p?.bot) return { k: keys[pid] === key || isOwnLeftSeat(p, name) ? 'reclaim' : 'take', pid };
+  if (p?.bot)
+    return { k: keys[pid] === key || (isOwnLeftSeat(p, name) && sameDevice(st, p, dh)) ? 'reclaim' : 'take', pid };
   if (p && keys[pid] && keys[pid] !== key) return { k: 'reject', r: rj('seat.taken') };
   return { k: p ? 'own' : 'new', pid };
 }

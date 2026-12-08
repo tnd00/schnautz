@@ -117,6 +117,8 @@ export const REJECT_SAMPLES: Readonly<Record<RejectCode, RejectArgs | undefined>
   'open.name': undefined,
   'open.names': undefined,
   'open.private': undefined,
+  'open.locked': undefined,
+  'open.device': undefined,
   'sh.swapOver': undefined,
   'sh.swapping': undefined,
   'sh.noFour': undefined,

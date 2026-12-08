@@ -20,7 +20,9 @@ describe('registerGuard', () => {
     st.ban = ['dh-bad'];
     expect(openGuard()!.hello(st, 'Hassan', 'dh-bad')?.e).toBe('seat.kicked');
     expect(openGuard()!.hello(st, 'Hurensohn', 'dh-ok')?.e).toBe('open.name');
-    expect(openGuard()!.hello(st, 'Tahna', undefined)).toBeNull();
+    expect(openGuard()!.hello(st, 'Tahna', 'dh-ok')).toBeNull();
+    // Ohne Kennung ließe sich niemand blockieren
+    expect(openGuard()!.hello(st, 'Tahna', undefined)?.e).toBe('open.device');
   });
 
   it('prüft alle Namen am Tisch', () => {

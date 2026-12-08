@@ -5,7 +5,7 @@
 import '../styles/open.css';
 import { GAME_NAME } from '../game/games';
 import { listTables, report, type OpenRow } from '../net/directory';
-import { G } from '../net/guest';
+import { SS } from '../ui/storage';
 import { offeredGames } from '../ui/app-games';
 import { sheetHTML } from '../ui/dialog';
 import { $, $opt, esc } from '../ui/dom';
@@ -61,9 +61,8 @@ function join(code: string): void {
   // Ohne Namen zeigt das Handy das Formular, damit man das Namensfeld wackeln sieht
   if (name && !name.value.trim()) document.body.classList.add('startform');
   $<HTMLInputElement>('#joincode').value = code;
-  G.otNext = true;
+  SS.set('otcode', code);
   $('#btn-join').click();
-  G.otNext = false;
 }
 
 export function openTables(): void {

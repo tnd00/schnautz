@@ -2,7 +2,10 @@
 import type { GameKind } from '../game/types';
 import type { OpenRow } from '../net/directory';
 
-/** Ohne Spiele, die dieses Gerät nicht anbietet, und ohne blockierte Gastgeber. Lobby vor laufend, dann mehr frei. */
+/**
+ * Ohne Spiele, die dieses Gerät nicht anbietet, und ohne blockierte Gastgeber. Lobby vor laufend, sonst bleibt die
+ * gemischte Reihenfolge der Datenbank, damit erfundene Tische mit vielen freien Plätzen nicht alle echten verdrängen.
+ */
 export function visibleTables(
   rows: OpenRow[],
   offered: readonly GameKind[],
@@ -10,5 +13,5 @@ export function visibleTables(
 ): OpenRow[] {
   return rows
     .filter((r) => offered.includes(r.spiel) && !blocked(r.kennung))
-    .sort((a, b) => Number(a.laeuft) - Number(b.laeuft) || b.frei - a.frei || a.code.localeCompare(b.code));
+    .sort((a, b) => Number(a.laeuft) - Number(b.laeuft));
 }

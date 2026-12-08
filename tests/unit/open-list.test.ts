@@ -26,14 +26,14 @@ describe('visibleTables', () => {
     expect(visibleTables(rows, ALL, (dh) => dh === 'dh-AAAAA').map((r) => r.code)).toEqual(['BBBBB']);
   });
 
-  it('zeigt Lobby vor laufend, dann mehr frei zuerst, dann nach Code', () => {
+  it('zeigt Lobby vor laufend und behält sonst die Reihenfolge der Datenbank', () => {
     const rows = [
       row('AAAAA', { laeuft: true, frei: 5 }),
       row('BBBBB', { frei: 1 }),
       row('CCCCC', { frei: 3 }),
       row('DDDDD', { frei: 3 }),
     ];
-    expect(visibleTables(rows, ALL, none).map((r) => r.code)).toEqual(['CCCCC', 'DDDDD', 'BBBBB', 'AAAAA']);
+    expect(visibleTables(rows, ALL, none).map((r) => r.code)).toEqual(['BBBBB', 'CCCCC', 'DDDDD', 'AAAAA']);
   });
 
   it('lässt eine leere Liste leer', () => {

@@ -2,14 +2,11 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import blocked from '../../src/content/blocked-names.json' with { type: 'json' };
 
-// Die Migration für offene Tische liegt nur als Datei vor, hier wird sie als Text geprüft
-const sql = readFileSync(
-  new URL('../../supabase/migrations/20261209120000_offene_tische.sql', import.meta.url),
-  'utf8',
-);
-// Kommentare raus, damit nur echter Code zählt
-const code = sql.replace(/--.*$/gm, '');
-const fns = code.split(/create or replace function/i).slice(1);
+// Die Migrationen für offene Tische liegen als Dateien vor, hier werden sie als Text geprüft
+const FILES = ['20261209120000_offene_tische.sql', '20261209130000_offene_tische_2.sql'];
+const load = (f: string): string =>
+  // Kommentare raus, damit nur echter Code zählt
+  readFileSync(new URL(`../../supabase/migrations/${f}`, import.meta.url), 'utf8').replace(/--.*$/gm, '');
 
 const RPCS: Record<string, string[]> = {
   tisch_melden: [
@@ -29,7 +26,7 @@ const RPCS: Record<string, string[]> = {
   meldung: ['p_code', 'p_name', 'p_grund', 'p_melder', 'p_gemeldet'],
 };
 
-const argsOf = (name: string): string[] => {
+const argsOf = (code: string, name: string): string[] => {
   const m = code.match(new RegExp(`create or replace function public\\.${name}\\(([^)]*)\\)`, 'i'));
   if (!m) return [];
   return m[1]
@@ -38,7 +35,10 @@ const argsOf = (name: string): string[] => {
     .filter(Boolean);
 };
 
-describe('Migration offene Tische', () => {
+describe.each(FILES)('Migration %s', (file) => {
+  const code = load(file);
+  const fns = code.split(/create or replace function/i).slice(1);
+
   it('enthält jeden gesperrten Namensstamm', () => {
     const literal = code.match(/array\[([^\]]*)\]/i)?.[1] ?? '';
     const stems = [...literal.matchAll(/'([a-z]+)'/g)].map((m) => m[1]);
@@ -68,7 +68,7 @@ describe('Migration offene Tische', () => {
   });
 
   it('die vier RPCs haben genau die Argumentnamen des Clients', () => {
-    for (const [name, args] of Object.entries(RPCS)) expect(argsOf(name), name).toEqual(args);
+    for (const [name, args] of Object.entries(RPCS)) expect(argsOf(code, name), name).toEqual(args);
   });
 
   it('nur die vier RPCs sind für anon freigegeben', () => {

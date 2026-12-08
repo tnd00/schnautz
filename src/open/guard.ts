@@ -12,7 +12,9 @@ export function registerGuard(): void {
     chat: (t) => QUICK.includes(t),
     names: (st) => st.players.every((p) => nameOk(p.name)),
     hello: (st, name, dh) => {
-      if (dh && (st.ban?.includes(dh) || isBlocked(dh))) return rj('seat.kicked');
+      // Ohne Kennung ließe sich niemand blockieren oder sperren
+      if (!dh) return rj('open.device');
+      if (st.ban?.includes(dh) || isBlocked(dh)) return rj('seat.kicked');
       return nameOk(name) ? null : rj('open.name');
     },
   });

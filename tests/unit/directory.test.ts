@@ -7,6 +7,7 @@ import type { State } from '../../src/game/types';
 vi.mock('../../src/net/host', () => ({ H: { dirOn: false }, hostCommit: vi.fn() }));
 vi.mock('../../src/ui/native', () => ({ isApp: vi.fn(() => true) }));
 vi.mock('../../src/net/device', () => ({ deviceHash: vi.fn(async () => 'ab'.repeat(8)) }));
+vi.mock('../../src/ui/feedback', () => ({ toast: vi.fn() }));
 
 const GAST = 'cd'.repeat(8);
 const guard = { chat: () => true, names: () => true, hello: () => null };
@@ -70,6 +71,20 @@ afterEach(() => {
 });
 
 describe('dirTick', () => {
+  it('abgelehnter Eintrag: einmal ein Hinweis, nicht bei jedem Versuch', async () => {
+    const toast = (await import('../../src/ui/feedback')).toast as unknown as ReturnType<typeof vi.fn>;
+    toast.mockClear();
+    answer = () => new Response('{"message":"Zu viele Tische"}', { status: 401 });
+    const st = table();
+    dir.dirTick(st, 'ABCD');
+    await flush();
+    advance(31_000);
+    dir.dirTick(st, 'ABCD');
+    await flush();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(toast).toHaveBeenCalledTimes(1);
+  });
+
   it('erste Meldung schickt genau die zehn Argumente an rpc/tisch_melden', async () => {
     const st = table();
     dir.dirTick(st, 'ABCD');

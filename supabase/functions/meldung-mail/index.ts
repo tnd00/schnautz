@@ -16,8 +16,8 @@ function secretKey(): string {
   return Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
 }
 
-/** Markiert die Meldung als gemailt und liefert sie, nur wenn sie es noch nicht war */
-async function claim(id: number): Promise<Record<string, unknown> | null> {
+/** Zugriff auf die Tabelle meldungen mit dem Geheimschlüssel */
+function db(path: string, init: RequestInit = {}): Promise<Response> {
   const key = secretKey();
   const headers: Record<string, string> = {
     apikey: key,
@@ -26,11 +26,31 @@ async function claim(id: number): Promise<Record<string, unknown> | null> {
   };
   // Neue Schlüssel gehen nur in apikey, der alte ist ein JWT und braucht Authorization
   if (!key.startsWith('sb_')) headers.Authorization = `Bearer ${key}`;
-  const url = `${Deno.env.get('SUPABASE_URL')}/rest/v1/meldungen?id=eq.${id}&gemailt=is.false`;
-  const res = await fetch(url, { method: 'PATCH', headers, body: JSON.stringify({ gemailt: true }) });
+  return fetch(`${Deno.env.get('SUPABASE_URL')}/rest/v1/meldungen?${path}`, { ...init, headers });
+}
+
+/** Markiert die Meldung als gemailt und liefert sie, nur wenn sie es noch nicht war */
+async function claim(id: number): Promise<Record<string, unknown> | null> {
+  const res = await db(`id=eq.${id}&gemailt=is.false`, { method: 'PATCH', body: JSON.stringify({ gemailt: true }) });
   if (!res.ok) return null;
   const rows = await res.json();
   return Array.isArray(rows) && rows[0] ? (rows[0] as Record<string, unknown>) : null;
+}
+
+/** Scheitert der Versand, bleibt die Meldung offen */
+const unclaim = (id: number): Promise<unknown> =>
+  db(`id=eq.${id}`, { method: 'PATCH', body: JSON.stringify({ gemailt: false }) }).catch(() => undefined);
+
+/** Wie viele verschiedene Geräte und Anschlüsse dieselbe Kennung in den letzten 24 Stunden gemeldet haben */
+async function wieOft(kennung: string): Promise<string> {
+  if (!/^[0-9a-f]{16}$/.test(kennung)) return '';
+  const seit = new Date(Date.now() - 86_400_000).toISOString();
+  const res = await db(`gemeldet=eq.${kennung}&zeit=gt.${seit}&select=melder,ip_hash`).catch(() => null);
+  if (!res?.ok) return '';
+  const rows = (await res.json()) as { melder?: string; ip_hash?: string }[];
+  const melder = new Set(rows.map((r) => r.melder || '?')).size;
+  const netze = new Set(rows.map((r) => r.ip_hash || '?')).size;
+  return `In 24 Stunden ${rows.length} Meldungen zu dieser Kennung, von ${melder} Geräten aus ${netze} Netzen.`;
 }
 
 Deno.serve(async (req: Request): Promise<Response> => {
@@ -61,6 +81,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     `Grund: ${kurz(m.grund)}`,
     `Zeit: ${kurz(m.zeit)}`,
     `Gemeldete Kennung: ${gemeldet || 'keine'}`,
+    await wieOft(gemeldet),
     '',
     sperren,
   ].join('\n');
@@ -79,8 +100,10 @@ Deno.serve(async (req: Request): Promise<Response> => {
         text,
       }),
     });
-    return new Response(res.ok ? 'ok' : 'Mail gescheitert', { status: res.ok ? 200 : 502 });
+    if (res.ok) return new Response('ok', { status: 200 });
   } catch {
-    return new Response('Mail gescheitert', { status: 502 });
+    /* unten wie ein gescheiterter Versand */
   }
+  await unclaim(id);
+  return new Response('Mail gescheitert', { status: 502 });
 });

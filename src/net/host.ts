@@ -380,11 +380,11 @@ function hostHello(conn: DataConnection, st: State, m: Extract<GuestMessage, { t
     noteGuestVersion(name, v);
     return;
   }
-  const dh = /^[0-9a-f]{16}$/.test(String(m.dh)) ? m.dh : undefined;
+  const dh = typeof m.dh === 'string' && /^[0-9a-f]{16}$/.test(m.dh) ? m.dh : undefined;
   // Offene Tische: Beitritt aus der Liste nur an offene, dort prüft der Wächter Name und Sperren (src/open/guard.ts)
   const open = st.rules.open ? openGuard()?.hello(st, name, dh) : m.ot && rj('open.private');
   if (open) return rejectConn(conn, st, pid, open);
-  const seat = helloSeat(st, H.keys, H.alias, pid, key, name, () => genId('p'));
+  const seat = helloSeat(st, H.keys, H.alias, pid, key, name, () => genId('p'), dh);
   if (seat.k === 'reject') {
     rejectConn(conn, st, pid, seat.r);
     return;
@@ -401,7 +401,7 @@ function hostHello(conn: DataConnection, st: State, m: Extract<GuestMessage, { t
   let p = st.players[pIdx(st, pid)];
   if (!p) {
     // Auch der Platz, auf dem dieselbe Person gerade offline sitzt (neuer Tab oder Browser, gleicher Name)
-    const r = seatGuest(st, pid, name);
+    const r = seatGuest(st, pid, name, dh);
     if ('err' in r) {
       rejectConn(conn, st, pid, r.err);
       return;

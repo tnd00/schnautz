@@ -141,9 +141,10 @@
         Machst du einen Tisch offen, stehen Tischcode, Spiel, freie Plätze und dein Name in einer öffentlichen Liste,
         bis du den Tisch schließt oder dein Gerät 90 Sekunden nichts mehr meldet. Die Liste liegt in derselben Datenbank
         bei Supabase wie das Spiel-Log. Dazu speichern wir eine Kennung deines Geräts als Hash und einen unkenntlich
-        gemachten, gekürzten Wert deiner IP-Adresse, damit niemand die Liste vollmüllt. Einträge verschwinden spätestens
-        nach 10 Minuten. Leute an offenen Tischen sehen die Kennung deines Geräts als Hash, damit sie dich blockieren
-        können. Die Kennung selbst erzeugt dein Gerät einmal zufällig, sie verlässt es nie.
+        gemachten, gekürzten Wert deiner IP-Adresse, damit niemand die Liste vollmüllt. Aus der Liste verschwindet ein
+        Tisch sofort, gespeichert bleibt der Eintrag noch eine Stunde, damit Meldungen dazu möglich sind. Leute an
+        offenen Tischen sehen die Kennung deines Geräts als Hash, damit sie dich blockieren können. Die Kennung selbst
+        erzeugt dein Gerät einmal zufällig, sie verlässt es nie.
       </p>
 
       <h2>Meldungen</h2>

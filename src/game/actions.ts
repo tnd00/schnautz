@@ -50,6 +50,10 @@ function logAbort(st: State, pid: string): void {
  * Aktionen von Gästen kommen ungeprüft aus dem Netz, deshalb wird hier alles validiert.
  * `auto`: Die KI zieht für einen Menschen (Uhr abgelaufen oder weg), das zählt nicht als eigener Zug (AFK).
  */
+/** Wie sanitizeRules den Schalter `open` liest: nur wenn er im Payload steht */
+const openWant = (r: unknown, cur: boolean): boolean =>
+  r && typeof r === 'object' && 'open' in r ? !!(r as { open?: unknown }).open : cur;
+
 export function act(st: State, pid: string, a: Action, rng?: Rng, auto = false): ActResult {
   if (!a || typeof a.type !== 'string') return rj('any.unknown');
   migrate(st);
@@ -97,8 +101,13 @@ export function act(st: State, pid: string, a: Action, rng?: Rng, auto = false):
     case 'rules':
       if (!isHost) return HOST_ONLY;
       if (st.phase !== 'lobby') return LOBBY_ONLY;
-      // Offen schalten nur mit Wächter und passenden Namen am Tisch
-      if ((a.rules as { open?: unknown })?.open && !st.rules.open && !openGuard()?.names(st)) return rj('open.names');
+      if (st.rules.open !== openWant(a.rules, st.rules.open)) {
+        // Offen schalten nur mit Wächter und passenden Namen am Tisch, zu nur, wenn keine Fremden mehr sitzen
+        if (!st.rules.open && !openGuard()?.names(st)) return rj('open.names');
+        if (st.rules.open && st.players.some((p) => !p.bot && p.id !== st.host)) return rj('open.locked');
+        // Freier Chat von vorher bleibt nicht für Fremde stehen
+        if (!st.rules.open) st.log = st.log.filter((e) => e.k !== 'chat' || e.bot);
+      }
       st.rules = sanitizeRules(a.rules, st.rules);
       st.players.forEach((p) => {
         p.lives = st.rules.lives;

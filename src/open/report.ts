@@ -51,8 +51,9 @@ export function reportTap(b: HTMLElement, send: (row: HTMLElement, g: Grund) => 
   return true;
 }
 
-/** Alle anderen Menschen am Tisch, ohne dich und ohne KI */
-const others = (): Player[] => (App.view?.players ?? []).filter((p) => p.id !== App.me && !p.bot);
+/** Alle anderen Menschen am Tisch, ohne dich und ohne KI. Wer gegangen ist, bleibt meldbar (Platz mit KI und dh) */
+const others = (): Player[] =>
+  (App.view?.players ?? []).filter((p) => p.id !== App.me && (!p.bot || (p.left && !!p.dh)));
 
 function rowHTML(p: Player): string {
   const done = isBlocked(p.dh);
@@ -84,7 +85,7 @@ function block(b: HTMLElement, p: Player): void {
   b.setAttribute('aria-disabled', 'true');
   toast(`Von ${p.name} siehst du keine Sprüche und Reaktionen mehr.`);
   // Als Gastgeber in der Lobby fliegt der Platz gleich raus, der Wächter lässt das Gerät nicht wieder rein
-  if (App.role === 'host' && App.view?.phase === 'lobby') {
+  if (App.role === 'host' && App.view?.phase === 'lobby' && !p.bot) {
     doAct({ type: 'kick', id: p.id });
     b.closest('.orow')?.remove();
     const list = $opt('#modal .oreport .olist');

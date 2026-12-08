@@ -188,10 +188,10 @@ export const G = {
   fakeV: '',
   /** Beitritt aus der Liste offener Tische (2.16): der Gastgeber weist ab, wenn sein Tisch nicht offen ist */
   ot: false,
-  /** Setzt die Liste (src/open) vor dem Tipp auf Beitreten, guestStart übernimmt es nach `ot` */
-  otNext: false,
-  /** Hash der Gerätekennung (src/net/device.ts), leer bis berechnet */
+  /** Hash der Gerätekennung (src/net/device.ts), leer bis berechnet, `dhWait`: das hello wartet einmal darauf */
   dh: '',
+  dhP: null as Promise<unknown> | null,
+  dhWait: false,
   /** Seit wann der Gast auf einen Gastgeber mit älterer Version wartet, 0 ohne (hostOldSearch) */
   oldAt: 0,
   /** Wartet auf den Einmalwert für den Schlüsselnachweis (sayHello) */
@@ -208,6 +208,12 @@ export const G = {
  */
 function sayHello(nonce?: string): void {
   const m: GuestMessage = { t: 'hello', pid: App.me, key: App.key, name: App.name, v: G.fakeV || APP_VERSION };
+  // Offene Tische brauchen die Gerätekennung, einmal kurz auf sie warten
+  if (!G.dh && G.dhP && !G.dhWait) {
+    G.dhWait = true;
+    void G.dhP.finally(() => sayHello(nonce));
+    return;
+  }
   if (G.dh) m.dh = G.dh;
   if (G.ot) m.ot = 1;
   const gs = asSavedGuest(LS.get<unknown>('guest', null));
@@ -232,9 +238,10 @@ function sayHello(nonce?: string): void {
  * begrüßt) gibt dem Gastgeber Zeit zum Neuladen, ein frischer Beitritt mit falschem Code endet schnell.
  */
 export function guestStart(code: string, name: string, pid: string, key?: string, resume = wasSeated(code, pid)): void {
-  G.ot = G.otNext;
-  G.otNext = false;
-  void import('./device').then(async (m) => (G.dh = await m.deviceHash()));
+  // Aus der Liste gewählt (src/open/tables.ts merkt den Code, auch über fehlenden Namen und Neuladen hinweg)
+  G.ot = SS.get('otcode', '') === code;
+  G.dhWait = false;
+  G.dhP = import('./device').then(async (m) => (G.dh = await m.deviceHash()));
   App.role = 'guest';
   App.code = code;
   App.name = name;
@@ -531,6 +538,9 @@ function guestMsg(raw: unknown): void {
       }
       G.ever = true;
       G.oldAt = 0;
+      // Sitzt der Gast, zählt die Liste nicht mehr (Wiederverbinden ist ein normales hello)
+      G.ot = false;
+      SS.del('otcode');
       // Nach dem Beitritt keinen alten Verlauf vorlesen
       resetSay(App.seenN);
       // Ab jetzt sucht der Gast ohne Frist weiter, wenn die Verbindung abreißt

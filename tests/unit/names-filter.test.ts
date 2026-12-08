@@ -9,6 +9,15 @@ describe('nameOk', () => {
     for (const n of ['Hurensohn', 'H u r e n s o h n', 'Hur3ns0hn', 'WICHSER']) expect(nameOk(n), n).toBe(false);
   });
 
+  it('sperrt auch mit seltenen Akzenten und einzelnen Buchstaben', () => {
+    for (const n of ['Hïtler', 'Nazî', 'Fôtze', 'Nıgger', 'f i c k e r', 'H3ilhitler'])
+      expect(nameOk(n), n).toBe(false);
+  });
+
+  it('sperrt nicht über Wortgrenzen hinweg', () => {
+    for (const n of ['Anna Zimmer', 'Jens Pastor', 'Hans Pasta', 'Steffi Ck']) expect(nameOk(n), n).toBe(true);
+  });
+
   it('lässt normale Namen durch', () => {
     for (const n of ['Hassan', 'Tahna', 'Schnautz-König', 'Spielerin Nr 1 äöü']) expect(nameOk(n), n).toBe(true);
   });

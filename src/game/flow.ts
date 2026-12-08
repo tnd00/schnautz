@@ -90,7 +90,7 @@ export function toBot(st: State, pid: string, rng?: Rng): void {
   if (!p || p.bot || pid === st.host) return;
   p.bot = true;
   p.left = true;
-  delete p.dh;
+  // dh bleibt (2.16): Wer geht, bleibt blockiert und meldbar, und nur dasselbe Gerät holt den Platz an offenen Tischen zurück
   p.online = true;
   delete p.offSince;
   addLog(st, { k: 'tobot', p: pid });

@@ -47,6 +47,9 @@ export const REJECT_CODES = [
   'open.name',
   'open.names',
   'open.private',
+  // Zumachen, solange andere am Tisch sitzen, und Gäste ohne Gerätekennung an offenen Tischen
+  'open.locked',
+  'open.device',
   // Shithead
   'sh.swapOver',
   'sh.swapping',
