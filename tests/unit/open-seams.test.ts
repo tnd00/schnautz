@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { act } from '../../src/game/actions';
 import { openGuard, setOpenGuard } from '../../src/game/open-guard';
-import { kickSeat, openSeats, seatGuest } from '../../src/game/seats';
+import { helloSeat, kickSeat, openSeats, seatGuest } from '../../src/game/seats';
+import { toBot } from '../../src/game/flow';
 import { addBot, addPlayer, newState } from '../../src/game/state';
 import type { State } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
@@ -169,5 +170,49 @@ describe('Offene Tische: Rauswerfen und Gerätekennung', () => {
     expect(viewFor(st, 'p1').players.some((p) => 'dh' in p)).toBe(false);
     st.rules.open = true;
     expect(viewFor(st, 'p1').players.map((p) => p.dh)).toEqual(['0'.repeat(16), '1'.repeat(16)]);
+  });
+});
+
+describe('Offene Tische: Platz per Namen nur mit demselben Gerät', () => {
+  const A = 'aa'.repeat(8);
+  const B = 'bb'.repeat(8);
+  const id = (r: ReturnType<typeof seatGuest>) => ('id' in r ? r.id : null);
+
+  function offline(open: boolean): State {
+    const st = lobby(1);
+    st.rules.open = open;
+    expect(id(seatGuest(st, 'p-00000000aaaa', 'Lena', A))).toBe('p-00000000aaaa');
+    st.players[1].dh = A;
+    st.players[1].online = false;
+    return st;
+  }
+
+  it('offline sitzender Platz: fremdes Gerät bekommt ihn nicht, dasselbe schon', () => {
+    expect(id(seatGuest(offline(true), 'p-00000000bbbb', 'lena', B))).not.toBe('p-00000000aaaa');
+    expect(id(seatGuest(offline(true), 'p-00000000bbbb', 'lena', undefined))).not.toBe('p-00000000aaaa');
+    expect(id(seatGuest(offline(true), 'p-00000000cccc', 'Lena', A))).toBe('p-00000000aaaa');
+  });
+
+  it('privater Tisch: der Name reicht wie bisher', () => {
+    expect(id(seatGuest(offline(false), 'p-00000000bbbb', 'lena', B))).toBe('p-00000000aaaa');
+  });
+
+  it('verlassener Platz in der Partie: Zurückholen nur mit demselben Gerät, dh bleibt beim Gehen', () => {
+    const rng = rngF(6);
+    const st = offline(true);
+    st.players[1].online = true;
+    act(st, 'h', { type: 'start' }, rng);
+    toBot(st, 'p-00000000aaaa');
+    expect(st.players[1].dh).toBe(A);
+    const keys = {};
+    const fresh = () => 'p-00000000dddd';
+    expect(helloSeat(st, keys, {}, 'p-00000000aaaa', 'k', 'Lena', fresh, B)).toEqual({
+      k: 'take',
+      pid: 'p-00000000aaaa',
+    });
+    expect(helloSeat(st, keys, {}, 'p-00000000aaaa', 'k', 'Lena', fresh, A)).toEqual({
+      k: 'reclaim',
+      pid: 'p-00000000aaaa',
+    });
   });
 });

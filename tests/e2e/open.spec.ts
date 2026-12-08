@@ -198,6 +198,25 @@ test('Beitritt aus der Liste an einen privaten Tisch wird abgewiesen', async ({ 
   expect(await playerCount(host)).toBe(1);
 });
 
+test('Liste ohne Namen angetippt, Name nachgetragen: ein privater Tisch weist trotzdem ab', async ({ browser }) => {
+  const host = await (await desktop(browser)).newPage();
+  const code = await hostTable(host, 'Tahna');
+  const g = await guestPage(browser);
+  const game = (await mustView(host)).game;
+  g.stub.rows = [{ code, spiel: game, frei: 1, plaetze: 2, laeuft: false, gastgeber: 'Tahna', kennung: '' }];
+  await g.page.goto(START);
+  await startReady(g.page);
+  await g.page.fill('#name', '');
+  await g.page.click('#btn-open-list');
+  await g.page.locator('#modal .otables .orow [data-o=join]').click();
+  // Ohne Namen kein Beitritt, der Code steht aber im Feld
+  await expect(g.page.locator('#joincode')).toHaveValue(code);
+  expect(await g.page.evaluate(() => window.__schnautz?.App.role ?? null)).not.toBe('guest');
+  await g.page.fill('#name', 'Lena');
+  await g.page.click('#btn-join');
+  await expect(g.page.locator('#start-err')).toHaveText('Dieser Tisch ist nicht mehr offen.');
+});
+
 test('Anstößiger Name kommt nicht an den offenen Tisch, die Einladung bleibt', async ({ browser }) => {
   const { host, code } = await openHost(browser);
   const { page: guest } = await guestPage(browser);

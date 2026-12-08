@@ -18,7 +18,7 @@ export const CHANGELOG: readonly Release[] = [
         h: 'Neu',
         items: [
           'Kein Code zur Hand? Auf der Startseite findest du unter „Offene Tische“ Tische mit freien Plätzen. Ein Tipp und du sitzt mit dran.',
-          'Als Gastgeber machst du deinen Tisch in der Lobby mit dem Knopf neben „Link kopieren“ offen. Dann steht er in der Liste, bis du ihn wieder schließt.',
+          'Als Gastgeber machst du deinen Tisch in der Lobby mit dem Knopf neben „Link kopieren“ offen. Dann steht er in der Liste. Wieder schließen geht, sobald außer dir niemand mehr am Tisch sitzt.',
           'An offenen Tischen gibt es im Chat nur Kurzsprüche. Reaktionen, Würfe und das Soundboard gehen wie immer.',
           'Unter ⋯ kannst du an offenen Tischen jemanden melden oder blockieren. Von Blockierten siehst du keine Sprüche und Reaktionen mehr.',
           'Namen an offenen Tischen gehen durch einen Filter.',

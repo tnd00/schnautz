@@ -7,6 +7,7 @@
 --    Kennungen, die dort saßen. Geschlossene Tische bleiben dafür eine Stunde verborgen gespeichert.
 -- 5. Mails höchstens 20 pro Stunde und 50 pro Tag (Resend im Gratisplan schafft 100 am Tag).
 -- 6. Gleicher Stand wird nach 5 statt 10 Sekunden wieder angenommen (der Client meldet Änderungen nach 10 s).
+-- 7. Ein veralteter Eintrag wird beim Auffrischen geprüft wie ein neuer (Grenzen je Adresse und insgesamt).
 -- Wird erst nach dem OK des Users eingespielt, Schreibzugriffe bestätigt der Supabase-Server nur im Terminal.
 
 alter table public.offene_tische_daten add column if not exists leute text[] not null default '{}';
@@ -135,10 +136,23 @@ begin
     if alt.schluessel_hash is distinct from h then
       raise exception 'Schlüssel passt nicht' using errcode = '42501';
     end if;
+    -- Ein veralteter (oder geschlossener) Eintrag zählt wie ein neuer, sonst ließe sich die Grenze umgehen:
+    -- drei Codes anlegen, veralten lassen, drei neue anlegen, die alten wieder auffrischen
+    if alt.gemeldet < now() - interval '90 seconds' then
+      ip := public.ip_hash();
+      if (select count(*) from public.offene_tische_daten t
+          where t.ip_hash = ip and t.code <> p_code and t.gemeldet > now() - interval '90 seconds') >= 3 then
+        raise exception 'Zu viele Tische' using errcode = '42501';
+      end if;
+      if (select count(*) from public.offene_tische_daten t
+          where t.code <> p_code and t.gemeldet > now() - interval '90 seconds') >= 300 then
+        raise exception 'Verzeichnis voll' using errcode = '42501';
+      end if;
+    end if;
     if alt.gemeldet < now() - interval '5 seconds' then
       update public.offene_tische_daten t
       set spiel = p_spiel, frei = p_frei, plaetze = p_plaetze, laeuft = p_laeuft, gastgeber = p_gastgeber,
-          version = p_version, kennung = p_kennung, gemeldet = now(),
+          version = p_version, kennung = p_kennung, gemeldet = now(), ip_hash = coalesce(ip, t.ip_hash),
           leute = array(select distinct u.x from unnest(t.leute || v_leute) as u(x) limit 16)
       where t.code = p_code;
     end if;

@@ -37,6 +37,16 @@ async function claim(id: number): Promise<Record<string, unknown> | null> {
   return Array.isArray(rows) && rows[0] ? (rows[0] as Record<string, unknown>) : null;
 }
 
+/** Schon 20 Mails in der letzten Stunde oder 50 am Tag? Dann nicht mailen, auch wenn jemand Nummern durchzählt */
+async function zuViel(): Promise<boolean> {
+  const tag = new Date(Date.now() - 86_400_000).toISOString();
+  const res = await db(`gemailt=is.true&zeit=gt.${tag}&select=zeit`).catch(() => null);
+  if (!res?.ok) return true;
+  const rows = (await res.json()) as { zeit: string }[];
+  const stunde = Date.now() - 3_600_000;
+  return rows.length >= 50 || rows.filter((r) => Date.parse(r.zeit) > stunde).length >= 20;
+}
+
 /** Scheitert der Versand, bleibt die Meldung offen */
 const unclaim = (id: number): Promise<unknown> =>
   db(`id=eq.${id}`, { method: 'PATCH', body: JSON.stringify({ gemailt: false }) }).catch(() => undefined);
@@ -65,6 +75,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
   // Ohne Mail-Zugang nichts als gemailt markieren, die Meldung bleibt in der Tabelle offen
   if (!Deno.env.get('RESEND_API_KEY') || !Deno.env.get('MAIL_TO')) return new Response('Mail fehlt', { status: 503 });
 
+  if (await zuViel()) return new Response('Genug für heute', { status: 429 });
   const m = await claim(id).catch(() => null);
   if (!m) return new Response('Nichts zu tun', { status: 200 });
 
