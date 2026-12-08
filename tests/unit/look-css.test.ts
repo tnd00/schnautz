@@ -229,6 +229,50 @@ describe('Token-Blöcke', () => {
   });
 });
 
+describe('Rollen-Stücke (Plan Hub): jedes Design passt auf jedes Spiel', () => {
+  /** Labels für Würfel und später Steine oder Felder, je Stück alle drei Designs (table/tokens-<rolle>.css) */
+  const ROLE_FILES = ALL_CSS.filter(
+    (f) => /^table\/tokens-[\w-]+\.css$/.test(f) && !Object.values(TOKEN_FILES).includes(f),
+  );
+  const base = new Set(tbNames(blocks(parse(TOKEN_FILES.legacy)).get(LEGACY) ?? []));
+
+  it('gibt es für Würfel', () => {
+    expect(ROLE_FILES).toContain('table/tokens-dice.css');
+  });
+
+  it('setzen in Sticker, Legacy und Dunkel dieselben neuen Namen und nur Custom Properties', () => {
+    for (const f of ROLE_FILES) {
+      const b = blocks(parse(f));
+      expect([...b.keys()], f).toEqual([STICKER, LEGACY, DARK]);
+      const st = tbNames(b.get(STICKER) ?? []);
+      expect(st.length, f).toBeGreaterThan(0);
+      expect(
+        st.every((n) => n.startsWith('--tb-') && !base.has(n)),
+        f,
+      ).toBe(true);
+      expect(tbNames(b.get(LEGACY) ?? []), f).toEqual(st);
+      expect(tbNames(b.get(DARK) ?? []), f).toEqual(st);
+      const props: string[] = [];
+      parse(f).walkDecls((d) => {
+        if (!d.prop.startsWith('--')) props.push(d.prop);
+      });
+      expect(props, f).toEqual([]);
+    }
+  });
+
+  it('jedes gelesene --tb-* ist in allen drei Designs gesetzt', () => {
+    const known = new Set(base);
+    for (const f of ROLE_FILES) for (const n of tbNames(blocks(parse(f)).get(STICKER) ?? [])) known.add(n);
+    const missing: string[] = [];
+    for (const f of ALL_CSS)
+      parse(f).walkDecls((d) => {
+        for (const m of d.value.matchAll(/var\(\s*(--tb-[\w-]+)\s*\)/g))
+          if (!known.has(m[1]!)) missing.push(`${f}: ${d.prop} liest ${m[1]}`);
+      });
+    expect(missing).toEqual([]);
+  });
+});
+
 describe('Look-Dateien', () => {
   const files = ALL_CSS.filter(
     (f) => /^table\/(?:tokens-[\w-]+|sticker-[\w-]+|look-sticker)\.css$/.test(f) || f.startsWith('looks/'),
