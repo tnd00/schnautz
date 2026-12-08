@@ -1,44 +1,63 @@
 /*
- * Alle Spiele an einem Ort: Reihenfolge, Namen und ab welcher Version eine Seite sie anzeigen kann.
- * Neue Spiele kommen hier und in `GameKind` dazu. Weichen nach Spiel sind vollständige switch-Anweisungen
+ * Alle Spiele an einem Ort: Reihenfolge, Namen und ab welcher Version eine Seite sie anzeigen kann. Die Daten stehen
+ * als Steckbrief in src/content/games.json, die Spielfarbe zusätzlich in src/styles/games.css.
+ * Neue Spiele kommen dort und in `GameKind` dazu. Weichen nach Spiel sind vollständige switch-Anweisungen
  * mit `unreachable` im default, dann meldet der Compiler jede Stelle, die das neue Spiel noch nicht kennt.
  */
 import type { GameKind, Player, Reign, Result, Rules, SchnautzResult, State, Table } from './types';
 import { cmpVersion } from '../content/version';
 import { cloneRules, DEFAULT_RULES } from './constants';
+import info from '../content/games.json' with { type: 'json' };
 
-export const GAMES: readonly GameKind[] = ['schnautz', 'shithead', 'durak', 'cabo'];
+/** Kategorie auf der Startseite und in der Lobby */
+export type GameCategory = 'karten' | 'wuerfel';
 
-export const GAME_NAME: Readonly<Record<GameKind, string>> = {
-  schnautz: 'Schnautz',
-  shithead: 'Shithead',
-  durak: 'Durak',
-  cabo: 'Cabo',
-};
+/** Steckbrief eines Spiels (src/content/games.json): alles, was Startseite, Lobby und Rahmen über ein Spiel wissen. */
+export interface GameInfo {
+  name: string;
+  /** Unter welchem Namen man es sonst kennt */
+  aka: string;
+  /** Frecher Halbsatz auf breiten Stickern der Startseite */
+  tag: string;
+  /** Zeichen, bis es gezeichnete Sticker gibt */
+  mark: string;
+  category: GameCategory;
+  /** Spielfarbe, steht gleich in src/styles/games.css (tests/unit/games.test.ts) */
+  color: string;
+  /** Ab dieser Version kann eine Seite das Spiel zeigen, ältere würden es als Schnautz zeichnen */
+  since: string;
+  /** Neigungsklasse der Lobby-Karte aus sticker.css, höchstens 1 Grad */
+  tilt: string;
+  /** Neigung des Spiel-Stickers auf der Startseite in Grad, höchstens 5 */
+  startTilt: number;
+  /** Zeichen und Name des Verlierers, wo es einen gibt (Shithead, Durak) */
+  loserMark: string;
+  loserName: string;
+}
+
+export const GAME_INFO: Readonly<Record<GameKind, GameInfo>> = info as Record<GameKind, GameInfo>;
+// Die JSON-Datei kennt genau die Spiele aus GameKind, nicht mehr und nicht weniger (prüft der Compiler)
+const noExtra: [Exclude<keyof typeof info, GameKind>] extends [never] ? true : false = true;
+const noMissing: [Exclude<GameKind, keyof typeof info>] extends [never] ? true : false = true;
+void noExtra;
+void noMissing;
+
+/** Reihenfolge wie in src/content/games.json */
+export const GAMES: readonly GameKind[] = Object.keys(info) as GameKind[];
+
+const pick = <K extends keyof GameInfo>(k: K): Readonly<Record<GameKind, GameInfo[K]>> =>
+  Object.fromEntries(GAMES.map((g) => [g, GAME_INFO[g][k]])) as Record<GameKind, GameInfo[K]>;
+
+export const GAME_NAME = pick('name');
 
 /** Zeichen für den Verlierer der letzten Partie, wo es einen gibt: Shithead und Durak */
-export const LOSER_MARK: Readonly<Record<GameKind, string>> = {
-  schnautz: '',
-  shithead: '💩',
-  durak: '🤡',
-  cabo: '',
-};
+export const LOSER_MARK = pick('loserMark');
 
 /** Wie der Verlierer heißt */
-export const LOSER_NAME: Readonly<Record<GameKind, string>> = {
-  schnautz: '',
-  shithead: 'Shithead',
-  durak: 'Durak',
-  cabo: '',
-};
+export const LOSER_NAME = pick('loserName');
 
 /** Ältere Seiten kennen spätere Spiele nicht und würden sie als Schnautz zeichnen */
-export const GAME_SINCE: Readonly<Record<GameKind, string>> = {
-  schnautz: '1.0.0',
-  shithead: '1.0.0',
-  durak: '2.4.0',
-  cabo: '2.5.0',
-};
+export const GAME_SINCE = pick('since');
 
 /** So viele Minor-Versionen nach seiner Einführung trägt das neueste Spiel auf der Startseite „Neu“. */
 const NEW_FOR_MINORS = 1;

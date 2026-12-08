@@ -28,12 +28,8 @@
   --st-sheet: #f4f3ff;
   --st-field: #eeedff;
   --st-line: rgba(26, 24, 48, 0.14);
-  --st-schnautz: #ff9a3c;
-  --st-shithead: #ff7eb6;
-  --st-durak: #5ee6c2;
-  /* Sonnengelb nur für das Logo auf der Startseite, kein Spiel nutzt es. Limette gehört nur Cabo */
+  /* Spielfarben stehen in games.css. Sonnengelb nur für das Logo auf der Startseite, kein Spiel nutzt es */
   --st-sun: #ffd84d;
-  --st-cabo: #c8f25c;
   --st-display: 'Fraunces Soft', 'Fraunces Variable', Georgia, serif;
   --st-cut: 7px;
   --st-radius: 22px;

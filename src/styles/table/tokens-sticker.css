@@ -320,7 +320,7 @@
   --tb-fx-bunny: #ffd1dc; /* Hase (Grundfarbe für color-mix), wie Legacy */
 }
 
-:root:not([data-look='legacy']) :is(.g-schnautz, .g-shithead, .g-durak, .g-cabo) {
+:root:not([data-look='legacy']) :is([class^='g-'], [class*=' g-']) {
   --tb-accent: var(--g);
   --tb-tag-turn-bg: var(--g);
   --tb-brand-bg: var(--g);

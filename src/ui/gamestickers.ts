@@ -2,32 +2,16 @@
  * Spiel-Sticker: Zeichen, Neigung und weitere Namen der vier Spiele. Startseite und Lobby nutzen dieselben Zeichen
  * und Namen, damit ein Spiel überall gleich aussieht. Die Startseite neigt ihre Sticker kräftiger (start.css).
  */
+import { GAME_INFO, GAMES, type GameInfo } from '../game/games';
 import type { GameKind } from '../game/types';
 
-/**
- * Zeichen pro Spiel, bis es gezeichnete Sticker gibt. Nur Emoji, die es seit Jahren überall gibt und die auch
- * bei 20 px noch eine klare Form haben: Die Welle liest sich klein, der Schwimmer nicht.
- */
-export const MARK: Readonly<Record<GameKind, string>> = { schnautz: '🌊', shithead: '💩', durak: '🤡', cabo: '👑' };
+const pickInfo = <K extends 'mark' | 'aka' | 'tilt'>(k: K): Readonly<Record<GameKind, GameInfo[K]>> =>
+  Object.fromEntries(GAMES.map((g) => [g, GAME_INFO[g][k]])) as Record<GameKind, GameInfo[K]>;
 
-/**
- * Unter welchem Namen man das Spiel sonst kennt, damit es auch erkennt, wer den ersten Namen nicht kennt.
- * Durak hat keinen verbreiteten zweiten Namen, dort steht, was das Wort heißt.
- */
-export const AKA: Readonly<Record<GameKind, string>> = {
-  schnautz: 'Auch Schwimmen oder 31',
-  shithead: 'Auch Palace oder Karma',
-  durak: 'Russisch für Narr',
-  cabo: 'Auch Cambio oder Pablo',
-};
-
-/** Feste, leichte Neigung der Lobby-Karten (Klassen aus sticker.css, höchstens 1 Grad), nie zufällig */
-export const TILT: Readonly<Record<GameKind, string>> = {
-  schnautz: 'st-l2',
-  shithead: 'st-r1',
-  durak: 'st-r2',
-  cabo: 'st-l1',
-};
+/** Zeichen, weitere Namen und Neigung der Lobby-Karten kommen aus den Steckbriefen (src/content/games.json). */
+export const MARK = pickInfo('mark');
+export const AKA = pickInfo('aka');
+export const TILT = pickInfo('tilt');
 
 export const PEOPLE =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">' +

@@ -1,6 +1,7 @@
 /* Reihenfolge ist wichtig: spätere Dateien überschreiben frühere. */
 @import './base.css';
 @import './sticker.css';
+@import './games.css';
 @import './start.css';
 @import './cards.css';
 @import './table.css';

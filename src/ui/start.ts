@@ -2,7 +2,7 @@
  * Startbildschirm: vier Spiel-Sticker, Name, Tisch aufmachen, gegen die KI spielen oder mit Code beitreten.
  * Kommt jemand über einen Einladungslink (#CODE), wird das Formular zur Einladung an genau diesen Tisch.
  */
-import { GAME_NAME, isGame, isNewGame } from '../game/games';
+import { GAME_INFO, GAME_NAME, isGame, isNewGame } from '../game/games';
 import { offeredGames } from './app-games';
 import type { GameKind } from '../game/types';
 import { APP_VERSION } from '../content/version';
@@ -14,14 +14,6 @@ import { LS } from './storage';
 import { AKA, MARK, TILT } from './gamestickers';
 import { hostLockElsewhere } from '../net/tablock';
 import { clearBackMark, peekBackMark } from './update';
-
-/** Ein frecher Halbsatz pro Spiel, nur wo der Sticker Platz hat */
-const TAG: Readonly<Record<GameKind, string>> = {
-  schnautz: '31 jagen, nicht absaufen',
-  shithead: 'Letzter wird Shithead',
-  durak: 'Abwehren oder Narr sein',
-  cabo: 'Merken, bluffen, Cabo rufen',
-};
 
 /** Tischcode aus dem Einladungslink, leer ohne Einladung. */
 let inviteCode = '';
@@ -51,7 +43,7 @@ function gameStickers(): string {
         `aria-label="${name}${isNew ? ', neu' : ''}. ${AKA[g]}. Regeln ansehen">` +
         `<span class="st-game-in"><span class="st-game-top"><span class="st-mark" aria-hidden="true">${MARK[g]}</span>${neu}</span>` +
         `<span class="st-game-name">${name}</span><span class="st-game-aka">${AKA[g]}</span>` +
-        `<span class="st-game-tag">${TAG[g]}</span><span class="st-help" aria-hidden="true">?</span></span></button></li>`
+        `<span class="st-game-tag">${GAME_INFO[g].tag}</span><span class="st-help" aria-hidden="true">?</span></span></button></li>`
       );
     })
     .join('');

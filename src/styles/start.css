@@ -52,18 +52,6 @@ body:not(.ingame) .top .brand {
   white-space: nowrap;
 }
 /* In der Lobby steht dort das gewählte Spiel, als Spiel-Sticker in seiner Farbe mit Tinte */
-body.inlobby:has(#scr-lobby.g-schnautz) .top .brand {
-  --g: var(--st-schnautz);
-}
-body.inlobby:has(#scr-lobby.g-shithead) .top .brand {
-  --g: var(--st-shithead);
-}
-body.inlobby:has(#scr-lobby.g-durak) .top .brand {
-  --g: var(--st-durak);
-}
-body.inlobby:has(#scr-lobby.g-cabo) .top .brand {
-  --g: var(--st-cabo);
-}
 body.inlobby .top .brand {
   background: var(--g, var(--st-paper));
   background-image: linear-gradient(152deg, rgba(255, 255, 255, 0.4) 0%, rgba(255, 255, 255, 0) 40%);
@@ -308,19 +296,6 @@ body:not(.ingame) #netchip {
   font-weight: 600;
   line-height: 1.2;
   text-wrap: balance;
-}
-/* Auf der Startseite dürfen die Spiel-Sticker kräftiger schief kleben als im übrigen Rahmen (der User wollte es so) */
-#scr-start .st-game.g-schnautz {
-  --tilt: -5deg;
-}
-#scr-start .st-game.g-shithead {
-  --tilt: 4deg;
-}
-#scr-start .st-game.g-durak {
-  --tilt: 3deg;
-}
-#scr-start .st-game.g-cabo {
-  --tilt: -4deg;
 }
 /* Fragezeichen unten rechts: nur ein Hinweis, der ganze Sticker öffnet die Regeln */
 #scr-start .st-help {

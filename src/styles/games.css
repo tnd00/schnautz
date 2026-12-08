@@ -1,0 +1,64 @@
+/*
+ * Alles, was je Spiel in der CSS steht, und nur hier (Plan Hub Stufe 0). Daten aus src/content/games.json, ein Test
+ * hält beide gleich (tests/unit/games.test.ts). Allgemeine Regeln erkennen Spielklassen am Präfix, etwa
+ * `.st:is([class^='g-'], [class*=' g-'])`, deshalb beginnt keine andere Klasse mit `g-`.
+ * Eigenheiten eines Spiels am Tisch (Sonderregeln) bleiben in seiner eigenen Datei.
+ */
+:root {
+  --st-schnautz: #ff9a3c;
+  --st-shithead: #ff7eb6;
+  --st-durak: #5ee6c2;
+  --st-cabo: #c8f25c;
+}
+
+/* Schnautz */
+.g-schnautz {
+  --g: var(--st-schnautz);
+}
+/* Spielfarbe am Logo in der Lobby */
+body.inlobby:has(#scr-lobby.g-schnautz) .top .brand {
+  --g: var(--st-schnautz);
+}
+/* Auf der Startseite dürfen die Spiel-Sticker kräftiger schief kleben als im übrigen Rahmen (der User wollte es so) */
+#scr-start .st-game.g-schnautz {
+  --tilt: -5deg;
+}
+
+/* Shithead */
+.g-shithead {
+  --g: var(--st-shithead);
+}
+/* Spielfarbe am Logo in der Lobby */
+body.inlobby:has(#scr-lobby.g-shithead) .top .brand {
+  --g: var(--st-shithead);
+}
+/* Auf der Startseite dürfen die Spiel-Sticker kräftiger schief kleben als im übrigen Rahmen (der User wollte es so) */
+#scr-start .st-game.g-shithead {
+  --tilt: 4deg;
+}
+
+/* Durak */
+.g-durak {
+  --g: var(--st-durak);
+}
+/* Spielfarbe am Logo in der Lobby */
+body.inlobby:has(#scr-lobby.g-durak) .top .brand {
+  --g: var(--st-durak);
+}
+/* Auf der Startseite dürfen die Spiel-Sticker kräftiger schief kleben als im übrigen Rahmen (der User wollte es so) */
+#scr-start .st-game.g-durak {
+  --tilt: 3deg;
+}
+
+/* Cabo */
+.g-cabo {
+  --g: var(--st-cabo);
+}
+/* Spielfarbe am Logo in der Lobby */
+body.inlobby:has(#scr-lobby.g-cabo) .top .brand {
+  --g: var(--st-cabo);
+}
+/* Auf der Startseite dürfen die Spiel-Sticker kräftiger schief kleben als im übrigen Rahmen (der User wollte es so) */
+#scr-start .st-game.g-cabo {
+  --tilt: -4deg;
+}

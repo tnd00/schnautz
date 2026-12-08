@@ -59,18 +59,6 @@ body:not(.ingame) :is(#modal, .top) :focus-visible {
 }
 
 /* ---------- Spielfarben: eine Farbe pro Spiel, überall gleich ---------- */
-.g-schnautz {
-  --g: var(--st-schnautz);
-}
-.g-shithead {
-  --g: var(--st-shithead);
-}
-.g-durak {
-  --g: var(--st-durak);
-}
-.g-cabo {
-  --g: var(--st-cabo);
-}
 
 /* ---------- Sticker: Füllung, weißer Stanzrand, Glanzkante, Schatten ---------- */
 .st {
@@ -90,7 +78,7 @@ body:not(.ingame) :is(#modal, .top) :focus-visible {
     var(--st-shadow);
   rotate: var(--tilt, 0deg);
 }
-.st:is(.g-schnautz, .g-shithead, .g-durak, .g-cabo) {
+.st:is([class^='g-'], [class*=' g-']) {
   --fill: var(--g);
 }
 .st.st-ink {
@@ -235,10 +223,7 @@ body:not(.ingame) :is(#modal, .top) :focus-visible {
   height: 16px;
   flex: none;
 }
-.st-chip.g-schnautz,
-.st-chip.g-shithead,
-.st-chip.g-durak,
-.st-chip.g-cabo {
+.st-chip:is([class^='g-'], [class*=' g-']) {
   background: var(--g);
 }
 

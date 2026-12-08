@@ -1934,8 +1934,7 @@ body:not(.intable) #menu .mg-sound {
   outline-offset: -3px;
 }
 #menu [hidden],
-body:not(.intable) #menu .t-only,
-body:not(.ingame) #menu .g-only {
+body:not(.intable) #menu .t-only {
   display: none;
 }
 /* Schalter mit sichtbarem Zustand statt „ausschalten“ */
