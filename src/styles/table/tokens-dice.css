@@ -2,18 +2,18 @@
  * Rollen-Stück Würfel (Plan Hub Stufe 0): Labels für Würfel und Punkteblock in allen drei Designs. Lädt mit jedem
  * Würfelspiel nach, kostet also nichts im Haupt-CSS. Namen nach Rolle, nie nach Spiel, jedes Würfelspiel liest nur
  * diese Namen und den Grundwortschatz. tests/unit/look-css.test.ts verlangt in allen drei Blöcken dieselben Namen.
- * Nur Werte, keine Maße.
+ * Nur Werte, keine Maße. Was die Spielfarbe trägt (gehaltener Würfel: --tb-target-ring, eintragbares Feld:
+ * --tb-target-soft), liest das Spiel direkt aus dem Grundwortschatz: Ein Verweis hier würde schon auf :root aufgelöst
+ * und käme ohne Spielfarbe an.
  */
 :root {
   --tb-die-face: var(--st-paper); /* Fläche eines Würfels: weißes Vinyl */
   --tb-die-pip: var(--st-ink); /* Augen */
   --tb-die-edge: var(--st-paper); /* Stanzrand */
   --tb-die-shadow: var(--tb-card-shadow);
-  --tb-die-held: var(--tb-target-ring); /* gehaltener Würfel: Ring in Spielfarbe, Umriss statt Füllung */
   --tb-score-bg: var(--tb-seat-bg); /* Punkteblock */
   --tb-score-text: var(--tb-seat-text);
   --tb-score-line: var(--tb-seat-line);
-  --tb-score-open: var(--tb-target-soft); /* Feld, das man gerade eintragen kann */
 }
 
 :root[data-look='legacy'] {
@@ -21,11 +21,9 @@
   --tb-die-pip: #2b1d14;
   --tb-die-edge: #d8c9a3;
   --tb-die-shadow: var(--tb-card-shadow);
-  --tb-die-held: var(--tb-target-ring);
   --tb-score-bg: var(--tb-seat-bg);
   --tb-score-text: var(--tb-seat-text);
   --tb-score-line: var(--tb-seat-line);
-  --tb-score-open: var(--tb-target-soft);
 }
 
 :root[data-look='sticker'][data-theme='dark'] {
@@ -33,9 +31,7 @@
   --tb-die-pip: var(--st-ink);
   --tb-die-edge: var(--st-paper);
   --tb-die-shadow: var(--tb-card-shadow);
-  --tb-die-held: var(--tb-target-ring);
   --tb-score-bg: var(--tb-seat-bg);
   --tb-score-text: var(--tb-seat-text);
   --tb-score-line: var(--tb-seat-line);
-  --tb-score-open: var(--tb-target-soft);
 }

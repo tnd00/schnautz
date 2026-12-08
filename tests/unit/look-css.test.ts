@@ -260,6 +260,21 @@ describe('Rollen-Stücke (Plan Hub): jedes Design passt auf jedes Spiel', () => 
     }
   });
 
+  it('verweisen nicht auf Labels, die erst an der Spielklasse die Spielfarbe bekommen', () => {
+    // var() in einer Custom Property wird dort aufgelöst, wo sie steht: auf :root also ohne Spielfarbe
+    const colored = new Set([
+      ...tbNames(blocks(parse(TOKEN_FILES.sticker)).get(`${STICKER_G} ${GAME_IS}`) ?? []),
+      ...tbNames(blocks(parse(TOKEN_FILES.dark)).get(`${DARK} ${GAME_IS}`) ?? []),
+    ]);
+    const bad: string[] = [];
+    for (const f of ROLE_FILES)
+      parse(f).walkDecls((d) => {
+        for (const m of d.value.matchAll(/var\(\s*(--tb-[\w-]+)/g))
+          if (colored.has(m[1]!)) bad.push(`${f}: ${d.prop} liest ${m[1]}`);
+      });
+    expect(bad).toEqual([]);
+  });
+
   it('jedes gelesene --tb-* ist in allen drei Designs gesetzt', () => {
     const known = new Set(base);
     for (const f of ROLE_FILES) for (const n of tbNames(blocks(parse(f)).get(STICKER) ?? [])) known.add(n);
