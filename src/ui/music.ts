@@ -9,6 +9,7 @@ import lobbyA from '../assets/music/lobby-a.mp3';
 import lobbyC from '../assets/music/lobby-c.mp3';
 import tableCb from '../assets/music/table-cb.mp3';
 import tableDk from '../assets/music/table-dk.mp3';
+import tablePa from '../assets/music/table-pa.mp3';
 import tableSh from '../assets/music/table-sh.mp3';
 import tableSz from '../assets/music/table-sz.mp3';
 import type { GameKind } from '../game/types';
@@ -28,8 +29,7 @@ const URL: Record<Piece, string> = {
   shithead: tableSh,
   durak: tableDk,
   cabo: tableCb,
-  // Stufe 3 entscheidet über ein eigenes Stück für Pasch
-  pasch: lobbyC,
+  pasch: tablePa,
 };
 /** Stücke je Musik: in der Lobby wechseln A und C nach REPEAT Durchgängen (Wunsch des Users), am Tisch das des Spiels */
 const list = (t: Track): Piece[] => (t === 'lobby' ? ['lobbyA', 'lobbyC'] : [App.view?.game ?? 'schnautz']);
@@ -50,7 +50,7 @@ const LEN: Record<Piece, number> = {
   shithead: 76.800317,
   durak: 60.004989,
   cabo: 60.002721,
-  pasch: 73.145079,
+  pasch: 38.403265,
 };
 /** Ein Stück liegt REPEAT Durchgänge lang in der Playlist */
 const span = (p: Piece): number => REPEAT * LEN[p];
