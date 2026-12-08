@@ -65,6 +65,7 @@ import { openCmd } from './open';
 import type { OpenCmd } from '../open';
 import { dragCancel } from './table/drag';
 import { dragOn } from './table/index';
+import { gameMissing, loadGame } from './game-ui';
 
 /** Shithead: Karte antippen (Tauschrunde oder Auswahl zum Ausspielen). */
 function shTap(kind: 'h' | 'u', i: number): void {
@@ -167,6 +168,7 @@ function abortQuestion(v: View): string {
     case 'durak':
       return `Partie ohne Durak beenden?${bets}`;
     case 'schnautz':
+    case 'pasch':
       return 'Partie ohne Sieger beenden?';
     case 'cabo':
       return 'Partie ohne Cabo-König beenden?';
@@ -451,9 +453,13 @@ function onAction(a: string, t: HTMLElement, viaCar = false): void {
       doAct({ type: 'emote', e: String(t.dataset.e) });
       break;
     }
-    case 'game':
-      doAct({ type: 'game', game: t.dataset.g as GameKind });
+    case 'game': {
+      const g = t.dataset.g as GameKind;
+      // Ein nachgeladenes Spiel erst wählen, wenn sein Stück da ist, sonst lehnt der Gastgeber ab (net.loading)
+      if (gameMissing(g)) void loadGame(g).then(() => doAct({ type: 'game', game: g }));
+      else doAct({ type: 'game', game: g });
       break;
+    }
     case 'addbot':
       doAct({ type: 'addbot' });
       break;

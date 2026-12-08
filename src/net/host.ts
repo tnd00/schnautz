@@ -56,6 +56,7 @@ import {
 import { isApp } from '../ui/native';
 import { openGuard } from '../game/open-guard';
 import { loadGuard } from '../ui/open';
+import { gameMissing, loadGame } from '../ui/game-ui';
 
 const HEARTBEAT_MS = 5000;
 const GUEST_TIMEOUT_MS = 16000;
@@ -210,6 +211,14 @@ export function hostResume(saved: SavedHost): void {
   // Offener Tisch: Wächter laden, bevor die Gäste zurückkommen (hostMsg wartet sonst auf ihn)
   if (st.rules.open) void loadGuard();
   // Gespeichert, gezeichnet und gezogen wird erst, wenn der Tischcode wirklich diesem Tab gehört (open in hostOpen)
+  // Läuft ein nachgeladenes Spiel, erst sein Stück holen, damit KI und Uhr nicht ins Leere ziehen
+  if (gameMissing(st.game)) {
+    const go = () => {
+      if (App.role === 'host' && App.code === saved.code) hostOpen(true);
+    };
+    void loadGame(st.game).then(go, go);
+    return;
+  }
   hostOpen(true);
 }
 

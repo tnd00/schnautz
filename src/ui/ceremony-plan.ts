@@ -11,6 +11,7 @@ import { SZ_SHOW, szShowMs } from '../game/schnautz-show';
 import { LOSER_NAME, unreachable } from '../game/games';
 import type { Card, GameKind, LogEntry, Result, View } from '../game/types';
 import type { PaletteName } from './look';
+import { needUI } from './game-ui';
 
 /** Zusätzliche Flugzeit der entscheidenden Karte in Zeitlupe */
 export const ZER_SLOW_FLIGHT_MS = 1500;
@@ -173,6 +174,8 @@ export function planOf(game: GameKind): CeremonyPlan {
         // Ohne Aufdecken (Vorspulen) steht vor der Krönung das Banner der letzten Runde
         leadMs: SZ_SHOW.banner + 240 + ANN_IN_MS,
       };
+    case 'pasch':
+      return needUI(game).plan;
     default:
       return unreachable(game);
   }

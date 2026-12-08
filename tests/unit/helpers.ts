@@ -15,11 +15,15 @@ import type {
   View,
 } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
-import { szResult } from '../../src/game/games';
+import { GAMES, szResult } from '../../src/game/games';
+import { isLazy } from '../../src/game/lazy-games';
 import type { RejectArgs, RejectCode } from '../../src/game/reject';
 import { addPlayer, newState } from '../../src/game/state';
 import type { SeatResult } from '../../src/game/seats';
 import { rejectText, type RejectCtx } from '../../src/content/texts';
+
+/** Spiele, die sich schon durchspielen lassen. Pasch kommt mit Stufe 1 des Hub-Plans dazu (Logik registriert). */
+export const PLAYABLE: readonly GameKind[] = GAMES.filter((g) => !isLazy(g));
 
 /** Reproduzierbarer Zufall (LCG), damit fehlschlagende Partien nachspielbar sind. */
 export function rngF(seed: number): Rng {
@@ -113,6 +117,7 @@ export const REJECT_SAMPLES: Readonly<Record<RejectCode, RejectArgs | undefined>
   'net.oldPage': { g: 'cabo' },
   'net.update': undefined,
   'net.hostOld': undefined,
+  'net.loading': { g: 'pasch' },
   'open.chat': undefined,
   'open.name': undefined,
   'open.names': undefined,

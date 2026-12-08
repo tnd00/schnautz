@@ -11,6 +11,7 @@ import { szSpec } from '../render/schnautz';
 import { shSpec } from '../render/shithead';
 import type { Status } from '../status';
 import type { CenterModel, MeModel, MeOut, SeatModel } from './types';
+import { needUI } from '../game-ui';
 
 /** Ein Spiel auf dem gemeinsamen Gerüst. Es gibt keine Punkteleiste mehr, Werte stehen in `SeatModel.value`. */
 export interface NewTable {
@@ -48,6 +49,8 @@ export function specOf(game: GameKind): TableSpec {
       return cbSpec;
     case 'schnautz':
       return szSpec;
+    case 'pasch':
+      return needUI(game).spec;
     default:
       return unreachable(game);
   }

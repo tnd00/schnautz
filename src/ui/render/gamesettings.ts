@@ -150,6 +150,9 @@ export function ruleDefs(r: Rules, g: GameKind): RuleDef[] {
         t('knockDouble', 'Klopfer verliert doppelt', 'Wer klopft und am wenigsten hat, verliert zwei Leben'),
       ];
     }
+    case 'pasch':
+      // Stufe 1 bringt die Schalter „Weitere Pasche“ und „Kurze Partie“
+      return [];
     default:
       return unreachable(g);
   }
@@ -164,6 +167,7 @@ export function ruleNote(g: GameKind): string {
       return `Bis ${zuWord(DK_FULL_DECK - 1)} spielt ihr mit 36 Karten von der 6 bis zum Ass, ab ${DK_FULL_DECK} Leuten mit allen 52. Wer als Letzter Karten hat, ist der Durak und trägt den ${LOSER_MARK.durak}.`;
     case 'cabo':
       return `Ab ${CB_TWO_DECKS} Leuten wird mit zwei Decks gespielt. Wer am Ende die wenigsten Punkte hat, wird ${CABO_KING_HTML} und behält die Krone, bis jemand anderes gewinnt.`;
+    case 'pasch':
     case 'schnautz':
       return '';
     default:

@@ -15,6 +15,7 @@ import { cbStatus } from './render/cabo';
 import { dkStatus } from './render/durak';
 import { szStatus } from './render/schnautz';
 import { shStatus } from './render/shithead';
+import { needUI } from './game-ui';
 
 export type StatusTone = 'calm' | 'turn' | 'alert' | 'knock' | 'over';
 
@@ -64,6 +65,8 @@ export function statusOf(v: View): Status {
       return cbStatus(v);
     case 'schnautz':
       return szStatus(v);
+    case 'pasch':
+      return needUI(v.game).spec.status(v);
     default:
       return unreachable(v.game);
   }

@@ -58,6 +58,7 @@ export function myMoveNow(v: View): boolean {
       return v.phase === 'play' && cbWaiting(v).includes(App.me);
     case 'shithead':
     case 'schnautz':
+    case 'pasch':
       return myTurn(v);
     default:
       return unreachable(v.game);

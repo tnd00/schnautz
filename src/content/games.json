@@ -50,5 +50,18 @@
     "startTilt": -4,
     "loserMark": "",
     "loserName": ""
+  },
+  "pasch": {
+    "name": "Pasch",
+    "aka": "Wie Kniffel oder Yahtzee",
+    "tag": "Fünf Würfel, drei Würfe, null Gnade",
+    "mark": "🎲",
+    "category": "wuerfel",
+    "color": "#6fb8ff",
+    "since": "2.17.0",
+    "tilt": "st-r1",
+    "startTilt": -3,
+    "loserMark": "",
+    "loserName": ""
   }
 }

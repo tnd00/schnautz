@@ -28,6 +28,8 @@ const URL: Record<Piece, string> = {
   shithead: tableSh,
   durak: tableDk,
   cabo: tableCb,
+  // Stufe 3 entscheidet über ein eigenes Stück für Pasch
+  pasch: lobbyC,
 };
 /** Stücke je Musik: in der Lobby wechseln A und C nach REPEAT Durchgängen (Wunsch des Users), am Tisch das des Spiels */
 const list = (t: Track): Piece[] => (t === 'lobby' ? ['lobbyA', 'lobbyC'] : [App.view?.game ?? 'schnautz']);
@@ -48,6 +50,7 @@ const LEN: Record<Piece, number> = {
   shithead: 76.800317,
   durak: 60.004989,
   cabo: 60.002721,
+  pasch: 73.145079,
 };
 /** Ein Stück liegt REPEAT Durchgänge lang in der Playlist */
 const span = (p: Piece): number => REPEAT * LEN[p];

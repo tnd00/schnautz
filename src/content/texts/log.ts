@@ -76,6 +76,7 @@ export const TIE_TEXT: Readonly<Record<GameKind, readonly [string, string]>> = {
   shithead: ['seid gleichzeitig fertig geworden', 'sind gleichzeitig fertig geworden'],
   durak: ['seid gleichzeitig fertig geworden', 'sind gleichzeitig fertig geworden'],
   cabo: ['habt gleich viele Punkte', 'haben gleich viele Punkte'],
+  pasch: ['habt gleich viele Punkte', 'haben gleich viele Punkte'],
 };
 
 /** Ausgang eines Revanche-Duells aus Sicht der jeweiligen Person, Namen ohne Hervorhebung. */

@@ -28,6 +28,7 @@ function placesGame(g: GameKind): boolean {
     case 'shithead':
     case 'durak':
     case 'cabo':
+    case 'pasch':
       return true;
     case 'schnautz':
       return false;

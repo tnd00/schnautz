@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cbShowPlan } from '../../src/game/cabo-show';
-import { GAMES } from '../../src/game/games';
+import { PLAYABLE } from './helpers';
 import { SZ_SHOW, szShowPlan } from '../../src/game/schnautz-show';
 import type { CaboResult, Card, GameKind, LogEntry, SchnautzResult } from '../../src/game/types';
 import { TAUNTS } from '../../src/content/taunts';
@@ -49,7 +49,7 @@ describe('Zeitplan der Zeremonie', () => {
 
 describe('Drehbuch je Spiel (planOf)', () => {
   it('deckt alle Spiele ab, Schnautz seit 2.11 mit Krönung', () => {
-    const kinds = GAMES.map((g) => [g, planOf(g).kind] as const);
+    const kinds = PLAYABLE.map((g) => [g, planOf(g).kind] as const);
     expect(Object.fromEntries(kinds)).toEqual({
       schnautz: 'crown',
       shithead: 'shame',
@@ -71,7 +71,7 @@ describe('Drehbuch je Spiel (planOf)', () => {
 
   it('nimmt ab dem zweiten Titel den Wiederholungsspruch, die Töpfe gibt es mit {name} und {n}', () => {
     const again = Object.fromEntries(
-      GAMES.map((g) => [g, (planOf(g) as { taunts?: { again?: string } }).taunts?.again]),
+      PLAYABLE.map((g) => [g, (planOf(g) as { taunts?: { again?: string } }).taunts?.again]),
     );
     expect(again).toEqual({ schnautz: undefined, shithead: 'shAgain', durak: 'dkDurakAgain', cabo: 'cbKingAgain' });
     for (const k of ['shAgain', 'dkDurakAgain', 'cbKingAgain']) {
@@ -112,7 +112,7 @@ describe('Wartezeit bis zur Enthüllung (revealDelayOf)', () => {
   });
 
   it('wartet bei jedem Spiel mit Zeremonie spieleigen', () => {
-    for (const g of GAMES) {
+    for (const g of PLAYABLE) {
       const p = planOf(g);
       if (p.kind === 'none') continue;
       // Schnautz: Ohne Aufdecken (Vorspulen) steht vorher das Banner der letzten Runde

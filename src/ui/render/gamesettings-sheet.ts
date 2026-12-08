@@ -46,6 +46,7 @@ function turnSub(s: number, game: GameKind): string {
       return `${AFK}. Beim Ansehen nach ${s * 2} s, mit Fähigkeit ${CB_POWER_SECS} s später`;
     case 'schnautz':
     case 'durak':
+    case 'pasch':
       return AFK;
     default:
       return unreachable(game);
@@ -94,6 +95,7 @@ function extraRow(r: Rules, g: GameKind, edit: boolean, flip: boolean): string {
     }
     case 'shithead':
     case 'durak':
+    case 'pasch':
       return '';
     default:
       return unreachable(g);

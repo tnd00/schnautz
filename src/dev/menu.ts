@@ -72,6 +72,8 @@ const JUMPS: Record<State['game'], Jump[]> = {
     { id: 'sz-win', label: 'Partie beenden, ich gewinne', goal: 'end', want: 'win' },
     { id: 'sz-lose', label: 'Partie beenden, ich verliere', goal: 'end', want: 'lose' },
   ],
+  // Stufe 1 bringt Sprünge für Pasch
+  pasch: [],
 };
 
 /** Effekt, Beschriftung und bei der Ansage die Stufe (`s`) */
@@ -435,6 +437,8 @@ function toolsHTML(): string {
   if (App.role === 'guest') list.push(btn('drop', 'Verbindung kurz trennen'));
   // Die Gäste kommen von selbst zurück und weisen dabei ihren Platzschlüssel nach (proof.ts)
   if (App.role === 'host' && H.conns.size) list.push(btn('dropall', 'Alle Gäste kurz trennen'));
+  // Spiele im Bau (GAME_SINCE neuer als diese Version) auf Startseite und in der Lobby zeigen (src/ui/app-games.ts)
+  list.push(btn('allgames', LS.get('allgames', false) ? 'Spiele im Bau ausblenden' : 'Spiele im Bau zeigen'));
   list.push(btn('hide', 'Dev-Menü ausblenden'));
   return grid(list);
 }
@@ -780,6 +784,18 @@ export function devAct(id: string, t: HTMLElement): void {
       dlog('dev', 'Verbindung absichtlich getrennt');
       G.conn?.close();
       break;
+    case 'allgames': {
+      const on = !LS.get('allgames', false);
+      if (on) LS.set('allgames', true);
+      else LS.del('allgames');
+      toast(
+        on
+          ? 'Spiele im Bau sind sichtbar, auf der Startseite nach dem Neuladen.'
+          : 'Spiele im Bau sind wieder versteckt.',
+        3000,
+      );
+      break;
+    }
     case 'hide':
       LS.del('dev');
       toast('Dev-Menü ausgeblendet. Unter Updates lässt es sich wieder freischalten.', 4000);

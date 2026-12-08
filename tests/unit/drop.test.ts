@@ -34,6 +34,7 @@ import {
   dropSetProblems,
   dropStates,
   dropTapProblems,
+  PLAYABLE,
   rngF,
   tapActs,
   type DropCase,
@@ -71,6 +72,8 @@ const SOURCES: Readonly<Record<GameKind, readonly DragKey[]>> = {
     { g: 'schnautz', from: 'hand', i: 1 },
     { g: 'schnautz', from: 'mid', i: 2 },
   ],
+  // Pasch kennt kein Ziehen
+  pasch: [],
 };
 
 /** Jedes Ziel einmal */
@@ -88,7 +91,7 @@ const DROPS: readonly DropKey[] = [
 ];
 
 describe('Weiche nach Spiel', () => {
-  for (const game of GAMES) {
+  for (const game of PLAYABLE) {
     const v = viewOf(game);
     const other = GAMES.find((g) => g !== game)!;
 
@@ -119,7 +122,7 @@ describe('Gemeinsame Prüfungen fürs Ziehen (helpers.ts)', () => {
   const cases = (game: GameKind): DropCase[] =>
     dropStates(game, 5, { every: 7, max: 30 }).map(({ st, me }) => ({ st, me, srcs: SOURCES[game] }));
 
-  for (const game of GAMES)
+  for (const game of PLAYABLE)
     it(`${game}: Menge, Gastgeber und Geheimnis halten über eine Zufallspartie`, () => {
       const c = cases(game);
       // Wirklich verschiedene Stände, Schnautz ist nach wenigen Zügen vorbei

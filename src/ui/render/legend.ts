@@ -40,6 +40,9 @@ function gameItems(game: GameKind, rules: Rules): LegendItem[] {
       return legendSchnautz(rules);
     case 'cabo':
       return legendCabo(rules);
+    case 'pasch':
+      // Stufe 3 bringt die Legende mit den Feldern des Blocks
+      return [];
     default:
       return unreachable(game);
   }
@@ -211,6 +214,8 @@ export function legendTitle(game: GameKind): string {
       return 'Kartenwerte';
     case 'cabo':
       return 'Werte und Fähigkeiten';
+    case 'pasch':
+      return 'Der Block';
     default:
       return unreachable(game);
   }

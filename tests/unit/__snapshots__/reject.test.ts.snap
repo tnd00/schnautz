@@ -75,6 +75,7 @@ exports[`Katalog > zeigt jeden Wortlaut im Schnappschuss, die Sätze für Gäste
   "dk.transferOff": "Weiterschieben ist an diesem Tisch aus.",
   "dk.transferRank": "Weiterschieben geht nur mit dem gleichen Wert.",
   "net.hostOld": "An diesem Tisch läuft noch eine ältere Version. Der Gastgeber muss die Seite neu laden.",
+  "net.loading": "Pasch lädt noch. Einen Moment.",
   "net.oldPage": "An diesem Tisch läuft Cabo. Lade die Seite neu, dann kannst du mitspielen.",
   "net.update": "An diesem Tisch läuft eine neuere Version. Lade die Seite neu, dann kannst du mitspielen.",
   "open.chat": "Hier gibt es nur Kurzsprüche.",

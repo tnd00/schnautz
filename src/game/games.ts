@@ -8,6 +8,7 @@ import type { GameKind, Player, Reign, Result, Rules, SchnautzResult, State, Tab
 import { cmpVersion } from '../content/version';
 import { cloneRules, DEFAULT_RULES } from './constants';
 import info from '../content/games.json' with { type: 'json' };
+import { logicOf } from './lazy-games';
 
 /** Kategorie auf der Startseite und in der Lobby */
 export type GameCategory = 'karten' | 'wuerfel';
@@ -65,7 +66,8 @@ const NEW_FOR_MINORS = 1;
 /** Ist das Spiel das zuletzt dazugekommene und für diese Version noch frisch? */
 export function isNewGame(game: GameKind, version: string): boolean {
   const since = GAME_SINCE[game];
-  if (GAMES.some((g) => cmpVersion(GAME_SINCE[g], since) > 0)) return false;
+  // Ein späteres Spiel nimmt die Marke weg, sobald es in dieser Version erschienen ist
+  if (GAMES.some((g) => cmpVersion(GAME_SINCE[g], since) > 0 && cmpVersion(GAME_SINCE[g], version) <= 0)) return false;
   const [va = 0, vb = 0] = version.split('.').map(Number);
   const [sa = 0, sb = 0] = since.split('.').map(Number);
   return va === sa && vb >= sb && vb - sb <= NEW_FOR_MINORS;
@@ -98,6 +100,8 @@ export function livePlayers(t: Table): Player[] {
       return t.players.filter((p) => !!t.cb?.P[p.id]);
     case 'schnautz':
       return t.players.filter((p) => !p.out);
+    case 'pasch':
+      return logicOf(t.game)?.live(t) ?? [];
     default:
       return unreachable(t.game);
   }
@@ -138,6 +142,8 @@ export function resetRulesFor(g: GameKind): Partial<Rules> {
       return { ...base, dk: d.dk };
     case 'cabo':
       return { ...base, cb: d.cb };
+    case 'pasch':
+      return { ...base, ...logicOf(g)?.resetRules() };
     default:
       return unreachable(g);
   }

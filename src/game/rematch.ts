@@ -6,6 +6,7 @@
 import { addLog, pIdx } from './state';
 import type { Player, State } from './types';
 import { reignOf, unreachable } from './games';
+import { logicOf } from './lazy-games';
 
 const byId = (st: State, id: string | null | undefined): Player | null =>
   id ? (st.players[pIdx(st, id)] ?? null) : null;
@@ -73,6 +74,9 @@ export function settleDuel(st: State): void {
       res = ob > ov ? 'won' : ob < ov ? 'lost' : 'tie';
       break;
     }
+    case 'pasch':
+      res = logicOf(st.game)?.duel(st, by, vs) ?? 'tie';
+      break;
     default:
       return unreachable(st.game);
   }

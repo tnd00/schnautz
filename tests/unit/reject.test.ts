@@ -15,7 +15,7 @@ import { ctxOfState, ctxOfView, REJECT_TEXT, rejectLog, rejectText, type RejectC
 import { asReject, readReject, rejectAct, wireReject } from '../../src/net/protocol';
 import { keepsInvite } from '../../src/net/guest';
 import { viewFor } from '../../src/game/view';
-import { REJECT_SAMPLES, rngF } from './helpers';
+import { PLAYABLE, REJECT_SAMPLES, rngF } from './helpers';
 
 /** Hanna schaut zu, Lena ist p1. */
 const NAMES: Readonly<Record<string, string>> = { h: 'Hanna', p1: 'Lena' };
@@ -53,8 +53,8 @@ const BAD: readonly (readonly [string, RegExp])[] = [
 describe('Codeliste', () => {
   it('hat jeden Code genau einmal, alle in einer der neun Gruppen', () => {
     expect(new Set(REJECT_CODES).size).toBe(REJECT_CODES.length);
-    for (const e of REJECT_CODES) expect(e).toMatch(/^(?:any|seat|net|open|sh|dk|cb|sz|bet)\.[a-z][A-Za-z]+$/);
-    expect(REJECT_CODES.length).toBe(105);
+    for (const e of REJECT_CODES) expect(e).toMatch(/^(?:any|seat|net|open|sh|dk|cb|sz|pa|bet)\.[a-z][A-Za-z]+$/);
+    expect(REJECT_CODES.length).toBe(106);
   });
 
   it('erkennt Codes und Ablehnungen', () => {
@@ -357,6 +357,8 @@ function ownAction(game: GameKind, type: string): boolean {
       return type.startsWith('cb');
     case 'schnautz':
       return ['keep', 'take', 'swap', 'swapAll', 'pass', 'knock'].includes(type);
+    case 'pasch':
+      return type.startsWith('pa');
   }
 }
 
@@ -447,7 +449,7 @@ describe('Zufallspartien: jede Aktion an jeden Platz in jeder Phase', () => {
     expect([...new Set(SENT)].sort()).toEqual([...new Set(all)].sort());
   });
 
-  for (const game of GAMES)
+  for (const game of PLAYABLE)
     for (const humans of [2, 5, 8]) {
       it(`${GAME_NAME[game]} mit ${humans} Leuten`, () => {
         const rng = rngF(10 + humans);
@@ -513,7 +515,7 @@ describe('Zufallspartien: jede Aktion an jeden Platz in jeder Phase', () => {
         // Die Partie ist durch mehrere Phasen gelaufen, sonst prüft der Test zu wenig
         expect(phases.size).toBeGreaterThanOrEqual(game === 'durak' ? 3 : 4);
         // Und es wurde wirklich abgelehnt, auch mit Gründen des eigenen Spiels
-        const prefix = { shithead: 'sh.', durak: 'dk.', cabo: 'cb.', schnautz: 'sz.' }[game];
+        const prefix = { shithead: 'sh.', durak: 'dk.', cabo: 'cb.', schnautz: 'sz.', pasch: 'pa.' }[game];
         for (const e of ['any.notSeated', 'any.hostOnly', 'any.unknown', 'any.over']) expect(codes, e).toContain(e);
         expect([...codes].filter((e) => e.startsWith(prefix)).length).toBeGreaterThanOrEqual(3);
       });

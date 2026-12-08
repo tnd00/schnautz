@@ -7,6 +7,8 @@ import type { ActResult, Rng, State } from './types';
 import { unreachable } from './games';
 import { dkStart } from './durak';
 import { cbBegin, cbNextRound, cbStart } from './cabo';
+import { logicOf } from './lazy-games';
+import { rj } from './reject';
 
 export function checkReady(st: State, rng?: Rng): ActResult {
   if (st.phase === 'swap') {
@@ -42,6 +44,9 @@ export function nextRound(st: State, rng?: Rng): void {
     case 'shithead':
     case 'durak':
       return;
+    case 'pasch':
+      logicOf(st.game)?.nextRound(st, rng);
+      return;
     default:
       unreachable(st.game);
   }
@@ -63,6 +68,14 @@ export function beginGame(st: State, rng?: Rng, keepOffline = false): ActResult 
       st.dk = null;
       st.cb = null;
       return startGame(st, rng, keepOffline);
+    case 'pasch': {
+      const L = logicOf(st.game);
+      if (!L) return rj('net.loading', { g: st.game });
+      st.sh = null;
+      st.dk = null;
+      st.cb = null;
+      return L.begin(st, rng, keepOffline);
+    }
     default:
       return unreachable(st.game);
   }

@@ -26,6 +26,7 @@ function labeled(v: View, id: string): boolean {
     case 'cabo':
       return v.winner === id;
     case 'schnautz':
+    case 'pasch':
       return false;
     default:
       return unreachable(v.game);
@@ -40,6 +41,7 @@ export function crownTitle(game: GameKind): string {
     case 'shithead':
     case 'durak':
     case 'schnautz':
+    case 'pasch':
       return 'Hat die letzte Partie gewonnen';
     default:
       return unreachable(game);
@@ -55,6 +57,7 @@ export function loserCount(game: GameKind, p: Pick<Player, 'shc' | 'dkc'>): numb
       return num(p.dkc);
     case 'schnautz':
     case 'cabo':
+    case 'pasch':
       return 0;
     default:
       return unreachable(game);

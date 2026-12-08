@@ -68,6 +68,7 @@ export const REJECT_TEXT: Readonly<Record<RejectCode, Tpl>> = {
   // Wortteil „Lade die Seite neu“ eingefroren: Gäste von 2.7 kennen den Code nicht und lesen nur msg (keepsInvite)
   'net.update': 'An diesem Tisch läuft eine neuere Version. Lade die Seite neu, dann kannst du mitspielen.',
   'net.hostOld': 'An diesem Tisch läuft noch eine ältere Version. Der Gastgeber muss die Seite neu laden.',
+  'net.loading': '{game} lädt noch. Einen Moment.',
   'open.chat': 'Hier gibt es nur Kurzsprüche.',
   'open.name': 'Such dir für offene Tische einen anderen Namen aus.',
   'open.names': 'Ein Name am Tisch passt nicht zu offenen Tischen.',

@@ -9,6 +9,8 @@
   --st-shithead: #ff7eb6;
   --st-durak: #5ee6c2;
   --st-cabo: #c8f25c;
+  /* vorläufig, die Farbe wählt der User mit den Varianten in Stufe 2 */
+  --st-pasch: #6fb8ff;
 }
 
 /* Schnautz */
@@ -61,4 +63,17 @@ body.inlobby:has(#scr-lobby.g-cabo) .top .brand {
 /* Auf der Startseite dürfen die Spiel-Sticker kräftiger schief kleben als im übrigen Rahmen (der User wollte es so) */
 #scr-start .st-game.g-cabo {
   --tilt: -4deg;
+}
+
+/* Pasch */
+.g-pasch {
+  --g: var(--st-pasch);
+}
+/* Spielfarbe am Logo in der Lobby */
+body.inlobby:has(#scr-lobby.g-pasch) .top .brand {
+  --g: var(--st-pasch);
+}
+/* Auf der Startseite dürfen die Spiel-Sticker kräftiger schief kleben als im übrigen Rahmen (der User wollte es so) */
+#scr-start .st-game.g-pasch {
+  --tilt: -3deg;
 }

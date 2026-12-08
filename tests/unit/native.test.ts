@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { inviteUrl, isApp, isNewerBuild, privacyUrl, WEB_URL } from '../../src/ui/native';
 import { gamesFor } from '../../src/ui/app-games';
+import { GAMES } from '../../src/game/games';
 
 describe('App oder Browser', () => {
   afterEach(() => {
@@ -70,6 +71,6 @@ describe('Spiele in der App', () => {
   });
 
   it('bietet alles an, wenn die Version unbekannt ist', () => {
-    expect(gamesFor('')).toEqual(['schnautz', 'shithead', 'durak', 'cabo']);
+    expect(gamesFor('')).toEqual(GAMES);
   });
 });

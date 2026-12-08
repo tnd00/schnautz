@@ -14,6 +14,7 @@ import { betPart } from './bets';
 import { noteHere } from './clock';
 import { phaseReject, rj } from './reject';
 import { openGuard } from './open-guard';
+import { isLazy, logicOf } from './lazy-games';
 
 const MAX_EMOTES_IN_LOG = 6;
 const MAX_TOSSES_IN_LOG = 6;
@@ -123,6 +124,8 @@ export function act(st: State, pid: string, a: Action, rng?: Rng, auto = false):
       if (!isHost) return HOST_ONLY;
       if (st.phase !== 'lobby') return LOBBY_ONLY;
       const game = isGame(a.game) ? a.game : 'schnautz';
+      // Ein nachgeladenes Spiel geht erst, wenn sein Stück beim Gastgeber da ist (der Rahmen lädt es vorher)
+      if (isLazy(game) && !logicOf(game)) return rj('net.loading', { g: game });
       const humans = st.players.filter((p) => !p.bot).length;
       if (humans > maxSeats(game)) return rj('seat.tooMany', { max: maxSeats(game), g: game });
       st.game = game;
@@ -210,6 +213,8 @@ function gameMove(st: State, pid: string, pi: number, a: Action, rng?: Rng): Act
       return a.type.startsWith('cb') ? cbAct(st, pid, pi, a, rng) : rj('any.unknown');
     case 'schnautz':
       return schnautzMove(st, pid, pi, a, rng);
+    case 'pasch':
+      return logicOf(st.game)?.move(st, pid, pi, a, rng) ?? rj('net.loading', { g: st.game });
     default:
       return unreachable(st.game);
   }
@@ -230,6 +235,9 @@ export function fallbackMove(st: State, pid: string, rng?: Rng): void {
       return;
     case 'schnautz':
       act(st, pid, st.phase === 'choose' ? { type: 'keep' } : { type: 'pass' }, rng, true);
+      return;
+    case 'pasch':
+      logicOf(st.game)?.auto(st, pid, rng);
       return;
     default:
       unreachable(st.game);
@@ -272,6 +280,13 @@ function skipOffline(st: State, rng?: Rng): ActResult {
       if (!who) return null;
       if (who.online) return rj('any.allHere', { p: who.id });
       return act(st, who.id, { type: st.phase === 'choose' ? 'keep' : 'pass' }, rng, true);
+    }
+    case 'pasch': {
+      const L = logicOf(st.game);
+      const ids = L?.waiting(st) ?? [];
+      const who = st.players.find((p) => ids.includes(p.id) && !p.online && !p.bot);
+      if (!L || !who) return ids.length ? rj('any.allHere') : null;
+      return L.auto(st, who.id, rng);
     }
     default:
       return unreachable(st.game);

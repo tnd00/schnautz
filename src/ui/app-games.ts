@@ -23,6 +23,12 @@ export function setNativeVersion(v: string): void {
   LS.set('native', v);
 }
 
-/** Spiele zur Auswahl auf Startseite und in der Lobby: im Browser alle, in der App nach ihrer nativen Version */
+/**
+ * Spiele zur Auswahl auf Startseite, in der Lobby und in der Liste offener Tische: im Browser die, die es in dieser
+ * Version schon gibt (ein Spiel im Bau hat ein späteres GAME_SINCE und bleibt versteckt), in der App nach ihrer nativen
+ * Version. Der Dev-Schalter `schnautz:allgames` zeigt alle, auch Spiele im Bau.
+ */
 export const offeredGames = (): readonly GameKind[] =>
-  isApp() ? gamesFor(nativeVer || LS.get('native', '') || APP_VERSION) : GAMES;
+  LS.get('allgames', false)
+    ? GAMES
+    : gamesFor(isApp() ? nativeVer || LS.get('native', '') || APP_VERSION : APP_VERSION);

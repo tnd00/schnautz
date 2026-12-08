@@ -52,6 +52,9 @@ export function animFloor(game: GameKind, fresh: readonly LogEntry[], seqNew: nu
       return moved ? FAST.szMove : 0;
     case 'cabo':
       return moved ? FAST.cbMove : 0;
+    case 'pasch':
+      // Stufe 3 stimmt das auf den Wurf ab
+      return moved ? FAST.szMove : 0;
     default:
       return unreachable(game);
   }

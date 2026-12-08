@@ -12,7 +12,7 @@ export type Card = string;
 export type Rank = string;
 export type Rng = () => number;
 
-export type GameKind = 'schnautz' | 'shithead' | 'durak' | 'cabo';
+export type GameKind = 'schnautz' | 'shithead' | 'durak' | 'cabo' | 'pasch';
 /** `peek`: Cabo, alle sehen sich zu Beginn der Runde zwei eigene Karten an */
 export type Phase = 'lobby' | 'choose' | 'play' | 'end' | 'over' | 'swap' | 'peek';
 

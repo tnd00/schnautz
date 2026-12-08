@@ -42,7 +42,13 @@ const jsec = (label: string, title: string, ...ps: string[]) => {
 };
 
 /** Feste Neigung pro Spiel-Sticker, nie zufällig. */
-const TILT: Record<GameKind, string> = { schnautz: 'st-l3', shithead: 'st-r2', durak: 'st-l2', cabo: 'st-r3' };
+const TILT: Record<GameKind, string> = {
+  schnautz: 'st-l3',
+  shithead: 'st-r2',
+  durak: 'st-l2',
+  cabo: 'st-r3',
+  pasch: 'st-l2',
+};
 
 /**
  * Regelfenster: Reiter für alle Spiele (auch am Tisch), oben die Kurzübersicht der Karten.
@@ -95,6 +101,8 @@ function timeText(g: GameKind, s: number): string {
     case 'durak':
     case 'schnautz':
       return `Jeder Zug hat ${s} Sekunden. ${ki} Solange Karten fliegen, steht die Uhr.`;
+    case 'pasch':
+      return `Jeder Zug hat ${s} Sekunden für alle drei Würfe samt Eintragen. ${ki} Solange die Würfel rollen, steht die Uhr.`;
     case 'cabo':
       return `Jeder Zug hat ${s} Sekunden, das Ansehen zu Beginn jeder Runde ${s * 2}. Legst du eine Karte mit Fähigkeit ab, bekommst du ${CB_POWER_SECS} Sekunden dazu. ${ki} Solange Karten fliegen, steht die Uhr.`;
     case 'shithead':
@@ -114,6 +122,9 @@ function rulesOf(g: GameKind, r: Rules, glance: string): string {
       return rulesSchnautz(r, glance);
     case 'cabo':
       return rulesCabo(r.cb ?? DEFAULT_RULES.cb, glance);
+    case 'pasch':
+      // Stufe 1 schreibt die Regeln, bis dahin ist Pasch versteckt
+      return glance;
     default:
       return unreachable(g);
   }

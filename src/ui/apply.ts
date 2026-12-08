@@ -26,6 +26,9 @@ import { dkSyncSelection } from './durak/input';
 import { dkFlights, dkSnap } from './durak/flights';
 import { cbSyncReveal, cbSyncSelection } from './cabo/input';
 import { cbFlights, cbSnap } from './cabo/flights';
+import { gameMissing, loadGame } from './game-ui';
+import { setWait, showScreen } from './screens';
+import { GAME_NAME } from '../game/games';
 
 function bumpSeen(v: View): void {
   App.seenN = v.log.reduce((mx, e) => Math.max(mx, e.n), App.seenN);
@@ -34,7 +37,34 @@ function bumpSeen(v: View): void {
 /** Sequenzen, die wegen Hintergrund-Tab o. ä. hängen, nach einer Weile beenden. */
 const SEQ_WATCHDOG_MS = 2500;
 
+/** Ansicht eines nachgeladenen Spiels, die auf ihr Stück wartet (src/ui/game-ui.ts). Nur die neueste zählt. */
+let parked: View | null = null;
+
+/**
+ * Das Stück des Spiels fehlt noch: laden, solange die letzte Ansicht parken und sie danach anwenden. In der Lobby
+ * bleibt die alte Ansicht stehen, sonst zeigt der Wartebildschirm, was lädt.
+ */
+function waitForGame(v: View): void {
+  const first = !parked;
+  parked = v;
+  if (!first) return;
+  if (!App.view || v.phase !== 'lobby') {
+    showScreen('wait');
+    setWait(`${GAME_NAME[v.game]} wird geladen…`);
+  }
+  const go = () => {
+    const p = parked;
+    parked = null;
+    if (p) applyView(p);
+  };
+  // Scheitert das Laden, lädt main.ts die Seite neu. Sonst versucht es die nächste Ansicht noch einmal
+  loadGame(v.game).then(go, () => {
+    parked = null;
+  });
+}
+
 export function applyView(v: View): void {
+  if (gameMissing(v.game)) return waitForGame(v);
   // Gehört die Zeremonie nicht mehr zu dieser Partie, endet sie sofort
   ceremonyGuard(v);
   // Würfe und Klänge sofort, auch während eine Sequenz die Ansicht noch zurückhält

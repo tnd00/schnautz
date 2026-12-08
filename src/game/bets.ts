@@ -24,6 +24,7 @@ export function hasBets(game: GameKind): boolean {
       return true;
     case 'schnautz':
     case 'cabo':
+    case 'pasch':
       return false;
     default:
       return unreachable(game);
@@ -38,6 +39,7 @@ export function betPart(t: Table): BetPart | null {
       return t.dk ?? null;
     case 'schnautz':
     case 'cabo':
+    case 'pasch':
       return null;
     default:
       return unreachable(t.game);

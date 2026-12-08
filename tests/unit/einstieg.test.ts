@@ -26,4 +26,11 @@ describe('Einstiegsstück', () => {
   it('lädt PeerJS nur über src/net/peerlib.ts nach', () => {
     expect(staticImports(/^peerjs$/)).toEqual([]);
   });
+
+  it('lädt nachgeladene Spiele nur über src/ui/game-ui.ts, nichts aus ihnen steht statisch im Einstieg', () => {
+    // Dateien eines nachgeladenen Spiels dürfen sich gegenseitig importieren, alle anderen nur per import()
+    const own = (f: string) => /(?:^|\/)pasch(?:[./-]|$)/.test(f);
+    const hits = staticImports(/(?:^|\/)pasch(?:[./-]|$)/).filter((h) => !own(h.split(':')[0]!));
+    expect(hits).toEqual([]);
+  });
 });

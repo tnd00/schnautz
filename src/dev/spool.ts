@@ -80,6 +80,7 @@ function wanted(want: SpoolWant, st: State, me: string): boolean {
     }
     case 'schnautz':
     case 'cabo':
+    case 'pasch':
       return want === 'win' ? st.winner === me : st.winner !== me;
     default:
       return unreachable(st.game);

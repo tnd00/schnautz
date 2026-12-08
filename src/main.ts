@@ -13,6 +13,7 @@ import { BOTS } from './net/bots';
 import { G } from './net/guest';
 import { H, hostCommit, initHostTabs, statsLoading } from './net/host';
 import { peerLoading } from './net/peerlib';
+import { gameLoading } from './ui/game-ui';
 import { loadIce } from './net/ice';
 import { cleanCode } from './net/ids';
 import { App } from './ui/app';
@@ -64,7 +65,7 @@ window.addEventListener('vite:preloadError', (e) => {
   // Nur stilles Vorladen von Regeln oder Updates: nichts tun, beim Öffnen wird neu versucht (src/ui/lazy.ts). Das
   // Legacy- und das dunkle Design melden ihren Fehler selbst und bleiben beim alten Stand (src/ui/look.ts), das
   // Spiel-Log schweigt (src/net/host.ts), PeerJS lädt beim Tisch aufmachen oder Beitreten neu (src/net/peerlib.ts)
-  if (lazyQuiet() || lookLoading() || statsLoading() || peerLoading()) return;
+  if (lazyQuiet() || lookLoading() || statsLoading() || peerLoading() || gameLoading()) return;
   const last = SS.get<number>('preloadAt', 0);
   if (Date.now() - last < 60_000) {
     showUpdate(updateText(), true);

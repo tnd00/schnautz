@@ -21,6 +21,7 @@ import { shKino } from './table/hand';
 import { durakEffect } from './durak/effects';
 import { caboEffect } from './cabo/effects';
 import { schnautzEffect } from './schnautz/effects';
+import { needUI } from './game-ui';
 
 /**
  * Reagiert auf neue Log-Einträge: Töne, große Meldungen, Sprechblasen, Emojis.
@@ -120,6 +121,9 @@ function gameEffect(c: LevelCtx, e: LogEntry): void {
       return;
     case 'schnautz':
       schnautzEffect(c, e);
+      return;
+    case 'pasch':
+      needUI(c.v.game).effect(c, e);
       return;
     default:
       return unreachable(c.v.game);
