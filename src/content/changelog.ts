@@ -10,6 +10,17 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    v: '2.16.1',
+    date: '2026-12-08',
+    title: 'Feinschliff',
+    groups: [
+      {
+        h: 'Besser',
+        items: ['Auch ältere Einträge hier unter Updates nutzen jetzt dieselben Begriffe wie das Spiel.'],
+      },
+    ],
+  },
+  {
     v: '2.16.0',
     date: '2026-12-08',
     title: 'Offene Tische',
@@ -638,7 +649,7 @@ export const CHANGELOG: readonly Release[] = [
           'Die KIs werfen ab und zu zurück, krönen Sieger und tröten selten mit.',
           'Nach einem Wurf schließt sich die Auswahl, auf wen er geht, von selbst.',
           'Am Ende einer Partie führt „Zur Lobby“ zurück, etwa um ein anderes Spiel zu wählen.',
-          'Bist du raus und spielen nur noch KIs, kann der Host gleich zur Lobby oder eine neue Partie starten.',
+          'Bist du raus und spielen nur noch KIs, kann der Gastgeber gleich zur Lobby oder eine neue Partie starten.',
           'Schnautz: Nach 10 Sekunden startet die nächste Runde von selbst, am Ende der Partie nicht.',
           'Ein Tipp auf „verbunden“ zeigt Details zur Verbindung und wer gerade da ist.',
           'Ein Tipp auf den Raumcode oben öffnet die Einladung mit Code und Link zum Kopieren oder Teilen.',
@@ -661,7 +672,7 @@ export const CHANGELOG: readonly Release[] = [
           'Schnautz: Die Zahl der Karten im Stapel steht am Stapel und macht die Tischmitte nicht mehr größer.',
           'Schnautz am Handy: Die Leiste oben zeigt alle mit ihren Leben als Zahl und passt immer in eine Zeile.',
           'Am Handy steht „schwimmt“ nur an deinem Platz ausgeschrieben, sonst reicht das Zeichen.',
-          'Bei „Tisch ansehen“ nach einer Runde stehen unten Ergebnis und nächste Runde, am Ende der Partie für den Host auch „Zur Lobby“.',
+          'Bei „Tisch ansehen“ nach einer Runde stehen unten Ergebnis und nächste Runde, am Ende der Partie für den Gastgeber auch „Zur Lobby“.',
           'Am PC ist mehr Luft zwischen Gegnern, Tischmitte und deinem Platz.',
           'Der Einladungscode steht überall in klarer Schrift.',
           'Chat, Reaktionen und die laufende Uhr unterbrechen keine Animation und keine Kartenauswahl mehr.',
@@ -700,7 +711,7 @@ export const CHANGELOG: readonly Release[] = [
           'Shithead spielt ab sechs Leuten mit zwei Decks, auf Wunsch schon ab fünf.',
           'Bei vielen Gegnern stehen drei in der Mitte, die anderen schauen am Rand hervor. Wer dran ist, rückt in die Mitte. Wischen geht jederzeit, beim Loslassen springt es zurück.',
           'Zeitlimit pro Zug, voreingestellt sind 20 Sekunden, in der Tauschrunde doppelt so viel. Läuft die Zeit ab, zieht die KI einmal für dich. Je knapper es wird, desto schneller pulsiert dein Platz.',
-          'Der Host legt in der Lobby fest, wie viele mitspielen. Freie Plätze lassen sich auf Wunsch mit KI füllen.',
+          'Der Gastgeber legt in der Lobby fest, wie viele mitspielen. Freie Plätze lassen sich auf Wunsch mit KI füllen.',
           'Wer an den Tisch kommt, übernimmt einen KI-Platz. Das geht auch mitten in der Partie, samt Karten.',
           'Wer mitten in der Partie geht, wird zur KI und spielt unter dem eigenen Namen weiter. Wer zurückkommt, bekommt den Platz wieder.',
           'Bestenliste für jedes Spiel hinter dem Pokal oben, mit Medaillen für die ersten drei.',
