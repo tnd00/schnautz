@@ -11,7 +11,7 @@ export interface Release {
 export const CHANGELOG: readonly Release[] = [
   {
     v: '2.15.0',
-    date: '2026-12-07',
+    date: '2026-12-08',
     title: 'Schneller zurück am Tisch',
     groups: [
       {
