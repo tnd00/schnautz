@@ -13,6 +13,13 @@ describe('nameOk', () => {
     for (const n of ['Hassan', 'Tahna', 'Schnautz-König', 'Spielerin Nr 1 äöü']) expect(nameOk(n), n).toBe(true);
   });
 
+  it('lässt häufige Vornamen aus Deutschland und Tschechien durch', () => {
+    const names = ['Tahna', 'Anna', 'Hassan', 'Thure', 'Pavel', 'Tomáš', 'Kateřina', 'Jiří', 'Lukáš', 'Zuzana'];
+    names.push('Ondřej', 'Natalie', 'Nadja', 'Patrick', 'Mustafa', 'Nasrin', 'Christian', 'Theresa', 'Nastassja');
+    names.push('Maximilian', 'Václav', 'Bohumil', 'Charlotte', 'Cassandra', 'Dickens', 'Transporter', 'Shithead-König');
+    expect(names.filter((n) => !nameOk(n))).toEqual([]);
+  });
+
   it('lässt alle KI-Namen durch', () => {
     for (const n of BOT_NAMES) expect(nameOk(n), n).toBe(true);
   });

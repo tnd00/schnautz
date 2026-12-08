@@ -30,7 +30,9 @@ create table if not exists public.meldungen (
   grund text,
   melder text,
   gemeldet text,
-  ip_hash text
+  ip_hash text,
+  -- Die Mail-Funktion setzt das, bevor sie mailt: jede Meldung geht höchstens einmal raus
+  gemailt boolean not null default false
 );
 
 create table if not exists public.gesperrt (
@@ -59,7 +61,7 @@ set search_path = ''
 as $$
   select not exists (
     select 1
-    from unnest(array['arschloch', 'arschgeige', 'fotze', 'hurensohn', 'hurenkind', 'wichser', 'missgeburt', 'spast', 'behindi', 'schwuchtel', 'kanake', 'kanacke', 'neger', 'nigger', 'nigga', 'zigeuner', 'judensau', 'untermensch', 'hitler', 'heilhitler', 'siegheil', 'nazi', 'fuhrer', 'fuehrer', 'reichsadler', 'fick', 'ficken', 'penis', 'vagina', 'porno', 'fuck', 'cunt', 'bitch', 'whore', 'faggot', 'retard', 'rapist', 'vergewalt', 'kurva', 'kurvo', 'kokot', 'zmrd', 'debil', 'cikan']::text[]) as s(stamm)
+    from unnest(array['arschloch', 'arschgeige', 'fotze', 'hurensohn', 'hurenkind', 'wichser', 'missgeburt', 'spast', 'behindi', 'schwuchtel', 'kanake', 'kanacke', 'neger', 'nigger', 'nigga', 'zigeuner', 'judensau', 'untermensch', 'hitler', 'heilhitler', 'siegheil', 'nazi', 'fuhrer', 'fuehrer', 'reichsadler', 'fick', 'ficken', 'penis', 'vagina', 'porno', 'fuck', 'cunt', 'bitch', 'whore', 'faggot', 'retard', 'rapist', 'vergewalt', 'kurva', 'kurvo', 'kokot', 'zmrd', 'debil', 'cikan', 'schlampe', 'nutte', 'wixer', 'wixxer', 'wichsa', 'pimmel', 'schwanzlutscher', 'titten', 'muschi', 'paedo', 'pedophil', 'kinderschaender', 'vergasen', 'auschwitz', 'hakenkreuz', 'nsdap', 'bimbo', 'kameltreiber', 'polacke', 'transe', 'behindert', 'asshole', 'dickhead', 'slut', 'twat', 'wanker', 'dildo', 'pussy', 'chink', 'tranny', 'whitepower', 'kreten', 'hajzl', 'mrdka', 'sukat', 'buzna', 'buzerant', 'vaffanculo', 'hijodeputa', 'cazzo']::text[]) as s(stamm)
     where position(
       s.stamm in regexp_replace(
         translate(
@@ -263,23 +265,22 @@ end
 $$;
 
 -- Trigger: Mail per Edge Function, höchstens 20 pro Stunde. Scheitert die Mail, bleibt die Meldung gespeichert.
+-- Er schickt nur die Nummer. Die Funktion liest die Zeile selbst und markiert sie (gemailt), deshalb braucht es kein
+-- gemeinsames Geheimnis: Ein fremder Aufruf kann höchstens eine echte Meldung ein einziges Mal mailen.
 create or replace function public.meldung_mail()
 returns trigger
 language plpgsql
 security definer
 set search_path = ''
 as $$
-declare
-  hook text;
 begin
   begin
     -- die neue Zeile zählt schon mit
     if (select count(*) from public.meldungen m where m.zeit > now() - interval '1 hour') <= 20 then
-      select s.decrypted_secret into hook from vault.decrypted_secrets s where s.name = 'meldung_hook' limit 1;
       perform net.http_post(
         url := 'https://qmaepdlgaqsdhfbeowih.supabase.co/functions/v1/meldung-mail',
-        headers := jsonb_build_object('Content-Type', 'application/json', 'x-hook', coalesce(hook, '')),
-        body := to_jsonb(new) - 'ip_hash'
+        headers := jsonb_build_object('Content-Type', 'application/json'),
+        body := jsonb_build_object('id', new.id)
       );
     end if;
   exception when others then
