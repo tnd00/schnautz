@@ -1,3 +1,5 @@
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
 
 /*
@@ -8,10 +10,14 @@ import { defineConfig, devices } from '@playwright/test';
  * PW_FAST=1 baut ohne Typprüfung, damit halbfertige Dateien anderer Arbeiten einen Einzellauf nicht blockieren.
  * PW_LOOK, PW_DECK und PW_THEME legen schnautz:design, schnautz:deck und schnautz:theme für alle Specs vorab in
  * localStorage (fit.spec prüft zusätzlich, ob der Look ankommt). Ohne sie gilt der Standard, Sticker mit Vinyl.
+ *
+ * Lokal liegen Build und Ausgaben ohne PW_DIST und PW_OUT im temporären Ordner des Systems, je Port getrennt: Das Repo
+ * kann in einem synchronisierten Ordner liegen (iCloud), der jeden Build sonst mitschreibt. Die CI bleibt bei dist.
  */
+const LOCAL = process.env.CI ? null : join(tmpdir(), 'schnautz-pw');
 const PORT = Number(process.env.PW_PORT ?? 4173);
 const PEER_PORT = Number(process.env.PEER_PORT ?? 9000);
-const DIST = process.env.PW_DIST ?? 'dist';
+const DIST = process.env.PW_DIST ?? (LOCAL ? join(LOCAL, `dist-${PORT}`) : 'dist');
 const BUILD = process.env.PW_FAST
   ? `npx vite build --outDir ${DIST} --emptyOutDir`
   : `npm run build -- --outDir ${DIST}`;
@@ -26,7 +32,7 @@ const PRESET = [
 export default defineConfig({
   testDir: 'tests/e2e',
   // Eigener Ordner je Lauf, damit parallele Läufe sich nicht die Ausgaben löschen (PW_OUT)
-  outputDir: process.env.PW_OUT ?? 'test-results',
+  outputDir: process.env.PW_OUT ?? (LOCAL ? join(LOCAL, `out-${PORT}`) : 'test-results'),
   timeout: 5 * 60_000,
   expect: { timeout: 20_000 },
   // Dateien laufen nebeneinander, Tests einer Datei nacheinander. Lokal vier Worker (12 Kerne), in der CI zwei
