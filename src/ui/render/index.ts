@@ -1,4 +1,5 @@
 import { App } from '../app';
+import { loadGuard } from '../open';
 import { $, $opt } from '../dom';
 import { labelNet, showScreen } from '../screens';
 import { rememberGame } from '../start';
@@ -26,6 +27,14 @@ export function render(): void {
   labelNet();
   $('#menu-lobby').hidden = !(App.role === 'host' && v.phase !== 'lobby');
   $('#menu-leave').textContent = App.role === 'host' ? 'Tisch auflösen' : 'Tisch verlassen';
+  // Offener Tisch (2.16): Melden und Blockieren im Menü, statt des Chatfelds nur Kurzsprüche
+  const open = !!v.rules.open;
+  $('#menu-report').hidden = !open;
+  $('#chatin').hidden = open;
+  $('#chatform [type="submit"]').hidden = open;
+  $('#chatquick').hidden = !open;
+  // Filter für Blockierte und Kurzsprüche kommen mit dem Stück
+  if (open) void loadGuard();
   const spec = specOf(v.game);
   if (v.phase === 'lobby') {
     showScreen('lobby');

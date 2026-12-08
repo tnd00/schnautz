@@ -53,6 +53,8 @@ import {
   type Claim,
 } from './tablock';
 import { isApp } from '../ui/native';
+import { openGuard } from '../game/open-guard';
+import { loadGuard } from '../ui/open';
 
 const HEARTBEAT_MS = 5000;
 const GUEST_TIMEOUT_MS = 16000;
@@ -100,6 +102,8 @@ export const H = {
   memoUntil: 0,
   /** Cabo (2.10): Bis dahin läuft die Zählshow, die KI meldet sich erst danach bereit (src/net/autonext.ts) */
   showUntil: 0,
+  /** Offene Tische (2.16): Der Eintrag im Verzeichnis war zuletzt offen, beim Zumachen muss er raus (directory.ts) */
+  dirOn: false,
 };
 
 function info(conn: DataConnection): ConnInfo {
@@ -137,6 +141,7 @@ function resetHost(): void {
   H.statN = H.st?.n ?? 0;
   H.rate = newRateBook();
   H.live = false;
+  H.dirOn = false;
   App.view = null;
   App.seenN = 0;
 }
@@ -201,6 +206,8 @@ export function hostResume(saved: SavedHost): void {
   });
   resetTableUI();
   migrate(st);
+  // Offener Tisch: Wächter laden, bevor die Gäste zurückkommen (hostMsg wartet sonst auf ihn)
+  if (st.rules.open) void loadGuard();
   // Gespeichert, gezeichnet und gezogen wird erst, wenn der Tischcode wirklich diesem Tab gehört (open in hostOpen)
   hostOpen(true);
 }
@@ -373,6 +380,10 @@ function hostHello(conn: DataConnection, st: State, m: Extract<GuestMessage, { t
     noteGuestVersion(name, v);
     return;
   }
+  const dh = /^[0-9a-f]{16}$/.test(String(m.dh)) ? m.dh : undefined;
+  // Offene Tische: Beitritt aus der Liste nur an offene, dort prüft der Wächter Name und Sperren (src/open/guard.ts)
+  const open = st.rules.open ? openGuard()?.hello(st, name, dh) : m.ot && rj('open.private');
+  if (open) return rejectConn(conn, st, pid, open);
   const seat = helloSeat(st, H.keys, H.alias, pid, key, name, () => genId('p'));
   if (seat.k === 'reject') {
     rejectConn(conn, st, pid, seat.r);
@@ -403,6 +414,7 @@ function hostHello(conn: DataConnection, st: State, m: Extract<GuestMessage, { t
     p = st.players[pIdx(st, pid)];
   }
   H.keys[pid] = key;
+  if (dh) p.dh = dh;
   const old = H.conns.get(pid);
   if (old && old !== conn) {
     info(old).replaced = true;
@@ -426,6 +438,11 @@ function hostMsg(conn: DataConnection, raw: unknown): void {
   const ci = info(conn);
   ci.seen = Date.now();
   if (m.t === 'hello') {
+    // Offener Tisch ohne Wächter (gleich nach dem Neuladen): erst das Stück laden, nie mit falscher Ablehnung antworten
+    if (st.rules.open && !openGuard()) {
+      void loadGuard().then((ok) => ok && hostMsg(conn, raw));
+      return;
+    }
     if (typeof m.kh !== 'string') return hostHello(conn, st, m);
     // Zurückkehrender Gast: Der Host rechnet den Nachweis mit dem gespeicherten Schlüssel nach
     const known = H.keys[String(m.pid || '')] ?? '';
@@ -534,6 +551,7 @@ function hostDrop(pid: string, noCommit = false): void {
 function hostHeartbeat(): void {
   const st = H.st;
   if (App.role !== 'host' || !st || !H.live) return;
+  dirSync();
   const now = Date.now();
   let changed = false;
   st.players.slice().forEach((p) => {
@@ -651,6 +669,17 @@ function logStats(tisch: boolean): void {
     .finally(() => statLoads--);
 }
 
+/**
+ * Offene Tische (2.16): Eintrag im Verzeichnis pflegen (`close`: Tisch wird aufgelöst). Das Stück lädt nur bei offenem
+ * oder eben geschlossenem Tisch.
+ */
+function dirSync(close?: boolean): void {
+  const st = H.st;
+  const code = App.code;
+  if (st && H.live && (st.rules.open || H.dirOn))
+    void import('./directory').then((m) => m.dirTick(st, code, close)).catch(() => 0);
+}
+
 /** Rausgeworfen: Schlüssel sperren, Gast sofort mit Grund trennen. Platz (kickSeat) und Schlüssel (pruneSeats) gehen. */
 function hostKick(st: State, fresh: LogEntry[]): void {
   for (const e of fresh) {
@@ -672,6 +701,7 @@ export function hostCommit(): void {
   hostKick(st, fresh);
   pruneSeats(st);
   logStats(false);
+  dirSync();
   hostWin(st, fresh);
   // Die Uhr fürs Zeitlimit steht, solange die Animation oder die 4er-Sperre läuft
   const win = st.game === 'shithead' ? st.sh?.win : null;
@@ -694,6 +724,7 @@ export function hostCommit(): void {
 }
 
 export function hostClose(): void {
+  dirSync(true);
   H.conns.forEach((conn) => hostSend(conn, { t: 'closed' }));
   safeDestroy(H.peer, 400);
   H.peer = null;

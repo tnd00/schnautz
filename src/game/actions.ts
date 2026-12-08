@@ -13,6 +13,7 @@ import { cbAct, cbAuto, cbBegin, cbWaiting } from './cabo';
 import { betPart } from './bets';
 import { noteHere } from './clock';
 import { phaseReject, rj } from './reject';
+import { openGuard } from './open-guard';
 
 const MAX_EMOTES_IN_LOG = 6;
 const MAX_TOSSES_IN_LOG = 6;
@@ -64,6 +65,8 @@ export function act(st: State, pid: string, a: Action, rng?: Rng, auto = false):
         .replace(/\s+/g, ' ')
         .trim()
         .slice(0, 240);
+      // Offener Tisch: Menschen nur mit Kurzsprüchen. Die Ausnahme hängt am Platz, nie am bot-Flag im Payload
+      if (text && st.rules.open && !me.bot && !openGuard()?.chat(text)) return rj('open.chat');
       if (text) addLog(st, me.bot ? { k: 'chat', p: pid, text, bot: true } : { k: 'chat', p: pid, text });
       return null;
     }
@@ -94,6 +97,8 @@ export function act(st: State, pid: string, a: Action, rng?: Rng, auto = false):
     case 'rules':
       if (!isHost) return HOST_ONLY;
       if (st.phase !== 'lobby') return LOBBY_ONLY;
+      // Offen schalten nur mit Wächter und passenden Namen am Tisch
+      if ((a.rules as { open?: unknown })?.open && !st.rules.open && !openGuard()?.names(st)) return rj('open.names');
       st.rules = sanitizeRules(a.rules, st.rules);
       st.players.forEach((p) => {
         p.lives = st.rules.lives;

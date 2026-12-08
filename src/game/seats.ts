@@ -142,11 +142,18 @@ export function kickSeat(st: State, by: string, id: string): ActResult {
   const p = st.players[i];
   if (!p || p.bot || p.id === st.host) return rj('any.noSuchSeat');
   banKey(st, p.name.toLowerCase());
+  banKey(st, p.dh);
   st.players.splice(i, 1);
   // Weniger Leute verletzen keine Platzgrenze, syncSeats wäre hier ohne Wirkung
   addLog(st, { k: 'kick', p: by, to: p.id, out: p.name });
   return null;
 }
+
+/** Plätze, die ein neuer Gast jetzt bekäme: in der Lobby freie und KI-Plätze, in der Partie nur KI-Plätze. */
+export const openSeats = (st: State): number =>
+  st.phase === 'lobby'
+    ? Math.max(0, seatLimit(st) - st.players.filter((p) => !p.bot).length)
+    : st.players.filter((p) => p.bot).length;
 
 /** Gesperrt an diesem Tisch? Namen vergleicht es wie `isOwnLeftSeat` ohne Groß und Klein. */
 export const isBanned = (st: State, key: string, name: string): boolean =>

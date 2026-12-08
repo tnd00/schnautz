@@ -60,6 +60,8 @@ export function viewFor(st: State, pid: string, ownKnow = false): View {
   const copy = structuredClone(st);
   // Die Sperrliste (Namen und Schlüssel) verlässt den Gastgeber nie
   delete copy.ban;
+  // Gerätekennungen nur an offenen Tischen, dort braucht man sie zum Blockieren
+  if (!st.rules.open) copy.players.forEach((p) => delete p.dh);
   const hands: View['hands'] = {};
   Object.entries(copy.hands).forEach(([id, h]) => {
     hands[id] = id === pid ? h : h.length;

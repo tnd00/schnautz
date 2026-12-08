@@ -3,6 +3,7 @@ import type { LogEntry, View } from '../game/types';
 import { emojiFly } from './animations';
 import { haptic } from './a11y/haptic';
 import { App } from './app';
+import { muted } from './blocked';
 import { $opt, listJoin } from './dom';
 import { REMATCH_ANN_MS } from '../game/constants';
 import { beginBatch, chatBubble, emit, fixedLabel, noteBig, tauntLabel, toast } from './feedback';
@@ -35,6 +36,7 @@ export function effects(prev: View, v: View, seqd = false): void {
   // Der Ablauf zeigt Verbrennen und Bombe selbst, ein großes davon belegt das Große dieses Zugs
   if (seqd && fresh.some((e) => e.k === 'shburn' && cueOf(e, c)?.level === 'big')) noteBig();
   fresh.forEach((e) => {
+    if (muted(v, e)) return;
     if (e.k === 'emote') emojiFly(e.p, e.e);
     if (e.k === 'timeout') timeoutEffect(c, e);
     seatEffect(c, e);

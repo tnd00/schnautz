@@ -186,6 +186,12 @@ export const G = {
    * das es nur beim Entwickeln und mit dem Testparameter ?peerhost= gibt. Nach dem Neuladen ist sie weg.
    */
   fakeV: '',
+  /** Beitritt aus der Liste offener Tische (2.16): der Gastgeber weist ab, wenn sein Tisch nicht offen ist */
+  ot: false,
+  /** Setzt die Liste (src/open) vor dem Tipp auf Beitreten, guestStart übernimmt es nach `ot` */
+  otNext: false,
+  /** Hash der Gerätekennung (src/net/device.ts), leer bis berechnet */
+  dh: '',
   /** Seit wann der Gast auf einen Gastgeber mit älterer Version wartet, 0 ohne (hostOldSearch) */
   oldAt: 0,
   /** Wartet auf den Einmalwert für den Schlüsselnachweis (sayHello) */
@@ -202,6 +208,8 @@ export const G = {
  */
 function sayHello(nonce?: string): void {
   const m: GuestMessage = { t: 'hello', pid: App.me, key: App.key, name: App.name, v: G.fakeV || APP_VERSION };
+  if (G.dh) m.dh = G.dh;
+  if (G.ot) m.ot = 1;
   const gs = asSavedGuest(LS.get<unknown>('guest', null));
   const known = G.ever || (gs?.code === App.code && gs.pid === App.me && gs.key === App.key);
   if (!known || !globalThis.crypto?.subtle) return void sendToHost(m);
@@ -224,6 +232,9 @@ function sayHello(nonce?: string): void {
  * begrüßt) gibt dem Gastgeber Zeit zum Neuladen, ein frischer Beitritt mit falschem Code endet schnell.
  */
 export function guestStart(code: string, name: string, pid: string, key?: string, resume = wasSeated(code, pid)): void {
+  G.ot = G.otNext;
+  G.otNext = false;
+  void import('./device').then(async (m) => (G.dh = await m.deviceHash()));
   App.role = 'guest';
   App.code = code;
   App.name = name;
@@ -648,6 +659,8 @@ const KEEP_INVITE: ReadonlySet<RejectCode> = new Set<RejectCode>([
   'net.oldPage',
   'net.update',
   'net.hostOld',
+  'open.name',
+  'open.private',
 ]);
 
 /**

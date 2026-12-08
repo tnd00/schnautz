@@ -571,7 +571,7 @@ body:not(.ingame) #netchip {
 #scr-start .startdim {
   display: none;
 }
-#scr-start .st-own {
+#scr-start :is(.st-own, .st-open) {
   align-self: center;
   color: var(--st-ink);
   font-size: 15px;
@@ -685,6 +685,9 @@ body.invited #scr-start .startbody:has(#resume:not([hidden])) #btn-join {
 }
 body.invited #scr-start .st-own {
   display: inline-flex;
+}
+body.invited #scr-start .st-open {
+  display: none;
 }
 body.invited #scr-start .st-joinlink {
   display: none;

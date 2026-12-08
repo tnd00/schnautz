@@ -76,7 +76,7 @@
   <body>
     <main>
       <h1>Datenschutz</h1>
-      <p class="stand">für Schnautz im Browser und als App, Stand 7. Dezember 2026</p>
+      <p class="stand">für Schnautz im Browser und als App, Stand 8. Dezember 2026</p>
 
       <div class="card">
         <h2>Kurz gesagt</h2>
@@ -87,6 +87,7 @@
             Für eine Statistik, welche Spiele wie oft gespielt werden, speichert der Gastgeber Start und Ende jeder
             Partie mit den Namen am Tisch.
           </li>
+          <li>Machst du deinen Tisch offen, stehen Tischcode, Spiel und dein Name in einer öffentlichen Liste.</li>
         </ul>
       </div>
 
@@ -135,6 +136,24 @@
         Tisch und ungefähr den Tag.
       </p>
 
+      <h2>Offene Tische</h2>
+      <p>
+        Machst du einen Tisch offen, stehen Tischcode, Spiel, freie Plätze und dein Name in einer öffentlichen Liste,
+        bis du den Tisch schließt oder dein Gerät 90 Sekunden nichts mehr meldet. Die Liste liegt in derselben Datenbank
+        bei Supabase wie das Spiel-Log. Dazu speichern wir eine Kennung deines Geräts als Hash und einen unkenntlich
+        gemachten, gekürzten Wert deiner IP-Adresse, damit niemand die Liste vollmüllt. Einträge verschwinden spätestens
+        nach 10 Minuten. Leute an offenen Tischen sehen die Kennung deines Geräts als Hash, damit sie dich blockieren
+        können. Die Kennung selbst erzeugt dein Gerät einmal zufällig, sie verlässt es nie.
+      </p>
+
+      <h2>Meldungen</h2>
+      <p>
+        Meldest du jemanden, speichern wir Tischcode, gemeldeten Namen, Grund, Zeit, die Geräte-Kennungen beider Seiten
+        als Hash und einen unkenntlich gemachten, gekürzten Wert deiner IP-Adresse. Der Betreiber bekommt eine Mail
+        (über den Dienst Resend) und kann Geräte sperren. Meldungen löschen wir nach 90 Tagen. Grundlage ist das
+        berechtigte Interesse, offene Tische frei von Beleidigungen und Spam zu halten (Art. 6 Abs. 1 lit. f DSGVO).
+      </p>
+
       <h2>Webseite und App</h2>
       <p>
         Webseite und Updates der App liegen bei GitHub Pages. GitHub sieht beim Abruf deine IP-Adresse. Die App lädt
@@ -142,7 +161,9 @@
         die dein Gerät nicht verlässt. Schriften und Klänge liegen bei Schnautz selbst, es werden keine fremden
         Schriftdienste abgefragt.
       </p>
-      <p>GitHub, Cloudflare, Google und PeerJS können Daten auch außerhalb der EU verarbeiten, etwa in den USA.</p>
+      <p>
+        GitHub, Cloudflare, Google, PeerJS und Resend können Daten auch außerhalb der EU verarbeiten, etwa in den USA.
+      </p>
 
       <h2>Deine Rechte</h2>
       <p>

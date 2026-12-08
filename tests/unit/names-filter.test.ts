@@ -1,0 +1,39 @@
+/* Namensfilter und Kurzsprüche für offene Tische (2.16) */
+import { describe, expect, it } from 'vitest';
+import { BOT_NAMES } from '../../src/content/names';
+import { QUICK } from '../../src/content/texts/quick';
+import { nameOk, normalizeName } from '../../src/game/names-filter';
+
+describe('nameOk', () => {
+  it('sperrt Schimpfwörter auch verkleidet', () => {
+    for (const n of ['Hurensohn', 'H u r e n s o h n', 'Hur3ns0hn', 'WICHSER']) expect(nameOk(n), n).toBe(false);
+  });
+
+  it('lässt normale Namen durch', () => {
+    for (const n of ['Hassan', 'Tahna', 'Schnautz-König', 'Spielerin Nr 1 äöü']) expect(nameOk(n), n).toBe(true);
+  });
+
+  it('lässt alle KI-Namen durch', () => {
+    for (const n of BOT_NAMES) expect(nameOk(n), n).toBe(true);
+  });
+
+  it('nimmt zusätzliche Stämme', () => {
+    expect(nameOk('Xyzzy', ['xyz'])).toBe(false);
+  });
+
+  it('Normalform', () => {
+    expect(normalizeName('Schnautz-König ß 4$')).toBe('schnautzkonigssas');
+    expect(normalizeName('Řeží Ůý')).toBe('reziuy');
+  });
+});
+
+describe('QUICK', () => {
+  it('kurz, sauber und verschieden', () => {
+    expect(QUICK).toHaveLength(12);
+    for (const q of QUICK) {
+      expect([...q].length, q).toBeLessThanOrEqual(28);
+      expect(nameOk(q), q).toBe(true);
+    }
+    expect(new Set(QUICK).size).toBe(QUICK.length);
+  });
+});

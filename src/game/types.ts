@@ -56,6 +56,8 @@ export interface Rules {
   seats: number;
   /** Freie Plätze in der Lobby mit KI füllen */
   fill: boolean;
+  /** Offener Tisch (2.16): steht in der Liste, Chat nur mit Kurzsprüchen, Namen gefiltert. Nur in der Lobby änderbar */
+  open: boolean;
   /** Zeit pro Zug in Sekunden (0 = aus, Standard 20), in der Tauschrunde immer doppelt. Danach zieht die KI einmal */
   turnSecs: number;
   lives: number;
@@ -116,6 +118,8 @@ export interface Player {
   afk?: number;
   /** AFK (2.9): Die KI spielt für diesen Menschen, bis er „Ich bin wieder da“ tippt. Der Platz bleibt sein Platz */
   away?: boolean;
+  /** Offene Tische (2.16): Hash der Gerätekennung zum Blockieren, in Ansichten nur bei rules.open */
+  dh?: string;
   stats?: Partial<Record<GameKind, PlayerStats>>;
 }
 

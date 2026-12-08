@@ -90,6 +90,7 @@ export function toBot(st: State, pid: string, rng?: Rng): void {
   if (!p || p.bot || pid === st.host) return;
   p.bot = true;
   p.left = true;
+  delete p.dh;
   p.online = true;
   delete p.offSince;
   addLog(st, { k: 'tobot', p: pid });

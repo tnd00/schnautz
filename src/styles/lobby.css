@@ -92,6 +92,10 @@ body:not(.ingame) #netcode {
 #scr-lobby .linvite > [hidden] {
   display: none;
 }
+/* Offener Tisch (2.16): Mit Teilen-Knopf stehen vier Knöpfe in der Zeile */
+#scr-lobby .linvite:has(#btn-open:not([hidden])):has(#btn-share:not([hidden])) {
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+}
 #scr-lobby .lcode {
   --tilt: -1.5deg;
   min-height: 44px;

@@ -1,0 +1,150 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { act } from '../../src/game/actions';
+import { openGuard, setOpenGuard } from '../../src/game/open-guard';
+import { kickSeat, openSeats, seatGuest } from '../../src/game/seats';
+import { addBot, addPlayer, newState } from '../../src/game/state';
+import type { State } from '../../src/game/types';
+import { viewFor } from '../../src/game/view';
+import { codeOf, rngF } from './helpers';
+
+const GOOD = 'Gut gespielt!';
+const guard = {
+  chat: (t: string) => t === GOOD,
+  names: (st: State) => st.players.every((p) => p.name !== 'Böse'),
+  hello: () => null,
+};
+
+function lobby(n: number): State {
+  const st = newState('h', 'Host');
+  for (let i = 1; i < n; i++) addPlayer(st, `p${i}`, `P${i}`);
+  return st;
+}
+
+const chats = (st: State) => st.log.filter((e) => e.k === 'chat');
+
+afterEach(() => setOpenGuard(null));
+
+describe('Offene Tische: Chat nur mit Kurzsprüchen', () => {
+  it('ohne Wächter lehnt der offene Tisch jeden Chat ab', () => {
+    const st = lobby(2);
+    st.rules.open = true;
+    expect(openGuard()).toBeNull();
+    expect(codeOf(act(st, 'p1', { type: 'chat', text: 'hi' }))).toBe('open.chat');
+    expect(chats(st)).toHaveLength(0);
+  });
+
+  it('mit Wächter gehen nur Kurzsprüche durch', () => {
+    const st = lobby(2);
+    st.rules.open = true;
+    setOpenGuard(guard);
+    expect(codeOf(act(st, 'p1', { type: 'chat', text: 'du Depp' }))).toBe('open.chat');
+    expect(act(st, 'p1', { type: 'chat', text: GOOD })).toBeNull();
+    expect(chats(st).map((e) => e.text)).toEqual([GOOD]);
+  });
+
+  it('KI darf frei reden, ein Mensch nicht per bot-Flag', () => {
+    const rng = rngF(1);
+    const st = lobby(2);
+    addBot(st, rng);
+    st.rules.open = true;
+    setOpenGuard(guard);
+    const bot = st.players.find((p) => p.bot)!;
+    expect(act(st, bot.id, { type: 'chat', text: 'Na, schon nervös?', bot: true })).toBeNull();
+    expect(codeOf(act(st, 'p1', { type: 'chat', text: 'frei', bot: true }))).toBe('open.chat');
+    expect(chats(st)).toHaveLength(1);
+  });
+
+  it('privater Tisch bleibt wie heute', () => {
+    const st = lobby(2);
+    expect(st.rules.open).toBe(false);
+    expect(act(st, 'p1', { type: 'chat', text: 'frei wie immer' })).toBeNull();
+    expect(chats(st)).toHaveLength(1);
+  });
+});
+
+describe('Offene Tische: Schalter', () => {
+  it('geht ohne Wächter nicht an', () => {
+    const st = lobby(2);
+    expect(codeOf(act(st, 'h', { type: 'rules', rules: { open: true } }))).toBe('open.names');
+    expect(st.rules.open).toBe(false);
+  });
+
+  it('geht nicht an, solange ein Name am Tisch nicht passt', () => {
+    const st = lobby(1);
+    addPlayer(st, 'p1', 'Böse');
+    setOpenGuard(guard);
+    expect(codeOf(act(st, 'h', { type: 'rules', rules: { open: true } }))).toBe('open.names');
+    expect(st.rules.open).toBe(false);
+  });
+
+  it('geht mit passenden Namen an und wieder aus, nur in der Lobby', () => {
+    const rng = rngF(2);
+    const st = lobby(2);
+    setOpenGuard(guard);
+    expect(act(st, 'h', { type: 'rules', rules: { open: true } })).toBeNull();
+    expect(st.rules.open).toBe(true);
+    expect(act(st, 'h', { type: 'rules', rules: { open: false } })).toBeNull();
+    expect(st.rules.open).toBe(false);
+    act(st, 'h', { type: 'rules', rules: { open: true } });
+    act(st, 'h', { type: 'start' }, rng);
+    expect(codeOf(act(st, 'h', { type: 'rules', rules: { open: false } }))).toBe('any.lobbyOnly');
+    expect(st.rules.open).toBe(true);
+  });
+});
+
+describe('Offene Tische: freie Plätze', () => {
+  const fits = (st: State): boolean => !('err' in seatGuest(structuredClone(st), 'p-0123456789ab', 'Neu'));
+
+  it('openSeats stimmt mit seatGuest überein', () => {
+    const rng = rngF(3);
+    const cases: State[] = [];
+    const a = lobby(3);
+    cases.push(a);
+    const full = lobby(4);
+    cases.push(full);
+    const withBots = lobby(2);
+    act(withBots, 'h', { type: 'rules', rules: { fill: true } }, rng);
+    act(withBots, 'h', { type: 'start' }, rng);
+    cases.push(withBots);
+    const noBots = lobby(2);
+    act(noBots, 'h', { type: 'rules', rules: { seats: 2 } }, rng);
+    act(noBots, 'h', { type: 'start' }, rng);
+    cases.push(noBots);
+    const lobbyBots = lobby(2);
+    addBot(lobbyBots, rng);
+    addBot(lobbyBots, rng);
+    cases.push(lobbyBots);
+    expect(cases.map(openSeats)).toEqual([1, 0, 2, 0, 2]);
+    for (const st of cases) expect(openSeats(st) > 0).toBe(fits(st));
+  });
+});
+
+describe('Offene Tische: Rauswerfen und Gerätekennung', () => {
+  const DH = 'ab'.repeat(8);
+
+  it('Rauswerfen in der Lobby sperrt auch dh', () => {
+    const st = lobby(2);
+    st.players[1].dh = DH;
+    expect(kickSeat(st, 'h', 'p1')).toBeNull();
+    expect(st.ban).toContain(DH);
+  });
+
+  it('in der Partie wirft niemand raus, auch der Gastgeber nicht', () => {
+    const rng = rngF(4);
+    for (const open of [false, true]) {
+      const st = lobby(3);
+      st.rules.open = open;
+      act(st, 'h', { type: 'start' }, rng);
+      expect(codeOf(act(st, 'h', { type: 'kick', id: 'p1' }))).toBe('any.lobbyOnly');
+      expect(st.players.some((p) => p.id === 'p1' && !p.bot)).toBe(true);
+    }
+  });
+
+  it('dh steht nur an offenen Tischen in der Ansicht', () => {
+    const st = lobby(2);
+    st.players.forEach((p, i) => (p.dh = String(i).repeat(16)));
+    expect(viewFor(st, 'p1').players.some((p) => 'dh' in p)).toBe(false);
+    st.rules.open = true;
+    expect(viewFor(st, 'p1').players.map((p) => p.dh)).toEqual(['0'.repeat(16), '1'.repeat(16)]);
+  });
+});

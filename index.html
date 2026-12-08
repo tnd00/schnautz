@@ -292,6 +292,9 @@
               </div>
             </div>
             <button class="st-link st-own" data-act="noinvite">Lieber eigenen Tisch aufmachen</button>
+            <button class="st-link st-open" data-act="open" data-k="tables" id="btn-open-list">
+              Kein Code? Offene Tische
+            </button>
             <p class="note st-filenote" id="filenote" hidden>
               Die Seite läuft gerade als lokale Datei. Damit andere den Link öffnen können, lade sie zuerst bei einem
               Hoster hoch.
@@ -357,6 +360,29 @@
                 </svg>
                 <span class="lc-l">Link kopieren</span>
               </button>
+              <button
+                class="lc-btn lc-share"
+                data-act="open"
+                data-k="toggle"
+                id="btn-open"
+                aria-label="Offener Tisch"
+                aria-pressed="false"
+                title="Offener Tisch"
+                hidden
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M3 12h18M12 3c2.5 2.6 3.7 5.6 3.7 9s-1.2 6.4-3.7 9c-2.5-2.6-3.7-5.6-3.7-9S9.5 5.6 12 3z" />
+                </svg>
+              </button>
               <button class="lc-btn lc-share" data-act="share" id="btn-share" aria-label="Link teilen" hidden>
                 <svg
                   viewBox="0 0 24 24"
@@ -370,7 +396,7 @@
                   <path d="M12 15V3M7.5 7.5 12 3l4.5 4.5M5 12v6.5A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V12" />
                 </svg>
               </button>
-              <p class="lc-note">Wer den Link öffnet, sitzt direkt mit am Tisch.</p>
+              <p class="lc-note" id="lc-note">Wer den Link öffnet, sitzt direkt mit am Tisch.</p>
             </div>
           </div>
           <div class="seathead">
@@ -436,6 +462,9 @@
           <form class="chatform" id="chatform" autocomplete="off">
             <input class="input" id="chatin" maxlength="240" placeholder="Nachricht…" aria-label="Nachricht" />
             <button class="btn primary" type="submit">Senden</button>
+            <button class="btn primary chatquick" type="button" data-act="open" data-k="quick" id="chatquick" hidden>
+              Kurzspruch senden
+            </button>
           </form>
         </aside>
       </section>
@@ -449,6 +478,18 @@
         <button class="mi mi-invite" data-act="invite">Einladen</button>
         <button class="mi mi-rules" data-act="menurules">Regeln</button>
         <button class="mi mi-board" data-act="board">Bestenliste</button>
+        <button
+          class="mi mi-report"
+          data-act="open"
+          data-k="report"
+          id="menu-report"
+          hidden
+          style="
+            --ic: url(data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%2024%2024%27%20fill=%27none%27%20stroke=%27%23000%27%20stroke-width=%272%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Cpath%20d=%27M5%2021V4M5%204h11l-2%204%202%204H5%27/%3E%3C/svg%3E);
+          "
+        >
+          Melden oder blockieren
+        </button>
       </div>
       <!-- mg-sound: Auf der Startseite fehlt die erste Gruppe, die Regel in lobby.css nimmt dann die Linie weg -->
       <div class="mgroup mg-app mg-sound">

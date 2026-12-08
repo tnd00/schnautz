@@ -12,7 +12,8 @@ export type GuestMessage =
    * `v`: Version der Seite, fehlt bei älteren Ständen. `kh`: Wer an diesem Tisch schon saß, schickt statt `key` nur
    * den Nachweis aus Schlüssel und Einmalwert (src/net/proof.ts), `key` ist dann leer.
    */
-  | { t: 'hello'; pid: string; key: string; name: string; v?: string; kh?: string }
+  /** `dh`: Hash der Gerätekennung, `ot`: Beitritt aus der Liste offener Tische (beides 2.16) */
+  | { t: 'hello'; pid: string; key: string; name: string; v?: string; kh?: string; dh?: string; ot?: 1 }
   | { t: 'ping' }
   | { t: 'act'; a: Action }
   | { t: 'bye' };

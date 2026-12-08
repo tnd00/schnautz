@@ -1,6 +1,7 @@
 import type { LogEntry, View } from '../../game/types';
 import { LOG_EMPTY, logText, persp, type LogLine } from '../../content/texts/log';
 import { App } from '../app';
+import { muted } from '../blocked';
 import { cardChip } from '../cards';
 import { $, esc } from '../dom';
 import { pById } from '../helpers';
@@ -36,7 +37,7 @@ export function renderLog(v: View): void {
           return e.n <= App.seenN || e.k === 'chat';
         })
       : v.log
-  ).filter((e) => !ZER.logN || e.n < ZER.logN || e.k === 'chat');
+  ).filter((e) => (!ZER.logN || e.n < ZER.logN || e.k === 'chat') && !muted(v, e));
   const key = (list.length ? list[list.length - 1].n : 0) + ':' + list.length + ':' + App.me;
   const u = $('#unread');
   u.hidden = !App.unread;

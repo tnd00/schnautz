@@ -4,6 +4,7 @@
  */
 import type { View } from '../game/types';
 import { App } from './app';
+import { muted } from './blocked';
 import { playDevFx, type DevEntry } from './devfx';
 import { playSounds, type SoundEntry } from './soundboard';
 import { clearTossMarks, playToss, type TossEntry } from './toss';
@@ -23,7 +24,7 @@ export function liveFx(v: View): void {
     App.fxSync = false;
     return;
   }
-  const fresh = v.log.filter((e) => e.n > App.fxN);
+  const fresh = v.log.filter((e) => e.n > App.fxN && !muted(v, e));
   App.fxN = top;
   // Effekte aus dem Dev-Menü des Hosts, auch in der Lobby
   fresh

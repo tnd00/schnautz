@@ -10,6 +10,27 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    v: '2.16.0',
+    date: '2026-12-08',
+    title: 'Offene Tische',
+    groups: [
+      {
+        h: 'Neu',
+        items: [
+          'Kein Code zur Hand? Auf der Startseite findest du unter „Offene Tische“ Tische mit freien Plätzen. Ein Tipp und du sitzt mit dran.',
+          'Als Gastgeber machst du deinen Tisch in der Lobby mit dem Knopf neben „Link kopieren“ offen. Dann steht er in der Liste, bis du ihn wieder schließt.',
+          'An offenen Tischen gibt es im Chat nur Kurzsprüche. Reaktionen, Würfe und das Soundboard gehen wie immer.',
+          'Unter ⋯ kannst du an offenen Tischen jemanden melden oder blockieren. Von Blockierten siehst du keine Sprüche und Reaktionen mehr.',
+          'Namen an offenen Tischen gehen durch einen Filter.',
+        ],
+      },
+      {
+        h: 'Besser',
+        items: ['Die Datenschutzseite erklärt offene Tische und Meldungen.'],
+      },
+    ],
+  },
+  {
     v: '2.15.0',
     date: '2026-12-08',
     title: 'Schneller zurück am Tisch',

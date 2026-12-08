@@ -42,6 +42,11 @@ export const REJECT_CODES = [
   'net.update',
   // Gast mit neuerem Build an einem älteren Gastgeber: der Gast zeigt es selbst, die Einladung bleibt
   'net.hostOld',
+  // Offene Tische (2.16): freier Text, Name beim Beitritt, Namen beim Einschalten, Beitritt aus der Liste an privaten
+  'open.chat',
+  'open.name',
+  'open.names',
+  'open.private',
   // Shithead
   'sh.swapOver',
   'sh.swapping',

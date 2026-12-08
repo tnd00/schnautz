@@ -179,6 +179,7 @@ export function sanitizeRules(r: unknown, old?: Rules): Rules {
     if (!isNaN(s)) o.seats = Math.max(MIN_SEATS, Math.min(MAX_SEATS_ALL, s));
   }
   if ('fill' in src) o.fill = !!src.fill;
+  if ('open' in src) o.open = !!src.open;
   if (src.turnSecs != null) {
     const t = Number(src.turnSecs);
     // Nur die angebotenen Werte, sonst der nächstliegende
@@ -224,6 +225,7 @@ export function migrate(st: State): void {
   // Ältere Tische kannten keine Platzzahl: so viele wie schon da sind, mindestens wie früher vier
   if (typeof st.rules.seats !== 'number') st.rules.seats = Math.max(DEFAULT_RULES.seats, st.players.length);
   if (typeof st.rules.fill !== 'boolean') st.rules.fill = DEFAULT_RULES.fill;
+  if (typeof st.rules.open !== 'boolean') st.rules.open = false;
   if (typeof st.rules.turnSecs !== 'number') st.rules.turnSecs = DEFAULT_RULES.turnSecs;
   if (!st.rules.sh) st.rules.sh = { ...DEFAULT_RULES.sh };
   if (!st.rules.dk || typeof st.rules.dk !== 'object') st.rules.dk = { ...DEFAULT_RULES.dk };

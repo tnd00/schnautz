@@ -1,0 +1,110 @@
+/* Bögen offener Tische (2.16, src/open): Liste, Melden oder blockieren, Kurzsprüche. Zeilen kommen aus .gset in
+ * lobby.css, hier nur die kleinen Knöpfe, der Spiel-Sticker und die zwei Spalten der Kurzsprüche. Lädt mit dem Stück. */
+#modal .open .ob {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 4px 14px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--st-paper);
+  color: var(--st-ink);
+  font: 750 14px/1.15 var(--ui);
+  box-shadow: inset 0 0 0 1.5px var(--st-line);
+  cursor: pointer;
+}
+#modal .open .ob[aria-expanded='true'] {
+  box-shadow: inset 0 0 0 2px var(--st-ink);
+}
+#modal .open .ob[aria-disabled='true'] {
+  color: var(--st-ink-soft);
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+#modal .open .orow {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+#modal .open .oname {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#modal .oreport .oname {
+  flex: 1 1 8em;
+}
+#modal .open .oacts {
+  display: flex;
+  gap: 8px;
+  flex: none;
+  margin-left: auto;
+}
+#modal .open .owhy {
+  display: flex;
+  flex: 1 1 100%;
+  justify-content: flex-end;
+  gap: 8px;
+}
+#modal .open .owhy[hidden] {
+  display: none;
+}
+
+/* Liste: Die ganze Zeile außer „Melden“ ist der Knopf zum Beitreten */
+#modal .otables .ojoin {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+#modal .otables .ogame {
+  flex: none;
+  min-width: 5.4em;
+  padding: 3px 8px 4px;
+  border-radius: 10px;
+  background: var(--g);
+  color: var(--st-ink);
+  font: 800 13px/1.15 var(--ui);
+  text-align: center;
+  rotate: -2deg;
+}
+
+#modal .open .oempty,
+#modal .open .onote {
+  margin: 14px 0 0;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--st-ink-soft);
+  text-align: center;
+}
+#modal .open .ofoot {
+  margin: 16px 0 0;
+  font-size: 13.5px;
+  font-weight: 700;
+  text-align: center;
+}
+#modal .open .ofoot a {
+  color: var(--st-ink);
+}
+
+/* Kurzsprüche: zwei Spalten, passen am Handy ohne Scrollen */
+#modal .oquick {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding-top: 4px;
+}
+#modal .oquick .ob {
+  min-height: 48px;
+  padding: 6px 10px;
+  overflow-wrap: anywhere;
+}

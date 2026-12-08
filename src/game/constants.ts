@@ -12,6 +12,7 @@ export const DEFAULT_RULES: Readonly<Rules> = {
   // Beim Start freie Plätze mit KI füllen. Die Spiellogik bleibt bei false (Unit-Tests, Sim), neue Tische schalten es
   // in hostNew (src/net/host.ts) ein
   fill: false,
+  open: false,
   turnSecs: 20,
   lives: 3,
   feuer: true,

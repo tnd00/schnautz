@@ -285,6 +285,17 @@ export function renderLobby(v: View): void {
   // Der Name enthält den sichtbaren Code am Stück (axe label-content-name-mismatch, WCAG 2.5.3)
   code.setAttribute('aria-label', `Tischcode ${App.code}, Einladung öffnen`);
   $('#btn-share').hidden = !('share' in navigator);
+  // Offener Tisch (2.16): Der Gastgeber schaltet, Gäste sehen den Knopf nur, wenn der Tisch offen ist
+  const open = !!v.rules.open;
+  const ob = $('#btn-open');
+  ob.hidden = !host && !open;
+  ob.classList.toggle('done', open);
+  ob.ariaPressed = String(open);
+  const note = $('#lc-note');
+  note.dataset.t ??= note.textContent ?? '';
+  note.textContent = open
+    ? 'Fremde finden diesen Tisch in der Liste, im Chat gibt es nur Kurzsprüche.'
+    : note.dataset.t;
   $('#seat-title').textContent = host ? 'Plätze' : 'Am Tisch';
   $('#seat-ctl').innerHTML = host
     ? seatControl(v, flipSeats)

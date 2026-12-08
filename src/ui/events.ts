@@ -33,7 +33,6 @@ import { initLazy, openRules, openUpdates } from './lazy';
 import { noteTap, shakeEl, showReject, skipAnnouncement, toast } from './feedback';
 import { ceremonyOn, ZER } from './ceremony';
 import { myTurn, pById } from './helpers';
-import { boardHTML } from './render/board';
 import { renderEmotes } from './render/emotes';
 import { render } from './render/index';
 import { legendOn, renderLegend } from './render/legend';
@@ -62,6 +61,8 @@ import { dkButton, dkTapHand, dkTapTable } from './durak/input';
 import { cbButton, cbTapAway, cbTapMine, cbTapOpp } from './cabo/input';
 import { openDesign } from './look';
 import { openPrefs, openSound, prefs, setPref } from './prefs';
+import { openCmd } from './open';
+import type { OpenCmd } from '../open';
 import { dragCancel } from './table/drag';
 import { dragOn } from './table/index';
 
@@ -481,7 +482,7 @@ function onAction(a: string, t: HTMLElement, viaCar = false): void {
       break;
     case 'board':
       $('#menu').hidden = true;
-      if (v) $('#modal').innerHTML = boardHTML(v);
+      openBoard();
       break;
     case 'swap':
       if (App.sel.h != null && App.sel.m != null) {
@@ -578,6 +579,10 @@ function onAction(a: string, t: HTMLElement, viaCar = false): void {
     case 'copylink':
       $('#menu').hidden = true;
       copyLink();
+      break;
+    case 'open':
+      // Offene Tische (2.16): Umschalten, Liste, Melden und Kurzsprüche liegen im Stück src/open
+      openCmd(t.dataset.k as OpenCmd);
       break;
     case 'sound':
       toggleSound();
@@ -881,6 +886,13 @@ function startBots(): void {
   void openTable((n) => hostNewVsBots(n, lastGame()));
 }
 
+/** Bestenliste, lädt nach wie die Bögen „Ton“ und „Bedienung“ (2.16, Platz im Einstiegsstück) */
+function openBoard(): void {
+  void import('./render/board').then((m) => {
+    if (App.view) $('#modal').innerHTML = m.boardHTML(App.view);
+  });
+}
+
 function startJoin(): void {
   const n = readName();
   if (!n) return;
@@ -1148,9 +1160,7 @@ export function initEvents(): void {
     if ((e.target as Element).classList.contains('modal')) $('#modal').innerHTML = '';
   });
   $('#btn-sound').onclick = toggleMusic;
-  $('#btn-board').onclick = () => {
-    if (App.view) $('#modal').innerHTML = boardHTML(App.view);
-  };
+  $('#btn-board').onclick = openBoard;
   $('#btn-menu').onclick = () => {
     const m = $('#menu');
     $('#menu-dev').hidden = !LS.get('dev', false);

@@ -89,6 +89,17 @@ describe('Nachrichtengröße', () => {
     expect(bytes({ t: 'state', s: fitView(v) })).toBeLessThanOrEqual(VIEW_MAX_BYTES + 20);
   });
 
+  it('Gerätekennungen am vollsten offenen Tisch passen in die Ansicht', () => {
+    const st = fullTable('cabo', 8);
+    st.rules.open = true;
+    act(st, 'h', { type: 'start' }, rngF(1));
+    st.players.forEach((p, i) => (p.dh = String(i).repeat(16)));
+    const v = viewFor(st, 'h');
+    expect(v.players.every((p) => p.dh?.length === 16)).toBe(true);
+    expect(bytes({ ...v, log: [] })).toBeLessThan(6000);
+    expect(bytes({ t: 'state', s: fitView(v) })).toBeLessThanOrEqual(VIEW_MAX_BYTES + 20);
+  });
+
   it.each([
     ['schnautz', 8],
     ['shithead', 8],

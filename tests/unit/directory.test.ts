@@ -1,0 +1,217 @@
+/* Verzeichnis offener Tische (2.16): Melden, Drosseln, Schließen, Sperren aus der Antwort, Liste und Tor. */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { seatGuest } from '../../src/game/seats';
+import { addBot, newState } from '../../src/game/state';
+import type { State } from '../../src/game/types';
+
+vi.mock('../../src/net/host', () => ({ H: { dirOn: false }, hostCommit: vi.fn() }));
+vi.mock('../../src/ui/native', () => ({ isApp: vi.fn(() => true) }));
+vi.mock('../../src/net/device', () => ({ deviceHash: vi.fn(async () => 'ab'.repeat(8)) }));
+
+const GAST = 'cd'.repeat(8);
+const guard = { chat: () => true, names: () => true, hello: () => null };
+
+type Dir = typeof import('../../src/net/directory');
+let dir: Dir;
+let H: { dirOn: boolean };
+let hostCommit: ReturnType<typeof vi.fn>;
+let isApp: ReturnType<typeof vi.fn>;
+let fetchMock: ReturnType<typeof vi.fn>;
+let answer: () => Response;
+
+/** Frische Module (Drossel-Stand weg), Wächter an, App.me ist der Gastgeber */
+async function load(): Promise<void> {
+  vi.resetModules();
+  dir = await import('../../src/net/directory');
+  (await import('../../src/game/open-guard')).setOpenGuard(guard);
+  (await import('../../src/ui/app')).App.me = 'h';
+  const host = await import('../../src/net/host');
+  H = host.H;
+  hostCommit = host.hostCommit as unknown as ReturnType<typeof vi.fn>;
+  isApp = (await import('../../src/ui/native')).isApp as unknown as ReturnType<typeof vi.fn>;
+}
+
+function table(): State {
+  const st = newState('h', 'Host');
+  st.rules.open = true;
+  seatGuest(st, 'g1', 'Gast');
+  st.players[1].dh = GAST;
+  addBot(st);
+  return st;
+}
+
+const flush = async () => {
+  for (let i = 0; i < 10; i++) await new Promise((r) => setImmediate(r));
+};
+const calls = () => fetchMock.mock.calls.map(([url, init]) => ({ url: String(url), body: JSON.parse(init.body) }));
+const advance = (ms: number) => vi.setSystemTime(Date.now() + ms);
+
+let mem: Map<string, string>;
+beforeEach(async () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  mem = new Map();
+  vi.stubGlobal('window', {
+    localStorage: {
+      getItem: (k: string) => mem.get(k) ?? null,
+      setItem: (k: string, v: string) => void mem.set(k, v),
+      removeItem: (k: string) => void mem.delete(k),
+    },
+  });
+  vi.stubGlobal('location', { hostname: 'localhost' });
+  answer = () => new Response(JSON.stringify({ gesperrt: [] }), { status: 200 });
+  fetchMock = vi.fn(async () => answer());
+  vi.stubGlobal('fetch', fetchMock);
+  await load();
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+describe('dirTick', () => {
+  it('erste Meldung schickt genau die zehn Argumente an rpc/tisch_melden', async () => {
+    const st = table();
+    dir.dirTick(st, 'ABCD');
+    await flush();
+    const [c] = calls();
+    expect(c.url).toBe('https://qmaepdlgaqsdhfbeowih.supabase.co/rest/v1/rpc/tisch_melden');
+    expect(Object.keys(c.body).sort()).toEqual(
+      [
+        'p_code',
+        'p_schluessel',
+        'p_spiel',
+        'p_frei',
+        'p_plaetze',
+        'p_laeuft',
+        'p_gastgeber',
+        'p_version',
+        'p_kennung',
+        'p_leute',
+      ].sort(),
+    );
+    expect(c.body).toMatchObject({ p_code: 'ABCD', p_gastgeber: 'Host', p_laeuft: false, p_kennung: 'ab'.repeat(8) });
+    expect(c.body.p_schluessel).toMatch(/^[0-9a-f]{24}$/);
+    expect(c.body.p_leute).toEqual(['ab'.repeat(8), GAST]);
+    expect(H.dirOn).toBe(true);
+    const init = fetchMock.mock.calls[0][1];
+    expect(init.method).toBe('POST');
+    expect(init.headers).toMatchObject({ 'Content-Type': 'application/json' });
+    expect(init.headers.apikey).toBeTruthy();
+  });
+
+  it('drosselt: ohne Änderung erst nach 30 s, mit Änderung nach 10 s', async () => {
+    const st = table();
+    dir.dirTick(st, 'ABCD');
+    advance(5_000);
+    dir.dirTick(st, 'ABCD');
+    await flush();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    advance(26_000);
+    dir.dirTick(st, 'ABCD');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    // Änderung von frei nach 5 s: noch gesperrt, nach 11 s sofort
+    advance(5_000);
+    st.rules.seats = 6;
+    dir.dirTick(st, 'ABCD');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    advance(6_000);
+    dir.dirTick(st, 'ABCD');
+    await flush();
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(calls()[2].body.p_plaetze).toBe(6);
+  });
+
+  it('zugemacht: tisch_schliessen mit keepalive, dirOn aus', async () => {
+    const st = table();
+    dir.dirTick(st, 'ABCD');
+    await flush();
+    st.rules.open = false;
+    dir.dirTick(st, 'ABCD');
+    const c = calls()[1];
+    expect(c.url).toMatch(/rpc\/tisch_schliessen$/);
+    expect(c.body).toEqual({ p_code: 'ABCD', p_schluessel: calls()[0].body.p_schluessel });
+    expect(fetchMock.mock.calls[1][1].keepalive).toBe(true);
+    expect(H.dirOn).toBe(false);
+    dir.dirTick(st, 'ABCD');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('gesperrtes Gerät in der Lobby fliegt raus', async () => {
+    answer = () => new Response(JSON.stringify({ gesperrt: [GAST] }), { status: 200 });
+    const st = table();
+    dir.dirTick(st, 'ABCD');
+    await flush();
+    expect(st.ban).toContain(GAST);
+    expect(st.players.some((p) => p.id === 'g1')).toBe(false);
+    expect(hostCommit).toHaveBeenCalledTimes(1);
+  });
+
+  it('in laufender Partie nur sperren, kein Rauswurf', async () => {
+    answer = () => new Response(JSON.stringify({ gesperrt: [GAST] }), { status: 200 });
+    const st = table();
+    st.phase = 'play';
+    dir.dirTick(st, 'ABCD');
+    await flush();
+    expect(st.ban).toEqual([GAST]);
+    expect(st.players.some((p) => p.id === 'g1')).toBe(true);
+    expect(hostCommit).not.toHaveBeenCalled();
+  });
+
+  it('Schlüssel bleibt nach dem Neuladen gleich', async () => {
+    dir.dirTick(table(), 'ABCD');
+    await flush();
+    await load();
+    dir.dirTick(table(), 'ABCD');
+    await flush();
+    expect(calls()).toHaveLength(2);
+    expect(calls()[1].body.p_schluessel).toBe(calls()[0].body.p_schluessel);
+  });
+
+  it('ohne Wächter nichts', async () => {
+    (await import('../../src/game/open-guard')).setOpenGuard(null);
+    dir.dirTick(table(), 'ABCD');
+    await flush();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('Tor, Liste und Meldung', () => {
+  it('ohne dirAllowed kein fetch', async () => {
+    isApp.mockReturnValue(false);
+    expect(dir.dirAllowed()).toBe(false);
+    dir.dirTick(table(), 'ABCD');
+    expect(await dir.listTables()).toEqual([]);
+    expect(await dir.report('ABCD', 'Host', 'name')).toBe(false);
+    await flush();
+    expect(fetchMock).not.toHaveBeenCalled();
+    isApp.mockReturnValue(true);
+  });
+
+  it('dirtest und Live-Adresse öffnen das Tor', async () => {
+    isApp.mockReturnValue(false);
+    mem.set('schnautz:dirtest', '"1"');
+    expect(dir.dirAllowed()).toBe(true);
+    mem.clear();
+    vi.stubGlobal('location', { hostname: 'tnd00.github.io' });
+    expect(dir.dirAllowed()).toBe(true);
+    isApp.mockReturnValue(true);
+  });
+
+  it('listTables: HTTP 500 heißt leer, krumme Zeilen fallen weg', async () => {
+    answer = () => new Response('x', { status: 500 });
+    expect(await dir.listTables()).toEqual([]);
+    const good = { code: 'ABCD', spiel: 'durak', frei: 2, plaetze: 4, laeuft: false, gastgeber: 'Host', kennung: 'k' };
+    answer = () => new Response(JSON.stringify([good, { ...good, spiel: 'poker' }, { ...good, frei: '2' }, null]));
+    expect(await dir.listTables()).toEqual([good]);
+    expect(calls().at(-1)?.body).toEqual({ p_version: expect.any(String) });
+  });
+
+  it('report schickt die Meldung mit eigenem Gerät', async () => {
+    expect(await dir.report('ABCD', 'Host', 'spam', 'Gast')).toBe(true);
+    expect(calls()[0]).toEqual({
+      url: expect.stringMatching(/rpc\/meldung$/),
+      body: { p_code: 'ABCD', p_name: 'Host', p_grund: 'spam', p_melder: 'ab'.repeat(8), p_gemeldet: 'Gast' },
+    });
+  });
+});
