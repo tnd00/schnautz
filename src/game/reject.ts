@@ -132,6 +132,7 @@ export const REJECT_CODES = [
   // Weitere Pasche als Joker: erst das passende obere Feld (`n` Augen), dann unten, erst danach 0 oben
   'pa.joker',
   'pa.jokerLow',
+  'pa.stich',
   // Schnautz
   'sz.chosen',
   'sz.dealerOnly',

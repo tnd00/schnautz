@@ -1,0 +1,104 @@
+/*
+ * Pasch bedienen (Hub Stufe 3): Würfel antippen hält oder gibt frei (pahold), „Würfeln“ wirft die übrigen (paroll mit
+ * den gehaltenen als `keep`), ein Feld antippen trägt ein (pascore), „Block“ klappt den Block nur auf diesem Gerät
+ * auf und zu. Was gerade nicht geht, wackelt und nennt den Grund aus paWhyNot, ohne einen Zug als Probe zu schicken.
+ */
+import type { Action, PaField, View } from '../../game/types';
+import { PA_FIELDS } from '../../game/constants';
+import { doAct } from '../../net/dispatch';
+import { App } from '../app';
+import { noteTap, showReject } from '../feedback';
+import { render } from '../render/index';
+import { barGuard } from '../table/bar';
+import { unlockAudio } from '../sound';
+import { diceRects, flipDice } from './fx';
+import { heldIdx, isHeld, PA, paWhy } from './table';
+
+/** Nur neu zeichnen, ohne dass etwas erneut hereinfliegt */
+function redraw(): void {
+  App.anim = {};
+  render();
+}
+
+/** Geht der Zug nicht, wackelt, was unter `sels` steht, und der Grund steht am Tisch. */
+function explain(v: View, a: Action, sels: string[]): boolean {
+  const no = paWhy(v, a);
+  if (!no) return false;
+  noteTap(a.type, sels);
+  showReject(no, a.type);
+  return true;
+}
+
+function send(a: Action): void {
+  unlockAudio();
+  App.busy = true;
+  doAct(a);
+}
+
+/** Würfel halten oder freigeben: sofort umsetzen, der Gastgeber bekommt den Tipp hinterher */
+function tapDie(v: View, i: number): void {
+  const a: Action = { type: 'pahold', i };
+  if (explain(v, a, [`#center .pdie[data-i="${i}"]`])) return;
+  unlockAudio();
+  const before = diceRects();
+  PA.pend.set(i, !isHeld(v, i));
+  redraw();
+  flipDice(before);
+  doAct(a);
+}
+
+function roll(v: View): void {
+  const P = v.pa;
+  const a: Action = { type: 'paroll', ...(P && P.roll > 0 ? { keep: heldIdx(v) } : {}) };
+  if (explain(v, a, ['#me [data-act="paroll"]'])) return;
+  send(a);
+}
+
+function score(v: View, f: PaField): void {
+  const a: Action = { type: 'pascore', f };
+  if (explain(v, a, [`#me [data-act="pafield"][data-f="${f}"]`])) return;
+  // Wie ein Menü: nach dem Eintragen klappt der Block von selbst zu
+  PA.open = false;
+  send(a);
+}
+
+/** Tipp auf ein `[data-act]` am Pasch-Tisch (GameUI.tap). true: erledigt. */
+export function paTap(act: string, t: HTMLElement): boolean {
+  const v = App.view;
+  if (!v || v.game !== 'pasch' || !v.pa) return false;
+  switch (act) {
+    case 'padie':
+      if (!App.busy) tapDie(v, Number(t.dataset.i));
+      return true;
+    case 'paroll':
+      if (!App.busy && !barGuard(act)) roll(v);
+      return true;
+    case 'pafield': {
+      const f = PA_FIELDS.find((x) => x === t.dataset.f);
+      if (f && !App.busy) score(v, f);
+      return true;
+    }
+    case 'pablock':
+      if (barGuard(act)) return true;
+      PA.open = !PA.open;
+      redraw();
+      return true;
+    default:
+      return false;
+  }
+}
+
+/** Vor dem Zeichnen einer neuen Ansicht: bestätigte Tipps auf Würfel vergessen, neuer Wurf oder Zug vergisst alle */
+export function paSync(prev: View | null, v: View): void {
+  const P = v.pa;
+  const Q = prev?.pa;
+  if (!P || !Q || prev?.games !== v.games || P.t !== Q.t || P.roll !== Q.roll) PA.pend.clear();
+  else for (const [i, h] of PA.pend) if (!!P.held[i] === h) PA.pend.delete(i);
+  if (v.phase !== 'play') PA.open = false;
+}
+
+/** Tisch verlassen, neuer Tisch oder Zeremonie vorbei */
+export function paReset(): void {
+  PA.open = false;
+  PA.pend.clear();
+}

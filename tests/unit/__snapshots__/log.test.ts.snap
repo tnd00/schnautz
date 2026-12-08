@@ -1087,16 +1087,19 @@ exports[`Verlauf aus dem Textkatalog > rendert jede Logart wortgleich zur Fassun
   ],
   "pascore {"k":"pascore","p":"a","f":"n1","pts":0} aus Sicht von a (shithead)": [
     "",
-    "<b>Du</b> streichst Einer.",
+    "✂️ <b>Du</b> streichst Einer.",
   ],
   "pascore {"k":"pascore","p":"a","f":"n1","pts":0} aus Sicht von b (shithead)": [
     "",
-    "<b>Lena</b> streicht Einer.",
+    "✂️ <b>Lena</b> streicht Einer.",
   ],
   "pascore {"k":"pascore","p":"a","f":"n1","pts":0} aus Sicht von o (shithead)": [
     "",
-    "<b>Lena</b> streicht Einer.",
+    "✂️ <b>Lena</b> streicht Einer.",
   ],
+  "pashake {"k":"pashake","p":"a"} aus Sicht von a (shithead)": null,
+  "pashake {"k":"pashake","p":"a"} aus Sicht von b (shithead)": null,
+  "pashake {"k":"pashake","p":"a"} aus Sicht von o (shithead)": null,
   "pass {"k":"pass","p":"a"} aus Sicht von a (shithead)": [
     "",
     "<b>Du</b> schiebst.",

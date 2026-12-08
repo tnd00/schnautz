@@ -398,6 +398,16 @@ export type PaCard = Partial<Record<PaField, number>>;
  * Pasch: Es gibt nichts Verdecktes, die Ansicht trägt den Zustand unverändert (`View.pa`). Wer dran ist, sagt
  * `State.turn` (Index in `players`). Vertrag und Abläufe stehen oben in src/game/pasch.ts.
  */
+/**
+ * Wurf per Geste (Pasch): `a` Richtung in Grad (0 vom Werfer weg zur Tischmitte, positiv nach rechts, -180 bis 180),
+ * `v` Schwung 0 bis 100. Der Gastgeber rundet und begrenzt, jedes Gerät rechnet daraus und aus der Lognummer dieselbe
+ * Flugbahn. Die Augen bestimmt allein der Gastgeber.
+ */
+export interface PaFling {
+  a: number;
+  v: number;
+}
+
 export interface PaState {
   /** Die fünf Würfel mit Augen 1 bis 6, vor dem ersten Wurf eines Zugs alle 0 */
   dice: number[];
@@ -413,6 +423,13 @@ export interface PaState {
   P: Record<string, PaCard>;
   /** Zusatzbonus aus weiteren Paschen je Platz-ID (Vielfache von PA_EXTRA), fehlt bei 0 */
   x: Record<string, number>;
+  /**
+   * Stechen (alle Blöcke voll, vorn Gleichstand): `top` lag anfangs gleichauf, `ids` stechen in dieser Runde, `d` ihre
+   * Würfe. Jede Person aus `ids` würfelt selbst einmal alle fünf (paroll), st.turn zeigt auf die nächste. Fehlt sonst.
+   */
+  s?: { top: string[]; ids: string[]; d: Record<string, number[]> };
+  /** Seit dem letzten Wurf schon geschüttelt (pashake loggt nur einmal je Wurf), fehlt sonst */
+  shk?: boolean;
 }
 
 export interface Reign {
@@ -539,7 +556,9 @@ export type LogEntry = LogBase &
     | { k: 'cbreset' }
     | { k: 'cbend'; again?: boolean }
     /** Pasch: `p` würfelt, `d` sind alle fünf Würfel danach, `r` der Wurf im Zug (1 bis 3), `h` die gehaltenen Indizes */
-    | { k: 'paroll'; d: number[]; r: number; h?: number[] }
+    | { k: 'paroll'; d: number[]; r: number; h?: number[]; fl?: PaFling; s?: true }
+    /** Pasch: `p` schüttelt den Becher, der Wurf folgt gleich (nur Klang und Bild, der Verlauf zeigt ihn nicht) */
+    | { k: 'pashake' }
     /** Pasch: `p` trägt `pts` Punkte bei `f` ein, `x`: Zusatzbonus eines weiteren Paschs (PA_EXTRA) */
     | { k: 'pascore'; f: PaField; pts: number; x?: number }
     /** Pasch-Stechen bei Gleichstand vorn: `d` die fünf Würfel je Platz-ID dieser Runde (der Gastgeber würfelt), vor paend */
@@ -719,7 +738,9 @@ export type Action =
    * Pasch: alle nicht gehaltenen Würfel werfen. Mit `keep` (Indizes 0 bis 4, für die KI) hält der Gastgeber vorher
    * genau diese Würfel, im ersten Wurf eines Zugs gilt `keep` nicht
    */
-  | { type: 'paroll'; keep?: number[] }
+  | { type: 'paroll'; keep?: number[]; fl?: PaFling }
+  /** Pasch: Becher schütteln (Geste), alle am Tisch hören es. Einmal je Wurf, danach ohne Wirkung */
+  | { type: 'pashake' }
   /** Pasch: Würfel `i` halten oder wieder freigeben (umschalten), erst nach dem ersten Wurf */
   | { type: 'pahold'; i: number }
   /** Pasch: Feld eintragen, das beendet den Zug */

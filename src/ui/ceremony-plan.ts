@@ -31,8 +31,11 @@ export const SZ_SINK_MS = 1400;
 /** Durak: So fliegen die Karten am Ende eines Angriffs (src/ui/durak/flights.ts, dort dieselben Zahlen) */
 const DK_FLY = { lead: 80, dur: 520, gap: 40, pack: 6 } as const;
 
+/** Pasch: So lange steht je Runde Stechen (`pastich`) vor der Krönung, die Würfel rollen und die Summen stehen kurz */
+export const PA_STICH_MS = 1800;
+
 /** Logart, mit der eine Partie samt Zeremonie endet */
-export type EndKind = 'shend' | 'dkend' | 'cbend' | 'szend';
+export type EndKind = 'shend' | 'dkend' | 'cbend' | 'szend' | 'paend';
 
 type PlayEntry = Extract<LogEntry, { k: 'shplay' | 'shthrow' | 'shbomb' }>;
 
@@ -216,10 +219,17 @@ export function revealDelayOf(game: GameKind, entries: readonly LogEntry[], seqM
       if (!show) return seqMs + late + plan.leadMs;
       return seqMs + Math.max(late, show) + szSinkMs(entries) + ANN_IN_MS;
     }
+    case 'paend':
+      // Das Stechen bei Gleichstand vorn läuft vor der Krönung, beim Vorspulen nicht
+      return seqMs + late + (ffwd ? 0 : paStichMs(entries)) + plan.leadMs;
     default:
       return unreachable(plan.endKind);
   }
 }
+
+/** Pasch: Dauer des Stechens vor der Krönung, 0 ohne Gleichstand vorn */
+export const paStichMs = (entries: readonly LogEntry[]): number =>
+  entries.filter((e) => e.k === 'pastich').length * PA_STICH_MS;
 
 /** Schnautz: Dauer des Versinkens vor der Krönung, 0 wenn in der letzten Runde niemand unterging */
 export const szSinkMs = (entries: readonly LogEntry[]): number => {

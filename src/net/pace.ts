@@ -31,6 +31,9 @@ export const FAST = {
   szMove: 600,
   /** Cabo: Ziehen, Tauschen, Ablegen */
   cbMove: 700,
+  /** Pasch: Die Würfel rollen so lange, Eintragen geht schneller */
+  paRoll: 900,
+  paMove: 500,
 } as const;
 
 /** Nur Chat, Reaktionen, Würfe, Klänge und Einträge drumherum: daran läuft keine Spielanimation. */
@@ -53,8 +56,8 @@ export function animFloor(game: GameKind, fresh: readonly LogEntry[], seqNew: nu
     case 'cabo':
       return moved ? FAST.cbMove : 0;
     case 'pasch':
-      // Stufe 3 stimmt das auf den Wurf ab
-      return moved ? FAST.szMove : 0;
+      if (fresh.some((e) => e.k === 'paroll')) return FAST.paRoll;
+      return moved ? FAST.paMove : 0;
     default:
       return unreachable(game);
   }

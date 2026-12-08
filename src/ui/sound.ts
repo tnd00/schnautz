@@ -269,6 +269,9 @@ const SFX = {
   jlose_dk: (a, t, o) => void trombone(a, t, o),
   /** Zeitlupe: tiefer, fallender Ton */
   slowmo: (a, t, o) => tone(a, 300, t, 1.6, 'sine', 0.06, o, 100),
+  /** Pasch: Würfel klappern über den Tisch (erzeugt, eine Aufnahme folgt) */
+  dice: (a, t, o) =>
+    [0, 0.06, 0.11, 0.19, 0.26].forEach((d, i) => noise(a, t + d, 0.035, 'bandpass', 1700 + i * 260, 0.32, o)),
   /** Krone funkelt */
   crown: (a, t, o) => [1047, 1319, 1568, 2093].forEach((f, i) => tone(a, f, t + i * 0.06, 0.3, 'triangle', 0.05, o)),
 } satisfies Record<string, Sfx>;

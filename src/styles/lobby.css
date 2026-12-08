@@ -1357,6 +1357,84 @@ body:not(.ingame) #netcode {
   transition: none;
 }
 
+/* Reiter sehen aus wie Reiter: eine Leiste mit zwei Feldern, keine Sticker. Die Lobby-Reiter gibt es nur am Handy,
+ * die Reiter der Spielwahl („Karten | Würfel“) auch am PC */
+#scr-lobby .ltabs {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 16px;
+  background: rgba(26, 24, 48, 0.24);
+  box-shadow: inset 0 1px 3px rgba(26, 24, 48, 0.3);
+}
+#scr-lobby .ltabs button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--st-paper);
+  font: 750 15px/1.1 var(--ui);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.18s,
+    color 0.18s;
+}
+#scr-lobby .ltabs button b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 850;
+}
+#scr-lobby .ltabs button.on {
+  background: var(--st-paper);
+  color: var(--st-ink);
+  box-shadow:
+    0 1px 1px rgba(26, 24, 48, 0.2),
+    0 4px 8px -4px rgba(26, 24, 48, 0.45);
+}
+#scr-lobby .ltabs :focus-visible {
+  outline-offset: -3px;
+}
+#scr-lobby .ltab-n {
+  padding: 2px 7px 3px;
+  border-radius: 999px;
+  background: rgba(26, 24, 48, 0.32);
+  font-size: 12px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+#scr-lobby .ltabs .on .ltab-n {
+  background: var(--st-field);
+}
+/* Spielwahl mit Reitern: Alle Raster liegen übereinander und sind gleich hoch, die anderen bleiben nur unsichtbar.
+ * So springt beim Umschalten nichts und fitLobby misst alle mit. Ein Spiel allein in seiner Kategorie wird breit */
+#scr-lobby .lgwrap {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: 520px;
+}
+#scr-lobby .lgwrap > .lgames {
+  grid-area: 1 / 1;
+  max-height: none;
+}
+/* [hidden] ginge nicht, es ist überall display: none (base.css), unsichtbar fällt auch aus Tab-Folge und Vorleser */
+#scr-lobby .lgames[data-off] {
+  visibility: hidden;
+}
+#scr-lobby .lgames > .lgc:only-child {
+  grid-column: 1 / -1;
+}
+
 /* ---------- Handy: zwei Reiter, Startleiste als Bogen unten ---------- */
 @media (max-width: 820px) {
   /* Etwas Luft zwischen Kopfzeile und Reitern, sonst überlappen sich die Schatten */
@@ -1369,62 +1447,6 @@ body:not(.ingame) #netcode {
     flex-direction: column;
     gap: 10px;
     padding: 0 12px;
-  }
-  /* Reiter sehen aus wie Reiter: eine Leiste mit zwei Feldern, keine Sticker */
-  #scr-lobby .ltabs {
-    display: flex;
-    flex: none;
-    gap: 4px;
-    padding: 4px;
-    border-radius: 16px;
-    background: rgba(26, 24, 48, 0.24);
-    box-shadow: inset 0 1px 3px rgba(26, 24, 48, 0.3);
-  }
-  #scr-lobby .ltabs button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    flex: 1;
-    min-width: 0;
-    min-height: 44px;
-    padding: 0 8px;
-    border: 0;
-    border-radius: 12px;
-    background: transparent;
-    color: var(--st-paper);
-    font: 750 15px/1.1 var(--ui);
-    white-space: nowrap;
-    cursor: pointer;
-    transition:
-      background-color 0.18s,
-      color 0.18s;
-  }
-  #scr-lobby .ltabs button b {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    font-weight: 850;
-  }
-  #scr-lobby .ltabs button.on {
-    background: var(--st-paper);
-    color: var(--st-ink);
-    box-shadow:
-      0 1px 1px rgba(26, 24, 48, 0.2),
-      0 4px 8px -4px rgba(26, 24, 48, 0.45);
-  }
-  #scr-lobby .ltabs :focus-visible {
-    outline-offset: -3px;
-  }
-  #scr-lobby .ltab-n {
-    padding: 2px 7px 3px;
-    border-radius: 999px;
-    background: rgba(26, 24, 48, 0.32);
-    font-size: 12px;
-    font-weight: 800;
-    font-variant-numeric: tabular-nums;
-  }
-  #scr-lobby .ltabs .on .ltab-n {
-    background: var(--st-field);
   }
   #scr-lobby .lpane {
     display: none;
@@ -1524,7 +1546,7 @@ body:not(.ingame) #netcode {
     max-width: 1160px;
     padding: 4px 32px 0;
   }
-  #scr-lobby .ltabs {
+  #scr-lobby #lobby-tabs {
     display: none;
   }
   #scr-lobby .lpane {
@@ -1781,6 +1803,19 @@ body:not(.ingame) #netcode {
 #scr-lobby .lp-game.f4 .lgc-acts {
   padding: 2px 6px 6px;
 }
+/* Reiter der Spielwahl flacher, tippbar bleiben 44 px */
+#scr-lobby .lp-game.f5 .lcats {
+  padding: 2px;
+}
+#scr-lobby .lp-game.f5 .lcats button {
+  position: relative;
+  min-height: 36px;
+}
+#scr-lobby .lp-game.f5 .lcats button::before {
+  content: '';
+  position: absolute;
+  inset: -4px 0;
+}
 #scr-lobby .lp-game.f5 .rc {
   min-height: 30px;
   font-size: 12.5px;
@@ -1831,6 +1866,15 @@ body:not(.ingame) #netcode {
 }
 #scr-lobby .lp-game.f8 .lgc-acts {
   padding-top: 0;
+}
+#scr-lobby .lp-game.f8 .lgames {
+  row-gap: 12px;
+}
+#scr-lobby .lp-game.f8 .lcats button {
+  min-height: 34px;
+}
+#scr-lobby .lp-game.f8 .lcats button::before {
+  inset: -5px 0;
 }
 
 /* ---------- Menü ⋯: Gruppen mit Trennlinien, Zeichen, Schalter mit sichtbarem Zustand ---------- */

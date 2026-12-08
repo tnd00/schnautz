@@ -554,23 +554,26 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
         : '👑 ' + t.who(e.p, e.name) + t.vb(e.p, ' bist der neue Cabo-König!', ' ist der neue Cabo-König!')
       : '🤝 Unentschieden! Vorne liegen mehrere gleichauf. Diesmal gibt es keinen neuen Cabo-König.',
   ],
-  paroll: (t, e) => [
-    '',
-    '🎲 ' +
-      t.who(e.p, e.name) +
-      t.vb(e.p, ' würfelst', ' würfelt') +
-      (Array.isArray(e.d) && e.d.length ? ' ' + e.d.map(num).join(' · ') : '') +
-      '.',
-  ],
+  paroll: (t, e) => {
+    const d = Array.isArray(e.d) ? e.d.map(num) : [];
+    const five = d.length === 5 && d[0] >= 1 && d.every((x) => x === d[0]);
+    return five
+      ? ['big', '🎲 Pasch! ' + t.who(e.p, e.name) + t.vb(e.p, ' würfelst fünf ', ' würfelt fünf ') + d[0] + 'er.']
+      : [
+          '',
+          '🎲 ' + t.who(e.p, e.name) + t.vb(e.p, ' würfelst', ' würfelt') + (d.length ? ' ' + d.join(' · ') : '') + '.',
+        ];
+  },
   pascore: (t, e) => {
     const f = Object.hasOwn(PA_FIELD_NAME, e.f) ? PA_FIELD_NAME[e.f] : null;
     const n = num(e.pts);
     const head =
       n > 0
         ? t.who(e.p, e.name) + t.vb(e.p, ' trägst ', ' trägt ') + n + (f ? ' bei ' + f : ' Punkte') + ' ein.'
-        : t.who(e.p, e.name) + t.vb(e.p, ' streichst ', ' streicht ') + (f ?? 'ein Feld') + '.';
+        : '✂️ ' + t.who(e.p, e.name) + t.vb(e.p, ' streichst ', ' streicht ') + (f ?? 'ein Feld') + '.';
     return ['', head + (num(e.x) > 0 ? ' Noch ein Pasch, ' + num(e.x) + ' obendrauf!' : '')];
   },
+  pashake: hidden,
   pastich: (t, e) => [
     '',
     '🎲 Stechen um den Sieg! ' +

@@ -183,6 +183,48 @@ test('Gast tritt aus der Liste an den offenen Tisch', async ({ browser }) => {
   expect(errors.list).toEqual([]);
 });
 
+test('Startseite: Vorschau zeigt offene Tische, ein Tipp tritt bei wie aus der Liste', async ({ browser }) => {
+  const errors = new Errors();
+  const { host, code } = await openHost(browser, errors);
+  const g = await guestPage(browser);
+  const guest = errors.watch(g.page, 'gast');
+  const game = (await mustView(host)).game;
+  const other = { spiel: 'durak', frei: 2, plaetze: 4, laeuft: true, gastgeber: 'Blockiert', kennung: 'aaaa' };
+  g.stub.rows = [
+    { ...other, code: 'ZZZZ1' },
+    { code, spiel: game, frei: 1, plaetze: 2, laeuft: false, gastgeber: 'Tahna', kennung: '' },
+    { ...other, code: 'ZZZZ2', gastgeber: 'Mira', kennung: 'bbbb' },
+  ];
+  // Blockierte Gastgeber fehlen wie im Bogen
+  await g.page.addInitScript(() => localStorage.setItem('schnautz:blocked', '["aaaa"]'));
+  await guest.goto(START);
+  await startReady(guest);
+  await expect(guest.locator('#st-open')).toHaveAttribute('data-n', '2');
+  await expect(guest.locator('#wg-live')).toContainText('2 offen');
+  await expect(guest.locator('#btn-open-list')).toHaveText('Alle 2 ansehen');
+  // Lobby vor laufend: der offene Tisch von Tahna steht oben
+  const rows = guest.locator('#wg-rows .ojoin');
+  await expect(rows).toHaveCount(2);
+  await expect(rows.first()).toContainText('Tahna');
+  await guest.fill('#name', 'Lena');
+  await rows.first().click();
+  await expect(guest.locator('#scr-lobby')).toBeVisible();
+  expect(await guest.evaluate(() => window.__schnautz?.App.code)).toBe(code);
+  await expect.poll(async () => (await view(host))?.players.map((p) => p.name)).toEqual(['Tahna', 'Lena']);
+  expect(errors.list).toEqual([]);
+});
+
+test('Startseite ohne Verzeichnis: Leerzustand und keine Anfrage', async ({ browser }) => {
+  const g = await guestPage(browser, false);
+  await g.page.goto(START);
+  await startReady(g.page);
+  await expect(g.page.locator('#wg-rows .wg-empty')).toHaveText(
+    'Gerade ist kein Tisch offen. Mach doch selbst einen auf!',
+  );
+  await expect(g.page.locator('#btn-open-list')).toBeHidden();
+  expect(g.stub.net).toEqual([]);
+});
+
 test('Beitritt aus der Liste an einen privaten Tisch wird abgewiesen', async ({ browser }) => {
   const host = await (await desktop(browser)).newPage();
   const code = await hostTable(host, 'Tahna');
@@ -346,7 +388,8 @@ test('Privater Tisch fragt nie beim Verzeichnis an', async ({ browser }) => {
   await expect.poll(() => chatsIn(g.page)).toContain('Hallo nach Prag!');
   // Herzschlag des Gastgebers (dirSync) läuft alle paar Sekunden, einmal abwarten
   await host.waitForTimeout(6000);
-  expect(hstub.net).toEqual([]);
+  // Gelesen hat höchstens die Vorschau der Startseite vor dem Aufmachen, gemeldet wurde nichts
+  expect(hstub.net.filter((u) => !u.endsWith('/offene_tische'))).toEqual([]);
   expect(g.stub.net).toEqual([]);
-  expect(hstub.calls).toEqual([]);
+  expect(hstub.calls.filter((c) => c.name !== 'offene_tische')).toEqual([]);
 });

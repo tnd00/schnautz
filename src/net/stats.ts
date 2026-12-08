@@ -55,7 +55,8 @@ export function statRows(st: State, fresh: readonly LogEntry[], code: string, no
       case 'shend':
       case 'dkend':
       case 'cbend':
-      case 'szend': {
+      case 'szend':
+      case 'paend': {
         const spiel = st.game;
         const r = st.reigns?.[spiel];
         const t = BEGIN.get(`${code}:${st.games}`);
@@ -66,7 +67,8 @@ export function statRows(st: State, fresh: readonly LogEntry[], code: string, no
           spiel,
           ...people(st),
           sieger: nameOf(st, r?.win ?? st.winner),
-          // Schnautz kennt keinen Verlierer-Titel, dort gilt, wer zuletzt unterging (bei Feuer der Erste davon)
+          // Schnautz kennt keinen Verlierer-Titel, dort gilt, wer zuletzt unterging (bei Feuer der Erste davon).
+          // Pasch kennt keinen Verlierer, die Spalte bleibt leer
           verlierer: nameOf(st, r?.lose ?? (e.k === 'szend' && Array.isArray(e.down) ? e.down[0] : null)),
           ...(t ? { dauer_s: Math.min(86400, Math.round((now - t) / 1000)) } : {}),
         });

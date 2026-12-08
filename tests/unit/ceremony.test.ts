@@ -8,6 +8,8 @@ import {
   CB_RUN_MS,
   decisivePlay,
   dkSlowMs,
+  PA_STICH_MS,
+  paStichMs,
   planOf,
   revealDelayOf,
   slowExtraMs,
@@ -16,6 +18,11 @@ import {
   ZER_SHDONE_MS,
   ZER_SLOW_FLIGHT_MS,
 } from '../../src/ui/ceremony-plan';
+import { registerUI, uiOf } from '../../src/ui/game-ui';
+import { paPlan } from '../../src/ui/pasch/ceremony';
+
+// Das Drehbuch von Pasch steht in src/ui/pasch/ceremony.ts, das Stück trägt es beim Laden ein
+registerUI('pasch', { ...uiOf('pasch')!, plan: paPlan });
 
 const e = (x: Partial<LogEntry> & { k: string }, n: number): LogEntry => ({ n, ...x }) as LogEntry;
 
@@ -55,8 +62,7 @@ describe('Drehbuch je Spiel (planOf)', () => {
       shithead: 'shame',
       durak: 'shame',
       cabo: 'crown',
-      // Pasch: Platzhalter, das Drehbuch mit Krönung kommt in Stufe 3 des Hub-Plans
-      pasch: 'none',
+      pasch: 'crown',
     });
   });
 
@@ -69,6 +75,12 @@ describe('Drehbuch je Spiel (planOf)', () => {
     expect(look('durak')).toEqual(['🤡', 'dkend', 'dkout', 'jlose_dk', 'Durak']);
     expect(look('cabo')).toEqual(['👑', 'cbend', null, 'jwin_cb', 'Cabo-König']);
     expect(look('schnautz')).toEqual(['👑', 'szend', null, 'jwin_sz', 'Sieger']);
+    expect(look('pasch')).toEqual(['👑', 'paend', null, 'jwin_sz', 'Sieger']);
+    // Krönung ohne Limette (gehört Cabo), die Sprüche gibt es
+    expect(planOf('pasch')).toMatchObject({ tone: 'gold', palette: 'party' });
+    const p = planOf('pasch');
+    if (p.kind !== 'none')
+      for (const k of [p.taunts.self, p.taunts.other]) expect(TAUNTS.screen[k]?.length, k).toBeGreaterThan(3);
   });
 
   it('nimmt ab dem zweiten Titel den Wiederholungsspruch, die Töpfe gibt es mit {name} und {n}', () => {
@@ -124,7 +136,7 @@ describe('Wartezeit bis zur Enthüllung (revealDelayOf)', () => {
       const p = planOf(g);
       if (p.kind === 'none') continue;
       // Schnautz: Ohne Aufdecken (Vorspulen) steht vorher das Banner der letzten Runde
-      expect(p.leadMs, g).toBe(g === 'schnautz' ? SZ_SHOW.banner + 540 : ZER_SHDONE_MS + 840);
+      expect(p.leadMs, g).toBe(g === 'schnautz' ? SZ_SHOW.banner + 540 : g === 'pasch' ? 1200 : ZER_SHDONE_MS + 840);
       expect(revealDelayOf(g, [e({ k: p.endKind, p: 'c' } as Partial<LogEntry> & { k: string }, 1)], 0), g).toBe(
         p.leadMs,
       );
@@ -142,6 +154,32 @@ describe('Wartezeit bis zur Enthüllung (revealDelayOf)', () => {
     expect(revealDelayOf('durak', sh, 0)).toBe(0);
     expect(revealDelayOf('cabo', sh, 0)).toBe(0);
     expect(revealDelayOf('schnautz', sh, 0)).toBe(0);
+    expect(revealDelayOf('pasch', sh, 0)).toBe(0);
+    expect(revealDelayOf('shithead', [e({ k: 'paend', p: 'a' }, 1)], 0)).toBe(0);
+  });
+});
+
+describe('Pasch: Stechen vor der Krone (Hub Stufe 3)', () => {
+  const stich = (n: number) => e({ k: 'pastich', d: { a: [6, 6, 5, 1, 2], b: [3, 3, 3, 2, 1] } }, n);
+  const end = [e({ k: 'pascore', p: 'b', f: 'chance', pts: 20 }, 1), stich(2), stich(3), e({ k: 'paend', p: 'a' }, 4)];
+
+  it('wartet je Runde Stechen PA_STICH_MS, beim Vorspulen nicht', () => {
+    expect(paStichMs(end)).toBe(2 * PA_STICH_MS);
+    expect(revealDelayOf('pasch', end, 0)).toBe(2 * PA_STICH_MS + paPlan.leadMs);
+    expect(revealDelayOf('pasch', end, 0, { ffwd: true })).toBe(paPlan.leadMs);
+    // Ohne Gleichstand kein Stechen, „Zeit um!“ steht davor
+    const plain = [e({ k: 'timeout', p: 'b' }, 0), e({ k: 'paend', p: 'a' }, 1)];
+    expect(revealDelayOf('pasch', plain, 0)).toBe(2240 + paPlan.leadMs);
+    // Ohne paend im Schub keine Wartezeit
+    expect(revealDelayOf('pasch', end.slice(0, 3), 0)).toBe(0);
+  });
+
+  it('zählt Siege bei Pasch als Titel', () => {
+    const v = { players: [{ id: 'a', stats: { pasch: { games: 3, wins: 2 } } }] } as unknown as Parameters<
+      typeof paPlan.count
+    >[0];
+    expect(paPlan.count(v, 'a')).toBe(2);
+    expect(paPlan.count(v, 'x')).toBe(0);
   });
 });
 

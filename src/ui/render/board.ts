@@ -53,6 +53,13 @@ function columns(g: GameKind, tips: boolean): Col[] {
       { h: '31', full: 'Runden mit 31 oder Feuer beendet', val: (r) => String(num(r.s.hot)) },
       games,
     ];
+  const avg: Col = {
+    h: 'Ø Platz',
+    full: 'Durchschnittlicher Platz',
+    val: (r) => (r.s.games ? comma(avgPlace(r)) : '·'),
+  };
+  // Pasch hat weder Verlierer-Titel noch Rufe, die Krone zählt schon in den Siegen
+  if (g === 'pasch') return [wins, avg, games];
   const second: Col =
     g === 'cabo'
       ? { h: 'Cabo', full: 'Cabo-Rufe, die aufgingen, von allen Rufen', val: (r) => caboCalls(r.s) }
@@ -60,7 +67,7 @@ function columns(g: GameKind, tips: boolean): Col[] {
   return [
     wins,
     second,
-    { h: 'Ø Platz', full: 'Durchschnittlicher Platz', val: (r) => (r.s.games ? comma(avgPlace(r)) : '·') },
+    avg,
     ...(tips ? [{ h: 'Tipps', full: 'Punkte aus richtigen Tipps', val: (r: Row) => String(num(r.s.betPts)) }] : []),
     games,
   ];
@@ -85,7 +92,7 @@ function section(v: View, g: GameKind, rows: Row[], played: number): string {
       : b.s.wins - a.s.wins || num(a.s.coasters) - num(b.s.coasters) || num(b.s.hot) - num(a.s.hot),
   );
   // Tipp-Punkte als eigene Spalte, sobald bei Shithead oder Durak jemand getippt hat
-  const tips = sh && g !== 'cabo' && rows.some((r) => num(r.s.bets) > 0);
+  const tips = sh && g !== 'cabo' && g !== 'pasch' && rows.some((r) => num(r.s.bets) > 0);
   const cols = columns(g, tips);
   const ths = cols
     .map((c) => `<span class="lbc" role="columnheader" title="${esc(c.full)}">${esc(c.h)}</span>`)

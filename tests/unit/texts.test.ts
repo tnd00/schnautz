@@ -286,6 +286,7 @@ const SAMPLES: { [K in LogKind]: readonly Omit<Extract<LogEntry, { k: K }>, 'n'>
     { k: 'pascore', p: 'a', f: 'n1', pts: 0 },
     { k: 'pascore', p: 'a', f: 'k4', pts: 20, x: 50 },
   ],
+  pashake: [{ k: 'pashake', p: 'a' }],
   pastich: [{ k: 'pastich', d: { a: [6, 6, 5, 1, 2], b: [3, 3, 3, 2, 1] } }],
   paend: [{ k: 'paend', p: 'a' }, { k: 'paend', p: 'a', again: true }, { k: 'paend' }],
   dev: [{ k: 'dev', fx: 'confetti' }],

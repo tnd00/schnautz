@@ -91,6 +91,7 @@ exports[`Katalog > zeigt jeden Wortlaut im Schnappschuss, die Sätze für Gäste
   "pa.noField": "Dieses Feld gibt es in dieser Partie nicht.",
   "pa.noRoll": "Erst würfeln.",
   "pa.noRolls": "Du hast schon dreimal gewürfelt. Trag jetzt ein Feld ein.",
+  "pa.stich": "Beim Stechen zählt nur ein Wurf mit allen fünf Würfeln.",
   "pa.taken": "Dieses Feld ist schon eingetragen.",
   "seat.full": "Der Tisch ist voll.",
   "seat.fullPlaying": "Die Partie läuft schon und alle Plätze sind besetzt.",

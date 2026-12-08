@@ -489,9 +489,26 @@ function passIsObvious(st: State, id: string): boolean {
 }
 
 /** Schaut auf neue Ereignisse und lässt die KI ab und zu etwas sagen oder reagieren. */
+/**
+ * Sprüche nachgeladener Spiele (Pasch) laden mit dem ersten Tisch dieses Spiels, sie gehören nicht ins
+ * Einstiegsstück. Bis dahin bleibt die KI zu diesen Anlässen still.
+ */
+let LAZY_LINES: Readonly<Record<string, readonly string[]>> = {};
+let lazyLines = false;
+function loadLines(st: State): void {
+  if (st.game !== 'pasch' || lazyLines) return;
+  lazyLines = true;
+  import('../content/taunts/pasch.json', { with: { type: 'json' } })
+    .then((m) => (LAZY_LINES = m.default.bot))
+    .catch(() => (lazyLines = false));
+}
+
+/** Pasch: fünf gleiche Augen in einem Wurf */
+const paPasch = (d: readonly number[]): boolean => d.length === 5 && d[0] >= 1 && d.every((x) => x === d[0]);
+
 /** Zufälliger Spruch, der zuletzt nicht kam. */
 function pickLine(cat: string): string | null {
-  const arr = BOT_LINES[cat];
+  const arr = BOT_LINES[cat] ?? LAZY_LINES[cat];
   if (!arr?.length) return null;
   const unused = arr.filter((x) => !BOTS.recent.includes(x));
   const pool = unused.length ? unused : arr;
@@ -523,6 +540,7 @@ const dkHighTrump = (c: Card, trump: Card | undefined): boolean =>
 export function botChatter(): void {
   const st = H.st;
   if (!st) return;
+  loadLines(st);
   if (BOTS.scanN < 0) {
     BOTS.scanN = st.n;
     return;
@@ -559,6 +577,10 @@ export function botChatter(): void {
   const cbKing = bot(fresh.find((e) => e.k === 'cbend')?.p);
   const cbKingTalks = !!cbKing && !cbKing.left;
   const cbKami = fresh.some((e) => e.k === 'cbround' && !!e.kami);
+  // Pasch: Endet die Partie im selben Schub (Uhr, Vorspulen), gehört die Bühne dem Ende. Wer gestochen hat, steht
+  // im ersten Stechen des Schubs
+  const paOver = fresh.some((e) => e.k === 'paend');
+  const paStich = Object.keys(fresh.find((e) => e.k === 'pastich')?.d ?? {});
   const games = st.games;
   /** Noch dieselbe Partie in derselben Phase? Sonst landet Spott in der nächsten Tauschrunde. */
   const still = (phase?: string) => !!H.st && H.st.games === games && (!phase || H.st.phase === phase);
@@ -765,10 +787,23 @@ export function botChatter(): void {
         if (!e.ok && !bot(e.p)) emo(anyBot(), '😂', 0.25);
         break;
       case 'cbend':
+      case 'paend':
         if (e.p && !bot(e.p)) {
           emo(anyBot(), '👏', 0.45, endWait);
           toss(tossBot(), 'crown', e.p, 0.35);
           snd(tossBot(), 'clap', 0.3);
+        }
+        break;
+      case 'paroll':
+        if (!paOver && !bot(e.p) && paPasch(e.d)) {
+          say(otherBot(e.p), 'paEnvy', 0.45);
+          emo(anyBot(), '😱', 0.3);
+        }
+        break;
+      case 'pascore':
+        if (!paOver && !bot(e.p) && e.pts <= 0) {
+          say(anyBot(), 'mockPaStrike', 0.3);
+          emo(anyBot(), '😂', 0.25);
         }
         break;
       case 'toss': {
@@ -900,6 +935,22 @@ export function botChatter(): void {
         say(bot(e.p), 'cbKing', 0.8, endWait);
         snd(realBot(e.p), 'horn', 0.4);
         break;
+      case 'paroll':
+        if (paOver || !paPasch(e.d)) break;
+        say(bot(e.p), 'paPasch', 0.7);
+        snd(realBot(e.p), 'horn', 0.3);
+        break;
+      case 'pascore':
+        if (!paOver && e.pts <= 0) say(bot(e.p), 'paStrike', 0.3);
+        break;
+      case 'paend': {
+        // Stechen: erst der Sieger, sonst sagt vielleicht eine KI, die es knapp verloren hat, etwas
+        const lost = paStich.filter((id) => id !== e.p && bot(id));
+        say(bot(e.p), paStich.includes(e.p ?? '') ? 'paStichWin' : 'paWin', 0.8, endWait);
+        say(bot(lost[Math.floor(Math.random() * lost.length)]), 'paStichLost', 0.6, endWait);
+        snd(realBot(e.p), 'horn', 0.4);
+        break;
+      }
     }
   });
 }

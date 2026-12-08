@@ -12,10 +12,18 @@ import {
   DK_FULL_DECK,
   DK_HAND,
   DK_MAX_ATTACK,
+  PA_BONUS,
+  PA_BONUS_AT,
+  PA_DICE,
+  PA_EXTRA,
+  PA_FIELDS,
+  PA_FIXED,
+  PA_ROLLS,
+  PA_SHORT,
   SH_TWO_DECKS,
   SH_WIN_MS,
 } from '../../game/constants';
-import type { CbRules, DkRules, GameKind, Rules, ShRules } from '../../game/types';
+import type { CbRules, DkRules, GameKind, PaRules, Rules, ShRules } from '../../game/types';
 import { CB_SNAP_GRACE_MS } from '../../game/cabo';
 import { CB_POWER_SECS } from '../../game/clock';
 import { App } from '../app';
@@ -123,8 +131,7 @@ function rulesOf(g: GameKind, r: Rules, glance: string): string {
     case 'cabo':
       return rulesCabo(r.cb ?? DEFAULT_RULES.cb, glance);
     case 'pasch':
-      // Stufe 3 schreibt die Regelseite, bis dahin ist Pasch versteckt
-      return glance;
+      return rulesPasch(r.pa ?? DEFAULT_RULES.pa, glance);
     default:
       return unreachable(g);
   }
@@ -406,6 +413,74 @@ function rulesSchnautz(r: Rules, glance: string): string {
     sec(
       'Revanche',
       'Wer in der letzten Runde rausgeflogen ist, kann im Ergebnisfenster Revanche gegen den Sieger fordern. Das zählt als bereit, der Sieger muss annehmen. In der nächsten Partie gewinnt das Duell, wer länger durchhält.',
+    )
+  );
+}
+
+/** Kleine Zahlen als Wort, „bis zu dreimal“ statt „bis zu 3-mal“ */
+const word = (n: number): string => ['null', 'ein', 'zwei', 'drei', 'vier', 'fünf', 'sechs'][n] ?? String(n);
+
+function rulesPasch(R: PaRules, glance: string): string {
+  const fx = (f: keyof typeof PA_FIXED): number => PA_FIXED[f] ?? 0;
+  const fields = R.short ? PA_SHORT.length : PA_FIELDS.length;
+  const more = !R.short && R.more;
+  return (
+    `<p class="lead">${word(PA_DICE)[0].toUpperCase()}${word(PA_DICE).slice(1)} Würfel, ${word(PA_ROLLS)} Würfe, ein Block. Wie Kniffel oder Yahtzee.</p>` +
+    glance +
+    sec(
+      'Worum es geht',
+      `Jeder hat einen Block mit ${fields} Feldern. Wer dran ist, würfelt und trägt danach genau ein freies Feld ein. Nach ${fields} Runden sind alle Blöcke voll, dann gewinnt, wer die meisten Punkte hat.`,
+    ) +
+    jsec(
+      'Zug',
+      'Dein Zug',
+      `Du würfelst mit ${word(PA_DICE)} Würfeln, bis zu ${word(PA_ROLLS)}mal. Nach jedem Wurf tippst du die Würfel an, die du behalten willst. Der Rest rollt beim nächsten Wurf neu. Gehaltene Würfel lassen sich vorher wieder freigeben.`,
+      'Eintragen darfst du nach jedem Wurf, du musst nicht alle Würfe nutzen. Passt der Wurf nirgends, streichst du ein Feld mit 0 Punkten. Das tut weh, gehört aber dazu.',
+    ) +
+    jsec(
+      'Felder',
+      'Die Felder',
+      'Oben stehen Einer bis Sechser. Dort zählt die Summe der passenden Augen, drei Vierer geben also 12.',
+      R.short
+        ? 'An diesem Tisch läuft die kurze Partie. Unten gibt es deshalb nur die Chance, sie zählt immer die Summe aller Augen.'
+        : `Unten zählen Dreierpasch und Viererpasch die Summe aller Augen, wenn mindestens drei oder vier gleich sind. Full House (drei gleiche und zwei gleiche) gibt ${fx('full')}, die kleine Straße (vier in Folge) ${fx('small')} und die große Straße (fünf in Folge) ${fx('large')}. Fünf Gleiche sind ein Pasch und geben ${fx('pasch')}. Die Chance zählt immer die Summe aller Augen.`,
+    ) +
+    jsec(
+      'Bonus',
+      'Bonus',
+      `Kommst du oben auf mindestens ${PA_BONUS_AT} Punkte, gibt es ${PA_BONUS} Bonus obendrauf. Dafür reichen drei von jeder Sorte.`,
+    ) +
+    (R.short
+      ? ''
+      : more
+        ? sec(
+            'Weitere Pasche',
+            `Steht bei Pasch schon ${fx('pasch')}, gibt jeder weitere Pasch ${PA_EXTRA} Punkte obendrauf. Außerdem ist er ein Joker. Er muss zuerst in sein passendes oberes Feld, fünf Sechser also zu den Sechsern. Ist das voll, darf er in jedes freie untere Feld und zählt dort voll, auch als Full House oder Straße. Ist auch unten alles voll, streichst du ein oberes Feld.`,
+            'Steht bei Pasch eine 0, gibt es weder Zusatzpunkte noch Joker.',
+          )
+        : sec(
+            'Weitere Pasche',
+            'Weitere Pasche sind an diesem Tisch aus. Ein zweiter Pasch zählt wie jeder andere Wurf, ohne Zusatzpunkte und ohne Joker.',
+          )) +
+    sec(
+      'Kurze Partie',
+      R.short
+        ? `Gespielt werden nur Einer bis Sechser und die Chance, also ${PA_SHORT.length} Runden statt ${PA_FIELDS.length}. Der Bonus oben gilt trotzdem, weitere Pasche gibt es nicht.`
+        : `Für große Runden kann der Gastgeber in der Lobby die kurze Partie einschalten. Dann gibt es nur Einer bis Sechser und die Chance, also ${PA_SHORT.length} statt ${PA_FIELDS.length} Runden.`,
+    ) +
+    jsec(
+      'Ende',
+      'Ende und Stechen',
+      'Sind alle Blöcke voll, zählen die Felder samt Bonus. Wer die meisten Punkte hat, gewinnt die Partie und bekommt die Krone 👑.',
+      `Liegen vorn mehrere gleichauf, gibt es ein Stechen. Für alle mit der Höchstzahl rollen ${word(PA_DICE)} Würfel, die höhere Summe gewinnt. Ist auch die gleich, wird nochmal gestochen. Wer das Stechen verliert, landet auf Platz 2.`,
+    ) +
+    sec(
+      'Die KI',
+      'Die KI schummelt nicht. Sie sieht dieselben Würfel und Blöcke wie du und hat auch nicht mehr Glück.',
+    ) +
+    sec(
+      'Revanche',
+      'Wer am Ende die wenigsten Punkte hat, kann im Ergebnisfenster Revanche gegen den Sieger fordern. Das zählt als bereit, der Sieger muss annehmen. In der nächsten Partie gewinnt das Duell, wer mehr Punkte holt.',
     )
   );
 }

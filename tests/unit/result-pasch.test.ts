@@ -1,0 +1,109 @@
+/*
+ * Pasch-Ergebnisblatt (paSheet, Hub Stufe 3): Endstand mit Punkten, Bonus und Zusatzbonus, Krone beim Sieger, wer das
+ * Stechen verliert, steht auf Platz 2. Ohne DOM.
+ */
+import { afterEach, describe, expect, it } from 'vitest';
+import { act } from '../../src/game/actions';
+import { PA_BONUS, PA_FIELDS } from '../../src/game/constants';
+import { registerLogic } from '../../src/game/lazy-games';
+import { paLogic, paTotal } from '../../src/game/pasch';
+import { addPlayer, newState } from '../../src/game/state';
+import type { PaCard, PaState, State } from '../../src/game/types';
+import { viewFor } from '../../src/game/view';
+import { App } from '../../src/ui/app';
+import { paSheet } from '../../src/ui/pasch/sheet';
+import { rngF } from './helpers';
+
+registerLogic('pasch', paLogic);
+
+const strip = (s: string): string => s.replace(/<[^>]+>/g, '');
+
+afterEach(() => {
+  App.me = '';
+});
+
+/** Drei Leute, alle Blöcke bis auf die Chance der letzten Person voll mit 0 */
+function nearEnd(): State {
+  const rng = rngF(1);
+  const st = newState('h', 'Host');
+  act(st, 'h', { type: 'game', game: 'pasch' }, rng);
+  act(st, 'h', { type: 'rules', rules: { turnSecs: 0, seats: 4, fill: false } }, rng);
+  addPlayer(st, 'a', 'Anna');
+  addPlayer(st, 'b', 'Bert');
+  expect(act(st, 'h', { type: 'start' }, rng)).toBeNull();
+  const pa = st.pa as PaState;
+  const full = Object.fromEntries(PA_FIELDS.map((f) => [f, 0])) as PaCard;
+  st.players.forEach((p) => (pa.P[p.id] = { ...full }));
+  delete pa.P.b.chance;
+  st.turn = st.players.findIndex((p) => p.id === 'b');
+  pa.dice = [1, 1, 1, 1, 2];
+  pa.roll = 1;
+  return st;
+}
+
+describe('Pasch-Blatt', () => {
+  it('nur am Partieende, jede Platz-ID genau einmal, Sieger mit Krone als Schlüssel', () => {
+    const st = nearEnd();
+    const pa = st.pa as PaState;
+    // h holt den Bonus oben, a einen weiteren Pasch
+    Object.assign(pa.P.h, { n4: 16, n5: 20, n6: 30 });
+    pa.P.a.chance = 30;
+    pa.x.a = 50;
+    App.me = 'b';
+    expect(paSheet(viewFor(st, 'b'))).toBeNull();
+    expect(act(st, 'b', { type: 'pascore', f: 'chance' }, rngF(2))).toBeNull();
+    const s = paSheet(viewFor(st, 'b'))!;
+    expect(s.rows.map((r) => r.id).sort()).toEqual(['a', 'b', 'h']);
+    expect(s.key).toBe('h');
+    expect(s.next).toBe('game');
+    const h = s.rows.find((r) => r.id === 'h')!;
+    expect(h).toMatchObject({ place: 1, hat: '👑', tone: 'win', val: String(66 + PA_BONUS) });
+    expect(strip(h.core)).toContain(`Bonus +${PA_BONUS}`);
+    const a = s.rows.find((r) => r.id === 'a')!;
+    expect(a).toMatchObject({ place: 2, val: '80' });
+    expect(strip(a.core)).toContain('Pasche +50');
+    const b = s.rows.find((r) => r.id === 'b')!;
+    expect(b.place).toBe(3);
+    expect(b.name).toBe('Du');
+    expect(strip(b.core)).toBe('oben 0 von 63');
+    expect(s.title).toContain('Host');
+    expect(s.keyNote).toBeUndefined();
+    // Platzfolge im Blatt wie im Endstand
+    expect(s.rows.map((r) => r.place)).toEqual([1, 2, 3]);
+  });
+
+  it('Gleichstand vorn: Stechen im Urteil, wer verliert, steht auf Platz 2', () => {
+    const st = nearEnd();
+    const pa = st.pa as PaState;
+    pa.P.h.chance = 20;
+    pa.P.a.chance = 20;
+    App.me = 'a';
+    expect(act(st, 'b', { type: 'pascore', f: 'chance' }, rngF(7))).toBeNull();
+    const v = viewFor(st, 'a');
+    const s = paSheet(v)!;
+    const w = st.winner!;
+    const lost = w === 'h' ? 'a' : 'h';
+    expect(s.key).toBe(w);
+    expect(s.rows.find((r) => r.id === lost)).toMatchObject({ place: 2 });
+    expect(strip(s.rows.find((r) => r.id === lost)!.core)).toContain('Stechen verloren');
+    expect(s.rows.find((r) => r.id === 'b')).toMatchObject({ place: 3 });
+    expect(strip(s.keyNote ?? '')).toMatch(
+      /^Gleichstand bei 20 Punkten\. (Das Stechen|Nach \d+ Runden Stechen) gewinn/,
+    );
+    expect(paTotal(pa.P[w], 0)).toBe(20);
+  });
+
+  it('langer Name im Titel wird zu „Partie entschieden!“, ich selbst gewinne mit „Du“', () => {
+    const st = nearEnd();
+    const pa = st.pa as PaState;
+    st.players.find((p) => p.id === 'a')!.name = 'WWWWWWWWWWWWWWWW';
+    pa.P.a.chance = 30;
+    App.me = 'h';
+    expect(act(st, 'b', { type: 'pascore', f: 'chance' }, rngF(3))).toBeNull();
+    expect(strip(paSheet(viewFor(st, 'h'))!.title)).toBe('Partie entschieden!');
+    App.me = 'a';
+    const mine = paSheet(viewFor(st, 'a'))!;
+    expect(strip(mine.title)).toBe('Du gewinnst!');
+    expect(mine.taunt?.good).toBe(true);
+  });
+});

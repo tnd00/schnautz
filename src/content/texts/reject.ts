@@ -168,6 +168,7 @@ export const REJECT_TEXT: Readonly<Record<RejectCode, Tpl>> = {
     return n ? `Dieser Pasch gehört zuerst zu den ${n}.` : 'Dieser Pasch gehört zuerst in sein oberes Feld.';
   },
   'pa.jokerLow': 'Solange unten ein Feld frei ist, gehört der Pasch nach unten.',
+  'pa.stich': 'Beim Stechen zählt nur ein Wurf mit allen fünf Würfeln.',
   'sz.chosen': 'Die Karten sind schon verteilt, gewählt wird jetzt nicht mehr.',
   'sz.dealerOnly': 'Das entscheidet, wer gibt.',
   'sz.choosing': (f) => {

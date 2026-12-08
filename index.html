@@ -6,22 +6,22 @@
     <meta name="theme-color" content="#6f6cf0" />
     <meta
       name="description"
-      content="Schnautz, Shithead, Durak und Cabo online für 2 bis 8 Leute. Tisch aufmachen, Link schicken, losspielen. Vier Spiele, deine Leute, null Gnade."
+      content="Schnautz, Shithead, Durak, Cabo und Pasch online für 2 bis 8 Leute. Tisch aufmachen, Link schicken, losspielen. Ein Tisch, deine Leute, null Gnade."
     />
     <title>Schnautz · Online</title>
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Schnautz" />
-    <meta property="og:title" content="Schnautz · Kartentisch für dich und deine Leute" />
+    <meta property="og:title" content="Schnautz · Karten und Würfel für dich und deine Leute" />
     <meta
       property="og:description"
-      content="Schnautz, Shithead, Durak und Cabo im Browser. Tisch aufmachen, Link schicken, losspielen. Ohne Anmeldung, die KI füllt freie Plätze."
+      content="Schnautz, Shithead, Durak, Cabo und Pasch im Browser. Tisch aufmachen, Link schicken, losspielen. Ohne Anmeldung, die KI füllt freie Plätze."
     />
     <meta property="og:locale" content="de_DE" />
     <meta name="twitter:card" content="summary" />
-    <meta name="twitter:title" content="Schnautz · Kartentisch für dich und deine Leute" />
+    <meta name="twitter:title" content="Schnautz · Karten und Würfel für dich und deine Leute" />
     <meta
       name="twitter:description"
-      content="Schnautz, Shithead, Durak und Cabo im Browser. Tisch aufmachen, Link schicken, losspielen. Ohne Anmeldung, die KI füllt freie Plätze."
+      content="Schnautz, Shithead, Durak, Cabo und Pasch im Browser. Tisch aufmachen, Link schicken, losspielen. Ohne Anmeldung, die KI füllt freie Plätze."
     />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <style>
@@ -176,70 +176,75 @@
           <h1 class="st-logo">
             <span class="st st-ink st-l4 st-logo-word st-display">Schnautz</span>
           </h1>
-          <p class="st st-r2 st-claim st-display">Vier Spiele, deine Leute, null Gnade.</p>
-          <ul class="st-games" id="st-games" aria-label="Die vier Spiele, antippen für die Regeln"></ul>
-          <ul class="st-promises" aria-label="Was dich erwartet">
-            <li class="st-chip st-r1 pr-seats">
-              <svg
+          <p class="st st-r2 st-claim st-display">Ein Tisch, deine Leute, null Gnade.</p>
+          <div class="st-strip" id="st-games" role="group" aria-label="Die Spiele, antippen für die Regeln"></div>
+          <section class="st st-l1 wg wg-open" id="st-open" aria-labelledby="wg-open-h">
+            <div class="wg-head">
+              <span class="wg-ico"
+                ><svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <circle cx="12" cy="12" r="9" />
+                  <path
+                    d="M3 12h18M12 3c2.5 2.6 3.7 5.6 3.7 9s-1.2 6.4-3.7 9c-2.5-2.6-3.7-5.6-3.7-9S9.5 5.6 12 3z"
+                  /></svg
+              ></span>
+              <h2 class="wg-t" id="wg-open-h">Offene Tische</h2>
+            </div>
+            <span class="st-num st-ink wg-live" id="wg-live" hidden></span>
+            <ul class="wg-rows" id="wg-rows"></ul>
+            <button class="wg-all" id="btn-open-list" data-act="open" data-k="tables" hidden></button>
+          </section>
+          <section class="st st-r1 wg wg-friends" aria-labelledby="wg-fr-h">
+            <div class="wg-head">
+              <span class="wg-ico"
+                ><svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  aria-hidden="true"
+                >
+                  <circle cx="9" cy="8" r="3.2" />
+                  <path d="M3 19.5a6 6 0 0 1 12 0M16 4.8a3.2 3.2 0 0 1 0 6.4M18.2 13.6a6 6 0 0 1 2.8 5.9" /></svg
+              ></span>
+              <h2 class="wg-t" id="wg-fr-h">Mit Freunden</h2>
+              <span class="wg-sub">Code bekommen?</span>
+            </div>
+            <div class="joinrow">
+              <input
+                class="input st-input code"
+                id="joincode"
+                autocomplete="off"
+                autocapitalize="characters"
+                spellcheck="false"
+                placeholder="CODE"
+                aria-label="Tischcode"
+              />
+              <button class="wg-joinbtn" id="btn-code" data-act="joinask">Beitreten</button>
+            </div>
+          </section>
+          <button class="st st-ink st-lift wg wg-host playbtn" data-act="play">
+            <span class="wg-host-t">Tisch aufmachen</span><span class="wg-host-sub">2 bis 8 Leute, ohne Anmeldung</span
+            ><span class="wg-go" aria-hidden="true"
+              ><svg
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
-                stroke-width="2"
+                stroke-width="2.6"
                 stroke-linecap="round"
-                aria-hidden="true"
+                stroke-linejoin="round"
               >
-                <circle cx="9" cy="8" r="3.2" />
-                <path d="M3 19.5a6 6 0 0 1 12 0M16 4.8a3.2 3.2 0 0 1 0 6.4M18.2 13.6a6 6 0 0 1 2.8 5.9" />
-              </svg>
-              <span class="pr-long">Für 2 bis 8 Leute</span><span class="pr-short">2 bis 8 Leute</span>
-            </li>
-            <li class="st-chip st-l2">
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                aria-hidden="true"
-              >
-                <circle cx="12" cy="8" r="4" />
-                <path d="M4.5 20a7.5 7.5 0 0 1 15 0M3 3l18 18" />
-              </svg>
-              Ohne Anmeldung
-            </li>
-            <li class="st-chip st-r2">
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                aria-hidden="true"
-              >
-                <rect x="4" y="8" width="16" height="12" rx="4" />
-                <path d="M12 8V4M9 13.5h.01M15 13.5h.01M9.5 17h5" />
-              </svg>
-              <span class="pr-long">KI füllt freie Plätze</span><span class="pr-short">KI füllt auf</span>
-            </li>
-            <li class="st-chip st-l1 pr-web">
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                aria-hidden="true"
-              >
-                <rect x="3" y="4" width="18" height="16" rx="3" />
-                <path d="M3 9h18M7 6.5h.01M10 6.5h.01" />
-              </svg>
-              <span class="pr-long">Läuft im Browser</span><span class="pr-short">Im Browser</span>
-            </li>
-          </ul>
-          <div class="st-cta">
-            <button class="st-btn st-primary playbtn" data-act="play">Tisch aufmachen</button>
-            <button class="st-link st-joinlink" data-act="playjoin">Code bekommen? <b>Beitreten</b></button>
-          </div>
+                <path d="M5 12h14M13 6l6 6-6 6" /></svg
+            ></span>
+          </button>
         </div>
         <div class="startdim" data-act="startclose"></div>
         <div class="startpanel st-form" id="startpanel">
@@ -272,29 +277,14 @@
                 placeholder="Dein Name am Tisch"
               />
             </div>
-            <button class="st-btn st-primary" id="btn-host">Tisch aufmachen</button>
+            <button class="st-btn st-primary" id="btn-host">
+              <span>Tisch aufmachen</span><span class="st-host-sub">2 bis 8 Leute, ohne Anmeldung</span>
+            </button>
             <button class="st-btn st-secondary st-bots" id="btn-bots" data-act="bots">
               <span class="st-bots-l">Gegen die KI spielen</span><span class="st-bots-sub">Tisch mit drei KIs</span>
             </button>
-            <div class="or st-or">Code bekommen?</div>
-            <div class="joinbox" id="joinbox">
-              <div class="joinrow">
-                <input
-                  class="input st-input code"
-                  id="joincode"
-                  autocomplete="off"
-                  autocapitalize="characters"
-                  spellcheck="false"
-                  placeholder="CODE"
-                  aria-label="Tischcode"
-                />
-                <button class="st-btn st-secondary" id="btn-join">Beitreten</button>
-              </div>
-            </div>
+            <button class="st-btn st-secondary" id="btn-join">An den Tisch</button>
             <button class="st-link st-own" data-act="noinvite">Lieber eigenen Tisch aufmachen</button>
-            <button class="st-link st-open" data-act="open" data-k="tables" id="btn-open-list">
-              Kein Code? Offene Tische
-            </button>
             <p class="note st-filenote" id="filenote" hidden>
               Die Seite läuft gerade als lokale Datei. Damit andere den Link öffnen können, lade sie zuerst bei einem
               Hoster hoch.

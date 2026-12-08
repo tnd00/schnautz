@@ -211,6 +211,8 @@ test('Einladungslink: ganzer Link im Codefeld, neuer Link im offenen Tab, getipp
   await page.goto(START);
   await page.fill('#joincode', 'Komm an den Tisch: https://tnd00.github.io/schnautz/#k7q2m');
   await expect(page.locator('#joincode')).toHaveValue('K7Q2M');
+  // Ein ganzer Code oben: Der Knopf zum Beitreten steht im Formular und nennt den Tisch
+  await expect(page.locator('#btn-join')).toHaveText('An Tisch K7Q2M');
 
   await page.fill('#name', 'Lena');
   await page.evaluate(() => (location.hash = '#ABCDE'));
@@ -263,4 +265,45 @@ test('Im Browser lädt nichts aus der App: kein Stück für Vibration oder Nachl
   await hostTable(page, 'Anton');
   await expect(page.locator('#scr-lobby')).toBeVisible();
   expect(native).toEqual([]);
+});
+
+test('Startseite C: Leiste der Spiele, Beitreten mit Code fragt im Bogen nur den Namen', async ({ browser }) => {
+  const errors = new Errors();
+  const ctx = await phone(browser);
+  await ctx.addInitScript(() => localStorage.setItem('schnautz:name', '"Lena"'));
+  const page = errors.watch(await ctx.newPage(), 'gast');
+  await page.goto(START);
+  // Ohne Spiele im Bau sieht die Leiste aus wie zu viert: eine Gruppe ohne Kategorienamen
+  await expect(page.locator('#st-games [data-act=rulestab]')).toHaveCount(4);
+  await expect(page.locator('#st-games .st-cat-l')).toHaveCount(0);
+  await expect(page.locator('.playbtn')).toContainText('2 bis 8 Leute, ohne Anmeldung');
+  // Halber Code: kein Bogen, das Feld wackelt
+  await page.fill('#joincode', 'K7Q');
+  await page.click('#btn-code');
+  await expect(page.locator('.toast').first()).toContainText('fünf Zeichen');
+  await expect(page.locator('body')).not.toHaveClass(/startform/);
+  await page.fill('#joincode', 'k7q2m');
+  await page.click('#btn-code');
+  await expect(page.locator('body')).toHaveClass(/joining/);
+  await expect(page.locator('#name')).toBeFocused();
+  await expect(page.locator('#name')).toHaveValue('Lena');
+  await expect(page.locator('#btn-host')).toBeHidden();
+  await expect(page.locator('#btn-bots')).toBeHidden();
+  await expect(page.locator('#btn-join')).toHaveText('An Tisch K7Q2M');
+  // Schließen und „Tisch aufmachen“: wieder der normale Bogen
+  await page.click('.startx');
+  await page.click('.playbtn');
+  await expect(page.locator('body')).not.toHaveClass(/joining/);
+  await expect(page.locator('#btn-host')).toBeVisible();
+  await expect(page.locator('#btn-bots')).toBeVisible();
+  expect(errors.list).toEqual([]);
+});
+
+test('Startseite C: mit Spielen im Bau zwei Kategorien, Pasch unter Würfel', async ({ browser }) => {
+  const ctx = await phone(browser);
+  await ctx.addInitScript(() => localStorage.setItem('schnautz:allgames', 'true'));
+  const page = await ctx.newPage();
+  await page.goto(START);
+  await expect(page.locator('#st-games .st-cat-l')).toHaveText(['Karten', 'Würfel']);
+  await expect(page.locator('#st-games .st-cat').last().locator('[data-g=pasch]')).toBeVisible();
 });

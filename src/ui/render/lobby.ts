@@ -14,7 +14,7 @@ import { pById, zuWord } from '../helpers';
 import { AKA, MARK, TILT } from '../gamestickers';
 import { shcHTML } from './shithead';
 import { dkcHTML } from './marks';
-import { GAME_NAME, GAMES } from '../../game/games';
+import { GAME_INFO, GAME_NAME, GAMES, type GameCategory } from '../../game/games';
 import { openedVsBots } from '../../net/host';
 import { offeredGames } from '../app-games';
 import {
@@ -57,7 +57,17 @@ const tiltOf = (i: number): string => SEAT_TILT[i % SEAT_TILT.length];
 const lineup = zuWord;
 
 /** Was zuletzt gezeichnet wurde: Nur was neu ist, klebt mit Platsch fest oder blättert um. */
-const LOB = { seats: null as Set<string> | null, game: '', n: 0, code: '', ready: false, live: '' };
+const LOB = {
+  seats: null as Set<string> | null,
+  game: '',
+  n: 0,
+  code: '',
+  ready: false,
+  live: '',
+  /** Offener Reiter der Spielwahl („Karten | Würfel“) und der zuletzt gezeichnete Lobby-Reiter */
+  cat: 'karten' as GameCategory,
+  tab: '',
+};
 
 /** Neuer Tisch: vergessen, was gezeichnet war. */
 function forgetLobby(): void {
@@ -156,10 +166,70 @@ function gameCard(v: View, g: GameKind, host: boolean, slap: boolean): string {
   );
 }
 
+const CAT_NAME: Record<GameCategory, string> = { karten: 'Karten', wuerfel: 'Würfel' };
+const catOf = (g: GameKind): GameCategory => GAME_INFO[g].category;
+
+/**
+ * Spielkarten, bei mehreren Kategorien mit Reitern „Karten | Würfel“ darüber. Alle Raster liegen übereinander in
+ * .lgwrap und sind gleich hoch, nur eins ist zu sehen (die anderen tragen data-off): Beim Umschalten springt nichts und fitLobby misst alle mit.
+ * Gibt es nur eine Kategorie, fehlen die Reiter und die Lobby sieht aus wie vor dem Hub.
+ */
 function gameCards(v: View, host: boolean, slap: boolean): string {
   // In der App nur Spiele ihrer Version, wählt ein Gastgeber im Browser ein neueres, steht es trotzdem da
   const list = offeredGames().includes(v.game) ? offeredGames() : [...offeredGames(), v.game];
-  return `<div class="lgames">${list.map((g) => gameCard(v, g, host, slap)).join('')}</div>`;
+  const cards = (gs: readonly GameKind[]) => gs.map((g) => gameCard(v, g, host, slap)).join('');
+  const cats = [...new Set(list.map(catOf))];
+  if (cats.length < 2) return `<div class="lgames">${cards(list)}</div>`;
+  if (!cats.includes(LOB.cat)) LOB.cat = catOf(v.game);
+  const tabs = cats.map((c) => {
+    const on = c === LOB.cat;
+    return (
+      `<button role="tab" id="lcat-${c}" class="${on ? 'on' : ''}" data-cat="${c}" aria-controls="lgames-${c}" ` +
+      `aria-selected="${on}" tabindex="${on ? 0 : -1}">${CAT_NAME[c]} ` +
+      `<span class="ltab-n">${list.filter((g) => catOf(g) === c).length}</span></button>`
+    );
+  });
+  const grids = cats.map(
+    (c) =>
+      `<div class="lgames" id="lgames-${c}" data-cat="${c}" role="tabpanel" aria-labelledby="lcat-${c}"` +
+      `${c === LOB.cat ? '' : ' data-off'}>${cards(list.filter((g) => catOf(g) === c))}</div>`,
+  );
+  return `<div class="ltabs lcats" role="tablist" aria-label="Spielart">${tabs.join('')}</div><div class="lgwrap">${grids.join('')}</div>`;
+}
+
+/** Reiter der Spielwahl umschalten, ohne neu zu zeichnen (die Raster stehen schon da). */
+function showCat(c: GameCategory): void {
+  LOB.cat = c;
+  document.querySelectorAll<HTMLElement>('#rules-form .lcats [data-cat]').forEach((t) => {
+    const on = t.dataset.cat === c;
+    t.classList.toggle('on', on);
+    t.setAttribute('aria-selected', String(on));
+    t.tabIndex = on ? 0 : -1;
+  });
+  document.querySelectorAll<HTMLElement>('#rules-form .lgames[data-cat]').forEach((g) => {
+    g.toggleAttribute('data-off', g.dataset.cat !== c);
+  });
+}
+
+/** Tippen und Pfeiltasten auf den Reitern der Spielwahl, einmal am festen Behälter #rules-form. */
+let catsWired = false;
+function wireCats(): void {
+  if (catsWired) return;
+  catsWired = true;
+  const form = $('#rules-form');
+  form.addEventListener('click', (e) => {
+    const t = (e.target as Element).closest<HTMLElement>('.lcats [data-cat]');
+    if (t) showCat(t.dataset.cat as GameCategory);
+  });
+  form.addEventListener('keydown', (e) => {
+    const t = (e.target as Element).closest<HTMLElement>('.lcats [data-cat]');
+    if (!t || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+    const all = Array.from(form.querySelectorAll<HTMLElement>('.lcats [data-cat]'));
+    const next = all[(all.indexOf(t) + (e.key === 'ArrowRight' ? 1 : all.length - 1)) % all.length];
+    e.preventDefault();
+    showCat(next.dataset.cat as GameCategory);
+    next.focus();
+  });
 }
 
 /**
@@ -198,7 +268,7 @@ function deviationSheet(v: View): string {
   );
 }
 
-/** Spiel und Regeln: Überschrift, die vier Spielkarten, bei Gästen darunter was anders ist (der Gastgeber weiß es). */
+/** Spiel und Regeln: Überschrift, die Spielkarten (mit Reitern je Kategorie), bei Gästen darunter was anders ist (der Gastgeber weiß es). */
 function gamePane(v: View, host: boolean, hostName: string, slap: boolean): string {
   const head = host
     ? '<h2 class="lh lh-game st-display">Was spielt ihr?</h2>'
@@ -321,6 +391,11 @@ export function renderLobby(v: View): void {
   });
   lob.dataset.ltab = App.ltab;
 
+  // Der Reiter der Spielwahl steht auf der Kategorie des gewählten Spiels: neu am Tisch, nach jeder Wahl und beim
+  // Öffnen von „Spiel und Regeln“ am Handy. Dazwischen bleibt, was man selbst aufgeschlagen hat
+  if (LOB.game !== v.game || (App.ltab === 'game' && LOB.tab !== 'game')) LOB.cat = catOf(v.game);
+  LOB.tab = App.ltab;
+  wireCats();
   $('#rules-form').innerHTML = gamePane(v, host, hostName, slapGame);
   lob.classList.toggle('guest', !host);
 

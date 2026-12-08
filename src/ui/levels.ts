@@ -8,7 +8,7 @@
  * ohne Ablauf, die Stufe hängt nicht daran.
  */
 import { shBetsOn } from '../game/bets';
-import { DK_MAX_ATTACK } from '../game/constants';
+import { DK_MAX_ATTACK, PA_BONUS_AT, PA_UPPER } from '../game/constants';
 import { unreachable } from '../game/games';
 import type { LogEntry, View } from '../game/types';
 
@@ -147,6 +147,23 @@ export function burnCue(e: Extract<LogEntry, { k: 'shburn' }>, n: number, c: Lev
   return e.four || n >= SAY.burnBig ? BIG : MID;
 }
 
+/** Pasch: fünf gleiche Augen in einem Wurf */
+const paPasch = (d: unknown): boolean =>
+  Array.isArray(d) && d.length === 5 && typeof d[0] === 'number' && d[0] >= 1 && d.every((x) => x === d[0]);
+
+/**
+ * Pasch: Hat dieses Eintragen den Bonus oben erreicht? Der Block in der neuen Ansicht ist schon fertig gerechnet,
+ * spätere obere Einträge derselben Person im Schub (Vorspulen) werden abgezogen. Rechnet ohne src/game/pasch.ts,
+ * das Stück lädt nach.
+ */
+function paBonusBy(e: Extract<LogEntry, { k: 'pascore' }>, c: LevelCtx): boolean {
+  const card = c.v.pa?.P[e.p ?? ''];
+  if (!card || !PA_UPPER.includes(e.f)) return false;
+  let after = PA_UPPER.reduce((a, f) => a + (card[f] ?? 0), 0);
+  for (const x of c.fresh) if (x.k === 'pascore' && x.p === e.p && x.n > e.n && PA_UPPER.includes(x.f)) after -= x.pts;
+  return after >= PA_BONUS_AT && after - e.pts < PA_BONUS_AT;
+}
+
 /** Partieende mit Zeremonie oder Unentschieden, nur beim Wechsel nach „over“. */
 function endCue(e: Extract<LogEntry, { k: 'shend' | 'dkend' | 'cbend' | 'paend' }>, c: LevelCtx): Cue | null {
   if (c.prev.phase === 'over' || c.v.phase !== 'over') return null;
@@ -159,7 +176,7 @@ function endCue(e: Extract<LogEntry, { k: 'shend' | 'dkend' | 'cbend' | 'paend' 
 export function cueOf(e: LogEntry, c: LevelCtx): Cue | null {
   const mine = e.p === c.me;
   const lobby = c.v.phase === 'lobby';
-  const ending = (k: 'dkend' | 'cbend') => c.fresh.some((x) => x.k === k);
+  const ending = (k: 'dkend' | 'cbend' | 'paend') => c.fresh.some((x) => x.k === k);
   switch (e.k) {
     // Kommen und Gehen: in der Lobby ein Toast (lobbyPeople), am Tisch klein
     case 'join':
@@ -298,13 +315,19 @@ export function cueOf(e: LogEntry, c: LevelCtx): Cue | null {
       return SMALL;
     case 'cbend':
       return endCue(e, c);
-    // Pasch (vorläufig, eigene Stufen für Pasch geworfen, Bonus und Streichen kommen mit dem Tisch in Stufe 3)
+    // Pasch: Der Wurf selbst ist der Effekt. Fünf Gleiche sind groß für alle, außer die Partie endet im selben
+    // Schub (Vorspulen, Uhr), dann gehört die Bühne der Enthüllung
     case 'paroll':
-      return null;
+      return paPasch(e.d) ? (ending('paend') ? MID : BIG) : null;
     case 'pascore':
+      // Streichen (0 Punkte) bekommt einen Spruch, Bonus oben ist mittel, alles andere nur bei anderen klein
+      if (e.pts <= 0) return withTaunt(SMALL, true);
+      if (paBonusBy(e, c)) return MID;
       return mine ? null : SMALL;
+    case 'pashake':
+      return null;
     case 'pastich':
-      return BEAT;
+      return MID;
     case 'paend':
       return endCue(e, c);
     default: {

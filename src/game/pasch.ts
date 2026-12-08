@@ -100,7 +100,7 @@ import type { GameLogic } from './lazy-games';
 import { phaseReject, rj, type Reject } from './reject';
 import { offerRematch, settleDuel } from './rematch';
 import { addLog, countGame, pIdx, startSeats, statsOf } from './state';
-import type { Action, ActResult, PaCard, PaField, PaRules, PaState, Player, Rng, State, Table } from './types';
+import type { Action, ActResult, PaCard, PaField, PaFling, PaRules, PaState, Player, Rng, State, Table } from './types';
 
 const rulesOf = (t: Pick<Table, 'rules'>): PaRules => t.rules.pa ?? DEFAULT_RULES.pa;
 const fieldsOf = (r: PaRules): readonly PaField[] => (r.short ? PA_SHORT : PA_FIELDS);
@@ -184,7 +184,12 @@ export function paWhyNot(t: Table, pid: string, a: Action): Reject | null {
   const P = t.pa;
   if (!P) return rj('any.unknown');
   if (t.players[t.turn]?.id !== pid) return rj('any.notYourTurn');
+  // Stechen: nur ein Wurf mit allen fünf, halten und eintragen gibt es nicht
+  if (P.s) return a.type === 'paroll' || a.type === 'pashake' ? null : rj('pa.stich');
   switch (a.type) {
+    case 'pashake':
+      if (P.roll >= PA_ROLLS) return rj('pa.noRolls');
+      return P.roll > 0 && P.held.every(Boolean) ? rj('pa.allHeld') : null;
     case 'paroll': {
       if (P.roll >= PA_ROLLS) return rj('pa.noRolls');
       if (P.roll === 0) return null;
@@ -245,26 +250,39 @@ function move(st: State, pid: string, _pi: number, a: Action, rng?: Rng): ActRes
   const P = st.pa as PaState;
   switch (a.type) {
     case 'paroll': {
+      const fl = flingOf(a.fl);
+      delete P.shk;
+      if (P.s) {
+        stichRoll(st, P, pid, fl, rng);
+        return null;
+      }
       const keep = a.keep;
       if (P.roll > 0 && keep) P.held = P.held.map((_, i) => keep.includes(i));
       P.dice = P.dice.map((d, i) => (P.held[i] ? d : 1 + Math.floor(rnd(rng) * 6)));
       P.roll++;
       const h = P.held.flatMap((x, i) => (x ? [i] : []));
-      addLog(st, { k: 'paroll', p: pid, d: [...P.dice], r: P.roll, ...(h.length ? { h } : {}) });
+      addLog(st, { k: 'paroll', p: pid, d: [...P.dice], r: P.roll, ...(h.length ? { h } : {}), ...(fl ? { fl } : {}) });
       return null;
     }
+    case 'pashake':
+      // Einmal je Wurf hörbar, jedes weitere Schütteln bis zum Wurf bleibt still
+      if (!P.shk) {
+        P.shk = true;
+        addLog(st, { k: 'pashake', p: pid });
+      }
+      return null;
     case 'pahold':
       P.held[a.i] = !P.held[a.i];
       return null;
     case 'pascore':
-      score(st, P, pid, a.f, rng);
+      score(st, P, pid, a.f);
       return null;
     default:
       return rj('any.unknown');
   }
 }
 
-function score(st: State, P: PaState, pid: string, f: PaField, rng?: Rng): void {
+function score(st: State, P: PaState, pid: string, f: PaField): void {
   const r = rulesOf(st);
   const card = P.P[pid];
   const pts = paScore(P.dice, f, card, r);
@@ -274,40 +292,72 @@ function score(st: State, P: PaState, pid: string, f: PaField, rng?: Rng): void 
   if (x) P.x[pid] = (P.x[pid] ?? 0) + x;
   addLog(st, { k: 'pascore', p: pid, f, pts, ...(x ? { x } : {}) });
   Object.assign(P, fresh());
+  delete P.shk;
   P.t++;
   const n = st.players.length;
   P.r = Math.min(fieldsOf(r).length, 1 + Math.floor(P.t / n));
-  if (Object.values(P.P).every((c) => !paOpen(c, r).length)) paEnd(st, P, rng);
-  else st.turn = (st.turn + 1) % n;
+  if (!Object.values(P.P).every((c) => !paOpen(c, r).length)) {
+    st.turn = (st.turn + 1) % n;
+    return;
+  }
+  const top = topOf(st, P);
+  if (top.length > 1) {
+    P.s = { top, ids: top, d: {} };
+    st.turn = pIdx(st, top[0]);
+  } else paEnd(st, P);
+}
+
+/** Richtung und Schwung einer Geste, gerundet und begrenzt. Alles andere zählt als Wurf ohne Geste. */
+function flingOf(x: unknown): PaFling | undefined {
+  if (!x || typeof x !== 'object') return undefined;
+  const { a, v } = x as Record<string, unknown>;
+  if (typeof a !== 'number' || typeof v !== 'number' || !Number.isFinite(a) || !Number.isFinite(v)) return undefined;
+  return { a: Math.max(-180, Math.min(180, Math.round(a))), v: Math.max(0, Math.min(100, Math.round(v))) };
+}
+
+/** Wer vorn liegt, in Sitzreihenfolge */
+function topOf(st: State, P: PaState): string[] {
+  const ids = st.players.map((p) => p.id).filter((id) => P.P[id]);
+  const tot = (id: string): number => paTotal(P.P[id], P.x[id] ?? 0);
+  const high = Math.max(...ids.map(tot));
+  return ids.filter((id) => tot(id) === high);
 }
 
 /**
- * Stechen (Entscheidung des Users 8.12.2026): Liegen vorn mehrere gleichauf, würfelt der Gastgeber für jeden von ihnen
- * fünf Würfel, die höchste Summe gewinnt, sonst noch einmal unter den Besten. Je Runde ein Logeintrag `pastich` vor
- * `paend`. Gibt die Reihenfolge zurück: zuerst der Sieger, dann die anderen Gleichen.
+ * Stechen (Entscheidung des Users 8.12.2026, jede Person würfelt selbst): Wurf von `pid` mit allen fünf Würfeln, Log
+ * paroll mit `s`. Haben alle dieser Runde geworfen, fasst `pastich` die Runde zusammen. Die höchste Summe gewinnt,
+ * sonst stechen die Besten noch einmal.
  */
-function stich(st: State, top: string[], rng?: Rng): string {
-  let left = top;
-  while (left.length > 1) {
-    const d: Record<string, number[]> = {};
-    left.forEach((id) => (d[id] = Array.from({ length: 5 }, () => 1 + Math.floor(rnd(rng) * 6))));
-    addLog(st, { k: 'pastich', d });
-    const sum = (id: string): number => d[id].reduce((a, b) => a + b, 0);
-    const best = Math.max(...left.map(sum));
-    left = left.filter((id) => sum(id) === best);
+function stichRoll(st: State, P: PaState, pid: string, fl: PaFling | undefined, rng?: Rng): void {
+  const S = P.s!;
+  P.dice = P.dice.map(() => 1 + Math.floor(rnd(rng) * 6));
+  P.held = P.held.map(() => false);
+  S.d[pid] = [...P.dice];
+  addLog(st, { k: 'paroll', p: pid, d: [...P.dice], r: 1, s: true, ...(fl ? { fl } : {}) });
+  P.t++;
+  const next = S.ids.find((id) => !S.d[id]);
+  if (next) {
+    st.turn = pIdx(st, next);
+    return;
   }
-  return left[0];
+  addLog(st, { k: 'pastich', d: S.d });
+  const sumOf = (id: string): number => sum(S.d[id]);
+  const best = Math.max(...S.ids.map(sumOf));
+  const left = S.ids.filter((id) => sumOf(id) === best);
+  if (left.length > 1) {
+    P.s = { top: S.top, ids: left, d: {} };
+    st.turn = pIdx(st, left[0]);
+  } else paEnd(st, P, left[0]);
 }
 
-/** Partie vorbei: die meisten Punkte gewinnen und bekommen die Krone, Gleichstand vorn entscheidet das Stechen. */
-function paEnd(st: State, P: PaState, rng?: Rng): void {
+/** Partie vorbei: die meisten Punkte gewinnen und bekommen die Krone, bei Gleichstand vorn `won` aus dem Stechen. */
+function paEnd(st: State, P: PaState, won?: string): void {
   st.phase = 'over';
   st.turn = -1;
   const ids = st.players.map((p) => p.id).filter((id) => P.P[id]);
   const tot = (id: string): number => paTotal(P.P[id], P.x[id] ?? 0);
-  const high = Math.max(...ids.map(tot));
-  const top = ids.filter((id) => tot(id) === high);
-  const winner = top.length ? stich(st, top, rng) : null;
+  const top = P.s?.top ?? topOf(st, P);
+  const winner = won ?? top[0] ?? null;
   const again = !!winner && st.reigns?.pasch?.win === winner;
   st.winner = winner;
   ids.forEach((id) => {
@@ -345,9 +395,9 @@ function auto(st: State, pid: string, rng?: Rng): ActResult {
   const why = phaseReject(st) ?? (st.players[st.turn]?.id === pid ? null : rj('any.notYourTurn'));
   if (why) return why;
   const pi = pIdx(st, pid);
-  if (P.roll === 0) {
+  if (P.roll === 0 || P.s) {
     const err = move(st, pid, pi, { type: 'paroll' }, rng);
-    if (err) return err;
+    if (err || P.s || st.phase !== 'play' || st.players[st.turn]?.id !== pid) return err;
   }
   const card = P.P[pid];
   let best: PaField | null = null;

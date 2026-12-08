@@ -54,7 +54,7 @@ import { fitHand, grabRects } from './shithead/hand';
 import { shWhyTap } from './shithead/input';
 import { setSbBlock } from './soundboard';
 import { musicSync, renderSoundBtn, setSbVolume, sfx, unlockAudio } from './sound';
-import { initStart, lastGame, leaveInvite, readName, renderResume, showStartError } from './start';
+import { askJoin, initStart, lastGame, leaveInvite, readName, renderResume, showStartError, syncCode } from './start';
 import { LS, SS } from './storage';
 import { closePick, openPick, placePick, sendToss, TOSS } from './toss';
 import { dkButton, dkTapHand, dkTapTable } from './durak/input';
@@ -618,13 +618,15 @@ function onAction(a: string, t: HTMLElement, viaCar = false): void {
       $('#modal').innerHTML = '';
       break;
     case 'play':
-      // Am Handy öffnet „Tisch aufmachen“ den Bogen mit Name, Tisch aufmachen, KI und Beitreten
+      // Am Handy öffnet „Tisch aufmachen“ den Bogen mit Name, Tisch aufmachen und KI
+      document.body.classList.remove('joining');
       document.body.classList.add('startform');
       $<HTMLInputElement>('#name').focus();
       break;
-    case 'playjoin':
-      document.body.classList.add('startform');
-      $<HTMLInputElement>('#joincode').focus();
+    case 'joinask':
+      // „Beitreten“ mit Code: erst der Code, dann fragt der Bogen nur noch den Namen
+      if (cleanCode($<HTMLInputElement>('#joincode').value).length === 5) askJoin();
+      else badCode();
       break;
     case 'bots':
       startBots();
@@ -633,7 +635,7 @@ function onAction(a: string, t: HTMLElement, viaCar = false): void {
       leaveInvite();
       break;
     case 'startclose':
-      document.body.classList.remove('startform');
+      document.body.classList.remove('startform', 'joining');
       break;
     case 'updates':
       openUpdates(() => ($('#menu').hidden = true));
@@ -901,16 +903,22 @@ function openBoard(): void {
   });
 }
 
+function badCode(): void {
+  const codeInput = $<HTMLInputElement>('#joincode');
+  shakeEl(codeInput);
+  codeInput.focus();
+  toast('Der Code hat fünf Zeichen.');
+}
+
 function startJoin(): void {
-  const n = readName();
-  if (!n) return;
+  // Den Code kann auch die Liste offener Tische eingetragen haben, ohne Eingabe im Feld
+  syncCode();
   const codeInput = $<HTMLInputElement>('#joincode');
   const c = cleanCode(codeInput.value);
-  if (c.length !== 5) {
-    shakeEl(codeInput);
-    toast('Der Code hat fünf Zeichen.');
-    return;
-  }
+  if (c.length !== 5) return badCode();
+  const n = readName();
+  // Ohne Namen fragt der Bogen danach, wie nach „Beitreten“
+  if (!n) return askJoin();
   showStartError('');
   unlockAudio();
   armBackHint(false);
@@ -1094,7 +1102,7 @@ export function initEvents(): void {
       // Wer das Menü per Tastatur schließt, landet wieder auf dem Menüknopf
       if (!$('#menu').hidden && document.activeElement?.closest('#menu')) $('#btn-menu').focus();
       $('#menu').hidden = true;
-      document.body.classList.remove('logopen', 'emoopen', 'startform');
+      document.body.classList.remove('logopen', 'emoopen', 'startform', 'joining');
       if (ceremonyOn()) skipAnnouncement();
       closePick();
       if (App.aim) {
@@ -1157,9 +1165,10 @@ export function initEvents(): void {
   const codeInput = $<HTMLInputElement>('#joincode');
   codeInput.addEventListener('input', () => {
     codeInput.value = cleanCode(codeInput.value);
+    syncCode();
   });
   codeInput.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') $('#btn-join').click();
+    if (e.key === 'Enter') $('#btn-code').click();
   });
   $('#name').addEventListener('keydown', (e) => {
     if (e.key !== 'Enter') return;

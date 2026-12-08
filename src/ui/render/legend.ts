@@ -7,6 +7,10 @@ import {
   DEFAULT_RULES,
   DK_FULL_DECK,
   DK_MAX_ATTACK,
+  PA_BONUS,
+  PA_BONUS_AT,
+  PA_EXTRA,
+  PA_FIXED,
   SH_WIN_MS,
 } from '../../game/constants';
 import type { GameKind, Rules, View } from '../../game/types';
@@ -23,7 +27,7 @@ export function legendOn(mobile: boolean): boolean {
 }
 
 function legendItems(game: GameKind, rules: Rules): LegendItem[] {
-  // AFK (2.9) gilt in allen vier Spielen, aber nur mit Zeitlimit
+  // AFK (2.9) gilt in allen Spielen, aber nur mit Zeitlimit
   const afk: LegendItem[] = rules.turnSecs
     ? [['💤', 'Dreimal Zeit um', 'Dann spielt die KI für dich, bis du „Ich bin wieder da“ tippst.']]
     : [];
@@ -41,8 +45,7 @@ function gameItems(game: GameKind, rules: Rules): LegendItem[] {
     case 'cabo':
       return legendCabo(rules);
     case 'pasch':
-      // Stufe 3 bringt die Legende mit den Feldern des Blocks
-      return [];
+      return legendPasch(rules);
     default:
       return unreachable(game);
   }
@@ -192,6 +195,29 @@ function legendCabo(rules: Rules): LegendItem[] {
     ]);
   if (R.snap && R.steal)
     it.push(['🤏', 'Fremde schnappen', 'Auch fremde Karten schnappen, dafür gibst du eine eigene ab.', 'e']);
+  return it;
+}
+
+function legendPasch(rules: Rules): LegendItem[] {
+  const R = rules.pa ?? DEFAULT_RULES.pa;
+  const it: LegendItem[] = [
+    ['6', 'Einer bis Sechser', 'Oben zählt die Summe der passenden Augen.'],
+    ['+', `Bonus ${PA_BONUS}`, `Ab ${PA_BONUS_AT} Punkten oben.`, 'e'],
+  ];
+  if (R.short) it.push(['7', 'Kurze Partie', 'Nur Einer bis Sechser und Chance.', 'e']);
+  else
+    it.push(
+      ['3×', 'Dreierpasch', 'Drei gleiche, zählt alle Augen.'],
+      ['4×', 'Viererpasch', 'Vier gleiche, zählt alle Augen.'],
+      ['FH', `Full House ${PA_FIXED.full}`, 'Drei gleiche und zwei gleiche.'],
+      ['4↗', `Kleine Straße ${PA_FIXED.small}`, 'Vier Augen in Folge.'],
+      ['5↗', `Große Straße ${PA_FIXED.large}`, 'Fünf Augen in Folge.'],
+      ['5×', `Pasch ${PA_FIXED.pasch}`, 'Fünf gleiche Augen.', 'e'],
+    );
+  it.push(['Σ', 'Chance', 'Zählt immer alle Augen.']);
+  if (!R.short && R.more)
+    it.push(['🎲', `Weitere Pasche +${PA_EXTRA}`, 'Jeder weitere Pasch gibt Punkte obendrauf und ist Joker.', 'e']);
+  it.push(['🤝', 'Stechen', 'Bei Gleichstand vorn würfeln alle Gleichen, die höchste Summe gewinnt.', 'e']);
   return it;
 }
 

@@ -196,6 +196,7 @@ export const REJECT_SAMPLES: Readonly<Record<RejectCode, RejectArgs | undefined>
   'pa.noDie': undefined,
   'pa.joker': { n: 4 },
   'pa.jokerLow': undefined,
+  'pa.stich': undefined,
   'sz.chosen': undefined,
   'sz.dealerOnly': { p: 'p1' },
   'sz.choosing': { p: 'p1' },

@@ -48,6 +48,9 @@
   display: grid;
   gap: 6px;
 }
+#modal .lbt.c3 {
+  --st-lbn: 3;
+}
 #modal .lbt.c4 {
   --st-lbn: 4;
 }

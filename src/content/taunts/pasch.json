@@ -1,0 +1,100 @@
+{
+  "screen": {
+    "paStrikeSelf": [
+      "Gestrichen. Das Feld hat eh nicht zu dir gepasst.",
+      "Null Punkte, aber mit Haltung eingetragen 😌",
+      "Die Würfel wollten heute nicht. Morgen vielleicht.",
+      "Streichen ist auch eine Strategie. Irgendwie.",
+      "Kein Treffer, kein Problem. Na gut, ein kleines.",
+      "Das Feld ist jetzt voll. Mit Luft.",
+      "Weg damit. Hat keiner gesehen 🙈",
+      "Null. Klingt rund, ist es auch."
+    ],
+    "paStrikeOther": [
+      "{name} streicht. Die Würfel haben gesprochen 😬",
+      "{name} trägt eine glatte Null ein. Mutig.",
+      "Autsch, {name} geht leer aus.",
+      "{name} opfert ein Feld. Möge es in Frieden ruhen.",
+      "Null Punkte für {name}. Kurz Beileid, dann weiter.",
+      "{name} hat gewürfelt, gehofft und gestrichen.",
+      "Die Würfel mögen {name} heute nicht besonders 😅",
+      "{name} sammelt Nullen. Jeder braucht ein Hobby."
+    ],
+    "paPaschSelf": [
+      "Fünf Gleiche! Die anderen schauen jetzt ganz genau hin 😎",
+      "Pasch! Das war pures Können. Sag das allen.",
+      "Fünf auf einen Streich. Lass dich feiern!",
+      "Pasch! Wer braucht schon Glück, wenn man Talent hat.",
+      "Die Würfel lieben dich. Nutz es aus."
+    ],
+    "paPaschOther": [
+      "{name} würfelt Pasch. Sind die Würfel gezinkt? 🧐",
+      "Fünf Gleiche bei {name}. Das ist doch nicht normal.",
+      "Pasch für {name}! Ab jetzt wird misstrauisch geguckt.",
+      "{name} hat Pasch. Jetzt bloß nicht neidisch werden.",
+      "Fünf Gleiche. {name} grinst schon wieder 😤"
+    ],
+    "paBonusSelf": [
+      "Bonus oben geknackt! 35 Punkte einfach so 💪",
+      "63 geschafft, Bonus kassiert. Ordentlich gezählt!",
+      "Oben alles im Griff. Der Bonus gehört dir.",
+      "Bonus! Fleiß zahlt sich eben doch aus."
+    ]
+  },
+  "bot": {
+    "paPasch": [
+      "PASCH! Habt ihr das gesehen? 🎲",
+      "Fünf Gleiche. Ich bin einfach so.",
+      "Das war kein Glück, das war Training.",
+      "Pasch! Ich glaube, ich werde gerade sehr gut.",
+      "Die Würfel und ich, wir verstehen uns.",
+      "Fünf auf einen Streich 😎"
+    ],
+    "paEnvy": [
+      "Pasch? Ich will die Würfel sehen 🧐",
+      "Fünf Gleiche. Das prüfen wir nachher.",
+      "Okay, das war gut. Nicht dass ich neidisch wäre.",
+      "Wie machst du das? Erzähl mir nichts von Glück.",
+      "Das schreibe ich mir auf. Für später.",
+      "Schön für dich. Wirklich. Ein bisschen."
+    ],
+    "paStrike": [
+      "Streichen gehört dazu. Sagt man so.",
+      "Null Punkte, voller Plan. Glaubt mir.",
+      "Das Feld hab ich absichtlich frei gehalten. Für nichts.",
+      "Die Würfel und ich reden gerade nicht miteinander.",
+      "Gestrichen. Wir reden nicht drüber.",
+      "Das war taktisch. Sehr taktisch."
+    ],
+    "mockPaStrike": [
+      "Eine Null! Steht dir gut 😂",
+      "Gestrichen? Ich hätte da was anderes gewürfelt.",
+      "Das Feld wird dich vermissen.",
+      "Null Punkte, aber schön gewürfelt.",
+      "Kopf hoch, Nullen sind auch Zahlen.",
+      "Hab ich gesehen. Sag ich aber niemandem 🤭"
+    ],
+    "paStichWin": [
+      "Stechen gewonnen! Nerven wie Drahtseile.",
+      "Unter Druck würfle ich am besten 😎",
+      "Gleichstand? Nicht mit mir.",
+      "Das Stechen gehört mir. Die Krone auch.",
+      "Knapp ist auch gewonnen 👑"
+    ],
+    "paStichLost": [
+      "So knapp! Ich verlange eine Revanche.",
+      "Gleich viele Punkte und trotzdem verloren. Gemein.",
+      "Das Stechen war gegen mich. Die Würfel auch.",
+      "Platz zwei mit gleich vielen Punkten. Moralischer Sieger.",
+      "Ich hab die Würfel nicht richtig angepustet."
+    ],
+    "paWin": [
+      "Die Krone steht mir, oder? 👑",
+      "Würfelkönig. Ihr dürft applaudieren.",
+      "Gewonnen! Und das ganz ohne Schummeln. Fast.",
+      "Der Block ist voll und ich ganz oben.",
+      "Danke fürs Mitwürfeln. Ich nehm die Krone mit.",
+      "Wer mich stürzen will, darf es gern versuchen 😏"
+    ]
+  }
+}

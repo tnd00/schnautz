@@ -7,6 +7,7 @@
  * Bewusst schmal: nur, was es schon gibt. Wer mehr braucht, ergänzt hier einen Befehl, statt am Kern vorbei zu greifen.
  */
 import type { Action, GameKind, View } from '../game/types';
+import { dirAllowed, listTables, type OpenRow } from '../net/directory';
 import { doAct } from '../net/dispatch';
 import { guestStart } from '../net/guest';
 import { hostNew, hostNewVsBots } from '../net/host';
@@ -51,3 +52,14 @@ export const frameState = (): FrameState => ({
   net: App.net,
   view: App.view,
 });
+
+export type { OpenRow };
+
+/**
+ * Offene Tische aus dem Verzeichnis, für die Vorschau auf der Startseite (src/frame/preview.ts). Fehler heißen leere
+ * Liste. Gefiltert wird im Rahmen (visibleTables), denn Blockieren ist Sache des Geräts.
+ */
+export const openTables = (): Promise<OpenRow[]> => listTables();
+
+/** Darf dieses Gerät das Verzeichnis fragen? Live-Seite und App, lokal nur mit `schnautz:dirtest` */
+export const openTablesAllowed = (): boolean => dirAllowed();

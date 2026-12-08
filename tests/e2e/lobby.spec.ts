@@ -1,7 +1,8 @@
 /*
  * Lobby: Wer offline sitzt, bekommt beim Gastgeber dasselbe × wie eine KI und wird ohne Sperre entfernt. Rauswerfen
  * (2.11.1) gilt für alle, die online sind, und sperrt Name und Schlüssel an diesem Tisch. Und mit „Bewegung reduzieren“ rückt die
- * Handy-Lobby nach Reiterwechsel und Größenwechsel richtig zusammen.
+ * Handy-Lobby nach Reiterwechsel und Größenwechsel richtig zusammen. Mit einem Würfelspiel im Angebot (Hub 2.17) hat die
+ * Spielwahl Reiter „Karten | Würfel“, beim Umschalten springt nichts.
  */
 import { expect, test, type Page } from '@playwright/test';
 import {
@@ -114,6 +115,55 @@ test('Bewegung reduzieren: Handy-Lobby passt nach Reiterwechsel und Größenwech
     await lobbyTab(host, 'game');
     expect(await paneTrouble(host), `game bei ${size.width}x${size.height}`).toEqual([]);
   }
+  expect(errors.list).toEqual([]);
+});
+
+test('Spielwahl mit Reitern Karten und Würfel: springt nicht, folgt dem gewählten Spiel, ohne Würfel keine Reiter', async ({
+  browser,
+}) => {
+  const errors = new Errors();
+  const phone = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
+  const hctx = await browser.newContext(phone);
+  await hctx.addInitScript(() => localStorage.setItem('schnautz:allgames', 'true'));
+  const host = errors.watch(await hctx.newPage(), 'host');
+  const code = await hostTable(host, 'Tahna');
+  await lobbyTab(host, 'game');
+  const tab = (p: Page, c: string) => p.locator(`#rules-form .lcats [data-cat=${c}]`);
+  await expect(tab(host, 'karten')).toHaveAttribute('aria-selected', 'true');
+  // Höhe, Lage und Stufe der Spielwahl bleiben beim Umschalten gleich
+  const shape = () =>
+    host.evaluate(() => {
+      const g = document.querySelector<HTMLElement>('#rules-form .lgames:not([data-off])')!;
+      const r = g.getBoundingClientRect();
+      return `${g.dataset.cat} ${Math.round(r.top)} ${Math.round(r.height)} ${document.querySelector('#lpane-game')!.className}`;
+    });
+  const before = await shape();
+  await tab(host, 'wuerfel').click();
+  expect(await shape()).toBe(before.replace('karten', 'wuerfel'));
+  expect(await paneTrouble(host)).toEqual([]);
+  await host.click('[data-act=game][data-g=pasch]');
+  await expect.poll(async () => (await view(host))?.game).toBe('pasch');
+
+  // Nach dem Blättern und erneuten Öffnen steht der Reiter wieder beim gewählten Spiel
+  await tab(host, 'karten').click();
+  await lobbyTab(host, 'table');
+  await lobbyTab(host, 'game');
+  await expect(tab(host, 'wuerfel')).toHaveAttribute('aria-selected', 'true');
+
+  // Ein Gast ohne Dev-Schalter sieht Pasch als Wahl des Gastgebers, der Reiter steht auf Würfel
+  const guest = errors.watch(await (await browser.newContext(phone)).newPage(), 'guest');
+  await joinTable(guest, code, 'Lena');
+  await expect.poll(async () => (await view(guest))?.game).toBe('pasch');
+  await lobbyTab(guest, 'game');
+  await expect(tab(guest, 'wuerfel')).toHaveAttribute('aria-selected', 'true');
+  await expect(guest.locator('#rules-form .lgc.g-pasch')).toBeVisible();
+
+  // Wählt der Gastgeber ein Kartenspiel, gibt es beim Gast keine Würfel mehr im Angebot und keine Reiter
+  await tab(host, 'karten').click();
+  await host.click('[data-act=game][data-g=durak]');
+  await expect.poll(async () => (await view(guest))?.game).toBe('durak');
+  await expect(guest.locator('#rules-form .lcats')).toHaveCount(0);
+  await expect(guest.locator('#rules-form .lgc')).toHaveCount(4);
   expect(errors.list).toEqual([]);
 });
 

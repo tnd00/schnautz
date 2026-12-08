@@ -6,7 +6,7 @@ import { reignOf } from '../../src/game/games';
 import { registerLogic } from '../../src/game/lazy-games';
 import { paExtra, paLogic, paOpen, paScore, paTotal, paUpper, paWhyNot } from '../../src/game/pasch';
 import { addPlayer, newState } from '../../src/game/state';
-import type { LogEntry, PaCard, PaField, PaRules, PaState, State } from '../../src/game/types';
+import type { LogEntry, PaCard, PaFling, PaField, PaRules, PaState, State } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
 import { codeOf, rngF } from './helpers';
 
@@ -271,31 +271,80 @@ describe('Pasch: ganze Partie', () => {
     expect(Object.keys(pa(st).P[st.players[0].id]).sort()).toEqual([...PA_SHORT].sort());
   });
 
-  it('Gleichstand vorn: Stechen vor paend, Verlierer des Stechens wird Zweiter', () => {
+  it('Gleichstand vorn: die Gleichen würfeln selbst, pastich vor paend, Verlierer wird Zweiter', () => {
     const st = table(3);
     const full = Object.fromEntries(PA_FIELDS.map((f) => [f, 0])) as PaCard;
     st.players.forEach((p) => (pa(st).P[p.id] = { ...full }));
     const last = st.players[2].id;
     delete pa(st).P[last].chance;
     st.turn = 2;
-    pa(st).P[st.players[0].id].chance = 10;
-    pa(st).P[st.players[1].id].chance = 10;
+    const [a, b] = [st.players[0].id, st.players[1].id];
+    pa(st).P[a].chance = 10;
+    pa(st).P[b].chance = 10;
     rolled(st, [1, 1, 1, 1, 2]);
     const before = st.log.length;
-    expect(act(st, last, { type: 'pascore', f: 'chance' }, rngF(7))).toBeNull();
+    expect(act(st, last, { type: 'pascore', f: 'chance' })).toBeNull();
+    // Noch nicht vorbei: a sticht zuerst, nur würfeln ist erlaubt
+    expect(st.phase).toBe('play');
+    expect(pa(st).s?.ids).toEqual([a, b]);
+    expect(st.players[st.turn].id).toBe(a);
+    expect(act(st, a, { type: 'pascore', f: 'n1' })).toEqual(expect.objectContaining({ e: 'pa.stich' }));
+    expect(act(st, a, { type: 'pahold', i: 0 })).toEqual(expect.objectContaining({ e: 'pa.stich' }));
+    expect(act(st, b, { type: 'paroll' })).toEqual(expect.objectContaining({ e: 'any.notYourTurn' }));
+    const rng = rngF(3);
+    for (let guard = 0; st.phase === 'play' && guard < 50; guard++)
+      expect(act(st, st.players[st.turn].id, { type: 'paroll', fl: { a: 12.4, v: 300 } }, rng)).toBeNull();
     expect(st.phase).toBe('over');
-    const ks = st.log.slice(before).map((e) => e.k);
-    expect(ks).toContain('pastich');
+    const fresh = st.log.slice(before);
+    const ks = fresh.map((e) => e.k);
     expect(ks.lastIndexOf('pastich')).toBeLessThan(ks.indexOf('paend'));
-    const tie = [st.players[0].id, st.players[1].id];
-    const last2 = st.log.filter((e) => e.k === 'pastich').at(-1) as Extract<LogEntry, { k: 'pastich' }>;
-    const sum = (id: string): number => last2.d[id].reduce((a, b) => a + b, 0);
-    const w = Object.keys(last2.d).reduce((a, b) => (sum(b) > sum(a) ? b : a));
+    const rolls = fresh.filter((e) => e.k === 'paroll') as Extract<LogEntry, { k: 'paroll' }>[];
+    expect(rolls.every((e) => e.s && e.fl?.a === 12 && e.fl.v === 100)).toBe(true);
+    const last2 = fresh.filter((e) => e.k === 'pastich').at(-1) as Extract<LogEntry, { k: 'pastich' }>;
+    const sum = (id: string): number => last2.d[id].reduce((x, y) => x + y, 0);
+    const w = Object.keys(last2.d).reduce((x, y) => (sum(y) > sum(x) ? y : x));
     expect(st.winner).toBe(w);
-    expect(tie).toContain(w);
-    expect(st.players.map((p) => p.place).sort()).toEqual([1, 2, 3]);
     expect(st.players.find((p) => p.id === w)!.place).toBe(1);
+    expect(st.players.find((p) => p.id === (w === a ? b : a))!.place).toBe(2);
     expect(st.players[2].place).toBe(3);
+  });
+
+  it('Stechen per Ersatzzug (Uhr, KI) läuft bis zum Ende', () => {
+    const st = table(2);
+    const full = Object.fromEntries(PA_FIELDS.map((f) => [f, 0])) as PaCard;
+    st.players.forEach((p) => (pa(st).P[p.id] = { ...full }));
+    const [a, b] = [st.players[0].id, st.players[1].id];
+    delete pa(st).P[b].chance;
+    pa(st).P[a].chance = 6;
+    st.turn = 1;
+    rolled(st, [1, 1, 1, 1, 2]);
+    expect(act(st, b, { type: 'pascore', f: 'chance' })).toBeNull();
+    expect(pa(st).s).toBeTruthy();
+    const rng = rngF(9);
+    for (let guard = 0; st.phase === 'play' && guard < 50; guard++)
+      expect(paLogic.auto(st, st.players[st.turn].id, rng)).toBeNull();
+    expect(st.phase).toBe('over');
+    expect([a, b]).toContain(st.winner);
+  });
+
+  it('Schütteln: einmal je Wurf hörbar, Wurf mit Geste trägt Richtung und Schwung begrenzt', () => {
+    const st = table(2);
+    const me = st.players[st.turn].id;
+    const other = st.players[(st.turn + 1) % 2].id;
+    expect(act(st, other, { type: 'pashake' })).toEqual(expect.objectContaining({ e: 'any.notYourTurn' }));
+    const n0 = st.log.length;
+    expect(act(st, me, { type: 'pashake' })).toBeNull();
+    expect(act(st, me, { type: 'pashake' })).toBeNull();
+    expect(st.log.slice(n0).map((e) => e.k)).toEqual(['pashake']);
+    expect(act(st, me, { type: 'paroll', fl: { a: -999, v: -5 } }, rngF(1))).toBeNull();
+    const e = st.log.at(-1) as Extract<LogEntry, { k: 'paroll' }>;
+    expect(e.fl).toEqual({ a: -180, v: 0 });
+    expect(pa(st).shk).toBeUndefined();
+    expect(act(st, me, { type: 'pashake' })).toBeNull();
+    expect(st.log.at(-1)?.k).toBe('pashake');
+    // Unsinn als Geste zählt als Wurf ohne Geste
+    expect(act(st, me, { type: 'paroll', fl: { a: 'x' } as unknown as PaFling }, rngF(2))).toBeNull();
+    expect((st.log.at(-1) as Extract<LogEntry, { k: 'paroll' }>).fl).toBeUndefined();
   });
 
   it('Krone verteidigt: paend mit again, Revanche wertet nach Punkten', () => {

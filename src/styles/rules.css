@@ -179,6 +179,14 @@
 }
 
 @media (max-width: 640px) {
+  /* Ab fünf Spielen passen die Namen am Handy nicht mehr in eine Reihe: drei oben, der Rest darunter */
+  #modal .rtabs:has(> :nth-child(5)) {
+    flex-wrap: wrap;
+    row-gap: 14px;
+  }
+  #modal .rtabs:has(> :nth-child(5)) > .rtab {
+    flex: 1 1 28%;
+  }
   #modal .rjump {
     margin: 6px -16px 0 -20px;
     padding: 0 12px 0 16px;

@@ -1,8 +1,10 @@
 /*
- * Startbildschirm: vier Spiel-Sticker, Name, Tisch aufmachen, gegen die KI spielen oder mit Code beitreten.
- * Kommt jemand über einen Einladungslink (#CODE), wird das Formular zur Einladung an genau diesen Tisch.
+ * Startbildschirm (Hub, Variante C): Leiste der Spiele nach Kategorie, darunter drei Wege an einen Tisch: offene
+ * Tische (Vorschau lädt nach, src/frame/preview.ts), mit Freunden per Code und „Tisch aufmachen“. Name, Fortsetzen und
+ * Fehler stehen im Bogen (am PC im weißen Sticker rechts). Kommt jemand über einen Einladungslink (#CODE), wird der
+ * Bogen zur Einladung an genau diesen Tisch.
  */
-import { GAME_INFO, GAME_NAME, isGame, isNewGame } from '../game/games';
+import { GAME_INFO, GAME_NAME, isGame, isNewGame, type GameCategory } from '../game/games';
 import { offeredGames } from './app-games';
 import type { GameKind } from '../game/types';
 import { APP_VERSION } from '../content/version';
@@ -11,7 +13,7 @@ import { asSavedGuest, asSavedHost, GUEST_RESUME_MS, HOST_RESUME_MS } from '../n
 import { $, esc, num } from './dom';
 import { shakeEl, toast } from './feedback';
 import { LS } from './storage';
-import { AKA, MARK, TILT } from './gamestickers';
+import { AKA, MARK } from './gamestickers';
 import { hostLockElsewhere } from '../net/tablock';
 import { clearBackMark, peekBackMark } from './update';
 
@@ -28,23 +30,32 @@ export function showStartError(msg: string): void {
   if (msg) document.body.classList.add('startform');
 }
 
+const CATEGORY: Readonly<Record<GameCategory, string>> = { karten: 'Karten', wuerfel: 'Würfel' };
+
 /**
- * Die vier Spiele als Sticker: Zeichen, Name, weitere Namen und der freche Halbsatz, solange Platz ist.
- * „Neu“ klebt innen in der Ecke, damit nichts in den Nachbarn ragt. Antippen öffnet die Regeln dieses Spiels.
+ * Leiste der Spiele: kleine Sticker mit Zeichen, je Kategorie eine Gruppe. Namen der Kategorien nur, wenn es mehr als
+ * eine gibt, sonst sieht die Leiste aus wie zu viert. Antippen öffnet die Regeln dieses Spiels.
  */
-function gameStickers(): string {
-  return offeredGames()
-    .map((g) => {
-      const name = GAME_NAME[g];
-      const isNew = isNewGame(g, APP_VERSION);
-      const neu = isNew ? '<span class="st-tag st-r4" aria-hidden="true">Neu</span>' : '';
-      return (
-        `<li><button class="st st-lift st-game g-${g} ${TILT[g]}" data-act="rulestab" data-g="${g}" ` +
-        `aria-label="${name}${isNew ? ', neu' : ''}. ${AKA[g]}. Regeln ansehen">` +
-        `<span class="st-game-in"><span class="st-game-top"><span class="st-mark" aria-hidden="true">${MARK[g]}</span>${neu}</span>` +
-        `<span class="st-game-name">${name}</span><span class="st-game-aka">${AKA[g]}</span>` +
-        `<span class="st-game-tag">${GAME_INFO[g].tag}</span><span class="st-help" aria-hidden="true">?</span></span></button></li>`
-      );
+function gameStrip(): string {
+  const games = offeredGames();
+  const cats = [...new Set(games.map((g) => GAME_INFO[g].category))];
+  return cats
+    .map((c) => {
+      const items = games
+        .filter((g) => GAME_INFO[g].category === c)
+        .map((g) => {
+          const name = GAME_NAME[g];
+          const isNew = isNewGame(g, APP_VERSION);
+          const neu = isNew ? '<span class="st-tag st-r4" aria-hidden="true">Neu</span>' : '';
+          return (
+            `<li><button class="st st-lift st-game g-${g}" data-act="rulestab" data-g="${g}" title="${name}" ` +
+            `aria-label="${name}${isNew ? ', neu' : ''}. ${AKA[g]}. Regeln ansehen">` +
+            `<span class="st-mark" aria-hidden="true">${MARK[g]}</span>${neu}</button></li>`
+          );
+        })
+        .join('');
+      const label = cats.length > 1 ? `<span class="st-cat-l" aria-hidden="true">${CATEGORY[c]}</span>` : '';
+      return `<div class="st-cat" role="group" aria-label="${CATEGORY[c]}">${label}<ul>${items}</ul></div>`;
     })
     .join('');
 }
@@ -128,18 +139,35 @@ function setInvite(code: string): void {
   document.body.classList.toggle('invited', !!code);
   $('#invite').hidden = !code;
   $('#invite-code').textContent = code;
-  // Derselbe Knopf tritt bei: in der Einladung als Hauptaktion, sonst neben dem Code-Feld
-  $('#btn-join').textContent = code ? 'An den Tisch' : 'Beitreten';
   // Am Handy öffnet der große Knopf den Bogen, in der Einladung also die Einladung
-  $('.playbtn').textContent = code ? 'An den Tisch' : 'Tisch aufmachen';
+  $('.wg-host-t').textContent = code ? 'An den Tisch' : 'Tisch aufmachen';
   if (code) $<HTMLInputElement>('#joincode').value = code;
+  syncCode();
+}
+
+/**
+ * Der Knopf zum Beitreten steht im Bogen: in der Einladung und nach „Beitreten“ als Hauptaktion, sonst nur, solange
+ * oben ein ganzer Code steht. Er nennt den Tisch, außer in der Einladung, die ihn schon groß zeigt.
+ */
+export function syncCode(): void {
+  const code = cleanCode($<HTMLInputElement>('#joincode').value);
+  const full = code.length === 5;
+  document.body.classList.toggle('hascode', full);
+  if (!full) document.body.classList.remove('joining');
+  $('#btn-join').textContent = inviteCode || !full ? 'An den Tisch' : `An Tisch ${code}`;
+}
+
+/** „Beitreten“ mit Code: Der Bogen fragt nur noch nach dem Namen. */
+export function askJoin(): void {
+  document.body.classList.add('startform', 'joining');
+  $('#name').focus();
 }
 
 /** „Lieber eigenen Tisch aufmachen“: Einladung verwerfen, das normale Formular bleibt offen. */
 export function leaveInvite(): void {
   history.replaceState(null, '', location.pathname + location.search);
-  setInvite('');
   $<HTMLInputElement>('#joincode').value = '';
+  setInvite('');
   showStartError('');
   renderResume();
   $('#name').focus();
@@ -184,6 +212,9 @@ function resumingElsewhere(code: string): boolean {
   return !!saved && saved.code !== code;
 }
 
+/** Stück für die Vorschau offener Tische, einmal geladen */
+let preview: Promise<void> | undefined;
+
 export function initStart(): void {
   // Was schon getippt ist (schnell beim Laden oder vor einem neuen Einladungslink), bleibt stehen
   const nm = $<HTMLInputElement>('#name');
@@ -195,9 +226,15 @@ export function initStart(): void {
   }
   setInvite(code.length === 5 ? code : '');
   if (code) $<HTMLInputElement>('#joincode').value = code;
+  syncCode();
   if (location.protocol === 'file:') $('#filenote').hidden = false;
-  $('#st-games').innerHTML = gameStickers();
+  $('#st-games').innerHTML = gameStrip();
   renderResume();
   // Einladungslink oder ein Tisch zum Fortsetzen: Das Formular gleich öffnen, darum geht es ja
   document.body.classList.toggle('startform', !!code || !$('#resume').hidden);
+  // Vorschau offener Tische als eigenes Stück, bis dahin steht nur die Überschrift
+  preview ??= import('../frame/preview').then(
+    (m) => m.initPreview(),
+    () => {},
+  );
 }

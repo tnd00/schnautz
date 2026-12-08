@@ -40,9 +40,10 @@ import { prefs } from './prefs';
 import { musicSync, sfx } from './sound';
 import { taunt } from './taunts';
 
-type EndEntry = Extract<LogEntry, { k: 'shend' | 'dkend' | 'cbend' | 'szend' }>;
+type EndEntry = Extract<LogEntry, { k: 'shend' | 'dkend' | 'cbend' | 'szend' | 'paend' }>;
 
-const isEnd = (e: LogEntry): e is EndEntry => e.k === 'shend' || e.k === 'dkend' || e.k === 'cbend' || e.k === 'szend';
+const isEnd = (e: LogEntry): e is EndEntry =>
+  e.k === 'shend' || e.k === 'dkend' || e.k === 'cbend' || e.k === 'szend' || e.k === 'paend';
 
 export const ZER = {
   /** Enthüllung läuft */
@@ -335,8 +336,8 @@ function message(v: View, e: EndEntry, look: Stage): { title: string; sub: strin
   // Durak mit Krawatte oder Schulterklappen (Punkt 14), der Zähler bleibt beim Durak
   const what = e.k === 'dkend' && e.six ? ZER_TEXT.six(e.six) : look.what;
   const crown = look.kind === 'crown';
-  // Verteidigt der Cabo-König die Krone, gibt es dafür einen eigenen Spruch
-  const stays = e.k === 'cbend' && !!e.again && !mine ? look.taunts.stays : undefined;
+  // Verteidigt der Cabo-König die Krone, gibt es dafür einen eigenen Spruch (Pasch nur, wenn es einen Topf gibt)
+  const stays = (e.k === 'cbend' || e.k === 'paend') && !!e.again && !mine ? look.taunts.stays : undefined;
   const t = mine ? taunt(look.taunts.self, null, e.n) : taunt(stays ?? look.taunts.other, { name }, e.n);
   const cnt = look.count(v, pid);
   // Ab dem zweiten Titel an diesem Tisch der Wiederholungsspruch, er nennt die Zahl selbst (Punkt 16). Er redet in
@@ -353,13 +354,13 @@ function message(v: View, e: EndEntry, look: Stage): { title: string; sub: strin
   sub += `<span class="zer-hint">${skipHint()}</span>`;
   const cls = crown ? 'g' : 'r';
   const title =
-    e.k === 'szend'
+    e.k === 'szend' || e.k === 'paend'
       ? ZER_TEXT.won(mine ? '' : esc(name))
       : `${mine ? 'Du bist' : `${esc(name)} ist`} ${crown ? '' : 'der '}<span class="${cls}">${what}!</span>`;
   return { title, sub, say: sentences(plain(title), ...said) };
 }
 
-/** Startet die Zeremonie zum Eintrag shend, dkend, cbend oder szend. Die Enthüllung beginnt, wenn die Meldung dran ist. */
+/** Startet die Zeremonie zum Eintrag shend, dkend, cbend, szend oder paend. Die Enthüllung beginnt, wenn die Meldung dran ist. */
 export function shitheadCeremony(v: View, e: EndEntry): void {
   const pid = e.p;
   if (!pid) return;
