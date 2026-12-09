@@ -23,7 +23,8 @@ export const CHANGELOG: readonly Release[] = [
           'Dein Block zeigt wählbare Felder gefüllt mit den möglichen Punkten, dazu je Feld den Höchstwert. Tippst du auf jemanden am Tisch, liegt sein Block dort, wo sonst deiner liegt.',
           'Zu Beginn wird angewürfelt, die höchste Summe fängt an. Bei Gleichstand am Ende wird gestochen, alle Gleichen würfeln selbst.',
           'Ein Pasch kommt mit Konfetti und eigenem Jingle, wer streicht oder nichts Gescheites würfelt, bekommt Spott. Pasch hat eigene Tischmusik und einen eigenen Sieger-Jingle.',
-          'Eintragen klingt nach Bleistift, eine Null wird durchgestrichen, der Becher wandert zur nächsten Person und ab und zu fällt ein Würfel vom Tisch.',
+          'Eingetragen wird in Handschrift und klingt nach Bleistift, eine Null wird durchgestrichen. Der Becher wandert zur nächsten Person und ab und zu fällt ein Würfel vom Tisch.',
+          'Mit der Hausregel „Mit Ansage“ sagst du nach dem ersten Wurf dein Feld an, alle am Tisch sehen es an deinem Platz.',
           'In den Einstellungen gibt es Hausregeln wie Joker-Pflicht, Mit Ansage, Von oben nach unten und Weitere Pasche 100. „Würfel fällt vom Tisch“ lässt sich ausschalten.',
           'Die Uhr läuft pro Wurf, nach dem dritten Wurf gibt es anderthalbmal so viel Zeit zum Eintragen.',
         ],
@@ -42,6 +43,7 @@ export const CHANGELOG: readonly Release[] = [
         h: 'Besser',
         items: [
           'Die Reaktionen im Ergebnisblatt stehen am Handy wieder mittig, in allen Spielen.',
+          'Sprüche brechen nicht mehr mit einem einzelnen Zeichen allein in die zweite Zeile um, in allen Spielen.',
           'Im Regelfenster stehen die Spiele am Handy in zwei Reihen, so passt jeder Name ganz.',
         ],
       },
