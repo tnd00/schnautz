@@ -13,6 +13,7 @@ import { asSavedGuest, asSavedHost, GUEST_RESUME_MS, HOST_RESUME_MS } from '../n
 import { $, esc, num } from './dom';
 import { shakeEl, toast } from './feedback';
 import { LS } from './storage';
+import { watch } from './app';
 import { AKA, MARK } from './gamestickers';
 import { hostLockElsewhere } from '../net/tablock';
 import { clearBackMark, peekBackMark } from './update';
@@ -26,6 +27,7 @@ export function showStartError(msg: string): void {
   e.hidden = !msg;
   // Wer mit Meldung auf der Startseite landet (verdrängt, Tisch zu, Fehler), geht nach dem Neuladen nicht zurück
   if (msg) clearBackMark();
+  if (msg) watch.err?.(msg);
   // Eine Fehlermeldung steht im Formular, also muss es am Handy offen sein
   if (msg) document.body.classList.add('startform');
 }
@@ -115,13 +117,19 @@ export function renderResume(): void {
   if (hs && box.querySelector('.resume-host')) markHostElsewhere(hs.code);
 }
 
+/** Hinweis beim Aufmachen oder Beitreten, die App bekommt ihn als Fehler mit */
+export function startToast(msg: string): void {
+  toast(msg);
+  watch.err?.(msg);
+}
+
 export function readName(): string | null {
   const inp = $<HTMLInputElement>('#name');
   const n = cleanName(inp.value);
   if (!n) {
     inp.focus();
     shakeEl(inp);
-    toast('Sag kurz, wie du heißt.');
+    startToast('Sag kurz, wie du heißt.');
     return null;
   }
   LS.set('name', n);

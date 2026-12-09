@@ -54,7 +54,17 @@ import { fitHand, grabRects } from './shithead/hand';
 import { shWhyTap } from './shithead/input';
 import { setSbBlock } from './soundboard';
 import { musicSync, renderSoundBtn, setSbVolume, sfx, unlockAudio } from './sound';
-import { askJoin, initStart, lastGame, leaveInvite, readName, renderResume, showStartError, syncCode } from './start';
+import {
+  askJoin,
+  initStart,
+  lastGame,
+  leaveInvite,
+  readName,
+  renderResume,
+  showStartError,
+  startToast,
+  syncCode,
+} from './start';
 import { LS, SS } from './storage';
 import { closePick, openPick, placePick, sendToss, TOSS } from './toss';
 import { dkButton, dkTapHand, dkTapTable } from './durak/input';
@@ -887,7 +897,7 @@ async function openTable(go: (name: string) => void): Promise<void> {
   } else start();
 }
 
-function startHost(): void {
+export function startHost(): void {
   void openTable(hostNew);
 }
 
@@ -907,10 +917,10 @@ function badCode(): void {
   const codeInput = $<HTMLInputElement>('#joincode');
   shakeEl(codeInput);
   codeInput.focus();
-  toast('Der Code hat fünf Zeichen.');
+  startToast('Der Code hat fünf Zeichen.');
 }
 
-function startJoin(): void {
+export function startJoin(): void {
   // Den Code kann auch die Liste offener Tische eingetragen haben, ohne Eingabe im Feld
   syncCode();
   const codeInput = $<HTMLInputElement>('#joincode');

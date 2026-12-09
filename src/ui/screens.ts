@@ -1,6 +1,6 @@
 /* Bildschirme umschalten, Verbindungsanzeige, Einladungslink. */
 import { G } from '../net/guest';
-import { App, type NetState } from './app';
+import { App, watch, type NetState } from './app';
 import { $, $opt } from './dom';
 import { toast } from './feedback';
 import { dealerId, myMoveNow } from './helpers';
@@ -18,7 +18,12 @@ export type Screen = 'start' | 'wait' | 'lobby' | 'game';
 
 let wake: typeof import('./wake') | undefined;
 
+/** Der Bildschirm, den showScreen zuletzt gezeigt hat */
+export let screenNow: Screen = 'start';
+
 export function showScreen(name: Screen): void {
+  screenNow = name;
+  watch.fn?.();
   // Bildschirm bleibt an: beim Gastgeber ab der Lobby, sonst während der Partie (src/ui/wake.ts lädt nach)
   const awake = name === 'game' || (name === 'lobby' && App.role === 'host');
   if ('wakeLock' in navigator && (awake || wake))
@@ -82,6 +87,7 @@ export function labelNet(): void {
 export function setNet(s: NetState): void {
   if (App.net !== s) dlog('net', `Netz ${s}`);
   App.net = s;
+  watch.fn?.();
   $('#netdot').className = `dot ${s}`;
   $('#nettext').textContent = s === 'online' ? 'verbunden' : s === 'off' ? 'getrennt' : 'verbinde…';
   labelNet();

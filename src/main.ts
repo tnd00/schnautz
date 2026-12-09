@@ -16,6 +16,7 @@ import { peerLoading } from './net/peerlib';
 import { gameLoading } from './ui/game-ui';
 import { loadIce } from './net/ice';
 import { cleanCode } from './net/ids';
+import { isApp } from './ui/native';
 import { App } from './ui/app';
 import { applyView } from './ui/apply';
 import { $ } from './ui/dom';
@@ -90,8 +91,13 @@ void cssReady().then(() => {
   initUpdateCheck();
   // Nach dem Neuladen am Tisch (auch wegen einer neuen Version) ohne Tippen zurück
   const back = takeBackMark();
-  if (back) void resumeBack(back).finally(bootStart);
-  else bootStart();
+  const booted = () => {
+    bootStart();
+    // Die Swift-Hülle steuert über die Brücke, sobald der erste Bildschirm feststeht (src/native/bridge.ts)
+    if (isApp()) void import('./native/bridge').then((b) => b.initBridge());
+  };
+  if (back) void resumeBack(back).finally(booted);
+  else booted();
   if (cleanCode(location.hash.slice(1)) && LS.get('name', '')) $('#btn-join').focus();
   // Ein zweiter Einladungslink im offenen Tab ändert nur den Hash, die Startseite übernimmt den neuen Code
   addEventListener('hashchange', () => !$('#scr-start').hidden && initStart());
