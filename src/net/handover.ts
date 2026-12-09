@@ -210,7 +210,7 @@ function failed(o: Out): void {
     delete o.keys[o.me];
     if (e) st.log.splice(st.log.indexOf(e), 1);
     st.host = o.me;
-    Object.assign(H, { st, peer: o.peer, conns: o.conns, keys: o.keys, live: true });
+    Object.assign(H, { st, peer: o.peer, conns: o.conns, keys: o.keys, live: true, leaving: false });
     hostCommit();
     hostNote(SEAT.handFailed(st.players[pIdx(st, o.to)]?.name ?? ''));
     return;

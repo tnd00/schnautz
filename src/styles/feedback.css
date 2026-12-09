@@ -245,6 +245,17 @@ body.inlobby #fly > :not(.bubble, .emo, .tossfly, .hitflash, .hitbig, .hitdrop) 
 .bubble.onseat::after {
   display: none;
 }
+/* Wer redet: Die Blase verdeckt den Namen auf dem Platz, deshalb steht er klein obenauf */
+.bubble .bwho {
+  display: block;
+  margin-bottom: 1px;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+  color: color-mix(in srgb, var(--tb-bubble-text) 62%, transparent);
+  overflow-wrap: anywhere;
+}
 @keyframes bubSeat {
   from {
     opacity: 0;

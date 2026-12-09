@@ -29,6 +29,7 @@ export const CHANGELOG: readonly Release[] = [
           'In der Lobby kannst du schon chatten. An offenen Tischen gehen wie am Tisch nur Kurzsprüche.',
           'Gäste stimmen per Tipp auf eine Spielkarte ab, was als Nächstes gespielt wird. Welches Spiel es wird, entscheidet weiter der Gastgeber.',
           'Reaktionen und Würfe gehen jetzt auch in der Lobby. Tipp auf einen Platz.',
+          'Lange Namen stehen in der Lobby ganz da, auch mit acht Plätzen. Chatblasen zeigen, wer gerade redet.',
         ],
       },
       {
@@ -37,6 +38,7 @@ export const CHANGELOG: readonly Release[] = [
           'Cabo heißt jetzt Spicker und ruft „Spick!“. Regeln, Punkte und deine Bilanz bleiben, wie sie sind.',
           'Schüttelst du bei Pasch dein Handy, wackelt der Becher sichtbar und klappert. Die Frage nach den Bewegungsdaten kommt schon beim ersten Tipp in der Lobby.',
           'In den Regeln springt ein Tipp auf eine Sonderregel direkt zu dem Abschnitt, der sie erklärt.',
+          'Wechselt bei Durak der Verteidiger, gleiten die Plätze sauber weiter und keiner springt mehr über seinen Nachbarn.',
         ],
       },
     ],

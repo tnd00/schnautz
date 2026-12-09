@@ -13,7 +13,7 @@ import { unreachable } from '../game/games';
 import { fastForward } from '../net/bots';
 import { doAct } from '../net/dispatch';
 import { guestLeave, guestStart, guestStop, guestWake } from '../net/guest';
-import { hostCancel, hostClose, hostNew, hostNewVsBots, hostResume, sendHostClaim } from '../net/host';
+import { hostCancel, hostClose, hostLeaving, hostNew, hostNewVsBots, hostResume, sendHostClaim } from '../net/host';
 import { cleanCode, genId } from '../net/ids';
 import { asSavedGuest, asSavedHost, GUEST_RESUME_MS, HOST_RESUME_MS, type SavedHost } from '../net/protocol';
 import {
@@ -276,6 +276,7 @@ export function leaveTable(): void {
       leaveDone();
       return;
     }
+    hostLeaving();
     void import('../net/handover').then(
       (m) => (m.hostLeave(), leaveDone()),
       () => (hostClose(), leaveDone()),

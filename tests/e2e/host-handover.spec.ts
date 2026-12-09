@@ -28,11 +28,15 @@ const toasts = (p: Page) => p.evaluate(() => (window as unknown as { __toasts?: 
 /** Menschen, die beim Gastgeber `p` gerade verbunden sind */
 const online = async (p: Page) => (await hostState(p))?.players.filter((x) => !x.bot && x.online).length ?? 0;
 
-/** Lena macht auf, Mia und danach Tom setzen sich dazu (Mia ist also länger da). */
-async function three(browser: Browser, query = '') {
+/**
+ * Lena macht auf, Mia und danach Tom setzen sich dazu (Mia ist also länger da). `hold`: handover.ts kommt bei Lena nie
+ * an, so bleibt das Verlassen in der Lücke vor dem Nachladen stehen.
+ */
+async function three(browser: Browser, query = '', hold = false) {
   const errors = new Errors();
   const ctx = await desktop(browser);
   const host = errors.watch(await ctx.newPage(), 'lena');
+  if (hold) await host.route('**/handover-*.js', () => undefined);
   const mia = errors.watch(await (await desktop(browser)).newPage(), 'mia');
   const tom = errors.watch(await (await desktop(browser)).newPage(), 'tom');
   const code = await hostTable(host, 'Lena');
@@ -58,6 +62,31 @@ test('Verlassen in der Lobby: wer am längsten da ist, übernimmt, niemand flieg
   expect(await host.evaluate(() => localStorage.getItem('schnautz:host'))).toBeNull();
   await expect(host.locator('[data-act=resumehost]')).toHaveCount(0);
   expect(errors.list).toEqual([]);
+});
+
+test('Verlassen mit Nachfolger und sofort neu laden: nie zurück als Gastgeber, Mia übernimmt', async ({ browser }) => {
+  test.setTimeout(2 * 60_000);
+  const { errors, host, mia, tom } = await three(browser, '&hostlost=3000', true);
+  const miaId = await myId(mia);
+  await host.click('#btn-menu');
+  await host.click('#menu-leave');
+  // Bestätigen und im selben Zug neu laden, bevor handover.ts da ist
+  await host
+    .evaluate(() => {
+      document.querySelector<HTMLElement>('#cfm-ok')!.click();
+      location.reload();
+    })
+    .catch(() => undefined);
+  await host.waitForLoadState('load');
+  await expect(host.locator('#scr-start')).toBeVisible();
+  await host.waitForTimeout(1500);
+  expect(await role(host)).not.toBe('host');
+  expect(await host.evaluate(() => localStorage.getItem('schnautz:host'))).toBeNull();
+  await expect(host.locator('[data-act=resumehost]')).toHaveCount(0);
+  await expect.poll(() => role(mia), { timeout: 60_000 }).toBe('host');
+  await expect.poll(async () => (await view(tom))?.host, { timeout: 60_000 }).toBe(miaId);
+  expect(await role(host)).not.toBe('host');
+  expect(errors.list.filter((e) => !e.startsWith('[lena]'))).toEqual([]);
 });
 
 test('Von Hand weitergeben mitten in der Partie: es geht ohne Unterbrechung weiter', async ({ browser }) => {

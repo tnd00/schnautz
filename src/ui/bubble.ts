@@ -31,9 +31,10 @@ export function chatBubble(pid: string | undefined, text: string): void {
     b.style.width = `${b.offsetWidth + 1}px`;
   };
   fix();
-  say(SAY_TEXT.chat(App.view?.players.find((p) => p.id === pid)?.name ?? '', text), 'info');
+  const name = App.view?.players.find((p) => p.id === pid)?.name ?? '';
+  say(SAY_TEXT.chat(name, text), 'info');
   if (el.classList.contains('lseat')) {
-    onSeat(el, b);
+    onSeat(el, b, name);
     return fadeLater(b);
   }
   const below = el.classList.contains('opp');
@@ -92,12 +93,16 @@ function fadeLater(b: HTMLElement): void {
 /**
  * Lobby (W28): Die Blase liegt auf dem Platz-Sticker der Person, die redet. Darüber säße sie auf dem Nachbarn, der
  * Platzzahl oder dem Kopf. Mindestens 160 px breit, damit lange Sätze flach bleiben, und innerhalb der Plätze über
- * der Chatzeile.
+ * der Chatzeile. Sie verdeckt den Namen auf dem Platz, deshalb steht er klein in ihrer ersten Zeile.
  */
-function onSeat(el: HTMLElement, b: HTMLElement): void {
+function onSeat(el: HTMLElement, b: HTMLElement, name: string): void {
   const r = el.getBoundingClientRect();
   const box = (el.parentElement ?? el).getBoundingClientRect();
   b.classList.add('onseat');
+  const who = document.createElement('b');
+  who.className = 'bwho';
+  who.textContent = name;
+  b.prepend(who);
   const w = Math.min(Math.max(r.width, 160), box.width, 240);
   b.style.maxWidth = 'none';
   b.style.width = `${Math.round(w)}px`;

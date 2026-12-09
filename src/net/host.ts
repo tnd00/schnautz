@@ -114,6 +114,8 @@ export const H = {
   took: null as { pid: string; key: string; name: string } | null,
   /** W27: Wer den Verzeichnis-Schlüssel zuletzt bekam (sendDirKey) */
   dirTo: '',
+  /** W27: Verlassen mit Nachfolger läuft (hostLeaving), ab da speichert dieser Tab den Tisch nicht mehr */
+  leaving: false,
 };
 
 function info(conn: DataConnection): ConnInfo {
@@ -155,6 +157,7 @@ function resetHost(): void {
   H.goAt = 0;
   H.took = null;
   H.dirTo = '';
+  H.leaving = false;
   App.view = null;
   App.seenN = 0;
 }
@@ -237,7 +240,7 @@ export function hostResume(saved: SavedHost, keep = false): void {
 }
 
 function hostSave(): void {
-  if (!H.st || !H.live) return;
+  if (!H.st || !H.live || H.leaving) return;
   const saved: SavedHost = {
     code: App.code,
     me: App.me,
@@ -763,10 +766,13 @@ export function hostCommit(): void {
   // W27: Von Hand weitergegeben. Der Stand geht an den Nachfolger, alle anderen sehen ihn erst dort (handover.ts)
   if (st.host !== App.me) {
     H.live = false;
+    // Neuladen während der Übergabe führt nicht als Gastgeber zurück, der Stand bleibt bis zur Bestätigung im Speicher
+    hostLeaving();
     void import('./handover').then(
       (m) => m.handOff(),
       () => {
         setHost(st, App.me, 'hand');
+        H.leaving = false;
         H.live = true;
         hostCommit();
       },
@@ -813,6 +819,16 @@ function sendDirKey(st: State): void {
   if (!conn || !k) return;
   hostSend(conn, { t: 'dirkey', k });
   H.dirTo = to!;
+}
+
+/**
+ * W27: Verlassen mit Nachfolger, noch bevor handover.ts geladen ist (events.ts). Ab jetzt liegt der Stand nur noch im
+ * Speicher, bis der Nachfolger ihn hat. Lädt der Tab vorher neu, führen weder autoresume noch „Fortsetzen“ als
+ * Gastgeber zurück, der Nachfolger übernimmt wie nach einem Absturz.
+ */
+export function hostLeaving(): void {
+  H.leaving = true;
+  LS.del('host');
 }
 
 export function hostClose(): void {

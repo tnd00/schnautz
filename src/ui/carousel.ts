@@ -121,19 +121,30 @@ function place(el: HTMLElement, off: number, animate: boolean): void {
   // Mitte, Nachbarn und die angeschnittenen am Rand, alles weiter weg bleibt unsichtbar
   const reach = Math.floor(vis / 2) + 1;
   let h = 0;
+  const at = (s: number) => `translateX(${(x0 + s * CAR.step).toFixed(1)}px)`;
+  const jumped: [HTMLElement, number][] = [];
   boxes.forEach((b, i) => {
     const s = circ(i - off, n);
     const prev = Number(b.dataset.slot);
-    // Wer auf die andere Seite springt, soll nicht quer über den Tisch gleiten
-    const jump = Number.isFinite(prev) && Math.abs(s - prev) > n / 2;
+    // Wer auf die andere Seite springt, soll nicht quer über den Tisch gleiten. Er kommt von außen herein wie die
+    // anderen, sonst stünde er beim Drehen um zwei oder mehr sofort auf einem Platz, über den ein Nachbar noch gleitet
+    const jump = Number.isFinite(prev) && Math.abs(s - prev) >= n / 2;
     b.style.transition = animate && !jump ? '' : 'none';
     b.style.width = `${w}px`;
     b.style.top = `${pt}px`;
-    b.style.transform = `translateX(${(x0 + s * CAR.step).toFixed(1)}px)`;
+    b.style.transform = at(animate && jump ? s - circ(s - prev, n) : s);
+    if (animate && jump) jumped.push([b, s]);
     b.style.visibility = Math.abs(s) < reach + 0.5 ? '' : 'hidden';
     b.dataset.slot = String(s);
     if (b.matches('.opp')) h = Math.max(h, b.offsetHeight);
   });
+  if (jumped.length) {
+    void el.offsetWidth;
+    for (const [b, s] of jumped) {
+      b.style.transition = '';
+      b.style.transform = at(s);
+    }
+  }
   // Die Kachel „Du“ ist so hoch wie die Gegner, bestimmt die Höhe aber nicht mit
   boxes.forEach((b) => b.matches('.oppme') && (b.style.height = `${h}px`));
   el.style.height = `${Math.ceil(h + pt + pb)}px`;

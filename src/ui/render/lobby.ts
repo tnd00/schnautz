@@ -525,4 +525,72 @@ export function fitLobby(): void {
     }
     pane.classList.add('fscroll');
   });
+  if (seats.getClientRects().length) fitNames(seats);
+}
+
+/** Schrift und Zeilen, bis ein Name ganz passt: erst kleiner in einer Zeile, dann zwei, zuletzt drei (16 mal W neben Schildern) */
+const NAME_STEPS = [
+  [14, 1],
+  [13, 2],
+  [12, 2],
+  [11, 2],
+  [11, 3],
+  [10, 3],
+  [9, 3],
+] as const;
+
+/**
+ * Ganze Namen auf den Plätzen (16 Zeichen neben KI-Schild und Zeichen). Läuft nach den Stufen, denn die Breite hängt an
+ * den Spalten. Reicht kleinere Schrift nicht, gehen erst die Kreise aus dem Bild (wie in Stufe f4), dann laufen KI-Schild
+ * und Zeichen im Text hinter dem Namen (drei Spalten am Handy).
+ */
+function fitNames(seats: HTMLElement): void {
+  seats.classList.remove('nmtight', 'nmwrap');
+  if (shrinkNames(seats)) return;
+  seats.classList.add('nmtight');
+  if (shrinkNames(seats)) return;
+  seats.classList.add('nmwrap');
+  shrinkNames(seats);
+}
+
+/**
+ * Zeilen des Namens. In der engsten Form (nmwrap) laufen die Schilder als Text dahinter, eine Zeile nur für sie zählt mit.
+ */
+function rowsOf(el: HTMLElement, marks: DOMRect[]): number {
+  if (getComputedStyle(el).display !== 'inline')
+    return Math.round(el.scrollHeight / (parseFloat(getComputedStyle(el).fontSize) * 1.15));
+  const rows = [...el.getClientRects()];
+  const extra = marks.some(
+    (m) => !rows.some((r) => (m.top + m.bottom) / 2 > r.top && (m.top + m.bottom) / 2 < r.bottom),
+  );
+  return rows.length + (extra ? 1 : 0);
+}
+
+/** Namen stufenweise kleiner und umbrechen, true, wenn danach alle ganz passen */
+function shrinkNames(seats: HTMLElement): boolean {
+  let todo = [...seats.querySelectorAll<HTMLElement>('.nmt')];
+  for (const el of todo) el.removeAttribute('style');
+  // Zu breit, zu viele Zeilen oder samt Schildern nicht mehr im Platz (schmale Spalten haben wenig Höhe)
+  const over = (el: HTMLElement, lines: number): boolean => {
+    if (el.scrollWidth > el.clientWidth + 1) return true;
+    const seat = el.closest('.lseat');
+    if (!seat) return false;
+    const marks = [...seat.querySelectorAll(':scope > :is(.botb, .shc)')].map((k) => k.getBoundingClientRect());
+    if (rowsOf(el, marks) > lines) return true;
+    const s = seat.getBoundingClientRect();
+    return [el.getBoundingClientRect(), ...marks].some(
+      (r) => r.top < s.top - 1 || r.bottom > s.bottom + 1 || r.left < s.left - 1 || r.right > s.right + 1,
+    );
+  };
+  todo = todo.filter((el) => over(el, 1));
+  for (const [px, lines] of NAME_STEPS) {
+    if (!todo.length) return true;
+    // Erst alle schreiben, dann alle messen: ein Umbruch pro Stufe statt pro Platz
+    for (const el of todo) {
+      el.style.fontSize = `${px}px`;
+      el.style.whiteSpace = lines > 1 ? 'normal' : '';
+    }
+    todo = todo.filter((el) => over(el, lines));
+  }
+  return !todo.length;
 }

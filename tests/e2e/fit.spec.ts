@@ -364,6 +364,69 @@ test(named('Lobby mit Chat, Stimmen und langen Namen passt am Handy und am PC'),
   expect(errors.list).toEqual([]);
 });
 
+/** Namen auf den Lobby-Plätzen, die nicht ganz zu sehen sind (gekürzt, abgeschnitten oder über den Platz hinaus) */
+const cutNames = (page: Page): Promise<string[]> =>
+  page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>('#seats .lseat .nmt')].flatMap((el) => {
+      const seat = el.closest('.lseat')!;
+      const s = seat.getBoundingClientRect();
+      // Name und Schilder (KI, Zeichen) liegen ganz im Platz
+      const out = [el, ...seat.querySelectorAll(':scope > :is(.botb, .shc)')].some((k) => {
+        const r = k.getBoundingClientRect();
+        return r.top < s.top - 1 || r.bottom > s.bottom + 1 || r.left < s.left - 1 || r.right > s.right + 1;
+      });
+      const n = el.getBoundingClientRect();
+      const cut = el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1 || out;
+      return cut
+        ? [
+            `${el.textContent} ${Math.round(n.width)}x${Math.round(n.height)} im Platz ${Math.round(s.width)}x${Math.round(s.height)}`,
+          ]
+        : [];
+    }),
+  );
+
+/**
+ * Lobby zu acht mit Namen aus 16 Zeichen, auch 16 mal W, neben KI-Schild, Shithead-Zeichen und „du“: Jeder Name steht
+ * ganz da, beim Gastgeber und beim Gast, am Handy und am PC.
+ */
+test(named('Lobby zu acht zeigt Namen mit 16 Zeichen ganz'), async ({ browser }) => {
+  test.setTimeout(3 * 60_000);
+  const errors = new Errors();
+  const host = errors.watch(await (await pcCtx(browser)).newPage(), 'host');
+  const code = await hostTable(host, 'Maximiliane Ober');
+  await chooseGame(host, 'shithead');
+  await fillWithBots(host, 8);
+  const guest = errors.watch(await (await phoneCtx(browser)).newPage(), 'gast');
+  await joinTable(guest, code, 'Bartholomäus-Kim');
+  await expect.poll(async () => (await view(host))?.players.filter((p) => !p.bot).length).toBe(2);
+  await host.evaluate(() => {
+    const s = window.__schnautz;
+    if (!s?.H.st) throw new Error('kein Gastgeber');
+    let k = 0;
+    for (const p of s.H.st.players) {
+      if (!p.bot) continue;
+      p.name = k === 0 ? 'W'.repeat(16) : `Wolfgang-Amadeu${k}`;
+      if (k++ % 2 === 0) p.shc = 12;
+    }
+    s.H.st.players[0].shc = 3;
+    s.H.st.n++;
+    s.hostCommit();
+  });
+  await expect(guest.locator('#seats .nmt', { hasText: 'W'.repeat(16) })).toBeVisible();
+  for (const [page, who] of [
+    [guest, 'Gast'],
+    [host, 'Gastgeber'],
+  ] as const) {
+    for (const s of [...PHONE, ...PC]) {
+      await resize(page, s);
+      await lobbyTab(page, 'table');
+      await page.waitForTimeout(200);
+      expect.soft(await cutNames(page), `${who} ${s}`).toEqual([]);
+    }
+  }
+  expect(errors.list).toEqual([]);
+});
+
 /** Tisch: jedes Spiel in jedem Look, ohne Vorgabe dazu Shithead einmal mit dem Deck Klassisch */
 const TABLE_RUNS = [
   ...LOOKS.flatMap((v) => GAMES.map((game) => ({ game, v }))),
@@ -406,9 +469,36 @@ for (const { game, v } of TABLE_RUNS) {
       // Menü ⋯ am Tisch: der Gast am Handy, der Gastgeber mit den meisten Einträgen am PC und in Handybreite
       await menuSizes(guest, PHONE, 'Gast');
       await menuSizes(host, [...PC, '375x548', '360x640'], 'Gastgeber');
+      if (game === 'durak') expect.soft(await glideTwo(host, guest), 'Karussell dreht um zwei').toEqual([]);
       expect(errors.list).toEqual([]);
     },
   );
+}
+
+/**
+ * Durak am Handy: Der Verteidiger steht zwei Kacheln weiter, das Karussell dreht um zwei. Auch während des Gleitens
+ * überlappt keine Kachel (vorher stand die über den Rand gesprungene sofort auf einem Platz, über den ein Nachbar noch
+ * glitt). Die KI hält danach an, der Stand ist nur noch zum Ansehen.
+ */
+async function glideTwo(host: Page, guest: Page): Promise<string[]> {
+  await resize(guest, '360x640');
+  await guest.waitForTimeout(600);
+  const pid = await guest.evaluate(() => {
+    const at = (slot: string) => document.querySelector<HTMLElement>(`#opps > .opp[data-slot="${slot}"]`)?.dataset.pid;
+    return at('2') ?? at('-2') ?? null;
+  });
+  if (!pid) return ['kein Gegner zwei Kacheln weiter'];
+  await host.evaluate((id) => {
+    const s = window.__schnautz!;
+    const st = s.H.st!;
+    s.BOTS.hold = true;
+    st.dk!.def = id;
+    if (st.dk!.att === id) st.dk!.att = st.players.find((p) => p.id !== id && p.id !== s.App.me)!.id;
+    s.hostCommit();
+  }, pid);
+  const out = new Set<string>();
+  for (let i = 0; i < 25; i++) (await oppFindings(guest)).forEach((f) => out.add(f));
+  return [...out];
 }
 
 /**
