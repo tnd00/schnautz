@@ -159,7 +159,7 @@ describe('Einladung nach einer Abweisung (auch für Gäste mit 2.6)', () => {
   it('bleibt bei den drei eingefrorenen Wortteilen', () => {
     expect(keepsInvite('Der Tisch ist voll.')).toBe(true);
     expect(keepsInvite('Die Partie läuft schon und alle Plätze sind besetzt.')).toBe(true);
-    expect(keepsInvite('An diesem Tisch läuft Cabo. Lade die Seite neu, dann kannst du mitspielen.')).toBe(true);
+    expect(keepsInvite('An diesem Tisch läuft Spicker. Lade die Seite neu, dann kannst du mitspielen.')).toBe(true);
   });
 
   it('endet bei allem anderen', () => {

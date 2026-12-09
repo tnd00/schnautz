@@ -155,7 +155,7 @@ function legendCabo(rules: Rules): LegendItem[] {
     ['2×', 'Gleiche eintauschen', 'Gleiche Werte auf einmal eintauschen. Daneben kostet eine Strafkarte.', 'e'],
     [
       '📣',
-      'Cabo rufen',
+      'Spick rufen',
       `Statt zu ziehen. Alle anderen sind noch einmal dran. Hast du nicht am wenigsten, gibt es ${CB_PENALTY} Strafpunkte obendrauf.`,
       'e',
     ],

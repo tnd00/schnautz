@@ -489,7 +489,7 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
     'big',
     '📣 ' +
       t.who(e.p, e.name) +
-      t.vb(e.p, ' rufst CABO! Alle anderen haben noch einen Zug.', ' ruft CABO! Alle anderen haben noch einen Zug.'),
+      t.vb(e.p, ' rufst SPICK! Alle anderen haben noch einen Zug.', ' ruft SPICK! Alle anderen haben noch einen Zug.'),
   ],
   cbsnap: (t, e) =>
     e.ok
@@ -530,14 +530,14 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
       head =
         '🎯 ' +
         t.who(c) +
-        t.vb(c, ' hattest mit Cabo recht, ', ' hatte mit Cabo recht, ') +
+        t.vb(c, ' hattest mit Spick recht, ', ' hatte mit Spick recht, ') +
         pts(Math.min(0, num(e.scores?.[c]))) +
         (num(e.scores?.[c]) === -1 ? ' Punkt.' : ' Punkte.');
     else if (c && e.ok === false)
       head =
         '🙈 ' +
         t.who(c) +
-        t.vb(c, ' hast dich mit Cabo verzockt, ', ' hat sich mit Cabo verzockt, ') +
+        t.vb(c, ' hast dich mit Spick verzockt, ', ' hat sich mit Spick verzockt, ') +
         CB_PENALTY +
         ' Strafpunkte obendrauf.';
     else head = c ? 'Aufgedeckt!' : 'Der Stapel ist leer, alle decken auf.';
@@ -563,9 +563,9 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
       ? e.again
         ? '👑 ' +
           t.who(e.p, e.name) +
-          t.vb(e.p, ' verteidigst die Krone und bleibst Cabo-König!', ' verteidigt die Krone und bleibt Cabo-König!')
-        : '👑 ' + t.who(e.p, e.name) + t.vb(e.p, ' bist der neue Cabo-König!', ' ist der neue Cabo-König!')
-      : '🤝 Unentschieden! Vorne liegen mehrere gleichauf. Diesmal gibt es keinen neuen Cabo-König.',
+          t.vb(e.p, ' verteidigst die Krone und bleibst Spicker-König!', ' verteidigt die Krone und bleibt Spicker-König!')
+        : '👑 ' + t.who(e.p, e.name) + t.vb(e.p, ' bist der neue Spicker-König!', ' ist der neue Spicker-König!')
+      : '🤝 Unentschieden! Vorne liegen mehrere gleichauf. Diesmal gibt es keinen neuen Spicker-König.',
   ],
   paroll: (t, e) => {
     const d = Array.isArray(e.d) ? e.d.map(num) : [];

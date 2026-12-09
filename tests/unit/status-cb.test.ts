@@ -76,7 +76,7 @@ describe('Statuszeile Cabo', () => {
     const { s, text } = statusFor(st, turnOf(st));
     expect(s.tone).toBe('turn');
     expect(text).toBe(
-      'Du bist dran. | Zieh vom Stapel, nimm die Ablage oder ruf Cabo, wenn du glaubst, du hast am wenigsten.',
+      'Du bist dran. | Zieh vom Stapel, nimm die Ablage oder ruf Spick, wenn du glaubst, du hast am wenigsten.',
     );
   });
 
@@ -285,7 +285,7 @@ describe('Statuszeile Cabo', () => {
     st.cb!.P[me] = [];
     const { s, text } = statusFor(st, me);
     expect(s.tone).toBe('turn');
-    expect(text).toBe('Du bist dran. | Du hast keine Karten mehr. Zieh vom Stapel und leg ab oder ruf Cabo.');
+    expect(text).toBe('Du bist dran. | Du hast keine Karten mehr. Zieh vom Stapel und leg ab oder ruf Spick.');
   });
 
   it('letzter Zug nach dem Cabo-Ruf ohne Nachfolger, mit und ohne eigene Karten', () => {
@@ -413,7 +413,7 @@ describe('Ergebnisblatt Cabo', () => {
     const st = finish({ h: LOW, a: MID, b: HIGH }, 'h');
     expect(st.phase).toBe('end');
     const self = sheetFor(st, 'h');
-    expect(self.s.title).toBe('Cabo geschafft!');
+    expect(self.s.title).toBe('Spick geschafft!');
     expect(self.s.icon).toBe('🎯');
     expect(self.s.lead).toBe('Du hattest am wenigsten.');
     expect(self.s.key).toBe('h');
@@ -434,7 +434,7 @@ describe('Ergebnisblatt Cabo', () => {
       b: '9♥ · 9♦ · 9♠ · 9♣ = 36',
     });
     const them = sheetFor(st, 'a');
-    expect(them.s.title).toBe('Cabo geschafft!');
+    expect(them.s.title).toBe('Spick geschafft!');
     expect(them.s.lead).toBe('H hatte am wenigsten.');
     expect(them.s.key).toBe('h');
     // Für alle anderen gibt es bei geschafftem Cabo keinen Spruch, dann fällt er weg statt leer Platz zu kosten
@@ -444,7 +444,7 @@ describe('Ergebnisblatt Cabo', () => {
   it('Cabo daneben: Strafpunkte in der Kernzahl, Satz für Rufer und andere', () => {
     const st = finish({ h: LOW, a: ['H2', 'H3', 'H4', 'HA'], b: HIGH }, 'a');
     const self = sheetFor(st, 'a');
-    expect(self.s.title).toBe('Cabo daneben!');
+    expect(self.s.title).toBe('Spick daneben!');
     expect(self.s.icon).toBe('🙈');
     expect(self.s.lead).toBe('Du bekommst 10 Strafpunkte obendrauf.');
     expect(self.s.key).toBe('a');
@@ -512,7 +512,7 @@ describe('Ergebnisblatt Cabo', () => {
     expect(st.phase).toBe('over');
     const king = sheetFor(st, 'h');
     expect(king.s.icon).toBe('👑');
-    expect(strip(king.s.title)).toBe('Du bist Cabo-König!');
+    expect(strip(king.s.title)).toBe('Du bist Spicker-König!');
     expect(king.s.lead).toBe('');
     expect(king.s.key).toBe('h');
     expect(king.s.next).toBe('game');
@@ -521,14 +521,14 @@ describe('Ergebnisblatt Cabo', () => {
     expect(king.s.rows.find((x) => x.id === 'h')!.tone).toBe('win');
     // Am Partieende zählen nur noch die Punkte, auch der König steht ohne Karten
     expect(king.s.rows.every((x) => x.cards === undefined)).toBe(true);
-    expect(king.core).toEqual({ h: '+3', a: 'Cabo daneben · +24', b: '+36' });
+    expect(king.core).toEqual({ h: '+3', a: 'Spick daneben · +24', b: '+36' });
     // Das Urteil kann am Handy unter den Namen rücken
-    expect(king.s.rows.find((x) => x.id === 'a')!.core).toBe('<span class="cbwhy">Cabo daneben · +24</span>');
+    expect(king.s.rows.find((x) => x.id === 'a')!.core).toBe('<span class="cbwhy">Spick daneben · +24</span>');
     expect(king.s.rows.find((x) => x.id === 'h')!.core).toBe('+3');
     expect(king.s.rows.map((x) => x.place)).toEqual([1, 2, 3]);
     rowsOnce(king.s, king.r);
     const them = sheetFor(st, 'b');
-    expect(strip(them.s.title)).toBe('H ist Cabo-König!');
+    expect(strip(them.s.title)).toBe('H ist Spicker-König!');
     expect(them.s.title).not.toMatch(/Du ist/);
     expect(them.s.taunt?.good).toBe(false);
   });

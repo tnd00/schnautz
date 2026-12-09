@@ -740,7 +740,7 @@ describe('Teil C: Spruchtöpfe', () => {
 
   it('nennt in gemeinsamen Töpfen kein Spiel und keinen Titel', () => {
     const hits = POTS.filter((p) => !potGame(p.key)).flatMap((p) =>
-      p.lines.filter((s) => /Shithead|Durak|Cabo|Schnautz/.test(s)).map((s) => `${p.src} ${p.key}: „${s}“`),
+      p.lines.filter((s) => /Shithead|Durak|Cabo|Spick|Schnautz/.test(s)).map((s) => `${p.src} ${p.key}: „${s}“`),
     );
     expect(hits).toEqual([]);
   });

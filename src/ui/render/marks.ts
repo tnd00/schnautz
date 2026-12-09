@@ -37,7 +37,7 @@ function labeled(v: View, id: string): boolean {
 export function crownTitle(game: GameKind): string {
   switch (game) {
     case 'cabo':
-      return 'Amtierender Cabo-König';
+      return 'Amtierender Spicker-König';
     case 'shithead':
     case 'durak':
     case 'schnautz':

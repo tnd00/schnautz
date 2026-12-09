@@ -153,7 +153,7 @@ describe('Cabo auf NewTable', () => {
     const guest = st.players.find((p) => p.id !== me)!.id;
     const root = tableOf(st, guest);
     expect(qsa(root, `.opp[data-pid=${me}][data-st~=called] .tag.cabo[data-k=call]`)).toHaveLength(1);
-    expect(qsa(root, `.opp[data-pid=${me}]`)[0].attrs['aria-label']).toMatch(/Cabo gerufen/);
+    expect(qsa(root, `.opp[data-pid=${me}]`)[0].attrs['aria-label']).toMatch(/Spick gerufen/);
   });
 
   it('bis zur Krönung verraten Etikett, Krone, Wert und Vorlesetext den neuen König nicht', () => {
