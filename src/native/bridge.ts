@@ -1,5 +1,5 @@
 /*
- * Brücke zur Swift-Hülle (web-wuensche.md W1 bis W5, Stufe 2 dazu W5, W9, W12 bis W17, W19): Swift ruft
+ * Brücke zur Swift-Hülle (web-wuensche.md W1 bis W5, Stufe 2 dazu W5, W9, W12 bis W17, W19, W20): Swift ruft
  * window.schnautzFrame per evaluateJavaScript und hört über den Message-Handler `schnautz` auf Ereignisse. Befehle
  * nehmen denselben Weg wie die Knöpfe der Startseite (Name ins Feld, startHost oder startJoin), Spiel, KI und offen
  * danach über dieselben Aktionen wie die Lobby, nie am Kern vorbei. Lädt nur in der App nach (src/main.ts). Vertrag:
@@ -88,7 +88,8 @@ type Msg =
   | { e: 'ready' | 'state'; state: BridgeState }
   | { e: 'busy'; op: Op }
   | { e: 'error'; op: Op; code: string; text: string }
-  | { e: 'ask'; op: Op; text: string; yes: string; no: string };
+  | { e: 'ask'; op: Op; text: string; yes: string; no: string }
+  | { e: 'halle' };
 
 /** Den Takt als Netz für Änderungen ohne Haken (etwa eine Ansicht, die ein Shithead-Ablauf zurückhält) */
 const TICK_MS = 250;
@@ -343,6 +344,13 @@ export function initBridge(): void {
     askGo = go;
     post({ e: 'ask', op: 'host', text, yes, no: 'Abbrechen' });
     return true;
+  };
+  // Zur Spielhalle (W20): Swift blendet den Tisch aus, der Tisch läuft weiter. Nur hier, im Browser bleibt es versteckt
+  const halle = $<HTMLButtonElement>('#menu-halle');
+  halle.hidden = false;
+  halle.onclick = () => {
+    $('#menu').hidden = true;
+    post({ e: 'halle' });
   };
   post({ e: 'ready', state: fresh() ?? bridgeState() });
   void deviceHash().then((d) => {

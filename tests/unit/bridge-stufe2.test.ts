@@ -3,6 +3,7 @@
  * Einstellungen und Spielen, Aufmachen mit Spiel, offen, KI und Countdown, Rückfragen nativ, Melden, Blockieren,
  * Einstellungen und Sprache. Befehle prüft asCommand, Kaputtes bleibt liegen.
  */
+import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const startHost = vi.hoisted(() => vi.fn());
@@ -297,6 +298,29 @@ describe('Melden und Blockieren (W9)', () => {
     br.frame.send({ t: 'unblock', dh: 'cd'.repeat(8) });
     expect(isBlocked('cd'.repeat(8))).toBe(false);
     expect(LS.get('blocked', null)).toEqual([]);
+  });
+});
+
+describe('Zur Spielhalle (W20)', () => {
+  it('steht im Browser versteckt über „Tisch verlassen“', () => {
+    const html = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
+    const item = /<button[^>]*id="menu-halle"[^>]*>/.exec(html)?.[0] ?? '';
+    expect(item).toMatch(/\shidden[\s>]/);
+    expect(item).not.toMatch(/data-act/);
+    expect(html.indexOf('id="menu-halle"')).toBeLessThan(html.indexOf('id="menu-leave"'));
+    expect(html.slice(html.indexOf('id="menu-halle"'), html.indexOf('id="menu-leave"'))).toContain('Zur Spielhalle');
+  });
+
+  it('zeigt den Eintrag in der App, schickt halle und schließt das Menü, der Tisch bleibt', async () => {
+    const { App } = await import('../../src/ui/app');
+    App.role = 'host';
+    const item = els.get('#menu-halle') as unknown as { hidden: boolean; onclick: () => void };
+    expect(item.hidden).toBe(false);
+    item.onclick();
+    expect(posted).toEqual([{ e: 'halle' }]);
+    expect(els.get('#menu')).toMatchObject({ hidden: true });
+    expect(App.role).toBe('host');
+    App.role = null;
   });
 });
 
