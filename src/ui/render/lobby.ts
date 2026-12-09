@@ -90,8 +90,9 @@ function seatHTML(v: View, p: Player, i: number, fresh: boolean): string {
   const tag = me ? 'du' : p.id === v.host ? 'Gastgeber' : '';
   const cls = `lseat st ${tiltOf(i)}${p.bot ? ' bot' : ''}${p.online ? '' : ' off'}${me ? ' is-me' : ''}${fresh ? ' st-stick' : ''}`;
   // W28: Ein Tipp auf den Platz öffnet die Reihe darunter, beim eigenen mit Reaktionen, sonst mit Würfen (und beim
-  // Gastgeber „Gastgeber weitergeben“). Der Kreis ist der Knopf für die Tastatur, der ganze Sticker nimmt den Tipp
-  const aim = `data-act="aim" data-pid="${esc(p.id)}"`;
+  // Gastgeber „Gastgeber weitergeben“). Der Kreis ist der Knopf für die Tastatur, der ganze Sticker nimmt den Tipp.
+  // Eigene Kennung „laim“: Die versteckte Lobby steht am Tisch weiter im DOM, Suchen nach Wurfzielen treffen sie so nicht
+  const aim = `data-act="laim" data-pid="${esc(p.id)}"`;
   const label = esc(me ? LOBBY_TALK.aimMe : LOBBY_TALK.aimOther(p.name));
   const av = p.bot
     ? `<button type="button" class="av av-bot" ${aim} aria-label="${label}">${ICON_BOT}</button>`

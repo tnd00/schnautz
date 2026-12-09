@@ -269,6 +269,13 @@ export function leaveTable(): void {
   // W27: Der Gastgeber übergibt an den Nachfolger oder löst ohne ihn auf (src/net/handover.ts, lädt nach). Erst
   // danach räumt die Oberfläche ab, die Übergabe braucht den Stand noch
   if (App.role === 'host') {
+    // Ohne Nachfolger sofort auflösen wie bisher, sonst bliebe der Tisch gespeichert, bis das Stück geladen ist,
+    // und wer gleich neu lädt, landet über autoresume wieder am alten Tisch
+    if (!App.view || !successorOf(App.view)) {
+      hostClose();
+      leaveDone();
+      return;
+    }
     void import('../net/handover').then(
       (m) => (m.hostLeave(), leaveDone()),
       () => (hostClose(), leaveDone()),
@@ -453,7 +460,8 @@ function onAction(a: string, t: HTMLElement, viaCar = false): void {
       sendToss(item, to, (it, who) => doAct({ type: 'toss', item: it, to: who }), redrawToss);
       break;
     }
-    case 'aim': {
+    case 'aim':
+    case 'laim': {
       const pid = String(t.dataset.pid || '');
       // Der Tipp im Karussell kam schon über initCarousel
       if (!pid || Date.now() - CAR.tapAt < 400) break;
@@ -1138,7 +1146,7 @@ export function initEvents(): void {
     if (
       TOSS.pick &&
       !target.closest('#tosspick') &&
-      !target.closest('[data-act="aim"]') &&
+      !target.closest('[data-act="aim"], [data-act="laim"]') &&
       Date.now() - CAR.tapAt >= 400
     )
       closePick();

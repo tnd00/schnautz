@@ -18,9 +18,11 @@ const MAX_DEV_FX = 4;
 
 export function liveFx(v: View): void {
   const top = v.log.reduce((mx, e) => Math.max(mx, e.n), 0);
-  // Zurück in die Lobby: Zeichen vom Tisch weg. In der Lobby selbst kleben Würfe an den Plätzen (W28)
-  if (v.phase === 'lobby' && App.view && App.view.phase !== 'lobby') clearTossMarks();
-  if (App.fxSync || document.hidden || Date.now() < App.fxQuietUntil || top < App.fxN) {
+  // Zurück in die Lobby: Zeichen vom Tisch weg, was mit dieser Ansicht noch vom Tisch kam, spielt nicht mehr.
+  // In der Lobby selbst kleben Würfe an den Plätzen (W28)
+  const fromTable = v.phase === 'lobby' && !!App.view && App.view.phase !== 'lobby';
+  if (fromTable) clearTossMarks();
+  if (fromTable || App.fxSync || document.hidden || Date.now() < App.fxQuietUntil || top < App.fxN) {
     App.fxN = top;
     App.fxSync = false;
     return;

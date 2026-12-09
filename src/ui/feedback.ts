@@ -863,7 +863,11 @@ export function chatBubble(pid: string | undefined, text: string): void {
     if (name && !$('#scr-lobby').hidden) toast(LOBBY_TALK.toast(name, text));
     return;
   }
-  void import('./bubble').then((m) => m.chatBubble(pid, text));
+  // Das Stück lädt nach: Ist der Bildschirm bis dahin gewechselt (Tisch und Lobby), bleibt die Blase weg
+  const off = offGame();
+  void import('./bubble').then((m) => {
+    if (offGame() === off) m.chatBubble(pid, text);
+  });
 }
 
 /** Name vor dem Satz wie am Tisch üblich: „Lena nimmt 5 Karten“, für einen selbst „Du nimmst 5 Karten“. */

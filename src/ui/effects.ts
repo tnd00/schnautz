@@ -36,17 +36,21 @@ export function effects(prev: View, v: View, seqd = false): void {
   const c: LevelCtx = { prev, v, fresh, me: App.me, seqd };
   // Der Ablauf zeigt Verbrennen und Bombe selbst, ein großes davon belegt das Große dieses Zugs
   if (seqd && fresh.some((e) => e.k === 'shburn' && cueOf(e, c)?.level === 'big')) noteBig();
+  // Vom Tisch in die Lobby: Chat und Reaktionen gehören noch zum Tisch und erscheinen nicht über der Lobby (Punkt 82)
+  const lobby = v.phase === 'lobby';
+  const fromTable = lobby && prev.phase !== 'lobby';
   fresh.forEach((e) => {
     if (muted(v, e)) return;
-    if (e.k === 'emote') emojiFly(e.p, e.e);
+    if (e.k === 'emote' && !fromTable) emojiFly(e.p, e.e);
     if (e.k === 'timeout') timeoutEffect(c, e);
     seatEffect(c, e);
     // In der Lobby (W28) gibt es keinen Verlauf, dort bekommt auch die eigene Nachricht ihre Blase
-    if (e.k === 'chat' && (e.p !== App.me || v.phase === 'lobby')) {
+    if (e.k === 'chat' && !fromTable && (e.p !== App.me || lobby)) {
       // Fremde Nachricht: kurzer Klang, mehrere KI-Sprüche hintereinander nur einmal
       if (e.p !== App.me) sfxCalm('chat', 400);
+      // Wechselt der Bildschirm in der Zwischenzeit (Tisch und Lobby), bleibt die Blase weg
       setTimeout(() => {
-        chatBubble(e.p, e.text);
+        if ((App.view?.phase === 'lobby') === lobby) chatBubble(e.p, e.text);
       }, 30);
       if (e.p !== App.me && !e.bot && !document.body.classList.contains('logopen')) App.unread++;
     }

@@ -154,7 +154,7 @@ export function runFlights(prev: View, v: View): void {
 export function markLost(lost: Record<string, true>, v: View): void {
   Object.keys(lost).forEach((id) => {
     if (!pById(v, id)) return;
-    document.querySelectorAll<HTMLElement>(`[data-pid="${id}"]`).forEach((box) => {
+    document.querySelectorAll<HTMLElement>(`[data-pid="${id}"]:not(.lseat)`).forEach((box) => {
       box.querySelector('.coaster.lost')?.classList.add('justlost');
       box.classList.remove('hit');
       void box.offsetWidth;
