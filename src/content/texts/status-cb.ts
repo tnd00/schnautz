@@ -8,8 +8,8 @@ export const CB_STATUS = {
   peekSub: 'Tippe zwei deiner Karten an. Sie sind nur kurz zu sehen, merk sie dir gut.',
   peekOne: 'Noch eine. Sie ist nur kurz zu sehen, merk sie dir gut.',
   peekGo: 'Gleich geht es los.',
-  draw: 'Zieh vom Stapel, nimm die Ablage oder ruf Cabo, wenn du glaubst, du hast am wenigsten.',
-  drawNoCards: 'Du hast keine Karten mehr. Zieh vom Stapel und leg ab oder ruf Cabo.',
+  draw: 'Zieh vom Stapel, nimm die Ablage oder ruf Spick, wenn du glaubst, du hast am wenigsten.',
+  drawNoCards: 'Du hast keine Karten mehr. Zieh vom Stapel und leg ab oder ruf Spick.',
   last: 'Dein letzter Zug!',
   holdMany: (n: number): string =>
     `Du tauschst ${n} Karten auf einmal ein. Sind sie nicht alle gleich, gibt es eine Strafkarte.`,

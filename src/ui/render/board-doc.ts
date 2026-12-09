@@ -72,7 +72,7 @@ function columns(g: GameKind, tips: boolean): Col[] {
   if (g === 'pasch') return [wins, avg, games];
   const second: Col =
     g === 'cabo'
-      ? { key: 'cabo', h: 'Cabo', full: 'Cabo-Rufe, die aufgingen, von allen Rufen', val: (r) => caboCalls(r.s) }
+      ? { key: 'cabo', h: 'Spick', full: 'Spick-Rufe, die aufgingen, von allen Rufen', val: (r) => caboCalls(r.s) }
       : { key: 'loser', h: LOSER_NAME[g], full: `So oft ${LOSER_NAME[g]}`, val: (r) => String(loserCount(g, r.p)) };
   return [
     wins,

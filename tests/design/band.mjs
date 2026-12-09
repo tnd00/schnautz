@@ -450,7 +450,7 @@ const BIGS = {
     ['bito-mine', [{ k: 'dkbito', p: 'ME', cnt: 12 }], { limit: 6 }, ['Du wehrst alles ab.', 'Bito-Stapel']],
   ],
   shithead: [['bombe', [{ k: 'shburn', p: 'LONG', four: true, cut: false }], null, ['Bombe']]],
-  cabo: [['cabo', [{ k: 'cbcabo', p: 'LONG' }], null, ['Cabo']]],
+  cabo: [['cabo', [{ k: 'cbcabo', p: 'LONG' }], null, ['Spick']]],
   schnautz: [['knock', [{ k: 'knock', p: 'LONG' }], null, ['klopft']]],
 };
 

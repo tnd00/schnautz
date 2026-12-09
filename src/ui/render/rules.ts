@@ -11,12 +11,12 @@ import { GAME_NAME, GAMES } from '../../game/games';
 import { rulesDocOf, type RulesDoc } from './rules-doc';
 
 /* ---------- Regeln ---------- */
-/** Markdown der Regeltexte (nur **fett** und *kursiv*) als HTML. „Cabo-König“ bricht nicht am Bindestrich um. */
+/** Markdown der Regeltexte (nur **fett** und *kursiv*) als HTML. „Spicker-König“ bricht nicht am Bindestrich um. */
 const md = (s: string): string =>
   esc(s)
     .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
     .replace(/\*(.+?)\*/g, '<i>$1</i>')
-    .replaceAll('Cabo-König', CABO_KING_HTML);
+    .replaceAll('Spicker-König', CABO_KING_HTML);
 const p = (t: string) => `<p>${md(t)}</p>`;
 
 /** Feste Neigung pro Spiel-Sticker, nie zufällig. */

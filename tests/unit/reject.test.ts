@@ -36,7 +36,7 @@ const OLD_GUEST_TEXT: Readonly<Partial<Record<RejectCode, string>>> = {
   'seat.full': 'Der Tisch ist voll.',
   'seat.fullPlaying': 'Die Partie läuft schon und alle Plätze sind besetzt.',
   'seat.taken': 'Dieser Platz ist schon besetzt.',
-  'net.oldPage': 'An diesem Tisch läuft Cabo. Lade die Seite neu, dann kannst du mitspielen.',
+  'net.oldPage': 'An diesem Tisch läuft Spicker. Lade die Seite neu, dann kannst du mitspielen.',
 };
 
 /** Regeln aus CLAUDE.md und Fehler beim Zusammensetzen */

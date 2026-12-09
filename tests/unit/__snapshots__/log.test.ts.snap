@@ -100,15 +100,15 @@ exports[`Verlauf aus dem Textkatalog > rendert jede Logart wortgleich zur Fassun
   ],
   "cbcabo {"k":"cbcabo","p":"a"} aus Sicht von a (shithead)": [
     "big",
-    "📣 <b>Du</b> rufst CABO! Alle anderen haben noch einen Zug.",
+    "📣 <b>Du</b> rufst SPICK! Alle anderen haben noch einen Zug.",
   ],
   "cbcabo {"k":"cbcabo","p":"a"} aus Sicht von b (shithead)": [
     "big",
-    "📣 <b>Lena</b> ruft CABO! Alle anderen haben noch einen Zug.",
+    "📣 <b>Lena</b> ruft SPICK! Alle anderen haben noch einen Zug.",
   ],
   "cbcabo {"k":"cbcabo","p":"a"} aus Sicht von o (shithead)": [
     "big",
-    "📣 <b>Lena</b> ruft CABO! Alle anderen haben noch einen Zug.",
+    "📣 <b>Lena</b> ruft SPICK! Alle anderen haben noch einen Zug.",
   ],
   "cbdeal {"k":"cbdeal","r":1,"start":"a"} aus Sicht von a (shithead)": [
     "round",
@@ -208,39 +208,39 @@ exports[`Verlauf aus dem Textkatalog > rendert jede Logart wortgleich zur Fassun
   ],
   "cbend {"k":"cbend","p":"a","again":true} aus Sicht von a (shithead)": [
     "big",
-    "👑 <b>Du</b> verteidigst die Krone und bleibst Cabo-König!",
+    "👑 <b>Du</b> verteidigst die Krone und bleibst Spicker-König!",
   ],
   "cbend {"k":"cbend","p":"a","again":true} aus Sicht von b (shithead)": [
     "big",
-    "👑 <b>Lena</b> verteidigt die Krone und bleibt Cabo-König!",
+    "👑 <b>Lena</b> verteidigt die Krone und bleibt Spicker-König!",
   ],
   "cbend {"k":"cbend","p":"a","again":true} aus Sicht von o (shithead)": [
     "big",
-    "👑 <b>Lena</b> verteidigt die Krone und bleibt Cabo-König!",
+    "👑 <b>Lena</b> verteidigt die Krone und bleibt Spicker-König!",
   ],
   "cbend {"k":"cbend","p":"a"} aus Sicht von a (shithead)": [
     "big",
-    "👑 <b>Du</b> bist der neue Cabo-König!",
+    "👑 <b>Du</b> bist der neue Spicker-König!",
   ],
   "cbend {"k":"cbend","p":"a"} aus Sicht von b (shithead)": [
     "big",
-    "👑 <b>Lena</b> ist der neue Cabo-König!",
+    "👑 <b>Lena</b> ist der neue Spicker-König!",
   ],
   "cbend {"k":"cbend","p":"a"} aus Sicht von o (shithead)": [
     "big",
-    "👑 <b>Lena</b> ist der neue Cabo-König!",
+    "👑 <b>Lena</b> ist der neue Spicker-König!",
   ],
   "cbend {"k":"cbend"} aus Sicht von a (shithead)": [
     "big",
-    "🤝 Unentschieden! Vorne liegen mehrere gleichauf. Diesmal gibt es keinen neuen Cabo-König.",
+    "🤝 Unentschieden! Vorne liegen mehrere gleichauf. Diesmal gibt es keinen neuen Spicker-König.",
   ],
   "cbend {"k":"cbend"} aus Sicht von b (shithead)": [
     "big",
-    "🤝 Unentschieden! Vorne liegen mehrere gleichauf. Diesmal gibt es keinen neuen Cabo-König.",
+    "🤝 Unentschieden! Vorne liegen mehrere gleichauf. Diesmal gibt es keinen neuen Spicker-König.",
   ],
   "cbend {"k":"cbend"} aus Sicht von o (shithead)": [
     "big",
-    "🤝 Unentschieden! Vorne liegen mehrere gleichauf. Diesmal gibt es keinen neuen Cabo-König.",
+    "🤝 Unentschieden! Vorne liegen mehrere gleichauf. Diesmal gibt es keinen neuen Spicker-König.",
   ],
   "cbking {"k":"cbking","p":"a","to":"b","tn":"Tom & Jo","id":1,"oid":2} aus Sicht von a (shithead)": [
     "",
@@ -295,27 +295,27 @@ exports[`Verlauf aus dem Textkatalog > rendert jede Logart wortgleich zur Fassun
   ],
   "cbround {"k":"cbround","scores":{"a":-2,"b":12,"c":5},"caller":"a","ok":true,"kami":null} aus Sicht von a (shithead)": [
     "big",
-    "🎯 <b>Du</b> hattest mit Cabo recht, −2 Punkte. Du −2 · Elfi +5 · Tom &amp; Jo +12",
+    "🎯 <b>Du</b> hattest mit Spick recht, −2 Punkte. Du −2 · Elfi +5 · Tom &amp; Jo +12",
   ],
   "cbround {"k":"cbround","scores":{"a":-2,"b":12,"c":5},"caller":"a","ok":true,"kami":null} aus Sicht von b (shithead)": [
     "big",
-    "🎯 <b>Lena</b> hatte mit Cabo recht, −2 Punkte. Lena −2 · Elfi +5 · Du +12",
+    "🎯 <b>Lena</b> hatte mit Spick recht, −2 Punkte. Lena −2 · Elfi +5 · Du +12",
   ],
   "cbround {"k":"cbround","scores":{"a":-2,"b":12,"c":5},"caller":"a","ok":true,"kami":null} aus Sicht von o (shithead)": [
     "big",
-    "🎯 <b>Lena</b> hatte mit Cabo recht, −2 Punkte. Lena −2 · Elfi +5 · Tom &amp; Jo +12",
+    "🎯 <b>Lena</b> hatte mit Spick recht, −2 Punkte. Lena −2 · Elfi +5 · Tom &amp; Jo +12",
   ],
   "cbround {"k":"cbround","scores":{"a":0,"b":12,"c":5},"caller":"a","ok":true,"kami":null} aus Sicht von a (shithead)": [
     "big",
-    "🎯 <b>Du</b> hattest mit Cabo recht, 0 Punkte. Du +0 · Elfi +5 · Tom &amp; Jo +12",
+    "🎯 <b>Du</b> hattest mit Spick recht, 0 Punkte. Du +0 · Elfi +5 · Tom &amp; Jo +12",
   ],
   "cbround {"k":"cbround","scores":{"a":0,"b":12,"c":5},"caller":"a","ok":true,"kami":null} aus Sicht von b (shithead)": [
     "big",
-    "🎯 <b>Lena</b> hatte mit Cabo recht, 0 Punkte. Lena +0 · Elfi +5 · Du +12",
+    "🎯 <b>Lena</b> hatte mit Spick recht, 0 Punkte. Lena +0 · Elfi +5 · Du +12",
   ],
   "cbround {"k":"cbround","scores":{"a":0,"b":12,"c":5},"caller":"a","ok":true,"kami":null} aus Sicht von o (shithead)": [
     "big",
-    "🎯 <b>Lena</b> hatte mit Cabo recht, 0 Punkte. Lena +0 · Elfi +5 · Tom &amp; Jo +12",
+    "🎯 <b>Lena</b> hatte mit Spick recht, 0 Punkte. Lena +0 · Elfi +5 · Tom &amp; Jo +12",
   ],
   "cbround {"k":"cbround","scores":{"a":0,"b":50,"c":50},"caller":null,"ok":null,"kami":"a"} aus Sicht von a (shithead)": [
     "big",
@@ -331,15 +331,15 @@ exports[`Verlauf aus dem Textkatalog > rendert jede Logart wortgleich zur Fassun
   ],
   "cbround {"k":"cbround","scores":{"a":22,"b":12,"c":5},"caller":"a","ok":false,"kami":null} aus Sicht von a (shithead)": [
     "big",
-    "🙈 <b>Du</b> hast dich mit Cabo verzockt, 10 Strafpunkte obendrauf. Elfi +5 · Tom &amp; Jo +12 · Du +22",
+    "🙈 <b>Du</b> hast dich mit Spick verzockt, 10 Strafpunkte obendrauf. Elfi +5 · Tom &amp; Jo +12 · Du +22",
   ],
   "cbround {"k":"cbround","scores":{"a":22,"b":12,"c":5},"caller":"a","ok":false,"kami":null} aus Sicht von b (shithead)": [
     "big",
-    "🙈 <b>Lena</b> hat sich mit Cabo verzockt, 10 Strafpunkte obendrauf. Elfi +5 · Du +12 · Lena +22",
+    "🙈 <b>Lena</b> hat sich mit Spick verzockt, 10 Strafpunkte obendrauf. Elfi +5 · Du +12 · Lena +22",
   ],
   "cbround {"k":"cbround","scores":{"a":22,"b":12,"c":5},"caller":"a","ok":false,"kami":null} aus Sicht von o (shithead)": [
     "big",
-    "🙈 <b>Lena</b> hat sich mit Cabo verzockt, 10 Strafpunkte obendrauf. Elfi +5 · Tom &amp; Jo +12 · Lena +22",
+    "🙈 <b>Lena</b> hat sich mit Spick verzockt, 10 Strafpunkte obendrauf. Elfi +5 · Tom &amp; Jo +12 · Lena +22",
   ],
   "cbround {"k":"cbround","scores":{"a":8,"b":12,"c":5},"caller":"b","ok":null,"kami":null} aus Sicht von a (shithead)": [
     "big",
@@ -835,15 +835,15 @@ exports[`Verlauf aus dem Textkatalog > rendert jede Logart wortgleich zur Fassun
   ],
   "game {"k":"game","g":4,"game":"cabo"} aus Sicht von a (shithead)": [
     "round",
-    "Partie 4 beginnt · Cabo",
+    "Partie 4 beginnt · Spicker",
   ],
   "game {"k":"game","g":4,"game":"cabo"} aus Sicht von b (shithead)": [
     "round",
-    "Partie 4 beginnt · Cabo",
+    "Partie 4 beginnt · Spicker",
   ],
   "game {"k":"game","g":4,"game":"cabo"} aus Sicht von o (shithead)": [
     "round",
-    "Partie 4 beginnt · Cabo",
+    "Partie 4 beginnt · Spicker",
   ],
   "here {"k":"here","p":"a"} aus Sicht von a (shithead)": [
     "big",
@@ -2148,15 +2148,15 @@ exports[`Verlauf aus dem Textkatalog > übersteht Einträge mit fehlenden oder f
   ],
   "{"k":"cbround","n":5,"scores":{"a":"x","b":3},"caller":"a","ok":true} aus Sicht von a": [
     "big",
-    "🎯 <b>Du</b> hattest mit Cabo recht, 0 Punkte. Du +0 · Tom &amp; Jo +3",
+    "🎯 <b>Du</b> hattest mit Spick recht, 0 Punkte. Du +0 · Tom &amp; Jo +3",
   ],
   "{"k":"cbround","n":5,"scores":{"a":"x","b":3},"caller":"a","ok":true} aus Sicht von b": [
     "big",
-    "🎯 <b>Lena</b> hatte mit Cabo recht, 0 Punkte. Lena +0 · Du +3",
+    "🎯 <b>Lena</b> hatte mit Spick recht, 0 Punkte. Lena +0 · Du +3",
   ],
   "{"k":"cbround","n":5,"scores":{"a":"x","b":3},"caller":"a","ok":true} aus Sicht von o": [
     "big",
-    "🎯 <b>Lena</b> hatte mit Cabo recht, 0 Punkte. Lena +0 · Tom &amp; Jo +3",
+    "🎯 <b>Lena</b> hatte mit Spick recht, 0 Punkte. Lena +0 · Tom &amp; Jo +3",
   ],
   "{"k":"cbswap","n":10,"p":"a","out":["H5"],"ok":true,"slots":9} aus Sicht von a": [
     "",

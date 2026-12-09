@@ -212,7 +212,7 @@ const CB: Models = {
     ],
   },
   me: {
-    head: { marks: '', tags: '<span class="tag">📣 Cabo!</span>', pill: '<span class="pill">12 Punkte</span>' },
+    head: { marks: '', tags: '<span class="tag">📣 Spick!</span>', pill: '<span class="pill">12 Punkte</span>' },
     rows: handHTML({
       kind: 'slots',
       cls: 'cbrow mine',

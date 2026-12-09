@@ -1,16 +1,16 @@
 {
   "screen": {
     "cbCaboSelf": [
-      "Cabo! Jetzt gibt es kein Zurück mehr 😬",
-      "Du hast Cabo gerufen. Hoffentlich hast du dich nicht verzählt.",
-      "Cabo! Alle anderen sind noch einmal dran. Daumen drücken.",
+      "Spick! Jetzt gibt es kein Zurück mehr 😬",
+      "Du hast Spick gerufen. Hoffentlich hast du richtig gespickt.",
+      "Spick! Alle anderen sind noch einmal dran. Daumen drücken.",
       "Großes Wort, gelassen ausgesprochen. Jetzt muss es nur noch stimmen.",
-      "Cabo gerufen. Ab jetzt hilft nur noch ein gutes Gedächtnis.",
+      "Spick gerufen. Ab jetzt hilft nur noch der Spickzettel im Kopf.",
       "Mutig! Wenn das schiefgeht, gibt es zehn Punkte obendrauf.",
-      "Cabo ist raus. Jetzt schön unschuldig gucken 😇",
+      "Spick ist raus. Jetzt schön unschuldig gucken 😇",
       "Du glaubst also, du hast am wenigsten. Wir werden sehen.",
       "Die Karten liegen, das Wort ist gesagt. Atmen nicht vergessen.",
-      "Cabo! Die anderen rechnen jetzt ganz hektisch nach."
+      "Spick! Die anderen rechnen jetzt ganz hektisch nach."
     ],
     "cbCaboOther": [
       "Jetzt zählt jeder Zug 😬",
@@ -25,36 +25,36 @@
       "Wenn das schiefgeht, gibt es zehn obendrauf 😈"
     ],
     "cbCaboOkSelf": [
-      "Cabo sitzt! Null Punkte für dich, Kopfschmerzen für alle anderen 😎",
+      "Spick sitzt! Null Punkte für dich, Kopfschmerzen für alle anderen 😎",
       "Gerufen, gewonnen. So einfach kann das Leben sein.",
       "Dein Gedächtnis hat geliefert. Null Punkte!",
-      "Cabo geklappt. Die anderen rechnen immer noch nach.",
+      "Spick geklappt. Die anderen rechnen immer noch nach.",
       "Du hattest recht. Das darfst du ruhig allen erzählen.",
       "Null Punkte. Schöner wird es nicht.",
       "Perfekt gepokert. Der Tisch staunt.",
-      "Cabo! Und es hat sogar gestimmt 🎉",
+      "Spick! Und es hat sogar gestimmt 🎉",
       "Mutig gerufen, sauber abgeräumt.",
-      "So geht Cabo. Die anderen dürfen gern mitschreiben."
+      "So geht Spicker. Die anderen dürfen gern abschreiben."
     ],
     "cbCaboFailSelf": [
-      "Cabo gerufen, verzählt. Macht zehn Punkte extra 🙈",
+      "Spick gerufen, verzählt. Macht zehn Punkte extra 🙈",
       "Das war wohl doch nicht die kleinste Hand. Zehn obendrauf.",
       "Großes Wort, kleine Wirkung. Plus zehn.",
       "Dein Gedächtnis hat dich im Stich gelassen. Teuer im Stich.",
       "Jemand hatte weniger. Wer hätte das ahnen können? Alle.",
-      "Cabo daneben. Die zehn Strafpunkte bedanken sich.",
+      "Spick daneben. Die zehn Strafpunkte bedanken sich.",
       "Mutig war es. Klug eher nicht 😬",
       "Nächstes Mal vielleicht erst nachzählen, dann rufen.",
       "Zehn Punkte Lehrgeld. Die Schule des Lebens ist teuer.",
-      "Cabo! Also fast. Also eigentlich gar nicht."
+      "Spick! Also fast. Also eigentlich gar nicht."
     ],
     "cbCaboFailOther": [
-      "{name} hat Cabo gerufen. Und sich verzählt 🙈",
+      "{name} hat Spick gerufen. Und sich verzählt 🙈",
       "Große Klappe, zehn Punkte obendrauf. Danke, {name}!",
       "{name} war sich so sicher. Süß.",
-      "Cabo von {name}, leider ins Leere. Plus zehn.",
+      "Spick von {name}, leider ins Leere. Plus zehn.",
       "{name} lernt heute, was Kopfrechnen kostet.",
-      "Das Cabo von {name} war eher ein Hilferuf.",
+      "Der Spickzettel von {name} war wohl leer.",
       "{name} wollte glänzen. Jetzt glänzen nur die zehn Strafpunkte.",
       "Bitte alle einmal mitleidig nicken. {name} hat sich verschätzt.",
       "{name} hat zu früh gejubelt. Genau zehn Punkte zu früh.",
@@ -84,19 +84,19 @@
       "Fünfzig für dich. Bedank dich bei {name}."
     ],
     "cbKingSelf": [
-      "Lang lebe der Cabo-König! Also du 👑",
+      "Lang lebe der Spicker-König! Also du 👑",
       "Die Krone gehört dir. Bitte nur ganz dezent angeben.",
       "Wenigste Punkte, größte Krone. So einfach ist das.",
-      "Cabo-König! Die anderen dürfen sich jetzt verbeugen.",
+      "Spicker-König! Die anderen dürfen sich jetzt verbeugen.",
       "Du hast das beste Gedächtnis am Tisch. Oder das meiste Glück.",
       "Die Krone sitzt. Hoffentlich bleibt sie eine Weile 👑",
       "Der König hat gesprochen. Untertanen, bitte Applaus.",
       "Gewonnen! Die Krone bleibt, bis dich jemand stürzt.",
       "Majestät haben sich alles gemerkt. Fast alles.",
-      "Cabo-König. Klingt gut, oder? Sag es ruhig öfter."
+      "Spicker-König. Klingt gut, oder? Sag es ruhig öfter."
     ],
     "cbKingOther": [
-      "{name} ist Cabo-König. Bitte alle einmal verbeugen 👑",
+      "{name} ist Spicker-König. Bitte alle einmal verbeugen 👑",
       "Lang lebe {name}! Grummeln ist erlaubt, aber leise.",
       "Die Krone geht an {name}. Du darfst sie demnächst klauen.",
       "{name} hatte die wenigsten Punkte. Und jetzt die Krone.",
@@ -108,7 +108,7 @@
       "Die Krone passt {name} erstaunlich gut. Leider."
     ],
     "cbKingStays": [
-      "{name} bleibt Cabo-König. Die Krone klebt fest 👑",
+      "{name} bleibt Spicker-König. Die Krone klebt fest 👑",
       "Verteidigt! {name} gibt die Krone nicht her.",
       "Neue Partie, alter König. {name} regiert weiter.",
       "{name} sitzt immer noch auf dem Thron. Wird langsam bequem da.",
@@ -120,9 +120,9 @@
       "Die Krone bleibt bei {name}. Der Rest bleibt Fußvolk."
     ],
     "cbKingAgain": [
-      "{name} ist zum {n}. Mal Cabo-König. Die Krone sitzt wie angegossen 👑",
+      "{name} ist zum {n}. Mal Spicker-König. Die Krone sitzt wie angegossen 👑",
       "Krone Nummer {n} für {name}. Der Thron hat schon eine Delle.",
-      "Zum {n}. Mal Cabo-König. {name} merkt sich offenbar alles.",
+      "Zum {n}. Mal Spicker-König. {name} hat offenbar den besten Spickzettel.",
       "{name} sammelt Kronen. Inzwischen sind es {n} 👑",
       "Das {n}. Mal gekrönt. Wer holt {name} endlich vom Thron?",
       "{name} regiert zum {n}. Mal. Das Volk murrt schon leise."

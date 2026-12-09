@@ -80,7 +80,7 @@ export const zuWord = (n: number): string => ZU[n] ?? `zu ${n}`;
  * „Cabo-König“ für HTML, ohne Umbruch am Bindestrich. Der Bindestrich bleibt ein normaler, die E2E-Tests suchen
  * genau dieses Wort.
  */
-export const CABO_KING_HTML = '<span style="white-space:nowrap">Cabo-König</span>';
+export const CABO_KING_HTML = '<span style="white-space:nowrap">Spicker-König</span>';
 
 /** Leute in Sitzreihenfolge, beginnend links von mir. */
 export function seatOrder(v: View): Player[] {

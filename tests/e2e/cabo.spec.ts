@@ -172,7 +172,7 @@ test('Cabo gegen drei KIs bis zum Ende', async ({ browser }) => {
   await expect(host.locator('#me .cbslot.seen')).toHaveCount(0, { timeout: 6000 });
   await playToEnd([host]);
   await waitForPhase(host, ['over'], 30_000);
-  await expect(host.locator('#overlay .result h2')).toContainText(/Cabo-König|Unentschieden/, { timeout: 30_000 });
+  await expect(host.locator('#overlay .result h2')).toContainText(/Spicker-König|Unentschieden/, { timeout: 30_000 });
   const end = await mustView(host);
   expect(Object.values(end.cb?.P ?? {}).every((row) => row.every((s) => !!s.c))).toBe(true);
   expect(errors.list).toEqual([]);
@@ -252,7 +252,7 @@ test('zwei Browser spielen Cabo, fremde Karten bleiben geheim', async ({ browser
     [host, '1280x860'],
     [guest, '390x844'],
   ] as const) {
-    await expect(pg.locator('#overlay .result h2')).toContainText(/Cabo-König|Unentschieden/, { timeout: 30_000 });
+    await expect(pg.locator('#overlay .result h2')).toContainText(/Spicker-König|Unentschieden/, { timeout: 30_000 });
     await settle(pg);
     await axeCheck(pg, { include: '#overlay', disable: AXE_OFF, where: `Cabo Ergebnisblatt ${size}` });
   }
@@ -1021,7 +1021,7 @@ test('Cabo rufen: Halten ruft sofort, kurzer Tipp und kurzes Enter fragen nach',
   let n = await lastN(host);
   await host.waitForTimeout(450);
   await host.locator(CALL).click();
-  await expect(host.locator('#modal h2')).toHaveText('Cabo rufen?');
+  await expect(host.locator('#modal h2')).toHaveText('Spick rufen?');
   await host.click('#modal [data-act=closemodal]');
   expect(await called(n)).toBe(false);
   await host.waitForTimeout(450);
@@ -1057,7 +1057,7 @@ test('Cabo rufen: Halten ruft sofort, kurzer Tipp und kurzes Enter fragen nach',
   await host.waitForTimeout(450);
   await host.locator(CALL).focus();
   await host.keyboard.press('Enter');
-  await expect(host.locator('#modal h2')).toHaveText('Cabo rufen?');
+  await expect(host.locator('#modal h2')).toHaveText('Spick rufen?');
   expect(await called(n)).toBe(false);
   expect(errors.list).toEqual([]);
 });

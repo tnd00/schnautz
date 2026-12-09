@@ -453,7 +453,7 @@ function cbCenter(v: View): CenterModel | null {
   if (C.cabo && play) {
     const n = C.left.length;
     // Kurz halten, wer gerufen hat, steht schon an der Kachel
-    cap = `📣 Cabo gerufen · noch ${n} ${n === 1 ? 'Zug' : 'Züge'}`;
+    cap = `📣 Spick gerufen · noch ${n} ${n === 1 ? 'Zug' : 'Züge'}`;
   } else if (play && dn <= 5) cap = dn ? `Nur noch ${dn} ${dn === 1 ? 'Karte' : 'Karten'} im Stapel` : 'Stapel leer';
   else if (v.phase === 'peek') cap = `Runde ${num(v.round)} · alle sehen sich zwei Karten an`;
   return {
@@ -622,7 +622,7 @@ function cbBar(v: View, C: CbView): BarModel {
   switch (role) {
     // Der häufigste Zug rechts unter dem Daumen, der teure Ruf links (wie in den anderen Spielen, User 28.11.2026)
     case 'draw':
-      btns.push(b('cbcabo', 'call', 'wood cabo', '📣 Cabo!', !C.cabo));
+      btns.push(b('cbcabo', 'call', 'wood cabo', '📣 Spick!', !C.cabo));
       btns.push(
         b('cbpile', 'alt', 'ghost', twoLabel('Ablage nehmen', 'Ablage'), C.pile.length > 0 && !!cbMine(v)?.length),
       );
@@ -744,7 +744,7 @@ function rowNote(v: View, r: CaboResult, id: string, over: boolean): string {
   const reset = r.resets.includes(id) ? ` · auf ${CB_RESET_TO}` : '';
   if (over) {
     if (reset) return `<span class="cbwhy">genau 100 · auf ${CB_RESET_TO}</span>`;
-    const why = r.kami === id ? 'Kamikaze' : r.caller === id && r.ok === false ? 'Cabo daneben' : '';
+    const why = r.kami === id ? 'Kamikaze' : r.caller === id && r.ok === false ? 'Spick daneben' : '';
     return why ? `<span class="cbwhy">${why} · ${plus}</span>` : plus;
   }
   // Nachrechenbar: „13♠ · 12♥ · 0♦ = 25“, bei Kamikaze zählt die Summe der anderen nicht
@@ -816,7 +816,7 @@ export function cbSheet(v: View): Sheet | null {
     const w = r.winner;
     icon = w ? '👑' : '🤝';
     title = w
-      ? `${nm(w)}${vb(w, ' bist', ' ist')} <span class="g" style="white-space:nowrap">Cabo-König!</span>`
+      ? `${nm(w)}${vb(w, ' bist', ' ist')} <span class="g" style="white-space:nowrap">Spicker-König!</span>`
       : 'Unentschieden!';
     // Wer über die Grenze kam, zeigen die Punkte rechts. Bei acht Leuten kostet der Satz sonst zwei Zeilen
     lead = w ? '' : 'Vorne liegen mehrere gleichauf, diesmal gibt es keinen neuen König.';
@@ -830,7 +830,7 @@ export function cbSheet(v: View): Sheet | null {
     lead = `Alle anderen bekommen ${CB_KAMI} Punkte.`;
   } else if (r.caller) {
     icon = r.ok ? '🎯' : '🙈';
-    title = r.ok ? 'Cabo geschafft!' : 'Cabo daneben!';
+    title = r.ok ? 'Spick geschafft!' : 'Spick daneben!';
     // Kurz, bei acht Leuten und langen Namen zählt jede Zeile
     lead = r.ok
       ? `${nm(r.caller)}${vb(r.caller, ' hattest', ' hatte')} am wenigsten.`

@@ -14,12 +14,12 @@ export const CB_TABLE = {
    * Etikett sind bis zur Krönung leer, die Punkte zeigen dann noch den Stand vor der letzten Runde.
    */
   seat: (o: { bot: boolean; crown: boolean; points: number; called: boolean; tag: string }): string =>
-    [o.bot && 'KI', o.crown && TABLE.crown, CB_TABLE.points(o.points), o.called && 'Cabo gerufen', o.tag]
+    [o.bot && 'KI', o.crown && TABLE.crown, CB_TABLE.points(o.points), o.called && 'Spick gerufen', o.tag]
       .filter(Boolean)
       .join(', '),
   /** Eigener Platz, etwa „Du bist dran, Cabo gerufen, 12 Punkte“ */
   me: (o: { turn: boolean; called: boolean; points: number }): string =>
-    [o.turn && 'Du bist dran', o.called && 'Cabo gerufen', CB_TABLE.points(o.points)].filter(Boolean).join(', '),
+    [o.turn && 'Du bist dran', o.called && 'Spick gerufen', CB_TABLE.points(o.points)].filter(Boolean).join(', '),
   /** Wer diese Runde nicht mitspielt */
   out: 'Du spielst diese Runde nicht mit.',
   /** Gegner ohne Reihe */
@@ -56,8 +56,8 @@ export const CB_TABLE = {
   /** Merkpause nach eigenem Ansehen, nur am eigenen Gerät */
   memo: 'Gut merken',
   /** Kurzer Tipp auf „Cabo!“ fragt nach, Halten ruft sofort */
-  callAsk: 'Cabo rufen?',
-  callOk: 'Ja, Cabo!',
+  callAsk: 'Spick rufen?',
+  callOk: 'Ja, Spick!',
   /** Etiketten, die es nur bei Cabo gibt */
   tag: {
     look: 'schaut',
@@ -66,7 +66,7 @@ export const CB_TABLE = {
     hold: 'überlegt',
     again: 'letzter Zug',
     lastDone: '✓ letzter Zug',
-    call: '📣 Cabo!',
-    king: '👑 Cabo-König',
+    call: '📣 Spick!',
+    king: '👑 Spicker-König',
   },
 } as const;

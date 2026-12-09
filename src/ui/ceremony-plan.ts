@@ -152,7 +152,7 @@ export function planOf(game: GameKind): CeremonyPlan {
         endKind: 'cbend',
         doneKind: null,
         mark: '👑',
-        what: 'Cabo-König',
+        what: 'Spicker-König',
         tone: 'gold',
         palette: 'gold',
         sfx: 'jwin_cb',

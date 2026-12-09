@@ -33,7 +33,7 @@ export function caboEffect(c: LevelCtx, e0: LogEntry): void {
       // Den Austeilklang spielt schon das Austeilen selbst (src/ui/apply.ts)
       const first = e.r === 1;
       emit(cue, {
-        text: first ? 'Cabo!' : `Runde ${num(e.r)}`,
+        text: first ? 'Spicker!' : `Runde ${num(e.r)}`,
         icon: '🃏',
         tone: 'gold',
         sub:
@@ -124,8 +124,8 @@ export function caboEffect(c: LevelCtx, e0: LogEntry): void {
       const t = mine ? taunt('cbCaboSelf', null, e.n) : taunt('cbCaboOther', { name: nameOf(v, e.p, e.name) }, e.n);
       emit(cue, {
         pid: e.p,
-        text: 'ruft Cabo!',
-        mine: 'rufst Cabo!',
+        text: 'ruft Spick!',
+        mine: 'rufst Spick!',
         icon: '📣',
         tone: 'red',
         sub: 'Alle anderen haben noch einen Zug.',
@@ -168,7 +168,7 @@ export function caboEffect(c: LevelCtx, e0: LogEntry): void {
         sub = `${N(e.kami)}${vb(e.kami, ' hast', ' hat')} zwei Damen und zwei schwarze Könige. Alle anderen bekommen ${CB_KAMI}.`;
       } else if (e.caller) {
         icon = e.ok ? '🎯' : '🙈';
-        title = e.ok ? 'Cabo geschafft!' : 'Cabo daneben!';
+        title = e.ok ? 'Spick geschafft!' : 'Spick daneben!';
         tone = e.ok ? 'gold' : 'red';
         sub = e.ok
           ? `${N(e.caller)}${vb(e.caller, ' hattest', ' hatte')} am wenigsten.`
@@ -212,7 +212,7 @@ export function caboEffect(c: LevelCtx, e0: LogEntry): void {
             text: 'Unentschieden!',
             icon: '🤝',
             tone: 'gold',
-            sub: 'Vorne liegen mehrere gleichauf. Diesmal gibt es keinen neuen Cabo-König.',
+            sub: 'Vorne liegen mehrere gleichauf. Diesmal gibt es keinen neuen Spicker-König.',
             ms: 2600,
             hold: 250,
             sfx: 'jtie',

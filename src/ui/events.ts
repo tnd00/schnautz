@@ -182,7 +182,7 @@ function abortQuestion(v: View): string {
     case 'pasch':
       return 'Partie ohne Sieger beenden?';
     case 'cabo':
-      return 'Partie ohne Cabo-König beenden?';
+      return 'Partie ohne Spicker-König beenden?';
     default:
       return unreachable(v.game);
   }
