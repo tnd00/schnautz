@@ -8,15 +8,15 @@ import { legendGrid } from './legend';
 import { deviationNotes } from './gamesettings';
 import { sheetHTML } from '../dialog';
 import { GAME_NAME, GAMES } from '../../game/games';
-import { rulesDocOf, type RulesDoc } from './rules-doc';
+import { rulesDocOf } from './rules-doc';
 
 /* ---------- Regeln ---------- */
-/** Markdown der Regeltexte (nur **fett** und *kursiv*) als HTML. „Cabo-König“ bricht nicht am Bindestrich um. */
+/** Markdown der Regeltexte (nur **fett** und *kursiv*) als HTML. „Spicker-König“ bricht nicht am Bindestrich um. */
 const md = (s: string): string =>
   esc(s)
     .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
     .replace(/\*(.+?)\*/g, '<i>$1</i>')
-    .replaceAll('Cabo-König', CABO_KING_HTML);
+    .replaceAll('Spicker-König', CABO_KING_HTML);
 const p = (t: string) => `<p>${md(t)}</p>`;
 
 /** Feste Neigung pro Spiel-Sticker, nie zufällig. */
@@ -47,18 +47,20 @@ export function rulesHTML(game?: GameKind): string {
     ).join('') +
     '</div>';
   const jumps: { id: string; label: string }[] = [];
+  // Jeder Abschnitt ist ein Sprungziel, für die Leiste oben und für die Sonderregeln (W30)
+  const ids = new Map<string, string>();
   // Der erste Absatz ist der Einstieg, darunter Sonderregeln und Übersicht, dann die Abschnitte
   const [first, ...rest] = doc.sections;
   const lead = first?.paragraphs[0];
-  const secs = (first ? [{ ...first, paragraphs: first.paragraphs.slice(1) }, ...rest] : []).map((s) => {
-    if (!s.jump) return `<section class="rsec"><h3>${esc(s.title)}</h3>${s.paragraphs.map(p).join('')}</section>`;
-    const id = `rj-${jumps.length}`;
-    jumps.push({ id, label: s.jump });
+  const secs = (first ? [{ ...first, paragraphs: first.paragraphs.slice(1) }, ...rest] : []).map((s, i) => {
+    const id = `rs-${i}`;
+    ids.set(s.title, id);
+    if (s.jump) jumps.push({ id, label: s.jump });
     return `<section class="rsec" id="${id}"><h3 tabindex="-1">${esc(s.title)}</h3>${s.paragraphs.map(p).join('')}</section>`;
   });
   const body =
     (lead ? `<p class="lead">${md(lead)}</p>` : '') +
-    sonderOf(doc.sonder, g) +
+    sonderOf(doc.sonder, g, ids) +
     (doc.glance
       ? `<section class="rsec glance g-${g}"><h3>${esc(doc.glance.title)}</h3>${legendGrid(g, r)}</section>`
       : '') +
@@ -76,10 +78,20 @@ export function sonderHTML(r: Rules, g: GameKind): string {
   return sonderOf(deviationNotes(r, g), g);
 }
 
-function sonderOf(notes: RulesDoc['sonder'], g: GameKind): string {
+/** Mit Sprungzielen ist jede Sonderregel ein Knopf, der zum erklärenden Abschnitt springt (src/ui/dialog.ts) */
+function sonderOf(
+  notes: { title: string; text: string; section?: string }[],
+  g: GameKind,
+  ids?: Map<string, string>,
+): string {
+  const li = (n: (typeof notes)[number]): string => {
+    const t = `<b>${md(n.title)}</b> ${md(n.text)}`;
+    const id = n.section && ids?.get(n.section);
+    return id
+      ? `<li><button type="button" class="rsj" data-jump="${id}">${t}<span class="sr">, mehr unter „${esc(n.section!)}“</span></button></li>`
+      : `<li>${t}</li>`;
+  };
   return notes.length
-    ? `<section class="rsec rsonder g-${g}"><h3>Sonderregeln</h3><ul>` +
-        notes.map((n) => `<li><b>${md(n.title)}</b> ${md(n.text)}</li>`).join('') +
-        '</ul></section>'
+    ? `<section class="rsec rsonder g-${g}"><h3>Sonderregeln</h3><ul>${notes.map(li).join('')}</ul></section>`
     : '';
 }

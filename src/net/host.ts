@@ -11,7 +11,7 @@ import { clockFor, hostClock, noteMemo, resetClock } from './clock';
 import { act, soundOk } from '../game/actions';
 import { EMOTE_HOST_WINDOW_MS, REMATCH_ANN_MS, SH_WIN_MS, TOSS_HOST_WINDOW_MS } from '../game/constants';
 import { checkReady, quitPlayer } from '../game/flow';
-import { banKey, helloSeat, reclaimSeat, seatGuest, syncSeats, takeSeat } from '../game/seats';
+import { banKey, helloSeat, reclaimSeat, seatGuest, setHost, successorOf, syncSeats, takeSeat } from '../game/seats';
 import { cosmeticOnly, migrate, newState, pIdx, removePlayer } from '../game/state';
 import type { Action, GameKind, LogEntry, State, View } from '../game/types';
 import { fitView, viewFor } from '../game/view';
@@ -28,6 +28,7 @@ import { APP_VERSION, cmpVersion } from '../content/version';
 import { cleanName, genCode, genId, PREFIX, peerOptions } from './ids';
 import {
   asMessage,
+  asSavedGuest,
   asSavedHost,
   type GuestMessage,
   type HostMessage,
@@ -109,6 +110,10 @@ export const H = {
   dirOn: false,
   /** Start nach Countdown (W16, src/net/autostart.ts): Zeitpunkt des Starts, 0 ohne Countdown */
   goAt: 0,
+  /** W27: Als Nachfolger übernommen, noch nicht offen. Wer vorher Gast war, kommt so wieder an seinen Platz */
+  took: null as { pid: string; key: string; name: string } | null,
+  /** W27: Wer den Verzeichnis-Schlüssel zuletzt bekam (sendDirKey) */
+  dirTo: '',
 };
 
 function info(conn: DataConnection): ConnInfo {
@@ -148,6 +153,8 @@ function resetHost(): void {
   H.live = false;
   H.dirOn = false;
   H.goAt = 0;
+  H.took = null;
+  H.dirTo = '';
   App.view = null;
   App.seenN = 0;
 }
@@ -196,21 +203,24 @@ function startVsBots(st: State, game: GameKind): void {
   vsBotsOpened = true;
 }
 
-export function hostResume(saved: SavedHost): void {
+/** `keep`: Rollenwechsel am Tisch (W27, src/net/handover.ts), die Ansicht bleibt stehen statt „Wird aufgebaut…“ */
+export function hostResume(saved: SavedHost, keep = false): void {
   App.role = 'host';
   App.me = saved.me;
   App.name = saved.name;
   App.code = saved.code;
   const st = saved.st;
   H.st = st;
+  const [view, seen] = [App.view, App.seenN];
   resetHost();
+  if (keep) [App.view, App.seenN] = [view, seen];
   Object.entries(saved.keys ?? {}).forEach(([k, v]) => {
     H.keys[k] = String(v);
   });
   st.players.forEach((p) => {
     if (p.id !== App.me && !p.bot) p.online = false;
   });
-  resetTableUI();
+  if (!keep) resetTableUI();
   migrate(st);
   // Offener Tisch: Wächter laden, bevor die Gäste zurückkommen (hostMsg wartet sonst auf ihn)
   if (st.rules.open) void loadGuard();
@@ -269,6 +279,9 @@ function hostOpen(resume: boolean): void {
     if (!cur()) return;
     opened = true;
     H.retries = 0;
+    // W27: Als Nachfolger offen, der Gastplatz an diesem Tisch ist vorbei
+    if (H.took && asSavedGuest(LS.get<unknown>('guest', null))?.code === App.code) LS.del('guest');
+    H.took = null;
     setNet('online');
     const first = !H.live;
     H.live = true;
@@ -276,6 +289,8 @@ function hostOpen(resume: boolean): void {
     if (first && resume && H.st?.sh?.win?.lock) H.st.sh.win.until = Date.now() + RESUME_WINDOW_MS;
     if (vsBots && H.st) startVsBots(H.st, vsBots);
     if (first && !resume) logStats(true);
+    // W27: Verlassen und Weitergeben sollen nicht erst aufs Nachladen warten (events.ts ruft hostLeave per import())
+    if (first) void import('./handover').catch(() => 0);
     hostCommit();
     if (first && resume) showBackHint();
   });
@@ -299,6 +314,13 @@ function hostOpen(resume: boolean): void {
         hostOpen(false);
         return;
       }
+      // W27: Sitzen andere Menschen am Tisch, kann nach einem Absturz ein Nachfolger den Code haben. Antwortet dort
+      // jemand, geht es als Gast an den eigenen Platz, statt zwei Minuten zu kämpfen (src/net/handover.ts)
+      if (H.st?.players.some((p) => !p.bot && p.id !== App.me))
+        void import('./handover').then(
+          (m) => m.checkRival(),
+          () => 0,
+        );
       if (H.retries++ < 40) {
         setNet('reconnecting');
         setWait(
@@ -310,7 +332,13 @@ function hostOpen(resume: boolean): void {
         }, 3000);
         return;
       }
-      hostFail('Der Tischcode ist gerade belegt. Versuch es in einer Minute noch einmal.');
+      // Wer als Nachfolger übernehmen wollte, bleibt Gast am Tisch
+      if (H.took)
+        void import('./handover').then(
+          (m) => m.hostToGuest(),
+          () => 0,
+        );
+      else hostFail('Der Tischcode ist gerade belegt. Versuch es in einer Minute noch einmal.');
       return;
     }
     if (t === 'browser-incompatible') {
@@ -363,7 +391,7 @@ function hostAttach(conn: DataConnection): void {
   }, HELLO_WAIT_MS);
 }
 
-function hostSend(conn: DataConnection, m: HostMessage): void {
+export function hostSend(conn: DataConnection, m: HostMessage): void {
   try {
     if (conn.open) void conn.send(m);
   } catch {
@@ -719,6 +747,19 @@ function hostKick(st: State, fresh: LogEntry[]): void {
 export function hostCommit(): void {
   const st = H.st;
   if (!st || !H.live) return;
+  // W27: Von Hand weitergegeben. Der Stand geht an den Nachfolger, alle anderen sehen ihn erst dort (handover.ts)
+  if (st.host !== App.me) {
+    H.live = false;
+    void import('./handover').then(
+      (m) => m.handOff(),
+      () => {
+        setHost(st, App.me, 'hand');
+        H.live = true;
+        hostCommit();
+      },
+    );
+    return;
+  }
   const fresh = st.log.filter((e) => e.n > H.commitN);
   H.commitN = st.n;
   // Vor dem Aufräumen der Schlüssel, sonst wäre der des Rausgeworfenen schon weg
@@ -738,6 +779,7 @@ export function hostCommit(): void {
   hostSave();
   H.conns.forEach((conn, pid) => hostSend(conn, { t: 'state', s: hostView(st, pid) }));
   applyView(hostOwnView(st));
+  if (H.dirOn) sendDirKey(st);
   // Countdown zur nächsten Schnautz-Runde erst, wenn die Meldungen beim Host durch sind, dann allen schicken
   if (hostAutoNext(st, fresh)) {
     H.conns.forEach((conn, pid) => hostSend(conn, { t: 'state', s: hostView(st, pid) }));
@@ -745,6 +787,19 @@ export function hostCommit(): void {
   }
   // Nur Chat, Reaktionen, Würfe oder Klänge: Geplante KI-Züge behalten ihre Denkpause
   if (!cosmeticOnly(fresh)) botTick();
+}
+
+/**
+ * W27: Wer nach einem Absturz übernähme, kennt den Schlüssel fürs Verzeichnis schon, sonst fiele der offene Tisch bis
+ * zu einer Stunde aus der Liste (der Eintrag hängt am Schlüssel). Nur dieser eine Gast bekommt ihn.
+ */
+function sendDirKey(st: State): void {
+  const to = successorOf(st);
+  const k = LS.get<string>('dirkey:' + App.code, '');
+  const conn = to && to !== H.dirTo ? H.conns.get(to) : undefined;
+  if (!conn || !k) return;
+  hostSend(conn, { t: 'dirkey', k });
+  H.dirTo = to!;
 }
 
 export function hostClose(): void {

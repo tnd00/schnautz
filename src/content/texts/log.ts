@@ -174,6 +174,18 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
     'sys',
     '⏩ ' + t.who(e.p, e.name) + t.vb(e.p, ' spulst vor.', ' spult vor.') + ' Die KIs spielen die Partie zügig aus.',
   ],
+  // W27: Gastgeber wechselt, ohne Geschlecht („Mia übernimmt den Tisch“)
+  host: (t, e) => {
+    const takes = t.vb(e.p, ' übernimmst den Tisch', ' übernimmt den Tisch');
+    if (e.why === 'hand') return ['big', t.who(e.p, e.name) + takes + ' von ' + t.toWhom(e.from, e.fn) + '.'];
+    const gone =
+      e.why === 'leave'
+        ? t.who(e.from, e.fn) + t.vb(e.from, ' bist gegangen. ', ' ist gegangen. ')
+        : t.self(e.from)
+          ? 'Deine Verbindung war weg. '
+          : 'Die Verbindung zu ' + t.toWhom(e.from, e.fn) + ' ist weg. ';
+    return ['big', gone + t.who(e.p, e.name) + takes + '.'];
+  },
   chat: (t, e) => ['chat' + (t.self(e.p) ? ' mine' : ''), (t.self(e.p) ? '' : t.who(e.p)) + t.esc(e.text)],
   emote: hidden,
   toss: hidden,

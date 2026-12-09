@@ -3,10 +3,10 @@
  * Am Handy zwei Reiter, am PC zwei Spalten. Regeln und Zeit stehen im Bogen „Einstellungen“ (render/gamesettings.ts).
  * Nichts scrollt: fitLobby rückt die Inhalte stufenweise zusammen, bis sie in die verfügbare Höhe passen.
  */
-import { MIN_SEATS } from '../../game/constants';
+import { LOBBY_CHAT_MAX, MIN_SEATS } from '../../game/constants';
 import { maxSeats, seatLimit } from '../../game/state';
 import { startPlan } from '../../game/seats';
-import { seatStuff } from '../../content/texts/seat';
+import { LOBBY_TALK, seatStuff } from '../../content/texts/seat';
 import type { GameKind, Player, View } from '../../game/types';
 import { App } from '../app';
 import { BOT_TAG } from '../cards';
@@ -17,6 +17,8 @@ import { shcHTML } from './shithead';
 import { dkcHTML } from './marks';
 import { CATEGORY_NAME, GAME_INFO, GAME_NAME, GAMES, type GameCategory } from '../../game/games';
 import { openedVsBots } from '../../net/host';
+import { doAct } from '../../net/dispatch';
+import { markTosses } from '../toss';
 import { offeredGames } from '../app-games';
 import { nextSecs } from '../nextround';
 import {
@@ -50,6 +52,7 @@ const ICON_SLIDERS = svg(
   2.2,
 );
 const ICON_NEXT = svg('<path d="M5 12h13M13 6l6 6-6 6"/>', 2.6);
+const ICON_SEND = svg('<path d="M5 12h13M13 6l6 6-6 6"/>', 2.8);
 
 /** Feste Neigung pro Platz, nie zufällig */
 const SEAT_TILT = ['st-l2', 'st-r2', 'st-r1', 'st-l1', 'st-r3', 'st-l3', 'st-l1', 'st-r2', 'st-l2', 'st-r1'];
@@ -86,12 +89,16 @@ function seatHTML(v: View, p: Player, i: number, fresh: boolean): string {
   const me = p.id === App.me;
   const tag = me ? 'du' : p.id === v.host ? 'Gastgeber' : '';
   const cls = `lseat st ${tiltOf(i)}${p.bot ? ' bot' : ''}${p.online ? '' : ' off'}${me ? ' is-me' : ''}${fresh ? ' st-stick' : ''}`;
+  // W28: Ein Tipp auf den Platz öffnet die Reihe darunter, beim eigenen mit Reaktionen, sonst mit Würfen (und beim
+  // Gastgeber „Gastgeber weitergeben“). Der Kreis ist der Knopf für die Tastatur, der ganze Sticker nimmt den Tipp
+  const aim = `data-act="aim" data-pid="${esc(p.id)}"`;
+  const label = esc(me ? LOBBY_TALK.aimMe : LOBBY_TALK.aimOther(p.name));
   const av = p.bot
-    ? `<span class="av av-bot" aria-hidden="true">${ICON_BOT}</span>`
-    : `<span class="av" aria-hidden="true">${esc(p.name.charAt(0).toUpperCase())}</span>`;
+    ? `<button type="button" class="av av-bot" ${aim} aria-label="${label}">${ICON_BOT}</button>`
+    : `<button type="button" class="av" ${aim} aria-label="${label}">${esc(p.name.charAt(0).toUpperCase())}</button>`;
   const marks = v.game === 'shithead' ? shcHTML(p) : v.game === 'durak' ? dkcHTML(p) : '';
   return (
-    `<li class="${cls}">${av}<span class="nm"><span class="nmt">${esc(p.name)}</span>` +
+    `<li class="${cls}" ${aim}>${av}<span class="nm"><span class="nmt">${esc(p.name)}</span>` +
     (p.online ? '' : `<span class="offt">${ICON_GONE}offline</span>`) +
     '</span>' +
     marks +
@@ -153,18 +160,30 @@ function gameCard(v: View, g: GameKind, host: boolean, slap: boolean): string {
   const inner =
     `<span class="lg-mark" aria-hidden="true">${MARK[g]}</span>` +
     `<span class="lg-name">${name}</span><span class="lg-aka">${AKA[g]}</span>`;
+  // W28: Gäste stimmen mit einem Tipp auf die Karte ab, gewählt wird weiter beim Gastgeber. Ein offener Tisch für
+  // ein Spiel kennt keine Abstimmung (vote.fixed)
+  const fixed = !!v.rules.open && !!v.rules.fixed;
+  const votes = fixed ? 0 : Object.values(v.votes ?? {}).filter((x) => x === g).length;
+  const mine = !fixed && v.votes?.[App.me] === g;
   const face = host
     ? `<button class="lgc-face" data-act="game" data-g="${g}" aria-pressed="${on}"` +
       `${humans > maxSeats(g) ? ` disabled title="${name} geht mit höchstens ${maxSeats(g)} Leuten"` : tooMany ? ' aria-disabled="true"' : ''}>${inner}</button>`
-    : `<div class="lgc-face">${inner}</div>`;
+    : fixed
+      ? `<div class="lgc-face">${inner}</div>`
+      : `<button class="lgc-face" data-act="vote" data-g="${g}" aria-pressed="${mine}" ` +
+        `aria-label="${mine ? LOBBY_TALK.unvote(name) : LOBBY_TALK.vote(name)}">${inner}</button>`;
+  const tally = votes
+    ? `<span class="lgc-votes num" title="${LOBBY_TALK.votes(votes)}"><span class="sr">${LOBBY_TALK.votes(votes)}</span>` +
+      `<span aria-hidden="true">🙋 ${votes}</span></span>`
+    : '';
   // Weicht etwas vom Standard ab, trägt der Knopf Regeln einen Punkt in der Farbe des Spiels (User 02.12.2026)
   const changed = deviations(v.rules, g).length > 0;
   const btn = (act: string, icon: string, label: string, cls = '', extra = '', dot = false) =>
     `<button class="lgc-b${cls}" data-act="${act}" data-g="${g}" aria-label="${label} für ${name}${extra}">${icon}` +
     `<span class="lgc-l">${label}</span>${dot ? '<span class="lgc-dot" aria-hidden="true"></span>' : ''}</button>`;
   return (
-    `<article class="lgc st g-${g} ${TILT[g]}${on ? ' on' : ''}${on && slap ? ' st-stick' : ''}${tooMany ? ' off' : ''}" ` +
-    `aria-label="${name}${on ? ', gewählt' : ''}">${face}` +
+    `<article class="lgc st g-${g} ${TILT[g]}${on ? ' on' : ''}${mine ? ' voted' : ''}${on && slap ? ' st-stick' : ''}${tooMany ? ' off' : ''}" ` +
+    `aria-label="${name}${on ? ', gewählt' : ''}">${face}${tally}` +
     (on ? `<span class="lg-check" aria-hidden="true">${ICON_CHECK}</span>` : '') +
     `<div class="lgc-acts${host || on ? '' : ' one'}">` +
     btn('rulestab', ICON_BOOK, 'Regeln', '', changed ? ', anders als Standard' : '', changed) +
@@ -416,12 +435,46 @@ export function renderLobby(v: View): void {
     : `<div class="lbar lbar-guest"><p class="lwait">${v.next != null ? GO_LINE() : `${esc(hostName)} startet gleich ${GAME_NAME[v.game]} ${lineup(plan.n)}${joins}`}` +
       '<span class="thinking"><i></i><i></i><i></i></span></p></div>';
 
+  chatBar(open);
+
   LOB.seats = keys;
   LOB.game = v.game;
   LOB.n = limit;
   LOB.ready = ready;
   fitLobby();
   syncGameSettings(v);
+  // Würfe kleben an den Plätzen, nach dem Zeichnen wieder anhängen
+  markTosses();
+}
+
+/**
+ * Chat in der Lobby (W28) unter den Plätzen, die Nachrichten erscheinen als Blasen an den Plätzen. Die Zeile entsteht
+ * einmal und bleibt stehen, sonst wäre beim nächsten Zeichnen das halb Getippte weg. An offenen Tischen gibt es wie
+ * am Tisch nur Kurzsprüche.
+ */
+function chatBar(open: boolean): void {
+  let f = $opt<HTMLFormElement>('#lchat');
+  if (!f) {
+    f = document.createElement('form');
+    f.id = 'lchat';
+    f.className = 'lchat';
+    f.autocomplete = 'off';
+    f.innerHTML =
+      `<input class="lchat-in" id="lchatin" maxlength="${LOBBY_CHAT_MAX}" placeholder="${LOBBY_TALK.placeholder}" ` +
+      'aria-label="Nachricht an den Tisch" enterkeyhint="send" />' +
+      `<button class="lchat-go" type="submit" aria-label="${LOBBY_TALK.send}">${ICON_SEND}</button>` +
+      `<button class="lchat-quick" type="button" data-act="open" data-k="quick">${LOBBY_TALK.quick}</button>`;
+    f.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const inp = $<HTMLInputElement>('#lchatin');
+      const text = inp.value.trim();
+      if (!text) return;
+      doAct({ type: 'chat', text });
+      inp.value = '';
+    });
+    $('#lpane-table').appendChild(f);
+  }
+  f.classList.toggle('open', open);
 }
 
 /** Stufen fürs Zusammenrücken, f1 bis f8. Jede Stufe behält die vorigen. */

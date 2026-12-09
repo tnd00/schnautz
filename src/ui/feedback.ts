@@ -11,6 +11,7 @@ import { render } from './render/index';
 import type { Cue } from './levels';
 import type { Reject } from '../game/reject';
 import { ctxOfView, rejectText } from '../content/texts';
+import { LOBBY_TALK } from '../content/texts/seat';
 import type { LogEntry } from '../game/types';
 import { myMoveNow } from './helpers';
 import { sfx, sfxCalm, type SoundName } from './sound';
@@ -824,9 +825,13 @@ export function holdOverlay(): boolean {
   return true;
 }
 
-/** Bereich eines Spielers am Tisch (eigener Platz oder Gegner). */
+/** Bereich eines Spielers am Tisch (eigener Platz oder Gegner), in der Lobby sein Platz-Sticker (W28). */
 export const panelFor = (pid: string | null | undefined): HTMLElement | null =>
-  pid === App.me ? $opt('#me') : $opt(`.opp[data-pid="${pid}"]`);
+  offGame()
+    ? $opt(`#seats .lseat[data-pid="${CSS.escape(pid ?? '')}"]`)
+    : pid === App.me
+      ? $opt('#me')
+      : $opt(`.opp[data-pid="${pid}"]`);
 
 export function shakeEl(el: HTMLElement): void {
   el.classList.remove('shake');
@@ -848,9 +853,17 @@ function addTemp(parent: HTMLElement, tag: string, cls: string, text: string, li
   return el;
 }
 
-/** Sprechblase an einem Platz (src/ui/bubble.ts, lädt beim ersten Mal nach) */
+/**
+ * Sprechblase an einem Platz (src/ui/bubble.ts, lädt beim ersten Mal nach). In der Lobby am Platz-Sticker, ist der
+ * gerade nicht zu sehen (Handy, Reiter Spiel), als Toast mit Namen.
+ */
 export function chatBubble(pid: string | undefined, text: string): void {
-  if (!offGame()) void import('./bubble').then((m) => m.chatBubble(pid, text));
+  if (offGame() && !panelFor(pid)?.getClientRects().length) {
+    const name = App.view?.players.find((p) => p.id === pid)?.name;
+    if (name && !$('#scr-lobby').hidden) toast(LOBBY_TALK.toast(name, text));
+    return;
+  }
+  void import('./bubble').then((m) => m.chatBubble(pid, text));
 }
 
 /** Name vor dem Satz wie am Tisch üblich: „Lena nimmt 5 Karten“, für einen selbst „Du nimmst 5 Karten“. */

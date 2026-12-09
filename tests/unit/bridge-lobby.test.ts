@@ -135,7 +135,8 @@ describe('Lobby im Stand', () => {
     const want = msg.state as Record<string, unknown>;
     const live = br.bridgeState();
     expect(Object.keys(want).sort()).toEqual(Object.keys(live).sort());
-    expect(live.lobby).toEqual(want.lobby);
+    // Chat, Stimmen und Sonderregeln des Beispiels füllt bridge-218.test.ts
+    expect(live.lobby).toEqual({ ...(want.lobby as object), chat: [], votes: [], myVote: null, sonder: [] });
     expect(states().at(-1)?.lobby?.countdown).toBe(7);
   });
 
@@ -227,7 +228,7 @@ describe('Züge der Lobby über act', () => {
 });
 
 describe('Verlassen (leave)', () => {
-  it('fragt als Gastgeber wie das Menü, ja löst auf', async () => {
+  it('fragt als Gastgeber wie das Menü und nennt den Nachfolger, ja geht', async () => {
     await table();
     br.frame.send(load('befehl-leave.json'));
     expect(posted).toEqual([load('nachricht-ask-leave.json')]);

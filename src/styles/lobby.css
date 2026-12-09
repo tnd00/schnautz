@@ -1484,8 +1484,8 @@ body:not(.ingame) #netcode {
   #scr-lobby .lp-table.on.f5 {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-rows: auto minmax(0, 1fr);
-    grid-template-areas: 'head ctl' 'seats seats';
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas: 'head ctl' 'seats seats' 'chat chat';
     gap: 8px 10px;
   }
   #scr-lobby[data-ltab='table'] .lnext {
@@ -1611,8 +1611,8 @@ body:not(.ingame) #netcode {
   #scr-lobby .lp-table.f5 {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-rows: auto minmax(0, 1fr);
-    grid-template-areas: 'head ctl' 'seats seats';
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas: 'head ctl' 'seats seats' 'chat chat';
     gap: 10px 14px;
   }
   #scr-lobby .lbar {
@@ -1688,8 +1688,13 @@ body:not(.ingame) #netcode {
 #scr-lobby .lp-table.f3 .lh {
   display: none;
 }
+/* Der Kreis geht aus dem Bild, bleibt aber als Knopf für die Tastatur (Würfe und Reaktionen, W28) */
 #scr-lobby .lp-table.f4 .av {
-  display: none;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 #scr-lobby .lp-table.f4 .lseat {
   gap: 6px;
@@ -1734,6 +1739,9 @@ body:not(.ingame) #netcode {
 }
 #scr-lobby .lp-table.f5 .seats {
   grid-area: seats;
+}
+#scr-lobby .lp-table.f5 .lchat {
+  grid-area: chat;
 }
 #scr-lobby .lp-table.f6 .seats {
   padding-top: 8px;
@@ -2066,4 +2074,117 @@ body:not(.intable) #menu .t-only {
 :where(html.calm) #menu.menu,
 :where(html.calm) #menu.menu + .menudim {
   animation: none;
+}
+
+/* ---------- Mitmachen in der Lobby (W28): Würfe und Reaktionen am Platz, Chat, Abstimmen ---------- */
+/* Ein Tipp auf einen Platz öffnet die Reihe darunter (#tosspick), der Kreis ist derselbe Knopf für die Tastatur */
+#scr-lobby .lseat[data-act] {
+  cursor: pointer;
+}
+#scr-lobby button.av {
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+#scr-lobby .lseat:has(> .av:focus-visible) {
+  outline: 3px solid var(--st-ink);
+  outline-offset: 3px;
+}
+#scr-lobby .lseat > .av:focus-visible {
+  outline: none;
+}
+/* Würfe kleben auf dem Kreis, nicht mitten im Namen */
+#scr-lobby .lseat > .tossmark:is(.tomato, .egg, .poo, .heart, .bunny) {
+  left: 24px;
+  top: 50%;
+}
+#scr-lobby .lseat > .tossmark:is(.tomato, .egg) {
+  width: 42px;
+}
+#scr-lobby .lseat > .tossmark:is(.poo, .heart, .bunny) {
+  font-size: 26px;
+}
+/* Chat: Eingabe und Senden unter den Plätzen, an offenen Tischen nur der Knopf für Kurzsprüche */
+#scr-lobby .lchat {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  align-items: center;
+  margin: 0;
+}
+#scr-lobby .lchat-in {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--st-paper);
+  color: var(--st-ink);
+  font: 600 16px/1 var(--ui);
+  box-shadow:
+    0 0 0 1.5px rgba(26, 24, 48, 0.08),
+    0 1px 2px rgba(26, 24, 48, 0.22),
+    0 3px 6px -3px rgba(26, 24, 48, 0.3);
+}
+/* Fokus als Kante innen, kein zweiter Rand um das Feld */
+#scr-lobby .lchat-in:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--st-ink);
+}
+#scr-lobby .lchat-in::placeholder {
+  color: var(--st-ink-soft);
+}
+#scr-lobby :is(.lchat-go, .lchat-quick) {
+  flex: none;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 22px;
+  background: var(--st-ink);
+  color: var(--st-paper);
+  cursor: pointer;
+}
+#scr-lobby .lchat-go {
+  display: grid;
+  place-items: center;
+  width: 44px;
+}
+#scr-lobby .lchat-go svg {
+  width: 20px;
+  height: 20px;
+}
+#scr-lobby .lchat-quick {
+  display: none;
+  flex: 1;
+  font: 800 15px/1 var(--ui);
+}
+#scr-lobby .lchat.open :is(.lchat-in, .lchat-go) {
+  display: none;
+}
+#scr-lobby .lchat.open .lchat-quick {
+  display: block;
+}
+/* Abstimmen: die eigene Stimme als gestrichelter Umriss, die Zahl klein auf der linken Ecke */
+#scr-lobby .lgc.voted:not(.on) {
+  outline: 2.5px dashed var(--st-ink);
+  outline-offset: 3px;
+}
+#scr-lobby .lgc-votes {
+  position: absolute;
+  top: -13px;
+  left: -10px;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 8px;
+  border: 2.5px solid var(--st-paper);
+  border-radius: 13px;
+  background: var(--st-ink);
+  color: var(--st-paper);
+  font: 800 13px/1 var(--ui);
+  box-shadow: 0 3px 6px -2px rgba(26, 24, 48, 0.5);
+  pointer-events: none;
 }

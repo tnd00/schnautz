@@ -52,11 +52,11 @@ describe('Wurfgeschosse', () => {
     }
   });
 
-  it('geht nicht in der Lobby, aber in der Tauschrunde und für Fertige', () => {
+  it('geht seit 2.18 auch in der Lobby, in der Tauschrunde und für Fertige', () => {
     const lobby = newState('h', 'Host');
     addPlayer(lobby, 'p1', 'Paul');
     act(lobby, 'p1', { type: 'toss', item: 'egg', to: 'h' });
-    expect(tosses(lobby)).toHaveLength(0);
+    expect(tosses(lobby)).toHaveLength(1);
 
     const { st } = table('shithead');
     expect(st.phase).toBe('swap');

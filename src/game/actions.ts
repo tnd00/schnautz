@@ -1,20 +1,33 @@
 /* Einziger Einstiegspunkt für alle Spielzüge. Der Gastgeber ruft act() für eigene Züge, Gäste und KIs auf. */
-import { EMOTES, SOUNDS, TOSS_ITEMS } from './constants';
+import { EMOTES, LOBBY_CHAT_MAX, SOUNDS, TOSS_ITEMS } from './constants';
 import { beginGame, checkReady, nextRound, toLobby } from './flow';
 import { checkInstant, endTurn, renewMiddle } from './schnautz';
 import { shAct, shAuto, shBegin } from './shithead';
 import { challenge, rematchOpen } from './rematch';
-import { fillForStart, kickSeat, syncSeats } from './seats';
-import { activeList, addBot, addLog, maxSeats, migrate, nextActive, pIdx, removePlayer, sanitizeRules } from './state';
-import type { Action, ActResult, LogEntry, Rng, State } from './types';
-import { isGame, unreachable } from './games';
+import { fillForStart, handHost, kickSeat, syncSeats } from './seats';
+import {
+  activeList,
+  addBot,
+  addLog,
+  dropVote,
+  maxSeats,
+  migrate,
+  nextActive,
+  pIdx,
+  removePlayer,
+  sanitizeRules,
+} from './state';
+import type { Action, ActResult, LogEntry, Player, Rng, State } from './types';
+import { GAME_SINCE, isGame, unreachable } from './games';
 import { dkAct, dkAuto, dkWaiting } from './durak';
-import { cbAct, cbAuto, cbBegin, cbWaiting } from './cabo';
+import { CB_CLOCK, cbAct, cbAuto, cbBegin, cbWaiting } from './cabo';
 import { betPart } from './bets';
 import { noteHere } from './clock';
 import { phaseReject, rj } from './reject';
 import { openGuard } from './open-guard';
 import { isLazy, logicOf } from './lazy-games';
+import { nameOk } from './names-filter';
+import { APP_VERSION, cmpVersion } from '../content/version';
 
 const MAX_EMOTES_IN_LOG = 6;
 const MAX_TOSSES_IN_LOG = 6;
@@ -66,17 +79,30 @@ export function act(st: State, pid: string, a: Action, rng?: Rng, auto = false):
   switch (a.type) {
     case 'chat': {
       if (me.bot && !a.bot) return null;
+      const lobby = st.phase === 'lobby';
       const text = String(a.text || '')
         .replace(/\s+/g, ' ')
         .trim()
-        .slice(0, 240);
+        .slice(0, lobby ? LOBBY_CHAT_MAX : 240);
+      if (!text) return null;
       // Offener Tisch: Menschen nur mit Kurzsprüchen. Die Ausnahme hängt am Platz, nie am bot-Flag im Payload
-      if (text && st.rules.open && !me.bot && !openGuard()?.chat(text)) return rj('open.chat');
-      if (text) addLog(st, me.bot ? { k: 'chat', p: pid, text, bot: true } : { k: 'chat', p: pid, text });
+      if (st.rules.open && !me.bot && !openGuard()?.chat(text)) return rj('open.chat');
+      // Lobby (W28): freier Text durch denselben Filter wie Namen, am Tisch bleibt es wie bisher
+      if (lobby && !me.bot && !nameOk(text)) return rj('chat.word');
+      // Zeit beim Gastgeber (W28). CB_CLOCK ist seine Uhr (src/net/bots.ts), ohne sie (Tests, Sim) fehlt `at`
+      const at = CB_CLOCK.now?.();
+      addLog(st, {
+        k: 'chat',
+        p: pid,
+        text,
+        ...(me.bot ? { bot: true } : {}),
+        ...(at === undefined ? {} : { at }),
+      });
       return null;
     }
     case 'emote': {
-      if (!EMOTES.includes(a.e) || st.phase === 'lobby') return null;
+      // Auch in der Lobby (W28), die Taktung liegt beim Host (gateAct)
+      if (!EMOTES.includes(a.e)) return null;
       if (me.bot && !a.bot) return null;
       capLog(st, 'emote', MAX_EMOTES_IN_LOG);
       addLog(st, { k: 'emote', p: pid, e: a.e });
@@ -84,7 +110,7 @@ export function act(st: State, pid: string, a: Action, rng?: Rng, auto = false):
     }
     case 'toss': {
       // Werfen dürfen alle mit Platz, auch wer fertig oder raus ist. Zug und Uhr bleiben unberührt.
-      if (!TOSS_ITEMS.includes(a.item) || st.phase === 'lobby') return null;
+      if (!TOSS_ITEMS.includes(a.item)) return null;
       if (me.bot && !a.bot) return null;
       const to = String(a.to || '');
       if (to === pid) return null;
@@ -141,7 +167,12 @@ export function act(st: State, pid: string, a: Action, rng?: Rng, auto = false):
       if (st.players.length > maxSeats(st.game)) return rj('seat.tooMany', { max: maxSeats(st.game), g: st.game });
       // Mit Auffüllen bekommen erst jetzt alle freien Plätze eine KI. Danach sind es mindestens zwei und nie mehr,
       // als das Spiel erlaubt, die Startfunktion lehnt also nichts mehr ab
-      return fillForStart(st, rng) ?? beginGame(st, rng);
+      {
+        const err = fillForStart(st, rng) ?? beginGame(st, rng);
+        // Abgestimmt ist, die Stimmen gelten nur bis zum Start (W28)
+        if (!err) delete st.votes;
+        return err;
+      }
     case 'addbot':
       if (!isHost) return HOST_ONLY;
       return addBot(st, rng);
@@ -159,6 +190,11 @@ export function act(st: State, pid: string, a: Action, rng?: Rng, auto = false):
     }
     case 'kick':
       return isHost ? kickSeat(st, pid, String(a.id || '')) : HOST_ONLY;
+    case 'host':
+      // W27: in jeder Phase, die Partie läuft beim Nachfolger weiter (Übergabe im Netz, src/net/handover.ts)
+      return isHost ? handHost(st, pid, String(a.id || '')) : HOST_ONLY;
+    case 'vote':
+      return vote(st, me, a.game);
     case 'tolobby':
       if (!isHost) return HOST_ONLY;
       logAbort(st, pid);
@@ -202,6 +238,23 @@ export function act(st: State, pid: string, a: Action, rng?: Rng, auto = false):
   // Ein eigener Zug zeigt, dass die Person da ist
   if (!err && !auto) noteHere(st, pid);
   return err;
+}
+
+/**
+ * W28: Stimme fürs nächste Spiel. Nur in der Lobby, nur Menschen, nur Spiele, die es in dieser Version gibt, eine
+ * Stimme je Platz. Wählen tut weiter der Gastgeber, die Stimmen zeigen nur, was die Leute wollen.
+ */
+function vote(st: State, me: Player, game: unknown): ActResult {
+  if (st.phase !== 'lobby') return LOBBY_ONLY;
+  if (me.bot) return null;
+  if (st.rules.open && st.rules.fixed) return rj('vote.fixed', { g: st.game });
+  if (game === null) {
+    dropVote(st, me.id);
+    return null;
+  }
+  if (!isGame(game) || cmpVersion(GAME_SINCE[game], APP_VERSION) > 0) return rj('any.unknown');
+  (st.votes ??= {})[me.id] = game;
+  return null;
 }
 
 function gameMove(st: State, pid: string, pi: number, a: Action, rng?: Rng): ActResult {

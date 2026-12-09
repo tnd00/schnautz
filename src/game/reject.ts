@@ -152,6 +152,15 @@ export const REJECT_CODES = [
   'bet.notDone',
   'bet.twice',
   'bet.targetDone',
+  // Gastgeber weitergeben (W27): an sich selbst, an eine KI, an jemanden ohne Verbindung, an keinen Platz am Tisch
+  'host.self',
+  'host.bot',
+  'host.offline',
+  'host.unknown',
+  // Abstimmen in der Lobby (W28): Der offene Tisch bleibt bei seinem Spiel
+  'vote.fixed',
+  // Chat in der Lobby (W28): ein Wort aus der Liste für Namen
+  'chat.word',
 ] as const;
 
 export type RejectCode = (typeof REJECT_CODES)[number];

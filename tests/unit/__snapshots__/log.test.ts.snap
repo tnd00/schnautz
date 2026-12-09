@@ -869,6 +869,42 @@ exports[`Verlauf aus dem Textkatalog > rendert jede Logart wortgleich zur Fassun
     "big",
     "<b>Zora</b> ist wieder da und spielt selbst.",
   ],
+  "host {"k":"host","p":"a","from":"b","fn":"Tom & Jo","why":"hand"} aus Sicht von a (shithead)": [
+    "big",
+    "<b>Du</b> übernimmst den Tisch von <b>Tom &amp; Jo</b>.",
+  ],
+  "host {"k":"host","p":"a","from":"b","fn":"Tom & Jo","why":"hand"} aus Sicht von b (shithead)": [
+    "big",
+    "<b>Lena</b> übernimmt den Tisch von dir.",
+  ],
+  "host {"k":"host","p":"a","from":"b","fn":"Tom & Jo","why":"hand"} aus Sicht von o (shithead)": [
+    "big",
+    "<b>Lena</b> übernimmt den Tisch von <b>Tom &amp; Jo</b>.",
+  ],
+  "host {"k":"host","p":"b","from":"z","fn":"Zora","why":"leave"} aus Sicht von a (shithead)": [
+    "big",
+    "<b>Zora</b> ist gegangen. <b>Tom &amp; Jo</b> übernimmt den Tisch.",
+  ],
+  "host {"k":"host","p":"b","from":"z","fn":"Zora","why":"leave"} aus Sicht von b (shithead)": [
+    "big",
+    "<b>Zora</b> ist gegangen. <b>Du</b> übernimmst den Tisch.",
+  ],
+  "host {"k":"host","p":"b","from":"z","fn":"Zora","why":"leave"} aus Sicht von o (shithead)": [
+    "big",
+    "<b>Zora</b> ist gegangen. <b>Tom &amp; Jo</b> übernimmt den Tisch.",
+  ],
+  "host {"k":"host","p":"o","from":"a","fn":"Lena","why":"lost"} aus Sicht von a (shithead)": [
+    "big",
+    "Deine Verbindung war weg. <b>Mia</b> übernimmt den Tisch.",
+  ],
+  "host {"k":"host","p":"o","from":"a","fn":"Lena","why":"lost"} aus Sicht von b (shithead)": [
+    "big",
+    "Die Verbindung zu <b>Lena</b> ist weg. <b>Mia</b> übernimmt den Tisch.",
+  ],
+  "host {"k":"host","p":"o","from":"a","fn":"Lena","why":"lost"} aus Sicht von o (shithead)": [
+    "big",
+    "Die Verbindung zu <b>Lena</b> ist weg. <b>Du</b> übernimmst den Tisch.",
+  ],
   "join {"k":"join","p":"a","bot":true} aus Sicht von a (shithead)": [
     "sys",
     "Eine KI setzt sich an den Tisch.",

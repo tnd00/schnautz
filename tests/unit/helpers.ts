@@ -213,6 +213,12 @@ export const REJECT_SAMPLES: Readonly<Record<RejectCode, RejectArgs | undefined>
   'bet.notDone': undefined,
   'bet.twice': { on: 'p1' },
   'bet.targetDone': { p: 'p1' },
+  'host.self': undefined,
+  'host.bot': undefined,
+  'host.offline': undefined,
+  'host.unknown': undefined,
+  'vote.fixed': { g: 'durak' },
+  'chat.word': undefined,
 };
 
 /*

@@ -1,7 +1,7 @@
 /* Plätze am Tisch: beim Start mit KI auffüllen, Gäste setzen und KI-Plätze an Menschen übergeben. */
 import { MIN_SEATS } from './constants';
-import { addBot, addLog, addPlayer, MAX_SEATS_ALL, pIdx, seatLimit, uniqueName } from './state';
-import type { ActResult, GameKind, Player, Rng, Rules, State } from './types';
+import { addBot, addLog, addPlayer, dropVote, MAX_SEATS_ALL, pIdx, seatLimit, stampSeat, uniqueName } from './state';
+import type { ActResult, GameKind, HostWhy, Player, Rng, Rules, State } from './types';
 import { rj, type Reject } from './reject';
 import { forgetRematch } from './rematch';
 import { betPart } from './bets';
@@ -101,6 +101,8 @@ export function takeSeat(st: State, seatId: string, name: string): void {
   p.online = true;
   delete p.offSince;
   p.stats = {};
+  // Neuer Mensch: Er ist ab jetzt da, für die Nachfolge zählt nicht, wie lange die KI schon saß (W27)
+  stampSeat(st, p);
   // Neuer Mensch, neue Zählung (AFK)
   delete p.afk;
   delete p.away;
@@ -149,6 +151,7 @@ export function kickSeat(st: State, by: string, id: string): ActResult {
   banKey(st, p.name.toLowerCase());
   banKey(st, p.dh);
   st.players.splice(i, 1);
+  dropVote(st, p.id);
   // Weniger Leute verletzen keine Platzgrenze, syncSeats wäre hier ohne Wirkung
   addLog(st, { k: 'kick', p: by, to: p.id, out: p.name });
   return null;
@@ -260,4 +263,40 @@ export function helloSeat(
     return { k: keys[pid] === key || (isOwnLeftSeat(p, name) && sameDevice(st, p, dh)) ? 'reclaim' : 'take', pid };
   if (p && keys[pid] && keys[pid] !== key) return { k: 'reject', r: rj('seat.taken') };
   return { k: p ? 'own' : 'new', pid };
+}
+
+/**
+ * W27: Wer übernimmt, wenn `without` (sonst der Gastgeber) geht: der Mensch, der am längsten da ist (kleinstes
+ * `since`), nur online und nicht weg. KIs nie. Geht auch auf der letzten Ansicht eines Gasts. null heißt niemand.
+ */
+export function successorOf(
+  st: { players: readonly Player[]; host: string },
+  without: string = st.host,
+): string | null {
+  let best: Player | null = null;
+  for (const p of st.players) {
+    if (p.id === without || p.bot || !p.online || p.away) continue;
+    // Ohne since (alte Stände) zählt die Reihenfolge am Tisch, dann gewinnt der Erste
+    if (!best || (p.since ?? Infinity) < (best.since ?? Infinity)) best = p;
+  }
+  return best?.id ?? null;
+}
+
+/** W27: `id` wird Gastgeber. Der Verlauf sagt allen, wer übernimmt, von wem und warum. */
+export function setHost(st: State, id: string, why: HostWhy): void {
+  const from = st.host;
+  const fn = st.players[pIdx(st, from)]?.name;
+  st.host = id;
+  addLog(st, fn ? { k: 'host', p: id, from, fn, why } : { k: 'host', p: id, from, why });
+}
+
+/** W27: Gastgeber von Hand weitergeben. Nur an einen Menschen, der gerade verbunden am Tisch sitzt. */
+export function handHost(st: State, by: string, id: string): ActResult {
+  const p = st.players[pIdx(st, id)];
+  if (!p) return rj('host.unknown');
+  if (p.id === by) return rj('host.self');
+  if (p.bot) return rj('host.bot');
+  if (!p.online) return rj('host.offline');
+  setHost(st, id, 'hand');
+  return null;
 }

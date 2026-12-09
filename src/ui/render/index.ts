@@ -14,6 +14,7 @@ import { markTosses } from '../toss';
 import { fitDesktop } from '../fit';
 import { realignFeedback } from '../feedback';
 import { GAME_NAME, GAMES } from '../../game/games';
+import { successorOf } from '../../game/seats';
 import { renderResult } from './result';
 import { renderTable } from '../table/index';
 import { specOf } from '../table/spec';
@@ -26,7 +27,8 @@ export function render(): void {
   $('#netcode').textContent = App.code;
   labelNet();
   $('#menu-lobby').hidden = !(App.role === 'host' && v.phase !== 'lobby');
-  $('#menu-leave').textContent = App.role === 'host' ? 'Tisch auflösen' : 'Tisch verlassen';
+  // W27: Aufgelöst wird nur ohne Nachfolger, sonst übernimmt jemand den Tisch
+  $('#menu-leave').textContent = App.role === 'host' && !successorOf(v) ? 'Tisch auflösen' : 'Tisch verlassen';
   // Offener Tisch (2.16): Melden und Blockieren im Menü, statt des Chatfelds nur Kurzsprüche
   const open = !!v.rules.open;
   $('#menu-report').hidden = !open;

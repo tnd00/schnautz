@@ -33,4 +33,8 @@ describe('Einstiegsstück', () => {
     const hits = staticImports(/(?:^|\/)pasch(?:[./-]|$)/).filter((h) => !own(h.split(':')[0]!));
     expect(hits).toEqual([]);
   });
+
+  it('lädt den Gastgeber-Wechsel (W27, src/net/handover.ts) nur nach', () => {
+    expect(staticImports(/(?:^|\/)handover$/)).toEqual([]);
+  });
 });

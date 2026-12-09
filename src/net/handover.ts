@@ -1,0 +1,383 @@
+/*
+ * W27: Gastgeber-Wechsel. Geordnet (von Hand weitergeben, Verlassen) schickt der alte Gastgeber dem Nachfolger den
+ * ganzen Stand samt Handkarten in Stücken, nur ihm. Erst nach dessen Bestätigung zieht der Tisch um: `moving` an alle,
+ * Peer sauber zu (der Code ist beim Server sofort frei), der Nachfolger macht ihn unter demselben Code auf, alle anderen
+ * suchen weiter wie nach einem Neuladen. Nach einem Absturz baut der Nachfolger aus seiner letzten Ansicht eine Lobby
+ * (lobbyFromView). Nachgeladen aus host.ts, guest.ts und events.ts, nie statisch importieren (einstieg.test.ts).
+ */
+import type { DataConnection, Peer } from 'peerjs';
+import { lobbyFromView, quitPlayer } from '../game/flow';
+import { setHost, successorOf } from '../game/seats';
+import { pIdx } from '../game/state';
+import type { State } from '../game/types';
+import { App } from '../ui/app';
+import { dlog } from '../ui/devlog';
+import { LS } from '../ui/storage';
+import { clearBackMark } from '../ui/update';
+import { G, guestStart, guestStop, sendToHost } from './guest';
+import { H, hostClose, hostCommit, hostResume, hostSend, stopHostClocks } from './host';
+import { genId, PREFIX, peerOptions } from './ids';
+import { peerLib } from './peerlib';
+import { asMessage, asSavedHost, type HostMessage, type SavedHost } from './protocol';
+import { safeDestroy } from './signal';
+import { releaseHostLock, tryHostLock } from './tablock';
+
+/** Stand für den Nachfolger: wie der Speicher des Gastgebers, dazu der Schlüssel fürs Verzeichnis offener Tische */
+export interface Handover extends SavedHost {
+  dir?: string;
+}
+
+/**
+ * Zeichen je Stück. Als JSON im JSON wird ein Zeichen höchstens zu zwei (Anführungszeichen, Backslash) oder drei Bytes
+ * (Umlaute, Emoji), 5000 bleibt also sicher unter der PeerJS-Grenze von 16 300 Bytes (tests/unit/handover.test.ts).
+ */
+export const PART = 5000;
+/** Mehr Stücke nimmt der Nachfolger nicht an (rund 1 MB) */
+export const MAX_PARTS = 200;
+/** So lange wartet der alte Gastgeber auf die Bestätigung, dann der Nächste oder zurück */
+export const ACK_MS = 10_000;
+/** So lange wartet der Nachfolger nach `moving`, bis der alte Gastgeber seinen Peer zu hat */
+const CLOSE_WAIT_MS = 2000;
+/** Ein Versuch wie ein Gast: Antwortet unter dem Code ein lebender Gastgeber? */
+const PROBE_MS = 6000;
+
+const DIR_KEY = /^[0-9a-f]{24}$/;
+
+export function partsOf(text: string, size = PART): string[] {
+  const out: string[] = [];
+  for (let i = 0; i < text.length; i += size) out.push(text.slice(i, i + size));
+  return out;
+}
+
+/** Ein Stück vom Draht, streng geprüft. */
+export function asPart(m: unknown): { i: number; n: number; part: string } | null {
+  const o = asMessage<HostMessage>(m);
+  if (o?.t !== 'handover') return null;
+  const { i, n, part } = o;
+  const ok =
+    Number.isInteger(n) &&
+    n > 0 &&
+    n <= MAX_PARTS &&
+    Number.isInteger(i) &&
+    i >= 0 &&
+    i < n &&
+    typeof part === 'string' &&
+    part.length <= PART;
+  return ok ? { i, n, part } : null;
+}
+
+/** Alle `n` Stücke zusammen, sonst null (fehlende Stücke sind Lücken im Feld). */
+export function joinParts(buf: readonly (string | undefined)[], n: number): string | null {
+  const all = Array.from({ length: n }, (_, i) => buf[i]);
+  return all.every((x) => typeof x === 'string') ? all.join('') : null;
+}
+
+/**
+ * Gelieferten Stand prüfen: Er gehört zu diesem Tisch, nennt diesen Platz als Gastgeber und hat ihn am Tisch. Code,
+ * Platz und Name kommen vom Empfänger, nicht vom Draht.
+ */
+export function asHandover(text: string, code: string, me: string): Handover | null {
+  let x: unknown;
+  try {
+    x = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  const s = asSavedHost(x) as Handover | null;
+  if (!s || s.code !== code || s.me !== me || s.st.host !== me) return null;
+  const seat = s.st.players[pIdx(s.st, me)];
+  if (!seat || seat.bot) return null;
+  const keys = s.keys && typeof s.keys === 'object' && !Array.isArray(s.keys) ? s.keys : {};
+  const h: Handover = { code, me, name: seat.name, st: s.st, keys, ts: Date.now() };
+  if (typeof s.dir === 'string' && DIR_KEY.test(s.dir)) h.dir = s.dir;
+  return h;
+}
+
+/* ---------- Alter Gastgeber ---------- */
+
+/** Was der alte Gastgeber während der Übergabe festhält, abgekoppelt von `H` */
+interface Out {
+  st: State;
+  peer: Peer;
+  conns: Map<string, DataConnection>;
+  keys: Record<string, string>;
+  code: string;
+  me: string;
+  name: string;
+  /** Neuer Schlüssel für den eigenen Platz, wenn er ein Mensch bleibt (von Hand weitergegeben), sonst leer */
+  key: string;
+  to: string;
+  timer: ReturnType<typeof setTimeout> | null;
+  off: (() => void) | null;
+}
+
+let out: Out | null = null;
+
+/**
+ * „Tisch verlassen“ und „Tisch auflösen“ des Gastgebers (src/ui/events.ts): Sitzt noch ein Mensch online am Tisch,
+ * übernimmt der, der am längsten da ist. Sonst ist der Tisch für alle zu wie bisher.
+ */
+export function hostLeave(): void {
+  const st = H.st;
+  const to = st && H.live && H.peer && !out ? successorOf(st) : null;
+  if (!st || !to) return hostClose();
+  setHost(st, to, 'leave');
+  // Wie bei einem Gast, der geht: in der Lobby weg, in der Partie spielt die KI. toBot lässt den Gastgeber aus
+  quitPlayer(st, App.me);
+  LS.del('host');
+  handOff();
+}
+
+/**
+ * Der Stand nennt einen anderen als Gastgeber (hostCommit oder hostLeave). Abkoppeln, damit keine KI zieht, keine Uhr
+ * läuft, nichts gespeichert wird und ein neuer Tisch in diesem Tab nichts stört, dann den Stand an den Nachfolger.
+ */
+export function handOff(): void {
+  const st = H.st;
+  const peer = H.peer;
+  if (!st || !peer || st.host === App.me || out) return;
+  const me = App.me;
+  // Bleibt der eigene Platz ein Mensch, geht es danach als Gast weiter, mit eigenem Schlüssel statt Namensvergleich
+  const key = st.players.some((p) => p.id === me && !p.bot) ? genId('k') : '';
+  if (key) H.keys[me] = key;
+  out = {
+    st,
+    peer,
+    conns: H.conns,
+    keys: H.keys,
+    code: App.code,
+    me,
+    name: App.name,
+    key,
+    to: '',
+    timer: null,
+    off: null,
+  };
+  stopHostClocks();
+  Object.assign(H, { live: false, st: null, peer: null, conns: new Map() });
+  send(out);
+}
+
+function send(o: Out): void {
+  o.to = o.st.host;
+  const conn = o.conns.get(o.to);
+  const p = o.st.players[pIdx(o.st, o.to)];
+  dlog('net', `Übergabe an ${p?.name ?? o.to}`);
+  const h: Handover = { code: o.code, me: o.to, name: p?.name ?? '', st: o.st, keys: o.keys, ts: Date.now() };
+  const dir = LS.get<string>('dirkey:' + o.code, '');
+  if (dir) h.dir = dir;
+  const parts = conn?.open && p ? partsOf(JSON.stringify(h)) : [];
+  if (conn && parts.length) {
+    // Direkt an der Verbindung: hostMsg sieht abgekoppelt nichts mehr
+    const onData = (m: unknown) => {
+      if (asMessage(m)?.t === 'handover-ok') done(o);
+    };
+    conn.on('data', onData);
+    o.off = () => conn.off('data', onData);
+    parts.forEach((part, i) => hostSend(conn, { t: 'handover', i, n: parts.length, part }));
+  }
+  o.timer = setTimeout(() => failed(o), parts.length ? ACK_MS : 0);
+}
+
+function done(o: Out): void {
+  if (out !== o) return;
+  out = null;
+  if (o.timer) clearTimeout(o.timer);
+  o.off?.();
+  dlog('net', 'Übergabe bestätigt, der Tisch zieht um');
+  o.conns.forEach((c) => hostSend(c, { t: 'moving', to: o.to }));
+  // Kurz warten, damit `moving` noch rausgeht
+  safeDestroy(o.peer, 400);
+  forget(o.code);
+  if (o.key && App.role === 'host' && App.code === o.code && !H.st) guestStart(o.code, o.name, o.me, o.key, true, true);
+}
+
+function failed(o: Out): void {
+  if (out !== o) return;
+  o.off?.();
+  o.off = null;
+  const st = o.st;
+  dlog('net', `Übergabe an ${o.to} kam nicht an`);
+  // Von Hand weitergegeben und noch am Tisch: einfach weiter Gastgeber
+  if (o.key && App.role === 'host' && App.code === o.code && !H.st) {
+    out = null;
+    delete o.keys[o.me];
+    Object.assign(H, { st, peer: o.peer, conns: o.conns, keys: o.keys, live: true });
+    setHost(st, o.me, 'hand');
+    hostCommit();
+    return;
+  }
+  // Gegangen: der Nächste. Wer nicht antwortet, und der eigene Platz zählen nicht mehr mit
+  for (const id of [o.me, o.to]) {
+    const p = st.players[pIdx(st, id)];
+    if (p && !p.bot) p.online = false;
+  }
+  const next = successorOf(st);
+  if (next) {
+    setHost(st, next, 'leave');
+    send(o);
+    return;
+  }
+  out = null;
+  o.conns.forEach((c) => hostSend(c, { t: 'closed' }));
+  safeDestroy(o.peer, 400);
+  forget(o.code);
+}
+
+/** Nichts bringt den alten Gastgeber als Gastgeber an diesen Tisch zurück: kein Fortsetzen, kein Merker, keine Sperre */
+function forget(code: string): void {
+  if (asSavedHost(LS.get<unknown>('host', null))?.code === code) LS.del('host');
+  clearBackMark();
+  // Hat dieser Tab inzwischen einen neuen Tisch, gehört die Sperre dem
+  if (!H.st) releaseHostLock();
+}
+
+/* ---------- Nachfolger ---------- */
+
+const IN = { buf: [] as string[], got: null as Handover | null, move: false };
+let taking = false;
+
+/** Ein Stück des Stands. Ist alles da und passt, bestätigen. Übernommen wird erst bei `moving`. */
+export function heirPart(m: unknown): void {
+  const p = asPart(m);
+  if (!p || App.role !== 'guest') return;
+  if (p.i === 0) IN.buf = [];
+  IN.buf[p.i] = p.part;
+  if (p.i !== p.n - 1) return;
+  const text = joinParts(IN.buf, p.n);
+  IN.buf = [];
+  const h = text === null ? null : asHandover(text, App.code, App.me);
+  if (!h) {
+    dlog('net', 'Übergabe unvollständig oder ungültig');
+    return;
+  }
+  IN.got = h;
+  G.heir = true;
+  sendToHost({ t: 'handover-ok' });
+  if (IN.move) heirTake();
+}
+
+/** `moving` an diesen Platz */
+export function heirMoving(): void {
+  IN.move = true;
+  heirTake();
+}
+
+/** Übernehmen, sobald der alte Gastgeber seinen Peer zu hat (dann ist der Code frei), höchstens nach CLOSE_WAIT_MS. */
+export function heirTake(): void {
+  const h = IN.got;
+  if (!h || !G.heir || taking || App.role !== 'guest') return;
+  IN.got = null;
+  IN.move = false;
+  G.heir = false;
+  taking = true;
+  const t0 = Date.now();
+  const wait = (): void => {
+    if (G.conn?.open && Date.now() - t0 < CLOSE_WAIT_MS) setTimeout(wait, 100);
+    else void becomeHost(h);
+  };
+  wait();
+}
+
+/**
+ * Gast: Der Gastgeber ist zu lange weg (guestHeartbeat). Wer nach der letzten Ansicht nachfolgt, macht den Tisch unter
+ * demselben Code als Lobby wieder auf, die anderen suchen weiter. Mit dem ganzen Stand aus einer abgebrochenen
+ * Übergabe geht sogar die Partie weiter.
+ */
+export function hostLost(): void {
+  const v = G.last;
+  if (!v || App.role !== 'guest' || taking || G.stopped) return;
+  if (G.heir) return heirTake();
+  if (successorOf(v, v.host) !== App.me) return;
+  const now = Date.now();
+  const st = lobbyFromView(v, App.me);
+  // Wer sich nicht wieder meldet, geht nach der üblichen Frist aus der Lobby (hostHeartbeat)
+  for (const p of st.players)
+    if (!p.bot && p.id !== App.me) {
+      p.online = false;
+      p.offSince = now;
+    }
+  dlog('net', 'Gastgeber weg, dieser Platz übernimmt den Tisch');
+  const h: Handover = {
+    code: App.code,
+    me: App.me,
+    name: st.players[pIdx(st, App.me)]?.name ?? App.name,
+    st,
+    keys: {},
+    ts: now,
+  };
+  if (G.dirkey) h.dir = G.dirkey;
+  taking = true;
+  void becomeHost(h);
+}
+
+/** Vom Gast zum Gastgeber am selben Tisch, die Ansicht bleibt stehen. Klappt es nicht, bleibt es beim Gast. */
+async function becomeHost(h: Handover): Promise<void> {
+  const back = { pid: App.me, key: App.key, name: App.name };
+  const code = App.code;
+  const here = () => App.role === 'guest' && App.code === code;
+  try {
+    // Ein Browser hält nur einen Tisch. Hat ein anderer Tab schon einen, bleibt dieser Platz Gast
+    if (!here() || !(await tryHostLock())) return dlog('net', 'Übernahme geht nicht, ein anderer Tab hält einen Tisch');
+    if (!here()) return releaseHostLock();
+    guestStop();
+    if (h.dir) LS.set('dirkey:' + code, h.dir);
+    hostResume(h, true);
+    H.took = back;
+  } finally {
+    taking = false;
+  }
+}
+
+/* ---------- Code belegt ---------- */
+
+let probing = false;
+
+/** Antwortet unter dem Code ein lebender Gastgeber? Er schickt beim Öffnen jeder Verbindung sofort den Einmalwert. */
+export function probeHost(code: string, ms = PROBE_MS): Promise<boolean> {
+  const P = peerLib();
+  if (!P) return Promise.resolve(false);
+  return new Promise((resolve) => {
+    const peer = new P.Peer(peerOptions());
+    const end = (live: boolean) => {
+      clearTimeout(t);
+      safeDestroy(peer);
+      resolve(live);
+    };
+    const t = setTimeout(() => end(false), ms);
+    peer.on('open', () =>
+      peer
+        .connect(PREFIX + code, { reliable: true, serialization: 'json' })
+        ?.on('data', (m) => asMessage(m)?.t === 'nonce' && end(true)),
+    );
+    peer.on('error', () => end(false));
+  });
+}
+
+/**
+ * Gastgeber, dessen Code belegt ist (hostOpen): Hat ihn ein anderer, der antwortet (Nachfolger nach einem Absturz),
+ * geht es als Gast weiter. Hält ihn nur die eigene alte Verbindung, wird weiter um ihn gekämpft wie bisher.
+ */
+export async function checkRival(): Promise<void> {
+  if (probing || App.role !== 'host') return;
+  probing = true;
+  const code = App.code;
+  const live = await probeHost(code).finally(() => (probing = false));
+  if (live && App.role === 'host' && App.code === code && !H.peer?.open) hostToGuest();
+}
+
+/** Aufhören als Gastgeber, als Gast an den eigenen Platz. Ein Nachfolger nimmt seinen alten Platz samt Schlüssel. */
+export function hostToGuest(): void {
+  const st = H.st;
+  if (App.role !== 'host' || !st) return;
+  const code = App.code;
+  const took = H.took;
+  const back = took ?? { pid: App.me, key: genId('k'), name: st.players[pIdx(st, App.me)]?.name ?? App.name };
+  dlog('net', `Tisch ${code} hat jetzt ein anderer Gastgeber, weiter als Gast`);
+  stopHostClocks();
+  safeDestroy(H.peer);
+  Object.assign(H, { peer: null, st: null, live: false, conns: new Map(), took: null });
+  if (asSavedHost(LS.get<unknown>('host', null))?.code === code) LS.del('host');
+  releaseHostLock();
+  guestStart(code, back.name, back.pid, back.key, true, !!took);
+}

@@ -126,6 +126,11 @@ const SAMPLES: { [K in LogKind]: readonly Sample<K>[] } = {
     { k: 'abort', p: 'a', game: 'durak', bets: true },
   ],
   ffwd: [{ k: 'ffwd', p: 'a' }],
+  host: [
+    { k: 'host', p: 'a', from: 'b', fn: 'Tom & Jo', why: 'hand' },
+    { k: 'host', p: 'b', from: 'z', fn: 'Zora', why: 'leave' },
+    { k: 'host', p: 'o', from: 'a', fn: 'Lena', why: 'lost' },
+  ],
   chat: [
     { k: 'chat', p: 'a', text: 'Hallo <i>' },
     { k: 'chat', p: 'b', text: 'Na & so', bot: true },

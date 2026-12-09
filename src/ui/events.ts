@@ -4,6 +4,8 @@ import { rj } from '../game/reject';
 import { szWhyNot } from '../game/schnautz';
 import { shCanBomb, shCanThrow } from '../game/shithead';
 import { seatLimit } from '../game/state';
+import { successorOf } from '../game/seats';
+import { SEAT } from '../content/texts/seat';
 import { EMOTE_GAP_MS, SOUND_GAP_MS, SOUNDS, TOSS_ITEMS, TURN_SECS } from '../game/constants';
 import type { Action, GameKind, TossItem, View } from '../game/types';
 import { betPart, hasBets } from '../game/bets';
@@ -250,8 +252,12 @@ function toggleMusic(): void {
 
 /** Rückfrage vor dem Verlassen, im Menü und aus der App (src/native/bridge.ts): Text und Knopf */
 export function leaveAsk(): [text: string, ok: string] {
-  if (App.role === 'host') return ['Tisch auflösen? Dann ist der Tisch für alle zu.', 'Auflösen'];
   const v = App.view;
+  if (App.role === 'host') {
+    // W27: Sitzt noch ein Mensch online am Tisch, übernimmt er, aufgelöst wird nur ohne Nachfolger
+    const next = v && pById(v, successorOf(v) ?? '');
+    return next ? [SEAT.leaveTo(next.name, v.phase !== 'lobby'), 'Verlassen'] : [SEAT.close, 'Auflösen'];
+  }
   const text =
     v && v.phase !== 'lobby'
       ? 'Tisch verlassen? Die KI spielt für dich weiter, später kannst du an deinen Platz zurück.'
@@ -260,9 +266,21 @@ export function leaveAsk(): [text: string, ok: string] {
 }
 
 export function leaveTable(): void {
+  // W27: Der Gastgeber übergibt an den Nachfolger oder löst ohne ihn auf (src/net/handover.ts, lädt nach). Erst
+  // danach räumt die Oberfläche ab, die Übergabe braucht den Stand noch
+  if (App.role === 'host') {
+    void import('../net/handover').then(
+      (m) => (m.hostLeave(), leaveDone()),
+      () => (hostClose(), leaveDone()),
+    );
+    return;
+  }
+  guestLeave();
+  leaveDone();
+}
+
+function leaveDone(): void {
   resetTableUI();
-  if (App.role === 'host') hostClose();
-  else guestLeave();
   App.role = null;
   App.view = null;
   App.unread = 0;
@@ -477,6 +495,7 @@ function onAction(a: string, t: HTMLElement, viaCar = false): void {
           renderEmotes();
         }, r.cool);
       }
+      closePick();
       doAct({ type: 'emote', e: String(t.dataset.e) });
       break;
     }
@@ -493,6 +512,19 @@ function onAction(a: string, t: HTMLElement, viaCar = false): void {
     case 'rmbot':
       doAct({ type: 'rmbot', id: String(t.dataset.id) });
       break;
+    // W28: Stimme fürs nächste Spiel, ein zweiter Tipp auf dieselbe Karte nimmt sie zurück
+    case 'vote': {
+      const g = t.dataset.g as GameKind;
+      if (v) doAct({ type: 'vote', game: v.votes?.[App.me] === g ? null : g });
+      break;
+    }
+    // W27: Gastgeber von Hand weitergeben (Platzmenü), mit Rückfrage wie beim Rauswerfen
+    case 'hosthand': {
+      const p = v && pById(v, String(t.dataset.id));
+      closePick();
+      if (p) confirmBox(SEAT.handAsk(p.name), SEAT.handOk, () => doAct({ type: 'host', id: p.id }));
+      break;
+    }
     case 'kick': {
       const p = v && pById(v, String(t.dataset.id));
       if (p)
@@ -981,11 +1013,13 @@ function redrawToss(): void {
 /** Tipp auf eine Kachel oder Ergebniszeile: kleine Wurfleiste für diese Person. */
 function aimAt(pid: string): void {
   const v = App.view;
-  if (!v || v.phase === 'lobby' || pid === App.me || !pById(v, App.me)) return;
+  // In der Lobby (W28) öffnet auch der eigene Platz die Reihe, dort mit Reaktionen statt Würfen
+  if (!v || (v.phase !== 'lobby' && pid === App.me) || !pById(v, App.me)) return;
   if (TOSS.pick === pid) closePick();
   else openPick(pid);
   // Pasch: dazu der Block dieser Person, wo sonst der eigene steht. Er schließt mit der Wurfleiste (src/ui/pasch/peek.ts)
-  if (v.game === 'pasch' && TOSS.pick === pid) void import('./pasch/peek').then((m) => m.openPeek(pid));
+  if (v.game === 'pasch' && v.phase !== 'lobby' && TOSS.pick === pid)
+    void import('./pasch/peek').then((m) => m.openPeek(pid));
 }
 
 /** Am Handy am Tisch stehen Regeln und Bestenliste schon in der Kopfzeile, dann fallen sie aus dem Menü */

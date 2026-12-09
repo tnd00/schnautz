@@ -51,6 +51,7 @@ exports[`Katalog > zeigt jeden Wortlaut im Schnappschuss, die Sätze für Gäste
   "cb.snapLate": "Zu spät, oben liegt schon eine andere Karte.",
   "cb.snapOff": "Schnappen ist an diesem Tisch aus.",
   "cb.stealOff": "Fremde Karten schnappen ist an diesem Tisch aus.",
+  "chat.word": "So ein Wort bleibt hier draußen. Schreib es anders.",
   "dk.allBeaten": "Alles ist geschlagen.",
   "dk.beaten": "Diese Karte ist schon geschlagen.",
   "dk.defending": "Du verteidigst gerade.",
@@ -74,6 +75,10 @@ exports[`Katalog > zeigt jeden Wortlaut im Schnappschuss, die Sätze für Gäste
   "dk.transferLate": "Schon geschlagen, Schieben geht nicht mehr.",
   "dk.transferOff": "Weiterschieben ist an diesem Tisch aus.",
   "dk.transferRank": "Weiterschieben geht nur mit dem gleichen Wert.",
+  "host.bot": "Eine KI kann nicht Gastgeber werden.",
+  "host.offline": "Die Person ist gerade nicht verbunden.",
+  "host.self": "Du bist schon Gastgeber.",
+  "host.unknown": "Die Person sitzt nicht mehr am Tisch.",
   "net.hostOld": "An diesem Tisch läuft noch eine ältere Version. Der Gastgeber muss die Seite neu laden.",
   "net.loading": "Pasch lädt noch. Einen Moment.",
   "net.oldPage": "An diesem Tisch läuft Cabo. Lade die Seite neu, dann kannst du mitspielen.",
@@ -124,5 +129,6 @@ exports[`Katalog > zeigt jeden Wortlaut im Schnappschuss, die Sätze für Gäste
   "sz.dealerOnly": "Das entscheidet, wer gibt.",
   "sz.knockEarly": "Klopfen geht erst, wenn jeder einmal dran war.",
   "sz.knocked": "Es wurde schon geklopft.",
+  "vote.fixed": "Dieser offene Tisch bleibt bei Durak, abstimmen geht hier nicht.",
 }
 `;

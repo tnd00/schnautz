@@ -1,7 +1,7 @@
 {
   "e": "ask",
   "op": "leave",
-  "text": "Tisch auflösen? Dann ist der Tisch für alle zu.",
-  "yes": "Auflösen",
+  "text": "Tisch verlassen? Ben übernimmt den Tisch.",
+  "yes": "Verlassen",
   "no": "Abbrechen"
 }

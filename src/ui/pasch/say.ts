@@ -36,6 +36,7 @@ import { esc, listJoin, reduceMotion } from '../dom';
 import { annLeft, emit, toast } from '../feedback';
 import { nameOf, turnId } from '../helpers';
 import { cueOf, paCalledOf, paDropOf, paRollKind, type LevelCtx, type PaPech } from '../levels';
+import { isApp } from '../native';
 import { prefs } from '../prefs';
 import { taunt } from '../taunts';
 import { flightMs } from './dice3d';
@@ -289,7 +290,8 @@ export function paSays(c: LevelCtx, e: LogEntry): boolean {
 /** Wie würfelt man hier: Touch mit Bewegungsdaten und eingeschaltetem Schütteln, Touch ohne, Maus */
 function howRoll(): 'shake' | 'touch' | 'mouse' {
   if (!window.matchMedia?.('(pointer: coarse)').matches) return 'mouse';
-  return motionAvail() && prefs().shake ? 'shake' : 'touch';
+  // In der App erkennt sie selbst das Schütteln (W26)
+  return (isApp() || motionAvail()) && prefs().shake ? 'shake' : 'touch';
 }
 
 const HINT = { key: '', shown: false, text: '', call: false };
@@ -355,16 +357,12 @@ export function paSayReset(): void {
 }
 
 /**
- * Bewegungsdaten früh (Wunsch des Users): iOS fragt nur aus einem Tipp heraus. Beim Tipp auf „Spiel starten“ oder
- * beim ersten Tipp am Tisch, sobald Pasch gewählt und Schütteln an ist, mit kurzer Erklärung. In der Lobby sonst
- * nicht, dort läge der Hinweis über der Überschrift (Befund B3), am Tisch steht er über der Kopfzeile.
+ * Bewegungsdaten früh (Wunsch des Users, W26): iOS fragt nur aus einem Tipp heraus. Beim ersten Tipp irgendwo, auch
+ * in der Lobby, sobald Pasch gewählt und Schütteln an ist, mit kurzer Erklärung. In der App nie (./shake.ts).
  */
 export function paMotionEarly(): void {
   askOnFirstTap(
-    (e) =>
-      App.view?.game === 'pasch' &&
-      prefs().shake &&
-      (App.view.phase !== 'lobby' || (e.target instanceof Element && !!e.target.closest('[data-act="start"]'))),
+    () => App.view?.game === 'pasch' && prefs().shake,
     () => {
       if (motionAsks()) toast(PA_SAY.motion, 3600);
     },

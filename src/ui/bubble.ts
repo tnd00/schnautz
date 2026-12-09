@@ -9,12 +9,13 @@ import { $ } from './dom';
 import { meTop, panelFor } from './feedback';
 
 /**
- * Sprechblase an einem Platz. Sie liegt in der festen Effekt-Ebene, damit der Tischrand sie nicht abschneidet
+ * Sprechblase an einem Platz, am Tisch oder an einem Platz-Sticker der Lobby. Sie liegt in der festen Effekt-Ebene, damit der Tischrand sie nicht abschneidet
  * und das nächste Rendern sie nicht löscht. Gegner sitzen oben, ihre Blase hängt deshalb unter dem Platz.
  */
 export function chatBubble(pid: string | undefined, text: string): void {
   const el = panelFor(pid);
-  if (!el || !pid || !document.body.classList.contains('ingame')) return;
+  // Nur an Plätzen, die zu sehen sind: am Tisch oder in der Lobby (W28), nach dem Gehen nicht mehr
+  if (!el || !pid || !el.getClientRects().length) return;
   for (const old of document.querySelectorAll<HTMLElement>('#fly .bubble')) if (old.dataset.pid === pid) old.remove();
   const r = el.getBoundingClientRect();
   const b = document.createElement('div');

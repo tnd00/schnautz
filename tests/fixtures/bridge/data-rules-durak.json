@@ -8,11 +8,13 @@
     "sonder": [
       {
         "title": "45 s pro Zug",
-        "text": "Läuft die Zeit ab, zieht die KI einmal für dich."
+        "text": "Läuft die Zeit ab, zieht die KI einmal für dich.",
+        "section": "Zeitlimit"
       },
       {
         "title": "Weiterschieben",
-        "text": "Vor dem ersten Schlag legt der Verteidiger den gleichen Wert dazu, dann muss der Nächste ran."
+        "text": "Vor dem ersten Schlag legt der Verteidiger den gleichen Wert dazu, dann muss der Nächste ran.",
+        "section": "Weiterschieben"
       }
     ],
     "glance": {

@@ -90,9 +90,14 @@ describe('JSON-Beispiele der Brücke', () => {
       'sheet',
       'hallMusic',
       'get',
+      'shake',
+      'chat',
+      'vote',
+      'emote',
     ])
       expect(kinds, k).toContain(k);
-    for (const k of ['ready', 'state', 'busy', 'error', 'ask', 'halle', 'sheet', 'data']) expect(kinds, k).toContain(k);
+    for (const k of ['ready', 'state', 'busy', 'error', 'ask', 'halle', 'sheet', 'data', 'host', 'emote'])
+      expect(kinds, k).toContain(k);
   });
 
   it.each(files.filter((f) => f.startsWith('befehl-')))('%s kommt unverändert durch asCommand', (f) => {

@@ -45,8 +45,8 @@ export interface RulesDoc {
   game: GameKind;
   /** Regeln kommen vom Tisch (gleiches Spiel), sonst Standardregeln */
   atTable: boolean;
-  /** Abweichungen vom Standard am Tisch, leer bei Standard */
-  sonder: { title: string; text: string }[];
+  /** Abweichungen vom Standard am Tisch, leer bei Standard. `section` ist der Titel des Abschnitts, der die Regel erklärt (W30) */
+  sonder: { title: string; text: string; section: string }[];
   glance?: { title: string; rows: { label: string; text: string }[] };
   sections: RulesSection[];
 }
@@ -70,14 +70,69 @@ export function rulesDoc(game: GameKind, v: View | null): RulesDoc {
 export function rulesDocOf(g: GameKind, r: Rules, atTable: boolean): RulesDoc {
   const sections = sectionsOf(g, r).filter((s): s is RulesSection => !!s);
   if (r.turnSecs) sections.push(sec('Zeitlimit', timeText(g, r.turnSecs)));
+  // Auch ohne Uhr, die Sonderregel „Ohne Zeitlimit“ springt hierher
+  else
+    sections.push(
+      sec(
+        'Zeitlimit',
+        'An diesem Tisch läuft keine Uhr. Niemand wird gehetzt, alle haben so lange Zeit, wie sie brauchen.',
+      ),
+    );
+  const titles = new Set(sections.map((s) => s.title));
   return {
     game: g,
     atTable,
-    sonder: deviationNotes(r, g),
+    sonder: deviationNotes(r, g).map(({ rule, ...n }) => ({
+      ...n,
+      // Rückfall auf den Einstieg nur zur Sicherheit, der Unit-Test verlangt für jede Regel einen eigenen Abschnitt
+      section: (HOME[rule] ?? []).find((t) => titles.has(t)) ?? sections[0]!.title,
+    })),
     glance: { title: `${legendTitle(g)} auf einen Blick`, rows: glanceRows(g, r) },
     sections,
   };
 }
+
+/**
+ * Abschnitte, die eine Sonderregel erklären, je Schlüssel aus deviationNotes. Der erste, den es mit diesen Regeln
+ * gibt, ist das Sprungziel (W30). Die Schlüssel sind über alle Spiele eindeutig.
+ */
+const HOME: Record<string, string[]> = {
+  turnSecs: ['Zeitlimit'],
+  // Schnautz
+  lives: ['Leben und Schwimmen'],
+  feuer: ['Schnautz und Feuer', 'Schnautz'],
+  dealerChoice: ['Ablauf'],
+  knockFirst: ['Klopfen'],
+  knockDouble: ['Klopfen'],
+  // Shithead, ohne eigenen Abschnitt erklärt Sonderkarten die Bombe
+  two: ['Sonderkarten'],
+  three: ['Sonderkarten'],
+  seven: ['Sonderkarten'],
+  ten: ['Sonderkarten'],
+  eight: ['Sonderkarten'],
+  four: ['4er reinwerfen', 'Sonderkarten'],
+  cut: ['Einwerfen', 'Sonderkarten'],
+  deck5: ['Worum es geht'],
+  // Durak
+  transfer: ['Weiterschieben'],
+  // Spicker
+  target: ['Ende'],
+  open: ['Dein Zug'],
+  snap: ['Schnappen'],
+  kami: ['Wertung'],
+  minus: ['Hausregeln aus Cambio', 'Kartenwerte'],
+  king: ['Hausregeln aus Cambio', 'Fähigkeiten'],
+  steal: ['Hausregeln aus Cambio', 'Schnappen'],
+  guard: ['Hausregeln aus Cambio', 'Spick rufen'],
+  // Pasch
+  more: ['Weitere Pasche'],
+  force: ['Weitere Pasche'],
+  hundred: ['Weitere Pasche'],
+  call: ['Hausregeln an diesem Tisch', 'Hausregeln'],
+  order: ['Hausregeln an diesem Tisch', 'Hausregeln'],
+  short: ['Kurze Partie'],
+  drop: ['Würfel vom Tisch'],
+};
 
 /** Zeilen der Übersicht aus den Einträgen der Legende, damit ihre Texte nur in legend.ts stehen */
 function glanceRows(g: GameKind, r: Rules): { label: string; text: string }[] {
@@ -86,7 +141,7 @@ function glanceRows(g: GameKind, r: Rules): { label: string; text: string }[] {
 
 /**
  * Zeitlimit je Spiel. Doppelte Zeit gibt es nur in der Shithead-Tauschrunde und beim Ansehen zu Beginn jeder
- * Cabo-Runde (src/game/clock.ts), Schnautz und Durak haben nichts davon.
+ * Spicker-Runde (src/game/clock.ts), Schnautz und Durak haben nichts davon.
  */
 function timeText(g: GameKind, s: number): string {
   const ki =
@@ -256,7 +311,7 @@ function rulesDurak(R: DkRules): Secs {
 /** Hausregeln aus Cambio (2.13), nur die eingeschalteten */
 function cambio(R: CbRules): RulesSection | null {
   const ps = [
-    R.minus && 'Der rote König zählt −1 statt 0. Wer richtig Cabo ruft und unter 0 liegt, behält die Minuspunkte.',
+    R.minus && 'Der rote König zählt −1 statt 0. Wer richtig Spick ruft und unter 0 liegt, behält die Minuspunkte.',
     R.king &&
       'Legst du einen schwarzen König vom Stapel ab, darfst du 👑 eine eigene und eine fremde Karte ansehen. Danach tauschst du die beiden oder behältst sie.',
     R.steal &&
@@ -264,7 +319,7 @@ function cambio(R: CbRules): RulesSection | null {
         ? 'Du darfst auch fremde Karten schnappen. Passt sie, gibst du dafür eine eigene Karte an ihren Platz. Liegst du daneben, kennen alle die fremde Karte und du bekommst eine Strafkarte.'
         : 'Fremde Karten schnappen ist an, wirkt aber erst, wenn auch Schnappen an ist.'),
     R.guard &&
-      'Hat jemand Cabo gerufen, tauscht und schnappt niemand mehr mit dieser Person. Ansehen und spionieren geht weiter.',
+      'Hat jemand Spick gerufen, tauscht und schnappt niemand mehr mit dieser Person. Ansehen und spionieren geht weiter.',
   ].filter((x): x is string => !!x);
   return ps.length ? jsec('Cambio', 'Hausregeln aus Cambio', ...ps) : null;
 }
@@ -310,16 +365,16 @@ function rulesCabo(R: CbRules): Secs {
       'Das geht nur mit Karten, die du vom Stapel ziehst und gleich ablegst. Du darfst die Fähigkeit auch verfallen lassen.',
     ),
     sec(
-      'Cabo rufen',
-      'Glaubst du, dass du am wenigsten hast, rufst du statt zu ziehen Cabo. Alle anderen sind dann noch genau einmal dran, danach wird aufgedeckt.',
-      'Ist der Stapel leer, endet die Runde auch ohne Cabo.',
+      'Spick rufen',
+      'Glaubst du, dass du am wenigsten hast, rufst du statt zu ziehen Spick. Alle anderen sind dann noch genau einmal dran, danach wird aufgedeckt.',
+      'Ist der Stapel leer, endet die Runde auch ohne Spick.',
     ),
     jsec(
       'Wertung',
       'Wertung',
-      `Am Ende zählt die Summe deiner Karten. Wer Cabo ruft und am wenigsten hat, bekommt 0 Punkte${R.minus ? ', eine Summe unter 0 bleibt stehen' : ''}. Gleichstand reicht dafür. Hat jemand weniger, gibt es die eigene Summe und ${CB_PENALTY} Strafpunkte obendrauf. Großes Maul, große Strafe.`,
+      `Am Ende zählt die Summe deiner Karten. Wer Spick ruft und am wenigsten hat, bekommt 0 Punkte${R.minus ? ', eine Summe unter 0 bleibt stehen' : ''}. Gleichstand reicht dafür. Hat jemand weniger, gibt es die eigene Summe und ${CB_PENALTY} Strafpunkte obendrauf. Großes Maul, große Strafe.`,
       R.kami
-        ? `Liegen bei jemandem genau zwei Damen und zwei schwarze Könige und sonst nichts, ist das Kamikaze. Alle anderen bekommen ${CB_KAMI} Punkte, die Person selbst 0. Das schlägt jeden Cabo-Ruf.`
+        ? `Liegen bei jemandem genau zwei Damen und zwei schwarze Könige und sonst nichts, ist das Kamikaze. Alle anderen bekommen ${CB_KAMI} Punkte, die Person selbst 0. Das schlägt jeden Spick-Ruf.`
         : 'Kamikaze ist an diesem Tisch aus, zwei Damen und zwei schwarze Könige zählen ganz normal.',
       `Wer genau auf ${CB_RESET_AT} Punkte kommt, fällt auf ${CB_RESET_TO} zurück. Das klappt einmal pro Partie.`,
     ),
@@ -329,7 +384,7 @@ function rulesCabo(R: CbRules): Secs {
     ),
     sec(
       'Ende',
-      `Kommt jemand über ${R.target} Punkte, ist die Partie vorbei. Wer dann die wenigsten Punkte hat, gewinnt und wird Cabo-König. Die Krone bleibt, bis jemand anderes eine Partie Cabo gewinnt.`,
+      `Kommt jemand über ${R.target} Punkte, ist die Partie vorbei. Wer dann die wenigsten Punkte hat, gewinnt und wird Spicker-König. Die Krone bleibt, bis jemand anderes eine Partie Spicker gewinnt.`,
       `Bei Gleichstand entscheidet die letzte Runde. Ist auch die gleich, gibt es keinen Sieger und die Krone bleibt, wo sie ist. Die Zielpunkte (${targets}) stellt der Gastgeber in der Lobby ein.`,
     ),
     R.snap
@@ -352,7 +407,7 @@ function rulesCabo(R: CbRules): Secs {
     ),
     sec(
       'Revanche',
-      'Wer am Ende die meisten Punkte hat, kann im Ergebnisfenster Revanche gegen den Cabo-König fordern. Das zählt als bereit, der König muss annehmen. In der nächsten Partie gewinnt das Duell, wer weniger Punkte holt.',
+      'Wer am Ende die meisten Punkte hat, kann im Ergebnisfenster Revanche gegen den Spicker-König fordern. Das zählt als bereit, der König muss annehmen. In der nächsten Partie gewinnt das Duell, wer weniger Punkte holt.',
     ),
   ];
 }
@@ -490,7 +545,7 @@ function rulesPasch(R: PaRules): Secs {
           'Würfel vom Tisch',
           'Ab und zu kullert ein Würfel über die Kante und wird neu geworfen, wie am echten Tisch. Das ist nur fürs Auge, die Augen bestimmt wie immer der Gastgeber.',
         )
-      : null,
+      : sec('Würfel vom Tisch', 'An diesem Tisch fällt kein Würfel vom Tisch, alle bleiben brav liegen.'),
     jsec(
       'Ende',
       'Ende und Stechen',

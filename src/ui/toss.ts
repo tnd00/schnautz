@@ -2,7 +2,8 @@
  * Wurfgeschosse: Tomate, Ei, Kackhaufen und Krone fliegen im Bogen zu jemandem und kleben dort ein paar Sekunden.
  * Ein Wurf ist nur ein Logeintrag, alles Sichtbare lebt hier im Browser mit eigenen Timern, nie an CSS-Animationen.
  */
-import { TOSS_GAP_MS, TOSS_ICON, TOSS_LIFE_MS } from '../game/constants';
+import { EMOTES, TOSS_GAP_MS, TOSS_ICON, TOSS_LIFE_MS } from '../game/constants';
+import { SEAT } from '../content/texts/seat';
 import type { LogEntry, Player, TossItem, View } from '../game/types';
 import { App } from './app';
 import { burst } from './burst';
@@ -95,6 +96,11 @@ const nameOf = (pid: string): string =>
 
 /** Wo steht diese Person gerade? Ergebniszeile, eigener Platz oder Gegnerkachel. `edge`: nicht ganz zu sehen. */
 export function tossAnchor(pid: string): { el: HTMLElement; edge: boolean; mark: boolean } | null {
+  // Lobby (W28): der Platz-Sticker, solange er zu sehen ist (am Handy steht sonst der Reiter Spiel)
+  if (!inGame()) {
+    const seat = $opt(`#seats .lseat[data-pid="${CSS.escape(pid)}"]`);
+    return seat?.getClientRects().length ? { el: seat, edge: false, mark: true } : null;
+  }
   const modal = $opt('#overlay .modal');
   if (modal) {
     const row = modal.querySelector<HTMLElement>(`[data-pid="${CSS.escape(pid)}"]`);
@@ -109,6 +115,8 @@ export function tossAnchor(pid: string): { el: HTMLElement; edge: boolean; mark:
   const box = $opt(`#opps .opp[data-pid="${CSS.escape(pid)}"]`);
   return box ? { el: box, edge: offscreen(box), mark: true } : null;
 }
+
+const inGame = (): boolean => document.body.classList.contains('ingame');
 
 /** Punkt am nächsten Rand der Gegnerleiste, für Kacheln, die gerade nicht im Bild sind. */
 export function clampToOpps(r: DOMRect): { x: number; y: number } {
@@ -278,7 +286,7 @@ function hitMeFx(item: TossItem): void {
   haptic('big');
   if (reduceMotion()) return;
   const modal = $opt('#overlay .modal');
-  const anchor = modal ? tossAnchor(App.me)?.el : $opt('#me');
+  const anchor = modal || !inGame() ? tossAnchor(App.me)?.el : $opt('#me');
   if (!anchor) return;
   if (!modal) shakeEl(anchor);
   const r = anchor.getBoundingClientRect();
@@ -374,7 +382,7 @@ export function sendToss(item: TossItem, to: string, send: (item: TossItem, to: 
       redraw();
     }, r.cool);
   }
-  if (!$opt('#overlay .modal')) {
+  if (!$opt('#overlay .modal') && inGame()) {
     const turn = carouselShow(to);
     TOSS.waitUntil = Date.now() + turn;
     // Kommt der Wurf nie an (Verbindung weg, Sperre beim Host), gibt das Karussell sich trotzdem wieder frei
@@ -392,7 +400,9 @@ export function sendToss(item: TossItem, to: string, send: (item: TossItem, to: 
 /** Eine Reihe Würfe unter einer Kachel oder Ergebniszeile, ein Tipp wirft sofort. */
 export function openPick(pid: string): void {
   const a = tossAnchor(pid);
-  if (!a || pid === App.me) {
+  // Der eigene Platz hat nur in der Lobby eine Reihe, dort mit Reaktionen (W28)
+  const own = pid === App.me;
+  if (!a || (own && inGame())) {
     closePick();
     return;
   }
@@ -405,12 +415,28 @@ export function openPick(pid: string): void {
     document.body.appendChild(el);
   }
   const name = nameOf(pid);
-  el.setAttribute('aria-label', `Auf ${name} werfen`);
-  el.innerHTML = ITEMS.map(
-    (it) =>
-      `<button type="button" data-act="toss" data-item="${it}" data-to="${esc(pid)}" aria-label="${esc(`${TOSS_TEXT[it].on} ${name}`)}"${App.tossBlock ? ' disabled' : ''}>${TOSS_ICON[it]}</button>`,
-  ).join('');
+  el.setAttribute('aria-label', own ? 'Reaktion senden' : `Auf ${name} werfen`);
+  el.classList.toggle('own', own);
+  el.innerHTML = own
+    ? EMOTES.map(
+        (e) =>
+          `<button type="button" data-act="emote" data-e="${e}" aria-label="Reaktion ${e}"${App.emoBlock ? ' disabled' : ''}>${e}</button>`,
+      ).join('')
+    : ITEMS.map(
+        (it) =>
+          `<button type="button" data-act="toss" data-item="${it}" data-to="${esc(pid)}" aria-label="${esc(`${TOSS_TEXT[it].on} ${name}`)}"${App.tossBlock ? ' disabled' : ''}>${TOSS_ICON[it]}</button>`,
+      ).join('') + hostBtn(pid);
   placePick();
+}
+
+/**
+ * Platzmenü des Gastgebers (W27): Unter den Würfen auf einen Menschen, der verbunden am Tisch sitzt, steht
+ * „Gastgeber weitergeben“. Die Rückfrage stellt events.ts.
+ */
+function hostBtn(pid: string): string {
+  const p = App.view?.players.find((q) => q.id === pid);
+  if (App.role !== 'host' || !p || p.bot || !p.online) return '';
+  return `<button type="button" class="pkhost" data-act="hosthand" data-id="${esc(pid)}">${SEAT.handBtn}</button>`;
 }
 
 /** Reihe unter ihrem Ziel halten (ohne Platz darunter darüber), am Bildschirmrand eingeklemmt. */
@@ -422,7 +448,8 @@ export function placePick(): void {
     closePick();
     return;
   }
-  el.querySelectorAll('button').forEach((b) => (b.disabled = App.tossBlock));
+  el.querySelectorAll<HTMLButtonElement>('[data-act="toss"]').forEach((b) => (b.disabled = App.tossBlock));
+  el.querySelectorAll<HTMLButtonElement>('[data-act="emote"]').forEach((b) => (b.disabled = App.emoBlock));
   // Direkt unter der Kachel oder Ergebniszeile, so bleibt die nächste Kachel daneben frei zum Weitertippen
   const r = a.el.getBoundingClientRect();
   const w = el.offsetWidth || 190;

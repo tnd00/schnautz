@@ -12,8 +12,13 @@ export function mkPlayer(id: string, name: string, lives = 3, bot = false): Play
   return p;
 }
 
+/** W27: Der Platz gehört ab jetzt diesem Menschen oder dieser KI, `since` zählt aus `st.seq` weiter (keine Uhrzeit). */
+export function stampSeat(st: { seq?: number }, p: Player): void {
+  p.since = st.seq = (st.seq ?? 0) + 1;
+}
+
 export function newState(hostId: string, hostName: string): State {
-  return {
+  const st: State = {
     phase: 'lobby',
     game: 'schnautz',
     sh: null,
@@ -39,6 +44,8 @@ export function newState(hostId: string, hostName: string): State {
     n: 0,
     games: 0,
   };
+  stampSeat(st, st.players[0]);
+  return st;
 }
 
 /** Bilanz eines Spielers in einem Spiel, wird bei Bedarf angelegt. */
@@ -134,7 +141,9 @@ export function addPlayer(st: State, id: string, name: string): Reject | null {
   if (st.phase !== 'lobby') return rj('any.running');
   if (st.players.length >= seatLimit(st)) return rj('seat.full');
   name = uniqueName(st, name);
-  st.players.push(mkPlayer(id, name, st.rules.lives));
+  const p = mkPlayer(id, name, st.rules.lives);
+  stampSeat(st, p);
+  st.players.push(p);
   addLog(st, { k: 'join', p: id, name });
   return null;
 }
@@ -147,7 +156,9 @@ export function addBot(st: State, rng?: Rng): Reject | null {
   const id = `b-${Math.floor(rnd(rng) * 0xffffffffffff)
     .toString(16)
     .padStart(12, '0')}`;
-  st.players.push(mkPlayer(id, name, st.rules.lives, true));
+  const p = mkPlayer(id, name, st.rules.lives, true);
+  stampSeat(st, p);
+  st.players.push(p);
   addLog(st, { k: 'join', p: id, name, bot: true });
   return null;
 }
@@ -157,7 +168,15 @@ export function removePlayer(st: State, id: string): void {
   const i = pIdx(st, id);
   if (i < 0) return;
   const [p] = st.players.splice(i, 1);
+  dropVote(st, id);
   addLog(st, { k: 'leave', p: id, name: p.name });
+}
+
+/** W28: Wer den Tisch verlässt, nimmt seine Stimme mit. Ohne Stimmen fehlt das Feld, die Ansicht bleibt klein. */
+export function dropVote(st: State, id: string): void {
+  if (!st.votes) return;
+  delete st.votes[id];
+  if (!Object.keys(st.votes).length) delete st.votes;
 }
 
 const BOOL_RULES = ['feuer', 'dealerChoice', 'knockFirst', 'knockDouble'] as const;
@@ -230,6 +249,12 @@ export function migrate(st: State): void {
   if (st.reigns && typeof st.reigns !== 'object') delete st.reigns;
   // Die Sperrliste kommt aus dem Speicher des Gastgebers, krumm heißt weg
   if (st.ban && !Array.isArray(st.ban)) delete st.ban;
+  // W27: Ältere Stände kennen kein `since`, dann gilt die Reihenfolge am Tisch
+  if (typeof st.seq !== 'number') st.seq = Math.max(0, ...st.players.map((p) => p.since ?? 0));
+  st.players.forEach((p) => {
+    if (typeof p.since !== 'number') stampSeat(st, p);
+  });
+  if (st.votes && (typeof st.votes !== 'object' || Array.isArray(st.votes))) delete st.votes;
   // Ältere Tische kannten keine Platzzahl: so viele wie schon da sind, mindestens wie früher vier
   if (typeof st.rules.seats !== 'number') st.rules.seats = Math.max(DEFAULT_RULES.seats, st.players.length);
   if (typeof st.rules.fill !== 'boolean') st.rules.fill = DEFAULT_RULES.fill;

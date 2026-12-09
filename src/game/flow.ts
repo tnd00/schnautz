@@ -1,10 +1,10 @@
 /* Spielübergreifender Ablauf: bereit melden, neue Partie, Spieler verlässt den Tisch, zurück zur Lobby. */
 import { startGame, startRound } from './schnautz';
-import { syncSeats } from './seats';
+import { setHost, syncSeats } from './seats';
 import { shBegin, shStart } from './shithead';
-import { addLog, pIdx, removePlayer } from './state';
-import type { ActResult, Rng, State } from './types';
-import { unreachable } from './games';
+import { addLog, migrate, newState, pIdx, removePlayer, sanitizeRules } from './state';
+import type { ActResult, Rng, State, View } from './types';
+import { isGame, unreachable } from './games';
 import { dkStart } from './durak';
 import { cbBegin, cbNextRound, cbStart } from './cabo';
 import { logicOf } from './lazy-games';
@@ -145,4 +145,31 @@ export function toLobby(st: State, keepOffline = false): void {
   } satisfies Partial<State>);
   addLog(st, { k: 'lobby' });
   syncSeats(st);
+}
+
+/**
+ * W27: Der Gastgeber ist abgestürzt, `me` übernimmt und baut aus seiner letzten Ansicht einen Lobby-Stand. Plätze und
+ * ihre IDs, Namen, KIs, Bilanz, Krone, Regeln und Spiel bleiben, die Partie ist weg (die Ansicht kannte fremde Karten
+ * nicht). Alle Menschen außer `me` sitzen offline, bis sie sich neu melden, auch der alte Gastgeber auf seinem Platz.
+ */
+export function lobbyFromView(v: View, me: string): State {
+  const players = structuredClone(v.players).map((p) => ({ ...p, online: !!p.bot || p.id === me, ready: false }));
+  players.forEach((p) => delete p.offSince);
+  const st: State = {
+    ...newState(me, ''),
+    host: v.host,
+    players,
+    rules: sanitizeRules(v.rules),
+    game: isGame(v.game) ? v.game : 'schnautz',
+    log: structuredClone(v.log),
+    n: typeof v.n === 'number' ? v.n : 0,
+    games: typeof v.games === 'number' ? v.games : 0,
+    reigns: structuredClone(v.reigns),
+    loser: v.loser ?? null,
+    seq: v.seq,
+  };
+  migrate(st);
+  toLobby(st, true);
+  setHost(st, me, 'lost');
+  return st;
 }

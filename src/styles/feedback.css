@@ -54,8 +54,13 @@
   }
 }
 
-/* Weg vom Tisch (Lobby, Startseite) ist nichts mehr zu sehen, auch nicht, was ein Zeitgeber nachreicht (Punkt 82) */
-body:not(.ingame) :is(#fly, #announce) {
+/* Weg vom Tisch (Lobby, Startseite) ist nichts mehr zu sehen, auch nicht, was ein Zeitgeber nachreicht (Punkt 82).
+ * In der Lobby bleibt die Effekt-Ebene für Blasen, Reaktionen und Würfe an den Plätzen (W28) */
+body:not(.ingame) #announce,
+body:not(.ingame, .inlobby) #fly {
+  display: none;
+}
+body.inlobby #fly > :not(.bubble, .emo, .tossfly, .hitflash, .hitbig, .hitdrop) {
   display: none;
 }
 
@@ -886,6 +891,27 @@ body:has(#fly [data-mode='cap']:not(.out, .band)) .center .cap {
 }
 #tosspick button:disabled {
   opacity: 0.35;
+  transform: none;
+}
+/* Eigener Platz in der Lobby (W28): zehn Reaktionen in zwei Reihen. Platzmenü des Gastgebers (W27): eine Zeile
+ * „Gastgeber weitergeben“ unter den Würfen */
+#tosspick:is(.own, :has(.pkhost)) {
+  flex-wrap: wrap;
+  justify-content: center;
+  border-radius: 28px;
+}
+#tosspick.own {
+  width: 258px;
+}
+#tosspick .pkhost {
+  flex: 1 0 100%;
+  width: auto;
+  height: 40px;
+  border-radius: 20px;
+  font: 700 14px/1 var(--ui);
+  color: var(--tb-ink);
+}
+#tosspick .pkhost:hover {
   transform: none;
 }
 

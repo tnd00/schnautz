@@ -147,6 +147,11 @@ export interface Player {
   away?: boolean;
   /** Offene Tische (2.16): Hash der Gerätekennung zum Blockieren, in Ansichten nur bei rules.open */
   dh?: string;
+  /**
+   * W27: seit wann der Platz diesem Menschen gehört, aus dem Zähler `State.seq` (keine Uhrzeit). Das kleinste `since`
+   * wird Gastgeber, wenn der alte geht (`successorOf`). Fehlt nur in alten Ständen, `migrate` trägt es nach
+   */
+  since?: number;
   stats?: Partial<Record<GameKind, PlayerStats>>;
 }
 
@@ -478,6 +483,9 @@ export type ShSource = 'hand' | 'up' | 'down';
 /** Was sich werfen lässt */
 export type TossItem = 'tomato' | 'egg' | 'poo' | 'crown' | 'heart' | 'bunny';
 
+/** W27: Warum der Gastgeber wechselt: von Hand weitergegeben, gegangen oder Verbindung abgerissen */
+export type HostWhy = 'hand' | 'leave' | 'lost';
+
 /** Effekt aus dem Dev-Menü des Hosts, der bei allen am Tisch läuft (src/ui/devfx.ts) */
 export type DevFx = 'confetti' | 'poo' | 'ann' | 'toast' | 'updbar' | 'ceremony' | 'sfx';
 
@@ -529,7 +537,13 @@ export type LogEntry = LogBase &
     | { k: 'abort'; game: GameKind; bets?: boolean }
     /** Der Gastgeber spult vor, die KIs spielen die Partie zügig aus. Nur der Host schreibt ihn, es gibt keine Aktion */
     | { k: 'ffwd' }
-    | { k: 'chat'; text: string; bot?: boolean }
+    /**
+     * W27: `p` ist neuer Gastgeber, `from` der alte mit Namen `fn` (sein Platz kann danach weg sein). hand: von Hand
+     * weitergegeben, leave: gegangen, lost: Verbindung abgerissen
+     */
+    | { k: 'host'; from: string; fn?: string; why: HostWhy }
+    /** `at`: Zeit beim Gastgeber in ms (W28), fehlt ohne Uhr (Tests, Sim) */
+    | { k: 'chat'; text: string; bot?: boolean; at?: number }
     | { k: 'emote'; e: string }
     | { k: 'toss'; item: TossItem; to: string }
     | { k: 'sound'; s: string; quiet?: boolean }
@@ -635,6 +649,10 @@ export interface State {
   loser?: string | null;
   /** Sperrliste nach dem Rauswerfen: Namen klein und Schlüssel (src/game/seats.ts). Nur beim Gastgeber, nie in der View */
   ban?: string[];
+  /** W27: Zähler für `Player.since`, zählt bei jedem neuen Menschen oder jeder KI am Tisch weiter */
+  seq?: number;
+  /** W28: Stimmen in der Lobby je Platz-ID, welches Spiel als Nächstes. Fehlt ohne Stimmen, leert sich beim Start */
+  votes?: Record<string, GameKind>;
 }
 
 /** Shithead-Spieler aus Sicht eines Mitspielers: fremde Hand und verdeckte Karten nur als Anzahl. */
@@ -692,6 +710,10 @@ export type Action =
   | { type: 'rmbot'; id: string }
   /** Gastgeber wirft einen Menschen aus der Lobby, Name und Schlüssel bleiben an diesem Tisch gesperrt */
   | { type: 'kick'; id: string }
+  /** W27: Gastgeber gibt den Tisch an einen Menschen weiter, der online am Tisch sitzt */
+  | { type: 'host'; id: string }
+  /** W28: Stimme für das nächste Spiel in der Lobby, `null` nimmt sie zurück. Wählen tut weiter der Gastgeber */
+  | { type: 'vote'; game: GameKind | null }
   | { type: 'tolobby' }
   /** Nach der Partie: Revanche fordern, zählt auch als bereit */
   | { type: 'rematch'; bot?: boolean }

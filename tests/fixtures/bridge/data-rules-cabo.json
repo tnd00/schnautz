@@ -8,15 +8,18 @@
     "sonder": [
       {
         "title": "45 s pro Zug",
-        "text": "Läuft die Zeit ab, zieht die KI einmal für dich."
+        "text": "Läuft die Zeit ab, zieht die KI einmal für dich.",
+        "section": "Zeitlimit"
       },
       {
         "title": "Schnappen",
-        "text": "Gleichen Wert wie oben auf der Ablage jederzeit draufwerfen, daneben kostet eine Strafkarte."
+        "text": "Gleichen Wert wie oben auf der Ablage jederzeit draufwerfen, daneben kostet eine Strafkarte.",
+        "section": "Schnappen"
       },
       {
         "title": "Roter König −1",
-        "text": "Aus Cambio, wer richtig ruft, behält das Minus."
+        "text": "Aus Cambio, wer richtig ruft, behält das Minus.",
+        "section": "Hausregeln aus Cambio"
       }
     ],
     "glance": {
@@ -115,18 +118,18 @@
         ]
       },
       {
-        "title": "Cabo rufen",
+        "title": "Spick rufen",
         "paragraphs": [
-          "Glaubst du, dass du am wenigsten hast, rufst du statt zu ziehen Cabo. Alle anderen sind dann noch genau einmal dran, danach wird aufgedeckt.",
-          "Ist der Stapel leer, endet die Runde auch ohne Cabo."
+          "Glaubst du, dass du am wenigsten hast, rufst du statt zu ziehen Spick. Alle anderen sind dann noch genau einmal dran, danach wird aufgedeckt.",
+          "Ist der Stapel leer, endet die Runde auch ohne Spick."
         ]
       },
       {
         "title": "Wertung",
         "jump": "Wertung",
         "paragraphs": [
-          "Am Ende zählt die Summe deiner Karten. Wer Cabo ruft und am wenigsten hat, bekommt 0 Punkte, eine Summe unter 0 bleibt stehen. Gleichstand reicht dafür. Hat jemand weniger, gibt es die eigene Summe und 10 Strafpunkte obendrauf. Großes Maul, große Strafe.",
-          "Liegen bei jemandem genau zwei Damen und zwei schwarze Könige und sonst nichts, ist das Kamikaze. Alle anderen bekommen 50 Punkte, die Person selbst 0. Das schlägt jeden Cabo-Ruf.",
+          "Am Ende zählt die Summe deiner Karten. Wer Spick ruft und am wenigsten hat, bekommt 0 Punkte, eine Summe unter 0 bleibt stehen. Gleichstand reicht dafür. Hat jemand weniger, gibt es die eigene Summe und 10 Strafpunkte obendrauf. Großes Maul, große Strafe.",
+          "Liegen bei jemandem genau zwei Damen und zwei schwarze Könige und sonst nichts, ist das Kamikaze. Alle anderen bekommen 50 Punkte, die Person selbst 0. Das schlägt jeden Spick-Ruf.",
           "Wer genau auf 100 Punkte kommt, fällt auf 50 zurück. Das klappt einmal pro Partie."
         ]
       },
@@ -139,7 +142,7 @@
       {
         "title": "Ende",
         "paragraphs": [
-          "Kommt jemand über 100 Punkte, ist die Partie vorbei. Wer dann die wenigsten Punkte hat, gewinnt und wird Cabo-König. Die Krone bleibt, bis jemand anderes eine Partie Cabo gewinnt.",
+          "Kommt jemand über 100 Punkte, ist die Partie vorbei. Wer dann die wenigsten Punkte hat, gewinnt und wird Spicker-König. Die Krone bleibt, bis jemand anderes eine Partie Spicker gewinnt.",
           "Bei Gleichstand entscheidet die letzte Runde. Ist auch die gleich, gibt es keinen Sieger und die Krone bleibt, wo sie ist. Die Zielpunkte (50 oder 100) stellt der Gastgeber in der Lobby ein."
         ]
       },
@@ -156,7 +159,7 @@
         "title": "Hausregeln aus Cambio",
         "jump": "Cambio",
         "paragraphs": [
-          "Der rote König zählt −1 statt 0. Wer richtig Cabo ruft und unter 0 liegt, behält die Minuspunkte."
+          "Der rote König zählt −1 statt 0. Wer richtig Spick ruft und unter 0 liegt, behält die Minuspunkte."
         ]
       },
       {
@@ -168,7 +171,7 @@
       {
         "title": "Revanche",
         "paragraphs": [
-          "Wer am Ende die meisten Punkte hat, kann im Ergebnisfenster Revanche gegen den Cabo-König fordern. Das zählt als bereit, der König muss annehmen. In der nächsten Partie gewinnt das Duell, wer weniger Punkte holt."
+          "Wer am Ende die meisten Punkte hat, kann im Ergebnisfenster Revanche gegen den Spicker-König fordern. Das zählt als bereit, der König muss annehmen. In der nächsten Partie gewinnt das Duell, wer weniger Punkte holt."
         ]
       },
       {

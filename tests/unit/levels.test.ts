@@ -67,6 +67,7 @@ const SAMPLES: { [K in LogKind]: Omit<Extract<LogEntry, { k: K }>, 'n'> } = {
   timeout: { k: 'timeout', p: 'a' },
   away: { k: 'away', p: 'a' },
   here: { k: 'here', p: 'a' },
+  host: { k: 'host', p: 'a', from: 'b', fn: 'Bodo', why: 'leave' },
   game: { k: 'game', g: 2 },
   round: { k: 'round', r: 1 },
   keep: { k: 'keep', p: 'a' },
@@ -163,6 +164,16 @@ describe('Rückmeldestufen (levels.ts)', () => {
     // In der Lobby kommen Kommen und Gehen als Toast, dort gibt es keine Stufe
     expect(cue(take, ctx('shithead', [take], { v: { phase: 'lobby' } }))).toBeNull();
     expect(cue(L({ k: 'back', p: 'a' }), ctx('durak'))).toEqual({ level: 'small' });
+  });
+
+  it('meldet den neuen Gastgeber bei allen, auch in der Lobby, wer übernimmt mittel', () => {
+    for (const why of ['hand', 'leave', 'lost'] as const)
+      for (const phase of ['lobby', 'play'] as Phase[]) {
+        const other = L({ k: 'host', p: 'a', from: 'b', why });
+        expect(cue(other, ctx('durak', [other], { v: { phase } }))).toEqual({ level: 'small', sound: true });
+        const mine = L({ k: 'host', p: ME, from: 'b', why });
+        expect(cue(mine, ctx('pasch', [mine], { v: { phase } }))).toEqual({ level: 'mid' });
+      }
   });
 
   it('macht eigene Zeit um bei Durak klein, wenn die KI nur gepasst hat', () => {

@@ -8,15 +8,18 @@
     "sonder": [
       {
         "title": "5 Leben",
-        "text": "Alle starten mit 5 statt 3 Leben."
+        "text": "Alle starten mit 5 statt 3 Leben.",
+        "section": "Leben und Schwimmen"
       },
       {
         "title": "45 s pro Zug",
-        "text": "Läuft die Zeit ab, zieht die KI einmal für dich."
+        "text": "Läuft die Zeit ab, zieht die KI einmal für dich.",
+        "section": "Zeitlimit"
       },
       {
         "title": "Ohne „Drei Asse sind Feuer“",
-        "text": "Gilt an diesem Tisch nicht. Im Standard heißt es „Zählt 33, alle anderen verlieren ein Leben.“"
+        "text": "Gilt an diesem Tisch nicht. Im Standard heißt es „Zählt 33, alle anderen verlieren ein Leben.“",
+        "section": "Schnautz"
       }
     ],
     "glance": {

@@ -277,34 +277,44 @@ export function deviationWords(r: Rules, g: GameKind): string[] {
 /** Satzende für Untertitel, die im Bogen ohne Punkt stehen */
 const dot = (s: string): string => (/[.!?]$/.test(s) ? s : `${s}.`);
 
-export function deviationNotes(r: Rules, g: GameKind): { title: string; text: string }[] {
-  const out: { title: string; text: string }[] = [];
+/** `rule` ist der Schlüssel der Regel (Feld in Rules oder RuleDef.key), rules-doc.ts sucht damit das Sprungziel (W30) */
+export type DeviationNote = { title: string; text: string; rule: string };
+
+export function deviationNotes(r: Rules, g: GameKind): DeviationNote[] {
+  const out: DeviationNote[] = [];
   if (g === 'schnautz' && r.lives !== DEFAULT_RULES.lives)
     out.push({
       title: `${num(r.lives)} Leben`,
       text: `Alle starten mit ${num(r.lives)} statt ${DEFAULT_RULES.lives} Leben.`,
+      rule: 'lives',
     });
   const target = (r.cb ?? DEFAULT_RULES.cb).target;
   if (g === 'cabo' && target !== DEFAULT_RULES.cb.target)
     out.push({
       title: `Bis ${num(target)} Punkte`,
       text: `Wer zuerst über ${num(target)} Punkte kommt, beendet die Partie.`,
+      rule: 'target',
     });
   if (r.turnSecs !== DEFAULT_RULES.turnSecs)
     out.push(
       r.turnSecs
-        ? { title: `${r.turnSecs} s pro Zug`, text: 'Läuft die Zeit ab, zieht die KI einmal für dich.' }
-        : { title: 'Ohne Zeitlimit', text: 'Niemand wird gehetzt, es läuft keine Uhr.' },
+        ? {
+            title: `${r.turnSecs} s pro Zug`,
+            text: 'Läuft die Zeit ab, zieht die KI einmal für dich.',
+            rule: 'turnSecs',
+          }
+        : { title: 'Ohne Zeitlimit', text: 'Niemand wird gehetzt, es läuft keine Uhr.', rule: 'turnSecs' },
     );
   ruleDefs(r, g)
     .filter((d) => d.on !== d.def)
     .forEach((d) =>
       out.push(
         d.on
-          ? { title: d.label, text: dot(d.sub) }
+          ? { title: d.label, text: dot(d.sub), rule: d.key }
           : {
               title: `Ohne „${d.label}“`,
               text: d.off ?? `Gilt an diesem Tisch nicht. Im Standard heißt es „${dot(d.sub)}“`,
+              rule: d.key,
             },
       ),
     );

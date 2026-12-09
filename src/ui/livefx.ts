@@ -18,7 +18,8 @@ const MAX_DEV_FX = 4;
 
 export function liveFx(v: View): void {
   const top = v.log.reduce((mx, e) => Math.max(mx, e.n), 0);
-  if (v.phase === 'lobby') clearTossMarks();
+  // Zurück in die Lobby: Zeichen vom Tisch weg. In der Lobby selbst kleben Würfe an den Plätzen (W28)
+  if (v.phase === 'lobby' && App.view && App.view.phase !== 'lobby') clearTossMarks();
   if (App.fxSync || document.hidden || Date.now() < App.fxQuietUntil || top < App.fxN) {
     App.fxN = top;
     App.fxSync = false;
@@ -31,9 +32,11 @@ export function liveFx(v: View): void {
     .filter((e): e is DevEntry => e.k === 'dev')
     .slice(-MAX_DEV_FX)
     .forEach(playDevFx);
-  if (!fresh.length || v.phase === 'lobby') return;
+  if (!fresh.length) return;
   const tosses = fresh.filter((e): e is TossEntry => e.k === 'toss');
   if (tosses.length && tosses.length <= MAX_TOSS_BURST) tosses.forEach(playToss);
+  // Klänge gibt es in der Lobby nicht (act lehnt ab), Altes aus der Partie spielt dort nicht nach
+  if (v.phase === 'lobby') return;
   const sounds = fresh.filter((e): e is SoundEntry => e.k === 'sound');
   if (sounds.length) playSounds(sounds);
 }

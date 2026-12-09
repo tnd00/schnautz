@@ -322,6 +322,48 @@ test(named('Lobby zu acht am PC: Partie starten liegt im Bild'), async ({ browse
   expect(errors.list).toEqual([]);
 });
 
+/**
+ * W28: Lobby zu acht mit Chat, Stimme und Namen mit 16 Zeichen. Der Gast am Handy stimmt ab und schreibt, die Blase
+ * steht bei beiden. Gemessen werden der Gast in allen Handygrößen (beide Reiter) und der Gastgeber am PC.
+ */
+test(named('Lobby mit Chat, Stimmen und langen Namen passt am Handy und am PC'), async ({ browser }) => {
+  test.setTimeout(3 * 60_000);
+  const errors = new Errors();
+  const host = errors.watch(await (await pcCtx(browser)).newPage(), 'host');
+  const code = await hostTable(host, 'Maximiliane Ober');
+  await chooseGame(host, 'shithead');
+  await fillWithBots(host, 8);
+  const guest = errors.watch(await (await phoneCtx(browser)).newPage(), 'gast');
+  await joinTable(guest, code, 'Bartholomäus Kim');
+  await expect.poll(async () => (await view(host))?.players.filter((p) => !p.bot).length).toBe(2);
+  const me = await guest.evaluate(() => window.__schnautz?.App.me ?? '');
+  await lobbyTab(guest, 'game');
+  await guest.click('[data-act=vote][data-g=durak]');
+  await expect.poll(async () => (await view(host))?.votes).toEqual({ [me]: 'durak' });
+  await expect(host.locator('.lgc.g-durak .lgc-votes')).toContainText('1');
+  await expect(guest.locator('.lgc.g-durak.voted')).toBeVisible();
+  await lobbyTab(guest, 'table');
+  await guest.fill('#lchatin', 'Na, wer verliert heute? Ich jedenfalls nicht, so viel steht fest.');
+  await guest.press('#lchatin', 'Enter');
+  // KIs antworten mit eigenen Blasen, gesucht ist die des Gasts
+  const said = (p: Page) => p.locator('#fly .bubble', { hasText: 'wer verliert heute' });
+  await expect(said(guest)).toBeVisible();
+  await expect(said(host)).toBeVisible();
+  for (const s of PHONE) {
+    await resize(guest, s);
+    for (const tab of ['table', 'game'] as const) {
+      await lobbyTab(guest, tab);
+      await guest.waitForTimeout(200);
+      await check(guest, `Gast ${s} ${tab}`, ['.lfoot', tab === 'table' ? '.lchat' : '.lgc.g-durak .lgc-votes']);
+    }
+  }
+  for (const s of PC) {
+    await resize(host, s);
+    await check(host, `Gastgeber ${s}`, ['.lfoot', '.lgo-start', '.lchat', '.lgc.g-durak .lgc-votes']);
+  }
+  expect(errors.list).toEqual([]);
+});
+
 /** Tisch: jedes Spiel in jedem Look, ohne Vorgabe dazu Shithead einmal mit dem Deck Klassisch */
 const TABLE_RUNS = [
   ...LOOKS.flatMap((v) => GAMES.map((game) => ({ game, v }))),

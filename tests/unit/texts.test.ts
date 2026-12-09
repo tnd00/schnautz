@@ -168,6 +168,11 @@ const SAMPLES: { [K in LogKind]: readonly Omit<Extract<LogEntry, { k: K }>, 'n'>
     { k: 'abort', p: 'a', game: 'durak', bets: true },
   ],
   ffwd: [{ k: 'ffwd', p: 'a' }],
+  host: [
+    { k: 'host', p: 'a', from: 'b', fn: 'Tom & Jo', why: 'hand' },
+    { k: 'host', p: 'b', from: 'a', why: 'leave' },
+    { k: 'host', p: 'c', from: 'a', fn: 'Lena', why: 'lost' },
+  ],
   chat: [{ k: 'chat', p: 'a', text: 'Hallo' }],
   emote: [{ k: 'emote', p: 'a', e: '😀' }],
   toss: [{ k: 'toss', p: 'a', item: 'tomato', to: 'b' }],

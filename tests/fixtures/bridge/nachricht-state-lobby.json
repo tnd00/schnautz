@@ -10,8 +10,8 @@
     "game": "shithead",
     "phase": "lobby",
     "seats": 4,
-    "open": true,
-    "fixedGame": true,
+    "open": false,
+    "fixedGame": false,
     "device": "abababababababab",
     "blocked": ["cdcdcdcdcdcdcdcd"],
     "lastGame": "shithead",
@@ -138,7 +138,31 @@
       "canStart": true,
       "startWhy": "",
       "fill": true,
-      "countdown": 7
+      "countdown": 7,
+      "chat": [
+        {
+          "id": 1,
+          "name": "Ben",
+          "text": "Wer verliert, holt die Pizza.",
+          "at": 1765290000000,
+          "me": false
+        },
+        {
+          "id": 2,
+          "name": "Tina",
+          "text": "Deal, aber nur mit Ananas.",
+          "at": 1765290004000,
+          "me": true
+        }
+      ],
+      "votes": [
+        {
+          "game": "durak",
+          "count": 1
+        }
+      ],
+      "myVote": null,
+      "sonder": ["30 s pro Zug"]
     }
   }
 }

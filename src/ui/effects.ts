@@ -41,13 +41,14 @@ export function effects(prev: View, v: View, seqd = false): void {
     if (e.k === 'emote') emojiFly(e.p, e.e);
     if (e.k === 'timeout') timeoutEffect(c, e);
     seatEffect(c, e);
-    if (e.k === 'chat' && e.p !== App.me) {
+    // In der Lobby (W28) gibt es keinen Verlauf, dort bekommt auch die eigene Nachricht ihre Blase
+    if (e.k === 'chat' && (e.p !== App.me || v.phase === 'lobby')) {
       // Fremde Nachricht: kurzer Klang, mehrere KI-Sprüche hintereinander nur einmal
-      sfxCalm('chat', 400);
+      if (e.p !== App.me) sfxCalm('chat', 400);
       setTimeout(() => {
         chatBubble(e.p, e.text);
       }, 30);
-      if (!e.bot && !document.body.classList.contains('logopen')) App.unread++;
+      if (e.p !== App.me && !e.bot && !document.body.classList.contains('logopen')) App.unread++;
     }
     gameEffect(c, e);
     if (e.k === 'rematch') {
@@ -189,6 +190,13 @@ function seatEffect(c: LevelCtx, e: LogEntry): void {
     case 'join':
       emit(cueOf(e, c), { text: SEAT.join(nm()), toast: asToast, ...(e.bot ? {} : { sfx: 'sit' as const }) });
       return;
+    // W27: neuer Gastgeber, bei allen, in der Lobby als Toast (dort gibt es keine Spielfläche)
+    case 'host': {
+      const toast = asToast || c.v.phase === 'lobby';
+      if (e.p === App.me) emit(cueOf(e, c), { text: SEAT.hostSelf, toast });
+      else emit(cueOf(e, c), { text: SEAT.host(nm()), toast });
+      return;
+    }
     default:
       return;
   }

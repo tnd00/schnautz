@@ -5,7 +5,10 @@
  * Versehen nachwirft. `watchShake` hängt die Erkennung an devicemotion, ob gerade geschüttelt werden darf, entscheidet
  * der Aufrufer (./throw.ts). iOS fragt die Erlaubnis nur aus einem Tipp heraus und nur je Seitenaufruf
  * (`askMotion`), schon beim ersten Tipp, sobald Pasch gewählt ist (`askOnFirstTap`, ./say.ts). Ohne sicheren Kontext (http im WLAN) liefert der Browser keine Bewegungsdaten.
+ * In der App erkennt sie das Schütteln selbst und schickt start und end (W26, `appShake`), der Web-Teil fragt dort nie
+ * nach Bewegungsdaten und hört nicht auf devicemotion.
  */
+import { isApp } from '../native';
 
 export const SHAKE = {
   /** Ab hier zählt ein Ausschlag als Schüttler (m/s² ohne Schwerkraft) */
@@ -68,6 +71,7 @@ export function motionMag(e: DeviceMotionEvent): number {
 /** Gibt es hier Bewegungsdaten? Nur Touch-Geräte im sicheren Kontext, Rechner melden das Ereignis ohne Sensor. */
 export const motionAvail = (): boolean =>
   typeof window !== 'undefined' &&
+  !isApp() &&
   'DeviceMotionEvent' in window &&
   window.isSecureContext &&
   !!window.matchMedia?.('(pointer: coarse)').matches;
@@ -102,7 +106,7 @@ export const motionAsks = (): boolean =>
  * Tipp, der eine Erlaubnis öffnen darf, pointerdown nicht. `explain` kommt direkt davor.
  */
 export function askOnFirstTap(want: (e: Event) => boolean, explain: () => void): void {
-  if (typeof window === 'undefined') return;
+  if (typeof window === 'undefined' || isApp()) return;
   const on = (e: Event): void => {
     if (!asked && !want(e)) return;
     if (!asked) {
@@ -118,7 +122,7 @@ export function askOnFirstTap(want: (e: Event) => boolean, explain: () => void):
 
 /** Erkennung an devicemotion hängen. `ok` sagt, ob gerade geschüttelt werden darf, sonst vergisst sie alles. */
 export function watchShake(ok: () => boolean, on: (e: NonNullable<ShakeEv>) => void): void {
-  if (typeof window === 'undefined' || !('DeviceMotionEvent' in window)) return;
+  if (typeof window === 'undefined' || !('DeviceMotionEvent' in window) || isApp()) return;
   let s = shakeInit();
   let gate = 0;
   let open = false;
@@ -138,4 +142,14 @@ export function watchShake(ok: () => boolean, on: (e: NonNullable<ShakeEv>) => v
     const ev = shakeStep(s, motionMag(e), t);
     if (ev) on(ev);
   });
+}
+
+/**
+ * Schütteln aus der App (W26): Was `phase` tut, wenn `ok` (dieselben Sperren wie die Geste) und `on` (der Becher
+ * klappert schon). start klappert, end wirft, aber nur nach einem start. Geht es nicht mehr, hört das Klappern auf.
+ */
+export function appShake(phase: 'start' | 'end', ok: boolean, on: boolean): 'start' | 'throw' | 'stop' | null {
+  if (!ok) return on && phase === 'end' ? 'stop' : null;
+  if (phase === 'start') return 'start';
+  return on ? 'throw' : null;
 }

@@ -4,7 +4,7 @@
  * im Block, fremder Block, Pasch- und Pech-Moment bei allen, Stechen über zwei Runden, eine ganze kurze Partie mit
  * flotter KI bis zum Blatt und Pasch am offenen Tisch. Dazu Anwürfeln bei Gastgeber und Gast, die Hausregeln „Mit
  * Ansage“ und „Von oben nach unten“, Stiftstrich bei einer Null, der wandernde Becher und der Würfel, der vom Tisch
- * fällt (die Lognummer entscheidet, paDropOf).
+ * fällt (die Lognummer entscheidet, paDropOf). Dazu Schütteln per Bewegungsdaten samt sichtbarem Wackeln (W26).
  *
  * Augen erzwingt der Gastgeber über `force`: Die Spiellogik würfelt mit rnd() aus src/game/cards.ts, das ohne eigenen
  * Zufall je Wert ein crypto.getRandomValues(new Uint32Array(1)) zieht. Lagen baut `setup` direkt im Spielstand.
@@ -452,6 +452,63 @@ test('Würfeln per Tipp und Wisch, halten per Ziehen und Tipp, Bank, Block, frem
     if (e.k === 'paroll' || e.k === 'pascore') since = 0;
     if (e.k === 'pashake') expect(++since).toBe(1);
   }
+  expect(errors.list).toEqual([]);
+});
+
+/** Handy schütteln: `n` Ausschläge der Stärke `m` (m/s²) im Abstand `gap`, als devicemotion wie vom Sensor */
+async function motion(p: Page, m: number, n: number, gap = 110): Promise<void> {
+  await p.evaluate(
+    async ({ m, n, gap }) => {
+      for (let i = 0; i < n; i++) {
+        const x = i % 2 ? m : -m;
+        window.dispatchEvent(new DeviceMotionEvent('devicemotion', { acceleration: { x, y: 0, z: 0 } }));
+        await new Promise((r) => setTimeout(r, gap));
+      }
+    },
+    { m, n, gap },
+  );
+}
+
+test('Handy schütteln: Becher wird groß und wackelt, der Knopf ruckelt, Würfel fliegen, sobald das Handy ruhig ist', async ({
+  browser,
+}) => {
+  const errors = new Errors();
+  const { host, guest, tahna, lena } = await table(browser, errors);
+  await setTurn(host, lena, 0, [0, 0, 0, 0, 0]);
+  await force(host, [3, 3, 4, 5, 6]);
+  await expect(guest.locator('#me .pacup')).toBeVisible();
+  await settled(guest);
+
+  // Drei kräftige Ausschläge: es klappert sichtbar, pashake geht einmal an den Gastgeber
+  await motion(guest, 22, 4);
+  await expect(guest.locator('body.pashaking')).toHaveCount(1);
+  const anim = await guest.evaluate(() => {
+    const cup = document.querySelector('#me .pacup')!;
+    const icon = cup.querySelector('.pcupi')!;
+    return {
+      cup: getComputedStyle(cup).animationName,
+      icon: getComputedStyle(icon).animationName,
+      scale: getComputedStyle(icon).scale,
+    };
+  });
+  expect(anim).toEqual({ cup: 'pa-rattle', icon: 'pa-wig', scale: '1.25' });
+  await expect.poll(async () => (await hostLog(host)).filter((e) => e.k === 'pashake').length).toBe(1);
+  await guest.screenshot({ path: test.info().outputPath('schuetteln-390x844.png') });
+  expect((await view(host))?.pa?.roll).toBe(0);
+
+  // Ruhig: die Würfel fliegen gerade nach vorn, mit Schwung aus der Stärke
+  await motion(guest, 0, 6);
+  await expect.poll(async () => (await lastRoll(host))?.r).toBe(1);
+  expect((await lastRoll(host))!).toMatchObject({ p: lena, d: [3, 3, 4, 5, 6], fl: { a: 0, v: 58 } });
+  await expect(guest.locator('body.pashaking')).toHaveCount(0);
+  await settled(guest);
+  expect(await shownDice(guest)).toEqual([3, 3, 4, 5, 6]);
+
+  // Nicht dran: Schütteln tut nichts
+  await setTurn(host, tahna, 0, [0, 0, 0, 0, 0]);
+  await expect.poll(async () => (await view(guest))?.pa?.roll).toBe(0);
+  await motion(guest, 22, 4);
+  await expect(guest.locator('body.pashaking')).toHaveCount(0);
   expect(errors.list).toEqual([]);
 });
 

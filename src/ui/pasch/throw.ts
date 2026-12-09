@@ -6,7 +6,8 @@
  * - Wischen oder Schnippen aus dem Becher zur Tischmitte: Erst beim Loslassen fliegen die Würfel, Richtung und Tempo
  *   werden zu `fl` (./dice3d.ts). Nach hinten wischen wirft nicht.
  * - Kurzer Tipp, Enter oder Leertaste: geradeaus mit mittlerem Schwung (über paTap in ./input.ts).
- * - Handy schütteln (./shake.ts): Klappern ab zwei, drei Schüttlern, Wurf, sobald das Handy ruhig ist.
+ * - Handy schütteln (./shake.ts): Klappern ab zwei, drei Schüttlern, Wurf, sobald das Handy ruhig ist. In der App
+ *   meldet die Brücke Beginn und Ende (`paShake`), Klappern und Wackeln sind dieselben.
  *
  * Beim Werfer fliegen die Würfel sofort los (`PEND`) und landen, sobald die Ansicht des Gastgebers die Augen bringt,
  * bei einer Ablehnung rollen sie zurück in den Becher. Bei allen anderen kommen sie vom Platz des Werfers mit derselben
@@ -39,7 +40,7 @@ import {
   TAP_FLING,
   type Pt,
 } from './dice3d';
-import { askMotion, watchShake } from './shake';
+import { appShake, askMotion, watchShake } from './shake';
 import { CUP, heldIdx, PA, paWhy, pipsHTML } from './table';
 
 type RollLog = Extract<LogEntry, { k: 'paroll' }>;
@@ -625,6 +626,30 @@ function shakeOk(): boolean {
   const menu = document.getElementById('menu');
   if ((menu && !menu.hidden) || document.body.classList.contains('emoopen')) return false;
   return !document.activeElement?.matches('input, textarea, select, [contenteditable="true"]');
+}
+
+/**
+ * Schütteln aus der App (GameUI.shake, W26): start klappert wie beim Halten, end wirft wie das Ende einer
+ * Schüttelgeste. Dieselben Sperren wie die Geste, true heißt erledigt. Während es klappert, prüft ein Ticker die
+ * Sperren wie watchShake, damit der Becher nicht weiterklappert, wenn etwa die Uhr den Zug beendet.
+ */
+export function paShake(phase: 'start' | 'end'): boolean {
+  const v = App.view;
+  const ok = shakeOk();
+  const run = appShake(phase, ok && !!v, shaking && HOLD.id === -1);
+  if (run === 'stop') stopShake();
+  if (!v || (run !== 'start' && run !== 'throw')) return false;
+  if (run === 'throw') {
+    throwDice(v, { a: 0, v: 60 });
+    return true;
+  }
+  if (shaking) return true;
+  startShake(v);
+  const tick = window.setInterval(() => {
+    if (!shaking) clearInterval(tick);
+    else if (HOLD.id === -1 && !shakeOk()) stopShake();
+  }, 250);
+  return true;
 }
 
 let started = false;

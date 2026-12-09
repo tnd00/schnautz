@@ -12,6 +12,7 @@ import { addPlayer, newState } from '../../src/game/state';
 import type { GameKind, Rules, View } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
 import { App } from '../../src/ui/app';
+import { CABO_KING_HTML } from '../../src/ui/helpers';
 import { rulesDoc, type RulesDoc } from '../../src/ui/render/rules-doc';
 import { rulesHTML } from '../../src/ui/render/rules';
 import { rngF } from './helpers';
@@ -96,13 +97,14 @@ describe('rulesDoc', () => {
     );
   });
 
-  it('ohne Zeitlimit gibt es keinen Abschnitt Zeitlimit', () => {
+  it('ohne Zeitlimit sagt der Abschnitt Zeitlimit, dass keine Uhr läuft, die Sonderregel springt dorthin', () => {
     const rng = rngF(3);
     const st = newState('h', 'Mia');
     expect(act(st, 'h', { type: 'rules', rules: { turnSecs: 0 } }, rng)).toBeNull();
     const d = rulesDoc(st.game, viewFor(st, 'h'));
-    expect(d.sections.map((s) => s.title)).not.toContain('Zeitlimit');
-    expect(d.sonder.map((n) => n.title)).toContain('Ohne Zeitlimit');
+    expect(d.sections.at(-1)?.title).toBe('Zeitlimit');
+    expect(d.sections.at(-1)?.paragraphs[0]).toContain('keine Uhr');
+    expect(d.sonder).toContainEqual(expect.objectContaining({ title: 'Ohne Zeitlimit', section: 'Zeitlimit' }));
   });
 
   it('Texte sind Markdown ohne HTML, nur ** und *', () => {
@@ -124,17 +126,20 @@ describe('rulesDoc', () => {
       const heads = [...h.matchAll(/<h3[^>]*>([^<]+)</g)].map((m) => m[1]);
       expect(heads, g).toEqual(['Sonderregeln', d.glance!.title, ...d.sections.map((s) => s.title)]);
       expect(h).toContain(`<p class="lead">${d.sections[0]!.paragraphs[0]}</p>`);
-      for (const n of d.sonder) expect(h).toContain(`<li><b>${n.title}</b>`);
+      for (const n of d.sonder) expect(h).toMatch(new RegExp(`<li><button [^>]*data-jump="rs-\\d+"><b>${n.title}</b>`));
       // Jede Zeile der Legende kommt in der Übersicht an
       expect(h.match(/class="rk[ "]/g)?.length, g).toBe(d.glance!.rows.length);
     }
     App.view = null;
   });
 
-  it('Cabo-König bricht im Fenster nicht um, in den Daten steht er als Text', () => {
+  it('Spicker-König bricht im Fenster nicht um, in den Daten steht er als Text', () => {
     const d = rulesDoc('cabo', null);
-    expect(d.sections.find((s) => s.title === 'Ende')?.paragraphs[0]).toContain('wird Cabo-König.');
-    expect(rulesHTML('cabo')).toContain('<span style="white-space:nowrap">Cabo-König</span>');
+    expect(d.sections.find((s) => s.title === 'Ende')?.paragraphs[0]).toContain('wird Spicker-König.');
+    expect(rulesHTML('cabo')).toContain(CABO_KING_HTML);
+    // Angezeigt heißt das Spiel Spicker, die Kennung bleibt cabo (die Übersicht kommt aus legend.ts)
+    const own = rulesDoc('cabo', tableView('cabo'));
+    expect(texts({ ...own, glance: undefined }).join(' ')).not.toMatch(/Cabo/);
   });
 });
 

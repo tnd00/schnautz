@@ -620,10 +620,24 @@
   }
 }
 
-/* Becher halten: Er wackelt und geht ein Stück mit dem Finger */
+/* Becher halten oder Handy schütteln (auch aus der App, W26): Der Becher wird größer, wackelt kräftig und geht ein Stück
+   mit dem Finger, der Knopf ruckelt mit, damit man es auch beim Schütteln sieht */
+body.pashaking #table[data-game='pasch'] .pacup {
+  animation: pa-rattle 0.09s linear infinite alternate;
+}
 body.pashaking #table[data-game='pasch'] .pacup .pcupi {
   translate: var(--pacup-x, 0) var(--pacup-y, 0);
+  scale: 1.25;
   animation: pa-wig 0.12s ease-in-out infinite alternate;
+}
+
+@keyframes pa-rattle {
+  from {
+    translate: -3px 1px;
+  }
+  to {
+    translate: 3px -1px;
+  }
 }
 
 @keyframes pa-gather {
@@ -868,6 +882,7 @@ body.pashaking #table[data-game='pasch'] .pacup .pcupi {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  body.pashaking #table[data-game='pasch'] .pacup,
   body.pashaking #table[data-game='pasch'] .pacup .pcupi,
   #table[data-game='pasch'] .pacup.wig .pcupi,
   #table[data-game='pasch'] .ptray .prest.gone {
@@ -875,6 +890,9 @@ body.pashaking #table[data-game='pasch'] .pacup .pcupi {
   }
 }
 :where(html.calm)
-  :is(body.pashaking #table[data-game='pasch'] .pacup .pcupi, #table[data-game='pasch'] .ptray .prest.gone) {
+  :is(
+    body.pashaking #table[data-game='pasch'] :is(.pacup, .pacup .pcupi),
+    #table[data-game='pasch'] .ptray .prest.gone
+  ) {
   animation: none;
 }

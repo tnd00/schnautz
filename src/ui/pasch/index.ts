@@ -20,7 +20,7 @@ import { paMotionEarly, paSayReset, paSays, paTurnHint } from './say';
 import { paSheet } from './sheet';
 import { paStatus } from './status';
 import { paSpecBase } from './table';
-import { initThrow } from './throw';
+import { initThrow, paShake } from './throw';
 // Fremder Block (aimAt in src/ui/events.ts holt ihn per import()), lädt so mit diesem Stück statt als eigenes
 import './peek';
 
@@ -56,4 +56,5 @@ registerUI('pasch', {
     paReset();
     paSayReset();
   },
+  shake: paShake,
 });

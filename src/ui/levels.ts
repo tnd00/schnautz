@@ -272,6 +272,9 @@ export function cueOf(e: LogEntry, c: LevelCtx): Cue | null {
     case 'takeover':
     case 'tobot':
       return lobby || mine || !e.p ? null : AUTO;
+    // Neuer Gastgeber (W27): alle hören es, auch in der Lobby (dort als Toast), wer übernimmt, mittel
+    case 'host':
+      return mine ? MID : AUTO;
     case 'game':
     case 'lobby':
     case 'abort':

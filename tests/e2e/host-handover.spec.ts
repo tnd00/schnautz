@@ -1,0 +1,128 @@
+/*
+ * W27 Gastgeber-Wechsel mit drei Fenstern: Verlassen in der Lobby, von Hand weitergeben mitten in der Partie (die
+ * Partie läuft weiter, die Hände bleiben gleich) und Absturz des Gastgebers, der nach der verkürzten Frist
+ * (?hostlost=) beim Nachfolger in der Lobby endet.
+ */
+import { expect, test, type Browser, type Page } from '@playwright/test';
+import type { State } from '../../src/game/types';
+import { closeAll, desktop, Errors, hostTable, joinTable, menuConfirm, myId, START, startGame, view } from './helpers';
+
+test.afterEach(closeAll);
+
+const role = (p: Page) => p.evaluate(() => window.__schnautz?.App.role ?? null);
+const hostState = (p: Page) =>
+  p.evaluate(() => {
+    const st = window.__schnautz?.H.st;
+    return st ? (JSON.parse(JSON.stringify(st)) as State) : null;
+  });
+/** Menschen, die beim Gastgeber `p` gerade verbunden sind */
+const online = async (p: Page) => (await hostState(p))?.players.filter((x) => !x.bot && x.online).length ?? 0;
+
+/** Lena macht auf, Mia und danach Tom setzen sich dazu (Mia ist also länger da). */
+async function three(browser: Browser, query = '') {
+  const errors = new Errors();
+  const ctx = await desktop(browser);
+  const host = errors.watch(await ctx.newPage(), 'lena');
+  const mia = errors.watch(await (await desktop(browser)).newPage(), 'mia');
+  const tom = errors.watch(await (await desktop(browser)).newPage(), 'tom');
+  const code = await hostTable(host, 'Lena');
+  await joinTable(mia, code, 'Mia', query);
+  await expect.poll(async () => (await view(host))?.players.length).toBe(2);
+  await joinTable(tom, code, 'Tom', query);
+  await expect.poll(async () => (await view(host))?.players.length).toBe(3);
+  return { errors, ctx, host, mia, tom };
+}
+
+test('Verlassen in der Lobby: wer am längsten da ist, übernimmt, niemand fliegt raus', async ({ browser }) => {
+  const { errors, host, mia, tom } = await three(browser);
+  const miaId = await myId(mia);
+  await menuConfirm(host, '#menu-leave');
+  await expect(host.locator('#scr-start')).toBeVisible();
+  await expect.poll(() => role(mia)).toBe('host');
+  await expect.poll(async () => (await view(tom))?.host).toBe(miaId);
+  await expect.poll(() => online(mia)).toBe(2);
+  expect((await hostState(mia))?.players.map((p) => p.name)).toEqual(['Mia', 'Tom']);
+  // Mia sieht, was nur der Gastgeber hat
+  await expect(mia.locator('#seats .addseat').first()).toBeVisible();
+  // Der alte Gastgeber kann den Tisch nicht mehr fortsetzen
+  expect(await host.evaluate(() => localStorage.getItem('schnautz:host'))).toBeNull();
+  await expect(host.locator('[data-act=resumehost]')).toHaveCount(0);
+  expect(errors.list).toEqual([]);
+});
+
+test('Von Hand weitergeben mitten in der Partie: es geht ohne Unterbrechung weiter', async ({ browser }) => {
+  const { errors, host, mia, tom } = await three(browser);
+  await startGame(host);
+  await expect.poll(async () => (await view(tom))?.phase).not.toBe('lobby');
+  const before = (await hostState(host))!;
+  const lena = await myId(host);
+  const tomId = await myId(tom);
+  await host.evaluate((id) => {
+    const s = window.__schnautz!;
+    const e = s.act(s.H.st!, s.App.me, { type: 'host', id });
+    if (e) throw new Error(JSON.stringify(e));
+    s.hostCommit();
+  }, tomId);
+  await expect.poll(() => role(tom)).toBe('host');
+  await expect.poll(() => role(host)).toBe('guest');
+  // Alle drei sitzen wieder verbunden am Tisch, der alte Gastgeber auf seinem Platz
+  await expect.poll(() => online(tom), { timeout: 30_000 }).toBe(3);
+  expect(await myId(host)).toBe(lena);
+  const after = (await hostState(tom))!;
+  expect(after.host).toBe(tomId);
+  expect(after.phase).toBe(before.phase);
+  expect(after.turn).toBe(before.turn);
+  expect(after.hands).toEqual(before.hands);
+  for (const p of [host, mia]) await expect.poll(async () => (await view(p))?.host).toBe(tomId);
+  await expect.poll(async () => (await view(host))?.hands[lena]).toEqual(before.hands[lena]);
+  expect(await host.evaluate(() => localStorage.getItem('schnautz:host'))).toBeNull();
+  // „Zur Lobby“ im Menü gehört jetzt Tom
+  await expect(host.locator('#menu-lobby')).toHaveJSProperty('hidden', true);
+  await expect(tom.locator('#menu-lobby')).toHaveJSProperty('hidden', false);
+  // Was Tom jetzt rechnet, kommt bei allen an
+  await tom.evaluate(() => {
+    const s = window.__schnautz!;
+    s.act(s.H.st!, s.App.me, { type: 'chat', text: 'Weiter gehts' });
+    s.hostCommit();
+  });
+  for (const p of [host, mia])
+    await expect
+      .poll(async () => (await view(p))?.log.some((e) => e.k === 'chat' && e.text === 'Weiter gehts'))
+      .toBe(true);
+  expect(errors.list).toEqual([]);
+});
+
+test('Absturz: der Nachfolger macht als Lobby wieder auf, der alte Gastgeber kommt als Gast zurück', async ({
+  browser,
+}) => {
+  test.setTimeout(3 * 60_000);
+  const { errors, ctx, host, mia, tom } = await three(browser, '&hostlost=3000');
+  await startGame(host);
+  await expect.poll(async () => (await view(tom))?.phase).not.toBe('lobby');
+  const lena = await myId(host);
+  const miaId = await myId(mia);
+  const tomId = await myId(tom);
+  // Seite des Gastgebers hart schließen, sein Speicher bleibt
+  await host.close();
+  await expect.poll(() => role(mia), { timeout: 60_000 }).toBe('host');
+  await expect.poll(async () => (await view(mia))?.phase, { timeout: 30_000 }).toBe('lobby');
+  await expect.poll(async () => (await view(tom))?.host, { timeout: 60_000 }).toBe(miaId);
+  // Tom landet auf seinem alten Platz, der alte Gastgeber sitzt offline weiter da
+  expect(await myId(tom)).toBe(tomId);
+  await expect.poll(() => online(mia)).toBe(2);
+  const st = (await hostState(mia))!;
+  expect(st.players.map((p) => p.name)).toEqual(['Lena', 'Mia', 'Tom']);
+  expect(st.log.some((e) => e.k === 'host' && e.p === miaId && e.why === 'lost')).toBe(true);
+  await expect(mia.locator('#seats .addseat').first()).toBeVisible();
+
+  // Der alte Gastgeber setzt fort. Den Code hat jetzt Mia, also sitzt er als Gast auf seinem alten Platz
+  const back = errors.watch(await ctx.newPage(), 'lena2');
+  await back.goto(START);
+  await back.click('[data-act=resumehost]');
+  await expect.poll(() => role(back), { timeout: 60_000 }).toBe('guest');
+  await expect.poll(() => online(mia), { timeout: 30_000 }).toBe(3);
+  expect(await myId(back)).toBe(lena);
+  expect((await hostState(mia))!.players.map((p) => p.name)).toEqual(['Lena', 'Mia', 'Tom']);
+  expect(await back.evaluate(() => localStorage.getItem('schnautz:host'))).toBeNull();
+  expect(errors.list.filter((e) => !e.startsWith('[lena]'))).toEqual([]);
+});

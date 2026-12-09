@@ -8,6 +8,8 @@
  * 2.17 (W22 bis W25): alle Einstellungen in prefs, Dev-Menü als Web-Bogen (sheet), Lobby-Musik in der Spielhalle
  * (hallMusic), Inhalte für native Bögen (get: rules, gamesettings, board, changelog). Die Daten kommen aus denselben
  * Quellen wie die Bögen im Web (src/ui/render/*-doc.ts), sie laden wie dort nach.
+ * 2.18 (W26 bis W30): Schütteln aus der App (shake), Chat, Abstimmen und Emotes in der Lobby, Ereignisse host und
+ * emote aus dem Verlauf, aktive Sonderregeln im Lobby-Block.
  */
 import { APP_VERSION } from '../content/version';
 import { ctxOfState, rejectText } from '../content/texts';
@@ -17,7 +19,7 @@ import { MIN_SEATS } from '../game/constants';
 import { GAME_INFO, isGame } from '../game/games';
 import { startPlan } from '../game/seats';
 import { maxSeats, seatLimit } from '../game/state';
-import type { Action, GameKind, View } from '../game/types';
+import type { Action, GameKind, LogEntry, View } from '../game/types';
 import { autoStart, stopAutoStart } from '../net/autostart';
 import { deviceHash } from '../net/device';
 import { report } from '../net/directory';
@@ -27,11 +29,13 @@ import { cleanCode } from '../net/ids';
 import { blockDh, blockedList, unblockDh } from '../open/blocked';
 import { App, watch, type NetState, type Role } from '../ui/app';
 import { offeredGames } from '../ui/app-games';
+import { muted } from '../ui/blocked';
 import { $ } from '../ui/dom';
-import { gameMissing, loadGame } from '../ui/game-ui';
+import { gameMissing, lazyUI, loadGame } from '../ui/game-ui';
 import { leaveAsk, leaveTable, startHost, startJoin, toggleSb, toggleSound } from '../ui/events';
 import { designOf, setDeck, setLook, type Design } from '../ui/look';
 import { nextSecs } from '../ui/nextround';
+import { deviationNotes } from '../ui/render/gamesettings';
 import { loadGuard, openCmd } from '../ui/open';
 import { applyCalm, prefs, setPref, type Prefs } from '../ui/prefs';
 import { screenNow, type Screen } from '../ui/screens';
@@ -85,7 +89,13 @@ export type BridgeCommand =
   | { t: 'open'; on: boolean }
   | { t: 'sheet'; name: string }
   | { t: 'hallMusic'; on: boolean }
-  | GetCmd;
+  | GetCmd
+  /** W26: Schütteln, das die App selbst erkennt (CoreMotion) */
+  | { t: 'shake'; phase: 'start' | 'end' }
+  /** W28: Lobby. emote ohne `to` ist ein Emote (EMOTES), mit `to` ein Wurf (TOSS_ITEMS) auf diesen Platz */
+  | { t: 'chat'; text: string }
+  | { t: 'vote'; game: GameKind | null }
+  | { t: 'emote'; id: string; to?: string };
 
 export interface BridgeGame {
   id: string;
@@ -113,6 +123,13 @@ export interface BridgeLobby {
   fill: boolean;
   /** Sekunden bis zum Autostart, 0 wenn keiner läuft */
   countdown: number;
+  /** W28: die letzten Chat-Nachrichten, Blockierte fehlen. `id` ist die Nummer im Verlauf, `at` ms beim Gastgeber (0 ohne Uhr) */
+  chat: { id: number; name: string; text: string; at: number; me: boolean }[];
+  /** W28: Stimmen je Spiel (nur Spiele mit Stimmen), in der Reihenfolge der angebotenen Spiele */
+  votes: { game: GameKind; count: number }[];
+  myVote: GameKind | null;
+  /** W30: Titel der aktiven Sonderregeln, wie rules.sonder[].title */
+  sonder: string[];
 }
 
 export interface BridgeState {
@@ -142,7 +159,7 @@ export interface BridgeState {
   lobby?: BridgeLobby;
 }
 
-type Op = 'host' | 'join' | 'report' | 'act' | 'leave' | 'open' | 'sheet' | 'get';
+type Op = 'host' | 'join' | 'report' | 'act' | 'leave' | 'open' | 'sheet' | 'get' | 'shake' | 'chat' | 'vote' | 'emote';
 type Msg =
   | { e: 'ready' | 'state'; state: BridgeState }
   | { e: 'busy'; op: Op }
@@ -151,7 +168,11 @@ type Msg =
   | { e: 'halle' }
   | { e: 'sheet'; name: string; open: true }
   | { e: 'sheet'; open: false }
-  | { e: 'data'; what: GetWhat; game?: GameKind; data: unknown };
+  | { e: 'data'; what: GetWhat; game?: GameKind; data: unknown }
+  /** W27: `name` ist neuer Gastgeber */
+  | { e: 'host'; name: string }
+  /** W28: Emote (`to` null) oder Wurf in der Lobby, `from` und `to` sind Platz-IDs, `id` wie im Befehl emote */
+  | { e: 'emote'; from: string; to: string | null; id: string };
 
 /** Den Takt als Netz für Änderungen ohne Haken (etwa eine Ansicht, die ein Shithead-Ablauf zurückhält) */
 const TICK_MS = 250;
@@ -173,8 +194,15 @@ function startWhy(v: View, host: boolean): string {
   return startPlan(v).n < MIN_SEATS ? 'seat.tooFew' : '';
 }
 
+/** So viele Chat-Nachrichten trägt der Lobby-Block (W28) */
+const CHAT_MAX = 30;
+
 function lobbyOf(v: View, me: string, host: boolean): BridgeLobby {
   const why = startWhy(v, host);
+  const chat = v.log
+    .filter((e): e is Extract<LogEntry, { k: 'chat' }> => e.k === 'chat' && !muted(v, e))
+    .slice(-CHAT_MAX);
+  const votes = Object.values(v.votes ?? {});
   return {
     seats: v.players.map((p) => ({
       id: p.id,
@@ -193,6 +221,12 @@ function lobbyOf(v: View, me: string, host: boolean): BridgeLobby {
     fill: !!v.rules.fill,
     // Restzeit vom Gastgeber (v.next, autostart.ts), heruntergezählt wie in der Web-Lobby
     countdown: v.next != null ? nextSecs() : 0,
+    chat: chat.map((e) => ({ id: e.n, name: e.name ?? '', text: e.text, at: e.at ?? 0, me: e.p === me })),
+    votes: offeredGames()
+      .map((game) => ({ game, count: votes.filter((g) => g === game).length }))
+      .filter((x) => x.count > 0),
+    myVote: v.votes?.[me] ?? null,
+    sonder: deviationNotes(v.rules, v.game).map((n) => n.title),
   };
 }
 
@@ -346,6 +380,14 @@ export function asCommand(x: unknown): BridgeCommand | null {
       return { t: 'leave' };
     case 'open':
       return typeof o.on === 'boolean' ? { t: 'open', on: o.on } : null;
+    case 'shake':
+      return o.phase === 'start' || o.phase === 'end' ? { t: 'shake', phase: o.phase } : null;
+    case 'chat':
+      return str('text') ? { t: 'chat', text: o.text as string } : null;
+    case 'vote':
+      return o.game === null || isGame(o.game) ? { t: 'vote', game: o.game } : null;
+    case 'emote':
+      return str('id') ? { t: 'emote', id: o.id as string, ...(str('to') ? { to: o.to as string } : {}) } : null;
     default:
       return null;
   }
@@ -376,6 +418,12 @@ function mine(o: Op, type: string): void {
   actOp = o;
   actType = type;
   actAt = Date.now();
+}
+
+/** Wie ein Tipp am Tisch: der Gastgeber rechnet selbst, ein Gast schickt den Zug zum Gastgeber. Ablehnung kommt als error zu `o` */
+function move(o: Op, a: Action): void {
+  mine(o, a.type);
+  send({ t: 'act', a });
 }
 
 function fail(o: Op, code: string, text: string): void {
@@ -428,6 +476,25 @@ function applySetup(): void {
   if (c.autostart) autoStart(c.autostart * 1000);
 }
 
+/** Wasserstand im Verlauf für die Ereignisse host und emote, -1 heißt: beim nächsten Stand nur abgleichen */
+let logN = -1;
+
+/** Neues aus dem Verlauf als Ereignis (W27, W28). Nach Laden, Beitritt oder neuem Tisch wird nichts nachgespielt */
+function events(): void {
+  const v = App.view;
+  const top = v ? v.log.reduce((m, e) => Math.max(m, e.n), 0) : -1;
+  const from = logN;
+  logN = top;
+  if (!v || from < 0 || top < from) return;
+  for (const e of v.log) {
+    if (e.n <= from || muted(v, e)) continue;
+    if (e.k === 'host') post({ e: 'host', name: e.name ?? '' });
+    // Am Tisch spielt der Web-Teil Emotes und Würfe selbst ab
+    else if (screenNow === 'lobby' && e.k === 'emote') post({ e: 'emote', from: e.p ?? '', to: null, id: e.e });
+    else if (screenNow === 'lobby' && e.k === 'toss') post({ e: 'emote', from: e.p ?? '', to: e.to, id: e.item });
+  }
+}
+
 function check(): void {
   queued = false;
   applySetup();
@@ -435,6 +502,7 @@ function check(): void {
   if (H.goAt && H.st?.phase !== 'lobby') stopAutoStart();
   const s = fresh();
   if (s) post({ e: 'state', state: s });
+  events();
 }
 
 function poke(): void {
@@ -581,11 +649,7 @@ export const frame = {
           c.a.type === 'rules' && c.a.rules && typeof c.a.rules === 'object'
             ? ({ ...c.a, rules: nestRules(c.a.rules as Record<string, unknown>) } as Action)
             : c.a;
-        const go = () => {
-          mine('act', a.type);
-          // Wie ein Tipp am Tisch: der Gastgeber rechnet selbst, ein Gast schickt den Zug zum Gastgeber
-          send({ t: 'act', a });
-        };
+        const go = () => move('act', a);
         // Pasch lädt nach: erst das Stück holen wie der Tipp in der Lobby (case 'game' in src/ui/events.ts)
         const g = c.a.type === 'game' ? c.a.game : null;
         if (g && isGame(g) && gameMissing(g))
@@ -647,6 +711,18 @@ export const frame = {
         return hallMusic(c.on);
       case 'get':
         return get(c);
+      case 'shake': {
+        // Dieselben Sperren wie die Geste im Browser (paShake in src/ui/pasch/throw.ts), sonst ein Fehler
+        const g = App.view?.game;
+        if (g && lazyUI(g)?.shake?.(c.phase)) return;
+        return post({ e: 'error', op: 'shake', code: 'shake.none', text: 'Schütteln geht gerade nicht.' });
+      }
+      case 'chat':
+        return move('chat', { type: 'chat', text: c.text });
+      case 'vote':
+        return move('vote', { type: 'vote', game: c.game });
+      case 'emote':
+        return move('emote', c.to ? ({ type: 'toss', item: c.id, to: c.to } as Action) : { type: 'emote', e: c.id });
     }
   },
   state: bridgeState,

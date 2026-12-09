@@ -16,7 +16,9 @@ export type GuestMessage =
   | { t: 'hello'; pid: string; key: string; name: string; v?: string; kh?: string; dh?: string; ot?: 1 }
   | { t: 'ping' }
   | { t: 'act'; a: Action }
-  | { t: 'bye' };
+  | { t: 'bye' }
+  /** W27: Der Nachfolger hat den ganzen Stand (src/net/handover.ts) */
+  | { t: 'handover-ok' };
 
 /** Gastgeber → Gast */
 export type HostMessage =
@@ -34,7 +36,13 @@ export type HostMessage =
   | { t: 'reject'; msg: string; e?: string; a?: RejectArgs }
   | { t: 'err'; msg?: string; e?: string; a?: RejectArgs; act?: string }
   | { t: 'closed' }
-  | { t: 'replaced' };
+  | { t: 'replaced' }
+  /** W27: Stand für den Nachfolger in Stücken `i` von `n` (PeerJS-Grenze), zusammen ein `Handover` als JSON */
+  | { t: 'handover'; i: number; n: number; part: string }
+  /** W27: Der Tisch zieht zu `to` um, gleich ist der Code frei. Alle suchen weiter, `to` macht ihn auf */
+  | { t: 'moving'; to: string }
+  /** W27: Schlüssel fürs Verzeichnis offener Tische, nur an den, der nach einem Absturz übernähme */
+  | { t: 'dirkey'; k: string };
 
 /** Gespeicherter Tisch des Gastgebers, damit er nach dem Neuladen weitermachen kann. */
 export interface SavedHost {

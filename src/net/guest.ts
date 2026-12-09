@@ -14,6 +14,7 @@ import { UPD } from '../content/texts/update';
 import { resetSay } from '../ui/a11y/say';
 import { APP_VERSION, cmpVersion } from '../content/version';
 import { genId, PREFIX, peerOptions } from './ids';
+import type { View } from '../game/types';
 import {
   asMessage,
   asReject,
@@ -57,6 +58,22 @@ export const RESUME_GIVEUP_MS = 150_000;
 export const EXPIRE_WAIT_MS = 6500;
 /** Verbindung steht, aber noch kein welcome: kurz darauf noch einmal nachsehen. */
 const LINKED_RECHECK_MS = 2000;
+/** W27: So lange darf der Gastgeber weg sein, dann übernimmt der Nachfolger (src/net/handover.ts) */
+export const HOST_LOST_MS = 60_000;
+
+/** Frist bis zur Übernahme. Nur mit dem Testparameter ?peerhost= verkürzt ?hostlost=<ms> sie für die E2E-Tests. */
+export function hostLostMs(search: string): number {
+  const q = new URLSearchParams(search);
+  const ms = Number(q.get('hostlost'));
+  return q.has('peerhost') && ms > 0 ? ms : HOST_LOST_MS;
+}
+
+/**
+ * W27: Ist der Gastgeber weg? `lost` ms ohne Lebenszeichen, `notFound`: Der Server kennt den Tisch nicht mehr. Ein
+ * still abgerissener Gastgeber hält den Code beim Server noch bis zu 100 s, dann zählt die doppelte Frist.
+ */
+export const hostGone = (lost: number, notFound: boolean, ms: number): boolean =>
+  lost >= ms && (notFound || lost >= 2 * ms);
 
 /** Was die Suche nach dem Tisch bisher weiß. Zeiten in Millisekunden wie Date.now(). */
 export interface Search {
@@ -199,6 +216,12 @@ export const G = {
   helloTo: null as Timer | null,
   /** Auf dieser Verbindung ging ein Nachweis statt des Schlüssels raus */
   proofSent: false,
+  /** W27: Letzte Ansicht vom Gastgeber, auch wenn die Oberfläche sie noch zurückhält (Abläufe, Stück lädt) */
+  last: null as View | null,
+  /** W27: Der ganze Stand für die Übergabe ist da (handover.ts), gilt bis zur nächsten Ansicht */
+  heir: false,
+  /** W27: Schlüssel fürs Verzeichnis, falls dieser Platz nach einem Absturz übernimmt */
+  dirkey: '',
 };
 
 /**
@@ -236,9 +259,17 @@ function sayHello(nonce?: string): void {
 
 /**
  * Beitreten oder an den eigenen Tisch zurück. `resume` (ohne Angabe: Dieser Platz wurde an diesem Tisch schon
- * begrüßt) gibt dem Gastgeber Zeit zum Neuladen, ein frischer Beitritt mit falschem Code endet schnell.
+ * begrüßt) gibt dem Gastgeber Zeit zum Neuladen, ein frischer Beitritt mit falschem Code endet schnell. `keep`:
+ * Rollenwechsel am selben Tisch (W27, src/net/handover.ts), die Ansicht bleibt stehen statt „Verbinde…“.
  */
-export function guestStart(code: string, name: string, pid: string, key?: string, resume = wasSeated(code, pid)): void {
+export function guestStart(
+  code: string,
+  name: string,
+  pid: string,
+  key?: string,
+  resume = wasSeated(code, pid),
+  keep = false,
+): void {
   // Aus der Liste gewählt (src/open/tables.ts merkt den Code, auch über fehlenden Namen und Neuladen hinweg)
   G.ot = SS.get('otcode', '') === code;
   G.dhWait = false;
@@ -248,9 +279,11 @@ export function guestStart(code: string, name: string, pid: string, key?: string
   App.name = name;
   App.me = pid;
   App.key = key || genId('k');
-  App.view = null;
-  App.seenN = 0;
-  resetTableUI();
+  if (!keep) {
+    App.view = null;
+    App.seenN = 0;
+    resetTableUI();
+  }
   SS.set(`pid:${code}`, pid);
   SS.set(`key:${code}`, App.key);
   Object.assign(G, {
@@ -265,10 +298,15 @@ export function guestStart(code: string, name: string, pid: string, key?: string
     slowAt: 0,
     downSince: 0,
     oldAt: 0,
+    last: null,
+    heir: false,
+    dirkey: '',
   });
   dlog('net', resume ? `Zurück an Tisch ${code}` : `Beitritt zu Tisch ${code}`);
-  showScreen('wait');
-  setWait(`Verbinde mit Tisch ${code}…`, 'Das dauert meist nur ein paar Sekunden.');
+  if (!keep) {
+    showScreen('wait');
+    setWait(`Verbinde mit Tisch ${code}…`, 'Das dauert meist nur ein paar Sekunden.');
+  }
   setNet('connecting');
   // Ein Versuch von vorher darf den neuen nicht blockieren
   dropPending();
@@ -474,6 +512,8 @@ function guestConnect(): void {
     G.pending = false;
     G.conn = null;
     dlog('net', 'Verbindung zum Gastgeber zu');
+    // W27: Der ganze Stand ist da und der alte Gastgeber weg, auch ohne `moving`: übernehmen
+    if (G.heir) void import('./handover').then((h) => h.heirTake());
     if (!G.stopped) {
       setNet('reconnecting');
       guestRetry();
@@ -515,6 +555,10 @@ function guestHeartbeat(): void {
       guestRetry();
     }
   } else if (!c && !G.reTimer) guestRetry();
+  // W27: Gastgeber zu lange weg, die eigene Leitung zum Server steht: Wer nachfolgt, übernimmt (handover.ts)
+  const lost = Date.now() - G.lastPong;
+  if (G.ever && G.last && !G.conn?.open && G.peer?.open && hostGone(lost, G.notFound > 0, hostLostMs(location.search)))
+    void import('./handover').then((h) => h.hostLost());
   if (App.view && App.net !== 'online') {
     $('#netbar').textContent =
       G.downSince && Date.now() - G.downSince > 20000
@@ -579,6 +623,9 @@ function guestMsg(raw: unknown): void {
         dlog('err', 'Ansicht vom Gastgeber war ungültig und wurde verworfen');
         return;
       }
+      G.last = m.s;
+      // W27: Nach einer gescheiterten Übergabe spielt der alte Gastgeber weiter, der gelieferte Stand gilt nicht mehr
+      G.heir = false;
       const win = m.s.sh?.win;
       // Restzeit in lokale Uhrzeit umrechnen, sofort beim Empfang
       if (win && win.left != null) win.at = Date.now() + num(win.left);
@@ -628,6 +675,17 @@ function guestMsg(raw: unknown): void {
       return;
     case 'replaced':
       guestFail('Du sitzt jetzt in einem anderen Tab oder auf einem anderen Gerät am Tisch.');
+      return;
+    // W27: Übergabe an diesen Platz. Wer nicht übernimmt, sucht nach `moving` einfach weiter wie nach einem Neuladen
+    case 'handover':
+      void import('./handover').then((h) => h.heirPart(m));
+      return;
+    case 'moving':
+      dlog('net', 'Der Tisch zieht um');
+      if (m.to === App.me) void import('./handover').then((h) => h.heirMoving());
+      return;
+    case 'dirkey':
+      if (typeof m.k === 'string' && /^[0-9a-f]{24}$/.test(m.k)) G.dirkey = m.k;
       return;
   }
 }

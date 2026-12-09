@@ -194,6 +194,12 @@ export const REJECT_TEXT: Readonly<Record<RejectCode, Tpl>> = {
     const p = f.name('p');
     return p && `${p} ist schon fertig. Tipp auf jemand anderen.`;
   },
+  'host.self': 'Du bist schon Gastgeber.',
+  'host.bot': 'Eine KI kann nicht Gastgeber werden.',
+  'host.offline': 'Die Person ist gerade nicht verbunden.',
+  'host.unknown': 'Die Person sitzt nicht mehr am Tisch.',
+  'vote.fixed': 'Dieser offene Tisch bleibt bei {game}, abstimmen geht hier nicht.',
+  'chat.word': 'So ein Wort bleibt hier draußen. Schreib es anders.',
 };
 
 /** Argumente nie roh einsetzen: Namen über die Platz-ID, Spiele über GAME_NAME, Zahlen nur endlich. */

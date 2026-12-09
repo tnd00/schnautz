@@ -31,4 +31,29 @@ export const SEAT = {
   timeoutTitle: 'Zeit um!',
   timeoutSub: 'Die KI hat einmal für dich gespielt.',
   timeoutPeekSub: 'Die KI hat dir zwei Karten gezeigt.',
+  /** W27: neuer Gastgeber, ohne Geschlecht („Mia übernimmt den Tisch“) */
+  host: (name: string) => `${name} übernimmt den Tisch.`,
+  hostSelf: 'Du übernimmst den Tisch. Starten und Einstellungen liegen jetzt bei dir.',
+  /** Rückfrage beim Verlassen: mit Nachfolger, in der Partie spielt die KI weiter, ohne Nachfolger wird aufgelöst */
+  leaveTo: (name: string, playing: boolean) =>
+    `Tisch verlassen? ${name} übernimmt den Tisch${playing ? ', die KI spielt für dich weiter' : ''}.`,
+  close: 'Tisch auflösen? Dann ist der Tisch für alle zu.',
+  /** Platzmenü des Gastgebers */
+  handBtn: 'Gastgeber weitergeben',
+  handAsk: (name: string) => `Gastgeber an ${name} weitergeben? Dann startet ${name} die Partien.`,
+  handOk: 'Weitergeben',
+} as const;
+
+/** W28: Chat, Abstimmen und Reaktionen in der Lobby (src/ui/render/lobby.ts) */
+export const LOBBY_TALK = {
+  placeholder: 'Schreib was…',
+  send: 'Senden',
+  quick: 'Kurzspruch senden',
+  /** Steht nur der eigene Platz nicht im Bild (Handy, Reiter Spiel), kommt die Nachricht als Toast */
+  toast: (name: string, text: string) => `${name}: ${text}`,
+  vote: (game: string) => `Für ${game} stimmen`,
+  unvote: (game: string) => `Stimme für ${game} zurücknehmen`,
+  votes: (n: number) => (n === 1 ? 'eine Stimme' : `${n} Stimmen`),
+  aimMe: 'Reaktion senden',
+  aimOther: (name: string) => `Auf ${name} werfen`,
 } as const;

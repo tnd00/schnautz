@@ -213,9 +213,9 @@ export async function startReady(page: Page): Promise<void> {
   await expect(page.locator('#st-games > *').first()).toBeAttached();
 }
 
-/** Mit Code über den Einladungslink beitreten. */
-export async function joinTable(page: Page, code: string, name: string): Promise<void> {
-  await page.goto(`${START}#${code}`);
+/** Mit Code über den Einladungslink beitreten. `query` hängt Testparameter an, etwa `&hostlost=3000` (W27). */
+export async function joinTable(page: Page, code: string, name: string, query = ''): Promise<void> {
+  await page.goto(`${START}${query}#${code}`);
   await startReady(page);
   await page.fill('#name', name);
   await page.click('#btn-join');
