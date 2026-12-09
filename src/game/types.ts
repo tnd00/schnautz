@@ -425,9 +425,10 @@ export interface PaState {
   x: Record<string, number>;
   /**
    * Stechen (alle Blöcke voll, vorn Gleichstand): `top` lag anfangs gleichauf, `ids` stechen in dieser Runde, `d` ihre
-   * Würfe. Jede Person aus `ids` würfelt selbst einmal alle fünf (paroll), st.turn zeigt auf die nächste. Fehlt sonst.
+   * Würfe, `o` je ausgeschiedener Person die Stechrunde (später ausgeschieden steht weiter vorn). Jede Person aus `ids`
+   * würfelt selbst einmal alle fünf (paroll), st.turn zeigt auf die nächste. Fehlt sonst.
    */
-  s?: { top: string[]; ids: string[]; d: Record<string, number[]> };
+  s?: { top: string[]; ids: string[]; d: Record<string, number[]>; o?: Record<string, number> };
   /** Seit dem letzten Wurf schon geschüttelt (pashake loggt nur einmal je Wurf), fehlt sonst */
   shk?: boolean;
 }

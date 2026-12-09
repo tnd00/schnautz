@@ -344,10 +344,16 @@ function stichRoll(st: State, P: PaState, pid: string, fl: PaFling | undefined, 
   const sumOf = (id: string): number => sum(S.d[id]);
   const best = Math.max(...S.ids.map(sumOf));
   const left = S.ids.filter((id) => sumOf(id) === best);
+  const o = { ...S.o };
+  const n = 1 + Math.max(0, ...Object.values(o));
+  S.ids.filter((id) => !left.includes(id)).forEach((id) => (o[id] = n));
   if (left.length > 1) {
-    P.s = { top: S.top, ids: left, d: {} };
+    P.s = { top: S.top, ids: left, d: {}, o };
     st.turn = pIdx(st, left[0]);
-  } else paEnd(st, P, left[0]);
+  } else {
+    S.o = o;
+    paEnd(st, P, left[0]);
+  }
 }
 
 /** Partie vorbei: die meisten Punkte gewinnen und bekommen die Krone, bei Gleichstand vorn `won` aus dem Stechen. */
@@ -362,10 +368,12 @@ function paEnd(st: State, P: PaState, won?: string): void {
   st.winner = winner;
   ids.forEach((id) => {
     const p = st.players[pIdx(st, id)];
-    // Wer das Stechen verliert, steht auf Platz 2
-    if (p)
-      p.place =
-        1 + ids.filter((x) => tot(x) > tot(id)).length + (top.length > 1 && top.includes(id) && id !== winner ? 1 : 0);
+    if (!p) return;
+    p.place = 1 + ids.filter((x) => tot(x) > tot(id)).length;
+    // Im Stechen zählt, wer länger durchhielt: der Sieger und alle, die später ausschieden, stehen davor
+    const o = P.s?.o ?? {};
+    if (top.length > 1 && top.includes(id) && id !== winner)
+      p.place += top.filter((x) => x === winner || (o[x] ?? 0) > (o[id] ?? 0)).length;
   });
   if (winner) setReign(st, 'pasch', winner);
   if (winner) {

@@ -327,6 +327,35 @@ describe('Pasch: ganze Partie', () => {
     }
   });
 
+  it('Stechen über zwei Runden: wer später ausscheidet, steht vor dem, der früher ausschied', () => {
+    const st = table(3);
+    const full = Object.fromEntries(PA_FIELDS.map((f) => [f, 0])) as PaCard;
+    st.players.forEach((p) => (pa(st).P[p.id] = { ...full }));
+    const [a, b, c] = st.players.map((p) => p.id);
+    delete pa(st).P[c].chance;
+    st.turn = 2;
+    pa(st).P[a].chance = 6;
+    pa(st).P[b].chance = 6;
+    rolled(st, [1, 1, 1, 1, 2]);
+    expect(act(st, c, { type: 'pascore', f: 'chance' })).toBeNull();
+    // Runde 1: a und b gleich, c schwächer. Runde 2: a vor b
+    const seq = [
+      [5, 5, 5, 5, 5],
+      [5, 5, 5, 5, 5],
+      [1, 1, 1, 1, 1],
+      [6, 6, 6, 6, 6],
+      [2, 2, 2, 2, 2],
+    ];
+    for (const d of seq) {
+      const vals = d.map((x) => (x - 1) / 6 + 0.01);
+      let k = 0;
+      expect(act(st, st.players[st.turn].id, { type: 'paroll' }, () => vals[k++])).toBeNull();
+    }
+    expect(st.phase).toBe('over');
+    expect(st.winner).toBe(a);
+    expect(st.players.map((p) => p.place)).toEqual([1, 2, 3]);
+  });
+
   it('Stechen per Ersatzzug (Uhr, KI) läuft bis zum Ende', () => {
     const st = table(2);
     const full = Object.fromEntries(PA_FIELDS.map((f) => [f, 0])) as PaCard;
