@@ -1,9 +1,9 @@
 /*
- * Brücke zur Swift-Hülle (web-wuensche.md W1 bis W5, Stufe 2 dazu W5, W9, W12 bis W17): Swift ruft window.schnautzFrame
- * per evaluateJavaScript und hört über den Message-Handler `schnautz` auf Ereignisse. Befehle nehmen denselben Weg wie
- * die Knöpfe der Startseite (Name ins Feld, startHost oder startJoin), Spiel, KI und offen danach über dieselben
- * Aktionen wie die Lobby, nie am Kern vorbei. Lädt nur in der App nach (src/main.ts). Vertrag: Abschnitt „Schnittstelle
- * Stufe 2“ im Plan des Swift-Projekts, JSON-Beispiele in tests/fixtures/bridge.
+ * Brücke zur Swift-Hülle (web-wuensche.md W1 bis W5, Stufe 2 dazu W5, W9, W12 bis W17, W19): Swift ruft
+ * window.schnautzFrame per evaluateJavaScript und hört über den Message-Handler `schnautz` auf Ereignisse. Befehle
+ * nehmen denselben Weg wie die Knöpfe der Startseite (Name ins Feld, startHost oder startJoin), Spiel, KI und offen
+ * danach über dieselben Aktionen wie die Lobby, nie am Kern vorbei. Lädt nur in der App nach (src/main.ts). Vertrag:
+ * Abschnitt „Schnittstelle Stufe 2“ im Plan des Swift-Projekts, JSON-Beispiele in tests/fixtures/bridge.
  */
 import { APP_VERSION } from '../content/version';
 import { ctxOfState, rejectText } from '../content/texts';
@@ -17,6 +17,7 @@ import { autoStart, stopAutoStart } from '../net/autostart';
 import { deviceHash } from '../net/device';
 import { report } from '../net/directory';
 import { H, hostCommit } from '../net/host';
+import { noLive } from '../net/nolive';
 import { cleanCode } from '../net/ids';
 import { blockDh, blockedList, unblockDh } from '../open/blocked';
 import { App, watch, type NetState, type Role } from '../ui/app';
@@ -310,6 +311,7 @@ export const frame = {
         return;
       }
       case 'report':
+        if (noLive()) return fail('report', 'test.nolive', 'Im Testmodus geht keine Meldung raus.');
         void report(c.code, c.name, c.grund, c.gemeldet).then((ok) => ok || fail('report', 'net.unavailable', AGAIN));
         return;
       case 'block':

@@ -276,6 +276,17 @@ describe('Melden und Blockieren (W9)', () => {
     ]);
   });
 
+  it('meldet im Testmodus nichts und sagt das mit eigenem Code (W19)', async () => {
+    vi.stubEnv('VITE_NO_LIVE', '1');
+    br.frame.send({ t: 'report', code: 'ABCDE', name: 'Rüpel', grund: 'spam' });
+    await flush();
+    vi.unstubAllEnvs();
+    expect(report).not.toHaveBeenCalled();
+    expect(errors()).toEqual([
+      { e: 'error', op: 'report', code: 'test.nolive', text: 'Im Testmodus geht keine Meldung raus.' },
+    ]);
+  });
+
   it('blockiert und gibt frei, dieselbe Liste wie Tisch und Bogen', async () => {
     const { isBlocked } = await import('../../src/open/blocked');
     br.frame.send({ t: 'block', dh: 'cd'.repeat(8) });

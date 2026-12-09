@@ -15,6 +15,7 @@ import { App } from '../ui/app';
 import { isApp } from '../ui/native';
 import { LS } from '../ui/storage';
 import { deviceHash } from './device';
+import { noLive } from './nolive';
 import { toast } from '../ui/feedback';
 import { H, hostCommit } from './host';
 
@@ -69,7 +70,7 @@ const hostName = (st: State): string => (st.players.find((p) => p.id === st.host
 
 /** Gastgeber: bei jeder Änderung und alle 5 s, solange der Tisch offen ist oder es eben noch war. */
 export function dirTick(st: State, code: string, close?: boolean): void {
-  if (!dirAllowed()) return;
+  if (!dirAllowed() || noLive()) return;
   if (close || !st.rules.open) {
     if (!H.dirOn) return;
     H.dirOn = false;
@@ -168,7 +169,7 @@ export async function report(
   grund: 'name' | 'verhalten' | 'spam',
   gemeldet?: string,
 ): Promise<boolean> {
-  if (!dirAllowed()) return false;
+  if (!dirAllowed() || noLive()) return false;
   try {
     const res = await rpc('meldung', {
       p_code: code,
