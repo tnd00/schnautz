@@ -368,6 +368,18 @@ describe('Spielzug durchreichen (W21)', () => {
     expect(posted).toEqual([{ e: 'state', state: expect.objectContaining({ game: 'durak', phase: 'lobby' }) }]);
   });
 
+  it('Pasch wählen lädt erst das Stück, dann geht der Zug durch wie bei den Kartenspielen', async () => {
+    // Das Stück hängt beim Laden Zeiger- und Bewegungshörer an window (hier globalThis)
+    vi.stubGlobal('addEventListener', () => {});
+    const { gameMissing } = await import('../../src/ui/game-ui');
+    const st = await lobby();
+    expect(gameMissing('pasch')).toBe(true);
+    br.frame.send({ t: 'act', a: { type: 'game', game: 'pasch' } });
+    await vi.waitFor(() => expect(st.game).toBe('pasch'));
+    expect(posted).toContainEqual({ e: 'state', state: expect.objectContaining({ game: 'pasch', phase: 'lobby' }) });
+    expect(errors()).toEqual([]);
+  });
+
   it('eine Ablehnung kommt wie am Tisch und dazu als error an Swift', async () => {
     const { toast } = await import('../../src/ui/feedback');
     const st = await lobby(true);

@@ -96,6 +96,27 @@ describe('JSON-Beispiele der Brücke', () => {
     expect((ready.state as Record<string, unknown>).games).toEqual(live.games);
   });
 
+  it('state mit Pasch passt zum Stand an einem offenen Pasch-Tisch', async () => {
+    const { App } = await import('../../src/ui/app');
+    const { newState } = await import('../../src/game/state');
+    const { viewFor } = await import('../../src/game/view');
+    const { LS } = await import('../../src/ui/storage');
+    const st = newState('h', 'Tina');
+    st.game = 'pasch';
+    Object.assign(st.rules, { open: true, fixed: true });
+    App.view = viewFor(st, 'h');
+    LS.set('lastGame', 'pasch');
+    const live = br.bridgeState();
+    const msg = load('nachricht-state-pasch.json');
+    const state = msg.state as Record<string, unknown>;
+    expect(msg.e).toBe('state');
+    expect(Object.keys(state).sort()).toEqual(Object.keys(live).sort());
+    const { game, phase, open, fixedGame, lastGame, games } = live;
+    expect(state).toMatchObject({ game, phase, open, fixedGame, lastGame, games });
+    expect(games.find((g) => g.id === 'pasch')).toMatchObject({ category: 'wuerfel' });
+    App.view = null;
+  });
+
   it('busy und error kommen so, wie die Beispiele sie zeigen', async () => {
     const { watch } = await import('../../src/ui/app');
     br.frame.send(load('befehl-host.json'));

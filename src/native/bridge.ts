@@ -301,11 +301,19 @@ export const frame = {
     const c = asCommand(x);
     if (!c) return;
     switch (c.t) {
-      case 'act':
-        actType = c.a.type;
-        actAt = Date.now();
-        // Wie ein Tipp am Tisch: der Gastgeber rechnet selbst, ein Gast schickt den Zug zum Gastgeber
-        return send(c);
+      case 'act': {
+        const go = () => {
+          actType = c.a.type;
+          actAt = Date.now();
+          // Wie ein Tipp am Tisch: der Gastgeber rechnet selbst, ein Gast schickt den Zug zum Gastgeber
+          send(c);
+        };
+        // Pasch lädt nach: erst das Stück holen wie der Tipp in der Lobby (case 'game' in src/ui/events.ts)
+        const g = c.a.type === 'game' ? c.a.game : null;
+        if (g && isGame(g) && gameMissing(g))
+          return void loadGame(g).then(go, () => fail('act', 'net.unavailable', AGAIN));
+        return go();
+      }
       case 'host':
         op = c.t;
         post({ e: 'busy', op });
