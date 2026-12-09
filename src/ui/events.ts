@@ -248,7 +248,18 @@ function toggleMusic(): void {
   musicSync();
 }
 
-function leaveTable(): void {
+/** Rückfrage vor dem Verlassen, im Menü und aus der App (src/native/bridge.ts): Text und Knopf */
+export function leaveAsk(): [text: string, ok: string] {
+  if (App.role === 'host') return ['Tisch auflösen? Dann ist der Tisch für alle zu.', 'Auflösen'];
+  const v = App.view;
+  const text =
+    v && v.phase !== 'lobby'
+      ? 'Tisch verlassen? Die KI spielt für dich weiter, später kannst du an deinen Platz zurück.'
+      : 'Tisch wirklich verlassen?';
+  return [text, 'Verlassen'];
+}
+
+export function leaveTable(): void {
   resetTableUI();
   if (App.role === 'host') hostClose();
   else guestLeave();
@@ -723,17 +734,10 @@ function onAction(a: string, t: HTMLElement, viaCar = false): void {
       $('#menu').hidden = true;
       confirmBox('Partie abbrechen und zurück in die Lobby?', 'Ja, zur Lobby', () => doAct({ type: 'tolobby' }));
       break;
-    case 'leave': {
+    case 'leave':
       $('#menu').hidden = true;
-      const host = App.role === 'host';
-      const text = host
-        ? 'Tisch auflösen? Dann ist der Tisch für alle zu.'
-        : v && v.phase !== 'lobby'
-          ? 'Tisch verlassen? Die KI spielt für dich weiter, später kannst du an deinen Platz zurück.'
-          : 'Tisch wirklich verlassen?';
-      confirmBox(text, host ? 'Auflösen' : 'Verlassen', leaveTable);
+      confirmBox(...leaveAsk(), leaveTable);
       break;
-    }
     case 'resumehost': {
       const hs = asSavedHost(LS.get<unknown>('host', null));
       if (hs) void resumeHostHere(hs.code);

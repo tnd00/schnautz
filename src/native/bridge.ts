@@ -3,7 +3,8 @@
  * window.schnautzFrame per evaluateJavaScript und hört über den Message-Handler `schnautz` auf Ereignisse. Befehle
  * nehmen denselben Weg wie die Knöpfe der Startseite (Name ins Feld, startHost oder startJoin), Spiel, KI und offen
  * danach über dieselben Aktionen wie die Lobby, nie am Kern vorbei. Lädt nur in der App nach (src/main.ts). Vertrag:
- * Abschnitt „Schnittstelle Stufe 2“ im Plan des Swift-Projekts, JSON-Beispiele in tests/fixtures/bridge.
+ * Abschnitt „Schnittstelle Stufe 2“ im Plan des Swift-Projekts, für die native Lobby (Stufe 3, lobby, leave, open)
+ * „Schnittstelle“ in docs/plans/2026-12-09-lobby.md dort, JSON-Beispiele in tests/fixtures/bridge.
  */
 import { APP_VERSION } from '../content/version';
 import { ctxOfState, rejectText } from '../content/texts';
@@ -11,8 +12,9 @@ import { frameState, send } from '../core/api';
 import { act } from '../game/actions';
 import { MIN_SEATS } from '../game/constants';
 import { GAME_INFO, isGame } from '../game/games';
-import { maxSeats } from '../game/state';
-import type { Action, GameKind } from '../game/types';
+import { startPlan } from '../game/seats';
+import { maxSeats, seatLimit } from '../game/state';
+import type { Action, GameKind, View } from '../game/types';
 import { autoStart, stopAutoStart } from '../net/autostart';
 import { deviceHash } from '../net/device';
 import { report } from '../net/directory';
@@ -24,9 +26,10 @@ import { App, watch, type NetState, type Role } from '../ui/app';
 import { offeredGames } from '../ui/app-games';
 import { $ } from '../ui/dom';
 import { gameMissing, loadGame } from '../ui/game-ui';
-import { startHost, startJoin, toggleSb, toggleSound } from '../ui/events';
+import { leaveAsk, leaveTable, startHost, startJoin, toggleSb, toggleSound } from '../ui/events';
 import { designOf, setLook, type Design } from '../ui/look';
-import { loadGuard } from '../ui/open';
+import { nextSecs } from '../ui/nextround';
+import { loadGuard, openCmd } from '../ui/open';
 import { prefs, setPref } from '../ui/prefs';
 import { screenNow, type Screen } from '../ui/screens';
 import { lastGame } from '../ui/start';
@@ -45,7 +48,9 @@ export type BridgeCommand =
   | { t: 'block'; dh: string }
   | { t: 'unblock'; dh: string }
   | PrefsCmd
-  | { t: 'lang'; lang: string };
+  | { t: 'lang'; lang: string }
+  | { t: 'leave' }
+  | { t: 'open'; on: boolean };
 
 export interface BridgeGame {
   id: string;
@@ -57,6 +62,22 @@ export interface BridgeGame {
   color: string;
   min: number;
   max: number;
+}
+
+export interface BridgeLobby {
+  seats: { id: string; name: string; bot: boolean; host: boolean; me: boolean; online: boolean; ready: boolean }[];
+  /** seatLimit: so viele Plätze hat der Tisch gerade */
+  limit: number;
+  /** Leute von bis für das gewählte Spiel */
+  min: number;
+  max: number;
+  /** Gastgeber darf jetzt starten, sonst der Grund als Ablehnungscode ('' wenn canStart) */
+  canStart: boolean;
+  startWhy: string;
+  /** Freie Plätze beim Start mit KI füllen */
+  fill: boolean;
+  /** Sekunden bis zum Autostart, 0 wenn keiner läuft */
+  countdown: number;
 }
 
 export interface BridgeState {
@@ -82,9 +103,11 @@ export interface BridgeState {
   prefs: { look: Design; sound: boolean; haptic: boolean; soundboard: boolean };
   /** Angebotene Spiele mit Steckbrief und Leute von bis */
   games: BridgeGame[];
+  /** Nur in der Lobby (native Lobby, Stufe 3), sonst fehlt das Feld */
+  lobby?: BridgeLobby;
 }
 
-type Op = 'host' | 'join' | 'report' | 'act';
+type Op = 'host' | 'join' | 'report' | 'act' | 'leave' | 'open';
 type Msg =
   | { e: 'ready' | 'state'; state: BridgeState }
   | { e: 'busy'; op: Op }
@@ -103,6 +126,37 @@ const gameInfo = (g: GameKind): BridgeGame => {
   const { name, aka, tag, mark, category, color } = GAME_INFO[g];
   return { id: g, name, aka, tag, mark, category, color, min: MIN_SEATS, max: maxSeats(g) };
 };
+
+/** Warum der Startknopf der Lobby nicht geht, wie startBar in src/ui/render/lobby.ts und case 'start' in act() */
+function startWhy(v: View, host: boolean): string {
+  if (!host) return 'any.hostOnly';
+  if (v.phase !== 'lobby') return 'any.running';
+  if (v.players.length > maxSeats(v.game)) return 'seat.tooMany';
+  return startPlan(v).n < MIN_SEATS ? 'seat.tooFew' : '';
+}
+
+function lobbyOf(v: View, me: string, host: boolean): BridgeLobby {
+  const why = startWhy(v, host);
+  return {
+    seats: v.players.map((p) => ({
+      id: p.id,
+      name: p.name,
+      bot: !!p.bot,
+      host: p.id === v.host,
+      me: p.id === me,
+      online: p.online,
+      ready: p.ready,
+    })),
+    limit: seatLimit(v),
+    min: MIN_SEATS,
+    max: maxSeats(v.game),
+    canStart: !why,
+    startWhy: why,
+    fill: !!v.rules.fill,
+    // Restzeit vom Gastgeber (v.next, autostart.ts), heruntergezählt wie in der Web-Lobby
+    countdown: v.next != null ? nextSecs() : 0,
+  };
+}
 
 let device = '';
 
@@ -126,10 +180,11 @@ export function bridgeState(): BridgeState {
     lastGame: lastGame(),
     prefs: { look: designOf(p), sound: !App.muted, haptic: p.haptic, soundboard: !App.sbOff },
     games: offeredGames().map(gameInfo),
+    ...(screenNow === 'lobby' && f.view ? { lobby: lobbyOf(f.view, f.me, f.role === 'host') } : {}),
   };
 }
 
-/** Was Swift als Änderung sieht: alles außer Name und Version */
+/** Was Swift als Änderung sieht: alles außer Name und Version, die Lobby samt Countdown also auch */
 export const bridgeSig = (s: BridgeState): string => JSON.stringify({ ...s, name: '', version: '' });
 
 /** Befehl aus Swift prüfen, ungeprüft wie alles von außen. Ungültige Wahlfelder fallen weg, sonst null. */
@@ -190,6 +245,10 @@ export function asCommand(x: unknown): BridgeCommand | null {
       return typeof o.lang === 'string' && /^[a-z]{2,3}(-[A-Za-z]{2,4})?$/.test(o.lang)
         ? { t: 'lang', lang: o.lang }
         : null;
+    case 'leave':
+      return { t: 'leave' };
+    case 'open':
+      return typeof o.on === 'boolean' ? { t: 'open', on: o.on } : null;
     default:
       return null;
   }
@@ -211,9 +270,16 @@ let fromApp = false;
 let askGo: (() => void) | null = null;
 /** Spiel, KI, offen und Countdown, sobald der neue Tisch in der Lobby steht (W13) */
 let setup: HostCmd | null = null;
-/** Zug aus der App (W21): Typ und Zeitpunkt, damit nur dessen Ablehnung als error an Swift geht */
+/** Zug aus der App (W21): Befehl, Typ und Zeitpunkt, damit nur dessen Ablehnung als error an Swift geht */
+let actOp: Op = 'act';
 let actType = '';
 let actAt = 0;
+
+function mine(o: Op, type: string): void {
+  actOp = o;
+  actType = type;
+  actAt = Date.now();
+}
 
 function fail(o: Op, code: string, text: string): void {
   fromApp = false;
@@ -303,8 +369,7 @@ export const frame = {
     switch (c.t) {
       case 'act': {
         const go = () => {
-          actType = c.a.type;
-          actAt = Date.now();
+          mine('act', c.a.type);
           // Wie ein Tipp am Tisch: der Gastgeber rechnet selbst, ein Gast schickt den Zug zum Gastgeber
           send(c);
         };
@@ -351,6 +416,18 @@ export const frame = {
       case 'lang':
         // Gemerkt für die Englisch-Fassung des Web-Teils (W15), bis dahin bleibt alles Deutsch
         return LS.set('lang', c.lang);
+      case 'leave': {
+        if (!App.role) return;
+        // Dieselbe Rückfrage wie im Menü, nur nativ (W12)
+        const [text, yes] = leaveAsk();
+        askGo = leaveTable;
+        return post({ e: 'ask', op: 'leave', text, yes, no: 'Abbrechen' });
+      }
+      case 'open':
+        if (c.on === !!App.view?.rules.open) return poke();
+        // Wie der Knopf „Offener Tisch“ in der Lobby: Wächter anmelden, dann rules, Ablehnungen kommen als error
+        mine('open', 'rules');
+        return openCmd('toggle');
     }
   },
   state: bridgeState,
@@ -366,7 +443,7 @@ export function initBridge(): void {
   watch.rej = (code, a, text) => {
     if (!actType || a !== actType || Date.now() - actAt > ACT_MS) return;
     actType = '';
-    post({ e: 'error', op: 'act', code, text });
+    post({ e: 'error', op: actOp, code, text });
   };
   watch.ask = (text, yes, go) => {
     if (!fromApp) return false;

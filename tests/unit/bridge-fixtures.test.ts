@@ -75,7 +75,7 @@ beforeEach(async () => {
 describe('JSON-Beispiele der Brücke', () => {
   it('gibt es für jeden Befehl und jede Nachricht', () => {
     const kinds = files.map((f) => load(f).t ?? load(f).e);
-    for (const k of ['host', 'join', 'answer', 'report', 'block', 'unblock', 'prefs', 'lang', 'act'])
+    for (const k of ['host', 'join', 'answer', 'report', 'block', 'unblock', 'prefs', 'lang', 'act', 'leave', 'open'])
       expect(kinds, k).toContain(k);
     for (const k of ['ready', 'state', 'busy', 'error', 'ask', 'halle']) expect(kinds, k).toContain(k);
   });
