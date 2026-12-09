@@ -181,6 +181,7 @@ export function sanitizeRules(r: unknown, old?: Rules): Rules {
   }
   if ('fill' in src) o.fill = !!src.fill;
   if ('open' in src) o.open = !!src.open;
+  if ('fixed' in src) o.fixed = !!src.fixed;
   if (src.turnSecs != null) {
     const t = Number(src.turnSecs);
     // Nur die angebotenen Werte, sonst der nächstliegende

@@ -82,6 +82,8 @@ export interface Rules {
   fill: boolean;
   /** Offener Tisch (2.16): steht in der Liste, Chat nur mit Kurzsprüchen, Namen gefiltert. Nur in der Lobby änderbar */
   open: boolean;
+  /** Offener Tisch von einer Spiel-Seite der App (W14): bleibt bei seinem Spiel, solange er offen ist */
+  fixed?: boolean;
   /** Zeit pro Zug in Sekunden (0 = aus, Standard 20), in der Tauschrunde immer doppelt. Danach zieht die KI einmal */
   turnSecs: number;
   lives: number;
@@ -659,7 +661,7 @@ export interface View extends Omit<State, 'deck' | 'discard' | 'spare' | 'hands'
   me: string;
   /** Zeitlimit: wer gerade die Uhr hat, Restzeit und volle Zeit in ms (beim Host auch das Ende als `at`) */
   clock?: { ids: string[]; left: number; total: number; at?: number } | null;
-  /** Schnautz: Millisekunden, bis der Host die nächste Runde von selbst startet */
+  /** Schnautz: Millisekunden, bis der Host die nächste Runde von selbst startet, in der Lobby bis zum Start (W16) */
   next?: number | null;
 }
 

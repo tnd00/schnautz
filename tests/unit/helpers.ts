@@ -125,6 +125,7 @@ export const REJECT_SAMPLES: Readonly<Record<RejectCode, RejectArgs | undefined>
   'open.private': undefined,
   'open.locked': undefined,
   'open.device': undefined,
+  'open.game': { g: 'durak' },
   'sh.swapOver': undefined,
   'sh.swapping': undefined,
   'sh.noFour': undefined,

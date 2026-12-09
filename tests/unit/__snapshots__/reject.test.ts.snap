@@ -80,6 +80,7 @@ exports[`Katalog > zeigt jeden Wortlaut im Schnappschuss, die Sätze für Gäste
   "net.update": "An diesem Tisch läuft eine neuere Version. Lade die Seite neu, dann kannst du mitspielen.",
   "open.chat": "Hier gibt es nur Kurzsprüche.",
   "open.device": "Dein Gerät lässt sich hier nicht erkennen. Lade die Seite neu.",
+  "open.game": "Dieser offene Tisch bleibt bei Durak.",
   "open.locked": "Solange andere am Tisch sitzen, bleibt er offen.",
   "open.name": "Such dir für offene Tische einen anderen Namen aus.",
   "open.names": "Ein Name am Tisch passt nicht zu offenen Tischen.",
