@@ -44,6 +44,8 @@ export const CHANGELOG: readonly Release[] = [
         items: [
           'Die Reaktionen im Ergebnisblatt stehen am Handy wieder mittig, in allen Spielen.',
           'Sprüche brechen nicht mehr mit einem einzelnen Zeichen allein in die zweite Zeile um, in allen Spielen.',
+          'Kommt eine große Meldung, macht der Spruch darunter Platz, in allen Spielen.',
+          'Lange Namen in der Liste offener Tische stehen wieder in einer Zeile.',
           'Im Regelfenster stehen die Spiele am Handy in zwei Reihen, so passt jeder Name ganz.',
         ],
       },
