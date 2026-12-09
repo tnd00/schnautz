@@ -68,7 +68,8 @@ export function hostAutoNext(st: State, fresh: LogEntry[]): boolean {
   return true;
 }
 
-/** Restzeit bis zur nächsten Runde für eine Ansicht. */
+/** Restzeit bis zur nächsten Runde für eine Ansicht, in der Lobby bis zum Start nach Countdown (W16, autostart.ts). */
 export function nextFor(v: View): void {
-  v.next = NEXT.t ? Math.max(0, NEXT.at - Date.now()) : null;
+  const at = NEXT.t ? NEXT.at : v.phase === 'lobby' && H.goAt;
+  v.next = at ? Math.max(0, at - Date.now()) : null;
 }

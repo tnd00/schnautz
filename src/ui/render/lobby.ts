@@ -17,6 +17,7 @@ import { dkcHTML } from './marks';
 import { CATEGORY_NAME, GAME_INFO, GAME_NAME, GAMES, type GameCategory } from '../../game/games';
 import { openedVsBots } from '../../net/host';
 import { offeredGames } from '../app-games';
+import { nextSecs } from '../nextround';
 import {
   deviations,
   deviationWords,
@@ -104,6 +105,10 @@ function seatHTML(v: View, p: Player, i: number, fresh: boolean): string {
   );
 }
 
+/** Start nach Countdown (W16): die Zahl zählt src/ui/nextround.ts herunter */
+const GO_LINE = (): string =>
+  `<span>Start in <b class="nextcd">${nextSecs()}</b> Sekunden, Leute können noch dazu.</span>`;
+
 /**
  * Freier Platz als gestrichelter Stanzrand. Der Gastgeber holt mit einem Tipp eine KI dazu, auch mit Auffüllen
  * (wer will, holt eine bestimmte KI schon vorher). Mit Auffüllen steht darunter, dass beim Start eine KI kommt.
@@ -142,13 +147,14 @@ function gameCard(v: View, g: GameKind, host: boolean, slap: boolean): string {
   const on = v.game === g;
   const name = GAME_NAME[g];
   const humans = v.players.filter((p) => !p.bot).length;
-  const tooMany = humans > maxSeats(g);
+  // Offener Tisch von einer Spiel-Seite der App (W14): andere Spiele grau, ein Tipp nennt den Grund (open.game)
+  const tooMany = humans > maxSeats(g) || (!on && !!v.rules.open && !!v.rules.fixed);
   const inner =
     `<span class="lg-mark" aria-hidden="true">${MARK[g]}</span>` +
     `<span class="lg-name">${name}</span><span class="lg-aka">${AKA[g]}</span>`;
   const face = host
     ? `<button class="lgc-face" data-act="game" data-g="${g}" aria-pressed="${on}"` +
-      `${tooMany ? ` disabled title="${name} geht mit höchstens ${maxSeats(g)} Leuten"` : ''}>${inner}</button>`
+      `${humans > maxSeats(g) ? ` disabled title="${name} geht mit höchstens ${maxSeats(g)} Leuten"` : tooMany ? ' aria-disabled="true"' : ''}>${inner}</button>`
     : `<div class="lgc-face">${inner}</div>`;
   // Weicht etwas vom Standard ab, trägt der Knopf Regeln einen Punkt in der Farbe des Spiels (User 02.12.2026)
   const changed = deviations(v.rules, g).length > 0;
@@ -270,7 +276,7 @@ function deviationSheet(v: View): string {
 /** Spiel und Regeln: Überschrift, die Spielkarten (mit Reitern je Kategorie), bei Gästen darunter was anders ist (der Gastgeber weiß es). */
 function gamePane(v: View, host: boolean, hostName: string, slap: boolean): string {
   const head = host
-    ? '<h2 class="lh lh-game st-display">Was spielt ihr?</h2>'
+    ? `<h2 class="lh lh-game st-display">${v.rules.open && v.rules.fixed ? `Offener Tisch für ${GAME_NAME[v.game]}` : 'Was spielt ihr?'}</h2>`
     : `<h2 class="lh lh-game lh-chosen st-display">${esc(hostName)} hat ${GAME_NAME[v.game]} gewählt</h2>`;
   return head + gameCards(v, host, slap) + (host ? '' : deviationSheet(v) + deviationLine(v));
 }
@@ -291,17 +297,20 @@ function startBar(v: View, slap: boolean): string {
     '<small>Wer während der Partie kommt, übernimmt einen KI-Platz samt Karten</small></span>' +
     `<input type="checkbox" class="switch" data-rule="fill"${v.rules.fill ? ' checked' : ''}></label>`;
   const alone = n < MIN_SEATS;
-  const line = alone
-    ? 'Allein geht es nicht. Hol eine KI dazu oder schick den Link.'
-    : add
-      ? add === 1
-        ? 'Den freien Platz spielt die KI.'
-        : `Die ${add} freien Plätze spielt die KI.`
-      : empty
-        ? `${empty === 1 ? 'Ein Platz bleibt' : `${empty} Plätze bleiben`} beim Start leer.`
-        : bots
-          ? `Alle Plätze sind besetzt, ${bots === 1 ? 'einer' : `${bots} davon`} mit KI.`
-          : 'Alle Plätze sind besetzt. Keine Ausreden mehr.';
+  const line =
+    v.next != null
+      ? GO_LINE()
+      : alone
+        ? 'Allein geht es nicht. Hol eine KI dazu oder schick den Link.'
+        : add
+          ? add === 1
+            ? 'Den freien Platz spielt die KI.'
+            : `Die ${add} freien Plätze spielt die KI.`
+          : empty
+            ? `${empty === 1 ? 'Ein Platz bleibt' : `${empty} Plätze bleiben`} beim Start leer.`
+            : bots
+              ? `Alle Plätze sind besetzt, ${bots === 1 ? 'einer' : `${bots} davon`} mit KI.`
+              : 'Alle Plätze sind besetzt. Keine Ausreden mehr.';
   // Im Knopf ist auf kurzen Handys wenig Platz, dort steht die kurze Fassung
   const short = alone ? 'Hol eine KI dazu oder schick den Link' : line;
   const next =
@@ -311,7 +320,7 @@ function startBar(v: View, slap: boolean): string {
     ? `<button class="lstart lgo-start notyet" disabled aria-describedby="lline">${name} starten` +
       '<span class="lu2" aria-hidden="true">Hol eine KI dazu oder schick den Link</span></button>'
     : `<button class="st-btn st-primary lstart lgo-start${slap ? ' st-stick' : ''}" data-act="start" aria-describedby="lline">` +
-      `<span>${name} starten<span class="lu"> · ${lineup(n)}${bots + add ? `, ${bots + add} KI` : ''}</span></span>` +
+      `<span>${v.next != null ? 'Jetzt' : name} starten<span class="lu"> · ${lineup(n)}${bots + add ? `, ${bots + add} KI` : ''}</span></span>` +
       `<span class="lu2" aria-hidden="true">${line}</span></button>`;
   return `${fill}<div class="lgo">${next}${start}<p class="lline" id="lline">${line}</p></div>`;
 }
@@ -403,7 +412,7 @@ export function renderLobby(v: View): void {
   const joins = plan.add === 1 ? ', eine KI kommt dazu' : plan.add ? `, ${plan.add} KI kommen dazu` : '';
   $('#lobby-start').innerHTML = host
     ? `<div class="lbar">${startBar(v, !first && ready && !LOB.ready)}</div>`
-    : `<div class="lbar lbar-guest"><p class="lwait">${esc(hostName)} startet gleich ${GAME_NAME[v.game]} ${lineup(plan.n)}${joins}` +
+    : `<div class="lbar lbar-guest"><p class="lwait">${v.next != null ? GO_LINE() : `${esc(hostName)} startet gleich ${GAME_NAME[v.game]} ${lineup(plan.n)}${joins}`}` +
       '<span class="thinking"><i></i><i></i><i></i></span></p></div>';
 
   LOB.seats = keys;

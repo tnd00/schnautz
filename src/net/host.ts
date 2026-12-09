@@ -106,6 +106,8 @@ export const H = {
   showUntil: 0,
   /** Offene Tische (2.16): Der Eintrag im Verzeichnis war zuletzt offen, beim Zumachen muss er raus (directory.ts) */
   dirOn: false,
+  /** Start nach Countdown (W16, src/net/autostart.ts): Zeitpunkt des Starts, 0 ohne Countdown */
+  goAt: 0,
 };
 
 function info(conn: DataConnection): ConnInfo {
@@ -144,6 +146,7 @@ function resetHost(): void {
   H.rate = newRateBook();
   H.live = false;
   H.dirOn = false;
+  H.goAt = 0;
   App.view = null;
   App.seenN = 0;
 }
