@@ -1,6 +1,6 @@
 # Schnautz Online
 
-Schnautz (Schwimmen, 31), Shithead, Durak und Cabo im Browser, alle vier mit bis zu acht Leuten. Einer eröffnet einen Tisch und schickt den Link, die anderen sitzen sofort mit am Tisch. Freie Plätze lassen sich mit KI-Mitspielern füllen, wer später kommt, übernimmt einen KI-Platz.
+Schnautz (Schwimmen, 31), Shithead, Durak und Cabo sowie das Würfelspiel Pasch im Browser, alle fünf mit bis zu acht Leuten. Einer eröffnet einen Tisch und schickt den Link, die anderen sitzen sofort mit am Tisch. Freie Plätze lassen sich mit KI-Mitspielern füllen, wer später kommt, übernimmt einen KI-Platz.
 
 Live unter <https://tnd00.github.io/schnautz/>.
 
@@ -97,4 +97,4 @@ Symbol und Startbild liegen als Quellen in `app/assets` (`icon-only.png` 1024 px
 
 ## Spielregeln
 
-Die Regeln aller Spiele öffnen auf der Startseite die Spiel-Sticker, ab der Lobby das Buch-Symbol oben rechts. Bei Shithead lässt sich in der Lobby einstellen, welche Sonderkarten gelten, bei Durak das Weiterschieben und bei Cabo Zielpunkte und Schnappen. Durak folgt den Regeln von [Pagat](https://pagat.com/beating/podkidnoy_durak.html) (Podkidnoy) mit 36 Karten bis sechs und 52 Karten ab sieben Leuten. Cabo folgt der zweiten Ausgabe von 2019, umgerechnet auf normale Karten: Ass 1, Bube 11, Dame 12, schwarzer König 13, roter König 0.
+Die Regeln aller Spiele öffnen auf der Startseite die Spiel-Sticker, ab der Lobby das Buch-Symbol oben rechts. Pasch folgt den Regeln von Kniffel (Schmidt Spiele) mit freiem Joker für weitere Pasche und Anwürfeln zu Beginn, Hausregeln wie Joker-Pflicht, Mit Ansage, Von oben nach unten und Weitere Pasche 100 lassen sich in der Lobby einschalten. Bei Shithead lässt sich in der Lobby einstellen, welche Sonderkarten gelten, bei Durak das Weiterschieben und bei Cabo Zielpunkte und Schnappen. Durak folgt den Regeln von [Pagat](https://pagat.com/beating/podkidnoy_durak.html) (Podkidnoy) mit 36 Karten bis sechs und 52 Karten ab sieben Leuten. Cabo folgt der zweiten Ausgabe von 2019, umgerechnet auf normale Karten: Ass 1, Bube 11, Dame 12, schwarzer König 13, roter König 0.
