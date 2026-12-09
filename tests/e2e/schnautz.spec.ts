@@ -385,14 +385,19 @@ test('zwei Browser spielen Schnautz', async ({ browser }) => {
     expect(await myId(guest)).toBe(seat);
   });
 
-  await test.step('zurück in die Lobby, dann löst der Host den Tisch auf', async () => {
+  await test.step('zurück in die Lobby, der Host geht und der Gast übernimmt, allein löst er den Tisch auf', async () => {
     if (await host.locator('[data-act=peek]').count()) await host.click('[data-act=peek]');
     await menuConfirm(host, '#menu-lobby');
     await expect(host.locator('#scr-lobby')).toBeVisible();
     await expect(guest.locator('#scr-lobby')).toBeVisible();
+    // Seit 2.18 (W27) übernimmt der Mensch, der am längsten da ist, statt dass der Tisch endet
     await menuConfirm(host, '#menu-leave');
-    await expect(guest.locator('#start-err')).toBeVisible();
-    // Nach dem aufgelösten Tisch ist keine Einladung mehr offen, Code-Feld und Tisch aufmachen sind wieder da
+    await expect
+      .poll(() => guest.evaluate(() => window.__schnautz?.App.role ?? null), { timeout: 30_000 })
+      .toBe('host');
+    await expect(guest.locator('#scr-lobby')).toBeVisible();
+    // Allein am Tisch löst Verlassen ihn auf: keine Einladung mehr offen, Code-Feld und Tisch aufmachen sind wieder da
+    await menuConfirm(guest, '#menu-leave');
     await expect(guest.locator('body')).not.toHaveClass(/invited/);
     await expect(guest.locator('#joincode')).toBeVisible();
   });
