@@ -22,8 +22,7 @@
     "test:fit": "playwright test tests/e2e/fit.spec.ts --workers=4",
     "size": "vite build --outDir dist-size --emptyOutDir --logLevel warn && node tests/size.mjs dist-size --clean",
     "sim": "vitest run --config vitest.sim.config.ts",
-    "check": "npm run typecheck && npm run lint && npm run format:check && npm test",
-    "app:ios": "npm run build && cap sync ios"
+    "check": "npm run typecheck && npm run lint && npm run format:check && npm test"
   },
   "dependencies": {
     "@capacitor/core": "^9.1.0",
@@ -35,8 +34,6 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
-    "@capacitor/cli": "^9.1.0",
-    "@capacitor/ios": "^9.1.0",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.65.1",
     "@types/node": "^24.0.0",

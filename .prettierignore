@@ -13,5 +13,3 @@ skills-lock.json
 .impeccable
 .superpowers
 
-# iOS-Projekt der App (Capacitor erzeugt es, Xcode pflegt es)
-app/ios

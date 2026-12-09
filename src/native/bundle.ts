@@ -1,6 +1,6 @@
 /*
  * Wo liegt der neue Stand für die App? version.json nennt ein Zip unter app/ und seine SHA-256-Summe (beides legt
- * app/zip.mjs beim Deploy an). Ohne passende Summe lädt Capgo nichts, so kommt nur ein echter Stand in die App.
+ * scripts/app-zip.mjs beim Deploy an). Ohne passende Summe lädt Capgo nichts, so kommt nur ein echter Stand in die App.
  */
 
 /** Zip-Adresse, Build und Prüfsumme aus version.json, nur unter `<base>app/` und ohne Sprünge nach oben. Sonst null. */

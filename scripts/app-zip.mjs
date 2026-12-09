@@ -1,5 +1,5 @@
 // Packt einen Build als Zip für die App und trägt Pfad und SHA-256-Summe in seine version.json ein.
-// Aufruf: node app/zip.mjs [dist]   Der Deploy ruft es nach dem Bauen auf, src/native/updater.ts lädt das Zip.
+// Aufruf: node scripts/app-zip.mjs [dist]   Der Deploy ruft es nach dem Bauen auf, src/native/updater.ts lädt das Zip.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';

@@ -33,7 +33,7 @@ jobs:
       # Größengrenze für Einstiegsstück und CSS (gzip), siehe tests/size.mjs
       - run: node tests/size.mjs dist
       # Derselbe Stand als Zip für die App (src/native/updater.ts), version.json nennt Pfad und Prüfsumme
-      - run: node app/zip.mjs dist
+      - run: node scripts/app-zip.mjs dist
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

@@ -85,15 +85,7 @@ In den Repository-Einstellungen muss unter Pages als Quelle „GitHub Actions“
 
 ## App für iOS
 
-Die App ist dieselbe Seite in einer Capacitor-Hülle (`capacitor.config.json`, Projekt in `app/ios`). Native Teile wie die Vibration liegen in `src/native` und laden nur in der App nach (`isApp()` in `src/ui/native.ts`), die Webseite bleibt davon unberührt.
-
-- `npm run app:ios` baut die Seite und kopiert sie ins iOS-Projekt.
-- Danach `app/ios/App/App.xcodeproj` in Xcode öffnen, unter Signing & Capabilities das eigene Team wählen und mit ▶ aufs angeschlossene iPhone spielen.
-- Ohne Xcode-Fenster geht es mit `xcodebuild -project app/ios/App/App.xcodeproj -scheme App -destination 'id=<Gerät>' -allowProvisioningUpdates build` und `xcrun devicectl device install app`.
-
-Den Projektnamen `App` nicht ändern, sonst findet `cap sync` das Projekt nicht mehr.
-
-Symbol und Startbild liegen als Quellen in `app/assets` (`icon-only.png` 1024 px, `splash.png` 2732 px). `npx @capacitor/assets generate --ios` erzeugt daraus die Bildsätze, sucht das Projekt aber unter `ios/App`. Am einfachsten in einem Hilfsordner mit den Verweisen `assets` auf `app/assets` und `ios` auf `app/ios` aufrufen.
+Die App liegt in einem eigenen Repository (Swift, `~/Developer/schnautz-swift`) und zeigt den Tisch aus dieser Seite. Native Teile wie die Vibration und die Live-Updates (Capgo) liegen in `src/native` und laden nur in der App nach (`isApp()` in `src/ui/native.ts`), die Webseite bleibt davon unberührt. Der Deploy packt jeden Build mit `scripts/app-zip.mjs` als Zip für die App, `version.json` nennt Pfad und Prüfsumme.
 
 ## Spielregeln
 

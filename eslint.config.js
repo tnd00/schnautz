@@ -6,16 +6,7 @@ import tseslint from 'typescript-eslint';
 
 export default defineConfig(
   {
-    ignores: [
-      'dist',
-      'dist-*',
-      'node_modules',
-      'playwright-report',
-      'test-results',
-      '.claude',
-      '.superpowers',
-      'app/ios',
-    ],
+    ignores: ['dist', 'dist-*', 'node_modules', 'playwright-report', 'test-results', '.claude', '.superpowers'],
   },
   js.configs.recommended,
   tseslint.configs.recommended,
@@ -97,7 +88,7 @@ export default defineConfig(
     },
   },
   {
-    files: ['tests/**', 'app/*.mjs', '*.config.ts', '*.config.js'],
+    files: ['tests/**', 'scripts/*.mjs', '*.config.ts', '*.config.js'],
     languageOptions: { globals: { ...globals.node } },
   },
   prettier,
