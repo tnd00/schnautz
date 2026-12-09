@@ -6,7 +6,7 @@ Live unter <https://tnd00.github.io/schnautz/>.
 
 ## So funktioniert es
 
-Es gibt keinen eigenen Server. Die Browser verbinden sich direkt über WebRTC ([PeerJS](https://peerjs.com/)), der öffentliche PeerJS-Server vermittelt nur den ersten Kontakt. Der Browser, der den Tisch eröffnet, ist der Host: Er hält den vollständigen Spielzustand, prüft jeden Zug und schickt jedem Gast nur die Ansicht, die dieser sehen darf. Fremde Handkarten verlassen den Host also nie.
+Es gibt keinen eigenen Server. Die Browser verbinden sich direkt über WebRTC ([PeerJS](https://peerjs.com/)), der öffentliche PeerJS-Server vermittelt nur den ersten Kontakt. Der Browser, der den Tisch eröffnet, ist der Host: Er hält den vollständigen Spielzustand, prüft jeden Zug und schickt jedem Gast nur die Ansicht, die dieser sehen darf. Fremde Handkarten verlassen den Host also nie, außer wenn er den Tisch geordnet an den nächsten Gastgeber übergibt. Geht der Gastgeber, übernimmt der Mensch, der am längsten am Tisch sitzt.
 
 Offene Tische (seit 2.16) stehen in einer kleinen Liste bei Supabase (Projekt „cards“, `supabase/migrations`). Der Gastgeber meldet seinen Tisch dort alle 30 Sekunden, andere lesen die Liste und treten wie mit Code bei. Der öffentliche Schlüssel kommt nur über Prüffunktionen an die Tabellen. Meldungen landen in einer Tabelle, eine Edge Function (`supabase/functions/meldung-mail`) schickt dazu eine Mail. Gesperrt wird ein Gerät mit einer Zeile in `public.gesperrt`, die Mail nennt sie fertig.
 
