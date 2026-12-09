@@ -563,7 +563,11 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
       ? e.again
         ? '👑 ' +
           t.who(e.p, e.name) +
-          t.vb(e.p, ' verteidigst die Krone und bleibst Spicker-König!', ' verteidigt die Krone und bleibt Spicker-König!')
+          t.vb(
+            e.p,
+            ' verteidigst die Krone und bleibst Spicker-König!',
+            ' verteidigt die Krone und bleibt Spicker-König!',
+          )
         : '👑 ' + t.who(e.p, e.name) + t.vb(e.p, ' bist der neue Spicker-König!', ' ist der neue Spicker-König!')
       : '🤝 Unentschieden! Vorne liegen mehrere gleichauf. Diesmal gibt es keinen neuen Spicker-König.',
   ],

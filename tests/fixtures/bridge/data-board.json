@@ -7,7 +7,7 @@
     "played": 3,
     "columns": [
       { "key": "wins", "title": "Siege" },
-      { "key": "cabo", "title": "Cabo" },
+      { "key": "cabo", "title": "Spick" },
       { "key": "place", "title": "Ø Platz" },
       { "key": "games", "title": "Partien" }
     ],

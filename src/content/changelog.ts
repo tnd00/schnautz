@@ -10,6 +10,38 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    v: '2.18.0',
+    date: '2026-12-09',
+    title: 'Der Tisch bleibt',
+    groups: [
+      {
+        h: 'Gastgeber wechselt',
+        items: [
+          'Geht der Gastgeber, übernimmt die Person, die am längsten am Tisch sitzt. Für alle anderen geht es einfach weiter. Das gilt beim Verlassen, beim Auflösen und an offenen Tischen. Aufgelöst wird nur, wenn sonst kein Mensch mehr da ist.',
+          'Die Rückfrage beim Verlassen nennt, wer den Tisch übernimmt.',
+          'Als Gastgeber kannst du den Tisch auch von Hand weitergeben. Tipp auf einen Menschen am Tisch und wähl „Gastgeber weitergeben“, eine laufende Partie geht ohne Pause weiter.',
+          'Ist der Gastgeber plötzlich weg und kommt nicht zurück, übernimmt nach einer Weile der Nächste. Die laufende Partie geht dann zurück in die Lobby, Plätze, Einstellungen und Bilanz bleiben, Revanche ist ein Tipp.',
+        ],
+      },
+      {
+        h: 'Lobby zum Mitmachen',
+        items: [
+          'In der Lobby kannst du schon chatten. An offenen Tischen gehen wie am Tisch nur Kurzsprüche.',
+          'Gäste stimmen per Tipp auf eine Spielkarte ab, was als Nächstes gespielt wird. Welches Spiel es wird, entscheidet weiter der Gastgeber.',
+          'Emotes und Würfe gehen jetzt auch in der Lobby. Tipp auf einen Platz.',
+        ],
+      },
+      {
+        h: 'Spiele',
+        items: [
+          'Cabo heißt jetzt Spicker und ruft „Spick!“. Regeln, Punkte und deine Bilanz bleiben, wie sie sind.',
+          'Schüttelst du bei Pasch dein Handy, wackelt der Becher sichtbar und klappert. Die Frage nach den Bewegungsdaten kommt schon beim ersten Tipp in der Lobby.',
+          'In den Regeln springt ein Tipp auf eine Sonderregel direkt zu dem Abschnitt, der sie erklärt.',
+        ],
+      },
+    ],
+  },
+  {
     v: '2.17.0',
     date: '2026-12-09',
     title: 'Pasch und ein Tisch für alles',
