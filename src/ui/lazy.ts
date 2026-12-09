@@ -14,6 +14,8 @@ import type { GameKind } from '../game/types';
 import { $ } from './dom';
 import { toast } from './feedback';
 import { loadPeer } from '../net/peerlib';
+import { offeredGames } from './app-games';
+import { loadGame } from './game-ui';
 
 type RulesMod = typeof import('./render/rules');
 type UpdatesMod = typeof import('./render/updates');
@@ -137,6 +139,8 @@ export function initLazy(): void {
     preloadRules();
     preloadUpdates();
     loadPeer(true).catch(() => {});
+    // Nachgeladene Spiele (Pasch) still vorladen, sonst wartet der erste Tipp in der Lobby auf das Stück
+    offeredGames().forEach((g) => void loadGame(g, true).catch(() => {}));
   };
   const later = () =>
     'requestIdleCallback' in window ? window.requestIdleCallback(idle, { timeout: 5000 }) : setTimeout(idle, 3000);
