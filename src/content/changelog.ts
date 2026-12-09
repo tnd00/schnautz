@@ -10,6 +10,44 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    v: '2.17.0',
+    date: '2026-12-09',
+    title: 'Pasch und ein Tisch für alles',
+    groups: [
+      {
+        h: 'Neues Spiel Pasch',
+        items: [
+          'Pasch ist das erste Würfelspiel, für 2 bis 8 Leute. Fünf Würfel, drei Würfe und 13 Felder im Block, wie beim bekannten Würfelklassiker.',
+          'Gewürfelt wird wie am echten Tisch. Halt den Becher und es klappert, wisch zur Mitte oder schüttel dein Handy, dann fliegen die Würfel über den Tisch und bleiben verstreut liegen. Tippen geht auch.',
+          'Würfel ziehst du mit dem Finger in die Bank und wieder zurück. Die Bank sortiert sich nach Augen, nach dem dritten Wurf rutscht alles von selbst hinein.',
+          'Dein Block zeigt wählbare Felder gefüllt mit den möglichen Punkten, dazu je Feld den Höchstwert. Tippst du auf jemanden am Tisch, liegt sein Block dort, wo sonst deiner liegt.',
+          'Zu Beginn wird angewürfelt, die höchste Summe fängt an. Bei Gleichstand am Ende wird gestochen, alle Gleichen würfeln selbst.',
+          'Ein Pasch kommt mit Konfetti und eigenem Jingle, wer streicht oder nichts Gescheites würfelt, bekommt Spott. Pasch hat eigene Tischmusik und einen eigenen Sieger-Jingle.',
+          'Eintragen klingt nach Bleistift, eine Null wird durchgestrichen, der Becher wandert zur nächsten Person und ab und zu fällt ein Würfel vom Tisch.',
+          'In den Einstellungen gibt es Hausregeln wie Joker-Pflicht, Mit Ansage, Von oben nach unten und Weitere Pasche 100. „Würfel fällt vom Tisch“ lässt sich ausschalten.',
+          'Die Uhr läuft pro Wurf, nach dem dritten Wurf gibt es anderthalbmal so viel Zeit zum Eintragen.',
+        ],
+      },
+      {
+        h: 'Ein Tisch für alles',
+        items: [
+          'Die Startseite zeigt oben alle Spiele nach Karten und Würfeln, darunter drei Wege an den Tisch, nämlich offene Tische, mit Freunden per Code und Tisch aufmachen.',
+          'Offene Tische siehst du schon auf der Startseite, ein Tipp und du sitzt mit dran.',
+          'Code direkt auf der Startseite eintippen, danach fragt der Bogen nur noch deinen Namen.',
+          'In der Lobby sortieren die Reiter „Karten“ und „Würfel“ die Spielwahl, der Reiter springt von selbst auf das gewählte Spiel.',
+          'Der neue Slogan heißt „Ein Tisch, deine Leute, null Gnade.“',
+        ],
+      },
+      {
+        h: 'Besser',
+        items: [
+          'Die Reaktionen im Ergebnisblatt stehen am Handy wieder mittig, in allen Spielen.',
+          'Im Regelfenster stehen die Spiele am Handy in zwei Reihen, so passt jeder Name ganz.',
+        ],
+      },
+    ],
+  },
+  {
     v: '2.16.1',
     date: '2026-12-08',
     title: 'Feinschliff',
