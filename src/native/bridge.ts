@@ -1,5 +1,5 @@
 /*
- * Brücke zur Swift-Hülle (web-wuensche.md W1 bis W5, Stufe 2 dazu W5, W9, W12 bis W17, W19, W20): Swift ruft
+ * Brücke zur Swift-Hülle (web-wuensche.md W1 bis W5, Stufe 2 dazu W5, W9, W12 bis W17, W19 bis W21): Swift ruft
  * window.schnautzFrame per evaluateJavaScript und hört über den Message-Handler `schnautz` auf Ereignisse. Befehle
  * nehmen denselben Weg wie die Knöpfe der Startseite (Name ins Feld, startHost oder startJoin), Spiel, KI und offen
  * danach über dieselben Aktionen wie die Lobby, nie am Kern vorbei. Lädt nur in der App nach (src/main.ts). Vertrag:
@@ -7,7 +7,7 @@
  */
 import { APP_VERSION } from '../content/version';
 import { ctxOfState, rejectText } from '../content/texts';
-import { frameState } from '../core/api';
+import { frameState, send } from '../core/api';
 import { act } from '../game/actions';
 import { MIN_SEATS } from '../game/constants';
 import { GAME_INFO, isGame } from '../game/games';
@@ -38,6 +38,7 @@ type PrefsCmd = { t: 'prefs'; look?: Design; sound?: boolean; haptic?: boolean; 
 
 export type BridgeCommand =
   | HostCmd
+  | { t: 'act'; a: Action }
   | { t: 'join'; code: string; name: string; fromList?: boolean }
   | { t: 'answer'; yes: boolean }
   | { t: 'report'; code: string; name: string; grund: Grund; gemeldet?: string }
@@ -83,7 +84,7 @@ export interface BridgeState {
   games: BridgeGame[];
 }
 
-type Op = 'host' | 'join' | 'report';
+type Op = 'host' | 'join' | 'report' | 'act';
 type Msg =
   | { e: 'ready' | 'state'; state: BridgeState }
   | { e: 'busy'; op: Op }
@@ -94,6 +95,8 @@ type Msg =
 /** Den Takt als Netz für Änderungen ohne Haken (etwa eine Ansicht, die ein Shithead-Ablauf zurückhält) */
 const TICK_MS = 250;
 const AGAIN = 'Das hat gerade nicht geklappt. Versuch es gleich nochmal.';
+/** So lange gilt eine Ablehnung als Antwort auf den Zug aus der App (W21), beim Gast samt Weg zum Gastgeber */
+const ACT_MS = 5000;
 
 /** Steckbrief aus src/content/games.json (seit Hub Stufe 0), dieselben Felder wie auf Startseite und in der Lobby */
 const gameInfo = (g: GameKind): BridgeGame => {
@@ -150,6 +153,11 @@ export function asCommand(x: unknown): BridgeCommand | null {
         ...(secs > 0 ? { autostart: Math.min(10, Math.ceil(secs)) } : {}),
       };
     }
+    case 'act': {
+      // Geprüft wird wie bei jedem Zug eines Gastes vom Gastgeber (gateAct, act), hier nur die Form
+      const a = o.a as { type?: unknown } | null;
+      return a && typeof a === 'object' && typeof a.type === 'string' ? { t: 'act', a: a as Action } : null;
+    }
     case 'join':
       return str('code') && str('name')
         ? { t: 'join', code: o.code as string, name: o.name as string, ...bool('fromList') }
@@ -203,6 +211,9 @@ let fromApp = false;
 let askGo: (() => void) | null = null;
 /** Spiel, KI, offen und Countdown, sobald der neue Tisch in der Lobby steht (W13) */
 let setup: HostCmd | null = null;
+/** Zug aus der App (W21): Typ und Zeitpunkt, damit nur dessen Ablehnung als error an Swift geht */
+let actType = '';
+let actAt = 0;
 
 function fail(o: Op, code: string, text: string): void {
   fromApp = false;
@@ -290,6 +301,11 @@ export const frame = {
     const c = asCommand(x);
     if (!c) return;
     switch (c.t) {
+      case 'act':
+        actType = c.a.type;
+        actAt = Date.now();
+        // Wie ein Tipp am Tisch: der Gastgeber rechnet selbst, ein Gast schickt den Zug zum Gastgeber
+        return send(c);
       case 'host':
         op = c.t;
         post({ e: 'busy', op });
@@ -338,6 +354,12 @@ export function initBridge(): void {
   // Haken in showScreen, setNet und applyView: erst nach dem laufenden Block lesen, dann steht alles
   watch.fn = poke;
   watch.err = (text, code) => fail(op, code ?? 'start.other', text);
+  // Die Ablehnung zeigt der Tisch wie immer, Swift bekommt sie nur für den eigenen Zug aus der App
+  watch.rej = (code, a, text) => {
+    if (!actType || a !== actType || Date.now() - actAt > ACT_MS) return;
+    actType = '';
+    post({ e: 'error', op: 'act', code, text });
+  };
   watch.ask = (text, yes, go) => {
     if (!fromApp) return false;
     fromApp = false;

@@ -20,6 +20,8 @@ vi.mock('../../src/ui/events', async (orig) => ({ ...(await orig<object>()), sta
 vi.mock('../../src/net/host', async (orig) => ({ ...(await orig<object>()), hostCommit }));
 vi.mock('../../src/net/directory', () => ({ report }));
 vi.mock('../../src/net/device', () => ({ deviceHash: async () => 'ab'.repeat(8) }));
+// Ablehnungen zeigt der Tisch als Toast, hier ohne DOM
+vi.mock('../../src/ui/feedback', async (orig) => ({ ...(await orig<object>()), toast: vi.fn() }));
 vi.mock('../../src/ui/look', async (orig) => ({ ...(await orig<object>()), setLook }));
 vi.mock('../../src/ui/open', () => ({
   loadGuard: async () => {
@@ -324,6 +326,69 @@ describe('Zur Spielhalle (W20)', () => {
   });
 });
 
+describe('Spielzug durchreichen (W21)', () => {
+  /** Gastgeber in der Lobby einer Party (oder eines offenen Tisches, der bei Schnautz bleibt) */
+  async function lobby(fixed = false) {
+    const { App, watch } = await import('../../src/ui/app');
+    const { H } = await import('../../src/net/host');
+    const { newState } = await import('../../src/game/state');
+    const { viewFor } = await import('../../src/game/view');
+    App.role = 'host';
+    App.me = 'h';
+    const st = newState('h', 'Tina');
+    Object.assign(st.rules, { open: fixed, fixed });
+    H.st = st;
+    H.live = true;
+    // hostCommit ist hier nur ein Platzhalter: die neue Ansicht zeigen wie applyView
+    hostCommit.mockImplementation(() => {
+      App.view = viewFor(st, 'h');
+      watch.fn?.();
+    });
+    hostCommit();
+    await flush();
+    posted = [];
+    return st;
+  }
+
+  afterEach(async () => {
+    const { App } = await import('../../src/ui/app');
+    const { H } = await import('../../src/net/host');
+    hostCommit.mockReset();
+    App.role = null;
+    App.view = null;
+    H.st = null;
+    H.live = false;
+  });
+
+  it('der Gastgeber wählt das nächste Spiel, der Stand meldet es', async () => {
+    const st = await lobby();
+    br.frame.send({ t: 'act', a: { type: 'game', game: 'durak' } });
+    await flush();
+    expect(st.game).toBe('durak');
+    expect(posted).toEqual([{ e: 'state', state: expect.objectContaining({ game: 'durak', phase: 'lobby' }) }]);
+  });
+
+  it('eine Ablehnung kommt wie am Tisch und dazu als error an Swift', async () => {
+    const { toast } = await import('../../src/ui/feedback');
+    const st = await lobby(true);
+    br.frame.send({ t: 'act', a: { type: 'game', game: 'durak' } });
+    await vi.waitFor(() => expect(errors()).toHaveLength(1));
+    const text = 'Dieser offene Tisch bleibt bei Schnautz.';
+    expect(errors()).toEqual([{ e: 'error', op: 'act', code: 'open.game', text }]);
+    expect(toast).toHaveBeenCalledWith(text);
+    expect(st.game).toBe('schnautz');
+  });
+
+  it('Ablehnungen von Zügen am Tisch bleiben am Tisch', async () => {
+    const { showReject } = await import('../../src/ui/feedback');
+    await lobby(true);
+    showReject({ e: 'open.game', a: { g: 'schnautz' } }, 'game');
+    await flush();
+    await new Promise((r) => setTimeout(r, 50));
+    expect(errors()).toEqual([]);
+  });
+});
+
 describe('Einstellungen und Sprache (W15, W17)', () => {
   it('schaltet nur, was sich ändert', async () => {
     const { prefs } = await import('../../src/ui/prefs');
@@ -356,6 +421,9 @@ describe('Befehle prüfen', () => {
       { t: 'block', dh: 'nicht hex' },
       { t: 'prefs', look: 'neon' },
       { t: 'lang', lang: '<script>' },
+      { t: 'act' },
+      { t: 'act', a: { type: 5 } },
+      { t: 'act', a: 'game' },
     ])
       br.frame.send(c as never);
     expect(posted).toEqual([]);

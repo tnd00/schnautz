@@ -75,9 +75,9 @@ beforeEach(async () => {
 describe('JSON-Beispiele der Brücke', () => {
   it('gibt es für jeden Befehl und jede Nachricht', () => {
     const kinds = files.map((f) => load(f).t ?? load(f).e);
-    for (const k of ['host', 'join', 'answer', 'report', 'block', 'unblock', 'prefs', 'lang'])
+    for (const k of ['host', 'join', 'answer', 'report', 'block', 'unblock', 'prefs', 'lang', 'act'])
       expect(kinds, k).toContain(k);
-    for (const k of ['ready', 'state', 'busy', 'error', 'ask']) expect(kinds, k).toContain(k);
+    for (const k of ['ready', 'state', 'busy', 'error', 'ask', 'halle']) expect(kinds, k).toContain(k);
   });
 
   it.each(files.filter((f) => f.startsWith('befehl-')))('%s kommt unverändert durch asCommand', (f) => {
@@ -113,5 +113,20 @@ describe('JSON-Beispiele der Brücke', () => {
     expect(startHost).toHaveBeenCalled();
     expect(watch.ask?.(ask.text as string, ask.yes as string, () => {})).toBe(true);
     expect(posted.at(-1)).toEqual(ask);
+  });
+
+  it('halle kommt so, wie das Beispiel es zeigt', async () => {
+    const { $ } = await import('../../src/ui/dom');
+    ($('#menu-halle') as unknown as { onclick: () => void }).onclick();
+    expect(posted.at(-1)).toEqual(load('nachricht-halle.json'));
+  });
+
+  it('error zum Zug aus der App kommt so, wie das Beispiel es zeigt', async () => {
+    const { watch } = await import('../../src/ui/app');
+    const err = load('nachricht-error-act.json');
+    br.frame.send(load('befehl-act-game.json'));
+    // Wie showReject in src/ui/reject-show.ts (der Weg selbst steht in bridge-stufe2.test.ts)
+    watch.rej?.(err.code as string, 'game', err.text as string);
+    expect(posted.at(-1)).toEqual(err);
   });
 });

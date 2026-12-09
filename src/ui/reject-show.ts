@@ -3,7 +3,7 @@
  * denn das Einstiegsstück ist ausgeschöpft.
  */
 import { say } from './a11y/say';
-import { App } from './app';
+import { App, watch } from './app';
 import { $opt } from './dom';
 import type { Reject } from '../game/reject';
 import { ctxOfView, rejectText } from '../content/texts';
@@ -35,6 +35,7 @@ function rejectTargets(act: string | null): HTMLElement[] {
 export function showReject(r: Reject, act?: string | null, fallback?: string): void {
   const text = rejectText(r, ctxOfView(App.view), fallback);
   if (!text) return;
+  watch.rej?.(r.e, act ?? null, text);
   const v = App.view;
   const atTable =
     !!v &&

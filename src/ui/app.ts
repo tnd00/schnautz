@@ -6,11 +6,15 @@ export type Role = 'host' | 'guest' | null;
 export type EmoTab = 'emo' | 'snd' | 'toss';
 export type NetState = 'off' | 'connecting' | 'online' | 'reconnecting';
 
-/** Die Swift-Hülle hört hier mit (src/native/bridge.ts), im Browser bleibt es leer. `ask` fragt nativ, wenn sie true gibt */
+/**
+ * Die Swift-Hülle hört hier mit (src/native/bridge.ts), im Browser bleibt es leer. `ask` fragt nativ, wenn sie true
+ * gibt, `rej` hört jede am Tisch gezeigte Ablehnung (Code, Typ des Zugs, fertiger Text)
+ */
 export const watch: {
   fn?: () => void;
   err?: (msg: string, code?: string) => void;
   ask?: (text: string, ok: string, go: () => void) => boolean;
+  rej?: (code: string, act: string | null, text: string) => void;
 } = {};
 
 /** Einmalige Animationen für das nächste Rendern. */
