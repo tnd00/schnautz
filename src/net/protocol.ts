@@ -117,6 +117,8 @@ export interface Prefs {
   zoom: boolean;
   /** Vibration, nur angezeigt, wenn navigator.vibrate existiert */
   haptic: boolean;
+  /** Pasch: Handy schütteln wirft die Würfel, nur angezeigt, wo es Bewegungsdaten gibt */
+  shake: boolean;
   /** Lautstärke von 0 bis 1 */
   volume: number;
   /** Ton, wenn ich dran bin. away: nur bei verdecktem Tab oder nach kurzer Ruhe */
@@ -144,6 +146,7 @@ export const PREFS_DEFAULT: Readonly<Prefs> = {
   dragSame: true,
   zoom: false,
   haptic: true,
+  shake: true,
   volume: 1,
   turnTone: 'away',
   auto: true,
@@ -178,6 +181,7 @@ export function asPrefs(x: unknown): Prefs {
     dragSame: boolOr(o.dragSame, d.dragSame),
     zoom: boolOr(o.zoom, d.zoom),
     haptic: boolOr(o.haptic, d.haptic),
+    shake: boolOr(o.shake, d.shake),
     volume: typeof vol === 'number' && Number.isFinite(vol) ? Math.min(1, Math.max(0, vol)) : d.volume,
     turnTone: oneOf(o.turnTone, ['always', 'away', 'off'], d.turnTone),
     auto: boolOr(o.auto, d.auto),

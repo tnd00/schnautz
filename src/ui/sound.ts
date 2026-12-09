@@ -269,7 +269,7 @@ const SFX = {
   jlose_dk: (a, t, o) => void trombone(a, t, o),
   /** Zeitlupe: tiefer, fallender Ton */
   slowmo: (a, t, o) => tone(a, 300, t, 1.6, 'sine', 0.06, o, 100),
-  /** Pasch: Würfel klappern über den Tisch (erzeugt, eine Aufnahme folgt) */
+  /** Pasch: Würfel klappern über den Tisch (erzeugt, bis die Aufnahme geladen ist) */
   dice: (a, t, o) =>
     [0, 0.06, 0.11, 0.19, 0.26].forEach((d, i) => noise(a, t + d, 0.035, 'bandpass', 1700 + i * 260, 0.32, o)),
   /** Krone funkelt */
@@ -309,6 +309,7 @@ const SAMPLE_OF: Partial<Record<SoundName, SampleName>> = {
   slowmo: 'slowmo',
   tick: 'tick',
   timeout: 'timeout',
+  dice: 'dice',
 };
 
 const NOOP = (): void => undefined;

@@ -3,7 +3,7 @@
  * bis zu einem Zustand und speichert dann, was der Gastgeber in localStorage['schnautz:host'] ablegen würde (`code`,
  * `me`, `name`, `st`, `keys`). Der Bildvergleich lädt diesen Eintrag später und tippt „Fortsetzen“.
  *
- *   node tests/design/fixtures.mjs --serve --port=5311 --peer=9311 [--games=shithead,durak,cabo,schnautz]
+ *   node tests/design/fixtures.mjs --serve --port=5311 --peer=9311 [--games=shithead,durak,cabo,schnautz,pasch]
  *     [--only=sh-turn-4,dk-over-4] [--dir=tests/design/fixtures]
  *
  * Gespielt wird ohne Zeittakt: Die KIs stehen (`BOTS.hold`), das Skript lässt im Gastgeber für jeden Platz die KI
@@ -34,7 +34,7 @@ import {
 } from './lib.mjs';
 
 export const FIXTURE_DIR = join(REPO, 'tests/design/fixtures');
-export const SHORT = { shithead: 'sh', durak: 'dk', cabo: 'cb', schnautz: 'sz' };
+export const SHORT = { shithead: 'sh', durak: 'dk', cabo: 'cb', schnautz: 'sz', pasch: 'pa' };
 /** Härtefall: Gastgeber mit 16 Zeichen (wie result.mjs --long) */
 export const LONG_HOST = 'Tahna-Kristoffer';
 
@@ -179,7 +179,7 @@ async function make(browser, game, fx) {
 
 /** Direkt aufgerufen: Stände erzeugen. Als Modul importiert: nur Katalog und Hilfen. */
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const games = arg('games', 'shithead,durak,cabo,schnautz').split(',');
+  const games = arg('games', 'shithead,durak,cabo,schnautz,pasch').split(',');
   const only = arg('only', '')
     .split(',')
     .filter((x) => x);

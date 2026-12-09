@@ -72,8 +72,11 @@ const JUMPS: Record<State['game'], Jump[]> = {
     { id: 'sz-win', label: 'Partie beenden, ich gewinne', goal: 'end', want: 'win' },
     { id: 'sz-lose', label: 'Partie beenden, ich verliere', goal: 'end', want: 'lose' },
   ],
-  // Stufe 1 bringt Sprünge für Pasch
-  pasch: [],
+  pasch: [
+    { id: 'pa-win', label: 'Partie beenden, ich gewinne', goal: 'end', want: 'win' },
+    { id: 'pa-lose', label: 'Partie beenden, ich verliere', goal: 'end', want: 'lose' },
+    { id: 'pa-any', label: 'Partie beenden, egal wer', goal: 'end', want: 'any' },
+  ],
 };
 
 /** Effekt, Beschriftung und bei der Ansage die Stufe (`s`) */

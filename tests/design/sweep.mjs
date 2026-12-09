@@ -1,7 +1,7 @@
 /*
  * Sweep über Spiele, Rollen, Zustände und Größen, mit Urteil pro Messung, JSON und Aufnahmen.
  *
- *   node tests/design/sweep.mjs [--games=shithead,durak,cabo,schnautz] [--roles=host,guest]
+ *   node tests/design/sweep.mjs [--games=shithead,durak,cabo,schnautz,pasch] [--roles=host,guest]
  *     [--states=lobby,swap,turn,menu,modal,round,over] [--sizes=all|phone|desktop|390x844,...] [--seats=8] [--long]
  *     [--reign] [--offline] [--clock=60] [--defend]
  *     [--look=sticker,legacy] [--theme=light,dark] [--shots] [--out=DIR] [--port=5173] [--peer=9000] [--serve]
@@ -49,7 +49,7 @@ import {
   watchErrors,
 } from './lib.mjs';
 
-const games = arg('games', 'shithead,durak,cabo,schnautz').split(',');
+const games = arg('games', 'shithead,durak,cabo,schnautz,pasch').split(',');
 const roles = arg('roles', 'host').split(',');
 const states = arg('states', 'lobby,swap,turn,menu,modal,round,over').split(',');
 const sizes = sizeList(arg('sizes', 'all'));
@@ -65,7 +65,7 @@ const clock = Number(arg('clock', '60'));
 const defend = flag('defend');
 
 const ROUND = { cabo: 'cb-round', schnautz: 'sz-round' };
-const OVER = { shithead: 'sh-any', durak: 'dk-any', cabo: 'cb-win', schnautz: 'sz-win' };
+const OVER = { shithead: 'sh-any', durak: 'dk-any', cabo: 'cb-win', schnautz: 'sz-win', pasch: 'pa-win' };
 
 /** Warten, bis die gemessene Seite selbst am Zug ist. Die KIs spielen von allein. */
 async function waitMyMove(page, host) {

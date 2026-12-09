@@ -1,9 +1,10 @@
 /*
  * Pasch-Tisch als `NewTable` (Hub Stufe 3, Entwurf hub-varianten/tisch): Gegner als Kachel mit Mini-Block und
- * Punkten, in der Mitte die geworfenen Würfel und darunter die Bank mit fünf festen Plätzen für gehaltene, unten der
- * eigene Platz mit den drei besten freien Feldern oder dem offenen Block und den Knöpfen „Block“ und „Würfeln“.
- * Tipps verarbeitet ./input.ts, Würfe und Stechen ./fx.ts. Was nur dieses Gerät betrifft (Block offen, gerade
- * angetippte Würfel bis zur Antwort), steht in `PA`.
+ * Punkten, in der Mitte die Wurfzone, in der geworfene Würfel verstreut liegen bleiben (Lage aus Lognummer und Index,
+ * ./dice3d.ts), darunter die Bank mit fünf festen Plätzen für gehaltene. Unten der eigene Platz mit den drei besten
+ * freien Feldern oder dem offenen Block, dem Knopf „Block“ und dem Becher, der den Knopf „Würfeln“ ersetzt. Tipps
+ * verarbeitet ./input.ts, Gesten am Becher ./throw.ts, Flüge und Stechen ./fx.ts. Was nur dieses Gerät betrifft (Block
+ * offen, gerade angetippte Würfel bis zur Antwort, Würfel in der Luft), steht in `PA`.
  */
 import { PA_BONUS, PA_BONUS_AT, PA_DICE, PA_LOWER, PA_ROLLS, PA_UPPER } from '../../game/constants';
 import { paScore, paWhyNot } from '../../game/pasch';
@@ -19,10 +20,15 @@ import { whyText } from '../table/hand';
 import { valueHTML } from '../table/seat';
 import type { NewTable } from '../table/spec';
 import type { BarButton, BarModel, CenterModel, MeModel, MeOut, SeatModel, SeatState, TagModel } from '../table/types';
+import { spotsFor } from './dice3d';
 import { diceSum, paBonusState, paDone, paFields, paPicks, paPoints, paRules, paStich } from './logic';
+import { motionAvail } from './shake';
 
-/** Nur auf diesem Gerät: Block offen, Würfel, die ich gerade umgeschaltet habe, bis die Ansicht sie bestätigt */
-export const PA = { open: false, pend: new Map<number, boolean>() };
+/**
+ * Nur auf diesem Gerät: Block offen, Würfel, die ich gerade umgeschaltet habe, bis die Ansicht sie bestätigt, und
+ * Würfel, die gerade fliegen (der liegende Würfel bleibt bis zur Landung unsichtbar, auch wenn neu gezeichnet wird)
+ */
+export const PA = { open: false, pend: new Map<number, boolean>(), air: new Set<number>() };
 
 export const ptsText = (n: number): string => `${n} ${n === 1 ? 'Punkt' : 'Punkte'}`;
 
@@ -54,17 +60,63 @@ const mine = (v: View): boolean => !!v.pa?.P[App.me];
 /** Grund, warum ein Zug gerade nicht geht, mit demselben Code wie beim Gastgeber */
 export const paWhy = (v: View, a: Action): Reject | null => paWhyNot(v, App.me, a);
 
-/** Ein Würfel. Antippbar nur für Leute mit Block, gesperrt mit Grund (aria-disabled). */
-function dieHTML(v: View, i: number, held: boolean): string {
+/** Lognummer des Wurfs, der die Würfel gerade gelegt hat. Sie bestimmt, wo sie in der Wurfzone liegen. */
+export function rollSeed(v: View): number {
+  for (let i = v.log.length - 1; i >= 0; i--) {
+    const e = v.log[i];
+    if (e.k === 'paroll') return e.n ?? i;
+    if (e.k === 'game') break;
+  }
+  return (v.pa?.t ?? 0) * 4 + (v.pa?.roll ?? 0);
+}
+
+/** Ein Würfel. Antippbar nur für Leute mit Block, gesperrt mit Grund (aria-disabled). In der Wurfzone an seinem Platz. */
+function dieHTML(v: View, i: number, held: boolean, seed = 0): string {
   const P = v.pa;
   const n = P?.dice[i] ?? 0;
   const name = n ? `Würfel ${n}${held ? ', gehalten' : ''}` : 'Würfel, noch nicht geworfen';
-  const cls = `pdie${held ? ' held' : ''}${n ? '' : ' blank'}`;
-  if (!mine(v)) return `<span class="${cls}" data-i="${i}" role="img" aria-label="${name}">${pipsHTML(n)}</span>`;
+  const cls = `pdie${held ? ' held' : ''}${n ? '' : ' blank'}${!held && PA.air.has(i) ? ' air' : ''}`;
+  const sp = held ? null : spotsFor(seed)[i];
+  const at = sp ? ` style="--x:${sp.x.toFixed(2)};--y:${sp.y.toFixed(2)};--r:${sp.r}deg"` : '';
+  if (!mine(v)) return `<span class="${cls}" data-i="${i}" role="img" aria-label="${name}"${at}>${pipsHTML(n)}</span>`;
   const why = whyText(paWhy(v, { type: 'pahold', i }));
   return (
-    `<button type="button" class="${cls}" data-act="padie" data-i="${i}" data-fk="mid:pa${i}" aria-pressed="${held}"` +
-    ` aria-label="${name}"${why ? ` aria-disabled="true" aria-description="${esc(why)}"` : ''}>${pipsHTML(n)}</button>`
+    // Ziehbar (./drag.ts) ist genau, was sich auch antippen lässt
+    `<button type="button" class="${cls}" data-act="padie" data-i="${i}"${why ? '' : ` data-drag="${held ? 'bank' : 'tray'}"`}` +
+    ` data-fk="mid:pa${i}" aria-pressed="${held}"` +
+    ` aria-label="${name}"${why ? ` aria-disabled="true" aria-description="${esc(why)}"` : ''}${at}>${pipsHTML(n)}</button>`
+  );
+}
+
+/** Kurzer Hinweis in der leeren Wurfzone, nur für mich, solange die Geste noch neu ist (erste zwei Runden, Stechen) */
+function trayHint(v: View): string {
+  const P = v.pa;
+  if (!P || v.phase !== 'play' || turnId(v) !== App.me || P.roll > 0 || (P.r > 2 && !P.s)) return '';
+  const touch = typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches;
+  const text = touch
+    ? `Wisch vom Becher zur Mitte${motionAvail() ? ' oder schüttel das Handy' : ''}`
+    : 'Zieh vom Becher zur Mitte oder klick ihn an';
+  return `<span class="pthint">${text}</span>`;
+}
+
+/** Stechen im Gange: wer sticht, wer dran ist und die Summen dieser Runde */
+function stichNowHTML(v: View): string {
+  const S = v.pa?.s;
+  if (!S) return '';
+  const who = turnId(v);
+  return (
+    `<div class="pstichs" role="list" aria-label="Stechen">` +
+    S.ids
+      .map((id) => {
+        const d = S.d[id];
+        const now = id === who;
+        return (
+          `<div class="pstich${now ? ' now' : ''}" role="listitem" data-pid="${esc(id)}">` +
+          `<span class="nm">${esc(nameOf(v, id))}</span><b>${d ? diceSum(d) : now ? '…' : '–'}</b></div>`
+        );
+      })
+      .join('') +
+    '</div>'
   );
 }
 
@@ -97,29 +149,45 @@ function paCenter(v: View): CenterModel | null {
     }
   }
   const all = Array.from({ length: PA_DICE }, (_, i) => i);
+  const S = v.phase === 'play' ? P.s : undefined;
+  // Vor dem ersten Wurf liegen die Würfel im Becher, im Stechen erst, wenn diese Runde jemand geworfen hat
+  const out = S ? Object.keys(S.d).length > 0 : P.roll > 0;
   const held = all.filter((i) => P.roll > 0 && isHeld(v, i));
-  const tray = all.filter((i) => !held.includes(i)).map((i) => dieHTML(v, i, false));
+  const seed = rollSeed(v);
+  const tray = out ? all.filter((i) => !held.includes(i)).map((i) => dieHTML(v, i, false, seed)) : [];
   const bank = held.map((i) => dieHTML(v, i, true));
   const slots = '<span class="pslot" aria-hidden="true"></span>'.repeat(PA_DICE - held.length);
   const n = paFields(v).length;
-  const cap = v.phase === 'over' ? 'Partie vorbei' : `Runde ${Math.min(P.r, n)} von ${n}`;
+  const rounds = S ? paStich(v.log).length : 0;
+  const cap = S
+    ? rounds
+      ? `Stechen, Runde ${rounds + 1}`
+      : 'Stechen um den Sieg'
+    : v.phase === 'over'
+      ? 'Partie vorbei'
+      : `Runde ${Math.min(P.r, n)} von ${n}`;
   const who = turnId(v);
-  const say =
-    P.roll > 0
-      ? `${cap}. ${nameOf(v, who)}, Wurf ${P.roll} von ${PA_ROLLS}: ${all.map((i) => P.dice[i]).join(', ')}`
+  const dice = all.map((i) => P.dice[i]).join(', ');
+  const say = S
+    ? `${cap}. ${S.ids.map((id) => `${nameOf(v, id)} ${S.d[id] ? diceSum(S.d[id]) : 'noch offen'}`).join(', ')}`
+    : P.roll > 0
+      ? `${cap}. ${nameOf(v, who)}, Wurf ${P.roll} von ${PA_ROLLS}: ${dice}`
       : cap;
+  const below = S
+    ? stichNowHTML(v)
+    : `<div class="pbank" data-drop="hold" role="group" aria-label="Gehalten"><span class="plbl">gehalten</span>` +
+      `<div class="prow">${bank.join('')}${slots}</div></div>`;
   return {
     cap,
     label: say,
     stacks: [
       {
         k: 'middle',
-        cls: 'pamid',
+        cls: `pamid${S ? ' pastich now' : ''}`,
         title: '',
         body:
-          `<div class="ptray" role="group" aria-label="Geworfen">${tray.join('')}</div>` +
-          `<div class="pbank" role="group" aria-label="Gehalten"><span class="plbl">gehalten</span>` +
-          `<div class="prow">${bank.join('')}${slots}</div></div>`,
+          `<div class="ptray" data-tray role="group" aria-label="Geworfen">${tray.join('') || trayHint(v)}</div>` +
+          below,
       },
     ],
   };
@@ -263,7 +331,15 @@ function picksHTML(v: View): string {
   return `<div class="ppicks note"><span>${note}</span></div>`;
 }
 
-/** Knöpfe: links der Block, rechts Würfeln mit den drei Würfen. Feste Plätze, gesperrt mit Grund. */
+/** Würfelbecher als Sticker: Lederbecher mit Rand und zwei Bändern, Farbe aus dem Knopf (currentColor) */
+export const CUP =
+  '<svg class="pcupi" data-cup viewBox="0 0 24 28" aria-hidden="true"><path class="pcb" d="M4.5 5h15l-2.2 20.5H6.7z"/>' +
+  '<path class="pcl" d="M3.5 5h17M5.4 10.5h13.2M6.4 20h11.2"/></svg>';
+
+/**
+ * Knöpfe: links der Block, rechts der Becher mit den drei Würfen. Antippen wirft, Halten klappert, Wischen zur Mitte
+ * wirft in die Richtung (./throw.ts). Feste Plätze, gesperrt mit Grund.
+ */
 function paBar(v: View): BarModel {
   const P = v.pa;
   const roll = P?.roll ?? 0;
@@ -271,8 +347,9 @@ function paBar(v: View): BarModel {
   const free = all - done;
   const keep = roll > 0 ? heldIdx(v) : undefined;
   const why = paWhy(v, { type: 'paroll', keep });
+  const stich = !!P?.s && v.phase === 'play';
   const dots = Array.from({ length: PA_ROLLS }, (_, i) => `<i${i < roll ? ' class="on"' : ''}></i>`).join('');
-  const next = roll < PA_ROLLS ? `Wurf ${roll + 1} von ${PA_ROLLS}` : 'Feld eintragen';
+  const next = stich ? 'ein Wurf, alle fünf' : roll < PA_ROLLS ? `Wurf ${roll + 1} von ${PA_ROLLS}` : 'Feld eintragen';
   const btns: BarButton[] = [
     {
       act: 'pablock',
@@ -286,11 +363,13 @@ function paBar(v: View): BarModel {
     {
       act: 'paroll',
       intent: 'go',
-      cls: 'primary paroll',
-      label: `<span>Würfeln<span class="pthrow" aria-hidden="true">${dots}<small>${next}</small></span></span>`,
+      cls: 'primary paroll pacup',
+      label:
+        `${CUP}<span>${stich ? 'Stechen' : 'Würfeln'}<span class="pthrow" aria-hidden="true">` +
+        `${stich ? '' : dots}<small>${next}</small></span></span>`,
       ok: !why,
       why,
-      aria: `Würfeln, ${next}`,
+      aria: `Becher, ${stich ? 'Stechen' : 'Würfeln'}, ${next}`,
     },
   ];
   return { btns, slots: 2 };
@@ -308,6 +387,7 @@ function paMe(v: View): MeModel | MeOut | null {
   const open = PA.open && !over;
   return {
     head: { marks: reignHTML(v, me.id), pill: `<span class="pill">${ptsText(pts)}</span>` },
+    // Ein fremder Block (./peek.ts) legt sich selbst über diesen Platz und lässt den Becher ([data-cup]) frei
     rows: open ? blockHTML(v) : over ? '' : picksHTML(v),
     bar: over ? null : paBar(v),
     st: turn ? ['turn'] : [],
@@ -322,5 +402,5 @@ export const paSpecBase: Omit<NewTable, 'status' | 'sheet'> = {
   seat: paSeat,
   center: paCenter,
   me: paMe,
-  drag: null,
+  drag: true,
 };

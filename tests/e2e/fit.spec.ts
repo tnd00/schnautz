@@ -36,7 +36,7 @@ const PC = ['1280x860', '1280x720', '1024x768'];
 /** Ergebnisblatt: die kurzen Handys reichen, am PC das niedrigste Fenster */
 const SHEET_PHONE = ['390x844', '375x548', '360x640'];
 const SHEET_PC = ['1280x720'];
-const GAMES = ['shithead', 'durak', 'cabo', 'schnautz'] as const;
+const GAMES = ['shithead', 'durak', 'cabo', 'schnautz', 'pasch'] as const;
 
 const LOOK = process.env.PW_LOOK || null;
 const DECK = process.env.PW_DECK || null;
@@ -369,11 +369,17 @@ for (const { game, v } of TABLE_RUNS) {
 }
 
 /** Welcher Zeitraffer zum Ergebnisblatt führt. Bei Schnautz zeigt nur das Rundenende alle acht Zeilen. */
-const SHEET_JUMP = { shithead: 'sh-any', durak: 'dk-any', cabo: 'cb-win', schnautz: 'sz-round' } as const;
+const SHEET_JUMP = {
+  shithead: 'sh-any',
+  durak: 'dk-any',
+  cabo: 'cb-win',
+  schnautz: 'sz-round',
+  pasch: 'pa-any',
+} as const;
 
 for (const v of LOOKS)
   for (const game of GAMES) {
-    // Alle vier Spiele zeichnen das gemeinsame Blatt (src/ui/render/result.ts): bis acht Leute scrollt am Handy nichts,
+    // Alle fünf Spiele zeichnen das gemeinsame Blatt (src/ui/render/result.ts): bis acht Leute scrollt am Handy nichts,
     // auch nicht nach dem Bereitmelden, wenn der Wartetext in der Knopfreihe steht
     test(named(`${game} zu acht: Ergebnisblatt zeigt eigene Zeile und Verlierer`, v), async ({ browser }) => {
       test.setTimeout(3 * 60_000);

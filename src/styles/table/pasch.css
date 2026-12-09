@@ -1,6 +1,7 @@
 /*
  * Pasch-Tisch (Hub Stufe 3), lädt nur mit dem Pasch-Stück (src/ui/pasch/index.ts). Nur Labels: Würfel und Block aus
- * table/tokens-dice.css, der Rest aus dem Grundwortschatz. Was die Spielfarbe trägt (gehaltener Würfel, eintragbares
+ * table/tokens-dice.css, der Rest aus dem Grundwortschatz. Fliegende 3D-Würfel und fremde Becher liegen in #pafly über
+ * dem Tisch (src/ui/pasch/throw.ts), ihre Regeln stehen am Ende. Was die Spielfarbe trägt (gehaltener Würfel, eintragbares
  * Feld), liest direkt --tb-target-ring und --tb-target-soft: Die stehen an der Spielklasse und kommen hier unter
  * body.g-pasch mit der Spielfarbe an. Maße in --u wie fit.css, damit der Tisch am Handy ohne Scrollen passt.
  */
@@ -68,15 +69,39 @@
     gap: calc(var(--u) * 3);
     width: 100%;
   }
-  & .ptray,
   & .prow {
     display: flex;
     justify-content: center;
     gap: calc(var(--u) * 2.5);
   }
+  /* Wurfzone: 6,4 mal 3 Würfel, Würfel liegen verstreut an Plätzen aus src/ui/pasch/dice3d.ts (--x, --y, --r) */
   & .ptray {
-    min-height: calc(var(--u) * 17);
-    align-items: center;
+    --s: min(calc(var(--u) * 13), calc((100vw - 60px) / 6.4));
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: calc(var(--s) * 6.4);
+    max-width: 100%;
+    height: calc(var(--s) * 3);
+  }
+  & .ptray .pdie {
+    --s: inherit;
+    position: absolute;
+    left: calc(50% + var(--x, 0) * var(--s) - var(--s) / 2);
+    top: calc(50% + var(--y, 0) * var(--s) - var(--s) / 2);
+    rotate: var(--r, 0deg);
+  }
+  & .ptray .pdie.air {
+    visibility: hidden;
+  }
+  & .pthint {
+    max-width: 22ch;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.3;
+    text-align: center;
+    color: var(--tb-text);
+    opacity: 0.75;
   }
   & .pbank {
     display: grid;
@@ -117,46 +142,9 @@
   & .pdie[aria-disabled='true'] {
     cursor: default;
   }
-  & .ptray .pdie:nth-child(5n + 1) {
-    rotate: -3deg;
-  }
-  & .ptray .pdie:nth-child(5n + 2) {
-    rotate: 2deg;
-    translate: 0 calc(var(--u) * -1.5);
-  }
-  & .ptray .pdie:nth-child(5n + 3) {
-    rotate: -1deg;
-  }
-  & .ptray .pdie:nth-child(5n + 4) {
-    rotate: 3deg;
-    translate: 0 calc(var(--u) * -1);
-  }
-  & .pdie i {
-    width: 72%;
-    aspect-ratio: 1;
-    border-radius: 50%;
-    background: var(--tb-die-pip);
-  }
-  & .pdie .q1 {
-    grid-area: 1 / 1;
-  }
-  & .pdie .q3 {
-    grid-area: 1 / 3;
-  }
-  & .pdie .q4 {
-    grid-area: 2 / 1;
-  }
-  & .pdie .q5 {
-    grid-area: 2 / 2;
-  }
-  & .pdie .q6 {
-    grid-area: 2 / 3;
-  }
-  & .pdie .q7 {
-    grid-area: 3 / 1;
-  }
-  & .pdie .q9 {
-    grid-area: 3 / 3;
+  /* Größe für den Geist beim Ziehen: der Motor kopiert --cw an die Kopie in #fly, dort gibt es kein --u */
+  & .pdie[data-drag] {
+    --cw: var(--s);
   }
   & .pbank .pdie,
   & .pslot {
@@ -203,6 +191,27 @@
     font-size: 20px;
     text-align: right;
     font-variant-numeric: tabular-nums;
+  }
+  /* Stechen im Gange: wer sticht, die Summen dieser Runde, wer gerade dran ist */
+  & .pstichs {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    max-width: 100%;
+  }
+  & .pstichs .pstich {
+    display: flex;
+    width: auto;
+    max-width: 46%;
+    gap: 8px;
+    padding: 4px 10px;
+  }
+  & .pstichs .pstich b {
+    font-size: 17px;
+  }
+  & .pstichs .pstich.now {
+    box-shadow: var(--tb-target-soft);
   }
   & .pmini,
   & .pbdice {
@@ -331,6 +340,41 @@
     font-weight: 700;
     opacity: 0.75;
   }
+  /* Becher: Sticker im Knopf, wackelt beim Halten und Schütteln, wirft per Wischen (src/ui/pasch/throw.ts) */
+  & .pacup {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  & .pcupi {
+    flex: none;
+    width: 26px;
+    height: 30px;
+    rotate: -8deg;
+    overflow: visible;
+    transform-origin: 50% 85%;
+  }
+  & .pcupi .pcb {
+    fill: currentColor;
+    fill-opacity: 0.18;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linejoin: round;
+  }
+  & .pcupi .pcl {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+  }
+  & .pacup.wig .pcupi {
+    animation: pa-wig 0.18s ease-in-out 5 alternate;
+  }
   & .pthrow {
     display: inline-flex;
     align-items: center;
@@ -350,20 +394,77 @@
   }
 }
 
+/* Gezogener Würfel als Geist in #fly (src/ui/table/drag-motor.ts setzt Breite und Höhe, --cw kommt vom Tisch) */
+#fly .tb-ghost-c.pdie {
+  --s: var(--cw);
+  padding: calc(var(--s) * 0.15);
+  display: grid;
+  grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+  place-items: center;
+  border-radius: 22%;
+  background: var(--tb-die-face);
+  box-shadow:
+    inset 0 0 0 calc(var(--tb-cut) * 0.5) var(--tb-die-edge),
+    var(--tb-die-shadow);
+}
+
+/* Augen, am Tisch, an fliegenden und gezogenen Würfeln */
+:is(#table[data-game='pasch'], #pafly, #fly .tb-ghost) {
+  & .pdie i {
+    width: 72%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--tb-die-pip);
+  }
+  & .pdie .q1 {
+    grid-area: 1 / 1;
+  }
+  & .pdie .q3 {
+    grid-area: 1 / 3;
+  }
+  & .pdie .q4 {
+    grid-area: 2 / 1;
+  }
+  & .pdie .q5 {
+    grid-area: 2 / 2;
+  }
+  & .pdie .q6 {
+    grid-area: 2 / 3;
+  }
+  & .pdie .q7 {
+    grid-area: 3 / 1;
+  }
+  & .pdie .q9 {
+    grid-area: 3 / 3;
+  }
+}
+
+/* Becher halten: Er wackelt und geht ein Stück mit dem Finger */
+body.pashaking #table[data-game='pasch'] .pacup .pcupi {
+  translate: var(--pacup-x, 0) var(--pacup-y, 0);
+  animation: pa-wig 0.12s ease-in-out infinite alternate;
+}
+
+@keyframes pa-wig {
+  from {
+    rotate: -18deg;
+  }
+  to {
+    rotate: 6deg;
+  }
+}
+
 /* Block offen auf hohen Bildschirmen: Würfel rücken zusammen und bleiben sichtbar */
 #table[data-game='pasch']:has(.pame.paopen) {
   & .pamid {
     gap: calc(var(--u) * 2);
   }
-  & .pdie {
-    --s: calc(var(--u) * 10);
+  & .ptray {
+    --s: min(calc(var(--u) * 9), calc((100vw - 60px) / 6.4));
   }
   & .pbank .pdie,
   & .pslot {
     --s: calc(var(--u) * 8);
-  }
-  & .ptray {
-    min-height: calc(var(--u) * 11);
   }
 }
 
@@ -394,15 +495,108 @@
     }
   }
   #table[data-game='pasch']:has(.pame.paopen) {
-    & .pdie {
-      --s: calc(var(--u) * 14);
+    & .ptray {
+      --s: min(calc(var(--u) * 13), calc((100vw - 60px) / 6.4));
     }
     & .pbank .pdie,
     & .pslot {
       --s: calc(var(--u) * 11);
     }
-    & .ptray {
-      min-height: calc(var(--u) * 17);
-    }
   }
+}
+
+/* ---------- Fliegende Würfel (3D aus CSS) und Becher an fremden Kacheln, Ebene über dem Tisch ---------- */
+#pafly {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  overflow: hidden;
+  pointer-events: none;
+}
+#pafly .pfly {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--s);
+  height: var(--s);
+  perspective: calc(var(--s) * 7);
+  will-change: transform;
+}
+#pafly .pcube {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+#pafly .pf {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+  place-items: center;
+  padding: calc(var(--s) * 0.15);
+  border-radius: 16%;
+  background: var(--tb-die-face);
+  box-shadow: inset 0 0 0 calc(var(--s) * 0.04) var(--tb-die-edge);
+  backface-visibility: hidden;
+}
+#pafly .f1 {
+  transform: translateZ(calc(var(--s) / 2));
+  box-shadow:
+    inset 0 0 0 calc(var(--s) * 0.04) var(--tb-die-edge),
+    var(--tb-die-shadow);
+}
+#pafly .f6 {
+  transform: rotateY(180deg) translateZ(calc(var(--s) / 2));
+}
+#pafly .f3 {
+  transform: rotateY(90deg) translateZ(calc(var(--s) / 2));
+}
+#pafly .f4 {
+  transform: rotateY(-90deg) translateZ(calc(var(--s) / 2));
+}
+#pafly .f2 {
+  transform: rotateX(90deg) translateZ(calc(var(--s) / 2));
+}
+#pafly .f5 {
+  transform: rotateX(-90deg) translateZ(calc(var(--s) / 2));
+}
+#pafly .pcupfx {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  color: var(--tb-btn-go-text);
+  background: var(--tb-btn-go-bg);
+  box-shadow: var(--tb-btn-shadow);
+  transform-origin: 50% 80%;
+}
+#pafly .pcupfx .pcupi {
+  width: 18px;
+  height: 21px;
+  overflow: visible;
+}
+#pafly .pcupfx .pcb {
+  fill: currentColor;
+  fill-opacity: 0.18;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+#pafly .pcupfx .pcl {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.pashaking #table[data-game='pasch'] .pacup .pcupi,
+  #table[data-game='pasch'] .pacup.wig .pcupi {
+    animation: none;
+  }
+}
+:where(html.calm) body.pashaking #table[data-game='pasch'] .pacup .pcupi {
+  animation: none;
 }

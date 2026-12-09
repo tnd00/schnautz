@@ -53,6 +53,13 @@ function tieEnd(st: State): void {
   }
 }
 
+/** Stechen bis zum Ende: Jede Person aus pa.s würfelt selbst */
+function stichOut(st: State): void {
+  const rng = rngF(9);
+  for (let i = 0; i < 60 && st.phase === 'play' && st.pa?.s; i++)
+    expect(act(st, cur(st), { type: 'paroll' }, rng)).toBeNull();
+}
+
 afterEach(() => {
   App.me = '';
   App.role = null;
@@ -146,9 +153,38 @@ describe('Statuszeile Pasch', () => {
     expect(s.tone).toBe('over');
   });
 
-  it('Stechen bei Gleichstand: während der Enthüllung alle Gleichen, danach der Sieger', () => {
+  it('Stechen: wer dran ist, würfelt selbst alle fünf, die anderen sehen, wer sticht', () => {
     const st = table();
     tieEnd(st);
+    expect(st.phase).toBe('play');
+    expect(st.pa!.s?.ids).toHaveLength(3);
+    const first = cur(st);
+    const me = statusFor(st, first);
+    expect(me.text).toBe('Du stichst. Wirf alle fünf. | Gleichstand bei 14 Punkten, die Würfel entscheiden.');
+    expect(me.s.tone).toBe('turn');
+    const other = ['h', 'a'].find((id) => id !== first)!;
+    const who = st.players[st.turn];
+    expect(statusFor(st, other).text).toBe(
+      `${who.bot ? 'KI ' : ''}${who.name} sticht. | Gleichstand bei 14 Punkten, die Würfel entscheiden.`,
+    );
+  });
+
+  it('Stechen: nach dem ersten Wurf stehen die Summen bisher', () => {
+    const st = table();
+    tieEnd(st);
+    const first = st.players[st.turn];
+    expect(act(st, first.id, { type: 'paroll' }, rngF(3))).toBeNull();
+    const sum = st.pa!.s!.d[first.id].reduce((a, b) => a + b, 0);
+    const watcher = ['h', 'a'].find((id) => id !== cur(st))!;
+    const name = watcher === first.id ? 'Du' : `${first.bot ? 'KI ' : ''}${first.name}`;
+    expect(statusFor(st, watcher).s.sub).toContain(`${name}</b> mit ${sum}`);
+    expect(strip(statusFor(st, watcher).s.sub)).toBe(`Im Stechen bisher ${name} mit ${sum}.`);
+  });
+
+  it('Stechen vorbei: während der Enthüllung alle Gleichen, danach der Sieger', () => {
+    const st = table();
+    tieEnd(st);
+    stichOut(st);
     expect(st.phase).toBe('over');
     expect(st.log.some((e) => e.k === 'pastich')).toBe(true);
     App.zerHide = st.winner!;

@@ -8,6 +8,7 @@ import '../../styles/prefs.css';
 import { PREFS_TEXT as T } from '../../content/texts/prefs';
 import { GAMES } from '../../game/games';
 import { canVibrate } from '../a11y/haptic';
+import { offeredGames } from '../app-games';
 import { sheetHTML } from '../dialog';
 import { $opt, esc } from '../dom';
 import { applyCalm, prefs, setPref, type Prefs } from '../prefs';
@@ -25,7 +26,7 @@ export function segRow(key: 'calm' | 'turnTone', label: string, sub: string, opt
 }
 
 function switchRow(
-  key: 'drag' | 'hitZones' | 'dragSame' | 'zoom' | 'haptic',
+  key: 'drag' | 'hitZones' | 'dragSame' | 'zoom' | 'haptic' | 'shake',
   label: string,
   sub: string,
   on: boolean,
@@ -35,6 +36,22 @@ function switchRow(
     `<label class="rrow${key === 'hitZones' || key === 'dragSame' ? ' rsub' : ''}"${hide ? ' hidden' : ''}><span class="rl"><span class="rt">${label}</span><small>${sub}</small></span>` +
     `<input type="checkbox" class="switch" data-pref="${key}"${on ? ' checked' : ''}></label>`
   );
+}
+
+/**
+ * Schütteln gibt es nur mit Bewegungsdaten (Touch-Gerät, sicherer Kontext, wie motionAvail in src/ui/pasch/shake.ts,
+ * das Stück darf hier nicht statisch hinein) und wenn Pasch in dieser Version spielbar ist
+ */
+const canShake = (): boolean =>
+  'DeviceMotionEvent' in window &&
+  window.isSecureContext &&
+  !!window.matchMedia?.('(pointer: coarse)').matches &&
+  offeredGames().includes('pasch');
+
+/** iOS fragt die Erlaubnis für Bewegungsdaten nur aus einem Tipp heraus, das Umschalten ist einer */
+function askMotion(): void {
+  const ask = (window.DeviceMotionEvent as unknown as { requestPermission?: () => Promise<string> }).requestPermission;
+  if (typeof ask === 'function') ask().catch(() => undefined);
 }
 
 /** Den Schalter gibt es erst, wenn mindestens ein Spiel ziehen kann */
@@ -55,6 +72,7 @@ function bodyHTML(p: Prefs): string {
       : '') +
     switchRow('zoom', T.zoom, T.zoomSub, p.zoom) +
     (canVibrate() ? switchRow('haptic', T.haptic, T.hapticSub, p.haptic) : '') +
+    (canShake() ? switchRow('shake', T.shake, T.shakeSub, p.shake) : '') +
     '</div>'
   );
 }
@@ -82,8 +100,16 @@ function wire(paper: HTMLElement): void {
     const t = e.target;
     if (!(t instanceof HTMLInputElement)) return;
     const key = t.dataset.pref;
-    if (key === 'drag' || key === 'hitZones' || key === 'dragSame' || key === 'zoom' || key === 'haptic')
+    if (
+      key === 'drag' ||
+      key === 'hitZones' ||
+      key === 'dragSame' ||
+      key === 'zoom' ||
+      key === 'haptic' ||
+      key === 'shake'
+    )
       setPref(key, t.checked);
+    if (key === 'shake' && t.checked) askMotion();
     // Mitziehen und Trefferflächen gibt es nur mit Ziehen
     if (key === 'drag')
       for (const k of ['dragSame', 'hitZones'])

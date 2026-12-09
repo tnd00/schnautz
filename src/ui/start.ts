@@ -4,7 +4,7 @@
  * Fehler stehen im Bogen (am PC im weißen Sticker rechts). Kommt jemand über einen Einladungslink (#CODE), wird der
  * Bogen zur Einladung an genau diesen Tisch.
  */
-import { GAME_INFO, GAME_NAME, isGame, isNewGame, type GameCategory } from '../game/games';
+import { CATEGORY_NAME, GAME_INFO, GAME_NAME, isGame, isNewGame } from '../game/games';
 import { offeredGames } from './app-games';
 import type { GameKind } from '../game/types';
 import { APP_VERSION } from '../content/version';
@@ -30,8 +30,6 @@ export function showStartError(msg: string): void {
   if (msg) document.body.classList.add('startform');
 }
 
-const CATEGORY: Readonly<Record<GameCategory, string>> = { karten: 'Karten', wuerfel: 'Würfel' };
-
 /**
  * Leiste der Spiele: kleine Sticker mit Zeichen, je Kategorie eine Gruppe. Namen der Kategorien nur, wenn es mehr als
  * eine gibt, sonst sieht die Leiste aus wie zu viert. Antippen öffnet die Regeln dieses Spiels.
@@ -54,8 +52,8 @@ function gameStrip(): string {
           );
         })
         .join('');
-      const label = cats.length > 1 ? `<span class="st-cat-l" aria-hidden="true">${CATEGORY[c]}</span>` : '';
-      return `<div class="st-cat" role="group" aria-label="${CATEGORY[c]}">${label}<ul>${items}</ul></div>`;
+      const label = cats.length > 1 ? `<span class="st-cat-l" aria-hidden="true">${CATEGORY_NAME[c]}</span>` : '';
+      return `<div class="st-cat" role="group" aria-label="${CATEGORY_NAME[c]}">${label}<ul>${items}</ul></div>`;
     })
     .join('');
 }

@@ -10,22 +10,27 @@ import { App } from '../app';
 import { esc, listJoin, num } from '../dom';
 import { nameOf } from '../helpers';
 import type { Sheet, SheetRow } from '../render/result';
-import { taunt } from '../taunts';
+import paschTaunts from '../../content/taunts/pasch.json' with { type: 'json' };
+import { LAZY_SCREEN, taunt } from '../taunts';
+
+// Pasch-Töpfe für Blatt, Zeremonie und Effekte: kommen mit dem Pasch-Stück, nicht ins Einstiegsstück
+Object.assign(LAZY_SCREEN, paschTaunts.screen);
 
 /** Bis zu dieser Länge passt „Name gewinnt!“ auch bei 360 px in eine Zeile (wie bei Schnautz) */
 const TITLE_NAME_MAX = 10;
 
 type Stich = Extract<LogEntry, { k: 'pastich' }>;
 
-/** Die Runden Stechen direkt vor dem letzten `paend`, älteste zuerst */
+/** Die Runden Stechen dieser Partie (nach dem letzten `game`, vor dem letzten `paend`), älteste zuerst. Dazwischen
+ * stehen die Würfe der Stechenden (paroll mit `s`) und Chat, deshalb zählt jedes `pastich` im Abschnitt. */
 export function paStiche(v: View): Stich[] {
   let end = v.log.length - 1;
   while (end >= 0 && v.log[end].k !== 'paend') end--;
   const out: Stich[] = [];
   for (let i = end - 1; i >= 0; i--) {
     const e = v.log[i];
-    if (e.k !== 'pastich') break;
-    out.unshift(e);
+    if (e.k === 'game' || e.k === 'paend') break;
+    if (e.k === 'pastich') out.unshift(e);
   }
   return out;
 }
@@ -97,8 +102,8 @@ export function paSheet(v: View): Sheet | null {
     taunt: !win
       ? null
       : win === App.me
-        ? { text: taunt('gameWinSelf', null, seed), good: true }
-        : { text: taunt('gameLoseSelf', { name }, seed), good: false },
+        ? { text: taunt('paWinSelf', null, seed), good: true }
+        : { text: taunt('paWinOther', { name }, seed), good: false },
     bets: '',
     rows,
     next: 'game',

@@ -16,8 +16,10 @@ export type SampleName =
   | 'clap'
   | 'crick'
   | 'crown'
+  | 'cup'
   | 'deal'
   | 'deckempty'
+  | 'dice'
   | 'done'
   | 'draw'
   | 'egg'
@@ -38,6 +40,7 @@ export type SampleName =
   | 'jwin_sh'
   | 'jwin_sz'
   | 'knock'
+  | 'land'
   | 'leave'
   | 'lift'
   | 'msg'
@@ -67,7 +70,7 @@ export type SampleName =
   | 'turnsoft';
 
 /** Klänge, die oft hintereinander kommen, bekommen leicht wechselnde Tonhöhe, damit sie nicht maschinell wirken */
-const JITTER: ReadonlySet<SampleName> = new Set(['card', 'deal', 'take']);
+const JITTER: ReadonlySet<SampleName> = new Set(['card', 'deal', 'land', 'take']);
 
 /** Geladene Aufnahmen samt Lautstärke (GAIN kommt mit den Adressen aus samples-urls.ts, das spart Platz im Einstiegsstück) */
 const BUF = new Map<SampleName, { b: AudioBuffer; g: number }>();
@@ -109,13 +112,14 @@ export function playSample(ac: AudioContext, name: SampleName, out: AudioNode, v
   return startSample(ac, name, out, vol, at)?.dur ?? null;
 }
 
-/** Wie playSample, mit Möglichkeit zum Abbrechen (sanft in 40 ms). */
+/** Wie playSample, mit Möglichkeit zum Abbrechen (sanft in 40 ms). `loop` wiederholt, bis jemand abbricht (Becher). */
 export function startSample(
   ac: AudioContext,
   name: SampleName,
   out: AudioNode,
   vol = 1,
   at = 0,
+  loop = false,
 ): { dur: number; stop: () => void } | null {
   const e = BUF.get(name);
   if (!e) return null;
@@ -123,6 +127,7 @@ export function startSample(
   const s = ac.createBufferSource();
   const g = ac.createGain();
   s.buffer = b;
+  s.loop = loop;
   s.playbackRate.value = JITTER.has(name) ? 0.96 + Math.random() * 0.08 : 1;
   g.gain.value = vol * e.g;
   s.connect(g);

@@ -14,7 +14,7 @@ import { pById, zuWord } from '../helpers';
 import { AKA, MARK, TILT } from '../gamestickers';
 import { shcHTML } from './shithead';
 import { dkcHTML } from './marks';
-import { GAME_INFO, GAME_NAME, GAMES, type GameCategory } from '../../game/games';
+import { CATEGORY_NAME, GAME_INFO, GAME_NAME, GAMES, type GameCategory } from '../../game/games';
 import { openedVsBots } from '../../net/host';
 import { offeredGames } from '../app-games';
 import {
@@ -166,7 +166,6 @@ function gameCard(v: View, g: GameKind, host: boolean, slap: boolean): string {
   );
 }
 
-const CAT_NAME: Record<GameCategory, string> = { karten: 'Karten', wuerfel: 'Würfel' };
 const catOf = (g: GameKind): GameCategory => GAME_INFO[g].category;
 
 /**
@@ -185,7 +184,7 @@ function gameCards(v: View, host: boolean, slap: boolean): string {
     const on = c === LOB.cat;
     return (
       `<button role="tab" id="lcat-${c}" class="${on ? 'on' : ''}" data-cat="${c}" aria-controls="lgames-${c}" ` +
-      `aria-selected="${on}" tabindex="${on ? 0 : -1}">${CAT_NAME[c]} ` +
+      `aria-selected="${on}" tabindex="${on ? 0 : -1}">${CATEGORY_NAME[c]} ` +
       `<span class="ltab-n">${list.filter((g) => catOf(g) === c).length}</span></button>`
     );
   });

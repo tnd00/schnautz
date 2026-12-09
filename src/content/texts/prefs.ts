@@ -20,4 +20,6 @@ export const PREFS_TEXT = {
   dragSameSub: 'Bei Shithead kommen beim Ziehen ohne Wahl alle gleichen Karten mit',
   haptic: 'Vibration',
   hapticSub: 'Kurz brummen, wenn dir etwas passiert',
+  shake: 'Schütteln zum Würfeln',
+  shakeSub: 'Bei Pasch das Handy zwei-, dreimal schütteln, dann fliegen die Würfel',
 } as const;

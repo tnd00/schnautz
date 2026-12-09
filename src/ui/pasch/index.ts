@@ -1,11 +1,13 @@
 /*
  * Stück Pasch (Plan Hub): lädt nach (src/ui/game-ui.ts) und trägt Spiellogik, KI und Oberfläche in ihre Verzeichnisse
  * ein. Regeln und KI stehen in src/game/pasch.ts und src/bots/pasch.ts, der Tisch in ./table.ts, Eingabe in
- * ./input.ts, Würfe und Stechen in ./fx.ts, Lage in ./status.ts, Ergebnisblatt in ./sheet.ts, Zeremonie in
- * ./ceremony.ts. Die Würfel-Labels aller Designs (table/tokens-dice.css) und das Tisch-CSS (table/pasch.css) laden mit.
+ * ./input.ts, Becher und Würfelflug in ./throw.ts, Würfe und Stechen in ./fx.ts, Lage in ./status.ts, Ergebnisblatt in ./sheet.ts, Zeremonie in
+ * ./ceremony.ts, Ziehen in ./drag.ts, fremder Block in ./peek.ts. Die Würfel-Labels aller Designs (table/tokens-dice.css) und das Tisch-CSS (table/pasch.css) laden mit.
  */
 import '../../styles/table/tokens-dice.css';
 import '../../styles/table/pasch.css';
+import { registerDrop } from '../../game/drop';
+import { paDrop } from '../../game/drop/pasch';
 import { registerLogic } from '../../game/lazy-games';
 import { paLogic } from '../../game/pasch';
 import { registerBot } from '../../bots/lazy';
@@ -17,8 +19,16 @@ import { paReset, paSync, paTap } from './input';
 import { paSheet } from './sheet';
 import { paStatus } from './status';
 import { paSpecBase } from './table';
+import { initThrow } from './throw';
+// Fremder Block (aimAt in src/ui/events.ts holt ihn per import()), lädt so mit diesem Stück statt als eigenes
+import './peek';
 
 registerLogic('pasch', paLogic);
+// Würfel ziehen zwischen Wurf und Bank (src/game/drop/pasch.ts)
+registerDrop('pasch', paDrop);
+
+// Becher halten, wischen und Handy schütteln (./throw.ts)
+initThrow();
 
 registerBot('pasch', botPasch);
 

@@ -1,9 +1,9 @@
 /*
- * Ergebnisblätter der vier Spiele bei Partieende und Rundenende, gemessen auf mehreren Größen, beim Gastgeber und
+ * Ergebnisblätter der fünf Spiele bei Partieende und Rundenende, gemessen auf mehreren Größen, beim Gastgeber und
  * bei einem Gast. Der Weg dorthin ist der Zeitraffer aus dem Dev-Menü (src/dev/menu.ts), wie ihn ein Mensch antippen
  * würde.
  *
- *   node tests/design/result.mjs [--games=shithead,durak,cabo,schnautz] [--states=over,overwin,overlose,round]
+ *   node tests/design/result.mjs [--games=shithead,durak,cabo,schnautz,pasch] [--states=over,overwin,overlose,round]
  *     [--seats=8] [--sizes=360x640,375x548,390x844] [--roles=host,guest] [--ready|--guest-ready] [--hard] [--long]
  *     [--shots] [--out=DIR] [--port=5173] [--peer=9000] [--serve]
  *
@@ -49,7 +49,7 @@ import {
 /** Härtefall: auch der Gastgeber mit 16 Zeichen */
 const LONG_HOST = flag('wide') ? 'W'.repeat(16) : 'Tahna-Kristoffer';
 
-const games = arg('games', 'shithead,durak,cabo,schnautz').split(',');
+const games = arg('games', 'shithead,durak,cabo,schnautz,pasch').split(',');
 const states = arg('states', 'over').split(',');
 const seats = Number(arg('seats', '8'));
 const sizes = sizeList(arg('sizes', '360x640,375x548,390x844'));
@@ -57,8 +57,8 @@ const roles = arg('roles', 'host').split(',');
 
 /** Welcher Sprung zu welchem Zustand führt. Ein Rundenende gibt es nur bei Schnautz und Cabo. */
 const JUMP = {
-  over: { shithead: 'sh-any', durak: 'dk-any', cabo: 'cb-lose', schnautz: 'sz-lose' },
-  overwin: { shithead: 'sh-win', durak: 'dk-win', cabo: 'cb-win', schnautz: 'sz-win' },
+  over: { shithead: 'sh-any', durak: 'dk-any', cabo: 'cb-lose', schnautz: 'sz-lose', pasch: 'pa-lose' },
+  overwin: { shithead: 'sh-win', durak: 'dk-win', cabo: 'cb-win', schnautz: 'sz-win', pasch: 'pa-win' },
   overlose: { shithead: 'sh-lose' },
   round: { cabo: 'cb-round', schnautz: 'sz-round' },
 };

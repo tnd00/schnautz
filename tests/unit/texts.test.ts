@@ -18,6 +18,7 @@ import tauntsShithead from '../../src/content/taunts/shithead.json' with { type:
 import tauntsDurak from '../../src/content/taunts/durak.json' with { type: 'json' };
 import tauntsCabo from '../../src/content/taunts/cabo.json' with { type: 'json' };
 import tauntsSchnautz from '../../src/content/taunts/schnautz.json' with { type: 'json' };
+import tauntsPasch from '../../src/content/taunts/pasch.json' with { type: 'json' };
 import { TAUNTS as tauntsJson } from '../../src/content/taunts';
 import { cmpVersion } from '../../src/content/version';
 import { ctxOfState, REJECT_TEXT, rejectText } from '../../src/content/texts';
@@ -40,7 +41,10 @@ const TAUNT_FILES: readonly (readonly [string, { screen: Pots; bot: Pots }])[] =
   ['durak', tauntsDurak],
   ['cabo', tauntsCabo],
   ['schnautz', tauntsSchnautz],
+  ['pasch', tauntsPasch],
 ];
+/** Töpfe nachgeladener Spiele: nicht in TAUNTS (Einstiegsstück), ihr Stück lädt sie selbst */
+const LAZY_POTS = new Set(['pasch']);
 
 /** Regeln aus CLAUDE.md und dem Glossar, sie gelten für jeden sichtbaren Text */
 const RULES: readonly (readonly [string, RegExp])[] = [
@@ -692,12 +696,18 @@ const POT_GAME: readonly (readonly [GameKind, RegExp])[] = [
   ['durak', /^(?:mock)?[Dd]k[A-Z]|[Dd]urak/],
   ['cabo', /^(?:mock)?[Cc]b[A-Z]|[Cc]abo/],
   ['schnautz', /^(?:mock)?[Ss]c[A-Z]|[Ss]chnautz/],
+  ['pasch', /^(?:mock)?[Pp]a[A-Z]|[Pp]asch/],
 ];
 const potGame = (key: string): GameKind | null => POT_GAME.find(([, re]) => re.test(key))?.[0] ?? null;
 
 const POTS: readonly { src: string; key: string; lines: readonly string[] }[] = [
   ...Object.entries(tauntsJson.screen).map(([key, lines]) => ({ src: 'taunts screen', key, lines })),
   ...Object.entries(tauntsJson.bot).map(([key, lines]) => ({ src: 'taunts bot', key, lines })),
+  ...TAUNT_FILES.filter(([g]) => LAZY_POTS.has(g)).flatMap(([g, pots]) =>
+    (['screen', 'bot'] as const).flatMap((sec) =>
+      Object.entries(pots[sec]).map(([key, lines]) => ({ src: `${g}.json ${sec}`, key, lines })),
+    ),
+  ),
   ...Object.entries(botlines.lines).map(([key, lines]) => ({ src: 'botlines.json lines', key, lines })),
 ];
 
@@ -711,7 +721,9 @@ describe('Teil C: Spruchtöpfe', () => {
           if (seen.has(key)) hits.push(`${sec} ${key} in ${seen.get(key)} und ${g}`);
           seen.set(key, g);
         }
-      expect([...seen.keys()].sort()).toEqual(Object.keys(tauntsJson[sec]).sort());
+      // Nachgeladene Töpfe dürfen nicht ins Einstiegsstück, alle anderen stehen genau einmal in TAUNTS
+      const eager = [...seen].filter(([, g]) => !LAZY_POTS.has(g)).map(([key]) => key);
+      expect(eager.sort()).toEqual(Object.keys(tauntsJson[sec]).sort());
     }
     expect(hits).toEqual([]);
   });

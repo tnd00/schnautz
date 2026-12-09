@@ -3,7 +3,7 @@
  * berechneten Stil des ersten sichtbaren Treffers fest: Farben, Verläufe, Ränder, Rundungen, Schatten, Schriftart,
  * Schnitt, Gewicht, Größe und Deckkraft. Je Spiel, Zustand und Größe entsteht ein Eintrag.
  *
- *   node tests/design/look.mjs [--update] [--ref=tests/design/legacy-ref.json] [--games=shithead,durak,cabo,schnautz]
+ *   node tests/design/look.mjs [--update] [--ref=tests/design/legacy-ref.json] [--games=shithead,durak,cabo,schnautz,pasch]
  *     [--states=lobby,swap,turn,menu,modal,msg,wait,round,over] [--sizes=390x844,1280x860] [--seats=4]
  *     [--look=legacy] [--deck=classic] [--theme=light] [--out=DIR] [--port=5173] [--peer=9000] [--serve] [--shots]
  *
@@ -46,7 +46,7 @@ import {
   watchErrors,
 } from './lib.mjs';
 
-const games = arg('games', 'shithead,durak,cabo,schnautz').split(',');
+const games = arg('games', 'shithead,durak,cabo,schnautz,pasch').split(',');
 const states = arg('states', 'lobby,swap,turn,menu,modal,msg,wait,round,over').split(',');
 const sizes = sizeList(arg('sizes', '390x844,1280x860'));
 const seats = Number(arg('seats', '4'));
@@ -57,7 +57,7 @@ const REF = arg('ref', join(REPO, 'tests/design/legacy-ref.json'));
 const UPDATE = flag('update');
 
 const ROUND = { cabo: 'cb-round', schnautz: 'sz-round' };
-const OVER = { shithead: 'sh-any', durak: 'dk-any', cabo: 'cb-win', schnautz: 'sz-win' };
+const OVER = { shithead: 'sh-any', durak: 'dk-any', cabo: 'cb-win', schnautz: 'sz-win', pasch: 'pa-win' };
 
 /** Gegnerkachel ohne besonderen Zustand, damit Zufall bei Rollen und Zug nichts ändert. */
 const PLAIN_OPP = '#opps .opp:not(.turn):not(.done):not(.out):not(.att):not(.def):not(.called):not(.rwin):not(.rlose)';

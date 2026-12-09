@@ -267,6 +267,8 @@ const SAMPLES: { [K in LogKind]: readonly Sample<K>[] } = {
   paroll: [
     { k: 'paroll', p: 'a', d: [3, 3, 5, 6, 1], r: 1 },
     { k: 'paroll', p: 'a', d: [3, 3, 3, 6, 3], r: 2, h: [0, 1, 2] },
+    { k: 'paroll', p: 'a', d: [6, 6, 6, 6, 6], r: 3, h: [0, 1, 2, 3] },
+    { k: 'paroll', p: 'a', d: [2, 4, 4, 5, 6], r: 1, s: true, fl: { a: -12, v: 70 } },
   ],
   pascore: [
     { k: 'pascore', p: 'a', f: 'full', pts: 25 },

@@ -94,8 +94,18 @@ export async function lobbyTab(page: Page, tab: 'table' | 'game'): Promise<void>
 /** Spiel wählen, am Handy im Reiter Spiel und Regeln. */
 export async function chooseGame(page: Page, game: GameKind): Promise<void> {
   await lobbyTab(page, 'game');
+  await gameShelf(page, game);
   await page.click(`[data-act=game][data-g=${game}]`);
   await expect.poll(async () => (await view(page))?.game).toBe(game);
+}
+
+/** Spielwahl mit Reitern „Karten | Würfel“: den Reiter mit dem Spiel aufschlagen, falls es ihn gibt. */
+async function gameShelf(page: Page, game: GameKind): Promise<void> {
+  const cat = await page
+    .locator(`#rules-form .lgames[data-cat]:has([data-g=${game}])`)
+    .getAttribute('data-cat', { timeout: 1000 })
+    .catch(() => null);
+  if (cat) await page.click(`#rules-form .lcats [data-cat=${cat}]`);
 }
 
 /**
@@ -104,6 +114,7 @@ export async function chooseGame(page: Page, game: GameKind): Promise<void> {
  */
 export async function withSettings(page: Page, game: GameKind, fn: (sheet: Locator) => Promise<void>): Promise<void> {
   await lobbyTab(page, 'game');
+  await gameShelf(page, game);
   await page.click(`[data-act=gsettings][data-g=${game}]`);
   const sheet = page.locator(`#modal .gset[data-g=${game}]`);
   await expect(sheet).toBeVisible();
@@ -175,15 +186,16 @@ export async function reasonShown(page: Page, text: string, tap: () => Promise<u
   await expect.poll(() => page.evaluate(() => (window as unknown as { __why: string[] }).__why)).toContain(text);
 }
 
-/** Mit Code über den Einladungslink beitreten. */
 /**
- * Startseite fertig aufgebaut: initStart hat den gespeicherten Namen schon eingetragen. Wer vorher tippt, dem hängt
- * initStart sonst den alten Namen davor („Neuer NameKalle“), weil das Feld beim Aufbau kurz leer ist.
+ * Startseite fertig aufgebaut: Die Leiste der Spiele steht (Kategorien `.st-cat` in #st-games) und initStart hat den
+ * gespeicherten Namen schon eingetragen. Wer vorher tippt, dem hängt initStart sonst den alten Namen davor
+ * („Neuer NameKalle“), weil das Feld beim Aufbau kurz leer ist.
  */
 export async function startReady(page: Page): Promise<void> {
   await expect(page.locator('#st-games > *').first()).toBeAttached();
 }
 
+/** Mit Code über den Einladungslink beitreten. */
 export async function joinTable(page: Page, code: string, name: string): Promise<void> {
   await page.goto(`${START}#${code}`);
   await startReady(page);

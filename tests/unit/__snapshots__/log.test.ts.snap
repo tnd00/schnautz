@@ -1037,6 +1037,18 @@ exports[`Verlauf aus dem Textkatalog > rendert jede Logart wortgleich zur Fassun
     "big",
     "🤝 Unentschieden! Vorne liegen mehrere gleichauf.",
   ],
+  "paroll {"k":"paroll","p":"a","d":[2,4,4,5,6],"r":1,"s":true,"fl":{"a":-12,"v":70}} aus Sicht von a (shithead)": [
+    "",
+    "🎲 <b>Du</b> würfelst 2 · 4 · 4 · 5 · 6.",
+  ],
+  "paroll {"k":"paroll","p":"a","d":[2,4,4,5,6],"r":1,"s":true,"fl":{"a":-12,"v":70}} aus Sicht von b (shithead)": [
+    "",
+    "🎲 <b>Lena</b> würfelt 2 · 4 · 4 · 5 · 6.",
+  ],
+  "paroll {"k":"paroll","p":"a","d":[2,4,4,5,6],"r":1,"s":true,"fl":{"a":-12,"v":70}} aus Sicht von o (shithead)": [
+    "",
+    "🎲 <b>Lena</b> würfelt 2 · 4 · 4 · 5 · 6.",
+  ],
   "paroll {"k":"paroll","p":"a","d":[3,3,3,6,3],"r":2,"h":[0,1,2]} aus Sicht von a (shithead)": [
     "",
     "🎲 <b>Du</b> würfelst 3 · 3 · 3 · 6 · 3.",
@@ -1060,6 +1072,18 @@ exports[`Verlauf aus dem Textkatalog > rendert jede Logart wortgleich zur Fassun
   "paroll {"k":"paroll","p":"a","d":[3,3,5,6,1],"r":1} aus Sicht von o (shithead)": [
     "",
     "🎲 <b>Lena</b> würfelt 3 · 3 · 5 · 6 · 1.",
+  ],
+  "paroll {"k":"paroll","p":"a","d":[6,6,6,6,6],"r":3,"h":[0,1,2,3]} aus Sicht von a (shithead)": [
+    "big",
+    "🎲 Pasch! <b>Du</b> würfelst fünf 6er.",
+  ],
+  "paroll {"k":"paroll","p":"a","d":[6,6,6,6,6],"r":3,"h":[0,1,2,3]} aus Sicht von b (shithead)": [
+    "big",
+    "🎲 Pasch! <b>Lena</b> würfelt fünf 6er.",
+  ],
+  "paroll {"k":"paroll","p":"a","d":[6,6,6,6,6],"r":3,"h":[0,1,2,3]} aus Sicht von o (shithead)": [
+    "big",
+    "🎲 Pasch! <b>Lena</b> würfelt fünf 6er.",
   ],
   "pascore {"k":"pascore","p":"a","f":"full","pts":25} aus Sicht von a (shithead)": [
     "",

@@ -15,6 +15,7 @@ const FULL: Prefs = {
   dragSame: false,
   zoom: true,
   haptic: false,
+  shake: false,
   volume: 0.3,
   turnTone: 'always',
   auto: false,

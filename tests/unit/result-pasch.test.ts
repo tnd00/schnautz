@@ -7,11 +7,11 @@ import { act } from '../../src/game/actions';
 import { PA_BONUS, PA_FIELDS } from '../../src/game/constants';
 import { registerLogic } from '../../src/game/lazy-games';
 import { paLogic, paTotal } from '../../src/game/pasch';
-import { addPlayer, newState } from '../../src/game/state';
-import type { PaCard, PaState, State } from '../../src/game/types';
+import { addLog, addPlayer, newState } from '../../src/game/state';
+import type { LogInput, PaCard, PaState, State } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
 import { App } from '../../src/ui/app';
-import { paSheet } from '../../src/ui/pasch/sheet';
+import { paSheet, paStiche } from '../../src/ui/pasch/sheet';
 import { rngF } from './helpers';
 
 registerLogic('pasch', paLogic);
@@ -39,6 +39,14 @@ function nearEnd(): State {
   pa.dice = [1, 1, 1, 1, 2];
   pa.roll = 1;
   return st;
+}
+
+/** Stechen bis zum Ende: Jede Person aus pa.s würfelt selbst */
+function stichOut(st: State): void {
+  const rng = rngF(9);
+  for (let i = 0; i < 60 && st.phase === 'play' && st.pa?.s; i++)
+    expect(act(st, st.players[st.turn].id, { type: 'paroll' }, rng)).toBeNull();
+  expect(st.phase).toBe('over');
 }
 
 describe('Pasch-Blatt', () => {
@@ -79,6 +87,8 @@ describe('Pasch-Blatt', () => {
     pa.P.a.chance = 20;
     App.me = 'a';
     expect(act(st, 'b', { type: 'pascore', f: 'chance' }, rngF(7))).toBeNull();
+    expect(st.phase).toBe('play');
+    stichOut(st);
     const v = viewFor(st, 'a');
     const s = paSheet(v)!;
     const w = st.winner!;
@@ -105,5 +115,19 @@ describe('Pasch-Blatt', () => {
     const mine = paSheet(viewFor(st, 'a'))!;
     expect(strip(mine.title)).toBe('Du gewinnst!');
     expect(mine.taunt?.good).toBe(true);
+  });
+
+  it('mehrere Runden Stechen zählen, auch mit Würfen und Chat dazwischen', () => {
+    const st = nearEnd();
+    for (const e of [
+      { k: 'paroll', p: 'h', d: [1, 2, 3, 4, 5], r: 1, s: true },
+      { k: 'paroll', p: 'a', d: [5, 4, 3, 2, 1], r: 1, s: true },
+      { k: 'pastich', d: { h: [1, 2, 3, 4, 5], a: [5, 4, 3, 2, 1] } },
+      { k: 'paroll', p: 'h', d: [6, 6, 6, 6, 6], r: 1, s: true },
+      { k: 'pastich', d: { h: [6, 6, 6, 6, 6], a: [1, 1, 1, 1, 1] } },
+      { k: 'paend', p: 'h' },
+    ] satisfies LogInput[])
+      addLog(st, e);
+    expect(paStiche(viewFor(st, 'h')).map((e) => Object.keys(e.d).length)).toEqual([2, 2]);
   });
 });

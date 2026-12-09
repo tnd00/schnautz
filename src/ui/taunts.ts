@@ -8,13 +8,16 @@ export interface TauntData {
   what?: string;
 }
 
+/** Bildschirm-Töpfe nachgeladener Spiele (Pasch), ihr Stück trägt sie beim Laden ein, nie ins Einstiegsstück */
+export const LAZY_SCREEN: Record<string, readonly string[]> = {};
+
 /**
  * Frecher Spruch aus einer Kategorie. Mit `seed` immer derselbe (stabil über Neuzeichnen),
  * sonst zufällig. Platzhalter {name}, {n} und {what} werden ersetzt. Fehlt `what` (oder ist leer,
  * wie bei Spielen ohne Verlierertitel), steht dort „Verlierer“.
  */
 export function taunt(cat: string, data?: TauntData | null, seed?: string | number): string {
-  const arr = TAUNTS.screen[cat] ?? [];
+  const arr = TAUNTS.screen[cat] ?? LAZY_SCREEN[cat] ?? [];
   if (!arr.length) return '';
   const i = seed != null ? hashStr(String(seed) + cat) % arr.length : Math.floor(Math.random() * arr.length);
   const name = data?.name || 'Jemand';

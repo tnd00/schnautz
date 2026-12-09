@@ -39,14 +39,10 @@ body:not(.ingame) :is(#modal, .top) :focus-visible {
   outline-offset: 3px;
 }
 /* Dunkle Hauptknöpfe tragen schon einen weißen Rand: Ein Tintenring sähe wie ein zweiter schwarzer Rand aus.
- * Auf hellen Bögen ist der Ring deshalb violett, auf dem violetten Grund weiß */
+ * Auf hellen Bögen ist der Ring deshalb violett, den Hauptknopf der Startseite regelt start.css (.wg-host) */
 :is(#scr-start, #scr-lobby, #modal) .st-btn.st-primary:focus-visible {
   outline-color: var(--st-ground);
   outline-offset: 2px;
-}
-#scr-start .st-btn.st-primary.playbtn:focus-visible {
-  outline-color: var(--st-paper);
-  outline-offset: 4px;
 }
 
 /* ---------- Schrift: Fraunces Black, weich gestellt ---------- */

@@ -8,6 +8,7 @@
 import { describe, expect, it } from 'vitest';
 import { dragLabel, DRAG_SR } from '../../src/content/texts/drag';
 import { act } from '../../src/game/actions';
+import { readFileSync } from 'node:fs';
 import {
   canDrag,
   catches,
@@ -15,15 +16,17 @@ import {
   dropKeyOf,
   dropOf,
   dropsFor,
+  registerDrop,
   sameDrag,
   sameDrop,
   type DragKey,
   type DropKey,
 } from '../../src/game/drop';
+import { paDrop } from '../../src/game/drop/pasch';
 import { GAMES } from '../../src/game/games';
 import type { RejectArgs } from '../../src/game/reject';
 import { addPlayer, newState } from '../../src/game/state';
-import type { GameKind, View } from '../../src/game/types';
+import type { GameKind, State, View } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
 import {
   argLeaks,
@@ -39,6 +42,9 @@ import {
   tapActs,
   type DropCase,
 } from './helpers';
+
+// Wie das Pasch-Stück beim Laden (src/ui/pasch/index.ts), die Spiellogik trägt helpers.ts schon ein
+registerDrop('pasch', paDrop);
 
 /** Gestartete Partie zu dritt aus Sicht des Gastgebers */
 function viewOf(game: GameKind): View {
@@ -72,8 +78,10 @@ const SOURCES: Readonly<Record<GameKind, readonly DragKey[]>> = {
     { g: 'schnautz', from: 'hand', i: 1 },
     { g: 'schnautz', from: 'mid', i: 2 },
   ],
-  // Pasch kennt kein Ziehen
-  pasch: [],
+  pasch: [0, 1, 2, 3, 4].flatMap((i) => [
+    { g: 'pasch', from: 'tray', i } as const,
+    { g: 'pasch', from: 'bank', i } as const,
+  ]),
 };
 
 /** Jedes Ziel einmal */
@@ -246,5 +254,81 @@ describe('Etiketten am Geist', () => {
   it('Ansagen für den Vorleser', () => {
     expect(DRAG_SR.lift('Herz Sieben', 1)).toBe('Herz Sieben aufgenommen');
     expect(DRAG_SR.lift('Herz Sieben', 2)).toBe('2 Karten aufgenommen');
+  });
+});
+
+describe('Pasch ziehen: Würfel in die Bank und zurück', () => {
+  /** Drei Leute, `me` ist dran und hat `roll` Würfe hinter sich, Würfel 1 und 3 gehalten */
+  function table(roll: number, stich = false): { v: View; me: string; other: string; st: State } {
+    const rng = rngF(3);
+    const st = newState('h', 'Tina');
+    act(st, 'h', { type: 'game', game: 'pasch' }, rng);
+    addPlayer(st, 'a', 'Lena');
+    addPlayer(st, 'b', 'Tom');
+    expect(act(st, 'h', { type: 'start' }, rng)).toBeNull();
+    const me = st.players[st.turn].id;
+    for (let r = 0; r < roll; r++) expect(act(st, me, { type: 'paroll' }, rng)).toBeNull();
+    if (roll) st.pa!.held = [false, true, false, true, false];
+    if (stich) st.pa!.s = { top: [me, 'x'], ids: [me], d: {} };
+    const other = st.players.find((p) => p.id !== me)!.id;
+    return { v: viewFor(st, me), me, other, st };
+  }
+  const tray = (i: number): DragKey => ({ g: 'pasch', from: 'tray', i });
+  const bank = (i: number): DragKey => ({ g: 'pasch', from: 'bank', i });
+
+  it('aus der Mitte in die Bank hält, aus der Bank auf den Tisch gibt frei, Etikett passt', () => {
+    const { v, me } = table(1);
+    expect(dropOf(v, me, tray(0), { z: 'hold' })).toEqual({
+      ok: true,
+      a: { type: 'pahold', i: 0 },
+      say: { k: 'pa.hold' },
+    });
+    expect(dropOf(v, me, bank(3), { z: 'table' })).toEqual({
+      ok: true,
+      a: { type: 'pahold', i: 3 },
+      say: { k: 'pa.free' },
+    });
+    expect(dropsFor(v, me, tray(2))).toEqual([{ z: 'hold' }]);
+    expect(dropsFor(v, me, bank(1))).toEqual([{ z: 'table' }]);
+    expect(dragLabel({ k: 'pa.hold' }, { card: String, name: () => undefined })).toBe('Halten');
+    expect(dragLabel({ k: 'pa.free' }, { card: String, name: () => undefined })).toBe('Zurück auf den Tisch');
+  });
+
+  it('falsche Seite, fremde Ziele und kaputte Indizes gehen nicht', () => {
+    const { v, me } = table(2);
+    expect(dropOf(v, me, tray(0), { z: 'table' })).toEqual({ ok: false, r: { e: 'any.noDrop' } });
+    expect(dropOf(v, me, bank(1), { z: 'hold' })).toEqual({ ok: false, r: { e: 'any.noDrop' } });
+    expect(dropOf(v, me, tray(0), { z: 'pile' })).toEqual({ ok: false, r: { e: 'any.noDrop' } });
+    for (const i of [-1, 5, 1.5]) {
+      expect(canDrag(v, me, tray(i))).toBe(false);
+      expect(dropsFor(v, me, tray(i))).toEqual([]);
+    }
+  });
+
+  it('nicht ziehbar: vor dem ersten Wurf, nach dem dritten, fremder Zug, im Stechen', () => {
+    const before = table(0);
+    expect(canDrag(before.v, before.me, tray(0))).toBe(false);
+    expect(dropOf(before.v, before.me, tray(0), { z: 'hold' })).toEqual({ ok: false, r: { e: 'pa.noRoll' } });
+    const done = table(3);
+    expect(canDrag(done.v, done.me, tray(0))).toBe(false);
+    expect(dropOf(done.v, done.me, bank(1), { z: 'table' })).toEqual({ ok: false, r: { e: 'pa.noRolls' } });
+    const mid = table(1);
+    const ov = viewFor(mid.st, mid.other);
+    expect(canDrag(ov, mid.other, tray(0))).toBe(false);
+    expect(dropOf(ov, mid.other, tray(0), { z: 'hold' })).toEqual({ ok: false, r: { e: 'any.notYourTurn' } });
+    const st = table(1, true);
+    expect(canDrag(st.v, st.me, tray(0))).toBe(false);
+    expect(dropsFor(st.v, st.me, bank(1))).toEqual([]);
+  });
+
+  it('gemeinsame Prüfungen über eine Zufallspartie, Tipp-Weg über den Würfel (padie)', () => {
+    const c = dropStates('pasch', 11, { every: 3, max: 60 }).map(({ st, me }) => ({ st, me, srcs: SOURCES.pasch }));
+    // Es gibt Stände mit gültigem Abwurf, sonst prüfte das nichts
+    expect(c.some(({ st, me }) => SOURCES.pasch.some((s) => dropsFor(viewFor(st, me), me, s).length))).toBe(true);
+    expect(dropSetProblems(c)).toEqual([]);
+    expect(dropHostProblems(c)).toEqual([]);
+    expect(dropSecretProblems(c)).toEqual([]);
+    // pahold geht auch per Tipp: Pasch beantwortet seine Tipps selbst (GameUI.tap), nicht onAction in events.ts
+    expect(readFileSync(new URL('../../src/ui/pasch/input.ts', import.meta.url), 'utf8')).toMatch(/case 'padie':/);
   });
 });

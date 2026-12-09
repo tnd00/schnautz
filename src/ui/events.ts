@@ -965,6 +965,8 @@ function aimAt(pid: string): void {
   if (!v || v.phase === 'lobby' || pid === App.me || !pById(v, App.me)) return;
   if (TOSS.pick === pid) closePick();
   else openPick(pid);
+  // Pasch: dazu der Block dieser Person, wo sonst der eigene steht. Er schließt mit der Wurfleiste (src/ui/pasch/peek.ts)
+  if (v.game === 'pasch' && TOSS.pick === pid) void import('./pasch/peek').then((m) => m.openPeek(pid));
 }
 
 /** Am Handy am Tisch stehen Regeln und Bestenliste schon in der Kopfzeile, dann fallen sie aus dem Menü */

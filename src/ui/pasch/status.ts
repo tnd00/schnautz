@@ -3,12 +3,24 @@
  * kann. Die Hauptzeile geht an den Vorleser, `quick` in die Knopfleiste. Texte in src/content/texts/status-pasch.ts.
  */
 import { PA_FIELDS, PA_ROLLS, PA_SHORT } from '../../game/constants';
+import { paTotal } from '../../game/pasch';
 import type { View } from '../../game/types';
 import { OFFLINE_WAIT, offline, playFor, STATUS, waitWho } from '../../content/texts/status';
-import { PA_STATUS, paOtherRolls, paRollOf, paRound, paStichSub, paStichWon } from '../../content/texts/status-pasch';
+import {
+  PA_STATUS,
+  paOtherRolls,
+  paRollOf,
+  paRound,
+  paStichOf,
+  paStichSoFar,
+  paStichSum,
+  paStichSub,
+  paStichTie,
+  paStichWon,
+} from '../../content/texts/status-pasch';
 import { App } from '../app';
 import { ceremonyOn } from '../ceremony';
-import { esc } from '../dom';
+import { esc, listJoin, num } from '../dom';
 import { nameOf, onlyBotsPlaying, turnId } from '../helpers';
 import { botsOnlyHTML } from '../render/result';
 import { endMain, turnMain, whoHTML, type Status } from '../status';
@@ -39,6 +51,29 @@ export function paStatus(v: View): Status {
   }
   if (v.phase !== 'play') return { main: '', sub: '', tone: 'calm' };
   const cur = turnId(v);
+  if (P.s) {
+    // Stechen: Wer dran ist, würfelt selbst alle fünf, alle anderen sehen die Summen dieser Runde
+    const S = P.s;
+    const done = S.ids.filter((id) => Array.isArray(S.d[id]));
+    const sub = done.length
+      ? paStichSoFar(
+          listJoin(
+            done.map((id) =>
+              paStichSum(
+                whoHTML(v, id),
+                S.d[id].reduce((a, b) => a + num(b), 0),
+              ),
+            ),
+          ),
+        )
+      : paStichTie(paTotal(P.P[S.top[0]] ?? {}, num(P.x[S.top[0]])));
+    const mine = cur === App.me;
+    return {
+      main: mine ? `<em>${PA_STATUS.stichMe}</em>` : paStichOf(whoHTML(v, cur)),
+      sub,
+      tone: mine ? 'turn' : 'calm',
+    };
+  }
   const fields = (v.rules.pa?.short ? PA_SHORT : PA_FIELDS).length;
   let st: Status;
   let quick = '';

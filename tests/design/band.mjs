@@ -75,7 +75,7 @@ const checks = arg('checks', 'swap,pair,big,reason,spy,emoturn,still,under,emo,p
 const LONG = 'Wolfgang-Amadeu0';
 /** Ein Look und ein Thema je Lauf (--look, --theme aus lib.mjs), ohne Angabe der Standard der Seite */
 const LOOK = { look: LOOKS[0], theme: THEMES[0] };
-const OVER = { shithead: 'sh-any', durak: 'dk-any', cabo: 'cb-win', schnautz: 'sz-win' };
+const OVER = { shithead: 'sh-any', durak: 'dk-any', cabo: 'cb-win', schnautz: 'sz-win', pasch: 'pa-win' };
 const ROUND = { cabo: 'cb-round', schnautz: 'sz-round' };
 
 const rows = [];

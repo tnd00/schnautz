@@ -1,22 +1,24 @@
 /*
- * Pasch-Effekte (Hub Stufe 3), bei allen am Tisch: Ein Wurf klappert (erzeugter Klang `dice`, eine Aufnahme folgt),
- * die nicht gehaltenen Würfel rollen kurz und landen auf den neuen Augen, gehaltene bleiben liegen. Halten und
- * Freigeben gleitet zwischen Wurf und Bank. Das Stechen am Partieende zeigt die Würfel je Person nacheinander in der
- * Mitte, danach fällt die Krone. Meldungen nur über emit, die Stufe sagt cueOf (src/ui/levels.ts).
+ * Pasch-Effekte (Hub Stufe 3), bei allen am Tisch: Schüttelt jemand den Becher, klappert es und sein Becher wackelt.
+ * Ein Wurf fliegt als 3D-Würfel vom Platz des Werfers in die Wurfzone, schlägt hörbar auf und rollt auf die neuen
+ * Augen (./throw.ts), gehaltene bleiben liegen. Halten und Freigeben gleitet zwischen Wurf und Bank. Das Stechen am
+ * Partieende zeigt die Würfel je Person nacheinander in der Mitte, danach fällt die Krone. Meldungen nur über emit,
+ * die Stufe sagt cueOf (src/ui/levels.ts).
  */
 import { PA_BONUS, PA_BONUS_AT, PA_UPPER } from '../../game/constants';
 import type { LogEntry, View } from '../../game/types';
 import { PA_FIELD_NAME } from '../../content/texts/common';
-import { haptic } from '../a11y/haptic';
 import { App } from '../app';
 import { shitheadCeremony } from '../ceremony';
 import { $opt, reduceMotion } from '../dom';
 import { emit } from '../feedback';
+import { dragLanded } from '../table/drag';
 import { cueOf, type LevelCtx } from '../levels';
 import { sfx } from '../sound';
 import { paStichMs } from '../ceremony-plan';
+import { flightMs } from './dice3d';
 import { stichTimes } from './logic';
-import { pipsHTML } from './table';
+import { cupWiggle, flyIn, isShaking } from './throw';
 
 type Rects = Map<string, DOMRect>;
 
@@ -48,55 +50,34 @@ export function flipDice(before: Rects, skip: ReadonlySet<string> = new Set()): 
   });
 }
 
-/** Ein Würfel rollt: springt aus einer Richtung herein, die Augen flackern und landen auf dem neuen Wert */
-function tumble(el: HTMLElement, k: number): void {
-  if (reduceMotion()) {
-    el.animate([{ opacity: 0.4 }, { opacity: 1 }], { duration: 180 });
-    return;
-  }
-  const dur = 520 + k * 60;
-  const dir = k % 2 ? 1 : -1;
-  const dx = dir * (14 + k * 6);
-  el.animate(
-    [
-      { transform: `translate(${dx}px, -26px) rotate(${dir * -220}deg) scale(.7)`, opacity: 0.5 },
-      { transform: `translate(${dx * -0.15}px, 4px) rotate(${dir * 14}deg) scale(1.06)`, opacity: 1, offset: 0.65 },
-      { transform: 'none' },
-    ],
-    { duration: dur, easing: 'cubic-bezier(.25,.7,.35,1)' },
-  );
-  const final = el.innerHTML;
-  const t = setInterval(() => {
-    if (!el.isConnected) return clearInterval(t);
-    el.innerHTML = pipsHTML(1 + Math.floor(Math.random() * 6));
-  }, 70);
-  setTimeout(() => {
-    clearInterval(t);
-    if (el.isConnected) el.innerHTML = final;
-  }, dur * 0.6);
+/** Vor dem Zeichnen: Lage der Würfel. Ein gerade abgelegter Würfel startet dort, wo der Finger ihn losließ. */
+export function paSnap(): Rects {
+  const m = diceRects();
+  const l = dragLanded();
+  if (l?.key.g === 'pasch' && l.rects[0]) m.set(String(l.key.i), l.rects[0]);
+  return m;
 }
 
-/** Vor dem Zeichnen: Lage der Würfel */
-export const paSnap = (): Rects => diceRects();
-
-/** Nach dem Zeichnen: Wurf, Gleiten zwischen Wurf und Bank, Stechen */
+/** Nach dem Zeichnen: Wurf, Gleiten zwischen Wurf und Bank, Stechen am Partieende */
 export function paFlights(_prev: View, v: View, snap: unknown, fresh: LogEntry[]): void {
   if (v.game !== 'pasch') return;
   const rolled = fresh.filter((e) => e.k === 'paroll').at(-1);
-  const st = fresh.some((e) => e.k === 'pastich');
-  if (st) stichShow(paStichMs(fresh));
-  else if (rolled?.k === 'paroll') {
-    const kept = new Set((rolled.h ?? []).map(String));
-    let k = 0;
-    document.querySelectorAll<HTMLElement>('#center .ptray .pdie[data-i]').forEach((el) => {
-      if (!kept.has(el.dataset.i ?? '')) tumble(el, k++);
-    });
+  if (v.phase === 'over' && fresh.some((e) => e.k === 'pastich')) stichShow(paStichMs(fresh));
+  else if (rolled?.k === 'paroll' && v.phase === 'play') {
+    const kept = new Set((rolled.s ? [] : (rolled.h ?? [])).map(String));
+    flyIn(v, rolled);
     flipDice(
       snap instanceof Map ? (snap as Rects) : new Map(),
       new Set(['0', '1', '2', '3', '4'].filter((i) => !kept.has(i))),
     );
   } else if (snap instanceof Map) flipDice(snap as Rects);
 }
+
+/** Eine Meldung erst, wenn die Würfel liegen: so lange wie der längste Flug */
+const afterLanding = (e: Extract<LogEntry, { k: 'paroll' }>, f: () => void): void => {
+  if (reduceMotion()) return f();
+  setTimeout(f, flightMs(e.fl?.v ?? 50, 4));
+};
 
 /** Stechen: Zeilen erscheinen nacheinander, jede mit Würfelklang */
 function stichShow(total: number): void {
@@ -136,18 +117,27 @@ export function paEffect(c: LevelCtx, e: LogEntry): void {
   const mine = e.p === App.me;
   switch (e.k) {
     case 'paroll': {
-      sfx('dice', mine ? 1 : 0.6);
-      if (mine) haptic('small');
+      // Aufschlag und Vibration kommen mit dem Flug (./throw.ts), hier nur die Meldung, wenn alles liegt
       const d = e.d;
       if (d.length === 5 && d[0] >= 1 && d.every((x) => x === d[0]))
-        emit(cue, {
-          pid: e.p,
-          text: 'würfelt einen Pasch!',
-          mine: 'würfelst einen Pasch!',
-          icon: '🎲',
-          tone: 'gold',
-          ms: 1800,
-        });
+        afterLanding(e, () =>
+          emit(cue, {
+            pid: e.p,
+            text: 'würfelt einen Pasch!',
+            mine: 'würfelst einen Pasch!',
+            icon: '🎲',
+            tone: 'gold',
+            ms: 1800,
+          }),
+        );
+      return;
+    }
+    case 'pashake': {
+      // Mein eigener Becher klappert schon als Schleife, solange ich ihn halte
+      if (mine && isShaking()) return;
+      const stop = sfx('cup', mine ? 0.9 : 0.5);
+      setTimeout(stop, mine ? 1100 : 800);
+      cupWiggle(e.p);
       return;
     }
     case 'pascore': {

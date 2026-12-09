@@ -43,6 +43,8 @@ const LABEL: Readonly<Record<DropSayCode, (a: Arg) => string>> = {
   'cb.blind': (a) => (a.p ? `🔀 mit ${a.p} tauschen` : '🔀 Blind tauschen'),
   'sz.swap': (a) =>
     a.v != null ? `Tauschen → ${String(a.v).replace('.', ',')}` : a.on ? `Gegen ${a.on} tauschen` : 'Tauschen',
+  'pa.hold': () => 'Halten',
+  'pa.free': () => 'Zurück auf den Tisch',
 };
 
 /** Etikett am Geist zum Code */
@@ -74,7 +76,7 @@ export const DRAG_SR = {
   /** Beim Anheben, `what` ist der Name der Karte */
   lift: (what: string, n: number): string => (n > 1 ? `${n} Karten aufgenommen` : `${what} aufgenommen`),
   /** Abbruch oder ungültiger Abwurf */
-  back: 'Zurück in die Hand',
+  back: 'Zurück an seinen Platz',
   /** Ohne Namen am Element */
   card: 'Karte',
 } as const;

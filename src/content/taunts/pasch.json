@@ -32,13 +32,39 @@
       "Fünf Gleiche bei {name}. Das ist doch nicht normal.",
       "Pasch für {name}! Ab jetzt wird misstrauisch geguckt.",
       "{name} hat Pasch. Jetzt bloß nicht neidisch werden.",
-      "Fünf Gleiche. {name} grinst schon wieder 😤"
+      "Fünf Gleiche. {name} grinst bis zu den Ohren 😤"
     ],
     "paBonusSelf": [
       "Bonus oben geknackt! 35 Punkte einfach so 💪",
       "63 geschafft, Bonus kassiert. Ordentlich gezählt!",
       "Oben alles im Griff. Der Bonus gehört dir.",
       "Bonus! Fleiß zahlt sich eben doch aus."
+    ],
+    "paWinSelf": [
+      "Gewonnen! Die Würfel mögen dich heute einfach mehr 🏆",
+      "Block voll, Krone auf. So geht Würfeln.",
+      "Sieg! Ab jetzt würfelst du nur noch mit Sonnenbrille 😎",
+      "Du hast den Becher im Griff. Die anderen eher nicht.",
+      "Ganz oben im Block steht jetzt dein Name. Sieht gut aus.",
+      "Glück? Können? Egal, die Krone gehört dir.",
+      "Gewonnen. Die anderen zählen noch mal nach.",
+      "Das war Würfeln auf hohem Niveau. Gern geschehen."
+    ],
+    "paWinOther": [
+      "{name} gewinnt. Die Würfel haben sich entschieden 🎲",
+      "Krone für {name}. Du darfst den Becher halten.",
+      "{name} holt den Sieg. Deine Würfel waren wohl müde.",
+      "Heute würfelt {name} besser. Revanche?",
+      "{name} hat den vollsten Block. Glückwunsch, grummel.",
+      "Sieg für {name}. Für dich bleibt der Applaus.",
+      "{name} gewinnt die Partie. Nächstes Mal schüttelst du fester.",
+      "Der Becher gehört {name}. Vorerst 🙃"
+    ],
+    "paWinStays": [
+      "{name} verteidigt die Krone. Langsam wird es unheimlich 👑",
+      "{name} gewinnt schon wieder. Wer prüft eigentlich die Würfel?",
+      "Wieder {name}. Die Krone sitzt inzwischen fest.",
+      "{name} bleibt oben. Irgendwer muss das doch stoppen."
     ]
   },
   "bot": {

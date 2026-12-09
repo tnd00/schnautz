@@ -19,7 +19,7 @@ function table(game: GameKind): State {
 
 describe('statRows', () => {
   it('meldet den Start jeder Partie mit Menschen und KIs, sonst nichts', () => {
-    for (const game of ['schnautz', 'shithead', 'durak', 'cabo'] as const) {
+    for (const game of ['schnautz', 'shithead', 'durak', 'cabo', 'pasch'] as const) {
       const st = table(game);
       const from = st.n;
       expect(act(st, 'h', { type: 'start' }, rngF(1))).toBeNull();

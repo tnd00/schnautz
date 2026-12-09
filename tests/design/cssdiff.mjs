@@ -25,7 +25,7 @@ const ONLY = arg('only', '')
   .filter(Boolean);
 const SELFTEST = process.argv.includes('--selftest');
 
-const GAMES = ['shithead', 'schnautz', 'durak', 'cabo'];
+const GAMES = ['shithead', 'schnautz', 'durak', 'cabo', 'pasch'];
 const CTXS = ['lobby', ...GAMES];
 /** Regeln dieser Datei sind in Runde 2 neu und kein Fehler. */
 const EXPECTED_NEW = new Set(['a11y.css']);

@@ -4,6 +4,7 @@ import { PLAYABLE } from './helpers';
 import { SZ_SHOW, szShowPlan } from '../../src/game/schnautz-show';
 import type { CaboResult, Card, GameKind, LogEntry, SchnautzResult } from '../../src/game/types';
 import { TAUNTS } from '../../src/content/taunts';
+import tauntsPasch from '../../src/content/taunts/pasch.json' with { type: 'json' };
 import {
   CB_RUN_MS,
   decisivePlay,
@@ -76,11 +77,13 @@ describe('Drehbuch je Spiel (planOf)', () => {
     expect(look('cabo')).toEqual(['👑', 'cbend', null, 'jwin_cb', 'Cabo-König']);
     expect(look('schnautz')).toEqual(['👑', 'szend', null, 'jwin_sz', 'Sieger']);
     expect(look('pasch')).toEqual(['👑', 'paend', null, 'jwin_sz', 'Sieger']);
-    // Krönung ohne Limette (gehört Cabo), die Sprüche gibt es
+    // Krönung ohne Limette (gehört Cabo), die Sprüche gibt es (Pasch-Töpfe laden mit dem Stück)
     expect(planOf('pasch')).toMatchObject({ tone: 'gold', palette: 'party' });
     const p = planOf('pasch');
+    const pots: Record<string, readonly string[]> = { ...TAUNTS.screen, ...tauntsPasch.screen };
     if (p.kind !== 'none')
-      for (const k of [p.taunts.self, p.taunts.other]) expect(TAUNTS.screen[k]?.length, k).toBeGreaterThan(3);
+      for (const k of [p.taunts.self, p.taunts.other, p.taunts.stays ?? ''])
+        expect(pots[k]?.length, k).toBeGreaterThan(3);
   });
 
   it('nimmt ab dem zweiten Titel den Wiederholungsspruch, die Töpfe gibt es mit {name} und {n}', () => {

@@ -1,5 +1,5 @@
 /*
- * Offene Tische (2.16): Startseite mit Link, Bogen „Offene Tische“ (leer, 3, 20), Lobby als Gastgeber und Gast am
+ * Offene Tische (2.16): Startseite mit Vorschau und Link, Bogen „Offene Tische“ (leer, 3, 20), Lobby als Gastgeber und Gast am
  * offenen Tisch, Bogen „Melden oder blockieren“ mit 8 Leuten, Bogen „Kurzsprüche“ am Tisch. Misst Scrollen,
  * Überlappen und Abschneiden (measure und verdict aus lib.mjs, dazu die Prüfung der Bögen unten) in vier Größen und
  * drei Looks. Das Verzeichnis ist per page.route ersetzt, es geht nie etwas ins echte Netz.
@@ -50,12 +50,12 @@ const looks =
         { look: 'legacy', theme: 'light', tag: 'legacy' },
       ];
 
-const GAMES_ = ['shithead', 'durak', 'cabo', 'schnautz'];
+const GAMES_ = ['shithead', 'durak', 'cabo', 'schnautz', 'pasch'];
 const LONGHOST = (i) => `Gastgeber-Name${String(i).padStart(2, '0')}`.slice(0, 16);
 const stubRows = (n) =>
   Array.from({ length: n }, (_, i) => ({
     code: `T${String(i).padStart(4, '0')}`,
-    spiel: GAMES_[i % 4],
+    spiel: GAMES_[i % GAMES_.length],
     frei: 1 + (i % 6),
     plaetze: 8,
     laeuft: i % 3 === 2,
@@ -194,7 +194,8 @@ try {
     for (const size of sizes) {
       const st = { size, tag: v.tag };
       const phone = isPhoneSize(size);
-      const ref = { rows: [] };
+      // Die Startseite zeigt seit Startseite C (2.17) die Vorschau offener Tische samt „Alle 3 ansehen“
+      const ref = { rows: stubRows(3) };
       // 1. Startseite und Bogen „Offene Tische“
       const c0 = await context(browser, size, v);
       await stubNet(c0, ref);
@@ -202,13 +203,9 @@ try {
       await p0.goto(START);
       await sleep(600);
       await step(st, 'start', async () => {
-        // Am Handy zeigt die Startseite erst den Knopf zum Spielen, der Link steht im Formular dahinter
-        const play = await p0.locator('.playbtn').isVisible();
-        if (!play) return void (await check(p0, st, 'start', ['#btn-open-list']));
-        await check(p0, st, 'start', []);
-        await p0.click('.playbtn');
-        await sleep(500);
-        await check(p0, st, 'start-form', ['#btn-open-list']);
+        // Die Vorschau lädt als eigenes Stück nach, erst dann steht der Verweis da
+        await poll(() => p0.locator('#btn-open-list').isVisible(), { what: 'Vorschau' });
+        await check(p0, st, 'start', ['#btn-open-list']);
       });
       for (const [n, key] of [
         [0, 'tables0'],
@@ -218,11 +215,8 @@ try {
         await step(st, key, async () => {
           ref.rows = stubRows(n);
           await p0.evaluate(() => (document.querySelector('#modal').innerHTML = ''));
-          // Auf dem Handy liegt der Link hinter dem Startformular, notfalls per Klick im Skript
-          await p0
-            .locator('#btn-open-list')
-            .click({ timeout: 5000 })
-            .catch(() => p0.evaluate(() => document.querySelector('#btn-open-list').click()));
+          // Bei 0 Tischen ist der Verweis auf der Startseite versteckt, der Bogen öffnet deshalb immer per Skript
+          await p0.evaluate(() => document.querySelector('#btn-open-list').click());
           await poll(
             () =>
               p0.evaluate(

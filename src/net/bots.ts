@@ -392,6 +392,16 @@ function botSwapRound(st: State): void {
   });
 }
 
+/** Pasch: So lange klappert der Becher der KI vor dem Wurf (500 bis 900 ms) */
+export const BOT_SHAKE_MS = 500;
+const BOT_SHAKE_SPREAD = 400;
+
+/** Pasch: Wurf der KI ungefähr zur Tischmitte mit mittlerem Schwung, leicht gestreut wie von Hand */
+export const botFling = (): { a: number; v: number } => ({
+  a: Math.round((Math.random() - 0.5) * 30),
+  v: Math.round(55 + Math.random() * 25),
+});
+
 /** Der nächste reguläre Zug einer KI, mit Pause, damit es menschlich wirkt. */
 export function botTick(): void {
   const st = H.st;
@@ -458,8 +468,28 @@ export function botTick(): void {
         botTick();
         return;
       }
+      // Pasch wie am echten Tisch: erst klappert der Becher, kurz danach fliegen die Würfel (auch im Stechen)
+      if (a.type === 'paroll' && !afk && !paced(s)) {
+        act(s, botId, { type: 'pashake' });
+        BOTS.key = key;
+        BOTS.timer = setTimeout(
+          () => {
+            BOTS.timer = null;
+            BOTS.key = null;
+            const s2 = H.st;
+            if (App.role !== 'host' || !s2 || s2 !== s || !s2.players[pIdx(s2, botId)]?.bot) return botTick();
+            const a2 = botDecide(viewFor(s2, botId), undefined, 'normal');
+            if (a2?.type !== 'paroll') return botTick();
+            if (act(s2, botId, { ...a2, fl: botFling() })) fallbackMove(s2, botId);
+            hostCommit();
+          },
+          BOT_SHAKE_MS + Math.random() * BOT_SHAKE_SPREAD,
+        );
+        hostCommit();
+        return;
+      }
       // Für Abwesende zählt das Bereitmelden nicht als eigener Zug, sie bleiben weg
-      const e = act(s, botId, a, undefined, afk);
+      const e = act(s, botId, a.type === 'paroll' ? { ...a, fl: botFling() } : a, undefined, afk);
       if (e) {
         // Sollte nie passieren, aber das Spiel darf nicht hängen
         console.warn('KI-Zug abgelehnt', e, a);

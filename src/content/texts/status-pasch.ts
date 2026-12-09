@@ -10,6 +10,8 @@ export const PA_STATUS = {
   last: 'Keine Würfe mehr.',
   lastSub: 'Trag ein Feld ein. Passt nichts, streichst du eins.',
   stich: 'Stechen!',
+  /** Ich bin im Stechen dran */
+  stichMe: 'Du stichst. Wirf alle fünf.',
   watch: 'Du spielst ab der nächsten Partie mit.',
   overSub: 'Gleich kommt das Ergebnis.',
 } as const;
@@ -29,3 +31,15 @@ export const paStichSub = (names: string): string => `${names} liegen gleichauf,
 
 /** Nach der Enthüllung: „Lena gewinnt das Stechen.“ oder „Du gewinnst das Stechen.“ */
 export const paStichWon = (name: string, me: boolean): string => `${name} ${me ? 'gewinnst' : 'gewinnt'} das Stechen.`;
+
+/** Jemand anderes sticht: „<b>Lena</b> sticht.“ */
+export const paStichOf = (name: string): string => `${name} sticht.`;
+
+/** Stechen, noch hat niemand dieser Runde geworfen: „Gleichstand bei 212 Punkten, die Würfel entscheiden.“ */
+export const paStichTie = (pts: number): string => `Gleichstand bei ${pts} Punkten, die Würfel entscheiden.`;
+
+/** Summe einer Person im Stechen: „Lena mit 18“, `name` schon maskiert */
+export const paStichSum = (name: string, n: number): string => `${name} mit ${n}`;
+
+/** Summen dieser Runde Stechen: „Im Stechen bisher Lena mit 18 und Du mit 21.“, `sums` schon verbunden */
+export const paStichSoFar = (sums: string): string => `Im Stechen bisher ${sums}.`;

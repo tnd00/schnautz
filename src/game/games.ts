@@ -13,6 +13,9 @@ import { logicOf } from './lazy-games';
 /** Kategorie auf der Startseite und in der Lobby */
 export type GameCategory = 'karten' | 'wuerfel';
 
+/** Anzeigename je Kategorie, gleich auf Startseite und in der Lobby */
+export const CATEGORY_NAME: Readonly<Record<GameCategory, string>> = { karten: 'Karten', wuerfel: 'Würfel' };
+
 /** Steckbrief eines Spiels (src/content/games.json): alles, was Startseite, Lobby und Rahmen über ein Spiel wissen. */
 export interface GameInfo {
   name: string;

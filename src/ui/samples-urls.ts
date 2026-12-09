@@ -11,8 +11,10 @@ import chat from '../assets/sfx/chat.mp3';
 import clap from '../assets/sfx/clap.mp3';
 import crick from '../assets/sfx/crick.mp3';
 import crown from '../assets/sfx/crown.mp3';
+import cup from '../assets/sfx/cup.mp3';
 import deal from '../assets/sfx/deal.mp3';
 import deckempty from '../assets/sfx/deckempty.mp3';
+import dice from '../assets/sfx/dice.mp3';
 import done from '../assets/sfx/done.mp3';
 import draw from '../assets/sfx/draw.mp3';
 import egg from '../assets/sfx/egg.mp3';
@@ -33,6 +35,7 @@ import jwin_dk from '../assets/sfx/jwin_dk.mp3';
 import jwin_sh from '../assets/sfx/jwin_sh.mp3';
 import jwin_sz from '../assets/sfx/jwin_sz.mp3';
 import knock from '../assets/sfx/knock.mp3';
+import land from '../assets/sfx/land.mp3';
 import leave from '../assets/sfx/leave.mp3';
 import lift from '../assets/sfx/lift.mp3';
 import msg from '../assets/sfx/msg.mp3';
@@ -75,8 +78,10 @@ export const URLS: Readonly<Record<SampleName, string>> = {
   clap,
   crick,
   crown,
+  cup,
   deal,
   deckempty,
+  dice,
   done,
   draw,
   egg,
@@ -97,6 +102,7 @@ export const URLS: Readonly<Record<SampleName, string>> = {
   jwin_sh,
   jwin_sz,
   knock,
+  land,
   leave,
   lift,
   msg,
@@ -140,8 +146,12 @@ export const GAIN: Readonly<Record<SampleName, number>> = {
   clap: 1.1,
   crick: 0.79,
   crown: 0.8,
+  // Pasch: Würfel klappern im Becher, als Schleife solange der Becher gehalten wird
+  cup: 0.7,
   deal: 1.1,
   deckempty: 0.5,
+  // Pasch: Schütteln und Wurf in einem, für das Stechen am Partieende
+  dice: 0.8,
   done: 0.5,
   draw: 0.45,
   egg: 0.9,
@@ -162,6 +172,8 @@ export const GAIN: Readonly<Record<SampleName, number>> = {
   jwin_sh: 0.59,
   jwin_sz: 0.88,
   knock: 1.1,
+  // Pasch: ein Würfel schlägt auf, je Würfel einmal
+  land: 0.6,
   leave: 0.35,
   lift: 0.25,
   msg: 0.3,

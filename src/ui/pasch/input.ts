@@ -1,7 +1,8 @@
 /*
- * Pasch bedienen (Hub Stufe 3): Würfel antippen hält oder gibt frei (pahold), „Würfeln“ wirft die übrigen (paroll mit
- * den gehaltenen als `keep`), ein Feld antippen trägt ein (pascore), „Block“ klappt den Block nur auf diesem Gerät
- * auf und zu. Was gerade nicht geht, wackelt und nennt den Grund aus paWhyNot, ohne einen Zug als Probe zu schicken.
+ * Pasch bedienen (Hub Stufe 3): Würfel antippen hält oder gibt frei (pahold), ein Tipp, Enter oder Leertaste auf den
+ * Becher wirft die übrigen geradeaus (paroll mit den gehaltenen als `keep`, Gesten am Becher in ./throw.ts), ein Feld
+ * antippen trägt ein (pascore), „Block“ klappt den Block nur auf diesem Gerät auf und zu. Was gerade nicht geht,
+ * wackelt und nennt den Grund aus paWhyNot, ohne einen Zug als Probe zu schicken.
  */
 import type { Action, PaField, View } from '../../game/types';
 import { PA_FIELDS } from '../../game/constants';
@@ -11,8 +12,10 @@ import { noteTap, showReject } from '../feedback';
 import { render } from '../render/index';
 import { barGuard } from '../table/bar';
 import { unlockAudio } from '../sound';
+import { TAP_FLING } from './dice3d';
 import { diceRects, flipDice } from './fx';
-import { heldIdx, isHeld, PA, paWhy } from './table';
+import { isHeld, PA, paWhy } from './table';
+import { cupAte, resetThrow, throwDice } from './throw';
 
 /** Nur neu zeichnen, ohne dass etwas erneut hereinfliegt */
 function redraw(): void {
@@ -47,13 +50,6 @@ function tapDie(v: View, i: number): void {
   doAct(a);
 }
 
-function roll(v: View): void {
-  const P = v.pa;
-  const a: Action = { type: 'paroll', ...(P && P.roll > 0 ? { keep: heldIdx(v) } : {}) };
-  if (explain(v, a, ['#me [data-act="paroll"]'])) return;
-  send(a);
-}
-
 function score(v: View, f: PaField): void {
   const a: Action = { type: 'pascore', f };
   if (explain(v, a, [`#me [data-act="pafield"][data-f="${f}"]`])) return;
@@ -71,7 +67,8 @@ export function paTap(act: string, t: HTMLElement): boolean {
       if (!App.busy) tapDie(v, Number(t.dataset.i));
       return true;
     case 'paroll':
-      if (!App.busy && !barGuard(act)) roll(v);
+      // Ein Klick direkt nach einer Geste am Becher hat schon geworfen
+      if (!cupAte() && !App.busy && !barGuard(act)) throwDice(v, TAP_FLING);
       return true;
     case 'pafield': {
       const f = PA_FIELDS.find((x) => x === t.dataset.f);
@@ -101,4 +98,5 @@ export function paSync(prev: View | null, v: View): void {
 export function paReset(): void {
   PA.open = false;
   PA.pend.clear();
+  resetThrow();
 }
