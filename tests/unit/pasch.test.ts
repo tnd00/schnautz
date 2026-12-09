@@ -238,9 +238,11 @@ function playAll(st: State): number {
     if (st.rules.turnSecs) expect(key).not.toBe('');
     expect(act(st, me, { type: 'pashake' })).toBeNull();
     expect(clockTurn(st).key).toBe(key);
+    const stich = !!pa(st).s;
     expect(act(st, me, { type: 'paroll' })).toBeNull();
     if (key) expect(clockTurn(st).key).not.toBe(key);
-    expect(paLogic.auto(st, me)).toBeNull();
+    // Im Stechen ist der Zug mit dem einen Wurf vorbei
+    if (!stich) expect(paLogic.auto(st, me)).toBeNull();
     if (st.phase === 'play' && key) expect(clockTurn(st).key).not.toBe(key);
   }
   return turns;
