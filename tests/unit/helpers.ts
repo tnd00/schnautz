@@ -218,6 +218,9 @@ export const REJECT_SAMPLES: Readonly<Record<RejectCode, RejectArgs | undefined>
   'host.offline': undefined,
   'host.unknown': undefined,
   'vote.fixed': { g: 'durak' },
+  'heart.self': undefined,
+  'heart.bot': undefined,
+  'heart.unknown': undefined,
   'chat.word': undefined,
 };
 

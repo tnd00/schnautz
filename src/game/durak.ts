@@ -510,7 +510,7 @@ function dkEnd(st: State, durak: string | null, six?: 1 | 2): void {
     const wp = st.players[pIdx(st, st.winner)];
     if (wp) wp.wins = (wp.wins || 0) + 1;
   }
-  countGame(st, 'durak', st.winner);
+  countGame(st, 'durak', st.winner, durak ? [durak] : []);
   st.players.forEach((p) => {
     if (!p.place) return;
     const ps = statsOf(p, 'durak');

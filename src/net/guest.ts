@@ -14,7 +14,7 @@ import { UPD } from '../content/texts/update';
 import { resetSay } from '../ui/a11y/say';
 import { APP_VERSION, cmpVersion } from '../content/version';
 import { genId, PREFIX, peerOptions } from './ids';
-import type { View } from '../game/types';
+import type { Evening, View } from '../game/types';
 import {
   asMessage,
   asReject,
@@ -222,6 +222,8 @@ export const G = {
   proofSent: false,
   /** W27: Letzte Ansicht vom Gastgeber, auch wenn die Oberfläche sie noch zurückhält (Abläufe, Stück lädt) */
   last: null as View | null,
+  /** W33: Der Abend kommt nur in Ansichten der Lobby, für einen Absturz mitten in der Partie merkt der Gast ihn hier */
+  evening: null as Evening | null,
   /**
    * W27: Der ganze Stand für die Übergabe samt fremder Handkarten (handover.ts). Gilt bis zur nächsten Ansicht, bis
    * `moving` einen anderen nennt oder die Suche endet (dropHeir). Solange er da ist, hält dieser Tab die Tab-Sperre
@@ -330,6 +332,7 @@ export function guestStart(
     downSince: 0,
     oldAt: 0,
     last: null,
+    evening: null,
     dirkey: '',
     adopt: false,
     note: false,
@@ -659,6 +662,7 @@ export function guestMsg(raw: unknown): void {
         return;
       }
       G.last = m.s;
+      if (m.s.evening) G.evening = m.s.evening;
       // W27: Nach einer gescheiterten Übergabe spielt der alte Gastgeber weiter, der gelieferte Stand gilt nicht mehr
       dropHeir();
       const win = m.s.sh?.win;

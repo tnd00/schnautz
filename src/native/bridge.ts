@@ -16,6 +16,7 @@ import { ctxOfState, rejectText } from '../content/texts';
 import { frameState, send } from '../core/api';
 import { act } from '../game/actions';
 import { MIN_SEATS } from '../game/constants';
+import { asEvening, eveningRows, myHeart, type EveningOut } from '../game/evening';
 import { GAME_INFO, isGame } from '../game/games';
 import { startPlan } from '../game/seats';
 import { maxSeats, seatLimit } from '../game/state';
@@ -95,7 +96,9 @@ export type BridgeCommand =
   /** W28: Lobby. emote ohne `to` ist ein Emote (EMOTES), mit `to` ein Wurf (TOSS_ITEMS) auf diesen Platz */
   | { t: 'chat'; text: string }
   | { t: 'vote'; game: GameKind | null }
-  | { t: 'emote'; id: string; to?: string };
+  | { t: 'emote'; id: string; to?: string }
+  /** W40: Herz des Abends an eine Zeile von `lobby.evening.rows`, `null` nimmt es zurück */
+  | { t: 'heart'; to: string | null };
 
 export interface BridgeGame {
   id: string;
@@ -130,6 +133,12 @@ export interface BridgeLobby {
   myVote: GameKind | null;
   /** W30: Titel der aktiven Sonderregeln, wie rules.sonder[].title */
   sonder: string[];
+  /**
+   * W33: Bilanz des Abends (src/game/evening.ts). `since` ms beim Gastgeber (0 unbekannt), `games` Partien, eine Zeile
+   * je Person (höchstens 16), `me` die eigene, dazu Tipps und Herzen (W40). `myHeart` ist die Zeile, der das eigene
+   * Herz gehört, fehlt ohne. Die Wertung macht die App
+   */
+  evening: { since: number; games: number; rows: (EveningOut & { me: boolean })[]; myHeart?: string };
 }
 
 export interface BridgeState {
@@ -159,7 +168,20 @@ export interface BridgeState {
   lobby?: BridgeLobby;
 }
 
-type Op = 'host' | 'join' | 'report' | 'act' | 'leave' | 'open' | 'sheet' | 'get' | 'shake' | 'chat' | 'vote' | 'emote';
+type Op =
+  | 'host'
+  | 'join'
+  | 'report'
+  | 'act'
+  | 'leave'
+  | 'open'
+  | 'sheet'
+  | 'get'
+  | 'shake'
+  | 'chat'
+  | 'vote'
+  | 'emote'
+  | 'heart';
 type Msg =
   | { e: 'ready' | 'state'; state: BridgeState }
   | { e: 'busy'; op: Op }
@@ -227,6 +249,20 @@ function lobbyOf(v: View, me: string, host: boolean): BridgeLobby {
       .filter((x) => x.count > 0),
     myVote: v.votes?.[me] ?? null,
     sonder: deviationNotes(v.rules, v.game).map((n) => n.title),
+    evening: eveningOf(v, me),
+  };
+}
+
+/** W33: Die Ansicht kommt vom Gastgeber, ungeprüft wie alles aus dem Netz */
+function eveningOf(v: View, me: string): BridgeLobby['evening'] {
+  const ev = asEvening(v.evening);
+  const rows = eveningRows(ev, v.players).map(({ id, name, bot, ...r }) => ({ id, name, bot, me: id === me, ...r }));
+  const heart = myHeart(ev, v.players, me);
+  return {
+    since: ev?.since ?? 0,
+    games: ev?.games ?? 0,
+    rows,
+    ...(heart && rows.some((r) => r.id === heart) ? { myHeart: heart } : {}),
   };
 }
 
@@ -388,6 +424,8 @@ export function asCommand(x: unknown): BridgeCommand | null {
       return o.game === null || isGame(o.game) ? { t: 'vote', game: o.game } : null;
     case 'emote':
       return str('id') ? { t: 'emote', id: o.id as string, ...(str('to') ? { to: o.to as string } : {}) } : null;
+    case 'heart':
+      return o.to === null || str('to') ? { t: 'heart', to: o.to as string | null } : null;
     default:
       return null;
   }
@@ -723,6 +761,8 @@ export const frame = {
         return move('vote', { type: 'vote', game: c.game });
       case 'emote':
         return move('emote', c.to ? ({ type: 'toss', item: c.id, to: c.to } as Action) : { type: 'emote', e: c.id });
+      case 'heart':
+        return move('heart', { type: 'heart', to: c.to });
     }
   },
   state: bridgeState,

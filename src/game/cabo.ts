@@ -719,7 +719,9 @@ function cbEnd(st: State, r: CaboResult): void {
     const wp = st.players[pIdx(st, winner)];
     if (wp) wp.wins = (wp.wins || 0) + 1;
   }
-  countGame(st, 'cabo', winner);
+  // W33: Letzte nach Platz (Gesamtpunkte, dann letzte Runde), Gleiche alle. Teilen sich alle Platz 1, ist keiner Letzter
+  const worst = Math.max(...ids.map((id) => st.players[pIdx(st, id)]?.place ?? 0));
+  countGame(st, 'cabo', winner, worst > 1 ? ids.filter((id) => st.players[pIdx(st, id)]?.place === worst) : []);
   st.players.forEach((p) => {
     if (!p.place) return;
     const ps = statsOf(p, 'cabo');

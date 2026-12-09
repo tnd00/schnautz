@@ -22,6 +22,7 @@ import { GAME_SINCE, isGame, unreachable } from './games';
 import { dkAct, dkAuto, dkWaiting } from './durak';
 import { CB_CLOCK, cbAct, cbAuto, cbBegin, cbWaiting } from './cabo';
 import { betPart } from './bets';
+import { setHeart } from './evening';
 import { noteHere } from './clock';
 import { phaseReject, rj } from './reject';
 import { openGuard } from './open-guard';
@@ -195,6 +196,8 @@ export function act(st: State, pid: string, a: Action, rng?: Rng, auto = false):
       return isHost ? handHost(st, pid, String(a.id || '')) : HOST_ONLY;
     case 'vote':
       return vote(st, me, a.game);
+    case 'heart':
+      return setHeart(st, me, a.to);
     case 'tolobby':
       if (!isHost) return HOST_ONLY;
       logAbort(st, pid);

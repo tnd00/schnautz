@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { act } from '../../src/game/actions';
 import { LOG_LIMIT } from '../../src/game/constants';
 import { addLog, addPlayer, newState } from '../../src/game/state';
-import type { GameKind, State } from '../../src/game/types';
+import type { EveningCount, GameKind, State } from '../../src/game/types';
+import { EVENING_ROWS } from '../../src/game/evening';
+import { GAMES } from '../../src/game/games';
 import { dropLog, fitView, VIEW_MAX_BYTES, viewFor } from '../../src/game/view';
 import { ffwdInLog } from '../../src/net/pace';
 import { botDecide } from '../../src/bots/index';
@@ -16,7 +18,7 @@ const PEER_LIMIT = 16_300;
 registerLogic('pasch', paLogic);
 const bytes = (x: unknown): number => new TextEncoder().encode(JSON.stringify(x)).byteLength;
 
-/** Voller Tisch mit 16 Zeichen langen Namen voller Umlaute */
+/** Voller Tisch mit 16 Zeichen langen Namen voller Umlaute und vollem Abend */
 function fullTable(game: GameKind, n: number): State {
   const rng = rngF(7);
   const st = newState('h', 'Hostmensch Langer');
@@ -24,7 +26,25 @@ function fullTable(game: GameKind, n: number): State {
   act(st, 'h', { type: 'rules', rules: { seats: n } }, rng);
   for (let i = 1; i < n; i++)
     expect(addPlayer(st, 'g-' + String(i).padStart(10, 'x'), `Spielerin Nr ${i} äöü`.slice(0, 16))).toBeNull();
+  fullEvening(st);
   return st;
+}
+
+/**
+ * W33 und W40: Der Abend mit 16 Zeilen, alle unter abgelösten IDs (`~10`) mit 16 Zeichen voller Umlaute, jedes Spiel
+ * mit dreistelligen Zahlen und Tipps, dazu ein Herz je Platz.
+ */
+function fullEvening(st: State): void {
+  const ev = st.evening!;
+  ev.since = Date.now();
+  ev.games = 999;
+  const c: EveningCount = [999, 999, 999, 999, 999, 999];
+  ev.rows = Array.from({ length: EVENING_ROWS }, (_, i) => ({
+    id: `g-${String(i).padStart(10, 'x')}~10`,
+    name: `Gegangene ${i} äöüß`.slice(0, 16),
+    g: Object.fromEntries(GAMES.map((g) => [g, [...c]])),
+  }));
+  ev.hearts = Object.fromEntries(st.players.map((p, i) => [p.id, ev.rows[i].id]));
 }
 
 /** Spielt zwei Partien und chattet dabei ständig mit der längsten erlaubten Emoji-Nachricht. Prüft jede Ansicht. */
@@ -67,6 +87,18 @@ function stress(game: GameKind, n: number): { raw: number; sent: number; rest: n
 }
 
 describe('Nachrichtengröße', () => {
+  it('der volle Abend kommt nur in der Lobby mit und lässt dort Platz für den Verlauf', () => {
+    for (const game of ['schnautz', 'shithead', 'durak', 'cabo'] as const) {
+      const st = fullTable(game, 8);
+      const v = viewFor(st, 'h');
+      expect(v.evening?.rows).toHaveLength(EVENING_ROWS);
+      expect(Object.keys(v.evening?.hearts ?? {})).toHaveLength(8);
+      expect(bytes({ ...v, log: [] })).toBeLessThan(6000);
+      act(st, 'h', { type: 'start' }, rngF(1));
+      expect(viewFor(st, 'h').evening).toBeUndefined();
+    }
+  });
+
   it('lässt kleine Ansichten unverändert', () => {
     const st = fullTable('shithead', 3);
     const v = viewFor(st, 'h');

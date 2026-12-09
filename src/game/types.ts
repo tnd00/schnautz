@@ -152,7 +152,44 @@ export interface Player {
    * wird Gastgeber, wenn der alte geht (`successorOf`). Fehlt nur in alten Ständen, `migrate` trägt es nach
    */
   since?: number;
+  /**
+   * W31: Bis zu diesem Zeitpunkt (ms beim Gastgeber) kommt der Platz nach einem Gastgeberwechsel gerade zurück. Er
+   * gilt beim Start und beim Weg in die Lobby noch als da, statt den Platz zu räumen. Fehlt sonst
+   */
+  rejoin?: number;
   stats?: Partial<Record<GameKind, PlayerStats>>;
+}
+
+/**
+ * W33: Partien, Siege und letzte Plätze einer Person in einem Spiel an diesem Abend, dazu Tipps, Treffer und
+ * Tipp-Punkte (Shithead und Durak), die erst mit dem ersten Tipp dazukommen
+ */
+export type EveningCount = [
+  games: number,
+  wins: number,
+  last: number,
+  bets?: number,
+  betHits?: number,
+  betPts?: number,
+];
+
+/** W33: eine Person am Abend. `id` ist ihr Platz, solange sie ihn hat, danach `<Platz>~<n>` (src/game/evening.ts) */
+export interface EveningRow {
+  id: string;
+  name: string;
+  /** Eine KI. Wer mitten in der Partie geht, behält seine Menschen-Zeile, die KI auf dem Platz bekommt eine eigene */
+  bot?: true;
+  g: Partial<Record<GameKind, EveningCount>>;
+}
+
+/** W33: Bilanz des Abends, solange der Tisch lebt (Gastgeberwechsel, Spielwechsel, Gehen und Übernehmen) */
+export interface Evening {
+  /** ms beim Gastgeber, als der Tisch aufging, 0 wenn unbekannt */
+  since: number;
+  games: number;
+  rows: EveningRow[];
+  /** W40: Herzen, Platz-ID des Menschen, der es vergibt, auf die Zeilen-ID. Zählt nur, solange er als Mensch sitzt */
+  hearts?: Record<string, string>;
 }
 
 export type HandKind = 'none' | 'feuer' | 'drei' | 'schnautz' | 'normal';
@@ -653,6 +690,8 @@ export interface State {
   seq?: number;
   /** W28: Stimmen in der Lobby je Platz-ID, welches Spiel als Nächstes. Fehlt ohne Stimmen, leert sich beim Start */
   votes?: Record<string, GameKind>;
+  /** W33: Bilanz des Abends (src/game/evening.ts), fehlt nur in alten Ständen */
+  evening?: Evening;
 }
 
 /** Shithead-Spieler aus Sicht eines Mitspielers: fremde Hand und verdeckte Karten nur als Anzahl. */
@@ -714,6 +753,8 @@ export type Action =
   | { type: 'host'; id: string }
   /** W28: Stimme für das nächste Spiel in der Lobby, `null` nimmt sie zurück. Wählen tut weiter der Gastgeber */
   | { type: 'vote'; game: GameKind | null }
+  /** W40: Herz des Abends an eine Zeile des Abends (Mensch, nicht man selbst), `null` nimmt es zurück */
+  | { type: 'heart'; to: string | null }
   | { type: 'tolobby' }
   /** Nach der Partie: Revanche fordern, zählt auch als bereit */
   | { type: 'rematch'; bot?: boolean }

@@ -1,7 +1,7 @@
 /*
  * W27 Gastgeber-Wechsel mit drei Fenstern: Verlassen in der Lobby, von Hand weitergeben mitten in der Partie (die
  * Partie läuft weiter, die Hände bleiben gleich) und Absturz des Gastgebers, der nach der verkürzten Frist
- * (?hostlost=) beim Nachfolger in der Lobby endet.
+ * (?hostlost=) beim Nachfolger in der Lobby endet. W31: Wer nach einer Übergabe sofort startet, räumt niemandem den Platz.
  */
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import type { State } from '../../src/game/types';
@@ -128,6 +128,49 @@ test('Von Hand weitergeben mitten in der Partie: es geht ohne Unterbrechung weit
     await expect
       .poll(async () => (await view(p))?.log.some((e) => e.k === 'chat' && e.text === 'Weiter gehts'))
       .toBe(true);
+  expect(errors.list).toEqual([]);
+});
+
+test('W31 Von Hand weitergeben, der Neue startet sofort: alle behalten ihren Platz und ihre Kennung', async ({
+  browser,
+}) => {
+  const { errors, host, mia, tom } = await three(browser);
+  const ids = (await hostState(host))!.players.map((p) => p.id);
+  const [lena, miaId, tomId] = await Promise.all([myId(host), myId(mia), myId(tom)]);
+  await host.evaluate((id) => {
+    const s = window.__schnautz!;
+    const e = s.act(s.H.st!, s.App.me, { type: 'host', id });
+    if (e) throw new Error(JSON.stringify(e));
+    s.hostCommit();
+  }, tomId);
+  // Tom startet, sobald der Tisch bei ihm offen ist, bevor die anderen sich neu gemeldet haben
+  await tom.waitForFunction(() => window.__schnautz?.App.role === 'host' && window.__schnautz.H.live);
+  const away = await tom.evaluate(() => {
+    const s = window.__schnautz!;
+    const st = s.H.st!;
+    const off = st.players.filter((p) => !p.bot && !p.online).length;
+    const e = s.act(st, s.App.me, { type: 'start' });
+    if (e) throw new Error(JSON.stringify(e));
+    s.hostCommit();
+    return off;
+  });
+  expect(away).toBeGreaterThan(0);
+  // Alle sitzen mit derselben Kennung auf ihrem Platz, niemand kam über einen KI-Platz zurück
+  await expect.poll(() => online(tom), { timeout: 30_000 }).toBe(3);
+  const st = (await hostState(tom))!;
+  expect(st.phase).not.toBe('lobby');
+  expect(st.players.map((p) => p.id)).toEqual(ids);
+  expect(st.players.some((p) => p.bot)).toBe(false);
+  expect(await myId(host)).toBe(lena);
+  expect(await myId(mia)).toBe(miaId);
+  // Und Tom kann den Tisch gleich an Lena zurückgeben (vorher: host.unknown)
+  await tom.evaluate((id) => {
+    const s = window.__schnautz!;
+    const e = s.act(s.H.st!, s.App.me, { type: 'host', id });
+    if (e) throw new Error(JSON.stringify(e));
+    s.hostCommit();
+  }, lena);
+  await expect.poll(() => role(host), { timeout: 30_000 }).toBe('host');
   expect(errors.list).toEqual([]);
 });
 

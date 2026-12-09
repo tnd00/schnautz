@@ -5,6 +5,7 @@ import type { GameKind, LogEntry, LogInput, Player, PlayerStats, Rng, Rules, ShR
 import { isGame, setReign } from './games';
 import { rj, type Reject } from './reject';
 import { dropLog } from './view';
+import { asEvening, countEvening, joinEvening, newEvening } from './evening';
 
 export function mkPlayer(id: string, name: string, lives = 3, bot = false): Player {
   const p: Player = { id, name, lives: lives || 3, out: false, ready: false, online: true, wins: 0 };
@@ -43,6 +44,7 @@ export function newState(hostId: string, hostName: string): State {
     log: [],
     n: 0,
     games: 0,
+    evening: newEvening(),
   };
   stampSeat(st, st.players[0]);
   return st;
@@ -54,21 +56,28 @@ export function statsOf(p: Player, game: GameKind): PlayerStats {
   return (p.stats[game] ??= { games: 0, wins: 0 });
 }
 
-/** Partie zu Ende: Alle Plätze bekommen sie gezählt (wer ging, spielt als KI unter seinem Namen weiter). */
-export function countGame(st: State, game: GameKind, winner: string | null): void {
+/**
+ * Partie zu Ende: Alle Plätze bekommen sie gezählt (wer ging, spielt als KI unter seinem Namen weiter). `last` sind
+ * die Letzten nach Spielregel, nur für den Abend (W33).
+ */
+export function countGame(st: State, game: GameKind, winner: string | null, last: readonly string[] = []): void {
   st.players.forEach((p) => {
     const s = statsOf(p, game);
     s.games++;
     if (p.id === winner) s.wins++;
   });
+  countEvening(st, game, winner, last);
 }
+
+/** Sitzt mit: der Gastgeber, wer online ist und wer nach einem Gastgeberwechsel gerade zurückkommt (W31) */
+export const seated = (st: { host: string }, p: Player): boolean => p.id === st.host || p.online || !!p.rejoin;
 
 /**
  * Wer bei einem Start sitzen bleibt: In der Lobby räumt offline Sitzende ihren Platz, nach dem Partieende und bei
  * „Neue Partie“ (`keepOffline`) bleiben alle, wer kurz weg ist, kommt so an den eigenen Platz zurück.
  */
 export const startSeats = (st: State, keepOffline = false): Player[] =>
-  st.players.filter((p) => p.id === st.host || p.online || keepOffline || st.phase !== 'lobby');
+  st.players.filter((p) => seated(st, p) || keepOffline || st.phase !== 'lobby');
 
 export function pIdx(st: { players: Player[] }, id: string | null | undefined): number {
   return st.players.findIndex((p) => p.id === id);
@@ -144,6 +153,8 @@ export function addPlayer(st: State, id: string, name: string): Reject | null {
   const p = mkPlayer(id, name, st.rules.lives);
   stampSeat(st, p);
   st.players.push(p);
+  // W33: Wer heute schon da war, zählt in seiner Zeile weiter
+  joinEvening(st, p);
   addLog(st, { k: 'join', p: id, name });
   return null;
 }
@@ -284,4 +295,11 @@ export function migrate(st: State): void {
   const d = st.rematchDuel;
   if (d && (typeof d.by !== 'string' || typeof d.vs !== 'string' || typeof d.game !== 'number')) st.rematchDuel = null;
   if (st.sh && st.sh.bets && typeof st.sh.bets !== 'object') delete st.sh.bets;
+  // W33: Der Abend kommt aus dem Speicher oder vom alten Gastgeber, krumm heißt weg (der Gastgeber legt neu an)
+  const ev = asEvening(st.evening);
+  if (ev) st.evening = ev;
+  else delete st.evening;
+  st.players.forEach((p) => {
+    if (p.rejoin !== undefined && !Number.isFinite(p.rejoin)) delete p.rejoin;
+  });
 }

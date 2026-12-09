@@ -1,8 +1,9 @@
 /* Spielübergreifender Ablauf: bereit melden, neue Partie, Spieler verlässt den Tisch, zurück zur Lobby. */
 import { startGame, startRound } from './schnautz';
-import { setHost, syncSeats } from './seats';
+import { awaitReturn, setHost, syncSeats } from './seats';
+import { detachEvening } from './evening';
 import { shBegin, shStart } from './shithead';
-import { addLog, migrate, newState, pIdx, removePlayer, sanitizeRules } from './state';
+import { addLog, migrate, newState, pIdx, removePlayer, sanitizeRules, seated } from './state';
 import type { ActResult, Rng, State, View } from './types';
 import { isGame, unreachable } from './games';
 import { dkStart } from './durak';
@@ -103,6 +104,8 @@ export function toBot(st: State, pid: string, rng?: Rng): void {
   if (!p || p.bot || pid === st.host) return;
   p.bot = true;
   p.left = true;
+  // W33: Die Zeile der Person bleibt stehen, wie sie ist, die KI auf dem Platz zählt in einer eigenen
+  detachEvening(st, pid, p.name);
   // dh bleibt (2.16): Wer geht, bleibt blockiert und meldbar, und nur dasselbe Gerät holt den Platz an offenen Tischen zurück
   p.online = true;
   delete p.offSince;
@@ -113,7 +116,7 @@ export function toBot(st: State, pid: string, rng?: Rng): void {
 
 export function toLobby(st: State, keepOffline = false): void {
   st.phase = 'lobby';
-  if (!keepOffline) st.players = st.players.filter((p) => p.online || p.id === st.host);
+  if (!keepOffline) st.players = st.players.filter((p) => seated(st, p));
   st.players.forEach((p) => {
     p.lives = st.rules.lives;
     p.out = false;
@@ -151,9 +154,10 @@ export function toLobby(st: State, keepOffline = false): void {
  * W27: Der Gastgeber ist abgestürzt, `me` übernimmt und baut aus seiner letzten Ansicht einen Lobby-Stand. Plätze und
  * ihre IDs, Namen, KIs, Bilanz, Krone, Regeln und Spiel bleiben, die Partie ist weg (die Ansicht kannte fremde Karten
  * nicht). Alle Menschen außer `me` sitzen offline, bis sie sich neu melden, auch der alte Gastgeber auf seinem Platz.
+ * Wer in der Ansicht online war, behält den Platz bis `until` (W31, `awaitReturn`, Zeit `now` beim neuen Gastgeber).
  */
-export function lobbyFromView(v: View, me: string): State {
-  const players = structuredClone(v.players).map((p) => ({ ...p, online: !!p.bot || p.id === me, ready: false }));
+export function lobbyFromView(v: View, me: string, now = 0, until = now): State {
+  const players = structuredClone(v.players).map((p) => ({ ...p, ready: false }));
   players.forEach((p) => delete p.offSince);
   const st: State = {
     ...newState(me, ''),
@@ -167,8 +171,12 @@ export function lobbyFromView(v: View, me: string): State {
     reigns: structuredClone(v.reigns),
     loser: v.loser ?? null,
     seq: v.seq,
+    // W33: Der Abend bleibt, migrate prüft ihn
+    evening: structuredClone(v.evening),
   };
   migrate(st);
+  awaitReturn(st, me, now, until);
+  st.players.forEach((p) => (p.online = !!p.bot || p.id === me));
   toLobby(st, true);
   setHost(st, me, 'lost');
   return st;

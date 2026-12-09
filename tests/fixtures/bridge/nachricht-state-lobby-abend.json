@@ -1,0 +1,279 @@
+{
+  "e": "state",
+  "state": {
+    "screen": "lobby",
+    "role": "guest",
+    "code": "ABCDE",
+    "net": "online",
+    "name": "Mia",
+    "version": "2.17.0",
+    "game": "durak",
+    "phase": "lobby",
+    "seats": 4,
+    "open": false,
+    "fixedGame": false,
+    "device": "",
+    "blocked": [],
+    "lastGame": "shithead",
+    "prefs": {
+      "look": "sticker",
+      "sound": true,
+      "haptic": true,
+      "soundboard": true,
+      "auto": true,
+      "deck": "vinyl",
+      "volume": 100,
+      "turnTone": "away",
+      "music": true,
+      "musicVol": 50,
+      "musicTable": true,
+      "tableVol": 60,
+      "calm": "auto",
+      "drag": true,
+      "dragSame": true,
+      "hitZones": false,
+      "zoom": false,
+      "shake": true,
+      "dev": false
+    },
+    "games": [
+      {
+        "id": "schnautz",
+        "name": "Schnautz",
+        "aka": "Auch Schwimmen oder 31",
+        "tag": "31 jagen, nicht absaufen",
+        "mark": "🌊",
+        "category": "karten",
+        "color": "#ff9a3c",
+        "min": 2,
+        "max": 8
+      },
+      {
+        "id": "shithead",
+        "name": "Shithead",
+        "aka": "Auch Palace oder Karma",
+        "tag": "Letzter wird Shithead",
+        "mark": "💩",
+        "category": "karten",
+        "color": "#ff7eb6",
+        "min": 2,
+        "max": 8
+      },
+      {
+        "id": "durak",
+        "name": "Durak",
+        "aka": "Russisch für Narr",
+        "tag": "Abwehren oder Narr sein",
+        "mark": "🤡",
+        "category": "karten",
+        "color": "#5ee6c2",
+        "min": 2,
+        "max": 8
+      },
+      {
+        "id": "cabo",
+        "name": "Spicker",
+        "aka": "Wie Cabo",
+        "tag": "Merken, bluffen, Spick rufen",
+        "mark": "👑",
+        "category": "karten",
+        "color": "#c8f25c",
+        "min": 2,
+        "max": 8
+      },
+      {
+        "id": "pasch",
+        "name": "Pasch",
+        "aka": "Wie Kniffel oder Yahtzee",
+        "tag": "Fünf Würfel, drei Würfe, null Gnade",
+        "mark": "🎲",
+        "category": "wuerfel",
+        "color": "#80c4ff",
+        "min": 2,
+        "max": 8
+      }
+    ],
+    "lobby": {
+      "seats": [
+        {
+          "id": "h",
+          "name": "Tina",
+          "bot": false,
+          "host": true,
+          "me": false,
+          "online": true,
+          "ready": false
+        },
+        {
+          "id": "g",
+          "name": "Ben",
+          "bot": false,
+          "host": false,
+          "me": false,
+          "online": true,
+          "ready": false
+        },
+        {
+          "id": "b-00000000002a",
+          "name": "Mia",
+          "bot": false,
+          "host": false,
+          "me": true,
+          "online": true,
+          "ready": false
+        },
+        {
+          "id": "b-00000000002b",
+          "name": "Uschi",
+          "bot": true,
+          "host": false,
+          "me": false,
+          "online": true,
+          "ready": false
+        }
+      ],
+      "limit": 4,
+      "min": 2,
+      "max": 8,
+      "canStart": false,
+      "startWhy": "any.hostOnly",
+      "fill": true,
+      "countdown": 0,
+      "chat": [],
+      "votes": [],
+      "myVote": null,
+      "sonder": [],
+      "evening": {
+        "since": 1765289000000,
+        "games": 3,
+        "rows": [
+          {
+            "id": "h",
+            "name": "Tina",
+            "bot": false,
+            "me": false,
+            "played": 3,
+            "wins": 1,
+            "last": 1,
+            "bets": 1,
+            "betHits": 1,
+            "betPts": 2,
+            "hearts": 0,
+            "perGame": {
+              "shithead": {
+                "games": 2,
+                "wins": 0,
+                "last": 1,
+                "bets": 1,
+                "betHits": 1,
+                "betPts": 2
+              },
+              "durak": {
+                "games": 1,
+                "wins": 1,
+                "last": 0,
+                "bets": 0,
+                "betHits": 0,
+                "betPts": 0
+              }
+            }
+          },
+          {
+            "id": "g",
+            "name": "Ben",
+            "bot": false,
+            "me": false,
+            "played": 3,
+            "wins": 1,
+            "last": 1,
+            "bets": 1,
+            "betHits": 1,
+            "betPts": 1,
+            "hearts": 1,
+            "perGame": {
+              "shithead": {
+                "games": 2,
+                "wins": 1,
+                "last": 0,
+                "bets": 1,
+                "betHits": 1,
+                "betPts": 1
+              },
+              "durak": {
+                "games": 1,
+                "wins": 0,
+                "last": 1,
+                "bets": 0,
+                "betHits": 0,
+                "betPts": 0
+              }
+            }
+          },
+          {
+            "id": "b-00000000002a",
+            "name": "Mia",
+            "bot": false,
+            "me": true,
+            "played": 3,
+            "wins": 1,
+            "last": 0,
+            "bets": 2,
+            "betHits": 1,
+            "betPts": 1,
+            "hearts": 2,
+            "perGame": {
+              "shithead": {
+                "games": 2,
+                "wins": 1,
+                "last": 0,
+                "bets": 1,
+                "betHits": 0,
+                "betPts": 0
+              },
+              "durak": {
+                "games": 1,
+                "wins": 0,
+                "last": 0,
+                "bets": 1,
+                "betHits": 1,
+                "betPts": 1
+              }
+            }
+          },
+          {
+            "id": "b-00000000002b",
+            "name": "Uschi",
+            "bot": true,
+            "me": false,
+            "played": 3,
+            "wins": 0,
+            "last": 1,
+            "bets": 0,
+            "betHits": 0,
+            "betPts": 0,
+            "hearts": 0,
+            "perGame": {
+              "shithead": {
+                "games": 2,
+                "wins": 0,
+                "last": 1,
+                "bets": 0,
+                "betHits": 0,
+                "betPts": 0
+              },
+              "durak": {
+                "games": 1,
+                "wins": 0,
+                "last": 0,
+                "bets": 0,
+                "betHits": 0,
+                "betPts": 0
+              }
+            }
+          }
+        ],
+        "myHeart": "g"
+      }
+    }
+  }
+}

@@ -1,12 +1,13 @@
 /*
  * Tipps bei Shithead und Durak: Wer fertig ist, tippt einmal pro Partie, wer verliert. Früh lohnt sich, die Punkte
- * schreibt der Host beim Tippen fest. Alles ist öffentlich. Nur Imports aus state.ts und games.ts, sonst entsteht
+ * schreibt der Host beim Tippen fest. Alles ist öffentlich. Nur Imports aus state.ts, games.ts und evening.ts, sonst entsteht
  * ein Kreis. Die Namen mit sh stammen aus der Zeit, als es Tipps nur bei Shithead gab.
  */
 import { MAX_SEATS } from './constants';
 import { unreachable } from './games';
 import { addLog, pIdx, statsOf } from './state';
 import { rj } from './reject';
+import { countEveningBet } from './evening';
 import type { ActResult, GameKind, Player, ShBet, ShBetResult, State, Table } from './types';
 
 /** Der Teil des Spielzustands mit Fertigen, Plätzen und Tipps. Spiele ohne Verlierer am Ende haben keinen. */
@@ -116,6 +117,7 @@ export function shSettleBets(st: State, loser: string | null): ShBetResult[] {
         ps.betHits = (ps.betHits ?? 0) + 1;
         ps.betPts = (ps.betPts ?? 0) + q;
       }
+      countEveningBet(st, pid, ok, q);
       out.push({ p: pid, on: b.on, q, ok });
     });
   return out;

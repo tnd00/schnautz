@@ -11,7 +11,18 @@ import { clockFor, hostClock, noteMemo, resetClock } from './clock';
 import { act, soundOk } from '../game/actions';
 import { EMOTE_HOST_WINDOW_MS, REMATCH_ANN_MS, SH_WIN_MS, TOSS_HOST_WINDOW_MS } from '../game/constants';
 import { checkReady, quitPlayer } from '../game/flow';
-import { banKey, helloSeat, reclaimSeat, seatGuest, setHost, successorOf, syncSeats, takeSeat } from '../game/seats';
+import {
+  awaitReturn,
+  banKey,
+  helloSeat,
+  reclaimSeat,
+  seatGuest,
+  setHost,
+  successorOf,
+  syncSeats,
+  takeSeat,
+} from '../game/seats';
+import { newEvening } from '../game/evening';
 import { cosmeticOnly, migrate, newState, pIdx, removePlayer } from '../game/state';
 import type { Action, GameKind, LogEntry, State, View } from '../game/types';
 import { fitView, viewFor } from '../game/view';
@@ -64,6 +75,8 @@ const HEARTBEAT_MS = 5000;
 const GUEST_TIMEOUT_MS = 16000;
 const LOBBY_DROP_MS = 75000;
 const RESUME_WINDOW_MS = 8000;
+/** W31: So lange gilt nach einem Gastgeberwechsel als da, wer vorher online war (Suche des Gasts, RETRY_MS in guest.ts) */
+export const REJOIN_MS = 20_000;
 
 /** Was der Gastgeber pro Verbindung wissen muss. */
 interface ConnInfo {
@@ -168,6 +181,8 @@ export function hostNew(name: string): void {
   App.me = genId('h');
   App.code = genCode();
   H.st = newState(App.me, name);
+  // W33: Der Abend beginnt mit dem Aufmachen
+  H.st.evening = newEvening(Date.now());
   // Neue Tische füllen freie Plätze beim Start mit KI. Die Spiellogik selbst bleibt bei fill: false (Tests, Sim)
   H.st.rules.fill = true;
   resetHost();
@@ -220,11 +235,13 @@ export function hostResume(saved: SavedHost, keep = false): void {
   Object.entries(saved.keys ?? {}).forEach(([k, v]) => {
     H.keys[k] = String(v);
   });
-  st.players.forEach((p) => {
-    if (p.id !== App.me && !p.bot) p.online = false;
-  });
+  // W31: Wer online war, meldet sich gleich neu an und behält bis dahin den Platz, auch bei einem schnellen Start
+  const now = Date.now();
+  awaitReturn(st, App.me, now, now + REJOIN_MS);
   if (!keep) resetTableUI();
   migrate(st);
+  // Alte Stände kennen keinen Abend: er beginnt jetzt
+  st.evening ??= newEvening(now);
   // Offener Tisch: Wächter laden, bevor die Gäste zurückkommen (hostMsg wartet sonst auf ihn)
   if (st.rules.open) void loadGuard();
   // Gespeichert, gezeichnet und gezogen wird erst, wenn der Tischcode wirklich diesem Tab gehört (open in hostOpen)
@@ -493,6 +510,7 @@ function hostHello(conn: DataConnection, st: State, m: Extract<GuestMessage, { t
   ci.pid = pid;
   p.online = true;
   delete p.offSince;
+  delete p.rejoin;
   hostSend(conn, { t: 'welcome', pid, v: APP_VERSION });
   ci.v = v;
   dlog('net', `${name} kommt an den Tisch, Version ${ci.v ?? 'unbekannt'}`);
@@ -533,6 +551,7 @@ function hostMsg(conn: DataConnection, raw: unknown): void {
       if (pp && !pp.online) {
         pp.online = true;
         delete pp.offSince;
+        delete pp.rejoin;
         hostCommit();
       }
       return;
@@ -623,6 +642,11 @@ function hostHeartbeat(): void {
   const now = Date.now();
   let changed = false;
   st.players.slice().forEach((p) => {
+    // W31: Wer nach dem Gastgeberwechsel nicht zurückkam, räumt den Platz beim Start wie alle, die offline sind
+    if (p.rejoin && now > p.rejoin) {
+      delete p.rejoin;
+      changed = true;
+    }
     if (p.id === App.me || p.bot) return;
     const c = H.conns.get(p.id);
     const alive = !!(c && c.open && now - info(c).seen < GUEST_TIMEOUT_MS);

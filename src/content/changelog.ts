@@ -10,6 +10,20 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    v: '2.18.1',
+    date: '2026-12-09',
+    title: 'Alle bleiben sitzen',
+    groups: [
+      {
+        h: 'Korrekturen',
+        items: [
+          'Übernimmt jemand den Tisch und startet gleich eine Partie, bleiben alle auf ihren Plätzen. Bisher konnte dabei jemand kurz vom Tisch fliegen.',
+          'Kommt der Gastgeber nach einem Absturz nicht zurück, behalten alle, die gerade am Tisch saßen, ihren Platz, bis sie wieder verbunden sind.',
+        ],
+      },
+    ],
+  },
+  {
     v: '2.18.0',
     date: '2026-12-09',
     title: 'Der Tisch bleibt',

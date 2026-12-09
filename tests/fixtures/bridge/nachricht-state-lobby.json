@@ -162,7 +162,137 @@
         }
       ],
       "myVote": null,
-      "sonder": ["30 s pro Zug"]
+      "sonder": ["30 s pro Zug"],
+      "evening": {
+        "since": 1765289000000,
+        "games": 3,
+        "rows": [
+          {
+            "id": "h",
+            "name": "Tina",
+            "bot": false,
+            "me": true,
+            "played": 3,
+            "wins": 1,
+            "last": 1,
+            "bets": 0,
+            "betHits": 0,
+            "betPts": 0,
+            "hearts": 0,
+            "perGame": {
+              "shithead": {
+                "games": 2,
+                "wins": 1,
+                "last": 0,
+                "bets": 0,
+                "betHits": 0,
+                "betPts": 0
+              },
+              "durak": {
+                "games": 1,
+                "wins": 0,
+                "last": 1,
+                "bets": 0,
+                "betHits": 0,
+                "betPts": 0
+              }
+            }
+          },
+          {
+            "id": "g",
+            "name": "Ben",
+            "bot": false,
+            "me": false,
+            "played": 3,
+            "wins": 1,
+            "last": 1,
+            "bets": 0,
+            "betHits": 0,
+            "betPts": 0,
+            "hearts": 0,
+            "perGame": {
+              "shithead": {
+                "games": 2,
+                "wins": 1,
+                "last": 1,
+                "bets": 0,
+                "betHits": 0,
+                "betPts": 0
+              },
+              "durak": {
+                "games": 1,
+                "wins": 0,
+                "last": 0,
+                "bets": 0,
+                "betHits": 0,
+                "betPts": 0
+              }
+            }
+          },
+          {
+            "id": "b-00000000002a",
+            "name": "Kalle",
+            "bot": true,
+            "me": false,
+            "played": 3,
+            "wins": 0,
+            "last": 1,
+            "bets": 0,
+            "betHits": 0,
+            "betPts": 0,
+            "hearts": 0,
+            "perGame": {
+              "shithead": {
+                "games": 2,
+                "wins": 0,
+                "last": 1,
+                "bets": 0,
+                "betHits": 0,
+                "betPts": 0
+              },
+              "durak": {
+                "games": 1,
+                "wins": 0,
+                "last": 0,
+                "bets": 0,
+                "betHits": 0,
+                "betPts": 0
+              }
+            }
+          },
+          {
+            "id": "b-00000000002b",
+            "name": "Uschi",
+            "bot": true,
+            "me": false,
+            "played": 3,
+            "wins": 1,
+            "last": 0,
+            "bets": 0,
+            "betHits": 0,
+            "betPts": 0,
+            "hearts": 0,
+            "perGame": {
+              "shithead": {
+                "games": 2,
+                "wins": 0,
+                "last": 0,
+                "bets": 0,
+                "betHits": 0,
+                "betPts": 0
+              },
+              "durak": {
+                "games": 1,
+                "wins": 1,
+                "last": 0,
+                "bets": 0,
+                "betHits": 0,
+                "betPts": 0
+              }
+            }
+          }
+        ]
+      }
     }
   }
 }

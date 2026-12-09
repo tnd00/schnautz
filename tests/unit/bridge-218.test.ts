@@ -160,7 +160,8 @@ describe('Lobby-Block mit Chat, Stimmen und Sonderregeln', () => {
     br.frame.send({ t: 'act', a: { type: 'rules', rules: { turnSecs: 30 } } });
     await flush();
     expect(errors()).toEqual([]);
-    expect(br.bridgeState().lobby).toEqual({ ...lobby, countdown: 0 });
+    // Den Abend des Beispiels füllt bridge-paket1.test.ts
+    expect(br.bridgeState().lobby).toEqual({ ...lobby, countdown: 0, evening: expect.any(Object) });
   });
 
   it('Blockierte fehlen im Chat, eigene Stimme und Zurücknehmen', async () => {

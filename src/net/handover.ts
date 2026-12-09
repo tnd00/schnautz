@@ -17,7 +17,7 @@ import { clearBackMark } from '../ui/update';
 import { SEAT } from '../content/texts/seat';
 import { hostNote } from '../ui/effects';
 import { G, guestStart, guestStop, hostGone, sendToHost } from './guest';
-import { H, hostClose, hostCommit, hostResume, hostSend, stopHostClocks } from './host';
+import { H, hostClose, hostCommit, hostResume, hostSend, REJOIN_MS, stopHostClocks } from './host';
 import { genId, PREFIX, peerOptions } from './ids';
 import { peerLib } from './peerlib';
 import { asMessage, asSavedHost, type HostMessage, type SavedHost } from './protocol';
@@ -338,13 +338,10 @@ export async function hostLost(lost: number, notFound: boolean, ms: number): Pro
     dlog('net', `Nachfolger meldet sich nicht, Platz ${rank + 1} übernimmt`);
   }
   const now = Date.now();
-  const st = lobbyFromView(v, App.me);
+  // W31: Wer eben noch online war, behält den Platz, bis er sich beim neuen Gastgeber meldet
+  const st = lobbyFromView({ ...v, evening: v.evening ?? G.evening ?? undefined }, App.me, now, now + REJOIN_MS);
   // Wer sich nicht wieder meldet, geht nach der üblichen Frist aus der Lobby (hostHeartbeat)
-  for (const p of st.players)
-    if (!p.bot && p.id !== App.me) {
-      p.online = false;
-      p.offSince = now;
-    }
+  for (const p of st.players) if (!p.bot && p.id !== App.me) p.offSince = now;
   dlog('net', 'Gastgeber weg, dieser Platz übernimmt den Tisch');
   const h: Handover = {
     code: App.code,

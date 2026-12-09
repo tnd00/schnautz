@@ -60,6 +60,8 @@ export function viewFor(st: State, pid: string, ownKnow = false): View {
   const copy = structuredClone(st);
   // Die Sperrliste (Namen und Schlüssel) verlässt den Gastgeber nie
   delete copy.ban;
+  // W33: Den Abend liest nur die Lobby, in der Partie bleibt die Ansicht ohne ihn klein (Gäste merken ihn, guest.ts)
+  if (st.phase !== 'lobby') delete copy.evening;
   // Gerätekennungen nur an offenen Tischen, dort braucht man sie zum Blockieren
   if (!st.rules.open) copy.players.forEach((p) => delete p.dh);
   const hands: View['hands'] = {};

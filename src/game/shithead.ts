@@ -371,7 +371,7 @@ export function shEnd(st: State, loser: string | null): void {
     const wp = st.players[pIdx(st, st.winner)];
     if (wp) wp.wins = (wp.wins || 0) + 1;
   }
-  countGame(st, 'shithead', st.winner);
+  countGame(st, 'shithead', st.winner, loser ? [loser] : []);
   st.players.forEach((p) => {
     if (!p.place) return;
     const ps = statsOf(p, 'shithead');

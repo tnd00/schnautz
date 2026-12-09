@@ -159,6 +159,10 @@ export const REJECT_CODES = [
   'host.unknown',
   // Abstimmen in der Lobby (W28): Der offene Tisch bleibt bei seinem Spiel
   'vote.fixed',
+  // Herz des Abends (W40): an sich selbst, an eine KI, an niemanden des Abends
+  'heart.self',
+  'heart.bot',
+  'heart.unknown',
   // Chat in der Lobby (W28): ein Wort aus der Liste für Namen
   'chat.word',
 ] as const;

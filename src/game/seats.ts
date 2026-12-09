@@ -1,6 +1,18 @@
 /* Plätze am Tisch: beim Start mit KI auffüllen, Gäste setzen und KI-Plätze an Menschen übergeben. */
 import { MIN_SEATS } from './constants';
-import { addBot, addLog, addPlayer, dropVote, MAX_SEATS_ALL, pIdx, seatLimit, stampSeat, uniqueName } from './state';
+import {
+  addBot,
+  addLog,
+  addPlayer,
+  dropVote,
+  MAX_SEATS_ALL,
+  pIdx,
+  seated,
+  seatLimit,
+  stampSeat,
+  uniqueName,
+} from './state';
+import { detachEvening, joinEvening } from './evening';
 import type { ActResult, GameKind, HostWhy, Player, Rng, Rules, State } from './types';
 import { rj, type Reject } from './reject';
 import { forgetRematch } from './rematch';
@@ -47,12 +59,11 @@ type SeatsOf = { players: readonly Player[]; rules: Rules; game: GameKind; host:
  * zur Platzzahl, nie mehr, als das Spiel erlaubt (seatLimit).
  */
 export function startPlan(st: SeatsOf): StartPlan {
-  const playing = st.players.filter((p) => p.id === st.host || p.online);
-  const seated = playing.length;
+  const playing = st.players.filter((p) => seated(st, p));
   const limit = seatLimit(st);
-  const add = st.rules.fill ? Math.max(0, limit - seated) : 0;
-  const n = seated + add;
-  return { seated, bots: playing.filter((p) => p.bot).length, add, n, empty: Math.max(0, limit - n) };
+  const add = st.rules.fill ? Math.max(0, limit - playing.length) : 0;
+  const n = playing.length + add;
+  return { seated: playing.length, bots: playing.filter((p) => p.bot).length, add, n, empty: Math.max(0, limit - n) };
 }
 
 /**
@@ -62,7 +73,7 @@ export function startPlan(st: SeatsOf): StartPlan {
 export function fillForStart(st: State, rng?: Rng): ActResult {
   const plan = startPlan(st);
   if (st.phase !== 'lobby' || !plan.add) return null;
-  st.players = st.players.filter((p) => p.id === st.host || p.online);
+  st.players = st.players.filter((p) => seated(st, p));
   for (let i = 0; i < plan.add; i++) {
     const err = addBot(st, rng);
     if (err) return err;
@@ -93,11 +104,14 @@ export function takeSeat(st: State, seatId: string, name: string): void {
   const p = st.players[pIdx(st, seatId)];
   if (!p) return;
   const from = p.name;
+  // W33: Am Abend behält die KI (oder wer ging) die eigene Zeile, der Mensch bekommt eine neue
+  detachEvening(st, p.id, from);
   delete p.bot;
   delete p.left;
   // Neuer Besitzer, neues Gerät: Der Gastgeber trägt dessen dh gleich nach
   delete p.dh;
   p.name = uniqueName(st, name, p.id);
+  joinEvening(st, p);
   p.online = true;
   delete p.offSince;
   p.stats = {};
@@ -175,8 +189,11 @@ export const isOwnLeftSeat = (p: Player, name: string): boolean =>
 export function reclaimSeat(st: State, seatId: string): void {
   const p = st.players[pIdx(st, seatId)];
   if (!p?.bot) return;
+  // W33: Die KI behält ihre Zeile, die Person bekommt ihre zurück
+  detachEvening(st, p.id, p.name);
   delete p.bot;
   delete p.left;
+  joinEvening(st, p);
   p.online = true;
   delete p.offSince;
   // Wer zurückkommt, ist da, auch wenn er vor dem Gehen weg war (AFK)
@@ -280,6 +297,21 @@ export function successorOf(
     if (!best || (p.since ?? Infinity) < (best.since ?? Infinity)) best = p;
   }
   return best?.id ?? null;
+}
+
+/**
+ * W31: Gastgeberwechsel. Alle anderen Menschen, die online waren, melden sich gerade beim neuen Gastgeber an. Bis
+ * `until` gelten sie beim Start und beim Weg in die Lobby noch als da (`seated`), sonst räumte ein schneller Start
+ * ihren Platz und sie kämen nur noch über einen KI-Platz mit anderer ID zurück. `seated` prüft keine Zeit, deshalb
+ * fallen hier alte Merker weg: abgelaufene (bis `now`) und solche, die nicht in dieses Fenster passen (andere Uhr).
+ */
+export function awaitReturn(st: State, me: string, now: number, until: number): void {
+  for (const p of st.players) {
+    if (p.id === me || p.bot || !(p.rejoin! > now && p.rejoin! <= until)) delete p.rejoin;
+    if (p.id === me || p.bot) continue;
+    if (p.online && until > now) p.rejoin = until;
+    p.online = false;
+  }
 }
 
 /** W27: `id` wird Gastgeber. Der Verlauf sagt allen, wer übernimmt, von wem und warum. */

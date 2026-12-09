@@ -199,6 +199,9 @@ export const REJECT_TEXT: Readonly<Record<RejectCode, Tpl>> = {
   'host.offline': 'Die Person ist gerade nicht verbunden.',
   'host.unknown': 'Die Person sitzt nicht mehr am Tisch.',
   'vote.fixed': 'Dieser offene Tisch bleibt bei {game}, abstimmen geht hier nicht.',
+  'heart.self': 'Dir selbst ein Herz geben gilt nicht. Wer war heute sonst noch lustig?',
+  'heart.bot': 'Die KI lacht nie mit. Dein Herz geht an einen Menschen.',
+  'heart.unknown': 'Die Person war heute Abend nicht am Tisch.',
   'chat.word': 'So ein Wort bleibt hier draußen. Schreib es anders.',
 };
 

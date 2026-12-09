@@ -259,7 +259,15 @@ export function declareWinner(st: State, winner: { id: string; wins: number } | 
   st.turn = -1;
   st.winner = winner ? winner.id : null;
   if (winner) winner.wins = (winner.wins || 0) + 1;
-  countGame(st, 'schnautz', st.winner);
+  // W33: Letzte sind, wer als Erster alle Leben verlor, bei mehreren in derselben Runde alle
+  const outs = st.players.filter((p) => p.out && p.outRound != null);
+  const first = Math.min(...outs.map((p) => p.outRound ?? Infinity));
+  countGame(
+    st,
+    'schnautz',
+    st.winner,
+    outs.filter((p) => p.outRound === first).map((p) => p.id),
+  );
   st.players.forEach((p) => {
     p.ready = false;
   });

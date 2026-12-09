@@ -97,6 +97,17 @@ describe('gameSettingsDoc', () => {
     });
   });
 
+  it.each(GAMES)('%s: KI auffüllen und offener Tisch stehen nur in der Lobby, nie im Bogen (W39)', (g) => {
+    const st = table(g, { fill: !DEFAULT_RULES.fill });
+    st.rules.open = true;
+    const doc = gameSettingsDoc(viewFor(st, 'h'));
+    const keys = [...doc.items.map((i) => i.key), ...Object.keys(doc.reset)];
+    expect(keys).not.toContain('fill');
+    expect(keys).not.toContain('open');
+    expect(doc.items.map((i) => i.title)).not.toContain('Freie Plätze mit KI füllen');
+    expect(doc.items.map((i) => i.title)).not.toContain('Offen für alle');
+  });
+
   it('Zurücksetzen nennt nur abweichende Standardwerte und bringt per act alles zurück', () => {
     const st = table('cabo', { turnSecs: 0, cb: { target: 50, snap: !DEFAULT_RULES.cb.snap } });
     const doc = gameSettingsDoc(viewFor(st, 'h'));
