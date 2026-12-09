@@ -1,0 +1,117 @@
+/*
+ * Gemeinsame JSON-Beispiele der Brücke (tests/fixtures/bridge, Vertrag „Schnittstelle Stufe 2“ im Plan des
+ * Swift-Projekts). SchnautzKit prüft das Dekodieren an Kopien derselben Dateien, hier prüft der Web-Teil: Jeder Befehl
+ * kommt unverändert durch asCommand, jede Nachricht hat dieselben Felder und Arten wie das, was die Brücke schickt.
+ */
+import { readdirSync, readFileSync } from 'node:fs';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const startHost = vi.hoisted(() => vi.fn());
+vi.mock('../../src/ui/events', async (orig) => ({ ...(await orig<object>()), startHost }));
+vi.mock('../../src/net/device', () => ({ deviceHash: () => new Promise(() => {}) }));
+vi.mock('../../src/ui/feedback', async (orig) => ({ ...(await orig<object>()), toast: vi.fn(), shakeEl: vi.fn() }));
+vi.mock('../../src/ui/dom', async (orig) => {
+  const els = new Map<string, object>();
+  const classList = { add: () => {}, remove: () => {} };
+  return {
+    ...(await orig<object>()),
+    $: (sel: string) => {
+      if (!els.has(sel)) els.set(sel, { value: '', focus: () => {}, classList });
+      return els.get(sel);
+    },
+  };
+});
+
+const DIR = new URL('../fixtures/bridge/', import.meta.url);
+const files = readdirSync(DIR).filter((f) => f.endsWith('.json'));
+const load = (f: string): Record<string, unknown> => JSON.parse(readFileSync(new URL(f, DIR), 'utf8'));
+
+/** Felder und Arten, Listen nach ihrem ersten Eintrag */
+const shape = (x: unknown): unknown =>
+  Array.isArray(x)
+    ? x.slice(0, 1).map(shape)
+    : x && typeof x === 'object'
+      ? Object.fromEntries(
+          Object.entries(x)
+            .sort(([a], [b]) => a.localeCompare(b))
+            .map(([k, v]) => [k, shape(v)]),
+        )
+      : x === null
+        ? 'null'
+        : typeof x;
+
+function memStore(): Storage {
+  const m = new Map<string, string>();
+  return {
+    getItem: (k: string) => m.get(k) ?? null,
+    setItem: (k: string, v: string) => void m.set(k, v),
+    removeItem: (k: string) => void m.delete(k),
+    clear: () => m.clear(),
+    key: () => null,
+    length: 0,
+  };
+}
+
+type Bridge = typeof import('../../src/native/bridge');
+let br: Bridge;
+let posted: Record<string, unknown>[];
+
+beforeEach(async () => {
+  posted = [];
+  vi.stubGlobal('window', globalThis);
+  vi.stubGlobal('sessionStorage', memStore());
+  vi.stubGlobal('localStorage', memStore());
+  vi.stubGlobal('webkit', { messageHandlers: { schnautz: { postMessage: (m: never) => posted.push(m) } } });
+  vi.resetModules();
+  br = await import('../../src/native/bridge');
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+  br.initBridge();
+  return () => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  };
+});
+
+describe('JSON-Beispiele der Brücke', () => {
+  it('gibt es für jeden Befehl und jede Nachricht', () => {
+    const kinds = files.map((f) => load(f).t ?? load(f).e);
+    for (const k of ['host', 'join', 'answer', 'report', 'block', 'unblock', 'prefs', 'lang'])
+      expect(kinds, k).toContain(k);
+    for (const k of ['ready', 'state', 'busy', 'error', 'ask']) expect(kinds, k).toContain(k);
+  });
+
+  it.each(files.filter((f) => f.startsWith('befehl-')))('%s kommt unverändert durch asCommand', (f) => {
+    const c = load(f);
+    expect(br.asCommand(c)).toEqual(c);
+  });
+
+  it('ready und state haben die Felder des Stands, die Spiele stimmen genau', () => {
+    const ready = load('nachricht-ready.json');
+    expect(shape(posted[0])).toEqual(shape(ready));
+    const live = br.bridgeState();
+    const state = load('nachricht-state.json').state as Record<string, unknown>;
+    expect(Object.keys(state).sort()).toEqual(Object.keys(live).sort());
+    expect(shape(state.prefs)).toEqual(shape(live.prefs));
+    expect(state.games).toEqual(live.games);
+    expect((ready.state as Record<string, unknown>).games).toEqual(live.games);
+  });
+
+  it('busy und error kommen so, wie die Beispiele sie zeigen', async () => {
+    const { watch } = await import('../../src/ui/app');
+    br.frame.send(load('befehl-host.json'));
+    expect(posted.at(-1)).toEqual(load('nachricht-busy.json'));
+    // Wie startToast in src/ui/start.ts, wenn der Name fehlt (der Weg selbst steht in bridge.test.ts)
+    watch.err?.('Sag kurz, wie du heißt.', 'start.name');
+    expect(posted.at(-1)).toEqual(load('nachricht-error.json'));
+    expect(shape(load('nachricht-error-ablehnung.json'))).toEqual(shape(posted.at(-1)));
+  });
+
+  it('ask kommt so, wie das Beispiel es zeigt', async () => {
+    const { watch } = await import('../../src/ui/app');
+    const ask = load('nachricht-ask.json');
+    br.frame.send(load('befehl-host.json'));
+    expect(startHost).toHaveBeenCalled();
+    expect(watch.ask?.(ask.text as string, ask.yes as string, () => {})).toBe(true);
+    expect(posted.at(-1)).toEqual(ask);
+  });
+});

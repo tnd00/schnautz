@@ -1,0 +1,7 @@
+{
+  "e": "ask",
+  "op": "host",
+  "text": "Dein laufender Tisch ABCDE geht dann verloren. Trotzdem neu anfangen?",
+  "yes": "Neu anfangen",
+  "no": "Abbrechen"
+}

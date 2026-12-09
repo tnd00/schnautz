@@ -6,8 +6,12 @@ export type Role = 'host' | 'guest' | null;
 export type EmoTab = 'emo' | 'snd' | 'toss';
 export type NetState = 'off' | 'connecting' | 'online' | 'reconnecting';
 
-/** Die Swift-Hülle hört hier mit (src/native/bridge.ts), im Browser bleibt es leer */
-export const watch: { fn?: () => void; err?: (msg: string) => void } = {};
+/** Die Swift-Hülle hört hier mit (src/native/bridge.ts), im Browser bleibt es leer. `ask` fragt nativ, wenn sie true gibt */
+export const watch: {
+  fn?: () => void;
+  err?: (msg: string, code?: string) => void;
+  ask?: (text: string, ok: string, go: () => void) => boolean;
+} = {};
 
 /** Einmalige Animationen für das nächste Rendern. */
 export interface AnimFlags {

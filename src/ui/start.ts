@@ -21,13 +21,13 @@ import { clearBackMark, peekBackMark } from './update';
 /** Tischcode aus dem Einladungslink, leer ohne Einladung. */
 let inviteCode = '';
 
-export function showStartError(msg: string): void {
+export function showStartError(msg: string, code?: string): void {
   const e = $('#start-err');
   e.textContent = msg;
   e.hidden = !msg;
   // Wer mit Meldung auf der Startseite landet (verdrängt, Tisch zu, Fehler), geht nach dem Neuladen nicht zurück
   if (msg) clearBackMark();
-  if (msg) watch.err?.(msg);
+  if (msg) watch.err?.(msg, code);
   // Eine Fehlermeldung steht im Formular, also muss es am Handy offen sein
   if (msg) document.body.classList.add('startform');
 }
@@ -118,9 +118,9 @@ export function renderResume(): void {
 }
 
 /** Hinweis beim Aufmachen oder Beitreten, die App bekommt ihn als Fehler mit */
-export function startToast(msg: string): void {
+export function startToast(msg: string, code: string): void {
   toast(msg);
-  watch.err?.(msg);
+  watch.err?.(msg, code);
 }
 
 export function readName(): string | null {
@@ -129,7 +129,7 @@ export function readName(): string | null {
   if (!n) {
     inp.focus();
     shakeEl(inp);
-    startToast('Sag kurz, wie du heißt.');
+    startToast('Sag kurz, wie du heißt.', 'start.name');
     return null;
   }
   LS.set('name', n);

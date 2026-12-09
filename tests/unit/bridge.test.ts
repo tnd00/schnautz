@@ -1,6 +1,6 @@
 /*
  * Brücke zur Swift-Hülle (web-wuensche.md W1 bis W5): Signatur des Stands, Befehle über dieselben Wege wie die Knöpfe
- * der Startseite, Fehler als Ereignis.
+ * der Startseite, Fehler als Ereignis mit Code (W5). Stufe 2 steht in bridge-stufe2.test.ts.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BridgeState } from '../../src/native/bridge';
@@ -13,6 +13,8 @@ const els = vi.hoisted(
 );
 
 vi.mock('../../src/net/guest', async (orig) => ({ ...(await orig<object>()), guestStart }));
+// Die Gerätekennung kommt hier nie an, Stufe 2 prüft sie (bridge-stufe2.test.ts)
+vi.mock('../../src/net/device', () => ({ deviceHash: () => new Promise(() => {}) }));
 vi.mock('../../src/ui/sound', async (orig) => ({ ...(await orig<object>()), unlockAudio }));
 vi.mock('../../src/ui/feedback', async (orig) => ({ ...(await orig<object>()), toast: vi.fn(), shakeEl: vi.fn() }));
 vi.mock('../../src/ui/dom', async (orig) => ({
@@ -78,7 +80,16 @@ const base: BridgeState = {
   game: null,
   phase: null,
   seats: 0,
+  open: false,
+  fixedGame: false,
+  device: '',
+  blocked: [],
+  lastGame: 'shithead',
+  prefs: { look: 'sticker', sound: true, haptic: true, soundboard: true },
+  games: [],
 };
+
+const errors = () => posted.filter((m) => (m as { e: string }).e === 'error');
 
 describe('Signatur des Stands', () => {
   it('ändert sich mit Bildschirm, Verbindung und Phase', () => {
@@ -130,13 +141,13 @@ describe('Beitreten über die Brücke', () => {
   it('meldet einen falschen Code als Fehler, ohne beizutreten', () => {
     br.frame.send({ t: 'join', code: 'abc', name: 'Tina' });
     expect(guestStart).not.toHaveBeenCalled();
-    expect(posted).toContainEqual({ e: 'error', op: 'join', text: 'Der Code hat fünf Zeichen.' });
+    expect(posted).toContainEqual({ e: 'error', op: 'join', code: 'start.code', text: 'Der Code hat fünf Zeichen.' });
   });
 
   it('meldet einen fehlenden Namen als Fehler', () => {
     br.frame.send({ t: 'join', code: 'abcde', name: '  ' });
     expect(guestStart).not.toHaveBeenCalled();
-    expect(posted).toContainEqual({ e: 'error', op: 'join', text: 'Sag kurz, wie du heißt.' });
+    expect(posted).toContainEqual({ e: 'error', op: 'join', code: 'start.name', text: 'Sag kurz, wie du heißt.' });
   });
 });
 
@@ -169,9 +180,11 @@ describe('Ereignisse an Swift', () => {
     const { showStartError } = await import('../../src/ui/start');
     br.frame.send({ t: 'join', code: 'abcde', name: 'Tina' });
     showStartError('');
-    showStartError('Der Tisch ist voll.');
-    expect(posted.filter((m) => (m as { e: string }).e === 'error')).toEqual([
-      { e: 'error', op: 'join', text: 'Der Tisch ist voll.' },
+    showStartError('Der Tisch ist voll.', 'seat.full');
+    showStartError('Der Tisch läuft jetzt im anderen Tab.');
+    expect(errors()).toEqual([
+      { e: 'error', op: 'join', code: 'seat.full', text: 'Der Tisch ist voll.' },
+      { e: 'error', op: 'join', code: 'start.other', text: 'Der Tisch läuft jetzt im anderen Tab.' },
     ]);
   });
 });

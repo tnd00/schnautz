@@ -17,6 +17,14 @@ export function blockDh(dh: string): void {
   LS.set('blocked', list);
 }
 
+/** Wieder freigeben (W9, nur über die Brücke zur App, src/native/bridge.ts) */
+export function unblockDh(dh: string): void {
+  list = read().filter((x) => x !== dh);
+  LS.set('blocked', list);
+}
+
+export const blockedList = (): string[] => [...read()];
+
 const QUIET = new Set(['chat', 'emote', 'toss', 'sound']);
 
 /** Stammt der Eintrag von jemandem, den ich blockiert habe? Nur an offenen Tischen, nur Chat und Spaß. */

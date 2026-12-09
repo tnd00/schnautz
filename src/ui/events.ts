@@ -23,7 +23,7 @@ import {
   tryHostLock,
   waitHostLock,
 } from '../net/tablock';
-import { App, type EmoTab } from './app';
+import { App, watch, type EmoTab } from './app';
 import { burst } from './burst';
 import { CAR, initCarousel, layoutOpps } from './carousel';
 import { fitDesktop } from './fit';
@@ -220,7 +220,7 @@ function devTap(): void {
 }
 
 /** Ton an oder aus, aus der Kopfzeile oder im Bogen „Ton“. */
-function toggleSound(): void {
+export function toggleSound(): void {
   App.muted = !App.muted;
   LS.set('muted', App.muted);
   renderSoundBtn();
@@ -231,6 +231,14 @@ function toggleSound(): void {
     unlockAudio();
     sfx('card');
   }
+}
+
+export function toggleSb(): void {
+  App.sbOff = !App.sbOff;
+  LS.set('sbOff', App.sbOff);
+  setSbVolume();
+  renderSoundBtn();
+  renderEmotes();
 }
 
 /** Lautsprecher oben in der Lobby: nur die Musik, der ganze Ton steht im Bogen „Ton“ */
@@ -442,11 +450,7 @@ function onAction(a: string, t: HTMLElement, viaCar = false): void {
       break;
     }
     case 'sbtoggle':
-      App.sbOff = !App.sbOff;
-      LS.set('sbOff', App.sbOff);
-      setSbVolume();
-      renderSoundBtn();
-      renderEmotes();
+      toggleSb();
       break;
     case 'emote': {
       document.body.classList.remove('emoopen');
@@ -881,19 +885,20 @@ async function openTable(go: (name: string) => void): Promise<void> {
   armBackHint(false);
   const hs: SavedHost | null = asSavedHost(LS.get<unknown>('host', null));
   const start = () => void asHost('', () => go(n));
+  // Kam der Befehl aus der App, fragt sie selbst (W12, src/native/bridge.ts)
+  const ask = (t: string, ok: string) => watch.ask?.(t, ok, start) || confirmBox(t, ok, start);
   if (await hostLockElsewhere()) {
-    confirmBox(
+    ask(
       hs
         ? `Dein Tisch ${hs.code} läuft in einem anderen Tab. Dort beenden und hier neu aufmachen?`
         : 'Dein Tisch läuft in einem anderen Tab. Dort beenden und hier neu aufmachen?',
       'Neu aufmachen',
-      start,
     );
     return;
   }
   const others = !!hs && hs.st.players.some((p) => !p.bot && p.id !== hs.me);
   if (hs && others && hs.st.phase !== 'over' && Date.now() - hs.ts < HOST_RESUME_MS) {
-    confirmBox(`Dein laufender Tisch ${hs.code} geht dann verloren. Trotzdem neu anfangen?`, 'Neu anfangen', start);
+    ask(`Dein laufender Tisch ${hs.code} geht dann verloren. Trotzdem neu anfangen?`, 'Neu anfangen');
   } else start();
 }
 
@@ -917,7 +922,7 @@ function badCode(): void {
   const codeInput = $<HTMLInputElement>('#joincode');
   shakeEl(codeInput);
   codeInput.focus();
-  startToast('Der Code hat fünf Zeichen.');
+  startToast('Der Code hat fünf Zeichen.', 'start.code');
 }
 
 export function startJoin(): void {
