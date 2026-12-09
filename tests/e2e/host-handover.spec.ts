@@ -15,6 +15,16 @@ const hostState = (p: Page) =>
     const st = window.__schnautz?.H.st;
     return st ? (JSON.parse(JSON.stringify(st)) as State) : null;
   });
+/** Toasts mitschreiben, sie verschwinden nach 2,6 s wieder */
+const watchToasts = (p: Page) =>
+  p.evaluate(() => {
+    const w = window as unknown as { __toasts: string[] };
+    w.__toasts = [];
+    new MutationObserver((ms) =>
+      ms.forEach((m) => m.addedNodes.forEach((n) => w.__toasts.push(n.textContent ?? ''))),
+    ).observe(document.querySelector('#toasts')!, { childList: true });
+  });
+const toasts = (p: Page) => p.evaluate(() => (window as unknown as { __toasts?: string[] }).__toasts ?? []);
 /** Menschen, die beim Gastgeber `p` gerade verbunden sind */
 const online = async (p: Page) => (await hostState(p))?.players.filter((x) => !x.bot && x.online).length ?? 0;
 
@@ -102,6 +112,7 @@ test('Absturz: der Nachfolger macht als Lobby wieder auf, der alte Gastgeber kom
   const lena = await myId(host);
   const miaId = await myId(mia);
   const tomId = await myId(tom);
+  for (const p of [mia, tom]) await watchToasts(p);
   // Seite des Gastgebers hart schließen, sein Speicher bleibt
   await host.close();
   await expect.poll(() => role(mia), { timeout: 60_000 }).toBe('host');
@@ -114,15 +125,48 @@ test('Absturz: der Nachfolger macht als Lobby wieder auf, der alte Gastgeber kom
   expect(st.players.map((p) => p.name)).toEqual(['Lena', 'Mia', 'Tom']);
   expect(st.log.some((e) => e.k === 'host' && e.p === miaId && e.why === 'lost')).toBe(true);
   await expect(mia.locator('#seats .addseat').first()).toBeVisible();
+  // Alle wissen, was passiert ist
+  await expect.poll(() => toasts(mia)).toContain('Du übernimmst den Tisch, die Partie ist zurück in der Lobby.');
+  await expect.poll(() => toasts(tom)).toContain('Mia übernimmt den Tisch, die Partie ist zurück in der Lobby.');
 
   // Der alte Gastgeber setzt fort. Den Code hat jetzt Mia, also sitzt er als Gast auf seinem alten Platz
   const back = errors.watch(await ctx.newPage(), 'lena2');
   await back.goto(START);
+  await watchToasts(back);
   await back.click('[data-act=resumehost]');
   await expect.poll(() => role(back), { timeout: 60_000 }).toBe('guest');
   await expect.poll(() => online(mia), { timeout: 30_000 }).toBe(3);
   expect(await myId(back)).toBe(lena);
   expect((await hostState(mia))!.players.map((p) => p.name)).toEqual(['Lena', 'Mia', 'Tom']);
   expect(await back.evaluate(() => localStorage.getItem('schnautz:host'))).toBeNull();
+  await expect.poll(() => toasts(back)).toContain('Mia hat den Tisch übernommen, du sitzt wieder mit am Tisch.');
+  expect(errors.list.filter((e) => !e.startsWith('[lena]'))).toEqual([]);
+});
+
+test('Absturz, der Nachfolger lädt in der Wartezeit neu: der Nächste übernimmt, alle behalten ihren Platz', async ({
+  browser,
+}) => {
+  test.setTimeout(3 * 60_000);
+  const { errors, host, mia, tom } = await three(browser, '&hostlost=3000');
+  await startGame(host);
+  await expect.poll(async () => (await view(tom))?.phase).not.toBe('lobby');
+  const miaId = await myId(mia);
+  const tomId = await myId(tom);
+  await host.close();
+  // Mia wäre dran, kennt nach dem Neuladen aber keine Ansicht mehr. Tom übernimmt 30 s nach der Frist
+  await mia.reload();
+  await expect.poll(() => role(mia)).toBe('guest');
+  await watchToasts(mia);
+  await expect.poll(() => role(tom), { timeout: 90_000 }).toBe('host');
+  await expect.poll(async () => (await view(tom))?.phase).toBe('lobby');
+  // Mia sitzt mit frischem Schlüssel auf ihrem alten Platz
+  await expect.poll(() => online(tom), { timeout: 60_000 }).toBe(2);
+  expect(await myId(mia)).toBe(miaId);
+  expect(await role(mia)).toBe('guest');
+  const st = (await hostState(tom))!;
+  expect(st.host).toBe(tomId);
+  expect(st.players.map((p) => p.name)).toEqual(['Lena', 'Mia', 'Tom']);
+  expect(st.log.some((e) => e.k === 'host' && e.p === tomId && e.why === 'lost')).toBe(true);
+  await expect.poll(() => toasts(mia)).toContain('Tom hat den Tisch übernommen, du sitzt wieder mit am Tisch.');
   expect(errors.list.filter((e) => !e.startsWith('[lena]'))).toEqual([]);
 });

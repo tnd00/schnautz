@@ -423,6 +423,8 @@ export function renderLobby(v: View): void {
   // Der Reiter der Spielwahl steht auf der Kategorie des gewählten Spiels: neu am Tisch, nach jeder Wahl und beim
   // Öffnen von „Spiel und Regeln“ am Handy. Dazwischen bleibt, was man selbst aufgeschlagen hat
   if (LOB.game !== v.game || (App.ltab === 'game' && LOB.tab !== 'game')) LOB.cat = catOf(v.game);
+  // Blasen gehören zu den Plätzen: Wechselt der Reiter am Handy, lägen sie sonst auf den Spielkarten
+  if (LOB.tab && LOB.tab !== App.ltab) document.querySelectorAll('#fly .bubble').forEach((x) => x.remove());
   LOB.tab = App.ltab;
   wireCats();
   $('#rules-form').innerHTML = gamePane(v, host, hostName, slapGame);

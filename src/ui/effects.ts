@@ -197,13 +197,25 @@ function seatEffect(c: LevelCtx, e: LogEntry): void {
     // W27: neuer Gastgeber, bei allen, in der Lobby als Toast (dort gibt es keine Spielfläche)
     case 'host': {
       const toast = asToast || c.v.phase === 'lobby';
-      if (e.p === App.me) emit(cueOf(e, c), { text: SEAT.hostSelf, toast });
-      else emit(cueOf(e, c), { text: SEAT.host(nm()), toast });
+      // Nach einem Absturz mitten in der Partie geht es in der Lobby weiter, das gehört in die Meldung
+      const lost = e.why === 'lost' && c.prev.phase !== 'lobby';
+      if (e.p === App.me) emit(cueOf(e, c), { text: lost ? SEAT.hostLostSelf : SEAT.hostSelf, toast });
+      else emit(cueOf(e, c), { text: lost ? SEAT.hostLost(nm()) : SEAT.host(nm()), toast });
       return;
     }
     default:
       return;
   }
+}
+
+/**
+ * W27: Meldung zum Gastgeber-Wechsel außerhalb des Verlaufs, mittel mit Klang: Rückkehr nach einem Absturz ohne vorige
+ * Ansicht und eine gescheiterte Übergabe von Hand. In der Lobby und bei offenem Blatt als Toast wie seatEffect.
+ */
+export function hostNote(text: string): void {
+  const v = App.view;
+  const toast = !v || v.phase === 'lobby' || seatVia({ phase: v.phase, sheet: !!$opt('#overlay .modal') }) === 'toast';
+  emit({ level: 'mid' }, { text, toast });
 }
 
 /**

@@ -9,12 +9,14 @@ import type { DataConnection, Peer } from 'peerjs';
 import { lobbyFromView, quitPlayer } from '../game/flow';
 import { setHost, successorOf } from '../game/seats';
 import { pIdx } from '../game/state';
-import type { State } from '../game/types';
+import type { State, View } from '../game/types';
 import { App } from '../ui/app';
 import { dlog } from '../ui/devlog';
 import { LS } from '../ui/storage';
 import { clearBackMark } from '../ui/update';
-import { G, guestStart, guestStop, sendToHost } from './guest';
+import { SEAT } from '../content/texts/seat';
+import { hostNote } from '../ui/effects';
+import { G, guestStart, guestStop, hostGone, sendToHost } from './guest';
 import { H, hostClose, hostCommit, hostResume, hostSend, stopHostClocks } from './host';
 import { genId, PREFIX, peerOptions } from './ids';
 import { peerLib } from './peerlib';
@@ -40,6 +42,8 @@ export const ACK_MS = 10_000;
 const CLOSE_WAIT_MS = 2000;
 /** Ein Versuch wie ein Gast: Antwortet unter dem Code ein lebender Gastgeber? */
 const PROBE_MS = 6000;
+/** Nach einem Absturz übernimmt der Zweite nach dieser Zeit, wenn der Erste es nicht getan hat, der Dritte danach usw. */
+export const HEIR_STEP_MS = 30_000;
 
 const DIR_KEY = /^[0-9a-f]{24}$/;
 
@@ -198,13 +202,17 @@ function failed(o: Out): void {
   o.off = null;
   const st = o.st;
   dlog('net', `Übergabe an ${o.to} kam nicht an`);
-  // Von Hand weitergegeben und noch am Tisch: einfach weiter Gastgeber
+  // Den Eintrag zum Wechsel hat bisher nur der Nachfolger gesehen (hostCommit schickt ihn erst nach dem Umzug)
+  const e = hostEntry(st, o.to);
+  // Von Hand weitergegeben und noch am Tisch: einfach weiter Gastgeber, ohne Eintrag, für alle anderen ändert sich nichts
   if (o.key && App.role === 'host' && App.code === o.code && !H.st) {
     out = null;
     delete o.keys[o.me];
+    if (e) st.log.splice(st.log.indexOf(e), 1);
+    st.host = o.me;
     Object.assign(H, { st, peer: o.peer, conns: o.conns, keys: o.keys, live: true });
-    setHost(st, o.me, 'hand');
     hostCommit();
+    hostNote(SEAT.handFailed(st.players[pIdx(st, o.to)]?.name ?? ''));
     return;
   }
   // Gegangen: der Nächste. Wer nicht antwortet, und der eigene Platz zählen nicht mehr mit
@@ -212,9 +220,13 @@ function failed(o: Out): void {
     const p = st.players[pIdx(st, id)];
     if (p && !p.bot) p.online = false;
   }
-  const next = successorOf(st);
+  const next = successorOf(st, o.to);
   if (next) {
-    setHost(st, next, 'leave');
+    // Derselbe Eintrag nennt den Nächsten, sonst stünde der Gescheiterte als Gegangener im Verlauf
+    if (e) {
+      e.p = next;
+      st.host = next;
+    } else setHost(st, next, 'leave');
     send(o);
     return;
   }
@@ -222,6 +234,12 @@ function failed(o: Out): void {
   o.conns.forEach((c) => hostSend(c, { t: 'closed' }));
   safeDestroy(o.peer, 400);
   forget(o.code);
+}
+
+/** Der jüngste Eintrag, der `to` zum Gastgeber macht */
+function hostEntry(st: State, to: string): State['log'][number] | undefined {
+  for (let i = st.log.length - 1; i >= 0; i--) if (st.log[i].k === 'host' && st.log[i].p === to) return st.log[i];
+  return undefined;
 }
 
 /** Nichts bringt den alten Gastgeber als Gastgeber an diesen Tisch zurück: kein Fortsetzen, kein Merker, keine Sperre */
@@ -234,42 +252,63 @@ function forget(code: string): void {
 
 /* ---------- Nachfolger ---------- */
 
-const IN = { buf: [] as string[], got: null as Handover | null, move: false };
+/** `moving` an diesen Platz kam schon, bevor der Stand ganz da war */
+let moving = false;
 let taking = false;
 
-/** Ein Stück des Stands. Ist alles da und passt, bestätigen. Übernommen wird erst bei `moving`. */
-export function heirPart(m: unknown): void {
+/**
+ * Ein Stück des Stands (Puffer und Stand liegen in `G`, damit guest.ts sie ohne dieses Stück verwerfen kann). Ist
+ * alles da und passt, erst die Tab-Sperre holen, dann bestätigen. Ohne Sperre bestätigt dieser Platz nicht, dann
+ * kommt nach ACK_MS der Nächste dran und der volle Stand bleibt beim alten Gastgeber. Übernommen wird bei `moving`.
+ */
+export async function heirPart(m: unknown): Promise<void> {
   const p = asPart(m);
   if (!p || App.role !== 'guest') return;
-  if (p.i === 0) IN.buf = [];
-  IN.buf[p.i] = p.part;
+  if (p.i === 0) G.parts = [];
+  G.parts[p.i] = p.part;
   if (p.i !== p.n - 1) return;
-  const text = joinParts(IN.buf, p.n);
-  IN.buf = [];
+  const text = joinParts(G.parts, p.n);
+  G.parts = [];
   const h = text === null ? null : asHandover(text, App.code, App.me);
   if (!h) {
     dlog('net', 'Übergabe unvollständig oder ungültig');
     return;
   }
-  IN.got = h;
-  G.heir = true;
+  const [conn, last] = [G.conn, G.last];
+  if (!(await tryHostLock())) {
+    dlog('net', 'Übergabe nicht bestätigt, ein anderer Tab hält einen Tisch');
+    return;
+  }
+  // Inzwischen kam eine neue Ansicht, die Verbindung ist weg oder dieser Tab hat etwas anderes vor
+  if (App.role !== 'guest' || G.stopped || G.conn !== conn || G.last !== last) return releaseHostLock();
+  G.heir = h;
   sendToHost({ t: 'handover-ok' });
-  if (IN.move) heirTake();
+  if (moving) heirTake();
 }
 
 /** `moving` an diesen Platz */
 export function heirMoving(): void {
-  IN.move = true;
+  moving = true;
   heirTake();
+}
+
+/** Rang beim Rückfall nach einem Absturz: 0 der Nachfolger, 1 der danach usw., -1 gar nicht (KI, offline, weg) */
+export function heirRank(v: View, me: string): number {
+  const skip = new Set([v.host]);
+  for (let r = 0; ; r++) {
+    const s = successorOf({ players: v.players.filter((p) => !skip.has(p.id)), host: v.host });
+    if (!s) return -1;
+    if (s === me) return r;
+    skip.add(s);
+  }
 }
 
 /** Übernehmen, sobald der alte Gastgeber seinen Peer zu hat (dann ist der Code frei), höchstens nach CLOSE_WAIT_MS. */
 export function heirTake(): void {
-  const h = IN.got;
-  if (!h || !G.heir || taking || App.role !== 'guest') return;
-  IN.got = null;
-  IN.move = false;
-  G.heir = false;
+  const h = G.heir;
+  if (!h || taking || App.role !== 'guest') return;
+  G.heir = null;
+  moving = false;
   taking = true;
   const t0 = Date.now();
   const wait = (): void => {
@@ -280,15 +319,24 @@ export function heirTake(): void {
 }
 
 /**
- * Gast: Der Gastgeber ist zu lange weg (guestHeartbeat). Wer nach der letzten Ansicht nachfolgt, macht den Tisch unter
- * demselben Code als Lobby wieder auf, die anderen suchen weiter. Mit dem ganzen Stand aus einer abgebrochenen
- * Übergabe geht sogar die Partie weiter.
+ * Gast: Der Gastgeber ist `lost` ms weg (guestHeartbeat, hostGone mit `notFound` und Frist `ms`). Wer nach der letzten
+ * Ansicht nachfolgt, macht den Tisch unter demselben Code als Lobby wieder auf, die anderen suchen weiter. Lädt der
+ * Nachfolger in der Zeit neu oder geht er, kennt er keine Ansicht mehr: Dann kommt nach HEIR_STEP_MS der Nächste dran,
+ * aber nur, wenn unter dem Code noch niemand antwortet. Mit dem ganzen Stand aus einer abgebrochenen Übergabe geht
+ * sogar die Partie weiter.
  */
-export function hostLost(): void {
+export async function hostLost(lost: number, notFound: boolean, ms: number): Promise<void> {
   const v = G.last;
   if (!v || App.role !== 'guest' || taking || G.stopped) return;
   if (G.heir) return heirTake();
-  if (successorOf(v, v.host) !== App.me) return;
+  const rank = heirRank(v, App.me);
+  if (rank < 0 || !hostGone(lost - rank * HEIR_STEP_MS, notFound, ms)) return;
+  if (rank > 0) {
+    taking = true;
+    const live = await probeHost(App.code).finally(() => (taking = false));
+    if (live || G.last !== v || G.conn?.open || App.role !== 'guest' || G.stopped || taking) return;
+    dlog('net', `Nachfolger meldet sich nicht, Platz ${rank + 1} übernimmt`);
+  }
   const now = Date.now();
   const st = lobbyFromView(v, App.me);
   // Wer sich nicht wieder meldet, geht nach der üblichen Frist aus der Lobby (hostHeartbeat)
@@ -380,4 +428,6 @@ export function hostToGuest(): void {
   if (asSavedHost(LS.get<unknown>('host', null))?.code === code) LS.del('host');
   releaseHostLock();
   guestStart(code, back.name, back.pid, back.key, true, !!took);
+  // Ohne vorige Ansicht meldet die erste, wer den Tisch übernommen hat (guest.ts)
+  G.note = true;
 }

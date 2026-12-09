@@ -237,6 +237,20 @@ body.inlobby #fly > :not(.bubble, .emo, .tossfly, .hitflash, .hitbig, .hitdrop) 
     transform: translate(-50%, -20%) scale(0.8);
   }
 }
+/* Lobby (W28): Die Blase liegt auf dem Platz-Sticker selbst, ohne Zipfel (src/ui/bubble.ts, onSeat) */
+.bubble.onseat {
+  transform: none;
+  animation-name: bubSeat;
+}
+.bubble.onseat::after {
+  display: none;
+}
+@keyframes bubSeat {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+}
 /* Ausgewichene Blase: Der Zipfel würde auf die andere Blase zeigen */
 .bubble.stacked::after {
   display: none;
@@ -903,11 +917,17 @@ body:has(#fly [data-mode='cap']:not(.out, .band)) .center .cap {
 #tosspick.own {
   width: 258px;
 }
+/* Sechs Würfe in einer Reihe, sonst zieht die Zeile darunter die Reihe auf volle Breite an den Rand */
+#tosspick:has(.pkhost) {
+  width: 308px;
+}
+/* Liegt schon auf der angehobenen Reihe: flach, ohne eigenen Schatten */
 #tosspick .pkhost {
   flex: 1 0 100%;
   width: auto;
   height: 40px;
   border-radius: 20px;
+  box-shadow: none;
   font: 700 14px/1 var(--ui);
   color: var(--tb-ink);
 }

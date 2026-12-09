@@ -34,6 +34,13 @@ export const SEAT = {
   /** W27: neuer Gastgeber, ohne Geschlecht („Mia übernimmt den Tisch“) */
   host: (name: string) => `${name} übernimmt den Tisch.`,
   hostSelf: 'Du übernimmst den Tisch. Starten und Einstellungen liegen jetzt bei dir.',
+  /** Nach einem Absturz mitten in der Partie */
+  hostLost: (name: string) => `${name} übernimmt den Tisch, die Partie ist zurück in der Lobby.`,
+  hostLostSelf: 'Du übernimmst den Tisch, die Partie ist zurück in der Lobby.',
+  /** Nach einem Absturz ohne vorige Ansicht (Rückkehr des alten Gastgebers, neu geladen) */
+  hostBack: (name: string) => `${name} hat den Tisch übernommen, du sitzt wieder mit am Tisch.`,
+  /** Von Hand weitergegeben, aber der Nachfolger hat nicht bestätigt */
+  handFailed: (name: string) => `Die Übergabe an ${name} hat nicht geklappt, du bleibst Gastgeber.`,
   /** Rückfrage beim Verlassen: mit Nachfolger, in der Partie spielt die KI weiter, ohne Nachfolger wird aufgelöst */
   leaveTo: (name: string, playing: boolean) =>
     `Tisch verlassen? ${name} übernimmt den Tisch${playing ? ', die KI spielt für dich weiter' : ''}.`,

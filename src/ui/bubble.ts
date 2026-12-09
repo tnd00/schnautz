@@ -32,6 +32,10 @@ export function chatBubble(pid: string | undefined, text: string): void {
   };
   fix();
   say(SAY_TEXT.chat(App.view?.players.find((p) => p.id === pid)?.name ?? '', text), 'info');
+  if (el.classList.contains('lseat')) {
+    onSeat(el, b);
+    return fadeLater(b);
+  }
   const below = el.classList.contains('opp');
   b.classList.toggle('down', below);
   // Unter Gegnern auch unter Wert und Eckaufkleber auf der Unterkante, der Zipfel (8,5 px) berührt sie nicht
@@ -75,10 +79,46 @@ export function chatBubble(pid: string | undefined, text: string): void {
   b.style.left = `${Math.round(x)}px`;
   b.style.top = `${Math.round(top)}px`;
   b.style.setProperty('--ax', `${Math.round(cx - x)}px`);
+  fadeLater(b);
+}
+
+function fadeLater(b: HTMLElement): void {
   setTimeout(() => {
     b.classList.add('out');
     setTimeout(() => b.remove(), 300);
   }, 2800);
+}
+
+/**
+ * Lobby (W28): Die Blase liegt auf dem Platz-Sticker der Person, die redet. Darüber säße sie auf dem Nachbarn, der
+ * Platzzahl oder dem Kopf. Mindestens 160 px breit, damit lange Sätze flach bleiben, und innerhalb der Plätze über
+ * der Chatzeile.
+ */
+function onSeat(el: HTMLElement, b: HTMLElement): void {
+  const r = el.getBoundingClientRect();
+  const box = (el.parentElement ?? el).getBoundingClientRect();
+  b.classList.add('onseat');
+  const w = Math.min(Math.max(r.width, 160), box.width, 240);
+  b.style.maxWidth = 'none';
+  b.style.width = `${Math.round(w)}px`;
+  const h = b.offsetHeight;
+  const floor = Math.min(box.bottom, document.querySelector('#lchat')?.getBoundingClientRect().top ?? Infinity) - 4;
+  const x = Math.min(Math.max(r.left + r.width / 2 - w / 2, box.left), box.right - w);
+  const fits = (t: number): boolean => t >= box.top && t + h <= floor;
+  let y = Math.max(box.top, Math.min(r.top + r.height / 2 - h / 2, floor - h));
+  // Reden Nachbarn gerade, rückt die neue Blase an die nächste freie Stelle unter oder über ihren. Gibt es keine,
+  // gehen die alten früher
+  const others = [...document.querySelectorAll<HTMLElement>('#fly .bubble.onseat:not(.out)')].filter((o) => o !== b);
+  const rects = others.map((o) => o.getBoundingClientRect());
+  const hits = (t: number): boolean[] =>
+    rects.map((q) => x < q.right + 4 && x + w > q.left - 4 && t < q.bottom + 4 && t + h > q.top - 4);
+  const free = [y, ...rects.flatMap((q) => [q.bottom + 4, q.top - 4 - h])]
+    .filter((t) => fits(t) && !hits(t).includes(true))
+    .sort((a, c) => Math.abs(a - y) - Math.abs(c - y))[0];
+  if (free === undefined) hits(y).forEach((hit, i) => hit && others[i].remove());
+  else y = free;
+  b.style.left = `${Math.round(x)}px`;
+  b.style.top = `${Math.round(y)}px`;
 }
 
 /** Oberkante des Inhalts der Tischmitte (Etikett, Stapel, Regelzeile) */

@@ -48,6 +48,8 @@ const NOOP = (): void => undefined;
 const ALL = Array.from({ length: PA_DICE }, (_, i) => i);
 /** Halten ab hier (ms) klappert der Becher */
 const HOLD_MS = 160;
+/** Schütteln aus der App klappert höchstens so lange ohne end */
+const APP_SHAKE_MAX_MS = 6000;
 
 /** Wurf mit meinen gehaltenen Würfeln als `keep`, wie bisher der Knopf „Würfeln“ */
 export function rollAct(v: View, fl?: PaFling): Action {
@@ -645,9 +647,11 @@ export function paShake(phase: 'start' | 'end'): boolean {
   }
   if (shaking) return true;
   startShake(v);
+  const t0 = Date.now();
+  // Kommt nach start nie ein end (Brücke weg, App hängt), hört der Becher nach APP_SHAKE_MAX_MS auf, ohne zu werfen
   const tick = window.setInterval(() => {
     if (!shaking) clearInterval(tick);
-    else if (HOLD.id === -1 && !shakeOk()) stopShake();
+    else if (HOLD.id === -1 && (!shakeOk() || Date.now() - t0 > APP_SHAKE_MAX_MS)) stopShake();
   }, 250);
   return true;
 }

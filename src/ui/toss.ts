@@ -460,7 +460,10 @@ export function placePick(): void {
   for (const c of a.el.querySelectorAll<HTMLElement>('*:not(.tossmark)'))
     bottom = Math.max(bottom, c.getBoundingClientRect().bottom);
   let y = bottom + 6;
-  if (y + h > window.innerHeight - 8) y = Math.max(8, r.top - h - 6);
+  // In der Lobby bleibt die Startleiste frei, die Reihe klappt dann über den Platz
+  const foot = inGame() ? null : $opt('#scr-lobby .lfoot')?.getBoundingClientRect();
+  const floor = Math.min(window.innerHeight, foot?.height ? foot.top : Infinity) - 8;
+  if (y + h > floor) y = Math.max(8, r.top - h - 6);
   el.style.left = `${x}px`;
   el.style.top = `${y}px`;
   // Im Karussell gleitet die Kachel beim Zugwechsel oder Wischen weg, die Reihe folgt ihr bis zum Schließen

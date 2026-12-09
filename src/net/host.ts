@@ -415,6 +415,14 @@ export function helloVerdict(v: string | undefined): Reject | null {
 }
 
 /**
+ * W27: Nach einem Absturz kennt der neue Gastgeber keine Schlüssel. Beim ersten hello eines Platzes nimmt er den
+ * (frischen) Schlüssel an, wenn Platz-ID und Name passen. Den eigenen Platz des Gastgebers bekommt so niemand.
+ */
+export function adoptOk(st: State, pid: string, name: string, me: string): boolean {
+  return pid !== me && st.players[pIdx(st, pid)]?.name === name;
+}
+
+/**
  * Ein Gast meldet sich an: neuer Platz, Wiederkehr, Übernahme eines verwaisten Platzes oder eines KI-Platzes.
  * Ein übernommener Platz behält seine ID, der Gast bekommt sie mit `welcome` und meldet sich künftig damit.
  */
@@ -448,6 +456,11 @@ function hostHello(conn: DataConnection, st: State, m: Extract<GuestMessage, { t
     return;
   }
   pid = seat.pid;
+  // W27: Ein Platz ohne bekannten Schlüssel (neuer Gastgeber nach einem Absturz) nur mit passendem Namen
+  if (seat.k === 'own' && !H.keys[pid] && !adoptOk(st, pid, name, App.me)) {
+    rejectConn(conn, st, pid, rj('seat.taken'));
+    return;
+  }
   if (seat.k === 'reclaim') reclaimSeat(st, pid);
   else if (seat.k === 'take') takeSeat(st, pid, name);
   let p = st.players[pIdx(st, pid)];

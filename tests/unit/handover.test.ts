@@ -15,13 +15,42 @@ const hostResume = vi.hoisted(() => vi.fn());
 const guestStart = vi.hoisted(() => vi.fn());
 const guestStop = vi.hoisted(() => vi.fn());
 const sendToHost = vi.hoisted(() => vi.fn(() => true));
+const tryHostLock = vi.hoisted(() => vi.fn(async () => true));
+const releaseHostLock = vi.hoisted(() => vi.fn());
+const hostNote = vi.hoisted(() => vi.fn());
+const applyView = vi.hoisted(() => vi.fn());
+/** Antwortet unter dem Code ein Gastgeber? (falscher PeerJS für probeHost) */
+const rival = vi.hoisted(() => ({ live: false, probes: 0 }));
 
 vi.mock('../../src/net/host', async (orig) => ({ ...(await orig<object>()), hostCommit, hostClose, hostResume }));
 vi.mock('../../src/net/guest', async (orig) => ({ ...(await orig<object>()), guestStart, guestStop, sendToHost }));
+vi.mock('../../src/net/tablock', async (orig) => ({ ...(await orig<object>()), tryHostLock, releaseHostLock }));
+vi.mock('../../src/ui/effects', async (orig) => ({ ...(await orig<object>()), hostNote }));
+vi.mock('../../src/ui/apply', () => ({ applyView }));
+vi.mock('../../src/ui/screens', () => ({ setNet: vi.fn(), setWait: vi.fn(), showScreen: vi.fn() }));
+vi.mock('../../src/net/peerlib', () => ({
+  loadPeer: () => new Promise(() => undefined),
+  peerLib: () => ({
+    Peer: class {
+      on(ev: string, fn: () => void) {
+        if (ev === 'open') {
+          rival.probes++;
+          setTimeout(fn, 10);
+        }
+      }
+      connect() {
+        return {
+          on: (_: string, fn: (m: unknown) => void) => rival.live && setTimeout(() => fn({ t: 'nonce', n: 'x' }), 10),
+        };
+      }
+      destroy() {}
+    },
+  }),
+}));
 
 import { App } from '../../src/ui/app';
-import { G, hostGone, hostLostMs, HOST_LOST_MS } from '../../src/net/guest';
-import { H } from '../../src/net/host';
+import { adoptStep, G, guestMsg, hostGone, hostLostMs, HOST_LOST_MS } from '../../src/net/guest';
+import { adoptOk, H } from '../../src/net/host';
 import * as HO from '../../src/net/handover';
 import type { Handover } from '../../src/net/handover';
 
@@ -111,9 +140,14 @@ beforeEach(() => {
   vi.stubGlobal('window', globalThis);
   vi.stubGlobal('localStorage', memStore());
   vi.stubGlobal('sessionStorage', memStore());
+  vi.stubGlobal('location', { search: '' });
   vi.useFakeTimers();
-  [hostCommit, hostClose, hostResume, guestStart, guestStop, sendToHost].forEach((f) => f.mockClear());
-  Object.assign(G, { last: null, heir: false, dirkey: '', stopped: false, conn: null });
+  [hostCommit, hostClose, hostResume, guestStart, guestStop, sendToHost, releaseHostLock, hostNote].forEach((f) =>
+    f.mockClear(),
+  );
+  tryHostLock.mockResolvedValue(true);
+  Object.assign(rival, { live: false, probes: 0 });
+  Object.assign(G, { last: null, heir: null, parts: [], dirkey: '', stopped: false, conn: null, note: false });
 });
 
 afterEach(() => {
@@ -246,7 +280,10 @@ describe('Verlassen', () => {
     asHost(st);
     HO.hostLeave();
     vi.advanceTimersByTime(HO.ACK_MS);
-    expect(received(tom).st.host).toBe('p-tom');
+    const h = received(tom);
+    expect(h.st.host).toBe('p-tom');
+    // Ein Eintrag: Lena ist gegangen, Tom übernimmt (Mia steht nicht als Gegangene drin)
+    expect(h.st.log.filter((e) => e.k === 'host')).toMatchObject([{ p: 'p-tom', from: 'h', why: 'leave' }]);
     vi.advanceTimersByTime(HO.ACK_MS);
     expect(mia.sent.at(-1)).toEqual({ t: 'closed' });
     expect(tom.sent.at(-1)).toEqual({ t: 'closed' });
@@ -301,6 +338,9 @@ describe('Von Hand weitergeben', () => {
     expect(H.keys.h).toBeUndefined();
     expect(hostCommit).toHaveBeenCalled();
     expect(guestStart).not.toHaveBeenCalled();
+    // Kein Eintrag „Tom übernimmt“ oder „Lena übernimmt“, nur der Hinweis beim alten Gastgeber
+    expect(st.log.some((e) => e.k === 'host')).toBe(false);
+    expect(hostNote).toHaveBeenCalledWith('Die Übergabe an Tom hat nicht geklappt, du bleibst Gastgeber.');
   });
 });
 
@@ -331,9 +371,9 @@ describe('Nachfolger', () => {
     act(st, 'h', { type: 'host', id: 'p-mia' });
     HO.handOff();
     Object.assign(App, { role: 'guest', me: 'p-mia', code: 'ABCDE', name: 'Mia', key: 'k-mia' });
-    mia.parts().forEach((m) => HO.heirPart(m));
+    for (const m of mia.parts()) await HO.heirPart(m);
     expect(sendToHost).toHaveBeenCalledWith({ t: 'handover-ok' });
-    expect(G.heir).toBe(true);
+    expect(G.heir?.st.host).toBe('p-mia');
     expect(hostResume).not.toHaveBeenCalled();
     HO.heirMoving();
     await vi.advanceTimersByTimeAsync(10);
@@ -351,13 +391,13 @@ describe('Nachfolger', () => {
     G.dirkey = 'cd'.repeat(12);
     Object.assign(App, { role: 'guest', me: 'p-tom', code: 'ABCDE', name: 'Tom', key: 'k-tom' });
     G.last = viewFor(st, 'p-tom');
-    HO.hostLost();
+    await HO.hostLost(3000, true, 3000);
     await vi.advanceTimersByTimeAsync(10);
     expect(hostResume).not.toHaveBeenCalled();
 
     Object.assign(App, { me: 'p-mia', name: 'Mia', key: 'k-mia' });
     G.last = viewFor(st, 'p-mia');
-    HO.hostLost();
+    await HO.hostLost(3000, true, 3000);
     await vi.advanceTimersByTimeAsync(10);
     const [h, keep] = hostResume.mock.calls[0] as [Handover, boolean];
     expect(keep).toBe(true);
@@ -368,5 +408,155 @@ describe('Nachfolger', () => {
     // Alle anderen Menschen sitzen offline, mit Frist zum Abräumen, auch der alte Gastgeber
     for (const id of ['h', 'p-tom']) expect(h.st.players.find((p) => p.id === id)).toMatchObject({ online: false });
     expect(h.st.players.every((p) => p.id === 'p-mia' || typeof p.offSince === 'number')).toBe(true);
+  });
+});
+
+/** Mia hat den Stand bekommen und bestätigt (wie oben), danach passiert `then` */
+async function miaGotIt(): Promise<State> {
+  const st = table();
+  asHost(st);
+  act(st, 'h', { type: 'host', id: 'p-mia' });
+  HO.handOff();
+  Object.assign(App, { role: 'guest', me: 'p-mia', code: 'ABCDE', name: 'Mia', key: 'k-mia' });
+  for (const m of mia.parts()) await HO.heirPart(m);
+  return st;
+}
+
+describe('Nachfolger räumt auf', () => {
+  it('hält ein anderer Tab einen Tisch, bestätigt er nicht und behält nichts', async () => {
+    tryHostLock.mockResolvedValue(false);
+    await miaGotIt();
+    expect(sendToHost).not.toHaveBeenCalled();
+    expect(G.heir).toBeNull();
+    expect(G.parts).toEqual([]);
+    // Der alte Gastgeber wartet ACK_MS und bleibt dann Gastgeber, der Stand ist nicht verloren
+    Object.assign(App, { role: 'host', me: 'h', name: 'Lena' });
+    vi.advanceTimersByTime(HO.ACK_MS);
+    expect(H.st?.host).toBe('h');
+  });
+
+  it('nennt `moving` einen anderen, sind Stand und Sperre weg', async () => {
+    await miaGotIt();
+    expect(G.heir).not.toBeNull();
+    guestMsg({ t: 'moving', to: 'p-tom' });
+    expect(G.heir).toBeNull();
+    expect(releaseHostLock).toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(hostResume).not.toHaveBeenCalled();
+  });
+
+  it('scheitert die Übergabe, verwirft die nächste Ansicht den Stand', async () => {
+    const st = await miaGotIt();
+    st.host = 'h';
+    guestMsg({ t: 'state', s: viewFor(st, 'p-mia') });
+    expect(G.heir).toBeNull();
+    expect(releaseHostLock).toHaveBeenCalled();
+    expect(applyView).toHaveBeenCalled();
+  });
+
+  it('halbe Stücke verschwinden mit der Suche', async () => {
+    Object.assign(App, { role: 'guest', me: 'p-mia', code: 'ABCDE' });
+    await HO.heirPart({ t: 'handover', i: 0, n: 3, part: 'geheim' });
+    expect(G.parts).toEqual(['geheim']);
+    guestMsg({ t: 'moving', to: 'p-tom' });
+    expect(G.parts).toEqual([]);
+  });
+});
+
+describe('Rückfall nach einem Absturz', () => {
+  const ms = 3000;
+  function crashed(me: string): State {
+    const st = table();
+    act(st, 'h', { type: 'start' }, rngF(1));
+    const p = st.players.find((x) => x.id === me)!;
+    Object.assign(App, { role: 'guest', me, code: 'ABCDE', name: p.name, key: 'k-' + me });
+    G.last = viewFor(st, me);
+    return st;
+  }
+
+  it('Rang nach Ankunft, ohne den alten Gastgeber, KIs und Offline', () => {
+    const st = table();
+    addPlayer(st, 'p-ki', 'KI');
+    st.players.find((p) => p.id === 'p-ki')!.bot = true;
+    const v = viewFor(st, 'p-tom');
+    expect(HO.heirRank(v, 'p-mia')).toBe(0);
+    expect(HO.heirRank(v, 'p-tom')).toBe(1);
+    expect(HO.heirRank(v, 'h')).toBe(-1);
+    expect(HO.heirRank(v, 'p-ki')).toBe(-1);
+  });
+
+  it('der Zweite übernimmt erst 30 s später und nur, wenn niemand unter dem Code antwortet', async () => {
+    crashed('p-tom');
+    await HO.hostLost(ms, true, ms);
+    await HO.hostLost(ms + HO.HEIR_STEP_MS - 1, true, ms);
+    expect(rival.probes).toBe(0);
+    rival.live = true;
+    void HO.hostLost(ms + HO.HEIR_STEP_MS, true, ms);
+    await vi.advanceTimersByTimeAsync(100);
+    expect(rival.probes).toBe(1);
+    expect(hostResume).not.toHaveBeenCalled();
+    rival.live = false;
+    void HO.hostLost(ms + HO.HEIR_STEP_MS + 4000, true, ms);
+    await vi.advanceTimersByTimeAsync(7000);
+    const [h] = hostResume.mock.calls[0] as [Handover];
+    expect(h.st.host).toBe('p-tom');
+    expect(h.st.phase).toBe('lobby');
+    expect(h.st.log.at(-1)).toMatchObject({ k: 'host', p: 'p-tom', from: 'h', why: 'lost' });
+  });
+
+  it('der Dritte nach weiteren 30 s, ohne Antwort vom Server zählt die doppelte Frist', async () => {
+    const st = table();
+    addPlayer(st, 'p-ida', 'Ida');
+    st.players.forEach((p) => (p.online = true));
+    Object.assign(App, { role: 'guest', me: 'p-ida', code: 'ABCDE', name: 'Ida', key: 'k-ida' });
+    G.last = viewFor(st, 'p-ida');
+    void HO.hostLost(2 * ms + HO.HEIR_STEP_MS, false, ms);
+    await vi.advanceTimersByTimeAsync(7000);
+    expect(rival.probes).toBe(0);
+    void HO.hostLost(2 * ms + 2 * HO.HEIR_STEP_MS, false, ms);
+    await vi.advanceTimersByTimeAsync(7000);
+    expect(rival.probes).toBe(1);
+    expect((hostResume.mock.calls[0] as [Handover])[0].st.host).toBe('p-ida');
+  });
+
+  it('der Nachfolger selbst wartet nicht und fragt nicht', async () => {
+    crashed('p-mia');
+    await HO.hostLost(ms, true, ms);
+    await vi.advanceTimersByTimeAsync(10);
+    expect(rival.probes).toBe(0);
+    expect(hostResume).toHaveBeenCalled();
+  });
+});
+
+describe('Schlüssel nach einem Absturz', () => {
+  it('der neue Gastgeber nimmt den ersten Schlüssel nur bei passendem Platz und Namen, nie für den eigenen', () => {
+    const st = table();
+    expect(adoptOk(st, 'p-tom', 'Tom', 'p-mia')).toBe(true);
+    expect(adoptOk(st, 'p-tom', 'Mia', 'p-mia')).toBe(false);
+    expect(adoptOk(st, 'p-weg', 'Tom', 'p-mia')).toBe(false);
+    expect(adoptOk(st, 'p-mia', 'Mia', 'p-mia')).toBe(false);
+  });
+
+  it('abgelehnter Nachweis: erst derselbe Platz mit frischem Schlüssel, dann ein frischer Platz', () => {
+    expect(adoptStep(true, false)).toBe('adopt');
+    expect(adoptStep(false, true)).toBe('fresh');
+    expect(adoptStep(false, false)).toBeNull();
+  });
+
+  it('der Gast bleibt am Platz, behält die Ansicht und schickt nie den alten Schlüssel', () => {
+    const v = viewFor(table(), 'p-tom');
+    Object.assign(App, { role: 'guest', me: 'p-tom', code: 'ABCDE', name: 'Tom', key: 'k-alt', view: v });
+    Object.assign(G, { proofSent: true, adopt: false });
+    // Ruft intern das echte guestStart
+    guestMsg({ t: 'reject', e: 'seat.taken' });
+    expect(App).toMatchObject({ me: 'p-tom', name: 'Tom', view: v });
+    expect(App.key).toMatch(/^k-/);
+    expect(App.key).not.toBe('k-alt');
+    expect(G).toMatchObject({ adopt: true, note: true, resume: true });
+    // Suche anhalten, sonst laufen Herzschlag und Fristen in die nächsten Tests
+    G.stopped = true;
+    clearInterval(G.hb!);
+    G.hb = null;
+    clearTimeout(G.giveTo!);
   });
 });

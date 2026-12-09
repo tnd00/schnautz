@@ -25,11 +25,15 @@ import {
   type GuestMessage,
   type HostMessage,
   type SavedGuest,
+  type SavedHost,
 } from './protocol';
 import { ctxOfView, rejectText } from '../content/texts';
 import { rj, type RejectCode } from '../game/reject';
 import { keepSignal, safeClose, safeDestroy } from './signal';
 import { dlog } from '../ui/devlog';
+import { hostNote } from '../ui/effects';
+import { SEAT } from '../content/texts/seat';
+import { releaseHostLock } from './tablock';
 
 const RETRY_MS = 2500;
 const CONNECT_TIMEOUT_MS = 15000;
@@ -218,11 +222,37 @@ export const G = {
   proofSent: false,
   /** W27: Letzte Ansicht vom Gastgeber, auch wenn die Oberfläche sie noch zurückhält (Abläufe, Stück lädt) */
   last: null as View | null,
-  /** W27: Der ganze Stand für die Übergabe ist da (handover.ts), gilt bis zur nächsten Ansicht */
-  heir: false,
+  /**
+   * W27: Der ganze Stand für die Übergabe samt fremder Handkarten (handover.ts). Gilt bis zur nächsten Ansicht, bis
+   * `moving` einen anderen nennt oder die Suche endet (dropHeir). Solange er da ist, hält dieser Tab die Tab-Sperre
+   */
+  heir: null as (SavedHost & { dir?: string }) | null,
+  /** W27: Stücke der Übergabe, die noch nicht vollständig sind */
+  parts: [] as string[],
+  /** W27: Ein Nachweis wurde abgelehnt, dieser Versuch geht mit demselben Platz und frischem Schlüssel (adoptStep) */
+  adopt: false,
+  /** W27: Der Gastgeber hat nach einem Absturz gewechselt. Ohne vorige Ansicht meldet das die erste (hostNote) */
+  note: false,
   /** W27: Schlüssel fürs Verzeichnis, falls dieser Platz nach einem Absturz übernimmt */
   dirkey: '',
 };
+
+/** W27: Übergabe vergessen, damit keine fremden Handkarten im Speicher bleiben, und die Tab-Sperre dafür freigeben */
+export function dropHeir(): void {
+  const held = !!G.heir;
+  G.heir = null;
+  G.parts = [];
+  if (held) releaseHostLock();
+}
+
+/**
+ * W27: Abweisung `seat.taken` beim Wiederverbinden. Nach einem Absturz kennt der neue Gastgeber keine Schlüssel und
+ * lehnt jeden Nachweis ab. Dann erst derselbe Platz mit frischem Schlüssel (`adopt`, der alte geht nie im Klartext
+ * raus, der Gastgeber nimmt ihn nur an, wenn Platz und Name passen), klappt auch das nicht, ein frischer Platz.
+ */
+export function adoptStep(proofSent: boolean, adopt: boolean): 'adopt' | 'fresh' | null {
+  return proofSent ? 'adopt' : adopt ? 'fresh' : null;
+}
 
 /**
  * hello an den Gastgeber. Wer an diesem Tisch mit diesem Platz und Schlüssel schon begrüßt wurde, schickt den
@@ -279,6 +309,7 @@ export function guestStart(
   App.name = name;
   App.me = pid;
   App.key = key || genId('k');
+  dropHeir();
   if (!keep) {
     App.view = null;
     App.seenN = 0;
@@ -299,8 +330,9 @@ export function guestStart(
     downSince: 0,
     oldAt: 0,
     last: null,
-    heir: false,
     dirkey: '',
+    adopt: false,
+    note: false,
   });
   dlog('net', resume ? `Zurück an Tisch ${code}` : `Beitritt zu Tisch ${code}`);
   if (!keep) {
@@ -557,8 +589,9 @@ function guestHeartbeat(): void {
   } else if (!c && !G.reTimer) guestRetry();
   // W27: Gastgeber zu lange weg, die eigene Leitung zum Server steht: Wer nachfolgt, übernimmt (handover.ts)
   const lost = Date.now() - G.lastPong;
-  if (G.ever && G.last && !G.conn?.open && G.peer?.open && hostGone(lost, G.notFound > 0, hostLostMs(location.search)))
-    void import('./handover').then((h) => h.hostLost());
+  const [nf, ms] = [G.notFound > 0, hostLostMs(location.search)];
+  if (G.ever && G.last && !G.conn?.open && G.peer?.open && hostGone(lost, nf, ms))
+    void import('./handover').then((h) => h.hostLost(lost, nf, ms));
   if (App.view && App.net !== 'online') {
     $('#netbar').textContent =
       G.downSince && Date.now() - G.downSince > 20000
@@ -567,7 +600,8 @@ function guestHeartbeat(): void {
   }
 }
 
-function guestMsg(raw: unknown): void {
+/** Nachricht vom Gastgeber (exportiert für tests/unit/handover.test.ts) */
+export function guestMsg(raw: unknown): void {
   const m = asMessage<HostMessage>(raw);
   if (!m) return;
   switch (m.t) {
@@ -594,6 +628,7 @@ function guestMsg(raw: unknown): void {
       }
       G.ever = true;
       G.oldAt = 0;
+      G.adopt = false;
       // Sitzt der Gast, zählt die Liste nicht mehr (Wiederverbinden ist ein normales hello)
       G.ot = false;
       SS.del('otcode');
@@ -625,11 +660,15 @@ function guestMsg(raw: unknown): void {
       }
       G.last = m.s;
       // W27: Nach einer gescheiterten Übergabe spielt der alte Gastgeber weiter, der gelieferte Stand gilt nicht mehr
-      G.heir = false;
+      dropHeir();
       const win = m.s.sh?.win;
       // Restzeit in lokale Uhrzeit umrechnen, sofort beim Empfang
       if (win && win.left != null) win.at = Date.now() + num(win.left);
+      const first = !App.view;
       applyView(m.s);
+      // W27: Ohne vorige Ansicht laufen keine Effekte, den Wechsel nach einem Absturz meldet dann diese Stelle
+      if (G.note && first) lostNote(m.s);
+      G.note = false;
       return;
     }
     case 'reject': {
@@ -640,12 +679,19 @@ function guestMsg(raw: unknown): void {
         waitHostReload();
         return;
       }
-      // Nachweis abgelehnt: Platz samt Schlüssel ist beim Gastgeber weg (etwa offline geräumt und zurück in der Lobby).
-      // Neu beitreten mit frischem Platz und Schlüssel, der alte geht nie im Klartext raus
-      if (r.code === 'seat.taken' && G.proofSent) {
-        dlog('net', 'Schlüssel beim Gastgeber unbekannt, neu beitreten');
+      // Nachweis abgelehnt: Schlüssel beim Gastgeber unbekannt (neuer Gastgeber nach Absturz) oder der Platz ist weg
+      // (etwa offline geräumt und zurück in der Lobby). Der alte Schlüssel geht nie im Klartext raus
+      const step = r.code === 'seat.taken' ? adoptStep(G.proofSent, G.adopt) : null;
+      if (step) {
         LS.del('guest');
-        guestStart(App.code, App.name, genId('p'), genId('k'), false);
+        if (step === 'adopt') {
+          dlog('net', 'Schlüssel beim Gastgeber unbekannt, derselbe Platz mit frischem Schlüssel');
+          guestStart(App.code, App.name, App.me, genId('k'), true, true);
+          Object.assign(G, { adopt: true, note: true });
+        } else {
+          dlog('net', 'Platz beim Gastgeber weg, neu beitreten');
+          guestStart(App.code, App.name, genId('p'), genId('k'), false);
+        }
         return;
       }
       const back = { code: App.code, name: App.name };
@@ -683,11 +729,20 @@ function guestMsg(raw: unknown): void {
     case 'moving':
       dlog('net', 'Der Tisch zieht um');
       if (m.to === App.me) void import('./handover').then((h) => h.heirMoving());
+      else dropHeir();
       return;
     case 'dirkey':
       if (typeof m.k === 'string' && /^[0-9a-f]{24}$/.test(m.k)) G.dirkey = m.k;
       return;
   }
+}
+
+/** W27: Wer übernimmt hat, steht im letzten Eintrag `host` mit Grund `lost`. Nur melden, wenn er jetzt Gastgeber ist */
+function lostNote(v: View): void {
+  const e = v.log.filter((x) => x.k === 'host').at(-1);
+  if (e?.k !== 'host' || e.why !== 'lost' || e.p !== v.host || e.p === App.me) return;
+  const p = v.players.find((x) => x.id === e.p);
+  if (p) hostNote(SEAT.hostBack(p.name));
 }
 
 /** Gastgeber mit älterer Version: Verbindung lösen und wie bei der Rückkehr weiter suchen, bis er neu geladen hat. */
@@ -711,6 +766,7 @@ function waitHostReload(): void {
 
 export function guestStop(): void {
   G.stopped = true;
+  dropHeir();
   if (G.reTimer) clearTimeout(G.reTimer);
   G.reTimer = null;
   if (G.giveTo) clearTimeout(G.giveTo);
