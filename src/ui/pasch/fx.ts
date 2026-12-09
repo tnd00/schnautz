@@ -2,22 +2,19 @@
  * Pasch-Effekte (Hub Stufe 3), bei allen am Tisch: Schüttelt jemand den Becher, klappert es und sein Becher wackelt.
  * Ein Wurf fliegt als 3D-Würfel vom Platz des Werfers in die Wurfzone, schlägt hörbar auf und rollt auf die neuen
  * Augen (./throw.ts), gehaltene bleiben liegen. Halten und Freigeben gleitet zwischen Wurf und Bank. Das Stechen am
- * Partieende zeigt die Würfel je Person nacheinander in der Mitte, danach fällt die Krone. Meldungen nur über emit,
- * die Stufe sagt cueOf (src/ui/levels.ts).
+ * Partieende zeigt die Würfel je Person nacheinander in der Mitte, danach fällt die Krone. Meldungen zu Wurf, Eintragen
+ * und Stechen stehen in ./say.ts.
  */
-import { PA_BONUS, PA_BONUS_AT, PA_ROLLS, PA_UPPER } from '../../game/constants';
+import { PA_ROLLS } from '../../game/constants';
 import type { LogEntry, View } from '../../game/types';
-import { PA_FIELD_NAME } from '../../content/texts/common';
 import { App } from '../app';
 import { shitheadCeremony } from '../ceremony';
 import { $opt, reduceMotion } from '../dom';
-import { emit } from '../feedback';
 import { render } from '../render/index';
 import { dragLanded } from '../table/drag';
-import { cueOf, type LevelCtx } from '../levels';
+import type { LevelCtx } from '../levels';
 import { sfx } from '../sound';
 import { paStichMs } from '../ceremony-plan';
-import { flightMs } from './dice3d';
 import { stichTimes } from './logic';
 import { PA } from './table';
 import { cupWiggle, flyIn, isShaking } from './throw';
@@ -70,7 +67,7 @@ export const BANK_PAUSE_MS = 450;
 function settle(v: View): void {
   if (!PA.land) return;
   PA.land = false;
-  document.querySelector('#me .ppicks.pawait')?.classList.remove('pawait');
+  for (const el of document.querySelectorAll('#me .pawait')) el.classList.remove('pawait');
   const P = v.pa;
   if (!P || P.s || P.roll < PA_ROLLS) return;
   const key = `${v.games}:${P.t}`;
@@ -104,12 +101,6 @@ export function paFlights(prev: View, v: View, snap: unknown, fresh: LogEntry[])
   if (prev.pa?.roll !== v.pa?.roll || prev.pa?.t !== v.pa?.t) settle(v);
 }
 
-/** Eine Meldung erst, wenn die Würfel liegen: so lange wie der längste Flug */
-const afterLanding = (e: Extract<LogEntry, { k: 'paroll' }>, f: () => void): void => {
-  if (reduceMotion()) return f();
-  setTimeout(f, flightMs(e.fl?.v ?? 50, 4));
-};
-
 /** Stechen: Zeilen erscheinen nacheinander, jede mit Würfelklang */
 function stichShow(total: number): void {
   const rows = [...document.querySelectorAll<HTMLElement>('#center .pastich .pstich')];
@@ -141,28 +132,12 @@ function stichShow(total: number): void {
   );
 }
 
-/** Effekt eines Logeintrags am Pasch-Tisch (GameUI.effect) */
+/** Effekt eines Logeintrags am Pasch-Tisch (GameUI.effect): Becher und Krönung. Wurf, Eintragen und Stechen sagt
+ * ./say.ts an (paSays), damit nichts doppelt kommt. */
 export function paEffect(c: LevelCtx, e: LogEntry): void {
   const { prev, v, fresh } = c;
-  const cue = cueOf(e, c);
   const mine = e.p === App.me;
   switch (e.k) {
-    case 'paroll': {
-      // Aufschlag und Vibration kommen mit dem Flug (./throw.ts), hier nur die Meldung, wenn alles liegt
-      const d = e.d;
-      if (d.length === 5 && d[0] >= 1 && d.every((x) => x === d[0]))
-        afterLanding(e, () =>
-          emit(cue, {
-            pid: e.p,
-            text: 'würfelt einen Pasch!',
-            mine: 'würfelst einen Pasch!',
-            icon: '🎲',
-            tone: 'gold',
-            ms: 1800,
-          }),
-        );
-      return;
-    }
     case 'pashake': {
       // Mein eigener Becher klappert schon als Schleife, solange ich ihn halte
       if (mine && isShaking()) return;
@@ -171,38 +146,6 @@ export function paEffect(c: LevelCtx, e: LogEntry): void {
       cupWiggle(e.p);
       return;
     }
-    case 'pascore': {
-      const f = PA_FIELD_NAME[e.f] ?? 'ein Feld';
-      const card = v.pa?.P[e.p ?? ''];
-      const up = card ? PA_UPPER.reduce((a, x) => a + (card[x] ?? 0), 0) : 0;
-      const bonus = PA_UPPER.includes(e.f) && up >= PA_BONUS_AT && up - e.pts < PA_BONUS_AT;
-      if (e.x)
-        emit(cue, {
-          pid: e.p,
-          text: `würfelt noch einen Pasch, ${e.x} obendrauf!`,
-          mine: `würfelst noch einen Pasch, ${e.x} obendrauf!`,
-        });
-      else if (e.pts <= 0) emit(cue, { pid: e.p, text: `streicht ${f}`, mine: `streichst ${f}` });
-      else if (bonus)
-        emit(cue, {
-          pid: e.p,
-          text: `knackt den Bonus, ${PA_BONUS} obendrauf!`,
-          mine: `knackst den Bonus, ${PA_BONUS} obendrauf!`,
-        });
-      else emit(cue, { pid: e.p, text: `trägt ${e.pts} bei ${f} ein`, mine: `trägst ${e.pts} bei ${f} ein` });
-      return;
-    }
-    case 'pastich':
-      // Nur einmal je Schub ansagen, auch wenn mehrere Stechrunden nötig waren
-      if (fresh.find((x) => x.k === 'pastich') !== e) return;
-      emit(cue, {
-        text: 'Stechen!',
-        icon: '🎲',
-        tone: 'gold',
-        sub: 'Gleichstand vorn, jetzt entscheiden die Würfel.',
-        ms: 900,
-      });
-      return;
     case 'paend': {
       if (prev.phase === 'over' || v.phase !== 'over' || !e.p) return;
       const wait = paStichMs(fresh);

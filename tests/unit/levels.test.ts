@@ -3,7 +3,18 @@ import { GAMES } from '../../src/game/games';
 import type { GameKind, LogEntry, LogInput, LogKind, PaField, Phase, View } from '../../src/game/types';
 import { DK_MAX_ATTACK } from '../../src/game/constants';
 import { levelInBatch, newBatch } from '../../src/ui/feedback-rules';
-import { burnCue, cueOf, levelOf, SAY, type Cue, type Level, type LevelCtx } from '../../src/ui/levels';
+import {
+  burnCue,
+  cueOf,
+  levelOf,
+  PA_TINY,
+  paNothing,
+  paPechOf,
+  SAY,
+  type Cue,
+  type Level,
+  type LevelCtx,
+} from '../../src/ui/levels';
 
 const ME = 'me';
 
@@ -357,11 +368,41 @@ describe('Rückmeldestufen (levels.ts)', () => {
       expect(cue(large, ctx('pasch', [large], { v: short }))).toBeNull();
     });
 
-    it('meldet Stechwürfe klein, den letzten vor der Krönung nicht', () => {
-      const s = L({ k: 'paroll', p: 'a', d: [6, 6, 6, 6, 6], r: 1, s: true });
+    it('meldet Stechwürfe klein, einen Pasch darin groß, den letzten vor der Krönung nicht', () => {
+      const s = L({ k: 'paroll', p: 'a', d: [6, 6, 5, 6, 6], r: 1, s: true });
       expect(cue(s, ctx('pasch', [s]))).toEqual({ level: 'small' });
+      const five = L({ k: 'paroll', p: 'a', d: [6, 6, 6, 6, 6], r: 1, s: true });
+      expect(cue(five, ctx('pasch', [five]))).toEqual({ level: 'big', taunt: true });
       const end = L({ k: 'paend', p: 'a' });
       expect(cue(s, ctx('pasch', [s, end], { v: { phase: 'over' } }))).toBeNull();
+      expect(cue(five, ctx('pasch', [five, end], { v: { phase: 'over' } }))).toBeNull();
+    });
+
+    it('erkennt Pech: Streichen, Pasch gestrichen, mickrige Chance, drei Würfe ohne Gescheites', () => {
+      expect(paPechOf(score('a', 'large', 0))).toBe('strike');
+      expect(paPechOf(score('a', 'pasch', 0))).toBe('paschgone');
+      expect(paPechOf(score('a', 'chance', PA_TINY - 1))).toBe('tiny');
+      expect(paPechOf(score('a', 'chance', PA_TINY))).toBeNull();
+      expect(paPechOf(score('a', 'n1', 2))).toBeNull();
+      expect(paPechOf(L({ k: 'pascore', p: 'a', f: 'pasch', pts: 0, x: 50 }))).toBeNull();
+      const third = (d: number[], s?: true) => L({ k: 'paroll', p: 'a', d, r: 3, ...(s ? { s } : {}) });
+      expect(paPechOf(third([1, 1, 3, 5, 6]))).toBe('nothing');
+      expect(paPechOf(third([1, 2, 4, 5, 2]))).toBe('nothing');
+      // Erst nach dem dritten Wurf, nie im Stechen
+      expect(paPechOf(roll('a', [1, 1, 3, 5, 6]))).toBeNull();
+      expect(paPechOf(third([1, 1, 3, 5, 6], true))).toBeNull();
+    });
+
+    it('kennt nichts Gescheites: höchstens ein Paar, kein Drilling, keine Folge von drei', () => {
+      expect(paNothing([1, 1, 3, 5, 6])).toBe(true);
+      expect(paNothing([2, 2, 4, 6, 1])).toBe(true);
+      expect(paNothing([1, 1, 3, 3, 6])).toBe(false);
+      expect(paNothing([4, 4, 4, 1, 6])).toBe(false);
+      expect(paNothing([1, 2, 3, 6, 6])).toBe(false);
+      expect(paNothing([1, 3, 4, 5, 5])).toBe(false);
+      // Fünf verschiedene haben immer eine Folge von drei
+      for (const miss of [1, 2, 3, 4, 5, 6])
+        expect(paNothing([1, 2, 3, 4, 5, 6].filter((x) => x !== miss))).toBe(false);
     });
 
     it('macht den Joker mittel mit Spruch', () => {

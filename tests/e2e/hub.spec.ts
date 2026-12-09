@@ -11,11 +11,11 @@ test.afterEach(closeAll);
 const shown = (page: Page) =>
   page.evaluate(() => [...document.querySelectorAll('#st-games [data-g]')].map((e) => (e as HTMLElement).dataset.g));
 
-test('Pasch ist ohne Dev-Schalter nicht zu sehen', async ({ browser }) => {
+test('Pasch ist ab 2.17.0 ohne Dev-Schalter zu sehen', async ({ browser }) => {
   const page = await (await desktop(browser)).newPage();
   await page.goto(START);
   await startReady(page);
-  expect(await shown(page)).toEqual(['schnautz', 'shithead', 'durak', 'cabo']);
+  expect(await shown(page)).toEqual(['schnautz', 'shithead', 'durak', 'cabo', 'pasch']);
 });
 
 test('mit Dev-Schalter: Gastgeber wählt Pasch, ein Gast ohne Schalter lädt es mit, Neuladen holt es zurück', async ({

@@ -24,8 +24,10 @@ import flip from '../assets/sfx/flip.mp3';
 import heart from '../assets/sfx/heart.mp3';
 import horn from '../assets/sfx/horn.mp3';
 import jduel from '../assets/sfx/jduel.mp3';
+import jfail_pa from '../assets/sfx/jfail_pa.mp3';
 import jlose_dk from '../assets/sfx/jlose_dk.mp3';
 import jlose_sh from '../assets/sfx/jlose_sh.mp3';
+import jpasch from '../assets/sfx/jpasch.mp3';
 import jround_l from '../assets/sfx/jround_l.mp3';
 import jround_w from '../assets/sfx/jround_w.mp3';
 import jstart from '../assets/sfx/jstart.mp3';
@@ -92,8 +94,10 @@ export const URLS: Readonly<Record<SampleName, string>> = {
   heart,
   horn,
   jduel,
+  jfail_pa,
   jlose_dk,
   jlose_sh,
+  jpasch,
   jround_l,
   jround_w,
   jstart,
@@ -163,8 +167,12 @@ export const GAIN: Readonly<Record<SampleName, number>> = {
   heart: 0.6,
   horn: 0.98,
   jduel: 0.91,
+  // Pasch: Pech (Streichen, nichts Gescheites), so laut wie jlose_*
+  jfail_pa: 1.1,
   jlose_dk: 1.1,
   jlose_sh: 1.1,
+  // Pasch: fünf Gleiche geworfen, gemessen so laut wie jwin_pa
+  jpasch: 0.94,
   jround_l: 0.7,
   jround_w: 0.7,
   jstart: 0.7,

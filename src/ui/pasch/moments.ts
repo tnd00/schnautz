@@ -7,7 +7,7 @@ import { PA_FIELDS, PA_SHORT } from '../../game/constants';
 import { paTotal } from '../../game/pasch';
 import type { LogEntry, View } from '../../game/types';
 import { ffwdAt } from '../../game/view';
-import type { Cue } from '../levels';
+import { paPechOf, type Cue, type PaPech } from '../levels';
 
 /** Wer vorn liegt: `ids` (mehrere bei Gleichstand), ihre Punkte, Abstand zum Nächsten und wer das ist */
 export interface PaLead {
@@ -89,4 +89,29 @@ export function paMoment(
   const half = Math.ceil(fields / 2) + 1;
   if (B.r === half && A.r < half) return { k: 'half', lead };
   return null;
+}
+
+/** Pech-Momente (paPechOf in src/ui/levels.ts) sind mittel mit Spruch, das Große gehört dem Pasch */
+export const PA_PECH_CUE: Cue = { level: 'mid', taunt: true };
+/** Pech-Jingle höchstens einmal in dieser Zeit (KI-Schübe, mehrere Streichungen hintereinander) */
+export const PA_PECH_GAP_MS = 15000;
+
+/**
+ * Pech-Moment am Tisch: bei mir immer, bei anderen jedes zweite Mal (wie der Streichen-Spruch). Nie beim Vorspulen,
+ * in Schüben mit mehreren Zügen (KI-Schub, Laden) und wenn die Partie im selben Schub endet.
+ */
+export function paPech(e: LogEntry, me: string, v: View, fresh: readonly LogEntry[]): PaPech | null {
+  if (e.p !== me && e.n % 2) return null;
+  if (fresh.filter((x) => x.k === 'paroll' || x.k === 'pascore').length > 1) return null;
+  if (fresh.some((x) => x.k === 'paend') || ffwdAt(v.log) >= 0) return null;
+  return paPechOf(e);
+}
+
+/** Pech-Jingle: höchstens einmal je Zug und je PA_PECH_GAP_MS. `last` der Stand davor, gibt den neuen zurück. */
+export function paPechJingle(
+  turn: string,
+  now: number,
+  last: { turn: string; at: number },
+): { turn: string; at: number } | null {
+  return turn === last.turn || now - last.at < PA_PECH_GAP_MS ? null : { turn, at: now };
 }

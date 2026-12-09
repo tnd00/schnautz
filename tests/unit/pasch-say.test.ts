@@ -11,7 +11,16 @@ import { addPlayer, newState } from '../../src/game/state';
 import type { LogEntry, PaField, State, View } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
 import { paLeadLine, paRollHint } from '../../src/content/texts/pasch-say';
-import { PA_CHASE, PA_LEAD_FROM, paLeadOf, paMoment } from '../../src/ui/pasch/moments';
+import {
+  PA_CHASE,
+  PA_LEAD_FROM,
+  PA_PECH_GAP_MS,
+  paLeadOf,
+  paMoment,
+  paPech,
+  paPechJingle,
+} from '../../src/ui/pasch/moments';
+import { LAZY_SCREEN, taunt } from '../../src/ui/taunts';
 import { rngF } from './helpers';
 
 registerLogic('pasch', paLogic);
@@ -97,6 +106,43 @@ describe('Pasch-Momente', () => {
   });
 });
 
+describe('Pasch-Pech', () => {
+  /** Ein Eintrag als Schub in einer echten Ansicht von h */
+  function strike(p: string, n: number, more: LogEntry[] = []) {
+    const st = table();
+    const v = viewFor(st, 'h');
+    const e = { k: 'pascore', p, f: 'large', pts: 0, n } as LogEntry;
+    return paPech(e, 'h', v, [e, ...more]);
+  }
+
+  it('spottet bei mir immer, bei anderen jedes zweite Mal', () => {
+    expect(strike('h', 11)).toBe('strike');
+    expect(strike('a', 10)).toBe('strike');
+    expect(strike('a', 11)).toBeNull();
+  });
+
+  it('bleibt still in Schüben mit mehreren Zügen, beim Partieende und beim Vorspulen', () => {
+    const roll = { k: 'paroll', p: 'a', d: [1, 2, 3, 4, 6], r: 1, n: 9 } as LogEntry;
+    expect(strike('h', 10, [roll])).toBeNull();
+    expect(strike('h', 10, [{ k: 'paend', p: 'a', n: 11 } as LogEntry])).toBeNull();
+    const st = table();
+    st.log.push({ k: 'ffwd', p: 'h', n: (st.log.at(-1)?.n ?? 0) + 1 } as LogEntry);
+    const e = { k: 'pascore', p: 'h', f: 'large', pts: 0, n: 99 } as LogEntry;
+    expect(paPech(e, 'h', viewFor(st, 'h'), [e])).toBeNull();
+  });
+
+  it('spielt den Pech-Jingle höchstens einmal je Zug und je PA_PECH_GAP_MS', () => {
+    const first = paPechJingle('1:4:a', 100000, { turn: '', at: 0 });
+    expect(first).toEqual({ turn: '1:4:a', at: 100000 });
+    expect(paPechJingle('1:4:a', 100000 + PA_PECH_GAP_MS, first!)).toBeNull();
+    expect(paPechJingle('1:5:b', 100000 + PA_PECH_GAP_MS - 1, first!)).toBeNull();
+    expect(paPechJingle('1:5:b', 100000 + PA_PECH_GAP_MS, first!)).toEqual({
+      turn: '1:5:b',
+      at: 100000 + PA_PECH_GAP_MS,
+    });
+  });
+});
+
 describe('Pasch-Sätze', () => {
   it('sagt Führung knapp, deutlich und gleichauf', () => {
     expect(paLeadLine('Lena', false, 180, 4, 'dir')).toBe('Knapp! Lena führt mit 180, nur 4 vor dir.');
@@ -108,5 +154,12 @@ describe('Pasch-Sätze', () => {
     expect(paRollHint('shake', true, false)).toBe('Wisch vom Becher zur Mitte oder schüttel das Handy.');
     expect(paRollHint('touch', false, false)).toBe('Wischen oder tippen');
     expect(paRollHint('mouse', false, true)).toBe('Du stichst! Ziehen oder klicken');
+  });
+
+  it('lässt ein Zeichen am Ende eines Spruchs nie allein umbrechen', () => {
+    Object.assign(LAZY_SCREEN, { tWrap: ['Bonus einfach so 💪'], tMid: ['So 🙈 geht das'], tZwj: ['Na {name} 🤷‍♀️'] });
+    expect(taunt('tWrap', null, 0)).toBe('Bonus einfach so\u00A0💪');
+    expect(taunt('tMid', null, 0)).toBe('So 🙈 geht das');
+    expect(taunt('tZwj', { name: 'Lena' }, 0)).toBe('Na Lena\u00A0🤷‍♀️');
   });
 });

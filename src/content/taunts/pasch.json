@@ -20,6 +20,42 @@
       "Die Würfel mögen {name} heute nicht besonders 😅",
       "{name} sammelt Nullen. Jeder braucht ein Hobby."
     ],
+    "paPaschGoneSelf": [
+      "Pasch gestrichen. Die fünf Gleichen kommen jetzt garantiert in der nächsten Runde 🙃",
+      "Das schönste Feld im Block, einfach weg. Respekt.",
+      "Pasch? Brauchst du nicht. Sagst du dir jetzt jedenfalls.",
+      "50 Punkte verabschiedet. Wink ruhig noch mal 👋"
+    ],
+    "paPaschGoneOther": [
+      "{name} streicht den Pasch. Die 50 Punkte winken zum Abschied 👋",
+      "{name} gibt den Pasch auf. Ab jetzt nur noch Hoffnung.",
+      "Kein Pasch mehr für {name}. Ein stiller Moment für das Feld.",
+      "{name} streicht das größte Feld. Mutig oder verzweifelt?"
+    ],
+    "paNothingSelf": [
+      "Drei Würfe, null Plan. Die Würfel haben dich ausgelacht.",
+      "Schön gemischt, nur leider nichts davon brauchbar 🫠",
+      "Das war Würfeln mit Gefühl. Mit dem falschen.",
+      "Drei Versuche und die Würfel bleiben stur."
+    ],
+    "paNothingOther": [
+      "{name} würfelt dreimal und hat nichts. Kann passieren. Bei {name} öfter 😏",
+      "Die Würfel haben {name} heute nicht lieb.",
+      "{name} sucht noch nach einem Muster. Viel Glück.",
+      "Drei Würfe Kunst bei {name}. Abstrakte Kunst."
+    ],
+    "paTinySelf": [
+      "Das ist keine Chance, das ist ein Trostpreis.",
+      "So wenig auf der Chance. Die Würfel lachen leise 🤭",
+      "Chance verbraten. Hauptsache eingetragen.",
+      "Mickrig, aber ehrlich."
+    ],
+    "paTinyOther": [
+      "{name} nennt das Chance. Wir nennen es Trostpreis.",
+      "{name} verbrät die Chance. Mutig 🤏",
+      "So wenig hat die Chance bei {name} selten gesehen.",
+      "{name} spart wohl Punkte für später."
+    ],
     "paPaschSelf": [
       "Fünf Gleiche! Die anderen schauen jetzt ganz genau hin 😎",
       "Pasch! Das war pures Können. Sag das allen.",
@@ -28,7 +64,7 @@
       "Die Würfel lieben dich. Nutz es aus."
     ],
     "paPaschOther": [
-      "{name} würfelt Pasch. Sind die Würfel gezinkt? 🧐",
+      "Sind die Würfel bei {name} gezinkt? 🧐",
       "Fünf Gleiche bei {name}. Das ist doch nicht normal.",
       "Pasch für {name}! Ab jetzt wird misstrauisch geguckt.",
       "{name} hat Pasch. Jetzt bloß nicht neidisch werden.",
@@ -127,6 +163,28 @@
       "Null Punkte, aber schön gewürfelt.",
       "Kopf hoch, Nullen sind auch Zahlen.",
       "Hab ich gesehen. Sag ich aber niemandem 🤭"
+    ],
+    "paPech": [
+      "Die Würfel sind heute gegen mich. Alle fünf.",
+      "Das war Absicht. Ich lasse euch gewinnen.",
+      "Ich würfle eigentlich besser. Ehrlich.",
+      "Hat jemand die Würfel verhext? 🫠"
+    ],
+    "mockPaPech": [
+      "Das war nichts. Aber mit Stil 😂",
+      "Sollen wir die Würfel mal tauschen?",
+      "Pech gehabt. Ich hab gar nicht hingeschaut. Fast.",
+      "Mutig gewürfelt, leider ohne Treffer."
+    ],
+    "paPaschGone": [
+      "Pasch gestrichen. Ich brauch den eh nicht.",
+      "Tschüss, Pasch. War schön mit dir.",
+      "Fünf Gleiche sind überbewertet."
+    ],
+    "mockPaPaschGone": [
+      "Den Pasch streichen? Mutig 😬",
+      "Tschüss, 50 Punkte!",
+      "Das Feld hätte ich noch aufgehoben. Nur so."
     ],
     "paStichWin": [
       "Stechen gewonnen! Nerven wie Drahtseile.",

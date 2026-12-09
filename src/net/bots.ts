@@ -20,7 +20,7 @@ import { tableQuiet } from './rate';
 import { App } from '../ui/app';
 import { hashStr, num, type Timer } from '../ui/dom';
 import { ANN } from '../ui/feedback';
-import { SAY } from '../ui/levels';
+import { paPechOf, SAY } from '../ui/levels';
 import { seqLeft, seqMsOf } from '../ui/shithead/sequence';
 import { botDecide } from '../bots/index';
 import { BOT_LINES } from '../bots/lines';
@@ -834,17 +834,21 @@ export function botChatter(): void {
         }
         break;
       case 'paroll':
-        if (!paOver && !bot(e.p) && paPasch(e.d)) {
+        if (paOver || bot(e.p)) break;
+        if (paPasch(e.d)) {
           say(otherBot(e.p), 'paEnvy', 0.45);
           emo(anyBot(), '😱', 0.3);
-        }
+        } else if (paPechOf(e)) say(anyBot(), 'mockPaPech', 0.3);
         break;
-      case 'pascore':
-        if (!paOver && !bot(e.p) && e.pts <= 0) {
-          say(anyBot(), 'mockPaStrike', 0.3);
-          emo(anyBot(), '😂', 0.25);
-        }
+      case 'pascore': {
+        if (paOver || bot(e.p)) break;
+        const pech = paPechOf(e);
+        if (pech === 'paschgone') say(anyBot(), 'mockPaPaschGone', 0.5);
+        else if (e.pts <= 0) say(anyBot(), 'mockPaStrike', 0.3);
+        else if (pech === 'tiny') say(anyBot(), 'mockPaPech', 0.3);
+        if (e.pts <= 0) emo(anyBot(), '😂', 0.25);
         break;
+      }
       case 'toss': {
         // Nur Treffer von Menschen auf KIs, so gibt es kein Hin und Her zwischen KIs
         const hit = realBot(e.to);
@@ -975,13 +979,17 @@ export function botChatter(): void {
         snd(realBot(e.p), 'horn', 0.4);
         break;
       case 'paroll':
-        if (paOver || !paPasch(e.d)) break;
-        say(bot(e.p), 'paPasch', 0.7);
-        snd(realBot(e.p), 'horn', 0.3);
+        if (paOver) break;
+        if (paPasch(e.d)) {
+          say(bot(e.p), 'paPasch', 0.7);
+          snd(realBot(e.p), 'horn', 0.3);
+        } else if (paPechOf(e)) say(bot(e.p), 'paPech', 0.35);
         break;
       case 'pascore':
         if (paOver) break;
-        if (e.pts <= 0) say(bot(e.p), 'paStrike', 0.3);
+        if (paPechOf(e) === 'paschgone') say(bot(e.p), 'paPaschGone', 0.6);
+        else if (e.pts <= 0) say(bot(e.p), 'paStrike', 0.3);
+        else if (paPechOf(e) === 'tiny') say(bot(e.p), 'paPech', 0.4);
         else if (paBonusHit(st, e)) say(bot(e.p), 'paBonus', 0.6);
         // Damit beginnt das Stechen: Eine KI darunter nimmt es sportlich
         if (st.pa?.s && fresh.filter((x) => x.k === 'pascore').at(-1) === e)

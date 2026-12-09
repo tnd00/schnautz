@@ -8,7 +8,7 @@
  * ohne Ablauf, die Stufe hängt nicht daran.
  */
 import { shBetsOn } from '../game/bets';
-import { DK_MAX_ATTACK, PA_BONUS_AT, PA_UPPER } from '../game/constants';
+import { DK_MAX_ATTACK, PA_BONUS_AT, PA_ROLLS, PA_UPPER } from '../game/constants';
 import { unreachable } from '../game/games';
 import type { LogEntry, View } from '../game/types';
 
@@ -158,6 +158,32 @@ export function paRollKind(d: unknown): 'large' | 'full' | null {
   if (s.every((x, i) => i === 0 || x === s[i - 1] + 1)) return 'large';
   const n = [...new Set(s)].map((x) => s.filter((y) => y === x).length).sort();
   return n.length === 2 && n[0] === 2 ? 'full' : null;
+}
+
+/** Pasch: Unter dieser Summe ist die Chance mickrig */
+export const PA_TINY = 12;
+
+/**
+ * Pasch: nichts Gescheites nach dem dritten Wurf, also kein Drilling, keine Folge von drei und höchstens ein Paar.
+ * Fünf Würfel ganz ohne Paar sind immer eine Straße oder haben eine Folge von drei, deshalb darf es ein Paar sein.
+ */
+export function paNothing(d: readonly number[]): boolean {
+  const n = [1, 2, 3, 4, 5, 6].map((x) => d.filter((y) => y === x).length);
+  if (n.some((c) => c >= 3) || n.filter((c) => c === 2).length > 1) return false;
+  return !n.some((c, i) => i <= 3 && c && n[i + 1] && n[i + 2]);
+}
+
+/**
+ * Pasch: Pech-Momente mit Spott (Wunsch des Users). Streichen, Pasch-Feld gestrichen (eigener Spott), mickrige
+ * Chance und drei Würfe ohne Gescheites. Ohne Prüfung, wer und wann, das machen Oberfläche und KI selbst.
+ */
+export type PaPech = 'strike' | 'paschgone' | 'tiny' | 'nothing';
+
+export function paPechOf(e: LogEntry): PaPech | null {
+  if (e.k === 'paroll') return !e.s && e.r === PA_ROLLS && paNothing(e.d) ? 'nothing' : null;
+  if (e.k !== 'pascore' || e.x) return null;
+  if (e.pts <= 0) return e.f === 'pasch' ? 'paschgone' : 'strike';
+  return e.f === 'chance' && e.pts < PA_TINY ? 'tiny' : null;
 }
 
 /**
@@ -327,8 +353,8 @@ export function cueOf(e: LogEntry, c: LevelCtx): Cue | null {
     // Pasch: Der Wurf selbst ist der Effekt. Fünf Gleiche sind groß für alle, außer die Partie endet im selben
     // Schub (Vorspulen, Uhr), dann gehört die Bühne der Enthüllung
     case 'paroll': {
-      // Stechwurf: die Summe klein, der letzte gehört der Krönung
-      if (e.s) return ending('paend') ? null : SMALL;
+      // Stechwurf: die Summe klein, ein Pasch auch hier groß, der letzte gehört der Krönung
+      if (e.s) return ending('paend') ? null : paPasch(e.d) ? withTaunt(BIG, true) : SMALL;
       if (paPasch(e.d)) return ending('paend') ? MID : withTaunt(BIG, true);
       // Große Straße und Full House nur, solange das Feld noch frei ist (die kurze Partie hat sie nicht)
       const open = (f: 'large' | 'full'): boolean => !c.v.rules?.pa?.short && c.v.pa?.P[e.p ?? '']?.[f] === undefined;

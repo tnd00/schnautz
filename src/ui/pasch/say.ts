@@ -11,6 +11,7 @@ import { PA_FIELD_NAME } from '../../content/texts/common';
 import {
   PA_SAY,
   paBonusSay,
+  paNothingSay,
   paHalf,
   paJokerSay,
   paLeadLine,
@@ -20,16 +21,19 @@ import {
   paStichGo,
   paStichRoll,
   paStrike,
+  paTinySay,
 } from '../../content/texts/pasch-say';
+import type { Msg } from '../feedback';
+import { confetti } from '../animations';
 import { App } from '../app';
 import { esc, listJoin, reduceMotion } from '../dom';
 import { annLeft, emit, toast } from '../feedback';
 import { nameOf, turnId } from '../helpers';
-import { cueOf, paRollKind, type LevelCtx } from '../levels';
+import { cueOf, paRollKind, type LevelCtx, type PaPech } from '../levels';
 import { prefs } from '../prefs';
 import { taunt } from '../taunts';
 import { flightMs } from './dice3d';
-import { PA_MOMENT_CUE, paMoment, type PaLead } from './moments';
+import { PA_MOMENT_CUE, PA_PECH_CUE, paMoment, paPech, paPechJingle, type PaLead } from './moments';
 import { askOnFirstTap, motionAvail, motionAsks } from './shake';
 
 type Roll = Extract<LogEntry, { k: 'paroll' }>;
@@ -54,26 +58,59 @@ function leadLine(v: View, L: PaLead, html: boolean): string {
   );
 }
 
-/** Wurf: Pasch groß, große Straße mittel, Full House und Stechwurf klein, jeweils wenn die Würfel liegen */
+/** Wurf: Pasch groß mit Konfetti und Jingle (auch im Stechen), große Straße mittel, Full House und Stechwurf klein,
+ * nach dem dritten Wurf ohne Gescheites Spott. Alles erst, wenn die Würfel liegen. */
 function rollSay(c: LevelCtx, e: Roll): void {
+  const pech = paPech(e, App.me, c.v, c.fresh);
+  if (pech) return afterLanding(e, () => emit(PA_PECH_CUE, pechMsg(c, e, pech, paNothingSay)));
   const cue = cueOf(e, c);
   if (!cue) return;
   const mine = e.p === App.me;
   const name = nameOf(c.v, e.p);
   const kind = paRollKind(e.d);
-  const msg = e.s
-    ? { pid: e.p, ...paStichRoll(e.d.reduce((a, b) => a + b, 0)) }
-    : e.d.every((x) => x === e.d[0])
-      ? {
-          pid: e.p,
-          ...PA_SAY.pasch,
-          icon: '🎲',
-          tone: 'gold' as const,
-          ms: 1800,
-          taunt: mine ? taunt('paPaschSelf', null, e.n) : taunt('paPaschOther', { name }, e.n),
-        }
+  const pasch = e.d.every((x) => x === e.d[0]);
+  const msg: Msg = pasch
+    ? {
+        pid: e.p,
+        ...PA_SAY.pasch,
+        icon: '🎲',
+        tone: 'gold',
+        ms: 1800,
+        sfx: 'jpasch',
+        taunt: mine ? taunt('paPaschSelf', null, e.n) : taunt('paPaschOther', { name }, e.n),
+      }
+    : e.s
+      ? { pid: e.p, ...paStichRoll(e.d.reduce((a, b) => a + b, 0)) }
       : { pid: e.p, ...(kind === 'large' ? PA_SAY.large : PA_SAY.full) };
-  afterLanding(e, () => emit(cue, msg));
+  afterLanding(e, () => {
+    emit(cue, msg);
+    // Konfetti wie bei der Pasch-Krönung (Partyfarben, keine Limette), dazu ein paar Würfel
+    if (pasch && cue.level === 'big') confetti({ n: 70, extra: [{ ch: '🎲', n: 6 }] });
+  });
+}
+
+/** Spott-Töpfe je Pech-Moment */
+const PECH_POT: Readonly<Record<PaPech, string>> = {
+  strike: 'paStrike',
+  paschgone: 'paPaschGone',
+  tiny: 'paTiny',
+  nothing: 'paNothing',
+};
+
+/** Letzter Pech-Jingle: Zug und Zeitpunkt */
+let PECH = { turn: '', at: 0 };
+
+/** Pech-Meldung mit Spott, dazu der Pech-Jingle, wenn er gerade nicht schon lief (paPechJingle) */
+function pechMsg(c: LevelCtx, e: LogEntry, k: PaPech, say: { text: string; mine?: string }): Msg {
+  const pot = PECH_POT[k];
+  const next = paPechJingle(`${c.v.games}:${c.v.pa?.t ?? ''}:${e.p ?? ''}`, Date.now(), PECH);
+  if (next) PECH = next;
+  return {
+    pid: e.p,
+    ...say,
+    taunt: e.p === App.me ? taunt(`${pot}Self`, null, e.n) : taunt(`${pot}Other`, { name: nameOf(c.v, e.p) }, e.n),
+    ...(next ? { sfx: 'jfail_pa' as const } : {}),
+  };
 }
 
 /** Eintragen: Joker, Bonus, Streichen mit Spruch, sonst der Eintrag. Dazu höchstens ein Moment der Lage. */
@@ -84,7 +121,9 @@ function scoreSay(c: LevelCtx, e: Score): void {
   const mine = e.p === App.me;
   const name = nameOf(v, e.p);
   const m = paMoment(prev, v, e, fresh);
-  if (e.x)
+  const pech = paPech(e, App.me, v, fresh);
+  if (pech) emit(PA_PECH_CUE, pechMsg(c, e, pech, pech === 'tiny' ? paTinySay(e.pts, f) : paStrike(f)));
+  else if (e.x)
     emit(cue, {
       pid: e.p,
       ...paJokerSay(e.x),
@@ -174,7 +213,7 @@ function howRoll(): 'shake' | 'touch' | 'mouse' {
   return motionAvail() && prefs().shake ? 'shake' : 'touch';
 }
 
-const HINT = { key: '', shown: false };
+const HINT = { key: '', shown: false, text: '' };
 
 /**
  * Nach dem Zeichnen (GameUI.flights): Am Anfang jedes eigenen Zugs, auch im Stechen, ein Hinweis zum Würfeln in der
@@ -185,14 +224,19 @@ export function paTurnHint(v: View): void {
   const key = P && v.phase === 'play' && turnId(v) === App.me && P.roll === 0 && P.P[App.me] ? `${v.games}:${P.t}` : '';
   if (key === HINT.key) return;
   HINT.key = key;
+  // Gewürfelt oder der Zug ist vorbei: Ein Hinweis, der noch steht, geht mit
+  for (const el of document.querySelectorAll<HTMLElement>('#fly .fieldlbl:not(.out)'))
+    if (HINT.text && el.textContent === HINT.text) el.classList.add('out');
   if (!key) return;
-  const first = !HINT.shown;
-  HINT.shown = true;
-  // Nach der Pille der Person davor und nach großen Ansagen (Letzte Runde, Stechen)
-  emit(first ? { level: 'mid' } : { level: 'small' }, {
-    text: paRollHint(howRoll(), first, !!P?.s),
-    delay: 1200 + annLeft(),
-  });
+  // Nach der Pille der Person davor und nach großen Ansagen (Letzte Runde, Stechen). Wer bis dahin schon gewürfelt
+  // hat, braucht keinen Hinweis mehr, der ausführliche kommt dann beim nächsten Zug
+  setTimeout(() => {
+    if (HINT.key !== key) return;
+    const first = !HINT.shown;
+    HINT.shown = true;
+    HINT.text = paRollHint(howRoll(), first, !!P?.s);
+    emit(first ? { level: 'mid' } : { level: 'small' }, { text: HINT.text });
+  }, 1200 + annLeft());
 }
 
 /** Neuer Tisch oder Zeremonie vorbei: Der nächste Zugbeginn meldet sich wieder */

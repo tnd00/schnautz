@@ -273,9 +273,9 @@ test('Startseite C: Leiste der Spiele, Beitreten mit Code fragt im Bogen nur den
   await ctx.addInitScript(() => localStorage.setItem('schnautz:name', '"Lena"'));
   const page = errors.watch(await ctx.newPage(), 'gast');
   await page.goto(START);
-  // Ohne Spiele im Bau sieht die Leiste aus wie zu viert: eine Gruppe ohne Kategorienamen
-  await expect(page.locator('#st-games [data-act=rulestab]')).toHaveCount(4);
-  await expect(page.locator('#st-games .st-cat-l')).toHaveCount(0);
+  // Seit 2.17.0 mit Pasch: fünf Spiele in den Gruppen Karten und Würfel
+  await expect(page.locator('#st-games [data-act=rulestab]')).toHaveCount(5);
+  await expect(page.locator('#st-games .st-cat-l')).toHaveText(['Karten', 'Würfel']);
   await expect(page.locator('.playbtn')).toContainText('2 bis 8 Leute, ohne Anmeldung');
   // Halber Code: kein Bogen, das Feld wackelt
   await page.fill('#joincode', 'K7Q');

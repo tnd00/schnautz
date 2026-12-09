@@ -24,8 +24,12 @@ export function taunt(cat: string, data?: TauntData | null, seed?: string | numb
   const n = data?.n != null ? String(data.n) : '';
   const what = data?.what || 'Verlierer';
   // Ersetzen per Funktion, damit $-Zeichen im Namen nicht als Muster gelten
-  return arr[i]
-    .replace(/\{name\}/g, () => name)
-    .replace(/\{n\}/g, () => n)
-    .replace(/\{what\}/g, () => what);
+  return (
+    arr[i]
+      .replace(/\{name\}/g, () => name)
+      .replace(/\{n\}/g, () => n)
+      .replace(/\{what\}/g, () => what)
+      // Ein Zeichen am Ende bricht nie allein in die nächste Zeile
+      .replace(/ (\p{Extended_Pictographic}[\p{Extended_Pictographic}\uFE0F\u200D]*)$/u, '\u00A0$1')
+  );
 }

@@ -118,7 +118,7 @@ test('Bewegung reduzieren: Handy-Lobby passt nach Reiterwechsel und Größenwech
   expect(errors.list).toEqual([]);
 });
 
-test('Spielwahl mit Reitern Karten und Würfel: springt nicht, folgt dem gewählten Spiel, ohne Würfel keine Reiter', async ({
+test('Spielwahl mit Reitern Karten und Würfel: springt nicht, folgt dem gewählten Spiel, auch beim Gast', async ({
   browser,
 }) => {
   const errors = new Errors();
@@ -158,12 +158,12 @@ test('Spielwahl mit Reitern Karten und Würfel: springt nicht, folgt dem gewähl
   await expect(tab(guest, 'wuerfel')).toHaveAttribute('aria-selected', 'true');
   await expect(guest.locator('#rules-form .lgc.g-pasch')).toBeVisible();
 
-  // Wählt der Gastgeber ein Kartenspiel, gibt es beim Gast keine Würfel mehr im Angebot und keine Reiter
+  // Wählt der Gastgeber ein Kartenspiel, springt der Reiter beim Gast auf Karten (Pasch ist seit 2.17.0 für alle da)
   await tab(host, 'karten').click();
   await host.click('[data-act=game][data-g=durak]');
   await expect.poll(async () => (await view(guest))?.game).toBe('durak');
-  await expect(guest.locator('#rules-form .lcats')).toHaveCount(0);
-  await expect(guest.locator('#rules-form .lgc')).toHaveCount(4);
+  await expect(tab(guest, 'karten')).toHaveAttribute('aria-selected', 'true');
+  await expect(guest.locator('#rules-form .lgc')).toHaveCount(5);
   expect(errors.list).toEqual([]);
 });
 

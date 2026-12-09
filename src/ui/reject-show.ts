@@ -11,7 +11,7 @@ import { sfxCalm } from './sound';
 import { fixedLabel, shakeEl, TAP, toast } from './feedback';
 
 /** Aktionen am Tisch: Ablehnungen dazu erscheinen am Stapel, alles andere als Toast. */
-const TABLE_ACT = /^(sh(?!bet)|dk|cb)[a-z]*$|^(swap|swapAll|pass|knock|keep|take|skip)$/;
+const TABLE_ACT = /^(sh(?!bet)|dk|cb|pa)[a-z]*$|^(swap|swapAll|pass|knock|keep|take|skip)$/;
 
 /** Ablehnungen, die nie an den Tisch gehören: Plätze und Netz. */
 const isSeatOrNet = (r: Reject): boolean => /^(seat|net)\./.test(r.e);

@@ -4,7 +4,7 @@
  * der Tisch (./table.ts, paMe) zeichnet ihn statt meiner Zeilen in meinen Platz, mit derselben Lage wie mein Block,
  * auf kurzen Handys also als Bogen darüber. Die Knopfleiste bleibt frei. Er lebt genau so lange wie die Wurfleiste für
  * diese Person (TOSS.pick), jede Art, sie zu schließen, nimmt ihn mit. Nur lesbar: keine Aktionen, keine möglichen
- * Punkte, nur Eingetragenes, Bonus „n von 63“ und Summe. Fremd erkennbar am gestrichelten Rand und am Kopf
+ * Punkte, nur Eingetragenes mit dem Höchstwert je Feld, Bonus „39/63 · –/35“ und Summe. Fremd erkennbar am gestrichelten Rand und am Kopf
  * „Block von …“ mit Initiale und Punkten. Geöffnet wird er von aimAt in src/ui/events.ts (per import()).
  */
 import '../../styles/table/pasch-peek.css';
@@ -17,7 +17,7 @@ import { esc, reduceMotion } from '../dom';
 import { nameOf } from '../helpers';
 import { render } from '../render/index';
 import { TOSS } from '../toss';
-import { paBonusState, paFields, paPoints } from './logic';
+import { paBonusState, paFields, paMax, paPoints } from './logic';
 
 /** Wessen Block gerade offen ist (nur auf diesem Gerät) */
 export const PEEK = { pid: null as string | null, raf: 0 };
@@ -31,17 +31,20 @@ export function peekHTML(v: View): string | null {
   if (!pid || !card || !v.pa) return null;
   const name = nameOf(v, pid);
   const fs = paFields(v);
+  // Dieselbe Ordnung wie mein Block, je Feld der Höchstwert zum Vergleichen, aber keine möglichen Punkte
+  const xp = v.pa.x[pid] ?? 0;
   const row = (f: (typeof fs)[number]): string => {
     const x = card[f];
     const cls = x === undefined ? ' free' : x === 0 ? ' zero' : '';
-    return `<div class="pkrow${cls}"><span>${PA_FIELD_NAME[f]}</span><b>${x ?? '<span class="sr">frei</span>'}</b></div>`;
+    const val = x ?? '<span aria-hidden="true">&ndash;</span><span class="sr">frei, bis </span>';
+    // Weitere Pasche klein am Feld Pasch, wie im eigenen Block
+    const more = f === 'pasch' && xp ? ` <small><span class="sr">weitere Pasche </span>+${xp}</small>` : '';
+    return `<div class="pkrow${cls}"><span>${PA_FIELD_NAME[f]}${more}</span><b>${val}<small>/${paMax(f)}</small></b></div>`;
   };
   const { up, got } = paBonusState(v, pid);
-  const x = v.pa.x[pid] ?? 0;
   const bonus =
-    `<div class="pkrow bonus${got ? ' got' : ''}"><span>Bonus <small>${up} von ${PA_BONUS_AT}</small></span>` +
-    `<b>${got ? PA_BONUS : ''}</b></div>`;
-  const extra = x ? `<div class="pkrow bonus got"><span>Weitere Pasche</span><b>${x}</b></div>` : '';
+    `<div class="pkrow bonus"><span>Bonus <small>${up}/${PA_BONUS_AT}</small></span>` +
+    `<b>${got ? PA_BONUS : '–'}<small>/${PA_BONUS}</small></b></div>`;
   const total = paPoints(v, pid);
   return (
     `<section id="papeek" class="papeek" aria-label="${esc(`Block von ${name}, nur zum Ansehen`)}">` +
@@ -55,7 +58,7 @@ export function peekHTML(v: View): string | null {
     `<div class="pkcol">${fs
       .filter((f) => !PA_UPPER.includes(f))
       .map(row)
-      .join('')}${extra}</div></div></section>`
+      .join('')}</div></div></section>`
   );
 }
 

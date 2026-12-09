@@ -301,22 +301,16 @@
   & .prw.zero b {
     opacity: 0.45;
   }
-  & .prw.set,
-  & .prw.bonus {
-    cursor: default;
-  }
-  & .prw.set span {
-    opacity: 0.7;
-  }
-  & .prw.bonus small {
-    font-size: 11px;
-    opacity: 0.7;
-  }
+  /*
+   * Offener Block (Entscheidung 9.12.: Kacheln): zwei Spalten wie auf dem Papier, je Feld Punkte und Höchstwert.
+   * Wählbare Felder sind in der Spielfarbe gefüllt (Wunsch des Users, Ausnahme von „Umriss statt Füllung“).
+   */
   & .pblock {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 6px 8px;
+    gap: 0 8px;
     width: 100%;
+    color: var(--tb-text);
   }
   & .pbdice {
     display: none;
@@ -327,14 +321,136 @@
     gap: 4px;
   }
   & .pcol h4 {
-    margin: 0;
+    margin: 0 0 1px;
     font-size: 11px;
     font-weight: 800;
     letter-spacing: 0.06em;
     text-transform: uppercase;
     text-align: center;
-    color: var(--tb-text);
+    color: inherit;
     opacity: 0.8;
+  }
+  & .pf,
+  & .psum {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    min-width: 0;
+    height: 31px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 10px;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    color: inherit;
+    background: none;
+    touch-action: manipulation;
+  }
+  & .pf .pn {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  & .pf .pv,
+  & .psum b {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 1px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  & .pf small,
+  & .psum small {
+    font-size: 11px;
+    font-weight: 700;
+    opacity: 0.6;
+  }
+  /* Frei, gerade nichts einzutragen (vor dem Wurf, nicht dran): ruhiges Papier, nur der Höchstwert */
+  & .pf.free {
+    color: var(--tb-score-text);
+    background: var(--tb-score-bg);
+    box-shadow: 0 0 0 1px var(--tb-score-line);
+  }
+  & .pf.free .pv {
+    opacity: 0.55;
+  }
+  & .pf.can {
+    color: var(--tb-on-accent);
+    background: var(--tb-accent);
+    cursor: pointer;
+  }
+  & .pf.can .pv > span {
+    font-family: var(--tb-display);
+    font-size: 19px;
+    font-weight: 800;
+    line-height: 1;
+  }
+  /* Wählbar mit null Punkten: Streichen geht, die Fläche bleibt blasser */
+  & .pf.can.zero {
+    background: color-mix(in srgb, var(--tb-accent) 45%, var(--tb-score-bg));
+  }
+  & .pf.can.zero .pv {
+    opacity: 0.6;
+  }
+  /* Bestes Feld: ein Ring mit etwas Luft zum Rand, damit er auch auf dunklem Grund nicht im Rand verschwimmt */
+  & .pf.best {
+    box-shadow:
+      inset 0 0 0 2px var(--tb-accent),
+      inset 0 0 0 4px var(--tb-on-accent);
+  }
+  /* Würfel noch in der Luft: wählbare Kacheln bleiben ruhig, Fläche und Punkte kommen erst mit der Landung (./fx.ts) */
+  & .pblock.pawait .pf:is(.can, .lock) {
+    color: inherit;
+    background: none;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 22%, transparent);
+  }
+  & .pblock.pawait .pf:is(.can, .lock) .pv,
+  & .pblock.pawait .pbdice {
+    visibility: hidden;
+  }
+  /* Eingetragen: tritt zurück, keine Fläche, nur ein feiner Rand */
+  & .pf.set {
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 22%, transparent);
+    opacity: 0.6;
+    cursor: default;
+  }
+  & .pf.set .pn {
+    font-weight: 600;
+  }
+  /* Gesperrt (Joker): schraffiert mit Schloss, klar anders als frei und eingetragen */
+  & .pf.lock {
+    background: repeating-linear-gradient(
+      135deg,
+      color-mix(in srgb, currentColor 16%, transparent) 0 5px,
+      transparent 5px 10px
+    );
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 30%, transparent);
+    cursor: not-allowed;
+  }
+  & .pf.lock .pv {
+    align-items: center;
+    gap: 4px;
+    opacity: 0.85;
+  }
+  & .plk {
+    width: 10px;
+    height: 12px;
+    fill: currentColor;
+    stroke: currentColor;
+    stroke-width: 1.6;
+  }
+  /* Bonus unter Oben, ohne Fläche über einer Trennlinie */
+  & .psum {
+    height: 28px;
+    margin-top: 2px;
+    border-radius: 0;
+    box-shadow: inset 0 1px 0 color-mix(in srgb, currentColor 35%, transparent);
+  }
+  & .psum b {
+    font-size: 15px;
   }
   /* Zwei Zeilen im Knopf: Wort oben, Zusatz darunter, damit bei 360 px nichts umbricht */
   & .pame .actions .btn > span {
@@ -502,6 +618,19 @@ body.pashaking #table[data-game='pasch'] .pacup .pcupi {
   & .pbank .pdie,
   & .pslot {
     --s: calc(var(--u) * 8);
+  }
+}
+
+/* Schmale Handys (360 px): Kacheln enger, damit „Kleine Straße 30/30“ ganz dasteht */
+@media (max-width: 370px) {
+  #table[data-game='pasch'] .pblock {
+    & .pf {
+      gap: 4px;
+      padding: 0 7px;
+    }
+    & .pf.can .pv > span {
+      font-size: 17px;
+    }
   }
 }
 

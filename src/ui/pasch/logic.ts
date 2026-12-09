@@ -2,13 +2,16 @@
  * Pasch am Tisch, reine Hilfen ohne DOM (Hub Stufe 3): welche Felder groß als Vorschlag stehen, Stand des Blocks und
  * das Stechen aus dem Verlauf. Getestet in tests/unit/pasch-ui.test.ts.
  */
-import { DEFAULT_RULES, PA_BONUS_AT, PA_FIELDS, PA_SHORT } from '../../game/constants';
+import { DEFAULT_RULES, PA_BONUS_AT, PA_DICE, PA_FIELDS, PA_FIXED, PA_SHORT } from '../../game/constants';
 import { paScore, paTotal, paUpper, paWhyNot } from '../../game/pasch';
 import type { LogEntry, PaField, PaRules, Table } from '../../game/types';
 
 export const paRules = (t: Pick<Table, 'rules'>): PaRules => t.rules.pa ?? DEFAULT_RULES.pa;
 /** Felder dieser Partie in Blockreihenfolge */
 export const paFields = (t: Pick<Table, 'rules'>): readonly PaField[] => (paRules(t).short ? PA_SHORT : PA_FIELDS);
+
+/** Höchstwert eines Feldes für „20/30“: oben fünfmal die Augenzahl, Festwerte wie Straßen, sonst fünf Sechsen */
+export const paMax = (f: PaField): number => (/^n\d$/.test(f) ? PA_DICE * Number(f[1]) : (PA_FIXED[f] ?? PA_DICE * 6));
 
 /** Punkte einer Person samt Bonus oben und Zusatzbonus */
 export function paPoints(t: Table, pid: string): number {

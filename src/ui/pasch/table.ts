@@ -23,7 +23,18 @@ import { valueHTML } from '../table/seat';
 import type { NewTable } from '../table/spec';
 import type { BarButton, BarModel, CenterModel, MeModel, MeOut, SeatModel, SeatState, TagModel } from '../table/types';
 import { rng32, spotsFor } from './dice3d';
-import { bankOrder, diceSum, paBonusState, paDone, paFields, paPicks, paPoints, paRules, paStich } from './logic';
+import {
+  bankOrder,
+  diceSum,
+  paBonusState,
+  paDone,
+  paFields,
+  paMax,
+  paPicks,
+  paPoints,
+  paRules,
+  paStich,
+} from './logic';
 import { peekHTML } from './peek';
 
 /**
@@ -295,32 +306,60 @@ function paSeat(v: View, p: Player): SeatModel | null {
   };
 }
 
-/** Ein Feld im Block oder als großer Vorschlag. Antippbar trägt es ein, gesperrt nennt es seinen Grund. */
-function fieldHTML(v: View, f: PaField, big = false): string {
+/** Ein Feld als großer Vorschlag (Block zu). Antippbar trägt es ein, gesperrt nennt es seinen Grund. */
+function fieldHTML(v: View, f: PaField): string {
+  const P = v.pa;
+  const card = P?.P[App.me] ?? {};
+  const name = PA_FIELD_NAME[f];
+  const why = paWhy(v, { type: 'pascore', f });
+  const pts = P && P.roll > 0 && card[f] === undefined ? paScore(P.dice, f, card, paRules(v)) : null;
+  const cls = ['prw', 'pick', 'free', !why && 'can', pts === 0 && 'zero'].filter(Boolean).join(' ');
+  const w = whyText(why);
+  return (
+    `<button type="button" class="${cls}" data-act="pafield" data-f="${f}" data-fk="zone:pa-${f}"` +
+    ` aria-label="${esc(pts != null ? `${name}, möglich ${pts}` : `${name}, frei`)}"` +
+    `${w ? ` aria-disabled="true" aria-description="${esc(w)}"` : ''}><span>${name}</span><b>${pts ?? '–'}</b></button>`
+  );
+}
+
+const LOCK =
+  '<svg class="plk" viewBox="0 0 12 14" aria-hidden="true"><rect x="1.5" y="6" width="9" height="7" rx="1.5"/>' +
+  '<path d="M3.5 6V4.2a2.5 2.5 0 0 1 5 0V6" fill="none"/></svg>';
+
+/**
+ * Ein Feld im offenen Block als Kachel mit Höchstwert („20/30“). Wählbar (`can`) ist sie in der Spielfarbe gefüllt
+ * mit den möglichen Punkten groß, eingetragen (`set`) tritt sie zurück, gesperrt (`lock`, Joker) ist sie schraffiert
+ * mit Schloss, sonst (`free`: vor dem Wurf, nicht dran) ruhig mit „–“. Gesperrte und freie nennen beim Tipp ihren Grund.
+ */
+function tileHTML(v: View, f: PaField, live: boolean, best: PaField | null): string {
   const P = v.pa;
   const card = P?.P[App.me] ?? {};
   const set = card[f];
   const name = PA_FIELD_NAME[f];
+  const max = paMax(f);
   const why = paWhy(v, { type: 'pascore', f });
-  const live = !!P && P.roll > 0 && set === undefined;
-  const pts = live && P ? paScore(P.dice, f, card, paRules(v)) : null;
-  const shown = set !== undefined ? String(set) : pts != null ? String(pts) : '–';
-  const cls = [
-    'prw',
-    big && 'pick',
-    set !== undefined ? 'set' : 'free',
-    !why && 'can',
-    (set === 0 || pts === 0) && 'zero',
-  ]
+  const pts = live && P && set === undefined ? paScore(P.dice, f, card, paRules(v)) : null;
+  const st = set !== undefined ? 'set' : pts == null ? 'free' : why ? 'lock' : 'can';
+  // Weitere Pasche stehen klein am Feld Pasch, dort gehören sie hin
+  const x = f === 'pasch' ? (P?.x[App.me] ?? 0) : 0;
+  const cls = ['pf', st, st === 'can' && pts === 0 && 'zero', st === 'can' && f === best && 'best']
     .filter(Boolean)
     .join(' ');
   const say =
-    set !== undefined ? `${name}, eingetragen ${set}` : pts != null ? `${name}, möglich ${pts}` : `${name}, frei`;
+    st === 'set'
+      ? `${name}, eingetragen ${set} von ${max}`
+      : st === 'can'
+        ? `${name}, möglich ${pts} von ${max}${f === best ? ', bestes Feld' : ''}`
+        : st === 'lock'
+          ? `${name}, gesperrt`
+          : `${name}, frei, bis ${max}`;
   const w = whyText(why);
   return (
     `<button type="button" class="${cls}" data-act="pafield" data-f="${f}" data-fk="zone:pa-${f}"` +
-    ` aria-label="${esc(say)}"` +
-    `${w ? ` aria-disabled="true" aria-description="${esc(w)}"` : ''}><span>${name}</span><b>${shown}</b></button>`
+    ` aria-label="${esc(say + (x ? `, weitere Pasche ${x}` : ''))}"` +
+    `${w ? ` aria-disabled="true" aria-description="${esc(w)}"` : ''}>` +
+    `<span class="pn">${name}${x ? ` <small>+${x}</small>` : ''}</span>` +
+    `<b class="pv">${st === 'lock' ? LOCK : ''}<span>${st === 'set' ? set : st === 'can' ? pts : '–'}</span><small>/${max}</small></b></button>`
   );
 }
 
@@ -330,23 +369,29 @@ const headDice = (v: View): string =>
     ? `<div class="pbdice" aria-hidden="true">${v.pa.dice.map((d, i) => `<span class="pdie${isHeld(v, i) ? ' held' : ''}">${pipsHTML(d)}</span>`).join('')}</div>`
     : '';
 
-/** Block in zwei Spalten: Oben mit Bonus, Unten mit Zusatzbonus für weitere Pasche */
+/** Bonus oben: „39/63 · –/35“, die Summe steht schon in der Pille am Namen */
+const bonusHTML = (up: number, got: boolean): string =>
+  `<div class="psum"><span>Bonus <small>${up}/${PA_BONUS_AT}</small></span>` +
+  `<b>${got ? PA_BONUS : '–'}<small>/${PA_BONUS}</small></b></div>`;
+
+/** Block in zwei Spalten wie auf dem Papier: Oben mit Bonus, Unten. Das beste Feld des Wurfs ist dezent markiert. */
 function blockHTML(v: View): string {
+  const P = v.pa;
   const fs = paFields(v);
   const { up, got } = paBonusState(v, App.me);
-  const x = v.pa?.x[App.me] ?? 0;
-  const bonus =
-    `<div class="prw bonus${got ? ' got' : ''}"><span>Bonus <small>${up} von ${PA_BONUS_AT}</small></span>` +
-    `<b>${got ? PA_BONUS : ''}</b></div>`;
-  const extra = x ? `<div class="prw bonus got"><span>Weitere Pasche</span><b>${x}</b></div>` : '';
-  const low = fs.filter((f) => PA_LOWER.includes(f));
+  // Mögliche Punkte nur in meinem Zug nach einem Wurf, nicht im Stechen
+  const live = !!P && v.phase === 'play' && turnId(v) === App.me && P.roll > 0 && !P.s;
+  const top = live ? paPicks(v, App.me, 1)[0] : undefined;
+  const best = top && top.pts > 0 ? top.f : null;
+  const col = (part: readonly PaField[]): string =>
+    fs
+      .filter((f) => part.includes(f))
+      .map((f) => tileHTML(v, f, live, best))
+      .join('');
   return (
-    `<div class="pblock" id="pblock" role="group" aria-label="Dein Block">${headDice(v)}` +
-    `<div class="pcol"><h4>Oben</h4>${fs
-      .filter((f) => PA_UPPER.includes(f))
-      .map((f) => fieldHTML(v, f))
-      .join('')}${bonus}</div>` +
-    `<div class="pcol"><h4>Unten</h4>${low.map((f) => fieldHTML(v, f)).join('')}${extra}</div></div>`
+    `<div class="pblock${live && PA.land ? ' pawait' : ''}" id="pblock" role="group" aria-label="Dein Block">${headDice(v)}` +
+    `<div class="pcol"><h4>Oben</h4>${col(PA_UPPER)}${bonusHTML(up, got)}</div>` +
+    `<div class="pcol"><h4>Unten</h4>${col(PA_LOWER)}</div></div>`
   );
 }
 
@@ -355,7 +400,7 @@ function picksHTML(v: View): string {
   const picks = turnId(v) === App.me && v.phase === 'play' ? paPicks(v, App.me) : [];
   // Solange die Würfel fliegen, stehen die Punkte noch nicht da (./fx.ts nimmt `pawait` bei der Landung ab)
   if (picks.length)
-    return `<div class="ppicks${PA.land ? ' pawait' : ''}" role="group" aria-label="Beste freie Felder">${picks.map((p) => fieldHTML(v, p.f, true)).join('')}</div>`;
+    return `<div class="ppicks${PA.land ? ' pawait' : ''}" role="group" aria-label="Beste freie Felder">${picks.map((p) => fieldHTML(v, p.f)).join('')}</div>`;
   // Wie viele Felder frei sind, steht schon im Knopf „Block“, hier nur der Weg zum Bonus
   const { up, got } = paBonusState(v, App.me);
   const note = got ? `Bonus geschafft, ${PA_BONUS} obendrauf` : `Oben ${up} von ${PA_BONUS_AT} für den Bonus`;

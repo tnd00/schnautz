@@ -38,13 +38,17 @@ describe('peekHTML', () => {
     const html = peekHTML(viewFor(st, 'h'))!;
     expect(html).toContain('Block von <b>Lena</b>');
     expect(html).toContain('>L</span>');
-    expect(html).toContain('Bonus <small>36 von 63</small>');
+    expect(html).toContain('Bonus <small>36/63</small></span><b>–<small>/35</small></b>');
     // 3 + 9 + 24 + 22 + 25 + 0, ohne Bonus
     expect(html).toContain('<b class="pksum" aria-label="83 Punkte">83</b>');
-    expect(html).toContain('<span>Sechser</span><b>24</b>');
-    expect(html).toMatch(/pkrow zero"><span>Pasch<\/span><b>0<\/b>/);
+    expect(html).toContain('<span>Sechser</span><b>24<small>/30</small></b>');
+    expect(html).toMatch(/pkrow zero"><span>Pasch<\/span><b>0<small>\/50<\/small><\/b>/);
     // Frei bleibt leer: keine möglichen Punkte aus meinem Wurf, nichts zum Antippen
-    expect(html).toMatch(/pkrow free"><span>Chance<\/span><b><span class="sr">frei<\/span><\/b>/);
+    expect(html).toMatch(
+      /pkrow free"><span>Chance<\/span><b><span aria-hidden="true">&ndash;<\/span><span class="sr">frei, bis <\/span><small>\/30<\/small>/,
+    );
+    // Kein Feld zeigt mögliche Punkte aus meinem Wurf (fünf Sechsen gäben 30 bei Chance)
+    expect(html).not.toMatch(/>30<small>/);
     expect(html).not.toMatch(/data-act|<button|tabindex/);
   });
 
@@ -59,6 +63,17 @@ describe('peekHTML', () => {
     expect(peekHTML(v)).toBeNull();
     PEEK.pid = 'a';
     expect(peekHTML({ ...v, phase: 'over' })).toBeNull();
+  });
+
+  it('zeigt weitere Pasche klein am Feld Pasch', () => {
+    const st = table();
+    st.pa!.P.a.pasch = 50;
+    st.pa!.x.a = 100;
+    App.me = 'h';
+    PEEK.pid = 'a';
+    expect(peekHTML(viewFor(st, 'h'))).toContain(
+      '<span>Pasch <small><span class="sr">weitere Pasche </span>+100</small></span><b>50<small>/50</small></b>',
+    );
   });
 
   it('maskiert Namen', () => {

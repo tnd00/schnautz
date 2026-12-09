@@ -26,6 +26,18 @@ export const paStrike = (f: string): { text: string; mine: string } => ({
   mine: `streichst ${f}`,
 });
 
+/** Pech: drei Würfe und nichts Gescheites */
+export const paNothingSay = {
+  text: 'hat nach drei Würfen nichts Gescheites',
+  mine: 'hast nach drei Würfen nichts Gescheites',
+};
+
+/** Pech: mickrige Chance, „trägt mickrige 9 bei Chance ein“ */
+export const paTinySay = (pts: number, f: string): { text: string; mine: string } => ({
+  text: `trägt mickrige ${pts} bei ${f} ein`,
+  mine: `trägst mickrige ${pts} bei ${f} ein`,
+});
+
 export const paBonusSay = (n: number): { text: string; mine: string } => ({
   text: `knackt den Bonus, ${n} obendrauf!`,
   mine: `knackst den Bonus, ${n} obendrauf!`,
