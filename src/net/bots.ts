@@ -20,7 +20,7 @@ import { tableQuiet } from './rate';
 import { App } from '../ui/app';
 import { hashStr, num, type Timer } from '../ui/dom';
 import { ANN } from '../ui/feedback';
-import { paPechOf, SAY } from '../ui/levels';
+import { paCalledOf, paDropOf, paPechOf, SAY } from '../ui/levels';
 import { seqLeft, seqMsOf } from '../ui/shithead/sequence';
 import { botDecide } from '../bots/index';
 import { BOT_LINES } from '../bots/lines';
@@ -355,6 +355,10 @@ function thinkTime(st: State, who: Player, a: Action, watch = true): number {
       // Wie ein Mensch, der erst hinschauen muss (2.9). Wie oft sie es übersieht, steht in src/bots/cabo.ts
       d = 1200 + r * 1400;
       break;
+    case 'paroll':
+      // Anwürfeln: einmal alle fünf, da gibt es nichts zu überlegen. Mit sieben KIs dauerte es sonst zu lange
+      d = st.pa?.s?.k === 'open' ? 600 + r * 400 : 1200 + r * 1400;
+      break;
     default:
       d = a.type === 'pass' && passIsObvious(st, who.id) ? 800 + r * 600 : 1200 + r * 1400;
   }
@@ -529,9 +533,9 @@ let lazyLines = false;
 function loadLines(st: State): void {
   if (st.game !== 'pasch' || lazyLines) return;
   lazyLines = true;
-  import('../content/taunts/pasch.json', { with: { type: 'json' } })
-    .then((m) => (LAZY_LINES = m.default.bot))
-    .catch(() => (lazyLines = false));
+  // Ohne Importattribut: Der Dev-Server liefert JSON hier als Modul aus JavaScript, mit `type: 'json'` lehnt der
+  // Browser das ab (Befund B6). Im Build löst Vite beides gleich auf
+  import('../content/taunts/pasch.json').then((m) => (LAZY_LINES = m.default.bot)).catch(() => (lazyLines = false));
 }
 
 /** Pasch: fünf gleiche Augen in einem Wurf */
@@ -839,11 +843,13 @@ export function botChatter(): void {
           say(otherBot(e.p), 'paEnvy', 0.45);
           emo(anyBot(), '😱', 0.3);
         } else if (paPechOf(e)) say(anyBot(), 'mockPaPech', 0.3);
+        else if (paDropOf(e, st.rules.pa, ffwd) !== null) say(anyBot(), 'mockPaDrop', 0.45);
         break;
       case 'pascore': {
         if (paOver || bot(e.p)) break;
         const pech = paPechOf(e);
-        if (pech === 'paschgone') say(anyBot(), 'mockPaPaschGone', 0.5);
+        if (e.pts <= 0 && paCalledOf(st.log, e) === e.f) say(anyBot(), 'mockPaCallMiss', 0.5);
+        else if (pech === 'paschgone') say(anyBot(), 'mockPaPaschGone', 0.5);
         else if (e.pts <= 0) say(anyBot(), 'mockPaStrike', 0.3);
         else if (pech === 'tiny') say(anyBot(), 'mockPaPech', 0.3);
         if (e.pts <= 0) emo(anyBot(), '😂', 0.25);
@@ -984,15 +990,28 @@ export function botChatter(): void {
           say(bot(e.p), 'paPasch', 0.7);
           snd(realBot(e.p), 'horn', 0.3);
         } else if (paPechOf(e)) say(bot(e.p), 'paPech', 0.35);
+        else if (paDropOf(e, st.rules.pa, ffwd) !== null) say(bot(e.p), 'paDrop', 0.5);
+        break;
+      case 'paopen': {
+        // Anwürfeln entschieden: Die KI, die anfängt, freut sich. Nur das letzte im Schub zählt (nach dem Laden)
+        if (!e.first || [...fresh].reverse().find((x) => x.k === 'paopen') !== e) break;
+        if (bot(e.first)) say(bot(e.first), 'paOpenWin', 0.5);
+        else say(otherBot(e.first), 'mockPaOpen', 0.3);
+        break;
+      }
+      case 'pacall':
+        // Selten, sonst kommentiert jede KI jede Ansage
+        say(bot(e.p), 'paCall', 0.2);
         break;
       case 'pascore':
         if (paOver) break;
-        if (paPechOf(e) === 'paschgone') say(bot(e.p), 'paPaschGone', 0.6);
+        if (e.pts <= 0 && paCalledOf(st.log, e) === e.f) say(bot(e.p), 'paCallMiss', 0.7);
+        else if (paPechOf(e) === 'paschgone') say(bot(e.p), 'paPaschGone', 0.6);
         else if (e.pts <= 0) say(bot(e.p), 'paStrike', 0.3);
         else if (paPechOf(e) === 'tiny') say(bot(e.p), 'paPech', 0.4);
         else if (paBonusHit(st, e)) say(bot(e.p), 'paBonus', 0.6);
         // Damit beginnt das Stechen: Eine KI darunter nimmt es sportlich
-        if (st.pa?.s && fresh.filter((x) => x.k === 'pascore').at(-1) === e)
+        if (st.pa?.s && st.pa.s.k !== 'open' && fresh.filter((x) => x.k === 'pascore').at(-1) === e)
           say(bot(st.pa.s.ids.find((id) => bot(id)) ?? null), 'paStichGo', 0.6, 2600);
         break;
       case 'paend': {

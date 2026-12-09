@@ -11,6 +11,10 @@ export const PA_SAY = {
   stich: 'Stechen!',
   last: 'Letzte Runde!',
   again: 'Wieder gleich! Noch eine Runde Stechen.',
+  /** Mit Ansage, einmal je Seitenaufruf nach dem ersten eigenen Wurf */
+  callFirst: 'Erst ein Feld ansagen, dann weiterwürfeln. Oder gleich eintragen.',
+  /** Würfel fällt vom Tisch, die Augen kommen danach vom Nachwerfen */
+  drop: { text: 'lässt einen Würfel vom Tisch fallen', mine: 'lässt einen Würfel vom Tisch fallen' },
   /** Erklärung, wenn iOS gleich nach den Bewegungsdaten fragt */
   motion: 'Zum Würfeln per Schütteln fragt dein Handy gleich nach Bewegungsdaten.',
 } as const;
@@ -60,6 +64,34 @@ export const paStichRoll = (n: number): { text: string; mine: string } => ({
   mine: `stichst mit ${n}`,
 });
 
+/** Anwurf: „wirft mit 17 an“ */
+export const paOpenRoll = (n: number): { text: string; mine: string } => ({
+  text: `wirft mit ${n} an`,
+  mine: `wirfst mit ${n} an`,
+});
+
+/** Anwürfeln entschieden: „fängt mit 24 an!“ */
+export const paOpenFirst = (n: number): { text: string; mine: string } => ({
+  text: `fängt mit ${n} an!`,
+  mine: `fängst mit ${n} an!`,
+});
+
+/** Anwürfeln gleichauf: „Gleichstand bei 21! Du und Lena werft nochmal.“, `names` schon verbunden */
+export const paOpenTie = (names: string, n: number, me: boolean): string =>
+  `Gleichstand bei ${n}! ${names} ${me ? 'werft' : 'werfen'} nochmal.`;
+
+/** Mit Ansage: „sagt Full House an“ */
+export const paCallSay = (f: string): { text: string; mine: string } => ({
+  text: `sagt ${f} an`,
+  mine: `sagst ${f} an`,
+});
+
+/** Angesagt und verfehlt: „sagt Full House an und muss es streichen“ */
+export const paCallMiss = (f: string): { text: string; mine: string } => ({
+  text: `sagt ${f} an und muss es streichen`,
+  mine: `sagst ${f} an und musst es streichen`,
+});
+
 /** Unter „Stechen!“: „Du und Lena liegen gleichauf bei 212. Wer die meisten Augen würfelt, gewinnt.“ */
 export const paStichGo = (names: string, pts: number): string =>
   `${names} liegen gleichauf bei ${pts}. Wer die meisten Augen würfelt, gewinnt.`;
@@ -85,10 +117,18 @@ export const paHalf = (line: string): string => `Halbzeit! ${line}`;
  * Hinweis zum Würfeln am Anfang jedes eigenen Zugs. `first` ist deutlicher (einmal je Seitenaufruf), danach kurz.
  * `how`: Touch mit Bewegungsdaten, Touch ohne, Maus.
  */
-export function paRollHint(how: 'shake' | 'touch' | 'mouse', first: boolean, stich: boolean): string {
-  const head = stich ? 'Du stichst! ' : '';
-  if (how === 'mouse') return head + (first ? 'Zieh vom Becher zur Mitte oder klick ihn an.' : 'Ziehen oder klicken');
+export function paRollHint(
+  how: 'shake' | 'touch' | 'mouse',
+  first: boolean,
+  s: 'stich' | 'open' | null,
+  now = '',
+): string {
+  const head = s === 'stich' ? 'Du stichst! ' : s === 'open' ? 'Du wirfst an! ' : '';
+  // Von oben nach unten: welches Feld diesmal zählt
+  const tail = now ? (first ? ` Dran ist das Feld ${now}.` : `, Feld ${now}`) : '';
+  if (how === 'mouse')
+    return head + (first ? 'Zieh vom Becher zur Mitte oder klick ihn an.' : 'Ziehen oder klicken') + tail;
   if (how === 'shake')
-    return head + (first ? 'Wisch vom Becher zur Mitte oder schüttel das Handy.' : 'Wischen oder schütteln');
-  return head + (first ? 'Wisch vom Becher zur Mitte oder tipp ihn an.' : 'Wischen oder tippen');
+    return head + (first ? 'Wisch vom Becher zur Mitte oder schüttel das Handy.' : 'Wischen oder schütteln') + tail;
+  return head + (first ? 'Wisch vom Becher zur Mitte oder tipp ihn an.' : 'Wischen oder tippen') + tail;
 }

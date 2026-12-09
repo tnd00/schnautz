@@ -3,24 +3,36 @@ import { act } from '../../src/game/actions';
 import { registerLogic } from '../../src/game/lazy-games';
 import { paLogic } from '../../src/game/pasch';
 import { addPlayer, newState } from '../../src/game/state';
-import type { LogEntry, PaState, State } from '../../src/game/types';
+import type { LogEntry, PaRules, PaState, State } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
 import { App } from '../../src/ui/app';
-import { bankOrder, paDone, paMax, paPicks, paStich, stichTimes } from '../../src/ui/pasch/logic';
+import {
+  bankOrder,
+  INK,
+  INK_MS,
+  inkOf,
+  paCalling,
+  paDone,
+  paMax,
+  paOpens,
+  paPicks,
+  paStich,
+  stichTimes,
+} from '../../src/ui/pasch/logic';
 import { PA_FIELDS } from '../../src/game/constants';
 import { PA, paSpecBase } from '../../src/ui/pasch/table';
 import { rngF, paSkipOpen } from './helpers';
 
 registerLogic('pasch', paLogic);
 
-function table(n: number, short = false, force = false): State {
+function table(n: number, short = false, force = false, more: Partial<PaRules> = {}, open = false): State {
   const rng = rngF(3);
   const st = newState('h', 'Host');
   act(st, 'h', { type: 'game', game: 'pasch' }, rng);
-  act(st, 'h', { type: 'rules', rules: { turnSecs: 0, seats: 4, fill: false, pa: { short, force } } }, rng);
+  act(st, 'h', { type: 'rules', rules: { turnSecs: 0, seats: 4, fill: false, pa: { short, force, ...more } } }, rng);
   for (let i = 1; i < n; i++) addPlayer(st, `p${i}`, `P${i}`);
   expect(act(st, 'h', { type: 'start' }, rng)).toBeNull();
-  paSkipOpen(st, rng);
+  if (!open) paSkipOpen(st, rng);
   return st;
 }
 const pa = (st: State) => st.pa as PaState;
@@ -183,7 +195,7 @@ describe('Pasch am Tisch: offener Block', () => {
     pa(st).P[me].n3 = 9;
     const { html, tile } = block(st, me);
     expect(tile('n3')).toContain('class="pf set"');
-    expect(tile('n3')).toContain('<span>9</span><small>/15</small>');
+    expect(tile('n3')).toContain('<span class="phand">9</span><small>/15</small>');
     expect(tile('chance')).toContain('class="pf free"');
     expect(tile('chance')).toContain('<span>–</span><small>/30</small>');
     expect(tile('chance')).toMatch(/aria-disabled="true" aria-description="Erst würfeln\."/);
@@ -245,5 +257,177 @@ describe('Pasch am Tisch: offener Block', () => {
     pa(st).roll = 1;
     const { html } = block(st, other);
     expect(html).not.toMatch(/pf (can|lock)|best/);
+  });
+});
+
+/** Mein Platz als Modell, mit offenem oder zugeklapptem Block */
+function meOf(st: State, me: string, open = false) {
+  App.me = me;
+  PA.open = open;
+  const m = paSpecBase.me(viewFor(st, me));
+  PA.open = false;
+  if (!m || !('rows' in m)) throw new Error('kein Platz');
+  return m;
+}
+const tileIn = (html: string, f: string): string =>
+  html.match(new RegExp(`<button[^>]*data-f="${f}"[\\s\\S]*?</button>`))?.[0] ?? '';
+
+describe('Pasch am Tisch: Mit Ansage', () => {
+  it('fragt nach dem ersten und zweiten Wurf nach einer Ansage, nicht davor, danach oder ohne Hausregel', () => {
+    const st = table(2, false, false, { call: true });
+    const me = st.players[st.turn].id;
+    const other = st.players.find((p) => p.id !== me)!.id;
+    expect(paCalling(st, me)).toBe(false);
+    pa(st).dice = [6, 6, 6, 2, 3];
+    pa(st).roll = 1;
+    expect(paCalling(st, me)).toBe(true);
+    expect(paCalling(st, other)).toBe(false);
+    pa(st).c = 'k3';
+    expect(paCalling(st, me)).toBe(false);
+    delete pa(st).c;
+    pa(st).roll = 3;
+    expect(paCalling(st, me)).toBe(false);
+    expect(paCalling(table(2), table(2).players[0].id)).toBe(false);
+  });
+
+  it('macht Block, Vorschläge und Knöpfe zum Modus „Feld ansagen“, der Becher wartet mit Grund', () => {
+    const st = table(2, false, false, { call: true });
+    const me = st.players[st.turn].id;
+    pa(st).dice = [6, 6, 6, 2, 3];
+    pa(st).roll = 1;
+    const open = meOf(st, me, true);
+    expect(open.rows).toContain('class="pblock pcalling"');
+    expect(open.rows).toContain('📣 Feld ansagen');
+    expect(tileIn(open.rows, 'k3')).toContain('data-act="pacall"');
+    expect(tileIn(open.rows, 'k3')).toContain('Dreierpasch ansagen, gerade 23 von 30');
+    expect(open.rows).not.toContain('data-act="pafield"');
+    const shut = meOf(st, me);
+    expect(shut.rows).toContain('ppicks pcalling');
+    expect(shut.rows.match(/data-act="pacall"/g)).toHaveLength(3);
+    const [blk, cup] = shut.bar!.btns;
+    expect(blk.label).toContain('Ansagen<small>Feld wählen</small>');
+    expect(blk.cls).toContain('pacallb');
+    expect(cup.ok).toBe(false);
+    expect(cup.why).toEqual({ e: 'pa.callFirst' });
+    expect(cup.label).toContain('<small>erst ansagen</small>');
+  });
+
+  it('zeigt nach der Ansage nur das angesagte Feld zum Eintragen, die übrigen ruhig mit Grund', () => {
+    const st = table(2, false, false, { call: true });
+    const me = st.players[st.turn].id;
+    pa(st).dice = [6, 6, 6, 2, 3];
+    pa(st).roll = 1;
+    expect(act(st, me, { type: 'pacall', f: 'full' })).toBeNull();
+    const open = meOf(st, me, true);
+    expect(tileIn(open.rows, 'full')).toContain('class="pf can zero called"');
+    expect(tileIn(open.rows, 'full')).toContain('data-act="pafield"');
+    expect(tileIn(open.rows, 'full')).toContain('📣');
+    expect(tileIn(open.rows, 'k3')).toContain('class="pf free"');
+    expect(tileIn(open.rows, 'k3')).toContain('aria-description="Angesagt ist angesagt.');
+    expect(open.rows).not.toMatch(/pf (can|lock)[^"]*best/);
+    const shut = meOf(st, me);
+    expect(shut.rows.match(/data-act="pafield"/g)).toHaveLength(1);
+    expect(shut.rows).toContain('prw pick free can zero called');
+    expect(shut.bar!.btns[1].ok).toBe(true);
+  });
+
+  it('zeigt das angesagte Feld an der Kachel der Person, im Karussell statt „6/13“', () => {
+    const st = table(2, false, false, { call: true });
+    const me = st.players[st.turn].id;
+    const other = st.players.find((p) => p.id !== me)!;
+    pa(st).dice = [6, 6, 6, 2, 3];
+    pa(st).roll = 1;
+    pa(st).c = 'large';
+    App.me = other.id;
+    const seat = paSpecBase.seat(viewFor(st, other.id), st.players[st.turn])!;
+    expect(seat.body).toContain('<span class="palast call" aria-hidden="true">📣 Große Straße</span>');
+    expect(seat.say).toContain('sagt Große Straße an');
+  });
+
+  it('lässt von oben nach unten nur das oberste freie Feld zu, die übrigen ruhig', () => {
+    const st = table(2, false, false, { order: true });
+    const me = st.players[st.turn].id;
+    pa(st).P[me].n1 = 3;
+    pa(st).dice = [6, 6, 6, 2, 3];
+    pa(st).roll = 1;
+    const open = meOf(st, me, true);
+    expect(tileIn(open.rows, 'n2')).toContain('class="pf can best"');
+    expect(tileIn(open.rows, 'k3')).toContain('class="pf free"');
+    expect(tileIn(open.rows, 'k3')).toContain('Von oben nach unten');
+    expect(meOf(st, me).rows.match(/data-act="pafield"/g)).toHaveLength(1);
+  });
+});
+
+describe('Pasch am Tisch: Anwürfeln', () => {
+  it('Becher und Mitte sagen „Anwürfeln“ und „wirft an“, mit Namen und Summen', () => {
+    const st = table(3, false, false, {}, true);
+    const me = st.players[st.turn].id;
+    const other = st.players.find((p) => p.id !== me)!.id;
+    const mine = meOf(st, me);
+    expect(mine.bar!.btns[1].label).toContain('Anwürfeln');
+    expect(mine.bar!.btns[1].label).toContain('ein Wurf, alle fünf');
+    const theirs = meOf(st, other);
+    expect(theirs.bar!.btns[1].label).toContain('</span> wirft an</small>');
+    expect(act(st, me, { type: 'paroll' })).toBeNull();
+    App.me = me;
+    const c = paSpecBase.center(viewFor(st, me))!;
+    expect(c.cap).toBe('Anwürfeln, wer beginnt?');
+    expect(c.stacks[0].cls).toContain('paopening');
+    expect(c.stacks[0].body).toContain('aria-label="Anwürfeln"');
+    expect(c.label).toMatch(/^Anwürfeln, wer beginnt\? Du \d+, P1 noch offen/);
+  });
+
+  it('zeigt nach dem Anwürfeln die Summen, wer beginnt, bis zum ersten Wurf', () => {
+    const st = table(3, false, false, {}, true);
+    paSkipOpen(st, rngF(5));
+    const last = paOpens(st.log).at(-1)!;
+    expect(last.first).toBeTruthy();
+    App.me = 'h';
+    const c = paSpecBase.center(viewFor(st, 'h'))!;
+    const first = st.players.find((p) => p.id === last.first)!.name;
+    expect(c.cap).toBe(last.first === 'h' ? 'Du beginnst' : `${first} beginnt`);
+    expect(c.stacks[0].body).toContain(`class="pstich win" role="listitem" data-pid="${last.first}"`);
+    expect(c.label).toContain(', beim Anwürfeln ');
+    pa(st).roll = 1;
+    pa(st).dice = [1, 2, 3, 4, 5];
+    expect(paSpecBase.center(viewFor(st, 'h'))!.cap).toMatch(/^Runde 1 von 13/);
+  });
+});
+
+describe('Pasch am Tisch: Stift', () => {
+  it('schreibt das frische Feld mit der schon vergangenen Zeit hinein und vergisst es nach INK_MS', () => {
+    INK.p = 'a';
+    INK.f = 'full';
+    INK.at = 1000;
+    expect(inkOf('a', 'full', 1300)).toEqual({ cls: ' ink', style: ' style="--ink:-300ms"' });
+    expect(inkOf('a', 'k3', 1300).cls).toBe('');
+    expect(inkOf('b', 'full', 1300).cls).toBe('');
+    expect(inkOf('a', 'full', 1000 + INK_MS).cls).toBe('');
+    INK.at = -Infinity;
+  });
+
+  it('streicht eine Null im eigenen Block mit einem Stiftstrich, die Bonuszahl steht in Handschrift', () => {
+    const st = table(2);
+    const me = st.players[st.turn].id;
+    Object.assign(pa(st).P[me], { pasch: 0, n6: 30, n5: 25, n4: 20 });
+    const html = meOf(st, me, true).rows;
+    expect(tileIn(html, 'pasch')).toContain('class="pf set struck"');
+    expect(tileIn(html, 'pasch')).toContain('class="pstrike"');
+    expect(tileIn(html, 'pasch')).toContain('Pasch, gestrichen');
+    expect(tileIn(html, 'n6')).not.toContain('pstrike');
+    expect(html).toContain('<b><span class="phand">35</span><small>/35</small></b>');
+  });
+
+  it('zeigt nach dem eigenen Eintragen bei zugeklapptem Block das Feld, in das sich die Zahl schreibt', () => {
+    const st = table(2);
+    const me = st.players[st.turn].id;
+    pa(st).P[me].chance = 21;
+    Object.assign(INK, { p: me, f: 'chance', at: performance.now() });
+    const html = meOf(st, me).rows;
+    INK.at = -Infinity;
+    expect(html).toMatch(
+      /class="prw pick set ink" style="--ink:-?\d+ms"><span>Chance<\/span><b><span class="phand">21/,
+    );
+    expect(meOf(st, me).rows).not.toContain('ink');
   });
 });

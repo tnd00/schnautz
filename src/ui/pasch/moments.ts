@@ -68,7 +68,8 @@ export function paMoment(
   if (!A || !B || v.game !== 'pasch' || prev.games !== v.games) return null;
   if (fresh.filter((x) => x.k === 'pascore').length !== 1 || fresh.some((x) => x.k === 'paend') || ffwdAt(v.log) >= 0)
     return null;
-  if (B.s && !A.s) return { k: 'stich', ids: [...B.s.ids], pts: paLeadOf(v)?.pts ?? 0 };
+  // Das Anwürfeln (k 'open') beginnt mit der Partie, nie nach einem Eintrag. Sicher ist sicher
+  if (B.s && !A.s && B.s.k !== 'open') return { k: 'stich', ids: [...B.s.ids], pts: paLeadOf(v)?.pts ?? 0 };
   if (v.phase !== 'play' || B.s) return null;
   const lead = paLeadOf(v);
   const before = paLeadOf(prev);
@@ -93,6 +94,8 @@ export function paMoment(
 
 /** Pech-Momente (paPechOf in src/ui/levels.ts) sind mittel mit Spruch, das Große gehört dem Pasch */
 export const PA_PECH_CUE: Cue = { level: 'mid', taunt: true };
+/** Würfel fällt vom Tisch (paDropOf in src/ui/levels.ts): frecher Spruch, aber klein, nie ein Großes */
+export const PA_DROP_CUE: Cue = { level: 'small', taunt: true };
 /** Pech-Jingle höchstens einmal in dieser Zeit (KI-Schübe, mehrere Streichungen hintereinander) */
 export const PA_PECH_GAP_MS = 15000;
 

@@ -17,9 +17,12 @@ export type SampleName =
   | 'crick'
   | 'crown'
   | 'cup'
+  | 'cupslide'
   | 'deal'
   | 'deckempty'
   | 'dice'
+  | 'diceplace'
+  | 'dieoff'
   | 'done'
   | 'draw'
   | 'egg'
@@ -50,6 +53,8 @@ export type SampleName =
   | 'nope'
   | 'ooh'
   | 'peek'
+  | 'pen'
+  | 'pencall'
   | 'poo'
   | 'ready'
   | 'reset'
@@ -59,6 +64,7 @@ export type SampleName =
   | 'sit'
   | 'slowmo'
   | 'snap'
+  | 'strike'
   | 'swap'
   | 'take'
   | 'tap'
@@ -73,7 +79,7 @@ export type SampleName =
   | 'turnsoft';
 
 /** Klänge, die oft hintereinander kommen, bekommen leicht wechselnde Tonhöhe, damit sie nicht maschinell wirken */
-const JITTER: ReadonlySet<SampleName> = new Set(['card', 'deal', 'land', 'take']);
+const JITTER: ReadonlySet<SampleName> = new Set(['card', 'deal', 'diceplace', 'land', 'pen', 'take']);
 
 /** Geladene Aufnahmen samt Lautstärke (GAIN kommt mit den Adressen aus samples-urls.ts, das spart Platz im Einstiegsstück) */
 const BUF = new Map<SampleName, { b: AudioBuffer; g: number }>();

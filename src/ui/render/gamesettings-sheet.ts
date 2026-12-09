@@ -44,9 +44,11 @@ function turnSub(s: number, game: GameKind): string {
       return `${AFK}. In der Tauschrunde nach ${s * 2} s`;
     case 'cabo':
       return `${AFK}. Beim Ansehen nach ${s * 2} s, mit Fähigkeit ${CB_POWER_SECS} s später`;
+    case 'pasch':
+      // Die Uhr gilt pro Wurf, nach dem dritten bleibt die Hälfte mehr zum Eintragen (src/game/clock.ts)
+      return `${AFK}. Gilt für jeden Wurf, nach dem dritten ${Math.round(s * 1.5)} s zum Eintragen`;
     case 'schnautz':
     case 'durak':
-    case 'pasch':
       return AFK;
     default:
       return unreachable(game);
@@ -177,7 +179,7 @@ export function openGameSettings(v: View, g: GameKind): void {
 /** Welches Bedienelement den Fokus hat, als Selektor, damit es nach dem Neuzeichnen wieder gefunden wird. */
 function focusKey(el: Element | null): string {
   if (!(el instanceof HTMLElement)) return '';
-  for (const a of ['shrule', 'dkrule', 'cbrule', 'rule', 'range']) {
+  for (const a of ['shrule', 'dkrule', 'cbrule', 'parule', 'rule', 'range']) {
     const val = el.dataset[a];
     if (val) return `[data-${a}="${val}"]`;
   }

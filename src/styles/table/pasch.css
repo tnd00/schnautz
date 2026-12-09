@@ -218,6 +218,25 @@
   & .pstichs .pstich.now {
     box-shadow: var(--tb-target-soft);
   }
+  /* Ab vier Leuten (Anwürfeln, Stechen): Namen und Summen und die Wurfzone wachsen mit --u, sonst drückt die Mitte
+   * auf kurzen Handys die Gegner aus dem Bild */
+  & .pstichs:has(> :nth-child(4)) {
+    gap: calc(var(--u) * 1.2);
+    font-size: max(11px, calc(var(--u) * 3.4));
+    & .pstich {
+      padding: calc(var(--u) * 0.6) calc(var(--u) * 2);
+    }
+    & .pstich b {
+      font-size: max(13px, calc(var(--u) * 4.3));
+      line-height: 1.15;
+    }
+  }
+  & .pamid:has(.pstichs > :nth-child(4)) {
+    gap: calc(var(--u) * 2);
+    & .ptray {
+      --s: min(calc(var(--u) * 10.5), calc((100vw - 60px) / 6.4));
+    }
+  }
   & .pmini,
   & .pbdice {
     display: flex;
@@ -529,6 +548,10 @@
     min-width: 0;
     white-space: nowrap;
   }
+  /* Etwas Luft bis zum Rand des Bechers, sonst klebt „würfelt“ am Rahmen */
+  & .pthrow .pwho {
+    padding-right: 4px;
+  }
   & .pwho span {
     min-width: 0;
     overflow: hidden;
@@ -634,40 +657,97 @@ body.pashaking #table[data-game='pasch'] .pacup .pcupi {
   }
 }
 
-/* Kurze Handys: Der offene Block ist ein Bogen über Gegnern und Mitte, mit den Würfeln klein im Kopf */
-@media (max-height: 700px) {
-  #table[data-game='pasch'] .pame.paopen {
-    position: relative;
-    & .pblock {
-      position: absolute;
-      left: 0;
-      right: 0;
-      bottom: calc(100% + 8px);
-      z-index: 5;
-      padding: 10px;
-      border-radius: 18px;
-      /* Dieselbe deckende Fläche wie die Reaktionsleiste am Handy, sie liegt ebenso über dem Tisch */
-      color: var(--tb-fx-emotes-text);
-      background: var(--tb-fx-emotes-bg);
-      box-shadow: var(--tb-card-shadow);
-    }
-    & .pcol h4 {
-      color: inherit;
-    }
-    & .pbdice {
-      display: flex;
-      grid-column: 1 / -1;
-      justify-content: center;
-    }
+/*
+ * Kein Platz im eigenen Platz (src/ui/pasch/table.ts misst nach dem Zeichnen, `pasheet`): Der offene Block ist ein
+ * Bogen über Gegnern und Mitte, mit den Würfeln klein im Kopf. Die Mitte behält dann ihre volle Größe.
+ */
+#table[data-game='pasch'] .pame.pasheet {
+  position: relative;
+  & .pblock {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: calc(100% + 8px);
+    z-index: 5;
+    padding: 10px;
+    border-radius: 18px;
+    /* Dieselbe deckende Fläche wie die Reaktionsleiste am Handy, sie liegt ebenso über dem Tisch */
+    color: var(--tb-fx-emotes-text);
+    background: var(--tb-fx-emotes-bg);
+    box-shadow: var(--tb-card-shadow);
   }
-  #table[data-game='pasch']:has(.pame.paopen) {
-    & .ptray {
-      --s: min(calc(var(--u) * 13), calc((100vw - 60px) / 6.4));
-    }
-    & .pbank .pdie,
-    & .pslot {
-      --s: calc(var(--u) * 11);
-    }
+  & .pcol h4 {
+    color: inherit;
+  }
+  & .pbdice {
+    display: flex;
+    grid-column: 1 / -1;
+    justify-content: center;
+  }
+}
+#table[data-game='pasch']:has(.pame.pasheet) {
+  & .ptray {
+    --s: min(calc(var(--u) * 13), calc((100vw - 60px) / 6.4));
+  }
+  & .pbank .pdie,
+  & .pslot {
+    --s: calc(var(--u) * 11);
+  }
+}
+
+/*
+ * Mit Ansage: Modus „Feld ansagen“ nach dem Wurf. Im Block steht ein Band statt „Oben“ und „Unten“, die Vorschläge
+ * und der Knopf „Ansagen“ tragen einen gestrichelten Rand in der Spielfarbe. Das angesagte Feld trägt 📣 und einen
+ * festen Ring, bei mir, im fremden Block (table/pasch-peek.css) und an der Kachel.
+ */
+#table[data-game='pasch'] {
+  & .pblock.pcalling .pcol h4 {
+    display: none;
+  }
+  & .pmode {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: center;
+    margin: 2px 0 4px;
+    font-size: 11px;
+    font-weight: 800;
+    line-height: 14px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  & .pmode span {
+    padding: 0 8px;
+    border-radius: 999px;
+    color: var(--tb-on-accent);
+    background: var(--tb-accent);
+  }
+  & .ppicks.pcalling .prw.can,
+  & .pame .pablk.pacallb {
+    box-shadow: none;
+    outline: 2px dashed var(--tb-accent);
+    outline-offset: -2px;
+  }
+  & .pcallmk {
+    margin-right: 3px;
+    font-style: normal;
+  }
+  & .pf.called {
+    box-shadow:
+      inset 0 0 0 2px var(--tb-on-accent),
+      inset 0 0 0 4px var(--tb-accent);
+  }
+  & .prw.called {
+    box-shadow: var(--tb-target-ring);
+  }
+  & .palast.call {
+    opacity: 1;
+    font-weight: 800;
+  }
+  & .opps.car .palast.call {
+    display: block;
+  }
+  & .opps.car .opp:has(.palast.call) .pacnt {
+    display: none;
   }
 }
 

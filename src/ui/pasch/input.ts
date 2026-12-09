@@ -1,8 +1,9 @@
 /*
  * Pasch bedienen (Hub Stufe 3): Würfel antippen hält oder gibt frei (pahold), ein Tipp, Enter oder Leertaste auf den
  * Becher wirft die übrigen geradeaus (paroll mit den gehaltenen als `keep`, Gesten am Becher in ./throw.ts), ein Feld
- * antippen trägt ein (pascore), „Block“ klappt den Block nur auf diesem Gerät auf und zu. Was gerade nicht geht,
- * wackelt und nennt den Grund aus paWhyNot, ohne einen Zug als Probe zu schicken.
+ * antippen trägt ein (pascore), „Block“ klappt den Block nur auf diesem Gerät auf und zu. Mit Ansage sagt ein Feld nach
+ * dem Wurf an (pacall), ein zweiter Tipp aufs angesagte Feld trägt ein. Was gerade nicht geht, wackelt und nennt den
+ * Grund aus paWhyNot, ohne einen Zug als Probe zu schicken. Eingetragenes schreibt sich kurz hinein (INK).
  */
 import type { Action, PaField, View } from '../../game/types';
 import { PA_FIELDS } from '../../game/constants';
@@ -14,6 +15,7 @@ import { barGuard } from '../table/bar';
 import { unlockAudio } from '../sound';
 import { TAP_FLING } from './dice3d';
 import { diceRects, flipDice } from './fx';
+import { INK, INK_MS } from './logic';
 import { isHeld, PA, paWhy } from './table';
 import { cupAte, resetThrow, throwDice } from './throw';
 
@@ -53,7 +55,15 @@ function tapDie(v: View, i: number): void {
 function score(v: View, f: PaField): void {
   const a: Action = { type: 'pascore', f };
   if (explain(v, a, [`#me [data-act="pafield"][data-f="${f}"]`])) return;
-  // Wie ein Menü: nach dem Eintragen klappt der Block von selbst zu
+  // Wie ein Menü: nach dem Eintragen klappt der Block von selbst zu, sobald die Zahl dasteht (paSync)
+  PA.shut = PA.open;
+  send(a);
+}
+
+/** Feld ansagen (Hausregel „Mit Ansage“): danach klappt der Block zu, der Becher ist wieder frei */
+function call(v: View, f: PaField): void {
+  const a: Action = { type: 'pacall', f };
+  if (explain(v, a, [`#me [data-act="pacall"][data-f="${f}"]`])) return;
   PA.open = false;
   send(a);
 }
@@ -70,9 +80,10 @@ export function paTap(act: string, t: HTMLElement): boolean {
       // Ein Klick direkt nach einer Geste am Becher hat schon geworfen
       if (!cupAte() && !App.busy && !barGuard(act)) throwDice(v, TAP_FLING);
       return true;
-    case 'pafield': {
+    case 'pafield':
+    case 'pacall': {
       const f = PA_FIELDS.find((x) => x === t.dataset.f);
-      if (f && !App.busy) score(v, f);
+      if (f && !App.busy) (act === 'pacall' ? call : score)(v, f);
       return true;
     }
     case 'pablock':
@@ -95,6 +106,28 @@ export function paSync(prev: View | null, v: View): void {
   // Ein neuer Wurf muss erst landen (./fx.ts settle), nach Laden oder Neuverbinden (prev fehlt) liegt er schon
   if (moved) PA.land = !!P && !!Q && prev?.games === v.games && P.roll > 0 && !P.s;
   if (v.phase !== 'play') PA.open = false;
+  inkNew(prev, v);
+}
+
+let inkTimer = 0;
+
+/**
+ * Neu eingetragen (pascore seit der letzten Ansicht derselben Partie): Die Zahl schreibt sich hinein, im eigenen Block,
+ * in den Vorschlägen und im fremden Block, bei allen am Tisch. Nach Laden (prev fehlt) wird nichts nachgeschrieben.
+ * Danach klappt ein Block zu, aus dem ich eingetragen habe, und es wird einmal neu gezeichnet.
+ */
+function inkNew(prev: View | null, v: View): void {
+  if (!prev || prev.games !== v.games) return;
+  const seen = prev.log.at(-1)?.n ?? -1;
+  const e = [...v.log].reverse().find((x) => x.k === 'pascore' && x.n > seen);
+  if (e?.k !== 'pascore') return;
+  Object.assign(INK, { p: e.p ?? '', f: e.f, at: performance.now() });
+  clearTimeout(inkTimer);
+  inkTimer = window.setTimeout(() => {
+    if (PA.shut && e.p === App.me) PA.open = false;
+    PA.shut = false;
+    if (App.view?.game === 'pasch') redraw();
+  }, INK_MS);
 }
 
 /** Tisch verlassen, neuer Tisch oder Zeremonie vorbei */
@@ -102,5 +135,9 @@ export function paReset(): void {
   PA.open = false;
   PA.pend.clear();
   PA.land = false;
+  PA.shut = false;
+  PA.fit = '';
+  INK.at = -Infinity;
+  clearTimeout(inkTimer);
   resetThrow();
 }

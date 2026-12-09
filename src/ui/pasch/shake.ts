@@ -83,20 +83,28 @@ export function askMotion(): void {
   if (typeof ask === 'function') ask().catch(() => undefined);
 }
 
-/** Fragt `askMotion` gleich wirklich nach (iOS, noch nicht gefragt)? Dann lohnt eine Erklärung. */
+/** iPhone oder iPad (das iPad meldet sich als Mac mit Touch). Nur dort öffnet requestPermission eine Abfrage */
+const isIOS = (): boolean =>
+  /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+/**
+ * Fragt `askMotion` gleich wirklich nach (iOS, noch nicht gefragt)? Dann lohnt eine Erklärung. Chromium kennt
+ * requestPermission auch, erlaubt aber ohne Abfrage, deshalb zählt nur iOS (Befund B3).
+ */
 export const motionAsks = (): boolean =>
   !asked &&
   motionAvail() &&
+  isIOS() &&
   typeof (window.DeviceMotionEvent as unknown as { requestPermission?: AskFn }).requestPermission === 'function';
 
 /**
- * Früh fragen: beim ersten Tipp irgendwo, sobald `want` gilt. touchend und click zählen in WebKit als Tipp, der eine
- * Erlaubnis öffnen darf, pointerdown nicht. `explain` kommt direkt davor.
+ * Früh fragen: beim ersten Tipp, für den `want` gilt (der Tipp kommt mit). touchend und click zählen in WebKit als
+ * Tipp, der eine Erlaubnis öffnen darf, pointerdown nicht. `explain` kommt direkt davor.
  */
-export function askOnFirstTap(want: () => boolean, explain: () => void): void {
+export function askOnFirstTap(want: (e: Event) => boolean, explain: () => void): void {
   if (typeof window === 'undefined') return;
-  const on = (): void => {
-    if (!asked && !want()) return;
+  const on = (e: Event): void => {
+    if (!asked && !want(e)) return;
     if (!asked) {
       explain();
       askMotion();

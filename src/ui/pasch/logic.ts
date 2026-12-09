@@ -2,7 +2,7 @@
  * Pasch am Tisch, reine Hilfen ohne DOM (Hub Stufe 3): welche Felder groß als Vorschlag stehen, Stand des Blocks und
  * das Stechen aus dem Verlauf. Getestet in tests/unit/pasch-ui.test.ts.
  */
-import { DEFAULT_RULES, PA_BONUS_AT, PA_DICE, PA_FIELDS, PA_FIXED, PA_SHORT } from '../../game/constants';
+import { DEFAULT_RULES, PA_BONUS_AT, PA_DICE, PA_FIELDS, PA_FIXED, PA_ROLLS, PA_SHORT } from '../../game/constants';
 import { paScore, paTotal, paUpper, paWhyNot } from '../../game/pasch';
 import type { LogEntry, PaField, PaRules, Table } from '../../game/types';
 
@@ -48,17 +48,63 @@ export function paPicks(t: Table, pid: string, n = 3): { f: PaField; pts: number
 }
 
 type Stich = Extract<LogEntry, { k: 'pastich' }>;
+type Open = Extract<LogEntry, { k: 'paopen' }>;
 
-/** Stechrunden der laufenden Partie (nach dem letzten `game`), in Reihenfolge */
-export function paStich(log: readonly LogEntry[]): Stich[] {
-  const out: Stich[] = [];
+/** Einträge einer Art aus der laufenden Partie (nach dem letzten `game`), in Reihenfolge */
+function since<K extends 'pastich' | 'paopen'>(log: readonly LogEntry[], k: K): Extract<LogEntry, { k: K }>[] {
+  const out: Extract<LogEntry, { k: K }>[] = [];
   for (let i = log.length - 1; i >= 0; i--) {
     const e = log[i];
     if (e.k === 'game') break;
-    if (e.k === 'pastich') out.unshift(e);
+    if (e.k === k) out.unshift(e as Extract<LogEntry, { k: K }>);
   }
   return out;
 }
+
+/** Stechrunden der laufenden Partie (nach dem letzten `game`), in Reihenfolge */
+export const paStich = (log: readonly LogEntry[]): Stich[] => since(log, 'pastich');
+
+/** Runden des Anwürfelns der laufenden Partie, die letzte trägt `first`, wenn es entschieden ist */
+export const paOpens = (log: readonly LogEntry[]): Open[] => since(log, 'paopen');
+
+/**
+ * Muss `pid` gerade ein Feld ansagen (Hausregel „Mit Ansage“)? In ihrem Zug nach dem ersten oder zweiten Wurf, solange
+ * nichts angesagt ist. Dann schickt ein Tipp auf ein Feld `pacall` statt `pascore`, und der Becher wartet.
+ */
+export function paCalling(t: Table, pid: string): boolean {
+  const P = t.pa;
+  return (
+    !!P &&
+    t.phase === 'play' &&
+    !P.s &&
+    !P.c &&
+    paRules(t).call &&
+    t.players[t.turn]?.id === pid &&
+    P.roll > 0 &&
+    P.roll < PA_ROLLS
+  );
+}
+
+/** Wie lange eine eingetragene Zahl sich hineinschreibt (und ein Strich die Null streicht), in ms */
+export const INK_MS = 900;
+
+/** Zuletzt eingetragenes Feld auf diesem Gerät, solange es sich noch hineinschreibt (`at`: performance.now()) */
+export const INK = { p: '', f: '', at: -Infinity };
+
+/**
+ * Attribute für ein Feld, das sich gerade hineinschreibt: Klasse `ink` und die schon vergangene Zeit als negative
+ * Verzögerung, damit ein Neuzeichnen die Bewegung nicht von vorn beginnt. Sonst leer.
+ */
+export function inkOf(pid: string, f: string, now = performance.now()): { cls: string; style: string } {
+  const gone = now - INK.at;
+  if (INK.p !== pid || INK.f !== f || gone < 0 || gone >= INK_MS) return { cls: '', style: '' };
+  return { cls: ' ink', style: ` style="--ink:${-Math.round(gone)}ms"` };
+}
+
+/** Stiftstrich über ein gestrichenes Feld (eine Null), gezeichnet in CSS (table/pasch-hand.css) */
+export const STRIKE =
+  '<svg class="pstrike" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true">' +
+  '<path pathLength="1" d="M3 7C25 4 52 7 74 4.5S93 3 97 3.5"/></svg>';
 
 export const diceSum = (d: readonly number[]): number => d.reduce((a, b) => a + (Number(b) || 0), 0);
 

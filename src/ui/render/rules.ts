@@ -16,6 +16,7 @@ import {
   PA_BONUS_AT,
   PA_DICE,
   PA_EXTRA,
+  PA_EXTRA_BIG,
   PA_FIELDS,
   PA_FIXED,
   PA_ROLLS,
@@ -110,7 +111,7 @@ function timeText(g: GameKind, s: number): string {
     case 'schnautz':
       return `Jeder Zug hat ${s} Sekunden. ${ki} Solange Karten fliegen, steht die Uhr.`;
     case 'pasch':
-      return `Jeder Zug hat ${s} Sekunden für alle drei Würfe samt Eintragen. ${ki} Solange die Würfel rollen, steht die Uhr.`;
+      return `Jeder Wurf hat ${s} Sekunden, nach jedem Wurf beginnt die Uhr von vorn. Nach dem dritten Wurf bleiben ${Math.round(s * 1.5)} Sekunden zum Eintragen. ${ki} Solange die Würfel rollen, steht die Uhr.`;
     case 'cabo':
       return `Jeder Zug hat ${s} Sekunden, das Ansehen zu Beginn jeder Runde ${s * 2}. Legst du eine Karte mit Fähigkeit ab, bekommst du ${CB_POWER_SECS} Sekunden dazu. ${ki} Solange Karten fliegen, steht die Uhr.`;
     case 'shithead':
@@ -424,12 +425,33 @@ function rulesPasch(R: PaRules, glance: string): string {
   const fx = (f: keyof typeof PA_FIXED): number => PA_FIXED[f] ?? 0;
   const fields = R.short ? PA_SHORT.length : PA_FIELDS.length;
   const more = !R.short && R.more;
+  const extra = R.hundred ? PA_EXTRA_BIG : PA_EXTRA;
+  // Hausregeln, die an diesem Tisch gelten
+  const house: string[] = [];
+  if (R.call)
+    house.push(
+      'Mit Ansage sagst du nach dem ersten Wurf ein Feld an, bevor du weiterwürfelst. Alle sehen die Ansage und eingetragen wird dann nur dort. Wer gleich nach dem ersten Wurf einträgt, muss nichts ansagen.',
+    );
+  if (R.order)
+    house.push(
+      'Von oben nach unten heißt, die Felder kommen der Reihe nach dran, erst Einer, dann Zweier und so weiter. Du trägst immer ins oberste freie Feld ein.',
+    );
+  if (more && R.hundred) house.push(`Jeder weitere Pasch gibt ${PA_EXTRA_BIG} statt ${PA_EXTRA} Punkte obendrauf.`);
+  if (more && R.force)
+    house.push(
+      'Mit Joker-Pflicht muss ein weiterer Pasch zuerst in sein passendes oberes Feld. Erst wenn das voll ist, darf er nach unten.',
+    );
   return (
     `<p class="lead">${word(PA_DICE)[0].toUpperCase()}${word(PA_DICE).slice(1)} Würfel, ${word(PA_ROLLS)} Würfe, ein Block. Wie Kniffel oder Yahtzee.</p>` +
     glance +
     sec(
       'Worum es geht',
       `Jeder hat einen Block mit ${fields} Feldern. Wer dran ist, würfelt und trägt danach genau ein freies Feld ein. Nach ${fields} Runden sind alle Blöcke voll, dann gewinnt, wer die meisten Punkte hat.`,
+    ) +
+    jsec(
+      'Anwürfeln',
+      'Anwürfeln',
+      `Bevor es losgeht, wirft jede Person einmal alle ${word(PA_DICE)} Würfel. Wer die meisten Augen hat, fängt an, danach geht es reihum weiter. Liegen vorn mehrere gleichauf, werfen nur die nochmal.`,
     ) +
     jsec(
       'Zug',
@@ -445,8 +467,7 @@ function rulesPasch(R: PaRules, glance: string): string {
         ? 'An diesem Tisch läuft die kurze Partie. Unten gibt es deshalb nur die Chance, sie zählt immer die Summe aller Augen.'
         : `Unten zählen Dreierpasch und Viererpasch die Summe aller Augen, wenn mindestens drei oder vier gleich sind. Full House (drei gleiche und zwei gleiche) gibt ${fx('full')}, die kleine Straße (vier in Folge) ${fx('small')} und die große Straße (fünf in Folge) ${fx('large')}. Fünf Gleiche sind ein Pasch und geben ${fx('pasch')}. Die Chance zählt immer die Summe aller Augen.`,
     ) +
-    jsec(
-      'Bonus',
+    sec(
       'Bonus',
       `Kommst du oben auf mindestens ${PA_BONUS_AT} Punkte, gibt es ${PA_BONUS} Bonus obendrauf. Dafür reichen drei von jeder Sorte.`,
     ) +
@@ -455,24 +476,40 @@ function rulesPasch(R: PaRules, glance: string): string {
       : more
         ? sec(
             'Weitere Pasche',
-            `Steht bei Pasch schon ${fx('pasch')}, gibt jeder weitere Pasch ${PA_EXTRA} Punkte obendrauf. Außerdem ist er ein Joker. Er muss zuerst in sein passendes oberes Feld, fünf Sechser also zu den Sechsern. Ist das voll, darf er in jedes freie untere Feld und zählt dort voll, auch als Full House oder Straße. Ist auch unten alles voll, streichst du ein oberes Feld.`,
+            `Steht bei Pasch schon ${fx('pasch')}, gibt jeder weitere Pasch ${extra} Punkte obendrauf. Außerdem ist er ein Joker. ` +
+              (R.force
+                ? 'Er muss zuerst in sein passendes oberes Feld, fünf Sechser also zu den Sechsern. Ist das voll, darf er in jedes freie untere Feld und zählt dort voll, auch als Full House oder Straße.'
+                : 'Du trägst ihn frei ein, entweder in sein passendes oberes Feld (fünf Sechser zu den Sechsern) oder in jedes freie untere Feld. Dort zählt er voll, auch als Full House oder Straße.') +
+              ' Ist beides voll, streichst du ein oberes Feld.',
             'Steht bei Pasch eine 0, gibt es weder Zusatzpunkte noch Joker.',
           )
         : sec(
             'Weitere Pasche',
             'Weitere Pasche sind an diesem Tisch aus. Ein zweiter Pasch zählt wie jeder andere Wurf, ohne Zusatzpunkte und ohne Joker.',
           )) +
+    (house.length
+      ? sec('Hausregeln an diesem Tisch', ...house)
+      : sec(
+          'Hausregeln',
+          `Der Gastgeber kann in der Lobby Hausregeln einschalten, etwa „Mit Ansage“, „Von oben nach unten“, „Joker-Pflicht“ oder „Weitere Pasche ${PA_EXTRA_BIG}“. Was davon gilt, steht dann hier.`,
+        )) +
     sec(
       'Kurze Partie',
       R.short
         ? `Gespielt werden nur Einer bis Sechser und die Chance, also ${PA_SHORT.length} Runden statt ${PA_FIELDS.length}. Der Bonus oben gilt trotzdem, weitere Pasche gibt es nicht.`
         : `Für große Runden kann der Gastgeber in der Lobby die kurze Partie einschalten. Dann gibt es nur Einer bis Sechser und die Chance, also ${PA_SHORT.length} statt ${PA_FIELDS.length} Runden.`,
     ) +
+    (R.drop
+      ? sec(
+          'Würfel vom Tisch',
+          'Ab und zu kullert ein Würfel über die Kante und wird neu geworfen, wie am echten Tisch. Das ist nur fürs Auge, die Augen bestimmt wie immer der Gastgeber.',
+        )
+      : '') +
     jsec(
       'Ende',
       'Ende und Stechen',
       'Sind alle Blöcke voll, zählen die Felder samt Bonus. Wer die meisten Punkte hat, gewinnt die Partie und bekommt die Krone 👑.',
-      `Liegen vorn mehrere gleichauf, gibt es ein Stechen. Für alle mit der Höchstzahl rollen ${word(PA_DICE)} Würfel, die höhere Summe gewinnt. Ist auch die gleich, wird nochmal gestochen. Wer das Stechen verliert, landet auf Platz 2.`,
+      `Liegen vorn mehrere gleichauf, gibt es ein Stechen. Alle mit der Höchstzahl werfen nacheinander selbst ${word(PA_DICE)} Würfel, die höhere Summe gewinnt. Ist auch die gleich, wird nochmal gestochen. Wer das Stechen verliert, landet auf Platz 2.`,
     ) +
     sec(
       'Die KI',

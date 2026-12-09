@@ -12,6 +12,12 @@ export const PA_STATUS = {
   stich: 'Stechen!',
   /** Ich bin im Stechen dran */
   stichMe: 'Du stichst. Wirf alle fünf.',
+  /** Anwürfeln: Ich bin dran */
+  openMe: 'Du wirfst an. Wirf alle fünf.',
+  /** Anwürfeln, noch hat in dieser Runde niemand geworfen */
+  openSub: 'Wer die meisten Augen wirft, fängt an.',
+  /** Mit Ansage nach dem ersten Wurf, noch nichts angesagt */
+  callSub: 'Sag ein Feld an, dann darfst du weiterwürfeln. Oder trag gleich ein.',
   watch: 'Du spielst ab der nächsten Partie mit.',
   overSub: 'Gleich kommt das Ergebnis.',
 } as const;
@@ -43,3 +49,21 @@ export const paStichSum = (name: string, n: number): string => `${name} mit ${n}
 
 /** Summen dieser Runde Stechen: „Im Stechen bisher Lena mit 18 und Du mit 21.“, `sums` schon verbunden */
 export const paStichSoFar = (sums: string): string => `Im Stechen bisher ${sums}.`;
+
+/** Jemand anderes wirft an: „<b>Lena</b> wirft an.“ */
+export const paOpenOf = (name: string): string => `${name} wirft an.`;
+
+/** Summen beim Anwürfeln: „Beim Anwürfeln bisher Lena mit 18 und Du mit 21.“, `sums` schon verbunden */
+export const paOpenSoFar = (sums: string): string => `Beim Anwürfeln bisher ${sums}.`;
+
+/** Anwürfeln gleichauf, die Besten werfen nochmal: „Gleichstand! Lena und Du werfen nochmal.“ */
+export const paOpenAgain = (names: string): string => `Gleichstand! ${names} werfen nochmal.`;
+
+/** Mit Ansage: „Angesagt ist Full House.“ */
+export const paCalled = (f: string): string => `Angesagt ist ${f}.`;
+
+/** Mit Ansage, jemand anderes: „Lena hat Full House angesagt.“ */
+export const paCalledBy = (name: string, f: string): string => `${name} hat ${f} angesagt.`;
+
+/** Von oben nach unten: „Dran ist das Feld Dreier.“ */
+export const paOrderNow = (f: string): string => `Dran ist das Feld ${f}.`;

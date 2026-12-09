@@ -41,8 +41,12 @@ describe('peekHTML', () => {
     expect(html).toContain('Bonus <small>36/63</small></span><b>–<small>/35</small></b>');
     // 3 + 9 + 24 + 22 + 25 + 0, ohne Bonus
     expect(html).toContain('<b class="pksum" aria-label="83 Punkte">83</b>');
-    expect(html).toContain('<span>Sechser</span><b>24<small>/30</small></b>');
-    expect(html).toMatch(/pkrow zero"><span>Pasch<\/span><b>0<small>\/50<\/small><\/b>/);
+    // Eingetragenes in Handschrift, eine Null mit Stiftstrich
+    expect(html).toContain('<span>Sechser</span><b><span class="phand">24</span><small>/30</small></b>');
+    expect(html).toMatch(
+      /pkrow zero"><span>Pasch<\/span><b><span class="phand">0<\/span><small>\/50<\/small><\/b><svg class="pstrike"/,
+    );
+    expect(html.match(/class="pstrike"/g)).toHaveLength(1);
     // Frei bleibt leer: keine möglichen Punkte aus meinem Wurf, nichts zum Antippen
     expect(html).toMatch(
       /pkrow free"><span>Chance<\/span><b><span aria-hidden="true">&ndash;<\/span><span class="sr">frei, bis <\/span><small>\/30<\/small>/,
@@ -72,8 +76,26 @@ describe('peekHTML', () => {
     App.me = 'h';
     PEEK.pid = 'a';
     expect(peekHTML(viewFor(st, 'h'))).toContain(
-      '<span>Pasch <small><span class="sr">weitere Pasche </span>+100</small></span><b>50<small>/50</small></b>',
+      '<span>Pasch <small><span class="sr">weitere Pasche </span>+100</small></span><b><span class="phand">50</span><small>/50</small></b>',
     );
+  });
+
+  it('markiert das angesagte Feld der Person am Zug', () => {
+    const st = table();
+    st.rules.pa = { ...st.rules.pa!, call: true };
+    delete st.pa!.s;
+    st.turn = st.players.findIndex((p) => p.id === 'a');
+    st.pa!.c = 'large';
+    App.me = 'h';
+    PEEK.pid = 'a';
+    const html = peekHTML(viewFor(st, 'h'))!;
+    expect(html).toMatch(
+      /pkrow free called"><span><i class="pcallmk" aria-hidden="true">📣<\/i><span class="sr">angesagt: <\/span>Große Straße/,
+    );
+    // Bei jemand anderem, der nicht dran ist, gibt es keine Marke
+    PEEK.pid = 'b';
+    st.pa!.P.b = {};
+    expect(peekHTML(viewFor(st, 'h'))).not.toContain('called');
   });
 
   it('maskiert Namen', () => {

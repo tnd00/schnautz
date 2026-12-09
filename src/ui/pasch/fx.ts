@@ -3,7 +3,8 @@
  * Ein Wurf fliegt als 3D-Würfel vom Platz des Werfers in die Wurfzone, schlägt hörbar auf und rollt auf die neuen
  * Augen (./throw.ts), gehaltene bleiben liegen. Halten und Freigeben gleitet zwischen Wurf und Bank. Das Stechen am
  * Partieende zeigt die Würfel je Person nacheinander in der Mitte, danach fällt die Krone. Meldungen zu Wurf, Eintragen
- * und Stechen stehen in ./say.ts.
+ * und Stechen stehen in ./say.ts. Echt wie am Tisch: Stift beim Eintragen (Strich bei 0), Tippen beim Ansagen, Klick
+ * beim Legen in die Bank, und der Becher rutscht nach dem Eintragen, Anwürfeln und Stechen zur nächsten Person.
  */
 import { PA_ROLLS } from '../../game/constants';
 import type { LogEntry, View } from '../../game/types';
@@ -15,23 +16,39 @@ import { dragLanded } from '../table/drag';
 import type { LevelCtx } from '../levels';
 import { sfx } from '../sound';
 import { paStichMs } from '../ceremony-plan';
+import { turnId } from '../helpers';
 import { stichTimes } from './logic';
 import { PA } from './table';
-import { cupWiggle, flyIn, isShaking } from './throw';
+import { cupSlide, cupWiggle, flyIn, isShaking } from './throw';
 
 type Rects = Map<string, DOMRect>;
+/** Welche Würfel vor dem Zeichnen in der Bank lagen, je Lage aus diceRects */
+const BANKED = new WeakMap<Rects, ReadonlySet<string>>();
+const inBank = (el: Element): boolean => !!el.closest('#center .pbank');
 
 /** Wo die Würfel der Mitte gerade liegen, je Index */
 export function diceRects(): Rects {
   const m: Rects = new Map();
+  const bank = new Set<string>();
   document.querySelectorAll<HTMLElement>('#center .pamid .pdie[data-i]').forEach((el) => {
     m.set(el.dataset.i ?? '', el.getBoundingClientRect());
+    if (inBank(el)) bank.add(el.dataset.i ?? '');
   });
+  BANKED.set(m, bank);
   return m;
 }
 
-/** Würfel, die zwischen Wurf und Bank gewechselt sind, gleiten von ihrem alten Platz an den neuen */
+/**
+ * Würfel, die zwischen Wurf und Bank gewechselt sind, gleiten von ihrem alten Platz an den neuen. Kommt dabei einer
+ * in die Bank, klickt es einmal (beim Antippen sofort, beim Ziehen und bei allen anderen mit der neuen Ansicht).
+ */
 export function flipDice(before: Rects, skip: ReadonlySet<string> = new Set()): void {
+  const was = BANKED.get(before);
+  if (was && !skip.size) {
+    const now = [...document.querySelectorAll<HTMLElement>('#center .pamid .pdie[data-i]')];
+    if (now.some((el) => inBank(el) && !was.has(el.dataset.i ?? '') && before.has(el.dataset.i ?? '')))
+      sfx('diceplace', App.view && turnId(App.view) === App.me ? 0.9 : 0.6);
+  }
   if (reduceMotion() || !before.size) return;
   document.querySelectorAll<HTMLElement>('#center .pamid .pdie[data-i]').forEach((el) => {
     const i = el.dataset.i ?? '';
@@ -82,14 +99,50 @@ function settle(v: View): void {
   }, BANK_PAUSE_MS);
 }
 
-/** Nach dem Zeichnen: Wurf, Gleiten zwischen Wurf und Bank, Stechen am Partieende */
+/** Pause nach dem Stift, bevor der Becher weiterrutscht, und nach der Landung beim Anwürfeln und Stechen (ms) */
+export const CUP_SLIDE_MS = { score: 350, roll: 550 } as const;
+
+/** Becher zur Person, die jetzt dran ist, wenn sie es nach der Pause noch ist */
+function passCup(v: View, from: string | undefined, wait: number): void {
+  const to = v.phase === 'play' ? turnId(v) : '';
+  if (!from || !to || from === to) return;
+  setTimeout(() => {
+    const now = App.view;
+    if (now?.game === 'pasch' && now.games === v.games && now.phase === 'play' && turnId(now) === to)
+      cupSlide(from, to);
+  }, wait);
+}
+
+/**
+ * Stift und Becher (bei allen am Tisch, nach dem Zeichnen, damit Plätze und Block schon stehen): Eintragen kratzt
+ * mit dem Stift, bei 0 ein Strich, danach rutscht der Becher weiter. Ansagen tippt mit dem Stift aufs Feld. Nur der
+ * jeweils letzte Eintrag eines Schubs klingt (Vorspulen).
+ */
+function penAndCup(v: View, fresh: readonly LogEntry[]): void {
+  const sc = fresh.filter((e) => e.k === 'pascore').at(-1);
+  if (sc?.k === 'pascore') {
+    sfx(sc.pts ? 'pen' : 'strike', sc.p === App.me ? 0.9 : 0.6);
+    // Ein Wurf der nächsten Person im selben Schub nimmt den Becher schon mit
+    if (!fresh.some((e) => e.k === 'paroll' && e.n > sc.n)) passCup(v, sc.p, CUP_SLIDE_MS.score);
+  }
+  const call = fresh.filter((e) => e.k === 'pacall').at(-1);
+  if (call && !(sc && sc.n > call.n)) sfx('pencall', call.p === App.me ? 0.9 : 0.6);
+}
+
+/** Nach dem Zeichnen: Wurf, Gleiten zwischen Wurf und Bank, Stechen am Partieende, Stift und Becher */
 export function paFlights(prev: View, v: View, snap: unknown, fresh: LogEntry[]): void {
   if (v.game !== 'pasch') return;
+  penAndCup(v, fresh);
   const rolled = fresh.filter((e) => e.k === 'paroll').at(-1);
   if (v.phase === 'over' && fresh.some((e) => e.k === 'pastich')) stichShow(paStichMs(fresh));
   else if (rolled?.k === 'paroll' && v.phase === 'play') {
-    const kept = new Set((rolled.s ? [] : (rolled.h ?? [])).map(String));
-    flyIn(v, rolled, () => settle(v));
+    const all = rolled.s || rolled.o;
+    const kept = new Set((all ? [] : (rolled.h ?? [])).map(String));
+    flyIn(v, rolled, () => {
+      settle(v);
+      // Anwürfeln und Stechen: Wer geworfen hat, schiebt den Becher weiter
+      if (all) passCup(v, rolled.p, CUP_SLIDE_MS.roll);
+    });
     flipDice(
       snap instanceof Map ? (snap as Rects) : new Map(),
       new Set(['0', '1', '2', '3', '4'].filter((i) => !kept.has(i))),

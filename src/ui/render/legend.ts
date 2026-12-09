@@ -10,6 +10,7 @@ import {
   PA_BONUS,
   PA_BONUS_AT,
   PA_EXTRA,
+  PA_EXTRA_BIG,
   PA_FIXED,
   SH_WIN_MS,
 } from '../../game/constants';
@@ -216,8 +217,17 @@ function legendPasch(rules: Rules): LegendItem[] {
     );
   it.push(['Σ', 'Chance', 'Zählt immer alle Augen.']);
   if (!R.short && R.more)
-    it.push(['🎲', `Weitere Pasche +${PA_EXTRA}`, 'Jeder weitere Pasch gibt Punkte obendrauf und ist Joker.', 'e']);
-  it.push(['🤝', 'Stechen', 'Bei Gleichstand vorn würfeln alle Gleichen, die höchste Summe gewinnt.', 'e']);
+    it.push([
+      '🎲',
+      `Weitere Pasche +${R.hundred ? PA_EXTRA_BIG : PA_EXTRA}`,
+      R.force
+        ? 'Joker, zuerst ins passende obere Feld, dann nach unten.'
+        : 'Joker, frei ins passende obere oder ein freies unteres Feld.',
+      'e',
+    ]);
+  if (R.call) it.push(['📢', 'Mit Ansage', 'Nach dem ersten Wurf Feld ansagen, nur dort eintragen.', 'e']);
+  if (R.order) it.push(['↓', 'Von oben nach unten', 'Immer das oberste freie Feld.', 'e']);
+  it.push(['🤝', 'Anwürfeln und Stechen', 'Die meisten Augen fangen an, bei Gleichstand vorn wird gestochen.', 'e']);
   return it;
 }
 

@@ -129,6 +129,42 @@
       "{name} gewinnt schon wieder. Wer prüft eigentlich die Würfel?",
       "Wieder {name}. Die Krone sitzt inzwischen fest.",
       "{name} bleibt oben. Irgendwer muss das doch stoppen."
+    ],
+    "paOpenSelf": [
+      "Du fängst an. Die Würfel mögen dich heute 😎",
+      "Erster! Jetzt bloß nicht nachlassen.",
+      "Anwürfeln gewonnen. Der Rest ist Formsache, oder?",
+      "Du darfst vor. Mach was draus."
+    ],
+    "paOpenOther": [
+      "{name} fängt an. Hoffentlich war das schon das ganze Glück.",
+      "{name} darf vor. Alle anderen dürfen staunen.",
+      "{name} würfelt sich nach vorn. Noch ist nichts entschieden.",
+      "{name} beginnt. Mal sehen, wie lange das hält 😏"
+    ],
+    "paDropSelf": [
+      "Der Würfel wollte weg von dir. Kann man verstehen 😅",
+      "Würfel über Bord! Der Boden zählt nicht.",
+      "Etwas zu viel Schwung. Der Teppich sagt danke.",
+      "Ein Würfel auf Abwegen. Einmal neu, bitte."
+    ],
+    "paDropOther": [
+      "{name} wirft mit Wucht. Der Würfel sucht das Weite 😂",
+      "{name} spielt jetzt Bowling. Einer liegt unterm Tisch.",
+      "Würfel über Bord bei {name}. Nochmal, aber mit Gefühl.",
+      "{name} braucht wohl einen größeren Tisch."
+    ],
+    "paCallMissSelf": [
+      "Groß angesagt, glatt verfehlt. Passiert den Besten 🙃",
+      "Die Ansage war mutig. Die Würfel waren anderer Meinung.",
+      "Angesagt ist angesagt. Und jetzt gestrichen.",
+      "Nächstes Mal sagst du einfach Chance an."
+    ],
+    "paCallMissOther": [
+      "{name} sagt an und trifft daneben. Große Klappe, kleine Augen 😏",
+      "{name} hatte einen Plan. Die Würfel hatten einen besseren.",
+      "{name} hat es angesagt und verfehlt. Wir haben alle zugehört.",
+      "{name} streicht, was angesagt war. Mutig war es trotzdem."
     ]
   },
   "bot": {
@@ -219,6 +255,41 @@
       "35 extra. Ich hab mitgezählt, ihr auch?",
       "Fleiß zahlt sich aus. Sagt meine Oma.",
       "Bonus kassiert 😌"
+    ],
+    "paOpenWin": [
+      "Ich fang an. War ja klar 😎",
+      "Erster! So muss das.",
+      "Anwürfeln kann ich. Der Rest kommt auch noch."
+    ],
+    "mockPaOpen": [
+      "Glück beim Anwürfeln, Pech beim Rest. So ist das meistens.",
+      "Fang ruhig an. Ich hole dich ein.",
+      "Na gut, du darfst vor. Ausnahmsweise."
+    ],
+    "paCall": [
+      "Angesagt. Jetzt muss es nur noch klappen 🤞",
+      "Das Feld wird meins. Ich hab es gesagt.",
+      "Ansage steht. Würfel, macht mich nicht lächerlich."
+    ],
+    "paCallMiss": [
+      "Ich hab es angesagt, die Würfel haben es ignoriert.",
+      "Die Ansage war gut. Die Würfel nicht.",
+      "Okay, das war zu großspurig. Kommt nicht wieder vor. Vielleicht."
+    ],
+    "mockPaCallMiss": [
+      "Angesagt und verfehlt! Das merk ich mir 😂",
+      "Große Ansage, null Punkte. Klassiker.",
+      "Nächstes Mal vielleicht leiser ansagen."
+    ],
+    "paDrop": [
+      "Hoppla, der war zu motiviert.",
+      "Der Würfel wollte nur kurz den Boden sehen.",
+      "Mein Würfel macht einen Ausflug. Kommt gleich wieder."
+    ],
+    "mockPaDrop": [
+      "Würfeln, nicht Kegeln 😂",
+      "Der Würfel ist vor dir geflüchtet.",
+      "Mehr Gefühl im Handgelenk, bitte."
     ]
   }
 }

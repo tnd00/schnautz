@@ -1,7 +1,7 @@
 /*
  * Würfel zum Anfassen (Pasch), reine Rechnungen ohne DOM: wo geworfene Würfel liegen bleiben, wie eine Wischgeste zu
  * Richtung und Schwung wird und welche Bahn ein Würfel fliegt. Alle Geräte rechnen aus Lognummer, Würfelindex und
- * `fl` dasselbe, so sehen alle am Tisch dieselbe Lage. Getestet in tests/unit/pasch-wurf.test.ts.
+ * `fl` dasselbe, so sehen alle am Tisch dieselbe Lage. Getestet in tests/unit/pasch-wurf.test.ts und pasch-fx.test.ts.
  */
 import type { PaFling } from '../../game/types';
 
@@ -72,6 +72,12 @@ export function spotsFor(seed: number, n = 5): Spot[] {
     r: turn(),
   }));
 }
+
+/**
+ * Hausregel „Würfel fällt vom Tisch“ (rules.pa.drop): dieselbe Entscheidung wie der Spruch dazu, deshalb aus
+ * src/ui/levels.ts (die KI im Einstiegsstück braucht sie auch). Nur Anzeige, aus der Lognummer, bei allen gleich.
+ */
+export { paDropOf, PA_DROP_EVERY as DROP_EVERY } from '../levels';
 
 /** Kürzester Weg, der als Wischen zählt (px) */
 export const SWIPE_MIN = 24;

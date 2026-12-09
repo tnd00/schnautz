@@ -6,7 +6,7 @@ import { act } from '../../src/game/actions';
 import { registerLogic } from '../../src/game/lazy-games';
 import { paLogic } from '../../src/game/pasch';
 import { addPlayer, newState } from '../../src/game/state';
-import type { PaField, State } from '../../src/game/types';
+import type { PaField, PaRules, State } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
 import { App } from '../../src/ui/app';
 import { ZER } from '../../src/ui/ceremony';
@@ -15,18 +15,24 @@ import { rngF, paSkipOpen } from './helpers';
 
 registerLogic('pasch', paLogic);
 
-/** Pasch zu dritt: h (Gastgeber), a und b (KI). */
-function table(seed = 4): State {
+/** Pasch zu dritt: h (Gastgeber), a und b (KI). `open`: Anwürfeln stehen lassen, `pa`: Hausregeln */
+function table(seed = 4, open = false, pa: Partial<PaRules> = {}): State {
   const rng = rngF(seed);
   const st = newState('h', 'Hanna');
   addPlayer(st, 'a', 'Anna');
   addPlayer(st, 'b', 'Bodo');
   st.players[2].bot = true;
   act(st, 'h', { type: 'game', game: 'pasch' }, rng);
+  if (Object.keys(pa).length) expect(act(st, 'h', { type: 'rules', rules: { pa } }, rng)).toBeNull();
   expect(act(st, 'h', { type: 'start' }, rng)).toBeNull();
-  paSkipOpen(st, rng);
+  if (!open) paSkipOpen(st, rng);
   return st;
 }
+
+const nameAt = (st: State): string => {
+  const who = st.players[st.turn];
+  return `${who.bot ? 'KI ' : ''}${who.name}`;
+};
 
 const cur = (st: State): string => st.players[st.turn].id;
 const strip = (h: string): string => h.replace(/<[^>]+>/g, '');
@@ -141,6 +147,69 @@ describe('Statuszeile Pasch', () => {
     st.players.push({ ...st.players[0], id: 'z', name: 'Zoe', online: true });
     const { text } = statusFor(st, 'z');
     expect(text).toMatch(/ist dran\. \| Du spielst ab der nächsten Partie mit\.$/);
+  });
+
+  it('Anwürfeln: wer dran ist, wirft alle fünf an, die anderen sehen, wer anwirft', () => {
+    const st = table(4, true);
+    expect(st.pa!.s?.k).toBe('open');
+    const first = cur(st);
+    const me = statusFor(st, first);
+    expect(me.text).toBe('Du wirfst an. Wirf alle fünf. | Wer die meisten Augen wirft, fängt an.');
+    expect(me.s.tone).toBe('turn');
+    const other = ['h', 'a'].find((id) => id !== first)!;
+    expect(statusFor(st, other).text).toBe(`${nameAt(st)} wirft an. | Wer die meisten Augen wirft, fängt an.`);
+  });
+
+  it('Anwürfeln: nach dem ersten Wurf stehen die Summen bisher', () => {
+    const st = table(4, true);
+    const first = st.players[st.turn];
+    expect(act(st, first.id, { type: 'paroll' }, rngF(3))).toBeNull();
+    const sum = st.pa!.s!.d[first.id].reduce((a, b) => a + b, 0);
+    const watcher = ['h', 'a'].find((id) => id !== cur(st))!;
+    const name = watcher === first.id ? 'Du' : `${first.bot ? 'KI ' : ''}${first.name}`;
+    expect(strip(statusFor(st, watcher).s.sub)).toBe(`Beim Anwürfeln bisher ${name} mit ${sum}.`);
+  });
+
+  it('Anwürfeln gleichauf: nur die Besten werfen nochmal', () => {
+    const st = table(4, true);
+    // Zwei von dreien lagen vorn gleichauf (so setzt es src/game/pasch.ts nach dem Anwürfeln)
+    const S = st.pa!.s!;
+    const [x, y] = S.ids;
+    st.pa!.s = { ...S, ids: [x, y], d: {} };
+    st.turn = st.players.findIndex((p) => p.id === x);
+    const watcher = [x, y].find((id) => id === 'h' || id === 'a') ?? 'h';
+    const nm = (id: string): string => {
+      const p = st.players.find((q) => q.id === id)!;
+      return id === watcher ? 'Du' : `${p.bot ? 'KI ' : ''}${p.name}`;
+    };
+    const names = [watcher, ...[x, y].filter((id) => id !== watcher)].filter((id) => [x, y].includes(id));
+    expect(strip(statusFor(st, watcher).s.sub)).toBe(`Gleichstand! ${names.map(nm).join(' und ')} werfen nochmal.`);
+  });
+
+  it('Mit Ansage: nach dem ersten Wurf erst ansagen, danach steht das Feld da', () => {
+    const st = table(4, false, { call: true });
+    const me = cur(st);
+    expect(act(st, me, { type: 'paroll' }, rngF(1))).toBeNull();
+    expect(statusFor(st, me).text).toBe(
+      'Wurf 1 von 3 | Sag ein Feld an, dann darfst du weiterwürfeln. Oder trag gleich ein.',
+    );
+    expect(act(st, me, { type: 'pacall', f: 'chance' })).toBeNull();
+    expect(statusFor(st, me).text).toBe(
+      'Wurf 1 von 3 | Angesagt ist Chance. Halte, was dir gefällt. Dann wirf nochmal oder trag gleich ein Feld ein.',
+    );
+    const other = st.players.find((p) => p.id !== me && !p.bot)!.id;
+    const who = st.players[st.turn];
+    expect(statusFor(st, other).text).toBe(
+      `${nameAt(st)} ist dran. | ${who.name} hat 1 von 3 Würfen. ${who.name} hat Chance angesagt.`,
+    );
+  });
+
+  it('Von oben nach unten: das oberste freie Feld ist dran', () => {
+    const st = table(4, false, { order: true });
+    const me = cur(st);
+    expect(statusFor(st, me).text).toBe('Du bist dran. | Wirf die Würfel. Dran ist das Feld Einer.');
+    const other = st.players.find((p) => p.id !== me && !p.bot)!.id;
+    expect(statusFor(st, other).text).toBe(`${nameAt(st)} ist dran. | Runde 1 von 13. Dran ist das Feld Einer.`);
   });
 
   it('Partieende ohne Stechen: erst Aufdecken, dann vorbei', () => {

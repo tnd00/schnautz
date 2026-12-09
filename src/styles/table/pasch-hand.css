@@ -1,0 +1,95 @@
+/*
+ * Pasch: Stift und Handschrift im Block (src/ui/pasch/table.ts und peek.ts), lädt nur mit dem Pasch-Stück. Eingetragene
+ * Zahlen stehen in Kalam Bold (SIL OFL 1.1, Lizenz in src/assets/fonts/OFL-Kalam.txt), Teilmenge nur Ziffern, „/“,
+ * „–“ und „+“, rund 1,5 kB. Was sich gerade hineinschreibt, trägt `.ink` und `--ink` (schon vergangene Zeit als
+ * negative Verzögerung, damit ein Neuzeichnen nicht von vorn beginnt, INK_MS in ./logic.ts). Eine Null ist mit einem
+ * Stiftstrich (.pstrike) durchgestrichen. Keine Farben: Die Schrift schreibt in der Farbe des Felds.
+ */
+@font-face {
+  font-family: 'Pasch Hand';
+  font-weight: 700;
+  font-display: block;
+  src: url('../../assets/fonts/pasch-hand.woff2') format('woff2');
+  unicode-range: U+002B, U+002F-0039, U+2013;
+}
+
+:is(#table[data-game='pasch'], #papeek) {
+  & .phand {
+    display: inline-block;
+    font-family: 'Pasch Hand', var(--tb-display);
+    font-size: 1.3em;
+    font-weight: 700;
+    line-height: 0.9;
+    rotate: -4deg;
+    translate: 0 1px;
+  }
+  /* Gestrichen: ein Stiftstrich quer über das Feld */
+  & :is(.pf, .prw, .pkrow):has(> .pstrike) {
+    position: relative;
+  }
+  & .pstrike {
+    position: absolute;
+    left: 6px;
+    right: 6px;
+    top: calc(50% - 5px);
+    width: calc(100% - 12px);
+    height: 10px;
+    overflow: visible;
+    pointer-events: none;
+  }
+  & .pstrike path {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.2px;
+    stroke-linecap: round;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+  }
+  /* Schreibt sich gerade hinein: die Zahl von links nach rechts, danach bei der Null der Strich */
+  & .ink {
+    animation: pa-inkrow 0.9s ease-out var(--ink, 0ms) both;
+  }
+  & .ink .phand {
+    animation: pa-write 0.42s steps(6, end) var(--ink, 0ms) both;
+  }
+  & .ink .pstrike path {
+    animation: pa-strike 0.32s cubic-bezier(0.3, 0.7, 0.4, 1) calc(var(--ink, 0ms) + 0.38s) both;
+  }
+}
+
+@keyframes pa-write {
+  from {
+    clip-path: inset(-20% 100% -20% 0);
+  }
+  to {
+    clip-path: inset(-20% -10% -20% 0);
+  }
+}
+/* Unsichtbar bis zum Ansetzen, sonst zeigt die runde Kappe schon vorher einen Punkt */
+@keyframes pa-strike {
+  from {
+    stroke-dashoffset: 1;
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+/* Das frische Feld steht kurz ganz da, bevor es zu den anderen Eingetragenen zurücktritt */
+@keyframes pa-inkrow {
+  from {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(#table[data-game='pasch'], #papeek) :is(.ink, .ink .phand, .ink .pstrike path) {
+    animation: none;
+  }
+}
+:where(html.calm) :is(#table[data-game='pasch'], #papeek) :is(.ink, .ink .phand, .ink .pstrike path) {
+  animation: none;
+}

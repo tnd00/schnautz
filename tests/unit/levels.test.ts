@@ -7,7 +7,10 @@ import {
   burnCue,
   cueOf,
   levelOf,
+  PA_DROP_EVERY,
   PA_TINY,
+  paCalledOf,
+  paDropOf,
   paNothing,
   paPechOf,
   SAY,
@@ -467,6 +470,54 @@ describe('Rückmeldestufen (levels.ts)', () => {
       expect(cue(st, c)).toBeNull();
       expect(batch(c)).toEqual([null, 'big']);
       expect(cue(st, ctx('pasch', [st], { v: { ...again, phase: 'play' } }))).toEqual({ level: 'mid' });
+    });
+
+    it('meldet Anwürfe klein, wer anfängt mittel mit Spruch, Gleichstand klein', () => {
+      const o = L({ k: 'paroll', p: 'a', d: [6, 6, 5, 1, 2], r: 1, o: true });
+      expect(cue(o, ctx('pasch', [o]))).toEqual({ level: 'small' });
+      const five = L({ k: 'paroll', p: 'a', d: [2, 2, 2, 2, 2], r: 1, o: true });
+      expect(cue(five, ctx('pasch', [five]))).toEqual({ level: 'big', taunt: true });
+      // Ein Anwurf ohne Gescheites ist kein Pech, es zählt nur die Summe
+      expect(paPechOf(L({ k: 'paroll', p: 'a', d: [1, 1, 3, 5, 6], r: 1, o: true }))).toBeNull();
+      const first = L({ k: 'paopen', d: { a: [6, 6, 5, 1, 2], b: [1, 1, 2, 3, 4] }, first: 'a' });
+      expect(cue(first, ctx('pasch', [first]))).toEqual({ level: 'mid', taunt: true });
+      const tie = L({ k: 'paopen', d: { a: [6, 6, 5, 1, 2], b: [6, 6, 5, 2, 1] } });
+      expect(cue(tie, ctx('pasch', [tie]))).toEqual({ level: 'small' });
+    });
+
+    it('meldet fremde Ansagen klein, die eigene zeigt der Block', () => {
+      const other = L({ k: 'pacall', p: 'a', f: 'full' });
+      expect(cue(other, ctx('pasch', [other]))).toEqual({ level: 'small' });
+      const mine = L({ k: 'pacall', p: ME, f: 'full' });
+      expect(cue(mine, ctx('pasch', [mine]))).toBeNull();
+    });
+
+    it('findet die Ansage zum Eintrag, aber nicht die aus einem früheren Zug', () => {
+      const game = L({ k: 'game', g: 1, game: 'pasch' });
+      const call = L({ k: 'pacall', p: 'a', f: 'full' });
+      const sc = L({ k: 'pascore', p: 'a', f: 'full', pts: 0 });
+      expect(paCalledOf([game, call, sc], sc)).toBe('full');
+      const next = L({ k: 'pascore', p: 'b', f: 'n1', pts: 3 });
+      expect(paCalledOf([game, call, sc, next], next)).toBeNull();
+      // Ohne Ansage im eigenen Zug: nichts, auch wenn vor dem letzten Eintrag eine stand
+      const old = L({ k: 'pascore', p: 'a', f: 'n2', pts: 4 });
+      expect(paCalledOf([game, call, sc, old], old)).toBeNull();
+    });
+
+    it('lässt selten und für alle gleich einen geworfenen Würfel vom Tisch fallen, auch für das Pasch-Stück', () => {
+      const R = { drop: true };
+      const rolls = Array.from(
+        { length: 4000 },
+        (_, i) => ({ k: 'paroll', p: 'a', d: [1, 2, 3, 4, 5], r: 2, h: [0, 1], n: i + 1 }) as LogEntry,
+      );
+      const hits = rolls.map((e) => paDropOf(e, R)).filter((x) => x !== null);
+      // Im Schnitt jeder PA_DROP_EVERY-te Wurf, nie ein gehaltener Würfel
+      expect(hits.length).toBeGreaterThan(4000 / PA_DROP_EVERY / 1.5);
+      expect(hits.length).toBeLessThan((4000 / PA_DROP_EVERY) * 1.5);
+      expect(hits.every((i) => i >= 2 && i <= 4)).toBe(true);
+      expect(rolls.some((e) => paDropOf(e, { drop: false }) !== null)).toBe(false);
+      expect(rolls.some((e) => paDropOf(e, R, true) !== null)).toBe(false);
+      expect(paDropOf(L({ k: 'pascore', p: 'a', f: 'full', pts: 25 }), R)).toBeNull();
     });
 
     it('lässt je Schub höchstens ein großes Fünf-Gleiche zu', () => {

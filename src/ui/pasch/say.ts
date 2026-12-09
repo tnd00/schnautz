@@ -5,13 +5,19 @@
  * nach dem Zeichnen am eigenen Zugbeginn, wie man würfelt, `paMotionEarly` holt die Erlaubnis für Bewegungsdaten
  * beim ersten Tipp, sobald Pasch gewählt ist. Texte in src/content/texts/pasch-say.ts, Töpfe in taunts/pasch.json.
  */
-import { PA_BONUS } from '../../game/constants';
+import { PA_BONUS, PA_FIELDS, PA_ROLLS, PA_SHORT } from '../../game/constants';
 import type { LogEntry, View } from '../../game/types';
+import { ffwdAt } from '../../game/view';
 import { PA_FIELD_NAME } from '../../content/texts/common';
 import {
   PA_SAY,
   paBonusSay,
+  paCallMiss,
+  paCallSay,
   paNothingSay,
+  paOpenFirst,
+  paOpenRoll,
+  paOpenTie,
   paHalf,
   paJokerSay,
   paLeadLine,
@@ -29,15 +35,18 @@ import { App } from '../app';
 import { esc, listJoin, reduceMotion } from '../dom';
 import { annLeft, emit, toast } from '../feedback';
 import { nameOf, turnId } from '../helpers';
-import { cueOf, paRollKind, type LevelCtx, type PaPech } from '../levels';
+import { cueOf, paCalledOf, paDropOf, paRollKind, type LevelCtx, type PaPech } from '../levels';
 import { prefs } from '../prefs';
 import { taunt } from '../taunts';
 import { flightMs } from './dice3d';
-import { PA_MOMENT_CUE, PA_PECH_CUE, paMoment, paPech, paPechJingle, type PaLead } from './moments';
+import { PA_DROP_CUE, PA_MOMENT_CUE, PA_PECH_CUE, paMoment, paPech, paPechJingle, type PaLead } from './moments';
 import { askOnFirstTap, motionAvail, motionAsks } from './shake';
 
 type Roll = Extract<LogEntry, { k: 'paroll' }>;
 type Score = Extract<LogEntry, { k: 'pascore' }>;
+type Open = Extract<LogEntry, { k: 'paopen' }>;
+
+const dsum = (d: readonly number[]): number => d.reduce((a, b) => a + b, 0);
 
 /** Eine Meldung erst, wenn die Würfel liegen: so lange wie der längste Flug */
 const afterLanding = (e: Roll, f: () => void): void => {
@@ -64,6 +73,14 @@ function rollSay(c: LevelCtx, e: Roll): void {
   const pech = paPech(e, App.me, c.v, c.fresh);
   if (pech) return afterLanding(e, () => emit(PA_PECH_CUE, pechMsg(c, e, pech, paNothingSay)));
   const cue = cueOf(e, c);
+  // Würfel vom Tisch: frecher Spruch, aber nur wenn der Wurf sonst nichts Mittleres oder Großes zu sagen hat
+  // (nie beim Vorspulen oder in Schüben mit mehreren Würfen, etwa nach dem Laden)
+  const one =
+    c.v.phase === 'play' &&
+    c.fresh.filter((x) => x.k === 'paroll' || x.k === 'pascore').length === 1 &&
+    ffwdAt(c.v.log) < 0;
+  if (one && paDropOf(e, c.v.rules.pa) !== null && (!cue || cue.level === 'small'))
+    afterLanding(e, () => emit(PA_DROP_CUE, dropMsg(c, e, cue ? 1300 : 0)));
   if (!cue) return;
   const mine = e.p === App.me;
   const name = nameOf(c.v, e.p);
@@ -80,13 +97,54 @@ function rollSay(c: LevelCtx, e: Roll): void {
         taunt: mine ? taunt('paPaschSelf', null, e.n) : taunt('paPaschOther', { name }, e.n),
       }
     : e.s
-      ? { pid: e.p, ...paStichRoll(e.d.reduce((a, b) => a + b, 0)) }
-      : { pid: e.p, ...(kind === 'large' ? PA_SAY.large : PA_SAY.full) };
+      ? { pid: e.p, ...paStichRoll(dsum(e.d)) }
+      : e.o
+        ? { pid: e.p, ...paOpenRoll(dsum(e.d)) }
+        : { pid: e.p, ...(kind === 'large' ? PA_SAY.large : PA_SAY.full) };
   afterLanding(e, () => {
     emit(cue, msg);
     // Konfetti wie bei der Pasch-Krönung (Partyfarben, keine Limette), dazu ein paar Würfel
     if (pasch && cue.level === 'big') confetti({ n: 70, extra: [{ ch: '🎲', n: 6 }] });
   });
+}
+
+/** Würfel vom Tisch: kleine Pille mit Spruch, bei mir immer, bei anderen jedes zweite Mal */
+function dropMsg(c: LevelCtx, e: Roll, delay: number): Msg {
+  const name = nameOf(c.v, e.p);
+  const tease = e.p === App.me || e.n % 2 === 0;
+  return {
+    pid: e.p,
+    ...PA_SAY.drop,
+    ...(tease ? { taunt: e.p === App.me ? taunt('paDropSelf', null, e.n) : taunt('paDropOther', { name }, e.n) } : {}),
+    ...(delay ? { delay } : {}),
+  };
+}
+
+/** Anwürfeln entschieden: wer anfängt (mittel mit Spruch), sonst wer nochmal wirft. Erst, wenn der letzte Wurf liegt */
+function openSay(c: LevelCtx, e: Open): void {
+  const cue = cueOf(e, c);
+  if (!cue) return;
+  const { v } = c;
+  const roll = [...c.fresh].reverse().find((x): x is Roll => x.k === 'paroll' && !!x.o);
+  const sums = Object.values(e.d).map((d) => (Array.isArray(d) ? dsum(d) : 0));
+  const best = Math.max(0, ...sums);
+  let msg: Msg;
+  if (e.first) {
+    const name = nameOf(v, e.first);
+    msg = {
+      pid: e.first,
+      ...paOpenFirst(best),
+      taunt: e.first === App.me ? taunt('paOpenSelf', null, e.n) : taunt('paOpenOther', { name }, e.n),
+      delay: 1100,
+    };
+  } else {
+    const tie = Object.keys(e.d).filter((id) => Array.isArray(e.d[id]) && dsum(e.d[id]) === best);
+    const ids = [...tie.filter((id) => id === App.me), ...tie.filter((id) => id !== App.me)];
+    const names = listJoin(ids.map((id) => (id === App.me ? 'Du' : nameOf(v, id))));
+    msg = { text: paOpenTie(names, best, ids[0] === App.me), delay: 1100 };
+  }
+  if (roll) afterLanding(roll, () => emit(cue, msg));
+  else emit(cue, msg);
 }
 
 /** Spott-Töpfe je Pech-Moment */
@@ -101,8 +159,8 @@ const PECH_POT: Readonly<Record<PaPech, string>> = {
 let PECH = { turn: '', at: 0 };
 
 /** Pech-Meldung mit Spott, dazu der Pech-Jingle, wenn er gerade nicht schon lief (paPechJingle) */
-function pechMsg(c: LevelCtx, e: LogEntry, k: PaPech, say: { text: string; mine?: string }): Msg {
-  const pot = PECH_POT[k];
+function pechMsg(c: LevelCtx, e: LogEntry, k: PaPech, say: { text: string; mine?: string }, own?: string): Msg {
+  const pot = own ?? PECH_POT[k];
   const next = paPechJingle(`${c.v.games}:${c.v.pa?.t ?? ''}:${e.p ?? ''}`, Date.now(), PECH);
   if (next) PECH = next;
   return {
@@ -122,7 +180,15 @@ function scoreSay(c: LevelCtx, e: Score): void {
   const name = nameOf(v, e.p);
   const m = paMoment(prev, v, e, fresh);
   const pech = paPech(e, App.me, v, fresh);
-  if (pech) emit(PA_PECH_CUE, pechMsg(c, e, pech, pech === 'tiny' ? paTinySay(e.pts, f) : paStrike(f)));
+  // Mit Ansage daneben: angesagt und gestrichen, eigener Spott
+  const miss = e.pts <= 0 && !e.x && paCalledOf(v.log, e) === e.f;
+  if (pech)
+    emit(
+      PA_PECH_CUE,
+      miss
+        ? pechMsg(c, e, pech, paCallMiss(f), 'paCallMiss')
+        : pechMsg(c, e, pech, pech === 'tiny' ? paTinySay(e.pts, f) : paStrike(f)),
+    );
   else if (e.x)
     emit(cue, {
       pid: e.p,
@@ -132,7 +198,7 @@ function scoreSay(c: LevelCtx, e: Score): void {
   else if (e.pts <= 0)
     emit(cue, {
       pid: e.p,
-      ...paStrike(f),
+      ...(miss ? paCallMiss(f) : paStrike(f)),
       taunt: mine ? taunt('paStrikeSelf', null, e.n) : taunt('paStrikeOther', { name }, e.n),
     });
   else if (cue?.level === 'mid')
@@ -202,6 +268,17 @@ export function paSays(c: LevelCtx, e: LogEntry): boolean {
       // Nur einmal je Schub, und nur wenn noch eine Runde Stechen folgt (cueOf)
       if (c.fresh.find((x) => x.k === 'pastich') === e) emit(cueOf(e, c), { text: PA_SAY.again, delay: 400 });
       return true;
+    // Anwürfeln und Ansage: die Meldung kommt von hier, Bild und Klang darf ./fx.ts dazu spielen (false)
+    case 'paopen':
+      // Nach dem Laden oder in langen Schüben nur das Letzte
+      if ([...c.fresh].reverse().find((x) => x.k === 'paopen') === e) openSay(c, e);
+      return false;
+    case 'pacall': {
+      // Die eigene Ansage zeigt der Block, bei anderen eine kleine Pille
+      const cue = cueOf(e, c);
+      if (cue) emit(cue, { pid: e.p, ...paCallSay(PA_FIELD_NAME[e.f] ?? 'ein Feld') });
+      return false;
+    }
     default:
       return false;
   }
@@ -213,15 +290,46 @@ function howRoll(): 'shake' | 'touch' | 'mouse' {
   return motionAvail() && prefs().shake ? 'shake' : 'touch';
 }
 
-const HINT = { key: '', shown: false, text: '' };
+const HINT = { key: '', shown: false, text: '', call: false };
+
+/** Von oben nach unten: das Feld, das diesmal dran ist, sonst leer */
+function orderNow(v: View): string {
+  const P = v.pa;
+  if (!v.rules.pa?.order || !P || P.s) return '';
+  const card = P.P[App.me] ?? {};
+  const f = (v.rules.pa.short ? PA_SHORT : PA_FIELDS).find((x) => card[x] === undefined);
+  return f ? (PA_FIELD_NAME[f] ?? '') : '';
+}
 
 /**
- * Nach dem Zeichnen (GameUI.flights): Am Anfang jedes eigenen Zugs, auch im Stechen, ein Hinweis zum Würfeln in der
- * Spielfläche. Beim ersten Mal je Seitenaufruf ausführlich und mit Meldeton, danach kurz und still.
+ * Mit Ansage: Nach dem ersten eigenen Wurf ohne Ansage einmal je Seitenaufruf erklären, dass erst angesagt wird.
+ * Danach sagt es die Ablehnung pa.callFirst, falls jemand trotzdem würfelt.
+ */
+function callHint(v: View): void {
+  const P = v.pa;
+  if (HINT.call || !v.rules.pa?.call || !P || P.s || v.phase !== 'play' || turnId(v) !== App.me) return;
+  if (P.roll < 1 || P.roll >= PA_ROLLS || P.c) return;
+  HINT.call = true;
+  const t = P.t;
+  setTimeout(() => {
+    const w = App.view?.pa;
+    if (!w || w.t !== t || w.c || w.roll >= PA_ROLLS) return;
+    emit({ level: 'mid' }, { text: PA_SAY.callFirst });
+  }, 1400 + annLeft());
+}
+
+/**
+ * Nach dem Zeichnen (GameUI.flights): Am Anfang jedes eigenen Zugs, auch beim Anwürfeln und im Stechen, ein Hinweis
+ * zum Würfeln in der Spielfläche. Beim ersten Mal je Seitenaufruf ausführlich und mit Meldeton, danach kurz und still.
  */
 export function paTurnHint(v: View): void {
   const P = v.pa;
-  const key = P && v.phase === 'play' && turnId(v) === App.me && P.roll === 0 && P.P[App.me] ? `${v.games}:${P.t}` : '';
+  callHint(v);
+  // Das Anwürfeln zählt pa.t mit und setzt es danach auf 0 zurück, deshalb gehört die Art in den Schlüssel
+  const key =
+    P && v.phase === 'play' && turnId(v) === App.me && P.roll === 0 && P.P[App.me]
+      ? `${v.games}:${P.t}:${P.s ? (P.s.k ?? 's') : ''}`
+      : '';
   if (key === HINT.key) return;
   HINT.key = key;
   // Gewürfelt oder der Zug ist vorbei: Ein Hinweis, der noch steht, geht mit
@@ -234,7 +342,7 @@ export function paTurnHint(v: View): void {
     if (HINT.key !== key) return;
     const first = !HINT.shown;
     HINT.shown = true;
-    HINT.text = paRollHint(howRoll(), first, !!P?.s);
+    HINT.text = paRollHint(howRoll(), first, P?.s ? (P.s.k === 'open' ? 'open' : 'stich') : null, orderNow(v));
     emit(first ? { level: 'mid' } : { level: 'small' }, { text: HINT.text });
   }, 1200 + annLeft());
 }
@@ -245,12 +353,16 @@ export function paSayReset(): void {
 }
 
 /**
- * Bewegungsdaten früh (Wunsch des Users): iOS fragt nur aus einem Tipp heraus. Beim ersten Tipp irgendwo, sobald
- * Pasch gewählt ist (Lobby oder Tisch, Gastgeber und Gast) und Schütteln an ist, mit kurzer Erklärung.
+ * Bewegungsdaten früh (Wunsch des Users): iOS fragt nur aus einem Tipp heraus. Beim Tipp auf „Spiel starten“ oder
+ * beim ersten Tipp am Tisch, sobald Pasch gewählt und Schütteln an ist, mit kurzer Erklärung. In der Lobby sonst
+ * nicht, dort läge der Hinweis über der Überschrift (Befund B3), am Tisch steht er über der Kopfzeile.
  */
 export function paMotionEarly(): void {
   askOnFirstTap(
-    () => App.view?.game === 'pasch' && prefs().shake,
+    (e) =>
+      App.view?.game === 'pasch' &&
+      prefs().shake &&
+      (App.view.phase !== 'lobby' || (e.target instanceof Element && !!e.target.closest('[data-act="start"]'))),
     () => {
       if (motionAsks()) toast(PA_SAY.motion, 3600);
     },

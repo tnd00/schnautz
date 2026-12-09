@@ -15,6 +15,7 @@
  */
 import { PA_DICE } from '../../game/constants';
 import type { Action, LogEntry, PaFling, View } from '../../game/types';
+import { ffwdAt } from '../../game/view';
 import { doAct } from '../../net/dispatch';
 import { haptic } from '../a11y/haptic';
 import { App } from '../app';
@@ -30,6 +31,7 @@ import {
   flightPath,
   flingOfSwipe,
   IMPACT,
+  paDropOf,
   rng32,
   rollbackDue,
   spotsFor,
@@ -255,11 +257,55 @@ function watch(): void {
 }
 
 /**
- * Würfe einer Ansicht fliegen ein (paFlights): mein eigener landet aus der Luft, fremde kommen vom Platz des Werfers.
- * Gehaltene bleiben liegen. Ohne Bewegung erscheinen die Würfel nur, mit einem Aufschlag.
+ * Wohin ein Würfel vom Tisch kullert: zur näheren Seite über den Rand der Tischfläche, gerade noch zu sehen. Zur
+ * Seite, weil oben die Gegner und unten die Bank liegen.
  */
-export function flyIn(_v: View, e: RollLog, done: () => void = NOOP): void {
-  const kept = new Set(e.s ? [] : (e.h ?? []));
+function overEdge(to: Pt, size: number): { at: Pt; dir: Pt } {
+  const box = (
+    document.querySelector('#center .pamid') ?? document.querySelector('#center .ptray')
+  )?.getBoundingClientRect();
+  const c = box?.width ? mid(box) : trayPt();
+  const side = to.x < c.x ? -1 : 1;
+  const dir = unit({ x: side, y: Math.max(-0.35, Math.min(0.35, (to.y - c.y) / (size * 4))) });
+  const h = size / 2;
+  const x = box?.width ? (side < 0 ? box.left : box.right) + side * size * 0.15 : to.x + side * size * 3;
+  return { at: { x: Math.max(h, Math.min(innerWidth - h, x)), y: to.y + dir.y * Math.abs(x - to.x) }, dir };
+}
+
+/** Ein Würfel liegt über dem Rand und fällt vom Tisch: kippt, wird kleiner und ist weg, mit Klang */
+function fallOff(at: Pt, dir: Pt, n: number, z: number, size: number, mine: boolean): number {
+  const el = cube(size);
+  const h = size / 2;
+  const turn = cubeTurn(n, z);
+  (el.firstElementChild as HTMLElement | null)?.animate(
+    [
+      { transform: turn },
+      { transform: `${turn} rotateX(${dir.y > 0 ? -160 : 160}deg) rotateY(${dir.x > 0 ? 120 : -120}deg)` },
+    ],
+    { duration: 520, easing: 'ease-in', fill: 'forwards' },
+  );
+  const fall = el.animate(
+    [
+      { transform: `translate(${at.x - h}px, ${at.y - h}px) scale(1)`, opacity: 1 },
+      {
+        transform: `translate(${at.x + dir.x * size * 0.9 - h}px, ${at.y + dir.y * size * 0.9 + size * 0.6 - h}px) scale(.45)`,
+        opacity: 0,
+      },
+    ],
+    { duration: 520, easing: 'cubic-bezier(.5,0,.9,.6)', fill: 'forwards' },
+  );
+  fall.onfinish = () => el.remove();
+  sfx('dieoff', mine ? 0.9 : 0.7);
+  return 520;
+}
+
+/**
+ * Würfe einer Ansicht fliegen ein (paFlights): mein eigener landet aus der Luft, fremde kommen vom Platz des Werfers.
+ * Gehaltene bleiben liegen. Ohne Bewegung erscheinen die Würfel nur, mit einem Aufschlag. Selten fällt einer vom
+ * Tisch (paDropOf) und wird gleich neu geworfen, bei allen gleich.
+ */
+export function flyIn(v: View, e: RollLog, done: () => void = NOOP): void {
+  const kept = new Set(e.s || e.o ? [] : (e.h ?? []));
   const idx = ALL.filter((i) => !kept.has(i));
   const mine = e.p === App.me;
   const els = idx.map((i) => document.querySelector<HTMLElement>(`#center .ptray .pdie[data-i="${i}"]`));
@@ -280,10 +326,12 @@ export function flyIn(_v: View, e: RollLog, done: () => void = NOOP): void {
   const c = trayPt();
   const fwd = p?.fwd ?? unit({ x: c.x - o.at.x, y: c.y - o.at.y });
   const late = p ? performance.now() - p.t : 0;
-  // Stechen: Die Summe steht erst da, wenn alle Würfel liegen
-  const chip = e.s ? document.querySelector(`#center .pstichs .pstich[data-pid="${CSS.escape(e.p ?? '')}"] b`) : null;
+  // Stechen und Anwürfeln: Die Summe steht erst da, wenn alle Würfel liegen
+  const chip =
+    e.s || e.o ? document.querySelector(`#center .pstichs .pstich[data-pid="${CSS.escape(e.p ?? '')}"] b`) : null;
   const sum = chip?.textContent ?? '';
   if (chip) chip.textContent = '…';
+  const drop = v.phase === 'play' ? paDropOf(e, v.rules.pa, ffwdAt(v.log) >= 0) : null;
   let left = idx.length;
   if (!left) done();
   const landed = (i: number): void => {
@@ -314,22 +362,49 @@ export function flyIn(_v: View, e: RollLog, done: () => void = NOOP): void {
     const fly = ghost ?? cube(size);
     fly.style.setProperty('--s', `${Math.round(size)}px`);
     const full = flightMs(fl.v, k);
+    const f: Fly = {
+      from,
+      to: mid(el.getBoundingClientRect()),
+      fwd,
+      fl,
+      n: e.d[i] || 1,
+      z: spots[i].r,
+      dur: ghost && late > 60 ? Math.max(380, full - late) : full,
+      seed: (e.n ?? 0) * 8 + i,
+      s0,
+      size,
+    };
+    if (i !== drop) {
+      flyCube(
+        fly,
+        f,
+        () => impact(mine, k),
+        () => landed(i),
+      );
+      return;
+    }
+    // Vom Tisch: erst über den Rand, dann fällt er runter, der Werfer wirft ihn sofort neu auf die richtigen Augen
+    const off = overEdge(f.to, size);
+    const miss = { ...f, to: off.at, n: (f.n % 6) + 1 };
     flyCube(
       fly,
-      {
-        from,
-        to: mid(el.getBoundingClientRect()),
-        fwd,
-        fl,
-        n: e.d[i] || 1,
-        z: spots[i].r,
-        dur: ghost && late > 60 ? Math.max(380, full - late) : full,
-        seed: (e.n ?? 0) * 8 + i,
-        s0,
-        size,
-      },
+      miss,
       () => impact(mine, k),
-      () => landed(i),
+      () => {
+        const wait = fallOff(off.at, off.dir, miss.n, miss.z, size, mine);
+        setTimeout(() => {
+          const to = document.querySelector(`#center .ptray .pdie[data-i="${i}"]`);
+          if (!to?.isConnected) return landed(i);
+          const again = cube(size);
+          const re = { ...f, from: o.at, s0: o.s0, to: mid(to.getBoundingClientRect()), dur: flightMs(fl.v, 0) };
+          flyCube(
+            again,
+            { ...re, seed: f.seed + 97 },
+            () => impact(mine, 0),
+            () => landed(i),
+          );
+        }, wait + 120);
+      },
     );
   });
   // Übrige Geister (Würfel inzwischen gehalten) verschwinden still
@@ -368,6 +443,61 @@ export function cupWiggle(pid: string | undefined): void {
     { duration: 1000, easing: 'ease-in-out' },
   );
   a.onfinish = () => el.remove();
+}
+
+/** Wo der Becher an einem Platz steht: bei mir im Knopf, sonst unten an der Kachel, im Karussell außerhalb am Rand */
+function seatPt(pid: string): Pt {
+  if (pid === App.me) return cupPt();
+  const r = document.querySelector(`#opps .opp[data-pid="${CSS.escape(pid)}"]`)?.getBoundingClientRect();
+  if (!r?.width) return { x: innerWidth / 2, y: 0 };
+  return { x: Math.max(24, Math.min(innerWidth - 24, r.left + r.width / 2)), y: r.bottom - 10 };
+}
+
+/**
+ * Der Becher wandert weiter (nach dem Eintragen, beim Anwürfeln und Stechen nach jedem Wurf): Er rutscht in einem
+ * flachen Bogen vom Platz von `from` zu `to`, mit Klang, bei allen am Tisch gleich. Ohne Bewegung nur der Klang.
+ */
+export function cupSlide(from: string, to: string): void {
+  if (!from || !to || from === to) return;
+  sfx('cupslide', from === App.me || to === App.me ? 0.9 : 0.6);
+  if (reduceMotion()) return;
+  const a = seatPt(from);
+  const b = seatPt(to);
+  const dist = Math.hypot(b.x - a.x, b.y - a.y);
+  if (dist < 8) return;
+  // Bogen zur Tischmitte hin, wie über den Tisch geschoben
+  const c = trayPt();
+  const m = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+  const bend = Math.min(0.35, 60 / dist + 0.1);
+  const ctl = { x: m.x + (c.x - m.x) * bend, y: m.y + (c.y - m.y) * bend };
+  const at = (u: number): Pt => ({
+    x: (1 - u) ** 2 * a.x + 2 * (1 - u) * u * ctl.x + u ** 2 * b.x,
+    y: (1 - u) ** 2 * a.y + 2 * (1 - u) * u * ctl.y + u ** 2 * b.y,
+  });
+  const el = document.createElement('div');
+  el.className = 'pcupfx';
+  el.innerHTML = CUP;
+  el.style.left = '0';
+  el.style.top = '0';
+  layer().append(el);
+  const tilt = b.x >= a.x ? 1 : -1;
+  const frames = [0, 0.12, 0.3, 0.5, 0.7, 0.86, 1].map((o) => {
+    // Schnell angeschoben, langsam ausgerutscht
+    const p = at(1 - (1 - o) ** 2.2);
+    const r = o < 0.86 ? tilt * 8 * Math.sin(o * Math.PI) : 0;
+    return {
+      offset: o * 0.8,
+      transform: `translate(${(p.x - 17).toFixed(1)}px, ${(p.y - 17).toFixed(1)}px) rotate(${r.toFixed(1)}deg) scale(${o ? 1 : 0.7})`,
+      opacity: o ? 1 : 0,
+    };
+  });
+  const end = `translate(${(b.x - 17).toFixed(1)}px, ${(b.y - 17).toFixed(1)}px)`;
+  const run = el.animate([...frames, { offset: 1, transform: `${end} scale(.8)`, opacity: 0 }], {
+    duration: Math.round(Math.max(650, Math.min(1000, 450 + dist * 0.6)) / 0.8),
+    easing: 'linear',
+  });
+  run.onfinish = () => el.remove();
+  run.oncancel = () => el.remove();
 }
 
 /* ---------- Becher halten, wischen, schütteln ---------- */

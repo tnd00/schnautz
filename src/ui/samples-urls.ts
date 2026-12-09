@@ -12,9 +12,12 @@ import clap from '../assets/sfx/clap.mp3';
 import crick from '../assets/sfx/crick.mp3';
 import crown from '../assets/sfx/crown.mp3';
 import cup from '../assets/sfx/cup.mp3';
+import cupslide from '../assets/sfx/cupslide.mp3';
 import deal from '../assets/sfx/deal.mp3';
 import deckempty from '../assets/sfx/deckempty.mp3';
 import dice from '../assets/sfx/dice.mp3';
+import diceplace from '../assets/sfx/diceplace.mp3';
+import dieoff from '../assets/sfx/dieoff.mp3';
 import done from '../assets/sfx/done.mp3';
 import draw from '../assets/sfx/draw.mp3';
 import egg from '../assets/sfx/egg.mp3';
@@ -45,6 +48,8 @@ import msg from '../assets/sfx/msg.mp3';
 import nope from '../assets/sfx/nope.mp3';
 import ooh from '../assets/sfx/ooh.mp3';
 import peek from '../assets/sfx/peek.mp3';
+import pen from '../assets/sfx/pen.mp3';
+import pencall from '../assets/sfx/pencall.mp3';
 import poo from '../assets/sfx/poo.mp3';
 import ready from '../assets/sfx/ready.mp3';
 import reset from '../assets/sfx/reset.mp3';
@@ -54,6 +59,7 @@ import shuffle from '../assets/sfx/shuffle.mp3';
 import sit from '../assets/sfx/sit.mp3';
 import slowmo from '../assets/sfx/slowmo.mp3';
 import snap from '../assets/sfx/snap.mp3';
+import strike from '../assets/sfx/strike.mp3';
 import swap from '../assets/sfx/swap.mp3';
 import take from '../assets/sfx/take.mp3';
 import tap from '../assets/sfx/tap.mp3';
@@ -82,9 +88,12 @@ export const URLS: Readonly<Record<SampleName, string>> = {
   crick,
   crown,
   cup,
+  cupslide,
   deal,
   deckempty,
   dice,
+  diceplace,
+  dieoff,
   done,
   draw,
   egg,
@@ -115,6 +124,8 @@ export const URLS: Readonly<Record<SampleName, string>> = {
   nope,
   ooh,
   peek,
+  pen,
+  pencall,
   poo,
   ready,
   reset,
@@ -124,6 +135,7 @@ export const URLS: Readonly<Record<SampleName, string>> = {
   sit,
   slowmo,
   snap,
+  strike,
   swap,
   take,
   tap,
@@ -154,10 +166,16 @@ export const GAIN: Readonly<Record<SampleName, number>> = {
   crown: 0.8,
   // Pasch: Würfel klappern im Becher, als Schleife solange der Becher gehalten wird
   cup: 0.7,
+  // Pasch: der Becher rutscht nach dem Eintragen zur nächsten Person
+  cupslide: 0.6,
   deal: 1.1,
   deckempty: 0.5,
   // Pasch: Schütteln und Wurf in einem, für das Stechen am Partieende
   dice: 0.8,
+  // Pasch: ein Würfel kommt in die Bank, kommt oft, deshalb leise
+  diceplace: 0.4,
+  // Pasch: ein Würfel fällt vom Tisch (Hausregel, selten)
+  dieoff: 0.8,
   done: 0.5,
   draw: 0.45,
   egg: 0.9,
@@ -191,6 +209,10 @@ export const GAIN: Readonly<Record<SampleName, number>> = {
   msg: 0.3,
   nope: 0.4,
   ooh: 1.1,
+  // Pasch: Stift trägt ins Feld ein
+  pen: 0.5,
+  // Pasch: Stift tippt aufs angesagte Feld (Mit Ansage)
+  pencall: 0.55,
   peek: 0.45,
   poo: 1.1,
   ready: 0.4,
@@ -201,6 +223,8 @@ export const GAIN: Readonly<Record<SampleName, number>> = {
   sit: 0.4,
   slowmo: 0.5,
   snap: 0.6,
+  // Pasch: Stiftstrich, wenn ein Feld mit 0 gestrichen wird
+  strike: 0.4,
   swap: 0.5,
   take: 0.93,
   // Tipp-Ton, music.ts spielt ihn mit 0,6: leise, er kommt bei fast jedem Tipp

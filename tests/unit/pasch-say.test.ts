@@ -10,7 +10,7 @@ import { paLogic } from '../../src/game/pasch';
 import { addPlayer, newState } from '../../src/game/state';
 import type { LogEntry, PaField, State, View } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
-import { paLeadLine, paRollHint } from '../../src/content/texts/pasch-say';
+import { paCallMiss, paLeadLine, paOpenFirst, paOpenTie, paRollHint } from '../../src/content/texts/pasch-say';
 import {
   PA_CHASE,
   PA_LEAD_FROM,
@@ -152,9 +152,24 @@ describe('Pasch-Sätze', () => {
   });
 
   it('erklärt das Würfeln je Gerät, beim ersten Mal ausführlich', () => {
-    expect(paRollHint('shake', true, false)).toBe('Wisch vom Becher zur Mitte oder schüttel das Handy.');
-    expect(paRollHint('touch', false, false)).toBe('Wischen oder tippen');
-    expect(paRollHint('mouse', false, true)).toBe('Du stichst! Ziehen oder klicken');
+    expect(paRollHint('shake', true, null)).toBe('Wisch vom Becher zur Mitte oder schüttel das Handy.');
+    expect(paRollHint('touch', false, null)).toBe('Wischen oder tippen');
+    expect(paRollHint('mouse', false, 'stich')).toBe('Du stichst! Ziehen oder klicken');
+  });
+
+  it('sagt beim Anwürfeln und mit Von oben nach unten, was gilt', () => {
+    expect(paRollHint('touch', true, 'open')).toBe('Du wirfst an! Wisch vom Becher zur Mitte oder tipp ihn an.');
+    expect(paRollHint('mouse', true, null, 'Dreier')).toBe(
+      'Zieh vom Becher zur Mitte oder klick ihn an. Dran ist das Feld Dreier.',
+    );
+    expect(paRollHint('touch', false, null, 'Dreier')).toBe('Wischen oder tippen, Feld Dreier');
+  });
+
+  it('sagt, wer anfängt, wer nochmal wirft und wer seine Ansage verfehlt', () => {
+    expect(paOpenFirst(24)).toEqual({ text: 'fängt mit 24 an!', mine: 'fängst mit 24 an!' });
+    expect(paOpenTie('Du und Lena', 21, true)).toBe('Gleichstand bei 21! Du und Lena werft nochmal.');
+    expect(paOpenTie('Lena und Bodo', 21, false)).toBe('Gleichstand bei 21! Lena und Bodo werfen nochmal.');
+    expect(paCallMiss('Full House').text).toBe('sagt Full House an und muss es streichen');
   });
 
   it('lässt ein Zeichen am Ende eines Spruchs nie allein umbrechen', () => {

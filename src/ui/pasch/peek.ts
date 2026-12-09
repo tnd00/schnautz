@@ -4,7 +4,8 @@
  * der Tisch (./table.ts, paMe) zeichnet ihn statt meiner Zeilen in meinen Platz, mit derselben Lage wie mein Block,
  * auf kurzen Handys also als Bogen darüber. Die Knopfleiste bleibt frei. Er lebt genau so lange wie die Wurfleiste für
  * diese Person (TOSS.pick), jede Art, sie zu schließen, nimmt ihn mit. Nur lesbar: keine Aktionen, keine möglichen
- * Punkte, nur Eingetragenes mit dem Höchstwert je Feld, Bonus „39/63 · –/35“ und Summe. Fremd erkennbar am gestrichelten Rand und am Kopf
+ * Punkte, nur Eingetragenes mit dem Höchstwert je Feld (in Handschrift, eine Null durchgestrichen, Neues schreibt sich
+ * hinein), das angesagte Feld (Mit Ansage), Bonus „39/63 · –/35“ und Summe. Fremd erkennbar am gestrichelten Rand und am Kopf
  * „Block von …“ mit Initiale und Punkten. Geöffnet wird er von aimAt in src/ui/events.ts (per import()).
  */
 import '../../styles/table/pasch-peek.css';
@@ -14,10 +15,10 @@ import { PA_FIELD_NAME } from '../../content/texts/common';
 import { say } from '../a11y/say';
 import { App } from '../app';
 import { esc, reduceMotion } from '../dom';
-import { nameOf } from '../helpers';
+import { nameOf, turnId } from '../helpers';
 import { render } from '../render/index';
 import { TOSS } from '../toss';
-import { paBonusState, paFields, paMax, paPoints } from './logic';
+import { inkOf, paBonusState, paFields, paMax, paPoints, STRIKE } from './logic';
 
 /** Wessen Block gerade offen ist (nur auf diesem Gerät) */
 export const PEEK = { pid: null as string | null, raf: 0 };
@@ -33,18 +34,28 @@ export function peekHTML(v: View): string | null {
   const fs = paFields(v);
   // Dieselbe Ordnung wie mein Block, je Feld der Höchstwert zum Vergleichen, aber keine möglichen Punkte
   const xp = v.pa.x[pid] ?? 0;
+  // Mit Ansage: Das angesagte Feld der Person am Zug ist markiert
+  const called = turnId(v) === pid ? v.pa.c : undefined;
   const row = (f: (typeof fs)[number]): string => {
     const x = card[f];
-    const cls = x === undefined ? ' free' : x === 0 ? ' zero' : '';
-    const val = x ?? '<span aria-hidden="true">&ndash;</span><span class="sr">frei, bis </span>';
+    const ink = x === undefined ? { cls: '', style: '' } : inkOf(pid, f);
+    const cls = (x === undefined ? ' free' : x === 0 ? ' zero' : '') + (f === called ? ' called' : '') + ink.cls;
+    const val =
+      x === undefined
+        ? '<span aria-hidden="true">&ndash;</span><span class="sr">frei, bis </span>'
+        : `<span class="phand">${x}</span>`;
     // Weitere Pasche klein am Feld Pasch, wie im eigenen Block
     const more = f === 'pasch' && xp ? ` <small><span class="sr">weitere Pasche </span>+${xp}</small>` : '';
-    return `<div class="pkrow${cls}"><span>${PA_FIELD_NAME[f]}${more}</span><b>${val}<small>/${paMax(f)}</small></b></div>`;
+    const mark = f === called ? '<i class="pcallmk" aria-hidden="true">📣</i><span class="sr">angesagt: </span>' : '';
+    return (
+      `<div class="pkrow${cls}"${ink.style}><span>${mark}${PA_FIELD_NAME[f]}${more}</span>` +
+      `<b>${val}<small>/${paMax(f)}</small></b>${x === 0 ? STRIKE : ''}</div>`
+    );
   };
   const { up, got } = paBonusState(v, pid);
   const bonus =
     `<div class="pkrow bonus"><span>Bonus <small>${up}/${PA_BONUS_AT}</small></span>` +
-    `<b>${got ? PA_BONUS : '–'}<small>/${PA_BONUS}</small></b></div>`;
+    `<b>${got ? `<span class="phand">${PA_BONUS}</span>` : '–'}<small>/${PA_BONUS}</small></b></div>`;
   const total = paPoints(v, pid);
   return (
     `<section id="papeek" class="papeek" aria-label="${esc(`Block von ${name}, nur zum Ansehen`)}">` +

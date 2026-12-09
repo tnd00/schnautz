@@ -4,10 +4,17 @@
  */
 import { PA_FIELDS, PA_ROLLS, PA_SHORT } from '../../game/constants';
 import { paTotal } from '../../game/pasch';
-import type { View } from '../../game/types';
+import type { PaField, View } from '../../game/types';
 import { OFFLINE_WAIT, offline, playFor, STATUS, waitWho } from '../../content/texts/status';
+import { PA_FIELD_NAME } from '../../content/texts/common';
 import {
   PA_STATUS,
+  paCalled,
+  paCalledBy,
+  paOpenAgain,
+  paOpenOf,
+  paOpenSoFar,
+  paOrderNow,
   paOtherRolls,
   paRollOf,
   paRound,
@@ -31,6 +38,12 @@ function stichIds(v: View): string[] {
   return e?.k === 'pastich' ? Object.keys(e.d ?? {}) : [];
 }
 
+/** Mich zuerst, dann die anderen in ihrer Reihenfolge */
+const mineFirst = (ids: readonly string[]): string[] => [
+  ...ids.filter((id) => id === App.me),
+  ...ids.filter((id) => id !== App.me),
+];
+
 export function paStatus(v: View): Status {
   const P = v.pa;
   if (!P) return { main: '', sub: '', tone: 'calm' };
@@ -39,7 +52,7 @@ export function paStatus(v: View): Status {
     const stich = stichIds(v);
     if (stich.length) {
       // Mich zuerst, dann die anderen: „Du und Lena liegen gleichauf …“
-      const ids = [...stich.filter((id) => id === App.me), ...stich.filter((id) => id !== App.me)];
+      const ids = mineFirst(stich);
       const sub = revealing
         ? paStichSub(waitWho(ids.map((id) => whoHTML(v, id))))
         : v.winner
@@ -52,28 +65,46 @@ export function paStatus(v: View): Status {
   if (v.phase !== 'play') return { main: '', sub: '', tone: 'calm' };
   const cur = turnId(v);
   if (P.s) {
-    // Stechen: Wer dran ist, würfelt selbst alle fünf, alle anderen sehen die Summen dieser Runde
+    // Anwürfeln zu Beginn und Stechen am Ende: Wer dran ist, würfelt selbst alle fünf, alle anderen sehen die
+    // Summen dieser Runde
     const S = P.s;
+    const open = S.k === 'open';
     const done = S.ids.filter((id) => Array.isArray(S.d[id]));
+    const sums = listJoin(
+      done.map((id) =>
+        paStichSum(
+          whoHTML(v, id),
+          S.d[id].reduce((a, b) => a + num(b), 0),
+        ),
+      ),
+    );
+    // Anwürfeln: Werfen nicht mehr alle, lagen die Besten gleichauf und werfen nochmal
+    const again = open && S.ids.length < S.top.length;
     const sub = done.length
-      ? paStichSoFar(
-          listJoin(
-            done.map((id) =>
-              paStichSum(
-                whoHTML(v, id),
-                S.d[id].reduce((a, b) => a + num(b), 0),
-              ),
-            ),
-          ),
-        )
-      : paStichTie(paTotal(P.P[S.top[0]] ?? {}, num(P.x[S.top[0]])));
+      ? open
+        ? paOpenSoFar(sums)
+        : paStichSoFar(sums)
+      : open
+        ? again
+          ? paOpenAgain(listJoin(mineFirst(S.ids).map((id) => whoHTML(v, id))))
+          : PA_STATUS.openSub
+        : paStichTie(paTotal(P.P[S.top[0]] ?? {}, num(P.x[S.top[0]])));
     const mine = cur === App.me;
-    return {
-      main: mine ? `<em>${PA_STATUS.stichMe}</em>` : paStichOf(whoHTML(v, cur)),
-      sub,
-      tone: mine ? 'turn' : 'calm',
-    };
+    const main = open
+      ? mine
+        ? `<em>${PA_STATUS.openMe}</em>`
+        : paOpenOf(whoHTML(v, cur))
+      : mine
+        ? `<em>${PA_STATUS.stichMe}</em>`
+        : paStichOf(whoHTML(v, cur));
+    return { main, sub, tone: mine ? 'turn' : 'calm' };
   }
+  const R = v.rules.pa;
+  const fname = (f: PaField | undefined): string => (f ? PA_FIELD_NAME[f] : '');
+  // Von oben nach unten: das oberste freie Feld der Person am Zug
+  const card = cur ? P.P[cur] : undefined;
+  const order = R?.order && card ? fname((R.short ? PA_SHORT : PA_FIELDS).find((f) => card[f] === undefined)) : '';
+  const called = P.c ? fname(P.c) : '';
   const fields = (v.rules.pa?.short ? PA_SHORT : PA_FIELDS).length;
   let st: Status;
   let quick = '';
@@ -84,10 +115,25 @@ export function paStatus(v: View): Status {
   } else if (cur === App.me) {
     if (P.roll === 0) st = { main: `<em>${STATUS.myTurn}</em>`, sub: PA_STATUS.roll, tone: 'turn' };
     else if (P.roll < PA_ROLLS)
-      st = { main: `<em>${paRollOf(P.roll, PA_ROLLS)}</em>`, sub: PA_STATUS.keep, tone: 'turn' };
-    else st = { main: `<em>${PA_STATUS.last}</em>`, sub: PA_STATUS.lastSub, tone: 'alert' };
+      st = {
+        main: `<em>${paRollOf(P.roll, PA_ROLLS)}</em>`,
+        sub: called ? `${paCalled(called)} ${PA_STATUS.keep}` : R?.call ? PA_STATUS.callSub : PA_STATUS.keep,
+        tone: 'turn',
+      };
+    else
+      st = {
+        main: `<em>${PA_STATUS.last}</em>`,
+        sub: called ? `${paCalled(called)} ${PA_STATUS.lastSub}` : PA_STATUS.lastSub,
+        tone: 'alert',
+      };
+    if (order && !called) st = { ...st, sub: `${st.sub} ${paOrderNow(order)}` };
   } else {
-    const sub = P.roll ? paOtherRolls(esc(nameOf(v, cur)), P.roll, PA_ROLLS) : paRound(P.r, fields);
+    const nm = esc(nameOf(v, cur));
+    let sub = P.roll ? paOtherRolls(nm, P.roll, PA_ROLLS) : paRound(P.r, fields);
+    // „Runde 4 von 13“ steht ohne Punkt
+    const and = (a: string, b: string): string => (/[.!?]$/.test(a) ? `${a} ${b}` : `${a}. ${b}`);
+    if (called) sub = and(sub, paCalledBy(nm, called));
+    else if (order) sub = and(sub, paOrderNow(order));
     st = { main: turnMain(v, cur), sub, tone: 'calm' };
   }
   // Wer gerade aufhält und offline ist: Der Gastgeber kann für die Person spielen

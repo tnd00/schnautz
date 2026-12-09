@@ -179,6 +179,50 @@ export function paNothing(d: readonly number[]): boolean {
  */
 export type PaPech = 'strike' | 'paschgone' | 'tiny' | 'nothing';
 
+/** Pasch, Würfel fällt vom Tisch: im Schnitt jeder so vielte Wurf */
+export const PA_DROP_EVERY = 15;
+
+/** mulberry32, gleich auf allen Geräten */
+function mulberry(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * Pasch, „Würfel fällt vom Tisch“ (rules.pa.drop): Welcher Würfel dieses Wurfs über die Kante kullert, sonst null.
+ * Eine Entscheidung für alle: Bild und Klang im Pasch-Stück (src/ui/pasch/dice3d.ts reicht sie weiter), Spruch am
+ * Tisch und die KI (src/net/bots.ts), die mitspottet. Liegt hier, weil die KI im Einstiegsstück sie braucht.
+ */
+export function paDropOf(e: LogEntry, rules: { drop?: boolean } | undefined, ffwd = false): number | null {
+  if (!rules?.drop || ffwd || e.k !== 'paroll') return null;
+  const r = mulberry(Math.imul(e.n | 0, 0x9e3779b1) ^ 0x2545f491);
+  if (r() * PA_DROP_EVERY >= 1) return null;
+  const kept = e.s || e.o ? [] : (e.h ?? []);
+  const free = [0, 1, 2, 3, 4].filter((i) => !kept.includes(i));
+  return free.length ? free[Math.floor(r() * free.length)] : null;
+}
+
+/**
+ * Pasch mit Ansage: Welches Feld hatte `e.p` für diesen Eintrag angesagt? Sucht im Verlauf vor `e` bis zum letzten
+ * Eintrag davor (pascore) oder Partiestart, sonst null.
+ */
+export function paCalledOf(log: readonly LogEntry[], e: LogEntry): string | null {
+  if (e.k !== 'pascore') return null;
+  for (let i = log.length - 1; i >= 0; i--) {
+    const x = log[i];
+    if (x.n >= e.n) continue;
+    if (x.k === 'pascore' || x.k === 'game') return null;
+    if (x.k === 'pacall' && x.p === e.p) return x.f;
+  }
+  return null;
+}
+
 export function paPechOf(e: LogEntry): PaPech | null {
   if (e.k === 'paroll') return !e.s && e.r === PA_ROLLS && paNothing(e.d) ? 'nothing' : null;
   if (e.k !== 'pascore' || e.x) return null;
@@ -353,8 +397,8 @@ export function cueOf(e: LogEntry, c: LevelCtx): Cue | null {
     // Pasch: Der Wurf selbst ist der Effekt. Fünf Gleiche sind groß für alle, außer die Partie endet im selben
     // Schub (Vorspulen, Uhr), dann gehört die Bühne der Enthüllung
     case 'paroll': {
-      // Stechwurf: die Summe klein, ein Pasch auch hier groß, der letzte gehört der Krönung
-      if (e.s) return ending('paend') ? null : paPasch(e.d) ? withTaunt(BIG, true) : SMALL;
+      // Stech- und Anwurf: die Summe klein, ein Pasch auch hier groß, der letzte gehört der Krönung
+      if (e.s || e.o) return ending('paend') ? null : paPasch(e.d) ? withTaunt(BIG, true) : SMALL;
       if (paPasch(e.d)) return ending('paend') ? MID : withTaunt(BIG, true);
       // Große Straße und Full House nur, solange das Feld noch frei ist (die kurze Partie hat sie nicht)
       const open = (f: 'large' | 'full'): boolean => !c.v.rules?.pa?.short && c.v.pa?.P[e.p ?? '']?.[f] === undefined;
@@ -375,7 +419,8 @@ export function cueOf(e: LogEntry, c: LevelCtx): Cue | null {
     case 'pacall':
       return mine ? null : SMALL;
     case 'paopen':
-      return e.first ? MID : SMALL;
+      // Wer anfängt, mittel mit Spruch, Gleichstand klein (es wird nochmal geworfen)
+      return e.first ? withTaunt(MID, true) : SMALL;
     case 'pastich':
       // Wieder gleich: noch eine Runde Stechen. Sonst sagt die Krönung, wer gewonnen hat
       return c.v.phase === 'play' && c.v.pa?.s ? MID : null;

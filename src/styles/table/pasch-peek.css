@@ -116,25 +116,35 @@
   }
 }
 
-/* Kurze Handys: dieselbe Lage wie der eigene offene Block dort, als Bogen über Gegnern und Mitte (table/pasch.css) */
-@media (max-height: 700px) {
-  #table[data-game='pasch'] .pame.papeeking {
-    position: relative;
-    & #papeek {
-      position: absolute;
-      left: 0;
-      right: 0;
-      bottom: calc(100% + 8px);
-      z-index: 5;
-      gap: 4px;
-      box-shadow: var(--tb-edge), var(--tb-card-shadow);
-    }
-    /* Etwas knapper, damit die Wurfleiste unter der angetippten Kachel frei bleibt */
-    & #papeek .pkcol {
-      gap: 2px;
-    }
-    & #papeek .pkrow {
-      height: 22px;
-    }
+/* Mit Ansage: das angesagte Feld der Person am Zug, mit 📣 und einem Ring in der Spielfarbe */
+#papeek .pkrow.called {
+  box-shadow: var(--tb-target-ring);
+}
+#papeek .pcallmk {
+  margin-right: 3px;
+  font-style: normal;
+}
+
+/*
+ * Kein Platz im eigenen Platz (`pasheet`, gemessen in src/ui/pasch/table.ts): dieselbe Lage wie der eigene offene Block
+ * dort, als Bogen über Gegnern und Mitte (table/pasch.css)
+ */
+#table[data-game='pasch'] .pame.papeeking.pasheet {
+  position: relative;
+  & #papeek {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: calc(100% + 8px);
+    z-index: 5;
+    gap: 4px;
+    box-shadow: var(--tb-edge), var(--tb-card-shadow);
+  }
+  /* Etwas knapper, damit die Wurfleiste unter der angetippten Kachel frei bleibt */
+  & #papeek .pkcol {
+    gap: 2px;
+  }
+  & #papeek .pkrow {
+    height: 22px;
   }
 }

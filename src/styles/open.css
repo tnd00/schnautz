@@ -71,6 +71,11 @@
   text-align: left;
   cursor: pointer;
 }
+/* „Melden“ wächst nicht mit, sonst bricht der Name des Gastgebers am Handy Buchstabe für Buchstabe um. Offene
+ * Grundwahl rutscht samt Knopf in eine eigene Zeile */
+#modal .otables .oacts {
+  flex: 0 1 auto;
+}
 #modal .otables .ogame {
   flex: none;
   min-width: 5.4em;

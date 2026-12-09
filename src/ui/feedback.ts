@@ -78,7 +78,10 @@ export function meTop(): number | null {
   const me = shown('#me');
   if (!me) return null;
   const c = shown('#me > .clk.mine');
-  return c && c.top < me.top ? c.top - 4 : me.top;
+  // Liegt ein Bogen aus dem eigenen Platz über dem Tisch (Pasch-Block oder fremder Block auf kurzen Handys), zählt
+  // seine Oberkante, sonst landen Pillen und Band auf seinem Kopf
+  const s = shown('#me.pasheet .pblock, #me.pasheet #papeek');
+  return Math.min(c && c.top < me.top ? c.top - 4 : me.top, s?.top ?? Infinity);
 }
 
 /** Sitzt jemand am Tisch, mit eigenem Platz? Sonst gibt es weder Spielfläche noch Band. */
@@ -588,13 +591,14 @@ function placeInField(el: HTMLElement | null): void {
 }
 
 /**
- * Hinweise in der Spielfläche (`cap`), die eine große Meldung schneidet, blenden aus (src/ui/band.ts, yieldToBig).
+ * Hinweise (`cap`) und Sprüche (`center`) in der Spielfläche, die eine große Meldung schneidet, blenden aus
+ * (src/ui/band.ts, yieldToBig). Die große tritt an ihre Stelle, etwa die Revanche-Forderung über dem Ergebnisblatt.
  * Beide aus der gesetzten Lage ohne Transform, denn beide springen gerade erst auf. Grund und Automatisches bleiben,
  * ihnen weicht die große Meldung (bigYields).
  */
 function fadeUnder(): void {
   const pills = [...document.querySelectorAll<HTMLElement>('#fly .mid:not(.band):not(.out)')].filter(
-    (o) => o.dataset.mode === 'cap' && o.style.top !== '-999px' && rankOf(o) === 0,
+    (o) => o.style.top !== '-999px' && rankOf(o) === 0,
   );
   for (const i of yieldToBig(bigRects(), pills.map(pillRect))) fade(pills[i]);
 }

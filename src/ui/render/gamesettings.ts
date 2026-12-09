@@ -9,6 +9,7 @@ import {
   DEFAULT_RULES,
   DK_FULL_DECK,
   PA_EXTRA,
+  PA_EXTRA_BIG,
   SH_TWO_DECKS,
   SH_WIN_MS,
 } from '../../game/constants';
@@ -169,16 +170,42 @@ export function ruleDefs(r: Rules, g: GameKind): RuleDef[] {
         sub,
         ...(off ? { off } : {}),
       });
-      // Ohne Pasch-Feld (Kurze Partie) gibt es keine weiteren Pasche, der Schalter hätte keinen Zweck
+      // Ohne Pasch-Feld (Kurze Partie) gibt es keine weiteren Pasche, ohne weitere Pasche keinen Joker und keine 100.
+      // Die Schalter hätten dann keinen Zweck
+      const extra = pr.hundred ? PA_EXTRA_BIG : PA_EXTRA;
       const more = t(
         'more',
         'Weitere Pasche',
-        `Jeder weitere Pasch gibt ${PA_EXTRA} obendrauf und zählt als Joker, wenn sein oberes Feld schon voll ist`,
+        `Jeder weitere Pasch gibt ${extra} obendrauf und ist ein Joker für sein oberes oder ein freies unteres Feld`,
         'Ein weiterer Pasch zählt wie jeder andere Wurf, ohne Zusatzpunkte und ohne Joker.',
       );
+      const joker =
+        pr.short || !pr.more
+          ? []
+          : [
+              t('force', 'Joker-Pflicht', 'Ein weiterer Pasch muss zuerst in sein oberes Feld, erst dann nach unten'),
+              t(
+                'hundred',
+                `Weitere Pasche ${PA_EXTRA_BIG}`,
+                `Jeder weitere Pasch gibt ${PA_EXTRA_BIG} statt ${PA_EXTRA} obendrauf`,
+              ),
+            ];
       return [
         ...(pr.short ? [] : [more]),
+        ...joker,
+        t(
+          'call',
+          'Mit Ansage',
+          'Nach dem ersten Wurf sagst du dein Feld an, alle sehen es und nur dort darfst du eintragen',
+        ),
+        t('order', 'Von oben nach unten', 'Eingetragen wird der Reihe nach, immer ins oberste freie Feld'),
         t('short', 'Kurze Partie', 'Nur Einer bis Sechser und Chance, gut für große Runden'),
+        t(
+          'drop',
+          'Würfel fällt vom Tisch',
+          'Ab und zu kullert ein Würfel über die Kante und wird neu geworfen, nur fürs Auge',
+          'Kein Würfel fällt vom Tisch, alle bleiben brav liegen.',
+        ),
       ];
     }
     default:
@@ -196,6 +223,7 @@ export function ruleNote(g: GameKind): string {
     case 'cabo':
       return `Ab ${CB_TWO_DECKS} Leuten wird mit zwei Decks gespielt. Wer am Ende die wenigsten Punkte hat, wird ${CABO_KING_HTML} und behält die Krone, bis jemand anderes gewinnt.`;
     case 'pasch':
+      return 'Zu Beginn werfen alle einmal mit allen fünf Würfeln an, die meisten Augen fangen an. Liegen am Ende mehrere vorn gleichauf, wird gestochen.';
     case 'schnautz':
       return '';
     default:
