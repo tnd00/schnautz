@@ -23,7 +23,7 @@ import {
   tryHostLock,
   waitHostLock,
 } from '../net/tablock';
-import { App, type EmoTab } from './app';
+import { App, watch, type EmoTab } from './app';
 import { burst } from './burst';
 import { CAR, initCarousel, layoutOpps } from './carousel';
 import { fitDesktop } from './fit';
@@ -54,7 +54,17 @@ import { fitHand, grabRects } from './shithead/hand';
 import { shWhyTap } from './shithead/input';
 import { setSbBlock } from './soundboard';
 import { musicSync, renderSoundBtn, setSbVolume, sfx, unlockAudio } from './sound';
-import { askJoin, initStart, lastGame, leaveInvite, readName, renderResume, showStartError, syncCode } from './start';
+import {
+  askJoin,
+  initStart,
+  lastGame,
+  leaveInvite,
+  readName,
+  renderResume,
+  showStartError,
+  startToast,
+  syncCode,
+} from './start';
 import { LS, SS } from './storage';
 import { closePick, openPick, placePick, sendToss, TOSS } from './toss';
 import { dkButton, dkTapHand, dkTapTable } from './durak/input';
@@ -210,7 +220,7 @@ function devTap(): void {
 }
 
 /** Ton an oder aus, aus der Kopfzeile oder im Bogen „Ton“. */
-function toggleSound(): void {
+export function toggleSound(): void {
   App.muted = !App.muted;
   LS.set('muted', App.muted);
   renderSoundBtn();
@@ -223,6 +233,14 @@ function toggleSound(): void {
   }
 }
 
+export function toggleSb(): void {
+  App.sbOff = !App.sbOff;
+  LS.set('sbOff', App.sbOff);
+  setSbVolume();
+  renderSoundBtn();
+  renderEmotes();
+}
+
 /** Lautsprecher oben in der Lobby: nur die Musik, der ganze Ton steht im Bogen „Ton“ */
 function toggleMusic(): void {
   setPref('music', !prefs().music);
@@ -230,7 +248,18 @@ function toggleMusic(): void {
   musicSync();
 }
 
-function leaveTable(): void {
+/** Rückfrage vor dem Verlassen, im Menü und aus der App (src/native/bridge.ts): Text und Knopf */
+export function leaveAsk(): [text: string, ok: string] {
+  if (App.role === 'host') return ['Tisch auflösen? Dann ist der Tisch für alle zu.', 'Auflösen'];
+  const v = App.view;
+  const text =
+    v && v.phase !== 'lobby'
+      ? 'Tisch verlassen? Die KI spielt für dich weiter, später kannst du an deinen Platz zurück.'
+      : 'Tisch wirklich verlassen?';
+  return [text, 'Verlassen'];
+}
+
+export function leaveTable(): void {
   resetTableUI();
   if (App.role === 'host') hostClose();
   else guestLeave();
@@ -432,11 +461,7 @@ function onAction(a: string, t: HTMLElement, viaCar = false): void {
       break;
     }
     case 'sbtoggle':
-      App.sbOff = !App.sbOff;
-      LS.set('sbOff', App.sbOff);
-      setSbVolume();
-      renderSoundBtn();
-      renderEmotes();
+      toggleSb();
       break;
     case 'emote': {
       document.body.classList.remove('emoopen');
@@ -709,17 +734,10 @@ function onAction(a: string, t: HTMLElement, viaCar = false): void {
       $('#menu').hidden = true;
       confirmBox('Partie abbrechen und zurück in die Lobby?', 'Ja, zur Lobby', () => doAct({ type: 'tolobby' }));
       break;
-    case 'leave': {
+    case 'leave':
       $('#menu').hidden = true;
-      const host = App.role === 'host';
-      const text = host
-        ? 'Tisch auflösen? Dann ist der Tisch für alle zu.'
-        : v && v.phase !== 'lobby'
-          ? 'Tisch verlassen? Die KI spielt für dich weiter, später kannst du an deinen Platz zurück.'
-          : 'Tisch wirklich verlassen?';
-      confirmBox(text, host ? 'Auflösen' : 'Verlassen', leaveTable);
+      confirmBox(...leaveAsk(), leaveTable);
       break;
-    }
     case 'resumehost': {
       const hs = asSavedHost(LS.get<unknown>('host', null));
       if (hs) void resumeHostHere(hs.code);
@@ -871,23 +889,24 @@ async function openTable(go: (name: string) => void): Promise<void> {
   armBackHint(false);
   const hs: SavedHost | null = asSavedHost(LS.get<unknown>('host', null));
   const start = () => void asHost('', () => go(n));
+  // Kam der Befehl aus der App, fragt sie selbst (W12, src/native/bridge.ts)
+  const ask = (t: string, ok: string) => watch.ask?.(t, ok, start) || confirmBox(t, ok, start);
   if (await hostLockElsewhere()) {
-    confirmBox(
+    ask(
       hs
         ? `Dein Tisch ${hs.code} läuft in einem anderen Tab. Dort beenden und hier neu aufmachen?`
         : 'Dein Tisch läuft in einem anderen Tab. Dort beenden und hier neu aufmachen?',
       'Neu aufmachen',
-      start,
     );
     return;
   }
   const others = !!hs && hs.st.players.some((p) => !p.bot && p.id !== hs.me);
   if (hs && others && hs.st.phase !== 'over' && Date.now() - hs.ts < HOST_RESUME_MS) {
-    confirmBox(`Dein laufender Tisch ${hs.code} geht dann verloren. Trotzdem neu anfangen?`, 'Neu anfangen', start);
+    ask(`Dein laufender Tisch ${hs.code} geht dann verloren. Trotzdem neu anfangen?`, 'Neu anfangen');
   } else start();
 }
 
-function startHost(): void {
+export function startHost(): void {
   void openTable(hostNew);
 }
 
@@ -907,10 +926,10 @@ function badCode(): void {
   const codeInput = $<HTMLInputElement>('#joincode');
   shakeEl(codeInput);
   codeInput.focus();
-  toast('Der Code hat fünf Zeichen.');
+  startToast('Der Code hat fünf Zeichen.', 'start.code');
 }
 
-function startJoin(): void {
+export function startJoin(): void {
   // Den Code kann auch die Liste offener Tische eingetragen haben, ohne Eingabe im Feld
   syncCode();
   const codeInput = $<HTMLInputElement>('#joincode');

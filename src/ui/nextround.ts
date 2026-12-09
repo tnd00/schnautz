@@ -1,4 +1,4 @@
-/* Countdown im Ergebnisfenster bis zur nächsten Schnautz-Runde. Die Restzeit kommt vom Host. */
+/* Countdown im Ergebnisfenster bis zur nächsten Schnautz-Runde, in der Lobby bis zum Start (W16). Die Restzeit kommt vom Host. */
 import type { View } from '../game/types';
 
 const NR = { at: 0, iv: null as ReturnType<typeof setInterval> | null };
@@ -18,7 +18,7 @@ function tick(): void {
 }
 
 export function syncNext(v: View): void {
-  if (v.next == null || v.phase !== 'end') {
+  if (v.next == null || (v.phase !== 'end' && v.phase !== 'lobby')) {
     NR.at = 0;
     tick();
     return;

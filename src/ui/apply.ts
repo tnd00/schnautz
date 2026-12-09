@@ -4,7 +4,7 @@
  */
 import type { View } from '../game/types';
 import { markLost, runFlights } from './animations';
-import { App } from './app';
+import { App, watch } from './app';
 import { num } from './dom';
 import { effects } from './effects';
 import { beginBatch, emit } from './feedback';
@@ -64,6 +64,7 @@ function waitForGame(v: View): void {
 }
 
 export function applyView(v: View): void {
+  watch.fn?.();
   if (gameMissing(v.game)) return waitForGame(v);
   // Gehört die Zeremonie nicht mehr zu dieser Partie, endet sie sofort
   ceremonyGuard(v);

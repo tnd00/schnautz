@@ -124,6 +124,7 @@ export function act(st: State, pid: string, a: Action, rng?: Rng, auto = false):
       if (!isHost) return HOST_ONLY;
       if (st.phase !== 'lobby') return LOBBY_ONLY;
       const game = isGame(a.game) ? a.game : 'schnautz';
+      if (st.rules.open && st.rules.fixed && game !== st.game) return rj('open.game', { g: st.game });
       // Ein nachgeladenes Spiel geht erst, wenn sein Stück beim Gastgeber da ist (der Rahmen lädt es vorher)
       if (isLazy(game) && !logicOf(game)) return rj('net.loading', { g: game });
       const humans = st.players.filter((p) => !p.bot).length;

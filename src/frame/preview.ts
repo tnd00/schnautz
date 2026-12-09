@@ -10,6 +10,7 @@ import { isBlocked } from '../open/blocked';
 import { visibleTables } from '../open/visible';
 import { offeredGames } from '../ui/app-games';
 import { $, $opt, esc } from '../ui/dom';
+import { isApp } from '../ui/native';
 import { askJoin, syncCode } from '../ui/start';
 import { SS } from '../ui/storage';
 
@@ -88,7 +89,8 @@ export function initPreview(): void {
     const b = e.target instanceof Element ? e.target.closest<HTMLElement>('.ojoin') : null;
     if (b?.dataset.code) join(b.dataset.code);
   });
-  if (!openTablesAllowed()) {
+  // In der App fragt Swift das Verzeichnis selbst, die versteckte Web-Startseite soll nicht doppelt fragen
+  if (!openTablesAllowed() || isApp()) {
     // Ohne Verzeichnis (lokal, Vorschauen) steht der Leerzustand, gefragt wird nie
     rows = [];
     return draw();

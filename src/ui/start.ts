@@ -13,6 +13,7 @@ import { asSavedGuest, asSavedHost, GUEST_RESUME_MS, HOST_RESUME_MS } from '../n
 import { $, esc, num } from './dom';
 import { shakeEl, toast } from './feedback';
 import { LS } from './storage';
+import { watch } from './app';
 import { AKA, MARK } from './gamestickers';
 import { hostLockElsewhere } from '../net/tablock';
 import { clearBackMark, peekBackMark } from './update';
@@ -20,12 +21,13 @@ import { clearBackMark, peekBackMark } from './update';
 /** Tischcode aus dem Einladungslink, leer ohne Einladung. */
 let inviteCode = '';
 
-export function showStartError(msg: string): void {
+export function showStartError(msg: string, code?: string): void {
   const e = $('#start-err');
   e.textContent = msg;
   e.hidden = !msg;
   // Wer mit Meldung auf der Startseite landet (verdrängt, Tisch zu, Fehler), geht nach dem Neuladen nicht zurück
   if (msg) clearBackMark();
+  if (msg) watch.err?.(msg, code);
   // Eine Fehlermeldung steht im Formular, also muss es am Handy offen sein
   if (msg) document.body.classList.add('startform');
 }
@@ -115,13 +117,19 @@ export function renderResume(): void {
   if (hs && box.querySelector('.resume-host')) markHostElsewhere(hs.code);
 }
 
+/** Hinweis beim Aufmachen oder Beitreten, die App bekommt ihn als Fehler mit */
+export function startToast(msg: string, code: string): void {
+  toast(msg);
+  watch.err?.(msg, code);
+}
+
 export function readName(): string | null {
   const inp = $<HTMLInputElement>('#name');
   const n = cleanName(inp.value);
   if (!n) {
     inp.focus();
     shakeEl(inp);
-    toast('Sag kurz, wie du heißt.');
+    startToast('Sag kurz, wie du heißt.', 'start.name');
     return null;
   }
   LS.set('name', n);

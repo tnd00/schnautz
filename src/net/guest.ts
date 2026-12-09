@@ -298,10 +298,10 @@ function searchCheck(): boolean {
   if (s.t === 'end') {
     dlog('net', `Suche endet (${s.why})`);
     // Der Gastgeber hat in der Frist nicht neu geladen: Grund nennen, die Einladung bleibt
-    if (G.oldAt) guestFail(rejectText(rj('net.hostOld'), ctxOfView(App.view)));
+    if (G.oldAt) guestFail(rejectText(rj('net.hostOld'), ctxOfView(App.view)), false, 'net.hostOld');
     else {
       const e = searchEndText(s.why, App.code);
-      guestFail(e.msg, e.endInv);
+      guestFail(e.msg, e.endInv, 'net.unavailable');
     }
     return true;
   }
@@ -605,7 +605,7 @@ function guestMsg(raw: unknown): void {
       // Rausgeworfen: kein Fortsetzen (den Merker fürs Neuladen löscht showStartError) und der Code bringt nichts mehr
       const kicked = r.code === 'seat.kicked';
       if (kicked) LS.del('guest');
-      guestFail(r.text, !keepsInvite(typeof m.msg === 'string' ? m.msg : undefined, r.code));
+      guestFail(r.text, !keepsInvite(typeof m.msg === 'string' ? m.msg : undefined, r.code), r.code);
       if (kicked) $<HTMLInputElement>('#joincode').value = '';
       // Diese Seite ist älter als der Tisch: neu laden und danach von selbst wieder beitreten
       if (r.code === 'net.update') reloadSoon(newerThanMe(), back);
@@ -696,7 +696,7 @@ export function keepsInvite(msg: string | undefined, code?: RejectCode | null): 
 }
 
 /** Zurück zur Startseite mit Fehler. `endInv`: Der Tisch ist nicht zu erreichen, die Einladung endet. */
-function guestFail(msg: string, endInv = false): void {
+function guestFail(msg: string, endInv = false, code?: string | null): void {
   resetTableUI();
   guestStop();
   App.role = null;
@@ -706,5 +706,5 @@ function guestFail(msg: string, endInv = false): void {
   showScreen('start');
   renderResume();
   if (endInv) endInvite();
-  showStartError(msg);
+  showStartError(msg, code ?? undefined);
 }

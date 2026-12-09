@@ -54,6 +54,7 @@ import {
   type Claim,
 } from './tablock';
 import { isApp } from '../ui/native';
+import { noLive } from './nolive';
 import { openGuard } from '../game/open-guard';
 import { loadGuard } from '../ui/open';
 import { gameMissing, loadGame } from '../ui/game-ui';
@@ -106,6 +107,8 @@ export const H = {
   showUntil: 0,
   /** Offene Tische (2.16): Der Eintrag im Verzeichnis war zuletzt offen, beim Zumachen muss er raus (directory.ts) */
   dirOn: false,
+  /** Start nach Countdown (W16, src/net/autostart.ts): Zeitpunkt des Starts, 0 ohne Countdown */
+  goAt: 0,
 };
 
 function info(conn: DataConnection): ConnInfo {
@@ -144,6 +147,7 @@ function resetHost(): void {
   H.rate = newRateBook();
   H.live = false;
   H.dirOn = false;
+  H.goAt = 0;
   App.view = null;
   App.seenN = 0;
 }
@@ -668,15 +672,15 @@ export const statsLoading = (): boolean => statLoads > 0;
  * Spiel-Log in Supabase, nur auf der Live-Seite (nie lokal, in Vorschauen oder Tests). Das Stück lädt erst nach, wenn
  * es etwas zu schreiben gibt, deshalb geht eine Kopie des Stands mit.
  */
-function logStats(tisch: boolean): void {
+export function logStats(tisch: boolean): void {
   const st = H.st;
   if (!st) return;
   // Der Tisch selbst verschiebt den Wasserstand nicht, ein Start gegen die KI im selben Zug kommt danach
   const fresh = tisch ? [] : st.log.filter((e) => e.n > H.statN);
   if (!tisch) H.statN = st.n;
-  // Die App zählt wie die Live-Seite, sie hat keine eigene Webadresse. Testbuilds mit eigener Update-Adresse nie
+  // Die App zählt wie die Live-Seite, sie hat keine eigene Webadresse. Testbuilds (eigene Update-Adresse, W19) nie
   if (typeof location === 'undefined' || (location.hostname !== 'tnd00.github.io' && !isApp())) return;
-  if (import.meta.env.VITE_UPDATE_BASE) return;
+  if (import.meta.env.VITE_UPDATE_BASE || noLive()) return;
   if (!tisch && !fresh.some((e) => STAT_KINDS.has(e.k))) return;
   const snap = structuredClone({ st, fresh });
   const code = App.code;

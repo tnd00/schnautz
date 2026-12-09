@@ -1,0 +1,77 @@
+{
+  "e": "ready",
+  "state": {
+    "screen": "start",
+    "role": null,
+    "code": "",
+    "net": "off",
+    "name": "",
+    "version": "2.17.0",
+    "game": null,
+    "phase": null,
+    "seats": 0,
+    "open": false,
+    "fixedGame": false,
+    "device": "",
+    "blocked": [],
+    "lastGame": "shithead",
+    "prefs": { "look": "sticker", "sound": true, "haptic": true, "soundboard": true },
+    "games": [
+      {
+        "id": "schnautz",
+        "name": "Schnautz",
+        "aka": "Auch Schwimmen oder 31",
+        "tag": "31 jagen, nicht absaufen",
+        "mark": "🌊",
+        "category": "karten",
+        "color": "#ff9a3c",
+        "min": 2,
+        "max": 8
+      },
+      {
+        "id": "shithead",
+        "name": "Shithead",
+        "aka": "Auch Palace oder Karma",
+        "tag": "Letzter wird Shithead",
+        "mark": "💩",
+        "category": "karten",
+        "color": "#ff7eb6",
+        "min": 2,
+        "max": 8
+      },
+      {
+        "id": "durak",
+        "name": "Durak",
+        "aka": "Russisch für Narr",
+        "tag": "Abwehren oder Narr sein",
+        "mark": "🤡",
+        "category": "karten",
+        "color": "#5ee6c2",
+        "min": 2,
+        "max": 8
+      },
+      {
+        "id": "cabo",
+        "name": "Cabo",
+        "aka": "Auch Cambio oder Pablo",
+        "tag": "Merken, bluffen, Cabo rufen",
+        "mark": "👑",
+        "category": "karten",
+        "color": "#c8f25c",
+        "min": 2,
+        "max": 8
+      },
+      {
+        "id": "pasch",
+        "name": "Pasch",
+        "aka": "Wie Kniffel oder Yahtzee",
+        "tag": "Fünf Würfel, drei Würfe, null Gnade",
+        "mark": "🎲",
+        "category": "wuerfel",
+        "color": "#80c4ff",
+        "min": 2,
+        "max": 8
+      }
+    ]
+  }
+}

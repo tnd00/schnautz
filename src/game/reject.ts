@@ -52,6 +52,8 @@ export const REJECT_CODES = [
   // Zumachen, solange andere am Tisch sitzen, und Gäste ohne Gerätekennung an offenen Tischen
   'open.locked',
   'open.device',
+  // Offener Tisch von einer Spiel-Seite der App bleibt bei seinem Spiel (W14)
+  'open.game',
   // Shithead
   'sh.swapOver',
   'sh.swapping',

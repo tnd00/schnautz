@@ -230,3 +230,27 @@ describe('Tor, Liste und Meldung', () => {
     });
   });
 });
+
+describe('Testmodus ohne Schreiben (W19, VITE_NO_LIVE=1)', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('meldet und schließt keinen Tisch und schickt keine Meldung, die Liste liest weiter', async () => {
+    vi.stubEnv('VITE_NO_LIVE', '1');
+    const st = table();
+    dir.dirTick(st, 'ABCD');
+    dir.dirTick(st, 'ABCD', true);
+    expect(await dir.report('ABCD', 'Host', 'spam')).toBe(false);
+    await flush();
+    expect(fetchMock).not.toHaveBeenCalled();
+    answer = () => new Response('[]');
+    expect(await dir.listTables()).toEqual([]);
+    expect(calls().map((c) => c.url)).toEqual([expect.stringMatching(/rpc\/offene_tische$/)]);
+  });
+
+  it('ohne die Variable bleibt alles wie bisher', async () => {
+    vi.stubEnv('VITE_NO_LIVE', '');
+    dir.dirTick(table(), 'ABCD');
+    await flush();
+    expect(calls().map((c) => c.url)).toEqual([expect.stringMatching(/rpc\/tisch_melden$/)]);
+  });
+});

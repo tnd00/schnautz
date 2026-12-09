@@ -84,6 +84,7 @@ export const REJECT_TEXT: Readonly<Record<RejectCode, Tpl>> = {
   'open.private': 'Dieser Tisch ist nicht mehr offen.',
   'open.locked': 'Solange andere am Tisch sitzen, bleibt er offen.',
   'open.device': 'Dein Gerät lässt sich hier nicht erkennen. Lade die Seite neu.',
+  'open.game': 'Dieser offene Tisch bleibt bei {game}.',
   'sh.swapOver': 'Tauschen geht nur vor dem Start.',
   'sh.swapping': "Erst wird getauscht. Los geht's, wenn alle fertig getauscht haben.",
   'sh.noFour': 'Du hast keine 4.',
