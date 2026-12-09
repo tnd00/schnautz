@@ -346,6 +346,10 @@ export function cueOf(e: LogEntry, c: LevelCtx): Cue | null {
       return mine ? null : SMALL;
     case 'pashake':
       return null;
+    case 'pacall':
+      return mine ? null : SMALL;
+    case 'paopen':
+      return e.first ? MID : SMALL;
     case 'pastich':
       // Wieder gleich: noch eine Runde Stechen. Sonst sagt die Krönung, wer gewonnen hat
       return c.v.phase === 'play' && c.v.pa?.s ? MID : null;

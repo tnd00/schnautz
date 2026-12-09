@@ -197,6 +197,12 @@ export const REJECT_SAMPLES: Readonly<Record<RejectCode, RejectArgs | undefined>
   'pa.joker': { n: 4 },
   'pa.jokerLow': undefined,
   'pa.stich': undefined,
+  'pa.open': undefined,
+  'pa.callFirst': undefined,
+  'pa.called': undefined,
+  'pa.callDone': undefined,
+  'pa.noCall': undefined,
+  'pa.order': undefined,
   'sz.chosen': undefined,
   'sz.dealerOnly': { p: 'p1' },
   'sz.choosing': { p: 'p1' },
@@ -525,4 +531,12 @@ export function dropProblems(cases: readonly DropCase[], tap: TapWays): string[]
     ...dropSecretProblems(cases),
     ...dropTapProblems(cases, tap),
   ];
+}
+
+/** Pasch: das Anwürfeln zu Beginn durchspielen, danach ist die Person dran, die die höchste Summe warf */
+export function paSkipOpen(st: State, rng?: Rng): void {
+  for (let i = 0; st.pa?.s?.k === 'open' && i < 100; i++) {
+    const r = act(st, st.players[st.turn].id, { type: 'paroll' }, rng);
+    if (r) throw new Error(`Anwürfeln abgelehnt: ${JSON.stringify(r)}`);
+  }
 }

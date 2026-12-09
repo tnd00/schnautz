@@ -56,7 +56,7 @@ function invalid(v: View, a: Action | null): string | null {
   if (!(rules.short ? PA_SHORT : PA_FIELDS).includes(a.f)) return 'Feld gibt es nicht';
   if (card[a.f] !== undefined) return 'Feld belegt';
   const d = A.dice;
-  if (d.every((n) => n === d[0]) && rules.more && !rules.short && card.pasch === 50) {
+  if (rules.force && d.every((n) => n === d[0]) && rules.more && !rules.short && card.pasch === 50) {
     const n = PA_UPPER[d[0] - 1];
     if (card[n] === undefined && a.f !== n) return 'Joker nach oben';
     const lowFree = PA_LOWER.some((f) => card[f] === undefined);
@@ -98,8 +98,19 @@ describe('botPasch: sichere Entscheidungen', () => {
   it('Full House im letzten Wurf mit freiem Full House: eintragen', () => {
     each(['normal', 'strong'], view([2, 5, 2, 5, 2], 3), { type: 'pascore', f: 'full' });
   });
-  it('Joker: weiterer Pasch geht zuerst in das passende obere Feld', () => {
-    each(['normal', 'strong'], view([3, 3, 3, 3, 3], 1, { pasch: 50 }), { type: 'pascore', f: 'n3' });
+  it('Joker-Pflicht: weiterer Pasch geht zuerst in das passende obere Feld', () => {
+    each(['normal', 'strong'], view([3, 3, 3, 3, 3], 1, { pasch: 50 }, { force: true }), { type: 'pascore', f: 'n3' });
+  });
+  it('Joker frei: oberes Feld voll, dann zählt unten die große Straße voll', () => {
+    each(['normal', 'strong'], view([3, 3, 3, 3, 3], 3, { pasch: 50, n3: 9 }), { type: 'pascore', f: 'large' });
+  });
+  it('Mit Ansage: nach dem ersten Wurf erst ansagen, dann mit Ansage weiterwürfeln', () => {
+    const a = botPasch(view([6, 6, 6, 2, 1], 1, {}, { call: true }), rngF(1), 'strong');
+    expect(a?.type).toBe('pacall');
+    const v = view([6, 6, 6, 2, 1], 1, {}, { call: true });
+    if (a?.type === 'pacall') (v.pa as { c?: string }).c = a.f;
+    const b = botPasch(v, rngF(1), 'strong');
+    expect(b?.type === 'paroll' || (b?.type === 'pascore' && a?.type === 'pacall' && b.f === a.f)).toBe(true);
   });
   it('Joker mit vollem oberen Feld: die große Straße zählt voll', () => {
     each(['normal', 'strong'], view([3, 3, 3, 3, 3], 3, { pasch: 50, n3: 9 }), { type: 'pascore', f: 'large' });
@@ -204,6 +215,10 @@ describe.skipIf(!logicReady)('botPasch mit der echten Logik', () => {
       [1, 'normal', {}],
       [2, 'weak', { short: true }],
       [3, 'strong', { more: false }],
+      [4, 'strong', { call: true }],
+      [5, 'normal', { order: true, hundred: true }],
+      [6, 'weak', { call: true, order: true, force: true }],
+      [7, 'strong', { force: true }],
     ] as const) {
       const rng = rngF(seed);
       const st: State = newState('h', 'Hanna');

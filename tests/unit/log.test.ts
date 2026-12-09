@@ -276,6 +276,11 @@ const SAMPLES: { [K in LogKind]: readonly Sample<K>[] } = {
     { k: 'pascore', p: 'a', f: 'k4', pts: 20, x: 50 },
   ],
   pashake: [{ k: 'pashake', p: 'a' }],
+  pacall: [{ k: 'pacall', p: 'a', f: 'full' }],
+  paopen: [
+    { k: 'paopen', d: { a: [6, 6, 5, 1, 2], b: [3, 3, 3, 2, 1] }, first: 'a' },
+    { k: 'paopen', d: { a: [1, 2, 3, 4, 5], b: [5, 4, 3, 2, 1] } },
+  ],
   pastich: [{ k: 'pastich', d: { a: [6, 6, 5, 1, 2], b: [3, 3, 3, 2, 1] } }],
   paend: [{ k: 'paend', p: 'a' }, { k: 'paend', p: 'a', again: true }, { k: 'paend' }],
   dev: [{ k: 'dev', fx: 'confetti' }],

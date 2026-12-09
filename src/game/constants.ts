@@ -22,7 +22,7 @@ export const DEFAULT_RULES: Readonly<Rules> = {
   sh: { two: true, three: true, seven: true, ten: true, eight: true, four: false, cut: true, deck5: false },
   dk: { transfer: false },
   cb: { target: 100, snap: false, open: true, minus: false, king: false, steal: false, guard: false, kami: true },
-  pa: { more: true, short: false },
+  pa: { more: true, short: false, force: false, call: false, order: false, hundred: false, drop: true },
 };
 
 export const EMOTES: readonly string[] = ['😂', '🫵', '🤡', '💩', '🔥', '😭', '👏', '🙈', '🤝', '🙏'];
@@ -146,6 +146,8 @@ export const PA_BONUS_AT = 63;
 export const PA_BONUS = 35;
 export const PA_FIXED: Readonly<Partial<Record<PaField, number>>> = { full: 25, small: 30, large: 40, pasch: 50 };
 export const PA_EXTRA = 50;
+/** Weitere Pasche mit der Hausregel „Weitere Pasche 100“ (Yahtzee) */
+export const PA_EXTRA_BIG = 100;
 /** Schnautz und Cabo: so lange wartet die nächste Runde, wenn nicht alle bereit sind */
 export const AUTO_NEXT_MS = 10_000;
 

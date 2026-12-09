@@ -169,6 +169,12 @@ export const REJECT_TEXT: Readonly<Record<RejectCode, Tpl>> = {
   },
   'pa.jokerLow': 'Solange unten ein Feld frei ist, gehört der Pasch nach unten.',
   'pa.stich': 'Beim Stechen zählt nur ein Wurf mit allen fünf Würfeln.',
+  'pa.open': 'Beim Anwürfeln zählt nur ein Wurf mit allen fünf Würfeln.',
+  'pa.callFirst': 'Erst ansagen, dann weiterwürfeln.',
+  'pa.called': 'Angesagt ist angesagt. Das Feld steht schon fest.',
+  'pa.callDone': 'Du hast schon angesagt.',
+  'pa.noCall': 'Ansagen gibt es nur mit der Hausregel „Mit Ansage“.',
+  'pa.order': 'Von oben nach unten: erst das oberste freie Feld.',
   'sz.chosen': 'Die Karten sind schon verteilt, gewählt wird jetzt nicht mehr.',
   'sz.dealerOnly': 'Das entscheidet, wer gibt.',
   'sz.choosing': (f) => {

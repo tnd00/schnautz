@@ -64,7 +64,13 @@ function baseTurn(st: State): ClockTurn {
   if (st.game === 'pasch') {
     const roll = st.pa?.roll ?? 0;
     const extra = roll >= PA_ROLLS ? st.rules.turnSecs * 500 : 0;
-    return { ids: [p.id], key: `${base}|${i}|t${st.pa?.t ?? 0}|r${roll}`, swap: false, away: false, extra };
+    return {
+      ids: [p.id],
+      key: `${base}|${i}|t${st.pa?.t ?? 0}|r${roll}${st.pa?.s ? `|${st.pa.s.k ?? 's'}` : ''}`,
+      swap: false,
+      away: false,
+      extra,
+    };
   }
   // Jeder Zug setzt `last` neu, auch wenn dieselbe Person nochmal dran ist (etwa nach einer 10)
   return { ids: [p.id], key: `${base}|${i}|${st.last?.n ?? 0}`, swap: false, away: false, extra: 0 };

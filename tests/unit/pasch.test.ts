@@ -8,7 +8,7 @@ import { paExtra, paLogic, paOpen, paScore, paTotal, paUpper, paWhyNot } from '.
 import { addPlayer, newState } from '../../src/game/state';
 import type { LogEntry, PaCard, PaFling, PaField, PaRules, PaState, State } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
-import { codeOf, rngF } from './helpers';
+import { codeOf, paSkipOpen, rngF } from './helpers';
 
 registerLogic('pasch', paLogic);
 
@@ -16,7 +16,7 @@ const R: PaRules = DEFAULT_RULES.pa;
 const S = (dice: number[], f: PaField, card: PaCard = {}, r: PaRules = R) => paScore(dice, f, card, r);
 
 /** Pasch-Tisch mit `n` Leuten, gestartet. */
-function table(n: number, seed = 1, pa: Partial<PaRules> = {}, turnSecs = 0): State {
+function table(n: number, seed = 1, pa: Partial<PaRules> = {}, turnSecs = 0, open = false): State {
   const rng = rngF(seed);
   const st = newState('h', 'Host');
   expect(act(st, 'h', { type: 'game', game: 'pasch' }, rng)).toBeNull();
@@ -24,6 +24,7 @@ function table(n: number, seed = 1, pa: Partial<PaRules> = {}, turnSecs = 0): St
   for (let i = 1; i < n; i++) addPlayer(st, `p${i}`, `P${i}`);
   expect(act(st, 'h', { type: 'start' }, rng)).toBeNull();
   expect(st.players).toHaveLength(n);
+  if (!open) paSkipOpen(st, rng);
   return st;
 }
 const cur = (st: State) => st.players[st.turn].id;
@@ -54,7 +55,7 @@ describe('Pasch: Felder', () => {
     expect(S([5, 5, 5, 5, 5], 'full')).toBe(0);
     expect(S([5, 5, 5, 5, 5], 'full', { pasch: 50 })).toBe(25);
     expect(S([5, 5, 5, 5, 5], 'full', { pasch: 0 })).toBe(0);
-    expect(S([5, 5, 5, 5, 5], 'full', { pasch: 50 }, { more: false, short: false })).toBe(0);
+    expect(S([5, 5, 5, 5, 5], 'full', { pasch: 50 }, { ...DEFAULT_RULES.pa, more: false, short: false })).toBe(0);
   });
   it('Straßen zählen auch mit Doppelten', () => {
     expect(S([1, 2, 3, 4, 4], 'small')).toBe(30);
@@ -85,12 +86,12 @@ describe('Pasch: Felder', () => {
     expect(paExtra([2, 2, 2, 2, 2], { pasch: 50 }, R)).toBe(50);
     expect(paExtra([2, 2, 2, 2, 2], {}, R)).toBe(0);
     expect(paExtra([2, 2, 2, 2, 2], { pasch: 0 }, R)).toBe(0);
-    expect(paExtra([2, 2, 2, 2, 2], { pasch: 50 }, { more: false, short: false })).toBe(0);
+    expect(paExtra([2, 2, 2, 2, 2], { pasch: 50 }, { ...DEFAULT_RULES.pa, more: false, short: false })).toBe(0);
     expect(paExtra([2, 2, 2, 2, 3], { pasch: 50 }, R)).toBe(0);
   });
   it('freie Felder in Blockreihenfolge, kurze Partie nur mit sieben', () => {
     expect(paOpen({ n2: 4, chance: 10 }, R)).toEqual(PA_FIELDS.filter((f) => f !== 'n2' && f !== 'chance'));
-    expect(paOpen({}, { more: true, short: true })).toEqual([...PA_SHORT]);
+    expect(paOpen({}, { ...DEFAULT_RULES.pa, more: true, short: true })).toEqual([...PA_SHORT]);
     expect(PA_SHORT).toHaveLength(7);
   });
 });
@@ -104,9 +105,9 @@ describe('Pasch: Zug', () => {
     expect(Object.values(P.P).every((c) => Object.keys(c).length === 0)).toBe(true);
     expect(P).toMatchObject({ dice: [0, 0, 0, 0, 0], roll: 0, t: 0, r: 1, x: {} });
     expect(st.log.some((e) => e.k === 'game' && e.game === 'pasch')).toBe(true);
-    // Wer beginnt, entscheidet der Zufall des Gastgebers (diese Startwerte streuen den ersten Wert von rngF)
-    const starts = new Set([0, 1, 2, 3].map((k) => cur(table(3, k * 2 ** 30))));
-    expect(starts.size).toBe(3);
+    // Wer beginnt, entscheidet das Anwürfeln
+    const open = st.log.filter((e) => e.k === 'paopen').at(-1);
+    expect(open).toMatchObject({ first: cur(st) });
   });
 
   it('Halten erst nach dem ersten Wurf, höchstens drei Würfe', () => {
@@ -123,7 +124,7 @@ describe('Pasch: Zug', () => {
     expect(codeOf(act(st, me, { type: 'pahold', i: 5 }, rng))).toBe('pa.noDie');
     expect(act(st, me, { type: 'paroll' }, rng)).toBeNull();
     expect(pa(st).dice[2]).toBe(first[2]);
-    const log = st.log.filter((e) => e.k === 'paroll');
+    const log = st.log.filter((e) => e.k === 'paroll' && !e.o);
     expect(log[1]).toMatchObject({ r: 2, h: [2], p: me });
     expect(log[0]).not.toHaveProperty('h');
     // keep setzt genau diese Würfel
@@ -171,7 +172,7 @@ describe('Pasch: Zug', () => {
 
 describe('Pasch: Joker und weitere Pasche', () => {
   function jokerTable(card: PaCard, dice = [4, 4, 4, 4, 4], rules: Partial<PaRules> = {}) {
-    const st = table(2, 1, rules);
+    const st = table(2, 1, { force: true, ...rules });
     const me = cur(st);
     pa(st).P[me] = { ...card };
     rolled(st, dice);
@@ -403,6 +404,7 @@ describe('Pasch: ganze Partie', () => {
     expect(act(st, w, { type: 'ready' })).toBeNull();
     expect(st.phase).toBe('play');
     expect(st.games).toBe(2);
+    paSkipOpen(st);
     // Der Verteidiger gewinnt sicher
     const full = Object.fromEntries(PA_FIELDS.map((f) => [f, 0])) as PaCard;
     st.players.forEach((p) => (pa(st).P[p.id] = { ...full }));
@@ -465,7 +467,105 @@ describe('Pasch: Rahmen', () => {
     const st = newState('h', 'Host');
     act(st, 'h', { type: 'game', game: 'pasch' });
     act(st, 'h', { type: 'rules', rules: { pa: { short: true } } });
-    expect(st.rules.pa).toEqual({ more: true, short: true });
-    expect(paLogic.resetRules()).toEqual({ pa: { more: true, short: false } });
+    expect(st.rules.pa).toEqual({ ...DEFAULT_RULES.pa, more: true, short: true });
+    expect(paLogic.resetRules()).toEqual({ pa: { ...DEFAULT_RULES.pa, more: true, short: false } });
+  });
+});
+
+describe('Pasch: Regeln nach Schmidt und Hausregeln', () => {
+  it('Anwürfeln: alle werfen einmal, die höchste Summe beginnt, Gleichstand wirft nach', () => {
+    const st = table(3, 4, {}, 0, true);
+    expect(pa(st).s?.k).toBe('open');
+    const first = cur(st);
+    expect(codeOf(act(st, first, { type: 'pascore', f: 'chance' }))).toBe('pa.open');
+    // die ersten zwei gleich hoch, der dritte niedrig: die zwei werfen nach, dann gewinnt der zweite
+    const seq = [
+      [6, 6, 6, 6, 6],
+      [6, 6, 6, 6, 6],
+      [1, 1, 1, 1, 1],
+      [1, 1, 1, 1, 1],
+      [2, 2, 2, 2, 2],
+    ];
+    const ids: string[] = [];
+    for (const d of seq) {
+      const vals = d.map((x) => (x - 1) / 6 + 0.01);
+      let k = 0;
+      ids.push(cur(st));
+      expect(act(st, cur(st), { type: 'paroll' }, () => vals[k++])).toBeNull();
+    }
+    expect(pa(st).s).toBeUndefined();
+    expect(cur(st)).toBe(ids[1]);
+    expect(pa(st).t).toBe(0);
+    expect(pa(st).roll).toBe(0);
+    const opens = st.log.filter((e) => e.k === 'paopen');
+    expect(opens).toHaveLength(2);
+    expect(opens[0]).not.toHaveProperty('first');
+    expect(opens[1]).toMatchObject({ first: ids[1] });
+    expect(st.log.filter((e) => e.k === 'paroll').every((e) => (e as { o?: boolean }).o)).toBe(true);
+  });
+
+  it('Joker frei (Schmidt): weiterer Pasch unten voll oder oben, ohne Pflicht', () => {
+    const st = table(2);
+    const me = cur(st);
+    pa(st).P[me] = { pasch: 50 };
+    rolled(st, [4, 4, 4, 4, 4]);
+    expect(paWhyNot(st, me, { type: 'pascore', f: 'n4' })).toBeNull();
+    expect(act(st, me, { type: 'pascore', f: 'large' })).toBeNull();
+    expect(pa(st).P[me].large).toBe(40);
+    expect(pa(st).x[me]).toBe(50);
+  });
+
+  it('Weitere Pasche 100: jeder weitere Pasch gibt 100', () => {
+    const st = table(2, 1, { hundred: true });
+    const me = cur(st);
+    pa(st).P[me] = { pasch: 50 };
+    rolled(st, [2, 2, 2, 2, 2]);
+    expect(act(st, me, { type: 'pascore', f: 'chance' })).toBeNull();
+    expect(pa(st).x[me]).toBe(100);
+  });
+
+  it('Mit Ansage: erst ansagen, dann weiterwürfeln, eingetragen wird nur dort', () => {
+    const st = table(2, 1, { call: true });
+    const me = cur(st);
+    expect(codeOf(act(st, me, { type: 'pacall', f: 'full' }))).toBe('pa.noRoll');
+    expect(act(st, me, { type: 'paroll' }, rngF(3))).toBeNull();
+    expect(codeOf(act(st, me, { type: 'paroll' }))).toBe('pa.callFirst');
+    expect(act(st, me, { type: 'pacall', f: 'full' })).toBeNull();
+    expect(st.log.at(-1)).toMatchObject({ k: 'pacall', p: me, f: 'full' });
+    expect(codeOf(act(st, me, { type: 'pacall', f: 'chance' }))).toBe('pa.callDone');
+    expect(act(st, me, { type: 'paroll' }, rngF(4))).toBeNull();
+    expect(codeOf(act(st, me, { type: 'pascore', f: 'chance' }))).toBe('pa.called');
+    expect(act(st, me, { type: 'pascore', f: 'full' })).toBeNull();
+    expect(pa(st).c).toBeUndefined();
+    // Direkt nach dem ersten Wurf eintragen geht ohne Ansage
+    const other = cur(st);
+    expect(act(st, other, { type: 'paroll' }, rngF(5))).toBeNull();
+    expect(act(st, other, { type: 'pascore', f: 'chance' })).toBeNull();
+  });
+
+  it('Ohne Ansage-Regel gibt es kein Ansagen', () => {
+    const st = table(2);
+    const me = cur(st);
+    rolled(st, [1, 2, 3, 4, 5]);
+    expect(codeOf(act(st, me, { type: 'pacall', f: 'full' }))).toBe('pa.noCall');
+  });
+
+  it('Von oben nach unten: nur das oberste freie Feld', () => {
+    const st = table(2, 1, { order: true });
+    const me = cur(st);
+    pa(st).P[me] = { n1: 2 };
+    rolled(st, [6, 6, 6, 2, 2]);
+    expect(codeOf(act(st, me, { type: 'pascore', f: 'full' }))).toBe('pa.order');
+    expect(act(st, me, { type: 'pascore', f: 'n2' })).toBeNull();
+    expect(pa(st).P[me].n2).toBe(4);
+  });
+
+  it('Hausregeln laufen mit dem Ersatzzug bis zum Ende', () => {
+    for (const rules of [{ call: true }, { order: true }, { call: true, order: true, force: true, hundred: true }]) {
+      const st = table(3, 7, rules);
+      const rng = rngF(11);
+      for (let i = 0; st.phase === 'play' && i < 400; i++) expect(paLogic.auto(st, cur(st), rng)).toBeNull();
+      expect(st.phase).toBe('over');
+    }
   });
 });

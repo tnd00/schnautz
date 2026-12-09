@@ -40,11 +40,20 @@
  *   Sonst null. Fremde Aktionsarten: any.unknown.
  *
  * Joker („Weitere Pasche“): gilt, wenn alle fünf Würfel gleich sind, rules.pa.more an ist, die Partie nicht kurz ist
- *   und im Block schon Pasch mit PA_FIXED.pasch (50) steht. Dann gibt es PA_EXTRA dazu (paExtra) und der Wurf muss
- *   zuerst in sein passendes oberes Feld (Augen mal 5). Ist das voll, darf er in jedes freie untere Feld und zählt
- *   dort voll (Full House 25, kleine Straße 30, große 40, Dreier-, Viererpasch und Chance die Summe). Ist unten nichts
- *   frei, kommt 0 in ein freies oberes Feld. Ohne diese Bedingungen zählt ein Fünferpasch wie jeder andere Wurf (Pasch
- *   50, wenn frei, aber kein Full House und keine Straße). Steht bei Pasch eine 0, gibt es weder Bonus noch Joker.
+ *   und im Block schon Pasch mit PA_FIXED.pasch (50) steht. Dann gibt es PA_EXTRA dazu (mit rules.pa.hundred
+ *   PA_EXTRA_BIG) und der Wurf zählt in jedem freien unteren Feld voll (Full House 25, kleine Straße 30, große 40,
+ *   Dreier-, Viererpasch und Chance die Summe) oder im passenden oberen Feld (Augen mal 5), frei wählbar wie bei
+ *   Schmidt-Kniffel. Mit rules.pa.force (Yahtzee) muss er zuerst ins passende obere Feld, ist das voll, unten hin
+ *   (pa.joker, pa.jokerLow), ist unten nichts frei, 0 in ein freies oberes. Ohne diese Bedingungen zählt ein
+ *   Fünferpasch wie jeder andere Wurf. Steht bei Pasch eine 0, gibt es weder Bonus noch Joker.
+ *
+ * Hausregeln: rules.pa.call („Mit Ansage“): Nach dem ersten Wurf darf erst weitergewürfelt werden, wenn das Feld
+ *   angesagt ist (pacall, Log pacall, pa.callFirst), eingetragen wird dann nur dort (pa.called). rules.pa.order („Von
+ *   oben nach unten“): Ansagen und Eintragen nur ins oberste freie Feld (pa.order). rules.pa.drop ändert die Regeln
+ *   nicht, nur die Anzeige.
+ *
+ * Anwürfeln (wie bei Kniffel): begin setzt pa.s mit k 'open', alle werfen einmal (paroll mit o), die höchste Summe
+ *   beginnt (Log paopen mit first), bei Gleichstand werfen die Besten nochmal (paopen ohne first). Danach t = 0.
  *
  * Felder: n1 bis n6 die Summe dieser Augen, k3 und k4 die Summe aller Augen bei mindestens drei oder vier gleichen,
  *   full PA_FIXED.full bei drei plus zwei gleichen (zwei verschiedene Werte), small bei vier in Folge, large bei fünf
@@ -88,6 +97,7 @@ import {
   PA_BONUS_AT,
   PA_DICE,
   PA_EXTRA,
+  PA_EXTRA_BIG,
   PA_FIELDS,
   PA_FIXED,
   PA_LOWER,
@@ -164,7 +174,7 @@ export function paScore(dice: readonly number[], f: PaField, card: PaCard, rules
 }
 
 export const paExtra = (dice: readonly number[], card: PaCard, rules: PaRules): number =>
-  joker(dice, card, rules) ? PA_EXTRA : 0;
+  joker(dice, card, rules) ? (rules.hundred ? PA_EXTRA_BIG : PA_EXTRA) : 0;
 
 export const paOpen = (card: PaCard, rules: PaRules): PaField[] => fieldsOf(rules).filter((f) => !has(card, f));
 
@@ -178,6 +188,15 @@ export function paTotal(card: PaCard, extra = 0): number {
 const okKeep = (k: unknown): k is number[] =>
   Array.isArray(k) && k.every((i) => Number.isInteger(i) && i >= 0 && i < PA_DICE) && new Set(k).size === k.length;
 
+/** Darf `f` überhaupt in diesen Block (Feld der Partie, frei, Reihenfolge)? Gilt fürs Ansagen und Eintragen */
+function fieldWhyNot(card: PaCard | undefined, f: PaField, r: PaRules): Reject | null {
+  if (!card) return rj('any.unknown');
+  if (!fieldsOf(r).includes(f)) return rj('pa.noField');
+  if (has(card, f)) return rj('pa.taken');
+  if (r.order && paOpen(card, r)[0] !== f) return rj('pa.order');
+  return null;
+}
+
 export function paWhyNot(t: Table, pid: string, a: Action): Reject | null {
   const ph = phaseReject(t);
   if (ph) return ph;
@@ -185,7 +204,8 @@ export function paWhyNot(t: Table, pid: string, a: Action): Reject | null {
   if (!P) return rj('any.unknown');
   if (t.players[t.turn]?.id !== pid) return rj('any.notYourTurn');
   // Stechen: nur ein Wurf mit allen fünf, halten und eintragen gibt es nicht
-  if (P.s) return a.type === 'paroll' || a.type === 'pashake' ? null : rj('pa.stich');
+  if (P.s) return a.type === 'paroll' || a.type === 'pashake' ? null : rj(P.s.k === 'open' ? 'pa.open' : 'pa.stich');
+  const R = rulesOf(t);
   switch (a.type) {
     case 'pashake':
       if (P.roll >= PA_ROLLS) return rj('pa.noRolls');
@@ -193,6 +213,7 @@ export function paWhyNot(t: Table, pid: string, a: Action): Reject | null {
     case 'paroll': {
       if (P.roll >= PA_ROLLS) return rj('pa.noRolls');
       if (P.roll === 0) return null;
+      if (R.call && !P.c) return rj('pa.callFirst');
       if (a.keep !== undefined && !okKeep(a.keep)) return rj('pa.noDie');
       const keep = a.keep;
       const held = keep ? P.held.map((_, i) => keep.includes(i)) : P.held;
@@ -203,14 +224,21 @@ export function paWhyNot(t: Table, pid: string, a: Action): Reject | null {
       // Nach dem dritten Wurf gibt es nichts mehr zu halten, nur noch einzutragen
       if (P.roll >= PA_ROLLS) return rj('pa.noRolls');
       return Number.isInteger(a.i) && a.i >= 0 && a.i < PA_DICE ? null : rj('pa.noDie');
+    case 'pacall': {
+      if (!R.call) return rj('pa.noCall');
+      if (P.roll === 0) return rj('pa.noRoll');
+      if (P.c) return rj('pa.callDone');
+      if (P.roll >= PA_ROLLS) return rj('pa.noRolls');
+      return fieldWhyNot(P.P[pid], a.f, R);
+    }
     case 'pascore': {
       if (P.roll === 0) return rj('pa.noRoll');
       const card = P.P[pid];
-      const r = rulesOf(t);
-      if (!card) return rj('any.unknown');
-      if (!fieldsOf(r).includes(a.f)) return rj('pa.noField');
-      if (has(card, a.f)) return rj('pa.taken');
-      if (joker(P.dice, card, r)) {
+      const r = R;
+      const why = fieldWhyNot(card, a.f, r);
+      if (why) return why;
+      if (P.c && a.f !== P.c) return rj('pa.called');
+      if (r.force && joker(P.dice, card, r)) {
         const up = `n${P.dice[0]}` as PaField;
         if (!has(card, up)) return a.f === up ? null : rj('pa.joker', { n: P.dice[0] });
         if (PA_UPPER.includes(a.f) && PA_LOWER.some((f) => !has(card, f))) return rj('pa.jokerLow');
@@ -239,8 +267,13 @@ function begin(st: State, rng: Rng | undefined, keepOffline: boolean): ActResult
   st.last = null;
   addLog(st, { k: 'game', g: st.games, game: 'pasch' });
   st.phase = 'play';
-  st.turn = Math.floor(rnd(rng) * st.players.length);
-  st.pa = { ...fresh(), t: 0, r: 1, P: Object.fromEntries(st.players.map((p) => [p.id, {}])), x: {} };
+  const ids = st.players.map((p) => p.id);
+  st.pa = { ...fresh(), t: 0, r: 1, P: Object.fromEntries(ids.map((id) => [id, {}])), x: {} };
+  // Anwürfeln wie bei Kniffel: alle werfen einmal, die höchste Summe beginnt. Wer zuerst wirft, ist gleich
+  const from = Math.floor(rnd(rng) * ids.length);
+  const order = [...ids.slice(from), ...ids.slice(0, from)];
+  st.pa.s = { top: order, ids: order, d: {}, k: 'open' };
+  st.turn = pIdx(st, order[0]);
   return null;
 }
 
@@ -264,6 +297,10 @@ function move(st: State, pid: string, _pi: number, a: Action, rng?: Rng): ActRes
       addLog(st, { k: 'paroll', p: pid, d: [...P.dice], r: P.roll, ...(h.length ? { h } : {}), ...(fl ? { fl } : {}) });
       return null;
     }
+    case 'pacall':
+      P.c = a.f;
+      addLog(st, { k: 'pacall', p: pid, f: a.f });
+      return null;
     case 'pashake':
       // Einmal je Wurf hörbar, jedes weitere Schütteln bis zum Wurf bleibt still
       if (!P.shk) {
@@ -293,6 +330,7 @@ function score(st: State, P: PaState, pid: string, f: PaField): void {
   addLog(st, { k: 'pascore', p: pid, f, pts, ...(x ? { x } : {}) });
   Object.assign(P, fresh());
   delete P.shk;
+  delete P.c;
   P.t++;
   const n = st.players.length;
   P.r = Math.min(fieldsOf(r).length, 1 + Math.floor(P.t / n));
@@ -333,17 +371,38 @@ function stichRoll(st: State, P: PaState, pid: string, fl: PaFling | undefined, 
   P.dice = P.dice.map(() => 1 + Math.floor(rnd(rng) * 6));
   P.held = P.held.map(() => false);
   S.d[pid] = [...P.dice];
-  addLog(st, { k: 'paroll', p: pid, d: [...P.dice], r: 1, s: true, ...(fl ? { fl } : {}) });
+  const open = S.k === 'open';
+  addLog(st, {
+    k: 'paroll',
+    p: pid,
+    d: [...P.dice],
+    r: 1,
+    ...(open ? { o: true as const } : { s: true as const }),
+    ...(fl ? { fl } : {}),
+  });
   P.t++;
   const next = S.ids.find((id) => !S.d[id]);
   if (next) {
     st.turn = pIdx(st, next);
     return;
   }
-  addLog(st, { k: 'pastich', d: S.d });
   const sumOf = (id: string): number => sum(S.d[id]);
   const best = Math.max(...S.ids.map(sumOf));
   const left = S.ids.filter((id) => sumOf(id) === best);
+  if (open) {
+    addLog(st, { k: 'paopen', d: S.d, ...(left.length === 1 ? { first: left[0] } : {}) });
+    if (left.length > 1) {
+      P.s = { top: S.top, ids: left, d: {}, k: 'open' };
+      st.turn = pIdx(st, left[0]);
+      return;
+    }
+    delete P.s;
+    Object.assign(P, fresh());
+    P.t = 0;
+    st.turn = pIdx(st, left[0]);
+    return;
+  }
+  addLog(st, { k: 'pastich', d: S.d });
   const o = { ...S.o };
   const n = 1 + Math.max(0, ...Object.values(o));
   S.ids.filter((id) => !left.includes(id)).forEach((id) => (o[id] = n));
@@ -407,6 +466,8 @@ function auto(st: State, pid: string, rng?: Rng): ActResult {
     const err = move(st, pid, pi, { type: 'paroll' }, rng);
     if (err || P.s || st.phase !== 'play' || st.players[st.turn]?.id !== pid) return err;
   }
+  if (P.c && !paWhyNot(st, pid, { type: 'pascore', f: P.c }))
+    return move(st, pid, pi, { type: 'pascore', f: P.c }, rng);
   const card = P.P[pid];
   let best: PaField | null = null;
   let bestPts = -1;

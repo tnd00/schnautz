@@ -60,6 +60,19 @@ export interface PaRules {
   more: boolean;
   /** „Kurze Partie“, Standard aus: nur Einer bis Sechser und Chance */
   short: boolean;
+  /**
+   * „Joker-Pflicht“ (Yahtzee), Standard aus: Ein weiterer Pasch muss zuerst ins passende obere Feld, dann nach unten.
+   * Aus gilt Schmidt-Kniffel: oben im passenden Feld oder unten mit voller Punktzahl frei wählbar
+   */
+  force: boolean;
+  /** „Mit Ansage“, Standard aus: Wer nach dem ersten Wurf weiterwürfeln will, sagt vorher sein Feld an und muss dorthin */
+  call: boolean;
+  /** „Von oben nach unten“, Standard aus: Eingetragen wird nur ins oberste freie Feld */
+  order: boolean;
+  /** „Weitere Pasche 100“, Standard aus: Jeder weitere Pasch gibt 100 statt 50 dazu (Yahtzee) */
+  hundred: boolean;
+  /** „Würfel fällt vom Tisch“, Standard an: Ab und zu kullert ein Würfel über den Rand und wird neu geworfen (nur Anzeige) */
+  drop: boolean;
 }
 
 export interface Rules {
@@ -425,10 +438,13 @@ export interface PaState {
   x: Record<string, number>;
   /**
    * Stechen (alle Blöcke voll, vorn Gleichstand): `top` lag anfangs gleichauf, `ids` stechen in dieser Runde, `d` ihre
-   * Würfe, `o` je ausgeschiedener Person die Stechrunde (später ausgeschieden steht weiter vorn). Jede Person aus `ids`
+   * Würfe, `o` je ausgeschiedener Person die Stechrunde (später ausgeschieden steht weiter vorn), `k: 'open'` heißt
+   * Anwürfeln zu Beginn (höchste Summe beginnt) statt Stechen am Ende. Jede Person aus `ids`
    * würfelt selbst einmal alle fünf (paroll), st.turn zeigt auf die nächste. Fehlt sonst.
    */
-  s?: { top: string[]; ids: string[]; d: Record<string, number[]>; o?: Record<string, number> };
+  s?: { top: string[]; ids: string[]; d: Record<string, number[]>; o?: Record<string, number>; k?: 'open' };
+  /** Mit Ansage: das angesagte Feld dieses Zugs, fehlt sonst */
+  c?: PaField;
   /** Seit dem letzten Wurf schon geschüttelt (pashake loggt nur einmal je Wurf), fehlt sonst */
   shk?: boolean;
 }
@@ -557,7 +573,11 @@ export type LogEntry = LogBase &
     | { k: 'cbreset' }
     | { k: 'cbend'; again?: boolean }
     /** Pasch: `p` würfelt, `d` sind alle fünf Würfel danach, `r` der Wurf im Zug (1 bis 3), `h` die gehaltenen Indizes */
-    | { k: 'paroll'; d: number[]; r: number; h?: number[]; fl?: PaFling; s?: true }
+    | { k: 'paroll'; d: number[]; r: number; h?: number[]; fl?: PaFling; s?: true; o?: true }
+    /** Pasch mit Ansage: `p` sagt das Feld `f` an */
+    | { k: 'pacall'; f: PaField }
+    /** Pasch-Anwürfeln: `d` die Würfe dieser Runde je Platz-ID, `first` beginnt (fehlt bei Gleichstand, dann nochmal) */
+    | { k: 'paopen'; d: Record<string, number[]>; first?: string }
     /** Pasch: `p` schüttelt den Becher, der Wurf folgt gleich (nur Klang und Bild, der Verlauf zeigt ihn nicht) */
     | { k: 'pashake' }
     /** Pasch: `p` trägt `pts` Punkte bei `f` ein, `x`: Zusatzbonus eines weiteren Paschs (PA_EXTRA) */
@@ -742,6 +762,8 @@ export type Action =
   | { type: 'paroll'; keep?: number[]; fl?: PaFling }
   /** Pasch: Becher schütteln (Geste), alle am Tisch hören es. Einmal je Wurf, danach ohne Wirkung */
   | { type: 'pashake' }
+  /** Pasch mit Ansage: Feld ansagen, nach dem ersten Wurf, bevor weitergewürfelt wird */
+  | { type: 'pacall'; f: PaField }
   /** Pasch: Würfel `i` halten oder wieder freigeben (umschalten), erst nach dem ersten Wurf */
   | { type: 'pahold'; i: number }
   /** Pasch: Feld eintragen, das beendet den Zug */

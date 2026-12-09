@@ -133,6 +133,12 @@ export const REJECT_CODES = [
   'pa.joker',
   'pa.jokerLow',
   'pa.stich',
+  'pa.open',
+  'pa.callFirst',
+  'pa.called',
+  'pa.callDone',
+  'pa.noCall',
+  'pa.order',
   // Schnautz
   'sz.chosen',
   'sz.dealerOnly',
