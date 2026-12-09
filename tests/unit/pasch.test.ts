@@ -270,7 +270,9 @@ describe('Pasch: ganze Partie', () => {
 
   it('kurze Partie hat sieben Runden', () => {
     const st = table(3, 2, { short: true });
-    expect(playAll(st)).toBe(3 * 7);
+    playAll(st);
+    // Gezählt werden die Einträge, ein Stechen am Ende bringt Würfe ohne Eintrag dazu
+    expect(st.log.filter((e) => e.k === 'pascore')).toHaveLength(3 * 7);
     expect(Object.keys(pa(st).P[st.players[0].id]).sort()).toEqual([...PA_SHORT].sort());
   });
 
