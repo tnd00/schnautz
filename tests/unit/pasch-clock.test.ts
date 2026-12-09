@@ -14,7 +14,7 @@ import { CLOCK, expireClock, hostClock, resetClock } from '../../src/net/clock';
 import { H } from '../../src/net/host';
 import { animFloor, FAST, fastOk } from '../../src/net/pace';
 import { App } from '../../src/ui/app';
-import { rngF } from './helpers';
+import { rngF, paSkipOpen } from './helpers';
 
 vi.mock('../../src/net/host', async (orig) => ({
   ...(await orig<typeof import('../../src/net/host')>()),
@@ -32,6 +32,7 @@ describe('Pasch: Uhr pro Zug', () => {
       act(st, 'h', { type: 'game', game: 'pasch' }, rng);
       act(st, 'h', { type: 'rules', rules: { turnSecs: 20 } }, rng);
       expect(act(st, 'h', { type: 'start' }, rng)).toBeNull();
+      paSkipOpen(st, rng);
       App.role = 'host';
       H.st = st;
       for (const rolled of [false, true]) {
@@ -64,6 +65,7 @@ describe('Pasch: Uhr pro Zug', () => {
       act(st, 'h', { type: 'game', game: 'pasch' }, rng);
       act(st, 'h', { type: 'rules', rules: { turnSecs: 20 } }, rng);
       expect(act(st, 'h', { type: 'start' }, rng)).toBeNull();
+      paSkipOpen(st, rng);
       App.role = 'host';
       H.st = st;
       const p1 = st.players.find((p) => p.id === 'p1')!;
@@ -97,6 +99,7 @@ describe('Pasch: Vorspulen mit nur KIs', () => {
     act(st, 'h', { type: 'game', game: 'pasch' }, rng);
     while (st.players.length < 4) expect(act(st, 'h', { type: 'addbot' }, rng)).toBeNull();
     expect(act(st, 'h', { type: 'start' }, rng)).toBeNull();
+    paSkipOpen(st, rng);
     return st;
   }
 

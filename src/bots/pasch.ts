@@ -32,6 +32,7 @@ import {
   PA_BONUS_AT,
   PA_DICE,
   PA_EXTRA,
+  PA_EXTRA_BIG,
   PA_FIELDS,
   PA_FIXED,
   PA_LOWER,
@@ -140,7 +141,13 @@ function tables(): Tables {
 interface Ctx {
   card: PaCard;
   open: PaField[];
+  /** Felder, die jetzt eingetragen werden dürfen (Von oben nach unten, Ansage), sonst alle offenen */
+  allow: PaField[];
   joker: boolean;
+  /** Joker-Pflicht (Yahtzee) statt freier Wahl (Schmidt) */
+  force: boolean;
+  /** Zusatzpunkte eines weiteren Paschs */
+  extra: number;
   upper: number;
   pNow: number;
 }
@@ -157,11 +164,13 @@ function bonusChance(upper: number, open: readonly PaField[]): number {
   return 1 / (1 + Math.exp(-(upper + rest - PA_BONUS_AT) / sd));
 }
 
-function context(card: PaCard, rules: PaRules): Ctx {
+function context(card: PaCard, rules: PaRules, only?: PaField): Ctx {
   const open = (rules.short ? PA_SHORT : PA_FIELDS).filter((f) => card[f] === undefined);
   const upper = PA_UPPER.reduce((s, f) => s + (card[f] ?? 0), 0);
   const joker = rules.more && !rules.short && card.pasch === PA_FIXED.pasch;
-  return { card, open, joker, upper, pNow: bonusChance(upper, open) };
+  const allow = only ? [only] : rules.order ? open.slice(0, 1) : open;
+  const extra = rules.hundred ? PA_EXTRA_BIG : PA_EXTRA;
+  return { card, open, allow, joker, force: !!rules.force, extra, upper, pNow: bonusChance(upper, open) };
 }
 
 const run = (c: readonly number[], from: number, len: number): boolean => c.slice(from, from + len).every((x) => x > 0);
@@ -196,18 +205,28 @@ interface Opt {
 /** Erlaubte Felder für diesen Wurf mit Punkten und Bewertung, bestes zuerst (gleich gut: Blockreihenfolge) */
 function options(x: Ctx, c: readonly number[], sum: number): Opt[] {
   const top = Math.max(...c);
-  let fields = x.open;
+  let fields = x.allow;
   let pts = (f: PaField): number => raw(f, c, sum, top);
   let extra = 0;
   if (top === 5 && x.joker) {
-    extra = PA_EXTRA;
+    extra = x.extra;
     const n = PA_UPPER[c.indexOf(5)];
-    const low = x.open.filter((f) => PA_LOWER.includes(f));
-    if (x.open.includes(n)) fields = [n];
-    else if (low.length) {
-      fields = low;
-      pts = (f) => (f === 'k3' || f === 'k4' || f === 'chance' ? sum : (PA_FIXED[f] ?? 0));
-    } else pts = () => 0;
+    const full = (f: PaField): number =>
+      PA_UPPER.includes(f)
+        ? raw(f, c, sum, top)
+        : f === 'k3' || f === 'k4' || f === 'chance'
+          ? sum
+          : (PA_FIXED[f] ?? 0);
+    if (!x.force) pts = full;
+    else {
+      // Yahtzee-Pflicht: zuerst das passende obere Feld, sonst unten voll, sonst 0 oben
+      const low = x.allow.filter((f) => PA_LOWER.includes(f));
+      if (x.open.includes(n)) fields = x.allow.includes(n) ? [n] : x.allow;
+      else if (low.length) {
+        fields = low;
+        pts = full;
+      } else pts = () => 0;
+    }
   }
   const out = fields.map((f) => {
     const p = pts(f);
@@ -288,11 +307,11 @@ const okDice = (d: unknown): d is number[] =>
 export function botPasch(v: View, rng: Rng | undefined, lvl: BotLevel): Action | null {
   const A = v.pa;
   if (!A || v.phase !== 'play' || v.players[v.turn]?.id !== v.me) return null;
-  if (A.roll === 0) return { type: 'paroll' };
+  if (A.roll === 0 || A.s) return { type: 'paroll' };
   if (!okDice(A.dice) || !(A.roll > 0 && A.roll <= PA_ROLLS)) return null;
   const card = A.P?.[v.me] ?? {};
-  const rules = v.rules.pa ?? DEFAULT_RULES.pa;
-  const x = context(card, rules);
+  const rules = { ...DEFAULT_RULES.pa, ...v.rules.pa };
+  const x = context(card, rules, A.c);
   const t = tables();
   const c = [0, 0, 0, 0, 0, 0];
   A.dice.forEach((n) => c[n - 1]++);
@@ -302,7 +321,24 @@ export function botPasch(v: View, rng: Rng | undefined, lvl: BotLevel): Action |
 
   const left = PA_ROLLS - A.roll;
   if (left > 0) {
-    const P = plan(x, `${+rules.more}${+rules.short}${JSON.stringify(card)}`);
+    const key = (o?: PaField): string =>
+      `${+rules.more}${+rules.short}${+rules.force}${+rules.order}${+rules.hundred}${o ?? ''}${JSON.stringify(card)}`;
+    // Mit Ansage: vor dem Weiterwürfeln das Feld ansagen, das mit Weiterwürfeln am meisten verspricht
+    if (rules.call && !A.c) {
+      let bestF: PaField | null = null;
+      let bestV = -Infinity;
+      for (const f of x.allow) {
+        const xf = context(card, rules, f);
+        const Pf = plan(xf, key(f));
+        const ef = left >= 2 && lvl !== 'weak' ? Pf.e1 : Pf.e0;
+        const vf = t.subs[me].reduce((m, k) => Math.max(m, ef[k]), Pf.v0[me]);
+        if (vf > bestV) [bestF, bestV] = [f, vf];
+      }
+      const stopNow = opts[0]?.val ?? -Infinity;
+      if (bestF && bestV > stopNow) return { type: 'pacall', f: bestF };
+      return { type: 'pascore', f: opts[pickIdx(opts, rng, lvl)].f };
+    }
+    const P = plan(x, key(A.c));
     // weak schaut nur einen Wurf voraus
     const e = left >= 2 && lvl !== 'weak' ? P.e1 : P.e0;
     const keeps = t.subs[me].map((k) => ({ k, val: e[k] })).sort((a, b) => b.val - a.val);

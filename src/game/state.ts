@@ -164,7 +164,7 @@ const BOOL_RULES = ['feuer', 'dealerChoice', 'knockFirst', 'knockDouble'] as con
 const SH_BOOL_RULES = ['two', 'three', 'seven', 'ten', 'eight', 'four', 'cut', 'deck5'] as const;
 const DK_BOOL_RULES = ['transfer'] as const;
 const CB_BOOL_RULES = ['snap', 'open', 'minus', 'king', 'steal', 'guard', 'kami'] as const;
-const PA_BOOL_RULES = ['more', 'short'] as const;
+const PA_BOOL_RULES = ['more', 'short', 'force', 'call', 'order', 'hundred', 'drop'] as const;
 
 /** Übernimmt nur bekannte Regeln mit gültigen Werten, alles andere bleibt wie vorher. */
 export function sanitizeRules(r: unknown, old?: Rules): Rules {

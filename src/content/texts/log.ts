@@ -574,6 +574,18 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
     return ['', head + (num(e.x) > 0 ? ' Noch ein Pasch, ' + num(e.x) + ' obendrauf!' : '')];
   },
   pashake: hidden,
+  pacall: (t, e) => {
+    const f = Object.hasOwn(PA_FIELD_NAME, e.f) ? PA_FIELD_NAME[e.f] : null;
+    return ['', '📣 ' + t.who(e.p, e.name) + t.vb(e.p, ' sagst ', ' sagt ') + (f ?? 'ein Feld') + ' an.'];
+  },
+  paopen: (t, e) => [
+    '',
+    '🎲 Anwürfeln! ' +
+      Object.entries(e.d && typeof e.d === 'object' ? e.d : {})
+        .map(([id, d]) => t.who(id) + ' ' + (Array.isArray(d) ? d.reduce((a: number, b) => a + num(b), 0) : 0))
+        .join(', ') +
+      (e.first ? '. ' + t.who(e.first) + t.vb(e.first, ' fängst an.', ' fängt an.') : '. Gleichstand, nochmal!'),
+  ],
   pastich: (t, e) => [
     '',
     '🎲 Stechen um den Sieg! ' +
