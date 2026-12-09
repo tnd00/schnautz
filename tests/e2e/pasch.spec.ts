@@ -2,14 +2,17 @@
  * Pasch am Tisch mit echten Browsern: Becher antippen und wischen, Würfel per Ziehen und per Tipp in die Bank, gleiche
  * Augen und gleiche Flugbahn beim Gast, pashake einmal je Wurf, Bank nach dem dritten Wurf voll und sortiert, Eintragen
  * im Block, fremder Block, Pasch- und Pech-Moment bei allen, Stechen über zwei Runden, eine ganze kurze Partie mit
- * flotter KI bis zum Blatt und Pasch am offenen Tisch.
+ * flotter KI bis zum Blatt und Pasch am offenen Tisch. Dazu Anwürfeln bei Gastgeber und Gast, die Hausregeln „Mit
+ * Ansage“ und „Von oben nach unten“, Stiftstrich bei einer Null, der wandernde Becher und der Würfel, der vom Tisch
+ * fällt (die Lognummer entscheidet, paDropOf).
  *
  * Augen erzwingt der Gastgeber über `force`: Die Spiellogik würfelt mit rnd() aus src/game/cards.ts, das ohne eigenen
  * Zufall je Wert ein crypto.getRandomValues(new Uint32Array(1)) zieht. Lagen baut `setup` direkt im Spielstand.
  * Klänge zählt ein Mitschnitt von AudioBufferSourceNode.start mit der Adresse der Aufnahme (`jingles`).
  */
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
-import type { LogEntry, PaField, PaState, State } from '../../src/game/types';
+import type { LogEntry, PaField, PaRules, PaState, State } from '../../src/game/types';
+import { paDropOf } from '../../src/ui/levels';
 import {
   chooseGame,
   closeAll,
@@ -21,6 +24,7 @@ import {
   mustView,
   phone,
   quickBots,
+  reasonShown,
   sheetFindings,
   START,
   startGame,
@@ -83,6 +87,19 @@ const jingles = (p: Page, since: number): Promise<string[]> =>
     since,
   );
 
+/** Wie oft die Aufnahme `name` (etwa cupslide, dieoff, pencall) seit `since` gespielt wurde */
+const played = (p: Page, since: number, name: string): Promise<number> =>
+  p.evaluate(
+    ({ t, name }) =>
+      (window as unknown as { __played: { n: string; at: number }[] }).__played.filter((x) => x.at >= t && x.n === name)
+        .length,
+    { t: since, name },
+  );
+
+async function expectPlayed(p: Page, since: number, name: string): Promise<void> {
+  await expect.poll(() => played(p, since, name), { timeout: 10_000, message: `Klang ${name}` }).toBeGreaterThan(0);
+}
+
 /** Meldungen seit `since` als „Klasse Text“ (ann, tauntlbl, nopelbl, toast …) */
 const msgs = (p: Page, since: number): Promise<string[]> =>
   p.evaluate(
@@ -130,10 +147,21 @@ async function force(host: Page, dice: number[]): Promise<void> {
 const forced = (host: Page): Promise<number> =>
   host.evaluate(() => (window as unknown as { __q?: number[] }).__q?.length ?? 0);
 
-/** Lage beim Gastgeber: Zug an `who`, Wurf `roll` mit `dice`, nichts gehalten. `even`: nächste Lognummer gerade. */
-async function setTurn(host: Page, who: string, roll: number, dice: number[], even = false, clear: PaField[] = []) {
+/**
+ * Lage beim Gastgeber: Zug an `who`, Wurf `roll` mit `dice`, nichts gehalten. `even`: nächste Lognummer gerade.
+ * `next`: nächste Lognummer genau so (muss größer sein als die jetzige).
+ */
+async function setTurn(
+  host: Page,
+  who: string,
+  roll: number,
+  dice: number[],
+  even = false,
+  clear: PaField[] = [],
+  next = 0,
+) {
   await host.evaluate(
-    ({ who, roll, dice, even, clear }) => {
+    ({ who, roll, dice, even, clear, next }) => {
       const s = window.__schnautz!;
       const st = s.H.st!;
       const P = st.pa!;
@@ -145,9 +173,13 @@ async function setTurn(host: Page, who: string, roll: number, dice: number[], ev
       for (const f of clear) delete P.P[who][f];
       st.n++;
       if (even && (st.n + 1) % 2) st.n++;
+      if (next) {
+        if (next <= st.n) throw new Error(`Lognummer ${next} liegt nicht vor ${st.n}`);
+        st.n = next - 1;
+      }
       s.hostCommit();
     },
-    { who, roll, dice, even, clear },
+    { who, roll, dice, even, clear, next },
   );
   await expect.poll(async () => (await view(host))?.pa?.roll).toBe(roll);
 }
@@ -225,7 +257,9 @@ async function swipeCup(page: Page, dy = -190, dx = 25): Promise<void> {
   await finger(page, c, { x: c.x + dx, y: c.y + dy }, { steps: 5, hold: 350, gap: 12 });
 }
 
-const tapCup = (page: Page): Promise<void> => page.locator('#me [data-act=paroll]').tap();
+/** `locked` für den gesperrten Becher (aria-disabled): Playwright wartet sonst, bis er frei ist */
+const tapCup = (page: Page, locked = false): Promise<void> =>
+  page.locator('#me [data-act=paroll]').tap({ force: locked });
 
 const blockOpen = (p: Page): Promise<boolean> => p.evaluate(() => !!document.querySelector('.pame.paopen'));
 
@@ -245,8 +279,17 @@ async function quiet(p: Page): Promise<void> {
     .toBe(0);
 }
 
-/** Zwei Handys an einem Pasch-Tisch, `bots` KIs dazu, Partie läuft. Gibt Seiten und Platz-IDs zurück. */
-async function table(browser: Browser, errors: Errors, bots = 0, short = false) {
+/**
+ * Zwei Handys an einem Pasch-Tisch, `bots` KIs dazu, Partie läuft. `pa` setzt Hausregeln, `open` lässt das Anwürfeln
+ * stehen. Gibt Seiten und Platz-IDs zurück.
+ */
+async function table(
+  browser: Browser,
+  errors: Errors,
+  bots = 0,
+  short = false,
+  opt: { pa?: Partial<PaRules>; open?: boolean } = {},
+) {
   const hctx = await phone(browser);
   const gctx = await phone(browser);
   for (const c of [hctx, gctx]) await record(c);
@@ -257,7 +300,7 @@ async function table(browser: Browser, errors: Errors, bots = 0, short = false) 
   await joinTable(guest, code, 'Lena');
   await expect.poll(async () => (await view(host))?.players.length).toBe(2);
   await host.evaluate(
-    ({ bots, short }) => {
+    ({ bots, short, pa }) => {
       const s = window.__schnautz!;
       const st = s.H.st!;
       const e = s.act(st, s.App.me, { type: 'rules', rules: { seats: 2 + bots } });
@@ -266,14 +309,14 @@ async function table(browser: Browser, errors: Errors, bots = 0, short = false) 
         const err = s.act(st, s.App.me, { type: 'addbot' });
         if (err) throw new Error(String(err));
       }
-      st.rules.pa = { ...st.rules.pa!, short };
+      st.rules.pa = { ...st.rules.pa!, short, ...pa };
       s.hostCommit();
     },
-    { bots, short },
+    { bots, short, pa: opt.pa ?? {} },
   );
   await expect.poll(async () => (await view(host))?.players.length).toBe(2 + bots);
   for (const p of [host, guest]) await unlock(p);
-  await startGame(host);
+  await startGame(host, { open: opt.open });
   for (const p of [host, guest]) await expect(p.locator('#table[data-game=pasch] .pamid')).toBeVisible();
   const v = await mustView(host);
   const id = (name: string) => v.players.find((p) => p.name === name)!.id;
@@ -554,6 +597,177 @@ test('kurze Partie mit flotter KI: beide spielen per Becher und Vorschlag bis zu
     expect(await sheetFindings(p)).toEqual([]);
     expect(await fitFindings(p)).toEqual([]);
   }
+  expect(errors.list).toEqual([]);
+});
+
+test('Anwürfeln: Gastgeber und Gast werfen selbst, die höhere Summe beginnt, der Becher wandert', async ({
+  browser,
+}) => {
+  const errors = new Errors();
+  const { host, guest, tahna, lena } = await table(browser, errors, 0, false, { open: true });
+  const pageOf = (id: string) => (id === tahna ? host : guest);
+  const v0 = await mustView(host);
+  expect(v0.pa?.s?.k).toBe('open');
+  const first = v0.players[v0.turn].id;
+  const second = first === tahna ? lena : tahna;
+  for (const p of [host, guest]) await expect(p.locator('#center')).toContainText('Anwürfeln, wer beginnt?');
+  await expect(pageOf(first).locator('#me [data-act=paroll]')).toContainText('Anwürfeln');
+
+  // Wer zuerst wirft, kommt auf 28, die andere Person auf 9: die erste beginnt
+  await force(host, [6, 6, 6, 5, 5, 1, 1, 2, 2, 3]);
+  const t = { h: await now(host), g: await now(guest) };
+  await tapCup(pageOf(first));
+  await expect.poll(async () => (await lastRoll(host))?.p).toBe(first);
+  expect(await lastRoll(host)).toMatchObject({ d: [6, 6, 6, 5, 5], o: true, r: 1 });
+  await expect.poll(async () => (await lastRoll(guest))?.p).toBe(first);
+  // Nach dem Wurf rutscht der Becher zur nächsten Person, bei beiden
+  await expectPlayed(host, t.h, 'cupslide');
+  await expectPlayed(guest, t.g, 'cupslide');
+  await expect.poll(async () => (await view(host))?.players[(await mustView(host)).turn]?.id).toBe(second);
+  for (const p of [host, guest]) await settled(p);
+
+  await tapCup(pageOf(second));
+  await expect
+    .poll(async () => (await hostLog(host)).filter((e) => e.k === 'paopen').at(-1))
+    .toMatchObject({ first, d: { [first]: [6, 6, 6, 5, 5], [second]: [1, 1, 2, 2, 3] } });
+  const rolls = (await hostLog(host)).filter((e): e is Roll => e.k === 'paroll');
+  expect(rolls.map((e) => [e.p, e.o])).toEqual([
+    [first, true],
+    [second, true],
+  ]);
+  const v = await mustView(host);
+  expect(v.pa?.s).toBeUndefined();
+  expect(v.pa?.roll).toBe(0);
+  expect(v.players[v.turn].id).toBe(first);
+  await expect.poll(async () => (await view(guest))?.log.some((e) => e.k === 'paopen' && e.first === first)).toBe(true);
+  // Wer beginnt, bekommt es gesagt, die Mitte nennt es bei beiden
+  await expectMsg(pageOf(first), first === tahna ? t.h : t.g, /fängst mit 28 an/);
+  for (const p of [host, guest]) await expect(p.locator('#center')).toContainText('beginn');
+  // Jetzt würfelt die erste Person ganz normal
+  await expect(pageOf(first).locator('#me [data-act=paroll]')).toContainText('Würfeln');
+  expect(errors.list).toEqual([]);
+});
+
+test('Mit Ansage: erst ansagen, dann weiterwürfeln, der Gast sieht das Feld, eingetragen wird nur dort', async ({
+  browser,
+}) => {
+  const errors = new Errors();
+  const { host, guest, tahna, lena } = await table(browser, errors, 0, false, { pa: { call: true } });
+  await setTurn(host, tahna, 0, [0, 0, 0, 0, 0]);
+  await force(host, [6, 6, 2, 3, 1]);
+  await tapCup(host);
+  await expect.poll(async () => (await lastRoll(host))?.r).toBe(1);
+  await settled(host);
+
+  // Nach dem ersten Wurf wartet der Becher auf die Ansage und nennt den Grund
+  await expect(host.locator('#me [data-act=paroll]')).toHaveAttribute('aria-disabled', 'true');
+  await reasonShown(host, 'Erst ansagen, dann weiterwürfeln.', () => tapCup(host, true));
+  expect((await view(host))?.pa?.roll).toBe(1);
+
+  // Ansagen im Block: Chance. Der Block klappt zu, der Stift tippt bei beiden
+  await expect(host.locator('#me [data-act=pablock]')).toContainText('Ansagen');
+  const t = { h: await now(host), g: await now(guest) };
+  await openBlock(host);
+  await host.locator('#me .pblock [data-act=pacall][data-f=chance]').tap();
+  await expect
+    .poll(async () => (await hostLog(host)).filter((e) => e.k === 'pacall').at(-1))
+    .toMatchObject({ p: tahna, f: 'chance' });
+  expect((await view(host))?.pa?.c).toBe('chance');
+  await expect.poll(() => blockOpen(host)).toBe(false);
+  await expect(guest.locator(`[data-pid="${tahna}"] .palast.call`).first()).toContainText('📣 Chance');
+  await expectPlayed(host, t.h, 'pencall');
+  await expectPlayed(guest, t.g, 'pencall');
+  // Im fremden Block beim Gast ist das Feld markiert
+  await guest.locator(`[data-act=aim][data-pid="${tahna}"]`).first().tap();
+  await expect(guest.locator('#papeek .pkrow.called')).toContainText('Chance');
+  await guest.locator(`[data-act=aim][data-pid="${tahna}"]`).first().tap();
+  await expect(guest.locator('#papeek')).toHaveCount(0);
+
+  // Weiterwürfeln geht jetzt, eingetragen wird nur im angesagten Feld
+  await force(host, [6, 6, 6, 6, 2]);
+  await tapCup(host);
+  await expect.poll(async () => (await lastRoll(host))?.r).toBe(2);
+  await settled(host);
+  await openBlock(host);
+  await reasonShown(host, 'Angesagt ist angesagt. Das Feld steht schon fest.', () =>
+    host.locator('#me .pblock [data-f=k3]').tap({ force: true }),
+  );
+  expect((await hostLog(host)).filter((e) => e.k === 'pascore')).toEqual([]);
+  await host.locator('#me .pblock [data-f=chance]').tap();
+  await expect
+    .poll(async () => (await hostLog(host)).filter((e): e is Score => e.k === 'pascore').at(-1))
+    .toMatchObject({ p: tahna, f: 'chance', pts: 26 });
+  const v = await mustView(host);
+  expect(v.players[v.turn].id).toBe(lena);
+  expect(v.pa?.c).toBeUndefined();
+  expect(errors.list).toEqual([]);
+});
+
+test('Von oben nach unten mit Stiftstrich bei der Null, Becher wandert, Würfel fällt vom Tisch nur mit der Regel', async ({
+  browser,
+}) => {
+  const errors = new Errors();
+  const { host, guest, tahna, lena } = await table(browser, errors, 0, false, { pa: { order: true, drop: true } });
+
+  // Von oben nach unten: nur die Einer sind dran, sie geben mit dieser Straße 0 und werden durchgestrichen
+  await setTurn(host, tahna, 3, [2, 3, 4, 5, 6]);
+  await openBlock(host);
+  await settled(host);
+  await reasonShown(host, 'Von oben nach unten: erst das oberste freie Feld.', () =>
+    host.locator('#me .pblock [data-f=large]').tap({ force: true }),
+  );
+  expect((await hostLog(host)).filter((e) => e.k === 'pascore')).toEqual([]);
+  const t = { h: await now(host), g: await now(guest) };
+  await host.locator('#me .pblock [data-f=n1]').tap();
+  await expect
+    .poll(async () => (await hostLog(host)).filter((e): e is Score => e.k === 'pascore').at(-1))
+    .toMatchObject({ p: tahna, f: 'n1', pts: 0 });
+  // Becher rutscht zu Lena, bei beiden
+  await expectPlayed(host, t.h, 'cupslide');
+  await expectPlayed(guest, t.g, 'cupslide');
+  // Stiftstrich: im fremden Block beim Gast und im eigenen Block beim Gastgeber
+  await guest.locator(`[data-act=aim][data-pid="${tahna}"]`).first().tap();
+  await expect(guest.locator('#papeek .pkrow.zero .pstrike')).toBeVisible();
+  await guest.locator(`[data-act=aim][data-pid="${tahna}"]`).first().tap();
+  await expect(guest.locator('#papeek')).toHaveCount(0);
+  await openBlock(host);
+  await expect(host.locator('#me .pblock [data-f=n1].struck .pstrike')).toBeVisible();
+  await host.locator('#me [data-act=pablock]').tap();
+  await expect.poll(() => blockOpen(host)).toBe(false);
+
+  // Würfel fällt vom Tisch: Lenas nächster Wurf bekommt eine Lognummer, bei der paDropOf einen Würfel fallen lässt
+  const dropAt = (from: number, rules: { drop: boolean }) => {
+    for (let n = from; ; n++) if (paDropOf({ k: 'paroll', n, d: [1, 1, 1, 1, 1], r: 1 }, rules) !== null) return n;
+  };
+  const n1 = dropAt((await mustView(host)).n + 5, { drop: true });
+  for (const p of [host, guest]) await settled(p);
+  await setTurn(host, lena, 0, [0, 0, 0, 0, 0], false, [], n1);
+  let t2 = { h: await now(host), g: await now(guest) };
+  await tapCup(guest);
+  await expect.poll(async () => (await lastRoll(host))?.r).toBe(1);
+  expect((await lastRoll(host))?.n).toBe(n1);
+  await expectPlayed(host, t2.h, 'dieoff');
+  await expectPlayed(guest, t2.g, 'dieoff');
+  for (const p of [host, guest]) await settled(p);
+  expect(await shownDice(guest)).toEqual((await lastRoll(host))!.d);
+
+  // Regel aus: dieselbe Art Lognummer, kein Würfel fällt
+  await host.evaluate(() => {
+    const s = window.__schnautz!;
+    s.H.st!.rules.pa = { ...s.H.st!.rules.pa!, drop: false };
+    s.hostCommit();
+  });
+  await expect.poll(async () => (await view(guest))?.rules.pa?.drop).toBe(false);
+  const n2 = dropAt((await mustView(host)).n + 5, { drop: true });
+  await setTurn(host, lena, 0, [0, 0, 0, 0, 0], false, [], n2);
+  t2 = { h: await now(host), g: await now(guest) };
+  await tapCup(guest);
+  await expect.poll(async () => (await lastRoll(host))?.n).toBe(n2);
+  for (const p of [host, guest]) await settled(p);
+  await host.waitForTimeout(1500);
+  expect(await played(host, t2.h, 'dieoff')).toBe(0);
+  expect(await played(guest, t2.g, 'dieoff')).toBe(0);
+  expect(await shownDice(guest)).toEqual((await lastRoll(host))!.d);
   expect(errors.list).toEqual([]);
 });
 
