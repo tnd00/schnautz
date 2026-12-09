@@ -573,3 +573,41 @@ describe('Pasch: Regeln nach Schmidt und Hausregeln', () => {
     }
   });
 });
+
+describe('Pasch: Hausregeln zusammen', () => {
+  it('Mit Ansage und Joker-Pflicht: angesagtes Feld geht vor, keine Sackgasse', () => {
+    const st = table(2, 1, { call: true, force: true });
+    const me = cur(st);
+    pa(st).P[me] = { pasch: 50 };
+    rolled(st, [1, 2, 3, 4, 6]);
+    expect(act(st, me, { type: 'pacall', f: 'chance' })).toBeNull();
+    pa(st).dice = [3, 3, 3, 3, 3];
+    pa(st).roll = 2;
+    expect(paWhyNot(st, me, { type: 'pascore', f: 'chance' })).toBeNull();
+    expect(codeOf(act(st, me, { type: 'pascore', f: 'n3' }))).toBe('pa.called');
+    expect(act(st, me, { type: 'pascore', f: 'chance' })).toBeNull();
+    expect(pa(st).P[me].chance).toBe(15);
+    expect(pa(st).x[me]).toBe(50);
+  });
+
+  it('Ersatzzug im Anwürfeln: der eine Wurf gilt, auch wenn danach dieselbe Person beginnt', () => {
+    for (let seed = 1; seed < 60; seed++) {
+      const st = table(3, seed, {}, 0, true);
+      const rng = rngF(seed);
+      for (let i = 0; pa(st).s && i < 50; i++) expect(paLogic.auto(st, cur(st), rng)).toBeNull();
+      expect(pa(st).s).toBeUndefined();
+      expect(pa(st).roll).toBe(0);
+    }
+  });
+
+  it('alle Schalter zusammen: KI-Partien laufen ohne Ablehnung bis zum Ende', () => {
+    const keys = ['force', 'call', 'order', 'hundred', 'more', 'short'] as const;
+    for (let m = 0; m < 64; m += 7) {
+      const rules = Object.fromEntries(keys.map((k, i) => [k, !!(m & (1 << i))])) as Partial<PaRules>;
+      const st = table(3, m + 1, rules);
+      const rng = rngF(m + 3);
+      for (let i = 0; st.phase === 'play' && i < 800; i++) expect(paLogic.auto(st, cur(st), rng)).toBeNull();
+      expect(st.phase).toBe('over');
+    }
+  });
+});

@@ -238,7 +238,8 @@ export function paWhyNot(t: Table, pid: string, a: Action): Reject | null {
       const why = fieldWhyNot(card, a.f, r);
       if (why) return why;
       if (P.c && a.f !== P.c) return rj('pa.called');
-      if (r.force && joker(P.dice, card, r)) {
+      // Angesagt ist angesagt: Mit Ansage geht das angesagte Feld der Joker-Pflicht vor, sonst gäbe es kein Feld mehr
+      if (r.force && !P.c && joker(P.dice, card, r)) {
         const up = `n${P.dice[0]}` as PaField;
         if (!has(card, up)) return a.f === up ? null : rj('pa.joker', { n: P.dice[0] });
         if (PA_UPPER.includes(a.f) && PA_LOWER.some((f) => !has(card, f))) return rj('pa.jokerLow');
@@ -463,8 +464,10 @@ function auto(st: State, pid: string, rng?: Rng): ActResult {
   if (why) return why;
   const pi = pIdx(st, pid);
   if (P.roll === 0 || P.s) {
+    // Anwürfeln und Stechen: Der eine Wurf ist der ganze Zug, auch wenn danach dieselbe Person beginnt
+    const once = !!P.s;
     const err = move(st, pid, pi, { type: 'paroll' }, rng);
-    if (err || P.s || st.phase !== 'play' || st.players[st.turn]?.id !== pid) return err;
+    if (err || once || st.phase !== 'play' || st.players[st.turn]?.id !== pid) return err;
   }
   if (P.c && !paWhyNot(st, pid, { type: 'pascore', f: P.c }))
     return move(st, pid, pi, { type: 'pascore', f: P.c }, rng);
