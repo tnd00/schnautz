@@ -264,9 +264,10 @@ let taking = false;
 export async function heirPart(m: unknown): Promise<void> {
   const p = asPart(m);
   if (!p || App.role !== 'guest') return;
-  if (p.i === 0) G.parts = [];
+  // Stücke in beliebiger Reihenfolge: gesammelt wird, bis alle n da sind (Reste einer anderen Länge fallen weg)
+  if (G.parts.length > p.n) G.parts = [];
   G.parts[p.i] = p.part;
-  if (p.i !== p.n - 1) return;
+  for (let i = 0; i < p.n; i++) if (typeof G.parts[i] !== 'string') return;
   const text = joinParts(G.parts, p.n);
   G.parts = [];
   const h = text === null ? null : asHandover(text, App.code, App.me);

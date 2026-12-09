@@ -365,6 +365,18 @@ describe('Code belegt', () => {
 });
 
 describe('Nachfolger', () => {
+  it('setzt Stücke in beliebiger Reihenfolge zusammen (Chrome löst getrennte import() nicht in Reihenfolge auf)', async () => {
+    const st = table();
+    asHost(st);
+    act(st, 'h', { type: 'host', id: 'p-mia' });
+    HO.handOff();
+    Object.assign(App, { role: 'guest', me: 'p-mia', code: 'ABCDE', name: 'Mia', key: 'k-mia' });
+    const parts = mia.parts();
+    for (const m of [...parts].reverse()) await HO.heirPart(m);
+    expect(sendToHost).toHaveBeenCalledWith({ t: 'handover-ok' });
+    expect(G.heir?.st.host).toBe('p-mia');
+  });
+
   it('bestätigt den vollständigen Stand und übernimmt bei „moving“', async () => {
     const st = table();
     asHost(st);

@@ -36,6 +36,17 @@ import { SEAT } from '../content/texts/seat';
 import { releaseHostLock } from './tablock';
 
 const RETRY_MS = 2500;
+
+/**
+ * Das Stück der Übergabe (handover.ts), immer über dasselbe Versprechen: Getrennte import()-Aufrufe lösen in Chrome
+ * nicht in Aufrufreihenfolge auf, dann käme das letzte Stück eines Stands vor dem ersten an (2.18.1).
+ */
+let handoverMod: Promise<typeof import('./handover')> | null = null;
+const handover = (): Promise<typeof import('./handover')> =>
+  (handoverMod ??= import('./handover').catch((e: unknown) => {
+    handoverMod = null;
+    throw e;
+  }));
 const CONNECT_TIMEOUT_MS = 15000;
 /**
  * Schon einmal verbunden: Ist der Gastgeber weg (App im Hintergrund), hängt jeder Versuch bis zur Frist. Kürzer, damit
@@ -548,7 +559,7 @@ function guestConnect(): void {
     G.conn = null;
     dlog('net', 'Verbindung zum Gastgeber zu');
     // W27: Der ganze Stand ist da und der alte Gastgeber weg, auch ohne `moving`: übernehmen
-    if (G.heir) void import('./handover').then((h) => h.heirTake());
+    if (G.heir) void handover().then((h) => h.heirTake());
     if (!G.stopped) {
       setNet('reconnecting');
       guestRetry();
@@ -594,7 +605,7 @@ function guestHeartbeat(): void {
   const lost = Date.now() - G.lastPong;
   const [nf, ms] = [G.notFound > 0, hostLostMs(location.search)];
   if (G.ever && G.last && !G.conn?.open && G.peer?.open && hostGone(lost, nf, ms))
-    void import('./handover').then((h) => h.hostLost(lost, nf, ms));
+    void handover().then((h) => h.hostLost(lost, nf, ms));
   if (App.view && App.net !== 'online') {
     $('#netbar').textContent =
       G.downSince && Date.now() - G.downSince > 20000
@@ -728,11 +739,11 @@ export function guestMsg(raw: unknown): void {
       return;
     // W27: Übergabe an diesen Platz. Wer nicht übernimmt, sucht nach `moving` einfach weiter wie nach einem Neuladen
     case 'handover':
-      void import('./handover').then((h) => h.heirPart(m));
+      void handover().then((h) => h.heirPart(m));
       return;
     case 'moving':
       dlog('net', 'Der Tisch zieht um');
-      if (m.to === App.me) void import('./handover').then((h) => h.heirMoving());
+      if (m.to === App.me) void handover().then((h) => h.heirMoving());
       else dropHeir();
       return;
     case 'dirkey':
