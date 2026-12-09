@@ -109,6 +109,9 @@ export const musicDuck = (sec: number, dim = false): void => void import('./musi
 /** Musik nach Ansicht, Ton und Vorliebe: entscheidet und spielt src/ui/music.ts (lädt nach, die Stücke erst bei Bedarf) */
 export const musicSync = (): void => void import('./music').then((m) => m.sync(), NOOP);
 
+/** App (W24): Lobby-Musik auch in der Spielhalle, also auf der Startseite, solange die App das will */
+export const MUSIC_HALL = { on: false };
+
 /** Laufender Audio-Kontext oder null. Solange er nicht läuft, wird nichts eingeplant, sonst plärrt es später auf einmal. */
 export function audio(): AudioContext | null {
   return AC && AC.state === 'running' ? AC : null;

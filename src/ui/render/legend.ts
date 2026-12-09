@@ -27,7 +27,7 @@ export function legendOn(mobile: boolean): boolean {
   return x == null ? !mobile : x;
 }
 
-function legendItems(game: GameKind, rules: Rules): LegendItem[] {
+export function legendItems(game: GameKind, rules: Rules): LegendItem[] {
   // AFK (2.9) gilt in allen Spielen, aber nur mit Zeitlimit
   const afk: LegendItem[] = rules.turnSecs
     ? [['💤', 'Dreimal Zeit um', 'Dann spielt die KI für dich, bis du „Ich bin wieder da“ tippst.']]

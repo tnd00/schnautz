@@ -1,0 +1,182 @@
+{
+  "e": "data",
+  "what": "rules",
+  "game": "cabo",
+  "data": {
+    "game": "cabo",
+    "atTable": true,
+    "sonder": [
+      {
+        "title": "45 s pro Zug",
+        "text": "Läuft die Zeit ab, zieht die KI einmal für dich."
+      },
+      {
+        "title": "Schnappen",
+        "text": "Gleichen Wert wie oben auf der Ablage jederzeit draufwerfen, daneben kostet eine Strafkarte."
+      },
+      {
+        "title": "Roter König −1",
+        "text": "Aus Cambio, wer richtig ruft, behält das Minus."
+      }
+    ],
+    "glance": {
+      "title": "Werte und Fähigkeiten auf einen Blick",
+      "rows": [
+        {
+          "label": "A",
+          "text": "**Wenig ist gut** Ass 1, 2 bis 10 wie draufsteht, Bube 11, Dame 12."
+        },
+        {
+          "label": "K",
+          "text": "**König 13 oder −1** Schwarz zählt 13, Rot zählt −1 und ist Gold wert."
+        },
+        {
+          "label": "7/8",
+          "text": "**Ansehen** Vom Stapel ziehen, ablegen und eine eigene Karte ansehen."
+        },
+        {
+          "label": "9/10",
+          "text": "**Spionieren** Ablegen und eine Karte von jemand anderem ansehen."
+        },
+        {
+          "label": "J/Q",
+          "text": "**Blindtausch** Ablegen und eine eigene Karte ungesehen gegen eine fremde tauschen."
+        },
+        {
+          "label": "2×",
+          "text": "**Gleiche eintauschen** Gleiche Werte auf einmal eintauschen. Daneben kostet eine Strafkarte."
+        },
+        {
+          "label": "📣",
+          "text": "**Cabo rufen** Statt zu ziehen. Alle anderen sind noch einmal dran. Hast du nicht am wenigsten, gibt es 10 Strafpunkte obendrauf."
+        },
+        {
+          "label": "100",
+          "text": "**Zurück auf 50** Genau 100 Punkte fallen einmal pro Partie auf 50."
+        },
+        {
+          "label": "💥",
+          "text": "**Kamikaze** Zwei Damen und zwei schwarze Könige geben allen anderen 50, dir 0."
+        },
+        {
+          "label": "👀",
+          "text": "**Offen liegen** Karten von der Ablage liegen offen vor dir, alle sehen sie."
+        },
+        {
+          "label": "⚡",
+          "text": "**Schnappen** Gleichen Wert jederzeit auf die Ablage werfen, außer der Reihe per Halten. Daneben kostet eine Strafkarte."
+        },
+        {
+          "label": "💤",
+          "text": "**Dreimal Zeit um** Dann spielt die KI für dich, bis du „Ich bin wieder da“ tippst."
+        }
+      ]
+    },
+    "sections": [
+      {
+        "title": "Worum es geht",
+        "paragraphs": [
+          "Ein Spiel fürs Gedächtnis und für Pokerfaces. Gespielt wird mit 52 Karten, ab 7 Leuten mit zwei Decks.",
+          "Sammle so wenig Punkte wie möglich. Deine Karten liegen verdeckt vor dir und du siehst sie fast nie. Wer sich merkt, was wo liegt, wird die teuren Karten los."
+        ]
+      },
+      {
+        "title": "Kartenwerte",
+        "paragraphs": [
+          "Das Ass zählt 1, die 2 bis 10 zählen, was draufsteht. Der Bube zählt 11, die Dame 12, der schwarze König 13.",
+          "Der rote König zählt an diesem Tisch −1 und ist die beste Karte im Spiel. Wer einen hat, sollte ihn nicht hergeben."
+        ]
+      },
+      {
+        "title": "Aufbau",
+        "jump": "Aufbau",
+        "paragraphs": [
+          "Jeder bekommt 4 verdeckte Karten in einer Reihe, eine Karte liegt offen auf der Ablage. Zu Beginn jeder Runde suchst du dir zwei deiner Karten aus und siehst sie dir an.",
+          "Gezeigt werden sie nur ein paar Sekunden, danach musst du sie dir merken. Mitschreiben gilt nicht."
+        ]
+      },
+      {
+        "title": "Dein Zug",
+        "jump": "Zug",
+        "paragraphs": [
+          "Du ziehst vom Stapel oder nimmst die oberste Karte der Ablage. Die Karte tauschst du gegen eine deiner Karten ein, die alte kommt offen auf die Ablage. Eine Karte von der Ablage musst du eintauschen, sie liegt danach offen vor dir.",
+          "Du darfst auch mehrere Karten mit gleichem Wert auf einmal gegen die gezogene eintauschen. Dann liegen weniger Karten vor dir. Haben sie nicht alle den gleichen Wert, bleiben sie offen liegen, die gezogene geht auf die Ablage und du bekommst eine Strafkarte.",
+          "Eine Karte vom Stapel darfst du auch gleich wieder ablegen. Hat sie eine Fähigkeit, darfst du sie nutzen."
+        ]
+      },
+      {
+        "title": "Fähigkeiten",
+        "jump": "Fähigkeiten",
+        "paragraphs": [
+          "Mit einer 7 oder 8 darfst du 👁️ ansehen. Du schaust dir eine eigene Karte an.",
+          "Mit einer 9 oder 10 darfst du 🔍 spionieren. Du schaust dir eine Karte von jemand anderem an.",
+          "Mit Bube oder Dame gibt es einen 🔀 Blindtausch. Du tauschst eine deiner Karten gegen eine fremde, angesehen wird dabei keine der beiden. Kanntest du deine Karte, weißt du danach, was jetzt drüben liegt. Eine offene Karte bleibt dabei offen.",
+          "Das geht nur mit Karten, die du vom Stapel ziehst und gleich ablegst. Du darfst die Fähigkeit auch verfallen lassen."
+        ]
+      },
+      {
+        "title": "Cabo rufen",
+        "paragraphs": [
+          "Glaubst du, dass du am wenigsten hast, rufst du statt zu ziehen Cabo. Alle anderen sind dann noch genau einmal dran, danach wird aufgedeckt.",
+          "Ist der Stapel leer, endet die Runde auch ohne Cabo."
+        ]
+      },
+      {
+        "title": "Wertung",
+        "jump": "Wertung",
+        "paragraphs": [
+          "Am Ende zählt die Summe deiner Karten. Wer Cabo ruft und am wenigsten hat, bekommt 0 Punkte, eine Summe unter 0 bleibt stehen. Gleichstand reicht dafür. Hat jemand weniger, gibt es die eigene Summe und 10 Strafpunkte obendrauf. Großes Maul, große Strafe.",
+          "Liegen bei jemandem genau zwei Damen und zwei schwarze Könige und sonst nichts, ist das Kamikaze. Alle anderen bekommen 50 Punkte, die Person selbst 0. Das schlägt jeden Cabo-Ruf.",
+          "Wer genau auf 100 Punkte kommt, fällt auf 50 zurück. Das klappt einmal pro Partie."
+        ]
+      },
+      {
+        "title": "Nächste Runde",
+        "paragraphs": [
+          "Sind alle bereit oder sind 10 Sekunden um, geht es von selbst weiter. In der ersten Runde entscheidet der Zufall, wer anfängt. Danach fängt an, wer in der letzten Runde die wenigsten Punkte bekommen hat."
+        ]
+      },
+      {
+        "title": "Ende",
+        "paragraphs": [
+          "Kommt jemand über 100 Punkte, ist die Partie vorbei. Wer dann die wenigsten Punkte hat, gewinnt und wird Cabo-König. Die Krone bleibt, bis jemand anderes eine Partie Cabo gewinnt.",
+          "Bei Gleichstand entscheidet die letzte Runde. Ist auch die gleich, gibt es keinen Sieger und die Krone bleibt, wo sie ist. Die Zielpunkte (50 oder 100) stellt der Gastgeber in der Lobby ein."
+        ]
+      },
+      {
+        "title": "Schnappen",
+        "paragraphs": [
+          "Liegt oben auf der Ablage eine Karte und du hast eine mit dem gleichen Wert, darfst du sie während der Runde jederzeit draufwerfen, auch wenn du nicht dran bist. Dann liegt eine Karte weniger vor dir.",
+          "Bist du nicht dran, hältst du deine Karte kurz gedrückt, bis der Ring voll ist. Ein kurzer Tipp schnappt nie, so landet nichts aus Versehen auf der Ablage. Am Zug und mit der Tastatur geht es über den Knopf ⚡ Schnappen.",
+          "Hat jemand die Karte gerade erst überdeckt, zählt dein Schnapp noch eine Sekunde lang. Deine Karte kommt dann direkt auf die gesehene.",
+          "Liegst du daneben, bleibt deine Karte offen liegen und du bekommst eine Strafkarte. Also erst denken, dann schnappen."
+        ]
+      },
+      {
+        "title": "Hausregeln aus Cambio",
+        "jump": "Cambio",
+        "paragraphs": [
+          "Der rote König zählt −1 statt 0. Wer richtig Cabo ruft und unter 0 liegt, behält die Minuspunkte."
+        ]
+      },
+      {
+        "title": "Die KI",
+        "paragraphs": [
+          "Die KI schummelt nicht und vergisst auch mal was. Je länger sie eine Karte nicht gesehen hat, desto eher ist die Karte vergessen. Manchmal merkt sie sich sogar einen falschen Wert. Genau wie ihr nach dem dritten Bier. Beim Schnappen braucht sie einen Moment und übersieht auch mal eine Karte."
+        ]
+      },
+      {
+        "title": "Revanche",
+        "paragraphs": [
+          "Wer am Ende die meisten Punkte hat, kann im Ergebnisfenster Revanche gegen den Cabo-König fordern. Das zählt als bereit, der König muss annehmen. In der nächsten Partie gewinnt das Duell, wer weniger Punkte holt."
+        ]
+      },
+      {
+        "title": "Zeitlimit",
+        "paragraphs": [
+          "Jeder Zug hat 45 Sekunden, das Ansehen zu Beginn jeder Runde 90. Legst du eine Karte mit Fähigkeit ab, bekommst du 10 Sekunden dazu. Läuft die Zeit ab, spielt die KI einmal für dich, danach spielst du ganz normal weiter. Läuft sie dreimal hintereinander ab, spielt die KI so lange für dich, bis du „Ich bin wieder da“ tippst. Solange Karten fliegen, steht die Uhr."
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,179 @@
+/*
+ * Einstellungen eines Spiels als Daten für die Swift-App (W25, src/ui/render/gamesettings-doc.ts): dieselben Zeilen
+ * wie im Bogen „Spiel und Regeln“, Punkt-Pfade in `rules`, Zurücksetzen nur mit abweichenden Standardwerten, gesperrt
+ * während der Partie. Das Beispiel tests/fixtures/bridge/data-gamesettings-*.json entsteht aus demselben Aufbau.
+ */
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { act } from '../../src/game/actions';
+import { DEFAULT_RULES } from '../../src/game/constants';
+import { GAMES } from '../../src/game/games';
+import { addPlayer, newState } from '../../src/game/state';
+import type { GameKind, Rules, State } from '../../src/game/types';
+import { viewFor } from '../../src/game/view';
+import { gameSettingsDoc } from '../../src/ui/render/gamesettings-doc';
+import { bodyHTML } from '../../src/ui/render/gamesettings-sheet';
+import { rngF } from './helpers';
+
+/** Tisch zu dritt: Mia (Gastgeber), Ben (Gast) und eine KI, Spiel `g`, Regeln `rules` aus der Lobby */
+function table(g: GameKind, rules: Record<string, unknown> = {}): State {
+  const rng = rngF(7);
+  const st = newState('h', 'Mia');
+  addPlayer(st, 'a', 'Ben');
+  addPlayer(st, 'b', 'Kalle');
+  st.players[2]!.bot = true;
+  expect(act(st, 'h', { type: 'game', game: g }, rng)).toBeNull();
+  if (Object.keys(rules).length)
+    expect(act(st, 'h', { type: 'rules', rules: rules as Partial<Rules> }, rng)).toBeNull();
+  return st;
+}
+
+/** Punkt-Pfade wieder aufklappen, wie es die Brücke für die App tut */
+function unfold(flat: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, Record<string, unknown> | unknown> = {};
+  for (const [k, val] of Object.entries(flat)) {
+    const [a, b] = k.split('.');
+    if (b) out[a!] = { ...(out[a!] as object), [b]: val };
+    else out[k] = val;
+  }
+  return out;
+}
+
+const at = (r: unknown, key: string): unknown =>
+  key.split('.').reduce<unknown>((o, k) => (o as Record<string, unknown>)[k], r);
+
+/** Titel und Untertitel aus dem Bogen im Web, in seiner Reihenfolge */
+function sheetRows(r: Rules, g: GameKind): { titles: string[]; texts: string[] } {
+  const html = bodyHTML(r, g, true, false);
+  return {
+    titles: [...html.matchAll(/class="rt">([^<]*)/g)].map((m) => m[1]!),
+    texts: [...html.matchAll(/<small[^>]*>([^<]*)<\/small>/g)].map((m) => m[1]!),
+  };
+}
+
+const KEYS: Record<GameKind, string[]> = {
+  schnautz: ['lives', 'feuer', 'dealerChoice', 'knockFirst', 'knockDouble', 'turnSecs'],
+  shithead: ['sh.two', 'sh.ten', 'sh.seven', 'sh.three', 'sh.eight', 'sh.four', 'sh.cut', 'sh.deck5', 'turnSecs'],
+  durak: ['dk.transfer', 'turnSecs'],
+  cabo: ['cb.target', 'cb.open', 'cb.snap', 'cb.kami', 'cb.minus', 'cb.king', 'cb.steal', 'cb.guard', 'turnSecs'],
+  pasch: ['pa.more', 'pa.force', 'pa.hundred', 'pa.call', 'pa.order', 'pa.short', 'pa.drop', 'turnSecs'],
+};
+
+describe('gameSettingsDoc', () => {
+  describe.each(GAMES)('%s', (g) => {
+    it('Gastgeber: dieselben Zeilen wie der Bogen, Punkt-Pfade, änderbar, nichts zurückzusetzen', () => {
+      const st = table(g);
+      const doc = gameSettingsDoc(viewFor(st, 'h'));
+      expect(doc).toMatchObject({ game: g, editable: true, host: 'Mia', reset: {} });
+      expect(doc.items.map((i) => i.key)).toEqual(KEYS[g]);
+      const { titles, texts } = sheetRows(st.rules, g);
+      expect(doc.items.map((i) => i.title)).toEqual(titles);
+      expect(doc.items.map((i) => i.text)).toEqual(texts);
+      for (const it of doc.items) {
+        expect(it.locked, it.key).toBeUndefined();
+        // Jeder Schlüssel zeigt auf einen Wert in `rules` mit derselben Art
+        expect(it.value, it.key).toBe(at(st.rules, it.key));
+        expect(typeof at(DEFAULT_RULES, it.key), it.key).toBe(typeof it.value);
+        if (it.kind === 'choice') expect(it.options?.map((o) => o.value)).toContain(it.value);
+      }
+    });
+
+    it('Gast: dieselben Zeilen, nicht änderbar, ohne Sperrgrund in der Lobby', () => {
+      const st = table(g);
+      const host = gameSettingsDoc(viewFor(st, 'h'));
+      const guest = gameSettingsDoc(viewFor(st, 'a'));
+      expect(guest).toEqual({ ...host, editable: false });
+    });
+
+    it('läuft die Partie, ist alles gesperrt, mit Grund', () => {
+      const st = table(g);
+      expect(act(st, 'h', { type: 'start' }, rngF(3))).toBeNull();
+      for (const me of ['h', 'a']) {
+        const doc = gameSettingsDoc(viewFor(st, me));
+        expect(doc.items.length).toBe(KEYS[g].length);
+        for (const it of doc.items) expect(it.locked, `${me} ${it.key}`).toBe('Das geht nur in der Lobby.');
+      }
+    });
+  });
+
+  it('Zurücksetzen nennt nur abweichende Standardwerte und bringt per act alles zurück', () => {
+    const st = table('cabo', { turnSecs: 0, cb: { target: 50, snap: !DEFAULT_RULES.cb.snap } });
+    const doc = gameSettingsDoc(viewFor(st, 'h'));
+    expect(doc.reset).toEqual({ turnSecs: DEFAULT_RULES.turnSecs, 'cb.target': 100, 'cb.snap': DEFAULT_RULES.cb.snap });
+    expect(doc.items.find((i) => i.key === 'cb.target')).toMatchObject({
+      kind: 'choice',
+      value: 50,
+      options: [
+        { value: 50, label: '50' },
+        { value: 100, label: '100' },
+      ],
+    });
+    expect(act(st, 'h', { type: 'rules', rules: unfold(doc.reset) as Partial<Rules> }, rngF(1))).toBeNull();
+    expect(gameSettingsDoc(viewFor(st, 'h')).reset).toEqual({});
+    expect(st.rules.cb).toEqual(DEFAULT_RULES.cb);
+  });
+
+  it('Schnautz: Leben als Zahlenschritte, Zeit als Auswahl mit Wörtern wie im Bogen', () => {
+    const st = table('schnautz', { lives: 5, feuer: !DEFAULT_RULES.feuer });
+    const doc = gameSettingsDoc(viewFor(st, 'h'));
+    expect(doc.items[0]).toEqual({
+      key: 'lives',
+      title: 'Leben pro Person',
+      text: 'Wer das letzte verliert, schwimmt und darf weiterspielen',
+      kind: 'stepper',
+      value: 5,
+      min: 1,
+      max: 6,
+      step: 1,
+    });
+    expect(doc.reset).toEqual({ lives: DEFAULT_RULES.lives, feuer: DEFAULT_RULES.feuer });
+    const time = doc.items.at(-1)!;
+    expect(time.options?.[0]).toEqual({ value: 0, label: 'aus' });
+    expect(time.options).toContainEqual({ value: 20, label: '20 s' });
+  });
+
+  it('Pasch: verdeckte Schalter fehlen wie im Bogen, Zurücksetzen nimmt sie trotzdem mit', () => {
+    const st = table('pasch', { pa: { hundred: true, short: true } });
+    const doc = gameSettingsDoc(viewFor(st, 'h'));
+    expect(doc.items.map((i) => i.key)).toEqual(['pa.call', 'pa.order', 'pa.short', 'pa.drop', 'turnSecs']);
+    expect(doc.items.map((i) => i.title)).toEqual(sheetRows(st.rules, 'pasch').titles);
+    expect(doc.reset).toEqual({ 'pa.hundred': DEFAULT_RULES.pa.hundred, 'pa.short': DEFAULT_RULES.pa.short });
+  });
+
+  it('die Beispiele der Brücke entstehen aus demselben Aufbau', () => {
+    const load = (f: string) =>
+      JSON.parse(readFileSync(new URL(`../fixtures/bridge/${f}`, import.meta.url), 'utf8')) as Record<string, unknown>;
+    const st = table('cabo', { turnSecs: 30, cb: { target: 50, snap: false } });
+    expect(load('data-gamesettings-host.json')).toEqual({
+      e: 'data',
+      what: 'gamesettings',
+      game: 'cabo',
+      data: gameSettingsDoc(viewFor(st, 'h')),
+    });
+    expect(act(st, 'h', { type: 'start' }, rngF(3))).toBeNull();
+    expect(load('data-gamesettings-guest.json')).toEqual({
+      e: 'data',
+      what: 'gamesettings',
+      game: 'cabo',
+      data: gameSettingsDoc(viewFor(st, 'a')),
+    });
+  });
+});
+
+describe('nachgeladen', () => {
+  it('nur der Bogen im Web importiert die Daten statisch, die Brücke lädt sie per import()', () => {
+    const SRC = join(import.meta.dirname, '../../src');
+    const files = (d: string): string[] =>
+      readdirSync(d, { withFileTypes: true }).flatMap((e) =>
+        e.isDirectory() ? files(join(d, e.name)) : /\.ts$/.test(e.name) ? [join(d, e.name)] : [],
+      );
+    const hits: string[] = [];
+    for (const f of files(SRC)) {
+      const text = readFileSync(f, 'utf8');
+      for (const m of text.matchAll(/^import\s+(?!type\b)[^;]*?from\s+'([^']+)'/gms))
+        if (/(gamesettings|board)-doc$/.test(m[1]!)) hits.push(`${f.slice(SRC.length + 1)} ${m[1]}`);
+    }
+    expect(hits).toEqual(['ui/render/board.ts ./board-doc', 'ui/render/gamesettings-sheet.ts ./gamesettings-doc']);
+  });
+});

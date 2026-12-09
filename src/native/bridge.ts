@@ -5,6 +5,9 @@
  * danach über dieselben Aktionen wie die Lobby, nie am Kern vorbei. Lädt nur in der App nach (src/main.ts). Vertrag:
  * Abschnitt „Schnittstelle Stufe 2“ im Plan des Swift-Projekts, für die native Lobby (Stufe 3, lobby, leave, open)
  * „Schnittstelle“ in docs/plans/2026-12-09-lobby.md dort, JSON-Beispiele in tests/fixtures/bridge.
+ * 2.17 (W22 bis W25): alle Einstellungen in prefs, Dev-Menü als Web-Bogen (sheet), Lobby-Musik in der Spielhalle
+ * (hallMusic), Inhalte für native Bögen (get: rules, gamesettings, board, changelog). Die Daten kommen aus denselben
+ * Quellen wie die Bögen im Web (src/ui/render/*-doc.ts), sie laden wie dort nach.
  */
 import { APP_VERSION } from '../content/version';
 import { ctxOfState, rejectText } from '../content/texts';
@@ -27,17 +30,46 @@ import { offeredGames } from '../ui/app-games';
 import { $ } from '../ui/dom';
 import { gameMissing, loadGame } from '../ui/game-ui';
 import { leaveAsk, leaveTable, startHost, startJoin, toggleSb, toggleSound } from '../ui/events';
-import { designOf, setLook, type Design } from '../ui/look';
+import { designOf, setDeck, setLook, type Design } from '../ui/look';
 import { nextSecs } from '../ui/nextround';
 import { loadGuard, openCmd } from '../ui/open';
-import { prefs, setPref } from '../ui/prefs';
+import { applyCalm, prefs, setPref, type Prefs } from '../ui/prefs';
 import { screenNow, type Screen } from '../ui/screens';
 import { lastGame } from '../ui/start';
 import { LS, SS } from '../ui/storage';
+import { MUSIC_HALL, musicSync, renderSoundBtn, setSbVolume, unlockAudio } from '../ui/sound';
 
 type Grund = 'name' | 'verhalten' | 'spam';
 type HostCmd = { t: 'host'; name: string; game?: GameKind; open?: boolean; bots?: boolean; autostart?: number };
-type PrefsCmd = { t: 'prefs'; look?: Design; sound?: boolean; haptic?: boolean; soundboard?: boolean };
+/** Ton bei deinem Zug wie im Web-Teil */
+type TurnTone = Prefs['turnTone'];
+type Calm = Prefs['calm'];
+type Deck = Prefs['deck'];
+/** Alle Schalter der Bögen Ton, Bedienung und Design (W22), Lautstärken 0 bis 100 */
+export interface BridgePrefs {
+  look: Design;
+  sound: boolean;
+  haptic: boolean;
+  soundboard: boolean;
+  auto: boolean;
+  deck: Deck;
+  volume: number;
+  turnTone: TurnTone;
+  music: boolean;
+  musicVol: number;
+  musicTable: boolean;
+  tableVol: number;
+  calm: Calm;
+  drag: boolean;
+  dragSame: boolean;
+  hitZones: boolean;
+  zoom: boolean;
+  shake: boolean;
+  dev: boolean;
+}
+type PrefsCmd = { t: 'prefs' } & Partial<BridgePrefs>;
+type GetWhat = 'rules' | 'gamesettings' | 'board' | 'changelog';
+type GetCmd = { t: 'get'; what: GetWhat; game?: GameKind };
 
 export type BridgeCommand =
   | HostCmd
@@ -50,7 +82,10 @@ export type BridgeCommand =
   | PrefsCmd
   | { t: 'lang'; lang: string }
   | { t: 'leave' }
-  | { t: 'open'; on: boolean };
+  | { t: 'open'; on: boolean }
+  | { t: 'sheet'; name: string }
+  | { t: 'hallMusic'; on: boolean }
+  | GetCmd;
 
 export interface BridgeGame {
   id: string;
@@ -100,20 +135,23 @@ export interface BridgeState {
   device: string;
   blocked: string[];
   lastGame: string;
-  prefs: { look: Design; sound: boolean; haptic: boolean; soundboard: boolean };
+  prefs: BridgePrefs;
   /** Angebotene Spiele mit Steckbrief und Leute von bis */
   games: BridgeGame[];
   /** Nur in der Lobby (native Lobby, Stufe 3), sonst fehlt das Feld */
   lobby?: BridgeLobby;
 }
 
-type Op = 'host' | 'join' | 'report' | 'act' | 'leave' | 'open';
+type Op = 'host' | 'join' | 'report' | 'act' | 'leave' | 'open' | 'sheet' | 'get';
 type Msg =
   | { e: 'ready' | 'state'; state: BridgeState }
   | { e: 'busy'; op: Op }
   | { e: 'error'; op: Op; code: string; text: string }
   | { e: 'ask'; op: Op; text: string; yes: string; no: string }
-  | { e: 'halle' };
+  | { e: 'halle' }
+  | { e: 'sheet'; name: string; open: true }
+  | { e: 'sheet'; open: false }
+  | { e: 'data'; what: GetWhat; game?: GameKind; data: unknown };
 
 /** Den Takt als Netz für Änderungen ohne Haken (etwa eine Ansicht, die ein Shithead-Ablauf zurückhält) */
 const TICK_MS = 250;
@@ -160,6 +198,33 @@ function lobbyOf(v: View, me: string, host: boolean): BridgeLobby {
 
 let device = '';
 
+const pct = (x: number): number => Math.round(x * 100);
+
+/** Alle Einstellungen für Swift (W22), Lautstärken als Prozent */
+function prefsOf(p: Prefs): BridgePrefs {
+  return {
+    look: designOf(p),
+    sound: !App.muted,
+    haptic: p.haptic,
+    soundboard: !App.sbOff,
+    auto: p.auto,
+    deck: p.deck,
+    volume: pct(p.volume),
+    turnTone: p.turnTone,
+    music: p.music,
+    musicVol: pct(p.musicVol),
+    musicTable: p.musicTable,
+    tableVol: pct(p.tableVol),
+    calm: p.calm,
+    drag: p.drag,
+    dragSame: p.dragSame,
+    hitZones: p.hitZones,
+    zoom: p.zoom,
+    shake: p.shake,
+    dev: !!LS.get('dev', false),
+  };
+}
+
 export function bridgeState(): BridgeState {
   const f = frameState();
   const p = prefs();
@@ -178,7 +243,7 @@ export function bridgeState(): BridgeState {
     device,
     blocked: blockedList(),
     lastGame: lastGame(),
-    prefs: { look: designOf(p), sound: !App.muted, haptic: p.haptic, soundboard: !App.sbOff },
+    prefs: prefsOf(p),
     games: offeredGames().map(gameInfo),
     ...(screenNow === 'lobby' && f.view ? { lobby: lobbyOf(f.view, f.me, f.role === 'host') } : {}),
   };
@@ -186,6 +251,37 @@ export function bridgeState(): BridgeState {
 
 /** Was Swift als Änderung sieht: alles außer Name und Version, die Lobby samt Countdown also auch */
 export const bridgeSig = (s: BridgeState): string => JSON.stringify({ ...s, name: '', version: '' });
+
+const DECKS: readonly string[] = ['vinyl', 'vinyl-dark', 'classic'];
+const BOOL_PREFS = [
+  'sound',
+  'haptic',
+  'soundboard',
+  'auto',
+  'music',
+  'musicTable',
+  'drag',
+  'dragSame',
+  'hitZones',
+  'zoom',
+  'shake',
+  'dev',
+] as const;
+
+/** Einstellungen aus Swift, jedes Feld einzeln geprüft (W22). Falsche Werte fallen weg, der Rest gilt */
+function prefsFields(o: Record<string, unknown>): Partial<BridgePrefs> {
+  const out: Partial<BridgePrefs> = {};
+  for (const k of BOOL_PREFS) if (typeof o[k] === 'boolean') out[k] = o[k];
+  if (['sticker', 'dark', 'legacy'].includes(o.look as string)) out.look = o.look as Design;
+  if (DECKS.includes(o.deck as string)) out.deck = o.deck as Deck;
+  if (['always', 'away', 'off'].includes(o.turnTone as string)) out.turnTone = o.turnTone as TurnTone;
+  if (['auto', 'on', 'off'].includes(o.calm as string)) out.calm = o.calm as Calm;
+  for (const k of ['volume', 'musicVol', 'tableVol'] as const) {
+    const n = o[k];
+    if (typeof n === 'number' && Number.isFinite(n) && n >= 0 && n <= 100) out[k] = Math.round(n);
+  }
+  return out;
+}
 
 /** Befehl aus Swift prüfen, ungeprüft wie alles von außen. Ungültige Wahlfelder fallen weg, sonst null. */
 export function asCommand(x: unknown): BridgeCommand | null {
@@ -233,14 +329,15 @@ export function asCommand(x: unknown): BridgeCommand | null {
     case 'unblock':
       return dh ? { t: o.t, dh } : null;
     case 'prefs':
-      if (o.look !== undefined && !['sticker', 'dark', 'legacy'].includes(o.look as string)) return null;
-      return {
-        t: 'prefs',
-        ...(o.look ? { look: o.look as Design } : {}),
-        ...bool('sound'),
-        ...bool('haptic'),
-        ...bool('soundboard'),
-      };
+      return { t: 'prefs', ...prefsFields(o) };
+    case 'sheet':
+      return str('name') ? { t: 'sheet', name: o.name as string } : null;
+    case 'hallMusic':
+      return typeof o.on === 'boolean' ? { t: 'hallMusic', on: o.on } : null;
+    case 'get':
+      return ['rules', 'gamesettings', 'board', 'changelog'].includes(o.what as string)
+        ? { t: 'get', what: o.what as GetWhat, ...(isGame(o.game) ? { game: o.game } : {}) }
+        : null;
     case 'lang':
       return typeof o.lang === 'string' && /^[a-z]{2,3}(-[A-Za-z]{2,4})?$/.test(o.lang)
         ? { t: 'lang', lang: o.lang }
@@ -355,11 +452,122 @@ function host(c: HostCmd): void {
   void loadGuard().then((ok) => (ok ? startHost() : fail('host', 'net.unavailable', AGAIN)));
 }
 
+/** Wendet jede Einstellung auf demselben Weg an wie die Schalter in den Bögen Ton, Bedienung und Design */
 function setPrefs(c: PrefsCmd): void {
-  if (c.look && c.look !== designOf(prefs())) void setLook(c.look).then(poke);
+  const p = prefs();
+  if (c.auto === true && !p.auto) void setLook('auto').then(poke);
+  else if (c.look && (c.look !== designOf(p) || c.auto === false)) void setLook(c.look).then(poke);
+  else if (c.auto === false && p.auto) void setLook(designOf(p)).then(poke);
+  if (c.deck && c.deck !== p.deck) setDeck(c.deck);
   if (c.sound === App.muted) toggleSound();
   if (c.soundboard === App.sbOff) toggleSb();
-  if (c.haptic !== undefined) setPref('haptic', c.haptic);
+  for (const k of ['haptic', 'drag', 'dragSame', 'hitZones', 'zoom', 'shake'] as const)
+    if (c[k] !== undefined) setPref(k, c[k]);
+  if (c.turnTone) setPref('turnTone', c.turnTone);
+  if (c.calm) {
+    setPref('calm', c.calm);
+    applyCalm();
+  }
+  let vol = false;
+  for (const k of ['volume', 'musicVol', 'tableVol'] as const)
+    if (c[k] !== undefined) {
+      setPref(k, c[k] / 100);
+      vol = true;
+    }
+  // setSbVolume führt auch die Musik nach (wie der Regler im Bogen Ton)
+  if (vol) setSbVolume();
+  if (c.music !== undefined || c.musicTable !== undefined) {
+    if (c.music !== undefined) setPref('music', c.music);
+    if (c.musicTable !== undefined) setPref('musicTable', c.musicTable);
+    musicSync();
+    renderSoundBtn();
+  }
+  if (c.dev !== undefined) LS.set('dev', c.dev);
+}
+
+/** Bogen aus der App (W23): Nur das Dev-Menü, und nur freigeschaltet. Solange er offen ist, verdeckt der Grund die Seiten */
+let sheetOpen = false;
+const SHEET_CSS = 'body.appsheet .screen{visibility:hidden!important}';
+
+function sheetClosed(): void {
+  if (!sheetOpen) return;
+  sheetOpen = false;
+  document.body.classList.remove('appsheet');
+  post({ e: 'sheet', open: false });
+}
+
+function openSheet(name: string): void {
+  if (name !== 'dev') return fail('sheet', 'sheet.unknown', 'Diesen Bogen gibt es nicht.');
+  if (!LS.get('dev', false)) return fail('sheet', 'sheet.locked', 'Das Dev-Menü ist nicht freigeschaltet.');
+  if (!document.getElementById('appsheet-css')) {
+    const st = document.createElement('style');
+    st.id = 'appsheet-css';
+    st.textContent = SHEET_CSS;
+    document.head.append(st);
+  }
+  void import('../dev/menu').then(
+    (m) => {
+      document.body.classList.add('appsheet');
+      m.openDev();
+      sheetOpen = true;
+      post({ e: 'sheet', name: 'dev', open: true });
+      // Zu auf jedem Weg (Kreuz, Escape, daneben, neuer Bogen): sobald das Dev-Menü aus #modal verschwindet
+      const box = document.getElementById('modal');
+      if (!box) return;
+      const mo = new MutationObserver(() => {
+        if (box.querySelector('.devm')) return;
+        mo.disconnect();
+        sheetClosed();
+      });
+      mo.observe(box, { childList: true, subtree: true });
+    },
+    () => fail('sheet', 'net.unavailable', AGAIN),
+  );
+}
+
+/** Lobby-Musik auf der Startseite der App (W24). Ohne Tipp nur, wenn das WebView Wiedergabe ohne Geste erlaubt */
+function hallMusic(on: boolean): void {
+  MUSIC_HALL.on = on;
+  if (on) unlockAudio();
+  musicSync();
+}
+
+/** Punkt-Pfade aus den nativen Einstellungen (gamesettings, key wie `pa.call`) wieder in Unterobjekte aufklappen */
+export function nestRules(r: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(r)) {
+    const [a, b] = k.split('.', 2);
+    if (!b) out[a] = v;
+    else if (a && !['__proto__', 'constructor', 'prototype'].includes(a) && b !== '__proto__')
+      out[a] = { ...(out[a] && typeof out[a] === 'object' ? (out[a] as object) : {}), [b]: v };
+  }
+  return out;
+}
+
+/** Inhalte für native Bögen (W25), aus denselben Quellen wie die Bögen im Web. Am Tisch mit dessen Regeln */
+function get(c: GetCmd): void {
+  const v = App.view;
+  const done = (data: unknown, game?: GameKind): void =>
+    post({ e: 'data', what: c.what, ...(game ? { game } : {}), data });
+  const broken = (): void => fail('get', 'net.unavailable', AGAIN);
+  switch (c.what) {
+    case 'changelog':
+      return void import('../content/changelog').then((m) => done(m.CHANGELOG), broken);
+    case 'rules': {
+      const game = c.game ?? v?.game;
+      if (!game) return fail('get', 'get.noGame', 'Für welches Spiel?');
+      return void import('../ui/render/rules-doc').then(
+        (m) => done(m.rulesDoc(game, v?.game === game ? v : null), game),
+        broken,
+      );
+    }
+    case 'gamesettings':
+      if (!v) return fail('get', 'get.noTable', 'Das geht nur am Tisch.');
+      return void import('../ui/render/gamesettings-doc').then((m) => done(m.gameSettingsDoc(v), v.game), broken);
+    case 'board':
+      if (!v) return fail('get', 'get.noTable', 'Das geht nur am Tisch.');
+      return void import('../ui/render/board-doc').then((m) => done(m.boardDoc(v), v.game), broken);
+  }
 }
 
 export const frame = {
@@ -368,10 +576,15 @@ export const frame = {
     if (!c) return;
     switch (c.t) {
       case 'act': {
+        // Einstellungen aus dem nativen Bogen tragen Punkt-Pfade (W25), act() kennt Unterobjekte
+        const a: Action =
+          c.a.type === 'rules' && c.a.rules && typeof c.a.rules === 'object'
+            ? ({ ...c.a, rules: nestRules(c.a.rules as Record<string, unknown>) } as Action)
+            : c.a;
         const go = () => {
-          mine('act', c.a.type);
+          mine('act', a.type);
           // Wie ein Tipp am Tisch: der Gastgeber rechnet selbst, ein Gast schickt den Zug zum Gastgeber
-          send(c);
+          send({ t: 'act', a });
         };
         // Pasch lädt nach: erst das Stück holen wie der Tipp in der Lobby (case 'game' in src/ui/events.ts)
         const g = c.a.type === 'game' ? c.a.game : null;
@@ -428,6 +641,12 @@ export const frame = {
         // Wie der Knopf „Offener Tisch“ in der Lobby: Wächter anmelden, dann rules, Ablehnungen kommen als error
         mine('open', 'rules');
         return openCmd('toggle');
+      case 'sheet':
+        return openSheet(c.name);
+      case 'hallMusic':
+        return hallMusic(c.on);
+      case 'get':
+        return get(c);
     }
   },
   state: bridgeState,

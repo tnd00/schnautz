@@ -19,7 +19,22 @@
       "look": "sticker",
       "sound": true,
       "haptic": true,
-      "soundboard": true
+      "soundboard": true,
+      "auto": true,
+      "deck": "vinyl",
+      "volume": 100,
+      "turnTone": "away",
+      "music": true,
+      "musicVol": 50,
+      "musicTable": true,
+      "tableVol": 60,
+      "calm": "auto",
+      "drag": true,
+      "dragSame": true,
+      "hitZones": false,
+      "zoom": false,
+      "shake": true,
+      "dev": false
     },
     "games": [
       {

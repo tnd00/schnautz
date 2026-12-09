@@ -18,7 +18,9 @@ import { ZER } from './ceremony';
 import { $ } from './dom';
 import { prefs } from './prefs';
 import { nextSwitch, where as at } from './playlist';
-import { audio, master, sfx, sfxCount, unlockAudio } from './sound';
+import { audio, master, MUSIC_HALL, sfx, sfxCount, unlockAudio } from './sound';
+import { isApp } from './native';
+import { screenNow } from './screens';
 
 export type Track = 'lobby' | 'table';
 type Piece = 'lobbyA' | 'lobbyC' | GameKind;
@@ -199,6 +201,9 @@ const level = (t: Track): number =>
  * Lobby-Musik erst ab Lobby (Tisch eröffnet oder beigetreten), am Tisch die leise, auf der Startseite keine. Dazu Ton
  * an, das jeweilige Stück an und Tab sichtbar. Ausgang ist der Hauptregler, also gilt die Lautstärke mit.
  */
+/** In der App spielt die Lobby-Musik auch in der Spielhalle (Startseite), wenn Swift es will (W24) */
+const hall = (): boolean => MUSIC_HALL.on && isApp() && screenNow === 'start';
+
 export function sync(): void {
   const ac = audio();
   const p = prefs();
@@ -208,7 +213,7 @@ export function sync(): void {
       ? p.musicTable
         ? 'table'
         : ''
-      : $('#scr-lobby').hidden || !p.music
+      : ($('#scr-lobby').hidden && !hall()) || !p.music
         ? ''
         : 'lobby');
   want = ac && !App.muted && !document.hidden ? track : '';

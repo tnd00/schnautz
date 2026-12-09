@@ -1,0 +1,509 @@
+/*
+ * Regeln als Daten (W25): Jeder Regeltext steht nur hier. Das Regelfenster (render/rules.ts) zeichnet daraus sein HTML,
+ * die native App holt dieselben Daten über die Brücke (Typ RulesDoc in SchnautzKit/BridgeData.swift). Nie statisch ins
+ * Einstiegsstück importieren, die Brücke lädt das Modul per import().
+ */
+import {
+  AUTO_NEXT_MS,
+  CB_HAND,
+  CB_KAMI,
+  CB_PENALTY,
+  CB_RESET_AT,
+  CB_RESET_TO,
+  CB_TARGETS,
+  CB_TWO_DECKS,
+  DEFAULT_RULES,
+  DK_FULL_DECK,
+  DK_HAND,
+  DK_MAX_ATTACK,
+  PA_BONUS,
+  PA_BONUS_AT,
+  PA_DICE,
+  PA_EXTRA,
+  PA_EXTRA_BIG,
+  PA_FIELDS,
+  PA_FIXED,
+  PA_ROLLS,
+  PA_SHORT,
+  SH_TWO_DECKS,
+  SH_WIN_MS,
+} from '../../game/constants';
+import type { CbRules, DkRules, GameKind, PaRules, Rules, ShRules, View } from '../../game/types';
+import { CB_SNAP_GRACE_MS } from '../../game/cabo';
+import { CB_POWER_SECS } from '../../game/clock';
+import { LOSER_MARK, unreachable } from '../../game/games';
+import { num } from '../dom';
+import { zuWord } from '../helpers';
+import { legendItems, legendTitle } from './legend';
+import { deviationNotes } from './gamesettings';
+
+/**
+ * Absätze sind Markdown ohne HTML, nur `**fett**` und `*kursiv*`. Der erste Absatz des ersten Abschnitts ist der
+ * Einstieg, das Regelfenster zeigt ihn groß über Sonderregeln und Übersicht.
+ */
+export interface RulesDoc {
+  game: GameKind;
+  /** Regeln kommen vom Tisch (gleiches Spiel), sonst Standardregeln */
+  atTable: boolean;
+  /** Abweichungen vom Standard am Tisch, leer bei Standard */
+  sonder: { title: string; text: string }[];
+  glance?: { title: string; rows: { label: string; text: string }[] };
+  sections: RulesSection[];
+}
+export interface RulesSection {
+  title: string;
+  /** Kurzes Wort für die Sprungleiste, fehlt bei Abschnitten ohne Sprungmarke */
+  jump?: string;
+  paragraphs: string[];
+}
+
+const sec = (title: string, ...paragraphs: string[]): RulesSection => ({ title, paragraphs });
+/** Abschnitt mit Sprungmarke. `jump` ist kurz, die Marken müssen am Handy in eine Zeile passen. */
+const jsec = (jump: string, title: string, ...paragraphs: string[]): RulesSection => ({ title, jump, paragraphs });
+
+/** Regeln für die Brücke: am Tisch die des Tisches, für andere Spiele und ohne Tisch der Standard. */
+export function rulesDoc(game: GameKind, v: View | null): RulesDoc {
+  const at = v?.game === game;
+  return rulesDocOf(game, at && v ? v.rules : DEFAULT_RULES, at);
+}
+
+export function rulesDocOf(g: GameKind, r: Rules, atTable: boolean): RulesDoc {
+  const sections = sectionsOf(g, r).filter((s): s is RulesSection => !!s);
+  if (r.turnSecs) sections.push(sec('Zeitlimit', timeText(g, r.turnSecs)));
+  return {
+    game: g,
+    atTable,
+    sonder: deviationNotes(r, g),
+    glance: { title: `${legendTitle(g)} auf einen Blick`, rows: glanceRows(g, r) },
+    sections,
+  };
+}
+
+/** Zeilen der Übersicht aus den Einträgen der Legende, damit ihre Texte nur in legend.ts stehen */
+function glanceRows(g: GameKind, r: Rules): { label: string; text: string }[] {
+  return legendItems(g, r).map(([label, title, text]) => ({ label, text: `**${title}** ${text}` }));
+}
+
+/**
+ * Zeitlimit je Spiel. Doppelte Zeit gibt es nur in der Shithead-Tauschrunde und beim Ansehen zu Beginn jeder
+ * Cabo-Runde (src/game/clock.ts), Schnautz und Durak haben nichts davon.
+ */
+function timeText(g: GameKind, s: number): string {
+  const ki =
+    'Läuft die Zeit ab, spielt die KI einmal für dich, danach spielst du ganz normal weiter. Läuft sie dreimal hintereinander ab, spielt die KI so lange für dich, bis du „Ich bin wieder da“ tippst.';
+  switch (g) {
+    case 'durak':
+    case 'schnautz':
+      return `Jeder Zug hat ${s} Sekunden. ${ki} Solange Karten fliegen, steht die Uhr.`;
+    case 'pasch':
+      return `Jeder Wurf hat ${s} Sekunden, nach jedem Wurf beginnt die Uhr von vorn. Nach dem dritten Wurf bleiben ${Math.round(s * 1.5)} Sekunden zum Eintragen. ${ki}`;
+    case 'cabo':
+      return `Jeder Zug hat ${s} Sekunden, das Ansehen zu Beginn jeder Runde ${s * 2}. Legst du eine Karte mit Fähigkeit ab, bekommst du ${CB_POWER_SECS} Sekunden dazu. ${ki} Solange Karten fliegen, steht die Uhr.`;
+    case 'shithead':
+      return `Jeder Zug hat ${s} Sekunden, die Tauschrunde ${s * 2}. ${ki} Solange Karten fliegen oder 4er reinkommen, steht die Uhr.`;
+    default:
+      return unreachable(g);
+  }
+}
+
+/** Abschnitte je Spiel, `null` für Abschnitte, die es mit diesen Regeln nicht gibt. */
+type Secs = (RulesSection | null)[];
+
+function sectionsOf(g: GameKind, r: Rules): Secs {
+  switch (g) {
+    case 'shithead':
+      return rulesSh(r.sh || DEFAULT_RULES.sh);
+    case 'durak':
+      return rulesDurak(r.dk ?? DEFAULT_RULES.dk);
+    case 'schnautz':
+      return rulesSchnautz(r);
+    case 'cabo':
+      return rulesCabo(r.cb ?? DEFAULT_RULES.cb);
+    case 'pasch':
+      return rulesPasch(r.pa ?? DEFAULT_RULES.pa);
+    default:
+      return unreachable(g);
+  }
+}
+
+function rulesSh(R: ShRules): Secs {
+  const sp: string[] = [];
+  if (R.two) sp.push('Die 2 geht immer. Danach ist wieder alles erlaubt.');
+  if (R.three) sp.push('Die 3 ist durchsichtig. Sie geht immer und für den Nächsten zählt die Karte darunter.');
+  if (R.seven) sp.push('Nach einer 7 muss der Nächste 7 oder niedriger legen.');
+  if (R.eight) sp.push('Jede 8 lässt eine andere Person aussetzen, du selbst setzt nie aus.');
+  if (R.ten) sp.push('Die 10 geht immer und verbrennt den Stapel. Wer sie legt, ist gleich nochmal dran.');
+  sp.push(
+    'Vier gleiche Karten hintereinander sind eine Bombe und verbrennen den Stapel ebenfalls. Wer die vierte legt, ist gleich nochmal dran.',
+  );
+  const two = R.deck5 ? SH_TWO_DECKS - 1 : SH_TWO_DECKS;
+  return [
+    sec(
+      'Worum es geht',
+      `Auch bekannt als Palace oder Karma. Gespielt wird mit 52 Karten, ab ${two} Leuten mit zwei Decks. Das Ass ist am höchsten.`,
+      'Werde alle deine Karten los. Wer am Ende als Letzter noch Karten hat, ist der Shithead.',
+    ),
+    jsec(
+      'Aufbau',
+      'Aufbau',
+      'Jeder bekommt drei verdeckte Karten, darauf drei offene und dazu drei auf die Hand. Vor dem Start darfst du Handkarten mit deinen offenen Tischkarten tauschen.',
+    ),
+    jsec(
+      'Ablauf',
+      'Ablauf',
+      'Wer die niedrigste Handkarte hat, fängt an. Sonderkarten zählen dabei nicht. Du legst eine oder mehrere Karten mit gleichem Wert auf den Stapel. Sie müssen gleich hoch oder höher sein als die oberste Karte. Danach ziehst du wieder auf drei Handkarten nach, solange der Nachziehstapel reicht.',
+      'Kannst oder willst du nicht legen, nimmst du den ganzen Stapel auf.',
+    ),
+    sec(
+      'Tischkarten',
+      'Sind Nachziehstapel und Hand leer, spielst du deine offenen Tischkarten. Danach kommen die verdeckten, blind und eine nach der anderen. Passt die aufgedeckte Karte nicht, nimmst du den Stapel samt dieser Karte auf.',
+    ),
+    jsec('Sonderkarten', 'Sonderkarten', ...sp),
+    R.four
+      ? jsec(
+          '4er',
+          '4er reinwerfen',
+          'Immer wenn ein neuer Stapel beginnt, also am Anfang, nach einer 10, nach einer Bombe und nach dem Aufnehmen, dürfen alle ihre 4er per Knopf reinwerfen, auch die Person am Zug. An der Reihenfolge ändert das nichts.',
+          'Wer dran ist, wartet höchstens ' +
+            Math.round(SH_WIN_MS / 1000) +
+            ' Sekunden und darf in der Zeit selbst schon reinwerfen. Danach spielt sie ganz normal, mit ihrer ersten Karte ist das Fenster zu. Reinwerfen ist freiwillig, du kannst deine 4 auch einfach im eigenen Zug legen. Wer die vierte 4 reinwirft, macht eine Bombe und ist dran.',
+        )
+      : null,
+    R.cut
+      ? sec(
+          'Einwerfen',
+          'Liegen oben schon gleiche Karten und du hast genau die fehlenden zu vier gleichen, darfst du sie jederzeit als Bombe einwerfen, auch wenn du nicht dran bist. Der Stapel verbrennt und du bist als Nächstes dran. Wer zuerst drückt, gewinnt das Rennen.',
+        )
+      : null,
+    sec(
+      'Tippen',
+      'Wer fertig ist, tippt einmal pro Partie, wer Shithead wird. Ein Treffer bringt so viele Punkte, wie beim Tippen noch Leute im Rennen sind, weniger einen. Früh lohnt sich also. Die Punkte stehen in der Bestenliste.',
+    ),
+    sec(
+      'Revanche',
+      'Der Shithead kann im Ergebnisfenster Revanche gegen den Sieger fordern. Das zählt als bereit, der Sieger muss annehmen. In der nächsten Partie gewinnt das Duell, wer den besseren Platz holt.',
+    ),
+  ];
+}
+
+function rulesDurak(R: DkRules): Secs {
+  const small = DK_FULL_DECK - 1;
+  return [
+    sec(
+      'Worum es geht',
+      `Durak ist Russisch für Narr. Den Titel will keiner haben. Bis ${zuWord(small)} spielt ihr mit 36 Karten von der 6 bis zum Ass, ab ${DK_FULL_DECK} Leuten mit allen 52. Das Ass ist am höchsten.`,
+      'Werde alle deine Karten los. Wer zuerst keine mehr hat, holt die Krone. Wer am Ende als Letzter noch Karten hat, ist der Durak.',
+    ),
+    jsec(
+      'Aufbau',
+      'Geben und Trumpf',
+      `Jeder bekommt ${DK_HAND} Karten. Die unterste Karte des Stapels liegt offen darunter. Ihre Farbe ist Trumpf für die ganze Partie, gezogen wird sie als letzte.`,
+      `Spielen ${small} Leute mit 36 Karten, bleibt kein Stapel übrig. Dann zeigt die zuletzt gegebene Karte den Trumpf und bleibt auf der Hand.`,
+    ),
+    jsec(
+      'Angriff',
+      'Angreifen und nachlegen',
+      'Wer angreift, legt eine Karte oder mehrere mit gleichem Wert vor den Verteidiger. Solange der Angriff läuft, dürfen alle außer dem Verteidiger nachlegen. Erlaubt sind nur Werte, die schon auf dem Tisch liegen, egal ob angegriffen oder geschlagen.',
+      'Wer nichts mehr nachlegen will, passt. Wer gepasst hat, darf erst wieder nachlegen, wenn durch Schlagen ein neuer Wert auf den Tisch kommt oder der Verteidiger ' +
+        (R.transfer ? 'weiterschiebt oder aufnimmt.' : 'aufnimmt.') +
+        ' Schlägt er mit einem Wert, der schon liegt, bleibt es beim Passen.',
+      `In einen Angriff passen höchstens ${DK_MAX_ATTACK} Karten und nie mehr, als der Verteidiger zu Beginn auf der Hand hatte.`,
+    ),
+    jsec(
+      'Abwehr',
+      'Verteidigen und aufnehmen',
+      'Der Verteidiger schlägt jede Angriffskarte einzeln, mit einer höheren Karte derselben Farbe oder mit einem Trumpf. Gegen einen Trumpf hilft nur ein höherer Trumpf.',
+      'Kannst oder willst du nicht schlagen, nimmst du alles auf. Die anderen dürfen dir dann noch Karten dazulegen, die du gleich mit einsammelst.',
+    ),
+    sec(
+      'Bito und nachziehen',
+      'Ist alles geschlagen und haben alle anderen gepasst, ist der Angriff abgewehrt. Das heißt Bito. Die Karten kommen auf den Bito-Stapel und sind aus dem Spiel, der Verteidiger greift als Nächstes an. Wer aufgenommen hat, setzt aus, dann greift die Person nach ihm an.',
+      `Danach ziehen alle wieder auf ${DK_HAND} Karten nach, solange der Stapel reicht. Zuerst der Angreifer, dann die anderen reihum, der Verteidiger zuletzt.`,
+    ),
+    R.transfer
+      ? sec(
+          'Weiterschieben',
+          'Solange noch nichts geschlagen ist, darf der Verteidiger eine oder mehrere Karten mit demselben Wert dazulegen. Dann muss die nächste Person alles abwehren. Sie braucht dafür mindestens so viele Karten, wie dann auf dem Tisch liegen.',
+          'Auch sie darf wieder weiterschieben. Wer angegriffen hat, zieht trotzdem als Erster nach.',
+        )
+      : sec(
+          'Weiterschieben',
+          'Weiterschieben ist ein Schalter in der Lobby und normalerweise aus. Ist es an, darf der Verteidiger vor dem ersten Schlag den gleichen Wert dazulegen. Dann muss die nächste Person alles abwehren.',
+        ),
+    sec(
+      'Wer anfängt',
+      'In der ersten Partie greift an, wer den niedrigsten Trumpf hat. Hat niemand einen, entscheidet der Zufall. Danach wird der Durak der letzten Partie zuerst angegriffen, von der Person rechts von ihm. Strafe muss sein.',
+    ),
+    jsec(
+      'Ende',
+      'Ende',
+      'Ist der Stapel leer, ist fertig, wer keine Karten mehr hat. Wer als Letzter Karten hält, ist der Durak und trägt den ' +
+        LOSER_MARK.durak +
+        ', bis die nächste Partie Durak vorbei ist.',
+      'Werden die Letzten ihre Karten gleichzeitig los, ist es unentschieden. Dann gibt es keinen Durak und in der nächsten Partie fängt wieder der niedrigste Trumpf an.',
+    ),
+    sec(
+      'Tippen',
+      'Wer fertig ist, tippt einmal pro Partie, wer Durak wird. Ein Treffer bringt so viele Punkte, wie beim Tippen noch Leute im Rennen sind, weniger einen. Früh lohnt sich also. Die Punkte stehen in der Bestenliste.',
+    ),
+    sec(
+      'Revanche',
+      'Der Durak kann im Ergebnisfenster Revanche gegen den Sieger fordern. Das zählt als bereit, der Sieger muss annehmen. In der nächsten Partie gewinnt das Duell, wer den besseren Platz holt.',
+    ),
+  ];
+}
+
+/** Hausregeln aus Cambio (2.13), nur die eingeschalteten */
+function cambio(R: CbRules): RulesSection | null {
+  const ps = [
+    R.minus && 'Der rote König zählt −1 statt 0. Wer richtig Cabo ruft und unter 0 liegt, behält die Minuspunkte.',
+    R.king &&
+      'Legst du einen schwarzen König vom Stapel ab, darfst du 👑 eine eigene und eine fremde Karte ansehen. Danach tauschst du die beiden oder behältst sie.',
+    R.steal &&
+      (R.snap
+        ? 'Du darfst auch fremde Karten schnappen. Passt sie, gibst du dafür eine eigene Karte an ihren Platz. Liegst du daneben, kennen alle die fremde Karte und du bekommst eine Strafkarte.'
+        : 'Fremde Karten schnappen ist an, wirkt aber erst, wenn auch Schnappen an ist.'),
+    R.guard &&
+      'Hat jemand Cabo gerufen, tauscht und schnappt niemand mehr mit dieser Person. Ansehen und spionieren geht weiter.',
+  ].filter((x): x is string => !!x);
+  return ps.length ? jsec('Cambio', 'Hausregeln aus Cambio', ...ps) : null;
+}
+
+function rulesCabo(R: CbRules): Secs {
+  const targets = CB_TARGETS.join(' oder ');
+  return [
+    sec(
+      'Worum es geht',
+      `Ein Spiel fürs Gedächtnis und für Pokerfaces. Gespielt wird mit 52 Karten, ab ${CB_TWO_DECKS} Leuten mit zwei Decks.`,
+      'Sammle so wenig Punkte wie möglich. Deine Karten liegen verdeckt vor dir und du siehst sie fast nie. Wer sich merkt, was wo liegt, wird die teuren Karten los.',
+    ),
+    sec(
+      'Kartenwerte',
+      'Das Ass zählt 1, die 2 bis 10 zählen, was draufsteht. Der Bube zählt 11, die Dame 12, der schwarze König 13.',
+      R.minus
+        ? 'Der rote König zählt an diesem Tisch −1 und ist die beste Karte im Spiel. Wer einen hat, sollte ihn nicht hergeben.'
+        : 'Der rote König zählt 0 und ist die beste Karte im Spiel. Wer einen hat, sollte ihn nicht hergeben.',
+    ),
+    jsec(
+      'Aufbau',
+      'Aufbau',
+      `Jeder bekommt ${CB_HAND} verdeckte Karten in einer Reihe, eine Karte liegt offen auf der Ablage. Zu Beginn jeder Runde suchst du dir zwei deiner Karten aus und siehst sie dir an.`,
+      'Gezeigt werden sie nur ein paar Sekunden, danach musst du sie dir merken. Mitschreiben gilt nicht.',
+    ),
+    jsec(
+      'Zug',
+      'Dein Zug',
+      'Du ziehst vom Stapel oder nimmst die oberste Karte der Ablage. Die Karte tauschst du gegen eine deiner Karten ein, die alte kommt offen auf die Ablage. Eine Karte von der Ablage musst du eintauschen, ' +
+        (R.open
+          ? 'sie liegt danach offen vor dir.'
+          : 'sie liegt an diesem Tisch danach verdeckt vor dir. Gesehen haben sie trotzdem alle.'),
+      'Du darfst auch mehrere Karten mit gleichem Wert auf einmal gegen die gezogene eintauschen. Dann liegen weniger Karten vor dir. Haben sie nicht alle den gleichen Wert, bleiben sie offen liegen, die gezogene geht auf die Ablage und du bekommst eine Strafkarte.',
+      'Eine Karte vom Stapel darfst du auch gleich wieder ablegen. Hat sie eine Fähigkeit, darfst du sie nutzen.',
+    ),
+    jsec(
+      'Fähigkeiten',
+      'Fähigkeiten',
+      'Mit einer 7 oder 8 darfst du 👁️ ansehen. Du schaust dir eine eigene Karte an.',
+      'Mit einer 9 oder 10 darfst du 🔍 spionieren. Du schaust dir eine Karte von jemand anderem an.',
+      'Mit Bube oder Dame gibt es einen 🔀 Blindtausch. Du tauschst eine deiner Karten gegen eine fremde, angesehen wird dabei keine der beiden. Kanntest du deine Karte, weißt du danach, was jetzt drüben liegt. ' +
+        (R.open ? 'Eine offene Karte bleibt dabei offen.' : 'Auch eine offene Karte kommt dabei verdeckt an.'),
+      'Das geht nur mit Karten, die du vom Stapel ziehst und gleich ablegst. Du darfst die Fähigkeit auch verfallen lassen.',
+    ),
+    sec(
+      'Cabo rufen',
+      'Glaubst du, dass du am wenigsten hast, rufst du statt zu ziehen Cabo. Alle anderen sind dann noch genau einmal dran, danach wird aufgedeckt.',
+      'Ist der Stapel leer, endet die Runde auch ohne Cabo.',
+    ),
+    jsec(
+      'Wertung',
+      'Wertung',
+      `Am Ende zählt die Summe deiner Karten. Wer Cabo ruft und am wenigsten hat, bekommt 0 Punkte${R.minus ? ', eine Summe unter 0 bleibt stehen' : ''}. Gleichstand reicht dafür. Hat jemand weniger, gibt es die eigene Summe und ${CB_PENALTY} Strafpunkte obendrauf. Großes Maul, große Strafe.`,
+      R.kami
+        ? `Liegen bei jemandem genau zwei Damen und zwei schwarze Könige und sonst nichts, ist das Kamikaze. Alle anderen bekommen ${CB_KAMI} Punkte, die Person selbst 0. Das schlägt jeden Cabo-Ruf.`
+        : 'Kamikaze ist an diesem Tisch aus, zwei Damen und zwei schwarze Könige zählen ganz normal.',
+      `Wer genau auf ${CB_RESET_AT} Punkte kommt, fällt auf ${CB_RESET_TO} zurück. Das klappt einmal pro Partie.`,
+    ),
+    sec(
+      'Nächste Runde',
+      `Sind alle bereit oder sind ${Math.round(AUTO_NEXT_MS / 1000)} Sekunden um, geht es von selbst weiter. In der ersten Runde entscheidet der Zufall, wer anfängt. Danach fängt an, wer in der letzten Runde die wenigsten Punkte bekommen hat.`,
+    ),
+    sec(
+      'Ende',
+      `Kommt jemand über ${R.target} Punkte, ist die Partie vorbei. Wer dann die wenigsten Punkte hat, gewinnt und wird Cabo-König. Die Krone bleibt, bis jemand anderes eine Partie Cabo gewinnt.`,
+      `Bei Gleichstand entscheidet die letzte Runde. Ist auch die gleich, gibt es keinen Sieger und die Krone bleibt, wo sie ist. Die Zielpunkte (${targets}) stellt der Gastgeber in der Lobby ein.`,
+    ),
+    R.snap
+      ? sec(
+          'Schnappen',
+          'Liegt oben auf der Ablage eine Karte und du hast eine mit dem gleichen Wert, darfst du sie während der Runde jederzeit draufwerfen, auch wenn du nicht dran bist. Dann liegt eine Karte weniger vor dir.',
+          'Bist du nicht dran, hältst du deine Karte kurz gedrückt, bis der Ring voll ist. Ein kurzer Tipp schnappt nie, so landet nichts aus Versehen auf der Ablage. Am Zug und mit der Tastatur geht es über den Knopf ⚡ Schnappen.',
+          `Hat jemand die Karte gerade erst überdeckt, zählt dein Schnapp noch ${CB_SNAP_GRACE_MS === 1000 ? 'eine Sekunde' : `${CB_SNAP_GRACE_MS / 1000} Sekunden`} lang. Deine Karte kommt dann direkt auf die gesehene.`,
+          'Liegst du daneben, bleibt deine Karte offen liegen und du bekommst eine Strafkarte. Also erst denken, dann schnappen.',
+        )
+      : sec(
+          'Schnappen',
+          'Schnappen ist ein Schalter in der Lobby und normalerweise aus. Ist es an, darf jeder eine Karte mit dem gleichen Wert wie oben auf der Ablage jederzeit draufwerfen, auch außer der Reihe. Daneben kostet eine Strafkarte.',
+        ),
+    cambio(R),
+    sec(
+      'Die KI',
+      'Die KI schummelt nicht und vergisst auch mal was. Je länger sie eine Karte nicht gesehen hat, desto eher ist die Karte vergessen. Manchmal merkt sie sich sogar einen falschen Wert. Genau wie ihr nach dem dritten Bier.' +
+        (R.snap ? ' Beim Schnappen braucht sie einen Moment und übersieht auch mal eine Karte.' : ''),
+    ),
+    sec(
+      'Revanche',
+      'Wer am Ende die meisten Punkte hat, kann im Ergebnisfenster Revanche gegen den Cabo-König fordern. Das zählt als bereit, der König muss annehmen. In der nächsten Partie gewinnt das Duell, wer weniger Punkte holt.',
+    ),
+  ];
+}
+
+function rulesSchnautz(r: Rules): Secs {
+  return [
+    sec(
+      'Worum es geht',
+      'Auch bekannt als Schwimmen, 31 oder Knack.',
+      'Jeder hat drei Karten. Gezählt werden nur Karten derselben Farbe. Das Höchste ist 31. Wer am Ende einer Runde am wenigsten hat, verliert ein Leben.',
+    ),
+    jsec(
+      'Werte',
+      'Kartenwerte',
+      'Das Ass zählt 11. König, Dame, Bube und Zehn zählen 10. Neun, Acht und Sieben zählen so viel, wie draufsteht.',
+      'Drei gleiche Karten (etwa drei Buben) zählen 30,5.' + (r.feuer ? ' Drei Asse sind Feuer und zählen 33.' : ''),
+    ),
+    jsec(
+      'Ablauf',
+      'Ablauf',
+      r.dealerChoice
+        ? 'Wer gibt, bekommt ein zweites Blatt. Nach einem Blick auf das erste Blatt entscheidet der Geber, ob er es behält oder blind das zweite nimmt. Das übrige Blatt kommt offen in die Mitte.'
+        : 'Jeder bekommt drei Karten, drei weitere liegen offen in der Mitte.',
+      'Wer die letzte Runde verloren hat, fängt an. Das gilt auch für die erste Runde der nächsten Partie. Wer dran ist, tauscht eine Karte mit der Mitte, tauscht alle drei, schiebt oder klopft. Schieben alle nacheinander, kommen drei neue Karten in die Mitte.',
+    ),
+    jsec(
+      'Klopfen',
+      'Klopfen',
+      'Wer mit dem eigenen Blatt zufrieden ist, klopft. Alle anderen haben danach noch genau einen Zug. Dann wird aufgedeckt.' +
+        (r.knockFirst ? '' : ' Klopfen geht erst, wenn jeder einmal dran war.') +
+        (r.knockDouble ? ' Wer klopft und am Ende am wenigsten hat, verliert zwei Leben.' : ''),
+    ),
+    sec(
+      'Schnautz' + (r.feuer ? ' und Feuer' : ''),
+      'Wer 31 auf der Hand hat, deckt sofort auf und die Runde ist vorbei. Das Spiel merkt das automatisch.' +
+        (r.feuer ? ' Bei Feuer verlieren alle anderen ein Leben.' : ''),
+    ),
+    jsec(
+      'Ende',
+      'Leben und Schwimmen',
+      'Jeder startet mit ' +
+        num(r.lives) +
+        ' Leben. Wer das letzte verliert, schwimmt und darf weiterspielen. Wer schwimmend noch einmal verliert, ist raus. Wer als Letzter übrig bleibt, gewinnt.',
+      'Haben alle gleich viel, verliert niemand. Bei Gleichstand am unteren Ende verlieren alle mit dem niedrigsten Wert.',
+    ),
+    sec(
+      'Revanche',
+      'Wer in der letzten Runde rausgeflogen ist, kann im Ergebnisfenster Revanche gegen den Sieger fordern. Das zählt als bereit, der Sieger muss annehmen. In der nächsten Partie gewinnt das Duell, wer länger durchhält.',
+    ),
+  ];
+}
+
+/** Kleine Zahlen als Wort, „bis zu dreimal“ statt „bis zu 3-mal“ */
+const word = (n: number): string => ['null', 'ein', 'zwei', 'drei', 'vier', 'fünf', 'sechs'][n] ?? String(n);
+
+function rulesPasch(R: PaRules): Secs {
+  const fx = (f: keyof typeof PA_FIXED): number => PA_FIXED[f] ?? 0;
+  const fields = R.short ? PA_SHORT.length : PA_FIELDS.length;
+  const more = !R.short && R.more;
+  const extra = R.hundred ? PA_EXTRA_BIG : PA_EXTRA;
+  // Hausregeln, die an diesem Tisch gelten
+  const house: string[] = [];
+  if (R.call)
+    house.push(
+      'Mit Ansage sagst du nach dem ersten Wurf ein Feld an, bevor du weiterwürfelst. Alle sehen die Ansage und eingetragen wird dann nur dort. Wer gleich nach dem ersten Wurf einträgt, muss nichts ansagen. Ein Tipp auf ein Feld trägt ein, angesagt wird über den Knopf „Ansagen“.',
+    );
+  if (R.order)
+    house.push(
+      'Von oben nach unten heißt, die Felder kommen der Reihe nach dran, erst Einer, dann Zweier und so weiter. Du trägst immer ins oberste freie Feld ein.',
+    );
+  if (more && R.hundred) house.push(`Jeder weitere Pasch gibt ${PA_EXTRA_BIG} statt ${PA_EXTRA} Punkte obendrauf.`);
+  if (more && R.force)
+    house.push(
+      'Mit Joker-Pflicht muss ein weiterer Pasch zuerst in sein passendes oberes Feld. Erst wenn das voll ist, darf er nach unten.',
+    );
+  return [
+    sec(
+      'Worum es geht',
+      `${word(PA_DICE)[0].toUpperCase()}${word(PA_DICE).slice(1)} Würfel, ${word(PA_ROLLS)} Würfe, ein Block. Wie Kniffel oder Yahtzee.`,
+      `Jeder hat einen Block mit ${fields} Feldern. Wer dran ist, würfelt und trägt danach genau ein freies Feld ein. Nach ${fields} Runden sind alle Blöcke voll, dann gewinnt, wer die meisten Punkte hat.`,
+    ),
+    jsec(
+      'Anwürfeln',
+      'Anwürfeln',
+      `Bevor es losgeht, wirft jede Person einmal alle ${word(PA_DICE)} Würfel. Wer die meisten Augen hat, fängt an, danach geht es reihum weiter. Liegen vorn mehrere gleichauf, werfen nur die nochmal.`,
+    ),
+    jsec(
+      'Zug',
+      'Dein Zug',
+      `Du würfelst mit ${word(PA_DICE)} Würfeln, bis zu ${word(PA_ROLLS)}mal. Nach jedem Wurf tippst du die Würfel an, die du behalten willst. Der Rest rollt beim nächsten Wurf neu. Gehaltene Würfel lassen sich vorher wieder freigeben.`,
+      'Eintragen darfst du nach jedem Wurf, du musst nicht alle Würfe nutzen. Passt der Wurf nirgends, streichst du ein Feld mit 0 Punkten. Das tut weh, gehört aber dazu.',
+    ),
+    jsec(
+      'Felder',
+      'Die Felder',
+      'Oben stehen Einer bis Sechser. Dort zählt die Summe der passenden Augen, drei Vierer geben also 12.',
+      R.short
+        ? 'An diesem Tisch läuft die kurze Partie. Unten gibt es deshalb nur die Chance, sie zählt immer die Summe aller Augen.'
+        : `Unten zählen Dreierpasch und Viererpasch die Summe aller Augen, wenn mindestens drei oder vier gleich sind. Full House (drei gleiche und zwei gleiche) gibt ${fx('full')}, die kleine Straße (vier in Folge) ${fx('small')} und die große Straße (fünf in Folge) ${fx('large')}. Fünf Gleiche sind ein Pasch und geben ${fx('pasch')}. Die Chance zählt immer die Summe aller Augen.`,
+    ),
+    sec(
+      'Bonus',
+      `Kommst du oben auf mindestens ${PA_BONUS_AT} Punkte, gibt es ${PA_BONUS} Bonus obendrauf. Dafür reichen drei von jeder Sorte.`,
+    ),
+    R.short
+      ? null
+      : more
+        ? sec(
+            'Weitere Pasche',
+            `Steht bei Pasch schon ${fx('pasch')}, gibt jeder weitere Pasch ${extra} Punkte obendrauf. Außerdem ist er ein Joker. ` +
+              (R.force
+                ? 'Er muss zuerst in sein passendes oberes Feld, fünf Sechser also zu den Sechsern. Ist das voll, darf er in jedes freie untere Feld und zählt dort voll, auch als Full House oder Straße.'
+                : 'Du trägst ihn frei ein, entweder in sein passendes oberes Feld (fünf Sechser zu den Sechsern) oder in jedes freie untere Feld. Dort zählt er voll, auch als Full House oder Straße.') +
+              ' Ist beides voll, streichst du ein oberes Feld.',
+            'Steht bei Pasch eine 0, gibt es weder Zusatzpunkte noch Joker.',
+          )
+        : sec(
+            'Weitere Pasche',
+            'Weitere Pasche sind an diesem Tisch aus. Ein zweiter Pasch zählt wie jeder andere Wurf, ohne Zusatzpunkte und ohne Joker.',
+          ),
+    house.length
+      ? sec('Hausregeln an diesem Tisch', ...house)
+      : sec(
+          'Hausregeln',
+          `Der Gastgeber kann in der Lobby Hausregeln einschalten, etwa „Mit Ansage“, „Von oben nach unten“, „Joker-Pflicht“ oder „Weitere Pasche ${PA_EXTRA_BIG}“. Was davon gilt, steht dann hier.`,
+        ),
+    sec(
+      'Kurze Partie',
+      R.short
+        ? `Gespielt werden nur Einer bis Sechser und die Chance, also ${PA_SHORT.length} Runden statt ${PA_FIELDS.length}. Der Bonus oben gilt trotzdem, weitere Pasche gibt es nicht.`
+        : `Für große Runden kann der Gastgeber in der Lobby die kurze Partie einschalten. Dann gibt es nur Einer bis Sechser und die Chance, also ${PA_SHORT.length} statt ${PA_FIELDS.length} Runden.`,
+    ),
+    R.drop
+      ? sec(
+          'Würfel vom Tisch',
+          'Ab und zu kullert ein Würfel über die Kante und wird neu geworfen, wie am echten Tisch. Das ist nur fürs Auge, die Augen bestimmt wie immer der Gastgeber.',
+        )
+      : null,
+    jsec(
+      'Ende',
+      'Ende und Stechen',
+      'Sind alle Blöcke voll, zählen die Felder samt Bonus. Wer die meisten Punkte hat, gewinnt die Partie und bekommt die Krone 👑.',
+      `Liegen vorn mehrere gleichauf, gibt es ein Stechen. Alle mit der Höchstzahl werfen nacheinander selbst ${word(PA_DICE)} Würfel, die höhere Summe gewinnt. Ist auch die gleich, sticht nur noch, wer wieder vorn gleichauf liegt. Wer früher ausscheidet, steht in der Wertung weiter hinten.`,
+    ),
+    sec(
+      'Die KI',
+      'Die KI schummelt nicht. Sie sieht dieselben Würfel und Blöcke wie du und hat auch nicht mehr Glück.',
+    ),
+    sec(
+      'Revanche',
+      'Wer am Ende die wenigsten Punkte hat, kann im Ergebnisfenster Revanche gegen den Sieger fordern. Das zählt als bereit, der Sieger muss annehmen. In der nächsten Partie gewinnt das Duell, wer mehr Punkte holt.',
+    ),
+  ];
+}

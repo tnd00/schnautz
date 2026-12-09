@@ -1,0 +1,114 @@
+{
+  "e": "data",
+  "what": "rules",
+  "game": "schnautz",
+  "data": {
+    "game": "schnautz",
+    "atTable": true,
+    "sonder": [
+      {
+        "title": "5 Leben",
+        "text": "Alle starten mit 5 statt 3 Leben."
+      },
+      {
+        "title": "45 s pro Zug",
+        "text": "Läuft die Zeit ab, zieht die KI einmal für dich."
+      },
+      {
+        "title": "Ohne „Drei Asse sind Feuer“",
+        "text": "Gilt an diesem Tisch nicht. Im Standard heißt es „Zählt 33, alle anderen verlieren ein Leben.“"
+      }
+    ],
+    "glance": {
+      "title": "Kartenwerte auf einen Blick",
+      "rows": [
+        {
+          "label": "A",
+          "text": "**11 Punkte** Das Ass ist die stärkste Karte."
+        },
+        {
+          "label": "K",
+          "text": "**10 Punkte** König, Dame, Bube und Zehn zählen je 10."
+        },
+        {
+          "label": "9",
+          "text": "**Augenzahl** Neun, Acht und Sieben zählen, was draufsteht."
+        },
+        {
+          "label": "♥",
+          "text": "**Eine Farbe** Gezählt werden nur Karten derselben Farbe."
+        },
+        {
+          "label": "3×",
+          "text": "**30,5** Drei gleiche Werte, etwa drei Buben."
+        },
+        {
+          "label": "31",
+          "text": "**Schnautz** Sofort aufdecken, die Runde ist vorbei."
+        },
+        {
+          "label": "💤",
+          "text": "**Dreimal Zeit um** Dann spielt die KI für dich, bis du „Ich bin wieder da“ tippst."
+        }
+      ]
+    },
+    "sections": [
+      {
+        "title": "Worum es geht",
+        "paragraphs": [
+          "Auch bekannt als Schwimmen, 31 oder Knack.",
+          "Jeder hat drei Karten. Gezählt werden nur Karten derselben Farbe. Das Höchste ist 31. Wer am Ende einer Runde am wenigsten hat, verliert ein Leben."
+        ]
+      },
+      {
+        "title": "Kartenwerte",
+        "jump": "Werte",
+        "paragraphs": [
+          "Das Ass zählt 11. König, Dame, Bube und Zehn zählen 10. Neun, Acht und Sieben zählen so viel, wie draufsteht.",
+          "Drei gleiche Karten (etwa drei Buben) zählen 30,5."
+        ]
+      },
+      {
+        "title": "Ablauf",
+        "jump": "Ablauf",
+        "paragraphs": [
+          "Wer gibt, bekommt ein zweites Blatt. Nach einem Blick auf das erste Blatt entscheidet der Geber, ob er es behält oder blind das zweite nimmt. Das übrige Blatt kommt offen in die Mitte.",
+          "Wer die letzte Runde verloren hat, fängt an. Das gilt auch für die erste Runde der nächsten Partie. Wer dran ist, tauscht eine Karte mit der Mitte, tauscht alle drei, schiebt oder klopft. Schieben alle nacheinander, kommen drei neue Karten in die Mitte."
+        ]
+      },
+      {
+        "title": "Klopfen",
+        "jump": "Klopfen",
+        "paragraphs": [
+          "Wer mit dem eigenen Blatt zufrieden ist, klopft. Alle anderen haben danach noch genau einen Zug. Dann wird aufgedeckt. Klopfen geht erst, wenn jeder einmal dran war."
+        ]
+      },
+      {
+        "title": "Schnautz",
+        "paragraphs": [
+          "Wer 31 auf der Hand hat, deckt sofort auf und die Runde ist vorbei. Das Spiel merkt das automatisch."
+        ]
+      },
+      {
+        "title": "Leben und Schwimmen",
+        "jump": "Ende",
+        "paragraphs": [
+          "Jeder startet mit 5 Leben. Wer das letzte verliert, schwimmt und darf weiterspielen. Wer schwimmend noch einmal verliert, ist raus. Wer als Letzter übrig bleibt, gewinnt.",
+          "Haben alle gleich viel, verliert niemand. Bei Gleichstand am unteren Ende verlieren alle mit dem niedrigsten Wert."
+        ]
+      },
+      {
+        "title": "Revanche",
+        "paragraphs": [
+          "Wer in der letzten Runde rausgeflogen ist, kann im Ergebnisfenster Revanche gegen den Sieger fordern. Das zählt als bereit, der Sieger muss annehmen. In der nächsten Partie gewinnt das Duell, wer länger durchhält."
+        ]
+      },
+      {
+        "title": "Zeitlimit",
+        "paragraphs": [
+          "Jeder Zug hat 45 Sekunden. Läuft die Zeit ab, spielt die KI einmal für dich, danach spielst du ganz normal weiter. Läuft sie dreimal hintereinander ab, spielt die KI so lange für dich, bis du „Ich bin wieder da“ tippst. Solange Karten fliegen, steht die Uhr."
+        ]
+      }
+    ]
+  }
+}

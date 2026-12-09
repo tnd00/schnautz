@@ -1,0 +1,22 @@
+{
+  "t": "prefs",
+  "look": "dark",
+  "sound": true,
+  "haptic": false,
+  "soundboard": true,
+  "auto": false,
+  "deck": "vinyl-dark",
+  "volume": 70,
+  "turnTone": "off",
+  "music": true,
+  "musicVol": 40,
+  "musicTable": false,
+  "tableVol": 30,
+  "calm": "on",
+  "drag": true,
+  "dragSame": false,
+  "hitZones": true,
+  "zoom": false,
+  "shake": true,
+  "dev": true
+}

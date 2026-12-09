@@ -1,0 +1,117 @@
+{
+  "e": "data",
+  "what": "rules",
+  "game": "shithead",
+  "data": {
+    "game": "shithead",
+    "atTable": false,
+    "sonder": [],
+    "glance": {
+      "title": "Sonderkarten auf einen Blick",
+      "rows": [
+        {
+          "label": "2",
+          "text": "**Neustart** Geht immer. Danach ist wieder alles erlaubt."
+        },
+        {
+          "label": "3",
+          "text": "**Durchsichtig** Geht immer. Es zählt die Karte darunter."
+        },
+        {
+          "label": "7",
+          "text": "**Drunter** Der Nächste muss 7 oder niedriger legen."
+        },
+        {
+          "label": "8",
+          "text": "**Aussetzen** Jede 8 lässt eine andere Person aussetzen."
+        },
+        {
+          "label": "10",
+          "text": "**Verbrennt** Geht immer. Der Stapel ist weg und du legst nochmal."
+        },
+        {
+          "label": "4×",
+          "text": "**Bombe** Vier gleiche hintereinander sind eine Bombe und verbrennen den Stapel. Du legst nochmal."
+        },
+        {
+          "label": "💣",
+          "text": "**Einwerfen** Hast du die fehlenden Karten zu vier gleichen, wirf sie jederzeit als Bombe ein. Auch wenn du nicht dran bist."
+        },
+        {
+          "label": "A",
+          "text": "**Reihenfolge** 2 bis 10, dann Bube, Dame, König und Ass."
+        },
+        {
+          "label": "💤",
+          "text": "**Dreimal Zeit um** Dann spielt die KI für dich, bis du „Ich bin wieder da“ tippst."
+        }
+      ]
+    },
+    "sections": [
+      {
+        "title": "Worum es geht",
+        "paragraphs": [
+          "Auch bekannt als Palace oder Karma. Gespielt wird mit 52 Karten, ab 6 Leuten mit zwei Decks. Das Ass ist am höchsten.",
+          "Werde alle deine Karten los. Wer am Ende als Letzter noch Karten hat, ist der Shithead."
+        ]
+      },
+      {
+        "title": "Aufbau",
+        "jump": "Aufbau",
+        "paragraphs": [
+          "Jeder bekommt drei verdeckte Karten, darauf drei offene und dazu drei auf die Hand. Vor dem Start darfst du Handkarten mit deinen offenen Tischkarten tauschen."
+        ]
+      },
+      {
+        "title": "Ablauf",
+        "jump": "Ablauf",
+        "paragraphs": [
+          "Wer die niedrigste Handkarte hat, fängt an. Sonderkarten zählen dabei nicht. Du legst eine oder mehrere Karten mit gleichem Wert auf den Stapel. Sie müssen gleich hoch oder höher sein als die oberste Karte. Danach ziehst du wieder auf drei Handkarten nach, solange der Nachziehstapel reicht.",
+          "Kannst oder willst du nicht legen, nimmst du den ganzen Stapel auf."
+        ]
+      },
+      {
+        "title": "Tischkarten",
+        "paragraphs": [
+          "Sind Nachziehstapel und Hand leer, spielst du deine offenen Tischkarten. Danach kommen die verdeckten, blind und eine nach der anderen. Passt die aufgedeckte Karte nicht, nimmst du den Stapel samt dieser Karte auf."
+        ]
+      },
+      {
+        "title": "Sonderkarten",
+        "jump": "Sonderkarten",
+        "paragraphs": [
+          "Die 2 geht immer. Danach ist wieder alles erlaubt.",
+          "Die 3 ist durchsichtig. Sie geht immer und für den Nächsten zählt die Karte darunter.",
+          "Nach einer 7 muss der Nächste 7 oder niedriger legen.",
+          "Jede 8 lässt eine andere Person aussetzen, du selbst setzt nie aus.",
+          "Die 10 geht immer und verbrennt den Stapel. Wer sie legt, ist gleich nochmal dran.",
+          "Vier gleiche Karten hintereinander sind eine Bombe und verbrennen den Stapel ebenfalls. Wer die vierte legt, ist gleich nochmal dran."
+        ]
+      },
+      {
+        "title": "Einwerfen",
+        "paragraphs": [
+          "Liegen oben schon gleiche Karten und du hast genau die fehlenden zu vier gleichen, darfst du sie jederzeit als Bombe einwerfen, auch wenn du nicht dran bist. Der Stapel verbrennt und du bist als Nächstes dran. Wer zuerst drückt, gewinnt das Rennen."
+        ]
+      },
+      {
+        "title": "Tippen",
+        "paragraphs": [
+          "Wer fertig ist, tippt einmal pro Partie, wer Shithead wird. Ein Treffer bringt so viele Punkte, wie beim Tippen noch Leute im Rennen sind, weniger einen. Früh lohnt sich also. Die Punkte stehen in der Bestenliste."
+        ]
+      },
+      {
+        "title": "Revanche",
+        "paragraphs": [
+          "Der Shithead kann im Ergebnisfenster Revanche gegen den Sieger fordern. Das zählt als bereit, der Sieger muss annehmen. In der nächsten Partie gewinnt das Duell, wer den besseren Platz holt."
+        ]
+      },
+      {
+        "title": "Zeitlimit",
+        "paragraphs": [
+          "Jeder Zug hat 20 Sekunden, die Tauschrunde 40. Läuft die Zeit ab, spielt die KI einmal für dich, danach spielst du ganz normal weiter. Läuft sie dreimal hintereinander ab, spielt die KI so lange für dich, bis du „Ich bin wieder da“ tippst. Solange Karten fliegen oder 4er reinkommen, steht die Uhr."
+        ]
+      }
+    ]
+  }
+}

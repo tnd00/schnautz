@@ -94,7 +94,7 @@ describe('Stand Stufe 2', () => {
     const s = br.bridgeState();
     expect(s).toMatchObject({ open: false, fixedGame: false, blocked: [], lastGame: 'shithead' });
     expect(s.device).toBe('ab'.repeat(8));
-    expect(s.prefs).toEqual({ look: 'sticker', sound: true, haptic: true, soundboard: true });
+    expect(s.prefs).toMatchObject({ look: 'sticker', sound: true, haptic: true, soundboard: true });
     expect(s.games.map((g) => g.id)).toEqual(['schnautz', 'shithead', 'durak', 'cabo', 'pasch']);
     expect(s.games[4]).toMatchObject({ id: 'pasch', category: 'wuerfel', mark: '🎲', min: 2, max: 8 });
     expect(s.games[1]).toEqual({

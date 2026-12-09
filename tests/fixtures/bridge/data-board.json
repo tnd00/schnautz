@@ -1,0 +1,20 @@
+{
+  "e": "data",
+  "what": "board",
+  "game": "cabo",
+  "data": {
+    "game": "cabo",
+    "played": 3,
+    "columns": [
+      { "key": "wins", "title": "Siege" },
+      { "key": "cabo", "title": "Cabo" },
+      { "key": "place", "title": "Ø Platz" },
+      { "key": "games", "title": "Partien" }
+    ],
+    "rows": [
+      { "name": "Ben", "me": false, "bot": false, "values": ["2", "1/1", "1,3", "3"] },
+      { "name": "Mia", "me": true, "bot": false, "values": ["1", "1/2", "2,0", "3"] },
+      { "name": "Kalle", "me": false, "bot": true, "values": ["0", "·", "2,7", "3"] }
+    ]
+  }
+}

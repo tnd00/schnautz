@@ -1,0 +1,10 @@
+{
+  "t": "act",
+  "a": {
+    "type": "rules",
+    "rules": {
+      "pa.call": true,
+      "lives": 3
+    }
+  }
+}

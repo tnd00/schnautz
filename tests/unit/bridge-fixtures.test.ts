@@ -75,9 +75,24 @@ beforeEach(async () => {
 describe('JSON-Beispiele der Brücke', () => {
   it('gibt es für jeden Befehl und jede Nachricht', () => {
     const kinds = files.map((f) => load(f).t ?? load(f).e);
-    for (const k of ['host', 'join', 'answer', 'report', 'block', 'unblock', 'prefs', 'lang', 'act', 'leave', 'open'])
+    for (const k of [
+      'host',
+      'join',
+      'answer',
+      'report',
+      'block',
+      'unblock',
+      'prefs',
+      'lang',
+      'act',
+      'leave',
+      'open',
+      'sheet',
+      'hallMusic',
+      'get',
+    ])
       expect(kinds, k).toContain(k);
-    for (const k of ['ready', 'state', 'busy', 'error', 'ask', 'halle']) expect(kinds, k).toContain(k);
+    for (const k of ['ready', 'state', 'busy', 'error', 'ask', 'halle', 'sheet', 'data']) expect(kinds, k).toContain(k);
   });
 
   it.each(files.filter((f) => f.startsWith('befehl-')))('%s kommt unverändert durch asCommand', (f) => {

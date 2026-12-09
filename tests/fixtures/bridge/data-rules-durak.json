@@ -1,0 +1,136 @@
+{
+  "e": "data",
+  "what": "rules",
+  "game": "durak",
+  "data": {
+    "game": "durak",
+    "atTable": true,
+    "sonder": [
+      {
+        "title": "45 s pro Zug",
+        "text": "Läuft die Zeit ab, zieht die KI einmal für dich."
+      },
+      {
+        "title": "Weiterschieben",
+        "text": "Vor dem ersten Schlag legt der Verteidiger den gleichen Wert dazu, dann muss der Nächste ran."
+      }
+    ],
+    "glance": {
+      "title": "Das Wichtigste auf einen Blick",
+      "rows": [
+        {
+          "label": "T",
+          "text": "**Trumpf** Die Farbe der Karte unter dem Stapel sticht alles. Gegen Trumpf hilft nur ein höherer Trumpf."
+        },
+        {
+          "label": "K",
+          "text": "**Schlagen** Mit einer höheren Karte derselben Farbe oder mit Trumpf. Sonst nimmst du alles auf."
+        },
+        {
+          "label": "+",
+          "text": "**Nachlegen** Alle außer dem Verteidiger dürfen Werte nachlegen, die schon auf dem Tisch liegen. Wer gepasst hat, wartet auf einen neuen Wert."
+        },
+        {
+          "label": "6×",
+          "text": "**Höchstens 6** Nie mehr Angriffskarten, als der Verteidiger zu Beginn auf der Hand hatte."
+        },
+        {
+          "label": "↪",
+          "text": "**Weiterschieben** Solange nichts geschlagen ist, gleichen Wert dazulegen. Dann muss der Nächste alles abwehren."
+        },
+        {
+          "label": "✓",
+          "text": "**Bito** Alles geschlagen und alle haben gepasst. Die Karten gehen auf den Bito-Stapel, der Verteidiger greift als Nächstes an."
+        },
+        {
+          "label": "A",
+          "text": "**Reihenfolge** 6 bis 10, dann Bube, Dame, König und Ass. Ab 7 Leuten geht es schon bei der 2 los."
+        },
+        {
+          "label": "💤",
+          "text": "**Dreimal Zeit um** Dann spielt die KI für dich, bis du „Ich bin wieder da“ tippst."
+        }
+      ]
+    },
+    "sections": [
+      {
+        "title": "Worum es geht",
+        "paragraphs": [
+          "Durak ist Russisch für Narr. Den Titel will keiner haben. Bis zu sechst spielt ihr mit 36 Karten von der 6 bis zum Ass, ab 7 Leuten mit allen 52. Das Ass ist am höchsten.",
+          "Werde alle deine Karten los. Wer zuerst keine mehr hat, holt die Krone. Wer am Ende als Letzter noch Karten hat, ist der Durak."
+        ]
+      },
+      {
+        "title": "Geben und Trumpf",
+        "jump": "Aufbau",
+        "paragraphs": [
+          "Jeder bekommt 6 Karten. Die unterste Karte des Stapels liegt offen darunter. Ihre Farbe ist Trumpf für die ganze Partie, gezogen wird sie als letzte.",
+          "Spielen 6 Leute mit 36 Karten, bleibt kein Stapel übrig. Dann zeigt die zuletzt gegebene Karte den Trumpf und bleibt auf der Hand."
+        ]
+      },
+      {
+        "title": "Angreifen und nachlegen",
+        "jump": "Angriff",
+        "paragraphs": [
+          "Wer angreift, legt eine Karte oder mehrere mit gleichem Wert vor den Verteidiger. Solange der Angriff läuft, dürfen alle außer dem Verteidiger nachlegen. Erlaubt sind nur Werte, die schon auf dem Tisch liegen, egal ob angegriffen oder geschlagen.",
+          "Wer nichts mehr nachlegen will, passt. Wer gepasst hat, darf erst wieder nachlegen, wenn durch Schlagen ein neuer Wert auf den Tisch kommt oder der Verteidiger weiterschiebt oder aufnimmt. Schlägt er mit einem Wert, der schon liegt, bleibt es beim Passen.",
+          "In einen Angriff passen höchstens 6 Karten und nie mehr, als der Verteidiger zu Beginn auf der Hand hatte."
+        ]
+      },
+      {
+        "title": "Verteidigen und aufnehmen",
+        "jump": "Abwehr",
+        "paragraphs": [
+          "Der Verteidiger schlägt jede Angriffskarte einzeln, mit einer höheren Karte derselben Farbe oder mit einem Trumpf. Gegen einen Trumpf hilft nur ein höherer Trumpf.",
+          "Kannst oder willst du nicht schlagen, nimmst du alles auf. Die anderen dürfen dir dann noch Karten dazulegen, die du gleich mit einsammelst."
+        ]
+      },
+      {
+        "title": "Bito und nachziehen",
+        "paragraphs": [
+          "Ist alles geschlagen und haben alle anderen gepasst, ist der Angriff abgewehrt. Das heißt Bito. Die Karten kommen auf den Bito-Stapel und sind aus dem Spiel, der Verteidiger greift als Nächstes an. Wer aufgenommen hat, setzt aus, dann greift die Person nach ihm an.",
+          "Danach ziehen alle wieder auf 6 Karten nach, solange der Stapel reicht. Zuerst der Angreifer, dann die anderen reihum, der Verteidiger zuletzt."
+        ]
+      },
+      {
+        "title": "Weiterschieben",
+        "paragraphs": [
+          "Solange noch nichts geschlagen ist, darf der Verteidiger eine oder mehrere Karten mit demselben Wert dazulegen. Dann muss die nächste Person alles abwehren. Sie braucht dafür mindestens so viele Karten, wie dann auf dem Tisch liegen.",
+          "Auch sie darf wieder weiterschieben. Wer angegriffen hat, zieht trotzdem als Erster nach."
+        ]
+      },
+      {
+        "title": "Wer anfängt",
+        "paragraphs": [
+          "In der ersten Partie greift an, wer den niedrigsten Trumpf hat. Hat niemand einen, entscheidet der Zufall. Danach wird der Durak der letzten Partie zuerst angegriffen, von der Person rechts von ihm. Strafe muss sein."
+        ]
+      },
+      {
+        "title": "Ende",
+        "jump": "Ende",
+        "paragraphs": [
+          "Ist der Stapel leer, ist fertig, wer keine Karten mehr hat. Wer als Letzter Karten hält, ist der Durak und trägt den 🤡, bis die nächste Partie Durak vorbei ist.",
+          "Werden die Letzten ihre Karten gleichzeitig los, ist es unentschieden. Dann gibt es keinen Durak und in der nächsten Partie fängt wieder der niedrigste Trumpf an."
+        ]
+      },
+      {
+        "title": "Tippen",
+        "paragraphs": [
+          "Wer fertig ist, tippt einmal pro Partie, wer Durak wird. Ein Treffer bringt so viele Punkte, wie beim Tippen noch Leute im Rennen sind, weniger einen. Früh lohnt sich also. Die Punkte stehen in der Bestenliste."
+        ]
+      },
+      {
+        "title": "Revanche",
+        "paragraphs": [
+          "Der Durak kann im Ergebnisfenster Revanche gegen den Sieger fordern. Das zählt als bereit, der Sieger muss annehmen. In der nächsten Partie gewinnt das Duell, wer den besseren Platz holt."
+        ]
+      },
+      {
+        "title": "Zeitlimit",
+        "paragraphs": [
+          "Jeder Zug hat 45 Sekunden. Läuft die Zeit ab, spielt die KI einmal für dich, danach spielst du ganz normal weiter. Läuft sie dreimal hintereinander ab, spielt die KI so lange für dich, bis du „Ich bin wieder da“ tippst. Solange Karten fliegen, steht die Uhr."
+        ]
+      }
+    ]
+  }
+}

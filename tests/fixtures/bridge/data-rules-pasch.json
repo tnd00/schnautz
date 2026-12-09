@@ -1,0 +1,152 @@
+{
+  "e": "data",
+  "what": "rules",
+  "game": "pasch",
+  "data": {
+    "game": "pasch",
+    "atTable": false,
+    "sonder": [],
+    "glance": {
+      "title": "Der Block auf einen Blick",
+      "rows": [
+        {
+          "label": "6",
+          "text": "**Einer bis Sechser** Oben zählt die Summe der passenden Augen."
+        },
+        {
+          "label": "+",
+          "text": "**Bonus 35** Ab 63 Punkten oben."
+        },
+        {
+          "label": "3×",
+          "text": "**Dreierpasch** Drei gleiche, zählt alle Augen."
+        },
+        {
+          "label": "4×",
+          "text": "**Viererpasch** Vier gleiche, zählt alle Augen."
+        },
+        {
+          "label": "FH",
+          "text": "**Full House 25** Drei gleiche und zwei gleiche."
+        },
+        {
+          "label": "4↗",
+          "text": "**Kleine Straße 30** Vier Augen in Folge."
+        },
+        {
+          "label": "5↗",
+          "text": "**Große Straße 40** Fünf Augen in Folge."
+        },
+        {
+          "label": "5×",
+          "text": "**Pasch 50** Fünf gleiche Augen."
+        },
+        {
+          "label": "Σ",
+          "text": "**Chance** Zählt immer alle Augen."
+        },
+        {
+          "label": "🎲",
+          "text": "**Weitere Pasche +50** Joker, frei ins passende obere oder ein freies unteres Feld."
+        },
+        {
+          "label": "🤝",
+          "text": "**Anwürfeln und Stechen** Die meisten Augen fangen an, bei Gleichstand vorn wird gestochen."
+        },
+        {
+          "label": "💤",
+          "text": "**Dreimal Zeit um** Dann spielt die KI für dich, bis du „Ich bin wieder da“ tippst."
+        }
+      ]
+    },
+    "sections": [
+      {
+        "title": "Worum es geht",
+        "paragraphs": [
+          "Fünf Würfel, drei Würfe, ein Block. Wie Kniffel oder Yahtzee.",
+          "Jeder hat einen Block mit 13 Feldern. Wer dran ist, würfelt und trägt danach genau ein freies Feld ein. Nach 13 Runden sind alle Blöcke voll, dann gewinnt, wer die meisten Punkte hat."
+        ]
+      },
+      {
+        "title": "Anwürfeln",
+        "jump": "Anwürfeln",
+        "paragraphs": [
+          "Bevor es losgeht, wirft jede Person einmal alle fünf Würfel. Wer die meisten Augen hat, fängt an, danach geht es reihum weiter. Liegen vorn mehrere gleichauf, werfen nur die nochmal."
+        ]
+      },
+      {
+        "title": "Dein Zug",
+        "jump": "Zug",
+        "paragraphs": [
+          "Du würfelst mit fünf Würfeln, bis zu dreimal. Nach jedem Wurf tippst du die Würfel an, die du behalten willst. Der Rest rollt beim nächsten Wurf neu. Gehaltene Würfel lassen sich vorher wieder freigeben.",
+          "Eintragen darfst du nach jedem Wurf, du musst nicht alle Würfe nutzen. Passt der Wurf nirgends, streichst du ein Feld mit 0 Punkten. Das tut weh, gehört aber dazu."
+        ]
+      },
+      {
+        "title": "Die Felder",
+        "jump": "Felder",
+        "paragraphs": [
+          "Oben stehen Einer bis Sechser. Dort zählt die Summe der passenden Augen, drei Vierer geben also 12.",
+          "Unten zählen Dreierpasch und Viererpasch die Summe aller Augen, wenn mindestens drei oder vier gleich sind. Full House (drei gleiche und zwei gleiche) gibt 25, die kleine Straße (vier in Folge) 30 und die große Straße (fünf in Folge) 40. Fünf Gleiche sind ein Pasch und geben 50. Die Chance zählt immer die Summe aller Augen."
+        ]
+      },
+      {
+        "title": "Bonus",
+        "paragraphs": [
+          "Kommst du oben auf mindestens 63 Punkte, gibt es 35 Bonus obendrauf. Dafür reichen drei von jeder Sorte."
+        ]
+      },
+      {
+        "title": "Weitere Pasche",
+        "paragraphs": [
+          "Steht bei Pasch schon 50, gibt jeder weitere Pasch 50 Punkte obendrauf. Außerdem ist er ein Joker. Du trägst ihn frei ein, entweder in sein passendes oberes Feld (fünf Sechser zu den Sechsern) oder in jedes freie untere Feld. Dort zählt er voll, auch als Full House oder Straße. Ist beides voll, streichst du ein oberes Feld.",
+          "Steht bei Pasch eine 0, gibt es weder Zusatzpunkte noch Joker."
+        ]
+      },
+      {
+        "title": "Hausregeln",
+        "paragraphs": [
+          "Der Gastgeber kann in der Lobby Hausregeln einschalten, etwa „Mit Ansage“, „Von oben nach unten“, „Joker-Pflicht“ oder „Weitere Pasche 100“. Was davon gilt, steht dann hier."
+        ]
+      },
+      {
+        "title": "Kurze Partie",
+        "paragraphs": [
+          "Für große Runden kann der Gastgeber in der Lobby die kurze Partie einschalten. Dann gibt es nur Einer bis Sechser und die Chance, also 7 statt 13 Runden."
+        ]
+      },
+      {
+        "title": "Würfel vom Tisch",
+        "paragraphs": [
+          "Ab und zu kullert ein Würfel über die Kante und wird neu geworfen, wie am echten Tisch. Das ist nur fürs Auge, die Augen bestimmt wie immer der Gastgeber."
+        ]
+      },
+      {
+        "title": "Ende und Stechen",
+        "jump": "Ende",
+        "paragraphs": [
+          "Sind alle Blöcke voll, zählen die Felder samt Bonus. Wer die meisten Punkte hat, gewinnt die Partie und bekommt die Krone 👑.",
+          "Liegen vorn mehrere gleichauf, gibt es ein Stechen. Alle mit der Höchstzahl werfen nacheinander selbst fünf Würfel, die höhere Summe gewinnt. Ist auch die gleich, sticht nur noch, wer wieder vorn gleichauf liegt. Wer früher ausscheidet, steht in der Wertung weiter hinten."
+        ]
+      },
+      {
+        "title": "Die KI",
+        "paragraphs": [
+          "Die KI schummelt nicht. Sie sieht dieselben Würfel und Blöcke wie du und hat auch nicht mehr Glück."
+        ]
+      },
+      {
+        "title": "Revanche",
+        "paragraphs": [
+          "Wer am Ende die wenigsten Punkte hat, kann im Ergebnisfenster Revanche gegen den Sieger fordern. Das zählt als bereit, der Sieger muss annehmen. In der nächsten Partie gewinnt das Duell, wer mehr Punkte holt."
+        ]
+      },
+      {
+        "title": "Zeitlimit",
+        "paragraphs": [
+          "Jeder Wurf hat 20 Sekunden, nach jedem Wurf beginnt die Uhr von vorn. Nach dem dritten Wurf bleiben 30 Sekunden zum Eintragen. Läuft die Zeit ab, spielt die KI einmal für dich, danach spielst du ganz normal weiter. Läuft sie dreimal hintereinander ab, spielt die KI so lange für dich, bis du „Ich bin wieder da“ tippst."
+        ]
+      }
+    ]
+  }
+}

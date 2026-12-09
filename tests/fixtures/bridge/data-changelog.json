@@ -1,0 +1,883 @@
+{
+  "e": "data",
+  "what": "changelog",
+  "data": [
+    {
+      "v": "2.17.0",
+      "date": "2026-12-09",
+      "title": "Pasch und ein Tisch für alles",
+      "groups": [
+        {
+          "h": "Neues Spiel Pasch",
+          "items": [
+            "Pasch ist das erste Würfelspiel, für 2 bis 8 Leute. Fünf Würfel, drei Würfe und 13 Felder im Block, wie beim bekannten Würfelklassiker.",
+            "Gewürfelt wird wie am echten Tisch. Halt den Becher und es klappert, wisch zur Mitte oder schüttel dein Handy, dann fliegen die Würfel über den Tisch und bleiben verstreut liegen. Tippen geht auch.",
+            "Würfel ziehst du mit dem Finger in die Bank und wieder zurück. Die Bank sortiert sich nach Augen, nach dem dritten Wurf rutscht alles von selbst hinein.",
+            "Dein Block zeigt wählbare Felder gefüllt mit den möglichen Punkten, dazu je Feld den Höchstwert. Tippst du auf jemanden am Tisch, liegt sein Block dort, wo sonst deiner liegt.",
+            "Zu Beginn wird angewürfelt, die höchste Summe fängt an. Bei Gleichstand am Ende wird gestochen, alle Gleichen würfeln selbst.",
+            "Ein Pasch kommt mit Konfetti und eigenem Jingle, wer streicht oder nichts Gescheites würfelt, bekommt Spott. Pasch hat eigene Tischmusik und einen eigenen Sieger-Jingle.",
+            "Eingetragen wird in Handschrift und klingt nach Bleistift, eine Null wird durchgestrichen. Der Becher wandert zur nächsten Person und ab und zu fällt ein Würfel vom Tisch.",
+            "Mit der Hausregel „Mit Ansage“ sagst du nach dem ersten Wurf über den Knopf „Ansagen“ dein Feld an, alle am Tisch sehen es an deinem Platz. Ein Tipp auf ein Feld trägt wie immer gleich ein.",
+            "Die drei Vorschläge nach dem Wurf zeigen zuerst, was am wenigsten verschenkt, nicht einfach die meisten Punkte. Den Bonus oben rechnen sie mit.",
+            "Wer bei Pasch später dazukommt, übernimmt einen KI-Platz samt Block.",
+            "Ist dein Block auf kleinen Handys offen, warten Hinweise und Sprüche, bis er zu ist.",
+            "Ist jemand offline, kann der Gastgeber auch beim Anwürfeln und im Stechen für die Person spielen.",
+            "In den Einstellungen gibt es Hausregeln wie Joker-Pflicht, Mit Ansage, Von oben nach unten und Weitere Pasche 100. „Würfel fällt vom Tisch“ lässt sich ausschalten.",
+            "Die Uhr läuft pro Wurf, nach dem dritten Wurf gibt es anderthalbmal so viel Zeit zum Eintragen."
+          ]
+        },
+        {
+          "h": "Ein Tisch für alles",
+          "items": [
+            "Die Startseite zeigt oben alle Spiele nach Karten und Würfeln, darunter drei Wege an den Tisch, nämlich offene Tische, mit Freunden per Code und Tisch aufmachen.",
+            "Offene Tische siehst du schon auf der Startseite, ein Tipp und du sitzt mit dran.",
+            "Code direkt auf der Startseite eintippen, danach fragt der Bogen nur noch deinen Namen.",
+            "In der Lobby sortieren die Reiter „Karten“ und „Würfel“ die Spielwahl, der Reiter springt von selbst auf das gewählte Spiel.",
+            "Der neue Slogan heißt „Ein Tisch, deine Leute, null Gnade.“"
+          ]
+        },
+        {
+          "h": "Besser",
+          "items": [
+            "Die Reaktionen im Ergebnisblatt stehen am Handy wieder mittig, in allen Spielen.",
+            "Sprüche brechen nicht mehr mit einem einzelnen Zeichen allein in die zweite Zeile um, in allen Spielen.",
+            "Kommt eine große Meldung, macht der Spruch darunter Platz, in allen Spielen.",
+            "Lange Namen in der Liste offener Tische stehen wieder in einer Zeile.",
+            "Im Regelfenster stehen die Spiele am Handy in zwei Reihen, so passt jeder Name ganz."
+          ]
+        }
+      ]
+    },
+    {
+      "v": "2.16.1",
+      "date": "2026-12-08",
+      "title": "Feinschliff",
+      "groups": [
+        {
+          "h": "Besser",
+          "items": ["Auch ältere Einträge hier unter Updates nutzen jetzt dieselben Begriffe wie das Spiel."]
+        }
+      ]
+    },
+    {
+      "v": "2.16.0",
+      "date": "2026-12-08",
+      "title": "Offene Tische",
+      "groups": [
+        {
+          "h": "Neu",
+          "items": [
+            "Kein Code zur Hand? Auf der Startseite findest du unter „Offene Tische“ Tische mit freien Plätzen. Ein Tipp und du sitzt mit dran.",
+            "Als Gastgeber machst du deinen Tisch in der Lobby mit dem Knopf neben „Link kopieren“ offen. Dann steht er in der Liste. Wieder schließen geht, sobald außer dir niemand mehr am Tisch sitzt.",
+            "An offenen Tischen gibt es im Chat nur Kurzsprüche. Reaktionen, Würfe und das Soundboard gehen wie immer.",
+            "Unter ⋯ kannst du an offenen Tischen jemanden melden oder blockieren. Von Blockierten siehst du keine Sprüche und Reaktionen mehr.",
+            "Namen an offenen Tischen gehen durch einen Filter."
+          ]
+        },
+        {
+          "h": "Besser",
+          "items": ["Die Datenschutzseite erklärt offene Tische und Meldungen."]
+        }
+      ]
+    },
+    {
+      "v": "2.15.0",
+      "date": "2026-12-08",
+      "title": "Schneller zurück am Tisch",
+      "groups": [
+        {
+          "h": "Neu",
+          "items": ["Ganz unten unter Updates steht jetzt, welche Daten Schnautz speichert und wofür."]
+        },
+        {
+          "h": "Besser",
+          "items": [
+            "War der Gastgeber kurz weg, etwa in einer anderen App, findet dein Gerät den Tisch danach schneller wieder."
+          ]
+        }
+      ]
+    },
+    {
+      "v": "2.14.0",
+      "date": "2026-12-03",
+      "title": "Jede Aktion klingt",
+      "groups": [
+        {
+          "h": "Neu",
+          "items": [
+            "Viele neue Klänge, etwa fürs Mischen zum Start, fürs Ziehen, Aufdecken und Tauschen einer Karte und fürs Anheben mit dem Finger.",
+            "Neue Spiele beginnen mit einem kurzen Jingle, gewonnene und verlorene Runden bei Schnautz und Cabo haben eigene.",
+            "Durak meldet den Trumpf, das Weiterschieben und den leeren Stapel hörbar, ebenso einen Gleichstand.",
+            "Bei Cabo klingen Ansehen, Schnappen, der Blindtausch und der Sturz auf 50 jeweils eigen.",
+            "Du hörst jetzt auch Chatnachrichten, wer kommt oder geht und wenn eine KI einen Platz übernimmt.",
+            "Bereit melden klingt ebenfalls.",
+            "In der Lobby wechseln sich zwei Stücke ab, jedes läuft ein paar Durchgänge lang und blendet weich ins nächste.",
+            "Jedes Spiel hat am Tisch seine eigene Musik, gespielt von derselben Funk-Band in der Farbe des Spiels.",
+            "Im Bogen Ton haben Lobby-Musik und Tischmusik je einen eigenen Regler neben ihrem Schalter.",
+            "Die Musik läuft insgesamt leiser, damit Klänge und Gespräche besser durchkommen.",
+            "Krönung, Enthüllung und Platz 1 haben je Spiel einen eigenen Jingle. Er darf ins Ergebnisblatt hinein ausklingen.",
+            "Der Cabo-Ruf hat einen eigenen Tusch, wer fertig wird, bekommt einen kleinen Pop, Schalter klicken hörbar."
+          ]
+        },
+        {
+          "h": "Besser",
+          "items": [
+            "Fast alle Klänge sind neu aufgenommen, auch Uhr, Zeitlupe, Zeit um und das Soundboard.",
+            "Die Revanche-Fanfare ist kürzer und passt zur Ansage.",
+            "In den letzten Sekunden deiner Uhr wird die Musik nur leiser, statt ganz zu verstummen. Das Ticken hörst du trotzdem.",
+            "Wer den Tisch verlässt, hört die Tischmusik sofort enden. Vorher lief sie in der Lobby manchmal weiter.",
+            "Bei Cabo ist die Zeile unter einer angesehenen Karte in der Mitte im dunklen Design wieder lesbar.",
+            "Bei Cabo steht „offen“ jetzt oben an der Karte, die Punktzahl unten. Vorher lagen beide übereinander.",
+            "Bei Durak bist du oft dran, deshalb klingt dort ein leiser, kurzer Ton statt der Marimba.",
+            "Ab vier Gegnern verschwindet die Kachel „Du“ oben, wenn du dran bist und am Ende, wenn gezählt wird."
+          ]
+        }
+      ]
+    },
+    {
+      "v": "2.13.0",
+      "date": "2026-12-02",
+      "title": "Hausregeln aus Cambio",
+      "groups": [
+        {
+          "h": "Neu",
+          "items": [
+            "Cabo hat in den Einstellungen vier Hausregeln aus Cambio, jede einzeln schaltbar und erst mal aus.",
+            "Roter König −1 lässt den roten König −1 zählen. Wer richtig ruft und unter 0 liegt, behält die Minuspunkte.",
+            "Mit dem schwarzen König siehst du eine eigene und eine fremde Karte an und tauschst dann oder behältst.",
+            "Mit fremden Karten schnappen darfst du beim Schnappen auch fremde Karten nehmen und gibst dafür eine eigene ab.",
+            "Rufer geschützt heißt, nach dem Ruf tauscht und schnappt niemand mehr mit der Person, die gerufen hat.",
+            "Kamikaze lässt sich jetzt ausschalten.",
+            "Scrollt die Gegnerleiste oben, steht darin auch eine Kachel „Du“. Sie zeigt, wann du dran oder als Nächstes dran bist."
+          ]
+        },
+        {
+          "h": "Besser",
+          "items": [
+            "Die Gegnerleiste bleibt nach dem Wischen stehen, wo du sie loslässt. Erst wenn jemand Neues dran ist, fährt sie weiter.",
+            "Ein kurzer Hinweis wie „Gut merken“ verdeckt die Rundenanzeige jetzt ganz, statt dass sie an den Seiten hervorschaut.",
+            "Gehst du in einen anderen Tab oder raus aus dem Browser, hören Musik und Klänge auf und kommen beim Zurückkommen wieder. Am PC reicht schon ein anderes Fenster davor."
+          ]
+        }
+      ]
+    },
+    {
+      "v": "2.12.3",
+      "date": "2026-12-02",
+      "title": "Punkt im Knopf und zwei Reaktionen",
+      "groups": [
+        {
+          "h": "Neu",
+          "items": ["Zwei neue Reaktionen, 🤝 und 🙏."]
+        },
+        {
+          "h": "Besser",
+          "items": [
+            "Der Punkt für geänderte Regeln sitzt auf den Spielkarten in der Lobby jetzt im Knopf Regeln, mittig am rechten Rand.",
+            "Bei Cabo ist der Stempel „Daneben!“ im dunklen Design wieder gut lesbar."
+          ]
+        }
+      ]
+    },
+    {
+      "v": "2.12.2",
+      "date": "2026-12-02",
+      "title": "Automatisch hell oder dunkel",
+      "groups": [
+        {
+          "h": "Neu",
+          "items": [
+            "Im Bogen „Design“ gibt es „Automatisch“: Der Tisch wird hell oder dunkel wie dein Handy, die Karten passen sich mit an. Das ist jetzt der Standard, wer schon selbst gewählt hat, behält seine Wahl."
+          ]
+        }
+      ]
+    },
+    {
+      "v": "2.12.1",
+      "date": "2026-12-02",
+      "title": "Chat, Uhr und Klänge",
+      "groups": [
+        {
+          "h": "Besser",
+          "items": [
+            "Am Handy zoomt der Chat beim Antippen nicht mehr heran. Das Tippen hakt nicht mehr.",
+            "In den letzten 5 Sekunden deines Zugs tickt die Uhr lauter, die Musik macht dann Pause.",
+            "Tomate und Ei klingen wieder wie früher.",
+            "Bei Durak kommt zur Enthüllung jetzt auch die Posaune wie bei Shithead."
+          ]
+        }
+      ]
+    },
+    {
+      "v": "2.12.0",
+      "date": "2026-12-02",
+      "title": "Neue Klänge",
+      "groups": [
+        {
+          "h": "Neu",
+          "items": [
+            "Karten klingen jetzt nach echtem Papier auf Holz. Ablegen und Aufnehmen sind neu, jede Karte klingt ein bisschen anders.",
+            "Neue Klänge für Klopfen, 31, Schwimmen und die Bombe.",
+            "Brennt der Stapel, faucht es richtig. Meldungen kommen mit einem leisen Blubb.",
+            "Tomate, Ei, Haufen und Emojis klingen neu, im Soundboard auch Trommelwirbel und Grillen.",
+            "Sobald du einen Tisch eröffnest oder beitrittst, läuft Musik, am Tisch leise ein ruhigeres Stück. Beide lassen sich im Bogen „Ton“ einzeln abschalten, die Musiklautstärke regelst du dort auch. Der Lautsprecher oben in der Lobby schaltet die Lobby-Musik.",
+            "Während Jingles und Zeremonie macht die Musik Pause, danach blendet sie weich wieder ein.",
+            "Jeder Tipp auf einen Knopf, Schalter oder eine Karte gibt einen leisen Ton, wenn die Aktion nicht schon selbst klingt.",
+            "Krönung, Enthüllung des Durak, „als Erster fertig“ und die Revanche kommen mit eigenen Jingles. Beim Shithead bleibt die Posaune.",
+            "Trefferflächen beim Ziehen sind wieder aus, auch wenn du sie früher eingeschaltet hattest.",
+            "Bei Shithead lassen mehrere 8er nur die anderen aussetzen, du selbst setzt nie aus. Zu zweit bist du nach jeder Zahl von 8ern wieder dran.",
+            "Am Handy steht das KI-Zeichen neben Krone oder Haufen wieder mittig. Die beiden wechseln jetzt ruhiger. Der Punkt am Regeln-Knopf am Tisch ist kleiner und hat einen gleichmäßigen Rand.",
+            "Auf den Spielkarten in der Lobby ist Regeln jetzt weiß und trägt den Punkt, wenn etwas vom Standard abweicht. Gäste sehen Einstellungen grau, öffnen können sie es weiter."
+          ]
+        },
+        {
+          "h": "Besser",
+          "items": [
+            "Tippt der Gastgeber „Neue Partie“, während jemand kurz offline ist, behält diese Person Platz und Bilanz.",
+            "Klänge, die bei schwachem WLAN nicht ankamen, laden beim nächsten Tipp nach.",
+            "Geht ein Klopfer, der schon schwimmt, mit „Klopfer zahlt doppelt“ unter, zählt die Bestenliste das nur einmal.",
+            "Der Tisch hält mehr aus, wenn ein Gast zu viele Züge auf einmal schickt."
+          ]
+        }
+      ]
+    },
+    {
+      "v": "2.11.1",
+      "date": "2026-12-02",
+      "title": "Feinschliff",
+      "groups": [
+        {
+          "h": "Neu",
+          "items": [
+            "Der Gastgeber kann in der Lobby Leute rauswerfen. Nach einer kurzen Rückfrage fliegt die Person raus und kommt an diesen Tisch nicht mehr zurück. Wer offline ist, verschwindet wie bisher ohne Sperre.",
+            "Eigene Klänge für Bombe, Klopfen, Bito, 31 und das Blubbern beim Versinken.",
+            "Beim Gastgeber geht der Bildschirm nicht mehr aus, solange sein Tisch offen ist. Alle anderen behalten ihn während der Partie an.",
+            "Ein ganzer Einladungslink lässt sich ins Codefeld einfügen. Ein zweiter Link im offenen Tab führt an den neuen Tisch.",
+            "Bevor du deinen Tisch auf der Startseite verwirfst, kommt eine Rückfrage."
+          ]
+        },
+        {
+          "h": "Besser",
+          "items": [
+            "Meldungen überdecken sich nicht mehr. Kleine Hinweise warten auf das Ende einer großen Ansage. Gründe und „Zeit um“ bleiben lesbar stehen.",
+            "Toasts sind am Tisch kleiner und stehen oben über der Kopfzeile, nie über den Gegnern oder hinter dem Ergebnisblatt.",
+            "Die Krone landet bei der Krönung auf den Karten statt auf Leben oder Punkten.",
+            "Verliert jemand zwei Leben, sagt das Schnautz-Banner das jetzt richtig. Es kommt auch beim ersten Rundenende vor der Krone.",
+            "Im Schnautz-Ergebnisblatt steht „2 Leben weg“ statt „−2 Leben“. Wer klopft und nichts verliert, zeigt dort seine Leben.",
+            "Zweizeilige Titel im Ergebnisblatt stehen mittig, alle Namen haben dieselbe Größe.",
+            "Am PC passt der Tisch jetzt genau ins Fenster.",
+            "Pille und runde Knöpfe berühren sich nicht mehr, der ⚡-Knopf bei Cabo ist größer und „Vorspulen“ passt auch aufs schmale Handy.",
+            "Sprechblasen ragen weniger in die Tischmitte.",
+            "Bei Cabo gibt falsches Schnappen auch in der Karenzsekunde eine Strafkarte.",
+            "Nach langem Vorspulen sehen Gäste weiter, dass vorgespult wird.",
+            "Übernimmt jemand einen Platz, nennt der Verlauf beim Hinsetzen weiter die Person von damals."
+          ]
+        }
+      ]
+    },
+    {
+      "v": "2.11",
+      "date": "2026-12-01",
+      "title": "Aufgedeckt!",
+      "groups": [
+        {
+          "h": "Neu bei Schnautz",
+          "items": [
+            "Nach dem Klopfen deckt der Tisch reihum ab dem Klopfer auf, jeder Platz zeigt seinen Wert. Die schwächste Hand bekommt 💔, ihr Leben fliegt weg und ein kurzes Banner sagt, was passiert ist. Antippen überspringt die Show.",
+            "Bei 31 und Feuer heben sich die drei Karten in die Mitte, mit Stern oder Flammen.",
+            "Wer schwimmt, bekommt 🛟 an die Kachel. Nach der Show steht an jedem Platz der Wert mit seiner Folge, auch nach dem Neuladen.",
+            "Ab Runde 2 sagt eine kleine Ansage, wer gibt und wer anfängt.",
+            "Am Partieende versinkt, wer zuletzt untergeht, mit Blasen und Blub, dann fällt die Krone auf den Sieger.",
+            "Das Ergebnisblatt ist eine Rangliste mit verlorenen Leben, 31 und Feuer je Platz. Dazu gibt es neue Sprüche, etwa wenn mehrere gemeinsam verlieren oder der Klopfer erwischt wird."
+          ]
+        },
+        {
+          "h": "Neu bei Shithead",
+          "items": [
+            "Sind nur noch zwei übrig, heißt es „Finale!“ mit beiden Namen und kurzer Fanfare. Das gilt auch bei Durak.",
+            "Verbrennen und Bomben nennen, wie viele Karten weg sind.",
+            "„4er reinwerfen“ ist bei neuen Tischen aus und lässt sich in den Einstellungen einschalten.",
+            "Nach einem neuen Stapel sagt ein kleiner Hinweis, bis wann du noch 4er reinwerfen kannst, wenn die Regel an ist.",
+            "Während ein Zug noch abläuft, zeigen Kacheln und Nachziehstapel den Stand davor, statt vorzugreifen."
+          ]
+        },
+        {
+          "h": "Besser",
+          "items": [
+            "Ab 10 Handkarten bei Shithead und 15 bei Durak liegen gleiche Werte als Stapel aufeinander. Ein Tipp wählt die nächste Karte des Stapels.",
+            "Neue aufgenommene Klänge fürs Legen und Aufnehmen. Am iPhone kommt der Ton nach einem Tab-Wechsel wieder.",
+            "Im ruhigen Modus bleiben alle Meldungen sichtbar und Shithead zeigt jeden Schritt, nur ohne Flüge.",
+            "Am PC berühren sich bei Shithead Uhr und Pille nicht mehr.",
+            "Wer zum wiederholten Mal Shithead, Durak oder Cabo-König wird, bekommt bei der Enthüllung einen eigenen Spruch."
+          ]
+        }
+      ]
+    },
+    {
+      "v": "2.10",
+      "date": "2026-12-01",
+      "title": "Großes Kino",
+      "groups": [
+        {
+          "h": "Neu bei Cabo",
+          "items": [
+            "Am Rundenende deckt der Tisch Platz für Platz auf, die Summen zählen hoch und am Rufer landet „Geschafft!“ oder „Daneben! +10“. Ab fünf Leuten drehen die Karten eines Platzes gleichzeitig. Antippen überspringt die Show.",
+            "Cabo rufst du, indem du den Knopf kurz hältst, bis der Ring voll ist. Ein kurzer Tipp fragt erst nach, damit niemand aus Versehen ruft.",
+            "Nach dem Ansehen oder Spionieren hast du zwei Sekunden Ruhe zum Merken, bevor die KI weiterzieht. Die spionierte Karte steht dabei groß in der Mitte, nur bei dir.",
+            "Nach einem Blindtausch tragen beide Plätze kurz eine Spur 🔀 und die Meldung nennt, welche Plätze getauscht wurden.",
+            "In der letzten Runde laufen Kinobalken und alle sehen, wer noch einen Zug hat. Vor dem allerletzten Zug heißt es „Letzte Chance“.",
+            "Am Partieende zählen die Punkte in den Pillen hoch, wer über das Ziel geht, bekommt „über 100!“ und dann fällt die Krone."
+          ]
+        },
+        {
+          "h": "Neu bei Durak",
+          "items": [
+            "Ist der Stapel leer, bleibt das Trumpfzeichen an seinem Platz stehen und alle hören einmal „Stapel leer!“. Die letzte Karte fliegt offen zu dem, der sie zieht.",
+            "Der Schieben-Knopf zeigt, an wen es geht. Ein Chip unter dem Angriff zeigt, wer gerade wen angreift.",
+            "Bito bekommt einen Stempel, großes Aufnehmen fliegt als ein Packen und wer etwas zugeschoben bekommt, sieht groß „Weitergeschoben!“.",
+            "Das Partieende läuft in Zeitlupe mit Narrenschellen. Wer mit unbeantworteten Sechsen aufnehmen muss, ist der Durak mit Krawatte oder sogar mit Schulterklappen.",
+            "Sind zwei gleichzeitig fertig, gibt es eine Meldung „Unentschieden!“ statt zwei. Wer zum zweiten Mal Durak ist, bekommt im Ergebnisblatt einen eigenen Spruch."
+          ]
+        },
+        {
+          "h": "Besser",
+          "items": [
+            "Im Cabo-Ergebnisblatt stehen die Kartenwerte jedes Platzes. Fehlen jemandem nur noch 15 Punkte oder weniger bis zum Ziel, zeigt ein Etikett an der Kachel, wie viele es noch sind.",
+            "Bei Durak nennen die Gründe beim Schieben Namen und Kartenzahl. Ist der Tisch voll, holt das Karussell immer den Platz heran, der gerade verteidigt.",
+            "Nach einem Tausch bei Cabo gleiten die übrigen Plätze an ihre neue Stelle, statt zu springen."
+          ]
+        }
+      ]
+    },
+    {
+      "v": "2.9.1",
+      "date": "2026-11-28",
+      "title": "Unterm Daumen",
+      "groups": [
+        {
+          "h": "Besser",
+          "items": [
+            "Die Restzeit der anderen läuft als eigene Leiste unter ihrem Namen statt klein in der Pille. Alle Kacheln halten dafür den Platz frei, damit nichts springt.",
+            "Hat jemand bei Shithead keine Handkarten mehr, bleibt die Pille mit der 0 so kräftig wie sonst.",
+            "Bei Durak steht „Passen“ rechts unter dem Daumen und „Nachlegen“ links.",
+            "Im Ergebnisblatt stehen die Texte rechts in allen Zeilen bündig, auch in deiner eigenen.",
+            "Im hellen Design sind der Revanche-Hinweis, die Namen unter Audio-Reaktionen und die Schilder bei Würfen wieder lesbar."
+          ]
+        }
+      ]
+    },
+    {
+      "v": "2.9",
+      "date": "2026-11-28",
+      "title": "Faire Runde",
+      "groups": [
+        {
+          "h": "Neu",
+          "items": [
+            "Läuft deine Uhr dreimal hintereinander ab, spielt die KI für dich weiter, bis du „Ich bin wieder da“ tippst. Am Tisch sehen alle ein 💤 vor deinem Namen. Niemand wartet mehr die volle Zeit auf dich.",
+            "Bei Cabo gibt es den Schalter „Offen liegen“. Schaltest du ihn aus, liegen Karten von der Ablage verdeckt vor dir und auch der Blindtausch deckt nichts mehr auf. Strafkarten bleiben offen.",
+            "Bei Cabo schnappst du ohne Knopf. Bist du nicht dran, halte deine Karte kurz gedrückt, bis der Ring am Finger voll ist. Ein kurzer Tipp schnappt nie.",
+            "Weniger Schwarz am Tisch: Werte, Etiketten und Zahlen sind weiß, Hauptknopf und große Meldungen nachtblau. Der Tisch wirkt leichter, Wichtiges bleibt kräftig.",
+            "Im Menü ⋯ gibt es den Bogen „Ton“ mit Ton an und aus, Lautstärke, Ton bei deinem Zug und ob du das Soundboard der anderen hörst. „Bedienung“ hat nur noch die Bedienung."
+          ]
+        },
+        {
+          "h": "Besser",
+          "items": [
+            "Wer weg ist, meldet sich am Ende einer Runde oder Partie von selbst bereit. „Nochmal“ wartet nicht auf ihn.",
+            "Hat jemand die Karte bei Cabo gerade erst überdeckt, zählt dein Schnapp noch eine Sekunde lang.",
+            "Legst du bei Cabo eine Karte mit Fähigkeit ab, bekommst du 10 Sekunden mehr für die Aktion.",
+            "Die Cabo-KI schnappt gemächlicher und übersieht auch mal eine Karte.",
+            "Kannst du bei Durak nichts mehr nachlegen, erinnert dich der Knopf „Passen“ nach ein paar Sekunden. Das siehst nur du.",
+            "Trümpfe in deiner Hand tragen bei Durak einen feinen Streifen am oberen Rand. Über und unter den Karten in der Tischmitte ist gleich viel Luft.",
+            "Brichst du eine Partie ab oder geht es zurück in die Lobby, hören Flüge, Meldungen, Sprechblasen, Würfe, Einblendungen und die Zeremonie sofort auf.",
+            "Die Restzeit der anderen läuft als feiner Balken in ihrer Pille ab, bei Durak in der Kartenzahl. Kein Etikett verdeckt ihn mehr.",
+            "Am Partieende steht 💩 oder 👑 nur noch einmal am Platz, im Etikett. In der Lobby zeigen nur noch Regel-Knopf und Spielkarte einen Punkt für Sonderregeln.",
+            "Auf schmalen Handys heißt der Knopf kurz „Alle 3“ und bleibt einzeilig. Oben gibt es keinen zweiten Ton-Knopf mehr.",
+            "Krone, 💩 und 🤡 stehen an den Gegnerkacheln wieder vor dem Namen und wechseln sich am Handy mit dem KI-Schild ab.",
+            "Im Ergebnisblatt stehst du an deinem Platz in der Reihe, dein Rahmen liegt ganz außen. Beim Ziehen leuchtet die Ablage in der Farbe des Spiels.",
+            "Deine Uhr sitzt mittig auf der Kante deines Platzes. In allen vier Spielen liegt der Hauptzug rechts unter dem Daumen, seltene Züge wie Aufnehmen oder Cabo stehen links.",
+            "Beim Vorspulen springt Schnautz ohne Ergebnisblatt von Runde zu Runde. Die Karte „Sonderregeln“ erklärt jede Regel in einem kurzen Satz, abgeschaltete heißen „Ohne …“ und nennen, was sonst gilt.",
+            "Es steht immer nur eine kleine Meldung da, danach ist kurz Ruhe. Der Grund zu deinem eigenen Tipp, deine eigenen Züge und die Hinweise, was du tun kannst, kommen trotzdem sofort. Alle kleinen Meldungen stehen in jedem Spiel oben an der Tischmitte, bei Durak auf dem Etikett „Trumpf“, auch am eigenen Zug.",
+            "Bei Cabo steht ⚡ Schnappen vorn in der Knopfreihe, der Hauptzug bleibt rechts unter dem Daumen.",
+            "Kurzhinweise stehen immer oben am Stapel, auch wenn du dran bist oder der Stapel leer ist. Sprechblasen hängen unter der Kartenzahl der Gegner. Die Karten in den Gegnerkacheln haben mehr Luft zum Etikett.",
+            "Die Meldung zum Schwimmen zeigt ihren Text wieder. Beim Ansehen des Tisches nach einer Runde verdeckt die Leiste unten nichts mehr."
+          ]
+        }
+      ]
+    },
+    {
+      "v": "2.8",
+      "date": "2026-11-28",
+      "title": "Neuer Tisch",
+      "groups": [
+        {
+          "h": "Neu",
+          "items": [
+            "Der Tisch trägt jetzt den Sticker-Look wie Start und Lobby, jedes Spiel in seiner Farbe. Dazu gibt es ein neues Kartendeck mit dicken Zeichen, gut lesbar auch aus der Sofaecke.",
+            "Wer den Filztisch vermisst, wählt im Menü ⋯ unter „Design“ Legacy. Das Kartendeck stellst du dort auf einem eigenen Reiter ein, Vinyl, Vinyl dunkel oder Klassisch mit den alten Bildkarten. Dein Deck bleibt, wie du es wählst, auch unter Sticker dunkel. Dein Gerät merkt sich die Wahl.",
+            "Unter „Design“ gibt es auch Sticker dunkel, für die Runde nach Mitternacht.",
+            "Im Menü ⋯ gibt es „Bedienung“. Dort stellst du Ruhig (weniger Bewegung), die Lautstärke, den Ton bei deinem Zug und am Android-Handy die Vibration ein.",
+            "„Trefferflächen anzeigen“ unter „Bedienung“ zeigt dir beim Ziehen gestrichelt, wo Loslassen zählt.",
+            "Bei Shithead nimmt eine Karte, die du ziehst, ohne sie zu wählen, alle gleichen mit. Wählst du selbst, zählt nur deine Wahl. Unter „Bedienung“ lässt sich das abschalten.",
+            "Am Tisch markiert ein Ziehen oder langes Drücken keinen Text mehr. Ein Doppeltipp zoomt nicht mehr. Zoomen mit zwei Fingern ist aus, unter „Bedienung“ schaltest du es an, wenn du größer lesen willst.",
+            "Beim Laden steht ein kleiner Ladebildschirm mit Logo statt einer halb fertigen Seite. Lädst du am Tisch neu, wartest du hinter demselben Bildschirm und landest direkt an deinem Platz.",
+            "Gibt es eine neue Version, lädt die Seite von selbst neu, sobald gerade nichts passiert. Danach sitzt du wieder an deinem Platz. So spielen alle am Tisch immer mit derselben Version."
+          ]
+        },
+        {
+          "h": "Besser",
+          "items": [
+            "Am Handy stehen Regeln und Bestenliste am Tisch nur noch oben in der Kopfzeile, das Menü ist dadurch kürzer.",
+            "Der Ton, wenn du dran bist, kommt nur noch, wenn du gerade woanders hinschaust. In „Bedienung“ kannst du ihn immer oder nie spielen lassen.",
+            "Mit der Tastatur wandern die Pfeiltasten durch deine Karten, Escape hebt die Auswahl auf und Umschalt mit Enter spielt aus.",
+            "Wer mit Vorleser spielt, hört, wann er dran ist, was ihn betrifft und warum ein Zug gerade nicht geht.",
+            "Kleine Schrift am Tisch ist größer, etwa an den Plätzen und am Stapel. Bei Shithead lassen sich die Knöpfe leichter treffen.",
+            "Bei Shithead steht die Zahl der Handkarten unten an jedem Platz, Krone und 💩 kleben auf der Ecke. So bleibt mehr Platz für den Namen.",
+            "Bei Shithead sagen gesperrte Knöpfe beim Antippen, warum es gerade nicht geht. Ein Tipp kurz nach einem Wechsel der Knöpfe trifft nicht aus Versehen den falschen. Mit der Tastatur erreichst du jede Karte und jeden Knopf.",
+            "Am PC zu acht überlappen die Plätze oben nicht mehr, auch nicht auf kleinen Bildschirmen.",
+            "Bei Durak sagen gesperrte Knöpfe beim Antippen, warum es gerade nicht geht.",
+            "Die Punkteleiste oben ist weg. Punkte und Leben stehen bei Cabo und Schnautz unten an jedem Platz, Krone und Verlierer-Zeichen kleben in allen vier Spielen auf der Ecke. Siege zählt weiter die Bestenliste.",
+            "Bei Schnautz steht die Runde in der Tischmitte. Am Rundenende zeigt eine Plakette am Platz, wer ein Leben verliert, wer schwimmt und wer raus ist.",
+            "Am Handy liegt das Menü für Reaktionen, Klänge und Würfe genau über deinem Platz. Ein Tipp auf einen Gegner öffnet eine Reihe zum Werfen.",
+            "Bei Durak heißt es jetzt „gepasst“, wenn jemand nichts mehr nachlegt. Statt „passen dazu“ steht „Platz für 4 Karten“ am Tisch.",
+            "Bei Cabo bricht „Eintauschen“ nicht mehr in zwei Zeilen um.",
+            "Am Handy zeigt ein 📴 vor dem Namen, wer offline ist.",
+            "Bei Schnautz trägt die beste Hand einer Runde 🏅, die Krone bleibt für Sieger.",
+            "Karten lassen sich jetzt ziehen, in allen vier Spielen. Tippen geht weiter, in „Bedienung“ kannst du Ziehen ausschalten.",
+            "Bei Cabo ziehst du zum Schnappen auf die Ablage, tauschst mit einer Geste und legst die Ablage direkt auf deine Karte.",
+            "Bei Durak ziehst du auf den Tisch zum Angreifen, auf einen Angriff zum Schlagen und aufs Schiebefeld zum Weiterschieben.",
+            "Bei Schnautz tauschst du mit einer Geste Hand gegen Mitte. Bei Shithead ziehst du Karten auf den Stapel und in der Tauschrunde auf deine Tischkarten.",
+            "Wer bei Cabo zu spät schnappt, verliert nur das Rennen und bekommt keine Strafkarte.",
+            "Am kleinen Handy liegen Meldungen nicht mehr auf den Werten unter den Gegnern oder auf deinem Platz.",
+            "Lädt Legacy oder Sticker dunkel gerade nicht, bleibt der Tisch beim alten Stand und ein Hinweis sagt es dir.",
+            "Die Karten zeigen J, Q, K und A in den Ecken, auch im Verlauf.",
+            "Die Statuszeile über deinem Platz ist in allen vier Spielen weg, auch unter Legacy. Wer dran ist, zeigt der Rahmen in der Farbe des Spiels, jetzt auch an deinem Platz. Läuft deine Zeit ab, pulsiert er, mit „Ruhig“ wird er stattdessen kräftiger.",
+            "Den frei gewordenen Platz bekommt der Tisch, am Handy sind Stapel und Tischmitte größer.",
+            "Vorspulen, Neue Partie, Zur Lobby und „Für … spielen“ stehen jetzt unten bei deinen Knöpfen. Bei Shithead steht „Alle wählen“ in der Mitte.",
+            "Bei Shithead zählt im 4er-Fenster ein kleiner Ring oben rechts am Stapel herunter. Kannst du 4er oder eine Bombe reinwerfen, steht „Reinwerfen!“ am Stapel.",
+            "Bei Durak steht deine Rolle als Etikett an deinem Platz, etwa „verteidigst“ oder „darfst nachlegen“. „Platz für n Karten“ steht mittig.",
+            "Bei Schnautz steht am Klopfer, wie viele Züge bis zum Aufdecken bleiben. Unter der Mitte steht, wie viele schon geschoben haben.",
+            "Bei Cabo sagt dir ein kurzer Hinweis, was du mit einer gezogenen Karte, einer Fähigkeit oder nach dem Cabo-Ruf tun kannst. Offen liegende Karten tragen ein kleines „offen“.",
+            "Hinweise und Meldungen bleiben über deiner Uhr. An den Gegnern hat die Zahl der Handkarten Luft zu Name und KI-Zeichen, Krone und 💩 bleiben in der eigenen Kachel.",
+            "Deine Handkarten haben immer gleich viel Luft zu den Knöpfen, auch ausgegraute.",
+            "Tippst du auf einen Gegner, steht das Wurfmenü direkt unter ihm, so tippst du bequem von einem zum nächsten. Bist du raus und schaust noch zu, ist das Emoji-Menü so groß wie sonst.",
+            "Das Fenster „Wer wird Shithead?“ hat jetzt denselben Look wie alle anderen Fenster.",
+            "Die Bestenliste steht in der Lobby oben in der Leiste. In den Updates springst du mit einem Tipp zu jeder Version.",
+            "Der Spielname oben am Tisch hat denselben Abstand zum Rand wie die Knöpfe und keine dunkle Ecke mehr. In Legacy endet das Leuchten am Zug am Handy nicht mehr hart unter der Kopfleiste.",
+            "Krone, 💩 und 🤡 kleben an den Gegnerkacheln unten links neben der Pille und decken nichts mehr zu. Deine Leben bei Schnautz sitzen dort wie die Kartenzahl bei Shithead halb auf der Unterkante.",
+            "Sind bei Cabo oder Durak mehrere gleichzeitig dran, liegen ihre Rahmen innen und berühren sich nicht. Bei der Enthüllung lässt der Ring Pille, Etikett und Aufkleber frei.",
+            "Auf hohen Handys nutzt der Tisch den freien Platz, Stapel und Karten werden etwas größer. Bei Durak stehen viele Angriffe weiter auseinander. Am PC liegt das Schiebefeld wieder neben dem Angriff.",
+            "Der 4er-Countdown ist eine weiße Scheibe mit Ring in der Spielfarbe. „Aufnehmen“ bleibt einzeilig und steht bei Shithead jetzt links, Ausspielen rechts.",
+            "Sprechblasen bleiben ganz im Bild und decken deine Uhr nicht mehr zu. Der Zeitbalken der Gegner sitzt unten in der Kachel.",
+            "Bist du raus und schaust zu, steht der Satz mittig über den Knöpfen. Die Knöpfe stehen dann in einer Reihe.",
+            "Im Ergebnisblatt umschließt der Rahmen deine Siegerzeile ganz. Sind Sonderregeln an, zeigt das Regelfenster sie oben als eigene Karte und der Regel-Knopf trägt einen Punkt in der Spielfarbe.",
+            "Bei langsamem Netz steht der Ladebildschirm sofort, im dunklen Design blitzt nichts mehr hell auf.",
+            "Beim Ziehen leuchtet weiter nur das Ziel, loslassen darfst du aber großzügig daneben. Gibt es nur ein Ziel, zählt die ganze Tischmitte. Bei Durak sitzen die Flächen mittig auf den Karten. Die Farbzeichen im Ziehbild sind keine Vierecke mehr.",
+            "In der Lobby steht der Code in einem klaren Rahmen, die Plätze sind ruhige weiße Kacheln ohne doppelte Kante. Als Gastgeber siehst du unter den Spielen nicht mehr, was du selbst umgestellt hast.",
+            "Hinter dem grünen Punkt steht kurz, wie viele Plätze noch frei sind. Die Verbindung klappst du bei Bedarf auf.",
+            "Am Ende einer Partie steht für alle, die fordern dürfen, was Revanche heißt: ein Duell gegen den Sieger, die nächste Partie entscheidet. Am Handy heißt der andere Knopf jetzt „Nochmal“."
+          ]
+        }
+      ]
+    },
+    {
+      "v": "2.7.1",
+      "date": "2026-11-27",
+      "title": "Wieder verbunden",
+      "groups": [
+        {
+          "h": "Besser",
+          "items": [
+            "Wenn zwei Handys nicht direkt zueinander finden, etwa mit iCloud Privat-Relay oder über mobile Daten, läuft die Verbindung jetzt über einen eigenen Umweg. Der alte, kostenlose Umweg war abgeschaltet worden."
+          ]
+        }
+      ]
+    },
+    {
+      "v": "2.7",
+      "date": "2026-11-26",
+      "title": "Klare Worte",
+      "groups": [
+        {
+          "h": "Neu",
+          "items": [
+            "Spielen nur noch KIs, spult der Gastgeber die Partie mit „⏩ Vorspulen“ zügig zu Ende. Zeremonie, Tipps und Bestenliste laufen wie immer.",
+            "Freie Plätze bleiben in der Lobby frei, bis die Partie startet. Erst dann setzt sich die KI dazu. Der Startknopf sagt, wie viele KIs mitspielen. Wer mag, holt eine KI schon vorher an den Tisch.",
+            "Kommst du per Einladungslink an deinen Tisch zurück, landest du mit deinem Namen wieder auf deinem Platz. Einen zweiten Platz „Lena 2“ gibt es nicht mehr.",
+            "Nach dem Neuladen geht es am Tisch ohne Tippen zurück an deinen Platz.",
+            "Dein Tisch läuft immer nur in einem Tab. Öffnest du ihn ein zweites Mal, fragt die Seite „Hierher holen?“ und der alte Tab gibt ab.",
+            "In der Lobby nimmt der Gastgeber auch Leute vom Platz, die gerade offline sind.",
+            "Geht ein Zug nicht, wackelt die angetippte Karte und der Grund steht direkt am Tisch statt in einer Meldung am Rand. Ausgegraute Karten lassen sich in allen vier Spielen antippen und sagen, warum sie gerade nicht gehen, bei Schnautz und Cabo auch die Knöpfe. Das gilt auch für Gäste.",
+            "Die Statuszeile sieht in allen vier Spielen gleich aus. Sie sagt immer, wer dran ist und was jetzt zu tun ist. Ihre Höhe bleibt gleich, damit Stapel und Karten nicht springen.",
+            "Das Ergebnisblatt ist in allen vier Spielen gleich aufgebaut. Oben steht mit Karten, um wen es geht, also der Shithead, der Durak, wer Cabo gerufen hat oder bei Schnautz ein Leben verliert. Darunter folgen deine eigene Zeile und alle anderen. Zu acht passt es am Handy ohne Scrollen und auch lange Namen stehen ganz da.",
+            "Kommen, Gehen, Zurückkommen und Übernahmen erscheinen auch am Tisch, etwa „Lena setzt sich an Uschis Platz.“ Läuft bei anderen die Zeit ab, steht kurz „⏰ Zeit um, die KI spielt einmal für Lena.“ da."
+          ]
+        },
+        {
+          "h": "Besser",
+          "items": [
+            "Bei Durak legt erst wieder nach, wer gepasst hat, wenn durch Schlagen ein neuer Wert auf den Tisch kommt oder aufgenommen wird. Der Knopf heißt jetzt „Passen“ und abgewehrte Karten gehen auf den Bito-Stapel.",
+            "Überall gelten dieselben Wörter. In der Shithead-Tauschrunde meldest du dich „Bereit“, bei Cabo heißen die Fähigkeiten Ansehen, Spionieren und Blindtausch. Fertig ist, wer alle Karten los ist. „Zeit um!“ klingt in jedem Spiel gleich.",
+            "Der Verlauf nennt wieder die richtigen Namen. „Jemand hat 31“ und „Du ist gegangen“ sind Geschichte. Übernimmt jemand einen KI-Platz, steht dort nicht mehr „Du (KI)“. In der Lobby ist dabei auch nicht mehr von Karten die Rede.",
+            "Eine Bombe im 4er-Fenster heißt nur noch außer der Reihe, wenn wirklich jemand anderes dran war.",
+            "Tipp-Sprüche bei Durak sticheln jetzt mit dem Durak statt mit dem Shithead.",
+            "Wer in der Shithead-Tauschrunde einen KI-Platz übernimmt, darf selbst tauschen.",
+            "Ein falscher Tischcode meldet sich nach wenigen Sekunden statt nach fast einer Minute.",
+            "„Neue Partie“ und „Zur Lobby“ fragen mitten in der Partie nach. Im Verlauf steht dann, wer abgebrochen hat.",
+            "Die Rückfrage beim Verlassen sagt ehrlich, dass die KI für dich weiterspielt und du später an deinen Platz zurück kannst.",
+            "Bei Schnautz zeigt die Pille mit deinem Handwert, was ein Tausch bringt. Am PC rutscht die Reaktionsleiste beim Auswählen nicht mehr aus dem Bild.",
+            "Schnautz zu acht passt auch auf sehr kurze Handys. Mit „Bewegung reduzieren“ rückt die Lobby nach dem Drehen wieder richtig zusammen.",
+            "Bei Schnautz stehen 💔, 🛟 und 🫧 für ein verlorenes Leben, fürs Schwimmen und fürs Untergehen. Ein danebengegangener Cabo-Ruf zeigt 🙈.",
+            "Regeln, Legende und Einstellungen nehmen ihre Zahlen direkt aus dem Spiel und erklären alles gleich.",
+            "Am PC heißt es über Meldungen „Klicken zum Überspringen“.",
+            "Viele Absagen nennen jetzt den echten Grund statt „Das geht gerade nicht.“, etwa „Erst wird getauscht.“, „Die Partie ist vorbei.“ oder „Nur der Gastgeber kann das.“",
+            "Pro Zug gibt es höchstens eine große Meldung. Wird jemand fertig oder holt Platz 1, gehört sie dem Fertig, auch wenn im selben Zug eine Bombe fällt oder der Stapel brennt. Kleine Hinweise kommen ohne eigenen Meldeton, die Klänge der Karten bleiben.",
+            "Am eigenen Zug stehen Meldungen als schmales Band über der Statuszeile und verdecken weder Stapel noch deine Karten. Wer dran ist, bleibt immer lesbar. Nach jedem Zug und beim Drehen rücken sie an die richtige Stelle.",
+            "Bei Shithead melden sich Verbrennen, Bombe, 4er, Aufnehmen und blind gelegte Karten im normalen Ablauf genauso wie beim Überspringen. Unter zehn verbrannten Karten gibt es einen kurzen Hinweis statt einer großen Ansage. Den Hinweis zum Reinwerfen bekommt nur, wer eine 4 hat.",
+            "Bei Durak ist Bito nur nach einem vollen Angriff mit sechs Karten eine große Meldung, sonst ein kurzer Hinweis. Weiterschieben auf dich bleibt groß. Wer sechs Karten oder mehr aufnimmt, bekommt Klang und Spruch.",
+            "Bei Schnautz bleiben Tauschen und Klopfen antippbar, auch wenn sie ausgegraut sind. Klopfst du zu früh, klopft es nicht mehr hörbar vor der Absage. Nach dem Klopfen leuchtet die Statuszeile wieder warm.",
+            "Bei Schnautz zeigt das Ergebnis an kleinen Tischen wieder alle Hände. Am Ende der Partie steht oben, wer gewonnen hat.",
+            "Bei Cabo heißt der Knopf am Handy kurz „Ablegen 🔀“, damit „Eintauschen“ daneben nicht umbricht. Im Ergebnis sind die Punkte kürzer und lange Namen bleiben lesbar.",
+            "Wer sich am Ergebnisblatt bereit gemeldet hat, sieht den Wartetext direkt bei den Knöpfen und ein ⏳ bei allen, auf die noch gewartet wird. Der Knopf zählt sauber als „Nächste Runde (9 s)“ herunter. Die Knöpfe heißen überall „Zur Lobby“, „Tisch ansehen“, „Neue Partie“ und „⚔️ Revanche“.",
+            "Die Tippzeile im Ergebnis ist kürzer und nennt bei mehreren richtigen Tipps nur die Zahl.",
+            "Warten mehr als drei Leute, nennt die Statuszeile zwei Namen und zählt den Rest, etwa „Warte auf Lena, Tom und 5 weitere.“ So bleibt auch das Feld „Bereit!“ in der Shithead-Tauschrunde kurz.",
+            "Bei Cabo wackelt beim Spionieren nur die angetippte eigene Karte und am Tisch steht, warum es nicht geht. Im Ergebnis bleibt die Punktzahl auch mit vielen Strafkarten in einer Zeile.",
+            "Bei Cabo und Schnautz enden lange Namen in der Punkteleiste oben sauber mit Punkten, ab fünf Leuten blenden sie weich aus, statt mitten im Buchstaben abzubrechen.",
+            "Bei Shithead blendet der kleine Hinweis zu einer Bombe oder einem 4er aus, sobald eine große Meldung kommt.",
+            "Regeln und Updates laden erst, wenn du sie öffnest. Dadurch startet die Seite schneller."
+          ]
+        }
+      ]
+    },
+    {
+      "v": "2.6",
+      "date": "2026-11-24",
+      "title": "Neuer Look",
+      "groups": [
+        {
+          "h": "Neu",
+          "items": [
+            "Alles rund um den Tisch sieht neu aus. Startseite, Einladung, Lobby, Menü und Fenster sind jetzt ein Stickeralbum auf Violett, jedes Spiel hat seine eigene Farbe.",
+            "„Gegen die KI spielen“ auf der Startseite öffnet deinen eigenen Tisch, drei KIs sitzen schon da. Spiel und Einstellungen wählst du trotzdem selbst.",
+            "Ein Einladungslink begrüßt dich mit „Du bist eingeladen“. Warst du schon an dem Tisch, bekommst du deinen alten Platz angeboten. Klappt der Beitritt nicht, kannst du gleich einen anderen Code eingeben.",
+            "Die Spiel-Sticker auf der Startseite sagen, wie das Spiel sonst noch heißt, etwa Schwimmen oder 31. Ein Tipp darauf zeigt die Regeln.",
+            "Startet die Partie, zieht sich der Spiel-Sticker ab und gibt den Tisch frei.",
+            "Die Lobby sagt kurz Bescheid, wer dazukommt oder wieder geht."
+          ]
+        },
+        {
+          "h": "Besser",
+          "items": [
+            "Der Reiter Spiel und Regeln zeigt allen die vier Spiele als große Karten mit Regeln. Der Gastgeber stellt jedes Spiel dort ein, Gäste sehen auf einen Blick, was vom Standard abweicht. Ausreden gibt es hinterher also keine.",
+            "Am Handy führt „Weiter zum Spiel“ den Gastgeber vom Reiter Tisch zu Spiel und Regeln, dort steht auch der Startknopf.",
+            "Weicht bei einem Spiel etwas vom Standard ab, trägt sein Knopf Einstellungen einen Punkt. Im Fenster setzt ein Knopf neben dem Kreuz alles auf Standard zurück.",
+            "Der Punkt oben öffnet jetzt ein Fenster mit Tischcode, Link zum Teilen und Stand der Verbindung. Am PC steht der Code am Tisch gleich daneben.",
+            "Regeln, Bestenliste und Updates öffnen als Bogen mit festem Kopf, nur der Inhalt scrollt. Mit Tastatur und Screenreader findest du dich besser zurecht.",
+            "Die Regeln zeigen auch am Tisch alle vier Spiele, mit Sprungmarken direkt zum richtigen.",
+            "Die Bestenliste zeigt jedes Spiel, das an diesem Tisch gespielt wurde.",
+            "Im Menü ⋯ am Tisch gibt es jetzt auch Einladen, Regeln und Bestenliste. Ton und Soundboard sind Schalter, das Menü bleibt beim Umschalten offen.",
+            "Der Hinweis auf eine neue Version sitzt unter der Kopfzeile und verdeckt nichts mehr.",
+            "Shithead geht jetzt wie die anderen Spiele mit 2 bis 8 Leuten.",
+            "Bei Schnautz zählen jetzt Leben statt Bierdeckel. Verlieren tut genauso weh.",
+            "Startseite und Lobby passen am Handy ohne Scrollen auf einen Bildschirm.",
+            "Die Startseite kommt ohne Knöpfe oben aus. Die Regeln öffnest du über die Spiel-Sticker, Ton und Updates findest du ab der Lobby im Menü ⋯.",
+            "Die 31 am Logo gibt es nur noch am Schnautz-Tisch, den Tonknopf oben nur noch am Tisch."
+          ]
+        }
+      ]
+    },
+    {
+      "v": "2.5",
+      "date": "2026-11-24",
+      "title": "Cabo",
+      "groups": [
+        {
+          "h": "Neu",
+          "items": [
+            "Neues Spiel: Cabo für 2 bis 8 Leute, ab sieben mit zwei Decks. Wer am Ende die wenigsten Punkte hat, gewinnt.",
+            "Vier verdeckte Karten, zu Beginn siehst du dir zwei davon an. Sie blitzen nur kurz auf, danach musst du sie dir merken. Die KIs vergessen auch mal etwas.",
+            "Ziehen, tauschen oder ablegen: 7 und 8 zeigen dir eine eigene Karte, mit 9 und 10 spionierst du bei anderen, mit Bube und Dame tauschst du blind. Mehrere gleiche Karten wirfst du auf einmal ab, aber wehe, sie passen nicht.",
+            "Ruf Cabo, wenn du glaubst, du hast am wenigsten. Liegst du falsch, gibt es 10 Strafpunkte obendrauf. Dazu Kamikaze und die Rettung von genau 100 auf 50.",
+            "In der Lobby stellst du die Zielpunkte ein (100 oder 50) und ob man außer der Reihe schnappen darf.",
+            "Wer gewinnt, wird Cabo-König: Krönung mit goldenem Spotlicht, fallender Krone und Fanfare. Die Krone bleibt, bis jemand anderes gewinnt."
+          ]
+        },
+        {
+          "h": "Besser",
+          "items": [
+            "Durak: Bei der Zeremonie fällt jetzt wirklich die Narrenkappe auf den Platz.",
+            "Ist eine Revanche offen, steht zu Beginn der nächsten Partie auch bei Durak der Hinweis zum Duell."
+          ]
+        }
+      ]
+    },
+    {
+      "v": "2.4",
+      "date": "2026-11-24",
+      "title": "Durak",
+      "groups": [
+        {
+          "h": "Neu",
+          "items": [
+            "Neues Spiel: Durak für 2 bis 8 Leute. Bis sechs mit 36 Karten, ab sieben mit dem ganzen Deck.",
+            "Alle außer dem Verteidiger dürfen passende Werte nachlegen, höchstens sechs Karten pro Angriff. Wer nicht schlagen kann, nimmt auf und bekommt gern noch etwas obendrauf.",
+            "Weiterschieben lässt sich in der Lobby einschalten: Mit dem gleichen Wert gibst du den Angriff an den Nächsten weiter.",
+            "Wer zuletzt Karten hat, ist der Durak und bekommt eine Zeremonie mit Spotlicht, Narrenkappe und Konfetti. In der nächsten Partie wird er zuerst angegriffen.",
+            "Wer fertig ist, tippt, wer Durak wird. Revanche, Würfe, Soundboard und freche KIs gibt es auch bei Durak."
+          ]
+        },
+        {
+          "h": "Besser",
+          "items": [
+            "Ein Gast mit veralteter Seite kann kein Spiel öffnen, das seine Version noch nicht kennt. Dann kommt ein Hinweis zum Neuladen.",
+            "Krone und Verlierer-Zeichen gelten jetzt pro Spiel und bleiben, wenn zwischendurch ein anderes Spiel läuft."
+          ]
+        }
+      ]
+    },
+    {
+      "v": "2.3",
+      "date": "2026-11-24",
+      "title": "Partieende mit Pauke",
+      "groups": [
+        {
+          "h": "Neu",
+          "items": [
+            "Der Shithead bekommt eine Zeremonie: Die letzte Karte fliegt in Zeitlupe, dann wird der Tisch dunkel, ein brauner Ring zoomt als Spotlicht auf den Platz, ein Kackhaufen plumpst spritzend darauf, die traurige Posaune spielt und braunes Konfetti fällt. Antippen überspringt sie.",
+            "Revanche: Wer verloren hat, fordert im Ergebnisfenster den Sieger heraus. Am Ende der nächsten Partie steht fest, wer das Duell gewinnt. Die KIs fordern auch mal selbst.",
+            "Wer bei Shithead fertig ist, tippt, wer Shithead wird. Früh tippen bringt mehr Punkte, die Punkte stehen in der Bestenliste.",
+            "Trifft dich selbst ein Wurf, klatscht er groß auf deinen Platz, spritzt und färbt kurz den Bildschirmrand."
+          ]
+        },
+        {
+          "h": "Besser",
+          "items": [
+            "Shithead: Hat jemand keine Tischkarten mehr, steht an seinen Karten „auf der Hand“. So sehen Handkarten nicht mehr aus wie verdeckte Tischkarten, die man nur einzeln aufdecken darf.",
+            "Bis zur Enthüllung verraten Platz und Zähler nicht, wer Shithead geworden ist.",
+            "Wer am Gerät weniger Bewegung eingestellt hat, sieht kein Konfetti. Die Zeremonie läuft dann ruhig ohne Zeitlupe.",
+            "Am Handy steht im Ergebnisfenster kein kleines Tomatenzeichen mehr über den Punkten.",
+            "Unter Updates steht ganz unten die genaue Version."
+          ]
+        },
+        {
+          "h": "Behoben",
+          "items": [
+            "Am iPhone klingen die Töne jetzt auch, wenn der Lautlos-Schalter an ist. Ausschalten geht über den Ton-Knopf im Spiel.",
+            "Am Handy passen die Namen der Sounds im Ergebnisfenster ganz hinein."
+          ]
+        }
+      ]
+    },
+    {
+      "v": "2.2",
+      "date": "2026-11-23",
+      "title": "Werfen und Tröten",
+      "groups": [
+        {
+          "h": "Neu",
+          "items": [
+            "Das Reaktionsfenster hat drei Reiter: Reaktionen, Sounds und Werfen.",
+            "Tomaten, Eier und Kackhaufen lassen sich auf andere am Tisch werfen, dazu Herzen und Hasen für die Netten. Alles landet direkt auf den Karten. Mit der Krone krönst du jemanden für ein paar Sekunden.",
+            "Ein Tipp auf eine Gegnerkachel oder eine Zeile im Ergebnisfenster öffnet die Wurfleiste direkt für diese Person.",
+            "Soundboard mit Tröte, Trommelwirbel, Uuuh, Applaus, Wah wah und Grillen. Alle am Tisch hören es, auch wer schon fertig oder raus ist.",
+            "Würfe und Soundboard klingen nach echten Aufnahmen statt nach Computer.",
+            "Im Ergebnisfenster gehen alle Reaktionen, Sounds und Würfe.",
+            "Drei Reaktionen, Sounds oder Würfe gehen schnell hintereinander. Wer weiter spammt, wartet immer etwas länger, höchstens fünf Sekunden.",
+            "Wer die Sounds nicht hören will, schaltet das Soundboard unter ⋯ ab. Die Symbole fliegen trotzdem.",
+            "Die KIs werfen ab und zu zurück, krönen Sieger und tröten selten mit.",
+            "Nach einem Wurf schließt sich die Auswahl, auf wen er geht, von selbst.",
+            "Am Ende einer Partie führt „Zur Lobby“ zurück, etwa um ein anderes Spiel zu wählen.",
+            "Bist du raus und spielen nur noch KIs, kann der Gastgeber gleich zur Lobby oder eine neue Partie starten.",
+            "Schnautz: Nach 10 Sekunden startet die nächste Runde von selbst, am Ende der Partie nicht.",
+            "Ein Tipp auf „verbunden“ zeigt Details zur Verbindung und wer gerade da ist.",
+            "Ein Tipp auf den Raumcode oben öffnet die Einladung mit Code und Link zum Kopieren oder Teilen.",
+            "Gibt es eine neue Version, erscheint oben ein Hinweis. Nach dem Neuladen geht es von selbst zurück an den Tisch. Spielt jemand noch mit altem Stand, sagt der Tisch Bescheid."
+          ]
+        },
+        {
+          "h": "Zeitlimit",
+          "items": [
+            "Dein Platz ist immer gelb umrandet. Bist du dran, leuchtet der Rand wie bei den anderen und pulsiert schneller, je knapper die Zeit wird.",
+            "In den letzten fünf Sekunden tickt es.",
+            "Läuft deine Zeit ab und die KI zieht für dich, siehst und hörst du das."
+          ]
+        },
+        {
+          "h": "Besser",
+          "items": [
+            "Mehr Töne: wenn du dran bist, bei Reaktionen, beim Austeilen und bei Meldungen.",
+            "Wer dran ist, wird nur noch am Rand gelb, nicht mehr in der ganzen Fläche.",
+            "Schnautz: Die Zahl der Karten im Stapel steht am Stapel und macht die Tischmitte nicht mehr größer.",
+            "Schnautz am Handy: Die Leiste oben zeigt alle mit ihren Leben als Zahl und passt immer in eine Zeile.",
+            "Am Handy steht „schwimmt“ nur an deinem Platz ausgeschrieben, sonst reicht das Zeichen.",
+            "Bei „Tisch ansehen“ nach einer Runde stehen unten Ergebnis und nächste Runde, am Ende der Partie für den Gastgeber auch „Zur Lobby“.",
+            "Am PC ist mehr Luft zwischen Gegnern, Tischmitte und deinem Platz.",
+            "Der Einladungscode steht überall in klarer Schrift.",
+            "Chat, Reaktionen und die laufende Uhr unterbrechen keine Animation und keine Kartenauswahl mehr.",
+            "Am Handy geht der Ton zuverlässiger an, ein Tipp auf den Tisch reicht.",
+            "Wackelnde Gegner springen im Karussell nicht mehr an den Rand."
+          ]
+        },
+        {
+          "h": "Behoben",
+          "items": [
+            "Meldungen aus dem Spiel legen sich nicht mehr über Regeln, Bestenliste, Verbindung oder Einladung."
+          ]
+        }
+      ]
+    },
+    {
+      "v": "2.1.1",
+      "date": "2026-11-23",
+      "title": "Luft im Verlauf",
+      "groups": [
+        {
+          "h": "Behoben",
+          "items": [
+            "Viele lange Chatnachrichten an einem vollen Tisch konnten alle Gäste aus der Verbindung werfen. Wird es eng, zeigt der Verlauf jetzt einfach weniger alte Einträge."
+          ]
+        }
+      ]
+    },
+    {
+      "v": "2.1",
+      "date": "2026-11-23",
+      "title": "Platz für alle",
+      "groups": [
+        {
+          "h": "Neu",
+          "items": [
+            "Mehr Leute am Tisch, Schnautz mit bis zu acht und Shithead mit bis zu zehn.",
+            "Shithead spielt ab sechs Leuten mit zwei Decks, auf Wunsch schon ab fünf.",
+            "Bei vielen Gegnern stehen drei in der Mitte, die anderen schauen am Rand hervor. Wer dran ist, rückt in die Mitte. Wischen geht jederzeit, beim Loslassen springt es zurück.",
+            "Zeitlimit pro Zug, voreingestellt sind 20 Sekunden, in der Tauschrunde doppelt so viel. Läuft die Zeit ab, zieht die KI einmal für dich. Je knapper es wird, desto schneller pulsiert dein Platz.",
+            "Der Gastgeber legt in der Lobby fest, wie viele mitspielen. Freie Plätze lassen sich auf Wunsch mit KI füllen.",
+            "Wer an den Tisch kommt, übernimmt einen KI-Platz. Das geht auch mitten in der Partie, samt Karten.",
+            "Wer mitten in der Partie geht, wird zur KI und spielt unter dem eigenen Namen weiter. Wer zurückkommt, bekommt den Platz wieder.",
+            "Bestenliste für jedes Spiel hinter dem Pokal oben, mit Medaillen für die ersten drei.",
+            "Regeln direkt oben am Tisch, mit allen Sonderkarten auf einen Blick.",
+            "Handkarten haben ein eigenes Zeichen aus drei gefächerten Karten.",
+            "Zwei neue Reaktionen, 👏 und 🙈.",
+            "Diese Seite mit allen Updates unter ⋯."
+          ]
+        },
+        {
+          "h": "Shithead",
+          "items": [
+            "Bei jedem neuen Stapel dürfen alle ihre 4er reinwerfen, auch wer gerade dran ist. Die Reihenfolge bleibt.",
+            "Wer die vierte 4 reinwirft, macht eine Bombe und ist dran.",
+            "8 aussetzen ist von Anfang an eingeschaltet.",
+            "Vier Gleiche heißen jetzt überall Bombe.",
+            "Gegner ohne Tischkarten zeigen ihre Handkarten groß, damit alle sehen, wie knapp es ist.",
+            "Deine Tischkarten liegen über der Hand und rücken groß in den Fokus, sobald die Hand leer ist.",
+            "In der Tauschrunde stehen die Gegner als große Kacheln oben, deine Karten sitzen unten wie im Spiel. Alle KIs tauschen gleichzeitig."
+          ]
+        },
+        {
+          "h": "Schnautz",
+          "items": ["Wer die letzte Runde verloren hat, fängt an."]
+        },
+        {
+          "h": "Besser",
+          "items": [
+            "Am Handy passen Startseite, Tisch und Lobby ohne Scrollen auf einen Bildschirm. Tisch eröffnen und Beitreten liegen hinter dem Knopf Spielen.",
+            "Reaktionen und Chat liegen hinter runden Knöpfen am eigenen Platz.",
+            "Ist der Chat offen, sagt er Bescheid, sobald du dran bist.",
+            "Regeln, Bestenliste und Ergebnis sehen aus wie der Tisch.",
+            "Wer dran ist, leuchtet direkt im Feld.",
+            "KI-Mitspieler tragen ihr KI-Zeichen auch am Tisch.",
+            "Meldungen und kurze Hinweise erscheinen mittig über der Spielfläche und verdecken weder Gegner noch deine Karten."
+          ]
+        },
+        {
+          "h": "Behoben",
+          "items": [
+            "Sprechblasen waren am Handy abgeschnitten oder ganz unsichtbar.",
+            "Der Hinweis unter dem Stapel lag über den Karten.",
+            "In der Tauschrunde flogen beim Antippen alle Karten noch einmal herein.",
+            "Eine ausgewählte Tischkarte wurde auch bei den Gegnern markiert."
+          ]
+        }
+      ]
+    },
+    {
+      "v": "2.0",
+      "date": "2026-11-23",
+      "title": "Neues Fundament",
+      "groups": [
+        {
+          "h": "Besser",
+          "items": [
+            "Komplett neu aufgebaut, dadurch schneller und stabiler.",
+            "Die Schriften kommen von dieser Seite selbst, nicht mehr von Google.",
+            "Jede Änderung wird automatisch getestet, bevor sie online geht."
+          ]
+        }
+      ]
+    },
+    {
+      "v": "1.3",
+      "date": "2026-11-23",
+      "title": "Shithead mit Biss",
+      "groups": [
+        {
+          "h": "Neu",
+          "items": [
+            "Wer eine 4 hat, fängt an. Die anderen haben kurz Zeit, ihre 4er hinterherzuwerfen.",
+            "Wer die fehlenden Karten zu vier Gleichen hat, darf sie jederzeit als Bombe einwerfen, auch außer der Reihe.",
+            "Aufnehmen, Verbrennen und Bomben laufen sichtbar am Tisch ab.",
+            "Übersicht der Sonderkarten neben dem Tisch.",
+            "Reaktionen per Emoji und freche Sprüche zum Ergebnis."
+          ]
+        }
+      ]
+    },
+    {
+      "v": "1.2",
+      "date": "2026-11-23",
+      "title": "KI am Tisch",
+      "groups": [
+        {
+          "h": "Neu",
+          "items": [
+            "KI-Mitspieler für freie Plätze, die selbst spielen und ab und zu im Chat sticheln.",
+            "Karten fliegen sichtbar über den Tisch.",
+            "Punkteleiste oben mit Leben und Siegen."
+          ]
+        }
+      ]
+    },
+    {
+      "v": "1.1",
+      "date": "2026-11-23",
+      "title": "Shithead",
+      "groups": [
+        {
+          "h": "Neu",
+          "items": [
+            "Shithead als zweites Spiel, wählbar in der Lobby.",
+            "Tauschrunde vor dem Start, offene und verdeckte Tischkarten, blind spielen am Ende.",
+            "Sonderkarten 2, 3, 7, 8 und 10, einzeln an- und abschaltbar."
+          ]
+        }
+      ]
+    },
+    {
+      "v": "1.0",
+      "date": "2026-11-23",
+      "title": "Schnautz online",
+      "groups": [
+        {
+          "h": "Neu",
+          "items": [
+            "Schnautz im Browser für zwei bis vier Leute. Tisch eröffnen, Link schicken, losspielen.",
+            "Leben zum Verlieren, schwimmen nach dem letzten, Feuer mit drei Assen.",
+            "Geber bekommt auf Wunsch ein zweites Blatt, klopfen beendet die Runde.",
+            "Chat am Tisch, Töne und Wiedereinstieg nach einem Verbindungsabbruch."
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,192 @@
+/*
+ * Einstellungen eines Spiels als Daten (W25): Die Swift-App zeigt „Spiel und Regeln“ in einem eigenen Bogen und holt
+ * die Inhalte über die Brücke ({t:'get', what:'gamesettings'}, Typ GameSettingsDoc in BridgeData.swift). Quelle ist
+ * dieselbe wie beim Bogen im Web: ruleDefs (gamesettings.ts), extraDef und turnSub von hier, die der Bogen
+ * (gamesettings-sheet.ts) als HTML zeichnet. Nur per import() laden, nie ins Einstiegsstück.
+ */
+import { rejectText, ctxOfView } from '../../content/texts';
+import { CB_POWER_SECS } from '../../game/clock';
+import { CB_TARGETS, DEFAULT_RULES, TURN_SECS } from '../../game/constants';
+import { unreachable } from '../../game/games';
+import { rj } from '../../game/reject';
+import type { GameKind, Rules, View } from '../../game/types';
+import { num } from '../dom';
+import { pById } from '../helpers';
+import { resetRulesFor, ruleDefs, turnLabel, type RuleDef } from './gamesettings';
+
+type Value = boolean | number | string;
+
+export interface GameSettingsItem {
+  /** Pfad in `rules`, Unterobjekte mit Punkt (sh.four, cb.target, pa.call) */
+  key: string;
+  title: string;
+  text?: string;
+  kind: 'toggle' | 'choice' | 'stepper';
+  value: Value;
+  options?: { value: Value; label: string }[];
+  min?: number;
+  max?: number;
+  step?: number;
+  unit?: string;
+  /** Grund, warum gesperrt, nur wenn gesperrt */
+  locked?: string;
+}
+
+export interface GameSettingsDoc {
+  game: GameKind;
+  /** Nur der Gastgeber ändert */
+  editable: boolean;
+  host: string;
+  items: GameSettingsItem[];
+  /** Standardwerte, die vom aktuellen Wert abweichen, als eine act rules mit Punkt-Pfaden */
+  reset: Record<string, Value>;
+}
+
+/** AFK (2.9): nach drei abgelaufenen Uhren hintereinander spielt die KI weiter, bis man wieder da ist */
+const AFK = 'Danach zieht die KI einmal für dich, nach drei verpassten Zügen am Stück, bis du wieder da bist';
+
+/**
+ * Untertitel zur Zeit pro Zug. Doppelte Zeit gibt es nur in der Shithead-Tauschrunde und beim Ansehen zu Beginn jeder
+ * Cabo-Runde, bei Cabo dazu etwas mehr für Fähigkeiten (src/game/clock.ts).
+ */
+export function turnSub(s: number, game: GameKind): string {
+  if (!s) return 'Niemand wird gehetzt';
+  switch (game) {
+    case 'shithead':
+      return `${AFK}. In der Tauschrunde nach ${s * 2} s`;
+    case 'cabo':
+      return `${AFK}. Beim Ansehen nach ${s * 2} s, mit Fähigkeit ${CB_POWER_SECS} s später`;
+    case 'pasch':
+      // Die Uhr gilt pro Wurf, nach dem dritten bleibt die Hälfte mehr zum Eintragen (src/game/clock.ts)
+      return `${AFK}. Gilt für jeden Wurf, nach dem dritten ${Math.round(s * 1.5)} s zum Eintragen`;
+    case 'schnautz':
+    case 'durak':
+      return AFK;
+    default:
+      return unreachable(game);
+  }
+}
+
+export const TIME_TITLE = 'Zeit pro Zug';
+
+/** Grenzen der Leben wie in sanitizeRules (src/game/state.ts) */
+const LIVES_MIN = 1;
+const LIVES_MAX = 6;
+
+/** Zahlen und Auswahl, die es nur in einem Spiel gibt: Leben bei Schnautz, Zielpunkte bei Cabo. */
+export type ExtraDef =
+  | { key: 'lives'; title: string; sub: string; value: number; def: number }
+  | { key: 'cb.target'; title: string; sub: string; value: number; def: number; options: readonly number[] };
+
+export function extraDef(r: Rules, g: GameKind): ExtraDef | null {
+  switch (g) {
+    case 'schnautz':
+      return {
+        key: 'lives',
+        title: 'Leben pro Person',
+        sub: 'Wer das letzte verliert, schwimmt und darf weiterspielen',
+        value: r.lives,
+        def: DEFAULT_RULES.lives,
+      };
+    case 'cabo':
+      return {
+        key: 'cb.target',
+        title: 'Zielpunkte',
+        sub: 'Wer drüber kommt, beendet die Partie',
+        value: (r.cb ?? DEFAULT_RULES.cb).target,
+        def: DEFAULT_RULES.cb.target,
+        options: CB_TARGETS,
+      };
+    case 'shithead':
+    case 'durak':
+    case 'pasch':
+      return null;
+    default:
+      return unreachable(g);
+  }
+}
+
+const PREFIX: Record<RuleDef['attr'], string> = {
+  rule: '',
+  shrule: 'sh.',
+  dkrule: 'dk.',
+  cbrule: 'cb.',
+  parule: 'pa.',
+};
+
+/** Die Zeilen des Bogens in seiner Reihenfolge: Zahl oder Auswahl des Spiels, Schalter, Zeit pro Zug */
+function itemsOf(r: Rules, g: GameKind): GameSettingsItem[] {
+  const x = extraDef(r, g);
+  const extra: GameSettingsItem[] = !x
+    ? []
+    : x.key === 'lives'
+      ? [
+          {
+            key: x.key,
+            title: x.title,
+            text: x.sub,
+            kind: 'stepper',
+            value: num(x.value),
+            min: LIVES_MIN,
+            max: LIVES_MAX,
+            step: 1,
+          },
+        ]
+      : [
+          {
+            key: x.key,
+            title: x.title,
+            text: x.sub,
+            kind: 'choice',
+            value: x.value,
+            options: x.options.map((n) => ({ value: n, label: String(num(n)) })),
+          },
+        ];
+  const s = r.turnSecs;
+  return [
+    ...extra,
+    ...ruleDefs(r, g).map((d): GameSettingsItem => ({
+      key: PREFIX[d.attr] + d.key,
+      title: d.label,
+      text: d.sub,
+      kind: 'toggle',
+      value: d.on,
+    })),
+    {
+      key: 'turnSecs',
+      title: TIME_TITLE,
+      text: turnSub(s, g),
+      kind: 'choice',
+      value: s,
+      options: TURN_SECS.map((n) => ({ value: n, label: turnLabel(n) })),
+    },
+  ];
+}
+
+/** Standardwerte wie beim Knopf „Zurücksetzen“ (resetRulesFor), flach mit Punkt-Pfaden, nur was abweicht */
+function resetOf(r: Rules, g: GameKind): Record<string, Value> {
+  const cur = r as unknown as Record<string, unknown>;
+  const out: Record<string, Value> = {};
+  for (const [k, d] of Object.entries(resetRulesFor(g))) {
+    if (d && typeof d === 'object') {
+      const now = (cur[k] ?? DEFAULT_RULES[k as keyof Rules]) as Record<string, unknown>;
+      for (const [sk, sd] of Object.entries(d as unknown as Record<string, Value>))
+        if (now[sk] !== sd) out[`${k}.${sk}`] = sd;
+    } else if (cur[k] !== d) out[k] = d as Value;
+  }
+  return out;
+}
+
+/** Einstellungen des gewählten Spiels aus Sicht dieses Geräts (`v.me`). Ändern geht nur in der Lobby. */
+export function gameSettingsDoc(v: View): GameSettingsDoc {
+  const g = v.game;
+  const editable = v.me === v.host;
+  const locked = v.phase === 'lobby' ? undefined : rejectText(rj('any.lobbyOnly'), ctxOfView(v));
+  return {
+    game: g,
+    editable,
+    host: pById(v, v.host)?.name ?? '',
+    items: itemsOf(v.rules, g).map((it) => (locked ? { ...it, locked } : it)),
+    reset: resetOf(v.rules, g),
+  };
+}

@@ -1,0 +1,90 @@
+{
+  "e": "data",
+  "what": "gamesettings",
+  "game": "cabo",
+  "data": {
+    "game": "cabo",
+    "editable": true,
+    "host": "Mia",
+    "items": [
+      {
+        "key": "cb.target",
+        "title": "Zielpunkte",
+        "text": "Wer drüber kommt, beendet die Partie",
+        "kind": "choice",
+        "value": 50,
+        "options": [
+          { "value": 50, "label": "50" },
+          { "value": 100, "label": "100" }
+        ]
+      },
+      {
+        "key": "cb.open",
+        "title": "Offen liegen",
+        "text": "Karten von der Ablage liegen offen vor dir, aus bleiben sie verdeckt und alle müssen sie sich merken",
+        "kind": "toggle",
+        "value": true
+      },
+      {
+        "key": "cb.snap",
+        "title": "Schnappen",
+        "text": "Gleichen Wert wie oben auf der Ablage jederzeit draufwerfen, daneben kostet eine Strafkarte",
+        "kind": "toggle",
+        "value": false
+      },
+      {
+        "key": "cb.kami",
+        "title": "Kamikaze",
+        "text": "Zwei Damen und beide schwarzen Könige, alle anderen bekommen 50",
+        "kind": "toggle",
+        "value": true
+      },
+      {
+        "key": "cb.minus",
+        "title": "Roter König −1",
+        "text": "Aus Cambio, wer richtig ruft, behält das Minus",
+        "kind": "toggle",
+        "value": false
+      },
+      {
+        "key": "cb.king",
+        "title": "Schwarzer König spähen",
+        "text": "Aus Cambio, ansehen und dann tauschen",
+        "kind": "toggle",
+        "value": false
+      },
+      {
+        "key": "cb.steal",
+        "title": "Fremde Karten schnappen",
+        "text": "Aus Cambio, wirkt nur mit Schnappen",
+        "kind": "toggle",
+        "value": false
+      },
+      {
+        "key": "cb.guard",
+        "title": "Rufer geschützt",
+        "text": "Aus Cambio, nach dem Ruf sicher vor Tausch",
+        "kind": "toggle",
+        "value": false
+      },
+      {
+        "key": "turnSecs",
+        "title": "Zeit pro Zug",
+        "text": "Danach zieht die KI einmal für dich, nach drei verpassten Zügen am Stück, bis du wieder da bist. Beim Ansehen nach 60 s, mit Fähigkeit 10 s später",
+        "kind": "choice",
+        "value": 30,
+        "options": [
+          { "value": 0, "label": "aus" },
+          { "value": 10, "label": "10 s" },
+          { "value": 15, "label": "15 s" },
+          { "value": 20, "label": "20 s" },
+          { "value": 30, "label": "30 s" },
+          { "value": 45, "label": "45 s" },
+          { "value": 60, "label": "60 s" },
+          { "value": 90, "label": "90 s" }
+        ]
+      }
+    ],
+    "reset": { "turnSecs": 20, "cb.target": 100 }
+  }
+}
