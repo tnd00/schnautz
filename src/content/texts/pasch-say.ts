@@ -12,7 +12,7 @@ export const PA_SAY = {
   last: 'Letzte Runde!',
   again: 'Wieder gleich! Noch eine Runde Stechen.',
   /** Mit Ansage, einmal je Seitenaufruf nach dem ersten eigenen Wurf */
-  callFirst: 'Erst ein Feld ansagen, dann weiterwürfeln. Oder gleich eintragen.',
+  callFirst: 'Erst über „Ansagen“ ein Feld ansagen, dann weiterwürfeln. Oder gleich eintragen.',
   /** Würfel fällt vom Tisch, die Augen kommen danach vom Nachwerfen */
   drop: { text: 'lässt einen Würfel vom Tisch fallen', mine: 'lässt einen Würfel vom Tisch fallen' },
   /** Erklärung, wenn iOS gleich nach den Bewegungsdaten fragt */
@@ -92,19 +92,20 @@ export const paCallMiss = (f: string): { text: string; mine: string } => ({
   mine: `sagst ${f} an und musst es streichen`,
 });
 
-/** Unter „Stechen!“: „Du und Lena liegen gleichauf bei 212. Wer die meisten Augen würfelt, gewinnt.“ */
-export const paStichGo = (names: string, pts: number): string =>
-  `${names} liegen gleichauf bei ${pts}. Wer die meisten Augen würfelt, gewinnt.`;
+/** Unter „Stechen!“: „Du und Lena liegt gleichauf bei 212. Wer die meisten Augen würfelt, gewinnt.“, `me`: Du ist dabei */
+export const paStichGo = (names: string, pts: number, me: boolean): string =>
+  `${names} ${me ? 'liegt' : 'liegen'} gleichauf bei ${pts}. Wer die meisten Augen würfelt, gewinnt.`;
 
 /** Bis zu diesem Abstand ist eine Führung knapp */
 export const PA_CLOSE = 10;
 
 /**
  * Wer vorn liegt, unter „Letzte Runde!“ und bei Halbzeit. `lead` schon maskiert („Lena“ oder „Du“), `next` der
- * Name dahinter, `gap` der Abstand. Bei Gleichstand vorn sind `lead` mehrere verbundene Namen und `gap` 0.
+ * Name dahinter, `gap` der Abstand. Bei Gleichstand vorn sind `lead` mehrere verbundene Namen und `gap` 0, `me` heißt
+ * dann, dass „Du“ dabei ist („Du und Lena liegt gleichauf“).
  */
 export function paLeadLine(lead: string, me: boolean, pts: number, gap: number, next: string): string {
-  if (!gap) return `${lead} liegen gleichauf vorn mit ${pts}.`;
+  if (!gap) return `${lead} ${me ? 'liegt' : 'liegen'} gleichauf vorn mit ${pts}.`;
   const has = me ? 'führst' : 'führt';
   if (gap <= PA_CLOSE) return `Knapp! ${lead} ${has} mit ${pts}, nur ${gap} vor ${next}.`;
   return `${lead} ${has} mit ${pts}, ${gap} vor ${next}.`;

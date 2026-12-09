@@ -142,6 +142,20 @@ describe('Statuszeile Pasch', () => {
     expect(guest.s.quick).toBeUndefined();
   });
 
+  it('offline im Anwürfeln und Stechen: Gastgeber kann für die Person spielen', () => {
+    const stich = table();
+    tieEnd(stich);
+    for (const st of [table(4, true), stich]) {
+      expect(st.pa!.s).toBeTruthy();
+      st.turn = st.players.findIndex((p) => p.id === 'a');
+      st.players[st.turn].online = false;
+      const host = statusFor(st, 'h', 'host');
+      expect(strip(host.s.main)).toBe('Anna ist gerade offline.');
+      expect(strip(host.s.quick ?? '')).toBe('Für Anna spielen');
+      expect(statusFor(st, 'b').s.sub).toContain('Anna ist gerade offline. Das Spiel wartet.');
+    }
+  });
+
   it('wer erst später kam, schaut zu', () => {
     const st = table();
     st.players.push({ ...st.players[0], id: 'z', name: 'Zoe', online: true });
@@ -183,7 +197,8 @@ describe('Statuszeile Pasch', () => {
       return id === watcher ? 'Du' : `${p.bot ? 'KI ' : ''}${p.name}`;
     };
     const names = [watcher, ...[x, y].filter((id) => id !== watcher)].filter((id) => [x, y].includes(id));
-    expect(strip(statusFor(st, watcher).s.sub)).toBe(`Gleichstand! ${names.map(nm).join(' und ')} werfen nochmal.`);
+    const verb = [x, y].includes(watcher) ? 'werft' : 'werfen';
+    expect(strip(statusFor(st, watcher).s.sub)).toBe(`Gleichstand! ${names.map(nm).join(' und ')} ${verb} nochmal.`);
   });
 
   it('Mit Ansage: nach dem ersten Wurf erst ansagen, danach steht das Feld da', () => {
@@ -191,7 +206,7 @@ describe('Statuszeile Pasch', () => {
     const me = cur(st);
     expect(act(st, me, { type: 'paroll' }, rngF(1))).toBeNull();
     expect(statusFor(st, me).text).toBe(
-      'Wurf 1 von 3 | Sag ein Feld an, dann darfst du weiterwürfeln. Oder trag gleich ein.',
+      'Wurf 1 von 3 | Sag über „Ansagen“ ein Feld an, dann darfst du weiterwürfeln. Oder trag gleich ein.',
     );
     expect(act(st, me, { type: 'pacall', f: 'chance' })).toBeNull();
     expect(statusFor(st, me).text).toBe(
@@ -261,7 +276,7 @@ describe('Statuszeile Pasch', () => {
     App.zerHide = st.winner!;
     const during = statusFor(st, 'h');
     expect(strip(during.s.main)).toBe('Stechen!');
-    expect(strip(during.s.sub)).toBe('Du, Anna und KI Bodo liegen gleichauf, die Würfel entscheiden.');
+    expect(strip(during.s.sub)).toBe('Du, Anna und KI Bodo liegt gleichauf, die Würfel entscheiden.');
     App.zerHide = '';
     const after = statusFor(st, st.winner!);
     expect(after.text).toBe('Partie vorbei. | Du gewinnst das Stechen.');

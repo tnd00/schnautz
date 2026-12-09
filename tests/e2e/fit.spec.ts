@@ -369,6 +369,108 @@ for (const { game, v } of TABLE_RUNS) {
   );
 }
 
+/**
+ * Pasch: Der Gastgeber setzt den Stand. Anwürfeln vorbei, die KI wartet, `pid` ist dran und hat einmal geworfen (mit
+ * der Hausregel „Mit Ansage“ ist dann ein Feld anzusagen).
+ */
+async function paFirstRoll(host: Page, pid: string): Promise<void> {
+  await host.evaluate((id) => {
+    const s = window.__schnautz;
+    const st = s?.H.st;
+    if (!s || !st?.pa) throw new Error('kein Pasch-Tisch');
+    s.BOTS.hold = true;
+    for (let i = 0; st.pa.s && i < 80; i++) s.act(st, st.players[st.turn].id, { type: 'paroll' });
+    st.turn = st.players.findIndex((p) => p.id === id);
+    st.pa.roll = 0;
+    delete st.pa.c;
+    st.pa.held = st.pa.held.map(() => false);
+    const e = s.act(st, id, { type: 'paroll' });
+    if (e) throw new Error(JSON.stringify(e));
+    s.hostCommit();
+  }, pid);
+  // Die Würfel fliegen und landen
+  await host.waitForTimeout(1800);
+}
+
+/** Pasch: Zustand in allen Handygrößen messen, `keys` müssen ganz im Bild liegen */
+async function paSizes(page: Page, where: string, keys: string[]): Promise<void> {
+  for (const s of PHONE) {
+    await resize(page, s);
+    await check(page, `${where} ${s}`, ['.top', '#me', ...keys]);
+  }
+}
+
+for (const v of LOOKS)
+  test(
+    named(
+      'pasch zu acht mit Ansage: Wurf 1, Ansage-Modus, Block und fremder Block passen am Handy, Gastgeber und Gast',
+      v,
+    ),
+    async ({ browser }) => {
+      test.setTimeout(4 * 60_000);
+      const errors = new Errors();
+      const host = errors.watch(await (await phoneCtx(browser, 'no-preference', v)).newPage(), 'host');
+      const code = await hostTable(host, 'Tahna');
+      await chooseGame(host, 'pasch');
+      await host.evaluate(() => {
+        const s = window.__schnautz;
+        const st = s?.H.st;
+        if (!s || !st) throw new Error('kein Gastgeber');
+        const e = s.act(st, s.App.me, { type: 'rules', rules: { pa: { call: true } } });
+        if (e) throw new Error(JSON.stringify(e));
+        s.hostCommit();
+      });
+      await fillWithBots(host, 8);
+      const guest = errors.watch(await (await phoneCtx(browser, 'no-preference', v)).newPage(), 'gast');
+      await joinTable(guest, code, 'Bartholomäus-Kim');
+      await expect.poll(async () => (await view(host))?.players.filter((p) => !p.bot).length).toBe(2);
+      await host.click('[data-act=start]');
+      await expect(guest.locator('#table[data-game=pasch] .pamid')).toBeVisible({ timeout: 15_000 });
+
+      for (const [role, page] of [
+        ['Gastgeber', host],
+        ['Gast', guest],
+      ] as const) {
+        const me = await page.evaluate(() => window.__schnautz?.App.me ?? '');
+        await resize(page, PHONE[0]);
+        await paFirstRoll(host, me);
+        await expect(page.locator('#me [data-act=paroll]')).toHaveAttribute('aria-disabled', 'true');
+        await paSizes(page, `${role} Wurf 1`, ['#me .ppicks']);
+        // Knopf „Ansagen“: Block im Ansage-Modus
+        await page.locator('#me [data-act=pablock]').click();
+        await expect(page.locator('#pblock.pcalling .pmode')).toBeVisible();
+        await paSizes(page, `${role} Ansage-Modus`, ['#pblock']);
+        // „Lieber eintragen“: derselbe Block zum Eintragen
+        await page.locator('#pblock [data-act=pacallmode]').click();
+        await expect(page.locator('#pblock')).not.toHaveClass(/pcalling/);
+        await paSizes(page, `${role} Block offen`, ['#pblock']);
+        await page.locator('#me [data-act=pablock]').click();
+        await expect(page.locator('#pblock')).toHaveCount(0);
+        // Fremder Block: die erste ganz sichtbare Kachel. Ein Größenwechsel schließt die Wurfleiste samt Block, also
+        // nach jedem Wechsel neu öffnen
+        for (const s of PHONE) {
+          await resize(page, s);
+          const pid = await page.evaluate(() => {
+            const W = window.innerWidth;
+            const el = [...document.querySelectorAll<HTMLElement>('#opps .opp[data-pid]')].find((o) => {
+              const r = o.getBoundingClientRect();
+              return r.width > 0 && r.left >= 0 && r.right <= W;
+            });
+            return el?.dataset.pid ?? '';
+          });
+          expect(pid).not.toBe('');
+          await page.locator(`#opps [data-act=aim][data-pid="${pid}"]`).first().click();
+          await expect(page.locator('#papeek')).toBeVisible();
+          await page.waitForTimeout(350);
+          await check(page, `${role} fremder Block ${s}`, ['.top', '#me', '#papeek']);
+          await page.keyboard.press('Escape');
+          await expect(page.locator('#papeek')).toHaveCount(0);
+        }
+      }
+      expect(errors.list).toEqual([]);
+    },
+  );
+
 /** Welcher Zeitraffer zum Ergebnisblatt führt. Bei Schnautz zeigt nur das Rundenende alle acht Zeilen. */
 const SHEET_JUMP = {
   shithead: 'sh-any',

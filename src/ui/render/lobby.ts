@@ -6,6 +6,7 @@
 import { MIN_SEATS } from '../../game/constants';
 import { maxSeats, seatLimit } from '../../game/state';
 import { startPlan } from '../../game/seats';
+import { seatStuff } from '../../content/texts/seat';
 import type { GameKind, Player, View } from '../../game/types';
 import { App } from '../app';
 import { BOT_TAG } from '../cards';
@@ -288,7 +289,7 @@ function startBar(v: View, slap: boolean): string {
   const name = GAME_NAME[v.game];
   const fill =
     '<label class="lfill"><span class="rl"><span class="rt">Freie Plätze beim Start mit KI füllen</span>' +
-    '<small>Wer während der Partie kommt, übernimmt einen KI-Platz samt Karten</small></span>' +
+    `<small>Wer während der Partie kommt, übernimmt einen KI-Platz ${seatStuff(v.game)}</small></span>` +
     `<input type="checkbox" class="switch" data-rule="fill"${v.rules.fill ? ' checked' : ''}></label>`;
   const alone = n < MIN_SEATS;
   const line = alone

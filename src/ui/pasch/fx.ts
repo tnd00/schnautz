@@ -134,8 +134,11 @@ export function paFlights(prev: View, v: View, snap: unknown, fresh: LogEntry[])
   if (v.game !== 'pasch') return;
   penAndCup(v, fresh);
   const rolled = fresh.filter((e) => e.k === 'paroll').at(-1);
+  // Ganzer Zug in einem Schub (Uhr abgelaufen, jemand ist weg): Der Wurf ist schon eingetragen, die Würfel der
+  // nächsten Person liegen ruhig. Nichts fliegt, der neue Stand gleitet nur an seinen Platz
+  const scored = !!rolled && fresh.some((e) => e.k === 'pascore' && e.n > rolled.n);
   if (v.phase === 'over' && fresh.some((e) => e.k === 'pastich')) stichShow(paStichMs(fresh));
-  else if (rolled?.k === 'paroll' && v.phase === 'play') {
+  else if (rolled?.k === 'paroll' && v.phase === 'play' && !scored) {
     const all = rolled.s || rolled.o;
     const kept = new Set((all ? [] : (rolled.h ?? [])).map(String));
     flyIn(v, rolled, () => {

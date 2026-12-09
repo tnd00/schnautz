@@ -3,7 +3,7 @@
  * Bildschirm und setzt sie um: welche Stufe im Schub bleibt, welcher Ton spielt, wo eine Meldung steht und
  * ob sich das Verschieben nach dem Zeichnen lohnt.
  */
-import type { LogEntry } from '../game/types';
+import type { GameKind, LogEntry } from '../game/types';
 import { SEAT } from '../content/texts/seat';
 import type { Cue, Level } from './levels';
 
@@ -121,14 +121,19 @@ const RESTART: ReadonlySet<string> = new Set(['game', 'lobby', 'abort', 'round',
  * im Verlauf der Ansicht steht. `seen` ist die gemerkte Lognummer aus sessionStorage, damit Neuladen nichts
  * wiederholt.
  */
-export function ownSeatNote(log: readonly LogEntry[], me: string, seen: number): { n: number; text: string } | null {
+export function ownSeatNote(
+  log: readonly LogEntry[],
+  me: string,
+  seen: number,
+  game: GameKind = 'schnautz',
+): { n: number; text: string } | null {
   let last: SeatEntry | null = null;
   for (const e of log) if (isSeat(e) && e.p === me && (!last || e.n > last.n)) last = e;
   if (!last || last.n === seen) return null;
   const at = last.n;
   const after = log.filter((e) => e.n > at);
   if (after.length > SEAT_FRESH || after.some((e) => RESTART.has(e.k))) return null;
-  if (last.k === 'takeover') return { n: last.n, text: SEAT.takeoverSelf(last.from) };
+  if (last.k === 'takeover') return { n: last.n, text: SEAT.takeoverSelf(last.from, game) };
   if (last.k === 'back') return { n: last.n, text: SEAT.backSelf };
   return null;
 }

@@ -84,6 +84,34 @@ export function meTop(): number | null {
   return Math.min(c && c.top < me.top ? c.top - 4 : me.top, s?.top ?? Infinity);
 }
 
+/**
+ * Pasch auf kurzen Handys: Liegt ein Bogen aus dem eigenen Platz über dem Tisch (Block oder fremder Block), bleibt für
+ * Meldungen nur der Raum zwischen Gegnern und Bogen. Null ohne Bogen, Kartenspiele haben keinen.
+ */
+function sheetGap(): Span | null {
+  const s = shown('#me.pasheet .pblock, #me.pasheet #papeek');
+  return s ? { top: oppsBottom() ?? 0, bottom: s.top } : null;
+}
+
+/** Liegt eine gesetzte kleine Meldung neben dem Raum über dem Bogen (auf den Gegnern oder auf dem Bogen)? */
+function offSheetGap(el: HTMLElement): boolean {
+  const g = sheetGap();
+  if (!g || !el.isConnected) return false;
+  const r = restBox(el);
+  return r.top < g.top - 0.5 || r.bottom > g.bottom + 0.5;
+}
+
+/**
+ * Grund und Automatisches, die über dem Bogen keinen Platz haben, stehen klein auf dem Kopf des eigenen Platzes
+ * (Name und Punkte), so lange sie stehen. Weder Gegner noch Block werden verdeckt.
+ */
+function pinOnHead(el: HTMLElement): void {
+  const head = shown('#me .mehead') ?? shown('#me');
+  if (!head) return;
+  el.classList.add('slim');
+  el.style.top = `${Math.round((head.top + head.bottom) / 2 - el.offsetHeight / 2)}px`;
+}
+
 /** Sitzt jemand am Tisch, mit eigenem Platz? Sonst gibt es weder Spielfläche noch Band. */
 const atTable = (): boolean => document.body.classList.contains('ingame') && !!$opt('#table') && !!shown('#me');
 
@@ -233,9 +261,10 @@ interface Life {
 
 /**
  * Meldungen, die im Band warten: auf das Ende einer großen Meldung (`big`) oder, als verdrängtes Automatisches, bis
- * kein Grund und nichts anderes Automatisches mehr steht (`room`). Ihre Lebensdauer zählt erst ab dem Zeigen.
+ * kein Grund und nichts anderes Automatisches mehr steht (`room`), oder bis über dem Pasch-Bogen Platz für ihre Höhe
+ * `h` ist (`sheet`). Ihre Lebensdauer zählt erst ab dem Zeigen.
  */
-const WAIT: { el: HTMLElement; mode: Mode; life: Life; at: number; kind: 'big' | 'room' }[] = [];
+const WAIT: { el: HTMLElement; mode: Mode; life: Life; at: number; kind: 'big' | 'room' | 'sheet'; h?: number }[] = [];
 /** Länger wartet niemand, danach ist die Meldung überholt */
 const WAIT_MAX = 6000;
 /** Lebensdauer jeder gezeigten Meldung samt Uhr, damit eine verdrängte später mit voller Dauer wiederkommt */
@@ -278,6 +307,17 @@ function showMessage(el: HTMLElement, mode: Mode, life: Life, at = Date.now()): 
     el.remove();
     WAIT.push({ el, mode, life, at, kind: 'big' });
     return;
+  }
+  // Offener Pasch-Bogen ohne Platz darüber: Hinweise und Sprüche warten, bis er zu ist, Grund und Automatisches
+  // stehen klein auf dem Kopf des eigenen Platzes
+  if (offSheetGap(el)) {
+    if (rankOf(el) === 0) {
+      const h = el.offsetHeight;
+      el.remove();
+      WAIT.push({ el, mode, life, at, kind: 'sheet', h });
+      return;
+    }
+    pinOnHead(el);
   }
   // Schon beim Setzen verdrängt und geparkt: Die Uhr läuft erst, wenn sie wirklich zu sehen ist
   if (!el.isConnected) return;
@@ -333,10 +373,13 @@ function flushWait(): void {
   const now = Date.now();
   for (const w of WAIT.splice(0)) {
     if (now - w.at > WAIT_MAX || !atTable()) continue;
+    const gap = w.kind === 'sheet' ? sheetGap() : null;
     const waits =
       w.kind === 'room'
         ? parkedWaits({ band, urgentLive: band ? urgentLive() : 0 }) || !!$opt('#fly .nopelbl:not(.out)')
-        : big;
+        : w.kind === 'sheet'
+          ? !!gap && gap.bottom - gap.top < (w.h ?? 0)
+          : big;
     if (waits) WAIT.push(w);
     else showMessage(w.el, w.mode, w.life, w.at);
   }
@@ -1056,6 +1099,13 @@ export function realignFeedback(): void {
     // Unterwegs geparkt oder verdrängt (positionMessage im Band)
     if (!el.isConnected || el.classList.contains('out')) return;
     positionMessage(el, el.dataset.mode as 'cap' | 'center');
+    // Geht der Pasch-Bogen auf und darüber ist kein Platz: Hinweise und Sprüche blenden aus, Grund und Automatisches
+    // rücken klein auf den Kopf des eigenen Platzes
+    if (offSheetGap(el)) {
+      if (rankOf(el) === 0) fade(el);
+      else pinOnHead(el);
+      return;
+    }
     const now = boxOfStyle(el);
     const old = was[i];
     if (old.band === el.classList.contains('band') && !movedEnough(old.box, now)) {

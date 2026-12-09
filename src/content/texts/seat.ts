@@ -2,6 +2,10 @@
  * Kommen, Gehen, Zurück, Übernahme und fremde Zeit um als kurze Meldung am Tisch (src/ui/effects.ts).
  * Reiner Text ohne HTML, die Meldung setzt ihn als textContent. In der Lobby gibt es kein „samt Karten“.
  */
+import type { GameKind } from '../../game/types';
+
+/** Was beim Übernehmen eines Platzes mitkommt: bei Pasch der Block, sonst die Karten */
+export const seatStuff = (g: GameKind): string => (g === 'pasch' ? 'samt Block' : 'samt Karten');
 
 /** Zweiter Fall für „Platz von X“: Uschis Platz, Klaus' Platz, Max' Platz. */
 export function genitive(name: string): string {
@@ -14,7 +18,7 @@ export const SEAT = {
   /** Andere am Tisch und in der Lobby */
   takeover: (name: string, from: string) => `${name} setzt sich an ${genitive(from)} Platz.`,
   /** Wer selbst übernimmt, sieht es einmal nach der ersten Ansicht */
-  takeoverSelf: (from: string) => `Du übernimmst ${genitive(from)} Platz samt Karten.`,
+  takeoverSelf: (from: string, g: GameKind) => `Du übernimmst ${genitive(from)} Platz ${seatStuff(g)}.`,
   tobot: (name: string) => `${name} ist gegangen, die KI spielt weiter.`,
   back: (name: string) => `${name} ist zurück.`,
   backSelf: 'Du bist zurück an deinem Platz.',

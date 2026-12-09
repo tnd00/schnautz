@@ -60,7 +60,7 @@ function leadLine(v: View, L: PaLead, html: boolean): string {
   const ids = [...L.ids.filter((id) => id === App.me), ...L.ids.filter((id) => id !== App.me)];
   return paLeadLine(
     listJoin(ids.map((id) => (id === App.me ? 'Du' : nm(id)))),
-    ids.length === 1 && ids[0] === App.me,
+    ids[0] === App.me,
     L.pts,
     L.gap,
     L.next ? (L.next === App.me ? 'dir' : nm(L.next)) : '',
@@ -228,7 +228,9 @@ function scoreSay(c: LevelCtx, e: Score): void {
         text: PA_SAY.stich,
         icon: '🎲',
         tone: 'gold',
-        sub: esc(paStichGo(listJoin(ids.map((id) => (id === App.me ? 'Du' : nameOf(v, id)))), m.pts)),
+        sub: esc(
+          paStichGo(listJoin(ids.map((id) => (id === App.me ? 'Du' : nameOf(v, id)))), m.pts, ids[0] === App.me),
+        ),
         ms: 2600,
         sfx: 'duel',
       });

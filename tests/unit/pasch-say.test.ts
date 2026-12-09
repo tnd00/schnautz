@@ -148,7 +148,8 @@ describe('Pasch-Sätze', () => {
   it('sagt Führung knapp, deutlich und gleichauf', () => {
     expect(paLeadLine('Lena', false, 180, 4, 'dir')).toBe('Knapp! Lena führt mit 180, nur 4 vor dir.');
     expect(paLeadLine('Du', true, 180, 23, 'Lena')).toBe('Du führst mit 180, 23 vor Lena.');
-    expect(paLeadLine('Du und Lena', false, 180, 0, '')).toBe('Du und Lena liegen gleichauf vorn mit 180.');
+    expect(paLeadLine('Du und Lena', true, 180, 0, '')).toBe('Du und Lena liegt gleichauf vorn mit 180.');
+    expect(paLeadLine('Lena und Bodo', false, 180, 0, '')).toBe('Lena und Bodo liegen gleichauf vorn mit 180.');
   });
 
   it('erklärt das Würfeln je Gerät, beim ersten Mal ausführlich', () => {

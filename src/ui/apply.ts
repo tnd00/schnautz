@@ -147,7 +147,7 @@ export function applyView(v: View): void {
 function ownSeat(v: View): void {
   if (!App.code) return;
   const key = `seat:${App.code}`;
-  const note = ownSeatNote(v.log, App.me, SS.get<number>(key, -1));
+  const note = ownSeatNote(v.log, App.me, SS.get<number>(key, -1), v.game);
   if (!note) return;
   // Auch in der Lobby merken, damit eine Übernahme dort später am Tisch nicht nachkommt
   SS.set(key, note.n);

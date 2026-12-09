@@ -81,8 +81,9 @@
  *   paTotal(card, extra)           Summe aller Felder plus Bonus oben plus Zusatzbonus `extra` (pa.x[pid] ?? 0)
  *   paWhyNot(t, pid, a)            siehe oben
  *
- * Uhr pro Zug: src/game/clock.ts nimmt pa.t in den Schlüssel (wie Cabo mit cb.t). Nach Ablauf spielt src/net/clock.ts
- *   (playFor) den ganzen Zug mit der KI zu Ende, notfalls über auto(). Im Stechen läuft die Uhr je Wurf weiter.
+ * Uhr pro Wurf: src/game/clock.ts nimmt pa.t und pa.roll in den Schlüssel, nach dem letzten Wurf gibt es die halbe
+ *   Zeit mehr. Nach Ablauf spielt src/net/clock.ts (playFor) den ganzen restlichen Zug mit der KI zu Ende, notfalls
+ *   über auto(). Im Anwürfeln und Stechen läuft die Uhr je Wurf weiter.
  *
  * Tests: tests/unit/pasch.test.ts (alle Felder, Bonus, Joker, kurze Partie, Partieende, Ablehnungen), dazu
  *   tests/unit/view.test.ts mit dem vollsten Pasch-Tisch (8 Plätze, volle Blöcke) und PLAYABLE in

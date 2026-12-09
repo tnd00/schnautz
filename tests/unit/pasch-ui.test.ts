@@ -261,11 +261,13 @@ describe('Pasch am Tisch: offener Block', () => {
 });
 
 /** Mein Platz als Modell, mit offenem oder zugeklapptem Block */
-function meOf(st: State, me: string, open = false) {
+function meOf(st: State, me: string, open = false, call = false) {
   App.me = me;
   PA.open = open;
+  PA.call = call;
   const m = paSpecBase.me(viewFor(st, me));
   PA.open = false;
+  PA.call = false;
   if (!m || !('rows' in m)) throw new Error('kein Platz');
   return m;
 }
@@ -290,20 +292,26 @@ describe('Pasch am Tisch: Mit Ansage', () => {
     expect(paCalling(table(2), table(2).players[0].id)).toBe(false);
   });
 
-  it('macht Block, Vorschläge und Knöpfe zum Modus „Feld ansagen“, der Becher wartet mit Grund', () => {
+  it('sagt im Ansage-Modus an, sonst tragen Block und Vorschläge ein, der Becher wartet mit Grund', () => {
     const st = table(2, false, false, { call: true });
     const me = st.players[st.turn].id;
     pa(st).dice = [6, 6, 6, 2, 3];
     pa(st).roll = 1;
-    const open = meOf(st, me, true);
+    const open = meOf(st, me, true, true);
     expect(open.rows).toContain('class="pblock pcalling"');
     expect(open.rows).toContain('📣 Feld ansagen');
+    expect(open.rows).toContain('data-act="pacallmode"');
     expect(tileIn(open.rows, 'k3')).toContain('data-act="pacall"');
     expect(tileIn(open.rows, 'k3')).toContain('Dreierpasch ansagen, gerade 23 von 30');
     expect(open.rows).not.toContain('data-act="pafield"');
+    // Ohne Ansage-Modus (Block normal offen oder zu) trägt ein Tipp gleich ein
+    const plain = meOf(st, me, true);
+    expect(plain.rows).not.toContain('pcalling');
+    expect(tileIn(plain.rows, 'k3')).toContain('data-act="pafield"');
     const shut = meOf(st, me);
-    expect(shut.rows).toContain('ppicks pcalling');
-    expect(shut.rows.match(/data-act="pacall"/g)).toHaveLength(3);
+    expect(shut.rows).not.toContain('pcalling');
+    expect(shut.rows).not.toContain('data-act="pacall"');
+    expect(shut.rows.match(/data-act="pafield"/g)).toHaveLength(3);
     const [blk, cup] = shut.bar!.btns;
     expect(blk.label).toContain('Ansagen<small>Feld wählen</small>');
     expect(blk.cls).toContain('pacallb');

@@ -5,6 +5,7 @@
  */
 import { CB_KAMI, CB_PENALTY, CB_RESET_AT, CB_RESET_TO } from '../../game/constants';
 import { CB_POWER, PA_FIELD_NAME } from './common';
+import { seatStuff } from './seat';
 import { GAME_NAME, LOSER_MARK, isGame } from '../../game/games';
 import type { GameKind, LogEntry, LogKind } from '../../game/types';
 
@@ -128,7 +129,7 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
       ' den Platz von ' +
       t.wrap(e.from) +
       // In der Lobby gibt es noch keine Karten
-      (e.lobby ? '.' : ' samt Karten.'),
+      (e.lobby ? '.' : ` ${seatStuff(t.game)}.`),
   ],
   tobot: (t, e) => [
     'big',
@@ -557,11 +558,21 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
   paroll: (t, e) => {
     const d = Array.isArray(e.d) ? e.d.map(num) : [];
     const five = d.length === 5 && d[0] >= 1 && d.every((x) => x === d[0]);
+    // Anwurf und Stechwurf heißen so, alles andere ist ein normaler Wurf im Zug
+    const verb = e.o
+      ? t.vb(e.p, ' wirfst an mit', ' wirft an mit')
+      : e.s
+        ? t.vb(e.p, ' stichst mit', ' sticht mit')
+        : '';
     return five
       ? ['big', '🎲 Pasch! ' + t.who(e.p, e.name) + t.vb(e.p, ' würfelst fünf ', ' würfelt fünf ') + d[0] + 'er.']
       : [
           '',
-          '🎲 ' + t.who(e.p, e.name) + t.vb(e.p, ' würfelst', ' würfelt') + (d.length ? ' ' + d.join(' · ') : '') + '.',
+          '🎲 ' +
+            t.who(e.p, e.name) +
+            (verb || t.vb(e.p, ' würfelst', ' würfelt')) +
+            (d.length ? ' ' + d.join(' · ') : '') +
+            '.',
         ];
   },
   pascore: (t, e) => {

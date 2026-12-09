@@ -108,7 +108,8 @@ function timeUp(key: string): void {
 
 /**
  * Die normale KI zieht für jemanden. Klappt ihr Zug nicht, gibt es einen einfachen Ersatzzug. Bei Cabo und Pasch spielt
- * sie den ganzen Zug zu Ende, denn die Uhr läuft erst mit dem nächsten Zug neu (src/game/clock.ts).
+ * sie den ganzen Zug zu Ende (Cabo hat eine Uhr pro Zug, Pasch eine pro Wurf, src/game/clock.ts), damit nach einem
+ * Ablauf nicht gleich die nächste Uhr derselben Person läuft.
  */
 function autoMove(st: State, id: string, swap: boolean): void {
   const from = st.n;
@@ -118,7 +119,7 @@ function autoMove(st: State, id: string, swap: boolean): void {
 }
 
 function playFor(st: State, id: string, swap: boolean): void {
-  // Cabo und Pasch: die Uhr gilt für den ganzen Zug (Zugnummer t), also spielt die KI ihn zu Ende
+  // Cabo und Pasch: Die KI spielt den Zug (Zugnummer t) zu Ende, auch wenn die Pasch-Uhr nur für einen Wurf galt
   const turnNo = () => (st.game === 'cabo' ? st.cb?.t : st.game === 'pasch' ? st.pa?.t : undefined);
   const t0 = turnNo();
   const sameTurn = () => t0 !== undefined && st.phase === 'play' && turnNo() === t0 && st.players[st.turn]?.id === id;

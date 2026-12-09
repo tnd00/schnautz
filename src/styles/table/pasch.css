@@ -9,6 +9,10 @@
   /* Am PC gibt es --u aus fit.css nicht, dort so groß wie die Obergrenze am Handy */
   @media (min-width: 961px) {
     --u: 6px;
+    /* Die Punkte-Pillen hängen unter den hohen Kacheln (Zeile „6/13“, zweizeilige Namen): Abstand für „Runde n von 13“ */
+    & .center {
+      margin-top: 18px;
+    }
   }
 
   /* ---------- Gegner: Mini-Block, letzter Eintrag, im Karussell nur „6/13“ ---------- */
@@ -471,8 +475,12 @@
   & .psum b {
     font-size: 15px;
   }
+  /* Hält jemand offline den Tisch auf, steht „Für … spielen“ an der Stelle des Bechers, der dann nur zusieht */
+  & .pame .actions:has(.qlbl) .pacup[aria-disabled='true'] {
+    display: none;
+  }
   /* Zwei Zeilen im Knopf: Wort oben, Zusatz darunter, damit bei 360 px nichts umbricht */
-  & .pame .actions .btn > span {
+  & .pame .actions .btn > span:not(.qlbl) {
     display: inline-flex;
     flex-direction: column;
     align-items: center;
@@ -696,8 +704,8 @@ body.pashaking #table[data-game='pasch'] .pacup .pcupi {
 }
 
 /*
- * Mit Ansage: Modus „Feld ansagen“ nach dem Wurf. Im Block steht ein Band statt „Oben“ und „Unten“, die Vorschläge
- * und der Knopf „Ansagen“ tragen einen gestrichelten Rand in der Spielfarbe. Das angesagte Feld trägt 📣 und einen
+ * Mit Ansage: Modus „Feld ansagen“ über den Knopf „Ansagen“. Im Block steht ein Band statt „Oben“ und „Unten“ mit dem
+ * Rückweg „Lieber eintragen“, der Knopf „Ansagen“ trägt einen gestrichelten Rand in der Spielfarbe. Das angesagte Feld trägt 📣 und einen
  * festen Ring, bei mir, im fremden Block (table/pasch-peek.css) und an der Kachel.
  */
 #table[data-game='pasch'] {
@@ -708,7 +716,9 @@ body.pashaking #table[data-game='pasch'] .pacup .pcupi {
     grid-column: 1 / -1;
     display: flex;
     justify-content: center;
-    margin: 2px 0 4px;
+    align-items: center;
+    gap: 6px;
+    margin: 0 0 2px;
     font-size: 11px;
     font-weight: 800;
     line-height: 14px;
@@ -721,7 +731,19 @@ body.pashaking #table[data-game='pasch'] .pacup .pcupi {
     color: var(--tb-on-accent);
     background: var(--tb-accent);
   }
-  & .ppicks.pcalling .prw.can,
+  & .pmodex {
+    min-height: 24px;
+    padding: 0 6px;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+  }
   & .pame .pablk.pacallb {
     box-shadow: none;
     outline: 2px dashed var(--tb-accent);

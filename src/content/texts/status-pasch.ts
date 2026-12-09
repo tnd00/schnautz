@@ -17,7 +17,7 @@ export const PA_STATUS = {
   /** Anwürfeln, noch hat in dieser Runde niemand geworfen */
   openSub: 'Wer die meisten Augen wirft, fängt an.',
   /** Mit Ansage nach dem ersten Wurf, noch nichts angesagt */
-  callSub: 'Sag ein Feld an, dann darfst du weiterwürfeln. Oder trag gleich ein.',
+  callSub: 'Sag über „Ansagen“ ein Feld an, dann darfst du weiterwürfeln. Oder trag gleich ein.',
   watch: 'Du spielst ab der nächsten Partie mit.',
   overSub: 'Gleich kommt das Ergebnis.',
 } as const;
@@ -32,8 +32,9 @@ export const paRound = (r: number, of: number): string => `Runde ${r} von ${of}`
 export const paOtherRolls = (name: string, n: number, of: number): string =>
   `${name} hat ${n} von ${of} ${of === 1 ? 'Wurf' : 'Würfen'}.`;
 
-/** „Lena und Du liegen gleichauf, die Würfel entscheiden.“, `names` schon verbunden */
-export const paStichSub = (names: string): string => `${names} liegen gleichauf, die Würfel entscheiden.`;
+/** „Du und Lena liegt gleichauf, die Würfel entscheiden.“, `names` schon verbunden, `me`: Du ist dabei */
+export const paStichSub = (names: string, me: boolean): string =>
+  `${names} ${me ? 'liegt' : 'liegen'} gleichauf, die Würfel entscheiden.`;
 
 /** Nach der Enthüllung: „Lena gewinnt das Stechen.“ oder „Du gewinnst das Stechen.“ */
 export const paStichWon = (name: string, me: boolean): string => `${name} ${me ? 'gewinnst' : 'gewinnt'} das Stechen.`;
@@ -56,8 +57,9 @@ export const paOpenOf = (name: string): string => `${name} wirft an.`;
 /** Summen beim Anwürfeln: „Beim Anwürfeln bisher Lena mit 18 und Du mit 21.“, `sums` schon verbunden */
 export const paOpenSoFar = (sums: string): string => `Beim Anwürfeln bisher ${sums}.`;
 
-/** Anwürfeln gleichauf, die Besten werfen nochmal: „Gleichstand! Lena und Du werfen nochmal.“ */
-export const paOpenAgain = (names: string): string => `Gleichstand! ${names} werfen nochmal.`;
+/** Anwürfeln gleichauf, die Besten werfen nochmal: „Gleichstand! Du und Lena werft nochmal.“, `me`: Du ist dabei */
+export const paOpenAgain = (names: string, me: boolean): string =>
+  `Gleichstand! ${names} ${me ? 'werft' : 'werfen'} nochmal.`;
 
 /** Mit Ansage: „Angesagt ist Full House.“ */
 export const paCalled = (f: string): string => `Angesagt ist ${f}.`;

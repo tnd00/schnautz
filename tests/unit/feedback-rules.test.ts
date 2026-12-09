@@ -118,7 +118,8 @@ describe('Kommen, Gehen, Zurück und Übernahme', () => {
   });
 
   it('wer übernimmt, liest „samt Karten“, die anderen nicht', () => {
-    expect(SEAT.takeoverSelf('Uschi')).toBe('Du übernimmst Uschis Platz samt Karten.');
+    expect(SEAT.takeoverSelf('Uschi', 'shithead')).toBe('Du übernimmst Uschis Platz samt Karten.');
+    expect(SEAT.takeoverSelf('Uschi', 'pasch')).toBe('Du übernimmst Uschis Platz samt Block.');
     expect(SEAT.takeover('Lena', 'Uschi')).toBe('Lena setzt sich an Uschis Platz.');
     expect(SEAT.tobot('Uschi')).toBe('Uschi ist gegangen, die KI spielt weiter.');
     expect(SEAT.timeout('Lena')).toBe('⏰ Zeit um, die KI spielt einmal für Lena.');
@@ -129,6 +130,7 @@ describe('Kommen, Gehen, Zurück und Übernahme', () => {
   it('eigene Übernahme einmal nach der ersten Ansicht, dann nicht wieder', () => {
     const l = log({ k: 'chat', p: 'me' }, { k: 'takeover', p: 'me', name: 'Tahna', from: 'Uschi' });
     expect(ownSeatNote(l, 'me', -1)).toEqual({ n: 2, text: 'Du übernimmst Uschis Platz samt Karten.' });
+    expect(ownSeatNote(l, 'me', -1, 'pasch')?.text).toBe('Du übernimmst Uschis Platz samt Block.');
     expect(ownSeatNote(l, 'me', 2)).toBeNull();
     expect(ownSeatNote(l, 'other', -1)).toBeNull();
   });

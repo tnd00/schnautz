@@ -54,7 +54,7 @@ export function paStatus(v: View): Status {
       // Mich zuerst, dann die anderen: „Du und Lena liegen gleichauf …“
       const ids = mineFirst(stich);
       const sub = revealing
-        ? paStichSub(waitWho(ids.map((id) => whoHTML(v, id))))
+        ? paStichSub(waitWho(ids.map((id) => whoHTML(v, id))), ids[0] === App.me)
         : v.winner
           ? paStichWon(whoHTML(v, v.winner), v.winner === App.me)
           : '';
@@ -86,7 +86,7 @@ export function paStatus(v: View): Status {
         : paStichSoFar(sums)
       : open
         ? again
-          ? paOpenAgain(listJoin(mineFirst(S.ids).map((id) => whoHTML(v, id))))
+          ? paOpenAgain(listJoin(mineFirst(S.ids).map((id) => whoHTML(v, id))), S.ids.includes(App.me))
           : PA_STATUS.openSub
         : paStichTie(paTotal(P.P[S.top[0]] ?? {}, num(P.x[S.top[0]])));
     const mine = cur === App.me;
@@ -97,7 +97,7 @@ export function paStatus(v: View): Status {
       : mine
         ? `<em>${PA_STATUS.stichMe}</em>`
         : paStichOf(whoHTML(v, cur));
-    return { main, sub, tone: mine ? 'turn' : 'calm' };
+    return withOffline(v, cur, { main, sub, tone: mine ? 'turn' : 'calm' }, '');
   }
   const R = v.rules.pa;
   const fname = (f: PaField | undefined): string => (f ? PA_FIELD_NAME[f] : '');
@@ -136,6 +136,10 @@ export function paStatus(v: View): Status {
     else if (order) sub = and(sub, paOrderNow(order));
     st = { main: turnMain(v, cur), sub, tone: 'calm' };
   }
+  return withOffline(v, cur, st, quick);
+}
+
+function withOffline(v: View, cur: string | null, st: Status, quick: string): Status {
   // Wer gerade aufhält und offline ist: Der Gastgeber kann für die Person spielen
   const off = v.players.find((p) => p.id === cur && !p.online && !p.bot && p.id !== App.me);
   if (off) {

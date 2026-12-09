@@ -1,8 +1,9 @@
 /*
  * Pasch bedienen (Hub Stufe 3): Würfel antippen hält oder gibt frei (pahold), ein Tipp, Enter oder Leertaste auf den
  * Becher wirft die übrigen geradeaus (paroll mit den gehaltenen als `keep`, Gesten am Becher in ./throw.ts), ein Feld
- * antippen trägt ein (pascore), „Block“ klappt den Block nur auf diesem Gerät auf und zu. Mit Ansage sagt ein Feld nach
- * dem Wurf an (pacall), ein zweiter Tipp aufs angesagte Feld trägt ein. Was gerade nicht geht, wackelt und nennt den
+ * antippen trägt ein (pascore), „Block“ klappt den Block nur auf diesem Gerät auf und zu. Mit Ansage heißt der Knopf
+ * nach dem Wurf „Ansagen“ und öffnet den Block im Ansage-Modus (PA.call), dort sagt ein Feld an (pacall), „Lieber
+ * eintragen“ schaltet zurück. Ein Feld außerhalb des Modus trägt wie immer ein. Was gerade nicht geht, wackelt und nennt den
  * Grund aus paWhyNot, ohne einen Zug als Probe zu schicken. Eingetragenes schreibt sich kurz hinein (INK).
  */
 import type { Action, PaField, View } from '../../game/types';
@@ -15,7 +16,7 @@ import { barGuard } from '../table/bar';
 import { unlockAudio } from '../sound';
 import { TAP_FLING } from './dice3d';
 import { diceRects, flipDice } from './fx';
-import { INK, INK_MS } from './logic';
+import { INK, INK_MS, paCalling } from './logic';
 import { isHeld, PA, paWhy } from './table';
 import { cupAte, resetThrow, throwDice } from './throw';
 
@@ -65,6 +66,7 @@ function call(v: View, f: PaField): void {
   const a: Action = { type: 'pacall', f };
   if (explain(v, a, [`#me [data-act="pacall"][data-f="${f}"]`])) return;
   PA.open = false;
+  PA.call = false;
   send(a);
 }
 
@@ -89,6 +91,12 @@ export function paTap(act: string, t: HTMLElement): boolean {
     case 'pablock':
       if (barGuard(act)) return true;
       PA.open = !PA.open;
+      // Mit Ansage heißt der Knopf „Ansagen“ und öffnet den Block im Ansage-Modus
+      PA.call = PA.open && paCalling(v, App.me);
+      redraw();
+      return true;
+    case 'pacallmode':
+      PA.call = false;
       redraw();
       return true;
     default:
@@ -102,6 +110,7 @@ export function paSync(prev: View | null, v: View): void {
   const Q = prev?.pa;
   const moved = !P || !Q || prev?.games !== v.games || P.t !== Q.t || P.roll !== Q.roll;
   if (moved) PA.pend.clear();
+  if (moved) PA.call = false;
   else for (const [i, h] of PA.pend) if (!!P.held[i] === h) PA.pend.delete(i);
   // Ein neuer Wurf muss erst landen (./fx.ts settle), nach Laden oder Neuverbinden (prev fehlt) liegt er schon
   if (moved) PA.land = !!P && !!Q && prev?.games === v.games && P.roll > 0 && !P.s;
@@ -136,6 +145,7 @@ export function paReset(): void {
   PA.pend.clear();
   PA.land = false;
   PA.shut = false;
+  PA.call = false;
   PA.fit = '';
   INK.at = -Infinity;
   clearTimeout(inkTimer);

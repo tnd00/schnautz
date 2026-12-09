@@ -3,7 +3,7 @@
 --    (Stand vom 9.12. live verglichen), Rechte bleiben bei create or replace erhalten.
 -- 2. spiellog: Die Bedingung auf spiel kennt 'pasch' (gleicher Name, in einem Schritt getauscht, keine Zeile geht verloren).
 -- Ältere Seiten sehen Pasch-Tische nicht, die Liste zeigt nur Tische der eigenen Version (offene_tische).
--- Wird erst nach dem OK des Users eingespielt, Schreibzugriffe bestätigt der Supabase-Server nur im Terminal.
+-- Ist nach dem OK des Users eingespielt.
 
 alter table public.spiellog
   drop constraint if exists spiellog_spiel_check,

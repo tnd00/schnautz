@@ -58,7 +58,12 @@ export const PA = {
   sheet: false,
   fit: '',
   shut: false,
+  /** Mit Ansage: Modus „Feld ansagen“ über den Knopf „Ansagen“, nur auf diesem Gerät. Sonst trägt ein Tipp ein */
+  call: false,
 };
+
+/** Sagt ein Tipp auf ein Feld gerade an (Ansage-Modus offen und noch nichts angesagt)? */
+const callMode = (v: View): boolean => PA.call && PA.open && paCalling(v, App.me);
 
 export const ptsText = (n: number): string => `${n} ${n === 1 ? 'Punkt' : 'Punkte'}`;
 
@@ -370,25 +375,21 @@ function paSeat(v: View, p: Player): SeatModel | null {
 const calm = (why: Reject | null): boolean => !!why && !why.e.startsWith('pa.joker');
 
 /**
- * Ein Feld als großer Vorschlag (Block zu). Antippbar trägt es ein, gesperrt nennt es seinen Grund. Im Modus
- * „Feld ansagen“ (`call`) sagt der Tipp das Feld an, das angesagte Feld trägt das Zeichen 📣.
+ * Ein Feld als großer Vorschlag (Block zu). Antippbar trägt es ein, gesperrt nennt es seinen Grund. Das angesagte Feld
+ * trägt das Zeichen 📣. Angesagt wird nur im Block über den Knopf „Ansagen“.
  */
-function fieldHTML(v: View, f: PaField, call: boolean): string {
+function fieldHTML(v: View, f: PaField): string {
   const P = v.pa;
   const card = P?.P[App.me] ?? {};
   const name = PA_FIELD_NAME[f];
-  const why = paWhy(v, call ? { type: 'pacall', f } : { type: 'pascore', f });
+  const why = paWhy(v, { type: 'pascore', f });
   const pts = P && P.roll > 0 && card[f] === undefined ? paScore(P.dice, f, card, paRules(v)) : null;
-  const called = !call && P?.c === f;
-  const cls = ['prw', 'pick', 'free', !why && 'can', pts === 0 && 'zero', call && 'call', called && 'called']
-    .filter(Boolean)
-    .join(' ');
+  const called = P?.c === f;
+  const cls = ['prw', 'pick', 'free', !why && 'can', pts === 0 && 'zero', called && 'called'].filter(Boolean).join(' ');
   const w = whyText(why);
-  const say = call
-    ? `${name} ansagen${pts != null ? `, gerade ${pts}` : ''}`
-    : `${name}${called ? ', angesagt' : ''}, ${pts != null ? `möglich ${pts}` : 'frei'}`;
+  const say = `${name}${called ? ', angesagt' : ''}, ${pts != null ? `möglich ${pts}` : 'frei'}`;
   return (
-    `<button type="button" class="${cls}" data-act="${call ? 'pacall' : 'pafield'}" data-f="${f}" data-fk="zone:pa-${f}"` +
+    `<button type="button" class="${cls}" data-act="pafield" data-f="${f}" data-fk="zone:pa-${f}"` +
     ` aria-label="${esc(say)}"${w ? ` aria-disabled="true" aria-description="${esc(w)}"` : ''}>` +
     `<span>${called ? '<i class="pcallmk" aria-hidden="true">📣</i>' : ''}${name}</span><b>${pts ?? '–'}</b></button>`
   );
@@ -466,8 +467,9 @@ const bonusHTML = (up: number, got: boolean): string =>
   `<b>${got ? handHTML(PA_BONUS) : '–'}<small>/${PA_BONUS}</small></b></div>`;
 
 /**
- * Block in zwei Spalten wie auf dem Papier: Oben mit Bonus, Unten. Das beste Feld des Wurfs ist dezent markiert. Muss
- * ich ansagen, steht statt „Oben“ und „Unten“ das Band „Feld ansagen“ darüber, und ein Tipp sagt an.
+ * Block in zwei Spalten wie auf dem Papier: Oben mit Bonus, Unten. Das beste Feld des Wurfs ist dezent markiert. Im
+ * Ansage-Modus (Knopf „Ansagen“) steht statt „Oben“ und „Unten“ das Band „Feld ansagen“ darüber, ein Tipp sagt an und
+ * „Lieber eintragen“ schaltet zurück aufs Eintragen.
  */
 function blockHTML(v: View): string {
   const P = v.pa;
@@ -475,7 +477,7 @@ function blockHTML(v: View): string {
   const { up, got } = paBonusState(v, App.me);
   // Mögliche Punkte nur in meinem Zug nach einem Wurf, nicht im Stechen oder Anwürfeln
   const live = !!P && v.phase === 'play' && turnId(v) === App.me && P.roll > 0 && !P.s;
-  const call = paCalling(v, App.me);
+  const call = callMode(v);
   const top = live ? paPicks(v, App.me, 1)[0] : undefined;
   const best = top && top.pts > 0 ? top.f : null;
   const col = (part: readonly PaField[]): string =>
@@ -486,14 +488,17 @@ function blockHTML(v: View): string {
   const cls = ['pblock', live && PA.land && 'pawait', call && 'pcalling'].filter(Boolean).join(' ');
   return (
     `<div class="${cls}" id="pblock" role="group" aria-label="${call ? 'Dein Block, Feld ansagen' : 'Dein Block'}">${headDice(v)}` +
-    (call ? '<p class="pmode" aria-hidden="true"><span>📣 Feld ansagen</span></p>' : '') +
+    (call
+      ? '<p class="pmode"><span aria-hidden="true">📣 Feld ansagen</span>' +
+        '<button type="button" class="pmodex" data-act="pacallmode">Lieber eintragen</button></p>'
+      : '') +
     `<div class="pcol"><h4>Oben</h4>${col(PA_UPPER)}${bonusHTML(up, got)}</div>` +
     `<div class="pcol"><h4>Unten</h4>${col(PA_LOWER)}</div></div>`
   );
 }
 
 /**
- * Zu: die drei besten freien Felder groß (im Modus „Feld ansagen“ zum Ansagen), sonst eine ruhige Zeile mit dem Weg
+ * Zu: die drei besten freien Felder groß zum Eintragen, sonst eine ruhige Zeile mit dem Weg
  * zum Bonus. Gerade eingetragen: das Feld, in das sich die Zahl schreibt.
  */
 function picksHTML(v: View): string {
@@ -506,12 +511,12 @@ function picksHTML(v: View): string {
       `<span>${PA_FIELD_NAME[inked]}</span><b>${handHTML(set)}</b>${set ? '' : STRIKE}</div></div>`
     );
   const picks = turnId(v) === App.me && v.phase === 'play' ? paPicks(v, App.me) : [];
-  const call = paCalling(v, App.me);
-  // Solange die Würfel fliegen, stehen die Punkte noch nicht da (./fx.ts nimmt `pawait` bei der Landung ab)
+  // Solange die Würfel fliegen, stehen die Punkte noch nicht da (./fx.ts nimmt `pawait` bei der Landung ab). Die
+  // Vorschläge tragen immer ein, auch mit Ansage, angesagt wird über den Knopf „Ansagen“
   if (picks.length)
     return (
-      `<div class="ppicks${PA.land ? ' pawait' : ''}${call ? ' pcalling' : ''}" role="group"` +
-      ` aria-label="${call ? 'Feld ansagen' : 'Beste freie Felder'}">${picks.map((p) => fieldHTML(v, p.f, call)).join('')}</div>`
+      `<div class="ppicks${PA.land ? ' pawait' : ''}" role="group"` +
+      ` aria-label="Beste freie Felder">${picks.map((p) => fieldHTML(v, p.f)).join('')}</div>`
     );
   // Wie viele Felder frei sind, steht schon im Knopf „Block“, hier nur der Weg zum Bonus
   const { up, got } = paBonusState(v, App.me);
@@ -562,7 +567,7 @@ function paBar(v: View): BarModel {
     {
       act: 'pablock',
       intent: 'toggle',
-      // Mit Ansage nach dem Wurf: Der Block ist der Ort zum Ansagen, der Knopf sagt es
+      // Mit Ansage nach dem Wurf: Der Knopf öffnet den Block im Ansage-Modus, die Vorschläge tragen weiter ein
       cls: `ghost pablk${call && !PA.open ? ' pacallb' : ''}`,
       label: PA.open
         ? 'Block zu'

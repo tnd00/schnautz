@@ -68,8 +68,9 @@ export const paStich = (log: readonly LogEntry[]): Stich[] => since(log, 'pastic
 export const paOpens = (log: readonly LogEntry[]): Open[] => since(log, 'paopen');
 
 /**
- * Muss `pid` gerade ein Feld ansagen (Hausregel „Mit Ansage“)? In ihrem Zug nach dem ersten oder zweiten Wurf, solange
- * nichts angesagt ist. Dann schickt ein Tipp auf ein Feld `pacall` statt `pascore`, und der Becher wartet.
+ * Muss `pid` vor dem nächsten Wurf ein Feld ansagen (Hausregel „Mit Ansage“)? In ihrem Zug nach dem ersten oder
+ * zweiten Wurf, solange nichts angesagt ist. Dann heißt der Knopf „Ansagen“ (Ansage-Modus im Block) und der Becher
+ * wartet, eintragen geht trotzdem.
  */
 export function paCalling(t: Table, pid: string): boolean {
   const P = t.pa;

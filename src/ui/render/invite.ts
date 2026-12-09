@@ -1,5 +1,6 @@
 /* Fenster Einladen (Menü ⋯) und Einladeteil im Fenster Tisch: Code und Einladungslink zum Kopieren oder Teilen. */
 import { seatLimit } from '../../game/state';
+import { seatStuff } from '../../content/texts/seat';
 import { App } from '../app';
 import { esc } from '../dom';
 import { sheetHTML } from '../dialog';
@@ -18,7 +19,9 @@ function seatsHTML(): string {
   const lobby = v.phase === 'lobby';
   return (
     `<p class="iseats">${room === 1 ? 'Noch ein Platz frei.' : `Noch ${n(room)} Plätze frei.`}</p>` +
-    (bots ? `<p class="ibot">Wer jetzt kommt, übernimmt einen KI-Platz${lobby ? '' : ' samt Karten'}.</p>` : '')
+    (bots
+      ? `<p class="ibot">Wer jetzt kommt, übernimmt einen KI-Platz${lobby ? '' : ` ${seatStuff(v.game)}`}.</p>`
+      : '')
   );
 }
 

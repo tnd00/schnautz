@@ -111,7 +111,7 @@ function timeText(g: GameKind, s: number): string {
     case 'schnautz':
       return `Jeder Zug hat ${s} Sekunden. ${ki} Solange Karten fliegen, steht die Uhr.`;
     case 'pasch':
-      return `Jeder Wurf hat ${s} Sekunden, nach jedem Wurf beginnt die Uhr von vorn. Nach dem dritten Wurf bleiben ${Math.round(s * 1.5)} Sekunden zum Eintragen. ${ki} Solange die Würfel rollen, steht die Uhr.`;
+      return `Jeder Wurf hat ${s} Sekunden, nach jedem Wurf beginnt die Uhr von vorn. Nach dem dritten Wurf bleiben ${Math.round(s * 1.5)} Sekunden zum Eintragen. ${ki}`;
     case 'cabo':
       return `Jeder Zug hat ${s} Sekunden, das Ansehen zu Beginn jeder Runde ${s * 2}. Legst du eine Karte mit Fähigkeit ab, bekommst du ${CB_POWER_SECS} Sekunden dazu. ${ki} Solange Karten fliegen, steht die Uhr.`;
     case 'shithead':
@@ -430,7 +430,7 @@ function rulesPasch(R: PaRules, glance: string): string {
   const house: string[] = [];
   if (R.call)
     house.push(
-      'Mit Ansage sagst du nach dem ersten Wurf ein Feld an, bevor du weiterwürfelst. Alle sehen die Ansage und eingetragen wird dann nur dort. Wer gleich nach dem ersten Wurf einträgt, muss nichts ansagen.',
+      'Mit Ansage sagst du nach dem ersten Wurf ein Feld an, bevor du weiterwürfelst. Alle sehen die Ansage und eingetragen wird dann nur dort. Wer gleich nach dem ersten Wurf einträgt, muss nichts ansagen. Ein Tipp auf ein Feld trägt ein, angesagt wird über den Knopf „Ansagen“.',
     );
   if (R.order)
     house.push(
@@ -509,7 +509,7 @@ function rulesPasch(R: PaRules, glance: string): string {
       'Ende',
       'Ende und Stechen',
       'Sind alle Blöcke voll, zählen die Felder samt Bonus. Wer die meisten Punkte hat, gewinnt die Partie und bekommt die Krone 👑.',
-      `Liegen vorn mehrere gleichauf, gibt es ein Stechen. Alle mit der Höchstzahl werfen nacheinander selbst ${word(PA_DICE)} Würfel, die höhere Summe gewinnt. Ist auch die gleich, wird nochmal gestochen. Wer das Stechen verliert, landet auf Platz 2.`,
+      `Liegen vorn mehrere gleichauf, gibt es ein Stechen. Alle mit der Höchstzahl werfen nacheinander selbst ${word(PA_DICE)} Würfel, die höhere Summe gewinnt. Ist auch die gleich, sticht nur noch, wer wieder vorn gleichauf liegt. Wer früher ausscheidet, steht in der Wertung weiter hinten.`,
     ) +
     sec(
       'Die KI',
