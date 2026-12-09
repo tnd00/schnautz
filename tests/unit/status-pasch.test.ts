@@ -11,7 +11,7 @@ import { viewFor } from '../../src/game/view';
 import { App } from '../../src/ui/app';
 import { ZER } from '../../src/ui/ceremony';
 import { paStatus } from '../../src/ui/pasch/status';
-import { rngF } from './helpers';
+import { rngF, paSkipOpen } from './helpers';
 
 registerLogic('pasch', paLogic);
 
@@ -24,6 +24,7 @@ function table(seed = 4): State {
   st.players[2].bot = true;
   act(st, 'h', { type: 'game', game: 'pasch' }, rng);
   expect(act(st, 'h', { type: 'start' }, rng)).toBeNull();
+  paSkipOpen(st, rng);
   return st;
 }
 
@@ -114,6 +115,7 @@ describe('Statuszeile Pasch', () => {
     act(st, 'h', { type: 'game', game: 'pasch' }, rng);
     act(st, 'h', { type: 'rules', rules: { pa: { short: true } } }, rng);
     act(st, 'h', { type: 'start' }, rng);
+    paSkipOpen(st, rng);
     const other = st.players.find((p) => p.id !== cur(st))!.id;
     expect(statusFor(st, other).text).toMatch(/\| Runde 1 von 7$/);
   });

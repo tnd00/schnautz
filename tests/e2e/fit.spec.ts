@@ -31,7 +31,8 @@ test.afterEach(closeAll);
 // Die Tests teilen keinen Zustand. Mit --workers=4 laufen sie gleichzeitig (playwright.config.ts hat fullyParallel: false)
 test.describe.configure({ mode: 'parallel' });
 
-const PHONE = ['390x844', '390x740', '412x760', '375x780', '375x548', '360x640'];
+// 430x740 und 393x660: iPhone mit Safari oder Chrome samt Adress- und Taskleiste (Befund des Users 9.12.2026)
+const PHONE = ['390x844', '390x740', '412x760', '375x780', '375x548', '360x640', '430x740', '393x660'];
 const PC = ['1280x860', '1280x720', '1024x768'];
 /** Ergebnisblatt: die kurzen Handys reichen, am PC das niedrigste Fenster */
 const SHEET_PHONE = ['390x844', '375x548', '360x640'];

@@ -41,6 +41,7 @@ import {
   rngF,
   tapActs,
   type DropCase,
+  paSkipOpen,
 } from './helpers';
 
 // Wie das Pasch-Stück beim Laden (src/ui/pasch/index.ts), die Spiellogik trägt helpers.ts schon ein
@@ -54,6 +55,7 @@ function viewOf(game: GameKind): View {
   addPlayer(st, 'a', 'Lena');
   addPlayer(st, 'b', 'Tom');
   expect(act(st, 'h', { type: 'start' }, rng)).toBeNull();
+  paSkipOpen(st, rng);
   return viewFor(st, 'h');
 }
 
@@ -266,6 +268,7 @@ describe('Pasch ziehen: Würfel in die Bank und zurück', () => {
     addPlayer(st, 'a', 'Lena');
     addPlayer(st, 'b', 'Tom');
     expect(act(st, 'h', { type: 'start' }, rng)).toBeNull();
+    paSkipOpen(st, rng);
     const me = st.players[st.turn].id;
     for (let r = 0; r < roll; r++) expect(act(st, me, { type: 'paroll' }, rng)).toBeNull();
     if (roll) st.pa!.held = [false, true, false, true, false];

@@ -9,17 +9,18 @@ import { App } from '../../src/ui/app';
 import { bankOrder, paDone, paMax, paPicks, paStich, stichTimes } from '../../src/ui/pasch/logic';
 import { PA_FIELDS } from '../../src/game/constants';
 import { PA, paSpecBase } from '../../src/ui/pasch/table';
-import { rngF } from './helpers';
+import { rngF, paSkipOpen } from './helpers';
 
 registerLogic('pasch', paLogic);
 
-function table(n: number, short = false): State {
+function table(n: number, short = false, force = false): State {
   const rng = rngF(3);
   const st = newState('h', 'Host');
   act(st, 'h', { type: 'game', game: 'pasch' }, rng);
-  act(st, 'h', { type: 'rules', rules: { turnSecs: 0, seats: 4, fill: false, pa: { short } } }, rng);
+  act(st, 'h', { type: 'rules', rules: { turnSecs: 0, seats: 4, fill: false, pa: { short, force } } }, rng);
   for (let i = 1; i < n; i++) addPlayer(st, `p${i}`, `P${i}`);
   expect(act(st, 'h', { type: 'start' }, rng)).toBeNull();
+  paSkipOpen(st, rng);
   return st;
 }
 const pa = (st: State) => st.pa as PaState;
@@ -50,7 +51,7 @@ describe('Pasch am Tisch: Vorschläge', () => {
   });
 
   it('lassen beim Joker nur das erzwungene obere Feld zu', () => {
-    const st = table(2);
+    const st = table(2, false, true);
     const me = st.players[st.turn].id;
     pa(st).P[me].pasch = 50;
     pa(st).dice = [4, 4, 4, 4, 4];
@@ -220,7 +221,7 @@ describe('Pasch am Tisch: offener Block', () => {
   });
 
   it('sperrt beim Joker mit Schloss und Grund, unten gilt der Festwert', () => {
-    const st = table(2);
+    const st = table(2, false, true);
     const me = st.players[st.turn].id;
     Object.assign(pa(st).P[me], { pasch: 50, n4: 12 });
     pa(st).x[me] = 50;

@@ -21,7 +21,7 @@ import {
   paPechJingle,
 } from '../../src/ui/pasch/moments';
 import { LAZY_SCREEN, taunt } from '../../src/ui/taunts';
-import { rngF } from './helpers';
+import { rngF, paSkipOpen } from './helpers';
 
 registerLogic('pasch', paLogic);
 
@@ -31,6 +31,7 @@ function table(): State {
   addPlayer(st, 'a', 'Anna');
   act(st, 'h', { type: 'game', game: 'pasch' }, rng);
   expect(act(st, 'h', { type: 'start' }, rng)).toBeNull();
+  paSkipOpen(st, rng);
   return st;
 }
 

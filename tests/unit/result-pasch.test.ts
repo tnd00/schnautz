@@ -12,7 +12,7 @@ import type { LogInput, PaCard, PaState, State } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
 import { App } from '../../src/ui/app';
 import { paSheet, paStiche } from '../../src/ui/pasch/sheet';
-import { rngF } from './helpers';
+import { rngF, paSkipOpen } from './helpers';
 
 registerLogic('pasch', paLogic);
 
@@ -31,6 +31,7 @@ function nearEnd(): State {
   addPlayer(st, 'a', 'Anna');
   addPlayer(st, 'b', 'Bert');
   expect(act(st, 'h', { type: 'start' }, rng)).toBeNull();
+  paSkipOpen(st, rng);
   const pa = st.pa as PaState;
   const full = Object.fromEntries(PA_FIELDS.map((f) => [f, 0])) as PaCard;
   st.players.forEach((p) => (pa.P[p.id] = { ...full }));

@@ -123,11 +123,29 @@ export async function withSettings(page: Page, game: GameKind, fn: (sheet: Locat
   await expect(page.locator('#modal .gset')).toHaveCount(0);
 }
 
-/** Partie starten. Am Handy führt im Reiter Tisch erst „Weiter zum Spiel“ zu Spiel und Regeln, dort steht der Start. */
-export async function startGame(page: Page): Promise<void> {
+/**
+ * Partie starten. Am Handy führt im Reiter Tisch erst „Weiter zum Spiel“ zu Spiel und Regeln, dort steht der Start.
+ * Pasch beginnt mit dem Anwürfeln, das spielt der Gastgeber hier gleich durch (paSkipOpen), außer `open` ist gesetzt.
+ */
+export async function startGame(page: Page, opt: { open?: boolean } = {}): Promise<void> {
   const next = page.locator('[data-act=lnext]');
   if (await next.isVisible()) await next.click();
   await page.click('[data-act=start]');
+  if (!opt.open) await paSkipOpen(page);
+}
+
+/** Pasch: Anwürfeln beim Gastgeber durchspielen (alle werfen einmal, die höchste Summe beginnt). Ohne Pasch nichts. */
+export async function paSkipOpen(host: Page): Promise<void> {
+  const isHost = await host.evaluate(() => !!window.__schnautz?.H.st);
+  if (!isHost) return;
+  await host.waitForFunction(() => window.__schnautz?.H.st?.phase !== 'lobby', null, { timeout: 15000 });
+  await host.evaluate(() => {
+    const s = window.__schnautz!;
+    const st = s.H.st!;
+    for (let i = 0; st.game === 'pasch' && st.pa?.s?.k === 'open' && i < 100; i++)
+      s.act(st, st.players[st.turn].id, { type: 'paroll' });
+    s.hostCommit();
+  });
 }
 
 /** Tisch eröffnen und den Code zurückgeben. Danach ist der Reiter Tisch offen und kein Fenster mehr. */

@@ -9,7 +9,7 @@ import { botDecide } from '../../src/bots/index';
 import { PA_FIELDS } from '../../src/game/constants';
 import { registerLogic } from '../../src/game/lazy-games';
 import { paLogic } from '../../src/game/pasch';
-import { rngF } from './helpers';
+import { rngF, paSkipOpen } from './helpers';
 
 /** Grenze von PeerJS für eine Nachricht im JSON-Kanal */
 const PEER_LIMIT = 16_300;
@@ -36,6 +36,7 @@ function stress(game: GameKind, n: number): { raw: number; sent: number; rest: n
     sent = 0,
     rest = 0;
   act(st, 'h', { type: 'start' }, rng);
+  paSkipOpen(st, rng);
   for (let g = 0; g < 2; g++) {
     for (let step = 0; step < 20000 && st.phase !== 'over'; step++) {
       if (st.sh?.win?.lock) act(st, st.host, { type: 'shunlock', id: st.sh.win.id }, rng);
@@ -85,6 +86,7 @@ describe('Nachrichtengröße', () => {
   it('Schnautz-Zähler pro Partie passen am vollsten Tisch in die Ansicht', () => {
     const st = fullTable('schnautz', 8);
     act(st, 'h', { type: 'start' }, rngF(1));
+    paSkipOpen(st, rngF(1));
     st.round = 99;
     st.players.forEach((p) => Object.assign(p, { szLost: 99, sz31: 99, szFire: 99, outRound: 99 }));
     const v = viewFor(st, 'h');
@@ -97,6 +99,7 @@ describe('Nachrichtengröße', () => {
     const st = fullTable('cabo', 8);
     st.rules.open = true;
     act(st, 'h', { type: 'start' }, rngF(1));
+    paSkipOpen(st, rngF(1));
     st.players.forEach((p, i) => (p.dh = String(i).repeat(16)));
     const v = viewFor(st, 'h');
     expect(v.players.every((p) => p.dh?.length === 16)).toBe(true);
@@ -125,6 +128,7 @@ describe('Vorspulen bleibt im gekürzten Verlauf', () => {
   function spooled(n: number): State {
     const st = fullTable('schnautz', 8);
     act(st, 'h', { type: 'start' }, rngF(1));
+    paSkipOpen(st, rngF(1));
     addLog(st, { k: 'ffwd', p: 'h' });
     for (let i = 0; i < n; i++) act(st, st.players[i % 8].id, { type: 'chat', text: '🎲'.repeat(60) });
     return st;
@@ -177,6 +181,7 @@ describe('Pasch am vollsten Tisch', () => {
     const rng = rngF(5);
     const st = fullTable('pasch', 8);
     expect(act(st, 'h', { type: 'start' }, rng)).toBeNull();
+    paSkipOpen(st, rng);
     const spam = '😂'.repeat(120);
     let sent = 0;
     // Bis kurz vor Schluss: alle Blöcke fast voll, jeder Wurf im Verlauf, dazu ständig Chat
