@@ -301,6 +301,28 @@ function pickIdx(opts: readonly Opt[], rng: Rng | undefined, lvl: BotLevel): num
   return opts[0].val - opts[1].val <= MARGIN[lvl] ? 1 : 0;
 }
 
+/**
+ * Rangfolge der Felder für die Vorschläge am Tisch (Wunsch des Users 9.12.2026): nicht die meisten Punkte zuerst,
+ * sondern was am wenigsten verschenkt. Bewertung wie die starke KI ohne Fehler, also Punkte gegen den Durchschnitt des
+ * Feldes bei guter Spielweise (PAR) plus Bonus-Chance oben. Nur Felder, die diese Regeln jetzt erlauben.
+ */
+export function paRank(
+  card: PaCard,
+  rules: Partial<PaRules> | undefined,
+  dice: readonly number[],
+  only?: PaField,
+): PaField[] {
+  if (!okDice(dice)) return [];
+  const c = [0, 0, 0, 0, 0, 0];
+  dice.forEach((n) => c[n - 1]++);
+  const x = context(card, { ...DEFAULT_RULES.pa, ...rules }, only);
+  return options(
+    x,
+    c,
+    dice.reduce((a, b) => a + b, 0),
+  ).map((o) => o.f);
+}
+
 const okDice = (d: unknown): d is number[] =>
   Array.isArray(d) && d.length === PA_DICE && d.every((n) => Number.isInteger(n) && n >= 1 && n <= 6);
 

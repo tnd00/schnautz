@@ -409,7 +409,7 @@ export const handHTML = (n: number): string => `<span class="phand">${n}</span>`
  * nicht angesagt, nicht an der Reihe) ruhig mit „–“. Gesperrte und freie nennen beim Tipp ihren Grund. Im Modus
  * „Feld ansagen“ (`call`) sagt der Tipp an, das angesagte Feld trägt `called`.
  */
-function tileHTML(v: View, f: PaField, live: boolean, best: PaField | null, call: boolean): string {
+function tileHTML(v: View, f: PaField, live: boolean, call: boolean): string {
   const P = v.pa;
   const card = P?.P[App.me] ?? {};
   const set = card[f];
@@ -422,14 +422,7 @@ function tileHTML(v: View, f: PaField, live: boolean, best: PaField | null, call
   // Weitere Pasche stehen klein am Feld Pasch, dort gehören sie hin
   const x = f === 'pasch' ? (P?.x[App.me] ?? 0) : 0;
   const ink = set !== undefined ? inkOf(App.me, f) : { cls: '', style: '' };
-  const cls = [
-    'pf',
-    st,
-    st === 'can' && pts === 0 && 'zero',
-    st === 'can' && f === best && !called && 'best',
-    called && 'called',
-    set === 0 && 'struck',
-  ]
+  const cls = ['pf', st, st === 'can' && pts === 0 && 'zero', called && 'called', set === 0 && 'struck']
     .filter(Boolean)
     .join(' ');
   const say =
@@ -440,7 +433,7 @@ function tileHTML(v: View, f: PaField, live: boolean, best: PaField | null, call
       : st === 'can'
         ? call
           ? `${name} ansagen, gerade ${pts} von ${max}`
-          : `${name}${called ? ', angesagt' : ''}, möglich ${pts} von ${max}${f === best && !called ? ', bestes Feld' : ''}`
+          : `${name}${called ? ', angesagt' : ''}, möglich ${pts} von ${max}`
         : st === 'lock'
           ? `${name}, gesperrt`
           : `${name}, frei, bis ${max}`;
@@ -478,12 +471,10 @@ function blockHTML(v: View): string {
   // Mögliche Punkte nur in meinem Zug nach einem Wurf, nicht im Stechen oder Anwürfeln
   const live = !!P && v.phase === 'play' && turnId(v) === App.me && P.roll > 0 && !P.s;
   const call = callMode(v);
-  const top = live ? paPicks(v, App.me, 1)[0] : undefined;
-  const best = top && top.pts > 0 ? top.f : null;
   const col = (part: readonly PaField[]): string =>
     fs
       .filter((f) => part.includes(f))
-      .map((f) => tileHTML(v, f, live, best, call))
+      .map((f) => tileHTML(v, f, live, call))
       .join('');
   const cls = ['pblock', live && PA.land && 'pawait', call && 'pcalling'].filter(Boolean).join(' ');
   return (

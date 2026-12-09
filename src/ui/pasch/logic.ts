@@ -3,6 +3,7 @@
  * das Stechen aus dem Verlauf. Getestet in tests/unit/pasch-ui.test.ts.
  */
 import { DEFAULT_RULES, PA_BONUS_AT, PA_DICE, PA_FIELDS, PA_FIXED, PA_ROLLS, PA_SHORT } from '../../game/constants';
+import { paRank } from '../../bots/pasch';
 import { paScore, paTotal, paUpper, paWhyNot } from '../../game/pasch';
 import type { LogEntry, PaField, PaRules, Table } from '../../game/types';
 
@@ -33,17 +34,20 @@ export function paBonusState(t: Table, pid: string): { up: number; got: boolean 
 }
 
 /**
- * Die besten erlaubten Felder für den aktuellen Wurf, höchstens `n`: die meisten Punkte zuerst, bei Gleichstand die
- * Reihenfolge im Block. Leer, solange ich nicht dran bin oder noch nicht gewürfelt habe.
+ * Die besten erlaubten Felder für den aktuellen Wurf, höchstens `n`: was am wenigsten verschenkt zuerst (Bewertung der
+ * starken KI, paRank), nicht einfach die meisten Punkte. Leer, solange ich nicht dran bin oder noch nicht gewürfelt habe.
  */
 export function paPicks(t: Table, pid: string, n = 3): { f: PaField; pts: number }[] {
   const P = t.pa;
   const card = P?.P[pid];
   if (!P || !card || P.roll === 0) return [];
+  // Was am wenigsten verschenkt zuerst (paRank), Felder ohne Bewertung hinten in Blockreihenfolge
+  const order = paRank(card, t.rules.pa, P.dice, P.c);
+  const rank = (f: PaField): number => (order.includes(f) ? order.indexOf(f) : 99);
   return paFields(t)
     .filter((f) => !paWhyNot(t, pid, { type: 'pascore', f }))
     .map((f) => ({ f, pts: paScore(P.dice, f, card, paRules(t)) }))
-    .sort((a, b) => b.pts - a.pts)
+    .sort((a, b) => rank(a.f) - rank(b.f))
     .slice(0, n);
 }
 

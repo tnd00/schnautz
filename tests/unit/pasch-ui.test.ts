@@ -48,7 +48,7 @@ describe('Pasch am Tisch: Vorschläge', () => {
     expect(paPicks(st, other)).toEqual([]);
   });
 
-  it('nennen die drei erlaubten Felder mit den meisten Punkten, bei Gleichstand in Blockreihenfolge', () => {
+  it('nennen zuerst, was am wenigsten verschenkt, nicht einfach die meisten Punkte', () => {
     const st = table(2);
     const me = st.players[st.turn].id;
     pa(st).dice = [6, 6, 6, 2, 3];
@@ -59,7 +59,12 @@ describe('Pasch am Tisch: Vorschläge', () => {
       { f: 'n6', pts: 18 },
     ]);
     pa(st).P[me].k3 = 23;
-    expect(paPicks(st, me).map((p) => p.f)).toEqual(['chance', 'n6', 'n3']);
+    // Einer mit 0 verschenkt im Schnitt weniger als Dreier mit 3
+    expect(paPicks(st, me).map((p) => p.f)).toEqual(['chance', 'n6', 'n1']);
+    // Vier Einser: lieber 4 bei Einer (über dem Schnitt) als 7 bei Viererpasch oder Chance
+    pa(st).P[me] = {};
+    pa(st).dice = [1, 1, 1, 1, 3];
+    expect(paPicks(st, me)[0].f).toBe('n1');
   });
 
   it('lassen beim Joker nur das erzwungene obere Feld zu', () => {
@@ -206,15 +211,15 @@ describe('Pasch am Tisch: offener Block', () => {
     expect(html).not.toContain('Summe');
   });
 
-  it('füllt wählbare Felder mit den möglichen Punkten und markiert das beste', () => {
+  it('füllt wählbare Felder mit den möglichen Punkten, ohne bestes Feld zu markieren', () => {
     const st = table(2);
     const me = st.players[st.turn].id;
     pa(st).dice = [6, 6, 6, 2, 3];
     pa(st).roll = 1;
     const { tile } = block(st, me);
-    expect(tile('k3')).toContain('class="pf can best"');
+    expect(tile('k3')).toContain('class="pf can"');
     expect(tile('k3')).toContain('<span>23</span><small>/30</small>');
-    expect(tile('k3')).toContain('bestes Feld');
+    expect(tile('k3')).not.toContain('bestes Feld');
     expect(tile('k3')).not.toContain('aria-disabled');
     expect(tile('n1')).toContain('class="pf can zero"');
     expect(tile('chance')).toContain('class="pf can"');
@@ -243,7 +248,7 @@ describe('Pasch am Tisch: offener Block', () => {
     expect(tile('n6')).toContain('class="pf lock"');
     expect(tile('n6')).toContain('class="plk"');
     expect(tile('n6')).toMatch(/aria-disabled="true" aria-description="Solange unten/);
-    expect(tile('large')).toContain('class="pf can best"');
+    expect(tile('large')).toContain('class="pf can"');
     expect(tile('large')).toContain('<span>40</span><small>/40</small>');
     // Weitere Pasche klein am Feld Pasch
     expect(tile('pasch')).toContain('Pasch <small>+50</small>');
@@ -359,7 +364,7 @@ describe('Pasch am Tisch: Mit Ansage', () => {
     pa(st).dice = [6, 6, 6, 2, 3];
     pa(st).roll = 1;
     const open = meOf(st, me, true);
-    expect(tileIn(open.rows, 'n2')).toContain('class="pf can best"');
+    expect(tileIn(open.rows, 'n2')).toContain('class="pf can"');
     expect(tileIn(open.rows, 'k3')).toContain('class="pf free"');
     expect(tileIn(open.rows, 'k3')).toContain('Von oben nach unten');
     expect(meOf(st, me).rows.match(/data-act="pafield"/g)).toHaveLength(1);

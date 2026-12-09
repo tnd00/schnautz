@@ -25,6 +25,7 @@ export const CHANGELOG: readonly Release[] = [
           'Ein Pasch kommt mit Konfetti und eigenem Jingle, wer streicht oder nichts Gescheites würfelt, bekommt Spott. Pasch hat eigene Tischmusik und einen eigenen Sieger-Jingle.',
           'Eingetragen wird in Handschrift und klingt nach Bleistift, eine Null wird durchgestrichen. Der Becher wandert zur nächsten Person und ab und zu fällt ein Würfel vom Tisch.',
           'Mit der Hausregel „Mit Ansage“ sagst du nach dem ersten Wurf über den Knopf „Ansagen“ dein Feld an, alle am Tisch sehen es an deinem Platz. Ein Tipp auf ein Feld trägt wie immer gleich ein.',
+          'Die drei Vorschläge nach dem Wurf zeigen zuerst, was am wenigsten verschenkt, nicht einfach die meisten Punkte. Den Bonus oben rechnen sie mit.',
           'Wer bei Pasch später dazukommt, übernimmt einen KI-Platz samt Block.',
           'Ist dein Block auf kleinen Handys offen, warten Hinweise und Sprüche, bis er zu ist.',
           'Ist jemand offline, kann der Gastgeber auch beim Anwürfeln und im Stechen für die Person spielen.',
