@@ -1,25 +1,23 @@
 /*
- * Pasch: Block eines Gegners (src/ui/pasch/peek.ts), lädt mit ihm. Ein fremder Zettel über dem eigenen Platz: Blatt
- * des Ergebnisblatts statt Platzfläche, leicht schief, mit Kopf „Block von …“ und Initiale in Spielfarbe. Nur Labels,
- * keine Farben, alle drei Designs ohne Sonderregel. Hängt an body (position: fixed), Größen deshalb in px.
+ * Pasch: Block eines Gegners (src/ui/pasch/peek.ts), lädt mit ihm. Steht im eigenen Platz genau dort, wo der eigene
+ * offene Block stünde (der Platz trägt dann .paopen und .papeeking), gerade und nur lesbar. Fremd erkennbar: Blatt des
+ * Ergebnisblatts statt Platzfläche, gestrichelter Rand, Kopf „Block von …“ mit Initiale in Spielfarbe und Punkten.
+ * Nur Labels, keine Farben, alle drei Designs ohne Sonderregel.
  */
 #papeek {
-  position: fixed;
-  z-index: 55;
   box-sizing: border-box;
   display: grid;
-  gap: 8px;
-  padding: 10px 12px 12px;
+  gap: 5px;
+  width: 100%;
+  padding: 6px 10px 10px;
   border-radius: 14px;
   background: var(--tb-sheet-bg);
   color: var(--tb-sheet-ink);
-  box-shadow: var(--tb-edge), var(--tb-shadow-lift);
+  box-shadow: var(--tb-edge);
+  outline: 2px dashed var(--tb-sheet-soft);
+  outline-offset: -5px;
   font-size: 13px;
   font-weight: 700;
-  /* Fremder Zettel: schief hingelegt, zur Unterkante hin skaliert, wenn die Lücke knapp ist */
-  rotate: -1.5deg;
-  scale: var(--pk-scale, 1);
-  transform-origin: 50% 100%;
 
   & .sr {
     position: absolute;
@@ -81,7 +79,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 6px;
-    min-height: 24px;
+    min-height: 25px;
     padding: 0 8px;
     border-radius: 8px;
     background: var(--tb-sheet-row);
@@ -108,41 +106,27 @@
   & .pkrow.bonus.got b {
     font-weight: 900;
   }
-
-  /* Knapp: kurze Handys mit Becher oder Knöpfen im Weg */
-  &.tight {
-    gap: 5px;
-    padding: 6px 10px 8px;
-    font-size: 12px;
-  }
-  &.tight .pkav {
-    width: 22px;
-    height: 22px;
-    font-size: 12px;
-  }
-  &.tight .pksum {
-    font-size: 18px;
-  }
-  &.tight .pkcol {
-    gap: 2px;
-  }
-  &.tight .pkrow {
-    min-height: 19px;
-    padding: 0 6px;
-    border-radius: 6px;
-  }
 }
 
-/* Aufklappen wie ein Zettel, der hingelegt wird. Ruhig oder reduzierte Bewegung: ohne */
-@media (prefers-reduced-motion: no-preference) {
-  :where(html:not(.calm)) #papeek.in {
-    animation: pk-in 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
-  }
-}
-@keyframes pk-in {
-  from {
-    opacity: 0;
-    translate: 0 12px;
-    rotate: -4deg;
+/* Kurze Handys: dieselbe Lage wie der eigene offene Block dort, als Bogen über Gegnern und Mitte (table/pasch.css) */
+@media (max-height: 700px) {
+  #table[data-game='pasch'] .pame.papeeking {
+    position: relative;
+    & #papeek {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: calc(100% + 8px);
+      z-index: 5;
+      gap: 4px;
+      box-shadow: var(--tb-edge), var(--tb-card-shadow);
+    }
+    /* Etwas knapper, damit die Wurfleiste unter der angetippten Kachel frei bleibt */
+    & #papeek .pkcol {
+      gap: 2px;
+    }
+    & #papeek .pkrow {
+      min-height: 22px;
+    }
   }
 }

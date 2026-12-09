@@ -94,14 +94,19 @@
   & .ptray .pdie.air {
     visibility: hidden;
   }
-  & .pthint {
-    max-width: 22ch;
-    font-size: 13px;
-    font-weight: 700;
-    line-height: 1.3;
-    text-align: center;
-    color: var(--tb-text);
-    opacity: 0.75;
+  /* Vor dem ersten Wurf: fünf Würfel liegen ruhig da, beim Schütteln rutschen sie zum Becher dessen, der würfelt */
+  & .ptray .prest {
+    cursor: default;
+    opacity: 0.6;
+    scale: 0.72;
+  }
+  & .ptray .prest.gone {
+    --gy: -1;
+    opacity: 0;
+    animation: pa-gather 0.35s ease-in both;
+  }
+  & .ptray .prest.gone.me {
+    --gy: 1;
   }
   & .pbank {
     display: grid;
@@ -255,6 +260,10 @@
     font-size: 20px;
     line-height: 1.1;
   }
+  /* Würfel noch in der Luft: die Punkte erscheinen erst mit der Landung */
+  & .ppicks.pawait .prw b {
+    visibility: hidden;
+  }
   & .prw {
     display: flex;
     align-items: center;
@@ -392,6 +401,23 @@
   & .pthrow small {
     margin-left: 3px;
   }
+  /* „Lena würfelt“ mit langem Namen: kürzen statt umbrechen */
+  & .pacup > span,
+  & .pthrow {
+    min-width: 0;
+    max-width: 100%;
+  }
+  & .pthrow .pwho {
+    display: flex;
+    gap: 0.3em;
+    min-width: 0;
+    white-space: nowrap;
+  }
+  & .pwho span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 }
 
 /* Gezogener Würfel als Geist in #fly (src/ui/table/drag-motor.ts setzt Breite und Höhe, --cw kommt vom Tisch) */
@@ -443,6 +469,17 @@
 body.pashaking #table[data-game='pasch'] .pacup .pcupi {
   translate: var(--pacup-x, 0) var(--pacup-y, 0);
   animation: pa-wig 0.12s ease-in-out infinite alternate;
+}
+
+@keyframes pa-gather {
+  from {
+    opacity: 0.6;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(calc(var(--s) * 1.4 * var(--gy))) scale(0.55);
+  }
 }
 
 @keyframes pa-wig {
@@ -593,10 +630,12 @@ body.pashaking #table[data-game='pasch'] .pacup .pcupi {
 
 @media (prefers-reduced-motion: reduce) {
   body.pashaking #table[data-game='pasch'] .pacup .pcupi,
-  #table[data-game='pasch'] .pacup.wig .pcupi {
+  #table[data-game='pasch'] .pacup.wig .pcupi,
+  #table[data-game='pasch'] .ptray .prest.gone {
     animation: none;
   }
 }
-:where(html.calm) body.pashaking #table[data-game='pasch'] .pacup .pcupi {
+:where(html.calm)
+  :is(body.pashaking #table[data-game='pasch'] .pacup .pcupi, #table[data-game='pasch'] .ptray .prest.gone) {
   animation: none;
 }

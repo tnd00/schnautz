@@ -76,7 +76,7 @@ describe('Drehbuch je Spiel (planOf)', () => {
     expect(look('durak')).toEqual(['🤡', 'dkend', 'dkout', 'jlose_dk', 'Durak']);
     expect(look('cabo')).toEqual(['👑', 'cbend', null, 'jwin_cb', 'Cabo-König']);
     expect(look('schnautz')).toEqual(['👑', 'szend', null, 'jwin_sz', 'Sieger']);
-    expect(look('pasch')).toEqual(['👑', 'paend', null, 'jwin_sz', 'Sieger']);
+    expect(look('pasch')).toEqual(['👑', 'paend', null, 'jwin_pa', 'Sieger']);
     // Krönung ohne Limette (gehört Cabo), die Sprüche gibt es (Pasch-Töpfe laden mit dem Stück)
     expect(planOf('pasch')).toMatchObject({ tone: 'gold', palette: 'party' });
     const p = planOf('pasch');

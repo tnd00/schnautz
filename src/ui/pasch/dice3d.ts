@@ -157,3 +157,17 @@ export const cubeTurn = (n: number, z: number, ex = 0, ey = 0): string => {
   const [x, y] = FACE[n] ?? FACE[1];
   return `rotateZ(${z}deg) rotateX(${x + ex}deg) rotateY(${y + ey}deg)`;
 };
+
+/**
+ * Wann mein Wurf in den Becher zurückrollt, solange die Antwort fehlt: nach `limit` ms, wenn die neue Ansicht den Wurf
+ * nicht mehr zulässt, oder wenn die Sperre ohne neue Ansicht fällt (Ablehnung). Fällt sie mit einer neuen Ansicht ohne
+ * meinen Wurf (Antwort auf Halten oder Schütteln, die noch unterwegs war), fliegen die Würfel weiter, sonst flögen sie
+ * beim Eintreffen des Wurfs ein zweites Mal.
+ */
+export function rollbackDue(
+  s: { age: number; busy: boolean; moved: boolean; blocked: boolean },
+  limit = 3500,
+): boolean {
+  if (s.age > limit) return true;
+  return s.moved ? s.blocked : !s.busy && s.age > 150;
+}

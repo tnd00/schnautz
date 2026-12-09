@@ -40,10 +40,38 @@
       "Oben alles im Griff. Der Bonus gehört dir.",
       "Bonus! Fleiß zahlt sich eben doch aus."
     ],
+    "paBonusOther": [
+      "{name} knackt den Bonus. Fleißig, fleißig 📈",
+      "35 extra für {name}. Oben hat jemand gut gezählt.",
+      "{name} kassiert den Bonus. Jetzt wird es eng für dich.",
+      "Bonus für {name}. Kurz ärgern, dann weiterwürfeln."
+    ],
+    "paJokerSelf": [
+      "Noch ein Pasch! Die Würfel sind heute deine Fans 🃏",
+      "Joker gezogen und 50 obendrauf. Frechheit siegt.",
+      "Zweiter Pasch. Das glaubt dir später keiner."
+    ],
+    "paJokerOther": [
+      "{name} würfelt noch einen Pasch. Das grenzt an Zauberei 🧐",
+      "Joker für {name}. Die anderen zählen leise mit.",
+      "{name} hat noch mal fünf Gleiche. Unfassbar."
+    ],
+    "paLeadSelf": [
+      "Ganz vorn. Gewöhn dich nicht zu sehr dran 😏",
+      "Du führst! Jetzt nur nicht wackeln.",
+      "Platz eins. Die anderen gucken jetzt auf deinen Block.",
+      "Vorbeigezogen. So sieht Aufholen aus."
+    ],
+    "paLeadOther": [
+      "{name} zieht vorbei. Das lassen wir nicht so stehen, oder?",
+      "{name} führt. Noch ist nichts entschieden 🎲",
+      "Neue Spitze. {name} grinst schon verdächtig.",
+      "{name} übernimmt. Zeit für einen guten Wurf."
+    ],
     "paWinSelf": [
       "Gewonnen! Die Würfel mögen dich heute einfach mehr 🏆",
       "Block voll, Krone auf. So geht Würfeln.",
-      "Sieg! Ab jetzt würfelst du nur noch mit Sonnenbrille 😎",
+      "Sieg! Ab jetzt nur noch mit Sonnenbrille 😎",
       "Du hast den Becher im Griff. Die anderen eher nicht.",
       "Ganz oben im Block steht jetzt dein Name. Sieht gut aus.",
       "Glück? Können? Egal, die Krone gehört dir.",
@@ -121,6 +149,18 @@
       "Der Block ist voll und ich ganz oben.",
       "Danke fürs Mitwürfeln. Ich nehm die Krone mit.",
       "Wer mich stürzen will, darf es gern versuchen 😏"
+    ],
+    "paStichGo": [
+      "Stechen? Ich hab die Würfel schon angepustet 😤",
+      "Gleichstand. Jetzt wird es persönlich.",
+      "Na los, Augen zählen. Ich bin bereit.",
+      "Stechen! Mein Lieblingsteil."
+    ],
+    "paBonus": [
+      "Bonus! Oben bin ich unschlagbar.",
+      "35 extra. Ich hab mitgezählt, ihr auch?",
+      "Fleiß zahlt sich aus. Sagt meine Oma.",
+      "Bonus kassiert 😌"
     ]
   }
 }

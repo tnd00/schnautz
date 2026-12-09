@@ -10,6 +10,7 @@ import {
   flightPath,
   flingOfSwipe,
   IMPACT,
+  rollbackDue,
   SPOT_GAP,
   spotsFor,
   TRAY_H,
@@ -176,5 +177,20 @@ describe('Handy schütteln', () => {
     };
     expect(throwV(15)).toBe(30);
     expect(throwV(60)).toBe(100);
+  });
+});
+
+describe('Mein Wurf wartet auf die Antwort', () => {
+  const base = { age: 400, busy: true, moved: false, blocked: false };
+  it('fliegt weiter, wenn vorher eine andere Ansicht kommt (Halten, Schütteln), sonst flöge er doppelt', () => {
+    expect(rollbackDue({ ...base, busy: false, moved: true })).toBe(false);
+    expect(rollbackDue({ ...base, moved: true })).toBe(false);
+  });
+  it('rollt zurück bei Ablehnung, wenn der Wurf nicht mehr geht oder nach der Frist', () => {
+    expect(rollbackDue({ ...base, busy: false })).toBe(true);
+    expect(rollbackDue({ ...base, busy: false, age: 100 })).toBe(false);
+    expect(rollbackDue({ ...base, moved: true, blocked: true })).toBe(true);
+    expect(rollbackDue({ ...base, age: 3600 })).toBe(true);
+    expect(rollbackDue(base)).toBe(false);
   });
 });

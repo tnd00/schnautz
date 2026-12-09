@@ -4,7 +4,10 @@ import { registerLogic } from '../../src/game/lazy-games';
 import { paLogic } from '../../src/game/pasch';
 import { addPlayer, newState } from '../../src/game/state';
 import type { LogEntry, PaState, State } from '../../src/game/types';
-import { paDone, paPicks, paStich, stichTimes } from '../../src/ui/pasch/logic';
+import { viewFor } from '../../src/game/view';
+import { App } from '../../src/ui/app';
+import { bankOrder, paDone, paPicks, paStich, stichTimes } from '../../src/ui/pasch/logic';
+import { PA, paSpecBase } from '../../src/ui/pasch/table';
 import { rngF } from './helpers';
 
 registerLogic('pasch', paLogic);
@@ -80,5 +83,75 @@ describe('Pasch am Tisch: Stechen', () => {
     const t = stichTimes(4, 3600);
     expect(t[0]).toBe(500);
     expect(t[3]).toBeLessThanOrEqual(3600 - 400);
+  });
+});
+
+describe('Pasch am Tisch: Bank', () => {
+  it('sortiert hohe Augen nach links, gleiche nach Index, und behält die echten Indizes', () => {
+    expect(bankOrder([2, 6, 4, 6, 1], [0, 1, 2, 3, 4])).toEqual([1, 3, 2, 0, 4]);
+    expect(bankOrder([2, 6, 4, 6, 1], [4, 0])).toEqual([0, 4]);
+    expect(bankOrder([3, 3, 3, 3, 3], [3, 1])).toEqual([1, 3]);
+  });
+
+  const bankIdx = (html: string): number[] =>
+    [...(html.split('class="pbank"')[1] ?? '').matchAll(/data-i="(\d)"/g)].map((m) => Number(m[1]));
+  const trayIdx = (html: string): number[] =>
+    [...(html.split('class="ptray"')[1]?.split('class="pbank"')[0] ?? '').matchAll(/data-i="(\d)"/g)].map((m) =>
+      Number(m[1]),
+    );
+  const center = (st: State, me: string): string => {
+    App.me = me;
+    return paSpecBase.center(viewFor(st, me))!.stacks[0].body;
+  };
+
+  it('zeigt gehaltene nach Augen sortiert, ein Tipp nennt weiter den echten Würfel', () => {
+    const st = table(2);
+    const me = st.players[st.turn].id;
+    Object.assign(pa(st), { dice: [2, 5, 6, 1, 5], held: [true, true, true, false, false], roll: 1 });
+    const html = center(st, me);
+    expect(bankIdx(html)).toEqual([2, 1, 0]);
+    expect(html).toContain('data-act="padie" data-i="2" data-drag="bank"');
+    expect(trayIdx(html)).toEqual([3, 4]);
+  });
+
+  it('nach dem dritten Wurf liegen alle in der Bank, erst wenn sie gelandet sind, ohne Ring', () => {
+    const st = table(2);
+    const me = st.players[st.turn].id;
+    Object.assign(pa(st), { dice: [2, 5, 6, 1, 5], held: [false, true, false, false, false], roll: 3 });
+    PA.land = true;
+    expect(bankIdx(center(st, me))).toEqual([1]);
+    PA.land = false;
+    const html = center(st, me);
+    expect(bankIdx(html)).toEqual([2, 1, 4, 0, 3]);
+    expect(trayIdx(html)).toEqual([]);
+    expect(html).not.toContain(' held');
+    // Auch wer zusieht, sieht dieselbe Bank
+    const other = st.players.find((p) => p.id !== me)!.id;
+    expect(bankIdx(center(st, other))).toEqual([2, 1, 4, 0, 3]);
+  });
+
+  it('vor dem ersten Wurf liegen fünf Würfel ruhig da, beim Schütteln rutschen sie weg', () => {
+    const st = table(2);
+    const me = st.players[st.turn].id;
+    expect((center(st, me).match(/class="pdie prest"/g) ?? []).length).toBe(5);
+    pa(st).shk = true;
+    expect((center(st, me).match(/class="pdie prest gone me"/g) ?? []).length).toBe(5);
+  });
+});
+
+describe('Pasch am Tisch: Becher', () => {
+  it('zeigt bei Leuten, die nicht dran sind, wer würfelt, nicht den fremden Wurfstand', () => {
+    const st = table(2);
+    const me = st.players[st.turn].id;
+    const other = st.players.find((p) => p.id !== me)!;
+    pa(st).roll = 1;
+    App.me = other.id;
+    const cup = paSpecBase.me(viewFor(st, other.id));
+    const label = cup && 'bar' in cup ? (cup.bar?.btns[1].label ?? '') : '';
+    expect(label).toContain(`<small class="pwho"><span>${st.players[st.turn].name}</span> würfelt</small>`);
+    expect(label).not.toContain('Wurf 2 von 3');
+    App.me = me;
+    const mine = paSpecBase.me(viewFor(st, me));
+    expect(mine && 'bar' in mine ? mine.bar?.btns[1].label : '').toContain('Wurf 2 von 3');
   });
 });

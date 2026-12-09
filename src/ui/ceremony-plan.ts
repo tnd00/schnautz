@@ -53,7 +53,7 @@ export interface Stage {
   /** Farben des Konfettis, je Look aus paletteOf (src/ui/look.ts) */
   palette: PaletteName;
   /** Jingle der Zeremonie je Spiel: Band mit Posaune beim Verlierer, Krönung beim Sieger (klingt ins Blatt aus) */
-  sfx: 'jlose_sh' | 'jlose_dk' | 'jwin_cb' | 'jwin_sz';
+  sfx: 'jlose_sh' | 'jlose_dk' | 'jwin_cb' | 'jwin_sz' | 'jwin_pa';
   /**
    * Spruchtöpfe, `stays` wenn der Cabo-König die Krone verteidigt, `again` ab dem zweiten Titel an diesem Tisch (mit
    * {name} und {n}, ersetzt dann die Zählerzeile)

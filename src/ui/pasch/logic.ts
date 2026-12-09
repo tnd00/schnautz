@@ -68,3 +68,7 @@ export function stichTimes(rows: number, total: number, lead = 500, tail = 400):
   const step = rows > 1 ? Math.max(250, (total - lead - tail) / (rows - 1)) : 0;
   return Array.from({ length: rows }, (_, k) => Math.round(lead + k * step));
 }
+
+/** Reihenfolge in der Bank: hohe Augen links, niedrige rechts, gleiche nach Würfelindex. Liefert die echten Indizes. */
+export const bankOrder = (dice: readonly number[], idx: readonly number[]): number[] =>
+  [...idx].sort((a, b) => (dice[b] ?? 0) - (dice[a] ?? 0) || a - b);

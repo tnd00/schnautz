@@ -6,6 +6,7 @@
 import { act, fallbackMove, soundOk } from '../game/actions';
 import { hasBets, shBetsOn, shCanBet } from '../game/bets';
 import { CB_CLOCK } from '../game/cabo';
+import { PA_BONUS_AT, PA_UPPER } from '../game/constants';
 import { botRematchSeat } from '../game/rematch';
 import { rankOf, suitOf } from '../game/cards';
 import { handValue } from '../game/schnautz';
@@ -536,6 +537,14 @@ function loadLines(st: State): void {
 /** Pasch: fünf gleiche Augen in einem Wurf */
 const paPasch = (d: readonly number[]): boolean => d.length === 5 && d[0] >= 1 && d.every((x) => x === d[0]);
 
+/** Pasch: Hat dieses Eintragen oben den Bonus geknackt? (Stand nach dem Eintrag, nur ein Eintrag je Schub zählt) */
+function paBonusHit(st: State, e: Extract<LogEntry, { k: 'pascore' }>): boolean {
+  const card = st.pa?.P[e.p ?? ''];
+  if (!card || !PA_UPPER.includes(e.f)) return false;
+  const up = PA_UPPER.reduce((a, f) => a + (card[f] ?? 0), 0);
+  return up >= PA_BONUS_AT && up - e.pts < PA_BONUS_AT;
+}
+
 /** Zufälliger Spruch, der zuletzt nicht kam. */
 function pickLine(cat: string): string | null {
   const arr = BOT_LINES[cat] ?? LAZY_LINES[cat];
@@ -971,7 +980,12 @@ export function botChatter(): void {
         snd(realBot(e.p), 'horn', 0.3);
         break;
       case 'pascore':
-        if (!paOver && e.pts <= 0) say(bot(e.p), 'paStrike', 0.3);
+        if (paOver) break;
+        if (e.pts <= 0) say(bot(e.p), 'paStrike', 0.3);
+        else if (paBonusHit(st, e)) say(bot(e.p), 'paBonus', 0.6);
+        // Damit beginnt das Stechen: Eine KI darunter nimmt es sportlich
+        if (st.pa?.s && fresh.filter((x) => x.k === 'pascore').at(-1) === e)
+          say(bot(st.pa.s.ids.find((id) => bot(id)) ?? null), 'paStichGo', 0.6, 2600);
         break;
       case 'paend': {
         // Stechen: erst der Sieger, sonst sagt vielleicht eine KI, die es knapp verloren hat, etwas

@@ -5,19 +5,21 @@
  * Partieende zeigt die Würfel je Person nacheinander in der Mitte, danach fällt die Krone. Meldungen nur über emit,
  * die Stufe sagt cueOf (src/ui/levels.ts).
  */
-import { PA_BONUS, PA_BONUS_AT, PA_UPPER } from '../../game/constants';
+import { PA_BONUS, PA_BONUS_AT, PA_ROLLS, PA_UPPER } from '../../game/constants';
 import type { LogEntry, View } from '../../game/types';
 import { PA_FIELD_NAME } from '../../content/texts/common';
 import { App } from '../app';
 import { shitheadCeremony } from '../ceremony';
 import { $opt, reduceMotion } from '../dom';
 import { emit } from '../feedback';
+import { render } from '../render/index';
 import { dragLanded } from '../table/drag';
 import { cueOf, type LevelCtx } from '../levels';
 import { sfx } from '../sound';
 import { paStichMs } from '../ceremony-plan';
 import { flightMs } from './dice3d';
 import { stichTimes } from './logic';
+import { PA } from './table';
 import { cupWiggle, flyIn, isShaking } from './throw';
 
 type Rects = Map<string, DOMRect>;
@@ -58,19 +60,48 @@ export function paSnap(): Rects {
   return m;
 }
 
+/** Pause zwischen Landung des dritten Wurfs und dem Wandern in die Bank (ms) */
+export const BANK_PAUSE_MS = 450;
+
+/**
+ * Der neueste Wurf liegt: Punkte der Vorschläge zeigen, nach dem dritten Wurf nach einer kurzen Pause alle Würfel in
+ * die Bank gleiten lassen. Nur Anzeige, bei allen am Tisch gleich (jedes Gerät nach seiner eigenen Landung).
+ */
+function settle(v: View): void {
+  if (!PA.land) return;
+  PA.land = false;
+  document.querySelector('#me .ppicks.pawait')?.classList.remove('pawait');
+  const P = v.pa;
+  if (!P || P.s || P.roll < PA_ROLLS) return;
+  const key = `${v.games}:${P.t}`;
+  setTimeout(() => {
+    const now = App.view;
+    if (now?.game !== 'pasch' || PA.land || `${now.games}:${now.pa?.t}` !== key || (now.pa?.roll ?? 0) < PA_ROLLS)
+      return;
+    const before = diceRects();
+    App.anim = {};
+    render();
+    flipDice(before);
+  }, BANK_PAUSE_MS);
+}
+
 /** Nach dem Zeichnen: Wurf, Gleiten zwischen Wurf und Bank, Stechen am Partieende */
-export function paFlights(_prev: View, v: View, snap: unknown, fresh: LogEntry[]): void {
+export function paFlights(prev: View, v: View, snap: unknown, fresh: LogEntry[]): void {
   if (v.game !== 'pasch') return;
   const rolled = fresh.filter((e) => e.k === 'paroll').at(-1);
   if (v.phase === 'over' && fresh.some((e) => e.k === 'pastich')) stichShow(paStichMs(fresh));
   else if (rolled?.k === 'paroll' && v.phase === 'play') {
     const kept = new Set((rolled.s ? [] : (rolled.h ?? [])).map(String));
-    flyIn(v, rolled);
+    flyIn(v, rolled, () => settle(v));
     flipDice(
       snap instanceof Map ? (snap as Rects) : new Map(),
       new Set(['0', '1', '2', '3', '4'].filter((i) => !kept.has(i))),
     );
+    return;
   } else if (snap instanceof Map) flipDice(snap as Rects);
+  // Neuer Wurf ohne Eintrag im Verlauf (Aufwachen): nichts fliegt, also gleich hinlegen. Eine andere Ansicht mitten im
+  // Flug lässt die Würfel weiterfliegen.
+  if (prev.pa?.roll !== v.pa?.roll || prev.pa?.t !== v.pa?.t) settle(v);
 }
 
 /** Eine Meldung erst, wenn die Würfel liegen: so lange wie der längste Flug */

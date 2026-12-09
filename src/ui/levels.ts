@@ -151,6 +151,15 @@ export function burnCue(e: Extract<LogEntry, { k: 'shburn' }>, n: number, c: Lev
 const paPasch = (d: unknown): boolean =>
   Array.isArray(d) && d.length === 5 && typeof d[0] === 'number' && d[0] >= 1 && d.every((x) => x === d[0]);
 
+/** Pasch: große Straße (fünf in Folge) oder Full House (drei und zwei Gleiche) in einem Wurf, sonst null */
+export function paRollKind(d: unknown): 'large' | 'full' | null {
+  if (!Array.isArray(d) || d.length !== 5) return null;
+  const s = [...d].map(Number).sort((a, b) => a - b);
+  if (s.every((x, i) => i === 0 || x === s[i - 1] + 1)) return 'large';
+  const n = [...new Set(s)].map((x) => s.filter((y) => y === x).length).sort();
+  return n.length === 2 && n[0] === 2 ? 'full' : null;
+}
+
 /**
  * Pasch: Hat dieses Eintragen den Bonus oben erreicht? Der Block in der neuen Ansicht ist schon fertig gerechnet,
  * spätere obere Einträge derselben Person im Schub (Vorspulen) werden abgezogen. Rechnet ohne src/game/pasch.ts,
@@ -317,17 +326,29 @@ export function cueOf(e: LogEntry, c: LevelCtx): Cue | null {
       return endCue(e, c);
     // Pasch: Der Wurf selbst ist der Effekt. Fünf Gleiche sind groß für alle, außer die Partie endet im selben
     // Schub (Vorspulen, Uhr), dann gehört die Bühne der Enthüllung
-    case 'paroll':
-      return paPasch(e.d) ? (ending('paend') ? MID : BIG) : null;
+    case 'paroll': {
+      // Stechwurf: die Summe klein, der letzte gehört der Krönung
+      if (e.s) return ending('paend') ? null : SMALL;
+      if (paPasch(e.d)) return ending('paend') ? MID : withTaunt(BIG, true);
+      // Große Straße und Full House nur, solange das Feld noch frei ist (die kurze Partie hat sie nicht)
+      const open = (f: 'large' | 'full'): boolean => !c.v.rules?.pa?.short && c.v.pa?.P[e.p ?? '']?.[f] === undefined;
+      const kind = paRollKind(e.d);
+      if (kind === 'large' && open('large')) return MID;
+      if (kind === 'full' && open('full')) return SMALL;
+      return null;
+    }
     case 'pascore':
-      // Streichen (0 Punkte) bekommt einen Spruch, Bonus oben ist mittel, alles andere nur bei anderen klein
-      if (e.pts <= 0) return withTaunt(SMALL, true);
-      if (paBonusBy(e, c)) return MID;
+      // Joker und Bonus oben sind mittel mit Spruch, Streichen klein mit Spruch (bei anderen jedes zweite Mal),
+      // alles andere nur bei anderen klein
+      if (e.x) return withTaunt(MID, true);
+      if (e.pts <= 0) return withTaunt(SMALL, mine || e.n % 2 === 0);
+      if (paBonusBy(e, c)) return withTaunt(MID, true);
       return mine ? null : SMALL;
     case 'pashake':
       return null;
     case 'pastich':
-      return MID;
+      // Wieder gleich: noch eine Runde Stechen. Sonst sagt die Krönung, wer gewonnen hat
+      return c.v.phase === 'play' && c.v.pa?.s ? MID : null;
     case 'paend':
       return endCue(e, c);
     default: {

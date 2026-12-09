@@ -31,6 +31,7 @@ import {
   flingOfSwipe,
   IMPACT,
   rng32,
+  rollbackDue,
   spotsFor,
   SWIPE_MIN,
   TAP_FLING,
@@ -174,7 +175,14 @@ function impact(mine: boolean, k: number): void {
 }
 
 /** Mein Wurf, bevor die Antwort da ist */
-let PEND: { t: number; fl: PaFling; fwd: Pt; ghosts: Map<number, HTMLElement>; size: number } | null = null;
+let PEND: {
+  t: number;
+  fl: PaFling;
+  fwd: Pt;
+  ghosts: Map<number, HTMLElement>;
+  size: number;
+  v: View;
+} | null = null;
 
 /** Die Würfel verlassen meinen Becher sofort, taumeln Richtung Mitte und warten auf die Augen */
 function launch(v: View, fl: PaFling): void {
@@ -209,7 +217,7 @@ function launch(v: View, fl: PaFling): void {
     );
     ghosts.set(i, el);
   });
-  PEND = { t: performance.now(), fl, fwd, ghosts, size };
+  PEND = { t: performance.now(), fl, fwd, ghosts, size, v };
 }
 
 /** Ablehnung oder keine Antwort: Die Würfel rollen zurück in den Becher */
@@ -233,12 +241,14 @@ function rollback(): void {
   [...PA.air].forEach(show);
 }
 
-/** Wartet auf die Antwort des Gastgebers: Landung macht flyIn, alles andere rollt zurück */
+/** Wartet auf die Antwort des Gastgebers: Landung macht flyIn, Ablehnung oder keine Antwort rollt zurück */
 function watch(): void {
   const tick = (): void => {
     if (!PEND) return;
-    const age = performance.now() - PEND.t;
-    if ((!App.busy && age > 150) || age > 3500) return rollback();
+    const v = App.view;
+    const moved = v !== PEND.v;
+    const blocked = moved && (!v || v.game !== 'pasch' || !!paWhy(v, rollAct(v)));
+    if (rollbackDue({ age: performance.now() - PEND.t, busy: App.busy, moved, blocked })) return rollback();
     requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);
@@ -248,7 +258,7 @@ function watch(): void {
  * Würfe einer Ansicht fliegen ein (paFlights): mein eigener landet aus der Luft, fremde kommen vom Platz des Werfers.
  * Gehaltene bleiben liegen. Ohne Bewegung erscheinen die Würfel nur, mit einem Aufschlag.
  */
-export function flyIn(_v: View, e: RollLog): void {
+export function flyIn(_v: View, e: RollLog, done: () => void = NOOP): void {
   const kept = new Set(e.s ? [] : (e.h ?? []));
   const idx = ALL.filter((i) => !kept.has(i));
   const mine = e.p === App.me;
@@ -260,6 +270,7 @@ export function flyIn(_v: View, e: RollLog): void {
     [...PA.air].forEach(show);
     els.forEach((el) => el?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 }));
     impact(mine, 0);
+    done();
     return;
   }
   const fl = e.fl ?? p?.fl ?? TAP_FLING;
@@ -274,9 +285,12 @@ export function flyIn(_v: View, e: RollLog): void {
   const sum = chip?.textContent ?? '';
   if (chip) chip.textContent = '…';
   let left = idx.length;
+  if (!left) done();
   const landed = (i: number): void => {
     show(i);
-    if (--left === 0 && chip?.isConnected) chip.textContent = sum;
+    if (--left) return;
+    if (chip?.isConnected) chip.textContent = sum;
+    done();
   };
   idx.forEach((i, k) => {
     const el = els[k];

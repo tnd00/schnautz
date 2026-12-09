@@ -1,13 +1,11 @@
 /*
  * Pasch: Block eines Gegners ansehen (Welle 2 „Pasch zum Anfassen“). Ein Tipp auf einen Gegner öffnet wie überall die
- * Wurfleiste (#tosspick, src/ui/toss.ts), bei Pasch liegt dazu dessen Block als fremder Zettel dort, wo sonst der
- * eigene steht: über dem eigenen Platz, nach oben wachsend. Er lebt genau so lange wie die Wurfleiste für diese Person
- * (TOSS.pick), jede Art, sie zu schließen, nimmt ihn mit. Nur lesbar: keine Aktionen, keine möglichen Punkte, nur
- * Eingetragenes, Bonus „n von 63“ und Summe.
- *
- * Er verdeckt nie die Wurfleiste, die angetippte Kachel, den Becher (`[data-cup]`, Vertrag mit dem Wurf) und, wenn ich
- * dran bin, meine Knöpfe. Passt er nicht in die Lücke, wird er knapper (`.tight`), sonst kleiner skaliert.
- * Geöffnet wird er von aimAt in src/ui/events.ts (per import(), lädt mit dem Pasch-Stück).
+ * Wurfleiste (#tosspick, src/ui/toss.ts), bei Pasch liegt dazu dessen Block genau dort, wo mein offener Block läge:
+ * der Tisch (./table.ts, paMe) zeichnet ihn statt meiner Zeilen in meinen Platz, mit derselben Lage wie mein Block,
+ * auf kurzen Handys also als Bogen darüber. Die Knopfleiste bleibt frei. Er lebt genau so lange wie die Wurfleiste für
+ * diese Person (TOSS.pick), jede Art, sie zu schließen, nimmt ihn mit. Nur lesbar: keine Aktionen, keine möglichen
+ * Punkte, nur Eingetragenes, Bonus „n von 63“ und Summe. Fremd erkennbar am gestrichelten Rand und am Kopf
+ * „Block von …“ mit Initiale und Punkten. Geöffnet wird er von aimAt in src/ui/events.ts (per import()).
  */
 import '../../styles/table/pasch-peek.css';
 import { PA_BONUS, PA_BONUS_AT, PA_UPPER } from '../../game/constants';
@@ -15,22 +13,16 @@ import type { View } from '../../game/types';
 import { PA_FIELD_NAME } from '../../content/texts/common';
 import { say } from '../a11y/say';
 import { App } from '../app';
-import { esc } from '../dom';
-import { nameOf, turnId } from '../helpers';
+import { esc, reduceMotion } from '../dom';
+import { nameOf } from '../helpers';
+import { render } from '../render/index';
 import { TOSS } from '../toss';
 import { paBonusState, paFields, paPoints } from './logic';
 
-/** Wessen Block gerade offen ist (nur auf diesem Gerät), dazu gemessene Höhen je Breite, weit und knapp */
-export const PEEK = { pid: null as string | null, raf: 0, html: '', w: 0, h: 0, ht: 0 };
+/** Wessen Block gerade offen ist (nur auf diesem Gerät) */
+export const PEEK = { pid: null as string | null, raf: 0 };
 
 const ptsText = (n: number): string => `${n} ${n === 1 ? 'Punkt' : 'Punkte'}`;
-
-/** Abstand zu allem, was frei bleiben muss */
-const GAP = 8;
-/** Breiter wird der Zettel auch am PC nicht */
-const MAX_W = 440;
-/** Kleiner als so skaliert er nicht, dann lieber knapp über die eigenen Knöpfe */
-const MIN_SCALE = 0.6;
 
 /** Markup des fremden Blocks, null, wenn kein Gegner mit Block gewählt ist */
 export function peekHTML(v: View): string | null {
@@ -67,115 +59,17 @@ export function peekHTML(v: View): string | null {
   );
 }
 
-/** Rechteck wie getBoundingClientRect, nur was gebraucht wird */
-export interface Span {
-  top: number;
-  bottom: number;
+/** Nur neu zeichnen, ohne dass etwas erneut hereinfliegt */
+function redraw(): void {
+  App.anim = {};
+  render();
 }
 
-/**
- * Freie Lücken zwischen `lo` und `hi` (Bildschirm-y), die keines der Hindernisse berühren, von unten nach oben. Jede
- * hält GAP Abstand zu den Hindernissen.
- */
-export function peekGaps(lo: number, hi: number, obs: readonly Span[]): [number, number][] {
-  const out: [number, number][] = [];
-  let b = hi;
-  for (const o of [...obs].sort((p, q) => q.bottom - p.bottom)) {
-    if (o.top - GAP >= b) continue;
-    if (o.bottom + GAP < b) out.push([Math.max(lo, o.bottom + GAP), b]);
-    b = Math.min(b, o.top - GAP);
-    if (b <= lo) break;
-  }
-  if (b > lo) out.push([lo, b]);
-  return out.filter(([t, bb]) => bb > t);
-}
-
-/**
- * Wohin der Zettel kommt: in die unterste Lücke, in die er passt (`h`), sonst knapp (`ht`), sonst skaliert in die
- * größte (nur mit `shrink`). `bottom` ist seine Unterkante, `scale` höchstens 1.
- */
-export function peekSlot(
-  gaps: readonly [number, number][],
-  h: number,
-  ht: number,
-  shrink = true,
-): { bottom: number; tight: boolean; scale: number } | null {
-  if (!gaps.length) return null;
-  const fit = (need: number): [number, number] | undefined => gaps.find(([t, b]) => b - t >= need);
-  const a = fit(h);
-  if (a) return { bottom: a[1], tight: false, scale: 1 };
-  const t = fit(ht);
-  if (t) return { bottom: t[1], tight: true, scale: 1 };
-  if (!shrink) return null;
-  const [top, bottom] = gaps.reduce((m, g) => (g[1] - g[0] > m[1] - m[0] ? g : m));
-  const scale = (bottom - top) / ht;
-  return scale >= MIN_SCALE ? { bottom, tight: true, scale } : null;
-}
-
-const rectOf = (sel: string): DOMRect | null => {
-  const el = document.querySelector<HTMLElement>(sel);
-  if (!el?.getClientRects().length) return null;
-  const r = el.getBoundingClientRect();
-  return r.width > 0 && r.height > 0 ? r : null;
-};
-
-/** Zettel über den eigenen Platz legen, ohne etwas zu verdecken, das frei bleiben muss */
-function place(el: HTMLElement, v: View): void {
-  const me = rectOf('#me');
-  const tb = rectOf('#table');
-  if (!me || !tb) return;
-  const w = Math.min(me.width - 8, MAX_W);
-  const left = me.left + (me.width - w) / 2;
-  el.style.left = `${left}px`;
-  el.style.width = `${w}px`;
-  const sels = ['#tosspick', '[data-cup]', `#opps .opp[data-pid="${CSS.escape(PEEK.pid ?? '')}"]`];
-  // Bin ich dran, bleiben meine Knöpfe frei (dort liegt „Würfeln“), sonst darf der Zettel über den ganzen Platz
-  if (turnId(v) === App.me) sels.push('#me .actions');
-  const spans = (ss: readonly string[]): Span[] =>
-    ss
-      .map(rectOf)
-      .filter((r): r is DOMRect => !!r && r.right > left && r.left < left + w)
-      .map((r) => ({ top: r.top, bottom: r.bottom }));
-  const obs = spans(sels);
-  // Würfel in der Mitte und Bank bleiben frei, wenn er daneben passt, sonst liegt er darüber wie der eigene Bogen
-  const soft = spans(['#center [data-tray]', '#center [data-drop="hold"]', '#center .ptray', '#center .pbank']);
-  // Höhen nur neu messen, wenn Inhalt oder Breite sich geändert haben (tick leert w beim neuen Inhalt)
-  if (PEEK.w !== w) {
-    el.classList.remove('tight');
-    PEEK.h = el.offsetHeight;
-    el.classList.add('tight');
-    PEEK.ht = el.offsetHeight;
-    PEEK.w = w;
-  }
-  const lo = tb.top + GAP;
-  const s = peekSlot(peekGaps(lo, me.bottom, [...obs, ...soft]), PEEK.h, PEEK.ht, false) ??
-    peekSlot(peekGaps(lo, me.bottom, obs), PEEK.h, PEEK.ht) ?? { bottom: me.bottom, tight: true, scale: MIN_SCALE };
-  el.classList.toggle('tight', s.tight);
-  // Skaliert wird zur Unterkante hin (transform-origin in pasch-peek.css), die Kante bleibt an der Lücke
-  el.style.top = `${s.bottom - (s.tight ? PEEK.ht : PEEK.h)}px`;
-  el.style.setProperty('--pk-scale', String(s.scale));
-}
-
-/** Einmal je Bild: noch offen? Inhalt neu, wenn sich der Block geändert hat, und Lage nachführen */
+/** Einmal je Bild: Schließt die Wurfleiste oder wechselt sie die Person, geht der Block mit */
 function tick(): void {
   PEEK.raf = 0;
-  const v = App.view;
-  const html = v && PEEK.pid && TOSS.pick === PEEK.pid ? peekHTML(v) : null;
-  if (!v || !html) return closePeek();
-  let el = document.getElementById('papeek');
-  if (!el || html !== PEEK.html) {
-    const fresh = !el;
-    const tpl = document.createElement('template');
-    tpl.innerHTML = html;
-    const next = tpl.content.firstElementChild as HTMLElement;
-    if (fresh) next.classList.add('in');
-    if (el) el.replaceWith(next);
-    else document.body.appendChild(next);
-    el = next;
-    PEEK.html = html;
-    PEEK.w = 0;
-  }
-  place(el, v);
+  if (!PEEK.pid) return;
+  if (TOSS.pick !== PEEK.pid || App.view?.game !== 'pasch') return closePeek();
   PEEK.raf = requestAnimationFrame(tick);
 }
 
@@ -183,15 +77,29 @@ function tick(): void {
 export function openPeek(pid: string): void {
   const v = App.view;
   if (PEEK.pid === pid && PEEK.raf) return;
-  closePeek();
+  cancelAnimationFrame(PEEK.raf);
   PEEK.pid = pid;
   if (!v || !peekHTML(v)) return closePeek();
   say(`Block von ${nameOf(v, pid)}, ${ptsText(paPoints(v, pid))}`);
-  tick();
+  redraw();
+  // Hinlegen wie einen Zettel, nur beim Öffnen, nicht bei jedem Neuzeichnen
+  if (!reduceMotion())
+    document.getElementById('papeek')?.animate(
+      [
+        { opacity: 0, transform: 'translateY(12px) scale(.97)' },
+        { opacity: 1, transform: 'none' },
+      ],
+      {
+        duration: 200,
+        easing: 'cubic-bezier(.2,.8,.2,1)',
+      },
+    );
+  PEEK.raf = requestAnimationFrame(tick);
 }
 
 export function closePeek(): void {
   cancelAnimationFrame(PEEK.raf);
-  Object.assign(PEEK, { pid: null, raf: 0, html: '', w: 0 });
-  document.getElementById('papeek')?.remove();
+  const was = PEEK.pid;
+  Object.assign(PEEK, { pid: null, raf: 0 });
+  if (was && document.getElementById('papeek')) redraw();
 }

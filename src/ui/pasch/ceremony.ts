@@ -22,7 +22,8 @@ export const paPlan: Stage = {
   tone: 'gold',
   // Die goldene Palette ist unter Sticker Limette, und die gehört Cabo
   palette: 'party',
-  sfx: 'jwin_sz',
+  // Eigene Krönung (ElevenLabs, Wahl des Users), Lautstärke wie jwin_sz
+  sfx: 'jwin_pa',
   // Töpfe aus src/content/taunts/pasch.json, eingetragen von sheet.ts beim Laden des Stücks
   taunts: { self: 'paWinSelf', other: 'paWinOther', stays: 'paWinStays' },
   count: (v, id) => num(v.players.find((p) => p.id === id)?.stats?.pasch?.wins),

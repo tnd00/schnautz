@@ -37,6 +37,7 @@ export type SampleName =
   | 'jtie'
   | 'jwin_cb'
   | 'jwin_dk'
+  | 'jwin_pa'
   | 'jwin_sh'
   | 'jwin_sz'
   | 'knock'

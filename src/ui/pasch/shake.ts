@@ -4,7 +4,7 @@
  * gut eine Drittelsekunde ruhig, fliegen die Würfel mit Schwung aus der Stärke. Danach eine Sperre, damit nichts aus
  * Versehen nachwirft. `watchShake` hängt die Erkennung an devicemotion, ob gerade geschüttelt werden darf, entscheidet
  * der Aufrufer (./throw.ts). iOS fragt die Erlaubnis nur aus einem Tipp heraus und nur je Seitenaufruf
- * (`askMotion`). Ohne sicheren Kontext (http im WLAN) liefert der Browser keine Bewegungsdaten.
+ * (`askMotion`), schon beim ersten Tipp, sobald Pasch gewählt ist (`askOnFirstTap`, ./say.ts). Ohne sicheren Kontext (http im WLAN) liefert der Browser keine Bewegungsdaten.
  */
 
 export const SHAKE = {
@@ -81,6 +81,31 @@ export function askMotion(): void {
   asked = true;
   const ask = (window.DeviceMotionEvent as unknown as { requestPermission?: AskFn }).requestPermission;
   if (typeof ask === 'function') ask().catch(() => undefined);
+}
+
+/** Fragt `askMotion` gleich wirklich nach (iOS, noch nicht gefragt)? Dann lohnt eine Erklärung. */
+export const motionAsks = (): boolean =>
+  !asked &&
+  motionAvail() &&
+  typeof (window.DeviceMotionEvent as unknown as { requestPermission?: AskFn }).requestPermission === 'function';
+
+/**
+ * Früh fragen: beim ersten Tipp irgendwo, sobald `want` gilt. touchend und click zählen in WebKit als Tipp, der eine
+ * Erlaubnis öffnen darf, pointerdown nicht. `explain` kommt direkt davor.
+ */
+export function askOnFirstTap(want: () => boolean, explain: () => void): void {
+  if (typeof window === 'undefined') return;
+  const on = (): void => {
+    if (!asked && !want()) return;
+    if (!asked) {
+      explain();
+      askMotion();
+    }
+    window.removeEventListener('touchend', on, true);
+    window.removeEventListener('click', on, true);
+  };
+  window.addEventListener('touchend', on, true);
+  window.addEventListener('click', on, true);
 }
 
 /** Erkennung an devicemotion hängen. `ok` sagt, ob gerade geschüttelt werden darf, sonst vergisst sie alles. */

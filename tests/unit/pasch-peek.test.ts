@@ -1,6 +1,6 @@
 /*
- * Pasch: Block eines Gegners (src/ui/pasch/peek.ts). Inhalt nur lesbar und nur Eingetragenes, und wohin der Zettel
- * kommt, ohne Wurfleiste, Becher oder eigene Knöpfe zu verdecken.
+ * Pasch: Block eines Gegners (src/ui/pasch/peek.ts). Inhalt nur lesbar und nur Eingetragenes, und er steht im eigenen
+ * Platz an der Stelle des eigenen Blocks, die Knopfleiste bleibt.
  */
 import { afterEach, describe, expect, it } from 'vitest';
 import { act } from '../../src/game/actions';
@@ -8,7 +8,8 @@ import { addPlayer, newState } from '../../src/game/state';
 import type { State } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
 import { App } from '../../src/ui/app';
-import { PEEK, peekGaps, peekHTML, peekSlot } from '../../src/ui/pasch/peek';
+import { PEEK, peekHTML } from '../../src/ui/pasch/peek';
+import { paSpecBase } from '../../src/ui/pasch/table';
 import { rngF } from './helpers';
 
 function table(): State {
@@ -69,34 +70,19 @@ describe('peekHTML', () => {
   });
 });
 
-describe('Lage des Zettels', () => {
-  it('ohne Hindernis eine Lücke über die ganze Höhe', () => {
-    expect(peekGaps(50, 800, [])).toEqual([[50, 800]]);
-  });
-
-  it('Wurfleiste oben und eigene Knöpfe unten: Lücke dazwischen, mit Abstand', () => {
-    const gaps = peekGaps(50, 800, [
-      { top: 120, bottom: 170 },
-      { top: 740, bottom: 790 },
-    ]);
-    expect(gaps).toEqual([
-      [798, 800],
-      [178, 732],
-      [50, 112],
-    ]);
-  });
-
-  it('unterste passende Lücke, sonst knapp, sonst skaliert, zu eng: null', () => {
-    const gaps: [number, number][] = [
-      [600, 700],
-      [100, 400],
-    ];
-    expect(peekSlot(gaps, 90, 70)).toEqual({ bottom: 700, tight: false, scale: 1 });
-    expect(peekSlot(gaps, 250, 200)).toEqual({ bottom: 400, tight: false, scale: 1 });
-    expect(peekSlot(gaps, 400, 280)).toEqual({ bottom: 400, tight: true, scale: 1 });
-    expect(peekSlot(gaps, 500, 400)).toEqual({ bottom: 400, tight: true, scale: 0.75 });
-    expect(peekSlot(gaps, 500, 400, false)).toBeNull();
-    expect(peekSlot(gaps, 900, 800)).toBeNull();
-    expect(peekSlot([], 10, 10)).toBeNull();
+describe('Lage im eigenen Platz', () => {
+  it('ersetzt Vorschläge und eigenen Block, mit derselben Lage wie der offene Block, Knöpfe bleiben', () => {
+    const st = table();
+    App.me = 'h';
+    const v = viewFor(st, 'h');
+    const closed = paSpecBase.me(v);
+    expect(closed && 'rows' in closed ? closed.cls : []).not.toContain('paopen');
+    PEEK.pid = 'a';
+    const m = paSpecBase.me(v);
+    if (!m || !('rows' in m)) throw new Error('kein Platz');
+    expect(m.rows).toContain('id="papeek"');
+    expect(m.rows).not.toContain('data-act="pafield"');
+    expect(m.cls).toEqual(expect.arrayContaining(['paopen', 'papeeking']));
+    expect(m.bar?.btns.map((b) => b.act)).toEqual(['pablock', 'paroll']);
   });
 });

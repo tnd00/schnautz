@@ -89,8 +89,11 @@ export function paTap(act: string, t: HTMLElement): boolean {
 export function paSync(prev: View | null, v: View): void {
   const P = v.pa;
   const Q = prev?.pa;
-  if (!P || !Q || prev?.games !== v.games || P.t !== Q.t || P.roll !== Q.roll) PA.pend.clear();
+  const moved = !P || !Q || prev?.games !== v.games || P.t !== Q.t || P.roll !== Q.roll;
+  if (moved) PA.pend.clear();
   else for (const [i, h] of PA.pend) if (!!P.held[i] === h) PA.pend.delete(i);
+  // Ein neuer Wurf muss erst landen (./fx.ts settle), nach Laden oder Neuverbinden (prev fehlt) liegt er schon
+  if (moved) PA.land = !!P && !!Q && prev?.games === v.games && P.roll > 0 && !P.s;
   if (v.phase !== 'play') PA.open = false;
 }
 
@@ -98,5 +101,6 @@ export function paSync(prev: View | null, v: View): void {
 export function paReset(): void {
   PA.open = false;
   PA.pend.clear();
+  PA.land = false;
   resetThrow();
 }

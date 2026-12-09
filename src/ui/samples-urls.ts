@@ -32,6 +32,7 @@ import jstart from '../assets/sfx/jstart.mp3';
 import jtie from '../assets/sfx/jtie.mp3';
 import jwin_cb from '../assets/sfx/jwin_cb.mp3';
 import jwin_dk from '../assets/sfx/jwin_dk.mp3';
+import jwin_pa from '../assets/sfx/jwin_pa.mp3';
 import jwin_sh from '../assets/sfx/jwin_sh.mp3';
 import jwin_sz from '../assets/sfx/jwin_sz.mp3';
 import knock from '../assets/sfx/knock.mp3';
@@ -99,6 +100,7 @@ export const URLS: Readonly<Record<SampleName, string>> = {
   jtie,
   jwin_cb,
   jwin_dk,
+  jwin_pa,
   jwin_sh,
   jwin_sz,
   knock,
@@ -169,6 +171,8 @@ export const GAIN: Readonly<Record<SampleName, number>> = {
   jtie: 0.7,
   jwin_cb: 1.1,
   jwin_dk: 0.92,
+  // Pasch: Krönung wie jwin_sz
+  jwin_pa: 0.88,
   jwin_sh: 0.59,
   jwin_sz: 0.88,
   knock: 1.1,

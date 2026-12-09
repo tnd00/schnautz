@@ -338,24 +338,52 @@ describe('Rückmeldestufen (levels.ts)', () => {
       expect(cue(plain, ctx('pasch', [plain]))).toBeNull();
       for (const p of [ME, 'a', 'b']) {
         const five = roll(p, [6, 6, 6, 6, 6]);
-        expect(cue(five, ctx('pasch', [five]))).toEqual({ level: 'big' });
+        expect(cue(five, ctx('pasch', [five]))).toEqual({ level: 'big', taunt: true });
       }
+    });
+
+    it('meldet große Straße mittel und Full House klein, solange das Feld frei ist', () => {
+      const large = roll('a', [5, 3, 2, 4, 6]);
+      const full = roll(ME, [2, 5, 2, 5, 5]);
+      expect(cue(large, ctx('pasch', [large]))).toEqual({ level: 'mid' });
+      expect(cue(full, ctx('pasch', [full]))).toEqual({ level: 'small' });
+      // Feld schon eingetragen (auch gestrichen): still
+      expect(cue(large, ctx('pasch', [large], { v: pa({ a: { large: 0 } }) }))).toBeNull();
+      expect(cue(full, ctx('pasch', [full], { v: pa({ [ME]: { full: 25 } }) }))).toBeNull();
+      // Kleine Straße und Drilling ohne Paar sind kein Moment, die kurze Partie kennt die Felder nicht
+      expect(cue(roll('a', [1, 2, 3, 4, 6]), ctx('pasch'))).toBeNull();
+      expect(cue(roll('a', [3, 3, 3, 1, 2]), ctx('pasch'))).toBeNull();
+      const short = { rules: { pa: { more: true, short: true } } } as unknown as Partial<View>;
+      expect(cue(large, ctx('pasch', [large], { v: short }))).toBeNull();
+    });
+
+    it('meldet Stechwürfe klein, den letzten vor der Krönung nicht', () => {
+      const s = L({ k: 'paroll', p: 'a', d: [6, 6, 6, 6, 6], r: 1, s: true });
+      expect(cue(s, ctx('pasch', [s]))).toEqual({ level: 'small' });
+      const end = L({ k: 'paend', p: 'a' });
+      expect(cue(s, ctx('pasch', [s, end], { v: { phase: 'over' } }))).toBeNull();
+    });
+
+    it('macht den Joker mittel mit Spruch', () => {
+      const j = L({ k: 'pascore', p: 'a', f: 'full', pts: 25, x: 50 });
+      expect(cue(j, ctx('pasch', [j]))).toEqual({ level: 'mid', taunt: true });
     });
 
     it('macht fünf Gleiche mittel, wenn die Partie im selben Schub endet', () => {
       const five = roll('a', [2, 2, 2, 2, 2]);
-      const sc = score('a', 'pasch', 50);
+      const sc = score('a', 'chance', 10);
       const end = L({ k: 'paend', p: 'a' });
       const c = ctx('pasch', [five, sc, end], { v: { phase: 'over' } });
       expect(cue(five, c)).toEqual({ level: 'mid' });
       expect(batch(c)).toEqual(['mid', 'small', 'big']);
     });
 
-    it('meldet Streichen klein mit Spruch, bei mir und bei anderen', () => {
-      for (const p of [ME, 'a']) {
-        const z = score(p, 'large', 0);
-        expect(cue(z, ctx('pasch', [z]))).toEqual({ level: 'small', taunt: true });
-      }
+    it('meldet Streichen klein mit Spruch, bei mir immer, bei anderen jedes zweite Mal', () => {
+      const z = score(ME, 'large', 0);
+      expect(cue(z, ctx('pasch', [z]))).toEqual({ level: 'small', taunt: true });
+      const at = (n: number) => ({ ...score('a', 'large', 0), n }) as LogEntry;
+      expect(cue(at(10), ctx('pasch', [at(10)]))).toEqual({ level: 'small', taunt: true });
+      expect(cue(at(11), ctx('pasch', [at(11)]))).toEqual({ level: 'small' });
     });
 
     it('meldet normales Eintragen nur bei anderen klein', () => {
@@ -369,9 +397,9 @@ describe('Rückmeldestufen (levels.ts)', () => {
       // 3 + 6 + 12 + 16 + 15 + 12 = 64, vorher 52
       const card = { n1: 3, n2: 6, n3: 12, n4: 16, n5: 15, n6: 12 };
       const hit = score(ME, 'n6', 12);
-      expect(cue(hit, ctx('pasch', [hit], { v: pa({ [ME]: card }) }))).toEqual({ level: 'mid' });
+      expect(cue(hit, ctx('pasch', [hit], { v: pa({ [ME]: card }) }))).toEqual({ level: 'mid', taunt: true });
       const other = score('a', 'n6', 12);
-      expect(cue(other, ctx('pasch', [other], { v: pa({ a: card }) }))).toEqual({ level: 'mid' });
+      expect(cue(other, ctx('pasch', [other], { v: pa({ a: card }) }))).toEqual({ level: 'mid', taunt: true });
       // Schon vorher über der Grenze: kein Bonus-Moment mehr
       const over = { ...card, n1: 5, n6: 24 };
       const late = score(ME, 'n1', 5);
@@ -384,15 +412,18 @@ describe('Rückmeldestufen (levels.ts)', () => {
       const second = score('a', 'n5', 15);
       const both = ctx('pasch', [first, second], { v: pa({ a: card }) });
       expect(cue(first, both)).toEqual({ level: 'small' });
-      expect(cue(second, both)).toEqual({ level: 'mid' });
+      expect(cue(second, both)).toEqual({ level: 'mid', taunt: true });
     });
 
-    it('meldet das Stechen mittel und lässt das Partieende groß', () => {
+    it('meldet ein weiteres Stechen mittel, das letzte überlässt es der Krönung', () => {
       const st = L({ k: 'pastich', d: { a: [6, 6, 5, 1, 2], b: [3, 3, 3, 2, 1] } });
       const end = L({ k: 'paend', p: 'a' });
-      const c = ctx('pasch', [st, end], { v: { phase: 'over' } });
-      expect(cue(st, c)).toEqual({ level: 'mid' });
-      expect(batch(c)).toEqual(['mid', 'big']);
+      // Nach dem Partieende steht pa.s noch im Stand (die Reihenfolge des Ausscheidens)
+      const again = { pa: { ...pa({}).pa!, s: { top: ['a', 'b'], ids: ['a', 'b'], d: {} } } } as Partial<View>;
+      const c = ctx('pasch', [st, end], { v: { ...again, phase: 'over' } });
+      expect(cue(st, c)).toBeNull();
+      expect(batch(c)).toEqual([null, 'big']);
+      expect(cue(st, ctx('pasch', [st], { v: { ...again, phase: 'play' } }))).toEqual({ level: 'mid' });
     });
 
     it('lässt je Schub höchstens ein großes Fünf-Gleiche zu', () => {

@@ -89,8 +89,10 @@
   animation: none;
   opacity: 1;
 }
-/* Schnautz-Krönung unter Sticker: Ring in der Spielfarbe statt Limette (die gehört Cabo), Legacy bleibt Gold */
-:root:not([data-look='legacy']) body.g-schnautz #zer.crown {
+/* Krönung bei Schnautz und Pasch unter Sticker: Ring in der Spielfarbe statt Limette (die gehört Cabo), Legacy
+   bleibt Gold */
+:root:not([data-look='legacy']) body.g-schnautz #zer.crown,
+:root:not([data-look='legacy']) body.g-pasch #zer.crown {
   --tb-crown: var(--tb-accent);
   --tb-crown-hi: var(--tb-accent);
   --tb-zer-glow-hi:

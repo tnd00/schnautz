@@ -443,6 +443,11 @@
   flex-wrap: wrap;
   justify-content: center;
 }
+/* Zehn Reaktionen in einer Reihe schrumpfen die Knöpfe am Handy unter Zeichen plus Innenabstand, ohne Abstand
+   stehen die Zeichen mittig */
+.paper .emotes.oemotes .erow button {
+  padding: 0;
+}
 /* Kurze Beschriftungen, wenn es eng wird */
 .bshort {
   display: none;
