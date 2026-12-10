@@ -15,7 +15,6 @@ export type SampleName =
   | 'chat'
   | 'clap'
   | 'crick'
-  | 'crown'
   | 'cup'
   | 'cupslide'
   | 'deal'
@@ -85,11 +84,19 @@ export type SampleName =
   | 'buh'
   | 'chor'
   | 'wuerfel_eis'
-  | 'emote_feuerwerk';
+  | 'emote_feuerwerk'
+  | 'wurf_gummihuhn'
+  | 'wurf_konfetti'
+  | 'wurf_wasserbombe'
+  | 'wurf_torte'
+  | 'wurf_schneeball'
+  | 'wurf_kackhaufen'
+  | 'wurf_pokal'
+  | 'wurf_krone';
 
 /**
  * Kosmetik (W38): Diese Aufnahmen laden nicht beim ersten Tipp, sondern erst, wenn jemand am Tisch sie besitzt
- * (cosmSamples in src/ui/soundboard.ts) oder sie zum ersten Mal kommen (wantSample).
+ * (cosmSamples in src/ui/soundboard.ts) oder sie zum ersten Mal kommen (wantSample, die Wurfklänge beim Abwurf).
  */
 const LAZY: ReadonlySet<SampleName> = new Set([
   'tusch',
@@ -100,6 +107,14 @@ const LAZY: ReadonlySet<SampleName> = new Set([
   'chor',
   'wuerfel_eis',
   'emote_feuerwerk',
+  'wurf_gummihuhn',
+  'wurf_konfetti',
+  'wurf_wasserbombe',
+  'wurf_torte',
+  'wurf_schneeball',
+  'wurf_kackhaufen',
+  'wurf_pokal',
+  'wurf_krone',
 ]);
 
 /** Klänge, die oft hintereinander kommen, bekommen leicht wechselnde Tonhöhe, damit sie nicht maschinell wirken */

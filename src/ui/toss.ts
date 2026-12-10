@@ -17,7 +17,7 @@ import { cosmSay, say } from './a11y/say';
 import { emit, shakeEl } from './feedback';
 import { cueOf } from './levels';
 import { seatOrder } from './helpers';
-import { wantSample } from './samples';
+import { wantSample, type SampleName } from './samples';
 import { sfx, sfxCalm, type SoundName } from './sound';
 
 export type TossEntry = Extract<LogEntry, { k: 'toss' }>;
@@ -157,19 +157,20 @@ export const tossFace = (item: TossItem): string => {
 };
 /** Inhalt eines Emotes als HTML, das Feuerwerk ruht im Menü als Standbild */
 export const emoteFace = (e: string): string => (e === 'feuerwerk' ? img(FW_STILL) : e);
+/** Klang beim Aufschlag: Tomate, Ei, Herz und Hase wie bisher, die anderen ihre eigene Aufnahme (lädt beim Abwurf) */
 const SFX_OF: Readonly<Record<TossItem, SoundName>> = {
   tomato: 'splat',
   egg: 'crack',
-  poo: 'plop',
-  crown: 'crown',
+  poo: 'wurf_kackhaufen',
+  crown: 'wurf_krone',
   heart: 'love',
   bunny: 'smack',
-  gummihuhn: 'smack',
-  konfetti: 'love',
-  wasserbombe: 'splat',
-  torte: 'splat',
-  schneeball: 'plop',
-  pokal: 'crown',
+  gummihuhn: 'wurf_gummihuhn',
+  konfetti: 'wurf_konfetti',
+  wasserbombe: 'wurf_wasserbombe',
+  torte: 'wurf_torte',
+  schneeball: 'wurf_schneeball',
+  pokal: 'wurf_pokal',
 };
 const FLY_MS = 650;
 const MAX_MARKS = 3;
@@ -227,6 +228,8 @@ export function playToss(e: TossEntry): void {
   const to = tossAnchor(e.to);
   if (!to) return;
   void landing();
+  const snd = SFX_OF[e.item];
+  if (snd.startsWith('wurf_')) void wantSample(snd as SampleName);
   const mine = e.p === App.me;
   const start = (): void => {
     if (reduceMotion() || TOSS.flights >= MAX_FLIGHTS) {

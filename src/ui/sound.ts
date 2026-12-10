@@ -291,7 +291,6 @@ const SAMPLE_OF: Partial<Record<SoundName, SampleName>> = {
   splat: 'tomato',
   crack: 'egg',
   plop: 'poo',
-  crown: 'crown',
   pop: 'emote',
   deal: 'deal',
   love: 'heart',
