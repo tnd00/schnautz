@@ -148,9 +148,13 @@ test('Gastgeber schaltet den Tisch offen, der Eintrag kommt mit allen zehn Angab
       'p_version',
       'p_kennung',
       'p_leute',
+      // W57: nur mit Abweichungen vom Standard (die Testhilfe schaltet etwa das Zeitlimit aus)
+      ...('p_regeln' in body ? ['p_regeln'] : []),
     ].sort(),
   );
   const v = await mustView(host);
+  if ('p_regeln' in body)
+    expect(body.p_regeln).toEqual(expect.arrayContaining([expect.stringMatching(/^[A-Za-z0-9_.=]{1,24}$/)]));
   expect(body.p_code).toBe(code);
   expect(body.p_frei).toBe(Math.max(2, Math.min(v.rules.seats, 8)) - v.players.filter((p) => !p.bot).length);
   expect(body.p_kennung).toMatch(/^[0-9a-f]{16}$/);
