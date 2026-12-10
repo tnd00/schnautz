@@ -273,7 +273,7 @@ body.peeking #me :is(.actions, .outmsg) {
   background: var(--tb-fx-emotes-bg);
   border: 1px solid color-mix(in srgb, var(--tb-accent) 45%, transparent);
   box-shadow: 0 12px 30px color-mix(in srgb, var(--tb-shade) 50%, transparent);
-  color: var(--cream);
+  color: var(--tb-fx-emotes-text);
   font: 600 13.5px/1.35 var(--ui);
   animation: rise 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
@@ -282,6 +282,10 @@ body.peeking #me :is(.actions, .outmsg) {
   z-index: 76;
   flex-wrap: wrap;
   justify-content: center;
+}
+#knockbar span {
+  flex: 1 0 100%;
+  text-align: center;
 }
 #updbar .btn.small,
 #knockbar .btn.small {
@@ -296,7 +300,7 @@ body.peeking #me :is(.actions, .outmsg) {
   border-radius: 50%;
   border: 0;
   background: color-mix(in srgb, var(--tb-light) 8%, transparent);
-  color: var(--cream);
+  color: var(--tb-fx-emotes-text);
   font-size: 17px;
   cursor: pointer;
 }
