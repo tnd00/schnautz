@@ -21,6 +21,7 @@ import { H, hostClose, hostCommit, hostResume, hostSend, REJOIN_MS, stopHostCloc
 import { genId, PREFIX, peerOptions } from './ids';
 import { peerLib } from './peerlib';
 import { asMessage, asSavedHost, type HostMessage, type SavedHost } from './protocol';
+import { sanitizeState } from './sanitize-view';
 import { safeDestroy } from './signal';
 import { releaseHostLock, tryHostLock } from './tablock';
 
@@ -77,8 +78,8 @@ export function joinParts(buf: readonly (string | undefined)[], n: number): stri
 }
 
 /**
- * Gelieferten Stand prüfen: Er gehört zu diesem Tisch, nennt diesen Platz als Gastgeber und hat ihn am Tisch. Code,
- * Platz und Name kommen vom Empfänger, nicht vom Draht.
+ * Gelieferten Stand prüfen: Er ist sauber (sanitizeState), gehört zu diesem Tisch, nennt diesen Platz als Gastgeber
+ * und hat ihn am Tisch. Code, Platz und Name kommen vom Empfänger, nicht vom Draht.
  */
 export function asHandover(text: string, code: string, me: string): Handover | null {
   let x: unknown;
@@ -88,7 +89,8 @@ export function asHandover(text: string, code: string, me: string): Handover | n
     return null;
   }
   const s = asSavedHost(x) as Handover | null;
-  if (!s || s.code !== code || s.me !== me || s.st.host !== me) return null;
+  // W55: Der Stand kommt vom Draht wie eine Ansicht und landet ebenso als HTML am Tisch
+  if (!s || !sanitizeState(s.st) || s.code !== code || s.me !== me || s.st.host !== me) return null;
   const seat = s.st.players[pIdx(s.st, me)];
   if (!seat || seat.bot) return null;
   const keys = s.keys && typeof s.keys === 'object' && !Array.isArray(s.keys) ? s.keys : {};

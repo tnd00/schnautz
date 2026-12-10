@@ -62,7 +62,7 @@ export function rulesHTML(game?: GameKind): string {
     (lead ? `<p class="lead">${md(lead)}</p>` : '') +
     sonderOf(doc.sonder, g, ids) +
     (doc.glance
-      ? `<section class="rsec glance g-${g}"><h3>${esc(doc.glance.title)}</h3>${legendGrid(g, r)}</section>`
+      ? `<section class="rsec glance g-${esc(g)}"><h3>${esc(doc.glance.title)}</h3>${legendGrid(g, r)}</section>`
       : '') +
     secs.join('');
   const nav = jumps.length
@@ -70,7 +70,7 @@ export function rulesHTML(game?: GameKind): string {
       jumps.map((j) => `<button type="button" class="rj" data-jump="${j.id}">${esc(j.label)}</button>`).join('') +
       '</nav>'
     : '';
-  return sheetHTML({ kind: `rules g-${g}`, title: 'Regeln', head: tabs + nav, body });
+  return sheetHTML({ kind: `rules g-${esc(g)}`, title: 'Regeln', head: tabs + nav, body });
 }
 
 /** Karte „Sonderregeln“: was am Tisch vom Standard abweicht, je mit kurzem Satz. Leer, wenn nach Standard gespielt wird. */
@@ -92,6 +92,6 @@ function sonderOf(
       : `<li>${t}</li>`;
   };
   return notes.length
-    ? `<section class="rsec rsonder g-${g}"><h3>Sonderregeln</h3><ul>${notes.map(li).join('')}</ul></section>`
+    ? `<section class="rsec rsonder g-${esc(g)}"><h3>Sonderregeln</h3><ul>${notes.map(li).join('')}</ul></section>`
     : '';
 }

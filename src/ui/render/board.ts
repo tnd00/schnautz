@@ -56,5 +56,5 @@ export function boardHTML(v: View): string {
     : '<div class="lbempty"><span class="lbcup st-r4" aria-hidden="true">🏆</span>' +
       '<p class="lbbig st-display">Noch blitzeblank.</p>' +
       '<p>Noch keine Partie fertig, also darf hier noch keiner angeben. Nach der ersten steht fest, wer prahlen darf und wer sich was anhören muss.</p></div>';
-  return sheetHTML({ kind: `board g-${v.game}`, title: 'Bestenliste', body });
+  return sheetHTML({ kind: `board g-${esc(v.game)}`, title: 'Bestenliste', body });
 }

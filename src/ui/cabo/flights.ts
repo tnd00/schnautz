@@ -29,7 +29,7 @@ const rectOf = (el: Element | null | undefined): DOMRect | null => (el ? el.getB
 function slotEl(owner: string, id: number | undefined): HTMLElement | null {
   if (id == null) return null;
   const box = owner === App.me ? $opt('#me .cbrow') : $opt(`.opp[data-pid="${CSS.escape(owner)}"] .cbrow`);
-  return box?.querySelector<HTMLElement>(`.cbslot[data-sid="${id}"]`) ?? null;
+  return box?.querySelector<HTMLElement>(`.cbslot[data-sid="${CSS.escape(String(id))}"]`) ?? null;
 }
 
 /** Vor dem Zeichnen: wo Plätze, Stapel, Ablage und gezogene Karten liegen. */

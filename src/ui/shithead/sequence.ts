@@ -223,7 +223,7 @@ const paintCenter = (v: View): void => renderTable(v, { parts: ['center'] });
 
 /** Woher kommen die Karten eines Spielers (Hand oder Tischkarten)? */
 function shSrcEl(pid: string | undefined, src: 'hand' | 'up' | 'down'): HTMLElement | null {
-  const root = pid === App.me ? $opt('#me') : $opt(`.opp[data-pid="${pid}"]`);
+  const root = pid === App.me ? $opt('#me') : $opt(`.opp[data-pid="${CSS.escape(pid ?? '')}"]`);
   if (!root) return $opt('#center .deck');
   if (src === 'hand') return $opt(pid === App.me ? '.shhand' : '.ohand', root) ?? root;
   return $opt('.tcards', root) ?? root;

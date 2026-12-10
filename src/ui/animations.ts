@@ -19,7 +19,7 @@ function elAt(sel: string, i: number): HTMLElement | null {
 }
 
 function cardElFor(pid: string | undefined, i: number): HTMLElement | null {
-  const root = pid === App.me ? $opt('#me .hand') : $opt(`.opp[data-pid="${pid}"] .ocards`);
+  const root = pid === App.me ? $opt('#me .hand') : $opt(`.opp[data-pid="${CSS.escape(pid ?? '')}"] .ocards`);
   return root ? (root.querySelectorAll<HTMLElement>('.card')[i] ?? null) : null;
 }
 
@@ -154,7 +154,7 @@ export function runFlights(prev: View, v: View): void {
 export function markLost(lost: Record<string, true>, v: View): void {
   Object.keys(lost).forEach((id) => {
     if (!pById(v, id)) return;
-    document.querySelectorAll<HTMLElement>(`[data-pid="${id}"]:not(.lseat)`).forEach((box) => {
+    document.querySelectorAll<HTMLElement>(`[data-pid="${CSS.escape(id)}"]:not(.lseat)`).forEach((box) => {
       box.querySelector('.coaster.lost')?.classList.add('justlost');
       box.classList.remove('hit');
       void box.offsetWidth;

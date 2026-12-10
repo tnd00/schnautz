@@ -1,0 +1,419 @@
+/*
+ * W55: Eine Ansicht vom Gastgeber kommt ungeprüft aus dem Netz, und viele ihrer Werte landen als HTML am Tisch. Der
+ * Gast bereinigt sie deshalb vor dem Zeichnen (neben sanitizeRules in guest.ts): Zahlen werden Zahlen, Karten müssen
+ * CARD_RE erfüllen, Kennungen ID_RE, `game` isGame, Aufzählungen ihre erlaubten Werte, Namen werden gekürzt und von
+ * Steuer- und Spitzklammerzeichen befreit, der Verlauf ebenso. Passt eine Karte, Kennung, Aufzählung oder das Spiel
+ * nicht, gilt die ganze Ansicht nicht (ein echter Gastgeber schickt so etwas nie). Den ganzen Stand bei einer
+ * Gastgeber-Übergabe prüft sanitizeState genauso (handover.ts). Die Stellen im HTML sichern sich zusätzlich selbst
+ * (num, esc, CSS.escape).
+ */
+import { LOG } from '../content/texts/log';
+import { PA_FIELDS, TOSS_ITEMS } from '../game/constants';
+import { isGame } from '../game/games';
+import { sanitizeRules } from '../game/state';
+import type { State, View } from '../game/types';
+import { CARD_RE } from '../ui/cards';
+import { num } from '../ui/dom';
+import { NAME_BAD, NAME_MAX } from './ids';
+
+/** Platz- und Spielerkennungen: `h-…`, `p-…`, `b-…` aus genId, in Tests auch kurz */
+export const ID_RE = /^[\w-]{1,40}$/;
+
+type O = Record<string, unknown>;
+const BAD = new Error('W55');
+const bad = (): never => {
+  throw BAD;
+};
+const isObj = (x: unknown): x is O => !!x && typeof x === 'object' && !Array.isArray(x);
+const obj = (x: unknown): O => (isObj(x) ? x : bad());
+const arr = (x: unknown): unknown[] => (Array.isArray(x) ? x : bad());
+
+const id = (x: unknown): string => (typeof x === 'string' && ID_RE.test(x) ? x : bad());
+/** Kennung, die auch fehlen, leer oder null sein darf */
+const idOpt = <T>(x: T): T | string => (x == null || x === '' ? x : id(x));
+const ids = (x: unknown): string[] => arr(x).map(id);
+const card = (x: unknown): string => (typeof x === 'string' && CARD_RE.test(x) ? x : bad());
+/** Optionale Karte an Ort und Stelle */
+const cardIn = (o: O, k: string): void => {
+  if (o[k] != null) o[k] = card(o[k]);
+};
+const cards = (x: unknown): string[] => arr(x).map(card);
+/** Eigene Karten als Liste, fremde nur als Anzahl */
+const cardsOrN = (x: unknown): string[] | number => (Array.isArray(x) ? cards(x) : num(x));
+const nums = (x: unknown): number[] => arr(x).map(num);
+/** Wert aus einer festen Liste, sonst gilt die Ansicht nicht */
+const oneOf = (x: unknown, ok: readonly unknown[]): unknown => (ok.includes(x) ? x : bad());
+/** Optionaler Wert aus einer festen Liste an Ort und Stelle */
+const oneOfIn = (o: O, k: string, ok: readonly unknown[]): void => {
+  if (o[k] != null) oneOf(o[k], ok);
+};
+/** Rang wie in einer Karte (Shithead-Fenster) */
+const rank = (x: unknown): string => (typeof x === 'string' && CARD_RE.test(`C${x}`) ? x : bad());
+
+/** Name: Text, ohne Steuer-, Richtungs- und Spitzklammerzeichen, höchstens so lang wie beim Gastgeber (cleanName) */
+export const cleanViewName = (x: unknown): string =>
+  String(x ?? '')
+    .replace(NAME_BAD, '')
+    .slice(0, NAME_MAX);
+
+/** Datensatz mit Kennungen als Schlüssel, jeder Wert durch `f` */
+function rec<T>(x: unknown, f: (v: unknown) => T): Record<string, T> {
+  const out: Record<string, T> = {};
+  for (const [k, v] of Object.entries(obj(x))) out[id(k)] = f(v);
+  return out;
+}
+
+/** Diese Felder, wo vorhanden, als Zahl */
+function numsIn(o: O, keys: readonly string[]): void {
+  for (const k of keys) if (o[k] != null) o[k] = num(o[k]);
+}
+
+/** Erlaubte Werte der Aufzählungen (src/game/types.ts) */
+const KINDS = Object.keys(LOG);
+const REASONS = ['feuer', 'schnautz', 'knock', 'shithead', 'durak', 'cabo'];
+const HAND_KINDS = ['none', 'feuer', 'drei', 'schnautz', 'normal'];
+const LIFE_TO = ['out', 'swim', 'life'];
+const SOURCES = ['hand', 'up', 'down'];
+const POWERS = ['peek', 'spy', 'swap', 'king'];
+const FROM = ['deck', 'pile'];
+const WHY = ['hand', 'leave', 'lost'];
+const RES = ['won', 'lost', 'tie'];
+
+const PLAYER_NUMS = [
+  'lives',
+  'wins',
+  'offSince',
+  'place',
+  'outRound',
+  'szLost',
+  'sz31',
+  'szFire',
+  'shc',
+  'dkc',
+  'cbp',
+  'afk',
+  'since',
+  'rejoin',
+] as const;
+const BET = (x: unknown) => {
+  const b = obj(x);
+  return { ...b, on: id(b.on), q: num(b.q), n: num(b.n) };
+};
+const BET_RES = (x: unknown) => {
+  const b = obj(x);
+  return { ...b, p: id(b.p), on: id(b.on), q: num(b.q), ok: !!b.ok };
+};
+const CHANGE = (x: unknown) => {
+  const c = obj(x);
+  return { ...c, n: num(c.n), to: oneOf(c.to, LIFE_TO) };
+};
+const KNOW = (x: unknown) => ({ c: card(obj(x).c), t: num(obj(x).t) });
+const REVEAL = (x: unknown) => {
+  const r = obj(x);
+  return {
+    id: num(r.id),
+    t: num(r.t),
+    items: arr(r.items).map((i) => ({ owner: id(obj(i).owner), slot: num(obj(i).slot), c: card(obj(i).c) })),
+  };
+};
+
+function player(x: unknown): void {
+  const p = obj(x);
+  p.id = id(p.id);
+  p.name = cleanViewName(p.name);
+  numsIn(p, PLAYER_NUMS);
+  if (p.dh != null && !(typeof p.dh === 'string' && ID_RE.test(p.dh))) delete p.dh;
+  if (p.acc != null && !(typeof p.acc === 'string' && /^[0-9a-f-]{36}$/.test(p.acc))) delete p.acc;
+  if (p.stats != null) {
+    const out: O = {};
+    for (const [g, s] of Object.entries(obj(p.stats))) {
+      if (!isGame(g) || !isObj(s)) continue;
+      out[g] = Object.fromEntries(Object.entries(s).map(([k, n]) => [k, num(n)]));
+    }
+    p.stats = out;
+  }
+}
+
+/** Ein Eintrag im Verlauf. Gleiche Schlüssel bedeuten überall dasselbe, außer den Fällen im switch */
+function logEntry(x: unknown): void {
+  const e = obj(x);
+  const k = oneOf(e.k, KINDS);
+  e.n = num(e.n);
+  for (const f of ['p', 'to', 'by', 'start', 'first', 'att', 'def', 'caller', 'kami', 'on'])
+    if (f in e) e[f] = idOpt(e[f]);
+  for (const f of ['name', 'fn', 'tn', 'onName']) if (e[f] != null) e[f] = cleanViewName(e[f]);
+  numsIn(e, ['r', 'g', 'cnt', 'place', 'q', 'id', 'oid', 'slots', 'at', 'pts', 'x', 'six']);
+  for (const f of ['card', 'a', 'trump']) cardIn(e, f);
+  if (e.cards != null) e.cards = cards(e.cards);
+  for (const f of ['h', 'ids']) if (e[f] != null) e[f] = nums(e[f]);
+  if (e.down != null) e.down = ids(e.down);
+  if (e.names != null) e.names = rec(e.names, cleanViewName);
+  if (e.scores != null) e.scores = rec(e.scores, num);
+  if (e.changes != null) e.changes = rec(e.changes, CHANGE);
+  if (e.hits != null) e.hits = rec(e.hits, (h) => ({ ...obj(h), q: num(obj(h).q), name: cleanViewName(obj(h).name) }));
+  if (e.fl != null) e.fl = { a: num(obj(e.fl).a), v: num(obj(e.fl).v) };
+  if (e.game != null && !isGame(e.game)) bad();
+  oneOfIn(e, 'src', SOURCES);
+  oneOfIn(e, 'reason', REASONS);
+  oneOfIn(e, 'why', WHY);
+  oneOfIn(e, 'res', RES);
+  oneOfIn(e, 'f', PA_FIELDS);
+  oneOfIn(e, 'power', POWERS);
+  oneOfIn(e, 'item', TOSS_ITEMS);
+  if (e.text != null) e.text = String(e.text);
+  switch (k) {
+    case 'takeover':
+      e.from = cleanViewName(e.from);
+      break;
+    case 'host':
+      e.from = id(e.from);
+      break;
+    case 'cbdraw':
+      oneOf(e.from, FROM);
+      cardIn(e, 'c');
+      break;
+    case 'kick':
+      e.out = cleanViewName(e.out);
+      break;
+    case 'cbswap':
+      e.out = cards(e.out);
+      break;
+    case 'swap':
+      e.take = card(e.take);
+      e.give = card(e.give);
+      break;
+    case 'cbsnap':
+      numsIn(e, ['give']);
+      e.c = card(e.c);
+      break;
+    case 'cbdiscard':
+      e.c = card(e.c);
+      break;
+    case 'rematch':
+    case 'rematchend':
+      e.c = num(e.c);
+      break;
+    case 'dkdefend':
+      e.d = card(e.d);
+      break;
+    case 'paroll':
+      e.d = nums(e.d);
+      break;
+    case 'paopen':
+    case 'pastich':
+      e.d = rec(e.d, nums);
+      break;
+  }
+}
+
+function result(x: unknown): void {
+  const r = obj(x);
+  oneOf(r.reason, REASONS);
+  if (r.names != null) r.names = rec(r.names, cleanViewName);
+  if (r.hands != null) r.hands = rec(r.hands, cards);
+  if (r.ranking != null) r.ranking = ids(r.ranking);
+  if (r.bets != null) r.bets = arr(r.bets).map(BET_RES);
+  for (const k of ['by', 'knocker', 'shithead', 'durak', 'caller', 'kami', 'winner']) r[k] = idOpt(r[k]);
+  if (r.losers != null) r.losers = ids(r.losers);
+  if (r.resets != null) r.resets = ids(r.resets);
+  if (r.vals != null)
+    r.vals = rec(r.vals, (x) => {
+      const h = obj(x);
+      return {
+        ...h,
+        v: num(h.v),
+        kind: oneOf(h.kind, HAND_KINDS),
+        suit: typeof h.suit === 'string' && /^[CSHD]$/.test(h.suit) ? h.suit : null,
+      };
+    });
+  if (r.changes != null) r.changes = rec(r.changes, CHANGE);
+  for (const k of ['sums', 'scores', 'totals']) if (r[k] != null) r[k] = rec(r[k], num);
+  numsIn(r, ['round']);
+}
+
+function sh(x: unknown): void {
+  const s = obj(x);
+  s.pile = cards(s.pile);
+  // Im Stand Karten, in der Ansicht nur Anzahlen
+  s.deck = cardsOrN(s.deck);
+  s.burned = cardsOrN(s.burned);
+  numsIn(s, ['decks']);
+  s.P = rec(s.P, (v) => {
+    const P = obj(v);
+    return { ...P, hand: cardsOrN(P.hand), up: cards(P.up), down: cardsOrN(P.down) };
+  });
+  s.finished = ids(s.finished);
+  s.shithead = idOpt(s.shithead);
+  if (s.win != null) {
+    const w = obj(s.win);
+    s.win = { ...w, r: rank(w.r), by: ids(w.by), id: num(w.id), lock: !!w.lock };
+    numsIn(s.win as O, ['until', 'left', 'at']);
+  }
+  if (s.bets != null) s.bets = rec(s.bets, BET);
+  if (s.bombs != null) s.bombs = rec(s.bombs, num);
+}
+
+function dk(x: unknown): void {
+  const d = obj(x);
+  d.trump = card(d.trump);
+  d.deck = cardsOrN(d.deck);
+  d.P = rec(d.P, cardsOrN);
+  arr(d.table).forEach((t) => {
+    const p = obj(t);
+    p.a = card(p.a);
+    p.by = id(p.by);
+    cardIn(p, 'd');
+  });
+  d.att = idOpt(d.att);
+  d.def = idOpt(d.def);
+  d.take = !!d.take;
+  d.done = ids(d.done);
+  d.finished = ids(d.finished);
+  d.durak = idOpt(d.durak);
+  numsIn(d, ['limit', 'bout', 'discard', 'size']);
+  if (d.bets != null) d.bets = rec(d.bets, BET);
+}
+
+/** `whole`: Stand des Gastgebers, dort stehen Wissen und Einblendung je Person */
+function cb(x: unknown, whole: boolean): void {
+  const c = obj(x);
+  c.pile = cards(c.pile);
+  c.deck = cardsOrN(c.deck);
+  c.P = rec(c.P, (row) =>
+    arr(row).map((v) => {
+      const s = obj(v);
+      s.id = num(s.id);
+      cardIn(s, 'c');
+      return s;
+    }),
+  );
+  if (c.hold != null) {
+    const h = obj(c.hold);
+    h.by = id(h.by);
+    oneOf(h.from, FROM);
+    cardIn(h, 'c');
+  }
+  if (c.power != null) {
+    const p = obj(c.power);
+    p.by = id(p.by);
+    oneOf(p.kind, POWERS);
+    p.c = card(p.c);
+    if (p.look != null) {
+      const l = obj(p.look);
+      Object.assign(l, { id: num(l.id), to: id(l.to), oid: num(l.oid) });
+    }
+  }
+  c.cabo = idOpt(c.cabo);
+  c.start = idOpt(c.start);
+  c.left = ids(c.left);
+  c.resets = ids(c.resets);
+  numsIn(c, ['sid', 't', 'rid', 'decks']);
+  if (c.know != null) c.know = whole ? rec(c.know, (k) => rec(k, KNOW)) : rec(c.know, KNOW);
+  if (c.reveal != null) c.reveal = whole ? rec(c.reveal, REVEAL) : REVEAL(c.reveal);
+}
+
+function pa(x: unknown): void {
+  const p = obj(x);
+  p.dice = nums(p.dice);
+  p.held = arr(p.held).map(Boolean);
+  numsIn(p, ['roll', 't', 'r']);
+  p.P = rec(p.P, (b) => Object.fromEntries(Object.entries(obj(b)).map(([f, n]) => [f, num(n)])));
+  p.x = rec(p.x, num);
+  if (p.s != null) {
+    const s = obj(p.s);
+    if (s.k != null) oneOf(s.k, ['open']);
+    p.s = {
+      ...s,
+      top: ids(s.top),
+      ids: ids(s.ids),
+      d: rec(s.d, nums),
+      ...(s.o != null ? { o: rec(s.o, num) } : {}),
+    };
+  }
+  if (p.c != null && !PA_FIELDS.includes(p.c as never)) delete p.c;
+}
+
+/** Was Ansicht und Stand gemeinsam haben. Wirft BAD, wenn etwas nicht passt */
+function common(t: O, whole: boolean): void {
+  if (!isGame(t.game)) bad();
+  arr(t.players).forEach(player);
+  t.host = idOpt(t.host);
+  for (const k of ['knocker', 'winner', 'loser']) t[k] = idOpt(t[k]);
+  numsIn(t, ['round', 'dealer', 'turn', 'afterKnock', 'passes', 'turns', 'n', 'games', 'seq']);
+  // Im Stand Karten, in der Ansicht nur Anzahlen
+  for (const k of ['deck', 'discard', 'spare']) if (t[k] != null) t[k] = cardsOrN(t[k]);
+  t.hands = rec(t.hands, cardsOrN);
+  t.middle = cards(t.middle);
+  t.log = arr(t.log);
+  (t.log as unknown[]).forEach(logEntry);
+  if (t.last != null) {
+    const l = obj(t.last);
+    oneOf(l.k, KINDS);
+    l.p = idOpt(l.p);
+    oneOfIn(l, 'src', SOURCES);
+    numsIn(l, ['n', 'h', 'm', 'cnt']);
+    for (const k of ['take', 'give']) if (l[k] != null) l[k] = Array.isArray(l[k]) ? cards(l[k]) : card(l[k]);
+    for (const k of ['old', 'cards']) if (l[k] != null) l[k] = cards(l[k]);
+  }
+  if (t.result != null) result(t.result);
+  if (t.sh != null) sh(t.sh);
+  if (t.dk != null) dk(t.dk);
+  if (t.cb != null) cb(t.cb, whole);
+  if (t.pa != null) pa(t.pa);
+  if (t.votes != null) t.votes = rec(t.votes, (g) => (isGame(g) ? g : bad()));
+  if (t.reigns != null) {
+    const out: O = {};
+    for (const [g, r] of Object.entries(obj(t.reigns))) {
+      if (!isGame(g)) continue;
+      const o = obj(r);
+      out[g] = { ...o, game: g, win: idOpt(o.win), lose: idOpt(o.lose) };
+    }
+    t.reigns = out;
+  }
+  if (t.rematch != null) {
+    const r = obj(t.rematch);
+    t.rematch = { ...r, game: num(r.game), can: ids(r.can), by: idOpt(r.by) };
+  }
+  if (t.rematchDuel != null) {
+    const d = obj(t.rematchDuel);
+    oneOfIn(d, 'res', RES);
+    t.rematchDuel = { ...d, by: id(d.by), vs: id(d.vs), game: num(d.game), n: num(d.n) };
+  }
+}
+
+/** Fängt nur BAD, echte Fehler im Code fliegen weiter */
+function guard(f: () => void): boolean {
+  try {
+    f();
+    return true;
+  } catch (e) {
+    if (e === BAD) return false;
+    throw e;
+  }
+}
+
+/** Bereinigt die Ansicht an Ort und Stelle. `false` heißt: verwerfen */
+export function sanitizeView(v: View): boolean {
+  return guard(() => {
+    const t = v as unknown as O;
+    common(t, false);
+    t.me = idOpt(t.me);
+    numsIn(t, ['next']);
+    if (t.clock != null) {
+      const c = obj(t.clock);
+      t.clock = { ...c, ids: ids(c.ids), left: num(c.left), total: num(c.total) };
+    }
+    if (t.eve != null) t.eve = nums(t.eve).slice(0, 2);
+  });
+}
+
+/**
+ * W55: Bereinigt den ganzen Stand, den ein Gastgeber dem Nachfolger übergibt (handover.ts), an Ort und Stelle wie eine
+ * Ansicht, dazu die Regeln. Abend, Sperrliste und Ausrüstung prüft danach migrate. `false` heißt: verwerfen
+ */
+export function sanitizeState(st: State): boolean {
+  return guard(() => {
+    common(st as unknown as O, true);
+    st.rules = sanitizeRules(st.rules);
+  });
+}

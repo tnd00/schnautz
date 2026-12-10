@@ -831,7 +831,7 @@ export const panelFor = (pid: string | null | undefined): HTMLElement | null =>
     ? $opt(`#seats .lseat[data-pid="${CSS.escape(pid ?? '')}"]`)
     : pid === App.me
       ? $opt('#me')
-      : $opt(`.opp[data-pid="${pid}"]`);
+      : $opt(`.opp[data-pid="${CSS.escape(pid ?? '')}"]`);
 
 export function shakeEl(el: HTMLElement): void {
   el.classList.remove('shake');

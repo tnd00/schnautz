@@ -14,6 +14,7 @@ import { SS } from './storage';
 import { dlog } from './devlog';
 import { tableBusy } from './table/index';
 import { isApp, isNewerBuild, WEB_URL } from './native';
+import { noLive } from '../net/nolive';
 import { setNativeVersion } from './app-games';
 import { dkWaiting } from '../game/durak';
 import type { View } from '../game/types';
@@ -173,7 +174,9 @@ export function reloadApp(): void {
 /** Download des neuen Stands in der App, einmal je Anlauf. Beginnt schon beim Erkennen, damit das Umschalten kurz ist. */
 let appNext: Promise<string | null> | null = null;
 const prepareApp = (): Promise<string | null> =>
-  (appNext ??= import('../native/updater').then((u) => u.fetchAppUpdate(APP_BASE, BUILD)).catch(() => null));
+  noLive()
+    ? Promise.resolve(null)
+    : (appNext ??= import('../native/updater').then((u) => u.fetchAppUpdate(APP_BASE, BUILD)).catch(() => null));
 
 /** Nach einer Rückkehr ohne Tippen kommt am Tisch einmal kurz „Zurück an deinem Tisch.“ */
 let backHint = false;
@@ -273,6 +276,8 @@ export function reloadSoon(target: string, back?: { code: string; name: string }
 /** Fragt den Server nach dem aktuellen Build. `force`: auch wenn schon ein Hinweis steht oder der Tab versteckt ist. */
 async function check(force = false): Promise<boolean> {
   if (!BUILD || (!force && (shown || document.hidden))) return false;
+  // Testmodus der App (W53): kein Live-Stand, sonst holte ein Test-Build echte Bündel
+  if (isApp() && noLive()) return false;
   try {
     const r = await fetch(`${isApp() ? APP_BASE : './'}version.json?t=${Date.now()}`, { cache: 'no-store' });
     if (!r.ok) return false;

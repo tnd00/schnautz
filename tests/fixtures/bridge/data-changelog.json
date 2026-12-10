@@ -3,6 +3,21 @@
   "what": "changelog",
   "data": [
     {
+      "v": "2.20.0",
+      "date": "2026-12-10",
+      "title": "Sicher am Tisch",
+      "groups": [
+        {
+          "h": "Sicherheit",
+          "items": [
+            "Jeder Platz am Tisch prüft jetzt alles, was vom Gastgeber kommt. Ein veränderter Gastgeber kann nichts mehr in deinen Tisch schmuggeln.",
+            "Namen mit spitzen Klammern sehen jetzt bei allen gleich aus.",
+            "Die Verbindung über unseren Vermittler ist besser gegen Missbrauch geschützt."
+          ]
+        }
+      ]
+    },
+    {
       "v": "2.19.0",
       "date": "2026-12-10",
       "title": "Ruhe an jedem Tisch",

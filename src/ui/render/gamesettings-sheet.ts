@@ -112,7 +112,7 @@ function resetHTML(r: Rules, g: GameKind, edit: boolean): string {
   if (!edit) return '';
   const same = !deviations(r, g).length;
   return (
-    `<button type="button" class="dlg-tool gsreset" data-act="gsreset" data-g="${g}" ` +
+    `<button type="button" class="dlg-tool gsreset" data-act="gsreset" data-g="${esc(g)}" ` +
     `aria-label="Auf Standard zurücksetzen" title="Auf Standard zurücksetzen"${same ? ' disabled' : ''}>${ICON_RESET}</button>`
   );
 }
@@ -128,7 +128,7 @@ export function openGameSettings(v: View, g: GameKind): void {
   const box = $opt('#modal');
   if (!box) return;
   box.innerHTML = sheetHTML({
-    kind: `gset g-${game}${edit ? '' : ' ro'}`,
+    kind: `gset g-${esc(game)}${edit ? '' : ' ro'}`,
     title: GAME_NAME[game],
     badge: `<span class="gset-mark" aria-hidden="true">${MARK[game]}</span>`,
     tools: resetHTML(v.rules, game, edit),

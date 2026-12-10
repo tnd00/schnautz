@@ -54,7 +54,7 @@ export function paSheet(v: View): Sheet | null {
   const P = v.pa;
   if (v.phase !== 'over' || !P) return null;
   const ids = v.players.map((p) => p.id).filter((id) => P.P[id]);
-  const tot = (id: string): number => paTotal(P.P[id], num(P.x[id]));
+  const tot = (id: string): number => num(paTotal(P.P[id], num(P.x[id])));
   const win = v.winner && ids.includes(v.winner) ? v.winner : null;
   const stiche = paStiche(v);
   const lostStich = new Set(Object.keys(stiche[0]?.d ?? {}).filter((id) => id !== win));
@@ -62,7 +62,7 @@ export function paSheet(v: View): Sheet | null {
     num(v.players.find((p) => p.id === id)?.place) || 1 + ids.filter((x) => tot(x) > tot(id)).length;
   const order = [...ids].sort((a, b) => place(a) - place(b) || tot(b) - tot(a));
   const rows = order.map((id): SheetRow => {
-    const up = paUpper(P.P[id]);
+    const up = num(paUpper(P.P[id]));
     const bonus = up >= PA_BONUS_AT;
     const x = num(P.x[id]);
     const lost = lostStich.has(id);

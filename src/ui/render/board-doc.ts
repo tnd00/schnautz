@@ -53,8 +53,8 @@ function caboCalls(s: PlayerStats): string {
 }
 
 function columns(g: GameKind, tips: boolean): Col[] {
-  const wins: Col = { key: 'wins', h: 'Siege', full: 'Gewonnene Partien', val: (r) => String(r.s.wins) };
-  const games: Col = { key: 'games', h: 'Partien', full: 'Gespielte Partien', val: (r) => String(r.s.games) };
+  const wins: Col = { key: 'wins', h: 'Siege', full: 'Gewonnene Partien', val: (r) => String(num(r.s.wins)) };
+  const games: Col = { key: 'games', h: 'Partien', full: 'Gespielte Partien', val: (r) => String(num(r.s.games)) };
   if (!placesGame(g))
     return [
       wins,
@@ -73,7 +73,12 @@ function columns(g: GameKind, tips: boolean): Col[] {
   const second: Col =
     g === 'cabo'
       ? { key: 'cabo', h: 'Spick', full: 'Spick-Rufe, die aufgingen, von allen Rufen', val: (r) => caboCalls(r.s) }
-      : { key: 'loser', h: LOSER_NAME[g], full: `So oft ${LOSER_NAME[g]}`, val: (r) => String(loserCount(g, r.p)) };
+      : {
+          key: 'loser',
+          h: LOSER_NAME[g],
+          full: `So oft ${LOSER_NAME[g]}`,
+          val: (r) => String(num(loserCount(g, r.p))),
+        };
   return [
     wins,
     second,

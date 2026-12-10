@@ -21,7 +21,7 @@ import { ffwdInLog } from '../../net/pace';
 import { App } from '../app';
 import { cardHTML, livesHTML } from '../cards';
 import { ZER, zerPointe } from '../ceremony';
-import { $opt, esc, listJoin } from '../dom';
+import { $opt, esc, listJoin, num } from '../dom';
 import { emit } from '../feedback';
 import { nameOf, schnautzResult } from '../helpers';
 import { cueOf, type LevelCtx } from '../levels';
@@ -92,7 +92,7 @@ function livesAt(v: View, p: Player, t: number): string | null {
   if (t < fly) return o.out ? SZ_TABLE.lives(o) : livesHTML(o, v.rules);
   if (c.to === 'out' || o.lives <= p.lives) return null;
   const max = Math.min(8, Math.max(v.rules.lives, o.lives));
-  let h = `<span class="lives" title="${p.lives} Leben">`;
+  let h = `<span class="lives" title="${num(p.lives)} Leben">`;
   for (let i = 0; i < max; i++)
     h += `<span class="coaster${i < p.lives ? '' : i < o.lives ? ' lost justlost szfly' : ' lost'}"></span>`;
   return `${h}</span>`;

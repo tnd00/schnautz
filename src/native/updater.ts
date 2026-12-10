@@ -5,7 +5,7 @@
  */
 import { CapacitorUpdater } from '@capgo/capacitor-updater';
 import { isNewerBuild } from '../ui/native';
-import { appBundleUrl } from './bundle';
+import { appBundleUrl, bundleSigned } from './bundle';
 
 /**
  * Der Stand läuft: sonst kehrt Capgo nach kurzer Frist zum vorigen zurück. W35: Nur wenn die Brücke zur App passt,
@@ -27,13 +27,19 @@ export async function nativeVersion(): Promise<string> {
   }
 }
 
-/** Lädt den Stand von `base` herunter, wenn er neuer ist als `current`. Gibt Capgos Kennung zurück oder null. */
+/**
+ * Lädt den Stand von `base` herunter, wenn er neuer ist als `current` und signiert (W53). Gibt Capgos Kennung zurück
+ * oder null. `sig` bindet den Build an Capgos signierte Prüfsumme, so passt die Version im Bündel zur erwarteten,
+ * bevor switchTo umschaltet. Capgo prüft dann Signatur und Inhalt des Zips selbst.
+ */
 export async function fetchAppUpdate(base: string, current: string): Promise<string | null> {
   try {
     const r = await fetch(`${base}version.json?t=${Date.now()}`, { cache: 'no-store' });
     const b = r.ok ? appBundleUrl(await r.json(), base) : null;
-    if (!b || !isNewerBuild(b.build, current)) return null;
-    return (await CapacitorUpdater.download({ url: b.url, version: b.build, checksum: b.sum })).id;
+    if (!b || !isNewerBuild(b.build, current) || !(await bundleSigned(b))) return null;
+    const { sessionKey, checksum } = b;
+    const got = await CapacitorUpdater.download({ url: b.url, version: b.build, sessionKey, checksum });
+    return got.version === b.build ? got.id : null;
   } catch {
     return null;
   }

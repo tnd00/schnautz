@@ -16,7 +16,7 @@ import type { Reject } from '../../game/reject';
 import { PA_FIELD_NAME } from '../../content/texts/common';
 import { TABLE } from '../../content/texts/table';
 import { App } from '../app';
-import { esc } from '../dom';
+import { esc, num } from '../dom';
 import { nameOf, pById, turnId } from '../helpers';
 import { reignHTML } from '../render/marks';
 import { whyText } from '../table/hand';
@@ -65,7 +65,7 @@ export const PA = {
 /** Sagt ein Tipp auf ein Feld gerade an (Ansage-Modus offen und noch nichts angesagt)? */
 const callMode = (v: View): boolean => PA.call && PA.open && paCalling(v, App.me);
 
-export const ptsText = (n: number): string => `${n} ${n === 1 ? 'Punkt' : 'Punkte'}`;
+export const ptsText = (n: number): string => `${num(n)} ${n === 1 ? 'Punkt' : 'Punkte'}`;
 
 /** Augen als Raster 3x3, Felder 1 bis 9 */
 const PIPS: Record<number, number[]> = {
@@ -111,7 +111,7 @@ export function rollSeed(v: View): number {
  */
 function dieHTML(v: View, i: number, inBank: boolean, seed = 0, ring = inBank): string {
   const P = v.pa;
-  const n = P?.dice[i] ?? 0;
+  const n = num(P?.dice[i]);
   const held = inBank && ring;
   const name = n ? `Würfel ${n}${held ? ', gehalten' : ''}` : 'Würfel, noch nicht geworfen';
   const cls = `pdie${held ? ' held' : ''}${n ? '' : ' blank'}${!inBank && PA.air.has(i) ? ' air' : ''}`;
@@ -282,7 +282,8 @@ function paCenter(v: View): CenterModel | null {
       : `<div class="pbank" data-drop="hold" role="group" aria-label="Gehalten"><span class="plbl">gehalten</span>` +
         `<div class="prow">${bank.join('')}${slots}</div></div>`;
   return {
-    cap,
+    // W55: cap ist Markup (pile.ts), hier nur Text mit Namen
+    cap: esc(cap),
     label: say,
     stacks: [
       {
@@ -400,7 +401,7 @@ const LOCK =
   '<path d="M3.5 6V4.2a2.5 2.5 0 0 1 5 0V6" fill="none"/></svg>';
 
 /** Eingetragene Zahl in Handschrift, eine Null mit Stiftstrich über das Feld. Schreibt sich gerade hinein: `ink`. */
-export const handHTML = (n: number): string => `<span class="phand">${n}</span>`;
+export const handHTML = (n: number): string => `<span class="phand">${num(n)}</span>`;
 
 /**
  * Ein Feld im offenen Block als Kachel mit Höchstwert („20/30“). Wählbar (`can`) ist sie in der Spielfarbe gefüllt
@@ -420,7 +421,7 @@ function tileHTML(v: View, f: PaField, live: boolean, call: boolean): string {
   const st = set !== undefined ? 'set' : pts == null || calm(why) ? 'free' : why ? 'lock' : 'can';
   const called = live && !call && P?.c === f;
   // Weitere Pasche stehen klein am Feld Pasch, dort gehören sie hin
-  const x = f === 'pasch' ? (P?.x[App.me] ?? 0) : 0;
+  const x = f === 'pasch' ? num(P?.x[App.me]) : 0;
   const ink = set !== undefined ? inkOf(App.me, f) : { cls: '', style: '' };
   const cls = ['pf', st, st === 'can' && pts === 0 && 'zero', called && 'called', set === 0 && 'struck']
     .filter(Boolean)
@@ -456,7 +457,7 @@ const headDice = (v: View): string =>
 
 /** Bonus oben: „39/63 · –/35“, die Summe steht schon in der Pille am Namen */
 const bonusHTML = (up: number, got: boolean): string =>
-  `<div class="psum"><span>Bonus <small>${up}/${PA_BONUS_AT}</small></span>` +
+  `<div class="psum"><span>Bonus <small>${num(up)}/${PA_BONUS_AT}</small></span>` +
   `<b>${got ? handHTML(PA_BONUS) : '–'}<small>/${PA_BONUS}</small></b></div>`;
 
 /**
@@ -511,7 +512,7 @@ function picksHTML(v: View): string {
     );
   // Wie viele Felder frei sind, steht schon im Knopf „Block“, hier nur der Weg zum Bonus
   const { up, got } = paBonusState(v, App.me);
-  const note = got ? `Bonus geschafft, ${PA_BONUS} obendrauf` : `Oben ${up} von ${PA_BONUS_AT} für den Bonus`;
+  const note = got ? `Bonus geschafft, ${PA_BONUS} obendrauf` : `Oben ${num(up)} von ${PA_BONUS_AT} für den Bonus`;
   return `<div class="ppicks note"><span>${note}</span></div>`;
 }
 

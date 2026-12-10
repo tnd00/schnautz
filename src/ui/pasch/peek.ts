@@ -14,7 +14,7 @@ import type { View } from '../../game/types';
 import { PA_FIELD_NAME } from '../../content/texts/common';
 import { say } from '../a11y/say';
 import { App } from '../app';
-import { esc, reduceMotion } from '../dom';
+import { esc, num, reduceMotion } from '../dom';
 import { nameOf, turnId } from '../helpers';
 import { render } from '../render/index';
 import { TOSS } from '../toss';
@@ -33,7 +33,7 @@ export function peekHTML(v: View): string | null {
   const name = nameOf(v, pid);
   const fs = paFields(v);
   // Dieselbe Ordnung wie mein Block, je Feld der Höchstwert zum Vergleichen, aber keine möglichen Punkte
-  const xp = v.pa.x[pid] ?? 0;
+  const xp = num(v.pa.x[pid]);
   // Mit Ansage: Das angesagte Feld der Person am Zug ist markiert
   const called = turnId(v) === pid ? v.pa.c : undefined;
   const row = (f: (typeof fs)[number]): string => {
@@ -43,7 +43,7 @@ export function peekHTML(v: View): string | null {
     const val =
       x === undefined
         ? '<span aria-hidden="true">&ndash;</span><span class="sr">frei, bis </span>'
-        : `<span class="phand">${x}</span>`;
+        : `<span class="phand">${num(x)}</span>`;
     // Weitere Pasche klein am Feld Pasch, wie im eigenen Block
     const more = f === 'pasch' && xp ? ` <small><span class="sr">weitere Pasche </span>+${xp}</small>` : '';
     const mark = f === called ? '<i class="pcallmk" aria-hidden="true">📣</i><span class="sr">angesagt: </span>' : '';
@@ -54,9 +54,9 @@ export function peekHTML(v: View): string | null {
   };
   const { up, got } = paBonusState(v, pid);
   const bonus =
-    `<div class="pkrow bonus"><span>Bonus <small>${up}/${PA_BONUS_AT}</small></span>` +
+    `<div class="pkrow bonus"><span>Bonus <small>${num(up)}/${PA_BONUS_AT}</small></span>` +
     `<b>${got ? `<span class="phand">${PA_BONUS}</span>` : '–'}<small>/${PA_BONUS}</small></b></div>`;
-  const total = paPoints(v, pid);
+  const total = num(paPoints(v, pid));
   return (
     `<section id="papeek" class="papeek" aria-label="${esc(`Block von ${name}, nur zum Ansehen`)}">` +
     `<header class="pkhead"><span class="pkav" aria-hidden="true">${esc(name.charAt(0).toUpperCase())}</span>` +

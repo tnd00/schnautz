@@ -202,7 +202,9 @@ function dkCenter(v: View): CenterModel | null {
       const cls = ['dkpair', p.d ? 'beaten' : 'open', targets.includes(i) && 'target', App.ds.pair === i && 'chosen']
         .filter(Boolean)
         .join(' ');
-      const attrs = pick ? ` data-act="dkt" role="button" tabindex="0" data-fk="pair:${p.a}" data-drop="pair"` : '';
+      const attrs = pick
+        ? ` data-act="dkt" role="button" tabindex="0" data-fk="pair:${esc(p.a)}" data-drop="pair"`
+        : '';
       return (
         `<div class="${cls}" data-i="${i}"${attrs}>` +
         cardHTML(p.a, { key: '', cls: 'dka' }) +

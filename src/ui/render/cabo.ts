@@ -295,14 +295,14 @@ function slotHTML(v: View, owner: string, s: CbSlotView, o: SlotOpts = {}): stri
   const open = s.up && (v.phase === 'play' || v.phase === 'peek');
   const name = `${o.name ?? ''}${c ? `: ${cardName(c)}${TABLE.points(cbValAt(v, c))}` : CB_TABLE.hidden}${open ? CB_TABLE.openSay : ''}`;
   const attrs = o.act
-    ? ` data-act="${o.act}" data-fk="cb:${esc(owner)}:${s.id}" role="button" tabindex="0"` +
+    ? ` data-act="${o.act}" data-fk="cb:${esc(owner)}:${num(s.id)}" role="button" tabindex="0"` +
       ` aria-pressed="${!!o.sel}" aria-label="${esc(name)}"` +
       (why ? ` aria-disabled="true" aria-description="${esc(why)}"` : '')
     : '';
   // Jeder Platz ist Ziel fürs Ziehen, eigene sind dazu Quelle, wenn gerade etwas mit ihnen geht
   const dd = ` data-o="${esc(owner)}" data-drop="slot"${o.drag ? ' data-drag="slot"' : ''}`;
   return (
-    `<div class="${cls}" data-sid="${s.id}"${dd}${attrs}${style}>` +
+    `<div class="${cls}" data-sid="${num(s.id)}"${dd}${attrs}${style}>` +
     card(c, App.anim.deal ? 'deal' : '', false, {}, v) +
     (c ? valBadge(v, c) : '') +
     (seen ? '<span class="cbeye" aria-hidden="true">👁️</span>' : '') +

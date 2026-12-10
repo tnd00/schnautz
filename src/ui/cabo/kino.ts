@@ -315,7 +315,8 @@ function slide(pid: string, was: Map<string, DOMRect>, skip?: number): void {
   const box = pid === App.me ? $opt('#me .cbrow') : $opt(`.opp[data-pid="${CSS.escape(pid)}"] .cbrow`);
   App.view?.cb?.P[pid]?.forEach((s) => {
     const from = was.get(`${pid}:${s.id}`);
-    const el = s.id === skip ? null : box?.querySelector<HTMLElement>(`.cbslot[data-sid="${s.id}"]`);
+    const el =
+      s.id === skip ? null : box?.querySelector<HTMLElement>(`.cbslot[data-sid="${CSS.escape(String(s.id))}"]`);
     if (!from || !el) return;
     const to = el.getBoundingClientRect();
     const dx = from.left - to.left;

@@ -9,10 +9,12 @@
 export const ICE_URL = 'https://schnautz.tahnadoetsch.workers.dev/';
 
 const KEY = 'schnautz:ice';
-/** Zugangsdaten gelten 24 h, gemerkt wird kürzer, damit nie abgelaufene benutzt werden */
-const KEEP_MS = 20 * 3600 * 1000;
+/** Zugangsdaten gelten 6 h (Worker, Entscheidung des Users 10.12.), gemerkt werden 2 h, damit eine Verbindung nie mit abgelaufenen startet */
+const KEEP_MS = 2 * 3_600_000;
 
-let cached: RTCIceServer[] | null = null;
+let cached: { s: RTCIceServer[]; until: number } | null = null;
+let busy = false;
+let timer: ReturnType<typeof setTimeout> | undefined;
 
 const isUrl = (u: unknown): u is string => typeof u === 'string' && /^(stun|turns?):/.test(u) && u.length < 300;
 
@@ -35,40 +37,52 @@ export function asIce(x: unknown): RTCIceServer[] | null {
   return out.length ? out : null;
 }
 
-function fromStore(now: number): RTCIceServer[] | null {
+function fromStore(now: number): { s: RTCIceServer[]; until: number } | null {
   try {
     const o = JSON.parse(localStorage.getItem(KEY) || 'null') as { s?: unknown; until?: unknown } | null;
-    if (o && typeof o.until === 'number' && o.until > now) return asIce(o.s);
+    // Weiter als KEEP_MS voraus stammt der Eintrag von der alten Merkdauer (20 h) und gilt nicht mehr
+    const ok = o && typeof o.until === 'number' && o.until > now && o.until <= now + KEEP_MS;
+    const s = ok ? asIce(o.s) : null;
+    if (s) return { s, until: o!.until as number };
   } catch {
     // ohne Speicher oder kaputter Eintrag: neu holen
   }
   return null;
 }
 
-/** Gemerkte Zugangsdaten oder null */
+/** Gemerkte, noch gültige Zugangsdaten oder null. Abgelaufene holt sie im Hintergrund neu (lange offene Seiten). */
 export function iceServers(now = Date.now()): RTCIceServer[] | null {
-  return cached ?? (cached = fromStore(now));
+  if (!cached || cached.until <= now) cached = fromStore(now);
+  if (!cached) loadIce();
+  return cached?.s ?? null;
 }
 
 /** Holt neue Zugangsdaten im Hintergrund, wenn keine gültigen da sind. Wirft nie. */
 export function loadIce(url = ICE_URL): void {
-  if (!url || iceServers()) return;
+  if (!url || busy || (cached && cached.until > Date.now()) || (cached = fromStore(Date.now()))) return;
+  busy = true;
   fetch(url, { cache: 'no-store' })
     .then((r) => (r.ok ? r.json() : null))
     .then((j: unknown) => {
       const s = asIce(Array.isArray(j) ? j : (j as { iceServers?: unknown } | null)?.iceServers);
       if (!s) return;
-      cached = s;
+      cached = { s, until: Date.now() + KEEP_MS };
       try {
-        localStorage.setItem(KEY, JSON.stringify({ s, until: Date.now() + KEEP_MS }));
+        localStorage.setItem(KEY, JSON.stringify(cached));
       } catch {
         // nur gemerkt, solange die Seite offen ist
       }
+      // Frisch halten, damit ein Neuaufbau der Verbindung nach einer Stunde noch TURN hat
+      clearTimeout(timer);
+      timer = setTimeout(() => loadIce(url), KEEP_MS + 1000);
     })
-    .catch(() => {});
+    .catch(() => {})
+    .finally(() => (busy = false));
 }
 
 /** Nur für Tests */
 export function resetIce(): void {
   cached = null;
+  busy = false;
+  clearTimeout(timer);
 }

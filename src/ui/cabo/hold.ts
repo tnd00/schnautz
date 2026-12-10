@@ -104,7 +104,7 @@ function steal(owner: string, id: number, top: Card | undefined): void {
   const a: Action = { type: 'cbsnap', id, to: owner, top };
   const no = cbWhyNot(v, App.me, a);
   if (no && no.e !== 'cb.pickGive') {
-    noteTap(a.type, [`#opps .opp[data-pid="${CSS.escape(owner)}"] .cbslot[data-sid="${id}"]`]);
+    noteTap(a.type, [`#opps .opp[data-pid="${CSS.escape(owner)}"] .cbslot[data-sid="${CSS.escape(String(id))}"]`]);
     showReject(no, a.type);
   } else cbStealPick(owner, id, top, true);
 }

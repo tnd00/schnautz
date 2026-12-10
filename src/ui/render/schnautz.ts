@@ -405,7 +405,7 @@ function lifeCore(c: LifeChange, mine: boolean): { hat: string; core: string; sh
   const out = (t: string, cls = '') => (t ? `<span class="conseq${cls}">${t}</span>` : '');
   if (c.to === 'out') return { hat: '🫧', core: out(SZ_SHEET.outNow(mine)), short: out(SZ_SHEET.outShort) };
   if (c.to === 'swim') return { hat: '🛟', core: out(SZ_SHEET.swim(mine), ' swim'), short: '' };
-  return { hat: '💔', core: out(SZ_SHEET.life(c.n)), short: out(SZ_SHEET.lifeShort(c.n)) };
+  return { hat: '💔', core: out(SZ_SHEET.life(num(c.n))), short: out(SZ_SHEET.lifeShort(num(c.n))) };
 }
 
 /** Leben kurz: ein Punkt und die Zahl, wer schwimmt, nur das Zeichen */
@@ -449,7 +449,7 @@ function sheetLead(v: View, r: SchnautzResult): string {
 /** Bilanz der Partie in der rechten Spalte: verlorene Leben, 31 und Feuer (Kino P28) */
 const tally = (p: Player): string =>
   `<span class="sztl" title="${SZ_SHEET.tallySay(num(p.szLost), num(p.sz31), num(p.szFire))}">` +
-  [`💔${num(p.szLost)}`, p.sz31 && `⭐${p.sz31}`, p.szFire && `🔥${p.szFire}`].filter(Boolean).join(' ') +
+  [`💔${num(p.szLost)}`, p.sz31 && `⭐${num(p.sz31)}`, p.szFire && `🔥${num(p.szFire)}`].filter(Boolean).join(' ') +
   '</span>';
 
 function sheetTaunt(v: View, r: SchnautzResult): Sheet['taunt'] {

@@ -43,6 +43,21 @@ describe('TURN-Zugang', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
+  it('verwirft gemerkte Einträge aus der alten 20-Stunden-Merkdauer (W50)', () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Promise.reject(new Error('offline'))),
+    );
+    const now = Date.now();
+    const s = [{ urls: ['turn:t:3478'], username: 'u', credential: 'c' }];
+    let item = JSON.stringify({ s, until: now + 20 * 3600_000 });
+    vi.stubGlobal('localStorage', { getItem: () => item, setItem: () => {} });
+    expect(iceServers(now)).toBeNull();
+    resetIce();
+    item = JSON.stringify({ s, until: now + 30 * 60_000 });
+    expect(iceServers(now)).toEqual(s);
+  });
+
   it('ein Fehler beim Holen lässt alles wie vorher', async () => {
     vi.stubGlobal(
       'fetch',

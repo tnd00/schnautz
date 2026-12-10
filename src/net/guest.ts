@@ -30,6 +30,7 @@ import {
 import { ctxOfView, rejectText } from '../content/texts';
 import { rj, type RejectCode } from '../game/reject';
 import { sanitizeRules } from '../game/state';
+import { sanitizeView } from './sanitize-view';
 import { cosmFix } from '../game/cosmetics';
 import { keepSignal, safeClose, safeDestroy } from './signal';
 import { dlog } from '../ui/devlog';
@@ -670,7 +671,8 @@ export function guestMsg(raw: unknown): void {
     case 'state': {
       G.lastPong = Date.now();
       setNet('online');
-      if (!isView(m.s)) {
+      // W55: Zahlen, Karten, Kennungen und Spiel landen als HTML am Tisch, eine unpassende Ansicht gilt nicht
+      if (!isView(m.s) || !sanitizeView(m.s)) {
         dlog('err', 'Ansicht vom Gastgeber war ungültig und wurde verworfen');
         return;
       }
