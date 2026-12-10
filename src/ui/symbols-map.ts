@@ -1,6 +1,7 @@
 /*
  * Nachgeladenes Stück zu ./symbols.ts: welches Emoji welches Bild wird (Quellen in src/assets/symbole/QUELLEN.md).
- * Die Bilder (144 px, je 3 bis 6 kB) bleiben eigene Dateien, ./symbols.ts lädt sie nach der Zuordnung im Leerlauf vor.
+ * Bilder 144 px mit je 3 bis 6 kB: Vite bettet die unter 4 kB hier ein, die größeren bleiben eigene Dateien, die
+ * ./symbols.ts nach der Zuordnung im Leerlauf vorlädt.
  * Schlüssel ohne den Variantenwähler FE0F.
  */
 const URLS = import.meta.glob<string>('../assets/symbole/*.webp', { eager: true, query: '?url', import: 'default' });

@@ -119,6 +119,13 @@ img.sym {
   margin-block: -0.1em;
   vertical-align: middle;
 }
+/* Allein über der Meldung als Block mit 1 em, so bleibt .ann-ic so hoch wie mit Emoji (Messung: inline 54 statt 40 px) */
+.ann-ic img.sym {
+  display: block;
+  width: 1em;
+  height: 1em;
+  margin: 0 auto;
+}
 .ann-t {
   font-family: var(--display);
   font-style: var(--tb-display-style);
