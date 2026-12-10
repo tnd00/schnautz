@@ -6,6 +6,7 @@
  */
 import { afterEach, describe, expect, it } from 'vitest';
 import { act } from '../../src/game/actions';
+import { cosmFix } from '../../src/game/cosmetics';
 import { addPlayer, migrate, newState } from '../../src/game/state';
 import type { GameKind, State, View } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
@@ -263,5 +264,111 @@ describe('sanitizeView (W55)', () => {
         }
       }
     }
+  });
+});
+
+/*
+ * Felder seit 2.19, die der Vergiftungstest oben nicht erreicht, weil table() sie nicht setzt: Konto (acc, W37),
+ * Gerätekennung (dh, W34), Stimmen (votes), Abend (eve, W33), Uhr und Countdown (clock, next), Abbruch-Wertung (abort
+ * mit rk und m, W37 Fall 12) und Kosmetik (cosm, W38, cosmFix im Gast nach sanitizeView).
+ */
+describe('sanitizeView: Felder seit 2.19 mit bösen Werten', () => {
+  const ACC = '3f2b8c1e-6a4d-4e2b-9c1a-7d5e8f0a1b2c';
+  const DH = '0123456789abcdef';
+  /** Ansicht von Lena mitten in einer Shithead-Partie, dazu alle neuen Felder mit echten Werten */
+  const fresh = (): View => {
+    const v = structuredClone(viewFor(table('shithead'), 'a'));
+    v.players.forEach((p) => Object.assign(p, { acc: ACC, dh: DH }));
+    Object.assign(v, {
+      votes: { a: 'durak' },
+      eve: [1765289000000, 2, 3],
+      clock: { ids: ['a'], left: 12, total: 20 },
+      next: 7,
+    });
+    v.log.push({
+      n: 999,
+      k: 'abort',
+      game: 'shithead',
+      m: 3,
+      rk: [
+        ['a', 1, 0, ACC],
+        ['h', 2, 1],
+      ],
+    } as never);
+    return v;
+  };
+
+  it('lässt echte Werte stehen', () => {
+    const v = fresh();
+    const before = structuredClone(v);
+    expect(sanitizeView(v)).toBe(true);
+    expect(v).toEqual(before);
+  });
+
+  it('streicht falsches Konto und falsche Gerätekennung, statt die Ansicht zu verwerfen', () => {
+    const v = fresh();
+    Object.assign(v.players[0], { acc: BAD, dh: BAD });
+    Object.assign(v.players[1], { acc: ACC.toUpperCase(), dh: 42 });
+    expect(sanitizeView(v)).toBe(true);
+    for (const p of v.players.slice(0, 2)) expect(p).not.toHaveProperty('acc');
+    for (const p of v.players.slice(0, 2)) expect(p).not.toHaveProperty('dh');
+  });
+
+  it('verwirft Stimmen mit fremdem Spiel oder falscher Kennung', () => {
+    const v = fresh();
+    v.votes = { a: BAD as never };
+    expect(sanitizeView(v)).toBe(false);
+    const w = fresh();
+    w.votes = { [BAD]: 'durak' };
+    expect(sanitizeView(w)).toBe(false);
+  });
+
+  it('macht Abend, Uhr und Countdown zu Zahlen und verwirft falsche Kennungen der Uhr', () => {
+    const v = fresh();
+    Object.assign(v, { eve: [BAD, BAD, BAD, BAD], clock: { ids: ['a'], left: BAD, total: BAD }, next: BAD });
+    expect(sanitizeView(v)).toBe(true);
+    expect(v.eve).toHaveLength(3);
+    for (const x of [...v.eve!, v.clock!.left, v.clock!.total, v.next]) expect(typeof x).toBe('number');
+    const w = fresh();
+    w.clock = { ids: [BAD], left: 1, total: 1 };
+    expect(sanitizeView(w)).toBe(false);
+    const e = fresh();
+    (e as { eve: unknown }).eve = BAD;
+    expect(sanitizeView(e)).toBe(false);
+  });
+
+  it('Abbruch-Wertung: Zahlen werden Zahlen, fremdes Konto fällt weg, falsche Kennung verwirft', () => {
+    const v = fresh();
+    const last = () => v.log[v.log.length - 1] as unknown as { m: unknown; rk: unknown[][] };
+    Object.assign(last(), {
+      m: BAD,
+      rk: [
+        ['a', BAD, BAD, BAD],
+        ['h', 2, 1, ACC],
+      ],
+    });
+    expect(sanitizeView(v)).toBe(true);
+    expect(last().m).toEqual(expect.any(Number));
+    expect(last().rk[0]).toHaveLength(3);
+    expect(last().rk[0].every((x, i) => (i ? typeof x === 'number' : x === 'a'))).toBe(true);
+    expect(last().rk[1]).toEqual(['h', 2, 1, ACC]);
+    const w = fresh();
+    (w.log[w.log.length - 1] as unknown as { rk: unknown }).rk = [[BAD, 1]];
+    expect(sanitizeView(w)).toBe(false);
+    const x = fresh();
+    (x.log[x.log.length - 1] as unknown as { rk: unknown }).rk = BAD;
+    expect(sanitizeView(x)).toBe(false);
+  });
+
+  it('Kosmetik: cosmFix lässt nach sanitizeView nur Bekanntes stehen', () => {
+    const v = fresh();
+    v.players[0].cosm = { design: BAD, karten: 'holo', wuerfel: 'eis', wurf: `0${BAD}`, vis: true } as never;
+    v.players[1].cosm = BAD as never;
+    expect(sanitizeView(v)).toBe(true);
+    v.players.forEach(cosmFix);
+    expect(JSON.stringify(v.players[0].cosm)).not.toMatch(/[<>]/);
+    expect(v.players[0].cosm).toMatchObject({ karten: 'holo', wuerfel: 'eis' });
+    expect(v.players[0].cosm).not.toHaveProperty('design');
+    expect(v.players[1]).not.toHaveProperty('cosm');
   });
 });
