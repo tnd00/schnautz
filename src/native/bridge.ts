@@ -13,6 +13,7 @@
  * 2.19 (Paket 2): Gerätekennung `dev` an Chat und Emotes, Chat melden (W34), Blockierte mit Namen (W18), Brückenversion
  * (W35), Meldungen am Tisch als cue (W10), Rahmen offen (W11), Ergebnis der Partie (W36).
  * 2.20 (Paket 3): Konto-Kennung (account, W37), Einsatz beim Aufmachen (host mit stake, W37), Ausrüstung (cosmetics, W38).
+ * 2.23 (W58): Avatar in cosmetics.equip.avatar, zurück an die App in lobby.seats[] und party.seats[] als `avatar`.
  * Konto und Ausrüstung merkt die Brücke und schickt sie an jedem Tisch einmal an den eigenen Platz.
  */
 import { APP_VERSION } from '../content/version';
@@ -154,6 +155,8 @@ export interface BridgeLobby {
     online: boolean;
     ready: boolean;
     dh: string;
+    /** W58: Avatar als Kennung (`avatar.🦊`), fehlt ohne Avatar oder wenn der Platz seine Kosmetik nicht zeigt */
+    avatar?: string;
   }[];
   /** seatLimit: so viele Plätze hat der Tisch gerade */
   limit: number;
@@ -301,6 +304,8 @@ const seatsOf = (v: View, me: string): BridgeLobby['seats'] =>
     online: p.online,
     ready: p.ready,
     dh: p.bot ? '' : (p.dh ?? ''),
+    // Fremde nur mit vis (das regelt viewFor), der eigene immer
+    ...(p.cosm?.avatar ? { avatar: `avatar.${p.cosm.avatar}` } : {}),
   }));
 
 const votesOf = (v: View): BridgeLobby['votes'] => {
@@ -545,7 +550,7 @@ export function asCommand(x: unknown): BridgeCommand | null {
       const q = o.equip as Record<string, unknown> | null;
       if (!q || typeof q !== 'object' || Array.isArray(q) || typeof o.visible !== 'boolean') return null;
       const equip: CosmIn = {};
-      for (const k of ['design', 'karten', 'wuerfel'] as const) if (typeof q[k] === 'string') equip[k] = q[k];
+      for (const k of ['design', 'karten', 'wuerfel', 'avatar'] as const) if (typeof q[k] === 'string') equip[k] = q[k];
       for (const k of ['wurf', 'emote', 'klang'] as const) {
         const l = q[k];
         if (Array.isArray(l)) equip[k] = l.filter((x): x is string => typeof x === 'string');

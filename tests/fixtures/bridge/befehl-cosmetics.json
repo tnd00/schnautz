@@ -6,7 +6,8 @@
     "wuerfel": "wuerfel.standard",
     "wurf": ["wurf.tomato", "wurf.konfetti"],
     "emote": ["emote.😂", "emote.🥳"],
-    "klang": ["klang.horn", "klang.tusch"]
+    "klang": ["klang.horn", "klang.tusch"],
+    "avatar": "avatar.🌶️"
   },
   "visible": true
 }
