@@ -61,6 +61,16 @@ const KD: Record<string, Prefs['theme']> = {
   abendstrand: 'dark',
   gold: 'dark',
 };
+/** Browserleiste am Tisch je Design: --sn-ground der dunklen, bei strand das Meer oben im Verlauf (kosmetik.css) */
+export const KD_BAR: Record<string, string> = {
+  neon: '#0d0a1f',
+  kreide: '#2b4a3e',
+  strand: '#1f8fb0',
+  weltall: '#0a0d24',
+  arcade: '#0f0b1c',
+  abendstrand: '#261d45',
+  gold: '#15110b',
+};
 const KR = ['streifen', 'punkte', 'wellen', 'raster', 'picknick', 'glitzer', 'rosegold', 'karo', 'folie', 'holo'];
 /** Name des Kosmetik-Designs zu einer Kennung (`design.neon` gibt `neon`), sonst null */
 export const kdOf = (id: unknown): string | null =>
@@ -164,7 +174,7 @@ function redraw(): void {
   const p = prefs();
   document
     .querySelector('meta[name="theme-color"]')
-    ?.setAttribute('content', themeColorOf(p.look, game, p.theme === 'dark'));
+    ?.setAttribute('content', themeColorOf(p.look, game, p.theme === 'dark', document.documentElement.dataset.kd));
   render();
   if (document.getElementById('opps')) relayoutOpps();
 }
@@ -296,8 +306,8 @@ export function sparkOf(l: Look, crown: boolean): string {
   return l === 'legacy' || crown ? PALETTES[l].gold[0] : '#ffffff';
 }
 
-/** Farbe der Browserleiste je Bildschirm: am Tisch Filz (Legacy) oder Nachtblau (Sticker dunkel), sonst Periwinkle */
-export function themeColorOf(l: Look, screen: string, dark = false): string {
+/** Farbe der Browserleiste je Bildschirm: am Tisch Filz (Legacy), Kosmetik-Design oder Nachtblau (Sticker dunkel), sonst Periwinkle */
+export function themeColorOf(l: Look, screen: string, dark = false, kd?: string): string {
   if (screen !== 'game') return '#6f6cf0';
-  return l === 'legacy' ? '#123326' : dark ? '#1b194e' : '#6f6cf0';
+  return l === 'legacy' ? '#123326' : ((kd && KD_BAR[kd]) ?? (dark ? '#1b194e' : '#6f6cf0'));
 }
