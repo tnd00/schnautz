@@ -219,5 +219,58 @@
         "r": "episch"
       }
     ]
+  },
+  "avatar": {
+    "standard": ["avatar.😎", "avatar.🤠", "avatar.🥳", "avatar.🤡", "avatar.👽", "avatar.🤖"],
+    "items": [
+      {
+        "id": "avatar.🦊",
+        "r": "gewoehnlich"
+      },
+      {
+        "id": "avatar.🐸",
+        "r": "gewoehnlich"
+      },
+      {
+        "id": "avatar.🐙",
+        "r": "gewoehnlich"
+      },
+      {
+        "id": "avatar.🐼",
+        "r": "gewoehnlich"
+      },
+      {
+        "id": "avatar.🐯",
+        "r": "gewoehnlich"
+      },
+      {
+        "id": "avatar.🍕",
+        "r": "gewoehnlich"
+      },
+      {
+        "id": "avatar.🦄",
+        "r": "selten"
+      },
+      {
+        "id": "avatar.🌶️",
+        "r": "selten"
+      },
+      {
+        "id": "avatar.🎲",
+        "r": "selten"
+      },
+      {
+        "id": "avatar.🃏",
+        "r": "selten"
+      },
+      {
+        "id": "avatar.👑",
+        "r": "episch"
+      },
+      {
+        "id": "avatar.💩",
+        "r": "episch"
+      }
+    ]
   }
 }

@@ -8,10 +8,10 @@ import CATALOG from '../content/cosmetics.json' with { type: 'json' };
 import { TOSS_ITEMS } from './constants';
 import type { Cosm, LogEntry, Player, TossItem } from './types';
 
-export const COSM_ARTS = ['design', 'karten', 'wuerfel', 'wurf', 'emote', 'klang'] as const;
+export const COSM_ARTS = ['design', 'karten', 'wuerfel', 'wurf', 'emote', 'klang', 'avatar'] as const;
 export type CosmArt = (typeof COSM_ARTS)[number];
 /** Arten mit einem Teil, die übrigen sind Listen für die eigenen Menüs */
-const ONE = ['design', 'karten', 'wuerfel'] as const;
+const ONE = ['design', 'karten', 'wuerfel', 'avatar'] as const;
 const LIST = ['wurf', 'emote', 'klang'] as const;
 export type CosmListArt = (typeof LIST)[number];
 
@@ -85,13 +85,20 @@ export function cosmFix(p: Player): void {
 
 /**
  * Was ein Platz in der Ansicht von `pid` trägt (an Ort und Stelle, nur auf der Kopie in viewFor): die eigene
- * Ausrüstung ganz, fremde nur am Tisch und mit `vis`, dann ohne die Listen der Menüs. In der Lobby zeichnet niemand
- * fremde Kosmetik, dort braucht der volle Abend den Platz.
+ * Ausrüstung ganz, fremde nur mit `vis`: am Tisch ohne die Listen der Menüs, in der Lobby nur den Avatar (dort braucht
+ * der volle Abend den Platz).
  */
 export function cosmView(p: Player, pid: string, lobby: boolean): void {
   if (!p.cosm || p.id === pid) return;
-  if (lobby || !p.cosm.vis) {
+  if (!p.cosm.vis) {
     delete p.cosm;
+    return;
+  }
+  // Lobby: nur der Avatar, denn der Kreis am Platz ist genau seine Stelle (Entscheidung web-main 10.12.2026)
+  if (lobby) {
+    const avatar = p.cosm.avatar;
+    if (avatar) p.cosm = { avatar };
+    else delete p.cosm;
     return;
   }
   for (const art of LIST) delete p.cosm[art];

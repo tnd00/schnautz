@@ -183,6 +183,8 @@ export interface Cosm {
   wurf?: string;
   emote?: string;
   klang?: string;
+  /** Avatar aus der App (Zeichen ohne Präfix), am Tisch vor dem Namen und im Lobby-Kreis */
+  avatar?: string;
   vis?: true;
 }
 
@@ -194,6 +196,7 @@ export interface CosmIn {
   wurf?: string[];
   emote?: string[];
   klang?: string[];
+  avatar?: string;
 }
 
 /**

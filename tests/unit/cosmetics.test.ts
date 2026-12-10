@@ -28,12 +28,13 @@ const FULL: Action = {
     wurf: cosmIds('wurf'),
     emote: cosmIds('emote'),
     klang: cosmIds('klang'),
+    avatar: 'avatar.🌶️',
   },
   vis: true,
 };
 
 describe('Katalog der Kosmetik (W38)', () => {
-  it('hat genau die sechs Arten und Kennungen der Form <art>.<name>, jede einmal', () => {
+  it('hat genau die sieben Arten und Kennungen der Form <art>.<name>, jede einmal', () => {
     expect(Object.keys(CATALOG).sort()).toEqual([...COSM_ARTS].sort());
     for (const art of COSM_ARTS) {
       const ids = cosmIds(art);
@@ -53,6 +54,7 @@ describe('Katalog der Kosmetik (W38)', () => {
       wurf: 12,
       emote: 16,
       klang: 12,
+      avatar: 18,
     };
     const SEEN = {
       wurf: 'tomato egg poo crown heart bunny gummihuhn konfetti wasserbombe torte schneeball pokal',
@@ -94,10 +96,12 @@ describe('Seltenheit (r wie im Katalog der App)', () => {
     // Kosmetik Stufe 3: Abendstrand (selten), Raster und Picknick (gewöhnlich), Roségold und Folie (selten)
     // Würfe (2.23, Wahl des Users): Herz, Gummihuhn, Konfetti, Wasserbombe gewöhnlich; Hase, Torte, Schneeball selten;
     // Kackhaufen und Pokal episch; die Krone legendär
+    // Avatare (W58, Katalog der App): 6 frei, 6 gewöhnlich, 4 selten, 2 episch (nur aus Packs)
     const extra: Partial<Record<CosmArt, number[]>> = {
       design: [3, 3, 1, 0],
       karten: [5, 4, 1, 0],
       wurf: [4, 3, 2, 1],
+      avatar: [6, 4, 2, 0],
     };
     for (const art of COSM_ARTS) {
       const rs = CATALOG[art].items.map((x) => x.r);
@@ -168,20 +172,21 @@ describe('Aktion cosm und Ansicht', () => {
     const st = table();
     act(st, 'g', FULL);
     act(st, 'h', { ...FULL, vis: false } as Action);
-    // In der Lobby nur die eigene
-    expect(viewFor(st, 'h').players[1].cosm).toBeUndefined();
+    // In der Lobby von Fremden nur der Avatar mit vis (W58), ohne vis nichts
+    expect(viewFor(st, 'h').players[1].cosm).toEqual({ avatar: '🌶️' });
+    expect(viewFor(st, 'g').players[0].cosm).toBeUndefined();
     expect(act(st, 'h', { type: 'start' }, rngF(1))).toBeNull();
     const own = viewFor(st, 'g').players;
     expect(own[1].cosm).toEqual(st.players[1].cosm);
     expect(own[0].cosm).toBeUndefined();
     const other = viewFor(st, 'h').players;
     expect(other[0].cosm?.klang).toBe('0123456789ab');
-    expect(other[1].cosm).toEqual({ design: 'gold', karten: 'vinyl-dark', wuerfel: 'marmor', vis: true });
+    expect(other[1].cosm).toEqual({ design: 'gold', karten: 'vinyl-dark', wuerfel: 'marmor', avatar: '🌶️', vis: true });
     // Der Zustand beim Gastgeber bleibt unberührt
     expect(st.players[1].cosm?.wurf).toBe('0123456789ab');
   });
 
-  it('8 Plätze mit voller Ausrüstung passen in die Ansicht, in der Lobby nur die eigene', () => {
+  it('8 Plätze mit voller Ausrüstung passen in die Ansicht, in der Lobby die eigene und fremde Avatare', () => {
     const rng = rngF(7);
     const st = newState('h', 'Hostmensch Langer');
     act(st, 'h', { type: 'game', game: 'cabo' }, rng);
@@ -190,12 +195,14 @@ describe('Aktion cosm und Ansicht', () => {
       expect(addPlayer(st, 'g-' + String(i).padStart(10, 'x'), `Spielerin Nr ${i} äöü`.slice(0, 16))).toBeNull();
     const lobby = bytes(viewFor(st, 'h'));
     st.players.forEach((p) => act(st, p.id, FULL));
-    expect(bytes(viewFor(st, 'h')) - lobby).toBeLessThan(160);
+    // Eigene Ausrüstung ganz (etwa 160), dazu sieben fremde Avatare zu je etwa 29 Byte (W58)
+    expect(bytes(viewFor(st, 'h')) - lobby).toBeLessThan(400);
+    expect(bytes({ t: 'state', s: fitView(viewFor(st, 'h')) })).toBeLessThanOrEqual(VIEW_MAX_BYTES + 20);
     act(st, 'h', { type: 'start' }, rng);
     const v = viewFor(st, 'h');
     const before = bytes({ ...v, log: [], players: v.players.map(({ cosm: _, ...p }) => p) });
-    // Eigene Listen einmal, sieben Fremde je drei kurze Teile
-    expect(bytes({ ...v, log: [] }) - before).toBeLessThan(750);
+    // Eigene Listen einmal, sieben Fremde je vier kurze Teile (mit Avatar, W58)
+    expect(bytes({ ...v, log: [] }) - before).toBeLessThan(900);
     expect(bytes({ ...v, log: [] })).toBeLessThan(6000);
     expect(bytes({ t: 'state', s: fitView(v) })).toBeLessThanOrEqual(VIEW_MAX_BYTES + 20);
   });

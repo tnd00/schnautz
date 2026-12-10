@@ -10,8 +10,9 @@
 import { LOG } from '../content/texts/log';
 import { PA_FIELDS, TOSS_ALL } from '../game/constants';
 import { isGame } from '../game/games';
+import { cosmFix } from '../game/cosmetics';
 import { isAcc, sanitizeRules } from '../game/state';
-import type { State, View } from '../game/types';
+import type { Player, State, View } from '../game/types';
 import { CARD_RE } from '../ui/cards';
 import { num } from '../ui/dom';
 import { NAME_BAD, NAME_MAX } from './ids';
@@ -124,6 +125,8 @@ function player(x: unknown): void {
   numsIn(p, PLAYER_NUMS);
   if (p.dh != null && !(typeof p.dh === 'string' && ID_RE.test(p.dh))) delete p.dh;
   if (p.acc != null && !(typeof p.acc === 'string' && /^[0-9a-f-]{36}$/.test(p.acc))) delete p.acc;
+  // Kosmetik nur in der kurzen Form aus dem Katalog (Avatar, Design, Listen), Fremdes fällt weg
+  if ('cosm' in p) cosmFix(p as unknown as Player);
   if (p.stats != null) {
     const out: O = {};
     for (const [g, s] of Object.entries(obj(p.stats))) {
