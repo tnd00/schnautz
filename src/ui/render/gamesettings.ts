@@ -244,7 +244,7 @@ export function deviations(r: Rules, g: GameKind): string[] {
   if (g === 'cabo' && target !== DEFAULT_RULES.cb.target)
     out.push(`<li class="rc on num">Bis ${num(target)} Punkte</li>`);
   if (s !== DEFAULT_RULES.turnSecs)
-    out.push(`<li class="rc on num">${ICON_CLOCK}${s ? `${s} s pro Zug` : 'Ohne Zeitlimit'}</li>`);
+    out.push(`<li class="rc on num">${ICON_CLOCK}${s ? `${num(s)} s pro Zug` : 'Ohne Zeitlimit'}</li>`);
   ruleDefs(r, g)
     .filter((d) => d.on !== d.def)
     .forEach((d) =>
@@ -263,7 +263,7 @@ export function deviationWords(r: Rules, g: GameKind): string[] {
   if (g === 'schnautz' && r.lives !== DEFAULT_RULES.lives) out.push(`${num(r.lives)} Leben`);
   const target = (r.cb ?? DEFAULT_RULES.cb).target;
   if (g === 'cabo' && target !== DEFAULT_RULES.cb.target) out.push(`bis ${num(target)} Punkte`);
-  if (r.turnSecs !== DEFAULT_RULES.turnSecs) out.push(r.turnSecs ? `${r.turnSecs} s pro Zug` : 'ohne Zeitlimit');
+  if (r.turnSecs !== DEFAULT_RULES.turnSecs) out.push(r.turnSecs ? `${num(r.turnSecs)} s pro Zug` : 'ohne Zeitlimit');
   ruleDefs(r, g)
     .filter((d) => d.on !== d.def)
     .forEach((d) => out.push(`${d.label} ${d.on ? 'an' : 'aus'}`));
@@ -299,7 +299,7 @@ export function deviationNotes(r: Rules, g: GameKind): DeviationNote[] {
     out.push(
       r.turnSecs
         ? {
-            title: `${r.turnSecs} s pro Zug`,
+            title: `${num(r.turnSecs)} s pro Zug`,
             text: 'Läuft die Zeit ab, zieht die KI einmal für dich.',
             rule: 'turnSecs',
           }

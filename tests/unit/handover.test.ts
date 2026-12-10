@@ -457,6 +457,17 @@ describe('Nachfolger räumt auf', () => {
     expect(hostResume).not.toHaveBeenCalled();
   });
 
+  it('bereinigt die Regeln einer Ansicht vom Gastgeber (W42, kein HTML aus turnSecs)', () => {
+    const st = table();
+    const v = viewFor(st, 'p-mia');
+    (v.rules as unknown as Record<string, unknown>).turnSecs = '<img src=x onerror=alert(1)>';
+    (v.rules as unknown as Record<string, unknown>).lives = '<b>9</b>';
+    Object.assign(App, { role: 'guest', me: 'p-mia', code: 'ABCDE' });
+    guestMsg({ t: 'state', s: v });
+    expect(typeof G.last?.rules.turnSecs).toBe('number');
+    expect(typeof G.last?.rules.lives).toBe('number');
+  });
+
   it('scheitert die Übergabe, verwirft die nächste Ansicht den Stand', async () => {
     const st = await miaGotIt();
     st.host = 'h';
