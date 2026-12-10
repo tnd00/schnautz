@@ -51,6 +51,8 @@ interface TossMark {
 
 export const TOSS = {
   marks: new Map<string, TossMark[]>(),
+  /** Zählt bei resetToss hoch: Flüge und Landungen von vorher verfallen (nichts läuft über der Lobby weiter) */
+  gen: 0,
   hintAt: 0,
   sfxAt: 0,
   flights: 0,
@@ -323,12 +325,13 @@ function fly(
     },
   ];
   let done = false;
+  const gen = TOSS.gen;
   const finish = (): void => {
     if (done) return;
     done = true;
     TOSS.flights = Math.max(0, TOSS.flights - 1);
     el.remove();
-    onLand();
+    if (gen === TOSS.gen) onLand();
   };
   const an = el.animate(frames, { duration: FLY_MS, easing: 'cubic-bezier(.3,.1,.5,1)', fill: 'forwards' });
   an.onfinish = finish;
@@ -349,8 +352,10 @@ function edgeLabel(p: { x: number; y: number }, e: TossEntry): void {
 
 function land(e: TossEntry): void {
   const now = Date.now();
+  const gen = TOSS.gen;
   void landing()
     .then((L) => {
+      if (gen !== TOSS.gen) return;
       const a = tossAnchor(e.to);
       // Was die Kachel verlässt (Spritzer, Funken, Hase …) fliegt frei, das Ziel wackelt, nicht in Fenstern
       if (a) {
@@ -673,6 +678,8 @@ export function closePick(): void {
 
 /** Neuer Tisch oder neu geladen: alles weg. */
 export function resetToss(): void {
+  TOSS.gen++;
+  LAND?.cancel();
   TOSS.marks.forEach((l) => l.forEach((m) => clearTimeout(m.t)));
   TOSS.marks.clear();
   if (TOSS.back) clearTimeout(TOSS.back);
@@ -685,6 +692,10 @@ export function resetToss(): void {
 
 /** In der Lobby gibt es keine Kacheln, alte Zeichen verschwinden. */
 export function clearTossMarks(): void {
+  // Landungen vom Tisch enden mit (auch was noch verzögert kommen sollte)
+  TOSS.gen++;
+  LAND?.cancel();
+  document.querySelectorAll('.landfx').forEach((x) => x.remove());
   if (!TOSS.marks.size) return;
   TOSS.marks.forEach((l) => l.forEach((m) => clearTimeout(m.t)));
   TOSS.marks.clear();

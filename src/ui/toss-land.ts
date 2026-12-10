@@ -146,6 +146,13 @@ export function wobble(el: Element | null): void {
   );
 }
 
+/** Zählt bei cancel hoch: verzögerte Teilchen (Funken, Herzchen) von vorher kommen nicht mehr */
+let gen = 0;
+/** Neuer Tisch oder zurück in die Lobby (resetToss): Was noch verzögert kommen sollte, bleibt weg */
+export function cancel(): void {
+  gen++;
+}
+
 /** Element in #fly an x, y (Mitte), nach den Keyframes weg (wahl-5.html bild, T und weg) */
 function put(
   fly: HTMLElement,
@@ -170,7 +177,8 @@ function put(
     // Falls die Seite im Hintergrund war und kein onfinish kommt
     setTimeout(() => el.remove(), dur + 1000);
   };
-  if (delay) setTimeout(run, delay);
+  const g = gen;
+  if (delay) setTimeout(() => g === gen && run(), delay);
   else run();
 }
 /** Bild (Wurfding, Klecks) oder Teilchen (Spritzer, Funke, Papier) */
