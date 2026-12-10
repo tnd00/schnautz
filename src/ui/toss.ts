@@ -19,7 +19,7 @@ import { cosmSay, say } from './a11y/say';
 import { emit, shakeEl } from './feedback';
 import { cueOf } from './levels';
 import { seatOrder } from './helpers';
-import { wantSample, type SampleName } from './samples';
+import { hasSample, wantSample, type SampleName } from './samples';
 import { sfx, sfxCalm, type SoundName } from './sound';
 
 export type TossEntry = Extract<LogEntry, { k: 'toss' }>;
@@ -180,6 +180,21 @@ const SFX_OF: Readonly<Record<TossItem, SoundName>> = {
   torte: 'wurf_torte',
   schneeball: 'wurf_schneeball',
   pokal: 'wurf_pokal',
+};
+/** Bis die eigene Aufnahme geladen ist (erster Wurf, weniger Bewegung ohne Flug), spielt der Klang von früher */
+const SFX_FALLBACK: Readonly<Partial<Record<TossItem, SoundName>>> = {
+  poo: 'plop',
+  crown: 'crown',
+  gummihuhn: 'smack',
+  konfetti: 'love',
+  wasserbombe: 'splat',
+  torte: 'splat',
+  schneeball: 'plop',
+  pokal: 'crown',
+};
+const sfxOf = (item: TossItem): SoundName => {
+  const s = SFX_OF[item];
+  return s.startsWith('wurf_') && !hasSample(s as SampleName) ? (SFX_FALLBACK[item] ?? s) : s;
 };
 const FLY_MS = 650;
 const MAX_MARKS = 3;
@@ -354,7 +369,7 @@ function land(e: TossEntry): void {
   const hitMe = e.to === App.me;
   if (now - TOSS.sfxAt >= 400) {
     TOSS.sfxAt = now;
-    sfx(SFX_OF[e.item], mine || hitMe ? 1 : 0.5);
+    sfx(sfxOf(e.item), mine || hitMe ? 1 : 0.5);
   }
   if (hitMe) hitMeFx(e.item);
   // Würfe zwischen anderen leise ansagen, wie den Chat (Treffer auf mich sagt der Block danach)
@@ -626,7 +641,7 @@ export function resetToss(): void {
   TOSS.waitUntil = 0;
   TOSS.flights = 0;
   closePick();
-  document.querySelectorAll('.tossmark, .tossfly, .tosslbl').forEach((x) => x.remove());
+  document.querySelectorAll('.tossmark, .tossfly, .tosslbl, .landfx').forEach((x) => x.remove());
 }
 
 /** In der Lobby gibt es keine Kacheln, alte Zeichen verschwinden. */

@@ -148,6 +148,9 @@ function fetchOne(ac: AudioContext, k: SampleName): Promise<boolean> {
  * Kosmetik: Aufnahme laden, sobald es einen Audio-Kontext gibt. Das Versprechen sagt, ob sie jetzt bereitsteht (vor
  * dem ersten Tipp gleich nein, geladen wird dann mit loadSamples).
  */
+/** Liegt die Aufnahme schon bereit? Sonst spielt der Aufrufer seinen erzeugten Ersatz */
+export const hasSample = (k: SampleName): boolean => BUF.has(k);
+
 export function wantSample(k: SampleName): Promise<boolean> {
   if (BUF.has(k)) return Promise.resolve(true);
   const run = WANT.get(k);
