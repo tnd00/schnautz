@@ -143,6 +143,10 @@ function flush(): void {
   setTimeout(() => (el.textContent = text), 30);
 }
 
+/** Ansagen zur Kosmetik anderer (cosm-say.ts) laden erst beim ersten Mal nach, ein Weg für alle Aufrufer */
+export const cosmSay = (f: (m: typeof import('./cosm-say')) => void): void =>
+  void import('./cosm-say').then(f, () => undefined);
+
 /** Satz in die Warteschlange. Dubletten im selben Schub fallen weg, höchstens drei Sätze pro Schub. */
 export function say(text: string, prio: SayPrio = 'info'): void {
   if (quiet()) return;

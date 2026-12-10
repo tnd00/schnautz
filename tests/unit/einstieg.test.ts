@@ -41,6 +41,10 @@ describe('Einstiegsstück', () => {
     expect(hits).toEqual([]);
   });
 
+  it('lädt die Ansagen zur Kosmetik anderer (src/ui/a11y/cosm-say.ts) nur nach', () => {
+    expect(staticImports(/(?:^|\/)cosm-say$/)).toEqual([]);
+  });
+
   it('lädt den Gastgeber-Wechsel (W27, src/net/handover.ts) nur nach', () => {
     expect(staticImports(/(?:^|\/)handover$/)).toEqual([]);
   });

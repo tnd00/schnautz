@@ -2,6 +2,7 @@ import { unreachable } from '../game/games';
 import type { LogEntry, View } from '../game/types';
 import { emojiFly } from './animations';
 import { haptic } from './a11y/haptic';
+import { cosmSay } from './a11y/say';
 import { App } from './app';
 import { muted } from './blocked';
 import { $opt, listJoin } from './dom';
@@ -44,6 +45,8 @@ export function effects(prev: View, v: View, seqd = false): void {
     if (e.k === 'emote' && !fromTable) {
       if (e.e === 'feuerwerk') fireworks(e.p);
       else emojiFly(e.p, e.e);
+      // Reaktionen anderer leise ansagen wie den Chat, mit sprechendem Namen statt Zeichen
+      cosmSay((m) => m.sayEmote(e));
     }
     if (e.k === 'timeout') timeoutEffect(c, e);
     seatEffect(c, e);

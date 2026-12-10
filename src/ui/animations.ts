@@ -436,6 +436,8 @@ export function emojiFly(pid: string | undefined, ch: string): void {
   const r = src.getBoundingClientRect();
   const el = document.createElement('div');
   el.className = 'emo';
+  // Schmuck: Die Reaktion sagt der Vorleser mit Namen an (effects.ts)
+  el.setAttribute('aria-hidden', 'true');
   el.textContent = ch;
   const x = r.left + r.width / 2 + (Math.random() - 0.5) * 70;
   const y = r.top + Math.min(r.height / 2, 90);

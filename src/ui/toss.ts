@@ -13,7 +13,7 @@ import { burst } from './burst';
 import { carouselRelease, carouselShow, offscreen } from './carousel';
 import { $, $opt, esc, reduceMotion, type Timer } from './dom';
 import { haptic } from './a11y/haptic';
-import { say } from './a11y/say';
+import { cosmSay, say } from './a11y/say';
 import { emit, shakeEl } from './feedback';
 import { cueOf } from './levels';
 import { seatOrder } from './helpers';
@@ -254,6 +254,8 @@ function fly(
 ) {
   const el = document.createElement('div');
   el.className = `tossfly ${item}`;
+  // Schmuck: Den Wurf sagt der Vorleser an (playToss)
+  el.setAttribute('aria-hidden', 'true');
   el.innerHTML = tossFace(item);
   el.style.left = `${a.x}px`;
   el.style.top = `${a.y}px`;
@@ -300,6 +302,7 @@ function fly(
 function edgeLabel(p: { x: number; y: number }, e: TossEntry): void {
   const l = document.createElement('div');
   l.className = 'tosslbl';
+  l.setAttribute('aria-hidden', 'true');
   l.innerHTML = `${tossFace(e.item)} ${esc(nameOf(e.to))}`;
   l.style.left = `${Math.min(Math.max(p.x, 50), window.innerWidth - 50)}px`;
   l.style.top = `${p.y}px`;
@@ -333,6 +336,8 @@ function land(e: TossEntry): void {
     if (box && !$opt('#overlay .modal')) shakeEl(box);
   }
   if (hitMe) hitMeFx(e.item);
+  // Würfe zwischen anderen leise ansagen, wie den Chat (Treffer auf mich sagt der Block danach)
+  cosmSay((m) => m.sayToss(e));
   if (hitMe && e.p && now - TOSS.hintAt >= 1500) {
     TOSS.hintAt = now;
     // emit sagt nur Eigenes vor, der Wurf kommt von jemand anderem, betrifft aber mich
@@ -603,7 +608,7 @@ export function clearTossMarks(): void {
   markTosses();
 }
 
-/** Vorgelesener Name eines Emotes */
+/** Vorgelesener Name eines Emotes auf seinem Knopf: Emojis liest VoiceOver selbst, das Feuerwerk ist ein Bild */
 export const emoteName = (e: string): string => (e === 'feuerwerk' ? 'Feuerwerk' : e);
 
 /** Feuerwerk, einmal geladen. Jede Vorführung bekommt eine eigene Blob-Adresse, sonst zeigt der Browser die schon
