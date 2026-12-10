@@ -51,12 +51,18 @@ async function appPage(browser: Browser, errors: Errors, label: string, net: Net
     if (!LOCAL.includes(new URL(r.url()).hostname)) net.seen.push(r.url());
   });
   await ctx.addInitScript(() => {
-    const cap = { isNativePlatform: () => true, getPlatform: () => 'ios' };
-    // Die Brücke startet beim Laden (main.ts), ob der Updater window.Capacitor später ersetzt, ändert daran nichts
-    Object.defineProperty(window, 'Capacitor', { get: () => cap, set: () => undefined, configurable: true });
+    // Wie die echte App (Capacitor iOS): Bis @capacitor/core mit dem Updater-Stück nachlädt, gilt die Attrappe, danach
+    // rechnet core aus dem Handler `bridge` selbst „ios“, isApp() bleibt also wahr
+    (window as unknown as { Capacitor: unknown }).Capacitor = {
+      isNativePlatform: () => true,
+      getPlatform: () => 'ios',
+    };
     const msgs: unknown[] = ((window as unknown as { __msgs: unknown[] }).__msgs = []);
     (window as unknown as { webkit: unknown }).webkit = {
-      messageHandlers: { schnautz: { postMessage: (m: unknown) => msgs.push(JSON.parse(JSON.stringify(m))) } },
+      messageHandlers: {
+        schnautz: { postMessage: (m: unknown) => msgs.push(JSON.parse(JSON.stringify(m))) },
+        bridge: { postMessage: () => undefined },
+      },
     };
   });
   await ctx.route(
@@ -73,8 +79,22 @@ async function appPage(browser: Browser, errors: Errors, label: string, net: Net
   return page;
 }
 
-/** Keine fremde Anfrage ging an der Route vorbei ins echte Netz */
-const noLeak = (net: Net): void => expect(net.seen.filter((u) => !net.routed.includes(u))).toEqual([]);
+/**
+ * Keine fremde Anfrage ging an der Route vorbei ins echte Netz, und als App gingen Spiel-Log oder Verzeichnis
+ * wirklich an die Route (sonst prüfte das nichts)
+ */
+function noLeak(net: Net): void {
+  expect(net.seen.filter((u) => !net.routed.includes(u))).toEqual([]);
+  expect(net.routed.some((u) => new URL(u).hostname.endsWith('supabase.co'))).toBe(true);
+}
+
+/** Läuft die Seite bis zum Ende als App? (src/ui/native.ts isApp) */
+const stillApp = (p: Page): Promise<boolean> =>
+  p.evaluate(
+    () =>
+      (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.() ===
+      true,
+  );
 
 const msgs = (p: Page): Promise<Msg[]> => p.evaluate(() => (window as unknown as { __msgs: Msg[] }).__msgs);
 const results = async (p: Page): Promise<Result[]> => (await msgs(p)).filter((m): m is Result => m.e === 'result');
@@ -143,10 +163,24 @@ async function stakeTable(browser: Browser, query = '') {
   return { errors, host, guest, hid, gid, match, net };
 }
 
-/** Genau ein Abbruch-Ergebnis, nach einer Pause, damit ein doppeltes auch auffällt */
-async function oneAbort(p: Page, timeout = 30_000): Promise<Result> {
+/** Der Gastgeber `host` schickt ein Emote, damit danach noch ein Stand mit neuem Verlauf über die Brücke geht */
+const emote = (host: Page): Promise<void> =>
+  host.evaluate(() => {
+    const s = window.__schnautz!;
+    const e = s.act(s.H.st!, s.App.me, { type: 'emote', e: '👏' });
+    if (e) throw new Error(JSON.stringify(e));
+    s.hostCommit();
+  });
+
+/**
+ * Genau ein Abbruch-Ergebnis. Ein doppeltes käme mit einem späteren Stand, deshalb wird erst gezählt, wenn die Brücke
+ * das Emote gemeldet hat, das `host` nach dem Ergebnis schickt (in der Lobby meldet sie Emotes als `emote`)
+ */
+async function oneAbort(p: Page, host: Page, timeout = 30_000): Promise<Result> {
   await expect.poll(async () => (await results(p)).length, { timeout }).toBeGreaterThan(0);
-  await p.waitForTimeout(1500);
+  const after = (await msgs(p)).length;
+  await emote(host);
+  await expect.poll(async () => (await msgs(p)).slice(after).some((m) => m.e === 'emote')).toBe(true);
   const r = await results(p);
   expect(r).toHaveLength(1);
   return r[0];
@@ -169,13 +203,14 @@ test('Abbruch mit Einsatz: Gastgeber und Gast melden dasselbe result mit abort, 
   await menuConfirm(host, '#menu-lobby');
   await expect.poll(async () => (await mustView(guest)).phase).toBe('lobby');
 
-  checkAbort(await oneAbort(host), match, hid, gid, 2);
-  checkAbort(await oneAbort(guest), match, hid, gid, 1);
+  checkAbort(await oneAbort(host, host), match, hid, gid, 2);
+  checkAbort(await oneAbort(guest, host), match, hid, gid, 1);
   // Zurück in der Lobby sieht der Gast fremde Konten wieder nicht
   const v = await mustView(guest);
   expect(accOf(v, hid)).toBeUndefined();
   expect(accOf(v, gid)).toBe(G_ACC);
   noLeak(net);
+  for (const p of [host, guest]) expect(await stillApp(p)).toBe(true);
   expect(errors.list).toEqual([]);
 });
 
@@ -186,7 +221,8 @@ test('Absturz mit Einsatz: der Nachfolger schreibt die Wertung und meldet result
   await expect.poll(() => guest.evaluate(() => window.__schnautz?.App.role), { timeout: 60_000 }).toBe('host');
   await expect.poll(async () => (await mustView(guest)).phase, { timeout: 30_000 }).toBe('lobby');
 
-  checkAbort(await oneAbort(guest, 60_000), match, hid, gid, 1);
+  checkAbort(await oneAbort(guest, guest, 60_000), match, hid, gid, 1);
   noLeak(net);
+  expect(await stillApp(guest)).toBe(true);
   expect(errors.list.filter((e) => !e.startsWith('[host]'))).toEqual([]);
 });
