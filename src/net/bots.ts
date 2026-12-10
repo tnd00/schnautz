@@ -641,7 +641,8 @@ export function botChatter(): void {
     const phase = extra ? st.phase : undefined;
     setTimeout(
       () => {
-        if (!H.st || pIdx(H.st, p.id) < 0 || !still(phase)) return;
+        // Nach „Zur Lobby“ oder „Neue Partie“ kommt kein Spruch mehr zur alten Partie nach
+        if (!H.st || H.st.phase === 'lobby' || pIdx(H.st, p.id) < 0 || !still(phase)) return;
         act(H.st, p.id, { type: 'chat', text, bot: true });
         hostCommit();
       },
