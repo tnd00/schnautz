@@ -29,6 +29,12 @@
     animation-name: turnGlowL;
   }
 }
+/* Etikett am Gegner auf schmalen Handys ohne Sperrung, Schrift und Innenabstand stehen in fit.css (bis 400 px) */
+@media (max-width: 400px) {
+  :root[data-look='legacy'] #scr-game .opp .tag {
+    letter-spacing: 0;
+  }
+}
 @keyframes turnGlowL {
   50% {
     box-shadow:

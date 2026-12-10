@@ -473,6 +473,7 @@ for (const { game, v } of TABLE_RUNS) {
       await menuSizes(guest, PHONE, 'Gast');
       await menuSizes(host, [...PC, '375x548', '360x640'], 'Gastgeber');
       if (game === 'durak') expect.soft(await glideTwo(host, guest), 'Karussell dreht um zwei').toEqual([]);
+      if (game === 'durak') expect.soft(await tagPair(host, guest), 'Zug-Etiketten zweier Nachbarn').toEqual([]);
       expect(errors.list).toEqual([]);
     },
   );
@@ -509,6 +510,44 @@ async function glideTwo(host: Page, guest: Page): Promise<string[]> {
   }, pid);
   const out = new Set<string>();
   for (let i = 0; i < 25; i++) (await oppFindings(guest)).forEach((f) => out.add(f));
+  return [...out];
+}
+
+/**
+ * Durak am Handy (360x640): Ein geschlagenes Paar liegt auf dem Tisch, alle Angreifer dürfen nachlegen und tragen
+ * „legt nach?“ samt Denkpunkten, also auch zwei Nachbarn. Im Legacy-Design ragten die Etiketten über ihre Kachel und
+ * überlappten sich (Messung 10.12.). Angreifer und Verteidiger bleiben, das Karussell dreht nicht. Läuft nach
+ * glideTwo, die KI hält schon an.
+ */
+async function tagPair(host: Page, guest: Page): Promise<string[]> {
+  await resize(guest, '360x640');
+  await host.evaluate(() => {
+    const s = window.__schnautz!;
+    const D = s.H.st!.dk!;
+    D.table = [{ a: D.P[D.att].splice(0, 1)[0], by: D.att, d: D.P[D.def].splice(0, 1)[0] }];
+    Object.assign(D, { take: false, done: [] });
+    s.hostCommit();
+  });
+  await guest.waitForTimeout(800);
+  const pair = await guest.evaluate(() => {
+    const on = (n: number) => !!document.querySelector(`#opps > .opp[data-slot="${n}"] .tag.turn .thinking`);
+    return [-2, -1, 0, 1].some((n) => on(n) && on(n + 1));
+  });
+  if (!pair) return ['kein Nachbarpaar mit Zug-Etikett und Denkpunkten'];
+  // Unabhängig davon, welches Paar das Karussell gerade zeigt: kein Etikett ist breiter als seine Kachel
+  const out = new Set<string>(
+    await guest.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>('#opps > .opp')].flatMap((o) => {
+        const t = o.querySelector<HTMLElement>('.tag');
+        const tw = t?.getBoundingClientRect().width ?? 0;
+        const ow = o.getBoundingClientRect().width;
+        return t && ow && tw > ow + 0.5
+          ? [`Etikett ${t.textContent} ${tw.toFixed(1)} breiter als Kachel ${ow.toFixed(1)}`]
+          : [];
+      }),
+    ),
+  );
+  for (let i = 0; i < 10; i++) (await oppFindings(guest)).forEach((f) => out.add(f));
   return [...out];
 }
 
