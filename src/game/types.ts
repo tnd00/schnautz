@@ -219,7 +219,8 @@ export interface EveningRow {
 }
 
 /** W37 Fall 12: Platz in der Abbruch-Wertung, `f` Bits: 1 ging (Gastgeber, der abbricht, oder Mensch mitten in der Partie), 2 KI */
-export type AbortSeat = [id: string, place: number, f?: number];
+/** W37 Fall 12: Kennung, Platz, Bits (1 left, 2 KI) und Konto-Kennung, wenn bekannt */
+export type AbortSeat = [id: string, place: number, f?: number, acc?: string];
 
 /** W33: Bilanz des Abends, solange der Tisch lebt (Gastgeberwechsel, Spielwechsel, Gehen und Übernehmen) */
 export interface Evening {

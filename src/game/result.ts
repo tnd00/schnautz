@@ -112,8 +112,8 @@ export function abortResultOf(
   code: string,
 ): (GameResult & { abort: true }) | null {
   if (!Array.isArray(e.rk) || !e.rk.length) return null;
-  const ranking = e.rk.map(([id, place, f = 0]): ResultSeat => {
-    const acc = v.players.find((x) => x.id === id)?.acc;
+  const ranking = e.rk.map(([id, place, f = 0, a]): ResultSeat => {
+    const acc = a ?? v.players.find((x) => x.id === id)?.acc;
     return {
       id,
       place,

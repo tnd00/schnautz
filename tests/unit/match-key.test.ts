@@ -253,3 +253,41 @@ describe('W37 Fall 12: Abbruch-Wertung mit Einsatz', () => {
     });
   });
 });
+
+describe('W37 Fall 12: Konten aller Plätze am Tisch mit Einsatz', () => {
+  const ACC = (i: number) => `0000000${i}-aaaa-4bbb-8ccc-dddddddddddd`;
+  function withAcc(stake: boolean): State {
+    const st = stakeTable('durak', stake);
+    st.players.forEach((p, i) => (p.acc = ACC(i)));
+    return st;
+  }
+
+  it('mit Einsatz sieht jeder Platz fremde Konten auch mitten in der Partie, ohne Einsatz nicht', () => {
+    const rng = rngF(11);
+    for (const stake of [true, false]) {
+      const st = withAcc(stake);
+      expect(act(st, 'p0', { type: 'start' }, rng)).toBeNull();
+      const v = structuredClone(viewFor(st, 'p2'));
+      expect(sanitizeView(v)).toBe(true);
+      expect(v.players.find((p) => p.id === 'p1')?.acc).toBe(stake ? ACC(1) : undefined);
+      expect(v.players.find((p) => p.id === 'p2')?.acc).toBe(ACC(2));
+    }
+  });
+
+  it('Nachfolger schreibt alle Konten in die Wertung, jedes Gerät meldet sie vollständig', () => {
+    const rng = rngF(12);
+    const st = withAcc(true);
+    expect(act(st, 'p0', { type: 'start' }, rng)).toBeNull();
+    const v = structuredClone(viewFor(st, 'p1'));
+    expect(sanitizeView(v)).toBe(true);
+    const lobby = lobbyFromView(v, 'p1');
+    const e = abortOf(lobby);
+    expect(e.rk!.map((s) => s[3])).toEqual(e.rk!.map(([id]) => ACC(Number(id.slice(1)))));
+    // Auch wenn ein Platz danach fehlt, kommt seine Kennung aus der Wertung
+    const gv = structuredClone(viewFor(lobby, 'p3'));
+    expect(sanitizeView(gv)).toBe(true);
+    gv.players = gv.players.filter((p) => p.id !== 'p0');
+    const r = abortResultOf(gv, abortOf(gv as unknown as State), 'ABCDE')!;
+    expect(r.ranking.every((x) => x.acc === ACC(Number(x.id.slice(1))))).toBe(true);
+  });
+});

@@ -5,6 +5,7 @@
 import { cbValAt } from './cabo';
 import { unreachable } from './games';
 import { logicOf } from './lazy-games';
+import { isAcc } from './state';
 import type { AbortSeat, Card, Player, Table } from './types';
 
 /** Eine Zahl aus der Ansicht (kommt vom Gastgeber, ungeprüft), sonst 0 */
@@ -45,7 +46,9 @@ function standOf(t: Table): [Player, number][] {
   }
 }
 
-const seat = (id: string, place: number, f: number): AbortSeat => (f ? [id, place, f] : [id, place]);
+/** Konto-Kennung steht mit in der Wertung, damit auch Plätze zählen, die nach dem Abbruch nicht mehr am Tisch sind */
+const seat = (p: Player | undefined, id: string, place: number, f: number): AbortSeat =>
+  isAcc(p?.acc) ? [id, place, f, p.acc.toLowerCase()] : f ? [id, place, f] : [id, place];
 
 /**
  * W37 Fall 12: Abbruch-Wertung einer laufenden Partie mit Einsatz. `by` bricht ab (der Gastgeber, nach einem Absturz
@@ -55,9 +58,9 @@ export function abortRanking(t: Table, by: string): AbortSeat[] {
   const rest = standOf(t).filter(([p]) => p.id !== by);
   const place = (k: number): number => 1 + rest.filter(([, x]) => x < k).length;
   const flags = (p: Player | undefined, left: boolean): number => (left || p?.gone ? 1 : 0) | (p?.bot ? 2 : 0);
-  const out = rest.map(([p, k]) => seat(p.id, place(k), flags(p, false))).sort((a, b) => a[1] - b[1]);
+  const out = rest.map(([p, k]) => seat(p, p.id, place(k), flags(p, false))).sort((a, b) => a[1] - b[1]);
   const host = t.players.find((p) => p.id === by);
-  return [...out, seat(by, rest.length + 1, flags(host, true))];
+  return [...out, seat(host, by, rest.length + 1, flags(host, true))];
 }
 
 /** Läuft eine Partie, die man abbrechen kann? Nach dem Ende (`over`) ist nichts mehr abzubrechen */

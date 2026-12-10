@@ -10,7 +10,7 @@
 import { LOG } from '../content/texts/log';
 import { PA_FIELDS, TOSS_ALL } from '../game/constants';
 import { isGame } from '../game/games';
-import { sanitizeRules } from '../game/state';
+import { isAcc, sanitizeRules } from '../game/state';
 import type { State, View } from '../game/types';
 import { CARD_RE } from '../ui/cards';
 import { num } from '../ui/dom';
@@ -204,7 +204,8 @@ function logEntry(x: unknown): void {
       numsIn(e, ['m']);
       if (e.rk != null)
         e.rk = arr(e.rk).map((x) => {
-          const [i, place, f] = arr(x);
+          const [i, place, f, a] = arr(x);
+          if (typeof a === 'string' && isAcc(a)) return [id(i), num(place), num(f), a];
           return f == null ? [id(i), num(place)] : [id(i), num(place), num(f)];
         });
       break;

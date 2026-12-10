@@ -357,11 +357,8 @@ describe('W36 result', () => {
       await show(viewFor(st, me));
       await show(viewFor(st, me));
       if (me === 'h') expect(events('result')).toEqual([load('nachricht-result-abort.json')]);
-      else {
-        const want = load('nachricht-result-abort.json') as { ranking: { acc?: string }[] };
-        delete want.ranking[2].acc;
-        expect(events('result')).toEqual([{ ...want, place: 1 }]);
-      }
+      // Am Tisch mit Einsatz trägt die Wertung alle Konten, der Gast meldet dieselbe vollständige Liste
+      else expect(events('result')).toEqual([{ ...load('nachricht-result-abort.json'), place: 1 }]);
     }
   });
 

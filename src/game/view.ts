@@ -63,8 +63,9 @@ export function viewFor(st: State, pid: string, ownKnow = false): View {
   delete copy.ban;
   // W33: Den Abend liest nur die Lobby, in der Partie bleibt die Ansicht ohne ihn klein (Gäste merken ihn, guest.ts)
   if (st.phase !== 'lobby') delete copy.evening;
-  // W37: Fremde Konto-Kennungen erst am Partieende, dann melden alle Geräte dasselbe vollständige Ergebnis
-  if (st.phase !== 'over') copy.players.forEach((p) => p.id !== pid && delete p.acc);
+  // W37: Fremde Konto-Kennungen erst am Partieende, dann melden alle Geräte dasselbe vollständige Ergebnis. Am Tisch
+  // mit Einsatz immer (Fall 12, Entscheidung des Users), damit auch ein Nachfolger die Abbruch-Wertung vollständig schreibt
+  if (st.phase !== 'over' && !st.rules.stake) copy.players.forEach((p) => p.id !== pid && delete p.acc);
   // W38: fremde Kosmetik nur am Tisch mit Premium-Merker, und dann ohne die Listen der Menüs
   copy.players.forEach((p) => cosmView(p, pid, st.phase === 'lobby'));
   // W38: Würfe, Emotes und Klänge der Kosmetik ohne `vis` des Absenders als Standardteil
