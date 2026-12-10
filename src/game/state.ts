@@ -360,7 +360,10 @@ export function migrate(st: State): void {
   if (d && (typeof d.by !== 'string' || typeof d.vs !== 'string' || typeof d.game !== 'number')) st.rematchDuel = null;
   if (st.sh && st.sh.bets && typeof st.sh.bets !== 'object') delete st.sh.bets;
   // W33: Der Abend kommt aus dem Speicher oder vom alten Gastgeber, krumm heißt weg (der Gastgeber legt neu an)
+  // W37 Fall 12: Alte Stände kennen starts nicht. Mitten in der Partie zählt die laufende schon mit
+  const noStarts = !!st.evening && !Number.isInteger((st.evening as { starts?: unknown }).starts);
   const ev = asEvening(st.evening);
+  if (ev && noStarts && st.phase !== 'lobby' && st.phase !== 'over') ev.starts = ev.games + 1;
   if (ev) st.evening = ev;
   else delete st.evening;
   st.players.forEach((p) => {

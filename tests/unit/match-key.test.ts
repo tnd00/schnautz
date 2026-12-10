@@ -291,3 +291,46 @@ describe('W37 Fall 12: Konten aller Plätze am Tisch mit Einsatz', () => {
     expect(r.ranking.every((x) => x.acc === ACC(Number(x.id.slice(1))))).toBe(true);
   });
 });
+
+describe('W37 Fall 12: Randfälle vor 2.21.1', () => {
+  it('alter Stand ohne starts mitten in der Partie: die laufende Partie behält ihre Nummer', () => {
+    const rng = rngF(13);
+    const st = stakeTable('durak', false);
+    expect(act(st, 'p0', { type: 'start' }, rng)).toBeNull();
+    const n = matchOf(viewFor(st, 'p1'), 'X').n;
+    const back = JSON.parse(JSON.stringify(st)) as State;
+    delete (back.evening as { starts?: number }).starts;
+    migrate(back);
+    expect(matchOf(viewFor(back, 'p1'), 'X').n).toBe(n);
+    // In der Lobby zählt ein alter Stand die beendeten Partien
+    const lob = JSON.parse(JSON.stringify(stakeTable('durak', false))) as State;
+    delete (lob.evening as { starts?: number }).starts;
+    migrate(lob);
+    expect(lob.evening?.starts).toBe(2);
+  });
+
+  it('Nachfolger mit veraltetem Abend aus der Lobby: Nummer aus eve, Zeilen bleiben', () => {
+    const rng = rngF(14);
+    const st = stakeTable('durak', false);
+    const stale = structuredClone(viewFor(st, 'p1')).evening!;
+    stale.rows = [{ id: 'p1~x', name: 'P1', g: { durak: [1, 1, 0] } } as never];
+    expect(act(st, 'p0', { type: 'start' }, rng)).toBeNull();
+    const v = viewFor(st, 'p1');
+    const lobby = lobbyFromView({ ...v, evening: stale }, 'p1');
+    expect(lobby.evening).toMatchObject({ since: 5000, starts: 3 });
+    expect(lobby.evening!.rows.length).toBeGreaterThan(0);
+  });
+
+  it('Konten fremder Plätze am Tisch mit Einsatz nur während der Partie, nicht in der Lobby', () => {
+    const rng = rngF(15);
+    const st = stakeTable('durak');
+    st.players.forEach((p, i) => (p.acc = `0000000${i}-aaaa-4bbb-8ccc-dddddddddddd`));
+    expect(viewFor(st, 'p2').players.find((p) => p.id === 'p1')?.acc).toBeUndefined();
+    expect(act(st, 'p0', { type: 'start' }, rng)).toBeNull();
+    expect(viewFor(st, 'p2').players.find((p) => p.id === 'p1')?.acc).toBeDefined();
+    expect(act(st, 'p0', { type: 'tolobby' }, rng)).toBeNull();
+    expect(viewFor(st, 'p2').players.find((p) => p.id === 'p1')?.acc).toBeUndefined();
+    // Die Wertung im abort trägt sie trotzdem
+    expect(abortOf(st).rk!.every((s) => typeof s[3] === 'string')).toBe(true);
+  });
+});

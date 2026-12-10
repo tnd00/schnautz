@@ -645,6 +645,10 @@ function applySetup(): void {
 
 /** Wasserstand im Verlauf für die Ereignisse host und emote, -1 heißt: beim nächsten Stand nur abgleichen */
 let logN = -1;
+/** Tisch des Wasserstands. Fehlt die Ansicht kurz (Suche nach dem Gastgeber), bleibt er für denselben Tisch stehen */
+let logCode = '';
+/** Nach so einer Lücke meldet die Brücke nur Wechsel des Gastgebers und Abbrüche nach, keine alten Emotes */
+let gap = false;
 /** W36: Die zuletzt gesehene Ansicht stand am Partieende, das Ergebnis ging schon raus oder gilt als gesehen */
 let overSeen = false;
 /** W36: Ergebnis der eben beendeten Partie. Es wartet, bis die Zeremonie den Verlierer enthüllt hat (App.zerHide) */
@@ -653,20 +657,33 @@ let result: GameResult | null = null;
 /** Neues aus dem Verlauf als Ereignis (W27, W28, W36). Nach Laden, Beitritt oder neuem Tisch wird nichts nachgespielt */
 function events(): void {
   const v = App.view;
+  // W37 Fall 12: Beim Absturz des Gastgebers ist die Ansicht leer, bis der Nachfolger da ist. Sein abort-Eintrag
+  // muss trotzdem als result raus, deshalb zählt der Wasserstand je Tisch weiter
+  if (!v && logN >= 0 && App.code === logCode) {
+    gap = true;
+    return;
+  }
+  if (App.code !== logCode) [logCode, logN, gap] = [App.code, -1, false];
   const top = v ? v.log.reduce((m, e) => Math.max(m, e.n), 0) : -1;
   const from = logN;
+  const late = gap;
+  gap = false;
   const wasOver = overSeen;
   logN = top;
   overSeen = v?.phase === 'over';
   if (v && from >= 0 && top >= from) {
     for (const e of v.log) {
-      if (e.n <= from || muted(v, e)) continue;
-      if (e.k === 'host') post({ e: 'host', name: e.name ?? '' });
-      // W37 Fall 12: Abbruch einer Partie mit Einsatz, die Wertung steht im Eintrag (Gastgeber oder Nachfolger)
-      else if (e.k === 'abort') {
+      if (e.n <= from) continue;
+      // W37 Fall 12: Abbruch einer Partie mit Einsatz, die Wertung steht im Eintrag (Gastgeber oder Nachfolger). Auch
+      // wer den Gastgeber blockiert hat, meldet sie, sonst widersprechen sich die Meldungen am Server
+      if (e.k === 'abort') {
         const r = abortResultOf(v, e, App.code);
         if (r) post({ e: 'result', ...r });
+        continue;
       }
+      if (muted(v, e)) continue;
+      if (e.k === 'host') post({ e: 'host', name: e.name ?? '' });
+      else if (late) continue;
       // Am Tisch spielt der Web-Teil Emotes und Würfe selbst ab. Sie kommen gerade erst, `p.bot` sagt, wer sie schickt
       else if (screenNow === 'lobby' && e.k === 'emote')
         post({ e: 'emote', from: e.p ?? '', to: null, id: e.e, dev: devOf(v, e, pById(v, e.p)?.bot) });

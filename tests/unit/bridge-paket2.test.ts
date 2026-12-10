@@ -362,6 +362,45 @@ describe('W36 result', () => {
     }
   });
 
+  it('W37 Fall 12: Absturz, der Gast hat den Gastgeber blockiert und wartet ohne Ansicht, meldet den Abbruch trotzdem', async () => {
+    const { App } = await import('../../src/ui/app');
+    const { H } = await import('../../src/net/host');
+    const { setMuted } = await import('../../src/ui/blocked');
+    const { newState, addPlayer } = await import('../../src/game/state');
+    const { act } = await import('../../src/game/actions');
+    const { viewFor } = await import('../../src/game/view');
+    const { lobbyFromView } = await import('../../src/game/flow');
+    br.initBridge();
+    const st = newState('h', 'Tina');
+    addPlayer(st, 'g', 'Ben');
+    addPlayer(st, 'k', 'Kim');
+    Object.assign(st.rules, { open: true, stake: 100 });
+    st.game = 'durak';
+    Object.assign(App, { role: 'guest', me: 'k', code: 'FALL12' });
+    H.st = null;
+    await show(viewFor(st, 'k'));
+    expect(act(st, 'h', { type: 'start' })).toBeNull();
+    const mid = viewFor(st, 'k');
+    await show(mid);
+    // Kim hat Tina blockiert: ihre Einträge (Chat, Emotes) bleiben stumm, ihr Abbruch nicht
+    setMuted((_v, e) => 'p' in e && e.p === 'h');
+    posted = [];
+    // Tinas Tab ist zu: Kim sucht ohne Ansicht, dann baut Ben als Nachfolger die Lobby
+    App.view = null;
+    await show(null as unknown as View);
+    const lobby = lobbyFromView(viewFor(st, 'g'), 'g');
+    lobby.log.push({ k: 'emote', n: 9e6, p: 'g', e: 'party' } as never);
+    await show(viewFor(lobby, 'k'));
+    setMuted(() => false);
+    const r = events('result');
+    expect(r).toHaveLength(1);
+    expect(r[0]).toMatchObject({ abort: true, game: 'durak', n: 1, table: `FALL12-${st.evening!.since}` });
+    expect((r[0].ranking as unknown[]).at(-1)).toMatchObject({ id: 'h', left: true });
+    // Nach der Lücke keine alten Emotes, der Wechsel des Gastgebers kommt
+    expect(events('emote')).toEqual([]);
+    expect(events('host')).toHaveLength(1);
+  });
+
   it('nach Laden oder Beitritt am Partieende wird nichts nachgespielt', async () => {
     const { App } = await import('../../src/ui/app');
     const { H } = await import('../../src/net/host');
