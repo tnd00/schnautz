@@ -138,6 +138,20 @@ describe('Nachrichtengröße', () => {
     expect(bytes({ t: 'state', s: fitView(v) })).toBeLessThanOrEqual(VIEW_MAX_BYTES + 20);
   });
 
+  it('Konto-Kennungen aller 8 Plätze am Partieende passen dazu (W37)', () => {
+    const st = fullTable('cabo', 8);
+    act(st, 'h', { type: 'start' }, rngF(1));
+    st.players.forEach((p, i) => {
+      p.dh = String(i).repeat(16);
+      p.acc = `${String(i).repeat(8)}-0000-4000-8000-000000000000`;
+    });
+    st.phase = 'over';
+    const v = viewFor(st, st.players[1].id);
+    expect(v.players.every((p) => p.acc?.length === 36)).toBe(true);
+    expect(bytes({ ...v, log: [] })).toBeLessThan(6500);
+    expect(bytes({ t: 'state', s: fitView(v) })).toBeLessThanOrEqual(VIEW_MAX_BYTES + 20);
+  });
+
   it.each([
     ['schnautz', 8],
     ['shithead', 8],

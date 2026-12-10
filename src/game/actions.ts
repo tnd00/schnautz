@@ -10,6 +10,7 @@ import {
   addBot,
   addLog,
   dropVote,
+  isAcc,
   maxSeats,
   migrate,
   nextActive,
@@ -23,6 +24,7 @@ import { dkAct, dkAuto, dkWaiting } from './durak';
 import { CB_CLOCK, cbAct, cbAuto, cbBegin, cbWaiting } from './cabo';
 import { betPart } from './bets';
 import { setHeart } from './evening';
+import { cosmOf } from './cosmetics';
 import { noteHere } from './clock';
 import { phaseReject, rj } from './reject';
 import { openGuard } from './open-guard';
@@ -68,6 +70,10 @@ function logAbort(st: State, pid: string): void {
 /** Wie sanitizeRules den Schalter `open` liest: nur wenn er im Payload steht */
 const openWant = (r: unknown, cur: boolean): boolean =>
   r && typeof r === 'object' && 'open' in r ? !!(r as { open?: unknown }).open : cur;
+
+/** W37: Der Payload nennt einen anderen Einsatz als den geltenden (`null` heißt keiner) */
+const stakeChange = (r: unknown, cur?: number): boolean =>
+  !!r && typeof r === 'object' && 'stake' in r && ((r as { stake?: unknown }).stake ?? undefined) !== cur;
 
 export function act(st: State, pid: string, a: Action, rng?: Rng, auto = false): ActResult {
   if (!a || typeof a.type !== 'string') return rj('any.unknown');
@@ -129,6 +135,8 @@ export function act(st: State, pid: string, a: Action, rng?: Rng, auto = false):
     case 'rules':
       if (!isHost) return HOST_ONLY;
       if (st.phase !== 'lobby') return LOBBY_ONLY;
+      // W37: Der Einsatz kommt mit dem Aufmachen und bleibt, solange der Tisch offen bleibt (zu schalten räumt ihn)
+      if (st.rules.open && openWant(a.rules, true) && stakeChange(a.rules, st.rules.stake)) return rj('stake.fixed');
       if (st.rules.open !== openWant(a.rules, st.rules.open)) {
         // Offen schalten nur mit Wächter und passenden Namen am Tisch, zu nur, wenn keine Fremden mehr sitzen
         if (!st.rules.open && !openGuard()?.names(st)) return rj('open.names');
@@ -198,6 +206,30 @@ export function act(st: State, pid: string, a: Action, rng?: Rng, auto = false):
       return vote(st, me, a.game);
     case 'heart':
       return setHeart(st, me, a.to);
+    case 'cosm': {
+      // W38: in jeder Phase, ohne Logeintrag und ohne als eigener Zug zu zählen (die App schickt es von selbst)
+      if (me.bot) return null;
+      const c = cosmOf(a.c, a.vis);
+      if (c) me.cosm = c;
+      else delete me.cosm;
+      return null;
+    }
+    case 'acc': {
+      // W37: Nur Menschen, ohne Logeintrag. Andere sehen die Kennung erst am Partieende (viewFor)
+      if (me.bot) return null;
+      if (a.id !== null && !isAcc(a.id)) return rj('any.unknown');
+      const id = a.id?.toLowerCase();
+      if (id === me.acc) return null;
+      if (st.rules.stake) {
+        // Mit Einsatz: von Start bis Ende der Partie bleibt am Platz, was beim Start dort stand, auch kein Konto
+        if (st.phase !== 'lobby' && st.phase !== 'over') return rj('acc.locked');
+        // Ein Konto sitzt nur an einem Platz, auch an dem, den es als KI verlassen hat
+        if (id && st.players.some((p) => p.id !== me.id && p.acc === id)) return rj('acc.taken');
+      }
+      if (id) me.acc = id;
+      else delete me.acc;
+      return null;
+    }
     case 'tolobby':
       if (!isHost) return HOST_ONLY;
       logAbort(st, pid);

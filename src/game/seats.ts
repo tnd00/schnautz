@@ -81,12 +81,20 @@ export function fillForStart(st: State, rng?: Rng): ActResult {
   return null;
 }
 
-/** Welchen KI-Platz bekommt jemand? Gleicher Name zuerst, dann Plätze, die noch im Spiel sind, sonst der letzte. */
-/** Offene Tische: Ein Name allein holt keinen Platz zurück, das Gerät (`dh`) muss passen. Unter Freunden reicht er. */
-const sameDevice = (st: State, p: Player, dh: string | undefined): boolean => !st.rules.open || (!!dh && p.dh === dh);
+/** W37: Platz mit Konto an einem Tisch mit Einsatz, nur mit seinem Schlüssel zu haben (auch als KI nicht übernehmbar) */
+const keyOnly = (st: State, p: Player): boolean => !!st.rules.stake && !!p.acc;
 
+/**
+ * Offene Tische: Ein Name allein holt keinen Platz zurück, das Gerät (`dh`) muss passen. Unter Freunden reicht er.
+ * W37: Name und `dh` stehen in jeder Ansicht. An Tischen mit Einsatz holt einen Platz mit Konto (`acc`) deshalb nur
+ * sein Schlüssel zurück (helloSeat), wer nur Name und Gerät nennt, gilt als fremd.
+ */
+const sameDevice = (st: State, p: Player, dh: string | undefined): boolean =>
+  !st.rules.open || (!!dh && p.dh === dh && !keyOnly(st, p));
+
+/** Welchen KI-Platz bekommt jemand? Gleicher Name zuerst, dann Plätze, die noch im Spiel sind, sonst der letzte. */
 function botSeatFor(st: State, name: string, dh?: string): Player | null {
-  const bots = st.players.filter((p) => p.bot);
+  const bots = st.players.filter((p) => p.bot && !keyOnly(st, p));
   if (!bots.length) return null;
   const lower = name.toLowerCase();
   const same = bots.find((p) => p.name.toLowerCase() === lower && sameDevice(st, p, dh));
@@ -109,8 +117,11 @@ export function takeSeat(st: State, seatId: string, name: string): void {
   delete p.bot;
   delete p.left;
   delete p.gone;
-  // Neuer Besitzer, neues Gerät: Der Gastgeber trägt dessen dh gleich nach
+  // Neuer Besitzer, neues Gerät: Der Gastgeber trägt dessen dh gleich nach, die App ihre Konto-Kennung (W37)
   delete p.dh;
+  delete p.acc;
+  // W38: Die Ausrüstung gehört dem alten Besitzer, der neue bringt seine eigene mit (oder keine)
+  delete p.cosm;
   p.name = uniqueName(st, name, p.id);
   joinEvening(st, p);
   p.online = true;
@@ -176,7 +187,7 @@ export function kickSeat(st: State, by: string, id: string): ActResult {
 export const openSeats = (st: State): number =>
   st.phase === 'lobby'
     ? Math.max(0, seatLimit(st) - st.players.filter((p) => !p.bot).length)
-    : st.players.filter((p) => p.bot).length;
+    : st.players.filter((p) => p.bot && !keyOnly(st, p)).length;
 
 /** Gesperrt an diesem Tisch? Namen vergleicht es wie `isOwnLeftSeat` ohne Groß und Klein. */
 export const isBanned = (st: State, key: string, name: string): boolean =>
@@ -278,8 +289,12 @@ export function helloSeat(
   if (alias[pid] && pIdx(st, pid) < 0) pid = alias[pid];
   const p = st.players[pIdx(st, pid)];
   // Mit dem eigenen Schlüssel ist es die Person, die gegangen war, sonst eine Übernahme
-  if (p?.bot)
-    return { k: keys[pid] === key || (isOwnLeftSeat(p, name) && sameDevice(st, p, dh)) ? 'reclaim' : 'take', pid };
+  if (p?.bot) {
+    if (keys[pid] === key) return { k: 'reclaim', pid };
+    // W37: Fremde bekommen einen anderen Platz (seatGuest), den mit Konto hält die KI für den Besitzer frei
+    if (keyOnly(st, p)) return { k: 'new', pid: fresh() };
+    return { k: isOwnLeftSeat(p, name) && sameDevice(st, p, dh) ? 'reclaim' : 'take', pid };
+  }
   if (p && keys[pid] && keys[pid] !== key) return { k: 'reject', r: rj('seat.taken') };
   return { k: p ? 'own' : 'new', pid };
 }

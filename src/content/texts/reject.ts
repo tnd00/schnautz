@@ -203,6 +203,9 @@ export const REJECT_TEXT: Readonly<Record<RejectCode, Tpl>> = {
   'heart.bot': 'Die KI lacht nie mit. Dein Herz geht an einen Menschen.',
   'heart.unknown': 'Die Person war heute Abend nicht am Tisch.',
   'chat.word': 'So ein Wort bleibt hier draußen. Schreib es anders.',
+  'stake.fixed': 'Der Einsatz steht seit dem Aufmachen fest.',
+  'acc.taken': 'Dieses Konto sitzt schon an einem anderen Platz.',
+  'acc.locked': 'Das Konto am Platz steht bis zum Ende der Partie fest.',
 };
 
 /** Argumente nie roh einsetzen: Namen über die Platz-ID, Spiele über GAME_NAME, Zahlen nur endlich. */

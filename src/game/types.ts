@@ -84,6 +84,8 @@ export interface Rules {
   open: boolean;
   /** Offener Tisch von einer Spiel-Seite der App (W14): bleibt bei seinem Spiel, solange er offen ist */
   fixed?: boolean;
+  /** W37: Grundeinsatz (`STAKES`), nur an offenen Tischen, beim Aufmachen gesetzt und danach fest. Nur für die App */
+  stake?: number;
   /** Zeit pro Zug in Sekunden (0 = aus, Standard 20), in der Tauschrunde immer doppelt. Danach zieht die KI einmal */
   turnSecs: number;
   lives: number;
@@ -150,6 +152,11 @@ export interface Player {
   /** Hash der Gerätekennung zum Blockieren (2.16 offene Tische, seit W34 an jedem Tisch in der Ansicht) */
   dh?: string;
   /**
+   * W37: Konto-Kennung der App (UUID aus Supabase Auth, klein geschrieben), nur vom Platz selbst gesetzt. Andere sehen
+   * sie erst am Partieende (`viewFor`), damit jedes Gerät das Ergebnis vollständig melden kann
+   */
+  acc?: string;
+  /**
    * W27: seit wann der Platz diesem Menschen gehört, aus dem Zähler `State.seq` (keine Uhrzeit). Das kleinste `since`
    * wird Gastgeber, wenn der alte geht (`successorOf`). Fehlt nur in alten Ständen, `migrate` trägt es nach
    */
@@ -159,7 +166,34 @@ export interface Player {
    * gilt beim Start und beim Weg in die Lobby noch als da, statt den Platz zu räumen. Fehlt sonst
    */
   rejoin?: number;
+  /** W38: Kosmetik des Platzes in kurzer Form (src/game/cosmetics.ts). Andere sehen sie nur mit `vis` */
+  cosm?: Cosm;
   stats?: Partial<Record<GameKind, PlayerStats>>;
+}
+
+/**
+ * W38: Ausrüstung eines Platzes. Einzelne Teile als Name ohne die Art davor (`sticker` für `design.sticker`), die
+ * Listen der eigenen Menüs (wurf, emote, klang) als Stellen im Katalog der Art, je ein Zeichen zur Basis 36 (`cosmIds`).
+ * `vis`: Premium, auch andere am Tisch sehen sie
+ */
+export interface Cosm {
+  design?: string;
+  karten?: string;
+  wuerfel?: string;
+  wurf?: string;
+  emote?: string;
+  klang?: string;
+  vis?: true;
+}
+
+/** W38: Kosmetik, wie die App sie schickt, mit vollen Kennungen (`design.sticker`, `emote.😂`) */
+export interface CosmIn {
+  design?: string;
+  karten?: string;
+  wuerfel?: string;
+  wurf?: string[];
+  emote?: string[];
+  klang?: string[];
 }
 
 /**
@@ -761,6 +795,10 @@ export type Action =
   | { type: 'vote'; game: GameKind | null }
   /** W40: Herz des Abends an eine Zeile des Abends (Mensch, nicht man selbst), `null` nimmt es zurück */
   | { type: 'heart'; to: string | null }
+  /** W37: Konto-Kennung des eigenen Platzes (UUID), `null` nimmt sie zurück */
+  | { type: 'acc'; id: string | null }
+  /** W38: eigene Kosmetik mit vollen Kennungen (`design.sticker`), `vis` macht sie für alle sichtbar */
+  | { type: 'cosm'; c: CosmIn; vis: boolean }
   | { type: 'tolobby' }
   /** Nach der Partie: Revanche fordern, zählt auch als bereit */
   | { type: 'rematch'; bot?: boolean }

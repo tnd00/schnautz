@@ -1,0 +1,37 @@
+{
+  "design": {
+    "standard": ["design.sticker", "design.legacy"],
+    "items": ["design.neon", "design.kreide", "design.strand", "design.weltall", "design.arcade", "design.gold"]
+  },
+  "karten": {
+    "standard": ["karten.vinyl", "karten.vinyl-dark", "karten.classic"],
+    "items": ["karten.streifen", "karten.punkte", "karten.wellen", "karten.glitzer", "karten.karo", "karten.holo"]
+  },
+  "wuerfel": {
+    "standard": ["wuerfel.standard"],
+    "items": ["wuerfel.holz", "wuerfel.glas", "wuerfel.pastell", "wuerfel.leucht", "wuerfel.marmor", "wuerfel.eis"]
+  },
+  "wurf": {
+    "standard": ["wurf.tomato", "wurf.egg", "wurf.poo", "wurf.crown", "wurf.heart", "wurf.bunny"],
+    "items": ["wurf.gummihuhn", "wurf.konfetti", "wurf.wasserbombe", "wurf.torte", "wurf.schneeball", "wurf.pokal"]
+  },
+  "emote": {
+    "standard": [
+      "emote.😂",
+      "emote.🫵",
+      "emote.🤡",
+      "emote.💩",
+      "emote.🔥",
+      "emote.😭",
+      "emote.👏",
+      "emote.🙈",
+      "emote.🤝",
+      "emote.🙏"
+    ],
+    "items": ["emote.🥳", "emote.😎", "emote.🫠", "emote.🤯", "emote.🦄", "emote.feuerwerk"]
+  },
+  "klang": {
+    "standard": ["klang.horn", "klang.roll", "klang.ooh", "klang.clap", "klang.sad", "klang.crick"],
+    "items": ["klang.tusch", "klang.kuhglocke", "klang.trommelwirbel", "klang.trompete", "klang.buh", "klang.chor"]
+  }
+}

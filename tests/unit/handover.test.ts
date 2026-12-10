@@ -468,6 +468,18 @@ describe('Nachfolger räumt auf', () => {
     expect(typeof G.last?.rules.lives).toBe('number');
   });
 
+  it('bereinigt die Ausrüstung einer Ansicht vom Gastgeber (W38, menuOf bekommt nur gültige Stellen)', () => {
+    const st = table();
+    const v = viewFor(st, 'p-mia');
+    const mia = v.players.find((p) => p.id === 'p-mia')!;
+    mia.cosm = { emote: 7, wurf: '0!z1', design: '<b>', vis: 'ja' } as never;
+    v.players[0].cosm = 'kaputt' as never;
+    Object.assign(App, { role: 'guest', me: 'p-mia', code: 'ABCDE' });
+    guestMsg({ t: 'state', s: v });
+    expect(G.last?.players.find((p) => p.id === 'p-mia')?.cosm).toEqual({ wurf: '01' });
+    expect(G.last?.players[0].cosm).toBeUndefined();
+  });
+
   it('scheitert die Übergabe, verwirft die nächste Ansicht den Stand', async () => {
     const st = await miaGotIt();
     st.host = 'h';

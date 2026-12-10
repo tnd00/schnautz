@@ -96,6 +96,8 @@ export const DK_RANKS: readonly Rank[] = ['6', '7', '8', '9', '10', 'B', 'D', 'K
 export const SH_TWO_DECKS = 6;
 /** Wählbare Zeiten pro Zug in Sekunden, 0 heißt aus. */
 export const TURN_SECS: readonly number[] = [0, 10, 15, 20, 30, 45, 60, 90];
+/** W37: Grundeinsätze an offenen Tischen, 100 mal 1 bis 32 (docs/konzept-geld.md der App) */
+export const STAKES: readonly number[] = [100, 200, 400, 800, 1600, 3200];
 
 /** Mit weniger als zwei geht keine Partie. */
 export const MIN_SEATS = 2;

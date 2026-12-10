@@ -1,8 +1,9 @@
 import { EMOTES, TOSS_ICON, TOSS_ITEMS } from '../../game/constants';
 import { App, type EmoTab } from '../app';
 import { $opt, esc } from '../dom';
+import { menuOf } from '../../game/cosmetics';
 import { soundBtnsHTML } from '../soundboard';
-import { TOSS_TEXT, tossTargets } from '../toss';
+import { myCosm, TOSS_TEXT, tossTargets } from '../toss';
 
 const TABS: readonly { t: EmoTab; icon: string; label: string }[] = [
   { t: 'emo', icon: '😀', label: 'Reaktionen' },
@@ -25,14 +26,18 @@ function tabsHTML(px: string): string {
 function rowHTML(): string {
   if (App.etab === 'snd') return soundBtnsHTML(true);
   if (App.etab === 'toss')
-    return TOSS_ITEMS.map(
-      (it) =>
-        `<button type="button" class="titem" data-act="tossitem" data-item="${it}" aria-label="${TOSS_TEXT[it].btn}" title="${TOSS_TEXT[it].btn}"${App.tossBlock ? ' disabled' : ''}>${TOSS_ICON[it]}</button>`,
-    ).join('');
-  return EMOTES.map(
-    (e) =>
-      `<button type="button" data-act="emote" data-e="${e}" aria-label="Reaktion ${e}"${App.emoBlock ? ' disabled' : ''}>${e}</button>`,
-  ).join('');
+    return menuOf(myCosm(), 'wurf', TOSS_ITEMS)
+      .map(
+        (it) =>
+          `<button type="button" class="titem" data-act="tossitem" data-item="${it}" aria-label="${TOSS_TEXT[it].btn}" title="${TOSS_TEXT[it].btn}"${App.tossBlock ? ' disabled' : ''}>${TOSS_ICON[it]}</button>`,
+      )
+      .join('');
+  return menuOf(myCosm(), 'emote', EMOTES)
+    .map(
+      (e) =>
+        `<button type="button" data-act="emote" data-e="${e}" aria-label="Reaktion ${e}"${App.emoBlock ? ' disabled' : ''}>${e}</button>`,
+    )
+    .join('');
 }
 
 const SVG =
@@ -83,6 +88,8 @@ export function renderEmotes(): void {
     App.aim,
     App.muted || App.sbOff,
     targets.map((p) => p.id + ':' + p.name).join(','),
+    // W38: Die eigenen Listen der App ändern die Reihen
+    JSON.stringify(myCosm() ?? null),
   ].join('|');
   document.querySelectorAll<HTMLElement>('#emotes, #overlay .oemotes').forEach((el) => {
     if (el.dataset.k === key) return;

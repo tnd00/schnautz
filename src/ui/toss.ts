@@ -4,7 +4,8 @@
  */
 import { EMOTES, TOSS_GAP_MS, TOSS_ICON, TOSS_LIFE_MS } from '../game/constants';
 import { SEAT } from '../content/texts/seat';
-import type { LogEntry, Player, TossItem, View } from '../game/types';
+import { menuOf } from '../game/cosmetics';
+import type { Cosm, LogEntry, Player, TossItem, View } from '../game/types';
 import { App } from './app';
 import { burst } from './burst';
 import { carouselRelease, carouselShow, offscreen } from './carousel';
@@ -76,6 +77,9 @@ export const TOSS_TEXT: Readonly<
 };
 
 const ITEMS: readonly TossItem[] = ['tomato', 'egg', 'poo', 'crown', 'heart', 'bunny'];
+
+/** W38: eigene Kosmetik aus der Ansicht, fehlt ohne App (dann gilt überall der Standard) */
+export const myCosm = (): Cosm | undefined => App.view?.players.find((p) => p.id === App.view?.me)?.cosm;
 const SFX_OF: Readonly<Record<TossItem, SoundName>> = {
   tomato: 'splat',
   egg: 'crack',
@@ -418,14 +422,18 @@ export function openPick(pid: string): void {
   el.setAttribute('aria-label', own ? 'Reaktion senden' : `Auf ${name} werfen`);
   el.classList.toggle('own', own);
   el.innerHTML = own
-    ? EMOTES.map(
-        (e) =>
-          `<button type="button" data-act="emote" data-e="${e}" aria-label="Reaktion ${e}"${App.emoBlock ? ' disabled' : ''}>${e}</button>`,
-      ).join('')
-    : ITEMS.map(
-        (it) =>
-          `<button type="button" data-act="toss" data-item="${it}" data-to="${esc(pid)}" aria-label="${esc(`${TOSS_TEXT[it].on} ${name}`)}"${App.tossBlock ? ' disabled' : ''}>${TOSS_ICON[it]}</button>`,
-      ).join('') + hostBtn(pid);
+    ? menuOf(myCosm(), 'emote', EMOTES)
+        .map(
+          (e) =>
+            `<button type="button" data-act="emote" data-e="${e}" aria-label="Reaktion ${e}"${App.emoBlock ? ' disabled' : ''}>${e}</button>`,
+        )
+        .join('')
+    : menuOf(myCosm(), 'wurf', ITEMS)
+        .map(
+          (it) =>
+            `<button type="button" data-act="toss" data-item="${it}" data-to="${esc(pid)}" aria-label="${esc(`${TOSS_TEXT[it].on} ${name}`)}"${App.tossBlock ? ' disabled' : ''}>${TOSS_ICON[it]}</button>`,
+        )
+        .join('') + hostBtn(pid);
   placePick();
 }
 

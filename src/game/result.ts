@@ -3,6 +3,7 @@
  * auf der Ansicht, damit jedes Gerät sein eigenes Ergebnis sieht. Die Brücke schickt es einmal je Partieende.
  */
 import { unreachable } from './games';
+import { isAcc } from './state';
 import type { GameKind, Player, View } from './types';
 
 /** Ein Platz in der Wertung. `left`: Der Mensch ging mitten in der Partie, die KI hat den Platz zu Ende gespielt */
@@ -10,6 +11,8 @@ export interface ResultSeat {
   id: string;
   place: number;
   left?: true;
+  /** W37: Konto-Kennung des Platzes, wenn er sie gemeldet hat */
+  acc?: string;
 }
 
 export interface GameResult {
@@ -69,7 +72,12 @@ export function resultOf(v: View, code: string): GameResult | null {
   const place = placesOf(v, seats);
   const ranking = [...seats]
     .sort((a, b) => place.get(a.id)! - place.get(b.id)!)
-    .map((p): ResultSeat => ({ id: p.id, place: place.get(p.id)!, ...(p.gone ? { left: true } : {}) }));
+    .map((p): ResultSeat => ({
+      id: p.id,
+      place: place.get(p.id)!,
+      ...(p.gone ? { left: true } : {}),
+      ...(isAcc(p.acc) ? { acc: p.acc.toLowerCase() } : {}),
+    }));
   const bots = seats.filter((p) => p.bot).length;
   const [since, n] = Array.isArray(v.eve) ? v.eve : [];
   return {

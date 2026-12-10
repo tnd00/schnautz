@@ -1,0 +1,12 @@
+{
+  "t": "cosmetics",
+  "equip": {
+    "design": "design.legacy",
+    "karten": "karten.classic",
+    "wuerfel": "wuerfel.standard",
+    "wurf": ["wurf.tomato", "wurf.konfetti"],
+    "emote": ["emote.😂", "emote.🥳"],
+    "klang": ["klang.horn", "klang.tusch"]
+  },
+  "visible": true
+}

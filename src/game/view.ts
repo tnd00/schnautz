@@ -1,4 +1,5 @@
 import { DEFAULT_RULES } from './constants';
+import { cosmView } from './cosmetics';
 import type { CbView, DkView, LogEntry, ShView, State, View } from './types';
 
 const VIEW_LOG_LIMIT = 90;
@@ -62,6 +63,10 @@ export function viewFor(st: State, pid: string, ownKnow = false): View {
   delete copy.ban;
   // W33: Den Abend liest nur die Lobby, in der Partie bleibt die Ansicht ohne ihn klein (Gäste merken ihn, guest.ts)
   if (st.phase !== 'lobby') delete copy.evening;
+  // W37: Fremde Konto-Kennungen erst am Partieende, dann melden alle Geräte dasselbe vollständige Ergebnis
+  if (st.phase !== 'over') copy.players.forEach((p) => p.id !== pid && delete p.acc);
+  // W38: fremde Kosmetik nur am Tisch mit Premium-Merker, und dann ohne die Listen der Menüs
+  copy.players.forEach((p) => cosmView(p, pid, st.phase === 'lobby'));
   // W34: Gerätekennungen (Hash `dh`) stehen an jedem Tisch in der Ansicht, damit man überall aus dem Chat blockieren kann
   const hands: View['hands'] = {};
   Object.entries(copy.hands).forEach(([id, h]) => {

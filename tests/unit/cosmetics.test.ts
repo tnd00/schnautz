@@ -1,0 +1,184 @@
+import { describe, expect, it } from 'vitest';
+import CATALOG from '../../src/content/cosmetics.json' with { type: 'json' };
+import { act } from '../../src/game/actions';
+import { EMOTES, SOUNDS, TOSS_ITEMS } from '../../src/game/constants';
+import { COSM_ARTS, cosmFix, cosmIds, cosmOf, menuOf } from '../../src/game/cosmetics';
+import { addPlayer, newState } from '../../src/game/state';
+import type { Action, Cosm } from '../../src/game/types';
+import { fitView, VIEW_MAX_BYTES, viewFor } from '../../src/game/view';
+import { rngF } from './helpers';
+
+const bytes = (x: unknown): number => new TextEncoder().encode(JSON.stringify(x)).byteLength;
+/** Alles aus dem Katalog, sichtbar für alle */
+const FULL: Action = {
+  type: 'cosm',
+  c: {
+    design: 'design.gold',
+    karten: 'karten.vinyl-dark',
+    wuerfel: 'wuerfel.marmor',
+    wurf: cosmIds('wurf'),
+    emote: cosmIds('emote'),
+    klang: cosmIds('klang'),
+  },
+  vis: true,
+};
+
+describe('Katalog der Kosmetik (W38)', () => {
+  it('hat genau die sechs Arten und Kennungen der Form <art>.<name>, jede einmal', () => {
+    expect(Object.keys(CATALOG).sort()).toEqual([...COSM_ARTS].sort());
+    for (const art of COSM_ARTS) {
+      const ids = cosmIds(art);
+      expect(ids.length).toBeGreaterThan(0);
+      expect(new Set(ids).size).toBe(ids.length);
+      for (const id of ids) expect(id).toMatch(new RegExp(`^${art}\\.[^.\\s]+$`));
+      // Listen am Platz speichern je Teil ein Zeichen zur Basis 36
+      expect(ids.length).toBeLessThanOrEqual(36);
+    }
+  });
+
+  it('neue Kennungen kommen nur hinten dazu, die Stellen sind gespeichert', () => {
+    const FIXED: Record<(typeof COSM_ARTS)[number], number> = {
+      design: 8,
+      karten: 9,
+      wuerfel: 7,
+      wurf: 12,
+      emote: 16,
+      klang: 12,
+    };
+    const SEEN = {
+      wurf: 'tomato egg poo crown heart bunny gummihuhn konfetti wasserbombe torte schneeball pokal',
+      emote: '😂 🫵 🤡 💩 🔥 😭 👏 🙈 🤝 🙏 🥳 😎 🫠 🤯 🦄 feuerwerk',
+      klang: 'horn roll ooh clap sad crick tusch kuhglocke trommelwirbel trompete buh chor',
+    };
+    for (const art of COSM_ARTS) expect(cosmIds(art).length).toBeGreaterThanOrEqual(FIXED[art]);
+    for (const [art, names] of Object.entries(SEEN))
+      expect(cosmIds(art as 'wurf').slice(0, 12 + (art === 'emote' ? 4 : 0))).toEqual(
+        names.split(' ').map((n) => `${art}.${n}`),
+      );
+  });
+
+  it('der Standard ist, was es heute gibt', () => {
+    const names = (art: (typeof COSM_ARTS)[number]): string[] =>
+      CATALOG[art].standard.map((id) => id.slice(art.length + 1));
+    expect(names('design')).toEqual(['sticker', 'legacy']);
+    expect(names('karten')).toEqual(['vinyl', 'vinyl-dark', 'classic']);
+    expect(names('wurf')).toEqual([...TOSS_ITEMS]);
+    expect(names('emote')).toEqual([...EMOTES]);
+    expect(names('klang')).toEqual([...SOUNDS]);
+  });
+});
+
+describe('cosmOf', () => {
+  it('nimmt nur bekannte Kennungen der richtigen Art, jede einmal, und speichert die Namen', () => {
+    const c = cosmOf(
+      {
+        design: 'design.legacy',
+        karten: 'karten.nix',
+        wuerfel: 'emote.😂',
+        wurf: ['wurf.egg', 'wurf.egg', 'wurf.torte', 'klang.horn', 42, null],
+        emote: ['emote.🥳', '🥳', 'emote.__proto__'],
+        klang: 'klang.horn',
+      },
+      true,
+    );
+    expect(c).toEqual({ design: 'legacy', wurf: '19', emote: 'a', vis: true });
+  });
+
+  it('Listen bleiben höchstens so lang wie der Katalog der Art', () => {
+    const many = Array.from({ length: 500 }, (_, i) => cosmIds('klang')[i % cosmIds('klang').length]);
+    expect(cosmOf({ klang: many }, false)?.klang).toBe('0123456789ab');
+  });
+
+  it('ohne ein Teil bleibt nichts, vis nur bei true', () => {
+    expect(cosmOf(null, true)).toBeUndefined();
+    expect(cosmOf('design.sticker', true)).toBeUndefined();
+    expect(cosmOf({ design: 'design.x', wurf: [] }, true)).toBeUndefined();
+    expect(cosmOf({ design: 'design.sticker' }, 'true')).toEqual({ design: 'sticker' });
+  });
+});
+
+describe('Aktion cosm und Ansicht', () => {
+  function table() {
+    const st = newState('h', 'Hanna');
+    expect(addPlayer(st, 'g', 'Gast')).toBeNull();
+    return st;
+  }
+
+  it('setzt die eigene Ausrüstung, Unsinn räumt sie, KI-Plätze bleiben ohne', () => {
+    const st = table();
+    expect(act(st, 'g', FULL)).toBeNull();
+    expect(st.players[1].cosm?.design).toBe('gold');
+    expect(act(st, 'g', { type: 'cosm', c: { design: 'design.unbekannt' }, vis: true })).toBeNull();
+    expect(st.players[1].cosm).toBeUndefined();
+    act(st, 'h', { type: 'addbot' }, rngF(1));
+    const bot = st.players.find((p) => p.bot)!;
+    expect(act(st, bot.id, FULL)).toBeNull();
+    expect(bot.cosm).toBeUndefined();
+  });
+
+  it('die eigene immer ganz, fremde nur am Tisch mit vis und ohne Listen', () => {
+    const st = table();
+    act(st, 'g', FULL);
+    act(st, 'h', { ...FULL, vis: false } as Action);
+    // In der Lobby nur die eigene
+    expect(viewFor(st, 'h').players[1].cosm).toBeUndefined();
+    expect(act(st, 'h', { type: 'start' }, rngF(1))).toBeNull();
+    const own = viewFor(st, 'g').players;
+    expect(own[1].cosm).toEqual(st.players[1].cosm);
+    expect(own[0].cosm).toBeUndefined();
+    const other = viewFor(st, 'h').players;
+    expect(other[0].cosm?.klang).toBe('0123456789ab');
+    expect(other[1].cosm).toEqual({ design: 'gold', karten: 'vinyl-dark', wuerfel: 'marmor', vis: true });
+    // Der Zustand beim Gastgeber bleibt unberührt
+    expect(st.players[1].cosm?.wurf).toBe('0123456789ab');
+  });
+
+  it('8 Plätze mit voller Ausrüstung passen in die Ansicht, in der Lobby nur die eigene', () => {
+    const rng = rngF(7);
+    const st = newState('h', 'Hostmensch Langer');
+    act(st, 'h', { type: 'game', game: 'cabo' }, rng);
+    act(st, 'h', { type: 'rules', rules: { seats: 8 } }, rng);
+    for (let i = 1; i < 8; i++)
+      expect(addPlayer(st, 'g-' + String(i).padStart(10, 'x'), `Spielerin Nr ${i} äöü`.slice(0, 16))).toBeNull();
+    const lobby = bytes(viewFor(st, 'h'));
+    st.players.forEach((p) => act(st, p.id, FULL));
+    expect(bytes(viewFor(st, 'h')) - lobby).toBeLessThan(160);
+    act(st, 'h', { type: 'start' }, rng);
+    const v = viewFor(st, 'h');
+    const before = bytes({ ...v, log: [], players: v.players.map(({ cosm: _, ...p }) => p) });
+    // Eigene Listen einmal, sieben Fremde je drei kurze Teile
+    expect(bytes({ ...v, log: [] }) - before).toBeLessThan(750);
+    expect(bytes({ ...v, log: [] })).toBeLessThan(6000);
+    expect(bytes({ t: 'state', s: fitView(v) })).toBeLessThanOrEqual(VIEW_MAX_BYTES + 20);
+  });
+});
+
+describe('menuOf', () => {
+  it('zeigt die eigene Liste, soweit gebaut, sonst den Standard', () => {
+    expect(menuOf(undefined, 'emote', EMOTES)).toEqual(EMOTES);
+    const c = (ids: string[]): Cosm => cosmOf({ emote: ids, klang: ids, wurf: ids }, false)!;
+    expect(menuOf(c(['emote.🥳', 'emote.feuerwerk']), 'emote', EMOTES)).toEqual(EMOTES);
+    expect(menuOf(c(['emote.🔥', 'emote.🥳', 'emote.😂']), 'emote', EMOTES)).toEqual(['🔥', '😂']);
+    expect(menuOf(c(['klang.tusch', 'klang.sad']), 'klang', SOUNDS)).toEqual(['sad']);
+    expect(menuOf(c(['wurf.egg']), 'wurf', TOSS_ITEMS)).toEqual(['egg']);
+    // Kaputte Stellen (alter Stand, Unsinn) fallen weg
+    expect(menuOf({ emote: 'z!' }, 'emote', EMOTES)).toEqual(EMOTES);
+  });
+});
+
+describe('Abnahme W38: krumme Ausrüstung', () => {
+  it('menuOf wirft nie, bei falscher Form gilt der Standard', () => {
+    for (const c of [{ emote: 5 }, { emote: ['0'] }, { emote: null }, 'abc', 7, null, [], { emote: { length: 2 } }])
+      expect(menuOf(c as unknown as Cosm, 'emote', EMOTES)).toEqual(EMOTES);
+    expect(menuOf({ wurf: '1!0' }, 'wurf', TOSS_ITEMS)).toEqual(['egg', 'tomato']);
+  });
+
+  it('cosmFix lässt eine gültige kurze Form, wie cosmOf sie baut, unverändert', () => {
+    const st = newState('h', 'Host');
+    act(st, 'h', FULL);
+    const before = structuredClone(st.players[0].cosm);
+    cosmFix(st.players[0]);
+    expect(st.players[0].cosm).toEqual(before);
+    expect(JSON.stringify(st.players[0].cosm)).toBe(JSON.stringify(before));
+  });
+});

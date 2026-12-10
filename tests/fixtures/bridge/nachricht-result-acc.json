@@ -1,0 +1,32 @@
+{
+  "e": "result",
+  "game": "shithead",
+  "table": "ABCDE-1765289000000",
+  "n": 3,
+  "place": 2,
+  "of": 4,
+  "humans": 2,
+  "bots": 2,
+  "bombs": 1,
+  "ranking": [
+    {
+      "id": "g",
+      "place": 1,
+      "acc": "8a1c2e3f-4b5d-4c6e-8f7a-9b0c1d2e3f4a"
+    },
+    {
+      "id": "h",
+      "place": 2,
+      "acc": "3f2b8c1e-6a4d-4e2b-9c1a-7d5e8f0a1b2c"
+    },
+    {
+      "id": "b-00000000002a",
+      "place": 3,
+      "left": true
+    },
+    {
+      "id": "b-00000000002b",
+      "place": 4
+    }
+  ]
+}

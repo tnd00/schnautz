@@ -222,6 +222,9 @@ export const REJECT_SAMPLES: Readonly<Record<RejectCode, RejectArgs | undefined>
   'heart.bot': undefined,
   'heart.unknown': undefined,
   'chat.word': undefined,
+  'stake.fixed': undefined,
+  'acc.taken': undefined,
+  'acc.locked': undefined,
 };
 
 /*

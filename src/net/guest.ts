@@ -30,6 +30,7 @@ import {
 import { ctxOfView, rejectText } from '../content/texts';
 import { rj, type RejectCode } from '../game/reject';
 import { sanitizeRules } from '../game/state';
+import { cosmFix } from '../game/cosmetics';
 import { keepSignal, safeClose, safeDestroy } from './signal';
 import { dlog } from '../ui/devlog';
 import { hostNote } from '../ui/effects';
@@ -675,6 +676,8 @@ export function guestMsg(raw: unknown): void {
       }
       // W42: Regeln kommen ungeprüft aus dem Netz und landen als HTML am Tisch, also wie beim Gastgeber bereinigen
       m.s.rules = sanitizeRules(m.s.rules);
+      // W38: Ausrüstung ebenso, die Menüs lesen sie (menuOf)
+      m.s.players.forEach(cosmFix);
       G.last = m.s;
       if (m.s.evening) G.evening = m.s.evening;
       // W27: Nach einer gescheiterten Übergabe spielt der alte Gastgeber weiter, der gelieferte Stand gilt nicht mehr

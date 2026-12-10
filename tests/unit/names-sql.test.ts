@@ -82,3 +82,26 @@ describe.each(FILES)('Migration %s', (file) => {
       );
   });
 });
+
+describe('Migration 20261210160000_einsatz.sql (W37, Nachtrag konten)', () => {
+  const code = load('20261210160000_einsatz.sql');
+  const head = code.match(/create function public\.tisch_melden\(([^)]*)\)/i)?.[1] ?? '';
+  const args = head.split(',').map((a) => a.trim().split(/\s+/));
+
+  it('tisch_melden nimmt p_stake und p_konten mit Standard null, die Rechte passen zur Signatur', () => {
+    expect(args.map((a) => a[0])).toEqual([...RPCS.tisch_melden, 'p_stake', 'p_konten']);
+    expect(head).toMatch(/p_stake int default null, p_konten uuid\[\] default null$/);
+    const types = args.map((a) => a[1]).join(', ');
+    const rights = code.match(/(?:grant execute|revoke all) on function public\.tisch_melden\(([^)]*)\)/gi) ?? [];
+    expect(rights).toHaveLength(2);
+    for (const g of rights) expect(g).toContain(`(${types})`);
+  });
+
+  it('konten steht in der Tabelle, wird ersetzt und nie öffentlich ausgeliefert', () => {
+    expect(code).toMatch(/add column if not exists konten uuid\[\] not null default '\{\}'/);
+    expect(code).toMatch(/konten = v_konten/);
+    expect(code).toMatch(/'Zu viele Konten'/);
+    const list = code.slice(code.search(/create function public\.offene_tische\(/i));
+    expect(list.split(/\$\$/)[0] + list.split(/\$\$/)[1]).not.toMatch(/konten/);
+  });
+});

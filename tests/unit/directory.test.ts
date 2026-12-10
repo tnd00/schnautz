@@ -191,6 +191,51 @@ describe('dirTick', () => {
   });
 });
 
+describe('W37 Konten der Plätze (Nachtrag der App)', () => {
+  const A = '0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d';
+  const B = 'FFFFFFFF-1111-4222-8333-444444444444';
+
+  it('nur mit Einsatz: gültige Kennungen klein, ohne Doppelte, auch die einer KI, die jemand verlassen hat', async () => {
+    const st = table();
+    st.rules.stake = 400;
+    st.players[0].acc = A;
+    st.players[1].acc = B;
+    st.players[2].acc = 'kaputt';
+    addBot(st);
+    st.players[3].acc = A.toUpperCase();
+    dir.dirTick(st, 'ABCD');
+    await flush();
+    const [c] = calls();
+    expect(c.body.p_stake).toBe(400);
+    expect(c.body.p_konten).toEqual([A, B.toLowerCase()]);
+  });
+
+  it('höchstens so viele wie gemeldete Plätze, ohne Einsatz gar nicht (alte Aufrufe bleiben gültig)', () => {
+    const st = table();
+    st.rules.stake = 400;
+    st.players[0].acc = A;
+    st.players[1].acc = B;
+    expect(dir.kontenOf(st, 1)).toEqual([A]);
+    expect(dir.kontenOf(st, 0)).toEqual([]);
+    delete st.rules.stake;
+    expect(dir.kontenOf(st, 8)).toEqual([]);
+  });
+
+  it('ein neues Konto am Tisch meldet nach der kurzen Sperre neu', async () => {
+    const st = table();
+    st.rules.stake = 400;
+    dir.dirTick(st, 'ABCD');
+    await flush();
+    expect(calls()[0].body.p_konten).toEqual([]);
+    advance(11_000);
+    st.players[1].acc = B;
+    dir.dirTick(st, 'ABCD');
+    await flush();
+    expect(calls()).toHaveLength(2);
+    expect(calls()[1].body.p_konten).toEqual([B.toLowerCase()]);
+  });
+});
+
 describe('Tor, Liste und Meldung', () => {
   it('ohne dirAllowed kein fetch', async () => {
     isApp.mockReturnValue(false);

@@ -165,6 +165,11 @@ export const REJECT_CODES = [
   'heart.unknown',
   // Chat in der Lobby (W28): ein Wort aus der Liste für Namen
   'chat.word',
+  // Einsatz am offenen Tisch (W37): steht seit dem Aufmachen fest
+  'stake.fixed',
+  // Konto am Tisch mit Einsatz (W37): schon an einem anderen Platz, während der Partie fest
+  'acc.taken',
+  'acc.locked',
 ] as const;
 
 export type RejectCode = (typeof REJECT_CODES)[number];

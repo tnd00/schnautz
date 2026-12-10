@@ -2,6 +2,8 @@
 
 exports[`Katalog > zeigt jeden Wortlaut im Schnappschuss, die Sätze für Gäste von 2.6 bleiben fest 1`] = `
 {
+  "acc.locked": "Das Konto am Platz steht bis zum Ende der Partie fest.",
+  "acc.taken": "Dieses Konto sitzt schon an einem anderen Platz.",
   "any.allHere": "Lena ist wieder da.",
   "any.cardGone": "Die Karte ist nicht mehr da.",
   "any.done": "Du bist schon fertig.",
@@ -127,6 +129,7 @@ exports[`Katalog > zeigt jeden Wortlaut im Schnappschuss, die Sätze für Gäste
   "sh.swapping": "Erst wird getauscht. Los geht's, wenn alle fertig getauscht haben.",
   "sh.winClosed": "Zu spät, die erste Karte liegt schon.",
   "sh.winLock": "Kurz warten, erst dürfen alle ihre 4er reinwerfen.",
+  "stake.fixed": "Der Einsatz steht seit dem Aufmachen fest.",
   "sz.choosing": "Erst entscheidet Lena, ob die Karten bleiben.",
   "sz.chosen": "Die Karten sind schon verteilt, gewählt wird jetzt nicht mehr.",
   "sz.dealerOnly": "Das entscheidet, wer gibt.",

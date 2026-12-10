@@ -158,6 +158,25 @@ export function setDeck(d: Deck): void {
   applyLook();
 }
 
+const DECKS: readonly Deck[] = ['vinyl', 'vinyl-dark', 'classic'];
+
+/**
+ * W38: Die eigene Kosmetik aus der App (volle Kennungen, `design.legacy`, `karten.classic`) setzt den Look wie der
+ * Bogen „Design“. Fehlt ein Teil, bleibt die Wahl des Geräts, Unbekanntes oder noch nicht Gebautes wird zum Standard.
+ * Sticker behält das Thema, steht der Look schon so, passiert nichts (auch „Automatisch“ bleibt).
+ */
+export function setCosmLook(design?: string, karten?: string): void {
+  const p = prefs();
+  if (design !== undefined) {
+    const l: Look = design === 'design.legacy' ? 'legacy' : DEFAULT_LOOK;
+    if (l !== p.look) void setLook(l === 'legacy' ? 'legacy' : designOf({ look: l, theme: p.theme }));
+  }
+  if (karten !== undefined) {
+    const d = DECKS.find((x) => `karten.${x}` === karten) ?? DEFAULT_DECK;
+    if (d !== p.deck) setDeck(d);
+  }
+}
+
 // Automatisch folgt dem Gerät auch, wenn es umschaltet (etwa abends von selbst)
 if (typeof window !== 'undefined')
   window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change', () => {

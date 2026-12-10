@@ -12,18 +12,21 @@
  * emote aus dem Verlauf, aktive Sonderregeln im Lobby-Block.
  * 2.19 (Paket 2): Gerätekennung `dev` an Chat und Emotes, Chat melden (W34), Blockierte mit Namen (W18), Brückenversion
  * (W35), Meldungen am Tisch als cue (W10), Rahmen offen (W11), Ergebnis der Partie (W36).
+ * 2.20 (Paket 3): Konto-Kennung (account, W37), Einsatz beim Aufmachen (host mit stake, W37), Ausrüstung (cosmetics, W38).
+ * Konto und Ausrüstung merkt die Brücke und schickt sie an jedem Tisch einmal an den eigenen Platz.
  */
 import { APP_VERSION } from '../content/version';
 import { ctxOfState, rejectText } from '../content/texts';
 import { frameState, send } from '../core/api';
 import { act } from '../game/actions';
-import { MIN_SEATS } from '../game/constants';
+import { MIN_SEATS, STAKES } from '../game/constants';
+import { cosmOf } from '../game/cosmetics';
 import { asEvening, eveningRows, myHeart, type EveningOut } from '../game/evening';
 import { resultOf, type GameResult } from '../game/result';
 import { GAME_INFO, isGame } from '../game/games';
 import { startPlan } from '../game/seats';
-import { maxSeats, seatLimit } from '../game/state';
-import type { Action, GameKind, LogEntry, View } from '../game/types';
+import { isAcc, maxSeats, seatLimit } from '../game/state';
+import type { Action, CosmIn, GameKind, LogEntry, View } from '../game/types';
 import { autoStart, stopAutoStart } from '../net/autostart';
 import { deviceHash } from '../net/device';
 import { report } from '../net/directory';
@@ -40,7 +43,7 @@ import { setFrameOpen } from '../ui/frame-pause';
 import { gameMissing, lazyUI, loadGame } from '../ui/game-ui';
 import { pById } from '../ui/helpers';
 import { leaveAsk, leaveTable, startHost, startJoin, toggleSb, toggleSound } from '../ui/events';
-import { designOf, setDeck, setLook, type Design } from '../ui/look';
+import { designOf, setCosmLook, setDeck, setLook, type Design } from '../ui/look';
 import { nextSecs } from '../ui/nextround';
 import { deviationNotes } from '../ui/render/gamesettings';
 import { loadGuard, openCmd } from '../ui/open';
@@ -54,7 +57,16 @@ import { MUSIC_HALL, musicSync, renderSoundBtn, setSbVolume, unlockAudio } from 
 export const BRIDGE_VERSION = 1;
 
 type Grund = 'name' | 'verhalten' | 'spam';
-type HostCmd = { t: 'host'; name: string; game?: GameKind; open?: boolean; bots?: boolean; autostart?: number };
+/** W37: `stake` (Grundeinsatz aus STAKES) nur mit `open`, sonst error stake.invalid */
+type HostCmd = {
+  t: 'host';
+  name: string;
+  game?: GameKind;
+  open?: boolean;
+  bots?: boolean;
+  autostart?: number;
+  stake?: number;
+};
 /** Ton bei deinem Zug wie im Web-Teil */
 type TurnTone = Prefs['turnTone'];
 type Calm = Prefs['calm'];
@@ -111,7 +123,11 @@ export type BridgeCommand =
   /** W40: Herz des Abends an eine Zeile von `lobby.evening.rows`, `null` nimmt es zurück */
   | { t: 'heart'; to: string | null }
   /** W11: Ein Menü oder Bogen der App liegt über dem Tisch, Gesten und Hinweise pausieren */
-  | { t: 'frame'; open: boolean };
+  | { t: 'frame'; open: boolean }
+  /** W37: Konto-Kennung aus Supabase Auth (UUID), `null` meldet ab. Nach jedem ready und bei Änderung */
+  | { t: 'account'; id: string | null }
+  /** W38: eigene Ausrüstung mit vollen Kennungen (`design.sticker`), `visible` (Premium) zeigt sie auch anderen */
+  | { t: 'cosmetics'; equip: CosmIn; visible: boolean; empty?: true };
 
 export interface BridgeGame {
   id: string;
@@ -193,6 +209,8 @@ export interface BridgeState {
   lobby?: BridgeLobby;
   /** W41: nur während einer Partie, wenn die Lobby fehlt */
   party?: BridgeParty;
+  /** W37: Grundeinsatz des offenen Tisches, fehlt ohne */
+  stake?: number;
 }
 
 type Op =
@@ -209,6 +227,8 @@ type Op =
   | 'vote'
   | 'emote'
   | 'heart'
+  | 'account'
+  | 'cosmetics'
   | 'bridge';
 type Msg =
   | { e: 'ready'; state: BridgeState; bridge: number }
@@ -377,6 +397,7 @@ export function bridgeState(): BridgeState {
     games: offeredGames().map(gameInfo),
     ...(screenNow === 'lobby' && f.view ? { lobby: lobbyOf(f.view, f.me, f.role === 'host') } : {}),
     ...(screenNow !== 'lobby' && f.view && f.view.phase !== 'lobby' ? { party: partyOf(f.view, f.me) } : {}),
+    ...(f.view?.rules.stake ? { stake: f.view.rules.stake } : {}),
   };
 }
 
@@ -433,6 +454,8 @@ export function asCommand(x: unknown): BridgeCommand | null {
         ...bool('bots'),
         // Der Countdown zählt höchstens 10 Sekunden (nextSecs in src/ui/nextround.ts)
         ...(secs > 0 ? { autostart: Math.min(10, Math.ceil(secs)) } : {}),
+        // Geprüft beim Ausführen (auch ein Text wie "400"): ein falscher Einsatz macht nicht still ohne Einsatz auf
+        ...(o.stake != null ? { stake: o.stake as number } : {}),
       };
     }
     case 'act': {
@@ -493,6 +516,20 @@ export function asCommand(x: unknown): BridgeCommand | null {
       return str('id') ? { t: 'emote', id: o.id as string, ...(str('to') ? { to: o.to as string } : {}) } : null;
     case 'heart':
       return o.to === null || str('to') ? { t: 'heart', to: o.to as string | null } : null;
+    case 'account':
+      return o.id === null || str('id') ? { t: 'account', id: o.id as string | null } : null;
+    case 'cosmetics': {
+      const q = o.equip as Record<string, unknown> | null;
+      if (!q || typeof q !== 'object' || Array.isArray(q) || typeof o.visible !== 'boolean') return null;
+      const equip: CosmIn = {};
+      for (const k of ['design', 'karten', 'wuerfel'] as const) if (typeof q[k] === 'string') equip[k] = q[k];
+      for (const k of ['wurf', 'emote', 'klang'] as const) {
+        const l = q[k];
+        if (Array.isArray(l)) equip[k] = l.filter((x): x is string => typeof x === 'string');
+      }
+      // Leer heißt bewusst Standard, sonst meldet nichts Bekanntes cosm.unknown (frame.send)
+      return { t: 'cosmetics', equip, visible: o.visible, ...(Object.keys(q).length ? {} : { empty: true }) };
+    }
     default:
       return null;
   }
@@ -569,7 +606,9 @@ function applySetup(): void {
       { type: 'addbot' },
     );
   // Ein offener Tisch von einer Spiel-Seite bleibt bei seinem Spiel (W14), die Party wechselt frei
-  if (c.open) steps.push({ type: 'rules', rules: { open: true, fixed: !!c.game } });
+  // Der Einsatz gehört in dieselbe Aktion wie open, danach steht er fest (stake.fixed)
+  if (c.open)
+    steps.push({ type: 'rules', rules: { open: true, fixed: !!c.game, ...(c.stake ? { stake: c.stake } : {}) } });
   for (const a of steps) {
     const e = act(st, App.me, a);
     if (e) {
@@ -614,9 +653,46 @@ function events(): void {
   }
 }
 
+/**
+ * W37, W38: Konto und Ausrüstung aus der App. `want` ist, was am eigenen Platz stehen soll, so wie die eigene Ansicht
+ * es zeigt (`acc` klein, `cosm` in kurzer Form, null heißt keins). `try` merkt Lage, Zeitpunkt und Zahl der Versuche
+ */
+type Sync = { a: Action; want: string; try?: { sig: string; at: number; n: number; no?: true } };
+const sync: { account: Sync | null; cosmetics: Sync | null } = { account: null, cosmetics: null };
+/** Abstand und Zahl der Versuche je Lage, eine Ablehnung (acc.locked, acc.taken) beendet sie */
+const SYNC_MS = 3000;
+const SYNC_TRIES = 3;
+
+/**
+ * Steht am eigenen Platz nicht, was die App will, schickt die Brücke es nach: nach einem neuen Tisch oder Platz, nach
+ * einem Absturz des Gastgebers (lobbyFromView kennt fremde Konten nicht), nach einer Übernahme (takeSeat räumt) und
+ * wenn eine Nachricht verloren ging. Die Lage (Tisch, Platz, Gastgeber, Abschnitt der Partie) begrenzt die Versuche,
+ * damit eine Ablehnung nicht im Takt der Ansichten wiederkommt. Erst mit Platz und Verbindung, vorher lehnt der
+ * Gastgeber ab
+ */
+function seatSync(): void {
+  const v = App.view;
+  const me = v?.players.find((p) => p.id === v.me);
+  if (!v || !me || me.bot || (App.role === 'guest' && App.net !== 'online')) return;
+  const part = v.phase === 'lobby' || v.phase === 'over' ? v.phase : 'game';
+  const now = Date.now();
+  for (const o of ['account', 'cosmetics'] as const) {
+    const w = sync[o];
+    if (!w) continue;
+    const has = o === 'account' ? JSON.stringify(me.acc ?? null) : JSON.stringify(me.cosm ?? null);
+    if (has === w.want) continue;
+    const sig = `${App.code}|${v.me}|${v.host}|${part}`;
+    const t = w.try;
+    if (t?.sig === sig && (t.no || t.n >= SYNC_TRIES || now - t.at < SYNC_MS)) continue;
+    w.try = { sig, at: now, n: t?.sig === sig ? t.n + 1 : 1 };
+    move(o, w.a);
+  }
+}
+
 function check(): void {
   queued = false;
   applySetup();
+  seatSync();
   // Läuft die Partie (auch von Hand gestartet), endet der Countdown
   if (H.goAt && H.st?.phase !== 'lobby') stopAutoStart();
   const s = fresh();
@@ -776,6 +852,8 @@ export const frame = {
         return go();
       }
       case 'host':
+        if (c.stake !== undefined && (!c.open || !STAKES.includes(c.stake)))
+          return post({ e: 'error', op: 'host', code: 'stake.invalid', text: 'Diesen Einsatz gibt es nicht.' });
         op = c.t;
         post({ e: 'busy', op });
         return host(c);
@@ -848,6 +926,28 @@ export const frame = {
         return move('heart', { type: 'heart', to: c.to });
       case 'frame':
         return setFrameOpen(c.open);
+      case 'account': {
+        if (c.id !== null && !isAcc(c.id))
+          return post({ e: 'error', op: 'account', code: 'acc.invalid', text: 'Diese Konto-Kennung passt nicht.' });
+        // Ein neuer Befehl bekommt neue Versuche, auch mit gleicher Kennung
+        sync.account = { a: { type: 'acc', id: c.id }, want: JSON.stringify(c.id?.toLowerCase() ?? null) };
+        return poke();
+      }
+      case 'cosmetics': {
+        const short = cosmOf(c.equip, c.visible);
+        // Nichts Bekanntes (etwa englische Arten): melden und alles lassen, wie es ist. Leer heißt bewusst Standard
+        if (!short && !c.empty)
+          return post({
+            e: 'error',
+            op: 'cosmetics',
+            code: 'cosm.unknown',
+            text: 'Diese Ausrüstung kennt der Tisch nicht.',
+          });
+        // Der eigene Look folgt der Ausrüstung wie die Wahl im Bogen Design, auch ohne Tisch
+        setCosmLook(c.equip.design, c.equip.karten);
+        sync.cosmetics = { a: { type: 'cosm', c: c.equip, vis: c.visible }, want: JSON.stringify(short ?? null) };
+        return poke();
+      }
     }
   },
   state: bridgeState,
@@ -874,6 +974,9 @@ export function initBridge(): void {
   watch.rej = (code, a, text) => {
     if (!actType || a !== actType || Date.now() - actAt > ACT_MS) return;
     actType = '';
+    // Abgelehnt ist eine Antwort: in dieser Lage nicht noch einmal nachschicken (seatSync)
+    const w = a === 'acc' ? sync.account : a === 'cosm' ? sync.cosmetics : null;
+    if (w?.try) w.try.no = true;
     post({ e: 'error', op: actOp, code, text });
   };
   watch.ask = (text, yes, go) => {

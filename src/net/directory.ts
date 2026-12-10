@@ -8,7 +8,7 @@ import { act } from '../game/actions';
 import { GAMES } from '../game/games';
 import { openGuard } from '../game/open-guard';
 import { banKey, openSeats } from '../game/seats';
-import { seatLimit } from '../game/state';
+import { isAcc, seatLimit } from '../game/state';
 import type { GameKind, State } from '../game/types';
 import { APP_VERSION } from '../content/version';
 import { App } from '../ui/app';
@@ -35,6 +35,8 @@ export interface OpenRow {
   laeuft: boolean;
   gastgeber: string;
   kennung: string;
+  /** W37: Grundeinsatz, nur für die App. Fehlt bei Tischen ohne Einsatz und vor der Migration 20261210160000 */
+  stake?: number | null;
 }
 
 /** Gleiches Tor wie das Spiel-Log (logStats in host.ts), dazu `dirtest` nur für E2E */
@@ -66,6 +68,16 @@ let sentSig = '';
 let warned = false;
 let sentAt = 0;
 
+/**
+ * W37 Nachtrag: Konto-Kennungen der Plätze für die Spalte `konten`, nur an Tischen mit Einsatz (sonst leer, dann darf
+ * niemand setzen). Nur gültige UUIDs, klein, ohne Doppelte, höchstens `max` (so viele Plätze, wie gemeldet werden).
+ * Auch KI-Plätze, die jemand mit Konto verlassen hat, denn der Platz gehört ihm weiter (keyOnly in seats.ts)
+ */
+export const kontenOf = (st: State, max: number): string[] =>
+  st.rules.stake
+    ? [...new Set(st.players.flatMap((p) => (isAcc(p.acc) ? [p.acc.toLowerCase()] : [])))].slice(0, Math.max(0, max))
+    : [];
+
 const hostName = (st: State): string => (st.players.find((p) => p.id === st.host)?.name ?? '').slice(0, 16);
 
 /** Gastgeber: bei jeder Änderung und alle 5 s, solange der Tisch offen ist oder es eben noch war. */
@@ -84,7 +96,7 @@ export function dirTick(st: State, code: string, close?: boolean): void {
   H.dirOn = true;
   const frei = openSeats(st);
   const laeuft = st.phase !== 'lobby';
-  const sig = JSON.stringify([code, frei, laeuft, st.game, hostName(st)]);
+  const sig = JSON.stringify([code, frei, laeuft, st.game, hostName(st), kontenOf(st, 8)]);
   const now = Date.now();
   const due = !sentAt || now - sentAt >= EVERY_MS || (sig !== sentSig && now - sentAt >= MIN_MS);
   if (!due) return;
@@ -103,17 +115,21 @@ async function melden(st: State, code: string, frei: number, laeuft: boolean): P
       if (H.st === st) hostCommit();
     }
   }
+  const plaetze = Math.min(8, laeuft ? st.players.length : seatLimit(st));
   const res = await rpc('tisch_melden', {
     p_code: code,
     p_schluessel: tableKey(code),
     p_spiel: st.game,
     p_frei: frei,
-    p_plaetze: Math.min(8, laeuft ? st.players.length : seatLimit(st)),
+    p_plaetze: plaetze,
     p_laeuft: laeuft,
     p_gastgeber: hostName(st),
     p_version: APP_VERSION,
     p_kennung: st.players.find((p) => p.id === st.host)?.dh ?? '',
     p_leute: st.players.flatMap((p) => (!p.bot && p.dh ? [p.dh] : [])).slice(0, 8),
+    // W37: nur mit Einsatz, so passt der Aufruf auch zur Datenbank vor der Migration 20261210160000
+    // Die Konten ebenso, jede Meldung ersetzt die Liste
+    ...(st.rules.stake ? { p_stake: st.rules.stake, p_konten: kontenOf(st, plaetze) } : {}),
   });
   if (!res.ok) {
     // Abgelehnt (etwa drei Tische hinter einer Adresse oder Name gesperrt): einmal sagen, nicht bei jedem Versuch
@@ -145,7 +161,8 @@ const isRow = (r: unknown): r is OpenRow => {
     typeof o.plaetze === 'number' &&
     typeof o.laeuft === 'boolean' &&
     typeof o.gastgeber === 'string' &&
-    typeof o.kennung === 'string'
+    typeof o.kennung === 'string' &&
+    (o.stake == null || typeof o.stake === 'number')
   );
 };
 

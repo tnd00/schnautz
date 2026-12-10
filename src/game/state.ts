@@ -1,11 +1,16 @@
 import { BOT_NAMES } from '../content/names';
 import { rnd } from './cards';
-import { CB_TARGETS, cloneRules, DEFAULT_RULES, LOG_LIMIT, MAX_SEATS, MIN_SEATS, TURN_SECS } from './constants';
+import { CB_TARGETS, cloneRules, DEFAULT_RULES, LOG_LIMIT, MAX_SEATS, MIN_SEATS, STAKES, TURN_SECS } from './constants';
 import type { GameKind, LogEntry, LogInput, Player, PlayerStats, Rng, Rules, ShRules, State } from './types';
 import { isGame, setReign } from './games';
 import { rj, type Reject } from './reject';
 import { dropLog } from './view';
 import { asEvening, countEvening, joinEvening, newEvening } from './evening';
+import { cosmFix } from './cosmetics';
+
+/** W37: Konto-Kennung als UUID, groß oder klein (Swift schreibt groß), gespeichert wird klein */
+export const isAcc = (x: unknown): x is string =>
+  typeof x === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x);
 
 export function mkPlayer(id: string, name: string, lives = 3, bot = false): Player {
   const p: Player = { id, name, lives: lives || 3, out: false, ready: false, online: true, wins: 0 };
@@ -212,6 +217,12 @@ export function sanitizeRules(r: unknown, old?: Rules): Rules {
   if ('fill' in src) o.fill = !!src.fill;
   if ('open' in src) o.open = !!src.open;
   if ('fixed' in src) o.fixed = !!src.fixed;
+  // W37: Ob der Einsatz sich noch ändern darf, prüft act(). Hier nur gültige Werte, und ohne offenen Tisch keiner
+  if ('stake' in src) {
+    if (STAKES.includes(src.stake as number)) o.stake = src.stake as number;
+    else delete o.stake;
+  }
+  if (!o.open) delete o.stake;
   if (src.turnSecs != null) {
     const t = Number(src.turnSecs);
     // Nur die angebotenen Werte, sonst der nächstliegende
@@ -264,12 +275,15 @@ export function migrate(st: State): void {
   if (typeof st.seq !== 'number') st.seq = Math.max(0, ...st.players.map((p) => p.since ?? 0));
   st.players.forEach((p) => {
     if (typeof p.since !== 'number') stampSeat(st, p);
+    if ('acc' in p && !isAcc(p.acc)) delete p.acc;
+    cosmFix(p);
   });
   if (st.votes && (typeof st.votes !== 'object' || Array.isArray(st.votes))) delete st.votes;
   // Ältere Tische kannten keine Platzzahl: so viele wie schon da sind, mindestens wie früher vier
   if (typeof st.rules.seats !== 'number') st.rules.seats = Math.max(DEFAULT_RULES.seats, st.players.length);
   if (typeof st.rules.fill !== 'boolean') st.rules.fill = DEFAULT_RULES.fill;
   if (typeof st.rules.open !== 'boolean') st.rules.open = false;
+  if ('stake' in st.rules && (!st.rules.open || !STAKES.includes(st.rules.stake!))) delete st.rules.stake;
   if (typeof st.rules.turnSecs !== 'number') st.rules.turnSecs = DEFAULT_RULES.turnSecs;
   if (!st.rules.sh) st.rules.sh = { ...DEFAULT_RULES.sh };
   if (!st.rules.dk || typeof st.rules.dk !== 'object') st.rules.dk = { ...DEFAULT_RULES.dk };

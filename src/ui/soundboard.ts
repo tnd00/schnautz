@@ -3,13 +3,14 @@
  * Gesendet wird über den Host, abgespielt bei allen, sobald der Logeintrag ankommt.
  */
 import { SOUNDS } from '../game/constants';
+import { menuOf } from '../game/cosmetics';
 import type { LogEntry } from '../game/types';
 import { App } from './app';
 import { $, $opt, esc, reduceMotion } from './dom';
 import { toast } from './feedback';
 import { playSample, type SampleName } from './samples';
 import { audio, audioLocked, noise, sbBus, tone } from './sound';
-import { clampToOpps, tossAnchor } from './toss';
+import { clampToOpps, myCosm, tossAnchor } from './toss';
 
 export type SoundEntry = Extract<LogEntry, { k: 'sound' }>;
 
@@ -214,13 +215,15 @@ export function soundFly(pid: string | undefined, s: string): void {
 
 /** Knöpfe fürs Reaktionsfenster und die Soundzeile im Ergebnisfenster. */
 export function soundBtnsHTML(withLabels: boolean): string {
-  return SOUNDS.map((s) => {
-    const m = SOUND_META[s];
-    return (
-      `<button type="button" data-act="sb" data-s="${s}" aria-label="Klang ${m.label} abspielen" title="${m.label}"` +
-      `${App.sbBlock ? ' aria-disabled="true"' : ''}><i>${m.icon}</i>${withLabels ? `<small>${m.label}</small>` : ''}</button>`
-    );
-  }).join('');
+  return menuOf(myCosm(), 'klang', SOUNDS)
+    .map((s) => {
+      const m = SOUND_META[s];
+      return (
+        `<button type="button" data-act="sb" data-s="${s}" aria-label="Klang ${m.label} abspielen" title="${m.label}"` +
+        `${App.sbBlock ? ' aria-disabled="true"' : ''}><i>${m.icon}</i>${withLabels ? `<small>${m.label}</small>` : ''}</button>`
+      );
+    })
+    .join('');
 }
 
 /** Sperre nach dem Senden, sichtbar in allen Soundknöpfen, ohne neu zu zeichnen. */
