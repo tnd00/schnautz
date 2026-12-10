@@ -9,6 +9,7 @@ import FW from '../assets/cosmetics/emote/feuerwerk.webp';
 import FW_STILL from '../assets/cosmetics/emote/feuerwerk-still.webp';
 import type { Cosm, LogEntry, Player, TossItem, View } from '../game/types';
 import { App } from './app';
+import { emoteStill } from './emote-pic';
 import { isApp } from './native';
 import { burst } from './burst';
 import { carouselRelease, carouselShow, offscreen } from './carousel';
@@ -161,7 +162,10 @@ export const tossFace = (item: TossItem): string => {
   return u ? img(u) : TOSS_ICON[item];
 };
 /** Inhalt eines Emotes als HTML, das Feuerwerk ruht im Menü als Standbild */
-export const emoteFace = (e: string): string => (e === 'feuerwerk' ? img(FW_STILL) : e);
+export const emoteFace = (e: string): string => {
+  const u = emoteStill(e);
+  return u ? img(u) : e;
+};
 /** Klang beim Aufschlag: Tomate, Ei, Herz und Hase wie bisher, die anderen ihre eigene Aufnahme (lädt beim Abwurf) */
 const SFX_OF: Readonly<Record<TossItem, SoundName>> = {
   tomato: 'splat',

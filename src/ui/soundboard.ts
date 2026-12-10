@@ -6,6 +6,7 @@
 import { cosmSay } from './a11y/say';
 import { EMOTES, EMOTES_ALL, SOUNDS, SOUNDS_ALL } from '../game/constants';
 import { stdOf } from '../game/cosmetics';
+import { preloadEmotes } from './emote-pic';
 import type { LogEntry, View } from '../game/types';
 import { App } from './app';
 import { $, $opt, esc, reduceMotion } from './dom';
@@ -214,6 +215,8 @@ export function cosmSamples(v: View): void {
   const me = v.players.find((p) => p.id === v.me);
   for (const k of myMenu('klang', SOUNDS, SOUNDS_ALL)) if (!CLIPS[k]) void wantSample(k as SampleName);
   if (me?.cosm && myMenu('emote', EMOTES, EMOTES_ALL).includes('feuerwerk')) void wantSample('emote_feuerwerk');
+  // Animierte Emotes (🤯, 🦄) im eigenen Menü schon laden, damit das erste Aufsteigen läuft
+  if (me?.cosm) preloadEmotes(myMenu('emote', EMOTES, EMOTES_ALL));
   if (v.game === 'pasch' && v.players.some((p) => p.cosm?.wuerfel === 'eis')) void wantSample('wuerfel_eis');
 }
 
