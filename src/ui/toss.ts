@@ -254,6 +254,8 @@ function fly(
 ) {
   const el = document.createElement('div');
   el.className = `tossfly ${item}`;
+  // Schmuck: Den Wurf sagt der Vorleser an (playToss)
+  el.setAttribute('aria-hidden', 'true');
   el.innerHTML = tossFace(item);
   el.style.left = `${a.x}px`;
   el.style.top = `${a.y}px`;
@@ -300,6 +302,7 @@ function fly(
 function edgeLabel(p: { x: number; y: number }, e: TossEntry): void {
   const l = document.createElement('div');
   l.className = 'tosslbl';
+  l.setAttribute('aria-hidden', 'true');
   l.innerHTML = `${tossFace(e.item)} ${esc(nameOf(e.to))}`;
   l.style.left = `${Math.min(Math.max(p.x, 50), window.innerWidth - 50)}px`;
   l.style.top = `${p.y}px`;
@@ -333,6 +336,8 @@ function land(e: TossEntry): void {
     if (box && !$opt('#overlay .modal')) shakeEl(box);
   }
   if (hitMe) hitMeFx(e.item);
+  // Würfe zwischen anderen leise ansagen, wie den Chat (Treffer auf mich sagt der Block danach)
+  if (!mine && !hitMe && e.p) say(`${nameOf(e.p)} ${tossHitOn(e.item, nameOf(e.to))}`, 'info');
   if (hitMe && e.p && now - TOSS.hintAt >= 1500) {
     TOSS.hintAt = now;
     // emit sagt nur Eigenes vor, der Wurf kommt von jemand anderem, betrifft aber mich
@@ -603,8 +608,31 @@ export function clearTossMarks(): void {
   markTosses();
 }
 
+/** Vorgelesene Namen der Emotes (EMOTES_ALL), damit VoiceOver nicht nur ein Zeichen oder Bild nennt */
+const EMOTE_NAME: Readonly<Record<string, string>> = {
+  '😂': 'Lachtränen',
+  '🫵': 'Fingerzeig',
+  '🤡': 'Clown',
+  '💩': 'Kackhaufen',
+  '🔥': 'Feuer',
+  '😭': 'Heulen',
+  '👏': 'Applaus',
+  '🙈': 'Nicht hinsehen',
+  '🤝': 'Handschlag',
+  '🙏': 'Bitte',
+  '🥳': 'Party',
+  '😎': 'Cool',
+  '🫠': 'Dahinschmelzen',
+  '🤯': 'Kopf explodiert',
+  '🦄': 'Einhorn',
+  feuerwerk: 'Feuerwerk',
+};
+
 /** Vorgelesener Name eines Emotes */
-export const emoteName = (e: string): string => (e === 'feuerwerk' ? 'Feuerwerk' : e);
+export const emoteName = (e: string): string => EMOTE_NAME[e] ?? e;
+
+/** Treffer-Satz für jemand anderen: „wirft eine Tomate auf dich“ wird „wirft eine Tomate auf Kalle“ */
+export const tossHitOn = (item: TossItem, name: string): string => TOSS_TEXT[item].hit.replace(/\b(dich|dir)\b/, name);
 
 /** Feuerwerk, einmal geladen. Jede Vorführung bekommt eine eigene Blob-Adresse, sonst zeigt der Browser die schon
  * abgelaufene Animation weiter (ein neues img mit derselben Adresse teilt sie) */
@@ -633,6 +661,7 @@ export function fireworks(pid: string | undefined): void {
     const el = document.createElement('img');
     el.className = 'fw';
     el.alt = '';
+    el.setAttribute('aria-hidden', 'true');
     el.src = url;
     el.style.left = `${p.x}px`;
     el.style.top = `${p.y}px`;

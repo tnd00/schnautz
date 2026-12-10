@@ -3,6 +3,8 @@
  * synthetisch. Die Klänge der Kosmetik (W38) gibt es nur als Aufnahme, im Menü nur freigeschaltet, hören tun sie alle.
  * Gesendet wird über den Host, abgespielt bei allen, sobald der Logeintrag ankommt.
  */
+import { say } from './a11y/say';
+import { SAY_TEXT } from '../content/texts/a11y';
 import { EMOTES, EMOTES_ALL, SOUNDS, SOUNDS_ALL } from '../game/constants';
 import { stdOf } from '../game/cosmetics';
 import type { LogEntry, View } from '../game/types';
@@ -231,6 +233,7 @@ export function soundFly(pid: string | undefined, s: string): void {
       : { x: r.left + r.width / 2 + (Math.random() - 0.5) * 50, y: r.top + Math.min(r.height / 2, 70) };
   const el = document.createElement('div');
   el.className = 'emo snd';
+  el.setAttribute('aria-hidden', 'true');
   const who = pid === App.me ? 'Du' : (App.view?.players.find((x) => x.id === pid)?.name ?? '');
   el.innerHTML = `<i>${meta.icon}</i><small>${esc(who)}</small>`;
   el.style.left = `${p.x}px`;
@@ -284,6 +287,11 @@ export function setSbBlock(on: boolean): void {
 /** Mehrere neue Klänge in einer Ansicht: alle Symbole, aber nur der neueste hörbare Klang. */
 export function playSounds(list: readonly SoundEntry[]): void {
   list.forEach((e) => soundFly(e.p, e.s));
+  // Klänge anderer leise ansagen wie den Chat
+  for (const e of list) {
+    const name = e.p && e.p !== App.me ? App.view?.players.find((p) => p.id === e.p)?.name : null;
+    if (name && SOUND_META[e.s]) say(SAY_TEXT.sound(name, SOUND_META[e.s].label), 'info');
+  }
   const last = [...list].reverse().find((e) => !e.quiet);
   if (last) boardSfx(last.s);
 }

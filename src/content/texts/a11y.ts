@@ -8,4 +8,8 @@ export const SAY_TEXT = {
   clock5: 'Noch 5 Sekunden.',
   /** Chat anderer, vorgelesen wie eine Sprechblase */
   chat: (name: string, text: string) => `${name} schreibt, ${text}`,
+  /** Reaktionen und Klänge anderer am Tisch (auch Kosmetik), leise wie der Chat */
+  emote: (name: string, what: string) => `${name} reagiert mit ${what}`,
+  firework: (name: string) => `${name} zündet ein Feuerwerk`,
+  sound: (name: string, what: string) => `${name} spielt ${what}`,
 } as const;
