@@ -40,8 +40,10 @@ export const emoteSay = (e: string): string => EMOTE_NAME[e] ?? e;
 
 const nameOf = (pid: string): string => App.view?.players.find((p) => p.id === pid)?.name ?? '';
 
-/** Treffer-Satz für jemand anderen: „wirft eine Tomate auf dich“ wird „wirft eine Tomate auf Kalle“ */
-export const tossHitOn = (item: TossItem, name: string): string => TOSS_TEXT[item].hit.replace(/\b(dich|dir)\b/, name);
+/** Treffer-Satz für jemand anderen: „wirft eine Tomate auf dich“ wird „wirft eine Tomate auf Kalle“. Der Name als
+ * Funktion, sonst läse replace ein $& oder $' im Namen als Ersatzmuster */
+export const tossHitOn = (item: TossItem, name: string): string =>
+  TOSS_TEXT[item].hit.replace(/\b(dich|dir)\b/, () => name);
 
 /** Reaktion eines anderen (eigene hat man selbst getippt) */
 export function sayEmote(x: { p?: string; e: string }): void {
