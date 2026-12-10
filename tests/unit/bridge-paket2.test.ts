@@ -331,6 +331,37 @@ describe('W36 result', () => {
     }
   });
 
+  it('W37 Fall 12: Abbruch mit Einsatz meldet result mit abort genau einmal, beim Gastgeber und beim Gast', async () => {
+    const { App } = await import('../../src/ui/app');
+    const { H } = await import('../../src/net/host');
+    const { newState, addPlayer } = await import('../../src/game/state');
+    const { act } = await import('../../src/game/actions');
+    const { viewFor } = await import('../../src/game/view');
+    br.initBridge();
+    for (const me of ['h', 'g']) {
+      const st = newState('h', 'Tina');
+      addPlayer(st, 'g', 'Ben');
+      addPlayer(st, 'k', 'Kim');
+      Object.assign(st.rules, { open: true, stake: 100 });
+      Object.assign(st.evening!, { since: 1765289000000, games: 2, starts: 2 });
+      // In der Lobby nach dem Abbruch sieht jedes Gerät nur die eigene Konto-Kennung (viewFor)
+      st.players[0].acc = '3f2b8c1e-6a4d-4e2b-9c1a-7d5e8f0a1b2c';
+      st.game = 'shithead';
+      posted = [];
+      Object.assign(App, { role: me === 'h' ? 'host' : 'guest', me, code: 'ABCDE' });
+      H.st = me === 'h' ? st : null;
+      await show(viewFor(st, me));
+      expect(act(st, 'h', { type: 'start' })).toBeNull();
+      await show(viewFor(st, me));
+      expect(act(st, 'h', { type: 'tolobby' })).toBeNull();
+      await show(viewFor(st, me));
+      await show(viewFor(st, me));
+      if (me === 'h') expect(events('result')).toEqual([load('nachricht-result-abort.json')]);
+      // Am Tisch mit Einsatz trägt die Wertung alle Konten, der Gast meldet dieselbe vollständige Liste
+      else expect(events('result')).toEqual([{ ...load('nachricht-result-abort.json'), place: 1 }]);
+    }
+  });
+
   it('nach Laden oder Beitritt am Partieende wird nichts nachgespielt', async () => {
     const { App } = await import('../../src/ui/app');
     const { H } = await import('../../src/net/host');

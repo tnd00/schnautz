@@ -13,7 +13,12 @@ import { rj } from './reject';
 /** So viele Zeilen hält ein Abend höchstens, damit die Ansicht klein bleibt (VIEW_MAX_BYTES) */
 export const EVENING_ROWS = 16;
 
-export const newEvening = (since = 0): Evening => ({ since, games: 0, rows: [] });
+export const newEvening = (since = 0): Evening => ({ since, games: 0, starts: 0, rows: [] });
+
+/** W37: Eine Partie beginnt (beginGame), sie bekommt die nächste Nummer des Abends, auch wenn sie später abbricht */
+export function countStart(st: State): void {
+  (st.evening ??= newEvening()).starts++;
+}
 
 const seatOf = (players: readonly Player[], id: string): Player | undefined => players.find((p) => p.id === id);
 
@@ -170,7 +175,10 @@ export function asEvening(x: unknown): Evening | null {
     for (const [k, c] of Object.entries(g)) if (isGame(k) && isCount(c)) row.g[k] = [...c];
     rows.push(row);
   }
-  const ev: Evening = { since: o.since as number, games: Math.max(0, o.games as number), rows };
+  const games = Math.max(0, o.games as number);
+  // Alte Stände kennen keine Starts, dann zählen die beendeten Partien
+  const starts = Number.isInteger(o.starts) ? Math.max(0, o.starts as number) : games;
+  const ev: Evening = { since: o.since as number, games, starts, rows };
   if (o.hearts && typeof o.hearts === 'object') {
     const hearts = Object.entries(o.hearts)
       .filter(([from, to]) => from.length <= 40 && typeof to === 'string' && rows.some((r) => r.id === to))
@@ -218,7 +226,7 @@ export function eveningRows(ev: Evening | null, players: readonly Player[]): Eve
   for (const p of players)
     if (!rows.some((r) => r.id === p.id))
       rows.push({ id: p.id, name: p.name, g: {}, ...(p.bot ? { bot: true as const } : {}) });
-  trimEvening({ since: 0, games: 0, rows }, players);
+  trimEvening({ since: 0, games: 0, starts: 0, rows }, players);
   const hearts = heartsOf(ev, players);
   return rows.map((r) => {
     const perGame: EveningOut['perGame'] = {};

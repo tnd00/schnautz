@@ -10,7 +10,7 @@
 import { LOG } from '../content/texts/log';
 import { PA_FIELDS, TOSS_ALL } from '../game/constants';
 import { isGame } from '../game/games';
-import { sanitizeRules } from '../game/state';
+import { isAcc, sanitizeRules } from '../game/state';
 import type { State, View } from '../game/types';
 import { CARD_RE } from '../ui/cards';
 import { num } from '../ui/dom';
@@ -198,6 +198,16 @@ function logEntry(x: unknown): void {
       break;
     case 'paroll':
       e.d = nums(e.d);
+      break;
+    case 'abort':
+      // W37 Fall 12: Abbruch-Wertung mit Einsatz, je Platz Kennung, Platz und Bits
+      numsIn(e, ['m']);
+      if (e.rk != null)
+        e.rk = arr(e.rk).map((x) => {
+          const [i, place, f, a] = arr(x);
+          if (typeof a === 'string' && isAcc(a)) return [id(i), num(place), num(f), a];
+          return f == null ? [id(i), num(place)] : [id(i), num(place), num(f)];
+        });
       break;
     case 'paopen':
     case 'pastich':
@@ -403,7 +413,7 @@ export function sanitizeView(v: View): boolean {
       const c = obj(t.clock);
       t.clock = { ...c, ids: ids(c.ids), left: num(c.left), total: num(c.total) };
     }
-    if (t.eve != null) t.eve = nums(t.eve).slice(0, 2);
+    if (t.eve != null) t.eve = nums(t.eve).slice(0, 3);
   });
 }
 

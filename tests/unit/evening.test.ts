@@ -206,6 +206,8 @@ describe('W33 Abend', () => {
     ).toEqual({
       since: 1,
       games: 1,
+      // W37: Alte Stände ohne Starts zählen die beendeten Partien
+      starts: 1,
       rows: [{ id: 'a', name: 'A', g: { cabo: [1, 0, 0] } }],
     });
     expect(asEvening({ since: 1, games: 1, rows: [{ id: 'a', name: 'A', g: { cabo: [1, -1, 0] } }] })?.rows).toEqual([

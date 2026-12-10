@@ -507,4 +507,5 @@ export const paLogic: GameLogic = {
   live: (t) => (t.pa ? t.players.filter((p) => t.pa?.P[p.id]) : []),
   resetRules: () => ({ pa: { ...DEFAULT_RULES.pa } }),
   duel,
+  pts: (t, id) => (t.pa?.P[id] ? paTotal(t.pa.P[id], t.pa.x[id] ?? 0) : 0),
 };

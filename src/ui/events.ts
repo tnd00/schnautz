@@ -170,9 +170,11 @@ function selCard(kind: 'h' | 'm', i: number): void {
 const running = (v: View): boolean =>
   v.phase === 'play' || v.phase === 'choose' || v.phase === 'swap' || v.phase === 'peek' || v.phase === 'end';
 
-/** Rückfrage vor „Neue Partie“ oder „Zur Lobby“ mitten in der Partie. Tipps erwähnt sie nur, wenn welche liegen. */
+/** Rückfrage vor „Neue Partie“ oder „Zur Lobby“ mitten in der Partie. Tipps erwähnt sie nur, wenn welche liegen, mit Einsatz den Verlust */
 function abortQuestion(v: View): string {
   const bets = hasBets(v.game) && Object.keys(betPart(v)?.bets ?? {}).length > 0 ? ' Tipps verfallen.' : '';
+  // W37 Fall 12: Mit Einsatz wird der Gastgeber Letzter der Abbruch-Wertung
+  if (v.rules.stake) return `Hinschmeißen kostet dich deinen Einsatz, du landest ganz hinten. Trotzdem?${bets}`;
   switch (v.game) {
     case 'shithead':
       return `Partie ohne Shithead beenden?${bets}`;

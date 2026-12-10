@@ -22,7 +22,7 @@ import { act } from '../game/actions';
 import { MIN_SEATS, STAKES } from '../game/constants';
 import { cosmOf } from '../game/cosmetics';
 import { asEvening, eveningRows, myHeart, type EveningOut } from '../game/evening';
-import { resultOf, type GameResult } from '../game/result';
+import { abortResultOf, matchOf, resultOf, type GameResult } from '../game/result';
 import { GAME_INFO, isGame } from '../game/games';
 import { startPlan } from '../game/seats';
 import { isAcc, maxSeats, seatLimit } from '../game/state';
@@ -223,6 +223,8 @@ export interface BridgeState {
   party?: BridgeParty;
   /** W37: Grundeinsatz des offenen Tisches, fehlt ohne */
   stake?: number;
+  /** W37: Schlüssel der laufenden Partie wie später in `result` (table, n), nur außerhalb der Lobby */
+  match?: { table: string; n: number };
 }
 
 type Op =
@@ -259,8 +261,8 @@ type Msg =
   | { e: 'emote'; from: string; to: string | null; id: string; dev: string }
   /** W10: Meldung am Tisch in ihrer Stufe, `kind` die Logart oder `hint` */
   | ({ e: 'cue' } & CueEvent)
-  /** W36: Ergebnis der eigenen Partie, einmal je Partieende */
-  | ({ e: 'result' } & GameResult)
+  /** W36: Ergebnis der eigenen Partie, einmal je Partieende. W37 Fall 12: `abort` nach Abbruch mit Einsatz */
+  | ({ e: 'result'; abort?: true } & GameResult)
   /** W51: Beim Gastgeber klopft `name` an (mitten in der Partie, privater Tisch), Antwort mit dem Befehl knock */
   | { e: 'knock'; id: string; name: string; secs: number }
   /** W51: Die Anfrage ist vorbei: Ja, Nein, Zeit um oder Gast, Partie oder Gastgeber weg */
@@ -416,6 +418,7 @@ export function bridgeState(): BridgeState {
     ...(screenNow === 'lobby' && f.view ? { lobby: lobbyOf(f.view, f.me, f.role === 'host') } : {}),
     ...(screenNow !== 'lobby' && f.view && f.view.phase !== 'lobby' ? { party: partyOf(f.view, f.me) } : {}),
     ...(f.view?.rules.stake ? { stake: f.view.rules.stake } : {}),
+    ...(f.view && f.view.phase !== 'lobby' && f.code ? { match: matchOf(f.view, f.code) } : {}),
   };
 }
 
@@ -659,6 +662,11 @@ function events(): void {
     for (const e of v.log) {
       if (e.n <= from || muted(v, e)) continue;
       if (e.k === 'host') post({ e: 'host', name: e.name ?? '' });
+      // W37 Fall 12: Abbruch einer Partie mit Einsatz, die Wertung steht im Eintrag (Gastgeber oder Nachfolger)
+      else if (e.k === 'abort') {
+        const r = abortResultOf(v, e, App.code);
+        if (r) post({ e: 'result', ...r });
+      }
       // Am Tisch spielt der Web-Teil Emotes und Würfe selbst ab. Sie kommen gerade erst, `p.bot` sagt, wer sie schickt
       else if (screenNow === 'lobby' && e.k === 'emote')
         post({ e: 'emote', from: e.p ?? '', to: null, id: e.e, dev: devOf(v, e, pById(v, e.p)?.bot) });

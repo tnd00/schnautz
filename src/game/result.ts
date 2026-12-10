@@ -4,7 +4,7 @@
  */
 import { unreachable } from './games';
 import { isAcc } from './state';
-import type { GameKind, Player, View } from './types';
+import type { GameKind, LogEntry, Player, View } from './types';
 
 /** Ein Platz in der Wertung. `left`: Der Mensch ging mitten in der Partie, die KI hat den Platz zu Ende gespielt */
 export interface ResultSeat {
@@ -19,7 +19,7 @@ export interface GameResult {
   game: GameKind;
   /** Tischcode und Beginn des Abends: `<code>-<since>` */
   table: string;
-  /** Partien des Abends samt dieser (`evening.games` nach dem Zählen), mit `table` der Schlüssel der Partie */
+  /** Nummer der Partie im Abend (`evening.starts`, abgebrochene zählen mit), mit `table` der Schlüssel der Partie */
   n: number;
   /** Eigener Platz ab 1 (Gleiche teilen ihn), 0 wenn man nicht mitgespielt hat */
   place: number;
@@ -65,6 +65,17 @@ function placesOf(v: View, seats: readonly Player[]): Map<string, number> {
 /** Eine Zahl aus der Ansicht (kommt vom Gastgeber, ungeprüft), sonst 0 */
 const int = (x: unknown): number => (Number.isSafeInteger(x) && (x as number) > 0 ? (x as number) : 0);
 
+/**
+ * W37: Schlüssel der Partie, wie ihn `result` meldet (`table`, `n`). `n` ist `v.eve[2]` (Starts des Abends). Alte
+ * Ansichten ohne Starts zählen die laufende noch nicht mit, dort plus eins bis `over`. Der Code bleibt beim Wechsel
+ */
+export function matchOf(v: View, code: string): { table: string; n: number } {
+  const [since, games, starts] = Array.isArray(v.eve) ? v.eve : [];
+  // W37 Fall 12: `starts` zählt jede begonnene Partie (auch abgebrochene), ohne es wie bisher
+  const n = starts != null ? int(starts) : int(games) + (v.phase === 'over' ? 0 : 1);
+  return { table: `${code}-${int(since)}`, n };
+}
+
 /** Ergebnis der Partie für `v.me`, null solange sie nicht vorbei ist. Abend aus `v.eve` (viewFor) */
 export function resultOf(v: View, code: string): GameResult | null {
   if (v.phase !== 'over') return null;
@@ -79,16 +90,48 @@ export function resultOf(v: View, code: string): GameResult | null {
       ...(isAcc(p.acc) ? { acc: p.acc.toLowerCase() } : {}),
     }));
   const bots = seats.filter((p) => p.bot).length;
-  const [since, n] = Array.isArray(v.eve) ? v.eve : [];
   return {
     game: v.game,
-    table: `${code}-${int(since)}`,
-    n: int(n),
+    ...matchOf(v, code),
     place: place.get(v.me) ?? 0,
     of: seats.length,
     humans: seats.length - bots,
     bots,
     bombs: v.game === 'shithead' ? (v.sh?.bombs?.[v.me] ?? 0) : 0,
     ranking,
+  };
+}
+
+/**
+ * W37 Fall 12: Ergebnis einer abgebrochenen Partie mit Einsatz aus ihrem abort-Eintrag, für `v.me`. Plätze und Wertung
+ * stehen fest im Eintrag, Konten kommen von den Plätzen. Die Ansicht ist schon die Lobby (oder die neue Partie)
+ */
+export function abortResultOf(
+  v: View,
+  e: Extract<LogEntry, { k: 'abort' }>,
+  code: string,
+): (GameResult & { abort: true }) | null {
+  if (!Array.isArray(e.rk) || !e.rk.length) return null;
+  const ranking = e.rk.map(([id, place, f = 0, a]): ResultSeat => {
+    const acc = a ?? v.players.find((x) => x.id === id)?.acc;
+    return {
+      id,
+      place,
+      ...(f & 1 ? { left: true } : {}),
+      ...(isAcc(acc) ? { acc: acc.toLowerCase() } : {}),
+    };
+  });
+  const bots = e.rk.filter(([, , f = 0]) => f & 2).length;
+  return {
+    game: e.game,
+    table: matchOf(v, code).table,
+    n: int(e.m),
+    place: ranking.find((r) => r.id === v.me)?.place ?? 0,
+    of: ranking.length,
+    humans: ranking.length - bots,
+    bots,
+    bombs: 0,
+    ranking,
+    abort: true,
   };
 }
