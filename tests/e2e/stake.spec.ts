@@ -1,7 +1,8 @@
 /*
  * W37 Fall 12: Abbruch einer Partie mit Einsatz, so wie die App ihn über die Brücke sieht. Beide Seiten laufen als
  * vorgetäuschte App (Capacitor-Attrappe, `webkit.messageHandlers.schnautz` sammelt alles, was die Brücke schickt).
- * Als App schreiben Spiel-Log und Verzeichnis nach Supabase, deshalb fängt jeder Kontext alle fremden Hosts ab.
+ * Als App dürften Spiel-Log und Verzeichnis nach Supabase schreiben, deshalb fängt jeder Kontext alle fremden Hosts
+ * ab (auch keepalive) und jeder Test prüft am Ende, dass keine fremde Anfrage an der Route vorbeiging.
  * Fall 1: Der Gastgeber bricht per „Zur Lobby“ ab. Fall 2: Der Gastgeber stürzt ab, der Nachfolger schreibt die Wertung.
  */
 import { expect, test, type Browser, type Page } from '@playwright/test';
@@ -40,13 +41,18 @@ type Result = Msg & {
   ranking: { id: string; place: number; left?: true; acc?: string }[];
 };
 
-/** Eine Seite als vorgetäuschte App. `net` hält jede Anfrage an einen fremden Host, keine verlässt den Rechner */
-async function appPage(browser: Browser, errors: Errors, label: string) {
+/** Fremde Anfragen aller Seiten eines Tests: `seen` alle, die der Browser stellt, `routed` die abgefangenen */
+type Net = { seen: string[]; routed: string[] };
+
+/** Eine Seite als vorgetäuschte App, ihre fremden Anfragen landen in `net` */
+async function appPage(browser: Browser, errors: Errors, label: string, net: Net) {
   const ctx = await desktop(browser);
-  const net: string[] = [];
+  ctx.on('request', (r) => {
+    if (!LOCAL.includes(new URL(r.url()).hostname)) net.seen.push(r.url());
+  });
   await ctx.addInitScript(() => {
     const cap = { isNativePlatform: () => true, getPlatform: () => 'ios' };
-    // @capacitor/core (Updater) setzt window.Capacitor neu, die Attrappe bleibt trotzdem stehen
+    // Die Brücke startet beim Laden (main.ts), ob der Updater window.Capacitor später ersetzt, ändert daran nichts
     Object.defineProperty(window, 'Capacitor', { get: () => cap, set: () => undefined, configurable: true });
     const msgs: unknown[] = ((window as unknown as { __msgs: unknown[] }).__msgs = []);
     (window as unknown as { webkit: unknown }).webkit = {
@@ -57,15 +63,18 @@ async function appPage(browser: Browser, errors: Errors, label: string) {
     (u) => !LOCAL.includes(u.hostname),
     (route) => {
       const req = route.request();
-      net.push(`${req.method()} ${req.url()}`);
+      net.routed.push(req.url());
       // Supabase (Spiel-Log, Verzeichnis) bekommt eine leere Antwort, alles andere (Updater, version.json) bricht ab
       if (new URL(req.url()).hostname.endsWith('supabase.co')) return route.fulfill({ status: 204, headers: CORS });
       return route.abort();
     },
   );
   const page = errors.watch(await ctx.newPage(), label);
-  return { page, net };
+  return page;
 }
+
+/** Keine fremde Anfrage ging an der Route vorbei ins echte Netz */
+const noLeak = (net: Net): void => expect(net.seen.filter((u) => !net.routed.includes(u))).toEqual([]);
 
 const msgs = (p: Page): Promise<Msg[]> => p.evaluate(() => (window as unknown as { __msgs: Msg[] }).__msgs);
 const results = async (p: Page): Promise<Result[]> => (await msgs(p)).filter((m): m is Result => m.e === 'result');
@@ -86,9 +95,9 @@ const accOf = (v: View, id: string) => v.players.find((p) => p.id === id)?.acc;
  */
 async function stakeTable(browser: Browser, query = '') {
   const errors = new Errors();
-  const H = await appPage(browser, errors, 'host');
-  const G = await appPage(browser, errors, 'gast');
-  const [host, guest] = [H.page, G.page];
+  const net: Net = { seen: [], routed: [] };
+  const host = await appPage(browser, errors, 'host', net);
+  const guest = await appPage(browser, errors, 'gast', net);
   // Aufmachen wie die App: host mit open und Einsatz (lädt den Wächter vorher, sonst open.names)
   await host.goto(START);
   await startReady(host);
@@ -131,7 +140,7 @@ async function stakeTable(browser: Browser, query = '') {
   expect(match.n).toBeGreaterThan(0);
   expect(await results(host)).toEqual([]);
   expect(await results(guest)).toEqual([]);
-  return { errors, host, guest, hid, gid, match, net: [...H.net, ...G.net] };
+  return { errors, host, guest, hid, gid, match, net };
 }
 
 /** Genau ein Abbruch-Ergebnis, nach einer Pause, damit ein doppeltes auch auffällt */
@@ -166,18 +175,18 @@ test('Abbruch mit Einsatz: Gastgeber und Gast melden dasselbe result mit abort, 
   const v = await mustView(guest);
   expect(accOf(v, hid)).toBeUndefined();
   expect(accOf(v, gid)).toBe(G_ACC);
-  // Fremde Hosts gehen nur an die Route (Spiel-Log und Verzeichnis landen dort), nie ins echte Netz
-  test.info().annotations.push({ type: 'abgefangen', description: [...new Set(net)].join(', ') || 'nichts' });
+  noLeak(net);
   expect(errors.list).toEqual([]);
 });
 
 test('Absturz mit Einsatz: der Nachfolger schreibt die Wertung und meldet result mit abort', async ({ browser }) => {
   test.setTimeout(3 * 60_000);
-  const { errors, host, guest, hid, gid, match } = await stakeTable(browser, '&hostlost=3000');
+  const { errors, host, guest, hid, gid, match, net } = await stakeTable(browser, '&hostlost=3000');
   await host.close();
   await expect.poll(() => guest.evaluate(() => window.__schnautz?.App.role), { timeout: 60_000 }).toBe('host');
   await expect.poll(async () => (await mustView(guest)).phase, { timeout: 30_000 }).toBe('lobby');
 
   checkAbort(await oneAbort(guest, 60_000), match, hid, gid, 1);
+  noLeak(net);
   expect(errors.list.filter((e) => !e.startsWith('[host]'))).toEqual([]);
 });
