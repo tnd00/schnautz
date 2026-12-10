@@ -10,6 +10,21 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    v: '2.21.0',
+    date: '2026-12-10',
+    title: 'Erst anklopfen',
+    groups: [
+      {
+        h: 'Sicherheit',
+        items: [
+          'Wer mitten in einer laufenden Partie per Code an euren Tisch will, klopft jetzt an. Der Gastgeber lässt ihn rein oder draußen, nach 30 Sekunden ohne Antwort ist die Tür wieder zu.',
+          'Doppelgänger mit ähnlich aussehenden Buchstaben bekommen eine Zahl hinter den Namen.',
+          'Die Seite lädt nur noch ihre eigenen Skripte. Der Eintrag offener Tische lässt sich nicht mehr fälschen.',
+        ],
+      },
+    ],
+  },
+  {
     v: '2.20.2',
     date: '2026-12-10',
     title: 'Glitzer am Tisch',
