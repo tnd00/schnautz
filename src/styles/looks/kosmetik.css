@@ -84,6 +84,11 @@
   --tb-fx-emotes-well: #f7ecd6;
   --tb-sheet-bg: #fdf7ec;
   --tb-side-bg: #fdf7ec;
+  --tb-side-solid: #fdf7ec;
+  --tb-board-foot: linear-gradient(180deg, transparent, #fdf7ec 14px);
+  --tb-sheet-win-bg: #f7ecd6;
+  --tb-good-bg: #f7ecd6;
+  --tb-shame-bg: #f7ecd6;
   --tb-die-face: #fff;
   --tb-die-pip: #135c78;
   --tb-die-edge: #fff;
@@ -213,4 +218,17 @@
   box-shadow:
     0 0 0 3px var(--tb-accent),
     0 0 0 4.5px var(--tb-turn-line);
+}
+/* dito, wenn mehrere zugleich dran sind (Ring nach innen, sticker-durak.css), und an Stapel und Ablage bei Spicker */
+:root[data-look='sticker'][data-kd='strand'] body.ingame #opps:has(.opp.turn ~ .opp.turn) .opp.turn:is(.dk, .cb) {
+  box-shadow:
+    var(--tb-edge),
+    inset 0 0 0 2px var(--tb-accent),
+    inset 0 0 0 3.5px var(--tb-turn-line),
+    var(--tb-shadow-flat);
+}
+:root[data-look='sticker'][data-kd='strand']
+  body.ingame
+  :is(.cbdeck.can > .card:last-of-type, .cbpile.can > .card:not(.under), .cbhold.on .card) {
+  --cb-ring: 0 0 0 3px var(--tb-accent), 0 0 0 4.5px var(--tb-turn-line), var(--tb-shadow-lift-sm);
 }
