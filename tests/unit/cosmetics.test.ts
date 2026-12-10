@@ -2,7 +2,16 @@ import { describe, expect, it } from 'vitest';
 import CATALOG from '../../src/content/cosmetics.json' with { type: 'json' };
 import { act } from '../../src/game/actions';
 import { EMOTES, SOUNDS, TOSS_ITEMS } from '../../src/game/constants';
-import { COSM_ARTS, cosmFix, cosmIds, cosmOf, menuOf, rarityOf, type CosmArt } from '../../src/game/cosmetics';
+import {
+  COSM_ARTS,
+  cosmFix,
+  cosmIds,
+  cosmOf,
+  menuOf,
+  rarityOf,
+  TOSS_FREE,
+  type CosmArt,
+} from '../../src/game/cosmetics';
 import { addPlayer, newState } from '../../src/game/state';
 import type { Action, Cosm } from '../../src/game/types';
 import { fitView, VIEW_MAX_BYTES, viewFor } from '../../src/game/view';
@@ -57,25 +66,43 @@ describe('Katalog der Kosmetik (W38)', () => {
       );
   });
 
+  it('Würfe: jede Kennung behält ihre Stelle, auch nachdem Kackhaufen, Krone, Herz und Hase Kosmetik der App wurden', () => {
+    // Die Stelle in cosmIds ist die Kennung in den Listen am Platz und in der App. Neue Items nur hinten anhängen, nie
+    // umstellen, nie etwas vom Standard nach vorn ziehen. Das gilt für alle Arten (Test darüber für die übrigen)
+    expect(cosmIds('wurf')).toEqual(
+      'tomato egg poo crown heart bunny gummihuhn konfetti wasserbombe torte schneeball pokal'
+        .split(' ')
+        .map((n) => `wurf.${n}`),
+    );
+  });
+
   it('der Standard ist, was es heute gibt', () => {
     const names = (art: (typeof COSM_ARTS)[number]): string[] =>
       CATALOG[art].standard.map((id) => id.slice(art.length + 1));
     expect(names('design')).toEqual(['sticker', 'legacy']);
     expect(names('karten')).toEqual(['vinyl', 'vinyl-dark', 'classic']);
-    expect(names('wurf')).toEqual([...TOSS_ITEMS]);
+    // Würfe: In der App sind nur Tomate und Ei Standard, auf der Webseite bleiben die sechs frei (TOSS_FREE)
+    expect(names('wurf')).toEqual(['tomato', 'egg']);
+    expect([...TOSS_FREE]).toEqual([...TOSS_ITEMS]);
     expect(names('emote')).toEqual([...EMOTES]);
     expect(names('klang')).toEqual([...SOUNDS]);
   });
 });
 
 describe('Seltenheit (r wie im Katalog der App)', () => {
-  it('je Art drei gewöhnliche, zwei seltene und ein episches Teil (Designs und Rücken mit Extras), der Standard ist gewöhnlich', () => {
+  it('je Art drei gewöhnliche, zwei seltene und ein episches Teil (Designs, Rücken und Würfe anders), der Standard ist gewöhnlich', () => {
     // Kosmetik Stufe 3: Abendstrand (selten), Raster und Picknick (gewöhnlich), Roségold und Folie (selten)
-    const extra: Partial<Record<CosmArt, number[]>> = { design: [3, 3, 1], karten: [5, 4, 1] };
+    // Würfe (2.23, Wahl des Users): Herz, Gummihuhn, Konfetti, Wasserbombe gewöhnlich; Hase, Torte, Schneeball selten;
+    // Kackhaufen und Pokal episch; die Krone legendär
+    const extra: Partial<Record<CosmArt, number[]>> = {
+      design: [3, 3, 1, 0],
+      karten: [5, 4, 1, 0],
+      wurf: [4, 3, 2, 1],
+    };
     for (const art of COSM_ARTS) {
       const rs = CATALOG[art].items.map((x) => x.r);
       const n = (r: string): number => rs.filter((x) => x === r).length;
-      expect([n('gewoehnlich'), n('selten'), n('episch')], art).toEqual(extra[art] ?? [3, 2, 1]);
+      expect([n('gewoehnlich'), n('selten'), n('episch'), n('legendaer')], art).toEqual(extra[art] ?? [3, 2, 1, 0]);
       for (const id of CATALOG[art].standard) expect(rarityOf(id)).toBe('gewoehnlich');
     }
     expect(['holz', 'leucht', 'marmor', 'eis'].map((n) => rarityOf(`wuerfel.${n}`))).toEqual([

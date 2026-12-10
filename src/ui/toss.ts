@@ -4,11 +4,12 @@
  */
 import { EMOTES, EMOTES_ALL, TOSS_ALL, TOSS_GAP_MS, TOSS_ICON, TOSS_ITEMS } from '../game/constants';
 import { SEAT } from '../content/texts/seat';
-import { menuOf, type CosmListArt } from '../game/cosmetics';
+import { isStd, menuOf, type CosmListArt } from '../game/cosmetics';
 import FW from '../assets/cosmetics/emote/feuerwerk.webp';
 import FW_STILL from '../assets/cosmetics/emote/feuerwerk-still.webp';
 import type { Cosm, LogEntry, Player, TossItem, View } from '../game/types';
 import { App } from './app';
+import { isApp } from './native';
 import { burst } from './burst';
 import { carouselRelease, carouselShow, offscreen } from './carousel';
 import { $, $opt, esc, reduceMotion, type Timer } from './dom';
@@ -135,11 +136,15 @@ export const myCosm = (): Cosm | undefined => App.view?.players.find((p) => p.id
  */
 export const MENU_MAX: Readonly<Record<CosmListArt, number>> = { emote: 10, wurf: 6, klang: 6 };
 
-/** Eigenes Menü einer Art: die eigene Liste aus allem, was es gibt, ohne Liste nur der Standard, nie mehr als Plätze */
+/**
+ * Eigenes Menü einer Art: die eigene Liste aus allem, was es gibt, ohne Liste nur der Standard, nie mehr als Plätze.
+ * Würfe in der App: ohne Liste nur der Standard des Katalogs (Tomate, Ei), auf der Webseite die sechs freien (TOSS_FREE)
+ */
 export function myMenu<T extends string>(art: CosmListArt, std: readonly T[], all: readonly T[]): readonly T[] {
   const m = menuOf(myCosm(), art, all);
+  const base = art === 'wurf' && isApp() ? std.filter((x) => isStd(art, x)) : std;
   // Ohne eigene Liste gibt menuOf `all` selbst zurück (tests/unit/cosm-fx.test.ts)
-  return (m === all ? std : m).slice(0, MENU_MAX[art]);
+  return (m === all ? base : m).slice(0, MENU_MAX[art]);
 }
 
 /** Wurfdinge der Kosmetik fliegen als Bild (Rand und Schatten aus CSS je Design), der Standard als Zeichen */

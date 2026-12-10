@@ -107,8 +107,24 @@
     ]
   },
   "wurf": {
-    "standard": ["wurf.tomato", "wurf.egg", "wurf.poo", "wurf.crown", "wurf.heart", "wurf.bunny"],
+    "standard": ["wurf.tomato", "wurf.egg"],
     "items": [
+      {
+        "id": "wurf.poo",
+        "r": "episch"
+      },
+      {
+        "id": "wurf.crown",
+        "r": "legendaer"
+      },
+      {
+        "id": "wurf.heart",
+        "r": "gewoehnlich"
+      },
+      {
+        "id": "wurf.bunny",
+        "r": "selten"
+      },
       {
         "id": "wurf.gummihuhn",
         "r": "gewoehnlich"

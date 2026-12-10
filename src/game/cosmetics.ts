@@ -5,6 +5,7 @@
  * (tests/unit/cosmetics.test.ts hält die Reihenfolge fest).
  */
 import CATALOG from '../content/cosmetics.json' with { type: 'json' };
+import { TOSS_ITEMS } from './constants';
 import type { Cosm, LogEntry, Player, TossItem } from './types';
 
 export const COSM_ARTS = ['design', 'karten', 'wuerfel', 'wurf', 'emote', 'klang'] as const;
@@ -15,7 +16,7 @@ const LIST = ['wurf', 'emote', 'klang'] as const;
 export type CosmListArt = (typeof LIST)[number];
 
 /** Seltenheit eines Teils wie im Katalog der App (`r`), der Standard zählt als gewöhnlich */
-export type Rarity = 'gewoehnlich' | 'selten' | 'episch';
+export type Rarity = 'gewoehnlich' | 'selten' | 'episch' | 'legendaer';
 const CAT = CATALOG as Record<CosmArt, { standard: string[]; items: { id: string; r: Rarity }[] }>;
 
 /** Alle Kennungen einer Art, Standard zuerst. Die Stelle ist die Kennung in den Listen am Platz */
@@ -116,11 +117,21 @@ const idOf = (art: CosmListArt, name: string): string => `${art}.${name}`;
 export const isStd = (art: CosmListArt, name: string): boolean => CAT[art].standard.includes(idOf(art, name));
 
 /**
+ * Auf der Webseite frei (Entscheidung des Users 10.12.2026): die sechs bisherigen Standard-Wurfdinge, von jedem Platz,
+ * auch wenn der Katalog sie für die App zu Kosmetik macht. Der Gastgeber nimmt sie immer an, andere sehen sie immer,
+ * KIs werfen sie zurück. Die Menüs der App folgen dem Katalog (isStd, myMenu in src/ui/toss.ts).
+ */
+export const TOSS_FREE: readonly string[] = TOSS_ITEMS;
+/** Standard oder auf der Webseite frei: darf jeder schicken, sehen alle so, wie es ist */
+const freeOf = (art: CosmListArt, name: string): boolean =>
+  isStd(art, name) || (art === 'wurf' && TOSS_FREE.includes(name));
+
+/**
  * Darf dieser Platz das Teil schicken (Host in act)? Standard immer, Kosmetik nur aus der eigenen Liste der Art.
  * KIs haben keine Ausrüstung und schicken deshalb nur den Standard.
  */
 export function ownsCosm(p: Player, art: CosmListArt, name: string): boolean {
-  if (isStd(art, name)) return true;
+  if (freeOf(art, name)) return true;
   const i = cosmIds(art).indexOf(idOf(art, name));
   const raw: unknown = p.cosm && typeof p.cosm === 'object' ? p.cosm[art] : undefined;
   return i >= 0 && typeof raw === 'string' && raw.includes(i.toString(36));
@@ -145,7 +156,7 @@ export const COSM_STD: Readonly<Record<CosmListArt, Readonly<Record<string, stri
 
 /** Das Standardteil zu einem Teil (Standard bleibt, wie er ist) */
 export function stdOf(art: CosmListArt, name: string): string {
-  if (isStd(art, name)) return name;
+  if (freeOf(art, name)) return name;
   return COSM_STD[art][name] ?? CAT[art].standard[0].slice(art.length + 1);
 }
 
@@ -159,8 +170,8 @@ export function cosmLogView(log: LogEntry[], players: readonly Player[], pid: st
   const vis = (id: string | undefined): boolean => !!players.find((p) => p.id === id)?.cosm?.vis;
   for (const e of log) {
     if (e.p === pid) continue;
-    if (e.k === 'toss' && !isStd('wurf', e.item) && !vis(e.p)) e.item = stdOf('wurf', e.item) as TossItem;
-    else if (e.k === 'emote' && !isStd('emote', e.e) && !vis(e.p)) e.e = stdOf('emote', e.e);
-    else if (e.k === 'sound' && !isStd('klang', e.s) && !vis(e.p)) e.s = stdOf('klang', e.s);
+    if (e.k === 'toss' && !freeOf('wurf', e.item) && !vis(e.p)) e.item = stdOf('wurf', e.item) as TossItem;
+    else if (e.k === 'emote' && !freeOf('emote', e.e) && !vis(e.p)) e.e = stdOf('emote', e.e);
+    else if (e.k === 'sound' && !freeOf('klang', e.s) && !vis(e.p)) e.s = stdOf('klang', e.s);
   }
 }
