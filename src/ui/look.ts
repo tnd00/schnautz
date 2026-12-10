@@ -14,6 +14,7 @@ import { relayoutOpps } from './carousel';
 import { dlog } from './devlog';
 import { prefs, setPref } from './prefs';
 import { render } from './render/index';
+import { LS } from './storage';
 
 export type Look = Prefs['look'];
 export type Deck = Prefs['deck'];
@@ -41,9 +42,48 @@ let legacyOk = false;
 let pick = 0;
 
 let darkBusy = false;
+let kosm: Promise<unknown> | null = null;
+let kosmBusy = false;
 
-/** Lädt das Legacy- oder das dunkle Stück gerade? Dann lädt ein Fehler die Seite nicht neu (vite:preloadError in main.ts) */
-export const lookLoading = (): boolean => (!!legacy && !legacyOk) || darkBusy;
+/** Lädt das Legacy-, das dunkle oder das Kosmetik-Stück gerade? Dann lädt ein Fehler die Seite nicht neu (vite:preloadError in main.ts) */
+export const lookLoading = (): boolean => (!!legacy && !legacyOk) || darkBusy || kosmBusy;
+
+/**
+ * Kosmetik Stufe 3: Designs aus der App (design.<name>) als data-kd mit ihrem Thema, Kartenrücken (karten.<name>) als
+ * data-kr über Vinyl. Gemerkt pro Gerät unter `kd` und `kr`, nie im Netz. CSS in styles/looks/kosmetik.css.
+ */
+const KD: Record<string, Prefs['theme']> = {
+  neon: 'dark',
+  kreide: 'dark',
+  strand: 'light',
+  weltall: 'dark',
+  arcade: 'dark',
+  abendstrand: 'dark',
+  gold: 'dark',
+};
+const KR = ['streifen', 'punkte', 'wellen', 'raster', 'picknick', 'glitzer', 'rosegold', 'karo', 'folie', 'holo'];
+/** Name des Kosmetik-Designs zu einer Kennung (`design.neon` gibt `neon`), sonst null */
+export const kdOf = (id: unknown): string | null =>
+  typeof id === 'string' && id.startsWith('design.') && Object.hasOwn(KD, id.slice(7)) ? id.slice(7) : null;
+/** Name des Kosmetik-Rückens zu einer Kennung (`karten.holo` gibt `holo`), sonst null */
+export const krOf = (id: unknown): string | null =>
+  typeof id === 'string' && id.startsWith('karten.') && KR.includes(id.slice(7)) ? id.slice(7) : null;
+/** Gemerkte Kosmetik, aus dem Speicher geprüft */
+const kosmOf = (): { kd: string | null; kr: string | null } => ({
+  kd: kdOf(`design.${LS.get('kd', '')}`),
+  kr: krOf(`karten.${LS.get('kr', '')}`),
+});
+const keepKosm = (k: 'kd' | 'kr', v: string | null): void => (v ? LS.set(k, v) : LS.del(k));
+
+/** Kosmetik-Stück höchstens einmal laden, ein Fehler landet im Protokoll und der nächste Versuch lädt neu */
+function loadKosm(): Promise<unknown> {
+  kosmBusy = true;
+  kosm ??= Promise.all([import('../styles/looks/kosmetik.css')]).catch((e: unknown) => {
+    kosm = null;
+    dlog('warn', `Kosmetik nicht geladen: ${String(e)}`);
+  });
+  return kosm.finally(() => (kosmBusy = false));
+}
 
 /**
  * Dunkles Stück laden. Ein Fehler landet im Protokoll und ergibt false, der nächste Versuch lädt neu. Promise.all
@@ -90,15 +130,24 @@ function loadLegacy(): Promise<boolean> {
 export function applyLook(): void {
   const p = prefs();
   const h = document.documentElement;
+  const ready = (): void => h.classList.add('look-ready');
   h.dataset.look = p.look;
   h.dataset.deck = p.deck;
+  // Kosmetik gilt nur unter Sticker, Rücken nur über Vinyl. Bis ihr Stück da ist, hält die Wache den Tisch verdeckt
+  const k = kosmOf();
+  for (const a of ['kd', 'kr'] as const)
+    if (k[a]) h.dataset[a] = k[a];
+    else delete h.dataset[a];
+  if ((k.kd && p.look === 'sticker') || k.kr) {
+    setTimeout(ready, LEGACY_WAIT_MS);
+    void Promise.all([loadKosm(), p.look === 'sticker' && p.theme === 'dark' && loadDark()]).then(ready);
+  }
   if (p.look === 'sticker') {
     h.dataset.theme = p.theme;
     // Fehlt das dunkle Stück, steht der Tisch in dieser Sitzung hell statt halb dunkel
     if (p.theme === 'dark') void loadDark().then((ok) => ok || (h.dataset.theme = 'light'));
   } else {
     delete h.dataset.theme;
-    const ready = (): void => h.classList.add('look-ready');
     setTimeout(ready, LEGACY_WAIT_MS);
     // Fehlt das Stück, steht der Tisch in dieser Sitzung in Sticker statt ohne Farben
     void loadLegacy().then((ok) => {
@@ -123,13 +172,21 @@ function redraw(): void {
 /**
  * Speichert die Wahl aus dem Bogen. Legacy gilt und wird gespeichert, erst wenn sein Stück da ist, so springt der Tisch
  * nur einmal. Lädt es nicht, bleibt alles beim Alten und das Ergebnis ist false (der Bogen meldet es). Sticker dunkel
- * ebenso mit seinem Stück. Sticker und Sticker dunkel setzen auch das Thema.
+ * ebenso mit seinem Stück. Sticker und Sticker dunkel setzen auch das Thema. Ein Kosmetik-Design kommt nur aus
+ * setCosmLook (kd). Jede andere Wahl beendet es, außer sie passt zu ihm (dunkles Design und Sticker dunkel, strand und
+ * Sticker, Automatisch passend zum Gerät): Dann bleibt es samt festem Thema, auch wenn die App prefs schickt.
  */
-export async function setLook(d: Design | 'auto'): Promise<boolean> {
+export async function setLook(d: Design | 'auto', kd?: string | null): Promise<boolean> {
   const n = ++pick;
   // Automatisch: das dunkle Stück nur laden, wenn das Gerät gerade dunkel steht
-  const dark = d === 'dark' || (d === 'auto' && window.matchMedia?.('(prefers-color-scheme: dark)').matches);
+  const dark = d === 'dark' || (d === 'auto' && !!window.matchMedia?.('(prefers-color-scheme: dark)').matches);
+  if (kd === undefined) {
+    const cur = kosmOf().kd;
+    kd = cur && d !== 'legacy' && (KD[cur] === 'dark') === dark ? cur : null;
+    if (kd) d = dark ? 'dark' : 'sticker';
+  }
   const ok = d === 'legacy' ? await loadLegacy() : dark ? await loadDark() : true;
+  if (ok && n === pick) keepKosm('kd', kd);
   if (ok && n === pick && d === 'auto') {
     setPref('auto', true);
     redraw();
@@ -145,8 +202,8 @@ export async function setLook(d: Design | 'auto'): Promise<boolean> {
   return ok;
 }
 
-/** Speichert das Kartendeck und wendet es an. Karten haben in beiden Decks dieselben Maße. */
-export function setDeck(d: Deck): void {
+/** Speichert das Kartendeck und wendet es an. Karten haben in allen Decks dieselben Maße. Ein Rücken (kr) nur aus setCosmLook. */
+export function setDeck(d: Deck, kr: string | null = null): void {
   // Auch hier endet „Automatisch“, das Design bleibt so, wie es gerade aussieht
   const p = prefs();
   if (p.auto) {
@@ -155,26 +212,48 @@ export function setDeck(d: Deck): void {
     setPref('theme', p.theme);
   }
   setPref('deck', d);
+  keepKosm('kr', kr);
   applyLook();
 }
 
 const DECKS: readonly Deck[] = ['vinyl', 'vinyl-dark', 'classic'];
 
 /**
+ * Design und Deck zur Ausrüstung: Kosmetik-Designs bringen ihr Thema mit, Rücken liegen über Vinyl, `design.legacy`
+ * ist Legacy, sonst Sticker mit dem Thema des Geräts. Unbekanntes oder noch nicht Gebautes wird zum Standard.
+ */
+export function cosmLookOf(
+  p: Pick<Prefs, 'theme'>,
+  design: unknown,
+  karten: unknown,
+): { design: Design; kd: string | null; deck: Deck; kr: string | null } {
+  const kd = kdOf(design);
+  const kr = krOf(karten);
+  return {
+    design: kd
+      ? KD[kd] === 'dark'
+        ? 'dark'
+        : 'sticker'
+      : design === 'design.legacy'
+        ? 'legacy'
+        : designOf({ look: 'sticker', theme: p.theme }),
+    kd,
+    deck: kr ? 'vinyl' : (DECKS.find((x) => `karten.${x}` === karten) ?? DEFAULT_DECK),
+    kr,
+  };
+}
+
+/**
  * W38: Die eigene Kosmetik aus der App (volle Kennungen, `design.legacy`, `karten.classic`) setzt den Look wie der
- * Bogen „Design“. Fehlt ein Teil, bleibt die Wahl des Geräts, Unbekanntes oder noch nicht Gebautes wird zum Standard.
- * Sticker behält das Thema, steht der Look schon so, passiert nichts (auch „Automatisch“ bleibt).
+ * Bogen „Design“. Fehlt ein Teil, bleibt die Wahl des Geräts. Steht der Look schon so, passiert nichts (auch
+ * „Automatisch“ bleibt).
  */
 export function setCosmLook(design?: string, karten?: string): void {
   const p = prefs();
-  if (design !== undefined) {
-    const l: Look = design === 'design.legacy' ? 'legacy' : DEFAULT_LOOK;
-    if (l !== p.look) void setLook(l === 'legacy' ? 'legacy' : designOf({ look: l, theme: p.theme }));
-  }
-  if (karten !== undefined) {
-    const d = DECKS.find((x) => `karten.${x}` === karten) ?? DEFAULT_DECK;
-    if (d !== p.deck) setDeck(d);
-  }
+  const k = kosmOf();
+  const c = cosmLookOf(p, design, karten);
+  if (design !== undefined && (c.design !== designOf(p) || c.kd !== k.kd)) void setLook(c.design, c.kd);
+  if (karten !== undefined && (c.deck !== p.deck || c.kr !== k.kr)) setDeck(c.deck, c.kr);
 }
 
 // Automatisch folgt dem Gerät auch, wenn es umschaltet (etwa abends von selbst)

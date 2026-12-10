@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import CATALOG from '../../src/content/cosmetics.json' with { type: 'json' };
 import { act } from '../../src/game/actions';
 import { EMOTES, SOUNDS, TOSS_ITEMS } from '../../src/game/constants';
-import { COSM_ARTS, cosmFix, cosmIds, cosmOf, menuOf, rarityOf } from '../../src/game/cosmetics';
+import { COSM_ARTS, cosmFix, cosmIds, cosmOf, menuOf, rarityOf, type CosmArt } from '../../src/game/cosmetics';
 import { addPlayer, newState } from '../../src/game/state';
 import type { Action, Cosm } from '../../src/game/types';
 import { fitView, VIEW_MAX_BYTES, viewFor } from '../../src/game/view';
@@ -69,10 +69,13 @@ describe('Katalog der Kosmetik (W38)', () => {
 });
 
 describe('Seltenheit (r wie im Katalog der App)', () => {
-  it('je Art drei gewöhnliche, zwei seltene und ein episches Teil, der Standard ist gewöhnlich', () => {
+  it('je Art drei gewöhnliche, zwei seltene und ein episches Teil (Designs und Rücken mit Extras), der Standard ist gewöhnlich', () => {
+    // Kosmetik Stufe 3: Abendstrand (selten), Raster und Picknick (gewöhnlich), Roségold und Folie (selten)
+    const extra: Partial<Record<CosmArt, number[]>> = { design: [3, 3, 1], karten: [5, 4, 1] };
     for (const art of COSM_ARTS) {
-      const rs = CATALOG[art].items.map((x) => x.r).sort();
-      expect(rs, art).toEqual(['episch', 'gewoehnlich', 'gewoehnlich', 'gewoehnlich', 'selten', 'selten']);
+      const rs = CATALOG[art].items.map((x) => x.r);
+      const n = (r: string): number => rs.filter((x) => x === r).length;
+      expect([n('gewoehnlich'), n('selten'), n('episch')], art).toEqual(extra[art] ?? [3, 2, 1]);
       for (const id of CATALOG[art].standard) expect(rarityOf(id)).toBe('gewoehnlich');
     }
     expect(['holz', 'leucht', 'marmor', 'eis'].map((n) => rarityOf(`wuerfel.${n}`))).toEqual([

@@ -23,6 +23,8 @@ const DARK = ":root[data-look='sticker'][data-theme='dark']";
 /** Spielklassen am Präfix g- (src/styles/games.css), kein Spiel muss hier eingetragen werden */
 const GAME_IS = ":is([class^='g-'], [class*=' g-'])";
 
+/** Kosmetik-Designs (Stufe 3), nachgeladen wie Legacy und Dunkel */
+const KOSM = 'looks/kosmetik.css';
 const TOKEN_FILES = { legacy: 'table/tokens.css', sticker: 'table/tokens-sticker.css', dark: 'table/tokens-dark.css' };
 
 /** Die Tisch-CSS mit Literal-Verbot, dazu alles unter table/ außer Token-Dateien und Kartenhaut */
@@ -210,10 +212,19 @@ describe('Token-Blöcke', () => {
   it('halten die Hilfswerte --sn-* im dunklen Block', () => {
     const leaks: string[] = [];
     for (const f of ALL_CSS) {
-      if (f === TOKEN_FILES.dark) continue;
+      if (f === TOKEN_FILES.dark || f === KOSM) continue;
       const src = read(f);
       for (const m of src.matchAll(/--sn-[\w-]+/g)) leaks.push(`${f} ${m[0]}`);
     }
+    // Kosmetik-Designs färben die Hilfswerte nur unter dem dunklen Selektor um
+    parse(KOSM).walkDecls((d) => {
+      const sel = (d.parent as Rule).selector;
+      if (
+        (d.prop.startsWith('--sn-') || d.value.includes('--sn-')) &&
+        !/^:root\[data-look='sticker'\]\[data-theme='dark'\]\[data-kd='[a-z]+'\]$/.test(sel)
+      )
+        leaks.push(`${KOSM} ${sel} ${d.prop}`);
+    });
     expect(leaks).toEqual([]);
   });
 

@@ -1,0 +1,234 @@
+/*
+ * Kosmetik Stufe 3: die Designs aus der App (design.<name>, Entwürfe in Zweig kosmetik-entwuerfe). src/ui/look.ts
+ * setzt data-kd an html und lädt das Stück per import(), erst wenn ein Kosmetik-Design oder ein Kosmetik-Rücken gilt.
+ * Dunkle Designs bauen auf dem dunklen Thema auf (data-theme='dark' plus looks/dark.css) und färben vor allem dessen
+ * Hilfswerte --sn-* um, helle setzen --tb-* direkt über dem hellen Sticker. Keine Maße, keine --st-* (die liest auch
+ * der Rahmen). Selektoren tragen ein Attribut mehr als tokens-dark.css und tokens-dice.css, damit sie gewinnen.
+ * Die Rücken stehen als Kartenhaut in table/cards-kosmetik.css.
+ */
+@import '../table/cards-kosmetik.css';
+
+/* ---------- Neon „Club“: dunkel, gefüllte Kacheln mit violettem Schein ---------- */
+:root[data-look='sticker'][data-theme='dark'][data-kd='neon'] {
+  --sn-ground: #0d0a1f;
+  --sn-paper: #1f1745;
+  --sn-sheet: #171036;
+  --sn-field: #130d2c;
+  --sn-ink: #08061a;
+  --sn-text: #f7f3ff;
+  --sn-soft: #cbbcff;
+  --sn-rim: #8f5cff;
+  --sn-line: rgba(190, 160, 255, 0.18);
+  --tb-ground:
+    radial-gradient(80% 45% at 0% 0%, rgba(255, 60, 220, 0.3) 0%, rgba(255, 60, 220, 0) 70%),
+    radial-gradient(80% 50% at 100% 100%, rgba(40, 220, 255, 0.24) 0%, rgba(40, 220, 255, 0) 70%),
+    linear-gradient(180deg, #120c2c, #0b0819);
+  --tb-seat-shadow:
+    0 0 0 1.5px rgba(160, 110, 255, 0.95), 0 0 14px rgba(150, 90, 255, 0.55), 0 0 30px -6px rgba(255, 60, 220, 0.35);
+  --tb-zone-bg: rgba(143, 92, 255, 0.07);
+  --tb-zone-shadow:
+    inset 0 0 0 1.5px rgba(160, 110, 255, 0.55), inset 0 0 26px rgba(150, 90, 255, 0.25),
+    0 0 18px rgba(150, 90, 255, 0.2);
+  --tb-btn-go-bg: linear-gradient(160deg, #ff5ce1, #8f5cff);
+  --tb-btn-go-text: #fff;
+  --tb-gloss: linear-gradient(152deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 30%);
+  --tb-die-face: #1f1745;
+  --tb-die-pip: #f7f3ff;
+  --tb-die-edge: #8f5cff;
+  --tb-die-shadow: 0 0 0 1.5px rgba(160, 110, 255, 0.9), 0 0 12px rgba(150, 90, 255, 0.6);
+}
+
+/* ---------- Kreide „Tafel“: dunkelgrüne Schultafel, Kreidestriche als Ränder ---------- */
+:root[data-look='sticker'][data-theme='dark'][data-kd='kreide'] {
+  --sn-ground: #2b4a3e;
+  --sn-paper: #35574a;
+  --sn-sheet: #284438;
+  --sn-field: #223a30;
+  --sn-ink: #15251e;
+  --sn-text: #f2f0e6;
+  --sn-soft: #cbd8cf;
+  --sn-rim: rgba(242, 240, 230, 0.6);
+  --sn-line: rgba(242, 240, 230, 0.16);
+  --tb-ground:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(60% 30% at 22% 18%, rgba(242, 240, 230, 0.09), rgba(242, 240, 230, 0) 70%),
+    radial-gradient(50% 26% at 80% 70%, rgba(242, 240, 230, 0.07), rgba(242, 240, 230, 0) 70%),
+    linear-gradient(180deg, #2f5143, #24413a);
+  --tb-seat-bg: rgba(242, 240, 230, 0.05);
+  --tb-seat-shadow: inset 0 0 0 2px rgba(242, 240, 230, 0.75), 0 0 0 1px rgba(242, 240, 230, 0.12);
+  --tb-edge: none;
+  --tb-gloss: none;
+  --tb-zone-bg: transparent;
+  --tb-zone-shadow: inset 0 0 0 2px rgba(242, 240, 230, 0.4);
+  --tb-display-style: italic;
+  --tb-btn-go-bg: #f2f0e6;
+  --tb-btn-go-text: #1f3a30;
+  --tb-die-face: #f2f0e6;
+  --tb-die-pip: #2b4a3e;
+  --tb-die-edge: #f2f0e6;
+}
+
+/* ---------- Strand „Sand und Meer“: hell, oben Wasser mit Schaumkante, unten Sand ---------- */
+:root[data-look='sticker'][data-kd='strand'] {
+  --tb-ground:
+    radial-gradient(140% 22% at 50% 23%, rgba(255, 255, 255, 0.95) 0 30%, rgba(255, 255, 255, 0) 48%),
+    linear-gradient(180deg, #1f8fb0 0%, #36b3c4 18%, #8fd9d3 27%, #f3e2bf 31%, #efd6a6 70%, #e8c98f 100%);
+  --tb-ground-base: #efd6a6;
+  --tb-text: #1a1830;
+  --tb-deep: #135c78;
+  --tb-zone-bg: rgba(255, 255, 255, 0.22);
+  --tb-zone-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), inset 0 -10px 24px -18px rgba(150, 100, 30, 0.5);
+  --tb-slot-line: rgba(255, 255, 255, 0.85);
+  --tb-av-bot-bg: #fbf3e2;
+  --tb-fx-emotes-bg: #fdf7ec;
+  --tb-fx-emotes-well: #f7ecd6;
+  --tb-sheet-bg: #fdf7ec;
+  --tb-side-bg: #fdf7ec;
+  --tb-side-solid: #fdf7ec;
+  --tb-board-foot: linear-gradient(180deg, transparent, #fdf7ec 14px);
+  --tb-sheet-win-bg: #f7ecd6;
+  --tb-good-bg: #f7ecd6;
+  --tb-shame-bg: #f7ecd6;
+  --tb-die-face: #fff;
+  --tb-die-pip: #135c78;
+  --tb-die-edge: #fff;
+}
+
+/* ---------- Weltall „Sternenfeld“: dunkel, Sterne und Nebel ---------- */
+:root[data-look='sticker'][data-theme='dark'][data-kd='weltall'] {
+  --sn-ground: #0a0d24;
+  --sn-paper: #1c2150;
+  --sn-sheet: #141838;
+  --sn-field: #10142f;
+  --sn-ink: #05061a;
+  --sn-text: #f1f4ff;
+  --sn-soft: #c3c9f2;
+  --sn-rim: #3c4592;
+  --sn-line: rgba(200, 210, 255, 0.14);
+  --tb-ground:
+    radial-gradient(1.5px 1.5px at 12% 14%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 28% 32%, #dfe6ff 50%, transparent 51%),
+    radial-gradient(2px 2px at 71% 9%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 88% 26%, #fff 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 44% 52%, #cfd8ff 50%, transparent 51%),
+    radial-gradient(1px 1px at 6% 61%, #fff 50%, transparent 51%),
+    radial-gradient(2px 2px at 93% 58%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 63% 74%, #fff 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 19% 86%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 81% 91%, #dfe6ff 50%, transparent 51%),
+    radial-gradient(1px 1px at 37% 6%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 55% 40%, #fff 50%, transparent 51%),
+    radial-gradient(60% 34% at 80% 22%, rgba(150, 90, 255, 0.3), rgba(150, 90, 255, 0) 70%),
+    radial-gradient(55% 30% at 12% 72%, rgba(40, 150, 200, 0.26), rgba(40, 150, 200, 0) 70%),
+    linear-gradient(180deg, #0d1130, #070920);
+  --tb-btn-go-bg: #f1f4ff;
+  --tb-btn-go-text: #0a0d24;
+  --tb-die-face: #f1f4ff;
+  --tb-die-pip: #1c2150;
+  --tb-die-edge: #f1f4ff;
+}
+
+/* ---------- Arcade „Bildröhre“: dunkel, Zeilenraster, kantige Pixel-Ecken ---------- */
+:root[data-look='sticker'][data-theme='dark'][data-kd='arcade'] {
+  --sn-ground: #0f0b1c;
+  --sn-paper: #241a44;
+  --sn-sheet: #1a1333;
+  --sn-field: #150f2a;
+  --sn-ink: #07050f;
+  --sn-text: #f4f0ff;
+  --sn-soft: #c6b9f0;
+  --sn-rim: #6d4dff;
+  --sn-line: rgba(200, 180, 255, 0.16);
+  --tb-ground:
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.28) 0 1px, rgba(0, 0, 0, 0) 1px 3px),
+    radial-gradient(90% 60% at 50% 40%, rgba(109, 77, 255, 0.28), rgba(109, 77, 255, 0) 70%),
+    linear-gradient(180deg, #160f2b, #0b0815);
+  --tb-cut: 2px;
+  --tb-seat-radius: 4px;
+  --tb-zone-radius: 6px;
+  --tb-btn-radius: 6px;
+  --tb-seat-shadow: inset 0 0 0 2px #6d4dff, 0 4px 0 -1px #3a2a8a, 0 8px 12px -6px rgba(0, 0, 0, 0.8);
+  --tb-zone-shadow: inset 0 0 0 2px rgba(109, 77, 255, 0.55);
+  --tb-gloss: linear-gradient(180deg, rgba(255, 255, 255, 0.1) 0 40%, rgba(255, 255, 255, 0) 40%);
+  --tb-btn-go-bg: #f4f0ff;
+  --tb-btn-go-text: #0f0b1c;
+  --tb-die-face: #f4f0ff;
+  --tb-die-pip: #241a44;
+  --tb-die-edge: #6d4dff;
+}
+
+/* ---------- Strand „Abendstrand“: dunkel, Dämmerung von Pflaume zu Nachtblau, warmer Horizont ---------- */
+:root[data-look='sticker'][data-theme='dark'][data-kd='abendstrand'] {
+  --sn-ground: #261d45;
+  --sn-paper: #4b2f5e;
+  --sn-sheet: #2f2148;
+  --sn-field: #2a1d40;
+  --sn-ink: #130c22;
+  --sn-text: #fff1ea;
+  --sn-soft: #f1c9c0;
+  --sn-rim: #a46a8a;
+  --sn-line: rgba(255, 220, 200, 0.16);
+  --tb-ground:
+    radial-gradient(90% 18% at 50% 34%, rgba(255, 150, 110, 0.55), rgba(255, 150, 110, 0) 70%),
+    linear-gradient(180deg, #5e2f63 0%, #8a3f66 22%, #c76461 33%, #3b2a5a 36%, #261d45 62%, #181433 100%);
+  --tb-btn-go-bg: #fff1ea;
+  --tb-btn-go-text: #3b1f3f;
+  --tb-die-face: #fff1ea;
+  --tb-die-pip: #4b2f5e;
+  --tb-die-edge: #fff1ea;
+}
+
+/* ---------- Gold „Schatulle“: dunkel, warmes Schwarz, Gold nur in Hauptknopf, Würfeln, Glanz und Schein (Ränder bronze, damit Mandarine als Zugrahmen frei bleibt) ---------- */
+:root[data-look='sticker'][data-theme='dark'][data-kd='gold'] {
+  --sn-ground: #15110b;
+  --sn-paper: #2a2116;
+  --sn-sheet: #1f1810;
+  --sn-field: #1a140d;
+  --sn-ink: #0b0805;
+  --sn-text: #fbf1dc;
+  --sn-soft: #dcc59a;
+  --sn-rim: #5a4830; /* Bronze ohne Sättigung, damit der Zugrahmen in Mandarine allein leuchtet */
+  --sn-line: rgba(230, 190, 120, 0.18);
+  --tb-ground:
+    radial-gradient(90% 50% at 15% 0%, rgba(230, 170, 80, 0.22), rgba(230, 170, 80, 0) 70%),
+    radial-gradient(80% 50% at 100% 100%, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0) 70%),
+    linear-gradient(180deg, #1b150d, #110d08);
+  --tb-seat-shadow:
+    inset 0 0 0 1px rgba(246, 226, 186, 0.16), inset 0 1px 0 rgba(255, 236, 200, 0.22),
+    0 10px 22px -10px rgba(0, 0, 0, 0.9);
+  --tb-zone-shadow: inset 0 0 0 1px rgba(246, 226, 186, 0.12), inset 0 -10px 24px -18px rgba(0, 0, 0, 0.7);
+  --tb-gloss: linear-gradient(152deg, rgba(255, 225, 170, 0.16) 0%, rgba(255, 225, 170, 0) 34%);
+  --tb-btn-go-bg: linear-gradient(160deg, #f7e6b8, #dcb76c 58%, #c29b4f);
+  --tb-btn-go-text: #1b140a;
+  --tb-die-face: linear-gradient(150deg, #f8e7bd, #dfbb70 55%, #c19a4e);
+  --tb-die-pip: #2a1c08;
+  --tb-die-edge: #f6dca0;
+}
+
+/* Strand: Auf Sand trägt der Ring in Spielfarbe nur über den Farbton (Durak und Spicker etwa 1 zu 1), deshalb außen
+   eine Tintenkante */
+:root[data-look='sticker'][data-kd='strand'] body.ingame .opp.turn {
+  box-shadow:
+    var(--tb-edge),
+    0 0 0 3px var(--tb-accent),
+    0 0 0 4.5px var(--tb-turn-line),
+    var(--tb-shadow-lift-sm);
+}
+:root[data-look='sticker'][data-kd='strand'] body.ingame .me.turn {
+  box-shadow:
+    0 0 0 3px var(--tb-accent),
+    0 0 0 4.5px var(--tb-turn-line);
+}
+/* dito, wenn mehrere zugleich dran sind (Ring nach innen, sticker-durak.css), und an Stapel und Ablage bei Spicker */
+:root[data-look='sticker'][data-kd='strand'] body.ingame #opps:has(.opp.turn ~ .opp.turn) .opp.turn:is(.dk, .cb) {
+  box-shadow:
+    var(--tb-edge),
+    inset 0 0 0 2px var(--tb-accent),
+    inset 0 0 0 3.5px var(--tb-turn-line),
+    var(--tb-shadow-flat);
+}
+:root[data-look='sticker'][data-kd='strand']
+  body.ingame
+  :is(.cbdeck.can > .card:last-of-type, .cbpile.can > .card:not(.under), .cbhold.on .card) {
+  --cb-ring: 0 0 0 3px var(--tb-accent), 0 0 0 4.5px var(--tb-turn-line), var(--tb-shadow-lift-sm);
+}

@@ -25,6 +25,10 @@
       {
         "id": "design.gold",
         "r": "episch"
+      },
+      {
+        "id": "design.abendstrand",
+        "r": "selten"
       }
     ]
   },
@@ -54,6 +58,22 @@
       {
         "id": "karten.holo",
         "r": "episch"
+      },
+      {
+        "id": "karten.raster",
+        "r": "gewoehnlich"
+      },
+      {
+        "id": "karten.picknick",
+        "r": "gewoehnlich"
+      },
+      {
+        "id": "karten.rosegold",
+        "r": "selten"
+      },
+      {
+        "id": "karten.folie",
+        "r": "selten"
       }
     ]
   },

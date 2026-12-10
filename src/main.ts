@@ -30,7 +30,7 @@ import { initBackMark, initUpdateCheck, reloadApp, showUpdate, takeBackMark, upd
 import { LS, SS } from './ui/storage';
 import { initDevLog } from './ui/devlog';
 import { bootStart, cssReady } from './ui/loading';
-import { applyLook, lookLoading } from './ui/look';
+import { applyLook, lookLoading, setCosmLook } from './ui/look';
 import { applyCalm } from './ui/prefs';
 import './ui/dialog'; // Fenster: Rolle, Fokus und Rückweg, richtet sich beim Laden selbst ein
 
@@ -57,6 +57,11 @@ initDevLog();
 // Look, Thema und Ruhig an html, bevor irgendetwas gezeichnet wird
 applyLook();
 applyCalm();
+// Nur beim Entwickeln: Kosmetik wie aus der App, etwa ?kosm=gold,holo (leer heißt Standard)
+if (import.meta.env.DEV) {
+  const k = new URLSearchParams(location.search).get('kosm')?.split(',');
+  if (k) setCosmLook(`design.${k[0] || 'sticker'}`, `karten.${k[1] || 'vinyl'}`);
+}
 
 /*
  * Ein nachgeladenes Stück fehlt, meist weil inzwischen eine neue Version online ist und die alten Dateien weg sind.

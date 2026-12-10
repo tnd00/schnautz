@@ -14,6 +14,8 @@
  *   --look=L    LOOK       Look vor dem Laden setzen (schnautz:design), Liste wie sticker,legacy erlaubt
  *   --deck=D    DECK       Kartendeck vor dem Laden setzen (schnautz:deck), vinyl oder classic
  *   --theme=T   THEME      Thema vor dem Laden setzen (schnautz:theme), Liste wie light,dark erlaubt
+ *   --kd=N      KD         Kosmetik-Design vor dem Laden setzen (schnautz:kd), etwa gold
+ *   --kr=N      KR         Kosmetik-Rücken vor dem Laden setzen (schnautz:kr), etwa holo
  *               PW_CHROME  eigenes Chrome statt des Chromiums von Playwright
  */
 import { chromium } from '@playwright/test';
@@ -52,6 +54,9 @@ export const LOOKS = list('look', 'LOOK');
 /** Ein Deck für den ganzen Lauf, ohne Angabe der Standard der Seite */
 export const DECK = arg('deck', process.env.DECK ?? '') || null;
 export const THEMES = list('theme', 'THEME');
+/** Kosmetik Stufe 3: Design und Rücken ohne Präfix (`--kd=gold`, `--kr=holo`), Thema und Deck passend dazu setzen */
+export const KD = arg('kd', process.env.KD ?? '') || null;
+export const KR = arg('kr', process.env.KR ?? '') || null;
 
 /**
  * Alle Paare aus Look und Thema. `tag` hängt an Dateinamen (leer, wenn beides fehlt), etwa `legacy-dark`.
@@ -174,13 +179,15 @@ export async function context(browser, size, { look = null, theme = null, deck =
     reducedMotion: REDUCE ? 'reduce' : 'no-preference',
   });
   await ctx.addInitScript(
-    ([l, k, t]) => {
+    ([l, k, t, kd, kr]) => {
       localStorage.setItem('schnautz:dev', 'true');
       if (l) localStorage.setItem('schnautz:design', JSON.stringify(l));
       if (k) localStorage.setItem('schnautz:deck', JSON.stringify(k));
       if (t) localStorage.setItem('schnautz:theme', JSON.stringify(t));
+      if (kd) localStorage.setItem('schnautz:kd', JSON.stringify(kd));
+      if (kr) localStorage.setItem('schnautz:kr', JSON.stringify(kr));
     },
-    [look, deck, theme],
+    [look, deck, theme, KD, KR],
   );
   return ctx;
 }

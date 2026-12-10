@@ -27,6 +27,9 @@ const PRESET = [
   ['schnautz:design', process.env.PW_LOOK],
   ['schnautz:deck', process.env.PW_DECK],
   ['schnautz:theme', process.env.PW_THEME],
+  // Kosmetik Stufe 3 (Name ohne Präfix, etwa PW_KD=gold PW_KR=holo), dazu PW_THEME und PW_DECK passend setzen
+  ['schnautz:kd', process.env.PW_KD],
+  ['schnautz:kr', process.env.PW_KR],
 ].flatMap(([name, v]) => (v ? [{ name: name as string, value: JSON.stringify(v) }] : []));
 
 export default defineConfig({

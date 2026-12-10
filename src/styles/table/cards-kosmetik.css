@@ -1,0 +1,185 @@
+/*
+ * Kosmetik Stufe 3: die Kartenrücken aus der App (karten.<name>) über dem Deck Vinyl. src/ui/look.ts setzt data-kr an
+ * html und data-deck auf 'vinyl', die Vorderseiten bleiben Vinyl. Färbt --card-back-* an der Karte und ersetzt das
+ * Muster in .card.back::before. Alle Maße in var(--cw), damit die kleinen Gegnerkarten das Muster in derselben Dichte
+ * zeigen. Selektoren sind spezifischer als die Regeln im @scope von table/cards-vinyl.css. Lädt mit looks/kosmetik.css.
+ */
+
+/* ---------- Streifen „Zuckerstange“: breite Diagonalen Koralle und Creme ---------- */
+html[data-kr='streifen'] .card.back {
+  --card-back-bg: #e9505a;
+  --card-back-inner: rgba(255, 243, 230, 0.7);
+}
+html[data-kr='streifen'] .card.back::before {
+  background: repeating-linear-gradient(
+    135deg,
+    #fff3e6 0 calc(var(--cw) * 0.07),
+    transparent calc(var(--cw) * 0.07) calc(var(--cw) * 0.14)
+  );
+}
+
+/* ---------- Punkte „Tupfen“: weiße Tupfen versetzt auf Pflaume ---------- */
+html[data-kr='punkte'] .card.back {
+  --card-back-bg: #7a2e6b;
+}
+html[data-kr='punkte'] .card.back::before {
+  --d: calc(var(--cw) * 0.17);
+  background:
+    radial-gradient(circle, #fff 0 calc(var(--cw) * 0.032), transparent calc(var(--cw) * 0.036)) 0 0 / var(--d) var(--d),
+    radial-gradient(circle, #fff 0 calc(var(--cw) * 0.032), transparent calc(var(--cw) * 0.036)) calc(var(--d) / 2)
+      calc(var(--d) / 2) / var(--d) var(--d);
+}
+
+/* ---------- Wellen „Brandung“: Schuppenwellen Weiß auf Tiefblau ---------- */
+html[data-kr='wellen'] .card.back {
+  --card-back-bg: #1d4d8c;
+}
+html[data-kr='wellen'] .card.back::before {
+  --w: calc(var(--cw) * 0.2);
+  background: radial-gradient(
+      circle at 50% 0,
+      transparent calc(var(--cw) * 0.07),
+      rgba(255, 255, 255, 0.45) calc(var(--cw) * 0.07) calc(var(--cw) * 0.095),
+      transparent calc(var(--cw) * 0.095)
+    )
+    0 0 / var(--w) calc(var(--w) / 2);
+}
+
+/* ---------- Punkte „Raster“: Druckraster auf Petrol, oben links dicht, nach unten rechts verlaufend ---------- */
+html[data-kr='raster'] .card.back {
+  --card-back-bg: #0f6a6e;
+}
+html[data-kr='raster'] .card.back::before {
+  --d: calc(var(--cw) * 0.09);
+  background: radial-gradient(
+      circle,
+      rgba(255, 255, 255, 0.85) 0 calc(var(--cw) * 0.03),
+      transparent calc(var(--cw) * 0.034)
+    )
+    0 0 / var(--d) var(--d);
+  -webkit-mask-image: linear-gradient(150deg, #000 20%, transparent 95%);
+  mask-image: linear-gradient(150deg, #000 20%, transparent 95%);
+}
+
+/* ---------- Karo „Picknick“: großes Schachbrett Creme auf Weinrot ---------- */
+html[data-kr='picknick'] .card.back {
+  --card-back-bg: #8c2340;
+}
+html[data-kr='picknick'] .card.back::before {
+  --k: calc(var(--cw) * 0.15);
+  background: conic-gradient(
+      rgba(255, 240, 226, 0.88) 25%,
+      transparent 0 50%,
+      rgba(255, 240, 226, 0.88) 0 75%,
+      transparent 0
+    )
+    0 0 / var(--k) var(--k);
+}
+
+/* ---------- Glitzer „Sternenstaub“: verstreute Funken auf Mitternacht ---------- */
+html[data-kr='glitzer'] .card.back {
+  --card-back-bg: #1b1f4a;
+}
+html[data-kr='glitzer'] .card.back::before {
+  --s: calc(var(--cw) * 0.03);
+  background:
+    radial-gradient(var(--s) var(--s) at 18% 14%, #fff 40%, transparent 100%),
+    radial-gradient(calc(var(--s) * 0.7) calc(var(--s) * 0.7) at 72% 22%, #ffe9c4 40%, transparent 100%),
+    radial-gradient(calc(var(--s) * 1.3) calc(var(--s) * 1.3) at 46% 41%, #fff 40%, transparent 100%),
+    radial-gradient(calc(var(--s) * 0.6) calc(var(--s) * 0.6) at 84% 52%, #cfd8ff 40%, transparent 100%),
+    radial-gradient(var(--s) var(--s) at 24% 63%, #fff 40%, transparent 100%),
+    radial-gradient(calc(var(--s) * 0.7) calc(var(--s) * 0.7) at 62% 76%, #ffd9ee 40%, transparent 100%),
+    radial-gradient(calc(var(--s) * 1.2) calc(var(--s) * 1.2) at 32% 88%, #fff 40%, transparent 100%),
+    radial-gradient(calc(var(--s) * 0.6) calc(var(--s) * 0.6) at 88% 86%, #fff 40%, transparent 100%),
+    radial-gradient(calc(var(--s) * 0.5) calc(var(--s) * 0.5) at 10% 38%, #fff 40%, transparent 100%),
+    radial-gradient(calc(var(--s) * 0.5) calc(var(--s) * 0.5) at 56% 6%, #fff 40%, transparent 100%),
+    radial-gradient(80% 60% at 30% 20%, rgba(140, 120, 255, 0.35), transparent 70%),
+    radial-gradient(70% 50% at 80% 90%, rgba(255, 120, 200, 0.22), transparent 70%);
+}
+
+/* ---------- Glitzer „Roségold“: metallischer Verlauf mit feinem Glitzerkorn ---------- */
+html[data-kr='rosegold'] .card.back {
+  --card-back-bg: #d99a8b;
+}
+html[data-kr='rosegold'] .card.back::before {
+  --g1: calc(var(--cw) * 0.06);
+  --g2: calc(var(--cw) * 0.085);
+  background:
+    radial-gradient(circle, rgba(255, 255, 255, 0.9) 0 0.6px, transparent 1.2px) 0 0 / var(--g1) var(--g1),
+    radial-gradient(circle, rgba(255, 255, 255, 0.6) 0 0.8px, transparent 1.4px) calc(var(--g2) / 3)
+      calc(var(--g2) / 2) / var(--g2) var(--g2),
+    linear-gradient(135deg, #e9b0a0 0%, #f8dcd0 28%, #c97d6e 52%, #f4c9b9 74%, #d08a7a 100%);
+}
+
+/* ---------- Karo „Schotte“: Tartan in Tannengrün mit roten und weißen Bahnen ---------- */
+html[data-kr='karo'] .card.back {
+  --card-back-bg: #1f4b3a;
+}
+html[data-kr='karo'] .card.back::before {
+  --t: calc(var(--cw) * 0.26);
+  background:
+    repeating-linear-gradient(
+      0deg,
+      transparent 0 calc(var(--t) * 0.42),
+      rgba(255, 255, 255, 0.55) calc(var(--t) * 0.42) calc(var(--t) * 0.42 + 1px),
+      transparent calc(var(--t) * 0.42 + 1px) calc(var(--t) * 0.6),
+      rgba(190, 40, 55, 0.6) calc(var(--t) * 0.6) calc(var(--t) * 0.84),
+      transparent calc(var(--t) * 0.84) var(--t)
+    ),
+    repeating-linear-gradient(
+      90deg,
+      transparent 0 calc(var(--t) * 0.42),
+      rgba(255, 255, 255, 0.55) calc(var(--t) * 0.42) calc(var(--t) * 0.42 + 1px),
+      transparent calc(var(--t) * 0.42 + 1px) calc(var(--t) * 0.6),
+      rgba(190, 40, 55, 0.6) calc(var(--t) * 0.6) calc(var(--t) * 0.84),
+      transparent calc(var(--t) * 0.84) var(--t)
+    ),
+    repeating-linear-gradient(
+      0deg,
+      rgba(0, 0, 0, 0.22) 0 calc(var(--t) * 0.2),
+      transparent calc(var(--t) * 0.2) calc(var(--t) * 0.5)
+    );
+}
+
+/* ---------- Holo „Folie“: schillernde Regenbogenfolie mit Glanzstreif ---------- */
+html[data-kr='folie'] .card.back {
+  --card-back-bg: #b9b2e8;
+}
+html[data-kr='folie'] .card.back::before {
+  background:
+    linear-gradient(120deg, transparent 30%, rgba(255, 255, 255, 0.75) 44%, transparent 58%),
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.14) 0 1px, transparent 1px calc(var(--cw) * 0.05)),
+    conic-gradient(from 210deg at 35% 40%, #ff9ad5, #a8c8ff, #b7ffd9, #ffd0a8, #d4a8ff, #ff9ad5);
+}
+
+/* ---------- Holo „Prisma“: Prismenbänder, die langsam hin und zurück wandern (ruhig bei reduzierter Bewegung) ---------- */
+html[data-kr='holo'] .card.back {
+  --card-back-bg: #2a2550;
+}
+html[data-kr='holo'] .card.back::before {
+  background:
+    radial-gradient(60% 40% at 50% 50%, rgba(255, 255, 255, 0.35), transparent 70%),
+    repeating-linear-gradient(
+        115deg,
+        #ff8ccf 0,
+        #ffc59a calc(var(--cw) * 0.12),
+        #9cf6d0 calc(var(--cw) * 0.24),
+        #8cc4ff calc(var(--cw) * 0.36),
+        #c79cff calc(var(--cw) * 0.48),
+        #ff8ccf calc(var(--cw) * 0.6)
+      )
+      0 0 / 200% 200%;
+  animation: kr-prisma 6s ease-in-out infinite alternate;
+}
+@keyframes kr-prisma {
+  to {
+    background-position:
+      0 0,
+      100% 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-kr='holo'] .card.back::before {
+    animation: none;
+  }
+}
