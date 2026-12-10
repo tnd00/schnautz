@@ -309,5 +309,5 @@ export function sparkOf(l: Look, crown: boolean): string {
 /** Farbe der Browserleiste je Bildschirm: am Tisch Filz (Legacy), Kosmetik-Design oder Nachtblau (Sticker dunkel), sonst Periwinkle */
 export function themeColorOf(l: Look, screen: string, dark = false, kd?: string): string {
   if (screen !== 'game') return '#6f6cf0';
-  return l === 'legacy' ? '#123326' : ((kd && KD_BAR[kd]) ?? (dark ? '#1b194e' : '#6f6cf0'));
+  return l === 'legacy' ? '#123326' : (kd && KD_BAR[kd]) || (dark ? '#1b194e' : '#6f6cf0');
 }
