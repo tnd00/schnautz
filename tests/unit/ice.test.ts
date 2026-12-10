@@ -43,6 +43,14 @@ describe('TURN-Zugang', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
+  it('holt mit ?noice=1 nichts (E2E mit eigenem PeerServer)', () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    vi.stubGlobal('location', { search: '?peerhost=127.0.0.1&noice=1' });
+    loadIce('https://ice.example/');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it('verwirft gemerkte Einträge aus der alten 20-Stunden-Merkdauer (W50)', () => {
     vi.stubGlobal(
       'fetch',
