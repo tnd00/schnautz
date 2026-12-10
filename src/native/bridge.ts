@@ -22,7 +22,7 @@ import { act } from '../game/actions';
 import { MIN_SEATS, STAKES } from '../game/constants';
 import { cosmOf } from '../game/cosmetics';
 import { asEvening, eveningRows, myHeart, type EveningOut } from '../game/evening';
-import { resultOf, type GameResult } from '../game/result';
+import { matchOf, resultOf, type GameResult } from '../game/result';
 import { GAME_INFO, isGame } from '../game/games';
 import { startPlan } from '../game/seats';
 import { isAcc, maxSeats, seatLimit } from '../game/state';
@@ -223,6 +223,8 @@ export interface BridgeState {
   party?: BridgeParty;
   /** W37: Grundeinsatz des offenen Tisches, fehlt ohne */
   stake?: number;
+  /** W37: Schlüssel der laufenden Partie wie später in `result` (table, n), nur außerhalb der Lobby */
+  match?: { table: string; n: number };
 }
 
 type Op =
@@ -416,6 +418,7 @@ export function bridgeState(): BridgeState {
     ...(screenNow === 'lobby' && f.view ? { lobby: lobbyOf(f.view, f.me, f.role === 'host') } : {}),
     ...(screenNow !== 'lobby' && f.view && f.view.phase !== 'lobby' ? { party: partyOf(f.view, f.me) } : {}),
     ...(f.view?.rules.stake ? { stake: f.view.rules.stake } : {}),
+    ...(f.view && f.view.phase !== 'lobby' && f.code ? { match: matchOf(f.view, f.code) } : {}),
   };
 }
 

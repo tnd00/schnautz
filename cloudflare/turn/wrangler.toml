@@ -1,0 +1,12 @@
+# Cloudflare Worker „schnautz“ (TURN-Zugangsdaten für Web und App, W50). Quelle der Wahrheit ist der Stand bei
+# Cloudflare, diese Kopie hält Änderungen nachvollziehbar. Secrets TURN_KEY_ID und TURN_KEY_API_TOKEN liegen nur
+# im Worker (wrangler secret put), nie hier.
+name = "schnautz"
+main = "worker.js"
+compatibility_date = "2026-11-27"
+
+# Begrenzung je IP: 20 Abrufe pro Minute
+[[ratelimits]]
+name = "RL"
+namespace_id = "5001"
+simple = { limit = 20, period = 60 }

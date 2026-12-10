@@ -65,6 +65,15 @@ function placesOf(v: View, seats: readonly Player[]): Map<string, number> {
 /** Eine Zahl aus der Ansicht (kommt vom Gastgeber, ungeprüft), sonst 0 */
 const int = (x: unknown): number => (Number.isSafeInteger(x) && (x as number) > 0 ? (x as number) : 0);
 
+/**
+ * W37: Schlüssel der Partie, wie ihn `result` meldet (`table`, `n`). Während der Partie zählt `v.eve` die laufende
+ * noch nicht mit (countEvening erst am Ende), deshalb plus eins bis `over`. Der Code bleibt beim Gastgeber-Wechsel
+ */
+export function matchOf(v: View, code: string): { table: string; n: number } {
+  const [since, n] = Array.isArray(v.eve) ? v.eve : [];
+  return { table: `${code}-${int(since)}`, n: int(n) + (v.phase === 'over' ? 0 : 1) };
+}
+
 /** Ergebnis der Partie für `v.me`, null solange sie nicht vorbei ist. Abend aus `v.eve` (viewFor) */
 export function resultOf(v: View, code: string): GameResult | null {
   if (v.phase !== 'over') return null;
@@ -79,11 +88,9 @@ export function resultOf(v: View, code: string): GameResult | null {
       ...(isAcc(p.acc) ? { acc: p.acc.toLowerCase() } : {}),
     }));
   const bots = seats.filter((p) => p.bot).length;
-  const [since, n] = Array.isArray(v.eve) ? v.eve : [];
   return {
     game: v.game,
-    table: `${code}-${int(since)}`,
-    n: int(n),
+    ...matchOf(v, code),
     place: place.get(v.me) ?? 0,
     of: seats.length,
     humans: seats.length - bots,
