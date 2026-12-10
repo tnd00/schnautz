@@ -10,6 +10,26 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    v: '2.22.1',
+    date: '2026-12-10',
+    title: 'Feinschliff',
+    groups: [
+      {
+        h: 'Am Tisch',
+        items: [
+          'Das Konfetti bei Krönung, Pasch und Durak trägt die Farben deines Designs. Spicker-Krone und Shithead-Haufen bleiben, wie sie sind.',
+          'Durak: Liegen fünf oder sechs Angriffe im Feld, werden die Karten auf kleinen Handys etwas kleiner, damit oben nichts abgeschnitten wird.',
+          'Dreht das Karussell der Gegner mitten in einer Drehung weiter, rutschen die Plätze nicht mehr kurz übereinander.',
+          'VoiceOver liest Würfe auch bei Namen mit Sonderzeichen richtig vor.',
+        ],
+      },
+      {
+        h: 'Schneller',
+        items: ['Die Seite startet wieder ein Stück schneller, die Sprüche laden erst, wenn Zeit dafür ist.'],
+      },
+    ],
+  },
+  {
     v: '2.22.0',
     date: '2026-12-10',
     title: 'Neuer Anstrich',

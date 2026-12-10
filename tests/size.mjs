@@ -32,7 +32,8 @@ import { gzipSync } from 'node:zlib';
 // 2.21 (10.12.2026): Spicker-Tisch lädt nach wie Pasch (182,0 kB, mit der Abbruch-Wertung aus 2.21.1 rund 182,4 kB),
 // Grenze gesenkt, damit der Platz für Kosmetik Stufe 3 nicht unbemerkt wieder verbraucht wird (Absprache mit der
 // Hauptsitzung), 184 kB
-const LIMITS = { js: 184, css: 44, legacy: 4 };
+// 2.22.1 (10.12.2026): Sprüche laden nach (173,0 kB), Grenze gesenkt, Luft für Wurfdinge und Emotes in 2.23, 176 kB
+const LIMITS = { js: 176, css: 44, legacy: 4 };
 
 const args = process.argv.slice(2);
 const clean = args.includes('--clean');
