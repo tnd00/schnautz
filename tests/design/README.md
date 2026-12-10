@@ -27,6 +27,8 @@ Jede Einstellung geht als Argument oder als Umgebungsvariable, das Argument gewi
 | `--look=L`  | `LOOK`      | `schnautz:design` vor dem Laden setzen, Liste wie `sticker,legacy` |
 | `--deck=D`  | `DECK`      | `schnautz:deck` vor dem Laden setzen, `vinyl` oder `classic`       |
 | `--theme=T` | `THEME`     | `schnautz:theme` vor dem Laden setzen, Liste wie `light,dark`      |
+| `--kd=N`    | `KD`        | `schnautz:kd` (Kosmetik-Design wie `gold`) vor dem Laden setzen    |
+| `--kr=N`    | `KR`        | `schnautz:kr` (Kosmetik-Rücken wie `holo`) vor dem Laden setzen    |
 |             | `PW_CHROME` | eigenes Chrome statt des Chromiums von Playwright                  |
 
 Die Ausgabe gehört nicht ins Repo. Liegt der Ordner doch darin, warnt das Skript.

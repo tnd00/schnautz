@@ -9,10 +9,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PREFS_DEFAULT } from '../../src/net/protocol';
 import {
   applyLook,
+  cosmLookOf,
   DEFAULT_DECK,
   DEFAULT_LOOK,
   designOf,
   paletteOf,
+  setCosmLook,
   setDeck,
   setLook,
   sparkOf,
@@ -29,7 +31,11 @@ function fakeDom(store: Record<string, string>) {
   const html = { dataset: {} as Record<string, string>, classList: { add: (c: string) => void cls.add(c) } };
   const bar: Record<string, string> = {};
   vi.stubGlobal('window', {
-    localStorage: { getItem: (k: string) => store[k] ?? null, setItem: (k: string, v: string) => (store[k] = v) },
+    localStorage: {
+      getItem: (k: string) => store[k] ?? null,
+      setItem: (k: string, v: string) => (store[k] = v),
+      removeItem: (k: string) => delete store[k],
+    },
   });
   vi.stubGlobal('document', {
     documentElement: html,
@@ -123,6 +129,98 @@ describe('look', () => {
     expect(html.dataset).toEqual({ look: 'sticker', deck: 'classic', theme: 'light' });
     expect(bar.content).toBe('#6f6cf0');
     expect(prefs()).toMatchObject({ look: 'sticker', deck: 'classic' });
+  });
+
+  it('ordnet die Ausrüstung aus der App Design, Thema, Deck und Rücken zu (Kosmetik Stufe 3)', () => {
+    const light = { theme: 'light' } as const;
+    const dark = { theme: 'dark' } as const;
+    const D: Record<string, [string, string | null]> = {
+      'design.neon': ['dark', 'neon'],
+      'design.kreide': ['dark', 'kreide'],
+      'design.strand': ['sticker', 'strand'],
+      'design.weltall': ['dark', 'weltall'],
+      'design.arcade': ['dark', 'arcade'],
+      'design.abendstrand': ['dark', 'abendstrand'],
+      'design.gold': ['dark', 'gold'],
+      'design.legacy': ['legacy', null],
+      'design.sticker': ['sticker', null],
+      'design.nix': ['sticker', null],
+      neon: ['sticker', null],
+    };
+    for (const [id, [design, kd]] of Object.entries(D))
+      expect(cosmLookOf(light, id, undefined), id).toMatchObject({ design, kd });
+    // Hell im Gerät dunkel: strand bringt sein helles Thema mit, Sticker behält das Thema des Geräts
+    expect(cosmLookOf(dark, 'design.strand', undefined).design).toBe('sticker');
+    expect(cosmLookOf(dark, 'design.sticker', undefined).design).toBe('dark');
+    const R = ['streifen', 'punkte', 'wellen', 'raster', 'picknick', 'glitzer', 'rosegold', 'karo', 'folie', 'holo'];
+    for (const r of R) expect(cosmLookOf(light, undefined, `karten.${r}`)).toMatchObject({ deck: 'vinyl', kr: r });
+    expect(cosmLookOf(light, undefined, 'karten.classic')).toMatchObject({ deck: 'classic', kr: null });
+    expect(cosmLookOf(light, undefined, 'karten.vinyl-dark')).toMatchObject({ deck: 'vinyl-dark', kr: null });
+    expect(cosmLookOf(light, undefined, 'karten.__proto__')).toMatchObject({ deck: 'vinyl', kr: null });
+    expect(cosmLookOf(light, 'design.constructor', 'karten.toString')).toMatchObject({ kd: null, kr: null });
+  });
+
+  it('setzt Kosmetik aus der App an html, merkt sie pro Gerät, und eine Wahl im Bogen beendet sie', async () => {
+    const store: Record<string, string> = {};
+    const { html, cls } = fakeDom(store);
+    setCosmLook('design.gold', 'karten.holo');
+    // Rücken sofort, das Design nach seinem dunklen Stück
+    expect(store['schnautz:kr']).toBe('"holo"');
+    expect(html.dataset).toMatchObject({ deck: 'vinyl', kr: 'holo' });
+    await vi.waitFor(() => expect(html.dataset).toMatchObject({ look: 'sticker', theme: 'dark', kd: 'gold' }));
+    expect(store['schnautz:kd']).toBe('"gold"');
+    await vi.waitFor(() => expect(cls.has('look-ready')).toBe(true));
+    // Neu laden: der Speicher reicht
+    html.dataset = {};
+    applyLook();
+    expect(html.dataset).toEqual({ look: 'sticker', deck: 'vinyl', theme: 'dark', kd: 'gold', kr: 'holo' });
+    // Kaputtes im Speicher gilt nicht
+    store['schnautz:kd'] = '"__proto__"';
+    applyLook();
+    expect(html.dataset.kd).toBeUndefined();
+    store['schnautz:kd'] = '"gold"';
+    // Bogen: eigenes Deck beendet den Rücken, eigenes Design das Kosmetik-Design
+    setDeck('classic');
+    expect(store['schnautz:kr']).toBeUndefined();
+    expect(html.dataset.kr).toBeUndefined();
+    // Ein Look, der zum Design passt (etwa prefs aus der App), lässt es stehen, ein anderer beendet es
+    expect(await setLook('dark')).toBe(true);
+    expect(store['schnautz:kd']).toBe('"gold"');
+    expect(await setLook('auto')).toBe(true);
+    expect(store['schnautz:kd']).toBeUndefined();
+    expect(html.dataset).toEqual({ look: 'sticker', deck: 'vinyl', theme: 'light' });
+    // Standard aus der App räumt ebenso ab, strand ist hell
+    setCosmLook('design.strand');
+    await vi.waitFor(() => expect(html.dataset).toMatchObject({ theme: 'light', kd: 'strand' }));
+    expect(await setLook('sticker')).toBe(true);
+    expect(html.dataset.kd).toBe('strand');
+    expect(await setLook('dark')).toBe(true);
+    expect(html.dataset.kd).toBeUndefined();
+    setCosmLook('design.strand');
+    await vi.waitFor(() => expect(html.dataset.kd).toBe('strand'));
+    expect(await setLook('legacy')).toBe(true);
+    expect(html.dataset.kd).toBeUndefined();
+    setCosmLook('design.strand');
+    await vi.waitFor(() => expect(html.dataset.kd).toBe('strand'));
+    setCosmLook('design.sticker');
+    await vi.waitFor(() => expect(html.dataset.kd).toBeUndefined());
+    expect(html.dataset.theme).toBe('light');
+  });
+
+  it('Automatisch aus der App lässt ein dunkles Kosmetik-Design stehen, wenn das Gerät dunkel steht', async () => {
+    const store: Record<string, string> = {};
+    const { html } = fakeDom(store);
+    const win = window as unknown as Record<string, unknown>;
+    win.matchMedia = () => ({ matches: true, addEventListener: () => undefined });
+    setCosmLook('design.neon');
+    await vi.waitFor(() => expect(html.dataset.kd).toBe('neon'));
+    expect(await setLook('auto')).toBe(true);
+    // Das Design hält sein Thema fest, Automatisch bleibt aus
+    expect(html.dataset).toMatchObject({ kd: 'neon', theme: 'dark' });
+    expect(prefs().auto).toBe(false);
+    win.matchMedia = () => ({ matches: false, addEventListener: () => undefined });
+    expect(await setLook('auto')).toBe(true);
+    expect(html.dataset.kd).toBeUndefined();
   });
 
   it('bleibt bei Sticker, wenn das Legacy-Stück nicht lädt', async () => {

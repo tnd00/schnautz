@@ -86,9 +86,11 @@ body::after {
 body::after {
   content: none;
 }
-/* Legacy: Tisch erst zeigen, wenn Farben und Dekor nachgeladen sind. look.ts setzt look-ready, spätestens nach
- * 3 Sekunden. visibility lässt Messungen weiterlaufen, der Filz von body bleibt sichtbar. */
-:root[data-look='legacy']:not(.look-ready) body.ingame :is(#app, #overlay, #zer, #announce, #fly, .toasts, .netbar) {
+/* Legacy und Kosmetik: Tisch erst zeigen, wenn Farben und Dekor nachgeladen sind. look.ts setzt look-ready, spätestens
+ * nach 3 Sekunden. visibility lässt Messungen weiterlaufen, der Grund von body bleibt sichtbar. */
+:root:is([data-look='legacy'], [data-kd], [data-kr]):not(.look-ready)
+  body.ingame
+  :is(#app, #overlay, #zer, #announce, #fly, .toasts, .netbar) {
   visibility: hidden;
 }
 button,
