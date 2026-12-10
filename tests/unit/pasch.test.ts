@@ -250,6 +250,17 @@ function playAll(st: State, rng = rngF(1)): number {
 }
 
 describe('Pasch: ganze Partie', () => {
+  it('Gleichstand nach dem letzten Feld: ganze Partie zu acht mit Stechen (Saat 17), danach paend', () => {
+    const st = table(8, 5, {}, 20);
+    st.players.forEach((p) => (p.bot = false));
+    // Zwei Gleiche vorn stechen mit je einem Wurf, das sind zwei Züge mehr als Felder
+    expect(playAll(st, rngF(17))).toBe(8 * PA_FIELDS.length + 2);
+    expect(st.phase).toBe('over');
+    const kinds = st.log.map((e) => e.k);
+    expect(kinds).toContain('pastich');
+    expect(kinds.lastIndexOf('pastich')).toBeLessThan(kinds.indexOf('paend'));
+  });
+
   it.each([2, 8])('%i Leute spielen bis paend, Sieger bekommt die Krone', (n) => {
     const st = table(n, 5, {}, 20);
     st.players.forEach((p) => (p.bot = false));
