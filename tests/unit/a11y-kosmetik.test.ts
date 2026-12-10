@@ -20,6 +20,8 @@ describe('Kosmetik am Tisch für VoiceOver', () => {
     }
     expect(tossHitOn('crown', 'Kalle')).toBe('krönt Kalle');
     expect(tossHitOn('heart', 'Kalle')).toBe('wirft Kalle ein Herz zu');
+    // Namen dürfen $ enthalten (cleanName), das ist kein Ersatzmuster
+    expect(tossHitOn('crown', "Max$&$'")).toBe("krönt Max$&$'");
   });
 
   it('jeder Klang hat einen Namen, die Ansagen halten die Textregeln', () => {
