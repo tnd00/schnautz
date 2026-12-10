@@ -135,9 +135,11 @@ describe('Lobby im Stand', () => {
     const want = msg.state as Record<string, unknown>;
     const live = br.bridgeState();
     expect(Object.keys(want).sort()).toEqual(Object.keys(live).sort());
-    // Chat, Stimmen und Sonderregeln des Beispiels füllt bridge-218.test.ts, den Abend bridge-paket1.test.ts
+    // Chat, Stimmen, Sonderregeln und Gerätekennungen des Beispiels füllt bridge-218.test.ts, den Abend bridge-paket1.test.ts
+    const wl = want.lobby as { seats: { dh: string }[] };
     expect(live.lobby).toEqual({
-      ...(want.lobby as object),
+      ...wl,
+      seats: wl.seats.map((x) => ({ ...x, dh: '' })),
       chat: [],
       votes: [],
       myVote: null,

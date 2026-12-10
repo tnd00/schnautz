@@ -142,7 +142,17 @@ export interface BridgeGame {
 }
 
 export interface BridgeLobby {
-  seats: { id: string; name: string; bot: boolean; host: boolean; me: boolean; online: boolean; ready: boolean }[];
+  /** W54: `dh` ist die Gerätekennung als Hash zum Melden und Blockieren, leer bei KI und wenn unbekannt */
+  seats: {
+    id: string;
+    name: string;
+    bot: boolean;
+    host: boolean;
+    me: boolean;
+    online: boolean;
+    ready: boolean;
+    dh: string;
+  }[];
   /** seatLimit: so viele Plätze hat der Tisch gerade */
   limit: number;
   /** Leute von bis für das gewählte Spiel */
@@ -281,6 +291,7 @@ const seatsOf = (v: View, me: string): BridgeLobby['seats'] =>
     me: p.id === me,
     online: p.online,
     ready: p.ready,
+    dh: p.bot ? '' : (p.dh ?? ''),
   }));
 
 const votesOf = (v: View): BridgeLobby['votes'] => {

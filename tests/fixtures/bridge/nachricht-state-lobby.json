@@ -13,7 +13,12 @@
     "open": false,
     "fixedGame": false,
     "device": "abababababababab",
-    "blocked": [{ "dh": "cdcdcdcdcdcdcdcd", "name": "Rüpel" }],
+    "blocked": [
+      {
+        "dh": "cdcdcdcdcdcdcdcd",
+        "name": "Rüpel"
+      }
+    ],
     "lastGame": "shithead",
     "prefs": {
       "look": "sticker",
@@ -102,7 +107,8 @@
           "host": true,
           "me": true,
           "online": true,
-          "ready": false
+          "ready": false,
+          "dh": "1212121212121212"
         },
         {
           "id": "g",
@@ -111,7 +117,8 @@
           "host": false,
           "me": false,
           "online": true,
-          "ready": false
+          "ready": false,
+          "dh": "abababababababab"
         },
         {
           "id": "b-00000000002a",
@@ -120,7 +127,8 @@
           "host": false,
           "me": false,
           "online": true,
-          "ready": false
+          "ready": false,
+          "dh": ""
         },
         {
           "id": "b-00000000002b",
@@ -129,7 +137,8 @@
           "host": false,
           "me": false,
           "online": true,
-          "ready": false
+          "ready": false,
+          "dh": ""
         }
       ],
       "limit": 4,
