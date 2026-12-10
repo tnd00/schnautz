@@ -67,6 +67,9 @@ describe('look', () => {
     expect(themeColorOf('sticker', 'game')).toBe('#6f6cf0');
     expect(themeColorOf('sticker', 'game', true)).toBe('#1b194e');
     expect(themeColorOf('sticker', 'start', true)).toBe('#6f6cf0');
+    // Nur eigene Schlüssel von KD_BAR, nichts aus dem Prototyp
+    expect(themeColorOf('sticker', 'game', true, 'constructor')).toBe('#1b194e');
+    expect(themeColorOf('sticker', 'game', false, '')).toBe('#6f6cf0');
     expect(themeColorOf('legacy', 'game', true)).toBe('#123326');
     expect(paletteOf('legacy', 'gold')[0]).toBe('#f3cd7d');
     for (const l of ['legacy', 'sticker'] as const) {
