@@ -18,6 +18,7 @@ import { dkcHTML } from './marks';
 import { CATEGORY_NAME, GAME_INFO, GAME_NAME, GAMES, type GameCategory } from '../../game/games';
 import { openedVsBots } from '../../net/host';
 import { doAct } from '../../net/dispatch';
+import { sym } from '../symbols';
 import { markTosses } from '../toss';
 import { avatarImg } from '../pics';
 import { offeredGames } from '../app-games';
@@ -178,7 +179,7 @@ function gameCard(v: View, g: GameKind, host: boolean, slap: boolean): string {
         `aria-label="${mine ? LOBBY_TALK.unvote(name) : LOBBY_TALK.vote(name)}">${inner}</button>`;
   const tally = votes
     ? `<span class="lgc-votes num" title="${LOBBY_TALK.votes(votes)}"><span class="sr">${LOBBY_TALK.votes(votes)}</span>` +
-      `<span aria-hidden="true">🙋 ${votes}</span></span>`
+      `<span aria-hidden="true">${sym('🙋')} ${votes}</span></span>`
     : '';
   // Weicht etwas vom Standard ab, trägt der Knopf Regeln einen Punkt in der Farbe des Spiels (User 02.12.2026)
   const changed = deviations(v.rules, g).length > 0;
