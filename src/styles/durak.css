@@ -292,3 +292,10 @@
     --dkpt: 16px;
   }
 }
+/* Ab fünf Paaren kleinere Karten auf kurzen Handys: Dann passen drei Paare in eine Reihe, sonst brauchten fünf oder sechs
+ * drei Reihen und die Etiketten der Gegner würden oben abgeschnitten (360x640, gemessen bis 11 px) */
+@media (max-width: 960px) and (max-height: 700px) {
+  #table[data-game='durak'] .center:has(.dkpair:nth-child(5)) {
+    --pw: calc(var(--u) * 11.5);
+  }
+}
