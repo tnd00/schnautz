@@ -18,6 +18,7 @@ import { sfx } from '../sound';
 import { paStichMs } from '../ceremony-plan';
 import { turnId } from '../helpers';
 import { stichTimes } from './logic';
+import { skinCheck, skinLanded } from './skin';
 import { PA } from './table';
 import { cupSlide, cupWiggle, flyIn, isShaking } from './throw';
 
@@ -79,24 +80,28 @@ export const BANK_PAUSE_MS = 450;
 
 /**
  * Der neueste Wurf liegt: Punkte der Vorschläge zeigen, nach dem dritten Wurf nach einer kurzen Pause alle Würfel in
- * die Bank gleiten lassen. Nur Anzeige, bei allen am Tisch gleich (jedes Gerät nach seiner eigenen Landung).
+ * die Bank gleiten lassen. Nur Anzeige, bei allen am Tisch gleich (jedes Gerät nach seiner eigenen Landung). Läuft
+ * noch ein Effekt der Würfel-Kosmetik (`fxMs`, ./skin.ts), bleiben sie liegen, bis er durch ist.
  */
-function settle(v: View): void {
+function settle(v: View, fxMs = 0): void {
   if (!PA.land) return;
   PA.land = false;
   for (const el of document.querySelectorAll('#me .pawait')) el.classList.remove('pawait');
   const P = v.pa;
   if (!P || P.s || P.roll < PA_ROLLS) return;
   const key = `${v.games}:${P.t}`;
-  setTimeout(() => {
-    const now = App.view;
-    if (now?.game !== 'pasch' || PA.land || `${now.games}:${now.pa?.t}` !== key || (now.pa?.roll ?? 0) < PA_ROLLS)
-      return;
-    const before = diceRects();
-    App.anim = {};
-    render();
-    flipDice(before);
-  }, BANK_PAUSE_MS);
+  setTimeout(
+    () => {
+      const now = App.view;
+      if (now?.game !== 'pasch' || PA.land || `${now.games}:${now.pa?.t}` !== key || (now.pa?.roll ?? 0) < PA_ROLLS)
+        return;
+      const before = diceRects();
+      App.anim = {};
+      render();
+      flipDice(before);
+    },
+    Math.max(BANK_PAUSE_MS, fxMs),
+  );
 }
 
 /** Pause nach dem Stift, bevor der Becher weiterrutscht, und nach der Landung beim Anwürfeln und Stechen (ms) */
@@ -132,6 +137,7 @@ function penAndCup(v: View, fresh: readonly LogEntry[]): void {
 /** Nach dem Zeichnen: Wurf, Gleiten zwischen Wurf und Bank, Stechen am Partieende, Stift und Becher */
 export function paFlights(prev: View, v: View, snap: unknown, fresh: LogEntry[]): void {
   if (v.game !== 'pasch') return;
+  skinCheck(v);
   penAndCup(v, fresh);
   const rolled = fresh.filter((e) => e.k === 'paroll').at(-1);
   // Ganzer Zug in einem Schub (Uhr abgelaufen, jemand ist weg): Der Wurf ist schon eingetragen, die Würfel der
@@ -142,7 +148,7 @@ export function paFlights(prev: View, v: View, snap: unknown, fresh: LogEntry[])
     const all = rolled.s || rolled.o;
     const kept = new Set((all ? [] : (rolled.h ?? [])).map(String));
     flyIn(v, rolled, () => {
-      settle(v);
+      settle(v, skinLanded(v, rolled.p));
       // Anwürfeln und Stechen: Wer geworfen hat, schiebt den Becher weiter
       if (all) passCup(v, rolled.p, CUP_SLIDE_MS.roll);
     });

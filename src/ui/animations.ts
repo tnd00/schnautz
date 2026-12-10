@@ -1,5 +1,5 @@
 /* Kartenflüge, Konfetti, Emoji-Reaktionen. Alles läuft mit der Web Animations API in der Ebene #fly. */
-import { EMOTES } from '../game/constants';
+import { EMOTES_ALL } from '../game/constants';
 import type { Card, LastMove, View } from '../game/types';
 import { App } from './app';
 import { cardHTML } from './cards';
@@ -430,7 +430,7 @@ export function flyG(
 
 /** Emoji-Reaktion steigt groß über dem Platz des Absenders auf. */
 export function emojiFly(pid: string | undefined, ch: string): void {
-  if (!EMOTES.includes(ch)) return;
+  if (!EMOTES_ALL.includes(ch)) return;
   const src = panelFor(pid) ?? $opt('#center');
   if (!src) return;
   const r = src.getBoundingClientRect();

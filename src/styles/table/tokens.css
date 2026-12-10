@@ -189,6 +189,7 @@
   --tb-fx-emotes-soft: #b4cbc0; /* Nebentext im Menü (Reiter, Beschriftung der Klänge) */
   --tb-aim-bg: #fff; /* Wurf-Marke oben auf der Kachel, Fläche */
   --tb-aim-ring: #1a1830; /* dito Ring */
+  --tb-fx-toss-edge: transparent; /* Stanzrand der Wurfdinge als Bild (Kosmetik), Legacy ohne */
 
   /* Ergebnisblatt */
   --tb-sheet-bg: #f8f2e2; /* Ergebnisblatt */

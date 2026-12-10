@@ -42,6 +42,7 @@ import {
   STRIKE,
 } from './logic';
 import { peekHTML } from './peek';
+import { skinAttr, skinOf } from './skin';
 
 /**
  * Nur auf diesem Gerät: Block offen, Würfel, die ich gerade umgeschaltet habe, bis die Ansicht sie bestätigt, Würfel,
@@ -105,6 +106,16 @@ export function rollSeed(v: View): number {
   return (v.pa?.t ?? 0) * 4 + (v.pa?.roll ?? 0);
 }
 
+/** Wer die Würfel in der Mitte geworfen hat (seine Würfel-Kosmetik), vor dem ersten Wurf wer dran ist */
+function rollerOf(v: View): string | null | undefined {
+  for (let i = v.log.length - 1; i >= 0; i--) {
+    const e = v.log[i];
+    if (e.k === 'paroll') return e.p;
+    if (e.k === 'game') break;
+  }
+  return turnId(v);
+}
+
 /**
  * Ein Würfel. Antippbar nur für Leute mit Block, gesperrt mit Grund (aria-disabled). In der Wurfzone an seinem Platz,
  * in der Bank (`inBank`) in einer Reihe. Nach dem dritten Wurf liegen alle in der Bank, dann ohne Ring (`ring`).
@@ -116,7 +127,9 @@ function dieHTML(v: View, i: number, inBank: boolean, seed = 0, ring = inBank): 
   const name = n ? `Würfel ${n}${held ? ', gehalten' : ''}` : 'Würfel, noch nicht geworfen';
   const cls = `pdie${held ? ' held' : ''}${n ? '' : ' blank'}${!inBank && PA.air.has(i) ? ' air' : ''}`;
   const sp = inBank ? null : spotsFor(seed)[i];
-  const at = sp ? ` style="--x:${sp.x.toFixed(2)};--y:${sp.y.toFixed(2)};--r:${sp.r}deg"` : '';
+  const at =
+    (sp ? ` style="--x:${sp.x.toFixed(2)};--y:${sp.y.toFixed(2)};--r:${sp.r}deg"` : '') +
+    skinAttr(skinOf(v, rollerOf(v)), n);
   if (!mine(v)) return `<span class="${cls}" data-i="${i}" role="img" aria-label="${name}"${at}>${pipsHTML(n)}</span>`;
   const why = whyText(paWhy(v, { type: 'pahold', i }));
   return (
@@ -147,9 +160,10 @@ function restHTML(v: View): string {
   }
   // Wer schüttelt, hat die Würfel schon im Becher: Sie rutschen zu ihm (an meinem Platz nach unten, sonst nach oben)
   const gone = P.shk ? ` gone${turnId(v) === App.me ? ' me' : ''}` : '';
+  const w = skinOf(v, turnId(v));
   return REST.map(
     (sp, i) =>
-      `<span class="pdie prest${gone}" data-i="${i}" aria-hidden="true" style="--x:${sp.x};--y:${sp.y};--r:${sp.r}deg">` +
+      `<span class="pdie prest${gone}" data-i="${i}" aria-hidden="true" style="--x:${sp.x};--y:${sp.y};--r:${sp.r}deg"${skinAttr(w, faces[i])}>` +
       `${pipsHTML(faces[i])}</span>`,
   ).join('');
 }
@@ -215,7 +229,7 @@ function paCenter(v: View): CenterModel | null {
             return (
               `<div class="pstich${win ? ' win' : ''}" data-pid="${esc(id)}">` +
               `<span class="nm">${esc(nameOf(v, id))}</span>` +
-              `<span class="pmini" aria-hidden="true">${d.map((x) => `<span class="pdie">${pipsHTML(x)}</span>`).join('')}</span>` +
+              `<span class="pmini" aria-hidden="true">${d.map((x) => `<span class="pdie"${skinAttr(skinOf(v, id), x)}>${pipsHTML(x)}</span>`).join('')}</span>` +
               `<b>${diceSum(d)}</b></div>`
             );
           }),
@@ -452,7 +466,7 @@ function tileHTML(v: View, f: PaField, live: boolean, call: boolean): string {
 /** Würfel klein im Kopf des Bogens (kurze Handys), damit man beim Eintragen sieht, was liegt */
 const headDice = (v: View): string =>
   v.pa && v.pa.roll > 0
-    ? `<div class="pbdice" aria-hidden="true">${v.pa.dice.map((d, i) => `<span class="pdie${isHeld(v, i) ? ' held' : ''}">${pipsHTML(d)}</span>`).join('')}</div>`
+    ? `<div class="pbdice" aria-hidden="true">${v.pa.dice.map((d, i) => `<span class="pdie${isHeld(v, i) ? ' held' : ''}"${skinAttr(skinOf(v, rollerOf(v)), d)}>${pipsHTML(d)}</span>`).join('')}</div>`
     : '';
 
 /** Bonus oben: „39/63 · –/35“, die Summe steht schon in der Pille am Namen */

@@ -14,6 +14,9 @@
   --tb-score-bg: var(--tb-seat-bg); /* Punkteblock */
   --tb-score-text: var(--tb-seat-text);
   --tb-score-line: var(--tb-seat-line);
+  --tb-die-shine: #fff; /* Kosmetik selten: Lichtstreif über die Fläche */
+  --tb-die-glow: #ff78e6; /* Kosmetik Leucht: Nachglühen */
+  --tb-die-frost: #bfeaff; /* Kosmetik Eis: Reif am Würfel und Funken */
 }
 
 :root[data-look='legacy'] {
@@ -24,6 +27,9 @@
   --tb-score-bg: var(--tb-seat-bg);
   --tb-score-text: var(--tb-seat-text);
   --tb-score-line: var(--tb-seat-line);
+  --tb-die-shine: #fff; /* Kosmetik selten: Lichtstreif über die Fläche */
+  --tb-die-glow: #ff78e6; /* Kosmetik Leucht: Nachglühen */
+  --tb-die-frost: #bfeaff; /* Kosmetik Eis: Reif am Würfel und Funken */
 }
 
 :root[data-look='sticker'][data-theme='dark'] {
@@ -34,4 +40,7 @@
   --tb-score-bg: var(--tb-seat-bg);
   --tb-score-text: var(--tb-seat-text);
   --tb-score-line: var(--tb-seat-line);
+  --tb-die-shine: #fff; /* Kosmetik selten: Lichtstreif über die Fläche */
+  --tb-die-glow: #ff78e6; /* Kosmetik Leucht: Nachglühen */
+  --tb-die-frost: #bfeaff; /* Kosmetik Eis: Reif am Würfel und Funken */
 }

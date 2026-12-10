@@ -26,9 +26,21 @@ export const DEFAULT_RULES: Readonly<Rules> = {
 };
 
 export const EMOTES: readonly string[] = ['😂', '🫵', '🤡', '💩', '🔥', '😭', '👏', '🙈', '🤝', '🙏'];
+/** Kosmetik (W38): Standard plus Freischaltbares in der Reihenfolge des Katalogs. Im Menü nur Eigenes, sehen alle */
+export const EMOTES_ALL: readonly string[] = [...EMOTES, '🥳', '😎', '🫠', '🤯', '🦄', 'feuerwerk'];
 
 /** Wurfgeschosse: Zeichen und wie lange sie am Ziel kleben */
 export const TOSS_ITEMS: readonly TossItem[] = ['tomato', 'egg', 'poo', 'crown', 'heart', 'bunny'];
+export const TOSS_ALL: readonly TossItem[] = [
+  ...TOSS_ITEMS,
+  'gummihuhn',
+  'konfetti',
+  'wasserbombe',
+  'torte',
+  'schneeball',
+  'pokal',
+];
+/** Kosmetik fliegt als Bild (src/ui/toss.ts), das Zeichen steht nur noch in Textzeilen (Dev-Menü) */
 export const TOSS_ICON: Readonly<Record<TossItem, string>> = {
   tomato: '🍅',
   egg: '🥚',
@@ -36,6 +48,12 @@ export const TOSS_ICON: Readonly<Record<TossItem, string>> = {
   crown: '👑',
   heart: '❤️',
   bunny: '🐰',
+  gummihuhn: '🐔',
+  konfetti: '🎊',
+  wasserbombe: '💧',
+  torte: '🥧',
+  schneeball: '❄️',
+  pokal: '🏆',
 };
 export const TOSS_LIFE_MS: Readonly<Record<TossItem, number>> = {
   tomato: 3500,
@@ -44,9 +62,24 @@ export const TOSS_LIFE_MS: Readonly<Record<TossItem, number>> = {
   crown: 5000,
   heart: 4000,
   bunny: 4500,
+  gummihuhn: 4000,
+  konfetti: 4000,
+  wasserbombe: 3500,
+  torte: 4000,
+  schneeball: 3500,
+  pokal: 5000,
 };
 /** Soundboard in fester Reihenfolge */
 export const SOUNDS: readonly string[] = ['horn', 'roll', 'ooh', 'clap', 'sad', 'crick'];
+export const SOUNDS_ALL: readonly string[] = [
+  ...SOUNDS,
+  'tusch',
+  'kuhglocke',
+  'trommelwirbel',
+  'trompete',
+  'buh',
+  'chor',
+];
 /** Am ganzen Tisch höchstens so viele hörbare Klänge in diesem Fenster, darüber fliegt nur das Symbol */
 export const SOUND_TABLE_MAX = 4;
 export const SOUND_TABLE_WINDOW_MS = 6000;

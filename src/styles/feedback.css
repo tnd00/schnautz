@@ -60,7 +60,7 @@ body:not(.ingame) #announce,
 body:not(.ingame, .inlobby) #fly {
   display: none;
 }
-body.inlobby #fly > :not(.bubble, .emo, .tossfly, .hitflash, .hitbig, .hitdrop) {
+body.inlobby #fly > :not(.bubble, .emo, .fw, .tossfly, .hitflash, .hitbig, .hitdrop) {
   display: none;
 }
 
@@ -564,6 +564,26 @@ body:has(#fly [data-mode='cap']:not(.out, .band)) .center .cap {
 .opp[data-act='aim'] {
   cursor: pointer;
 }
+/* Kosmetik (W38): Wurfdinge als Bild, Stanzrand aus harten Schatten in --tb-cut (Legacy ohne), dazu ein weicher */
+.ti {
+  --c: calc(var(--tb-cut) / 2);
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.15em;
+  --e: var(--tb-fx-toss-edge);
+  filter: drop-shadow(var(--c) 0 0 var(--e)) drop-shadow(calc(0px - var(--c)) 0 0 var(--e))
+    drop-shadow(0 var(--c) 0 var(--e)) drop-shadow(0 calc(0px - var(--c)) 0 var(--e))
+    drop-shadow(0 1px 2px color-mix(in srgb, var(--tb-shade) 45%, transparent));
+}
+/* Emote Feuerwerk über dem Platz, spielt einmal */
+.fw {
+  position: fixed;
+  z-index: 57;
+  width: clamp(96px, 12vw, 128px);
+  translate: -50% -50%;
+  pointer-events: none;
+}
 .tossfly {
   position: fixed;
   z-index: 57;
@@ -702,7 +722,8 @@ body:has(#fly [data-mode='cap']:not(.out, .band)) .center .cap {
 /* Haufen, Herz und Hase landen wie Tomate und Ei mitten auf den Karten */
 .tossmark.poo,
 .tossmark.heart,
-.tossmark.bunny {
+.tossmark.bunny,
+.tossmark.pic {
   left: 50%;
   top: 42%;
   translate: -50% -50%;
@@ -807,7 +828,8 @@ body:has(#fly [data-mode='cap']:not(.out, .band)) .center .cap {
 }
 .mehead .nm > .tossmark.poo,
 .mehead .nm > .tossmark.heart,
-.mehead .nm > .tossmark.bunny {
+.mehead .nm > .tossmark.bunny,
+.mehead .nm > .tossmark.pic {
   top: 50%;
   font-size: 24px;
 }
@@ -823,7 +845,8 @@ body:has(#fly [data-mode='cap']:not(.out, .band)) .center .cap {
 }
 .swhead b > .tossmark.poo,
 .swhead b > .tossmark.heart,
-.swhead b > .tossmark.bunny {
+.swhead b > .tossmark.bunny,
+.swhead b > .tossmark.pic {
   top: 50%;
   font-size: 26px;
 }
@@ -840,7 +863,8 @@ body:has(#fly [data-mode='cap']:not(.out, .band)) .center .cap {
 }
 .me > .tossmark.poo,
 .me > .tossmark.heart,
-.me > .tossmark.bunny {
+.me > .tossmark.bunny,
+.me > .tossmark.pic {
   top: 16px;
   font-size: 24px;
 }
@@ -860,7 +884,8 @@ body:has(#fly [data-mode='cap']:not(.out, .band)) .center .cap {
 }
 .paper .row > .tossmark.poo,
 .paper .row > .tossmark.heart,
-.paper .row > .tossmark.bunny {
+.paper .row > .tossmark.bunny,
+.paper .row > .tossmark.pic {
   left: auto;
   right: 52px;
   top: 50%;

@@ -14,7 +14,8 @@ import { act } from '../game/actions';
 import { AFK_LIMIT } from '../game/clock';
 import { rematchOpen } from '../game/rematch';
 import { addLog } from '../game/state';
-import type { Action, DevFx, State, TossItem } from '../game/types';
+import type { Action, CosmIn, DevFx, State, TossItem } from '../game/types';
+import { cosmIds, isStd } from '../game/cosmetics';
 import { fitView, VIEW_MAX_BYTES, viewFor } from '../game/view';
 import { BOTS, botTick } from '../net/bots';
 import { CLOCK, expireClock } from '../net/clock';
@@ -204,16 +205,36 @@ function jumpsHTML(): string {
   );
 }
 
+/**
+ * Kosmetik zum Vorführen ohne App (W38): Eis-Würfel, in den Menüs zuerst alles Freischaltbare, sichtbar für alle.
+ * Geht wie aus der App als Aktion `cosm` über den Gastgeber, auch als Gast
+ */
+function cosmAll(): CosmIn {
+  const list = (art: 'wurf' | 'emote' | 'klang', n: number): string[] => {
+    const ids = cosmIds(art);
+    const std = ids.filter((id) => isStd(art, id.slice(art.length + 1)));
+    return [...ids.filter((id) => !std.includes(id)), ...std].slice(0, n);
+  };
+  return { wuerfel: 'wuerfel.eis', wurf: list('wurf', 6), emote: list('emote', 10), klang: list('klang', 6) };
+}
+
+const cosmHTML = (): string =>
+  grid([btn('cosmon', 'Kosmetik an (alles, für alle sichtbar)'), btn('cosmoff', 'Kosmetik ablegen')]) +
+  note('Wie aus der App: Eis-Würfel, neue Würfe, Emotes und Klänge in deinen Menüs, andere sehen sie mit.');
+
 function reactHTML(): string {
   const tosses = TOSS_ITEMS.map((t) => btn('toss', `${TOSS_ICON[t]} auf mich`, ` data-s="${t}"`));
   if (!host())
     return (
-      grid(tosses, 'snd toss') + note('Als Gast fliegen die Würfe nur bei dir. KI-Reaktionen gibt es beim Gastgeber.')
+      grid(tosses, 'snd toss') +
+      note('Als Gast fliegen die Würfe nur bei dir. KI-Reaktionen gibt es beim Gastgeber.') +
+      cosmHTML()
     );
   return (
     grid(tosses, 'snd toss') +
     grid([btn('botemote', 'KI-Reaktion'), btn('botsound', 'KI-Klang'), btn('botchat', 'KI-Spruch')]) +
-    note('Kommt von einer KI am Tisch und läuft bei allen wie echt, ohne Sperre gegen Dauerfeuer.')
+    note('Kommt von einer KI am Tisch und läuft bei allen wie echt, ohne Sperre gegen Dauerfeuer.') +
+    cosmHTML()
   );
 }
 
@@ -736,6 +757,12 @@ export function devAct(id: string, t: HTMLElement): void {
     }
     case 'toss':
       if ((TOSS_ITEMS as readonly string[]).includes(s)) tossAtMe(s as TossItem);
+      break;
+    case 'cosmon':
+      doAct({ type: 'cosm', c: cosmAll(), vis: true });
+      break;
+    case 'cosmoff':
+      doAct({ type: 'cosm', c: {}, vis: false });
       break;
     case 'botemote':
       if (bot) hostDo(bot, { type: 'emote', e: pick(EMOTES), bot: true });

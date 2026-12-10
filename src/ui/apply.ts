@@ -3,6 +3,7 @@
  * spielt bei Shithead Sequenzen ab und löst Töne und Meldungen aus.
  */
 import type { View } from '../game/types';
+import { cosmSamples } from './soundboard';
 import { markLost, runFlights } from './animations';
 import { App, watch } from './app';
 import { num } from './dom';
@@ -103,6 +104,8 @@ export function applyView(v: View): void {
   App.lastSig = sig;
   App.view = v;
   App.busy = false;
+  // Kosmetik: Klänge vorladen, die hier jemand besitzt (W38)
+  cosmSamples(v);
   syncWin(v);
   syncClock(v);
   syncNext(v);

@@ -72,6 +72,14 @@ import transfer from '../assets/sfx/transfer.mp3';
 import trump from '../assets/sfx/trump.mp3';
 import turn from '../assets/sfx/turn.mp3';
 import turnsoft from '../assets/sfx/turnsoft.mp3';
+import buh from '../assets/sfx/klang-buh.mp3';
+import chor from '../assets/sfx/klang-chor.mp3';
+import kuhglocke from '../assets/sfx/klang-kuhglocke.mp3';
+import trommelwirbel from '../assets/sfx/klang-trommelwirbel.mp3';
+import trompete from '../assets/sfx/klang-trompete.mp3';
+import tusch from '../assets/sfx/klang-tusch.mp3';
+import wuerfel_eis from '../assets/sfx/wuerfel-eis.mp3';
+import emote_feuerwerk from '../assets/sfx/emote-feuerwerk.mp3';
 import type { SampleName } from './samples';
 
 export const URLS: Readonly<Record<SampleName, string>> = {
@@ -148,6 +156,14 @@ export const URLS: Readonly<Record<SampleName, string>> = {
   trump,
   turn,
   turnsoft,
+  buh,
+  chor,
+  kuhglocke,
+  trommelwirbel,
+  trompete,
+  tusch,
+  wuerfel_eis,
+  emote_feuerwerk,
 };
 
 /** Lautstärke je Aufnahme, damit alle ungefähr gleich laut wirken */
@@ -239,4 +255,15 @@ export const GAIN: Readonly<Record<SampleName, number>> = {
   trump: 0.6,
   turn: 0.35,
   turnsoft: 0.25,
+  // Kosmetik (W38): Soundboard, alle auf -22 dB angeglichen wie die Standardklänge, der Chor (episch) läuft 3,6 s
+  buh: 1,
+  chor: 1,
+  kuhglocke: 1,
+  trommelwirbel: 1,
+  trompete: 1,
+  tusch: 1,
+  // Pasch: epischer Würfel Eis, Kristalle wachsen über das Feld und tauen (Kosmetik)
+  wuerfel_eis: 0.9,
+  // Emote Feuerwerk (Kosmetik): je Rakete Pfeifen und Knall, startet mit dem Bild
+  emote_feuerwerk: 0.9,
 };

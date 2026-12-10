@@ -555,8 +555,20 @@ export interface LastMove {
 
 export type ShSource = 'hand' | 'up' | 'down';
 
-/** Was sich werfen lässt */
-export type TossItem = 'tomato' | 'egg' | 'poo' | 'crown' | 'heart' | 'bunny';
+/** Was sich werfen lässt, ab Gummihuhn Kosmetik (W38) als Bild */
+export type TossItem =
+  | 'tomato'
+  | 'egg'
+  | 'poo'
+  | 'crown'
+  | 'heart'
+  | 'bunny'
+  | 'gummihuhn'
+  | 'konfetti'
+  | 'wasserbombe'
+  | 'torte'
+  | 'schneeball'
+  | 'pokal';
 
 /** W27: Warum der Gastgeber wechselt: von Hand weitergegeben, gegangen oder Verbindung abgerissen */
 export type HostWhy = 'hand' | 'leave' | 'lost';

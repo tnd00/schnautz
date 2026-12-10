@@ -2,9 +2,11 @@
  * Wurfgeschosse: Tomate, Ei, Kackhaufen und Krone fliegen im Bogen zu jemandem und kleben dort ein paar Sekunden.
  * Ein Wurf ist nur ein Logeintrag, alles Sichtbare lebt hier im Browser mit eigenen Timern, nie an CSS-Animationen.
  */
-import { EMOTES, TOSS_GAP_MS, TOSS_ICON, TOSS_LIFE_MS } from '../game/constants';
+import { EMOTES, EMOTES_ALL, TOSS_ALL, TOSS_GAP_MS, TOSS_ICON, TOSS_ITEMS, TOSS_LIFE_MS } from '../game/constants';
 import { SEAT } from '../content/texts/seat';
-import { menuOf } from '../game/cosmetics';
+import { menuOf, type CosmListArt } from '../game/cosmetics';
+import FW from '../assets/cosmetics/emote/feuerwerk.webp';
+import FW_STILL from '../assets/cosmetics/emote/feuerwerk-still.webp';
 import type { Cosm, LogEntry, Player, TossItem, View } from '../game/types';
 import { App } from './app';
 import { burst } from './burst';
@@ -15,7 +17,8 @@ import { say } from './a11y/say';
 import { emit, shakeEl } from './feedback';
 import { cueOf } from './levels';
 import { seatOrder } from './helpers';
-import { sfx, type SoundName } from './sound';
+import { wantSample } from './samples';
+import { sfx, sfxCalm, type SoundName } from './sound';
 
 export type TossEntry = Extract<LogEntry, { k: 'toss' }>;
 
@@ -74,12 +77,81 @@ export const TOSS_TEXT: Readonly<
     btn: 'Hasen schicken',
     on: 'Hase zu',
   },
+  gummihuhn: {
+    hit: 'wirft ein Gummihuhn auf dich',
+    title: 'Gummihuhn von',
+    ask: 'Gummihuhn auf wen?',
+    btn: 'Gummihuhn werfen',
+    on: 'Gummihuhn auf',
+  },
+  konfetti: {
+    hit: 'wirft Konfetti auf dich',
+    title: 'Konfetti von',
+    ask: 'Konfetti für wen?',
+    btn: 'Konfetti werfen',
+    on: 'Konfetti für',
+  },
+  wasserbombe: {
+    hit: 'wirft eine Wasserbombe auf dich',
+    title: 'Wasserbombe von',
+    ask: 'Wasserbombe auf wen?',
+    btn: 'Wasserbombe werfen',
+    on: 'Wasserbombe auf',
+  },
+  torte: {
+    hit: 'wirft dir eine Torte ins Gesicht',
+    title: 'Torte von',
+    ask: 'Torte auf wen?',
+    btn: 'Torte werfen',
+    on: 'Torte auf',
+  },
+  schneeball: {
+    hit: 'wirft einen Schneeball auf dich',
+    title: 'Schneeball von',
+    ask: 'Schneeball auf wen?',
+    btn: 'Schneeball werfen',
+    on: 'Schneeball auf',
+  },
+  pokal: {
+    hit: 'überreicht dir den Pokal',
+    title: 'Pokal von',
+    ask: 'Wer bekommt den Pokal?',
+    btn: 'Pokal überreichen',
+    on: 'Pokal für',
+  },
 };
-
-const ITEMS: readonly TossItem[] = ['tomato', 'egg', 'poo', 'crown', 'heart', 'bunny'];
 
 /** W38: eigene Kosmetik aus der Ansicht, fehlt ohne App (dann gilt überall der Standard) */
 export const myCosm = (): Cosm | undefined => App.view?.players.find((p) => p.id === App.view?.me)?.cosm;
+
+/**
+ * Plätze je Menü: Reaktionen 5x2, Würfe und Klänge 3x2 im Handy-Menü. Die Wurfreihe am Gegner (6 zu 44 px) und die
+ * Sechserreihe der Klänge im Ergebnisblatt passen genau so in eine Zeile
+ */
+export const MENU_MAX: Readonly<Record<CosmListArt, number>> = { emote: 10, wurf: 6, klang: 6 };
+
+/** Eigenes Menü einer Art: die eigene Liste aus allem, was es gibt, ohne Liste nur der Standard, nie mehr als Plätze */
+export function myMenu<T extends string>(art: CosmListArt, std: readonly T[], all: readonly T[]): readonly T[] {
+  const m = menuOf(myCosm(), art, all);
+  // Ohne eigene Liste gibt menuOf `all` selbst zurück (tests/unit/cosm-fx.test.ts)
+  return (m === all ? std : m).slice(0, MENU_MAX[art]);
+}
+
+/** Wurfdinge der Kosmetik fliegen als Bild (Rand und Schatten aus CSS je Design), der Standard als Zeichen */
+const PIC = import.meta.glob<string>('../assets/cosmetics/wurf/*.webp', {
+  eager: true,
+  query: '?url',
+  import: 'default',
+});
+const picOf = (item: TossItem): string | undefined => PIC[`../assets/cosmetics/wurf/${item}.webp`];
+const img = (src: string): string => `<img class="ti" src="${src}" alt="" draggable="false">`;
+/** Inhalt eines Wurfdings als HTML */
+export const tossFace = (item: TossItem): string => {
+  const u = picOf(item);
+  return u ? img(u) : TOSS_ICON[item];
+};
+/** Inhalt eines Emotes als HTML, das Feuerwerk ruht im Menü als Standbild */
+export const emoteFace = (e: string): string => (e === 'feuerwerk' ? img(FW_STILL) : e);
 const SFX_OF: Readonly<Record<TossItem, SoundName>> = {
   tomato: 'splat',
   egg: 'crack',
@@ -87,6 +159,12 @@ const SFX_OF: Readonly<Record<TossItem, SoundName>> = {
   crown: 'crown',
   heart: 'love',
   bunny: 'smack',
+  gummihuhn: 'smack',
+  konfetti: 'love',
+  wasserbombe: 'splat',
+  torte: 'splat',
+  schneeball: 'plop',
+  pokal: 'crown',
 };
 /** Tomate und Ei sind Kleckse aus CSS, alles andere steht als Zeichen da */
 const BLOB: readonly TossItem[] = ['tomato', 'egg'];
@@ -176,15 +254,23 @@ function fly(
 ) {
   const el = document.createElement('div');
   el.className = `tossfly ${item}`;
-  el.textContent = TOSS_ICON[item];
+  el.innerHTML = tossFace(item);
   el.style.left = `${a.x}px`;
   el.style.top = `${a.y}px`;
   $('#fly').appendChild(el);
   TOSS.flights++;
   const dx = b.x - a.x;
   const dy = b.y - a.y;
-  const arc = item === 'poo' || item === 'bunny' ? 150 : item === 'crown' || item === 'heart' ? 40 : 70;
-  const spin = item === 'tomato' || item === 'egg' ? 540 : item === 'poo' ? 200 : 0;
+  const arc =
+    item === 'poo' || item === 'bunny' ? 150 : item === 'crown' || item === 'heart' || item === 'pokal' ? 40 : 70;
+  const spin =
+    item === 'tomato' || item === 'egg'
+      ? 540
+      : item === 'gummihuhn' || item === 'schneeball'
+        ? 360
+        : item === 'poo' || item === 'wasserbombe'
+          ? 200
+          : 0;
   const frames: Keyframe[] = [
     { transform: 'translate(-50%, -50%) scale(.7) rotate(0deg)', opacity: 0.9 },
     {
@@ -214,7 +300,7 @@ function fly(
 function edgeLabel(p: { x: number; y: number }, e: TossEntry): void {
   const l = document.createElement('div');
   l.className = 'tosslbl';
-  l.textContent = `${TOSS_ICON[e.item]} ${nameOf(e.to)}`;
+  l.innerHTML = `${tossFace(e.item)} ${esc(nameOf(e.to))}`;
   l.style.left = `${Math.min(Math.max(p.x, 50), window.innerWidth - 50)}px`;
   l.style.top = `${p.y}px`;
   $('#fly').appendChild(l);
@@ -276,6 +362,12 @@ const HIT_COLORS: Readonly<Record<TossItem, readonly string[]>> = {
   crown: ['#f3cd7d', '#ffe9a8', '#d6a24a'],
   heart: ['#ff5a78', '#ff9db0', '#e0365a'],
   bunny: ['#f6efdf', '#ffd1dc', '#e8dccb'],
+  gummihuhn: ['#f6b23e', '#ff8a3d', '#ffe3a8'],
+  konfetti: ['#ff5a78', '#3ec7c2', '#7c5cff', '#ff9a3c'],
+  wasserbombe: ['#4aa8ff', '#8fd0ff', '#2f7fd6'],
+  torte: ['#fff6e8', '#f3d6b0', '#e0364f'],
+  schneeball: ['#ffffff', '#dcecff', '#b9d6f2'],
+  pokal: ['#f3cd7d', '#ffe9a8', '#d6a24a'],
 };
 
 /**
@@ -285,6 +377,8 @@ const HIT_COLORS: Readonly<Record<TossItem, readonly string[]>> = {
 function hitMeFx(item: TossItem): void {
   const flash = document.createElement('div');
   flash.className = `hitflash ${item}`;
+  // Die Kosmetik hat keine eigene Regel in feedback.css, ihr Rand nimmt die erste Spritzerfarbe
+  if (picOf(item)) flash.style.setProperty('--hit', `color-mix(in srgb, ${HIT_COLORS[item][0]} 70%, transparent)`);
   $('#fly').appendChild(flash);
   setTimeout(() => flash.remove(), 1000);
   haptic('big');
@@ -298,7 +392,7 @@ function hitMeFx(item: TossItem): void {
   const y = r.top + Math.min(r.height / 2, 110);
   const big = document.createElement('div');
   big.className = `hitbig ${item}`;
-  big.textContent = TOSS_ICON[item];
+  big.innerHTML = tossFace(item);
   big.style.left = `${x}px`;
   big.style.top = `${y}px`;
   $('#fly').appendChild(big);
@@ -357,13 +451,13 @@ export function markTosses(): void {
     list.forEach((m) => {
       if (m.until <= now) return;
       const s = document.createElement('span');
-      s.className = `tossmark ${m.item}`;
+      s.className = `tossmark ${m.item}${picOf(m.item) ? ' pic' : ''}`;
       if (m.until - now <= FADE_MS) s.classList.add('out');
       // „Tomate von dir“, nie „von Du“
       s.title = `${TOSS_TEXT[m.item].title} ${m.by === App.me ? 'dir' : nameOf(m.by)}`;
       s.style.animationDelay = `-${now - m.at}ms`;
       if (BLOB.includes(m.item)) s.innerHTML = '<i></i><i></i><i></i>';
-      else s.textContent = TOSS_ICON[m.item];
+      else s.innerHTML = tossFace(m.item);
       a.el.appendChild(s);
       // Kurz vor Schluss ausblenden
       const fadeIn = m.until - now - FADE_MS;
@@ -374,7 +468,7 @@ export function markTosses(): void {
 
 /** Eigener Wurf. Danach kurz gesperrt, damit niemand Dauerfeuer gibt. */
 export function sendToss(item: TossItem, to: string, send: (item: TossItem, to: string) => void, redraw: () => void) {
-  if (App.tossBlock || !ITEMS.includes(item) || to === App.me) return;
+  if (App.tossBlock || !TOSS_ALL.includes(item) || to === App.me) return;
   const r = burst('toss', TOSS_GAP_MS);
   if (!r.ok) return;
   if (r.cool) {
@@ -422,16 +516,16 @@ export function openPick(pid: string): void {
   el.setAttribute('aria-label', own ? 'Reaktion senden' : `Auf ${name} werfen`);
   el.classList.toggle('own', own);
   el.innerHTML = own
-    ? menuOf(myCosm(), 'emote', EMOTES)
+    ? myMenu('emote', EMOTES, EMOTES_ALL)
         .map(
           (e) =>
-            `<button type="button" data-act="emote" data-e="${e}" aria-label="Reaktion ${e}"${App.emoBlock ? ' disabled' : ''}>${e}</button>`,
+            `<button type="button" data-act="emote" data-e="${e}" aria-label="Reaktion ${emoteName(e)}"${App.emoBlock ? ' disabled' : ''}>${emoteFace(e)}</button>`,
         )
         .join('')
-    : menuOf(myCosm(), 'wurf', ITEMS)
+    : myMenu('wurf', TOSS_ITEMS, TOSS_ALL)
         .map(
           (it) =>
-            `<button type="button" data-act="toss" data-item="${it}" data-to="${esc(pid)}" aria-label="${esc(`${TOSS_TEXT[it].on} ${name}`)}"${App.tossBlock ? ' disabled' : ''}>${TOSS_ICON[it]}</button>`,
+            `<button type="button" data-act="toss" data-item="${it}" data-to="${esc(pid)}" aria-label="${esc(`${TOSS_TEXT[it].on} ${name}`)}"${App.tossBlock ? ' disabled' : ''}>${tossFace(it)}</button>`,
         )
         .join('') + hostBtn(pid);
   placePick();
@@ -507,4 +601,79 @@ export function clearTossMarks(): void {
   TOSS.marks.forEach((l) => l.forEach((m) => clearTimeout(m.t)));
   TOSS.marks.clear();
   markTosses();
+}
+
+/** Vorgelesener Name eines Emotes */
+export const emoteName = (e: string): string => (e === 'feuerwerk' ? 'Feuerwerk' : e);
+
+/** Feuerwerk, einmal geladen. Jede Vorführung bekommt eine eigene Blob-Adresse, sonst zeigt der Browser die schon
+ * abgelaufene Animation weiter (ein neues img mit derselben Adresse teilt sie) */
+let fwBlob: Promise<Blob | null> | null = null;
+/** Länger wartet das Feuerwerk nicht auf seinen Klang (ms), dann startet das Bild allein */
+const FW_SOUND_WAIT_MS = 1500;
+/** Das Bild läuft 2,94 s und endet durchsichtig, danach kommt es weg (ms) */
+const FW_MS = 3000;
+
+/**
+ * Emote Feuerwerk (Kosmetik W38): spielt einmal über dem Platz der Person, 96 bis 128 px. Bild und Klang starten
+ * gemeinsam, sobald das Bild geladen ist (der Klang lädt beim ersten Mal mit). Bei weniger Bewegung steht kurz das
+ * Standbild da, mit kurzem Plopp.
+ */
+export function fireworks(pid: string | undefined): void {
+  const a = pid ? tossAnchor(pid) : null;
+  const src = a?.el ?? $opt('#center');
+  if (!src) return;
+  const r = src.getBoundingClientRect();
+  const p =
+    a?.edge && a.el.matches('.opp')
+      ? clampToOpps(r)
+      : { x: r.left + r.width / 2, y: r.top + Math.min(r.height / 2, 70) };
+  const still = reduceMotion();
+  const make = (url: string): HTMLImageElement => {
+    const el = document.createElement('img');
+    el.className = 'fw';
+    el.alt = '';
+    el.src = url;
+    el.style.left = `${p.x}px`;
+    el.style.top = `${p.y}px`;
+    return el;
+  };
+  const put = (el: HTMLImageElement, ms: number): void => {
+    $('#fly').appendChild(el);
+    setTimeout(() => {
+      el.remove();
+      if (el.src.startsWith('blob:')) URL.revokeObjectURL(el.src);
+    }, ms);
+  };
+  if (still) {
+    sfxCalm('pop', 120);
+    const el = make(FW_STILL);
+    put(el, 1900);
+    el.animate([{ opacity: 0 }, { opacity: 1, offset: 0.15 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }], {
+      duration: 1600,
+      fill: 'forwards',
+    });
+    return;
+  }
+  fwBlob ??= fetch(FW)
+    .then((res) => (res.ok ? res.blob() : null))
+    .catch(() => null);
+  const pic = fwBlob;
+  const snd = Promise.race([
+    wantSample('emote_feuerwerk'),
+    new Promise<boolean>((ok) => setTimeout(() => ok(false), FW_SOUND_WAIT_MS)),
+  ]);
+  void Promise.all([pic, snd]).then(([b, heard]) => {
+    if (!b) fwBlob = null;
+    // Erst das Bild dekodieren, dann Bild und Klang im selben Augenblick starten
+    const el = make(b ? URL.createObjectURL(b) : FW);
+    void el
+      .decode()
+      .catch(() => undefined)
+      .then(() => {
+        put(el, FW_MS);
+        if (heard) sfx('emote_feuerwerk');
+        else sfxCalm('pop', 120);
+      });
+  });
 }

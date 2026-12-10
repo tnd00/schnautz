@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import CATALOG from '../../src/content/cosmetics.json' with { type: 'json' };
 import { act } from '../../src/game/actions';
 import { EMOTES, SOUNDS, TOSS_ITEMS } from '../../src/game/constants';
-import { COSM_ARTS, cosmFix, cosmIds, cosmOf, menuOf } from '../../src/game/cosmetics';
+import { COSM_ARTS, cosmFix, cosmIds, cosmOf, menuOf, rarityOf } from '../../src/game/cosmetics';
 import { addPlayer, newState } from '../../src/game/state';
 import type { Action, Cosm } from '../../src/game/types';
 import { fitView, VIEW_MAX_BYTES, viewFor } from '../../src/game/view';
@@ -65,6 +65,24 @@ describe('Katalog der Kosmetik (W38)', () => {
     expect(names('wurf')).toEqual([...TOSS_ITEMS]);
     expect(names('emote')).toEqual([...EMOTES]);
     expect(names('klang')).toEqual([...SOUNDS]);
+  });
+});
+
+describe('Seltenheit (r wie im Katalog der App)', () => {
+  it('je Art drei gewöhnliche, zwei seltene und ein episches Teil, der Standard ist gewöhnlich', () => {
+    for (const art of COSM_ARTS) {
+      const rs = CATALOG[art].items.map((x) => x.r).sort();
+      expect(rs, art).toEqual(['episch', 'gewoehnlich', 'gewoehnlich', 'gewoehnlich', 'selten', 'selten']);
+      for (const id of CATALOG[art].standard) expect(rarityOf(id)).toBe('gewoehnlich');
+    }
+    expect(['holz', 'leucht', 'marmor', 'eis'].map((n) => rarityOf(`wuerfel.${n}`))).toEqual([
+      'gewoehnlich',
+      'selten',
+      'selten',
+      'episch',
+    ]);
+    expect(rarityOf('wuerfel.nix')).toBe('gewoehnlich');
+    expect(rarityOf('__proto__.x')).toBe('gewoehnlich');
   });
 });
 

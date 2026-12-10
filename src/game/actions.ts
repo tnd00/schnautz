@@ -1,5 +1,5 @@
 /* Einziger Einstiegspunkt für alle Spielzüge. Der Gastgeber ruft act() für eigene Züge, Gäste und KIs auf. */
-import { EMOTES, LOBBY_CHAT_MAX, SOUNDS, TOSS_ITEMS } from './constants';
+import { EMOTES_ALL, LOBBY_CHAT_MAX, SOUNDS_ALL, TOSS_ALL } from './constants';
 import { beginGame, checkReady, nextRound, toLobby } from './flow';
 import { checkInstant, endTurn, renewMiddle } from './schnautz';
 import { shAct, shAuto, shBegin } from './shithead';
@@ -24,7 +24,7 @@ import { dkAct, dkAuto, dkWaiting } from './durak';
 import { CB_CLOCK, cbAct, cbAuto, cbBegin, cbWaiting } from './cabo';
 import { betPart } from './bets';
 import { setHeart } from './evening';
-import { cosmOf } from './cosmetics';
+import { cosmOf, ownsCosm } from './cosmetics';
 import { noteHere } from './clock';
 import { phaseReject, rj } from './reject';
 import { openGuard } from './open-guard';
@@ -46,9 +46,10 @@ function capLog(st: State, k: LogEntry['k'], max: number): void {
 
 /** Darf dieser Platz gerade diesen Klang schicken? Ohne Uhr, die Zeitsperren liegen beim Host. */
 export function soundOk(st: State, pid: string, a: Action): boolean {
-  if (a?.type !== 'sound' || !SOUNDS.includes(a.s) || st.phase === 'lobby') return false;
+  if (a?.type !== 'sound' || !SOUNDS_ALL.includes(a.s) || st.phase === 'lobby') return false;
   const me = st.players[pIdx(st, pid)];
-  return !!me && !!a.bot === !!me.bot;
+  // Kosmetik nur aus der eigenen Ausrüstung (W38)
+  return !!me && !!a.bot === !!me.bot && ownsCosm(me, 'klang', a.s);
 }
 
 /**
@@ -109,16 +110,19 @@ export function act(st: State, pid: string, a: Action, rng?: Rng, auto = false):
     }
     case 'emote': {
       // Auch in der Lobby (W28), die Taktung liegt beim Host (gateAct)
-      if (!EMOTES.includes(a.e)) return null;
+      if (!EMOTES_ALL.includes(a.e)) return null;
       if (me.bot && !a.bot) return null;
+      // Kosmetik nur aus der eigenen Ausrüstung des Platzes (W38), KIs haben keine
+      if (!ownsCosm(me, 'emote', a.e)) return null;
       capLog(st, 'emote', MAX_EMOTES_IN_LOG);
       addLog(st, { k: 'emote', p: pid, e: a.e });
       return null;
     }
     case 'toss': {
       // Werfen dürfen alle mit Platz, auch wer fertig oder raus ist. Zug und Uhr bleiben unberührt.
-      if (!TOSS_ITEMS.includes(a.item)) return null;
+      if (!TOSS_ALL.includes(a.item)) return null;
       if (me.bot && !a.bot) return null;
+      if (!ownsCosm(me, 'wurf', a.item)) return null;
       const to = String(a.to || '');
       if (to === pid) return null;
       if (pIdx(st, to) < 0) return rj('any.noSuchSeat');

@@ -6,7 +6,7 @@ import { shCanBomb, shCanThrow } from '../game/shithead';
 import { seatLimit } from '../game/state';
 import { successorOf } from '../game/seats';
 import { SEAT } from '../content/texts/seat';
-import { EMOTE_GAP_MS, SOUND_GAP_MS, SOUNDS, TOSS_ITEMS, TURN_SECS } from '../game/constants';
+import { EMOTE_GAP_MS, SOUND_GAP_MS, SOUNDS_ALL, TOSS_ALL, TURN_SECS } from '../game/constants';
 import type { Action, GameKind, TossItem, View } from '../game/types';
 import { betPart, hasBets } from '../game/bets';
 import { unreachable } from '../game/games';
@@ -440,7 +440,7 @@ function onAction(a: string, t: HTMLElement, viaCar = false): void {
     }
     case 'tossitem': {
       const item = t.dataset.item as TossItem;
-      if (!TOSS_ITEMS.includes(item) || App.tossBlock) break;
+      if (!TOSS_ALL.includes(item) || App.tossBlock) break;
       App.aim = item;
       renderEmotes();
       break;
@@ -472,7 +472,7 @@ function onAction(a: string, t: HTMLElement, viaCar = false): void {
     case 'sb': {
       document.body.classList.remove('emoopen');
       const s = String(t.dataset.s || '');
-      if (App.sbBlock || !v || !SOUNDS.includes(s)) break;
+      if (App.sbBlock || !v || !SOUNDS_ALL.includes(s)) break;
       const r = burst('sound', SOUND_GAP_MS);
       if (!r.ok) break;
       if (r.cool) {
