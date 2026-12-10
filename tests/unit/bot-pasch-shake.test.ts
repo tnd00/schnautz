@@ -38,6 +38,7 @@ function table(): State {
 afterEach(() => {
   resetBots();
   BOTS.quick = false;
+  BOTS.hold = false;
   H.st = null;
   App.role = null;
   vi.useRealTimers();
@@ -71,5 +72,31 @@ describe('Pasch-KI schüttelt vor dem Wurf', () => {
     vi.advanceTimersByTime(3000);
     expect(st.log.some((e) => e.k === 'pashake')).toBe(false);
     expect(st.log.some((e) => e.k === 'paroll')).toBe(true);
+  });
+});
+
+describe('Angehaltene KI (BOTS.hold)', () => {
+  it('ein schon geplanter Zug zieht nicht, nach dem Lösen geht es mit botTick weiter', () => {
+    vi.useFakeTimers();
+    const st = table();
+    botTick();
+    expect(BOTS.timer).not.toBeNull();
+    BOTS.hold = true;
+    vi.advanceTimersByTime(30_000);
+    expect(st.log.some((e) => e.k === 'pashake' || e.k === 'paroll')).toBe(false);
+    BOTS.hold = false;
+    botTick();
+    for (let i = 0; i < 100 && !st.log.some((e) => e.k === 'pashake'); i++) vi.advanceTimersByTime(50);
+    expect(st.log.some((e) => e.k === 'pashake')).toBe(true);
+  });
+
+  it('auch zwischen Becher und Wurf hält hold die Würfel zurück', () => {
+    vi.useFakeTimers();
+    const st = table();
+    botTick();
+    for (let i = 0; i < 100 && !st.log.some((e) => e.k === 'pashake'); i++) vi.advanceTimersByTime(50);
+    BOTS.hold = true;
+    vi.advanceTimersByTime(10_000);
+    expect(st.log.some((e) => e.k === 'paroll')).toBe(false);
   });
 });
