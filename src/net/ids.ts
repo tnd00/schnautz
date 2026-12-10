@@ -52,9 +52,9 @@ export function peerOptions(): PeerOptions {
     o.path = q.get('peerpath') || '/';
     o.secure = q.get('peersecure') === '1';
   }
-  // Eigener TURN-Zugang (src/net/ice.ts), Google-STUN bleibt vorn wie im PeerJS-Standard
-  const turn = iceServers();
-  if (turn) o.config = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, ...turn] };
+  // Eigener TURN-Zugang (src/net/ice.ts), Google-STUN bleibt vorn wie im PeerJS-Standard. config steht immer, sonst
+  // nähme PeerJS seine eingebauten TURN-Server (turn.peerjs.com, W52), die es nicht mehr gibt
+  o.config = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, ...(iceServers() ?? [])] };
   if (q.get('noice')) o.config = { iceServers: [] };
   return o;
 }

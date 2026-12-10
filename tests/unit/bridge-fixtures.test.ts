@@ -98,6 +98,7 @@ describe('JSON-Beispiele der Brücke', () => {
       'frame',
       'account',
       'cosmetics',
+      'knock',
     ])
       expect(kinds, k).toContain(k);
     for (const k of [
@@ -113,6 +114,8 @@ describe('JSON-Beispiele der Brücke', () => {
       'emote',
       'cue',
       'result',
+      'knock',
+      'knockEnd',
     ])
       expect(kinds, k).toContain(k);
   });
@@ -186,5 +189,15 @@ describe('JSON-Beispiele der Brücke', () => {
     // Wie showReject in src/ui/reject-show.ts (der Weg selbst steht in bridge-stufe2.test.ts)
     watch.rej?.(err.code as string, 'game', err.text as string);
     expect(posted.at(-1)).toEqual(err);
+  });
+
+  it('knock: Ereignisse über die Haken, Befehl ohne Anfrage meldet knock.gone', async () => {
+    const { watch } = await import('../../src/ui/app');
+    watch.knock?.({ id: 'k-0123456789ab', name: 'Mia', secs: 30 });
+    expect(posted.at(-1)).toEqual(load('nachricht-knock.json'));
+    watch.knockEnd?.('k-0123456789ab', 'late');
+    expect(posted.at(-1)).toEqual(load('nachricht-knock-end.json'));
+    br.frame.send(load('befehl-knock.json'));
+    await vi.waitFor(() => expect(posted.at(-1)).toEqual(load('nachricht-error-knock.json')));
   });
 });

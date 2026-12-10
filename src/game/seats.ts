@@ -11,6 +11,7 @@ import {
   seatLimit,
   stampSeat,
   uniqueName,
+  nameKey,
 } from './state';
 import { detachEvening, joinEvening } from './evening';
 import type { ActResult, GameKind, HostWhy, Player, Rng, Rules, State } from './types';
@@ -174,7 +175,7 @@ export function kickSeat(st: State, by: string, id: string): ActResult {
   const i = pIdx(st, id);
   const p = st.players[i];
   if (!p || p.bot || p.id === st.host) return rj('any.noSuchSeat');
-  banKey(st, p.name.toLowerCase());
+  banKey(st, nameKey(p.name));
   banKey(st, p.dh);
   st.players.splice(i, 1);
   dropVote(st, p.id);
@@ -189,9 +190,9 @@ export const openSeats = (st: State): number =>
     ? Math.max(0, seatLimit(st) - st.players.filter((p) => !p.bot).length)
     : st.players.filter((p) => p.bot && !keyOnly(st, p)).length;
 
-/** Gesperrt an diesem Tisch? Namen vergleicht es wie `isOwnLeftSeat` ohne Groß und Klein. */
+/** Gesperrt an diesem Tisch? Namen vergleicht es über `nameKey`, damit „Аnna“ mit kyrillischem А nicht durchkommt. */
 export const isBanned = (st: State, key: string, name: string): boolean =>
-  !!st.ban?.some((x) => x === key || x === name.toLowerCase());
+  !!st.ban?.some((x) => x === key || x === name.toLowerCase() || x === nameKey(name));
 
 /** KI-Platz, den eine Person mit diesem Namen verlassen hat. */
 export const isOwnLeftSeat = (p: Player, name: string): boolean =>
@@ -237,26 +238,50 @@ function ghostSeatFor(st: State, name: string, dh?: string): Player | null {
  * mitten im Spiel übernimmt.
  */
 export function seatGuest(st: State, pid: string, name: string, dh?: string): SeatResult {
+  const plan = guestPlan(st, name, dh);
+  switch (plan.k) {
+    case 'ghost':
+      plan.p.online = true;
+      delete plan.p.offSince;
+      return { id: plan.p.id };
+    case 'add': {
+      const err = addPlayer(st, pid, name);
+      return err ? { err } : { id: pid };
+    }
+    case 'reclaim':
+      reclaimSeat(st, plan.p.id);
+      return { id: plan.p.id };
+    case 'take':
+      takeSeat(st, plan.p.id, name);
+      return { id: plan.p.id };
+    case 'full':
+      return { err: st.phase === 'lobby' ? rj('seat.full') : rj('seat.fullPlaying') };
+  }
+}
+
+/** Was `seatGuest` täte, ohne etwas zu ändern (W51: Übernahmen mitten in der Partie klopfen an). */
+function guestPlan(
+  st: State,
+  name: string,
+  dh?: string,
+): { k: 'ghost' | 'reclaim' | 'take'; p: Player } | { k: 'add' | 'full' } {
   const ghost = ghostSeatFor(st, name, dh);
-  if (ghost) {
-    ghost.online = true;
-    delete ghost.offSince;
-    return { id: ghost.id };
-  }
-  if (st.phase === 'lobby' && st.players.length < seatLimit(st)) {
-    const err = addPlayer(st, pid, name);
-    return err ? { err } : { id: pid };
-  }
+  if (ghost) return { k: 'ghost', p: ghost };
+  if (st.phase === 'lobby' && st.players.length < seatLimit(st)) return { k: 'add' };
   const seat = botSeatFor(st, name, dh);
-  if (seat) {
-    // Gleicher Name auf dem Platz, den ein Mensch verlassen hat: Das ist die Person selbst
-    if (isOwnLeftSeat(seat, name) && sameDevice(st, seat, dh)) reclaimSeat(st, seat.id);
-    else takeSeat(st, seat.id, name);
-    return { id: seat.id };
-  }
-  return {
-    err: st.phase === 'lobby' ? rj('seat.full') : rj('seat.fullPlaying'),
-  };
+  if (!seat) return { k: 'full' };
+  // Gleicher Name auf dem Platz, den ein Mensch verlassen hat: Das ist die Person selbst
+  return { k: isOwnLeftSeat(seat, name) && sameDevice(st, seat, dh) ? 'reclaim' : 'take', p: seat };
+}
+
+/**
+ * W51: Muss dieses hello anklopfen? Nur an privaten Tischen mitten in der Partie und nur, wenn es einen KI-Platz
+ * übernähme. Wer seinen eigenen Platz zurückholt (Schlüssel oder gleicher Name an seinem Platz), klopft nie an.
+ */
+export function mustKnock(st: State, seat: HelloSeat, name: string, dh?: string): boolean {
+  if (st.phase === 'lobby' || st.rules.open) return false;
+  if (seat.k === 'take') return true;
+  return seat.k === 'new' && guestPlan(st, name, dh).k === 'take';
 }
 
 /** Gast-IDs, wie ids.ts sie erzeugt. Alles andere ist ein Platz, der dem Gast nicht (mehr) gehört. */

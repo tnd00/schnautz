@@ -3,6 +3,7 @@
  * Auflösen. Das Verzeichnis in Supabase (src/net/directory.ts) fängt jeder Kontext per Route ab, nichts geht ins
  * echte Netz. Auf localhost ruft das Spiel das Verzeichnis nur mit dem Schlüssel schnautz:dirtest.
  */
+import { createHash } from 'node:crypto';
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import {
   closeAll,
@@ -130,7 +131,7 @@ const hostChat = (host: Page, text: string): Promise<void> =>
 const chatsIn = async (page: Page): Promise<string[]> =>
   ((await view(page))?.log ?? []).flatMap((e) => (e.k === 'chat' ? [e.text] : []));
 
-test('Gastgeber schaltet den Tisch offen, der Eintrag kommt mit allen zehn Angaben', async ({ browser }) => {
+test('Gastgeber schaltet den Tisch offen, der Eintrag kommt mit allen elf Angaben', async ({ browser }) => {
   const errors = new Errors();
   const { host, stub, code } = await openHost(browser, errors);
   await expect(host.locator('#lc-note')).toContainText('Liste');
@@ -148,10 +149,13 @@ test('Gastgeber schaltet den Tisch offen, der Eintrag kommt mit allen zehn Angab
       'p_version',
       'p_kennung',
       'p_leute',
+      'p_geraet',
       // W57: nur mit Abweichungen vom Standard (die Testhilfe schaltet etwa das Zeitlimit aus)
       ...('p_regeln' in body ? ['p_regeln'] : []),
     ].sort(),
   );
+  // W45: Der Server rechnet die Kennung aus der Gerätekennung nach (erste 16 Hex von SHA-256)
+  expect(body.p_kennung).toBe(createHash('sha256').update(String(body.p_geraet)).digest('hex').slice(0, 16));
   const v = await mustView(host);
   if ('p_regeln' in body)
     expect(body.p_regeln).toEqual(expect.arrayContaining([expect.stringMatching(/^[A-Za-z0-9_.=]{1,24}$/)]));

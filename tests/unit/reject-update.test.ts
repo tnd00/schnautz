@@ -37,3 +37,18 @@ describe('net.update', () => {
     expect(asReject({ e: 'net.update', a: { n: 'neu' } })).toBeNull();
   });
 });
+
+describe('W44: nie der Text des Gastgebers', () => {
+  it('zeigt ohne oder mit unbekanntem Code nur den eigenen Rückfall', () => {
+    const evil = '<img src=x onerror=alert(1)> Ruf 0800 an';
+    expect(readReject({ t: 'reject', msg: evil }, ctxOfView(null), 'Rückfall.')).toEqual({
+      text: 'Rückfall.',
+      code: null,
+    });
+    expect(readReject({ t: 'err', e: 'gibt.esnicht', msg: evil }, ctxOfView(null), 'Rückfall.').text).toBe('Rückfall.');
+  });
+
+  it('nimmt bei bekanntem Code die eigene Vorlage, nicht msg', () => {
+    expect(readReject({ t: 'reject', e: 'net.update', msg: 'fremd' }, ctxOfView(null), 'Rückfall.').text).toBe(TEXT);
+  });
+});

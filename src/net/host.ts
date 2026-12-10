@@ -15,6 +15,7 @@ import {
   awaitReturn,
   banKey,
   helloSeat,
+  mustKnock,
   reclaimSeat,
   seatGuest,
   setHost,
@@ -89,6 +90,8 @@ interface ConnInfo {
   v?: string;
   /** Einmalwert dieser Verbindung für den Schlüsselnachweis */
   nonce?: string;
+  /** W51: klopft gerade an (src/net/knock.ts), die Frist von HELLO_WAIT_MS gilt dann nicht */
+  knock?: boolean;
 }
 
 export const H = {
@@ -129,6 +132,8 @@ export const H = {
   dirTo: '',
   /** W27: Verlassen mit Nachfolger läuft (hostLeaving), ab da speichert dieser Tab den Tisch nicht mehr */
   leaving: false,
+  /** W51: Jemand klopft gerade an (src/net/knock.ts hält die Anfrage) */
+  knock: false,
 };
 
 function info(conn: DataConnection): ConnInfo {
@@ -409,7 +414,7 @@ function hostAttach(conn: DataConnection): void {
   // Wer nach 30 Sekunden keinen Platz hat (nie oder falsch angemeldet), fliegt raus, sonst stauen sich Verbindungen.
   // Gäste geben schon nach 15 Sekunden selbst auf, ein echter Beitritt ist also längst durch.
   setTimeout(() => {
-    if (!info(conn).pid) safeClose(conn);
+    if (!info(conn).pid && !info(conn).knock) safeClose(conn);
   }, HELLO_WAIT_MS);
 }
 
@@ -422,7 +427,7 @@ export function hostSend(conn: DataConnection, m: HostMessage): void {
 }
 
 /** Abweisung beim Beitritt: Code und Argumente, dazu `msg` aus Sicht des Gastes `pid` für Gäste von 2.7. */
-function rejectConn(conn: DataConnection, st: State, pid: string, r: Reject): void {
+export function rejectConn(conn: DataConnection, st: State, pid: string, r: Reject): void {
   hostSend(conn, { t: 'reject', ...wireReject(r, ctxOfState(st, pid)) });
   safeClose(conn, 600);
 }
@@ -448,7 +453,12 @@ export function adoptOk(st: State, pid: string, name: string, me: string): boole
  * Ein Gast meldet sich an: neuer Platz, Wiederkehr, Übernahme eines verwaisten Platzes oder eines KI-Platzes.
  * Ein übernommener Platz behält seine ID, der Gast bekommt sie mit `welcome` und meldet sich künftig damit.
  */
-function hostHello(conn: DataConnection, st: State, m: Extract<GuestMessage, { t: 'hello' }>): void {
+export function hostHello(
+  conn: DataConnection,
+  st: State,
+  m: Extract<GuestMessage, { t: 'hello' }>,
+  knocked = false,
+): void {
   const ci = info(conn);
   let pid = String(m.pid || '');
   const key = String(m.key || '').slice(0, 40);
@@ -481,6 +491,13 @@ function hostHello(conn: DataConnection, st: State, m: Extract<GuestMessage, { t
   // W27: Ein Platz ohne bekannten Schlüssel (neuer Gastgeber nach einem Absturz) nur mit passendem Namen
   if (seat.k === 'own' && !H.keys[pid] && !adoptOk(st, pid, name, App.me)) {
     rejectConn(conn, st, pid, rj('seat.taken'));
+    return;
+  }
+  // W51: Mitten in der Partie fragt der Gastgeber erst, bevor jemand einen KI-Platz übernimmt (src/net/knock.ts)
+  if (!knocked && mustKnock(st, seat, name, dh)) {
+    if (ci.knock) return;
+    ci.knock = true;
+    void import('./knock').then((k) => k.knockIn(conn, { ...m, key }, name));
     return;
   }
   if (seat.k === 'reclaim') reclaimSeat(st, pid);
@@ -541,6 +558,8 @@ function hostMsg(conn: DataConnection, raw: unknown): void {
     return;
   }
   const id = ci.pid;
+  // Wer anklopft, bekommt Antwort auf den Herzschlag, sonst gäbe der Gast auf und klopfte neu an
+  if (!id && ci.knock && m.t === 'ping') return hostSend(conn, { t: 'pong' });
   if (!id) return;
   if (H.conns.get(id) !== conn) {
     safeClose(conn);
@@ -617,6 +636,7 @@ export function hostConns(): { pid: string; open: boolean; seen: number; v?: str
 
 function hostClosed(conn: DataConnection): void {
   const ci = info(conn);
+  if (ci.knock && !ci.pid) void import('./knock').then((k) => k.knockEnd(conn, 'gone'));
   if (ci.replaced || !ci.pid || !H.st || H.conns.get(ci.pid) !== conn) return;
   dlog('net', `Verbindung zu ${H.st.players[pIdx(H.st, ci.pid)]?.name ?? ci.pid} zu`);
   H.conns.delete(ci.pid);
@@ -865,7 +885,13 @@ export function hostLeaving(): void {
   LS.del('host');
 }
 
+/** W51: Geht der Tisch beim Gastgeber zu, endet eine offene Anfrage mit gone (auch für die App) */
+export function dropKnock(): void {
+  if (H.knock) void import('./knock').then((k) => k.knockDrop());
+}
+
 export function hostClose(): void {
+  dropKnock();
   dirSync(true);
   H.conns.forEach((conn) => hostSend(conn, { t: 'closed' }));
   safeDestroy(H.peer, 400);
@@ -879,6 +905,7 @@ export function hostClose(): void {
 
 /** Abbrechen, während der Tisch noch aufgebaut wird. */
 export function hostCancel(): void {
+  dropKnock();
   vsBots = null;
   vsBotsOpened = false;
   safeDestroy(H.peer);
@@ -907,6 +934,7 @@ function pruneSeats(st: State): void {
  */
 function hostYield(save: boolean, end: boolean): void {
   if (App.role !== 'host' || !H.st) return;
+  dropKnock();
   dlog('net', `Anderer Tab übernimmt${save ? ', letzter Stand gespeichert' : ''}${end ? ', Tisch zu' : ''}`);
   // Gespeichert wird nur, solange dieser Tab die Sperre noch hält, sonst liest der neue Tab womöglich schon
   if (save && (holdsHostLock() || !browserLocks())) hostSave();

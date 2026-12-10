@@ -127,7 +127,9 @@ export type BridgeCommand =
   /** W37: Konto-Kennung aus Supabase Auth (UUID), `null` meldet ab. Nach jedem ready und bei Änderung */
   | { t: 'account'; id: string | null }
   /** W38: eigene Ausrüstung mit vollen Kennungen (`design.sticker`), `visible` (Premium) zeigt sie auch anderen */
-  | { t: 'cosmetics'; equip: CosmIn; visible: boolean; empty?: true };
+  | { t: 'cosmetics'; equip: CosmIn; visible: boolean; empty?: true }
+  /** W51: Ja oder Nein zur Anfrage aus dem Ereignis knock, die erste Antwort zählt (Tisch oder App) */
+  | { t: 'knock'; id: string; ok: boolean };
 
 export interface BridgeGame {
   id: string;
@@ -239,6 +241,7 @@ type Op =
   | 'heart'
   | 'account'
   | 'cosmetics'
+  | 'knock'
   | 'bridge';
 type Msg =
   | { e: 'ready'; state: BridgeState; bridge: number }
@@ -257,7 +260,11 @@ type Msg =
   /** W10: Meldung am Tisch in ihrer Stufe, `kind` die Logart oder `hint` */
   | ({ e: 'cue' } & CueEvent)
   /** W36: Ergebnis der eigenen Partie, einmal je Partieende */
-  | ({ e: 'result' } & GameResult);
+  | ({ e: 'result' } & GameResult)
+  /** W51: Beim Gastgeber klopft `name` an (mitten in der Partie, privater Tisch), Antwort mit dem Befehl knock */
+  | { e: 'knock'; id: string; name: string; secs: number }
+  /** W51: Die Anfrage ist vorbei: Ja, Nein, Zeit um oder Gast, Partie oder Gastgeber weg */
+  | { e: 'knockEnd'; id: string; why: 'yes' | 'no' | 'late' | 'gone' };
 
 /** Den Takt als Netz für Änderungen ohne Haken (etwa eine Ansicht, die ein Shithead-Ablauf zurückhält) */
 const TICK_MS = 250;
@@ -527,6 +534,8 @@ export function asCommand(x: unknown): BridgeCommand | null {
       return str('id') ? { t: 'emote', id: o.id as string, ...(str('to') ? { to: o.to as string } : {}) } : null;
     case 'heart':
       return o.to === null || str('to') ? { t: 'heart', to: o.to as string | null } : null;
+    case 'knock':
+      return str('id') && typeof o.ok === 'boolean' ? { t: 'knock', id: o.id as string, ok: o.ok } : null;
     case 'account':
       return o.id === null || str('id') ? { t: 'account', id: o.id as string | null } : null;
     case 'cosmetics': {
@@ -935,6 +944,10 @@ export const frame = {
         return move('emote', c.to ? ({ type: 'toss', item: c.id, to: c.to } as Action) : { type: 'emote', e: c.id });
       case 'heart':
         return move('heart', { type: 'heart', to: c.to });
+      case 'knock':
+        return void import('../net/knock').then(
+          (k) => k.knockAnswer(c.id, c.ok) || fail('knock', 'knock.gone', 'Die Anfrage ist schon vorbei.'),
+        );
       case 'frame':
         return setFrameOpen(c.open);
       case 'account': {
@@ -990,6 +1003,9 @@ export function initBridge(): void {
     if (w?.try) w.try.no = true;
     post({ e: 'error', op: actOp, code, text });
   };
+  // W51: Anklopfen immer melden, auch wenn der Gastgeber gerade in der Halle ist
+  watch.knock = (k) => post({ e: 'knock', ...k });
+  watch.knockEnd = (id, why) => post({ e: 'knockEnd', id, why });
   watch.ask = (text, yes, go) => {
     if (!fromApp) return false;
     fromApp = false;
@@ -1007,6 +1023,12 @@ export function initBridge(): void {
   // W10: Haptik und Klang am Rahmen spielen bei jeder Meldung am Tisch mit
   onCue((c) => post({ e: 'cue', ...c }));
   post({ e: 'ready', state: fresh() ?? bridgeState(), bridge: BRIDGE_VERSION });
+  // W51: Eine noch offene Anfrage nach einem neuen WebView einmal neu melden, mit der Restzeit
+  if (H.knock)
+    void import('../net/knock').then((k) => {
+      const o = k.knockOpen();
+      if (o) post({ e: 'knock', ...o });
+    });
   void deviceHash().then((d) => {
     device = d;
     poke();

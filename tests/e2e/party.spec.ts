@@ -192,6 +192,11 @@ test('Übernahme am Tisch: kleine Meldung für alle, „samt Karten“ nur für 
   await guest.goto(`${START}#${code}`);
   await guest.fill('#name', 'Lena');
   await guest.click('#btn-join');
+  // W51: Mitten in der Partie klopft sie an, der Gastgeber lässt sie rein
+  await expect(guest.locator('#wait-text')).toHaveText('Du klopfst an…');
+  await host.locator('#knockbar').getByText('Lena klopft an und will mitspielen.').waitFor();
+  await host.locator('#knockbar [data-k="1"]').click();
+  await expect(host.locator('#knockbar')).toHaveCount(0);
   await expect(guest.locator('#scr-game')).toBeVisible();
   const took = (await view(host))?.log.find((e) => e.k === 'takeover');
   const from = took && took.k === 'takeover' ? took.from : '';
@@ -315,5 +320,30 @@ test('Abbruch und Fenster: nichts vom Tisch läuft über Lobby oder Fenster, der
     }
   });
 
+  expect(errors.list).toEqual([]);
+});
+
+test('Anklopfen: Draußen lassen schickt den Gast mit eigenem Text zurück, in der Lobby klopft niemand', async ({
+  browser,
+}) => {
+  test.setTimeout(2 * 60_000);
+  const errors = new Errors();
+  const host = errors.watch(await (await desktop(browser)).newPage(), 'host');
+  const guest = errors.watch(await (await phone(browser)).newPage(), 'gast');
+  await hostTable(host, 'Tahna');
+  const code = await host.evaluate(() => window.__schnautz?.App.code ?? '');
+  await host.click('[data-act=game][data-g=shithead]');
+  await fillWithBots(host, 3);
+  await host.click('[data-act=start]');
+  await expect(host.locator('#scr-game')).toBeVisible();
+  await guest.goto(`${START}#${code}`);
+  await guest.fill('#name', 'Mia');
+  await guest.click('#btn-join');
+  await host.locator('#knockbar [data-k="0"]').click();
+  await expect(guest.locator('#start-err')).toHaveText(
+    'Der Gastgeber lässt dich diesmal nicht rein. Nächste Partie vielleicht.',
+  );
+  await expect(host.locator('#knockbar')).toHaveCount(0);
+  expect((await view(host))?.players.filter((p) => !p.bot)).toHaveLength(1);
   expect(errors.list).toEqual([]);
 });

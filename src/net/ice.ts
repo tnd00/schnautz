@@ -59,7 +59,10 @@ export function iceServers(now = Date.now()): RTCIceServer[] | null {
 
 /** Holt neue Zugangsdaten im Hintergrund, wenn keine gültigen da sind. Wirft nie. */
 export function loadIce(url = ICE_URL): void {
-  if (!url || busy || (cached && cached.until > Date.now()) || (cached = fromStore(Date.now()))) return;
+  // Ohne ICE (?noice=1, E2E mit eigenem PeerServer) braucht es keinen TURN, sonst trifft jeder Testbrowser die
+  // Begrenzung des Workers (20 je Minute und IP) und meldet 429 in der Konsole
+  const noIce = typeof location !== 'undefined' && new URLSearchParams(location.search).has('noice');
+  if (!url || noIce || busy || (cached && cached.until > Date.now()) || (cached = fromStore(Date.now()))) return;
   busy = true;
   fetch(url, { cache: 'no-store' })
     .then((r) => (r.ok ? r.json() : null))
