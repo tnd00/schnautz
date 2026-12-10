@@ -42,7 +42,9 @@ export type HostMessage =
   /** W27: Der Tisch zieht zu `to` um, gleich ist der Code frei. Alle suchen weiter, `to` macht ihn auf */
   | { t: 'moving'; to: string }
   /** W27: Schlüssel fürs Verzeichnis offener Tische, nur an den, der nach einem Absturz übernähme */
-  | { t: 'dirkey'; k: string };
+  | { t: 'dirkey'; k: string }
+  /** W51: Der Gast klopft an, der Gastgeber entscheidet (ohne Text, den schreibt der Gast selbst) */
+  | { t: 'knock' };
 
 /** Gespeicherter Tisch des Gastgebers, damit er nach dem Neuladen weitermachen kann. */
 export interface SavedHost {
@@ -253,18 +255,18 @@ export function wireReject(r: Reject, ctx: RejectCtx): { e: RejectCode; a?: Reje
 }
 
 /**
- * Was der Gast zeigt: mit bekanntem Code selbst gerendert (eigene Ansicht und Blickwinkel), sonst `msg`, sonst der
- * Rückfall. `code` ist der geprüfte Code, auch wenn die Argumente nicht passten.
+ * Was der Gast zeigt: mit bekanntem Code selbst gerendert (eigene Ansicht und Blickwinkel), sonst der eigene Rückfall.
+ * Den Text `msg` des Gastgebers zeigt der Gast nie (W44), er käme ungeprüft in die App. `code` ist der geprüfte Code,
+ * auch wenn die Argumente nicht passten.
  */
 export function readReject(
   m: Readonly<Record<string, unknown>>,
   ctx: RejectCtx,
   fallback: string,
 ): { text: string; code: RejectCode | null } {
-  const msg = typeof m.msg === 'string' && m.msg ? m.msg : fallback;
   const r = asReject(m);
-  if (!r) return { text: msg, code: null };
-  return { text: rejectText(r, ctx, msg), code: r.e };
+  if (!r) return { text: fallback, code: null };
+  return { text: rejectText(r, ctx, fallback), code: r.e };
 }
 
 /** Typ der abgelehnten Aktion, damit der Gast weiß, was wackeln soll (Entscheidung E4). */

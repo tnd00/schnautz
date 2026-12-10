@@ -29,7 +29,11 @@ const rootVar = (name: string): string => getComputedStyle(document.documentElem
  * Haupt-CSS angekommen? Es lädt ohne zu blockieren (vite.config.ts), bis dahin deckt der Ladebildschirm ab. main.ts
  * wartet darauf, damit nichts ungestylt gezeichnet oder vermessen wird. --tb-cut steht im Haupt-CSS auf :root.
  */
-export const cssReady = (): Promise<void> => until(() => !!rootVar('--tb-cut'), CSS_CAP_MS);
+export function cssReady(): Promise<void> {
+  // Der Bau lädt das Haupt-CSS als preload vor (vite.config.ts), angewendet wird es hier statt per Inline-onload (CSP)
+  for (const l of document.querySelectorAll<HTMLLinkElement>('link[data-css]')) l.rel = 'stylesheet';
+  return until(() => !!rootVar('--tb-cut'), CSS_CAP_MS);
+}
 
 /** Sticker dunkel: erst weg, wenn das dunkle Stück da ist (--sn-ground gibt es nur dort), sonst blitzt es hell auf */
 const themeReady = (): Promise<void> =>

@@ -14,7 +14,7 @@ import { APP_VERSION } from '../content/version';
 import { App } from '../ui/app';
 import { isApp } from '../ui/native';
 import { LS } from '../ui/storage';
-import { deviceHash } from './device';
+import { deviceHash, deviceId } from './device';
 import { noLive } from './nolive';
 import { toast } from '../ui/feedback';
 import { H, hostCommit } from './host';
@@ -126,6 +126,8 @@ async function melden(st: State, code: string, frei: number, laeuft: boolean): P
     p_gastgeber: hostName(st),
     p_version: APP_VERSION,
     p_kennung: st.players.find((p) => p.id === st.host)?.dh ?? '',
+    // W45: Der Server rechnet die Kennung daraus nach, eine fremde lässt sich so nicht eintragen
+    p_geraet: deviceId(),
     p_leute: st.players.flatMap((p) => (!p.bot && p.dh ? [p.dh] : [])).slice(0, 8),
     // W37: nur mit Einsatz, so passt der Aufruf auch zur Datenbank vor der Migration 20261210160000
     // Die Konten ebenso, jede Meldung ersetzt die Liste

@@ -253,8 +253,9 @@ body.peeking #me :is(.actions, .outmsg) {
   z-index: 65;
 }
 
-/* Hinweis auf eine neue Version (src/ui/update.ts) */
-#updbar {
+/* Hinweis auf eine neue Version (src/ui/update.ts), gleich gebaut die Frage beim Anklopfen (src/net/knock.ts) */
+#updbar,
+#knockbar {
   position: fixed;
   /* Zentriert ohne transform, die Einblend-Animation nutzt transform */
   left: 10px;
@@ -276,7 +277,14 @@ body.peeking #me :is(.actions, .outmsg) {
   font: 600 13.5px/1.35 var(--ui);
   animation: rise 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
-#updbar .btn.small {
+/* Liegt über einem Hinweis auf eine neue Version, am Handy rutschen die Knöpfe unter den Satz */
+#knockbar {
+  z-index: 76;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+#updbar .btn.small,
+#knockbar .btn.small {
   min-height: 34px;
   padding: 0 12px;
   flex: none;

@@ -29,6 +29,7 @@ import {
 } from './protocol';
 import { ctxOfView, rejectText } from '../content/texts';
 import { rj, type RejectCode } from '../game/reject';
+import { KNOCK_MS } from '../game/constants';
 import { sanitizeRules } from '../game/state';
 import { sanitizeView } from './sanitize-view';
 import { cosmFix } from '../game/cosmetics';
@@ -232,6 +233,8 @@ export const G = {
   oldAt: 0,
   /** Wartet auf den Einmalwert für den Schlüsselnachweis (sayHello) */
   helloTo: null as Timer | null,
+  /** W51: Frist beim Anklopfen, etwas länger als die des Gastgebers */
+  knockTo: null as Timer | null,
   /** Auf dieser Verbindung ging ein Nachweis statt des Schlüssels raus */
   proofSent: false,
   /** W27: Letzte Ansicht vom Gastgeber, auch wenn die Oberfläche sie noch zurückhält (Abläufe, Stück lädt) */
@@ -635,7 +638,18 @@ export function guestMsg(raw: unknown): void {
       if (G.pingAt) G.rtt = G.lastPong - G.pingAt;
       if (App.net !== 'online') setNet('online');
       return;
+    case 'knock':
+      // W51: Die Partie läuft, der Gastgeber entscheidet. Eigener Text, nie einer vom Gastgeber (W44)
+      if (G.knockTo) return;
+      dlog('net', 'Klopfe an, der Gastgeber entscheidet');
+      setWait('Du klopfst an…', 'Die Partie läuft schon. Der Gastgeber entscheidet gleich, ob du reinkommst.');
+      G.knockTo = setTimeout(
+        () => guestFail(rejectText(rj('seat.knockLate'), ctxOfView(App.view)), false, 'seat.knockLate'),
+        KNOCK_MS + 5000,
+      );
+      return;
     case 'welcome': {
+      knockDone();
       const hv = typeof m.v === 'string' ? m.v : undefined;
       // Gastgeber mit älterer Version (bis 2.7 weist er neuere Gäste nicht selbst ab): nicht mitspielen
       if (cmpVersion(hv, APP_VERSION) < 0) {
@@ -695,7 +709,8 @@ export function guestMsg(raw: unknown): void {
       return;
     }
     case 'reject': {
-      // Mit Code rendert der Gast selbst, sonst zeigt er den Text vom Gastgeber (auch von 2.6)
+      knockDone();
+      // Mit Code rendert der Gast selbst, sonst steht der eigene Rückfall da (nie der Text vom Gastgeber, W44)
       const r = readReject(m, ctxOfView(App.view), 'Beitreten hat nicht geklappt.');
       dlog('net', `Abgewiesen: ${r.text}${r.code ? ` [${r.code}]` : ''}`);
       if (r.code === 'net.hostOld') {
@@ -790,6 +805,7 @@ function waitHostReload(): void {
 export function guestStop(): void {
   G.stopped = true;
   dropHeir();
+  knockDone();
   if (G.reTimer) clearTimeout(G.reTimer);
   G.reTimer = null;
   if (G.giveTo) clearTimeout(G.giveTo);
@@ -804,6 +820,11 @@ export function guestStop(): void {
   safeDestroy(p, 300);
 }
 
+function knockDone(): void {
+  if (G.knockTo) clearTimeout(G.knockTo);
+  G.knockTo = null;
+}
+
 /** Tisch verlassen: dem Gastgeber Bescheid geben und die Verbindung beenden. */
 export function guestLeave(): void {
   sendToHost({ t: 'bye' });
@@ -815,6 +836,8 @@ export function guestLeave(): void {
 const KEEP_INVITE: ReadonlySet<RejectCode> = new Set<RejectCode>([
   'seat.full',
   'seat.fullPlaying',
+  'seat.knockLate',
+  'seat.knockBusy',
   'net.oldPage',
   'net.update',
   'net.hostOld',

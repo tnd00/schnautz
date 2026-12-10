@@ -274,9 +274,9 @@ describe('Draht', () => {
     }
   });
 
-  it('neuer Gast an Gastgeber von 2.6: nur msg kommt an und wird gezeigt', () => {
+  it('Gastgeber ohne Code: msg wird nie gezeigt (W44), nur der eigene Rückfall', () => {
     const old = { t: 'err', msg: 'Die Karte passt nicht auf den Stapel.' };
-    expect(readReject(old, ctxGuest, 'Rückfall.')).toEqual({ text: old.msg, code: null });
+    expect(readReject(old, ctxGuest, 'Rückfall.')).toEqual({ text: 'Rückfall.', code: null });
     expect(keepsInvite('Der Tisch ist voll.', readReject({ msg: 'Der Tisch ist voll.' }, ctxGuest, '').code)).toBe(
       true,
     );
@@ -292,10 +292,13 @@ describe('Draht', () => {
       text: 'Du bist schon fertig. Tipp auf jemand anderen.',
       code: 'bet.targetDone',
     });
-    // Code aus einer neueren Version oder Argumente, die nicht passen: dann gilt msg
-    expect(readReject({ msg: 'Neu.', e: 'dk.zukunft' }, ctxGuest, '')).toEqual({ text: 'Neu.', code: null });
-    expect(readReject({ msg: 'Alt.', e: 'seat.tooMany', a: { max: 8 } }, ctxGuest, '')).toEqual({
-      text: 'Alt.',
+    // Code aus einer neueren Version oder Argumente, die nicht passen: der eigene Rückfall, nie msg (W44)
+    expect(readReject({ msg: 'Neu.', e: 'dk.zukunft' }, ctxGuest, 'Rückfall.')).toEqual({
+      text: 'Rückfall.',
+      code: null,
+    });
+    expect(readReject({ msg: 'Alt.', e: 'seat.tooMany', a: { max: 8 } }, ctxGuest, 'Rückfall.')).toEqual({
+      text: 'Rückfall.',
       code: 'seat.tooMany',
     });
   });

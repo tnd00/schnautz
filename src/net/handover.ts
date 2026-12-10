@@ -17,7 +17,7 @@ import { clearBackMark } from '../ui/update';
 import { SEAT } from '../content/texts/seat';
 import { hostNote } from '../ui/effects';
 import { G, guestStart, guestStop, hostGone, sendToHost } from './guest';
-import { H, hostClose, hostCommit, hostResume, hostSend, REJOIN_MS, stopHostClocks } from './host';
+import { dropKnock, H, hostClose, hostCommit, hostResume, hostSend, REJOIN_MS, stopHostClocks } from './host';
 import { genId, PREFIX, peerOptions } from './ids';
 import { peerLib } from './peerlib';
 import { asMessage, asSavedHost, type HostMessage, type SavedHost } from './protocol';
@@ -160,6 +160,7 @@ export function handOff(): void {
     off: null,
   };
   stopHostClocks();
+  dropKnock();
   Object.assign(H, { live: false, st: null, peer: null, conns: new Map() });
   send(out);
 }

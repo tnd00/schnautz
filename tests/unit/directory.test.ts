@@ -6,7 +6,7 @@ import type { State } from '../../src/game/types';
 
 vi.mock('../../src/net/host', () => ({ H: { dirOn: false }, hostCommit: vi.fn() }));
 vi.mock('../../src/ui/native', () => ({ isApp: vi.fn(() => true) }));
-vi.mock('../../src/net/device', () => ({ deviceHash: vi.fn(async () => 'ab'.repeat(8)) }));
+vi.mock('../../src/net/device', () => ({ deviceHash: vi.fn(async () => 'ab'.repeat(8)), deviceId: () => 'd-geraet' }));
 vi.mock('../../src/ui/feedback', () => ({ toast: vi.fn() }));
 
 const GAST = 'cd'.repeat(8);
@@ -85,7 +85,7 @@ describe('dirTick', () => {
     expect(toast).toHaveBeenCalledTimes(1);
   });
 
-  it('erste Meldung schickt genau die zehn Argumente an rpc/tisch_melden', async () => {
+  it('erste Meldung schickt genau die elf Argumente an rpc/tisch_melden', async () => {
     const st = table();
     dir.dirTick(st, 'ABCD');
     await flush();
@@ -103,9 +103,16 @@ describe('dirTick', () => {
         'p_version',
         'p_kennung',
         'p_leute',
+        'p_geraet',
       ].sort(),
     );
-    expect(c.body).toMatchObject({ p_code: 'ABCD', p_gastgeber: 'Host', p_laeuft: false, p_kennung: 'ab'.repeat(8) });
+    expect(c.body).toMatchObject({
+      p_code: 'ABCD',
+      p_gastgeber: 'Host',
+      p_laeuft: false,
+      p_kennung: 'ab'.repeat(8),
+      p_geraet: 'd-geraet',
+    });
     expect(c.body.p_schluessel).toMatch(/^[0-9a-f]{24}$/);
     expect(c.body.p_leute).toEqual(['ab'.repeat(8), GAST]);
     expect(H.dirOn).toBe(true);

@@ -35,6 +35,10 @@ export const REJECT_CODES = [
   'seat.taken',
   // Rausgeworfen oder gesperrt (Rauswerfen in der Lobby), die Einladung endet
   'seat.kicked',
+  // W51 Anklopfen mitten in der Partie: Gastgeber sagt nein, keine Antwort (oder er ist weg), schon jemand vor der Tür
+  'seat.knockNo',
+  'seat.knockLate',
+  'seat.knockBusy',
   // Draht
   'net.oldPage',
   // Gast mit älterem Build (Neulade-Pflicht ab 2.8). Die Vorlage nennt „Lade die Seite neu“, damit Gäste von 2.7

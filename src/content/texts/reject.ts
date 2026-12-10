@@ -73,6 +73,9 @@ export const REJECT_TEXT: Readonly<Record<RejectCode, Tpl>> = {
   'seat.fullPlaying': 'Die Partie läuft schon und alle Plätze sind besetzt.',
   'seat.taken': 'Dieser Platz ist schon besetzt.',
   'seat.kicked': 'Der Gastgeber hat dich rausgeworfen. An diesen Tisch kommst du nicht mehr zurück.',
+  'seat.knockNo': 'Der Gastgeber lässt dich diesmal nicht rein. Nächste Partie vielleicht.',
+  'seat.knockLate': 'Keiner hat aufgemacht. Klopf später nochmal an.',
+  'seat.knockBusy': 'Da klopft gerade schon jemand. Versuch es gleich nochmal.',
   'net.oldPage': 'An diesem Tisch läuft {game}. Lade die Seite neu, dann kannst du mitspielen.',
   // Wortteil „Lade die Seite neu“ eingefroren: Gäste von 2.7 kennen den Code nicht und lesen nur msg (keepsInvite)
   'net.update': 'An diesem Tisch läuft eine neuere Version. Lade die Seite neu, dann kannst du mitspielen.',

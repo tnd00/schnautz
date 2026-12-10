@@ -140,8 +140,59 @@ export const maxSeats = (game: GameKind): number => MAX_SEATS[game] ?? MIN_SEATS
 export const seatLimit = (st: { rules: Rules; game: GameKind }): number =>
   Math.max(MIN_SEATS, Math.min(st.rules.seats || MIN_SEATS, maxSeats(st.game)));
 
+/** Ähnlich aussehende kleine Zeichen auf ein lateinisches (kyrillisch, griechisch) */
+const LOOK: Record<string, string> = {
+  а: 'a',
+  в: 'b',
+  е: 'e',
+  ё: 'e',
+  к: 'k',
+  м: 'm',
+  н: 'h',
+  о: 'o',
+  р: 'p',
+  с: 'c',
+  т: 't',
+  у: 'y',
+  х: 'x',
+  і: 'i',
+  ј: 'j',
+  ѕ: 's',
+  ԁ: 'd',
+  ԛ: 'q',
+  ԝ: 'w',
+  ӏ: 'l',
+  α: 'a',
+  β: 'b',
+  ε: 'e',
+  ι: 'i',
+  κ: 'k',
+  ν: 'v',
+  ο: 'o',
+  ρ: 'p',
+  τ: 't',
+  υ: 'u',
+  χ: 'x',
+  I: 'l',
+};
+
+/**
+ * Schlüssel zum Vergleich von Namen (W47): NFKC, Formatzeichen wie U+200B weg, ähnliche Zeichen zusammen, klein. Nur
+ * zum Vergleichen, angezeigt wird der Name unverändert.
+ */
+export const nameKey = (s: string): string =>
+  s
+    .normalize('NFKC')
+    .replace(/\p{Cf}/gu, '')
+    .toLowerCase()
+    .replace(/[^ -~]/g, (c) => LOOK[c] ?? c)
+    // Großes I und kleines l sehen gleich aus, nach dem Kleinschreiben also i und l zusammen
+    .replace(/i/g, 'l')
+    .replace(/\s+/g, ' ')
+    .trim();
+
 const nameTaken = (st: State, name: string, except?: string) =>
-  st.players.some((p) => p.id !== except && p.name.toLowerCase() === name.toLowerCase());
+  st.players.some((p) => p.id !== except && nameKey(p.name) === nameKey(name));
 
 /** Hängt bei doppelten Namen eine Zahl an. */
 export function uniqueName(st: State, name: string, except?: string): string {
