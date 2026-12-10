@@ -14,6 +14,8 @@ export function loadSymbols(): Promise<void> {
   wait ??= import('./symbols-map')
     .then((m) => {
       MAP = m.SYMBOLS;
+      // Bilder gleich mitholen, sonst bleibt beim ersten Zeigen kurz eine Lücke
+      if (typeof Image !== 'undefined') for (const url of Object.values(MAP)) new Image().src = url;
     })
     .catch((e: unknown) => {
       wait = null;

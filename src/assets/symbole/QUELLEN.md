@@ -2,7 +2,7 @@
 
 Symbole statt Emojis an den Oberflächen (2.24), vom User abgenommen 10.12.2026. Entwürfe, Rohbilder, Prompts (`symbol/spec.json`) und Skripte liegen außerhalb des Repos in ~/Developer/schnautz-kosmetik (`quellen.md`, `stil.md`, `symbol/zuordnung.md`).
 
-Bilder aus ByteDance Seedream 5.5 über ElevenLabs (Creator-Plan), Stil C wie die Kosmetik-Bilder (src/assets/cosmetics/QUELLEN.md), 256 px mit echtem Alpha. Für das Repo per `dwebp` und `cwebp -resize 96 96 -q 82 -alpha_q 90` auf 96 px gebracht (größte Darstellung 44 px, doppelt scharf). Zuordnung Emoji zu Bild in src/ui/symbols-map.ts.
+Bilder aus ByteDance Seedream 5.5 über ElevenLabs (Creator-Plan), Stil C wie die Kosmetik-Bilder (src/assets/cosmetics/QUELLEN.md), 256 px mit echtem Alpha. Für das Repo per `dwebp` und `cwebp -resize 144 144 -q 82 -alpha_q 90` auf 144 px gebracht (größte Darstellung 44 px Schrift, bei dreifacher Pixeldichte 132 Gerätepixel). Zuordnung Emoji zu Bild in src/ui/symbols-map.ts.
 
 | Datei          | ersetzt | wo                                             | Quelle                                                                            |
 | -------------- | ------- | ---------------------------------------------- | --------------------------------------------------------------------------------- |
