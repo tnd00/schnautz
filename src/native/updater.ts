@@ -12,7 +12,10 @@ import { appBundleUrl } from './bundle';
  * sonst bleibt die Bestätigung aus und Capgo rollt zurück (bridgeFits meldet bridge.mismatch).
  */
 export function ready(): void {
-  void import('./bridge').then((b) => (b.bridgeFits() ? CapacitorUpdater.notifyAppReady() : null)).catch(() => {});
+  // Ohne Capgo (Swift-App) lehnt notifyAppReady ab: das darf nie als Ladefehler eines Stücks gelten (main.ts lädt sonst neu)
+  void import('./bridge')
+    .then((b) => (b.bridgeFits() ? CapacitorUpdater.notifyAppReady().catch(() => {}) : null))
+    .catch(() => {});
 }
 
 /** Version der installierten App (aus dem Store), nicht die des nachgeladenen Stands. Leer, wenn unbekannt. */
