@@ -10,7 +10,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { loadTaunts } from '../../src/content/taunt-pots';
 import botlines from '../../src/content/botlines.json' with { type: 'json' };
 import { CHANGELOG } from '../../src/content/changelog';
 import tauntsCommon from '../../src/content/taunts/common.json' with { type: 'json' };
@@ -30,6 +31,9 @@ import { logLine } from '../../src/ui/render/log';
 import { burnAnn } from '../../src/ui/shithead/sequence';
 import { taunt } from '../../src/ui/taunts';
 import { REJECT_SAMPLES } from './helpers';
+
+// Spruchtöpfe wie nach dem Vorladen im Leerlauf (src/ui/lazy.ts)
+beforeAll(loadTaunts);
 
 const ROOT = path.resolve(__dirname, '../..');
 

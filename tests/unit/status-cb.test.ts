@@ -2,7 +2,8 @@
  * Cabo: Statuszeile (cbStatus in src/ui/render/cabo.ts) in allen Phasen, ohne DOM, cbWhyNot (Grund am Tisch) mit
  * denselben Codes wie der Gastgeber und das Ergebnisblatt (cbSheet) aus echt gespielten Runden.
  */
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { loadTaunts } from '../../src/content/taunt-pots';
 import { act } from '../../src/game/actions';
 import { cbWhyNot } from '../../src/game/cabo';
 import { addPlayer, newState } from '../../src/game/state';
@@ -14,6 +15,9 @@ import { CB_TABLE } from '../../src/content/texts/table-cb';
 import type { Sheet } from '../../src/ui/render/result';
 import type { Status } from '../../src/ui/status';
 import { codeOf, rngF } from './helpers';
+
+// Spruchtöpfe wie nach dem Vorladen im Leerlauf (src/ui/lazy.ts)
+beforeAll(loadTaunts);
 
 /** Cabo zu dritt: h (Gastgeber), a und b, dazu auf Wunsch weitere Leute, in der Ansehrunde. */
 function table(seed = 3, snap = false, more: [string, string][] = []): State {

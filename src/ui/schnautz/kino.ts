@@ -14,7 +14,7 @@ import '../../styles/schnautz-kino.css';
 import { SZ_SHOW, szShowPlan, type SzShowPlan } from '../../game/schnautz-show';
 import type { LogEntry, Player, SchnautzResult, View } from '../../game/types';
 import { SZ_KINO } from '../../content/texts/table-sz-kino';
-import { TAUNTS } from '../../content/taunts';
+import { TAUNTS } from '../../content/taunt-pots';
 import kinoTaunts from '../../content/taunts/schnautz-kino.json' with { type: 'json' };
 import { SZ_TABLE } from '../../content/texts/table-sz';
 import { ffwdInLog } from '../../net/pace';

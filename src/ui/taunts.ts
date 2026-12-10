@@ -1,4 +1,4 @@
-import { TAUNTS } from '../content/taunts';
+import { TAUNTS, tauntsWanted } from '../content/taunt-pots';
 import { hashStr } from './dom';
 
 /** Daten für die Platzhalter. `what` ist der Titel des Verlierers im laufenden Spiel, etwa „Shithead“ oder „Durak“. */
@@ -18,7 +18,10 @@ export const LAZY_SCREEN: Record<string, readonly string[]> = {};
  */
 export function taunt(cat: string, data?: TauntData | null, seed?: string | number): string {
   const arr = TAUNTS.screen[cat] ?? LAZY_SCREEN[cat] ?? [];
-  if (!arr.length) return '';
+  if (!arr.length) {
+    tauntsWanted();
+    return '';
+  }
   const i = seed != null ? hashStr(String(seed) + cat) % arr.length : Math.floor(Math.random() * arr.length);
   const name = data?.name || 'Jemand';
   const n = data?.n != null ? String(data.n) : '';

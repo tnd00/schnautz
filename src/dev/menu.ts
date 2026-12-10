@@ -6,6 +6,7 @@
  */
 import '../styles/dev.css';
 import { BOT_LINES } from '../bots/lines';
+import { TAUNTS } from '../content/taunt-pots';
 import { botDecide } from '../bots/index';
 import { EMOTES, SOUNDS, TOSS_ICON, TOSS_ITEMS } from '../game/constants';
 import { APP_VERSION } from '../content/version';
@@ -773,7 +774,12 @@ export function devAct(id: string, t: HTMLElement): void {
       else toast('Keine KI am Tisch.');
       break;
     case 'botchat':
-      if (bot) hostDo(bot, { type: 'chat', text: pick(Object.values(BOT_LINES).flat()), bot: true });
+      if (bot)
+        hostDo(bot, {
+          type: 'chat',
+          text: pick([...Object.values(BOT_LINES), ...Object.values(TAUNTS.bot)].flat()),
+          bot: true,
+        });
       else toast('Keine KI am Tisch.');
       break;
     case 'fx': {

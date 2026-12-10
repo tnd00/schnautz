@@ -4,7 +4,8 @@
  * können (dkWaiting) und dass gesperrte Knöpfe aria-disabled mit dem Grund aus der Spiellogik tragen. Seit 4b auch
  * Eckaufkleber und KI-Zeichen, Trumpf mit Zeichen, feste Knopfplätze und Gründe an Karten beim Warten.
  */
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { loadTaunts } from '../../src/content/taunt-pots';
 import { act } from '../../src/game/actions';
 import { LOSER_MARK } from '../../src/game/games';
 import { addPlayer, newState } from '../../src/game/state';
@@ -19,6 +20,9 @@ import { centerHTML } from '../../src/ui/table/pile';
 import { seatHTML } from '../../src/ui/table/seat';
 import { specOf } from '../../src/ui/table/spec';
 import { parseHTML, qsa, rngF } from './helpers';
+
+// Spruchtöpfe wie nach dem Vorladen im Leerlauf (src/ui/lazy.ts)
+beforeAll(loadTaunts);
 
 const NAMES = ['Tina', 'Lena', 'Tom', 'Uschi'];
 const IDS = ['h', 'a', 'b', 'c'];

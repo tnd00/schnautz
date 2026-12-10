@@ -23,7 +23,8 @@ import { ANN } from '../ui/feedback';
 import { paCalledOf, paDropOf, paPechOf, SAY } from '../ui/levels';
 import { seqLeft, seqMsOf } from '../ui/shithead/sequence';
 import { botDecide } from '../bots/index';
-import { BOT_LINES } from '../bots/lines';
+import { botLines } from '../bots/lines';
+import { tauntsWanted } from '../content/taunt-pots';
 import { botTossReply } from '../bots/toss';
 import { botBet } from '../bots/bets';
 import { revealDelayOf } from '../ui/ceremony-plan';
@@ -553,8 +554,11 @@ function paBonusHit(st: State, e: Extract<LogEntry, { k: 'pascore' }>): boolean 
 
 /** Zufälliger Spruch, der zuletzt nicht kam. */
 function pickLine(cat: string): string | null {
-  const arr = BOT_LINES[cat] ?? LAZY_LINES[cat];
-  if (!arr?.length) return null;
+  const arr = botLines(cat) ?? LAZY_LINES[cat];
+  if (!arr?.length) {
+    tauntsWanted();
+    return null;
+  }
   const unused = arr.filter((x) => !BOTS.recent.includes(x));
   const pool = unused.length ? unused : arr;
   const text = pool[Math.floor(Math.random() * pool.length)];

@@ -16,6 +16,7 @@ import { toast } from './feedback';
 import { loadPeer } from '../net/peerlib';
 import { offeredGames } from './app-games';
 import { loadGame } from './game-ui';
+import { loadTaunts } from '../content/taunt-pots';
 
 type RulesMod = typeof import('./render/rules');
 type UpdatesMod = typeof import('./render/updates');
@@ -139,6 +140,8 @@ export function initLazy(): void {
     preloadRules();
     preloadUpdates();
     loadPeer(true).catch(() => {});
+    // Spruchtöpfe (src/content/taunt-pots.ts), danach fällt kein Spruch mehr aus
+    loadTaunts().catch(() => {});
     // Nachgeladene Spiele (Pasch) still vorladen, sonst wartet der erste Tipp in der Lobby auf das Stück
     offeredGames().forEach((g) => void loadGame(g, true).catch(() => {}));
   };
