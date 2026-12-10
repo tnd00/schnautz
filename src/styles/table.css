@@ -64,6 +64,14 @@
 .opp .nm {
   font-weight: 650;
 }
+/* Avatar aus der App (W58) klein vor dem Namen, in der Kachel und bei „Du“. Standbild ohne Rand, nur der Kreis der Kachel */
+.avi {
+  flex: none;
+  width: 1.35em;
+  height: 1.35em;
+  object-fit: contain;
+  vertical-align: -0.3em;
+}
 /* Am Zug leuchtet der Rand, nach innen wird das Gelb schwächer statt die Fläche zu füllen */
 .opp.turn {
   border-color: var(--brass-hi);

@@ -19,6 +19,7 @@ import { CATEGORY_NAME, GAME_INFO, GAME_NAME, GAMES, type GameCategory } from '.
 import { openedVsBots } from '../../net/host';
 import { doAct } from '../../net/dispatch';
 import { markTosses } from '../toss';
+import { avatarImg } from '../avatar-pic';
 import { offeredGames } from '../app-games';
 import { nextSecs } from '../nextround';
 import {
@@ -96,7 +97,9 @@ function seatHTML(v: View, p: Player, i: number, fresh: boolean): string {
   const label = esc(me ? LOBBY_TALK.aimMe : LOBBY_TALK.aimOther(p.name));
   const av = p.bot
     ? `<button type="button" class="av av-bot" ${aim} aria-label="${label}">${ICON_BOT}</button>`
-    : `<button type="button" class="av" ${aim} aria-label="${label}">${esc(p.name.charAt(0).toUpperCase())}</button>`;
+    : avatarImg(v, p.id, '')
+      ? `<button type="button" class="av pic" ${aim} aria-label="${label}">${avatarImg(v, p.id, '')}</button>`
+      : `<button type="button" class="av" ${aim} aria-label="${label}">${esc(p.name.charAt(0).toUpperCase())}</button>`;
   const marks = v.game === 'shithead' ? shcHTML(p) : v.game === 'durak' ? dkcHTML(p) : '';
   return (
     `<li class="${cls}" ${aim}>${av}<span class="nm"><span class="nmt">${esc(p.name)}</span>` +

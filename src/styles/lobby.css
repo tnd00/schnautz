@@ -310,6 +310,16 @@ body:not(.ingame) #netcode {
 #scr-lobby .av-bot {
   background: var(--st-field);
 }
+/* Avatar aus der App (W58) im weißen Kreis statt der Initiale */
+#scr-lobby .av.pic {
+  background: var(--st-paper);
+  padding: 3px;
+}
+#scr-lobby .av.pic img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
 #scr-lobby .av-bot svg {
   width: 20px;
   height: 20px;
