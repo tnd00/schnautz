@@ -9,7 +9,7 @@ import FW from '../assets/cosmetics/emote/feuerwerk.webp';
 import FW_STILL from '../assets/cosmetics/emote/feuerwerk-still.webp';
 import type { Cosm, LogEntry, Player, TossItem, View } from '../game/types';
 import { App } from './app';
-import { emoteStill } from './emote-pic';
+import { pics } from './pics';
 import { isApp } from './native';
 import { burst } from './burst';
 import { carouselRelease, carouselShow, offscreen } from './carousel';
@@ -148,13 +148,8 @@ export function myMenu<T extends string>(art: CosmListArt, std: readonly T[], al
   return (m === all ? base : m).slice(0, MENU_MAX[art]);
 }
 
-/** Wurfdinge der Kosmetik fliegen als Bild (Rand und Schatten aus CSS je Design), der Standard als Zeichen */
-const PIC = import.meta.glob<string>('../assets/cosmetics/wurf/*.webp', {
-  eager: true,
-  query: '?url',
-  import: 'default',
-});
-const picOf = (item: TossItem): string | undefined => PIC[`../assets/cosmetics/wurf/${item}.webp`];
+/** Wurfdinge als Bild (cosm-pics.ts, sobald nachgeladen), bis dahin als Zeichen */
+const picOf = (item: TossItem): string | undefined => pics()?.wurfPic(item);
 const img = (src: string): string => `<img class="ti" src="${src}" alt="" draggable="false">`;
 /** Inhalt eines Wurfdings als HTML */
 export const tossFace = (item: TossItem): string => {
@@ -163,7 +158,7 @@ export const tossFace = (item: TossItem): string => {
 };
 /** Inhalt eines Emotes als HTML, das Feuerwerk ruht im Menü als Standbild */
 export const emoteFace = (e: string): string => {
-  const u = emoteStill(e);
+  const u = pics()?.emoteStill(e) ?? (e === 'feuerwerk' ? FW_STILL : undefined);
   return u ? img(u) : e;
 };
 /** Klang beim Aufschlag: Tomate, Ei, Herz und Hase wie bisher, die anderen ihre eigene Aufnahme (lädt beim Abwurf) */

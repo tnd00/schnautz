@@ -1,3 +1,4 @@
+import { loadPics, pics } from '../pics';
 import { App } from '../app';
 import { loadGuard } from '../open';
 import { $, $opt } from '../dom';
@@ -24,6 +25,8 @@ import { peelChosen } from '../peel';
 export function render(): void {
   const v = App.view;
   if (!v) return;
+  // Bilder der Kosmetik (Wurfdinge, Emotes, Avatare) laden mit dem ersten Zeichnen nach, dann einmal neu
+  if (!pics()) void loadPics(render);
   $('#netcode').textContent = App.code;
   labelNet();
   $('#menu-lobby').hidden = !(App.role === 'host' && v.phase !== 'lobby');

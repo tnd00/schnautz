@@ -19,7 +19,7 @@ import { CATEGORY_NAME, GAME_INFO, GAME_NAME, GAMES, type GameCategory } from '.
 import { openedVsBots } from '../../net/host';
 import { doAct } from '../../net/dispatch';
 import { markTosses } from '../toss';
-import { avatarImg } from '../avatar-pic';
+import { avatarImg } from '../pics';
 import { offeredGames } from '../app-games';
 import { nextSecs } from '../nextround';
 import {

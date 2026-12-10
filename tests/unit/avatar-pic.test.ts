@@ -7,7 +7,8 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { cosmIds } from '../../src/game/cosmetics';
 import type { View } from '../../src/game/types';
-import { avatarImg, avatarPic } from '../../src/ui/avatar-pic';
+import { avatarPic } from '../../src/ui/avatar-pic';
+import { avatarImg, loadPics } from '../../src/ui/pics';
 
 const DIR = join(__dirname, '../../src/assets/cosmetics/avatar');
 
@@ -21,7 +22,10 @@ describe('Avatare als Bilder', () => {
     expect(avatarPic(undefined)).toBeUndefined();
   });
 
-  it('Bild nur für Plätze mit Avatar, sonst leer', () => {
+  it('Bild nur für Plätze mit Avatar, sonst leer, vor dem Nachladen immer leer', async () => {
+    const v0 = { players: [{ id: 'a', cosm: { avatar: '🦊' } }] } as unknown as View;
+    expect(avatarImg(v0, 'a', 'avi')).toBe('');
+    await loadPics();
     const v = { players: [{ id: 'a', cosm: { avatar: '🦊' } }, { id: 'b' }] } as unknown as View;
     expect(avatarImg(v, 'a', 'avi')).toMatch(/^<img class="avi" src="[^"]+fuchs[^"]*\.webp" alt=""/);
     expect(avatarImg(v, 'b', 'avi')).toBe('');

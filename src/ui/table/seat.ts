@@ -5,7 +5,7 @@
  */
 import { TABLE } from '../../content/texts/table';
 import { App } from '../app';
-import { avatarImg } from '../avatar-pic';
+import { avatarImg } from '../pics';
 import { cardHTML } from '../cards';
 import { esc } from '../dom';
 import type { SeatModel, TagModel } from './types';

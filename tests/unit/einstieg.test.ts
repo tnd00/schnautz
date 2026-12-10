@@ -49,6 +49,10 @@ describe('Einstiegsstück', () => {
     expect(staticImports(/(?:^|\/)toss-land$/)).toEqual([]);
   });
 
+  it('lädt die Bildadressen der Kosmetik (cosm-pics.ts, emote-pic.ts, avatar-pic.ts) nur nach', () => {
+    expect(staticImports(/(?:^|\/)(?:cosm-pics|emote-pic|avatar-pic)$/)).toEqual([]);
+  });
+
   it('lädt die Spruchtöpfe (src/content/taunts.ts und ihre JSON) nur über src/content/taunt-pots.ts nach', () => {
     // Aus src/content heißt das Stück './taunts', anderswo meint './taunts' die Spruchauswahl ui/taunts.ts
     const inContent = staticImports(/^\.\/taunts$/).filter((h) => h.startsWith('content/'));

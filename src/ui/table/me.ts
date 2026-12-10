@@ -4,7 +4,7 @@
  */
 import { TABLE } from '../../content/texts/table';
 import { App } from '../app';
-import { avatarImg } from '../avatar-pic';
+import { avatarImg } from '../pics';
 import { esc } from '../dom';
 import { barHTML } from './bar';
 import type { BarModel, MeModel, MeOut } from './types';
