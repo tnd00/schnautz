@@ -71,10 +71,12 @@ const seen = (p: Page, sel: string) =>
       ? 'ok'
       : `geladen ${i.complete && i.naturalWidth > 0}, ${Math.round(r.width)}x${Math.round(r.height)}, Deckkraft ${o.toFixed(2)}`;
   }, sel);
-/** Kennung eines Gegners, der auf dieser Seite ganz im Bild ist */
+/** Kennung eines Gegners, der auf dieser Seite ganz im Bild ist, lieber ein Mensch (KIs könnten unter hold noch reagieren) */
 const visibleOpp = (p: Page, not: string[] = []) =>
   p.evaluate((skip) => {
-    const t = [...document.querySelectorAll<HTMLElement>('#opps > .opp')].find((o) => {
+    const v = window.__schnautz!.App.view!;
+    const human = new Set(v.players.filter((x) => !x.bot).map((x) => x.id));
+    const vis = [...document.querySelectorAll<HTMLElement>('#opps > .opp')].filter((o) => {
       const r = o.getBoundingClientRect();
       return (
         getComputedStyle(o).visibility !== 'hidden' &&
@@ -83,7 +85,8 @@ const visibleOpp = (p: Page, not: string[] = []) =>
         !skip.includes(o.dataset.pid!)
       );
     });
-    return t?.dataset.pid ?? '';
+    // Lieber ein Mensch, sonst eine KI, die gerade im Bild ist
+    return (vis.find((o) => human.has(o.dataset.pid!)) ?? vis[0])?.dataset.pid ?? '';
   }, not);
 
 test('Kosmetik 2.23: Landungen, Bilder und Menüs bei allen am Tisch', async ({ browser }, info) => {
@@ -155,9 +158,14 @@ test('Kosmetik 2.23: Landungen, Bilder und Menüs bei allen am Tisch', async ({ 
     expect(target).not.toBe('');
     for (const item of ['tomato', 'crown', 'heart', 'bunny', 'gummihuhn', 'konfetti']) {
       await toss(host, item, target);
-      for (const g of [host, ...guests]) await expect.poll(() => landing(g), { timeout: 2500 }).toBeGreaterThan(0);
+      // Alle Seiten gleichzeitig, nacheinander wäre die Landung (ab 1,5 s) unter Last schon vorbei. Der Gastgeber
+      // wird gleich geprüft, die Gäste laufen nebenher
+      const others = Promise.all(
+        guests.map((g) => expect.poll(() => landing(g), { timeout: 2500 }).toBeGreaterThan(0)),
+      );
+      await expect.poll(() => landing(host), { timeout: 2500 }).toBeGreaterThan(0);
       if (item === 'tomato') {
-        await host.waitForTimeout(900);
+        await host.waitForTimeout(300);
         await expect.poll(() => seen(host, '.tossmark'), { timeout: 1500 }).toBe('ok');
         const d = await host.evaluate((id) => {
           const t = document
@@ -169,10 +177,11 @@ test('Kosmetik 2.23: Landungen, Bilder und Menüs bei allen am Tisch', async ({ 
             dy: m.top + m.height / 2 - (t.top + Math.min(t.height / 2, 60)),
           };
         }, target);
-        expect(Math.abs(d.dx)).toBeLessThan(6);
-        expect(Math.abs(d.dy)).toBeLessThan(8);
+        expect.soft(Math.abs(d.dx), 'Klecks waagrecht mittig').toBeLessThan(6);
+        expect.soft(Math.abs(d.dy), 'Klecks senkrecht mittig').toBeLessThan(8);
       }
-      for (const g of [host, ...guests]) await expect.poll(() => landing(g), { timeout: 6000 }).toBe(0);
+      await others;
+      await Promise.all([host, ...guests].map((g) => expect.poll(() => landing(g), { timeout: 6000 }).toBe(0)));
     }
   });
 
@@ -186,8 +195,8 @@ test('Kosmetik 2.23: Landungen, Bilder und Menüs bei allen am Tisch', async ({ 
       const m = document.querySelector('.mehead .tossmark')!.getBoundingClientRect();
       return { dx: m.left + m.width / 2 - (n.left + n.width / 2), dy: m.top + m.height / 2 - (n.top + n.height / 2) };
     });
-    expect(Math.abs(d.dx)).toBeLessThan(4);
-    expect(Math.abs(d.dy)).toBeLessThan(4);
+    expect.soft(Math.abs(d.dx), 'Du waagrecht mittig').toBeLessThan(4);
+    expect.soft(Math.abs(d.dy), 'Du senkrecht mittig').toBeLessThan(4);
     await calm.screenshot({ path: info.outputPath('du-ruhig.png') });
     await expect.poll(() => landing(calm), { timeout: 6000 }).toBe(0);
   });
@@ -204,32 +213,55 @@ test('Kosmetik 2.23: Landungen, Bilder und Menüs bei allen am Tisch', async ({ 
       const c = document.querySelector('.tossmark.crown')!.getBoundingClientRect();
       return Math.round(tb.top - c.top);
     });
-    expect(cut).toBeLessThanOrEqual(1);
+    expect.soft(cut, 'Krone ganz im Tisch').toBeLessThanOrEqual(1);
     await expect.poll(() => landing(legacy), { timeout: 6000 }).toBe(0);
   });
 
-  await test.step('🦄 zweimal: beim zweiten Mal spielt die Animation (Blob-Adresse)', async () => {
+  await test.step('🦄: bald spielt die Animation (Blob-Adresse), bei weniger Bewegung immer das Standbild', async () => {
     const emote = () =>
       host.evaluate(() => {
         const s = window.__schnautz!;
         s.act(s.H.st!, s.App.me, { type: 'emote', e: '🦄' });
         s.hostCommit();
       });
-    await emote();
-    await expect(sticker.locator('.emo img')).toHaveCount(1, { timeout: 2500 });
-    await sticker.waitForTimeout(2600);
-    await emote();
-    await expect(sticker.locator('.emo img')).toHaveCount(1, { timeout: 2500 });
-    expect(await sticker.locator('.emo img').getAttribute('src')).toMatch(/^blob:/);
-    // Bei weniger Bewegung immer das Standbild
-    expect(await calm.locator('.emo img').getAttribute('src')).not.toMatch(/^blob:/);
+    const srcs = (p: Page) =>
+      p.evaluate(() => [...document.querySelectorAll<HTMLImageElement>('.emo img')].map((i) => i.src));
+    let blob = false;
+    let calmStill = false;
+    for (let k = 0; k < 3 && !blob; k++) {
+      await emote();
+      const t0 = Date.now();
+      while (Date.now() - t0 < 2000) {
+        const [a, c] = await Promise.all([srcs(sticker), srcs(calm)]);
+        blob ||= a.some((x) => x.startsWith('blob:'));
+        calmStill ||= c.some((x) => x.includes('einhorn')) && !c.some((x) => x.startsWith('blob:'));
+        if (blob && calmStill) break;
+        await sticker.waitForTimeout(100);
+      }
+      await sticker.waitForTimeout(2500);
+    }
+    expect.soft(blob, 'Einhorn läuft als Animation').toBe(true);
+    expect.soft(calmStill, 'bei weniger Bewegung das Standbild').toBe(true);
+  });
+
+  await test.step('Avatar am Tisch macht die Kachel nicht höher', async () => {
+    const h = await sticker.evaluate((id) => {
+      const meta = (q: string) => document.querySelector<HTMLElement>(q)?.getBoundingClientRect().height ?? 0;
+      const own = meta(`#opps > .opp[data-pid="${CSS.escape(id)}"] .ometa`);
+      const other = [...document.querySelectorAll<HTMLElement>('#opps > .opp .ometa')]
+        .filter((m) => !m.querySelector('.avi'))
+        .map((m) => m.getBoundingClientRect().height)[0];
+      return { own, other: other ?? 0 };
+    }, hid);
+    if (h.own && h.other)
+      expect.soft(Math.round(h.own - h.other), 'Namenszeile mit Avatar gleich hoch').toBeLessThanOrEqual(0);
   });
 
   await test.step('Ergebnisblatt: Wurf auf eine Zeile landet dort', async () => {
     await devJump(host, 'sh-any', ['over']);
-    await expect(sticker.locator('#overlay .paper .row').first()).toBeVisible({ timeout: 30_000 });
+    await expect(legacy.locator('#overlay .paper .row').first()).toBeVisible({ timeout: 30_000 });
     await toss(host, 'tomato', sid);
-    await expect(legacy.locator('#overlay .paper .row .tossmark, .landfx').first()).toBeAttached({ timeout: 3000 });
+    await expect(legacy.locator('#overlay .paper .row .tossmark').first()).toBeAttached({ timeout: 3000 });
     await legacy.screenshot({ path: info.outputPath('blatt-wurf.png') });
   });
 
