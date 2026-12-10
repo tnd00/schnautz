@@ -138,6 +138,6 @@ export function viewFor(st: State, pid: string, ownKnow = false): View {
     cb,
     log: dropLog(copy.log, copy.log.length - VIEW_LOG_LIMIT),
     me: pid,
-    ...(st.evening ? { eve: [st.evening.since, st.evening.games] } : {}),
+    ...(st.evening ? { eve: [st.evening.since, st.evening.games, st.evening.starts] } : {}),
   };
 }

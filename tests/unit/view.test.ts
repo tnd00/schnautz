@@ -115,6 +115,19 @@ describe('Nachrichtengröße', () => {
     expect(v.log.length).toBeLessThan(80);
   });
 
+  it('W37 Fall 12: Abbruch mit Einsatz am vollsten Tisch, der abort-Eintrag bleibt klein und kommt mit', () => {
+    const st = fullTable('shithead', 8);
+    Object.assign(st.rules, { open: true, stake: 3200 });
+    expect(act(st, 'h', { type: 'start' }, rngF(2))).toBeNull();
+    expect(act(st, 'h', { type: 'restart' }, rngF(2))).toBeNull();
+    const e = [...st.log].reverse().find((x) => x.k === 'abort')!;
+    expect(e).toMatchObject({ rk: expect.any(Array) });
+    expect(bytes(e)).toBeLessThan(300);
+    const v = fitView(viewFor(st, 'g-xxxxxxxxx1'));
+    expect(bytes({ t: 'state', s: v })).toBeLessThanOrEqual(VIEW_MAX_BYTES + 20);
+    expect(v.log.some((x) => x.k === 'abort' && x.n === e.n)).toBe(true);
+  });
+
   it('Schnautz-Zähler pro Partie passen am vollsten Tisch in die Ansicht', () => {
     const st = fullTable('schnautz', 8);
     act(st, 'h', { type: 'start' }, rngF(1));

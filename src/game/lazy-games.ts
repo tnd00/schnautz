@@ -29,6 +29,8 @@ export interface GameLogic {
   resetRules(): Partial<Rules>;
   /** Ausgang eines Revanche-Duells aus Sicht von `by` */
   duel(st: State, by: Player, vs: Player): 'won' | 'lost' | 'tie';
+  /** W37 Fall 12: Stand eines Platzes für die Abbruch-Wertung, mehr ist besser */
+  pts(t: Table, id: string): number;
 }
 
 const LOGIC: Partial<Record<LazyKind, GameLogic>> = {};

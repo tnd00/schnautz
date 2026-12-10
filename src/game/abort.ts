@@ -1,0 +1,69 @@
+/*
+ * W37 Fall 12: Abbruch-Wertung einer Partie mit Einsatz. Eigenes kleines Stück neben result.ts, weil actions.ts und
+ * flow.ts es brauchen und result.ts sonst ins Einstiegsstück wandert (die Brücke lädt nach).
+ */
+import { cbValAt } from './cabo';
+import { unreachable } from './games';
+import { logicOf } from './lazy-games';
+import type { AbortSeat, Card, Player, Table } from './types';
+
+/** Eine Zahl aus der Ansicht (kommt vom Gastgeber, ungeprüft), sonst 0 */
+const int = (x: unknown): number => (Number.isSafeInteger(x) && (x as number) > 0 ? (x as number) : 0);
+
+/** Karten eines Platzes, fremde stehen in der Ansicht nur als Anzahl */
+const cnt = (x: readonly Card[] | number | undefined): number => (Array.isArray(x) ? x.length : int(x));
+
+/** W37 Fall 12: Wer in der abgebrochenen Partie sitzt, mit seinem Stand, kleiner ist besser */
+function standOf(t: Table): [Player, number][] {
+  const keys = (o: object | null | undefined): Player[] => t.players.filter((p) => !!o && p.id in o);
+  switch (t.game) {
+    case 'schnautz':
+      // Mehr Leben besser, Ausgeschiedene dahinter, wer später rausflog, weiter vorn
+      return t.players.map((p) => [p, p.out ? 1e6 - (p.outRound ?? 0) : -p.lives]);
+    case 'shithead':
+    case 'durak': {
+      // Die Fertigen (Raus) in ihrer Reihenfolge, dann weniger Karten insgesamt
+      const S = t.game === 'shithead' ? t.sh : t.dk;
+      const done = S?.finished ?? [];
+      return keys(S?.P).map((p) => {
+        if (done.includes(p.id)) return [p, done.indexOf(p.id) - 1e6];
+        if (t.game === 'durak') return [p, cnt(t.dk?.P[p.id])];
+        const P = t.sh!.P[p.id];
+        return [p, cnt(P.hand) + P.up.length + cnt(P.down)];
+      });
+    }
+    case 'cabo':
+      // Punkte der Karten, die man sieht (der Gastgeber alle, der Nachfolger nur offene, Verdecktes zählt für alle 0)
+      return keys(t.cb?.P).map((p) => [
+        p,
+        (t.cb!.P[p.id] as { c?: Card }[]).reduce((a, s) => a + (s.c ? cbValAt(t, s.c) : 0), 0),
+      ]);
+    case 'pasch':
+      return keys(t.pa?.P).map((p) => [p, -(logicOf('pasch')?.pts(t, p.id) ?? 0)]);
+    default:
+      return unreachable(t.game);
+  }
+}
+
+const seat = (id: string, place: number, f: number): AbortSeat => (f ? [id, place, f] : [id, place]);
+
+/**
+ * W37 Fall 12: Abbruch-Wertung einer laufenden Partie mit Einsatz. `by` bricht ab (der Gastgeber, nach einem Absturz
+ * der alte) und wird Letzter mit `left`, die anderen nach Stand, Gleiche teilen den Platz wie in placesOf
+ */
+export function abortRanking(t: Table, by: string): AbortSeat[] {
+  const rest = standOf(t).filter(([p]) => p.id !== by);
+  const place = (k: number): number => 1 + rest.filter(([, x]) => x < k).length;
+  const flags = (p: Player | undefined, left: boolean): number => (left || p?.gone ? 1 : 0) | (p?.bot ? 2 : 0);
+  const out = rest.map(([p, k]) => seat(p.id, place(k), flags(p, false))).sort((a, b) => a[1] - b[1]);
+  const host = t.players.find((p) => p.id === by);
+  return [...out, seat(by, rest.length + 1, flags(host, true))];
+}
+
+/** Läuft eine Partie, die man abbrechen kann? Nach dem Ende (`over`) ist nichts mehr abzubrechen */
+export const abortable = (t: Pick<Table, 'phase'>): boolean =>
+  t.phase === 'play' || t.phase === 'choose' || t.phase === 'swap' || t.phase === 'peek' || t.phase === 'end';
+
+/** W37 Fall 12: Nummer `m` der Partie und Wertung für den abort-Eintrag, nur an Tischen mit Einsatz */
+export const abortStake = (t: Table, by: string, m: number): { m?: number; rk?: AbortSeat[] } =>
+  t.rules.stake ? { m, rk: abortRanking(t, by) } : {};

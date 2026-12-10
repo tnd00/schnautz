@@ -218,11 +218,16 @@ export interface EveningRow {
   g: Partial<Record<GameKind, EveningCount>>;
 }
 
+/** W37 Fall 12: Platz in der Abbruch-Wertung, `f` Bits: 1 ging (Gastgeber, der abbricht, oder Mensch mitten in der Partie), 2 KI */
+export type AbortSeat = [id: string, place: number, f?: number];
+
 /** W33: Bilanz des Abends, solange der Tisch lebt (Gastgeberwechsel, Spielwechsel, Gehen und Übernehmen) */
 export interface Evening {
   /** ms beim Gastgeber, als der Tisch aufging, 0 wenn unbekannt */
   since: number;
   games: number;
+  /** W37: gestartete Partien des Abends, auch abgebrochene (beginGame), die Nummer der laufenden Partie */
+  starts: number;
   rows: EveningRow[];
   /** W40: Herzen, Platz-ID des Menschen, der es vergibt, auf die Zeilen-ID. Zählt nur, solange er als Mensch sitzt */
   hearts?: Record<string, string>;
@@ -620,8 +625,11 @@ export type LogEntry = LogBase &
     /** Schnautz-Partieende (2.11, ersetzt `winner`): `p` gewinnt, `down` ging zuletzt unter (Feuer: auch mehrere) */
     | { k: 'szend'; down: string[] }
     | { k: 'lobby' }
-    /** Der Gastgeber bricht die laufende Partie ab (Neue Partie oder Zur Lobby). `bets`: Es lagen Tipps, sie verfallen */
-    | { k: 'abort'; game: GameKind; bets?: boolean }
+    /**
+     * Der Gastgeber bricht die laufende Partie ab (Neue Partie oder Zur Lobby). `bets`: Es lagen Tipps, sie verfallen.
+     * W37 Fall 12, nur mit Einsatz: `m` Nummer der Partie im Abend, `rk` die Abbruch-Wertung (src/game/result.ts)
+     */
+    | { k: 'abort'; game: GameKind; bets?: boolean; m?: number; rk?: AbortSeat[] }
     /** Der Gastgeber spult vor, die KIs spielen die Partie zügig aus. Nur der Host schreibt ihn, es gibt keine Aktion */
     | { k: 'ffwd' }
     /**
@@ -770,8 +778,8 @@ export interface View extends Omit<State, 'deck' | 'discard' | 'spare' | 'hands'
   clock?: { ids: string[]; left: number; total: number; at?: number } | null;
   /** Schnautz: Millisekunden, bis der Host die nächste Runde von selbst startet, in der Lobby bis zum Start (W16) */
   next?: number | null;
-  /** W36: Beginn und Partien des Abends (`evening.since`, `evening.games`) in jeder Ansicht, auch ohne `evening` */
-  eve?: [since: number, games: number];
+  /** W36: Beginn, Partien und Starts des Abends (`evening.since`, `.games`, `.starts`) in jeder Ansicht, auch ohne `evening` */
+  eve?: [since: number, games: number, starts?: number];
 }
 
 /** Alles, was sowohl im vollen Zustand als auch in einer Ansicht vorkommt. */

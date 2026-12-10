@@ -24,6 +24,7 @@ import { dkAct, dkAuto, dkWaiting } from './durak';
 import { CB_CLOCK, cbAct, cbAuto, cbBegin, cbWaiting } from './cabo';
 import { betPart } from './bets';
 import { setHeart } from './evening';
+import { abortable, abortStake } from './abort';
 import { cosmOf, ownsCosm } from './cosmetics';
 import { noteHere } from './clock';
 import { phaseReject, rj } from './reject';
@@ -54,13 +55,19 @@ export function soundOk(st: State, pid: string, a: Action): boolean {
 
 /**
  * Bricht der Gastgeber eine laufende Partie ab, steht es vor „Zurück in der Lobby“ im Verlauf. Nach dem Ende
- * (`over`) ist nichts mehr abzubrechen. Tipps rechnet niemand ab, sie verfallen.
+ * (`over`) ist nichts mehr abzubrechen. Tipps rechnet niemand ab, sie verfallen. Mit Einsatz trägt der Eintrag die
+ * Abbruch-Wertung, der Gastgeber kennt alle Karten (W37 Fall 12)
  */
 function logAbort(st: State, pid: string): void {
-  if (st.phase !== 'play' && st.phase !== 'choose' && st.phase !== 'swap' && st.phase !== 'peek' && st.phase !== 'end')
-    return;
+  if (!abortable(st)) return;
   const bets = Object.keys(betPart(st)?.bets ?? {}).length > 0;
-  addLog(st, bets ? { k: 'abort', p: pid, game: st.game, bets: true } : { k: 'abort', p: pid, game: st.game });
+  addLog(st, {
+    k: 'abort',
+    p: pid,
+    game: st.game,
+    ...(bets ? { bets: true } : {}),
+    ...abortStake(st, pid, st.evening?.starts ?? 0),
+  });
 }
 
 /**

@@ -199,6 +199,15 @@ function logEntry(x: unknown): void {
     case 'paroll':
       e.d = nums(e.d);
       break;
+    case 'abort':
+      // W37 Fall 12: Abbruch-Wertung mit Einsatz, je Platz Kennung, Platz und Bits
+      numsIn(e, ['m']);
+      if (e.rk != null)
+        e.rk = arr(e.rk).map((x) => {
+          const [i, place, f] = arr(x);
+          return f == null ? [id(i), num(place)] : [id(i), num(place), num(f)];
+        });
+      break;
     case 'paopen':
     case 'pastich':
       e.d = rec(e.d, nums);
@@ -403,7 +412,7 @@ export function sanitizeView(v: View): boolean {
       const c = obj(t.clock);
       t.clock = { ...c, ids: ids(c.ids), left: num(c.left), total: num(c.total) };
     }
-    if (t.eve != null) t.eve = nums(t.eve).slice(0, 2);
+    if (t.eve != null) t.eve = nums(t.eve).slice(0, 3);
   });
 }
 

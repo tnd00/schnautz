@@ -1,7 +1,8 @@
 /* Spielübergreifender Ablauf: bereit melden, neue Partie, Spieler verlässt den Tisch, zurück zur Lobby. */
 import { startGame, startRound } from './schnautz';
 import { awaitReturn, setHost, syncSeats } from './seats';
-import { detachEvening } from './evening';
+import { countStart, detachEvening, newEvening } from './evening';
+import { abortable, abortStake } from './abort';
 import { shBegin, shStart } from './shithead';
 import { addLog, migrate, newState, pIdx, removePlayer, sanitizeRules, seated } from './state';
 import type { ActResult, Rng, State, View } from './types';
@@ -54,6 +55,12 @@ export function nextRound(st: State, rng?: Rng): void {
 }
 
 export function beginGame(st: State, rng?: Rng, keepOffline = false): ActResult {
+  const err = beginOf(st, rng, keepOffline);
+  if (!err) countStart(st);
+  return err;
+}
+
+function beginOf(st: State, rng: Rng | undefined, keepOffline: boolean): ActResult {
   st.players.forEach((p) => delete p.gone);
   switch (st.game) {
     case 'shithead':
@@ -177,6 +184,19 @@ export function lobbyFromView(v: View, me: string, now = 0, until = now): State 
     evening: structuredClone(v.evening),
   };
   migrate(st);
+  // W37 Fall 12: Mitten in der Partie fehlt `evening` in der Ansicht. Beginn und Starts kommen aus `eve`, damit der
+  // Schlüssel des Tisches bleibt und keine Nummer doppelt vergeben wird
+  const [since, games = 0, starts] = Array.isArray(v.eve) ? v.eve : [];
+  if (Number.isFinite(since)) {
+    const ev = (st.evening ??= newEvening(since));
+    ev.since = since!;
+    ev.games = Math.max(ev.games, games);
+    // Wie matchOf: ohne Starts (alter Gastgeber) zählt die laufende Partie als nächste
+    ev.starts = Math.max(ev.starts, starts ?? games + (v.phase === 'over' ? 0 : 1));
+  }
+  // Nur der Nachfolger wertet die abgebrochene Partie mit Einsatz, aus seiner Ansicht, der alte Gastgeber zuletzt
+  if (abortable(v) && v.rules.stake)
+    addLog(st, { k: 'abort', p: v.host, game: st.game, ...abortStake(v, v.host, st.evening?.starts ?? 0) });
   awaitReturn(st, me, now, until);
   st.players.forEach((p) => (p.online = !!p.bot || p.id === me));
   toLobby(st, true);
