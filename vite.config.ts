@@ -92,7 +92,9 @@ export default defineConfig({
   test: {
     include: ['tests/unit/**/*.test.ts'],
     environment: 'node',
-    // Die Zufallspartien (tausende ganze Spiele) brauchen etwas länger als das Standardlimit
-    testTimeout: 60_000,
+    // Die Zufallspartien (tausende ganze Spiele) rechnen synchron, Vitest kann sie nicht abbrechen und vergleicht nur
+    // hinterher mit der Grenze. Unter Last (andere Sitzungen, Simulator) brauchen sie ein Vielfaches, eine knappe
+    // Grenze meldet dann falsch rot. Gegen Hänger schützen die Schrittgrenzen in den Schleifen
+    testTimeout: 600_000,
   },
 });

@@ -189,6 +189,11 @@ describe('botPasch: nie ein ungültiger Zug', () => {
 });
 
 describe('botPasch: Rechenzeit', () => {
+  // Gemessen wird Rechenzeit des eigenen Prozesses statt Uhrzeit, sonst zählt unter Last jede Pause des Rechners mit
+  const cpuMs = (): number => {
+    const u = process.cpuUsage();
+    return (u.user + u.system) / 1000;
+  };
   it('eine Entscheidung mit neuem Block bleibt weit unter 50 ms', () => {
     botPasch(view([1, 2, 3, 4, 6], 1), rngF(1), 'strong'); // Tabellen einmal bauen
     const rng = rngF(5);
@@ -200,9 +205,9 @@ describe('botPasch: Rechenzeit', () => {
         if (f !== 'chance' && rng() < 0.4) card[f] = Math.floor(rng() * 20);
       });
       const dice = Array.from({ length: 5 }, () => 1 + Math.floor(rng() * 6));
-      const t0 = performance.now();
+      const t0 = cpuMs();
       botPasch(view(dice, 1, card), rngF(i), 'strong');
-      worst = Math.max(worst, performance.now() - t0);
+      worst = Math.max(worst, cpuMs() - t0);
     }
     expect(worst).toBeLessThan(50);
   });

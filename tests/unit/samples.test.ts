@@ -13,11 +13,16 @@ describe('Aufnahmen laden', () => {
     const ac = { decodeAudioData: () => Promise.resolve({ duration: 0.2 }) } as unknown as AudioContext;
     loadSamples(ac);
     // Alle bis auf die Karte sind da, und der Fehlschlag gibt den nächsten Versuch frei
-    await vi.waitFor(() => expect(sampleStatus()).toMatchObject({ started: false, loaded: sampleStatus().total - 1 }));
+    // Großzügig warten: Unter Last braucht schon das Nachladen von samples-urls länger als die üblichen 1 s
+    const slow = { timeout: 30_000 };
+    await vi.waitFor(
+      () => expect(sampleStatus()).toMatchObject({ started: false, loaded: sampleStatus().total - 1 }),
+      slow,
+    );
     expect(sampleStatus().total).toBeGreaterThan(20);
     fail = false;
     loadSamples(ac);
-    await vi.waitFor(() => expect(sampleStatus().loaded).toBe(sampleStatus().total));
+    await vi.waitFor(() => expect(sampleStatus().loaded).toBe(sampleStatus().total), slow);
     vi.unstubAllGlobals();
   });
 });

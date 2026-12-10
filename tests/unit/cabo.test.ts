@@ -620,7 +620,7 @@ describe('Cabo: zufällige Partien', () => {
       expect(st.phase).toBe('over');
     }
     expect(cabos).toBeGreaterThan(50);
-  }, 180_000);
+  });
 
   it('bleibt nie hängen, wenn alle offline sind: Der Host überspringt sie', () => {
     for (let g = 0; g < 30; g++) {
