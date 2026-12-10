@@ -1,0 +1,145 @@
+{
+  "e": "state",
+  "state": {
+    "screen": "game",
+    "role": "guest",
+    "code": "PRTY7",
+    "net": "off",
+    "name": "",
+    "version": "x",
+    "game": "shithead",
+    "phase": "swap",
+    "seats": 4,
+    "open": false,
+    "fixedGame": false,
+    "device": "",
+    "blocked": [],
+    "lastGame": "shithead",
+    "prefs": {
+      "look": "sticker",
+      "sound": true,
+      "haptic": true,
+      "soundboard": true,
+      "auto": true,
+      "deck": "vinyl",
+      "volume": 100,
+      "turnTone": "away",
+      "music": true,
+      "musicVol": 100,
+      "musicTable": true,
+      "tableVol": 60,
+      "calm": "auto",
+      "drag": true,
+      "dragSame": true,
+      "hitZones": false,
+      "zoom": false,
+      "shake": true,
+      "dev": false
+    },
+    "games": [
+      {
+        "id": "schnautz",
+        "name": "Schnautz",
+        "aka": "Auch Schwimmen oder 31",
+        "tag": "31 jagen, nicht absaufen",
+        "mark": "🌊",
+        "category": "karten",
+        "color": "#ff9a3c",
+        "min": 2,
+        "max": 8
+      },
+      {
+        "id": "shithead",
+        "name": "Shithead",
+        "aka": "Auch Palace oder Karma",
+        "tag": "Letzter wird Shithead",
+        "mark": "💩",
+        "category": "karten",
+        "color": "#ff7eb6",
+        "min": 2,
+        "max": 8
+      },
+      {
+        "id": "durak",
+        "name": "Durak",
+        "aka": "Russisch für Narr",
+        "tag": "Abwehren oder Narr sein",
+        "mark": "🤡",
+        "category": "karten",
+        "color": "#5ee6c2",
+        "min": 2,
+        "max": 8
+      },
+      {
+        "id": "cabo",
+        "name": "Spicker",
+        "aka": "Wie Cabo",
+        "tag": "Merken, bluffen, Spick rufen",
+        "mark": "👑",
+        "category": "karten",
+        "color": "#c8f25c",
+        "min": 2,
+        "max": 8
+      },
+      {
+        "id": "pasch",
+        "name": "Pasch",
+        "aka": "Wie Kniffel oder Yahtzee",
+        "tag": "Fünf Würfel, drei Würfe, null Gnade",
+        "mark": "🎲",
+        "category": "wuerfel",
+        "color": "#80c4ff",
+        "min": 2,
+        "max": 8
+      }
+    ],
+    "party": {
+      "seats": [
+        {
+          "id": "h",
+          "name": "Tina",
+          "bot": false,
+          "host": true,
+          "me": false,
+          "online": true,
+          "ready": false
+        },
+        {
+          "id": "g",
+          "name": "Ben",
+          "bot": false,
+          "host": false,
+          "me": true,
+          "online": true,
+          "ready": false
+        },
+        {
+          "id": "b-00000000002a",
+          "name": "Uschi",
+          "bot": true,
+          "host": false,
+          "me": false,
+          "online": true,
+          "ready": false
+        },
+        {
+          "id": "b-00000000002b",
+          "name": "Manni",
+          "bot": true,
+          "host": false,
+          "me": false,
+          "online": true,
+          "ready": false
+        }
+      ],
+      "limit": 4,
+      "votes": [
+        {
+          "game": "durak",
+          "count": 1
+        }
+      ],
+      "myVote": "durak"
+    }
+  }
+}

@@ -157,6 +157,14 @@ export interface BridgeLobby {
   evening: { since: number; games: number; rows: (EveningOut & { me: boolean })[]; myHeart?: string };
 }
 
+/** W41: Plätze und Stimmen, solange eine Partie läuft (die Lobby fehlt dann), für „Wer ist da“ und „Als Nächstes“ */
+export interface BridgeParty {
+  seats: BridgeLobby['seats'];
+  limit: number;
+  votes: BridgeLobby['votes'];
+  myVote: GameKind | null;
+}
+
 export interface BridgeState {
   screen: Screen;
   role: Role;
@@ -183,6 +191,8 @@ export interface BridgeState {
   games: BridgeGame[];
   /** Nur in der Lobby (native Lobby, Stufe 3), sonst fehlt das Feld */
   lobby?: BridgeLobby;
+  /** W41: nur während einer Partie, wenn die Lobby fehlt */
+  party?: BridgeParty;
 }
 
 type Op =
@@ -242,22 +252,35 @@ function startWhy(v: View, host: boolean): string {
 /** So viele Chat-Nachrichten trägt der Lobby-Block (W28) */
 const CHAT_MAX = 30;
 
+const seatsOf = (v: View, me: string): BridgeLobby['seats'] =>
+  v.players.map((p) => ({
+    id: p.id,
+    name: p.name,
+    bot: !!p.bot,
+    host: p.id === v.host,
+    me: p.id === me,
+    online: p.online,
+    ready: p.ready,
+  }));
+
+const votesOf = (v: View): BridgeLobby['votes'] => {
+  const votes = Object.values(v.votes ?? {});
+  return offeredGames()
+    .map((game) => ({ game, count: votes.filter((g) => g === game).length }))
+    .filter((x) => x.count > 0);
+};
+
+function partyOf(v: View, me: string): BridgeParty {
+  return { seats: seatsOf(v, me), limit: seatLimit(v), votes: votesOf(v), myVote: v.votes?.[me] ?? null };
+}
+
 function lobbyOf(v: View, me: string, host: boolean): BridgeLobby {
   const why = startWhy(v, host);
   const chat = v.log
     .filter((e): e is Extract<LogEntry, { k: 'chat' }> => e.k === 'chat' && !muted(v, e))
     .slice(-CHAT_MAX);
-  const votes = Object.values(v.votes ?? {});
   return {
-    seats: v.players.map((p) => ({
-      id: p.id,
-      name: p.name,
-      bot: !!p.bot,
-      host: p.id === v.host,
-      me: p.id === me,
-      online: p.online,
-      ready: p.ready,
-    })),
+    seats: seatsOf(v, me),
     limit: seatLimit(v),
     min: MIN_SEATS,
     max: maxSeats(v.game),
@@ -274,9 +297,7 @@ function lobbyOf(v: View, me: string, host: boolean): BridgeLobby {
       me: e.p === me,
       dev: devOf(v, e),
     })),
-    votes: offeredGames()
-      .map((game) => ({ game, count: votes.filter((g) => g === game).length }))
-      .filter((x) => x.count > 0),
+    votes: votesOf(v),
     myVote: v.votes?.[me] ?? null,
     sonder: deviationNotes(v.rules, v.game).map((n) => n.title),
     evening: eveningOf(v, me),
@@ -355,6 +376,7 @@ export function bridgeState(): BridgeState {
     prefs: prefsOf(p),
     games: offeredGames().map(gameInfo),
     ...(screenNow === 'lobby' && f.view ? { lobby: lobbyOf(f.view, f.me, f.role === 'host') } : {}),
+    ...(screenNow !== 'lobby' && f.view && f.view.phase !== 'lobby' ? { party: partyOf(f.view, f.me) } : {}),
   };
 }
 

@@ -248,7 +248,7 @@ export function act(st: State, pid: string, a: Action, rng?: Rng, auto = false):
  * Stimme je Platz. Wählen tut weiter der Gastgeber, die Stimmen zeigen nur, was die Leute wollen.
  */
 function vote(st: State, me: Player, game: unknown): ActResult {
-  if (st.phase !== 'lobby') return LOBBY_ONLY;
+  // W41: auch während der Partie, für die nächste. Der Start einer Partie leert die Stimmen
   if (me.bot) return null;
   if (st.rules.open && st.rules.fixed) return rj('vote.fixed', { g: st.game });
   if (game === null) {

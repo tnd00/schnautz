@@ -199,7 +199,7 @@ describe('W28 Abstimmen', () => {
     expect(st.votes).toBeUndefined();
   });
 
-  it('nur in der Lobby, nur Menschen, nur bekannte Spiele, nicht am festen offenen Tisch', () => {
+  it('nur Menschen, nur bekannte Spiele, nicht am festen offenen Tisch, auch während der Partie (W41)', () => {
     const st = table();
     const bot = st.players.find((p) => p.bot)!;
     expect(act(st, bot.id, { type: 'vote', game: 'durak' })).toBeNull();
@@ -212,7 +212,8 @@ describe('W28 Abstimmen', () => {
     act(st, 'p-mia', { type: 'vote', game: 'durak' });
     expect(act(st, 'h', { type: 'start' }, rngF(5))).toBeNull();
     expect(st.votes).toBeUndefined();
-    expect(act(st, 'p-mia', { type: 'vote', game: 'durak' })).toEqual({ e: 'any.lobbyOnly' });
+    expect(act(st, 'p-mia', { type: 'vote', game: 'durak' })).toBeNull();
+    expect(st.votes).toEqual({ 'p-mia': 'durak' });
   });
 
   it('wer geht oder rausfliegt, nimmt die Stimme mit', () => {
