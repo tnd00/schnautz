@@ -2129,17 +2129,6 @@ body:not(.intable) #menu .t-only {
 #scr-lobby .lseat > .av:focus-visible {
   outline: none;
 }
-/* Würfe kleben auf dem Kreis, nicht mitten im Namen */
-#scr-lobby .lseat > .tossmark:is(.tomato, .egg, .poo, .heart, .bunny) {
-  left: 24px;
-  top: 50%;
-}
-#scr-lobby .lseat > .tossmark:is(.tomato, .egg) {
-  width: 42px;
-}
-#scr-lobby .lseat > .tossmark:is(.poo, .heart, .bunny) {
-  font-size: 26px;
-}
 /* Chat: Eingabe und Senden unter den Plätzen, an offenen Tischen nur der Knopf für Kurzsprüche */
 #scr-lobby .lchat {
   display: flex;

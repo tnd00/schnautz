@@ -45,6 +45,10 @@ describe('Einstiegsstück', () => {
     expect(staticImports(/(?:^|\/)cosm-say$/)).toEqual([]);
   });
 
+  it('lädt die Landungen der Wurfdinge (src/ui/toss-land.ts) samt Aufschlagbildern nur nach', () => {
+    expect(staticImports(/(?:^|\/)toss-land$/)).toEqual([]);
+  });
+
   it('lädt die Spruchtöpfe (src/content/taunts.ts und ihre JSON) nur über src/content/taunt-pots.ts nach', () => {
     // Aus src/content heißt das Stück './taunts', anderswo meint './taunts' die Spruchauswahl ui/taunts.ts
     const inContent = staticImports(/^\.\/taunts$/).filter((h) => h.startsWith('content/'));

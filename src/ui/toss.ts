@@ -1,8 +1,8 @@
 /*
- * Wurfgeschosse: Tomate, Ei, Kackhaufen und Krone fliegen im Bogen zu jemandem und kleben dort ein paar Sekunden.
+ * Wurfgeschosse fliegen im Bogen zu jemandem und landen dort je nach Ding (Landungen im nachgeladenen toss-land.ts).
  * Ein Wurf ist nur ein Logeintrag, alles Sichtbare lebt hier im Browser mit eigenen Timern, nie an CSS-Animationen.
  */
-import { EMOTES, EMOTES_ALL, TOSS_ALL, TOSS_GAP_MS, TOSS_ICON, TOSS_ITEMS, TOSS_LIFE_MS } from '../game/constants';
+import { EMOTES, EMOTES_ALL, TOSS_ALL, TOSS_GAP_MS, TOSS_ICON, TOSS_ITEMS } from '../game/constants';
 import { SEAT } from '../content/texts/seat';
 import { menuOf, type CosmListArt } from '../game/cosmetics';
 import FW from '../assets/cosmetics/emote/feuerwerk.webp';
@@ -21,6 +21,11 @@ import { wantSample } from './samples';
 import { sfx, sfxCalm, type SoundName } from './sound';
 
 export type TossEntry = Extract<LogEntry, { k: 'toss' }>;
+
+/** Landungen (toss-land.ts) laden mit dem ersten Wurf nach, der Flug davor dauert lang genug */
+type Land = typeof import('./toss-land');
+let LAND: Land | null = null;
+const landing = (): Promise<Land> => import('./toss-land').then((m) => (LAND = m));
 
 interface TossMark {
   item: TossItem;
@@ -166,12 +171,9 @@ const SFX_OF: Readonly<Record<TossItem, SoundName>> = {
   schneeball: 'plop',
   pokal: 'crown',
 };
-/** Tomate und Ei sind Kleckse aus CSS, alles andere steht als Zeichen da */
-const BLOB: readonly TossItem[] = ['tomato', 'egg'];
 const FLY_MS = 650;
 const MAX_MARKS = 3;
 const MAX_FLIGHTS = 8;
-const FADE_MS = 300;
 
 const nameOf = (pid: string): string =>
   pid === App.me ? 'Du' : (App.view?.players.find((p) => p.id === pid)?.name ?? '');
@@ -224,6 +226,7 @@ export function tossTargets(v: View | null): Player[] {
 export function playToss(e: TossEntry): void {
   const to = tossAnchor(e.to);
   if (!to) return;
+  void landing();
   const mine = e.p === App.me;
   const start = (): void => {
     if (reduceMotion() || TOSS.flights >= MAX_FLIGHTS) {
@@ -312,28 +315,34 @@ function edgeLabel(p: { x: number; y: number }, e: TossEntry): void {
 
 function land(e: TossEntry): void {
   const now = Date.now();
-  const life = TOSS_LIFE_MS[e.item];
-  const list = (TOSS.marks.get(e.to) ?? []).filter((m) => m.until > now);
-  while (list.length >= MAX_MARKS) clearTimeout(list.shift()!.t);
-  const mark: TossMark = {
-    item: e.item,
-    by: e.p ?? '',
-    at: now,
-    until: now + life,
-    t: setTimeout(() => expire(e.to, mark), life),
-  };
-  list.push(mark);
-  TOSS.marks.set(e.to, list);
-  markTosses();
+  void landing().then((L) => {
+    const a = tossAnchor(e.to);
+    // Was die Kachel verlässt (Spritzer, Funken, Hase …) fliegt frei, das Ziel wackelt, nicht in Fenstern
+    if (a) {
+      const b = centerOf(a);
+      const modal = !!$opt('#overlay .modal');
+      L.burst($('#fly'), e.item, b.x, b.y, scaleOf(a.el), reduceMotion(), modal ? null : a.el);
+    }
+    // Der Körper (Klecks, Krone) bleibt als Markierung, so lange wie seine Landung
+    const life = L.LAND_MS[e.item];
+    const list = (TOSS.marks.get(e.to) ?? []).filter((m) => m.until > now);
+    while (list.length >= MAX_MARKS) clearTimeout(list.shift()!.t);
+    const mark: TossMark = {
+      item: e.item,
+      by: e.p ?? '',
+      at: now,
+      until: now + life,
+      t: setTimeout(() => expire(e.to, mark), life),
+    };
+    list.push(mark);
+    TOSS.marks.set(e.to, list);
+    markTosses();
+  });
   const mine = e.p === App.me;
   const hitMe = e.to === App.me;
   if (now - TOSS.sfxAt >= 400) {
     TOSS.sfxAt = now;
     sfx(SFX_OF[e.item], mine || hitMe ? 1 : 0.5);
-  }
-  if (BLOB.includes(e.item)) {
-    const box = $opt(`#opps .opp[data-pid="${CSS.escape(e.to)}"]`);
-    if (box && !$opt('#overlay .modal')) shakeEl(box);
   }
   if (hitMe) hitMeFx(e.item);
   // Würfe zwischen anderen leise ansagen, wie den Chat (Treffer auf mich sagt der Block danach)
@@ -445,28 +454,36 @@ function expire(pid: string, mark: TossMark): void {
   markTosses();
 }
 
-/** Hängt alle lebenden Zeichen an ihre Ziele. Läuft nach jedem Zeichnen, die Animation läuft dabei weiter. */
+/**
+ * Größe der Landung: Die Vorlage misst an einer Kachel mit 96 px Höhe, kleinere Ziele (eigener Name, Lobby-Platz,
+ * Zeile im Fenster) bekommen alles kleiner, Zeiten bleiben (Abstimmung mit a0)
+ */
+const scaleOf = (el: Element): number => Math.min(1, Math.max(0.4, el.getBoundingClientRect().height / 96));
+
+/** Hängt alle lebenden Körper an ihre Ziele. Läuft nach jedem Zeichnen, die Landung läuft an ihrer Stelle weiter. */
 export function markTosses(): void {
   document.querySelectorAll('.tossmark').forEach((x) => x.remove());
-  if (!TOSS.marks.size) return;
+  if (!TOSS.marks.size || !LAND) return;
   const now = Date.now();
+  const quiet = reduceMotion();
   TOSS.marks.forEach((list, pid) => {
     const a = tossAnchor(pid);
     if (!a?.mark) return;
+    const k = scaleOf(a.el);
     list.forEach((m) => {
-      if (m.until <= now) return;
-      const s = document.createElement('span');
-      s.className = `tossmark ${m.item}${picOf(m.item) ? ' pic' : ''}`;
-      if (m.until - now <= FADE_MS) s.classList.add('out');
+      const body = m.until > now ? LAND!.bodyOf(m.item, k, quiet) : null;
+      if (!body) return;
+      const s = document.createElement('img');
+      s.className = `tossmark ${m.item}${body.blob ? ' blob' : ''}`;
+      s.src = body.src;
+      s.alt = '';
+      s.draggable = false;
       // „Tomate von dir“, nie „von Du“
       s.title = `${TOSS_TEXT[m.item].title} ${m.by === App.me ? 'dir' : nameOf(m.by)}`;
-      s.style.animationDelay = `-${now - m.at}ms`;
-      if (BLOB.includes(m.item)) s.innerHTML = '<i></i><i></i><i></i>';
-      else s.innerHTML = tossFace(m.item);
+      s.style.width = `${body.w}px`;
+      s.style.marginTop = `${body.dy}px`;
       a.el.appendChild(s);
-      // Kurz vor Schluss ausblenden
-      const fadeIn = m.until - now - FADE_MS;
-      if (fadeIn > 0) setTimeout(() => s.classList.add('out'), fadeIn);
+      s.animate(body.frames, { duration: body.dur, easing: body.easing, fill: 'forwards' }).currentTime = now - m.at;
     });
   });
 }

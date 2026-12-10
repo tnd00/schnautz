@@ -676,15 +676,6 @@ body.ingame .toast {
     width: 40px;
     height: 40px;
   }
-  /* Größere Wurfzeichen am Tisch, die Krone deutlich größer als die Siegerkrone */
-  body.ingame .table .opp > .tossmark.crown {
-    font-size: max(22px, calc(var(--u) * 7));
-  }
-  body.ingame .table .opp > .tossmark.poo,
-  body.ingame .table .opp > .tossmark.heart,
-  body.ingame .table .opp > .tossmark.bunny {
-    font-size: max(28px, calc(var(--u) * 9));
-  }
   /* Kein Platz für den Code: Am Handy zeigt der Knopf nur den Punkt, Code und Link stehen in seinem Fenster */
   body.ingame #netcode {
     display: none;
