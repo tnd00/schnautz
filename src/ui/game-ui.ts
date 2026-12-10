@@ -19,8 +19,13 @@ export interface GameUI {
   effect(c: LevelCtx, e: LogEntry): void;
   /** Drehbuch der Zeremonie am Partieende (src/ui/ceremony-plan.ts) */
   plan: CeremonyPlan;
-  /** Tipp auf ein `[data-act]` am Tisch (src/ui/events.ts onAction fragt das Spiel zuerst). true: erledigt. */
-  tap?(a: string, t: HTMLElement): boolean;
+  /**
+   * Tipp auf ein `[data-act]` am Tisch (src/ui/events.ts onAction fragt das Spiel zuerst). true: erledigt.
+   * `viaCar`: Der Tipp kam schon aufgelöst aus dem Karussell (initCarousel).
+   */
+  tap?(a: string, t: HTMLElement, viaCar: boolean): boolean;
+  /** Tipp am Tisch neben jedes `[data-act]` (wie cbTapAway: gewählte Karte loslassen) */
+  away?(): void;
   /** Vor dem Zeichnen einer neuen Ansicht (src/ui/apply.ts, wie cbSyncSelection): Auswahl und Einblendungen abgleichen */
   sync?(prev: View | null, v: View, fresh: LogEntry[]): void;
   /** Vor dem Zeichnen: Lage merken, aus der danach `flights` fliegt (wie cbSnap) */
@@ -33,13 +38,20 @@ export interface GameUI {
   shake?(phase: 'start' | 'end'): boolean;
 }
 
-const UI: Partial<Record<LazyKind, GameUI>> = {};
+/**
+ * Spiele mit nachgeladener Oberfläche: die nachgeladenen Spiele und Spicker. Bei Spicker bleiben Spiellogik, KI und
+ * Ansicht im Einstieg, nur der Tisch (src/ui/cabo/index.ts) lädt nach, damit im Einstiegsstück Platz bleibt.
+ */
+export type UIKind = LazyKind | 'cabo';
+export const hasLazyUI = (g: GameKind): g is UIKind => isLazy(g) || g === 'cabo';
 
-export function registerUI(g: LazyKind, m: GameUI): void {
+const UI: Partial<Record<UIKind, GameUI>> = {};
+
+export function registerUI(g: UIKind, m: GameUI): void {
   UI[g] = m;
 }
 
-export const uiOf = (g: LazyKind): GameUI | null => UI[g] ?? null;
+export const uiOf = (g: GameKind): GameUI | null => (hasLazyUI(g) ? (UI[g] ?? null) : null);
 
 /** Oberfläche des Spiels dieser Ansicht, nur bei nachgeladenen Spielen */
 export const lazyUI = (g: GameKind): GameUI | null => (isLazy(g) ? (UI[g] ?? null) : null);
@@ -50,20 +62,21 @@ export function resetGameUIs(): void {
 }
 
 /** Für Weichen der Oberfläche: Das Stück ist da, sonst hätte applyView die Ansicht nicht durchgelassen. */
-export function needUI(g: LazyKind): GameUI {
+export function needUI(g: UIKind): GameUI {
   const m = UI[g];
   if (!m) throw new Error(`Stück für ${g} fehlt`);
   return m;
 }
 
-/** Fehlt für dieses Spiel noch das Stück? Kartenspiele sind immer da. */
-export const gameMissing = (g: GameKind): boolean => isLazy(g) && !UI[g];
+/** Fehlt für dieses Spiel noch das Stück? Die Kartenspiele außer Spicker sind immer da. */
+export const gameMissing = (g: GameKind): boolean => hasLazyUI(g) && !UI[g];
 
-const LOADERS: Record<LazyKind, () => Promise<unknown>> = {
+const LOADERS: Record<UIKind, () => Promise<unknown>> = {
   pasch: () => import('./pasch/index'),
+  cabo: () => import('./cabo/index'),
 };
 
-const waits: Partial<Record<LazyKind, Promise<void>>> = {};
+const waits: Partial<Record<UIKind, Promise<void>>> = {};
 let quiet = false;
 
 /** Läuft gerade nur stilles Vorladen eines Spiels? Dann lädt main.ts bei einem Ladefehler nicht neu. */
@@ -71,7 +84,7 @@ export const gameLoading = (): boolean => quiet;
 
 /** Lädt das Stück eines Spiels (einmal). Kartenspiele sind sofort fertig. */
 export function loadGame(g: GameKind, silent = false): Promise<void> {
-  if (!isLazy(g) || UI[g]) return Promise.resolve();
+  if (!hasLazyUI(g) || UI[g]) return Promise.resolve();
   quiet = silent && (quiet || !waits[g]);
   waits[g] ??= LOADERS[g]()
     .then((m) => {

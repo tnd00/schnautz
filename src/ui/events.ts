@@ -70,7 +70,6 @@ import {
 import { LS, SS } from './storage';
 import { closePick, openPick, placePick, sendToss, TOSS } from './toss';
 import { dkButton, dkTapHand, dkTapTable } from './durak/input';
-import { cbButton, cbTapAway, cbTapMine, cbTapOpp } from './cabo/input';
 import { openDesign } from './look';
 import { openPrefs, openSound, prefs, setPref } from './prefs';
 import { openCmd } from './open';
@@ -78,7 +77,6 @@ import type { OpenCmd } from '../open';
 import { dragCancel } from './table/drag';
 import { dragOn } from './table/index';
 import { gameMissing, loadGame, uiOf } from './game-ui';
-import { isLazy } from '../game/lazy-games';
 
 /** Shithead: Karte antippen (Tauschrunde oder Auswahl zum Ausspielen). */
 function shTap(kind: 'h' | 'u', i: number): void {
@@ -313,7 +311,7 @@ function quickLock(): boolean {
 /** `viaCar`: Der Tipp kam schon aufgelöst aus dem Karussell (initCarousel), dann gilt keine Doppelklick-Sperre. */
 function onAction(a: string, t: HTMLElement, viaCar = false): void {
   const v = App.view;
-  if (v && isLazy(v.game) && uiOf(v.game)?.tap?.(a, t)) return;
+  if (v && uiOf(v.game)?.tap?.(a, t, viaCar)) return;
   const i = Number(t.dataset.i);
   switch (a) {
     case 'hand':
@@ -337,29 +335,6 @@ function onAction(a: string, t: HTMLElement, viaCar = false): void {
     case 'dktake':
     case 'dkpass':
       dkButton(a);
-      break;
-    case 'cbm':
-      cbTapMine(Number(t.dataset.sid));
-      break;
-    case 'cbo':
-      // Im Karussell kam der Tipp schon über initCarousel, der Klick danach zählt nicht doppelt
-      if (!viaCar && Date.now() - CAR.tapAt < 400 && t.closest('.opps.car')) break;
-      cbTapOpp(t.dataset.o ?? '', Number(t.dataset.sid));
-      break;
-    case 'cbdeck':
-    case 'cbpile':
-    case 'cbdiscard':
-      // In der Tischmitte gibt es keinen Knopf, der wechseln könnte, deshalb ohne Sperre
-      cbButton(a, t.tagName === 'BUTTON');
-      break;
-    case 'cbcabo':
-    case 'cbswap':
-    case 'cbskip':
-    case 'cbblind':
-    case 'cbking':
-    case 'cbtrade':
-    case 'cbsnapmode':
-      cbButton(a);
       break;
     case 'cbtarget':
       doAct({ type: 'rules', rules: { cb: { target: Number(t.dataset.v) } } });
@@ -1154,8 +1129,8 @@ export function initEvents(): void {
     const t = target.closest<HTMLElement>('[data-act]');
     // Während der Zeremonie überspringt ein Tipp auf die Tischmitte sie
     if (!t && ceremonyOn() && target.closest('#center')) skipAnnouncement();
-    // Cabo: Tipp daneben lässt eine zum Schnappen gewählte fremde Karte wieder los
-    if (!t && target.closest('#table')) cbTapAway();
+    // Spicker: Tipp daneben lässt eine zum Schnappen gewählte fremde Karte wieder los
+    if (!t && target.closest('#table') && App.view) uiOf(App.view.game)?.away?.();
     if (t?.dataset.act) onAction(t.dataset.act, t);
   });
   document.addEventListener('keydown', (e) => {

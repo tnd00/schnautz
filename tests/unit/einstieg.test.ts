@@ -34,6 +34,13 @@ describe('Einstiegsstück', () => {
     expect(hits).toEqual([]);
   });
 
+  it('lädt den Spicker-Tisch nur über src/ui/game-ui.ts, Spiellogik und KI bleiben im Einstieg', () => {
+    // render/cabo.ts und ui/cabo/* dürfen sich gegenseitig importieren (und ceremony-kino.ts, das selbst nachlädt)
+    const own = (f: string) => /^ui\/(cabo\/|render\/cabo\.ts|ceremony-kino\.ts)/.test(f);
+    const hits = staticImports(/(?:^|\/)(?:render\/cabo|cabo\/[a-z-]+)$/).filter((h) => !own(h.split(':')[0]!));
+    expect(hits).toEqual([]);
+  });
+
   it('lädt den Gastgeber-Wechsel (W27, src/net/handover.ts) nur nach', () => {
     expect(staticImports(/(?:^|\/)handover$/)).toEqual([]);
   });

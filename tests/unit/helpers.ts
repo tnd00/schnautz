@@ -18,6 +18,8 @@ import { viewFor } from '../../src/game/view';
 import { GAMES, szResult } from '../../src/game/games';
 // Das Stück Pasch trägt Logik, KI und Oberfläche ein wie am Tisch, damit alle Unit-Tests Pasch durchspielen können
 import '../../src/ui/pasch/index';
+// Spicker-Tisch lädt nach wie Pasch (src/ui/cabo/index.ts), die Spiellogik steht im Einstieg
+import '../../src/ui/cabo/index';
 import type { RejectArgs, RejectCode } from '../../src/game/reject';
 import { addPlayer, newState } from '../../src/game/state';
 import type { SeatResult } from '../../src/game/seats';
@@ -515,13 +517,12 @@ export function dropSecretProblems(cases: readonly DropCase[]): string[] {
 
 let tapNames: Set<string> | null = null;
 
-/** Alle `data-act`-Namen, die onAction in src/ui/events.ts kennt */
+/** Alle `data-act`-Namen, die onAction in src/ui/events.ts kennt, dazu die Tipps des Spicker-Stücks (GameUI.tap) */
 export function tapActs(): Set<string> {
-  tapNames ??= new Set(
-    [...readFileSync(new URL('../../src/ui/events.ts', import.meta.url), 'utf8').matchAll(/case '([\w-]+)':/g)].map(
-      (m) => m[1],
-    ),
-  );
+  const src = ['../../src/ui/events.ts', '../../src/ui/cabo/index.ts']
+    .map((f) => readFileSync(new URL(f, import.meta.url), 'utf8'))
+    .join('\n');
+  tapNames ??= new Set([...src.matchAll(/case '([\w-]+)':/g)].map((m) => m[1]));
   return tapNames;
 }
 

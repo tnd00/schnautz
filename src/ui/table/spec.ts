@@ -4,7 +4,6 @@
  */
 import { unreachable } from '../../game/games';
 import type { GameKind, Player, View } from '../../game/types';
-import { cbSpec } from '../render/cabo';
 import { dkSpec } from '../render/durak';
 import type { Sheet } from '../render/result';
 import { szSpec } from '../render/schnautz';
@@ -46,7 +45,7 @@ export function specOf(game: GameKind): TableSpec {
     case 'durak':
       return dkSpec;
     case 'cabo':
-      return cbSpec;
+      return needUI('cabo').spec;
     case 'schnautz':
       return szSpec;
     case 'pasch':

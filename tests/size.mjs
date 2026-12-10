@@ -29,7 +29,9 @@ import { gzipSync } from 'node:zlib';
 // 2.15 (07.12.2026): App-Anbindung (App erkennen, Vibration, Nachladen), vom User freigegeben, 191 kB
 // Hub Stufe 0 (08.12.2026): PeerJS lädt nach (169 kB belegt), CSS von Regeln, Bestenliste und Updates lädt mit ihrem
 // Fenster (42,4 kB belegt). Die Grenzen bleiben, der Platz ist für Hub und neue Spiele
-const LIMITS = { js: 191, css: 44, legacy: 4 };
+// 2.21 (10.12.2026): Spicker-Tisch lädt nach wie Pasch (182,0 kB), Grenze gesenkt auf den Stand plus 1 kB, damit der
+// Platz für Kosmetik Stufe 3 nicht unbemerkt wieder verbraucht wird (Absprache mit schnautz-a7), 183 kB
+const LIMITS = { js: 183, css: 44, legacy: 4 };
 
 const args = process.argv.slice(2);
 const clean = args.includes('--clean');

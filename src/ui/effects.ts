@@ -19,7 +19,6 @@ import { sfx, sfxCalm } from './sound';
 import { shitheadEffect } from './shithead/effects';
 import { shKino } from './table/hand';
 import { durakEffect } from './durak/effects';
-import { caboEffect } from './cabo/effects';
 import { schnautzEffect } from './schnautz/effects';
 import { needUI } from './game-ui';
 import { fireworks } from './toss';
@@ -126,7 +125,7 @@ function gameEffect(c: LevelCtx, e: LogEntry): void {
       durakEffect(c, e);
       return;
     case 'cabo':
-      caboEffect(c, e);
+      needUI('cabo').effect(c, e);
       return;
     case 'schnautz':
       schnautzEffect(c, e);
