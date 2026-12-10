@@ -10,6 +10,27 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    v: '2.21.1',
+    date: '2026-12-10',
+    title: 'Kein Hinschmeißen',
+    groups: [
+      {
+        h: 'Einsatz',
+        items: [
+          'Bricht der Gastgeber eine Partie mit Einsatz ab, kostet ihn das seinen Einsatz. Er landet ganz hinten, alle anderen werden nach dem Stand der Partie gewertet. Vorher fragt der Tisch noch einmal nach.',
+          'Verschwindet der Gastgeber mitten in so einer Partie, gilt das genauso.',
+        ],
+      },
+      {
+        h: 'Schneller',
+        items: [
+          'Die Seite startet etwas schneller, der Spicker-Tisch lädt erst, wenn ihr ihn braucht.',
+          'Beim Neuladen mitten in der Partie steht kurz „Dein Tisch wird wieder aufgebaut…“ statt der Startseite.',
+        ],
+      },
+    ],
+  },
+  {
     v: '2.21.0',
     date: '2026-12-10',
     title: 'Erst anklopfen',
