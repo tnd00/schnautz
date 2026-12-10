@@ -218,6 +218,8 @@ export function burst(
   k: number,
   quiet: boolean,
   tile: Element | null,
+  /** Lage der aufgesetzten Krone über der Mitte, wenn sie wegen des Rands tiefer sitzt (sitIn in toss.ts) */
+  sit?: number,
 ): void {
   const art = ART[item];
   if (!quiet) wobble(tile);
@@ -229,7 +231,7 @@ export function burst(
   if (art === 'aufsetzen') {
     if (quiet) return;
     const c = TEILCHEN[item]!;
-    const sy = y - SITZ * k - 6 * k;
+    const sy = y + (sit ?? -SITZ * k) - 6 * k;
     // Funken 220 ms nach dem Aufsetzen, das Ziel wackelt dann noch einmal
     setTimeout(() => wobble(tile), 220);
     for (let i = 0; i < 8; i++) {

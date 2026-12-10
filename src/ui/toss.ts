@@ -356,7 +356,18 @@ function land(e: TossEntry): void {
       if (a) {
         const b = centerOf(a);
         const modal = !!$opt('#overlay .modal');
-        L.burst($('#fly'), e.item, b.x, b.y, scaleOf(a.el), reduceMotion(), modal ? null : a.el);
+        const k = scaleOf(a.el);
+        const sit = L.bodyOf(e.item, k, true)?.dy ?? 0;
+        L.burst(
+          $('#fly'),
+          e.item,
+          b.x,
+          b.y,
+          k,
+          reduceMotion(),
+          modal ? null : a.el,
+          sit < 0 ? sitIn(a.el, sit, 56 * k) : undefined,
+        );
       }
       // Der Körper (Klecks, Krone) bleibt als Markierung, so lange wie seine Landung
       const life = L.LAND_MS[e.item];
@@ -498,6 +509,23 @@ function expire(pid: string, mark: TossMark): void {
  */
 const scaleOf = (el: Element): number => Math.min(1, Math.max(0.4, el.getBoundingClientRect().height / 96));
 
+/**
+ * Krone und Pokal sitzen über dem Ziel (dy < 0). Fehlt oben der Platz, rücken sie nach unten, bis die Oberkante im
+ * nächsten Vorfahren steht, der abschneidet (Abweichung von wahl-5.html, Absprache mit a0). Sonst gilt die Vorlage.
+ */
+function sitIn(el: HTMLElement, dy: number, h: number): number {
+  const r = el.getBoundingClientRect();
+  let clip = 0;
+  for (let p: HTMLElement | null = el; p; p = p.parentElement)
+    if (getComputedStyle(p).overflowY !== 'visible') {
+      clip = Math.max(0, p.getBoundingClientRect().top);
+      break;
+    }
+  // Die Krone liegt um 8 Grad schräg (wahl-5.html), gedreht ist das Quadrat etwa 13 % höher
+  const top = r.top + Math.min(r.height / 2, 60) + dy - (h * 1.14) / 2;
+  return top < clip ? dy + (clip - top) : dy;
+}
+
 /** Hängt alle lebenden Körper an ihre Ziele. Läuft nach jedem Zeichnen, die Landung läuft an ihrer Stelle weiter. */
 export function markTosses(): void {
   document.querySelectorAll('.tossmark').forEach((x) => x.remove());
@@ -519,7 +547,7 @@ export function markTosses(): void {
       // „Tomate von dir“, nie „von Du“
       s.title = `${TOSS_TEXT[m.item].title} ${m.by === App.me ? 'dir' : nameOf(m.by)}`;
       s.style.width = `${body.w}px`;
-      s.style.marginTop = `${body.dy}px`;
+      s.style.marginTop = `${body.dy < 0 ? sitIn(a.el, body.dy, body.w) : body.dy}px`;
       a.el.appendChild(s);
       s.animate(body.frames, { duration: body.dur, easing: body.easing, fill: 'forwards' }).currentTime = now - m.at;
     });
