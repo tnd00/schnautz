@@ -111,7 +111,7 @@ const KIND: Record<DevLogKind, string> = {
 /** So lange steht der vorgespulte Tisch, bevor der letzte Zug kommt */
 const LAST_MOVE_MS = 1300;
 /** So lange sucht der Zeitraffer höchstens, in Häppchen, damit die Seite nicht hängt */
-const SEARCH_MS = 9000;
+const SEARCH_MS = 20_000;
 const TICK_MS = 700;
 const RAW_ENTRIES = 60;
 
