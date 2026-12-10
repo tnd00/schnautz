@@ -460,7 +460,8 @@ export function botTick(): void {
       BOTS.timer = null;
       BOTS.key = null;
       const s = H.st;
-      if (App.role !== 'host' || !s) return;
+      // Angehalten (Dev-Menü, Messungen) zieht auch ein schon geplanter Zug nicht, wer hold löst, ruft botTick
+      if (App.role !== 'host' || !s || BOTS.hold) return;
       // Inzwischen von einem Menschen übernommen (oder wieder da): nichts tun, der nächste Tick plant neu
       const pl = s.players[pIdx(s, botId)];
       const afk = !!pl && !pl.bot && !!pl.away;
@@ -482,6 +483,7 @@ export function botTick(): void {
             BOTS.timer = null;
             BOTS.key = null;
             const s2 = H.st;
+            if (BOTS.hold) return;
             if (App.role !== 'host' || !s2 || s2 !== s || !s2.players[pIdx(s2, botId)]?.bot) return botTick();
             const a2 = botDecide(viewFor(s2, botId), undefined, 'normal');
             if (a2?.type !== 'paroll') return botTick();

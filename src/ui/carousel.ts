@@ -94,6 +94,20 @@ function circ(d: number, n: number): number {
   return w >= n / 2 ? w - n : w;
 }
 
+/**
+ * Wer auf die andere Seite springt, soll nicht quer über den Tisch gleiten: Er startet um den Kreis versetzt von außen
+ * (Rückgabe), sonst gleitet er von `from` (null). `from` ist die Lage gerade eben, mitten im Gleiten auch gebrochen.
+ */
+export function glideStart(s: number, from: number, n: number): number | null {
+  return Number.isFinite(from) && Math.abs(s - from) >= n / 2 ? s - circ(s - from, n) : null;
+}
+
+/** Lage einer Kachel in Schritten, solange sie noch gleitet (ihr Ziel steht schon in data-slot), sonst null */
+function slotNow(b: HTMLElement, x0: number): number | null {
+  if (!b.getAnimations?.().length) return null;
+  return (new DOMMatrixReadOnly(getComputedStyle(b).transform).m41 - x0) / CAR.step;
+}
+
 const boxesOf = (el: HTMLElement): HTMLElement[] =>
   [...el.children].filter((x) => x.matches('.opp, .oppme')) as HTMLElement[];
 
@@ -126,14 +140,15 @@ function place(el: HTMLElement, off: number, animate: boolean): void {
   boxes.forEach((b, i) => {
     const s = circ(i - off, n);
     const prev = Number(b.dataset.slot);
-    // Wer auf die andere Seite springt, soll nicht quer über den Tisch gleiten. Er kommt von außen herein wie die
-    // anderen, sonst stünde er beim Drehen um zwei oder mehr sofort auf einem Platz, über den ein Nachbar noch gleitet
-    const jump = Number.isFinite(prev) && Math.abs(s - prev) >= n / 2;
-    b.style.transition = animate && !jump ? '' : 'none';
+    // Er kommt von außen herein wie die anderen, sonst stünde er beim Drehen um zwei oder mehr sofort auf einem Platz,
+    // über den ein Nachbar noch gleitet. Dreht es mitten im Gleiten neu, zählt die Lage gerade eben, nicht das alte Ziel
+    const from = animate ? (slotNow(b, x0) ?? prev) : prev;
+    const start = animate ? glideStart(s, from, n) : null;
+    b.style.transition = animate && start === null ? '' : 'none';
     b.style.width = `${w}px`;
     b.style.top = `${pt}px`;
-    b.style.transform = at(animate && jump ? s - circ(s - prev, n) : s);
-    if (animate && jump) jumped.push([b, s]);
+    b.style.transform = at(start ?? s);
+    if (start !== null) jumped.push([b, s]);
     b.style.visibility = Math.abs(s) < reach + 0.5 ? '' : 'hidden';
     b.dataset.slot = String(s);
     if (b.matches('.opp')) h = Math.max(h, b.offsetHeight);
