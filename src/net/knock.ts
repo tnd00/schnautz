@@ -30,11 +30,13 @@ let cur: {
   until: number;
   timer: ReturnType<typeof setTimeout>;
 } | null = null;
-/** Zeitpunkte der letzten Nein und Verfallen */
+/** Zeitpunkte der letzten Nein und Verfallen, nur für den Tisch `strikeCode` */
 let strikes: number[] = [];
+let strikeCode = '';
 
 /** Tisch macht gerade selbst zu? Nach STRIKES Nein oder Verfallen in STRIKE_MS für PAUSE_MS */
 export function knockPaused(now = Date.now()): boolean {
+  if (strikeCode !== App.code) [strikes, strikeCode] = [[], App.code];
   strikes = strikes.filter((t) => now - t < STRIKE_MS);
   return strikes.length >= STRIKES && now - strikes[strikes.length - 1] < PAUSE_MS;
 }

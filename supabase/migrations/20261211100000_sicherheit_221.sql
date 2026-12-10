@@ -10,7 +10,8 @@
 --    eine Meldung nicht nur an der Kennung hängt, die der Melder nennt. Rumpf von meldung sonst wie in
 --    20261210140000_meldung_chat.sql, gleiche Signatur.
 -- 3. W46 spiellog bekommt eine Mengengrenze: höchstens 60 Zeilen je Minute und 3000 je Tag für alle zusammen (heute
---    rund zehn am Tag). Ein Angreifer kann damit höchstens das Log einer Minute füllen, nicht die Datenbank.
+--    rund zehn am Tag). Die Grenze gilt für alle zusammen: Ein Skript kann damit das Spiel-Log bis zum nächsten Tag
+--    lahmlegen (3000 Zeilen in 50 Minuten), aber die Datenbank nicht füllen. Das Log ist nur Statistik.
 -- Alles in einer Transaktion (wie apply_migration sie öffnet), die Funktionen fehlen also nie.
 
 alter table public.meldungen add column if not exists tisch_kennung text;
@@ -208,7 +209,9 @@ begin
 
   insert into public.meldungen (code, name, grund, melder, gemeldet, ip_hash, kind, text, geprueft, tisch_kennung, tisch_ip)
   values (p_code, p_name, p_grund, coalesce(p_melder, ''), coalesce(p_gemeldet, ''), ip, coalesce(p_kind, ''),
-    case when chat then p_text end, bekannt, case when bekannt then tisch.kennung end,
+    case when chat then p_text end, bekannt,
+    -- Nur nachgerechnete Kennungen (ab 2.21.0 Pflicht), ältere Fassungen können eine fremde eintragen
+    case when bekannt and string_to_array(tisch.version, '.')::int[] >= array[2, 21, 0] then tisch.kennung end,
     case when bekannt then tisch.ip_hash end);
 end
 $$;

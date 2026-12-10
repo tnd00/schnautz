@@ -8,9 +8,9 @@ describe('W47: Namen mit ähnlichen Zeichen', () => {
     expect(nameKey('Аnna')).toBe(nameKey('Anna')); // kyrillisches А
     expect(nameKey('An​na')).toBe(nameKey('Anna'));
     expect(nameKey('Ａｎｎａ')).toBe(nameKey('Anna')); // Vollbreite über NFKC
-    expect(nameKey('Ida')).toBe(nameKey('lda'));
     expect(nameKey('TIM')).toBe(nameKey('Tim'));
-    expect(nameKey('Ida')).toBe(nameKey('ida'));
+    expect(nameKey('Elia')).not.toBe(nameKey('Ella'));
+    expect(nameKey('Kai')).not.toBe(nameKey('Kal'));
     expect(nameKey('Anna 2')).not.toBe(nameKey('Anna'));
     expect(nameKey('李')).not.toBe(nameKey('王'));
     expect(nameKey('👨‍👩‍👧')).toBe(nameKey('👨👩👧'));

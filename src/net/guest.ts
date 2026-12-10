@@ -640,7 +640,8 @@ export function guestMsg(raw: unknown): void {
       return;
     case 'knock':
       // W51: Die Partie läuft, der Gastgeber entscheidet. Eigener Text, nie einer vom Gastgeber (W44)
-      if (G.knockTo) return;
+      // Nach einem Abriss (etwa Gastgeberwechsel) klopft der Gast neu an, die Frist beginnt dann von vorn
+      knockDone();
       dlog('net', 'Klopfe an, der Gastgeber entscheidet');
       setWait('Du klopfst an…', 'Die Partie läuft schon. Der Gastgeber entscheidet gleich, ob du reinkommst.');
       G.knockTo = setTimeout(

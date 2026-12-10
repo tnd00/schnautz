@@ -185,9 +185,8 @@ export const nameKey = (s: string): string =>
     .normalize('NFKC')
     .replace(/\p{Cf}/gu, '')
     .toLowerCase()
+    // I und l bleiben getrennt: sonst fielen echte Namen wie Elia und Ella zusammen
     .replace(/[^ -~]/g, (c) => LOOK[c] ?? c)
-    // Großes I und kleines l sehen gleich aus, nach dem Kleinschreiben also i und l zusammen
-    .replace(/i/g, 'l')
     .replace(/\s+/g, ' ')
     .trim();
 
