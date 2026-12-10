@@ -187,6 +187,16 @@ describe('cosmetics (W38)', () => {
     expect(st.players[0].cosm).toMatchObject({ design: 'legacy', karten: 'classic', vis: true });
   });
 
+  it('nimmt Designs und Rücken aus Stufe 3 an (2.22)', async () => {
+    const st = await lobby();
+    br.initBridge();
+    br.frame.send({ t: 'cosmetics', equip: { design: 'design.gold', karten: 'karten.holo' }, visible: true });
+    await flush();
+    expect(posted.filter((m) => m.e === 'error')).toEqual([]);
+    expect(setCosmLook).toHaveBeenCalledWith('design.gold', 'karten.holo');
+    expect(st.players[0].cosm).toMatchObject({ design: 'gold', karten: 'holo', vis: true });
+  });
+
   it('ganz Unbekanntes kommt als error wie im Beispiel und lässt Platz und Look, wie sie sind', async () => {
     const st = await lobby();
     st.players[0].cosm = { design: 'legacy' };

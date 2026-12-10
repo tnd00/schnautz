@@ -12,7 +12,7 @@ export const CHANGELOG: readonly Release[] = [
   {
     v: '2.22.0',
     date: '2026-12-10',
-    title: 'Neue Tische',
+    title: 'Neuer Anstrich',
     groups: [
       {
         h: 'Kosmetik',
