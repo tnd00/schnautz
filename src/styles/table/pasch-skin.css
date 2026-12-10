@@ -1,0 +1,147 @@
+/*
+ * Würfel-Kosmetik (src/ui/pasch/skin.ts): Fläche und Augen als Seite aus einem Streifen (1536x256, Seiten 1 bis 6 von
+ * links), Rand und Schatten bleiben die von .pdie im jeweiligen Design. Ohne Augen (noch nicht geworfen) gilt der
+ * Standard. Das Bild gilt erst, wenn skin.ts den Streifen geladen hat (`data-paw` an html), bis dahin und ohne
+ * Streifen bleiben die Augen aus CSS. Effekte nach Seltenheit: Lichtstreif (selten), Nachglühen (Leucht), Reif und
+ * Funken (Eis). Bei Ruhe setzt skin.ts weder Streif noch Funken, deshalb braucht es hier keine Ruhe-Regeln.
+ */
+:root[data-paw~='holz'] :is(#table[data-game='pasch'], #pafly, #fly .tb-ghost) .pdie[data-w='holz'][data-f],
+:root[data-paw~='glas'] :is(#table[data-game='pasch'], #pafly, #fly .tb-ghost) .pdie[data-w='glas'][data-f],
+:root[data-paw~='pastell'] :is(#table[data-game='pasch'], #pafly, #fly .tb-ghost) .pdie[data-w='pastell'][data-f],
+:root[data-paw~='leucht'] :is(#table[data-game='pasch'], #pafly, #fly .tb-ghost) .pdie[data-w='leucht'][data-f],
+:root[data-paw~='marmor'] :is(#table[data-game='pasch'], #pafly, #fly .tb-ghost) .pdie[data-w='marmor'][data-f],
+:root[data-paw~='eis'] :is(#table[data-game='pasch'], #pafly, #fly .tb-ghost) .pdie[data-w='eis'][data-f] {
+  overflow: hidden;
+  background-image: var(--pa-skin);
+  background-size: 600% 100%;
+  background-position: calc(var(--pa-f, 0) * 20%) 0;
+  & i {
+    visibility: hidden;
+  }
+}
+.pdie[data-w='holz'] {
+  --pa-skin: url('../../assets/cosmetics/wuerfel/holz.webp');
+}
+.pdie[data-w='glas'] {
+  --pa-skin: url('../../assets/cosmetics/wuerfel/glas.webp');
+}
+.pdie[data-w='pastell'] {
+  --pa-skin: url('../../assets/cosmetics/wuerfel/pastell.webp');
+}
+.pdie[data-w='leucht'] {
+  --pa-skin: url('../../assets/cosmetics/wuerfel/leucht.webp');
+}
+.pdie[data-w='marmor'] {
+  --pa-skin: url('../../assets/cosmetics/wuerfel/marmor.webp');
+}
+.pdie[data-w='eis'] {
+  --pa-skin: url('../../assets/cosmetics/wuerfel/eis.webp');
+}
+.pdie[data-w][data-f='2'] {
+  --pa-f: 1;
+}
+.pdie[data-w][data-f='3'] {
+  --pa-f: 2;
+}
+.pdie[data-w][data-f='4'] {
+  --pa-f: 3;
+}
+.pdie[data-w][data-f='5'] {
+  --pa-f: 4;
+}
+.pdie[data-w][data-f='6'] {
+  --pa-f: 5;
+}
+
+/* Selten: ein Lichtstreif läuft nach dem Landen einmal schräg über die Fläche (nur in der Wurfzone, dort liegen
+   die Würfel absolut, also auch der Streif). --gd setzt skin.ts je Würfel, nach neuem Zeichnen negativ */
+#table[data-game='pasch'] .ptray .pdie.glanz {
+  overflow: hidden;
+}
+#table[data-game='pasch'] .ptray .pdie.glanz::after {
+  content: '';
+  position: absolute;
+  inset: -20%;
+  background: linear-gradient(
+    115deg,
+    transparent 38%,
+    color-mix(in srgb, var(--tb-die-shine) 60%, transparent) 48%,
+    var(--tb-die-shine) 50%,
+    color-mix(in srgb, var(--tb-die-shine) 60%, transparent) 52%,
+    transparent 62%
+  );
+  transform: translateX(-120%);
+  mix-blend-mode: soft-light;
+  pointer-events: none;
+  animation: pa-glanz 0.9s ease-out var(--gd, 0ms) both;
+}
+@keyframes pa-glanz {
+  from {
+    transform: translateX(-120%);
+  }
+  to {
+    transform: translateX(120%);
+  }
+}
+/* Leucht: weiches pinkes Nachglühen */
+#table[data-game='pasch'] .pdie[data-w='leucht'].glanz {
+  animation: pa-gluehen 1.4s ease-out var(--gd, 0ms) backwards;
+}
+@keyframes pa-gluehen {
+  0% {
+    box-shadow:
+      inset 0 0 0 calc(var(--tb-cut) * 0.5) var(--tb-die-edge),
+      0 0 0 0 transparent;
+  }
+  30% {
+    box-shadow:
+      inset 0 0 0 calc(var(--tb-cut) * 0.5) var(--tb-die-edge),
+      0 0 22px 6px color-mix(in srgb, var(--tb-die-glow) 80%, transparent);
+  }
+}
+/* Eis: Reif am Würfel, solange das Feld gefroren ist */
+#table[data-game='pasch'] .pdie.reif {
+  box-shadow:
+    inset 0 0 0 calc(var(--tb-cut) * 0.5) var(--tb-die-edge),
+    inset 0 0 14px 4px color-mix(in srgb, var(--tb-die-frost) 80%, transparent),
+    0 0 18px 4px color-mix(in srgb, var(--tb-die-frost) 60%, transparent);
+}
+/* Eis liegt in der Spielfläche (#center), über den Würfeln, mit ihrer Rundung */
+#table[data-game='pasch'] #center:has(> .pafrost) {
+  position: relative;
+}
+.pafrost {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  pointer-events: none;
+  overflow: hidden;
+  & canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+}
+.pafunke {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  background:
+    radial-gradient(circle, var(--tb-die-shine) 0 18%, transparent 20%),
+    linear-gradient(transparent 45%, var(--tb-die-shine) 50%, transparent 55%),
+    linear-gradient(90deg, transparent 45%, var(--tb-die-shine) 50%, transparent 55%);
+  filter: drop-shadow(0 0 3px var(--tb-die-frost));
+  animation: pa-funkeln 1s ease-in-out forwards;
+}
+@keyframes pa-funkeln {
+  0% {
+    transform: scale(0) rotate(0);
+  }
+  40% {
+    transform: scale(1.4) rotate(45deg);
+  }
+  100% {
+    transform: scale(0) rotate(90deg);
+  }
+}

@@ -8,7 +8,7 @@
  * (num, esc, CSS.escape).
  */
 import { LOG } from '../content/texts/log';
-import { PA_FIELDS, TOSS_ITEMS } from '../game/constants';
+import { PA_FIELDS, TOSS_ALL } from '../game/constants';
 import { isGame } from '../game/games';
 import { sanitizeRules } from '../game/state';
 import type { State, View } from '../game/types';
@@ -159,7 +159,7 @@ function logEntry(x: unknown): void {
   oneOfIn(e, 'res', RES);
   oneOfIn(e, 'f', PA_FIELDS);
   oneOfIn(e, 'power', POWERS);
-  oneOfIn(e, 'item', TOSS_ITEMS);
+  oneOfIn(e, 'item', TOSS_ALL);
   if (e.text != null) e.text = String(e.text);
   switch (k) {
     case 'takeover':

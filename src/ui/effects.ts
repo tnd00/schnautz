@@ -22,6 +22,7 @@ import { durakEffect } from './durak/effects';
 import { caboEffect } from './cabo/effects';
 import { schnautzEffect } from './schnautz/effects';
 import { needUI } from './game-ui';
+import { fireworks } from './toss';
 
 /**
  * Reagiert auf neue Log-Einträge: Töne, große Meldungen, Sprechblasen, Emojis.
@@ -41,7 +42,10 @@ export function effects(prev: View, v: View, seqd = false): void {
   const fromTable = lobby && prev.phase !== 'lobby';
   fresh.forEach((e) => {
     if (muted(v, e)) return;
-    if (e.k === 'emote' && !fromTable) emojiFly(e.p, e.e);
+    if (e.k === 'emote' && !fromTable) {
+      if (e.e === 'feuerwerk') fireworks(e.p);
+      else emojiFly(e.p, e.e);
+    }
     if (e.k === 'timeout') timeoutEffect(c, e);
     seatEffect(c, e);
     // In der Lobby (W28) gibt es keinen Verlauf, dort bekommt auch die eigene Nachricht ihre Blase

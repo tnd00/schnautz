@@ -76,7 +76,31 @@ export type SampleName =
   | 'transfer'
   | 'trump'
   | 'turn'
-  | 'turnsoft';
+  | 'turnsoft'
+  // Kosmetik (W38): Klänge fürs Soundboard, Dateien klang-*.mp3
+  | 'tusch'
+  | 'kuhglocke'
+  | 'trommelwirbel'
+  | 'trompete'
+  | 'buh'
+  | 'chor'
+  | 'wuerfel_eis'
+  | 'emote_feuerwerk';
+
+/**
+ * Kosmetik (W38): Diese Aufnahmen laden nicht beim ersten Tipp, sondern erst, wenn jemand am Tisch sie besitzt
+ * (cosmSamples in src/ui/soundboard.ts) oder sie zum ersten Mal kommen (wantSample).
+ */
+const LAZY: ReadonlySet<SampleName> = new Set([
+  'tusch',
+  'kuhglocke',
+  'trommelwirbel',
+  'trompete',
+  'buh',
+  'chor',
+  'wuerfel_eis',
+  'emote_feuerwerk',
+]);
 
 /** Klänge, die oft hintereinander kommen, bekommen leicht wechselnde Tonhöhe, damit sie nicht maschinell wirken */
 const JITTER: ReadonlySet<SampleName> = new Set(['card', 'deal', 'diceplace', 'land', 'pen', 'take']);
@@ -85,24 +109,65 @@ const JITTER: ReadonlySet<SampleName> = new Set(['card', 'deal', 'diceplace', 'l
 const BUF = new Map<SampleName, { b: AudioBuffer; g: number }>();
 let started = false;
 let total = 0;
+/** Kontext vom ersten Tipp, bis dahin warten gewünschte Aufnahmen der Kosmetik */
+let CTX: AudioContext | null = null;
+/** Aufnahmen der Kosmetik, die schon jemand braucht, samt laufendem Laden */
+const WANT = new Map<SampleName, Promise<boolean> | null>();
+
+/** Eine Aufnahme holen und dekodieren. Scheitert sie, bleibt sie still und der nächste Wunsch versucht es neu */
+function fetchOne(ac: AudioContext, k: SampleName): Promise<boolean> {
+  return import('./samples-urls')
+    .then(({ URLS, GAIN }) =>
+      fetch(URLS[k])
+        .then((r) => r.arrayBuffer())
+        .then((b) => ac.decodeAudioData(b))
+        .then((b) => {
+          BUF.set(k, { b, g: GAIN[k] });
+          return true;
+        }),
+    )
+    .catch(() => false);
+}
+
+/**
+ * Kosmetik: Aufnahme laden, sobald es einen Audio-Kontext gibt. Das Versprechen sagt, ob sie jetzt bereitsteht (vor
+ * dem ersten Tipp gleich nein, geladen wird dann mit loadSamples).
+ */
+export function wantSample(k: SampleName): Promise<boolean> {
+  if (BUF.has(k)) return Promise.resolve(true);
+  const run = WANT.get(k);
+  if (run) return run;
+  if (!CTX) {
+    WANT.set(k, null);
+    return Promise.resolve(false);
+  }
+  const p = fetchOne(CTX, k).then((ok) => {
+    if (!ok) WANT.set(k, null);
+    return ok;
+  });
+  WANT.set(k, p);
+  return p;
+}
 
 /**
  * Lädt die Aufnahmen, sobald es einen Audio-Kontext gibt. Fehler bleiben still, scheitert eine (schwaches WLAN),
- * holt der nächste Tipp die fehlenden nach.
+ * holt der nächste Tipp die fehlenden nach. Die der Kosmetik nur, wenn sie schon jemand braucht.
  */
 export function loadSamples(ac: AudioContext): void {
+  CTX = ac;
+  for (const [k, run] of WANT) if (!run) void wantSample(k);
   if (started) return;
   started = true;
   import('./samples-urls')
-    .then(({ URLS, GAIN }) => {
-      const names = Object.keys(URLS) as SampleName[];
+    .then(({ URLS }) => {
+      const names = (Object.keys(URLS) as SampleName[]).filter((k) => !LAZY.has(k));
       total = names.length;
       names.forEach((k) => {
         if (BUF.has(k)) return;
-        fetch(URLS[k])
-          .then((r) => r.arrayBuffer())
-          .then((b) => ac.decodeAudioData(b))
-          .then((b) => BUF.set(k, { b, g: GAIN[k] }))
+        fetchOne(ac, k)
+          .then((ok) => {
+            if (!ok) started = false;
+          })
           .catch(() => (started = false));
       });
     })

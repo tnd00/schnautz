@@ -21,6 +21,7 @@ import { paSheet } from './sheet';
 import { paStatus } from './status';
 import { paSpecBase } from './table';
 import { initThrow, paShake } from './throw';
+import { skinStop } from './skin';
 // Fremder Block (aimAt in src/ui/events.ts holt ihn per import()), lädt so mit diesem Stück statt als eigenes
 import './peek';
 
@@ -55,6 +56,7 @@ registerUI('pasch', {
   reset: () => {
     paReset();
     paSayReset();
+    skinStop();
   },
   shake: paShake,
 });

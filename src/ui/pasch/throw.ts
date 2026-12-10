@@ -42,6 +42,7 @@ import {
   type Pt,
 } from './dice3d';
 import { appShake, askMotion, watchShake } from './shake';
+import { skinAttr, skinOf } from './skin';
 import { CUP, heldIdx, PA, paWhy, pipsHTML } from './table';
 
 type RollLog = Extract<LogEntry, { k: 'paroll' }>;
@@ -106,13 +107,15 @@ function layer(): HTMLElement {
   return l;
 }
 
-const FACES = [1, 2, 3, 4, 5, 6].map((n) => `<span class="pdie pf f${n}">${pipsHTML(n)}</span>`).join('');
+/** Sechs Seiten eines fliegenden Würfels, mit der Würfel-Kosmetik `w` des Werfers (./skin.ts) */
+const faces = (w: string): string =>
+  [1, 2, 3, 4, 5, 6].map((n) => `<span class="pdie pf f${n}"${skinAttr(w, n)}>${pipsHTML(n)}</span>`).join('');
 
-function cube(size: number): HTMLElement {
+function cube(size: number, w: string): HTMLElement {
   const el = document.createElement('div');
   el.className = 'pfly';
   el.style.setProperty('--s', `${Math.round(size)}px`);
-  el.innerHTML = `<div class="pcube">${FACES}</div>`;
+  el.innerHTML = `<div class="pcube">${faces(w)}</div>`;
   layer().append(el);
   return el;
 }
@@ -202,8 +205,9 @@ function launch(v: View, fl: PaFling): void {
   const a = (fl.a * Math.PI) / 180;
   const dir = { x: fwd.x * Math.cos(a) - fwd.y * Math.sin(a), y: fwd.y * Math.cos(a) + fwd.x * Math.sin(a) };
   const ghosts = new Map<number, HTMLElement>();
+  const w = skinOf(v, App.me);
   idx.forEach((i, k) => {
-    const el = cube(size);
+    const el = cube(size, w);
     const reach = Math.hypot(c.x - from.x, c.y - from.y) * (0.55 + fl.v / 400);
     const side = (k - (idx.length - 1) / 2) * size * 0.7;
     const to = { x: from.x + dir.x * reach - dir.y * side, y: from.y + dir.y * reach + dir.x * side };
@@ -277,8 +281,8 @@ function overEdge(to: Pt, size: number): { at: Pt; dir: Pt } {
 }
 
 /** Ein Würfel liegt über dem Rand und fällt vom Tisch: kippt, wird kleiner und ist weg, mit Klang */
-function fallOff(at: Pt, dir: Pt, n: number, z: number, size: number, mine: boolean): number {
-  const el = cube(size);
+function fallOff(at: Pt, dir: Pt, n: number, z: number, size: number, mine: boolean, w: string): number {
+  const el = cube(size, w);
   const h = size / 2;
   const turn = cubeTurn(n, z);
   (el.firstElementChild as HTMLElement | null)?.animate(
@@ -312,6 +316,7 @@ export function flyIn(v: View, e: RollLog, done: () => void = NOOP): void {
   const kept = new Set(e.s || e.o ? [] : (e.h ?? []));
   const idx = ALL.filter((i) => !kept.has(i));
   const mine = e.p === App.me;
+  const w = skinOf(v, e.p);
   const els = idx.map((i) => document.querySelector<HTMLElement>(`#center .ptray .pdie[data-i="${i}"]`));
   const p = mine ? PEND : null;
   PEND = null;
@@ -363,7 +368,7 @@ export function flyIn(v: View, e: RollLog, done: () => void = NOOP): void {
       s0 = 1.15;
     }
     ghost?.getAnimations({ subtree: true }).forEach((a) => a.cancel());
-    const fly = ghost ?? cube(size);
+    const fly = ghost ?? cube(size, w);
     fly.style.setProperty('--s', `${Math.round(size)}px`);
     const full = flightMs(fl.v, k);
     const f: Fly = {
@@ -395,11 +400,11 @@ export function flyIn(v: View, e: RollLog, done: () => void = NOOP): void {
       miss,
       () => impact(mine, k),
       () => {
-        const wait = fallOff(off.at, off.dir, miss.n, miss.z, size, mine);
+        const wait = fallOff(off.at, off.dir, miss.n, miss.z, size, mine, w);
         setTimeout(() => {
           const to = document.querySelector(`#center .ptray .pdie[data-i="${i}"]`);
           if (!to?.isConnected) return landed(i);
-          const again = cube(size);
+          const again = cube(size, w);
           const re = { ...f, from: o.at, s0: o.s0, to: mid(to.getBoundingClientRect()), dur: flightMs(fl.v, 0) };
           flyCube(
             again,

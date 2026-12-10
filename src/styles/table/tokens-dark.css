@@ -188,6 +188,7 @@
   --tb-fx-emotes-soft: var(--sn-soft);
   --tb-aim-bg: var(--sn-ink);
   --tb-aim-ring: var(--sn-text);
+  --tb-fx-toss-edge: var(--st-paper);
 
   /* Ergebnisblatt */
   --tb-sheet-bg: var(--sn-sheet);

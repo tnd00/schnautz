@@ -859,9 +859,13 @@ export function botChatter(): void {
         // Nur Treffer von Menschen auf KIs, so gibt es kein Hin und Her zwischen KIs
         const hit = realBot(e.to);
         if (!hit || bot(e.p)) break;
+        // Pokal und Konfetti sind Lob (Kosmetik W38), darauf kommt Dank statt Retourkutsche
         if (e.item === 'crown') {
           say(hit, 'crowned', 0.5);
           emo(hit, '👏', 0.4);
+        } else if (e.item === 'pokal' || e.item === 'konfetti') {
+          say(hit, 'cheered', 0.5);
+          emo(hit, '🙏', 0.4);
         } else say(hit, 'tossBack', 0.3);
         const back = botTossReply(viewFor(st, hit.id), e, Math.random());
         if (back) toss(hit, back.item, back.to, 1);

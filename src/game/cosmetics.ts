@@ -5,7 +5,7 @@
  * (tests/unit/cosmetics.test.ts hält die Reihenfolge fest).
  */
 import CATALOG from '../content/cosmetics.json' with { type: 'json' };
-import type { Cosm, Player } from './types';
+import type { Cosm, LogEntry, Player, TossItem } from './types';
 
 export const COSM_ARTS = ['design', 'karten', 'wuerfel', 'wurf', 'emote', 'klang'] as const;
 export type CosmArt = (typeof COSM_ARTS)[number];
@@ -14,10 +14,18 @@ const ONE = ['design', 'karten', 'wuerfel'] as const;
 const LIST = ['wurf', 'emote', 'klang'] as const;
 export type CosmListArt = (typeof LIST)[number];
 
-const CAT = CATALOG as Record<CosmArt, { standard: string[]; items: string[] }>;
+/** Seltenheit eines Teils wie im Katalog der App (`r`), der Standard zählt als gewöhnlich */
+export type Rarity = 'gewoehnlich' | 'selten' | 'episch';
+const CAT = CATALOG as Record<CosmArt, { standard: string[]; items: { id: string; r: Rarity }[] }>;
 
 /** Alle Kennungen einer Art, Standard zuerst. Die Stelle ist die Kennung in den Listen am Platz */
-export const cosmIds = (art: CosmArt): string[] => [...CAT[art].standard, ...CAT[art].items];
+export const cosmIds = (art: CosmArt): string[] => [...CAT[art].standard, ...CAT[art].items.map((x) => x.id)];
+
+/** Seltenheit einer Kennung (`wuerfel.eis`), Unbekanntes und Standard sind gewöhnlich */
+export const rarityOf = (id: string): Rarity => {
+  const art = id.split('.')[0] as CosmArt;
+  return (COSM_ARTS.includes(art) && CAT[art].items.find((x) => x.id === id)?.r) || 'gewoehnlich';
+};
 
 const nameAt = (art: CosmArt, i: number): string | undefined => cosmIds(art)[i]?.slice(art.length + 1);
 
@@ -99,4 +107,60 @@ export function menuOf<T extends string>(c: Cosm | undefined, art: CosmListArt, 
     .map((ch) => nameAt(art, parseInt(ch, 36)))
     .filter((x): x is T => (built as readonly (string | undefined)[]).includes(x));
   return mine.length ? mine : built;
+}
+
+/** Kennung eines Teils einer Liste aus seinem Namen (`wurf` und `tomato` gibt `wurf.tomato`) */
+const idOf = (art: CosmListArt, name: string): string => `${art}.${name}`;
+
+/** Gehört das Teil zum Standard der Art? Den hat jeder Platz, auch KIs und Plätze ohne App */
+export const isStd = (art: CosmListArt, name: string): boolean => CAT[art].standard.includes(idOf(art, name));
+
+/**
+ * Darf dieser Platz das Teil schicken (Host in act)? Standard immer, Kosmetik nur aus der eigenen Liste der Art.
+ * KIs haben keine Ausrüstung und schicken deshalb nur den Standard.
+ */
+export function ownsCosm(p: Player, art: CosmListArt, name: string): boolean {
+  if (isStd(art, name)) return true;
+  const i = cosmIds(art).indexOf(idOf(art, name));
+  const raw: unknown = p.cosm && typeof p.cosm === 'object' ? p.cosm[art] : undefined;
+  return i >= 0 && typeof raw === 'string' && raw.includes(i.toString(36));
+}
+
+/**
+ * Was andere statt eines Teils sehen, wenn der Absender kein `vis` hat: das passende Standardteil. Positives bleibt
+ * positiv (Pokal wird Krone, Konfetti ein Herz), Spott bleibt Spott. Fehlt ein Eintrag, gilt das erste Standardteil.
+ */
+export const COSM_STD: Readonly<Record<CosmListArt, Readonly<Record<string, string>>>> = {
+  wurf: {
+    gummihuhn: 'tomato',
+    konfetti: 'heart',
+    wasserbombe: 'tomato',
+    torte: 'egg',
+    schneeball: 'egg',
+    pokal: 'crown',
+  },
+  emote: { '🥳': '👏', '😎': '🔥', '🫠': '😭', '🤯': '🙈', '🦄': '🤡', feuerwerk: '👏' },
+  klang: { tusch: 'horn', kuhglocke: 'horn', trommelwirbel: 'roll', trompete: 'horn', buh: 'sad', chor: 'ooh' },
+};
+
+/** Das Standardteil zu einem Teil (Standard bleibt, wie er ist) */
+export function stdOf(art: CosmListArt, name: string): string {
+  if (isStd(art, name)) return name;
+  return COSM_STD[art][name] ?? CAT[art].standard[0].slice(art.length + 1);
+}
+
+/**
+ * W38 (Konzept): Würfe, Emotes und Klänge aus dem Katalog sieht und hört man nur, wenn der Absender `vis` hat, sonst
+ * das passende Standardteil. Der Absender sieht immer sein eigenes Teil. Läuft in viewFor auf der Kopie des Verlaufs
+ * (an Ort und Stelle), so verlässt ein fremdes Teil ohne `vis` den Gastgeber nie, und auch die KI antwortet auf das,
+ * was ein Mensch an ihrem Platz sähe.
+ */
+export function cosmLogView(log: LogEntry[], players: readonly Player[], pid: string): void {
+  const vis = (id: string | undefined): boolean => !!players.find((p) => p.id === id)?.cosm?.vis;
+  for (const e of log) {
+    if (e.p === pid) continue;
+    if (e.k === 'toss' && !isStd('wurf', e.item) && !vis(e.p)) e.item = stdOf('wurf', e.item) as TossItem;
+    else if (e.k === 'emote' && !isStd('emote', e.e) && !vis(e.p)) e.e = stdOf('emote', e.e);
+    else if (e.k === 'sound' && !isStd('klang', e.s) && !vis(e.p)) e.s = stdOf('klang', e.s);
+  }
 }

@@ -1,26 +1,34 @@
 /*
- * Soundboard für alle am Tisch: Tröte, Wirbel, Uuuh, Applaus, Wah wah und Grillen. Alles synthetisch, ohne Dateien.
+ * Soundboard für alle am Tisch: Tröte, Wirbel, Uuuh, Applaus, Wah wah und Grillen, bis die Aufnahme geladen ist
+ * synthetisch. Die Klänge der Kosmetik (W38) gibt es nur als Aufnahme, im Menü nur freigeschaltet, hören tun sie alle.
  * Gesendet wird über den Host, abgespielt bei allen, sobald der Logeintrag ankommt.
  */
-import { SOUNDS } from '../game/constants';
-import { menuOf } from '../game/cosmetics';
-import type { LogEntry } from '../game/types';
+import { EMOTES, EMOTES_ALL, SOUNDS, SOUNDS_ALL } from '../game/constants';
+import { stdOf } from '../game/cosmetics';
+import type { LogEntry, View } from '../game/types';
 import { App } from './app';
 import { $, $opt, esc, reduceMotion } from './dom';
 import { toast } from './feedback';
-import { playSample, type SampleName } from './samples';
+import { playSample, wantSample, type SampleName } from './samples';
 import { audio, audioLocked, noise, sbBus, tone } from './sound';
-import { clampToOpps, myCosm, tossAnchor } from './toss';
+import { clampToOpps, myMenu, tossAnchor } from './toss';
 
 export type SoundEntry = Extract<LogEntry, { k: 'sound' }>;
 
-export const SOUND_META: Readonly<Record<string, { icon: string; label: string }>> = {
+/** Zeichen und Name je Klang, `short` steht auf schmalen Knöpfen (am PC 50 px, Sechserreihe im Ergebnisblatt) */
+export const SOUND_META: Readonly<Record<string, { icon: string; label: string; short?: string }>> = {
   horn: { icon: '📯', label: 'Tröte' },
   roll: { icon: '🥁', label: 'Wirbel' },
   ooh: { icon: '😮', label: 'Uuuh' },
   clap: { icon: '👏', label: 'Applaus' },
-  sad: { icon: '🎺', label: 'Wah wah' },
+  sad: { icon: '😢', label: 'Wah wah' },
   crick: { icon: '🦗', label: 'Grillen' },
+  tusch: { icon: '🎉', label: 'Tusch' },
+  kuhglocke: { icon: '🐮', label: 'Kuhglocke' },
+  trommelwirbel: { icon: '🪘', label: 'Trommelwirbel', short: 'Trommel' },
+  trompete: { icon: '🎺', label: 'Trompete' },
+  buh: { icon: '👎', label: 'Buh' },
+  chor: { icon: '😇', label: 'Chor' },
 };
 
 type Clip = (a: AudioContext, t: number, out: AudioNode) => number;
@@ -161,24 +169,57 @@ export function boardSfx(s: string): boolean {
     }
     return false;
   }
-  const clip = CLIPS[s];
-  if (!clip || playing >= 2) return false;
+  if (!SOUNDS_ALL.includes(s) || playing >= 2) return false;
   try {
     // Aufnahme, solange sie noch lädt der erzeugte Klang
-    const len = playSample(ac, s as SampleName, sbBus(ac)) ?? clip(ac, ac.currentTime + 0.02, sbBus(ac));
-    playing++;
-    setTimeout(() => (playing = Math.max(0, playing - 1)), len * 1000 + 100);
-    App.sbHeard++;
-    return true;
+    if (CLIPS[s])
+      return started(playSample(ac, s as SampleName, sbBus(ac)) ?? CLIPS[s](ac, ac.currentTime + 0.02, sbBus(ac)));
+    // Kosmetik hat keinen erzeugten Klang: Kommt sie zum ersten Mal, lädt sie jetzt und spielt, wenn sie bald da ist.
+    // Scheitert das Laden, springt der passende Standardklang ein
+    const len = playSample(ac, s as SampleName, sbBus(ac));
+    if (len != null) return started(len);
+    const t0 = Date.now();
+    void wantSample(s as SampleName).then((ok) => {
+      const a = audio();
+      if (!a || App.muted || App.sbOff || playing >= 2 || Date.now() - t0 > LATE_MS) return;
+      started(
+        ok ? playSample(a, s as SampleName, sbBus(a)) : CLIPS[stdOf('klang', s)]?.(a, a.currentTime + 0.02, sbBus(a)),
+      );
+    });
+    return false;
   } catch {
     return false;
   }
 }
 
+/** Länger als so lange nach dem Eintreffen spielt ein nachgeladener Klang nicht mehr (ms) */
+const LATE_MS = 2500;
+
+/** Ein Klang läuft `len` Sekunden: zählt mit, damit höchstens zwei gleichzeitig spielen */
+function started(len: number | null | undefined): boolean {
+  if (len == null) return false;
+  playing++;
+  setTimeout(() => (playing = Math.max(0, playing - 1)), len * 1000 + 100);
+  App.sbHeard++;
+  return true;
+}
+
+/**
+ * Kosmetik (W38): Aufnahmen vorladen, die an diesem Tisch jemand besitzt. Die eigenen Klänge und das eigene Feuerwerk
+ * stehen in der eigenen Liste, Eis-Würfel sieht man an jedem Platz, dessen Würfel man sieht. Fremde Klänge und
+ * Emotes stehen nicht in der Ansicht, die laden beim ersten Mal (boardSfx, fireworks).
+ */
+export function cosmSamples(v: View): void {
+  const me = v.players.find((p) => p.id === v.me);
+  for (const k of myMenu('klang', SOUNDS, SOUNDS_ALL)) if (!CLIPS[k]) void wantSample(k as SampleName);
+  if (me?.cosm && myMenu('emote', EMOTES, EMOTES_ALL).includes('feuerwerk')) void wantSample('emote_feuerwerk');
+  if (v.game === 'pasch' && v.players.some((p) => p.cosm?.wuerfel === 'eis')) void wantSample('wuerfel_eis');
+}
+
 /** Symbol mit Schallringen steigt über dem Platz auf, darunter der Name. */
 export function soundFly(pid: string | undefined, s: string): void {
   const meta = SOUND_META[s];
-  if (!meta || !SOUNDS.includes(s)) return;
+  if (!meta || !SOUNDS_ALL.includes(s)) return;
   App.sbSeen++;
   const a = pid ? tossAnchor(pid) : null;
   const src = a?.el ?? $opt('#center');
@@ -215,12 +256,12 @@ export function soundFly(pid: string | undefined, s: string): void {
 
 /** Knöpfe fürs Reaktionsfenster und die Soundzeile im Ergebnisfenster. */
 export function soundBtnsHTML(withLabels: boolean): string {
-  return menuOf(myCosm(), 'klang', SOUNDS)
+  return myMenu('klang', SOUNDS, SOUNDS_ALL)
     .map((s) => {
       const m = SOUND_META[s];
       return (
         `<button type="button" data-act="sb" data-s="${s}" aria-label="Klang ${m.label} abspielen" title="${m.label}"` +
-        `${App.sbBlock ? ' aria-disabled="true"' : ''}><i>${m.icon}</i>${withLabels ? `<small>${m.label}</small>` : ''}</button>`
+        `${App.sbBlock ? ' aria-disabled="true"' : ''}><i>${m.icon}</i>${withLabels ? `<small>${m.short ?? m.label}</small>` : ''}</button>`
       );
     })
     .join('');

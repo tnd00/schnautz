@@ -1,19 +1,119 @@
 {
   "design": {
     "standard": ["design.sticker", "design.legacy"],
-    "items": ["design.neon", "design.kreide", "design.strand", "design.weltall", "design.arcade", "design.gold"]
+    "items": [
+      {
+        "id": "design.neon",
+        "r": "gewoehnlich"
+      },
+      {
+        "id": "design.kreide",
+        "r": "gewoehnlich"
+      },
+      {
+        "id": "design.strand",
+        "r": "gewoehnlich"
+      },
+      {
+        "id": "design.weltall",
+        "r": "selten"
+      },
+      {
+        "id": "design.arcade",
+        "r": "selten"
+      },
+      {
+        "id": "design.gold",
+        "r": "episch"
+      }
+    ]
   },
   "karten": {
     "standard": ["karten.vinyl", "karten.vinyl-dark", "karten.classic"],
-    "items": ["karten.streifen", "karten.punkte", "karten.wellen", "karten.glitzer", "karten.karo", "karten.holo"]
+    "items": [
+      {
+        "id": "karten.streifen",
+        "r": "gewoehnlich"
+      },
+      {
+        "id": "karten.punkte",
+        "r": "gewoehnlich"
+      },
+      {
+        "id": "karten.wellen",
+        "r": "gewoehnlich"
+      },
+      {
+        "id": "karten.glitzer",
+        "r": "selten"
+      },
+      {
+        "id": "karten.karo",
+        "r": "selten"
+      },
+      {
+        "id": "karten.holo",
+        "r": "episch"
+      }
+    ]
   },
   "wuerfel": {
     "standard": ["wuerfel.standard"],
-    "items": ["wuerfel.holz", "wuerfel.glas", "wuerfel.pastell", "wuerfel.leucht", "wuerfel.marmor", "wuerfel.eis"]
+    "items": [
+      {
+        "id": "wuerfel.holz",
+        "r": "gewoehnlich"
+      },
+      {
+        "id": "wuerfel.glas",
+        "r": "gewoehnlich"
+      },
+      {
+        "id": "wuerfel.pastell",
+        "r": "gewoehnlich"
+      },
+      {
+        "id": "wuerfel.leucht",
+        "r": "selten"
+      },
+      {
+        "id": "wuerfel.marmor",
+        "r": "selten"
+      },
+      {
+        "id": "wuerfel.eis",
+        "r": "episch"
+      }
+    ]
   },
   "wurf": {
     "standard": ["wurf.tomato", "wurf.egg", "wurf.poo", "wurf.crown", "wurf.heart", "wurf.bunny"],
-    "items": ["wurf.gummihuhn", "wurf.konfetti", "wurf.wasserbombe", "wurf.torte", "wurf.schneeball", "wurf.pokal"]
+    "items": [
+      {
+        "id": "wurf.gummihuhn",
+        "r": "gewoehnlich"
+      },
+      {
+        "id": "wurf.konfetti",
+        "r": "gewoehnlich"
+      },
+      {
+        "id": "wurf.wasserbombe",
+        "r": "gewoehnlich"
+      },
+      {
+        "id": "wurf.torte",
+        "r": "selten"
+      },
+      {
+        "id": "wurf.schneeball",
+        "r": "selten"
+      },
+      {
+        "id": "wurf.pokal",
+        "r": "episch"
+      }
+    ]
   },
   "emote": {
     "standard": [
@@ -28,10 +128,60 @@
       "emote.🤝",
       "emote.🙏"
     ],
-    "items": ["emote.🥳", "emote.😎", "emote.🫠", "emote.🤯", "emote.🦄", "emote.feuerwerk"]
+    "items": [
+      {
+        "id": "emote.🥳",
+        "r": "gewoehnlich"
+      },
+      {
+        "id": "emote.😎",
+        "r": "gewoehnlich"
+      },
+      {
+        "id": "emote.🫠",
+        "r": "gewoehnlich"
+      },
+      {
+        "id": "emote.🤯",
+        "r": "selten"
+      },
+      {
+        "id": "emote.🦄",
+        "r": "selten"
+      },
+      {
+        "id": "emote.feuerwerk",
+        "r": "episch"
+      }
+    ]
   },
   "klang": {
     "standard": ["klang.horn", "klang.roll", "klang.ooh", "klang.clap", "klang.sad", "klang.crick"],
-    "items": ["klang.tusch", "klang.kuhglocke", "klang.trommelwirbel", "klang.trompete", "klang.buh", "klang.chor"]
+    "items": [
+      {
+        "id": "klang.tusch",
+        "r": "gewoehnlich"
+      },
+      {
+        "id": "klang.kuhglocke",
+        "r": "gewoehnlich"
+      },
+      {
+        "id": "klang.trommelwirbel",
+        "r": "gewoehnlich"
+      },
+      {
+        "id": "klang.trompete",
+        "r": "selten"
+      },
+      {
+        "id": "klang.buh",
+        "r": "selten"
+      },
+      {
+        "id": "klang.chor",
+        "r": "episch"
+      }
+    ]
   }
 }

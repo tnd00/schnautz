@@ -1,9 +1,8 @@
-import { EMOTES, TOSS_ICON, TOSS_ITEMS } from '../../game/constants';
+import { EMOTES, EMOTES_ALL, TOSS_ALL, TOSS_ITEMS } from '../../game/constants';
 import { App, type EmoTab } from '../app';
 import { $opt, esc } from '../dom';
-import { menuOf } from '../../game/cosmetics';
 import { soundBtnsHTML } from '../soundboard';
-import { myCosm, TOSS_TEXT, tossTargets } from '../toss';
+import { emoteFace, emoteName, myCosm, myMenu, TOSS_TEXT, tossFace, tossTargets } from '../toss';
 
 const TABS: readonly { t: EmoTab; icon: string; label: string }[] = [
   { t: 'emo', icon: '😀', label: 'Reaktionen' },
@@ -26,16 +25,16 @@ function tabsHTML(px: string): string {
 function rowHTML(): string {
   if (App.etab === 'snd') return soundBtnsHTML(true);
   if (App.etab === 'toss')
-    return menuOf(myCosm(), 'wurf', TOSS_ITEMS)
+    return myMenu('wurf', TOSS_ITEMS, TOSS_ALL)
       .map(
         (it) =>
-          `<button type="button" class="titem" data-act="tossitem" data-item="${it}" aria-label="${TOSS_TEXT[it].btn}" title="${TOSS_TEXT[it].btn}"${App.tossBlock ? ' disabled' : ''}>${TOSS_ICON[it]}</button>`,
+          `<button type="button" class="titem" data-act="tossitem" data-item="${it}" aria-label="${TOSS_TEXT[it].btn}" title="${TOSS_TEXT[it].btn}"${App.tossBlock ? ' disabled' : ''}>${tossFace(it)}</button>`,
       )
       .join('');
-  return menuOf(myCosm(), 'emote', EMOTES)
+  return myMenu('emote', EMOTES, EMOTES_ALL)
     .map(
       (e) =>
-        `<button type="button" data-act="emote" data-e="${e}" aria-label="Reaktion ${e}"${App.emoBlock ? ' disabled' : ''}>${e}</button>`,
+        `<button type="button" data-act="emote" data-e="${e}" aria-label="Reaktion ${emoteName(e)}"${App.emoBlock ? ' disabled' : ''}>${emoteFace(e)}</button>`,
     )
     .join('');
 }
@@ -52,7 +51,7 @@ function emotesHTML(px: string): string {
     const targets = tossTargets(App.view);
     return (
       '<div class="epanel"><div class="ehead"><button type="button" class="ex" data-act="tosscancel" aria-label="Zurück">' +
-      `<svg viewBox="0 0 24 24"${SVG}><path d="M15 5l-7 7 7 7"/></svg></button><span>${TOSS_ICON[item]} ${TOSS_TEXT[item].ask}</span></div>` +
+      `<svg viewBox="0 0 24 24"${SVG}><path d="M15 5l-7 7 7 7"/></svg></button><span>${tossFace(item)} ${TOSS_TEXT[item].ask}</span></div>` +
       `<div class="echips">${
         targets
           .map(
