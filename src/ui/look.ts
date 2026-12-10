@@ -298,7 +298,12 @@ const PALETTES: Record<Look, Record<PaletteName, readonly string[]>> = {
 
 /** Farben einer Palette im Moment des Auslösens */
 export function paletteOf(l: Look, name: PaletteName): readonly string[] {
-  return PALETTES[l][name];
+  // Kosmetik-Design: Party und Narr aus --kd-fx im nachgeladenen kosmetik.css, Gold (Limette der Krone) und Haufen bleiben
+  const kd =
+    name === 'party' || name === 'jester'
+      ? globalThis.getComputedStyle?.(document.documentElement).getPropertyValue('--kd-fx').trim()
+      : '';
+  return kd ? kd.split(/\s*,\s*/) : PALETTES[l][name];
 }
 
 /** Extra-Funken für den ersten Titel: Legacy und die Cabo-Krone in der ersten Goldfarbe, sonst Weiß (Limette nur bei Cabo) */

@@ -10,6 +10,7 @@
 
 /* ---------- Neon „Club“: dunkel, gefüllte Kacheln mit violettem Schein ---------- */
 :root[data-look='sticker'][data-theme='dark'][data-kd='neon'] {
+  --kd-fx: #ff5ce1, #8f5cff, #28dcff, #cbbcff, #f7f3ff;
   --sn-ground: #0d0a1f;
   --sn-paper: #1f1745;
   --sn-sheet: #171036;
@@ -40,6 +41,7 @@
 
 /* ---------- Kreide „Tafel“: dunkelgrüne Schultafel, Kreidestriche als Ränder ---------- */
 :root[data-look='sticker'][data-theme='dark'][data-kd='kreide'] {
+  --kd-fx: #f2f0e6, #f4a7b9, #9fd3e6, #b9e3b0, #cbd8cf;
   --sn-ground: #2b4a3e;
   --sn-paper: #35574a;
   --sn-sheet: #284438;
@@ -70,6 +72,7 @@
 
 /* ---------- Strand „Sand und Meer“: hell, oben Wasser mit Schaumkante, unten Sand ---------- */
 :root[data-look='sticker'][data-kd='strand'] {
+  --kd-fx: #1f8fb0, #36b3c4, #8fd9d3, #ff7e6b, #fdf7ec, #e8c98f;
   --tb-ground:
     radial-gradient(140% 22% at 50% 23%, rgba(255, 255, 255, 0.95) 0 30%, rgba(255, 255, 255, 0) 48%),
     linear-gradient(180deg, #1f8fb0 0%, #36b3c4 18%, #8fd9d3 27%, #f3e2bf 31%, #efd6a6 70%, #e8c98f 100%);
@@ -96,6 +99,7 @@
 
 /* ---------- Weltall „Sternenfeld“: dunkel, Sterne und Nebel ---------- */
 :root[data-look='sticker'][data-theme='dark'][data-kd='weltall'] {
+  --kd-fx: #f1f4ff, #c3c9f2, #8fa2ff, #b48cff, #dfe6ff;
   --sn-ground: #0a0d24;
   --sn-paper: #1c2150;
   --sn-sheet: #141838;
@@ -130,6 +134,7 @@
 
 /* ---------- Arcade „Bildröhre“: dunkel, Zeilenraster, kantige Pixel-Ecken ---------- */
 :root[data-look='sticker'][data-theme='dark'][data-kd='arcade'] {
+  --kd-fx: #6d4dff, #ff4f8b, #3df5ff, #ffb13d, #f4f0ff;
   --sn-ground: #0f0b1c;
   --sn-paper: #241a44;
   --sn-sheet: #1a1333;
@@ -159,6 +164,7 @@
 
 /* ---------- Strand „Abendstrand“: dunkel, Dämmerung von Pflaume zu Nachtblau, warmer Horizont ---------- */
 :root[data-look='sticker'][data-theme='dark'][data-kd='abendstrand'] {
+  --kd-fx: #ff9e7a, #c76461, #8a3f66, #f1c9c0, #fff1ea;
   --sn-ground: #261d45;
   --sn-paper: #4b2f5e;
   --sn-sheet: #2f2148;
@@ -180,6 +186,7 @@
 
 /* ---------- Gold „Schatulle“: dunkel, warmes Schwarz, Gold nur in Hauptknopf, Würfeln, Glanz und Schein (Ränder bronze, damit Mandarine als Zugrahmen frei bleibt) ---------- */
 :root[data-look='sticker'][data-theme='dark'][data-kd='gold'] {
+  --kd-fx: #f7e6b8, #dcb76c, #c29b4f, #fbf1dc, #f6dca0;
   --sn-ground: #15110b;
   --sn-paper: #2a2116;
   --sn-sheet: #1f1810;

@@ -438,3 +438,32 @@ describe('Wächter Legacy-Design', () => {
     expect([...dead]).toEqual([]);
   });
 });
+
+describe('Konfetti je Kosmetik-Design', () => {
+  it('nimmt Party und Narr aus --kd-fx, die Spicker-Krone und der Haufen bleiben', () => {
+    const gold = paletteOf('sticker', 'gold');
+    const brown = paletteOf('sticker', 'brown');
+    const party = paletteOf('sticker', 'party');
+    vi.stubGlobal('document', { documentElement: {} });
+    vi.stubGlobal('getComputedStyle', () => ({
+      getPropertyValue: (p: string) => (p === '--kd-fx' ? ' #111111, #222222 ' : ''),
+    }));
+    expect(paletteOf('sticker', 'party')).toEqual(['#111111', '#222222']);
+    expect(paletteOf('sticker', 'jester')).toEqual(['#111111', '#222222']);
+    expect(paletteOf('sticker', 'gold')).toEqual(gold);
+    expect(paletteOf('sticker', 'brown')).toEqual(brown);
+    // Ohne Design (Variable leer) wie bisher
+    vi.stubGlobal('getComputedStyle', () => ({ getPropertyValue: () => '' }));
+    expect(paletteOf('sticker', 'party')).toEqual(party);
+  });
+
+  it('jedes Design in kosmetik.css hat eine Palette aus mindestens vier Hexfarben', () => {
+    const fx = new Map<string, string>();
+    postcss.parse(css('looks/kosmetik.css')).walkDecls('--kd-fx', (d) => {
+      const kd = /data-kd='(\w+)'/.exec((d.parent as Rule).selector)?.[1];
+      if (kd) fx.set(kd, d.value);
+    });
+    expect([...fx.keys()].sort()).toEqual(Object.keys(KD_BAR).sort());
+    for (const [kd, v] of fx) expect(v, kd).toMatch(/^#[0-9a-f]{6}(, #[0-9a-f]{6}){3,}$/);
+  });
+});
