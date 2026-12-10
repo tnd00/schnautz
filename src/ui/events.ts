@@ -176,7 +176,7 @@ const running = (v: View): boolean =>
 function abortQuestion(v: View): string {
   const bets = hasBets(v.game) && Object.keys(betPart(v)?.bets ?? {}).length > 0 ? ' Tipps verfallen.' : '';
   // W37 Fall 12: Mit Einsatz wird der Gastgeber Letzter der Abbruch-Wertung
-  if (v.rules.stake) return `Abbrechen kostet dich deinen Einsatz, du landest ganz hinten. Trotzdem?${bets}`;
+  if (v.rules.stake) return `Hinschmeißen kostet dich deinen Einsatz, du landest ganz hinten. Trotzdem?${bets}`;
   switch (v.game) {
     case 'shithead':
       return `Partie ohne Shithead beenden?${bets}`;
