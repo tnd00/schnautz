@@ -13,6 +13,7 @@ import { toast } from './feedback';
 import { playSample, wantSample, type SampleName } from './samples';
 import { audio, audioLocked, noise, sbBus, tone } from './sound';
 import { clampToOpps, myMenu, tossAnchor } from './toss';
+import { sym } from './symbols';
 
 export type SoundEntry = Extract<LogEntry, { k: 'sound' }>;
 
@@ -234,7 +235,7 @@ export function soundFly(pid: string | undefined, s: string): void {
   el.className = 'emo snd';
   el.setAttribute('aria-hidden', 'true');
   const who = pid === App.me ? 'Du' : (App.view?.players.find((x) => x.id === pid)?.name ?? '');
-  el.innerHTML = `<i>${meta.icon}</i><small>${esc(who)}</small>`;
+  el.innerHTML = `<i>${sym(meta.icon)}</i><small>${esc(who)}</small>`;
   el.style.left = `${p.x}px`;
   el.style.top = `${p.y}px`;
   $('#fly').appendChild(el);
@@ -263,7 +264,7 @@ export function soundBtnsHTML(withLabels: boolean): string {
       const m = SOUND_META[s];
       return (
         `<button type="button" data-act="sb" data-s="${s}" aria-label="Klang ${m.label} abspielen" title="${m.label}"` +
-        `${App.sbBlock ? ' aria-disabled="true"' : ''}><i>${m.icon}</i>${withLabels ? `<small>${m.short ?? m.label}</small>` : ''}</button>`
+        `${App.sbBlock ? ' aria-disabled="true"' : ''}><i>${sym(m.icon)}</i>${withLabels ? `<small>${m.short ?? m.label}</small>` : ''}</button>`
       );
     })
     .join('');

@@ -111,6 +111,12 @@ body.inlobby #fly > :not(.bubble, .emo, .fw, .tossfly, .hitflash, .hitbig, .hitd
   line-height: 1;
   margin-bottom: 4px;
 }
+/* Symbole statt Emojis (src/ui/symbols.ts): etwa so hoch wie ein Emoji in seiner Zeile, mittig */
+img.sym {
+  width: 1.2em;
+  height: 1.2em;
+  vertical-align: middle;
+}
 .ann-t {
   font-family: var(--display);
   font-style: var(--tb-display-style);

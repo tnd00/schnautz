@@ -56,6 +56,11 @@ describe('Einstiegsstück', () => {
     expect(hits).toEqual([]);
   });
 
+  it('lädt die Symbole (src/ui/symbols-map.ts mit den Bildern) nur über src/ui/symbols.ts nach', () => {
+    expect(staticImports(/(?:^|\/)symbols-map$/)).toEqual([]);
+    expect(staticImports(/assets\/symbole\//)).toEqual([]);
+  });
+
   it('lädt den Gastgeber-Wechsel (W27, src/net/handover.ts) nur nach', () => {
     expect(staticImports(/(?:^|\/)handover$/)).toEqual([]);
   });

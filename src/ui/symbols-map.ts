@@ -1,0 +1,42 @@
+/*
+ * Nachgeladenes Stück zu ./symbols.ts: welches Emoji welches Bild wird (Quellen in src/assets/symbole/QUELLEN.md).
+ * Die Bilder sind klein genug, dass Vite sie hier einbettet, so erscheinen sie ohne eigenen Abruf. Schlüssel ohne den
+ * Variantenwähler FE0F.
+ */
+const URLS = import.meta.glob<string>('../assets/symbole/*.webp', { eager: true, query: '?url', import: 'default' });
+
+const NAMES: Readonly<Record<string, string>> = {
+  // Soundboard
+  '📯': 'troete',
+  '🥁': 'wirbel',
+  '😮': 'uuuh',
+  '👏': 'klatschen',
+  '😢': 'wahwah',
+  '🦗': 'grillen',
+  '🎉': 'knaller',
+  '🐮': 'kuhglocke',
+  '🪘': 'trommel',
+  '🎺': 'trompete',
+  '👎': 'buh',
+  '😇': 'chor',
+  // Große Meldungen am Tisch
+  '⚔': 'revanche',
+  '💤': 'schlaf',
+  '✊': 'klopfen',
+  '📣': 'megafon',
+  '💥': 'knall',
+  '🎯': 'treffer',
+  '🛡': 'schild',
+  '🥇': 'gold',
+  '✅': 'fertig',
+  '🏁': 'flagge',
+  // Kurzspruch „Schneller bitte“
+  '😴': 'muede',
+};
+
+export const SYMBOLS: Readonly<Record<string, string>> = Object.fromEntries(
+  Object.entries(NAMES).flatMap(([e, n]) => {
+    const url = URLS[`../assets/symbole/${n}.webp`];
+    return url ? [[e, url]] : [];
+  }),
+);

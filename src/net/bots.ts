@@ -847,7 +847,7 @@ export function botChatter(): void {
         if (paOver || bot(e.p)) break;
         if (paPasch(e.d)) {
           say(otherBot(e.p), 'paEnvy', 0.45);
-          emo(anyBot(), '😱', 0.3);
+          emo(anyBot(), '😭', 0.3);
         } else if (paPechOf(e)) say(anyBot(), 'mockPaPech', 0.3);
         else if (paDropOf(e, st.rules.pa, ffwd) !== null) say(anyBot(), 'mockPaDrop', 0.45);
         break;
