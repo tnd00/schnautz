@@ -160,14 +160,17 @@ async function oppFindings(page: Page): Promise<string[]> {
 }
 
 async function check(page: Page, where: string, keys: string[]): Promise<void> {
-  const all = async () => [...(await fitFindings(page, keys)), ...(await oppFindings(page))];
+  let last: string[] = [];
+  const all = async () => (last = [...(await fitFindings(page, keys)), ...(await oppFindings(page))]);
   // Unter Last braucht das Einpassen nach dem Größenwechsel manchmal länger als 350 ms (Seite noch in der alten Höhe)
   try {
     await expect.poll(all, { timeout: 3000 }).toEqual([]);
   } catch {
     // Bleibt der Befund, meldet ihn die weiche Prüfung darunter mit Ort
   }
-  expect.soft(await all(), where).toEqual([]);
+  // Das Ergebnis der letzten Messung, nicht eine neue: Die KI spielt weiter, ein Zug genau dazwischen meldete sonst
+  // einen Zwischenstand (Etikett noch an der alten Stelle), obwohl der Tisch eben ohne Befund war
+  expect.soft(last, where).toEqual([]);
 }
 
 /**
@@ -481,8 +484,17 @@ for (const { game, v } of TABLE_RUNS) {
  * glitt). Die KI hält danach an, der Stand ist nur noch zum Ansehen.
  */
 async function glideTwo(host: Page, guest: Page): Promise<string[]> {
+  // Erst anhalten und einen schon geplanten Zug verwerfen (der Zeitgeber prüft hold nicht), dann ein laufendes Drehen
+  // auslaufen lassen. Sonst dreht das Karussell mitten im Gleiten neu und die Messung sieht ein abgebrochenes Gleiten
+  await host.evaluate(() => {
+    const s = window.__schnautz!;
+    s.BOTS.hold = true;
+    if (s.BOTS.timer) clearTimeout(s.BOTS.timer);
+    s.BOTS.timer = null;
+    s.BOTS.key = null;
+  });
   await resize(guest, '360x640');
-  await guest.waitForTimeout(600);
+  await guest.waitForTimeout(800);
   const pid = await guest.evaluate(() => {
     const at = (slot: string) => document.querySelector<HTMLElement>(`#opps > .opp[data-slot="${slot}"]`)?.dataset.pid;
     return at('2') ?? at('-2') ?? null;
@@ -491,7 +503,6 @@ async function glideTwo(host: Page, guest: Page): Promise<string[]> {
   await host.evaluate((id) => {
     const s = window.__schnautz!;
     const st = s.H.st!;
-    s.BOTS.hold = true;
     st.dk!.def = id;
     if (st.dk!.att === id) st.dk!.att = st.players.find((p) => p.id !== id && p.id !== s.App.me)!.id;
     s.hostCommit();
