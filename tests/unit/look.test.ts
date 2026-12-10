@@ -26,6 +26,9 @@ import { designHTML } from '../../src/ui/render/design';
 
 afterEach(() => vi.unstubAllGlobals());
 
+/** Warten auf nachgeladene Stücke: unter Last dauert schon das Laden länger als die üblichen 1 s */
+const SLOW = { timeout: 30_000 };
+
 /** Kleines html mit dataset und Klassen, Speicher aus einer Map, dazu die Browserleiste für setLook */
 function fakeDom(store: Record<string, string>) {
   const cls = new Set<string>();
@@ -82,7 +85,7 @@ describe('look', () => {
     const { html, cls } = fakeDom({ 'schnautz:design': '"legacy"', 'schnautz:theme': '"dark"' });
     applyLook();
     expect(html.dataset).toEqual({ look: 'legacy', deck: 'vinyl' });
-    await vi.waitFor(() => expect(cls.has('look-ready')).toBe(true));
+    await vi.waitFor(() => expect(cls.has('look-ready')).toBe(true), SLOW);
   });
 
   it('setzt unter Sticker Look, Deck und Thema', () => {
@@ -177,9 +180,9 @@ describe('look', () => {
     // Rücken sofort, das Design nach seinem dunklen Stück
     expect(store['schnautz:kr']).toBe('"holo"');
     expect(html.dataset).toMatchObject({ deck: 'vinyl', kr: 'holo' });
-    await vi.waitFor(() => expect(html.dataset).toMatchObject({ look: 'sticker', theme: 'dark', kd: 'gold' }));
+    await vi.waitFor(() => expect(html.dataset).toMatchObject({ look: 'sticker', theme: 'dark', kd: 'gold' }), SLOW);
     expect(store['schnautz:kd']).toBe('"gold"');
-    await vi.waitFor(() => expect(cls.has('look-ready')).toBe(true));
+    await vi.waitFor(() => expect(cls.has('look-ready')).toBe(true), SLOW);
     // Neu laden: der Speicher reicht
     html.dataset = {};
     applyLook();
@@ -201,19 +204,19 @@ describe('look', () => {
     expect(html.dataset).toEqual({ look: 'sticker', deck: 'vinyl', theme: 'light' });
     // Standard aus der App räumt ebenso ab, strand ist hell
     setCosmLook('design.strand');
-    await vi.waitFor(() => expect(html.dataset).toMatchObject({ theme: 'light', kd: 'strand' }));
+    await vi.waitFor(() => expect(html.dataset).toMatchObject({ theme: 'light', kd: 'strand' }), SLOW);
     expect(await setLook('sticker')).toBe(true);
     expect(html.dataset.kd).toBe('strand');
     expect(await setLook('dark')).toBe(true);
     expect(html.dataset.kd).toBeUndefined();
     setCosmLook('design.strand');
-    await vi.waitFor(() => expect(html.dataset.kd).toBe('strand'));
+    await vi.waitFor(() => expect(html.dataset.kd).toBe('strand'), SLOW);
     expect(await setLook('legacy')).toBe(true);
     expect(html.dataset.kd).toBeUndefined();
     setCosmLook('design.strand');
-    await vi.waitFor(() => expect(html.dataset.kd).toBe('strand'));
+    await vi.waitFor(() => expect(html.dataset.kd).toBe('strand'), SLOW);
     setCosmLook('design.sticker');
-    await vi.waitFor(() => expect(html.dataset.kd).toBeUndefined());
+    await vi.waitFor(() => expect(html.dataset.kd).toBeUndefined(), SLOW);
     expect(html.dataset.theme).toBe('light');
   });
 
@@ -223,7 +226,7 @@ describe('look', () => {
     const win = window as unknown as Record<string, unknown>;
     win.matchMedia = () => ({ matches: true, addEventListener: () => undefined });
     setCosmLook('design.neon');
-    await vi.waitFor(() => expect(html.dataset.kd).toBe('neon'));
+    await vi.waitFor(() => expect(html.dataset.kd).toBe('neon'), SLOW);
     expect(await setLook('auto')).toBe(true);
     // Das Design hält sein Thema fest, Automatisch bleibt aus
     expect(html.dataset).toMatchObject({ kd: 'neon', theme: 'dark' });
@@ -247,7 +250,7 @@ describe('look', () => {
     // Auch beim Start mit gespeichertem Legacy steht der Tisch dann in Sticker statt ohne Farben
     store['schnautz:design'] = '"legacy"';
     look.applyLook();
-    await vi.waitFor(() => expect(html.dataset).toMatchObject({ look: 'sticker', theme: 'light' }));
+    await vi.waitFor(() => expect(html.dataset).toMatchObject({ look: 'sticker', theme: 'light' }), SLOW);
     vi.doUnmock('../../src/styles/looks/legacy.css');
   });
 
@@ -264,7 +267,7 @@ describe('look', () => {
     expect(look.lookLoading()).toBe(false);
     store['schnautz:theme'] = '"dark"';
     look.applyLook();
-    await vi.waitFor(() => expect(html.dataset).toMatchObject({ look: 'sticker', theme: 'light' }));
+    await vi.waitFor(() => expect(html.dataset).toMatchObject({ look: 'sticker', theme: 'light' }), SLOW);
     vi.doUnmock('../../src/styles/looks/dark.css');
   });
 

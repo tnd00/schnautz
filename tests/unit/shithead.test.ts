@@ -595,7 +595,7 @@ describe('Shithead: zufällige Partien', () => {
     expect(stats.win).toBeGreaterThan(0);
     expect(stats.thrown).toBeGreaterThan(0);
     expect(stats.bomb).toBeGreaterThan(0);
-  }, 180_000);
+  });
 
   it('versteckt Hand und verdeckte Karten während des Spiels', () => {
     const rng = rngF(3);

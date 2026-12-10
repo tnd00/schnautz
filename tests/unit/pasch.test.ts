@@ -230,25 +230,37 @@ describe('Pasch: Joker und weitere Pasche', () => {
 });
 
 /** Spielt mit auto bis zum Ende, prüft dabei die Uhr: neuer Schlüssel pro Wurf, Schütteln ändert nichts */
-function playAll(st: State): number {
+/** Feste Saat für die Würfe, sonst endet die Partie ab und zu gleich und ein Stechen bringt Züge dazu */
+function playAll(st: State, rng = rngF(1)): number {
   let turns = 0;
   for (; st.phase === 'play' && turns < 2000; turns++) {
     const me = cur(st);
     const key = clockTurn(st).key;
     if (st.rules.turnSecs) expect(key).not.toBe('');
-    expect(act(st, me, { type: 'pashake' })).toBeNull();
+    expect(act(st, me, { type: 'pashake' }, rng)).toBeNull();
     expect(clockTurn(st).key).toBe(key);
     const stich = !!pa(st).s;
-    expect(act(st, me, { type: 'paroll' })).toBeNull();
+    expect(act(st, me, { type: 'paroll' }, rng)).toBeNull();
     if (key) expect(clockTurn(st).key).not.toBe(key);
     // Im Stechen ist der Zug mit dem einen Wurf vorbei
-    if (!stich) expect(paLogic.auto(st, me)).toBeNull();
+    if (!stich) expect(paLogic.auto(st, me, rng)).toBeNull();
     if (st.phase === 'play' && key) expect(clockTurn(st).key).not.toBe(key);
   }
   return turns;
 }
 
 describe('Pasch: ganze Partie', () => {
+  it('Gleichstand nach dem letzten Feld: ganze Partie zu acht mit Stechen (Saat 17), danach paend', () => {
+    const st = table(8, 5, {}, 20);
+    st.players.forEach((p) => (p.bot = false));
+    // Zwei Gleiche vorn stechen mit je einem Wurf, das sind zwei Züge mehr als Felder
+    expect(playAll(st, rngF(17))).toBe(8 * PA_FIELDS.length + 2);
+    expect(st.phase).toBe('over');
+    const kinds = st.log.map((e) => e.k);
+    expect(kinds).toContain('pastich');
+    expect(kinds.lastIndexOf('pastich')).toBeLessThan(kinds.indexOf('paend'));
+  });
+
   it.each([2, 8])('%i Leute spielen bis paend, Sieger bekommt die Krone', (n) => {
     const st = table(n, 5, {}, 20);
     st.players.forEach((p) => (p.bot = false));
