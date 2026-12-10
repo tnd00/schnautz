@@ -3,8 +3,7 @@
  * synthetisch. Die Klänge der Kosmetik (W38) gibt es nur als Aufnahme, im Menü nur freigeschaltet, hören tun sie alle.
  * Gesendet wird über den Host, abgespielt bei allen, sobald der Logeintrag ankommt.
  */
-import { say } from './a11y/say';
-import { SAY_TEXT } from '../content/texts/a11y';
+import { cosmSay } from './a11y/say';
 import { EMOTES, EMOTES_ALL, SOUNDS, SOUNDS_ALL } from '../game/constants';
 import { stdOf } from '../game/cosmetics';
 import type { LogEntry, View } from '../game/types';
@@ -288,10 +287,7 @@ export function setSbBlock(on: boolean): void {
 export function playSounds(list: readonly SoundEntry[]): void {
   list.forEach((e) => soundFly(e.p, e.s));
   // Klänge anderer leise ansagen wie den Chat
-  for (const e of list) {
-    const name = e.p && e.p !== App.me ? App.view?.players.find((p) => p.id === e.p)?.name : null;
-    if (name && SOUND_META[e.s]) say(SAY_TEXT.sound(name, SOUND_META[e.s].label), 'info');
-  }
+  cosmSay((m) => m.saySounds(list));
   const last = [...list].reverse().find((e) => !e.quiet);
   if (last) boardSfx(last.s);
 }

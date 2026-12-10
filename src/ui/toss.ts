@@ -13,7 +13,7 @@ import { burst } from './burst';
 import { carouselRelease, carouselShow, offscreen } from './carousel';
 import { $, $opt, esc, reduceMotion, type Timer } from './dom';
 import { haptic } from './a11y/haptic';
-import { say } from './a11y/say';
+import { cosmSay, say } from './a11y/say';
 import { emit, shakeEl } from './feedback';
 import { cueOf } from './levels';
 import { seatOrder } from './helpers';
@@ -337,7 +337,7 @@ function land(e: TossEntry): void {
   }
   if (hitMe) hitMeFx(e.item);
   // Würfe zwischen anderen leise ansagen, wie den Chat (Treffer auf mich sagt der Block danach)
-  if (!mine && !hitMe && e.p) say(`${nameOf(e.p)} ${tossHitOn(e.item, nameOf(e.to))}`, 'info');
+  cosmSay((m) => m.sayToss(e));
   if (hitMe && e.p && now - TOSS.hintAt >= 1500) {
     TOSS.hintAt = now;
     // emit sagt nur Eigenes vor, der Wurf kommt von jemand anderem, betrifft aber mich
@@ -608,31 +608,8 @@ export function clearTossMarks(): void {
   markTosses();
 }
 
-/** Vorgelesene Namen der Emotes (EMOTES_ALL), damit VoiceOver nicht nur ein Zeichen oder Bild nennt */
-const EMOTE_NAME: Readonly<Record<string, string>> = {
-  '😂': 'Lachtränen',
-  '🫵': 'Fingerzeig',
-  '🤡': 'Clown',
-  '💩': 'Kackhaufen',
-  '🔥': 'Feuer',
-  '😭': 'Heulen',
-  '👏': 'Applaus',
-  '🙈': 'Nicht hinsehen',
-  '🤝': 'Handschlag',
-  '🙏': 'Bitte',
-  '🥳': 'Party',
-  '😎': 'Cool',
-  '🫠': 'Dahinschmelzen',
-  '🤯': 'Kopf explodiert',
-  '🦄': 'Einhorn',
-  feuerwerk: 'Feuerwerk',
-};
-
-/** Vorgelesener Name eines Emotes */
-export const emoteName = (e: string): string => EMOTE_NAME[e] ?? e;
-
-/** Treffer-Satz für jemand anderen: „wirft eine Tomate auf dich“ wird „wirft eine Tomate auf Kalle“ */
-export const tossHitOn = (item: TossItem, name: string): string => TOSS_TEXT[item].hit.replace(/\b(dich|dir)\b/, name);
+/** Vorgelesener Name eines Emotes auf seinem Knopf: Emojis liest VoiceOver selbst, das Feuerwerk ist ein Bild */
+export const emoteName = (e: string): string => (e === 'feuerwerk' ? 'Feuerwerk' : e);
 
 /** Feuerwerk, einmal geladen. Jede Vorführung bekommt eine eigene Blob-Adresse, sonst zeigt der Browser die schon
  * abgelaufene Animation weiter (ein neues img mit derselben Adresse teilt sie) */
@@ -661,7 +638,6 @@ export function fireworks(pid: string | undefined): void {
     const el = document.createElement('img');
     el.className = 'fw';
     el.alt = '';
-    el.setAttribute('aria-hidden', 'true');
     el.src = url;
     el.style.left = `${p.x}px`;
     el.style.top = `${p.y}px`;

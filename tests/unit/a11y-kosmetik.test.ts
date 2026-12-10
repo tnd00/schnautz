@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { EMOTES_ALL, SOUNDS_ALL, TOSS_ALL } from '../../src/game/constants';
-import { SAY_TEXT } from '../../src/content/texts/a11y';
+import { COSM_SAY, emoteSay, tossHitOn } from '../../src/ui/a11y/cosm-say';
 import { SOUND_META } from '../../src/ui/soundboard';
-import { emoteName, TOSS_TEXT, tossHitOn } from '../../src/ui/toss';
+import { emoteName, TOSS_TEXT } from '../../src/ui/toss';
 
 describe('Kosmetik am Tisch für VoiceOver', () => {
-  it('jedes Emote hat einen sprechenden Namen statt eines Zeichens', () => {
-    for (const e of EMOTES_ALL) expect(emoteName(e), e).toMatch(/^[A-ZÄÖÜ][a-zäöüß ]+$/i);
-    expect(new Set(EMOTES_ALL.map(emoteName)).size).toBe(EMOTES_ALL.length);
+  it('jedes Emote hat für die Ansage einen sprechenden Namen, auf dem Knopf das Feuerwerk (ein Bild) auch', () => {
+    for (const e of EMOTES_ALL) expect(emoteSay(e), e).toMatch(/^[A-ZÄÖÜ][a-zäöüß ]+$/i);
+    expect(new Set(EMOTES_ALL.map(emoteSay)).size).toBe(EMOTES_ALL.length);
+    expect(emoteName('feuerwerk')).toBe('Feuerwerk');
   });
 
   it('jeder Wurf hat einen Satz für Treffer bei anderen', () => {
@@ -24,9 +25,9 @@ describe('Kosmetik am Tisch für VoiceOver', () => {
   it('jeder Klang hat einen Namen, die Ansagen halten die Textregeln', () => {
     for (const s of SOUNDS_ALL) expect(SOUND_META[s]?.label, s).toBeTruthy();
     const all = [
-      SAY_TEXT.emote('Lena', emoteName('🥳')),
-      SAY_TEXT.firework('Lena'),
-      SAY_TEXT.sound('Lena', SOUND_META.tusch.label),
+      COSM_SAY.emote('Lena', emoteSay('🥳')),
+      COSM_SAY.firework('Lena'),
+      COSM_SAY.sound('Lena', SOUND_META.tusch.label),
     ];
     expect(all).toEqual(['Lena reagiert mit Party', 'Lena zündet ein Feuerwerk', 'Lena spielt Tusch']);
     for (const t of all) expect(t).not.toMatch(/[–—]|,\s+und\b/);
