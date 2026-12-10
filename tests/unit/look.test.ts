@@ -13,6 +13,7 @@ import {
   DEFAULT_DECK,
   DEFAULT_LOOK,
   designOf,
+  KD_BAR,
   paletteOf,
   setCosmLook,
   setDeck,
@@ -149,6 +150,15 @@ describe('look', () => {
     };
     for (const [id, [design, kd]] of Object.entries(D))
       expect(cosmLookOf(light, id, undefined), id).toMatchObject({ design, kd });
+    // Jedes Design färbt die Browserleiste am Tisch, nur dort, und Legacy bleibt Filz
+    const kds = Object.values(D).flatMap(([, kd]) => (kd ? [kd] : []));
+    expect(new Set(kds).size).toBe(Object.keys(KD_BAR).length);
+    for (const kd of kds) {
+      expect(themeColorOf('sticker', 'game', kd !== 'strand', kd), kd).toMatch(/^#[0-9a-f]{6}$/);
+      expect(themeColorOf('sticker', 'game', kd !== 'strand', kd), kd).toBe(KD_BAR[kd]);
+      expect(themeColorOf('sticker', 'lobby', true, kd)).toBe('#6f6cf0');
+      expect(themeColorOf('legacy', 'game', false, kd)).toBe('#123326');
+    }
     // Hell im Gerät dunkel: strand bringt sein helles Thema mit, Sticker behält das Thema des Geräts
     expect(cosmLookOf(dark, 'design.strand', undefined).design).toBe('sticker');
     expect(cosmLookOf(dark, 'design.sticker', undefined).design).toBe('dark');

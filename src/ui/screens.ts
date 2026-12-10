@@ -46,7 +46,10 @@ export function showScreen(name: Screen): void {
   // Browserleiste in der Farbe des Grundes (look.ts)
   document
     .querySelector('meta[name="theme-color"]')
-    ?.setAttribute('content', themeColorOf(prefs().look, name, prefs().theme === 'dark'));
+    ?.setAttribute(
+      'content',
+      themeColorOf(prefs().look, name, prefs().theme === 'dark', document.documentElement.dataset.kd),
+    );
   document.body.classList.toggle('inlobby', name === 'lobby');
   document.body.classList.toggle('onstart', name === 'start');
   if (name !== 'start') document.body.classList.remove('startform');
