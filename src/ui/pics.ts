@@ -7,19 +7,26 @@ import type { View } from '../game/types';
 type Pics = typeof import('./cosm-pics');
 let P: Pics | null = null;
 let loading: Promise<void> | null = null;
+let failedAt = 0;
+/** Nach einem Fehler so lange kein neuer Versuch, sonst lädt jedes Zeichnen das Stück erneut */
+const RETRY_MS = 30_000;
 
 export const pics = (): Pics | null => P;
+/** Lädt das Stück gerade still? Dann lädt ein Fehler die Seite nicht neu (vite:preloadError in main.ts) */
+export const picsLoading = (): boolean => !!loading && !P;
 
-/** Lädt das Stück einmal (bei einem Fehler beim nächsten Mal wieder), `done` zeichnet danach neu */
+/** Lädt das Stück einmal (nach einem Fehler frühestens nach RETRY_MS wieder), `done` zeichnet danach neu */
 export function loadPics(done?: () => void): Promise<void> {
-  if (P) return Promise.resolve();
+  if (P || Date.now() - failedAt < RETRY_MS) return Promise.resolve();
   loading ??= import('./cosm-pics').then(
     (m) => {
       P = m;
+      loading = null;
       done?.();
     },
     () => {
       loading = null;
+      failedAt = Date.now();
     },
   );
   return loading;

@@ -660,10 +660,12 @@ body:has(#fly [data-mode='cap']:not(.out, .band)) .center .cap {
   animation: fade 0.2s;
 }
 .tossmark {
-  /* Landung der Wurfdinge (src/ui/toss-land.ts): Der Körper liegt mittig im Ziel, Lage und Größe aus den Keyframes */
+  /* Landung der Wurfdinge (src/ui/toss-land.ts): Der Körper liegt mittig im Ziel, Lage und Größe aus den Keyframes.
+   * transform wie .fx in wahl-5.html, damit auch das bloße Ein- und Ausblenden (weniger Bewegung) mittig sitzt */
   position: absolute;
   left: 50%;
   top: min(50%, 60px);
+  transform: translate(-50%, -50%);
   z-index: 6;
   max-width: none;
   pointer-events: none;
@@ -671,6 +673,7 @@ body:has(#fly [data-mode='cap']:not(.out, .band)) .center .cap {
 /* Spritzer, Funken, Herzchen, Hase, Huhn und Konfetti fliegen frei über allem */
 .landfx {
   position: fixed;
+  transform: translate(-50%, -50%);
   z-index: 57;
   max-width: none;
   pointer-events: none;

@@ -69,8 +69,10 @@
   flex: none;
   width: 1.35em;
   height: 1.35em;
+  /* Höhenneutral wie img.sym: die Zeile wird nicht höher als mit dem Namen allein */
+  margin-block: -0.2em;
   object-fit: contain;
-  vertical-align: -0.3em;
+  vertical-align: middle;
 }
 /* Am Zug leuchtet der Rand, nach innen wird das Gelb schwächer statt die Fläche zu füllen */
 .opp.turn {

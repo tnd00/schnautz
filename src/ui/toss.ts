@@ -27,7 +27,19 @@ export type TossEntry = Extract<LogEntry, { k: 'toss' }>;
 /** Landungen (toss-land.ts) laden mit dem ersten Wurf nach, der Flug davor dauert lang genug */
 type Land = typeof import('./toss-land');
 let LAND: Land | null = null;
-const landing = (): Promise<Land> => import('./toss-land').then((m) => (LAND = m));
+let landWait: Promise<Land> | null = null;
+const landing = (): Promise<Land> => {
+  landWait ??= import('./toss-land').then(
+    (m) => (LAND = m),
+    (e: unknown) => {
+      landWait = null;
+      throw e;
+    },
+  );
+  return landWait;
+};
+/** Lädt das Stück der Landungen gerade? Dann lädt ein Fehler die Seite nicht neu (vite:preloadError in main.ts) */
+export const landLoading = (): boolean => !!landWait && !LAND;
 
 interface TossMark {
   item: TossItem;
@@ -246,7 +258,7 @@ export function tossTargets(v: View | null): Player[] {
 export function playToss(e: TossEntry): void {
   const to = tossAnchor(e.to);
   if (!to) return;
-  void landing();
+  void landing().catch(() => undefined);
   const snd = SFX_OF[e.item];
   if (snd.startsWith('wurf_')) void wantSample(snd as SampleName);
   const mine = e.p === App.me;
@@ -337,29 +349,32 @@ function edgeLabel(p: { x: number; y: number }, e: TossEntry): void {
 
 function land(e: TossEntry): void {
   const now = Date.now();
-  void landing().then((L) => {
-    const a = tossAnchor(e.to);
-    // Was die Kachel verlässt (Spritzer, Funken, Hase …) fliegt frei, das Ziel wackelt, nicht in Fenstern
-    if (a) {
-      const b = centerOf(a);
-      const modal = !!$opt('#overlay .modal');
-      L.burst($('#fly'), e.item, b.x, b.y, scaleOf(a.el), reduceMotion(), modal ? null : a.el);
-    }
-    // Der Körper (Klecks, Krone) bleibt als Markierung, so lange wie seine Landung
-    const life = L.LAND_MS[e.item];
-    const list = (TOSS.marks.get(e.to) ?? []).filter((m) => m.until > now);
-    while (list.length >= MAX_MARKS) clearTimeout(list.shift()!.t);
-    const mark: TossMark = {
-      item: e.item,
-      by: e.p ?? '',
-      at: now,
-      until: now + life,
-      t: setTimeout(() => expire(e.to, mark), life),
-    };
-    list.push(mark);
-    TOSS.marks.set(e.to, list);
-    markTosses();
-  });
+  void landing()
+    .then((L) => {
+      const a = tossAnchor(e.to);
+      // Was die Kachel verlässt (Spritzer, Funken, Hase …) fliegt frei, das Ziel wackelt, nicht in Fenstern
+      if (a) {
+        const b = centerOf(a);
+        const modal = !!$opt('#overlay .modal');
+        L.burst($('#fly'), e.item, b.x, b.y, scaleOf(a.el), reduceMotion(), modal ? null : a.el);
+      }
+      // Der Körper (Klecks, Krone) bleibt als Markierung, so lange wie seine Landung
+      const life = L.LAND_MS[e.item];
+      const list = (TOSS.marks.get(e.to) ?? []).filter((m) => m.until > now);
+      while (list.length >= MAX_MARKS) clearTimeout(list.shift()!.t);
+      const mark: TossMark = {
+        item: e.item,
+        by: e.p ?? '',
+        at: now,
+        until: now + life,
+        t: setTimeout(() => expire(e.to, mark), life),
+      };
+      list.push(mark);
+      TOSS.marks.set(e.to, list);
+      markTosses();
+    })
+    // Fehlt das Stück, landet nichts sichtbar, Klang und Ansage kommen trotzdem
+    .catch(() => undefined);
   const mine = e.p === App.me;
   const hitMe = e.to === App.me;
   if (now - TOSS.sfxAt >= 400) {
@@ -413,8 +428,9 @@ const HIT_COLORS: Readonly<Record<TossItem, readonly string[]>> = {
 function hitMeFx(item: TossItem): void {
   const flash = document.createElement('div');
   flash.className = `hitflash ${item}`;
-  // Die Kosmetik hat keine eigene Regel in feedback.css, ihr Rand nimmt die erste Spritzerfarbe
-  if (picOf(item)) flash.style.setProperty('--hit', `color-mix(in srgb, ${HIT_COLORS[item][0]} 70%, transparent)`);
+  // Nur die Kosmetik hat keine eigene Regel in feedback.css (die sechs freien schon), ihr Rand nimmt die erste Spritzerfarbe
+  if (!TOSS_ITEMS.includes(item))
+    flash.style.setProperty('--hit', `color-mix(in srgb, ${HIT_COLORS[item][0]} 70%, transparent)`);
   $('#fly').appendChild(flash);
   setTimeout(() => flash.remove(), 1000);
   haptic('big');
