@@ -10,6 +10,20 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    v: '2.22.0',
+    date: '2026-12-10',
+    title: 'Neue Tische',
+    groups: [
+      {
+        h: 'Kosmetik',
+        items: [
+          'In der App gibt es sieben neue Tischdesigns, von Neon über Kreide und Strand bis Gold, dazu zehn neue Kartenrücken. Sie gelten für deinen eigenen Bildschirm.',
+          'VoiceOver sagt jetzt an, wenn jemand eine Kosmetik-Reaktion schickt oder etwas wirft, samt Namen des Emotes.',
+        ],
+      },
+    ],
+  },
+  {
     v: '2.21.1',
     date: '2026-12-10',
     title: 'Kein Hinschmeißen',
