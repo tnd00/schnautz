@@ -10,6 +10,21 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    v: '2.20.2',
+    date: '2026-12-10',
+    title: 'Glitzer am Tisch',
+    groups: [
+      {
+        h: 'Kosmetik',
+        items: [
+          'Wer in der App Kosmetik mit Premium trägt, zeigt sie jetzt allen am Tisch, auch hier auf der Webseite. Würfel aus Holz, Glas, Marmor oder Eis, Gummihuhn und Torte zum Werfen, ein Feuerwerk und neue Klänge.',
+          'Seltene Würfel blitzen nach dem Wurf kurz auf, beim Eis-Würfel friert das ganze Feld ein.',
+          'Der Klang Wah wah hat jetzt ein trauriges Gesicht, die Trompete ihre eigene Trompete.',
+        ],
+      },
+    ],
+  },
+  {
     v: '2.20.0',
     date: '2026-12-10',
     title: 'Sicher am Tisch',
