@@ -4,8 +4,8 @@
 -- 1. W45 tisch_melden nimmt p_geraet (Gerätekennung im Klartext, Standard null). Der Server rechnet daraus die
 --    Kennung nach und lehnt fremde ab. Pflicht ab Version 2.21.0. 2.20 und älter rufen ohne p_geraet auf und laufen
 --    weiter, ihre Tische stehen aber nur in der Liste derselben Version (offene_tische filtert nach Version). Wer eine
---    fremde Kennung kopieren will, braucht damit deren Gerätekennung. Rumpf sonst wie in 20261210160000_einsatz.sql,
---    die alte Signatur muss weg (sonst zwei Überladungen), die Rechte stehen unten neu.
+--    fremde Kennung kopieren will, braucht damit deren Gerätekennung. Rumpf sonst wie in 20261210200000_regeln.sql
+--    (W57, 13 Werte), die alte Signatur muss weg (sonst zwei Überladungen), die Rechte stehen unten neu.
 -- 2. W45 meldungen merkt sich Kennung und IP-Hash des Tisches aus den Server-Daten (tisch_kennung, tisch_ip), damit
 --    eine Meldung nicht nur an der Kennung hängt, die der Melder nennt. Rumpf von meldung sonst wie in
 --    20261210140000_meldung_chat.sql, gleiche Signatur.
@@ -16,9 +16,9 @@
 alter table public.meldungen add column if not exists tisch_kennung text;
 alter table public.meldungen add column if not exists tisch_ip text;
 
-drop function if exists public.tisch_melden(text, text, text, int, int, boolean, text, text, text, text[], int, uuid[]);
+drop function if exists public.tisch_melden(text, text, text, int, int, boolean, text, text, text, text[], int, uuid[], text[]);
 
-create function public.tisch_melden(p_code text, p_schluessel text, p_spiel text, p_frei int, p_plaetze int, p_laeuft boolean, p_gastgeber text, p_version text, p_kennung text, p_leute text[], p_stake int default null, p_konten uuid[] default null, p_geraet text default null)
+create function public.tisch_melden(p_code text, p_schluessel text, p_spiel text, p_frei int, p_plaetze int, p_laeuft boolean, p_gastgeber text, p_version text, p_kennung text, p_leute text[], p_stake int default null, p_konten uuid[] default null, p_regeln text[] default null, p_geraet text default null)
 returns jsonb
 language plpgsql
 security definer
@@ -30,6 +30,7 @@ declare
   ip text;
   v_leute text[];
   v_konten uuid[];
+  v_regeln text[];
 begin
   if p_code is null or p_code !~ '^[A-Z0-9]{5}$' then
     raise exception 'Code ungültig' using errcode = '22023';
@@ -87,6 +88,10 @@ begin
   v_konten := case when p_stake is null then '{}'
     else coalesce(array(select distinct k.k from unnest(p_konten) as k(k) where k.k is not null), '{}') end;
 
+  -- W57: nur Einträge der festen Form, höchstens 16
+  v_regeln := coalesce(array(select r.r from unnest(p_regeln) with ordinality as r(r, i)
+    where r.r ~ '^[A-Za-z0-9_.=]{1,24}$' order by r.i limit 16), '{}');
+
   delete from public.offene_tische_daten t where t.gemeldet < now() - interval '1 hour';
 
   h := extensions.digest(p_schluessel, 'sha256');
@@ -111,7 +116,7 @@ begin
     if alt.gemeldet < now() - interval '5 seconds' then
       update public.offene_tische_daten t
       set spiel = p_spiel, frei = p_frei, plaetze = p_plaetze, laeuft = p_laeuft, gastgeber = p_gastgeber,
-          version = p_version, kennung = p_kennung, stake = p_stake, konten = v_konten, gemeldet = now(), ip_hash = coalesce(ip, t.ip_hash),
+          version = p_version, kennung = p_kennung, stake = p_stake, konten = v_konten, regeln = v_regeln, gemeldet = now(), ip_hash = coalesce(ip, t.ip_hash),
           leute = array(select distinct u.x from unnest(t.leute || v_leute) as u(x) limit 16)
       where t.code = p_code;
     end if;
@@ -124,8 +129,8 @@ begin
     if (select count(*) from public.offene_tische_daten t where t.gemeldet > now() - interval '90 seconds') >= 300 then
       raise exception 'Verzeichnis voll' using errcode = '42501';
     end if;
-    insert into public.offene_tische_daten (code, spiel, frei, plaetze, laeuft, gastgeber, version, kennung, stake, konten, schluessel_hash, ip_hash, leute)
-    values (p_code, p_spiel, p_frei, p_plaetze, p_laeuft, p_gastgeber, p_version, p_kennung, p_stake, v_konten, h, ip, v_leute);
+    insert into public.offene_tische_daten (code, spiel, frei, plaetze, laeuft, gastgeber, version, kennung, stake, konten, regeln, schluessel_hash, ip_hash, leute)
+    values (p_code, p_spiel, p_frei, p_plaetze, p_laeuft, p_gastgeber, p_version, p_kennung, p_stake, v_konten, v_regeln, h, ip, v_leute);
   end if;
 
   return jsonb_build_object('gesperrt', coalesce((
@@ -230,7 +235,7 @@ drop trigger if exists spiellog_grenze on public.spiellog;
 create trigger spiellog_grenze before insert on public.spiellog for each row execute function public.spiellog_grenze();
 
 revoke all on function public.spiellog_grenze() from public, anon, authenticated;
-revoke all on function public.tisch_melden(text, text, text, int, int, boolean, text, text, text, text[], int, uuid[], text) from public;
-grant execute on function public.tisch_melden(text, text, text, int, int, boolean, text, text, text, text[], int, uuid[], text) to anon, authenticated;
+revoke all on function public.tisch_melden(text, text, text, int, int, boolean, text, text, text, text[], int, uuid[], text[], text) from public;
+grant execute on function public.tisch_melden(text, text, text, int, int, boolean, text, text, text, text[], int, uuid[], text[], text) to anon, authenticated;
 revoke all on function public.meldung(text, text, text, text, text, text, text) from public;
 grant execute on function public.meldung(text, text, text, text, text, text, text) to anon, authenticated;
