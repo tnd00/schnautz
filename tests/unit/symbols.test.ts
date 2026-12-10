@@ -21,10 +21,11 @@ describe('Symbole', () => {
     expect(sym('♠')).toBe('♠');
   });
 
-  it('jeder Knopf des Soundboards hat ein Bild, alle 23 Bilder sind zugeordnet', async () => {
+  it('jeder Knopf des Soundboards hat ein Bild, alle 27 Bilder sind zugeordnet (dazu Emote-Reiter und Lobby-Hand)', async () => {
     await loadSymbols();
     for (const [s, m] of Object.entries(SOUND_META)) expect(sym(m.icon), s).toContain('<img');
-    expect(Object.keys(SYMBOLS)).toHaveLength(23);
+    expect(Object.keys(SYMBOLS)).toHaveLength(27);
+    for (const e of ['😀', '🔊', '🔇', '🙋']) expect(sym(e), e).toContain('<img class="sym"');
   });
 
   it('Kurzspruch: das Emoji im Text wird Bild, der Text bleibt', async () => {

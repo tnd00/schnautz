@@ -29,5 +29,9 @@ Bilder aus ByteDance Seedream 5.5 über ElevenLabs (Creator-Plan), Stil C wie di
 | flagge.webp    | 🏁      | Ziel bei Pasch                                 | Seedream 5.5 über ElevenLabs, Generation zMTTeqeqocxm84GMktYn                     |
 | muede.webp     | 😴      | Schnellchat Schneller bitte                    | Seedream 5.5 über ElevenLabs, Generation Pw942EYP4ewyIJYTJ1tV                     |
 | klatschen.webp | 👏      | Soundboard Applaus                             | Seedream 5.5 über ElevenLabs, Generation 31cDMojMugnYUWOo6ffq (Emote „klatschen“) |
+| grinsen.webp   | 😀      | Reiter Reaktionen im Emote-Menü                | Seedream 5.5 über ElevenLabs, Generation UVSWf3f2yUQX7MrCrvSk                     |
+| laut.webp      | 🔊      | Reiter Klänge im Emote-Menü                    | Seedream 5.5 über ElevenLabs, Generation 3UeC3YAU8AGWIvPSr8r3                     |
+| stumm.webp     | 🔇      | Reiter Klänge, wenn stumm                      | Seedream 5.5 über ElevenLabs, Generation sZTE3dMbcAcYSyZYdrv6                     |
+| melden.webp    | 🙋      | Stimmen in der Lobby                           | Seedream 5.5 über ElevenLabs, Generation qVIWjUYSHzUGlrxpdVIy                     |
 
 Offen vor dem Store-Start: Nutzungsbedingungen von ByteDance für Seedream nachsehen (wie bei den Kosmetik-Bildern).

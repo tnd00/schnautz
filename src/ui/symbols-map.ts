@@ -33,6 +33,12 @@ const NAMES: Readonly<Record<string, string>> = {
   '🏁': 'flagge',
   // Kurzspruch „Schneller bitte“
   '😴': 'muede',
+  // Emote-Menü: Reiter Reaktionen und Klänge, Klänge stumm (render/emotes.ts)
+  '😀': 'grinsen',
+  '🔊': 'laut',
+  '🔇': 'stumm',
+  // Stimmen in der Lobby (render/lobby.ts)
+  '🙋': 'melden',
 };
 
 export const SYMBOLS: Readonly<Record<string, string>> = Object.fromEntries(
