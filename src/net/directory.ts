@@ -5,7 +5,7 @@
  * src/net/host.ts und der Startseite, nie statisch importieren.
  */
 import { act } from '../game/actions';
-import { GAMES } from '../game/games';
+import { GAMES, ruleTags } from '../game/games';
 import { openGuard } from '../game/open-guard';
 import { banKey, openSeats } from '../game/seats';
 import { isAcc, seatLimit } from '../game/state';
@@ -37,6 +37,8 @@ export interface OpenRow {
   kennung: string;
   /** W37: Grundeinsatz, nur für die App. Fehlt bei Tischen ohne Einsatz und vor der Migration 20261210160000 */
   stake?: number | null;
+  /** W57: Sonderregeln als `key` oder `key=wert` (ruleTags), nur für die App, fehlt vor der Migration 20261210200000 */
+  regeln?: string[] | null;
 }
 
 /** Gleiches Tor wie das Spiel-Log (logStats in host.ts), dazu `dirtest` nur für E2E */
@@ -78,6 +80,12 @@ export const kontenOf = (st: State, max: number): string[] =>
     ? [...new Set(st.players.flatMap((p) => (isAcc(p.acc) ? [p.acc.toLowerCase()] : [])))].slice(0, Math.max(0, max))
     : [];
 
+/** W57: Abweichungen vom Standard, nur wenn es welche gibt */
+const regelnOf = (st: State): { p_regeln?: string[] } => {
+  const t = ruleTags(st.rules, st.game);
+  return t.length ? { p_regeln: t } : {};
+};
+
 const hostName = (st: State): string => (st.players.find((p) => p.id === st.host)?.name ?? '').slice(0, 16);
 
 /** Gastgeber: bei jeder Änderung und alle 5 s, solange der Tisch offen ist oder es eben noch war. */
@@ -96,7 +104,7 @@ export function dirTick(st: State, code: string, close?: boolean): void {
   H.dirOn = true;
   const frei = openSeats(st);
   const laeuft = st.phase !== 'lobby';
-  const sig = JSON.stringify([code, frei, laeuft, st.game, hostName(st), kontenOf(st, 8)]);
+  const sig = JSON.stringify([code, frei, laeuft, st.game, hostName(st), kontenOf(st, 8), ruleTags(st.rules, st.game)]);
   const now = Date.now();
   const due = !sentAt || now - sentAt >= EVERY_MS || (sig !== sentSig && now - sentAt >= MIN_MS);
   if (!due) return;
@@ -130,6 +138,8 @@ async function melden(st: State, code: string, frei: number, laeuft: boolean): P
     // W37: nur mit Einsatz, so passt der Aufruf auch zur Datenbank vor der Migration 20261210160000
     // Die Konten ebenso, jede Meldung ersetzt die Liste
     ...(st.rules.stake ? { p_stake: st.rules.stake, p_konten: kontenOf(st, plaetze) } : {}),
+    // W57: Sonderregeln für die App, nur wenn es welche gibt (passt so auch zur Datenbank vor 20261210200000)
+    ...regelnOf(st),
   });
   if (!res.ok) {
     // Abgelehnt (etwa drei Tische hinter einer Adresse oder Name gesperrt): einmal sagen, nicht bei jedem Versuch
@@ -162,7 +172,8 @@ const isRow = (r: unknown): r is OpenRow => {
     typeof o.laeuft === 'boolean' &&
     typeof o.gastgeber === 'string' &&
     typeof o.kennung === 'string' &&
-    (o.stake == null || typeof o.stake === 'number')
+    (o.stake == null || typeof o.stake === 'number') &&
+    (o.regeln == null || (Array.isArray(o.regeln) && o.regeln.every((x) => typeof x === 'string')))
   );
 };
 

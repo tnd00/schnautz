@@ -1,0 +1,31 @@
+import { describe, expect, it } from 'vitest';
+import { cloneRules, DEFAULT_RULES } from '../../src/game/constants';
+import { ruleTags, RULE_TAGS_MAX } from '../../src/game/games';
+
+describe('W57 ruleTags', () => {
+  it('Standard ergibt nichts', () => {
+    for (const g of ['schnautz', 'shithead', 'durak', 'cabo', 'pasch'] as const)
+      expect(ruleTags(cloneRules(DEFAULT_RULES), g)).toEqual([]);
+  });
+
+  it('nennt Abweichungen als Punkt-Pfade mit Wert', () => {
+    const r = cloneRules(DEFAULT_RULES);
+    r.lives = DEFAULT_RULES.lives === 5 ? 4 : 5;
+    r.turnSecs = 0;
+    expect(ruleTags(r, 'schnautz')).toEqual(expect.arrayContaining([`lives=${r.lives}`, 'turnSecs=0']));
+    const s = cloneRules(DEFAULT_RULES);
+    const key = Object.keys(s.sh)[0] as keyof typeof s.sh;
+    (s.sh as unknown as Record<string, unknown>)[key] = !s.sh[key];
+    const t = ruleTags(s, 'shithead');
+    expect(t).toHaveLength(1);
+    expect(t[0]).toMatch(new RegExp(`^sh\\.${String(key)}(=0)?$`));
+  });
+
+  it('nur erlaubte Zeichen und höchstens 16 Einträge', () => {
+    const r = cloneRules(DEFAULT_RULES);
+    (r as unknown as Record<string, unknown>).turnSecs = '<b>';
+    const t = ruleTags(r, 'pasch');
+    expect(t.every((x) => /^[A-Za-z0-9_.=]{1,24}$/.test(x))).toBe(true);
+    expect(t.length).toBeLessThanOrEqual(RULE_TAGS_MAX);
+  });
+});

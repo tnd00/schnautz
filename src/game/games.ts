@@ -151,3 +151,26 @@ export function resetRulesFor(g: GameKind): Partial<Rules> {
       return unreachable(g);
   }
 }
+
+/** W57: höchstens so viele Einträge, so lang und nur diese Zeichen nimmt das Verzeichnis (tisch_melden) an */
+export const RULE_TAGS_MAX = 16;
+const RULE_TAG_RE = /^[A-Za-z0-9_.=]{1,24}$/;
+
+/**
+ * W57: Abweichungen vom Standard des Spiels für das Verzeichnis offener Tische, als Punkt-Pfade wie in den
+ * Spieleinstellungen der Brücke (W25): `key` für einen angeschalteten Schalter, `key=0` für einen ausgeschalteten,
+ * `key=wert` für Zahlen und Auswahl. Etwa `lives=3`, `turnSecs=0`, `sh.four=0`, `pa.call`.
+ */
+export function ruleTags(r: Rules, g: GameKind): string[] {
+  const cur = r as unknown as Record<string, unknown>;
+  const tag = (k: string, v: unknown): string => (v === true ? k : v === false ? `${k}=0` : `${k}=${String(v)}`);
+  const out: string[] = [];
+  for (const [k, d] of Object.entries(resetRulesFor(g))) {
+    if (d && typeof d === 'object') {
+      const now = (cur[k] ?? DEFAULT_RULES[k as keyof Rules]) as unknown as Record<string, unknown>;
+      for (const [sk, sd] of Object.entries(d as unknown as Record<string, unknown>))
+        if (now?.[sk] !== undefined && now[sk] !== sd) out.push(tag(`${k}.${sk}`, now[sk]));
+    } else if (cur[k] !== undefined && cur[k] !== d) out.push(tag(k, cur[k]));
+  }
+  return out.filter((t) => RULE_TAG_RE.test(t)).slice(0, RULE_TAGS_MAX);
+}
