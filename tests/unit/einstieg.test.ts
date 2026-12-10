@@ -45,6 +45,17 @@ describe('Einstiegsstück', () => {
     expect(staticImports(/(?:^|\/)cosm-say$/)).toEqual([]);
   });
 
+  it('lädt die Spruchtöpfe (src/content/taunts.ts und ihre JSON) nur über src/content/taunt-pots.ts nach', () => {
+    // Aus src/content heißt das Stück './taunts', anderswo meint './taunts' die Spruchauswahl ui/taunts.ts
+    const inContent = staticImports(/^\.\/taunts$/).filter((h) => h.startsWith('content/'));
+    expect([...staticImports(/(?:^|\/)content\/taunts$/), ...inContent]).toEqual([]);
+    const own = (f: string) => f === 'content/taunts.ts';
+    const hits = staticImports(/taunts\/(?:common|shithead|durak|cabo|schnautz)\.json$/).filter(
+      (h) => !own(h.split(':')[0]!),
+    );
+    expect(hits).toEqual([]);
+  });
+
   it('lädt den Gastgeber-Wechsel (W27, src/net/handover.ts) nur nach', () => {
     expect(staticImports(/(?:^|\/)handover$/)).toEqual([]);
   });
