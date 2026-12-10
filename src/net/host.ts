@@ -252,6 +252,8 @@ export function hostResume(saved: SavedHost, keep = false): void {
   // Gespeichert, gezeichnet und gezogen wird erst, wenn der Tischcode wirklich diesem Tab gehört (open in hostOpen)
   // Läuft ein nachgeladenes Spiel, erst sein Stück holen, damit KI und Uhr nicht ins Leere ziehen
   if (gameMissing(st.game)) {
+    // Wartebildschirm schon jetzt, sonst blitzt beim Neuladen die Startseite auf, bis das Stück da ist
+    hostWait(true);
     const go = () => {
       if (App.role === 'host' && App.code === saved.code) hostOpen(true);
     };
@@ -275,12 +277,15 @@ function hostSave(): void {
   LS.set('host', saved);
 }
 
+function hostWait(resume: boolean): void {
+  if (App.view) return;
+  showScreen('wait');
+  setWait(resume ? 'Dein Tisch wird wieder aufgebaut…' : 'Tisch wird aufgebaut…');
+}
+
 function hostOpen(resume: boolean): void {
   setNet('connecting');
-  if (!App.view) {
-    showScreen('wait');
-    setWait(resume ? 'Dein Tisch wird wieder aufgebaut…' : 'Tisch wird aufgebaut…');
-  }
+  hostWait(resume);
   if (H.peer) {
     const old = H.peer;
     H.peer = null;
