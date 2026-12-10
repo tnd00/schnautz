@@ -17,8 +17,10 @@ describe('Symbole', () => {
     }
     expect(sym('⚔️')).toBe(sym('⚔'));
     expect(sym('🛡️')).toContain('<img');
-    // Unbekanntes bleibt, wie es ist
+    // Unbekanntes bleibt, wie es ist, auch Namen aus dem Prototyp
     expect(sym('♠')).toBe('♠');
+    expect(sym('constructor')).toBe('constructor');
+    expect(sym('__proto__')).toBe('__proto__');
   });
 
   it('jeder Knopf des Soundboards hat ein Bild, alle 23 Bilder sind zugeordnet', async () => {
