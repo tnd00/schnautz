@@ -7,9 +7,12 @@ import { CapacitorUpdater } from '@capgo/capacitor-updater';
 import { isNewerBuild } from '../ui/native';
 import { appBundleUrl } from './bundle';
 
-/** Der Stand läuft: sonst kehrt Capgo nach kurzer Frist zum vorigen zurück. */
+/**
+ * Der Stand läuft: sonst kehrt Capgo nach kurzer Frist zum vorigen zurück. W35: Nur wenn die Brücke zur App passt,
+ * sonst bleibt die Bestätigung aus und Capgo rollt zurück (bridgeFits meldet bridge.mismatch).
+ */
 export function ready(): void {
-  CapacitorUpdater.notifyAppReady().catch(() => {});
+  void import('./bridge').then((b) => (b.bridgeFits() ? CapacitorUpdater.notifyAppReady() : null)).catch(() => {});
 }
 
 /** Version der installierten App (aus dem Store), nicht die des nachgeladenen Stands. Leer, wenn unbekannt. */

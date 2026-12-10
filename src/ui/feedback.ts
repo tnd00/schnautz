@@ -8,7 +8,7 @@ import { plain, resetSay, say, sayBatch, sentences } from './a11y/say';
 import { App } from './app';
 import { $, $opt, esc, type Timer } from './dom';
 import { render } from './render/index';
-import type { Cue } from './levels';
+import type { Cue, Level } from './levels';
 import type { Reject } from '../game/reject';
 import { ctxOfView, rejectText } from '../content/texts';
 import { LOBBY_TALK } from '../content/texts/seat';
@@ -1043,6 +1043,20 @@ export function noteBig(): void {
   BATCH.big = true;
 }
 
+/** Eine Meldung am Tisch für den Rahmen der App (W10): Stufe nach „ein Großes pro Schub“, Logart oder `hint` */
+export interface CueEvent {
+  level: Level;
+  kind: string;
+}
+
+const cueFns = new Set<(c: CueEvent) => void>();
+
+/** Hörer für jede Meldung über `emit` (Brücke, Haptik und Klang am Rahmen). Gibt das Abmelden zurück. */
+export function onCue(fn: (c: CueEvent) => void): () => void {
+  cueFns.add(fn);
+  return () => cueFns.delete(fn);
+}
+
 /**
  * Zeigt eine Rückmeldung in ihrer Stufe. Groß ist `announce`, mittel und klein sind Hinweise in der Spielfläche.
  * Ein zweites großes Ereignis im selben Schub, das kein Takt ist, wird mittel. Den Ton entscheidet die Stufe:
@@ -1054,6 +1068,12 @@ export function emit(cue: Cue | null, m: Msg): void {
   // Ablehnung ist erledigt und macht im Band Platz
   if (m.pid && m.pid === App.me) dropReasons();
   const level = levelInBatch(cue, BATCH);
+  for (const fn of cueFns)
+    try {
+      fn({ level, kind: cue.kind ?? 'hint' });
+    } catch {
+      // Ein Hörer der Brücke darf die Meldung am Tisch nicht verhindern
+    }
   const tone = toneOf(cue, level, m.sfx);
   if (tone.sfx) sfx(tone.sfx);
   else if (tone.calm) sfxCalm('msg', 500, 0.7);

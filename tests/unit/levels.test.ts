@@ -45,7 +45,11 @@ function ctx(game: GameKind, fresh: LogEntry[] = [], o: { prev?: Partial<View>; 
   return { prev: view(game, o.prev), v: view(game, o.v), fresh, me: ME, seqd: false };
 }
 
-const cue = (e: LogEntry, c: LevelCtx): Cue | null => cueOf(e, c);
+/** Stufe ohne `kind` (die Logart prüft levels-kind.test.ts) */
+const cue = (e: LogEntry, c: LevelCtx): Cue | null => {
+  const x = cueOf(e, c);
+  return x && { ...x, kind: undefined };
+};
 
 /** Ein Schub in Logreihenfolge wie in emit: Stufe je Eintrag nach „höchstens ein Großes“. */
 function batch(c: LevelCtx): (Level | null)[] {

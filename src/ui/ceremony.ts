@@ -12,7 +12,7 @@ import type { GameKind, LogEntry, View } from '../game/types';
 import { ZER_TEXT } from '../content/texts/ceremony';
 import { ffwdInLog } from '../net/pace';
 import { confetti, dropOn, type FlyGOptions } from './animations';
-import { App } from './app';
+import { App, watch } from './app';
 import { focusOpp, CAR_GLIDE_MS } from './carousel';
 import { haptic } from './a11y/haptic';
 import { plain, sentences } from './a11y/say';
@@ -121,6 +121,8 @@ function unhide(): void {
   App.zerHide = '';
   mark();
   if (App.view && App.role) render();
+  // Die Brücke hält das Ergebnis der Partie bis hierher zurück (W36)
+  watch.fn?.();
 }
 
 function releaseLog(): void {
@@ -287,6 +289,7 @@ export function resetCeremony(): void {
   ZER.gen++;
   App.zerHide = '';
   stopCeremony(true);
+  watch.fn?.();
 }
 
 /**

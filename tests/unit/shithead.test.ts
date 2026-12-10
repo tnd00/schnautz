@@ -360,6 +360,8 @@ describe('Shithead: 4er reinwerfen und Bombe', () => {
     expect(shCanBomb(st, 'p1')).toBeNull();
     expect(act(st, 'h', { type: 'shbomb' }, rng)).toBeNull();
     expect(S.pile).toHaveLength(0);
+    // W36: Bomben je Platz für das Ergebnis der Partie
+    expect(S.bombs).toEqual({ h: 1 });
     expect(st.players[st.turn].id).toBe('h');
     expect(act(st, 'p1', { type: 'shbomb' }, rng)).not.toBeNull();
     const burn = st.log.filter((x) => x.k === 'shburn').pop();

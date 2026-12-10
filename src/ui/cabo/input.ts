@@ -16,6 +16,7 @@ import { render } from '../render/index';
 import { CBK, cbBtnAct, cbCanSnap, cbMine, cbOppProbe, cbProbe, cbRole, cbStealing, type CbBtn } from '../render/cabo';
 import { confirmBox } from '../events';
 import { emit, noteTap, showReject, tauntLabel } from '../feedback';
+import { frameOpen } from '../frame-pause';
 import { barGuard } from '../table/bar';
 import { sfx, unlockAudio } from '../sound';
 import { taunt } from '../taunts';
@@ -358,7 +359,7 @@ export function cbSyncReveal(prev: View | null, v: View, fresh: readonly LogEntr
   );
   dropChanged(fresh, own.length ? own[own.length - 1].n : 0);
   // Merkpause: Gastgeber hält KI und Uhr kurz an, hier steht nur der Hinweis
-  if (own.length) emit({ level: 'small' }, { text: CB_TABLE.memo, delay: 200 });
+  if (own.length && !frameOpen()) emit({ level: 'small' }, { text: CB_TABLE.memo, delay: 200 });
   CBK.reveal?.(v);
   // Eine fremde Karte soll nicht gleich aus dem Karussell gleiten, weil schon die nächste Person dran ist
   if (App.cbShow.items.some((x) => x.owner !== App.me)) CAR.hold = App.cbShow.until;

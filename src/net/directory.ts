@@ -162,14 +162,23 @@ export async function listTables(): Promise<OpenRow[]> {
   }
 }
 
-/** Tisch oder Person melden. true, wenn die Meldung angekommen ist. */
+/** Höchstens so lang geht eine gemeldete Chatnachricht mit (W34) */
+export const REPORT_TEXT_MAX = 240;
+
+/**
+ * Tisch oder Person melden. true, wenn die Meldung angekommen ist. `text` (W34): die gemeldete Chatnachricht, macht
+ * daraus eine Meldung der Art `chat`, die auch an privaten Tischen geht. Ohne `text` bleiben die Felder weg, so passt
+ * der Aufruf auch zur Datenbank vor der Migration 20261210140000.
+ */
 export async function report(
   code: string,
   name: string,
   grund: 'name' | 'verhalten' | 'spam',
   gemeldet?: string,
+  text?: string,
 ): Promise<boolean> {
   if (!dirAllowed() || noLive()) return false;
+  const chat = text?.trim().slice(0, REPORT_TEXT_MAX);
   try {
     const res = await rpc('meldung', {
       p_code: code,
@@ -177,6 +186,7 @@ export async function report(
       p_grund: grund,
       p_melder: await deviceHash(),
       p_gemeldet: gemeldet ?? null,
+      ...(chat ? { p_kind: 'chat', p_text: chat } : {}),
     });
     return res.ok;
   } catch {

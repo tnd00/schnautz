@@ -108,6 +108,7 @@ export function takeSeat(st: State, seatId: string, name: string): void {
   detachEvening(st, p.id, from);
   delete p.bot;
   delete p.left;
+  delete p.gone;
   // Neuer Besitzer, neues Gerät: Der Gastgeber trägt dessen dh gleich nach
   delete p.dh;
   p.name = uniqueName(st, name, p.id);
@@ -193,6 +194,7 @@ export function reclaimSeat(st: State, seatId: string): void {
   detachEvening(st, p.id, p.name);
   delete p.bot;
   delete p.left;
+  delete p.gone;
   joinEvening(st, p);
   p.online = true;
   delete p.offSince;

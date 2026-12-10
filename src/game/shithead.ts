@@ -308,8 +308,12 @@ export function shWhyNot(t: Table, pid: string, ref: ShCardRef): Reject | null {
   return rj('sh.noFit', top ? { c, top } : { c });
 }
 
+/** W36: Bombe für das Ergebnis der Partie zählen (src/game/result.ts) */
+const countBomb = (S: ShState, pid: string): void => void ((S.bombs ??= {})[pid] = (S.bombs[pid] ?? 0) + 1);
+
 export function shBurnNow(st: State, pid: string, cut: boolean): void {
   const S = sh(st);
+  countBomb(S, pid);
   const cnt = S.pile.length;
   S.burned.push(...S.pile);
   S.pile = [];
@@ -428,6 +432,7 @@ export function shAfterPlay(st: State, pid: string, cards: Card[], src: ShSource
   const four = !burn && shFour(st);
   if (burn || four) {
     const cnt = S.pile.length;
+    if (four) countBomb(S, pid);
     S.burned.push(...S.pile);
     S.pile = [];
     addLog(st, { k: 'shburn', p: pid, four, cut: false, cnt });

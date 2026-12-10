@@ -23,6 +23,7 @@ import { TABLE } from '../../content/texts/table';
 import { CB_TABLE } from '../../content/texts/table-cb';
 import { ceremonyOn } from '../ceremony';
 import { emit } from '../feedback';
+import { frameOpen } from '../frame-pause';
 import { endMain, turnMain, waitSub, type Status } from '../status';
 import { twoLabel } from '../table/bar';
 import { whyText } from '../table/hand';
@@ -926,7 +927,8 @@ function cbHint(v: View): void {
   if (key === HINT.key) return;
   HINT.key = key;
   const text = C && key ? cbHintText(v, C, role, snap) : null;
-  if (text) emit({ level: 'small' }, { text });
+  // Rahmen der App offen (W11): kein Hinweis, auch nicht nachgeholt
+  if (text && !frameOpen()) emit({ level: 'small' }, { text });
 }
 
 export const cbSpec: NewTable = {

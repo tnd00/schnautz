@@ -127,9 +127,8 @@ describe('Nachrichtengröße', () => {
     expect(bytes({ t: 'state', s: fitView(v) })).toBeLessThanOrEqual(VIEW_MAX_BYTES + 20);
   });
 
-  it('Gerätekennungen am vollsten offenen Tisch passen in die Ansicht', () => {
+  it('Gerätekennungen am vollsten Tisch passen in die Ansicht, auch an privaten Tischen (W34)', () => {
     const st = fullTable('cabo', 8);
-    st.rules.open = true;
     act(st, 'h', { type: 'start' }, rngF(1));
     paSkipOpen(st, rngF(1));
     st.players.forEach((p, i) => (p.dh = String(i).repeat(16)));

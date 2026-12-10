@@ -263,7 +263,7 @@ describe('Rückfragen nativ (W12)', () => {
 describe('Melden und Blockieren (W9)', () => {
   it('meldet über das Verzeichnis und sagt Bescheid, wenn es nicht ankommt', async () => {
     br.frame.send({ t: 'report', code: 'ABCDE', name: 'Rüpel', grund: 'name', gemeldet: 'cd'.repeat(8) });
-    expect(report).toHaveBeenCalledWith('ABCDE', 'Rüpel', 'name', 'cd'.repeat(8));
+    expect(report).toHaveBeenCalledWith('ABCDE', 'Rüpel', 'name', 'cd'.repeat(8), undefined);
     await flush();
     expect(errors()).toEqual([]);
     report.mockResolvedValueOnce(false);
@@ -294,9 +294,9 @@ describe('Melden und Blockieren (W9)', () => {
     const { isBlocked } = await import('../../src/open/blocked');
     br.frame.send({ t: 'block', dh: 'cd'.repeat(8) });
     expect(isBlocked('cd'.repeat(8))).toBe(true);
-    expect(br.bridgeState().blocked).toEqual(['cd'.repeat(8)]);
+    expect(br.bridgeState().blocked).toEqual([{ dh: 'cd'.repeat(8), name: '' }]);
     await flush();
-    expect(posted.at(-1)).toMatchObject({ e: 'state', state: { blocked: ['cd'.repeat(8)] } });
+    expect(posted.at(-1)).toMatchObject({ e: 'state', state: { blocked: [{ dh: 'cd'.repeat(8), name: '' }] } });
     br.frame.send({ t: 'unblock', dh: 'cd'.repeat(8) });
     expect(isBlocked('cd'.repeat(8))).toBe(false);
     expect(LS.get('blocked', null)).toEqual([]);

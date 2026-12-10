@@ -28,6 +28,7 @@ import {
 } from '../../game/drop';
 import type { Card, View } from '../../game/types';
 import { haptic } from '../a11y/haptic';
+import { frameOpen, onFrame } from '../frame-pause';
 import { say } from '../a11y/say';
 import { App } from '../app';
 import { CARD_RE, cardName } from '../cards';
@@ -549,7 +550,7 @@ function onDown(e: PointerEvent): void {
   const el = t.closest<HTMLElement>('[data-drag]');
   const v = App.view;
   const ad = adapterOf(v);
-  if (!el || !v || !ad || !prefs().drag || tableBusy()) return;
+  if (!el || !v || !ad || !prefs().drag || tableBusy() || frameOpen()) return;
   const src = ad.source(el, v);
   if (!src || !canDrag(v, v.me, src.key)) return;
   Object.assign(D, { id: e.pointerId, kind: pointerKind(e.pointerType), ad, key: src.key, els: src.els });
@@ -696,6 +697,10 @@ export function startMotor(): DragMotor {
   });
   document.getElementById('opps')?.addEventListener('transitionend', () => {
     if (D.on) remeasure();
+  });
+  // Rahmen der App geht auf (W11): ein laufendes Ziehen fliegt zurück
+  onFrame((open) => {
+    if (open) cancel('cancel');
   });
   started = {
     refresh,

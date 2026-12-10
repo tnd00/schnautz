@@ -3,11 +3,9 @@ import { QUICK } from '../content/texts/quick';
 import { nameOk } from '../game/names-filter';
 import { setOpenGuard } from '../game/open-guard';
 import { rj } from '../game/reject';
-import { setMuted } from '../ui/blocked';
-import { isBlocked, mutedEntry } from './blocked';
+import { isBlocked } from './blocked';
 
 export function registerGuard(): void {
-  setMuted(mutedEntry);
   setOpenGuard({
     chat: (t) => QUICK.includes(t),
     names: (st) => st.players.every((p) => nameOk(p.name)),

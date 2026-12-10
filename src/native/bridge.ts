@@ -10,6 +10,8 @@
  * Quellen wie die Bögen im Web (src/ui/render/*-doc.ts), sie laden wie dort nach.
  * 2.18 (W26 bis W30): Schütteln aus der App (shake), Chat, Abstimmen und Emotes in der Lobby, Ereignisse host und
  * emote aus dem Verlauf, aktive Sonderregeln im Lobby-Block.
+ * 2.19 (Paket 2): Gerätekennung `dev` an Chat und Emotes, Chat melden (W34), Blockierte mit Namen (W18), Brückenversion
+ * (W35), Meldungen am Tisch als cue (W10), Rahmen offen (W11), Ergebnis der Partie (W36).
  */
 import { APP_VERSION } from '../content/version';
 import { ctxOfState, rejectText } from '../content/texts';
@@ -17,6 +19,7 @@ import { frameState, send } from '../core/api';
 import { act } from '../game/actions';
 import { MIN_SEATS } from '../game/constants';
 import { asEvening, eveningRows, myHeart, type EveningOut } from '../game/evening';
+import { resultOf, type GameResult } from '../game/result';
 import { GAME_INFO, isGame } from '../game/games';
 import { startPlan } from '../game/seats';
 import { maxSeats, seatLimit } from '../game/state';
@@ -32,7 +35,10 @@ import { App, watch, type NetState, type Role } from '../ui/app';
 import { offeredGames } from '../ui/app-games';
 import { muted } from '../ui/blocked';
 import { $ } from '../ui/dom';
+import { onCue, type CueEvent } from '../ui/feedback';
+import { setFrameOpen } from '../ui/frame-pause';
 import { gameMissing, lazyUI, loadGame } from '../ui/game-ui';
+import { pById } from '../ui/helpers';
 import { leaveAsk, leaveTable, startHost, startJoin, toggleSb, toggleSound } from '../ui/events';
 import { designOf, setDeck, setLook, type Design } from '../ui/look';
 import { nextSecs } from '../ui/nextround';
@@ -43,6 +49,9 @@ import { screenNow, type Screen } from '../ui/screens';
 import { lastGame } from '../ui/start';
 import { LS, SS } from '../ui/storage';
 import { MUSIC_HALL, musicSync, renderSoundBtn, setSbVolume, unlockAudio } from '../ui/sound';
+
+/** W35: steigt bei jeder nicht rückwärts verträglichen Änderung der Brücke, `ready` trägt sie als `bridge` */
+export const BRIDGE_VERSION = 1;
 
 type Grund = 'name' | 'verhalten' | 'spam';
 type HostCmd = { t: 'host'; name: string; game?: GameKind; open?: boolean; bots?: boolean; autostart?: number };
@@ -81,8 +90,10 @@ export type BridgeCommand =
   | { t: 'act'; a: Action }
   | { t: 'join'; code: string; name: string; fromList?: boolean }
   | { t: 'answer'; yes: boolean }
-  | { t: 'report'; code: string; name: string; grund: Grund; gemeldet?: string }
-  | { t: 'block'; dh: string }
+  /** W34: `kind: 'chat'` mit `text` meldet eine Chatnachricht, auch an privaten Tischen */
+  | { t: 'report'; code: string; name: string; grund: Grund; gemeldet?: string; kind?: 'chat'; text?: string }
+  /** W18: `name` merkt die Blockierliste, ohne ihn der Name am Tisch */
+  | { t: 'block'; dh: string; name?: string }
   | { t: 'unblock'; dh: string }
   | PrefsCmd
   | { t: 'lang'; lang: string }
@@ -98,7 +109,9 @@ export type BridgeCommand =
   | { t: 'vote'; game: GameKind | null }
   | { t: 'emote'; id: string; to?: string }
   /** W40: Herz des Abends an eine Zeile von `lobby.evening.rows`, `null` nimmt es zurück */
-  | { t: 'heart'; to: string | null };
+  | { t: 'heart'; to: string | null }
+  /** W11: Ein Menü oder Bogen der App liegt über dem Tisch, Gesten und Hinweise pausieren */
+  | { t: 'frame'; open: boolean };
 
 export interface BridgeGame {
   id: string;
@@ -126,8 +139,11 @@ export interface BridgeLobby {
   fill: boolean;
   /** Sekunden bis zum Autostart, 0 wenn keiner läuft */
   countdown: number;
-  /** W28: die letzten Chat-Nachrichten, Blockierte fehlen. `id` ist die Nummer im Verlauf, `at` ms beim Gastgeber (0 ohne Uhr) */
-  chat: { id: number; name: string; text: string; at: number; me: boolean }[];
+  /**
+   * W28: die letzten Chat-Nachrichten, Blockierte fehlen. `id` ist die Nummer im Verlauf, `at` ms beim Gastgeber (0 ohne
+   * Uhr), `dev` die Gerätekennung des Absenders zum Blockieren (W34, leer wenn unbekannt)
+   */
+  chat: { id: number; name: string; text: string; at: number; me: boolean; dev: string }[];
   /** W28: Stimmen je Spiel (nur Spiele mit Stimmen), in der Reihenfolge der angebotenen Spiele */
   votes: { game: GameKind; count: number }[];
   myVote: GameKind | null;
@@ -159,7 +175,8 @@ export interface BridgeState {
   fixedGame: boolean;
   /** Gerätekennung (deviceHash), leer bis bekannt */
   device: string;
-  blocked: string[];
+  /** W18: blockierte Geräte mit dem zuletzt gesehenen Namen ('' wenn keiner bekannt) */
+  blocked: { dh: string; name: string }[];
   lastGame: string;
   prefs: BridgePrefs;
   /** Angebotene Spiele mit Steckbrief und Leute von bis */
@@ -181,9 +198,11 @@ type Op =
   | 'chat'
   | 'vote'
   | 'emote'
-  | 'heart';
+  | 'heart'
+  | 'bridge';
 type Msg =
-  | { e: 'ready' | 'state'; state: BridgeState }
+  | { e: 'ready'; state: BridgeState; bridge: number }
+  | { e: 'state'; state: BridgeState }
   | { e: 'busy'; op: Op }
   | { e: 'error'; op: Op; code: string; text: string }
   | { e: 'ask'; op: Op; text: string; yes: string; no: string }
@@ -194,7 +213,11 @@ type Msg =
   /** W27: `name` ist neuer Gastgeber */
   | { e: 'host'; name: string }
   /** W28: Emote (`to` null) oder Wurf in der Lobby, `from` und `to` sind Platz-IDs, `id` wie im Befehl emote */
-  | { e: 'emote'; from: string; to: string | null; id: string };
+  | { e: 'emote'; from: string; to: string | null; id: string; dev: string }
+  /** W10: Meldung am Tisch in ihrer Stufe, `kind` die Logart oder `hint` */
+  | ({ e: 'cue' } & CueEvent)
+  /** W36: Ergebnis der eigenen Partie, einmal je Partieende */
+  | ({ e: 'result' } & GameResult);
 
 /** Den Takt als Netz für Änderungen ohne Haken (etwa eine Ansicht, die ein Shithead-Ablauf zurückhält) */
 const TICK_MS = 250;
@@ -243,7 +266,14 @@ function lobbyOf(v: View, me: string, host: boolean): BridgeLobby {
     fill: !!v.rules.fill,
     // Restzeit vom Gastgeber (v.next, autostart.ts), heruntergezählt wie in der Web-Lobby
     countdown: v.next != null ? nextSecs() : 0,
-    chat: chat.map((e) => ({ id: e.n, name: e.name ?? '', text: e.text, at: e.at ?? 0, me: e.p === me })),
+    chat: chat.map((e) => ({
+      id: e.n,
+      name: e.name ?? '',
+      text: e.text,
+      at: e.at ?? 0,
+      me: e.p === me,
+      dev: devOf(v, e),
+    })),
     votes: offeredGames()
       .map((game) => ({ game, count: votes.filter((g) => g === game).length }))
       .filter((x) => x.count > 0),
@@ -251,6 +281,15 @@ function lobbyOf(v: View, me: string, host: boolean): BridgeLobby {
     sonder: deviationNotes(v.rules, v.game).map((n) => n.title),
     evening: eveningOf(v, me),
   };
+}
+
+/**
+ * W34: Gerätekennung zu einem Eintrag im Verlauf, leer wenn unbekannt, bei einer KI und wenn der Platz inzwischen
+ * jemand anderem gehört (Name passt nicht mehr). Wer ging, behält `dh` am Platz, seine alten Zeilen tragen es weiter
+ */
+function devOf(v: View, e: LogEntry, bot = e.k === 'chat' && !!e.bot): string {
+  const p = pById(v, e.p);
+  return !p || bot || p.name !== e.name ? '' : (p.dh ?? '');
 }
 
 /** W33: Die Ansicht kommt vom Gastgeber, ungeprüft wie alles aus dem Netz */
@@ -386,6 +425,8 @@ export function asCommand(x: unknown): BridgeCommand | null {
     case 'answer':
       return typeof o.yes === 'boolean' ? { t: 'answer', yes: o.yes } : null;
     case 'report':
+      // Eine Chatmeldung ohne Nachricht ist keine
+      if (o.kind === 'chat' && !str('text')) return null;
       return str('code') && str('name') && ['name', 'verhalten', 'spam'].includes(o.grund as string)
         ? {
             t: 'report',
@@ -393,11 +434,15 @@ export function asCommand(x: unknown): BridgeCommand | null {
             name: o.name as string,
             grund: o.grund as Grund,
             ...(str('gemeldet') ? { gemeldet: o.gemeldet as string } : {}),
+            ...(o.kind === 'chat' ? { kind: 'chat' as const, text: o.text as string } : {}),
           }
         : null;
     case 'block':
+      return dh ? { t: 'block', dh, ...(str('name') ? { name: o.name as string } : {}) } : null;
     case 'unblock':
-      return dh ? { t: o.t, dh } : null;
+      return dh ? { t: 'unblock', dh } : null;
+    case 'frame':
+      return typeof o.open === 'boolean' ? { t: 'frame', open: o.open } : null;
     case 'prefs':
       return { t: 'prefs', ...prefsFields(o) };
     case 'sheet':
@@ -516,20 +561,34 @@ function applySetup(): void {
 
 /** Wasserstand im Verlauf für die Ereignisse host und emote, -1 heißt: beim nächsten Stand nur abgleichen */
 let logN = -1;
+/** W36: Die zuletzt gesehene Ansicht stand am Partieende, das Ergebnis ging schon raus oder gilt als gesehen */
+let overSeen = false;
+/** W36: Ergebnis der eben beendeten Partie. Es wartet, bis die Zeremonie den Verlierer enthüllt hat (App.zerHide) */
+let result: GameResult | null = null;
 
-/** Neues aus dem Verlauf als Ereignis (W27, W28). Nach Laden, Beitritt oder neuem Tisch wird nichts nachgespielt */
+/** Neues aus dem Verlauf als Ereignis (W27, W28, W36). Nach Laden, Beitritt oder neuem Tisch wird nichts nachgespielt */
 function events(): void {
   const v = App.view;
   const top = v ? v.log.reduce((m, e) => Math.max(m, e.n), 0) : -1;
   const from = logN;
+  const wasOver = overSeen;
   logN = top;
-  if (!v || from < 0 || top < from) return;
-  for (const e of v.log) {
-    if (e.n <= from || muted(v, e)) continue;
-    if (e.k === 'host') post({ e: 'host', name: e.name ?? '' });
-    // Am Tisch spielt der Web-Teil Emotes und Würfe selbst ab
-    else if (screenNow === 'lobby' && e.k === 'emote') post({ e: 'emote', from: e.p ?? '', to: null, id: e.e });
-    else if (screenNow === 'lobby' && e.k === 'toss') post({ e: 'emote', from: e.p ?? '', to: e.to, id: e.item });
+  overSeen = v?.phase === 'over';
+  if (v && from >= 0 && top >= from) {
+    for (const e of v.log) {
+      if (e.n <= from || muted(v, e)) continue;
+      if (e.k === 'host') post({ e: 'host', name: e.name ?? '' });
+      // Am Tisch spielt der Web-Teil Emotes und Würfe selbst ab. Sie kommen gerade erst, `p.bot` sagt, wer sie schickt
+      else if (screenNow === 'lobby' && e.k === 'emote')
+        post({ e: 'emote', from: e.p ?? '', to: null, id: e.e, dev: devOf(v, e, pById(v, e.p)?.bot) });
+      else if (screenNow === 'lobby' && e.k === 'toss')
+        post({ e: 'emote', from: e.p ?? '', to: e.to, id: e.item, dev: devOf(v, e, pById(v, e.p)?.bot) });
+    }
+    if (overSeen && !wasOver) result = resultOf(v, App.code);
+  }
+  if (result && !App.zerHide) {
+    post({ e: 'result', ...result });
+    result = null;
   }
 }
 
@@ -717,10 +776,12 @@ export const frame = {
       }
       case 'report':
         if (noLive()) return fail('report', 'test.nolive', 'Im Testmodus geht keine Meldung raus.');
-        void report(c.code, c.name, c.grund, c.gemeldet).then((ok) => ok || fail('report', 'net.unavailable', AGAIN));
+        void report(c.code, c.name, c.grund, c.gemeldet, c.text).then(
+          (ok) => ok || fail('report', 'net.unavailable', AGAIN),
+        );
         return;
       case 'block':
-        blockDh(c.dh);
+        blockDh(c.dh, c.name ?? App.view?.players.find((p) => p.dh === c.dh)?.name);
         return poke();
       case 'unblock':
         unblockDh(c.dh);
@@ -763,10 +824,23 @@ export const frame = {
         return move('emote', c.to ? ({ type: 'toss', item: c.id, to: c.to } as Action) : { type: 'emote', e: c.id });
       case 'heart':
         return move('heart', { type: 'heart', to: c.to });
+      case 'frame':
+        return setFrameOpen(c.open);
     }
   },
   state: bridgeState,
 };
+
+/**
+ * W35: Passt dieser Stand zur App? Ohne `window.schnautzNative.bridge` ja (ältere App). Sonst nur, wenn die Liste die
+ * eigene Version enthält, dann meldet die Brücke `bridge.mismatch` und der Updater bestätigt Capgo nichts.
+ */
+export function bridgeFits(): boolean {
+  const b = (globalThis as { schnautzNative?: { bridge?: unknown } }).schnautzNative?.bridge;
+  if (b === undefined || (Array.isArray(b) && b.includes(BRIDGE_VERSION))) return true;
+  post({ e: 'error', op: 'bridge', code: 'bridge.mismatch', text: 'Dieser Stand passt nicht zur App.' });
+  return false;
+}
 
 /** Einmal, sobald der erste Bildschirm feststeht (auch nach der Rückkehr an einen Tisch) */
 export function initBridge(): void {
@@ -794,7 +868,9 @@ export function initBridge(): void {
     $('#menu').hidden = true;
     post({ e: 'halle' });
   };
-  post({ e: 'ready', state: fresh() ?? bridgeState() });
+  // W10: Haptik und Klang am Rahmen spielen bei jeder Meldung am Tisch mit
+  onCue((c) => post({ e: 'cue', ...c }));
+  post({ e: 'ready', state: fresh() ?? bridgeState(), bridge: BRIDGE_VERSION });
   void deviceHash().then((d) => {
     device = d;
     poke();

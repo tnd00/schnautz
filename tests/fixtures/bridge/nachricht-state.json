@@ -13,7 +13,7 @@
     "open": true,
     "fixedGame": true,
     "device": "abababababababab",
-    "blocked": ["cdcdcdcdcdcdcdcd"],
+    "blocked": [{ "dh": "cdcdcdcdcdcdcdcd", "name": "Rüpel" }],
     "lastGame": "shithead",
     "prefs": {
       "look": "sticker",

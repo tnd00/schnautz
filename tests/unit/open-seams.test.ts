@@ -164,10 +164,10 @@ describe('Offene Tische: Rauswerfen und Gerätekennung', () => {
     }
   });
 
-  it('dh steht nur an offenen Tischen in der Ansicht', () => {
+  it('dh steht an jedem Tisch in der Ansicht (W34)', () => {
     const st = lobby(2);
     st.players.forEach((p, i) => (p.dh = String(i).repeat(16)));
-    expect(viewFor(st, 'p1').players.some((p) => 'dh' in p)).toBe(false);
+    expect(viewFor(st, 'p1').players.map((p) => p.dh)).toEqual(['0'.repeat(16), '1'.repeat(16)]);
     st.rules.open = true;
     expect(viewFor(st, 'p1').players.map((p) => p.dh)).toEqual(['0'.repeat(16), '1'.repeat(16)]);
   });

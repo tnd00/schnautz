@@ -13,7 +13,7 @@
     "open": false,
     "fixedGame": false,
     "device": "abababababababab",
-    "blocked": ["cdcdcdcdcdcdcdcd"],
+    "blocked": [{ "dh": "cdcdcdcdcdcdcdcd", "name": "Rüpel" }],
     "lastGame": "shithead",
     "prefs": {
       "look": "sticker",
@@ -145,14 +145,16 @@
           "name": "Ben",
           "text": "Wer verliert, holt die Pizza.",
           "at": 1765290000000,
-          "me": false
+          "me": false,
+          "dev": "abababababababab"
         },
         {
           "id": 2,
           "name": "Tina",
           "text": "Deal, aber nur mit Ananas.",
           "at": 1765290004000,
-          "me": true
+          "me": true,
+          "dev": "1212121212121212"
         }
       ],
       "votes": [

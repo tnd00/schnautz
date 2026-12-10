@@ -1,5 +1,6 @@
 {
   "e": "ready",
+  "bridge": 1,
   "state": {
     "screen": "start",
     "role": null,

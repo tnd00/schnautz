@@ -1,9 +1,16 @@
-// Edge Function (Deno): schickt bei jeder Meldung an einem offenen Tisch eine Mail per Resend. Aufgerufen vom Trigger
-// auf public.meldungen mit nur der Nummer der Meldung. Die Funktion liest die Zeile selbst mit dem Geheimschlüssel des
-// Projekts und setzt gemailt, bevor sie mailt. Ein fremder Aufruf kann so höchstens eine echte Meldung einmal mailen.
+// Edge Function (Deno): schickt bei jeder Meldung (offener Tisch, seit W34 auch Chat an jedem Tisch) eine Mail per
+// Resend. Aufgerufen vom Trigger auf public.meldungen mit nur der Nummer der Meldung. Die Funktion liest die Zeile
+// selbst mit dem Geheimschlüssel des Projekts und setzt gemailt, bevor sie mailt. Ein fremder Aufruf kann so
+// höchstens eine echte Meldung einmal mailen.
 // Deploy mit verify_jwt aus. Secrets: RESEND_API_KEY, MAIL_TO.
 
-const kurz = (v: unknown): string => String(v ?? '').slice(0, 60);
+/** Eine Zeile der Mail: Zeilenumbrüche und anderer Leerraum werden zu einem Leerzeichen, damit kein Feld eine eigene
+ * Zeile (etwa ein falsches „Zum Sperren“) vortäuschen kann */
+const zeile = (v: unknown, max: number): string =>
+  String(v ?? '')
+    .replace(/\s+/g, ' ')
+    .slice(0, max);
+const kurz = (v: unknown): string => zeile(v, 60);
 
 /** Geheimschlüssel des Projekts: neuer Schlüssel „default“, sonst der alte service_role-Schlüssel */
 function secretKey(): string {
@@ -81,17 +88,23 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
   const code = kurz(m.code);
   const gemeldet = kurz(m.gemeldet);
+  // W34: Chatmeldungen gibt es an jedem Tisch, sie tragen die gemeldete Nachricht (höchstens 240 Zeichen)
+  const chat = m.kind === 'chat';
+  const nachricht = zeile(m.text, 240);
+  // Chat an einem Tisch außerhalb der Liste: Ob die Kennung dort saß, konnte niemand prüfen
+  const ungeprueft = m.geprueft === false ? ' (Kennung ungeprüft, Tisch nicht in der Liste)' : '';
   const sperren = /^[0-9a-f]{16}$/.test(gemeldet)
     ? `Zum Sperren in Supabase:\ninsert into public.gesperrt (kennung) values ('${gemeldet}');`
     : 'Ohne Kennung lässt sich dieses Gerät nicht sperren.';
   const text = [
-    'Neue Meldung an einem offenen Tisch.',
+    chat ? 'Neue Meldung zu einer Chatnachricht.' : 'Neue Meldung an einem offenen Tisch.',
     '',
     `Code: ${code}`,
     `Name: ${kurz(m.name)}`,
     `Grund: ${kurz(m.grund)}`,
+    ...(chat ? [`Nachricht: ${nachricht}`] : []),
     `Zeit: ${kurz(m.zeit)}`,
-    `Gemeldete Kennung: ${gemeldet || 'keine'}`,
+    `Gemeldete Kennung: ${gemeldet || 'keine'}${gemeldet ? ungeprueft : ''}`,
     await wieOft(gemeldet),
     '',
     sperren,
@@ -107,7 +120,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       body: JSON.stringify({
         from: 'Schnautz <onboarding@resend.dev>',
         to: Deno.env.get('MAIL_TO'),
-        subject: `Schnautz: Meldung zu Tisch ${code}`,
+        subject: `Schnautz: Meldung zu ${chat ? 'Chat an ' : ''}Tisch ${code}`,
         text,
       }),
     });

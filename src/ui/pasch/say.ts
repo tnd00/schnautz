@@ -34,6 +34,7 @@ import { confetti } from '../animations';
 import { App } from '../app';
 import { esc, listJoin, reduceMotion } from '../dom';
 import { annLeft, emit, toast } from '../feedback';
+import { frameOpen } from '../frame-pause';
 import { nameOf, turnId } from '../helpers';
 import { cueOf, paCalledOf, paDropOf, paRollKind, type LevelCtx, type PaPech } from '../levels';
 import { isApp } from '../native';
@@ -317,7 +318,7 @@ function callHint(v: View): void {
   const t = P.t;
   setTimeout(() => {
     const w = App.view?.pa;
-    if (!w || w.t !== t || w.c || w.roll >= PA_ROLLS) return;
+    if (!w || w.t !== t || w.c || w.roll >= PA_ROLLS || frameOpen()) return;
     emit({ level: 'mid' }, { text: PA_SAY.callFirst });
   }, 1400 + annLeft());
 }
@@ -343,7 +344,8 @@ export function paTurnHint(v: View): void {
   // Nach der Pille der Person davor und nach großen Ansagen (Letzte Runde, Stechen). Wer bis dahin schon gewürfelt
   // hat, braucht keinen Hinweis mehr, der ausführliche kommt dann beim nächsten Zug
   setTimeout(() => {
-    if (HINT.key !== key) return;
+    // Rahmen der App offen (W11): kein Hinweis, auch nicht nachgeholt
+    if (HINT.key !== key || frameOpen()) return;
     const first = !HINT.shown;
     HINT.shown = true;
     HINT.text = paRollHint(howRoll(), first, P?.s ? (P.s.k === 'open' ? 'open' : 'stich') : null, orderNow(v));

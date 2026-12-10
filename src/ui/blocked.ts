@@ -1,5 +1,5 @@
 /*
- * Blockierte an offenen Tischen (2.16): Das Stück src/open setzt den Filter (Liste in src/open/blocked.ts), bis dahin
+ * Blockierte (2.16, seit W34 an jedem Tisch): src/open/blocked.ts setzt den Filter beim Laden der Liste, bis dahin
  * ist niemand stumm. Er gilt für Reaktionen, Würfe, Klänge und Sprüche in Effekten und Verlauf.
  */
 import type { LogEntry, View } from '../game/types';

@@ -18,6 +18,7 @@ import { App } from '../app';
 import { cbCanSnap, cbRole } from '../render/cabo';
 import { pastSlop, pointerKind, type PointerKind } from '../table/dragmath';
 import { noteTap, showReject } from '../feedback';
+import { frameOpen, onFrame } from '../frame-pause';
 import { unlockAudio } from '../sound';
 import { cbButton, cbCallNow, cbHoldSnap, cbStealPick } from './input';
 import { drum } from './kino';
@@ -49,7 +50,7 @@ const H = {
 /** Geht Schnappen per Halten gerade? Nur nicht am Zug, ohne Schnapp-Knopf an und wenn die Ablage etwas hat. */
 function canHold(): boolean {
   const v = App.view;
-  return !!v && v.game === 'cabo' && !App.busy && !App.cs.snap && cbRole(v) === 'wait' && cbCanSnap(v);
+  return !!v && v.game === 'cabo' && !App.busy && !frameOpen() && !App.cs.snap && cbRole(v) === 'wait' && cbCanSnap(v);
 }
 
 function stop(): void {
@@ -180,7 +181,14 @@ const callBtn = (t: EventTarget | null): HTMLElement | null =>
 /** Darf ich gerade rufen? Sonst nennt der Knopf beim Tipp seinen Grund wie bisher. */
 function canCall(): boolean {
   const v = App.view;
-  return !!v && v.game === 'cabo' && !App.busy && cbRole(v) === 'draw' && !cbWhyNot(v, App.me, { type: 'cbcabo' });
+  return (
+    !!v &&
+    v.game === 'cabo' &&
+    !App.busy &&
+    !frameOpen() &&
+    cbRole(v) === 'draw' &&
+    !cbWhyNot(v, App.me, { type: 'cbcabo' })
+  );
 }
 
 function callStop(): void {
@@ -259,5 +267,11 @@ export function initHold(): void {
   // Langes Drücken öffnet sonst am Android das Kontextmenü
   window.addEventListener('contextmenu', (e) => {
     if (H.id !== -1 || H.eat !== -1 || K.id !== -1) e.preventDefault();
+  });
+  // Rahmen der App geht auf (W11): Halten bricht ohne Schnapp und ohne Ruf ab
+  onFrame((open) => {
+    if (!open) return;
+    stop();
+    callStop();
   });
 }

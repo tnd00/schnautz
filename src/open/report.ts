@@ -80,7 +80,7 @@ function bodyHTML(): string {
 function block(b: HTMLElement, p: Player): void {
   if (isBlocked(p.dh)) return void toast(`${p.name} ist schon blockiert.`);
   if (!p.dh) return void toast(`${p.name} lässt sich hier nicht blockieren, das Gerät ist unbekannt.`);
-  blockDh(p.dh);
+  blockDh(p.dh, p.name);
   b.textContent = 'Blockiert';
   b.setAttribute('aria-disabled', 'true');
   toast(`Von ${p.name} siehst du keine Sprüche und Reaktionen mehr.`);

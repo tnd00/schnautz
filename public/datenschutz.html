@@ -76,13 +76,16 @@
   <body>
     <main>
       <h1>Datenschutz</h1>
-      <p class="stand">für Schnautz im Browser und als App, Stand 8. Dezember 2026</p>
+      <p class="stand">für Schnautz im Browser und als App, Stand 10. Dezember 2026</p>
 
       <div class="card">
         <h2>Kurz gesagt</h2>
         <ul>
           <li>Kein Konto, keine Werbung, keine Tracker, keine Cookies.</li>
-          <li>Karten, Chat und Spielzüge gehen nur an die Leute an deinem Tisch.</li>
+          <li>
+            Karten, Chat und Spielzüge gehen nur an die Leute an deinem Tisch. Meldest du eine Chatnachricht, geht ihr
+            Text an den Betreiber.
+          </li>
           <li>
             Für eine Statistik, welche Spiele wie oft gespielt werden, speichert der Gastgeber Start und Ende jeder
             Partie mit den Namen am Tisch.
@@ -142,17 +145,19 @@
         bis du den Tisch schließt oder dein Gerät 90 Sekunden nichts mehr meldet. Die Liste liegt in derselben Datenbank
         bei Supabase wie das Spiel-Log. Dazu speichern wir eine Kennung deines Geräts als Hash und einen unkenntlich
         gemachten, gekürzten Wert deiner IP-Adresse, damit niemand die Liste vollmüllt. Aus der Liste verschwindet ein
-        Tisch sofort, gespeichert bleibt der Eintrag noch eine Stunde, damit Meldungen dazu möglich sind. Leute an
-        offenen Tischen sehen die Kennung deines Geräts als Hash, damit sie dich blockieren können. Die Kennung selbst
-        erzeugt dein Gerät einmal zufällig, sie verlässt es nie.
+        Tisch sofort, gespeichert bleibt der Eintrag noch eine Stunde, damit Meldungen dazu möglich sind. Die Leute an
+        deinem Tisch sehen die Kennung deines Geräts als Hash, an offenen wie an privaten Tischen, damit sie dich
+        blockieren und melden können. Die Kennung selbst erzeugt dein Gerät einmal zufällig, sie verlässt es nie.
       </p>
 
       <h2>Meldungen</h2>
       <p>
         Meldest du jemanden, speichern wir Tischcode, gemeldeten Namen, Grund, Zeit, die Geräte-Kennungen beider Seiten
-        als Hash und einen unkenntlich gemachten, gekürzten Wert deiner IP-Adresse. Der Betreiber bekommt eine Mail
-        (über den Dienst Resend) und kann Geräte sperren. Meldungen löschen wir nach 90 Tagen. Grundlage ist das
-        berechtigte Interesse, offene Tische frei von Beleidigungen und Spam zu halten (Art. 6 Abs. 1 lit. f DSGVO).
+        als Hash und einen unkenntlich gemachten, gekürzten Wert deiner IP-Adresse. Meldest du eine Chatnachricht,
+        speichern wir zusätzlich ihren Text (höchstens 240 Zeichen), damit der Betreiber sie prüfen kann. Der Betreiber
+        bekommt eine Mail (über den Dienst Resend) und kann Geräte sperren. Meldungen löschen wir nach 90 Tagen.
+        Grundlage ist das berechtigte Interesse, Tische frei von Beleidigungen und Spam zu halten (Art. 6 Abs. 1 lit. f
+        DSGVO).
       </p>
 
       <h2>Webseite und App</h2>

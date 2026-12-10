@@ -311,6 +311,8 @@ function hostOpen(resume: boolean): void {
     if (first && !resume) logStats(true);
     // W27: Verlassen und Weitergeben sollen nicht erst aufs Nachladen warten (events.ts ruft hostLeave per import())
     if (first) void import('./handover').catch(() => 0);
+    // W34: Auch der Gastgeber trägt an jedem Tisch seine Gerätekennung, damit man ihn aus dem Chat blockieren kann
+    if (first) void import('./device').then((m) => m.deviceHash()).then(ownDh, () => 0);
     hostCommit();
     if (first && resume) showBackHint();
   });
@@ -759,6 +761,14 @@ export function logStats(tisch: boolean): void {
     .then((m) => m.sendStats(tisch ? [m.tischRow(snap.st, code)] : m.statRows(snap.st, snap.fresh, code, now)))
     .catch(() => undefined)
     .finally(() => statLoads--);
+}
+
+/** W34: eigene Gerätekennung an den eigenen Platz, gleich an alle (directory.ts macht es an offenen Tischen ebenso) */
+function ownDh(dh: string): void {
+  const me = H.st?.players.find((p) => p.id === App.me);
+  if (!dh || !me || me.dh) return;
+  me.dh = dh;
+  hostCommit();
 }
 
 /**

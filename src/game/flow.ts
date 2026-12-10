@@ -54,6 +54,7 @@ export function nextRound(st: State, rng?: Rng): void {
 }
 
 export function beginGame(st: State, rng?: Rng, keepOffline = false): ActResult {
+  st.players.forEach((p) => delete p.gone);
   switch (st.game) {
     case 'shithead':
       st.dk = null;
@@ -104,6 +105,7 @@ export function toBot(st: State, pid: string, rng?: Rng): void {
   if (!p || p.bot || pid === st.host) return;
   p.bot = true;
   p.left = true;
+  p.gone = true;
   // W33: Die Zeile der Person bleibt stehen, wie sie ist, die KI auf dem Platz zählt in einer eigenen
   detachEvening(st, pid, p.name);
   // dh bleibt (2.16): Wer geht, bleibt blockiert und meldbar, und nur dasselbe Gerät holt den Platz an offenen Tischen zurück

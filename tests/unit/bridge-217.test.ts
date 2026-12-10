@@ -182,7 +182,7 @@ describe('W25: Punkt-Pfade und Inhalte', () => {
     br.frame.send({ t: 'get', what: 'changelog' });
     await vi.waitFor(() => expect(posted.at(-1)).toMatchObject({ e: 'data', what: 'changelog' }));
     const data = posted.at(-1)!.data as { v: string; date: string; title: string; groups: { h: string }[] }[];
-    expect(data[0]).toMatchObject({ v: '2.18.1' });
+    expect(data[0]).toMatchObject({ v: '2.19.0' });
     expect(Object.keys(data[0]).sort()).toEqual(['date', 'groups', 'title', 'v']);
     // Die Beispieldatei für Swift bleibt beim echten Changelog
     const { readFileSync } = await import('node:fs');

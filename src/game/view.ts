@@ -62,8 +62,7 @@ export function viewFor(st: State, pid: string, ownKnow = false): View {
   delete copy.ban;
   // W33: Den Abend liest nur die Lobby, in der Partie bleibt die Ansicht ohne ihn klein (Gäste merken ihn, guest.ts)
   if (st.phase !== 'lobby') delete copy.evening;
-  // Gerätekennungen nur an offenen Tischen, dort braucht man sie zum Blockieren
-  if (!st.rules.open) copy.players.forEach((p) => delete p.dh);
+  // W34: Gerätekennungen (Hash `dh`) stehen an jedem Tisch in der Ansicht, damit man überall aus dem Chat blockieren kann
   const hands: View['hands'] = {};
   Object.entries(copy.hands).forEach(([id, h]) => {
     hands[id] = id === pid ? h : h.length;
@@ -132,5 +131,6 @@ export function viewFor(st: State, pid: string, ownKnow = false): View {
     cb,
     log: dropLog(copy.log, copy.log.length - VIEW_LOG_LIMIT),
     me: pid,
+    ...(st.evening ? { eve: [st.evening.since, st.evening.games] } : {}),
   };
 }

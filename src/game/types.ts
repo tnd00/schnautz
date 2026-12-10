@@ -128,6 +128,8 @@ export interface Player {
   bot?: boolean;
   /** KI-Platz, auf dem vorher ein Mensch saß (er kann ihn unter seinem Namen zurückholen) */
   left?: boolean;
+  /** W36: Der Mensch ging mitten in dieser Partie, die KI spielt den Platz zu Ende. Jeder Partiestart räumt es */
+  gone?: true;
   offSince?: number;
   place?: number;
   /** Schnautz: In dieser Runde ist der Platz rausgeflogen (für Revanche, Duelle und die Rangliste am Ende) */
@@ -145,7 +147,7 @@ export interface Player {
   afk?: number;
   /** AFK (2.9): Die KI spielt für diesen Menschen, bis er „Ich bin wieder da“ tippt. Der Platz bleibt sein Platz */
   away?: boolean;
-  /** Offene Tische (2.16): Hash der Gerätekennung zum Blockieren, in Ansichten nur bei rules.open */
+  /** Hash der Gerätekennung zum Blockieren (2.16 offene Tische, seit W34 an jedem Tisch in der Ansicht) */
   dh?: string;
   /**
    * W27: seit wann der Platz diesem Menschen gehört, aus dem Zähler `State.seq` (keine Uhrzeit). Das kleinste `since`
@@ -326,6 +328,8 @@ export interface ShState {
   decks?: number;
   /** Tipps der Fertigen, Schlüssel ist die tippende Person */
   bets?: Record<string, ShBet>;
+  /** W36: Bomben (vier Gleiche verbrannt) je Platz in dieser Partie, fehlt ohne */
+  bombs?: Record<string, number>;
 }
 
 /** Krone für den letzten Sieger, Titel für den letzten Verlierer (Shithead), je Spiel */
@@ -720,6 +724,8 @@ export interface View extends Omit<State, 'deck' | 'discard' | 'spare' | 'hands'
   clock?: { ids: string[]; left: number; total: number; at?: number } | null;
   /** Schnautz: Millisekunden, bis der Host die nächste Runde von selbst startet, in der Lobby bis zum Start (W16) */
   next?: number | null;
+  /** W36: Beginn und Partien des Abends (`evening.since`, `evening.games`) in jeder Ansicht, auch ohne `evening` */
+  eve?: [since: number, games: number];
 }
 
 /** Alles, was sowohl im vollen Zustand als auch in einer Ansicht vorkommt. */

@@ -6,6 +6,7 @@
 import { DK_TABLE } from '../../content/texts/table-dk';
 import { App } from '../app';
 import { emit } from '../feedback';
+import { frameOpen } from '../frame-pause';
 
 export const DK_NUDGE_MS = 3000;
 const CLS = 'dknudge';
@@ -27,7 +28,8 @@ export function dkNudge(must: boolean, still: () => boolean): void {
   document.querySelector(`#me .${CLS}`)?.classList.remove(CLS);
   if (!must) return;
   N.t = setTimeout(() => {
-    if (!still()) return;
+    // Rahmen der App offen (W11): kein Puls und kein Hinweis, die Lage holt das beim Schließen nicht nach
+    if (!still() || frameOpen()) return;
     N.lit = true;
     document.querySelector('#me [data-act=dkpass]')?.classList.add(CLS);
     emit({ level: 'small', sound: true }, { pid: App.me, text: DK_TABLE.mustPass, mine: DK_TABLE.mustPass });

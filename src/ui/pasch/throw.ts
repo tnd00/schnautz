@@ -22,6 +22,7 @@ import { haptic } from '../a11y/haptic';
 import { App } from '../app';
 import { reduceMotion } from '../dom';
 import { noteTap, showReject } from '../feedback';
+import { frameOpen, onFrame } from '../frame-pause';
 import { turnId } from '../helpers';
 import { prefs } from '../prefs';
 import { startSample } from '../samples';
@@ -505,7 +506,16 @@ export function cupSlide(from: string, to: string): void {
 
 /* ---------- Becher halten, wischen, schütteln ---------- */
 
-const HOLD = { id: -1, x0: 0, y0: 0, pts: [] as { x: number; y: number; t: number }[], timer: 0, eatAt: 0 };
+/** `dead`: Der Rahmen der App ging während des Haltens auf (W11), Loslassen und der Klick danach würfeln nicht */
+const HOLD = {
+  id: -1,
+  x0: 0,
+  y0: 0,
+  pts: [] as { x: number; y: number; t: number }[],
+  timer: 0,
+  eatAt: 0,
+  dead: false,
+};
 let shaking = false;
 let stopLoop = NOOP;
 
@@ -563,11 +573,12 @@ const cupReady = (v: View | null): v is View =>
   !!v && v.game === 'pasch' && !App.busy && !PEND && !paWhy(v, rollAct(v));
 
 function onDown(e: PointerEvent): void {
-  if (!e.isPrimary || e.button !== 0) return;
+  if (!e.isPrimary || e.button !== 0 || frameOpen()) return;
   const cup = e.target instanceof Element ? e.target.closest<HTMLElement>('#me .pacup') : null;
   const v = App.view;
   if (!cup || cup.getAttribute('aria-disabled') === 'true' || !cupReady(v)) return;
   HOLD.id = e.pointerId;
+  HOLD.dead = false;
   HOLD.x0 = e.clientX;
   HOLD.y0 = e.clientY;
   HOLD.pts = [{ x: e.clientX, y: e.clientY, t: e.timeStamp }];
@@ -592,6 +603,7 @@ function onUp(e: PointerEvent): void {
   HOLD.id = -1;
   clearTimeout(HOLD.timer);
   HOLD.eatAt = Date.now();
+  if (HOLD.dead) return void ((HOLD.dead = false), stopShake());
   askMotion();
   const v = App.view;
   if (!v || v.game !== 'pasch') return stopShake();
@@ -614,6 +626,7 @@ function onUp(e: PointerEvent): void {
 function onCancel(e: PointerEvent): void {
   if (e.pointerId !== HOLD.id) return;
   HOLD.id = -1;
+  HOLD.dead = false;
   clearTimeout(HOLD.timer);
   stopShake();
 }
@@ -622,7 +635,7 @@ function onCancel(e: PointerEvent): void {
 function shakeOk(): boolean {
   const v = App.view;
   if (!v || v.game !== 'pasch' || v.phase !== 'play' || turnId(v) !== App.me || HOLD.id !== -1) return false;
-  if (document.hidden || !prefs().shake || !cupReady(v)) return false;
+  if (document.hidden || frameOpen() || !prefs().shake || !cupReady(v)) return false;
   if (!document.querySelector('#scr-game')?.getClientRects().length) return false;
   if (document.querySelector('#modal')?.childElementCount) return false;
   const menu = document.getElementById('menu');
@@ -669,6 +682,13 @@ export function initThrow(): void {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) stopShake();
   });
+  // Rahmen der App geht auf (W11): Becher loslassen ohne Wurf
+  onFrame((open) => {
+    if (!open) return;
+    HOLD.dead = HOLD.id !== -1;
+    clearTimeout(HOLD.timer);
+    stopShake();
+  });
   watchShake(shakeOk, (ev) => {
     const v = App.view;
     if (ev.ev === 'stop' || !v) return stopShake();
@@ -681,6 +701,7 @@ export function initThrow(): void {
 export function resetThrow(): void {
   PEND = null;
   HOLD.id = -1;
+  HOLD.dead = false;
   clearTimeout(HOLD.timer);
   stopShake();
   PA.air.clear();

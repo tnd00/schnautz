@@ -28,6 +28,8 @@ export interface Cue {
    * CLAUDE.md mit Text und Ton gemeldet, auch wenn es sonst klein wäre.
    */
   sound?: true;
+  /** Logart, aus der die Meldung kommt (`cueOf`), für den Rahmen der App (W10). Fehlt bei Hinweisen ohne Eintrag. */
+  kind?: LogEntry['k'];
 }
 
 export interface LevelCtx {
@@ -253,6 +255,11 @@ function endCue(e: Extract<LogEntry, { k: 'shend' | 'dkend' | 'cbend' | 'paend' 
 
 /** Wie stark meldet dieser Browser den Eintrag? `null` heißt keine Meldung (nur Ton, eigene Ebene oder nichts). */
 export function cueOf(e: LogEntry, c: LevelCtx): Cue | null {
+  const cue = cueRaw(e, c);
+  return cue && { ...cue, kind: e.k };
+}
+
+function cueRaw(e: LogEntry, c: LevelCtx): Cue | null {
   const mine = e.p === c.me;
   const lobby = c.v.phase === 'lobby';
   const ending = (k: 'dkend' | 'cbend' | 'paend') => c.fresh.some((x) => x.k === k);

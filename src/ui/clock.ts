@@ -9,6 +9,7 @@ import { App } from './app';
 import { SAY_TEXT } from '../content/texts/a11y';
 import { $opt, num } from './dom';
 import { panelFor } from './feedback';
+import { frameOpen } from './frame-pause';
 import { musicDuck, sfx } from './sound';
 
 export const CLK = {
@@ -111,7 +112,8 @@ function tick(): void {
   const p = CLK.total ? l / CLK.total : 0;
   setUrgency(CLK.ids.includes(App.me) ? urgency(p) : null);
   const s = Math.ceil(l / 1000);
-  if (CLK.ids.includes(App.me) && s >= 1 && s <= TICK_S && !document.hidden) {
+  // Rahmen der App offen (W11): die Uhr läuft weiter, nur das Ticken schweigt
+  if (CLK.ids.includes(App.me) && s >= 1 && s <= TICK_S && !document.hidden && !frameOpen()) {
     if (s !== CLK.tickS) {
       if (s === TICK_S) say(SAY_TEXT.clock5, 'turn');
       CLK.tickS = s;

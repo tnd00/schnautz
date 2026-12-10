@@ -1,0 +1,17 @@
+{
+  "e": "result",
+  "game": "shithead",
+  "table": "ABCDE-1765289000000",
+  "n": 3,
+  "place": 2,
+  "of": 4,
+  "humans": 2,
+  "bots": 2,
+  "bombs": 1,
+  "ranking": [
+    { "id": "g", "place": 1 },
+    { "id": "h", "place": 2 },
+    { "id": "b-00000000002a", "place": 3, "left": true },
+    { "id": "b-00000000002b", "place": 4 }
+  ]
+}

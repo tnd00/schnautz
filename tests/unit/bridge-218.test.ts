@@ -97,6 +97,9 @@ async function table(): Promise<State> {
   st.game = 'shithead';
   Object.assign(st.rules, { fill: true, seats: 4 });
   st.players = seats.map((s) => mkPlayer(s.id, s.name, st.rules.lives, s.bot));
+  // Gerätekennungen der Menschen wie in den Beispielen (W34: `dev` an Chat und Emotes)
+  Object.assign(st.players[0], { dh: '12'.repeat(8) });
+  Object.assign(st.players[1], { dh: 'ab'.repeat(8) });
   App.role = 'host';
   App.me = 'h';
   H.st = st;
@@ -251,7 +254,7 @@ describe('Ereignisse aus dem Verlauf', () => {
       ['emote', 'h'],
       ['toss', 'h'],
     ]);
-    expect(events('emote').at(-1)).toEqual({ e: 'emote', from: 'h', to: 'g', id: 'tomato' });
+    expect(events('emote').at(-1)).toEqual({ e: 'emote', from: 'h', to: 'g', id: 'tomato', dev: '12'.repeat(8) });
   });
 
   it('nach neuer Ansicht ohne Tisch wird nichts nachgespielt', async () => {

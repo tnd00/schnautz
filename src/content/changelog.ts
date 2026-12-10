@@ -10,6 +10,20 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    v: '2.19.0',
+    date: '2026-12-10',
+    title: 'Ruhe an jedem Tisch',
+    groups: [
+      {
+        h: 'Blockieren',
+        items: [
+          'Wen du blockierst, der bleibt jetzt an jedem Tisch stumm, auch an privaten. Chat, Reaktionen und Würfe dieser Person siehst du nicht mehr.',
+          'Deine Blockierliste merkt sich den Namen dazu, damit du später weißt, wer es war.',
+        ],
+      },
+    ],
+  },
+  {
     v: '2.18.1',
     date: '2026-12-09',
     title: 'Alle bleiben sitzen',

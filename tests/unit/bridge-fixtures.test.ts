@@ -94,9 +94,24 @@ describe('JSON-Beispiele der Brücke', () => {
       'chat',
       'vote',
       'emote',
+      'heart',
+      'frame',
     ])
       expect(kinds, k).toContain(k);
-    for (const k of ['ready', 'state', 'busy', 'error', 'ask', 'halle', 'sheet', 'data', 'host', 'emote'])
+    for (const k of [
+      'ready',
+      'state',
+      'busy',
+      'error',
+      'ask',
+      'halle',
+      'sheet',
+      'data',
+      'host',
+      'emote',
+      'cue',
+      'result',
+    ])
       expect(kinds, k).toContain(k);
   });
 
