@@ -33,7 +33,8 @@ export const symbolsLoading = (): boolean => quiet;
  * passiert. Der Variantenwähler FE0F zählt nicht (⚔️ und ⚔ sind dasselbe Symbol)
  */
 export function sym(emoji: string): string {
-  const url = MAP[emoji.replace(/️/g, '')];
+  const key = emoji.replace(/\uFE0F/g, '');
+  const url = Object.hasOwn(MAP, key) ? MAP[key] : undefined;
   if (url) return `<img class="sym" src="${url}" alt="" aria-hidden="true" draggable="false">`;
   if (!wait) void loadSymbols().catch(() => {});
   return emoji;
