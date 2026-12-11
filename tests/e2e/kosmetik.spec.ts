@@ -43,7 +43,11 @@ async function guest(
   if (o.app)
     await ctx.route(
       (u) => !LOCAL.includes(u.hostname),
-      (r) => r.abort(),
+      // Der Updater der App fragt die Live-version.json: leer beantworten, ein Abbruch stünde als Fehler in der Konsole
+      (r) =>
+        r.request().url().includes('/version.json')
+          ? r.fulfill({ status: 200, contentType: 'application/json', body: '{}' })
+          : r.abort(),
     );
   return errors.watch(await ctx.newPage(), label);
 }
