@@ -19,7 +19,6 @@ export const CHANGELOG: readonly Release[] = [
         items: [
           'Wurfdinge sind jetzt Bilder und landen richtig. Kleckse klatschen platt und zerlaufen, Krone und Pokal setzen sich auf, das Herz zerplatzt, der Hase hüpft weiter, das Gummihuhn prallt ab und Konfetti regnet.',
           'Jedes Wurfding hat seinen eigenen Klang.',
-          'Tomate, Ei, Kackhaufen, Krone, Herz und Hase bleiben hier auf der Webseite für alle frei.',
         ],
       },
       {
