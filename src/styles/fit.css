@@ -957,3 +957,20 @@ body.ingame .toast {
     top: calc(var(--emo-top) + 8px);
   }
 }
+
+/* Etikett am Gegner auf schmalen Handys: „LEGT NACH? …“ ragte in Legacy über die 99-px-Kachel und überlappte den
+ * Nachbarn (Durak zu acht, 360 px). Weniger Innenabstand und kleinere Denkpunkte, Schrift bleibt bei 12 px (DESIGN.md),
+ * nichts wird gekürzt. Legacy nimmt dazu die Sperrung weg (looks/legacy.css) */
+@media (max-width: 400px) {
+  .opp .tag {
+    padding-inline: 4px;
+  }
+  .opp .tag .thinking {
+    gap: 2px;
+    margin-left: 3px;
+  }
+  .opp .tag .thinking i {
+    width: 3px;
+    height: 3px;
+  }
+}
