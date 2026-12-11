@@ -55,20 +55,6 @@ export const TOSS_ICON: Readonly<Record<TossItem, string>> = {
   schneeball: '❄️',
   pokal: '🏆',
 };
-export const TOSS_LIFE_MS: Readonly<Record<TossItem, number>> = {
-  tomato: 3500,
-  egg: 3500,
-  poo: 4000,
-  crown: 5000,
-  heart: 4000,
-  bunny: 4500,
-  gummihuhn: 4000,
-  konfetti: 4000,
-  wasserbombe: 3500,
-  torte: 4000,
-  schneeball: 3500,
-  pokal: 5000,
-};
 /** Soundboard in fester Reihenfolge */
 export const SOUNDS: readonly string[] = ['horn', 'roll', 'ooh', 'clap', 'sad', 'crick'];
 export const SOUNDS_ALL: readonly string[] = [

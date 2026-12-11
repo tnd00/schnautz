@@ -10,7 +10,6 @@ import card from '../assets/sfx/card.mp3';
 import chat from '../assets/sfx/chat.mp3';
 import clap from '../assets/sfx/clap.mp3';
 import crick from '../assets/sfx/crick.mp3';
-import crown from '../assets/sfx/crown.mp3';
 import cup from '../assets/sfx/cup.mp3';
 import cupslide from '../assets/sfx/cupslide.mp3';
 import deal from '../assets/sfx/deal.mp3';
@@ -80,6 +79,14 @@ import trompete from '../assets/sfx/klang-trompete.mp3';
 import tusch from '../assets/sfx/klang-tusch.mp3';
 import wuerfel_eis from '../assets/sfx/wuerfel-eis.mp3';
 import emote_feuerwerk from '../assets/sfx/emote-feuerwerk.mp3';
+import wurf_gummihuhn from '../assets/sfx/wurf-gummihuhn.mp3';
+import wurf_konfetti from '../assets/sfx/wurf-konfetti.mp3';
+import wurf_wasserbombe from '../assets/sfx/wurf-wasserbombe.mp3';
+import wurf_torte from '../assets/sfx/wurf-torte.mp3';
+import wurf_schneeball from '../assets/sfx/wurf-schneeball.mp3';
+import wurf_kackhaufen from '../assets/sfx/wurf-kackhaufen.mp3';
+import wurf_pokal from '../assets/sfx/wurf-pokal.mp3';
+import wurf_krone from '../assets/sfx/wurf-krone.mp3';
 import type { SampleName } from './samples';
 
 export const URLS: Readonly<Record<SampleName, string>> = {
@@ -94,7 +101,6 @@ export const URLS: Readonly<Record<SampleName, string>> = {
   chat,
   clap,
   crick,
-  crown,
   cup,
   cupslide,
   deal,
@@ -164,6 +170,14 @@ export const URLS: Readonly<Record<SampleName, string>> = {
   tusch,
   wuerfel_eis,
   emote_feuerwerk,
+  wurf_gummihuhn,
+  wurf_konfetti,
+  wurf_wasserbombe,
+  wurf_torte,
+  wurf_schneeball,
+  wurf_kackhaufen,
+  wurf_pokal,
+  wurf_krone,
 };
 
 /** Lautstärke je Aufnahme, damit alle ungefähr gleich laut wirken */
@@ -179,7 +193,6 @@ export const GAIN: Readonly<Record<SampleName, number>> = {
   chat: 0.3,
   clap: 1.1,
   crick: 0.79,
-  crown: 0.8,
   // Pasch: Würfel klappern im Becher, als Schleife solange der Becher gehalten wird
   cup: 0.7,
   // Pasch: der Becher rutscht nach dem Eintragen zur nächsten Person
@@ -266,4 +279,12 @@ export const GAIN: Readonly<Record<SampleName, number>> = {
   wuerfel_eis: 0.9,
   // Emote Feuerwerk (Kosmetik): je Rakete Pfeifen und Knall, startet mit dem Bild
   emote_feuerwerk: 0.9,
+  wurf_gummihuhn: 1,
+  wurf_konfetti: 1,
+  wurf_wasserbombe: 1,
+  wurf_torte: 1.1,
+  wurf_schneeball: 1.15,
+  wurf_kackhaufen: 1.15,
+  wurf_pokal: 1,
+  wurf_krone: 1,
 };

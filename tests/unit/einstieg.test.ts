@@ -45,6 +45,14 @@ describe('Einstiegsstück', () => {
     expect(staticImports(/(?:^|\/)cosm-say$/)).toEqual([]);
   });
 
+  it('lädt die Landungen der Wurfdinge (src/ui/toss-land.ts) samt Aufschlagbildern nur nach', () => {
+    expect(staticImports(/(?:^|\/)toss-land$/)).toEqual([]);
+  });
+
+  it('lädt die Bildadressen der Kosmetik (cosm-pics.ts, emote-pic.ts, avatar-pic.ts) nur nach', () => {
+    expect(staticImports(/(?:^|\/)(?:cosm-pics|emote-pic|avatar-pic)$/)).toEqual([]);
+  });
+
   it('lädt die Spruchtöpfe (src/content/taunts.ts und ihre JSON) nur über src/content/taunt-pots.ts nach', () => {
     // Aus src/content heißt das Stück './taunts', anderswo meint './taunts' die Spruchauswahl ui/taunts.ts
     const inContent = staticImports(/^\.\/taunts$/).filter((h) => h.startsWith('content/'));
@@ -54,6 +62,11 @@ describe('Einstiegsstück', () => {
       (h) => !own(h.split(':')[0]!),
     );
     expect(hits).toEqual([]);
+  });
+
+  it('lädt die Symbole (src/ui/symbols-map.ts mit den Bildern) nur über src/ui/symbols.ts nach', () => {
+    expect(staticImports(/(?:^|\/)symbols-map$/)).toEqual([]);
+    expect(staticImports(/assets\/symbole\//)).toEqual([]);
   });
 
   it('lädt den Gastgeber-Wechsel (W27, src/net/handover.ts) nur nach', () => {

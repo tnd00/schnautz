@@ -5,6 +5,7 @@
  */
 import { TABLE } from '../../content/texts/table';
 import { App } from '../app';
+import { avatarImg } from '../pics';
 import { cardHTML } from '../cards';
 import { esc } from '../dom';
 import type { SeatModel, TagModel } from './types';
@@ -52,7 +53,7 @@ export function seatHTML(m: SeatModel): string {
     `<div data-pid="${esc(m.id)}" class="${cls}" data-st="${m.st.join(' ')}"${m.role ? ` data-role="${m.role}"` : ''}` +
     ` role="listitem" aria-label="${esc(TABLE.seat(m.name, say))}"${aim}>` +
     `<div class="tb-body">${m.body}</div>` +
-    `<div class="ometa">${lead(m.marks, !!m.bot, away)}<span class="nm">${esc(m.name)}</span>` +
+    `<div class="ometa">${lead(m.marks, !!m.bot, away)}${avatarImg(App.view, m.id, 'avi')}<span class="nm">${esc(m.name)}</span>` +
     `<span class="tb-count">${m.count}</span></div>` +
     `${m.value}${tagHTML(m.tag)}${m.badges ?? ''}</div>`
   );

@@ -3,6 +3,7 @@ import { EMOTES_ALL } from '../game/constants';
 import type { Card, LastMove, View } from '../game/types';
 import { App } from './app';
 import { cardHTML } from './cards';
+import { pics } from './pics';
 import { $, $opt, reduceMotion } from './dom';
 import { haptic } from './a11y/haptic';
 import { panelFor, shakeEl } from './feedback';
@@ -438,7 +439,15 @@ export function emojiFly(pid: string | undefined, ch: string): void {
   el.className = 'emo';
   // Schmuck: Die Reaktion sagt der Vorleser mit Namen an (effects.ts)
   el.setAttribute('aria-hidden', 'true');
-  el.textContent = ch;
+  // Als Bild (emote-pic.ts, sobald nachgeladen), 🤯 und 🦄 spielen dabei ihre Animation einmal ab, bei weniger Bewegung das Standbild
+  const pic = pics()?.emoteFlyPic(ch, reduceMotion()) ?? null;
+  if (pic) {
+    const i = document.createElement('img');
+    i.className = 'ti';
+    i.alt = '';
+    i.src = pic.src;
+    el.appendChild(i);
+  } else el.textContent = ch;
   const x = r.left + r.width / 2 + (Math.random() - 0.5) * 70;
   const y = r.top + Math.min(r.height / 2, 90);
   el.style.left = `${x - 33}px`;
@@ -454,7 +463,10 @@ export function emojiFly(pid: string | undefined, ch: string): void {
     ],
     { duration: 1900, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'forwards' },
   ).onfinish = () => el.remove();
-  setTimeout(() => el.remove(), 2400);
+  setTimeout(() => {
+    el.remove();
+    pic?.revoke();
+  }, 2400);
   // Ein gemeinsamer Ton für alle Reaktionen, damit man hört, dass etwas passiert ist
   sfxCalm('pop', 120);
 }

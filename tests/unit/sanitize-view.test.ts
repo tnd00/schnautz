@@ -314,6 +314,19 @@ describe('sanitizeView: Felder seit 2.19 mit bösen Werten', () => {
     for (const p of v.players.slice(0, 2)) expect(p).not.toHaveProperty('dh');
   });
 
+  it('lässt nur Kosmetik aus dem Katalog am Platz, ein falscher Avatar fällt weg (W58)', () => {
+    const v = fresh();
+    Object.assign(v.players[0], { cosm: { avatar: '🦊', design: 'gold', vis: true } });
+    Object.assign(v.players[1], { cosm: { avatar: BAD, wurf: 'zz!', design: '<b>' } });
+    expect(sanitizeView(v)).toBe(true);
+    expect(v.players[0].cosm).toEqual({ avatar: '🦊', design: 'gold', vis: true });
+    expect(v.players[1]).not.toHaveProperty('cosm');
+    // Variantenzeichen zählt: 🌶️ ist bekannt, 🌶 ohne nicht
+    Object.assign(v.players[0], { cosm: { avatar: '🌶' } });
+    expect(sanitizeView(v)).toBe(true);
+    expect(v.players[0]).not.toHaveProperty('cosm');
+  });
+
   it('verwirft Stimmen mit fremdem Spiel oder falscher Kennung', () => {
     const v = fresh();
     v.votes = { a: BAD as never };

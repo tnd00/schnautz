@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { act } from '../../src/game/actions';
 import { EMOTES_ALL, SOUNDS_ALL, TOSS_ALL, TOSS_ITEMS } from '../../src/game/constants';
 import { botTossReply } from '../../src/bots/toss';
-import { COSM_STD, cosmIds, isStd, menuOf, ownsCosm, stdOf } from '../../src/game/cosmetics';
+import { COSM_STD, cosmIds, isStd, menuOf, ownsCosm, stdOf, TOSS_FREE } from '../../src/game/cosmetics';
 import { addPlayer, newState } from '../../src/game/state';
 import type { CosmIn, TossItem } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
@@ -87,6 +87,29 @@ describe('Kosmetik am Tisch', () => {
     expect(st.log.length).toBe(n + 1);
   });
 
+  it('Weiche TOSS_FREE: Web-Gast wirft die Krone an einem Tisch mit App-Leuten, der Gastgeber nimmt an, alle sehen sie', () => {
+    // p1 kommt aus der App mit Gummihuhn, aber ohne Pokal; p2 ist ein Web-Gast ohne Ausrüstung
+    const st = table({ wurf: ['wurf.gummihuhn'] });
+    const n = st.log.length;
+    for (const item of TOSS_FREE) expect(act(st, 'p2', { type: 'toss', item: item as never, to: 'h' })).toBeNull();
+    expect(st.log.length).toBe(n + TOSS_FREE.length);
+    // App-Platz ohne Pokal in der Ausrüstung: der Gastgeber lehnt still ab, die freien sechs gehen auch von dort
+    act(st, 'p1', { type: 'toss', item: 'pokal', to: 'h' });
+    expect(st.log.length).toBe(n + TOSS_FREE.length);
+    expect(act(st, 'p1', { type: 'toss', item: 'crown', to: 'h' })).toBeNull();
+    expect(st.log.at(-1)).toMatchObject({ k: 'toss', p: 'p1', item: 'crown' });
+    // Ohne vis bleibt die Krone für alle eine Krone (kein Ersatz durch Tomate), die KI wirft sie so zurück
+    const seen = viewFor(st, 'h')
+      .log.filter((e) => e.k === 'toss' && e.p === 'p2')
+      .map((e) => e.k === 'toss' && e.item);
+    // Der Verlauf hält nur die letzten Würfe (capLog), es zählt die Form
+    expect(seen.length).toBeGreaterThanOrEqual(4);
+    expect(seen).toEqual(TOSS_FREE.slice(TOSS_FREE.length - seen.length));
+    expect(seen).toContain('crown');
+    expect(stdOf('wurf', 'crown')).toBe('crown');
+    expect(stdOf('wurf', 'pokal')).toBe('crown');
+  });
+
   it('ownsCosm: Standard hat jeder Platz, Kosmetik nur aus der eigenen Liste', () => {
     const st = table(ALL);
     const [h, p1] = st.players;
@@ -122,8 +145,10 @@ describe('Kosmetik am Tisch', () => {
     for (const art of ['wurf', 'emote', 'klang'] as const)
       for (const name of names(art)) {
         const std = stdOf(art, name);
-        expect(isStd(art, std), `${art}.${name}`).toBe(true);
-        if (isStd(art, name)) expect(std).toBe(name);
+        // Würfe: die sechs auf der Webseite freien gelten wie Standard (TOSS_FREE)
+        const free = (x: string): boolean => isStd(art, x) || (art === 'wurf' && TOSS_FREE.includes(x));
+        expect(free(std), `${art}.${name}`).toBe(true);
+        if (free(name)) expect(std).toBe(name);
         else expect(COSM_STD[art][name], `${art}.${name}`).toBe(std);
       }
   });

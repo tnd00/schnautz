@@ -2,6 +2,7 @@ import { EMOTES, EMOTES_ALL, TOSS_ALL, TOSS_ITEMS } from '../../game/constants';
 import { App, type EmoTab } from '../app';
 import { $opt, esc } from '../dom';
 import { soundBtnsHTML } from '../soundboard';
+import { sym } from '../symbols';
 import { emoteFace, emoteName, myCosm, myMenu, TOSS_TEXT, tossFace, tossTargets } from '../toss';
 
 const TABS: readonly { t: EmoTab; icon: string; label: string }[] = [
@@ -15,7 +16,8 @@ function tabsHTML(px: string): string {
     '<div class="etabs" role="tablist">' +
     TABS.map(({ t, icon, label }) => {
       const on = App.etab === t;
-      const ic = t === 'snd' && (App.muted || App.sbOff) ? '🔇' : icon;
+      // Symbole statt Emojis (symbols.ts), der Reiter Werfen zeigt die Tomate wie in der Wurfleiste
+      const ic = t === 'toss' ? tossFace('tomato') : sym(t === 'snd' && (App.muted || App.sbOff) ? '🔇' : icon);
       return `<button type="button" class="etab${on ? ' on' : ''}" role="tab" id="${px}etab-${t}" data-act="etab" data-t="${t}" aria-selected="${on}" aria-controls="${px}erow" title="${label}"><i aria-hidden="true">${ic}</i><span>${label}</span></button>`;
     }).join('') +
     '</div>'

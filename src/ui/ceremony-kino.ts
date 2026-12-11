@@ -34,6 +34,7 @@ import { nameOf, schnautzResult } from './helpers';
 import { CBK } from './render/cabo';
 import { SZK } from './render/schnautz';
 import { sfx } from './sound';
+import { sym } from './symbols';
 
 /** Unsichtbarer Platzhalter, solange er dran ist, und die Partie, deren Durak-Zeitlupe schon wartet */
 const CUR = { el: null as HTMLElement | null, held: -1 };
@@ -71,7 +72,7 @@ export function pointe(m: Pick<Announcement, 'icon' | 'tone' | 'title' | 'sub'>)
   if (!el?.isConnected) return false;
   el.className = `ann ${m.tone ?? ''}`.trim();
   el.innerHTML =
-    (m.icon ? `<div class="ann-ic">${m.icon}</div>` : '') +
+    (m.icon ? `<div class="ann-ic">${sym(m.icon)}</div>` : '') +
     `<div class="ann-t">${m.title}</div>` +
     (m.sub ? `<div class="ann-s">${m.sub}</div>` : '');
   el.style.display = '';

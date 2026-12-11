@@ -1,14 +1,16 @@
 /*
- * Wurfgeschosse: Tomate, Ei, Kackhaufen und Krone fliegen im Bogen zu jemandem und kleben dort ein paar Sekunden.
+ * Wurfgeschosse fliegen im Bogen zu jemandem und landen dort je nach Ding (Landungen im nachgeladenen toss-land.ts).
  * Ein Wurf ist nur ein Logeintrag, alles Sichtbare lebt hier im Browser mit eigenen Timern, nie an CSS-Animationen.
  */
-import { EMOTES, EMOTES_ALL, TOSS_ALL, TOSS_GAP_MS, TOSS_ICON, TOSS_ITEMS, TOSS_LIFE_MS } from '../game/constants';
+import { EMOTES, EMOTES_ALL, TOSS_ALL, TOSS_GAP_MS, TOSS_ICON, TOSS_ITEMS } from '../game/constants';
 import { SEAT } from '../content/texts/seat';
-import { menuOf, type CosmListArt } from '../game/cosmetics';
+import { isStd, menuOf, type CosmListArt } from '../game/cosmetics';
 import FW from '../assets/cosmetics/emote/feuerwerk.webp';
 import FW_STILL from '../assets/cosmetics/emote/feuerwerk-still.webp';
 import type { Cosm, LogEntry, Player, TossItem, View } from '../game/types';
 import { App } from './app';
+import { pics } from './pics';
+import { isApp } from './native';
 import { burst } from './burst';
 import { carouselRelease, carouselShow, offscreen } from './carousel';
 import { $, $opt, esc, reduceMotion, type Timer } from './dom';
@@ -17,10 +19,27 @@ import { cosmSay, say } from './a11y/say';
 import { emit, shakeEl } from './feedback';
 import { cueOf } from './levels';
 import { seatOrder } from './helpers';
-import { wantSample } from './samples';
+import { hasSample, wantSample, type SampleName } from './samples';
 import { sfx, sfxCalm, type SoundName } from './sound';
 
 export type TossEntry = Extract<LogEntry, { k: 'toss' }>;
+
+/** Landungen (toss-land.ts) laden mit dem ersten Wurf nach, der Flug davor dauert lang genug */
+type Land = typeof import('./toss-land');
+let LAND: Land | null = null;
+let landWait: Promise<Land> | null = null;
+const landing = (): Promise<Land> => {
+  landWait ??= import('./toss-land').then(
+    (m) => (LAND = m),
+    (e: unknown) => {
+      landWait = null;
+      throw e;
+    },
+  );
+  return landWait;
+};
+/** Lädt das Stück der Landungen gerade? Dann lädt ein Fehler die Seite nicht neu (vite:preloadError in main.ts) */
+export const landLoading = (): boolean => !!landWait && !LAND;
 
 interface TossMark {
   item: TossItem;
@@ -32,6 +51,8 @@ interface TossMark {
 
 export const TOSS = {
   marks: new Map<string, TossMark[]>(),
+  /** Zählt bei resetToss hoch: Flüge und Landungen von vorher verfallen (nichts läuft über der Lobby weiter) */
+  gen: 0,
   hintAt: 0,
   sfxAt: 0,
   flights: 0,
@@ -130,20 +151,19 @@ export const myCosm = (): Cosm | undefined => App.view?.players.find((p) => p.id
  */
 export const MENU_MAX: Readonly<Record<CosmListArt, number>> = { emote: 10, wurf: 6, klang: 6 };
 
-/** Eigenes Menü einer Art: die eigene Liste aus allem, was es gibt, ohne Liste nur der Standard, nie mehr als Plätze */
+/**
+ * Eigenes Menü einer Art: die eigene Liste aus allem, was es gibt, ohne Liste nur der Standard, nie mehr als Plätze.
+ * Würfe in der App: ohne Liste nur der Standard des Katalogs (Tomate, Ei), auf der Webseite die sechs freien (TOSS_FREE)
+ */
 export function myMenu<T extends string>(art: CosmListArt, std: readonly T[], all: readonly T[]): readonly T[] {
   const m = menuOf(myCosm(), art, all);
+  const base = art === 'wurf' && isApp() ? std.filter((x) => isStd(art, x)) : std;
   // Ohne eigene Liste gibt menuOf `all` selbst zurück (tests/unit/cosm-fx.test.ts)
-  return (m === all ? std : m).slice(0, MENU_MAX[art]);
+  return (m === all ? base : m).slice(0, MENU_MAX[art]);
 }
 
-/** Wurfdinge der Kosmetik fliegen als Bild (Rand und Schatten aus CSS je Design), der Standard als Zeichen */
-const PIC = import.meta.glob<string>('../assets/cosmetics/wurf/*.webp', {
-  eager: true,
-  query: '?url',
-  import: 'default',
-});
-const picOf = (item: TossItem): string | undefined => PIC[`../assets/cosmetics/wurf/${item}.webp`];
+/** Wurfdinge als Bild (cosm-pics.ts, sobald nachgeladen), bis dahin als Zeichen */
+const picOf = (item: TossItem): string | undefined => pics()?.wurfPic(item);
 const img = (src: string): string => `<img class="ti" src="${src}" alt="" draggable="false">`;
 /** Inhalt eines Wurfdings als HTML */
 export const tossFace = (item: TossItem): string => {
@@ -151,14 +171,29 @@ export const tossFace = (item: TossItem): string => {
   return u ? img(u) : TOSS_ICON[item];
 };
 /** Inhalt eines Emotes als HTML, das Feuerwerk ruht im Menü als Standbild */
-export const emoteFace = (e: string): string => (e === 'feuerwerk' ? img(FW_STILL) : e);
+export const emoteFace = (e: string): string => {
+  const u = pics()?.emoteStill(e) ?? (e === 'feuerwerk' ? FW_STILL : undefined);
+  return u ? img(u) : e;
+};
+/** Klang beim Aufschlag: Tomate, Ei, Herz und Hase wie bisher, die anderen ihre eigene Aufnahme (lädt beim Abwurf) */
 const SFX_OF: Readonly<Record<TossItem, SoundName>> = {
   tomato: 'splat',
   egg: 'crack',
-  poo: 'plop',
-  crown: 'crown',
+  poo: 'wurf_kackhaufen',
+  crown: 'wurf_krone',
   heart: 'love',
   bunny: 'smack',
+  gummihuhn: 'wurf_gummihuhn',
+  konfetti: 'wurf_konfetti',
+  wasserbombe: 'wurf_wasserbombe',
+  torte: 'wurf_torte',
+  schneeball: 'wurf_schneeball',
+  pokal: 'wurf_pokal',
+};
+/** Bis die eigene Aufnahme geladen ist (erster Wurf, weniger Bewegung ohne Flug), spielt der Klang von früher */
+const SFX_FALLBACK: Readonly<Partial<Record<TossItem, SoundName>>> = {
+  poo: 'plop',
+  crown: 'crown',
   gummihuhn: 'smack',
   konfetti: 'love',
   wasserbombe: 'splat',
@@ -166,12 +201,13 @@ const SFX_OF: Readonly<Record<TossItem, SoundName>> = {
   schneeball: 'plop',
   pokal: 'crown',
 };
-/** Tomate und Ei sind Kleckse aus CSS, alles andere steht als Zeichen da */
-const BLOB: readonly TossItem[] = ['tomato', 'egg'];
+const sfxOf = (item: TossItem): SoundName => {
+  const s = SFX_OF[item];
+  return s.startsWith('wurf_') && !hasSample(s as SampleName) ? (SFX_FALLBACK[item] ?? s) : s;
+};
 const FLY_MS = 650;
 const MAX_MARKS = 3;
 const MAX_FLIGHTS = 8;
-const FADE_MS = 300;
 
 const nameOf = (pid: string): string =>
   pid === App.me ? 'Du' : (App.view?.players.find((p) => p.id === pid)?.name ?? '');
@@ -224,6 +260,9 @@ export function tossTargets(v: View | null): Player[] {
 export function playToss(e: TossEntry): void {
   const to = tossAnchor(e.to);
   if (!to) return;
+  void landing().catch(() => undefined);
+  const snd = SFX_OF[e.item];
+  if (snd.startsWith('wurf_')) void wantSample(snd as SampleName);
   const mine = e.p === App.me;
   const start = (): void => {
     if (reduceMotion() || TOSS.flights >= MAX_FLIGHTS) {
@@ -286,12 +325,13 @@ function fly(
     },
   ];
   let done = false;
+  const gen = TOSS.gen;
   const finish = (): void => {
     if (done) return;
     done = true;
     TOSS.flights = Math.max(0, TOSS.flights - 1);
     el.remove();
-    onLand();
+    if (gen === TOSS.gen) onLand();
   };
   const an = el.animate(frames, { duration: FLY_MS, easing: 'cubic-bezier(.3,.1,.5,1)', fill: 'forwards' });
   an.onfinish = finish;
@@ -312,28 +352,50 @@ function edgeLabel(p: { x: number; y: number }, e: TossEntry): void {
 
 function land(e: TossEntry): void {
   const now = Date.now();
-  const life = TOSS_LIFE_MS[e.item];
-  const list = (TOSS.marks.get(e.to) ?? []).filter((m) => m.until > now);
-  while (list.length >= MAX_MARKS) clearTimeout(list.shift()!.t);
-  const mark: TossMark = {
-    item: e.item,
-    by: e.p ?? '',
-    at: now,
-    until: now + life,
-    t: setTimeout(() => expire(e.to, mark), life),
-  };
-  list.push(mark);
-  TOSS.marks.set(e.to, list);
-  markTosses();
+  const gen = TOSS.gen;
+  void landing()
+    .then((L) => {
+      if (gen !== TOSS.gen) return;
+      const a = tossAnchor(e.to);
+      // Was die Kachel verlässt (Spritzer, Funken, Hase …) fliegt frei, das Ziel wackelt, nicht in Fenstern
+      if (a) {
+        const b = centerOf(a);
+        const modal = !!$opt('#overlay .modal');
+        const k = scaleOf(a.el);
+        const sit = L.bodyOf(e.item, k, true)?.dy ?? 0;
+        L.burst(
+          $('#fly'),
+          e.item,
+          b.x,
+          b.y,
+          k,
+          reduceMotion(),
+          modal ? null : a.el,
+          sit < 0 ? sitIn(a.el, sit, 56 * k) : undefined,
+        );
+      }
+      // Der Körper (Klecks, Krone) bleibt als Markierung, so lange wie seine Landung
+      const life = L.LAND_MS[e.item];
+      const list = (TOSS.marks.get(e.to) ?? []).filter((m) => m.until > now);
+      while (list.length >= MAX_MARKS) clearTimeout(list.shift()!.t);
+      const mark: TossMark = {
+        item: e.item,
+        by: e.p ?? '',
+        at: now,
+        until: now + life,
+        t: setTimeout(() => expire(e.to, mark), life),
+      };
+      list.push(mark);
+      TOSS.marks.set(e.to, list);
+      markTosses();
+    })
+    // Fehlt das Stück, landet nichts sichtbar, Klang und Ansage kommen trotzdem
+    .catch(() => undefined);
   const mine = e.p === App.me;
   const hitMe = e.to === App.me;
   if (now - TOSS.sfxAt >= 400) {
     TOSS.sfxAt = now;
-    sfx(SFX_OF[e.item], mine || hitMe ? 1 : 0.5);
-  }
-  if (BLOB.includes(e.item)) {
-    const box = $opt(`#opps .opp[data-pid="${CSS.escape(e.to)}"]`);
-    if (box && !$opt('#overlay .modal')) shakeEl(box);
+    sfx(sfxOf(e.item), mine || hitMe ? 1 : 0.5);
   }
   if (hitMe) hitMeFx(e.item);
   // Würfe zwischen anderen leise ansagen, wie den Chat (Treffer auf mich sagt der Block danach)
@@ -382,8 +444,9 @@ const HIT_COLORS: Readonly<Record<TossItem, readonly string[]>> = {
 function hitMeFx(item: TossItem): void {
   const flash = document.createElement('div');
   flash.className = `hitflash ${item}`;
-  // Die Kosmetik hat keine eigene Regel in feedback.css, ihr Rand nimmt die erste Spritzerfarbe
-  if (picOf(item)) flash.style.setProperty('--hit', `color-mix(in srgb, ${HIT_COLORS[item][0]} 70%, transparent)`);
+  // Nur die Kosmetik hat keine eigene Regel in feedback.css (die sechs freien schon), ihr Rand nimmt die erste Spritzerfarbe
+  if (!TOSS_ITEMS.includes(item))
+    flash.style.setProperty('--hit', `color-mix(in srgb, ${HIT_COLORS[item][0]} 70%, transparent)`);
   $('#fly').appendChild(flash);
   setTimeout(() => flash.remove(), 1000);
   haptic('big');
@@ -445,28 +508,53 @@ function expire(pid: string, mark: TossMark): void {
   markTosses();
 }
 
-/** Hängt alle lebenden Zeichen an ihre Ziele. Läuft nach jedem Zeichnen, die Animation läuft dabei weiter. */
+/**
+ * Größe der Landung: Die Vorlage misst an einer Kachel mit 96 px Höhe, kleinere Ziele (eigener Name, Lobby-Platz,
+ * Zeile im Fenster) bekommen alles kleiner, Zeiten bleiben (Abstimmung mit a0)
+ */
+const scaleOf = (el: Element): number => Math.min(1, Math.max(0.4, el.getBoundingClientRect().height / 96));
+
+/**
+ * Krone und Pokal sitzen über dem Ziel (dy < 0). Fehlt oben der Platz, rücken sie nach unten, bis die Oberkante im
+ * nächsten Vorfahren steht, der abschneidet (Abweichung von wahl-5.html, Absprache mit a0). Sonst gilt die Vorlage.
+ */
+function sitIn(el: HTMLElement, dy: number, h: number): number {
+  const r = el.getBoundingClientRect();
+  let clip = 0;
+  for (let p: HTMLElement | null = el; p; p = p.parentElement)
+    if (getComputedStyle(p).overflowY !== 'visible') {
+      clip = Math.max(0, p.getBoundingClientRect().top);
+      break;
+    }
+  // Die Krone liegt um 8 Grad schräg (wahl-5.html), gedreht ist das Quadrat etwa 13 % höher
+  const top = r.top + Math.min(r.height / 2, 60) + dy - (h * 1.14) / 2;
+  return top < clip ? dy + (clip - top) : dy;
+}
+
+/** Hängt alle lebenden Körper an ihre Ziele. Läuft nach jedem Zeichnen, die Landung läuft an ihrer Stelle weiter. */
 export function markTosses(): void {
   document.querySelectorAll('.tossmark').forEach((x) => x.remove());
-  if (!TOSS.marks.size) return;
+  if (!TOSS.marks.size || !LAND) return;
   const now = Date.now();
+  const quiet = reduceMotion();
   TOSS.marks.forEach((list, pid) => {
     const a = tossAnchor(pid);
     if (!a?.mark) return;
+    const k = scaleOf(a.el);
     list.forEach((m) => {
-      if (m.until <= now) return;
-      const s = document.createElement('span');
-      s.className = `tossmark ${m.item}${picOf(m.item) ? ' pic' : ''}`;
-      if (m.until - now <= FADE_MS) s.classList.add('out');
+      const body = m.until > now ? LAND!.bodyOf(m.item, k, quiet) : null;
+      if (!body) return;
+      const s = document.createElement('img');
+      s.className = `tossmark ${m.item}${body.blob ? ' blob' : ''}`;
+      s.src = body.src;
+      s.alt = '';
+      s.draggable = false;
       // „Tomate von dir“, nie „von Du“
       s.title = `${TOSS_TEXT[m.item].title} ${m.by === App.me ? 'dir' : nameOf(m.by)}`;
-      s.style.animationDelay = `-${now - m.at}ms`;
-      if (BLOB.includes(m.item)) s.innerHTML = '<i></i><i></i><i></i>';
-      else s.innerHTML = tossFace(m.item);
+      s.style.width = `${body.w}px`;
+      s.style.marginTop = `${body.dy < 0 ? sitIn(a.el, body.dy, body.w) : body.dy}px`;
       a.el.appendChild(s);
-      // Kurz vor Schluss ausblenden
-      const fadeIn = m.until - now - FADE_MS;
-      if (fadeIn > 0) setTimeout(() => s.classList.add('out'), fadeIn);
+      s.animate(body.frames, { duration: body.dur, easing: body.easing, fill: 'forwards' }).currentTime = now - m.at;
     });
   });
 }
@@ -590,6 +678,8 @@ export function closePick(): void {
 
 /** Neuer Tisch oder neu geladen: alles weg. */
 export function resetToss(): void {
+  TOSS.gen++;
+  LAND?.cancel();
   TOSS.marks.forEach((l) => l.forEach((m) => clearTimeout(m.t)));
   TOSS.marks.clear();
   if (TOSS.back) clearTimeout(TOSS.back);
@@ -597,11 +687,15 @@ export function resetToss(): void {
   TOSS.waitUntil = 0;
   TOSS.flights = 0;
   closePick();
-  document.querySelectorAll('.tossmark, .tossfly, .tosslbl').forEach((x) => x.remove());
+  document.querySelectorAll('.tossmark, .tossfly, .tosslbl, .landfx').forEach((x) => x.remove());
 }
 
 /** In der Lobby gibt es keine Kacheln, alte Zeichen verschwinden. */
 export function clearTossMarks(): void {
+  // Landungen vom Tisch enden mit (auch was noch verzögert kommen sollte)
+  TOSS.gen++;
+  LAND?.cancel();
+  document.querySelectorAll('.landfx').forEach((x) => x.remove());
   if (!TOSS.marks.size) return;
   TOSS.marks.forEach((l) => l.forEach((m) => clearTimeout(m.t)));
   TOSS.marks.clear();

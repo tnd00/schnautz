@@ -1,0 +1,56 @@
+/*
+ * Landung der Wurfdinge (src/ui/toss-land.ts) nach der Vorlage wahl-5.html: jedes Ding hat Art, Dauer und Bild, Kleckse
+ * ihr Aufschlagbild, Körper nur Klecks und Aufsetzen. Zeiten aus der Vorlage, k skaliert nur Größen und Wege.
+ */
+import { describe, expect, it } from 'vitest';
+import { TOSS_ALL } from '../../src/game/constants';
+import { ART, bodyOf, LAND_MS } from '../../src/ui/toss-land';
+
+describe('Landung der Wurfdinge', () => {
+  it('jedes Wurfding hat eine Art und eine Dauer, Krone und Pokal setzen auf, sechs sind Kleckse', () => {
+    for (const it of TOSS_ALL) {
+      expect(ART[it], it).toBeTruthy();
+      expect(LAND_MS[it], it).toBeGreaterThanOrEqual(1500);
+      expect(LAND_MS[it], it).toBeLessThanOrEqual(3400);
+    }
+    expect(TOSS_ALL.filter((it) => ART[it] === 'klecks').sort()).toEqual(
+      ['egg', 'poo', 'schneeball', 'tomato', 'torte', 'wasserbombe'].sort(),
+    );
+    expect(ART.crown).toBe('aufsetzen');
+    expect(ART.pokal).toBe('aufsetzen');
+  });
+
+  it('Kleckse liegen mit Aufschlagbild und Zeiten der Vorlage im Ziel, Krone 2,8 s schräg darüber', () => {
+    const dur: Record<string, number> = {
+      tomato: 2600,
+      egg: 3200,
+      poo: 3000,
+      wasserbombe: 1800,
+      torte: 3400,
+      schneeball: 2000,
+    };
+    for (const [it, ms] of Object.entries(dur)) {
+      const b = bodyOf(it as never, 1, false)!;
+      expect(b.src, it).toMatch(/aufschlag\//);
+      expect(b.dur, it).toBe(ms);
+      expect(b.w, it).toBe(92);
+      expect(b.blob, it).toBe(true);
+      expect(LAND_MS[it as never]).toBe(ms);
+    }
+    const c = bodyOf('crown', 1, false)!;
+    expect(c).toMatchObject({ w: 56, dy: -56, dur: 2800, blob: false });
+    expect(c.src).toMatch(/wurf\/crown/);
+    for (const it of ['heart', 'bunny', 'gummihuhn', 'konfetti'] as const) expect(bodyOf(it, 1, false), it).toBeNull();
+  });
+
+  it('k macht Größen und Wege kleiner, nicht die Zeiten, weniger Bewegung blendet nur', () => {
+    const a = bodyOf('torte', 1, false)!;
+    const b = bodyOf('torte', 0.5, false)!;
+    expect(b.w).toBe(a.w / 2);
+    expect(b.dur).toBe(a.dur);
+    expect(JSON.stringify(b.frames)).toContain('calc(-50% + 14px)');
+    expect(JSON.stringify(a.frames)).toContain('calc(-50% + 28px)');
+    const q = bodyOf('crown', 1, true)!;
+    expect(q.frames.every((f) => !('transform' in f))).toBe(true);
+  });
+});

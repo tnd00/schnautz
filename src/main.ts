@@ -15,6 +15,9 @@ import { H, hostCommit, initHostTabs, statsLoading } from './net/host';
 import { peerLoading } from './net/peerlib';
 import { gameLoading } from './ui/game-ui';
 import { tauntsLoading } from './content/taunt-pots';
+import { picsLoading } from './ui/pics';
+import { landLoading } from './ui/toss';
+import { symbolsLoading } from './ui/symbols';
 import { loadIce } from './net/ice';
 import { cleanCode } from './net/ids';
 import { isApp } from './ui/native';
@@ -72,8 +75,20 @@ window.addEventListener('vite:preloadError', (e) => {
   // Nur stilles Vorladen von Regeln oder Updates: nichts tun, beim Öffnen wird neu versucht (src/ui/lazy.ts). Das
   // Legacy- und das dunkle Design melden ihren Fehler selbst und bleiben beim alten Stand (src/ui/look.ts), das
   // Spiel-Log schweigt (src/net/host.ts), PeerJS lädt beim Tisch aufmachen oder Beitreten neu (src/net/peerlib.ts),
-  // die Spruchtöpfe beim nächsten Spruch (src/content/taunt-pots.ts)
-  if (lazyQuiet() || lookLoading() || statsLoading() || peerLoading() || gameLoading() || tauntsLoading()) return;
+  // die Spruchtöpfe beim nächsten Spruch (src/content/taunt-pots.ts), die Symbole beim nächsten Bild (src/ui/symbols.ts),
+  // Bilder der Kosmetik nach 30 s (src/ui/pics.ts), Landungen der Wurfdinge beim nächsten Wurf (src/ui/toss.ts)
+  if (
+    lazyQuiet() ||
+    lookLoading() ||
+    statsLoading() ||
+    peerLoading() ||
+    gameLoading() ||
+    tauntsLoading() ||
+    symbolsLoading() ||
+    picsLoading() ||
+    landLoading()
+  )
+    return;
   const last = SS.get<number>('preloadAt', 0);
   if (Date.now() - last < 60_000) {
     showUpdate(updateText(), true);

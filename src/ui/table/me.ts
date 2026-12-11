@@ -3,6 +3,8 @@
  * Name des Containers #me setzt renderTable über meClass und meLabel.
  */
 import { TABLE } from '../../content/texts/table';
+import { App } from '../app';
+import { avatarImg } from '../pics';
 import { esc } from '../dom';
 import { barHTML } from './bar';
 import type { BarModel, MeModel, MeOut } from './types';
@@ -23,7 +25,7 @@ export function meHTML(m: MeModel | MeOut, quick = '', away = false): string {
   if (isOut(m)) return `<div class="outmsg">${esc(m.out)}</div>${barHTML(m.bar ?? null, quick)}`;
   const h = m.head;
   const head = h
-    ? `<div class="mehead">${h.marks}<span class="nm">Du</span>${h.count ?? ''}${h.tags ?? ''}${h.pill ?? ''}</div>`
+    ? `<div class="mehead">${h.marks}${avatarImg(App.view, App.me, 'avi')}<span class="nm">Du</span>${h.count ?? ''}${h.tags ?? ''}${h.pill ?? ''}</div>`
     : '';
   const bar = away ? `<div class="outmsg away">${esc(TABLE.away.me)}</div>${barHTML(AWAY_BAR)}` : barHTML(m.bar, quick);
   return `${m.lead ?? ''}${head}${m.rows}${bar}`;
