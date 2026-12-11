@@ -12,6 +12,7 @@ import { PA_FIELDS } from '../../src/game/constants';
 import { registerLogic } from '../../src/game/lazy-games';
 import { paLogic } from '../../src/game/pasch';
 import { rngF, paSkipOpen } from './helpers';
+import { COSM_ARTS, cosmIds, cosmOf } from '../../src/game/cosmetics';
 
 /** Grenze von PeerJS für eine Nachricht im JSON-Kanal */
 const PEER_LIMIT = 16_300;
@@ -265,5 +266,70 @@ describe('Pasch am vollsten Tisch', () => {
     expect(v.pa).toEqual(st.pa);
     expect(bytes({ ...v, log: [] })).toBeLessThan(6000);
     expect(bytes({ t: 'state', s: fitView(v) })).toBeLessThanOrEqual(VIEW_MAX_BYTES + 20);
+  });
+});
+
+/*
+ * W58: volle Kosmetik an allen 8 Plätzen samt vis, je Einzelteil die in Bytes längste Kennung (Avatar mit
+ * Variantenzeichen), die Listen voll. Fremde zeigt cosmView am Tisch ohne Listen und in der Lobby nur mit Avatar, die
+ * eigene Ausrüstung ganz. Gemessen wird die Ansicht ohne Verlauf (der Platz, der dem Verlauf bleibt) und nach fitView.
+ */
+describe('Kosmetik am vollsten Tisch (W58)', () => {
+  const longest = (ids: string[]): string =>
+    ids.reduce((m, x) => (new TextEncoder().encode(x).length > new TextEncoder().encode(m).length ? x : m), '');
+  const FULL = Object.fromEntries(
+    COSM_ARTS.map((art) => [art, ['wurf', 'emote', 'klang'].includes(art) ? cosmIds(art) : longest(cosmIds(art))]),
+  );
+  const dress = (st: State): void => {
+    for (const p of st.players) p.cosm = cosmOf(FULL, true);
+  };
+  /** Verlauf voll mit der längsten erlaubten Emoji-Nachricht, damit fitView wirklich kürzen muss */
+  const chatty = (st: State): void => {
+    for (let i = 0; i < LOG_LIMIT; i++) addLog(st, { k: 'chat', p: st.players[i % 8].id, text: '😂'.repeat(120) });
+  };
+  const measure = (st: State, where: string): number => {
+    let worst = 0;
+    for (const id of ['h', st.players[1].id]) {
+      const v = viewFor(st, id);
+      const rest = bytes({ t: 'state', s: { ...v, log: [] } });
+      const sent = bytes({ t: 'state', s: fitView(v) });
+      expect(sent, `${where} ${id}`).toBeLessThanOrEqual(VIEW_MAX_BYTES + 20);
+      expect(sent, `${where} ${id}`).toBeLessThan(PEER_LIMIT);
+      worst = Math.max(worst, rest);
+    }
+    console.log(`W58 ${where}: ohne Verlauf ${worst} Bytes, Luft bis VIEW_MAX_BYTES ${VIEW_MAX_BYTES - worst}`);
+    return worst;
+  };
+
+  it('jede Art steckt am eigenen Platz, mit vis', () => {
+    const st = fullTable('shithead', 8);
+    dress(st);
+    const c = st.players[0].cosm!;
+    for (const art of COSM_ARTS) expect(c[art], art).toBeTruthy();
+    expect(c.vis).toBe(true);
+    expect(c.avatar).toMatch(/\uFE0F/u);
+  });
+
+  it.each(GAMES)('%s: Lobby mit vollem Abend und am Tisch bleiben mit Abstand unter der Grenze', (game) => {
+    const lobby = fullTable(game, 8);
+    dress(lobby);
+    chatty(lobby);
+    const v = viewFor(lobby, lobby.players[1].id);
+    // Fremde zeigen in der Lobby nur den Avatar
+    expect(v.players.filter((p) => p.id !== v.me).every((p) => Object.keys(p.cosm ?? {}).join() === 'avatar')).toBe(
+      true,
+    );
+    expect(measure(lobby, `${game} Lobby`)).toBeLessThan(VIEW_MAX_BYTES - 1000);
+
+    const rng = rngF(1);
+    const st = fullTable(game, 8);
+    dress(st);
+    act(st, 'h', { type: 'start' }, rng);
+    paSkipOpen(st, rng);
+    chatty(st);
+    const t = viewFor(st, st.players[1].id);
+    // Am Tisch zeigen Fremde mit vis alles außer den Listen der Menüs
+    expect(t.players.filter((p) => p.id !== t.me).every((p) => p.cosm?.avatar && !p.cosm.wurf)).toBe(true);
+    expect(measure(st, `${game} Tisch`)).toBeLessThan(VIEW_MAX_BYTES - 1000);
   });
 });
