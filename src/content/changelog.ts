@@ -10,6 +10,36 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    v: '2.23.0',
+    date: '2026-12-11',
+    title: 'Volltreffer',
+    groups: [
+      {
+        h: 'Werfen',
+        items: [
+          'Wurfdinge sind jetzt Bilder und landen richtig. Kleckse klatschen platt und zerlaufen, Krone und Pokal setzen sich auf, das Herz zerplatzt, der Hase hüpft weiter, das Gummihuhn prallt ab und Konfetti regnet.',
+          'Jedes Wurfding hat seinen eigenen Klang.',
+          'Tomate, Ei, Kackhaufen, Krone, Herz und Hase bleiben hier auf der Webseite für alle frei.',
+        ],
+      },
+      {
+        h: 'Kosmetik',
+        items: [
+          'Reaktionen sind Bilder, Explodieren und Einhorn bewegen sich.',
+          'Wer aus der App kommt, zeigt seinen Avatar am Tisch und in der Lobby.',
+          'Klänge, Meldungen und Menüs zeigen Symbole statt Emojis.',
+        ],
+      },
+      {
+        h: 'Am Tisch',
+        items: [
+          'Bei Durak passen die Schilder über den Gegnern auf kleinen Handys wieder in ihre Kachel.',
+          'Nach „Zur Lobby“ kommt kein Spruch und kein Wurf der alten Partie mehr nach.',
+        ],
+      },
+    ],
+  },
+  {
     v: '2.22.1',
     date: '2026-12-10',
     title: 'Feinschliff',
