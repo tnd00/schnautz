@@ -15,7 +15,7 @@ const DIR = join(__dirname, '../../src/assets/cosmetics/avatar');
 describe('Avatare als Bilder', () => {
   it('jede Kennung des Katalogs hat ein Bild, das Variantenzeichen zählt mit', () => {
     const ids = cosmIds('avatar');
-    expect(ids).toHaveLength(48);
+    expect(ids).toHaveLength(49);
     for (const id of ids) expect(avatarPic(id.slice('avatar.'.length)), id).toMatch(/\.webp$/);
     expect(avatarPic('🌶')).toBeUndefined();
     expect(avatarPic('__proto__')).toBeUndefined();
@@ -49,7 +49,7 @@ describe('Avatare als Bilder', () => {
   it('jede Datei ist klein und steht in den Quellen', () => {
     const q = readFileSync(join(__dirname, '../../src/assets/cosmetics/QUELLEN.md'), 'utf8');
     const files = readdirSync(DIR);
-    expect(files).toHaveLength(48);
+    expect(files).toHaveLength(49);
     for (const f of files) {
       expect(statSync(join(DIR, f)).size, f).toBeLessThan(21_000);
       expect(q, f).toContain(`| avatar/${f}`);

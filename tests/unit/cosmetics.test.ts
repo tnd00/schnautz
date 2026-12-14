@@ -55,7 +55,7 @@ describe('Katalog der Kosmetik (W38)', () => {
       wurf: 12,
       emote: 16,
       klang: 12,
-      avatar: 48,
+      avatar: 49,
       phrase: 36,
     };
     const SEEN = {
@@ -103,7 +103,7 @@ describe('Seltenheit (r wie im Katalog der App)', () => {
       design: [3, 3, 1, 0],
       karten: [5, 4, 1, 0],
       wurf: [4, 3, 2, 1],
-      avatar: [0, 16, 9, 3],
+      avatar: [0, 16, 10, 3],
       // Phrasen (W63, wirtschaft-0-9.md): 8 frei, 14 gewöhnlich, 8 selten, 4 episch, 2 legendär
       phrase: [14, 8, 4, 2],
     };

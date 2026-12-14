@@ -62,6 +62,8 @@ const FILE: Readonly<Record<string, string>> = {
   '🔥': 'feuer',
   '🐉': 'drache',
   '🌟': 'star',
+  // Welle 1 Wirtschaft (14.12.2026): Wortkennung wie die Figuren, episch
+  thron: 'thron',
 };
 
 /** Bildadresse eines Avatars (Zeichen ohne Präfix), sonst undefined */
