@@ -125,6 +125,8 @@ function player(x: unknown): void {
   numsIn(p, PLAYER_NUMS);
   if (p.dh != null && !(typeof p.dh === 'string' && ID_RE.test(p.dh))) delete p.dh;
   if (p.acc != null && !(typeof p.acc === 'string' && /^[0-9a-f-]{36}$/.test(p.acc))) delete p.acc;
+  // W70: Der Merker für Fremde aus der Liste ist nur wahr oder fehlt
+  if (p.stranger !== true) delete p.stranger;
   // Kosmetik nur in der kurzen Form aus dem Katalog (Avatar, Design, Listen), Fremdes fällt weg
   if ('cosm' in p) cosmFix(p as unknown as Player);
   if (p.stats != null) {
@@ -417,7 +419,7 @@ export function sanitizeView(v: View): boolean {
       t.clock = { ...c, ids: ids(c.ids), left: num(c.left), total: num(c.total) };
     }
     if (t.eve != null) t.eve = nums(t.eve).slice(0, 3);
-    // W66: Der Merker ist nur wahr oder fehlt, die App liest ihn als `openLocked`
+    // W66, W70: Der Merker ist nur wahr oder fehlt, die App liest ihn als `openLocked`
     const r = obj(t.rules);
     if ('locked' in r && (r.locked !== true || r.open !== true)) delete r.locked;
   });

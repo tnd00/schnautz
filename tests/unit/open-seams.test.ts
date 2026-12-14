@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { act } from '../../src/game/actions';
 import { openGuard, setOpenGuard } from '../../src/game/open-guard';
-import { helloSeat, kickSeat, openSeats, seatGuest } from '../../src/game/seats';
+import { helloSeat, kickSeat, markStranger, openSeats, seatGuest } from '../../src/game/seats';
 import { toBot } from '../../src/game/flow';
 import { addBot, addPlayer, newState } from '../../src/game/state';
 import type { State } from '../../src/game/types';
@@ -97,10 +97,15 @@ describe('Offene Tische: Schalter', () => {
     const st = lobby(2);
     setOpenGuard(guard);
     act(st, 'h', { type: 'rules', rules: { open: true } });
-    // Wer vor dem Aufmachen saß, zählt nicht
-    expect(st.rules.locked).toBeUndefined();
+    // Wer vor dem Aufmachen saß, zählt nicht, fremd ist nur, wer aus der Liste kam (W70, hostHello mit ot)
+    expect(viewFor(st, 'h').rules.locked).toBeUndefined();
     expect('err' in seatGuest(st, 'p-0123456789ab', 'Fremd', 'f'.repeat(16))).toBe(false);
-    expect(st.rules.locked).toBe(true);
+    expect(viewFor(st, 'h').rules.locked).toBeUndefined();
+    markStranger(
+      st,
+      st.players.find((p) => p.id === 'p-0123456789ab')!,
+    );
+    expect(viewFor(st, 'h').rules.locked).toBe(true);
     expect(codeOf(act(st, 'h', { type: 'rules', rules: { open: false } }))).toBe('open.locked');
     expect(st.rules.open).toBe(true);
     st.players[0].cosm = { design: 'sticker', vis: true };

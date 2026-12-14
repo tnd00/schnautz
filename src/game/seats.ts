@@ -112,7 +112,6 @@ function botSeatFor(st: State, name: string, dh?: string): Player | null {
 export function takeSeat(st: State, seatId: string, name: string): void {
   const p = st.players[pIdx(st, seatId)];
   if (!p) return;
-  lockOpen(st);
   const from = p.name;
   // W33: Am Abend behält die KI (oder wer ging) die eigene Zeile, der Mensch bekommt eine neue
   detachEvening(st, p.id, from);
@@ -122,6 +121,8 @@ export function takeSeat(st: State, seatId: string, name: string): void {
   // Neuer Besitzer, neues Gerät: Der Gastgeber trägt dessen dh gleich nach, die App ihre Konto-Kennung (W37)
   delete p.dh;
   delete p.acc;
+  // W70: Ob der neue Besitzer fremd ist, sagt sein hello (markStranger), nicht der alte Besitzer
+  delete p.stranger;
   // W38: Die Ausrüstung gehört dem alten Besitzer, der neue bringt seine eigene mit (oder keine)
   delete p.cosm;
   p.name = uniqueName(st, name, p.id);
@@ -160,11 +161,14 @@ export function takeSeat(st: State, seatId: string, name: string): void {
 }
 
 /**
- * W66: Wer an einem offenen Tisch einen neuen Platz bekommt oder einen KI-Platz übernimmt, ist fremd, ab dann bleibt
- * der Tisch offen. Zurückholen (eigener Platz, gleicher Name und Gerät) zählt nicht.
+ * W70: Fremd ist nur, wer aus der Liste offener Tische kommt (hello mit `ot`). Der Merker bleibt am Platz, auch bei
+ * toBot und reclaimSeat, zählt aber nur, solange ein Mensch darauf sitzt (`strangerSits`). Party-Mitglieder und wer in
+ * der Lobby kurz die Verbindung verliert und neu beitritt, sperren den Tisch nicht.
+ * Grenze: Wer den Code eines offenen Tisches abtippt statt ihn aus der Liste zu wählen, zählt als Freund, das nehmen
+ * wir hin.
  */
-function lockOpen(st: State): void {
-  if (st.rules.open) st.rules.locked = true;
+export function markStranger(st: State, p: Player): void {
+  if (st.rules.open) p.stranger = true;
 }
 
 /**
@@ -255,7 +259,6 @@ export function seatGuest(st: State, pid: string, name: string, dh?: string): Se
       return { id: plan.p.id };
     case 'add': {
       const err = addPlayer(st, pid, name);
-      if (!err) lockOpen(st);
       return err ? { err } : { id: pid };
     }
     case 'reclaim':

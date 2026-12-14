@@ -661,9 +661,8 @@ export function guestMsg(raw: unknown): void {
       G.ever = true;
       G.oldAt = 0;
       G.adopt = false;
-      // Sitzt der Gast, zählt die Liste nicht mehr (Wiederverbinden ist ein normales hello)
-      G.ot = false;
-      SS.del('otcode');
+      // W70: Die Liste zählt weiter, auch beim Wiederverbinden. Wer aus der Liste kam, in der Lobby abgeräumt wird und
+      // neu beitritt, ist wieder fremd (markStranger), und an einem inzwischen privaten Tisch weist der Gastgeber ab
       // Nach dem Beitritt keinen alten Verlauf vorlesen
       resetSay(App.seenN);
       // Ab jetzt sucht der Gast ohne Frist weiter, wenn die Verbindung abreißt

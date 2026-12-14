@@ -21,6 +21,7 @@ import {
   setHost,
   successorOf,
   syncSeats,
+  markStranger,
   takeSeat,
 } from '../game/seats';
 import { newEvening } from '../game/evening';
@@ -524,6 +525,8 @@ export function hostHello(
   }
   H.keys[pid] = key;
   if (dh) p.dh = dh;
+  // W70: Nur wer aus der Liste offener Tische kommt, ist fremd (Grenze steht bei markStranger)
+  if (m.ot) markStranger(st, p);
   const old = H.conns.get(pid);
   if (old && old !== conn) {
     info(old).replaced = true;

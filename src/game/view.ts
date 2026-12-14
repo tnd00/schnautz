@@ -1,5 +1,6 @@
 import { DEFAULT_RULES } from './constants';
 import { cosmView } from './cosmetics';
+import { strangerSits } from './open-guard';
 import type { CbView, DkView, LogEntry, ShView, State, View } from './types';
 
 const VIEW_LOG_LIMIT = 90;
@@ -128,6 +129,8 @@ export function viewFor(st: State, pid: string, ownKnow = false): View {
       dk: copy.rules.dk ?? { ...DEFAULT_RULES.dk },
       cb: copy.rules.cb ?? { ...DEFAULT_RULES.cb },
       pa: copy.rules.pa ?? { ...DEFAULT_RULES.pa },
+      // W66, W70: abgeleitet, nie gespeichert (`strangerSits`)
+      locked: strangerSits(st) ? true : undefined,
     },
     deck: st.deck.length,
     discard: st.discard.length,

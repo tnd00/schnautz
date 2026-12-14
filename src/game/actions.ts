@@ -28,7 +28,7 @@ import { abortable, abortStake } from './abort';
 import { cosmOf, ownsCosm } from './cosmetics';
 import { noteHere } from './clock';
 import { phaseReject, rj } from './reject';
-import { openGuard } from './open-guard';
+import { openGuard, strangerSits } from './open-guard';
 import { isLazy, logicOf } from './lazy-games';
 import { nameOk } from './names-filter';
 import { APP_VERSION, cmpVersion } from '../content/version';
@@ -149,10 +149,10 @@ export function act(st: State, pid: string, a: Action, rng?: Rng, auto = false):
       // W37: Der Einsatz kommt mit dem Aufmachen und bleibt, solange der Tisch offen bleibt (zu schalten räumt ihn)
       if (st.rules.open && openWant(a.rules, true) && stakeChange(a.rules, st.rules.stake)) return rj('stake.fixed');
       if (st.rules.open !== openWant(a.rules, st.rules.open)) {
-        // Offen schalten nur mit Wächter und passenden Namen am Tisch. W66: Zu geht nur, solange sich noch kein
-        // Fremder dazugesetzt hat (`rules.locked`)
+        // Offen schalten nur mit Wächter und passenden Namen am Tisch. W66, W70: Zu geht nicht, solange ein Fremder
+        // aus der Liste als Mensch am Tisch sitzt
         if (!st.rules.open && !openGuard()?.names(st)) return rj('open.names');
-        if (st.rules.open && st.rules.locked) return rj('open.locked');
+        if (strangerSits(st)) return rj('open.locked');
       }
       {
         const next = sanitizeRules(a.rules, st.rules);

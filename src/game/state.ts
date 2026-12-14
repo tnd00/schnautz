@@ -273,9 +273,8 @@ export function sanitizeRules(r: unknown, old?: Rules): Rules {
     else delete o.stake;
   }
   if (!o.open) delete o.stake;
-  // W66: Der Merker kommt nur dazu (Übergabe, lobbyFromView), weg geht er nie über die Regeln
-  if (src.locked === true) o.locked = true;
-  if (!o.open || o.locked !== true) delete o.locked;
+  // W70: `locked` steht nur in der Ansicht (abgeleitet von strangerSits), nie in Regeln eines Stands
+  delete o.locked;
   if (src.turnSecs != null) {
     const t = Number(src.turnSecs);
     // Nur die angebotenen Werte, sonst der nächstliegende
@@ -329,6 +328,10 @@ export function migrate(st: State): void {
   st.players.forEach((p) => {
     if (typeof p.since !== 'number') stampSeat(st, p);
     if ('acc' in p && !isAcc(p.acc)) delete p.acc;
+    // W70: Stände von 2.24 trugen `locked` in den Regeln (nur an offenen Tischen). Einmal in die sichere Richtung
+    // mitnehmen: Alle Menschen außer dem Gastgeber gelten als fremd, bis sie gehen
+    if (st.rules.locked && !p.bot && p.id !== st.host) p.stranger = true;
+    if (p.stranger !== true) delete p.stranger;
     cosmFix(p);
   });
   if (st.votes && (typeof st.votes !== 'object' || Array.isArray(st.votes))) delete st.votes;
@@ -337,7 +340,8 @@ export function migrate(st: State): void {
   if (typeof st.rules.fill !== 'boolean') st.rules.fill = DEFAULT_RULES.fill;
   if (typeof st.rules.open !== 'boolean') st.rules.open = false;
   if ('stake' in st.rules && (!st.rules.open || !STAKES.includes(st.rules.stake!))) delete st.rules.stake;
-  if ('locked' in st.rules && (!st.rules.open || st.rules.locked !== true)) delete st.rules.locked;
+  // W70: steht nur in der Ansicht (strangerSits), die Plätze haben ihn oben schon übernommen
+  delete st.rules.locked;
   if (typeof st.rules.turnSecs !== 'number') st.rules.turnSecs = DEFAULT_RULES.turnSecs;
   if (!st.rules.sh) st.rules.sh = { ...DEFAULT_RULES.sh };
   if (!st.rules.dk || typeof st.rules.dk !== 'object') st.rules.dk = { ...DEFAULT_RULES.dk };
