@@ -180,8 +180,10 @@ describe('W25: Punkt-Pfade und Inhalte', () => {
 
   it('get changelog liefert den Changelog in seiner Form', async () => {
     br.frame.send({ t: 'get', what: 'changelog' });
-    await vi.waitFor(() => expect(posted.at(-1)).toMatchObject({ e: 'data', what: 'changelog' }));
-    const data = posted.at(-1)!.data as { v: string; date: string; title: string; groups: { h: string }[] }[];
+    // Der Changelog lädt nach (in CI über eine Sekunde), ein state-Post darf danach kommen
+    const got = () => posted.find((p) => p.e === 'data' && p.what === 'changelog');
+    await vi.waitFor(() => expect(got()).toBeTruthy(), { timeout: 10_000 });
+    const data = got()!.data as { v: string; date: string; title: string; groups: { h: string }[] }[];
     expect(data[0]).toMatchObject({ v: '2.24.0' });
     expect(Object.keys(data[0]).sort()).toEqual(['date', 'groups', 'title', 'v']);
     // Die Beispieldatei für Swift bleibt beim echten Changelog
