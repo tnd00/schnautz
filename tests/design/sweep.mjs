@@ -127,25 +127,37 @@ async function record(page, meta, keys, opts = {}) {
   const sheet = opts.sheet ? await sheetInfo(page) : null;
   const menu = opts.menu ? await menuInfo(page) : undefined;
   let v = verdict(m, keys, { table: !opts.sheet && meta.state !== 'modal', sheet, menu });
-  // W69: sichtbare Abzeichen und wie viele davon über den Rand ihrer Namenszeile ragen (abgeschnitten)
+  // W69: sichtbare Abzeichen und wie viele davon über den Rand ihrer Namenszeile oder des Bildes ragen (abgeschnitten)
   const prem = badge
     ? await page.evaluate(() => {
-        const out = { n: 0, cut: 0, where: [] };
+        const out = { n: 0, cut: 0, peek: 0, where: [] };
         for (const el of document.querySelectorAll('.prem')) {
           const r = el.getBoundingClientRect();
           if (!r.width || getComputedStyle(el).visibility === 'hidden') continue;
           const box = el.closest('.ometa, .mehead, .rnm, .opp, .row');
           const b = box?.getBoundingClientRect();
           out.n++;
-          if (b && (r.right > b.right + 0.5 || r.left < b.left - 0.5 || r.right > innerWidth)) {
-            out.cut++;
-            out.where.push(box.className);
-          }
+          if (!b) continue;
+          // Das Karussell schiebt Kacheln gewollt seitlich hinaus, dann ist die ganze Kachel angeschnitten und nicht ihr
+          // Abzeichen (wie in fitFindings). Nur dort zählt der Bildrand nicht, überall sonst wie bisher
+          const car = el.closest('.opps.car :is(.opp, .oppme)')?.getBoundingClientRect();
+          const inView = !car || (car.left >= -0.5 && car.right <= innerWidth + 0.5);
+          const why = [
+            r.right > b.right + 0.5 && 'Zeile rechts',
+            r.left < b.left - 0.5 && 'Zeile links',
+            inView && (r.right > innerWidth + 0.5 || r.left < -0.5) && 'Bildrand',
+          ].filter(Boolean);
+          // Nur zur Nachvollziehbarkeit: Abzeichen in Karussell-Kacheln am Bildrand
+          if (!inView && (r.right > innerWidth + 0.5 || r.left < -0.5)) out.peek++;
+          if (!why.length) continue;
+          out.cut++;
+          const pid = el.closest('[data-pid]')?.dataset.pid ?? '?';
+          out.where.push(`${box.className} an ${pid}: ${why.join(', ')}`);
         }
         return out;
       })
     : null;
-  if (prem?.cut) v = `${v === 'ok' ? '' : `${v}; `}Abzeichen abgeschnitten ${prem.cut}`;
+  if (prem?.cut) v = `${v === 'ok' ? '' : `${v}; `}Abzeichen abgeschnitten ${prem.cut} (${prem.where.join('; ')})`;
   rows.push({ ...meta, verdict: v, sheet, menu, prem, ...m });
   const info = sheet
     ? ` Zeilen ${sheet.rows}`
@@ -157,7 +169,7 @@ async function record(page, meta, keys, opts = {}) {
   const vt = meta.variant ? ` ${meta.variant}` : '';
   console.log(
     `${meta.game.padEnd(8)} ${meta.role.padEnd(5)} ${meta.state.padEnd(6)} ${(meta.tab ?? '').padEnd(5)} ` +
-      `${meta.size.padEnd(9)}${vt} Seite ${m.docH}/${m.h}${info}${prem ? ` Abzeichen ${prem.n}` : ''} => ${v}`,
+      `${meta.size.padEnd(9)}${vt} Seite ${m.docH}/${m.h}${info}${prem ? ` Abzeichen ${prem.n}${prem.peek ? ` (${prem.peek} am Rand im Karussell)` : ''}` : ''} => ${v}`,
   );
   await shot(
     page,

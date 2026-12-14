@@ -2,7 +2,8 @@
  * Schnautz am PC: Schiebt die Vorschau im Knopf „Tauschen“ die Reaktionsleiste aus dem Bild? Gemessen wird vor und
  * nach der Wahl einer Hand- und einer Tischkarte, ohne Größenwechsel dazwischen.
  *
- *   node tests/design/szpreview.mjs [--sizes=1280x860,1280x720,1024x768] [--seats=4,8] [--shots] [--out=DIR]
+ *   node tests/design/szpreview.mjs [--sizes=1280x860,1280x720,1024x768] [--seats=4,8] [--look=legacy]
+ *     [--theme=dark] [--shots] [--out=DIR]
  *     [--port=5173] [--peer=9000] [--serve]
  */
 import {
@@ -12,6 +13,7 @@ import {
   fillSeats,
   hostTable,
   launch,
+  LOOKS,
   measure,
   poll,
   save,
@@ -20,6 +22,7 @@ import {
   sizeList,
   sleep,
   startGame,
+  THEMES,
   verdict,
   view,
   watchErrors,
@@ -28,6 +31,8 @@ import {
 const sizes = sizeList(arg('sizes', 'desktop'));
 const seatList = arg('seats', '4,8').split(',').map(Number);
 const EXTRA = ['#me .actions [data-act=swap]'];
+/** Ein Look je Lauf wie in band.mjs, ohne Angabe der Standard der Seite */
+const LOOK = { look: LOOKS[0], theme: THEMES[0] };
 
 const myTurn = (page) =>
   poll(
@@ -49,7 +54,7 @@ const browser = await launch();
 try {
   for (const n of seatList) {
     for (const size of sizes) {
-      const ctx = await context(browser, size);
+      const ctx = await context(browser, size, LOOK);
       const page = watchErrors(await ctx.newPage(), 'host', errors);
       try {
         await hostTable(page, 'Tahna');

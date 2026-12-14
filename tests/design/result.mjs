@@ -5,7 +5,7 @@
  *
  *   node tests/design/result.mjs [--games=shithead,durak,cabo,schnautz,pasch] [--states=over,overwin,overlose,round]
  *     [--seats=8] [--sizes=360x640,375x548,390x844] [--roles=host,guest] [--ready|--guest-ready] [--hard] [--long]
- *     [--shots] [--out=DIR] [--port=5173] [--peer=9000] [--serve]
+ *     [--look=sticker,legacy] [--theme=light,dark] [--shots] [--out=DIR] [--port=5173] [--peer=9000] [--serve]
  *
  * `--ready`: danach meldet sich der Gastgeber bereit, der Gast noch nicht. Gemessen wird der Gastgeber mit Wartetext
  * und „Nicht warten“ (`host-ready`), das ist die vollste Fußzeile. Dazu zwei nachgestellte Lagen, bei denen nur die
@@ -42,6 +42,7 @@ import {
   sizeList,
   sleep,
   startGame,
+  variants,
   view,
   waitResult,
   watchErrors,
@@ -330,7 +331,9 @@ async function measureAll(page, role, tag, phase, prep = null) {
       flag('badge') && ri.prems < ri.rowsN && `Abzeichen ${ri.prems} statt ${ri.rowsN}`,
       ri.marks !== ri.waits && `⏳ an ${ri.marks} Zeilen, gewartet wird auf ${ri.waits}`,
     ].filter(Boolean);
-    rows.push({ ...meta, role, size, waits, wait: w, ...ri, verdict: bad.join(', ') || 'ok', ...m });
+    // Gemessener Look (Gegenprobe zu --look), ohne Angabe der Standard der Seite
+    const look = await page.evaluate(() => document.documentElement.dataset.look ?? '(ohne)');
+    rows.push({ ...meta, role, size, look, waits, wait: w, ...ri, verdict: bad.join(', ') || 'ok', ...m });
     const wt = w ? ` „${w.text}“ ${w.sw}/${w.cw}` : '';
     const fit = Object.entries(ri.fit)
       .filter(([, n]) => n)
@@ -338,9 +341,12 @@ async function measureAll(page, role, tag, phase, prep = null) {
       .join(' ');
     const extra = `${fit ? ` [${fit}]` : ''}${ri.empty.length ? ` leer: ${ri.empty.join(' / ')}` : ''}${ri.marks ? ` ⏳${ri.marks}` : ''}`;
     console.log(
-      `${tag} ${role.padEnd(11)} ${size.padEnd(8)} Zeilen ${m.rows} h${ri.rowsH}${wt}${extra} => ${bad.join(', ') || 'ok'}`,
+      `${tag} ${role.padEnd(11)} ${size.padEnd(8)} ${look} Zeilen ${m.rows} h${ri.rowsH}${wt}${extra} => ${bad.join(', ') || 'ok'}`,
     );
-    await shot(page, `result-${meta.game}-${meta.state}${meta.hard ? '-hard' : ''}-${role}-${size}`);
+    await shot(
+      page,
+      `result-${meta.game}-${meta.state}${meta.hard ? '-hard' : ''}-${role}-${size}${meta.variant ? `-${meta.variant}` : ''}`,
+    );
   }
 }
 
@@ -350,71 +356,74 @@ let meta = {};
 const stop = await serve();
 const browser = await launch();
 try {
-  for (const game of games) {
-    for (const state of states) {
-      const id = JUMP[state]?.[game];
-      if (!id) continue;
-      const ctxs = [];
-      const pages = {};
-      try {
-        const hctx = await context(browser, sizes[0]);
-        ctxs.push(hctx);
-        pages.host = watchErrors(await hctx.newPage(), 'host', errors);
-        const code = await hostTable(pages.host, flag('long') ? LONG_HOST : 'Tahna');
-        await chooseGame(pages.host, game);
-        await fillSeats(pages.host, seats);
-        if (flag('long')) await longNames(pages.host);
-        if (roles.includes('guest')) {
-          const gctx = await context(browser, sizes[0]);
-          ctxs.push(gctx);
-          pages.guest = watchErrors(await gctx.newPage(), 'gast', errors);
-          await joinTable(pages.guest, code, flag('long') ? LONG_GUEST : 'Lena');
-          await poll(async () => (await view(pages.host))?.players.filter((p) => !p.bot).length === 2, {
-            what: 'Gast am Tisch',
-          });
+  for (const vari of variants()) {
+    const look = { look: vari.look, theme: vari.theme };
+    for (const game of games) {
+      for (const state of states) {
+        const id = JUMP[state]?.[game];
+        if (!id) continue;
+        const ctxs = [];
+        const pages = {};
+        try {
+          const hctx = await context(browser, sizes[0], look);
+          ctxs.push(hctx);
+          pages.host = watchErrors(await hctx.newPage(), 'host', errors);
+          const code = await hostTable(pages.host, flag('long') ? LONG_HOST : 'Tahna');
+          await chooseGame(pages.host, game);
+          await fillSeats(pages.host, seats);
+          if (flag('long')) await longNames(pages.host);
+          if (roles.includes('guest')) {
+            const gctx = await context(browser, sizes[0], look);
+            ctxs.push(gctx);
+            pages.guest = watchErrors(await gctx.newPage(), 'gast', errors);
+            await joinTable(pages.guest, code, flag('long') ? LONG_GUEST : 'Lena');
+            await poll(async () => (await view(pages.host))?.players.filter((p) => !p.bot).length === 2, {
+              what: 'Gast am Tisch',
+            });
+          }
+          await startGame(pages.host);
+          await sleep(1500);
+          const phases = state === 'round' ? ['end'] : ['over'];
+          await devJump(pages.host, id, phases);
+          const phase = (await view(pages.host))?.phase;
+          const hard = flag('hard') ? await hardCase(pages.host, game) : '';
+          if (flag('badge'))
+            await pages.host.evaluate(() => {
+              const s = window.__schnautz;
+              for (const p of s.H.st.players) p.cosm = { ...p.cosm, badge: true };
+              s.H.st.n++;
+              s.hostCommit();
+            });
+          meta = { game, state, seats, hard, ...(vari.tag ? { variant: vari.tag } : {}) };
+          const tag = `${game.padEnd(8)} ${state.padEnd(8)}${vari.tag ? ` ${vari.tag}` : ''}${hard ? ` (${hard})` : ''}`;
+          for (const role of roles) {
+            const page = pages[role];
+            if (!page) continue;
+            if (!(await waitResult(page))) throw new Error(`kein Ergebnisblatt (${role})`);
+            await measureAll(page, role, tag, phase);
+          }
+          if (flag('guest-ready') && pages.guest) {
+            // Echt: der Gast meldet sich bereit, der Gastgeber nicht
+            await pages.guest.click('#overlay [data-act=ready]');
+            await sleep(400);
+            await measureAll(pages.guest, 'guest-ready', tag, phase);
+          } else if (flag('ready') && pages.guest) {
+            // Gastgeber bereit, der Gast noch nicht: Wartetext und „Nicht warten“ in der Fußzeile
+            await pages.host.click('#overlay [data-act=ready]');
+            await sleep(400);
+            await measureAll(pages.host, 'host-ready', tag, phase);
+            // Nachgestellt: fünf fehlen noch, die Kurzform mit Zahl
+            await measureAll(pages.host, 'host-crowd', tag, phase, () => fakeWait(pages.host, { extra: 4 }));
+            // Nachgestellt: der Gast ist bereit, der Gastgeber noch nicht
+            await measureAll(pages.guest, 'guest-fake', tag, phase, () => fakeWait(pages.guest, { meReady: true }));
+          }
+        } catch (e) {
+          console.log(`${game} ${state}${vari.tag ? ` ${vari.tag}` : ''}: FEHLER ${e.message}`);
+          rows.push({ game, state, ...(vari.tag ? { variant: vari.tag } : {}), verdict: `FEHLER ${e.message}` });
+          if (pages.host) await shot(pages.host, `result-${game}-${state}-FEHLER${vari.tag ? `-${vari.tag}` : ''}`);
         }
-        await startGame(pages.host);
-        await sleep(1500);
-        const phases = state === 'round' ? ['end'] : ['over'];
-        await devJump(pages.host, id, phases);
-        const phase = (await view(pages.host))?.phase;
-        const hard = flag('hard') ? await hardCase(pages.host, game) : '';
-        if (flag('badge'))
-          await pages.host.evaluate(() => {
-            const s = window.__schnautz;
-            for (const p of s.H.st.players) p.cosm = { ...p.cosm, badge: true };
-            s.H.st.n++;
-            s.hostCommit();
-          });
-        meta = { game, state, seats, hard };
-        const tag = `${game.padEnd(8)} ${state.padEnd(8)}${hard ? ` (${hard})` : ''}`;
-        for (const role of roles) {
-          const page = pages[role];
-          if (!page) continue;
-          if (!(await waitResult(page))) throw new Error(`kein Ergebnisblatt (${role})`);
-          await measureAll(page, role, tag, phase);
-        }
-        if (flag('guest-ready') && pages.guest) {
-          // Echt: der Gast meldet sich bereit, der Gastgeber nicht
-          await pages.guest.click('#overlay [data-act=ready]');
-          await sleep(400);
-          await measureAll(pages.guest, 'guest-ready', tag, phase);
-        } else if (flag('ready') && pages.guest) {
-          // Gastgeber bereit, der Gast noch nicht: Wartetext und „Nicht warten“ in der Fußzeile
-          await pages.host.click('#overlay [data-act=ready]');
-          await sleep(400);
-          await measureAll(pages.host, 'host-ready', tag, phase);
-          // Nachgestellt: fünf fehlen noch, die Kurzform mit Zahl
-          await measureAll(pages.host, 'host-crowd', tag, phase, () => fakeWait(pages.host, { extra: 4 }));
-          // Nachgestellt: der Gast ist bereit, der Gastgeber noch nicht
-          await measureAll(pages.guest, 'guest-fake', tag, phase, () => fakeWait(pages.guest, { meReady: true }));
-        }
-      } catch (e) {
-        console.log(`${game} ${state}: FEHLER ${e.message}`);
-        rows.push({ game, state, verdict: `FEHLER ${e.message}` });
-        if (pages.host) await shot(pages.host, `result-${game}-${state}-FEHLER`);
+        for (const c of ctxs) await c.close();
       }
-      for (const c of ctxs) await c.close();
     }
   }
 } finally {
