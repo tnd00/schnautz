@@ -89,6 +89,7 @@ describe('JSON-Beispiele der Brücke', () => {
       'open',
       'sheet',
       'hallMusic',
+      'musicPause',
       'get',
       'shake',
       'chat',
