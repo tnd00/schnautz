@@ -24,7 +24,7 @@ import {
   sparkOf,
   themeColorOf,
 } from '../../src/ui/look';
-import { prefs } from '../../src/ui/prefs';
+import { prefs, setPref } from '../../src/ui/prefs';
 import { designHTML } from '../../src/ui/render/design';
 import CATALOG from '../../src/content/cosmetics.json' with { type: 'json' };
 
@@ -407,7 +407,7 @@ describe('W76: Legacy in der App nur mit Ausrüstung', () => {
     expect(await setLook('legacy')).toBe(true);
   });
 
-  it('fällt in der App ohne Ausrüstung auf Sticker, der Bogen bietet es nicht an, setLook lehnt ab', async () => {
+  it('fällt in der App ohne Ausrüstung auf Sticker, der Bogen bietet es nicht an, setLook wählt Sticker', async () => {
     app();
     const store: Record<string, string> = { 'schnautz:design': '"legacy"', 'schnautz:kl': '"ja"' };
     const { html } = fakeDom(store);
@@ -417,8 +417,12 @@ describe('W76: Legacy in der App nur mit Ausrüstung', () => {
     expect(html.dataset.look).toBe('sticker');
     expect(store['schnautz:design']).toBe('"sticker"');
     expect(offersLegacy()).toBe(false);
-    expect(await setLook('legacy')).toBe(false);
+    // Auch aus Automatisch heraus (Befehl prefs mit look legacy): Sticker als eigene Wahl
+    setPref('auto', true);
+    expect(prefs().auto).toBe(true);
+    expect(await setLook('legacy')).toBe(true);
     expect(html.dataset.look).toBe('sticker');
+    expect(prefs()).toMatchObject({ look: 'sticker', auto: false });
   });
 
   it('gilt in der App, solange cosmetics es ausrüstet, und endet mit dem nächsten Befehl ohne', async () => {

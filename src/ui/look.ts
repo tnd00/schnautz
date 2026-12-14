@@ -254,7 +254,8 @@ function redraw(): void {
  * Sticker, Automatisch passend zum Gerät): Dann bleibt es samt festem Thema, auch wenn die App prefs schickt.
  */
 export async function setLook(d: Design | 'auto', kd?: string | null): Promise<boolean> {
-  if (d === 'legacy' && !legacyFree()) return false;
+  // W76: In der App ohne Ausrüstung wird aus Legacy Sticker (auch über den Befehl prefs)
+  if (d === 'legacy' && !legacyFree()) d = 'sticker';
   const n = ++pick;
   // Automatisch: das dunkle Stück nur laden, wenn das Gerät gerade dunkel steht
   const dark = d === 'dark' || (d === 'auto' && !!window.matchMedia?.('(prefers-color-scheme: dark)').matches);
