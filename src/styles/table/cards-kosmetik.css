@@ -1,18 +1,22 @@
 /*
  * Kosmetik Stufe 3: die Kartenrücken aus der App (karten.<name>) über dem Deck Vinyl. src/ui/look.ts setzt data-kr an
  * html und data-deck auf 'vinyl', die Vorderseiten bleiben Vinyl. W59: Gegnerkacheln, Zeilen und Flüge tragen das
- * data-kr ihres Platzes (leer für den Standard), jeder @scope endet am nächsten anderen data-kr. Färbt --card-back-* an der Karte und ersetzt das
- * Muster in .card.back::before. Alle Maße in var(--cw), damit die kleinen Gegnerkarten das Muster in derselben Dichte
- * zeigen. Mit :scope sind die Selektoren spezifischer als die Regeln im @scope von table/cards-vinyl.css. Lädt mit looks/kosmetik.css.
+ * data-kr ihres Platzes (leer für den Standard), jeder @scope endet am nächsten anderen data-kr. Eine fliegende Karte
+ * ist selbst die Wurzel, darum steht jede Regel auch als :scope.card.back da. Färbt --card-back-* an der Karte und
+ * ersetzt das Muster in .card.back::before. Alle Maße in var(--cw), damit die kleinen Gegnerkarten das Muster in
+ * derselben Dichte zeigen. Mit :scope sind die Selektoren spezifischer als die Regeln im @scope von
+ * table/cards-vinyl.css. Lädt mit looks/kosmetik.css.
  */
 
 /* ---------- Streifen „Zuckerstange“: breite Diagonalen Koralle und Creme ---------- */
 @scope ([data-kr='streifen']) to ([data-kr]:not([data-kr='streifen'])) {
-  :scope .card.back {
+  :scope .card.back,
+  :scope.card.back {
     --card-back-bg: #e9505a;
     --card-back-inner: rgba(255, 243, 230, 0.7);
   }
-  :scope .card.back::before {
+  :scope .card.back::before,
+  :scope.card.back::before {
     background: repeating-linear-gradient(
       135deg,
       #fff3e6 0 calc(var(--cw) * 0.07),
@@ -23,10 +27,12 @@
 
 /* ---------- Punkte „Tupfen“: weiße Tupfen versetzt auf Pflaume ---------- */
 @scope ([data-kr='punkte']) to ([data-kr]:not([data-kr='punkte'])) {
-  :scope .card.back {
+  :scope .card.back,
+  :scope.card.back {
     --card-back-bg: #7a2e6b;
   }
-  :scope .card.back::before {
+  :scope .card.back::before,
+  :scope.card.back::before {
     --d: calc(var(--cw) * 0.17);
     background:
       radial-gradient(circle, #fff 0 calc(var(--cw) * 0.032), transparent calc(var(--cw) * 0.036)) 0 0 / var(--d)
@@ -38,10 +44,12 @@
 
 /* ---------- Wellen „Brandung“: Schuppenwellen Weiß auf Tiefblau ---------- */
 @scope ([data-kr='wellen']) to ([data-kr]:not([data-kr='wellen'])) {
-  :scope .card.back {
+  :scope .card.back,
+  :scope.card.back {
     --card-back-bg: #1d4d8c;
   }
-  :scope .card.back::before {
+  :scope .card.back::before,
+  :scope.card.back::before {
     --w: calc(var(--cw) * 0.2);
     background: radial-gradient(
         circle at 50% 0,
@@ -55,10 +63,12 @@
 
 /* ---------- Punkte „Raster“: Druckraster auf Petrol, oben links dicht, nach unten rechts verlaufend ---------- */
 @scope ([data-kr='raster']) to ([data-kr]:not([data-kr='raster'])) {
-  :scope .card.back {
+  :scope .card.back,
+  :scope.card.back {
     --card-back-bg: #0f6a6e;
   }
-  :scope .card.back::before {
+  :scope .card.back::before,
+  :scope.card.back::before {
     --d: calc(var(--cw) * 0.09);
     background: radial-gradient(
         circle,
@@ -73,10 +83,12 @@
 
 /* ---------- Karo „Picknick“: großes Schachbrett Creme auf Weinrot ---------- */
 @scope ([data-kr='picknick']) to ([data-kr]:not([data-kr='picknick'])) {
-  :scope .card.back {
+  :scope .card.back,
+  :scope.card.back {
     --card-back-bg: #8c2340;
   }
-  :scope .card.back::before {
+  :scope .card.back::before,
+  :scope.card.back::before {
     --k: calc(var(--cw) * 0.15);
     background: conic-gradient(
         rgba(255, 240, 226, 0.88) 25%,
@@ -90,10 +102,12 @@
 
 /* ---------- Glitzer „Sternenstaub“: verstreute Funken auf Mitternacht ---------- */
 @scope ([data-kr='glitzer']) to ([data-kr]:not([data-kr='glitzer'])) {
-  :scope .card.back {
+  :scope .card.back,
+  :scope.card.back {
     --card-back-bg: #1b1f4a;
   }
-  :scope .card.back::before {
+  :scope .card.back::before,
+  :scope.card.back::before {
     --s: calc(var(--cw) * 0.03);
     background:
       radial-gradient(var(--s) var(--s) at 18% 14%, #fff 40%, transparent 100%),
@@ -113,10 +127,12 @@
 
 /* ---------- Glitzer „Roségold“: metallischer Verlauf mit feinem Glitzerkorn ---------- */
 @scope ([data-kr='rosegold']) to ([data-kr]:not([data-kr='rosegold'])) {
-  :scope .card.back {
+  :scope .card.back,
+  :scope.card.back {
     --card-back-bg: #d99a8b;
   }
-  :scope .card.back::before {
+  :scope .card.back::before,
+  :scope.card.back::before {
     --g1: calc(var(--cw) * 0.06);
     --g2: calc(var(--cw) * 0.085);
     background:
@@ -129,10 +145,12 @@
 
 /* ---------- Karo „Schotte“: Tartan in Tannengrün mit roten und weißen Bahnen ---------- */
 @scope ([data-kr='karo']) to ([data-kr]:not([data-kr='karo'])) {
-  :scope .card.back {
+  :scope .card.back,
+  :scope.card.back {
     --card-back-bg: #1f4b3a;
   }
-  :scope .card.back::before {
+  :scope .card.back::before,
+  :scope.card.back::before {
     --t: calc(var(--cw) * 0.26);
     background:
       repeating-linear-gradient(
@@ -161,10 +179,12 @@
 
 /* ---------- Holo „Folie“: schillernde Regenbogenfolie mit Glanzstreif ---------- */
 @scope ([data-kr='folie']) to ([data-kr]:not([data-kr='folie'])) {
-  :scope .card.back {
+  :scope .card.back,
+  :scope.card.back {
     --card-back-bg: #b9b2e8;
   }
-  :scope .card.back::before {
+  :scope .card.back::before,
+  :scope.card.back::before {
     background:
       linear-gradient(120deg, transparent 30%, rgba(255, 255, 255, 0.75) 44%, transparent 58%),
       repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.14) 0 1px, transparent 1px calc(var(--cw) * 0.05)),
@@ -174,10 +194,12 @@
 
 /* ---------- Holo „Prisma“: Prismenbänder, die langsam hin und zurück wandern (ruhig bei reduzierter Bewegung) ---------- */
 @scope ([data-kr='holo']) to ([data-kr]:not([data-kr='holo'])) {
-  :scope .card.back {
+  :scope .card.back,
+  :scope.card.back {
     --card-back-bg: #2a2550;
   }
-  :scope .card.back::before {
+  :scope .card.back::before,
+  :scope.card.back::before {
     background:
       radial-gradient(60% 40% at 50% 50%, rgba(255, 255, 255, 0.35), transparent 70%),
       repeating-linear-gradient(
@@ -202,7 +224,8 @@
 }
 @media (prefers-reduced-motion: reduce) {
   @scope ([data-kr='holo']) to ([data-kr]:not([data-kr='holo'])) {
-    :scope .card.back::before {
+    :scope .card.back::before,
+    :scope.card.back::before {
       animation: none;
     }
   }
