@@ -33,6 +33,8 @@ Jede Einstellung geht als Argument oder als Umgebungsvariable, das Argument gewi
 
 Die Ausgabe gehört nicht ins Repo. Liegt der Ordner doch darin, warnt das Skript.
 
+`sweep.mjs`, `result.mjs` und `open.mjs` laufen je Paar aus `--look` und `--theme`, `band.mjs` und `szpreview.mjs` nehmen den ersten Wert, `look.mjs` und `msgspot.mjs` (nur `--look`) je einen Wert. `lobby.mjs` und `fixtures.mjs` lassen beides weg, weil Lobby und gespeicherte Spielstände nicht vom Look abhängen. `result.mjs` schreibt den gemessenen Look (`html[data-look]`) in jede Zeile.
+
 ## Skripte
 
 | Skript          | Zweck                                                                                                           |
