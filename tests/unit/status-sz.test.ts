@@ -12,6 +12,7 @@ import { App } from '../../src/ui/app';
 import { szSheet, szStatus } from '../../src/ui/render/schnautz';
 import type { Status } from '../../src/ui/status';
 import { rngF } from './helpers';
+import { ink } from '../../src/ui/ink';
 
 /** Hände ohne 31 und ohne Feuer, damit keine Runde von selbst endet */
 const LOW = {
@@ -266,12 +267,12 @@ describe('Ergebnisblatt Schnautz', () => {
     expect(s.key).toBe('b');
     const keyRow = s.rows.find((r) => r.id === 'b')!;
     expect(keyRow.tone).toBe('lose');
-    expect(keyRow.hat).toBe('💔');
+    expect(keyRow.hat).toBe(ink('broken'));
     expect(keyRow.cards).toHaveLength(3);
     expect(s.rows.map((r) => r.id).sort()).toEqual(['a', 'b', 'h']);
     expect(s.rows.every((r) => r.place === null)).toBe(true);
     expect(s.rows.find((r) => r.id === 'h')!.tone).toBe('win');
-    expect(s.icon).toBe('🏅');
+    expect(s.icon).toBe(ink('medal'));
     // Ohne Unterzeile im Kopf, wer geklopft hat, steht in der eigenen Zeile
     expect(s.lead).toBe('');
     expect(strip(s.rows.find((r) => r.id === 'h')!.core)).toBe('hast geklopft · beste Hand');
@@ -281,7 +282,7 @@ describe('Ergebnisblatt Schnautz', () => {
     App.me = 'b';
     const sb = szSheet(viewFor(st, 'b'))!;
     expect(sb.key).toBe('b');
-    expect(sb.icon).toBe('💔');
+    expect(sb.icon).toBe(ink('broken'));
   });
 
   it('Kurzformen für lange Namen: das Zeichen vor dem Namen sagt die Folge, die Leben stehen als Deckel mit Zahl', () => {
@@ -317,18 +318,18 @@ describe('Ergebnisblatt Schnautz', () => {
     const row = (id: string) => s.rows.find((r) => r.id === id)!;
     const short = (id: string) => strip(row(id).short ?? '');
     // b hat geklopft und ein Leben verloren: kurz nur „geklopft“, 💔 sagt den Rest
-    expect(row('b').hat).toBe('💔');
+    expect(row('b').hat).toBe(ink('broken'));
     expect(s.key).toBe('b');
     // Die Schlüsselzeile bricht um und hat keine Kurzform
     expect(row('b').short).toBeUndefined();
     // c schwamm schon und ist jetzt raus, d verliert ein Leben
-    expect(row('c').hat).toBe('🫧');
+    expect(row('c').hat).toBe(ink('bubbles'));
     expect(short('c')).toBe('raus');
-    expect(row('d').hat).toBe('💔');
+    expect(row('d').hat).toBe(ink('broken'));
     expect(strip(row('d').core)).toBe('1 Leben weg');
     expect(short('d')).toBe('');
     // h hat die beste Hand: die Medaille sagt es, a zeigt die Leben als Deckel mit Zahl
-    expect(row('h').hat).toBe('🏅');
+    expect(row('h').hat).toBe(ink('medal'));
     expect(short('h')).toBe('');
     expect(row('a').short).toContain('class="coaster"');
     expect(short('a')).toBe('2');

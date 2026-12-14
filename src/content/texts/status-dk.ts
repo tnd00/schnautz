@@ -3,7 +3,8 @@
  * Oberfläche, hier stehen nur die Sätze drumherum. Mehrere können zugleich dran sein, deshalb setzt die Zeile
  * Teilsätze zusammen: „Tom verteidigt, Lena darf nachlegen.“
  */
-import { LOSER_MARK } from '../../game/games';
+import { LOSER_NAME } from '../../game/games';
+import { ink } from '../../ui/ink';
 import { SH_SHEET, SH_STATUS } from './status';
 
 export const DK_STATUS = {
@@ -50,5 +51,5 @@ export const DK_SHEET = {
   /** „2× Durak“ in früheren Partien */
   count: (n: number): string => `${n}× Durak`,
   /** Kurz wie am Tisch: „🤡 2“, mit Erklärung beim Darüberfahren */
-  countShort: (n: number): string => `<span title="So oft Durak gewesen">${LOSER_MARK.durak} ${n}</span>`,
+  countShort: (n: number): string => `<span title="So oft Durak gewesen">${ink('cap', LOSER_NAME.durak)} ${n}</span>`,
 } as const;

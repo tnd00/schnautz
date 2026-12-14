@@ -900,9 +900,13 @@ body:has(#fly [data-mode='cap']:not(.out, .band)) .center .cap {
 #zer.reveal.hole .zer-ring {
   display: block;
 }
-.zer-ring.mark::after {
-  /* Zeichen je Spiel (💩, 🤡, 👑) setzt src/ui/ceremony.ts */
-  content: var(--zmark, '💩');
+.zer-ring > .ink {
+  display: none;
+}
+.zer-ring.mark > .ink {
+  /* Zeichen je Spiel (Haufen, Narrenkappe, Krone) in Tinte setzt src/ui/ceremony.ts, Farbe wie der Ring */
+  display: block;
+  color: var(--tb-zer-ring);
   position: absolute;
   right: -16px;
   top: -20px;

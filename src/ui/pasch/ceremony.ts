@@ -18,7 +18,7 @@ export const paPlan: Stage = {
   kind: 'crown',
   endKind: 'paend',
   doneKind: null,
-  mark: '👑',
+  mark: 'crown',
   what: PA_UI.winner,
   tone: 'gold',
   // Die goldene Palette ist unter Sticker Limette, und die gehört Cabo
