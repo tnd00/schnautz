@@ -915,8 +915,7 @@ body:has(#fly [data-mode='cap']:not(.out, .band)) .center .cap {
   animation: splat 0.35s cubic-bezier(0.2, 0.8, 0.3, 1.3) backwards;
 }
 .zer-ring.mark.edge > .ink {
-  right: auto;
-  left: -16px;
+  right: 6px;
 }
 @keyframes zerPulse {
   50% {
@@ -960,6 +959,7 @@ body:has(#fly [data-mode='cap']:not(.out, .band)) .center .cap {
     0 0 60px color-mix(in srgb, var(--tb-shame) 50%, transparent),
     0 30px 70px color-mix(in srgb, var(--tb-shade) 55%, transparent);
 }
+.ann.brown .ann-ic,
 .ann.brown .ann-t,
 .ann.brown .ann-s,
 .ann.brown .ann-s .tt {

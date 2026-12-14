@@ -184,7 +184,7 @@ function track(): void {
     const h = `${Math.round(b.b - b.t + 12)}px`;
     if (ring.style.width !== w) ring.style.width = w;
     if (ring.style.height !== h) ring.style.height = h;
-    // Das Zeichen sitzt rechts oben über dem Ring, am rechten Bildrand an der linken Ecke (sonst ragt es hinaus)
+    // Das Zeichen sitzt rechts oben über dem Ring, am rechten Bildrand innen in der Ecke (sonst ragt es hinaus)
     ring.classList.toggle('edge', b.r + 6 + 24 > innerWidth);
   }
   ZER.raf = requestAnimationFrame(track);
