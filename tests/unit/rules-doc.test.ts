@@ -6,7 +6,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { act } from '../../src/game/actions';
-import { DEFAULT_RULES } from '../../src/game/constants';
+import { DEFAULT_RULES, turnDefault } from '../../src/game/constants';
 import { GAMES } from '../../src/game/games';
 import { addPlayer, newState } from '../../src/game/state';
 import type { GameKind, Rules, View } from '../../src/game/types';
@@ -67,9 +67,9 @@ describe('rulesDoc', () => {
     expect(d.glance?.rows.length).toBeGreaterThan(3);
     expect(d.sections[0]?.title).toBe('Worum es geht');
     expect(d.sections[0]?.paragraphs.length).toBeGreaterThanOrEqual(2);
-    // Standard hat 20 Sekunden, die Uhr steht als eigener Abschnitt am Ende
+    // Standard hat 20 Sekunden (Pasch 30, W61), die Uhr steht als eigener Abschnitt am Ende
     expect(d.sections.at(-1)).toMatchObject({ title: 'Zeitlimit' });
-    expect(d.sections.at(-1)?.paragraphs[0]).toContain(`${DEFAULT_RULES.turnSecs} Sekunden`);
+    expect(d.sections.at(-1)?.paragraphs[0]).toContain(`${turnDefault(g)} Sekunden`);
     expect(d.sections.some((s) => s.jump)).toBe(true);
   });
 
