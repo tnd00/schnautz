@@ -355,6 +355,9 @@ const PALETTES: Record<Look, Record<PaletteName, readonly string[]>> = {
   },
 };
 
+/** Der Look, der gerade gilt (am Tisch auch das geteilte Design des Gastgebers, W59), nicht die eigene Wahl */
+export const lookNow = (): Look => (document.documentElement.dataset.look === 'legacy' ? 'legacy' : 'sticker');
+
 /** Farben einer Palette im Moment des Auslösens */
 export function paletteOf(l: Look, name: PaletteName): readonly string[] {
   // Kosmetik-Design: Party und Narr aus --kd-fx im nachgeladenen kosmetik.css, Gold (Limette der Krone) und Haufen bleiben

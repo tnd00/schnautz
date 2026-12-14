@@ -7,7 +7,7 @@ import { dealerId, myMoveNow, pById } from './helpers';
 import { dlog } from './devlog';
 import { bootFor } from './loading';
 import { LS } from './storage';
-import { hostLook, themeColorOf } from './look';
+import { hostLook, lookNow, themeColorOf } from './look';
 import { GAME_NAME } from '../game/games';
 import { deviations } from './render/gamesettings';
 import { musicSync } from './sound';
@@ -49,7 +49,7 @@ export function showScreen(name: Screen): void {
   const h = document.documentElement.dataset;
   document
     .querySelector('meta[name="theme-color"]')
-    ?.setAttribute('content', themeColorOf(h.look === 'legacy' ? 'legacy' : 'sticker', name, h.theme === 'dark', h.kd));
+    ?.setAttribute('content', themeColorOf(lookNow(), name, h.theme === 'dark', h.kd));
   document.body.classList.toggle('inlobby', name === 'lobby');
   document.body.classList.toggle('onstart', name === 'start');
   if (name !== 'start') document.body.classList.remove('startform');

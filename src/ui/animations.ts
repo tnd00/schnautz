@@ -8,8 +8,7 @@ import { $, $opt, reduceMotion } from './dom';
 import { haptic } from './a11y/haptic';
 import { panelFor, shakeEl } from './feedback';
 import { pById } from './helpers';
-import { paletteOf, seatDeck } from './look';
-import { prefs } from './prefs';
+import { lookNow, paletteOf, seatDeck } from './look';
 import { sfx, sfxCalm } from './sound';
 import { dragLanded } from './table/drag';
 
@@ -37,10 +36,18 @@ function cardGhost(card: Card | null | undefined): HTMLElement {
   return wrap.firstElementChild as HTMLElement;
 }
 
-/** W59: Eine fliegende Karte eines Gegners zeigt sein Deck (wie seine Kachel), sonst das des Geräts */
-function deckFor(g: HTMLElement, pid: string | undefined): void {
+/**
+ * W59: Eine fliegende Karte eines Gegners zeigt sein Deck (wie seine Kachel), sonst das des Geräts. Die Attribute trägt
+ * eine Hülle ohne eigene Box, denn die @scope-Regeln von Deck und Rücken treffen nur Karten unterhalb ihrer Wurzel.
+ */
+function deckBox(g: HTMLElement, pid: string | undefined): HTMLElement {
   const d = pid && pid !== App.me && App.view ? seatDeck(pById(App.view, pid)?.cosm?.karten) : null;
-  if (d) Object.assign(g.dataset, d);
+  if (!d) return g;
+  const box = document.createElement('div');
+  box.style.display = 'contents';
+  Object.assign(box.dataset, d);
+  box.appendChild(g);
+  return box;
 }
 
 interface FlyOptions {
@@ -77,9 +84,9 @@ function fly(
   const dx = a.left + a.width / 2 - cx;
   const dy = a.top + a.height / 2 - cy;
   const g = cardGhost(card);
-  deckFor(g, o.pid);
   g.style.cssText = `position:fixed; left:${cx - w / 2}px; top:${cy - hh / 2}px; --cw:${w}px; z-index:44; pointer-events:none; transition:none`;
-  $('#fly').appendChild(g);
+  const box = deckBox(g, o.pid);
+  $('#fly').appendChild(box);
   const rot = getComputedStyle(toEl).getPropertyValue('--rot').trim() || '0deg';
   const s0 = w0 / w;
   if (o.hide !== false) toEl.style.visibility = 'hidden';
@@ -97,7 +104,7 @@ function fly(
     { duration: o.dur ?? 640, delay: o.delay ?? 0, easing: EASE, fill: 'both' },
   );
   const done = () => {
-    g.remove();
+    box.remove();
     toEl.style.visibility = '';
     App.flying = Math.max(0, App.flying - 1);
   };
@@ -224,7 +231,7 @@ export interface ConfettiOptions {
 }
 
 export function confetti(o: ConfettiOptions = {}): void {
-  const colors = o.colors ?? paletteOf(prefs().look, 'party');
+  const colors = o.colors ?? paletteOf(lookNow(), 'party');
   const chars = (o.extra ?? []).flatMap((x) => Array.from({ length: x.n }, () => x.ch));
   const n = o.n ?? 70;
   fall(
@@ -392,9 +399,9 @@ export function flyG(
   } else {
     g = cardGhost(card);
   }
-  deckFor(g, o.pid);
   g.style.cssText = `position:fixed; left:${cx - w / 2}px; top:${cy - h / 2}px; width:${w}px; height:${h}px; --cw:${w}px; z-index:${o.z ?? 44}; pointer-events:none; transition:none`;
-  $('#fly').appendChild(g);
+  const box = deckBox(g, o.pid);
+  $('#fly').appendChild(box);
   const rot = o.rot ?? '0deg';
   const arc = o.from ? 0 : (o.arc ?? 54);
   const pre = o.flip ? 'perspective(900px) ' : '';
@@ -415,8 +422,8 @@ export function flyG(
     { duration: dur, delay, easing: EASE, fill: 'both' },
   );
   const fin = () => {
-    if (!g.parentNode) return;
-    g.remove();
+    if (!box.parentNode) return;
+    box.remove();
     if (o.hideEl) o.hideEl.style.visibility = '';
     App.flying = Math.max(0, App.flying - 1);
     o.slow?.onLand?.();
@@ -428,7 +435,7 @@ export function flyG(
     const rest = dur * (1 - EASE_HALF);
     setTimeout(
       () => {
-        if (!g.parentNode) return;
+        if (!box.parentNode) return;
         const rate = rest / (rest + extra);
         if (typeof anim.updatePlaybackRate === 'function') anim.updatePlaybackRate(rate);
         else anim.playbackRate = rate;

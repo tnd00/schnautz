@@ -358,7 +358,7 @@ test('W59: Deck je Platz und Tischdesign des Gastgebers', async ({ browser }, in
   });
 
   await test.step('Fliegende Karte eines Gegners zeigt sein Deck, auch auf einem Gerät mit Klassisch', async () => {
-    // Wie flyG: Kopie einer Karte aus der Kachel als eigene Wurzel in #fly, das Gerät steht kurz auf Klassisch
+    // Wie flyG und deckBox: Kopie einer Karte aus der Kachel in einer Hülle ohne Box in #fly, das Gerät steht kurz auf Klassisch
     const fly = await sticker.evaluate(() => {
       const h = document.documentElement.dataset;
       const deck = h.deck;
@@ -374,10 +374,13 @@ test('W59: Deck je Platz und Tischdesign des Gastgebers', async ({ browser }, in
           document.querySelector(`#opps > .opp[data-kr="${kr}"]:not([data-deck="classic"]) .card.back`);
         if (!tile) continue;
         const g = tile.cloneNode(true) as HTMLElement;
-        Object.assign(g.dataset, { deck: tile.closest<HTMLElement>('.opp')!.dataset.deck, kr });
-        document.getElementById('fly')!.appendChild(g);
+        const box = document.createElement('div');
+        box.style.display = 'contents';
+        Object.assign(box.dataset, { deck: tile.closest<HTMLElement>('.opp')!.dataset.deck, kr });
+        box.appendChild(g);
+        document.getElementById('fly')!.appendChild(box);
         out[kr || 'std'] = { tile: style(tile), ghost: style(g) };
-        g.remove();
+        box.remove();
       }
       h.deck = deck;
       return out;
