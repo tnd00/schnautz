@@ -102,10 +102,10 @@ describe('Schnautz auf den Bausteinen', () => {
     expect(sel('.opp[data-pid=a] .ometa .botb')).toHaveLength(1);
     expect(sel('.opp .tb-count > *')).toHaveLength(0);
     expect(sel('.opp[data-pid=a] > .val.hcount[data-k=lives] .lives .coaster')).toHaveLength(3);
-    // Wer schwimmt, zeigt Zeichen und Wort, wer geklopft hat, trägt ✊ und die Züge bis zum Aufdecken am Etikett
+    // Wer schwimmt, zeigt Zeichen und Wort, wer geklopft hat, trägt die Faust und die Züge bis zum Aufdecken am Etikett
     expect(sel('.opp[data-pid=b] > .val .swim .swt')).toHaveLength(1);
     const [a, b] = opps;
-    expect(b.tag?.text).toBe('✊ noch 2 Züge');
+    expect(b.tag).toMatchObject({ text: 'noch 2 Züge', sign: 'knock' });
     expect(a.say).toBe('KI, trägt die Krone, 3 Leben');
     expect(b.say).toBe('schwimmt, hat geklopft, noch 2 Züge');
     expect(specOf('schnautz').center(viewFor(st, 'h'))?.cap).toBe('Runde 3');
@@ -118,7 +118,7 @@ describe('Schnautz auf den Bausteinen', () => {
     finishRound(st, 'schnautz', 'h');
     const { opps, m, sel } = draw(st);
     expect(sel('.opp[data-pid=a].rlose .tag.outt[data-k=loser]')).toHaveLength(1);
-    expect(opps[0].tag?.text).toBe('🛟 schwimmt');
+    expect(opps[0].tag).toMatchObject({ text: 'schwimmt', sign: 'buoy' });
     expect(sel('.opp[data-pid=a] > .val.hold')).toHaveLength(1);
     expect(opps[0].say).toBe('KI, schwimmt jetzt');
     expect(opps[1].tag).toBeNull();

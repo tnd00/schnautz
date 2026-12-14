@@ -511,9 +511,9 @@ test('Schnautz-Rundenende: reihum aufdecken, Countdown erst danach, Host und Gas
   }, last);
   expect(e).toBeNull();
   await waitForPhase(guest, ['end']);
-  // Während der Show: fremde Karten noch verdeckt, ✊ am Klopfer, kein Blatt
+  // Während der Show: fremde Karten noch verdeckt, die Faust in Tinte am Klopfer, kein Blatt
   await expect(guest.locator('#opps .opp .ocards .card.back').first()).toBeVisible();
-  await expect(guest.locator(`#opps .opp[data-pid="${me}"] .tag`)).toContainText('✊');
+  await expect(guest.locator(`#opps .opp[data-pid="${me}"] .tag .ink.i-knock`)).toBeVisible();
   await expect(host.locator('#overlay .paper.result')).toBeHidden();
   await expect(host.locator('#overlay .paper.result')).toBeVisible({ timeout: 20_000 });
   await expect(guest.locator('#overlay .paper.result')).toBeVisible({ timeout: 20_000 });
@@ -538,9 +538,10 @@ test('Schnautz-Rundenende: reihum aufdecken, Countdown erst danach, Host und Gas
   // Der Countdown beginnt erst nach der Show: beim Erscheinen des Blatts stehen noch fast die vollen 10 Sekunden
   await expect(guest.locator('#overlay .nextcd')).toHaveText(/^(10|9|8)$/);
   await expect(host.locator('#overlay .nextcd')).toHaveText(/^(10|9|8)$/);
-  // Danach Werte mit Folge an den Plätzen, der Klopfer behält ✊
+  // Danach Werte mit Folge an den Plätzen, der Klopfer behält die Faust
   await guest.click('#overlay [data-act=peek]');
-  await expect(guest.locator(`#opps .opp[data-pid="${me}"] .tag.szv`)).toContainText('✊ 29');
+  await expect(guest.locator(`#opps .opp[data-pid="${me}"] .tag.szv`)).toContainText('29');
+  await expect(guest.locator(`#opps .opp[data-pid="${me}"] .tag.szv .ink.i-knock`)).toBeVisible();
   expect(errors.list).toEqual([]);
 });
 
@@ -651,7 +652,7 @@ test('Schnautz-Partieende: Aufdecken, Versinken, Krone bei Host und Gast, bis zu
   expect(g.title).toContain('Tahna gewinnt!');
   expect(Math.abs(h.reveal - g.reveal)).toBeLessThan(1500);
   // Nach der Enthüllung trägt der Sieger die Krone, danach kommt das Blatt
-  await expect(guest.locator(`#opps .opp[data-pid="${me}"] .reign svg.crown`)).toHaveCount(1);
+  await expect(guest.locator(`#opps .opp[data-pid="${me}"] .reign .ink.i-crown`)).toHaveCount(1);
   await expect(guest.locator('#overlay .paper.result')).toBeVisible({ timeout: 15_000 });
   await expect(host.locator('#overlay .paper.result')).toBeVisible({ timeout: 15_000 });
   expect(errors.list).toEqual([]);

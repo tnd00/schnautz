@@ -18,12 +18,12 @@ export const SZ_TABLE = {
   tag: {
     turn: TABLE.tag.turn,
     deal: 'gibt',
-    knock: (n: number): string => `✊ ${zug(n)}`,
+    knock: (n: number): string => zug(n),
     knockSay: (n: number): string => `hat geklopft, ${zug(n)}`,
   },
   /** Etiketten am eigenen Platz */
   me: {
-    knock: (n: number): string => `✊ ${zug(n)}`,
+    knock: (n: number): string => zug(n),
     knockSay: (n: number): string => `geklopft, ${zug(n)}`,
     deal: 'du gibst',
   },
@@ -35,10 +35,10 @@ export const SZ_TABLE = {
    * ist der Klartext für Vorleser und Hinweis.
    */
   plaque: {
-    best: { text: '🏅 beste Hand', say: 'beste Hand' },
-    life: (n: number) => ({ text: `💔 −${n}`, say: n === 1 ? '1 Leben weg' : `${n} Leben weg` }),
-    swim: { text: '🛟 schwimmt', say: 'schwimmt jetzt' },
-    out: { text: '🫧 raus', say: 'ist raus' },
+    best: { text: 'beste Hand', say: 'beste Hand' },
+    life: (n: number) => ({ text: `−${n}`, say: n === 1 ? '1 Leben weg' : `${n} Leben weg` }),
+    swim: { text: 'schwimmt', say: 'schwimmt jetzt' },
+    out: { text: 'raus', say: 'ist raus' },
   },
   /** Satz am Gegnerplatz ohne Namen, etwa „KI, trägt die Krone, 2 Leben, hat geklopft“ */
   seat: (o: { bot: boolean; crown: boolean; lives: string; tag: string }): string =>

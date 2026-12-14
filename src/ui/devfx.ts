@@ -19,7 +19,7 @@ export function playDevFx(e: Pick<DevEntry, 'fx' | 's' | 'to'>): void {
       return;
     case 'poo': {
       const el = panelFor(e.to || App.me);
-      if (el) dropOn(el, '💩');
+      if (el) dropOn(el, 'heap');
       return;
     }
     case 'ann':

@@ -500,11 +500,77 @@
   animation: wob 1.6s ease-in-out infinite;
   transform-origin: 50% 90%;
 }
-/* Krone in Tinte, so groß wie das Emoji vorher */
-.reign .crown {
-  display: block;
+/* Zustandszeichen in Tinte (src/ui/ink.ts): so groß wie ein Emoji, Farbe des Textes, Form als Maske aus src/assets/ink */
+.ink {
+  display: inline-block;
   width: 1.2em;
   height: 1em;
+  vertical-align: -0.15em;
+  background: currentColor;
+  mask: center / contain no-repeat;
+}
+.reign .ink {
+  display: block;
+}
+:is(.tag, .pill) > .ink {
+  margin-right: 0.2em;
+}
+.i-knock {
+  mask-image: url('../assets/ink/knock.svg');
+}
+.i-star {
+  mask-image: url('../assets/ink/star.svg');
+}
+.i-flame {
+  mask-image: url('../assets/ink/flame.svg');
+}
+.i-wait {
+  mask-image: url('../assets/ink/wait.svg');
+}
+.i-crown {
+  mask-image: url('../assets/ink/crown.svg');
+}
+.i-heap {
+  mask-image: url('../assets/ink/heap.svg');
+}
+.i-cap {
+  mask-image: url('../assets/ink/cap.svg');
+}
+.i-medal {
+  mask-image: url('../assets/ink/medal.svg');
+}
+.i-broken {
+  mask-image: url('../assets/ink/broken.svg');
+}
+.i-buoy {
+  mask-image: url('../assets/ink/buoy.svg');
+}
+.i-bubbles {
+  mask-image: url('../assets/ink/bubbles.svg');
+}
+.i-boom {
+  mask-image: url('../assets/ink/boom.svg');
+}
+.i-mega {
+  mask-image: url('../assets/ink/mega.svg');
+}
+.i-trophy {
+  mask-image: url('../assets/ink/trophy.svg');
+}
+.i-wave {
+  mask-image: url('../assets/ink/wave.svg');
+}
+.i-shake {
+  mask-image: url('../assets/ink/shake.svg');
+}
+.i-cards {
+  mask-image: url('../assets/ink/cards.svg');
+}
+.i-target {
+  mask-image: url('../assets/ink/target.svg');
+}
+.i-miss {
+  mask-image: url('../assets/ink/miss.svg');
 }
 @keyframes wob {
   0%,

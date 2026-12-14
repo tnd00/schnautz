@@ -20,6 +20,7 @@ import { nameOf } from '../helpers';
 import { nextSecs } from '../nextround';
 import { canChallenge, mustAccept, rematchLine, rematchMark } from './rematch';
 import { BETS, listAnd, RESULT } from '../../content/texts/ui-docs';
+import { ink } from '../ink';
 
 /**
  * „Tisch ansehen“ am Ende einer Runde: unten eine Leiste mit Ergebnis, nächster Runde und für den Host am Ende
@@ -177,7 +178,7 @@ function sheetRowHTML(v: View, r: SheetRow, key: boolean, withCards = key, wait:
       : '';
   // ⏳ steht wie die Zeichen vor dem Namen, fitRows rechnet es immer mit ein
   const mark = wait
-    ? `<span class="hat rwait" title="${WAIT_MARK}" aria-label="${WAIT_MARK}"${wait === 1 ? ' hidden' : ''}>⏳</span>`
+    ? `<span class="hat rwait" title="${WAIT_MARK}" aria-label="${WAIT_MARK}"${wait === 1 ? ' hidden' : ''}>${ink('wait')}</span>`
     : '';
   // Lang und kurz, fitRows zeigt eine davon. Die Schlüsselzeile bricht um und braucht keine Kurzform
   const core =

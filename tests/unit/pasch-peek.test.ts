@@ -90,7 +90,7 @@ describe('peekHTML', () => {
     PEEK.pid = 'a';
     const html = peekHTML(viewFor(st, 'h'))!;
     expect(html).toMatch(
-      /pkrow free called"><span><i class="pcallmk" aria-hidden="true">📣<\/i><span class="sr">angesagt: <\/span>Große Straße/,
+      /pkrow free called"><span><i class="pcallmk" aria-hidden="true"><i class="ink i-mega" aria-hidden="true"><\/i><\/i><span class="sr">angesagt: <\/span>Große Straße/,
     );
     // Bei jemand anderem, der nicht dran ist, gibt es keine Marke
     PEEK.pid = 'b';

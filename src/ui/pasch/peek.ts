@@ -20,6 +20,7 @@ import { nameOf, turnId } from '../helpers';
 import { render } from '../render/index';
 import { TOSS } from '../toss';
 import { inkOf, paBonusState, paFields, paMax, paPoints, STRIKE } from './logic';
+import { ink as inkSign } from '../ink';
 
 /** Wessen Block gerade offen ist (nur auf diesem Gerät) */
 export const PEEK = { pid: null as string | null, raf: 0 };
@@ -48,7 +49,9 @@ export function peekHTML(v: View): string | null {
     // Weitere Pasche klein am Feld Pasch, wie im eigenen Block
     const more = f === 'pasch' && xp ? ` <small><span class="sr">${PA_UI.moreSr} </span>+${xp}</small>` : '';
     const mark =
-      f === called ? `<i class="pcallmk" aria-hidden="true">📣</i><span class="sr">${PA_UI.calledSr} </span>` : '';
+      f === called
+        ? `<i class="pcallmk" aria-hidden="true">${inkSign('mega')}</i><span class="sr">${PA_UI.calledSr} </span>`
+        : '';
     return (
       `<div class="pkrow${cls}"${ink.style}><span>${mark}${PA_FIELD_NAME[f]}${more}</span>` +
       `<b>${val}<small>/${paMax(f)}</small></b>${x === 0 ? STRIKE : ''}</div>`

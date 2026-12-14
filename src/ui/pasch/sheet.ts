@@ -9,6 +9,7 @@ import type { LogEntry, View } from '../../game/types';
 import { App } from '../app';
 import { esc, listJoin, num } from '../dom';
 import { nameOf } from '../helpers';
+import { ink } from '../ink';
 import type { Sheet, SheetRow } from '../render/result';
 import paschTaunts from '../../content/taunts/pasch.json' with { type: 'json' };
 import { LAZY_SCREEN, taunt } from '../taunts';
@@ -69,7 +70,7 @@ export function paSheet(v: View): Sheet | null {
       id,
       place: place(id),
       name: esc(nameOf(v, id)),
-      hat: id === win ? '👑' : undefined,
+      hat: id === win ? ink('crown') : undefined,
       core: [
         bonus ? `<span class="conseq good">Bonus +${PA_BONUS}</span>` : PA_UI.upOf(up, PA_BONUS_AT),
         x ? `<span class="conseq good">${PA_UI.yachts} +${x}</span>` : '',
@@ -93,7 +94,7 @@ export function paSheet(v: View): Sheet | null {
         : PA_UI.decided;
   const seed = `pa${v.games}`;
   return {
-    icon: win ? '👑' : '🤝',
+    icon: ink(win ? 'crown' : 'shake'),
     title,
     lead: '',
     key: win,

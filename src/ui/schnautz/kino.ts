@@ -33,7 +33,8 @@ import { sfx } from '../sound';
 import { taunt } from '../taunts';
 import { valueHTML } from '../table/seat';
 import type { MeModel, SeatModel, TagModel } from '../table/types';
-import { bannerOf, plaqueText, prevLosers, tauntOf } from './lines';
+import { bannerOf, fmtHand, plaqueSigns, plaqueText, prevLosers, tauntOf } from './lines';
+import { ink } from '../ink';
 
 // Töpfe nur für das Rundenende (Wiederholung, mehrere, Klopfer, fremde 31 und Feuer) laden erst mit dem Kino
 Object.assign(TAUNTS.screen, kinoTaunts.screen);
@@ -112,21 +113,24 @@ function plaque(r: SchnautzResult, id: string, t: number): TagModel | null {
   const at = seatAt(id);
   if (!r.vals[id]) return null;
   if (t < at)
-    return r.reason === 'knock' && r.knocker === id ? { text: SZ_KINO.knocked, kind: 'knock', cls: 'knock' } : null;
+    return r.reason === 'knock' && r.knocker === id
+      ? { text: SZ_KINO.knocked, kind: 'knock', cls: 'knock', sign: 'knock' }
+      : null;
   const lo = !!r.changes[id] && blinked(t);
   const blink = lo && S.plan?.blinkAt != null && t < S.plan.blinkAt + SZ_SHOW.blink;
   // Erst blinkt 💔, dann fliegt das Leben, danach steht die Folge (🛟, 🫧)
   const heart = S.plan?.flyAt != null && t < S.plan.flyAt + FLY_SHOW;
   const text = plaqueText(r, id, lo, heart);
   return {
-    text,
+    text: fmtHand(r.vals[id]),
+    sign: plaqueSigns(r, id, lo, heart),
     kind: 'plain',
     cls: ['szv', lo && 'lo', t - at < FLIP_WIN && 'pop', blink && 'blink'].filter(Boolean).join(' '),
     title: text,
   };
 }
 
-const SWIM = '<i class="szswim" aria-hidden="true">🛟</i>';
+const SWIM = `<i class="szswim" aria-hidden="true">${ink('buoy')}</i>`;
 
 /** Schwimmt jemand (nach dem Flug), trägt die Kachel 🛟 und eine sanfte Welle */
 const swims = (p: Player, t: number): boolean =>
@@ -175,7 +179,9 @@ function me(v: View, m: MeModel): void {
     if (v.phase === 'over' && v.winner === App.me) m.head.tags = '';
     // ✊ bleibt an der eigenen Pille nur ohne Etikett daneben, sonst reicht die Zeile am Handy nicht (Chat-Knopf)
     if (!m.head.tags && r.reason === 'knock' && r.knocker === App.me && r.vals[App.me])
-      m.head.pill = `<span class="pill szv">${esc(plaqueText(r, App.me, false))}</span>`;
+      m.head.pill = `<span class="pill szv" title="${esc(plaqueText(r, App.me, false))}">${plaqueSigns(r, App.me, false)
+        .map((i) => ink(i))
+        .join('')}${esc(fmtHand(r.vals[App.me]))}</span>`;
     return;
   }
   // Während der Show stehen die Leben immer da, die Plakette mit der Folge kommt erst danach

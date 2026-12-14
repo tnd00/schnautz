@@ -9,6 +9,7 @@ import { haptic } from './a11y/haptic';
 import { panelFor, shakeEl } from './feedback';
 import { pById } from './helpers';
 import { lookNow, paletteOf, seatDeck } from './look';
+import { ink, type Ink } from './ink';
 import { sfx, sfxCalm } from './sound';
 import { dragLanded } from './table/drag';
 
@@ -290,11 +291,11 @@ const POO_SPLASH = ['#7a4a1f', '#9c6b3a', '#5e3714', '#b07a42'];
  * Ein Zeichen plumpst von oben mitten auf ein Element: staucht sich, spritzt, der Platz wackelt, es macht plopp.
  * `stay`: so lange bleibt es liegen.
  */
-export function dropOn(el: HTMLElement, ch: string, onLand?: () => void, stay = 3200): void {
+export function dropOn(el: HTMLElement, mark: Ink, onLand?: () => void, stay = 3200): void {
   const r = el.getBoundingClientRect();
   const d = document.createElement('div');
   d.className = 'zerdrop';
-  d.textContent = ch;
+  d.innerHTML = ink(mark);
   // Am eigenen Platz liegen rechts oben Knöpfe und unten die Karten, dort landet der Haufen auf der Namenszeile
   const x = r.left + r.width / 2;
   const y = el.id === 'me' ? r.top + Math.min(r.height * 0.18, 40) : r.top + r.height * 0.42;

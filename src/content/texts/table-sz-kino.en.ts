@@ -9,7 +9,7 @@ type Group = (names: string, many: boolean) => string;
 
 export const SZ_KINO = {
   show: 'Revealing …',
-  knocked: '✊ knocked',
+  knocked: 'knocked',
   title: { knock: 'Revealed!', schnautz: 'Thirty-One!', feuer: 'Fire!' },
   icon: { knock: '🃏', schnautz: '⭐', feuer: '🔥' },
   stamp31: '⭐ 31',

@@ -20,7 +20,8 @@ import {
   dkWaiting,
   dkWhyNot,
 } from '../../game/durak';
-import { LOSER_MARK, reignOf, unreachable } from '../../game/games';
+import { LOSER_NAME, reignOf, unreachable } from '../../game/games';
+import { ink } from '../ink';
 import { type Reject, rj } from '../../game/reject';
 import { ctxOfView, rejectText } from '../../content/texts';
 import { OFFLINE_WAIT, offline, playFor, STATUS } from '../../content/texts/status';
@@ -116,7 +117,7 @@ function dkTag(v: View, D: DkView, p: Player, waiting: readonly string[]): TagMo
   if (v.phase === 'over') {
     // Bis zur Enthüllung verrät auch das Etikett den Durak nicht
     if (D.durak === p.id)
-      return App.zerHide === p.id ? null : { text: `${LOSER_MARK.durak} Durak`, kind: 'loser', cls: 'outt' };
+      return App.zerHide === p.id ? null : { text: LOSER_NAME.durak, kind: 'loser', cls: 'outt', sign: 'cap' };
     return p.place ? { text: TABLE.tag.place(num(p.place)), kind: 'plain' } : null;
   }
   if (D.finished.includes(p.id)) return { text: TABLE.tag.place(num(p.place)), kind: 'plain' };
@@ -632,7 +633,7 @@ export function dkSheet(v: View): Sheet | null {
       id,
       place,
       name: nm(id),
-      hat: isL ? LOSER_MARK.durak : top ? '👑' : undefined,
+      hat: isL ? ink('cap', LOSER_NAME.durak) : top ? ink('crown') : undefined,
       core: count ? `${what} · ${count}` : what,
       short,
       cards: isL ? left : undefined,
@@ -640,7 +641,7 @@ export function dkSheet(v: View): Sheet | null {
     };
   });
   return {
-    icon: loser === App.me ? LOSER_MARK.durak : loser ? '🏆' : '🤝',
+    icon: ink(loser === App.me ? 'cap' : loser ? 'trophy' : 'shake'),
     title,
     lead,
     key: loser,
