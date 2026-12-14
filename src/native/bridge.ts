@@ -638,7 +638,8 @@ function applySetup(): void {
     return;
   }
   setup = null;
-  const steps: Action[] = [];
+  // Ausrüstung zuerst an den eigenen Platz: Sonderregeln am offenen Tisch brauchen vis (W62), sonst käme rules davor an
+  const steps: Action[] = sync.cosmetics ? [sync.cosmetics.a] : [];
   if (game) steps.push({ type: 'game', game });
   if (c.bots)
     steps.push(

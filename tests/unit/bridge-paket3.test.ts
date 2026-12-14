@@ -249,6 +249,30 @@ describe('host mit stake (W37)', () => {
     expect(br.bridgeState().stake).toBe(400);
   });
 
+  it('setzt beim neuen Tisch die Ausrüstung samt vis vor open an den eigenen Platz (W62)', async () => {
+    const { H } = await import('../../src/net/host');
+    vi.spyOn(await import('../../src/ui/open'), 'loadGuard').mockResolvedValue(true);
+    // Der Wächter sieht beim Offenschalten nach, ob der Platz schon vis hat
+    let visAtOpen: unknown = 'nie gefragt';
+    (await import('../../src/game/open-guard')).setOpenGuard({
+      chat: () => true,
+      names: (s) => ((visAtOpen = s.players[0].cosm?.vis), true),
+      hello: () => null,
+    });
+    br.initBridge();
+    // Die Ausrüstung kommt wie in der App vor dem Tisch, an dem noch kein Platz steht
+    br.frame.send({ t: 'cosmetics', equip: {}, visible: true });
+    await flush();
+    const st = await lobby();
+    br.frame.send(load('befehl-host-stake.json'));
+    await flush();
+    H.live = true;
+    (await import('../../src/ui/app')).watch.fn?.();
+    await flush();
+    expect(visAtOpen).toBe(true);
+    expect(st.rules.open).toBe(true);
+  });
+
   it('ohne open oder mit krummem Einsatz kommt error wie im Beispiel und kein Tisch', () => {
     br.initBridge();
     for (const c of [
