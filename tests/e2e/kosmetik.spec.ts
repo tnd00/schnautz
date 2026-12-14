@@ -138,8 +138,12 @@ test('Kosmetik 2.23: Landungen, Bilder und Menüs bei allen am Tisch', async ({ 
     await expect(legacy.locator('#scr-lobby .lseat .tossmark, .landfx').first()).toBeAttached({ timeout: 3000 });
     await legacy.screenshot({ path: info.outputPath('lobby-wurf.png') });
     for (const g of guests) await expect.poll(() => landing(g), { timeout: 6000 }).toBe(0);
-    // Avatar des Gastgebers im Kreis bei allen, sobald die Bilder nachgeladen sind
-    for (const g of guests) await expect(g.locator(`#scr-lobby .lseat .av.pic img`)).toHaveCount(1);
+    // Avatar des Gastgebers im Kreis bei allen, sobald die Bilder nachgeladen sind, die drei KI-Plätze zeigen den
+    // Roboter (A4), Gäste ohne Avatar ihre Initiale
+    for (const g of guests) {
+      await expect(g.locator(`#scr-lobby .lseat .av.pic[data-pid="${hid}"] img`)).toHaveCount(1);
+      await expect(g.locator(`#scr-lobby .lseat .av.pic img`)).toHaveCount(4);
+    }
   });
 
   await host.click('[data-act=start]');
