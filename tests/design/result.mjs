@@ -13,6 +13,7 @@
  * Menschen) und der Gast ist bereit, der Gastgeber nicht (`guest-fake`). `--guest-ready` statt `--ready`: echt
  * gemeldet hat sich nur der Gast (`guest-ready`), zusammen geht es nicht, sonst beginnt die nächste Runde.
  * Gekürzter Wartetext ist ein Befund, auch wenn er erst mit einer späteren Zahl des Countdowns kippen würde.
+ * `--badge`: alle Plätze tragen das Premium-Abzeichen (W69), ein abgeschnittenes Siegel ist ein Befund.
  * `--hard`: Härtefälle im Spielstand des Gastgebers nachstellen, die der Zufall selten trifft (Shithead und Durak
  * mit 12 Restkarten und drei Tipps, Cabo daneben mit 6 Karten beim Rufer). Mit `--long` heißt auch der Gastgeber
  * 16 Zeichen lang, mit `--long --wide` heißen alle 16 mal W.
@@ -250,7 +251,13 @@ async function rowInfo(page) {
       : 0;
     // Höhe aller Zeilen zusammen, zum Vergleich vor und nach dem Bereitmelden
     const rowsH = Math.round(sheet.querySelector('.rows').getBoundingClientRect().height);
-    return { cutNames, nameRoom, fit, empty, marks, waits, rowsH };
+    // W69: Siegel, das über den Rand seiner Namenszelle ragt
+    const premCut = rows.filter((row) => {
+      const p = row.querySelector(':scope > .rnm .prem')?.getBoundingClientRect();
+      return p && p.right > nm(row).getBoundingClientRect().right + 0.5;
+    }).length;
+    const prems = sheet.querySelectorAll('.prem').length;
+    return { cutNames, nameRoom, fit, empty, marks, waits, rowsH, premCut, prems, rowsN: rows.length };
   });
 }
 
@@ -319,6 +326,8 @@ async function measureAll(page, role, tag, phase, prep = null) {
       w?.wraps && 'Knopfreihe bricht um',
       prep && !w && 'kein Wartetext',
       cutNames.length && `Namen gekürzt: ${cutNames.join(' / ')}`,
+      ri.premCut && `Abzeichen abgeschnitten ${ri.premCut}`,
+      flag('badge') && ri.prems < ri.rowsN && `Abzeichen ${ri.prems} statt ${ri.rowsN}`,
       ri.marks !== ri.waits && `⏳ an ${ri.marks} Zeilen, gewartet wird auf ${ri.waits}`,
     ].filter(Boolean);
     rows.push({ ...meta, role, size, waits, wait: w, ...ri, verdict: bad.join(', ') || 'ok', ...m });
@@ -370,6 +379,13 @@ try {
         await devJump(pages.host, id, phases);
         const phase = (await view(pages.host))?.phase;
         const hard = flag('hard') ? await hardCase(pages.host, game) : '';
+        if (flag('badge'))
+          await pages.host.evaluate(() => {
+            const s = window.__schnautz;
+            for (const p of s.H.st.players) p.cosm = { ...p.cosm, badge: true };
+            s.H.st.n++;
+            s.hostCommit();
+          });
         meta = { game, state, seats, hard };
         const tag = `${game.padEnd(8)} ${state.padEnd(8)}${hard ? ` (${hard})` : ''}`;
         for (const role of roles) {

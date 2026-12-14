@@ -85,6 +85,26 @@
 #overlay .paper.result.rs .row.rr .rnm b {
   font-weight: 800;
 }
+/*
+ * W69: Nur der Name kürzt sich, Zeichen davor und Premium-Siegel, ⚔️ dahinter bleiben ganz. fitRows misst weiter über
+ * den Text des Namens, der auch gekürzt seine volle Breite meldet
+ */
+#overlay .paper.result.rs .row.rr .rnm {
+  display: flex;
+  align-items: center;
+}
+#overlay .paper.result.rs .row.rr .rnm > * {
+  flex: none;
+}
+#overlay .paper.result.rs .row.rr .rnm > b {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#overlay .paper.result.rs .row.rr .rnm > .rmk {
+  margin-left: 0.25em;
+}
 #overlay .paper.result.rs .row.rr .hat {
   margin-right: 4px;
 }
