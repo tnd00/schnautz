@@ -21,6 +21,7 @@ import { nextSecs } from '../nextround';
 import { canChallenge, mustAccept, rematchLine, rematchMark } from './rematch';
 import { BETS, listAnd, RESULT } from '../../content/texts/ui-docs';
 import { ink } from '../ink';
+import { renderEmotes } from './emotes';
 
 /**
  * „Tisch ansehen“ am Ende einer Runde: unten eine Leiste mit Ergebnis, nächster Runde und für den Host am Ende
@@ -329,7 +330,14 @@ function fitRows(): void {
 }
 
 function fitSheet(): void {
+  const sheet = document.querySelector<HTMLElement>('#overlay .paper.result');
+  sheet?.classList.remove('dense');
   fitRows();
+  // Zu acht mit langen Namen reicht die Höhe am Handy nicht: dann die flachen Maße (`dense`, result.css)
+  if (sheet && sheet.scrollHeight > sheet.clientHeight + 1) {
+    sheet.classList.add('dense');
+    fitRows();
+  }
   fitWait();
 }
 
@@ -452,6 +460,8 @@ export function renderResult(v: View, s: Sheet | null): void {
   const mark = sheetOpen ? holdFocus() : null;
   ov.innerHTML = `<div class="modal"><div class="paper sheet result rs${s.cls ? ` ${s.cls}` : ''}">${renderSheet(v, s)}</div></div>`;
   openSheet(mark);
+  // Die Reaktionsleiste im Fuß zählt zur Höhe, fitSheet misst erst danach
+  renderEmotes();
   hookFitSheet();
   fitSheet();
 }
