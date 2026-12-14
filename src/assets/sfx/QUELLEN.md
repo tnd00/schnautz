@@ -2,17 +2,17 @@
 
 Ein Teil der Aufnahmen stammt von freesound.org oder aus Kenneys Paket „Impact Sounds“ (kenney.nl/assets/impact-sounds, Version 1.0) und steht unter CC0 (gemeinfrei).
 
-Die übrigen sind mit ElevenLabs erzeugt (elevenlabs.io), in Version 2.12 im Gratisplan, seit 2.14 im Creator-Plan. Der Gratisplan verlangt Namensnennung, deshalb steht „Klänge von ElevenLabs“ auch auf der Seite Updates im Spiel. Die Beschreibung, aus der jeder Klang erzeugt wurde, steht in der Tabelle.
+Die übrigen sind mit ElevenLabs erzeugt (elevenlabs.io), seit 2.14 im Creator-Plan. Die letzten beiden aus dem Gratisplan (knock.mp3 und burn.mp3) sind seit 2.26 neu im Creator-Plan erzeugt (A5, gleiche Beschreibung, Länge und Lautheit wie vorher), deshalb braucht es keine Namensnennung mehr. Die Beschreibung, aus der jeder Klang erzeugt wurde, steht in der Tabelle.
 
 Alle Klänge wurden gekürzt, ausgeblendet, in der Lautstärke angeglichen und als Mono-MP3 gespeichert.
 
-| Datei      | Quelle                                     | Titel oder Beschreibung                                              |
-| ---------- | ------------------------------------------ | -------------------------------------------------------------------- |
-| tomato.mp3 | 445117 von Breviceps                       | Cartoon Splat                                                        |
-| egg.mp3    | 150479 von davdud101, 445109 von Breviceps | Egg Crack und Mud Splat                                              |
-| heart.mp3  | 22416 von Lunardrive, 879799 von Qvantor   | Four Heartbeats und Music Box Chime                                  |
-| knock.mp3  | ElevenLabs                                 | Two quick knuckle knocks on a wooden tabletop, warm and dry          |
-| burn.mp3   | ElevenLabs                                 | Cartoon fire whoosh, cards bursting into flames with a quick crackle |
+| Datei      | Quelle                                             | Titel oder Beschreibung                                              |
+| ---------- | -------------------------------------------------- | -------------------------------------------------------------------- |
+| tomato.mp3 | 445117 von Breviceps                               | Cartoon Splat                                                        |
+| egg.mp3    | 150479 von davdud101, 445109 von Breviceps         | Egg Crack und Mud Splat                                              |
+| heart.mp3  | 22416 von Lunardrive, 879799 von Qvantor           | Four Heartbeats und Music Box Chime                                  |
+| knock.mp3  | ElevenLabs Sound Effects v3, Creator (Bearbeitung) | Two quick knuckle knocks on a wooden tabletop, warm and dry          |
+| burn.mp3   | ElevenLabs Sound Effects v3, Creator (Bearbeitung) | Cartoon fire whoosh, cards bursting into flames with a quick crackle |
 
 ### Seit 2.14 (Creator-Plan, keine Namensnennung nötig)
 
