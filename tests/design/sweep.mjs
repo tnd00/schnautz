@@ -138,10 +138,10 @@ async function record(page, meta, keys, opts = {}) {
           const b = box?.getBoundingClientRect();
           out.n++;
           if (!b) continue;
-          // Der Bildrand zählt nur, wenn die eigene Kachel ganz im Bild liegt: Das Karussell schiebt Kacheln gewollt
-          // seitlich hinaus, dann ist die ganze Kachel angeschnitten und nicht ihr Abzeichen (wie in fitFindings)
-          const tile = (el.closest('.opp') ?? box).getBoundingClientRect();
-          const inView = tile.left >= -0.5 && tile.right <= innerWidth + 0.5;
+          // Das Karussell schiebt Kacheln gewollt seitlich hinaus, dann ist die ganze Kachel angeschnitten und nicht ihr
+          // Abzeichen (wie in fitFindings). Nur dort zählt der Bildrand nicht, überall sonst wie bisher
+          const car = el.closest('.opps.car :is(.opp, .oppme)')?.getBoundingClientRect();
+          const inView = !car || (car.left >= -0.5 && car.right <= innerWidth + 0.5);
           const why = [
             r.right > b.right + 0.5 && 'Zeile rechts',
             r.left < b.left - 0.5 && 'Zeile links',
