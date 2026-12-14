@@ -9,6 +9,8 @@ import { deviationNotes } from './gamesettings';
 import { sheetHTML } from '../dialog';
 import { GAME_NAME, GAMES } from '../../game/games';
 import { rulesDocOf } from './rules-doc';
+import { ZER_UI } from '../../content/texts/ui-core';
+import { RULES_UI } from '../../content/texts/rules-board';
 
 /* ---------- Regeln ---------- */
 /** Markdown der Regeltexte (nur **fett** und *kursiv*) als HTML. „Spicker-König“ bricht nicht am Bindestrich um. */
@@ -16,7 +18,7 @@ const md = (s: string): string =>
   esc(s)
     .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
     .replace(/\*(.+?)\*/g, '<i>$1</i>')
-    .replaceAll('Spicker-König', CABO_KING_HTML);
+    .replaceAll(ZER_UI.what.cabo, CABO_KING_HTML);
 const p = (t: string) => `<p>${md(t)}</p>`;
 
 /** Feste Neigung pro Spiel-Sticker, nie zufällig. */
@@ -39,11 +41,11 @@ export function rulesHTML(game?: GameKind): string {
   const r: Rules = v ? v.rules : DEFAULT_RULES;
   const doc = rulesDocOf(g, r, v?.game === g);
   const tabs =
-    '<div class="rtabs" role="group" aria-label="Spiel">' +
+    `<div class="rtabs" role="group" aria-label="${RULES_UI.tabs}">` +
     GAMES.map(
       (x) =>
         `<button type="button" class="rtab g-${x} ${TILT[x]}" data-act="rulestab" data-g="${x}" aria-pressed="${g === x}">` +
-        `<span class="rtn">${GAME_NAME[x]}</span>${v?.game === x ? '<span class="rtag">am Tisch</span>' : ''}</button>`,
+        `<span class="rtn">${GAME_NAME[x]}</span>${v?.game === x ? `<span class="rtag">${RULES_UI.here}</span>` : ''}</button>`,
     ).join('') +
     '</div>';
   const jumps: { id: string; label: string }[] = [];
@@ -66,11 +68,11 @@ export function rulesHTML(game?: GameKind): string {
       : '') +
     secs.join('');
   const nav = jumps.length
-    ? '<nav class="rjump" aria-label="Springe zu">' +
+    ? `<nav class="rjump" aria-label="${RULES_UI.jump}">` +
       jumps.map((j) => `<button type="button" class="rj" data-jump="${j.id}">${esc(j.label)}</button>`).join('') +
       '</nav>'
     : '';
-  return sheetHTML({ kind: `rules g-${esc(g)}`, title: 'Regeln', head: tabs + nav, body });
+  return sheetHTML({ kind: `rules g-${esc(g)}`, title: RULES_UI.title, head: tabs + nav, body });
 }
 
 /** Karte „Sonderregeln“: was am Tisch vom Standard abweicht, je mit kurzem Satz. Leer, wenn nach Standard gespielt wird. */
@@ -88,10 +90,10 @@ function sonderOf(
     const t = `<b>${md(n.title)}</b> ${md(n.text)}`;
     const id = n.section && ids?.get(n.section);
     return id
-      ? `<li><button type="button" class="rsj" data-jump="${id}">${t}<span class="sr">, mehr unter „${esc(n.section!)}“</span></button></li>`
+      ? `<li><button type="button" class="rsj" data-jump="${id}">${t}<span class="sr">, ${RULES_UI.more(esc(n.section!))}</span></button></li>`
       : `<li>${t}</li>`;
   };
   return notes.length
-    ? `<section class="rsec rsonder g-${esc(g)}"><h3>Sonderregeln</h3><ul>${notes.map(li).join('')}</ul></section>`
+    ? `<section class="rsec rsonder g-${esc(g)}"><h3>${RULES_UI.house}</h3><ul>${notes.map(li).join('')}</ul></section>`
     : '';
 }

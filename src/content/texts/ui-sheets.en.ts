@@ -138,7 +138,7 @@ export const UI_TEXT = {
     noShithead: 'End the game without a Shithead?',
     noDurak: 'End the game without a Durak?',
     noWinner: 'End the game without a winner?',
-    noKing: 'End the game without a Sneak Peek king?',
+    noKing: 'End the game without a Peek King?',
     toLobby: 'Abort the game and go back to the lobby?',
     toLobbyOk: 'Yes, to the lobby',
     restartOk: 'Yes, new game',

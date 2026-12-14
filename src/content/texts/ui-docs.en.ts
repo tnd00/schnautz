@@ -42,7 +42,7 @@ export const BETS = {
 
 export const MARKS = {
   reigning: (loser: string): string => `Reigning ${loser}`,
-  caboKing: 'Reigning Sneak Peek king',
+  caboKing: 'Reigning Peek King',
   lastWin: 'Won the last game',
   dkc: 'Times as Durak',
   botTitle: 'AI seat',

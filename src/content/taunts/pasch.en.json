@@ -22,7 +22,7 @@
     ],
     "paPaschGoneSelf": [
       "Yacht scratched. Now the five of a kind is guaranteed next round 🙃",
-      "The best box on the sheet, just gone. Respect.",
+      "The best box on the scorecard, just gone. Respect.",
       "Yacht? You don't need it. That's what you tell yourself now, anyway.",
       "50 points waved goodbye. Go on, wave again 👋"
     ],
@@ -95,7 +95,7 @@
     "paLeadSelf": [
       "Out in front. Don't get too used to it 😏",
       "You're leading! Now don't wobble.",
-      "First place. The others are eyeing your sheet now.",
+      "First place. The others are eyeing your scorecard now.",
       "Overtaken. That's what catching up looks like."
     ],
     "paLeadOther": [
@@ -106,10 +106,10 @@
     ],
     "paWinSelf": [
       "Won! The dice just like you more today 🏆",
-      "Sheet full, crown on. That's how you roll.",
+      "Scorecard full, crown on. That's how you roll.",
       "Victory! Sunglasses only from now on 😎",
       "You've got the cup under control. The others, not so much.",
-      "Your name is at the top of the sheet now. Looks good.",
+      "Your name is at the top of the scorecards now. Looks good.",
       "Luck? Skill? Who cares, the crown is yours.",
       "Won. The others are counting again.",
       "That was high level rolling. You're welcome."
@@ -119,7 +119,7 @@
       "Crown for {name}. You may hold the cup.",
       "{name} takes the win. Your dice must have been tired.",
       "Today {name} rolls better. Rematch?",
-      "{name} has the fullest sheet. Congrats, grumble.",
+      "{name} has the fullest scorecard. Congrats, grumble.",
       "Victory for {name}. You get the applause.",
       "{name} wins the game. Next time shake harder.",
       "The cup belongs to {name}. For now 🙃"
@@ -240,7 +240,7 @@
       "The crown suits me, right? 👑",
       "Dice King. You may applaud.",
       "Won! And without cheating. Almost.",
-      "The sheet is full and I'm on top.",
+      "The scorecard is full and I'm on top.",
       "Thanks for rolling along. I'll take the crown with me.",
       "Anyone who wants to topple me is welcome to try 😏"
     ],

@@ -21,6 +21,7 @@
  * In der Spielfläche (nicht am Zug) hat eine neue große Meldung Vorrang: Kleine Meldungen an der Stapelkante, die sie
  * schneidet, blenden aus (yieldToBig).
  */
+import { TABLE } from '../content/texts/table';
 
 /** Senkrechter Abschnitt in px (Bildschirmkoordinaten) */
 export interface Span {
@@ -480,4 +481,5 @@ export const seatVia = (o: { phase: string; sheet: boolean }): 'toast' | 'table'
  * Rückfall ohne Spielfläche: das Etikett direkt am Platz. Andere ohne Namen (er steht am Platz), für einen selbst in
  * der Du-Form („Du verbrennst den Stapel“).
  */
-export const panelText = (self: boolean, text: string, mine?: string): string => (self && mine ? `Du ${mine}` : text);
+export const panelText = (self: boolean, text: string, mine?: string): string =>
+  self && mine ? `${TABLE.meTile.me} ${mine}` : text;

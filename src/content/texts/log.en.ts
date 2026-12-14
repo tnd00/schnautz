@@ -127,7 +127,7 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
     'big',
     t.who(e.p, e.name) +
       t.vb(e.p, ' called off the game.', ' called off the game.') +
-      (e.bets ? ' All guesses are void.' : ''),
+      (e.bets ? ' All bets are void.' : ''),
   ],
   ffwd: (t, e) => [
     'sys',
@@ -314,7 +314,7 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
     t.who(e.p, e.name) +
       (e.lead
         ? t.vb(e.p, ' attack with ', ' attacks with ') + t.cards(e.cards) + '.'
-        : t.vb(e.p, ' add ', ' adds ') + t.cards(e.cards) + '.'),
+        : t.vb(e.p, ' pile on ', ' piles on ') + t.cards(e.cards) + '.'),
   ],
   dkdefend: (t, e) => [
     '',
@@ -322,15 +322,15 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
   ],
   dktransfer: (t, e) => [
     '',
-    t.who(e.p, e.name) + t.vb(e.p, ' pass ', ' passes ') + t.cards(e.cards) + ' on to ' + t.whom(e.to, e.tn) + '.',
+    t.who(e.p, e.name) + t.vb(e.p, ' transfer ', ' transfers ') + t.cards(e.cards) + ' to ' + t.whom(e.to, e.tn) + '.',
   ],
   dktake: (t, e) => [
     '',
     t.who(e.p, e.name) +
       t.vb(
         e.p,
-        ' give up and take everything. The others can still add more for you.',
-        ' gives up and takes everything. Quick, add more!',
+        ' give up and take everything. The others can still pile on for you.',
+        ' gives up and takes everything. Quick, pile on!',
       ),
   ],
   dkpass: hidden,
@@ -507,9 +507,9 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
       ? e.again
         ? '👑 ' +
           t.who(e.p, e.name) +
-          t.vb(e.p, ' defend the crown and stay Sneak Peek King!', ' defends the crown and stays Sneak Peek King!')
-        : '👑 ' + t.who(e.p, e.name) + t.vb(e.p, ' are the new Sneak Peek King!', ' is the new Sneak Peek King!')
-      : '🤝 Draw! Several people are tied at the top. No new Sneak Peek King this time.',
+          t.vb(e.p, ' defend the crown and stay Peek King!', ' defends the crown and stays Peek King!')
+        : '👑 ' + t.who(e.p, e.name) + t.vb(e.p, ' are the new Peek King!', ' is the new Peek King!')
+      : '🤝 Draw! Several people are tied at the top. No new Peek King this time.',
   ],
   paroll: (t, e) => {
     const d = Array.isArray(e.d) ? e.d.map(num) : [];

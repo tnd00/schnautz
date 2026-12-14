@@ -108,7 +108,7 @@ const HOME: Record<string, string[]> = {
   cut: ['Cutting in', 'Special cards'],
   deck5: ["What it's about"],
   // Durak
-  transfer: ['Passing it on'],
+  transfer: ['Transfer'],
   // Sneak Peek
   target: ['The end'],
   open: ['Your turn'],
@@ -249,7 +249,7 @@ function rulesDurak(R: DkRules): Secs {
       'Attacking and piling on',
       'The attacker plays one card or several of the same rank in front of the defender. While the attack is on, everyone except the defender may pile on. Only ranks already on the table are allowed, attacked or beaten.',
       "If you don't want to pile on anymore, you pass. Once you've passed, you can only pile on again when a beat brings a new rank to the table or the defender " +
-        (R.transfer ? 'passes it on or picks up.' : 'picks up.') +
+        (R.transfer ? 'transfers or picks up.' : 'picks up.') +
         ' If they beat with a rank already there, the pass stands.',
       `An attack holds at most ${DK_MAX_ATTACK} cards and never more than the defender held at the start.`,
     ),
@@ -257,7 +257,7 @@ function rulesDurak(R: DkRules): Secs {
       'Defend',
       'Defending and picking up',
       'The defender beats each attack card one by one, with a higher card of the same suit or with a trump. Only a higher trump beats a trump.',
-      "If you can't or won't beat, you pick everything up. The others may still add cards, which you scoop up as well.",
+      "If you can't or won't beat, you pick everything up. The others may still pile on, and you scoop that up as well.",
     ),
     sec(
       'Bito and drawing',
@@ -266,13 +266,13 @@ function rulesDurak(R: DkRules): Secs {
     ),
     R.transfer
       ? sec(
-          'Passing it on',
-          'While nothing is beaten yet, the defender may add one or more cards of the same rank. Then the next person has to defend it all. They need at least as many cards as are then on the table.',
-          'They may pass it on again too. The attacker still draws first.',
+          'Transfer',
+          'While nothing is beaten yet, the defender may transfer by laying down one or more cards of the same rank. Then the next person has to defend it all. They need at least as many cards as are then on the table.',
+          'They may transfer again too. The attacker still draws first.',
         )
       : sec(
-          'Passing it on',
-          'Passing it on is a switch in the lobby and normally off. When on, the defender may add the same rank before the first beat. Then the next person has to defend it all.',
+          'Transfer',
+          'Transfer is a switch in the lobby and normally off. When on, the defender may transfer with the same rank before the first beat. Then the next person has to defend it all.',
         ),
     sec(
       'Who starts',
@@ -373,7 +373,7 @@ function rulesCabo(R: CbRules): Secs {
     ),
     sec(
       'The end',
-      `Once someone goes over ${R.target} points, the game is over. Whoever has the fewest points then wins and becomes Sneak Peek king. The crown stays until someone else wins a game of Sneak Peek.`,
+      `Once someone goes over ${R.target} points, the game is over. Whoever has the fewest points then wins and becomes Peek King. The crown stays until someone else wins a game of Sneak Peek.`,
       `On a tie the last round decides. If that's a tie too, there is no winner and the crown stays where it is. The host sets the target points (${targets}) in the lobby.`,
     ),
     R.snap
@@ -396,7 +396,7 @@ function rulesCabo(R: CbRules): Secs {
     ),
     sec(
       'Rematch',
-      'Whoever has the most points at the end can challenge the Sneak Peek king to a rematch from the result sheet. That counts as ready, the king has to accept. In the next game, whoever scores fewer points wins the duel.',
+      'Whoever has the most points at the end can challenge the Peek King to a rematch from the result sheet. That counts as ready, the king has to accept. In the next game, whoever scores fewer points wins the duel.',
     ),
   ];
 }
@@ -479,8 +479,8 @@ function rulesPasch(R: PaRules): Secs {
       `Everyone has a scorecard with ${fields} boxes. Whoever is up rolls and then fills exactly one open box. After ${fields} rounds all scorecards are full, then whoever has the most points wins.`,
     ),
     jsec(
-      'Roll-off',
-      'Roll-off',
+      'Opening',
+      'Opening roll',
       `Before it starts, everyone rolls all ${word(PA_DICE)} dice once. Whoever has the highest roll starts, then it goes round in turn. If several tie for the lead, only they roll again.`,
     ),
     jsec(
@@ -537,9 +537,9 @@ function rulesPasch(R: PaRules): Secs {
       : sec('Dice off the table', 'No dice fall off this table, they all stay put.'),
     jsec(
       'End',
-      'The end and tiebreak',
+      'The end and roll-off',
       'Once all scorecards are full, the boxes plus bonus are added up. Whoever has the most points wins the game and gets the crown 👑.',
-      `If several tie for the lead, there's a tiebreak. Everyone with the top score rolls ${word(PA_DICE)} dice in turn, the higher sum wins. If that ties too, only those tied for the lead again roll on. Whoever drops out earlier ranks lower.`,
+      `If several tie for the lead, there's a roll-off. Everyone with the top score rolls ${word(PA_DICE)} dice in turn, the higher sum wins. If that ties too, only those tied for the lead again roll on. Whoever drops out earlier ranks lower.`,
     ),
     sec('The AI', "The AI doesn't cheat. It sees the same dice and scorecards as you and has no extra luck."),
     sec(

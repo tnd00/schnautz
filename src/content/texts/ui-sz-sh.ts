@@ -17,8 +17,6 @@ export const SZ_UI = {
   knock: 'Klopfen',
   knockTitle: 'Alle anderen haben noch einen Zug',
   pass: 'Schieben',
-  swims: 'schwimmt',
-  livesTitle: (n: number): string => `${n} Leben`,
 } as const;
 
 /** Schnautz-Meldungen (src/ui/schnautz/effects.ts), `mine` ist die Form für einen selbst */

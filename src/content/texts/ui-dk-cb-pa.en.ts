@@ -24,7 +24,7 @@ export const DK_UI = {
   /** Knöpfe */
   btn: {
     attack: 'Attack',
-    add: 'Throw in',
+    add: 'Pile on',
     pass: 'Pass',
     passed: 'Passed ✓',
     beat: 'Beat',
@@ -53,8 +53,8 @@ export const DK_UI = {
   dealLow: (att: string, me: boolean, def: string): string =>
     `${att} ${me ? 'have' : 'has'} the lowest trump and ${me ? 'attack' : 'attacks'} ${def}.`,
   pushes: (to: string): { text: string; mine: string } => ({
-    text: `pushes it on to ${to}`,
-    mine: `push it on to ${to}`,
+    text: `transfers to ${to}`,
+    mine: `transfer to ${to}`,
   }),
   pickup: (n: number): { text: string; mine: string } => {
     const c = `${n} ${n === 1 ? 'card' : 'cards'}`;

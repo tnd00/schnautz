@@ -20,6 +20,7 @@ import { endMain, turnMain, whoHTML, type Status } from '../status';
 import { OFFLINE_WAIT, offline, STATUS } from '../../content/texts/status';
 import { SZ_SHEET, SZ_STATUS } from '../../content/texts/status-schnautz';
 import { SZ_TABLE } from '../../content/texts/table-sz';
+import { TABLE } from '../../content/texts/table';
 import { SZ_UI } from '../../content/texts/ui-sz-sh';
 import { renderTable } from '../table/index';
 import { handHTML, whyText } from '../table/hand';
@@ -412,9 +413,9 @@ function lifeCore(c: LifeChange, mine: boolean): { hat: string; core: string; sh
 /** Leben kurz: ein Punkt und die Zahl, wer schwimmt, nur das Zeichen */
 function livesShort(p: Pick<Player, 'out' | 'lives'>): string {
   if (p.out) return SZ_SHEET.outShort;
-  if (p.lives === 0) return `<span class="swim" title="${SZ_UI.swims}">${SWIM_ICON}</span>`;
+  if (p.lives === 0) return `<span class="swim" title="${TABLE.swims}">${SWIM_ICON}</span>`;
   const n = num(p.lives);
-  return `<span class="lives lc" title="${SZ_UI.livesTitle(n)}"><span class="coaster"></span>${n}</span>`;
+  return `<span class="lives lc" title="${TABLE.lives(n)}"><span class="coaster"></span>${n}</span>`;
 }
 
 /** Bis zu dieser Länge passt „Name gewinnt!“ auch bei 360 px in eine Zeile */

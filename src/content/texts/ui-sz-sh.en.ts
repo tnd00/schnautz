@@ -12,8 +12,6 @@ export const SZ_UI = {
   knock: 'Knock',
   knockTitle: 'Everyone else gets one more turn',
   pass: 'Pass',
-  swims: 'swimming',
-  livesTitle: (n: number): string => `${n} ${n === 1 ? 'life' : 'lives'}`,
 } as const;
 
 export const SZ_FX = {

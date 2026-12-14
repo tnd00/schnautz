@@ -7,6 +7,8 @@ import { szResult, unreachable } from '../game/games';
 export { livePlayers, onlyBotsPlaying } from '../game/games';
 import { dkWaiting } from '../game/durak';
 import { cbWaiting } from '../game/cabo';
+import { WHO } from '../content/texts/who';
+import { zuWord as lineup } from './lineup';
 
 export function schnautzResult(v: View): SchnautzResult | null {
   return szResult(v.result);
@@ -26,8 +28,8 @@ export const pById = (v: { players: Player[] }, id: string | null | undefined): 
 
 /** Anzeigename aus Sicht dieses Browsers: der eigene Name heißt "Du". */
 export function nameOf(v: View, id: string | null | undefined, fallback?: string): string {
-  if (id === App.me) return 'Du';
-  return pById(v, id)?.name ?? fallback ?? 'Jemand';
+  if (id === App.me) return WHO.me;
+  return pById(v, id)?.name ?? fallback ?? WHO.someone;
 }
 
 export const turnId = (v: View): string | null => (v.turn >= 0 ? (v.players[v.turn]?.id ?? null) : null);
@@ -72,15 +74,14 @@ export const vb = (id: string | null | undefined, du: string, er: string): strin
 export const W = (v: View, id: string | null | undefined, fallback?: string): string =>
   `<b>${esc(nameOf(v, id, fallback))}</b>`;
 
-/** „zu dritt“: wie viele zusammen spielen, so wie man es sagt */
-const ZU = ['', 'allein', 'zu zweit', 'zu dritt', 'zu viert', 'zu fünft', 'zu sechst', 'zu siebt', 'zu acht'];
-export const zuWord = (n: number): string => ZU[n] ?? `zu ${n}`;
+/** „zu dritt“ (src/ui/lineup.ts) */
+export const zuWord = lineup;
 
 /**
  * „Cabo-König“ für HTML, ohne Umbruch am Bindestrich. Der Bindestrich bleibt ein normaler, die E2E-Tests suchen
  * genau dieses Wort.
  */
-export const CABO_KING_HTML = '<span style="white-space:nowrap">Spicker-König</span>';
+export const CABO_KING_HTML = `<span style="white-space:nowrap">${WHO.cbKing}</span>`;
 
 /** Leute in Sitzreihenfolge, beginnend links von mir. */
 export function seatOrder(v: View): Player[] {

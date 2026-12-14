@@ -23,7 +23,7 @@ const LABEL: Readonly<Record<DropSayCode, (a: Arg) => string>> = {
   'sh.blind': () => 'Flip',
   'sh.swap': (a) => (a.on ? `Swap for ${a.on}` : 'Swap'),
   'dk.attack': (a) => `Attack${times(a.n)}`,
-  'dk.throw': (a) => `Throw in${times(a.n)}`,
+  'dk.throw': (a) => `Pile on${times(a.n)}`,
   'dk.beat': (a) => (a.on ? `Beat ${a.on}` : 'Beat'),
   'dk.transfer': (a) => `${a.p ? `Transfer → ${a.p}` : 'Transfer'}${times(a.n)}`,
   'cb.snap': () => '⚡ Snap',

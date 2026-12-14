@@ -243,16 +243,16 @@ function lobbyPeople(prev: View, v: View, fresh: LogEntry[]): void {
     // Die anderen sehen, warum der Platz verschwindet (wer rausfliegt, landet ohnehin auf der Startseite)
     if (e.k === 'kick' && e.to !== App.me) {
       sfxCalm('leave', 400);
-      toast(`${nameOf(v, e.p, e.name)} wirft ${e.out} raus. Tschüss!`);
+      toast(SEAT.kick(nameOf(v, e.p, e.name), e.p === App.me, e.out));
     }
   });
   if (came.length || taken.length) sfxCalm('sit', 400);
   for (const t of taken) toast(t);
   if (came.length) {
-    toast(`${listJoin(came)} ${came.length === 1 ? 'sitzt' : 'sitzen'} jetzt mit am Tisch.`);
+    toast(SEAT.joined(listJoin(came), came.length));
   }
   if (went.length) {
     sfxCalm('leave', 400, 0.8);
-    toast(`${listJoin(went)} ${went.length === 1 ? 'ist' : 'sind'} gegangen.`);
+    toast(SEAT.left(listJoin(went), went.length));
   }
 }

@@ -51,4 +51,12 @@ export const TABLE = {
   crown: 'wears the crown',
   handWord,
   cards: (n: number) => `${n} ${handWord(n)}`,
+  someone: 'Someone',
+  loser: 'loser',
+  botTag: 'AI',
+  outTag: 'out',
+  swims: 'swimming',
+  lives: (n: number) => `${n} ${n === 1 ? 'life' : 'lives'}`,
+  val: { feuer: 'Fire! · 33', drei: '30.5 · Three of a kind', schnautz: '31 · Thirty-One!' },
+  dec: '.',
 } as const;

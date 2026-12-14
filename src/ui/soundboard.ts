@@ -224,7 +224,7 @@ export function soundFly(pid: string | undefined, s: string): void {
   const el = document.createElement('div');
   el.className = 'emo snd';
   el.setAttribute('aria-hidden', 'true');
-  const who = pid === App.me ? 'Du' : (App.view?.players.find((x) => x.id === pid)?.name ?? '');
+  const who = pid === App.me ? UI_TEXT.toss.me : (App.view?.players.find((x) => x.id === pid)?.name ?? '');
   el.innerHTML = `<i>${sym(meta.icon)}</i><small>${esc(who)}</small>`;
   el.style.left = `${p.x}px`;
   el.style.top = `${p.y}px`;

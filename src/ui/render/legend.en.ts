@@ -88,15 +88,15 @@ function legendDurak(rules: Rules): LegendItem[] {
     [
       '+',
       'Pile on',
-      'Everyone except the defender may add ranks already on the table. If you passed, wait for a new rank.',
+      'Everyone except the defender may pile on with ranks already on the table. If you passed, wait for a new rank.',
     ],
     [`${DK_MAX_ATTACK}×`, `Max ${DK_MAX_ATTACK}`, 'Never more attack cards than the defender held at the start.', 'e'],
   ];
   if (R.transfer) {
     it.push([
       '↪',
-      'Pass it on',
-      'While nothing is beaten, add the same rank. Then the next one must defend it all.',
+      'Transfer',
+      'While nothing is beaten, transfer with the same rank. Then the next one must defend it all.',
       'e',
     ]);
   }
@@ -206,7 +206,7 @@ function legendPasch(rules: Rules): LegendItem[] {
     ]);
   if (R.call) it.push(['📢', 'Call it', 'After the first roll, call a box and only score there.', 'e']);
   if (R.order) it.push(['↓', 'Top to bottom', 'Always the topmost open box.', 'e']);
-  it.push(['🤝', 'Roll-off and tiebreak', 'Highest roll starts, a tie at the top rolls again.', 'e']);
+  it.push(['🤝', 'Opening roll and roll-off', 'Highest roll starts, a tie at the top rolls again.', 'e']);
   return it;
 }
 

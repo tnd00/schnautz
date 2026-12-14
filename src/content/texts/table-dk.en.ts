@@ -4,7 +4,7 @@
 import { TABLE } from './table';
 
 /** Was ich gerade tue, am Anfang des Satzes zum eigenen Platz */
-const DOING = { lead: 'You attack', defend: 'You defend', throw: 'You can throw in' } as const;
+const DOING = { lead: 'You attack', defend: 'You defend', throw: 'You can pile on' } as const;
 
 export const DK_TABLE = {
   /** Satz am Gegnerplatz ohne Namen, etwa „AI, wears the crown, 5 cards in hand, defends“ */
@@ -13,9 +13,9 @@ export const DK_TABLE = {
   /** Amtierender Durak am Platz, für den Vorleser */
   reign: 'reigning Durak',
   /** Etiketten, die es nur bei Durak gibt */
-  tag: { take: 'picks up', def: 'defends', att: 'attacks', passed: 'passed ✓', add: 'throws in?' },
+  tag: { take: 'picks up', def: 'defends', att: 'attacks', passed: 'passed ✓', add: 'piles on?' },
   /** Dieselben Etiketten am eigenen Platz, hinter „You“ */
-  meTag: { take: 'pick up', def: 'defend', att: 'attack', passed: 'passed ✓', add: 'can throw in' },
+  meTag: { take: 'pick up', def: 'defend', att: 'attack', passed: 'passed ✓', add: 'can pile on' },
   /** Fächer an der Kachel: Wort unter der Zahl und Hinweis beim Überfahren */
   fan: (n: number): { word: string; title: string } => {
     const word = n === 1 ? 'card' : 'cards';
@@ -31,20 +31,20 @@ export const DK_TABLE = {
   /** Tischmitte mit dem Trumpf */
   center: (suit: string): string => `Table center, trumps ${suit}`,
   /** Kurzhinweis nach „You“, wenn nur noch Passen geht (nur am eigenen Gerät) */
-  mustPass: 'have nothing to throw in, so pass',
+  mustPass: 'have nothing to pile on, so pass',
   /** Wer nicht mitspielt */
   out: 'You are sitting this game out.',
   /** Richtungschip unter dem Angriff, eigener Platz in der passenden Form („You → Kalle“, „Elfi → you“) */
   dirMe: { att: 'You', def: 'you' },
   /** Knopf Weiterschieben mit Ziel, lang und am Handy kurz */
-  push: (name: string): { long: string; short: string } => ({ long: `Push to ${name}`, short: `→ ${name}` }),
+  push: (name: string): { long: string; short: string } => ({ long: `Transfer to ${name}`, short: `→ ${name}` }),
   /** Stempel auf dem Bito-Stapel */
   bito: 'Bito!',
   /** Einmal pro Partie, wenn der Stapel leer ist (mittel) */
   deckEmpty: 'Deck empty! From now on, whoever runs out of cards is done.',
   /** Große Meldung an den, den das Weiterschieben trifft, Unterzeile mit Namen (HTML, maskiert) */
-  pushedTitle: 'Pushed on!',
-  pushedSub: (name: string): string => `${name} pushes it on to you.`,
+  pushedTitle: 'Transferred!',
+  pushedSub: (name: string): string => `${name} transfers it to you.`,
   /** Unentschieden in einer Meldung. `names` ist schon verbunden („You and Rudi“) */
   tie: {
     title: 'Tie!',

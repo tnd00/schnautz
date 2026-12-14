@@ -7,6 +7,8 @@ import { sheetHTML } from '../dialog';
 import { reignHTML } from './marks';
 import { GAME_NAME, GAMES } from '../../game/games';
 import { playedOf, table } from './board-doc';
+import { BOARD_UI } from '../../content/texts/rules-board';
+import { TABLE } from '../../content/texts/table';
 
 const MEDALS = ['🥇', '🥈', '🥉'];
 
@@ -14,11 +16,11 @@ const MEDALS = ['🥇', '🥈', '🥉'];
 function section(v: View, g: GameKind, played: number): string {
   const name = `<span class="lbg st-display g-${g}">${GAME_NAME[g]}</span>`;
   const count = played
-    ? `<span class="lbn"><span class="st-num">${played}</span> ${played === 1 ? 'Partie' : 'Partien'}</span>`
+    ? `<span class="lbn"><span class="st-num">${played}</span> ${BOARD_UI.games(played)}</span>`
     : '';
   const head = `<div class="lbh">${name}${count}</div>`;
   if (!played)
-    return `<section class="lbs g-${g}">${head}<p class="lbnone">Noch keine Partie ${GAME_NAME[g]} fertig.</p></section>`;
+    return `<section class="lbs g-${g}">${head}<p class="lbnone">${BOARD_UI.none(GAME_NAME[g])}</p></section>`;
   const { rows, cols } = table(v, g);
   const ths = cols
     .map((c) => `<span class="lbc" role="columnheader" title="${esc(c.full)}">${esc(c.h)}</span>`)
@@ -31,7 +33,7 @@ function section(v: View, g: GameKind, played: number): string {
           ? `<span class="sr">${i + 1}.</span><span class="lbm" aria-hidden="true">${MEDALS[i]}</span>`
           : `${i + 1}.`;
       const mark = g === v.game ? reignHTML(v, r.p.id) : '';
-      const who = `${mark}<span class="lbname">${esc(me ? 'Du' : r.p.name)}</span>${r.p.bot ? '<i class="botb">KI</i>' : ''}`;
+      const who = `${mark}<span class="lbname">${esc(me ? TABLE.meTile.me : r.p.name)}</span>${r.p.bot ? `<i class="botb">${TABLE.botTag}</i>` : ''}`;
       const cells = cols.map((c) => `<span class="lbv" role="cell" title="${esc(c.full)}">${c.val(r)}</span>`).join('');
       return (
         `<div class="lbr${me ? ' mine' : ''}${i === 0 && r.s.wins ? ' top' : ''}" role="row">` +
@@ -41,9 +43,9 @@ function section(v: View, g: GameKind, played: number): string {
     .join('');
   return (
     `<section class="lbs g-${g}">${head}` +
-    `<div class="lbt c${cols.length}" role="table" aria-label="Bestenliste ${GAME_NAME[g]}">` +
-    `<div class="lbr lbhead" role="row"><span class="lbp" role="columnheader"><span class="sr">Platz</span></span>` +
-    `<span class="lbw" role="columnheader"><span class="sr">Name</span></span>${ths}</div>${body}</div></section>`
+    `<div class="lbt c${cols.length}" role="table" aria-label="${BOARD_UI.table(GAME_NAME[g])}">` +
+    `<div class="lbr lbhead" role="row"><span class="lbp" role="columnheader"><span class="sr">${BOARD_UI.place}</span></span>` +
+    `<span class="lbw" role="columnheader"><span class="sr">${BOARD_UI.name}</span></span>${ths}</div>${body}</div></section>`
   );
 }
 
@@ -51,10 +53,9 @@ export function boardHTML(v: View): string {
   const order = [v.game, ...GAMES.filter((g) => g !== v.game && playedOf(v, g) > 0)];
   const any = order.some((g) => playedOf(v, g) > 0);
   const body = any
-    ? '<p class="lead">Zählt alle fertigen Partien, seit dieser Tisch offen ist.</p>' +
-      order.map((g) => section(v, g, playedOf(v, g))).join('')
+    ? `<p class="lead">${BOARD_UI.lead}</p>` + order.map((g) => section(v, g, playedOf(v, g))).join('')
     : '<div class="lbempty"><span class="lbcup st-r4" aria-hidden="true">🏆</span>' +
-      '<p class="lbbig st-display">Noch blitzeblank.</p>' +
-      '<p>Noch keine Partie fertig, also darf hier noch keiner angeben. Nach der ersten steht fest, wer prahlen darf und wer sich was anhören muss.</p></div>';
-  return sheetHTML({ kind: `board g-${esc(v.game)}`, title: 'Bestenliste', body });
+      `<p class="lbbig st-display">${BOARD_UI.emptyBig}</p>` +
+      `<p>${BOARD_UI.empty}</p></div>`;
+  return sheetHTML({ kind: `board g-${esc(v.game)}`, title: BOARD_UI.title, body });
 }

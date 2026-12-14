@@ -44,15 +44,6 @@ export const NET_TEXT = {
   guestName: 'Gast',
 } as const;
 
-/** Anklopfen (src/net/knock.ts), `ask` bekommt den Namen schon maskiert */
-export const KNOCK_TEXT = {
-  late: (name: string) => `${name} stand zu lange vor der Tür und ist wieder weg.`,
-  label: 'Jemand klopft an',
-  ask: (name: string) => `${name} klopft an und will mitspielen.`,
-  yes: 'Reinlassen',
-  no: 'Draußen lassen',
-} as const;
-
 /** Fehlertexte und Rückfragen an die App (src/native/bridge.ts) */
 export const BRIDGE_TEXT = {
   again: 'Das hat gerade nicht geklappt. Versuch es gleich nochmal.',
@@ -75,6 +66,17 @@ export const CORE_TEXT = {
   skipMouse: 'Klicken zum Überspringen',
   skipTouch: 'Antippen zum Überspringen',
   clock: 'Restzeit für diesen Zug',
+  /** Schließen-Knopf oben im Bogen (src/ui/dialog.ts) */
+  close: 'Schließen',
+  /** Ein nachgeladenes Spiel kommt noch (src/ui/apply.ts) */
+  loading: (game: string) => `${game} wird geladen…`,
+  /** Knopf im Chat-Fenster, wenn man gefragt ist (src/ui/render/turnnote.ts) */
+  turnNote: {
+    turn: 'Du bist dran! Zurück zum Tisch',
+    quick: 'Schnell, sonst ist es weg!',
+    peek: 'Karten ansehen! Zurück zum Tisch',
+    swap: 'Tauschrunde läuft! Zurück zum Tisch',
+  },
 } as const;
 
 /** Zeremonie am Partieende (src/ui/ceremony.ts, ceremony-plan.ts) */

@@ -28,6 +28,7 @@ import { dkFlights, dkSnap } from './durak/flights';
 import { gameMissing, lazyUI, loadGame, uiOf } from './game-ui';
 import { setWait, showScreen } from './screens';
 import { GAME_NAME } from '../game/games';
+import { CORE_TEXT } from '../content/texts/ui-core';
 
 function bumpSeen(v: View): void {
   App.seenN = v.log.reduce((mx, e) => Math.max(mx, e.n), App.seenN);
@@ -49,7 +50,7 @@ function waitForGame(v: View): void {
   if (!first) return;
   if (!App.view || v.phase !== 'lobby') {
     showScreen('wait');
-    setWait(`${GAME_NAME[v.game]} wird geladen…`);
+    setWait(CORE_TEXT.loading(GAME_NAME[v.game]));
   }
   const go = () => {
     const p = parked;

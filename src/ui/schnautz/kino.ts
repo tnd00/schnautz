@@ -17,7 +17,7 @@ import { SZ_KINO } from '../../content/texts/table-sz-kino';
 import { TAUNTS } from '../../content/taunt-pots';
 import kinoTaunts from '../../content/taunts/schnautz-kino.json' with { type: 'json' };
 import { SZ_TABLE } from '../../content/texts/table-sz';
-import { SZ_UI } from '../../content/texts/ui-sz-sh';
+import { TABLE } from '../../content/texts/table';
 import { ffwdInLog } from '../../net/pace';
 import { App } from '../app';
 import { cardHTML, livesHTML } from '../cards';
@@ -93,7 +93,7 @@ function livesAt(v: View, p: Player, t: number): string | null {
   if (t < fly) return o.out ? SZ_TABLE.lives(o) : livesHTML(o, v.rules);
   if (c.to === 'out' || o.lives <= p.lives) return null;
   const max = Math.min(8, Math.max(v.rules.lives, o.lives));
-  let h = `<span class="lives" title="${SZ_UI.livesTitle(num(p.lives))}">`;
+  let h = `<span class="lives" title="${TABLE.lives(num(p.lives))}">`;
   for (let i = 0; i < max; i++)
     h += `<span class="coaster${i < p.lives ? '' : i < o.lives ? ' lost justlost szfly' : ' lost'}"></span>`;
   return `${h}</span>`;

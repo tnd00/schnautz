@@ -47,6 +47,21 @@ export const TABLE = {
   empty: 'leer',
   /** KI-Zeichen am Namen */
   bot: 'KI-Platz',
+  /** Rückfall, wenn ein Name fehlt */
+  someone: 'Jemand',
+  /** Rückfall für {what} in Sprüchen über den Verlierer (src/ui/taunts.ts) */
+  loser: 'Verlierer',
+  /** Kurzes KI-Zeichen neben dem Namen */
+  botTag: 'KI',
+  /** Schnautz: Etikett am Platz, wer raus ist */
+  outTag: 'raus',
+  /** Schnautz: wer kein Leben mehr hat, und die Leben als Hinweis */
+  swims: 'schwimmt',
+  lives: (n: number) => `${n} Leben`,
+  /** Schnautz: besondere Werte der Hand (src/ui/cards.ts, valHTML) */
+  val: { feuer: 'Feuer · 33', drei: '30,5 · Drei Gleiche', schnautz: '31 · Schnautz' },
+  /** Dezimalzeichen in Werten wie 30,5 */
+  dec: ',',
   /** AFK (2.9): dreimal Zeit um, die KI spielt für diesen Menschen, bis er wieder da ist */
   away: {
     /** Satz über dem Knopf am eigenen Platz */

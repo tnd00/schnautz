@@ -47,7 +47,7 @@
       "Picking up. It won't be that bad. It will."
     ],
     "dkTakeOther": [
-      "{name} picks up. Who's got more to throw in? 😈",
+      "{name} picks up. Who's got more to pile on? 😈",
       "{name} can't beat it. Quick, pile something on!",
       "Gift time for {name}! Everyone may add a present 🎁",
       "{name} takes it. The perfect moment to dump your duds.",
@@ -80,9 +80,9 @@
       "{n} in one go. {name} is clearing the table single-handedly."
     ],
     "dkTransferOnMe": [
-      "{name} pushes it on. Surprise, now you defend! 🎁",
+      "{name} transfers. Surprise, now you defend! 🎁",
       "{name} just hands the attack over to you. How thoughtful.",
-      "Pushed on! {name} left the work to you.",
+      "Transferred! {name} left the work to you.",
       "{name} couldn't be bothered. Now it's all on you.",
       "Hot potato from {name}. Catch!",
       "{name} passes you the ball. Defend yourself nicely 😇",

@@ -1,0 +1,8 @@
+/*
+ * Liste von Namen mit „und“ vor dem letzten (listJoin, über src/ui/dom.ts). Eigenes Modul, weil dom.ts in einem
+ * geteilten Stück liegt und ein größerer Textkatalog dort den Einstieg wachsen ließe. Englischer Zwilling: list.en.ts.
+ */
+
+/** "A, B und C" */
+export const listJoin = (a: string[]): string =>
+  a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} und ${a[a.length - 1]}`;

@@ -22,7 +22,12 @@ export const SEAT = {
   tobot: (name: string) => `${name} ist gegangen, die KI spielt weiter.`,
   back: (name: string) => `${name} ist zurück.`,
   backSelf: 'Du bist zurück an deinem Platz.',
-  join: (name: string) => `${name} sitzt jetzt mit am Tisch.`,
+  join: (name: string) => SEAT.joined(name, 1),
+  /** Mehrere auf einmal, `names` schon verbunden („Lena und Tom“) */
+  joined: (names: string, n: number) => `${names} ${n === 1 ? 'sitzt' : 'sitzen'} jetzt mit am Tisch.`,
+  left: (names: string, n: number) => `${names} ${n === 1 ? 'ist' : 'sind'} gegangen.`,
+  /** Der Gastgeber wirft in der Lobby jemanden raus, `me` heißt, ich bin der Gastgeber */
+  kick: (name: string, _me: boolean, out: string) => `${name} wirft ${out} raus. Tschüss!`,
   /** Fremde Zeit um, klein mit leisem Ton */
   timeout: (name: string) => `⏰ Zeit um, die KI spielt einmal für ${name}.`,
   /** Eigene Zeit um bei Durak, wenn die KI nur gepasst hat */

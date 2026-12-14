@@ -17,7 +17,6 @@ import type { CbRules, DkRules, GameKind, PaRules, Rules, ShRules, View } from '
 import { LOSER_MARK, unreachable } from '../../game/games';
 export { resetRulesFor } from '../../game/games';
 import { num } from '../dom';
-import { CABO_KING_HTML } from '../helpers';
 
 export const svg = (d: string, w = 2.5): string =>
   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -79,8 +78,8 @@ export function ruleDefs(r: Rules, g: GameKind): RuleDef[] {
           key: 'transfer',
           on: dr.transfer,
           def: DEFAULT_RULES.dk.transfer,
-          label: 'Pass it on',
-          sub: 'Before the first beat the defender adds the same rank, then the next one is up',
+          label: 'Transfer',
+          sub: 'Before the first beat the defender transfers with the same rank, then the next one is up',
         },
       ];
     }
@@ -209,9 +208,9 @@ export function ruleNote(g: GameKind): string {
     case 'durak':
       return `Up to ${DK_FULL_DECK - 1} people play with 36 cards from 6 to Ace, from ${DK_FULL_DECK} people on with all 52. Whoever is left holding cards is the Durak and wears the ${LOSER_MARK.durak}.`;
     case 'cabo':
-      return `From ${CB_TWO_DECKS} people on it's two decks. Whoever has the fewest points at the end becomes ${CABO_KING_HTML} and keeps the crown until someone else wins.`;
+      return `From ${CB_TWO_DECKS} people on, it's two decks. Whoever has the fewest points at the end becomes Peek King and keeps the crown until someone else wins.`;
     case 'pasch':
-      return 'At the start everyone rolls all five dice once, the highest roll starts. If several tie for the lead at the end, there is a tiebreak.';
+      return 'At the start everyone rolls all five dice once, the highest roll starts. If several tie for the lead at the end, there is a roll-off.';
     case 'schnautz':
       return '';
     default:

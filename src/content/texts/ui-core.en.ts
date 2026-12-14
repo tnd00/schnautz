@@ -40,14 +40,6 @@ export const NET_TEXT = {
   guestName: 'Guest',
 } as const;
 
-export const KNOCK_TEXT = {
-  late: (name: string) => `${name} waited outside too long and left.`,
-  label: 'Someone is knocking',
-  ask: (name: string) => `${name} is knocking and wants to play.`,
-  yes: 'Let in',
-  no: 'Keep out',
-} as const;
-
 export const BRIDGE_TEXT = {
   again: "That didn't work just now. Try again in a moment.",
   cancel: 'Cancel',
@@ -68,12 +60,20 @@ export const CORE_TEXT = {
   skipMouse: 'Click to skip',
   skipTouch: 'Tap to skip',
   clock: 'Time left for this turn',
+  close: 'Close',
+  loading: (game: string) => `Loading ${game}…`,
+  turnNote: {
+    turn: 'Your turn! Back to the table',
+    quick: "Quick, or it's gone!",
+    peek: 'Look at your cards! Back to the table',
+    swap: 'Swap round is on! Back to the table',
+  },
 } as const;
 
 export const ZER_UI = {
-  what: { cabo: 'Sneak Peek King', schnautz: 'Winner' },
+  what: { cabo: 'Peek King', schnautz: 'Winner' },
   count: (n: number, what: string) => `${what} for the ${ordinal(n)} time at this table.`,
-  betHit: (q: number) => `🔮 Good guess! +${q} ${q === 1 ? 'point' : 'points'}.`,
-  betMiss: '🔮 Wrong guess.',
+  betHit: (q: number) => `🔮 Good bet! +${q} ${q === 1 ? 'point' : 'points'}.`,
+  betMiss: '🔮 Bet missed.',
   lead: (mine: boolean, name: string, crown: boolean) => `${mine ? "You're" : `${name} is`} ${crown ? '' : 'the '}`,
 } as const;

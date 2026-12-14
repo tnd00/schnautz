@@ -102,21 +102,21 @@ export const REJECT_TEXT: Readonly<Record<RejectCode, Tpl>> = {
   'sh.blindLast': 'Play your hand and face-up cards first.',
   'dk.defending': "You're defending right now.",
   'dk.notLead': 'Someone else attacks first.',
-  'dk.rankNotOnTable': 'You can only add ranks that are already on the table.',
-  'dk.passed': 'You passed. You can add again once a new rank shows up or someone picks up.',
-  'dk.passedTake': "You passed. You're not adding anything to this attack.",
+  'dk.rankNotOnTable': 'You can only pile on with ranks already on the table.',
+  'dk.passed': 'You passed. You can pile on again once a new rank shows up or someone picks up.',
+  'dk.passedTake': "You passed. You're not piling on to this attack.",
   'dk.room': (f) => {
     const n = f.num('n');
     if (n == null) return null;
     if (n <= 0) return 'This attack is full.';
     return n === 1 ? 'Only one more card fits in this attack.' : `Only ${n} more cards fit in this attack.`;
   },
-  'dk.transferOff': 'Passing it on is off at this table.',
+  'dk.transferOff': 'Transfer is off at this table.',
   'dk.notDefender': 'Only the defender can do that.',
-  'dk.transferLate': 'Already beaten, too late to pass it on.',
+  'dk.transferLate': 'Already beaten, too late to transfer.',
   'dk.taking': "You're already picking up.",
   'dk.tableEmpty': 'Nothing on the table yet.',
-  'dk.transferRank': 'You can only pass it on with the same rank.',
+  'dk.transferRank': 'You can only transfer with the same rank.',
   'dk.nextShort': (f) => {
     const p = f.name('p');
     const n = f.num('n');
@@ -188,13 +188,13 @@ export const REJECT_TEXT: Readonly<Record<RejectCode, Tpl>> = {
   },
   'sz.knocked': 'Someone already knocked.',
   'sz.knockEarly': "You can only knock once everyone's had a turn.",
-  'bet.closed': 'Guessing only works during the game.',
-  'bet.notDone': "You can guess once you're done.",
-  'bet.twice': 'You already guessed.',
+  'bet.closed': 'Betting only works during the game.',
+  'bet.notDone': "You can bet once you're done.",
+  'bet.twice': 'You already placed your bet.',
   'bet.targetDone': (f) => {
-    if (f.me('p')) return "You're already done. Guess someone else.";
+    if (f.me('p')) return "You're already done. Bet on someone else.";
     const p = f.name('p');
-    return p && `${p} is already done. Guess someone else.`;
+    return p && `${p} is already done. Bet on someone else.`;
   },
   'host.self': "You're already the host.",
   'host.bot': "An AI can't be host.",

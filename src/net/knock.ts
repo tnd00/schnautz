@@ -6,7 +6,7 @@
  */
 import type { DataConnection } from 'peerjs';
 import { KNOCK_MS } from '../game/constants';
-import { KNOCK_TEXT } from '../content/texts/ui-core';
+import { KNOCK_TEXT } from '../content/texts/knock';
 import { rj } from '../game/reject';
 import { App, watch } from '../ui/app';
 import { $opt, esc } from '../ui/dom';
