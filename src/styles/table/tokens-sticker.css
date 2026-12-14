@@ -185,6 +185,7 @@
   --tb-sheet-bg: var(--st-sheet);
   --tb-sheet-ink: var(--st-ink);
   --tb-sheet-soft: var(--st-ink-soft);
+  --tb-sheet-core: var(--tb-sheet-soft); /* Kernzeile im Ergebnisblatt */
   --tb-sheet-lines: none;
   --tb-sheet-gloss: radial-gradient(120% 50% at 0% 0%, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0) 60%);
   --tb-sheet-row: var(--st-paper);

@@ -110,7 +110,7 @@
 }
 #overlay .paper.result.rs .row.rr .rcore {
   font-size: 12.5px;
-  color: var(--tb-sheet-soft);
+  color: var(--tb-sheet-core);
   white-space: nowrap;
   text-align: right;
 }
