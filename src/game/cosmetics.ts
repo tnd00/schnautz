@@ -6,7 +6,7 @@
  */
 import CATALOG from '../content/cosmetics.json' with { type: 'json' };
 import { TOSS_ITEMS } from './constants';
-import type { Cosm, LogEntry, Player, TossItem } from './types';
+import type { Cosm, Player } from './types';
 
 export const COSM_ARTS = ['design', 'karten', 'wuerfel', 'wurf', 'emote', 'klang', 'avatar'] as const;
 export type CosmArt = (typeof COSM_ARTS)[number];
@@ -84,16 +84,13 @@ export function cosmFix(p: Player): void {
 }
 
 /**
- * Was ein Platz in der Ansicht von `pid` trägt (an Ort und Stelle, nur auf der Kopie in viewFor): die eigene
- * Ausrüstung ganz, fremde nur mit `vis`: am Tisch ohne die Listen der Menüs, in der Lobby nur den Avatar (dort braucht
- * der volle Abend den Platz).
+ * Was ein Platz in der Ansicht von `pid` trägt (an Ort und Stelle, nur auf der Kopie in viewFor). W59 (Entscheidung
+ * des Users 14.12.2026): Die eigene Ausrüstung ganz, fremde sehen alle ohne `vis`, am Tisch ohne die Listen der Menüs,
+ * in der Lobby nur den Avatar (dort braucht der volle Abend den Platz). Das Design gibt nur weiter, wer `vis` hat
+ * (Premium „Tischdesign teilen“), angewendet wird es nur vom Gastgeber.
  */
 export function cosmView(p: Player, pid: string, lobby: boolean): void {
   if (!p.cosm || p.id === pid) return;
-  if (!p.cosm.vis) {
-    delete p.cosm;
-    return;
-  }
   // Lobby: nur der Avatar, denn der Kreis am Platz ist genau seine Stelle (Entscheidung web-main 10.12.2026)
   if (lobby) {
     const avatar = p.cosm.avatar;
@@ -102,6 +99,8 @@ export function cosmView(p: Player, pid: string, lobby: boolean): void {
     return;
   }
   for (const art of LIST) delete p.cosm[art];
+  if (!p.cosm.vis) delete p.cosm.design;
+  if (!Object.keys(p.cosm).length) delete p.cosm;
 }
 
 /**
@@ -145,7 +144,7 @@ export function ownsCosm(p: Player, art: CosmListArt, name: string): boolean {
 }
 
 /**
- * Was andere statt eines Teils sehen, wenn der Absender kein `vis` hat: das passende Standardteil. Positives bleibt
+ * Das passende Standardteil zu einem Teil (KI-Antworten, Klang bis die Aufnahme geladen ist). Positives bleibt
  * positiv (Pokal wird Krone, Konfetti ein Herz), Spott bleibt Spott. Fehlt ein Eintrag, gilt das erste Standardteil.
  */
 export const COSM_STD: Readonly<Record<CosmListArt, Readonly<Record<string, string>>>> = {
@@ -165,20 +164,4 @@ export const COSM_STD: Readonly<Record<CosmListArt, Readonly<Record<string, stri
 export function stdOf(art: CosmListArt, name: string): string {
   if (freeOf(art, name)) return name;
   return COSM_STD[art][name] ?? CAT[art].standard[0].slice(art.length + 1);
-}
-
-/**
- * W38 (Konzept): Würfe, Emotes und Klänge aus dem Katalog sieht und hört man nur, wenn der Absender `vis` hat, sonst
- * das passende Standardteil. Der Absender sieht immer sein eigenes Teil. Läuft in viewFor auf der Kopie des Verlaufs
- * (an Ort und Stelle), so verlässt ein fremdes Teil ohne `vis` den Gastgeber nie, und auch die KI antwortet auf das,
- * was ein Mensch an ihrem Platz sähe.
- */
-export function cosmLogView(log: LogEntry[], players: readonly Player[], pid: string): void {
-  const vis = (id: string | undefined): boolean => !!players.find((p) => p.id === id)?.cosm?.vis;
-  for (const e of log) {
-    if (e.p === pid) continue;
-    if (e.k === 'toss' && !freeOf('wurf', e.item) && !vis(e.p)) e.item = stdOf('wurf', e.item) as TossItem;
-    else if (e.k === 'emote' && !freeOf('emote', e.e) && !vis(e.p)) e.e = stdOf('emote', e.e);
-    else if (e.k === 'sound' && !freeOf('klang', e.s) && !vis(e.p)) e.s = stdOf('klang', e.s);
-  }
 }

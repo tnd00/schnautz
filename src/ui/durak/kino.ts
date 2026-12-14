@@ -44,6 +44,7 @@ export function dkKino(prev: View, v: View, snap: DkSnap, fresh: readonly LogEnt
   if (!owner || owner === App.me) return;
   const w = cardW();
   flyG(snap.trump ?? $opt('#center .dkdeck')?.getBoundingClientRect(), seatRect(owner, w), D.trump, {
+    pid: owner,
     w,
     fade: true,
     dur: 620,

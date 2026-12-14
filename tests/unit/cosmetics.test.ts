@@ -168,17 +168,18 @@ describe('Aktion cosm und Ansicht', () => {
     expect(bot.cosm).toBeUndefined();
   });
 
-  it('die eigene immer ganz, fremde nur am Tisch mit vis und ohne Listen', () => {
+  it('W59: die eigene immer ganz, fremde ohne vis am Tisch ohne Listen und Design, in der Lobby nur der Avatar', () => {
     const st = table();
     act(st, 'g', FULL);
     act(st, 'h', { ...FULL, vis: false } as Action);
-    // In der Lobby von Fremden nur der Avatar mit vis (W58), ohne vis nichts
+    // In der Lobby von Fremden nur der Avatar, mit und ohne vis (W58, W59)
     expect(viewFor(st, 'h').players[1].cosm).toEqual({ avatar: '🌶️' });
-    expect(viewFor(st, 'g').players[0].cosm).toBeUndefined();
+    expect(viewFor(st, 'g').players[0].cosm).toEqual({ avatar: '🌶️' });
     expect(act(st, 'h', { type: 'start' }, rngF(1))).toBeNull();
     const own = viewFor(st, 'g').players;
     expect(own[1].cosm).toEqual(st.players[1].cosm);
-    expect(own[0].cosm).toBeUndefined();
+    // Ohne vis: Deck, Würfel und Avatar, das Design nicht (Tischdesign teilen nur mit Premium)
+    expect(own[0].cosm).toEqual({ karten: 'vinyl-dark', wuerfel: 'marmor', avatar: '🌶️' });
     const other = viewFor(st, 'h').players;
     expect(other[0].cosm?.klang).toBe('0123456789ab');
     expect(other[1].cosm).toEqual({ design: 'gold', karten: 'vinyl-dark', wuerfel: 'marmor', avatar: '🌶️', vis: true });

@@ -8,7 +8,7 @@ import { $, $opt, reduceMotion } from './dom';
 import { haptic } from './a11y/haptic';
 import { panelFor, shakeEl } from './feedback';
 import { pById } from './helpers';
-import { paletteOf } from './look';
+import { paletteOf, seatDeck } from './look';
 import { prefs } from './prefs';
 import { sfx, sfxCalm } from './sound';
 import { dragLanded } from './table/drag';
@@ -37,7 +37,15 @@ function cardGhost(card: Card | null | undefined): HTMLElement {
   return wrap.firstElementChild as HTMLElement;
 }
 
+/** W59: Eine fliegende Karte eines Gegners zeigt sein Deck (wie seine Kachel), sonst das des Geräts */
+function deckFor(g: HTMLElement, pid: string | undefined): void {
+  const d = pid && pid !== App.me && App.view ? seatDeck(pById(App.view, pid)?.cosm?.karten) : null;
+  if (d) Object.assign(g.dataset, d);
+}
+
 interface FlyOptions {
+  /** Platz, der die Karte hält oder legt (W59): ein Gegner gibt ihr sein Deck */
+  pid?: string;
   /** Startrechteck nach einem Abwurf (dragLanded): ersetzt die Lage von fromEl, die Karte gleitet ohne Bogen ins Ziel */
   from?: Rect;
   hide?: boolean;
@@ -69,6 +77,7 @@ function fly(
   const dx = a.left + a.width / 2 - cx;
   const dy = a.top + a.height / 2 - cy;
   const g = cardGhost(card);
+  deckFor(g, o.pid);
   g.style.cssText = `position:fixed; left:${cx - w / 2}px; top:${cy - hh / 2}px; --cw:${w}px; z-index:44; pointer-events:none; transition:none`;
   $('#fly').appendChild(g);
   const rot = getComputedStyle(toEl).getPropertyValue('--rot').trim() || '0deg';
@@ -120,21 +129,21 @@ export function runFlights(prev: View, v: View): void {
     const d = me ? dragLanded() : null;
     const at = (from: 'hand' | 'mid'): Rect | undefined =>
       d?.key.g === 'schnautz' && d.key.from === from ? d.rects[0] : undefined;
-    fly(hEl, mEl, L.give as Card, { spin: -8, from: at('hand') });
-    fly(mEl, hEl, L.take as Card, { delay: 90, flipBack: hidden, spin: 8, from: at('mid') });
+    fly(hEl, mEl, L.give as Card, { spin: -8, from: at('hand'), pid: L.p });
+    fly(mEl, hEl, L.take as Card, { delay: 90, flipBack: hidden, spin: 8, from: at('mid'), pid: L.p });
   } else if (L.k === 'swapAll' && L.give && L.take) {
     const give = asCards(L.give);
     const take = asCards(L.take);
     for (let i = 0; i < 3; i++) {
-      fly(cardElFor(L.p, i), midEl(i), give[i], { delay: i * 80, spin: -6 });
-      fly(midEl(i), cardElFor(L.p, i), take[i], { delay: 120 + i * 80, flipBack: hidden, spin: 6 });
+      fly(cardElFor(L.p, i), midEl(i), give[i], { delay: i * 80, spin: -6, pid: L.p });
+      fly(midEl(i), cardElFor(L.p, i), take[i], { delay: 120 + i * 80, flipBack: hidden, spin: 6, pid: L.p });
     }
   } else if (L.k === 'take' && L.give) {
     const give = asCards(L.give);
     const mine = v.hands[App.me];
     for (let i = 0; i < 3; i++) {
-      fly(cardElFor(L.p, i), midEl(i), give[i], { delay: i * 80 });
-      fly(midEl(i), cardElFor(L.p, i), me && Array.isArray(mine) ? mine[i] : null, { delay: 140 + i * 80 });
+      fly(cardElFor(L.p, i), midEl(i), give[i], { delay: i * 80, pid: L.p });
+      fly(midEl(i), cardElFor(L.p, i), me && Array.isArray(mine) ? mine[i] : null, { delay: 140 + i * 80, pid: L.p });
     }
   } else if (L.k === 'keep') {
     document.querySelectorAll<HTMLElement>('#center .middle .card').forEach((c, k) => {
@@ -326,6 +335,8 @@ export interface Rect {
 }
 
 export interface FlyGOptions {
+  /** Platz, der die Karte hält oder legt (W59): ein Gegner gibt ihr sein Deck */
+  pid?: string;
   /**
    * Startrechteck nach einem Abwurf (dragLanded): ersetzt fromR, die Karte startet in dessen Größe und gleitet ohne
    * Bogen ins Ziel. s0 und arc gelten dann nicht.
@@ -381,6 +392,7 @@ export function flyG(
   } else {
     g = cardGhost(card);
   }
+  deckFor(g, o.pid);
   g.style.cssText = `position:fixed; left:${cx - w / 2}px; top:${cy - h / 2}px; width:${w}px; height:${h}px; --cw:${w}px; z-index:${o.z ?? 44}; pointer-events:none; transition:none`;
   $('#fly').appendChild(g);
   const rot = o.rot ?? '0deg';

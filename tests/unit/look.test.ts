@@ -13,8 +13,10 @@ import {
   DEFAULT_DECK,
   DEFAULT_LOOK,
   designOf,
+  hostLook,
   KD_BAR,
   paletteOf,
+  seatDeckAttrs,
   setCosmLook,
   setDeck,
   setLook,
@@ -32,7 +34,10 @@ const SLOW = { timeout: 30_000 };
 /** Kleines html mit dataset und Klassen, Speicher aus einer Map, dazu die Browserleiste für setLook */
 function fakeDom(store: Record<string, string>) {
   const cls = new Set<string>();
-  const html = { dataset: {} as Record<string, string>, classList: { add: (c: string) => void cls.add(c) } };
+  const html = {
+    dataset: {} as Record<string, string>,
+    classList: { add: (c: string) => void cls.add(c), remove: (c: string) => void cls.delete(c) },
+  };
   const bar: Record<string, string> = {};
   vi.stubGlobal('window', {
     localStorage: {
@@ -174,6 +179,35 @@ describe('look', () => {
     expect(cosmLookOf(light, undefined, 'karten.vinyl-dark')).toMatchObject({ deck: 'vinyl-dark', kr: null });
     expect(cosmLookOf(light, undefined, 'karten.__proto__')).toMatchObject({ deck: 'vinyl', kr: null });
     expect(cosmLookOf(light, 'design.constructor', 'karten.toString')).toMatchObject({ kd: null, kr: null });
+  });
+
+  it('W59: Deck eines Platzes als Attribute, Rücken über Vinyl, ohne Kosmetik nichts', () => {
+    fakeDom({});
+    expect(seatDeckAttrs(undefined)).toBe('');
+    expect(seatDeckAttrs('holo')).toBe(' data-deck="vinyl" data-kr="holo"');
+    expect(seatDeckAttrs('classic')).toBe(' data-deck="classic" data-kr=""');
+    expect(seatDeckAttrs('vinyl-dark')).toBe(' data-deck="vinyl-dark" data-kr=""');
+    // Unbekanntes aus dem Netz wird Standard und landet nie roh im HTML
+    expect(seatDeckAttrs('"><img src=x>')).toBe(' data-deck="vinyl" data-kr=""');
+    expect(seatDeckAttrs('__proto__')).toBe(' data-deck="vinyl" data-kr=""');
+  });
+
+  it('W59: das geteilte Design des Gastgebers gilt am Tisch, wird nie gemerkt und weicht danach der eigenen Wahl', async () => {
+    const store: Record<string, string> = {};
+    const { html } = fakeDom(store);
+    applyLook();
+    expect(html.dataset).toMatchObject({ look: 'sticker', theme: 'light' });
+    hostLook('gold');
+    await vi.waitFor(() => expect(html.dataset).toMatchObject({ look: 'sticker', theme: 'dark', kd: 'gold' }), SLOW);
+    expect(store['schnautz:kd']).toBeUndefined();
+    // Standard-Designs teilt niemand
+    hostLook('legacy');
+    expect(html.dataset.kd).toBeUndefined();
+    expect(html.dataset.theme).toBe('light');
+    hostLook('strand');
+    expect(html.dataset.kd).toBe('strand');
+    hostLook(null);
+    expect(html.dataset).toEqual({ look: 'sticker', deck: DEFAULT_DECK, theme: 'light' });
   });
 
   it('setzt Kosmetik aus der App an html, merkt sie pro Gerät, und eine Wahl im Bogen beendet sie', async () => {

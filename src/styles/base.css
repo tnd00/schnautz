@@ -87,8 +87,9 @@ body::after {
   content: none;
 }
 /* Legacy und Kosmetik: Tisch erst zeigen, wenn Farben und Dekor nachgeladen sind. look.ts setzt look-ready, spätestens
- * nach 3 Sekunden. visibility lässt Messungen weiterlaufen, der Grund von body bleibt sichtbar. */
-:root:is([data-look='legacy'], [data-kd], [data-kr]):not(.look-ready)
+ * nach 3 Sekunden. kosm-wait (W59) gilt, bis ein fremder Rücken sein Stück hat. visibility lässt Messungen weiterlaufen,
+ * der Grund von body bleibt sichtbar. */
+:is(:root:is([data-look='legacy'], [data-kd], [data-kr]):not(.look-ready), :root.kosm-wait)
   body.ingame
   :is(#app, #overlay, #zer, #announce, #fly, .toasts, .netbar) {
   visibility: hidden;

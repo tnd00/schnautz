@@ -88,11 +88,66 @@ const keepKosm = (k: 'kd' | 'kr', v: string | null): void => (v ? LS.set(k, v) :
 /** Kosmetik-Stück höchstens einmal laden, ein Fehler landet im Protokoll und der nächste Versuch lädt neu */
 function loadKosm(): Promise<unknown> {
   kosmBusy = true;
-  kosm ??= Promise.all([import('../styles/looks/kosmetik.css')]).catch((e: unknown) => {
-    kosm = null;
-    dlog('warn', `Kosmetik nicht geladen: ${String(e)}`);
-  });
+  kosm ??= Promise.all([import('../styles/looks/kosmetik.css')]).then(
+    () => (kosmOk = true),
+    (e: unknown) => {
+      kosm = null;
+      dlog('warn', `Kosmetik nicht geladen: ${String(e)}`);
+    },
+  );
   return kosm.finally(() => (kosmBusy = false));
+}
+let kosmOk = false;
+
+/** Deck und Rücken zu einer Karten-Kennung (`karten.holo`): Rücken liegen über Vinyl, Unbekanntes ist der Standard */
+export function deckOf(karten: unknown): { deck: Deck; kr: string | null } {
+  const kr = krOf(karten);
+  return { deck: kr ? 'vinyl' : (DECKS.find((x) => `karten.${x}` === karten) ?? DEFAULT_DECK), kr };
+}
+
+/**
+ * W59: Deck eines Platzes (`cosm.karten`, Name ohne Art) für seine Kachel, Zeile oder fliegende Karte. Vinyl und die
+ * Rücken hängen per @scope am nächsten data-deck und data-kr, ein leeres data-kr zeigt den Standardrücken. Ohne
+ * Karten-Kosmetik (KI, Webseite) null, dann gilt das Deck des Geräts. Ein fremder Rücken lädt das Kosmetik-Stück, bis
+ * dahin hält die Wache in base.css den Tisch verdeckt (kosm-wait).
+ */
+export function seatDeck(karten: unknown): { deck: Deck; kr: string } | null {
+  if (typeof karten !== 'string') return null;
+  const { deck, kr } = deckOf(`karten.${karten}`);
+  if (kr) waitKosm();
+  return { deck, kr: kr ?? '' };
+}
+
+/** Fremde Kosmetik: Stück laden und den Tisch bis dahin verdecken (Wache kosm-wait in base.css) */
+function waitKosm(): void {
+  if (kosmOk || typeof document === 'undefined') return;
+  const h = document.documentElement.classList;
+  const done = (): void => h.remove('kosm-wait');
+  h.add('kosm-wait');
+  setTimeout(done, LEGACY_WAIT_MS);
+  void loadKosm().then(done);
+}
+
+/** W59: Kosmetik-Design des Gastgebers, das am Tisch statt der Wahl des Geräts gilt (nie gemerkt) */
+let shared: string | null = null;
+
+/**
+ * W59 (Entscheidung des Users 14.12.2026): Am Tisch sehen alle das Kosmetik-Design des Gastgebers, wenn er es teilt
+ * (`design` steht nur mit `vis` in der Ansicht, cosmView). Standard-Designs teilt niemand, dann gilt die eigene Wahl.
+ * `design` ist der Name ohne Art, null hebt es auf (Lobby, Startseite).
+ */
+export function hostLook(design: unknown): void {
+  const kd = kdOf(`design.${String(design)}`);
+  if (kd === shared) return;
+  shared = kd;
+  if (kd) waitKosm();
+  applyLook();
+}
+
+/** seatDeck als Attribute im HTML, sonst leer */
+export function seatDeckAttrs(karten: unknown): string {
+  const d = seatDeck(karten);
+  return d ? ` data-deck="${d.deck}" data-kr="${d.kr}"` : '';
 }
 
 /**
@@ -138,13 +193,15 @@ function loadLegacy(): Promise<boolean> {
  * Thema nach.
  */
 export function applyLook(): void {
-  const p = prefs();
+  // Das geteilte Design des Gastgebers bringt sein Thema mit, Deck und Rücken bleiben die eigenen
+  const own = prefs();
+  const p: Prefs = shared ? { ...own, look: 'sticker', theme: KD[shared] } : own;
   const h = document.documentElement;
   const ready = (): void => h.classList.add('look-ready');
   h.dataset.look = p.look;
   h.dataset.deck = p.deck;
   // Kosmetik gilt nur unter Sticker, Rücken nur über Vinyl. Bis ihr Stück da ist, hält die Wache den Tisch verdeckt
-  const k = kosmOf();
+  const k = shared ? { ...kosmOf(), kd: shared } : kosmOf();
   for (const a of ['kd', 'kr'] as const)
     if (k[a]) h.dataset[a] = k[a];
     else delete h.dataset[a];
@@ -238,7 +295,7 @@ export function cosmLookOf(
   karten: unknown,
 ): { design: Design; kd: string | null; deck: Deck; kr: string | null } {
   const kd = kdOf(design);
-  const kr = krOf(karten);
+  const { deck, kr } = deckOf(karten);
   return {
     design: kd
       ? KD[kd] === 'dark'
@@ -248,7 +305,7 @@ export function cosmLookOf(
         ? 'legacy'
         : designOf({ look: 'sticker', theme: p.theme }),
     kd,
-    deck: kr ? 'vinyl' : (DECKS.find((x) => `karten.${x}` === karten) ?? DEFAULT_DECK),
+    deck,
     kr,
   };
 }

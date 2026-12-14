@@ -3,12 +3,11 @@ import { G } from '../net/guest';
 import { App, watch, type NetState } from './app';
 import { $, $opt } from './dom';
 import { toast } from './feedback';
-import { dealerId, myMoveNow } from './helpers';
+import { dealerId, myMoveNow, pById } from './helpers';
 import { dlog } from './devlog';
 import { bootFor } from './loading';
 import { LS } from './storage';
-import { themeColorOf } from './look';
-import { prefs } from './prefs';
+import { hostLook, themeColorOf } from './look';
 import { GAME_NAME } from '../game/games';
 import { deviations } from './render/gamesettings';
 import { musicSync } from './sound';
@@ -43,13 +42,14 @@ export function showScreen(name: Screen): void {
     name === 'wait' &&
       (App.role === 'guest' ? G.resume : LS.get<{ code?: unknown } | null>('host', null)?.code === App.code),
   );
+  // W59: am Tisch das geteilte Design des Gastgebers, sonst die eigene Wahl
+  const v = App.view;
+  hostLook(name === 'game' && v && v.host !== App.me ? pById(v, v.host)?.cosm?.design : null);
   // Browserleiste in der Farbe des Grundes (look.ts)
+  const h = document.documentElement.dataset;
   document
     .querySelector('meta[name="theme-color"]')
-    ?.setAttribute(
-      'content',
-      themeColorOf(prefs().look, name, prefs().theme === 'dark', document.documentElement.dataset.kd),
-    );
+    ?.setAttribute('content', themeColorOf(h.look === 'legacy' ? 'legacy' : 'sticker', name, h.theme === 'dark', h.kd));
   document.body.classList.toggle('inlobby', name === 'lobby');
   document.body.classList.toggle('onstart', name === 'start');
   if (name !== 'start') document.body.classList.remove('startform');
@@ -61,7 +61,6 @@ export function showScreen(name: Screen): void {
   $('#btn-menu').hidden = name === 'wait';
   $('#netchip').hidden = name === 'start';
   // Sonderregeln an: Punkt in der Spielfarbe am Regel-Knopf wie an der Spielkarte (.lgc-dot), das Regelfenster zeigt sie
-  const v = App.view;
   const special = inTable && !!v && deviations(v.rules, v.game).length > 0;
   const rb = $('#btn-rules');
   rb.className = `iconbtn rulesbtn${special ? ` special g-${v.game}` : ''}`;

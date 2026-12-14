@@ -1,7 +1,8 @@
 /* Bierdeckel (Leben) und Spielkarten */
 /* Kartendeck Klassisch, in beiden Looks: die zwei Werte, die Regeln außerhalb dieser Datei lesen. Vinyl und Vinyl dunkel
- * setzen sie in table/cards-vinyl.css. */
-:root {
+ * setzen sie in table/cards-vinyl.css. Eine klassische Kachel (W59) unter Vinyl setzt sie neu, sonst erbt sie Vinyl. */
+:root,
+[data-deck='classic'] {
   --card-red: var(--red);
   --card-back-rim: #f1e6cf;
 }

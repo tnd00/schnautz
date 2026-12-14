@@ -417,7 +417,7 @@ describe('Nachschicken gegen die eigene Ansicht (Abnahme W37, W38)', () => {
 });
 
 describe('Avatar (W58)', () => {
-  it('kommt aus equip.avatar an den eigenen Platz und zurück in lobby.seats und party.seats, Fremde nur mit vis', async () => {
+  it('kommt aus equip.avatar an den eigenen Platz und zurück in lobby.seats und party.seats, Fremde auch ohne vis (W59)', async () => {
     const { App } = await import('../../src/ui/app');
     const { viewFor } = await import('../../src/game/view');
     const st = await lobby();
@@ -429,8 +429,8 @@ describe('Avatar (W58)', () => {
     expect(st.players[0].cosm?.avatar).toBe('🌶️');
     st.players[1].cosm = { avatar: '🦊' };
     App.view = viewFor(st, 'h');
-    // Ben zeigt seine Kosmetik nicht: kein Avatar für andere
-    expect(br.bridgeState().lobby?.seats.map((x) => x.avatar)).toEqual(['avatar.🌶️', undefined]);
+    // W59: Bens Avatar sehen alle, auch ohne vis
+    expect(br.bridgeState().lobby?.seats.map((x) => x.avatar)).toEqual(['avatar.🌶️', 'avatar.🦊']);
     st.players[1].cosm = { avatar: '🦊', vis: true };
     App.view = viewFor(st, 'h');
     const s = br.bridgeState();

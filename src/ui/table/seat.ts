@@ -8,6 +8,7 @@ import { App } from '../app';
 import { avatarImg } from '../pics';
 import { cardHTML } from '../cards';
 import { esc } from '../dom';
+import { seatDeckAttrs } from '../look';
 import type { SeatModel, TagModel } from './types';
 
 /** Denkpünktchen hinter einem Etikett */
@@ -46,11 +47,14 @@ function lead(marks: string, bot: boolean, away: boolean): string {
 
 export function seatHTML(m: SeatModel): string {
   const cls = ['opp', ...m.cls, ...m.st.filter((s) => OLD_ST.has(s))].join(' ');
-  const away = !m.bot && !!App.view?.players.some((p) => p.id === m.id && p.away);
+  const pl = App.view?.players.find((p) => p.id === m.id);
+  const away = !m.bot && !!pl?.away;
   const say = away ? `${TABLE.away.seat}, ${m.say}` : m.say;
   const aim = m.aim && !m.st.includes('target') ? ` data-act="aim" title="${esc(TABLE.aim(m.name))}"` : '';
   return (
+    // W59: Hand und gelegte Karten im Deck dieses Platzes
     `<div data-pid="${esc(m.id)}" class="${cls}" data-st="${m.st.join(' ')}"${m.role ? ` data-role="${m.role}"` : ''}` +
+    seatDeckAttrs(pl?.cosm?.karten) +
     ` role="listitem" aria-label="${esc(TABLE.seat(m.name, say))}"${aim}>` +
     `<div class="tb-body">${m.body}</div>` +
     `<div class="ometa">${lead(m.marks, !!m.bot, away)}${avatarImg(App.view, m.id, 'avi')}<span class="nm">${esc(m.name)}</span>` +
