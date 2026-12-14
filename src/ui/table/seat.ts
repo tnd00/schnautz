@@ -32,8 +32,12 @@ export function tagHTML(t: TagModel | null): string {
 const BOT = `<i class="botb" title="${TABLE.bot}">${UI_TEXT.bot}</i>`;
 /** KI-Zeichen als kleines Quadrat, so groß wie Krone oder 💩, wenn beide sich ein Feld teilen */
 const BOT_SQ = `<i class="botb sq" title="${TABLE.bot}">${UI_TEXT.bot}</i>`;
-/** W69: Premium-Abzeichen hinter dem Namen (Siegel mit Krone, Form in feedback.css), sehen alle. Ohne Text, Platz im Einstieg */
-export const premHTML = (p: Player | null | undefined): string => (p?.cosm?.badge ? '<i class="prem"></i>' : '');
+/**
+ * W69: Premium-Abzeichen hinter dem Namen (Siegel mit Krone, Form in feedback.css), sehen alle. Der Vorleser liest es als
+ * Bild „Premium“, an der Gegnerkachel (`label` falsch) nennt es stattdessen der Satz am Platz, damit es nur einmal kommt.
+ */
+export const premHTML = (p: Player | null | undefined, label = true): string =>
+  p?.cosm?.badge ? `<i class="prem"${label ? ` role="img" aria-label="${TABLE.prem}"` : ''}></i>` : '';
 /** AFK (2.9): Die KI spielt für diesen Menschen, bis er wieder da ist. Steht wie das KI-Zeichen vor dem Namen */
 const AWAY = `<i class="zz" title="${TABLE.away.seat}">💤</i>`;
 
@@ -53,7 +57,7 @@ export function seatHTML(m: SeatModel): string {
   const cls = ['opp', ...m.cls, ...m.st.filter((s) => OLD_ST.has(s))].join(' ');
   const pl = App.view?.players.find((p) => p.id === m.id);
   const away = !m.bot && !!pl?.away;
-  const say = away ? `${TABLE.away.seat}, ${m.say}` : m.say;
+  const say = [away ? TABLE.away.seat : '', pl?.cosm?.badge ? TABLE.prem : '', m.say].filter(Boolean).join(', ');
   const aim = m.aim && !m.st.includes('target') ? ` data-act="aim" title="${esc(TABLE.aim(m.name))}"` : '';
   return (
     // W59: Hand und gelegte Karten im Deck dieses Platzes
@@ -62,7 +66,7 @@ export function seatHTML(m: SeatModel): string {
     ` role="listitem" aria-label="${esc(TABLE.seat(m.name, say))}"${aim}>` +
     `<div class="tb-body">${m.body}</div>` +
     `<div class="ometa">${lead(m.marks, !!m.bot, away)}${avatarImg(App.view, m.id, 'avi')}<span class="nm">${esc(m.name)}</span>` +
-    premHTML(pl) +
+    premHTML(pl, false) +
     `<span class="tb-count">${m.count}</span></div>` +
     `${m.value}${tagHTML(m.tag)}${m.badges ?? ''}</div>`
   );
