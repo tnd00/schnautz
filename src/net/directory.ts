@@ -86,6 +86,23 @@ const regelnOf = (st: State): { p_regeln?: string[] } => {
   return t.length ? { p_regeln: t } : {};
 };
 
+/** W74: Figur des Gastgebers als Kennung wie an der Brücke (`avatar.🦊`), nur wenn er eine trägt und der Server sie kennt */
+let avatarOk = true;
+const avatarOf = (st: State): { p_avatar?: string } => {
+  const a = st.players.find((p) => p.id === st.host)?.cosm?.avatar;
+  return avatarOk && a ? { p_avatar: `avatar.${a}` } : {};
+};
+
+/** Fehlercode einer PostgREST-Antwort, ohne den Körper für andere Leser zu verbrauchen */
+const codeOf = (res: Response): Promise<unknown> =>
+  res
+    .clone()
+    .json()
+    .then(
+      (o: { code?: unknown } | null) => o?.code,
+      () => undefined,
+    );
+
 const hostName = (st: State): string => (st.players.find((p) => p.id === st.host)?.name ?? '').slice(0, 16);
 
 /** Gastgeber: bei jeder Änderung und alle 5 s, solange der Tisch offen ist oder es eben noch war. */
@@ -124,7 +141,7 @@ async function melden(st: State, code: string, frei: number, laeuft: boolean): P
     }
   }
   const plaetze = Math.min(8, laeuft ? st.players.length : seatLimit(st));
-  const res = await rpc('tisch_melden', {
+  const body = {
     p_code: code,
     p_schluessel: tableKey(code),
     p_spiel: st.game,
@@ -142,7 +159,17 @@ async function melden(st: State, code: string, frei: number, laeuft: boolean): P
     ...(st.rules.stake ? { p_stake: st.rules.stake, p_konten: kontenOf(st, plaetze) } : {}),
     // W57: Sonderregeln für die App, nur wenn es welche gibt (passt so auch zur Datenbank vor 20261210200000)
     ...regelnOf(st),
-  });
+    ...avatarOf(st),
+  };
+  let res = await rpc('tisch_melden', body);
+  // W74: Kennt die Datenbank p_avatar noch nicht (vor S6), lehnt PostgREST den ganzen Aufruf ab (PGRST202). Dann
+  // sofort ohne Avatar und in dieser Sitzung nie mehr mit, damit der Tisch in der Liste bleibt
+  if (res.status === 404 && 'p_avatar' in body && (await codeOf(res)) === 'PGRST202') {
+    avatarOk = false;
+    const rest: Partial<typeof body> = { ...body };
+    delete rest.p_avatar;
+    res = await rpc('tisch_melden', rest);
+  }
   if (!res.ok) {
     // Abgelehnt (etwa drei Tische hinter einer Adresse oder Name gesperrt): einmal sagen, nicht bei jedem Versuch
     if (res.status < 500 && !warned) {
