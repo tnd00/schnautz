@@ -11,6 +11,7 @@ import { endInvite, renderResume, showStartError } from '../ui/start';
 import { LS, SS } from '../ui/storage';
 import { newerThanMe, noteHostVersion, reloadSoon } from '../ui/update';
 import { UPD } from '../content/texts/update';
+import { NET_TEXT } from '../content/texts/ui-core';
 import { resetSay } from '../ui/a11y/say';
 import { APP_VERSION, cmpVersion } from '../content/version';
 import { genId, PREFIX, peerOptions } from './ids';
@@ -161,19 +162,19 @@ export function searchEndText(why: SearchEnd, code: string): { msg: string; endI
   switch (why) {
     case 'notfound':
       return {
-        msg: `Kein Tisch mit dem Code ${code} gefunden. Prüf den Code oder frag, ob der Tisch noch offen ist.`,
+        msg: NET_TEXT.notFound(code),
         endInv: true,
       };
     case 'gone':
       return {
-        msg: `Tisch ${code} antwortet nicht mehr. Vielleicht hat der Gastgeber ihn aufgelöst oder einen neuen aufgemacht.`,
+        msg: NET_TEXT.gone(code),
         endInv: true,
       };
     case 'server':
-      return { msg: 'Keine Verbindung zum Server. Prüf dein Internet und versuch es noch mal.', endInv: false };
+      return { msg: NET_TEXT.server, endInv: false };
     case 'slow':
       return {
-        msg: `Die direkte Verbindung zu Tisch ${code} kommt nicht zustande. Ein Wechsel zwischen WLAN und mobilen Daten hilft oft.`,
+        msg: NET_TEXT.slow(code),
         endInv: false,
       };
   }
@@ -357,7 +358,7 @@ export function guestStart(
   dlog('net', resume ? `Zurück an Tisch ${code}` : `Beitritt zu Tisch ${code}`);
   if (!keep) {
     showScreen('wait');
-    setWait(`Verbinde mit Tisch ${code}…`, 'Das dauert meist nur ein paar Sekunden.');
+    setWait(NET_TEXT.connecting(code), NET_TEXT.connectingSub);
   }
   setNet('connecting');
   // Ein Versuch von vorher darf den neuen nicht blockieren
@@ -405,10 +406,7 @@ function searchCheck(): boolean {
 
 /** WLAN-Rat: Den Tisch gibt es, nur die direkte Verbindung kommt nicht zustande. */
 function waitSlow(): void {
-  setWait(
-    'Verbindung klappt noch nicht…',
-    'Die direkte Verbindung kommt gerade nicht zustande. Oft hilft ein Wechsel zwischen WLAN und mobilen Daten. Der nächste Versuch läuft schon.',
-  );
+  setWait(NET_TEXT.slowTitle, NET_TEXT.slowSub);
 }
 
 /** Zeitgrenze des Verbindungsversuchs abräumen. */
@@ -437,7 +435,7 @@ export function sendToHost(m: GuestMessage): boolean {
     return true;
   } catch {
     // Nur bei Spielzügen melden, nicht bei Herzschlag oder Abschied
-    if (m.t === 'act') toast('Senden hat nicht geklappt.');
+    if (m.t === 'act') toast(NET_TEXT.sendFail);
     return true;
   }
 }
@@ -484,16 +482,12 @@ function guestPeer(): void {
       if (searchCheck()) return;
       setNet('reconnecting');
       if (G.oldAt) setWait(UPD.hostReload, UPD.hostReloadSub);
-      else if (!G.ever)
-        setWait(
-          `Tisch ${App.code} antwortet gerade nicht…`,
-          'Vielleicht lädt der Gastgeber gerade neu. Der nächste Versuch läuft schon.',
-        );
+      else if (!G.ever) setWait(NET_TEXT.noAnswer(App.code), NET_TEXT.noAnswerSub);
       guestRetry();
       return;
     }
     if (t === 'browser-incompatible') {
-      guestFail('Dein Browser unterstützt keine direkten Verbindungen (WebRTC). Probier Chrome, Firefox oder Safari.');
+      guestFail(NET_TEXT.noWebrtc);
       return;
     }
     if (!G.conn?.open) setNet('reconnecting');
@@ -613,10 +607,7 @@ function guestHeartbeat(): void {
   if (G.ever && G.last && !G.conn?.open && G.peer?.open && hostGone(lost, nf, ms))
     void handover().then((h) => h.hostLost(lost, nf, ms));
   if (App.view && App.net !== 'online') {
-    $('#netbar').textContent =
-      G.downSince && Date.now() - G.downSince > 20000
-        ? 'Gastgeber gerade nicht erreichbar. Neuer Versuch läuft…'
-        : 'Verbindung unterbrochen. Verbinde neu…';
+    $('#netbar').textContent = G.downSince && Date.now() - G.downSince > 20000 ? NET_TEXT.hostAway : NET_TEXT.connLost;
   }
 }
 
@@ -643,7 +634,7 @@ export function guestMsg(raw: unknown): void {
       // Nach einem Abriss (etwa Gastgeberwechsel) klopft der Gast neu an, die Frist beginnt dann von vorn
       knockDone();
       dlog('net', 'Klopfe an, der Gastgeber entscheidet');
-      setWait('Du klopfst an…', 'Die Partie läuft schon. Der Gastgeber entscheidet gleich, ob du reinkommst.');
+      setWait(NET_TEXT.knocking, NET_TEXT.knockingSub);
       G.knockTo = setTimeout(
         () => guestFail(rejectText(rj('seat.knockLate'), ctxOfView(App.view)), false, 'seat.knockLate'),
         KNOCK_MS + 5000,
@@ -711,7 +702,7 @@ export function guestMsg(raw: unknown): void {
     case 'reject': {
       knockDone();
       // Mit Code rendert der Gast selbst, sonst steht der eigene Rückfall da (nie der Text vom Gastgeber, W44)
-      const r = readReject(m, ctxOfView(App.view), 'Beitreten hat nicht geklappt.');
+      const r = readReject(m, ctxOfView(App.view), NET_TEXT.joinFail);
       dlog('net', `Abgewiesen: ${r.text}${r.code ? ` [${r.code}]` : ''}`);
       if (r.code === 'net.hostOld') {
         waitHostReload();
@@ -743,7 +734,7 @@ export function guestMsg(raw: unknown): void {
       return;
     }
     case 'err': {
-      const r = readReject(m, ctxOfView(App.view), 'Das geht gerade nicht.');
+      const r = readReject(m, ctxOfView(App.view), NET_TEXT.notNow);
       dlog('game', `Gastgeber lehnt ab: ${r.text}${r.code ? ` [${r.code}]` : ''}`);
       // Mit Code zeigt der Gast den Grund am Tisch (Karte wackelt, Hinweis am Stapel), sonst wie bisher als Toast
       const rj = asReject(m);
@@ -755,10 +746,10 @@ export function guestMsg(raw: unknown): void {
     case 'closed':
       dlog('net', 'Tisch aufgelöst');
       LS.del('guest');
-      guestFail('Der Gastgeber hat den Tisch aufgelöst.', true);
+      guestFail(NET_TEXT.closed, true);
       return;
     case 'replaced':
-      guestFail('Du sitzt jetzt in einem anderen Tab oder auf einem anderen Gerät am Tisch.');
+      guestFail(NET_TEXT.replaced);
       return;
     // W27: Übergabe an diesen Platz. Wer nicht übernimmt, sucht nach `moving` einfach weiter wie nach einem Neuladen
     case 'handover':

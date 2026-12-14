@@ -12,6 +12,8 @@ import type { Cue, Level } from './levels';
 import type { Reject } from '../game/reject';
 import { ctxOfView, rejectText } from '../content/texts';
 import { LOBBY_TALK } from '../content/texts/seat';
+import { CORE_TEXT } from '../content/texts/ui-core';
+import { TABLE } from '../content/texts/table';
 import type { LogEntry } from '../game/types';
 import { myMoveNow } from './helpers';
 import { sfx, sfxCalm, type SoundName } from './sound';
@@ -42,7 +44,7 @@ const ms = (x: number | undefined, d: number) => x || d;
 /** Am PC mit Maus heißt es Klicken, sonst Antippen. Erst beim Aufruf gefragt, damit das Modul auch ohne Browser lädt. */
 export function skipHint(): string {
   const mouse = typeof matchMedia === 'function' && matchMedia('(hover: hover) and (pointer: fine)').matches;
-  return mouse ? 'Klicken zum Überspringen' : 'Antippen zum Überspringen';
+  return mouse ? CORE_TEXT.skipMouse : CORE_TEXT.skipTouch;
 }
 
 export function toast(msg: string, duration?: number): void {
@@ -874,7 +876,7 @@ export function chatBubble(pid: string | undefined, text: string): void {
 /** Name vor dem Satz wie am Tisch üblich: „Lena nimmt 5 Karten“, für einen selbst „Du nimmst 5 Karten“. */
 function labelText(pid: string | undefined, text: string, mineText?: string): string {
   const me = !!pid && pid === App.me;
-  const name = !pid ? '' : me ? 'Du' : (App.view?.players.find((p) => p.id === pid)?.name ?? '');
+  const name = !pid ? '' : me ? TABLE.meTile.me : (App.view?.players.find((p) => p.id === pid)?.name ?? '');
   return `${name} ${me && mineText ? mineText : text}`.trim();
 }
 

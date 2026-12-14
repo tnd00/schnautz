@@ -4,6 +4,7 @@
  */
 import { EMOTES, EMOTES_ALL, TOSS_ALL, TOSS_GAP_MS, TOSS_ICON, TOSS_ITEMS } from '../game/constants';
 import { SEAT } from '../content/texts/seat';
+import { TOSS_TEXT, UI_TEXT } from '../content/texts/ui-sheets';
 import { isStd, menuOf, type CosmListArt } from '../game/cosmetics';
 import FW from '../assets/cosmetics/emote/feuerwerk.webp';
 import FW_STILL from '../assets/cosmetics/emote/feuerwerk-still.webp';
@@ -22,6 +23,8 @@ import { cueOf } from './levels';
 import { seatOrder } from './helpers';
 import { hasSample, wantSample, type SampleName } from './samples';
 import { sfx, sfxCalm, type SoundName } from './sound';
+
+export { TOSS_TEXT };
 
 export type TossEntry = Extract<LogEntry, { k: 'toss' }>;
 
@@ -64,83 +67,6 @@ export const TOSS = {
   pick: null as string | null,
   /** Frame, in dem die Wurfleiste ihrer Kachel im Karussell nachrückt */
   follow: 0,
-};
-
-export const TOSS_TEXT: Readonly<
-  Record<TossItem, { hit: string; title: string; ask: string; btn: string; on: string }>
-> = {
-  tomato: {
-    hit: 'wirft eine Tomate auf dich',
-    title: 'Tomate von',
-    ask: 'Tomate auf wen?',
-    btn: 'Tomate werfen',
-    on: 'Tomate auf',
-  },
-  egg: { hit: 'wirft ein Ei auf dich', title: 'Ei von', ask: 'Ei auf wen?', btn: 'Ei werfen', on: 'Ei auf' },
-  poo: {
-    hit: 'wirft einen Kackhaufen auf dich',
-    title: 'Kackhaufen von',
-    ask: 'Kackhaufen auf wen?',
-    btn: 'Kackhaufen werfen',
-    on: 'Kackhaufen auf',
-  },
-  crown: { hit: 'krönt dich', title: 'Gekrönt von', ask: 'Wen krönst du?', btn: 'Krone aufsetzen', on: 'Krone für' },
-  heart: {
-    hit: 'wirft dir ein Herz zu',
-    title: 'Herz von',
-    ask: 'Herz für wen?',
-    btn: 'Herz zuwerfen',
-    on: 'Herz für',
-  },
-  bunny: {
-    hit: 'schickt dir einen Hasen',
-    title: 'Hase von',
-    ask: 'Hase zu wem?',
-    btn: 'Hasen schicken',
-    on: 'Hase zu',
-  },
-  gummihuhn: {
-    hit: 'wirft ein Gummihuhn auf dich',
-    title: 'Gummihuhn von',
-    ask: 'Gummihuhn auf wen?',
-    btn: 'Gummihuhn werfen',
-    on: 'Gummihuhn auf',
-  },
-  konfetti: {
-    hit: 'wirft Konfetti auf dich',
-    title: 'Konfetti von',
-    ask: 'Konfetti für wen?',
-    btn: 'Konfetti werfen',
-    on: 'Konfetti für',
-  },
-  wasserbombe: {
-    hit: 'wirft eine Wasserbombe auf dich',
-    title: 'Wasserbombe von',
-    ask: 'Wasserbombe auf wen?',
-    btn: 'Wasserbombe werfen',
-    on: 'Wasserbombe auf',
-  },
-  torte: {
-    hit: 'wirft dir eine Torte ins Gesicht',
-    title: 'Torte von',
-    ask: 'Torte auf wen?',
-    btn: 'Torte werfen',
-    on: 'Torte auf',
-  },
-  schneeball: {
-    hit: 'wirft einen Schneeball auf dich',
-    title: 'Schneeball von',
-    ask: 'Schneeball auf wen?',
-    btn: 'Schneeball werfen',
-    on: 'Schneeball auf',
-  },
-  pokal: {
-    hit: 'überreicht dir den Pokal',
-    title: 'Pokal von',
-    ask: 'Wer bekommt den Pokal?',
-    btn: 'Pokal überreichen',
-    on: 'Pokal für',
-  },
 };
 
 /** W38: eigene Kosmetik aus der Ansicht, fehlt ohne App (dann gilt überall der Standard) */
@@ -213,7 +139,7 @@ const MAX_MARKS = 3;
 const MAX_FLIGHTS = 8;
 
 const nameOf = (pid: string): string =>
-  pid === App.me ? 'Du' : (App.view?.players.find((p) => p.id === pid)?.name ?? '');
+  pid === App.me ? UI_TEXT.toss.me : (App.view?.players.find((p) => p.id === pid)?.name ?? '');
 
 /** Wo steht diese Person gerade? Ergebniszeile, eigener Platz oder Gegnerkachel. `edge`: nicht ganz zu sehen. */
 export function tossAnchor(pid: string): { el: HTMLElement; edge: boolean; mark: boolean } | null {
@@ -553,7 +479,7 @@ export function markTosses(): void {
       s.alt = '';
       s.draggable = false;
       // „Tomate von dir“, nie „von Du“
-      s.title = `${TOSS_TEXT[m.item].title} ${m.by === App.me ? 'dir' : nameOf(m.by)}`;
+      s.title = `${TOSS_TEXT[m.item].title} ${m.by === App.me ? UI_TEXT.toss.byMe : nameOf(m.by)}`;
       s.style.width = `${body.w}px`;
       s.style.marginTop = `${body.dy < 0 ? sitIn(a.el, body.dy, body.w) : body.dy}px`;
       a.el.appendChild(s);
@@ -609,13 +535,13 @@ export function openPick(pid: string): void {
     document.body.appendChild(el);
   }
   const name = nameOf(pid);
-  el.setAttribute('aria-label', own ? 'Reaktion senden' : `Auf ${name} werfen`);
+  el.setAttribute('aria-label', own ? UI_TEXT.toss.own : UI_TEXT.toss.at(name));
   el.classList.toggle('own', own);
   el.innerHTML = own
     ? myMenu('emote', EMOTES, EMOTES_ALL)
         .map(
           (e) =>
-            `<button type="button" data-act="emote" data-e="${e}" aria-label="Reaktion ${emoteName(e)}"${App.emoBlock ? ' disabled' : ''}>${emoteFace(e)}</button>`,
+            `<button type="button" data-act="emote" data-e="${e}" aria-label="${UI_TEXT.toss.emote(emoteName(e))}"${App.emoBlock ? ' disabled' : ''}>${emoteFace(e)}</button>`,
         )
         .join('')
     : myMenu('wurf', TOSS_ITEMS, TOSS_ALL)
@@ -706,7 +632,7 @@ export function clearTossMarks(): void {
 }
 
 /** Vorgelesener Name eines Emotes auf seinem Knopf: Emojis liest VoiceOver selbst, das Feuerwerk ist ein Bild */
-export const emoteName = (e: string): string => (e === 'feuerwerk' ? 'Feuerwerk' : e);
+export const emoteName = (e: string): string => (e === 'feuerwerk' ? UI_TEXT.toss.firework : e);
 
 /** Feuerwerk, einmal geladen. Jede Vorführung bekommt eine eigene Blob-Adresse, sonst zeigt der Browser die schon
  * abgelaufene Animation weiter (ein neues img mit derselben Adresse teilt sie) */

@@ -1,5 +1,6 @@
 import { TAUNTS, tauntsWanted } from '../content/taunt-pots';
 import { hashStr } from './dom';
+import { TABLE } from '../content/texts/table';
 
 /** Daten für die Platzhalter. `what` ist der Titel des Verlierers im laufenden Spiel, etwa „Shithead“ oder „Durak“. */
 export interface TauntData {
@@ -23,9 +24,9 @@ export function taunt(cat: string, data?: TauntData | null, seed?: string | numb
     return '';
   }
   const i = seed != null ? hashStr(String(seed) + cat) % arr.length : Math.floor(Math.random() * arr.length);
-  const name = data?.name || 'Jemand';
+  const name = data?.name || TABLE.someone;
   const n = data?.n != null ? String(data.n) : '';
-  const what = data?.what || 'Verlierer';
+  const what = data?.what || TABLE.loser;
   // Ersetzen per Funktion, damit $-Zeichen im Namen nicht als Muster gelten
   return (
     arr[i]

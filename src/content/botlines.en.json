@@ -1,0 +1,446 @@
+{
+  "names": ["Dave", "Shaz", "Kev", "Bev", "Gaz", "Tina", "Baz", "Pam", "Del", "Doris"],
+  "lines": {
+    "greet": [
+      "So, who's shuffling?",
+      "Hey all. I brought plenty of time.",
+      "Got room for one more?",
+      "Right, now it gets serious. Well, half serious.",
+      "Hi everyone 👋",
+      "I'm only here to win.",
+      "Be nice to me, I'm a bit rusty.",
+      "Deal me in, I'm ready!"
+    ],
+    "knock": [
+      "Knock, knock. Last round!",
+      "I'll knock. Good luck, folks.",
+      "That'll do me 😌",
+      "Bam, knocked.",
+      "One more round, then we settle up.",
+      "I'm knocking. Please don't be mad.",
+      "Table holds? Good, then I knock.",
+      "Brave or dumb? We'll know soon."
+    ],
+    "otherKnock": [
+      "Already? I wasn't ready yet.",
+      "Ooh, someone's feeling confident.",
+      "Great. My hand looks sad.",
+      "Knocked? Guess I'll have to work magic.",
+      "Hang on, I need three more rounds!",
+      "Yikes 😬",
+      "Stay calm, everything's under control.",
+      "That was totally a bluff."
+    ],
+    "schnautz": [
+      "Thirty-One! Right here in my hand.",
+      "31. That's all I'm saying 😎",
+      "Thirty-One! Cards on the table.",
+      "Everyone, please be amazed.",
+      "Thirty-one. Doesn't get better.",
+      "Thirty-One, my lovelies!",
+      "That's called timing. Thirty-One!"
+    ],
+    "feuer": [
+      "Fire! Three aces 🔥",
+      "Three aces. I need to sit down.",
+      "The table's on fire. Fire!",
+      "Fire! Everyone hand over a life.",
+      "Aces, aces, aces. Nuff said.",
+      "This never happens to me. Fire!",
+      "Get the extinguisher, I've got three aces."
+    ],
+    "swapAll": [
+      "Everything new, please.",
+      "These three can go.",
+      "One full swap, thanks.",
+      "Can't get worse. Right?",
+      "New cards, new luck 🍀",
+      "I'll take the whole middle.",
+      "Out with this hand, give me the middle!"
+    ],
+    "roundWin": [
+      "Best hand. Even I'm surprised.",
+      "This round's mine 😇",
+      "I'm on a roll.",
+      "See, told you!",
+      "Thanks, thanks, no applause please.",
+      "Luck? Pure skill.",
+      "Keep it coming."
+    ],
+    "loseLife": [
+      "Ouch, one life down.",
+      "Didn't need that life anyway.",
+      "Okay, that was nothing.",
+      "One life gone. No drama.",
+      "Damn, that was my favorite life 😢",
+      "I call that warming up.",
+      "Who shuffled my cards?",
+      "Fine, that one's on me."
+    ],
+    "swim": [
+      "I'm swimming. The water's lovely.",
+      "Lives gone, time to paddle 🛟",
+      "Anyone got armbands for me?",
+      "I haven't sunk yet.",
+      "I can swim. I hope.",
+      "No safety net from here on.",
+      "Blub."
+    ],
+    "out": [
+      "That's it for me. Take care!",
+      "I'm out. Was fun anyway.",
+      "I'll just watch you lot then 🍿",
+      "Sunk. With dignity, I hope.",
+      "Next time it's your turn.",
+      "Well. Glug glug.",
+      "I'll go get the snacks."
+    ],
+    "winGame": [
+      "Won! Who'd have thought.",
+      "Victory 🏆 I'd like to thank my cards.",
+      "Rematch? Anytime.",
+      "That was close. Well, not really.",
+      "I'll stay humble. Starting tomorrow.",
+      "Good game, you were tough opponents.",
+      "The table is mine today."
+    ],
+    "shBurn": [
+      "Ten on top. Pile gone 🔥",
+      "And there goes the pile.",
+      "Burned! I love that smell.",
+      "Cleanup time, please.",
+      "Poof, all clean.",
+      "That pile was annoying me anyway.",
+      "Fire away. I'm up again."
+    ],
+    "shPickup": [
+      "Oh no. The whole pile?",
+      "Great, now I've got reading material.",
+      "I just like collecting cards 🙃",
+      "Who needs a free hand anyway?",
+      "That's more cards than fingers.",
+      "Okay, that hurt.",
+      "All mine. Sadly.",
+      "I'll be a good sport about it."
+    ],
+    "shFinish": [
+      "Done! Time to lean back.",
+      "Cards gone, worries gone ✌️",
+      "I'm through. Have fun!",
+      "Empty hands, clean conscience.",
+      "Well, that was quick.",
+      "Right, done. You lot sort out the rest.",
+      "Done. So who's it gonna be?"
+    ],
+    "shShithead": [
+      "Okay, I'm the Shithead. Congrats.",
+      "Someone had to do it.",
+      "Shithead, guess that's me 🙈",
+      "I wear the title with pride.",
+      "Next round, everything changes.",
+      "I let you win. Honestly.",
+      "Does that mean I shuffle now?"
+    ],
+    "tossBack": [
+      "That's coming back.",
+      "You started it.",
+      "Throw stuff, get stuff.",
+      "Thanks, same to you!",
+      "I can aim too.",
+      "Return to sender, with interest!"
+    ],
+    "crowned": [
+      "Finally someone sees my talent.",
+      "I wear it with dignity.",
+      "Thanks, that was overdue 👑",
+      "Royalty says thank you.",
+      "Suits me, right?",
+      "I knew you liked me."
+    ],
+    "cheered": [
+      "For me? You're too kind.",
+      "I'll take that as an advance.",
+      "Finally applause from the right side.",
+      "Thanks, I'm already rehearsing my speech."
+    ],
+    "rematchCall": [
+      "Rematch! That was pure bad luck.",
+      "Again. This time I'm watching closely.",
+      "I won't let that slide.",
+      "Rematch. Properly this time.",
+      "Lucky shot. Prove me wrong."
+    ],
+    "rematchAccept": [
+      "Sure. I love reruns.",
+      "Bring it, I've got time.",
+      "Accepted. Bring tissues.",
+      "Rematch? Of course, I love winning twice."
+    ],
+    "rematchWin": [
+      "Justice has been restored.",
+      "A win is a win.",
+      "Twice in a row, that's skill.",
+      "This duel is mine."
+    ],
+    "mockRematchLost": [
+      "Bold challenge, brave loss.",
+      "Maybe third time's the charm?",
+      "Rematch fumbled. Looks good on you though.",
+      "Big talk, small landing 😅"
+    ],
+    "rematchHype": [
+      "I'll go grab popcorn 🍿",
+      "Ooh, now it's personal.",
+      "Duel! I'm betting on drama.",
+      "This'll be good. I'm taking a front row seat."
+    ],
+    "betOn": [
+      "My bet is in 🔮",
+      "The crystal ball has spoken.",
+      "I've got a feeling about this. 🔮",
+      "Bet placed. Nothing personal.",
+      "My points are down. Now it gets exciting.",
+      "All I'll say is 🔮",
+      "Let's see if I'm right.",
+      "Bet's in, I'm leaning back."
+    ],
+    "dkTake": [
+      "Fine, I'll take them. Happy now?",
+      "I'm taking. But I'll remember this.",
+      "Hand them over. I wanted more cards anyway.",
+      "Great. Just great 😤",
+      "There will be consequences.",
+      "You're mean. I'll take them anyway.",
+      "I'm just saving my strength for later.",
+      "Whoever got me into this gets it back.",
+      "At least now I've got options."
+    ],
+    "dkThrowIn": [
+      "Since you're taking anyway, here's something nice.",
+      "Take this one too, I don't need it.",
+      "I'll add a little extra. You're welcome 😇",
+      "Oh, you're taking? Then I'll tidy up my hand.",
+      "One more fits. It suits you perfectly.",
+      "Little extra from the house 🎁",
+      "Just for you, here's another one.",
+      "Been trying to get rid of that one. Thanks!",
+      "More supplies on the way 📦"
+    ],
+    "dkBito": [
+      "All beaten. Next attempt?",
+      "Is that all? You can do better 😏",
+      "Defended. I'm a fortress.",
+      "Gone. Who dares go next?",
+      "Nothing gets through. Nothing.",
+      "Nice try. Really, quite cute.",
+      "Beaten and cleared. Next.",
+      "You'll have to get up earlier than that.",
+      "That was almost hard. Almost."
+    ],
+    "dkOut": [
+      "No cards left. Done with the misery.",
+      "Done! Sort out the fool's cap among yourselves.",
+      "Empty hands. I'll watch you scrap 🍿",
+      "I'm through. I won't be the Durak today.",
+      "Done. The cap doesn't fit me anyway.",
+      "Right, I'm off. Good luck, you'll need it.",
+      "Made it. Who's left?",
+      "No cards, I feel so light."
+    ],
+    "dkDurak": [
+      "I'm the Durak? Must be a math error.",
+      "This game is broken. I want to speak to the manager.",
+      "I'm only wearing the cap to be polite 🤡",
+      "That was on purpose. I wanted to make you happy.",
+      "Durak. Great. That stays between us though.",
+      "I demand a recount.",
+      "Who shuffled? I want names.",
+      "I get attacked first next game? Just you wait.",
+      "The cards betrayed me. All of them.",
+      "It takes guts to pick up that much."
+    ],
+    "dkWin": [
+      "First place. Wasn't that hard 😎",
+      "I'm done. You can play for the cap now.",
+      "Done before you really got started.",
+      "I accept congratulations in writing.",
+      "That's how you play Durak. You're welcome.",
+      "No cards, no worries. Have fun!",
+      "Too easy. Next time put up a fight.",
+      "I'm leaning back. Call me when the cap's taken."
+    ],
+    "dkTransfer": [
+      "Nope. Moving on.",
+      "Not my problem. It's yours now.",
+      "I'll just pass that along.",
+      "Too hot for me. Transfer!",
+      "Thanks, I've got enough trouble.",
+      "Transferred. Sharing is caring.",
+      "This suits you better than me.",
+      "Parcel redirected. Sign here please.",
+      "Not my department. Next counter."
+    ],
+    "mockDkTake": [
+      "Is your hand getting heavy?",
+      "So many cards. Opening a shop?",
+      "Nice collection! That goes in the photo album.",
+      "Need a second table for those cards?",
+      "Is that a collection or a house move?",
+      "I can already see the cap on your head 🤡",
+      "You sure can pick up. Gotta give you that.",
+      "Thanks for looking after my cards.",
+      "You could fan yourself with that hand."
+    ],
+    "mockDurak": [
+      "The cap suits you. Honestly 🤡",
+      "Lost to an AI and became Durak? Our little secret.",
+      "I'm not saying anything. Just pointing at the cap.",
+      "Somebody had to be it. You were very convincing.",
+      "The cap's been looking for you. Now it found you.",
+      "My condolences. Well, almost.",
+      "I'm clapping on the inside. Really loudly 👏",
+      "Congrats on the title. You won't give that up soon.",
+      "You collected so nicely. Now you get something for it."
+    ],
+    "dkTrump": [
+      "Trump! And a big one 💪",
+      "Here comes the heavy artillery.",
+      "For you I'll happily bring out the big trump.",
+      "Saved this one just for you.",
+      "Trump wins. Always has.",
+      "Wanted to keep it. But for you I'll make an exception.",
+      "High trump. Not ashamed one bit 😎",
+      "That was my best trump. Hope it's worth it.",
+      "Checkmate. Wrong game, same effect."
+    ],
+    "cbCabo": [
+      "Peek! It's all in my head 😎",
+      "Peek. You get one more go, but it won't help.",
+      "Peek! I counted. Twice.",
+      "I'm calling Peek. Good luck, you'll need it.",
+      "Peek. My cards are so small you can barely see them.",
+      "Peek! Time to settle up.",
+      "I think that's enough. Peek!",
+      "Peek. Please don't cry when you flip.",
+      "Peek! Start counting, I'll wait.",
+      "Peek. I'm sure. Pretty sure. Yes."
+    ],
+    "cbCaboFail": [
+      "What, you've got less? That's cheating.",
+      "I was so sure. Honestly.",
+      "Ten extra points. Great 😤",
+      "I didn't miscount. The cards miscounted.",
+      "My cheat sheet must be from yesterday.",
+      "Who's been messing with my cards?",
+      "My memory took the day off.",
+      "That was a test. You passed.",
+      "I'll take the ten points. With dignity.",
+      "Next time I'll count first. Maybe."
+    ],
+    "cbForgot": [
+      "Had to check. Totally forgot 🙈",
+      "I remembered it. Until just now.",
+      "My memory is like a sieve. A very big sieve.",
+      "I actually knew that one. Actually.",
+      "Just checking to be safe. I had no clue anymore.",
+      "Who deleted my memory?",
+      "I knew it! Then I forgot. Now I know again.",
+      "A quick look never hurts. Except my reputation.",
+      "Oops. I remembered that one very differently.",
+      "My RAM was full. With snacks."
+    ],
+    "cbSpy": [
+      "I only peeked for a second 🔍",
+      "Interesting. Very interesting.",
+      "Aha! That explains a lot.",
+      "Don't worry, your secret is safe with me. Mostly.",
+      "Thanks for the insight 😏",
+      "I'm not saying anything. Just remembering.",
+      "Oh. Oh no. For you, not for me.",
+      "Peeked and saved.",
+      "Nice card you've got there. Shame if something happened to it.",
+      "Spy on duty. Mission accomplished 🕵️"
+    ],
+    "cbBlind": [
+      "Swap! Hope you weren't attached to that card 😈",
+      "I'll take this one. You get mine.",
+      "Enjoy your new card. Picked it just for you.",
+      "Blind swap. Looking is for cowards.",
+      "I left you something nice. Or something nasty.",
+      "You can throw your memory away now.",
+      "Don't pay attention, get rearranged.",
+      "A little swap between friends. Well, between rivals.",
+      "Oops, guess I mixed something up 😇",
+      "Remember that. Oh wait, you can't anymore."
+    ],
+    "cbKing": [
+      "The crown suits me, right? 👑",
+      "From now on you may call me Your Majesty.",
+      "Peek King. Knew it from the start.",
+      "You can bow sitting down too.",
+      "Memory of an elephant, crown of a king.",
+      "The throne is comfy. I'll stay a bit.",
+      "Subjects, I thank you for this game.",
+      "Anyone who wants to topple me is welcome to try 😏",
+      "Smallest total, biggest ego. Fits.",
+      "A king needs subjects. Glad you're here."
+    ],
+    "cbKamikaze": [
+      "Kamikaze! Everyone write down fifty points 💥",
+      "Sorry about your points. Not really.",
+      "Boom. That was for all the blind swaps.",
+      "Zero for me, fifty for you 😈",
+      "A little gift for everyone. Fifty each, no need to thank me.",
+      "Been planning this all round. Okay, for two turns.",
+      "Kamikaze! Always wanted to blow something up.",
+      "Don't look at me like that. They're just points.",
+      "Apocalypse at the table. I've got good seats.",
+      "Kamikaze for everyone, please. On the house."
+    ],
+    "mockCaboFail": [
+      "Popcorn out, that was a blockbuster 🍿",
+      "Ten extra points! Well done. For us, that is.",
+      "So confident and so many points. Respect.",
+      "Was that a Peek or a hiccup?",
+      "Bold, bold. I'd have waited. Like, forever.",
+      "I saw it coming. I just never say anything 😏",
+      "Mental math isn't for everyone.",
+      "Anyone can call. Winning is the hard part.",
+      "Thanks for the entertainment. And the ten points.",
+      "Way off. But confidently way off."
+    ],
+    "mockReset": [
+      "Exactly a hundred? Luck like that should be illegal.",
+      "Spot on. Were you aiming for that? 🎯",
+      "The game must like you. It never likes me.",
+      "I want luck like that. Where can I buy it?",
+      "That wasn't skill, that was luck. Pure luck.",
+      "Lucky duck! But only once per game, remember that.",
+      "Where's the complaints desk? That was a gift.",
+      "Outrageous. I'd like exactly a hundred too.",
+      "Nearly out and suddenly right back in. Unbelievable."
+    ],
+    "cbSnap": [
+      "Snap! Too slow, my dears ⚡",
+      "That one matched. Gone.",
+      "Fast fingers, small hand 😎",
+      "Snapped! Blink and you lose.",
+      "One card less. Thanks for the setup.",
+      "I was paying attention. You clearly weren't.",
+      "Zap, it's gone.",
+      "I can snap in my sleep.",
+      "It was just lying there so invitingly."
+    ],
+    "cbSnapFail": [
+      "Oh. That didn't match at all.",
+      "Snapped too fast. Happens.",
+      "Did anyone see that? No? Good.",
+      "Penalty card. I call it an investment.",
+      "My fingers were faster than my brain.",
+      "That was a reflex. A bad one.",
+      "Oops. Just testing if you were paying attention.",
+      "Wrong card, right embarrassment 🙈",
+      "Don't laugh. I can see you."
+    ]
+  }
+}

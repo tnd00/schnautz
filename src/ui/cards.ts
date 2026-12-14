@@ -170,18 +170,18 @@ export function cardChip(c: unknown): string {
   return `<span class="cs${isRed(s) ? ' r' : ''}">${SUIT_SYM[s]}${cornerOf(c)}</span>`;
 }
 
-export const fmtVal = (v: number): string => String(v).replace('.', ',');
+export const fmtVal = (v: number): string => String(v).replace('.', TABLE.dec);
 
 export function valHTML(hv: HandValue | null | undefined): string {
   if (!hv || hv.kind === 'none') return '';
-  if (hv.kind === 'feuer') return 'Feuer · 33';
-  if (hv.kind === 'drei') return '30,5 · Drei Gleiche';
-  if (hv.kind === 'schnautz') return '31 · Schnautz';
+  if (hv.kind === 'feuer') return TABLE.val.feuer;
+  if (hv.kind === 'drei') return TABLE.val.drei;
+  if (hv.kind === 'schnautz') return TABLE.val.schnautz;
   return `${num(hv.v)} <span class="${isRed(hv.suit) ? 'r' : ''}">${hv.suit ? SUIT_SYM[hv.suit] : ''}</span>`;
 }
 
 /** Kennzeichen für KI-Plätze neben dem Namen. */
-export const BOT_TAG = '<i class="botb" title="KI-Platz">KI</i>';
+export const BOT_TAG = `<i class="botb" title="${TABLE.bot}">${TABLE.botTag}</i>`;
 
 /** Drei gefächerte Karten: Zeichen für Handkarten, gut lesbar auch in Pillengröße. */
 export const HAND_ICON =
@@ -196,11 +196,12 @@ export const SWIM_ICON =
 
 /** Leben einer Person bei Schnautz. */
 export function livesHTML(p: Pick<Player, 'out' | 'lives'>, rules: Pick<Rules, 'lives'>): string {
-  if (p.out) return '<span class="tag outt">raus</span>';
-  if (p.lives === 0) return `<span class="swim" title="schwimmt">${SWIM_ICON}<span class="swt">schwimmt</span></span>`;
+  if (p.out) return `<span class="tag outt">${TABLE.outTag}</span>`;
+  if (p.lives === 0)
+    return `<span class="swim" title="${TABLE.swims}">${SWIM_ICON}<span class="swt">${TABLE.swims}</span></span>`;
   const pl = num(p.lives);
   const max = Math.min(8, Math.max(num(rules.lives), pl));
-  let h = `<span class="lives" title="${pl} Leben">`;
+  let h = `<span class="lives" title="${TABLE.lives(pl)}">`;
   for (let i = 0; i < max; i++) h += `<span class="coaster${i < pl ? '' : ' lost'}"></span>`;
   return `${h}</span>`;
 }

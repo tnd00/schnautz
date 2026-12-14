@@ -14,7 +14,7 @@ import { viewFor } from '../../src/game/view';
 import { asSavedHost, isView } from '../../src/net/protocol';
 import { codeOf, rngF } from './helpers';
 
-const guard = { chat: () => true, names: () => true, hello: () => null };
+const guard = { chat: () => true, phrase: () => undefined, names: () => true, hello: () => null };
 afterEach(() => setOpenGuard(null));
 
 const A = '0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d';

@@ -18,6 +18,7 @@ import { GAME_NAME, GAMES } from '../../game/games';
 import { successorOf } from '../../game/seats';
 import { renderResult } from './result';
 import { renderTable } from '../table/index';
+import { UI_TEXT } from '../../content/texts/ui-sheets';
 import { specOf } from '../table/spec';
 import { peelChosen } from '../peel';
 
@@ -31,7 +32,7 @@ export function render(): void {
   labelNet();
   $('#menu-lobby').hidden = !(App.role === 'host' && v.phase !== 'lobby');
   // W27: Aufgelöst wird nur ohne Nachfolger, sonst übernimmt jemand den Tisch
-  $('#menu-leave').textContent = App.role === 'host' && !successorOf(v) ? 'Tisch auflösen' : 'Tisch verlassen';
+  $('#menu-leave').textContent = App.role === 'host' && !successorOf(v) ? UI_TEXT.menu.close : UI_TEXT.menu.leave;
   // Offener Tisch (2.16): Melden und Blockieren im Menü, statt des Chatfelds nur Kurzsprüche
   const open = !!v.rules.open;
   $('#menu-report').hidden = !open;

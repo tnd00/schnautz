@@ -13,10 +13,12 @@
 import type { GameKind } from '../game/types';
 import { $ } from './dom';
 import { toast } from './feedback';
+import { UI_TEXT } from '../content/texts/ui-sheets';
 import { loadPeer } from '../net/peerlib';
 import { offeredGames } from './app-games';
 import { loadGame } from './game-ui';
 import { loadTaunts } from '../content/taunt-pots';
+import { loadChatTexts } from '../content/chat-text';
 import { loadSymbols } from './symbols';
 
 type RulesMod = typeof import('./render/rules');
@@ -90,7 +92,7 @@ function openWith<M>(p: Part<M>, html: (m: M) => string, before?: () => void): v
       show(m);
     },
     () => {
-      if (n === ask) toast('Das Fenster ließ sich nicht laden, bitte noch einmal tippen.');
+      if (n === ask) toast(UI_TEXT.lazyFail);
     },
   );
 }
@@ -143,6 +145,8 @@ export function initLazy(): void {
     loadPeer(true).catch(() => {});
     // Spruchtöpfe (src/content/taunt-pots.ts), danach fällt kein Spruch mehr aus
     loadTaunts().catch(() => {});
+    // Kurzspruch-Texte dieses Baus (src/content/chat-text.ts), der Verlauf zeichnet sich nach dem Laden neu
+    loadChatTexts().catch(() => {});
     // Symbole statt Emojis (src/ui/symbols.ts), bis dahin stehen die Emojis
     loadSymbols().catch(() => {});
     // Nachgeladene Spiele (Pasch) still vorladen, sonst wartet der erste Tipp in der Lobby auf das Stück

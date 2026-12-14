@@ -12,6 +12,7 @@ import '../../styles/table/pasch-peek.css';
 import { PA_BONUS, PA_BONUS_AT, PA_UPPER } from '../../game/constants';
 import type { View } from '../../game/types';
 import { PA_FIELD_NAME } from '../../content/texts/common';
+import { PA_UI } from '../../content/texts/pasch-say';
 import { say } from '../a11y/say';
 import { App } from '../app';
 import { esc, num, reduceMotion } from '../dom';
@@ -42,11 +43,12 @@ export function peekHTML(v: View): string | null {
     const cls = (x === undefined ? ' free' : x === 0 ? ' zero' : '') + (f === called ? ' called' : '') + ink.cls;
     const val =
       x === undefined
-        ? '<span aria-hidden="true">&ndash;</span><span class="sr">frei, bis </span>'
+        ? `<span aria-hidden="true">&ndash;</span><span class="sr">${PA_UI.freeTo} </span>`
         : `<span class="phand">${num(x)}</span>`;
     // Weitere Pasche klein am Feld Pasch, wie im eigenen Block
-    const more = f === 'pasch' && xp ? ` <small><span class="sr">weitere Pasche </span>+${xp}</small>` : '';
-    const mark = f === called ? '<i class="pcallmk" aria-hidden="true">📣</i><span class="sr">angesagt: </span>' : '';
+    const more = f === 'pasch' && xp ? ` <small><span class="sr">${PA_UI.moreSr} </span>+${xp}</small>` : '';
+    const mark =
+      f === called ? `<i class="pcallmk" aria-hidden="true">📣</i><span class="sr">${PA_UI.calledSr} </span>` : '';
     return (
       `<div class="pkrow${cls}"${ink.style}><span>${mark}${PA_FIELD_NAME[f]}${more}</span>` +
       `<b>${val}<small>/${paMax(f)}</small></b>${x === 0 ? STRIKE : ''}</div>`
@@ -58,9 +60,9 @@ export function peekHTML(v: View): string | null {
     `<b>${got ? `<span class="phand">${PA_BONUS}</span>` : '–'}<small>/${PA_BONUS}</small></b></div>`;
   const total = num(paPoints(v, pid));
   return (
-    `<section id="papeek" class="papeek" aria-label="${esc(`Block von ${name}, nur zum Ansehen`)}">` +
+    `<section id="papeek" class="papeek" aria-label="${esc(PA_UI.peekSay(name))}">` +
     `<header class="pkhead"><span class="pkav" aria-hidden="true">${esc(name.charAt(0).toUpperCase())}</span>` +
-    `<span class="pkname">Block von <b>${esc(name)}</b></span>` +
+    `<span class="pkname">${PA_UI.blockOf(`<b>${esc(name)}</b>`)}</span>` +
     `<b class="pksum" aria-label="${esc(ptsText(total))}">${total}</b></header>` +
     `<div class="pkgrid"><div class="pkcol">${fs
       .filter((f) => PA_UPPER.includes(f))
@@ -94,7 +96,7 @@ export function openPeek(pid: string): void {
   cancelAnimationFrame(PEEK.raf);
   PEEK.pid = pid;
   if (!v || !peekHTML(v)) return closePeek();
-  say(`Block von ${nameOf(v, pid)}, ${ptsText(paPoints(v, pid))}`);
+  say(`${PA_UI.blockOf(nameOf(v, pid))}, ${ptsText(paPoints(v, pid))}`);
   redraw();
   // Hinlegen wie einen Zettel, nur beim Öffnen, nicht bei jedem Neuzeichnen
   if (!reduceMotion())

@@ -1,3 +1,4 @@
+// Englischer Zwilling: rules-doc.en.ts, Logik dort gleich halten
 /*
  * Regeln als Daten (W25): Jeder Regeltext steht nur hier. Das Regelfenster (render/rules.ts) zeichnet daraus sein HTML,
  * die native App holt dieselben Daten über die Brücke (Typ RulesDoc in SchnautzKit/BridgeData.swift). Nie statisch ins

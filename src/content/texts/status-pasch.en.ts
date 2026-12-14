@@ -1,0 +1,67 @@
+/*
+ * Englischer Zwilling von status-pasch.ts (Weg A): Lage am Yacht-Tisch. Namen kommen schon maskiert.
+ */
+
+export const PA_STATUS = {
+  roll: 'Roll the dice.',
+  /** Nach dem ersten oder zweiten Wurf */
+  keep: 'Hold what you like. Then roll again or score a box right away.',
+  last: 'No rolls left.',
+  lastSub: 'Score a box. If nothing fits, scratch one.',
+  stich: 'Roll-off!',
+  /** Ich bin im Stechen dran */
+  stichMe: 'Your roll-off. Roll all five.',
+  /** Anwürfeln: Ich bin dran */
+  openMe: 'Your opening roll. Roll all five.',
+  /** Anwürfeln, noch hat in dieser Runde niemand geworfen */
+  openSub: 'Highest roll goes first.',
+  /** Mit Ansage nach dem ersten Wurf, noch nichts angesagt */
+  callSub: 'Call a box with “Call”, then you may keep rolling. Or score right away.',
+  watch: 'You join from the next game.',
+  overSub: 'Results coming up.',
+} as const;
+
+/** „Roll 2 of 3“ */
+export const paRollOf = (n: number, of: number): string => `Roll ${n} of ${of}`;
+
+/** „Round 4 of 13“ */
+export const paRound = (r: number, of: number): string => `Round ${r} of ${of}`;
+
+/** Unterzeile, wenn jemand anderes würfelt: „Lena is on roll 2 of 3.“ */
+export const paOtherRolls = (name: string, n: number, of: number): string => `${name} is on roll ${n} of ${of}.`;
+
+/** „You and Lena are tied, the dice decide.“ */
+export const paStichSub = (names: string, _me: boolean): string => `${names} are tied, the dice decide.`;
+
+/** Nach der Enthüllung: „Lena wins the roll-off.“ oder „You win the roll-off.“ */
+export const paStichWon = (name: string, me: boolean): string => `${name} ${me ? 'win' : 'wins'} the roll-off.`;
+
+/** Jemand anderes sticht: „<b>Lena</b> is rolling off.“ */
+export const paStichOf = (name: string): string => `${name} is rolling off.`;
+
+/** Stechen, noch hat niemand dieser Runde geworfen */
+export const paStichTie = (pts: number): string => `Tied at ${pts} points, the dice decide.`;
+
+/** Summe einer Person im Stechen: „Lena with 18“ */
+export const paStichSum = (name: string, n: number): string => `${name} with ${n}`;
+
+/** Summen dieser Runde Stechen, `sums` schon verbunden */
+export const paStichSoFar = (sums: string): string => `In the roll-off so far, ${sums}.`;
+
+/** Jemand anderes wirft an: „<b>Lena</b> rolls to start.“ */
+export const paOpenOf = (name: string): string => `${name} rolls to start.`;
+
+/** Summen beim Anwürfeln, `sums` schon verbunden */
+export const paOpenSoFar = (sums: string): string => `Opening rolls so far, ${sums}.`;
+
+/** Anwürfeln gleichauf, die Besten werfen nochmal: „Tie! You and Lena roll again.“ */
+export const paOpenAgain = (names: string, _me: boolean): string => `Tie! ${names} roll again.`;
+
+/** Mit Ansage, mein Zug: „You called Full house.“ */
+export const paCalled = (f: string): string => `You called ${f}.`;
+
+/** Mit Ansage, jemand anderes: „Lena called Full house.“ */
+export const paCalledBy = (name: string, f: string): string => `${name} called ${f}.`;
+
+/** Von oben nach unten: „Up now is Threes.“ */
+export const paOrderNow = (f: string): string => `Up now is ${f}.`;

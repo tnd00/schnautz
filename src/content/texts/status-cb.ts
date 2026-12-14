@@ -58,3 +58,117 @@ export const cbOtherPower = (name: string, what: string): string => `${name} dar
 export const cbOtherPile = (name: string, card: string, val: string): string =>
   `${name} hat ${card} von der Ablage genommen${val}.`;
 export const cbOtherDeck = (name: string): string => `${name} hat vom Stapel gezogen und überlegt.`;
+
+/**
+ * Texte, die vorher direkt in src/ui/render/cabo.ts und src/ui/cabo/effects.ts standen (Englisch am Tisch, Weg A).
+ * Sie stehen hier statt in ui-dk-cb-pa.ts, weil der Spicker-Tisch nachlädt und Durak im Einstiegsstück liegt.
+ * Namen kommen schon maskiert.
+ */
+export const CB_UI = {
+  /** Eine Karte im Satz, bestimmt (`def`) oder unbestimmt. `face`: Bild oder Ass, dann folgt der Wert dahinter */
+  card: (r: string, red: boolean, def: boolean): { name: string; face: boolean } => {
+    const w: Readonly<Record<string, readonly [string, string]>> = {
+      A: ['ein Ass', 'das Ass'],
+      B: ['einen Buben', 'den Buben'],
+      D: ['eine Dame', 'die Dame'],
+      K: red ? ['einen roten König', 'den roten König'] : ['einen schwarzen König', 'den schwarzen König'],
+    };
+    const f = w[r];
+    return f ? { name: f[def ? 1 : 0], face: true } : { name: `${def ? 'die' : 'eine'} ${r}`, face: false };
+  },
+  /** Leerer Platz für die gezogene Karte */
+  drawn: 'gezogen',
+  yourCard: 'Deine Karte',
+  /** Am Handy bleibt nur das Zeichen der Fähigkeit */
+  yourCardPow: (sign: string, name: string): string =>
+    `<span class="cnl">Deine Karte · </span>${sign}<span class="cnl"> ${name}</span>`,
+  capRound: (round: number, target: number): string => `Runde ${round} · bis ${target} Punkte`,
+  capCalled: (n: number): string => `📣 Spick gerufen · noch ${n} ${n === 1 ? 'Zug' : 'Züge'}`,
+  capDeck: (n: number): string => (n ? `Nur noch ${n} ${n === 1 ? 'Karte' : 'Karten'} im Stapel` : 'Stapel leer'),
+  capPeek: (round: number): string => `Runde ${round} · alle sehen sich zwei Karten an`,
+  deck: 'Stapel',
+  pile: 'Ablage',
+  /** Knöpfe, `long` und `short` wie in twoLabel */
+  btn: {
+    call: '📣 Spick!',
+    pile: { long: 'Ablage nehmen', short: 'Ablage' },
+    deck: { long: 'Vom Stapel', short: 'Ziehen' },
+    discard: 'Ablegen',
+    discardPow: (name: string, sign: string): { long: string; short: string } => ({
+      long: `Ablegen + ${name}`,
+      short: `Ablegen ${sign}`,
+    }),
+    skip: 'Auslassen',
+    look: 'Ansehen',
+    blind: 'Blind tauschen',
+    keep: 'Behalten',
+    trade: 'Tauschen',
+    unsnap: 'Doch nicht',
+    snap: '⚡ Schnappen',
+  },
+  /** Knopf Eintauschen mit reservierter Breite für die längste Form */
+  swap: (n: number): string =>
+    `<span>${n > 1 ? `${n} eintauschen` : 'Eintauschen'}</span><span aria-hidden="true">9 eintauschen</span>`,
+  /** Rückfall auf 50 in der Zeile des Ergebnisblatts */
+  resetTo: (to: number): string => `auf ${to}`,
+  exactReset: (to: number): string => `genau 100 · auf ${to}`,
+  kami: 'Kamikaze',
+  callFail: 'Spick daneben',
+  kingTitle: (name: string, me: boolean): string =>
+    `${name} ${me ? 'bist' : 'ist'} <span class="g" style="white-space:nowrap">Spicker-König!</span>`,
+  tie: 'Unentschieden!',
+  tieLead: 'Vorne liegen mehrere gleichauf, diesmal gibt es keinen neuen König.',
+  tieSub: 'Vorne liegen mehrere gleichauf. Diesmal gibt es keinen neuen Spicker-König.',
+  round: (n: number): string => `Runde ${n}`,
+  kamiTitle: 'Kamikaze!',
+  kamiLead: (n: number): string => `Alle anderen bekommen ${n} Punkte.`,
+  kamiSub: (name: string, me: boolean, n: number): string =>
+    `${name} ${me ? 'hast' : 'hat'} zwei Damen und zwei schwarze Könige. Alle anderen bekommen ${n}.`,
+  callOk: 'Spick geschafft!',
+  callFailTitle: 'Spick daneben!',
+  okLead: (name: string, me: boolean): string => `${name} ${me ? 'hattest' : 'hatte'} am wenigsten.`,
+  failLead: (name: string, me: boolean, n: number): string =>
+    `${name} ${me ? 'bekommst' : 'bekommt'} ${n} Strafpunkte obendrauf.`,
+  deckEmpty: 'Stapel leer!',
+  deckEmptyLead: 'Keine Karten mehr, die Runde ist vorbei.',
+  deckEmptySub: 'Alle Karten auf den Tisch.',
+  /** Ich als Ziel nach „bei“ oder „mit“ */
+  toMe: 'dir',
+  dealTitle: 'Spicker!',
+  dealSub: (first: boolean, name: string, me: boolean): string =>
+    (first ? 'Wenig Punkte gewinnen. ' : '') +
+    'Sieh dir zwei deiner Karten an und merk sie dir gut. ' +
+    `${name} ${me ? 'fängst' : 'fängt'} an.`,
+  takesPile: 'nimmt von der Ablage',
+  swapFail: { text: 'greift daneben, Strafkarte!', mine: 'greifst daneben, Strafkarte!' },
+  swapMany: (n: number): { text: string; mine: string } => ({
+    text: `wirft ${n} gleiche ab`,
+    mine: `wirfst ${n} gleiche ab`,
+  }),
+  /** Fähigkeit nach dem Ablegen, `may` aus CB_POWER */
+  may: (may: string): { text: string; mine: string } => ({ text: `darf ${may}`, mine: `darfst ${may}` }),
+  peeks: 'schaut sich eine Karte an',
+  spies: (to: string): string => `spioniert bei ${to}`,
+  kingLooks: (to: string): string => `sieht sich je eine Karte bei sich und ${to} an`,
+  /** Blindtausch oder Königstausch, `i` und `j` ab 1 oder 0, wenn unbekannt */
+  swaps: (blind: boolean, to: string, i: number, j: number): { text: string; mine: string } => {
+    const how = blind ? ' blind' : '';
+    const pos = i && j ? ` (${i}. gegen ${j}.)` : '';
+    return { text: `tauscht${how} mit ${to}${pos}`, mine: `tauschst${how} mit ${to}${pos}` };
+  },
+  calls: { text: 'ruft Spick!', mine: 'rufst Spick!' },
+  callSub: 'Alle anderen haben noch einen Zug.',
+  /** Schnappen, `to` leer bei der Ablage, sonst bei wem (Hausregel) */
+  snap: (to: string): { text: string; mine: string } => {
+    const at = to ? ` bei ${to}` : '';
+    return { text: `schnappt${at}!`, mine: `schnappst${at}!` };
+  },
+  snapFail: (to: string): { text: string; mine: string } => {
+    const at = to ? ` bei ${to}` : '';
+    return { text: `schnappt${at} daneben, Strafkarte!`, mine: `schnappst${at} daneben, Strafkarte!` };
+  },
+  reset: (at: number, to: number): { text: string; mine: string } => ({
+    text: `landet genau auf ${at} und fällt auf ${to}`,
+    mine: `landest genau auf ${at} und fällst auf ${to}`,
+  }),
+} as const;

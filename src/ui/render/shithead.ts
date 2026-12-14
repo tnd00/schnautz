@@ -22,6 +22,7 @@ import { betActionHTML, betsOnMeSub, betSub } from './bets';
 import { betResultHTML, botsOnlyHTML, type Sheet, type SheetRow } from './result';
 import { STATUS, SH_SHEET, SH_STATUS, OFFLINE_WAIT, offline, playFor, waitWho } from '../../content/texts/status';
 import { SH_TABLE } from '../../content/texts/table-sh';
+import { SH_UI } from '../../content/texts/ui-sz-sh';
 import { TABLE } from '../../content/texts/table';
 import { ceremonyOn } from '../ceremony';
 import { endMain, turnMain, waitSub, type Status } from '../status';
@@ -51,7 +52,7 @@ const count = (x: Card[] | number): number => (typeof x === 'number' ? x : x.len
 /** Wie oft jemand schon Shithead war. Das Mal der gerade beendeten Partie zählt erst nach der Enthüllung. */
 export function shcHTML(p: Pick<Player, 'shc' | 'id'>): string {
   const n = num(p.shc) - (App.zerHide === p.id ? 1 : 0);
-  return n > 0 ? `<span class="shc" title="So oft Shithead gewesen">💩 ${n}</span>` : '';
+  return n > 0 ? `<span class="shc" title="${SH_UI.shcTitle}">💩 ${n}</span>` : '';
 }
 
 /** Krone für den letzten Sieger, Haufen für den amtierenden Shithead. */
@@ -72,7 +73,7 @@ export function shSrc(v: View): Source | null {
   return count(P.down) ? 'down' : null;
 }
 
-const RANK_LABEL: Record<string, string> = { B: 'Bube', D: 'Dame', K: 'König', A: 'Ass' };
+const RANK_LABEL: Record<string, string> = SH_UI.rank;
 export const shRankLabel = (r: Rank): string => RANK_LABEL[r] ?? r;
 
 /** Was als Nächstes auf den Stapel darf. Die Regel dahinter steht in shNeed, dieselbe prüft shWhyNot. */
@@ -80,15 +81,14 @@ export function shPileInfo(v: View, pile: Card[]): string {
   const n = shNeed({ rules: v.rules, sh: { pile } });
   switch (n.k) {
     case 'empty':
-      return 'Leer, alles geht';
+      return SH_UI.pile.empty;
     case 'threes':
-      return 'Nur Dreier, alles geht';
+      return SH_UI.pile.threes;
     case 'two':
     case 'max':
     case 'min': {
-      const txt =
-        n.k === 'two' ? 'Nach der 2 geht alles' : n.k === 'max' ? '7 oder niedriger' : `${shRankLabel(n.r)} oder höher`;
-      return txt + (n.through ? ' (durch die 3)' : '');
+      const txt = n.k === 'two' ? SH_UI.pile.two : n.k === 'max' ? SH_UI.pile.max : SH_UI.pile.min(shRankLabel(n.r));
+      return txt + (n.through ? ` ${SH_UI.pile.through}` : '');
     }
   }
 }
@@ -113,7 +113,7 @@ function shTableHTML(v: View, P: ShPlayerView, mine: boolean, focus = false): st
   const meP = pById(v, App.me);
   const swapping = mine && v.phase === 'swap' && !!meP && !meP.ready;
   // Am eigenen Platz sieht man die Hand ohnehin, bei Gegnern steht der Hinweis so hoch wie die Karten
-  if (!slots) return mine ? '' : '<div class="tcards"><div class="tnone">keine Tischkarten</div></div>';
+  if (!slots) return mine ? '' : `<div class="tcards"><div class="tnone">${SH_UI.noTable}</div></div>`;
   const deal = App.anim.deal && 'deal';
   // Eine Tabulatorstelle für die eigene Reihe (gefuehl 3.5): die gewählte oder die erste antippbare Karte
   const blindAll = playing && src === 'down';
@@ -216,8 +216,8 @@ function shSeat(v0: View, p0: Player): SeatModel | null {
     ? fanHTML(hn, {
         max: 4,
         deg: 14,
-        word: 'auf der Hand',
-        title: `Keine Tischkarten mehr, nur noch ${TABLE.cards(hn)}`,
+        word: SH_UI.fanWord,
+        title: SH_UI.handOnly(TABLE.cards(hn)),
         deal: !!App.anim.deal,
       })
     : shTableHTML(v, P, false);
@@ -231,7 +231,7 @@ function shSeat(v0: View, p0: Player): SeatModel | null {
         title: hide ? '' : TABLE.cards(hn),
         cls: hide ? 'hold' : '',
       });
-  const ohand = revealed ? `<span class="ohand" title="Karten auf der Hand">${revealed}</span>` : '';
+  const ohand = revealed ? `<span class="ohand" title="${SH_UI.ohand}">${revealed}</span>` : '';
   return {
     id: p.id,
     name: p.name,
@@ -276,7 +276,7 @@ function shCenter(v: View): CenterModel | null {
       style: `--rot:${(hh % 15) - 7}deg; left:${(hh % 7) - 3}px; top:${((hh >> 3) % 5) - 2}px`,
     });
   }
-  if (!pile.length) pileHTML = '<div class="emptyslot">leer</div>';
+  if (!pile.length) pileHTML = `<div class="emptyslot">${SH_UI.pileEmpty}</div>`;
   const info = shPileInfo(v, pile);
   // 4er-Fenster: Ein Ring um den Stapel zählt die Sperre für alle herunter (Ticker in src/ui/shithead/window.ts).
   // Wer 4er oder eine Bombe hat, liest „Reinwerfen!“ am Stapel, der Knopf dazu steht in der Knopfleiste. Während
@@ -288,15 +288,15 @@ function shCenter(v: View): CenterModel | null {
     : '';
   const quick = ov ? null : shQuick(v);
   return {
-    cap: 'Stapel',
+    cap: SH_UI.cap,
     label: SH_TABLE.center(pile.length, info),
     stacks: [
       {
         k: 'deck',
         cls: 'deck',
-        title: 'Nachziehstapel',
+        title: SH_UI.deck,
         // Die Zahl am Stapel reicht als Beschriftung, darunter ist Platz für lange Hinweise zum Ablagestapel
-        body: deckCards(dn) + (dn ? numHTML(dn, { cls: 'pcount', title: 'Karten zum Nachziehen' }) : ''),
+        body: deckCards(dn) + (dn ? numHTML(dn, { cls: 'pcount', title: SH_UI.deckCount }) : ''),
       },
       {
         k: 'pile',
@@ -313,9 +313,9 @@ function shCenter(v: View): CenterModel | null {
       {
         k: 'counter',
         cls: 'burned',
-        title: 'Verbrannte Karten',
+        title: SH_UI.burned,
         body: `<span class="flame">🔥</span><b>${burned}</b>`,
-        cnt: { text: 'verbrannt' },
+        cnt: { text: SH_UI.burnedCnt },
       },
     ],
   };
@@ -328,8 +328,8 @@ function throwBtn(v: View): string {
   const top = shTopRun(v);
   const have = (top.r === '4' ? top.k : 0) + t.idx.length;
   const n = t.idx.length;
-  const label = `${n > 1 ? `${n} Vieren` : '4'}${t.src === 'up' ? ' vom Tisch' : ''} reinwerfen`;
-  if (have >= 4) return `<button class="btn bomb pulse" data-act="shthrow">💣 Bombe! ${label}</button>`;
+  const label = SH_UI.throwIn(n, t.src === 'up');
+  if (have >= 4) return `<button class="btn bomb pulse" data-act="shthrow">${SH_UI.bombThrow(label)}</button>`;
   return `<button class="btn throw pulse" data-act="shthrow">${label}</button>`;
 }
 
@@ -348,7 +348,7 @@ export function quickHTML(v: View): string {
   const bm = q && shCanBomb(v, App.me);
   if (!bm) return '';
   const what = `${bm.idx.length > 1 ? `${bm.idx.length}× ` : ''}${esc(shRankLabel(bm.r))}`;
-  return `<button class="btn bomb pulse" data-act="shbomb">💣 Bombe! ${what} einwerfen</button>`;
+  return `<button class="btn bomb pulse" data-act="shbomb">${SH_UI.bombIn(what)}</button>`;
 }
 
 /**
@@ -423,17 +423,16 @@ function swapModel(v: View, me: Player, mine: OwnCards): MeModel {
   let head: string;
   let btns: BarButton[];
   if (!ready) {
-    head =
-      '<b>Tauschrunde</b><span>Tippe eine Handkarte und eine Tischkarte an, um sie zu tauschen. Starke Karten gehören auf den Tisch.</span>';
-    btns = [{ act: 'shready', label: 'Bereit', intent: 'go', cls: 'primary', ok: true }];
+    head = `<b>${SH_UI.swapTitle}</b><span>${SH_UI.swapTip}</span>`;
+    btns = [{ act: 'shready', label: SH_UI.ready, intent: 'go', cls: 'primary', ok: true }];
   } else {
     const wn = v.players.filter((p) => !p.ready && !p.out).map((p) => p.name);
     head = wn.length
-      ? `<b>Bereit!</b><span>Warte auf ${waitWho(wn.map(esc))}${THINKING}</span>`
-      : '<b>Bereit!</b><span>Gleich geht es los.</span>';
+      ? `<b>${SH_UI.readyBang}</b><span>${SH_UI.waitFor(waitWho(wn.map(esc)))}${THINKING}</span>`
+      : `<b>${SH_UI.readyBang}</b><span>${SH_UI.soon}</span>`;
     btns =
       wn.length && App.role === 'host'
-        ? [{ act: 'force', label: 'Nicht warten, jetzt starten', intent: 'alt', cls: 'ghost', ok: true }]
+        ? [{ act: 'force', label: SH_UI.force, intent: 'alt', cls: 'ghost', ok: true }]
         : [];
   }
   const deal = App.anim.deal && 'deal';
@@ -449,9 +448,9 @@ function swapModel(v: View, me: Player, mine: OwnCards): MeModel {
     head: null,
     lead: `<div class="swhead">${head}</div>`,
     rows:
-      '<div class="swrow"><span class="swlbl">Auf dem Tisch</span>' +
+      `<div class="swrow"><span class="swlbl">${SH_UI.onTable}</span>` +
       shTableHTML(v, mine, true) +
-      '</div><div class="swrow"><span class="swlbl">Auf der Hand</span>' +
+      `</div><div class="swrow"><span class="swlbl">${SH_UI.inHand}</span>` +
       handHTML({ kind: 'row', cls: 'shhand', label: SH_TABLE.hand(cards.length), cards, fit: true }) +
       '</div>',
     bar: { btns },
@@ -508,9 +507,7 @@ function shBar(v: View, mine: OwnCards, src: Source | null, canAny: boolean): Ba
     const arr = mine[src];
     const selIdx = App.ss.src === src ? App.ss.idx : [];
     const selRank = selIdx.length ? rankOf(arr[selIdx[0]]) : null;
-    const label = selRank
-      ? `${selIdx.length > 1 ? `${selIdx.length}× ` : ''}${shRankLabel(selRank)} ausspielen`
-      : 'Ausspielen';
+    const label = selRank ? SH_UI.play(selIdx.length, shRankLabel(selRank)) : SH_UI.playBare;
     const sameN = selRank && !shQuick(v) ? arr.filter((c) => rankOf(c) === selRank).length : 0;
     const all = sameN > selIdx.length;
     const playWhy = shBarWhy(v, 'shplay');
@@ -520,7 +517,7 @@ function shBar(v: View, mine: OwnCards, src: Source | null, canAny: boolean): Ba
       {
         act: 'shpickup',
         // Die Zahl fällt bei leerem Stapel und neben „Alle n wählen“ weg, sonst bricht die Beschriftung um
-        label: S.pile.length && !all ? `Aufnehmen (${S.pile.length})` : 'Aufnehmen',
+        label: S.pile.length && !all ? SH_UI.pickupN(S.pile.length) : SH_UI.pickup,
         intent: 'take',
         cls: calm ? 'ghost' : 'wood',
         ok: !pickWhy,
@@ -529,7 +526,7 @@ function shBar(v: View, mine: OwnCards, src: Source | null, canAny: boolean): Ba
       },
       {
         act: 'shplay',
-        label: esc(locked ? 'Moment…' : label),
+        label: esc(locked ? SH_UI.moment : label),
         intent: 'go',
         cls: 'primary',
         ok: !playWhy,
@@ -542,7 +539,7 @@ function shBar(v: View, mine: OwnCards, src: Source | null, canAny: boolean): Ba
       btns.splice(1, 0, {
         act: 'shselall',
         // Schmale Handys: „Alle 3“, sonst bricht der Knopf zweizeilig um (shithead-flow.css)
-        label: twoLabel(`Alle ${sameN} wählen`, `Alle ${sameN}`),
+        label: twoLabel(SH_UI.selAll(sameN), SH_UI.selAllShort(sameN)),
         intent: 'alt',
         cls: 'ghost',
         ok: true,
@@ -561,7 +558,7 @@ function shMe(v: View): MeModel | MeOut | null {
   const mine = shMine(v);
   const swap = v.phase === 'swap';
   // Auch ohne eigenen Platz bleiben die alten Klassen, .shme gibt die Breite vor
-  if (!me || !mine) return { out: 'Du spielst diese Partie nicht mit.', cls: swap ? ['shme', 'swapping'] : ['shme'] };
+  if (!me || !mine) return { out: SH_UI.notIn, cls: swap ? ['shme', 'swapping'] : ['shme'] };
   if (swap) return swapModel(v, me, mine);
   const src = shSrc(v);
   const canAny = (src === 'hand' || src === 'up') && mine[src].some((c) => shCanPlay(v, rankOf(c)));
@@ -603,7 +600,7 @@ function shMe(v: View): MeModel | MeOut | null {
     '</div>';
   const pill = hand.length
     ? `${hand.length}${HAND_ICON}<span class="hw">${TABLE.handWord(hand.length)}</span>`
-    : `${HAND_ICON}Hand leer`;
+    : `${HAND_ICON}${SH_UI.handEmpty}`;
   // Bis zur Enthüllung verrät auch der eigene Wert nicht, wer übrig blieb. Unsichtbar hält er Platz (.hold)
   const hide = v.phase === 'over' && !!App.zerHide;
   return {
@@ -700,12 +697,7 @@ export function shSheet(v: View): Sheet | null {
   const loser = r.shithead;
   const names = r.names ?? {};
   const nm = (id: string) => esc(nameOf(v, id, names[id]));
-  const title =
-    loser === App.me
-      ? 'Du bist der <span class="r">Shithead!</span>'
-      : loser
-        ? `${nm(loser)} ist der <span class="r">Shithead!</span>`
-        : 'Partie vorbei';
+  const title = loser === App.me ? SH_UI.titleMe : loser ? SH_UI.titleOther(nm(loser)) : SH_UI.over;
   const first = r.ranking[0];
   let tt: Sheet['taunt'] = null;
   if (loser) {

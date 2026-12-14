@@ -1,3 +1,4 @@
+// Englischer Zwilling: gamesettings-doc.en.ts, Logik dort gleich halten
 /*
  * Einstellungen eines Spiels als Daten (W25): Die Swift-App zeigt „Spiel und Regeln“ in einem eigenen Bogen und holt
  * die Inhalte über die Brücke ({t:'get', what:'gamesettings'}, Typ GameSettingsDoc in BridgeData.swift). Quelle ist

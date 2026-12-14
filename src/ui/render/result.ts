@@ -10,7 +10,7 @@ import { App } from '../app';
 import { cardHTML } from '../cards';
 import { seatDeckAttrs } from '../look';
 import { holdFocus, restoreFocus } from '../a11y/focus';
-import { $, $opt, esc, isMobile, listJoin, num } from '../dom';
+import { $, $opt, esc, isMobile, num } from '../dom';
 import { holdOverlay } from '../feedback';
 import { aimAttrs } from './marks';
 import { premHTML } from '../table/seat';
@@ -19,18 +19,19 @@ import { nextIn, WAIT_GO, WAIT_MARK, waitFor, waitForms } from '../../content/te
 import { nameOf } from '../helpers';
 import { nextSecs } from '../nextround';
 import { canChallenge, mustAccept, rematchLine, rematchMark } from './rematch';
+import { BETS, listAnd, RESULT } from '../../content/texts/ui-docs';
 
 /**
  * „Tisch ansehen“ am Ende einer Runde: unten eine Leiste mit Ergebnis, nächster Runde und für den Host am Ende
  * der Partie „Zur Lobby“. Das Reaktionsfenster am Tisch ist dann weg, reagieren geht in der Übersicht.
  */
 export function peekHTML(v: View, me: Player | null): string {
-  const next = v.phase === 'over' ? 'Neue Partie' : 'Nächste Runde';
+  const next = v.phase === 'over' ? RESULT.newGame : RESULT.nextRound;
   return (
     '<div class="peek">' +
-    '<button class="btn ghost" data-act="unpeek"><span class="blong">Ergebnis zeigen</span><span class="bshort">Ergebnis</span></button>' +
+    `<button class="btn ghost" data-act="unpeek"><span class="blong">${RESULT.showResult}</span><span class="bshort">${RESULT.showResultShort}</span></button>` +
     (App.role === 'host' && v.phase === 'over'
-      ? '<button class="btn ghost" data-act="lobbynow"><span class="blong">Zur Lobby</span><span class="bshort">Lobby</span></button>'
+      ? `<button class="btn ghost" data-act="lobbynow"><span class="blong">${RESULT.toLobby}</span><span class="bshort">${RESULT.toLobbyShort}</span></button>`
       : '') +
     (me && !me.ready ? `<button class="btn primary" data-act="ready">${next}</button>` : '') +
     '</div>'
@@ -38,7 +39,7 @@ export function peekHTML(v: View, me: Player | null): string {
 }
 
 /** Statt des Knopfs, sobald vorgespult wird */
-export const FFWD_ON_HTML = '<span class="botsonly">⏩ Die KIs spielen es aus.</span>';
+export const FFWD_ON_HTML = `<span class="botsonly">${RESULT.ffwdOn}</span>`;
 
 /**
  * Ich bin raus oder fertig und nur noch KIs spielen: Der Gastgeber spult vor oder beendet die Partie, Gäste sehen
@@ -47,23 +48,21 @@ export const FFWD_ON_HTML = '<span class="botsonly">⏩ Die KIs spielen es aus.<
 export function botsOnlyHTML(v: View, small = false): string {
   if (!onlyBotsPlaying(v)) return '';
   const fast = ffwdInLog(v.log);
-  if (App.role !== 'host')
-    return `<span class="botsonly">Nur noch KIs im Spiel. ${fast ? 'Die KIs spielen es gleich aus.' : 'Der Gastgeber kann vorspulen.'}</span>`;
+  if (App.role !== 'host') return `<span class="botsonly">${RESULT.botsOnly(fast)}</span>`;
   const sz = small ? ' small' : '';
   // Wer fertig ist und noch tippen kann, soll es vor dem Vorspulen wissen. Gesperrt wird nicht, sonst hält ein
   // Gast, der nicht mehr hinschaut, den ganzen Tisch auf
   const bettors = v.players.filter((p) => !p.bot && p.online && shCanBet(v, p.id));
   const meBets = bettors.some((p) => p.id === App.me);
-  const names = [...(meBets ? ['Du'] : []), ...bettors.filter((p) => p.id !== App.me).map((p) => esc(p.name))];
-  const verb = names.length === 1 ? (meBets ? 'kannst' : 'kann') : meBets ? 'könnt' : 'können';
+  const names = [...(meBets ? [RESULT.me] : []), ...bettors.filter((p) => p.id !== App.me).map((p) => esc(p.name))];
   const hint = names.length
-    ? `<span class="botsonly" style="flex-basis:100%;text-align:center">${listJoin(names)} ${verb} noch tippen.</span>`
+    ? `<span class="botsonly" style="flex-basis:100%;text-align:center">${RESULT.canBet(names, meBets)}</span>`
     : '';
   return (
     hint +
-    (fast ? FFWD_ON_HTML : `<button class="btn primary${sz}" data-act="ffwd">⏩ Vorspulen</button>`) +
-    `<button class="btn ghost${sz}" data-act="restart">Neue Partie</button>` +
-    `<button class="btn ghost${sz}" data-act="lobbynow">Zur Lobby</button>`
+    (fast ? FFWD_ON_HTML : `<button class="btn primary${sz}" data-act="ffwd">${RESULT.ffwd}</button>`) +
+    `<button class="btn ghost${sz}" data-act="restart">${RESULT.newGame}</button>` +
+    `<button class="btn ghost${sz}" data-act="lobbynow">${RESULT.toLobby}</button>`
   );
 }
 
@@ -74,7 +73,7 @@ export function botsOnlyHTML(v: View, small = false): string {
 export function betResultHTML(v: View, raw: ShBetResult[] | undefined, loser: string | null, what: string): string {
   const bets = Array.isArray(raw) ? raw : [];
   if (!bets.length) return '';
-  if (!loser) return `<p class="betres">🔮 Ohne ${what} zählt kein Tipp.</p>`;
+  if (!loser) return `<p class="betres">🔮 ${BETS.none(what)}</p>`;
   const r = { bets, names: v.result && 'names' in v.result ? v.result.names : {} };
   const mine = bets.find((b) => b.p === App.me);
   const others = bets.filter((b) => b.ok && b.p !== App.me);
@@ -82,18 +81,12 @@ export function betResultHTML(v: View, raw: ShBetResult[] | undefined, loser: st
   const list = others.map((b) => `${nameOf(v, b.p, names[b.p])} (+${num(b.q)})`);
   const n = list.length;
   let text: string;
-  if (mine?.ok)
-    text =
-      `Richtig getippt! +${num(mine.q)} ${mine.q === 1 ? 'Punkt' : 'Punkte'}` +
-      (n ? `, wie ${n === 1 ? 'noch jemand' : `${n} andere`}.` : '.');
-  else if (mine)
-    text = !n
-      ? 'Dein Tipp lag daneben.'
-      : `Daneben getippt, ${n === 1 ? 'jemand anders lag' : `${n} andere lagen`} richtig.`;
-  else if (n === 1) text = `${esc(list[0])} hat richtig getippt.`;
-  else if (n > 1) text = `${n} Leute haben richtig getippt.`;
-  else text = 'Niemand hat richtig getippt.';
-  const tip = n > 1 || (mine && n) ? ` title="${esc(listJoin(list))}"` : '';
+  if (mine?.ok) text = BETS.mineOk(num(mine.q), n);
+  else if (mine) text = BETS.mineMiss(n);
+  else if (n === 1) text = BETS.one(esc(list[0]));
+  else if (n > 1) text = BETS.many(n);
+  else text = BETS.nobody;
+  const tip = n > 1 || (mine && n) ? ` title="${esc(listAnd(list))}"` : '';
   return `<p class="betres"${tip}>🔮 ${text}</p>`;
 }
 
@@ -206,8 +199,7 @@ function sheetRowHTML(v: View, r: SheetRow, key: boolean, withCards = key, wait:
 function rematchBtn(v: View): string {
   const w = v.players.find((p) => p.id === reignOf(v)?.win);
   const vs = w ? esc(nameOf(v, w.id)) : '';
-  const tip = vs ? `Fordere ${vs} zum Duell, die nächste Partie entscheidet` : 'Duell, die nächste Partie entscheidet';
-  return `<button class="btn primary rv" data-act="rematch" title="${tip}"><span class="blong">⚔️ Revanche${vs ? ` gegen ${vs}` : ''}</span><span class="bshort">⚔️ Revanche</span></button>`;
+  return `<button class="btn primary rv" data-act="rematch" title="${RESULT.rematchTip(vs)}"><span class="blong">${RESULT.rematchVs(vs)}</span><span class="bshort">${RESULT.rematch}</span></button>`;
 }
 
 /** Knöpfe des Blatts, in allen Spielen gleich: Zur Lobby, Tisch ansehen, Neue Partie oder Nächste Runde, Revanche. */
@@ -215,27 +207,27 @@ function sheetBtns(v: View, me: Player | null, s: Sheet): string {
   const ready = !!me?.ready;
   const host = App.role === 'host';
   const secs = v.phase === 'end' ? nextSecs() : 0;
-  const next = s.next === 'game' ? 'Neue Partie' : 'Nächste Runde';
+  const next = s.next === 'game' ? RESULT.newGame : RESULT.nextRound;
   const label = `${next}${secs ? ` (<b class="nextcd">${secs}</b> s)` : ''}`;
   let h = '';
   if (host && v.phase === 'over')
-    h +=
-      '<button class="btn ghost" data-act="lobbynow"><span class="blong">Zur Lobby</span><span class="bshort">Lobby</span></button>';
-  h +=
-    '<button class="btn ghost" data-act="peek"><span class="blong">Tisch ansehen</span><span class="bshort">Tisch</span></button>';
+    h += `<button class="btn ghost" data-act="lobbynow"><span class="blong">${RESULT.toLobby}</span><span class="bshort">${RESULT.toLobbyShort}</span></button>`;
+  h += `<button class="btn ghost" data-act="peek"><span class="blong">${RESULT.peek}</span><span class="bshort">${RESULT.peekShort}</span></button>`;
   if (!me) return h;
   if (ready) {
     if (host && v.players.some((p) => waitsFor(v, p)))
-      h +=
-        '<button class="btn ghost" data-act="force"><span class="blong">Nicht warten</span><span class="bshort">Los</span></button>';
+      h += `<button class="btn ghost" data-act="force"><span class="blong">${RESULT.force}</span><span class="bshort">${RESULT.forceShort}</span></button>`;
     return h;
   }
   if (mustAccept(v))
-    return h + '<button class="btn primary rv" data-act="ready" aria-label="Revanche annehmen">⚔️ Revanche</button>';
+    return (
+      h +
+      `<button class="btn primary rv" data-act="ready" aria-label="${RESULT.rematchAccept}">${RESULT.rematch}</button>`
+    );
   if (canChallenge(v))
     return (
       h +
-      `<button class="btn ghost" data-act="ready"><span class="blong">${label}</span><span class="bshort">Nochmal</span></button>` +
+      `<button class="btn ghost" data-act="ready"><span class="blong">${label}</span><span class="bshort">${RESULT.again}</span></button>` +
       rematchBtn(v)
     );
   // Ein Span hält Text und Zahl zusammen, sonst setzt das gap von .btn Lücken: „Nächste Runde ( 9 s)“
@@ -256,7 +248,7 @@ function sheetWait(v: View, me: Player | null): string {
   const cd = secs ? nextIn(`<b class="nextcd">${secs}</b>`) : '';
   const forms = waitForms(waiting).map((t) => (cd ? `${cd} · ${esc(t)}` : esc(t)));
   if (cd && waiting.length) forms.push(cd);
-  const title = waiting.length ? waitFor(listJoin(waiting)) : WAIT_GO;
+  const title = waiting.length ? waitFor(listAnd(waiting)) : WAIT_GO;
   return (
     `<span class="waittxt" title="${esc(title)}">` +
     forms.map((f, i) => `<span${i ? ' hidden' : ''}>${f}</span>`).join('') +

@@ -1,0 +1,339 @@
+/*
+ * English twin of gamesettings.ts: rules, deviations and short lines for the lobby. Logic must stay the same as in
+ * the original. The sheet itself lives in gamesettings-sheet.ts and is loaded later.
+ */
+import {
+  CB_KAMI,
+  CB_TWO_DECKS,
+  DEFAULT_RULES,
+  DK_FULL_DECK,
+  PA_EXTRA,
+  PA_EXTRA_BIG,
+  SH_TWO_DECKS,
+  SH_WIN_MS,
+  turnDefault,
+} from '../../game/constants';
+import type { CbRules, DkRules, GameKind, PaRules, Rules, ShRules, View } from '../../game/types';
+import { LOSER_MARK, unreachable } from '../../game/games';
+export { resetRulesFor } from '../../game/games';
+import { num } from '../dom';
+
+export const svg = (d: string, w = 2.5): string =>
+  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+export const ICON_MINUS = svg('<path d="M6 12h12"/>');
+export const ICON_PLUS = svg('<path d="M6 12h12M12 6v12"/>');
+export const ICON_CHECK = svg('<path d="m5 12.5 4.5 4.5L19 7.5"/>', 3);
+const ICON_OFF = svg('<circle cx="12" cy="12" r="8"/><path d="M8 12h8"/>', 2.2);
+const ICON_CLOCK = svg('<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9.5 2.5h5"/>', 2);
+
+/** Time per turn as a word: "20 s" or "off". */
+export const turnLabel = (s: number): string => (s ? `${s} s` : 'off');
+/** The same, read aloud at the slider */
+export const turnText = (s: number): string => (s ? `${s} seconds per turn` : 'no time limit');
+
+/** One rule as a switch. Locked for guests. */
+export type RuleDef = {
+  attr: 'rule' | 'shrule' | 'dkrule' | 'cbrule' | 'parule';
+  key: string;
+  on: boolean;
+  def: boolean;
+  label: string;
+  sub: string;
+  /** Sentence for the house rules card when the rule is off and the subtitle covers both cases */
+  off?: string;
+};
+
+export function ruleDefs(r: Rules, g: GameKind): RuleDef[] {
+  switch (g) {
+    case 'shithead': {
+      const sr: ShRules = r.sh ?? DEFAULT_RULES.sh;
+      const t = (key: keyof ShRules, label: string, sub: string): RuleDef => ({
+        attr: 'shrule',
+        key,
+        on: sr[key],
+        def: DEFAULT_RULES.sh[key],
+        label,
+        sub,
+      });
+      return [
+        t('two', '2 resets', 'Always playable, after it anything goes again'),
+        t('ten', '10 burns', 'Always playable, the pile is gone and you go again'),
+        t('seven', '7 means lower', 'The next one must play 7 or lower'),
+        t('three', '3 is see-through', 'Always playable, the card below it counts'),
+        t('eight', '8 skips', 'Every 8 makes someone else skip a turn'),
+        t(
+          'four',
+          'Throw in 4s',
+          `On every new pile everyone may, even whoever's turn it is. Play goes on after up to ${Math.round(SH_WIN_MS / 1000)} seconds`,
+        ),
+        t('cut', 'Cut in a bomb', 'Got the missing cards for four of a kind? Throw them in as a bomb any time'),
+        t('deck5', `Two decks from ${SH_TWO_DECKS - 1}`, `From ${SH_TWO_DECKS} people on it's always two decks`),
+      ];
+    }
+    case 'durak': {
+      const dr: DkRules = r.dk ?? DEFAULT_RULES.dk;
+      return [
+        {
+          attr: 'dkrule',
+          key: 'transfer',
+          on: dr.transfer,
+          def: DEFAULT_RULES.dk.transfer,
+          label: 'Transfer',
+          sub: 'Before the first beat the defender transfers with the same rank, then the next one is up',
+        },
+      ];
+    }
+    case 'cabo': {
+      const cr: CbRules = r.cb ?? DEFAULT_RULES.cb;
+      const c = (key: 'minus' | 'king' | 'steal' | 'guard', label: string, sub: string): RuleDef => ({
+        attr: 'cbrule',
+        key,
+        on: cr[key],
+        def: DEFAULT_RULES.cb[key],
+        label,
+        sub,
+      });
+      return [
+        {
+          attr: 'cbrule',
+          key: 'open',
+          on: cr.open,
+          def: DEFAULT_RULES.cb.open,
+          label: 'Face up',
+          sub: 'Cards from the discard pile lie face up in front of you, when off they stay face down and everyone has to remember them',
+          off: 'Cards from the discard pile stay face down, everyone has to remember them.',
+        },
+        {
+          attr: 'cbrule',
+          key: 'snap',
+          on: cr.snap,
+          def: DEFAULT_RULES.cb.snap,
+          label: 'Snap',
+          sub: 'Throw the same rank as the top discard on it any time, get it wrong and you take a penalty card',
+        },
+        {
+          attr: 'cbrule',
+          key: 'kami',
+          on: cr.kami,
+          def: DEFAULT_RULES.cb.kami,
+          label: 'Kamikaze',
+          sub: `Two Queens and both black Kings, everyone else gets ${CB_KAMI}`,
+          off: 'Two Queens and both black Kings count as normal here.',
+        },
+        c('minus', 'Red King −1', 'From Cambio, call it right and keep the minus'),
+        c('king', 'Black King peeks', 'From Cambio, look and then swap'),
+        c(
+          'steal',
+          'Snap others',
+          cr.snap ? 'From Cambio, you give one of yours in return' : 'From Cambio, only works with Snap',
+        ),
+        c('guard', 'Caller protected', 'From Cambio, safe from swaps after the call'),
+      ];
+    }
+    case 'schnautz': {
+      const t = (
+        key: 'feuer' | 'dealerChoice' | 'knockFirst' | 'knockDouble',
+        label: string,
+        sub: string,
+      ): RuleDef => ({
+        attr: 'rule',
+        key,
+        on: r[key],
+        def: DEFAULT_RULES[key],
+        label,
+        sub,
+      });
+      return [
+        t('feuer', 'Three Aces are Fire', 'Counts 33, everyone else loses a life'),
+        t('dealerChoice', 'Dealer gets a second hand', 'Keep it or swap blind'),
+        t('knockFirst', 'Knock right away', "Otherwise only once everyone's had a turn"),
+        t('knockDouble', 'Knocker loses double', 'Knock and end up lowest, lose two lives'),
+      ];
+    }
+    case 'pasch': {
+      const pr: PaRules = r.pa ?? DEFAULT_RULES.pa;
+      const t = (key: keyof PaRules, label: string, sub: string, off?: string): RuleDef => ({
+        attr: 'parule',
+        key,
+        on: pr[key],
+        def: DEFAULT_RULES.pa[key],
+        label,
+        sub,
+        ...(off ? { off } : {}),
+      });
+      // Without the Yacht box (short game) there are no extra Yachts, without extra Yachts no joker and no 100.
+      // The switches would have no purpose then
+      const extra = pr.hundred ? PA_EXTRA_BIG : PA_EXTRA;
+      const more = t(
+        'more',
+        'Extra Yachts',
+        `Every extra Yacht gives ${extra} on top and is a joker for its top box or any open bottom box`,
+        'An extra Yacht counts like any other roll, no bonus points and no joker.',
+      );
+      const joker =
+        pr.short || !pr.more
+          ? []
+          : [
+              t('force', 'Forced joker', 'An extra Yacht must go into its top box first, only then down below'),
+              t(
+                'hundred',
+                `Extra Yachts ${PA_EXTRA_BIG}`,
+                `Every extra Yacht gives ${PA_EXTRA_BIG} instead of ${PA_EXTRA} on top`,
+              ),
+            ];
+      return [
+        ...(pr.short ? [] : [more]),
+        ...joker,
+        t('call', 'Call it', 'After the first roll you call your box, everyone sees it and you may only score there'),
+        t('order', 'Top to bottom', 'Boxes are filled in order, always the topmost open one'),
+        t('short', 'Short game', 'Only Ones to Sixes and Chance, good for big groups'),
+        t(
+          'drop',
+          'Dice fall off the table',
+          'Now and then a die rolls over the edge and gets rerolled, just for show',
+          'No dice fall off the table, they all stay put.',
+        ),
+      ];
+    }
+    default:
+      return unreachable(g);
+  }
+}
+
+/** What belongs to the game itself and can't be switched. Empty if there's nothing to say. */
+export function ruleNote(g: GameKind): string {
+  switch (g) {
+    case 'shithead':
+      return 'Four of a kind in a row is always a bomb and burns the pile. Whoever plays the fourth goes again.';
+    case 'durak':
+      return `Up to ${DK_FULL_DECK - 1} people play with 36 cards from 6 to Ace, from ${DK_FULL_DECK} people on with all 52. Whoever is left holding cards is the Durak and wears the ${LOSER_MARK.durak}.`;
+    case 'cabo':
+      return `From ${CB_TWO_DECKS} people on, it's two decks. Whoever has the fewest points at the end becomes Peek King and keeps the crown until someone else wins.`;
+    case 'pasch':
+      return 'At the start everyone rolls all five dice once, the highest roll starts. If several tie for the lead at the end, there is a roll-off.';
+    case 'schnautz':
+      return '';
+    default:
+      return unreachable(g);
+  }
+}
+
+/**
+ * What differs from the usual, as chips: numbers (time, lives, target) just like the switches.
+ * Empty means standard rules.
+ */
+export function deviations(r: Rules, g: GameKind): string[] {
+  const out: string[] = [];
+  const s = r.turnSecs;
+  if (g === 'schnautz' && r.lives !== DEFAULT_RULES.lives)
+    out.push(`<li class="rc on num">${num(r.lives)} lives each</li>`);
+  const target = (r.cb ?? DEFAULT_RULES.cb).target;
+  if (g === 'cabo' && target !== DEFAULT_RULES.cb.target)
+    out.push(`<li class="rc on num">Up to ${num(target)} points</li>`);
+  if (s !== turnDefault(g))
+    out.push(`<li class="rc on num">${ICON_CLOCK}${s ? `${num(s)} s per turn` : 'No time limit'}</li>`);
+  ruleDefs(r, g)
+    .filter((d) => d.on !== d.def)
+    .forEach((d) =>
+      out.push(
+        `<li class="rc${d.on ? ' on' : ' off'}">${d.on ? ICON_CHECK : ICON_OFF}${d.label}` +
+          (d.on ? '<span class="sr"> on</span>' : '<span class="rc-off">off</span>') +
+          '</li>',
+      ),
+    );
+  return out;
+}
+
+/** The same deviations as short words for a single line, like "8 skips off". */
+export function deviationWords(r: Rules, g: GameKind): string[] {
+  const out: string[] = [];
+  if (g === 'schnautz' && r.lives !== DEFAULT_RULES.lives) out.push(`${num(r.lives)} lives`);
+  const target = (r.cb ?? DEFAULT_RULES.cb).target;
+  if (g === 'cabo' && target !== DEFAULT_RULES.cb.target) out.push(`up to ${num(target)} points`);
+  if (r.turnSecs !== turnDefault(g)) out.push(r.turnSecs ? `${num(r.turnSecs)} s per turn` : 'no time limit');
+  ruleDefs(r, g)
+    .filter((d) => d.on !== d.def)
+    .forEach((d) => out.push(`${d.label} ${d.on ? 'on' : 'off'}`));
+  return out;
+}
+
+/** Full stop for subtitles that stand without one in the sheet */
+const dot = (s: string): string => (/[.!?]$/.test(s) ? s : `${s}.`);
+
+/** `rule` is the rule key (field in Rules or RuleDef.key), rules-doc.ts uses it to find the jump target (W30) */
+export type DeviationNote = { title: string; text: string; rule: string };
+
+export function deviationNotes(r: Rules, g: GameKind): DeviationNote[] {
+  const out: DeviationNote[] = [];
+  if (g === 'schnautz' && r.lives !== DEFAULT_RULES.lives)
+    out.push({
+      title: `${num(r.lives)} lives`,
+      text: `Everyone starts with ${num(r.lives)} lives instead of ${DEFAULT_RULES.lives}.`,
+      rule: 'lives',
+    });
+  const target = (r.cb ?? DEFAULT_RULES.cb).target;
+  if (g === 'cabo' && target !== DEFAULT_RULES.cb.target)
+    out.push({
+      title: `Up to ${num(target)} points`,
+      text: `Whoever goes over ${num(target)} points first ends the game.`,
+      rule: 'target',
+    });
+  if (r.turnSecs !== turnDefault(g))
+    out.push(
+      r.turnSecs
+        ? {
+            title: `${num(r.turnSecs)} s per turn`,
+            text: 'When time runs out, the AI makes one move for you.',
+            rule: 'turnSecs',
+          }
+        : { title: 'No time limit', text: 'Nobody gets rushed, there is no clock.', rule: 'turnSecs' },
+    );
+  ruleDefs(r, g)
+    .filter((d) => d.on !== d.def)
+    .forEach((d) =>
+      out.push(
+        d.on
+          ? { title: d.label, text: dot(d.sub), rule: d.key }
+          : {
+              title: `No “${d.label}”`,
+              text: d.off ?? `Doesn't apply at this table. The standard rule says “${dot(d.sub)}”`,
+              rule: d.key,
+            },
+      ),
+    );
+  return out;
+}
+
+/* ---------- Sheet, loaded later ---------- */
+
+type Sheet = typeof import('./gamesettings-sheet');
+let SHEET: Sheet | null = null;
+let loading: Promise<Sheet> | null = null;
+
+/** Loads the sheet once. If it fails, the next call tries again. */
+function loadSheet(): Promise<Sheet> {
+  loading ??= import('./gamesettings-sheet').then(
+    (m) => (SHEET = m),
+    (er: unknown) => {
+      loading = null;
+      throw er;
+    },
+  );
+  return loading;
+}
+
+/** Opens the sheet for a game. Guests always see the chosen game. */
+export function openGameSettings(v: View, g: GameKind): void {
+  if (SHEET) SHEET.openGameSettings(v, g);
+  else
+    loadSheet().then(
+      (m) => m.openGameSettings(v, g),
+      () => undefined,
+    );
+}
+
+/** On every new view in the lobby: keep an open sheet in step. Without a loaded sheet none is open. */
+export function syncGameSettings(v: View): void {
+  if (SHEET) SHEET.syncGameSettings(v);
+  else loadSheet().catch(() => undefined);
+}

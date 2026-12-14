@@ -9,7 +9,7 @@ import { newState, sanitizeRules } from '../../src/game/state';
 import { rejectText } from '../../src/content/texts';
 import { codeOf } from './helpers';
 
-const guard = { chat: () => true, names: () => true, hello: () => null };
+const guard = { chat: () => true, phrase: () => undefined, names: () => true, hello: () => null };
 
 afterEach(() => setOpenGuard(null));
 

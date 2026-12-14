@@ -1,0 +1,191 @@
+{
+  "screen": {
+    "cbCaboSelf": [
+      "Peek! No turning back now 😬",
+      "You called Peek. Hope you peeked right.",
+      "Peek! Everyone else gets one more turn. Fingers crossed.",
+      "Big words, said with a straight face. Now they just have to be true.",
+      "Peek called. Only the cheat sheet in your head can help now.",
+      "Brave! If this goes wrong, it's ten points on top.",
+      "Peek is out. Now look nice and innocent 😇",
+      "So you think you have the least. We'll see.",
+      "The cards are down, the word is out. Don't forget to breathe.",
+      "Peek! The others are frantically doing the math now."
+    ],
+    "cbCaboOther": [
+      "Every move counts now 😬",
+      "You've got exactly one try left.",
+      "{name} feels safe. Maybe a little too safe?",
+      "{name} is already grinning. Wipe that grin off.",
+      "One more turn, then we count.",
+      "Whatever you do, don't panic.",
+      "Either smart counting or ten points richer.",
+      "{name} wants to end the round. Any objections?",
+      "One more turn, then it's payday. Thanks for the stress, {name}.",
+      "If this goes wrong, it's ten on top 😈"
+    ],
+    "cbCaboOkSelf": [
+      "Peek lands! Zero points for you, headaches for everyone else 😎",
+      "Called it, won it. Life can be that simple.",
+      "Your memory delivered. Zero points!",
+      "Peek worked. The others are still doing the math.",
+      "You were right. Feel free to tell everyone.",
+      "Zero points. Doesn't get better than that.",
+      "Perfect bluff. The table is amazed.",
+      "Peek! And it was even true 🎉",
+      "Bold call, clean sweep.",
+      "That's how Sneak Peek is done. The others may copy your notes."
+    ],
+    "cbCaboFailSelf": [
+      "Peek called, miscounted. That's ten extra points 🙈",
+      "Guess that wasn't the smallest hand after all. Ten on top.",
+      "Big words, small effect. Plus ten.",
+      "Your memory let you down. Expensively.",
+      "Someone had less. Who could have guessed? Everyone.",
+      "Peek missed. The ten penalty points say thanks.",
+      "It was brave. Smart, not so much 😬",
+      "Next time maybe count first, then call.",
+      "Ten points of tuition. The school of life is pricey.",
+      "Peek! Well, almost. Well, not at all really."
+    ],
+    "cbCaboFailOther": [
+      "{name} called Peek. And miscounted 🙈",
+      "Big mouth, ten points on top. Thanks, {name}!",
+      "{name} was so sure. Cute.",
+      "Peek from {name}, sadly into thin air. Plus ten.",
+      "{name} is learning today what mental math costs.",
+      "Looks like {name}'s cheat sheet was blank.",
+      "{name} wanted to shine. Now only the ten penalty points shine.",
+      "Everyone, a sympathetic nod please. {name} misjudged.",
+      "{name} cheered too early. Exactly ten points too early.",
+      "Applause for {name}! For the courage. Not the result 👏"
+    ],
+    "cbKamiSelf": [
+      "Kamikaze! Two Queens, two black Kings, fifty points for everyone else 💥",
+      "You get zero. The rest of the table gets fifty. Glorious.",
+      "That's called self-sacrifice. Just without the sacrifice for you.",
+      "Kamikaze! The others need to sit down for a second.",
+      "Fifty for everyone but you. Christmas comes early this year 🎁",
+      "Direct hit. The table lies in ruins, you sit comfy.",
+      "You rarely see a hand like that. The others hopefully never again.",
+      "Kamikaze. Please don't laugh too loud. Or do.",
+      "You blew up the table. With style 💣"
+    ],
+    "cbKamiOther": [
+      "Kamikaze from {name}! Fifty points for everyone else 💥",
+      "{name} blows up the table. You get fifty, {name} gets nothing.",
+      "Two Queens, two black Kings. {name} just wrecked your round.",
+      "Fifty points as a gift from {name}. No returns 🎁",
+      "{name} smiles. You're adding fifty right now.",
+      "Kamikaze! {name} gets zero, the rest pays.",
+      "That was no accident. {name} wanted to see you suffer 😈",
+      "Everyone, take a deep breath. {name} has Kamikaze.",
+      "{name} blew the table sky high. You pay the bill.",
+      "Fifty for you. Say thanks to {name}."
+    ],
+    "cbKingSelf": [
+      "Long live the Peek King! That's you 👑",
+      "The crown is yours. Please only brag a little.",
+      "Fewest points, biggest crown. Simple as that.",
+      "Peek King! The others may bow now.",
+      "You have the best memory at the table. Or the most luck.",
+      "The crown fits. Hopefully it stays a while 👑",
+      "The King has spoken. Subjects, applause please.",
+      "Won! The crown stays until someone topples you.",
+      "Your Majesty remembered everything. Almost everything.",
+      "Peek King. Sounds good, right? Say it more often."
+    ],
+    "cbKingOther": [
+      "{name} is Peek King. Everyone bow once 👑",
+      "Long live {name}! Grumbling is allowed, but quietly.",
+      "The crown goes to {name}. Feel free to steal it soon.",
+      "{name} had the fewest points. And now the crown.",
+      "{name} rules now. A coup would be high treason. Plan one anyway.",
+      "{name} sits on the throne now. Sadly not you.",
+      "{name} wears the crown. The grin comes free.",
+      "Homage to {name}! Or just grind your teeth 👑",
+      "{name} remembered everything. You apparently didn't.",
+      "The crown suits {name} surprisingly well. Sadly."
+    ],
+    "cbKingStays": [
+      "{name} stays Peek King. The crown is glued on 👑",
+      "Defended! {name} won't give up the crown.",
+      "New game, old King. {name} rules on.",
+      "{name} is still on the throne. Getting comfy up there.",
+      "No coup today. {name} stays King.",
+      "The crown knows only one head. {name}'s.",
+      "{name} rules on. Who dares go for the throne?",
+      "{name} again. This is turning into a dynasty 👑",
+      "{name} defends the throne. The revolution is postponed.",
+      "The crown stays with {name}. The rest stay commoners."
+    ],
+    "cbKingAgain": [
+      "{name} is Peek King again, {n} times now. The crown fits like a glove 👑",
+      "Crown number {n} for {name}. The throne already has a dent.",
+      "Peek King number {n}. {name} clearly has the best cheat sheet.",
+      "{name} collects crowns. That's {n} so far 👑",
+      "Crowned {n} times. Who will finally knock {name} off the throne?",
+      "{name} has ruled {n} times now. The people grumble quietly."
+    ],
+    "cbBlindOnMe": [
+      "{name} swapped blind with you. Remember what you had? 😈",
+      "One of your cards is with {name} now. And vice versa.",
+      "{name} slipped you something. Hopefully something nice.",
+      "Swapped! {name} stole a card from you. And left one behind.",
+      "Your fine memory is worth nothing now. Thanks, {name}.",
+      "{name} reaches into your cards. Cheeky, but allowed.",
+      "Blind swap from {name}. Time to guess.",
+      "{name} went shopping at yours. Paid with a card you probably don't know.",
+      "Surprise from {name}! You probably don't know what you have now 🎁",
+      "{name} swapped. Hopefully it wasn't your best card."
+    ],
+    "cbSpyOnMe": [
+      "{name} peeked at your cards. Shameless 🔍",
+      "{name} now knows one of your cards. Hopefully you do too.",
+      "Curious, {name}? One of your cards is no secret anymore.",
+      "{name} is looking at your cards. Please don't blush.",
+      "Spy at the table! {name} peeked at yours.",
+      "{name} is in the know now. About one of your cards.",
+      "{name} took a really close look. Poker face, please.",
+      "{name} took a peek. If it was a high one, {name} will laugh soon.",
+      "One of your cards just had a visit from {name} 🕵️",
+      "{name} snooped. Stay calm, maybe it didn't help."
+    ],
+    "cbSnapFailSelf": [
+      "Snapped wrong. The card now lies face up, plus a penalty card 🙈",
+      "Too fast, too wrong. Here's your penalty card.",
+      "That didn't match. Everyone saw it.",
+      "Snapping takes practice. Lesson one comes with a penalty card.",
+      "Wrong rank, fast fingers. Bad combo.",
+      "One card face up, one card more. Well done. Not.",
+      "The discard politely declined. Penalty card!",
+      "Reflexes top, memory flop.",
+      "Look first, then snap. Just a tip.",
+      "Now everyone knows your card. And you have one more."
+    ],
+    "cbResetSelf": [
+      "Exactly a hundred! Back to fifty. Lucky you 🍀",
+      "Spot landing on a hundred. Your reward: you're back at fifty.",
+      "That's called a lucky break. Fifty instead of a hundred.",
+      "Exactly a hundred. The game took pity on you.",
+      "Halved! That only happens once per game, so enjoy it.",
+      "From a hundred down to fifty. The others are quietly cursing.",
+      "Fifty points as a gift. There won't be a second time.",
+      "Landed on a hundred, dropped to fifty. Soft landing 🍀",
+      "So close to the edge and then back. That's a movie."
+    ],
+    "cbForgotSelf": [
+      "You already knew that one. Memory like a sieve? 🧠",
+      "Looked again? It hasn't changed.",
+      "You'd already seen that one. Remembering is half the win here.",
+      "That one again? The card is starting to feel watched.",
+      "You knew that one already. You could have saved the look.",
+      "Déjà vu? No, you just forgot it.",
+      "The card waves at you. You two have met 👋",
+      "Goldfish mode activated 🐟",
+      "Same card for the second time. You two will be friends yet.",
+      "You'd already seen that one. Remember it this time, okay?"
+    ]
+  },
+  "bot": {}
+}

@@ -656,7 +656,15 @@ export type LogEntry = LogBase &
      */
     | { k: 'host'; from: string; fn?: string; why: HostWhy }
     /** `at`: Zeit beim Gastgeber in ms (W28), fehlt ohne Uhr (Tests, Sim) */
-    | { k: 'chat'; text: string; bot?: boolean; at?: number }
+    | {
+        k: 'chat';
+        text: string;
+        bot?: boolean;
+        at?: number;
+        /** Englisch am Tisch: Kurzspruch (Name der Phrase) und KI-Spruch (`anlass.stelle`), jedes Gerät zeigt seine Sprache */
+        ph?: string;
+        line?: string;
+      }
     | { k: 'emote'; e: string }
     | { k: 'toss'; item: TossItem; to: string }
     | { k: 'sound'; s: string; quiet?: boolean }
@@ -804,7 +812,7 @@ export interface View extends Omit<State, 'deck' | 'discard' | 'spare' | 'hands'
 export type Table = State | View;
 
 export type Action =
-  | { type: 'chat'; text: string; bot?: boolean }
+  | { type: 'chat'; text: string; bot?: boolean; phrase?: string; line?: string }
   | { type: 'emote'; e: string; bot?: boolean }
   /** Gegenstand auf jemanden werfen, reine Stichelei ohne Einfluss aufs Spiel */
   | { type: 'toss'; item: TossItem; to: string; bot?: boolean }

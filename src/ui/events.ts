@@ -6,6 +6,7 @@ import { shCanBomb, shCanThrow } from '../game/shithead';
 import { seatLimit } from '../game/state';
 import { successorOf } from '../game/seats';
 import { SEAT } from '../content/texts/seat';
+import { UI_TEXT } from '../content/texts/ui-sheets';
 import { EMOTE_GAP_MS, SOUND_GAP_MS, SOUNDS_ALL, TOSS_ALL, TURN_SECS } from '../game/constants';
 import type { Action, GameKind, TossItem, View } from '../game/types';
 import { betPart, hasBets } from '../game/bets';
@@ -172,19 +173,20 @@ const running = (v: View): boolean =>
 
 /** Rückfrage vor „Neue Partie“ oder „Zur Lobby“ mitten in der Partie. Tipps erwähnt sie nur, wenn welche liegen, mit Einsatz den Verlust */
 function abortQuestion(v: View): string {
-  const bets = hasBets(v.game) && Object.keys(betPart(v)?.bets ?? {}).length > 0 ? ' Tipps verfallen.' : '';
+  const A = UI_TEXT.ask;
+  const bets = hasBets(v.game) && Object.keys(betPart(v)?.bets ?? {}).length > 0 ? ` ${A.bets}` : '';
   // W37 Fall 12: Mit Einsatz wird der Gastgeber Letzter der Abbruch-Wertung
-  if (v.rules.stake) return `Hinschmeißen kostet dich deinen Einsatz, du landest ganz hinten. Trotzdem?${bets}`;
+  if (v.rules.stake) return `${A.stake}${bets}`;
   switch (v.game) {
     case 'shithead':
-      return `Partie ohne Shithead beenden?${bets}`;
+      return `${A.noShithead}${bets}`;
     case 'durak':
-      return `Partie ohne Durak beenden?${bets}`;
+      return `${A.noDurak}${bets}`;
     case 'schnautz':
     case 'pasch':
-      return 'Partie ohne Sieger beenden?';
+      return A.noWinner;
     case 'cabo':
-      return 'Partie ohne Spicker-König beenden?';
+      return A.noKing;
     default:
       return unreachable(v.game);
   }
@@ -193,7 +195,7 @@ function abortQuestion(v: View): string {
 export function confirmBox(text: string, ok: string, cb: () => void): void {
   $('#modal').innerHTML =
     `<div class="modal"><div class="paper sheet" style="max-width:420px"><h2 style="font-size:26px">${esc(text)}</h2>` +
-    '<div class="foot" style="margin-top:14px"><button class="btn ghost" data-act="closemodal">Abbrechen</button>' +
+    `<div class="foot" style="margin-top:14px"><button class="btn ghost" data-act="closemodal">${UI_TEXT.ask.cancel}</button>` +
     `<button class="btn primary" id="cfm-ok">${esc(ok)}</button></div></div></div>`;
   $('#cfm-ok').onclick = () => {
     $('#modal').innerHTML = '';
@@ -256,13 +258,12 @@ export function leaveAsk(): [text: string, ok: string] {
   if (App.role === 'host') {
     // W27: Sitzt noch ein Mensch online am Tisch, übernimmt er, aufgelöst wird nur ohne Nachfolger
     const next = v && pById(v, successorOf(v) ?? '');
-    return next ? [SEAT.leaveTo(next.name, v.phase !== 'lobby'), 'Verlassen'] : [SEAT.close, 'Auflösen'];
+    return next
+      ? [SEAT.leaveTo(next.name, v.phase !== 'lobby'), UI_TEXT.ask.leaveOk]
+      : [SEAT.close, UI_TEXT.ask.closeOk];
   }
-  const text =
-    v && v.phase !== 'lobby'
-      ? 'Tisch verlassen? Die KI spielt für dich weiter, später kannst du an deinen Platz zurück.'
-      : 'Tisch wirklich verlassen?';
-  return [text, 'Verlassen'];
+  const text = v && v.phase !== 'lobby' ? UI_TEXT.ask.leaveGame : UI_TEXT.ask.leaveSure;
+  return [text, UI_TEXT.ask.leaveOk];
 }
 
 export function leaveTable(): void {
@@ -736,11 +737,11 @@ function onAction(a: string, t: HTMLElement, viaCar = false): void {
     }
     case 'lobbynow':
       // Nach der Partie ohne Rückfrage, mitten in der Partie mit
-      if (v && running(v)) confirmBox(abortQuestion(v), 'Ja, zur Lobby', () => doAct({ type: 'tolobby' }));
+      if (v && running(v)) confirmBox(abortQuestion(v), UI_TEXT.ask.toLobbyOk, () => doAct({ type: 'tolobby' }));
       else doAct({ type: 'tolobby' });
       break;
     case 'restart':
-      if (v && running(v)) confirmBox(abortQuestion(v), 'Ja, neue Partie', () => doAct({ type: 'restart' }));
+      if (v && running(v)) confirmBox(abortQuestion(v), UI_TEXT.ask.restartOk, () => doAct({ type: 'restart' }));
       else doAct({ type: 'restart' });
       break;
     case 'ffwd':
@@ -750,7 +751,7 @@ function onAction(a: string, t: HTMLElement, viaCar = false): void {
       break;
     case 'tolobby':
       $('#menu').hidden = true;
-      confirmBox('Partie abbrechen und zurück in die Lobby?', 'Ja, zur Lobby', () => doAct({ type: 'tolobby' }));
+      confirmBox(UI_TEXT.ask.toLobby, UI_TEXT.ask.toLobbyOk, () => doAct({ type: 'tolobby' }));
       break;
     case 'leave':
       $('#menu').hidden = true;

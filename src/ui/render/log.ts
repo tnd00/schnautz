@@ -7,13 +7,15 @@ import { $, esc } from '../dom';
 import { pById } from '../helpers';
 import { SEQ } from '../shithead/sequence';
 import { ZER } from '../ceremony';
+import { LOG_UI } from '../../content/texts/ui-docs';
+import { onChatTexts } from '../../content/chat-text';
 
 /** Eine Zeile im Verlauf: CSS-Klasse und HTML (Namen und Texte sind escaped). Die Sätze stehen im Textkatalog. */
 export function logLine(v: View, e: LogEntry): LogLine {
   const t = persp({
     me: App.me,
     game: v.game,
-    name: (id, fb) => pById(v, id)?.name ?? fb ?? 'Jemand',
+    name: (id, fb) => pById(v, id)?.name ?? fb ?? LOG_UI.someone,
     wrap: (s) => '<b>' + esc(s) + '</b>',
     esc,
     card: cardChip,
@@ -29,6 +31,12 @@ export function resetLog(): void {
   scrolledOnce = false;
 }
 
+// Chattexte dieses Baus kommen nach (Kurzsprüche, KI-Sprüche): einmal neu zeichnen, sonst bleibt der Text des Absenders
+onChatTexts(() => {
+  lastLogKey = '';
+  if (App.view) renderLog(App.view);
+});
+
 /** Verlauf und Chat. Während einer Shithead-Sequenz erscheinen Züge erst, wenn sie zu sehen waren. */
 export function renderLog(v: View): void {
   const list = (
@@ -43,10 +51,7 @@ export function renderLog(v: View): void {
   u.hidden = !App.unread;
   u.textContent = App.unread > 9 ? '9+' : String(App.unread);
   // Die Zahl am Knopf ist für Vorleser versteckt (aria-hidden) und steht stattdessen im Namen
-  $('#logfab').setAttribute(
-    'aria-label',
-    App.unread ? `Verlauf und Chat, ${App.unread > 9 ? 'mehr als 9' : App.unread} neu` : 'Verlauf und Chat',
-  );
+  $('#logfab').setAttribute('aria-label', App.unread ? LOG_UI.fabNew(App.unread) : LOG_UI.fab);
   if (key === lastLogKey) return;
   lastLogKey = key;
   const el = $('#log'),

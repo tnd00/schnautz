@@ -10,6 +10,7 @@ import { defineConfig, devices } from '@playwright/test';
  * PW_FAST=1 baut ohne Typprüfung, damit halbfertige Dateien anderer Arbeiten einen Einzellauf nicht blockieren.
  * PW_LOOK, PW_DECK und PW_THEME legen schnautz:design, schnautz:deck und schnautz:theme für alle Specs vorab in
  * localStorage (fit.spec prüft zusätzlich, ob der Look ankommt). Ohne sie gilt der Standard, Sticker mit Vinyl.
+ * PW_LANG=en baut den englischen Web-Teil (VITE_LANG, Zwillinge *.en.ts), am besten mit eigenem PW_DIST.
  *
  * Lokal liegen Build und Ausgaben ohne PW_DIST und PW_OUT im temporären Ordner des Systems, je Port getrennt: Das Repo
  * kann in einem synchronisierten Ordner liegen (iCloud), der jeden Build sonst mitschreibt. Die CI bleibt bei dist.
@@ -18,9 +19,10 @@ const LOCAL = process.env.CI ? null : join(tmpdir(), 'schnautz-pw');
 const PORT = Number(process.env.PW_PORT ?? 4173);
 const PEER_PORT = Number(process.env.PEER_PORT ?? 9000);
 const DIST = process.env.PW_DIST ?? (LOCAL ? join(LOCAL, `dist-${PORT}`) : 'dist');
+const LANG = process.env.PW_LANG === 'en' ? 'VITE_LANG=en ' : '';
 const BUILD = process.env.PW_FAST
-  ? `npx vite build --outDir ${DIST} --emptyOutDir`
-  : `npm run build -- --outDir ${DIST}`;
+  ? `${LANG}npx vite build --outDir ${DIST} --emptyOutDir`
+  : `${LANG}npm run build -- --outDir ${DIST}`;
 // Chrome verweigert seine Sandbox als root (CI-Container); auf dem Mac bleibt sie an
 const noSandbox = !!process.env.CI || process.getuid?.() === 0;
 const PRESET = [

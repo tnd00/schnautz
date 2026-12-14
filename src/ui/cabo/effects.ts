@@ -1,4 +1,5 @@
 import { CB_POWER } from '../../content/texts/common';
+import { CB_UI } from '../../content/texts/status-cb';
 import { CB_KAMI, CB_PENALTY, CB_RESET_AT, CB_RESET_TO } from '../../game/constants';
 import type { LogEntry } from '../../game/types';
 import { haptic } from '../a11y/haptic';
@@ -6,7 +7,7 @@ import { App } from '../app';
 import { esc, num } from '../dom';
 import { type Announcement, emit, shakePanel } from '../feedback';
 import { cueOf, type LevelCtx } from '../levels';
-import { nameOf, vb } from '../helpers';
+import { nameOf } from '../helpers';
 import { sfx } from '../sound';
 import { shitheadCeremony, zerPointe } from '../ceremony';
 import { taunt } from '../taunts';
@@ -25,7 +26,7 @@ export function caboEffect(c: LevelCtx, e0: LogEntry): void {
   const mine = e.p === App.me;
   const N = (id: string | null | undefined, fb?: string) => esc(nameOf(v, id, fb));
   /** Name nach „bei“ oder „mit“ als reiner Text, nur für floatLabel (setzt textContent, maskiert selbst) */
-  const toWhom = (id: string | null | undefined, fb?: string) => (id === App.me ? 'dir' : nameOf(v, id, fb));
+  const toWhom = (id: string | null | undefined, fb?: string) => (id === App.me ? CB_UI.toMe : nameOf(v, id, fb));
   // Endet die Partie im selben Schub, wartet alles Kleine bis nach der Krönung
   const ending = fresh.some((x) => x.k === 'cbend');
   switch (e.k) {
@@ -33,13 +34,10 @@ export function caboEffect(c: LevelCtx, e0: LogEntry): void {
       // Den Austeilklang spielt schon das Austeilen selbst (src/ui/apply.ts)
       const first = e.r === 1;
       emit(cue, {
-        text: first ? 'Spicker!' : `Runde ${num(e.r)}`,
+        text: first ? CB_UI.dealTitle : CB_UI.round(num(e.r)),
         icon: '🃏',
         tone: 'gold',
-        sub:
-          (first ? 'Wenig Punkte gewinnen. ' : '') +
-          'Sieh dir zwei deiner Karten an und merk sie dir gut. ' +
-          `${N(e.start)}${vb(e.start, ' fängst', ' fängt')} an.`,
+        sub: CB_UI.dealSub(first, N(e.start), e.start === App.me),
         ms: first ? 2600 : 1800,
       });
       return;
@@ -49,29 +47,27 @@ export function caboEffect(c: LevelCtx, e0: LogEntry): void {
       return;
     case 'cbdraw':
       if (!mine) sfx('draw');
-      if (!mine && e.from === 'pile') emit(cue, { pid: e.p, text: 'nimmt von der Ablage' });
+      if (!mine && e.from === 'pile') emit(cue, { pid: e.p, text: CB_UI.takesPile });
       return;
     case 'cbswap': {
       if (!mine) sfx('swap');
       if (!e.ok) {
         shakePanel(e.p);
-        emit(cue, { pid: e.p, text: 'greift daneben, Strafkarte!', mine: 'greifst daneben, Strafkarte!', sfx: 'nope' });
-      } else if (e.slots > 1)
-        emit(cue, { pid: e.p, text: `wirft ${e.slots} gleiche ab`, mine: `wirfst ${e.slots} gleiche ab` });
+        emit(cue, { pid: e.p, ...CB_UI.swapFail, sfx: 'nope' });
+      } else if (e.slots > 1) emit(cue, { pid: e.p, ...CB_UI.swapMany(e.slots) });
       return;
     }
     case 'cbdiscard':
       if (!mine) sfx('card');
       if (e.power) {
-        const may = CB_POWER[e.power].may;
-        emit(cue, { pid: e.p, text: `darf ${may}`, mine: `darfst ${may}` });
+        emit(cue, { pid: e.p, ...CB_UI.may(CB_POWER[e.power].may) });
       }
       return;
     case 'cbpeek':
       if (mine) sfx('peek');
       else {
         sfx('flip', 0.6);
-        emit(cue, { pid: e.p, text: 'schaut sich eine Karte an' });
+        emit(cue, { pid: e.p, text: CB_UI.peeks });
       }
       return;
     case 'cbspy':
@@ -80,7 +76,7 @@ export function caboEffect(c: LevelCtx, e0: LogEntry): void {
       if (e.to !== App.me) sfx('flip', 0.6);
       emit(cue, {
         pid: e.p,
-        text: `spioniert bei ${toWhom(e.to, e.tn)}`,
+        text: CB_UI.spies(toWhom(e.to, e.tn)),
         sfx: e.to === App.me ? 'knock' : undefined,
         taunt: taunt('cbSpyOnMe', { name: nameOf(v, e.p, e.name) }, e.n),
       });
@@ -90,7 +86,7 @@ export function caboEffect(c: LevelCtx, e0: LogEntry): void {
       if (e.to !== App.me) sfx('flip', 0.6);
       emit(cue, {
         pid: e.p,
-        text: `sieht sich je eine Karte bei sich und ${toWhom(e.to, e.tn)} an`,
+        text: CB_UI.kingLooks(toWhom(e.to, e.tn)),
         sfx: e.to === App.me ? 'knock' : undefined,
         taunt: taunt('cbSpyOnMe', { name: nameOf(v, e.p, e.name) }, e.n),
       });
@@ -99,15 +95,12 @@ export function caboEffect(c: LevelCtx, e0: LogEntry): void {
       // Welche Plätze, ist öffentlich (die Rücken fliegen sichtbar), die Karten selbst bleiben verdeckt
       const at = (o: string, id: number) => (v.cb?.P[o]?.findIndex((s) => s.id === id) ?? -1) + 1;
       const [i, j] = [at(e.p ?? '', e.id), at(e.to, e.oid)];
-      const pos = i && j ? ` (${i}. gegen ${j}.)` : '';
       CBK.trail?.(v, e);
       // Mit dem König (Hausregel) nach dem Ansehen, also nicht blind. Die große Einblendung hat ihren Zweck erfüllt
-      const how = e.king ? '' : ' blind';
       if (mine) document.querySelector('#fly .cbspy')?.remove();
       emit(cue, {
         pid: e.p,
-        text: `tauscht${how} mit ${toWhom(e.to, e.tn)}${pos}`,
-        mine: `tauschst${how} mit ${toWhom(e.to, e.tn)}${pos}`,
+        ...CB_UI.swaps(!e.king, toWhom(e.to, e.tn), i, j),
         sfx: 'swap',
         // Die Sprüche sagen teils „blind“
         taunt: e.king ? undefined : taunt('cbBlindOnMe', { name: nameOf(v, e.p, e.name) }, e.n),
@@ -124,11 +117,10 @@ export function caboEffect(c: LevelCtx, e0: LogEntry): void {
       const t = mine ? taunt('cbCaboSelf', null, e.n) : taunt('cbCaboOther', { name: nameOf(v, e.p, e.name) }, e.n);
       emit(cue, {
         pid: e.p,
-        text: 'ruft Spick!',
-        mine: 'rufst Spick!',
+        ...CB_UI.calls,
         icon: '📣',
         tone: 'red',
-        sub: 'Alle anderen haben noch einen Zug.',
+        sub: CB_UI.callSub,
         taunt: t,
         ms: 2400,
       });
@@ -136,9 +128,9 @@ export function caboEffect(c: LevelCtx, e0: LogEntry): void {
     }
     case 'cbsnap': {
       // Fremd geschnappt (Hausregel): bei wem
-      const at = e.to ? ` bei ${toWhom(e.to, e.tn)}` : '';
+      const to = e.to ? toWhom(e.to, e.tn) : '';
       if (e.ok) {
-        emit(cue, { pid: e.p, text: `schnappt${at}!`, mine: `schnappst${at}!`, sfx: 'snap' });
+        emit(cue, { pid: e.p, ...CB_UI.snap(to), sfx: 'snap' });
         if (e.to === App.me && !mine) {
           shakePanel(App.me);
           haptic('mid');
@@ -147,8 +139,7 @@ export function caboEffect(c: LevelCtx, e0: LogEntry): void {
         shakePanel(e.p);
         emit(cue, {
           pid: e.p,
-          text: `schnappt${at} daneben, Strafkarte!`,
-          mine: `schnappst${at} daneben, Strafkarte!`,
+          ...CB_UI.snapFail(to),
           sfx: 'nope',
           taunt: e.to ? undefined : taunt('cbSnapFailSelf', null, e.n),
         });
@@ -158,21 +149,21 @@ export function caboEffect(c: LevelCtx, e0: LogEntry): void {
     case 'cbround': {
       // Kurz vorab, das Ergebnisfenster danach zeigt alles genau
       let icon = '🃏';
-      let title = 'Stapel leer!';
+      let title: string = CB_UI.deckEmpty;
       let tone: Announcement['tone'] = '';
-      let sub = 'Alle Karten auf den Tisch.';
+      let sub: string = CB_UI.deckEmptySub;
       if (e.kami) {
         icon = '💥';
-        title = 'Kamikaze!';
+        title = CB_UI.kamiTitle;
         tone = 'red';
-        sub = `${N(e.kami)}${vb(e.kami, ' hast', ' hat')} zwei Damen und zwei schwarze Könige. Alle anderen bekommen ${CB_KAMI}.`;
+        sub = CB_UI.kamiSub(N(e.kami), e.kami === App.me, CB_KAMI);
       } else if (e.caller) {
         icon = e.ok ? '🎯' : '🙈';
-        title = e.ok ? 'Spick geschafft!' : 'Spick daneben!';
+        title = e.ok ? CB_UI.callOk : CB_UI.callFailTitle;
         tone = e.ok ? 'gold' : 'red';
         sub = e.ok
-          ? `${N(e.caller)}${vb(e.caller, ' hattest', ' hatte')} am wenigsten.`
-          : `${N(e.caller)}${vb(e.caller, ' bekommst', ' bekommt')} ${CB_PENALTY} Strafpunkte obendrauf.`;
+          ? CB_UI.okLead(N(e.caller), e.caller === App.me)
+          : CB_UI.failLead(N(e.caller), e.caller === App.me, CB_PENALTY);
       }
       // Stapel leer ohne Rufer: einmal für alle, noch vor der Zählshow
       if (!e.kami && !e.caller) sfx('deckempty');
@@ -197,8 +188,7 @@ export function caboEffect(c: LevelCtx, e0: LogEntry): void {
       if (cue) setTimeout(() => sfx('reset'), delay);
       emit(cue, {
         pid: e.p,
-        text: `landet genau auf ${CB_RESET_AT} und fällt auf ${CB_RESET_TO}`,
-        mine: `landest genau auf ${CB_RESET_AT} und fällst auf ${CB_RESET_TO}`,
+        ...CB_UI.reset(CB_RESET_AT, CB_RESET_TO),
         delay,
       });
       return;
@@ -209,10 +199,10 @@ export function caboEffect(c: LevelCtx, e0: LogEntry): void {
         if (e.p) shitheadCeremony(v, e);
         else {
           emit(cue, {
-            text: 'Unentschieden!',
+            text: CB_UI.tie,
             icon: '🤝',
             tone: 'gold',
-            sub: 'Vorne liegen mehrere gleichauf. Diesmal gibt es keinen neuen Spicker-König.',
+            sub: CB_UI.tieSub,
             ms: 2600,
             hold: 250,
             sfx: 'jtie',

@@ -1,4 +1,5 @@
 import { unreachable } from '../game/games';
+import { chatText } from '../content/chat-text';
 import type { LogEntry, View } from '../game/types';
 import { emojiFly } from './animations';
 import { haptic } from './a11y/haptic';
@@ -56,7 +57,7 @@ export function effects(prev: View, v: View, seqd = false): void {
       if (e.p !== App.me) sfxCalm('chat', 400);
       // Wechselt der Bildschirm in der Zwischenzeit (Tisch und Lobby), bleibt die Blase weg
       setTimeout(() => {
-        if ((App.view?.phase === 'lobby') === lobby) chatBubble(e.p, e.text);
+        if ((App.view?.phase === 'lobby') === lobby) chatBubble(e.p, chatText(e));
       }, 30);
       if (e.p !== App.me && !e.bot && !document.body.classList.contains('logopen')) App.unread++;
     }
@@ -242,16 +243,16 @@ function lobbyPeople(prev: View, v: View, fresh: LogEntry[]): void {
     // Die anderen sehen, warum der Platz verschwindet (wer rausfliegt, landet ohnehin auf der Startseite)
     if (e.k === 'kick' && e.to !== App.me) {
       sfxCalm('leave', 400);
-      toast(`${nameOf(v, e.p, e.name)} wirft ${e.out} raus. Tschüss!`);
+      toast(SEAT.kick(nameOf(v, e.p, e.name), e.p === App.me, e.out));
     }
   });
   if (came.length || taken.length) sfxCalm('sit', 400);
   for (const t of taken) toast(t);
   if (came.length) {
-    toast(`${listJoin(came)} ${came.length === 1 ? 'sitzt' : 'sitzen'} jetzt mit am Tisch.`);
+    toast(SEAT.joined(listJoin(came), came.length));
   }
   if (went.length) {
     sfxCalm('leave', 400, 0.8);
-    toast(`${listJoin(went)} ${went.length === 1 ? 'ist' : 'sind'} gegangen.`);
+    toast(SEAT.left(listJoin(went), went.length));
   }
 }

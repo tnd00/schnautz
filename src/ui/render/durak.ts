@@ -27,13 +27,14 @@ import { OFFLINE_WAIT, offline, playFor, STATUS } from '../../content/texts/stat
 import { DK_SHEET, DK_STATUS } from '../../content/texts/status-dk';
 import { SUIT_NAME, TABLE } from '../../content/texts/table';
 import { DK_TABLE } from '../../content/texts/table-dk';
+import { DK_UI } from '../../content/texts/ui-dk-cb-pa';
 import { SH_TABLE } from '../../content/texts/table-sh';
 import type { Card, DkView, DurakResult, Player, Suit, View } from '../../game/types';
 import { App } from '../app';
 import { cardHTML, HAND_ICON } from '../cards';
 import { ceremonyOn } from '../ceremony';
 import { esc, listJoin, num } from '../dom';
-import { nameOf, onlyBotsPlaying, pById, turnId, vb, W } from '../helpers';
+import { nameOf, onlyBotsPlaying, pById, turnId, W } from '../helpers';
 import { endMain, waitSub, whoHTML, type Status } from '../status';
 import { taunt } from '../taunts';
 import { twoLabel } from '../table/bar';
@@ -189,12 +190,12 @@ function dkCenter(v: View): CenterModel | null {
   const sel = dkSelected(v);
   const targets = role === 'defend' && sel.cards.length === 1 ? dkTargets(v, sel.cards[0]) : [];
   const dn = num(D.deck);
-  const trumpCard = dn ? `<div class="dktrump" title="Trumpf">${cardHTML(D.trump, { key: '' })}</div>` : '';
+  const trumpCard = dn ? `<div class="dktrump" title="${DK_UI.trump}">${cardHTML(D.trump, { key: '' })}</div>` : '';
   // Liegt nur noch der Trumpf, gibt es keinen Kartenrücken mehr darüber. Leer zeigt der Platz das Trumpfzeichen
-  const empty = `<div class="emptyslot" title="Trumpf ${SUIT_NAME[ts]}">${suitHTML(ts)}</div>`;
+  const empty = `<div class="emptyslot" title="${DK_UI.trumpOf(SUIT_NAME[ts])}">${suitHTML(ts)}</div>`;
   const deck =
     (dn > 1 ? deckCards(Math.min(dn - 1, 2)) : dn ? '' : empty) +
-    (dn ? numHTML(dn, { cls: 'pcount', title: 'Karten zum Nachziehen' }) : '') +
+    (dn ? numHTML(dn, { cls: 'pcount', title: DK_UI.deckLeft }) : '') +
     trumpCard;
   const pairs = D.table
     .map((p, i) => {
@@ -218,20 +219,20 @@ function dkCenter(v: View): CenterModel | null {
   const info = over
     ? ''
     : !D.table.length
-      ? `Bis zu ${num(D.limit)} ${D.limit === 1 ? 'Karte' : 'Karten'}`
+      ? DK_UI.upTo(num(D.limit))
       : D.take
-        ? `${W(v, D.def)}${vb(D.def, ' nimmst', ' nimmt')} auf · ${room ? `noch ${room} dazu` : 'voll'}`
+        ? DK_UI.takeInfo(W(v, D.def), D.def === App.me, room)
         : room
-          ? `Platz für ${room}`
-          : 'voll';
-  const none = over ? '<div class="emptyslot">Vorbei</div>' : '<div class="emptyslot">Hier wird angegriffen</div>';
+          ? DK_UI.room(room)
+          : DK_UI.full;
+  const none = `<div class="emptyslot">${over ? DK_UI.over : DK_UI.attackHere}</div>`;
   // Wer greift wen an, beim Aufnehmen nennt die Zeile den Namen schon
   const dir = over || D.take ? '' : `${dirHTML(v, D)} · `;
   return {
-    cap: `Trumpf ${suitHTML(ts)} ${SUIT_NAME[ts]}`,
+    cap: DK_UI.cap(suitHTML(ts), SUIT_NAME[ts]),
     label: DK_TABLE.center(SUIT_NAME[ts]),
     stacks: [
-      { k: 'deck', cls: 'deck dkdeck', title: 'Nachziehstapel', body: deck },
+      { k: 'deck', cls: 'deck dkdeck', title: DK_UI.deck, body: deck },
       {
         k: 'table',
         cls: `dktable${D.table.length ? '' : ' empty'}`,
@@ -243,7 +244,7 @@ function dkCenter(v: View): CenterModel | null {
       {
         k: 'counter',
         cls: 'burned dkbito',
-        title: 'Bito, abgewehrte Karten',
+        title: DK_UI.bitoTitle,
         body: `<b>${num(D.discard)}</b>`,
         cnt: { text: 'Bito' },
       },
@@ -490,18 +491,18 @@ function dkBar(v: View): BarModel {
   });
   const btns: BarButton[] = [];
   let slots = 1;
-  if (role === 'lead') btns.push(btn('dkgo', 'primary', `Angreifen${many}`, 'go'));
+  if (role === 'lead') btns.push(btn('dkgo', 'primary', `${DK_UI.btn.attack}${many}`, 'go'));
   else if (role === 'throw' && D) {
     // Nachlegen links, Passen rechts unter dem Daumen: Wer nicht angreift, passt meistens (User 28.11.2026)
     const can = dkBtnState(v, 'dkgo').ok;
     const cls = `${can ? 'ghost' : 'primary'}${dkNudgeLit() ? ' dknudge' : ''}`;
-    btns.push(btn('dkgo', can ? 'primary' : 'ghost', `Nachlegen${many}`, 'go'));
-    btns.push(btn('dkpass', cls, D.done.includes(App.me) ? 'Gepasst ✓' : 'Passen', 'alt'));
+    btns.push(btn('dkgo', can ? 'primary' : 'ghost', `${DK_UI.btn.add}${many}`, 'go'));
+    btns.push(btn('dkpass', cls, D.done.includes(App.me) ? DK_UI.btn.passed : DK_UI.btn.pass, 'alt'));
     slots = 2;
   } else if (role === 'defend' && D) {
     // Aufnehmen links, Schlagen rechts unter dem Daumen, Weiterschieben in der Mitte (fester leerer Platz, wenn es fehlt)
-    const beat = btn('dkbeat', 'primary', 'Schlagen', 'go');
-    btns.push(btn('dktake', beat.ok ? 'ghost' : 'wood', 'Aufnehmen', 'take'));
+    const beat = btn('dkbeat', 'primary', DK_UI.btn.beat, 'go');
+    btns.push(btn('dktake', beat.ok ? 'ghost' : 'wood', DK_UI.btn.take, 'take'));
     slots = v.rules.dk?.transfer ? 3 : 2;
     // Weiterschieben steht da, solange es in diesem Angriff noch gehen könnte
     if (v.rules.dk?.transfer && !D.table.some((p) => p.d)) {
@@ -559,7 +560,7 @@ function dkMe(v: View): MeModel | MeOut | null {
       marks: reignHTML(v, me.id),
       count: dkcHTML(me),
       tags: tag ? tagHTML(tag) : '',
-      pill: `<span class="pill">${hn ? `${hn}${HAND_ICON}<span class="hw">${TABLE.handWord(hn)}</span>` : `${HAND_ICON}Hand leer`}</span>`,
+      pill: `<span class="pill">${hn ? `${hn}${HAND_ICON}<span class="hw">${TABLE.handWord(hn)}</span>` : `${HAND_ICON}${DK_TABLE.empty(false)}`}</span>`,
     },
     rows:
       '<div class="shrow">' +
@@ -597,16 +598,11 @@ export function dkSheet(v: View): Sheet | null {
   const loser = r.durak;
   const names = r.names ?? {};
   const nm = (id: string) => esc(nameOf(v, id, names[id]));
-  const title =
-    loser === App.me
-      ? 'Du bist der <span class="r">Durak!</span>'
-      : loser
-        ? `${nm(loser)} ist der <span class="r">Durak!</span>`
-        : 'Unentschieden!';
+  const title = loser ? DK_UI.sheetTitle(nm(loser), loser === App.me) : DK_TABLE.tie.title;
   // Nur wer allein zuerst fertig war, gilt als Erster. Das zeigen Krone und Zeile, die Einleitung erklärt nur das
   // Unentschieden, sonst kostet sie am Handy die Zeile, die zum Platz für acht fehlt
   const first = v.winner;
-  const lead = loser ? '' : 'Die Letzten sind gleichzeitig fertig geworden. Diesmal gibt es keinen Durak.';
+  const lead = loser ? '' : DK_UI.tieLead;
   let tt: Sheet['taunt'] = null;
   // Ab dem zweiten Mal Durak der Wiederholungsspruch, die Zählerzeile des Durak fällt dann weg (der Spruch nennt sie)
   const again = loser ? num(pById(v, loser)?.dkc) : 0;

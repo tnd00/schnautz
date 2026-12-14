@@ -234,6 +234,7 @@ describe('host mit stake (W37)', () => {
     // Den Namensfilter des offenen Tisches gibt es im Test nicht, er gilt als geladen
     (await import('../../src/game/open-guard')).setOpenGuard({
       chat: () => true,
+      phrase: () => undefined,
       names: () => true,
       hello: () => null,
     });
@@ -256,6 +257,7 @@ describe('host mit stake (W37)', () => {
     let visAtOpen: unknown = 'nie gefragt';
     (await import('../../src/game/open-guard')).setOpenGuard({
       chat: () => true,
+      phrase: () => undefined,
       names: (s) => ((visAtOpen = s.players[0].cosm?.vis), true),
       hello: () => null,
     });

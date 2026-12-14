@@ -1,3 +1,4 @@
+// Englischer Zwilling: legend.en.ts, Logik dort gleich halten
 /* Übersicht, was die Karten können. Am Desktop an der Seite, außerdem oben im Regelfenster. */
 import {
   CB_KAMI,

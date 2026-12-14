@@ -11,7 +11,7 @@ vi.mock('../../src/net/device', () => ({ deviceHash: vi.fn(async () => 'ab'.repe
 vi.mock('../../src/ui/feedback', () => ({ toast: vi.fn() }));
 
 const GAST = 'cd'.repeat(8);
-const guard = { chat: () => true, names: () => true, hello: () => null };
+const guard = { chat: () => true, phrase: () => undefined, names: () => true, hello: () => null };
 
 type Dir = typeof import('../../src/net/directory');
 let dir: Dir;

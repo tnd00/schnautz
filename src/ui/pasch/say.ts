@@ -11,6 +11,7 @@ import { ffwdAt } from '../../game/view';
 import { PA_FIELD_NAME } from '../../content/texts/common';
 import {
   PA_SAY,
+  PA_UI,
   paBonusSay,
   paCallMiss,
   paCallSay,
@@ -24,6 +25,7 @@ import {
   paLeadSay,
   paRollHint,
   paScored,
+  paScoredLead,
   paStichGo,
   paStichRoll,
   paStrike,
@@ -61,11 +63,11 @@ function leadLine(v: View, L: PaLead, html: boolean): string {
   const nm = (id: string): string => (html ? esc(nameOf(v, id)) : nameOf(v, id));
   const ids = [...L.ids.filter((id) => id === App.me), ...L.ids.filter((id) => id !== App.me)];
   return paLeadLine(
-    listJoin(ids.map((id) => (id === App.me ? 'Du' : nm(id)))),
+    listJoin(ids.map((id) => (id === App.me ? PA_UI.me : nm(id)))),
     ids[0] === App.me,
     L.pts,
     L.gap,
-    L.next ? (L.next === App.me ? 'dir' : nm(L.next)) : '',
+    L.next ? (L.next === App.me ? PA_UI.toMe : nm(L.next)) : '',
   );
 }
 
@@ -142,7 +144,7 @@ function openSay(c: LevelCtx, e: Open): void {
   } else {
     const tie = Object.keys(e.d).filter((id) => Array.isArray(e.d[id]) && dsum(e.d[id]) === best);
     const ids = [...tie.filter((id) => id === App.me), ...tie.filter((id) => id !== App.me)];
-    const names = listJoin(ids.map((id) => (id === App.me ? 'Du' : nameOf(v, id))));
+    const names = listJoin(ids.map((id) => (id === App.me ? PA_UI.me : nameOf(v, id))));
     msg = { text: paOpenTie(names, best, ids[0] === App.me), delay: 1100 };
   }
   if (roll) afterLanding(roll, () => emit(cue, msg));
@@ -177,7 +179,7 @@ function pechMsg(c: LevelCtx, e: LogEntry, k: PaPech, say: { text: string; mine?
 function scoreSay(c: LevelCtx, e: Score): void {
   const { prev, v, fresh } = c;
   const cue = cueOf(e, c);
-  const f = PA_FIELD_NAME[e.f] ?? 'ein Feld';
+  const f = PA_FIELD_NAME[e.f] ?? PA_UI.aField;
   const mine = e.p === App.me;
   const name = nameOf(v, e.p);
   const m = paMoment(prev, v, e, fresh);
@@ -216,8 +218,8 @@ function scoreSay(c: LevelCtx, e: Score): void {
     emit(PA_MOMENT_CUE.lead, {
       pid: e.p,
       // „trägt 29 bei Dreierpasch ein, holt auf und führt jetzt mit 32“, ohne Aufholen mit „und“
-      text: `${s.text}${m.chase ? ',' : ' und'} ${l.text}`,
-      mine: `${s.mine}${m.chase ? ',' : ' und'} ${l.mine}`,
+      text: paScoredLead(s.text, l.text, m.chase),
+      mine: paScoredLead(s.mine, l.mine, m.chase),
       taunt: mine ? taunt('paLeadSelf', null, e.n) : taunt('paLeadOther', { name }, e.n),
     });
     return;
@@ -231,7 +233,7 @@ function scoreSay(c: LevelCtx, e: Score): void {
         icon: '🎲',
         tone: 'gold',
         sub: esc(
-          paStichGo(listJoin(ids.map((id) => (id === App.me ? 'Du' : nameOf(v, id)))), m.pts, ids[0] === App.me),
+          paStichGo(listJoin(ids.map((id) => (id === App.me ? PA_UI.me : nameOf(v, id)))), m.pts, ids[0] === App.me),
         ),
         ms: 2600,
         sfx: 'duel',
@@ -280,7 +282,7 @@ export function paSays(c: LevelCtx, e: LogEntry): boolean {
     case 'pacall': {
       // Die eigene Ansage zeigt der Block, bei anderen eine kleine Pille
       const cue = cueOf(e, c);
-      if (cue) emit(cue, { pid: e.p, ...paCallSay(PA_FIELD_NAME[e.f] ?? 'ein Feld') });
+      if (cue) emit(cue, { pid: e.p, ...paCallSay(PA_FIELD_NAME[e.f] ?? PA_UI.aField) });
       return false;
     }
     default:

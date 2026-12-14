@@ -1,4 +1,5 @@
 /* Kleine DOM-Helfer. */
+import { listJoin as joinNames } from '../content/texts/list';
 
 /** Erstes Element zum Selektor. Für Elemente aus index.html, die immer existieren. */
 export function $<T extends HTMLElement = HTMLElement>(sel: string, root: ParentNode = document): T {
@@ -21,9 +22,8 @@ export function num(x: unknown): number {
   return Number.isFinite(n) ? n : 0;
 }
 
-/** "A, B und C" */
-export const listJoin = (a: string[]): string =>
-  a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} und ${a[a.length - 1]}`;
+/** "A, B und C", der Text steht im Katalog */
+export const listJoin = joinNames;
 
 /** Ruhig? Liest die Klasse calm an html, die applyCalm aus prefs.ts setzt (Standard folgt dem System). */
 export const reduceMotion = (): boolean =>

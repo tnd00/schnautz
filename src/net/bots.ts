@@ -23,7 +23,7 @@ import { ANN } from '../ui/feedback';
 import { paCalledOf, paDropOf, paPechOf, SAY } from '../ui/levels';
 import { seqLeft, seqMsOf } from '../ui/shithead/sequence';
 import { botDecide } from '../bots/index';
-import { botLines } from '../bots/lines';
+import { botLines, loadPaLines } from '../bots/lines';
 import { tauntsWanted } from '../content/taunt-pots';
 import { botTossReply } from '../bots/toss';
 import { botBet } from '../bots/bets';
@@ -167,13 +167,13 @@ function planBotRematch(st: State): void {
     }
     if (act(s, id, { type: 'rematch', bot: true })) return;
     hostCommit();
-    const text = Math.random() < 0.9 ? pickLine('rematchCall') : null;
-    if (text) {
+    const said = Math.random() < 0.9 ? pickLine('rematchCall') : null;
+    if (said) {
       BOTS.chatAt = Date.now() + CHAT_PAUSE_MS;
       setTimeout(
         () => {
           if (!H.st || H.st.games !== games || pIdx(H.st, id) < 0) return;
-          act(H.st, id, { type: 'chat', text, bot: true });
+          act(H.st, id, { type: 'chat', ...said, bot: true });
           hostCommit();
         },
         900 + Math.random() * 600,
@@ -531,14 +531,8 @@ function passIsObvious(st: State, id: string): boolean {
  * Sprüche nachgeladener Spiele (Pasch) laden mit dem ersten Tisch dieses Spiels, sie gehören nicht ins
  * Einstiegsstück. Bis dahin bleibt die KI zu diesen Anlässen still.
  */
-let LAZY_LINES: Readonly<Record<string, readonly string[]>> = {};
-let lazyLines = false;
 function loadLines(st: State): void {
-  if (st.game !== 'pasch' || lazyLines) return;
-  lazyLines = true;
-  // Ohne Importattribut: Der Dev-Server liefert JSON hier als Modul aus JavaScript, mit `type: 'json'` lehnt der
-  // Browser das ab (Befund B6). Im Build löst Vite beides gleich auf
-  import('../content/taunts/pasch.json').then((m) => (LAZY_LINES = m.default.bot)).catch(() => (lazyLines = false));
+  if (st.game === 'pasch') loadPaLines();
 }
 
 /** Pasch: fünf gleiche Augen in einem Wurf */
@@ -552,9 +546,9 @@ function paBonusHit(st: State, e: Extract<LogEntry, { k: 'pascore' }>): boolean 
   return up >= PA_BONUS_AT && up - e.pts < PA_BONUS_AT;
 }
 
-/** Zufälliger Spruch, der zuletzt nicht kam. */
-function pickLine(cat: string): string | null {
-  const arr = botLines(cat) ?? LAZY_LINES[cat];
+/** Zufälliger Spruch, der zuletzt nicht kam, mit seiner Kennung (`line`, damit jedes Gerät ihn in seiner Sprache zeigt) */
+function pickLine(cat: string): { text: string; line: string } | null {
+  const arr = botLines(cat);
   if (!arr?.length) {
     tauntsWanted();
     return null;
@@ -564,7 +558,7 @@ function pickLine(cat: string): string | null {
   const text = pool[Math.floor(Math.random() * pool.length)];
   BOTS.recent.push(text);
   if (BOTS.recent.length > RECENT_LINES) BOTS.recent.shift();
-  return text;
+  return { text, line: `${cat}.${arr.indexOf(text)}` };
 }
 
 /**
@@ -635,15 +629,15 @@ export function botChatter(): void {
   const still = (phase?: string) => !!H.st && H.st.games === games && (!phase || H.st.phase === phase);
   const say = (p: Player | null, cat: string, prob: number, extra = 0, force = false) => {
     if (!p || p.left || Math.random() > prob || (!force && Date.now() < BOTS.chatAt)) return;
-    const text = pickLine(cat);
-    if (!text) return;
+    const said = pickLine(cat);
+    if (!said) return;
     BOTS.chatAt = Date.now() + extra + CHAT_PAUSE_MS;
     const phase = extra ? st.phase : undefined;
     setTimeout(
       () => {
         // Nach „Zur Lobby“ oder „Neue Partie“ kommt kein Spruch mehr zur alten Partie nach
         if (!H.st || H.st.phase === 'lobby' || pIdx(H.st, p.id) < 0 || !still(phase)) return;
-        act(H.st, p.id, { type: 'chat', text, bot: true });
+        act(H.st, p.id, { type: 'chat', ...said, bot: true });
         hostCommit();
       },
       extra + 900 + Math.random() * 1200,

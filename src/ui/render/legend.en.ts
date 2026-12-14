@@ -1,0 +1,262 @@
+/* English twin of legend.ts: what the cards do. Logic must stay the same as in the original. */
+import {
+  CB_KAMI,
+  CB_PENALTY,
+  CB_RESET_AT,
+  CB_RESET_TO,
+  DEFAULT_RULES,
+  DK_FULL_DECK,
+  DK_MAX_ATTACK,
+  PA_BONUS,
+  PA_BONUS_AT,
+  PA_EXTRA,
+  PA_EXTRA_BIG,
+  PA_FIXED,
+  SH_WIN_MS,
+} from '../../game/constants';
+import type { GameKind, Rules, View } from '../../game/types';
+import { $, esc, isMobile } from '../dom';
+import { LS } from '../storage';
+import { unreachable } from '../../game/games';
+
+type LegendItem = [badge: string, title: string, text: string, style?: 'e' | 'r'];
+
+/** On by default on desktop, closed by default on mobile. */
+export function legendOn(mobile: boolean): boolean {
+  const x = LS.get<boolean | null>(mobile ? 'legendM' : 'legend', null);
+  return x == null ? !mobile : x;
+}
+
+export function legendItems(game: GameKind, rules: Rules): LegendItem[] {
+  // AFK (2.9) applies in every game, but only with a time limit
+  const afk: LegendItem[] = rules.turnSecs
+    ? [['💤', 'Time out three times', "Then the AI plays for you until you tap “I'm back”."]]
+    : [];
+  return [...gameItems(game, rules), ...afk];
+}
+
+function gameItems(game: GameKind, rules: Rules): LegendItem[] {
+  switch (game) {
+    case 'shithead':
+      return legendSh(rules);
+    case 'durak':
+      return legendDurak(rules);
+    case 'schnautz':
+      return legendSchnautz(rules);
+    case 'cabo':
+      return legendCabo(rules);
+    case 'pasch':
+      return legendPasch(rules);
+    default:
+      return unreachable(game);
+  }
+}
+
+function legendSh(rules: Rules): LegendItem[] {
+  const R = rules.sh ?? DEFAULT_RULES.sh;
+  const it: LegendItem[] = [];
+  if (R.two) it.push(['2', 'Reset', 'Always playable. After it, anything goes again.']);
+  if (R.three) it.push(['3', 'See-through', 'Always playable. The card below it counts.']);
+  if (R.seven) it.push(['7', 'Go lower', 'The next one must play 7 or lower.']);
+  if (R.eight) it.push(['8', 'Skip', 'Every 8 makes someone else skip a turn.']);
+  if (R.ten) it.push(['10', 'Burn', 'Always playable. The pile is gone and you go again.']);
+  it.push(['4×', 'Bomb', 'Four of a kind in a row is a bomb and burns the pile. You go again.', 'e']);
+  if (R.cut) {
+    it.push([
+      '💣',
+      'Cut in',
+      "Got the missing cards for four of a kind? Throw them in as a bomb any time. Even when it's not your turn.",
+      'e',
+    ]);
+  }
+  if (R.four) {
+    it.push([
+      '4',
+      'Throw in 4s',
+      `On every new pile, everyone may by button. Whoever's turn it is throws in too and plays normally after up to ${Math.round(SH_WIN_MS / 1000)} seconds.`,
+    ]);
+  }
+  it.push(['A', 'Order', '2 to 10, then Jack, Queen, King and Ace.']);
+  return it;
+}
+
+function legendDurak(rules: Rules): LegendItem[] {
+  const R = rules.dk ?? DEFAULT_RULES.dk;
+  const it: LegendItem[] = [
+    ['T', 'Trump', 'The suit of the card under the deck beats everything. Only a higher trump beats a trump.', 'e'],
+    ['K', 'Beat', 'With a higher card of the same suit or with a trump. Otherwise you pick everything up.'],
+    [
+      '+',
+      'Pile on',
+      'Everyone except the defender may pile on with ranks already on the table. If you passed, wait for a new rank.',
+    ],
+    [`${DK_MAX_ATTACK}×`, `Max ${DK_MAX_ATTACK}`, 'Never more attack cards than the defender held at the start.', 'e'],
+  ];
+  if (R.transfer) {
+    it.push([
+      '↪',
+      'Transfer',
+      'While nothing is beaten, transfer with the same rank. Then the next one must defend it all.',
+      'e',
+    ]);
+  }
+  it.push([
+    '✓',
+    'Bito',
+    'All beaten and everyone passed. The cards go on the bito pile, the defender attacks next.',
+    'e',
+  ]);
+  it.push([
+    'A',
+    'Order',
+    `6 to 10, then Jack, Queen, King and Ace. With ${DK_FULL_DECK} people or more it starts at 2.`,
+  ]);
+  return it;
+}
+
+function legendSchnautz(rules: Rules): LegendItem[] {
+  const it: LegendItem[] = [
+    ['A', '11 points', 'The Ace is the strongest card.'],
+    ['K', '10 points', 'King, Queen, Jack and Ten count 10 each.'],
+    ['9', 'Face value', 'Nine, Eight and Seven count what they show.'],
+    ['♥', 'One suit', 'Only cards of the same suit count.', 'r'],
+    ['3×', '30.5', 'Three of a kind, like three Jacks.', 'e'],
+    ['31', 'Thirty-One', 'Show your cards at once, the round is over.', 'e'],
+  ];
+  if (rules.feuer) it.push(['🔥', 'Fire', 'Three Aces count 33. Everyone else loses a life.', 'e']);
+  return it;
+}
+
+function legendCabo(rules: Rules): LegendItem[] {
+  const R = rules.cb ?? DEFAULT_RULES.cb;
+  const it: LegendItem[] = [
+    ['A', 'Low is good', 'Ace 1, 2 to 10 as shown, Jack 11, Queen 12.'],
+    R.minus
+      ? ['K', 'King 13 or −1', 'Black counts 13, red counts −1 and is pure gold.', 'r']
+      : ['K', 'King 13 or 0', 'Black counts 13, red counts 0 and is pure gold.', 'r'],
+    ['7/8', 'Look', 'Draw from the deck, discard it and look at one of your cards.'],
+    ['9/10', 'Spy', "Discard it and look at someone else's card."],
+    ['J/Q', 'Blind swap', "Discard it and swap one of your cards unseen for someone else's."],
+    ['2×', 'Swap a set', 'Swap in cards of the same rank at once. Get it wrong and you take a penalty card.', 'e'],
+    [
+      '📣',
+      'Call Peek',
+      `Instead of drawing. Everyone else gets one more turn. If you don't have the least, you get ${CB_PENALTY} penalty points on top.`,
+      'e',
+    ],
+    [
+      `${CB_RESET_AT}`,
+      `Back to ${CB_RESET_TO}`,
+      `Exactly ${CB_RESET_AT} points drop to ${CB_RESET_TO} once per game.`,
+      'e',
+    ],
+  ];
+  if (R.kami) it.push(['💥', 'Kamikaze', `Two Queens and two black Kings give everyone else ${CB_KAMI}, you 0.`, 'e']);
+  if (R.king)
+    it.push([
+      '👑',
+      'Black King',
+      "Discarded from the deck: look at one of yours and one of someone else's, then swap or keep.",
+      'e',
+    ]);
+  if (R.guard)
+    it.push(['🛡️', 'Caller protected', 'After the call nobody swaps or snaps with that person. Looking is fine.', 'e']);
+  it.push(
+    R.open
+      ? ['👀', 'Face up', 'Cards from the discard pile lie face up in front of you, everyone sees them.', 'e']
+      : ['🙈', 'Face down', 'Cards from the discard pile lie face down in front of you too. Remember them!', 'e'],
+  );
+  if (R.snap)
+    it.push([
+      '⚡',
+      'Snap',
+      'Throw the same rank on the discard pile any time, out of turn by holding. Get it wrong and you take a penalty card.',
+      'e',
+    ]);
+  if (R.snap && R.steal)
+    it.push(['🤏', 'Snap others', "Snap other people's cards too, you give one of yours in return.", 'e']);
+  return it;
+}
+
+function legendPasch(rules: Rules): LegendItem[] {
+  const R = rules.pa ?? DEFAULT_RULES.pa;
+  const it: LegendItem[] = [
+    ['6', 'Ones to Sixes', 'Up top, the sum of the matching dice counts.'],
+    ['+', `Bonus ${PA_BONUS}`, `From ${PA_BONUS_AT} points up top.`, 'e'],
+  ];
+  if (R.short) it.push(['7', 'Short game', 'Only Ones to Sixes and Chance.', 'e']);
+  else
+    it.push(
+      ['3×', 'Three of a kind', 'Three the same, counts all dice.'],
+      ['4×', 'Four of a kind', 'Four the same, counts all dice.'],
+      ['FH', `Full House ${PA_FIXED.full}`, 'Three the same and two the same.'],
+      ['4↗', `Small straight ${PA_FIXED.small}`, 'Four dice in a row.'],
+      ['5↗', `Large straight ${PA_FIXED.large}`, 'Five dice in a row.'],
+      ['5×', `Yacht ${PA_FIXED.pasch}`, 'Five of the same.', 'e'],
+    );
+  it.push(['Σ', 'Chance', 'Always counts all dice.']);
+  if (!R.short && R.more)
+    it.push([
+      '🎲',
+      `Extra Yachts +${R.hundred ? PA_EXTRA_BIG : PA_EXTRA}`,
+      R.force
+        ? 'Joker, first into the matching top box, then down below.'
+        : 'Joker, free choice of the matching top box or any open bottom box.',
+      'e',
+    ]);
+  if (R.call) it.push(['📢', 'Call it', 'After the first roll, call a box and only score there.', 'e']);
+  if (R.order) it.push(['↓', 'Top to bottom', 'Always the topmost open box.', 'e']);
+  it.push(['🤝', 'Opening roll and roll-off', 'Highest roll starts, a tie at the top rolls again.', 'e']);
+  return it;
+}
+
+/** Grid with card badge and explanation, for side panel and rules sheet. */
+export function legendGrid(game: GameKind, rules: Rules): string {
+  const rows = legendItems(game, rules).map(
+    ([badge, title, text, style]) =>
+      `<span class="rk${style ? ` ${style}` : ''}">${esc(badge)}</span><span class="t"><b>${esc(title)}</b><span>${esc(text)}</span></span>`,
+  );
+  return `<div class="lg">${rows.join('')}</div>`;
+}
+
+export function legendTitle(game: GameKind): string {
+  switch (game) {
+    case 'shithead':
+      return 'Special cards';
+    case 'durak':
+      return 'The essentials';
+    case 'schnautz':
+      return 'Card values';
+    case 'cabo':
+      return 'Values and powers';
+    case 'pasch':
+      return 'The scorecard';
+    default:
+      return unreachable(game);
+  }
+}
+
+function legendHTML(v: View, mobile: boolean): string {
+  const on = legendOn(mobile);
+  let h =
+    `<div class="legend-h"><span>${legendTitle(v.game)}</span>` +
+    `<button type="button" data-act="legend" data-m="${mobile ? 1 : 0}">${on ? 'hide' : 'show'}</button></div>`;
+  if (on) h += legendGrid(v.game, v.rules);
+  return h;
+}
+
+let lastKey: string | null = null;
+
+/** Redraws the legend only when game, rules, toggle or screen width changed. */
+export function renderLegend(v: View, force = false): void {
+  const mobile = isMobile();
+  // The legend only depends on the game and its rules
+  const key = v.game + JSON.stringify(v.rules) + legendOn(mobile) + mobile;
+  if (!force && lastKey === key) return;
+  lastKey = key;
+  $('#legend').innerHTML = legendHTML(v, mobile);
+}
+
+export function resetLegend(): void {
+  lastKey = null;
+}

@@ -17,6 +17,8 @@ export const strangerSits = (t: { rules: Rules; players: readonly Player[] }): b
 export interface OpenGuard {
   /** Eine Phrase, die dieser Platz hat (W63: frei oder aus seiner Liste)? */
   chat(text: string, p: Player): boolean;
+  /** Text eines Kurzspruchs in der Sprache des Gastgebers, undefined für unbekannte Namen */
+  phrase(name: string): string | undefined;
   /** Kommen alle Namen am Tisch durch den Filter (vor dem Einschalten)? */
   names(st: State): boolean;
   /** Beitritt an offenem Tisch: Name, gesperrte und blockierte Geräte. null heißt willkommen */

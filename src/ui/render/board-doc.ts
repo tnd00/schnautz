@@ -1,3 +1,4 @@
+// Englischer Zwilling: board-doc.en.ts, Logik dort gleich halten
 /*
  * Bestenliste als Daten (W25): Spalten, Reihenfolge und fertige Werte, die der Bogen (board.ts) als HTML zeichnet und
  * die Swift-App über die Brücke holt ({t:'get', what:'board'}, Typ BoardDoc in BridgeData.swift). Nur per import()

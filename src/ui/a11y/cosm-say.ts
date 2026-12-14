@@ -9,32 +9,9 @@ import { App } from '../app';
 import { SOUND_META } from '../soundboard';
 import { TOSS_TEXT } from '../toss';
 import { say } from './say';
+import { COSM_SAY, EMOTE_NAME, hitOn } from '../../content/texts/ui-sheets-say';
 
-export const COSM_SAY = {
-  emote: (name: string, what: string) => `${name} reagiert mit ${what}`,
-  firework: (name: string) => `${name} zündet ein Feuerwerk`,
-  sound: (name: string, what: string) => `${name} spielt ${what}`,
-} as const;
-
-/** Sprechende Namen der Emotes (EMOTES_ALL) für die Ansage, „reagiert mit Lachtränen“ statt eines Zeichens */
-export const EMOTE_NAME: Readonly<Record<string, string>> = {
-  '😂': 'Lachtränen',
-  '🫵': 'Fingerzeig',
-  '🤡': 'Clown',
-  '💩': 'Kackhaufen',
-  '🔥': 'Feuer',
-  '😭': 'Heulen',
-  '👏': 'Applaus',
-  '🙈': 'Nicht hinsehen',
-  '🤝': 'Handschlag',
-  '🙏': 'Bitte',
-  '🥳': 'Party',
-  '😎': 'Cool',
-  '🫠': 'Dahinschmelzen',
-  '🤯': 'Kopf explodiert',
-  '🦄': 'Einhorn',
-  feuerwerk: 'Feuerwerk',
-};
+export { COSM_SAY, EMOTE_NAME };
 
 export const emoteSay = (e: string): string => EMOTE_NAME[e] ?? e;
 
@@ -42,8 +19,7 @@ const nameOf = (pid: string): string => App.view?.players.find((p) => p.id === p
 
 /** Treffer-Satz für jemand anderen: „wirft eine Tomate auf dich“ wird „wirft eine Tomate auf Kalle“. Der Name als
  * Funktion, sonst läse replace ein $& oder $' im Namen als Ersatzmuster */
-export const tossHitOn = (item: TossItem, name: string): string =>
-  TOSS_TEXT[item].hit.replace(/\b(dich|dir)\b/, () => name);
+export const tossHitOn = (item: TossItem, name: string): string => hitOn(TOSS_TEXT[item].hit, name);
 
 /** Reaktion eines anderen (eigene hat man selbst getippt) */
 export function sayEmote(x: { p?: string; e: string }): void {

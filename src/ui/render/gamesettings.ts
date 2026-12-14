@@ -1,3 +1,4 @@
+// Englischer Zwilling: gamesettings.en.ts, Logik dort gleich halten
 /*
  * Einstellungen eines Spiels: Regeln, Abweichungen und Kurzzeilen für die Lobby. Den Bogen in #modal zeichnet
  * gamesettings-sheet.ts, das nachgeladen wird. Die Lobby (render/lobby.ts) ruft syncGameSettings bei jeder neuen
@@ -18,7 +19,10 @@ import type { CbRules, DkRules, GameKind, PaRules, Rules, ShRules, View } from '
 import { LOSER_MARK, unreachable } from '../../game/games';
 export { resetRulesFor } from '../../game/games';
 import { num } from '../dom';
-import { CABO_KING_HTML, zuWord } from '../helpers';
+// Nicht aus helpers.ts: Das zöge den Textkatalog in das Stück dieses Moduls und machte den Einstieg größer
+import { zuWord } from '../lineup';
+
+const CABO_KING_HTML = '<span style="white-space:nowrap">Spicker-König</span>';
 
 export const svg = (d: string, w = 2.5): string =>
   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;

@@ -6,6 +6,7 @@
  * damit Klick-Handler wie der von #cfm-ok erhalten bleiben.
  */
 import { $opt, reduceMotion } from './dom';
+import { CORE_TEXT } from '../content/texts/ui-core';
 
 const CLOSE_ICON =
   '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.5 6.5l11 11m0-11-11 11"/></svg>';
@@ -31,7 +32,7 @@ export function sheetHTML(s: Sheet): string {
     `<div class="modal"><div class="paper sheet dlg ${s.kind}" role="dialog" aria-modal="true" aria-labelledby="dlg-t" tabindex="-1">` +
     '<div class="dlg-head"><div class="dlg-top">' +
     `<h2 class="dlg-title" id="dlg-t">${s.title}</h2>${s.badge ?? ''}${s.tools ?? ''}` +
-    `<button type="button" class="x dlg-x" data-act="closemodal" aria-label="Schließen">${CLOSE_ICON}</button>` +
+    `<button type="button" class="x dlg-x" data-act="closemodal" aria-label="${CORE_TEXT.close}">${CLOSE_ICON}</button>` +
     `</div>${s.head ?? ''}</div>` +
     // Scrollbereich per Tastatur erreichbar, damit man ohne Maus mit Pfeiltasten lesen kann
     `<div class="dlg-body" tabindex="0" role="region" aria-labelledby="dlg-t">${s.body}</div>` +

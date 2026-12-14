@@ -20,6 +20,8 @@ import { endMain, turnMain, whoHTML, type Status } from '../status';
 import { OFFLINE_WAIT, offline, STATUS } from '../../content/texts/status';
 import { SZ_SHEET, SZ_STATUS } from '../../content/texts/status-schnautz';
 import { SZ_TABLE } from '../../content/texts/table-sz';
+import { TABLE } from '../../content/texts/table';
+import { SZ_UI } from '../../content/texts/ui-sz-sh';
 import { renderTable } from '../table/index';
 import { handHTML, whyText } from '../table/hand';
 import { tagHTML, valueHTML } from '../table/seat';
@@ -191,8 +193,8 @@ function szBar(v: View, both: boolean): BarModel {
     return {
       btns: [
         // Hauptknopf rechts unter dem Daumen, wie in allen vier Spielen
-        { act: 'take', label: 'Zweites Blatt nehmen', intent: 'alt', cls: 'ghost', ok: true },
-        { act: 'keep', label: 'Blatt behalten', intent: 'go', cls: 'primary', ok: true },
+        { act: 'take', label: SZ_UI.take, intent: 'alt', cls: 'ghost', ok: true },
+        { act: 'keep', label: SZ_UI.keep, intent: 'go', cls: 'primary', ok: true },
       ],
     };
   if (!myTurn(v)) return { btns: [] };
@@ -204,15 +206,15 @@ function szBar(v: View, both: boolean): BarModel {
     btns: [
       {
         act: 'swapAll',
-        label: `Alle drei → ${shortVal(handValue(v.middle, v.rules))}`,
+        label: SZ_UI.swapAll(shortVal(handValue(v.middle, v.rules))),
         intent: 'alt',
         cls: 'ghost',
         ok: true,
-        title: 'Alle drei Karten mit der Mitte tauschen',
+        title: SZ_UI.swapAllTitle,
       },
       {
         act: 'swap',
-        label: 'Tauschen',
+        label: SZ_UI.swap,
         intent: 'go',
         cls: 'primary',
         ok: both,
@@ -222,14 +224,14 @@ function szBar(v: View, both: boolean): BarModel {
       },
       {
         act: 'knock',
-        label: 'Klopfen',
+        label: SZ_UI.knock,
         intent: 'call',
         cls: 'wood',
         ok: !whyKnock,
         why: whyKnock,
-        title: kt ?? 'Alle anderen haben noch einen Zug',
+        title: kt ?? SZ_UI.knockTitle,
       },
-      { act: 'pass', label: 'Schieben', intent: 'alt', cls: 'ghost', ok: true },
+      { act: 'pass', label: SZ_UI.pass, intent: 'alt', cls: 'ghost', ok: true },
     ],
     extra: whyKnock?.e === 'sz.knockEarly' && kt ? `<div class="hint">${esc(kt)}</div>` : '',
   };
@@ -411,9 +413,9 @@ function lifeCore(c: LifeChange, mine: boolean): { hat: string; core: string; sh
 /** Leben kurz: ein Punkt und die Zahl, wer schwimmt, nur das Zeichen */
 function livesShort(p: Pick<Player, 'out' | 'lives'>): string {
   if (p.out) return SZ_SHEET.outShort;
-  if (p.lives === 0) return `<span class="swim" title="schwimmt">${SWIM_ICON}</span>`;
+  if (p.lives === 0) return `<span class="swim" title="${TABLE.swims}">${SWIM_ICON}</span>`;
   const n = num(p.lives);
-  return `<span class="lives lc" title="${n} Leben"><span class="coaster"></span>${n}</span>`;
+  return `<span class="lives lc" title="${TABLE.lives(n)}"><span class="coaster"></span>${n}</span>`;
 }
 
 /** Bis zu dieser Länge passt „Name gewinnt!“ auch bei 360 px in eine Zeile */
@@ -421,7 +423,7 @@ const TITLE_NAME_MAX = 10;
 
 function sheetTitle(v: View, r: SchnautzResult): string {
   if (v.phase === 'over') {
-    if (v.winner === App.me) return `Du <span class="r">${SZ_SHEET.won}</span>`;
+    if (v.winner === App.me) return `${SZ_STATUS.you} <span class="r">${SZ_SHEET.won}</span>`;
     if (!v.winner) return SZ_SHEET.over;
     // Lange Namen brächen den Kopf am Handy auf zwei Zeilen um, der Name steht ohnehin in der Siegerzeile darunter
     const name = nameOf(v, v.winner);

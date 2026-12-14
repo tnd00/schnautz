@@ -27,7 +27,7 @@ export function meHTML(m: MeModel | MeOut, quick = '', away = false): string {
   if (isOut(m)) return `<div class="outmsg">${esc(m.out)}</div>${barHTML(m.bar ?? null, quick)}`;
   const h = m.head;
   const head = h
-    ? `<div class="mehead">${h.marks}${avatarImg(App.view, App.me, 'avi')}<span class="nm">Du</span>${premHTML(App.view && pById(App.view, App.me))}${h.count ?? ''}${h.tags ?? ''}${h.pill ?? ''}</div>`
+    ? `<div class="mehead">${h.marks}${avatarImg(App.view, App.me, 'avi')}<span class="nm">${esc(TABLE.meTile.me)}</span>${premHTML(App.view && pById(App.view, App.me))}${h.count ?? ''}${h.tags ?? ''}${h.pill ?? ''}</div>`
     : '';
   const bar = away ? `<div class="outmsg away">${esc(TABLE.away.me)}</div>${barHTML(AWAY_BAR)}` : barHTML(m.bar, quick);
   return `${m.lead ?? ''}${head}${m.rows}${bar}`;
