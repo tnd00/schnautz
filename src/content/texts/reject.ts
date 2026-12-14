@@ -85,7 +85,7 @@ export const REJECT_TEXT: Readonly<Record<RejectCode, Tpl>> = {
   'open.name': 'Such dir für offene Tische einen anderen Namen aus.',
   'open.names': 'Ein Name am Tisch passt nicht zu offenen Tischen.',
   'open.private': 'Dieser Tisch ist nicht mehr offen.',
-  'open.locked': 'Hier hat sich schon jemand Fremdes dazugesetzt, der Tisch bleibt offen.',
+  'open.locked': 'Hier sitzt gerade jemand Fremdes, so lange bleibt der Tisch offen.',
   'open.device': 'Dein Gerät lässt sich hier nicht erkennen. Lade die Seite neu.',
   'open.game': 'Dieser offene Tisch bleibt bei {game}.',
   'open.turn': 'An offenen Tischen gehen nur {min} bis {max} Sekunden pro Zug.',

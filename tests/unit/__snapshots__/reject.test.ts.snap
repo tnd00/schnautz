@@ -91,7 +91,7 @@ exports[`Katalog > zeigt jeden Wortlaut im Schnappschuss, die Sätze für Gäste
   "open.chat": "Hier gibt es nur Kurzsprüche.",
   "open.device": "Dein Gerät lässt sich hier nicht erkennen. Lade die Seite neu.",
   "open.game": "Dieser offene Tisch bleibt bei Durak.",
-  "open.locked": "Hier hat sich schon jemand Fremdes dazugesetzt, der Tisch bleibt offen.",
+  "open.locked": "Hier sitzt gerade jemand Fremdes, so lange bleibt der Tisch offen.",
   "open.name": "Such dir für offene Tische einen anderen Namen aus.",
   "open.names": "Ein Name am Tisch passt nicht zu offenen Tischen.",
   "open.private": "Dieser Tisch ist nicht mehr offen.",

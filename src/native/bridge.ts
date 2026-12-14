@@ -212,9 +212,9 @@ export interface BridgeState {
   seats: number;
   /** rules.open des aktuellen Tisches, false ohne Tisch */
   open: boolean;
-  /** Offener Tisch bleibt bei seinem Spiel: seit W66 jeder offene Tisch */
+  /** Offen geboren (rules.fixed: Gleich spielen, Spiel-Seite, host mit open), W70: nie die offen gestellte Party */
   fixedGame: boolean;
-  /** W66: Ein Fremder war da, der Tisch bleibt endgültig offen (rules.locked), false ohne Tisch */
+  /** W66, W70: Gerade sitzt ein Fremder aus der Liste, zumachen geht nicht (rules.locked), fällt zurück, sobald er geht */
   openLocked: boolean;
   /** Gerätekennung (deviceHash), leer bis bekannt */
   device: string;
