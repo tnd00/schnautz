@@ -62,20 +62,17 @@
     --card-back-edge: rgba(4, 3, 22, 0.5);
   }
 
-  /*
- * Farbe der Karte. shortcut: cardHTML schreibt noch kein data-s, deshalb liest die Weiche den Anfang von aria-label
- * (SUIT_NAME). Sobald data-s da ist, kann der aria-label-Teil weg.
- */
-  .card:is([data-s='S'], [aria-label^='Pik ']) {
+  /* Farbe der Karte aus data-s (cardHTML), nie aus dem Vorlesetext: der ist je Sprache anders (Englisch am Tisch) */
+  .card[data-s='S'] {
     --m: var(--card-m-S);
   }
-  .card:is([data-s='H'], [aria-label^='Herz ']) {
+  .card[data-s='H'] {
     --m: var(--card-m-H);
   }
-  .card:is([data-s='D'], [aria-label^='Karo ']) {
+  .card[data-s='D'] {
     --m: var(--card-m-D);
   }
-  .card:is([data-s='C'], [aria-label^='Kreuz ']) {
+  .card[data-s='C'] {
     --m: var(--card-m-C);
   }
 

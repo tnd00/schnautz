@@ -139,7 +139,7 @@ export function cardHTML(c?: Card | null, o: CardOpts | string = '', attrs = '')
   if (typeof o === 'object') return optsHTML(ok ? (c as Card) : null, o);
   if (!ok) return `<div class="card back ${o}" ${attrs}></div>`;
   const s = suitOf(c as Card);
-  return `<div class="card ${isRed(s) ? 'red ' : ''}${o}" ${attrs} aria-label="${cardName(c as Card)}" data-r="${rankOf(c as Card)}">${faceHTML(c as Card)}</div>`;
+  return `<div class="card ${isRed(s) ? 'red ' : ''}${o}" ${attrs} aria-label="${cardName(c as Card)}" data-r="${rankOf(c as Card)}" data-s="${s}">${faceHTML(c as Card)}</div>`;
 }
 
 /** Neue Form: Rolle, Name, Zustand und Haken fürs Ziehen. Fremde verdeckte Karten tragen nie einen Wert. */
@@ -158,7 +158,7 @@ function optsHTML(c: Card | null, o: CardOpts): string {
   if (o.owner) a += ` data-o="${esc(o.owner)}"`;
   if (o.drag) a += ` data-drag="${o.drag}"`;
   if (o.drop) a += ` data-drop="${o.drop}"`;
-  if (c) a += ` data-r="${rankOf(c)}"`;
+  if (c) a += ` data-r="${rankOf(c)}" data-s="${suitOf(c)}"`;
   if (o.style) a += ` style="${o.style}"`;
   return `<div class="${cls}"${a}>${c ? faceHTML(c, o.mute) : ''}${o.extra ?? ''}</div>`;
 }
