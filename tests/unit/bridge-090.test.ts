@@ -94,6 +94,25 @@ describe('Brücke 0.9.0', () => {
     expect(MUSIC_FAV.piece).toBe('');
   });
 
+  it('W62: Ablehnungen tragen min und max als Zahlen für die Texte der App', async () => {
+    const { watch } = await import('../../src/ui/app');
+    br.frame.send({ t: 'act', a: { type: 'rules', rules: { turnSecs: 90 } } });
+    watch.rej?.('open.turn', 'rules', 'Am offenen Tisch geht die Zugzeit von 15 bis 30 Sekunden.', {
+      min: 15,
+      max: 30,
+    });
+    expect(posted.at(-1)).toMatchObject({ e: 'error', op: 'act', code: 'open.turn', min: 15, max: 30 });
+    br.frame.send({ t: 'act', a: { type: 'rules', rules: { lives: 3 } } });
+    watch.rej?.('open.rules', 'rules', 'Sonderregeln gibt es hier nur mit Premium.', { max: 0, g: 'schnautz' });
+    expect(posted.at(-1)).toEqual({
+      e: 'error',
+      op: 'act',
+      code: 'open.rules',
+      text: 'Sonderregeln gibt es hier nur mit Premium.',
+      max: 0,
+    });
+  });
+
   it('W67: gamesettings mit Spiel ohne Tisch liefert die Standardregeln', async () => {
     br.frame.send({ t: 'get', what: 'gamesettings', game: 'durak' });
     await vi.waitFor(() => expect(posted.at(-1)).toMatchObject({ e: 'data', what: 'gamesettings', game: 'durak' }));

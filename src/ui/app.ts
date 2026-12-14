@@ -14,7 +14,7 @@ export const watch: {
   fn?: () => void;
   err?: (msg: string, code?: string) => void;
   ask?: (text: string, ok: string, go: () => void) => boolean;
-  rej?: (code: string, act: string | null, text: string) => void;
+  rej?: (code: string, act: string | null, text: string, args?: Record<string, string | number>) => void;
   /** W51: Jemand klopft beim Gastgeber an, und die Anfrage endet (src/net/knock.ts) */
   knock?: (k: { id: string; name: string; secs: number }) => void;
   knockEnd?: (id: string, why: 'yes' | 'no' | 'late' | 'gone') => void;

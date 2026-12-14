@@ -35,7 +35,7 @@ function rejectTargets(act: string | null): HTMLElement[] {
 export function showReject(r: Reject, act?: string | null, fallback?: string): void {
   const text = rejectText(r, ctxOfView(App.view), fallback);
   if (!text) return;
-  watch.rej?.(r.e, act ?? null, text);
+  watch.rej?.(r.e, act ?? null, text, r.a);
   const v = App.view;
   const atTable =
     !!v &&

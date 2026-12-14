@@ -254,7 +254,7 @@ type Msg =
   | { e: 'ready'; state: BridgeState; bridge: number }
   | { e: 'state'; state: BridgeState }
   | { e: 'busy'; op: Op }
-  | { e: 'error'; op: Op; code: string; text: string }
+  | { e: 'error'; op: Op; code: string; text: string; min?: number; max?: number }
   | { e: 'ask'; op: Op; text: string; yes: string; no: string }
   | { e: 'halle' }
   | { e: 'sheet'; name: string; open: true }
@@ -615,10 +615,16 @@ function move(o: Op, a: Action): void {
   send({ t: 'act', a });
 }
 
-function fail(o: Op, code: string, text: string): void {
+/** Zahlen einer Ablehnung (open.turn, open.rules) für die Texte der App in ihrer Sprache */
+const nums = (a?: Record<string, string | number>): { min?: number; max?: number } => ({
+  ...(typeof a?.min === 'number' ? { min: a.min } : {}),
+  ...(typeof a?.max === 'number' ? { max: a.max } : {}),
+});
+
+function fail(o: Op, code: string, text: string, args?: Record<string, string | number>): void {
   fromApp = false;
   setup = null;
-  post({ e: 'error', op: o, code, text });
+  post({ e: 'error', op: o, code, text, ...nums(args) });
 }
 
 /** Liest den Stand und merkt ihn. Liefert ihn nur, wenn sich die Signatur geändert hat */
@@ -662,7 +668,7 @@ function applySetup(): void {
     const e = act(st, App.me, a);
     if (e) {
       hostCommit();
-      return fail('host', e.e, rejectText(e, ctxOfState(st, App.me)));
+      return fail('host', e.e, rejectText(e, ctxOfState(st, App.me)), e.a);
     }
   }
   if (steps.length) hostCommit();
@@ -1071,13 +1077,13 @@ export function initBridge(): void {
   }, NOOP_PHR);
   watch.err = (text, code) => fail(op, code ?? 'start.other', text);
   // Die Ablehnung zeigt der Tisch wie immer, Swift bekommt sie nur für den eigenen Zug aus der App
-  watch.rej = (code, a, text) => {
+  watch.rej = (code, a, text, args) => {
     if (!actType || a !== actType || Date.now() - actAt > ACT_MS) return;
     actType = '';
     // Abgelehnt ist eine Antwort: in dieser Lage nicht noch einmal nachschicken (seatSync)
     const w = a === 'acc' ? sync.account : a === 'cosm' ? sync.cosmetics : null;
     if (w?.try) w.try.no = true;
-    post({ e: 'error', op: actOp, code, text });
+    post({ e: 'error', op: actOp, code, text, ...nums(args) });
   };
   // W51: Anklopfen immer melden, auch wenn der Gastgeber gerade in der Halle ist
   watch.knock = (k) => post({ e: 'knock', ...k });
