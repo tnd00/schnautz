@@ -3,6 +3,28 @@
   "what": "changelog",
   "data": [
     {
+      "v": "2.25.0",
+      "date": "2026-12-14",
+      "title": "Zurück auf privat",
+      "groups": [
+        {
+          "h": "Offene Tische",
+          "items": [
+            "Ein offener Tisch wird wieder privat, sobald niemand Fremdes mehr dort sitzt.",
+            "Fremd ist nur, wer aus der Liste offener Tische dazukommt. Wer mit Code oder Einladung kommt, gehört zu euch, auch nach einem kurzen Verbindungsabbruch."
+          ]
+        },
+        {
+          "h": "Kosmetik",
+          "items": ["Wer Premium hat, trägt am Tisch und im Ergebnis eine kleine Krone neben dem Namen."]
+        },
+        {
+          "h": "App",
+          "items": ["Beim Beitreten zeigt die App ihren eigenen Wartebildschirm, hell oder dunkel."]
+        }
+      ]
+    },
+    {
       "v": "2.24.0",
       "date": "2026-12-14",
       "title": "Jedem sein Deck",
