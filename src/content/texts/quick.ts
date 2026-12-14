@@ -1,3 +1,7 @@
+import { PHRASE_FREE } from '../../game/cosmetics';
+
+export { PHRASE_FREE };
+
 /**
  * Phrasen (W63): Texte zu den Kennungen `phrase.<name>` aus dem Katalog (src/content/cosmetics.json), in derselben
  * Reihenfolge. Am Tisch reist der deutsche Text, die App zeigt die Phrase über ihre Kennung in ihrer Sprache.
@@ -43,25 +47,6 @@ export const PHRASES: Readonly<Record<string, string>> = {
 
 /** Kennung zum Text (der Gastgeber prüft den Besitz über die Kennung), sonst undefined */
 export const phraseOf = (text: string): string | undefined => Object.keys(PHRASES).find((n) => PHRASES[n] === text);
-
-/**
- * Die zwölf Kurzsprüche von 2.16 in ihrer Reihenfolge. Auf der Webseite bleiben sie frei (wie die freien Würfe), in
- * der App gilt der Katalog: dort zeigt das Menü nur die eigene Liste.
- */
-export const PHRASE_FREE: readonly string[] = [
-  'hallo',
-  'gutgespielt',
-  'glueck',
-  'nawarte',
-  'knapp',
-  'autsch',
-  'respekt',
-  'hae',
-  'schneller',
-  'nichtsgesehen',
-  'revanche',
-  'tschuess',
-];
 
 /** Kurzsprüche an offenen Tischen (2.16) ohne eigene Liste, als Text */
 export const QUICK: readonly string[] = PHRASE_FREE.map((n) => PHRASES[n]);

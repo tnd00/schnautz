@@ -5,7 +5,6 @@
  * (tests/unit/cosmetics.test.ts hält die Reihenfolge fest).
  */
 import CATALOG from '../content/cosmetics.json' with { type: 'json' };
-import { PHRASE_FREE } from '../content/texts/quick';
 import { TOSS_ITEMS } from './constants';
 import type { Cosm, Player } from './types';
 
@@ -133,6 +132,24 @@ export const isStd = (art: CosmListArt, name: string): boolean => CAT[art].stand
  * KIs werfen sie zurück. Die Menüs der App folgen dem Katalog (isStd, myMenu in src/ui/toss.ts).
  */
 export const TOSS_FREE: readonly string[] = TOSS_ITEMS;
+/**
+ * W63: die zwölf Kurzsprüche von 2.16 (Namen der Phrasen). Auf der Webseite frei wie die freien Würfe, in der App gilt
+ * der Katalog. Die Texte stehen in src/content/texts/quick.ts (nachgeladen)
+ */
+export const PHRASE_FREE: readonly string[] = [
+  'hallo',
+  'gutgespielt',
+  'glueck',
+  'nawarte',
+  'knapp',
+  'autsch',
+  'respekt',
+  'hae',
+  'schneller',
+  'nichtsgesehen',
+  'revanche',
+  'tschuess',
+];
 /** Standard oder auf der Webseite frei: darf jeder schicken, sehen alle so, wie es ist */
 const freeOf = (art: CosmListArt, name: string): boolean =>
   isStd(art, name) || (art === 'wurf' && TOSS_FREE.includes(name)) || (art === 'phrase' && PHRASE_FREE.includes(name));

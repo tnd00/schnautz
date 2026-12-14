@@ -59,11 +59,19 @@ afterEach(() => {
 });
 
 describe('Brücke 0.9.0', () => {
-  it('W63: chat mit Kennung wird zum Text der Phrase, Unbekanntes fällt weg', () => {
-    expect(br.asCommand({ t: 'chat', phrase: 'phrase.oha' })).toEqual({ t: 'chat', text: 'Oha!' });
+  it('W63: chat mit Kennung trägt den Namen der Phrase, Krummes fällt weg', () => {
+    expect(br.asCommand({ t: 'chat', phrase: 'phrase.oha' })).toEqual({ t: 'chat', text: '', phrase: 'oha' });
     expect(br.asCommand({ t: 'chat', phrase: 'phrase.__proto__' })).toBeNull();
     expect(br.asCommand({ t: 'chat', phrase: 'oha' })).toBeNull();
     expect(br.asCommand({ t: 'chat', text: 'Hallo' })).toEqual({ t: 'chat', text: 'Hallo' });
+  });
+
+  it('W63: die Texte der Phrasen liegen nicht im Einstieg der Brücke', async () => {
+    const { readFileSync } = await import('node:fs');
+    const src = readFileSync(new URL('../../src/native/bridge.ts', import.meta.url), 'utf8');
+    expect(src).not.toMatch(/^import .*texts\/quick/mu);
+    const cosm = readFileSync(new URL('../../src/game/cosmetics.ts', import.meta.url), 'utf8');
+    expect(cosm).not.toMatch(/^import .*texts\/quick/mu);
   });
 
   it('W63: phrase in cosmetics ist eine Liste wie wurf', () => {

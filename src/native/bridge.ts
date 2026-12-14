@@ -18,7 +18,6 @@
  */
 import { APP_VERSION } from '../content/version';
 import { ctxOfState, rejectText } from '../content/texts';
-import { PHRASES, phraseOf } from '../content/texts/quick';
 import { frameState, send } from '../core/api';
 import { act } from '../game/actions';
 import { MIN_SEATS, STAKES } from '../game/constants';
@@ -119,7 +118,7 @@ export type BridgeCommand =
   /** W26: Schütteln, das die App selbst erkennt (CoreMotion) */
   | { t: 'shake'; phase: 'start' | 'end' }
   /** W28: Lobby. emote ohne `to` ist ein Emote (EMOTES), mit `to` ein Wurf (TOSS_ITEMS) auf diesen Platz */
-  | { t: 'chat'; text: string }
+  | { t: 'chat'; text: string; phrase?: string }
   | { t: 'vote'; game: GameKind | null }
   | { t: 'emote'; id: string; to?: string }
   /** W40: Herz des Abends an eine Zeile von `lobby.evening.rows`, `null` nimmt es zurück */
@@ -322,8 +321,10 @@ function partyOf(v: View, me: string): BridgeParty {
   return { seats: seatsOf(v, me), limit: seatLimit(v), votes: votesOf(v), myVote: v.votes?.[me] ?? null };
 }
 
+/** W63: Phrasentexte laden nach (initBridge), bis dahin trägt der Lobby-Chat nur den Text */
+let phr: typeof import('../content/texts/quick') | null = null;
 const phraseField = (text: string): { phrase?: string } => {
-  const n = phraseOf(text);
+  const n = phr?.phraseOf(text);
   return n ? { phrase: `phrase.${n}` } : {};
 };
 
@@ -548,7 +549,8 @@ export function asCommand(x: unknown): BridgeCommand | null {
     case 'chat': {
       // W63: Phrasen kommen als Kennung (`phrase.oha`), am Tisch reist ihr Text
       const ph = str('phrase') && (o.phrase as string).startsWith('phrase.') ? (o.phrase as string).slice(7) : '';
-      if (ph) return Object.hasOwn(PHRASES, ph) ? { t: 'chat', text: PHRASES[ph] } : null;
+      // Den Text schlägt der Befehl nach, wenn die Texte da sind (nachgeladen, nicht im Einstieg)
+      if (ph) return /^[a-z]{1,24}$/.test(ph) ? { t: 'chat', text: '', phrase: ph } : null;
       return str('text') ? { t: 'chat', text: o.text as string } : null;
     }
     case 'vote':
@@ -991,8 +993,15 @@ export const frame = {
         if (g && lazyUI(g)?.shake?.(c.phase)) return;
         return post({ e: 'error', op: 'shake', code: 'shake.none', text: 'Schütteln geht gerade nicht.' });
       }
-      case 'chat':
-        return move('chat', { type: 'chat', text: c.text });
+      case 'chat': {
+        const ph = c.phrase;
+        if (!ph) return move('chat', { type: 'chat', text: c.text });
+        // Unbekannte Kennung fällt still weg wie jeder krumme Befehl
+        return void import('../content/texts/quick').then(
+          (m) => Object.hasOwn(m.PHRASES, ph) && move('chat', { type: 'chat', text: m.PHRASES[ph] }),
+          () => fail('chat', 'net.unavailable', AGAIN),
+        );
+      }
       case 'vote':
         return move('vote', { type: 'vote', game: c.game });
       case 'emote':
@@ -1050,10 +1059,16 @@ export function bridgeFits(): boolean {
 }
 
 /** Einmal, sobald der erste Bildschirm feststeht (auch nach der Rückkehr an einen Tisch) */
+const NOOP_PHR = (): void => undefined;
+
 export function initBridge(): void {
   (globalThis as { schnautzFrame?: typeof frame }).schnautzFrame = frame;
   // Haken in showScreen, setNet und applyView: erst nach dem laufenden Block lesen, dann steht alles
   watch.fn = poke;
+  void import('../content/texts/quick').then((m) => {
+    phr = m;
+    poke();
+  }, NOOP_PHR);
   watch.err = (text, code) => fail(op, code ?? 'start.other', text);
   // Die Ablehnung zeigt der Tisch wie immer, Swift bekommt sie nur für den eigenen Zug aus der App
   watch.rej = (code, a, text) => {
