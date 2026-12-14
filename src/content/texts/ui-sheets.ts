@@ -80,6 +80,27 @@ export const TOSS_TEXT: Readonly<
     btn: 'Pokal überreichen',
     on: 'Pokal für',
   },
+  melone: {
+    hit: 'wirft eine Melone auf dich',
+    title: 'Melone von',
+    ask: 'Melone auf wen?',
+    btn: 'Melone werfen',
+    on: 'Melone auf',
+  },
+  sternschnuppe: {
+    hit: 'schickt dir eine Sternschnuppe',
+    title: 'Sternschnuppe von',
+    ask: 'Wer bekommt die Sternschnuppe?',
+    btn: 'Sternschnuppe schicken',
+    on: 'Sternschnuppe für',
+  },
+  kuerbis: {
+    hit: 'wirft einen Kürbis auf dich',
+    title: 'Kürbis von',
+    ask: 'Kürbis auf wen?',
+    btn: 'Kürbis werfen',
+    on: 'Kürbis auf',
+  },
 };
 
 /** Zeichen und Name je Klang, `short` steht auf schmalen Knöpfen (am PC 50 px, Sechserreihe im Ergebnisblatt) */
@@ -96,6 +117,7 @@ export const SOUND_META: Readonly<Record<string, { icon: string; label: string; 
   trompete: { icon: '🎺', label: 'Trompete' },
   buh: { icon: '👎', label: 'Buh' },
   chor: { icon: '😇', label: 'Chor' },
+  gong: { icon: '🔔', label: 'Gong' },
 };
 
 export const UI_TEXT = {

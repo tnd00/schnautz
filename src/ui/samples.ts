@@ -83,6 +83,7 @@ export type SampleName =
   | 'trompete'
   | 'buh'
   | 'chor'
+  | 'gong'
   | 'wuerfel_eis'
   | 'emote_feuerwerk'
   | 'wurf_gummihuhn'
@@ -92,7 +93,10 @@ export type SampleName =
   | 'wurf_schneeball'
   | 'wurf_kackhaufen'
   | 'wurf_pokal'
-  | 'wurf_krone';
+  | 'wurf_krone'
+  | 'wurf_melone'
+  | 'wurf_sternschnuppe'
+  | 'wurf_kuerbis';
 
 /**
  * Kosmetik (W38): Diese Aufnahmen laden nicht beim ersten Tipp, sondern erst, wenn jemand am Tisch sie besitzt
@@ -105,6 +109,7 @@ const LAZY: ReadonlySet<SampleName> = new Set([
   'trompete',
   'buh',
   'chor',
+  'gong',
   'wuerfel_eis',
   'emote_feuerwerk',
   'wurf_gummihuhn',
@@ -115,6 +120,9 @@ const LAZY: ReadonlySet<SampleName> = new Set([
   'wurf_kackhaufen',
   'wurf_pokal',
   'wurf_krone',
+  'wurf_melone',
+  'wurf_sternschnuppe',
+  'wurf_kuerbis',
 ]);
 
 /** Klänge, die oft hintereinander kommen, bekommen leicht wechselnde Tonhöhe, damit sie nicht maschinell wirken */

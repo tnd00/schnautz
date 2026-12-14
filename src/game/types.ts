@@ -591,7 +591,10 @@ export type TossItem =
   | 'wasserbombe'
   | 'torte'
   | 'schneeball'
-  | 'pokal';
+  | 'pokal'
+  | 'melone'
+  | 'sternschnuppe'
+  | 'kuerbis';
 
 /** W27: Warum der Gastgeber wechselt: von Hand weitergegeben, gegangen oder Verbindung abgerissen */
 export type HostWhy = 'hand' | 'leave' | 'lost';

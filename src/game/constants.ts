@@ -40,6 +40,7 @@ export const EMOTES_ALL: readonly string[] = [
   '🍿',
   '😈',
   '🐐',
+  '🫢',
 ];
 
 /** Wurfgeschosse: Zeichen und wie lange sie am Ziel kleben */
@@ -52,6 +53,9 @@ export const TOSS_ALL: readonly TossItem[] = [
   'torte',
   'schneeball',
   'pokal',
+  'melone',
+  'sternschnuppe',
+  'kuerbis',
 ];
 /** Kosmetik fliegt als Bild (src/ui/toss.ts), das Zeichen steht nur noch in Textzeilen (Dev-Menü) */
 export const TOSS_ICON: Readonly<Record<TossItem, string>> = {
@@ -67,6 +71,9 @@ export const TOSS_ICON: Readonly<Record<TossItem, string>> = {
   torte: '🥧',
   schneeball: '❄️',
   pokal: '🏆',
+  melone: '🍉',
+  sternschnuppe: '🌠',
+  kuerbis: '🎃',
 };
 /** Soundboard in fester Reihenfolge */
 export const SOUNDS: readonly string[] = ['horn', 'roll', 'ooh', 'clap', 'sad', 'crick'];
@@ -78,6 +85,7 @@ export const SOUNDS_ALL: readonly string[] = [
   'trompete',
   'buh',
   'chor',
+  'gong',
 ];
 /** Am ganzen Tisch höchstens so viele hörbare Klänge in diesem Fenster, darüber fliegt nur das Symbol */
 export const SOUND_TABLE_MAX = 4;

@@ -118,6 +118,9 @@ const SFX_OF: Readonly<Record<TossItem, SoundName>> = {
   torte: 'wurf_torte',
   schneeball: 'wurf_schneeball',
   pokal: 'wurf_pokal',
+  melone: 'wurf_melone',
+  sternschnuppe: 'wurf_sternschnuppe',
+  kuerbis: 'wurf_kuerbis',
 };
 /** Bis die eigene Aufnahme geladen ist (erster Wurf, weniger Bewegung ohne Flug), spielt der Klang von früher */
 const SFX_FALLBACK: Readonly<Partial<Record<TossItem, SoundName>>> = {
@@ -129,6 +132,9 @@ const SFX_FALLBACK: Readonly<Partial<Record<TossItem, SoundName>>> = {
   torte: 'splat',
   schneeball: 'plop',
   pokal: 'crown',
+  melone: 'splat',
+  sternschnuppe: 'crown',
+  kuerbis: 'splat',
 };
 const sfxOf = (item: TossItem): SoundName => {
   const s = SFX_OF[item];
@@ -364,6 +370,9 @@ const HIT_COLORS: Readonly<Record<TossItem, readonly string[]>> = {
   torte: ['#fff6e8', '#f3d6b0', '#e0364f'],
   schneeball: ['#ffffff', '#dcecff', '#b9d6f2'],
   pokal: ['#f3cd7d', '#ffe9a8', '#d6a24a'],
+  melone: ['#e8433a', '#ff7a8a', '#2fa84f'],
+  sternschnuppe: ['#ffd27a', '#fff1c4', '#8f6bff'],
+  kuerbis: ['#f67b20', '#ffb347', '#f6d36b'],
 };
 
 /**

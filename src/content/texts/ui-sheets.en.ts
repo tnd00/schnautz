@@ -77,6 +77,27 @@ export const TOSS_TEXT: Readonly<
     btn: 'Hand over trophy',
     on: 'Trophy for',
   },
+  melone: {
+    hit: 'throws a watermelon at you',
+    title: 'Watermelon from',
+    ask: 'Watermelon at who?',
+    btn: 'Throw watermelon',
+    on: 'Watermelon at',
+  },
+  sternschnuppe: {
+    hit: 'sends you a shooting star',
+    title: 'Shooting star from',
+    ask: 'Who gets the shooting star?',
+    btn: 'Send shooting star',
+    on: 'Shooting star for',
+  },
+  kuerbis: {
+    hit: 'throws a pumpkin at you',
+    title: 'Pumpkin from',
+    ask: 'Pumpkin at who?',
+    btn: 'Throw pumpkin',
+    on: 'Pumpkin at',
+  },
 };
 
 export const SOUND_META: Readonly<Record<string, { icon: string; label: string; short?: string }>> = {
@@ -92,6 +113,7 @@ export const SOUND_META: Readonly<Record<string, { icon: string; label: string; 
   trompete: { icon: '🎺', label: 'Trumpet' },
   buh: { icon: '👎', label: 'Boo' },
   chor: { icon: '😇', label: 'Choir' },
+  gong: { icon: '🔔', label: 'Gong' },
 };
 
 export const UI_TEXT = {

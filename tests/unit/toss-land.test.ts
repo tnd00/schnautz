@@ -7,14 +7,15 @@ import { TOSS_ALL } from '../../src/game/constants';
 import { ART, bodyOf, LAND_MS } from '../../src/ui/toss-land';
 
 describe('Landung der Wurfdinge', () => {
-  it('jedes Wurfding hat eine Art und eine Dauer, Krone und Pokal setzen auf, sechs sind Kleckse', () => {
+  it('jedes Wurfding hat eine Art und eine Dauer, Krone und Pokal setzen auf, neun sind Kleckse', () => {
     for (const it of TOSS_ALL) {
       expect(ART[it], it).toBeTruthy();
       expect(LAND_MS[it], it).toBeGreaterThanOrEqual(1500);
-      expect(LAND_MS[it], it).toBeLessThanOrEqual(3400);
+      // Melone und Sternschnuppe (AW3 Runde 3) liegen so lange wie ihr Landeklang
+      expect(LAND_MS[it], it).toBeLessThanOrEqual(4200);
     }
     expect(TOSS_ALL.filter((it) => ART[it] === 'klecks').sort()).toEqual(
-      ['egg', 'poo', 'schneeball', 'tomato', 'torte', 'wasserbombe'].sort(),
+      ['egg', 'poo', 'schneeball', 'tomato', 'torte', 'wasserbombe', 'melone', 'sternschnuppe', 'kuerbis'].sort(),
     );
     expect(ART.crown).toBe('aufsetzen');
     expect(ART.pokal).toBe('aufsetzen');
@@ -28,6 +29,10 @@ describe('Landung der Wurfdinge', () => {
       wasserbombe: 1800,
       torte: 3400,
       schneeball: 2000,
+      // AW3 Runde 3, ohne Vorlage in wahl-5.html, Werte mit a0 abgestimmt (15.12.2026)
+      melone: 3600,
+      sternschnuppe: 4200,
+      kuerbis: 2600,
     };
     for (const [it, ms] of Object.entries(dur)) {
       const b = bodyOf(it as never, 1, false)!;

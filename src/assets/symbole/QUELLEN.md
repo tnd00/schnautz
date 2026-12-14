@@ -17,6 +17,7 @@ Bilder aus ByteDance Seedream 5.5 über ElevenLabs (Creator-Plan), Stil C wie di
 | trompete.webp  | 🎺      | Soundboard Trompete                            | Seedream 5.5 über ElevenLabs, Generation C2hBukGEfiIhp0gExjZI                     |
 | buh.webp       | 👎      | Soundboard Buh                                 | Seedream 5.5 über ElevenLabs, Generation MyqOZGjzqL5uYrASvWow                     |
 | chor.webp      | 😇      | Soundboard Chor                                | Seedream 5.5 über ElevenLabs, Generation gcVcMmSdfmWhcnWzGEDB                     |
+| gong.webp      | 🔔      | Soundboard Gong                                | Seedream 5.5 über ElevenLabs, Generation qla4nCNI6YVhytDjTKsS                     |
 | revanche.webp  | ⚔️      | Revanche, Duell                                | Seedream 5.5 über ElevenLabs, Generation tsZZ8THLLNsSfqpDGpIk                     |
 | schlaf.webp    | 💤      | Abwesend, KI spielt                            | Seedream 5.5 über ElevenLabs, Generation 6hkmvh8HL54lr0j62EFa                     |
 | klopfen.webp   | ✊      | Geklopft bei Schnautz                          | Seedream 5.5 über ElevenLabs, Generation p7In0xge5eTssw3QSSN3                     |
