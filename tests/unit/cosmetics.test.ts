@@ -42,8 +42,8 @@ describe('Katalog der Kosmetik (W38)', () => {
       expect(ids.length).toBeGreaterThan(0);
       expect(new Set(ids).size).toBe(ids.length);
       for (const id of ids) expect(id).toMatch(new RegExp(`^${art}\\.[^.\\s]+$`));
-      // Listen am Platz speichern je Teil ein Zeichen zur Basis 36
-      expect(ids.length).toBeLessThanOrEqual(36);
+      // Listen am Platz speichern je Teil ein Zeichen zur Basis 36, Einzelteile (Avatar, W73) wandern als Kennung
+      if (['wurf', 'emote', 'klang', 'phrase'].includes(art)) expect(ids.length).toBeLessThanOrEqual(36);
     }
   });
 
@@ -55,7 +55,7 @@ describe('Katalog der Kosmetik (W38)', () => {
       wurf: 12,
       emote: 16,
       klang: 12,
-      avatar: 18,
+      avatar: 48,
       phrase: 36,
     };
     const SEEN = {
@@ -98,12 +98,12 @@ describe('Seltenheit (r wie im Katalog der App)', () => {
     // Kosmetik Stufe 3: Abendstrand (selten), Raster und Picknick (gewöhnlich), Roségold und Folie (selten)
     // Würfe (2.23, Wahl des Users): Herz, Gummihuhn, Konfetti, Wasserbombe gewöhnlich; Hase, Torte, Schneeball selten;
     // Kackhaufen und Pokal episch; die Krone legendär
-    // Avatare (W58, Katalog der App): 6 frei, 6 gewöhnlich, 4 selten, 2 episch (nur aus Packs)
+    // Avatare (W73, Wahl des Users): 20 schlichte Figuren frei, Emoji-Figuren 16 selten, 9 episch, 3 legendär
     const extra: Partial<Record<CosmArt, number[]>> = {
       design: [3, 3, 1, 0],
       karten: [5, 4, 1, 0],
       wurf: [4, 3, 2, 1],
-      avatar: [6, 4, 2, 0],
+      avatar: [0, 16, 9, 3],
       // Phrasen (W63, wirtschaft-0-9.md): 8 frei, 14 gewöhnlich, 8 selten, 4 episch, 2 legendär
       phrase: [14, 8, 4, 2],
     };
