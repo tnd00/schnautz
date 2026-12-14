@@ -7,7 +7,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { act } from '../../src/game/actions';
-import { DEFAULT_RULES } from '../../src/game/constants';
+import { DEFAULT_RULES, turnDefault } from '../../src/game/constants';
 import { GAMES } from '../../src/game/games';
 import { addPlayer, newState } from '../../src/game/state';
 import type { GameKind, Rules, State } from '../../src/game/types';
@@ -194,6 +194,8 @@ describe('gameSettingsDocFor (W67, ohne Tisch)', () => {
     for (const g of GAMES) {
       const st = newState('h', 'Tahna');
       st.game = g;
+      // Wie beim Spielwechsel in der Lobby: die Uhr folgt dem Standard des Spiels (W61, Pasch 30 s)
+      st.rules.turnSecs = turnDefault(g);
       const atTable = gameSettingsDoc(viewFor(st, 'h'));
       const doc = gameSettingsDocFor(g);
       expect(doc.game).toBe(g);

@@ -12,6 +12,7 @@
     "seats": 4,
     "open": false,
     "fixedGame": false,
+    "openLocked": false,
     "device": "",
     "blocked": [],
     "lastGame": "shithead",

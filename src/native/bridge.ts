@@ -211,8 +211,10 @@ export interface BridgeState {
   seats: number;
   /** rules.open des aktuellen Tisches, false ohne Tisch */
   open: boolean;
-  /** Offener Tisch, der bei seinem Spiel bleibt (W14) */
+  /** Offener Tisch bleibt bei seinem Spiel: seit W66 jeder offene Tisch */
   fixedGame: boolean;
+  /** W66: Ein Fremder war da, der Tisch bleibt endgültig offen (rules.locked), false ohne Tisch */
+  openLocked: boolean;
   /** Gerätekennung (deviceHash), leer bis bekannt */
   device: string;
   /** W18: blockierte Geräte mit dem zuletzt gesehenen Namen ('' wenn keiner bekannt) */
@@ -422,7 +424,8 @@ export function bridgeState(): BridgeState {
     phase: f.view?.phase ?? null,
     seats: f.view?.players.length ?? 0,
     open: !!f.view?.rules.open,
-    fixedGame: !!(f.view?.rules.open && f.view.rules.fixed),
+    fixedGame: !!f.view?.rules.open,
+    openLocked: !!f.view?.rules.locked,
     device,
     blocked: blockedList(),
     lastGame: lastGame(),

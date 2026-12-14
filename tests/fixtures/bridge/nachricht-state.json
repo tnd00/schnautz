@@ -12,6 +12,7 @@
     "seats": 4,
     "open": true,
     "fixedGame": true,
+    "openLocked": false,
     "device": "abababababababab",
     "blocked": [{ "dh": "cdcdcdcdcdcdcdcd", "name": "Rüpel" }],
     "lastGame": "shithead",
