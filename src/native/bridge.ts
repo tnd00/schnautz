@@ -647,7 +647,8 @@ function applySetup(): void {
       { type: 'addbot' },
       { type: 'addbot' },
     );
-  // Ein offener Tisch von einer Spiel-Seite bleibt bei seinem Spiel (W14), die Party wechselt frei
+  // Ein offener Tisch von einer Spiel-Seite bleibt bei seinem Spiel (W14). Seit W66 wechselt kein offener Tisch das Spiel,
+  // fixed sagt nur noch, ob er von einer Spiel-Seite kam
   // Der Einsatz gehört in dieselbe Aktion wie open, danach steht er fest (stake.fixed)
   if (c.open)
     steps.push({ type: 'rules', rules: { open: true, fixed: !!c.game, ...(c.stake ? { stake: c.stake } : {}) } });
@@ -1015,7 +1016,8 @@ export const frame = {
           musicSync();
         }
         // Nichts Bekanntes (etwa englische Arten): melden und alles lassen, wie es ist. Leer heißt bewusst Standard
-        if (!short && !c.empty && c.musik === undefined)
+        const parts = !!short && Object.keys(short).some((k) => k !== 'vis');
+        if (!parts && !c.empty && c.musik === undefined)
           return post({
             e: 'error',
             op: 'cosmetics',

@@ -35,7 +35,7 @@ const nameAt = (art: CosmArt, i: number): string | undefined => cosmIds(art)[i]?
 
 /**
  * Aus dem Netz: nur bekannte Kennungen der Art, jede einmal, Listen also höchstens so lang wie der Katalog der Art.
- * Unbekanntes fällt still weg. Ohne ein einziges Teil bleibt nichts am Platz (undefined).
+ * Unbekanntes fällt still weg. Ohne ein einziges Teil und ohne vis bleibt nichts am Platz (undefined).
  */
 export function cosmOf(c: unknown, vis: unknown): Cosm | undefined {
   if (!c || typeof c !== 'object') return undefined;
@@ -52,14 +52,14 @@ export function cosmOf(c: unknown, vis: unknown): Cosm | undefined {
     const at = [...new Set(raw.map((x) => ids.indexOf(x as string)))].filter((i) => i >= 0);
     if (at.length) out[art] = at.map((i) => i.toString(36)).join('');
   }
-  if (!Object.keys(out).length) return undefined;
+  // vis (Premium) zählt auch ohne ein einziges Teil: daran hängen Tischdesign und Sonderregeln an offenen Tischen (W62)
   if (vis === true) out.vis = true;
-  return out;
+  return Object.keys(out).length ? out : undefined;
 }
 
 /**
  * W38: Ausrüstung in kurzer Form aus Speicher oder Ansicht prüfen (migrate, Gast): einzelne Teile nur mit Namen aus
- * dem Katalog, Listen nur aus Stellen der Art (jede einmal), Fremdes fällt weg. Bleibt nichts, verschwindet `cosm`.
+ * dem Katalog, Listen nur aus Stellen der Art (jede einmal), Fremdes fällt weg. Bleibt nichts (auch kein vis), verschwindet `cosm`.
  */
 export function cosmFix(p: Player): void {
   if (!('cosm' in p)) return;
@@ -78,11 +78,11 @@ export function cosmFix(p: Player): void {
       if (at.length) out[art] = at.join('');
     }
   }
+  if (o?.vis === true) out.vis = true;
   if (!Object.keys(out).length) {
     delete p.cosm;
     return;
   }
-  if (o?.vis === true) out.vis = true;
   p.cosm = out;
 }
 

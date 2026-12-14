@@ -144,10 +144,11 @@ describe('cosmOf', () => {
     expect(cosmOf({ klang: many }, false)?.klang).toBe('0123456789ab');
   });
 
-  it('ohne ein Teil bleibt nichts, vis nur bei true', () => {
+  it('ohne ein Teil bleibt nur vis (Premium, W62), vis nur bei true', () => {
     expect(cosmOf(null, true)).toBeUndefined();
     expect(cosmOf('design.sticker', true)).toBeUndefined();
-    expect(cosmOf({ design: 'design.x', wurf: [] }, true)).toBeUndefined();
+    expect(cosmOf({ design: 'design.x', wurf: [] }, true)).toEqual({ vis: true });
+    expect(cosmOf({ design: 'design.x', wurf: [] }, false)).toBeUndefined();
     expect(cosmOf({ design: 'design.sticker' }, 'true')).toEqual({ design: 'sticker' });
   });
 });
@@ -164,6 +165,9 @@ describe('Aktion cosm und Ansicht', () => {
     expect(act(st, 'g', FULL)).toBeNull();
     expect(st.players[1].cosm?.design).toBe('gold');
     expect(act(st, 'g', { type: 'cosm', c: { design: 'design.unbekannt' }, vis: true })).toBeNull();
+    // Premium ohne Ausrüstung bleibt Premium (Sonderregeln an offenen Tischen, W62)
+    expect(st.players[1].cosm).toEqual({ vis: true });
+    expect(act(st, 'g', { type: 'cosm', c: { design: 'design.unbekannt' }, vis: false })).toBeNull();
     expect(st.players[1].cosm).toBeUndefined();
     act(st, 'h', { type: 'addbot' }, rngF(1));
     const bot = st.players.find((p) => p.bot)!;
@@ -238,5 +242,16 @@ describe('Abnahme W38: krumme Ausrüstung', () => {
     cosmFix(st.players[0]);
     expect(st.players[0].cosm).toEqual(before);
     expect(JSON.stringify(st.players[0].cosm)).toBe(JSON.stringify(before));
+  });
+
+  it('cosmFix behält vis ohne Teile und räumt vis: false weg', () => {
+    const st = newState('h', 'Host');
+    const p = st.players[0];
+    p.cosm = { vis: true };
+    cosmFix(p);
+    expect(p.cosm).toEqual({ vis: true });
+    p.cosm = { vis: false } as never;
+    cosmFix(p);
+    expect(p.cosm).toBeUndefined();
   });
 });
