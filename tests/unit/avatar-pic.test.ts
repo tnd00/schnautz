@@ -15,11 +15,25 @@ const DIR = join(__dirname, '../../src/assets/cosmetics/avatar');
 describe('Avatare als Bilder', () => {
   it('jede Kennung des Katalogs hat ein Bild, das Variantenzeichen zählt mit', () => {
     const ids = cosmIds('avatar');
-    expect(ids).toHaveLength(48);
+    expect(ids).toHaveLength(56);
     for (const id of ids) expect(avatarPic(id.slice('avatar.'.length)), id).toMatch(/\.webp$/);
     expect(avatarPic('🌶')).toBeUndefined();
     expect(avatarPic('__proto__')).toBeUndefined();
     expect(avatarPic(undefined)).toBeUndefined();
+  });
+
+  it('AW3: Kennungen Byte für Byte wie am Server (Migration 20261214340000), vier mit Verbinder U+200D', () => {
+    const want = [
+      'avatar.\u{1F9D1}\u200D\u{1F373}',
+      'avatar.\u{1F9D1}\u200D\u{1F3A4}',
+      'avatar.\u{1F9D1}\u200D\u{1F33E}',
+      'avatar.\u{1F43B}',
+      'avatar.\u{1F3C4}',
+      'avatar.\u{1F9D1}\u200D\u{1F52C}',
+      'avatar.\u{1F981}',
+    ];
+    expect(cosmIds('avatar').slice(-7)).toEqual(want);
+    for (const id of want) expect(avatarPic(id.slice('avatar.'.length)), id).toMatch(/\.webp$/);
   });
 
   it('Bild nur für Plätze mit Avatar, sonst leer, vor dem Nachladen immer leer', async () => {
@@ -49,7 +63,7 @@ describe('Avatare als Bilder', () => {
   it('jede Datei ist klein und steht in den Quellen', () => {
     const q = readFileSync(join(__dirname, '../../src/assets/cosmetics/QUELLEN.md'), 'utf8');
     const files = readdirSync(DIR);
-    expect(files).toHaveLength(48);
+    expect(files).toHaveLength(56);
     for (const f of files) {
       expect(statSync(join(DIR, f)).size, f).toBeLessThan(21_000);
       expect(q, f).toContain(`| avatar/${f}`);

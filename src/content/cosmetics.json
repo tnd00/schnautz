@@ -189,6 +189,26 @@
       {
         "id": "emote.feuerwerk",
         "r": "episch"
+      },
+      {
+        "id": "emote.😱",
+        "r": "selten"
+      },
+      {
+        "id": "emote.👻",
+        "r": "episch"
+      },
+      {
+        "id": "emote.🍿",
+        "r": "episch"
+      },
+      {
+        "id": "emote.😈",
+        "r": "episch"
+      },
+      {
+        "id": "emote.🐐",
+        "r": "legendaer"
       }
     ]
   },
@@ -355,6 +375,38 @@
       },
       {
         "id": "avatar.🌟",
+        "r": "legendaer"
+      },
+      {
+        "id": "avatar.thron",
+        "r": "episch"
+      },
+      {
+        "id": "avatar.🧑‍🍳",
+        "r": "gewoehnlich"
+      },
+      {
+        "id": "avatar.🧑‍🎤",
+        "r": "gewoehnlich"
+      },
+      {
+        "id": "avatar.🧑‍🌾",
+        "r": "gewoehnlich"
+      },
+      {
+        "id": "avatar.🐻",
+        "r": "gewoehnlich"
+      },
+      {
+        "id": "avatar.🏄",
+        "r": "gewoehnlich"
+      },
+      {
+        "id": "avatar.🧑‍🔬",
+        "r": "gewoehnlich"
+      },
+      {
+        "id": "avatar.🦁",
         "r": "legendaer"
       }
     ]

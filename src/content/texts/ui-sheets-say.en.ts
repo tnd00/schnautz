@@ -22,6 +22,11 @@ export const EMOTE_NAME: Readonly<Record<string, string>> = {
   '🫠': 'Melting',
   '🤯': 'Mind blown',
   '🦄': 'Unicorn',
+  '😱': 'Scream',
+  '👻': 'Ghost',
+  '🍿': 'Popcorn',
+  '😈': 'Little devil',
+  '🐐': 'GOAT',
   feuerwerk: 'Fireworks',
 };
 

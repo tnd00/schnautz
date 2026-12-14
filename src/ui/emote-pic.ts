@@ -27,6 +27,12 @@ const FILE: Readonly<Record<string, string>> = {
   '🤯': 'explodieren',
   '🦄': 'einhorn',
   feuerwerk: 'feuerwerk-still',
+  // AW3 (14.12.2026), Bewegung folgt später
+  '😱': 'schrei',
+  '👻': 'gespenst',
+  '🍿': 'popcorn',
+  '😈': 'teufelchen',
+  '🐐': 'ziege',
 };
 /**
  * Animiert nur ab episch (Entscheidung des Users G2-8, 14.12.2026, KW1). 🤯 und 🦄 sind selten und bleiben still,

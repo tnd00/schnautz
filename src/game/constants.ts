@@ -27,7 +27,20 @@ export const DEFAULT_RULES: Readonly<Rules> = {
 
 export const EMOTES: readonly string[] = ['😂', '🫵', '🤡', '💩', '🔥', '😭', '👏', '🙈', '🤝', '🙏'];
 /** Kosmetik (W38): Standard plus Freischaltbares in der Reihenfolge des Katalogs. Im Menü nur Eigenes, sehen alle */
-export const EMOTES_ALL: readonly string[] = [...EMOTES, '🥳', '😎', '🫠', '🤯', '🦄', 'feuerwerk'];
+export const EMOTES_ALL: readonly string[] = [
+  ...EMOTES,
+  '🥳',
+  '😎',
+  '🫠',
+  '🤯',
+  '🦄',
+  'feuerwerk',
+  '😱',
+  '👻',
+  '🍿',
+  '😈',
+  '🐐',
+];
 
 /** Wurfgeschosse: Zeichen und wie lange sie am Ziel kleben */
 export const TOSS_ITEMS: readonly TossItem[] = ['tomato', 'egg', 'poo', 'crown', 'heart', 'bunny'];

@@ -31,6 +31,11 @@ describe('Emotes als Bilder', () => {
       'schmelzen',
       'explodieren',
       'einhorn',
+      'schrei',
+      'gespenst',
+      'popcorn',
+      'teufelchen',
+      'ziege',
     ])
       expect(statSync(join(DIR, `${f}.webp`)).size, f).toBeLessThan(21_000);
   });
@@ -61,6 +66,11 @@ describe('Emotes als Bilder', () => {
       'einhorn',
       'explodieren-anim',
       'einhorn-anim',
+      'schrei',
+      'gespenst',
+      'popcorn',
+      'teufelchen',
+      'ziege',
     ])
       expect(q, f).toContain(`| emote/${f}.webp`);
   });
