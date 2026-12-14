@@ -1,7 +1,7 @@
 -- 2.24 W62 (Nachtauftrag 14.12.2026, abgestimmt mit server und a0): tisch_melden prüft die Regeln offener Tische mit
 -- konto.regeln_ok (Swift-Repo, Migration 20261214150000_konto_regeln_ok.sql, server-Zweig serv-090). Bei false lehnt
 -- es mit 22023 „Sonderregeln ungültig“ ab. Gilt erst ab Version 2.24.0, verglichen als Zahlen je Teil.
--- Noch nicht eingespielt: nur nach OK des Users, und erst nach regeln_ok (sonst fehlt die Funktion).
+-- Eingespielt am 14.12.2026 auf Wunsch des Users (nach regeln_ok, die Funktion braucht sie).
 -- Rumpf sonst wie in 20261211100000_sicherheit_221.sql, gleiche Signatur, die Rechte stehen unten noch einmal.
 
 create or replace function public.tisch_melden(p_code text, p_schluessel text, p_spiel text, p_frei int, p_plaetze int, p_laeuft boolean, p_gastgeber text, p_version text, p_kennung text, p_leute text[], p_stake int default null, p_konten uuid[] default null, p_regeln text[] default null, p_geraet text default null)
