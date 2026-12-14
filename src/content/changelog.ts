@@ -25,6 +25,7 @@ export const CHANGELOG: readonly Release[] = [
         items: [
           'Bei Pasch stehen die Sprüche der KI im Verlauf gleich in deiner Sprache, auch wenn der Gastgeber eine andere nutzt.',
           'In der Tauschrunde mit Zeitlimit rückt die Uhr auf kleinen Handys nicht mehr an die Kartenzahl der anderen.',
+          'Im Legacy-Design ist die kleine Zeile unter den Namen im Ergebnisblatt jetzt gut lesbar.',
         ],
       },
     ],

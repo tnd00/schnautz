@@ -18,6 +18,7 @@ export const CHANGELOG: readonly Release[] = [
         items: [
           'In Pasch the AI lines in the log show up in your language right away, even if the host uses another one.',
           'In the swap round with a time limit, the clock on small phones no longer crowds the card count of the others.',
+          'In the Legacy design the small line under the names on the scorecard is now easy to read.',
         ],
       },
     ],
