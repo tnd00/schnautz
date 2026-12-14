@@ -153,6 +153,10 @@ export const PHRASE_FREE: readonly string[] = [
   'revanche',
   'tschuess',
 ];
+/** Gibt es diese Phrase (Name ohne `phrase.`)? Frei oder im Katalog */
+export const isPhrase = (name: string): boolean =>
+  /^[a-z]{1,24}$/.test(name) && (PHRASE_FREE.includes(name) || cosmIds('phrase').includes(`phrase.${name}`));
+
 /** Standard oder auf der Webseite frei: darf jeder schicken, sehen alle so, wie es ist */
 const freeOf = (art: CosmListArt, name: string): boolean =>
   isStd(art, name) || (art === 'wurf' && TOSS_FREE.includes(name)) || (art === 'phrase' && PHRASE_FREE.includes(name));

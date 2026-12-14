@@ -1,4 +1,5 @@
-import { defineConfig } from 'vitest/config';
+import { existsSync, readFileSync } from 'node:fs';
+import { defineConfig, type Plugin } from 'vitest/config';
 import pkg from './package.json' with { type: 'json' };
 
 /** Wohin Seite und App sich verbinden dürfen (CSP, W43): Verzeichnis und Spiel-Log, TURN-Worker, PeerJS, Updates */
@@ -26,8 +27,53 @@ export const CSP = [
   `connect-src ${[...new Set(CONNECT)].join(' ')}`,
 ].join('; ');
 
-/** Jeder Build bekommt eine eigene Kennung. Offene Seiten vergleichen sie mit version.json und melden Updates. */
-const BUILD_ID = `${pkg.version}-${Date.now().toString(36)}`;
+/**
+ * Jeder Build bekommt eine eigene Kennung. Offene Seiten vergleichen sie mit version.json und melden Updates. Die App
+ * baut Deutsch und Englisch mit derselben Kennung (BUILD_ID aus der Umgebung), sonst hielten sie sich für verschieden
+ */
+const BUILD_ID = process.env.BUILD_ID || `${pkg.version}-${Date.now().toString(36)}`;
+
+/** Sprache des Baus (Englisch am Tisch für die App, Weg A mit bau 14.12.2026). Ohne Angabe Deutsch wie immer */
+const LANG = process.env.VITE_LANG === 'en' ? 'en' : 'de';
+
+/**
+ * Englischer Bau: Neben jeder Datei mit Text kann ein Zwilling liegen (`reject.ts` und `reject.en.ts`,
+ * `botlines.json` und `botlines.en.json`). Im englischen Bau lädt jeder Import den Zwilling, er hat dieselben
+ * Exporte und dieselben relativen Importe. Der Zwilling selbst darf sein Original laden (zum Weiterreichen). index.html
+ * bekommt lang="en" und die Texte aus index.en.json (deutsch → englisch, jeder Eintrag muss genau passen).
+ */
+function langTwins(): Plugin {
+  const twinOf = (id: string): string | null => {
+    const m = /^(.*)\.(ts|json)$/.exec(id);
+    if (!m || /\.en$/.test(m[1]) || id.includes('/node_modules/')) return null;
+    const twin = `${m[1]}.en.${m[2]}`;
+    return existsSync(twin) ? twin : null;
+  };
+  return {
+    name: 'lang-twins',
+    enforce: 'pre',
+    async resolveId(source, importer, opts) {
+      if (LANG !== 'en' || !importer) return null;
+      const r = await this.resolve(source, importer, { ...opts, skipSelf: true });
+      const twin = r && !r.external ? twinOf(r.id.split('?')[0]) : null;
+      if (!twin || twin === importer.split('?')[0]) return null;
+      return twin;
+    },
+    transformIndexHtml(html) {
+      if (LANG !== 'en') return html;
+      const map = JSON.parse(readFileSync(new URL('./index.en.json', import.meta.url), 'utf8')) as Record<
+        string,
+        string
+      >;
+      let out = html.replace('<html lang="de">', '<html lang="en">');
+      for (const [de, en] of Object.entries(map)) {
+        if (!out.includes(de)) throw new Error(`index.en.json: „${de}“ steht nicht in index.html`);
+        out = out.split(de).join(en);
+      }
+      return out;
+    },
+  };
+}
 
 export default defineConfig({
   // Relative Pfade, damit die Seite unter https://tnd00.github.io/schnautz/ und lokal gleich funktioniert
@@ -36,6 +82,7 @@ export default defineConfig({
     __BUILD_ID__: JSON.stringify(BUILD_ID),
   },
   plugins: [
+    langTwins(),
     /*
      * Haupt-CSS ohne Blockieren laden: Sonst bleibt die Seite bei langsamem Netz leer, bis es da ist, obwohl der
      * Ladebildschirm aus index.html schon stehen könnte. Ohne Inline-Handler (CSP, W43): cssReady in

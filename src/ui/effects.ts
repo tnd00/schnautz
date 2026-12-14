@@ -1,4 +1,5 @@
 import { unreachable } from '../game/games';
+import { chatText } from '../content/chat-text';
 import type { LogEntry, View } from '../game/types';
 import { emojiFly } from './animations';
 import { haptic } from './a11y/haptic';
@@ -56,7 +57,7 @@ export function effects(prev: View, v: View, seqd = false): void {
       if (e.p !== App.me) sfxCalm('chat', 400);
       // Wechselt der Bildschirm in der Zwischenzeit (Tisch und Lobby), bleibt die Blase weg
       setTimeout(() => {
-        if ((App.view?.phase === 'lobby') === lobby) chatBubble(e.p, e.text);
+        if ((App.view?.phase === 'lobby') === lobby) chatBubble(e.p, chatText(e));
       }, 30);
       if (e.p !== App.me && !e.bot && !document.body.classList.contains('logopen')) App.unread++;
     }

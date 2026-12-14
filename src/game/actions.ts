@@ -25,7 +25,7 @@ import { CB_CLOCK, cbAct, cbAuto, cbBegin, cbWaiting } from './cabo';
 import { betPart } from './bets';
 import { setHeart } from './evening';
 import { abortable, abortStake } from './abort';
-import { cosmOf, ownsCosm } from './cosmetics';
+import { cosmOf, isPhrase, ownsCosm } from './cosmetics';
 import { noteHere } from './clock';
 import { phaseReject, rj } from './reject';
 import { openGuard, strangerSits } from './open-guard';
@@ -76,6 +76,9 @@ function logAbort(st: State, pid: string): void {
  * `auto`: Die KI zieht für einen Menschen (Uhr abgelaufen oder weg), das zählt nicht als eigener Zug (AFK).
  */
 /** Wie sanitizeRules den Schalter `open` liest: nur wenn er im Payload steht */
+/** Kennung eines KI-Spruchs (`anlass.stelle`, src/bots/lines.ts) */
+const LINE_ID = /^[A-Za-z]{1,24}\.\d{1,3}$/;
+
 const openWant = (r: unknown, cur: boolean): boolean =>
   r && typeof r === 'object' && 'open' in r ? !!(r as { open?: unknown }).open : cur;
 
@@ -100,10 +103,15 @@ export function act(st: State, pid: string, a: Action, rng?: Rng, auto = false):
         .trim()
         .slice(0, lobby ? LOBBY_CHAT_MAX : 240);
       if (!text) return null;
-      // Offener Tisch: Menschen nur mit Kurzsprüchen. Die Ausnahme hängt am Platz, nie am bot-Flag im Payload
-      if (st.rules.open && !me.bot && !openGuard()?.chat(text, me)) return rj('open.chat');
+      // Englisch am Tisch: Kurzsprüche reisen mit ihrem Namen, KI-Sprüche mit Kennung, jedes Gerät zeigt seine Sprache
+      const ph = typeof a.phrase === 'string' && isPhrase(a.phrase) ? a.phrase : undefined;
+      const line = me.bot && typeof a.line === 'string' && LINE_ID.test(a.line) ? a.line : undefined;
+      // Offener Tisch: Menschen nur mit Kurzsprüchen. Die Ausnahme hängt am Platz, nie am bot-Flag im Payload. Mit
+      // Namen zählt nur die eigene Liste, der Text kann dann in jeder Sprache kommen
+      const quick = ph ? ownsCosm(me, 'phrase', ph) : !!openGuard()?.chat(text, me);
+      if (st.rules.open && !me.bot && !quick) return rj('open.chat');
       // Lobby (W28): freier Text durch denselben Filter wie Namen, am Tisch bleibt es wie bisher
-      if (lobby && !me.bot && !nameOk(text)) return rj('chat.word');
+      if (lobby && !me.bot && !ph && !nameOk(text)) return rj('chat.word');
       // Zeit beim Gastgeber (W28). CB_CLOCK ist seine Uhr (src/net/bots.ts), ohne sie (Tests, Sim) fehlt `at`
       const at = CB_CLOCK.now?.();
       addLog(st, {
@@ -112,6 +120,8 @@ export function act(st: State, pid: string, a: Action, rng?: Rng, auto = false):
         text,
         ...(me.bot ? { bot: true } : {}),
         ...(at === undefined ? {} : { at }),
+        ...(ph ? { ph } : {}),
+        ...(line ? { line } : {}),
       });
       return null;
     }

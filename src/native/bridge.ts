@@ -17,6 +17,7 @@
  * 2.25 (W69): Premium-Abzeichen als cosmetics.badge, zurück in lobby.seats[] und party.seats[] als `badge: true`.
  * Konto und Ausrüstung merkt die Brücke und schickt sie an jedem Tisch einmal an den eigenen Platz.
  */
+import { chatText } from '../content/chat-text';
 import { APP_VERSION } from '../content/version';
 import { ctxOfState, rejectText } from '../content/texts';
 import { frameState, send } from '../core/api';
@@ -356,9 +357,9 @@ function lobbyOf(v: View, me: string, host: boolean): BridgeLobby {
     chat: chat.map((e) => ({
       id: e.n,
       name: e.name ?? '',
-      text: e.text,
+      text: chatText(e),
       // W63: Kennung, wenn der Text eine Phrase ist, damit die App sie in ihrer Sprache zeigt
-      ...phraseField(e.text),
+      ...(e.ph ? { phrase: `phrase.${e.ph}` } : phraseField(e.text)),
       at: e.at ?? 0,
       me: e.p === me,
       dev: devOf(v, e),
@@ -1051,7 +1052,7 @@ export const frame = {
         if (!ph) return move('chat', { type: 'chat', text: c.text });
         // Unbekannte Kennung fällt still weg wie jeder krumme Befehl
         return void import('../content/texts/quick').then(
-          (m) => Object.hasOwn(m.PHRASES, ph) && move('chat', { type: 'chat', text: m.PHRASES[ph] }),
+          (m) => Object.hasOwn(m.PHRASES, ph) && move('chat', { type: 'chat', text: m.PHRASES[ph], phrase: ph }),
           () => fail('chat', 'net.unavailable', AGAIN),
         );
       }

@@ -1,5 +1,5 @@
 import content from '../content/botlines.json' with { type: 'json' };
-import { TAUNTS } from '../content/taunt-pots';
+import { TAUNTS, tauntsWanted } from '../content/taunt-pots';
 import type { TAUNT_BOT } from '../content/taunts';
 
 export type BotLineCategory = keyof typeof content.lines | keyof typeof TAUNT_BOT;
@@ -7,5 +7,34 @@ export type BotLineCategory = keyof typeof content.lines | keyof typeof TAUNT_BO
 /** Chat-Sprüche der KI, nach Anlass sortiert, ohne die Spruchtöpfe (die laden nach, TAUNTS.bot) */
 export const BOT_LINES: Readonly<Record<string, readonly string[]>> = content.lines;
 
-/** Sprüche zu einem Anlass, die Töpfe gehen vor wie früher beim Zusammenführen */
-export const botLines = (cat: string): readonly string[] | undefined => TAUNTS.bot[cat] ?? BOT_LINES[cat];
+/** Pasch-Sprüche der KI, nachgeladen mit dem ersten Pasch-Tisch (taunts/pasch.json, nicht im Einstieg) */
+const PA_LINES: { lines: Readonly<Record<string, readonly string[]>>; asked: boolean } = { lines: {}, asked: false };
+
+export function loadPaLines(): void {
+  if (PA_LINES.asked) return;
+  PA_LINES.asked = true;
+  // Ohne Importattribut: Der Dev-Server liefert JSON hier als Modul aus JavaScript, mit `type: 'json'` lehnt der
+  // Browser das ab (Befund B6). Im Build löst Vite beides gleich auf
+  import('../content/taunts/pasch.json')
+    .then((m) => (PA_LINES.lines = m.default.bot))
+    .catch(() => (PA_LINES.asked = false));
+}
+
+/** Sprüche zu einem Anlass, die Töpfe gehen vor wie früher beim Zusammenführen, dann die von Pasch */
+export const botLines = (cat: string): readonly string[] | undefined =>
+  TAUNTS.bot[cat] ?? BOT_LINES[cat] ?? PA_LINES.lines[cat];
+
+/** Kennung eines Spruchs (`anlass.stelle`), so zeigt jedes Gerät ihn in seiner Sprache (Englisch am Tisch) */
+export const LINE_ID = /^[A-Za-z]{1,24}\.\d{1,3}$/;
+
+/** Text zu einer Kennung in der Sprache dieses Baus, undefined, solange der Topf fehlt (dann gilt der mitgeschickte Text) */
+export function botLineText(id: string | undefined): string | undefined {
+  if (!id || !LINE_ID.test(id)) return undefined;
+  const [cat, i] = id.split('.');
+  const arr = botLines(cat);
+  if (!arr) {
+    tauntsWanted();
+    loadPaLines();
+  }
+  return arr?.[Number(i)];
+}

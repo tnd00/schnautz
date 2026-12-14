@@ -167,6 +167,11 @@ function logEntry(x: unknown): void {
   oneOfIn(e, 'item', TOSS_ALL);
   if (e.text != null) e.text = String(e.text);
   switch (k) {
+    case 'chat':
+      // Englisch am Tisch: Kennungen von Kurz- und KI-Sprüchen, sonst fallen sie weg (der Text bleibt)
+      if ('ph' in e && !(typeof e.ph === 'string' && /^[a-z]{1,24}$/.test(e.ph))) delete e.ph;
+      if ('line' in e && !(typeof e.line === 'string' && /^[A-Za-z]{1,24}\.\d{1,3}$/.test(e.line))) delete e.line;
+      break;
     case 'takeover':
       e.from = cleanViewName(e.from);
       break;
