@@ -278,7 +278,10 @@ describe('Kosmetik am vollsten Tisch (W58)', () => {
   const longest = (ids: string[]): string =>
     ids.reduce((m, x) => (new TextEncoder().encode(x).length > new TextEncoder().encode(m).length ? x : m), '');
   const FULL = Object.fromEntries(
-    COSM_ARTS.map((art) => [art, ['wurf', 'emote', 'klang', 'phrase'].includes(art) ? cosmIds(art) : longest(cosmIds(art))]),
+    COSM_ARTS.map((art) => [
+      art,
+      ['wurf', 'emote', 'klang', 'phrase'].includes(art) ? cosmIds(art) : longest(cosmIds(art)),
+    ]),
   );
   const dress = (st: State): void => {
     for (const p of st.players) p.cosm = cosmOf(FULL, true);
