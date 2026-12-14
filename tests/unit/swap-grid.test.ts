@@ -1,0 +1,26 @@
+/*
+ * Tauschrunde am Handy (swapGrid in src/ui/render/shithead.ts): Kacheln nur, wenn die Karten die Mindestbreite aus
+ * fit-shithead.css (clamp 26 px) erreichen. Sonst zeichnet das CSS größer als geplant, die Pille rückt an Name und
+ * Etikett der nächsten Reihe (Englisch 430x740 mit sieben Gegnern), dann bleibt das Karussell.
+ */
+import { describe, expect, it } from 'vitest';
+import { swapGrid } from '../../src/ui/render/shithead';
+
+describe('swapGrid', () => {
+  it('lässt sieben Gegner in vier Spalten mit zu kleinen Karten beim Karussell', () => {
+    expect(swapGrid(414, 230, 7)).toBeNull();
+  });
+
+  it('teilt drei Gegner auf einem langen Handy in Kacheln', () => {
+    expect(swapGrid(374, 420, 3)).toMatchObject({ cols: 2 });
+  });
+
+  it('wählt nie Karten unter 26 px', () => {
+    for (let w0 = 300; w0 <= 440; w0 += 7)
+      for (let h0 = 80; h0 <= 520; h0 += 11)
+        for (let n = 1; n <= 7; n++) {
+          const g = swapGrid(w0, h0, n);
+          if (g) expect(g.tw, `${w0}x${h0} n=${n}`).toBeGreaterThanOrEqual(26);
+        }
+  });
+});
