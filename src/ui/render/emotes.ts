@@ -2,6 +2,7 @@ import { EMOTES, EMOTES_ALL, TOSS_ALL, TOSS_ITEMS } from '../../game/constants';
 import { App, type EmoTab } from '../app';
 import { $opt, esc } from '../dom';
 import { soundBtnsHTML } from '../soundboard';
+import { pics } from '../pics';
 import { sym } from '../symbols';
 import { UI_TEXT } from '../../content/texts/ui-sheets';
 import { emoteFace, emoteName, myCosm, myMenu, TOSS_TEXT, tossFace, tossTargets } from '../toss';
@@ -23,6 +24,12 @@ function tabsHTML(px: string): string {
     }).join('') +
     '</div>'
   );
+}
+
+/** W75: Ein leerer Reiter zeigt einen Hinweis (Text aus cosm-pics, das mit dem ersten Zeichnen lädt) */
+function orEmpty(h: string): string {
+  const t = pics()?.COSM_EMPTY;
+  return h || (t ? `<p class="eempty">${t}</p>` : '');
 }
 
 function rowHTML(): string {
@@ -71,7 +78,7 @@ function emotesHTML(px: string): string {
   const style = cool > 50 ? ` style="--cool:${cool}ms"` : '';
   return (
     tabsHTML(px) +
-    `<div class="erow e-${App.etab}${cls}"${style} id="${px}erow" role="tabpanel" aria-labelledby="${px}etab-${App.etab}">${rowHTML()}</div>`
+    `<div class="erow e-${App.etab}${cls}"${style} id="${px}erow" role="tabpanel" aria-labelledby="${px}etab-${App.etab}">${orEmpty(rowHTML())}</div>`
   );
 }
 
