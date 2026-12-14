@@ -5,6 +5,24 @@ export type { Release };
 
 export const CHANGELOG: readonly Release[] = [
   {
+    v: '2.26.2',
+    date: '2026-12-14',
+    title: 'In ink',
+    groups: [
+      {
+        h: 'Cosmetics',
+        items: ['Crowns, heaps, caps and the other status signs are now single-color ink signs and fit every design.'],
+      },
+      {
+        h: 'Little things',
+        items: [
+          'In Pasch the AI lines in the log show up in your language right away, even if the host uses another one.',
+          'In the swap round with a time limit, the clock on small phones no longer crowds the card count of the others.',
+        ],
+      },
+    ],
+  },
+  {
     v: '2.26.1',
     date: '2026-12-14',
     title: 'New faces',
@@ -88,5 +106,5 @@ export const CHANGELOG: readonly Release[] = [
       },
     ],
   },
-  ...DE.slice(3),
+  ...DE.slice(4),
 ];
