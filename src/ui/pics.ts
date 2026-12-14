@@ -32,8 +32,12 @@ export function loadPics(done?: () => void): Promise<void> {
   return loading;
 }
 
-/** Avatar eines Platzes als <img>, leer ohne (Web, KI, unsichtbar, Bilder noch nicht geladen). `cls` setzt die Größe */
+/**
+ * Avatar eines Platzes als <img>, leer ohne (Web, unsichtbar, Bilder noch nicht geladen). Eine KI zeigt immer ihren
+ * Roboter (A4). `cls` setzt die Größe
+ */
 export function avatarImg(v: View | null | undefined, pid: string, cls: string): string {
-  const src = P?.avatarPic(v?.players.find((p) => p.id === pid)?.cosm?.avatar);
+  const p = v?.players.find((x) => x.id === pid);
+  const src = p?.bot ? P?.botPic() : P?.avatarPic(p?.cosm?.avatar);
   return src ? `<img class="${cls}" src="${src}" alt="" draggable="false">` : '';
 }

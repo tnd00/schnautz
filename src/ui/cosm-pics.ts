@@ -5,7 +5,7 @@
 import type { TossItem } from '../game/types';
 
 export { emoteFlyPic, emoteStill, preloadEmotes } from './emote-pic';
-export { avatarPic } from './avatar-pic';
+export { avatarPic, botPic } from './avatar-pic';
 
 const WURF = import.meta.glob<string>('../assets/cosmetics/wurf/*.webp', {
   eager: true,

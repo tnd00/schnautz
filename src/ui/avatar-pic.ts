@@ -67,3 +67,10 @@ const FILE: Readonly<Record<string, string>> = {
 /** Bildadresse eines Avatars (Zeichen ohne Präfix), sonst undefined */
 export const avatarPic = (name: string | undefined): string | undefined =>
   name && Object.hasOwn(FILE, name) ? PIC[`../assets/cosmetics/avatar/${FILE[name]}.webp`] : undefined;
+
+/**
+ * A4 (Wahl des Users 14.12.2026): eigener Avatar der KI, kein Item, an jedem KI-Platz. Über einen Glob, damit eine
+ * fehlende Datei den Bau nicht bricht, dann bleibt es beim KI-Zeichen
+ */
+const KI = import.meta.glob<string>('../assets/cosmetics/ki.webp', { eager: true, query: '?url', import: 'default' });
+export const botPic = (): string | undefined => KI['../assets/cosmetics/ki.webp'];

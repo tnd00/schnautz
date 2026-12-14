@@ -32,6 +32,20 @@ describe('Avatare als Bilder', () => {
     expect(avatarImg(null, 'a', 'avi')).toBe('');
   });
 
+  it('jede KI zeigt ihren Roboter, auch mit Avatar aus der Zeit als Mensch (A4)', async () => {
+    await loadPics();
+    const v = {
+      players: [
+        { id: 'k', bot: true },
+        { id: 'w', bot: true, cosm: { avatar: '🦊' } },
+      ],
+    } as unknown as View;
+    expect(avatarImg(v, 'k', 'avi')).toMatch(/^<img class="avi" src="[^"]+ki[^"]*\.webp" alt=""/);
+    expect(avatarImg(v, 'w', 'avi')).toMatch(/src="[^"]+\/ki[^"]*\.webp"/);
+    expect(statSync(join(DIR, '../ki.webp')).size).toBeLessThan(21_000);
+    expect(readFileSync(join(DIR, '../../cosmetics/QUELLEN.md'), 'utf8')).toContain('| ki.webp');
+  });
+
   it('jede Datei ist klein und steht in den Quellen', () => {
     const q = readFileSync(join(__dirname, '../../src/assets/cosmetics/QUELLEN.md'), 'utf8');
     const files = readdirSync(DIR);
