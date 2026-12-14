@@ -1030,8 +1030,10 @@ export const frame = {
       case 'cosmetics': {
         const short = cosmOf(c.equip, c.visible);
         // W64: Lieblingsstück am Tisch (`musik.<stück>`), alles andere heißt Standard. Geht nie ins Netz
-        if (c.musik !== undefined || c.empty) {
-          MUSIC_FAV.piece = c.musik?.startsWith('musik.') ? c.musik.slice(6) : '';
+        // Jeder Befehl trägt die ganze Ausrüstung, ohne musik gilt also wieder der Standard
+        const fav = c.musik?.startsWith('musik.') ? c.musik.slice(6) : '';
+        if (fav !== MUSIC_FAV.piece) {
+          MUSIC_FAV.piece = fav;
           musicSync();
         }
         // Nichts Bekanntes (etwa englische Arten): melden und alles lassen, wie es ist. Leer heißt bewusst Standard

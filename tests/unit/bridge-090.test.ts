@@ -92,6 +92,11 @@ describe('Brücke 0.9.0', () => {
     expect(posted.some((m) => m.e === 'error')).toBe(false);
     br.frame.send({ t: 'cosmetics', equip: {}, visible: false });
     expect(MUSIC_FAV.piece).toBe('');
+    // Abgewählt bei sonst gleicher Ausrüstung: wieder Standard
+    br.frame.send({ t: 'cosmetics', equip: { wurf: ['wurf.tomato'], musik: 'musik.durak' }, visible: false });
+    expect(MUSIC_FAV.piece).toBe('durak');
+    br.frame.send({ t: 'cosmetics', equip: { wurf: ['wurf.tomato'] }, visible: false });
+    expect(MUSIC_FAV.piece).toBe('');
   });
 
   it('W62: Ablehnungen tragen min und max als Zahlen für die Texte der App', async () => {
