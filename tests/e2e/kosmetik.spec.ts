@@ -5,7 +5,18 @@
  * dass das Gemessene wirklich da ist. Bilder nur für Ziele, die vorher nie gemessen wurden (Lobby, Du, Ergebnisblatt).
  */
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { closeAll, desktop, devJump, Errors, fillWithBots, hostTable, joinTable, myId, unlockDev } from './helpers';
+import {
+  closeAll,
+  desktop,
+  devJump,
+  Errors,
+  fillWithBots,
+  fitFindings,
+  hostTable,
+  joinTable,
+  myId,
+  unlockDev,
+} from './helpers';
 
 test.afterEach(closeAll);
 
@@ -346,17 +357,34 @@ test('W59: Deck je Platz und Tischdesign des Gastgebers', async ({ browser }, in
     }
   });
 
-  await test.step('Fliegende Karte eines Gegners zeigt seinen Rücken', async () => {
-    const bg = await sticker.evaluate(() => {
-      const g = document.createElement('div');
-      g.className = 'card back';
-      Object.assign(g.dataset, { deck: 'vinyl', kr: 'punkte' });
-      document.getElementById('fly')!.appendChild(g);
-      const c = getComputedStyle(g).getPropertyValue('--card-back-bg').trim();
-      g.remove();
-      return c;
+  await test.step('Fliegende Karte eines Gegners zeigt sein Deck, auch auf einem Gerät mit Klassisch', async () => {
+    // Wie flyG: Kopie einer Karte aus der Kachel als eigene Wurzel in #fly, das Gerät steht kurz auf Klassisch
+    const fly = await sticker.evaluate(() => {
+      const h = document.documentElement.dataset;
+      const deck = h.deck;
+      h.deck = 'classic';
+      const style = (el: Element) => {
+        const c = getComputedStyle(el);
+        return { r: c.borderRadius, bg: c.getPropertyValue('--card-back-bg').trim(), face: c.backgroundColor };
+      };
+      const out: Record<string, { tile: ReturnType<typeof style>; ghost: ReturnType<typeof style> }> = {};
+      for (const kr of ['punkte', '']) {
+        const tile =
+          document.querySelector(`#opps > .opp[data-kr="${kr}"][data-deck="vinyl"] .card.back`) ??
+          document.querySelector(`#opps > .opp[data-kr="${kr}"]:not([data-deck="classic"]) .card.back`);
+        if (!tile) continue;
+        const g = tile.cloneNode(true) as HTMLElement;
+        Object.assign(g.dataset, { deck: tile.closest<HTMLElement>('.opp')!.dataset.deck, kr });
+        document.getElementById('fly')!.appendChild(g);
+        out[kr || 'std'] = { tile: style(tile), ghost: style(g) };
+        g.remove();
+      }
+      h.deck = deck;
+      return out;
     });
-    expect(bg).toBe('#7a2e6b');
+    expect(Object.keys(fly)).toContain('punkte');
+    expect(fly.punkte.ghost.bg).toBe('#7a2e6b');
+    for (const [k, x] of Object.entries(fly)) expect(x.ghost, k).toEqual(x.tile);
   });
 
   await test.step('Design des Gastgebers gilt bei allen Gästen, auch über Legacy, der Gastgeber behält seine Wahl', async () => {
@@ -365,6 +393,9 @@ test('W59: Deck je Platz und Tischdesign des Gastgebers', async ({ browser }, in
     await expect(legacy.locator('html')).toHaveAttribute('data-look', 'sticker');
     await expect(sticker.locator('html')).toHaveAttribute('data-theme', 'dark');
     expect(await host.locator('html').getAttribute('data-kd')).toBeNull();
+    // Härtefall: 8 Plätze mit verschiedenen Decks unter Gold dunkel, nichts scrollt, überlappt oder wird abgeschnitten
+    expect(await fitFindings(sticker, ['#me'])).toEqual([]);
+    expect(await fitFindings(legacy, ['#me'])).toEqual([]);
     await sticker.screenshot({ path: info.outputPath('w59-sticker.png') });
     await legacy.screenshot({ path: info.outputPath('w59-legacy.png') });
     await host.screenshot({ path: info.outputPath('w59-host.png') });

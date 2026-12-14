@@ -118,9 +118,11 @@ export function seatDeck(karten: unknown): { deck: Deck; kr: string } | null {
   return { deck, kr: kr ?? '' };
 }
 
-/** Fremde Kosmetik: Stück laden und den Tisch bis dahin verdecken (Wache kosm-wait in base.css) */
+/** Fremde Kosmetik: Stück laden und den Tisch bis dahin verdecken (Wache kosm-wait in base.css), einmal je Seite */
+let kosmWaited = false;
 function waitKosm(): void {
-  if (kosmOk || typeof document === 'undefined') return;
+  if (kosmOk || kosmWaited || typeof document === 'undefined') return;
+  kosmWaited = true;
   const h = document.documentElement.classList;
   const done = (): void => h.remove('kosm-wait');
   h.add('kosm-wait');
