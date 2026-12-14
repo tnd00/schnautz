@@ -109,6 +109,7 @@
   },
   "wurf": {
     "standard": ["wurf.tomato", "wurf.egg"],
+    "gewoehnlich": ["wurf.egg"],
     "items": [
       {
         "id": "wurf.poo",
@@ -165,6 +166,7 @@
       "emote.🤝",
       "emote.🙏"
     ],
+    "gewoehnlich": ["emote.💩", "emote.🤝", "emote.🤡", "emote.🫵", "emote.😭", "emote.🙏"],
     "items": [
       {
         "id": "emote.🥳",
@@ -194,6 +196,7 @@
   },
   "klang": {
     "standard": ["klang.horn", "klang.roll", "klang.ooh", "klang.clap", "klang.sad", "klang.crick"],
+    "gewoehnlich": ["klang.crick", "klang.ooh", "klang.roll", "klang.sad"],
     "items": [
       {
         "id": "klang.tusch",
@@ -370,6 +373,7 @@
       "phrase.revanche",
       "phrase.tschuess"
     ],
+    "gewoehnlich": ["phrase.knapp", "phrase.nawarte", "phrase.respekt", "phrase.tschuess"],
     "items": [
       {
         "id": "phrase.autsch",

@@ -20,7 +20,11 @@ export type CosmListArt = (typeof LIST)[number];
 
 /** Seltenheit eines Teils wie im Katalog der App (`r`), der Standard zählt als gewöhnlich */
 export type Rarity = 'gewoehnlich' | 'selten' | 'episch' | 'legendaer';
-const CAT = CATALOG as Record<CosmArt, { standard: string[]; items: { id: string; r: Rarity }[] }>;
+/** `gewoehnlich` (KW3): steht in standard an seiner Stelle, ist in der App aber nicht mehr frei */
+const CAT = CATALOG as Record<
+  CosmArt,
+  { standard: string[]; gewoehnlich?: string[]; items: { id: string; r: Rarity }[] }
+>;
 
 /** Alle Kennungen einer Art, Standard zuerst. Die Stelle ist die Kennung in den Listen am Platz */
 export const cosmIds = (art: CosmArt): string[] => [...CAT[art].standard, ...CAT[art].items.map((x) => x.id)];
@@ -129,8 +133,9 @@ export function menuOf<T extends string>(c: Cosm | undefined, art: CosmListArt, 
 /** Kennung eines Teils einer Liste aus seinem Namen (`wurf` und `tomato` gibt `wurf.tomato`) */
 const idOf = (art: CosmListArt, name: string): string => `${art}.${name}`;
 
-/** Gehört das Teil zum Standard der Art? Den hat jeder Platz, auch KIs und Plätze ohne App */
-export const isStd = (art: CosmListArt, name: string): boolean => CAT[art].standard.includes(idOf(art, name));
+/** In der App frei (Standard des Katalogs ohne `gewoehnlich`, KW3). Den hat jeder Platz, auch KIs */
+export const isStd = (art: CosmListArt, name: string): boolean =>
+  CAT[art].standard.includes(idOf(art, name)) && !CAT[art].gewoehnlich?.includes(idOf(art, name));
 
 /**
  * Auf der Webseite frei (Entscheidung des Users 10.12.2026): die sechs bisherigen Standard-Wurfdinge, von jedem Platz,
@@ -160,9 +165,14 @@ export const PHRASE_FREE: readonly string[] = [
 export const isPhrase = (name: string): boolean =>
   PHRASE_ID.test(name) && (PHRASE_FREE.includes(name) || cosmIds('phrase').includes(`phrase.${name}`));
 
-/** Standard oder auf der Webseite frei: darf jeder schicken, sehen alle so, wie es ist */
-const freeOf = (art: CosmListArt, name: string): boolean =>
-  isStd(art, name) || (art === 'wurf' && TOSS_FREE.includes(name)) || (art === 'phrase' && PHRASE_FREE.includes(name));
+/**
+ * Standard oder auf der Webseite frei: darf jeder schicken, sehen alle so, wie es ist. Was KW3 in der App gewöhnlich
+ * macht, bleibt hier frei wie TOSS_FREE (Entscheidung a0 14.12.2026), nur die Menüs der App folgen dem Katalog
+ */
+export const freeOf = (art: CosmListArt, name: string): boolean =>
+  CAT[art].standard.includes(idOf(art, name)) ||
+  (art === 'wurf' && TOSS_FREE.includes(name)) ||
+  (art === 'phrase' && PHRASE_FREE.includes(name));
 
 /**
  * Darf dieser Platz das Teil schicken (Host in act)? Standard immer, Kosmetik nur aus der eigenen Liste der Art.

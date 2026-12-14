@@ -80,12 +80,12 @@ export const MENU_MAX: Readonly<Record<CosmListArt, number>> = { emote: 10, wurf
 
 /**
  * Eigenes Menü einer Art: die eigene Liste aus allem, was es gibt, ohne Liste nur der Standard, nie mehr als Plätze.
- * Würfe und Phrasen in der App: ohne Liste nur der Standard des Katalogs, auf der Webseite die freien (TOSS_FREE,
- * PHRASE_FREE)
+ * In der App: ohne Liste nur das Freie des Katalogs (isStd, seit KW3 auch für Emotes und Klänge), auf der Webseite
+ * die freien (TOSS_FREE, PHRASE_FREE, der ganze alte Standard)
  */
 export function myMenu<T extends string>(art: CosmListArt, std: readonly T[], all: readonly T[]): readonly T[] {
   const m = menuOf(myCosm(), art, all);
-  const base = (art === 'wurf' || art === 'phrase') && isApp() ? std.filter((x) => isStd(art, x)) : std;
+  const base = isApp() ? std.filter((x) => isStd(art, x)) : std;
   // Ohne eigene Liste gibt menuOf `all` selbst zurück (tests/unit/cosm-fx.test.ts). Dev-Menü „Kosmetik an“ (Merker
   // allcosm, src/dev/cosm-all.ts): die ganze Liste ohne Grenze
   return (m === all ? base : m).slice(0, LS.get('allcosm', false) ? undefined : MENU_MAX[art]);
