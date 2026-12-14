@@ -18,6 +18,7 @@ import { loadPeer } from '../net/peerlib';
 import { offeredGames } from './app-games';
 import { loadGame } from './game-ui';
 import { loadTaunts } from '../content/taunt-pots';
+import { loadChatTexts } from '../content/chat-text';
 import { loadSymbols } from './symbols';
 
 type RulesMod = typeof import('./render/rules');
@@ -144,6 +145,8 @@ export function initLazy(): void {
     loadPeer(true).catch(() => {});
     // Spruchtöpfe (src/content/taunt-pots.ts), danach fällt kein Spruch mehr aus
     loadTaunts().catch(() => {});
+    // Kurzspruch-Texte dieses Baus (src/content/chat-text.ts), der Verlauf zeichnet sich nach dem Laden neu
+    loadChatTexts().catch(() => {});
     // Symbole statt Emojis (src/ui/symbols.ts), bis dahin stehen die Emojis
     loadSymbols().catch(() => {});
     // Nachgeladene Spiele (Pasch) still vorladen, sonst wartet der erste Tipp in der Lobby auf das Stück

@@ -8,6 +8,7 @@ import { pById } from '../helpers';
 import { SEQ } from '../shithead/sequence';
 import { ZER } from '../ceremony';
 import { LOG_UI } from '../../content/texts/ui-docs';
+import { onChatTexts } from '../../content/chat-text';
 
 /** Eine Zeile im Verlauf: CSS-Klasse und HTML (Namen und Texte sind escaped). Die Sätze stehen im Textkatalog. */
 export function logLine(v: View, e: LogEntry): LogLine {
@@ -29,6 +30,12 @@ export function resetLog(): void {
   lastLogKey = '';
   scrolledOnce = false;
 }
+
+// Chattexte dieses Baus kommen nach (Kurzsprüche, KI-Sprüche): einmal neu zeichnen, sonst bleibt der Text des Absenders
+onChatTexts(() => {
+  lastLogKey = '';
+  if (App.view) renderLog(App.view);
+});
 
 /** Verlauf und Chat. Während einer Shithead-Sequenz erscheinen Züge erst, wenn sie zu sehen waren. */
 export function renderLog(v: View): void {
