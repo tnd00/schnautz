@@ -86,9 +86,22 @@
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
-#modal .lbm {
-  font-size: 21px;
+/* Platz als kleines rundes Abzeichen in Tinte (Fenster stehen immer auf Papier), Platz 1 kräftiger, nie Gold */
+#modal .lbk {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  border-radius: 999px;
+  border: 1.5px solid var(--st-ink);
+  color: var(--st-ink);
+  font-size: 13px;
   line-height: 1;
+}
+#modal .lbk.k1 {
+  background: var(--st-ink);
+  color: var(--st-paper);
 }
 #modal .lbw {
   display: flex;

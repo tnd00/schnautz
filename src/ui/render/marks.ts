@@ -5,6 +5,10 @@ import { esc, num } from '../dom';
 import { LOSER_MARK, LOSER_NAME, reignOf, unreachable } from '../../game/games';
 import { MARKS } from '../../content/texts/ui-docs';
 
+/** Krone der Wertung als Zeichen in Tinte (currentColor, im Dunkeln hell), kein buntes Emoji (KW1, Wahl des Users) */
+const CROWN =
+  '<svg class="crown" viewBox="0 0 24 20" aria-hidden="true"><path fill="currentColor" d="M2 5l5.5 5L12 1l4.5 9L22 5l-2.5 12h-15zM4.5 18.5h15V20h-15z"/></svg>';
+
 export function reignHTML(v: View, id: string): string {
   const rg = reignOf(v);
   const mark = LOSER_MARK[v.game];
@@ -13,7 +17,8 @@ export function reignHTML(v: View, id: string): string {
   if (mark && rg?.lose === id && App.zerHide !== id)
     return `<span class="reign" title="${MARKS.reigning(LOSER_NAME[v.game])}">${mark}</span>`;
   // Bei Cabo ist der neue König bis zur Enthüllung noch geheim
-  if (rg?.win === id && App.zerHide !== id) return `<span class="reign" title="${crownTitle(v.game)}">👑</span>`;
+  if (rg?.win === id && App.zerHide !== id)
+    return `<span class="reign" role="img" aria-label="${crownTitle(v.game)}" title="${crownTitle(v.game)}">${CROWN}</span>`;
   return '';
 }
 

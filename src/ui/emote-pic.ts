@@ -1,7 +1,7 @@
 /*
  * Emotes als Bilder (2.23, Runde 6 in ~/Developer/schnautz-kosmetik, Bewegung in emote/neu/bewegung.md). Die Kennung
- * bleibt das Zeichen, nur das Bild wechselt. Im Menü und bei weniger Bewegung immer das Standbild, 🤯 und 🦄 spielen
- * beim Aufsteigen ihr animiertes Bild einmal ab (letztes Bild = Standbild). Das Feuerwerk hat seinen eigenen Weg (toss.ts).
+ * bleibt das Zeichen, nur das Bild wechselt. Im Menü und bei weniger Bewegung immer das Standbild, animierte Emotes
+ * (ANIM) spielen beim Aufsteigen ihr Bild einmal ab (letztes Bild = Standbild). Das Feuerwerk hat seinen eigenen Weg (toss.ts).
  */
 const PIC = import.meta.glob<string>('../assets/cosmetics/emote/*.webp', {
   eager: true,
@@ -28,8 +28,11 @@ const FILE: Readonly<Record<string, string>> = {
   '🦄': 'einhorn',
   feuerwerk: 'feuerwerk-still',
 };
-/** Animiert, nur die seltenen und epischen (Regel des Users) */
-const ANIM = new Set(['🤯', '🦄']);
+/**
+ * Animiert nur ab episch (Entscheidung des Users G2-8, 14.12.2026, KW1). 🤯 und 🦄 sind selten und bleiben still,
+ * ihre Fassungen -anim liegen für später bereit. Heute ist kein Emote episch.
+ */
+const ANIM = new Set<string>();
 
 const url = (name: string | undefined): string | undefined =>
   name ? PIC[`../assets/cosmetics/emote/${name}.webp`] : undefined;

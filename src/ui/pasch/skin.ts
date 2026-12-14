@@ -3,9 +3,9 @@
  * mit `vis`, das regelt schon die Ansicht). Fläche und Augen kommen als Seite aus einem Streifen
  * (src/assets/cosmetics/wuerfel), Rand und Schatten bleiben die von .pdie im jeweiligen Design (pasch-skin.css). Bis
  * der Streifen geladen ist oder wenn er fehlt, zeigen die Würfel die Augen aus CSS (`data-paw` an html).
- * Nach dem Landen ein Effekt nach Seltenheit, bei allen am Tisch: gewöhnlich nichts, selten ein Lichtstreif über jede
- * Fläche (Leucht glüht pink nach), episch Eis: Kristalle wachsen über die Spielfläche, es funkelt und taut in 3,3 s
- * weg, dazu ein eigener Klang. Ruhig: kein Streif, das Eis steht gleich ganz da, ohne Funken, und taut nur.
+ * Nach dem Landen ein Effekt nur ab episch (Entscheidung des Users G2-8, KW1), bei allen am Tisch: gewöhnlich und
+ * selten nichts, episch Eis: Kristalle wachsen über die Spielfläche, es funkelt und taut in 3,3 s weg, dazu ein
+ * eigener Klang. Ruhig: das Eis steht gleich ganz da, ohne Funken, und taut nur.
  * Der Effekt überlebt neues Zeichnen der Mitte (MutationObserver) und endet bei neuem Wurf, Zugwechsel, Lobby oder
  * Drehen. Nach dem dritten Wurf wartet das Wandern in die Bank, bis er durch ist (skinLanded gibt die Zeit an ./fx.ts).
  */
@@ -61,10 +61,6 @@ export const skinAttr = (w: string, n: number): string => (w && n >= 1 && n <= 6
 const GROW = 1.1;
 const HOLD = 2.0;
 const END = 3.3;
-/** Lichtstreif: erster Würfel nach so vielen ms, jeder weitere etwas später, ein Streif dauert GLANZ_MS */
-const GLANZ_AT = 220;
-const GLANZ_STEP = 90;
-const GLANZ_MS = 900;
 
 /** Laufender Effekt: zu welchem Wurf (`key`), wie er sich nach neuem Zeichnen wieder anlegt und wie er endet */
 let FX: { key: string; again: () => void; stop: () => void } | null = null;
@@ -130,24 +126,7 @@ export function skinLanded(v: View, pid: string | undefined): number {
   const r = rarityOf(`wuerfel.${w}`);
   const calm = reduceMotion();
   const tray = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>('#center .ptray .pdie[data-w]')];
-  if (r === 'episch' && w === 'eis') return freeze(key, tray(), calm, pid === App.me);
-  if (r !== 'selten' || calm) return 0;
-  const n = tray().length;
-  if (!n) return 0;
-  const t0 = performance.now();
-  const ms = GLANZ_AT + n * GLANZ_STEP + GLANZ_MS;
-  run(
-    key,
-    ms,
-    // Nach neuem Zeichnen läuft der Streif dort weiter, wo er war (negative Verzögerung)
-    () =>
-      tray().forEach((d, i) => {
-        d.style.setProperty('--gd', `${Math.round(GLANZ_AT + i * GLANZ_STEP - (performance.now() - t0))}ms`);
-        d.classList.add('glanz');
-      }),
-    () => document.querySelectorAll('#center .pdie.glanz').forEach((d) => d.classList.remove('glanz')),
-  );
-  return ms;
+  return r === 'episch' && w === 'eis' ? freeze(key, tray(), calm, pid === App.me) : 0;
 }
 
 /** Farbe des Reifs aus --tb-die-frost (Hex), als „r,g,b“ für die Leinwand */

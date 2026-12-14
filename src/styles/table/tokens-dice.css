@@ -14,8 +14,7 @@
   --tb-score-bg: var(--tb-seat-bg); /* Punkteblock */
   --tb-score-text: var(--tb-seat-text);
   --tb-score-line: var(--tb-seat-line);
-  --tb-die-shine: #fff; /* Kosmetik selten: Lichtstreif über die Fläche */
-  --tb-die-glow: #ff78e6; /* Kosmetik Leucht: Nachglühen */
+  --tb-die-shine: #fff; /* Kosmetik Eis: Funken */
   --tb-die-frost: #bfeaff; /* Kosmetik Eis: Reif am Würfel und Funken */
 }
 
@@ -27,8 +26,7 @@
   --tb-score-bg: var(--tb-seat-bg);
   --tb-score-text: var(--tb-seat-text);
   --tb-score-line: var(--tb-seat-line);
-  --tb-die-shine: #fff; /* Kosmetik selten: Lichtstreif über die Fläche */
-  --tb-die-glow: #ff78e6; /* Kosmetik Leucht: Nachglühen */
+  --tb-die-shine: #fff; /* Kosmetik Eis: Funken */
   --tb-die-frost: #bfeaff; /* Kosmetik Eis: Reif am Würfel und Funken */
 }
 
@@ -40,7 +38,6 @@
   --tb-score-bg: var(--tb-seat-bg);
   --tb-score-text: var(--tb-seat-text);
   --tb-score-line: var(--tb-seat-line);
-  --tb-die-shine: #fff; /* Kosmetik selten: Lichtstreif über die Fläche */
-  --tb-die-glow: #ff78e6; /* Kosmetik Leucht: Nachglühen */
+  --tb-die-shine: #fff; /* Kosmetik Eis: Funken */
   --tb-die-frost: #bfeaff; /* Kosmetik Eis: Reif am Würfel und Funken */
 }

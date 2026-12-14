@@ -1,5 +1,5 @@
 /*
- * Emotes als Bilder (src/ui/emote-pic.ts): jedes Emote hat ein Standbild, nur 🤯 und 🦄 dazu eine Animation, die
+ * Emotes als Bilder (src/ui/emote-pic.ts): jedes Emote hat ein Standbild, 🤯 und 🦄 dazu eine Animation (seit KW1 still), die
  * Kennungen bleiben die Zeichen. Bei weniger Bewegung immer das Standbild.
  */
 import { existsSync, readFileSync, statSync } from 'node:fs';
@@ -35,10 +35,10 @@ describe('Emotes als Bilder', () => {
       expect(statSync(join(DIR, `${f}.webp`)).size, f).toBeLessThan(21_000);
   });
 
-  it('nur 🤯 und 🦄 sind animiert, bei weniger Bewegung und vor dem Laden kommt das Standbild', () => {
+  it('Animation nur ab episch (KW1): 🤯 und 🦄 sind selten und steigen als Standbild auf, die Fassungen bleiben', () => {
     for (const f of ['explodieren-anim', 'einhorn-anim']) expect(existsSync(join(DIR, `${f}.webp`)), f).toBe(true);
     expect(emoteFlyPic('😂', false)?.src).toBe(emoteStill('😂'));
-    expect(emoteFlyPic('🦄', true)?.src).toBe(emoteStill('🦄'));
+    for (const e of ['🤯', '🦄']) for (let i = 0; i < 2; i++) expect(emoteFlyPic(e, false)?.src, e).toBe(emoteStill(e));
   });
 
   it('jedes Bild hat eine Zeile in den Quellen', () => {
