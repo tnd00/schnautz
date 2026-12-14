@@ -291,6 +291,11 @@ export function musicForce(t: Track | '' | null): void {
 
 /** Ein Jingle läuft `sec` Sekunden: Musik schnell aus (mit `dim` nur leiser), danach weich wieder ein. */
 export function duck(sec: number, dim = false): void {
+  // W72: 0 hebt das Dämpfen sofort auf (Befehl duck der App)
+  if (sec <= 0) {
+    duckUntil = dimUntil = 0;
+    return sync();
+  }
   const until = Date.now() + sec * 1000 + 300;
   if (dim) dimUntil = Math.max(dimUntil, until);
   else duckUntil = Math.max(duckUntil, until);
