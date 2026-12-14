@@ -96,10 +96,12 @@ function seatHTML(v: View, p: Player, i: number, fresh: boolean): string {
   // Eigene Kennung „laim“: Die versteckte Lobby steht am Tisch weiter im DOM, Suchen nach Wurfzielen treffen sie so nicht
   const aim = `data-act="laim" data-pid="${esc(p.id)}"`;
   const label = esc(me ? LOBBY_TALK.aimMe : LOBBY_TALK.aimOther(p.name));
-  const av = p.bot
-    ? `<button type="button" class="av av-bot" ${aim} aria-label="${label}">${ICON_BOT}</button>`
-    : avatarImg(v, p.id, '')
-      ? `<button type="button" class="av pic" ${aim} aria-label="${label}">${avatarImg(v, p.id, '')}</button>`
+  // Avatar, auch der Roboter der KI (A4), sonst KI-Zeichen oder Initiale
+  const pic = avatarImg(v, p.id, '');
+  const av = pic
+    ? `<button type="button" class="av pic" ${aim} aria-label="${label}">${pic}</button>`
+    : p.bot
+      ? `<button type="button" class="av av-bot" ${aim} aria-label="${label}">${ICON_BOT}</button>`
       : `<button type="button" class="av" ${aim} aria-label="${label}">${esc(p.name.charAt(0).toUpperCase())}</button>`;
   const marks = v.game === 'shithead' ? shcHTML(p) : v.game === 'durak' ? dkcHTML(p) : '';
   return (
