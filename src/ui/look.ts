@@ -12,6 +12,7 @@
 import { PREFS_DEFAULT, type Prefs } from '../net/protocol';
 import { relayoutOpps } from './carousel';
 import { dlog } from './devlog';
+import { isApp } from './native';
 import { prefs, setPref } from './prefs';
 import { render } from './render/index';
 import { LS } from './storage';
@@ -84,6 +85,11 @@ const kosmOf = (): { kd: string | null; kr: string | null } => ({
   kr: krOf(`karten.${LS.get('kr', '')}`),
 });
 const keepKosm = (k: 'kd' | 'kr', v: string | null): void => (v ? LS.set(k, v) : LS.del(k));
+/**
+ * W76: Legacy ist in der App ein legendäres Design (Katalog `aufgabe`) und gilt dort nur, wenn der letzte Befehl
+ * `cosmetics` es ausgerüstet hat (gemerkt pro Gerät unter `kl`, setCosmLook). Die Webseite außerhalb der App bleibt frei.
+ */
+export const legacyFree = (): boolean => !isApp() || LS.get<unknown>('kl', false) === true;
 
 /** Kosmetik-Stück höchstens einmal laden, ein Fehler landet im Protokoll und der nächste Versuch lädt neu */
 function loadKosm(): Promise<unknown> {
@@ -195,6 +201,8 @@ function loadLegacy(): Promise<boolean> {
  * Thema nach.
  */
 export function applyLook(): void {
+  // W76: In der App fällt eine alte Wahl Legacy ohne Ausrüstung auf Sticker
+  if (prefs().look === 'legacy' && !legacyFree()) setPref('look', 'sticker');
   // Das geteilte Design des Gastgebers bringt sein Thema mit, Deck und Rücken bleiben die eigenen
   const own = prefs();
   const p: Prefs = shared ? { ...own, look: 'sticker', theme: KD[shared] } : own;
@@ -246,6 +254,8 @@ function redraw(): void {
  * Sticker, Automatisch passend zum Gerät): Dann bleibt es samt festem Thema, auch wenn die App prefs schickt.
  */
 export async function setLook(d: Design | 'auto', kd?: string | null): Promise<boolean> {
+  // W76: In der App ohne Ausrüstung wird aus Legacy Sticker (auch über den Befehl prefs)
+  if (d === 'legacy' && !legacyFree()) d = 'sticker';
   const n = ++pick;
   // Automatisch: das dunkle Stück nur laden, wenn das Gerät gerade dunkel steht
   const dark = d === 'dark' || (d === 'auto' && !!window.matchMedia?.('(prefers-color-scheme: dark)').matches);
@@ -315,13 +325,16 @@ export function cosmLookOf(
 /**
  * W38: Die eigene Kosmetik aus der App (volle Kennungen, `design.legacy`, `karten.classic`) setzt den Look wie der
  * Bogen „Design“. Fehlt ein Teil, bleibt die Wahl des Geräts. Steht der Look schon so, passiert nichts (auch
- * „Automatisch“ bleibt).
+ * „Automatisch“ bleibt). In der App merkt es sich auch, ob Legacy ausgerüstet ist (W76).
  */
 export function setCosmLook(design?: string, karten?: string): void {
+  // W76: Jeder Befehl sagt neu, ob Legacy ausgerüstet ist. Ohne fällt ein laufendes Legacy auf Sticker (applyLook)
+  LS.set('kl', design === 'design.legacy');
   const p = prefs();
   const k = kosmOf();
   const c = cosmLookOf(p, design, karten);
   if (design !== undefined && (c.design !== designOf(p) || c.kd !== k.kd)) void setLook(c.design, c.kd);
+  else if (p.look === 'legacy' && !legacyFree()) redraw();
   if (karten !== undefined && (c.deck !== p.deck || c.kr !== k.kr)) setDeck(c.deck, c.kr);
 }
 

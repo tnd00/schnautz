@@ -1,6 +1,7 @@
 {
   "design": {
     "standard": ["design.sticker", "design.legacy"],
+    "aufgabe": ["design.legacy"],
     "items": [
       {
         "id": "design.neon",
