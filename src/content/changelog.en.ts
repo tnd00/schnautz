@@ -1,9 +1,48 @@
-/* English twin of changelog.ts: only the newest release in English, older releases stay German (decision 14.12.2026). */
+/* English twin of changelog.ts: only the newest releases (from 2.25) in English, older releases stay German (decision 14.12.2026). */
 import { CHANGELOG as DE, type Release } from './changelog';
 
 export type { Release };
 
 export const CHANGELOG: readonly Release[] = [
+  {
+    v: '2.26.0',
+    date: '2026-12-14',
+    title: 'Now in English too',
+    groups: [
+      {
+        h: 'English',
+        items: [
+          'The table now speaks English too, in the app when it is set to English.',
+          'Quick phrases and AI lines show up in everyone’s own language, even when German and English are mixed at one table.',
+        ],
+      },
+      {
+        h: 'Cosmetics',
+        items: [
+          'New avatars from the app: 20 simple figures for everyone, plus emoji figures with rarity.',
+          'The AI has its own face now, a little robot at its seat and in the lobby.',
+          'Whatever you leave behind in the app is missing at the table too. If a tab is empty, a short hint tells you where to pick something.',
+          'The Legacy design is available in the app once you have equipped it.',
+          'VoiceOver reads out the Premium crown next to the name.',
+        ],
+      },
+      {
+        h: 'Open tables',
+        items: ['The list of open tables shows the host’s figure.'],
+      },
+      {
+        h: 'Sounds',
+        items: [
+          'Knocking and burning sound new.',
+          'The app can turn the table music down for a moment, for example during an announcement.',
+        ],
+      },
+      {
+        h: 'Little things',
+        items: ['In the Legacy design the “open” tag on Sneak Peek cards is fully readable again.'],
+      },
+    ],
+  },
   {
     v: '2.25.0',
     date: '2026-12-14',
@@ -26,5 +65,5 @@ export const CHANGELOG: readonly Release[] = [
       },
     ],
   },
-  ...DE.slice(1),
+  ...DE.slice(2),
 ];

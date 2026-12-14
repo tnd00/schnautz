@@ -10,6 +10,45 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    v: '2.26.0',
+    date: '2026-12-14',
+    title: 'Jetzt auch auf Englisch',
+    groups: [
+      {
+        h: 'Englisch',
+        items: [
+          'Der Tisch spricht jetzt auch Englisch, in der App mit englischer Sprache.',
+          'Kurzsprüche und Sprüche der KI sieht jeder in seiner eigenen Sprache, auch wenn am Tisch Deutsch und Englisch gemischt sind.',
+        ],
+      },
+      {
+        h: 'Kosmetik',
+        items: [
+          'Neue Avatare aus der App: 20 schlichte Figuren für alle, dazu Emoji-Figuren mit Seltenheit.',
+          'Die KI hat jetzt ein eigenes Gesicht, einen kleinen Roboter an ihrem Platz und in der Lobby.',
+          'Was du in der App nicht mitnimmst, fehlt auch am Tisch. Ist ein Reiter leer, sagt dir ein kurzer Hinweis, wo du etwas auswählst.',
+          'Das Legacy-Design gibt es in der App, sobald du es ausgerüstet hast.',
+          'VoiceOver nennt die Premium-Krone neben dem Namen.',
+        ],
+      },
+      {
+        h: 'Offene Tische',
+        items: ['In der Liste offener Tische steht die Figur des Gastgebers.'],
+      },
+      {
+        h: 'Klänge',
+        items: [
+          'Anklopfen und Verbrennen klingen neu.',
+          'Die App kann die Musik am Tisch kurz leiser machen, etwa während einer Ansage.',
+        ],
+      },
+      {
+        h: 'Kleinigkeiten',
+        items: ['Im Legacy-Design ist das Schild „offen“ an Spicker-Karten wieder ganz lesbar.'],
+      },
+    ],
+  },
+  {
     v: '2.25.0',
     date: '2026-12-14',
     title: 'Zurück auf privat',
