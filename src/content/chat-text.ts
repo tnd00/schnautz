@@ -3,7 +3,7 @@
  * Kennung, der mitgeschickte Text gilt nur, solange die Texte hier noch fehlen. Freitext von Menschen bleibt, wie er ist.
  * Kommen die Texte nach, meldet `onChatTexts` das, damit der Verlauf sich neu zeichnet (Befund F1).
  */
-import { botLineText } from '../bots/lines';
+import { botLineText, loadPaLines } from '../bots/lines';
 import { loadTaunts } from './taunt-pots';
 import type { LogEntry } from '../game/types';
 
@@ -41,10 +41,12 @@ export function chatText(e: Chat): string {
   const t = botLineText(e.line);
   if (e.line && t === undefined && !potsAsked) {
     potsAsked = true;
-    void loadTaunts().then(
-      () => ready?.(),
-      () => (potsAsked = false),
-    );
+    // Töpfe und Pasch-Sprüche laden getrennt nach: gemeldet wird, wenn beide durch sind. Gescheitertes lädt erst beim
+    // nächsten Zeichnen neu, deshalb erst melden, dann freigeben (sonst stößt das Neuzeichnen sofort wieder an)
+    void Promise.allSettled([loadTaunts(), loadPaLines()]).then((r) => {
+      ready?.();
+      if (r.some((x) => x.status === 'rejected')) potsAsked = false;
+    });
   }
   return t ?? e.text;
 }

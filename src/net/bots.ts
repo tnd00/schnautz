@@ -532,7 +532,7 @@ function passIsObvious(st: State, id: string): boolean {
  * Einstiegsstück. Bis dahin bleibt die KI zu diesen Anlässen still.
  */
 function loadLines(st: State): void {
-  if (st.game === 'pasch') loadPaLines();
+  if (st.game === 'pasch') void loadPaLines().catch(() => {});
 }
 
 /** Pasch: fünf gleiche Augen in einem Wurf */

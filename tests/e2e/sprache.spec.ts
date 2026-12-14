@@ -11,9 +11,12 @@ import { join } from 'node:path';
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import DE_BOT from '../../src/content/botlines.json' with { type: 'json' };
 import EN_BOT from '../../src/content/botlines.en.json' with { type: 'json' };
+import DE_PA from '../../src/content/taunts/pasch.json' with { type: 'json' };
+import EN_PA from '../../src/content/taunts/pasch.en.json' with { type: 'json' };
 import { PHRASES as DE } from '../../src/content/texts/quick';
 import { PHRASES as EN } from '../../src/content/texts/quick.en';
-import { closeAll, fillWithBots, hostTable, joinTable, presetAt, startGame, view } from './helpers';
+import { chooseGame, closeAll, fillWithBots, hostTable, joinTable, presetAt, startGame, view } from './helpers';
+import type { GameKind } from '../../src/game/types';
 
 const PORT = Number(process.env.PW_PORT ?? 4173);
 const EN_PORT = Number(process.env.PW_EN_PORT ?? PORT + 1);
@@ -94,9 +97,10 @@ const meOf = (page: Page): Promise<string> => page.evaluate(() => window.__schna
 const bubble = (page: Page, pid: string) => page.locator(`#fly .bubble[data-pid="${pid}"]`);
 
 /** Gastgeber deutsch, Gast englisch, eine KI, Partie läuft, beide Verläufe offen */
-async function mixedTable(browser: Browser, open = false) {
+async function mixedTable(browser: Browser, open = false, game?: GameKind) {
   const { host, guest } = await pages(browser, open);
   const code = await hostTable(host, 'Tahna');
+  if (game) await chooseGame(host, game);
   if (open) {
     await host.evaluate(() => {
       const s = window.__schnautz!;
@@ -168,6 +172,25 @@ test('gemischter Tisch: Kurzspruch und KI-Spruch in der eigenen Sprache, freier 
     await expect.soft(bubble(host, gid)).toHaveText('Greetings from Prague 7');
     await expect.soft(host.locator('#log')).toContainText('Greetings from Prague 7');
   });
+});
+
+test('Pasch-Tisch: KI-Spruch beim Gast in Verlauf und Blase englisch', async ({ browser }) => {
+  // Die Pasch-Sprüche laden nach (nicht im Einstieg). Der Verlauf des Gasts darf nicht bei der Sprache des Gastgebers
+  // hängen bleiben, wenn onChatTexts vor ihnen meldet
+  const { host, guest, bot } = await mixedTable(browser, false, 'pasch');
+  await host.evaluate(
+    ({ bot, text }) => {
+      const s = window.__schnautz!;
+      const e = s.act(s.H.st!, bot, { type: 'chat', text, line: 'paPasch.0', bot: true });
+      if (e) throw new Error(JSON.stringify(e));
+      s.hostCommit();
+    },
+    { bot, text: DE_PA.bot.paPasch[0] },
+  );
+  await expect.soft(host.locator('#log')).toContainText(DE_PA.bot.paPasch[0]);
+  await expect.soft(bubble(guest, bot)).toHaveText(EN_PA.bot.paPasch[0]);
+  await expect.soft(guest.locator('#log')).toContainText(EN_PA.bot.paPasch[0]);
+  await expect.soft(guest.locator('#log')).not.toContainText(DE_PA.bot.paPasch[0]);
 });
 
 test('offener Tisch: Kurzspruch mit freiem Text im Payload, beim Gast kommt der Text des Gastgebers an (B1)', async ({
