@@ -55,7 +55,16 @@ import { applyCalm, prefs, setPref, type Prefs } from '../ui/prefs';
 import { screenNow, type Screen } from '../ui/screens';
 import { lastGame } from '../ui/start';
 import { LS, SS } from '../ui/storage';
-import { MUSIC_FAV, MUSIC_HALL, musicDuck, musicSync, renderSoundBtn, setSbVolume, unlockAudio } from '../ui/sound';
+import {
+  MUSIC_FAV,
+  MUSIC_HALL,
+  MUSIC_PAUSE,
+  musicDuck,
+  musicSync,
+  renderSoundBtn,
+  setSbVolume,
+  unlockAudio,
+} from '../ui/sound';
 
 /** W35: steigt bei jeder nicht rückwärts verträglichen Änderung der Brücke, `ready` trägt sie als `bridge` */
 export const BRIDGE_VERSION = 1;
@@ -117,6 +126,8 @@ export type BridgeCommand =
   | { t: 'open'; on: boolean }
   | { t: 'sheet'; name: string }
   | { t: 'hallMusic'; on: boolean }
+  /** W77: Musik pausieren, solange die App ein Stück vorspielt */
+  | { t: 'musicPause'; on: boolean }
   | GetCmd
   /** W26: Schütteln, das die App selbst erkennt (CoreMotion) */
   | { t: 'shake'; phase: 'start' | 'end' }
@@ -545,6 +556,8 @@ export function asCommand(x: unknown): BridgeCommand | null {
       return str('name') ? { t: 'sheet', name: o.name as string } : null;
     case 'hallMusic':
       return typeof o.on === 'boolean' ? { t: 'hallMusic', on: o.on } : null;
+    case 'musicPause':
+      return typeof o.on === 'boolean' ? { t: 'musicPause', on: o.on } : null;
     case 'get':
       return ['rules', 'gamesettings', 'board', 'changelog'].includes(o.what as string)
         ? { t: 'get', what: o.what as GetWhat, ...(isGame(o.game) ? { game: o.game } : {}) }
@@ -1040,6 +1053,9 @@ export const frame = {
         return;
       case 'hallMusic':
         return hallMusic(c.on);
+      case 'musicPause':
+        MUSIC_PAUSE.on = c.on;
+        return musicSync();
       case 'get':
         return get(c);
       case 'shake': {

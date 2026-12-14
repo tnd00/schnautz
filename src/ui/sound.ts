@@ -114,6 +114,8 @@ export const musicSync = (): void => void import('./music').then((m) => m.sync()
 
 /** App (W24): Lobby-Musik auch in der Spielhalle, also auf der Startseite, solange die App das will */
 export const MUSIC_HALL = { on: false };
+/** App (W77): Lobby- und Tischmusik pausiert, solange die App ein Stück vorspielt, danach weiter an derselben Stelle */
+export const MUSIC_PAUSE = { on: false };
 
 /**
  * App (W64): Lieblingsstück aus der Ausrüstung (`musik.<stück>`), läuft am Tisch in jedem Spiel statt der Musik des

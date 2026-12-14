@@ -18,7 +18,7 @@ import { ZER } from './ceremony';
 import { $ } from './dom';
 import { prefs } from './prefs';
 import { nextSwitch, where as at } from './playlist';
-import { audio, master, MUSIC_FAV, MUSIC_HALL, sfx, sfxCount, unlockAudio } from './sound';
+import { audio, master, MUSIC_FAV, MUSIC_HALL, MUSIC_PAUSE, sfx, sfxCount, unlockAudio } from './sound';
 import { isApp } from './native';
 import { screenNow } from './screens';
 
@@ -230,7 +230,8 @@ export function sync(): void {
       : ($('#scr-lobby').hidden && !hall()) || !p.music
         ? ''
         : 'lobby');
-  want = ac && !App.muted && !document.hidden ? track : '';
+  // W77: Pause der App blendet aus, fadeOut merkt die Stelle (POS)
+  want = ac && !App.muted && !document.hidden && !MUSIC_PAUSE.on ? track : '';
   // Tisch verlassen: Tischmusik sofort aus
   const leave = cur?.track === 'table' && want !== 'table';
   if (!want || !ac) return fadeOut(leave);

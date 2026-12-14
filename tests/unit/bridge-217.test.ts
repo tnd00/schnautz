@@ -155,6 +155,19 @@ describe('W24: Lobby-Musik in der Spielhalle', () => {
   });
 });
 
+describe('W77: Musik pausieren während einer Vorschau der App', () => {
+  it('musicPause setzt den Merker und führt die Musik nach, on ohne Boolean ist kein Befehl', async () => {
+    const { MUSIC_PAUSE } = await import('../../src/ui/sound');
+    br.frame.send({ t: 'musicPause', on: true });
+    expect(MUSIC_PAUSE.on).toBe(true);
+    expect(musicSync).toHaveBeenCalled();
+    br.frame.send({ t: 'musicPause', on: false });
+    expect(MUSIC_PAUSE.on).toBe(false);
+    expect(br.asCommand({ t: 'musicPause', on: 'ja' })).toBeNull();
+    expect(br.asCommand({ t: 'musicPause' })).toBeNull();
+  });
+});
+
 describe('W25: Punkt-Pfade und Inhalte', () => {
   it('Einstellungen aus der App klappen Punkt-Pfade in Unterobjekte auf', () => {
     expect(br.nestRules({ lives: 3, 'pa.call': true, 'pa.order': false, 'cb.target': 80 })).toEqual({
