@@ -178,12 +178,22 @@ export function ruleTags(r: Rules, g: GameKind): string[] {
 
 /**
  * W62: Was an offenen Tischen nicht geht, gezählt wie konto.regeln_ok des Servers: die Zeit nur in den drei Stufen des
- * Spiels, Sonderregeln je Schlüssel vor `=` ohne turnSecs, höchstens `max`. Nichts wird still gekürzt.
+ * Spiels, Sonderregeln je Schlüssel vor `=` ohne turnSecs, höchstens `max`. Nichts wird still gekürzt. Mit `old` (der
+ * Tisch ist schon offen) lehnt nur ab, was schlechter wird: eine neue Zeit außerhalb der Stufen oder ein neuer Schlüssel
+ * über der Grenze. So bleibt ein Tisch bedienbar, dessen neuer Gastgeber kein Premium hat (Übergabe, W27).
  */
-export function openRulesReject(r: Rules, g: GameKind, max: number): Reject | null {
+export function openRulesReject(r: Rules, g: GameKind, max: number, old?: Rules): Reject | null {
   const steps = openTurnSecs(g);
-  if (!steps.includes(r.turnSecs)) return rj('open.turn', { min: steps[0], max: steps[steps.length - 1] });
+  if (!steps.includes(r.turnSecs) && r.turnSecs !== old?.turnSecs)
+    return rj('open.turn', { min: steps[0], max: steps[steps.length - 1] });
+  const keys = openKeys(r, g);
+  const was = old ? openKeys(old, g) : new Set<string>();
+  return keys.size > max && [...keys].some((k) => !was.has(k)) ? rj('open.rules', { max }) : null;
+}
+
+/** Schlüssel der Sonderregeln wie in konto.regeln_ok, ohne turnSecs */
+function openKeys(r: Rules, g: GameKind): Set<string> {
   const keys = new Set(ruleTags(r, g).map((t) => t.split('=')[0]));
   keys.delete('turnSecs');
-  return keys.size > max ? rj('open.rules', { max }) : null;
+  return keys;
 }

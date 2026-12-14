@@ -152,7 +152,7 @@ function timeText(g: GameKind, s: number): string {
     case 'schnautz':
       return `Jeder Zug hat ${s} Sekunden. ${ki} Solange Karten fliegen, steht die Uhr.`;
     case 'pasch':
-      return `Jeder Wurf hat ${s} Sekunden, in der ersten Runde ${paFirstSecs(s)}. Nach jedem Wurf beginnt die Uhr von vorn, nach dem dritten bleiben ${Math.round(s * 1.5)} Sekunden zum Eintragen. ${ki}`;
+      return `Jeder Wurf hat ${s} Sekunden, in der ersten Runde ${paFirstSecs(s)}. Nach jedem Wurf beginnt die Uhr von vorn, nach dem dritten bleibt die Hälfte mehr zum Eintragen. ${ki}`;
     case 'cabo':
       return `Jeder Zug hat ${s} Sekunden, das Ansehen zu Beginn jeder Runde ${s * 2}. Legst du eine Karte mit Fähigkeit ab, bekommst du ${CB_POWER_SECS} Sekunden dazu. ${ki} Solange Karten fliegen, steht die Uhr.`;
     case 'shithead':

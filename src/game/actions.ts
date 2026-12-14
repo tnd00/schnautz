@@ -158,7 +158,8 @@ export function act(st: State, pid: string, a: Action, rng?: Rng, auto = false):
         const next = sanitizeRules(a.rules, st.rules);
         // W62: Offene Tische nur mit Stufen und Sonderregeln nach Premium des Gastgebers, auch beim Aufmachen
         const vis = !!st.players[pIdx(st, st.host)]?.cosm?.vis;
-        const bad = next.open && openRulesReject(next, st.game, vis ? OPEN_RULES_MAX : 0);
+        const bad =
+          next.open && openRulesReject(next, st.game, vis ? OPEN_RULES_MAX : 0, st.rules.open ? st.rules : undefined);
         if (bad) return bad;
         // Freier Chat von vorher bleibt nicht für Fremde stehen
         if (next.open && !st.rules.open) st.log = st.log.filter((e) => e.k !== 'chat' || e.bot);

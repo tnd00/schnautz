@@ -14,6 +14,7 @@ import { seatGuest, takeSeat } from '../../src/game/seats';
 import { addBot, addPlayer, migrate, newState, sanitizeRules } from '../../src/game/state';
 import type { PaState, State } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
+import { gameSettingsDoc } from '../../src/ui/render/gamesettings-doc';
 import { lobbyFromView } from '../../src/game/flow';
 import { sanitizeView } from '../../src/net/sanitize-view';
 import { codeOf, rngF } from './helpers';
@@ -108,6 +109,31 @@ describe('W62 offene Tische: Zeit und Sonderregeln', () => {
     expect(codeOf(act(st, 'h', { type: 'rules', rules: { turnSecs: 60 } }))).toBe('open.turn');
     expect(act(st, 'h', { type: 'rules', rules: { turnSecs: 45 } })).toBeNull();
     expect(st.rules.turnSecs).toBe(45);
+  });
+
+  it('ein schon offener Tisch über der Grenze bleibt bedienbar, nur Verschlechtern lehnt ab', () => {
+    const st = lobby('pasch', true);
+    expect(open(st, { pa: { short: true, force: true, call: true } })).toBeNull();
+    // Nachfolger ohne Premium (Übergabe) oder ein alter Stand mit Uhr aus
+    delete st.players[0].cosm;
+    st.rules.turnSecs = 0;
+    expect(act(st, 'h', { type: 'rules', rules: { seats: 5 } })).toBeNull();
+    expect(act(st, 'h', { type: 'rules', rules: { pa: { short: false } } })).toBeNull();
+    expect(codeOf(act(st, 'h', { type: 'rules', rules: { pa: { order: true } } }))).toBe('open.rules');
+    expect(codeOf(act(st, 'h', { type: 'rules', rules: { turnSecs: 60 } }))).toBe('open.turn');
+    expect(act(st, 'h', { type: 'rules', rules: { turnSecs: 30 } })).toBeNull();
+  });
+
+  it('Einstellungen bieten am offenen Tisch nur die Stufen an', () => {
+    const time = (g: 'durak' | 'pasch', isOpen: boolean) => {
+      const st = lobby(g);
+      if (isOpen) expect(open(st)).toBeNull();
+      const it = gameSettingsDoc(viewFor(st, 'h')).items.find((i) => i.key === 'turnSecs');
+      return it?.options?.map((o) => o.value) ?? null;
+    };
+    expect(time('durak', true)).toEqual([15, 20, 30]);
+    expect(time('pasch', true)).toEqual([20, 30, 45]);
+    expect(time('durak', false)).toHaveLength(8);
   });
 
   it('Aufmachen ohne Zeitlimit lehnt ab', () => {

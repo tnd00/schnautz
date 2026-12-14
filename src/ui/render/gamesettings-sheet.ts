@@ -4,7 +4,7 @@
  * Nachgeladen über gamesettings.ts, das die Lobby bei jeder neuen Ansicht aufruft. Geht die Partie los oder schließt
  * der Tisch, verschwindet der Bogen von selbst. Die Listener für change und input hängen in events.ts am document.
  */
-import { TURN_SECS, turnDefault } from '../../game/constants';
+import { openTurnSecs, TURN_SECS, turnDefault } from '../../game/constants';
 import type { GameKind, Rules, View } from '../../game/types';
 import { GAME_NAME } from '../../game/games';
 import { App } from '../app';
@@ -70,9 +70,12 @@ function timeRow(r: Rules, g: GameKind, edit: boolean): string {
   const s = r.turnSecs;
   const i = Math.max(0, TURN_SECS.indexOf(s));
   const dev = s !== turnDefault(g);
+  // W62: am offenen Tisch nur die drei Stufen, sie liegen in TURN_SECS hintereinander
+  const steps = r.open ? openTurnSecs(g) : TURN_SECS;
+  const [lo, hi] = [TURN_SECS.indexOf(steps[0]), TURN_SECS.indexOf(steps[steps.length - 1])];
   return (
     `<div class="rrow rtime${dev ? ' dev' : ''}"><span class="rt">${TIME_TITLE}${dev && !edit ? DEV_TAG : ''}</span>` +
-    `<input type="range" class="range" min="0" max="${TURN_SECS.length - 1}" step="1" value="${i}" data-range="turnSecs" ` +
+    `<input type="range" class="range" min="${lo}" max="${hi}" step="1" value="${i}" data-range="turnSecs" ` +
     `aria-label="${TIME_TITLE}" aria-valuetext="${turnText(s)}"${dis(edit)}>` +
     `<b class="st-num tval" id="tval">${turnLabel(s)}</b><small id="tsub">${turnSub(s, g)}</small></div>`
   );
