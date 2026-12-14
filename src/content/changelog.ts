@@ -32,8 +32,8 @@ export const CHANGELOG: readonly Release[] = [
         ],
       },
       {
-        h: 'Offene Tische',
-        items: ['In der Liste offener Tische steht die Figur des Gastgebers.'],
+        h: 'App',
+        items: ['In der App steht in der Liste offener Tische die Figur des Gastgebers.'],
       },
       {
         h: 'Klänge',
@@ -44,7 +44,10 @@ export const CHANGELOG: readonly Release[] = [
       },
       {
         h: 'Kleinigkeiten',
-        items: ['Im Legacy-Design ist das Schild „offen“ an Spicker-Karten wieder ganz lesbar.'],
+        items: [
+          'Im Legacy-Design ist das Schild „offen“ an Spicker-Karten wieder ganz lesbar.',
+          'In der Tauschrunde am Handy übernimmt das Karussell, wenn die Kacheln der Gegner zu eng würden.',
+        ],
       },
     ],
   },

@@ -27,8 +27,8 @@ export const CHANGELOG: readonly Release[] = [
         ],
       },
       {
-        h: 'Open tables',
-        items: ['The list of open tables shows the host’s figure.'],
+        h: 'App',
+        items: ['In the app, the list of open tables shows the host’s figure.'],
       },
       {
         h: 'Sounds',
@@ -39,7 +39,10 @@ export const CHANGELOG: readonly Release[] = [
       },
       {
         h: 'Little things',
-        items: ['In the Legacy design the “open” tag on Sneak Peek cards is fully readable again.'],
+        items: [
+          'In the Legacy design the “open” tag on Sneak Peek cards is fully readable again.',
+          'In the swap round on phones the carousel takes over when the opponents’ tiles would get too tight.',
+        ],
       },
     ],
   },
