@@ -11,6 +11,28 @@
   margin-left: 5px;
   vertical-align: middle;
 }
+/* W69: Premium-Abzeichen hinter dem Namen, rundes Siegel mit Krone (klar anders als 👑 der Siegerkrone) */
+.prem {
+  flex: none;
+  display: inline-block;
+  position: relative;
+  width: 0.9em;
+  height: 0.9em;
+  margin-left: 3px;
+  border-radius: 50%;
+  vertical-align: -0.1em;
+  background: var(--tb-prem-bg);
+  box-shadow: 0 0 0 1px var(--tb-prem-fg);
+}
+.prem::before {
+  content: '';
+  position: absolute;
+  inset: 20%;
+  background: var(--tb-prem-fg);
+  -webkit-mask: var(--m) center / contain no-repeat;
+  mask: var(--m) center / contain no-repeat;
+  --m: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M1 3.5l4 3.5L8 1.5 11 7l4-3.5-1.5 8h-11zM2.5 13h11v1.8h-11z'/%3E%3C/svg%3E");
+}
 .hit {
   animation: hit 1.3s ease-out;
 }

@@ -472,6 +472,44 @@ describe('Avatar (W58)', () => {
   });
 });
 
+describe('Premium-Abzeichen (W69)', () => {
+  it('kommt aus cosmetics.badge an den eigenen Platz, alle sehen es ohne vis, zurück in lobby.seats und party.seats', async () => {
+    const { App } = await import('../../src/ui/app');
+    const { viewFor } = await import('../../src/game/view');
+    const st = await lobby();
+    br.initBridge();
+    br.frame.send(load('befehl-cosmetics-badge.json'));
+    await flush();
+    expect(posted.filter((m) => m.e === 'error')).toEqual([]);
+    expect(st.players[0].cosm).toMatchObject({ badge: true, vis: true, avatar: '🦊' });
+    // Ben ohne Premium sichtbar: Abzeichen ohne vis zählt (nur true)
+    st.players[1].cosm = { badge: true };
+    App.view = viewFor(st, 'g');
+    expect(App.view.players.map((p) => p.cosm?.badge)).toEqual([true, true]);
+    App.view = viewFor(st, 'h');
+    const s = br.bridgeState();
+    expect(s.lobby?.seats.map((x) => x.badge)).toEqual([true, true]);
+    const msg = { e: 'state', state: { ...s, name: '', version: 'x' } };
+    const FILE = new URL('nachricht-state-lobby-badge.json', DIR);
+    if (process.env.BRIDGE_FIXTURES) writeFileSync(FILE, `${JSON.stringify(msg, null, 2)}\n`);
+    const want = JSON.parse(readFileSync(FILE, 'utf8')) as typeof msg;
+    expect(want.state.lobby?.seats.map((x) => x.badge)).toEqual([true, true]);
+    toGame(st);
+    scr.now = 'game';
+    App.view = viewFor(st, 'h');
+    expect(br.bridgeState().party?.seats.map((x) => x.badge)).toEqual([true, true]);
+    // badge false oder fehlend nimmt das Abzeichen wieder weg, die übrige Ausrüstung bleibt
+    br.frame.send({ ...load('befehl-cosmetics-badge.json'), badge: false });
+    await flush();
+    expect(st.players[0].cosm?.badge).toBeUndefined();
+    expect(st.players[0].cosm?.avatar).toBe('🦊');
+    // Nur Unbekanntes plus Abzeichen meldet weiter cosm.unknown (Premium schickt das Abzeichen immer mit)
+    br.frame.send({ t: 'cosmetics', equip: { karten: 'cards.gold' }, visible: true, badge: true });
+    await flush();
+    expect(posted.at(-1)).toMatchObject({ e: 'error', op: 'cosmetics', code: 'cosm.unknown' });
+  });
+});
+
 /** Nur für die Ansicht: Der Tisch steht in einer laufenden Partie (Tauschrunde) */
 function toGame(st: State): void {
   st.game = 'shithead';

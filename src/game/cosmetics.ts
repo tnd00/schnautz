@@ -53,6 +53,8 @@ export function cosmOf(c: unknown, vis: unknown): Cosm | undefined {
   }
   // vis (Premium) zählt auch ohne ein einziges Teil: daran hängen Tischdesign und Sonderregeln an offenen Tischen (W62)
   if (vis === true) out.vis = true;
+  // W69: das Abzeichen zählt ohne vis, nicht fälschungssicher (Entscheidung a0)
+  if (o.badge === true) out.badge = true;
   return Object.keys(out).length ? out : undefined;
 }
 
@@ -78,6 +80,7 @@ export function cosmFix(p: Player): void {
     }
   }
   if (o?.vis === true) out.vis = true;
+  if (o?.badge === true) out.badge = true;
   if (!Object.keys(out).length) {
     delete p.cosm;
     return;
@@ -92,19 +95,19 @@ export function cosmFix(p: Player): void {
  * weiter (Premium „Tischdesign teilen“), `vis` selbst sieht niemand sonst.
  */
 export function cosmView(p: Player, pid: string, lobby: boolean, host: string): void {
-  if (!p.cosm || p.id === pid) return;
-  // Lobby: nur der Avatar, denn der Kreis am Platz ist genau seine Stelle (Entscheidung web-main 10.12.2026)
-  if (lobby) {
-    const avatar = p.cosm.avatar;
-    if (avatar) p.cosm = { avatar };
-    else delete p.cosm;
-    return;
-  }
-  for (const art of LIST) delete p.cosm[art];
+  const c = p.cosm;
+  if (!c || p.id === pid) return;
   // Geteilt wird nur das Tischdesign des Gastgebers mit Premium (W59), wer Premium hat, sieht sonst niemand
-  if (!p.cosm.vis || p.id !== host) delete p.cosm.design;
-  delete p.cosm.vis;
-  if (!Object.keys(p.cosm).length) delete p.cosm;
+  const share = c.vis && p.id === host;
+  for (const k of Object.keys(c) as (keyof Cosm)[])
+    // Lobby: nur Avatar und Abzeichen (W69), der Kreis am Platz ist die Stelle des Avatars (Entscheidung web-main 10.12.2026)
+    if (
+      lobby
+        ? k !== 'avatar' && k !== 'badge'
+        : k === 'vis' || (k === 'design' && !share) || LIST.includes(k as CosmListArt)
+    )
+      delete c[k];
+  if (!Object.keys(c).length) delete p.cosm;
 }
 
 /**

@@ -9,6 +9,7 @@ import { avatarImg } from '../pics';
 import { cardHTML } from '../cards';
 import { esc } from '../dom';
 import { seatDeckAttrs } from '../look';
+import type { Player } from '../../game/types';
 import type { SeatModel, TagModel } from './types';
 
 /** Denkpünktchen hinter einem Etikett */
@@ -30,6 +31,8 @@ export function tagHTML(t: TagModel | null): string {
 const BOT = `<i class="botb" title="${TABLE.bot}">KI</i>`;
 /** KI-Zeichen als kleines Quadrat, so groß wie Krone oder 💩, wenn beide sich ein Feld teilen */
 const BOT_SQ = `<i class="botb sq" title="${TABLE.bot}">KI</i>`;
+/** W69: Premium-Abzeichen hinter dem Namen (Siegel mit Krone, Form in feedback.css), sehen alle. Ohne Text, Platz im Einstieg */
+export const premHTML = (p: Player | null | undefined): string => (p?.cosm?.badge ? '<i class="prem"></i>' : '');
 /** AFK (2.9): Die KI spielt für diesen Menschen, bis er wieder da ist. Steht wie das KI-Zeichen vor dem Namen */
 const AWAY = `<i class="zz" title="${TABLE.away.seat}">💤</i>`;
 
@@ -58,6 +61,7 @@ export function seatHTML(m: SeatModel): string {
     ` role="listitem" aria-label="${esc(TABLE.seat(m.name, say))}"${aim}>` +
     `<div class="tb-body">${m.body}</div>` +
     `<div class="ometa">${lead(m.marks, !!m.bot, away)}${avatarImg(App.view, m.id, 'avi')}<span class="nm">${esc(m.name)}</span>` +
+    premHTML(pl) +
     `<span class="tb-count">${m.count}</span></div>` +
     `${m.value}${tagHTML(m.tag)}${m.badges ?? ''}</div>`
   );

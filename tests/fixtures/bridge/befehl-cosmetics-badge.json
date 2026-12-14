@@ -1,0 +1,9 @@
+{
+  "t": "cosmetics",
+  "equip": {
+    "karten": "karten.holo",
+    "avatar": "avatar.🦊"
+  },
+  "visible": true,
+  "badge": true
+}

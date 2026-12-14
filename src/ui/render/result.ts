@@ -13,6 +13,7 @@ import { holdFocus, restoreFocus } from '../a11y/focus';
 import { $, $opt, esc, isMobile, listJoin, num } from '../dom';
 import { holdOverlay } from '../feedback';
 import { aimAttrs } from './marks';
+import { premHTML } from '../table/seat';
 import { AUTO_NEXT_MS } from '../../game/constants';
 import { nextIn, WAIT_GO, WAIT_MARK, waitFor, waitForms } from '../../content/texts/status';
 import { nameOf } from '../helpers';
@@ -193,7 +194,7 @@ function sheetRowHTML(v: View, r: SheetRow, key: boolean, withCards = key, wait:
   return (
     `<div class="${cls}" data-pid="${esc(r.id)}"${aimAttrs(p, true)}>` +
     `<span class="rpl">${r.place != null ? `${num(r.place)}.` : ''}</span>` +
-    `<span class="rnm">${r.hat ? `<span class="hat">${r.hat}</span>` : ''}${mark}<b>${r.name}</b>${rematchMark(v, r.id)}</span>` +
+    `<span class="rnm">${r.hat ? `<span class="hat">${r.hat}</span>` : ''}${mark}<b>${r.name}</b>${premHTML(p)}${rematchMark(v, r.id)}</span>` +
     `<span class="rcore">${core}</span>` +
     (r.val != null ? `<span class="rval">${r.val}</span>` : '') +
     mini +
