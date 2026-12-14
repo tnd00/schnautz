@@ -53,9 +53,9 @@ describe('Katalog der Kosmetik (W38)', () => {
       karten: 9,
       wuerfel: 7,
       wurf: 12,
-      emote: 16,
+      emote: 21,
       klang: 12,
-      avatar: 49,
+      avatar: 56,
       phrase: 36,
     };
     const SEEN = {
@@ -98,12 +98,14 @@ describe('Seltenheit (r wie im Katalog der App)', () => {
     // Kosmetik Stufe 3: Abendstrand (selten), Raster und Picknick (gewöhnlich), Roségold und Folie (selten)
     // Würfe (2.23, Wahl des Users): Herz, Gummihuhn, Konfetti, Wasserbombe gewöhnlich; Hase, Torte, Schneeball selten;
     // Kackhaufen und Pokal episch; die Krone legendär
-    // Avatare (W73, Wahl des Users): 20 schlichte Figuren frei, Emoji-Figuren 16 selten, 9 episch, 3 legendär
+    // Avatare (W73, Wahl des Users): 20 schlichte Figuren frei, Emoji-Figuren 16 selten, 9 episch, 3 legendär, dazu Thron
+    // (episch) und AW3 (6 gewöhnlich, Löwe legendär). Emotes AW3: Schrei selten, Gespenst, Popcorn, Teufelchen episch, Ziege legendär
     const extra: Partial<Record<CosmArt, number[]>> = {
       design: [3, 3, 1, 0],
       karten: [5, 4, 1, 0],
       wurf: [4, 3, 2, 1],
-      avatar: [0, 16, 10, 3],
+      avatar: [6, 16, 10, 4],
+      emote: [3, 3, 4, 1],
       // Phrasen (W63, wirtschaft-0-9.md): 8 frei, 14 gewöhnlich, 8 selten, 4 episch, 2 legendär
       phrase: [14, 8, 4, 2],
     };

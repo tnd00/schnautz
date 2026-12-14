@@ -64,6 +64,14 @@ const FILE: Readonly<Record<string, string>> = {
   '🌟': 'star',
   // Welle 1 Wirtschaft (14.12.2026): Wortkennung wie die Figuren, episch
   thron: 'thron',
+  // AW3 (14.12.2026): vier mit Verbinder U+200D, Bytes wie in Migration 20261214340000
+  '🧑‍🍳': 'koechin',
+  '🧑‍🎤': 'rockerin',
+  '🧑‍🌾': 'gaertner',
+  '🐻': 'baer',
+  '🏄': 'surferin',
+  '🧑‍🔬': 'forscher',
+  '🦁': 'loewe',
 };
 
 /** Bildadresse eines Avatars (Zeichen ohne Präfix), sonst undefined */

@@ -27,6 +27,12 @@ const FILE: Readonly<Record<string, string>> = {
   '🤯': 'explodieren',
   '🦄': 'einhorn',
   feuerwerk: 'feuerwerk-still',
+  // AW3 (14.12.2026), Bewegung folgt später
+  '😱': 'schrei',
+  '👻': 'gespenst',
+  '🍿': 'popcorn',
+  '😈': 'teufelchen',
+  '🐐': 'ziege',
 };
 /** Animiert, nur die seltenen und epischen (Regel des Users) */
 const ANIM = new Set(['🤯', '🦄']);
