@@ -6,6 +6,7 @@ import { dlog } from './devlog';
 import { prefs } from './prefs';
 // Auch für die Aufteilung der Stücke wichtig: ohne diesen Import lädt die Startseite 103 kB (gamesettings) vorab mit
 import { trombone } from './soundboard';
+import { isApp } from './native';
 
 let AC: AudioContext | null = null;
 /** Hauptregler zwischen allen Klängen und dem Ausgang: Lautstärke aus den Vorlieben, stumm auf null */
@@ -77,7 +78,9 @@ function revive(): void {
   void ac.resume().catch(() => undefined);
   const t0 = ac.currentTime;
   setTimeout(() => {
-    if (AC !== ac || ac.currentTime > t0) return;
+    // App: Befehle sind keine Tipps, der Kontext läuft dann nicht an. close() blockiert in WKWebView den Hauptthread
+    // (Audio-Sitzung wartet auf den GPU-Prozess), bis WebKit den Web-Teil beendet (Hänger 14.12.2026)
+    if (AC !== ac || ac.currentTime > t0 || isApp()) return;
     dlog('audio', `Audio steht (${ac.state}), neu beim nächsten Tipp`);
     void ac.close().catch(() => undefined);
     AC = null;
