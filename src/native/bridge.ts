@@ -53,7 +53,7 @@ import { applyCalm, prefs, setPref, type Prefs } from '../ui/prefs';
 import { screenNow, type Screen } from '../ui/screens';
 import { lastGame } from '../ui/start';
 import { LS, SS } from '../ui/storage';
-import { MUSIC_FAV, MUSIC_HALL, musicSync, renderSoundBtn, setSbVolume, unlockAudio } from '../ui/sound';
+import { MUSIC_FAV, MUSIC_HALL, musicDuck, musicSync, renderSoundBtn, setSbVolume, unlockAudio } from '../ui/sound';
 
 /** W35: steigt bei jeder nicht rückwärts verträglichen Änderung der Brücke, `ready` trägt sie als `bridge` */
 export const BRIDGE_VERSION = 1;
@@ -120,6 +120,8 @@ export type BridgeCommand =
   | { t: 'shake'; phase: 'start' | 'end' }
   /** W68: Die App zeigt das Verbinden selbst, der Web-Teil hält seinen Wartebildschirm leer */
   | { t: 'nativeWait'; on: boolean }
+  /** W72: Musik `sec` Sekunden still (oder mit `dim` nur leiser), 0 hebt auf */
+  | { t: 'duck'; sec: number; dim: boolean }
   /** W28: Lobby. emote ohne `to` ist ein Emote (EMOTES), mit `to` ein Wurf (TOSS_ITEMS) auf diesen Platz */
   | { t: 'chat'; text: string; phrase?: string }
   | { t: 'vote'; game: GameKind | null }
@@ -557,6 +559,11 @@ export function asCommand(x: unknown): BridgeCommand | null {
       return o.phase === 'start' || o.phase === 'end' ? { t: 'shake', phase: o.phase } : null;
     case 'nativeWait':
       return typeof o.on === 'boolean' ? { t: 'nativeWait', on: o.on } : null;
+    case 'duck': {
+      const sec = o.sec;
+      if (typeof sec !== 'number' || !(sec === 0 || (sec >= 0.5 && sec <= 10))) return null;
+      return { t: 'duck', sec, dim: o.dim === true };
+    }
     case 'chat': {
       // W63: Phrasen kommen als Kennung (`phrase.oha`), am Tisch reist ihr Text
       const ph = str('phrase') && (o.phrase as string).startsWith('phrase.') ? (o.phrase as string).slice(7) : '';
@@ -1022,6 +1029,9 @@ export const frame = {
         return openCmd('toggle');
       case 'sheet':
         return openSheet(c.name);
+      case 'duck':
+        // Ohne laufende Musik ändert sich nichts, ein Fehler kommt nie
+        return musicDuck(c.sec, c.dim);
       case 'nativeWait':
         // Nur die Karte verschwinden lassen, der Bildschirm selbst wechselt weiter wie immer (showScreen)
         $('#scr-wait').style.visibility = c.on ? 'hidden' : '';

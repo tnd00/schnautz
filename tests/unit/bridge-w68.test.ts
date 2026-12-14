@@ -1,15 +1,17 @@
 /*
  * W68 (2.25): Die App zeigt das Verbinden nativ. Die Brücke meldet `connected`, sobald Lobby oder Tisch steht (je
  * Ankunft einmal, wieder nach Gastgeberwechsel), und `nativeWait` hält den eigenen Wartebildschirm leer.
- * W70: fixedGame heißt offen geboren (rules.fixed), eine offen gestellte Party zählt nicht.
+ * W72: duck dämpft die Musik aus der App. W70: fixedGame heißt offen geboren (rules.fixed), eine offen gestellte Party zählt nicht.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const hostCommit = vi.hoisted(() => vi.fn());
+const musicDuck = vi.hoisted(() => vi.fn());
 const scr = vi.hoisted(() => ({ now: 'start' as string }));
 const els = vi.hoisted(() => new Map<string, { value: string; style: Record<string, string> }>());
 
 vi.mock('../../src/net/host', async (orig) => ({ ...(await orig<object>()), hostCommit }));
+vi.mock('../../src/ui/sound', async (orig) => ({ ...(await orig<object>()), musicDuck }));
 vi.mock('../../src/net/device', () => ({ deviceHash: async () => 'ab'.repeat(8) }));
 vi.mock('../../src/ui/screens', async (orig) => ({
   ...(await orig<object>()),
@@ -135,5 +137,19 @@ describe('W70 fixedGame', () => {
     party.App.role = null;
     await table('lobby', { open: true, fixed: true });
     expect(br.bridgeState()).toMatchObject({ open: true, fixedGame: true });
+  });
+});
+
+describe('W72 duck', () => {
+  it('reicht sec und dim an musicDuck, 0 hebt auf, Krummes bleibt liegen', () => {
+    musicDuck.mockClear();
+    br.frame.send({ t: 'duck', sec: 3, dim: true });
+    br.frame.send({ t: 'duck', sec: 0 });
+    expect(musicDuck.mock.calls).toEqual([
+      [3, true],
+      [0, false],
+    ]);
+    for (const sec of [0.2, 11, -1, '3', null]) expect(br.asCommand({ t: 'duck', sec })).toBeNull();
+    expect(br.asCommand({ t: 'duck', sec: 10, dim: 'ja' })).toEqual({ t: 'duck', sec: 10, dim: false });
   });
 });
