@@ -4,11 +4,11 @@
  * (act). Der Gastgeber wartet beim hello auf das Stück (hostMsg).
  */
 import type { Reject } from './reject';
-import type { State } from './types';
+import type { Player, State } from './types';
 
 export interface OpenGuard {
-  /** Ein fester Kurzspruch? */
-  chat(text: string): boolean;
+  /** Eine Phrase, die dieser Platz hat (W63: frei oder aus seiner Liste)? */
+  chat(text: string, p: Player): boolean;
   /** Kommen alle Namen am Tisch durch den Filter (vor dem Einschalten)? */
   names(st: State): boolean;
   /** Beitritt an offenem Tisch: Name, gesperrte und blockierte Geräte. null heißt willkommen */

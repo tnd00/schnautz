@@ -112,6 +112,12 @@ export const musicSync = (): void => void import('./music').then((m) => m.sync()
 /** App (W24): Lobby-Musik auch in der Spielhalle, also auf der Startseite, solange die App das will */
 export const MUSIC_HALL = { on: false };
 
+/**
+ * App (W64): Lieblingsstück aus der Ausrüstung (`musik.<stück>`), läuft am Tisch in jedem Spiel statt der Musik des
+ * Spiels. Leer heißt Standard. Nur auf diesem Gerät, nie im Netz; music.ts prüft den Namen gegen seine Stücke
+ */
+export const MUSIC_FAV = { piece: '' };
+
 /** Laufender Audio-Kontext oder null. Solange er nicht läuft, wird nichts eingeplant, sonst plärrt es später auf einmal. */
 export function audio(): AudioContext | null {
   return AC && AC.state === 'running' ? AC : null;

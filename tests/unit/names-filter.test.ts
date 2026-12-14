@@ -1,7 +1,8 @@
 /* Namensfilter und Kurzsprüche für offene Tische (2.16) */
 import { describe, expect, it } from 'vitest';
 import { BOT_NAMES } from '../../src/content/names';
-import { QUICK } from '../../src/content/texts/quick';
+import { PHRASES, phraseOf, QUICK } from '../../src/content/texts/quick';
+import { cosmIds } from '../../src/game/cosmetics';
 import { nameOk, normalizeName } from '../../src/game/names-filter';
 
 describe('nameOk', () => {
@@ -40,6 +41,28 @@ describe('nameOk', () => {
   it('Normalform', () => {
     expect(normalizeName('Schnautz-König ß 4$')).toBe('schnautzkonigssas');
     expect(normalizeName('Řeží Ůý')).toBe('reziuy');
+  });
+});
+
+describe('Phrasen (W63)', () => {
+  it('Texte zu jeder Kennung im Katalog, in seiner Reihenfolge, die alten Kurzsprüche unverändert', () => {
+    expect(Object.keys(PHRASES).map((n) => `phrase.${n}`)).toEqual(cosmIds('phrase'));
+    expect(QUICK).toEqual([
+      'Hallo zusammen!',
+      'Gut gespielt!',
+      'Glück gehabt.',
+      'Na warte…',
+      'Das war knapp!',
+      'Autsch.',
+      'Respekt.',
+      'Hä?',
+      'Schneller bitte 😴',
+      'Ich hab nichts gesehen.',
+      'Revanche?',
+      'Tschüss!',
+    ]);
+    expect(new Set(Object.values(PHRASES)).size).toBe(36);
+    for (const t of Object.values(PHRASES)) expect(phraseOf(t)).toBeDefined();
   });
 });
 

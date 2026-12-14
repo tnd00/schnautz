@@ -55,6 +55,7 @@ describe('Katalog der Kosmetik (W38)', () => {
       emote: 16,
       klang: 12,
       avatar: 18,
+      phrase: 36,
     };
     const SEEN = {
       wurf: 'tomato egg poo crown heart bunny gummihuhn konfetti wasserbombe torte schneeball pokal',
@@ -102,6 +103,8 @@ describe('Seltenheit (r wie im Katalog der App)', () => {
       karten: [5, 4, 1, 0],
       wurf: [4, 3, 2, 1],
       avatar: [6, 4, 2, 0],
+      // Phrasen (W63, wirtschaft-0-9.md): 8 frei, 14 gewöhnlich, 8 selten, 4 episch, 2 legendär
+      phrase: [14, 8, 4, 2],
     };
     for (const art of COSM_ARTS) {
       const rs = CATALOG[art].items.map((x) => x.r);

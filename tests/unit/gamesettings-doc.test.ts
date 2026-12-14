@@ -12,7 +12,7 @@ import { GAMES } from '../../src/game/games';
 import { addPlayer, newState } from '../../src/game/state';
 import type { GameKind, Rules, State } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
-import { gameSettingsDoc } from '../../src/ui/render/gamesettings-doc';
+import { gameSettingsDoc, gameSettingsDocFor } from '../../src/ui/render/gamesettings-doc';
 import { bodyHTML } from '../../src/ui/render/gamesettings-sheet';
 import { rngF } from './helpers';
 
@@ -186,5 +186,20 @@ describe('nachgeladen', () => {
         if (/(gamesettings|board)-doc$/.test(m[1]!)) hits.push(`${f.slice(SRC.length + 1)} ${m[1]}`);
     }
     expect(hits).toEqual(['ui/render/board.ts ./board-doc', 'ui/render/gamesettings-sheet.ts ./gamesettings-doc']);
+  });
+});
+
+describe('gameSettingsDocFor (W67, ohne Tisch)', () => {
+  it('liefert für jedes Spiel die Standardregeln in derselben Form wie am Tisch', () => {
+    for (const g of GAMES) {
+      const st = newState('h', 'Tahna');
+      st.game = g;
+      const atTable = gameSettingsDoc(viewFor(st, 'h'));
+      const doc = gameSettingsDocFor(g);
+      expect(doc.game).toBe(g);
+      expect(doc.items.map((it) => it.key)).toEqual(atTable.items.map((it) => it.key));
+      expect(doc.reset).toEqual(atTable.reset);
+      expect(doc.items.every((it) => !it.locked)).toBe(true);
+    }
   });
 });

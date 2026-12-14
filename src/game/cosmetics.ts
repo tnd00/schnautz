@@ -5,14 +5,17 @@
  * (tests/unit/cosmetics.test.ts hält die Reihenfolge fest).
  */
 import CATALOG from '../content/cosmetics.json' with { type: 'json' };
+import { PHRASE_FREE } from '../content/texts/quick';
 import { TOSS_ITEMS } from './constants';
 import type { Cosm, LogEntry, Player, TossItem } from './types';
 
-export const COSM_ARTS = ['design', 'karten', 'wuerfel', 'wurf', 'emote', 'klang', 'avatar'] as const;
+export const COSM_ARTS = ['design', 'karten', 'wuerfel', 'wurf', 'emote', 'klang', 'avatar', 'phrase'] as const;
 export type CosmArt = (typeof COSM_ARTS)[number];
 /** Arten mit einem Teil, die übrigen sind Listen für die eigenen Menüs */
 const ONE = ['design', 'karten', 'wuerfel', 'avatar'] as const;
-const LIST = ['wurf', 'emote', 'klang'] as const;
+// shortcut: Listen kodieren je Katalogstelle ein Zeichen zur Basis 36, eine Art hat also höchstens 36 Teile (phrase hat
+// genau 36). Wächst eine darüber, die Kodierung erweitern (cosmetics.test.ts schlägt dann an)
+const LIST = ['wurf', 'emote', 'klang', 'phrase'] as const;
 export type CosmListArt = (typeof LIST)[number];
 
 /** Seltenheit eines Teils wie im Katalog der App (`r`), der Standard zählt als gewöhnlich */
@@ -131,7 +134,7 @@ export const isStd = (art: CosmListArt, name: string): boolean => CAT[art].stand
 export const TOSS_FREE: readonly string[] = TOSS_ITEMS;
 /** Standard oder auf der Webseite frei: darf jeder schicken, sehen alle so, wie es ist */
 const freeOf = (art: CosmListArt, name: string): boolean =>
-  isStd(art, name) || (art === 'wurf' && TOSS_FREE.includes(name));
+  isStd(art, name) || (art === 'wurf' && TOSS_FREE.includes(name)) || (art === 'phrase' && PHRASE_FREE.includes(name));
 
 /**
  * Darf dieser Platz das Teil schicken (Host in act)? Standard immer, Kosmetik nur aus der eigenen Liste der Art.
@@ -159,6 +162,8 @@ export const COSM_STD: Readonly<Record<CosmListArt, Readonly<Record<string, stri
   },
   emote: { '🥳': '👏', '😎': '🔥', '🫠': '😭', '🤯': '🙈', '🦄': '🤡', feuerwerk: '👏' },
   klang: { tusch: 'horn', kuhglocke: 'horn', trommelwirbel: 'roll', trompete: 'horn', buh: 'sad', chor: 'ooh' },
+  // Phrasen reisen als Text im Chat, ein Ersatz ist nie nötig
+  phrase: {},
 };
 
 /** Das Standardteil zu einem Teil (Standard bleibt, wie er ist) */

@@ -185,6 +185,8 @@ export interface Cosm {
   klang?: string;
   /** Avatar aus der App (Zeichen ohne Präfix), am Tisch vor dem Namen und im Lobby-Kreis */
   avatar?: string;
+  /** W63: eigene Phrasen (Stellen im Katalog wie bei wurf), nur für den eigenen Bogen und die Prüfung beim Gastgeber */
+  phrase?: string;
   vis?: true;
 }
 
@@ -197,6 +199,7 @@ export interface CosmIn {
   emote?: string[];
   klang?: string[];
   avatar?: string;
+  phrase?: string[];
 }
 
 /**

@@ -149,15 +149,16 @@ export const myCosm = (): Cosm | undefined => App.view?.players.find((p) => p.id
  * Plätze je Menü: Reaktionen 5x2, Würfe und Klänge 3x2 im Handy-Menü. Die Wurfreihe am Gegner (6 zu 44 px) und die
  * Sechserreihe der Klänge im Ergebnisblatt passen genau so in eine Zeile
  */
-export const MENU_MAX: Readonly<Record<CosmListArt, number>> = { emote: 10, wurf: 6, klang: 6 };
+export const MENU_MAX: Readonly<Record<CosmListArt, number>> = { emote: 10, wurf: 6, klang: 6, phrase: 12 };
 
 /**
  * Eigenes Menü einer Art: die eigene Liste aus allem, was es gibt, ohne Liste nur der Standard, nie mehr als Plätze.
- * Würfe in der App: ohne Liste nur der Standard des Katalogs (Tomate, Ei), auf der Webseite die sechs freien (TOSS_FREE)
+ * Würfe und Phrasen in der App: ohne Liste nur der Standard des Katalogs, auf der Webseite die freien (TOSS_FREE,
+ * PHRASE_FREE)
  */
 export function myMenu<T extends string>(art: CosmListArt, std: readonly T[], all: readonly T[]): readonly T[] {
   const m = menuOf(myCosm(), art, all);
-  const base = art === 'wurf' && isApp() ? std.filter((x) => isStd(art, x)) : std;
+  const base = (art === 'wurf' || art === 'phrase') && isApp() ? std.filter((x) => isStd(art, x)) : std;
   // Ohne eigene Liste gibt menuOf `all` selbst zurück (tests/unit/cosm-fx.test.ts)
   return (m === all ? base : m).slice(0, MENU_MAX[art]);
 }
