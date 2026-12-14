@@ -95,10 +95,10 @@ describe('Farbe am Element (Englisch am Tisch)', () => {
     const { suitOf } = await import('../../src/game/cards');
     for (const c of ALL) {
       expect(card(cardHTML(c))['data-s']).toBe(suitOf(c));
-      expect(card(cardHTML(c, {}))['data-s']).toBe(suitOf(c));
+      expect(card(cardHTML(c, { key: '' }))['data-s']).toBe(suitOf(c));
     }
     // Gegenprobe: Rückseiten verraten keine Farbe
-    expect(card(cardHTML(null, {}))).not.toHaveProperty('data-s');
+    expect(card(cardHTML(null, { key: '' }))).not.toHaveProperty('data-s');
     // Die Weiche darf nie am Vorlesetext hängen, der ist je Sprache anders
     const fs = await import('node:fs');
     const css = fs.readFileSync(new URL('../../src/styles/table/cards-vinyl.css', import.meta.url), 'utf8');
