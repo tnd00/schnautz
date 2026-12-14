@@ -118,6 +118,8 @@ export type BridgeCommand =
   | GetCmd
   /** W26: Schütteln, das die App selbst erkennt (CoreMotion) */
   | { t: 'shake'; phase: 'start' | 'end' }
+  /** W68: Die App zeigt das Verbinden selbst, der Web-Teil hält seinen Wartebildschirm leer */
+  | { t: 'nativeWait'; on: boolean }
   /** W28: Lobby. emote ohne `to` ist ein Emote (EMOTES), mit `to` ein Wurf (TOSS_ITEMS) auf diesen Platz */
   | { t: 'chat'; text: string; phrase?: string }
   | { t: 'vote'; game: GameKind | null }
@@ -274,7 +276,9 @@ type Msg =
   /** W51: Beim Gastgeber klopft `name` an (mitten in der Partie, privater Tisch), Antwort mit dem Befehl knock */
   | { e: 'knock'; id: string; name: string; secs: number }
   /** W51: Die Anfrage ist vorbei: Ja, Nein, Zeit um oder Gast, Partie oder Gastgeber weg */
-  | { e: 'knockEnd'; id: string; why: 'yes' | 'no' | 'late' | 'gone' };
+  | { e: 'knockEnd'; id: string; why: 'yes' | 'no' | 'late' | 'gone' }
+  /** W68: Der Tisch steht (Lobby oder Partie sichtbar), je Ankunft einmal, auch nach Neuladen und Gastgeberwechsel */
+  | { e: 'connected'; code: string; role: 'host' | 'guest' };
 
 /** Den Takt als Netz für Änderungen ohne Haken (etwa eine Ansicht, die ein Shithead-Ablauf zurückhält) */
 const TICK_MS = 250;
@@ -429,7 +433,8 @@ export function bridgeState(): BridgeState {
     phase: f.view?.phase ?? null,
     seats: f.view?.players.length ?? 0,
     open: !!f.view?.rules.open,
-    fixedGame: !!f.view?.rules.open,
+    // W70: offen geboren (Gleich spielen, Spiel-Seite, host mit open), eine offen gestellte Party zählt nicht
+    fixedGame: !!f.view?.rules.fixed,
     openLocked: !!f.view?.rules.locked,
     device,
     blocked: blockedList(),
@@ -550,6 +555,8 @@ export function asCommand(x: unknown): BridgeCommand | null {
       return typeof o.on === 'boolean' ? { t: 'open', on: o.on } : null;
     case 'shake':
       return o.phase === 'start' || o.phase === 'end' ? { t: 'shake', phase: o.phase } : null;
+    case 'nativeWait':
+      return typeof o.on === 'boolean' ? { t: 'nativeWait', on: o.on } : null;
     case 'chat': {
       // W63: Phrasen kommen als Kennung (`phrase.oha`), am Tisch reist ihr Text
       const ph = str('phrase') && (o.phrase as string).startsWith('phrase.') ? (o.phrase as string).slice(7) : '';
@@ -787,7 +794,20 @@ function check(): void {
   if (H.goAt && H.st?.phase !== 'lobby') stopAutoStart();
   const s = fresh();
   if (s) post({ e: 'state', state: s });
+  arrive();
   events();
+}
+
+/** W68: zuletzt gemeldete Ankunft (Code, Rolle, Gastgeber), leer, solange kein Tisch zu sehen ist */
+let arrived = '';
+
+function arrive(): void {
+  const role = App.role;
+  const at = (screenNow === 'lobby' || screenNow === 'game') && !!App.code && !!role && !!App.view;
+  const key = at ? `${App.code}|${role}|${App.view?.host ?? ''}` : '';
+  if (key === arrived) return;
+  arrived = key;
+  if (at) post({ e: 'connected', code: App.code, role });
 }
 
 function poke(): void {
@@ -1002,6 +1022,10 @@ export const frame = {
         return openCmd('toggle');
       case 'sheet':
         return openSheet(c.name);
+      case 'nativeWait':
+        // Nur die Karte verschwinden lassen, der Bildschirm selbst wechselt weiter wie immer (showScreen)
+        $('#scr-wait').style.visibility = c.on ? 'hidden' : '';
+        return;
       case 'hallMusic':
         return hallMusic(c.on);
       case 'get':
