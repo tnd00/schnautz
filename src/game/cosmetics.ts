@@ -35,7 +35,8 @@ const nameAt = (art: CosmArt, i: number): string | undefined => cosmIds(art)[i]?
 
 /**
  * Aus dem Netz: nur bekannte Kennungen der Art, jede einmal, Listen also höchstens so lang wie der Katalog der Art.
- * Unbekanntes fällt still weg. Ohne ein einziges Teil und ohne vis bleibt nichts am Platz (undefined).
+ * Unbekanntes fällt still weg. Eine Liste, auch eine leere, bleibt als '' stehen (W75: bewusst nichts im Menü), nur eine
+ * fehlende Art heißt Standard. Ohne ein einziges Teil und ohne vis bleibt nichts am Platz (undefined).
  */
 export function cosmOf(c: unknown, vis: unknown): Cosm | undefined {
   if (!c || typeof c !== 'object') return undefined;
@@ -50,7 +51,7 @@ export function cosmOf(c: unknown, vis: unknown): Cosm | undefined {
     if (!Array.isArray(raw)) continue;
     const ids = cosmIds(art);
     const at = [...new Set(raw.map((x) => ids.indexOf(x as string)))].filter((i) => i >= 0);
-    if (at.length) out[art] = at.map((i) => i.toString(36)).join('');
+    out[art] = at.map((i) => i.toString(36)).join('');
   }
   // vis (Premium) zählt auch ohne ein einziges Teil: daran hängen Tischdesign und Sonderregeln an offenen Tischen (W62)
   if (vis === true) out.vis = true;
@@ -61,7 +62,7 @@ export function cosmOf(c: unknown, vis: unknown): Cosm | undefined {
 
 /**
  * W38: Ausrüstung in kurzer Form aus Speicher oder Ansicht prüfen (migrate, Gast): einzelne Teile nur mit Namen aus
- * dem Katalog, Listen nur aus Stellen der Art (jede einmal), Fremdes fällt weg. Bleibt nichts (auch kein vis), verschwindet `cosm`.
+ * dem Katalog, Listen nur aus Stellen der Art (jede einmal, leer bleibt leer, W75), Fremdes fällt weg. Bleibt nichts (auch kein vis), verschwindet `cosm`.
  */
 export function cosmFix(p: Player): void {
   if (!('cosm' in p)) return;
@@ -77,7 +78,7 @@ export function cosmFix(p: Player): void {
       if (typeof s !== 'string') continue;
       const max = cosmIds(art).length;
       const at = [...new Set(s)].filter((ch) => /^[0-9a-z]$/.test(ch) && parseInt(ch, 36) < max);
-      if (at.length) out[art] = at.join('');
+      out[art] = at.join('');
     }
   }
   if (o?.vis === true) out.vis = true;
@@ -113,7 +114,7 @@ export function cosmView(p: Player, pid: string, lobby: boolean, host: string): 
 
 /**
  * Was das eigene Menü einer Art zeigt: die eigene Liste in ihrer Reihenfolge, soweit es die Teile schon gibt
- * (`built`). Kam keine oder bleibt nichts übrig, alles Gebaute (Standard).
+ * (`built`), auch leer (W75). Nur ohne Liste alles Gebaute (Standard).
  */
 export function menuOf<T extends string>(c: Cosm | undefined, art: CosmListArt, built: readonly T[]): readonly T[] {
   // Nie werfen, auch wenn die Ansicht etwas Krummes trägt: dann gilt der Standard
@@ -121,7 +122,7 @@ export function menuOf<T extends string>(c: Cosm | undefined, art: CosmListArt, 
   const mine = [...(typeof raw === 'string' ? raw : '')]
     .map((ch) => nameAt(art, parseInt(ch, 36)))
     .filter((x): x is T => (built as readonly (string | undefined)[]).includes(x));
-  return mine.length ? mine : built;
+  return typeof raw === 'string' ? mine : built;
 }
 
 /** Kennung eines Teils einer Liste aus seinem Namen (`wurf` und `tomato` gibt `wurf.tomato`) */

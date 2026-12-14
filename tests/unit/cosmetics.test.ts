@@ -14,7 +14,7 @@ import {
   type CosmArt,
 } from '../../src/game/cosmetics';
 import { addPlayer, newState } from '../../src/game/state';
-import type { Action, Cosm } from '../../src/game/types';
+import type { Action, Cosm, Player } from '../../src/game/types';
 import { fitView, VIEW_MAX_BYTES, viewFor } from '../../src/game/view';
 import { rngF } from './helpers';
 
@@ -148,9 +148,26 @@ describe('cosmOf', () => {
   it('ohne ein Teil bleibt nur vis (Premium, W62), vis nur bei true', () => {
     expect(cosmOf(null, true)).toBeUndefined();
     expect(cosmOf('design.sticker', true)).toBeUndefined();
-    expect(cosmOf({ design: 'design.x', wurf: [] }, true)).toEqual({ vis: true });
-    expect(cosmOf({ design: 'design.x', wurf: [] }, false)).toBeUndefined();
+    expect(cosmOf({ design: 'design.x' }, true)).toEqual({ vis: true });
+    expect(cosmOf({ design: 'design.x', wurf: 'wurf.egg' }, false)).toBeUndefined();
     expect(cosmOf({ design: 'design.sticker' }, 'true')).toEqual({ design: 'sticker' });
+  });
+
+  it('W75: eine leere Liste bleibt leer, auch wenn nur Unbekanntes kam, nur eine fehlende Art heißt Standard', () => {
+    expect(cosmOf({ wurf: [] }, false)).toEqual({ wurf: '' });
+    expect(cosmOf({ design: 'design.x', wurf: [] }, true)).toEqual({ wurf: '', vis: true });
+    expect(cosmOf({ emote: ['emote.gibtsnicht', 7] }, false)).toEqual({ emote: '' });
+    expect(cosmOf({ wurf: [], emote: [], klang: [], phrase: [] }, false)).toEqual({
+      wurf: '',
+      emote: '',
+      klang: '',
+      phrase: '',
+    });
+    const p = { id: 'a', cosm: { wurf: '', klang: 'zz' } } as unknown as Player;
+    cosmFix(p);
+    expect(p.cosm).toEqual({ wurf: '', klang: '' });
+    expect(menuOf({ wurf: '' }, 'wurf', TOSS_ITEMS)).toEqual([]);
+    expect(menuOf({ wurf: '' }, 'emote', EMOTES)).toBe(EMOTES);
   });
 
   it('W69: das Abzeichen zählt nur bei true, auch ohne vis und ohne Teile', () => {
@@ -236,12 +253,14 @@ describe('menuOf', () => {
   it('zeigt die eigene Liste, soweit gebaut, sonst den Standard', () => {
     expect(menuOf(undefined, 'emote', EMOTES)).toEqual(EMOTES);
     const c = (ids: string[]): Cosm => cosmOf({ emote: ids, klang: ids, wurf: ids }, false)!;
-    expect(menuOf(c(['emote.🥳', 'emote.feuerwerk']), 'emote', EMOTES)).toEqual(EMOTES);
+    // W75: Eine Liste gilt, auch wenn davon nichts gebaut ist, dann bleibt das Menü leer
+    expect(menuOf(c(['emote.🥳', 'emote.feuerwerk']), 'emote', EMOTES)).toEqual([]);
     expect(menuOf(c(['emote.🔥', 'emote.🥳', 'emote.😂']), 'emote', EMOTES)).toEqual(['🔥', '😂']);
     expect(menuOf(c(['klang.tusch', 'klang.sad']), 'klang', SOUNDS)).toEqual(['sad']);
     expect(menuOf(c(['wurf.egg']), 'wurf', TOSS_ITEMS)).toEqual(['egg']);
-    // Kaputte Stellen (alter Stand, Unsinn) fallen weg
-    expect(menuOf({ emote: 'z!' }, 'emote', EMOTES)).toEqual(EMOTES);
+    // Kaputte Stellen (alter Stand, Unsinn) fallen weg, die Liste bleibt eine Liste (W75)
+    expect(menuOf({ emote: 'z!' }, 'emote', EMOTES)).toEqual([]);
+    expect(menuOf({ emote: 5 } as never, 'emote', EMOTES)).toBe(EMOTES);
   });
 });
 

@@ -84,7 +84,12 @@ async function lobby(): Promise<State> {
 
 describe('Befehle', () => {
   it('jedes neue Beispiel kommt unverändert durch asCommand', () => {
-    for (const f of ['befehl-account.json', 'befehl-cosmetics.json', 'befehl-host-stake.json'])
+    for (const f of [
+      'befehl-account.json',
+      'befehl-cosmetics.json',
+      'befehl-cosmetics-leer.json',
+      'befehl-host-stake.json',
+    ])
       expect(br.asCommand(load(f)), f).toEqual(load(f));
   });
 
@@ -471,6 +476,33 @@ describe('Avatar (W58)', () => {
     scr.now = 'game';
     App.view = viewFor(st, 'h');
     expect(br.bridgeState().party?.seats.map((x) => x.avatar)).toEqual(['avatar.🌶️', 'avatar.🦊']);
+  });
+});
+
+describe('Leere Listen (W75)', () => {
+  it('bleiben leer: am Platz als leere Liste, die eigenen Menüs zeigen nichts, ohne cosm.unknown', async () => {
+    const { App } = await import('../../src/ui/app');
+    const { viewFor } = await import('../../src/game/view');
+    const { myMenu } = await import('../../src/ui/toss');
+    const { EMOTES, EMOTES_ALL, SOUNDS, SOUNDS_ALL, TOSS_ALL, TOSS_ITEMS } = await import('../../src/game/constants');
+    const st = await lobby();
+    br.initBridge();
+    br.frame.send(load('befehl-cosmetics-leer.json'));
+    await flush();
+    expect(posted.filter((m) => m.e === 'error')).toEqual([]);
+    expect(st.players[0].cosm).toEqual({ avatar: '🦊', wurf: '', emote: '', klang: '', phrase: '' });
+    App.view = viewFor(st, 'h');
+    expect(myMenu('wurf', TOSS_ITEMS, TOSS_ALL)).toEqual([]);
+    expect(myMenu('emote', EMOTES, EMOTES_ALL)).toEqual([]);
+    expect(myMenu('klang', SOUNDS, SOUNDS_ALL)).toEqual([]);
+    // Nur eine Liste leer: die anderen Arten fehlen und heißen Standard
+    br.frame.send({ t: 'cosmetics', equip: { wurf: [] }, visible: false });
+    await flush();
+    expect(posted.filter((m) => m.e === 'error')).toEqual([]);
+    expect(st.players[0].cosm).toEqual({ wurf: '' });
+    App.view = viewFor(st, 'h');
+    expect(myMenu('wurf', TOSS_ITEMS, TOSS_ALL)).toEqual([]);
+    expect(myMenu('emote', EMOTES, EMOTES_ALL)).toEqual(EMOTES);
   });
 });
 
