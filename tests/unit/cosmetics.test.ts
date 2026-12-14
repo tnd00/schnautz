@@ -175,7 +175,7 @@ describe('Aktion cosm und Ansicht', () => {
     expect(bot.cosm).toBeUndefined();
   });
 
-  it('W59: die eigene immer ganz, fremde ohne vis am Tisch ohne Listen und Design, in der Lobby nur der Avatar', () => {
+  it('W59: die eigene immer ganz, fremde am Tisch ohne Listen und vis, Design nur vom Gastgeber mit vis, in der Lobby nur der Avatar', () => {
     const st = table();
     act(st, 'g', FULL);
     act(st, 'h', { ...FULL, vis: false } as Action);
@@ -189,7 +189,16 @@ describe('Aktion cosm und Ansicht', () => {
     expect(own[0].cosm).toEqual({ karten: 'vinyl-dark', wuerfel: 'marmor', avatar: '🌶️' });
     const other = viewFor(st, 'h').players;
     expect(other[0].cosm?.klang).toBe('0123456789ab');
-    expect(other[1].cosm).toEqual({ design: 'gold', karten: 'vinyl-dark', wuerfel: 'marmor', avatar: '🌶️', vis: true });
+    // Ein Gast mit vis teilt kein Design, und vis selbst sieht niemand sonst
+    expect(other[1].cosm).toEqual({ karten: 'vinyl-dark', wuerfel: 'marmor', avatar: '🌶️' });
+    // Nur der Gastgeber mit vis teilt sein Design
+    act(st, 'h', FULL);
+    expect(viewFor(st, 'g').players[0].cosm).toEqual({
+      design: 'gold',
+      karten: 'vinyl-dark',
+      wuerfel: 'marmor',
+      avatar: '🌶️',
+    });
     // Der Zustand beim Gastgeber bleibt unberührt
     expect(st.players[1].cosm?.wurf).toBe('0123456789ab');
   });

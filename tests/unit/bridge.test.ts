@@ -82,6 +82,7 @@ const base: BridgeState = {
   seats: 0,
   open: false,
   fixedGame: false,
+  openLocked: false,
   device: '',
   blocked: [],
   lastGame: 'shithead',

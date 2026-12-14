@@ -89,10 +89,10 @@ export function cosmFix(p: Player): void {
 /**
  * Was ein Platz in der Ansicht von `pid` trägt (an Ort und Stelle, nur auf der Kopie in viewFor). W59 (Entscheidung
  * des Users 14.12.2026): Die eigene Ausrüstung ganz, fremde sehen alle ohne `vis`, am Tisch ohne die Listen der Menüs,
- * in der Lobby nur den Avatar (dort braucht der volle Abend den Platz). Das Design gibt nur weiter, wer `vis` hat
- * (Premium „Tischdesign teilen“), angewendet wird es nur vom Gastgeber.
+ * in der Lobby nur den Avatar (dort braucht der volle Abend den Platz). Das Design geht nur vom Gastgeber mit `vis`
+ * weiter (Premium „Tischdesign teilen“), `vis` selbst sieht niemand sonst.
  */
-export function cosmView(p: Player, pid: string, lobby: boolean): void {
+export function cosmView(p: Player, pid: string, lobby: boolean, host: string): void {
   if (!p.cosm || p.id === pid) return;
   // Lobby: nur der Avatar, denn der Kreis am Platz ist genau seine Stelle (Entscheidung web-main 10.12.2026)
   if (lobby) {
@@ -102,7 +102,9 @@ export function cosmView(p: Player, pid: string, lobby: boolean): void {
     return;
   }
   for (const art of LIST) delete p.cosm[art];
-  if (!p.cosm.vis) delete p.cosm.design;
+  // Geteilt wird nur das Tischdesign des Gastgebers mit Premium (W59), wer Premium hat, sieht sonst niemand
+  if (!p.cosm.vis || p.id !== host) delete p.cosm.design;
+  delete p.cosm.vis;
   if (!Object.keys(p.cosm).length) delete p.cosm;
 }
 

@@ -10,6 +10,35 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    v: '2.24.0',
+    date: '2026-12-14',
+    title: 'Jedem sein Deck',
+    groups: [
+      {
+        h: 'Kosmetik',
+        items: [
+          'Alle spielen mit ihrem eigenen Kartendeck. Die Karten eines Gegners zeigen seine Vorderseiten und seine Rückseite, auch im Flug.',
+          'Würfe, Reaktionen, Klänge und Avatare sehen alle am Tisch so, wie sie geschickt wurden.',
+          'Mit Premium teilt der Gastgeber sein Tischdesign mit allen am Tisch.',
+          'Wurfdinge und Reaktionen haben keinen weißen Rand mehr.',
+          'In der App läuft auf Wunsch dein Lieblingsstück in jedem Spiel.',
+        ],
+      },
+      {
+        h: 'Offene Tische',
+        items: [
+          'Die Zugzeit gibt es in drei Stufen, Sonderregeln höchstens drei und nur mit Premium.',
+          'Sobald jemand Fremdes beigetreten ist, bleibt der Tisch offen. Solange er offen ist, bleibt auch das Spiel.',
+          'In der App kommen die Kurzsprüche aus deiner Sammlung.',
+        ],
+      },
+      {
+        h: 'Pasch',
+        items: ['Für jeden Wurf gibt es 30 Sekunden, in der ersten Runde 20.'],
+      },
+    ],
+  },
+  {
     v: '2.23.0',
     date: '2026-12-11',
     title: 'Volltreffer',
