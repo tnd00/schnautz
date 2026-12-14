@@ -39,7 +39,7 @@ export const CHANGELOG: readonly Release[] = [
         h: 'Klänge',
         items: [
           'Anklopfen und Verbrennen klingen neu.',
-          'Die App kann die Musik am Tisch kurz leiser machen, etwa während einer Ansage.',
+          'Die App kann die Musik am Tisch kurz leiser machen oder anhalten, etwa während einer Ansage.',
         ],
       },
       {

@@ -34,7 +34,7 @@ export const CHANGELOG: readonly Release[] = [
         h: 'Sounds',
         items: [
           'Knocking and burning sound new.',
-          'The app can turn the table music down for a moment, for example during an announcement.',
+          'The app can turn the table music down or pause it, for example during an announcement.',
         ],
       },
       {
