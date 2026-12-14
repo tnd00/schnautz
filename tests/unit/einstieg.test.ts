@@ -53,6 +53,11 @@ describe('Einstiegsstück', () => {
     expect(staticImports(/(?:^|\/)(?:cosm-pics|emote-pic|avatar-pic)$/)).toEqual([]);
   });
 
+  it('lädt den Hinweis im leeren Reiter (W75, cosm-empty.ts) nur mit cosm-pics.ts oder dem Stück open nach', () => {
+    const own = (f: string) => f === 'ui/cosm-pics.ts' || f === 'open/quick.ts';
+    expect(staticImports(/(?:^|\/)cosm-empty$/).filter((h) => !own(h.split(':')[0]!))).toEqual([]);
+  });
+
   it('lädt die Spruchtöpfe (src/content/taunts.ts und ihre JSON) nur über src/content/taunt-pots.ts nach', () => {
     // Aus src/content heißt das Stück './taunts', anderswo meint './taunts' die Spruchauswahl ui/taunts.ts
     const inContent = staticImports(/^\.\/taunts$/).filter((h) => h.startsWith('content/'));

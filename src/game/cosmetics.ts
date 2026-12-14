@@ -51,6 +51,7 @@ export function cosmOf(c: unknown, vis: unknown): Cosm | undefined {
     if (!Array.isArray(raw)) continue;
     const ids = cosmIds(art);
     const at = [...new Set(raw.map((x) => ids.indexOf(x as string)))].filter((i) => i >= 0);
+    // Unbekanntes heißt leer und nie Standard (a0, 14.12.2026)
     out[art] = at.map((i) => i.toString(36)).join('');
   }
   // vis (Premium) zählt auch ohne ein einziges Teil: daran hängen Tischdesign und Sonderregeln an offenen Tischen (W62)

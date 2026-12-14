@@ -6,6 +6,8 @@ import type { TossItem } from '../game/types';
 
 export { emoteFlyPic, emoteStill, preloadEmotes } from './emote-pic';
 export { avatarPic, botPic } from './avatar-pic';
+// W75: Hinweis im leeren Reiter, fährt mit diesem Stück, damit der Text nicht im Einstieg steht
+export { COSM_EMPTY } from '../content/texts/cosm-empty';
 
 const WURF = import.meta.glob<string>('../assets/cosmetics/wurf/*.webp', {
   eager: true,

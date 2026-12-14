@@ -1,5 +1,6 @@
 /* Bogen „Kurzsprüche“ (2.16): An offenen Tischen gibt es im Chat nur diese Sprüche, ein Tipp schickt und schließt */
 import '../styles/open.css';
+import { COSM_EMPTY } from '../content/texts/cosm-empty';
 import { PHRASE_FREE, PHRASES } from '../content/texts/quick';
 import { doAct } from '../net/dispatch';
 import { sheetHTML } from '../ui/dialog';
@@ -12,7 +13,11 @@ export function openQuick(): void {
   if (!box) return;
   // W63: die eigene Liste aus der App, sonst die freien
   const list = myMenu('phrase', PHRASE_FREE, Object.keys(PHRASES));
-  const body = `<div class="oquick">${list.map((n, i) => `<button type="button" class="ob" data-i="${i}">${symText(esc(PHRASES[n]))}</button>`).join('')}</div>`;
+  const btns = list.map(
+    (n, i) => `<button type="button" class="ob" data-i="${i}">${symText(esc(PHRASES[n]))}</button>`,
+  );
+  // W75: alle Sprüche in der App abgelegt, dann der Hinweis wie im Reaktionsfenster
+  const body = `<div class="oquick">${btns.join('') || `<p class="eempty">${COSM_EMPTY}</p>`}</div>`;
   box.innerHTML = sheetHTML({ kind: 'gset open oquicks', title: 'Kurzsprüche', body });
   $opt('#modal .paper.oquicks')?.addEventListener('click', (e) => {
     const b = e.target instanceof Element ? e.target.closest<HTMLElement>('button[data-i]') : null;
