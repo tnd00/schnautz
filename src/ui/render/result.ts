@@ -312,7 +312,12 @@ function fitRows(): void {
   const rows = [...sheet.querySelectorAll<HTMLElement>('.row.rr')];
   const held = [...sheet.querySelectorAll<HTMLElement>('.rwait[hidden]')];
   held.forEach((w) => (w.hidden = false));
-  const tight = (row: HTMLElement): boolean => overflows(row.querySelector(':scope > .rnm') as HTMLElement);
+  // Auch der Name selbst: Steht ein Siegel dahinter, endet der Inhalt der Zelle dort und verdeckt seine Kürzung
+  const tight = (row: HTMLElement): boolean =>
+    [':scope > .rnm', ':scope > .rnm > b'].some((q) => {
+      const el = row.querySelector<HTMLElement>(q);
+      return !!el && overflows(el);
+    });
   const key = (row: HTMLElement): boolean => row.classList.contains('key');
   const form = (row: HTMLElement, i: number): void =>
     row.querySelectorAll<HTMLElement>(':scope > .rcore > .cf').forEach((f, k) => (f.hidden = k !== i));
