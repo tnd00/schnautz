@@ -638,6 +638,8 @@ const SWAP_MIN_W = 92;
 const SWAP_MIN_H = 80;
 /** Kleinste Kartenbreite der Kacheln, wie clamp in fit-shithead.css. Darunter würde das CSS größer zeichnen als geplant. */
 const SWAP_MIN_TW = 26;
+/** Platz für den Uhrbalken unter dem Namen, wenn ein Zeitlimit läuft: 3 px Balken und je 4 px Rand (shithead-flow.css) */
+const SWAP_CLK = 11;
 
 /** Raster der Tauschrunde weg, damit andere Spiele wieder das Karussell bekommen. */
 export function clearSwapGrid(): void {
@@ -652,7 +654,12 @@ export function clearSwapGrid(): void {
  * Alle Kacheln sind gleich groß. Gewählt wird die Aufteilung in eine bis drei Reihen mit den größten Karten,
  * bei drei Gegnern auf einem langen Handy also zwei oben und einer darunter.
  */
-export function swapGrid(w0: number, h0: number, n: number): { tw: number; cols: number; rowh: number } | null {
+export function swapGrid(
+  w0: number,
+  h0: number,
+  n: number,
+  clk = 0,
+): { tw: number; cols: number; rowh: number } | null {
   let best: { tw: number; cols: number; rowh: number } | null = null;
   for (let rows = 1; rows <= Math.min(3, n); rows++) {
     const cols = Math.ceil(n / rows);
@@ -661,11 +668,12 @@ export function swapGrid(w0: number, h0: number, n: number): { tw: number; cols:
     // Zu schmale oder zu flache Kacheln überlappen, dann lieber das Karussell
     if (w < SWAP_MIN_W || h < SWAP_MIN_H) continue;
     // Kartenbreite wie in fit.css: drei Stapel nebeneinander, darunter Name und Anzahl
-    const tw = Math.min((w - 18) / 3.25, (h - 54) / 1.5, 78);
+    // `clk`: Läuft ein Zeitlimit, hält jede Kachel Platz für den Uhrbalken frei (data-clock), sonst rückt er an die Pille
+    const tw = Math.min((w - 18) / 3.25, (h - 54 - clk) / 1.5, 78);
     // Unter der Mindestbreite rückt die Pille an Name und Etikett der nächsten Reihe (Englisch 430x740)
     if (tw < SWAP_MIN_TW) continue;
     // Mehr Reihen nur, wenn die Karten dadurch spürbar größer werden
-    if (!best || tw > best.tw + 2) best = { tw, cols, rowh: Math.min(h, tw * 1.5 + 54) };
+    if (!best || tw > best.tw + 2) best = { tw, cols, rowh: Math.min(h, tw * 1.5 + 54 + clk) };
   }
   return best;
 }
@@ -682,7 +690,8 @@ export function layoutSwapOpps(v: View): void {
   el.classList.remove('car');
   el.style.removeProperty('height');
   el.dataset.grid = '1';
-  const best = swapGrid(el.clientWidth, el.clientHeight - parseFloat(getComputedStyle(el).paddingTop || '0'), n);
+  const clk = $('#table').hasAttribute('data-clock') ? SWAP_CLK : 0;
+  const best = swapGrid(el.clientWidth, el.clientHeight - parseFloat(getComputedStyle(el).paddingTop || '0'), n, clk);
   if (!best) {
     clearSwapGrid();
     return;

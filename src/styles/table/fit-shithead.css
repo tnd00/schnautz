@@ -27,6 +27,10 @@
     --tw: clamp(26px, min(calc((100cqw - 8px) / 3.25), calc((100cqh - 34px) / 1.5)), 78px);
     gap: 6px;
   }
+  /* Läuft ein Zeitlimit, hält jede Kachel 11 px für den Uhrbalken frei (shithead-flow.css), wie SWAP_CLK in swapGrid */
+  #table[data-clock].swap .opps[data-grid] .opp .tcards {
+    --tw: clamp(26px, min(calc((100cqw - 8px) / 3.25), calc((100cqh - 45px) / 1.5)), 78px);
+  }
   .table.swap .opps[data-grid] .opp .tslot {
     height: calc(var(--tw) * 1.4 + 10px);
   }
