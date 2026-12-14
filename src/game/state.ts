@@ -328,7 +328,10 @@ export function migrate(st: State): void {
   st.players.forEach((p) => {
     if (typeof p.since !== 'number') stampSeat(st, p);
     if ('acc' in p && !isAcc(p.acc)) delete p.acc;
-    if ('stranger' in p && p.stranger !== true) delete p.stranger;
+    // W70: Stände von 2.24 trugen `locked` in den Regeln (nur an offenen Tischen). Einmal in die sichere Richtung
+    // mitnehmen: Alle Menschen außer dem Gastgeber gelten als fremd, bis sie gehen
+    if (st.rules.locked && !p.bot && p.id !== st.host) p.stranger = true;
+    if (p.stranger !== true) delete p.stranger;
     cosmFix(p);
   });
   if (st.votes && (typeof st.votes !== 'object' || Array.isArray(st.votes))) delete st.votes;
@@ -337,12 +340,7 @@ export function migrate(st: State): void {
   if (typeof st.rules.fill !== 'boolean') st.rules.fill = DEFAULT_RULES.fill;
   if (typeof st.rules.open !== 'boolean') st.rules.open = false;
   if ('stake' in st.rules && (!st.rules.open || !STAKES.includes(st.rules.stake!))) delete st.rules.stake;
-  // W70: Stände von 2.24 trugen `locked` in den Regeln. Einmal mitnehmen in die sichere Richtung: Alle Menschen außer
-  // dem Gastgeber gelten als fremd, bis sie gehen
-  if (st.rules.locked === true && st.rules.open)
-    st.players.forEach((p) => {
-      if (!p.bot && p.id !== st.host) p.stranger = true;
-    });
+  // W70: steht nur in der Ansicht (strangerSits), die Plätze haben ihn oben schon übernommen
   delete st.rules.locked;
   if (typeof st.rules.turnSecs !== 'number') st.rules.turnSecs = DEFAULT_RULES.turnSecs;
   if (!st.rules.sh) st.rules.sh = { ...DEFAULT_RULES.sh };

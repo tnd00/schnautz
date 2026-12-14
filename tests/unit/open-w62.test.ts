@@ -251,11 +251,12 @@ describe('W66, W70 offen bleibt nur, solange ein Fremder aus der Liste sitzt', (
     removePlayer(old, 'p1');
     removePlayer(old, 'p-0123456789ab');
     expect(zu(old)).toBeNull();
-    // Privat oder ohne Merker ändert migrate nichts
+    // Privat sperrt nie, auch mit altem Merker nicht
     const priv = structuredClone(st);
     priv.rules.open = false;
     (priv.rules as { locked?: true }).locked = true;
     migrate(priv);
-    expect(priv.players.some((p) => p.stranger)).toBe(false);
+    expect(viewFor(priv, 'h').rules.locked).toBeUndefined();
+    expect(zu(priv)).toBeNull();
   });
 });
