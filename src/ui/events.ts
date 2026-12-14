@@ -174,7 +174,7 @@ const running = (v: View): boolean =>
 /** Rückfrage vor „Neue Partie“ oder „Zur Lobby“ mitten in der Partie. Tipps erwähnt sie nur, wenn welche liegen, mit Einsatz den Verlust */
 function abortQuestion(v: View): string {
   const A = UI_TEXT.ask;
-  const bets = hasBets(v.game) && Object.keys(betPart(v)?.bets ?? {}).length > 0 ? A.bets : '';
+  const bets = hasBets(v.game) && Object.keys(betPart(v)?.bets ?? {}).length > 0 ? ` ${A.bets}` : '';
   // W37 Fall 12: Mit Einsatz wird der Gastgeber Letzter der Abbruch-Wertung
   if (v.rules.stake) return `${A.stake}${bets}`;
   switch (v.game) {

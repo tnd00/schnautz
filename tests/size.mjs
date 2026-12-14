@@ -35,7 +35,8 @@ import { gzipSync } from 'node:zlib';
 // 2.22.1 (10.12.2026): Sprüche laden nach (173,0 kB), Grenze gesenkt, Luft für Wurfdinge und Emotes in 2.23, 176 kB
 // 2.25 (14.12.2026): Premium-Krone (W69) braucht 82 Bytes im Einstieg, das Rendern ist synchron. Grenze 177 kB, im
 // Rahmen der Freigabe bis 185 kB (User 25.11.2026)
-const LIMITS = { js: 177, css: 44, legacy: 4 };
+// 2.26 Englisch: Texte als Module mit Schlüsseln (+2,9 kB), Freigabe des Users bis 185 kB (25.11.)
+const LIMITS = { js: 180, css: 44, legacy: 4 };
 
 const args = process.argv.slice(2);
 const clean = args.includes('--clean');

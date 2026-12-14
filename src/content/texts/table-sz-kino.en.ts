@@ -40,6 +40,6 @@ export const SZ_KINO = {
   round: (r: number, dealer: string, dMine: boolean, start: string, sMine: boolean): string =>
     `Round ${r} · ${dealer} ${dMine ? 'deal' : 'deals'}, ${start} ${sMine ? 'start' : 'starts'}`,
   goal: 'Weakest hand loses a life',
-  round1: 'Round 1 · ',
+  round1: 'Round 1',
   du: 'you',
 } as const;

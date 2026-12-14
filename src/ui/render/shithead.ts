@@ -88,7 +88,7 @@ export function shPileInfo(v: View, pile: Card[]): string {
     case 'max':
     case 'min': {
       const txt = n.k === 'two' ? SH_UI.pile.two : n.k === 'max' ? SH_UI.pile.max : SH_UI.pile.min(shRankLabel(n.r));
-      return txt + (n.through ? SH_UI.pile.through : '');
+      return txt + (n.through ? ` ${SH_UI.pile.through}` : '');
     }
   }
 }

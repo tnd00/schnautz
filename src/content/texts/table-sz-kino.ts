@@ -55,7 +55,7 @@ export const SZ_KINO = {
   /** In Runde 1 statt Geber und Anfang: das Ziel, kurz genug für eine kleine Meldung */
   goal: 'Schwächste Hand verliert ein Leben',
   /** Vor dem Ziel in Runde 1 */
-  round1: 'Runde 1 · ',
+  round1: 'Runde 1',
   /** Man selbst in Banner und Rundenansage, klein */
   du: 'du',
 } as const;

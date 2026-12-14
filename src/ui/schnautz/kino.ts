@@ -338,7 +338,7 @@ function round(c: LevelCtx, e: Extract<LogEntry, { k: 'round' }>): void {
   const nm = (id: string) => (id === App.me ? SZ_KINO.du : nameOf(v, id));
   const text = SZ_KINO.round(e.r, nm(e.p), e.p === App.me, nm(e.start), e.start === App.me);
   // Runde 1 nur mit dem Ziel, sonst ist die Zeile in der kurzen Zeit nicht lesbar (Geber und Zug zeigt der Tisch)
-  emit({ level: 'small' }, { text: e.r === 1 ? `${SZ_KINO.round1}${SZ_KINO.goal}` : text, delay: 700 });
+  emit({ level: 'small' }, { text: e.r === 1 ? `${SZ_KINO.round1} · ${SZ_KINO.goal}` : text, delay: 700 });
 }
 
 /** Spruch im Blatt am Rundenende */

@@ -92,7 +92,7 @@ export function renderBetModal(v: View): void {
     if (el && el.textContent !== text) el.textContent = text;
   };
   set('.q', BET_UI.quote(q));
-  set('.more', q > 1 ? BET_UI.more : BET_UI.moreLast);
+  set('.more', ` ${q > 1 ? BET_UI.more : BET_UI.moreLast}`);
   const grid = body.querySelector<HTMLElement>('.betgrid')!;
   if (grid.dataset.ids !== ids) {
     const focused = grid.contains(document.activeElement);

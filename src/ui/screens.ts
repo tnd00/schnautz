@@ -149,5 +149,5 @@ function fallbackCopy(text: string): void {
 export function updateTitle(): void {
   const v = App.view;
   const yourTurn = v && (myMoveNow(v) || (v.phase === 'choose' && dealerId(v) === App.me)) && document.hidden;
-  document.title = `${yourTurn ? UI_TEXT.frame.turn : ''}${GAME_NAME[v?.game ?? 'schnautz']}${UI_TEXT.frame.tabEnd}`;
+  document.title = `${yourTurn ? `${UI_TEXT.frame.turn} · ` : ''}${GAME_NAME[v?.game ?? 'schnautz']} · ${UI_TEXT.frame.tabEnd}`;
 }

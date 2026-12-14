@@ -297,7 +297,7 @@ export function deviationNotes(r: Rules, g: GameKind): DeviationNote[] {
           ? { title: d.label, text: dot(d.sub), rule: d.key }
           : {
               title: `No “${d.label}”`,
-              text: d.off ?? `Doesn't apply at this table. Normally: “${dot(d.sub)}”`,
+              text: d.off ?? `Doesn't apply at this table. The standard rule says “${dot(d.sub)}”`,
               rule: d.key,
             },
       ),

@@ -80,7 +80,7 @@ export function shitheadEffect(c: LevelCtx, e: LogEntry): void {
       mine: SH_FX.doneMine(num(e.place)),
       icon: e.place === 1 ? '🥇' : '✅',
       tone: 'gold',
-      title: N(e.p, e.name) + vb(e.p, SH_FX.doneTitleMine, SH_FX.doneTitle),
+      title: N(e.p, e.name) + ' ' + vb(e.p, SH_FX.doneTitleMine, SH_FX.doneTitle),
       sub: SH_FX.place(num(e.place)),
       taunt: taunt('shWinSelf', null, e.n),
       ms: toEnd ? ZER_SHDONE_MS : mine ? 2200 : 1600,

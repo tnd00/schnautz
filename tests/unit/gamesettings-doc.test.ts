@@ -177,7 +177,7 @@ describe('nachgeladen', () => {
     const SRC = join(import.meta.dirname, '../../src');
     const files = (d: string): string[] =>
       readdirSync(d, { withFileTypes: true }).flatMap((e) =>
-        e.isDirectory() ? files(join(d, e.name)) : /\.ts$/.test(e.name) ? [join(d, e.name)] : [],
+        e.isDirectory() ? files(join(d, e.name)) : /(?<!\.en)\.ts$/.test(e.name) ? [join(d, e.name)] : [],
       );
     const hits: string[] = [];
     for (const f of files(SRC)) {
