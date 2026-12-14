@@ -3,6 +3,7 @@ import { G } from '../net/guest';
 import { App, watch, type NetState } from './app';
 import { $, $opt } from './dom';
 import { toast } from './feedback';
+import { UI_TEXT } from '../content/texts/ui-sheets';
 import { dealerId, myMoveNow, pById } from './helpers';
 import { dlog } from './devlog';
 import { bootFor } from './loading';
@@ -64,7 +65,7 @@ export function showScreen(name: Screen): void {
   const special = inTable && !!v && deviations(v.rules, v.game).length > 0;
   const rb = $('#btn-rules');
   rb.className = `iconbtn rulesbtn${special ? ` special g-${v.game}` : ''}`;
-  rb.setAttribute('aria-label', special ? 'Regeln, mit Sonderregeln' : 'Regeln');
+  rb.setAttribute('aria-label', special ? UI_TEXT.frame.rulesSpecial : UI_TEXT.frame.rules);
   if (!inTable) {
     $('#brand-name').textContent = 'Schnautz';
     // Das Abzeichen 31 gibt es nur noch am Schnautz-Tisch
@@ -79,11 +80,9 @@ export function showScreen(name: Screen): void {
 /** Name des Knopfs oben für Screenreader: Tisch und Stand der Verbindung, sichtbar sind nur Punkt und Code. */
 export function labelNet(): void {
   const s = App.net;
-  const state = s === 'online' ? 'verbunden' : s === 'off' ? 'getrennt' : 'verbinde';
-  $('#netchip').setAttribute(
-    'aria-label',
-    `${App.code ? `Tisch ${App.code}, ` : ''}${state}. Tisch und Verbindung ansehen`,
-  );
+  const F = UI_TEXT.frame;
+  const state = s === 'online' ? F.online : s === 'off' ? F.off : F.wait;
+  $('#netchip').setAttribute('aria-label', F.net(App.code, state));
 }
 
 export function setNet(s: NetState): void {
@@ -91,7 +90,8 @@ export function setNet(s: NetState): void {
   App.net = s;
   watch.fn?.();
   $('#netdot').className = `dot ${s}`;
-  $('#nettext').textContent = s === 'online' ? 'verbunden' : s === 'off' ? 'getrennt' : 'verbinde…';
+  $('#nettext').textContent =
+    s === 'online' ? UI_TEXT.frame.online : s === 'off' ? UI_TEXT.frame.off : UI_TEXT.frame.waitDots;
   labelNet();
   if (s === 'online') G.downSince = 0;
   else if (!G.downSince) G.downSince = Date.now();
@@ -108,15 +108,15 @@ export const shareLink = (): string => inviteUrl(App.code, location.href, isApp(
 export function copyLink(): void {
   const link = shareLink();
   const done = () => {
-    toast('Link kopiert. Jetzt einfach verschicken.');
+    toast(UI_TEXT.frame.copied);
     const b = $opt('#btn-copy');
     const l = b?.querySelector('.lc-l');
     if (b && l) {
       b.classList.add('done');
-      l.textContent = 'Kopiert!';
+      l.textContent = UI_TEXT.frame.copiedBtn;
       setTimeout(() => {
         b.classList.remove('done');
-        l.textContent = 'Link kopieren';
+        l.textContent = UI_TEXT.frame.copyBtn;
       }, 1800);
     }
   };
@@ -149,5 +149,5 @@ function fallbackCopy(text: string): void {
 export function updateTitle(): void {
   const v = App.view;
   const yourTurn = v && (myMoveNow(v) || (v.phase === 'choose' && dealerId(v) === App.me)) && document.hidden;
-  document.title = `${yourTurn ? '● Du bist dran · ' : ''}${GAME_NAME[v?.game ?? 'schnautz']} · Online`;
+  document.title = `${yourTurn ? UI_TEXT.frame.turn : ''}${GAME_NAME[v?.game ?? 'schnautz']}${UI_TEXT.frame.tabEnd}`;
 }

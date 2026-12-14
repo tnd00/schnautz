@@ -1,0 +1,178 @@
+{
+  "screen": {
+    "shLoserSelf": [
+      "Congrats, the title is yours. Wear it with dignity 💩",
+      "Someone had to be it. Today that's you.",
+      "Shithead suits you surprisingly well.",
+      "The cards were to blame. Definitely. For sure.",
+      "Last place is almost a spot on the podium.",
+      "You get to shuffle now. Duty calls 💩",
+      "Chin up. The next game can only get better.",
+      "Rematch? You badly need one."
+    ],
+    "shLoserOther": [
+      "{name} is Shithead. Everyone please nod sympathetically.",
+      "A round of applause for {name}, freshly crowned Shithead 💩",
+      "{name} truly earned that title.",
+      "Somebody had to be it. Thanks, {name}!",
+      "{name} shuffles next round. That's the law.",
+      "Shithead of the night is {name}. Who saw that coming?",
+      "{name} is still sitting on cards. The rest of us sit comfy.",
+      "Be nice to {name}. Or don't 😇"
+    ],
+    "shAgain": [
+      "{name} is Shithead again, {n} times now. The title has its own seat 💩",
+      "Shithead number {n} for {name}. We're keeping a tally from now on.",
+      "{name} and the Shithead title, a love story in {n} chapters.",
+      "Shithead {n} times for {name}. That's not bad luck anymore, that's talent.",
+      "{name} collects Shithead titles. That's {n} now 💩",
+      "The pile knows the way to {name} by heart by now. Visit number {n}."
+    ],
+    "shWinSelf": [
+      "Out first. The others can keep practicing.",
+      "Empty hands, clear conscience. Have fun down there 😎",
+      "You're through. Sit back, the show begins.",
+      "That's how it's done. Anyone taking notes?",
+      "Done! Now sit back and watch it get tight.",
+      "First place. The rest are only fighting the shame now.",
+      "That was quick. Almost rudely quick.",
+      "You're off duty, the others have cards 🍿"
+    ],
+    "pickupOther": [
+      "{name} collects {n} cards. Busy, busy 📚",
+      "{n} cards for {name}. That hand is turning into a fan.",
+      "{name} takes the pile. {n} new cards, congrats!",
+      "Thanks for tidying up, {name}! Only {n} cards.",
+      "{name} now has {n} new friends in hand.",
+      "There go {n} cards to {name}. We wave goodbye 👋",
+      "{name} will need a third hand for those {n} cards.",
+      "{n} in one go. {name} is stocking up for hard times."
+    ],
+    "pickupSelf": [
+      "{n} cards for you. Enjoy your meal.",
+      "The pile is yours. All {n} cards, have fun with them.",
+      "You pick up {n} cards. Can you still hold them?",
+      "Congrats on {n} new cards. Nobody ordered them, but still.",
+      "One of everything please. That's {n} cards 🧾",
+      "{n} more cards. Your goal just moved far, far away.",
+      "That's {n} good reasons to play better next time.",
+      "Pick 'em up! {n} cards are waiting for you 📚"
+    ],
+    "blindFailOther": [
+      "{name} goes blind. Missed, but it was pretty.",
+      "Blind draw, blind loss. Thanks {name}!",
+      "Luck just left {name} for a moment 🍀",
+      "{name} flips it over. Doesn't fit, of course.",
+      "{name} had guts. Just not the right card.",
+      "{name} bet on luck. Luck had the day off.",
+      "A blind grab at nothing by {name}. The pile awaits 🙈",
+      "Almost, {name}. Well, not really, but nice try."
+    ],
+    "blindFailSelf": [
+      "Doesn't fit. Who could have guessed? 🙈",
+      "Played blind, punished promptly.",
+      "Luck sends its regards. From afar.",
+      "Wrong card. The pile can't wait to see you.",
+      "Missed. Cross your fingers harder next time.",
+      "Your card just didn't want to play along.",
+      "A shot in the dark. You hit nothing.",
+      "Ouch. That one was lying there mean."
+    ],
+    "bombSelf": [
+      "Boom! Four of a kind, pile gone. Clean tackle 💣",
+      "Butted in, burned it all. Glorious.",
+      "Out of turn, still a bullseye 🔥",
+      "The pile is burning. The others can only watch.",
+      "Nobody asked you. That's exactly why it was so nice.",
+      "Four complete, pile ashes. That hit home.",
+      "Thrown in, cleaned out, grinning wide 😏",
+      "That's called timing. The others call it something else."
+    ],
+    "bombOther": [
+      "{name} butts in. Four of a kind, pile gone 💣",
+      "Boom! {name} just threw it in. The nerve.",
+      "It wasn't even {name}'s turn. Cleaned out anyway.",
+      "The pile is burning. Say thanks to {name} 🔥",
+      "{name} cuts the line. Now everything's in flames.",
+      "Bomb from {name}. Your lovely plan is now ashes.",
+      "{name} was faster than you. Totally legal, still mean.",
+      "{name} completes the four. Were you mid turn? Too bad."
+    ],
+    "fourSelf": [
+      "Four of a kind, pile gone. Clean 💣",
+      "Filled up and burned down. That's how it's done.",
+      "The pile never stood a chance against you.",
+      "Four in one blow. The others just watch.",
+      "Boom! The pile is history.",
+      "Pile in ashes, hand lighter. As it should be 😏",
+      "Four of a kind. That wasn't luck, that was planning. Or luck after all.",
+      "Burn it all down, please. You're welcome 🔥"
+    ],
+    "fourOther": [
+      "{name} clears the pile. Just like that.",
+      "Four of a kind from {name}. Totally on purpose.",
+      "The pile is gone. {name} is already grinning.",
+      "{name} makes short work of the pile 💣",
+      "Boom! {name} cleaned up. Thanks for nothing.",
+      "{name} lays the fourth one down. Bye bye, pile 👋",
+      "Ashes instead of a pile. Say thanks to {name} 🔥",
+      "{name} burns it all down. Someone came prepared."
+    ]
+  },
+  "bot": {
+    "mockPickup": [
+      "So, collecting cards now? Nice hobby 📚",
+      "Need a bag for that pile?",
+      "Whoa, that's quite the hand you've got there.",
+      "Thanks for tidying up, the table looked wild.",
+      "With that many cards you could start your own game.",
+      "Take your time sorting, we're happy to wait 😌",
+      "I'd help, but my hand is almost empty."
+    ],
+    "mockShithead": [
+      "Shithead suits you. You should wear it more often 💩",
+      "I'm not saying anything. Just grinning very quietly.",
+      "Someone has to wear the title. Nice of you to volunteer.",
+      "Lost to an AI. Better not tell anyone.",
+      "You shuffle, I'll lean back.",
+      "That was close! Well, not for me, but surely for you.",
+      "Chin up, maybe next round you'll make second to last."
+    ],
+    "mockBlindFail": [
+      "Played blind, lost blind. Classic 🙈",
+      "I saw that coming. Didn't say anything, of course.",
+      "Your luck seems to be on a break.",
+      "Nice card! Just the wrong one.",
+      "That was brave. Pointless, but brave.",
+      "Eyes shut and go for it? Didn't work this time.",
+      "The pile has been calling your name 📣"
+    ],
+    "bomb": [
+      "Boom! Four of a kind, pile gone 💣",
+      "Four of a kind. Had to be done, sorry.",
+      "Pile's gone. I just tidied up a bit.",
+      "You were too slow for me, so I cleaned up 🔥",
+      "Oops, it just slipped out of my hand.",
+      "The pile looked at me. I had to set it on fire.",
+      "Throwing bombs is what I do best."
+    ],
+    "throw4": [
+      "My 4 is in. Where are you all?",
+      "Bam, 4 is down! ⚡",
+      "My 4 is already down. You all still asleep?",
+      "4 in, gone.",
+      "Fast fingers, small card. The 4 is out 😎",
+      "I'll start. Here you go, a 4.",
+      "Don't need that 4, you can have it."
+    ],
+    "slow4": [
+      "Too slow! The 4 stays right with you 🐌",
+      "Someone was still busy holding their cards.",
+      "Overslept? You get to keep that 4 now.",
+      "Well, throw too late and the pile punishes you.",
+      "I waited just for you. Not true, but sounds nice.",
+      "That 4 must be glued to your fingers 😄",
+      "Next time just be faster. Super simple trick."
+    ]
+  }
+}

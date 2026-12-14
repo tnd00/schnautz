@@ -11,6 +11,7 @@ import { banKey, openSeats } from '../game/seats';
 import { isAcc, seatLimit } from '../game/state';
 import type { GameKind, State } from '../game/types';
 import { APP_VERSION } from '../content/version';
+import { NET_TEXT } from '../content/texts/ui-core';
 import { App } from '../ui/app';
 import { isApp } from '../ui/native';
 import { LS } from '../ui/storage';
@@ -147,7 +148,7 @@ async function melden(st: State, code: string, frei: number, laeuft: boolean): P
     // Abgelehnt (etwa drei Tische hinter einer Adresse oder Name gesperrt): einmal sagen, nicht bei jedem Versuch
     if (res.status < 500 && !warned) {
       warned = true;
-      toast('Dein Tisch steht gerade nicht in der Liste. Einladen mit dem Code geht weiter.');
+      toast(NET_TEXT.dirMissing);
     }
     return;
   }

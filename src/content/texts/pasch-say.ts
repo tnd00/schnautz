@@ -133,3 +133,117 @@ export function paRollHint(
     return head + (first ? 'Wisch vom Becher zur Mitte oder schüttel das Handy.' : 'Wischen oder schütteln') + tail;
   return head + (first ? 'Wisch vom Becher zur Mitte oder tipp ihn an.' : 'Wischen oder tippen') + tail;
 }
+
+/** „trägt 29 bei Dreierpasch ein, holt auf und führt jetzt mit 32“, ohne Aufholen mit „und“ */
+export const paScoredLead = (scored: string, lead: string, chase: boolean): string =>
+  `${scored}${chase ? ',' : ' und'} ${lead}`;
+
+/** Satz unter der Siegerzeile nach dem Stechen, `name` schon maskiert, `others` die verbundenen Summen */
+export function paStichNote(
+  rounds: number,
+  name: string,
+  me: boolean,
+  total: number,
+  sum: number,
+  others: string,
+): string {
+  const head = rounds > 1 ? `Nach ${rounds} Runden Stechen` : 'Das Stechen';
+  const who = me ? 'gewinnst du' : `gewinnt ${name}`;
+  return `Gleichstand bei ${total} Punkten. ${head} ${who} mit ${sum} zu ${others}.`;
+}
+
+/**
+ * Texte, die vorher direkt in src/ui/pasch (Tisch, Blatt, fremder Block, Zeremonie) standen (Englisch am Tisch,
+ * Weg A). Sie stehen hier statt in ui-dk-cb-pa.ts, weil Pasch nachlädt und Durak im Einstiegsstück liegt.
+ */
+export const PA_UI = {
+  /** Ich in einer Liste von Namen und als Ziel nach „vor“ */
+  me: 'Du',
+  toMe: 'dir',
+  /** Feldname fehlt */
+  aField: 'ein Feld',
+  /** Wort der Zeremonie */
+  winner: 'Sieger',
+  points: (n: number): string => `${n} ${n === 1 ? 'Punkt' : 'Punkte'}`,
+  /** Würfel für den Vorleser, `n` 0 vor dem ersten Wurf */
+  die: (n: number, held: boolean): string =>
+    n ? `Würfel ${n}${held ? ', gehalten' : ''}` : 'Würfel, noch nicht geworfen',
+  open: 'Anwürfeln',
+  stich: 'Stechen',
+  roll: 'Würfeln',
+  /** Verb nach dem Namen auf dem Becher */
+  verb: { open: 'wirft an', stich: 'sticht', roll: 'würfelt' },
+  stichWin: 'Stechen um den Sieg',
+  /** „Stechen, Runde 2“ */
+  capRound: (word: string, r: number): string => `${word}, Runde ${r}`,
+  openWho: 'Anwürfeln, wer beginnt?',
+  meBegins: 'Du beginnst',
+  begins: (name: string): string => `${name} beginnt`,
+  over: 'Partie vorbei',
+  /** Im Stechen noch ohne Wurf */
+  pending: 'noch offen',
+  sayOpen: (cap: string, sums: string): string => `${cap}, beim Anwürfeln ${sums}`,
+  thrown: 'Geworfen',
+  held: 'Gehalten',
+  heldLbl: 'gehalten',
+  /** Letzter Eintrag an der Kachel, gestrichen */
+  struck: (f: string): string => `${f} gestrichen`,
+  notIn: 'spielt nicht mit',
+  ai: 'KI',
+  seatPts: (pts: string, done: number, all: number): string => `${pts}, ${done} von ${all} Feldern`,
+  seatCall: (f: string): string => `sagt ${f} an`,
+  seatLast: (last: string): string => `zuletzt ${last}`,
+  /** Großer Vorschlag (Block zu) für den Vorleser */
+  fieldSay: (name: string, called: boolean, pts: number | null): string =>
+    `${name}${called ? ', angesagt' : ''}, ${pts != null ? `möglich ${pts}` : 'frei'}`,
+  /** Feld im offenen Block für den Vorleser */
+  tile: {
+    set: (name: string, n: number, max: number): string => `${name}, eingetragen ${n} von ${max}`,
+    struck: (name: string): string => `${name}, gestrichen`,
+    call: (name: string, pts: number, max: number): string => `${name} ansagen, gerade ${pts} von ${max}`,
+    can: (name: string, called: boolean, pts: number, max: number): string =>
+      `${name}${called ? ', angesagt' : ''}, möglich ${pts} von ${max}`,
+    lock: (name: string): string => `${name}, gesperrt`,
+    free: (name: string, max: number): string => `${name}, frei, bis ${max}`,
+  },
+  /** Weitere Pasche am Feld Pasch */
+  more: (x: number): string => `weitere Pasche ${x}`,
+  /** Dasselbe als Anfang für den Vorleser vor „+2“ */
+  moreSr: 'weitere Pasche',
+  /** Vorleser vor dem Höchstwert eines freien Felds im fremden Block, dahinter folgt die Zahl */
+  freeTo: 'frei, bis',
+  calledSr: 'angesagt:',
+  myBlock: 'Dein Block',
+  myBlockCall: 'Dein Block, Feld ansagen',
+  callMode: '📣 Feld ansagen',
+  callBack: 'Lieber eintragen',
+  upper: 'Oben',
+  lower: 'Unten',
+  entered: 'Eingetragen',
+  best: 'Beste freie Felder',
+  bonusDone: (n: number): string => `Bonus geschafft, ${n} obendrauf`,
+  bonusWay: (up: number, at: number): string => `Oben ${up} von ${at} für den Bonus`,
+  oneRoll: 'ein Wurf, alle fünf',
+  callFirst: 'erst ansagen',
+  enter: 'Feld eintragen',
+  blockClose: 'Block zu',
+  blockCall: '<span>Ansagen<small>Feld wählen</small></span>',
+  block: (free: number): string => `<span>Block<small>${free} frei</small></span>`,
+  blockCloseSay: 'Block zuklappen',
+  blockCallSay: 'Block aufklappen und ein Feld ansagen',
+  blockSay: (free: number): string => `Block aufklappen, ${free} ${free === 1 ? 'Feld' : 'Felder'} frei`,
+  cup: (word: string, next: string): string => `Becher, ${word}, ${next}`,
+  out: 'Du spielst diese Partie nicht mit.',
+  meSay: (turn: boolean, pts: string): string => `${turn ? 'Du bist dran, ' : ''}${pts}`,
+  /** Fremder Block, `name` im Klartext oder als HTML */
+  blockOf: (name: string): string => `Block von ${name}`,
+  peekSay: (name: string): string => `Block von ${name}, nur zum Ansehen`,
+  /** Zeile im Ergebnisblatt */
+  upOf: (up: number, at: number): string => `oben ${up} von ${at}`,
+  yachts: 'Pasche',
+  stichLost: 'Stechen verloren',
+  tie: 'Unentschieden!',
+  winMe: 'Du <span class="g">gewinnst!</span>',
+  wins: (name: string): string => `${name} <span class="g">gewinnt!</span>`,
+  decided: '<span class="g">Partie entschieden!</span>',
+} as const;

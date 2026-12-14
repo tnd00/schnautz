@@ -7,6 +7,7 @@ import type { View } from '../game/types';
 import { say } from './a11y/say';
 import { App } from './app';
 import { SAY_TEXT } from '../content/texts/a11y';
+import { CORE_TEXT } from '../content/texts/ui-core';
 import { $opt, num } from './dom';
 import { panelFor } from './feedback';
 import { frameOpen } from './frame-pause';
@@ -87,7 +88,7 @@ export function markClocks(): void {
     if (!el) return;
     const c = document.createElement('span');
     c.className = id === App.me ? 'clk mine' : 'clk';
-    c.setAttribute('aria-label', 'Restzeit für diesen Zug');
+    c.setAttribute('aria-label', CORE_TEXT.clock);
     // Die Uhr selbst sagt nichts an, der Vorleser meldet einmal die letzten 5 Sekunden
     c.setAttribute('role', 'timer');
     // Bei Gegnern als Leiste direkt unter dem Namen, nicht mehr in der Pille (User 28.11.2026)

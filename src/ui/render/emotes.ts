@@ -3,12 +3,13 @@ import { App, type EmoTab } from '../app';
 import { $opt, esc } from '../dom';
 import { soundBtnsHTML } from '../soundboard';
 import { sym } from '../symbols';
+import { UI_TEXT } from '../../content/texts/ui-sheets';
 import { emoteFace, emoteName, myCosm, myMenu, TOSS_TEXT, tossFace, tossTargets } from '../toss';
 
 const TABS: readonly { t: EmoTab; icon: string; label: string }[] = [
-  { t: 'emo', icon: '😀', label: 'Reaktionen' },
-  { t: 'snd', icon: '🔊', label: 'Klänge' },
-  { t: 'toss', icon: '🍅', label: 'Werfen' },
+  { t: 'emo', icon: '😀', label: UI_TEXT.emo.tabs.emo },
+  { t: 'snd', icon: '🔊', label: UI_TEXT.emo.tabs.snd },
+  { t: 'toss', icon: '🍅', label: UI_TEXT.emo.tabs.toss },
 ];
 
 function tabsHTML(px: string): string {
@@ -36,7 +37,7 @@ function rowHTML(): string {
   return myMenu('emote', EMOTES, EMOTES_ALL)
     .map(
       (e) =>
-        `<button type="button" data-act="emote" data-e="${e}" aria-label="Reaktion ${emoteName(e)}"${App.emoBlock ? ' disabled' : ''}>${emoteFace(e)}</button>`,
+        `<button type="button" data-act="emote" data-e="${e}" aria-label="${UI_TEXT.toss.emote(emoteName(e))}"${App.emoBlock ? ' disabled' : ''}>${emoteFace(e)}</button>`,
     )
     .join('');
 }
@@ -44,7 +45,7 @@ function rowHTML(): string {
 const SVG =
   ' fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
 /** Am Handy (Form B2) steht rechts oben an der Stelle des Chat-Knopfs ein X, das das Menü schließt */
-const CLOSE = `<button type="button" class="fab emox" data-act="emotes" aria-label="Menü schließen"><svg viewBox="0 0 24 24"${SVG}><path d="M6 6l12 12M18 6 6 18"/></svg></button>`;
+const CLOSE = `<button type="button" class="fab emox" data-act="emotes" aria-label="${UI_TEXT.emo.close}"><svg viewBox="0 0 24 24"${SVG}><path d="M6 6l12 12M18 6 6 18"/></svg></button>`;
 
 /** Inhalt des Reaktionsfensters, am Tisch und im Ergebnisfenster gleich. `px` hält die ids eindeutig. */
 function emotesHTML(px: string): string {
@@ -52,7 +53,7 @@ function emotesHTML(px: string): string {
     const item = App.aim;
     const targets = tossTargets(App.view);
     return (
-      '<div class="epanel"><div class="ehead"><button type="button" class="ex" data-act="tosscancel" aria-label="Zurück">' +
+      `<div class="epanel"><div class="ehead"><button type="button" class="ex" data-act="tosscancel" aria-label="${UI_TEXT.emo.back}">` +
       `<svg viewBox="0 0 24 24"${SVG}><path d="M15 5l-7 7 7 7"/></svg></button><span>${tossFace(item)} ${TOSS_TEXT[item].ask}</span></div>` +
       `<div class="echips">${
         targets
@@ -60,7 +61,7 @@ function emotesHTML(px: string): string {
             (p) =>
               `<button type="button" class="chip" data-act="toss" data-to="${esc(p.id)}" data-item="${item}" aria-label="${esc(`${TOSS_TEXT[item].on} ${p.name}`)}"${App.tossBlock ? ' disabled' : ''}>${esc(p.name)}</button>`,
           )
-          .join('') || '<span class="none">Gerade ist niemand zu sehen.</span>'
+          .join('') || `<span class="none">${UI_TEXT.emo.none}</span>`
       }</div></div>`
     );
   }
@@ -140,7 +141,7 @@ function watchOpen(): void {
     const box = $opt('#emotes');
     if (now) {
       box?.setAttribute('role', 'dialog');
-      box?.setAttribute('aria-label', 'Reaktionen, Klänge und Werfen');
+      box?.setAttribute('aria-label', UI_TEXT.emo.dialog);
     } else {
       box?.removeAttribute('role');
       box?.removeAttribute('aria-label');

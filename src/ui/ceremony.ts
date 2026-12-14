@@ -10,6 +10,7 @@
  */
 import type { GameKind, LogEntry, View } from '../game/types';
 import { ZER_TEXT } from '../content/texts/ceremony';
+import { ZER_UI } from '../content/texts/ui-core';
 import { ffwdInLog } from '../net/pace';
 import { confetti, dropOn, type FlyGOptions } from './animations';
 import { App, watch } from './app';
@@ -344,11 +345,11 @@ function message(v: View, e: EndEntry, look: Stage): { title: string; sub: strin
   // der dritten Person, für einen selbst bleibt der eigene Spruch mit Zählerzeile
   const again = !stays && !mine && cnt >= 2 ? look.taunts.again : undefined;
   let sub = `<span class="tt">${esc(again ? taunt(again, { name, n: cnt }, e.n) : t)}</span>`;
-  if (cnt >= 2 && !again) sub += `<span class="zer-n">Zum ${cnt}. Mal ${look.what} an diesem Tisch.</span>`;
+  if (cnt >= 2 && !again) sub += `<span class="zer-n">${ZER_UI.count(cnt, look.what)}</span>`;
   const hit = 'hits' in e ? e.hits?.[App.me] : undefined;
   const bet = (v.sh?.bets ?? v.dk?.bets)?.[App.me];
-  if (hit) sub += `<span class="tt bt">🔮 Richtig getippt! +${num(hit.q)} ${hit.q === 1 ? 'Punkt' : 'Punkte'}.</span>`;
-  else if (bet && typeof bet.on === 'string') sub += '<span class="tt bt">🔮 Tipp daneben.</span>';
+  if (hit) sub += `<span class="tt bt">${ZER_UI.betHit(num(hit.q))}</span>`;
+  else if (bet && typeof bet.on === 'string') sub += `<span class="tt bt">${ZER_UI.betMiss}</span>`;
   // Ohne den Hinweis zum Überspringen, jeder Teil ein eigener Satz
   const said = [...sub.matchAll(/<span[^>]*>(.*?)<\/span>/g)].map((x) => plain(x[1]));
   sub += `<span class="zer-hint">${skipHint()}</span>`;
@@ -356,7 +357,7 @@ function message(v: View, e: EndEntry, look: Stage): { title: string; sub: strin
   const title =
     e.k === 'szend' || e.k === 'paend'
       ? ZER_TEXT.won(mine ? '' : esc(name))
-      : `${mine ? 'Du bist' : `${esc(name)} ist`} ${crown ? '' : 'der '}<span class="${cls}">${what}!</span>`;
+      : `${ZER_UI.lead(mine, esc(name), crown)}<span class="${cls}">${what}!</span>`;
   return { title, sub, say: sentences(plain(title), ...said) };
 }
 

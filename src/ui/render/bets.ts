@@ -11,6 +11,7 @@ import { cueOf, type LevelCtx } from '../levels';
 import { myTurn, nameOf, seatOrder } from '../helpers';
 import { taunt } from '../taunts';
 import { LOSER_NAME } from '../../game/games';
+import { BET_UI } from '../../content/texts/ui-sz-sh';
 
 export const BETUI = { pend: null as { games: number; text: string } | null };
 
@@ -30,9 +31,9 @@ function cardsLeft(v: View, id: string): number {
 
 /** Untertitel für Fertige und für alle, auf die getippt wurde. */
 export function betSub(v: View, place: number): string | null {
-  if (shCanBet(v, App.me)) return `Platz ${num(place)}. Tipp jetzt, wer ${LOSER_NAME[v.game]} wird.`;
+  if (shCanBet(v, App.me)) return BET_UI.sub(num(place), LOSER_NAME[v.game]);
   const mine = betPart(v)?.bets?.[App.me];
-  if (mine && typeof mine.on === 'string') return `Platz ${num(place)}. Dein Tipp steht, jetzt heißt es mitfiebern.`;
+  if (mine && typeof mine.on === 'string') return BET_UI.subSet(num(place));
   return null;
 }
 
@@ -41,20 +42,20 @@ export function betsOnMeSub(v: View): string | null {
   if (!on.length) return null;
   if (on.length === 1) {
     const by = Object.entries(betPart(v)?.bets ?? {}).find(([, b]) => b === on[0])?.[0];
-    return `🔮 <b>${esc(nameOf(v, by))}</b> tippt auf dich.`;
+    return BET_UI.onMe(esc(nameOf(v, by)));
   }
-  return `🔮 ${on.length} tippen auf dich.`;
+  return BET_UI.onMeN(on.length);
 }
 
 /** Knopf oder Hinweis am eigenen Platz, wenn ich fertig bin. */
 export function betActionHTML(v: View): string {
   if (shCanBet(v, App.me)) {
     const pulse = App.betSeen !== v.games ? ' pulse' : '';
-    return `<button class="btn primary betbtn${pulse}" data-act="betopen"><span class="bl">🔮 Tippen, wer ${LOSER_NAME[v.game]} wird</span></button>`;
+    return `<button class="btn primary betbtn${pulse}" data-act="betopen"><span class="bl">${BET_UI.btn(LOSER_NAME[v.game])}</span></button>`;
   }
   const mine = betPart(v)?.bets?.[App.me];
   if (v.phase === 'play' && mine && typeof mine.on === 'string')
-    return `<div class="betnote"><span class="bl">🔮 Du tippst auf ${esc(nameOf(v, mine.on))} · ${num(mine.q)} ${mine.q === 1 ? 'Punkt' : 'Punkte'}</span></div>`;
+    return `<div class="betnote"><span class="bl">${BET_UI.note(esc(nameOf(v, mine.on)), num(mine.q), mine.q === 1)}</span></div>`;
   return '';
 }
 
@@ -64,8 +65,8 @@ export function openBetModal(v: View): void {
   App.betSeen = v.games;
   $('#modal').innerHTML =
     `<div class="modal betm"><div class="paper sheet bets g-${esc(v.game)}" role="dialog" aria-labelledby="bet-h">` +
-    '<button class="x" data-act="closemodal" aria-label="Schließen">×</button>' +
-    `<h2 id="bet-h">Wer wird <span class="r">${LOSER_NAME[v.game]}</span>?</h2><div class="betbody"></div></div></div>`;
+    `<button class="x" data-act="closemodal" aria-label="${BET_UI.close}">×</button>` +
+    `<h2 id="bet-h">${BET_UI.head(LOSER_NAME[v.game])}</h2><div class="betbody"></div></div></div>`;
   renderBetModal(v);
 }
 
@@ -90,11 +91,8 @@ export function renderBetModal(v: View): void {
     const el = body.querySelector(sel);
     if (el && el.textContent !== text) el.textContent = text;
   };
-  set('.q', `Ein Treffer bringt dir jetzt ${q} ${q === 1 ? 'Punkt' : 'Punkte'}.`);
-  set(
-    '.more',
-    q > 1 ? ' Wer später tippt, bekommt weniger. Dein Tipp gilt bis zum Schluss.' : ' Dein Tipp gilt bis zum Schluss.',
-  );
+  set('.q', BET_UI.quote(q));
+  set('.more', q > 1 ? BET_UI.more : BET_UI.moreLast);
   const grid = body.querySelector<HTMLElement>('.betgrid')!;
   if (grid.dataset.ids !== ids) {
     const focused = grid.contains(document.activeElement);
@@ -103,7 +101,7 @@ export function renderBetModal(v: View): void {
       .map(
         (p) =>
           `<button type="button" class="betc" data-act="betpick" data-pid="${esc(p.id)}" aria-pressed="false">` +
-          `<span class="bn">${esc(p.name)}${p.bot ? '<i class="botb">KI</i>' : ''}</span><span class="bs"></span></button>`,
+          `<span class="bn">${esc(p.name)}${p.bot ? `<i class="botb">${BET_UI.bot}</i>` : ''}</span><span class="bs"></span></button>`,
       )
       .join('');
     if (focused) (grid.querySelector<HTMLElement>('.betc.sel') ?? grid.querySelector<HTMLElement>('.betc'))?.focus();
@@ -112,7 +110,7 @@ export function renderBetModal(v: View): void {
     const id = b.dataset.pid ?? '';
     const n = cardsLeft(v, id);
     const k = shBetsOn(v, id).length;
-    const txt = `${n} ${n === 1 ? 'Karte' : 'Karten'}${k ? ` · 🔮 ${k}` : ''}`;
+    const txt = `${BET_UI.cards(n)}${k ? ` · 🔮 ${k}` : ''}`;
     const bs = b.querySelector('.bs');
     if (bs && bs.textContent !== txt) bs.textContent = txt;
     const on = App.betSel === id;
@@ -121,7 +119,7 @@ export function renderBetModal(v: View): void {
   });
   const ok = body.querySelector<HTMLButtonElement>('#bet-ok')!;
   ok.disabled = !App.betSel;
-  set('#bet-ok .bl', App.betSel ? `Auf ${nameOf(v, App.betSel)} tippen` : 'Erst jemanden wählen');
+  set('#bet-ok .bl', App.betSel ? BET_UI.ok(nameOf(v, App.betSel)) : BET_UI.pick);
 }
 
 type BetEntry = Extract<LogEntry, { k: 'shbet' }>;
@@ -145,10 +143,10 @@ export function betEffect(c: LevelCtx, e: BetEntry): void {
       return;
     }
     emit(cue, {
-      text: first ? `${by} tippt auf dich 🔮` : `Schon ${bets.length} tippen auf dich 🔮`,
+      text: first ? BET_UI.first(by) : BET_UI.many(bets.length),
       taunt: text,
     });
     return;
   }
-  emit(cue, { pid: e.p, text: `tippt auf ${on}`, mine: `tippst auf ${on}`, sfx: e.p !== App.me ? 'pop' : undefined });
+  emit(cue, { pid: e.p, text: BET_UI.on(on), mine: BET_UI.onMine(on), sfx: e.p !== App.me ? 'pop' : undefined });
 }

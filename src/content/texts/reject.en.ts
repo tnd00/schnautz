@@ -1,9 +1,4 @@
-/*
- * Texte zu den Ablehnungscodes (src/game/reject.ts). Eine Vorlage pro Code, der Record erzwingt das. Der Wortlaut
- * bleibt im Umbau so nah wie möglich am alten Text (Entscheidung E2). Drei Vorlagen sind eingefroren, weil Gäste von
- * 2.6 an ihnen erkennen, ob die Einladung bleibt: „Der Tisch ist voll.“, „alle Plätze sind besetzt“ und
- * „Lade die Seite neu“. Gerendert wird als reiner Text, wer ihn in HTML setzt, maskiert ihn selbst.
- */
+/* Englischer Zwilling von reject.ts (Weg A): gleiche Codes und Logik, nur der Text ist englisch. */
 import { GAME_NAME, isGame } from '../../game/games';
 import { isReject, type Reject, type RejectArgs, type RejectCode } from '../../game/reject';
 import type { State, View } from '../../game/types';
@@ -29,191 +24,190 @@ interface Fill {
 /** Text mit Platzhaltern ({n}, {min}, {max}, {game} aus `g`, {p}, {on}) oder Funktion für Blickwinkel und Mehrzahl. */
 type Tpl = string | ((f: Fill) => string | null);
 
-const NUM_WORD: Readonly<Record<number, string>> = { 2: 'zwei' };
-/** Pasch: obere Felder im Dativ Plural, „zu den Vierern“ */
+const NUM_WORD: Readonly<Record<number, string>> = { 2: 'two' };
+/** Yacht: upper fields, "to the Fours" */
 const PA_UPPER_DAT: Readonly<Record<number, string>> = {
-  1: 'Einern',
-  2: 'Zweiern',
-  3: 'Dreiern',
-  4: 'Vierern',
-  5: 'Fünfern',
-  6: 'Sechsern',
+  1: 'Ones',
+  2: 'Twos',
+  3: 'Threes',
+  4: 'Fours',
+  5: 'Fives',
+  6: 'Sixes',
 };
 
 export const REJECT_TEXT: Readonly<Record<RejectCode, Tpl>> = {
-  'any.unknown': 'Unbekannte Aktion.',
-  'any.notSeated': 'Du sitzt nicht an diesem Tisch.',
-  'any.noSuchSeat': 'Die Person sitzt nicht mehr am Tisch.',
-  'any.hostOnly': 'Nur der Gastgeber kann das.',
-  'any.lobbyOnly': 'Das geht nur in der Lobby.',
-  'any.running': 'Die Partie läuft schon.',
-  'any.notStarted': 'Die Partie hat noch gar nicht angefangen.',
-  'any.over': 'Die Partie ist vorbei.',
-  'any.roundOver': 'Die Runde ist vorbei.',
-  'any.notYourTurn': 'Du bist gerade nicht dran.',
-  'any.cardGone': 'Die Karte ist nicht mehr da.',
-  'any.pickCard': 'Wähle zuerst eine Karte.',
-  'any.sameRank': 'Zusammen geht nur mit gleichem Wert.',
-  'any.notPlaying': 'Du spielst diese Partie nicht mit.',
-  'any.done': 'Du bist schon fertig.',
-  'any.ready': 'Du hast schon auf Fertig gedrückt.',
+  'any.unknown': 'Unknown action.',
+  'any.notSeated': "You're not at this table.",
+  'any.noSuchSeat': "That person isn't at the table anymore.",
+  'any.hostOnly': 'Only the host can do that.',
+  'any.lobbyOnly': 'That only works in the lobby.',
+  'any.running': 'The game is already on.',
+  'any.notStarted': "The game hasn't even started yet.",
+  'any.over': 'The game is over.',
+  'any.roundOver': 'The round is over.',
+  'any.notYourTurn': "It's not your turn.",
+  'any.cardGone': "That card isn't there anymore.",
+  'any.pickCard': 'Pick a card first.',
+  'any.sameRank': 'Together only works with the same rank.',
+  'any.notPlaying': "You're not playing this game.",
+  'any.done': "You're already done.",
+  'any.ready': 'You already tapped Done.',
   'any.allHere': (f) => {
-    if (!f.has('p')) return 'Alle sind da.';
-    if (f.me('p')) return 'Du bist wieder da.';
+    if (!f.has('p')) return "Everyone's here.";
+    if (f.me('p')) return "You're back.";
     const p = f.name('p');
-    return p && `${p} ist wieder da.`;
+    return p && `${p} is back.`;
   },
-  'any.noDrop': 'Da passt das nicht hin.',
+  'any.noDrop': "That doesn't go there.",
   'seat.tooFew': (f) => {
     const n = f.num('min');
-    return n == null ? null : `Ihr braucht mindestens ${NUM_WORD[n] ?? n} Leute am Tisch.`;
+    return n == null ? null : `You need at least ${NUM_WORD[n] ?? n} people at the table.`;
   },
-  'seat.tooMany': '{game} geht mit höchstens {max} Leuten.',
-  'seat.full': 'Der Tisch ist voll.',
-  'seat.fullPlaying': 'Die Partie läuft schon und alle Plätze sind besetzt.',
-  'seat.taken': 'Dieser Platz ist schon besetzt.',
-  'seat.kicked': 'Der Gastgeber hat dich rausgeworfen. An diesen Tisch kommst du nicht mehr zurück.',
-  'seat.knockNo': 'Der Gastgeber lässt dich diesmal nicht rein. Nächste Partie vielleicht.',
-  'seat.knockLate': 'Keiner hat aufgemacht. Klopf später nochmal an.',
-  'seat.knockBusy': 'Da klopft gerade schon jemand. Versuch es gleich nochmal.',
-  'net.oldPage': 'An diesem Tisch läuft {game}. Lade die Seite neu, dann kannst du mitspielen.',
-  // Wortteil „Lade die Seite neu“ eingefroren: Gäste von 2.7 kennen den Code nicht und lesen nur msg (keepsInvite)
-  'net.update': 'An diesem Tisch läuft eine neuere Version. Lade die Seite neu, dann kannst du mitspielen.',
-  'net.hostOld': 'An diesem Tisch läuft noch eine ältere Version. Der Gastgeber muss die Seite neu laden.',
-  'net.loading': '{game} lädt noch. Einen Moment.',
-  'open.chat': 'Hier gibt es nur Kurzsprüche.',
-  'open.name': 'Such dir für offene Tische einen anderen Namen aus.',
-  'open.names': 'Ein Name am Tisch passt nicht zu offenen Tischen.',
-  'open.private': 'Dieser Tisch ist nicht mehr offen.',
-  'open.locked': 'Hier sitzt gerade jemand Fremdes, so lange bleibt der Tisch offen.',
-  'open.device': 'Dein Gerät lässt sich hier nicht erkennen. Lade die Seite neu.',
-  'open.game': 'Dieser offene Tisch bleibt bei {game}.',
-  'open.turn': 'An offenen Tischen gehen nur {min} bis {max} Sekunden pro Zug.',
+  'seat.tooMany': '{game} works with {max} people at most.',
+  'seat.full': 'The table is full.',
+  'seat.fullPlaying': 'The game is already on and all seats are taken.',
+  'seat.taken': 'That seat is already taken.',
+  'seat.kicked': "The host kicked you out. You can't come back to this table.",
+  'seat.knockNo': "The host won't let you in this time. Maybe next game.",
+  'seat.knockLate': 'Nobody opened up. Knock again later.',
+  'seat.knockBusy': 'Someone else is knocking right now. Try again in a moment.',
+  'net.oldPage': 'This table is playing {game}. Reload the page to join in.',
+  'net.update': 'This table runs a newer version. Reload the page to join in.',
+  'net.hostOld': 'This table still runs an older version. The host needs to reload the page.',
+  'net.loading': '{game} is still loading. One moment.',
+  'open.chat': 'Only quick phrases here.',
+  'open.name': 'Pick a different name for open tables.',
+  'open.names': "A name at the table doesn't fit open tables.",
+  'open.private': "This table isn't open anymore.",
+  'open.locked': 'A stranger is sitting here, so the table stays open for now.',
+  'open.device': "Your device can't be recognised here. Reload the page.",
+  'open.game': 'This open table sticks with {game}.',
+  'open.turn': 'Open tables only allow {min} to {max} seconds per turn.',
   'open.rules': (f) =>
     f.num('max')
-      ? `An offenen Tischen gehen höchstens ${f.num('max')} Sonderregeln.`
-      : 'Sonderregeln gibt es an offenen Tischen nur mit Premium in der App.',
-  'sh.swapOver': 'Tauschen geht nur vor dem Start.',
-  'sh.swapping': "Erst wird getauscht. Los geht's, wenn alle fertig getauscht haben.",
-  'sh.noFour': 'Du hast keine 4.',
-  'sh.winClosed': 'Zu spät, die erste Karte liegt schon.',
-  'sh.blindOnly': 'Mit verdeckten Karten geht das nicht.',
-  'sh.bombWin': 'Moment, die 4er werden noch reingeworfen.',
-  'sh.bombLate': 'Zu spät, das geht nicht mehr.',
-  'sh.cutOff': 'Bomben sind an diesem Tisch aus.',
-  'sh.winLock': 'Kurz warten, erst dürfen alle ihre 4er reinwerfen.',
-  'sh.handFirst': 'Erst die Handkarten ausspielen.',
-  'sh.noFit': 'Die Karte passt nicht auf den Stapel.',
-  'sh.pileEmpty': 'Der Stapel ist leer. Leg einfach eine Karte.',
-  'sh.blindLast': 'Erst Hand und offene Karten spielen.',
-  'dk.defending': 'Du verteidigst gerade.',
-  'dk.notLead': 'Zuerst greift jemand anderes an.',
-  'dk.rankNotOnTable': 'Nachlegen geht nur mit Werten, die schon auf dem Tisch liegen.',
-  'dk.passed': 'Du hast gepasst. Nachlegen geht erst wieder bei einem neuen Wert oder wenn aufgenommen wird.',
-  'dk.passedTake': 'Du hast gepasst. In diesen Angriff legst du nichts mehr nach.',
+      ? `Open tables allow at most ${f.num('max')} house rules.`
+      : 'House rules at open tables need Premium in the app.',
+  'sh.swapOver': 'Swapping only works before the start.',
+  'sh.swapping': "Swapping first. We start once everyone's done swapping.",
+  'sh.noFour': "You don't have a 4.",
+  'sh.winClosed': 'Too late, the first card is already down.',
+  'sh.blindOnly': "That doesn't work with face-down cards.",
+  'sh.bombWin': 'Hold on, the 4s are still being thrown in.',
+  'sh.bombLate': "Too late, that doesn't work anymore.",
+  'sh.cutOff': 'Bombs are off at this table.',
+  'sh.winLock': 'Wait a sec, everyone gets to throw in their 4s first.',
+  'sh.handFirst': 'Play your hand first.',
+  'sh.noFit': "That card doesn't go on the pile.",
+  'sh.pileEmpty': 'The pile is empty. Just play a card.',
+  'sh.blindLast': 'Play your hand and face-up cards first.',
+  'dk.defending': "You're defending right now.",
+  'dk.notLead': 'Someone else attacks first.',
+  'dk.rankNotOnTable': 'You can only add ranks that are already on the table.',
+  'dk.passed': 'You passed. You can add again once a new rank shows up or someone picks up.',
+  'dk.passedTake': "You passed. You're not adding anything to this attack.",
   'dk.room': (f) => {
     const n = f.num('n');
     if (n == null) return null;
-    if (n <= 0) return 'Dieser Angriff ist voll.';
-    return n === 1 ? 'In diesen Angriff darf nur noch eine Karte.' : `In diesen Angriff dürfen nur noch ${n} Karten.`;
+    if (n <= 0) return 'This attack is full.';
+    return n === 1 ? 'Only one more card fits in this attack.' : `Only ${n} more cards fit in this attack.`;
   },
-  'dk.transferOff': 'Weiterschieben ist an diesem Tisch aus.',
-  'dk.notDefender': 'Das kann nur, wer verteidigt.',
-  'dk.transferLate': 'Schon geschlagen, Schieben geht nicht mehr.',
-  'dk.taking': 'Du nimmst schon auf.',
-  'dk.tableEmpty': 'Noch liegt nichts auf dem Tisch.',
-  'dk.transferRank': 'Weiterschieben geht nur mit dem gleichen Wert.',
+  'dk.transferOff': 'Passing it on is off at this table.',
+  'dk.notDefender': 'Only the defender can do that.',
+  'dk.transferLate': 'Already beaten, too late to pass it on.',
+  'dk.taking': "You're already picking up.",
+  'dk.tableEmpty': 'Nothing on the table yet.',
+  'dk.transferRank': 'You can only pass it on with the same rank.',
   'dk.nextShort': (f) => {
     const p = f.name('p');
     const n = f.num('n');
-    if (!p || f.me('p')) return 'Der Nächste hat dafür zu wenige Karten.';
-    return n == null ? `${p} hat dafür zu wenige Karten.` : `${p} hat nur ${n} ${n === 1 ? 'Karte' : 'Karten'}.`;
+    if (!p || f.me('p')) return "The next person doesn't have enough cards for that.";
+    return n == null ? `${p} doesn't have enough cards for that.` : `${p} only has ${n} ${n === 1 ? 'card' : 'cards'}.`;
   },
-  'dk.pairGone': 'Diese Karte liegt nicht auf dem Tisch.',
-  'dk.beaten': 'Diese Karte ist schon geschlagen.',
-  'dk.noBeat': 'Die Karte schlägt das nicht.',
-  'dk.allBeaten': 'Alles ist geschlagen.',
-  'dk.leadFirst': 'Du musst zuerst angreifen.',
-  'dk.openCards': 'Erst muss alles geschlagen sein.',
-  'dk.noTarget': 'Diese Karte schlägt keinen offenen Angriff.',
-  'dk.pickPair': 'Tippe den Angriff an, den du schlagen willst.',
-  'dk.oneCard': 'Schlagen geht mit genau einer Karte.',
-  'dk.dropPair': 'Zieh die Karte auf den Angriff, den du schlagen willst.',
-  'cb.peekOver': 'Ansehen geht nur zu Beginn der Runde.',
-  'cb.pickTwo': (f) => (f.num('n') === 1 ? 'Wähle eine deiner Karten.' : 'Wähle zwei deiner Karten.'),
-  'cb.peeking': 'Erst sehen sich alle ihre zwei Karten an.',
-  'cb.drawn': 'Du hast schon gezogen.',
-  'cb.pileNoCards': 'Ohne eigene Karten kannst du die Ablage nicht nehmen. Zieh vom Stapel.',
-  'cb.pileEmpty': 'Die Ablage ist leer.',
-  'cb.deckEmpty': 'Der Stapel ist leer.',
-  'cb.caboLate': 'Spick rufst du statt zu ziehen.',
-  'cb.called': 'Spick wurde schon gerufen.',
-  'cb.drawFirst': 'Zieh zuerst eine Karte.',
-  'cb.mustSwap': 'Eine Karte von der Ablage musst du tauschen.',
-  'cb.noPeek': 'Ansehen geht nur mit einer 7 oder 8.',
-  'cb.pickOwn': 'Wähle eine deiner Karten.',
-  'cb.noSpy': 'Ausspionieren geht nur mit einer 9 oder 10.',
-  'cb.pickOther': 'Wähle eine Karte von jemand anderem.',
-  'cb.noBlind': 'Blind tauschen geht nur mit Bube oder Dame.',
-  'cb.pickPair': 'Wähle eine eigene und eine fremde Karte.',
-  'cb.pickSwap': 'Wähle die Karten, die du tauschen willst.',
-  'cb.snapOff': 'Schnappen ist an diesem Tisch aus.',
-  'cb.snapLate': 'Zu spät, oben liegt schon eine andere Karte.',
-  'cb.finishTurn': 'Spiel erst deinen Zug zu Ende.',
-  'cb.noKing': 'Ansehen und tauschen geht nur mit einem schwarzen König.',
-  'cb.noTrade': 'Sieh dir zuerst eine eigene und eine fremde Karte an.',
-  'cb.kingGone': 'Eine der beiden Karten ist inzwischen weg, du kannst nur noch behalten.',
-  'cb.guarded': (f) => (f.has('p') ? `${f.name('p')} hat gerufen, die Karten sind geschützt.` : null),
-  'cb.stealOff': 'Fremde Karten schnappen ist an diesem Tisch aus.',
-  'cb.pickGive': 'Wähle die eigene Karte, die du dafür abgibst.',
-  'pa.noRoll': 'Erst würfeln.',
-  'pa.noRolls': 'Du hast schon dreimal gewürfelt. Trag jetzt ein Feld ein.',
-  'pa.allHeld': 'Alle Würfel sind gehalten. Gib einen frei oder trag ein Feld ein.',
-  'pa.taken': 'Dieses Feld ist schon eingetragen.',
-  'pa.noField': 'Dieses Feld gibt es in dieser Partie nicht.',
-  'pa.noDie': 'Diesen Würfel gibt es nicht.',
+  'dk.pairGone': "That card isn't on the table.",
+  'dk.beaten': 'That card is already beaten.',
+  'dk.noBeat': "That card doesn't beat it.",
+  'dk.allBeaten': 'Everything is beaten.',
+  'dk.leadFirst': 'You have to attack first.',
+  'dk.openCards': 'Everything has to be beaten first.',
+  'dk.noTarget': "That card doesn't beat any open attack.",
+  'dk.pickPair': 'Tap the attack you want to beat.',
+  'dk.oneCard': 'Beating works with exactly one card.',
+  'dk.dropPair': 'Drag the card onto the attack you want to beat.',
+  'cb.peekOver': 'Peeking only works at the start of the round.',
+  'cb.pickTwo': (f) => (f.num('n') === 1 ? 'Pick one of your cards.' : 'Pick two of your cards.'),
+  'cb.peeking': 'Everyone looks at their two cards first.',
+  'cb.drawn': 'You already drew.',
+  'cb.pileNoCards': "You can't take from the discard pile without cards of your own. Draw from the deck.",
+  'cb.pileEmpty': 'The discard pile is empty.',
+  'cb.deckEmpty': 'The deck is empty.',
+  'cb.caboLate': 'You call Peek instead of drawing.',
+  'cb.called': 'Peek was already called.',
+  'cb.drawFirst': 'Draw a card first.',
+  'cb.mustSwap': 'A card from the discard pile has to be swapped in.',
+  'cb.noPeek': 'Peeking only works with a 7 or 8.',
+  'cb.pickOwn': 'Pick one of your cards.',
+  'cb.noSpy': 'Spying only works with a 9 or 10.',
+  'cb.pickOther': "Pick someone else's card.",
+  'cb.noBlind': 'Blind swaps only work with a Jack or Queen.',
+  'cb.pickPair': 'Pick one of your cards and one of theirs.',
+  'cb.pickSwap': 'Pick the cards you want to swap.',
+  'cb.snapOff': 'Snapping is off at this table.',
+  'cb.snapLate': "Too late, there's a different card on top now.",
+  'cb.finishTurn': 'Finish your turn first.',
+  'cb.noKing': 'Look and swap only works with a black King.',
+  'cb.noTrade': 'Look at one of your cards and one of theirs first.',
+  'cb.kingGone': 'One of the two cards is gone, you can only keep now.',
+  'cb.guarded': (f) => (f.has('p') ? `${f.name('p')} called, their cards are protected.` : null),
+  'cb.stealOff': "Snapping other people's cards is off at this table.",
+  'cb.pickGive': 'Pick the card of yours you give away for it.',
+  'pa.noRoll': 'Roll first.',
+  'pa.noRolls': "You've rolled three times already. Score a box now.",
+  'pa.allHeld': 'All dice are held. Release one or score a box.',
+  'pa.taken': 'That box is already scored.',
+  'pa.noField': "That box doesn't exist in this game.",
+  'pa.noDie': "That die doesn't exist.",
   'pa.joker': (f) => {
     const n = PA_UPPER_DAT[f.num('n') ?? 0];
-    return n ? `Dieser Pasch gehört zuerst zu den ${n}.` : 'Dieser Pasch gehört zuerst in sein oberes Feld.';
+    return n ? `This Yacht goes in the ${n} first.` : 'This Yacht goes in its upper box first.';
   },
-  'pa.jokerLow': 'Solange unten ein Feld frei ist, gehört der Pasch nach unten.',
-  'pa.stich': 'Beim Stechen zählt nur ein Wurf mit allen fünf Würfeln.',
-  'pa.open': 'Beim Anwürfeln zählt nur ein Wurf mit allen fünf Würfeln.',
-  'pa.callFirst': 'Erst ansagen, dann weiterwürfeln.',
-  'pa.called': 'Angesagt ist angesagt. Das Feld steht schon fest.',
-  'pa.callDone': 'Du hast schon angesagt.',
-  'pa.noCall': 'Ansagen gibt es nur mit der Hausregel „Mit Ansage“.',
-  'pa.order': 'Von oben nach unten: erst das oberste freie Feld.',
-  'sz.chosen': 'Die Karten sind schon verteilt, gewählt wird jetzt nicht mehr.',
-  'sz.dealerOnly': 'Das entscheidet, wer gibt.',
+  'pa.jokerLow': 'While a lower box is free, the Yacht goes down there.',
+  'pa.stich': 'In a roll-off only a roll with all five dice counts.',
+  'pa.open': 'In the opening roll only a roll with all five dice counts.',
+  'pa.callFirst': 'Call a box first, then keep rolling.',
+  'pa.called': 'Called is called. That box is set.',
+  'pa.callDone': 'You already called.',
+  'pa.noCall': 'Calling only works with the “Call it” house rule.',
+  'pa.order': 'Top to bottom: the highest free box first.',
+  'sz.chosen': 'The cards are dealt, no more choosing now.',
+  'sz.dealerOnly': 'The dealer decides that.',
   'sz.choosing': (f) => {
-    if (!f.has('p')) return 'Erst wird entschieden, ob die Karten bleiben.';
-    if (f.me('p')) return 'Erst entscheidest du, ob deine Karten bleiben.';
+    if (!f.has('p')) return 'First we decide whether the cards stay.';
+    if (f.me('p')) return 'First you decide whether your cards stay.';
     const p = f.name('p');
-    return p && `Erst entscheidet ${p}, ob die Karten bleiben.`;
+    return p && `First ${p} decides whether the cards stay.`;
   },
-  'sz.knocked': 'Es wurde schon geklopft.',
-  'sz.knockEarly': 'Klopfen geht erst, wenn jeder einmal dran war.',
-  'bet.closed': 'Tippen geht nur während der Partie.',
-  'bet.notDone': 'Tippen kannst du, sobald du fertig bist.',
-  'bet.twice': 'Du hast schon getippt.',
+  'sz.knocked': 'Someone already knocked.',
+  'sz.knockEarly': "You can only knock once everyone's had a turn.",
+  'bet.closed': 'Guessing only works during the game.',
+  'bet.notDone': "You can guess once you're done.",
+  'bet.twice': 'You already guessed.',
   'bet.targetDone': (f) => {
-    if (f.me('p')) return 'Du bist schon fertig. Tipp auf jemand anderen.';
+    if (f.me('p')) return "You're already done. Guess someone else.";
     const p = f.name('p');
-    return p && `${p} ist schon fertig. Tipp auf jemand anderen.`;
+    return p && `${p} is already done. Guess someone else.`;
   },
-  'host.self': 'Du bist schon Gastgeber.',
-  'host.bot': 'Eine KI kann nicht Gastgeber werden.',
-  'host.offline': 'Die Person ist gerade nicht verbunden.',
-  'host.unknown': 'Die Person sitzt nicht mehr am Tisch.',
-  'vote.fixed': 'Dieser offene Tisch bleibt bei {game}, abstimmen geht hier nicht.',
-  'heart.self': 'Dir selbst ein Herz geben gilt nicht. Wer war heute sonst noch lustig?',
-  'heart.bot': 'Die KI lacht nie mit. Dein Herz geht an einen Menschen.',
-  'heart.unknown': 'Die Person war heute Abend nicht am Tisch.',
-  'chat.word': 'So ein Wort bleibt hier draußen. Schreib es anders.',
-  'stake.fixed': 'Der Einsatz steht seit dem Aufmachen fest.',
-  'acc.taken': 'Dieses Konto sitzt schon an einem anderen Platz.',
-  'acc.locked': 'Das Konto am Platz steht bis zum Ende der Partie fest.',
+  'host.self': "You're already the host.",
+  'host.bot': "An AI can't be host.",
+  'host.offline': "That person isn't connected right now.",
+  'host.unknown': "That person isn't at the table anymore.",
+  'vote.fixed': 'This open table sticks with {game}, no voting here.',
+  'heart.self': "Giving yourself a heart doesn't count. Who else was funny tonight?",
+  'heart.bot': 'The AI never laughs along. Your heart goes to a human.',
+  'heart.unknown': "That person wasn't at the table tonight.",
+  'chat.word': 'That word stays outside. Say it differently.',
+  'stake.fixed': 'The stake is fixed since the table opened.',
+  'acc.taken': 'This account is already in another seat.',
+  'acc.locked': 'The account in this seat is fixed until the game ends.',
 };
 
 /** Argumente nie roh einsetzen: Namen über die Platz-ID, Spiele über GAME_NAME, Zahlen nur endlich. */
@@ -230,7 +224,7 @@ function fillOf(a: RejectArgs | undefined, ctx: RejectCtx): Fill {
     has: (k) => a?.[k] != null,
     name: (k) => {
       const v = id(k);
-      return v ? (ctx.name(v) ?? 'Jemand') : null;
+      return v ? (ctx.name(v) ?? 'Someone') : null;
     },
     num: (k) => {
       const v = a?.[k];

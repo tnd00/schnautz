@@ -1,3 +1,4 @@
+// Englischer Zwilling: gamesettings.en.ts, Logik dort gleich halten
 /*
  * Einstellungen eines Spiels: Regeln, Abweichungen und Kurzzeilen für die Lobby. Den Bogen in #modal zeichnet
  * gamesettings-sheet.ts, das nachgeladen wird. Die Lobby (render/lobby.ts) ruft syncGameSettings bei jeder neuen

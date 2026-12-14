@@ -4,6 +4,7 @@
  * `tb-body` und `tb-count` stehen mit `display: contents` (table.css), damit Legacy gleich bleibt.
  */
 import { TABLE } from '../../content/texts/table';
+import { UI_TEXT } from '../../content/texts/ui-sheets';
 import { App } from '../app';
 import { avatarImg } from '../pics';
 import { cardHTML } from '../cards';
@@ -28,9 +29,9 @@ export function tagHTML(t: TagModel | null): string {
 }
 
 /** KI-Zeichen vor dem Namen */
-const BOT = `<i class="botb" title="${TABLE.bot}">KI</i>`;
+const BOT = `<i class="botb" title="${TABLE.bot}">${UI_TEXT.bot}</i>`;
 /** KI-Zeichen als kleines Quadrat, so groß wie Krone oder 💩, wenn beide sich ein Feld teilen */
-const BOT_SQ = `<i class="botb sq" title="${TABLE.bot}">KI</i>`;
+const BOT_SQ = `<i class="botb sq" title="${TABLE.bot}">${UI_TEXT.bot}</i>`;
 /** W69: Premium-Abzeichen hinter dem Namen (Siegel mit Krone, Form in feedback.css), sehen alle. Ohne Text, Platz im Einstieg */
 export const premHTML = (p: Player | null | undefined): string => (p?.cosm?.badge ? '<i class="prem"></i>' : '');
 /** AFK (2.9): Die KI spielt für diesen Menschen, bis er wieder da ist. Steht wie das KI-Zeichen vor dem Namen */

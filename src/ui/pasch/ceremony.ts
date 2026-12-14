@@ -4,6 +4,7 @@
  * revealDelayOf rechnet es mit PA_STICH_MS ein (src/ui/ceremony-plan.ts). Ohne DOM, damit Node-Tests es nutzen.
  */
 import type { Stage } from '../ceremony-plan';
+import { PA_UI } from '../../content/texts/pasch-say';
 
 const num = (x: unknown): number => {
   const n = Number(x);
@@ -18,7 +19,7 @@ export const paPlan: Stage = {
   endKind: 'paend',
   doneKind: null,
   mark: '👑',
-  what: 'Sieger',
+  what: PA_UI.winner,
   tone: 'gold',
   // Die goldene Palette ist unter Sticker Limette, und die gehört Cabo
   palette: 'party',

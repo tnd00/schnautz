@@ -1,3 +1,4 @@
+// Englischer Zwilling: drag.en.ts, Logik dort gleich halten
 /*
  * Sätze fürs Ziehen (Plan 2.8, ziehen.md 4, 5.5 und 5.8): das Etikett am Geist zu jedem Code aus `DROP_SAY_CODES`
  * (src/game/drop.ts) und die Ansagen für den Vorleser. Argumente wie bei Ablehnungen: `n` Anzahl, `on` die Zielkarte,

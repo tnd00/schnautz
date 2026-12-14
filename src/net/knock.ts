@@ -6,6 +6,7 @@
  */
 import type { DataConnection } from 'peerjs';
 import { KNOCK_MS } from '../game/constants';
+import { KNOCK_TEXT } from '../content/texts/ui-core';
 import { rj } from '../game/reject';
 import { App, watch } from '../ui/app';
 import { $opt, esc } from '../ui/dom';
@@ -83,7 +84,7 @@ export function knockEnd(conn: DataConnection, why: KnockEnd): void {
   }
   strikes.push(Date.now());
   rejectConn(conn, st, '', rj(why === 'no' ? 'seat.knockNo' : 'seat.knockLate'));
-  if (why === 'late') toast(`${name} stand zu lange vor der Tür und ist wieder weg.`);
+  if (why === 'late') toast(KNOCK_TEXT.late(name));
 }
 
 /** Der Tisch geht beim Gastgeber zu (Verlassen, Schließen, anderer Tab, Übergabe): Anfrage endet mit gone */
@@ -102,11 +103,11 @@ function showBar(id: string, name: string): void {
   const bar = document.createElement('div');
   bar.id = 'knockbar';
   bar.setAttribute('role', 'alertdialog');
-  bar.setAttribute('aria-label', 'Jemand klopft an');
+  bar.setAttribute('aria-label', KNOCK_TEXT.label);
   bar.innerHTML =
-    `<span>${esc(name)} klopft an und will mitspielen.</span>` +
-    '<button type="button" class="btn primary small" data-k="1">Reinlassen</button>' +
-    '<button type="button" class="btn ghost small" data-k="0">Draußen lassen</button>';
+    `<span>${KNOCK_TEXT.ask(esc(name))}</span>` +
+    `<button type="button" class="btn primary small" data-k="1">${KNOCK_TEXT.yes}</button>` +
+    `<button type="button" class="btn ghost small" data-k="0">${KNOCK_TEXT.no}</button>`;
   bar.onclick = (e) => {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-k]');
     if (b && App.role === 'host') knockAnswer(id, b.dataset.k === '1');

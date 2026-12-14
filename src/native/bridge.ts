@@ -20,6 +20,7 @@
 import { chatText } from '../content/chat-text';
 import { APP_VERSION } from '../content/version';
 import { ctxOfState, rejectText } from '../content/texts';
+import { BRIDGE_TEXT } from '../content/texts/ui-core';
 import { frameState, send } from '../core/api';
 import { act } from '../game/actions';
 import { MIN_SEATS, STAKES } from '../game/constants';
@@ -285,7 +286,7 @@ type Msg =
 
 /** Den Takt als Netz für Änderungen ohne Haken (etwa eine Ansicht, die ein Shithead-Ablauf zurückhält) */
 const TICK_MS = 250;
-const AGAIN = 'Das hat gerade nicht geklappt. Versuch es gleich nochmal.';
+const AGAIN = BRIDGE_TEXT.again;
 /** So lange gilt eine Ablehnung als Antwort auf den Zug aus der App (W21), beim Gast samt Weg zum Gastgeber */
 const ACT_MS = 5000;
 
@@ -878,8 +879,8 @@ function sheetClosed(): void {
 }
 
 function openSheet(name: string): void {
-  if (name !== 'dev') return fail('sheet', 'sheet.unknown', 'Diesen Bogen gibt es nicht.');
-  if (!LS.get('dev', false)) return fail('sheet', 'sheet.locked', 'Das Dev-Menü ist nicht freigeschaltet.');
+  if (name !== 'dev') return fail('sheet', 'sheet.unknown', BRIDGE_TEXT.sheetUnknown);
+  if (!LS.get('dev', false)) return fail('sheet', 'sheet.locked', BRIDGE_TEXT.sheetLocked);
   if (!document.getElementById('appsheet-css')) {
     const st = document.createElement('style');
     st.id = 'appsheet-css';
@@ -936,7 +937,7 @@ function get(c: GetCmd): void {
       return void import('../content/changelog').then((m) => done(m.CHANGELOG), broken);
     case 'rules': {
       const game = c.game ?? v?.game;
-      if (!game) return fail('get', 'get.noGame', 'Für welches Spiel?');
+      if (!game) return fail('get', 'get.noGame', BRIDGE_TEXT.noGame);
       return void import('../ui/render/rules-doc').then(
         (m) => done(m.rulesDoc(game, v?.game === game ? v : null), game),
         broken,
@@ -945,14 +946,14 @@ function get(c: GetCmd): void {
     case 'gamesettings': {
       // W67: Mit einem anderen Spiel oder ohne Tisch die Standardregeln dieses Spiels
       const g = c.game && c.game !== v?.game ? c.game : null;
-      if (!v && !g) return fail('get', 'get.noTable', 'Das geht nur am Tisch.');
+      if (!v && !g) return fail('get', 'get.noTable', BRIDGE_TEXT.noTable);
       return void import('../ui/render/gamesettings-doc').then(
         (m) => (g ? done(m.gameSettingsDocFor(g), g) : v && done(m.gameSettingsDoc(v), v.game)),
         broken,
       );
     }
     case 'board':
-      if (!v) return fail('get', 'get.noTable', 'Das geht nur am Tisch.');
+      if (!v) return fail('get', 'get.noTable', BRIDGE_TEXT.noTable);
       return void import('../ui/render/board-doc').then((m) => done(m.boardDoc(v), v.game), broken);
   }
 }
@@ -977,7 +978,7 @@ export const frame = {
       }
       case 'host':
         if (c.stake !== undefined && (!c.open || !STAKES.includes(c.stake)))
-          return post({ e: 'error', op: 'host', code: 'stake.invalid', text: 'Diesen Einsatz gibt es nicht.' });
+          return post({ e: 'error', op: 'host', code: 'stake.invalid', text: BRIDGE_TEXT.stakeInvalid });
         op = c.t;
         post({ e: 'busy', op });
         return host(c);
@@ -999,7 +1000,7 @@ export const frame = {
         return;
       }
       case 'report':
-        if (noLive()) return fail('report', 'test.nolive', 'Im Testmodus geht keine Meldung raus.');
+        if (noLive()) return fail('report', 'test.nolive', BRIDGE_TEXT.testNoLive);
         void report(c.code, c.name, c.grund, c.gemeldet, c.text).then(
           (ok) => ok || fail('report', 'net.unavailable', AGAIN),
         );
@@ -1021,7 +1022,7 @@ export const frame = {
         // Dieselbe Rückfrage wie im Menü, nur nativ (W12)
         const [text, yes] = leaveAsk();
         askGo = leaveTable;
-        return post({ e: 'ask', op: 'leave', text, yes, no: 'Abbrechen' });
+        return post({ e: 'ask', op: 'leave', text, yes, no: BRIDGE_TEXT.cancel });
       }
       case 'open':
         if (c.on === !!App.view?.rules.open) return poke();
@@ -1045,7 +1046,7 @@ export const frame = {
         // Dieselben Sperren wie die Geste im Browser (paShake in src/ui/pasch/throw.ts), sonst ein Fehler
         const g = App.view?.game;
         if (g && lazyUI(g)?.shake?.(c.phase)) return;
-        return post({ e: 'error', op: 'shake', code: 'shake.none', text: 'Schütteln geht gerade nicht.' });
+        return post({ e: 'error', op: 'shake', code: 'shake.none', text: BRIDGE_TEXT.shakeNone });
       }
       case 'chat': {
         const ph = c.phrase;
@@ -1064,13 +1065,13 @@ export const frame = {
         return move('heart', { type: 'heart', to: c.to });
       case 'knock':
         return void import('../net/knock').then(
-          (k) => k.knockAnswer(c.id, c.ok) || fail('knock', 'knock.gone', 'Die Anfrage ist schon vorbei.'),
+          (k) => k.knockAnswer(c.id, c.ok) || fail('knock', 'knock.gone', BRIDGE_TEXT.knockGone),
         );
       case 'frame':
         return setFrameOpen(c.open);
       case 'account': {
         if (c.id !== null && !isAcc(c.id))
-          return post({ e: 'error', op: 'account', code: 'acc.invalid', text: 'Diese Konto-Kennung passt nicht.' });
+          return post({ e: 'error', op: 'account', code: 'acc.invalid', text: BRIDGE_TEXT.accInvalid });
         // Ein neuer Befehl bekommt neue Versuche, auch mit gleicher Kennung
         sync.account = { a: { type: 'acc', id: c.id }, want: JSON.stringify(c.id?.toLowerCase() ?? null) };
         return poke();
@@ -1092,7 +1093,7 @@ export const frame = {
             e: 'error',
             op: 'cosmetics',
             code: 'cosm.unknown',
-            text: 'Diese Ausrüstung kennt der Tisch nicht.',
+            text: BRIDGE_TEXT.cosmUnknown,
           });
         // Der eigene Look folgt der Ausrüstung wie die Wahl im Bogen Design, auch ohne Tisch
         setCosmLook(c.equip.design, c.equip.karten);
@@ -1111,7 +1112,7 @@ export const frame = {
 export function bridgeFits(): boolean {
   const b = (globalThis as { schnautzNative?: { bridge?: unknown } }).schnautzNative?.bridge;
   if (b === undefined || (Array.isArray(b) && b.includes(BRIDGE_VERSION))) return true;
-  post({ e: 'error', op: 'bridge', code: 'bridge.mismatch', text: 'Dieser Stand passt nicht zur App.' });
+  post({ e: 'error', op: 'bridge', code: 'bridge.mismatch', text: BRIDGE_TEXT.mismatch });
   return false;
 }
 
@@ -1143,7 +1144,7 @@ export function initBridge(): void {
     if (!fromApp) return false;
     fromApp = false;
     askGo = go;
-    post({ e: 'ask', op: 'host', text, yes, no: 'Abbrechen' });
+    post({ e: 'ask', op: 'host', text, yes, no: BRIDGE_TEXT.cancel });
     return true;
   };
   // Zur Spielhalle (W20): Swift blendet den Tisch aus, der Tisch läuft weiter. Nur hier, im Browser bleibt es versteckt

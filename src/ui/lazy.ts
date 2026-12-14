@@ -13,6 +13,7 @@
 import type { GameKind } from '../game/types';
 import { $ } from './dom';
 import { toast } from './feedback';
+import { UI_TEXT } from '../content/texts/ui-sheets';
 import { loadPeer } from '../net/peerlib';
 import { offeredGames } from './app-games';
 import { loadGame } from './game-ui';
@@ -90,7 +91,7 @@ function openWith<M>(p: Part<M>, html: (m: M) => string, before?: () => void): v
       show(m);
     },
     () => {
-      if (n === ask) toast('Das Fenster ließ sich nicht laden, bitte noch einmal tippen.');
+      if (n === ask) toast(UI_TEXT.lazyFail);
     },
   );
 }

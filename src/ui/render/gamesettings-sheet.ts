@@ -1,3 +1,4 @@
+// Englischer Zwilling: gamesettings-sheet.en.ts, Logik dort gleich halten
 /*
  * Einstellungen eines Spiels als Bogen in #modal: Regeln als Schalter, Leben oder Zielpunkte und die Zeit pro Zug.
  * Der Gastgeber kann alles ändern, Gäste sehen dieselben Zeilen gesperrt, Abweichungen vom Standard markiert.

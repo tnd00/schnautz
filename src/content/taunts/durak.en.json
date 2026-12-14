@@ -1,0 +1,117 @@
+{
+  "screen": {
+    "dkLoserSelf": [
+      "You're the Durak. The fool's cap fits like a glove 🤡",
+      "Everyone's out, only you are still holding cards. Lovely fan, by the way.",
+      "Durak means fool. Now you know firsthand.",
+      "The others are done. So are you, just in a different way.",
+      "The cap is yours until someone else messes up. Could take a while.",
+      "Don't nod too much, or the cap falls off.",
+      "Next game you get attacked first. Just so you know 😇",
+      "In the end it was just you and your cards. A touching couple.",
+      "You just liked keeping the cards. They like you too.",
+      "Rematch? The cap could use a change of head."
+    ],
+    "dkLoserOther": [
+      "{name} is the Durak. The fool's cap is already on 🤡",
+      "Big moment for {name}. The cap has arrived!",
+      "Everyone's out, only {name} is still clinging to cards. Loyal soul.",
+      "{name} just wouldn't let go of the cards.",
+      "{name} is the Durak. Is anyone here surprised?",
+      "Next game {name} gets attacked first. Look forward to it 😈",
+      "{name} wears the cap now. Until someone else messes up.",
+      "Be nice to {name}. Being Durak is punishment enough 😇",
+      "The cards fell in love with {name}. And never let go.",
+      "Today the fool's cap goes to {name}. Perfect fit."
+    ],
+    "dkWinSelf": [
+      "First place! The cap stays with the others today 😎",
+      "No cards left. Now you get to sit back and watch 🍿",
+      "The fool's cap is looking for someone else. Not you, anyway.",
+      "All gone, nothing left in hand. Durak can be that easy.",
+      "That's how Durak is done. Questions after class.",
+      "Out before everyone else. Almost rude.",
+      "First to dump every card. Someone else gets the cap 👋",
+      "Out before it got tight. The cap wouldn't have suited you anyway.",
+      "You're through. The others are only defending their honor now."
+    ],
+    "dkTakeSelf": [
+      "You pick up. The others will surely pile on more 😈",
+      "Can't beat it? Then take it all home.",
+      "Too weak to beat, strong enough to carry.",
+      "Picking up is a strategy too. A bad one, but still.",
+      "The cards are coming to you. Not by choice.",
+      "Keep your hand open, there's more coming.",
+      "Who can't beat must take. So it is written.",
+      "The others are already grinning and digging for more.",
+      "Picking up. It won't be that bad. It will."
+    ],
+    "dkTakeOther": [
+      "{name} picks up. Who's got more to throw in? 😈",
+      "{name} can't beat it. Quick, pile something on!",
+      "Gift time for {name}! Everyone may add a present 🎁",
+      "{name} takes it. The perfect moment to dump your duds.",
+      "{name} has no answer. We have a few more questions.",
+      "{name} opens wide. Time for your worst cards.",
+      "{name} is picking up. Anyone help carry? No? Then pile on.",
+      "{name} collects. Feel free to clean out your hands.",
+      "{name} won't beat that anymore. The table says thanks."
+    ],
+    "dkBigPickupSelf": [
+      "{n} cards at once. Do you even have enough fingers?",
+      "You pick up {n} cards. It's going to be a long night.",
+      "{n} cards freshly delivered. Sign here please 🧾",
+      "{n} more cards. The fool's cap is waving from afar 🤡",
+      "Your fan grows by {n} cards. Looks almost festive.",
+      "{n} of them. Stocking up for winter, are we?",
+      "With {n} new cards you're now the table's warehouse.",
+      "{n} cards in hand. The others thank you kindly.",
+      "That was {n} cards. Sort them in peace, we'll wait."
+    ],
+    "dkBigPickupOther": [
+      "{name} hauls {n} cards home 🛒",
+      "{n} cards for {name}. That hand is starting to look like a peacock 🦚",
+      "{name} gets {n} new cards. It's getting crowded in there.",
+      "Thanks {name}! Our {n} cards are in good hands with you.",
+      "{name} picks up {n} cards. The fool's cap draws closer 🤡",
+      "{n} cards move in with {name}. Hope there's enough room.",
+      "{name} collects {n} cards. Everyone needs a hobby.",
+      "{name} has {n} more cards now. The rest of us finally have room.",
+      "{n} in one go. {name} is clearing the table single-handedly."
+    ],
+    "dkTransferOnMe": [
+      "{name} pushes it on. Surprise, now you defend! 🎁",
+      "{name} just hands the attack over to you. How thoughtful.",
+      "Pushed on! {name} left the work to you.",
+      "{name} couldn't be bothered. Now it's all on you.",
+      "Hot potato from {name}. Catch!",
+      "{name} passes you the ball. Defend yourself nicely 😇",
+      "Thanks {name}, said nobody. You have to beat it now.",
+      "{name} shoved the attack your way. That was personal.",
+      "Suddenly you're defending. {name} smiles all innocent."
+    ],
+    "dkBitoSelf": [
+      "All beaten. Bito! 🧹",
+      "Fended off! The attackers better bundle up 😏",
+      "Not a scratch. The cards go to the Bito pile.",
+      "Clean defense. The others look rather glum.",
+      "Wall built, attack bounced.",
+      "That was textbook defending.",
+      "Nothing got through. The others need a new plan.",
+      "Beaten, stacked, cleared away. On we go.",
+      "That's all? You've survived worse."
+    ],
+    "dkDurakAgain": [
+      "{name} is Durak again, {n} times now. The cap has a reserved seat 🤡",
+      "{name} again! Durak number {n}, it's becoming a tradition.",
+      "{n} times Durak. {name} won't give the cap back anymore.",
+      "{name} and the fool's cap, a love story in {n} chapters.",
+      "Durak number {n} for {name}. We stopped counting. Almost.",
+      "{name} has been Durak {n} times. Time for a cap with a name tag.",
+      "Durak number {n}. {name}, that's not bad luck anymore, that's talent.",
+      "The cap knows the way to {name} by heart by now. That's {n} times.",
+      "{name} collects fool's caps. That's {n} so far."
+    ]
+  },
+  "bot": {}
+}

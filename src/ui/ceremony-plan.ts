@@ -9,6 +9,7 @@
 import { cbShowMs } from '../game/cabo-show';
 import { SZ_SHOW, szShowMs } from '../game/schnautz-show';
 import { LOSER_NAME, unreachable } from '../game/games';
+import { ZER_UI } from '../content/texts/ui-core';
 import type { Card, GameKind, LogEntry, Result, View } from '../game/types';
 import type { PaletteName } from './look';
 import { needUI } from './game-ui';
@@ -152,7 +153,7 @@ export function planOf(game: GameKind): CeremonyPlan {
         endKind: 'cbend',
         doneKind: null,
         mark: '👑',
-        what: 'Spicker-König',
+        what: ZER_UI.what.cabo,
         tone: 'gold',
         palette: 'gold',
         sfx: 'jwin_cb',
@@ -167,7 +168,7 @@ export function planOf(game: GameKind): CeremonyPlan {
         endKind: 'szend',
         doneKind: null,
         mark: '👑',
-        what: 'Sieger',
+        what: ZER_UI.what.schnautz,
         tone: 'gold',
         // Die goldene Palette ist unter Sticker Limette, und die gehört Cabo
         palette: 'party',

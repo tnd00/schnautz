@@ -17,6 +17,7 @@ import { SZ_KINO } from '../../content/texts/table-sz-kino';
 import { TAUNTS } from '../../content/taunt-pots';
 import kinoTaunts from '../../content/taunts/schnautz-kino.json' with { type: 'json' };
 import { SZ_TABLE } from '../../content/texts/table-sz';
+import { SZ_UI } from '../../content/texts/ui-sz-sh';
 import { ffwdInLog } from '../../net/pace';
 import { App } from '../app';
 import { cardHTML, livesHTML } from '../cards';
@@ -92,7 +93,7 @@ function livesAt(v: View, p: Player, t: number): string | null {
   if (t < fly) return o.out ? SZ_TABLE.lives(o) : livesHTML(o, v.rules);
   if (c.to === 'out' || o.lives <= p.lives) return null;
   const max = Math.min(8, Math.max(v.rules.lives, o.lives));
-  let h = `<span class="lives" title="${num(p.lives)} Leben">`;
+  let h = `<span class="lives" title="${SZ_UI.livesTitle(num(p.lives))}">`;
   for (let i = 0; i < max; i++)
     h += `<span class="coaster${i < p.lives ? '' : i < o.lives ? ' lost justlost szfly' : ' lost'}"></span>`;
   return `${h}</span>`;
@@ -264,7 +265,7 @@ function banner(c: LevelCtx, e: Result): void {
   const r = schnautzResult(c.v);
   const cue = cueOf(e, c);
   if (!r || !cue) return;
-  const b = bannerOf(r, (id) => (id === App.me ? 'du' : esc(nameOf(c.v, id, e.names?.[id]))), App.me);
+  const b = bannerOf(r, (id) => (id === App.me ? SZ_KINO.du : esc(nameOf(c.v, id, e.names?.[id]))), App.me);
   const qs = b.plaques.map((q) => `<span class="szcq">${q}</span>`).join('');
   const sub = b.line + (qs ? `<span class="szcqs">${qs}</span>` : '');
   setTimeout(() => sfx(r.changes[App.me] ? 'jround_l' : 'jround_w'), 300);
@@ -334,10 +335,10 @@ function result(c: LevelCtx, e: Result): void {
 function round(c: LevelCtx, e: Extract<LogEntry, { k: 'round' }>): void {
   const v = c.v;
   if (!e.p || !e.start || ffwdInLog(v.log)) return;
-  const nm = (id: string) => (id === App.me ? 'du' : nameOf(v, id));
+  const nm = (id: string) => (id === App.me ? SZ_KINO.du : nameOf(v, id));
   const text = SZ_KINO.round(e.r, nm(e.p), e.p === App.me, nm(e.start), e.start === App.me);
   // Runde 1 nur mit dem Ziel, sonst ist die Zeile in der kurzen Zeit nicht lesbar (Geber und Zug zeigt der Tisch)
-  emit({ level: 'small' }, { text: e.r === 1 ? `Runde 1 · ${SZ_KINO.goal}` : text, delay: 700 });
+  emit({ level: 'small' }, { text: e.r === 1 ? `${SZ_KINO.round1}${SZ_KINO.goal}` : text, delay: 700 });
 }
 
 /** Spruch im Blatt am Rundenende */

@@ -50,6 +50,7 @@ import {
   wireReject,
 } from './protocol';
 import { ctxOfState, rejectLog } from '../content/texts';
+import { NET_TEXT } from '../content/texts/ui-core';
 import { type Reject, rj } from '../game/reject';
 import { allowAct, allowBurst, newRateBook, rateSound } from './rate';
 import { FAST } from './pace';
@@ -281,7 +282,7 @@ function hostSave(): void {
 function hostWait(resume: boolean): void {
   if (App.view) return;
   showScreen('wait');
-  setWait(resume ? 'Dein Tisch wird wieder aufgebaut…' : 'Tisch wird aufgebaut…');
+  setWait(resume ? NET_TEXT.rebuild : NET_TEXT.build);
 }
 
 function hostOpen(resume: boolean): void {
@@ -356,10 +357,7 @@ function hostOpen(resume: boolean): void {
         );
       if (H.retries++ < 40) {
         setNet('reconnecting');
-        setWait(
-          'Dein Tisch wird wieder aufgebaut…',
-          'Der alte Tisch wird gerade freigegeben. Das dauert manchmal ein paar Sekunden.',
-        );
+        setWait(NET_TEXT.rebuild, NET_TEXT.rebuildSub);
         setTimeout(() => {
           if (cur()) hostOpen(true);
         }, 3000);
@@ -371,11 +369,11 @@ function hostOpen(resume: boolean): void {
           (m) => m.hostToGuest(),
           () => 0,
         );
-      else hostFail('Der Tischcode ist gerade belegt. Versuch es in einer Minute noch einmal.');
+      else hostFail(NET_TEXT.codeBusy);
       return;
     }
     if (t === 'browser-incompatible') {
-      hostFail('Dein Browser unterstützt keine direkten Verbindungen (WebRTC). Probier Chrome, Firefox oder Safari.');
+      hostFail(NET_TEXT.noWebrtc);
       return;
     }
     if (t === 'peer-unavailable') return;
@@ -468,7 +466,7 @@ export function hostHello(
   const ci = info(conn);
   let pid = String(m.pid || '');
   const key = String(m.key || '').slice(0, 40);
-  const name = cleanName(m.name) || 'Gast';
+  const name = cleanName(m.name) || NET_TEXT.guestName;
   const v = typeof m.v === 'string' ? m.v.slice(0, 20) : undefined;
   const bad = helloVerdict(v);
   if (bad) {
@@ -953,12 +951,7 @@ function hostYield(save: boolean, end: boolean): void {
   }
   H.st = null;
   H.conns = new Map();
-  hostFail(
-    end
-      ? 'In einem anderen Tab hast du einen neuen Tisch aufgemacht. Dieser hier ist jetzt zu.'
-      : 'Der Tisch läuft jetzt im anderen Tab.',
-    end ? 400 : 0,
-  );
+  hostFail(end ? NET_TEXT.tabNew : NET_TEXT.tabMoved, end ? 400 : 0);
 }
 
 function onClaim(c: Claim): void {

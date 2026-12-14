@@ -1,0 +1,67 @@
+{
+  "schnautz": {
+    "name": "Thirty-One",
+    "aka": "Also Scat or Blitz",
+    "tag": "Chase 31, don't sink",
+    "mark": "🌊",
+    "category": "karten",
+    "color": "#ff9a3c",
+    "since": "1.0.0",
+    "tilt": "st-l2",
+    "startTilt": -5,
+    "loserMark": "",
+    "loserName": ""
+  },
+  "shithead": {
+    "name": "Shithead",
+    "aka": "Also Palace or Karma",
+    "tag": "Last one out is the Shithead",
+    "mark": "💩",
+    "category": "karten",
+    "color": "#ff7eb6",
+    "since": "1.0.0",
+    "tilt": "st-r1",
+    "startTilt": 4,
+    "loserMark": "💩",
+    "loserName": "Shithead"
+  },
+  "durak": {
+    "name": "Durak",
+    "aka": "Russian for fool",
+    "tag": "Defend or be the fool",
+    "mark": "🤡",
+    "category": "karten",
+    "color": "#5ee6c2",
+    "since": "2.4.0",
+    "tilt": "st-r2",
+    "startTilt": 3,
+    "loserMark": "🤡",
+    "loserName": "Durak"
+  },
+  "cabo": {
+    "name": "Sneak Peek",
+    "aka": "Like Cabo",
+    "tag": "Remember, bluff, call Peek",
+    "mark": "👑",
+    "category": "karten",
+    "color": "#c8f25c",
+    "since": "2.5.0",
+    "tilt": "st-l1",
+    "startTilt": -4,
+    "loserMark": "",
+    "loserName": ""
+  },
+  "pasch": {
+    "name": "Yacht",
+    "aka": "Like Yahtzee",
+    "tag": "Five dice, three rolls, zero mercy",
+    "mark": "🎲",
+    "category": "wuerfel",
+    "color": "#80c4ff",
+    "since": "2.17.0",
+    "tilt": "st-r1",
+    "startTilt": -3,
+    "loserMark": "",
+    "loserName": ""
+  }
+}

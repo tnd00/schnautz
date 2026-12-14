@@ -12,6 +12,7 @@ import { nameOf } from '../helpers';
 import type { Sheet, SheetRow } from '../render/result';
 import paschTaunts from '../../content/taunts/pasch.json' with { type: 'json' };
 import { LAZY_SCREEN, taunt } from '../taunts';
+import { PA_UI, paStichNote } from '../../content/texts/pasch-say';
 
 // Pasch-Töpfe für Blatt, Zeremonie und Effekte: kommen mit dem Pasch-Stück, nicht ins Einstiegsstück
 Object.assign(LAZY_SCREEN, paschTaunts.screen);
@@ -44,9 +45,7 @@ function stichNote(v: View, stiche: Stich[], win: string, total: number): string
   const others = Object.keys(last)
     .filter((id) => id !== win)
     .map((id) => String(dsum(last[id])));
-  const head = stiche.length > 1 ? `Nach ${stiche.length} Runden Stechen` : 'Das Stechen';
-  const who = mine ? 'gewinnst du' : `gewinnt ${esc(nameOf(v, win))}`;
-  return `Gleichstand bei ${total} Punkten. ${head} ${who} mit ${dsum(last[win])} zu ${listJoin(others)}.`;
+  return paStichNote(stiche.length, esc(nameOf(v, win)), mine, total, dsum(last[win]), listJoin(others));
 }
 
 /** Endstand mit Punkten je Platz, Krone beim Sieger. `null` außerhalb des Partieendes. */
@@ -72,26 +71,26 @@ export function paSheet(v: View): Sheet | null {
       name: esc(nameOf(v, id)),
       hat: id === win ? '👑' : undefined,
       core: [
-        bonus ? `<span class="conseq good">Bonus +${PA_BONUS}</span>` : `oben ${up} von ${PA_BONUS_AT}`,
-        x ? `<span class="conseq good">Pasche +${x}</span>` : '',
-        lost ? 'Stechen verloren' : '',
+        bonus ? `<span class="conseq good">Bonus +${PA_BONUS}</span>` : PA_UI.upOf(up, PA_BONUS_AT),
+        x ? `<span class="conseq good">${PA_UI.yachts} +${x}</span>` : '',
+        lost ? PA_UI.stichLost : '',
       ]
         .filter(Boolean)
         .join(' · '),
       // Kurz: nur was zählt, Bonus und Zusatzbonus, ohne beides bleibt die Zeile leer
-      short: [bonus ? `Bonus` : '', x ? `+${x}` : '', lost ? 'Stechen' : ''].filter(Boolean).join(' · '),
+      short: [bonus ? `Bonus` : '', x ? `+${x}` : '', lost ? PA_UI.stich : ''].filter(Boolean).join(' · '),
       val: String(tot(id)),
       tone: id === win ? 'win' : undefined,
     };
   });
   const name = win ? nameOf(v, win) : '';
   const title = !win
-    ? 'Unentschieden!'
+    ? PA_UI.tie
     : win === App.me
-      ? 'Du <span class="g">gewinnst!</span>'
+      ? PA_UI.winMe
       : name.length <= TITLE_NAME_MAX
-        ? `${esc(name)} <span class="g">gewinnt!</span>`
-        : '<span class="g">Partie entschieden!</span>';
+        ? PA_UI.wins(esc(name))
+        : PA_UI.decided;
   const seed = `pa${v.games}`;
   return {
     icon: win ? '👑' : '🤝',

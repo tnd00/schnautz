@@ -12,13 +12,14 @@ import { App } from '../app';
 import { $opt, esc, num, reduceMotion, type Timer } from '../dom';
 import { type Announcement, boomFx, emit, shakeEl } from '../feedback';
 import { burnCue, cueOf, type LevelCtx } from '../levels';
-import { nameOf, vb } from '../helpers';
+import { nameOf } from '../helpers';
 import { renderSh } from '../render/shithead';
 import { dragLanded } from '../table/drag';
 import { renderTable } from '../table/index';
 import { sfx } from '../sound';
 import { taunt } from '../taunts';
 import { SH_TABLE } from '../../content/texts/table-sh';
+import { SH_FX } from '../../content/texts/ui-sz-sh';
 import { zerSlow } from '../ceremony';
 import { decisivePlay, SEQ_CARD_GAP_MS, slowExtraMs, ZER_SLOW_FLIGHT_MS } from '../ceremony-plan';
 
@@ -78,7 +79,13 @@ export function burnAnn(v: View, e: Entry<'shburn'>): Announcement {
   // `cut` heißt außer der Reihe: Jemand anderes war dran. Nur dann kommen die Sprüche übers Dazwischenfunken
   if (e.cut) {
     const t = mine ? taunt('bombSelf', null, e.n) : taunt('bombOther', { name: nm }, e.n);
-    return { icon: '💣', tone: 'red', title: 'Bombe!', sub: `${gone}<span class="tt">${esc(t)}</span>`, ms: 2000 };
+    return {
+      icon: '💣',
+      tone: 'red',
+      title: SH_FX.bombTitle,
+      sub: `${gone}<span class="tt">${esc(t)}</span>`,
+      ms: 2000,
+    };
   }
   // Vier Gleiche heißen auch im eigenen Zug Bombe. Erst die Tatsache, dann der Spruch
   if (e.four) {
@@ -86,15 +93,15 @@ export function burnAnn(v: View, e: Entry<'shburn'>): Announcement {
     return {
       icon: '💣',
       tone: 'red',
-      title: 'Bombe!',
-      sub: `${esc(nm)}${vb(e.p, ' machst', ' macht')} die vier voll. ${gone}<span class="tt">${esc(t)}</span>`,
+      title: SH_FX.bombTitle,
+      sub: `${SH_FX.fourFull(esc(nm), mine)} ${gone}<span class="tt">${esc(t)}</span>`,
       ms: 2000,
     };
   }
   return {
     icon: '🔥',
     tone: 'red',
-    title: 'Verbrannt!',
+    title: SH_FX.burnTitle,
     sub: `${esc(nm)} ${esc(SH_TABLE.burn(n, mine))}.`,
     ms: 1300,
   };
@@ -104,7 +111,7 @@ export function burnAnn(v: View, e: Entry<'shburn'>): Announcement {
 export const burnMsg = (e: Entry<'shburn'>): { text: string; mine: string } => {
   const n = typeof e.cnt === 'number' && e.cnt > 0 ? e.cnt : 0;
   return e.four
-    ? { text: 'macht die vier voll', mine: 'machst die vier voll' }
+    ? { text: SH_FX.four, mine: SH_FX.fourMine }
     : { text: SH_TABLE.burn(n, false), mine: SH_TABLE.burn(n, true) };
 };
 
@@ -320,15 +327,14 @@ function runStep(s: Step, v: View, fresh: readonly LogEntry[]): void {
       if (s.slow) later(() => zerSlow(false), stepMs(s));
       // Verdeckte Karten drehen sich beim Legen um
       if (!mine || s.src !== 'hand') sfx(s.src === 'down' ? 'flip' : 'card');
-      if (s.e.k === 'shthrow')
-        emit(cueOf(s.e, lc), { pid: e.p, text: 'wirft 4er rein', mine: 'wirfst 4er rein', delay: 0 });
+      if (s.e.k === 'shthrow') emit(cueOf(s.e, lc), { pid: e.p, text: SH_FX.throw, mine: SH_FX.throwMine, delay: 0 });
       if (s.e.k === 'shbomb') {
-        emit(cueOf(s.e, lc), { pid: e.p, text: 'wirft eine Bombe ein', mine: 'wirfst eine Bombe ein', delay: 0 });
+        emit(cueOf(s.e, lc), { pid: e.p, text: SH_FX.bomb, mine: SH_FX.bombMine, delay: 0 });
       }
       if (s.src === 'down') {
         const pe = s.e;
         later(
-          () => emit(cueOf(pe, lc), { pid: e.p, text: 'legt blind, passt!', mine: 'legst blind, passt!', delay: 0 }),
+          () => emit(cueOf(pe, lc), { pid: e.p, text: SH_FX.blindOk, mine: SH_FX.blindOkMine, delay: 0 }),
           760 + (s.slow ? ZER_SLOW_FLIGHT_MS : 0),
         );
       }
@@ -387,8 +393,8 @@ function runStep(s: Step, v: View, fresh: readonly LogEntry[]): void {
         if (p2 && !calm) shakeEl(p2);
         emit(cueOf(s.e, lc), {
           pid: e.p,
-          text: 'legt blind, passt nicht!',
-          mine: 'legst blind, passt nicht!',
+          text: SH_FX.blindFail,
+          mine: SH_FX.blindFailMine,
           sfx: 'nope',
           taunt: mine ? taunt('blindFailSelf', null, e.n) : taunt('blindFailOther', { name: nm }, e.n),
           delay: 0,
@@ -430,8 +436,8 @@ function runStep(s: Step, v: View, fresh: readonly LogEntry[]): void {
         () =>
           emit(pickCue, {
             pid: e.p,
-            text: `nimmt ${cnt} ${cnt === 1 ? 'Karte' : 'Karten'}`,
-            mine: `nimmst ${cnt} ${cnt === 1 ? 'Karte' : 'Karten'}`,
+            text: SH_FX.pickup(cnt),
+            mine: SH_FX.pickupMine(cnt),
             taunt: s.fail
               ? undefined
               : mine

@@ -1,0 +1,291 @@
+{
+  "screen": {
+    "paStrikeSelf": [
+      "Scratched. That box was never your type anyway.",
+      "Zero points, but scored with dignity 😌",
+      "The dice weren't in the mood today. Maybe tomorrow.",
+      "Scratching is a strategy too. Sort of.",
+      "No hit, no problem. Okay, a small one.",
+      "That box is full now. Of air.",
+      "Gone. Nobody saw that 🙈",
+      "Zero. Sounds round, and it is."
+    ],
+    "paStrikeOther": [
+      "{name} scratches. The dice have spoken 😬",
+      "{name} scores a flat zero. Brave.",
+      "Ouch, {name} comes away empty.",
+      "{name} sacrifices a box. May it rest in peace.",
+      "Zero points for {name}. Brief condolences, then on we go.",
+      "{name} rolled, hoped and scratched.",
+      "The dice don't like {name} much today 😅",
+      "{name} collects zeros. Everyone needs a hobby."
+    ],
+    "paPaschGoneSelf": [
+      "Yacht scratched. Now the five of a kind is guaranteed next round 🙃",
+      "The best box on the sheet, just gone. Respect.",
+      "Yacht? You don't need it. That's what you tell yourself now, anyway.",
+      "50 points waved goodbye. Go on, wave again 👋"
+    ],
+    "paPaschGoneOther": [
+      "{name} scratches the Yacht. The 50 points wave goodbye 👋",
+      "{name} gives up on the Yacht. Only hope from here.",
+      "No more Yacht for {name}. A moment of silence for that box.",
+      "{name} scratches the biggest box. Brave or desperate?"
+    ],
+    "paNothingSelf": [
+      "Three rolls, zero plan. The dice laughed at you.",
+      "Nicely mixed, just nothing usable 🫠",
+      "That was rolling with feeling. The wrong one.",
+      "Three tries and the dice stay stubborn."
+    ],
+    "paNothingOther": [
+      "{name} rolls three times and gets nothing. It happens. To {name}, a lot 😏",
+      "The dice aren't fond of {name} today.",
+      "{name} is still looking for a pattern. Good luck.",
+      "Three rolls of art from {name}. Abstract art."
+    ],
+    "paTinySelf": [
+      "That's not a Chance, that's a consolation prize.",
+      "So little on Chance. The dice are quietly laughing 🤭",
+      "Chance blown. At least it's scored.",
+      "Measly, but honest."
+    ],
+    "paTinyOther": [
+      "{name} calls that a Chance. We call it a consolation prize.",
+      "{name} blows the Chance. Brave 🤏",
+      "Chance has rarely seen so little from {name}.",
+      "{name} must be saving points for later."
+    ],
+    "paPaschSelf": [
+      "Five of a kind! The others are watching closely now 😎",
+      "Yacht! That was pure skill. Tell everyone.",
+      "Five in one go. Take a bow!",
+      "Yacht! Who needs luck when you have talent.",
+      "The dice love you. Make the most of it."
+    ],
+    "paPaschOther": [
+      "Are {name}'s dice loaded? 🧐",
+      "Five of a kind for {name}. That's not normal.",
+      "Yacht for {name}! From now on we watch suspiciously.",
+      "{name} has a Yacht. Don't get jealous now.",
+      "Five of a kind. {name} is grinning ear to ear 😤"
+    ],
+    "paBonusSelf": [
+      "Upper bonus cracked! 35 points just like that 💪",
+      "63 made, bonus cashed. Nicely counted!",
+      "Upper section under control. The bonus is yours.",
+      "Bonus! Hard work pays off after all."
+    ],
+    "paBonusOther": [
+      "{name} cracks the bonus. Busy bee 📈",
+      "35 extra for {name}. Someone counted well up top.",
+      "{name} cashes the bonus. Things are getting tight for you.",
+      "Bonus for {name}. Sulk briefly, then keep rolling."
+    ],
+    "paJokerSelf": [
+      "Another Yacht! The dice are your fans today 🃏",
+      "Joker played and 50 on top. Cheek wins.",
+      "Second Yacht. Nobody will believe you later."
+    ],
+    "paJokerOther": [
+      "{name} rolls another Yacht. That's borderline magic 🧐",
+      "Joker for {name}. The others quietly count along.",
+      "{name} has five of a kind again. Unbelievable."
+    ],
+    "paLeadSelf": [
+      "Out in front. Don't get too used to it 😏",
+      "You're leading! Now don't wobble.",
+      "First place. The others are eyeing your sheet now.",
+      "Overtaken. That's what catching up looks like."
+    ],
+    "paLeadOther": [
+      "{name} pulls ahead. We won't let that stand, right?",
+      "{name} leads. Nothing's decided yet 🎲",
+      "New leader. {name} is already grinning suspiciously.",
+      "{name} takes over. Time for a good roll."
+    ],
+    "paWinSelf": [
+      "Won! The dice just like you more today 🏆",
+      "Sheet full, crown on. That's how you roll.",
+      "Victory! Sunglasses only from now on 😎",
+      "You've got the cup under control. The others, not so much.",
+      "Your name is at the top of the sheet now. Looks good.",
+      "Luck? Skill? Who cares, the crown is yours.",
+      "Won. The others are counting again.",
+      "That was high level rolling. You're welcome."
+    ],
+    "paWinOther": [
+      "{name} wins. The dice have decided 🎲",
+      "Crown for {name}. You may hold the cup.",
+      "{name} takes the win. Your dice must have been tired.",
+      "Today {name} rolls better. Rematch?",
+      "{name} has the fullest sheet. Congrats, grumble.",
+      "Victory for {name}. You get the applause.",
+      "{name} wins the game. Next time shake harder.",
+      "The cup belongs to {name}. For now 🙃"
+    ],
+    "paWinStays": [
+      "{name} defends the crown. This is getting spooky 👑",
+      "{name} wins again. Who checks these dice anyway?",
+      "{name} again. The crown is stuck on by now.",
+      "{name} stays on top. Somebody has to stop this."
+    ],
+    "paOpenSelf": [
+      "You go first. The dice like you today 😎",
+      "First! Now don't slack off.",
+      "Opening roll won. The rest is a formality, right?",
+      "You get to go first. Make it count."
+    ],
+    "paOpenOther": [
+      "{name} goes first. Hopefully that was all the luck.",
+      "{name} goes first. Everyone else gets to marvel.",
+      "{name} rolls to the front. Nothing's decided yet.",
+      "{name} starts. Let's see how long that lasts 😏"
+    ],
+    "paDropSelf": [
+      "The die wanted to get away from you. Understandable 😅",
+      "Die overboard! The floor doesn't count.",
+      "A bit too much swing. The carpet says thanks.",
+      "A die gone astray. One more time, please."
+    ],
+    "paDropOther": [
+      "{name} throws with force. The die is making a run for it 😂",
+      "{name} is bowling now. One's under the table.",
+      "Die overboard at {name}'s. Again, but gently.",
+      "{name} needs a bigger table."
+    ],
+    "paCallMissSelf": [
+      "Called big, missed clean. Happens to the best 🙃",
+      "The call was brave. The dice disagreed.",
+      "Called is called. And now scratched.",
+      "Next time just call Chance."
+    ],
+    "paCallMissOther": [
+      "{name} calls it and misses. Big mouth, small pips 😏",
+      "{name} had a plan. The dice had a better one.",
+      "{name} called it and missed. We were all listening.",
+      "{name} scratches what was called. Still brave though."
+    ]
+  },
+  "bot": {
+    "paPasch": [
+      "YACHT! Did you all see that? 🎲",
+      "Five of a kind. That's just who I am.",
+      "That wasn't luck, that was training.",
+      "Yacht! I think I'm getting really good.",
+      "The dice and I, we understand each other.",
+      "Five in one go 😎"
+    ],
+    "paEnvy": [
+      "A Yacht? I want to see those dice 🧐",
+      "Five of a kind. We'll check that later.",
+      "Okay, that was good. Not that I'm jealous.",
+      "How do you do that? Don't tell me it's luck.",
+      "I'm writing that down. For later.",
+      "Good for you. Really. A little."
+    ],
+    "paStrike": [
+      "Scratching is part of the game. So they say.",
+      "Zero points, full plan. Trust me.",
+      "I kept that box free on purpose. For nothing.",
+      "The dice and I aren't talking right now.",
+      "Scratched. We don't talk about it.",
+      "That was tactical. Very tactical."
+    ],
+    "mockPaStrike": [
+      "A zero! Suits you 😂",
+      "Scratched? I'd have rolled something else.",
+      "That box will miss you.",
+      "Zero points, but nicely rolled.",
+      "Chin up, zeros are numbers too.",
+      "I saw that. Won't tell anyone though 🤭"
+    ],
+    "paPech": [
+      "The dice are against me today. All five of them.",
+      "That was on purpose. I'm letting you win.",
+      "I usually roll better. Honest.",
+      "Did someone jinx the dice? 🫠"
+    ],
+    "mockPaPech": [
+      "That was nothing. But with style 😂",
+      "Want to swap dice?",
+      "Tough luck. I wasn't even looking. Almost.",
+      "Bravely rolled, sadly no hit."
+    ],
+    "paPaschGone": [
+      "Yacht scratched. Didn't need it anyway.",
+      "Bye, Yacht. It was nice while it lasted.",
+      "Five of a kind is overrated."
+    ],
+    "mockPaPaschGone": [
+      "Scratching the Yacht? Brave 😬",
+      "Bye bye, 50 points!",
+      "I'd have kept that box. Just saying."
+    ],
+    "paStichWin": [
+      "Roll-off won! Nerves of steel.",
+      "I roll best under pressure 😎",
+      "A tie? Not with me.",
+      "The roll-off is mine. The crown too.",
+      "Close is still a win 👑"
+    ],
+    "paStichLost": [
+      "So close! I demand a rematch.",
+      "Same points and still lost. Mean.",
+      "The roll-off was against me. The dice too.",
+      "Second place with the same points. Moral winner.",
+      "I didn't blow on the dice properly."
+    ],
+    "paWin": [
+      "The crown suits me, right? 👑",
+      "Dice King. You may applaud.",
+      "Won! And without cheating. Almost.",
+      "The sheet is full and I'm on top.",
+      "Thanks for rolling along. I'll take the crown with me.",
+      "Anyone who wants to topple me is welcome to try 😏"
+    ],
+    "paStichGo": [
+      "Roll-off? I've already blown on the dice 😤",
+      "A tie. Now it's personal.",
+      "Come on, count the pips. I'm ready.",
+      "Roll-off! My favorite part."
+    ],
+    "paBonus": [
+      "Bonus! Up top I'm unbeatable.",
+      "35 extra. I counted, did you?",
+      "Hard work pays off. So says my grandma.",
+      "Bonus cashed 😌"
+    ],
+    "paOpenWin": [
+      "I go first. Obviously 😎",
+      "First! As it should be.",
+      "I can do opening rolls. The rest is coming too."
+    ],
+    "mockPaOpen": [
+      "Lucky on the opening roll, unlucky on the rest. That's how it usually goes.",
+      "Go ahead and start. I'll catch up.",
+      "Fine, you go first. Just this once."
+    ],
+    "paCall": [
+      "Called it. Now it just has to work 🤞",
+      "That box will be mine. I said so.",
+      "The call stands. Dice, don't make a fool of me."
+    ],
+    "paCallMiss": [
+      "I called it, the dice ignored it.",
+      "The call was good. The dice weren't.",
+      "Okay, that was too cocky. Won't happen again. Maybe."
+    ],
+    "mockPaCallMiss": [
+      "Called and missed! I'll remember that 😂",
+      "Big call, zero points. Classic.",
+      "Next time maybe call it more quietly."
+    ],
+    "paDrop": [
+      "Oops, that one was too eager.",
+      "The die just wanted to see the floor.",
+      "My die is going on a little trip. Back in a sec."
+    ],
+    "mockPaDrop": ["Rolling, not bowling 😂", "The die ran away from you.", "More feeling in the wrist, please."]
+  }
+}

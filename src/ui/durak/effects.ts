@@ -3,10 +3,11 @@ import { SUIT_SYM } from '../../game/constants';
 import type { LogEntry } from '../../game/types';
 import { App } from '../app';
 import { DK_TABLE } from '../../content/texts/table-dk';
+import { DK_UI } from '../../content/texts/ui-dk-cb-pa';
 import { esc, listJoin, num } from '../dom';
 import { boomFx, emit, panelFor } from '../feedback';
 import { cueOf, type Cue, type LevelCtx } from '../levels';
-import { nameOf, vb } from '../helpers';
+import { nameOf } from '../helpers';
 import { sfx } from '../sound';
 import { shitheadCeremony, zerHold } from '../ceremony';
 import { ZER_SHDONE_MS } from '../ceremony-plan';
@@ -15,8 +16,6 @@ import { taunt } from '../taunts';
 type DkEntry = Extract<LogEntry, { k: `dk${string}` }>;
 
 const isDk = (e: LogEntry): e is DkEntry => e.k.startsWith('dk');
-
-const SUIT_NAME: Readonly<Record<string, string>> = { C: 'Kreuz', S: 'Pik', H: 'Herz', D: 'Karo' };
 
 /** Durak: Trumpf am Anfang, Klänge am Tisch, Aufnehmen, Weiterschieben, Fertig und das Ende. */
 export function durakEffect(c: LevelCtx, e0: LogEntry): void {
@@ -27,25 +26,19 @@ export function durakEffect(c: LevelCtx, e0: LogEntry): void {
   const mine = e.p === App.me;
   const N = (id: string | null | undefined, fb?: string) => esc(nameOf(v, id, fb));
   /** Wen etwas trifft, aus Sicht dieses Browsers: dich statt Du. Für Ansagen (HTML, maskiert) */
-  const whom = (id: string | null | undefined, fb?: string) => (id === App.me ? 'dich' : N(id, fb));
+  const whom = (id: string | null | undefined, fb?: string) => (id === App.me ? DK_UI.whom : N(id, fb));
   /** Dasselbe als reiner Text für floatLabel, das selbst nur textContent setzt */
-  const whomText = (id: string | null | undefined, fb?: string) => (id === App.me ? 'dich' : nameOf(v, id, fb));
-  const cards = (n: number) => `${n} ${n === 1 ? 'Karte' : 'Karten'}`;
+  const whomText = (id: string | null | undefined, fb?: string) => (id === App.me ? DK_UI.whom : nameOf(v, id, fb));
   const fresh = c.fresh;
   switch (e.k) {
     case 'dkdeal': {
       const s = suitOf(e.trump);
       let sub: string;
       if (e.prev) {
-        sub =
-          e.def === App.me
-            ? 'Du warst zuletzt Durak. Rate mal, wer zuerst angegriffen wird.'
-            : `${N(e.def)} war zuletzt Durak und wird zuerst angegriffen.`;
-      } else if (e.rnd)
-        sub = `Niemand hat Trumpf, das Los entscheidet: ${N(e.att)}${vb(e.att, ' greifst', ' greift')} ${whom(e.def)} an.`;
-      else
-        sub = `${N(e.att)}${vb(e.att, ' hast', ' hat')} den kleinsten Trumpf und${vb(e.att, ' greifst', ' greift')} ${whom(e.def)} an.`;
-      emit(cue, { text: `Trumpf ist ${SUIT_NAME[s]}`, icon: SUIT_SYM[s], tone: 'gold', sub, sfx: 'trump', ms: 2400 });
+        sub = e.def === App.me ? DK_UI.dealPrevMe : DK_UI.dealPrev(N(e.def));
+      } else if (e.rnd) sub = DK_UI.dealRandom(N(e.att), e.att === App.me, whom(e.def));
+      else sub = DK_UI.dealLow(N(e.att), e.att === App.me, whom(e.def));
+      emit(cue, { text: DK_UI.dealTitle(DK_UI.suit[s]), icon: SUIT_SYM[s], tone: 'gold', sub, sfx: 'trump', ms: 2400 });
       return;
     }
     case 'dkattack':
@@ -53,11 +46,10 @@ export function durakEffect(c: LevelCtx, e0: LogEntry): void {
       if (!mine) sfx('card');
       return;
     case 'dktransfer': {
-      const to = whomText(e.to, e.tn ?? 'den Nächsten');
+      const to = whomText(e.to, e.tn ?? DK_UI.nextOne);
       emit(cue, {
         pid: e.p,
-        text: `schiebt weiter an ${to}`,
-        mine: `schiebst weiter an ${to}`,
+        ...DK_UI.pushes(to),
         icon: '↪️',
         tone: 'red',
         title: DK_TABLE.pushedTitle,
@@ -72,8 +64,8 @@ export function durakEffect(c: LevelCtx, e0: LogEntry): void {
       // Ist der Tisch schon voll, folgt das Aufnehmen sofort, dann sprechen Hinweis und Spruch dort
       emit(cue, {
         pid: e.p,
-        text: 'nimmt auf',
-        mine: 'nimmst auf',
+        text: DK_TABLE.tag.take,
+        mine: DK_TABLE.meTag.take,
         taunt: mine ? taunt('dkTakeSelf', null, e.n) : taunt('dkTakeOther', { name: nameOf(v, e.p, e.name) }, e.n),
       });
       return;
@@ -81,8 +73,7 @@ export function durakEffect(c: LevelCtx, e0: LogEntry): void {
       const n = num(e.cnt);
       emit(cue, {
         pid: e.p,
-        text: `nimmt ${cards(n)}`,
-        mine: `nimmst ${cards(n)}`,
+        ...DK_UI.pickup(n),
         sfx: 'take',
         taunt: mine
           ? taunt('dkBigPickupSelf', { n }, e.n)
@@ -94,12 +85,11 @@ export function durakEffect(c: LevelCtx, e0: LogEntry): void {
     case 'dkbito':
       emit(cue, {
         pid: e.p,
-        text: 'wehrt alles ab',
-        mine: 'wehrst alles ab',
+        ...DK_UI.bito,
         icon: '🛡️',
         tone: 'gold',
-        title: `Bito! ${N(e.p, e.name)}${vb(e.p, ' wehrst', ' wehrt')} alles ab.`,
-        sub: `${num(e.cnt)} Karten gehen auf den Bito-Stapel.`,
+        title: DK_UI.bitoBig(N(e.p, e.name), mine),
+        sub: DK_UI.bitoSub(num(e.cnt)),
         sfx: 'bito',
         taunt: taunt('dkBitoSelf', null, e.n),
         ms: 1600,
@@ -118,14 +108,13 @@ export function durakEffect(c: LevelCtx, e0: LogEntry): void {
       if (toEnd) zerHold(v, fresh);
       emit(cue, {
         pid: e.p,
-        text: `ist fertig auf Platz ${num(e.place)}`,
-        mine: `bist fertig auf Platz ${num(e.place)}`,
+        ...DK_UI.out(num(e.place)),
         icon: solo ? '🥇' : '✅',
         tone: 'gold',
-        title: N(e.p, e.name) + vb(e.p, ' bist fertig!', ' ist fertig!'),
+        title: DK_UI.outTitle(N(e.p, e.name), mine),
         sub: shared
-          ? DK_TABLE.sharedPlace(num(e.place), listJoin(mates.map((id) => (id === App.me ? 'dir' : N(id)))))
-          : `Platz ${num(e.place)}.`,
+          ? DK_TABLE.sharedPlace(num(e.place), listJoin(mates.map((id) => (id === App.me ? DK_UI.withMe : N(id)))))
+          : DK_UI.place(num(e.place)),
         taunt: taunt('dkWinSelf', null, e.n),
         ms: toEnd ? ZER_SHDONE_MS : mine ? 2200 : 1600,
       });
@@ -143,14 +132,14 @@ export function durakEffect(c: LevelCtx, e0: LogEntry): void {
         const last = Math.max(0, ...outs.map((x) => num(x.place)));
         const ids = outs.filter((x) => x.place === last).flatMap((x) => (x.p ? [x.p] : []));
         const me = ids.includes(App.me);
-        const names = [...(me ? ['Du'] : []), ...ids.filter((id) => id !== App.me).map((id) => N(id))];
+        const names = [...(me ? [DK_UI.me] : []), ...ids.filter((id) => id !== App.me).map((id) => N(id))];
         ids.forEach((id) => boomFx('🤝', panelFor(id)));
         // Das Ergebnisfenster wartet, bis die Meldungen durch sind
         emit(cue, {
           text: DK_TABLE.tie.title,
           icon: '🤝',
           tone: 'gold',
-          sub: names.length > 1 ? DK_TABLE.tie.sub(listJoin(names), me) : 'Diesmal gibt es keinen Durak.',
+          sub: names.length > 1 ? DK_TABLE.tie.sub(listJoin(names), me) : DK_UI.noDurak,
           sfx: 'jtie',
           ms: 2600,
           hold: 250,

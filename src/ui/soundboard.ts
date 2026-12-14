@@ -15,24 +15,11 @@ import { playSample, wantSample, type SampleName } from './samples';
 import { audio, audioLocked, noise, sbBus, tone } from './sound';
 import { clampToOpps, myMenu, tossAnchor } from './toss';
 import { sym } from './symbols';
+import { SOUND_META, UI_TEXT } from '../content/texts/ui-sheets';
 
 export type SoundEntry = Extract<LogEntry, { k: 'sound' }>;
 
-/** Zeichen und Name je Klang, `short` steht auf schmalen Knöpfen (am PC 50 px, Sechserreihe im Ergebnisblatt) */
-export const SOUND_META: Readonly<Record<string, { icon: string; label: string; short?: string }>> = {
-  horn: { icon: '📯', label: 'Tröte' },
-  roll: { icon: '🥁', label: 'Wirbel' },
-  ooh: { icon: '😮', label: 'Uuuh' },
-  clap: { icon: '👏', label: 'Applaus' },
-  sad: { icon: '😢', label: 'Wah wah' },
-  crick: { icon: '🦗', label: 'Grillen' },
-  tusch: { icon: '🎉', label: 'Tusch' },
-  kuhglocke: { icon: '🐮', label: 'Kuhglocke' },
-  trommelwirbel: { icon: '🪘', label: 'Trommelwirbel', short: 'Trommel' },
-  trompete: { icon: '🎺', label: 'Trompete' },
-  buh: { icon: '👎', label: 'Buh' },
-  chor: { icon: '😇', label: 'Chor' },
-};
+export { SOUND_META };
 
 type Clip = (a: AudioContext, t: number, out: AudioNode) => number;
 
@@ -168,7 +155,7 @@ export function boardSfx(s: string): boolean {
   if (!ac) {
     if (audioLocked() && !hintShown) {
       hintShown = true;
-      toast('Tippe kurz auf den Tisch, dann hörst du die Sounds.');
+      toast(UI_TEXT.sb.unlock);
     }
     return false;
   }
@@ -266,7 +253,7 @@ export function soundBtnsHTML(withLabels: boolean): string {
     .map((s) => {
       const m = SOUND_META[s];
       return (
-        `<button type="button" data-act="sb" data-s="${s}" aria-label="Klang ${m.label} abspielen" title="${m.label}"` +
+        `<button type="button" data-act="sb" data-s="${s}" aria-label="${UI_TEXT.sb.play(m.label)}" title="${m.label}"` +
         `${App.sbBlock ? ' aria-disabled="true"' : ''}><i>${sym(m.icon)}</i>${withLabels ? `<small>${m.short ?? m.label}</small>` : ''}</button>`
       );
     })

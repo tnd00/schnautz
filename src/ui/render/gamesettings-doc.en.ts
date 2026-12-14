@@ -1,0 +1,194 @@
+/*
+ * English twin of gamesettings-doc.ts: game settings as data for the bridge and the web sheet. Logic must stay the
+ * same as in the original. Only load via import(), never in the entry chunk.
+ */
+import { rejectText, ctxOfView } from '../../content/texts';
+import { CB_POWER_SECS, paFirstSecs } from '../../game/clock';
+import { CB_TARGETS, DEFAULT_RULES, openTurnSecs, TURN_SECS } from '../../game/constants';
+import { unreachable } from '../../game/games';
+import { rj } from '../../game/reject';
+import type { GameKind, Rules, View } from '../../game/types';
+import { num } from '../dom';
+import { pById } from '../helpers';
+import { resetRulesFor, ruleDefs, turnLabel, type RuleDef } from './gamesettings';
+
+type Value = boolean | number | string;
+
+export interface GameSettingsItem {
+  /** Path in `rules`, sub objects with a dot (sh.four, cb.target, pa.call) */
+  key: string;
+  title: string;
+  text?: string;
+  kind: 'toggle' | 'choice' | 'stepper';
+  value: Value;
+  options?: { value: Value; label: string }[];
+  min?: number;
+  max?: number;
+  step?: number;
+  unit?: string;
+  /** Why it is locked, only when locked */
+  locked?: string;
+}
+
+export interface GameSettingsDoc {
+  game: GameKind;
+  /** Only the host changes things */
+  editable: boolean;
+  host: string;
+  items: GameSettingsItem[];
+  /** Defaults that differ from the current value, as one act rules with dot paths */
+  reset: Record<string, Value>;
+}
+
+/** AFK (2.9): after three timeouts in a row the AI keeps playing until you are back */
+const AFK = "Then the AI moves once for you, after three missed turns in a row until you're back";
+
+/** Subtitle for time per turn (src/game/clock.ts). */
+export function turnSub(s: number, game: GameKind): string {
+  if (!s) return 'Nobody gets rushed';
+  switch (game) {
+    case 'shithead':
+      return `${AFK}. In the swap round after ${s * 2} s`;
+    case 'cabo':
+      return `${AFK}. When looking after ${s * 2} s, with a power ${CB_POWER_SECS} s later`;
+    case 'pasch':
+      // The clock runs per roll, first round one step shorter, half again after the third (src/game/clock.ts)
+      return `${AFK}. Per roll, first round ${paFirstSecs(s)} s, half again after the third`;
+    case 'schnautz':
+    case 'durak':
+      return AFK;
+    default:
+      return unreachable(game);
+  }
+}
+
+export const TIME_TITLE = 'Time per turn';
+
+/** Lives limits as in sanitizeRules (src/game/state.ts) */
+const LIVES_MIN = 1;
+const LIVES_MAX = 6;
+
+/** Numbers and choices only one game has: lives in Thirty-One, target points in Sneak Peek. */
+export type ExtraDef =
+  | { key: 'lives'; title: string; sub: string; value: number; def: number }
+  | { key: 'cb.target'; title: string; sub: string; value: number; def: number; options: readonly number[] };
+
+export function extraDef(r: Rules, g: GameKind): ExtraDef | null {
+  switch (g) {
+    case 'schnautz':
+      return {
+        key: 'lives',
+        title: 'Lives each',
+        sub: 'Lose your last one and you swim, but you keep playing',
+        value: r.lives,
+        def: DEFAULT_RULES.lives,
+      };
+    case 'cabo':
+      return {
+        key: 'cb.target',
+        title: 'Target points',
+        sub: 'Whoever goes over ends the game',
+        value: (r.cb ?? DEFAULT_RULES.cb).target,
+        def: DEFAULT_RULES.cb.target,
+        options: CB_TARGETS,
+      };
+    case 'shithead':
+    case 'durak':
+    case 'pasch':
+      return null;
+    default:
+      return unreachable(g);
+  }
+}
+
+const PREFIX: Record<RuleDef['attr'], string> = {
+  rule: '',
+  shrule: 'sh.',
+  dkrule: 'dk.',
+  cbrule: 'cb.',
+  parule: 'pa.',
+};
+
+/** The sheet rows in order: number or choice of the game, switches, time per turn */
+function itemsOf(r: Rules, g: GameKind): GameSettingsItem[] {
+  const x = extraDef(r, g);
+  const extra: GameSettingsItem[] = !x
+    ? []
+    : x.key === 'lives'
+      ? [
+          {
+            key: x.key,
+            title: x.title,
+            text: x.sub,
+            kind: 'stepper',
+            value: num(x.value),
+            min: LIVES_MIN,
+            max: LIVES_MAX,
+            step: 1,
+          },
+        ]
+      : [
+          {
+            key: x.key,
+            title: x.title,
+            text: x.sub,
+            kind: 'choice',
+            value: x.value,
+            options: x.options.map((n) => ({ value: n, label: String(num(n)) })),
+          },
+        ];
+  const s = r.turnSecs;
+  return [
+    ...extra,
+    ...ruleDefs(r, g).map((d): GameSettingsItem => ({
+      key: PREFIX[d.attr] + d.key,
+      title: d.label,
+      text: d.sub,
+      kind: 'toggle',
+      value: d.on,
+    })),
+    {
+      key: 'turnSecs',
+      title: TIME_TITLE,
+      text: turnSub(s, g),
+      kind: 'choice',
+      value: s,
+      // W62: at an open table only the three steps of the game
+      options: (r.open ? openTurnSecs(g) : TURN_SECS).map((n) => ({ value: n, label: turnLabel(n) })),
+    },
+  ];
+}
+
+/** Defaults like the reset button (resetRulesFor), flat with dot paths, only what differs */
+function resetOf(r: Rules, g: GameKind): Record<string, Value> {
+  const cur = r as unknown as Record<string, unknown>;
+  const out: Record<string, Value> = {};
+  for (const [k, d] of Object.entries(resetRulesFor(g))) {
+    if (d && typeof d === 'object') {
+      const now = (cur[k] ?? DEFAULT_RULES[k as keyof Rules]) as Record<string, unknown>;
+      for (const [sk, sd] of Object.entries(d as unknown as Record<string, Value>))
+        if (now[sk] !== sd) out[`${k}.${sk}`] = sd;
+    } else if (cur[k] !== d) out[k] = d as Value;
+  }
+  return out;
+}
+
+/** W67: default rules of a game without a table, for the Play now sheet in the app */
+export function gameSettingsDocFor(g: GameKind): GameSettingsDoc {
+  // Play now only looks for open tables, so only the three turn time steps (W62)
+  const r = { ...DEFAULT_RULES, ...resetRulesFor(g), open: true } as Rules;
+  return { game: g, editable: true, host: '', items: itemsOf(r, g), reset: resetOf(r, g) };
+}
+
+export function gameSettingsDoc(v: View): GameSettingsDoc {
+  const g = v.game;
+  const editable = v.me === v.host;
+  const locked = v.phase === 'lobby' ? undefined : rejectText(rj('any.lobbyOnly'), ctxOfView(v));
+  return {
+    game: g,
+    editable,
+    host: pById(v, v.host)?.name ?? '',
+    items: itemsOf(v.rules, g).map((it) => (locked ? { ...it, locked } : it)),
+    reset: resetOf(v.rules, g),
+  };
+}

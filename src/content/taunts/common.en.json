@@ -1,0 +1,15 @@
+{
+  "screen": {
+    "betOnMe": [
+      "{name} bets you'll be the {what}. Prove that's nonsense!",
+      "{name} thinks you're the {what}. The nerve.",
+      "{name} is betting on you. To lose. Ouch.",
+      "{name}'s crystal ball sees you dead last 🔮",
+      "{name} is betting against you. That calls for revenge.",
+      "{name} doesn't believe in you. Not yet.",
+      "According to {name}, you're the {what} today. Really?",
+      "{name} picked you. Make it a flop for {name}."
+    ]
+  },
+  "bot": {}
+}

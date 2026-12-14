@@ -12,6 +12,7 @@ import type { Cue, Level } from './levels';
 import type { Reject } from '../game/reject';
 import { ctxOfView, rejectText } from '../content/texts';
 import { LOBBY_TALK } from '../content/texts/seat';
+import { CORE_TEXT } from '../content/texts/ui-core';
 import type { LogEntry } from '../game/types';
 import { myMoveNow } from './helpers';
 import { sfx, sfxCalm, type SoundName } from './sound';
@@ -42,7 +43,7 @@ const ms = (x: number | undefined, d: number) => x || d;
 /** Am PC mit Maus heißt es Klicken, sonst Antippen. Erst beim Aufruf gefragt, damit das Modul auch ohne Browser lädt. */
 export function skipHint(): string {
   const mouse = typeof matchMedia === 'function' && matchMedia('(hover: hover) and (pointer: fine)').matches;
-  return mouse ? 'Klicken zum Überspringen' : 'Antippen zum Überspringen';
+  return mouse ? CORE_TEXT.skipMouse : CORE_TEXT.skipTouch;
 }
 
 export function toast(msg: string, duration?: number): void {

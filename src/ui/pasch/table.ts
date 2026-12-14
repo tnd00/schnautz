@@ -15,6 +15,8 @@ import type { Action, PaField, Player, View } from '../../game/types';
 import type { Reject } from '../../game/reject';
 import { PA_FIELD_NAME } from '../../content/texts/common';
 import { TABLE } from '../../content/texts/table';
+import { PA_UI } from '../../content/texts/pasch-say';
+import { paRollOf, paRound } from '../../content/texts/status-pasch';
 import { App } from '../app';
 import { esc, num } from '../dom';
 import { nameOf, pById, turnId } from '../helpers';
@@ -66,7 +68,7 @@ export const PA = {
 /** Sagt ein Tipp auf ein Feld gerade an (Ansage-Modus offen und noch nichts angesagt)? */
 const callMode = (v: View): boolean => PA.call && PA.open && paCalling(v, App.me);
 
-export const ptsText = (n: number): string => `${num(n)} ${n === 1 ? 'Punkt' : 'Punkte'}`;
+export const ptsText = (n: number): string => PA_UI.points(num(n));
 
 /** Augen als Raster 3x3, Felder 1 bis 9 */
 const PIPS: Record<number, number[]> = {
@@ -124,7 +126,7 @@ function dieHTML(v: View, i: number, inBank: boolean, seed = 0, ring = inBank): 
   const P = v.pa;
   const n = num(P?.dice[i]);
   const held = inBank && ring;
-  const name = n ? `Würfel ${n}${held ? ', gehalten' : ''}` : 'Würfel, noch nicht geworfen';
+  const name = PA_UI.die(n, held);
   const cls = `pdie${held ? ' held' : ''}${n ? '' : ' blank'}${!inBank && PA.air.has(i) ? ' air' : ''}`;
   const sp = inBank ? null : spotsFor(seed)[i];
   const at =
@@ -174,7 +176,7 @@ function stichNowHTML(v: View): string {
   if (!S) return '';
   const who = turnId(v);
   return (
-    `<div class="pstichs" role="list" aria-label="${S.k === 'open' ? 'Anwürfeln' : 'Stechen'}">` +
+    `<div class="pstichs" role="list" aria-label="${S.k === 'open' ? PA_UI.open : PA_UI.stich}">` +
     S.ids
       .map((id) => {
         const d = S.d[id];
@@ -203,7 +205,7 @@ function openDone(v: View): { html: string; first: string; say: string } | null 
     first: last.first,
     say: rows.map(([id, d]) => `${nameOf(v, id)} ${diceSum(d)}`).join(', '),
     html:
-      `<div class="pstichs" role="list" aria-label="Anwürfeln">` +
+      `<div class="pstichs" role="list" aria-label="${PA_UI.open}">` +
       rows
         .map(
           ([id, d]) =>
@@ -237,8 +239,8 @@ function paCenter(v: View): CenterModel | null {
         .join('');
       const say = st.flatMap((e) => Object.entries(e.d).map(([id, d]) => `${nameOf(v, id)} ${diceSum(d)}`)).join(', ');
       return {
-        cap: 'Stechen um den Sieg',
-        label: `Stechen um den Sieg: ${say}`,
+        cap: PA_UI.stichWin,
+        label: `${PA_UI.stichWin}: ${say}`,
         stacks: [{ k: 'middle', cls: 'pamid pastich', title: '', body: rows }],
       };
     }
@@ -265,35 +267,35 @@ function paCenter(v: View): CenterModel | null {
   const slots = '<span class="pslot" aria-hidden="true"></span>'.repeat(PA_DICE - held.length);
   const n = paFields(v).length;
   const rounds = S ? (open ? paOpens(v.log) : paStich(v.log)).length : 0;
-  const word = open ? 'Anwürfeln' : 'Stechen';
-  const cap = S
+  const word = open ? PA_UI.open : PA_UI.stich;
+  const cap: string = S
     ? rounds
-      ? `${word}, Runde ${rounds + 1}`
+      ? PA_UI.capRound(word, rounds + 1)
       : open
-        ? 'Anwürfeln, wer beginnt?'
-        : 'Stechen um den Sieg'
+        ? PA_UI.openWho
+        : PA_UI.stichWin
     : begun
       ? begun.first === App.me
-        ? 'Du beginnst'
-        : `${nameOf(v, begun.first)} beginnt`
+        ? PA_UI.meBegins
+        : PA_UI.begins(nameOf(v, begun.first))
       : v.phase === 'over'
-        ? 'Partie vorbei'
-        : `Runde ${Math.min(P.r, n)} von ${n}`;
+        ? PA_UI.over
+        : paRound(Math.min(P.r, n), n);
   const who = turnId(v);
   const dice = all.map((i) => P.dice[i]).join(', ');
   const say = S
-    ? `${cap}${cap.endsWith('?') ? '' : '.'} ${S.ids.map((id) => `${nameOf(v, id)} ${S.d[id] ? diceSum(S.d[id]) : 'noch offen'}`).join(', ')}`
+    ? `${cap}${cap.endsWith('?') ? '' : '.'} ${S.ids.map((id) => `${nameOf(v, id)} ${S.d[id] ? diceSum(S.d[id]) : PA_UI.pending}`).join(', ')}`
     : begun
-      ? `${cap}, beim Anwürfeln ${begun.say}`
+      ? PA_UI.sayOpen(cap, begun.say)
       : P.roll > 0
-        ? `${cap}. ${nameOf(v, who)}, Wurf ${P.roll} von ${PA_ROLLS}: ${dice}`
+        ? `${cap}. ${nameOf(v, who)}, ${paRollOf(P.roll, PA_ROLLS)}: ${dice}`
         : cap;
   // Nach dem Anwürfeln stehen die Summen, bis der erste Zug würfelt, die Bank ist da ohnehin leer
   const below = S
     ? stichNowHTML(v)
     : begun
       ? begun.html
-      : `<div class="pbank" data-drop="hold" role="group" aria-label="Gehalten"><span class="plbl">gehalten</span>` +
+      : `<div class="pbank" data-drop="hold" role="group" aria-label="${PA_UI.held}"><span class="plbl">${PA_UI.heldLbl}</span>` +
         `<div class="prow">${bank.join('')}${slots}</div></div>`;
   return {
     // W55: cap ist Markup (pile.ts), hier nur Text mit Namen
@@ -304,7 +306,7 @@ function paCenter(v: View): CenterModel | null {
         k: 'middle',
         cls: `pamid${S ? ' pastich now' : ''}${open || begun ? ' paopening' : ''}`,
         title: '',
-        body: `<div class="ptray" data-tray role="group" aria-label="Geworfen">${tray}</div>` + below,
+        body: `<div class="ptray" data-tray role="group" aria-label="${PA_UI.thrown}">${tray}</div>` + below,
       },
     ],
   };
@@ -316,7 +318,7 @@ function lastEntry(v: View, pid: string): string {
     const e = v.log[i];
     if (e.k === 'game') break;
     if (e.k === 'pascore' && e.p === pid)
-      return e.pts > 0 ? `${PA_FIELD_NAME[e.f]} ${e.pts}` : `${PA_FIELD_NAME[e.f]} gestrichen`;
+      return e.pts > 0 ? `${PA_FIELD_NAME[e.f]} ${e.pts}` : PA_UI.struck(PA_FIELD_NAME[e.f]);
   }
   return '';
 }
@@ -370,19 +372,19 @@ function paSeat(v: View, p: Player): SeatModel | null {
         (call
           ? `<span class="palast call" aria-hidden="true">📣 ${esc(call)}</span>`
           : `<span class="palast" aria-hidden="true">${esc(last) || '&nbsp;'}</span>`)
-      : '<div class="tnone">spielt nicht mit</div>',
+      : `<div class="tnone">${PA_UI.notIn}</div>`,
     st,
     aim: v.players.some((q) => q.id === App.me),
     cls: ['sh', 'pa'],
     say:
       [
-        p.bot ? 'KI' : '',
+        p.bot ? PA_UI.ai : '',
         marks ? TABLE.crown : '',
-        has ? `${ptsText(pts)}, ${done} von ${all} Feldern` : '',
+        has ? PA_UI.seatPts(ptsText(pts), done, all) : '',
         tag?.text ?? '',
       ]
         .filter(Boolean)
-        .join(', ') + (call ? `, sagt ${call} an` : last ? `, zuletzt ${last}` : ''),
+        .join(', ') + (call ? `, ${PA_UI.seatCall(call)}` : last ? `, ${PA_UI.seatLast(last)}` : ''),
   };
 }
 
@@ -402,7 +404,7 @@ function fieldHTML(v: View, f: PaField): string {
   const called = P?.c === f;
   const cls = ['prw', 'pick', 'free', !why && 'can', pts === 0 && 'zero', called && 'called'].filter(Boolean).join(' ');
   const w = whyText(why);
-  const say = `${name}${called ? ', angesagt' : ''}, ${pts != null ? `möglich ${pts}` : 'frei'}`;
+  const say = PA_UI.fieldSay(name, called, pts);
   return (
     `<button type="button" class="${cls}" data-act="pafield" data-f="${f}" data-fk="zone:pa-${f}"` +
     ` aria-label="${esc(say)}"${w ? ` aria-disabled="true" aria-description="${esc(w)}"` : ''}>` +
@@ -443,20 +445,20 @@ function tileHTML(v: View, f: PaField, live: boolean, call: boolean): string {
   const say =
     st === 'set'
       ? set
-        ? `${name}, eingetragen ${set} von ${max}`
-        : `${name}, gestrichen`
+        ? PA_UI.tile.set(name, set, max)
+        : PA_UI.tile.struck(name)
       : st === 'can'
         ? call
-          ? `${name} ansagen, gerade ${pts} von ${max}`
-          : `${name}${called ? ', angesagt' : ''}, möglich ${pts} von ${max}`
+          ? PA_UI.tile.call(name, pts ?? 0, max)
+          : PA_UI.tile.can(name, called, pts ?? 0, max)
         : st === 'lock'
-          ? `${name}, gesperrt`
-          : `${name}, frei, bis ${max}`;
+          ? PA_UI.tile.lock(name)
+          : PA_UI.tile.free(name, max);
   const w = whyText(why);
   const val = st === 'set' ? handHTML(set ?? 0) : `<span>${st === 'can' ? pts : '–'}</span>`;
   return (
     `<button type="button" class="${cls}${ink.cls}"${ink.style} data-act="${call ? 'pacall' : 'pafield'}" data-f="${f}"` +
-    ` data-fk="zone:pa-${f}" aria-label="${esc(say + (x ? `, weitere Pasche ${x}` : ''))}"` +
+    ` data-fk="zone:pa-${f}" aria-label="${esc(say + (x ? `, ${PA_UI.more(x)}` : ''))}"` +
     `${w ? ` aria-disabled="true" aria-description="${esc(w)}"` : ''}>` +
     `<span class="pn">${called ? '<i class="pcallmk" aria-hidden="true">📣</i>' : ''}${name}${x ? ` <small>+${x}</small>` : ''}</span>` +
     `<b class="pv">${st === 'lock' ? LOCK : ''}${val}<small>/${max}</small></b>${set === 0 ? STRIKE : ''}</button>`
@@ -493,13 +495,13 @@ function blockHTML(v: View): string {
       .join('');
   const cls = ['pblock', live && PA.land && 'pawait', call && 'pcalling'].filter(Boolean).join(' ');
   return (
-    `<div class="${cls}" id="pblock" role="group" aria-label="${call ? 'Dein Block, Feld ansagen' : 'Dein Block'}">${headDice(v)}` +
+    `<div class="${cls}" id="pblock" role="group" aria-label="${call ? PA_UI.myBlockCall : PA_UI.myBlock}">${headDice(v)}` +
     (call
-      ? '<p class="pmode"><span aria-hidden="true">📣 Feld ansagen</span>' +
-        '<button type="button" class="pmodex" data-act="pacallmode">Lieber eintragen</button></p>'
+      ? `<p class="pmode"><span aria-hidden="true">${PA_UI.callMode}</span>` +
+        `<button type="button" class="pmodex" data-act="pacallmode">${PA_UI.callBack}</button></p>`
       : '') +
-    `<div class="pcol"><h4>Oben</h4>${col(PA_UPPER)}${bonusHTML(up, got)}</div>` +
-    `<div class="pcol"><h4>Unten</h4>${col(PA_LOWER)}</div></div>`
+    `<div class="pcol"><h4>${PA_UI.upper}</h4>${col(PA_UPPER)}${bonusHTML(up, got)}</div>` +
+    `<div class="pcol"><h4>${PA_UI.lower}</h4>${col(PA_LOWER)}</div></div>`
   );
 }
 
@@ -513,7 +515,7 @@ function picksHTML(v: View): string {
   const set = inked ? v.pa?.P[App.me]?.[inked] : undefined;
   if (inked && ink?.cls && set !== undefined)
     return (
-      `<div class="ppicks" role="group" aria-label="Eingetragen"><div class="prw pick set${set ? '' : ' struck'}${ink.cls}"${ink.style}>` +
+      `<div class="ppicks" role="group" aria-label="${PA_UI.entered}"><div class="prw pick set${set ? '' : ' struck'}${ink.cls}"${ink.style}>` +
       `<span>${PA_FIELD_NAME[inked]}</span><b>${handHTML(set)}</b>${set ? '' : STRIKE}</div></div>`
     );
   const picks = turnId(v) === App.me && v.phase === 'play' ? paPicks(v, App.me) : [];
@@ -522,11 +524,11 @@ function picksHTML(v: View): string {
   if (picks.length)
     return (
       `<div class="ppicks${PA.land ? ' pawait' : ''}" role="group"` +
-      ` aria-label="Beste freie Felder">${picks.map((p) => fieldHTML(v, p.f)).join('')}</div>`
+      ` aria-label="${PA_UI.best}">${picks.map((p) => fieldHTML(v, p.f)).join('')}</div>`
     );
   // Wie viele Felder frei sind, steht schon im Knopf „Block“, hier nur der Weg zum Bonus
   const { up, got } = paBonusState(v, App.me);
-  const note = got ? `Bonus geschafft, ${PA_BONUS} obendrauf` : `Oben ${num(up)} von ${PA_BONUS_AT} für den Bonus`;
+  const note = got ? PA_UI.bonusDone(PA_BONUS) : PA_UI.bonusWay(num(up), PA_BONUS_AT);
   return `<div class="ppicks note"><span>${note}</span></div>`;
 }
 
@@ -549,22 +551,22 @@ function paBar(v: View): BarModel {
   const stich = !!P?.s && v.phase === 'play';
   const open = stich && P?.s?.k === 'open';
   // Stechen und Anwürfeln: ein Wurf mit allen fünf, nur das Wort ist anders
-  const word = open ? 'Anwürfeln' : stich ? 'Stechen' : 'Würfeln';
-  const verb = open ? 'wirft an' : stich ? 'sticht' : 'würfelt';
+  const word = open ? PA_UI.open : stich ? PA_UI.stich : PA_UI.roll;
+  const verb = open ? PA_UI.verb.open : stich ? PA_UI.verb.stich : PA_UI.verb.roll;
   const call = paCalling(v, App.me);
   // Wer nicht dran ist, sieht nicht den Wurfstand der anderen, sondern wer gerade würfelt
   const who = v.phase === 'play' ? turnId(v) : '';
   const other = !!who && who !== App.me;
   const dots = Array.from({ length: PA_ROLLS }, (_, i) => `<i${i < roll ? ' class="on"' : ''}></i>`).join('');
-  const next = other
+  const next: string = other
     ? `${nameOf(v, who)} ${verb}`
     : stich
-      ? 'ein Wurf, alle fünf'
+      ? PA_UI.oneRoll
       : call
-        ? 'erst ansagen'
+        ? PA_UI.callFirst
         : roll < PA_ROLLS
-          ? `Wurf ${roll + 1} von ${PA_ROLLS}`
-          : 'Feld eintragen';
+          ? paRollOf(roll + 1, PA_ROLLS)
+          : PA_UI.enter;
   // Lange Namen kürzen, „würfelt“ bleibt stehen
   const small = other
     ? `<small class="pwho"><span>${esc(nameOf(v, who))}</span> ${verb}</small>`
@@ -575,18 +577,10 @@ function paBar(v: View): BarModel {
       intent: 'toggle',
       // Mit Ansage nach dem Wurf: Der Knopf öffnet den Block im Ansage-Modus, die Vorschläge tragen weiter ein
       cls: `ghost pablk${call && !PA.open ? ' pacallb' : ''}`,
-      label: PA.open
-        ? 'Block zu'
-        : call
-          ? '<span>Ansagen<small>Feld wählen</small></span>'
-          : `<span>Block<small>${free} frei</small></span>`,
+      label: PA.open ? PA_UI.blockClose : call ? PA_UI.blockCall : PA_UI.block(free),
       ok: true,
       on: PA.open,
-      aria: PA.open
-        ? 'Block zuklappen'
-        : call
-          ? 'Block aufklappen und ein Feld ansagen'
-          : `Block aufklappen, ${free} ${free === 1 ? 'Feld' : 'Felder'} frei`,
+      aria: PA.open ? PA_UI.blockCloseSay : call ? PA_UI.blockCallSay : PA_UI.blockSay(free),
     },
     {
       act: 'paroll',
@@ -598,7 +592,7 @@ function paBar(v: View): BarModel {
         `${stich || other || roll >= PA_ROLLS ? '' : dots}${small}</span></span>`,
       ok: !why,
       why,
-      aria: `Becher, ${word}, ${next}`,
+      aria: PA_UI.cup(word, next),
     },
   ];
   return { btns, slots: 2 };
@@ -609,7 +603,7 @@ function paMe(v: View): MeModel | MeOut | null {
   const P = v.pa;
   if (!P) return null;
   const me = pById(v, App.me);
-  if (!me || !P.P[App.me]) return { out: 'Du spielst diese Partie nicht mit.', cls: ['shme', 'pame'] };
+  if (!me || !P.P[App.me]) return { out: PA_UI.out, cls: ['shme', 'pame'] };
   const pts = paPoints(v, App.me);
   const turn = v.phase === 'play' && turnId(v) === App.me;
   const over = v.phase === 'over';
@@ -630,7 +624,7 @@ function paMe(v: View): MeModel | MeOut | null {
       ...(open && PA.sheet ? ['pasheet'] : []),
       ...(peek ? ['papeeking'] : []),
     ],
-    say: `${turn ? 'Du bist dran, ' : ''}${ptsText(pts)}`,
+    say: PA_UI.meSay(turn, ptsText(pts)),
   };
 }
 

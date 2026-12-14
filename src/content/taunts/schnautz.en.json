@@ -1,0 +1,95 @@
+{
+  "screen": {
+    "scLoseSelf": [
+      "One life down. It didn't suit you anyway.",
+      "Ouch. There goes your lovely life.",
+      "Hand over one life please. No receipts.",
+      "Weakest hand at the table. Sadly, yours.",
+      "Don't cry, it's only a life. A small one.",
+      "Your cards clearly had better plans tonight.",
+      "One life to go, just not for you.",
+      "Close only counts in horseshoes. And it wasn't close."
+    ],
+    "scLoseOther": [
+      "{name} gives up a life. Thanks for the donation 🙏",
+      "One life less for {name}. We mourn briefly. Done.",
+      "{name}'s cushion is shrinking. What a shame.",
+      "{name} pays for this round with a life.",
+      "{name} loses a life. Hopefully not their cool.",
+      "Bye bye life, {name}. That one's not coming back 👋",
+      "{name} had the weakest hand. Happens to the best. Mostly to others.",
+      "One portion of bad luck for {name}, gift wrapped 🎁"
+    ],
+    "scSwimSelf": [
+      "Don't forget your floaties 🛟",
+      "From here on, you paddle.",
+      "Welcome to the deep end. Bit chilly, huh?",
+      "One more slip and you go under. No pressure.",
+      "Hope you passed your swimming test.",
+      "You're in up to your neck 🌊",
+      "No lives left, but hey, wet feet.",
+      "Keep breathing calmly. Losing is now forbidden."
+    ],
+    "scSwimOther": [
+      "{name} is swimming! Anyone throwing a life ring? No? Good.",
+      "{name} is paddling for dear life now 🛟",
+      "{name} is out of lives. Things are about to get wet.",
+      "{name} has reached the deep end.",
+      "One more mistake and {name} sinks 🌊",
+      "{name} is swimming. Please don't feed.",
+      "The lifeguard is giving {name} a very stern look.",
+      "{name} is barely keeping afloat. Let's see how long."
+    ],
+    "scOutSelf": [
+      "Blub. That's it for you.",
+      "Watching is fun too, they say.",
+      "Your towel is by the pool 🏖️",
+      "The others are still playing for something. You for nothing.",
+      "Go grab snacks for the winners.",
+      "Guess the water was too deep after all.",
+      "Off to the stands. Easier to talk big from there.",
+      "Next time bring cards that can actually do something."
+    ],
+    "scOutOther": [
+      "{name} is out. Blub blub 🫧",
+      "Bye {name}, it was nice. Short, but nice.",
+      "{name} went under. Moment of silence? Nah.",
+      "Another seat free. {name} gets to watch now.",
+      "{name} is done for. Towel please!",
+      "That's it for {name}. The stands are over there 👉",
+      "{name} says goodbye. Not entirely by choice.",
+      "{name} is out. Fetching drinks would be nice now."
+    ],
+    "gameWinSelf": [
+      "Won! Was it ever even close? 🏆",
+      "Total victory. Autographs later.",
+      "You sank everyone. Feel free to be unbearable for a bit.",
+      "Game won. The table is yours.",
+      "This is what winning looks like. Now the others know too.",
+      "All the lives, all the glory, all yours 😎",
+      "Brag only a tiny bit please. Or don't.",
+      "That was a masterclass. You're welcome."
+    ],
+    "gameLoseSelf": [
+      "{name} won. You may now politely applaud 👏",
+      "Victory for {name}. For you, the experience.",
+      "{name} wins the game. You'll be hearing about this for a while.",
+      "{name} was better today. Maybe tomorrow too, who knows.",
+      "{name} takes the win. You take a deep breath.",
+      "Congratulate {name} nicely. Teeth grinding allowed.",
+      "{name} outlasted everyone. Including you, sadly.",
+      "The trophy goes to {name}. You get a rematch 🙃"
+    ]
+  },
+  "bot": {
+    "mockLoseLife": [
+      "Oops, there goes a life 💔",
+      "I'll happily keep your life safe for you.",
+      "You wanted to win with that hand? Brave.",
+      "Don't be sad, it was just a life. A precious life.",
+      "Let me count your lives real quick. Oh. That was fast.",
+      "Want me to blow up your floaties already?",
+      "That was close. OK fine, it was miles off."
+    ]
+  }
+}

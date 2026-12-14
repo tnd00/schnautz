@@ -1,0 +1,60 @@
+{
+  "screen": {
+    "scAgainSelf": [
+      "You again? Your lives know you by name now.",
+      "Twice in a row. I guess that's called a streak.",
+      "Life gone, just like last round. Getting a bit airy over there 💨",
+      "You collect losses like other people collect trading cards.",
+      "Same as before. Except it's not getting any funnier.",
+      "Repeat offender spotted. The cards have it in for you."
+    ],
+    "scKnockSelf": [
+      "Knocked and fell for it yourself. Brave, though.",
+      "If you knock, have the cards for it. Just a tip.",
+      "Knocked yourself, lost yourself. Efficient.",
+      "The knock was louder than your hand 🥁",
+      "Knock, knock. Who's there? Your lost life.",
+      "Big entrance, small hand. It happens."
+    ],
+    "scAgainOther": [
+      "{name} again! It happens. Around here, apparently a lot.",
+      "Of all people, {name}, and twice in a row 🙃",
+      "{name} stays true to form. Another life gone.",
+      "Second round, same victim. {name}, you OK?",
+      "{name} has a subscription to losing.",
+      "There's {name} again. This time with even fewer lives."
+    ],
+    "scLoseMany": [
+      "{name} lose together. A sorrow shared is a sorrow halved 🤝",
+      "Several caught at once. {name}, you make a lovely team.",
+      "{name} pay up together. No group discount.",
+      "Double the fun, said {name}. Probably not.",
+      "Bulk order for {name}, one life less each 📦",
+      "{name} must have planned this. Badly planned."
+    ],
+    "scKnockOther": [
+      "{name} knocks and falls for it. Pure cinema 🍿",
+      "Knocked and got caught. Thanks, {name}!",
+      "{name} was so sure. We love to see it.",
+      "If you knock, you deliver, {name}. Didn't work.",
+      "{name} knocked themselves out 🥁",
+      "Bold knock, {name}. Bold wasn't enough."
+    ],
+    "scSchnautzOther": [
+      "{name} has 31. Show-off.",
+      "Thirty-one for {name}. All you can do is stare. And lose.",
+      "{name} conjures 31 onto the table ⭐",
+      "31 for {name}. Everyone else looks very silly right now.",
+      "{name} hits Thirty-One. {name} will be unbearable from now on.",
+      "A full 31 for {name}. Did someone shuffle?"
+    ],
+    "scFeuerOther": [
+      "Three aces for {name}. Everyone else grab an extinguisher 🔥",
+      "{name} sets the table on fire. Everything burns except {name}.",
+      "Fire from {name}! Stay calm and hand over your lives.",
+      "{name} has three aces. That's not luck anymore, that's arson.",
+      "Everyone burned except {name}. Greetings from the fire station 🚒",
+      "{name} plays with fire and three aces. Everyone else pays."
+    ]
+  }
+}
