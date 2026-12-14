@@ -88,6 +88,8 @@ const keepKosm = (k: 'kd' | 'kr', v: string | null): void => (v ? LS.set(k, v) :
 /**
  * W76: Legacy ist in der App ein legendäres Design (Katalog `aufgabe`) und gilt dort nur, wenn der letzte Befehl
  * `cosmetics` es ausgerüstet hat (gemerkt pro Gerät unter `kl`, setCosmLook). Die Webseite außerhalb der App bleibt frei.
+ * Grenze (a0, 14.12.2026): Wer Legacy besitzt, aber nicht ausgerüstet hat, sieht es im Bogen nicht und wählt es in der
+ * App in der Sammlung. Ein Feld für freigeschaltete Aufgaben-Teile kommt erst mit weiteren Aufgaben-Items (G3).
  */
 export const legacyFree = (): boolean => !isApp() || LS.get<unknown>('kl', false) === true;
 
