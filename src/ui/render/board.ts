@@ -10,8 +10,6 @@ import { playedOf, table } from './board-doc';
 import { BOARD_UI } from '../../content/texts/rules-board';
 import { TABLE } from '../../content/texts/table';
 
-const MEDALS = ['🥇', '🥈', '🥉'];
-
 /** Ein Spiel als eigener Abschnitt in seiner Farbe. Die Krone gibt es nur beim Spiel, das gerade gewählt ist. */
 function section(v: View, g: GameKind, played: number): string {
   const name = `<span class="lbg st-display g-${g}">${GAME_NAME[g]}</span>`;
@@ -28,10 +26,8 @@ function section(v: View, g: GameKind, played: number): string {
   const body = rows
     .map((r, i) => {
       const me = r.p.id === App.me;
-      const rank =
-        i < 3 && r.s.games
-          ? `<span class="sr">${i + 1}.</span><span class="lbm" aria-hidden="true">${MEDALS[i]}</span>`
-          : `${i + 1}.`;
+      // Platz als Abzeichen in Tinte, gleich für alle, Platz 1 kräftiger, nie Gold (KW1, Wahl des Users)
+      const rank = `<span class="lbk${i === 0 && r.s.games ? ' k1' : ''}">${i + 1}</span>`;
       const mark = g === v.game ? reignHTML(v, r.p.id) : '';
       const who = `${mark}<span class="lbname">${esc(me ? TABLE.meTile.me : r.p.name)}</span>${r.p.bot ? `<i class="botb">${TABLE.botTag}</i>` : ''}`;
       const cells = cols.map((c) => `<span class="lbv" role="cell" title="${esc(c.full)}">${c.val(r)}</span>`).join('');
