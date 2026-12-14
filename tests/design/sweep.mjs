@@ -3,7 +3,7 @@
  *
  *   node tests/design/sweep.mjs [--games=shithead,durak,cabo,schnautz,pasch] [--roles=host,guest]
  *     [--states=lobby,swap,turn,menu,modal,round,over] [--sizes=all|phone|desktop|390x844,...] [--seats=8] [--long]
- *     [--reign] [--offline] [--clock=60] [--defend]
+ *     [--reign] [--badge] [--offline] [--clock=60] [--defend]
  *     [--look=sticker,legacy] [--theme=light,dark] [--shots] [--out=DIR] [--port=5173] [--peer=9000] [--serve]
  *
  * Pro Spiel, Rolle und Gerät (Handy oder PC) entsteht ein Tisch. Gemessen wird beim Gastgeber oder beim Gast, die
@@ -57,6 +57,8 @@ const seats = Number(arg('seats', '8'));
 const long = flag('long');
 /** Härtefall wie die Fixture sh-reign-4: Krone und Verlierer-Zeichen an zwei KI-Plätzen */
 const reign = flag('reign');
+/** W69: alle Plätze mit Premium-Abzeichen, auch KIs (mit --reign Krone, KI und Abzeichen am selben Namen) */
+const badge = flag('badge');
 /** Härtefall: eine KI offline */
 const offline = flag('offline');
 /** Zeitlimit in Sekunden, lang genug, dass es während der Messungen nicht abläuft */
@@ -124,8 +126,27 @@ async function record(page, meta, keys, opts = {}) {
   const m = await measure(page, opts.menu ? ['#menu'] : []);
   const sheet = opts.sheet ? await sheetInfo(page) : null;
   const menu = opts.menu ? await menuInfo(page) : undefined;
-  const v = verdict(m, keys, { table: !opts.sheet && meta.state !== 'modal', sheet, menu });
-  rows.push({ ...meta, verdict: v, sheet, menu, ...m });
+  let v = verdict(m, keys, { table: !opts.sheet && meta.state !== 'modal', sheet, menu });
+  // W69: sichtbare Abzeichen und wie viele davon über den Rand ihrer Namenszeile ragen (abgeschnitten)
+  const prem = badge
+    ? await page.evaluate(() => {
+        const out = { n: 0, cut: 0, where: [] };
+        for (const el of document.querySelectorAll('.prem')) {
+          const r = el.getBoundingClientRect();
+          if (!r.width || getComputedStyle(el).visibility === 'hidden') continue;
+          const box = el.closest('.ometa, .mehead, .rnm, .opp, .row');
+          const b = box?.getBoundingClientRect();
+          out.n++;
+          if (b && (r.right > b.right + 0.5 || r.left < b.left - 0.5 || r.right > innerWidth)) {
+            out.cut++;
+            out.where.push(box.className);
+          }
+        }
+        return out;
+      })
+    : null;
+  if (prem?.cut) v = `${v === 'ok' ? '' : `${v}; `}Abzeichen abgeschnitten ${prem.cut}`;
+  rows.push({ ...meta, verdict: v, sheet, menu, prem, ...m });
   const info = sheet
     ? ` Zeilen ${sheet.rows}`
     : menu
@@ -136,7 +157,7 @@ async function record(page, meta, keys, opts = {}) {
   const vt = meta.variant ? ` ${meta.variant}` : '';
   console.log(
     `${meta.game.padEnd(8)} ${meta.role.padEnd(5)} ${meta.state.padEnd(6)} ${(meta.tab ?? '').padEnd(5)} ` +
-      `${meta.size.padEnd(9)}${vt} Seite ${m.docH}/${m.h}${info} => ${v}`,
+      `${meta.size.padEnd(9)}${vt} Seite ${m.docH}/${m.h}${info}${prem ? ` Abzeichen ${prem.n}` : ''} => ${v}`,
   );
   await shot(
     page,
@@ -197,6 +218,13 @@ async function run(browser, game, role, group, vari) {
         }
       });
     await startGame(host);
+    if (badge)
+      await host.evaluate(() => {
+        const s = window.__schnautz;
+        for (const p of s.H.st.players) p.cosm = { ...p.cosm, badge: true };
+        s.H.st.n++;
+        s.hostCommit();
+      });
     if (reign)
       await host.evaluate((g) => {
         const s = window.__schnautz;

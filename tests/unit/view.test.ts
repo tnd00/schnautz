@@ -284,7 +284,8 @@ describe('Kosmetik am vollsten Tisch (W58)', () => {
     ]),
   );
   const dress = (st: State): void => {
-    for (const p of st.players) p.cosm = cosmOf(FULL, true);
+    // W69: mit Abzeichen an jedem Platz
+    for (const p of st.players) p.cosm = cosmOf({ ...FULL, badge: true }, true);
   };
   /** Verlauf voll mit der längsten erlaubten Emoji-Nachricht, damit fitView wirklich kürzen muss */
   const chatty = (st: State): void => {
@@ -318,10 +319,10 @@ describe('Kosmetik am vollsten Tisch (W58)', () => {
     dress(lobby);
     chatty(lobby);
     const v = viewFor(lobby, lobby.players[1].id);
-    // Fremde zeigen in der Lobby nur den Avatar
-    expect(v.players.filter((p) => p.id !== v.me).every((p) => Object.keys(p.cosm ?? {}).join() === 'avatar')).toBe(
-      true,
-    );
+    // Fremde zeigen in der Lobby nur Avatar und Abzeichen (W69)
+    expect(
+      v.players.filter((p) => p.id !== v.me).every((p) => Object.keys(p.cosm ?? {}).join() === 'avatar,badge'),
+    ).toBe(true);
     expect(measure(lobby, `${game} Lobby`)).toBeLessThan(VIEW_MAX_BYTES - 1000);
 
     const rng = rngF(1);
@@ -332,7 +333,9 @@ describe('Kosmetik am vollsten Tisch (W58)', () => {
     chatty(st);
     const t = viewFor(st, st.players[1].id);
     // Am Tisch zeigen Fremde mit vis alles außer den Listen der Menüs
-    expect(t.players.filter((p) => p.id !== t.me).every((p) => p.cosm?.avatar && !p.cosm.wurf)).toBe(true);
+    expect(t.players.filter((p) => p.id !== t.me).every((p) => p.cosm?.avatar && p.cosm.badge && !p.cosm.wurf)).toBe(
+      true,
+    );
     expect(measure(st, `${game} Tisch`)).toBeLessThan(VIEW_MAX_BYTES - 1000);
   });
 });

@@ -216,7 +216,13 @@ function cosmAll(): CosmIn {
     const std = ids.filter((id) => isStd(art, id.slice(art.length + 1)));
     return [...ids.filter((id) => !std.includes(id)), ...std].slice(0, n);
   };
-  return { wuerfel: 'wuerfel.eis', wurf: list('wurf', 6), emote: list('emote', 10), klang: list('klang', 6) };
+  return {
+    wuerfel: 'wuerfel.eis',
+    wurf: list('wurf', 6),
+    emote: list('emote', 10),
+    klang: list('klang', 6),
+    badge: true,
+  };
 }
 
 const cosmHTML = (): string =>

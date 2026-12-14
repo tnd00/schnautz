@@ -122,6 +122,8 @@
   /* KI */
   --tb-bot-bg: var(--sn-ink);
   --tb-bot-text: var(--sn-text);
+  --tb-prem-bg: var(--sn-text); /* W69 Premium-Siegel, Tinte umgekehrt (Ink Flips) */
+  --tb-prem-fg: var(--st-ink); /* dito Krone und Rand */
   --tb-av-bot-bg: var(--sn-field);
 
   /* Knöpfe */

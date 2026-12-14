@@ -276,6 +276,18 @@ async function waitSheet(page: Page): Promise<void> {
 }
 
 /** Tisch zu acht: Gastgeber am PC, Gast am Handy übernimmt einen KI-Platz, danach Start. */
+/** W69: Mit PW_BADGE tragen alle Plätze das Premium-Abzeichen, auch KIs (Härtefall mit KI und Krone am Namen) */
+async function badgeAll(host: Page): Promise<void> {
+  if (!process.env.PW_BADGE) return;
+  await host.evaluate(() => {
+    const s = window.__schnautz;
+    if (!s?.H.st) throw new Error('kein Gastgeber');
+    for (const p of s.H.st.players) p.cosm = { ...p.cosm, badge: true };
+    s.H.st.n++;
+    s.hostCommit();
+  });
+}
+
 async function tableOfEight(browser: Browser, errors: Errors, game: (typeof GAMES)[number], v: Variant = ENV) {
   const host = errors.watch(await (await pcCtx(browser, v)).newPage(), 'host');
   const code = await hostTable(host, 'Tahna');
@@ -286,6 +298,7 @@ async function tableOfEight(browser: Browser, errors: Errors, game: (typeof GAME
   // Der Gast übernimmt einen KI-Platz, es bleiben acht
   await expect.poll(async () => (await view(host))?.players.filter((p) => !p.bot).length).toBe(2);
   expect((await view(host))?.players).toHaveLength(8);
+  await badgeAll(host);
   await host.click('[data-act=start]');
   return { host, guest };
 }
@@ -606,6 +619,7 @@ for (const v of LOOKS)
       const guest = errors.watch(await (await phoneCtx(browser, 'no-preference', v)).newPage(), 'gast');
       await joinTable(guest, code, 'Bartholomäus-Kim');
       await expect.poll(async () => (await view(host))?.players.filter((p) => !p.bot).length).toBe(2);
+      await badgeAll(host);
       await host.click('[data-act=start]');
       await expect(guest.locator('#table[data-game=pasch] .pamid')).toBeVisible({ timeout: 15_000 });
 

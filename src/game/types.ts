@@ -195,6 +195,8 @@ export interface Cosm {
   /** W63: eigene Phrasen (Stellen im Katalog wie bei wurf), nur für den eigenen Bogen und die Prüfung beim Gastgeber */
   phrase?: string;
   vis?: true;
+  /** W69: Premium-Abzeichen (Krone neben dem Namen), sehen alle, auch ohne vis */
+  badge?: true;
 }
 
 /** W38: Kosmetik, wie die App sie schickt, mit vollen Kennungen (`design.sticker`, `emote.😂`) */
@@ -207,6 +209,8 @@ export interface CosmIn {
   klang?: string[];
   avatar?: string;
   phrase?: string[];
+  /** W69: Premium-Abzeichen, nur true zählt (Brücke: `cosmetics.badge`) */
+  badge?: boolean;
 }
 
 /**

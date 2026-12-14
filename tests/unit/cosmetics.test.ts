@@ -7,6 +7,7 @@ import {
   cosmFix,
   cosmIds,
   cosmOf,
+  cosmView,
   menuOf,
   rarityOf,
   TOSS_FREE,
@@ -151,6 +152,12 @@ describe('cosmOf', () => {
     expect(cosmOf({ design: 'design.x', wurf: [] }, false)).toBeUndefined();
     expect(cosmOf({ design: 'design.sticker' }, 'true')).toEqual({ design: 'sticker' });
   });
+
+  it('W69: das Abzeichen zählt nur bei true, auch ohne vis und ohne Teile', () => {
+    expect(cosmOf({ badge: true }, false)).toEqual({ badge: true });
+    expect(cosmOf({ badge: 'true' }, false)).toBeUndefined();
+    expect(cosmOf({ badge: 1, karten: 'karten.holo' }, false)).toEqual({ karten: 'holo' });
+  });
 });
 
 describe('Aktion cosm und Ansicht', () => {
@@ -263,5 +270,22 @@ describe('Abnahme W38: krumme Ausrüstung', () => {
     p.cosm = { vis: false } as never;
     cosmFix(p);
     expect(p.cosm).toBeUndefined();
+  });
+
+  it('W69: cosmFix behält badge nur bei true, cosmView zeigt es allen am Tisch und in der Lobby', () => {
+    const st = newState('h', 'Host');
+    const p = st.players[0];
+    p.cosm = { badge: 'ja' } as never;
+    cosmFix(p);
+    expect(p.cosm).toBeUndefined();
+    p.cosm = { badge: true, karten: 'holo', wurf: '1' };
+    cosmFix(p);
+    expect(p.cosm).toEqual({ badge: true, karten: 'holo', wurf: '1' });
+    const lobby = { ...p, cosm: { ...p.cosm } };
+    cosmView(lobby, 'g', true, 'x');
+    expect(lobby.cosm).toEqual({ badge: true });
+    const table = { ...p, cosm: { ...p.cosm } };
+    cosmView(table, 'g', false, 'x');
+    expect(table.cosm).toEqual({ badge: true, karten: 'holo' });
   });
 });

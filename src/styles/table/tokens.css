@@ -113,6 +113,8 @@
   /* KI */
   --tb-bot-bg: color-mix(in srgb, var(--sea) 18%, transparent); /* Schild „KI“ */
   --tb-bot-text: var(--sea); /* dito Schrift */
+  --tb-prem-bg: var(--felt-lo); /* W69 Premium-Siegel, dunkler Filz mit hellem Rand: sichtbar auf Filz und Papier */
+  --tb-prem-fg: var(--cream); /* dito Krone und Rand */
   --tb-av-bot-bg: color-mix(in srgb, var(--tb-shade) 25%, transparent); /* Avatar einer KI, geschätzt */
 
   /* Knöpfe */

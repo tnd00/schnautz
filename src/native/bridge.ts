@@ -14,6 +14,7 @@
  * (W35), Meldungen am Tisch als cue (W10), Rahmen offen (W11), Ergebnis der Partie (W36).
  * 2.20 (Paket 3): Konto-Kennung (account, W37), Einsatz beim Aufmachen (host mit stake, W37), Ausrüstung (cosmetics, W38).
  * 2.23 (W58): Avatar in cosmetics.equip.avatar, zurück an die App in lobby.seats[] und party.seats[] als `avatar`.
+ * 2.25 (W69): Premium-Abzeichen als cosmetics.badge, zurück in lobby.seats[] und party.seats[] als `badge: true`.
  * Konto und Ausrüstung merkt die Brücke und schickt sie an jedem Tisch einmal an den eigenen Platz.
  */
 import { APP_VERSION } from '../content/version';
@@ -130,7 +131,7 @@ export type BridgeCommand =
   /** W37: Konto-Kennung aus Supabase Auth (UUID), `null` meldet ab. Nach jedem ready und bei Änderung */
   | { t: 'account'; id: string | null }
   /** W38: eigene Ausrüstung mit vollen Kennungen (`design.sticker`), `visible` (Premium) zeigt sie auch anderen */
-  | { t: 'cosmetics'; equip: CosmIn; visible: boolean; empty?: true; musik?: string }
+  | { t: 'cosmetics'; equip: CosmIn; visible: boolean; badge?: boolean; empty?: true; musik?: string }
   /** W51: Ja oder Nein zur Anfrage aus dem Ereignis knock, die erste Antwort zählt (Tisch oder App) */
   | { t: 'knock'; id: string; ok: boolean };
 
@@ -159,6 +160,8 @@ export interface BridgeLobby {
     dh: string;
     /** W58: Avatar als Kennung (`avatar.🦊`), fehlt ohne Avatar oder wenn der Platz seine Kosmetik nicht zeigt */
     avatar?: string;
+    /** W69: Premium-Abzeichen (Krone neben dem Namen), fehlt ohne */
+    badge?: true;
   }[];
   /** seatLimit: so viele Plätze hat der Tisch gerade */
   limit: number;
@@ -312,6 +315,7 @@ const seatsOf = (v: View, me: string): BridgeLobby['seats'] =>
     dh: p.bot ? '' : (p.dh ?? ''),
     // Fremde nur mit vis (das regelt viewFor), der eigene immer
     ...(p.cosm?.avatar ? { avatar: `avatar.${p.cosm.avatar}` } : {}),
+    ...(p.cosm?.badge ? { badge: true as const } : {}),
   }));
 
 const votesOf = (v: View): BridgeLobby['votes'] => {
@@ -582,7 +586,16 @@ export function asCommand(x: unknown): BridgeCommand | null {
       // W64: Lieblingsstück nur für dieses Gerät, getrennt von der Ausrüstung, die an den Gastgeber geht
       const musik = typeof q.musik === 'string' ? { musik: q.musik } : {};
       // Leer heißt bewusst Standard, sonst meldet nichts Bekanntes cosm.unknown (frame.send)
-      return { t: 'cosmetics', equip, visible: o.visible, ...musik, ...(Object.keys(q).length ? {} : { empty: true }) };
+      // W69: Premium-Abzeichen neben equip, nur true zählt (frame.send legt es in die Ausrüstung)
+      const badge = typeof o.badge === 'boolean' ? { badge: o.badge } : {};
+      return {
+        t: 'cosmetics',
+        equip,
+        visible: o.visible,
+        ...badge,
+        ...musik,
+        ...(Object.keys(q).length ? {} : { empty: true }),
+      };
     }
     default:
       return null;
@@ -1052,7 +1065,8 @@ export const frame = {
         return poke();
       }
       case 'cosmetics': {
-        const short = cosmOf(c.equip, c.visible);
+        const equip: CosmIn = c.badge === true ? { ...c.equip, badge: true } : c.equip;
+        const short = cosmOf(equip, c.visible);
         // W64: Lieblingsstück am Tisch (`musik.<stück>`), alles andere heißt Standard. Geht nie ins Netz
         // Jeder Befehl trägt die ganze Ausrüstung, ohne musik gilt also wieder der Standard
         const fav = c.musik?.startsWith('musik.') ? c.musik.slice(6) : '';
@@ -1061,7 +1075,7 @@ export const frame = {
           musicSync();
         }
         // Nichts Bekanntes (etwa englische Arten): melden und alles lassen, wie es ist. Leer heißt bewusst Standard
-        const parts = !!short && Object.keys(short).some((k) => k !== 'vis');
+        const parts = !!short && Object.keys(short).some((k) => k !== 'vis' && k !== 'badge');
         if (!parts && !c.empty && c.musik === undefined)
           return post({
             e: 'error',
@@ -1071,7 +1085,7 @@ export const frame = {
           });
         // Der eigene Look folgt der Ausrüstung wie die Wahl im Bogen Design, auch ohne Tisch
         setCosmLook(c.equip.design, c.equip.karten);
-        sync.cosmetics = { a: { type: 'cosm', c: c.equip, vis: c.visible }, want: JSON.stringify(short ?? null) };
+        sync.cosmetics = { a: { type: 'cosm', c: equip, vis: c.visible }, want: JSON.stringify(short ?? null) };
         return poke();
       }
     }

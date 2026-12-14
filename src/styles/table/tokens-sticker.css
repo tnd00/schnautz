@@ -109,6 +109,8 @@
   /* KI */
   --tb-bot-bg: var(--tb-deep);
   --tb-bot-text: var(--st-paper);
+  --tb-prem-bg: var(--st-ink); /* W69 Premium-Siegel hinter dem Namen */
+  --tb-prem-fg: var(--st-paper); /* dito Krone und Rand */
   --tb-av-bot-bg: var(--st-field);
 
   /* Knöpfe */
