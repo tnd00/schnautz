@@ -21,7 +21,7 @@ import { codeOf, rngF } from './helpers';
 
 registerLogic('pasch', paLogic);
 
-const guard = { chat: () => true, names: () => true, hello: () => null };
+const guard = { chat: () => true, phrase: () => undefined, names: () => true, hello: () => null };
 afterEach(() => setOpenGuard(null));
 
 function lobby(game: 'durak' | 'pasch' = 'durak', vis = false): State {

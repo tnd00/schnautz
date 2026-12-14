@@ -11,6 +11,7 @@ import { codeOf, rngF } from './helpers';
 const GOOD = 'Gut gespielt!';
 const guard = {
   chat: (t: string) => t === GOOD,
+  phrase: () => undefined,
   names: (st: State) => st.players.every((p) => p.name !== 'Böse'),
   hello: () => null,
 };

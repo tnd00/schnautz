@@ -26,7 +26,7 @@ vi.mock('../../src/ui/look', async (orig) => ({ ...(await orig<object>()), setLo
 vi.mock('../../src/ui/open', () => ({
   loadGuard: async () => {
     const { setOpenGuard } = await import('../../src/game/open-guard');
-    setOpenGuard({ chat: () => true, names: () => guard.ok, hello: () => null });
+    setOpenGuard({ chat: () => true, phrase: () => undefined, names: () => guard.ok, hello: () => null });
     return true;
   },
 }));
