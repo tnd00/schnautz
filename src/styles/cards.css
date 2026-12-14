@@ -70,11 +70,13 @@
   background: linear-gradient(155deg, #fffdf6 0%, #f6eedb 60%, #efe3c8 100%);
   color: var(--ink);
   font-size: calc(var(--cw) / 6.2);
+  /* Schatten wachsen mit der Karte wie bei Vinyl (bei 96 px wie früher 7/16 und 2/3 px), sonst liegt um kleine Karten
+   * in den Gegnerkacheln ein grauer Hof (W59, Klassisch neben Vinyl) */
   box-shadow:
     0 0 0 1px rgba(70, 45, 10, 0.2),
     0 1px 0 rgba(255, 255, 255, 0.7) inset,
-    0 7px 16px rgba(0, 0, 0, 0.33),
-    0 2px 3px rgba(0, 0, 0, 0.22);
+    0 calc(var(--cw) * 0.073) calc(var(--cw) * 0.167) rgba(0, 0, 0, 0.33),
+    0 calc(var(--cw) * 0.021) calc(var(--cw) * 0.031) rgba(0, 0, 0, 0.22);
   transform: translateY(var(--ty)) rotate(var(--rot)) scale(var(--sc, 1));
   transition:
     transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
@@ -211,7 +213,7 @@
     inset 0 0 0 calc(var(--cw) * 0.045) #f1e6cf,
     inset 0 0 0 calc(var(--cw) * 0.06) var(--brass),
     0 0 0 1px rgba(0, 0, 0, 0.25),
-    0 7px 16px rgba(0, 0, 0, 0.33);
+    0 calc(var(--cw) * 0.073) calc(var(--cw) * 0.167) rgba(0, 0, 0, 0.33);
 }
 .card.back::before {
   display: none;
