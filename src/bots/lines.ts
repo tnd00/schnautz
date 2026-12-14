@@ -9,16 +9,23 @@ export type BotLineCategory = keyof typeof content.lines | keyof typeof TAUNT_BO
 export const BOT_LINES: Readonly<Record<string, readonly string[]>> = content.lines;
 
 /** Pasch-Sprüche der KI, nachgeladen mit dem ersten Pasch-Tisch (taunts/pasch.json, nicht im Einstieg) */
-const PA_LINES: { lines: Readonly<Record<string, readonly string[]>>; asked: boolean } = { lines: {}, asked: false };
+const PA_LINES: { lines: Readonly<Record<string, readonly string[]>>; wait: Promise<void> | null } = {
+  lines: {},
+  wait: null,
+};
 
-export function loadPaLines(): void {
-  if (PA_LINES.asked) return;
-  PA_LINES.asked = true;
+/** Lädt die Pasch-Sprüche höchstens einmal, ein Fehler gibt den nächsten Versuch frei */
+export function loadPaLines(): Promise<void> {
   // Ohne Importattribut: Der Dev-Server liefert JSON hier als Modul aus JavaScript, mit `type: 'json'` lehnt der
   // Browser das ab (Befund B6). Im Build löst Vite beides gleich auf
-  import('../content/taunts/pasch.json')
-    .then((m) => (PA_LINES.lines = m.default.bot))
-    .catch(() => (PA_LINES.asked = false));
+  PA_LINES.wait ??= import('../content/taunts/pasch.json').then(
+    (m) => void (PA_LINES.lines = m.default.bot),
+    (e: unknown) => {
+      PA_LINES.wait = null;
+      throw e;
+    },
+  );
+  return PA_LINES.wait;
 }
 
 /** Sprüche zu einem Anlass, die Töpfe gehen vor wie früher beim Zusammenführen, dann die von Pasch */
@@ -35,7 +42,7 @@ export function botLineText(id: string | undefined): string | undefined {
   const arr = botLines(cat);
   if (!arr) {
     tauntsWanted();
-    loadPaLines();
+    void loadPaLines().catch(() => {});
   }
   return arr?.[Number(i)];
 }

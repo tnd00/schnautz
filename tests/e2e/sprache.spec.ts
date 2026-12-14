@@ -11,6 +11,8 @@ import { join } from 'node:path';
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import DE_BOT from '../../src/content/botlines.json' with { type: 'json' };
 import EN_BOT from '../../src/content/botlines.en.json' with { type: 'json' };
+import DE_PA from '../../src/content/taunts/pasch.json' with { type: 'json' };
+import EN_PA from '../../src/content/taunts/pasch.en.json' with { type: 'json' };
 import { PHRASES as DE } from '../../src/content/texts/quick';
 import { PHRASES as EN } from '../../src/content/texts/quick.en';
 import { closeAll, fillWithBots, hostTable, joinTable, presetAt, startGame, view } from './helpers';
@@ -151,6 +153,22 @@ test('gemischter Tisch: Kurzspruch und KI-Spruch in der eigenen Sprache, freier 
     await expect.soft(bubble(guest, bot)).toHaveText(EN_BOT.lines.greet[0]);
     await expect.soft(host.locator('#log')).toContainText(DE_BOT.lines.greet[0]);
     await expect.soft(guest.locator('#log')).toContainText(EN_BOT.lines.greet[0]);
+  });
+
+  await test.step('Pasch-Spruch der KI: lädt beim Gast nach, danach zeigt sein Verlauf Englisch', async () => {
+    await host.evaluate(
+      ({ bot, text }) => {
+        const s = window.__schnautz!;
+        const e = s.act(s.H.st!, bot, { type: 'chat', text, line: 'paPasch.0', bot: true });
+        if (e) throw new Error(JSON.stringify(e));
+        s.hostCommit();
+      },
+      { bot, text: DE_PA.bot.paPasch[0] },
+    );
+    await expect.soft(host.locator('#log')).toContainText(DE_PA.bot.paPasch[0]);
+    // Die Töpfe sind beim Gast meist schon da, taunts/pasch.json kommt später: erst danach darf neu gezeichnet werden
+    await expect.soft(guest.locator('#log')).toContainText(EN_PA.bot.paPasch[0]);
+    await expect.soft(guest.locator('#log')).not.toContainText(DE_PA.bot.paPasch[0]);
   });
 
   await test.step('Gegenprobe: freier Text bleibt bei beiden gleich', async () => {
