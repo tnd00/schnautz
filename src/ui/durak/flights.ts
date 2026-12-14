@@ -78,6 +78,7 @@ export function dkFlights(prev: View, v: View, snap: DkSnap | null, fresh: LogEn
       if (r) own++;
       const def = sel === '.dkd';
       flyG(r ?? seatRect(by, w), to.getBoundingClientRect(), c, {
+        pid: by,
         ...(r && glide ? { from: r } : {}),
         w: to.offsetWidth,
         hideEl: to,
@@ -106,6 +107,7 @@ export function dkFlights(prev: View, v: View, snap: DkSnap | null, fresh: LogEn
     snap.cards.forEach((r, c) => {
       flyG(r, target, c, {
         ...slow?.(k === 0),
+        pid: end.k === 'dkpickup' ? end.p : undefined,
         w: r.width,
         fade: true,
         dur: 520,
@@ -119,7 +121,7 @@ export function dkFlights(prev: View, v: View, snap: DkSnap | null, fresh: LogEn
       late.forEach((c) => {
         if (snap.cards.has(c)) return;
         const from = e.p === App.me && mine?.rects[own] ? mine.rects[own++] : seatRect(e.p, w);
-        flyG(from, target, c, { ...slow?.(k === 0), w, fade: true, dur: 520, delay: 80 + k++ * gap });
+        flyG(from, target, c, { ...slow?.(k === 0), pid: e.p, w, fade: true, dur: 520, delay: 80 + k++ * gap });
       });
     });
   }
@@ -133,7 +135,7 @@ export function dkFlights(prev: View, v: View, snap: DkSnap | null, fresh: LogEn
       const took = end?.k === 'dkpickup' && end.p === p.id;
       if (gain <= 0 || took) return;
       for (let i = 0; i < Math.min(gain, 3); i++)
-        flyG(deck, seatRect(p.id, w), null, { w, fade: true, dur: 480, delay: 520 + d++ * 70 });
+        flyG(deck, seatRect(p.id, w), null, { pid: p.id, w, fade: true, dur: 480, delay: 520 + d++ * 70 });
     });
     // Eigene neue Karten: von hinten aufdecken
     const before = new Set(Array.isArray(P.P[App.me]) ? (P.P[App.me] as Card[]) : []);

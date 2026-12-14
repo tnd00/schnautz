@@ -1,5 +1,5 @@
 import { DEFAULT_RULES } from './constants';
-import { cosmLogView, cosmView } from './cosmetics';
+import { cosmView } from './cosmetics';
 import type { CbView, DkView, LogEntry, ShView, State, View } from './types';
 
 const VIEW_LOG_LIMIT = 90;
@@ -67,10 +67,8 @@ export function viewFor(st: State, pid: string, ownKnow = false): View {
   // mit Einsatz während der ganzen Partie (Fall 12, Entscheidung des Users), damit auch ein Nachfolger die Abbruch-Wertung vollständig schreibt
   if (st.phase !== 'over' && !(st.rules.stake && st.phase !== 'lobby'))
     copy.players.forEach((p) => p.id !== pid && delete p.acc);
-  // W38: fremde Kosmetik nur am Tisch mit Premium-Merker, und dann ohne die Listen der Menüs
+  // W59: fremde Kosmetik sehen alle, am Tisch ohne die Listen der Menüs, Würfe, Emotes und Klänge im Verlauf wie geschickt
   copy.players.forEach((p) => cosmView(p, pid, st.phase === 'lobby'));
-  // W38: Würfe, Emotes und Klänge der Kosmetik ohne `vis` des Absenders als Standardteil
-  cosmLogView(copy.log, st.players, pid);
   // W34: Gerätekennungen (Hash `dh`) stehen an jedem Tisch in der Ansicht, damit man überall aus dem Chat blockieren kann
   const hands: View['hands'] = {};
   Object.entries(copy.hands).forEach(([id, h]) => {

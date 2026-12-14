@@ -8,6 +8,7 @@ import type { Card, Player, ShBetResult, View } from '../../game/types';
 import { ffwdInLog } from '../../net/pace';
 import { App } from '../app';
 import { cardHTML } from '../cards';
+import { seatDeckAttrs } from '../look';
 import { holdFocus, restoreFocus } from '../a11y/focus';
 import { $, $opt, esc, isMobile, listJoin, num } from '../dom';
 import { holdOverlay } from '../feedback';
@@ -175,7 +176,7 @@ function sheetRowHTML(v: View, r: SheetRow, key: boolean, withCards = key, wait:
   const cards = r.cards ?? [];
   const mini =
     withCards && cards.length
-      ? `<span class="rcards mini">${cards
+      ? `<span class="rcards mini"${seatDeckAttrs(p?.cosm?.karten)}>${cards
           .slice(0, MAX_CARDS)
           .map((c) => cardHTML(c))
           .join('')}${cards.length > MAX_CARDS ? `<span class="more">+${cards.length - MAX_CARDS}</span>` : ''}</span>`

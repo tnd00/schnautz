@@ -93,7 +93,7 @@ export function cbFlights(prev: View, v: View, snap: CbSnap, fresh: LogEntry[]):
   /** Daneben: die gezogene eigene Karte fliegt vom Geist zurück an ihren Platz, offen */
   const home = (pid: string, id: number | undefined, c: Card, from: DOMRect | undefined): void => {
     const el = slotEl(pid, id)?.querySelector<HTMLElement>('.card');
-    if (from && el) flyG(null, el.getBoundingClientRect(), c, { from, w: el.offsetWidth, hideEl: el, dur: 300 });
+    if (from && el) flyG(null, el.getBoundingClientRect(), c, { from, pid, w: el.offsetWidth, hideEl: el, dur: 300 });
   };
   let d = 0;
   // Nehmen und tauschen in einem Zug (cbdraw mit into): Die Karte fliegt nur einmal, direkt von der Ablage an den Platz
@@ -138,6 +138,7 @@ export function cbFlights(prev: View, v: View, snap: CbSnap, fresh: LogEntry[]):
         const c: Card | null = e.from === 'pile' ? (e.c ?? null) : pid === App.me ? (C.hold?.c ?? null) : null;
         if (to)
           flyG(from, to.getBoundingClientRect(), c, {
+            pid,
             w: to.offsetWidth,
             hideEl: to,
             dur: 420,
@@ -151,6 +152,7 @@ export function cbFlights(prev: View, v: View, snap: CbSnap, fresh: LogEntry[]):
         const to = pileTop();
         if (to)
           flyG(heldFrom(pid), to.getBoundingClientRect(), e.c, {
+            pid,
             w: to.offsetWidth,
             hideEl: to,
             dur: 420,
@@ -166,6 +168,7 @@ export function cbFlights(prev: View, v: View, snap: CbSnap, fresh: LogEntry[]):
         if (e.ok && to)
           e.out.forEach((c, i) =>
             flyG(snap.slots.get(key(pid, ids[i])), to.getBoundingClientRect(), c, {
+              pid,
               w: to.offsetWidth,
               fade: i < e.out.length - 1,
               hideEl: i === e.out.length - 1 ? to : undefined,
@@ -190,6 +193,7 @@ export function cbFlights(prev: View, v: View, snap: CbSnap, fresh: LogEntry[]):
                 ? (prev.cb?.hold?.c ?? null)
                 : null,
             {
+              pid,
               w: c?.offsetWidth ?? w,
               hideEl: c ?? undefined,
               dur: 480,
@@ -199,6 +203,7 @@ export function cbFlights(prev: View, v: View, snap: CbSnap, fresh: LogEntry[]):
           );
         } else if (!e.ok && to)
           flyG(drew.get(pid) ?? heldFrom(pid), to.getBoundingClientRect(), null, {
+            pid,
             w,
             fade: true,
             dur: 420,
@@ -215,6 +220,7 @@ export function cbFlights(prev: View, v: View, snap: CbSnap, fresh: LogEntry[]):
         const owner = e.to ?? pid;
         if (e.ok && to)
           flyG(snap.slots.get(key(owner, e.id)), to.getBoundingClientRect(), e.c, {
+            pid: owner,
             w: to.offsetWidth,
             hideEl: to,
             dur: 380,
@@ -230,6 +236,7 @@ export function cbFlights(prev: View, v: View, snap: CbSnap, fresh: LogEntry[]):
         if (gave) {
           const s = C.P[e.to ?? '']?.find((x) => x.id === e.give);
           flyG(snap.slots.get(key(pid, e.give)), gave.getBoundingClientRect(), s?.up ? (s.c ?? null) : null, {
+            pid: e.to,
             w: gave.offsetWidth,
             hideEl: gave,
             dur: 560,
@@ -252,6 +259,7 @@ export function cbFlights(prev: View, v: View, snap: CbSnap, fresh: LogEntry[]):
         const faceB = C.P[e.to]?.find((s) => s.id === e.oid);
         if (ca && rb)
           flyG(rb, ca.getBoundingClientRect(), faceA?.up ? (faceA.c ?? null) : null, {
+            pid,
             w: ca.offsetWidth,
             hideEl: ca,
             dur: 640,
@@ -260,6 +268,7 @@ export function cbFlights(prev: View, v: View, snap: CbSnap, fresh: LogEntry[]):
           });
         if (cb && ra)
           flyG(ra, cb.getBoundingClientRect(), faceB?.up ? (faceB.c ?? null) : null, {
+            pid: e.to,
             w: cb.offsetWidth,
             hideEl: cb,
             dur: 640,
@@ -279,7 +288,7 @@ export function cbFlights(prev: View, v: View, snap: CbSnap, fresh: LogEntry[]):
     const el = slotEl(owner, id)?.querySelector<HTMLElement>('.card');
     const r = el?.getBoundingClientRect();
     if (!el || !r) return;
-    const o = { w: el.offsetWidth, hideEl: el, arc: 0 };
+    const o = { pid: owner, w: el.offsetWidth, hideEl: el, arc: 0 };
     if (still) return flyG(r, r, c, { ...o, dur: 1600 });
     flyG(r, r, c, { ...o, dur: 320, flip: true });
     // Erst danach, sonst läge die offene Kopie schon über dem Umdrehen
@@ -293,6 +302,7 @@ export function cbFlights(prev: View, v: View, snap: CbSnap, fresh: LogEntry[]):
     const el = slotEl(pid, last?.id)?.querySelector<HTMLElement>('.card');
     if (el)
       flyG(snap.deck, el.getBoundingClientRect(), null, {
+        pid,
         w: el.offsetWidth,
         hideEl: el,
         dur: 520,

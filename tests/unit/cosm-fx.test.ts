@@ -1,6 +1,6 @@
 /*
  * Kosmetik am Tisch (W38): Wurfdinge, Emotes und Klänge aus dem Katalog nimmt der Host nur aus der Ausrüstung des
- * Platzes an. Andere sehen sie nur mit `vis` des Absenders, sonst das passende Standardteil (viewFor). Im Menü stehen
+ * Platzes an. Andere sehen sie seit W59 immer so, wie sie geschickt wurden, auch ohne `vis`. Im Menü stehen
  * sie nur mit eigener Liste (myMenu in src/ui/toss.ts verlässt sich auf menuOf, siehe unten).
  */
 import { existsSync, readFileSync } from 'node:fs';
@@ -121,7 +121,7 @@ describe('Kosmetik am Tisch', () => {
     expect(ownsCosm(p1, 'klang', 'nix')).toBe(false);
   });
 
-  it('ohne vis sehen andere das passende Standardteil, der Absender sein eigenes', () => {
+  it('W59: alle sehen das geschickte Teil, auch ohne vis des Absenders', () => {
     const st = table(ALL);
     act(st, 'p1', { type: 'toss', item: 'pokal', to: 'h' });
     act(st, 'p1', { type: 'toss', item: 'gummihuhn', to: 'p2' });
@@ -131,14 +131,8 @@ describe('Kosmetik am Tisch', () => {
       viewFor(st, id)
         .log.filter((e) => e.p === 'p1' && (e.k === 'toss' || e.k === 'emote' || e.k === 'sound'))
         .map((e) => (e.k === 'toss' ? e.item : e.k === 'emote' ? e.e : e.k === 'sound' ? e.s : ''));
-    expect(mine('p1')).toEqual(['pokal', 'gummihuhn', 'feuerwerk', 'chor']);
-    expect(mine('h')).toEqual(['crown', 'tomato', '👏', 'ooh']);
-    expect(mine('p2')).toEqual(['crown', 'tomato', '👏', 'ooh']);
-    // Der Stand selbst bleibt, wie er war
-    expect(st.log.filter((e) => e.k === 'toss').map((e) => e.k === 'toss' && e.item)).toEqual(['pokal', 'gummihuhn']);
-    // Mit vis sehen alle das Teil
-    expect(act(st, 'p1', { type: 'cosm', c: ALL, vis: true })).toBeNull();
-    expect(mine('h')).toEqual(['pokal', 'gummihuhn', 'feuerwerk', 'chor']);
+    expect(st.players.find((p) => p.id === 'p1')?.cosm?.vis).toBeUndefined();
+    for (const id of ['p1', 'h', 'p2']) expect(mine(id)).toEqual(['pokal', 'gummihuhn', 'feuerwerk', 'chor']);
   });
 
   it('jedes Teil der Kosmetik hat ein passendes Standardteil', () => {

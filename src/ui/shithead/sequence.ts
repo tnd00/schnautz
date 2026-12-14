@@ -288,6 +288,7 @@ function runStep(s: Step, v: View, fresh: readonly LogEntry[]): void {
         const fr = rects[k];
         if (!fr) continue;
         flyG(fr, to.getBoundingClientRect(), cards[cards.length - n + k], {
+          pid: e.p,
           w,
           s0: (fr.width || w) / w,
           rot: rotOf(to),
@@ -370,6 +371,7 @@ function runStep(s: Step, v: View, fresh: readonly LogEntry[]): void {
       const br = srcRects(e.p, 'down', calm ? 0 : 1)[0];
       if (bt && br) {
         flyG(br, bt.getBoundingClientRect(), s.e.card, {
+          pid: e.p,
           w: bt.offsetWidth,
           s0: (br.width || bt.offsetWidth) / bt.offsetWidth,
           rot: rotOf(bt),
@@ -409,7 +411,7 @@ function runStep(s: Step, v: View, fresh: readonly LogEntry[]): void {
           height: hw * 1.4,
         };
         s.from.forEach((c, k) =>
-          flyG(pr, target, c, { w: pw, s1: hw / pw, delay: k * 70, dur: 560, spin: 10, fade: !mine }),
+          flyG(pr, target, c, { pid: e.p, w: pw, s1: hw / pw, delay: k * 70, dur: 560, spin: 10, fade: !mine }),
         );
       }
       ov.pile = [];

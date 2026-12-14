@@ -34,8 +34,7 @@ import { resetSeq, SEQ } from './shithead/sequence';
 import { resetToss } from './toss';
 import { resetGameUIs } from './game-ui';
 import { planOf, type Stage, ZER_REVEAL_MS } from './ceremony-plan';
-import { paletteOf, sparkOf } from './look';
-import { prefs } from './prefs';
+import { lookNow, paletteOf, sparkOf } from './look';
 import { musicSync, sfx } from './sound';
 import { taunt } from './taunts';
 
@@ -237,7 +236,7 @@ function reveal(v: View, pid: string, gen: number, six: number): void {
     const first = firstOf(v) === App.me || (crown && pid === App.me);
     setTimeout(() => {
       if (gen !== ZER.gen || !ZER.on) return;
-      const l = prefs().look;
+      const l = lookNow();
       const colors = paletteOf(l, look.palette);
       // Wer den Titel zum ersten Mal hat, bekommt zusätzlich Funken
       const spark = sparkOf(l, crown && look.palette === 'gold');

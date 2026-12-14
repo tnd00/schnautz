@@ -5,7 +5,18 @@
  * dass das Gemessene wirklich da ist. Bilder nur für Ziele, die vorher nie gemessen wurden (Lobby, Du, Ergebnisblatt).
  */
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { closeAll, desktop, devJump, Errors, fillWithBots, hostTable, joinTable, myId, unlockDev } from './helpers';
+import {
+  closeAll,
+  desktop,
+  devJump,
+  Errors,
+  fillWithBots,
+  fitFindings,
+  hostTable,
+  joinTable,
+  myId,
+  unlockDev,
+} from './helpers';
 
 test.afterEach(closeAll);
 
@@ -267,6 +278,142 @@ test('Kosmetik 2.23: Landungen, Bilder und Menüs bei allen am Tisch', async ({ 
     await toss(host, 'tomato', sid);
     await expect(legacy.locator('#overlay .paper .row .tossmark').first()).toBeAttached({ timeout: 3000 });
     await legacy.screenshot({ path: info.outputPath('blatt-wurf.png') });
+  });
+
+  expect(errors.list).toEqual([]);
+});
+
+/*
+ * W59 (14.12.2026): Jeder spielt mit seinem Deck. Gegnerkacheln tragen Deck und Rücken ihres Platzes, eine fliegende
+ * Karte eines Gegners ebenso, und das Kosmetik-Design des Gastgebers gilt am Tisch bei allen, wenn er es teilt (vis),
+ * auch über Legacy. In der Lobby gilt wieder die eigene Wahl.
+ */
+test('W59: Deck je Platz und Tischdesign des Gastgebers', async ({ browser }, info) => {
+  test.setTimeout(4 * 60_000);
+  const errors = new Errors();
+  const hctx = await desktop(browser);
+  await unlockDev(hctx);
+  const host = errors.watch(await hctx.newPage(), 'host');
+  const sticker = await guest(browser, errors, 'sticker');
+  const legacy = await guest(browser, errors, 'legacy', { w: 360, h: 640, look: 'legacy' });
+  const code = await hostTable(host, 'Tahna-Dötsch-Lan');
+  await host.evaluate(() => {
+    const s = window.__schnautz!;
+    s.act(s.H.st!, s.App.me, { type: 'game', game: 'shithead' });
+    s.act(s.H.st!, s.App.me, { type: 'rules', rules: { turnSecs: 0, seats: 8, fill: false } });
+    s.act(s.H.st!, s.App.me, { type: 'cosm', c: { design: 'design.gold', karten: 'karten.holo' }, vis: true });
+    s.hostCommit();
+  });
+  await joinTable(sticker, code, 'Bartholomäus-Kim');
+  await joinTable(legacy, code, 'Wilhelmine-Luise');
+  await fillWithBots(host, 8);
+  // Gäste und KIs bekommen ihr Deck direkt im Stand (die Webseite hat keine Ausrüstung), ohne vis
+  const DECKS = ['classic', 'vinyl-dark', 'streifen', 'punkte', 'glitzer', 'folie', 'rosegold'];
+  await host.evaluate((decks) => {
+    const s = window.__schnautz!;
+    s.H.st!.players.filter((p) => p.id !== s.App.me).forEach((p, i) => (p.cosm = { karten: decks[i] }));
+    s.H.st!.n++;
+    s.hostCommit();
+  }, DECKS);
+  await host.click('[data-act=start]');
+  for (const g of [sticker, legacy]) await expect(g.locator('#scr-game')).toBeVisible();
+  await host.evaluate(() => {
+    const s = window.__schnautz!;
+    s.BOTS.hold = true;
+    if (!s.act(s.H.st!, s.App.me, { type: 'force' })) s.hostCommit();
+  });
+  await host.waitForTimeout(1500);
+
+  /** Deck und Rücken jeder Gegnerkachel gegen cosm.karten, dazu die Farbe eines Rückens darin */
+  const tiles = (p: Page) =>
+    p.evaluate(() => {
+      const v = window.__schnautz!.App.view!;
+      return [...document.querySelectorAll<HTMLElement>('#opps > .opp')].map((o) => {
+        const back = o.querySelector<HTMLElement>('.card.back');
+        return {
+          karten: v.players.find((x) => x.id === o.dataset.pid)?.cosm?.karten ?? '',
+          deck: o.dataset.deck ?? '',
+          kr: o.dataset.kr ?? '',
+          bg: back ? getComputedStyle(back).getPropertyValue('--card-back-bg').trim() : '',
+        };
+      });
+    });
+  const KR = ['streifen', 'punkte', 'glitzer', 'folie', 'rosegold', 'holo'];
+
+  await test.step('Kacheln tragen das Deck ihres Platzes, Rücken färben nur ihre Kachel', async () => {
+    for (const p of [host, sticker, legacy]) {
+      await expect(p.locator('html.kosm-wait')).toHaveCount(0);
+      const t = await tiles(p);
+      expect(t.length).toBeGreaterThan(5);
+      for (const x of t) {
+        const kr = KR.includes(x.karten) ? x.karten : '';
+        expect(x, x.karten).toMatchObject({ kr, deck: kr ? 'vinyl' : x.karten });
+      }
+      // Jeder Kosmetik-Rücken hat seine eigene Farbe, keiner zeigt den Standard
+      const std = t.find((x) => x.karten === 'vinyl-dark')?.bg;
+      const kosm = t.filter((x) => x.kr && x.bg).map((x) => x.bg);
+      expect(kosm.length).toBeGreaterThan(0);
+      for (const bg of kosm) expect(bg).not.toBe(std);
+    }
+  });
+
+  await test.step('Fliegende Karte eines Gegners zeigt sein Deck, auch auf einem Gerät mit Klassisch', async () => {
+    // Wie flyG und deckBox: Kopie einer Karte aus der Kachel in einer Hülle ohne Box in #fly, das Gerät steht kurz auf Klassisch
+    const fly = await sticker.evaluate(() => {
+      const h = document.documentElement.dataset;
+      const deck = h.deck;
+      h.deck = 'classic';
+      const style = (el: Element) => {
+        const c = getComputedStyle(el);
+        return { r: c.borderRadius, bg: c.getPropertyValue('--card-back-bg').trim(), face: c.backgroundColor };
+      };
+      const out: Record<string, { tile: ReturnType<typeof style>; ghost: ReturnType<typeof style> }> = {};
+      for (const kr of ['punkte', '']) {
+        const tile =
+          document.querySelector(`#opps > .opp[data-kr="${kr}"][data-deck="vinyl"] .card.back`) ??
+          document.querySelector(`#opps > .opp[data-kr="${kr}"]:not([data-deck="classic"]) .card.back`);
+        if (!tile) continue;
+        const g = tile.cloneNode(true) as HTMLElement;
+        // Gleiche Kartenbreite wie in der Kachel (flyG setzt --cw selbst), sonst weicht die Rundung ab
+        g.style.setProperty('--cw', getComputedStyle(tile).getPropertyValue('--cw'));
+        const box = document.createElement('div');
+        box.style.display = 'contents';
+        Object.assign(box.dataset, { deck: tile.closest<HTMLElement>('.opp')!.dataset.deck, kr });
+        box.appendChild(g);
+        document.getElementById('fly')!.appendChild(box);
+        out[kr || 'std'] = { tile: style(tile), ghost: style(g) };
+        box.remove();
+      }
+      h.deck = deck;
+      return out;
+    });
+    expect(Object.keys(fly)).toContain('punkte');
+    expect(fly.punkte.ghost.bg).toBe('#7a2e6b');
+    for (const [k, x] of Object.entries(fly)) expect(x.ghost, k).toEqual(x.tile);
+  });
+
+  await test.step('Design des Gastgebers gilt bei allen Gästen, auch über Legacy, der Gastgeber behält seine Wahl', async () => {
+    for (const g of [sticker, legacy])
+      await expect(g.locator('html')).toHaveAttribute('data-kd', 'gold', { timeout: 5000 });
+    await expect(legacy.locator('html')).toHaveAttribute('data-look', 'sticker');
+    await expect(sticker.locator('html')).toHaveAttribute('data-theme', 'dark');
+    expect(await host.locator('html').getAttribute('data-kd')).toBeNull();
+    // Härtefall: 8 Plätze mit verschiedenen Decks unter Gold dunkel, nichts scrollt, überlappt oder wird abgeschnitten
+    expect(await fitFindings(sticker, ['#me'])).toEqual([]);
+    expect(await fitFindings(legacy, ['#me'])).toEqual([]);
+    await sticker.screenshot({ path: info.outputPath('w59-sticker.png') });
+    await legacy.screenshot({ path: info.outputPath('w59-legacy.png') });
+    await host.screenshot({ path: info.outputPath('w59-host.png') });
+  });
+
+  await test.step('Zurück in der Lobby gilt wieder die eigene Wahl', async () => {
+    await host.evaluate(() => {
+      const s = window.__schnautz!;
+      if (!s.act(s.H.st!, s.App.me, { type: 'tolobby' })) s.hostCommit();
+    });
+    await expect(legacy.locator('#scr-lobby')).toBeVisible();
+    await expect(legacy.locator('html')).toHaveAttribute('data-look', 'legacy');
+    expect(await legacy.locator('html').getAttribute('data-kd')).toBeNull();
   });
 
   expect(errors.list).toEqual([]);
