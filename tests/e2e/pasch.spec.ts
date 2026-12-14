@@ -731,7 +731,8 @@ test('Mit Ansage: erst ansagen, dann weiterwürfeln, der Gast sieht das Feld, ei
     .toMatchObject({ p: tahna, f: 'chance' });
   expect((await view(host))?.pa?.c).toBe('chance');
   await expect.poll(() => blockOpen(host)).toBe(false);
-  await expect(guest.locator(`[data-pid="${tahna}"] .palast.call`).first()).toContainText('📣 Chance');
+  await expect(guest.locator(`[data-pid="${tahna}"] .palast.call`).first()).toContainText('Chance');
+  await expect(guest.locator(`[data-pid="${tahna}"] .palast.call .ink.i-mega`).first()).toBeAttached();
   await expectPlayed(host, t.h, 'pencall');
   await expectPlayed(guest, t.g, 'pencall');
   // Im fremden Block beim Gast ist das Feld markiert

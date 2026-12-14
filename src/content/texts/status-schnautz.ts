@@ -2,6 +2,7 @@
  * Texte der Schnautz-Statuszeile (szStatus in src/ui/render/schnautz.ts) und des Schnautz-Ergebnisblatts.
  * Namen kommen schon maskiert und fett aus der Oberfläche, hier stehen nur die Sätze drumherum.
  */
+import { ink } from '../../ui/ink';
 
 const zug = (n: number): string => (n === 1 ? 'Noch ein Zug' : `Noch ${n} Züge`);
 
@@ -37,7 +38,7 @@ export const SZ_SHEET = {
   knocked: (mine: boolean): string => (mine ? 'hast geklopft' : 'hat geklopft'),
   /** Handwert in der Schlüsselzeile */
   handVal: (val: string): string => `Hand ${val}`,
-  tie: '🤝 Gleichstand. Niemand verliert ein Leben.',
+  tie: `${ink('shake')} Gleichstand. Niemand verliert ein Leben.`,
   /** Folge in der Zeile */
   life: (n: number): string => (n === 2 ? '2 Leben weg' : '1 Leben weg'),
   swim: (mine: boolean): string => (mine ? 'schwimmst jetzt' : 'schwimmt jetzt'),
@@ -60,5 +61,5 @@ export const SZ_SHEET = {
   knockedShort: 'geklopft',
   /** „Tom ist in Runde 7 zuletzt untergegangen.“ (die Zahl der Runden der Partie), `names` schon verbunden, `me` ob „Du“ dabei ist */
   lastDownNote: (names: string, count: number, me: boolean, round: number): string =>
-    `🫧 ${names} ${count > 1 ? (me ? 'seid' : 'sind') : me ? 'bist' : 'ist'} in Runde ${round} zuletzt untergegangen.`,
+    `${ink('bubbles')} ${names} ${count > 1 ? (me ? 'seid' : 'sind') : me ? 'bist' : 'ist'} in Runde ${round} zuletzt untergegangen.`,
 } as const;

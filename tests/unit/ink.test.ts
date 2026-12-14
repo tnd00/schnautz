@@ -8,6 +8,10 @@ import { SZ_TABLE } from '../../src/content/texts/table-sz';
 import { SZ_TABLE as SZ_TABLE_EN } from '../../src/content/texts/table-sz.en';
 import { SZ_KINO } from '../../src/content/texts/table-sz-kino';
 import { SZ_KINO as SZ_KINO_EN } from '../../src/content/texts/table-sz-kino.en';
+import { SZ_SHEET } from '../../src/content/texts/status-schnautz';
+import { SZ_SHEET as SZ_SHEET_EN } from '../../src/content/texts/status-schnautz.en';
+import { CB_UI } from '../../src/content/texts/status-cb';
+import { CB_UI as CB_UI_EN } from '../../src/content/texts/status-cb.en';
 
 /** Namen aus dem Typ Ink in src/ui/ink.ts */
 const NAMES = [...readFileSync('src/ui/ink.ts', 'utf8').matchAll(/\|\s*'([a-z]+)'/g)].map((m) => m[1]);
@@ -49,6 +53,9 @@ describe('Zustandszeichen in Tinte (2.26.2)', () => {
       ]),
       SZ_KINO.knocked,
       SZ_KINO_EN.knocked,
+      ...[SZ_SHEET, SZ_SHEET_EN].flatMap((t) => [t.tie, t.lastDownNote('Tom', 1, false, 7)]),
+      CB_UI.capCalled(2),
+      CB_UI_EN.capCalled(2),
     ];
     for (const t of texts) expect(t, t).not.toMatch(PICTO);
   });

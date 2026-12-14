@@ -384,7 +384,7 @@ describe('Ergebnisblatt Schnautz', () => {
     expect(s.next).toBe('game');
     expect(s.key).toBe('h');
     expect(strip(s.title)).toBe('H gewinnt!');
-    expect(s.keyNote).toBe(`🫧 Du bist in Runde ${st.round} zuletzt untergegangen.`);
+    expect(s.keyNote).toBe(`${ink('bubbles')} Du bist in Runde ${st.round} zuletzt untergegangen.`);
     expect(s.rows.map((r) => [r.id, r.place])).toEqual([
       ['h', 1],
       ['b', 2],
@@ -397,17 +397,19 @@ describe('Ergebnisblatt Schnautz', () => {
     // Rangliste (Kino P28): Zahl der Runden in der Zeile zum Untergang, je Person verlorene Leben, 31 und Feuer der
     // Partie, die letzte Runde nur als Zeile (keine Karten mehr am Sieger)
     expect(s.lead).toBe('');
-    expect(strip(s.rows.find((r) => r.id === 'b')!.val ?? '')).toBe('💔1');
+    expect(s.rows.find((r) => r.id === 'b')!.val).toContain(`${ink('broken')}1`);
+    expect(strip(s.rows.find((r) => r.id === 'b')!.val ?? '')).toBe('1');
     expect(s.rows.find((r) => r.id === 'h')!.cards).toBeUndefined();
     st.players.find((p) => p.id === 'b')!.sz31 = 2;
     st.players.find((p) => p.id === 'b')!.szFire = 1;
     const sb = szSheet(viewFor(st, 'b'))!.rows.find((r) => r.id === 'b')!.val!;
-    expect(strip(sb)).toBe('💔1 ⭐2 🔥1');
+    expect(sb).toContain(`${ink('broken')}1 ${ink('star')}2 ${ink('flame')}1`);
+    expect(sb).toContain('role="img" aria-label="1 Leben verloren, 2-mal 31, 1-mal Feuer"');
     expect(sb).toContain('title="1 Leben verloren, 2-mal 31, 1-mal Feuer"');
     App.me = 'h';
     const sh = szSheet(viewFor(st, 'h'))!;
     expect(strip(sh.title)).toBe('Du gewinnst!');
-    expect(sh.keyNote).toBe(`🫧 Bert ist in Runde ${st.round} zuletzt untergegangen.`);
+    expect(sh.keyNote).toBe(`${ink('bubbles')} Bert ist in Runde ${st.round} zuletzt untergegangen.`);
     // Lange Namen: kurzer Titel, der Name steht in der Siegerzeile
     st.players.find((p) => p.id === 'h')!.name = 'Wolfgang-Amadeus';
     App.me = 'b';

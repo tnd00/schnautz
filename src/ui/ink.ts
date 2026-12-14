@@ -20,7 +20,11 @@ export type Ink =
   | 'cards'
   | 'target'
   | 'miss'
-  | 'knock';
+  | 'knock'
+  | 'star'
+  | 'flame'
+  | 'wait'
+  | 'ball';
 
 /** Mit `say` liest der Vorleser das Zeichen als Bild vor, ohne bleibt es stumm, weil der Text daneben es schon sagt */
 export const ink = (i: Ink, say?: string): string =>

@@ -458,8 +458,14 @@ function sheetLead(v: View, r: SchnautzResult): string {
 
 /** Bilanz der Partie in der rechten Spalte: verlorene Leben, 31 und Feuer (Kino P28) */
 const tally = (p: Player): string =>
-  `<span class="sztl" title="${SZ_SHEET.tallySay(num(p.szLost), num(p.sz31), num(p.szFire))}">` +
-  [`💔${num(p.szLost)}`, p.sz31 && `⭐${num(p.sz31)}`, p.szFire && `🔥${num(p.szFire)}`].filter(Boolean).join(' ') +
+  `<span class="sztl" role="img" aria-label="${SZ_SHEET.tallySay(num(p.szLost), num(p.sz31), num(p.szFire))}" title="${SZ_SHEET.tallySay(num(p.szLost), num(p.sz31), num(p.szFire))}">` +
+  [
+    `${ink('broken')}${num(p.szLost)}`,
+    p.sz31 && `${ink('star')}${num(p.sz31)}`,
+    p.szFire && `${ink('flame')}${num(p.szFire)}`,
+  ]
+    .filter(Boolean)
+    .join(' ') +
   '</span>';
 
 function sheetTaunt(v: View, r: SchnautzResult): Sheet['taunt'] {

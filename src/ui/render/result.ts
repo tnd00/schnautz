@@ -20,6 +20,7 @@ import { nameOf } from '../helpers';
 import { nextSecs } from '../nextround';
 import { canChallenge, mustAccept, rematchLine, rematchMark } from './rematch';
 import { BETS, listAnd, RESULT } from '../../content/texts/ui-docs';
+import { ink } from '../ink';
 
 /**
  * „Tisch ansehen“ am Ende einer Runde: unten eine Leiste mit Ergebnis, nächster Runde und für den Host am Ende
@@ -73,7 +74,7 @@ export function botsOnlyHTML(v: View, small = false): string {
 export function betResultHTML(v: View, raw: ShBetResult[] | undefined, loser: string | null, what: string): string {
   const bets = Array.isArray(raw) ? raw : [];
   if (!bets.length) return '';
-  if (!loser) return `<p class="betres">🔮 ${BETS.none(what)}</p>`;
+  if (!loser) return `<p class="betres">${ink('ball')} ${BETS.none(what)}</p>`;
   const r = { bets, names: v.result && 'names' in v.result ? v.result.names : {} };
   const mine = bets.find((b) => b.p === App.me);
   const others = bets.filter((b) => b.ok && b.p !== App.me);
@@ -87,7 +88,7 @@ export function betResultHTML(v: View, raw: ShBetResult[] | undefined, loser: st
   else if (n > 1) text = BETS.many(n);
   else text = BETS.nobody;
   const tip = n > 1 || (mine && n) ? ` title="${esc(listAnd(list))}"` : '';
-  return `<p class="betres"${tip}>🔮 ${text}</p>`;
+  return `<p class="betres"${tip}>${ink('ball')} ${text}</p>`;
 }
 
 /** Eine Zeile im Ergebnisblatt. */
@@ -177,7 +178,7 @@ function sheetRowHTML(v: View, r: SheetRow, key: boolean, withCards = key, wait:
       : '';
   // ⏳ steht wie die Zeichen vor dem Namen, fitRows rechnet es immer mit ein
   const mark = wait
-    ? `<span class="hat rwait" title="${WAIT_MARK}" aria-label="${WAIT_MARK}"${wait === 1 ? ' hidden' : ''}>⏳</span>`
+    ? `<span class="hat rwait" title="${WAIT_MARK}" aria-label="${WAIT_MARK}"${wait === 1 ? ' hidden' : ''}>${ink('wait')}</span>`
     : '';
   // Lang und kurz, fitRows zeigt eine davon. Die Schlüsselzeile bricht um und braucht keine Kurzform
   const core =

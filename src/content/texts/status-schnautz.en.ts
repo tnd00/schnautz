@@ -1,4 +1,5 @@
 /* Englischer Zwilling von status-schnautz.ts (Weg A): gleiche Exporte und Schlüssel, nur der Text ist englisch. */
+import { ink } from '../../ui/ink';
 
 const turns = (n: number): string => (n === 1 ? 'One more turn' : `${n} more turns`);
 const lives = (n: number): string => `${n} ${n === 1 ? 'life' : 'lives'}`;
@@ -30,7 +31,7 @@ export const SZ_SHEET = {
   shown: 'Revealed',
   knocked: (_mine: boolean): string => 'knocked',
   handVal: (val: string): string => `Hand ${val}`,
-  tie: '🤝 Tie. Nobody loses a life.',
+  tie: `${ink('shake')} Tie. Nobody loses a life.`,
   life: (n: number): string => (n === 2 ? '2 lives gone' : '1 life gone'),
   swim: (mine: boolean): string => (mine ? 'are swimming now' : 'is swimming now'),
   outNow: (mine: boolean): string => (mine ? 'are out' : 'is out'),
@@ -45,5 +46,5 @@ export const SZ_SHEET = {
   outShort: 'out',
   knockedShort: 'knocked',
   lastDownNote: (names: string, _count: number, _me: boolean, round: number): string =>
-    `🫧 ${names} went under last, in round ${round}.`,
+    `${ink('bubbles')} ${names} went under last, in round ${round}.`,
 } as const;
