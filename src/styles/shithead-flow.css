@@ -500,6 +500,12 @@
   animation: wob 1.6s ease-in-out infinite;
   transform-origin: 50% 90%;
 }
+/* Krone in Tinte, so groß wie das Emoji vorher */
+.reign .crown {
+  display: block;
+  width: 1.2em;
+  height: 1em;
+}
 @keyframes wob {
   0%,
   100% {
