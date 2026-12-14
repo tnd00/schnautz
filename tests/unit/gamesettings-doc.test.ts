@@ -7,7 +7,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { act } from '../../src/game/actions';
-import { DEFAULT_RULES, turnDefault } from '../../src/game/constants';
+import { DEFAULT_RULES, openTurnSecs, turnDefault } from '../../src/game/constants';
 import { GAMES } from '../../src/game/games';
 import { addPlayer, newState } from '../../src/game/state';
 import type { GameKind, Rules, State } from '../../src/game/types';
@@ -202,6 +202,9 @@ describe('gameSettingsDocFor (W67, ohne Tisch)', () => {
       expect(doc.items.map((it) => it.key)).toEqual(atTable.items.map((it) => it.key));
       expect(doc.reset).toEqual(atTable.reset);
       expect(doc.items.every((it) => !it.locked)).toBe(true);
+      // Nur für offene Tische: die drei Stufen der Zugzeit
+      const turn = doc.items.find((it) => it.key === 'turnSecs');
+      expect(turn?.options?.map((o) => o.value)).toEqual([...openTurnSecs(g)]);
     }
   });
 });

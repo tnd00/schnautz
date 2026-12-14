@@ -184,7 +184,8 @@ function resetOf(r: Rules, g: GameKind): Record<string, Value> {
  * die App macht daraus Wunsch-Sonderregeln (Abweichungen wie ruleTags)
  */
 export function gameSettingsDocFor(g: GameKind): GameSettingsDoc {
-  const r = { ...DEFAULT_RULES, ...resetRulesFor(g) } as Rules;
+  // Gleich spielen sucht nur offene Tische, also nur die drei Stufen der Zugzeit (W62)
+  const r = { ...DEFAULT_RULES, ...resetRulesFor(g), open: true } as Rules;
   return { game: g, editable: true, host: '', items: itemsOf(r, g), reset: resetOf(r, g) };
 }
 
