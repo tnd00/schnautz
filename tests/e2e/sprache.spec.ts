@@ -13,7 +13,7 @@ import DE_BOT from '../../src/content/botlines.json' with { type: 'json' };
 import EN_BOT from '../../src/content/botlines.en.json' with { type: 'json' };
 import { PHRASES as DE } from '../../src/content/texts/quick';
 import { PHRASES as EN } from '../../src/content/texts/quick.en';
-import { closeAll, fillWithBots, hostTable, joinTable, startGame, view } from './helpers';
+import { closeAll, fillWithBots, hostTable, joinTable, presetAt, startGame, view } from './helpers';
 
 const PORT = Number(process.env.PW_PORT ?? 4173);
 const EN_PORT = Number(process.env.PW_EN_PORT ?? PORT + 1);
@@ -73,6 +73,7 @@ async function pages(browser: Browser, open = false): Promise<{ host: Page; gues
   const gctx = await browser.newContext({
     viewport: { width: 1280, height: 860 },
     baseURL: `http://127.0.0.1:${EN_PORT}/`,
+    ...presetAt(`http://127.0.0.1:${EN_PORT}`),
   });
   if (open) for (const c of [hctx, gctx]) await stubDir(c);
   return { host: await hctx.newPage(), guest: await gctx.newPage() };
@@ -109,6 +110,9 @@ async function mixedTable(browser: Browser, open = false) {
   await joinTable(guest, code, 'Lena');
   expect(await guest.evaluate(() => document.documentElement.lang)).toBe('en');
   expect(await host.evaluate(() => document.documentElement.lang)).toBe('de');
+  // PW_LOOK kommt auch beim Gast auf dem englischen Port an (presetAt)
+  const look = process.env.PW_LOOK === 'legacy' ? 'legacy' : 'sticker';
+  for (const p of [host, guest]) await expect(p.locator('html')).toHaveAttribute('data-look', look);
   await fillWithBots(host, 3);
   await startGame(host);
   for (const p of [host, guest]) await expect(p.locator('#scr-game')).toBeVisible();

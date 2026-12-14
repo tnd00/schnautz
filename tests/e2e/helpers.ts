@@ -1,4 +1,12 @@
-import { expect, type Browser, type BrowserContext, type Locator, type Page } from '@playwright/test';
+import {
+  expect,
+  test,
+  type Browser,
+  type BrowserContext,
+  type BrowserContextOptions,
+  type Locator,
+  type Page,
+} from '@playwright/test';
 import type { GameKind, View } from '../../src/game/types';
 import { overlapFindings } from './overlap';
 
@@ -28,6 +36,17 @@ export class Errors {
  */
 export async function closeAll({ browser }: { browser: Browser }): Promise<void> {
   await Promise.all(browser.contexts().map((c) => c.close().catch(() => undefined)));
+}
+
+/**
+ * Preset aus PW_LOOK, PW_DECK, PW_THEME, PW_KD und PW_KR (storageState der Config) für eine andere Origin. Jeder
+ * eigene browser.newContext erbt es, es gilt aber nur für PW_PORT: Kontexte mit anderem Port (englischer Bau in
+ * sprache.spec) geben es so selbst mit. Ohne Preset leer.
+ */
+export function presetAt(origin: string): { storageState?: BrowserContextOptions['storageState'] } {
+  const s = test.info().project.use.storageState;
+  if (!s || typeof s === 'string') return {};
+  return { storageState: { cookies: [], origins: s.origins.map((o) => ({ ...o, origin })) } };
 }
 
 export async function desktop(browser: Browser): Promise<BrowserContext> {
