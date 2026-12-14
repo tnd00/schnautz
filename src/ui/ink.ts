@@ -23,8 +23,7 @@ export type Ink =
   | 'knock'
   | 'star'
   | 'flame'
-  | 'wait'
-  | 'ball';
+  | 'wait';
 
 /** Mit `say` liest der Vorleser das Zeichen als Bild vor, ohne bleibt es stumm, weil der Text daneben es schon sagt */
 export const ink = (i: Ink, say?: string): string =>

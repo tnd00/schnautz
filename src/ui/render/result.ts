@@ -74,7 +74,7 @@ export function botsOnlyHTML(v: View, small = false): string {
 export function betResultHTML(v: View, raw: ShBetResult[] | undefined, loser: string | null, what: string): string {
   const bets = Array.isArray(raw) ? raw : [];
   if (!bets.length) return '';
-  if (!loser) return `<p class="betres">${ink('ball')} ${BETS.none(what)}</p>`;
+  if (!loser) return `<p class="betres">🔮 ${BETS.none(what)}</p>`;
   const r = { bets, names: v.result && 'names' in v.result ? v.result.names : {} };
   const mine = bets.find((b) => b.p === App.me);
   const others = bets.filter((b) => b.ok && b.p !== App.me);
@@ -88,7 +88,7 @@ export function betResultHTML(v: View, raw: ShBetResult[] | undefined, loser: st
   else if (n > 1) text = BETS.many(n);
   else text = BETS.nobody;
   const tip = n > 1 || (mine && n) ? ` title="${esc(listAnd(list))}"` : '';
-  return `<p class="betres"${tip}>${ink('ball')} ${text}</p>`;
+  return `<p class="betres"${tip}>🔮 ${text}</p>`;
 }
 
 /** Eine Zeile im Ergebnisblatt. */
