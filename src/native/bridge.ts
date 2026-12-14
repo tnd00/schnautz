@@ -24,7 +24,7 @@ import { BRIDGE_TEXT } from '../content/texts/ui-core';
 import { frameState, send } from '../core/api';
 import { act } from '../game/actions';
 import { MIN_SEATS, STAKES } from '../game/constants';
-import { cosmOf } from '../game/cosmetics';
+import { cosmOf, isPhrase } from '../game/cosmetics';
 import { asEvening, eveningRows, myHeart, type EveningOut } from '../game/evening';
 import { abortResultOf, matchOf, resultOf, type GameResult } from '../game/result';
 import { GAME_INFO, isGame } from '../game/games';
@@ -360,7 +360,7 @@ function lobbyOf(v: View, me: string, host: boolean): BridgeLobby {
       name: e.name ?? '',
       text: chatText(e),
       // W63: Kennung, wenn der Text eine Phrase ist, damit die App sie in ihrer Sprache zeigt
-      ...(e.ph ? { phrase: `phrase.${e.ph}` } : phraseField(e.text)),
+      ...(e.ph && isPhrase(e.ph) ? { phrase: `phrase.${e.ph}` } : phraseField(e.text)),
       at: e.at ?? 0,
       me: e.p === me,
       dev: devOf(v, e),

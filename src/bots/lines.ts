@@ -1,6 +1,7 @@
 import content from '../content/botlines.json' with { type: 'json' };
 import { TAUNTS, tauntsWanted } from '../content/taunt-pots';
 import type { TAUNT_BOT } from '../content/taunts';
+import { LINE_ID } from '../game/chat-ids';
 
 export type BotLineCategory = keyof typeof content.lines | keyof typeof TAUNT_BOT;
 
@@ -21,11 +22,11 @@ export function loadPaLines(): void {
 }
 
 /** Sprüche zu einem Anlass, die Töpfe gehen vor wie früher beim Zusammenführen, dann die von Pasch */
-export const botLines = (cat: string): readonly string[] | undefined =>
-  TAUNTS.bot[cat] ?? BOT_LINES[cat] ?? PA_LINES.lines[cat];
-
-/** Kennung eines Spruchs (`anlass.stelle`), so zeigt jedes Gerät ihn in seiner Sprache (Englisch am Tisch) */
-export const LINE_ID = /^[A-Za-z]{1,24}\.\d{1,3}$/;
+export const botLines = (cat: string): readonly string[] | undefined => {
+  const own = (o: Readonly<Record<string, readonly string[]>> | undefined) =>
+    o && Object.hasOwn(o, cat) ? o[cat] : undefined;
+  return own(TAUNTS.bot) ?? own(BOT_LINES) ?? own(PA_LINES.lines);
+};
 
 /** Text zu einer Kennung in der Sprache dieses Baus, undefined, solange der Topf fehlt (dann gilt der mitgeschickte Text) */
 export function botLineText(id: string | undefined): string | undefined {

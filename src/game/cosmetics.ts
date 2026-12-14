@@ -5,6 +5,7 @@
  * (tests/unit/cosmetics.test.ts hält die Reihenfolge fest).
  */
 import CATALOG from '../content/cosmetics.json' with { type: 'json' };
+import { PHRASE_ID } from './chat-ids';
 import { TOSS_ITEMS } from './constants';
 import type { Cosm, Player } from './types';
 
@@ -155,7 +156,7 @@ export const PHRASE_FREE: readonly string[] = [
 ];
 /** Gibt es diese Phrase (Name ohne `phrase.`)? Frei oder im Katalog */
 export const isPhrase = (name: string): boolean =>
-  /^[a-z]{1,24}$/.test(name) && (PHRASE_FREE.includes(name) || cosmIds('phrase').includes(`phrase.${name}`));
+  PHRASE_ID.test(name) && (PHRASE_FREE.includes(name) || cosmIds('phrase').includes(`phrase.${name}`));
 
 /** Standard oder auf der Webseite frei: darf jeder schicken, sehen alle so, wie es ist */
 const freeOf = (art: CosmListArt, name: string): boolean =>

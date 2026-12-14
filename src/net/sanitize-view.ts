@@ -10,6 +10,7 @@
 import { LOG } from '../content/texts/log';
 import { PA_FIELDS, TOSS_ALL } from '../game/constants';
 import { isGame } from '../game/games';
+import { LINE_ID, PHRASE_ID } from '../game/chat-ids';
 import { cosmFix } from '../game/cosmetics';
 import { isAcc, sanitizeRules } from '../game/state';
 import type { Player, State, View } from '../game/types';
@@ -169,8 +170,8 @@ function logEntry(x: unknown): void {
   switch (k) {
     case 'chat':
       // Englisch am Tisch: Kennungen von Kurz- und KI-Sprüchen, sonst fallen sie weg (der Text bleibt)
-      if ('ph' in e && !(typeof e.ph === 'string' && /^[a-z]{1,24}$/.test(e.ph))) delete e.ph;
-      if ('line' in e && !(typeof e.line === 'string' && /^[A-Za-z]{1,24}\.\d{1,3}$/.test(e.line))) delete e.line;
+      if ('ph' in e && !(typeof e.ph === 'string' && PHRASE_ID.test(e.ph))) delete e.ph;
+      if ('line' in e && !(typeof e.line === 'string' && LINE_ID.test(e.line))) delete e.line;
       break;
     case 'takeover':
       e.from = cleanViewName(e.from);

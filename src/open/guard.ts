@@ -1,5 +1,5 @@
 /* Wächter offener Tische (2.16): Kurzsprüche, Namensfilter, gesperrte und blockierte Geräte. Mehrfach aufrufen schadet nicht */
-import { phraseOf } from '../content/texts/quick';
+import { PHRASES, phraseOf } from '../content/texts/quick';
 import { ownsCosm } from '../game/cosmetics';
 import { nameOk } from '../game/names-filter';
 import { setOpenGuard } from '../game/open-guard';
@@ -12,6 +12,7 @@ export function registerGuard(): void {
       const name = phraseOf(t);
       return !!name && ownsCosm(p, 'phrase', name);
     },
+    phrase: (name) => (Object.hasOwn(PHRASES, name) ? PHRASES[name] : undefined),
     names: (st) => st.players.every((p) => nameOk(p.name)),
     hello: (st, name, dh) => {
       // Ohne Kennung ließe sich niemand blockieren oder sperren

@@ -12,6 +12,8 @@ import { registerGuard } from '../../src/open/guard';
 import { chatText } from '../../src/content/chat-text';
 import { sanitizeView } from '../../src/net/sanitize-view';
 import { viewFor } from '../../src/game/view';
+import { PHRASES } from '../../src/content/texts/quick';
+import { LOBBY_CHAT_MAX } from '../../src/game/constants';
 
 afterEach(() => setOpenGuard(null));
 
@@ -29,7 +31,8 @@ describe('Kurzsprüche mit Namen', () => {
   it('gehen am offenen Tisch in jeder Sprache durch, wenn der Platz die Phrase hat', () => {
     const st = openTable();
     expect(act(st, 'g', { type: 'chat', text: 'Rematch?', phrase: 'revanche' })).toBeNull();
-    expect(lastChat(st)).toMatchObject({ text: 'Rematch?', ph: 'revanche' });
+    // Den Text schreibt der Gastgeber selbst (Befund B1), der des Gastes fällt weg
+    expect(lastChat(st)).toMatchObject({ text: PHRASES.revanche, ph: 'revanche' });
     // Katalog-Phrase ohne eigene Liste: abgelehnt, mit Liste erlaubt
     expect(act(st, 'g', { type: 'chat', text: 'No mercy!', phrase: 'keinegnade' })).toMatchObject({ e: 'open.chat' });
     cosmFix(Object.assign(st.players[1], { cosm: cosmOf({ phrase: ['phrase.keinegnade'] }, false) }));
@@ -49,6 +52,38 @@ describe('Kurzsprüche mit Namen', () => {
     const { PHRASES } = await import('../../src/content/texts/quick');
     expect(chatText(e)).toBe(PHRASES.revanche);
     expect(chatText({ text: 'Hallo', ph: 'gibtsnicht' })).toBe('Hallo');
+  });
+});
+
+describe('Befunde web-sicherheit B1 und B2', () => {
+  it('freier Text unter dem Namen einer Phrase kommt am offenen Tisch nie in den Verlauf', () => {
+    const st = openTable();
+    expect(act(st, 'g', { type: 'chat', text: 'ruf mich an 0176 1234', phrase: 'hallo' })).toBeNull();
+    const e = lastChat(st)!;
+    expect(e.ph).toBe('hallo');
+    expect(e.text).toBe(PHRASES.hallo);
+    // Gegenprobe: derselbe Text ohne Phrase lehnt der offene Tisch ab
+    expect(act(st, 'g', { type: 'chat', text: 'ruf mich an 0176 1234' })).toMatchObject({ e: 'open.chat' });
+  });
+
+  it('in der Lobby ohne Wächter geht ein Phrasenname nicht am Wortfilter vorbei', () => {
+    const st = newState('h', 'Tahna');
+    addPlayer(st, 'g', 'Lena');
+    expect(act(st, 'g', { type: 'chat', text: 'Arschloch', phrase: 'hallo' })).toMatchObject({ e: 'chat.word' });
+    // Gegenprobe: ein sauberer Text mit Phrase geht durch
+    expect(act(st, 'g', { type: 'chat', text: 'Hallo!', phrase: 'hallo' })).toBeNull();
+    expect(lastChat(st)?.text.length).toBeLessThanOrEqual(LOBBY_CHAT_MAX);
+  });
+
+  it('am privaten Tisch trägt nur eine eigene Phrase ihren Namen (B2)', () => {
+    const st = newState('h', 'Tahna');
+    addPlayer(st, 'g', 'Lena');
+    st.phase = 'play';
+    expect(act(st, 'g', { type: 'chat', text: 'No mercy!', phrase: 'keinegnade' })).toBeNull();
+    expect(lastChat(st)).not.toHaveProperty('ph');
+    cosmFix(Object.assign(st.players[1], { cosm: cosmOf({ phrase: ['phrase.keinegnade'] }, false) }));
+    expect(act(st, 'g', { type: 'chat', text: 'No mercy!', phrase: 'keinegnade' })).toBeNull();
+    expect(lastChat(st)).toMatchObject({ ph: 'keinegnade' });
   });
 });
 
