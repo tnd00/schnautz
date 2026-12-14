@@ -53,52 +53,6 @@
   --pa-f: 5;
 }
 
-/* Selten: ein Lichtstreif läuft nach dem Landen einmal schräg über die Fläche (nur in der Wurfzone, dort liegen
-   die Würfel absolut, also auch der Streif). --gd setzt skin.ts je Würfel, nach neuem Zeichnen negativ */
-#table[data-game='pasch'] .ptray .pdie.glanz {
-  overflow: hidden;
-}
-#table[data-game='pasch'] .ptray .pdie.glanz::after {
-  content: '';
-  position: absolute;
-  inset: -20%;
-  background: linear-gradient(
-    115deg,
-    transparent 38%,
-    color-mix(in srgb, var(--tb-die-shine) 60%, transparent) 48%,
-    var(--tb-die-shine) 50%,
-    color-mix(in srgb, var(--tb-die-shine) 60%, transparent) 52%,
-    transparent 62%
-  );
-  transform: translateX(-120%);
-  mix-blend-mode: soft-light;
-  pointer-events: none;
-  animation: pa-glanz 0.9s ease-out var(--gd, 0ms) both;
-}
-@keyframes pa-glanz {
-  from {
-    transform: translateX(-120%);
-  }
-  to {
-    transform: translateX(120%);
-  }
-}
-/* Leucht: weiches pinkes Nachglühen */
-#table[data-game='pasch'] .pdie[data-w='leucht'].glanz {
-  animation: pa-gluehen 1.4s ease-out var(--gd, 0ms) backwards;
-}
-@keyframes pa-gluehen {
-  0% {
-    box-shadow:
-      inset 0 0 0 calc(var(--tb-cut) * 0.5) var(--tb-die-edge),
-      0 0 0 0 transparent;
-  }
-  30% {
-    box-shadow:
-      inset 0 0 0 calc(var(--tb-cut) * 0.5) var(--tb-die-edge),
-      0 0 22px 6px color-mix(in srgb, var(--tb-die-glow) 80%, transparent);
-  }
-}
 /* Eis: Reif am Würfel, solange das Feld gefroren ist */
 #table[data-game='pasch'] .pdie.reif {
   box-shadow:
