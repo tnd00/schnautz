@@ -24,7 +24,7 @@ export const SH_TABLE = {
       .filter(Boolean)
       .join(', '),
   reign: 'reigning Shithead',
-  tag: { swap: 'swapping', four: '4s in', bets: 'Bets on them' },
+  tag: { swap: 'swaps', four: '4s in', bets: 'Bets on them' },
   me: (o: { turn: boolean; place: number; hand: number; up: number; down: number; hide?: boolean }): string =>
     [
       o.turn ? 'Your turn' : '',
