@@ -745,6 +745,10 @@ body:has(#fly [data-mode='cap']:not(.out, .band)) .center .cap {
   box-shadow: 0 12px 30px color-mix(in srgb, var(--tb-shade) 55%, transparent);
   animation: rise 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
+/* W75: Wer in der App alle Wurfdinge abgelegt hat, bekommt keine leere Blase unter dem Gegner */
+#tosspick:empty {
+  display: none;
+}
 #tosspick button {
   width: 44px;
   height: 44px;

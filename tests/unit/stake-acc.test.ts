@@ -316,7 +316,8 @@ describe('W38 Abnahme: migrate prüft die Ausrüstung', () => {
     expect(h.cosm).toEqual({ design: 'legacy', wurf: '01' });
     expect(a.cosm).toBeUndefined();
     expect('cosm' in a).toBe(false);
-    expect(b.cosm).toEqual({ karten: 'vinyl', vis: true });
+    // W75: Eine Liste bleibt eine Liste, auch wenn nichts Gültiges übrig ist
+    expect(b.cosm).toEqual({ karten: 'vinyl', klang: '', vis: true });
   });
 });
 

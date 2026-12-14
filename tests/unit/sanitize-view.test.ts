@@ -320,7 +320,8 @@ describe('sanitizeView: Felder seit 2.19 mit bösen Werten', () => {
     Object.assign(v.players[1], { cosm: { avatar: BAD, wurf: 'zz!', design: '<b>' } });
     expect(sanitizeView(v)).toBe(true);
     expect(v.players[0].cosm).toEqual({ avatar: '🦊', design: 'gold', vis: true });
-    expect(v.players[1]).not.toHaveProperty('cosm');
+    // W75: Eine Liste aus lauter Unsinn bleibt als leere Liste stehen
+    expect(v.players[1].cosm).toEqual({ wurf: '' });
     // Variantenzeichen zählt: 🌶️ ist bekannt, 🌶 ohne nicht
     Object.assign(v.players[0], { cosm: { avatar: '🌶' } });
     expect(sanitizeView(v)).toBe(true);
