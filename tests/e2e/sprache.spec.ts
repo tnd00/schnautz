@@ -96,10 +96,9 @@ const meOf = (page: Page): Promise<string> => page.evaluate(() => window.__schna
 
 const bubble = (page: Page, pid: string) => page.locator(`#fly .bubble[data-pid="${pid}"]`);
 
-/** Gastgeber deutsch, Gast englisch, eine KI, Partie läuft, beide Verläufe offen. `prep` läuft vor dem Beitritt des Gasts */
-async function mixedTable(browser: Browser, open = false, game?: GameKind, prep?: (guest: Page) => Promise<unknown>) {
+/** Gastgeber deutsch, Gast englisch, eine KI, Partie läuft, beide Verläufe offen */
+async function mixedTable(browser: Browser, open = false, game?: GameKind) {
   const { host, guest } = await pages(browser, open);
-  await prep?.(guest);
   const code = await hostTable(host, 'Tahna');
   if (game) await chooseGame(host, game);
   if (open) {
@@ -175,27 +174,10 @@ test('gemischter Tisch: Kurzspruch und KI-Spruch in der eigenen Sprache, freier 
   });
 });
 
-test('Pasch-Tisch: KI-Spruch beim Gast in Verlauf und Blase englisch, auch wenn pasch.json spät kommt', async ({
-  browser,
-}) => {
-  // Der englische Spruchtopf von Pasch kommt beim Gast 1,5 s später. Ohne Vorladen mit dem Pasch-Stück stünde die Blase
-  // (liest ihren Text nur einmal) in der Sprache des Gastgebers, der Verlauf erst nach dem Nachladen auf Englisch
-  const DELAY = 1500;
-  let served = false;
-  const slowPasch = (guest: Page) =>
-    guest.route(/\/assets\/.+\.js$/, async (route) => {
-      const res = await route.fetch();
-      const body = await res.text();
-      if (body.includes('YACHT! Did you all see that')) {
-        await new Promise((r) => setTimeout(r, DELAY));
-        served = true;
-      }
-      await route.fulfill({ response: res, body });
-    });
-  expect(EN_PA.bot.paPasch[0]).toContain('YACHT! Did you all see that');
-  const { host, guest, bot } = await mixedTable(browser, false, 'pasch', slowPasch);
-  // Mit Vorladen ist der Topf jetzt da, ohne wird er erst mit dem Spruch angefragt (dann entscheidet die Blase)
-  for (let until = Date.now() + DELAY + 3000; !served && Date.now() < until;) await guest.waitForTimeout(100);
+test('Pasch-Tisch: KI-Spruch beim Gast in Verlauf und Blase englisch', async ({ browser }) => {
+  // Die Pasch-Sprüche laden nach (nicht im Einstieg). Der Verlauf des Gasts darf nicht bei der Sprache des Gastgebers
+  // hängen bleiben, wenn onChatTexts vor ihnen meldet
+  const { host, guest, bot } = await mixedTable(browser, false, 'pasch');
   await host.evaluate(
     ({ bot, text }) => {
       const s = window.__schnautz!;

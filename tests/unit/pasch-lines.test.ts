@@ -36,11 +36,23 @@ async function readyText(e: { text: string; line: string }, want: string): Promi
   return seen.at(-1);
 }
 
-// Reihenfolge zählt: erst scheitert pasch.json, danach lädt der nächste Aufruf es nach
+// Reihenfolge zählt: erst scheitert pasch.json (zweimal), danach lädt der nächste Aufruf es nach
 it('meldet die Töpfe, auch wenn nur pasch.json scheitert', async () => {
   mock.fail = true;
   const want = json('shithead.json').bot.mockPickup[0];
   expect(await readyText({ text: 'Text des Gastgebers', line: 'mockPickup.0' }, want)).toBe(want);
+});
+
+it('stößt nach einem Fehler nicht gleich wieder an (das Neuzeichnen liest chatText sofort neu)', async () => {
+  const e = { text: 'Text des Gastgebers', line: 'paPasch.0' };
+  let calls = 0;
+  onChatTexts(() => {
+    calls++;
+    chatText(e);
+  });
+  expect(chatText(e)).toBe(e.text);
+  await new Promise((r) => setTimeout(r, 600));
+  expect(calls).toBe(1);
 });
 
 it('meldet nachgeladene Pasch-Sprüche, damit der Verlauf sie in der eigenen Sprache zeigt', async () => {

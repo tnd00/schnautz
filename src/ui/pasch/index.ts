@@ -35,7 +35,7 @@ initThrow();
 paMotionEarly();
 
 registerBot('pasch', botPasch);
-// KI-Sprüche schon mit dem Tisch laden: Die Chatblase liest ihren Text nur einmal, auch beim Gast (Sprache des Baus)
+// KI-Sprüche gleich eintragen (die Datei lädt ohnehin mit sheet.ts), damit schon das erste Zeichnen beim Gast passt
 void loadPaLines().catch(() => {});
 
 registerUI('pasch', {

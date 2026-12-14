@@ -41,10 +41,11 @@ export function chatText(e: Chat): string {
   const t = botLineText(e.line);
   if (e.line && t === undefined && !potsAsked) {
     potsAsked = true;
-    // Töpfe und Pasch-Sprüche laden getrennt nach: gemeldet wird, wenn beide durch sind, Gescheitertes lädt beim nächsten Mal
+    // Töpfe und Pasch-Sprüche laden getrennt nach: gemeldet wird, wenn beide durch sind. Gescheitertes lädt erst beim
+    // nächsten Zeichnen neu, deshalb erst melden, dann freigeben (sonst stößt das Neuzeichnen sofort wieder an)
     void Promise.allSettled([loadTaunts(), loadPaLines()]).then((r) => {
-      if (r.some((x) => x.status === 'rejected')) potsAsked = false;
       ready?.();
+      if (r.some((x) => x.status === 'rejected')) potsAsked = false;
     });
   }
   return t ?? e.text;
