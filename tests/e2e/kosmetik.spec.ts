@@ -236,31 +236,19 @@ test('Kosmetik 2.23: Landungen, Bilder und Menüs bei allen am Tisch', async ({ 
     await expect.poll(() => landing(legacy), { timeout: 6000 }).toBe(0);
   });
 
-  await test.step('🦄: bald spielt die Animation (Blob-Adresse), bei weniger Bewegung immer das Standbild', async () => {
-    const emote = () =>
-      host.evaluate(() => {
-        const s = window.__schnautz!;
-        s.act(s.H.st!, s.App.me, { type: 'emote', e: '🦄' });
-        s.hostCommit();
-      });
+  await test.step('🦄 ist selten und steigt bei allen als Standbild auf (KW1: Animation nur ab episch)', async () => {
+    await host.evaluate(() => {
+      const s = window.__schnautz!;
+      s.act(s.H.st!, s.App.me, { type: 'emote', e: '🦄' });
+      s.hostCommit();
+    });
     const srcs = (p: Page) =>
       p.evaluate(() => [...document.querySelectorAll<HTMLImageElement>('.emo img')].map((i) => i.src));
-    let blob = false;
-    let calmStill = false;
-    for (let k = 0; k < 3 && !blob; k++) {
-      await emote();
-      const t0 = Date.now();
-      while (Date.now() - t0 < 2000) {
-        const [a, c] = await Promise.all([srcs(sticker), srcs(calm)]);
-        blob ||= a.some((x) => x.startsWith('blob:'));
-        calmStill ||= c.some((x) => x.includes('einhorn')) && !c.some((x) => x.startsWith('blob:'));
-        if (blob && calmStill) break;
-        await sticker.waitForTimeout(100);
-      }
-      await sticker.waitForTimeout(2500);
+    for (const p of [sticker, calm]) {
+      await expect.poll(async () => (await srcs(p)).some((x) => x.includes('einhorn'))).toBe(true);
+      expect((await srcs(p)).some((x) => x.startsWith('blob:') || x.includes('-anim'))).toBe(false);
     }
-    expect.soft(blob, 'Einhorn läuft als Animation').toBe(true);
-    expect.soft(calmStill, 'bei weniger Bewegung das Standbild').toBe(true);
+    await sticker.waitForTimeout(2500);
   });
 
   await test.step('Avatar am Tisch macht die Kachel nicht höher', async () => {
