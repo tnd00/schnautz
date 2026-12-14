@@ -579,17 +579,13 @@ body:has(#fly [data-mode='cap']:not(.out, .band)) .center .cap {
 .opp[data-act='aim'] {
   cursor: pointer;
 }
-/* Kosmetik (W38): Wurfdinge als Bild, Stanzrand aus harten Schatten in --tb-cut (Legacy ohne), dazu ein weicher */
+/* Kosmetik (W38): Wurfdinge als Bild mit weichem Schatten, ohne Stanzrand (W60, Wunsch des Users 14.12.2026) */
 .ti {
-  --c: calc(var(--tb-cut) / 2);
   display: inline-block;
   width: 1em;
   height: 1em;
   vertical-align: -0.15em;
-  --e: var(--tb-fx-toss-edge);
-  filter: drop-shadow(var(--c) 0 0 var(--e)) drop-shadow(calc(0px - var(--c)) 0 0 var(--e))
-    drop-shadow(0 var(--c) 0 var(--e)) drop-shadow(0 calc(0px - var(--c)) 0 var(--e))
-    drop-shadow(0 1px 2px color-mix(in srgb, var(--tb-shade) 45%, transparent));
+  filter: drop-shadow(0 1px 2px color-mix(in srgb, var(--tb-shade) 45%, transparent));
 }
 /* Emote Feuerwerk über dem Platz, spielt einmal */
 .fw {
