@@ -186,7 +186,11 @@ function loadDark(): Promise<boolean> {
 function loadLegacy(): Promise<boolean> {
   legacy ??= Promise.all([
     import('../styles/looks/legacy.css'),
-    Promise.race([document.fonts?.load('italic 700 16px "Fraunces Variable"'), new Promise((r) => setTimeout(r, 300))]),
+    // Scheitert nur die Schrift, gilt Legacy trotzdem (Georgia als Ersatz)
+    Promise.race([
+      document.fonts?.load('italic 700 16px "Fraunces Variable"').catch(() => undefined),
+      new Promise((r) => setTimeout(r, 300)),
+    ]),
   ]).then(
     () => (legacyOk = true),
     (e: unknown) => {

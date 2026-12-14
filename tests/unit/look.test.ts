@@ -293,6 +293,16 @@ describe('look', () => {
     vi.doUnmock('../../src/styles/looks/legacy.css');
   });
 
+  it('lädt Legacy auch, wenn die Schrift Fraunces nicht lädt', async () => {
+    vi.resetModules();
+    const look = await import('../../src/ui/look');
+    const store: Record<string, string> = {};
+    const { html } = fakeDom(store);
+    (document as unknown as { fonts: unknown }).fonts = { load: () => Promise.reject(new Error('Schrift offline')) };
+    expect(await look.setLook('legacy')).toBe(true);
+    expect(html.dataset.look).toBe('legacy');
+  }, 30_000);
+
   it('bleibt hell, wenn das dunkle Stück nicht lädt', async () => {
     vi.resetModules();
     vi.doMock('../../src/styles/looks/dark.css', () => {
