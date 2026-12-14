@@ -221,55 +221,140 @@
     ]
   },
   "avatar": {
-    "standard": ["avatar.😎", "avatar.🤠", "avatar.🥳", "avatar.🤡", "avatar.👽", "avatar.🤖"],
+    "standard": [
+      "avatar.mann",
+      "avatar.frau",
+      "avatar.junge",
+      "avatar.oma",
+      "avatar.bart",
+      "avatar.locken",
+      "avatar.kind",
+      "avatar.teen",
+      "avatar.vitiligo",
+      "avatar.dutt",
+      "avatar.rotschopf",
+      "avatar.zoepfe",
+      "avatar.polo",
+      "avatar.strahlen",
+      "avatar.hijab",
+      "avatar.opa",
+      "avatar.maedchen",
+      "avatar.turban",
+      "avatar.hoergeraet",
+      "avatar.pink"
+    ],
     "items": [
       {
         "id": "avatar.🦊",
-        "r": "gewoehnlich"
+        "r": "selten"
       },
       {
         "id": "avatar.🐸",
-        "r": "gewoehnlich"
+        "r": "selten"
       },
       {
         "id": "avatar.🐙",
-        "r": "gewoehnlich"
+        "r": "selten"
       },
       {
         "id": "avatar.🐼",
-        "r": "gewoehnlich"
+        "r": "selten"
       },
       {
         "id": "avatar.🐯",
-        "r": "gewoehnlich"
+        "r": "selten"
       },
       {
         "id": "avatar.🍕",
-        "r": "gewoehnlich"
+        "r": "selten"
       },
       {
         "id": "avatar.🦄",
-        "r": "selten"
+        "r": "episch"
       },
       {
         "id": "avatar.🌶️",
-        "r": "selten"
+        "r": "episch"
       },
       {
         "id": "avatar.🎲",
-        "r": "selten"
+        "r": "episch"
       },
       {
         "id": "avatar.🃏",
-        "r": "selten"
+        "r": "episch"
       },
       {
         "id": "avatar.👑",
-        "r": "episch"
+        "r": "legendaer"
       },
       {
         "id": "avatar.💩",
         "r": "episch"
+      },
+      {
+        "id": "avatar.😎",
+        "r": "selten"
+      },
+      {
+        "id": "avatar.🤠",
+        "r": "selten"
+      },
+      {
+        "id": "avatar.🥳",
+        "r": "selten"
+      },
+      {
+        "id": "avatar.🤡",
+        "r": "selten"
+      },
+      {
+        "id": "avatar.👽",
+        "r": "selten"
+      },
+      {
+        "id": "avatar.🤖",
+        "r": "selten"
+      },
+      {
+        "id": "avatar.🐶",
+        "r": "selten"
+      },
+      {
+        "id": "avatar.🦖",
+        "r": "selten"
+      },
+      {
+        "id": "avatar.🧙",
+        "r": "selten"
+      },
+      {
+        "id": "avatar.🏴‍☠️",
+        "r": "selten"
+      },
+      {
+        "id": "avatar.🧛",
+        "r": "episch"
+      },
+      {
+        "id": "avatar.🥷",
+        "r": "episch"
+      },
+      {
+        "id": "avatar.🚀",
+        "r": "episch"
+      },
+      {
+        "id": "avatar.🔥",
+        "r": "episch"
+      },
+      {
+        "id": "avatar.🐉",
+        "r": "legendaer"
+      },
+      {
+        "id": "avatar.🌟",
+        "r": "legendaer"
       }
     ]
   },
