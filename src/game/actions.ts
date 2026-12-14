@@ -101,7 +101,7 @@ export function act(st: State, pid: string, a: Action, rng?: Rng, auto = false):
         .slice(0, lobby ? LOBBY_CHAT_MAX : 240);
       if (!text) return null;
       // Offener Tisch: Menschen nur mit Kurzsprüchen. Die Ausnahme hängt am Platz, nie am bot-Flag im Payload
-      if (st.rules.open && !me.bot && !openGuard()?.chat(text)) return rj('open.chat');
+      if (st.rules.open && !me.bot && !openGuard()?.chat(text, me)) return rj('open.chat');
       // Lobby (W28): freier Text durch denselben Filter wie Namen, am Tisch bleibt es wie bisher
       if (lobby && !me.bot && !nameOk(text)) return rj('chat.word');
       // Zeit beim Gastgeber (W28). CB_CLOCK ist seine Uhr (src/net/bots.ts), ohne sie (Tests, Sim) fehlt `at`

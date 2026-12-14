@@ -1,5 +1,6 @@
 /* Wächter offener Tische (2.16): Kurzsprüche, Namen, gesperrte Geräte */
 import { afterEach, describe, expect, it } from 'vitest';
+import { cosmFix, cosmOf } from '../../src/game/cosmetics';
 import { openGuard, setOpenGuard } from '../../src/game/open-guard';
 import { addPlayer, newState } from '../../src/game/state';
 import { registerGuard } from '../../src/open/guard';
@@ -7,10 +8,18 @@ import { registerGuard } from '../../src/open/guard';
 afterEach(() => setOpenGuard(null));
 
 describe('registerGuard', () => {
-  it('lässt nur Kurzsprüche in den Chat', () => {
+  it('lässt nur Phrasen in den Chat, die der Platz hat (W63)', () => {
     registerGuard();
-    expect(openGuard()!.chat('Gut gespielt!')).toBe(true);
-    expect(openGuard()!.chat('du Depp')).toBe(false);
+    const st = newState('h', 'Tahna');
+    const me = st.players[0];
+    expect(openGuard()!.chat('Gut gespielt!', me)).toBe(true);
+    expect(openGuard()!.chat('du Depp', me)).toBe(false);
+    // Die zwölf alten Kurzsprüche bleiben frei (Webseite), Phrasen aus dem Katalog nur aus der eigenen Liste
+    expect(openGuard()!.chat('Schneller bitte 😴', me)).toBe(true);
+    expect(openGuard()!.chat('Keine Gnade!', me)).toBe(false);
+    cosmFix(Object.assign(me, { cosm: cosmOf({ phrase: ['phrase.keinegnade'] }, false) }));
+    expect(openGuard()!.chat('Keine Gnade!', me)).toBe(true);
+    expect(openGuard()!.chat('Die Krone sitzt. 👑', me)).toBe(false);
   });
 
   it('prüft den Beitritt', () => {

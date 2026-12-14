@@ -18,7 +18,7 @@ import { ZER } from './ceremony';
 import { $ } from './dom';
 import { prefs } from './prefs';
 import { nextSwitch, where as at } from './playlist';
-import { audio, master, MUSIC_HALL, sfx, sfxCount, unlockAudio } from './sound';
+import { audio, master, MUSIC_FAV, MUSIC_HALL, sfx, sfxCount, unlockAudio } from './sound';
 import { isApp } from './native';
 import { screenNow } from './screens';
 
@@ -33,8 +33,22 @@ const URL: Record<Piece, string> = {
   cabo: tableCb,
   pasch: tablePa,
 };
-/** Stücke je Musik: in der Lobby wechseln A und C nach REPEAT Durchgängen (Wunsch des Users), am Tisch das des Spiels */
-const list = (t: Track): Piece[] => (t === 'lobby' ? ['lobbyA', 'lobbyC'] : [App.view?.game ?? 'schnautz']);
+/** Kennung aus der App (W64, `musik.lobby-a`, `musik.pasch`) auf ein Stück, Unbekanntes und `standard` auf null */
+const FAV: Readonly<Record<string, Piece>> = {
+  'lobby-a': 'lobbyA',
+  'lobby-c': 'lobbyC',
+  schnautz: 'schnautz',
+  shithead: 'shithead',
+  durak: 'durak',
+  cabo: 'cabo',
+  pasch: 'pasch',
+};
+const fav = (): Piece | null => (Object.hasOwn(FAV, MUSIC_FAV.piece) ? FAV[MUSIC_FAV.piece] : null);
+/**
+ * Stücke je Musik: in der Lobby wechseln A und C nach REPEAT Durchgängen (Wunsch des Users), am Tisch das des Spiels
+ * oder das Lieblingsstück aus der App (W64), die Lobby bleibt
+ */
+const list = (t: Track): Piece[] => (t === 'lobby' ? ['lobbyA', 'lobbyC'] : [fav() ?? App.view?.game ?? 'schnautz']);
 const REPEAT = 3;
 /** Beim Wechsel blenden die Stücke über zwei Takte (105 BPM) ineinander, taktgenau */
 const XF = (2 * 240) / 105;

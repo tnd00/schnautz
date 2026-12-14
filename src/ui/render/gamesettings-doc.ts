@@ -179,6 +179,15 @@ function resetOf(r: Rules, g: GameKind): Record<string, Value> {
 }
 
 /** Einstellungen des gewählten Spiels aus Sicht dieses Geräts (`v.me`). Ändern geht nur in der Lobby. */
+/**
+ * W67: Standardregeln eines Spiels ohne Tisch, für das Blatt „Gleich spielen“ in der App. Gleiche Form wie am Tisch,
+ * die App macht daraus Wunsch-Sonderregeln (Abweichungen wie ruleTags)
+ */
+export function gameSettingsDocFor(g: GameKind): GameSettingsDoc {
+  const r = { ...DEFAULT_RULES, ...resetRulesFor(g) } as Rules;
+  return { game: g, editable: true, host: '', items: itemsOf(r, g), reset: resetOf(r, g) };
+}
+
 export function gameSettingsDoc(v: View): GameSettingsDoc {
   const g = v.game;
   const editable = v.me === v.host;

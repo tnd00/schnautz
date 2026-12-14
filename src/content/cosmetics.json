@@ -272,5 +272,131 @@
         "r": "episch"
       }
     ]
+  },
+  "phrase": {
+    "standard": [
+      "phrase.hallo",
+      "phrase.gutgespielt",
+      "phrase.glueck",
+      "phrase.nawarte",
+      "phrase.knapp",
+      "phrase.respekt",
+      "phrase.revanche",
+      "phrase.tschuess"
+    ],
+    "items": [
+      {
+        "id": "phrase.autsch",
+        "r": "gewoehnlich"
+      },
+      {
+        "id": "phrase.hae",
+        "r": "gewoehnlich"
+      },
+      {
+        "id": "phrase.schneller",
+        "r": "gewoehnlich"
+      },
+      {
+        "id": "phrase.nichtsgesehen",
+        "r": "gewoehnlich"
+      },
+      {
+        "id": "phrase.oha",
+        "r": "gewoehnlich"
+      },
+      {
+        "id": "phrase.laeuft",
+        "r": "gewoehnlich"
+      },
+      {
+        "id": "phrase.nichtschonwieder",
+        "r": "gewoehnlich"
+      },
+      {
+        "id": "phrase.pokerface",
+        "r": "gewoehnlich"
+      },
+      {
+        "id": "phrase.gewusst",
+        "r": "gewoehnlich"
+      },
+      {
+        "id": "phrase.mutig",
+        "r": "gewoehnlich"
+      },
+      {
+        "id": "phrase.spannend",
+        "r": "gewoehnlich"
+      },
+      {
+        "id": "phrase.gleichknallts",
+        "r": "gewoehnlich"
+      },
+      {
+        "id": "phrase.zufall",
+        "r": "gewoehnlich"
+      },
+      {
+        "id": "phrase.kaffee",
+        "r": "gewoehnlich"
+      },
+      {
+        "id": "phrase.absicht",
+        "r": "selten"
+      },
+      {
+        "id": "phrase.lehrstunde",
+        "r": "selten"
+      },
+      {
+        "id": "phrase.plan",
+        "r": "selten"
+      },
+      {
+        "id": "phrase.keinegnade",
+        "r": "selten"
+      },
+      {
+        "id": "phrase.zuleicht",
+        "r": "selten"
+      },
+      {
+        "id": "phrase.gemischt",
+        "r": "selten"
+      },
+      {
+        "id": "phrase.taschentuch",
+        "r": "selten"
+      },
+      {
+        "id": "phrase.bluff",
+        "r": "selten"
+      },
+      {
+        "id": "phrase.verbeugen",
+        "r": "episch"
+      },
+      {
+        "id": "phrase.chronik",
+        "r": "episch"
+      },
+      {
+        "id": "phrase.applaus",
+        "r": "episch"
+      },
+      {
+        "id": "phrase.unaufhaltsam",
+        "r": "episch"
+      },
+      {
+        "id": "phrase.ehrfurcht",
+        "r": "legendaer"
+      },
+      {
+        "id": "phrase.krone",
+        "r": "legendaer"
+      }
+    ]
   }
 }

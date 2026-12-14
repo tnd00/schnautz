@@ -18,6 +18,7 @@
  */
 import { APP_VERSION } from '../content/version';
 import { ctxOfState, rejectText } from '../content/texts';
+import { PHRASES, phraseOf } from '../content/texts/quick';
 import { frameState, send } from '../core/api';
 import { act } from '../game/actions';
 import { MIN_SEATS, STAKES } from '../game/constants';
@@ -52,7 +53,7 @@ import { applyCalm, prefs, setPref, type Prefs } from '../ui/prefs';
 import { screenNow, type Screen } from '../ui/screens';
 import { lastGame } from '../ui/start';
 import { LS, SS } from '../ui/storage';
-import { MUSIC_HALL, musicSync, renderSoundBtn, setSbVolume, unlockAudio } from '../ui/sound';
+import { MUSIC_FAV, MUSIC_HALL, musicSync, renderSoundBtn, setSbVolume, unlockAudio } from '../ui/sound';
 
 /** W35: steigt bei jeder nicht rückwärts verträglichen Änderung der Brücke, `ready` trägt sie als `bridge` */
 export const BRIDGE_VERSION = 1;
@@ -128,7 +129,7 @@ export type BridgeCommand =
   /** W37: Konto-Kennung aus Supabase Auth (UUID), `null` meldet ab. Nach jedem ready und bei Änderung */
   | { t: 'account'; id: string | null }
   /** W38: eigene Ausrüstung mit vollen Kennungen (`design.sticker`), `visible` (Premium) zeigt sie auch anderen */
-  | { t: 'cosmetics'; equip: CosmIn; visible: boolean; empty?: true }
+  | { t: 'cosmetics'; equip: CosmIn; visible: boolean; empty?: true; musik?: string }
   /** W51: Ja oder Nein zur Anfrage aus dem Ereignis knock, die erste Antwort zählt (Tisch oder App) */
   | { t: 'knock'; id: string; ok: boolean };
 
@@ -174,7 +175,7 @@ export interface BridgeLobby {
    * W28: die letzten Chat-Nachrichten, Blockierte fehlen. `id` ist die Nummer im Verlauf, `at` ms beim Gastgeber (0 ohne
    * Uhr), `dev` die Gerätekennung des Absenders zum Blockieren (W34, leer wenn unbekannt)
    */
-  chat: { id: number; name: string; text: string; at: number; me: boolean; dev: string }[];
+  chat: { id: number; name: string; text: string; phrase?: string; at: number; me: boolean; dev: string }[];
   /** W28: Stimmen je Spiel (nur Spiele mit Stimmen), in der Reihenfolge der angebotenen Spiele */
   votes: { game: GameKind; count: number }[];
   myVote: GameKind | null;
@@ -319,6 +320,11 @@ function partyOf(v: View, me: string): BridgeParty {
   return { seats: seatsOf(v, me), limit: seatLimit(v), votes: votesOf(v), myVote: v.votes?.[me] ?? null };
 }
 
+const phraseField = (text: string): { phrase?: string } => {
+  const n = phraseOf(text);
+  return n ? { phrase: `phrase.${n}` } : {};
+};
+
 function lobbyOf(v: View, me: string, host: boolean): BridgeLobby {
   const why = startWhy(v, host);
   const chat = v.log
@@ -338,6 +344,8 @@ function lobbyOf(v: View, me: string, host: boolean): BridgeLobby {
       id: e.n,
       name: e.name ?? '',
       text: e.text,
+      // W63: Kennung, wenn der Text eine Phrase ist, damit die App sie in ihrer Sprache zeigt
+      ...phraseField(e.text),
       at: e.at ?? 0,
       me: e.p === me,
       dev: devOf(v, e),
@@ -534,8 +542,12 @@ export function asCommand(x: unknown): BridgeCommand | null {
       return typeof o.on === 'boolean' ? { t: 'open', on: o.on } : null;
     case 'shake':
       return o.phase === 'start' || o.phase === 'end' ? { t: 'shake', phase: o.phase } : null;
-    case 'chat':
+    case 'chat': {
+      // W63: Phrasen kommen als Kennung (`phrase.oha`), am Tisch reist ihr Text
+      const ph = str('phrase') && (o.phrase as string).startsWith('phrase.') ? (o.phrase as string).slice(7) : '';
+      if (ph) return Object.hasOwn(PHRASES, ph) ? { t: 'chat', text: PHRASES[ph] } : null;
       return str('text') ? { t: 'chat', text: o.text as string } : null;
+    }
     case 'vote':
       return o.game === null || isGame(o.game) ? { t: 'vote', game: o.game } : null;
     case 'emote':
@@ -551,12 +563,14 @@ export function asCommand(x: unknown): BridgeCommand | null {
       if (!q || typeof q !== 'object' || Array.isArray(q) || typeof o.visible !== 'boolean') return null;
       const equip: CosmIn = {};
       for (const k of ['design', 'karten', 'wuerfel', 'avatar'] as const) if (typeof q[k] === 'string') equip[k] = q[k];
-      for (const k of ['wurf', 'emote', 'klang'] as const) {
+      for (const k of ['wurf', 'emote', 'klang', 'phrase'] as const) {
         const l = q[k];
         if (Array.isArray(l)) equip[k] = l.filter((x): x is string => typeof x === 'string');
       }
+      // W64: Lieblingsstück nur für dieses Gerät, getrennt von der Ausrüstung, die an den Gastgeber geht
+      const musik = typeof q.musik === 'string' ? { musik: q.musik } : {};
       // Leer heißt bewusst Standard, sonst meldet nichts Bekanntes cosm.unknown (frame.send)
-      return { t: 'cosmetics', equip, visible: o.visible, ...(Object.keys(q).length ? {} : { empty: true }) };
+      return { t: 'cosmetics', equip, visible: o.visible, ...musik, ...(Object.keys(q).length ? {} : { empty: true }) };
     }
     default:
       return null;
@@ -624,7 +638,8 @@ function applySetup(): void {
     return;
   }
   setup = null;
-  const steps: Action[] = [];
+  // Ausrüstung zuerst an den eigenen Platz: Sonderregeln am offenen Tisch brauchen vis (W62), sonst käme rules davor an
+  const steps: Action[] = sync.cosmetics ? [sync.cosmetics.a] : [];
   if (game) steps.push({ type: 'game', game });
   if (c.bots)
     steps.push(
@@ -633,7 +648,8 @@ function applySetup(): void {
       { type: 'addbot' },
       { type: 'addbot' },
     );
-  // Ein offener Tisch von einer Spiel-Seite bleibt bei seinem Spiel (W14), die Party wechselt frei
+  // Ein offener Tisch von einer Spiel-Seite bleibt bei seinem Spiel (W14). Seit W66 wechselt kein offener Tisch das Spiel,
+  // fixed sagt nur noch, ob er von einer Spiel-Seite kam
   // Der Einsatz gehört in dieselbe Aktion wie open, danach steht er fest (stake.fixed)
   if (c.open)
     steps.push({ type: 'rules', rules: { open: true, fixed: !!c.game, ...(c.stake ? { stake: c.stake } : {}) } });
@@ -874,9 +890,15 @@ function get(c: GetCmd): void {
         broken,
       );
     }
-    case 'gamesettings':
-      if (!v) return fail('get', 'get.noTable', 'Das geht nur am Tisch.');
-      return void import('../ui/render/gamesettings-doc').then((m) => done(m.gameSettingsDoc(v), v.game), broken);
+    case 'gamesettings': {
+      // W67: Mit einem anderen Spiel oder ohne Tisch die Standardregeln dieses Spiels
+      const g = c.game && c.game !== v?.game ? c.game : null;
+      if (!v && !g) return fail('get', 'get.noTable', 'Das geht nur am Tisch.');
+      return void import('../ui/render/gamesettings-doc').then(
+        (m) => (g ? done(m.gameSettingsDocFor(g), g) : v && done(m.gameSettingsDoc(v), v.game)),
+        broken,
+      );
+    }
     case 'board':
       if (!v) return fail('get', 'get.noTable', 'Das geht nur am Tisch.');
       return void import('../ui/render/board-doc').then((m) => done(m.boardDoc(v), v.game), broken);
@@ -989,8 +1011,14 @@ export const frame = {
       }
       case 'cosmetics': {
         const short = cosmOf(c.equip, c.visible);
+        // W64: Lieblingsstück am Tisch (`musik.<stück>`), alles andere heißt Standard. Geht nie ins Netz
+        if (c.musik !== undefined || c.empty) {
+          MUSIC_FAV.piece = c.musik?.startsWith('musik.') ? c.musik.slice(6) : '';
+          musicSync();
+        }
         // Nichts Bekanntes (etwa englische Arten): melden und alles lassen, wie es ist. Leer heißt bewusst Standard
-        if (!short && !c.empty)
+        const parts = !!short && Object.keys(short).some((k) => k !== 'vis');
+        if (!parts && !c.empty && c.musik === undefined)
           return post({
             e: 'error',
             op: 'cosmetics',
