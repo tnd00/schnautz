@@ -196,7 +196,7 @@
   --tb-sheet-bg: #f8f2e2; /* Ergebnisblatt */
   --tb-sheet-ink: #2a241b; /* dito Schrift */
   --tb-sheet-soft: #6a5f4c; /* dito Nebentext */
-  --tb-sheet-core: var(--tb-muted); /* Kernzeile im Ergebnisblatt, das hier auf dunklem Tuch liegt */
+  --tb-sheet-core: color-mix(in srgb, var(--tb-muted) 60%, var(--cream)); /* Kernzeile im Blatt, AA auf dunklem Tuch */
   --tb-sheet-lines:
     linear-gradient(
       90deg in srgb,
