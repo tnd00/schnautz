@@ -374,6 +374,8 @@ test('W59: Deck je Platz und Tischdesign des Gastgebers', async ({ browser }, in
           document.querySelector(`#opps > .opp[data-kr="${kr}"]:not([data-deck="classic"]) .card.back`);
         if (!tile) continue;
         const g = tile.cloneNode(true) as HTMLElement;
+        // Gleiche Kartenbreite wie in der Kachel (flyG setzt --cw selbst), sonst weicht die Rundung ab
+        g.style.setProperty('--cw', getComputedStyle(tile).getPropertyValue('--cw'));
         const box = document.createElement('div');
         box.style.display = 'contents';
         Object.assign(box.dataset, { deck: tile.closest<HTMLElement>('.opp')!.dataset.deck, kr });
