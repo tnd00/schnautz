@@ -49,6 +49,7 @@ export const TABLE = {
     ready: 'ready ✓',
   },
   crown: 'wears the crown',
+  prem: 'Premium',
   handWord,
   cards: (n: number) => `${n} ${handWord(n)}`,
   someone: 'Someone',

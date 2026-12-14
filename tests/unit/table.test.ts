@@ -12,7 +12,9 @@ import { BAR_GUARD_MS } from '../../src/ui/table/consts';
 import { handHTML } from '../../src/ui/table/hand';
 import { meClass, meHTML, meLabel } from '../../src/ui/table/me';
 import { cardsMini, centerHTML, deckCards, stackHTML } from '../../src/ui/table/pile';
-import { fanHTML, numHTML, seatHTML, tagHTML, valueHTML } from '../../src/ui/table/seat';
+import { fanHTML, numHTML, premHTML, seatHTML, tagHTML, valueHTML } from '../../src/ui/table/seat';
+import { App } from '../../src/ui/app';
+import type { Player, View } from '../../src/game/types';
 import type { BarModel, HandModel, SeatModel } from '../../src/ui/table/types';
 import { parseHTML, qsa } from './helpers';
 
@@ -95,6 +97,39 @@ describe('Platz', () => {
     expect(a['data-act']).toBeUndefined();
     expect(a['data-role']).toBe('def');
     expect(a.class).not.toContain('target');
+  });
+});
+
+describe('Premium-Siegel (W69) für den Vorleser', () => {
+  const withBadge = (badge: boolean) => {
+    App.view = {
+      players: [{ id: 'p2', name: 'Lena', ...(badge ? { cosm: { badge: true } } : {}) }],
+    } as unknown as View;
+  };
+  afterEach(() => {
+    App.view = null;
+  });
+  it('an der Gegnerkachel nennt es der Satz am Platz, das Siegel selbst bleibt stumm', () => {
+    withBadge(true);
+    const h = seatHTML(SEAT);
+    expect(one(h, '.opp')['aria-label']).toBe(`Lena &lt;3, ${TABLE.prem}, KI, 5 Karten, ist dran`);
+    const i = one(h, '.ometa > .prem');
+    expect(i.role).toBeUndefined();
+    expect(i['aria-label']).toBeUndefined();
+  });
+  it('ohne Abzeichen kein Siegel und kein Wort im Satz', () => {
+    withBadge(false);
+    const h = seatHTML(SEAT);
+    expect(one(h, '.opp')['aria-label']).toBe('Lena &lt;3, KI, 5 Karten, ist dran');
+    expect(qsa(parseHTML(h), '.prem')).toHaveLength(0);
+  });
+  it('am eigenen Kopf und in der Ergebnisreihe liest es der Vorleser als Bild', () => {
+    const p = { id: 'p1', name: 'Du', cosm: { badge: true } } as unknown as Player;
+    const i = one(premHTML(p), '.prem');
+    expect(i.role).toBe('img');
+    expect(i['aria-label']).toBe(TABLE.prem);
+    expect(premHTML({ ...p, cosm: {} })).toBe('');
+    expect(premHTML(null)).toBe('');
   });
 });
 

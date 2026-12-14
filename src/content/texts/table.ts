@@ -87,6 +87,8 @@ export const TABLE = {
   },
   /** Krone oder Verlierer-Zeichen am Platz, für den Vorleser */
   crown: 'trägt die Krone',
+  /** W69: Premium-Siegel hinter dem Namen, für den Vorleser */
+  prem: 'Premium',
   /** Wort zur Zahl der Handkarten */
   handWord,
   /** Wert am Platz: Zahl der Handkarten */
