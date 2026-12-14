@@ -15,7 +15,8 @@ import DE_PA from '../../src/content/taunts/pasch.json' with { type: 'json' };
 import EN_PA from '../../src/content/taunts/pasch.en.json' with { type: 'json' };
 import { PHRASES as DE } from '../../src/content/texts/quick';
 import { PHRASES as EN } from '../../src/content/texts/quick.en';
-import { closeAll, fillWithBots, hostTable, joinTable, presetAt, startGame, view } from './helpers';
+import { chooseGame, closeAll, fillWithBots, hostTable, joinTable, presetAt, startGame, view } from './helpers';
+import type { GameKind } from '../../src/game/types';
 
 const PORT = Number(process.env.PW_PORT ?? 4173);
 const EN_PORT = Number(process.env.PW_EN_PORT ?? PORT + 1);
@@ -95,10 +96,12 @@ const meOf = (page: Page): Promise<string> => page.evaluate(() => window.__schna
 
 const bubble = (page: Page, pid: string) => page.locator(`#fly .bubble[data-pid="${pid}"]`);
 
-/** Gastgeber deutsch, Gast englisch, eine KI, Partie läuft, beide Verläufe offen */
-async function mixedTable(browser: Browser, open = false) {
+/** Gastgeber deutsch, Gast englisch, eine KI, Partie läuft, beide Verläufe offen. `prep` läuft vor dem Beitritt des Gasts */
+async function mixedTable(browser: Browser, open = false, game?: GameKind, prep?: (guest: Page) => Promise<unknown>) {
   const { host, guest } = await pages(browser, open);
+  await prep?.(guest);
   const code = await hostTable(host, 'Tahna');
+  if (game) await chooseGame(host, game);
   if (open) {
     await host.evaluate(() => {
       const s = window.__schnautz!;
@@ -155,22 +158,6 @@ test('gemischter Tisch: Kurzspruch und KI-Spruch in der eigenen Sprache, freier 
     await expect.soft(guest.locator('#log')).toContainText(EN_BOT.lines.greet[0]);
   });
 
-  await test.step('Pasch-Spruch der KI: lädt beim Gast nach, danach zeigt sein Verlauf Englisch', async () => {
-    await host.evaluate(
-      ({ bot, text }) => {
-        const s = window.__schnautz!;
-        const e = s.act(s.H.st!, bot, { type: 'chat', text, line: 'paPasch.0', bot: true });
-        if (e) throw new Error(JSON.stringify(e));
-        s.hostCommit();
-      },
-      { bot, text: DE_PA.bot.paPasch[0] },
-    );
-    await expect.soft(host.locator('#log')).toContainText(DE_PA.bot.paPasch[0]);
-    // Die Töpfe sind beim Gast meist schon da, taunts/pasch.json kommt später: erst danach darf neu gezeichnet werden
-    await expect.soft(guest.locator('#log')).toContainText(EN_PA.bot.paPasch[0]);
-    await expect.soft(guest.locator('#log')).not.toContainText(DE_PA.bot.paPasch[0]);
-  });
-
   await test.step('Gegenprobe: freier Text bleibt bei beiden gleich', async () => {
     await host.evaluate(() => {
       const s = window.__schnautz!;
@@ -186,6 +173,42 @@ test('gemischter Tisch: Kurzspruch und KI-Spruch in der eigenen Sprache, freier 
     await expect.soft(bubble(host, gid)).toHaveText('Greetings from Prague 7');
     await expect.soft(host.locator('#log')).toContainText('Greetings from Prague 7');
   });
+});
+
+test('Pasch-Tisch: KI-Spruch beim Gast in Verlauf und Blase englisch, auch wenn pasch.json spät kommt', async ({
+  browser,
+}) => {
+  // Der englische Spruchtopf von Pasch kommt beim Gast 1,5 s später. Ohne Vorladen mit dem Pasch-Stück stünde die Blase
+  // (liest ihren Text nur einmal) in der Sprache des Gastgebers, der Verlauf erst nach dem Nachladen auf Englisch
+  const DELAY = 1500;
+  let served = false;
+  const slowPasch = (guest: Page) =>
+    guest.route(/\/assets\/.+\.js$/, async (route) => {
+      const res = await route.fetch();
+      const body = await res.text();
+      if (body.includes('YACHT! Did you all see that')) {
+        await new Promise((r) => setTimeout(r, DELAY));
+        served = true;
+      }
+      await route.fulfill({ response: res, body });
+    });
+  expect(EN_PA.bot.paPasch[0]).toContain('YACHT! Did you all see that');
+  const { host, guest, bot } = await mixedTable(browser, false, 'pasch', slowPasch);
+  // Mit Vorladen ist der Topf jetzt da, ohne wird er erst mit dem Spruch angefragt (dann entscheidet die Blase)
+  for (let until = Date.now() + DELAY + 3000; !served && Date.now() < until;) await guest.waitForTimeout(100);
+  await host.evaluate(
+    ({ bot, text }) => {
+      const s = window.__schnautz!;
+      const e = s.act(s.H.st!, bot, { type: 'chat', text, line: 'paPasch.0', bot: true });
+      if (e) throw new Error(JSON.stringify(e));
+      s.hostCommit();
+    },
+    { bot, text: DE_PA.bot.paPasch[0] },
+  );
+  await expect.soft(host.locator('#log')).toContainText(DE_PA.bot.paPasch[0]);
+  await expect.soft(bubble(guest, bot)).toHaveText(EN_PA.bot.paPasch[0]);
+  await expect.soft(guest.locator('#log')).toContainText(EN_PA.bot.paPasch[0]);
+  await expect.soft(guest.locator('#log')).not.toContainText(DE_PA.bot.paPasch[0]);
 });
 
 test('offener Tisch: Kurzspruch mit freiem Text im Payload, beim Gast kommt der Text des Gastgebers an (B1)', async ({

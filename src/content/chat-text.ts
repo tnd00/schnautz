@@ -41,11 +41,11 @@ export function chatText(e: Chat): string {
   const t = botLineText(e.line);
   if (e.line && t === undefined && !potsAsked) {
     potsAsked = true;
-    // Töpfe und Pasch-Sprüche laden getrennt nach, gemeldet wird erst, wenn beide da sind
-    void Promise.all([loadTaunts(), loadPaLines()]).then(
-      () => ready?.(),
-      () => (potsAsked = false),
-    );
+    // Töpfe und Pasch-Sprüche laden getrennt nach: gemeldet wird, wenn beide durch sind, Gescheitertes lädt beim nächsten Mal
+    void Promise.allSettled([loadTaunts(), loadPaLines()]).then((r) => {
+      if (r.some((x) => x.status === 'rejected')) potsAsked = false;
+      ready?.();
+    });
   }
   return t ?? e.text;
 }

@@ -12,6 +12,7 @@ import { registerLogic } from '../../game/lazy-games';
 import { paLogic } from '../../game/pasch';
 import { registerBot } from '../../bots/lazy';
 import { botPasch } from '../../bots/pasch';
+import { loadPaLines } from '../../bots/lines';
 import { registerUI } from '../game-ui';
 import { paPlan } from './ceremony';
 import { paEffect, paFlights, paSnap } from './fx';
@@ -34,6 +35,8 @@ initThrow();
 paMotionEarly();
 
 registerBot('pasch', botPasch);
+// KI-Sprüche schon mit dem Tisch laden: Die Chatblase liest ihren Text nur einmal, auch beim Gast (Sprache des Baus)
+void loadPaLines().catch(() => {});
 
 registerUI('pasch', {
   spec: {
