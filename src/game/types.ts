@@ -85,8 +85,8 @@ export interface Rules {
   /** Offener Tisch von einer Spiel-Seite der App (W14): bleibt bei seinem Spiel, solange er offen ist */
   fixed?: boolean;
   /**
-   * W66: Einmal hat sich ein Fremder an den offenen Tisch gesetzt, er bleibt endgültig offen. Setzt nur der Gastgeber
-   * beim Beitritt (src/game/seats.ts), an die App als `openLocked`
+   * W66, W70: Nur in der Ansicht, abgeleitet von `strangerSits` (src/game/open-guard.ts): Gerade sitzt ein Fremder am
+   * offenen Tisch, zumachen geht nicht. Fällt zurück, sobald er geht. An die App als `openLocked`, nie im Stand
    */
   locked?: true;
   /** W37: Grundeinsatz (`STAKES`), nur an offenen Tischen, beim Aufmachen gesetzt und danach fest. Nur für die App */
@@ -154,6 +154,8 @@ export interface Player {
   afk?: number;
   /** AFK (2.9): Die KI spielt für diesen Menschen, bis er „Ich bin wieder da“ tippt. Der Platz bleibt sein Platz */
   away?: boolean;
+  /** W70: kam aus der Liste offener Tische (`markStranger` in src/game/seats.ts), nur wahr oder fehlt */
+  stranger?: true;
   /** Hash der Gerätekennung zum Blockieren (2.16 offene Tische, seit W34 an jedem Tisch in der Ansicht) */
   dh?: string;
   /**

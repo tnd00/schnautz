@@ -1,6 +1,6 @@
 /*
- * W61 (Pasch-Uhr), W62 (offene Tische: Zeit in Stufen, Sonderregeln nur mit Premium) und W66 (einmal ein Fremder,
- * für immer offen). Gezählt wird wie konto.regeln_ok des Servers.
+ * W61 (Pasch-Uhr), W62 (offene Tische: Zeit in Stufen, Sonderregeln nur mit Premium) und W66, W70 (offen bleibt nur,
+ * solange ein Fremder aus der Liste sitzt). Gezählt wird wie konto.regeln_ok des Servers.
  */
 import { afterEach, describe, expect, it } from 'vitest';
 import { act } from '../../src/game/actions';
@@ -10,13 +10,13 @@ import { openRulesReject, resetRulesFor, ruleTags } from '../../src/game/games';
 import { registerLogic } from '../../src/game/lazy-games';
 import { setOpenGuard } from '../../src/game/open-guard';
 import { paLogic } from '../../src/game/pasch';
-import { seatGuest, takeSeat } from '../../src/game/seats';
-import { addBot, addPlayer, migrate, newState, sanitizeRules } from '../../src/game/state';
+import { markStranger, reclaimSeat, seatGuest, takeSeat } from '../../src/game/seats';
+import { addBot, addPlayer, migrate, newState, removePlayer, sanitizeRules } from '../../src/game/state';
 import type { PaState, State } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
 import { gameSettingsDoc } from '../../src/ui/render/gamesettings-doc';
-import { lobbyFromView } from '../../src/game/flow';
-import { sanitizeView } from '../../src/net/sanitize-view';
+import { lobbyFromView, toBot } from '../../src/game/flow';
+import { sanitizeState, sanitizeView } from '../../src/net/sanitize-view';
 import { codeOf, rngF } from './helpers';
 
 registerLogic('pasch', paLogic);
@@ -144,55 +144,118 @@ describe('W62 offene Tische: Zeit und Sonderregeln', () => {
   });
 });
 
-describe('W66 einmal ein Fremder, für immer offen', () => {
+describe('W66, W70 offen bleibt nur, solange ein Fremder aus der Liste sitzt', () => {
+  const zu = (st: State) => act(st, 'h', { type: 'rules', rules: { open: false } });
+  // Wie hostHello: Platz vergeben, dann markiert `ot` den Platz als fremd
+  const fromList = (st: State, pid: string, name: string) => {
+    const r = seatGuest(st, pid, name);
+    if ('err' in r) throw new Error(r.err.e);
+    markStranger(
+      st,
+      st.players.find((p) => p.id === r.id)!,
+    );
+    return r.id;
+  };
+
   it('ohne Fremde geht zumachen, auch mit Leuten aus der Party am Tisch', () => {
     const st = lobby();
     expect(open(st)).toBeNull();
-    expect(act(st, 'h', { type: 'rules', rules: { open: false } })).toBeNull();
+    expect(zu(st)).toBeNull();
     expect(st.rules.open).toBe(false);
   });
 
-  it('wer einen Platz nimmt oder einen KI-Platz übernimmt, ist fremd', () => {
+  it('Fall des Users: Party-Mitglied mit Code verliert in der Lobby die Verbindung, kommt neu, zumachen geht', () => {
     const st = lobby();
     expect(open(st)).toBeNull();
+    expect('err' in seatGuest(st, 'p-0123456789ab', 'Ben')).toBe(false);
+    expect(viewFor(st, 'h').rules.locked).toBeUndefined();
+    // Abgeräumt nach LOBBY_DROP_MS (hostHeartbeat), die Rückkehr ist ein neuer Platz
+    st.players[2].online = false;
+    removePlayer(st, 'p-0123456789ab');
+    expect('err' in seatGuest(st, 'p-ba9876543210', 'Ben')).toBe(false);
+    expect(st.players.some((p) => p.stranger)).toBe(false);
+    expect(viewFor(st, 'h').rules.locked).toBeUndefined();
+    expect(zu(st)).toBeNull();
+    expect(st.rules.open).toBe(false);
+  });
+
+  it('Gegenprobe: Beitritt aus der Liste sperrt, nach seinem Gehen aus der Lobby geht zumachen wieder', () => {
+    const st = lobby();
+    expect(open(st)).toBeNull();
+    const id = fromList(st, 'p-0123456789ab', 'Fremd');
+    expect(viewFor(st, 'p1').rules.locked).toBe(true);
+    expect(codeOf(zu(st))).toBe('open.locked');
+    expect(st.rules.open).toBe(true);
+    removePlayer(st, id);
+    expect(viewFor(st, 'p1').rules.locked).toBeUndefined();
+    expect(zu(st)).toBeNull();
+  });
+
+  it('als KI zählt der Fremde nicht, zurückgeholt wieder, ein Freund auf seinem KI-Platz nicht', () => {
+    const st = lobby();
+    expect(open(st)).toBeNull();
+    const id = fromList(st, 'p-0123456789ab', 'Fremd');
     addBot(st, rngF(1));
-    takeSeat(st, st.players.find((p) => p.bot)!.id, 'Fremd');
-    expect(st.rules.locked).toBe(true);
-    expect(codeOf(act(st, 'h', { type: 'rules', rules: { open: false } }))).toBe('open.locked');
-    // Der Merker geht über die Regeln nie weg
-    expect(act(st, 'h', { type: 'rules', rules: { locked: false } as never })).toBeNull();
-    expect(st.rules.locked).toBe(true);
+    expect(act(st, 'h', { type: 'start' }, rngF(2))).toBeNull();
+    toBot(st, id);
+    expect(viewFor(st, 'h').rules.locked).toBeUndefined();
+    reclaimSeat(st, id);
+    expect(viewFor(st, 'h').rules.locked).toBe(true);
+    toBot(st, id);
+    takeSeat(st, id, 'Freund');
+    expect(st.players.find((p) => p.id === id)!.stranger).toBeUndefined();
+    expect(viewFor(st, 'h').rules.locked).toBeUndefined();
   });
 
-  it('privat setzt den Merker nie, der eigene Platz zurück auch nicht', () => {
+  it('privat markiert niemanden', () => {
     const st = lobby();
-    seatGuest(st, 'p-0123456789ab', 'Neu');
-    expect(st.rules.locked).toBeUndefined();
-    expect(open(st)).toBeNull();
-    st.players[1].online = false;
-    st.players[1].dh = 'a'.repeat(16);
-    seatGuest(st, 'p-ba9876543210', 'Freundin', 'a'.repeat(16));
-    expect(st.rules.locked).toBeUndefined();
+    fromList(st, 'p-0123456789ab', 'Neu');
+    expect(st.players.some((p) => p.stranger)).toBe(false);
   });
 
-  it('übersteht Übergabe, lobbyFromView und Ansicht, wahr oder weg', () => {
+  it('Merker übersteht Ansicht, Übergabe und lobbyFromView, locked steht nie im Stand', () => {
     const st = lobby();
     expect(open(st)).toBeNull();
-    seatGuest(st, 'p-0123456789ab', 'Fremd');
-    expect(st.rules.locked).toBe(true);
-    expect(sanitizeRules(structuredClone(st.rules)).locked).toBe(true);
+    fromList(st, 'p-0123456789ab', 'Fremd');
+    expect(st.rules.locked).toBeUndefined();
+    expect(sanitizeRules({ ...structuredClone(st.rules), locked: true }).locked).toBeUndefined();
     const v = viewFor(st, 'p1');
     expect(v.rules.locked).toBe(true);
     expect(sanitizeView(structuredClone(v))).toBe(true);
-    expect(lobbyFromView(v, 'p1').rules.locked).toBe(true);
+    const next = lobbyFromView(v, 'p1');
+    expect(next.rules.locked).toBeUndefined();
+    expect(viewFor(next, 'p1').rules.locked).toBe(true);
+    // Party-Mitglieder werden beim Absturz des Gastgebers nicht zu Fremden
+    expect(next.players.filter((p) => p.stranger).map((p) => p.name)).toEqual(['Fremd']);
+    const handed = structuredClone(st);
+    expect(sanitizeState(handed)).toBe(true);
+    expect(viewFor(handed, 'h').rules.locked).toBe(true);
     const bad = structuredClone(v);
     (bad.rules as unknown as Record<string, unknown>).locked = 'ja';
+    (bad.players[2] as unknown as Record<string, unknown>).stranger = 1;
     expect(sanitizeView(bad)).toBe(true);
     expect(bad.rules.locked).toBeUndefined();
-    expect(sanitizeRules({ locked: true }).locked).toBeUndefined();
+    expect(bad.players[2].stranger).toBeUndefined();
+  });
+
+  it('alter Stand von 2.24 mit rules.locked: alle Menschen außer dem Gastgeber gelten einmal als fremd', () => {
+    const st = lobby();
+    expect(open(st)).toBeNull();
+    seatGuest(st, 'p-0123456789ab', 'Ben');
     const old = structuredClone(st);
-    old.rules.open = false;
+    (old.rules as { locked?: true }).locked = true;
     migrate(old);
     expect(old.rules.locked).toBeUndefined();
+    expect(old.players.filter((p) => p.stranger).map((p) => p.id)).toEqual(['p1', 'p-0123456789ab']);
+    expect(codeOf(zu(old))).toBe('open.locked');
+    removePlayer(old, 'p1');
+    removePlayer(old, 'p-0123456789ab');
+    expect(zu(old)).toBeNull();
+    // Privat oder ohne Merker ändert migrate nichts
+    const priv = structuredClone(st);
+    priv.rules.open = false;
+    (priv.rules as { locked?: true }).locked = true;
+    migrate(priv);
+    expect(priv.players.some((p) => p.stranger)).toBe(false);
   });
 });

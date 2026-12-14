@@ -202,6 +202,43 @@ test('Gast tritt aus der Liste an den offenen Tisch', async ({ browser }) => {
   expect(errors.list).toEqual([]);
 });
 
+/** Zumachen über act am Gastgeber, Ergebnis ist der Ablehnungscode oder null */
+const closeOpen = (host: Page): Promise<string | null> =>
+  host.evaluate(() => {
+    const s = window.__schnautz!;
+    const e = s.act(s.H.st!, s.App.me, { type: 'rules', rules: { open: false } });
+    s.hostCommit();
+    return e ? e.e : null;
+  });
+
+test('W70: Freund mit Code sperrt nicht, wer aus der Liste kommt, sperrt bis er geht', async ({ browser }) => {
+  const { host, code } = await openHost(browser);
+  const { page: friend } = await guestPage(browser);
+  await joinTable(friend, code, 'Ben');
+  await expect.poll(() => playerCount(host)).toBe(2);
+  expect((await mustView(host)).rules.locked).toBeUndefined();
+
+  const g = await guestPage(browser);
+  const game = (await mustView(host)).game;
+  g.stub.rows = [{ code, spiel: game, frei: 1, plaetze: 3, laeuft: false, gastgeber: 'Tahna', kennung: '' }];
+  await g.page.goto(START);
+  await startReady(g.page);
+  await g.page.fill('#name', 'Lena');
+  await g.page.click('#btn-open-list');
+  await g.page.locator('#modal .otables .orow', { hasText: 'Tahna' }).locator('[data-o=join]').click();
+  await expect(g.page.locator('#scr-lobby')).toBeVisible();
+  await expect.poll(async () => (await view(host))?.rules.locked).toBe(true);
+  const v = await mustView(host);
+  expect(v.players.filter((p) => p.stranger).map((p) => p.name)).toEqual(['Lena']);
+  expect(await closeOpen(host)).toBe('open.locked');
+
+  await menuConfirm(g.page, '#menu-leave');
+  await expect.poll(async () => (await view(host))?.players.map((p) => p.name)).toEqual(['Tahna', 'Ben']);
+  expect((await mustView(host)).rules.locked).toBeUndefined();
+  expect(await closeOpen(host)).toBeNull();
+  await expect.poll(async () => (await view(friend))?.rules.open).toBe(false);
+});
+
 test('Startseite: Vorschau zeigt offene Tische, ein Tipp tritt bei wie aus der Liste', async ({ browser }) => {
   const errors = new Errors();
   const { host, code } = await openHost(browser, errors);

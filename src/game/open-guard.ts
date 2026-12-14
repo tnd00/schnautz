@@ -4,7 +4,15 @@
  * (act). Der Gastgeber wartet beim hello auf das Stück (hostMsg).
  */
 import type { Reject } from './reject';
-import type { Player, State } from './types';
+import type { Player, Rules, State } from './types';
+
+/**
+ * W66, W70: Solange ein Fremder (`Player.stranger`) als Mensch am offenen Tisch sitzt, bleibt er offen. Abgeleitet,
+ * nie gespeichert: Geht der Fremde, wird er entfernt oder spielt als KI weiter, geht zumachen wieder. Für State und
+ * View gleich, `viewFor` schreibt es als `rules.locked` in die Ansicht (an die App als `openLocked`).
+ */
+export const strangerSits = (t: { rules: Rules; players: readonly Player[] }): boolean =>
+  !!t.rules.open && t.players.some((p) => p.stranger && !p.bot);
 
 export interface OpenGuard {
   /** Eine Phrase, die dieser Platz hat (W63: frei oder aus seiner Liste)? */

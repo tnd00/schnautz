@@ -306,7 +306,8 @@ describe('Offen schalten (open)', () => {
   it('zumachen, nachdem ein Fremder kam, kommt als error mit open.locked (W66)', async () => {
     const st = await table();
     st.rules.open = true;
-    st.rules.locked = true;
+    // W70: gesperrt ist, solange ein Fremder aus der Liste als Mensch sitzt
+    st.players.find((p) => p.id === 'g')!.stranger = true;
     hostCommit();
     await flush();
     br.frame.send({ t: 'open', on: false });
