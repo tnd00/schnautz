@@ -36,7 +36,9 @@ import { gzipSync } from 'node:zlib';
 // 2.25 (14.12.2026): Premium-Krone (W69) braucht 82 Bytes im Einstieg, das Rendern ist synchron. Grenze 177 kB, im
 // Rahmen der Freigabe bis 185 kB (User 25.11.2026)
 // 2.26 Englisch: Texte als Module mit Schlüsseln (+2,9 kB), Freigabe des Users bis 185 kB (25.11.)
-const LIMITS = { js: 180, css: 44, legacy: 4 };
+// W76 (14.12.2026): Legacy in der App nur mit Ausrüstung (+71 Bytes, 180 012), mit W75-Hinweis rund 180 047. Grenze
+// 181 kB nach Absprache mit web-main, Freigabe des Users bis 185 kB (25.11.)
+const LIMITS = { js: 181, css: 44, legacy: 4 };
 
 const args = process.argv.slice(2);
 const clean = args.includes('--clean');

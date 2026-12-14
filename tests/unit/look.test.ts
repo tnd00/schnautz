@@ -15,6 +15,7 @@ import {
   designOf,
   hostLook,
   KD_BAR,
+  legacyFree,
   paletteOf,
   seatDeckAttrs,
   setCosmLook,
@@ -25,6 +26,7 @@ import {
 } from '../../src/ui/look';
 import { prefs } from '../../src/ui/prefs';
 import { designHTML } from '../../src/ui/render/design';
+import CATALOG from '../../src/content/cosmetics.json' with { type: 'json' };
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -384,6 +386,61 @@ const STICKER_ZONE =
 const BUILT = /^tone-/;
 /** Rahmen: in keinem Look umgefärbt */
 const FRAME = /#menu\b|\.menudim\b|#modal(?! \.betm)|\.st-peel\b|#dev\b|\.dev\b/;
+
+describe('W76: Legacy in der App nur mit Ausrüstung', () => {
+  const app = () => vi.stubGlobal('Capacitor', { isNativePlatform: () => true });
+  const offersLegacy = () => designHTML(prefs()).includes('data-v="legacy"');
+
+  it('steht im Katalog als Aufgabe und behält Stelle 1 im Standard', () => {
+    expect(CATALOG.design.aufgabe).toEqual(['design.legacy']);
+    expect(CATALOG.design.standard).toEqual(['design.sticker', 'design.legacy']);
+  });
+
+  it('bleibt auf der Webseite frei: Bogen zeigt es, eine gespeicherte Wahl bleibt', async () => {
+    const store: Record<string, string> = { 'schnautz:design': '"legacy"' };
+    const { html } = fakeDom(store);
+    expect(legacyFree()).toBe(true);
+    applyLook();
+    expect(html.dataset.look).toBe('legacy');
+    expect(store['schnautz:design']).toBe('"legacy"');
+    expect(offersLegacy()).toBe(true);
+    expect(await setLook('legacy')).toBe(true);
+  });
+
+  it('fällt in der App ohne Ausrüstung auf Sticker, der Bogen bietet es nicht an, setLook lehnt ab', async () => {
+    app();
+    const store: Record<string, string> = { 'schnautz:design': '"legacy"', 'schnautz:kl': '"ja"' };
+    const { html } = fakeDom(store);
+    // Nur ein echtes true im Speicher zählt
+    expect(legacyFree()).toBe(false);
+    applyLook();
+    expect(html.dataset.look).toBe('sticker');
+    expect(store['schnautz:design']).toBe('"sticker"');
+    expect(offersLegacy()).toBe(false);
+    expect(await setLook('legacy')).toBe(false);
+    expect(html.dataset.look).toBe('sticker');
+  });
+
+  it('gilt in der App, solange cosmetics es ausrüstet, und endet mit dem nächsten Befehl ohne', async () => {
+    app();
+    const store: Record<string, string> = {};
+    const { html } = fakeDom(store);
+    setCosmLook('design.legacy', 'karten.classic');
+    expect(store['schnautz:kl']).toBe('true');
+    await vi.waitFor(() => expect(html.dataset.look).toBe('legacy'), SLOW);
+    expect(offersLegacy()).toBe(true);
+    // Neu laden: gemerkt pro Gerät, kein Umweg über Sticker
+    html.dataset = {};
+    applyLook();
+    expect(html.dataset.look).toBe('legacy');
+    // Ausrüstung ohne Design (Standard): Legacy endet
+    setCosmLook(undefined, 'karten.classic');
+    expect(store['schnautz:kl']).toBe('false');
+    expect(html.dataset.look).toBe('sticker');
+    expect(store['schnautz:design']).toBe('"sticker"');
+    expect(offersLegacy()).toBe(false);
+  });
+});
 
 describe('Wächter Legacy-Design', () => {
   it('2: der Tisch steht in index.html statisch versteckt', () => {

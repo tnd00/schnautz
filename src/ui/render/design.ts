@@ -13,7 +13,7 @@ import { cardHTML } from '../cards';
 import { sheetHTML } from '../dialog';
 import { $opt } from '../dom';
 import { toast } from '../feedback';
-import { designOf, lookLoading, setDeck, setLook, type Deck, type Design } from '../look';
+import { designOf, legacyFree, lookLoading, setDeck, setLook, type Deck, type Design } from '../look';
 import { prefs, type Prefs } from '../prefs';
 
 type Key = 'look' | 'deck';
@@ -69,7 +69,13 @@ export function designHTML(p: Prefs): string {
   return (
     `<p class="lead">${T.lead}</p>` +
     `<div class="dsg-tabs" role="tablist">${tabBtn('look', T.look)}${tabBtn('deck', T.deck)}</div>` +
-    group('look', T.look, T.looks, p.auto ? 'auto' : designOf(p)) +
+    // W76: In der App steht Legacy nur mit Ausrüstung im Bogen
+    group(
+      'look',
+      T.look,
+      legacyFree() ? T.looks : T.looks.filter(([v]) => v !== 'legacy'),
+      p.auto ? 'auto' : designOf(p),
+    ) +
     group('deck', T.deck, T.decks, p.deck)
   );
 }
