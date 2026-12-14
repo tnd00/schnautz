@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { seatGuest } from '../../src/game/seats';
 import { addBot, newState } from '../../src/game/state';
 import type { State } from '../../src/game/types';
+import { cosmIds } from '../../src/game/cosmetics';
 
 vi.mock('../../src/net/host', () => ({ H: { dirOn: false }, hostCommit: vi.fn() }));
 vi.mock('../../src/ui/native', () => ({ isApp: vi.fn(() => true) }));
@@ -240,6 +241,61 @@ describe('W37 Konten der Plätze (Nachtrag der App)', () => {
     await flush();
     expect(calls()).toHaveLength(2);
     expect(calls()[1].body.p_konten).toEqual([B.toLowerCase()]);
+  });
+});
+
+describe('W74 Figur des Gastgebers (p_avatar)', () => {
+  const FIG = cosmIds('avatar')[0].slice('avatar.'.length);
+  const withFig = (): State => {
+    const st = table();
+    st.players[0].cosm = { avatar: FIG };
+    return st;
+  };
+  const pgrst202 = () =>
+    new Response(JSON.stringify({ code: 'PGRST202', message: 'Could not find the function' }), { status: 404 });
+
+  it('mit Figur schickt der Gastgeber ihre volle Kennung, ohne Figur fehlt das Feld', async () => {
+    dir.dirTick(withFig(), 'ABCD');
+    await flush();
+    expect(calls()[0].body.p_avatar).toBe(`avatar.${FIG}`);
+    await load();
+    dir.dirTick(table(), 'EFGH');
+    await flush();
+    expect(calls()[1].body).not.toHaveProperty('p_avatar');
+  });
+
+  it('kennt der Server p_avatar noch nicht (PGRST202), gleich ohne und in dieser Sitzung nie mehr mit', async () => {
+    const toast = (await import('../../src/ui/feedback')).toast as unknown as ReturnType<typeof vi.fn>;
+    toast.mockClear();
+    let n = 0;
+    answer = () => (n++ === 0 ? pgrst202() : new Response(JSON.stringify({ gesperrt: [] }), { status: 200 }));
+    const st = withFig();
+    dir.dirTick(st, 'ABCD');
+    await flush();
+    const [first, again] = calls();
+    expect(first.body.p_avatar).toBe(`avatar.${FIG}`);
+    expect(again.body).not.toHaveProperty('p_avatar');
+    // Sonst alles gleich wie im ersten Versuch
+    expect({ ...first.body, p_avatar: undefined }).toEqual({ ...again.body, p_avatar: undefined });
+    expect(toast).not.toHaveBeenCalled();
+    advance(31_000);
+    dir.dirTick(st, 'ABCD');
+    await flush();
+    expect(calls()).toHaveLength(3);
+    expect(calls()[2].body).not.toHaveProperty('p_avatar');
+  });
+
+  it('andere Ablehnungen wiederholen nicht', async () => {
+    answer = () => new Response(JSON.stringify({ code: 'PGRST116' }), { status: 404 });
+    dir.dirTick(withFig(), 'ABCD');
+    await flush();
+    expect(calls()).toHaveLength(1);
+    answer = () => pgrst202();
+    await load();
+    dir.dirTick(table(), 'EFGH');
+    await flush();
+    // Ohne Figur gibt es nichts wegzulassen
+    expect(calls()).toHaveLength(2);
   });
 });
 

@@ -35,6 +35,12 @@
     letter-spacing: 0;
   }
 }
+/* Schild „offen“ an der Spicker-Karte deckend wie die Wert-Pille: Die Etikett-Fläche ist hier nur zu 25 % gedeckt, auf
+ * der hellen Karte verschwand die untere Hälfte der Schrift */
+:root[data-look='legacy'] #scr-game .cbup {
+  background: var(--tb-val-bg);
+  color: var(--tb-val-text);
+}
 @keyframes turnGlowL {
   50% {
     box-shadow:

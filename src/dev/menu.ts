@@ -8,15 +8,16 @@ import '../styles/dev.css';
 import { BOT_LINES } from '../bots/lines';
 import { TAUNTS } from '../content/taunt-pots';
 import { botDecide } from '../bots/index';
-import { EMOTES, SOUNDS, TOSS_ICON, TOSS_ITEMS } from '../game/constants';
+import { EMOTES, SOUNDS, TOSS_ALL, TOSS_ICON } from '../game/constants';
 import { APP_VERSION } from '../content/version';
 import { ctxOfState, rejectLog, rejectText } from '../content/texts';
 import { act } from '../game/actions';
 import { AFK_LIMIT } from '../game/clock';
 import { rematchOpen } from '../game/rematch';
 import { addLog } from '../game/state';
-import type { Action, CosmIn, DevFx, State, TossItem } from '../game/types';
-import { cosmIds, isStd } from '../game/cosmetics';
+import type { Action, DevFx, State, TossItem } from '../game/types';
+import { ownsCosm } from '../game/cosmetics';
+import { cosmAll } from './cosm-all';
 import { fitView, VIEW_MAX_BYTES, viewFor } from '../game/view';
 import { BOTS, botTick } from '../net/bots';
 import { CLOCK, expireClock } from '../net/clock';
@@ -206,31 +207,14 @@ function jumpsHTML(): string {
   );
 }
 
-/**
- * Kosmetik zum Vorführen ohne App (W38): Eis-Würfel, in den Menüs zuerst alles Freischaltbare, sichtbar für alle.
- * Geht wie aus der App als Aktion `cosm` über den Gastgeber, auch als Gast
- */
-function cosmAll(): CosmIn {
-  const list = (art: 'wurf' | 'emote' | 'klang', n: number): string[] => {
-    const ids = cosmIds(art);
-    const std = ids.filter((id) => isStd(art, id.slice(art.length + 1)));
-    return [...ids.filter((id) => !std.includes(id)), ...std].slice(0, n);
-  };
-  return {
-    wuerfel: 'wuerfel.eis',
-    wurf: list('wurf', 6),
-    emote: list('emote', 10),
-    klang: list('klang', 6),
-    badge: true,
-  };
-}
-
 const cosmHTML = (): string =>
   grid([btn('cosmon', 'Kosmetik an (alles, für alle sichtbar)'), btn('cosmoff', 'Kosmetik ablegen')]) +
-  note('Wie aus der App: Eis-Würfel, neue Würfe, Emotes und Klänge in deinen Menüs, andere sehen sie mit.');
+  note(
+    'Wie aus der App: Eis-Würfel und der ganze Katalog an Würfen, Emotes, Klängen und Kurzsprüchen in deinen Menüs, andere sehen sie mit.',
+  );
 
 function reactHTML(): string {
-  const tosses = TOSS_ITEMS.map((t) => btn('toss', `${TOSS_ICON[t]} auf mich`, ` data-s="${t}"`));
+  const tosses = TOSS_ALL.map((t) => btn('toss', `${TOSS_ICON[t]} auf mich`, ` data-s="${t}"`));
   if (!host())
     return (
       grid(tosses, 'snd toss') +
@@ -668,7 +652,9 @@ function tossAtMe(item: TossItem): void {
     toast('Dafür braucht es jemanden, der wirft.');
     return;
   }
-  if (st) hostDo(from, { type: 'toss', item, to: App.me, bot: st.players.some((p) => p.id === from && p.bot) });
+  const p = st?.players.find((x) => x.id === from);
+  // Was die werfende Person nicht besitzt (KIs nur die freien), fliegt nur hier
+  if (st && p && ownsCosm(p, 'wurf', item)) hostDo(from, { type: 'toss', item, to: App.me, bot: !!p.bot });
   else playToss({ k: 'toss', n: 0, p: from, item, to: App.me });
 }
 
@@ -763,12 +749,14 @@ export function devAct(id: string, t: HTMLElement): void {
       break;
     }
     case 'toss':
-      if ((TOSS_ITEMS as readonly string[]).includes(s)) tossAtMe(s as TossItem);
+      if ((TOSS_ALL as readonly string[]).includes(s)) tossAtMe(s as TossItem);
       break;
     case 'cosmon':
+      LS.set('allcosm', true);
       doAct({ type: 'cosm', c: cosmAll(), vis: true });
       break;
     case 'cosmoff':
+      LS.del('allcosm');
       doAct({ type: 'cosm', c: {}, vis: false });
       break;
     case 'botemote':
