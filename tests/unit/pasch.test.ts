@@ -328,7 +328,7 @@ describe('Pasch: ganze Partie', () => {
     expect(st.players[2].place).toBe(3);
   });
 
-  it('Uhr pro Wurf: neu nach jedem Wurf, nach dem dritten 1,5-fache Zeit', () => {
+  it('Uhr pro Wurf: neu nach jedem Wurf, nach dem dritten 1,5-fache Zeit (erste Runde eine Stufe kürzer, W61)', () => {
     const st = table(2);
     st.rules.turnSecs = 20;
     const me = cur(st);
@@ -340,7 +340,7 @@ describe('Pasch: ganze Partie', () => {
       const t = clockTurn(st);
       expect(keys).not.toContain(t.key);
       keys.push(t.key);
-      expect(t.extra).toBe(r === 3 ? 10000 : 0);
+      expect(t.extra).toBe(r === 3 ? 7500 : 0);
     }
   });
 

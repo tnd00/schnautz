@@ -126,15 +126,16 @@ async function stakeTable(browser: Browser, query = '') {
   await expect(host.locator('#scr-lobby')).toBeVisible();
   await expect.poll(async () => (await view(host))?.rules.stake).toBe(400);
   const code = await host.evaluate(() => window.__schnautz!.App.code);
-  // Ohne Zeitlimit und ohne Auffüllen wie in hostTable, der Einsatz steht nicht im Payload und bleibt
+  // Ohne Auffüllen wie in hostTable, der Einsatz steht nicht im Payload und bleibt. Ohne Zeitlimit geht am offenen
+  // Tisch nicht (W62), also die längste Stufe
   await host.evaluate(() => {
     const s = window.__schnautz!;
-    const e = s.act(s.H.st!, s.App.me, { type: 'rules', rules: { turnSecs: 0, fill: false } });
+    const e = s.act(s.H.st!, s.App.me, { type: 'rules', rules: { turnSecs: 30, fill: false } });
     if (e) throw new Error(JSON.stringify(e));
     s.hostCommit();
   });
   await expect.poll(async () => (await mustView(host)).rules.fill).toBe(false);
-  expect((await mustView(host)).rules).toMatchObject({ open: true, stake: 400, turnSecs: 0 });
+  expect((await mustView(host)).rules).toMatchObject({ open: true, stake: 400, turnSecs: 30 });
   await joinTable(guest, code, 'Kalle', query);
   await expect.poll(async () => (await mustView(host)).players.length).toBe(2);
   const [hid, gid] = [await myId(host), await myId(guest)];

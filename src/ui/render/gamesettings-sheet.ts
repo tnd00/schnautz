@@ -4,7 +4,7 @@
  * Nachgeladen über gamesettings.ts, das die Lobby bei jeder neuen Ansicht aufruft. Geht die Partie los oder schließt
  * der Tisch, verschwindet der Bogen von selbst. Die Listener für change und input hängen in events.ts am document.
  */
-import { DEFAULT_RULES, TURN_SECS } from '../../game/constants';
+import { TURN_SECS, turnDefault } from '../../game/constants';
 import type { GameKind, Rules, View } from '../../game/types';
 import { GAME_NAME } from '../../game/games';
 import { App } from '../app';
@@ -69,7 +69,7 @@ function extraRow(r: Rules, g: GameKind, edit: boolean, flip: boolean): string {
 function timeRow(r: Rules, g: GameKind, edit: boolean): string {
   const s = r.turnSecs;
   const i = Math.max(0, TURN_SECS.indexOf(s));
-  const dev = s !== DEFAULT_RULES.turnSecs;
+  const dev = s !== turnDefault(g);
   return (
     `<div class="rrow rtime${dev ? ' dev' : ''}"><span class="rt">${TIME_TITLE}${dev && !edit ? DEV_TAG : ''}</span>` +
     `<input type="range" class="range" min="0" max="${TURN_SECS.length - 1}" step="1" value="${i}" data-range="turnSecs" ` +

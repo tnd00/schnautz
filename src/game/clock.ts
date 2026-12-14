@@ -1,5 +1,5 @@
 /* Zeitlimit: Wer hat gerade die Uhr? Die Uhr selbst läuft beim Host (src/net/clock.ts). Dazu AFK (2.9). */
-import { PA_ROLLS } from './constants';
+import { PA_ROLLS, TURN_SECS } from './constants';
 import { dkWaiting } from './durak';
 import { addLog, pIdx } from './state';
 import type { LogEntry, State } from './types';
@@ -20,6 +20,21 @@ export interface ClockTurn {
   away: boolean;
   /** Millisekunden, die zur laufenden Uhr dazukommen, ohne dass sie neu beginnt (Cabo: Fähigkeit nach dem Ablegen) */
   extra: number;
+}
+
+/**
+ * W61: Sekunden der Uhr für den laufenden Zug. Pasch spielt die erste Runde der Partie eine Stufe kürzer (Standard 30,
+ * erste Runde 20), die Uhr gilt dort weiter pro Wurf.
+ */
+export function turnSecsOf(st: State): number {
+  const s = st.rules.turnSecs;
+  return st.game !== 'pasch' || (st.pa?.r ?? 1) > 1 || st.pa?.s ? s : paFirstSecs(s);
+}
+
+/** W61: Zeit pro Wurf in der ersten Pasch-Runde, eine Stufe unter `s` (10 s bleibt 10 s) */
+export function paFirstSecs(s: number): number {
+  const i = TURN_SECS.indexOf(s);
+  return i > 1 ? TURN_SECS[i - 1] : s;
 }
 
 /** Wer gerade dran ist und keine KI ist. KIs ziehen von selbst, für sie läuft keine Uhr. */
@@ -63,7 +78,7 @@ function baseTurn(st: State): ClockTurn {
   // Wurf bleibt die halbe Zeit mehr zum Entscheiden (1,5-fach), Schütteln ändert nichts
   if (st.game === 'pasch') {
     const roll = st.pa?.roll ?? 0;
-    const extra = roll >= PA_ROLLS ? st.rules.turnSecs * 500 : 0;
+    const extra = roll >= PA_ROLLS ? turnSecsOf(st) * 500 : 0;
     return {
       ids: [p.id],
       key: `${base}|${i}|t${st.pa?.t ?? 0}|r${roll}${st.pa?.s ? `|${st.pa.s.k ?? 's'}` : ''}`,

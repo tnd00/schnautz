@@ -93,12 +93,17 @@ describe('Offene Tische: Schalter', () => {
     expect(st.rules.open).toBe(true);
   });
 
-  it('bleibt offen, solange andere Menschen sitzen, andere Regeln gehen weiter', () => {
+  it('W66: bleibt offen, sobald ein Fremder kam, andere Regeln gehen weiter', () => {
     const st = lobby(2);
     setOpenGuard(guard);
     act(st, 'h', { type: 'rules', rules: { open: true } });
+    // Wer vor dem Aufmachen saß, zählt nicht
+    expect(st.rules.locked).toBeUndefined();
+    expect('err' in seatGuest(st, 'p-0123456789ab', 'Fremd', 'f'.repeat(16))).toBe(false);
+    expect(st.rules.locked).toBe(true);
     expect(codeOf(act(st, 'h', { type: 'rules', rules: { open: false } }))).toBe('open.locked');
     expect(st.rules.open).toBe(true);
+    st.players[0].cosm = { design: 'sticker', vis: true };
     expect(act(st, 'h', { type: 'rules', rules: { lives: 4 } })).toBeNull();
     expect(st.rules.open).toBe(true);
   });

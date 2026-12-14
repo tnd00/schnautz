@@ -75,10 +75,21 @@ async function openHost(browser: Browser, errors?: Errors): Promise<{ host: Page
   const page = await ctx.newPage();
   const host = errors ? errors.watch(page, 'host') : page;
   const code = await hostTable(host, 'Tahna');
+  await turnFor(host, 30);
   await host.click('#btn-open');
   await expect(host.locator('#btn-open')).toHaveAttribute('aria-pressed', 'true');
   await expect.poll(() => host.evaluate(() => window.__schnautz?.App.view?.rules.open)).toBe(true);
   return { host, stub, code };
+}
+
+/** Ohne Zeitlimit geht ein offener Tisch nicht auf (W62), hostTable schaltet es aber aus: längste Stufe setzen */
+async function turnFor(host: Page, secs: number): Promise<void> {
+  await host.evaluate((t) => {
+    const s = window.__schnautz!;
+    const e = s.act(s.H.st!, s.App.me, { type: 'rules', rules: { turnSecs: t } });
+    if (e) throw new Error(JSON.stringify(e));
+    s.hostCommit();
+  }, secs);
 }
 
 /** Gast mit eigenem Kontext und Stub */

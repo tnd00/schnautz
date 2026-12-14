@@ -144,7 +144,7 @@
       {
         "title": "Zeitlimit",
         "paragraphs": [
-          "Jeder Wurf hat 20 Sekunden, nach jedem Wurf beginnt die Uhr von vorn. Nach dem dritten Wurf bleiben 30 Sekunden zum Eintragen. Läuft die Zeit ab, spielt die KI einmal für dich, danach spielst du ganz normal weiter. Läuft sie dreimal hintereinander ab, spielt die KI so lange für dich, bis du „Ich bin wieder da“ tippst."
+          "Jeder Wurf hat 30 Sekunden, in der ersten Runde 20. Nach jedem Wurf beginnt die Uhr von vorn, nach dem dritten bleiben 45 Sekunden zum Eintragen. Läuft die Zeit ab, spielt die KI einmal für dich, danach spielst du ganz normal weiter. Läuft sie dreimal hintereinander ab, spielt die KI so lange für dich, bis du „Ich bin wieder da“ tippst."
         ]
       }
     ]

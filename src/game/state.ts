@@ -273,6 +273,9 @@ export function sanitizeRules(r: unknown, old?: Rules): Rules {
     else delete o.stake;
   }
   if (!o.open) delete o.stake;
+  // W66: Der Merker kommt nur dazu (Übergabe, lobbyFromView), weg geht er nie über die Regeln
+  if (src.locked === true) o.locked = true;
+  if (!o.open || o.locked !== true) delete o.locked;
   if (src.turnSecs != null) {
     const t = Number(src.turnSecs);
     // Nur die angebotenen Werte, sonst der nächstliegende
@@ -334,6 +337,7 @@ export function migrate(st: State): void {
   if (typeof st.rules.fill !== 'boolean') st.rules.fill = DEFAULT_RULES.fill;
   if (typeof st.rules.open !== 'boolean') st.rules.open = false;
   if ('stake' in st.rules && (!st.rules.open || !STAKES.includes(st.rules.stake!))) delete st.rules.stake;
+  if ('locked' in st.rules && (!st.rules.open || st.rules.locked !== true)) delete st.rules.locked;
   if (typeof st.rules.turnSecs !== 'number') st.rules.turnSecs = DEFAULT_RULES.turnSecs;
   if (!st.rules.sh) st.rules.sh = { ...DEFAULT_RULES.sh };
   if (!st.rules.dk || typeof st.rules.dk !== 'object') st.rules.dk = { ...DEFAULT_RULES.dk };

@@ -1,5 +1,5 @@
 /* Einziger Einstiegspunkt für alle Spielzüge. Der Gastgeber ruft act() für eigene Züge, Gäste und KIs auf. */
-import { EMOTES_ALL, LOBBY_CHAT_MAX, SOUNDS_ALL, TOSS_ALL } from './constants';
+import { EMOTES_ALL, LOBBY_CHAT_MAX, OPEN_RULES_MAX, SOUNDS_ALL, TOSS_ALL, turnDefault } from './constants';
 import { beginGame, checkReady, nextRound, toLobby } from './flow';
 import { checkInstant, endTurn, renewMiddle } from './schnautz';
 import { shAct, shAuto, shBegin } from './shithead';
@@ -19,7 +19,7 @@ import {
   sanitizeRules,
 } from './state';
 import type { Action, ActResult, LogEntry, Player, Rng, State } from './types';
-import { GAME_SINCE, isGame, unreachable } from './games';
+import { GAME_SINCE, isGame, openRulesReject, unreachable } from './games';
 import { dkAct, dkAuto, dkWaiting } from './durak';
 import { CB_CLOCK, cbAct, cbAuto, cbBegin, cbWaiting } from './cabo';
 import { betPart } from './bets';
@@ -149,13 +149,21 @@ export function act(st: State, pid: string, a: Action, rng?: Rng, auto = false):
       // W37: Der Einsatz kommt mit dem Aufmachen und bleibt, solange der Tisch offen bleibt (zu schalten räumt ihn)
       if (st.rules.open && openWant(a.rules, true) && stakeChange(a.rules, st.rules.stake)) return rj('stake.fixed');
       if (st.rules.open !== openWant(a.rules, st.rules.open)) {
-        // Offen schalten nur mit Wächter und passenden Namen am Tisch, zu nur, wenn keine Fremden mehr sitzen
+        // Offen schalten nur mit Wächter und passenden Namen am Tisch. W66: Zu geht nur, solange sich noch kein
+        // Fremder dazugesetzt hat (`rules.locked`)
         if (!st.rules.open && !openGuard()?.names(st)) return rj('open.names');
-        if (st.rules.open && st.players.some((p) => !p.bot && p.id !== st.host)) return rj('open.locked');
-        // Freier Chat von vorher bleibt nicht für Fremde stehen
-        if (!st.rules.open) st.log = st.log.filter((e) => e.k !== 'chat' || e.bot);
+        if (st.rules.open && st.rules.locked) return rj('open.locked');
       }
-      st.rules = sanitizeRules(a.rules, st.rules);
+      {
+        const next = sanitizeRules(a.rules, st.rules);
+        // W62: Offene Tische nur mit Stufen und Sonderregeln nach Premium des Gastgebers, auch beim Aufmachen
+        const vis = !!st.players[pIdx(st, st.host)]?.cosm?.vis;
+        const bad = next.open && openRulesReject(next, st.game, vis ? OPEN_RULES_MAX : 0);
+        if (bad) return bad;
+        // Freier Chat von vorher bleibt nicht für Fremde stehen
+        if (next.open && !st.rules.open) st.log = st.log.filter((e) => e.k !== 'chat' || e.bot);
+        st.rules = next;
+      }
       st.players.forEach((p) => {
         p.lives = st.rules.lives;
         // Ohne Uhr spielt keine KI für jemanden, der weg ist
@@ -170,11 +178,14 @@ export function act(st: State, pid: string, a: Action, rng?: Rng, auto = false):
       if (!isHost) return HOST_ONLY;
       if (st.phase !== 'lobby') return LOBBY_ONLY;
       const game = isGame(a.game) ? a.game : 'schnautz';
-      if (st.rules.open && st.rules.fixed && game !== st.game) return rj('open.game', { g: st.game });
+      // W66: Jeder offene Tisch bleibt bei seinem Spiel, nicht nur der von einer Spiel-Seite der App
+      if (st.rules.open && game !== st.game) return rj('open.game', { g: st.game });
       // Ein nachgeladenes Spiel geht erst, wenn sein Stück beim Gastgeber da ist (der Rahmen lädt es vorher)
       if (isLazy(game) && !logicOf(game)) return rj('net.loading', { g: game });
       const humans = st.players.filter((p) => !p.bot).length;
       if (humans > maxSeats(game)) return rj('seat.tooMany', { max: maxSeats(game), g: game });
+      // W61: Wer die Zeit nicht verstellt hat, bekommt die Standardzeit des neuen Spiels (Pasch 30 s)
+      if (st.rules.turnSecs === turnDefault(st.game)) st.rules.turnSecs = turnDefault(game);
       st.game = game;
       syncSeats(st);
       return null;
@@ -293,7 +304,7 @@ export function act(st: State, pid: string, a: Action, rng?: Rng, auto = false):
 function vote(st: State, me: Player, game: unknown): ActResult {
   // W41: auch während der Partie, für die nächste. Der Start einer Partie leert die Stimmen
   if (me.bot) return null;
-  if (st.rules.open && st.rules.fixed) return rj('vote.fixed', { g: st.game });
+  if (st.rules.open) return rj('vote.fixed', { g: st.game });
   if (game === null) {
     dropVote(st, me.id);
     return null;

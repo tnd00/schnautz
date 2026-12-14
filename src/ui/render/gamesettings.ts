@@ -12,6 +12,7 @@ import {
   PA_EXTRA_BIG,
   SH_TWO_DECKS,
   SH_WIN_MS,
+  turnDefault,
 } from '../../game/constants';
 import type { CbRules, DkRules, GameKind, PaRules, Rules, ShRules, View } from '../../game/types';
 import { LOSER_MARK, unreachable } from '../../game/games';
@@ -243,7 +244,7 @@ export function deviations(r: Rules, g: GameKind): string[] {
   const target = (r.cb ?? DEFAULT_RULES.cb).target;
   if (g === 'cabo' && target !== DEFAULT_RULES.cb.target)
     out.push(`<li class="rc on num">Bis ${num(target)} Punkte</li>`);
-  if (s !== DEFAULT_RULES.turnSecs)
+  if (s !== turnDefault(g))
     out.push(`<li class="rc on num">${ICON_CLOCK}${s ? `${num(s)} s pro Zug` : 'Ohne Zeitlimit'}</li>`);
   ruleDefs(r, g)
     .filter((d) => d.on !== d.def)
@@ -263,7 +264,7 @@ export function deviationWords(r: Rules, g: GameKind): string[] {
   if (g === 'schnautz' && r.lives !== DEFAULT_RULES.lives) out.push(`${num(r.lives)} Leben`);
   const target = (r.cb ?? DEFAULT_RULES.cb).target;
   if (g === 'cabo' && target !== DEFAULT_RULES.cb.target) out.push(`bis ${num(target)} Punkte`);
-  if (r.turnSecs !== DEFAULT_RULES.turnSecs) out.push(r.turnSecs ? `${num(r.turnSecs)} s pro Zug` : 'ohne Zeitlimit');
+  if (r.turnSecs !== turnDefault(g)) out.push(r.turnSecs ? `${num(r.turnSecs)} s pro Zug` : 'ohne Zeitlimit');
   ruleDefs(r, g)
     .filter((d) => d.on !== d.def)
     .forEach((d) => out.push(`${d.label} ${d.on ? 'an' : 'aus'}`));
@@ -295,7 +296,7 @@ export function deviationNotes(r: Rules, g: GameKind): DeviationNote[] {
       text: `Wer zuerst über ${num(target)} Punkte kommt, beendet die Partie.`,
       rule: 'target',
     });
-  if (r.turnSecs !== DEFAULT_RULES.turnSecs)
+  if (r.turnSecs !== turnDefault(g))
     out.push(
       r.turnSecs
         ? {

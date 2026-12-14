@@ -6,7 +6,8 @@
  */
 import type { GameKind, Player, Reign, Result, Rules, SchnautzResult, State, Table } from './types';
 import { cmpVersion } from '../content/version';
-import { cloneRules, DEFAULT_RULES } from './constants';
+import { cloneRules, DEFAULT_RULES, openTurnSecs, turnDefault } from './constants';
+import { rj, type Reject } from './reject';
 import info from '../content/games.json' with { type: 'json' };
 import { logicOf } from './lazy-games';
 
@@ -128,7 +129,7 @@ export function setReign(st: State, game: GameKind, win: string | null, lose: st
 /** Was „Auf Standard zurücksetzen“ im Einstellungsfenster schickt: die Regeln dieses Spiels und die Zeit pro Zug wie im Standard. */
 export function resetRulesFor(g: GameKind): Partial<Rules> {
   const d = cloneRules(DEFAULT_RULES);
-  const base = { turnSecs: d.turnSecs };
+  const base = { turnSecs: turnDefault(g) };
   switch (g) {
     case 'schnautz':
       return {
@@ -173,4 +174,16 @@ export function ruleTags(r: Rules, g: GameKind): string[] {
     } else if (cur[k] !== undefined && cur[k] !== d) out.push(tag(k, cur[k]));
   }
   return out.filter((t) => RULE_TAG_RE.test(t)).slice(0, RULE_TAGS_MAX);
+}
+
+/**
+ * W62: Was an offenen Tischen nicht geht, gezählt wie konto.regeln_ok des Servers: die Zeit nur in den drei Stufen des
+ * Spiels, Sonderregeln je Schlüssel vor `=` ohne turnSecs, höchstens `max`. Nichts wird still gekürzt.
+ */
+export function openRulesReject(r: Rules, g: GameKind, max: number): Reject | null {
+  const steps = openTurnSecs(g);
+  if (!steps.includes(r.turnSecs)) return rj('open.turn', { min: steps[0], max: steps[steps.length - 1] });
+  const keys = new Set(ruleTags(r, g).map((t) => t.split('=')[0]));
+  keys.delete('turnSecs');
+  return keys.size > max ? rj('open.rules', { max }) : null;
 }

@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { cloneRules, DEFAULT_RULES } from '../../src/game/constants';
+import { cloneRules, DEFAULT_RULES, turnDefault } from '../../src/game/constants';
 import { ruleTags, RULE_TAGS_MAX } from '../../src/game/games';
 
 describe('W57 ruleTags', () => {
   it('Standard ergibt nichts', () => {
     for (const g of ['schnautz', 'shithead', 'durak', 'cabo', 'pasch'] as const)
-      expect(ruleTags(cloneRules(DEFAULT_RULES), g)).toEqual([]);
+      expect(ruleTags({ ...cloneRules(DEFAULT_RULES), turnSecs: turnDefault(g) }, g)).toEqual([]);
   });
 
   it('nennt Abweichungen als Punkt-Pfade mit Wert', () => {

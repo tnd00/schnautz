@@ -43,7 +43,8 @@ describe('W37 Einsatz', () => {
     expect(codeOf(act(st, 'h', { type: 'rules', rules: { stake: 100 } }))).toBe('stake.fixed');
     expect(codeOf(act(st, 'h', { type: 'rules', rules: { stake: null } as never }))).toBe('stake.fixed');
     expect(st.rules.stake).toBe(800);
-    // Derselbe Wert und andere Regeln gehen
+    // Derselbe Wert und andere Regeln gehen (Sonderregeln am offenen Tisch nur mit Premium, W62)
+    st.players[0].cosm = { design: 'sticker', vis: true };
     expect(act(st, 'h', { type: 'rules', rules: { stake: 800, lives: 2 } })).toBeNull();
     expect(act(st, 'h', { type: 'rules', rules: { turnSecs: 30 } })).toBeNull();
     expect(st.rules.stake).toBe(800);

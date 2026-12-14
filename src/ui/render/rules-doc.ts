@@ -27,10 +27,11 @@ import {
   PA_SHORT,
   SH_TWO_DECKS,
   SH_WIN_MS,
+  turnDefault,
 } from '../../game/constants';
 import type { CbRules, DkRules, GameKind, PaRules, Rules, ShRules, View } from '../../game/types';
 import { CB_SNAP_GRACE_MS } from '../../game/cabo';
-import { CB_POWER_SECS } from '../../game/clock';
+import { CB_POWER_SECS, paFirstSecs } from '../../game/clock';
 import { LOSER_MARK, unreachable } from '../../game/games';
 import { num } from '../dom';
 import { zuWord } from '../helpers';
@@ -64,7 +65,7 @@ const jsec = (jump: string, title: string, ...paragraphs: string[]): RulesSectio
 /** Regeln für die Brücke: am Tisch die des Tisches, für andere Spiele und ohne Tisch der Standard. */
 export function rulesDoc(game: GameKind, v: View | null): RulesDoc {
   const at = v?.game === game;
-  return rulesDocOf(game, at && v ? v.rules : DEFAULT_RULES, at);
+  return rulesDocOf(game, at && v ? v.rules : { ...DEFAULT_RULES, turnSecs: turnDefault(game) }, at);
 }
 
 export function rulesDocOf(g: GameKind, r: Rules, atTable: boolean): RulesDoc {
@@ -151,7 +152,7 @@ function timeText(g: GameKind, s: number): string {
     case 'schnautz':
       return `Jeder Zug hat ${s} Sekunden. ${ki} Solange Karten fliegen, steht die Uhr.`;
     case 'pasch':
-      return `Jeder Wurf hat ${s} Sekunden, nach jedem Wurf beginnt die Uhr von vorn. Nach dem dritten Wurf bleiben ${Math.round(s * 1.5)} Sekunden zum Eintragen. ${ki}`;
+      return `Jeder Wurf hat ${s} Sekunden, in der ersten Runde ${paFirstSecs(s)}. Nach jedem Wurf beginnt die Uhr von vorn, nach dem dritten bleiben ${Math.round(s * 1.5)} Sekunden zum Eintragen. ${ki}`;
     case 'cabo':
       return `Jeder Zug hat ${s} Sekunden, das Ansehen zu Beginn jeder Runde ${s * 2}. Legst du eine Karte mit Fähigkeit ab, bekommst du ${CB_POWER_SECS} Sekunden dazu. ${ki} Solange Karten fliegen, steht die Uhr.`;
     case 'shithead':

@@ -303,9 +303,10 @@ describe('Offen schalten (open)', () => {
     expect(st.rules.open).toBe(false);
   });
 
-  it('zumachen, solange Fremde sitzen, kommt als error mit open.locked', async () => {
+  it('zumachen, nachdem ein Fremder kam, kommt als error mit open.locked (W66)', async () => {
     const st = await table();
     st.rules.open = true;
+    st.rules.locked = true;
     hostCommit();
     await flush();
     br.frame.send({ t: 'open', on: false });
