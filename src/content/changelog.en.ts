@@ -5,6 +5,26 @@ export type { Release };
 
 export const CHANGELOG: readonly Release[] = [
   {
+    v: '2.26.1',
+    date: '2026-12-14',
+    title: 'New faces',
+    groups: [
+      {
+        h: 'Cosmetics',
+        items: [
+          'New among the avatars are the throne, six figures and a legendary lion.',
+          'Plus five reactions, namely 😱, 👻, 🍿, 😈 and 🐐.',
+          'Rare reactions and dice stay calm, no wobble and no shine.',
+          'The leaderboard shows place badges instead of medals, and the crown is drawn in ink.',
+        ],
+      },
+      {
+        h: 'App',
+        items: ['In the app 15 items are now common instead of free, and at first only the tomato is ready to throw.'],
+      },
+    ],
+  },
+  {
     v: '2.26.0',
     date: '2026-12-14',
     title: 'Now in English too',
@@ -68,5 +88,5 @@ export const CHANGELOG: readonly Release[] = [
       },
     ],
   },
-  ...DE.slice(2),
+  ...DE.slice(3),
 ];

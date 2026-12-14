@@ -3,6 +3,28 @@
   "what": "changelog",
   "data": [
     {
+      "v": "2.26.1",
+      "date": "2026-12-14",
+      "title": "Neue Gesichter",
+      "groups": [
+        {
+          "h": "Kosmetik",
+          "items": [
+            "Neu bei den Avataren sind der Thron, sechs Figuren und ein legendärer Löwe.",
+            "Dazu kommen fünf Reaktionen, nämlich 😱, 👻, 🍿, 😈 und 🐐.",
+            "Seltene Reaktionen und Würfel bleiben ruhig, ohne Wackeln und ohne Glanz.",
+            "In der Bestenliste stehen Platz-Abzeichen statt Medaillen, die Krone ist in Tinte gezeichnet."
+          ]
+        },
+        {
+          "h": "App",
+          "items": [
+            "In der App sind 15 Teile jetzt gewöhnlich statt frei, zum Werfen liegt anfangs nur die Tomate bereit."
+          ]
+        }
+      ]
+    },
+    {
       "v": "2.26.0",
       "date": "2026-12-14",
       "title": "Jetzt auch auf Englisch",
