@@ -7,7 +7,7 @@
 import type { TossItem } from '../../game/types';
 import { App } from '../app';
 import { SOUND_META } from '../soundboard';
-import { TOSS_TEXT } from '../toss';
+import { tossText } from '../toss';
 import { say } from './say';
 import { COSM_SAY, EMOTE_NAME, hitOn } from '../../content/texts/ui-sheets-say';
 
@@ -19,7 +19,7 @@ const nameOf = (pid: string): string => App.view?.players.find((p) => p.id === p
 
 /** Treffer-Satz für jemand anderen: „wirft eine Tomate auf dich“ wird „wirft eine Tomate auf Kalle“. Der Name als
  * Funktion, sonst läse replace ein $& oder $' im Namen als Ersatzmuster */
-export const tossHitOn = (item: TossItem, name: string): string => hitOn(TOSS_TEXT[item].hit, name);
+export const tossHitOn = (item: TossItem, name: string): string => hitOn(tossText(item).hit, name);
 
 /** Reaktion eines anderen (eigene hat man selbst getippt) */
 export function sayEmote(x: { p?: string; e: string }): void {

@@ -592,9 +592,9 @@ export type TossItem =
   | 'torte'
   | 'schneeball'
   | 'pokal'
-  | 'melone'
-  | 'sternschnuppe'
-  | 'kuerbis';
+  | TossApp;
+/** Würfe nur aus der App (AW3 Runde 3): Texte und Farben laden mit cosm-pics nach */
+export type TossApp = 'melone' | 'sternschnuppe' | 'kuerbis';
 
 /** W27: Warum der Gastgeber wechselt: von Hand weitergegeben, gegangen oder Verbindung abgerissen */
 export type HostWhy = 'hand' | 'leave' | 'lost';

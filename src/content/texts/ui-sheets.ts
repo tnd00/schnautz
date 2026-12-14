@@ -2,12 +2,18 @@
  * Texte aus Oberflächen-Dateien am Tisch: Würfe, Soundboard, Reaktionsmenü, Menü ⋯, Kopfzeile und Rückfragen.
  * Englischer Zwilling: ui-sheets.en.ts, gleiche Schlüssel und Stelligkeit halten.
  */
-import type { TossItem } from '../../game/types';
+import type { TossApp, TossItem } from '../../game/types';
+
+export interface TossText {
+  hit: string;
+  title: string;
+  ask: string;
+  btn: string;
+  on: string;
+}
 
 /** Wurfdinge: Treffer-Satz (mit „dich“ oder „dir“, siehe ui-sheets-say.ts), Spur, Frage, Knopf und Ziel */
-export const TOSS_TEXT: Readonly<
-  Record<TossItem, { hit: string; title: string; ask: string; btn: string; on: string }>
-> = {
+export const TOSS_TEXT: Readonly<Record<Exclude<TossItem, TossApp>, TossText>> = {
   tomato: {
     hit: 'wirft eine Tomate auf dich',
     title: 'Tomate von',
@@ -79,27 +85,6 @@ export const TOSS_TEXT: Readonly<
     ask: 'Wer bekommt den Pokal?',
     btn: 'Pokal überreichen',
     on: 'Pokal für',
-  },
-  melone: {
-    hit: 'wirft eine Melone auf dich',
-    title: 'Melone von',
-    ask: 'Melone auf wen?',
-    btn: 'Melone werfen',
-    on: 'Melone auf',
-  },
-  sternschnuppe: {
-    hit: 'schickt dir eine Sternschnuppe',
-    title: 'Sternschnuppe von',
-    ask: 'Wer bekommt die Sternschnuppe?',
-    btn: 'Sternschnuppe schicken',
-    on: 'Sternschnuppe für',
-  },
-  kuerbis: {
-    hit: 'wirft einen Kürbis auf dich',
-    title: 'Kürbis von',
-    ask: 'Kürbis auf wen?',
-    btn: 'Kürbis werfen',
-    on: 'Kürbis auf',
   },
 };
 

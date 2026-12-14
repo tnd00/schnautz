@@ -2,12 +2,19 @@
  * Bildadressen der Kosmetik (2.23): Wurfdinge, Emotes und Avatare. Nachgeladen über pics.ts, damit die Adressen und
  * Zuordnungen nicht im Einstiegsstück stehen. Bis das Stück da ist, zeigt die Oberfläche Zeichen und Initialen.
  */
-import type { TossItem } from '../game/types';
+import type { TossApp, TossItem } from '../game/types';
 
 export { emoteFlyPic, emoteStill, preloadEmotes } from './emote-pic';
 export { avatarPic, botPic } from './avatar-pic';
 // W75: Hinweis im leeren Reiter, fährt mit diesem Stück, damit der Text nicht im Einstieg steht
 export { COSM_EMPTY } from '../content/texts/cosm-empty';
+// AW3 Runde 3: Texte und Trefferfarben der Würfe nur aus der App, die Webseite braucht sie erst, wenn einer kommt
+export { TOSS_APP_TEXT } from '../content/texts/toss-app';
+export const HIT_APP: Readonly<Record<TossApp, readonly string[]>> = {
+  melone: ['#e8433a', '#ff7a8a', '#2fa84f'],
+  sternschnuppe: ['#ffd27a', '#fff1c4', '#8f6bff'],
+  kuerbis: ['#f67b20', '#ffb347', '#f6d36b'],
+};
 
 const WURF = import.meta.glob<string>('../assets/cosmetics/wurf/*.webp', {
   eager: true,

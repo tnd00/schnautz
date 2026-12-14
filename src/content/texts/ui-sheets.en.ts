@@ -1,10 +1,16 @@
 /* Englischer Zwilling von ui-sheets.ts (Weg A), gleiche Schlüssel und Stelligkeit. */
-import type { TossItem } from '../../game/types';
+import type { TossApp, TossItem } from '../../game/types';
+
+export interface TossText {
+  hit: string;
+  title: string;
+  ask: string;
+  btn: string;
+  on: string;
+}
 
 /** Hit lines must keep the word "you", ui-sheets-say.en.ts swaps it for a name */
-export const TOSS_TEXT: Readonly<
-  Record<TossItem, { hit: string; title: string; ask: string; btn: string; on: string }>
-> = {
+export const TOSS_TEXT: Readonly<Record<Exclude<TossItem, TossApp>, TossText>> = {
   tomato: {
     hit: 'throws a tomato at you',
     title: 'Tomato from',
@@ -76,27 +82,6 @@ export const TOSS_TEXT: Readonly<
     ask: 'Who gets the trophy?',
     btn: 'Hand over trophy',
     on: 'Trophy for',
-  },
-  melone: {
-    hit: 'throws a watermelon at you',
-    title: 'Watermelon from',
-    ask: 'Watermelon at who?',
-    btn: 'Throw watermelon',
-    on: 'Watermelon at',
-  },
-  sternschnuppe: {
-    hit: 'sends you a shooting star',
-    title: 'Shooting star from',
-    ask: 'Who gets the shooting star?',
-    btn: 'Send shooting star',
-    on: 'Shooting star for',
-  },
-  kuerbis: {
-    hit: 'throws a pumpkin at you',
-    title: 'Pumpkin from',
-    ask: 'Pumpkin at who?',
-    btn: 'Throw pumpkin',
-    on: 'Pumpkin at',
   },
 };
 

@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { EMOTES_ALL, SOUNDS_ALL, TOSS_ALL } from '../../src/game/constants';
 import { COSM_SAY, emoteSay, tossHitOn } from '../../src/ui/a11y/cosm-say';
 import { SOUND_META } from '../../src/ui/soundboard';
-import { emoteName, TOSS_TEXT } from '../../src/ui/toss';
+import { emoteName, tossText } from '../../src/ui/toss';
+import { loadPics } from '../../src/ui/pics';
 
 describe('Kosmetik am Tisch für VoiceOver', () => {
   it('jedes Emote hat für die Ansage einen sprechenden Namen, auf dem Knopf das Feuerwerk (ein Bild) auch', () => {
@@ -11,12 +12,17 @@ describe('Kosmetik am Tisch für VoiceOver', () => {
     expect(emoteName('feuerwerk')).toBe('Feuerwerk');
   });
 
-  it('jeder Wurf hat einen Satz für Treffer bei anderen', () => {
+  it('jeder Wurf hat einen Satz für Treffer bei anderen', async () => {
+    // Würfe nur aus der App: bis cosm-pics geladen ist, sagt das Standardteil, danach der eigene Satz
+    expect(tossHitOn('melone', 'Kalle')).toBe(tossHitOn('tomato', 'Kalle'));
+    await loadPics();
+    expect(tossHitOn('melone', 'Kalle')).toBe('wirft eine Melone auf Kalle');
+    expect(tossHitOn('sternschnuppe', 'Kalle')).toBe('schickt Kalle eine Sternschnuppe');
     for (const item of TOSS_ALL) {
       const s = tossHitOn(item, 'Kalle');
       expect(s, item).toContain('Kalle');
       expect(s, item).not.toMatch(/\b(dich|dir)\b/);
-      expect(TOSS_TEXT[item].btn, item).toBeTruthy();
+      expect(tossText(item).btn, item).toBeTruthy();
     }
     expect(tossHitOn('crown', 'Kalle')).toBe('krönt Kalle');
     expect(tossHitOn('heart', 'Kalle')).toBe('wirft Kalle ein Herz zu');
