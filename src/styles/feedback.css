@@ -996,7 +996,13 @@ body:has(#fly [data-mode='cap']:not(.out, .band)) .center .cap {
   font-size: clamp(48px, 12vw, 72px);
   line-height: 1;
   pointer-events: none;
-  filter: drop-shadow(0 6px 8px color-mix(in srgb, var(--tb-shade) 55%, transparent));
+  /* Zeichen in Tinte mit hellem Rand wie ein Aufkleber, damit es auf weißen Karten und dunklen Kacheln steht */
+  color: var(--tb-fx-label-bg);
+  filter: drop-shadow(0 0 1.5px var(--tb-fx-label-text)) drop-shadow(0 0 1.5px var(--tb-fx-label-text))
+    drop-shadow(0 6px 8px color-mix(in srgb, var(--tb-shade) 55%, transparent));
+}
+.zerdrop > .ink {
+  display: block;
 }
 .zersplash {
   position: fixed;
