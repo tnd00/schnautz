@@ -50,3 +50,6 @@ export const phraseOf = (text: string): string | undefined => Object.keys(PHRASE
 
 /** Kurzsprüche an offenen Tischen (2.16) ohne eigene Liste, als Text */
 export const QUICK: readonly string[] = PHRASE_FREE.map((n) => PHRASES[n]);
+
+/** Titel des Bogens (src/open/quick.ts) */
+export const QUICK_TITLE = 'Kurzsprüche';

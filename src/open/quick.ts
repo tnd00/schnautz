@@ -1,7 +1,7 @@
 /* Bogen „Kurzsprüche“ (2.16): An offenen Tischen gibt es im Chat nur diese Sprüche, ein Tipp schickt und schließt */
 import '../styles/open.css';
 import { COSM_EMPTY } from '../content/texts/cosm-empty';
-import { PHRASE_FREE, PHRASES } from '../content/texts/quick';
+import { PHRASE_FREE, PHRASES, QUICK_TITLE } from '../content/texts/quick';
 import { doAct } from '../net/dispatch';
 import { sheetHTML } from '../ui/dialog';
 import { $opt, esc } from '../ui/dom';
@@ -18,7 +18,7 @@ export function openQuick(): void {
   );
   // W75: alle Sprüche in der App abgelegt, dann der Hinweis wie im Reaktionsfenster
   const body = `<div class="oquick">${btns.join('') || `<p class="eempty">${COSM_EMPTY}</p>`}</div>`;
-  box.innerHTML = sheetHTML({ kind: 'gset open oquicks', title: 'Kurzsprüche', body });
+  box.innerHTML = sheetHTML({ kind: 'gset open oquicks', title: QUICK_TITLE, body });
   $opt('#modal .paper.oquicks')?.addEventListener('click', (e) => {
     const b = e.target instanceof Element ? e.target.closest<HTMLElement>('button[data-i]') : null;
     const phrase = b ? list[Number(b.dataset.i)] : undefined;

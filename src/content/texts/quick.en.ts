@@ -45,3 +45,6 @@ export const PHRASES: Readonly<Record<string, string>> = {
 export const phraseOf = (text: string): string | undefined => Object.keys(PHRASES).find((n) => PHRASES[n] === text);
 
 export const QUICK: readonly string[] = PHRASE_FREE.map((n) => PHRASES[n]);
+
+/** Titel des Bogens (src/open/quick.ts) */
+export const QUICK_TITLE = 'Quick phrases';
