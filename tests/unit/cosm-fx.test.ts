@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { act } from '../../src/game/actions';
 import { EMOTES_ALL, SOUNDS_ALL, TOSS_ALL, TOSS_ITEMS } from '../../src/game/constants';
 import { botTossReply } from '../../src/bots/toss';
-import { COSM_STD, cosmIds, isStd, menuOf, ownsCosm, stdOf, TOSS_FREE } from '../../src/game/cosmetics';
+import { COSM_STD, cosmIds, freeOf, isStd, menuOf, ownsCosm, stdOf, TOSS_FREE } from '../../src/game/cosmetics';
 import { addPlayer, newState } from '../../src/game/state';
 import type { CosmIn, TossItem } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
@@ -139,12 +139,40 @@ describe('Kosmetik am Tisch', () => {
     for (const art of ['wurf', 'emote', 'klang'] as const)
       for (const name of names(art)) {
         const std = stdOf(art, name);
-        // Würfe: die sechs auf der Webseite freien gelten wie Standard (TOSS_FREE)
-        const free = (x: string): boolean => isStd(art, x) || (art === 'wurf' && TOSS_FREE.includes(x));
+        // Frei auf der Webseite: alter Standard und TOSS_FREE, auch was KW3 in der App gewöhnlich macht
+        const free = (x: string): boolean => freeOf(art, x);
         expect(free(std), `${art}.${name}`).toBe(true);
         if (free(name)) expect(std).toBe(name);
         else expect(COSM_STD[art][name], `${art}.${name}`).toBe(std);
       }
+  });
+
+  it('KW3: 15 Teile sind in der App gewöhnlich, auf der Webseite bleiben sie frei, die Stellen bleiben', () => {
+    const was = { emote: cosmIds('emote'), wurf: cosmIds('wurf'), klang: cosmIds('klang'), phrase: cosmIds('phrase') };
+    const kw3 = {
+      emote: ['💩', '🤝', '🤡', '🫵', '😭', '🙏'],
+      wurf: ['egg'],
+      klang: ['crick', 'ooh', 'roll', 'sad'],
+      phrase: ['knapp', 'nawarte', 'respekt', 'tschuess'],
+    } as const;
+    for (const [art, list] of Object.entries(kw3) as [keyof typeof kw3, readonly string[]][])
+      for (const n of list) {
+        expect(isStd(art, n), `${art}.${n}`).toBe(false);
+        expect(freeOf(art, n), `${art}.${n}`).toBe(true);
+        expect(was[art]).toContain(`${art}.${n}`);
+      }
+    const free = (art: keyof typeof kw3) =>
+      cosmIds(art)
+        .map((id) => id.slice(art.length + 1))
+        .filter((n) => isStd(art, n));
+    expect(free('emote')).toEqual(['😂', '🔥', '👏', '🙈']);
+    expect(free('wurf')).toEqual(['tomato']);
+    expect(free('klang')).toEqual(['horn', 'clap']);
+    expect(free('phrase')).toEqual(['hallo', 'gutgespielt', 'glueck', 'revanche']);
+    // Ohne Ausrüstung schickt ein Platz sie weiter (Webseite und Gastgeber nehmen sie an)
+    const p = { id: 'x', name: 'X', bot: false } as Parameters<typeof ownsCosm>[0];
+    expect(ownsCosm(p, 'emote', '💩')).toBe(true);
+    expect(ownsCosm(p, 'klang', 'sad')).toBe(true);
   });
 
   it('die KI wirft nur Standard zurück und nie auf Pokal oder Konfetti', () => {

@@ -155,7 +155,7 @@ test('Kosmetik 2.23: Landungen, Bilder und Menüs bei allen am Tisch', async ({ 
   });
   await host.waitForTimeout(1500);
 
-  await test.step('Bilder geladen, Menü der App nur Tomate und Ei, Webseite die sechs', async () => {
+  await test.step('Bilder geladen, Menü der App nur die Tomate (KW3), Webseite die sechs', async () => {
     const items = async (g: Page) => {
       await g.click('#emofab');
       await g.click('#emotes [data-act=etab][data-t=toss]');
@@ -169,7 +169,7 @@ test('Kosmetik 2.23: Landungen, Bilder und Menüs bei allen am Tisch', async ({ 
     const web = await items(sticker);
     expect(web.it).toEqual(['tomato', 'egg', 'poo', 'crown', 'heart', 'bunny']);
     expect(web.pics).toBe(6);
-    expect((await items(app)).it).toEqual(['tomato', 'egg']);
+    expect((await items(app)).it).toEqual(['tomato']);
   });
 
   await test.step('Jede Landungsart landet bei allen und ist danach weg, der Klecks sitzt mittig', async () => {

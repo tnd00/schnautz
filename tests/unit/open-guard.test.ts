@@ -19,7 +19,7 @@ describe('registerGuard', () => {
     expect(openGuard()!.chat('Keine Gnade!', me)).toBe(false);
     cosmFix(Object.assign(me, { cosm: cosmOf({ phrase: ['phrase.keinegnade'] }, false) }));
     expect(openGuard()!.chat('Keine Gnade!', me)).toBe(true);
-    expect(openGuard()!.chat('Die Krone sitzt. 👑', me)).toBe(false);
+    expect(openGuard()!.chat('Thron besetzt, danke.', me)).toBe(false);
   });
 
   it('prüft den Beitritt', () => {

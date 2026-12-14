@@ -39,7 +39,7 @@ export const PHRASES: Readonly<Record<string, string>> = {
   applaus: 'Applause, please!',
   unaufhaltsam: "I'm unstoppable.",
   ehrfurcht: 'Awe will do.',
-  krone: 'The crown fits. 👑',
+  krone: "Throne's taken, thanks.",
 };
 
 export const phraseOf = (text: string): string | undefined => Object.keys(PHRASES).find((n) => PHRASES[n] === text);

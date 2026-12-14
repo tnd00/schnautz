@@ -42,7 +42,7 @@ export const PHRASES: Readonly<Record<string, string>> = {
   applaus: 'Applaus, bitte!',
   unaufhaltsam: 'Ich bin unaufhaltsam.',
   ehrfurcht: 'Ehrfurcht genügt.',
-  krone: 'Die Krone sitzt. 👑',
+  krone: 'Thron besetzt, danke.',
 };
 
 /** Kennung zum Text (der Gastgeber prüft den Besitz über die Kennung), sonst undefined */
