@@ -14,6 +14,7 @@ import { isApp } from './native';
 import { burst } from './burst';
 import { carouselRelease, carouselShow, offscreen } from './carousel';
 import { $, $opt, esc, reduceMotion, type Timer } from './dom';
+import { LS } from './storage';
 import { haptic } from './a11y/haptic';
 import { cosmSay, say } from './a11y/say';
 import { emit, shakeEl } from './feedback';
@@ -159,8 +160,9 @@ export const MENU_MAX: Readonly<Record<CosmListArt, number>> = { emote: 10, wurf
 export function myMenu<T extends string>(art: CosmListArt, std: readonly T[], all: readonly T[]): readonly T[] {
   const m = menuOf(myCosm(), art, all);
   const base = (art === 'wurf' || art === 'phrase') && isApp() ? std.filter((x) => isStd(art, x)) : std;
-  // Ohne eigene Liste gibt menuOf `all` selbst zurück (tests/unit/cosm-fx.test.ts)
-  return (m === all ? base : m).slice(0, MENU_MAX[art]);
+  // Ohne eigene Liste gibt menuOf `all` selbst zurück (tests/unit/cosm-fx.test.ts). Dev-Menü „Kosmetik an“ (Merker
+  // allcosm, src/dev/cosm-all.ts): die ganze Liste ohne Grenze
+  return (m === all ? base : m).slice(0, LS.get('allcosm', false) ? undefined : MENU_MAX[art]);
 }
 
 /** Wurfdinge als Bild (cosm-pics.ts, sobald nachgeladen), bis dahin als Zeichen */
