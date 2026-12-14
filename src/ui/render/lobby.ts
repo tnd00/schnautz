@@ -160,14 +160,14 @@ function gameCard(v: View, g: GameKind, host: boolean, slap: boolean): string {
   const on = v.game === g;
   const name = GAME_NAME[g];
   const humans = v.players.filter((p) => !p.bot).length;
-  // Offener Tisch von einer Spiel-Seite der App (W14): andere Spiele grau, ein Tipp nennt den Grund (open.game)
-  const tooMany = humans > maxSeats(g) || (!on && !!v.rules.open && !!v.rules.fixed);
+  // Offener Tisch (W14, seit W66 jeder): andere Spiele grau, ein Tipp nennt den Grund (open.game)
+  const tooMany = humans > maxSeats(g) || (!on && !!v.rules.open);
   const inner =
     `<span class="lg-mark" aria-hidden="true">${MARK[g]}</span>` +
     `<span class="lg-name">${name}</span><span class="lg-aka">${AKA[g]}</span>`;
-  // W28: Gäste stimmen mit einem Tipp auf die Karte ab, gewählt wird weiter beim Gastgeber. Ein offener Tisch für
-  // ein Spiel kennt keine Abstimmung (vote.fixed)
-  const fixed = !!v.rules.open && !!v.rules.fixed;
+  // W28: Gäste stimmen mit einem Tipp auf die Karte ab, gewählt wird weiter beim Gastgeber. Ein offener Tisch kennt
+  // keine Abstimmung (vote.fixed, W66)
+  const fixed = !!v.rules.open;
   const votes = fixed ? 0 : Object.values(v.votes ?? {}).filter((x) => x === g).length;
   const mine = !fixed && v.votes?.[App.me] === g;
   const face = host
@@ -301,7 +301,7 @@ function deviationSheet(v: View): string {
 /** Spiel und Regeln: Überschrift, die Spielkarten (mit Reitern je Kategorie), bei Gästen darunter was anders ist (der Gastgeber weiß es). */
 function gamePane(v: View, host: boolean, hostName: string, slap: boolean): string {
   const head = host
-    ? `<h2 class="lh lh-game st-display">${v.rules.open && v.rules.fixed ? `Offener Tisch für ${GAME_NAME[v.game]}` : 'Was spielt ihr?'}</h2>`
+    ? `<h2 class="lh lh-game st-display">${v.rules.open ? `Offener Tisch für ${GAME_NAME[v.game]}` : 'Was spielt ihr?'}</h2>`
     : `<h2 class="lh lh-game lh-chosen st-display">${esc(hostName)} hat ${GAME_NAME[v.game]} gewählt</h2>`;
   return head + gameCards(v, host, slap) + (host ? '' : deviationSheet(v) + deviationLine(v));
 }

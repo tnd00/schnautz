@@ -112,6 +112,7 @@ function botSeatFor(st: State, name: string, dh?: string): Player | null {
 export function takeSeat(st: State, seatId: string, name: string): void {
   const p = st.players[pIdx(st, seatId)];
   if (!p) return;
+  lockOpen(st);
   const from = p.name;
   // W33: Am Abend behält die KI (oder wer ging) die eigene Zeile, der Mensch bekommt eine neue
   detachEvening(st, p.id, from);
@@ -156,6 +157,14 @@ export function takeSeat(st: State, seatId: string, name: string): void {
       ? { k: 'takeover', p: p.id, name: p.name, from, lobby: true }
       : { k: 'takeover', p: p.id, name: p.name, from },
   );
+}
+
+/**
+ * W66: Wer an einem offenen Tisch einen neuen Platz bekommt oder einen KI-Platz übernimmt, ist fremd, ab dann bleibt
+ * der Tisch offen. Zurückholen (eigener Platz, gleicher Name und Gerät) zählt nicht.
+ */
+function lockOpen(st: State): void {
+  if (st.rules.open) st.rules.locked = true;
 }
 
 /**
@@ -246,6 +255,7 @@ export function seatGuest(st: State, pid: string, name: string, dh?: string): Se
       return { id: plan.p.id };
     case 'add': {
       const err = addPlayer(st, pid, name);
+      if (!err) lockOpen(st);
       return err ? { err } : { id: pid };
     }
     case 'reclaim':

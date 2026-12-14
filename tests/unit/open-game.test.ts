@@ -34,10 +34,11 @@ describe('Offener Tisch bleibt beim Spiel (W14)', () => {
     expect(act(table(true), 'h', { type: 'game', game: 'durak' })).toBeNull();
   });
 
-  it('die Party wechselt frei, auch offen', () => {
+  it('W66: auch die Party bleibt offen bei ihrem Spiel, abstimmen geht dann nicht', () => {
     const st = table(false);
-    expect(act(st, 'h', { type: 'game', game: 'cabo' })).toBeNull();
-    expect(st.game).toBe('cabo');
+    expect(codeOf(act(st, 'h', { type: 'game', game: 'cabo' }))).toBe('open.game');
+    expect(st.game).toBe('durak');
+    expect(codeOf(act(st, 'h', { type: 'vote', game: 'cabo' }))).toBe('vote.fixed');
   });
 
   it('privat geschaltet wechselt auch ein Tisch von der Spiel-Seite frei', () => {

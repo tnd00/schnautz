@@ -863,6 +863,13 @@ test('offener Tisch mit Pasch: Eintrag nennt Pasch, Gast tritt aus der Liste bei
   const host = errors.watch(await hctx.newPage(), 'host');
   const code = await hostTable(host, 'Tahna');
   await chooseGame(host, 'pasch');
+  // Ohne Zeitlimit geht ein offener Tisch nicht auf (W62), hostTable schaltet es aber aus: längste Stufe
+  await host.evaluate(() => {
+    const s = window.__schnautz!;
+    const e = s.act(s.H.st!, s.App.me, { type: 'rules', rules: { turnSecs: 45 } });
+    if (e) throw new Error(JSON.stringify(e));
+    s.hostCommit();
+  });
   await host.click('#btn-open');
   await expect.poll(() => host.evaluate(() => window.__schnautz?.App.view?.rules.open)).toBe(true);
   await expect

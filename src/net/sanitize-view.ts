@@ -417,6 +417,9 @@ export function sanitizeView(v: View): boolean {
       t.clock = { ...c, ids: ids(c.ids), left: num(c.left), total: num(c.total) };
     }
     if (t.eve != null) t.eve = nums(t.eve).slice(0, 3);
+    // W66: Der Merker ist nur wahr oder fehlt, die App liest ihn als `openLocked`
+    const r = obj(t.rules);
+    if ('locked' in r && (r.locked !== true || r.open !== true)) delete r.locked;
   });
 }
 

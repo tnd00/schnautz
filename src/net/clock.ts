@@ -8,7 +8,7 @@
 import { botDecide } from '../bots/index';
 import { act, fallbackMove } from '../game/actions';
 import { cbMemoMs } from '../game/cabo-show';
-import { clockTurn, countTimeout, noteTimeout } from '../game/clock';
+import { clockTurn, countTimeout, noteTimeout, turnSecsOf } from '../game/clock';
 import { pIdx } from '../game/state';
 import type { LogEntry, State, View } from '../game/types';
 import { viewFor } from '../game/view';
@@ -52,7 +52,7 @@ export function hostClock(st: State, pauseMs: number): void {
   if (turn.key !== CLOCK.key) {
     if (CLOCK.t) clearTimeout(CLOCK.t);
     CLOCK.key = turn.key;
-    CLOCK.total = turn.away ? awayMs(st, turn.ids[0]) : st.rules.turnSecs * 1000 * (turn.swap ? 2 : 1);
+    CLOCK.total = turn.away ? awayMs(st, turn.ids[0]) : turnSecsOf(st) * 1000 * (turn.swap ? 2 : 1);
     CLOCK.until = Date.now() + Math.max(0, pauseMs) + CLOCK.total;
     CLOCK.extra = 0;
     const key = turn.key;

@@ -7,7 +7,7 @@ import { finishRound } from '../../src/game/schnautz';
 import { banKey, helloSeat, reclaimSeat, seatGuest, startPlan, takeSeat } from '../../src/game/seats';
 import { addBot, addPlayer, maxSeats, migrate, newState, pIdx } from '../../src/game/state';
 import { GAMES, reignOf, resetRulesFor, setReign } from '../../src/game/games';
-import { DEFAULT_RULES } from '../../src/game/constants';
+import { DEFAULT_RULES, turnDefault } from '../../src/game/constants';
 import type { Card, State } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
 import { codeOf, msgOf, rngF, seatErr, shCardsOk } from './helpers';
@@ -511,7 +511,7 @@ describe('Kronen je Spiel', () => {
       expect(act(st, 'h', { type: 'rules', rules: changed }, rng)).toBeNull();
       expect(act(st, 'h', { type: 'rules', rules: resetRulesFor(g) }, rng)).toBeNull();
       const r = st.rules;
-      expect(r.turnSecs).toBe(DEFAULT_RULES.turnSecs);
+      expect(r.turnSecs).toBe(turnDefault(g));
       expect([r.lives, r.feuer, r.knockDouble]).toEqual(
         g === 'schnautz' ? [DEFAULT_RULES.lives, DEFAULT_RULES.feuer, DEFAULT_RULES.knockDouble] : [5, false, true],
       );

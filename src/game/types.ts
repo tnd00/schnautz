@@ -84,6 +84,11 @@ export interface Rules {
   open: boolean;
   /** Offener Tisch von einer Spiel-Seite der App (W14): bleibt bei seinem Spiel, solange er offen ist */
   fixed?: boolean;
+  /**
+   * W66: Einmal hat sich ein Fremder an den offenen Tisch gesetzt, er bleibt endgültig offen. Setzt nur der Gastgeber
+   * beim Beitritt (src/game/seats.ts), an die App als `openLocked`
+   */
+  locked?: true;
   /** W37: Grundeinsatz (`STAKES`), nur an offenen Tischen, beim Aufmachen gesetzt und danach fest. Nur für die App */
   stake?: number;
   /** Zeit pro Zug in Sekunden (0 = aus, Standard 20), in der Tauschrunde immer doppelt. Danach zieht die KI einmal */

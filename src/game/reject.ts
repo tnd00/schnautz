@@ -53,11 +53,14 @@ export const REJECT_CODES = [
   'open.name',
   'open.names',
   'open.private',
-  // Zumachen, solange andere am Tisch sitzen, und Gäste ohne Gerätekennung an offenen Tischen
+  // Zumachen, nachdem einmal ein Fremder beigetreten ist (W66), und Gäste ohne Gerätekennung an offenen Tischen
   'open.locked',
   'open.device',
-  // Offener Tisch von einer Spiel-Seite der App bleibt bei seinem Spiel (W14)
+  // Offener Tisch bleibt bei seinem Spiel (W14, seit W66 jeder offene Tisch)
   'open.game',
+  // W62: an offenen Tischen nur drei Zeiten pro Zug und höchstens drei Sonderregeln, nur mit Premium
+  'open.turn',
+  'open.rules',
   // Shithead
   'sh.swapOver',
   'sh.swapping',

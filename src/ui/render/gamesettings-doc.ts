@@ -5,8 +5,8 @@
  * (gamesettings-sheet.ts) als HTML zeichnet. Nur per import() laden, nie ins Einstiegsstück.
  */
 import { rejectText, ctxOfView } from '../../content/texts';
-import { CB_POWER_SECS } from '../../game/clock';
-import { CB_TARGETS, DEFAULT_RULES, TURN_SECS } from '../../game/constants';
+import { CB_POWER_SECS, paFirstSecs } from '../../game/clock';
+import { CB_TARGETS, DEFAULT_RULES, openTurnSecs, TURN_SECS } from '../../game/constants';
 import { unreachable } from '../../game/games';
 import { rj } from '../../game/reject';
 import type { GameKind, Rules, View } from '../../game/types';
@@ -57,8 +57,8 @@ export function turnSub(s: number, game: GameKind): string {
     case 'cabo':
       return `${AFK}. Beim Ansehen nach ${s * 2} s, mit Fähigkeit ${CB_POWER_SECS} s später`;
     case 'pasch':
-      // Die Uhr gilt pro Wurf, nach dem dritten bleibt die Hälfte mehr zum Eintragen (src/game/clock.ts)
-      return `${AFK}. Gilt für jeden Wurf, nach dem dritten ${Math.round(s * 1.5)} s zum Eintragen`;
+      // Die Uhr gilt pro Wurf, erste Runde eine Stufe kürzer, nach dem dritten die Hälfte mehr (src/game/clock.ts)
+      return `${AFK}. Pro Wurf, erste Runde ${paFirstSecs(s)} s, nach dem dritten die Hälfte mehr`;
     case 'schnautz':
     case 'durak':
       return AFK;
@@ -158,7 +158,8 @@ function itemsOf(r: Rules, g: GameKind): GameSettingsItem[] {
       text: turnSub(s, g),
       kind: 'choice',
       value: s,
-      options: TURN_SECS.map((n) => ({ value: n, label: turnLabel(n) })),
+      // W62: am offenen Tisch nur die drei Stufen des Spiels
+      options: (r.open ? openTurnSecs(g) : TURN_SECS).map((n) => ({ value: n, label: turnLabel(n) })),
     },
   ];
 }
