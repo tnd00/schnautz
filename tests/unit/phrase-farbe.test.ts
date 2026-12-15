@@ -49,6 +49,15 @@ describe('Verlauf: die Stufe steht als Attribut in der Zeile', () => {
     for (const l of lines(chat('oha', 'x'))) expect(l).toContain('data-r="gewoehnlich"');
   });
 
+  it('farbige Phrase mit eingeschleustem Text vom Gastgeber bleibt maskiert in der Pille', () => {
+    // Gast, Phrasentexte noch nicht geladen: chatText fällt auf den Text des Gastgebers zurück
+    for (const l of lines(chat('krone', '<img src=x onerror=alert(1)>'))) {
+      expect(l).toContain('data-r="legendaer"');
+      expect(l).not.toMatch(/<img/);
+      expect(l).toContain('&lt;img');
+    }
+  });
+
   it('freier Spruch und Freitext ohne Hülle, Freitext bleibt maskiert', () => {
     for (const l of lines(chat('hallo', 'Hallo'))) expect(l).not.toContain('class="ph"');
     for (const l of lines(chat(undefined, '<i>x</i>'))) expect(l).toBe('<b>Lena</b>&lt;i>x&lt;/i>');
