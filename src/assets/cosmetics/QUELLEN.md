@@ -128,4 +128,6 @@ AW3 Runde 3 (15.12.2026, Wahl des Users auf wahl-20 und wahl-21, lieferung/aw3/H
 | wurf/kuerbis.webp            | Seedream 5.5 über ElevenLabs, Generation qzUprKfpG9oxV25mtwjt           | round orange pumpkin, no face (selten)       |
 | aufschlag/kuerbis.webp       | Seedream 5.5 über ElevenLabs, Generation MaWZKW29aQkFkodPI9GS, von oben | broken pumpkin with pulp and seeds           |
 
+Kreisfarben der Figuren neu (14.12.2026, 14:26, lieferung/avatare/LIEFERUNG.md): 31 Avatare per Skript aus den Rohbildern umgefärbt, Figuren und Dateinamen unverändert, im Repo getauscht am 15.12.
+
 Offen vor dem Store-Start: Nutzungsbedingungen von ByteDance für Seedream nachsehen (ElevenLabs erlaubt im bezahlten Abo die gewerbliche Nutzung).
