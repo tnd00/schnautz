@@ -22,6 +22,7 @@ export const CHANGELOG: readonly Release[] = [
         items: [
           'The scorecard fits eight people with long names on a phone without scrolling. Names behind the premium seal are no longer cut off and in Schnautz the chat button no longer sits on your own pill.',
           'On the scorecard on small phones the six sounds fit completely again.',
+          'In Sneak Peek the “open” tag on small cards no longer covers the value in the corner.',
           'In Pasch a long shake rolls only once, and shaking again right after the landing rolls reliably. Dice fall off the table much less often.',
         ],
       },

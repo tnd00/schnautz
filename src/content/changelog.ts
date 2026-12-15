@@ -27,6 +27,7 @@ export const CHANGELOG: readonly Release[] = [
         items: [
           'Das Ergebnisblatt passt zu acht auch mit langen Namen am Handy ohne Scrollen. Namen hinter dem Premium-Siegel werden nicht mehr gekürzt und bei Schnautz liegt der Chat-Knopf nicht mehr auf der eigenen Pille.',
           'Im Ergebnisblatt am kleinen Handy passen die sechs Klänge wieder ganz hinein.',
+          'Bei Spicker verdeckt das Schild „offen“ an kleinen Karten nicht mehr den Wert in der Ecke.',
           'Bei Pasch wirft langes Schütteln nur noch einmal und wer kurz nach der Landung wieder schüttelt, würfelt zuverlässig neu. Würfel fallen deutlich seltener vom Tisch.',
         ],
       },
