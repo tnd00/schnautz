@@ -651,7 +651,7 @@ test('Schnautz-Partieende: Aufdecken, Versinken, Krone bei Host und Gast, bis zu
   expect(g.title).toContain('Tahna gewinnt!');
   expect(Math.abs(h.reveal - g.reveal)).toBeLessThan(1500);
   // Nach der Enthüllung trägt der Sieger die Krone, danach kommt das Blatt
-  await expect(guest.locator(`#opps .opp[data-pid="${me}"] .reign svg.crown`)).toHaveCount(1);
+  await expect(guest.locator(`#opps .opp[data-pid="${me}"] .reign .sg`)).toHaveCount(1);
   await expect(guest.locator('#overlay .paper.result')).toBeVisible({ timeout: 15_000 });
   await expect(host.locator('#overlay .paper.result')).toBeVisible({ timeout: 15_000 });
   expect(errors.list).toEqual([]);

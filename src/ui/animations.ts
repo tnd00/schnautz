@@ -11,6 +11,7 @@ import { pById } from './helpers';
 import { lookNow, paletteOf, seatDeck } from './look';
 import { sfx, sfxCalm } from './sound';
 import { dragLanded } from './table/drag';
+import { sign } from './sign';
 
 const EASE = 'cubic-bezier(.3,.7,.2,1)';
 
@@ -294,7 +295,7 @@ export function dropOn(el: HTMLElement, ch: string, onLand?: () => void, stay = 
   const r = el.getBoundingClientRect();
   const d = document.createElement('div');
   d.className = 'zerdrop';
-  d.textContent = ch;
+  d.innerHTML = sign(ch);
   // Am eigenen Platz liegen rechts oben Knöpfe und unten die Karten, dort landet der Haufen auf der Namenszeile
   const x = r.left + r.width / 2;
   const y = el.id === 'me' ? r.top + Math.min(r.height * 0.18, 40) : r.top + r.height * 0.42;

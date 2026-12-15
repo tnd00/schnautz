@@ -28,6 +28,7 @@ import { tagHTML, valueHTML } from '../table/seat';
 import type { NewTable } from '../table/spec';
 import type { BarModel, CenterModel, HandCard, MeModel, MeState, SeatModel, SeatState, TagModel } from '../table/types';
 import type { LevelCtx } from '../levels';
+import { sign } from '../sign';
 
 /**
  * Kino (2.11): src/ui/schnautz/kino.ts lädt beim ersten Schnautz-Tisch nach und hängt sich hier ein (Rundenende
@@ -529,7 +530,7 @@ export function szSheet(v: View): Sheet | null {
               id: win.id,
               place: 1,
               name: nm(win.id),
-              hat: '👑',
+              hat: sign('👑'),
               core: SZ_SHEET.winner(win.id === App.me),
               val: tally(win),
               tone: 'win',
@@ -571,15 +572,17 @@ export function szSheet(v: View): Sheet | null {
       : { ...row, core, short };
   });
   const myC = r.changes[App.me];
-  const icon = over
-    ? '🏆'
-    : myC
-      ? lifeCore(myC, true).hat
-      : best.includes(App.me) && losers.length
-        ? '🏅'
-        : !losers.length
-          ? '🤝'
-          : '🃏';
+  const icon = sign(
+    over
+      ? '🏆'
+      : myC
+        ? lifeCore(myC, true).hat
+        : best.includes(App.me) && losers.length
+          ? '🏅'
+          : !losers.length
+            ? '🤝'
+            : '🃏',
+  );
   return {
     icon,
     title: sheetTitle(v, r),

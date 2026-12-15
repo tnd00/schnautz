@@ -50,6 +50,7 @@ import type {
   SeatState,
   TagModel,
 } from '../table/types';
+import { sign } from '../sign';
 
 /**
  * Kino (2.10): src/ui/cabo/kino.ts lädt beim ersten Cabo-Tisch nach und hängt sich hier ein (Zählshow, Spur nach
@@ -312,7 +313,7 @@ function cbTag(v: View, C: CbView, p: Player, waiting: string[]): TagModel | nul
   if (v.phase === 'over') {
     // Bis zur Krönung keine Plätze, auch Platz 2 und 3 verrieten den König
     if (App.zerHide) return null;
-    if (v.winner === p.id) return { text: CB_TABLE.tag.king, kind: 'king', cls: 'king' };
+    if (v.winner === p.id) return { text: CB_TABLE.tag.king, sign: '👑', kind: 'king', cls: 'king' };
     return p.place ? plain(TABLE.tag.place(num(p.place))) : null;
   }
   if (v.phase === 'end' && r && p.id in r.scores) return plain(signed(num(r.scores[p.id])));
@@ -813,7 +814,7 @@ export function cbSheet(v: View): Sheet | null {
   let lead: string;
   if (over) {
     const w = r.winner;
-    icon = w ? '👑' : '🤝';
+    icon = sign(w ? '👑' : '🤝');
     title = w ? CB_UI.kingTitle(nm(w), w === App.me) : CB_UI.tie;
     // Wer über die Grenze kam, zeigen die Punkte rechts. Bei acht Leuten kostet der Satz sonst zwei Zeilen
     lead = w ? '' : CB_UI.tieLead;
@@ -846,7 +847,7 @@ export function cbSheet(v: View): Sheet | null {
       id,
       place: over ? num(pById(v, id)?.place) || i + 1 : i + 1,
       name: nm(id),
-      hat: win ? '👑' : r.kami === id ? '💥' : r.caller === id ? '📣' : undefined,
+      hat: win ? sign('👑') : r.kami === id ? '💥' : r.caller === id ? '📣' : undefined,
       core: rowNote(v, r, id, over),
       short: rowShort(r, id, over),
       val: CB_TABLE.val(num(r.totals[id])),

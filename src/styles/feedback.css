@@ -141,8 +141,30 @@ img.sym {
   margin-block: -0.1em;
   vertical-align: middle;
 }
+/* Zeichen mit Bild (src/ui/sign.ts): fester Kasten wie img.sym, darin bis zum Laden das Emoji */
+.sg {
+  display: inline-block;
+  width: 1.2em;
+  height: 1.2em;
+  margin-block: -0.1em;
+  line-height: 1.2em;
+  text-align: center;
+  font-style: normal;
+  vertical-align: middle;
+}
+.sg > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.ann-ic .sg {
+  line-height: 1em;
+}
+.zerdrop > .sg {
+  display: block;
+}
 /* Allein über der Meldung als Block mit 1 em, so bleibt .ann-ic so hoch wie mit Emoji (Messung: inline 54 statt 40 px) */
-.ann-ic img.sym {
+.ann-ic :is(img.sym, .sg) {
   display: block;
   width: 1em;
   height: 1em;
@@ -900,15 +922,21 @@ body:has(#fly [data-mode='cap']:not(.out, .band)) .center .cap {
 #zer.reveal.hole .zer-ring {
   display: block;
 }
-.zer-ring.mark::after {
-  /* Zeichen je Spiel (💩, 🤡, 👑) setzt src/ui/ceremony.ts */
-  content: var(--zmark, '💩');
+.zer-ring > * {
+  display: none;
+}
+.zer-ring.mark > * {
+  /* Zeichen je Spiel (💩, 🤡, 👑, als Bild über sign) setzt src/ui/ceremony.ts */
+  display: block;
   position: absolute;
   right: -16px;
   top: -20px;
   font-size: 32px;
   filter: drop-shadow(0 2px 3px color-mix(in srgb, var(--tb-shade) 50%, transparent));
   animation: splat 0.35s cubic-bezier(0.2, 0.8, 0.3, 1.3) backwards;
+}
+.zer-ring.mark.edge > * {
+  right: 6px;
 }
 @keyframes zerPulse {
   50% {

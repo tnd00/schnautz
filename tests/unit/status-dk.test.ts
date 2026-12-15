@@ -12,6 +12,7 @@ import { App } from '../../src/ui/app';
 import { dkSheet, dkStatus } from '../../src/ui/render/durak';
 import type { Status } from '../../src/ui/status';
 import { rngF } from './helpers';
+import { sign } from '../../src/ui/sign';
 
 const NAMES = ['Tina', 'Lena', 'Tom', 'Uschi', 'Max'];
 const IDS = ['h', 'a', 'b', 'c', 'd'];
@@ -368,7 +369,7 @@ describe('Ergebnisblatt Durak', () => {
     expect(key.cards).toEqual(['C9', 'S7']);
     expect(key.core).toBe('2 Karten übrig');
     expect(key.tone).toBe('lose');
-    expect(s.rows[0].hat).toBe('👑');
+    expect(s.rows[0].hat).toBe(sign('👑'));
     expect(s.rows[0].core).toBe('zuerst fertig');
     // Kurzform für lange Namen: die Krone sagt „fertig“ schon, „fertig“ allein braucht keine
     expect(s.rows[0].short).toBe('zuerst');

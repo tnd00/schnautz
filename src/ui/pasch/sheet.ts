@@ -13,6 +13,7 @@ import type { Sheet, SheetRow } from '../render/result';
 import paschTaunts from '../../content/taunts/pasch.json' with { type: 'json' };
 import { LAZY_SCREEN, taunt } from '../taunts';
 import { PA_UI, paStichNote } from '../../content/texts/pasch-say';
+import { sign } from '../sign';
 
 // Pasch-Töpfe für Blatt, Zeremonie und Effekte: kommen mit dem Pasch-Stück, nicht ins Einstiegsstück
 Object.assign(LAZY_SCREEN, paschTaunts.screen);
@@ -69,7 +70,7 @@ export function paSheet(v: View): Sheet | null {
       id,
       place: place(id),
       name: esc(nameOf(v, id)),
-      hat: id === win ? '👑' : undefined,
+      hat: id === win ? sign('👑') : undefined,
       core: [
         bonus ? `<span class="conseq good">Bonus +${PA_BONUS}</span>` : PA_UI.upOf(up, PA_BONUS_AT),
         x ? `<span class="conseq good">${PA_UI.yachts} +${x}</span>` : '',
@@ -93,7 +94,7 @@ export function paSheet(v: View): Sheet | null {
         : PA_UI.decided;
   const seed = `pa${v.games}`;
   return {
-    icon: win ? '👑' : '🤝',
+    icon: sign(win ? '👑' : '🤝'),
     title,
     lead: '',
     key: win,

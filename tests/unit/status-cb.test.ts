@@ -15,6 +15,7 @@ import { CB_TABLE } from '../../src/content/texts/table-cb';
 import type { Sheet } from '../../src/ui/render/result';
 import type { Status } from '../../src/ui/status';
 import { codeOf, rngF } from './helpers';
+import { sign } from '../../src/ui/sign';
 
 // Spruchtöpfe wie nach dem Vorladen im Leerlauf (src/ui/lazy.ts)
 beforeAll(loadTaunts);
@@ -515,13 +516,13 @@ describe('Ergebnisblatt Cabo', () => {
     const st = finish({ h: ['HA', 'H2', 'HK', 'DK'], a: ['H2', 'H3', 'H4', 'H5'], b: HIGH }, 'a', { a: 80 });
     expect(st.phase).toBe('over');
     const king = sheetFor(st, 'h');
-    expect(king.s.icon).toBe('👑');
+    expect(king.s.icon).toBe(sign('👑'));
     expect(strip(king.s.title)).toBe('Du bist Spicker-König!');
     expect(king.s.lead).toBe('');
     expect(king.s.key).toBe('h');
     expect(king.s.next).toBe('game');
     expect(king.s.taunt?.good).toBe(true);
-    expect(king.s.rows.find((x) => x.id === 'h')!.hat).toBe('👑');
+    expect(king.s.rows.find((x) => x.id === 'h')!.hat).toBe(sign('👑'));
     expect(king.s.rows.find((x) => x.id === 'h')!.tone).toBe('win');
     // Am Partieende zählen nur noch die Punkte, auch der König steht ohne Karten
     expect(king.s.rows.every((x) => x.cards === undefined)).toBe(true);
@@ -555,7 +556,7 @@ describe('Ergebnisblatt Cabo', () => {
     expect(st.phase).toBe('over');
     const { s } = sheetFor(st, 'h');
     expect(s.title).toBe('Unentschieden!');
-    expect(s.icon).toBe('🤝');
+    expect(s.icon).toBe(sign('🤝'));
     expect(s.key).toBeNull();
     expect(s.taunt).toBeNull();
     expect(s.lead).toBe('Vorne liegen mehrere gleichauf, diesmal gibt es keinen neuen König.');

@@ -59,6 +59,8 @@ export interface TagModel {
   cls?: string;
   /** Hinweis beim Überfahren, Klartext */
   title?: string;
+  /** Zeichen vor dem Text als Emoji, Krone und Verlierer als Bild (sign) */
+  sign?: string;
 }
 
 /** Ein Gegnerplatz als Kachel */

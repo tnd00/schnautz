@@ -3,7 +3,8 @@
  * Namen kommen schon maskiert und fett aus der Oberfläche, hier stehen nur die Sätze drumherum.
  */
 
-import { LOSER_MARK } from '../../game/games';
+import { LOSER_MARK, LOSER_NAME } from '../../game/games';
+import { sign } from '../../ui/sign';
 
 /** Gemeinsame Hauptzeilen */
 export const STATUS = {
@@ -82,7 +83,8 @@ export const SH_SHEET = {
   /** „2× Shithead“ in früheren Partien */
   count: (n: number): string => `${n}× Shithead`,
   /** Kurz wie am Tisch: „💩 2“, mit Erklärung beim Darüberfahren */
-  countShort: (n: number): string => `<span title="So oft Shithead gewesen">${LOSER_MARK.shithead} ${n}</span>`,
+  countShort: (n: number): string =>
+    `<span title="So oft Shithead gewesen">${sign(LOSER_MARK.shithead, LOSER_NAME.shithead)} ${n}</span>`,
 } as const;
 
 /** Shithead */

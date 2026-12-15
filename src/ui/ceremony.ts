@@ -38,6 +38,7 @@ import { planOf, type Stage, ZER_REVEAL_MS } from './ceremony-plan';
 import { lookNow, paletteOf, sparkOf } from './look';
 import { musicSync, sfx } from './sound';
 import { taunt } from './taunts';
+import { sign } from './sign';
 
 type EndEntry = Extract<LogEntry, { k: 'shend' | 'dkend' | 'cbend' | 'szend' | 'paend' }>;
 
@@ -183,6 +184,8 @@ function track(): void {
     const h = `${Math.round(b.b - b.t + 12)}px`;
     if (ring.style.width !== w) ring.style.width = w;
     if (ring.style.height !== h) ring.style.height = h;
+    // Das Zeichen sitzt rechts oben über dem Ring, am rechten Bildrand innen in der Ecke (sonst ragt es hinaus)
+    ring.classList.toggle('edge', b.r + 6 + 24 > innerWidth);
   }
   ZER.raf = requestAnimationFrame(track);
 }
@@ -208,7 +211,8 @@ function reveal(v: View, pid: string, gen: number, six: number): void {
   void z.offsetWidth;
   const crown = look.kind === 'crown';
   z.classList.toggle('crown', crown);
-  $opt<HTMLElement>('#zer .zer-ring')?.style.setProperty('--zmark', `'${look.mark}'`);
+  const zring = $opt('#zer .zer-ring');
+  if (zring) zring.innerHTML = sign(look.mark);
   z.classList.add('reveal');
   track();
   ZER.stop = sfx(look.sfx);

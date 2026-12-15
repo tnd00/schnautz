@@ -18,7 +18,6 @@ import type { LogEntry } from '../game/types';
 import { myMoveNow } from './helpers';
 import { sfx, sfxCalm, type SoundName } from './sound';
 import { dragCancel } from './table/drag';
-import { sym } from './symbols';
 import { type BatchState, type Box, fieldAround, levelInBatch, movedEnough, newBatch, toneOf } from './feedback-rules';
 import {
   type BandGeo,
@@ -38,6 +37,7 @@ import {
   waitsForBig,
   yieldToBig,
 } from './band';
+import { annIcon } from './sign';
 
 const ms = (x: number | undefined, d: number) => x || d;
 
@@ -774,7 +774,7 @@ function annNext(): void {
   const el = document.createElement('div');
   el.className = `ann ${o.tone ?? ''} ${o.cls ?? ''}`.trim();
   el.innerHTML =
-    (o.icon ? `<div class="ann-ic">${sym(o.icon)}</div>` : '') +
+    (o.icon ? `<div class="ann-ic">${annIcon(o.icon)}</div>` : '') +
     `<div class="ann-t">${o.title}</div>` +
     (o.sub ? `<div class="ann-s">${o.sub}</div>` : '');
   el.title = skipHint();
