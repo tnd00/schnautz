@@ -4,7 +4,7 @@
  * Spitzklammern, unpassende Karten, Kennungen, Aufzählungen oder Spiele verwerfen. Danach enthält kein Teil des Tischs,
  * kein Ergebnisblatt, keine Bestenliste und kein Verlauf ein eingeschleustes Element, und nichts wirft. Ohne DOM.
  */
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { act } from '../../src/game/actions';
 import { cosmFix } from '../../src/game/cosmetics';
 import { addPlayer, migrate, newState } from '../../src/game/state';
@@ -24,10 +24,15 @@ import { shSheet } from '../../src/ui/render/shithead';
 import { meHTML } from '../../src/ui/table/me';
 import { opponentsHTML } from '../../src/ui/table/opponents';
 import { centerHTML } from '../../src/ui/table/pile';
+import { loadSignPics } from '../../src/ui/sign';
 import { specOf } from '../../src/ui/table/spec';
 import { PLAYABLE, playOut, rngF } from './helpers';
 
 const BAD = '<img src=x onerror=alert(1)>';
+
+// Die bunten Zeichen (sign.ts) sind echte <img>, deshalb sucht der Test nur das eingeschleuste Tag. Fest geladen,
+// sonst hängt es vom Zufall ab, ob das Stück vor dem Zeichnen da ist (lokal nie, in CI schon)
+beforeAll(() => loadSignPics());
 const SHEET: Record<GameKind, (v: View) => Sheet | null> = {
   schnautz: szSheet,
   shithead: shSheet,
@@ -91,7 +96,7 @@ function check(st: State): void {
   expect(plain(v)).toContain('<img');
   expect(sanitizeView(v)).toBe(true);
   expect(plain(v)).not.toMatch(/[<>]/);
-  for (const h of html(v)) expect(h).not.toMatch(/<img|onerror/);
+  for (const h of html(v)) expect(h).not.toMatch(/<img src=x|onerror/);
   // Anführungszeichen bleiben im Namen, landen aber nur maskiert im HTML
   const q = poison(structuredClone(viewFor(st, 'a')), '', QUOTE) as View;
   expect(sanitizeView(q)).toBe(true);
@@ -101,7 +106,7 @@ function check(st: State): void {
   s.host = 'a';
   expect(sanitizeState(s)).toBe(true);
   migrate(s);
-  for (const h of html(viewFor(s, 'a'))) expect(h).not.toMatch(/<img|onerror/);
+  for (const h of html(viewFor(s, 'a'))) expect(h).not.toMatch(/<img src=x|onerror/);
 }
 
 type Path = (string | number)[];
@@ -161,14 +166,14 @@ describe('sanitizeView (W55)', () => {
         for (const v of poisoned(viewFor(snap, 'a'))) {
           if (!sanitizeView(v)) continue;
           drawn++;
-          for (const h of html(v)) expect(h).not.toMatch(/<img|onerror/);
+          for (const h of html(v)) expect(h).not.toMatch(/<img src=x|onerror/);
         }
         for (const s of poisoned(snap)) {
           s.host = 'a';
           if (!sanitizeState(s)) continue;
           drawn++;
           migrate(s);
-          for (const h of html(viewFor(s, 'a'))) expect(h).not.toMatch(/<img|onerror/);
+          for (const h of html(viewFor(s, 'a'))) expect(h).not.toMatch(/<img src=x|onerror/);
         }
       }
       expect(drawn).toBeGreaterThan(100);
