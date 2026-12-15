@@ -29,6 +29,7 @@ import { gameMissing, lazyUI, loadGame, uiOf } from './game-ui';
 import { setWait, showScreen } from './screens';
 import { GAME_NAME } from '../game/games';
 import { CORE_TEXT } from '../content/texts/ui-core';
+import { sockeSync } from './socke';
 
 function bumpSeen(v: View): void {
   App.seenN = v.log.reduce((mx, e) => Math.max(mx, e.n), App.seenN);
@@ -66,6 +67,7 @@ function waitForGame(v: View): void {
 export function applyView(v: View): void {
   watch.fn?.();
   if (gameMissing(v.game)) return waitForGame(v);
+  sockeSync(v);
   // Gehört die Zeremonie nicht mehr zu dieser Partie, endet sie sofort
   ceremonyGuard(v);
   // Würfe und Klänge sofort, auch während eine Sequenz die Ansicht noch zurückhält
