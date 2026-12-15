@@ -41,7 +41,16 @@ import {
   TAP_FLING,
   type Pt,
 } from './dice3d';
-import { appShakeInit, appShakeStep, appShakeThrown, askMotion, watchShake } from './shake';
+import {
+  appShakeDue,
+  appShakeInit,
+  appShakeLanded,
+  appShakeStep,
+  appShakeThrown,
+  askMotion,
+  shakeLanded,
+  watchShake,
+} from './shake';
 import { skinAttr, skinOf } from './skin';
 import { CUP, heldIdx, PA, paWhy, pipsHTML } from './table';
 
@@ -234,6 +243,7 @@ function launch(v: View, fl: PaFling): void {
 function rollback(): void {
   const p = PEND;
   PEND = null;
+  shakeFree();
   const home = cupPt();
   p?.ghosts.forEach((el) => {
     const r = el.getBoundingClientRect();
@@ -319,15 +329,15 @@ export function flyIn(v: View, e: RollLog, done: () => void = NOOP): void {
   const w = skinOf(v, e.p);
   const els = idx.map((i) => document.querySelector<HTMLElement>(`#center .ptray .pdie[data-i="${i}"]`));
   const p = mine ? PEND : null;
-  // Solange meine Würfel landen, wirft ein end aus der App nicht nach
-  if (mine) appShakeThrown(APP_SHAKE, performance.now());
   PEND = null;
+  // Liegen meine Würfel, endet die Sperre gegen Nachwerfen beim Schütteln
+  const fin = mine ? (): void => (shakeFree(), done()) : done;
   if (reduceMotion()) {
     p?.ghosts.forEach((g) => g.remove());
     [...PA.air].forEach(show);
     els.forEach((el) => el?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 }));
     impact(mine, 0);
-    done();
+    fin();
     return;
   }
   const fl = e.fl ?? p?.fl ?? TAP_FLING;
@@ -344,12 +354,12 @@ export function flyIn(v: View, e: RollLog, done: () => void = NOOP): void {
   if (chip) chip.textContent = '…';
   const drop = v.phase === 'play' ? paDropOf(e, v.rules.pa, ffwdAt(v.log) >= 0) : null;
   let left = idx.length;
-  if (!left) done();
+  if (!left) fin();
   const landed = (i: number): void => {
     show(i);
     if (--left) return;
     if (chip?.isConnected) chip.textContent = sum;
-    done();
+    fin();
   };
   idx.forEach((i, k) => {
     const el = els[k];
@@ -527,6 +537,14 @@ let shaking = false;
 let stopLoop = NOOP;
 /** Schütteln aus der App: angenommenes start und Sperre nach dem Wurf (./shake.ts) */
 const APP_SHAKE = appShakeInit();
+let appDue = 0;
+
+/** Meine Würfel liegen oder der Wurf ging nicht: Sperre gegen Nachwerfen endet (App und Browser) */
+function shakeFree(): void {
+  const t = performance.now();
+  appShakeLanded(APP_SHAKE, t);
+  shakeLanded(t);
+}
 
 /** Klappert mein Becher gerade (dann spielt paEffect das eigene pashake nicht noch einmal) */
 export const isShaking = (): boolean => shaking;
@@ -570,6 +588,7 @@ export function throwDice(v: View, fl: PaFling): void {
   if (no) {
     noteTap('paroll', ['#me [data-act="paroll"]']);
     showReject(no, 'paroll');
+    shakeFree();
     return;
   }
   appShakeThrown(APP_SHAKE, performance.now());
@@ -665,13 +684,31 @@ export function paShake(phase: 'start' | 'end'): boolean {
   const v = App.view;
   const run = appShakeStep(APP_SHAKE, phase, shakeOk() && !!v, performance.now());
   if (run === 'hold') return true;
+  if (run === 'wait') {
+    // Kurz nach der Landung: das start gilt erst nach der Nachlaufzeit, falls bis dahin kein end kam
+    clearTimeout(appDue);
+    appDue = window.setTimeout(
+      () => {
+        const now = App.view;
+        if (appShakeDue(APP_SHAKE, shakeOk() && !!now, performance.now()) === 'start' && now) appClatter(now);
+      },
+      Math.max(0, APP_SHAKE.grace - performance.now()) + 5,
+    );
+    return true;
+  }
   if (run === 'stop') stopShake();
   if (!v || (run !== 'start' && run !== 'throw')) return false;
   if (run === 'throw') {
     throwDice(v, { a: 0, v: 60 });
     return true;
   }
-  if (shaking) return true;
+  appClatter(v);
+  return true;
+}
+
+/** Becher klappert nach einem start aus der App, ein Ticker prüft die Sperren wie watchShake */
+function appClatter(v: View): void {
+  if (shaking) return;
   startShake(v);
   const t0 = Date.now();
   // Kommt nach start nie ein end (Brücke weg, App hängt), hört der Becher nach APP_SHAKE_MAX_MS auf. Ein spätes end
@@ -685,7 +722,6 @@ export function paShake(phase: 'start' | 'end'): boolean {
       stopShake();
     } else if (Date.now() - t0 > APP_SHAKE_MAX_MS) stopShake();
   }, 250);
-  return true;
 }
 
 let started = false;
@@ -719,6 +755,7 @@ export function initThrow(): void {
 /** Tisch verlassen oder neue Partie: nichts fliegt mehr, nichts klappert */
 export function resetThrow(): void {
   PEND = null;
+  clearTimeout(appDue);
   Object.assign(APP_SHAKE, appShakeInit());
   HOLD.id = -1;
   HOLD.dead = false;
