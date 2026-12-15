@@ -38,7 +38,8 @@ function cardGhost(card: Card | null | undefined): HTMLElement {
 }
 
 /**
- * W59: Eine fliegende Karte eines Gegners zeigt sein Deck (wie seine Kachel), sonst das des Geräts. Die Attribute trägt
+ * W59: Eine fliegende Karte eines Gegners zeigt sein Deck (wie seine Kachel, ohne Karten-Kosmetik das Standarddeck),
+ * eigene und Karten ohne Platz das des Geräts. Die Attribute trägt
  * eine Hülle ohne eigene Box, denn die @scope-Regeln von Deck und Rücken treffen nur Karten unterhalb ihrer Wurzel.
  */
 function deckBox(g: HTMLElement, pid: string | undefined): HTMLElement {
