@@ -3,7 +3,8 @@
  * auf der Webseite, KIs), zeigt das Standarddeck und nie das Deck des Betrachters. Ein App-Gast mit karten.punkte
  * (nachgebaute App wie stake.spec, Ausrüstung über die Brücke), ein Gast auf der Webseite und eine KI, einmal in Sticker
  * und einmal in Legacy, dazu ein App-Gast mit dem Deck karten.classic statt eines Rückens (setzt das Gerätedeck, die
- * anderen bleiben trotzdem Vinyl). Die Mitte bleibt im Gerätedeck.
+ * anderen bleiben trotzdem Vinyl) und ein App-Gast im dunklen Design gold (die anderen in Vinyl dunkel). Die Mitte
+ * bleibt im Gerätedeck.
  */
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import {
@@ -61,15 +62,16 @@ const frameSend = (p: Page, cmd: unknown) =>
   p.evaluate((c) => (window as unknown as { schnautzFrame: { send(x: unknown): void } }).schnautzFrame.send(c), cmd);
 
 const CASES = [
-  { look: 'sticker', karten: 'punkte' },
-  { look: 'legacy', karten: 'punkte' },
-  { look: 'sticker', karten: 'classic' },
+  { look: 'sticker', karten: 'punkte', design: null },
+  { look: 'legacy', karten: 'punkte', design: 'design.legacy' },
+  { look: 'sticker', karten: 'classic', design: null },
+  { look: 'sticker', karten: 'punkte', design: 'design.gold' },
 ] as const;
 
-for (const { look, karten: mine } of CASES) {
-  test(`karten-sitz: Webseite und KI zeigen beim App-Gast das Standarddeck (${look}, ${mine})`, async ({
-    browser,
-  }, info) => {
+for (const { look, karten: mine, design } of CASES) {
+  const dark = design === 'design.gold';
+  const tag = `${dark ? 'gold' : look}-${mine}`;
+  test(`karten-sitz: Webseite und KI zeigen beim App-Gast das Standarddeck (${tag})`, async ({ browser }, info) => {
     test.setTimeout(3 * 60_000);
     const errors = new Errors();
     const host = errors.watch(await (await desktop(browser)).newPage(), 'host');
@@ -83,7 +85,7 @@ for (const { look, karten: mine } of CASES) {
     await expect.poll(async () => (await msgs(app)).some((m) => m.e === 'ready')).toBe(true);
     await frameSend(app, {
       t: 'cosmetics',
-      equip: { karten: `karten.${mine}`, ...(look === 'legacy' ? { design: 'design.legacy' } : {}) },
+      equip: { karten: `karten.${mine}`, ...(design ? { design } : {}) },
       visible: false,
     });
     await joinTable(app, code, 'Kalle-App');
@@ -97,6 +99,9 @@ for (const { look, karten: mine } of CASES) {
     await host.click('[data-act=start]');
     await expect.poll(async () => (await mustView(app)).phase).not.toBe('lobby');
     await expect(app.locator('#opps > .opp')).toHaveCount(3);
+    // gold bringt das dunkle Thema erst mit seinem Stück
+    if (dark) await expect(app.locator('html')).toHaveAttribute('data-kd', 'gold');
+    if (dark) await expect(app.locator('html')).toHaveAttribute('data-theme', 'dark');
     await app.waitForTimeout(1200);
 
     const seen = await app.evaluate(() => {
@@ -135,10 +140,10 @@ for (const { look, karten: mine } of CASES) {
     expect(others.map((t) => t.pid)).toContain(webId);
     expect(others.filter((t) => t.bot).length).toBe(1);
     for (const t of others) {
-      expect(t, t.pid).toMatchObject({ deck: 'vinyl', kr: '' });
+      expect(t, t.pid).toMatchObject({ deck: dark ? 'vinyl-dark' : 'vinyl', kr: '' });
       expect(t.back, t.pid).toBeTruthy();
       expect(t.back, t.pid).not.toBe(own);
     }
-    await app.screenshot({ path: info.outputPath(`karten-sitz-app-${look}-${mine}-390x844.png`) });
+    await app.screenshot({ path: info.outputPath(`karten-sitz-app-${tag}-390x844.png`) });
   });
 }
