@@ -1,0 +1,53 @@
+/*
+ * Rollen-Stück Kurzsprüche: Farben der Seltenheit für Sprechblase und Verlauf am Tisch, wie Seltenheit.fuellung der
+ * App (App/Halle/PackOeffnen.swift, Werte von design). Fest in allen drei Designs. Lädt mit table/phrase.css im Stück
+ * cosm-pics nach, kostet also nichts im Haupt-CSS. tests/unit/look-css.test.ts verlangt in allen drei Blöcken dieselben
+ * Namen.
+ */
+:root {
+  --tb-phrase-g-bg: linear-gradient(135deg, #0e8556, #0b6b47); /* gewöhnlich */
+  --tb-phrase-g-text: #fff;
+  --tb-phrase-g-tail: #0c784e; /* Zipfel: flacher Ton aus der Mitte des Verlaufs */
+  --tb-phrase-s-bg: linear-gradient(135deg, #386cee, #2251cc); /* selten */
+  --tb-phrase-s-text: #fff;
+  --tb-phrase-s-tail: #2d5edd;
+  --tb-phrase-e-bg: linear-gradient(135deg, #9a45e0, #7a2cc4); /* episch */
+  --tb-phrase-e-text: #fff;
+  --tb-phrase-e-tail: #8a38d2;
+  --tb-phrase-l-bg: linear-gradient(135deg, #ffe3b3 0%, #ffb944 38%, #e8922c 62%, #ffc867 100%); /* legendär */
+  --tb-phrase-l-text: #1a1830; /* Tinte, nie Weiß auf Gold */
+  --tb-phrase-l-tail: #f3a538;
+  --tb-phrase-line: rgb(26 24 48 / 14%); /* feine Linie um die Blase */
+}
+
+:root[data-look='legacy'] {
+  --tb-phrase-g-bg: linear-gradient(135deg, #0e8556, #0b6b47); /* gewöhnlich */
+  --tb-phrase-g-text: #fff;
+  --tb-phrase-g-tail: #0c784e; /* Zipfel: flacher Ton aus der Mitte des Verlaufs */
+  --tb-phrase-s-bg: linear-gradient(135deg, #386cee, #2251cc); /* selten */
+  --tb-phrase-s-text: #fff;
+  --tb-phrase-s-tail: #2d5edd;
+  --tb-phrase-e-bg: linear-gradient(135deg, #9a45e0, #7a2cc4); /* episch */
+  --tb-phrase-e-text: #fff;
+  --tb-phrase-e-tail: #8a38d2;
+  --tb-phrase-l-bg: linear-gradient(135deg, #ffe3b3 0%, #ffb944 38%, #e8922c 62%, #ffc867 100%); /* legendär */
+  --tb-phrase-l-text: #1a1830; /* Tinte, nie Weiß auf Gold */
+  --tb-phrase-l-tail: #f3a538;
+  --tb-phrase-line: rgb(26 24 48 / 14%); /* feine Linie um die Blase */
+}
+
+:root[data-look='sticker'][data-theme='dark'] {
+  --tb-phrase-g-bg: linear-gradient(135deg, #0e8556, #0b6b47); /* gewöhnlich */
+  --tb-phrase-g-text: #fff;
+  --tb-phrase-g-tail: #0c784e; /* Zipfel: flacher Ton aus der Mitte des Verlaufs */
+  --tb-phrase-s-bg: linear-gradient(135deg, #386cee, #2251cc); /* selten */
+  --tb-phrase-s-text: #fff;
+  --tb-phrase-s-tail: #2d5edd;
+  --tb-phrase-e-bg: linear-gradient(135deg, #9a45e0, #7a2cc4); /* episch */
+  --tb-phrase-e-text: #fff;
+  --tb-phrase-e-tail: #8a38d2;
+  --tb-phrase-l-bg: linear-gradient(135deg, #ffe3b3 0%, #ffb944 38%, #e8922c 62%, #ffc867 100%); /* legendär */
+  --tb-phrase-l-text: #1a1830; /* Tinte, nie Weiß auf Gold */
+  --tb-phrase-l-tail: #f3a538;
+  --tb-phrase-line: rgb(26 24 48 / 14%); /* feine Linie um die Blase */
+}

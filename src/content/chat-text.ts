@@ -5,6 +5,7 @@
  */
 import { botLineText, loadPaLines } from '../bots/lines';
 import { loadTaunts } from './taunt-pots';
+import { phraseTier } from '../game/cosmetics';
 import type { LogEntry } from '../game/types';
 
 type Chat = Pick<Extract<LogEntry, { k: 'chat' }>, 'text' | 'ph' | 'line'>;
@@ -49,4 +50,14 @@ export function chatText(e: Chat): string {
     });
   }
   return t ?? e.text;
+}
+
+/**
+ * Chattext für den Verlauf, schon maskiert: Ein Kurzspruch mit Seltenheit trägt sie gleich als Attribut, die Farbe
+ * kommt mit dem CSS nach (table/phrase.css im Stück cosm-pics), ohne dass der Verlauf neu zeichnen muss
+ */
+export function chatHTML(e: Chat, esc: (s: string) => string): string {
+  const r = phraseTier(e.ph);
+  const html = esc(chatText(e));
+  return r ? `<span class="ph" data-r="${r}">${html}</span>` : html;
 }
