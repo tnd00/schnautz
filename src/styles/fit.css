@@ -539,10 +539,13 @@ body.ingame .toast {
     font-size: 19px;
     max-width: 40px;
   }
-  /* Sounds im Ergebnisfenster: volle Breite, damit die Namen passen */
+  /* Sounds im Ergebnisfenster: volle Breite, damit die Namen passen. Die Reihe darf schrumpfen und nimmt je 6 px vom
+     Innenabstand des Blatts, sonst ragen sechs Klänge bei 360 px über den Rand (min-content der 50-px-Knöpfe) */
   .paper .emotes.oemotes .erow.e-snd {
     flex-wrap: nowrap;
     gap: 3px;
+    min-width: 0;
+    margin-inline: -6px;
   }
   .paper .emotes.oemotes .erow.e-snd button {
     flex: 1 1 0;

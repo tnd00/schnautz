@@ -186,8 +186,10 @@ try {
       const pids = await host.$$eval('#opps [data-act=aim][data-pid]', (els) =>
         els
           .filter((e) => {
+            // Nur Kacheln, deren Mitte wirklich getippt werden kann: Die Nachbarn am Rand des Karussells schauen nur
+            // ein Stück hervor (links aus dem Bild, rechts hinter der Seitenleiste)
             const r = e.getBoundingClientRect();
-            return r.width && r.left >= 0 && r.right <= innerWidth;
+            return r.width && e.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
           })
           .map((e) => e.dataset.pid),
       );
