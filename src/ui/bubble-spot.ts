@@ -20,7 +20,8 @@ const TAIL = 14;
 const EDGE = 8;
 
 /**
- * Mitte einer Blase der Breite `w` mit Oberkante `y0` und Höhe `h`: Wunschmitte `x`, Zipfel zeigt auf `cx`.
+ * Mitte einer Blase der Breite `w` mit Oberkante `y0` und Höhe `h`: Wunschmitte `x`, Zipfel zeigt auf `cx`, die Blase
+ * bleibt in der Spielfläche `area` (am PC ohne Seitenleiste).
  * Ergebnis `x` (frei, notfalls seitlich verschoben, der Zipfel bleibt in der Blase) oder `until`: dann ist seitlich
  * kein Platz und die Blase wartet, bis alle Blasen im Weg weg sind.
  */
@@ -31,7 +32,7 @@ export function sideSpot(
   y0: number,
   h: number,
   held: readonly Held[],
-  vw: number,
+  area: { left: number; right: number },
 ): { x: number } | { until: number } {
   const half = w / 2;
   const hits = (nx: number): Held[] =>
@@ -40,8 +41,8 @@ export function sideSpot(
     );
   const now = hits(x);
   if (!now.length) return { x };
-  const lo = Math.max(EDGE + half, Math.min(x, cx - half + TAIL));
-  const hi = Math.min(vw - EDGE - half, Math.max(x, cx + half - TAIL));
+  const lo = Math.max(area.left + EDGE + half, Math.min(x, cx - half + TAIL));
+  const hi = Math.min(area.right - EDGE - half, Math.max(x, cx + half - TAIL));
   const free = held
     // Ein Hauch Luft, sonst scheitert eine Kandidatin mit Kommastellen an ihrer eigenen Kante
     .flatMap((q) => [q.left - GAP - half - 0.01, q.right + GAP + half + 0.01])

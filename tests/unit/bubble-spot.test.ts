@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BUBBLE_RELEASE_GAP, releaseAt, sideSpot, type Held } from '../../src/ui/bubble-spot';
 
-const VW = 360;
+const VW = { left: 0, right: 360 };
 /** Blase mit Mitte x, Oberkante y, Breite w, Höhe 28 */
 const held = (x: number, y: number, w: number, end = 1000): Held => ({
   left: x - w / 2,
@@ -49,9 +49,15 @@ describe('sideSpot', () => {
 
   it('findet die Lücke auch mit Kommastellen', () => {
     const q: Held = { left: 189.667, top: 174, right: 250.333, bottom: 202, end: 900 };
-    const r = sideSpot(300.1, 300.1, 121, 174, 28, [q], 400);
+    const r = sideSpot(300.1, 300.1, 121, 174, 28, [q], { left: 0, right: 400 });
     if (!('x' in r)) throw new Error('kein Platz');
     expect(r.x - 121 / 2).toBeGreaterThanOrEqual(250.333 + 4);
+  });
+
+  it('bleibt in der Spielfläche, auch wenn rechts daneben noch Fenster ist', () => {
+    // Spielfläche endet bei 945 (Seitenleiste am PC), rechts neben der Nachbarin wäre nur im Fenster Platz
+    const r = sideSpot(880, 900, 120, 300, 28, [held(820, 300, 80, 700)], { left: 0, right: 945 });
+    expect(r).toEqual({ until: 700 });
   });
 
   it('weicht nie nach oben oder unten aus: die Höhe ist kein Ergebnis', () => {

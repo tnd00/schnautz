@@ -60,6 +60,13 @@ function place(pid: string, text: string, tier: Rarity | undefined, deadline: nu
   // Nach dem Warten: Platz weg oder schon zurück in der Lobby, dann bleibt die Blase weg
   if (!el || !el.getClientRects().length || el.classList.contains('lseat')) return;
   const r = el.getBoundingClientRect();
+  // Spielfläche ohne Seitenleiste (PC), der Zipfel zielt auf den sichtbaren Teil der Kachel (Randkachel im Karussell)
+  const t = $('#table').getBoundingClientRect();
+  const area = { left: Math.max(0, t.left), right: Math.min(innerWidth, t.right) };
+  const clip = el.closest('#opps')?.getBoundingClientRect();
+  const seenL = Math.max(r.left, clip?.left ?? -Infinity, area.left);
+  const seenR = Math.min(r.right, clip?.right ?? Infinity, area.right);
+  if (seenR - seenL < 1) return;
   const b = newBubble(pid, text);
   if (tier) b.dataset.r = tier;
   const below = el.classList.contains('opp');
@@ -73,7 +80,7 @@ function place(pid: string, text: string, tier: Rarity | undefined, deadline: nu
   // breiter und damit flacher und rückt notfalls näher an den Platz, ohne dass der Zipfel ihn berührt
   const mid = below ? centerTop() - 2 : Infinity;
   if (top + b.offsetHeight > mid) {
-    b.style.maxWidth = `${innerWidth - 16}px`;
+    b.style.maxWidth = `${area.right - area.left - 16}px`;
     fixWidth(b);
     top = Math.max(low + 11, Math.min(top, mid - b.offsetHeight));
   }
@@ -83,7 +90,7 @@ function place(pid: string, text: string, tier: Rarity | undefined, deadline: nu
   // rückt sie auf die eigene Kachel statt auf Uhr, Kopf und runde Knöpfe
   top = below ? Math.min(top, (meTop() ?? innerHeight - 8) - h) : Math.max(top, h + 8);
   // Seitlich im Bild halten, der Zipfel zeigt trotzdem auf den Platz
-  const cx = r.left + r.width / 2;
+  const cx = (seenL + seenR) / 2;
   const half = w / 2;
   const y0 = below ? top : top - h;
   const held = [...document.querySelectorAll<HTMLElement>('#fly .bubble:not(.out)')]
@@ -93,7 +100,8 @@ function place(pid: string, text: string, tier: Rarity | undefined, deadline: nu
       const q = BOX.get(o) ?? o.getBoundingClientRect();
       return { left: q.left, top: q.top, right: q.right, bottom: q.bottom, end: END.get(o) ?? deadline };
     });
-  const spot = sideSpot(Math.min(Math.max(cx, 8 + half), innerWidth - 8 - half), cx, w, y0, h, held, innerWidth);
+  const want = Math.min(Math.max(cx, area.left + 8 + half), area.right - 8 - half);
+  const spot = sideSpot(want, cx, w, y0, h, held, area);
   if ('until' in spot) {
     b.remove();
     const t = releaseAt(spot.until, lastRelease, deadline);
@@ -112,7 +120,8 @@ function place(pid: string, text: string, tier: Rarity | undefined, deadline: nu
   const x = spot.x;
   b.style.left = `${Math.round(x)}px`;
   b.style.top = `${Math.round(top)}px`;
-  b.style.setProperty('--ax', `${Math.round(cx - x)}px`);
+  // Der Zipfel bleibt in der Blase, auch an einer Kachel am Rand
+  b.style.setProperty('--ax', `${Math.round(Math.max(14 - half, Math.min(half - 14, cx - x)))}px`);
   BOX.set(b, new DOMRect(x - half, y0, w, h));
   fadeLater(b);
 }
