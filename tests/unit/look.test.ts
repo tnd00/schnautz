@@ -183,9 +183,27 @@ describe('look', () => {
     expect(cosmLookOf(light, 'design.constructor', 'karten.toString')).toMatchObject({ kd: null, kr: null });
   });
 
-  it('W59: Deck eines Platzes als Attribute, Rücken über Vinyl, ohne Kosmetik nichts', () => {
-    fakeDom({});
-    expect(seatDeckAttrs(undefined)).toBe('');
+  it('W59: Deck eines Platzes als Attribute, Rücken über Vinyl, ohne Kosmetik das Grund- oder Standarddeck', () => {
+    const store: Record<string, string> = {};
+    const { html } = fakeDom(store);
+    // karten-sitz: Webseite und KI tragen das Grunddeck des Geräts, nie einen Rücken
+    html.dataset.deck = 'classic';
+    expect(seatDeckAttrs(undefined)).toBe(' data-deck="classic" data-kr=""');
+    // Kommt das Gerätedeck aus der Kosmetik der App, gilt der Standard des Themas
+    store['schnautz:kk'] = 'true';
+    expect(seatDeckAttrs(undefined)).toBe(' data-deck="vinyl" data-kr=""');
+    html.dataset.theme = 'dark';
+    expect(seatDeckAttrs(undefined)).toBe(' data-deck="vinyl-dark" data-kr=""');
+    delete html.dataset.theme;
+    // Eine eigene Wahl beendet das, die Kosmetik setzt es wieder
+    setDeck('classic');
+    expect(store['schnautz:kk']).toBe('false');
+    expect(seatDeckAttrs(undefined)).toBe(' data-deck="classic" data-kr=""');
+    setCosmLook(undefined, 'karten.classic');
+    expect(store['schnautz:kk']).toBe('true');
+    expect(seatDeckAttrs(undefined)).toBe(' data-deck="vinyl" data-kr=""');
+    setCosmLook(undefined, 'karten.holo');
+    expect(seatDeckAttrs(undefined)).toBe(' data-deck="vinyl" data-kr=""');
     expect(seatDeckAttrs('holo')).toBe(' data-deck="vinyl" data-kr="holo"');
     expect(seatDeckAttrs('classic')).toBe(' data-deck="classic" data-kr=""');
     expect(seatDeckAttrs('vinyl-dark')).toBe(' data-deck="vinyl-dark" data-kr=""');

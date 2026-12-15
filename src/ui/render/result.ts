@@ -172,7 +172,7 @@ function sheetRowHTML(v: View, r: SheetRow, key: boolean, withCards = key, wait:
   const cards = r.cards ?? [];
   const mini =
     withCards && cards.length
-      ? `<span class="rcards mini"${seatDeckAttrs(p?.cosm?.karten)}>${cards
+      ? `<span class="rcards mini"${mine ? '' : seatDeckAttrs(p?.cosm?.karten)}>${cards
           .slice(0, MAX_CARDS)
           .map((c) => cardHTML(c))
           .join('')}${cards.length > MAX_CARDS ? `<span class="more">+${cards.length - MAX_CARDS}</span>` : ''}</span>`
