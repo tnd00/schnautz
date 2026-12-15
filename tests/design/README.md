@@ -37,16 +37,16 @@ Die Ausgabe gehört nicht ins Repo. Liegt der Ordner doch darin, warnt das Skrip
 
 ## Skripte
 
-| Skript          | Zweck                                                                                                                                                   |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `lib.mjs`       | gemeinsame Bausteine wie Kontext pro Größe, Tisch aufmachen, Plätze füllen, Zeitraffer, `measure` und `verdict`                                         |
-| `sweep.mjs`     | alles zusammen, also Spiele mal Rollen mal Zustände mal Größen                                                                                          |
-| `lobby.mjs`     | Lobby am Handy mit beiden Reitern und am PC, frisch geladen oder per Größenwechsel                                                                      |
-| `result.mjs`    | Ergebnisblätter bei Partieende und Rundenende                                                                                                           |
-| `szpreview.mjs` | Schnautz am PC, ob die Vorschau im Knopf „Tauschen“ die Reaktionsleiste wegschiebt                                                                      |
-| `band.mjs`      | Meldungen am Tisch mit echten Effektwegen und allen Sprüchen des Topfs: Band am eigenen Zug, Grund, Fenster                                             |
-| `look.mjs`      | Stil-Fingerabdruck: berechnete Stile der Tischbausteine je Spiel und Zustand gegen `legacy-ref.json`                                                    |
-| `menus.mjs`     | Reaktions- und Wurfmenüs mit eigenen Listen aus der App (Lobby-Platz, Wurfreihe an jeder Kachel, #emotes), am Handy auch leere Fläche im Menü über 30 % |
+| Skript          | Zweck                                                                                                                                                                 |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `lib.mjs`       | gemeinsame Bausteine wie Kontext pro Größe, Tisch aufmachen, Plätze füllen, Zeitraffer, `measure` und `verdict`                                                       |
+| `sweep.mjs`     | alles zusammen, also Spiele mal Rollen mal Zustände mal Größen                                                                                                        |
+| `lobby.mjs`     | Lobby am Handy mit beiden Reitern und am PC, frisch geladen oder per Größenwechsel                                                                                    |
+| `result.mjs`    | Ergebnisblätter bei Partieende und Rundenende                                                                                                                         |
+| `szpreview.mjs` | Schnautz am PC, ob die Vorschau im Knopf „Tauschen“ die Reaktionsleiste wegschiebt                                                                                    |
+| `band.mjs`      | Meldungen am Tisch mit echten Effektwegen und allen Sprüchen des Topfs: Band am eigenen Zug, Grund, Fenster                                                           |
+| `look.mjs`      | Stil-Fingerabdruck: berechnete Stile der Tischbausteine je Spiel und Zustand gegen `legacy-ref.json`                                                                  |
+| `menus.mjs`     | Reaktions- und Wurfmenüs mit eigenen Listen aus der App (Lobby-Platz, Wurfreihe an jeder Kachel, #emotes), am Handy auch Reihen nicht mittig oder zu weit auseinander |
 
 ## Aufrufe
 

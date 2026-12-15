@@ -615,8 +615,8 @@ body.ingame .toast {
     max-width: none;
     font-size: 18px;
   }
-  /* Reaktionen am Tisch (Form B2): liegen unten über dem eigenen Platz, so hoch wie der Inhalt (177 bis 240 px über
-   * --emo-top weiter unten, Inhalt braucht 158). Links der Smiley, rechts das X, dazwischen die Reiter */
+  /* Reaktionen am Tisch (Form B2): legen sich 1:1 über den eigenen Platz (am flachsten 177 px, Inhalt braucht 158).
+   * Links bleibt der Smiley, rechts steht das X an der Stelle des Chat-Knopfs, dazwischen die Reiter */
   #emotes {
     top: 0;
     bottom: 0;
@@ -659,7 +659,7 @@ body.ingame .toast {
     min-height: 0;
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
-    grid-template-rows: repeat(2, minmax(0, 72px));
+    /* Reihen so hoch wie die Knöpfe und als Block mittig im Bogen, auch bei nur einer Reihe (Restbefund a0) */
     align-content: center;
     gap: 8px;
   }
@@ -971,11 +971,10 @@ body.ingame .toast {
 }
 /* Wurf- und Tippmenü (Abnahme 1) */
 @media (max-width: 960px) {
-  /* Das Menü ist so hoch wie sein Inhalt und sitzt unten am eigenen Platz, statt den ganzen hohen Platz halb leer zu
-   * füllen (Restbefund a0). Ist der Platz flach (fertig, raus, nur zuschauen), wächst es nach oben über ihn hinaus.
+  /* Ist der eigene Platz flach (fertig, raus, nur zuschauen), wächst das Menü nach oben, statt zu schrumpfen.
    * Der Smiley wandert mit in die Ecke des Menüs */
   .seat {
-    --emo-top: calc(100% - clamp(177px, 26dvh, 240px));
+    --emo-top: min(0px, calc(100% - clamp(177px, 26dvh, 240px)));
   }
   #emotes {
     top: var(--emo-top);
