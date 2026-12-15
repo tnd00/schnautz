@@ -54,7 +54,8 @@ describe('Verlauf: die Stufe steht als Attribut in der Zeile', () => {
     for (const l of lines(chat('krone', '<img src=x onerror=alert(1)>'))) {
       expect(l).toContain('data-r="legendaer"');
       expect(l).not.toMatch(/<img/);
-      expect(l).toContain('&lt;img');
+      // Ohne geladene Phrasentexte steht der maskierte Text da, mit ihnen der Text des Bündels. Beides ohne Tag
+      expect(l).toMatch(/&lt;img|data-r="legendaer">[^<]+<\/span>$/);
     }
   });
 
