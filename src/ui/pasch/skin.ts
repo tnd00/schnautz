@@ -57,16 +57,20 @@ export function skinOf(v: View, pid: string | null | undefined): string {
 /** Attribute eines Würfels mit `n` Augen (0 heißt noch nicht geworfen, dann Standard) */
 export const skinAttr = (w: string, n: number): string => (w && n >= 1 && n <= 6 ? ` data-w="${w}" data-f="${n}"` : '');
 
-/** Eis: wann die Kristalle stehen, ab wann sie tauen und wann alles weg ist (s) */
-const GROW = 1.1;
-const HOLD = 2.0;
-const END = 3.3;
+/** Eis: wann die Kristalle stehen, ab wann sie tauen und wann alles weg ist (s). Kurz und dezent (User 15.12.2026) */
+const GROW = 0.55;
+const HOLD = 1.0;
+const END = 1.8;
+/** Weitere Würfe im selben Zug: nur ein Hauch Reif an Würfeln und Rand, ohne Kristalle (s) */
+const HINT_END = 0.8;
 
 /** Laufender Effekt: zu welchem Wurf (`key`), wie er sich nach neuem Zeichnen wieder anlegt und wie er endet */
 let FX: { key: string; again: () => void; stop: () => void } | null = null;
 let watch: MutationObserver | null = null;
 /** Eis-Klang: höchstens einer zugleich, ein neuer Frost bricht den alten ab */
 let iceSound: (() => void) | null = null;
+/** Zug (`games:t`), in dem das Eis schon einmal voll lief. Danach nur noch angedeutet */
+let iceTurn = '';
 
 /** Wurf, zu dem die Würfel in der Mitte gehören, leer außerhalb einer laufenden Pasch-Partie */
 const keyOf = (v: View | null): string =>
@@ -126,7 +130,11 @@ export function skinLanded(v: View, pid: string | undefined): number {
   const r = rarityOf(`wuerfel.${w}`);
   const calm = reduceMotion();
   const tray = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>('#center .ptray .pdie[data-w]')];
-  return r === 'episch' && w === 'eis' ? freeze(key, tray(), calm, pid === App.me) : 0;
+  if (r !== 'episch' || w !== 'eis') return 0;
+  const turn = key.slice(0, key.lastIndexOf(':'));
+  const hint = turn === iceTurn;
+  iceTurn = turn;
+  return freeze(key, tray(), calm, pid === App.me, hint);
 }
 
 /** Farbe des Reifs aus --tb-die-frost (Hex), als „r,g,b“ für die Leinwand */
@@ -137,13 +145,18 @@ function frostRGB(): string {
   return `${n >> 16},${(n >> 8) & 255},${n & 255}`;
 }
 
-/** Eis: Kristalle wachsen verzweigt von jedem Würfel aus über die Spielfläche (je Gerät etwas anders) */
-function freeze(key: string, dice: HTMLElement[], calm: boolean, mine: boolean): number {
+/**
+ * Eis: Kristalle wachsen verzweigt von jedem Würfel aus über die Spielfläche (je Gerät etwas anders). `hint` (weitere
+ * Würfe im selben Zug): nur kurzer Reif, leiser Klang, keine Kristalle und Funken
+ */
+function freeze(key: string, dice: HTMLElement[], calm: boolean, mine: boolean, hint = false): number {
   // Die Spielfläche ist die Mitte (#center), der Reif liegt darin und hält sich an ihre Rundung
   const field = document.getElementById('center');
   if (!field || !dice.length) return 0;
   iceSound?.();
-  iceSound = sfx('wuerfel_eis', mine ? 1 : 0.7);
+  iceSound = sfx('wuerfel_eis', (mine ? 1 : 0.7) * (hint ? 0.35 : 1));
+  const sound = iceSound;
+  const end = hint ? HINT_END : END;
   const box = field.getBoundingClientRect();
   const el = document.createElement('div');
   el.className = 'pafrost';
@@ -181,35 +194,38 @@ function freeze(key: string, dice: HTMLElement[], calm: boolean, mine: boolean):
   spots.forEach((b) => {
     const x = (b.x + b.w / 2) * k;
     const y = (b.y + b.h / 2) * k;
-    for (let i = 0; i < 5; i++) arm(x, y, Math.random() * Math.PI * 2, (90 + Math.random() * 110) * k * reach, 0, 0);
+    if (!hint)
+      for (let i = 0; i < 3; i++) arm(x, y, Math.random() * Math.PI * 2, (90 + Math.random() * 110) * k * reach, 0, 0);
   });
-  const sparks = calm
-    ? []
-    : Array.from({ length: 10 }, (_, i) =>
-        setTimeout(
-          () => {
-            const d = spots[Math.floor(Math.random() * spots.length)];
-            const f = document.createElement('i');
-            f.className = 'pafunke';
-            f.style.left = `${d.x + Math.random() * d.w - 5}px`;
-            f.style.top = `${d.y + Math.random() * d.h - 5}px`;
-            el.append(f);
-            setTimeout(() => f.remove(), 1000);
-          },
-          300 + i * 170,
-        ),
-      );
+  const sparks =
+    calm || hint
+      ? []
+      : Array.from({ length: 4 }, (_, i) =>
+          setTimeout(
+            () => {
+              const d = spots[Math.floor(Math.random() * spots.length)];
+              const f = document.createElement('i');
+              f.className = 'pafunke';
+              f.style.left = `${d.x + Math.random() * d.w - 5}px`;
+              f.style.top = `${d.y + Math.random() * d.h - 5}px`;
+              el.append(f);
+              setTimeout(() => f.remove(), 1000);
+            },
+            200 + i * 220,
+          ),
+        );
   const t0 = performance.now();
   let raf = 0;
   const draw = (): void => {
     const t = (performance.now() - t0) / 1000;
-    if (!g || t >= END) return;
+    if (!g || t >= end) return;
     g.clearRect(0, 0, W, H);
-    const a = t < HOLD ? 1 : Math.max(0, 1 - (t - HOLD) / (END - HOLD));
+    const hold = hint ? 0.2 : HOLD;
+    const a = t < hold ? 1 : Math.max(0, 1 - (t - hold) / (end - hold));
     // Reif am Rand des Feldes
     const rim = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.25, W / 2, H / 2, Math.max(W, H) * 0.7);
     rim.addColorStop(0, `rgba(${rgb},0)`);
-    rim.addColorStop(1, `rgba(${rgb},${0.55 * a * (calm ? 1 : Math.min(1, t / GROW))})`);
+    rim.addColorStop(1, `rgba(${rgb},${(hint ? 0.18 : 0.32) * a * (calm ? 1 : Math.min(1, t / (hint ? 0.2 : GROW)))})`);
     g.fillStyle = rim;
     g.fillRect(0, 0, W, H);
     g.lineCap = 'round';
@@ -229,7 +245,7 @@ function freeze(key: string, dice: HTMLElement[], calm: boolean, mine: boolean):
   };
   run(
     key,
-    END * 1000,
+    end * 1000,
     // In die Spielfläche (neues Zeichnen leert sie, dann wieder hinein) und Reif an alle Würfel dieses Wurfs
     () => {
       if (el.parentElement !== field) field.append(el);
@@ -237,11 +253,13 @@ function freeze(key: string, dice: HTMLElement[], calm: boolean, mine: boolean):
     },
     () => {
       cancelAnimationFrame(raf);
+      // Der angedeutete Reif nimmt seinen leisen Klang mit, der volle klingt von selbst aus
+      if (hint) sound();
       sparks.forEach(clearTimeout);
       el.remove();
       document.querySelectorAll('#center .pdie.reif').forEach((d) => d.classList.remove('reif'));
     },
   );
   draw();
-  return END * 1000;
+  return end * 1000;
 }
