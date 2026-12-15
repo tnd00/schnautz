@@ -21,7 +21,7 @@ export const CHANGELOG: readonly Release[] = [
       {
         h: 'Little things',
         items: [
-          'When several speech bubbles appear at once, they no longer pile on top of each other and never land on the middle of the table.',
+          'When several people talk at once, a speech bubble only moves aside or appears shortly after at its place, instead of sliding onto the middle of the table. Bubbles always stay on the table.',
           'On the scorecard on phones long names stay fully readable, even when signs and stats share the same line.',
         ],
       },
