@@ -8,6 +8,7 @@ import { SAY_TEXT } from '../content/texts/a11y';
 import { $ } from './dom';
 import { meTop, panelFor } from './feedback';
 import type { Rarity } from '../game/cosmetics';
+import { BUBBLE_FADE, BUBBLE_STAND, BUBBLE_WAIT_MAX, releaseAt, sideSpot } from './bubble-spot';
 
 /**
  * Sprechblase an einem Platz, am Tisch oder an einem Platz-Sticker der Lobby. Sie liegt in der festen Effekt-Ebene, damit der Tischrand sie nicht abschneidet
@@ -18,27 +19,48 @@ export function chatBubble(pid: string | undefined, text: string, tier?: Rarity)
   const el = panelFor(pid);
   // Nur an Plätzen, die zu sehen sind: am Tisch oder in der Lobby (W28), nach dem Gehen nicht mehr
   if (!el || !pid || !el.getClientRects().length) return;
+  // Ein neuer Satz vom selben Platz ersetzt den alten, auch einen, der noch wartet
+  clearTimeout(WAIT.get(pid));
+  WAIT.delete(pid);
   for (const old of document.querySelectorAll<HTMLElement>('#fly .bubble')) if (old.dataset.pid === pid) old.remove();
-  const r = el.getBoundingClientRect();
+  const name = App.view?.players.find((p) => p.id === pid)?.name ?? '';
+  say(SAY_TEXT.chat(name, text), 'info');
+  if (el.classList.contains('lseat')) {
+    const b = newBubble(pid, text);
+    onSeat(el, b, name);
+    return fadeLater(b);
+  }
+  place(pid, text, tier, performance.now() + BUBBLE_WAIT_MAX);
+}
+
+/** Blase links am Rand gemessen und mit fester Breite, sonst bricht sie an ihrer Stelle anders um und ragt aus dem Bild */
+function newBubble(pid: string, text: string): HTMLElement {
   const b = document.createElement('div');
   b.className = 'bubble';
   b.dataset.pid = pid;
   b.textContent = text;
-  // Links am Rand gemessen und die Breite festgehalten, sonst bricht sie an ihrer Stelle anders um und ragt aus dem Bild
   b.style.left = '0px';
   $('#fly').appendChild(b);
-  // offsetWidth ohne die Skalierung der Einblendung, ein Pixel mehr gegen Rundung
-  const fix = () => {
-    b.style.width = '';
-    b.style.width = `${b.offsetWidth + 1}px`;
-  };
-  fix();
-  const name = App.view?.players.find((p) => p.id === pid)?.name ?? '';
-  say(SAY_TEXT.chat(name, text), 'info');
-  if (el.classList.contains('lseat')) {
-    onSeat(el, b, name);
-    return fadeLater(b);
-  }
+  fixWidth(b);
+  return b;
+}
+
+/** offsetWidth ohne die Skalierung der Einblendung, ein Pixel mehr gegen Rundung */
+function fixWidth(b: HTMLElement): void {
+  b.style.width = '';
+  b.style.width = `${b.offsetWidth + 1}px`;
+}
+
+/**
+ * Blase am Tisch. Reden mehrere gleichzeitig, weicht die neue nur seitlich in ihrer Höhe aus, der Zipfel zeigt weiter
+ * auf den Platz. Ist dort kein Platz, wartet sie, bis die Blase im Weg weg ist, und verfällt nach `deadline`.
+ */
+function place(pid: string, text: string, tier: Rarity | undefined, deadline: number): void {
+  const el = panelFor(pid);
+  // Nach dem Warten: Platz weg oder schon zurück in der Lobby, dann bleibt die Blase weg
+  if (!el || !el.getClientRects().length || el.classList.contains('lseat')) return;
+  const r = el.getBoundingClientRect();
+  const b = newBubble(pid, text);
   if (tier) b.dataset.r = tier;
   const below = el.classList.contains('opp');
   b.classList.toggle('down', below);
@@ -52,50 +74,66 @@ export function chatBubble(pid: string | undefined, text: string, tier?: Rarity)
   const mid = below ? centerTop() - 2 : Infinity;
   if (top + b.offsetHeight > mid) {
     b.style.maxWidth = `${innerWidth - 16}px`;
-    fix();
+    fixWidth(b);
     top = Math.max(low + 11, Math.min(top, mid - b.offsetHeight));
   }
   const w = b.offsetWidth;
   const h = b.offsetHeight;
-  // Seitlich im Bild halten, der Zipfel zeigt trotzdem auf den Platz
-  const cx = r.left + r.width / 2;
-  const half = w / 2;
-  const x = Math.min(Math.max(cx, 8 + half), innerWidth - 8 - half);
-  // Reden mehrere gleichzeitig, rückt die neue Blase unter (oder über) die schon sichtbaren
-  let stacked = false;
-  const others = [...document.querySelectorAll<HTMLElement>('#fly .bubble:not(.out)')].filter((o) => o !== b);
-  for (let k = 0; k < others.length; k++) {
-    let moved = false;
-    for (const o of others) {
-      // Endlage statt Rahmen: Eine Blase aus demselben Schub fliegt noch verkleinert ein (bubIn) und wäre zu klein
-      const q = BOX.get(o) ?? o.getBoundingClientRect();
-      const y0 = below ? top : top - h;
-      if (x - half < q.right + 4 && x - half + w > q.left - 4 && y0 < q.bottom + 4 && y0 + h > q.top - 4) {
-        top = below ? q.bottom + 6 : q.top - 6;
-        moved = stacked = true;
-      }
-    }
-    if (!moved) break;
-  }
-  if (stacked) b.classList.add('stacked');
   // Im Bild und über dem eigenen Platz samt Uhr bleiben: Ist darunter zu wenig Platz (Tauschrunde, kurze Handys),
   // rückt sie auf die eigene Kachel statt auf Uhr, Kopf und runde Knöpfe
   top = below ? Math.min(top, (meTop() ?? innerHeight - 8) - h) : Math.max(top, h + 8);
+  // Seitlich im Bild halten, der Zipfel zeigt trotzdem auf den Platz
+  const cx = r.left + r.width / 2;
+  const half = w / 2;
+  const y0 = below ? top : top - h;
+  const held = [...document.querySelectorAll<HTMLElement>('#fly .bubble:not(.out)')]
+    .filter((o) => o !== b)
+    .map((o) => {
+      // Endlage statt Rahmen: Eine Blase aus demselben Schub fliegt noch verkleinert ein (bubIn) und wäre zu klein
+      const q = BOX.get(o) ?? o.getBoundingClientRect();
+      return { left: q.left, top: q.top, right: q.right, bottom: q.bottom, end: END.get(o) ?? deadline };
+    });
+  const spot = sideSpot(Math.min(Math.max(cx, 8 + half), innerWidth - 8 - half), cx, w, y0, h, held, innerWidth);
+  if ('until' in spot) {
+    b.remove();
+    const t = releaseAt(spot.until, lastRelease, deadline);
+    if (t === null) return;
+    // Mehrere Wartende kommen einzeln nach, nie als Schub
+    lastRelease = t;
+    WAIT.set(
+      pid,
+      setTimeout(() => {
+        WAIT.delete(pid);
+        place(pid, text, tier, deadline);
+      }, t - performance.now()),
+    );
+    return;
+  }
+  const x = spot.x;
   b.style.left = `${Math.round(x)}px`;
   b.style.top = `${Math.round(top)}px`;
   b.style.setProperty('--ax', `${Math.round(cx - x)}px`);
-  BOX.set(b, new DOMRect(x - half, below ? top : top - h, w, h));
+  BOX.set(b, new DOMRect(x - half, y0, w, h));
   fadeLater(b);
 }
+
+/** Wartende Blase je Platz */
+const WAIT = new Map<string, ReturnType<typeof setTimeout>>();
+/** Letzter vergebener Termin einer wartenden Blase */
+let lastRelease = -Infinity;
 
 /** Endlage jeder Blase am Tisch, für das Ausweichen der nächsten */
 const BOX = new WeakMap<HTMLElement, DOMRect>();
 
+/** Wann jede Blase weg ist, für das Warten der nächsten */
+const END = new WeakMap<HTMLElement, number>();
+
 function fadeLater(b: HTMLElement): void {
+  END.set(b, performance.now() + BUBBLE_WAIT_MAX);
   setTimeout(() => {
     b.classList.add('out');
-    setTimeout(() => b.remove(), 300);
-  }, 2800);
+    setTimeout(() => b.remove(), BUBBLE_FADE);
+  }, BUBBLE_STAND);
 }
 
 /**

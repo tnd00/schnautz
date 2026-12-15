@@ -328,10 +328,6 @@ img.sym {
     transform: scale(0.85);
   }
 }
-/* Ausgewichene Blase: Der Zipfel würde auf die andere Blase zeigen */
-.bubble.stacked::after {
-  display: none;
-}
 @media (max-width: 960px) {
   .bubble {
     max-width: min(200px, calc(100vw - 16px));
