@@ -632,6 +632,13 @@ body.ingame #table :focus-visible {
 body.ingame #table .card:focus-visible {
   z-index: 6;
 }
+/* Verlauf am PC: per Tab erreichbar, damit er mit Pfeiltasten scrollt (axe scrollable-region-focusable). Ring nach
+ * innen mit runden Ecken, sonst sitzt er wie ein zweiter Rahmen an der Seitenleiste */
+body.ingame #log:focus-visible {
+  outline: 2px solid var(--tb-focus);
+  outline-offset: -4px;
+  border-radius: 12px;
+}
 /* Tippfläche mindestens 44 px: Wo ein Knopf sichtbar kleiner ist, vergrößert ihn eine unsichtbare Fläche */
 /* Ohne Gewicht, damit eine eigene Position (etwa die runden Knöpfe) gewinnt */
 :where(body.ingame) :where(.actions .btn, .btn.small, .top .iconbtn) {
