@@ -162,6 +162,12 @@
   grid-row: 2;
   text-align: left;
 }
+/* Ist die Kurzform leer (Schnautz am Partieende: 🫧 ⏳, 16 Zeichen und die Bilanz 💔 ⭐ 🔥 als Wert), bringt die zweite
+ * Zeile dem Namen nichts, der breite Wert bleibt neben ihm. Steht eine Zeile auf `under`, werden deshalb alle Werte der
+ * Einzeiler kleiner, gleich groß im ganzen Blatt (blatt-namen, rund 20 px mehr für den Namen, das Blatt wächst nicht) */
+#overlay .paper.result.rs:has(.row.rr.under) .row.rr:not(.key) .rval {
+  font-size: 13px;
+}
 
 /* Schlüsselzeile: etwas größer, die Karten in einer zweiten Reihe */
 #overlay .paper.result.rs .row.rr.key {
