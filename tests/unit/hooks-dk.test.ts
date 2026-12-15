@@ -164,8 +164,9 @@ describe('Durak auf den Bausteinen', () => {
     st.reigns = { durak: { win: 'a', lose: 'b', game: 'durak' } };
     const { opps, sel } = draw(st, 'h');
     expect(sel('.opp[data-pid=a] .ometa .marks.two .reign, .opp[data-pid=b] .ometa .marks.two .reign')).toHaveLength(2);
-    expect(opps.find((o) => o.id === 'a')?.marks).toContain('👑');
-    expect(opps.find((o) => o.id === 'b')?.marks).toContain(LOSER_MARK.durak);
+    // Emoji, bis sign-pics geladen ist, danach das Bild (sign.ts). Beides zählt, sonst hängt der Test an der Ladezeit
+    expect(opps.find((o) => o.id === 'a')?.marks).toMatch(/👑|crown\.webp/);
+    expect(opps.find((o) => o.id === 'b')?.marks).toMatch(new RegExp(`${LOSER_MARK.durak}|clown\\.webp`));
     expect(sel('.opp .ometa .botb')).toHaveLength(3);
     expect(sel('.opp > .rmark')).toEqual([]);
     expect(sel('.opp[data-pid=b] .ometa .shc')).toHaveLength(1);

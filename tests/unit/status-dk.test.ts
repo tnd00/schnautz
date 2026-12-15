@@ -380,7 +380,13 @@ describe('Ergebnisblatt Durak', () => {
     st.players.find((p) => p.id === 'b')!.place = 1;
     const t = dkSheet(viewFor(st, 'b'))!;
     expect(t.rows[0].core).toBe('zuerst fertig · 2× Durak');
-    expect(strip(t.rows[0].short ?? '')).toBe('🤡 2');
+    // Emoji oder, sobald sign-pics geladen ist, das Bild (sign.ts)
+    expect(t.rows[0].short ?? '').toMatch(/🤡|clown\.webp/);
+    expect(
+      strip(t.rows[0].short ?? '')
+        .replace('🤡', '')
+        .trim(),
+    ).toBe('2');
     expect(t.rows[1].core).toBe('gleichzeitig fertig');
     expect(t.rows[1].short).toBe('gleichzeitig');
     // Krone und „zuerst fertig“ sagen es schon, die Einleitung bleibt frei
