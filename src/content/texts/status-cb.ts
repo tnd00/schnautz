@@ -2,7 +2,6 @@
  * Texte der Cabo-Statuszeile (cbStatus in src/ui/render/cabo.ts). Die gemeinsamen Formen („Du bist dran.“,
  * „Lena ist dran.“, „Warte auf …“) stehen in status.ts. Namen und Karten kommen schon maskiert aus der Oberfläche.
  */
-import { ink } from '../../ui/ink';
 
 export const CB_STATUS = {
   peek: 'Karten ansehen',
@@ -84,7 +83,7 @@ export const CB_UI = {
   yourCardPow: (sign: string, name: string): string =>
     `<span class="cnl">Deine Karte · </span>${sign}<span class="cnl"> ${name}</span>`,
   capRound: (round: number, target: number): string => `Runde ${round} · bis ${target} Punkte`,
-  capCalled: (n: number): string => `${ink('mega')} Spick gerufen · noch ${n} ${n === 1 ? 'Zug' : 'Züge'}`,
+  capCalled: (n: number): string => `📣 Spick gerufen · noch ${n} ${n === 1 ? 'Zug' : 'Züge'}`,
   capDeck: (n: number): string => (n ? `Nur noch ${n} ${n === 1 ? 'Karte' : 'Karten'} im Stapel` : 'Stapel leer'),
   capPeek: (round: number): string => `Runde ${round} · alle sehen sich zwei Karten an`,
   deck: 'Stapel',

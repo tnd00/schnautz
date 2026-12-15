@@ -22,7 +22,6 @@ import {
 import { PA_FIELDS } from '../../src/game/constants';
 import { PA, paSpecBase } from '../../src/ui/pasch/table';
 import { rngF, paSkipOpen } from './helpers';
-import { ink } from '../../src/ui/ink';
 
 registerLogic('pasch', paLogic);
 
@@ -335,7 +334,7 @@ describe('Pasch am Tisch: Mit Ansage', () => {
     const open = meOf(st, me, true);
     expect(tileIn(open.rows, 'full')).toContain('class="pf can zero called"');
     expect(tileIn(open.rows, 'full')).toContain('data-act="pafield"');
-    expect(tileIn(open.rows, 'full')).toContain('i-mega');
+    expect(tileIn(open.rows, 'full')).toContain('📣');
     expect(tileIn(open.rows, 'k3')).toContain('class="pf free"');
     expect(tileIn(open.rows, 'k3')).toContain('aria-description="Angesagt ist angesagt.');
     expect(open.rows).not.toMatch(/pf (can|lock)[^"]*best/);
@@ -354,7 +353,7 @@ describe('Pasch am Tisch: Mit Ansage', () => {
     pa(st).c = 'large';
     App.me = other.id;
     const seat = paSpecBase.seat(viewFor(st, other.id), st.players[st.turn])!;
-    expect(seat.body).toContain(`<span class="palast call" aria-hidden="true">${ink('mega')} Große Straße</span>`);
+    expect(seat.body).toContain('<span class="palast call" aria-hidden="true">📣 Große Straße</span>');
     expect(seat.say).toContain('sagt Große Straße an');
   });
 

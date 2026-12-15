@@ -11,7 +11,7 @@ type Group = (names: string, many: boolean) => string;
 export const SZ_KINO = {
   show: 'Aufdecken …',
   /** Etikett am Klopfer, bis er aufdeckt */
-  knocked: 'geklopft',
+  knocked: '✊ geklopft',
   /** Titel und Zeichen des Banners gehören dem Ereignis */
   title: { knock: 'Aufgedeckt!', schnautz: 'Schnautz!', feuer: 'Feuer!' },
   icon: { knock: '🃏', schnautz: '⭐', feuer: '🔥' },

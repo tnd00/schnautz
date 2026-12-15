@@ -38,7 +38,9 @@ import { gzipSync } from 'node:zlib';
 // 2.26 Englisch: Texte als Module mit Schlüsseln (+2,9 kB), Freigabe des Users bis 185 kB (25.11.)
 // 2.26 (14.12.2026): W75-Hinweis, W76 und Farbe als data-s an jeder Karte, rund 180,1 kB. Grenze 181 kB im Rahmen
 // der Freigabe bis 185 kB (User 25.11.2026)
-const LIMITS = { js: 181, css: 44, legacy: 4 };
+// 2.26.3 (15.12.2026): Zeichen wieder bunt (sign.ts), neue Würfe und Klänge aus der App (aw3-r3), Plätze je Menü,
+// rund 181,3 kB. Grenze 182 kB (User 15.12.2026)
+const LIMITS = { js: 182, css: 44, legacy: 4 };
 
 const args = process.argv.slice(2);
 const clean = args.includes('--clean');

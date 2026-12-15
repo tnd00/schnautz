@@ -45,7 +45,6 @@ import {
 } from './logic';
 import { peekHTML } from './peek';
 import { skinAttr, skinOf } from './skin';
-import { ink as inkSign } from '../ink';
 
 /**
  * Nur auf diesem Gerät: Block offen, Würfel, die ich gerade umgeschaltet habe, bis die Ansicht sie bestätigt, Würfel,
@@ -371,7 +370,7 @@ function paSeat(v: View, p: Player): SeatModel | null {
       ? `<div class="pamini" aria-hidden="true">${miniHTML(v, p.id)}</div>` +
         `<span class="pacnt" aria-hidden="true">${done}/${all}</span>` +
         (call
-          ? `<span class="palast call" aria-hidden="true">${inkSign('mega')} ${esc(call)}</span>`
+          ? `<span class="palast call" aria-hidden="true">📣 ${esc(call)}</span>`
           : `<span class="palast" aria-hidden="true">${esc(last) || '&nbsp;'}</span>`)
       : `<div class="tnone">${PA_UI.notIn}</div>`,
     st,
@@ -409,7 +408,7 @@ function fieldHTML(v: View, f: PaField): string {
   return (
     `<button type="button" class="${cls}" data-act="pafield" data-f="${f}" data-fk="zone:pa-${f}"` +
     ` aria-label="${esc(say)}"${w ? ` aria-disabled="true" aria-description="${esc(w)}"` : ''}>` +
-    `<span>${called ? `<i class="pcallmk" aria-hidden="true">${inkSign('mega')}</i>` : ''}${name}</span><b>${pts ?? '–'}</b></button>`
+    `<span>${called ? '<i class="pcallmk" aria-hidden="true">📣</i>' : ''}${name}</span><b>${pts ?? '–'}</b></button>`
   );
 }
 
@@ -461,7 +460,7 @@ function tileHTML(v: View, f: PaField, live: boolean, call: boolean): string {
     `<button type="button" class="${cls}${ink.cls}"${ink.style} data-act="${call ? 'pacall' : 'pafield'}" data-f="${f}"` +
     ` data-fk="zone:pa-${f}" aria-label="${esc(say + (x ? `, ${PA_UI.more(x)}` : ''))}"` +
     `${w ? ` aria-disabled="true" aria-description="${esc(w)}"` : ''}>` +
-    `<span class="pn">${called ? `<i class="pcallmk" aria-hidden="true">${inkSign('mega')}</i>` : ''}${name}${x ? ` <small>+${x}</small>` : ''}</span>` +
+    `<span class="pn">${called ? '<i class="pcallmk" aria-hidden="true">📣</i>' : ''}${name}${x ? ` <small>+${x}</small>` : ''}</span>` +
     `<b class="pv">${st === 'lock' ? LOCK : ''}${val}<small>/${max}</small></b>${set === 0 ? STRIKE : ''}</button>`
   );
 }

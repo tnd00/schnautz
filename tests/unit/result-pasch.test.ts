@@ -13,7 +13,7 @@ import { viewFor } from '../../src/game/view';
 import { App } from '../../src/ui/app';
 import { paSheet, paStiche } from '../../src/ui/pasch/sheet';
 import { rngF, paSkipOpen } from './helpers';
-import { ink } from '../../src/ui/ink';
+import { sign } from '../../src/ui/sign';
 
 registerLogic('pasch', paLogic);
 
@@ -67,7 +67,7 @@ describe('Pasch-Blatt', () => {
     expect(s.key).toBe('h');
     expect(s.next).toBe('game');
     const h = s.rows.find((r) => r.id === 'h')!;
-    expect(h).toMatchObject({ place: 1, hat: ink('crown'), tone: 'win', val: String(66 + PA_BONUS) });
+    expect(h).toMatchObject({ place: 1, hat: sign('👑'), tone: 'win', val: String(66 + PA_BONUS) });
     expect(strip(h.core)).toContain(`Bonus +${PA_BONUS}`);
     const a = s.rows.find((r) => r.id === 'a')!;
     expect(a).toMatchObject({ place: 2, val: '80' });

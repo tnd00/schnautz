@@ -539,10 +539,13 @@ body.ingame .toast {
     font-size: 19px;
     max-width: 40px;
   }
-  /* Sounds im Ergebnisfenster: volle Breite, damit die Namen passen */
+  /* Sounds im Ergebnisfenster: volle Breite, damit die Namen passen. Die Reihe darf schrumpfen und nimmt je 6 px vom
+     Innenabstand des Blatts, sonst ragen sechs Klänge bei 360 px über den Rand (min-content der 50-px-Knöpfe) */
   .paper .emotes.oemotes .erow.e-snd {
     flex-wrap: nowrap;
     gap: 3px;
+    min-width: 0;
+    margin-inline: -6px;
   }
   .paper .emotes.oemotes .erow.e-snd button {
     flex: 1 1 0;
@@ -554,6 +557,27 @@ body.ingame .toast {
   .paper .emotes.oemotes .erow.e-snd button small {
     font-size: 12px;
     letter-spacing: -0.01em;
+  }
+  /* Eigene Listen aus der App (MENU_MAX): zwölf Reaktionen 6x2, acht Klänge oder Würfe 4x2, sonst würden sie unter
+     36 px schrumpfen oder aus dem Blatt ragen */
+  .paper .emotes.oemotes .erow:is(.e-emo:has(> :nth-child(11)), :is(.e-snd, .e-toss):has(> :nth-child(7))) {
+    flex: 1 0 100%;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px 3px;
+    justify-items: center;
+  }
+  .paper .emotes.oemotes .erow.e-emo:has(> :nth-child(11)) {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .paper .emotes.oemotes .erow:is(.e-emo:has(> :nth-child(11)), .e-toss:has(> :nth-child(7))) button {
+    width: 40px;
+    max-width: none;
+    height: 40px;
+  }
+  .paper .emotes.oemotes .erow.e-snd:has(> :nth-child(7)) button {
+    width: 100%;
+    height: 40px;
   }
   /* Am Handy kein kleines 🍅 über der Punktzahl, ein Tipp auf die Zeile reicht */
   .paper .row[data-act='aim']::after {
@@ -628,7 +652,8 @@ body.ingame .toast {
       display: none;
     }
   }
-  /* Reaktionen 5 breit (zehn Stück), Klänge und Würfe 3 breit, je zwei Reihen */
+  /* Reaktionen 5 breit (zehn Stück), Klänge und Würfe 3 breit, je zwei Reihen. Mit eigener Liste aus der App
+     (MENU_MAX in src/ui/toss.ts) zwölf Reaktionen 6 breit, acht Klänge oder Würfe 4 breit */
   #emotes .erow {
     flex: 1;
     min-height: 0;
@@ -640,6 +665,12 @@ body.ingame .toast {
   }
   #emotes .erow:is(.e-snd, .e-toss) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  #emotes .erow.e-emo:has(> :nth-child(11)) {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  #emotes .erow:is(.e-snd, .e-toss):has(> :nth-child(7)) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
   #emotes .erow button {
     width: auto;

@@ -7,7 +7,6 @@ import { SUIT_SYM } from '../../game/constants';
 import type { HandValue, LifeChange, LogEntry, SchnautzResult } from '../../game/types';
 import { SZ_KINO } from '../../content/texts/table-sz-kino';
 import { listJoin } from '../dom';
-import type { Ink } from '../ink';
 
 /** Handwert kurz: „29 ♦“, „30½“, „31“, Feuer als „33“ wie Pille und Blatt. Ohne `suit` nur die Zahl. */
 export function fmtHand(hv: HandValue | undefined, suit = true): string {
@@ -20,14 +19,6 @@ export function fmtHand(hv: HandValue | undefined, suit = true): string {
 /** Zeichen der Folge: Leben weg, schwimmt, raus */
 export const lossIcon = (c: LifeChange | undefined): string =>
   !c ? '' : c.to === 'out' ? '🫧' : c.to === 'swim' ? '🛟' : '💔';
-
-/** Zeichen der Wertplakette in Tinte, in derselben Folge wie plaqueText (dessen Text bleibt für Vorleser und Hinweis) */
-export function plaqueSigns(r: SchnautzResult, id: string, loss: boolean, heart = false): Ink[] {
-  const c = r.changes[id];
-  const lossInk: Ink | null =
-    !loss || !c ? null : heart || c.to === 'life' ? 'broken' : c.to === 'out' ? 'bubbles' : 'buoy';
-  return [...(r.reason === 'knock' && r.knocker === id ? (['knock'] as const) : []), ...(lossInk ? [lossInk] : [])];
-}
 
 /** Wertplakette am Platz: ✊ am Klopfer, ab `loss` das Zeichen der Folge (bis das Leben weg ist, `heart`, 💔), dann der Wert. */
 export function plaqueText(r: SchnautzResult, id: string, loss: boolean, heart = false): string {

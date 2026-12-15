@@ -36,9 +36,9 @@ import { resetToss } from './toss';
 import { resetGameUIs } from './game-ui';
 import { planOf, type Stage, ZER_REVEAL_MS } from './ceremony-plan';
 import { lookNow, paletteOf, sparkOf } from './look';
-import { ink } from './ink';
 import { musicSync, sfx } from './sound';
 import { taunt } from './taunts';
+import { sign } from './sign';
 
 type EndEntry = Extract<LogEntry, { k: 'shend' | 'dkend' | 'cbend' | 'szend' | 'paend' }>;
 
@@ -212,7 +212,7 @@ function reveal(v: View, pid: string, gen: number, six: number): void {
   const crown = look.kind === 'crown';
   z.classList.toggle('crown', crown);
   const zring = $opt('#zer .zer-ring');
-  if (zring) zring.innerHTML = ink(look.mark);
+  if (zring) zring.innerHTML = sign(look.mark);
   z.classList.add('reveal');
   track();
   ZER.stop = sfx(look.sfx);
@@ -237,6 +237,7 @@ function reveal(v: View, pid: string, gen: number, six: number): void {
     moved ? CAR_GLIDE_MS + 300 : 500,
   );
   if (!calm) {
+    const loser = pid === App.me && !crown;
     const first = firstOf(v) === App.me || (crown && pid === App.me);
     setTimeout(() => {
       if (gen !== ZER.gen || !ZER.on) return;
@@ -248,6 +249,7 @@ function reveal(v: View, pid: string, gen: number, six: number): void {
         colors: first ? [...colors, spark, spark] : [...colors],
         n: 80,
         dur: [3200, 1400],
+        extra: [{ ch: look.mark, n: loser || (crown && pid === App.me) ? 12 : 4 }],
         cls: 'zerc',
       });
     }, 500);
@@ -394,8 +396,7 @@ export function shitheadCeremony(v: View, e: EndEntry): void {
   if (e.k === 'szend' && !ff) KINO?.sinkWait(v, e.down ?? [], gen);
   const m = message(v, e, look);
   announce({
-    // sym lässt fertiges HTML ohne Bild stehen
-    icon: ink(look.mark),
+    icon: look.mark,
     tone: look.tone,
     cls: 'zer',
     title: m.title,

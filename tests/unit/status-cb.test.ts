@@ -15,7 +15,7 @@ import { CB_TABLE } from '../../src/content/texts/table-cb';
 import type { Sheet } from '../../src/ui/render/result';
 import type { Status } from '../../src/ui/status';
 import { codeOf, rngF } from './helpers';
-import { ink } from '../../src/ui/ink';
+import { sign } from '../../src/ui/sign';
 
 // Spruchtöpfe wie nach dem Vorladen im Leerlauf (src/ui/lazy.ts)
 beforeAll(loadTaunts);
@@ -419,7 +419,7 @@ describe('Ergebnisblatt Cabo', () => {
     expect(st.phase).toBe('end');
     const self = sheetFor(st, 'h');
     expect(self.s.title).toBe('Spick geschafft!');
-    expect(self.s.icon).toBe(ink('target'));
+    expect(self.s.icon).toBe('🎯');
     expect(self.s.lead).toBe('Du hattest am wenigsten.');
     expect(self.s.key).toBe('h');
     expect(self.s.next).toBe('round');
@@ -427,7 +427,7 @@ describe('Ergebnisblatt Cabo', () => {
     rowsOnce(self.s, self.r);
     const key = self.s.rows.find((x) => x.id === 'h')!;
     expect(key.name).toBe('Du');
-    expect(key.hat).toBe(ink('mega', 'Spick!'));
+    expect(key.hat).toBe('📣');
     expect(key.tone).toBe('win');
     // Karten am Rundenende in jeder Zeile, die Schlüsselzeile zeigt sie
     expect(key.cards).toEqual(LOW);
@@ -450,7 +450,7 @@ describe('Ergebnisblatt Cabo', () => {
     const st = finish({ h: LOW, a: ['H2', 'H3', 'H4', 'HA'], b: HIGH }, 'a');
     const self = sheetFor(st, 'a');
     expect(self.s.title).toBe('Spick daneben!');
-    expect(self.s.icon).toBe(ink('miss'));
+    expect(self.s.icon).toBe('🙈');
     expect(self.s.lead).toBe('Du bekommst 10 Strafpunkte obendrauf.');
     expect(self.s.key).toBe('a');
     expect(self.s.taunt?.good).toBe(false);
@@ -476,11 +476,11 @@ describe('Ergebnisblatt Cabo', () => {
     expect(r.caller).toBe('h');
     expect(r.kami).toBe('b');
     expect(s.title).toBe('Kamikaze!');
-    expect(s.icon).toBe(ink('boom'));
+    expect(s.icon).toBe('💥');
     expect(s.lead).toBe('Alle anderen bekommen 50 Punkte.');
     expect(s.key).toBe('b');
-    expect(s.rows.find((x) => x.id === 'b')!.hat).toBe(ink('boom', 'Kamikaze'));
-    expect(s.rows.find((x) => x.id === 'h')!.hat).toBe(ink('mega', 'Spick!'));
+    expect(s.rows.find((x) => x.id === 'b')!.hat).toBe('💥');
+    expect(s.rows.find((x) => x.id === 'h')!.hat).toBe('📣');
     // Die Summe der anderen zählt bei Kamikaze nicht, ihre 50 erklärt der Satz unter dem Titel
     expect(core).toEqual({ h: '+50', a: '+50', b: '12♠ · 12♣ · 13♠ · 13♣ = 50 · +0' });
     expect(s.rows.find((x) => x.id === 'b')!.cards).toEqual(KAMI);
@@ -516,13 +516,13 @@ describe('Ergebnisblatt Cabo', () => {
     const st = finish({ h: ['HA', 'H2', 'HK', 'DK'], a: ['H2', 'H3', 'H4', 'H5'], b: HIGH }, 'a', { a: 80 });
     expect(st.phase).toBe('over');
     const king = sheetFor(st, 'h');
-    expect(king.s.icon).toBe(ink('crown'));
+    expect(king.s.icon).toBe(sign('👑'));
     expect(strip(king.s.title)).toBe('Du bist Spicker-König!');
     expect(king.s.lead).toBe('');
     expect(king.s.key).toBe('h');
     expect(king.s.next).toBe('game');
     expect(king.s.taunt?.good).toBe(true);
-    expect(king.s.rows.find((x) => x.id === 'h')!.hat).toBe(ink('crown'));
+    expect(king.s.rows.find((x) => x.id === 'h')!.hat).toBe(sign('👑'));
     expect(king.s.rows.find((x) => x.id === 'h')!.tone).toBe('win');
     // Am Partieende zählen nur noch die Punkte, auch der König steht ohne Karten
     expect(king.s.rows.every((x) => x.cards === undefined)).toBe(true);
@@ -556,7 +556,7 @@ describe('Ergebnisblatt Cabo', () => {
     expect(st.phase).toBe('over');
     const { s } = sheetFor(st, 'h');
     expect(s.title).toBe('Unentschieden!');
-    expect(s.icon).toBe(ink('shake'));
+    expect(s.icon).toBe(sign('🤝'));
     expect(s.key).toBeNull();
     expect(s.taunt).toBeNull();
     expect(s.lead).toBe('Vorne liegen mehrere gleichauf, diesmal gibt es keinen neuen König.');

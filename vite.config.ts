@@ -135,8 +135,6 @@ export default defineConfig({
     target: 'es2022',
     // Ohne Source Maps, auch im Bau der App (W49). Zum Messen: npx vite build --sourcemap
     sourcemap: false,
-    // Zustandszeichen in Tinte bleiben eigene Dateien, sonst stünden sie als data: im Haupt-CSS (src/ui/ink.ts)
-    assetsInlineLimit: (file: string) => (file.includes('/assets/ink/') ? false : undefined),
   },
   test: {
     include: ['tests/unit/**/*.test.ts'],

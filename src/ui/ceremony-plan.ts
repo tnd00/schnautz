@@ -12,7 +12,6 @@ import { LOSER_NAME, unreachable } from '../game/games';
 import { ZER_UI } from '../content/texts/ui-core';
 import type { Card, GameKind, LogEntry, Result, View } from '../game/types';
 import type { PaletteName } from './look';
-import type { Ink } from './ink';
 import { needUI } from './game-ui';
 
 /** Zusätzliche Flugzeit der entscheidenden Karte in Zeitlupe */
@@ -47,8 +46,8 @@ export interface Stage {
   endKind: EndKind;
   /** Kurze Fertig-Meldung direkt davor, sie steht dann ZER_SHDONE_MS */
   doneKind: 'shdone' | 'dkout' | null;
-  /** Was auf den Platz fällt, als Zeichen in Tinte */
-  mark: Ink;
+  /** Was auf den Platz fällt */
+  mark: string;
   /** Titel in der Meldung */
   what: string;
   tone: 'brown' | 'red' | 'gold';
@@ -124,7 +123,7 @@ export function planOf(game: GameKind): CeremonyPlan {
         kind: 'shame',
         endKind: 'shend',
         doneKind: 'shdone',
-        mark: 'heap',
+        mark: '💩',
         what: LOSER_NAME.shithead,
         tone: 'brown',
         palette: 'brown',
@@ -138,7 +137,7 @@ export function planOf(game: GameKind): CeremonyPlan {
         kind: 'shame',
         endKind: 'dkend',
         doneKind: 'dkout',
-        mark: 'cap',
+        mark: '🤡',
         what: LOSER_NAME.durak,
         tone: 'red',
         palette: 'jester',
@@ -153,7 +152,7 @@ export function planOf(game: GameKind): CeremonyPlan {
         kind: 'crown',
         endKind: 'cbend',
         doneKind: null,
-        mark: 'crown',
+        mark: '👑',
         what: ZER_UI.what.cabo,
         tone: 'gold',
         palette: 'gold',
@@ -168,7 +167,7 @@ export function planOf(game: GameKind): CeremonyPlan {
         kind: 'crown',
         endKind: 'szend',
         doneKind: null,
-        mark: 'crown',
+        mark: '👑',
         what: ZER_UI.what.schnautz,
         tone: 'gold',
         // Die goldene Palette ist unter Sticker Limette, und die gehört Cabo

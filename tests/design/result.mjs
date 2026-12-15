@@ -14,6 +14,9 @@
  * gemeldet hat sich nur der Gast (`guest-ready`), zusammen geht es nicht, sonst beginnt die nächste Runde.
  * Gekürzter Wartetext ist ein Befund, auch wenn er erst mit einer späteren Zahl des Countdowns kippen würde.
  * `--badge`: alle Plätze tragen das Premium-Abzeichen (W69), ein abgeschnittenes Siegel ist ein Befund.
+ * `--kit`: alle Plätze tragen den ganzen Katalog als eigene Listen (Emotes, Würfe, Klänge), das Menü zeigt davon so
+ * viele, wie MENU_MAX erlaubt (src/ui/toss.ts). `--tab=emo|snd|toss` öffnet vor dem Messen diesen Reiter der
+ * Reaktionsreihe im Blatt.
  * `--hard`: Härtefälle im Spielstand des Gastgebers nachstellen, die der Zufall selten trifft (Shithead und Durak
  * mit 12 Restkarten und drei Tipps, Cabo daneben mit 6 Karten beim Rufer). Mit `--long` heißt auch der Gastgeber
  * 16 Zeichen lang, mit `--long --wide` heißen alle 16 mal W.
@@ -49,6 +52,7 @@ import {
 } from './lib.mjs';
 
 /** Härtefall: auch der Gastgeber mit 16 Zeichen */
+const TAB = arg('tab', '');
 const LONG_HOST = flag('wide') ? 'W'.repeat(16) : 'Tahna-Kristoffer';
 
 const games = arg('games', 'shithead,durak,cabo,schnautz,pasch').split(',');
@@ -297,6 +301,37 @@ async function fakeWait(page, { meReady = false, extra = 0 } = {}) {
 }
 
 /** Alle Größen auf einer Seite messen, solange die Phase noch stimmt. `prep` läuft vor jeder Messung. */
+/**
+ * Reaktionsreihe im Blatt (Reiter, der gerade offen ist): Knöpfe, Reihen, kleinste Breite, Knöpfe außerhalb der Reihe
+ * oder des Blatts und gekürzte Klangnamen
+ */
+function emoInfo(page) {
+  return page.evaluate(() => {
+    const row = document.querySelector('#overlay .oemotes .erow');
+    if (!row) return null;
+    const pr = document.querySelector('#overlay .paper.result')?.getBoundingClientRect();
+    const rr = row.getBoundingClientRect();
+    const bs = [...row.querySelectorAll('button')].map((b) => ({ b, r: b.getBoundingClientRect() }));
+    const lo = Math.min(rr.left, pr?.right ?? Infinity) - 1;
+    const hi = Math.min(rr.right, pr?.right ?? Infinity) + 1;
+    const out = bs.filter(({ r }) => r.left < lo || r.right > hi || r.bottom > rr.bottom + 1).length;
+    const minW = Math.round(Math.min(...bs.map(({ r }) => r.width)));
+    const cut = bs
+      .map(({ b }) => b.querySelector('small'))
+      .filter((sm) => sm && sm.scrollWidth > sm.clientWidth + 1)
+      .map((sm) => sm.textContent);
+    return {
+      tab: row.className.match(/e-(\w+)/)?.[1],
+      n: bs.length,
+      rows: new Set(bs.map(({ r }) => Math.round(r.top))).size,
+      minW,
+      small: minW < 36,
+      out,
+      cut,
+    };
+  });
+}
+
 async function measureAll(page, role, tag, phase, prep = null) {
   for (const size of sizes) {
     await page.setViewportSize(parseSize(size));
@@ -309,6 +344,9 @@ async function measureAll(page, role, tag, phase, prep = null) {
     }
     const waits = prep ? await prep() : null;
     if (prep) await sleep(150);
+    // Maus aus dem Blatt, sonst misst die Reaktionsreihe einen vergrößerten Knopf (Hover)
+    await page.mouse.move(0, 0);
+    await sleep(250);
     const m = await sheetInfo(page);
     if (!m) {
       rows.push({ ...meta, role, size, verdict: 'kein Ergebnisblatt' });
@@ -317,6 +355,7 @@ async function measureAll(page, role, tag, phase, prep = null) {
     const w = await waitInfo(page);
     const ri = await rowInfo(page);
     const { cutNames } = ri;
+    const emo = await emoInfo(page);
     const bad = [
       m.over > 1 && `scrollt ${m.over}px`,
       m.paperBottom > parseSize(size).height + 1 && `Blatt endet bei ${m.paperBottom}`,
@@ -330,16 +369,19 @@ async function measureAll(page, role, tag, phase, prep = null) {
       ri.premCut && `Abzeichen abgeschnitten ${ri.premCut}`,
       flag('badge') && ri.prems < ri.rowsN && `Abzeichen ${ri.prems} statt ${ri.rowsN}`,
       ri.marks !== ri.waits && `⏳ an ${ri.marks} Zeilen, gewartet wird auf ${ri.waits}`,
+      emo?.out && `Reaktionsreihe ragt heraus ${emo.out}`,
+      emo?.small && `Reaktionsknopf schmaler als 36 px (${emo.minW})`,
+      emo?.cut.length && `Klangnamen gekürzt: ${emo.cut.join(' / ')}`,
     ].filter(Boolean);
     // Gemessener Look (Gegenprobe zu --look), ohne Angabe der Standard der Seite
     const look = await page.evaluate(() => document.documentElement.dataset.look ?? '(ohne)');
-    rows.push({ ...meta, role, size, look, waits, wait: w, ...ri, verdict: bad.join(', ') || 'ok', ...m });
+    rows.push({ ...meta, role, size, look, waits, wait: w, ...ri, emo, verdict: bad.join(', ') || 'ok', ...m });
     const wt = w ? ` „${w.text}“ ${w.sw}/${w.cw}` : '';
     const fit = Object.entries(ri.fit)
       .filter(([, n]) => n)
       .map(([k, n]) => `${k} ${n}`)
       .join(' ');
-    const extra = `${fit ? ` [${fit}]` : ''}${ri.empty.length ? ` leer: ${ri.empty.join(' / ')}` : ''}${ri.marks ? ` ⏳${ri.marks}` : ''}`;
+    const extra = `${fit ? ` [${fit}]` : ''}${ri.empty.length ? ` leer: ${ri.empty.join(' / ')}` : ''}${ri.marks ? ` ⏳${ri.marks}` : ''}${emo ? ` emo ${emo.tab} ${emo.n}x${emo.rows}R min${emo.minW}` : ''}`;
     console.log(
       `${tag} ${role.padEnd(11)} ${size.padEnd(8)} ${look} Zeilen ${m.rows} h${ri.rowsH}${wt}${extra} => ${bad.join(', ') || 'ok'}`,
     );
@@ -394,12 +436,22 @@ try {
               s.H.st.n++;
               s.hostCommit();
             });
+          if (flag('kit'))
+            await pages.host.evaluate(() => {
+              const s = window.__schnautz;
+              // Ganzer Katalog je Art (Stellen 0 bis n-1 in Basis 36), MENU_MAX kürzt
+              const all = (n) => [...Array(n).keys()].map((i) => i.toString(36)).join('');
+              for (const p of s.H.st.players) p.cosm = { ...p.cosm, emote: all(21), wurf: all(12), klang: all(12) };
+              s.H.st.n++;
+              s.hostCommit();
+            });
           meta = { game, state, seats, hard, ...(vari.tag ? { variant: vari.tag } : {}) };
           const tag = `${game.padEnd(8)} ${state.padEnd(8)}${vari.tag ? ` ${vari.tag}` : ''}${hard ? ` (${hard})` : ''}`;
           for (const role of roles) {
             const page = pages[role];
             if (!page) continue;
             if (!(await waitResult(page))) throw new Error(`kein Ergebnisblatt (${role})`);
+            if (TAB) await page.click(`#overlay .oemotes [data-act=etab][data-t=${TAB}]`).catch(() => {});
             await measureAll(page, role, tag, phase);
           }
           if (flag('guest-ready') && pages.guest) {
