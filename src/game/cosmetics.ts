@@ -219,5 +219,8 @@ export const COSM_STD: Readonly<Record<CosmListArt, Readonly<Record<string, stri
 /** Das Standardteil zu einem Teil (Standard bleibt, wie er ist) */
 export function stdOf(art: CosmListArt, name: string): string {
   if (freeOf(art, name)) return name;
-  return COSM_STD[art][name] ?? CAT[art].standard[0].slice(art.length + 1);
+  // Nur eigene Einträge: ein geerbter Name (constructor, __proto__) gäbe sonst eine Funktion statt eines Namens zurück
+  return (
+    (Object.hasOwn(COSM_STD[art], name) ? COSM_STD[art][name] : undefined) ?? CAT[art].standard[0].slice(art.length + 1)
+  );
 }

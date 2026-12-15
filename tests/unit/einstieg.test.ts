@@ -53,6 +53,12 @@ describe('Einstiegsstück', () => {
     expect(staticImports(/(?:^|\/)(?:cosm-pics|emote-pic|avatar-pic)$/)).toEqual([]);
   });
 
+  it('lädt die Bilder der Zustandszeichen (sign-pics.ts) nur per import() aus sign.ts nach', () => {
+    expect(staticImports(/(?:^|\/)sign-pics$/)).toEqual([]);
+    // Sonst prüfte der Fall nichts mehr, wenn das Stück umbenannt würde
+    expect(SOURCES.find((s) => s.f === 'ui/sign.ts')?.text).toMatch(/import\('\.\/sign-pics'\)/);
+  });
+
   it('lädt den Hinweis im leeren Reiter (W75, cosm-empty.ts) nur mit cosm-pics.ts oder dem Stück open nach', () => {
     const own = (f: string) => f === 'ui/cosm-pics.ts' || f === 'open/quick.ts';
     expect(staticImports(/(?:^|\/)cosm-empty$/).filter((h) => !own(h.split(':')[0]!))).toEqual([]);
