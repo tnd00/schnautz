@@ -11,6 +11,7 @@ import { addPlayer, newState } from '../../src/game/state';
 import type { Card, DkState, State, View } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
 import { App } from '../../src/ui/app';
+import { BAR } from '../../src/ui/table/bar';
 import { buildDurak, dropKey, plain, type J } from '../../src/native/tisch/durak';
 import { command, flush, start, TISCH_STATE } from '../../src/native/tisch/index';
 import { rngF } from './helpers';
@@ -253,6 +254,36 @@ describe('Kennungstabelle', () => {
     flush();
     expect(post).toHaveBeenCalledTimes(4);
     expect(String(post.mock.calls[3][0])).toMatch(/^\{"e":"szene"/);
+  });
+
+  it('Sperren wie beim Finger: gesperrte Eingabe kommt als Fehler zurück, nie still', () => {
+    vi.stubGlobal('document', { querySelector: () => null });
+    const errs = (): { code: string }[] =>
+      post.mock.calls
+        .map((c) => c[0])
+        .filter((m): m is { e: string; code: string } => typeof m === 'object' && m.e === 'error');
+    try {
+      // Antwort auf den letzten Zug steht aus
+      App.busy = true;
+      command({ t: 'antippen', id: 'hand:C9' });
+      command({ t: 'ablegen', von: 'hand:C9', nach: 'table' });
+      App.busy = false;
+      expect(errs().map((e) => e.code)).toEqual(['tisch.busy', 'tisch.busy']);
+      // Die Knopfzeile hat gerade gewechselt
+      Object.assign(BAR, { sig: 'dkgo', prev: '', at: Date.now() });
+      command({ t: 'knopf', id: 'dkgo' });
+      expect(errs().at(-1)?.code).toBe('tisch.guard');
+      Object.assign(BAR, { at: 0 });
+      // Ablegen mit einer Karte, die es nicht mehr gibt: Fehler statt nichts
+      st.dk!.P.h = ['S9', 'H8', 'DK', 'CB'];
+      App.view = viewFor(st, 'h');
+      command({ t: 'ablegen', von: 'hand:C9', nach: 'table' });
+      expect(errs()).toHaveLength(4);
+      expect(mine).not.toHaveBeenCalled();
+    } finally {
+      App.busy = false;
+      vi.unstubAllGlobals();
+    }
   });
 
   it('falsche Version: an:false mit grund fehler, keine Szene', () => {
