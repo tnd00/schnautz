@@ -13,11 +13,16 @@ const files = (d: string): string[] =>
   );
 const SOURCES = files(SRC).map((f) => ({ f: f.slice(SRC.length + 1), text: readFileSync(f, 'utf8') }));
 
-/** Statische Importe (ohne `import type`) eines Moduls, als Liste „Datei: Zeile“ */
+/**
+ * Statische Importe und Weiterreichungen (`export { … } from`, `export * from`, ohne `import type` und `export type`)
+ * eines Moduls, als Liste „Datei: Zeile“. Auch ein Weiterreichen zieht das Modul in das Stück der Datei.
+ */
 function staticImports(spec: RegExp): string[] {
   const hits: string[] = [];
   for (const { f, text } of SOURCES)
-    for (const m of text.matchAll(/^import\s+(?!type\b)[^;]*?from\s+'([^']+)'/gms))
+    for (const m of text.matchAll(
+      /^(?:import\s+(?!type\b)[^;]*?|export\s+(?!type\b)(?:\{[^}]*\}|\*(?:\s+as\s+\w+)?)\s*)from\s+'([^']+)'/gms,
+    ))
       if (spec.test(m[1]!)) hits.push(`${f}: ${m[0].split('\n')[0]}`);
   return hits;
 }
@@ -50,13 +55,26 @@ describe('Einstiegsstück', () => {
   });
 
   it('lädt die Bildadressen der Kosmetik (cosm-pics.ts, emote-pic.ts, avatar-pic.ts) nur nach', () => {
-    expect(staticImports(/(?:^|\/)(?:cosm-pics|emote-pic|avatar-pic)$/)).toEqual([]);
+    // cosm-pics.ts reicht emote-pic und avatar-pic weiter, sie fahren im selben nachgeladenen Stück
+    const own = (f: string) => f === 'ui/cosm-pics.ts';
+    expect(staticImports(/(?:^|\/)(?:cosm-pics|emote-pic|avatar-pic)$/).filter((h) => !own(h.split(':')[0]!))).toEqual(
+      [],
+    );
   });
 
   it('lädt die Bilder der Zustandszeichen (sign-pics.ts) nur per import() aus sign.ts nach', () => {
     expect(staticImports(/(?:^|\/)sign-pics$/)).toEqual([]);
     // Sonst prüfte der Fall nichts mehr, wenn das Stück umbenannt würde
     expect(SOURCES.find((s) => s.f === 'ui/sign.ts')?.text).toMatch(/import\('\.\/sign-pics'\)/);
+  });
+
+  it('lädt die Texte der Würfe nur aus der App (toss-app.ts samt Zwilling) nur mit cosm-pics.ts nach', () => {
+    const own = (f: string) => f === 'ui/cosm-pics.ts';
+    expect(staticImports(/(?:^|\/)toss-app(?:\.en)?(?:\.ts)?$/).filter((h) => !own(h.split(':')[0]!))).toEqual([]);
+    // Sonst prüfte der Fall nichts mehr, wenn cosm-pics.ts die Texte nicht mehr weiterreichte
+    expect(staticImports(/(?:^|\/)toss-app$/)).toEqual([
+      "ui/cosm-pics.ts: export { TOSS_APP_TEXT } from '../content/texts/toss-app'",
+    ]);
   });
 
   it('lädt den Hinweis im leeren Reiter (W75, cosm-empty.ts) nur mit cosm-pics.ts oder dem Stück open nach', () => {
