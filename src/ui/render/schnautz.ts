@@ -28,7 +28,6 @@ import { tagHTML, valueHTML } from '../table/seat';
 import type { NewTable } from '../table/spec';
 import type { BarModel, CenterModel, HandCard, MeModel, MeState, SeatModel, SeatState, TagModel } from '../table/types';
 import type { LevelCtx } from '../levels';
-import { ink, type Ink } from '../ink';
 
 /**
  * Kino (2.11): src/ui/schnautz/kino.ts lädt beim ersten Schnautz-Tisch nach und hängt sich hier ein (Rundenende
@@ -71,10 +70,10 @@ function roundMark(v: View, r: SchnautzResult | null, id: string): 'win' | 'lose
 function plaque(v: View, r: SchnautzResult | null, id: string): TagModel | null {
   const rm = roundMark(v, r, id);
   const c = r?.changes[id];
-  if (rm === 'win') return { ...SZ_TABLE.plaque.best, kind: 'king', title: SZ_TABLE.plaque.best.say, sign: 'medal' };
+  if (rm === 'win') return { ...SZ_TABLE.plaque.best, kind: 'king', title: SZ_TABLE.plaque.best.say };
   if (rm !== 'lose' || !c) return null;
   const t = c.to === 'out' ? SZ_TABLE.plaque.out : c.to === 'swim' ? SZ_TABLE.plaque.swim : SZ_TABLE.plaque.life(c.n);
-  return { text: t.text, kind: 'loser', cls: 'outt', title: t.say, sign: lifeInk(c) };
+  return { text: t.text, kind: 'loser', cls: 'outt', title: t.say };
 }
 
 /** Sagt die Plakette schon den neuen Stand (schwimmt, raus), hält der Wert nur seinen Platz */
@@ -88,8 +87,7 @@ function szTag(v: View, p: Player): TagModel | null {
   if (p.out || !isLive(v)) return null;
   const T = SZ_TABLE.tag;
   if (actor(v) === p.id) return { text: v.phase === 'play' ? T.turn : T.deal, kind: 'turn', cls: 'turn', think: true };
-  if (v.knocker === p.id)
-    return { text: T.knock(left(v)), kind: 'knock', cls: 'knock', title: T.knockSay(left(v)), sign: 'knock' };
+  if (v.knocker === p.id) return { text: T.knock(left(v)), kind: 'knock', cls: 'knock', title: T.knockSay(left(v)) };
   if (dealerId(v) === p.id) return { text: T.deal, kind: 'role' };
   return null;
 }
@@ -278,7 +276,7 @@ function szMe(v: View): MeModel {
   const tag: TagModel | null = !live
     ? pq
     : v.knocker === App.me
-      ? { text: M.knock(left(v)), kind: 'knock', cls: 'knock', title: M.knockSay(left(v)), sign: 'knock' }
+      ? { text: M.knock(left(v)), kind: 'knock', cls: 'knock', title: M.knockSay(left(v)) }
       : dealer
         ? { text: M.deal, kind: 'role' }
         : null;
@@ -407,15 +405,9 @@ export function szStatus(v: View): Status {
  */
 function lifeCore(c: LifeChange, mine: boolean): { hat: string; core: string; short: string } {
   const out = (t: string, cls = '') => (t ? `<span class="conseq${cls}">${t}</span>` : '');
-  const hat = ink(lifeInk(c));
-  if (c.to === 'out') return { hat, core: out(SZ_SHEET.outNow(mine)), short: out(SZ_SHEET.outShort) };
-  if (c.to === 'swim') return { hat, core: out(SZ_SHEET.swim(mine), ' swim'), short: '' };
-  return { hat, core: out(SZ_SHEET.life(num(c.n))), short: out(SZ_SHEET.lifeShort(num(c.n))) };
-}
-
-/** Zeichen in Tinte für die Folge einer Runde: raus, schwimmt oder Leben weg */
-function lifeInk(c: LifeChange): Ink {
-  return c.to === 'out' ? 'bubbles' : c.to === 'swim' ? 'buoy' : 'broken';
+  if (c.to === 'out') return { hat: '🫧', core: out(SZ_SHEET.outNow(mine)), short: out(SZ_SHEET.outShort) };
+  if (c.to === 'swim') return { hat: '🛟', core: out(SZ_SHEET.swim(mine), ' swim'), short: '' };
+  return { hat: '💔', core: out(SZ_SHEET.life(num(c.n))), short: out(SZ_SHEET.lifeShort(num(c.n))) };
 }
 
 /** Leben kurz: ein Punkt und die Zahl, wer schwimmt, nur das Zeichen */
@@ -458,14 +450,8 @@ function sheetLead(v: View, r: SchnautzResult): string {
 
 /** Bilanz der Partie in der rechten Spalte: verlorene Leben, 31 und Feuer (Kino P28) */
 const tally = (p: Player): string =>
-  `<span class="sztl" role="img" aria-label="${SZ_SHEET.tallySay(num(p.szLost), num(p.sz31), num(p.szFire))}" title="${SZ_SHEET.tallySay(num(p.szLost), num(p.sz31), num(p.szFire))}">` +
-  [
-    `${ink('broken')}${num(p.szLost)}`,
-    p.sz31 && `${ink('star')}${num(p.sz31)}`,
-    p.szFire && `${ink('flame')}${num(p.szFire)}`,
-  ]
-    .filter(Boolean)
-    .join(' ') +
+  `<span class="sztl" title="${SZ_SHEET.tallySay(num(p.szLost), num(p.sz31), num(p.szFire))}">` +
+  [`💔${num(p.szLost)}`, p.sz31 && `⭐${num(p.sz31)}`, p.szFire && `🔥${num(p.szFire)}`].filter(Boolean).join(' ') +
   '</span>';
 
 function sheetTaunt(v: View, r: SchnautzResult): Sheet['taunt'] {
@@ -511,7 +497,7 @@ export function szSheet(v: View): Sheet | null {
           id: p.id,
           place: null,
           name: nm(p.id),
-          hat: lc?.hat ?? (isBest ? ink('medal') : undefined),
+          hat: lc?.hat ?? (isBest ? '🏅' : undefined),
           core: lc?.core ?? (isBest ? `<span class="conseq good">${SZ_SHEET.best}</span>` : livesHTML(p, v.rules)),
           // Kurz: die 🏅 sagt „beste Hand“ schon, die Leben stehen als Punkt mit Zahl
           short: lc?.short ?? (isBest ? '' : livesShort(p)),
@@ -543,7 +529,7 @@ export function szSheet(v: View): Sheet | null {
               id: win.id,
               place: 1,
               name: nm(win.id),
-              hat: ink('crown'),
+              hat: '👑',
               core: SZ_SHEET.winner(win.id === App.me),
               val: tally(win),
               tone: 'win',
@@ -556,7 +542,7 @@ export function szSheet(v: View): Sheet | null {
           id: p.id,
           place: i + (win ? 2 : 1),
           name: nm(p.id),
-          hat: last ? ink('bubbles') : undefined,
+          hat: last ? '🫧' : undefined,
           core: p.outRound ? SZ_SHEET.outIn(num(p.outRound)) : SZ_SHEET.outBefore,
           // Kurz nur die Bilanz: die Rangfolge sagt schon, wer wann rausflog, so bleibt jede Zeile einzeilig
           short: '',
@@ -585,17 +571,15 @@ export function szSheet(v: View): Sheet | null {
       : { ...row, core, short };
   });
   const myC = r.changes[App.me];
-  const icon = ink(
-    over
-      ? 'trophy'
-      : myC
-        ? lifeInk(myC)
-        : best.includes(App.me) && losers.length
-          ? 'medal'
-          : !losers.length
-            ? 'shake'
-            : 'cards',
-  );
+  const icon = over
+    ? '🏆'
+    : myC
+      ? lifeCore(myC, true).hat
+      : best.includes(App.me) && losers.length
+        ? '🏅'
+        : !losers.length
+          ? '🤝'
+          : '🃏';
   return {
     icon,
     title: sheetTitle(v, r),

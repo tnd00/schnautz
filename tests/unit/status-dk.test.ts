@@ -12,7 +12,6 @@ import { App } from '../../src/ui/app';
 import { dkSheet, dkStatus } from '../../src/ui/render/durak';
 import type { Status } from '../../src/ui/status';
 import { rngF } from './helpers';
-import { ink } from '../../src/ui/ink';
 
 const NAMES = ['Tina', 'Lena', 'Tom', 'Uschi', 'Max'];
 const IDS = ['h', 'a', 'b', 'c', 'd'];
@@ -369,7 +368,7 @@ describe('Ergebnisblatt Durak', () => {
     expect(key.cards).toEqual(['C9', 'S7']);
     expect(key.core).toBe('2 Karten übrig');
     expect(key.tone).toBe('lose');
-    expect(s.rows[0].hat).toBe(ink('crown'));
+    expect(s.rows[0].hat).toBe('👑');
     expect(s.rows[0].core).toBe('zuerst fertig');
     // Kurzform für lange Namen: die Krone sagt „fertig“ schon, „fertig“ allein braucht keine
     expect(s.rows[0].short).toBe('zuerst');
@@ -380,8 +379,7 @@ describe('Ergebnisblatt Durak', () => {
     st.players.find((p) => p.id === 'b')!.place = 1;
     const t = dkSheet(viewFor(st, 'b'))!;
     expect(t.rows[0].core).toBe('zuerst fertig · 2× Durak');
-    expect(t.rows[0].short).toContain(ink('cap', 'Durak'));
-    expect(strip(t.rows[0].short ?? '')).toBe(' 2');
+    expect(strip(t.rows[0].short ?? '')).toBe('🤡 2');
     expect(t.rows[1].core).toBe('gleichzeitig fertig');
     expect(t.rows[1].short).toBe('gleichzeitig');
     // Krone und „zuerst fertig“ sagen es schon, die Einleitung bleibt frei

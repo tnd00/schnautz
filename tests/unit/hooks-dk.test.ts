@@ -7,6 +7,7 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { loadTaunts } from '../../src/content/taunt-pots';
 import { act } from '../../src/game/actions';
+import { LOSER_MARK } from '../../src/game/games';
 import { addPlayer, newState } from '../../src/game/state';
 import type { Card, DkState, State } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
@@ -163,10 +164,8 @@ describe('Durak auf den Bausteinen', () => {
     st.reigns = { durak: { win: 'a', lose: 'b', game: 'durak' } };
     const { opps, sel } = draw(st, 'h');
     expect(sel('.opp[data-pid=a] .ometa .marks.two .reign, .opp[data-pid=b] .ometa .marks.two .reign')).toHaveLength(2);
-    // KW1: Krone in Tinte als Zeichen, kein Emoji
-    expect(opps.find((o) => o.id === 'a')?.marks).toContain('i-crown');
-    expect(opps.find((o) => o.id === 'a')?.marks).not.toContain('👑');
-    expect(opps.find((o) => o.id === 'b')?.marks).toContain('i-cap');
+    expect(opps.find((o) => o.id === 'a')?.marks).toContain('👑');
+    expect(opps.find((o) => o.id === 'b')?.marks).toContain(LOSER_MARK.durak);
     expect(sel('.opp .ometa .botb')).toHaveLength(3);
     expect(sel('.opp > .rmark')).toEqual([]);
     expect(sel('.opp[data-pid=b] .ometa .shc')).toHaveLength(1);

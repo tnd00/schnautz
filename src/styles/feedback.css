@@ -900,22 +900,15 @@ body:has(#fly [data-mode='cap']:not(.out, .band)) .center .cap {
 #zer.reveal.hole .zer-ring {
   display: block;
 }
-.zer-ring > .ink {
-  display: none;
-}
-.zer-ring.mark > .ink {
-  /* Zeichen je Spiel (Haufen, Narrenkappe, Krone) in Tinte setzt src/ui/ceremony.ts, Farbe wie der Ring */
-  display: block;
-  color: var(--tb-zer-ring);
+.zer-ring.mark::after {
+  /* Zeichen je Spiel (💩, 🤡, 👑) setzt src/ui/ceremony.ts */
+  content: var(--zmark, '💩');
   position: absolute;
   right: -16px;
   top: -20px;
   font-size: 32px;
   filter: drop-shadow(0 2px 3px color-mix(in srgb, var(--tb-shade) 50%, transparent));
   animation: splat 0.35s cubic-bezier(0.2, 0.8, 0.3, 1.3) backwards;
-}
-.zer-ring.mark.edge > .ink {
-  right: 6px;
 }
 @keyframes zerPulse {
   50% {
@@ -959,7 +952,6 @@ body:has(#fly [data-mode='cap']:not(.out, .band)) .center .cap {
     0 0 60px color-mix(in srgb, var(--tb-shame) 50%, transparent),
     0 30px 70px color-mix(in srgb, var(--tb-shade) 55%, transparent);
 }
-.ann.brown .ann-ic,
 .ann.brown .ann-t,
 .ann.brown .ann-s,
 .ann.brown .ann-s .tt {
@@ -1000,13 +992,7 @@ body:has(#fly [data-mode='cap']:not(.out, .band)) .center .cap {
   font-size: clamp(48px, 12vw, 72px);
   line-height: 1;
   pointer-events: none;
-  /* Zeichen in Tinte mit hellem Rand wie ein Aufkleber, damit es auf weißen Karten und dunklen Kacheln steht */
-  color: var(--tb-fx-label-bg);
-  filter: drop-shadow(0 0 1.5px var(--tb-fx-label-text)) drop-shadow(0 0 1.5px var(--tb-fx-label-text))
-    drop-shadow(0 6px 8px color-mix(in srgb, var(--tb-shade) 55%, transparent));
-}
-.zerdrop > .ink {
-  display: block;
+  filter: drop-shadow(0 6px 8px color-mix(in srgb, var(--tb-shade) 55%, transparent));
 }
 .zersplash {
   position: fixed;

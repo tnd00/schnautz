@@ -7,7 +7,6 @@
  * Slots (`body`, `count`, `value`, `marks`, `rows`, `extra` und so weiter) sind fertiges, maskiertes HTML aus eigenem
  * Code. Alle übrigen Texte sind Klartext, der Baustein maskiert sie.
  */
-import type { Ink } from '../ink';
 import type { DropKey } from '../../game/drop';
 import type { Reject } from '../../game/reject';
 import type { Card } from '../../game/types';
@@ -60,8 +59,6 @@ export interface TagModel {
   cls?: string;
   /** Hinweis beim Überfahren, Klartext */
   title?: string;
-  /** Zustandszeichen in Tinte vor dem Text, stumm, weil Text oder Hinweis es sagen */
-  sign?: Ink | readonly Ink[];
 }
 
 /** Ein Gegnerplatz als Kachel */

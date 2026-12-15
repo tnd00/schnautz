@@ -72,11 +72,11 @@ describe('Drehbuch je Spiel (planOf)', () => {
       const p = planOf(g);
       return p.kind === 'none' ? null : [p.mark, p.endKind, p.doneKind, p.sfx, p.what];
     };
-    expect(look('shithead')).toEqual(['heap', 'shend', 'shdone', 'jlose_sh', 'Shithead']);
-    expect(look('durak')).toEqual(['cap', 'dkend', 'dkout', 'jlose_dk', 'Durak']);
-    expect(look('cabo')).toEqual(['crown', 'cbend', null, 'jwin_cb', 'Spicker-König']);
-    expect(look('schnautz')).toEqual(['crown', 'szend', null, 'jwin_sz', 'Sieger']);
-    expect(look('pasch')).toEqual(['crown', 'paend', null, 'jwin_pa', 'Sieger']);
+    expect(look('shithead')).toEqual(['💩', 'shend', 'shdone', 'jlose_sh', 'Shithead']);
+    expect(look('durak')).toEqual(['🤡', 'dkend', 'dkout', 'jlose_dk', 'Durak']);
+    expect(look('cabo')).toEqual(['👑', 'cbend', null, 'jwin_cb', 'Spicker-König']);
+    expect(look('schnautz')).toEqual(['👑', 'szend', null, 'jwin_sz', 'Sieger']);
+    expect(look('pasch')).toEqual(['👑', 'paend', null, 'jwin_pa', 'Sieger']);
     // Krönung ohne Limette (gehört Cabo), die Sprüche gibt es (Pasch-Töpfe laden mit dem Stück)
     expect(planOf('pasch')).toMatchObject({ tone: 'gold', palette: 'party' });
     const p = planOf('pasch');

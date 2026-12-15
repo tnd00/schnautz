@@ -2,7 +2,6 @@
  * Englischer Zwilling von status-cb.ts (Weg A): Lage und Texte am Sneak-Peek-Tisch. Namen und Karten kommen schon
  * maskiert aus der Oberfläche.
  */
-import { ink } from '../../ui/ink';
 
 export const CB_STATUS = {
   peek: 'Look at cards',
@@ -79,7 +78,7 @@ export const CB_UI = {
   yourCardPow: (sign: string, name: string): string =>
     `<span class="cnl">Your card · </span>${sign}<span class="cnl"> ${name}</span>`,
   capRound: (round: number, target: number): string => `Round ${round} · to ${target} points`,
-  capCalled: (n: number): string => `${ink('mega')} Peek called · ${n} ${n === 1 ? 'turn' : 'turns'} left`,
+  capCalled: (n: number): string => `📣 Peek called · ${n} ${n === 1 ? 'turn' : 'turns'} left`,
   capDeck: (n: number): string => (n ? `Only ${n} ${n === 1 ? 'card' : 'cards'} left in the deck` : 'Deck empty'),
   capPeek: (round: number): string => `Round ${round} · everyone looks at two cards`,
   deck: 'Deck',

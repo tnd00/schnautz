@@ -62,7 +62,7 @@ export const CB_TABLE = {
     hold: 'thinking',
     again: 'last turn',
     lastDone: '✓ last turn',
-    call: 'Peek!',
-    king: 'Peek King',
+    call: '📣 Peek!',
+    king: '👑 Peek King',
   },
 } as const;

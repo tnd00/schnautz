@@ -15,7 +15,6 @@ import { nameOf, onlyBotsPlaying, pById, turnId } from '../helpers';
 import { unreachable } from '../../game/games';
 import { taunt } from '../taunts';
 import { reignHTML } from './marks';
-import { ink } from '../ink';
 import { botsOnlyHTML, type Sheet, type SheetRow } from './result';
 import { CB_POWER } from '../../content/texts/common';
 import { OFFLINE_WAIT, offline, playFor, STATUS } from '../../content/texts/status';
@@ -313,13 +312,13 @@ function cbTag(v: View, C: CbView, p: Player, waiting: string[]): TagModel | nul
   if (v.phase === 'over') {
     // Bis zur Krönung keine Plätze, auch Platz 2 und 3 verrieten den König
     if (App.zerHide) return null;
-    if (v.winner === p.id) return { text: CB_TABLE.tag.king, kind: 'king', cls: 'king', sign: 'crown' };
+    if (v.winner === p.id) return { text: CB_TABLE.tag.king, kind: 'king', cls: 'king' };
     return p.place ? plain(TABLE.tag.place(num(p.place))) : null;
   }
   if (v.phase === 'end' && r && p.id in r.scores) return plain(signed(num(r.scores[p.id])));
   const T = CB_TABLE.tag;
   if (v.phase === 'peek') return p.ready ? { text: TABLE.tag.ready, kind: 'done', cls: 'done' } : turn(T.look);
-  if (C.cabo === p.id) return { text: T.call, kind: 'call', cls: 'cabo', sign: 'mega' };
+  if (C.cabo === p.id) return { text: T.call, kind: 'call', cls: 'cabo' };
   // Letzte Runde: wer noch darf, trägt „letzter Zug“, danach abgehakt
   if (!waiting.includes(p.id)) {
     if (!C.cabo || !C.P[p.id]) return null;
@@ -711,7 +710,7 @@ function cbMe(v: View): MeModel | MeOut | null {
   const m: MeModel = {
     head: {
       marks: reignHTML(v, me.id),
-      tags: (called ? `<span class="tag cabo">${ink('mega')}${CB_TABLE.tag.call}</span>` : '') + score,
+      tags: (called ? `<span class="tag cabo">${CB_TABLE.tag.call}</span>` : '') + score,
       pill: `<span class="pill">${CB_TABLE.points(n)}</span>`,
     },
     rows:
@@ -809,12 +808,12 @@ export function cbSheet(v: View): Sheet | null {
   const names = r.names ?? {};
   const nm = (id: string) => esc(nameOf(v, id, names[id]));
   const over = v.phase === 'over';
-  let icon = ink('cards');
+  let icon = '🃏';
   let title: string;
   let lead: string;
   if (over) {
     const w = r.winner;
-    icon = ink(w ? 'crown' : 'shake');
+    icon = w ? '👑' : '🤝';
     title = w ? CB_UI.kingTitle(nm(w), w === App.me) : CB_UI.tie;
     // Wer über die Grenze kam, zeigen die Punkte rechts. Bei acht Leuten kostet der Satz sonst zwei Zeilen
     lead = w ? '' : CB_UI.tieLead;
@@ -823,11 +822,11 @@ export function cbSheet(v: View): Sheet | null {
     title = CB_UI.round(num(v.round));
     lead = '';
   } else if (r.kami) {
-    icon = ink('boom');
+    icon = '💥';
     title = CB_UI.kamiTitle;
     lead = CB_UI.kamiLead(CB_KAMI);
   } else if (r.caller) {
-    icon = ink(r.ok ? 'target' : 'miss');
+    icon = r.ok ? '🎯' : '🙈';
     title = r.ok ? CB_UI.callOk : CB_UI.callFailTitle;
     // Kurz, bei acht Leuten und langen Namen zählt jede Zeile
     lead = r.ok
@@ -847,13 +846,7 @@ export function cbSheet(v: View): Sheet | null {
       id,
       place: over ? num(pById(v, id)?.place) || i + 1 : i + 1,
       name: nm(id),
-      hat: win
-        ? ink('crown')
-        : r.kami === id
-          ? ink('boom', CB_UI.kami)
-          : r.caller === id
-            ? ink('mega', CB_TABLE.tag.call)
-            : undefined,
+      hat: win ? '👑' : r.kami === id ? '💥' : r.caller === id ? '📣' : undefined,
       core: rowNote(v, r, id, over),
       short: rowShort(r, id, over),
       val: CB_TABLE.val(num(r.totals[id])),

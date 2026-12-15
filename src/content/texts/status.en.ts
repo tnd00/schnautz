@@ -1,7 +1,6 @@
 /* Englischer Zwilling von status.ts (Weg A): gleiche Exporte und Schlüssel, nur der Text ist englisch. */
 
-import { LOSER_NAME } from '../../game/games';
-import { ink } from '../../ui/ink';
+import { LOSER_MARK } from '../../game/games';
 
 export const STATUS = {
   myTurn: 'Your turn.',
@@ -53,7 +52,7 @@ export const SH_SHEET = {
   done: 'done',
   left: (n: number): string => `${n} ${n === 1 ? 'card left' : 'cards left'}`,
   count: (n: number): string => `${n}× Shithead`,
-  countShort: (n: number): string => `<span title="Times as Shithead">${ink('heap', LOSER_NAME.shithead)} ${n}</span>`,
+  countShort: (n: number): string => `<span title="Times as Shithead">${LOSER_MARK.shithead} ${n}</span>`,
 } as const;
 
 export const SH_STATUS = {

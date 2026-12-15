@@ -9,7 +9,6 @@ import { App } from '../app';
 import { avatarImg } from '../pics';
 import { cardHTML } from '../cards';
 import { esc } from '../dom';
-import { ink } from '../ink';
 import { seatDeckAttrs } from '../look';
 import type { Player } from '../../game/types';
 import type { SeatModel, TagModel } from './types';
@@ -25,10 +24,7 @@ export function tagHTML(t: TagModel | null): string {
   if (!t) return '<span class="tag" style="visibility:hidden" aria-hidden="true">.</span>';
   return (
     `<span class="tag${t.cls ? ` ${t.cls}` : ''}" data-k="${t.kind}"${t.title ? ` title="${esc(t.title)}"` : ''}>` +
-    `${[t.sign ?? []]
-      .flat()
-      .map((i) => ink(i))
-      .join('')}${esc(t.text)}${t.think ? THINKING : ''}</span>`
+    `${esc(t.text)}${t.think ? THINKING : ''}</span>`
   );
 }
 
