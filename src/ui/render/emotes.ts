@@ -5,7 +5,7 @@ import { soundBtnsHTML } from '../soundboard';
 import { pics } from '../pics';
 import { sym } from '../symbols';
 import { UI_TEXT } from '../../content/texts/ui-sheets';
-import { emoteFace, emoteName, myCosm, myMenu, TOSS_TEXT, tossFace, tossTargets } from '../toss';
+import { emoteFace, emoteName, myCosm, myMenu, tossFace, tossTargets, tossText } from '../toss';
 
 const TABS: readonly { t: EmoTab; icon: string; label: string }[] = [
   { t: 'emo', icon: '😀', label: UI_TEXT.emo.tabs.emo },
@@ -38,7 +38,7 @@ function rowHTML(): string {
     return myMenu('wurf', TOSS_ITEMS, TOSS_ALL)
       .map(
         (it) =>
-          `<button type="button" class="titem" data-act="tossitem" data-item="${it}" aria-label="${TOSS_TEXT[it].btn}" title="${TOSS_TEXT[it].btn}"${App.tossBlock ? ' disabled' : ''}>${tossFace(it)}</button>`,
+          `<button type="button" class="titem" data-act="tossitem" data-item="${it}" aria-label="${tossText(it).btn}" title="${tossText(it).btn}"${App.tossBlock ? ' disabled' : ''}>${tossFace(it)}</button>`,
       )
       .join('');
   return myMenu('emote', EMOTES, EMOTES_ALL)
@@ -61,12 +61,12 @@ function emotesHTML(px: string): string {
     const targets = tossTargets(App.view);
     return (
       `<div class="epanel"><div class="ehead"><button type="button" class="ex" data-act="tosscancel" aria-label="${UI_TEXT.emo.back}">` +
-      `<svg viewBox="0 0 24 24"${SVG}><path d="M15 5l-7 7 7 7"/></svg></button><span>${tossFace(item)} ${TOSS_TEXT[item].ask}</span></div>` +
+      `<svg viewBox="0 0 24 24"${SVG}><path d="M15 5l-7 7 7 7"/></svg></button><span>${tossFace(item)} ${tossText(item).ask}</span></div>` +
       `<div class="echips">${
         targets
           .map(
             (p) =>
-              `<button type="button" class="chip" data-act="toss" data-to="${esc(p.id)}" data-item="${item}" aria-label="${esc(`${TOSS_TEXT[item].on} ${p.name}`)}"${App.tossBlock ? ' disabled' : ''}>${esc(p.name)}</button>`,
+              `<button type="button" class="chip" data-act="toss" data-to="${esc(p.id)}" data-item="${item}" aria-label="${esc(`${tossText(item).on} ${p.name}`)}"${App.tossBlock ? ' disabled' : ''}>${esc(p.name)}</button>`,
           )
           .join('') || `<span class="none">${UI_TEXT.emo.none}</span>`
       }</div></div>`

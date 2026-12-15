@@ -74,10 +74,27 @@ describe('Katalog der Kosmetik (W38)', () => {
     // Die Stelle in cosmIds ist die Kennung in den Listen am Platz und in der App. Neue Items nur hinten anhängen, nie
     // umstellen, nie etwas vom Standard nach vorn ziehen. Das gilt für alle Arten (Test darüber für die übrigen)
     expect(cosmIds('wurf')).toEqual(
-      'tomato egg poo crown heart bunny gummihuhn konfetti wasserbombe torte schneeball pokal'
+      'tomato egg poo crown heart bunny gummihuhn konfetti wasserbombe torte schneeball pokal melone sternschnuppe kuerbis'
         .split(' ')
         .map((n) => `wurf.${n}`),
     );
+  });
+
+  it('AW3 Runde 3: die Kennungen hinten, Byte für Byte wie in Migration 41 und 46 des Servers', () => {
+    // Die App und konto.items hängen an diesen Bytes. emote.🫢 ist genau U+1FAE2, ohne Variantenwähler
+    const hex = (id: string): string => [...id].map((c) => c.codePointAt(0)!.toString(16)).join(' ');
+    expect(hex(cosmIds('emote').at(-1)!)).toBe('65 6d 6f 74 65 2e 1fae2');
+    expect(cosmIds('wurf').slice(-3)).toEqual(['wurf.melone', 'wurf.sternschnuppe', 'wurf.kuerbis']);
+    expect(cosmIds('klang').at(-1)).toBe('klang.gong');
+    expect(['wurf.melone', 'wurf.sternschnuppe', 'wurf.kuerbis', 'emote.🫢', 'klang.gong'].map(rarityOf)).toEqual([
+      'episch',
+      'legendaer',
+      'selten',
+      'selten',
+      'episch',
+    ]);
+    // Migration 47: Thron ist legendär (Wahl des Users 15.12.2026), die Stelle bleibt
+    expect(rarityOf('avatar.thron')).toBe('legendaer');
   });
 
   it('der Standard ist, was es heute gibt', () => {
@@ -97,15 +114,17 @@ describe('Seltenheit (r wie im Katalog der App)', () => {
   it('je Art drei gewöhnliche, zwei seltene und ein episches Teil (Designs, Rücken und Würfe anders), der Standard ist gewöhnlich', () => {
     // Kosmetik Stufe 3: Abendstrand (selten), Raster und Picknick (gewöhnlich), Roségold und Folie (selten)
     // Würfe (2.23, Wahl des Users): Herz, Gummihuhn, Konfetti, Wasserbombe gewöhnlich; Hase, Torte, Schneeball selten;
-    // Kackhaufen und Pokal episch; die Krone legendär
+    // Kackhaufen und Pokal episch; die Krone legendär. AW3 Runde 3: Kürbis selten, Melone episch, Sternschnuppe legendär
     // Avatare (W73, Wahl des Users): 20 schlichte Figuren frei, Emoji-Figuren 16 selten, 9 episch, 3 legendär, dazu Thron
-    // (episch) und AW3 (6 gewöhnlich, Löwe legendär). Emotes AW3: Schrei selten, Gespenst, Popcorn, Teufelchen episch, Ziege legendär
+    // (legendär seit 15.12.) und AW3 (6 gewöhnlich, Löwe legendär). Emotes AW3: Schrei und Ups selten, Gespenst, Popcorn,
+    // Teufelchen episch, Ziege legendär. Klänge: dazu der Gong episch
     const extra: Partial<Record<CosmArt, number[]>> = {
       design: [3, 3, 1, 0],
       karten: [5, 4, 1, 0],
-      wurf: [4, 3, 2, 1],
-      avatar: [6, 16, 10, 4],
-      emote: [3, 3, 4, 1],
+      wurf: [4, 4, 3, 2],
+      avatar: [6, 16, 9, 5],
+      emote: [3, 4, 4, 1],
+      klang: [3, 2, 2, 0],
       // Phrasen (W63, wirtschaft-0-9.md): 8 frei, 14 gewöhnlich, 8 selten, 4 episch, 2 legendär
       phrase: [14, 8, 4, 2],
     };
@@ -144,7 +163,7 @@ describe('cosmOf', () => {
 
   it('Listen bleiben höchstens so lang wie der Katalog der Art', () => {
     const many = Array.from({ length: 500 }, (_, i) => cosmIds('klang')[i % cosmIds('klang').length]);
-    expect(cosmOf({ klang: many }, false)?.klang).toBe('0123456789ab');
+    expect(cosmOf({ klang: many }, false)?.klang).toBe('0123456789abc');
   });
 
   it('ohne ein Teil bleibt nur vis (Premium, W62), vis nur bei true', () => {
@@ -214,7 +233,7 @@ describe('Aktion cosm und Ansicht', () => {
     // Ohne vis: Deck, Würfel und Avatar, das Design nicht (Tischdesign teilen nur mit Premium)
     expect(own[0].cosm).toEqual({ karten: 'vinyl-dark', wuerfel: 'marmor', avatar: '🌶️' });
     const other = viewFor(st, 'h').players;
-    expect(other[0].cosm?.klang).toBe('0123456789ab');
+    expect(other[0].cosm?.klang).toBe('0123456789abc');
     // Ein Gast mit vis teilt kein Design, und vis selbst sieht niemand sonst
     expect(other[1].cosm).toEqual({ karten: 'vinyl-dark', wuerfel: 'marmor', avatar: '🌶️' });
     // Nur der Gastgeber mit vis teilt sein Design
@@ -226,7 +245,7 @@ describe('Aktion cosm und Ansicht', () => {
       avatar: '🌶️',
     });
     // Der Zustand beim Gastgeber bleibt unberührt
-    expect(st.players[1].cosm?.wurf).toBe('0123456789ab');
+    expect(st.players[1].cosm?.wurf).toBe('0123456789abcde');
   });
 
   it('8 Plätze mit voller Ausrüstung passen in die Ansicht, in der Lobby die eigene und fremde Avatare', () => {

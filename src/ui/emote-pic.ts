@@ -33,6 +33,7 @@ const FILE: Readonly<Record<string, string>> = {
   '🍿': 'popcorn',
   '😈': 'teufelchen',
   '🐐': 'ziege',
+  '🫢': 'ups',
 };
 /**
  * Animiert nur ab episch (Entscheidung des Users G2-8, 14.12.2026, KW1). 🤯 und 🦄 sind selten und bleiben still,

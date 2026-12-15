@@ -1,10 +1,16 @@
 /* Englischer Zwilling von ui-sheets.ts (Weg A), gleiche Schlüssel und Stelligkeit. */
-import type { TossItem } from '../../game/types';
+import type { TossApp, TossItem } from '../../game/types';
+
+export interface TossText {
+  hit: string;
+  title: string;
+  ask: string;
+  btn: string;
+  on: string;
+}
 
 /** Hit lines must keep the word "you", ui-sheets-say.en.ts swaps it for a name */
-export const TOSS_TEXT: Readonly<
-  Record<TossItem, { hit: string; title: string; ask: string; btn: string; on: string }>
-> = {
+export const TOSS_TEXT: Readonly<Record<Exclude<TossItem, TossApp>, TossText>> = {
   tomato: {
     hit: 'throws a tomato at you',
     title: 'Tomato from',
@@ -92,6 +98,7 @@ export const SOUND_META: Readonly<Record<string, { icon: string; label: string; 
   trompete: { icon: '🎺', label: 'Trumpet' },
   buh: { icon: '👎', label: 'Boo' },
   chor: { icon: '😇', label: 'Choir' },
+  gong: { icon: '🔔', label: 'Gong' },
 };
 
 export const UI_TEXT = {

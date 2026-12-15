@@ -73,6 +73,7 @@ import turn from '../assets/sfx/turn.mp3';
 import turnsoft from '../assets/sfx/turnsoft.mp3';
 import buh from '../assets/sfx/klang-buh.mp3';
 import chor from '../assets/sfx/klang-chor.mp3';
+import gong from '../assets/sfx/klang-gong.mp3';
 import kuhglocke from '../assets/sfx/klang-kuhglocke.mp3';
 import trommelwirbel from '../assets/sfx/klang-trommelwirbel.mp3';
 import trompete from '../assets/sfx/klang-trompete.mp3';
@@ -87,6 +88,9 @@ import wurf_schneeball from '../assets/sfx/wurf-schneeball.mp3';
 import wurf_kackhaufen from '../assets/sfx/wurf-kackhaufen.mp3';
 import wurf_pokal from '../assets/sfx/wurf-pokal.mp3';
 import wurf_krone from '../assets/sfx/wurf-krone.mp3';
+import wurf_melone from '../assets/sfx/wurf-melone.mp3';
+import wurf_sternschnuppe from '../assets/sfx/wurf-sternschnuppe.mp3';
+import wurf_kuerbis from '../assets/sfx/wurf-kuerbis.mp3';
 import type { SampleName } from './samples';
 
 export const URLS: Readonly<Record<SampleName, string>> = {
@@ -164,6 +168,7 @@ export const URLS: Readonly<Record<SampleName, string>> = {
   turnsoft,
   buh,
   chor,
+  gong,
   kuhglocke,
   trommelwirbel,
   trompete,
@@ -178,6 +183,9 @@ export const URLS: Readonly<Record<SampleName, string>> = {
   wurf_kackhaufen,
   wurf_pokal,
   wurf_krone,
+  wurf_melone,
+  wurf_sternschnuppe,
+  wurf_kuerbis,
 };
 
 /** Lautstärke je Aufnahme, damit alle ungefähr gleich laut wirken */
@@ -271,6 +279,8 @@ export const GAIN: Readonly<Record<SampleName, number>> = {
   // Kosmetik (W38): Soundboard, alle auf -22 dB angeglichen wie die Standardklänge, der Chor (episch) läuft 3,6 s
   buh: 1,
   chor: 1,
+  // AW3 Runde 3: Gong (episch) 4,2 s, die Landeklänge beginnen mit dem Aufprall, alle auf -22 dB wie die übrigen
+  gong: 1,
   kuhglocke: 1,
   trommelwirbel: 1,
   trompete: 1,
@@ -287,4 +297,7 @@ export const GAIN: Readonly<Record<SampleName, number>> = {
   wurf_kackhaufen: 1.15,
   wurf_pokal: 1,
   wurf_krone: 1,
+  wurf_melone: 1,
+  wurf_sternschnuppe: 1,
+  wurf_kuerbis: 1,
 };

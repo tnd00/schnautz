@@ -20,6 +20,7 @@ const NAMES: Readonly<Record<string, string>> = {
   '🎺': 'trompete',
   '👎': 'buh',
   '😇': 'chor',
+  '🔔': 'gong',
   // Große Meldungen am Tisch
   '⚔': 'revanche',
   '💤': 'schlaf',

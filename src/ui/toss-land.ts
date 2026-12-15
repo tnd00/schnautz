@@ -29,6 +29,9 @@ export const ART: Readonly<Record<TossItem, Art>> = {
   torte: 'klecks',
   schneeball: 'klecks',
   pokal: 'aufsetzen',
+  melone: 'klecks',
+  sternschnuppe: 'klecks',
+  kuerbis: 'klecks',
 };
 
 /** Klecks: Dauer, Rutschen nach unten, Ende (1 zerläuft, sonst Wachsen beim Versickern oder Zerstäuben). wahl-5.html KLECKS */
@@ -39,6 +42,10 @@ const KLECKS: Partial<Record<TossItem, readonly [dur: number, rutsch: number, en
   wasserbombe: [1800, 0, 1.18],
   torte: [3400, 28, 1],
   schneeball: [2000, 0, 1.25],
+  // AW3 Runde 3 ohne Vorlage in wahl-5.html: Werte nach diesen Mustern, abgestimmt mit a0 (15.12.2026)
+  melone: [3600, 14, 1],
+  sternschnuppe: [4200, 0, 1.18],
+  kuerbis: [2600, 10, 1],
 };
 /** Farben der Spritzer und Funken. wahl-5.html TEILCHEN (krone und pokal sind die Funken) */
 const TEILCHEN: Partial<Record<TossItem, readonly string[]>> = {
@@ -50,6 +57,9 @@ const TEILCHEN: Partial<Record<TossItem, readonly string[]>> = {
   poo: ['#7a4a1f', '#9c6b3a'],
   crown: ['#ffd27a', '#fff1c4'],
   pokal: ['#ffd27a', '#fff1c4'],
+  melone: ['#e8433a', '#ff7a8a', '#2fa84f'],
+  sternschnuppe: ['#ffd27a', '#fff1c4', '#8f6bff'],
+  kuerbis: ['#f67b20', '#ffb347', '#f6d36b'],
 };
 /** wahl-5.html KONFETTI */
 const KONFETTI = ['#ff5a78', '#3ec7c2', '#7c5cff', '#ff9a3c', '#ffffff'];
@@ -71,6 +81,9 @@ export const LAND_MS: Readonly<Record<TossItem, number>> = {
   torte: 3400,
   schneeball: 2000,
   pokal: 2800,
+  melone: 3600,
+  sternschnuppe: 4200,
+  kuerbis: 2600,
 };
 
 /** wahl-5.html tf(dx, dy, s, r), Wege mal k */
@@ -233,7 +246,8 @@ export function burst(
   if (!quiet) wobble(tile);
   if (art === 'klecks') {
     const c = TEILCHEN[item];
-    if (c && !quiet) splash(fly, x, y, k, c, item === 'wasserbombe' || item === 'schneeball' ? 14 : 7, 70);
+    if (c && !quiet)
+      splash(fly, x, y, k, c, ['wasserbombe', 'schneeball', 'melone', 'sternschnuppe'].includes(item) ? 14 : 7, 70);
     return;
   }
   if (art === 'aufsetzen') {

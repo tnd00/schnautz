@@ -15,6 +15,8 @@ import {
   hostTable,
   joinTable,
   myId,
+  START,
+  startReady,
   unlockDev,
 } from './helpers';
 
@@ -408,5 +410,94 @@ test('W59: Deck je Platz und Tischdesign des Gastgebers', async ({ browser }, in
     expect(await legacy.locator('html').getAttribute('data-kd')).toBeNull();
   });
 
+  expect(errors.list).toEqual([]);
+});
+
+/*
+ * AW3 Runde 3 (15.12.2026): Ein App-Gast rüstet über die Brücke die Melone aus (nur App-Katalog, auf der Webseite nie
+ * im Menü) und wirft sie auf den Gastgeber an der Webseite. Der sieht die Landung auf seinem Platz und hört
+ * wurf-melone. Der erste Wurf darf noch den Ersatzklang spielen (die Aufnahme lädt beim Abwurf), der zweite nicht.
+ */
+test('AW3: App-Gast wirft die Melone, die Webseite zeigt die Landung und spielt ihren Klang', async ({
+  browser,
+}, info) => {
+  test.setTimeout(3 * 60_000);
+  const errors = new Errors();
+  const hctx = await desktop(browser);
+  await hctx.addInitScript(() => {
+    const w = window as unknown as { __played: string[] };
+    w.__played = [];
+    const tag = new WeakMap<object, string>();
+    const ab = Response.prototype.arrayBuffer;
+    Response.prototype.arrayBuffer = async function (this: Response) {
+      const b = await ab.call(this);
+      tag.set(b, this.url);
+      return b;
+    };
+    const dec = BaseAudioContext.prototype.decodeAudioData;
+    BaseAudioContext.prototype.decodeAudioData = function (this: BaseAudioContext, b: ArrayBuffer) {
+      const u = tag.get(b);
+      return dec.call(this, b).then((x) => {
+        if (u) tag.set(x, u);
+        return x;
+      });
+    } as typeof dec;
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (this: AudioBufferSourceNode, ...a: number[]) {
+      const u = this.buffer ? tag.get(this.buffer) : undefined;
+      if (u) w.__played.push(u.split('/').pop() ?? '');
+      return start.apply(this, a as [number?, number?, number?]);
+    };
+  });
+  const host = errors.watch(await hctx.newPage(), 'host');
+  const app = await guest(browser, errors, 'app', { app: true });
+  const played = () => host.evaluate(() => (window as unknown as { __played: string[] }).__played);
+  const code = await hostTable(host, 'Tina');
+  await host.evaluate(() => {
+    const s = window.__schnautz!;
+    s.act(s.H.st!, s.App.me, { type: 'game', game: 'shithead' });
+    s.hostCommit();
+  });
+  await app.goto(START);
+  await startReady(app);
+  await app.evaluate(() =>
+    (window as unknown as { schnautzFrame: { send(x: unknown): void } }).schnautzFrame.send({
+      t: 'cosmetics',
+      equip: { wurf: ['wurf.melone'] },
+      visible: true,
+    }),
+  );
+  await joinTable(app, code, 'Kalle-App');
+  await fillWithBots(host, 4);
+  const [hid, aid] = [await myId(host), await myId(app)];
+  // Der Gastgeber hält die Würfe kompakt als Katalogzeichen, dass es die Melone ist, zeigt das Menü der App unten
+  await expect
+    .poll(() => host.evaluate((i) => window.__schnautz?.H.st?.players.find((p) => p.id === i)?.cosm?.wurf ?? '', aid))
+    .not.toBe('');
+  await host.click('[data-act=start]');
+  await expect(app.locator('#scr-game')).toBeVisible();
+  await host.evaluate(() => {
+    window.__schnautz!.BOTS.hold = true;
+  });
+  // Klänge laden beim ersten Tipp (unlockAudio)
+  await host.evaluate(() => document.dispatchEvent(new PointerEvent('pointerup')));
+  await host.waitForTimeout(1500);
+
+  const throwMelone = async () => {
+    await app.click('#emofab');
+    await app.click('#emotes [data-act=etab][data-t=toss]');
+    await app.click('#emotes [data-act=tossitem][data-item=melone]');
+    await app.click(`#emotes [data-act=toss][data-to="${hid}"]`);
+  };
+  await throwMelone();
+  await expect(host.locator('.tossmark.melone, .landfx').first()).toBeAttached({ timeout: 4000 });
+  await host.screenshot({ path: info.outputPath('melone-host.png') });
+  await expect.poll(() => host.locator('.tossmark, .landfx').count(), { timeout: 8000 }).toBe(0);
+  const first = (await played()).length;
+  await throwMelone();
+  await expect(host.locator('.tossmark.melone, .landfx').first()).toBeAttached({ timeout: 4000 });
+  await expect
+    .poll(async () => (await played()).slice(first).some((n) => n.startsWith('wurf-melone')), { timeout: 5000 })
+    .toBe(true);
   expect(errors.list).toEqual([]);
 });

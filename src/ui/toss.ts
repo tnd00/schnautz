@@ -4,11 +4,11 @@
  */
 import { EMOTES, EMOTES_ALL, TOSS_ALL, TOSS_GAP_MS, TOSS_ICON, TOSS_ITEMS } from '../game/constants';
 import { SEAT } from '../content/texts/seat';
-import { TOSS_TEXT, UI_TEXT } from '../content/texts/ui-sheets';
-import { isStd, menuOf, type CosmListArt } from '../game/cosmetics';
+import { TOSS_TEXT, UI_TEXT, type TossText } from '../content/texts/ui-sheets';
+import { isStd, menuOf, stdOf, type CosmListArt } from '../game/cosmetics';
 import FW from '../assets/cosmetics/emote/feuerwerk.webp';
 import FW_STILL from '../assets/cosmetics/emote/feuerwerk-still.webp';
-import type { Cosm, LogEntry, Player, TossItem, View } from '../game/types';
+import type { Cosm, LogEntry, Player, TossApp, TossItem, View } from '../game/types';
 import { App } from './app';
 import { pics } from './pics';
 import { isApp } from './native';
@@ -24,7 +24,13 @@ import { seatOrder } from './helpers';
 import { hasSample, wantSample, type SampleName } from './samples';
 import { sfx, sfxCalm, type SoundName } from './sound';
 
-export { TOSS_TEXT };
+type TossStd = Exclude<TossItem, TossApp>;
+/** Ein Wurf nur aus der App (AW3): Texte und Farben kommen mit cosm-pics, bis dahin die des Standardteils */
+const std = (item: TossItem): TossStd => (Object.hasOwn(TOSS_TEXT, item) ? item : stdOf('wurf', item)) as TossStd;
+/** Eintrag einer nachgeladenen Tabelle nur mit eigenem Schlüssel (Projektregel hasOwn) */
+const own = <T>(t: Readonly<Record<string, T>> | undefined, k: string): T | undefined =>
+  t && Object.hasOwn(t, k) ? t[k] : undefined;
+export const tossText = (item: TossItem): TossText => own(pics()?.TOSS_APP_TEXT, item) ?? TOSS_TEXT[std(item)];
 
 export type TossEntry = Extract<LogEntry, { k: 'toss' }>;
 
@@ -119,6 +125,9 @@ const SFX_OF: Readonly<Record<TossItem, SoundName>> = {
   torte: 'wurf_torte',
   schneeball: 'wurf_schneeball',
   pokal: 'wurf_pokal',
+  melone: 'wurf_melone',
+  sternschnuppe: 'wurf_sternschnuppe',
+  kuerbis: 'wurf_kuerbis',
 };
 /** Bis die eigene Aufnahme geladen ist (erster Wurf, weniger Bewegung ohne Flug), spielt der Klang von früher */
 const SFX_FALLBACK: Readonly<Partial<Record<TossItem, SoundName>>> = {
@@ -130,6 +139,9 @@ const SFX_FALLBACK: Readonly<Partial<Record<TossItem, SoundName>>> = {
   torte: 'splat',
   schneeball: 'plop',
   pokal: 'crown',
+  melone: 'splat',
+  sternschnuppe: 'crown',
+  kuerbis: 'splat',
 };
 const sfxOf = (item: TossItem): SoundName => {
   const s = SFX_OF[item];
@@ -333,12 +345,12 @@ function land(e: TossEntry): void {
   if (hitMe && e.p && now - TOSS.hintAt >= 1500) {
     TOSS.hintAt = now;
     // emit sagt nur Eigenes vor, der Wurf kommt von jemand anderem, betrifft aber mich
-    say(`${nameOf(e.p)} ${TOSS_TEXT[e.item].hit}`, 'mine');
+    say(`${nameOf(e.p)} ${tossText(e.item).hit}`, 'mine');
     const v = App.view;
     if (v)
       emit(cueOf(e, { prev: v, v, fresh: [e], me: App.me, seqd: false }), {
         pid: e.p,
-        text: TOSS_TEXT[e.item].hit,
+        text: tossText(e.item).hit,
         delay: 0,
       });
   }
@@ -352,7 +364,7 @@ function land(e: TossEntry): void {
 }
 
 /** Farben der Spritzer, wenn es mich trifft */
-const HIT_COLORS: Readonly<Record<TossItem, readonly string[]>> = {
+const HIT_COLORS: Readonly<Record<TossStd, readonly string[]>> = {
   tomato: ['#e0362b', '#ff7a66', '#b21c16'],
   egg: ['#ffcb2e', '#f8f3e4', '#f6a91d'],
   poo: ['#7a4a1f', '#9c6b3a', '#5e3714'],
@@ -366,6 +378,7 @@ const HIT_COLORS: Readonly<Record<TossItem, readonly string[]>> = {
   schneeball: ['#ffffff', '#dcecff', '#b9d6f2'],
   pokal: ['#f3cd7d', '#ffe9a8', '#d6a24a'],
 };
+const hitColors = (item: TossItem): readonly string[] => own(pics()?.HIT_APP, item) ?? HIT_COLORS[std(item)];
 
 /**
  * Volltreffer auf mich: Das Ding klatscht groß auf den eigenen Platz, der Rand färbt sich, es spritzt und wackelt.
@@ -376,7 +389,7 @@ function hitMeFx(item: TossItem): void {
   flash.className = `hitflash ${item}`;
   // Nur die Kosmetik hat keine eigene Regel in feedback.css (die sechs freien schon), ihr Rand nimmt die erste Spritzerfarbe
   if (!TOSS_ITEMS.includes(item))
-    flash.style.setProperty('--hit', `color-mix(in srgb, ${HIT_COLORS[item][0]} 70%, transparent)`);
+    flash.style.setProperty('--hit', `color-mix(in srgb, ${hitColors(item)[0]} 70%, transparent)`);
   $('#fly').appendChild(flash);
   setTimeout(() => flash.remove(), 1000);
   haptic('big');
@@ -405,7 +418,7 @@ function hitMeFx(item: TossItem): void {
     { duration: 1500, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'forwards' },
   ).onfinish = () => big.remove();
   setTimeout(() => big.remove(), 1900);
-  const colors = HIT_COLORS[item];
+  const colors = hitColors(item);
   for (let i = 0; i < 16; i++) {
     const d = document.createElement('i');
     d.className = 'hitdrop';
@@ -480,7 +493,7 @@ export function markTosses(): void {
       s.alt = '';
       s.draggable = false;
       // „Tomate von dir“, nie „von Du“
-      s.title = `${TOSS_TEXT[m.item].title} ${m.by === App.me ? UI_TEXT.toss.byMe : nameOf(m.by)}`;
+      s.title = `${tossText(m.item).title} ${m.by === App.me ? UI_TEXT.toss.byMe : nameOf(m.by)}`;
       s.style.width = `${body.w}px`;
       s.style.marginTop = `${body.dy < 0 ? sitIn(a.el, body.dy, body.w) : body.dy}px`;
       a.el.appendChild(s);
@@ -548,7 +561,7 @@ export function openPick(pid: string): void {
     : myMenu('wurf', TOSS_ITEMS, TOSS_ALL)
         .map(
           (it) =>
-            `<button type="button" data-act="toss" data-item="${it}" data-to="${esc(pid)}" aria-label="${esc(`${TOSS_TEXT[it].on} ${name}`)}"${App.tossBlock ? ' disabled' : ''}>${tossFace(it)}</button>`,
+            `<button type="button" data-act="toss" data-item="${it}" data-to="${esc(pid)}" aria-label="${esc(`${tossText(it).on} ${name}`)}"${App.tossBlock ? ' disabled' : ''}>${tossFace(it)}</button>`,
         )
         .join('') + hostBtn(pid);
   placePick();

@@ -197,6 +197,9 @@ export const COSM_STD: Readonly<Record<CosmListArt, Readonly<Record<string, stri
     torte: 'egg',
     schneeball: 'egg',
     pokal: 'crown',
+    melone: 'tomato',
+    sternschnuppe: 'crown',
+    kuerbis: 'tomato',
   },
   emote: {
     '🥳': '👏',
@@ -210,8 +213,17 @@ export const COSM_STD: Readonly<Record<CosmListArt, Readonly<Record<string, stri
     '🍿': '😂',
     '😈': '🔥',
     '🐐': '👏',
+    '🫢': '🙈',
   },
-  klang: { tusch: 'horn', kuhglocke: 'horn', trommelwirbel: 'roll', trompete: 'horn', buh: 'sad', chor: 'ooh' },
+  klang: {
+    tusch: 'horn',
+    kuhglocke: 'horn',
+    trommelwirbel: 'roll',
+    trompete: 'horn',
+    buh: 'sad',
+    chor: 'ooh',
+    gong: 'horn',
+  },
   // Phrasen reisen als Text im Chat, ein Ersatz ist nie nötig
   phrase: {},
 };

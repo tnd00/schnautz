@@ -36,6 +36,7 @@ describe('Emotes als Bilder', () => {
       'popcorn',
       'teufelchen',
       'ziege',
+      'ups',
     ])
       expect(statSync(join(DIR, `${f}.webp`)).size, f).toBeLessThan(21_000);
   });
@@ -71,6 +72,7 @@ describe('Emotes als Bilder', () => {
       'popcorn',
       'teufelchen',
       'ziege',
+      'ups',
     ])
       expect(q, f).toContain(`| emote/${f}.webp`);
   });

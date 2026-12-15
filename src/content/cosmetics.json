@@ -150,6 +150,18 @@
       {
         "id": "wurf.pokal",
         "r": "episch"
+      },
+      {
+        "id": "wurf.melone",
+        "r": "episch"
+      },
+      {
+        "id": "wurf.sternschnuppe",
+        "r": "legendaer"
+      },
+      {
+        "id": "wurf.kuerbis",
+        "r": "selten"
       }
     ]
   },
@@ -211,6 +223,10 @@
       {
         "id": "emote.🐐",
         "r": "legendaer"
+      },
+      {
+        "id": "emote.🫢",
+        "r": "selten"
       }
     ]
   },
@@ -240,6 +256,10 @@
       },
       {
         "id": "klang.chor",
+        "r": "episch"
+      },
+      {
+        "id": "klang.gong",
         "r": "episch"
       }
     ]
@@ -382,7 +402,7 @@
       },
       {
         "id": "avatar.thron",
-        "r": "episch"
+        "r": "legendaer"
       },
       {
         "id": "avatar.🧑‍🍳",
