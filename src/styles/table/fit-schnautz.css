@@ -52,6 +52,10 @@
   #table[data-game='schnautz'] .mehead:has(> .swim, > .reign) > .tag[data-k='king'] {
     display: none;
   }
+  /* Krone und „schwimmt“ zusammen: In der Pille reicht die Zahl, sonst liegt der Chat-Knopf auf ihr (Legacy, 360 px) */
+  #table[data-game='schnautz'] .mehead:has(> .swim):has(> .reign) .pill .hw {
+    display: none;
+  }
 }
 
 @media (max-width: 960px) {
