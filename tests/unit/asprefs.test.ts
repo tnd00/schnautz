@@ -37,6 +37,12 @@ describe('asPrefs', () => {
     expect(asPrefs({ zones: true }).hitZones).toBe(false);
   });
 
+  it('vinyl-ein-deck: Vinyl dunkel wird Vinyl, nie der Standard aus Versehen', () => {
+    expect(asPrefs({ deck: 'vinyl-dark' }).deck).toBe('vinyl');
+    expect(asPrefs({ deck: 'classic' }).deck).toBe('classic');
+    expect(asPrefs({ deck: 'holz' }).deck).toBe('vinyl');
+  });
+
   it('übernimmt gültige Werte unverändert', () => {
     expect(asPrefs(FULL)).toEqual(FULL);
     expect(asPrefs({ ...FULL, look: 'legacy', deck: 'vinyl', theme: 'light', calm: 'off', turnTone: 'off' })).toEqual({

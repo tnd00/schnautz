@@ -48,8 +48,8 @@ test('Design: Wahl über das Menü wirkt sofort und bleibt nach dem Neuladen', a
   await expect(sheet).toBeVisible();
   await expect(page.locator('#scr-game')).toBeVisible();
 
-  // Pfeiltaste wählt das nächste Deck und nimmt den Fokus mit, Vinyl dunkel gilt auch unter Legacy
-  await expect(sheet.locator('[role=radio][data-dsg=deck]')).toHaveCount(3);
+  // Pfeiltaste wählt das nächste Deck und nimmt den Fokus mit. Seit vinyl-ein-deck nur noch Vinyl und Klassisch
+  await expect(sheet.locator('[role=radio][data-dsg=deck]')).toHaveCount(2);
   // Kartendeck steht auf dem zweiten Reiter, Pfeiltaste rechts wechselt dorthin
   await sheet.locator('[role=tab][data-dtab=look]').focus();
   await page.keyboard.press('ArrowRight');
@@ -57,9 +57,6 @@ test('Design: Wahl über das Menü wirkt sofort und bleibt nach dem Neuladen', a
   await expect(radio('deck', 'vinyl')).toBeVisible();
   await expect(radio('look', 'sticker')).toBeHidden();
   await radio('deck', 'vinyl').focus();
-  await page.keyboard.press('ArrowDown');
-  await expect(radio('deck', 'vinyl-dark')).toBeFocused();
-  await expect(html).toHaveAttribute('data-deck', 'vinyl-dark');
   await page.keyboard.press('ArrowDown');
   await expect(radio('deck', 'classic')).toHaveAttribute('aria-checked', 'true');
   await expect(radio('deck', 'classic')).toBeFocused();
@@ -255,6 +252,7 @@ test('Design: alle neun Kombinationen aus Design und Kartendeck stehen am Tisch'
       .evaluate((el) => `${getComputedStyle(el).backgroundColor} ${getComputedStyle(el).backgroundImage}`);
   const faces: Record<string, string> = {};
   for (const design of ['sticker', 'dark', 'legacy'] as const) {
+    // vinyl-dark: so steht es noch bei allen, die es früher gewählt haben, es zeigt jetzt Vinyl
     for (const deck of ['vinyl', 'vinyl-dark', 'classic'] as const) {
       await page.evaluate(
         ([l, d]) => {
@@ -267,7 +265,7 @@ test('Design: alle neun Kombinationen aus Design und Kartendeck stehen am Tisch'
       await page.reload();
       await expect(page.locator('#scr-game')).toBeVisible();
       await expect(html).toHaveAttribute('data-look', design === 'legacy' ? 'legacy' : 'sticker');
-      await expect(html).toHaveAttribute('data-deck', deck);
+      await expect(html).toHaveAttribute('data-deck', deck === 'vinyl-dark' ? 'vinyl' : deck);
       if (design === 'legacy') await expect(html).toHaveClass(/\blook-ready\b/);
       if (design === 'dark') await expect(html).toHaveAttribute('data-theme', 'dark');
       await expect(page.locator('#scr-game .card[data-r]').first()).toBeVisible();
@@ -276,15 +274,16 @@ test('Design: alle neun Kombinationen aus Design und Kartendeck stehen am Tisch'
       faces[`${design}/${deck}`] = await face();
     }
   }
-  // Jedes Deck zeichnet die Karten anders, in jedem Design gleich: Sticker dunkel färbt Vinyl nicht mehr um
+  // vinyl-ein-deck: Vinyl und Klassisch zeichnen anders, gespeichertes Vinyl dunkel ist Vinyl. Vinyl folgt dem Thema
+  // (unter Sticker dunkel gedimmt, unter Legacy hell), Klassisch sieht überall gleich aus
   for (const design of ['sticker', 'dark', 'legacy']) {
-    const [a, b, c] = ['vinyl', 'vinyl-dark', 'classic'].map((d) => faces[`${design}/${d}`]);
-    expect(new Set([a, b, c]).size, design).toBe(3);
+    expect(faces[`${design}/vinyl`], design).not.toBe(faces[`${design}/classic`]);
+    expect(faces[`${design}/vinyl-dark`], design).toBe(faces[`${design}/vinyl`]);
   }
-  for (const deck of ['vinyl', 'vinyl-dark']) {
-    expect(faces[`dark/${deck}`], deck).toBe(faces[`sticker/${deck}`]);
-    expect(faces[`legacy/${deck}`], deck).toBe(faces[`sticker/${deck}`]);
-  }
+  expect(faces['dark/vinyl']).not.toBe(faces['sticker/vinyl']);
+  expect(faces['legacy/vinyl']).toBe(faces['sticker/vinyl']);
+  expect(faces['dark/classic']).toBe(faces['sticker/classic']);
+  expect(faces['legacy/classic']).toBe(faces['sticker/classic']);
   expect(errors.list).toEqual([]);
 });
 

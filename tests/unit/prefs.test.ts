@@ -58,7 +58,7 @@ describe('prefs', () => {
 
   it('Automatisch ist Standard und folgt dem Gerät, eine eigene Wahl im Speicher schaltet es ab', () => {
     sysDark = true;
-    expect(prefs()).toMatchObject({ auto: true, look: 'sticker', theme: 'dark', deck: 'vinyl-dark' });
+    expect(prefs()).toMatchObject({ auto: true, look: 'sticker', theme: 'dark', deck: 'vinyl' });
     sysDark = false;
     expect(prefs()).toMatchObject({ auto: true, look: 'sticker', theme: 'light', deck: 'vinyl' });
     // Wer früher schon selbst gewählt hat, behält seine Wahl
@@ -67,7 +67,14 @@ describe('prefs', () => {
     expect(prefs()).toMatchObject({ auto: false, theme: 'light', deck: 'classic' });
     // Ausdrücklich wieder an
     setPref('auto', true);
-    expect(prefs()).toMatchObject({ auto: true, theme: 'dark', deck: 'vinyl-dark' });
+    expect(prefs()).toMatchObject({ auto: true, theme: 'dark', deck: 'vinyl' });
+  });
+
+  it('vinyl-ein-deck: gespeichertes Vinyl dunkel wird Vinyl und bleibt eine eigene Wahl', () => {
+    mem.set('schnautz:deck', '"vinyl-dark"');
+    mem.set('schnautz:theme', '"dark"');
+    sysDark = false;
+    expect(prefs()).toMatchObject({ auto: false, theme: 'dark', deck: 'vinyl' });
   });
 
   it('gibt allen mit dem alten Standard Legacy jetzt Sticker, eine neue Wahl gilt', () => {

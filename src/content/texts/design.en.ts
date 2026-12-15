@@ -12,8 +12,7 @@ export const DESIGN_TEXT = {
   ],
   deck: 'Card deck',
   decks: [
-    ['vinyl', 'Vinyl', 'Bold symbols, readable even from the far end of the sofa.'],
-    ['vinyl-dark', 'Vinyl dark', 'Vinyl on dimmed paper. No glare, not even at three in the morning.'],
+    ['vinyl', 'Vinyl', 'Bold symbols, readable even from the far end of the sofa. On dimmed paper in the dark design.'],
     ['classic', 'Classic', 'The good old deck with face cards.'],
   ],
   legacyFail: "Legacy won't load right now. The table stays Sticker, try again in a moment.",

@@ -1,6 +1,6 @@
 /*
  * Bogen „Design“ in #modal (Runde 6 von 2.8, Entscheidungen des Users vom 27.11.2026): Design (Sticker, Sticker dunkel
- * oder Legacy) und Kartendeck (Vinyl, Vinyl dunkel oder Klassisch) getrennt auf zwei Reitern, je als Radiogruppe mit
+ * oder Legacy) und Kartendeck (Vinyl oder Klassisch) getrennt auf zwei Reitern, je als Radiogruppe mit
  * Pfeiltasten. Kommen mehr dazu, scrollt der Reiter in sich (User 27.11.2026). Die Wahl wirkt
  * sofort über setLook und setDeck, der Bogen bleibt offen, bis man ihn schließt. Lädt nach (openDesign in
  * src/ui/look.ts) wie „Bedienung“ und nutzt dessen Zeilen (.gset). Der Bogen selbst ist Rahmen und bleibt in beiden

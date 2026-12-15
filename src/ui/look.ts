@@ -1,7 +1,7 @@
 /*
  * Look am Tisch (Plan 2.8 Abschnitt 8, legacy.md 8 und 9): Sticker oder Legacy-Design als `data-look` an `html`, das
- * Kartendeck (Vinyl, Vinyl dunkel oder Klassisch) getrennt davon als `data-deck`, in jedem Design gleich. Dazu das
- * Thema als `data-theme`, aber nur unter Sticker. Das Thema färbt kein Deck um, ein neues Deck braucht nur seinen Wert,
+ * Kartendeck (Vinyl oder Klassisch) getrennt davon als `data-deck`. Dazu das Thema als `data-theme`, aber nur unter
+ * Sticker. Das dunkle Thema dimmt Vinyl (table/cards-vinyl.css), sonst färbt kein Design ein Deck um. Ein neues Deck braucht nur seinen Wert,
  * einen Texteintrag und eine CSS-Datei (Anleitung in table/cards-vinyl.css). Render-Code verzweigt nie nach Look oder
  * Deck, Ausnahmen stehen nur hier (Paletten, theme-color, Nachladen der Stücke).
  *
@@ -117,7 +117,7 @@ export function deckOf(karten: unknown): { deck: Deck; kr: string | null } {
  * W59: Deck eines Platzes (`cosm.karten`, Name ohne Art) für seine Kachel, Zeile oder fliegende Karte. Vinyl und die
  * Rücken hängen per @scope am nächsten data-deck und data-kr, ein leeres data-kr zeigt den Standardrücken. Ohne
  * Karten-Kosmetik (KI, Webseite) gilt das Grunddeck des Geräts ohne Rücken. Kommt das Gerätedeck aus der Kosmetik der
- * App (Merker `kk`), gilt das Standarddeck (Vinyl, im dunklen Thema Vinyl dunkel), sonst trügen alle anderen die eigenen
+ * App (Merker `kk`), gilt das Standarddeck Vinyl (im dunklen Thema von selbst dunkel), sonst trügen alle anderen die eigenen
  * Karten (karten-sitz, Entscheidung web-main 15.12.2026). Der eigene Platz und die Mitte rufen das nicht auf. Ein fremder Rücken lädt das Kosmetik-Stück, bis dahin hält die Wache in base.css den Tisch
  * verdeckt (kosm-wait).
  */
@@ -126,7 +126,7 @@ export function seatDeck(karten: unknown): { deck: Deck; kr: string } {
     // Ohne DOM (Unit-Tests der Tischbausteine) gilt der Standard
     const h: DOMStringMap = typeof document === 'undefined' ? {} : document.documentElement.dataset;
     const own = DECKS.find((x) => x === h.deck) ?? DEFAULT_DECK;
-    return { deck: LS.get<unknown>('kk', false) !== true ? own : h.theme === 'dark' ? 'vinyl-dark' : 'vinyl', kr: '' };
+    return { deck: LS.get<unknown>('kk', false) !== true ? own : 'vinyl', kr: '' };
   }
   const { deck, kr } = deckOf(`karten.${karten}`);
   if (kr) waitKosm();
@@ -313,7 +313,7 @@ export function setDeck(d: Deck, kr: string | null = null, kk = false): void {
   redraw();
 }
 
-const DECKS: readonly Deck[] = ['vinyl', 'vinyl-dark', 'classic'];
+const DECKS: readonly Deck[] = ['vinyl', 'classic'];
 
 /**
  * Design und Deck zur Ausrüstung: Kosmetik-Designs bringen ihr Thema mit, Rücken liegen über Vinyl, `design.legacy`

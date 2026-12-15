@@ -301,7 +301,8 @@ test('W59: Deck je Platz und Tischdesign des Gastgebers', async ({ browser }, in
   await joinTable(sticker, code, 'Bartholomäus-Kim');
   await joinTable(legacy, code, 'Wilhelmine-Luise');
   await fillWithBots(host, 8);
-  // Gäste und KIs bekommen ihr Deck direkt im Stand (die Webseite hat keine Ausrüstung), ohne vis
+  // Gäste und KIs bekommen ihr Deck direkt im Stand (die Webseite hat keine Ausrüstung), ohne vis. vinyl-dark kommt
+  // noch von älteren Apps und sitzt seit vinyl-ein-deck als Vinyl am Tisch
   const DECKS = ['classic', 'vinyl-dark', 'streifen', 'punkte', 'glitzer', 'folie', 'rosegold'];
   await host.evaluate((decks) => {
     const s = window.__schnautz!;
@@ -341,7 +342,7 @@ test('W59: Deck je Platz und Tischdesign des Gastgebers', async ({ browser }, in
       expect(t.length).toBeGreaterThan(5);
       for (const x of t) {
         const kr = KR.includes(x.karten) ? x.karten : '';
-        expect(x, x.karten).toMatchObject({ kr, deck: kr ? 'vinyl' : x.karten });
+        expect(x, x.karten).toMatchObject({ kr, deck: kr || x.karten === 'vinyl-dark' ? 'vinyl' : x.karten });
       }
       // Jeder Kosmetik-Rücken hat seine eigene Farbe, keiner zeigt den Standard
       const std = t.find((x) => x.karten === 'vinyl-dark')?.bg;
