@@ -148,7 +148,9 @@ export type BridgeCommand =
   /** W38: eigene Ausrüstung mit vollen Kennungen (`design.sticker`), `visible` (Premium) zeigt sie auch anderen */
   | { t: 'cosmetics'; equip: CosmIn; visible: boolean; badge?: boolean; empty?: true; musik?: string }
   /** W51: Ja oder Nein zur Anfrage aus dem Ereignis knock, die erste Antwort zählt (Tisch oder App) */
-  | { t: 'knock'; id: string; ok: boolean };
+  | { t: 'knock'; id: string; ok: boolean }
+  /** W78: Tischsprache (tisch, antippen, ablegen, knopf, daneben), geprüft im nachgeladenen Stück src/native/tisch */
+  | { t: 'tisch'; x: Record<string, unknown> };
 
 export interface BridgeGame {
   id: string;
@@ -269,9 +271,10 @@ type Op =
   | 'account'
   | 'cosmetics'
   | 'knock'
-  | 'bridge';
+  | 'bridge'
+  | 'tisch';
 type Msg =
-  | { e: 'ready'; state: BridgeState; bridge: number }
+  | { e: 'ready'; state: BridgeState; bridge: number; tisch?: number }
   | { e: 'state'; state: BridgeState }
   | { e: 'busy'; op: Op }
   | { e: 'error'; op: Op; code: string; text: string; min?: number; max?: number }
@@ -293,7 +296,9 @@ type Msg =
   /** W51: Die Anfrage ist vorbei: Ja, Nein, Zeit um oder Gast, Partie oder Gastgeber weg */
   | { e: 'knockEnd'; id: string; why: 'yes' | 'no' | 'late' | 'gone' }
   /** W68: Der Tisch steht (Lobby oder Partie sichtbar), je Ankunft einmal, auch nach Neuladen und Gastgeberwechsel */
-  | { e: 'connected'; code: string; role: 'host' | 'guest' };
+  | { e: 'connected'; code: string; role: 'host' | 'guest' }
+  /** W78: Das Web zeichnet diese Partie nicht als Szene */
+  | { e: 'tisch'; an: false; grund: 'spiel' | 'fehler' };
 
 /** Den Takt als Netz für Änderungen ohne Haken (etwa eine Ansicht, die ein Shithead-Ablauf zurückhält) */
 const TICK_MS = 250;
@@ -619,12 +624,28 @@ export function asCommand(x: unknown): BridgeCommand | null {
         ...(Object.keys(q).length ? {} : { empty: true }),
       };
     }
+    case 'tisch':
+    case 'antippen':
+    case 'ablegen':
+    case 'knopf':
+    case 'daneben':
+      return { t: 'tisch', x: o };
     default:
       return null;
   }
 }
 
-function post(m: Msg): void {
+/** W78: Tischsprache, die dieses Web senden kann und die App zeichnen kann (`schnautzNative.tisch`), sonst 0 */
+const TISCH_V = 1;
+const tischV = (): number => {
+  const t = (globalThis as { schnautzNative?: { tisch?: unknown } }).schnautzNative?.tisch;
+  return Array.isArray(t) && t.includes(TISCH_V) ? TISCH_V : 0;
+};
+/** Das Stück lädt erst mit `tisch an`, danach bekommt es jeden Tischbefehl */
+let tisch: typeof import('./tisch/index') | null = null;
+
+/** Szenen gehen als JSON-Text (v1.md, Transport), alles andere als Objekt */
+function post(m: Msg | string): void {
   (
     globalThis as { webkit?: { messageHandlers?: { schnautz?: { postMessage(m: unknown): void } } } }
   ).webkit?.messageHandlers?.schnautz?.postMessage(m);
@@ -1079,6 +1100,19 @@ export const frame = {
         return move('emote', c.to ? ({ type: 'toss', item: c.id, to: c.to } as Action) : { type: 'emote', e: c.id });
       case 'heart':
         return move('heart', { type: 'heart', to: c.to });
+      case 'tisch': {
+        if (tisch) return tisch.command(c.x);
+        // Vor `tisch an` gibt es keine Szene, also auch nichts anzutippen
+        if (c.x.t !== 'tisch' || c.x.an !== true) return;
+        return void import('./tisch/index').then(
+          (m) => {
+            tisch ??= m;
+            m.start({ post, mine, v: tischV() });
+            m.command(c.x);
+          },
+          () => post({ e: 'tisch', an: false, grund: 'fehler' }),
+        );
+      }
       case 'knock':
         return void import('../net/knock').then(
           (k) => k.knockAnswer(c.id, c.ok) || fail('knock', 'knock.gone', BRIDGE_TEXT.knockGone),
@@ -1172,7 +1206,8 @@ export function initBridge(): void {
   };
   // W10: Haptik und Klang am Rahmen spielen bei jeder Meldung am Tisch mit
   onCue((c) => post({ e: 'cue', ...c }));
-  post({ e: 'ready', state: fresh() ?? bridgeState(), bridge: BRIDGE_VERSION });
+  const tv = tischV();
+  post({ e: 'ready', state: fresh() ?? bridgeState(), bridge: BRIDGE_VERSION, ...(tv ? { tisch: tv } : {}) });
   // W51: Eine noch offene Anfrage nach einem neuen WebView einmal neu melden, mit der Restzeit
   if (H.knock)
     void import('../net/knock').then((k) => {

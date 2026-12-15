@@ -1,0 +1,14 @@
+/* Englischer Zwilling von tisch.ts, Logik dort gleich halten. */
+export const TISCH = {
+  aimSelf: 'You cannot throw at yourself.',
+  aimNoSeat: 'You are not seated at this table.',
+  busy: 'Something is still happening at the table. Try again in a moment.',
+  rest: (cards: string): string => `Cards left, ${cards}`,
+  deck: (n: number, under: string): string => `Deck, ${n} cards, ${under} at the bottom`,
+  deckEmpty: (trump: string): string => `Deck empty, ${trump}`,
+  table: 'Attacks on the table',
+  tableEmpty: 'Table empty',
+  open: (card: string): string => `Attack ${card}, open`,
+  beaten: (card: string, by: string): string => `Attack ${card}, beaten with ${by}`,
+  bito: (n: number): string => `Bito, ${n} cards`,
+};

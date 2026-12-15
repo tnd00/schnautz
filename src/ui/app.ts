@@ -18,6 +18,11 @@ export const watch: {
   /** W51: Jemand klopft beim Gastgeber an, und die Anfrage endet (src/net/knock.ts) */
   knock?: (k: { id: string; name: string; secs: number }) => void;
   knockEnd?: (id: string, why: 'yes' | 'no' | 'late' | 'gone') => void;
+  /**
+   * W78: Der Tisch ist gezeichnet (renderTable), nur gesetzt, solange die App Szenen will (src/native/tisch). Daran
+   * erkennt auch die Zeremonie, dass Durak gerade nur als Szene zu sehen ist
+   */
+  table?: () => void;
 } = {};
 
 /** Einmalige Animationen für das nächste Rendern. */

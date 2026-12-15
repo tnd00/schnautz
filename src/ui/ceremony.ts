@@ -34,7 +34,7 @@ import { renderLog } from './render/log';
 import { resetSeq, SEQ } from './shithead/sequence';
 import { resetToss } from './toss';
 import { resetGameUIs } from './game-ui';
-import { planOf, type Stage, ZER_REVEAL_MS } from './ceremony-plan';
+import { planOf, revealDelayOf, type Stage, ZER_REVEAL_MS } from './ceremony-plan';
 import { lookNow, paletteOf, sparkOf } from './look';
 import { musicSync, sfx } from './sound';
 import { taunt } from './taunts';
@@ -372,6 +372,18 @@ export function shitheadCeremony(v: View, e: EndEntry): void {
   const look = planOf(v.game);
   // Ohne Zeremonie in diesem Spiel (Schnautz) oder mit einem Eintrag aus einem anderen Spiel gibt es keine Show
   if (look.kind === 'none' || e.k !== look.endKind) {
+    unhide();
+    return;
+  }
+  // Durak unter `tisch an` zeigt die App als Szene, die Show sähe niemand: Blatt und Verlierer sofort (a0, offen.md
+  // 13). Die KIs des Gastgebers warten mit Bereit und Revanche trotzdem so lange wie nach der Enthüllung (App.holdUntil
+  // in src/net/bots.ts), damit Gäste am Web-Tisch sie nicht mitten in ihrer Zeremonie sehen
+  if (v.game === 'durak' && watch.table) {
+    // Der letzte Schub ab Bito oder Aufnehmen: Zeitlupe und Anlauf wie bei der Show (revealDelayOf), dann die Enthüllung
+    let i = v.log.length - 1;
+    while (i > 0 && v.log[i].k !== 'dkbito' && v.log[i].k !== 'dkpickup') i--;
+    const lead = revealDelayOf(v.game, v.log.slice(i), 0, { ffwd: ffwdInLog(v.log) });
+    App.holdUntil = Math.max(App.holdUntil, Date.now() + lead + ZER_REVEAL_MS + 260 + 250);
     unhide();
     return;
   }

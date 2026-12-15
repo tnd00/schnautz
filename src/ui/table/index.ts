@@ -7,7 +7,7 @@
  */
 import type { View } from '../../game/types';
 import { holdFocus, restoreFocus } from '../a11y/focus';
-import { App } from '../app';
+import { App, watch } from '../app';
 import { CAR, layoutOpps } from '../carousel';
 import { ceremonyOn, ZER } from '../ceremony';
 import { markClocks } from '../clock';
@@ -98,6 +98,7 @@ export function renderTable(v: View, o: RenderOpts = {}): void {
   }
   // Auch mit Schalter aus: der Motor nimmt dann Griff-Zeiger und touch-action wieder weg
   if (dragInit) dragRefresh(v);
+  watch.table?.();
 }
 
 /**

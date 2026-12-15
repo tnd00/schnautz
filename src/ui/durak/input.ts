@@ -130,10 +130,16 @@ export function dkTapTable(pair: number): void {
  * Knöpfe am eigenen Platz. Ein gesperrter Knopf (aria-disabled) nennt seinen Grund aus der Spiellogik (dkBtnState),
  * ohne einen Zug als Probe zu schicken. Ohne passenden Code bleibt der Tipp still.
  */
-export function dkButton(kind: DkBtn): void {
+/**
+ * Hat sich die Knopfzeile gerade geändert, galt ein Fingertipp vermutlich dem Knopf, der vorher dort stand. Die App
+ * tippt über die Kennung aus ihrer letzten Szene, sie trifft nie den falschen Knopf (a0, offen.md 12)
+ */
+export const dkGuarded = (kind: DkBtn, app: boolean): boolean => !app && barGuard(kind);
+
+/** Knopf der Leiste, `app` für Tipps aus der App (src/native/tisch) */
+export function dkButton(kind: DkBtn, app = false): void {
   const v = App.view;
-  // Hat sich die Knopfzeile gerade geändert, galt der Tipp vermutlich dem Knopf, der vorher dort stand
-  if (!v || App.busy || barGuard(kind)) return;
+  if (!v || App.busy || dkGuarded(kind, app)) return;
   unlockAudio();
   const s = dkBtnState(v, kind);
   if (!s.ok) {

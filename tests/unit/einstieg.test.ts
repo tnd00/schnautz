@@ -62,6 +62,14 @@ describe('Einstiegsstück', () => {
     );
   });
 
+  it('lädt die Tischsprache (src/native/tisch, W78) samt ihren Texten nur per import() aus bridge.ts nach', () => {
+    // Die Dateien des Stücks dürfen sich gegenseitig importieren
+    const own = (f: string) => f.startsWith('native/tisch/');
+    const hits = staticImports(/(?:^|\/)(?:tisch\/[a-z-]+|texts\/tisch)$/).filter((h) => !own(h.split(':')[0]!));
+    expect(hits).toEqual([]);
+    expect(SOURCES.find((s) => s.f === 'native/bridge.ts')?.text).toMatch(/import\('\.\/tisch\/index'\)/);
+  });
+
   it('lädt die Bilder der Zustandszeichen (sign-pics.ts) nur per import() aus sign.ts nach', () => {
     expect(staticImports(/(?:^|\/)sign-pics$/)).toEqual([]);
     // Sonst prüfte der Fall nichts mehr, wenn das Stück umbenannt würde
