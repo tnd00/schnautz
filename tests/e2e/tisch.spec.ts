@@ -48,6 +48,8 @@ async function appPage(browser: Browser, errors: Errors): Promise<Page> {
   return errors.watch(await ctx.newPage(), 'app');
 }
 
+/** Bewegung reduziert (Klasse calm an html, wie „Ruhig“) */
+const calmOn = (p: Page): Promise<boolean> => p.evaluate(() => document.documentElement.classList.contains('calm'));
 const msgs = (p: Page): Promise<Msg[]> => p.evaluate(() => (window as unknown as { __msgs: Msg[] }).__msgs);
 const send = (p: Page, x: unknown): Promise<number> =>
   p.evaluate((c) => {
@@ -118,6 +120,8 @@ test('W78/W79: App-Gast bekommt nach Shithead am selben Tisch Durak als Szene, T
   await host.click('[data-act=start]');
   await expect(app.locator('#scr-game')).toBeVisible();
   await expect.poll(offs).toEqual([{ e: 'tisch', an: false, grund: 'spiel' }]);
+  // Den Shithead-Tisch zeigt die App selbst: Bewegung wie eingestellt
+  expect(await calmOn(app)).toBe(false);
 
   // Zurück in die Lobby, Durak am selben Tisch: die Szene kommt ohne neues tisch an
   await host.evaluate(() => {
@@ -132,6 +136,8 @@ test('W78/W79: App-Gast bekommt nach Shithead am selben Tisch Durak als Szene, T
   await expect.poll(() => app.evaluate(() => window.__schnautz?.App.view?.game)).toBe('durak');
   await expect.poll(async () => (await scenes(app)).length).toBeGreaterThan(0);
   expect(await offs()).toHaveLength(1);
+  // Durak sieht nur die App: Flüge und Zeremonie kurz
+  await expect.poll(() => calmOn(app)).toBe(true);
 
   const [hid, aid] = [await myId(host), await myId(app)];
   // Lage A: Die App greift an, Tipp wählt, der Knopf greift an
@@ -225,6 +231,10 @@ test('W78/W79: App-Gast bekommt nach Shithead am selben Tisch Durak als Szene, T
   const errs = (await msgs(app)).slice(nTap).filter((x) => (x.m as { e?: string }).e === 'error');
   expect(errs).toEqual([]);
   const sperreMs = Math.round(free.t - locked[0].t);
+
+  // tisch an:false: Bewegung wieder wie eingestellt
+  await send(app, { t: 'tisch', an: false });
+  await expect.poll(() => calmOn(app)).toBe(false);
 
   const all = await scenes(app);
   const seqs = all.map((x) => x.s.seq);

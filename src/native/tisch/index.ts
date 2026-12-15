@@ -95,8 +95,9 @@ function schedule(): void {
 }
 
 /**
- * Flüge und Zeremonien sieht unter `tisch an` niemand: Die Klasse calm (wie „Ruhig“) kürzt sie, ohne die Einstellung
- * zu ändern. Beim Aus stellt applyCalm den Stand der Einstellung wieder her.
+ * Flüge und Zeremonien einer Partie, die die App als Szene zeigt, sieht niemand: Die Klasse calm (wie „Ruhig“) kürzt
+ * sie, ohne die Einstellung zu ändern. Lobby, andere Spiele und `an:false` stellen per applyCalm den eingestellten Stand
+ * wieder her, denn dort zeigt die App den Web-Tisch.
  */
 function hush(on: boolean): void {
   if (typeof window === 'undefined') return;
@@ -132,12 +133,15 @@ export function flush(): void {
   }
   if (!v || v.phase === 'lobby') {
     // Kein `an:false` in der Lobby (v1.md 3f88850), die nächste Partie meldet sich neu
+    hush(false);
     S.off = '';
     S.hits.clear();
     S.drops.clear();
     return;
   }
   if (v.game !== 'durak') {
+    // Hier zeigt die App den Web-Tisch selbst: Bewegung wie eingestellt
+    hush(false);
     const key = `${v.game}|${v.games}`;
     if (S.off !== key) {
       S.off = key;
@@ -194,7 +198,6 @@ export function command(x: Record<string, unknown>): void {
         S.on = true;
         S.sig = '';
         watch.table = schedule;
-        hush(true);
         schedule();
       } else if (x.an === false) {
         stop();
