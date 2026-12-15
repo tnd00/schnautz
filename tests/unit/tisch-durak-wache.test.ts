@@ -1,0 +1,157 @@
+/*
+ * Wächter für die Szene der App (src/native/tisch/durak.ts): In vielen zufälligen Durak-Partien bekommt jeder Platz,
+ * auf den die Partie wartet (dkWaiting, dort läuft auch die Uhr), mindestens eine Eingabe mit ok. Jede angebotene
+ * Eingabe wird beim Ausführen angenommen: Knöpfe ohne und mit gewählter Karte, Ziehen zu jedem Ziel der Szene.
+ */
+import { describe, expect, it } from 'vitest';
+import { botDecide } from '../../src/bots/index';
+import { act } from '../../src/game/actions';
+import { dkDropOf } from '../../src/game/drop/durak';
+import { dkWaiting } from '../../src/game/durak';
+import { addPlayer, newState } from '../../src/game/state';
+import type { Action, State, View } from '../../src/game/types';
+import { viewFor } from '../../src/game/view';
+import { buildDurak, type J } from '../../src/native/tisch/durak';
+import { App } from '../../src/ui/app';
+import { dkBeatPair, dkSelected } from '../../src/ui/render/durak';
+import { rngF } from './helpers';
+
+const IDS = ['h', 'a', 'b', 'c', 'd', 'e'];
+
+function game(n: number, seed: number, transfer: boolean): { st: State; rng: () => number } {
+  const rng = rngF(seed);
+  const st = newState('h', 'Mia');
+  act(st, 'h', { type: 'game', game: 'durak' }, rng);
+  act(st, 'h', { type: 'rules', rules: { seats: Math.max(4, n), dk: { transfer } } }, rng);
+  for (let i = 1; i < n; i++) addPlayer(st, IDS[i], `P${i}`);
+  expect(act(st, 'h', { type: 'start' }, rng)).toBeNull();
+  return { st, rng };
+}
+
+type Btn = { id: string; ok?: boolean };
+type Teil = { id: string; tap?: { ok?: boolean }; ziehen?: { ziele?: string[] } };
+
+function scene(
+  st: State,
+  pid: string,
+  idx: number[],
+): { v: View; s: J; drops: Map<string, { cards: string[]; dst: unknown }> } {
+  App.me = pid;
+  App.role = 'host';
+  App.zerHide = '';
+  App.ds = { idx, pair: null };
+  const v = viewFor(st, pid);
+  const b = buildDurak(v);
+  return { v, s: b.szene, drops: b.drops as never };
+}
+
+const buttons = (s: J): Btn[] => ((s.leiste as J | undefined)?.knoepfe as Btn[] | undefined) ?? [];
+const handOf = (s: J): Teil[] => {
+  const me = (s.plaetze as J[])[0];
+  return ((me.zonen as { teile?: Teil[] }[] | undefined)?.[0]?.teile ?? []) as Teil[];
+};
+const fieldsOk = (s: J): number =>
+  ((s.mitte as J).zonen as { felder?: { tap?: { ok?: boolean } }[] }[]).reduce(
+    (n, z) => n + (z.felder ?? []).filter((f) => f.tap?.ok).length,
+    0,
+  );
+
+/** Der Zug, den der Web-Tisch zu diesem Knopf schickt (src/ui/durak/input.ts dkButton) */
+function actionOf(v: View, id: string): Action | null {
+  const sel = dkSelected(v);
+  switch (id) {
+    case 'dkgo':
+      return { type: 'dkattack', idx: sel.idx, cards: sel.cards };
+    case 'dktransfer':
+      return { type: 'dktransfer', idx: sel.idx, cards: sel.cards };
+    case 'dkbeat': {
+      const pair = dkBeatPair(v);
+      if (pair == null) return null;
+      return { type: 'dkdefend', a: pair, i: sel.idx[0], ac: v.dk!.table[pair].a, c: sel.cards[0] };
+    }
+    case 'dktake':
+      return { type: 'dktake' };
+    case 'dkpass':
+      return { type: 'dkpass' };
+  }
+  return null;
+}
+
+describe('Szene Durak: Wer dran ist, hat immer einen Zug, und jeder angebotene Zug gilt', () => {
+  it('150 Zufallspartien mit 2 bis 6 Plätzen, mit und ohne Weiterschieben', () => {
+    const found = new Map<string, string>();
+    const note = (k: string, detail: string): void => void (found.has(k) || found.set(k, detail));
+    let lagen = 0;
+    let zuege = 0;
+    for (let g = 0; g < 150; g++) {
+      const n = 2 + (g % 5);
+      const { st, rng } = game(n, 9100 + g, g % 2 === 0);
+      let guard = 0;
+      while (st.phase === 'play' && guard++ < 3000) {
+        const D = st.dk!;
+        for (const pid of dkWaiting(st)) {
+          lagen++;
+          const role = `${D.table.length ? (D.take ? 'take' : 'tisch') : 'leer'}|${pid === D.def ? 'def' : pid === D.att ? 'att' : 'mit'}`;
+          const lage = `${role} n=${n} Tisch=${JSON.stringify(D.table)} Hand=${JSON.stringify(D.P[pid])} done=${JSON.stringify(D.done)} transfer=${g % 2 === 0}`;
+          const base = scene(st, pid, []);
+          const hand = handOf(base.s);
+          const okHand = hand.filter((t) => t.tap?.ok);
+          const okBtns = buttons(base.s).filter((k) => k.ok);
+          if (!okHand.length && !okBtns.length && !fieldsOk(base.s)) note(`ohne Eingabe ${role}`, lage);
+          // Woran die App den eigenen Zug erkennt: der eigene Platz trägt „dran“, die Uhr nennt ihn, wenn sie läuft
+          const me = (base.s.plaetze as J[])[0];
+          if (!((me.zustaende as string[] | undefined) ?? []).includes('dran'))
+            note(`nicht dran markiert ${role}`, lage);
+          // Knöpfe ohne Auswahl
+          for (const k of okBtns) {
+            const a = actionOf(base.v, k.id);
+            const r = a ? act(structuredClone(st), pid, a, rng) : null;
+            zuege++;
+            if (!a || r) note(`Knopf ${k.id} ohne Auswahl abgelehnt ${role}`, `${lage} -> ${JSON.stringify(r)}`);
+          }
+          // Jede antippbare Karte wählen: Knöpfe und Ziehen
+          const mine = D.P[pid];
+          for (const t of okHand) {
+            const c = t.id.slice('hand:'.length);
+            const i = mine.indexOf(c as never);
+            const sel = scene(st, pid, [i]);
+            for (const k of buttons(sel.s).filter((x) => x.ok)) {
+              const a = actionOf(sel.v, k.id);
+              const r = a ? act(structuredClone(st), pid, a, rng) : null;
+              zuege++;
+              if (!a || r) note(`Knopf ${k.id} mit ${c} abgelehnt ${role}`, `${lage} -> ${JSON.stringify(r)}`);
+            }
+            for (const [key, d] of sel.drops) {
+              const r = dkDropOf(sel.v, pid, { g: 'durak', cards: d.cards as never }, d.dst as never);
+              zuege++;
+              if (!r.ok) {
+                note(`Ziehen ${key.replace('\u0000', ' nach ')} angeboten, Regel lehnt ab ${role}`, lage);
+                continue;
+              }
+              const rr = act(structuredClone(st), pid, r.a, rng);
+              if (rr)
+                note(`Ziehen ${key.replace('\u0000', ' nach ')} abgelehnt ${role}`, `${lage} -> ${JSON.stringify(rr)}`);
+            }
+          }
+        }
+        // Weiter wie die KI
+        let moved = false;
+        for (const p of st.players) {
+          const a = botDecide(viewFor(st, p.id), rng, 'normal');
+          if (!a) continue;
+          expect(act(st, p.id, a, rng)).toBeNull();
+          moved = true;
+          break;
+        }
+        expect(moved).toBe(true);
+      }
+      expect(st.phase).toBe('over');
+    }
+    App.me = '';
+    App.role = null;
+    App.ds = { idx: [], pair: null };
+    console.log('tisch-wache', JSON.stringify({ lagen, zuege, funde: found.size }));
+    for (const [k, v] of found) console.log(`FUND ${k}\n  ${v}`);
+    expect([...found.keys()]).toEqual([]);
+  });
+});
