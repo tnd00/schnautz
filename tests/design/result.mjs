@@ -344,6 +344,9 @@ async function measureAll(page, role, tag, phase, prep = null) {
     }
     const waits = prep ? await prep() : null;
     if (prep) await sleep(150);
+    // Maus aus dem Blatt, sonst misst die Reaktionsreihe einen vergrößerten Knopf (Hover)
+    await page.mouse.move(0, 0);
+    await sleep(250);
     const m = await sheetInfo(page);
     if (!m) {
       rows.push({ ...meta, role, size, verdict: 'kein Ergebnisblatt' });

@@ -455,6 +455,12 @@
   flex-wrap: wrap;
   justify-content: center;
 }
+/* Zwölf Reaktionen aus der App (MENU_MAX) in zwei gleichen Reihen statt elf und einer, am Handy übernimmt fit.css */
+.paper .emotes.oemotes .erow.e-emo:has(> :nth-child(11)) {
+  display: grid;
+  grid-template-columns: repeat(6, auto);
+  justify-content: center;
+}
 /* Zehn Reaktionen in einer Reihe schrumpfen die Knöpfe am Handy unter Zeichen plus Innenabstand, ohne Abstand
    stehen die Zeichen mittig */
 .paper .emotes.oemotes .erow button {
