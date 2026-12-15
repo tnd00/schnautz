@@ -41,7 +41,7 @@ import {
   TAP_FLING,
   type Pt,
 } from './dice3d';
-import { appShake, askMotion, watchShake } from './shake';
+import { appShakeInit, appShakeStep, askMotion, watchShake } from './shake';
 import { skinAttr, skinOf } from './skin';
 import { CUP, heldIdx, PA, paWhy, pipsHTML } from './table';
 
@@ -523,6 +523,8 @@ const HOLD = {
 };
 let shaking = false;
 let stopLoop = NOOP;
+/** Schütteln aus der App: angenommenes start und Sperre nach dem Wurf (./shake.ts) */
+const APP_SHAKE = appShakeInit();
 
 /** Klappert mein Becher gerade (dann spielt paEffect das eigene pashake nicht noch einmal) */
 export const isShaking = (): boolean => shaking;
@@ -650,13 +652,14 @@ function shakeOk(): boolean {
 
 /**
  * Schütteln aus der App (GameUI.shake, W26): start klappert wie beim Halten, end wirft wie das Ende einer
- * Schüttelgeste. Dieselben Sperren wie die Geste, true heißt erledigt. Während es klappert, prüft ein Ticker die
- * Sperren wie watchShake, damit der Becher nicht weiterklappert, wenn etwa die Uhr den Zug beendet.
+ * Schüttelgeste. Dieselben Sperren wie die Geste, true heißt erledigt, auch ein start oder end, das nach einem Wurf
+ * noch zur selben Geste gehört und verworfen wird. Während es klappert, prüft ein Ticker die Sperren wie
+ * watchShake, damit der Becher nicht weiterklappert, wenn etwa die Uhr den Zug beendet.
  */
 export function paShake(phase: 'start' | 'end'): boolean {
   const v = App.view;
-  const ok = shakeOk();
-  const run = appShake(phase, ok && !!v, shaking && HOLD.id === -1);
+  const run = appShakeStep(APP_SHAKE, phase, shakeOk() && !!v, performance.now());
+  if (run === 'hold') return true;
   if (run === 'stop') stopShake();
   if (!v || (run !== 'start' && run !== 'throw')) return false;
   if (run === 'throw') {
@@ -666,7 +669,8 @@ export function paShake(phase: 'start' | 'end'): boolean {
   if (shaking) return true;
   startShake(v);
   const t0 = Date.now();
-  // Kommt nach start nie ein end (Brücke weg, App hängt), hört der Becher nach APP_SHAKE_MAX_MS auf, ohne zu werfen
+  // Kommt nach start nie ein end (Brücke weg, App hängt), hört der Becher nach APP_SHAKE_MAX_MS auf. Ein spätes end
+  // wirft trotzdem, solange werfen geht (appShakeStep)
   const tick = window.setInterval(() => {
     if (!shaking) clearInterval(tick);
     else if (HOLD.id === -1 && (!shakeOk() || Date.now() - t0 > APP_SHAKE_MAX_MS)) stopShake();
@@ -705,6 +709,7 @@ export function initThrow(): void {
 /** Tisch verlassen oder neue Partie: nichts fliegt mehr, nichts klappert */
 export function resetThrow(): void {
   PEND = null;
+  Object.assign(APP_SHAKE, appShakeInit());
   HOLD.id = -1;
   HOLD.dead = false;
   clearTimeout(HOLD.timer);

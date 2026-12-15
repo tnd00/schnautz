@@ -182,7 +182,7 @@ export function paNothing(d: readonly number[]): boolean {
 export type PaPech = 'strike' | 'paschgone' | 'tiny' | 'nothing';
 
 /** Pasch, Würfel fällt vom Tisch: im Schnitt jeder so vielte Wurf */
-export const PA_DROP_EVERY = 15;
+export const PA_DROP_EVERY = 40;
 
 /** mulberry32, gleich auf allen Geräten */
 function mulberry(seed: number): () => number {
