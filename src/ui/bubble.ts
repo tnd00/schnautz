@@ -67,7 +67,8 @@ export function chatBubble(pid: string | undefined, text: string, tier?: Rarity)
   for (let k = 0; k < others.length; k++) {
     let moved = false;
     for (const o of others) {
-      const q = o.getBoundingClientRect();
+      // Endlage statt Rahmen: Eine Blase aus demselben Schub fliegt noch verkleinert ein (bubIn) und wäre zu klein
+      const q = BOX.get(o) ?? o.getBoundingClientRect();
       const y0 = below ? top : top - h;
       if (x - half < q.right + 4 && x - half + w > q.left - 4 && y0 < q.bottom + 4 && y0 + h > q.top - 4) {
         top = below ? q.bottom + 6 : q.top - 6;
@@ -83,8 +84,12 @@ export function chatBubble(pid: string | undefined, text: string, tier?: Rarity)
   b.style.left = `${Math.round(x)}px`;
   b.style.top = `${Math.round(top)}px`;
   b.style.setProperty('--ax', `${Math.round(cx - x)}px`);
+  BOX.set(b, new DOMRect(x - half, below ? top : top - h, w, h));
   fadeLater(b);
 }
+
+/** Endlage jeder Blase am Tisch, für das Ausweichen der nächsten */
+const BOX = new WeakMap<HTMLElement, DOMRect>();
 
 function fadeLater(b: HTMLElement): void {
   setTimeout(() => {
