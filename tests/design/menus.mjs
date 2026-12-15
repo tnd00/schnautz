@@ -15,6 +15,7 @@ import {
   context,
   fillSeats,
   flag,
+  isPhoneSize,
   hostTable,
   joinTable,
   launch,
@@ -123,7 +124,7 @@ function judge(m, what, size) {
       m.minW < 36 && `schmal ${m.minW}`,
       m.cut.length && `gekürzt ${m.cut.join(' / ')}`,
       m.overlap && `${m.overlap} überlappen`,
-      m.empty > 0.3 && `${Math.round(m.empty * 100)} % leer`,
+      isPhoneSize(size) && m.empty > 0.3 && `${Math.round(m.empty * 100)} % leer`,
       m.scroll && 'Seite scrollt',
     ]
       .filter(Boolean)

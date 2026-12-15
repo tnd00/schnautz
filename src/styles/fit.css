@@ -615,8 +615,8 @@ body.ingame .toast {
     max-width: none;
     font-size: 18px;
   }
-  /* Reaktionen am Tisch (Form B2): legen sich 1:1 über den eigenen Platz (am flachsten 177 px, Inhalt braucht 158).
-   * Links bleibt der Smiley, rechts steht das X an der Stelle des Chat-Knopfs, dazwischen die Reiter */
+  /* Reaktionen am Tisch (Form B2): liegen unten über dem eigenen Platz, so hoch wie der Inhalt (177 bis 240 px über
+   * --emo-top weiter unten, Inhalt braucht 158). Links der Smiley, rechts das X, dazwischen die Reiter */
   #emotes {
     top: 0;
     bottom: 0;

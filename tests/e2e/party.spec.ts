@@ -44,7 +44,7 @@ test('Werfen und Soundboard zwischen Host und Gast', async ({ browser }) => {
   const hostId = await myId(host);
   const guestId = await myId(guest);
 
-  await test.step('Menü am Handy liegt über dem eigenen Platz, X und Escape schließen es', async () => {
+  await test.step('Menü am Handy liegt unten über dem eigenen Platz, X und Escape schließen es', async () => {
     await guest.click('#emofab');
     await expect(guest.locator('#emofab')).toHaveAttribute('aria-expanded', 'true');
     // Form B2, seit dem Restbefund von a0 so hoch wie der Inhalt: unten bündig mit dem Platz, 177 bis 240 px hoch
