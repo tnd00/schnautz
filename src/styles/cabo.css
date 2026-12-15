@@ -191,6 +191,8 @@
   top: auto;
   bottom: calc(100% + 1px);
   transform: translateX(-50%);
+  /* Das Etikett, wer dran ist (z-index 2), liegt darüber: „offen“ darf am Zug darunter verschwinden (a0) */
+  z-index: 1;
 }
 /* Am Handy fehlt über der Karte der Platz (Etikett der Kachel), dafür ohne Wertmarke: auf die Unterkante */
 @media (max-width: 960px) {
