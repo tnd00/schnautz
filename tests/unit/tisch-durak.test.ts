@@ -10,11 +10,23 @@ import { act } from '../../src/game/actions';
 import { addPlayer, newState } from '../../src/game/state';
 import type { Card, DkState, State, View } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
+import { DK_TABLE } from '../../src/content/texts/table-dk';
 import { App } from '../../src/ui/app';
 import { BAR } from '../../src/ui/table/bar';
+import { BAR_GUARD_MS } from '../../src/ui/table/consts';
 import { buildDurak, dropKey, plain, type J } from '../../src/native/tisch/durak';
 import { command, flush, start, TISCH_STATE } from '../../src/native/tisch/index';
+import { dkTapHand } from '../../src/ui/durak/input';
 import { rngF } from './helpers';
+
+// Die Eingabe am Tisch zeichnet ins DOM, hier zählt nur, dass der Tipp bei ihr ankommt
+vi.mock('../../src/ui/durak/input', async (orig) => ({
+  ...(await orig<typeof import('../../src/ui/durak/input')>()),
+  dkTapHand: vi.fn(),
+  dkTapTable: vi.fn(),
+  dkButton: vi.fn(),
+  send: vi.fn(),
+}));
 
 const NAMES = ['Mia', 'Lena', 'Kalle', 'Tom'];
 const IDS = ['h', 'a', 'b', 'c'];
@@ -53,8 +65,19 @@ function sceneFor(st: State, me: string, role: 'host' | 'guest', sel: number[] =
 
 const OUT = process.env.TISCH_OUT;
 let seq = 0;
-/** Szene als Datei für pruefe.py, wie sie auf der Leitung käme (seq gesetzt) */
+const EMOJI = /[\u2600-\u27BF]|\p{Extended_Pictographic}|\uFE0F/u;
+/** Eigene Texte ohne Emoji (a0 a86655a, pruefe.py erlaubt sie inzwischen). Namen und Sprüche bleiben, wie sie sind */
+function emojiIn(x: unknown, path = ''): string[] {
+  if (typeof x === 'string') return EMOJI.test(x) ? [`${path}: ${x}`] : [];
+  if (Array.isArray(x)) return x.flatMap((y, i) => emojiIn(y, `${path}[${i}]`));
+  if (x && typeof x === 'object')
+    return Object.entries(x).flatMap(([k, y]) => (k === 'name' || k === 'spruch' ? [] : emojiIn(y, `${path}.${k}`)));
+  return [];
+}
+
+/** Szene als Datei für pruefe.py, wie sie auf der Leitung käme (seq gesetzt). Prüft vorher die eigenen Texte */
 function save(name: string, s: J): void {
+  expect(emojiIn(s)).toEqual([]);
   if (!OUT) return;
   mkdirSync(OUT, { recursive: true });
   writeFileSync(join(OUT, `${name}.json`), JSON.stringify({ e: 'szene', szene: { ...s, seq: ++seq } }, null, 1));
@@ -122,7 +145,12 @@ describe('Szene Durak', () => {
     ];
     D.take = true;
     D.P.a = ['C8', 'H10', 'SA', 'D7'];
+    // b hat gepasst: Das Etikett trägt im Web ein Häkchen, in der Szene nicht
+    D.done = ['b'];
     const { s } = sceneFor(st, 'h', 'host');
+    const passed = (s.plaetze as J[]).find((p) => p.id === 'b')!.etikett as { text: string };
+    expect(passed.text).toBe(DK_TABLE.tag.passed.replace(EMOJI, '').trim());
+    expect(passed.text).not.toBe(DK_TABLE.tag.passed);
     save('durak-aufnehmen-host', s);
     expect((s.plaetze as J[]).find((p) => p.id === 'a')!.etikett).toMatchObject({ art: 'nimmt' });
     expect(((s.leiste as J).knoepfe as J[]).map((k) => k.id)).toEqual(['dkgo', 'dkpass']);
@@ -179,24 +207,68 @@ describe('Szene Durak', () => {
 });
 
 describe('Kennungstabelle', () => {
+  let codes = 0;
   const post = vi.fn();
   const mine = vi.fn();
   let st: State;
 
   beforeEach(() => {
+    // locked() fragt nach einem offenen Fenster, Vitest läuft ohne DOM
+    vi.stubGlobal('document', { querySelector: () => null });
+    Object.assign(BAR, { sig: '', prev: '', at: 0 });
+    App.busy = false;
     post.mockReset();
     mine.mockReset();
     ({ st } = table(2));
     App.me = 'h';
     App.role = 'host';
-    App.code = 'AB12C';
+    // Eigener Tischcode je Test, damit seq bei 1 beginnt
+    App.code = `AB${++codes}`;
     App.ds = { idx: [], pair: null };
     App.view = viewFor(st, 'h');
     start({ post, mine, v: 1 });
     command({ t: 'tisch', an: true, v: 1 });
     flush();
   });
-  afterEach(() => command({ t: 'tisch', an: false }));
+  afterEach(() => {
+    command({ t: 'tisch', an: false });
+    App.busy = false;
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  const scenes = (): J[] =>
+    post.mock.calls
+      .map((c) => c[0])
+      .filter((m): m is string => typeof m === 'string')
+      .map((m) => (JSON.parse(m) as { szene: J }).szene);
+
+  it('sperre: Szene geht sofort mit sperre hinaus, ihr Ende bringt eine Szene ohne', () => {
+    vi.useFakeTimers();
+    App.busy = true;
+    flush();
+    expect(scenes().at(-1)?.sperre).toBe(true);
+    expect(scenes()).toHaveLength(2);
+    App.busy = false;
+    vi.advanceTimersByTime(200);
+    expect(scenes()).toHaveLength(3);
+    expect(scenes().at(-1)?.sperre).toBeUndefined();
+    // Ohne Sperre fragt niemand mehr nach
+    vi.advanceTimersByTime(1000);
+    expect(scenes()).toHaveLength(3);
+  });
+
+  it('sperre durch den Knopfschutz endet genau mit ihm, ein Tipp danach geht durch', () => {
+    vi.useFakeTimers();
+    Object.assign(BAR, { sig: 'dkgo', prev: '', at: Date.now() });
+    flush();
+    expect(scenes().at(-1)?.sperre).toBe(true);
+    vi.advanceTimersByTime(BAR_GUARD_MS + 20);
+    expect(scenes().at(-1)?.sperre).toBeUndefined();
+    command({ t: 'antippen', id: 'hand:C9' });
+    expect(post.mock.calls.filter((c) => typeof c[0] === 'object')).toEqual([]);
+    expect(dkTapHand).toHaveBeenCalledWith(0);
+  });
 
   it('tisch an schickt eine Szene als Text, gleicher Stand nicht noch einmal', () => {
     expect(post).toHaveBeenCalledTimes(1);
@@ -257,7 +329,6 @@ describe('Kennungstabelle', () => {
   });
 
   it('Sperren wie beim Finger: gesperrte Eingabe kommt als Fehler zurück, nie still', () => {
-    vi.stubGlobal('document', { querySelector: () => null });
     const errs = (): { code: string }[] =>
       post.mock.calls
         .map((c) => c[0])
@@ -282,7 +353,6 @@ describe('Kennungstabelle', () => {
       expect(mine).not.toHaveBeenCalled();
     } finally {
       App.busy = false;
-      vi.unstubAllGlobals();
     }
   });
 

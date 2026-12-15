@@ -15,11 +15,13 @@ import { doAct } from '../../net/dispatch';
 import { App, watch } from '../../ui/app';
 import { ceremonyOn, ZER } from '../../ui/ceremony';
 import { $opt } from '../../ui/dom';
+import { applyCalm } from '../../ui/prefs';
 import { dkButton, dkTapHand, dkTapTable, send } from '../../ui/durak/input';
 import { dkBtnState, dkMine, dkRole, type DkBtn } from '../../ui/render/durak';
 import { render } from '../../ui/render/index';
 import { SEQ } from '../../ui/shithead/sequence';
-import { barGuard } from '../../ui/table/bar';
+import { BAR, barGuard } from '../../ui/table/bar';
+import { BAR_GUARD_MS } from '../../ui/table/consts';
 import { buildDurak, dropKey, type Drop, type Hit } from './durak';
 
 /** Was das Stück von der Brücke braucht. Szenen gehen als Text, alles andere als Objekt */
@@ -37,6 +39,8 @@ type TischMsg =
 const MAX_BYTES = 524288;
 /** Höchstens eine Szene je Bild */
 const FRAME_MS = 16;
+/** Solange `sperre` gilt, fragt das Stück so oft nach, ob sie vorbei ist (Ende von Flug, Zeremonie, Fenster) */
+const LOCK_POLL_MS = 100;
 const DK_BTNS: readonly string[] = ['dkgo', 'dkpass', 'dkbeat', 'dktransfer', 'dktake'];
 /** Welcher Zug aus einem Tipp werden kann, für die Ablehnung des Gastgebers */
 const TYPE: Readonly<Record<string, string>> = {
@@ -66,6 +70,7 @@ const S = {
   queued: false,
   at: 0,
   hooked: false,
+  poll: 0 as ReturnType<typeof setTimeout> | 0,
 };
 
 /** Nur für Tests: Stand und Tabellen der letzten Szene */
@@ -87,6 +92,22 @@ function schedule(): void {
   if (!S.on || S.queued) return;
   S.queued = true;
   setTimeout(flush, Math.max(0, S.at + FRAME_MS - Date.now()));
+}
+
+/**
+ * Flüge und Zeremonien sieht unter `tisch an` niemand: Die Klasse calm (wie „Ruhig“) kürzt sie, ohne die Einstellung
+ * zu ändern. Beim Aus stellt applyCalm den Stand der Einstellung wieder her.
+ */
+function hush(on: boolean): void {
+  if (typeof window === 'undefined') return;
+  if (on) document.documentElement.classList.add('calm');
+  else applyCalm();
+}
+
+function stop(): void {
+  S.on = false;
+  watch.table = undefined;
+  hush(false);
 }
 
 function off(grund: 'spiel' | 'fehler'): void {
@@ -129,9 +150,17 @@ export function flush(): void {
   try {
     b = buildDurak(v);
   } catch {
-    S.on = false;
-    watch.table = undefined;
+    stop();
     return off('fehler');
+  }
+  hush(true);
+  // Sperre (v1.md a86655a): Die Szene geht trotzdem hinaus, ihr Ende bringt eine neue Szene ohne sperre
+  const wait = lockWait(b.hits);
+  if (wait > 0) {
+    b.szene.sperre = true;
+    // Ein Zeitgeber reicht, weitere Auslöser während der Sperre stellen ihn nur neu
+    if (S.poll) clearTimeout(S.poll);
+    S.poll = setTimeout(schedule, wait);
   }
   // Der Vergleich übergeht seq und die Restzeit der Uhr, Swift zählt selbst herunter
   const u = b.szene.uhr as { restMs: number } | undefined;
@@ -146,8 +175,7 @@ export function flush(): void {
   b.szene.seq = S.seq;
   const text = JSON.stringify({ e: 'szene', szene: b.szene });
   if (new TextEncoder().encode(text).length > MAX_BYTES) {
-    S.on = false;
-    watch.table = undefined;
+    stop();
     return off('fehler');
   }
   S.sig = sig;
@@ -166,10 +194,10 @@ export function command(x: Record<string, unknown>): void {
         S.on = true;
         S.sig = '';
         watch.table = schedule;
+        hush(true);
         schedule();
       } else if (x.an === false) {
-        S.on = false;
-        watch.table = undefined;
+        stop();
         S.hits.clear();
         S.drops.clear();
       }
@@ -201,6 +229,17 @@ function fail(v: View | null, r: Reject | null, code?: string, text?: string): v
  */
 function locked(): boolean {
   return App.busy || SEQ.busy || ceremonyOn() || ZER.slow || !!App.zerHide || !!$opt('#modal > *');
+}
+
+/**
+ * Wie lange die Eingabe noch gesperrt ist, 0 ohne Sperre. Der Knopfschutz gilt, sobald ein angebotener Knopf der Leiste
+ * einen Tipp schlucken würde, er endet genau nach BAR_GUARD_MS. Die übrigen Sperren haben kein festes Ende.
+ */
+function lockWait(hits: Map<string, Hit>): number {
+  if (locked()) return LOCK_POLL_MS;
+  for (const h of hits.values())
+    if (h.k === 'btn' && DK_BTNS.includes(h.act) && barGuard(h.act)) return BAR.at + BAR_GUARD_MS - Date.now() + 1;
+  return 0;
 }
 
 /** Hand, Angriff und Knöpfe. Unbekannte Kennungen fallen still weg (v1.md, App an Web) */

@@ -20,6 +20,7 @@ type Szene = {
   plaetze: Record<string, unknown>[];
   mitte: { zonen: Record<string, unknown>[] };
   leiste?: { knoepfe: { id: string }[] };
+  sperre?: boolean;
 };
 
 async function appPage(browser: Browser, errors: Errors): Promise<Page> {
@@ -144,7 +145,8 @@ test('W78/W79: App-Gast bekommt nach Shithead am selben Tisch Durak als Szene, T
   const s1 = (await last(app))!.s;
   expect(s1.plaetze[0].id).toBe(aid);
   expect(s1.leiste?.knoepfe.map((k) => k.id)).toEqual(['dkgo']);
-  // Unbekanntes fällt still weg: keine Nachricht
+  // Unbekanntes fällt still weg: keine Nachricht. Vorher endet die Sperre der neuen Knopfleiste mit ihrer eigenen Szene
+  await expect.poll(async () => (await last(app))!.s.sperre).toBeUndefined();
   const n0 = (await msgs(app)).length;
   await send(app, { t: 'antippen', id: 'hand:XX' });
   await send(app, { t: 'knopf', id: 'dkpass' });
@@ -154,8 +156,8 @@ test('W78/W79: App-Gast bekommt nach Shithead am selben Tisch Durak als Szene, T
   const tTap = await send(app, { t: 'antippen', id: 'hand:C9' });
   await expect.poll(async () => hand((await last(app))!.s).find((t) => t.id === 'hand:C9')?.wahl).toBe(true);
   const sel = (await last(app))!;
-  // Die Knopfzeile hat sich gerade geändert (barGuard), danach zählt der Tipp
-  await app.waitForTimeout(500);
+  // Die Knopfzeile hat sich gerade geändert (barGuard): erst die Szene ohne sperre abwarten
+  await expect.poll(async () => (await last(app))!.s.sperre).toBeUndefined();
   const tGo = await send(app, { t: 'knopf', id: 'dkgo' });
   await expect.poll(() => host.evaluate(() => window.__schnautz!.H.st!.dk!.table.map((p) => p.a))).toEqual(['C9']);
   await expect.poll(async () => !!field((await last(app))!.s, 'pair:C9')).toBe(true);
@@ -184,6 +186,46 @@ test('W78/W79: App-Gast bekommt nach Shithead am selben Tisch Durak als Szene, T
   await expect.poll(async () => field((await last(app))!.s, 'pair:H9')?.teile.length).toBe(2);
   const beaten = (await last(app))!;
 
+  // Lage C: Ein fremder Zug (der Gastgeber greift über act an, bei der App kommt er an wie ein KI-Zug) wechselt die
+  // Knopfleiste. Die Szene kommt sofort mit sperre, ihr Ende bringt eine Szene ohne, der erste Tipp danach zählt
+  await setDurak(host, {
+    att: hid,
+    def: aid,
+    table: [],
+    hands: { [aid]: ['H10', 'C8'], [hid]: ['H9', 'S7', 'C7'] },
+  });
+  await expect
+    .poll(async () => {
+      const s = (await last(app))!.s;
+      return [hand(s).length, s.leiste?.knoepfe.length ?? 0, s.sperre ?? false];
+    })
+    .toEqual([2, 0, false]);
+  const nKi = (await scenes(app)).length;
+  await host.evaluate(() => {
+    const s = window.__schnautz!;
+    const r = s.act(s.H.st!, s.App.me, { type: 'dkattack', idx: [0], cards: ['H9'] });
+    if (r) throw new Error(JSON.stringify(r));
+    s.hostCommit();
+  });
+  await expect
+    .poll(async () => {
+      const s = (await last(app))!.s;
+      return !!field(s, 'pair:H9') && !s.sperre;
+    })
+    .toBe(true);
+  const afterKi = (await scenes(app)).slice(nKi);
+  const locked = afterKi.filter((x) => x.s.sperre && field(x.s, 'pair:H9'));
+  expect(locked.length).toBeGreaterThan(0);
+  const free = afterKi.at(-1)!;
+  // Die gesperrte Szene ging sofort hinaus, nicht erst nach der Sperre
+  expect(locked[0].t).toBeLessThan(free.t);
+  const nTap = (await msgs(app)).length;
+  await send(app, { t: 'antippen', id: 'hand:H10' });
+  await expect.poll(() => host.evaluate(() => window.__schnautz!.H.st!.dk!.table[0]?.d)).toBe('H10');
+  const errs = (await msgs(app)).slice(nTap).filter((x) => (x.m as { e?: string }).e === 'error');
+  expect(errs).toEqual([]);
+  const sperreMs = Math.round(free.t - locked[0].t);
+
   const all = await scenes(app);
   const seqs = all.map((x) => x.s.seq);
   expect(seqs).toEqual([...seqs].sort((a, b) => a - b));
@@ -195,6 +237,8 @@ test('W78/W79: App-Gast bekommt nach Shithead am selben Tisch Durak als Szene, T
     tippBisAuswahlMs: Math.round(sel.t - tTap),
     knopfBisAngriffMs: Math.round(attacked.t - tGo),
     tippBisAbwehrMs: Math.round(beaten.t - tDef),
+    sperreMs,
+    gesperrteSzenen: locked.length,
   };
   console.log('tisch-messung', JSON.stringify(m));
   keep('e2e', all, m);
