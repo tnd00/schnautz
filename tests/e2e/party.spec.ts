@@ -47,14 +47,15 @@ test('Werfen und Soundboard zwischen Host und Gast', async ({ browser }) => {
   await test.step('Menü am Handy liegt über dem eigenen Platz, X und Escape schließen es', async () => {
     await guest.click('#emofab');
     await expect(guest.locator('#emofab')).toHaveAttribute('aria-expanded', 'true');
-    // Form B2: deckt den Platz, das X steht an der Stelle des Chat-Knopfs (nach dem Einblenden gemessen)
-    const gap = () =>
+    // Form B2, seit dem Restbefund von a0 so hoch wie der Inhalt: unten bündig mit dem Platz, 177 bis 240 px hoch
+    // (clamp in fit.css), das X oben rechts im Menü (nach dem Einblenden gemessen)
+    const fits = () =>
       guest.evaluate(() => {
         const a = document.querySelector('.seat')!.getBoundingClientRect();
         const b = document.querySelector('#emotes')!.getBoundingClientRect();
-        return Math.round(Math.abs(a.top - b.top) + Math.abs(a.bottom - b.bottom));
+        return Math.abs(a.bottom - b.bottom) < 2 && b.height > 176 && b.height < 241;
       });
-    await expect.poll(gap).toBeLessThan(2);
+    await expect.poll(fits).toBe(true);
     await expect(guest.locator('#logfab')).toBeHidden();
     await guest.click('#emotes .emox');
     await expect(guest.locator('#emotes')).toBeHidden();

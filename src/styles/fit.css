@@ -971,10 +971,11 @@ body.ingame .toast {
 }
 /* Wurf- und Tippmenü (Abnahme 1) */
 @media (max-width: 960px) {
-  /* Ist der eigene Platz flach (fertig, raus, nur zuschauen), wächst das Menü nach oben, statt zu schrumpfen.
+  /* Das Menü ist so hoch wie sein Inhalt und sitzt unten am eigenen Platz, statt den ganzen hohen Platz halb leer zu
+   * füllen (Restbefund a0). Ist der Platz flach (fertig, raus, nur zuschauen), wächst es nach oben über ihn hinaus.
    * Der Smiley wandert mit in die Ecke des Menüs */
   .seat {
-    --emo-top: min(0px, calc(100% - clamp(177px, 26dvh, 240px)));
+    --emo-top: calc(100% - clamp(177px, 26dvh, 240px));
   }
   #emotes {
     top: var(--emo-top);
