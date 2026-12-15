@@ -2,7 +2,7 @@
  * Sweep über Spiele, Rollen, Zustände und Größen, mit Urteil pro Messung, JSON und Aufnahmen.
  *
  *   node tests/design/sweep.mjs [--games=shithead,durak,cabo,schnautz,pasch] [--roles=host,guest]
- *     [--states=lobby,swap,turn,menu,modal,round,over] [--sizes=all|phone|desktop|390x844,...] [--seats=8] [--long]
+ *     [--states=lobby,swap,turn,menu,modal,cbup,round,over] [--sizes=all|phone|desktop|390x844,...] [--seats=8] [--long]
  *     [--reign] [--badge] [--offline] [--clock=60] [--defend]
  *     [--look=sticker,legacy] [--theme=light,dark] [--shots] [--out=DIR] [--port=5173] [--peer=9000] [--serve]
  *
@@ -14,6 +14,10 @@
  * Schlimmster Fall am Tisch: Das Zeitlimit läuft (`--clock` Sekunden, 0 schaltet es aus) und vor jeder Messung in
  * Tauschrunde und eigenem Zug tippt die Seite eine ausgegraute Karte oder einen ausgegrauten Knopf an, damit ein
  * Kurzhinweis in der Spielfläche steht.
+ * `cbup` (nur Spicker): Die erste Karte jedes Platzes liegt offen, die KIs halten an. Befund ist, wenn ein Schild
+ * „offen“ (.cbup) mehr als 5 % des Eckzeichens oben links (.ix), der Wertmarke (.cbv), des Etiketts (.tag) oder der
+ * Namenszeile deckt oder über die Kachel ragt. Gemessen per elementsFromPoint in einem Punkteraster, es zählt also nur,
+ * was oben liegt. Das gespiegelte Eckzeichen unten rechts (.ix.br) darf am Handy unter dem Schild liegen.
  */
 import {
   LONG_GUEST,
@@ -51,7 +55,7 @@ import {
 
 const games = arg('games', 'shithead,durak,cabo,schnautz,pasch').split(',');
 const roles = arg('roles', 'host').split(',');
-const states = arg('states', 'lobby,swap,turn,menu,modal,round,over').split(',');
+const states = arg('states', 'lobby,swap,turn,menu,modal,cbup,round,over').split(',');
 const sizes = sizeList(arg('sizes', 'all'));
 const seats = Number(arg('seats', '8'));
 const long = flag('long');
@@ -122,6 +126,69 @@ async function poke(page) {
 const rows = [];
 const errors = [];
 
+/**
+ * Spicker: Was liegt unter den Schildern „offen“ (.cbup)? Je Schild der Anteil von Eckzeichen oben links, Wertmarke,
+ * Etikett und Namenszeile, über dem das Schild oben liegt (elementsFromPoint auf einem Raster von 6 x 6 Punkten), und ob
+ * es über die Kachel ragt. Das gespiegelte Eckzeichen unten rechts zählt nicht.
+ */
+function cbupInfo(page) {
+  return page.evaluate(() => {
+    const vis = (e) => {
+      const r = e?.getBoundingClientRect();
+      return r && r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden' ? r : null;
+    };
+    // Anteil der Punkte von `el`, an denen `lab` im Stapel über `el` liegt
+    const under = (lab, el) => {
+      const r = vis(el);
+      if (!r) return 0;
+      let hit = 0;
+      let all = 0;
+      for (let i = 0; i < 6; i++)
+        for (let j = 0; j < 6; j++) {
+          const x = r.left + ((i + 0.5) * r.width) / 6;
+          const y = r.top + ((j + 0.5) * r.height) / 6;
+          if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) continue;
+          all++;
+          const stack = document.elementsFromPoint(x, y);
+          const a = stack.findIndex((n) => lab.contains(n));
+          const b = stack.findIndex((n) => el.contains(n));
+          if (a >= 0 && (b < 0 || a < b)) hit++;
+        }
+      return all ? hit / all : 0;
+    };
+    // elementsFromPoint übergeht Elemente mit pointer-events: none, und so ist .cbup gesetzt, also für die Messung kurz an
+    const pe = document.createElement('style');
+    pe.textContent = '#scr-game, #scr-game * { pointer-events: auto !important; }';
+    document.head.append(pe);
+    const out = { n: 0, worst: 0, bad: [], labels: [] };
+    for (const lab of document.querySelectorAll('.cbup')) {
+      const r = vis(lab);
+      if (!r || r.right < 0 || r.left > innerWidth) continue;
+      out.n++;
+      const slot = lab.closest('.cbslot');
+      const opp = lab.closest('.opp');
+      const where = opp ? `Kachel ${opp.dataset.pid}` : 'eigener Platz';
+      const max = (q, root) => Math.max(0, ...[...(root?.querySelectorAll(q) ?? [])].map((e) => under(lab, e)));
+      const parts = {
+        Eckzeichen: under(lab, slot?.querySelector('.card > .ix:not(.br)')),
+        Wertmarke: under(lab, slot?.querySelector('.cbv')),
+        Etikett: opp ? max('.tag', opp) : 0,
+        Name: opp ? max('.ometa', opp) : 0,
+      };
+      const over = opp ? opp.getBoundingClientRect().top - r.top : 0;
+      const row = { where, ...Object.fromEntries(Object.entries(parts).map(([k, x]) => [k, +x.toFixed(2)])), over };
+      out.labels.push(row);
+      for (const [k, x] of Object.entries(parts)) {
+        out.worst = Math.max(out.worst, x);
+        if (x > 0.05) out.bad.push(`${k} ${Math.round(x * 100)} % (${where})`);
+      }
+      if (over > 0.5) out.bad.push(`ragt ${over.toFixed(1)} px über die Kachel (${where})`);
+    }
+    pe.remove();
+    return out;
+  });
+}
+
 async function record(page, meta, keys, opts = {}) {
   const m = await measure(page, opts.menu ? ['#menu'] : []);
   const sheet = opts.sheet ? await sheetInfo(page) : null;
@@ -158,7 +225,10 @@ async function record(page, meta, keys, opts = {}) {
       })
     : null;
   if (prem?.cut) v = `${v === 'ok' ? '' : `${v}; `}Abzeichen abgeschnitten ${prem.cut} (${prem.where.join('; ')})`;
-  rows.push({ ...meta, verdict: v, sheet, menu, prem, ...m });
+  const cbup = opts.cbup ? await cbupInfo(page) : null;
+  if (cbup?.bad.length) v = `${v === 'ok' ? '' : `${v}; `}Schild „offen“ deckt ${cbup.bad.join('; ')}`;
+  if (cbup && !cbup.n) v = `${v === 'ok' ? '' : `${v}; `}kein Schild „offen“ sichtbar`;
+  rows.push({ ...meta, verdict: v, sheet, menu, prem, cbup, ...m });
   const info = sheet
     ? ` Zeilen ${sheet.rows}`
     : menu
@@ -293,6 +363,21 @@ async function run(browser, game, role, group, vari) {
         .first()
         .click({ timeout: 1000 })
         .catch(() => undefined);
+    }
+    if (states.includes('cbup') && game === 'cabo') {
+      // Erste Karte jedes Platzes offen, auch die eigene, KIs halten an, damit nichts mehr umgedreht wird
+      await host.evaluate(() => {
+        const s = window.__schnautz;
+        s.BOTS.hold = true;
+        const st = s.H.st;
+        if (st.phase === 'peek') st.phase = 'play';
+        for (const row of Object.values(st.cb.P)) if (row[0]) row[0].up = true;
+        st.n++;
+        s.hostCommit();
+      });
+      await sleep(1200);
+      await each((size) => record(page, meta('cbup', size), ['#me'], { cbup: true }));
+      await host.evaluate(() => (window.__schnautz.BOTS.hold = false));
     }
     if (states.includes('round') && ROUND[game]) {
       await devJump(host, ROUND[game], ['end', 'over'], page);
