@@ -358,6 +358,10 @@ test('zwei Browser spielen Schnautz', async ({ browser }) => {
     await guest.click('[data-act=unpeek]');
     await expect(guest.locator('#overlay .paper')).toBeVisible();
     await host.click('[data-act=peek]');
+    // Nach der ganzen Partie scrollt der Verlauf am PC, mit Tastatur muss er erreichbar sein (scrollable-region-focusable)
+    await expect.poll(() => host.locator('#log').evaluate((e) => e.scrollHeight > e.clientHeight)).toBe(true);
+    await settle(host);
+    await axeCheck(host, { include: '#side', disable: AXE_OFF, where: 'Schnautz Verlauf scrollt 1280x860' });
     await host.click('#btn-rules');
     await expect(host.locator('#modal .paper')).toBeVisible();
     await host.keyboard.press('Escape');

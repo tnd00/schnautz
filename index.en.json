@@ -8,6 +8,7 @@
   "id=\"btn-menu\" title=\"Menü\" aria-label=\"Menü\"": "id=\"btn-menu\" title=\"Menu\" aria-label=\"Menu\"",
   "aria-label=\"Reaktion senden\"": "aria-label=\"Send a reaction\"",
   "id=\"logfab\" aria-label=\"Verlauf und Chat\"": "id=\"logfab\" aria-label=\"History and chat\"",
+  "id=\"log\" tabindex=\"0\" role=\"region\" aria-label=\"Verlauf und Chat\"": "id=\"log\" tabindex=\"0\" role=\"region\" aria-label=\"History and chat\"",
   "Verlauf &amp; Chat <button data-act=\"closelog\" aria-label=\"Schließen\">": "History &amp; chat <button data-act=\"closelog\" aria-label=\"Close\">",
   "placeholder=\"Nachricht…\" aria-label=\"Nachricht\"": "placeholder=\"Message…\" aria-label=\"Message\"",
   "type=\"submit\">Senden</button>": "type=\"submit\">Send</button>",
