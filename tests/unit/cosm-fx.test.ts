@@ -110,6 +110,15 @@ describe('Kosmetik am Tisch', () => {
     expect(stdOf('wurf', 'pokal')).toBe('crown');
   });
 
+  it('stdOf: geerbte Namen (constructor, __proto__, toString) geben den Standard der Art, nie eine Funktion', () => {
+    for (const art of ['wurf', 'emote', 'klang', 'phrase'] as const)
+      for (const name of ['constructor', '__proto__', 'toString', 'hasOwnProperty']) {
+        const std = stdOf(art, name);
+        expect(typeof std, `${art} ${name}`).toBe('string');
+        expect(cosmIds(art), `${art} ${name}`).toContain(`${art}.${std}`);
+      }
+  });
+
   it('ownsCosm: Standard hat jeder Platz, Kosmetik nur aus der eigenen Liste', () => {
     const st = table(ALL);
     const [h, p1] = st.players;
