@@ -2,7 +2,8 @@
  * Handy schütteln zum Würfeln (Pasch). `shakeStep` ist die reine Erkennung (Stärke der Beschleunigung rein, Ereignis
  * raus, Test in tests/unit/pasch-wurf.test.ts): Zwei bis drei kräftige Schüttler starten das Klappern, wird das Handy
  * gut eine Drittelsekunde ruhig, fliegen die Würfel mit Schwung aus der Stärke. Danach eine Sperre, damit nichts aus
- * Versehen nachwirft. Sie endet erst, wenn das Handy wirklich ruhig war, so wird aus einer Geste nie ein zweiter Wurf. `watchShake` hängt die Erkennung an devicemotion, ob gerade geschüttelt werden darf, entscheidet
+ * Versehen nachwirft. Sie gilt, bis die eigenen Würfel gelandet sind (`shakeLanded`), und noch kurz danach. Bewegung
+ * davor gehört zur alten Geste, erst danach zählt neues Schütteln. `watchShake` hängt die Erkennung an devicemotion, ob gerade geschüttelt werden darf, entscheidet
  * der Aufrufer (./throw.ts). iOS fragt die Erlaubnis nur aus einem Tipp heraus und nur je Seitenaufruf
  * (`askMotion`), schon beim ersten Tipp, sobald Pasch gewählt ist (`askOnFirstTap`, ./say.ts). Ohne sicheren Kontext (http im WLAN) liefert der Browser keine Bewegungsdaten.
  * In der App erkennt sie das Schütteln selbst und schickt start und end (W26, `appShakeStep`), der Web-Teil fragt dort
@@ -23,10 +24,10 @@ export const SHAKE = {
   need: 3,
   /** So lange ruhig in ms, dann fliegen die Würfel */
   still: 350,
-  /** Sperre nach dem Wurf in ms, mindestens */
-  lock: 1500,
-  /** Die Sperre endet erst, wenn das Handy so lange ruhig war (ms) */
-  rest: 600,
+  /** Sperre nach dem Wurf in ms, bis die eigenen Würfel gelandet sind, höchstens so lange */
+  lock: 4000,
+  /** Nach der Landung zählt ein start so lange (ms) noch nicht, die App merkt es sich und nimmt es danach an */
+  grace: 300,
   /** App: ein start gilt so lange (ms), auch wenn das Klappern vorher aufgehört hat */
   arm: 20000,
 } as const;
@@ -45,7 +46,7 @@ export const shakeInit = (lock = 0): ShakeState => ({ peaks: [], on: false, max:
 
 /** Ein Messwert: Stärke `m` (m/s², ohne Schwerkraft) zur Zeit `t` (ms). Ändert `s`. */
 export function shakeStep(s: ShakeState, m: number, t: number): ShakeEv {
-  if (!Number.isFinite(m) || shakeRest(s, m, t)) return null;
+  if (!Number.isFinite(m) || t < s.lock) return null;
   const last = s.peaks[s.peaks.length - 1];
   if (m >= SHAKE.strong && (last === undefined || t - last >= SHAKE.gap)) s.peaks.push(t);
   s.peaks = s.peaks.filter((p) => t - p <= SHAKE.window);
@@ -63,14 +64,12 @@ export function shakeStep(s: ShakeState, m: number, t: number): ShakeEv {
   return { ev: 'throw', v };
 }
 
-/**
- * Sperre nach einem Wurf: Wer weiterschüttelt, verlängert sie, bis das Handy `SHAKE.rest` ruhig war. Sonst würde aus
- * langem Schütteln nach dem ersten Wurf ein zweiter. true, solange sie gilt.
- */
-export function shakeRest(s: ShakeState, m: number, t: number): boolean {
-  if (t >= s.lock) return false;
-  if (m > SHAKE.quiet) s.lock = Math.max(s.lock, t + SHAKE.rest);
-  return true;
+/** Landung der eigenen Würfel (oder Ablehnung des Wurfs), die laufende Erkennung im Browser holt sie sich ab */
+let landedAt = -1;
+
+/** Die eigenen Würfel liegen (oder der Wurf ging nicht): Die Sperre im Browser endet `SHAKE.grace` danach */
+export function shakeLanded(t: number): void {
+  landedAt = t;
 }
 
 /** Stärke eines devicemotion-Ereignisses ohne Schwerkraft, wo das Gerät sie nicht selbst abzieht, grob geschätzt */
@@ -152,46 +151,68 @@ export function watchShake(ok: () => boolean, on: (e: NonNullable<ShakeEv>) => v
         s = shakeInit(s.lock);
       }
     }
-    // Auch ohne Erlaubnis (etwa solange die Würfel nach dem Wurf noch fliegen) zählt Bewegung für die Sperre
-    if (!open) return void shakeRest(s, motionMag(e), t);
+    if (landedAt >= 0) {
+      s.lock = Math.min(s.lock, landedAt + SHAKE.grace);
+      landedAt = -1;
+    }
+    if (!open) return;
     const ev = shakeStep(s, motionMag(e), t);
     if (ev) on(ev);
   });
 }
 
 /**
- * Schütteln aus der App: Zeit des angenommenen start (-1 ohne), Zeit eines verworfenen start, dessen end noch fehlt
- * (-1 ohne), und Sperre nach dem letzten Wurf
+ * Schütteln aus der App. `armed`: Zeit des angenommenen start, `held`: start während des Flugs, dessen end noch fehlt,
+ * `pend`: start kurz nach der Landung, das nach der Nachlaufzeit gilt, je -1 ohne. `fly`: bis dahin fliegen die
+ * eigenen Würfel (höchstens `SHAKE.lock` nach dem Wurf), `grace`: bis dahin läuft die Nachlaufzeit nach der Landung.
  */
 export interface AppShakeState {
   armed: number;
   held: number;
-  lock: number;
+  pend: number;
+  fly: number;
+  grace: number;
 }
 
-export const appShakeInit = (): AppShakeState => ({ armed: -1, held: -1, lock: 0 });
+export const appShakeInit = (): AppShakeState => ({ armed: -1, held: -1, pend: -1, fly: 0, grace: 0 });
 
 /**
  * Schütteln aus der App (W26): Was start oder end zur Zeit `t` tut, wenn `ok` (dieselben Sperren wie die Geste).
  * start klappert, end wirft, aber nur nach einem angenommenen start, auch wenn das Klappern inzwischen aufgehört hat.
- * Nach dem Wurf gilt die Sperre wie beim Handy im Browser: Jedes start oder end darin gehört noch zur selben Geste,
- * wird verworfen (`hold`) und verlängert sie, ein verworfenes start hält sie bis zu seinem end zu. Ältere Apps schicken bei langem Schütteln mitten in der Geste end und dann
- * wieder start, daraus würde sonst ein zweiter Wurf. Geht es gerade nicht, hört das Klappern auf und nichts bleibt
- * hängen, der nächste erlaubte Wurf geht normal. Ändert `s`.
+ * Bis die eigenen Würfel gelandet sind, gehört alles zur Geste des Wurfs: Ein start in dieser Zeit wird samt seinem end
+ * verworfen (`hold`). Ältere Apps schicken bei langem Schütteln mitten in der Geste end und dann wieder start, daraus
+ * würde sonst ein zweiter Wurf. Ein start nach der Landung ist eine neue Geste. Kommt es in der Nachlaufzeit
+ * `SHAKE.grace`, wartet es (`wait`) und gilt danach (`appShakeDue`), solange kein end kam. Geht es gerade nicht, hört
+ * das Klappern auf und nichts bleibt hängen, der nächste erlaubte Wurf geht normal. Ändert `s`.
  */
 export function appShakeStep(
   s: AppShakeState,
   phase: 'start' | 'end',
   ok: boolean,
   t: number,
-): 'start' | 'throw' | 'stop' | 'hold' | null {
-  // Zwischen einem verworfenen start und seinem end schüttelt das Handy weiter, ohne dass etwas ankommt
-  if (t < s.lock || (s.held >= 0 && t - s.held <= SHAKE.arm)) {
-    s.held = phase === 'start' ? t : -1;
-    s.lock = Math.max(s.lock, t + SHAKE.lock);
+): 'start' | 'throw' | 'stop' | 'hold' | 'wait' | null {
+  if (s.held >= 0 && t - s.held <= SHAKE.arm) {
+    if (phase === 'end') s.held = -1;
     return 'hold';
   }
   s.held = -1;
+  if (t < s.fly) {
+    if (phase === 'start') s.held = t;
+    return 'hold';
+  }
+  if (t < s.grace) {
+    if (phase === 'start') {
+      s.pend = t;
+      return 'wait';
+    }
+    s.pend = -1;
+    return 'hold';
+  }
+  // Ein wartendes start, dessen Zeitgeber nicht kam, gilt mit dem Ende der Nachlaufzeit
+  if (s.pend >= 0) {
+    s.pend = -1;
+    if (ok) s.armed = s.grace;
+  }
   const armed = s.armed >= 0 && t - s.armed <= SHAKE.arm;
   if (!ok) {
     s.armed = -1;
@@ -203,15 +224,30 @@ export function appShakeStep(
   }
   s.armed = -1;
   if (!armed) return null;
-  s.lock = t + SHAKE.lock;
+  s.fly = t + SHAKE.lock;
+  s.grace = 0;
   return 'throw';
 }
 
-/**
- * Eigener Wurf auf anderem Weg (Tipp, Wischen am Becher) oder Landung der eigenen Würfel: Ein gemerktes start wirft
- * nicht mehr, und die Sperre gilt ab `t` neu, damit ein end aus der App nicht nachwirft, solange die Würfel fliegen.
- */
+/** Ende der Nachlaufzeit: Ein wartendes start ohne end gilt jetzt, der Becher klappert ab hier */
+export function appShakeDue(s: AppShakeState, ok: boolean, t: number): 'start' | null {
+  if (s.pend < 0 || t < s.grace) return null;
+  s.pend = -1;
+  if (!ok) return null;
+  s.armed = t;
+  return 'start';
+}
+
+/** Eigener Wurf auf irgendeinem Weg (Schütteln, Tipp, Wischen): Ein gemerktes start wirft nicht mehr, bis zur Landung gesperrt */
 export function appShakeThrown(s: AppShakeState, t: number): void {
   s.armed = -1;
-  s.lock = Math.max(s.lock, t + SHAKE.lock);
+  s.pend = -1;
+  s.fly = Math.max(s.fly, t + SHAKE.lock);
+  s.grace = 0;
+}
+
+/** Die eigenen Würfel liegen (oder der Wurf ging nicht): Ab jetzt läuft die Nachlaufzeit, danach zählt eine neue Geste */
+export function appShakeLanded(s: AppShakeState, t: number): void {
+  s.fly = 0;
+  s.grace = t + SHAKE.grace;
 }
