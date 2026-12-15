@@ -18,6 +18,7 @@ export const CHANGELOG: readonly Release[] = [
         h: 'Kleinigkeiten',
         items: [
           'Am Handy stehen die Reaktionen im Menü mittig, auch wenn es nur wenige sind.',
+          'Im Ergebnisblatt am Handy stehen zehn Reaktionen jetzt in zwei Reihen mit größeren Knöpfen statt eng in einer.',
           'Bei Spicker verdecken im Ergebnisblatt die Karten des Rufers seine Punktezeile nicht mehr, sie bricht daneben sauber um.',
           'Auf großen Bildschirmen ist der Verlauf jetzt auch mit der Tastatur erreichbar und lässt sich mit den Pfeiltasten scrollen.',
         ],

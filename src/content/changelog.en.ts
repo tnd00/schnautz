@@ -13,6 +13,7 @@ export const CHANGELOG: readonly Release[] = [
         h: 'Little things',
         items: [
           'On phones the reactions in the menu sit centered, even when there are only a few.',
+          'On the scorecard on phones ten reactions now sit in two rows with bigger buttons instead of squeezed into one.',
           "In Sneak Peek the caller's cards on the scorecard no longer cover their score line, it wraps neatly beside them.",
           'On large screens the log can now be reached with the keyboard and scrolled with the arrow keys.',
         ],
