@@ -2,36 +2,20 @@
 import type { GameKind, Player, View } from '../../game/types';
 import { App } from '../app';
 import { esc, num } from '../dom';
-import { LOSER_NAME, reignOf, unreachable } from '../../game/games';
+import { LOSER_MARK, LOSER_NAME, reignOf, unreachable } from '../../game/games';
 import { MARKS } from '../../content/texts/ui-docs';
-import { ink, type Ink } from '../ink';
-
-/** Zeichen des Verlierers in Tinte: Haufen für den Shithead, Narrenkappe für den Durak (LOSER_MARK bleibt im Text) */
-export function loserInk(game: GameKind): Ink | null {
-  switch (game) {
-    case 'shithead':
-      return 'heap';
-    case 'durak':
-      return 'cap';
-    case 'schnautz':
-    case 'cabo':
-    case 'pasch':
-      return null;
-    default:
-      return unreachable(game);
-  }
-}
+import { sign } from '../sign';
 
 export function reignHTML(v: View, id: string): string {
   const rg = reignOf(v);
-  const mark = loserInk(v.game);
+  const mark = LOSER_MARK[v.game];
   // Am Partieende trägt das Etikett dasselbe Zeichen („💩 Shithead“, „👑 Cabo-König“), dann kein zweiter Aufkleber
   if (v.phase === 'over' && labeled(v, id)) return '';
   if (mark && rg?.lose === id && App.zerHide !== id)
-    return `<span class="reign" title="${MARKS.reigning(LOSER_NAME[v.game])}">${ink(mark, MARKS.reigning(LOSER_NAME[v.game]))}</span>`;
+    return `<span class="reign" title="${MARKS.reigning(LOSER_NAME[v.game])}">${sign(mark, MARKS.reigning(LOSER_NAME[v.game]))}</span>`;
   // Bei Cabo ist der neue König bis zur Enthüllung noch geheim
   if (rg?.win === id && App.zerHide !== id)
-    return `<span class="reign" title="${crownTitle(v.game)}">${ink('crown', crownTitle(v.game))}</span>`;
+    return `<span class="reign" title="${crownTitle(v.game)}">${sign('👑', crownTitle(v.game))}</span>`;
   return '';
 }
 
@@ -86,7 +70,7 @@ export function loserCount(game: GameKind, p: Pick<Player, 'shc' | 'dkc'>): numb
 /** Wie oft jemand schon Durak war. Das Mal der gerade beendeten Partie zählt erst nach der Enthüllung. */
 export function dkcHTML(p: Pick<Player, 'dkc' | 'id'>): string {
   const n = num(p.dkc) - (App.zerHide === p.id ? 1 : 0);
-  return n > 0 ? `<span class="shc" title="${MARKS.dkc}">${ink('cap', LOSER_NAME.durak)} ${n}</span>` : '';
+  return n > 0 ? `<span class="shc" title="${MARKS.dkc}">${sign(LOSER_MARK.durak, LOSER_NAME.durak)} ${n}</span>` : '';
 }
 
 /** KI-Zeichen als kleines Quadrat, so groß wie Krone oder 💩. */

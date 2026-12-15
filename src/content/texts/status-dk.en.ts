@@ -1,9 +1,9 @@
 /*
  * Englischer Zwilling von status-dk.ts (Weg A). Namen kommen schon maskiert und fett aus der Oberfläche.
  */
-import { LOSER_NAME } from '../../game/games';
-import { ink } from '../../ui/ink';
+import { LOSER_MARK, LOSER_NAME } from '../../game/games';
 import { SH_SHEET, SH_STATUS } from './status';
+import { sign } from '../../ui/sign';
 
 export const DK_STATUS = {
   lead: 'You attack.',
@@ -46,5 +46,6 @@ export const DK_SHEET = {
   /** „2× Durak“ in früheren Partien */
   count: (n: number): string => `${n}× Durak`,
   /** Kurz wie am Tisch: „🤡 2“, mit Erklärung beim Darüberfahren */
-  countShort: (n: number): string => `<span title="Times as Durak">${ink('cap', LOSER_NAME.durak)} ${n}</span>`,
+  countShort: (n: number): string =>
+    `<span title="Times as Durak">${sign(LOSER_MARK.durak, LOSER_NAME.durak)} ${n}</span>`,
 } as const;

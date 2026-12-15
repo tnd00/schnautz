@@ -9,8 +9,7 @@ import { SH_WIN_MS } from '../../game/constants';
 import { rj, type Reject } from '../../game/reject';
 import { shCanBomb, shCanPlay, shCanThrow, shNeed, shTopRun } from '../../game/shithead';
 import type { Card, Player, Rank, ShitheadResult, ShPlayerView, View } from '../../game/types';
-import { LOSER_NAME, reignOf } from '../../game/games';
-import { ink } from '../ink';
+import { LOSER_MARK, LOSER_NAME, reignOf } from '../../game/games';
 import { App } from '../app';
 import { cardHTML, HAND_ICON } from '../cards';
 import { reignHTML } from './marks';
@@ -44,6 +43,7 @@ import type {
   SeatState,
   TagModel,
 } from '../table/types';
+import { sign } from '../sign';
 
 type Source = 'hand' | 'up' | 'down';
 type OwnCards = { hand: Card[]; up: Card[]; down: Card[] | number };
@@ -53,7 +53,7 @@ const count = (x: Card[] | number): number => (typeof x === 'number' ? x : x.len
 /** Wie oft jemand schon Shithead war. Das Mal der gerade beendeten Partie zählt erst nach der Enthüllung. */
 export function shcHTML(p: Pick<Player, 'shc' | 'id'>): string {
   const n = num(p.shc) - (App.zerHide === p.id ? 1 : 0);
-  return n > 0 ? `<span class="shc" title="${SH_UI.shcTitle}">${ink('heap', LOSER_NAME.shithead)} ${n}</span>` : '';
+  return n > 0 ? `<span class="shc" title="${SH_UI.shcTitle}">${sign('💩', LOSER_NAME.shithead)} ${n}</span>` : '';
 }
 
 /** Krone für den letzten Sieger, Haufen für den amtierenden Shithead. */
@@ -172,7 +172,7 @@ function shTag(v: View, p: Player): TagModel | null {
   if (S.finished.includes(p.id)) return { text: TABLE.tag.place(num(p.place)), kind: 'plain' };
   // Bis zur Enthüllung verrät auch das Etikett den Shithead nicht
   if (over && S.shithead === p.id && App.zerHide !== p.id)
-    return { text: LOSER_NAME.shithead, kind: 'loser', cls: 'outt', sign: 'heap' };
+    return { text: 'Shithead', sign: LOSER_MARK.shithead, kind: 'loser', cls: 'outt' };
   if (v.phase === 'swap')
     return p.ready
       ? { text: TABLE.tag.ready, kind: 'done', cls: 'done' }
@@ -739,7 +739,7 @@ export function shSheet(v: View): Sheet | null {
       id,
       place: i + 1,
       name: nm(id),
-      hat: isL ? ink('heap', LOSER_NAME.shithead) : i === 0 ? ink('crown') : undefined,
+      hat: isL ? sign(LOSER_MARK.shithead, LOSER_NAME.shithead) : i === 0 ? sign('👑') : undefined,
       core: n ? `${what} · ${SH_SHEET.count(n)}` : what,
       // Kurzform für lange Namen am Handy: Platz und Krone sagen „fertig“ und „zuerst“ schon, der Zähler wie am Tisch
       short: n ? SH_SHEET.countShort(n) : i === 0 ? SH_SHEET.firstShort : undefined,
@@ -748,7 +748,7 @@ export function shSheet(v: View): Sheet | null {
     };
   });
   return {
-    icon: ink(loser === App.me ? 'heap' : loser ? 'trophy' : 'wave'),
+    icon: sign(loser === App.me ? LOSER_MARK.shithead : loser ? '🏆' : '👋'),
     title,
     lead: '',
     key: loser,

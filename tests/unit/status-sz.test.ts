@@ -12,7 +12,6 @@ import { App } from '../../src/ui/app';
 import { szSheet, szStatus } from '../../src/ui/render/schnautz';
 import type { Status } from '../../src/ui/status';
 import { rngF } from './helpers';
-import { ink } from '../../src/ui/ink';
 
 /** Hände ohne 31 und ohne Feuer, damit keine Runde von selbst endet */
 const LOW = {
@@ -267,12 +266,12 @@ describe('Ergebnisblatt Schnautz', () => {
     expect(s.key).toBe('b');
     const keyRow = s.rows.find((r) => r.id === 'b')!;
     expect(keyRow.tone).toBe('lose');
-    expect(keyRow.hat).toBe(ink('broken'));
+    expect(keyRow.hat).toBe('💔');
     expect(keyRow.cards).toHaveLength(3);
     expect(s.rows.map((r) => r.id).sort()).toEqual(['a', 'b', 'h']);
     expect(s.rows.every((r) => r.place === null)).toBe(true);
     expect(s.rows.find((r) => r.id === 'h')!.tone).toBe('win');
-    expect(s.icon).toBe(ink('medal'));
+    expect(s.icon).toBe('🏅');
     // Ohne Unterzeile im Kopf, wer geklopft hat, steht in der eigenen Zeile
     expect(s.lead).toBe('');
     expect(strip(s.rows.find((r) => r.id === 'h')!.core)).toBe('hast geklopft · beste Hand');
@@ -282,7 +281,7 @@ describe('Ergebnisblatt Schnautz', () => {
     App.me = 'b';
     const sb = szSheet(viewFor(st, 'b'))!;
     expect(sb.key).toBe('b');
-    expect(sb.icon).toBe(ink('broken'));
+    expect(sb.icon).toBe('💔');
   });
 
   it('Kurzformen für lange Namen: das Zeichen vor dem Namen sagt die Folge, die Leben stehen als Deckel mit Zahl', () => {
@@ -318,18 +317,18 @@ describe('Ergebnisblatt Schnautz', () => {
     const row = (id: string) => s.rows.find((r) => r.id === id)!;
     const short = (id: string) => strip(row(id).short ?? '');
     // b hat geklopft und ein Leben verloren: kurz nur „geklopft“, 💔 sagt den Rest
-    expect(row('b').hat).toBe(ink('broken'));
+    expect(row('b').hat).toBe('💔');
     expect(s.key).toBe('b');
     // Die Schlüsselzeile bricht um und hat keine Kurzform
     expect(row('b').short).toBeUndefined();
     // c schwamm schon und ist jetzt raus, d verliert ein Leben
-    expect(row('c').hat).toBe(ink('bubbles'));
+    expect(row('c').hat).toBe('🫧');
     expect(short('c')).toBe('raus');
-    expect(row('d').hat).toBe(ink('broken'));
+    expect(row('d').hat).toBe('💔');
     expect(strip(row('d').core)).toBe('1 Leben weg');
     expect(short('d')).toBe('');
     // h hat die beste Hand: die Medaille sagt es, a zeigt die Leben als Deckel mit Zahl
-    expect(row('h').hat).toBe(ink('medal'));
+    expect(row('h').hat).toBe('🏅');
     expect(short('h')).toBe('');
     expect(row('a').short).toContain('class="coaster"');
     expect(short('a')).toBe('2');
@@ -384,7 +383,7 @@ describe('Ergebnisblatt Schnautz', () => {
     expect(s.next).toBe('game');
     expect(s.key).toBe('h');
     expect(strip(s.title)).toBe('H gewinnt!');
-    expect(s.keyNote).toBe(`${ink('bubbles')} Du bist in Runde ${st.round} zuletzt untergegangen.`);
+    expect(s.keyNote).toBe(`🫧 Du bist in Runde ${st.round} zuletzt untergegangen.`);
     expect(s.rows.map((r) => [r.id, r.place])).toEqual([
       ['h', 1],
       ['b', 2],
@@ -397,19 +396,17 @@ describe('Ergebnisblatt Schnautz', () => {
     // Rangliste (Kino P28): Zahl der Runden in der Zeile zum Untergang, je Person verlorene Leben, 31 und Feuer der
     // Partie, die letzte Runde nur als Zeile (keine Karten mehr am Sieger)
     expect(s.lead).toBe('');
-    expect(s.rows.find((r) => r.id === 'b')!.val).toContain(`${ink('broken')}1`);
-    expect(strip(s.rows.find((r) => r.id === 'b')!.val ?? '')).toBe('1');
+    expect(strip(s.rows.find((r) => r.id === 'b')!.val ?? '')).toBe('💔1');
     expect(s.rows.find((r) => r.id === 'h')!.cards).toBeUndefined();
     st.players.find((p) => p.id === 'b')!.sz31 = 2;
     st.players.find((p) => p.id === 'b')!.szFire = 1;
     const sb = szSheet(viewFor(st, 'b'))!.rows.find((r) => r.id === 'b')!.val!;
-    expect(sb).toContain(`${ink('broken')}1 ${ink('star')}2 ${ink('flame')}1`);
-    expect(sb).toContain('role="img" aria-label="1 Leben verloren, 2-mal 31, 1-mal Feuer"');
+    expect(strip(sb)).toBe('💔1 ⭐2 🔥1');
     expect(sb).toContain('title="1 Leben verloren, 2-mal 31, 1-mal Feuer"');
     App.me = 'h';
     const sh = szSheet(viewFor(st, 'h'))!;
     expect(strip(sh.title)).toBe('Du gewinnst!');
-    expect(sh.keyNote).toBe(`${ink('bubbles')} Bert ist in Runde ${st.round} zuletzt untergegangen.`);
+    expect(sh.keyNote).toBe(`🫧 Bert ist in Runde ${st.round} zuletzt untergegangen.`);
     // Lange Namen: kurzer Titel, der Name steht in der Siegerzeile
     st.players.find((p) => p.id === 'h')!.name = 'Wolfgang-Amadeus';
     App.me = 'b';

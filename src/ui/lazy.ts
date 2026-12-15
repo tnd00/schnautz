@@ -20,6 +20,7 @@ import { loadGame } from './game-ui';
 import { loadTaunts } from '../content/taunt-pots';
 import { loadChatTexts } from '../content/chat-text';
 import { loadSymbols } from './symbols';
+import { loadSignPics } from './sign';
 
 type RulesMod = typeof import('./render/rules');
 type UpdatesMod = typeof import('./render/updates');
@@ -149,6 +150,8 @@ export function initLazy(): void {
     loadChatTexts().catch(() => {});
     // Symbole statt Emojis (src/ui/symbols.ts), bis dahin stehen die Emojis
     loadSymbols().catch(() => {});
+    // Bilder der Zeichen Krone, Haufen, Durak, Pokal und Handschlag (src/ui/sign.ts)
+    void loadSignPics();
     // Nachgeladene Spiele (Pasch) still vorladen, sonst wartet der erste Tipp in der Lobby auf das Stück
     offeredGames().forEach((g) => void loadGame(g, true).catch(() => {}));
   };

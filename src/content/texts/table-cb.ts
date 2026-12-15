@@ -66,7 +66,7 @@ export const CB_TABLE = {
     hold: 'überlegt',
     again: 'letzter Zug',
     lastDone: '✓ letzter Zug',
-    call: 'Spick!',
+    call: '📣 Spick!',
     king: 'Spicker-König',
   },
 } as const;

@@ -10,21 +10,21 @@ export const SZ_TABLE = {
   tag: {
     turn: TABLE.tag.turn,
     deal: 'deals',
-    knock: (n: number): string => turns(n),
+    knock: (n: number): string => `✊ ${turns(n)}`,
     knockSay: (n: number): string => `knocked, ${turns(n)}`,
   },
   me: {
-    knock: (n: number): string => turns(n),
+    knock: (n: number): string => `✊ ${turns(n)}`,
     knockSay: (n: number): string => `knocked, ${turns(n)}`,
     deal: "you're dealing",
   },
   passed: (n: number, of: number): string => `${n} of ${of} passed`,
   passedAll: 'If everyone passes, new cards hit the middle.',
   plaque: {
-    best: { text: 'best hand', say: 'best hand' },
-    life: (n: number) => ({ text: `−${n}`, say: n === 1 ? '1 life gone' : `${n} lives gone` }),
-    swim: { text: 'swimming', say: 'swimming now' },
-    out: { text: 'out', say: 'is out' },
+    best: { text: '🏅 best hand', say: 'best hand' },
+    life: (n: number) => ({ text: `💔 −${n}`, say: n === 1 ? '1 life gone' : `${n} lives gone` }),
+    swim: { text: '🛟 swimming', say: 'swimming now' },
+    out: { text: '🫧 out', say: 'is out' },
   },
   seat: (o: { bot: boolean; crown: boolean; lives: string; tag: string }): string =>
     [o.bot && 'AI', o.crown && TABLE.crown, o.lives, o.tag].filter(Boolean).join(', '),
