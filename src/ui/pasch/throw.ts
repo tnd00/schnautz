@@ -41,7 +41,7 @@ import {
   TAP_FLING,
   type Pt,
 } from './dice3d';
-import { appShake, askMotion, watchShake } from './shake';
+import { appShakeInit, appShakeStep, appShakeThrown, askMotion, watchShake } from './shake';
 import { skinAttr, skinOf } from './skin';
 import { CUP, heldIdx, PA, paWhy, pipsHTML } from './table';
 
@@ -319,6 +319,8 @@ export function flyIn(v: View, e: RollLog, done: () => void = NOOP): void {
   const w = skinOf(v, e.p);
   const els = idx.map((i) => document.querySelector<HTMLElement>(`#center .ptray .pdie[data-i="${i}"]`));
   const p = mine ? PEND : null;
+  // Solange meine Würfel landen, wirft ein end aus der App nicht nach
+  if (mine) appShakeThrown(APP_SHAKE, performance.now());
   PEND = null;
   if (reduceMotion()) {
     p?.ghosts.forEach((g) => g.remove());
@@ -523,6 +525,8 @@ const HOLD = {
 };
 let shaking = false;
 let stopLoop = NOOP;
+/** Schütteln aus der App: angenommenes start und Sperre nach dem Wurf (./shake.ts) */
+const APP_SHAKE = appShakeInit();
 
 /** Klappert mein Becher gerade (dann spielt paEffect das eigene pashake nicht noch einmal) */
 export const isShaking = (): boolean => shaking;
@@ -561,11 +565,14 @@ export function throwDice(v: View, fl: PaFling): void {
   const a = rollAct(v, fl);
   const no = paWhy(v, a);
   stopShake();
+  // Ein start aus der App gehört zu diesem Wurf, sein end wirft nicht noch einmal
+  APP_SHAKE.armed = -1;
   if (no) {
     noteTap('paroll', ['#me [data-act="paroll"]']);
     showReject(no, 'paroll');
     return;
   }
+  appShakeThrown(APP_SHAKE, performance.now());
   unlockAudio();
   launch(v, fl);
   App.busy = true;
@@ -650,13 +657,14 @@ function shakeOk(): boolean {
 
 /**
  * Schütteln aus der App (GameUI.shake, W26): start klappert wie beim Halten, end wirft wie das Ende einer
- * Schüttelgeste. Dieselben Sperren wie die Geste, true heißt erledigt. Während es klappert, prüft ein Ticker die
- * Sperren wie watchShake, damit der Becher nicht weiterklappert, wenn etwa die Uhr den Zug beendet.
+ * Schüttelgeste. Dieselben Sperren wie die Geste, true heißt erledigt, auch ein start oder end, das nach einem Wurf
+ * noch zur selben Geste gehört und verworfen wird. Während es klappert, prüft ein Ticker die Sperren wie
+ * watchShake, damit der Becher nicht weiterklappert, wenn etwa die Uhr den Zug beendet.
  */
 export function paShake(phase: 'start' | 'end'): boolean {
   const v = App.view;
-  const ok = shakeOk();
-  const run = appShake(phase, ok && !!v, shaking && HOLD.id === -1);
+  const run = appShakeStep(APP_SHAKE, phase, shakeOk() && !!v, performance.now());
+  if (run === 'hold') return true;
   if (run === 'stop') stopShake();
   if (!v || (run !== 'start' && run !== 'throw')) return false;
   if (run === 'throw') {
@@ -666,10 +674,16 @@ export function paShake(phase: 'start' | 'end'): boolean {
   if (shaking) return true;
   startShake(v);
   const t0 = Date.now();
-  // Kommt nach start nie ein end (Brücke weg, App hängt), hört der Becher nach APP_SHAKE_MAX_MS auf, ohne zu werfen
+  // Kommt nach start nie ein end (Brücke weg, App hängt), hört der Becher nach APP_SHAKE_MAX_MS auf. Ein spätes end
+  // wirft trotzdem, solange werfen geht (appShakeStep)
   const tick = window.setInterval(() => {
     if (!shaking) clearInterval(tick);
-    else if (HOLD.id === -1 && (!shakeOk() || Date.now() - t0 > APP_SHAKE_MAX_MS)) stopShake();
+    else if (HOLD.id !== -1) return;
+    else if (!shakeOk()) {
+      // Geht es nicht mehr, hängt kein Wurf nach
+      APP_SHAKE.armed = -1;
+      stopShake();
+    } else if (Date.now() - t0 > APP_SHAKE_MAX_MS) stopShake();
   }, 250);
   return true;
 }
@@ -705,6 +719,7 @@ export function initThrow(): void {
 /** Tisch verlassen oder neue Partie: nichts fliegt mehr, nichts klappert */
 export function resetThrow(): void {
   PEND = null;
+  Object.assign(APP_SHAKE, appShakeInit());
   HOLD.id = -1;
   HOLD.dead = false;
   clearTimeout(HOLD.timer);
