@@ -4,7 +4,15 @@
  * des Flugs) und dass der Web-Teil in der App nie nach Bewegungsdaten fragt und nicht auf devicemotion hört.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { appShakeInit, appShakeStep, askOnFirstTap, motionAvail, SHAKE, watchShake } from '../../src/ui/pasch/shake';
+import {
+  appShakeInit,
+  appShakeStep,
+  appShakeThrown,
+  askOnFirstTap,
+  motionAvail,
+  SHAKE,
+  watchShake,
+} from '../../src/ui/pasch/shake';
 
 /** Bis die Antwort des Gastgebers da ist, darf nach einem Wurf nicht geworfen werden (PEND, App.busy) */
 const BUSY_MS = 300;
@@ -46,6 +54,40 @@ describe('Schütteln aus der App', () => {
     expect(throws(r)).toBe(1);
     // Was zur selben Geste gehört, klappert nicht neu
     expect(r.slice(2)).toEqual(['hold', 'hold', 'hold', 'hold']);
+  });
+
+  it('auch mit langen Abständen in der Geste bleibt es ein Wurf', () => {
+    // Das verworfene start hält die Sperre zu, bis sein end kommt, auch wenn dazwischen mehr als SHAKE.lock liegt
+    const r = app([
+      ['start', 0],
+      ['end', 1350],
+      ['start', 1500],
+      ['end', 5000],
+      ['start', 5100],
+      ['end', 6500],
+    ]);
+    expect(r).toEqual(['start', 'throw', 'hold', 'hold', 'hold', 'hold']);
+  });
+
+  it('fehlt das end eines verworfenen start, geht es nach SHAKE.arm wieder', () => {
+    const r = app([
+      ['start', 0],
+      ['end', 800],
+      ['start', 1000],
+      ['start', 1000 + SHAKE.arm + 1],
+      ['end', 1000 + SHAKE.arm + 700],
+    ]);
+    expect(r).toEqual(['start', 'throw', 'hold', 'start', 'throw']);
+  });
+
+  it('Wurf per Tipp, während die App schon klappert: das end wirft nicht noch einmal', () => {
+    const s = appShakeInit();
+    expect(appShakeStep(s, 'start', true, 0)).toBe('start');
+    appShakeThrown(s, 500);
+    expect(appShakeStep(s, 'end', true, 900)).toBe('hold');
+    // Auch ein spätes end nach der Sperre gehört zu keinem offenen start mehr
+    expect(appShakeStep(s, 'end', true, 900 + SHAKE.lock + 100)).toBeNull();
+    expect(appShakeStep(s, 'start', true, 900 + SHAKE.lock + 200)).toBe('start');
   });
 
   it('nach echter Ruhe geht der nächste Wurf normal', () => {

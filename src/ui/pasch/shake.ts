@@ -159,19 +159,23 @@ export function watchShake(ok: () => boolean, on: (e: NonNullable<ShakeEv>) => v
   });
 }
 
-/** Schütteln aus der App: Zeit des angenommenen start (-1 ohne) und Sperre nach dem letzten Wurf */
+/**
+ * Schütteln aus der App: Zeit des angenommenen start (-1 ohne), Zeit eines verworfenen start, dessen end noch fehlt
+ * (-1 ohne), und Sperre nach dem letzten Wurf
+ */
 export interface AppShakeState {
   armed: number;
+  held: number;
   lock: number;
 }
 
-export const appShakeInit = (): AppShakeState => ({ armed: -1, lock: 0 });
+export const appShakeInit = (): AppShakeState => ({ armed: -1, held: -1, lock: 0 });
 
 /**
  * Schütteln aus der App (W26): Was start oder end zur Zeit `t` tut, wenn `ok` (dieselben Sperren wie die Geste).
  * start klappert, end wirft, aber nur nach einem angenommenen start, auch wenn das Klappern inzwischen aufgehört hat.
  * Nach dem Wurf gilt die Sperre wie beim Handy im Browser: Jedes start oder end darin gehört noch zur selben Geste,
- * wird verworfen (`hold`) und verlängert sie. Ältere Apps schicken bei langem Schütteln mitten in der Geste end und dann
+ * wird verworfen (`hold`) und verlängert sie, ein verworfenes start hält sie bis zu seinem end zu. Ältere Apps schicken bei langem Schütteln mitten in der Geste end und dann
  * wieder start, daraus würde sonst ein zweiter Wurf. Geht es gerade nicht, hört das Klappern auf und nichts bleibt
  * hängen, der nächste erlaubte Wurf geht normal. Ändert `s`.
  */
@@ -181,10 +185,13 @@ export function appShakeStep(
   ok: boolean,
   t: number,
 ): 'start' | 'throw' | 'stop' | 'hold' | null {
-  if (t < s.lock) {
+  // Zwischen einem verworfenen start und seinem end schüttelt das Handy weiter, ohne dass etwas ankommt
+  if (t < s.lock || (s.held >= 0 && t - s.held <= SHAKE.arm)) {
+    s.held = phase === 'start' ? t : -1;
     s.lock = Math.max(s.lock, t + SHAKE.lock);
     return 'hold';
   }
+  s.held = -1;
   const armed = s.armed >= 0 && t - s.armed <= SHAKE.arm;
   if (!ok) {
     s.armed = -1;
@@ -198,4 +205,13 @@ export function appShakeStep(
   if (!armed) return null;
   s.lock = t + SHAKE.lock;
   return 'throw';
+}
+
+/**
+ * Eigener Wurf auf anderem Weg (Tipp, Wischen am Becher) oder Landung der eigenen Würfel: Ein gemerktes start wirft
+ * nicht mehr, und die Sperre gilt ab `t` neu, damit ein end aus der App nicht nachwirft, solange die Würfel fliegen.
+ */
+export function appShakeThrown(s: AppShakeState, t: number): void {
+  s.armed = -1;
+  s.lock = Math.max(s.lock, t + SHAKE.lock);
 }

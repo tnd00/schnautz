@@ -41,7 +41,7 @@ import {
   TAP_FLING,
   type Pt,
 } from './dice3d';
-import { appShakeInit, appShakeStep, askMotion, watchShake } from './shake';
+import { appShakeInit, appShakeStep, appShakeThrown, askMotion, watchShake } from './shake';
 import { skinAttr, skinOf } from './skin';
 import { CUP, heldIdx, PA, paWhy, pipsHTML } from './table';
 
@@ -319,6 +319,8 @@ export function flyIn(v: View, e: RollLog, done: () => void = NOOP): void {
   const w = skinOf(v, e.p);
   const els = idx.map((i) => document.querySelector<HTMLElement>(`#center .ptray .pdie[data-i="${i}"]`));
   const p = mine ? PEND : null;
+  // Solange meine Würfel landen, wirft ein end aus der App nicht nach
+  if (mine) appShakeThrown(APP_SHAKE, performance.now());
   PEND = null;
   if (reduceMotion()) {
     p?.ghosts.forEach((g) => g.remove());
@@ -563,11 +565,14 @@ export function throwDice(v: View, fl: PaFling): void {
   const a = rollAct(v, fl);
   const no = paWhy(v, a);
   stopShake();
+  // Ein start aus der App gehört zu diesem Wurf, sein end wirft nicht noch einmal
+  APP_SHAKE.armed = -1;
   if (no) {
     noteTap('paroll', ['#me [data-act="paroll"]']);
     showReject(no, 'paroll');
     return;
   }
+  appShakeThrown(APP_SHAKE, performance.now());
   unlockAudio();
   launch(v, fl);
   App.busy = true;
@@ -673,7 +678,12 @@ export function paShake(phase: 'start' | 'end'): boolean {
   // wirft trotzdem, solange werfen geht (appShakeStep)
   const tick = window.setInterval(() => {
     if (!shaking) clearInterval(tick);
-    else if (HOLD.id === -1 && (!shakeOk() || Date.now() - t0 > APP_SHAKE_MAX_MS)) stopShake();
+    else if (HOLD.id !== -1) return;
+    else if (!shakeOk()) {
+      // Geht es nicht mehr, hängt kein Wurf nach
+      APP_SHAKE.armed = -1;
+      stopShake();
+    } else if (Date.now() - t0 > APP_SHAKE_MAX_MS) stopShake();
   }, 250);
   return true;
 }
