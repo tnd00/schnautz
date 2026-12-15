@@ -96,6 +96,15 @@ afterEach(() => {
 });
 
 describe('Szene Durak', () => {
+  it('Vinyl dunkel geht als Vinyl in die Szene (seit 2.26.6 nur noch Alias)', () => {
+    const { st } = table(2);
+    for (const p of st.players) p.cosm = { ...(p.cosm ?? {}), karten: p.id === 'a' ? 'vinyl-dark' : 'holo' };
+    const { s } = sceneFor(st, 'h', 'host');
+    const karten = (id: string): unknown =>
+      ((s.plaetze as J[]).find((p) => p.id === id)?.kosmetik as J | undefined)?.karten;
+    expect(karten('a')).toBe('karten.vinyl');
+    expect(karten('h')).toBe('karten.holo');
+  });
   it('Angriff am Zug beim Gastgeber: eigene Hand zuerst, Karten mit Grund, Knopf Angreifen', () => {
     const { st } = table(2);
     const { s } = sceneFor(st, 'h', 'host', [1]);

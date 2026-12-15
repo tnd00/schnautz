@@ -196,7 +196,10 @@ function seat(v: View, p: Player, meIn: boolean, built: Built): J {
     ...(p.bot ? { ki: true } : {}),
     ...(p.cosm?.avatar ? { figur: `avatar.${p.cosm.avatar}` } : {}),
     ...(p.cosm?.badge ? { abzeichen: true } : {}),
-    ...(p.cosm?.karten ? { kosmetik: { karten: `karten.${p.cosm.karten}` } } : {}),
+    // Vinyl dunkel gibt es seit 2.26.6 nur noch als Alias von Vinyl (folgt dem Thema des Betrachters)
+    ...(p.cosm?.karten
+      ? { kosmetik: { karten: `karten.${p.cosm.karten === 'vinyl-dark' ? 'vinyl' : p.cosm.karten}` } }
+      : {}),
     ...(zeichen.length ? { zeichen } : {}),
     ...(mine && plays && !done ? { wert: { art: 'karten', zahl: hn, text: TABLE.cards(hn) } } : {}),
     ...(n && !hide ? { marken: [{ symbol: 'clown', zahl: n, text: own(DK_SHEET.count(n)) }] } : {}),
