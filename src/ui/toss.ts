@@ -26,8 +26,11 @@ import { sfx, sfxCalm, type SoundName } from './sound';
 
 type TossStd = Exclude<TossItem, TossApp>;
 /** Ein Wurf nur aus der App (AW3): Texte und Farben kommen mit cosm-pics, bis dahin die des Standardteils */
-const std = (item: TossItem): TossStd => (item in TOSS_TEXT ? item : stdOf('wurf', item)) as TossStd;
-export const tossText = (item: TossItem): TossText => pics()?.TOSS_APP_TEXT[item as TossApp] ?? TOSS_TEXT[std(item)];
+const std = (item: TossItem): TossStd => (Object.hasOwn(TOSS_TEXT, item) ? item : stdOf('wurf', item)) as TossStd;
+/** Eintrag einer nachgeladenen Tabelle nur mit eigenem Schlüssel (Projektregel hasOwn) */
+const own = <T>(t: Readonly<Record<string, T>> | undefined, k: string): T | undefined =>
+  t && Object.hasOwn(t, k) ? t[k] : undefined;
+export const tossText = (item: TossItem): TossText => own(pics()?.TOSS_APP_TEXT, item) ?? TOSS_TEXT[std(item)];
 
 export type TossEntry = Extract<LogEntry, { k: 'toss' }>;
 
@@ -374,7 +377,7 @@ const HIT_COLORS: Readonly<Record<TossStd, readonly string[]>> = {
   schneeball: ['#ffffff', '#dcecff', '#b9d6f2'],
   pokal: ['#f3cd7d', '#ffe9a8', '#d6a24a'],
 };
-const hitColors = (item: TossItem): readonly string[] => pics()?.HIT_APP[item as TossApp] ?? HIT_COLORS[std(item)];
+const hitColors = (item: TossItem): readonly string[] => own(pics()?.HIT_APP, item) ?? HIT_COLORS[std(item)];
 
 /**
  * Volltreffer auf mich: Das Ding klatscht groß auf den eigenen Platz, der Rand färbt sich, es spritzt und wackelt.
