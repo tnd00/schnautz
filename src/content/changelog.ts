@@ -10,6 +10,21 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    v: '2.26.4',
+    date: '2026-12-15',
+    title: 'Feinschliff',
+    groups: [
+      {
+        h: 'Kleinigkeiten',
+        items: [
+          'Am Handy stehen die Reaktionen im Menü mittig, auch wenn es nur wenige sind.',
+          'Bei Spicker verdecken im Ergebnisblatt die Karten des Rufers seine Punktezeile nicht mehr, sie bricht daneben sauber um.',
+          'Auf großen Bildschirmen ist der Verlauf jetzt auch mit der Tastatur erreichbar und lässt sich mit den Pfeiltasten scrollen.',
+        ],
+      },
+    ],
+  },
+  {
     v: '2.26.3',
     date: '2026-12-15',
     title: 'Wieder bunt',
