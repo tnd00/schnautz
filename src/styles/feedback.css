@@ -160,6 +160,13 @@ img.sym {
 .ann-ic .sg {
   line-height: 1em;
 }
+/* Im Feld vor dem Namen so groß wie das Emoji vorher, sonst ragt die Krone an Kacheln mit Karten über deren Unterkante */
+.ometa .marks .sg {
+  width: 1em;
+  height: 1em;
+  margin-block: 0;
+  line-height: 1em;
+}
 .zerdrop > .sg {
   display: block;
 }
