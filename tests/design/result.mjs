@@ -18,8 +18,8 @@
  * viele, wie MENU_MAX erlaubt (src/ui/toss.ts). `--tab=emo|snd|toss` öffnet vor dem Messen diesen Reiter der
  * Reaktionsreihe im Blatt.
  * `--hard`: Härtefälle im Spielstand des Gastgebers nachstellen, die der Zufall selten trifft (Shithead und Durak
- * mit 12 Restkarten und drei Tipps, Cabo daneben mit 6 Karten beim Rufer). Mit `--long` heißt auch der Gastgeber
- * 16 Zeichen lang, mit `--long --wide` heißen alle 16 mal W.
+ * mit 12 Restkarten und drei Tipps, Cabo daneben mit 6 Karten beim Rufer, `--cbcards=N` für mehr Strafkarten). Mit
+ * `--long` heißt auch der Gastgeber 16 Zeichen lang, mit `--long --wide` heißen alle 16 mal W.
  *
  * Schnautz und Cabo starten die nächste Runde nach 10 Sekunden. Was danach noch fehlt, steht als „nicht gemessen“
  * in der Liste. Mit `--ready` deshalb je Größe ein Lauf (`--sizes=360x640`, dann `--sizes=375x548` und so weiter).
@@ -53,6 +53,8 @@ import {
 
 /** Härtefall: auch der Gastgeber mit 16 Zeichen */
 const TAB = arg('tab', '');
+/** Härtefall Spicker: so viele Karten beim Rufer, der daneben lag */
+const CB_N = Number(arg('cbcards', '6'));
 const LONG_HOST = flag('wide') ? 'W'.repeat(16) : 'Tahna-Kristoffer';
 
 const games = arg('games', 'shithead,durak,cabo,schnautz,pasch').split(',');
@@ -71,7 +73,8 @@ const JUMP = {
 
 /** Härtefall im Spielstand des Gastgebers, danach eine neue Ansicht an alle. Gibt zurück, was geändert wurde. */
 async function hardCase(page, game) {
-  return page.evaluate((g) => {
+  const ctx = [game, CB_N];
+  return page.evaluate(([g, cbn]) => {
     const s = window.__schnautz;
     const st = s.H.st;
     const r = st.result;
@@ -169,16 +172,16 @@ async function hardCase(page, game) {
         r.kami = null;
         r.caller = c;
         r.ok = false;
-        r.hands[c] = deck.slice(0, 6);
+        r.hands[c] = deck.slice(0, cbn);
         r.scores[c] = r.sums[c] + 10;
-        what = 'Cabo daneben mit 6 Karten';
+        what = `Cabo daneben mit ${cbn} Karten`;
       }
     }
     if (!what) return '';
     st.n++;
     s.hostCommit();
     return what;
-  }, game);
+  }, ctx);
 }
 
 /** Wartetext in der Knopfreihe: Text, Breite und ob er gekürzt ist, dazu ob die Knopfreihe umbricht. */
@@ -361,6 +364,7 @@ async function measureAll(page, role, tag, phase, prep = null) {
       m.paperBottom > parseSize(size).height + 1 && `Blatt endet bei ${m.paperBottom}`,
       m.me === false && 'eigene Zeile verdeckt',
       m.loser === false && 'Verlierer verdeckt',
+      ...m.cover,
       w?.cut && `Wartetext gekürzt (${w.sw}>${w.cw}) „${w.text}“`,
       w?.cdCut.length && `Wartetext kippt bei ${w.cdCut.join(', ')} s`,
       w?.wraps && 'Knopfreihe bricht um',
