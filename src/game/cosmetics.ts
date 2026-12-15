@@ -166,6 +166,13 @@ export const isPhrase = (name: string): boolean =>
   PHRASE_ID.test(name) && (PHRASE_FREE.includes(name) || cosmIds('phrase').includes(`phrase.${name}`));
 
 /**
+ * Farbe eines Kurzspruchs am Tisch (Blase und Verlauf): die Seltenheit aus dem Katalog, auch gewöhnlich. Neutral
+ * (undefined) bleiben nur die freien der Webseite (PHRASE_FREE), Unbekanntes und Chat ohne Kurzspruch (Wahl des Users)
+ */
+export const phraseTier = (ph: string | undefined): Rarity | undefined =>
+  ph && !PHRASE_FREE.includes(ph) && isPhrase(ph) ? rarityOf(`phrase.${ph}`) : undefined;
+
+/**
  * Standard oder auf der Webseite frei: darf jeder schicken, sehen alle so, wie es ist. Was KW3 in der App gewöhnlich
  * macht, bleibt hier frei wie TOSS_FREE (Entscheidung a0 14.12.2026), nur die Menüs der App folgen dem Katalog
  */

@@ -3,7 +3,7 @@
  * Ohne DOM und ohne Import aus ui, net oder bots: Namen, Karten und Maskierung kommen über den Formatierer (Fmt),
  * den sich jedes Ziel selbst baut (der Verlauf mit fett gesetzten, maskierten Namen und Kartenchips).
  */
-import { chatText } from '../chat-text';
+import { chatHTML } from '../chat-text';
 import { CB_KAMI, CB_PENALTY, CB_RESET_AT, CB_RESET_TO } from '../../game/constants';
 import { CB_POWER, PA_FIELD_NAME } from './common';
 import { seatStuff } from './seat';
@@ -187,7 +187,7 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
           : 'Die Verbindung zu ' + t.toWhom(e.from, e.fn) + ' ist weg. ';
     return ['big', gone + t.who(e.p, e.name) + takes + '.'];
   },
-  chat: (t, e) => ['chat' + (t.self(e.p) ? ' mine' : ''), (t.self(e.p) ? '' : t.who(e.p)) + t.esc(chatText(e))],
+  chat: (t, e) => ['chat' + (t.self(e.p) ? ' mine' : ''), (t.self(e.p) ? '' : t.who(e.p)) + chatHTML(e, t.esc)],
   emote: hidden,
   toss: hidden,
   sound: hidden,

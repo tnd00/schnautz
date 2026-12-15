@@ -3,6 +3,8 @@
  * Zuordnungen nicht im Einstiegsstück stehen. Bis das Stück da ist, zeigt die Oberfläche Zeichen und Initialen.
  */
 import type { TossApp, TossItem } from '../game/types';
+// Farben der Kurzsprüche mit Seltenheit: dieses Stück lädt am Tisch mit dem ersten Zeichnen, auch ohne jede Kosmetik
+import '../styles/table/phrase.css';
 
 export { emoteFlyPic, emoteStill, preloadEmotes } from './emote-pic';
 export { avatarPic, botPic } from './avatar-pic';

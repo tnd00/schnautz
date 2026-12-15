@@ -14,6 +14,7 @@ import { ctxOfView, rejectText } from '../content/texts';
 import { LOBBY_TALK } from '../content/texts/seat';
 import { CORE_TEXT } from '../content/texts/ui-core';
 import { TABLE } from '../content/texts/table';
+import type { Rarity } from '../game/cosmetics';
 import type { LogEntry } from '../game/types';
 import { myMoveNow } from './helpers';
 import { sfx, sfxCalm, type SoundName } from './sound';
@@ -860,7 +861,7 @@ function addTemp(parent: HTMLElement, tag: string, cls: string, text: string, li
  * Sprechblase an einem Platz (src/ui/bubble.ts, lädt beim ersten Mal nach). In der Lobby am Platz-Sticker, ist der
  * gerade nicht zu sehen (Handy, Reiter Spiel), als Toast mit Namen.
  */
-export function chatBubble(pid: string | undefined, text: string): void {
+export function chatBubble(pid: string | undefined, text: string, tier?: Rarity): void {
   if (offGame() && !panelFor(pid)?.getClientRects().length) {
     const name = App.view?.players.find((p) => p.id === pid)?.name;
     if (name && !$('#scr-lobby').hidden) toast(LOBBY_TALK.toast(name, text));
@@ -869,7 +870,7 @@ export function chatBubble(pid: string | undefined, text: string): void {
   // Das Stück lädt nach: Ist der Bildschirm bis dahin gewechselt (Tisch und Lobby), bleibt die Blase weg
   const off = offGame();
   void import('./bubble').then((m) => {
-    if (offGame() === off) m.chatBubble(pid, text);
+    if (offGame() === off) m.chatBubble(pid, text, tier);
   });
 }
 

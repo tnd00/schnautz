@@ -7,12 +7,14 @@ import { App } from './app';
 import { SAY_TEXT } from '../content/texts/a11y';
 import { $ } from './dom';
 import { meTop, panelFor } from './feedback';
+import type { Rarity } from '../game/cosmetics';
 
 /**
  * Sprechblase an einem Platz, am Tisch oder an einem Platz-Sticker der Lobby. Sie liegt in der festen Effekt-Ebene, damit der Tischrand sie nicht abschneidet
  * und das nächste Rendern sie nicht löscht. Gegner sitzen oben, ihre Blase hängt deshalb unter dem Platz.
  */
-export function chatBubble(pid: string | undefined, text: string): void {
+/** `tier`: Kurzspruch mit Seltenheit, die Blase am Tisch trägt dann ihre Farbe (table/phrase.css) */
+export function chatBubble(pid: string | undefined, text: string, tier?: Rarity): void {
   const el = panelFor(pid);
   // Nur an Plätzen, die zu sehen sind: am Tisch oder in der Lobby (W28), nach dem Gehen nicht mehr
   if (!el || !pid || !el.getClientRects().length) return;
@@ -37,6 +39,7 @@ export function chatBubble(pid: string | undefined, text: string): void {
     onSeat(el, b, name);
     return fadeLater(b);
   }
+  if (tier) b.dataset.r = tier;
   const below = el.classList.contains('opp');
   b.classList.toggle('down', below);
   // Unter Gegnern auch unter Wert und Eckaufkleber auf der Unterkante, der Zipfel (8,5 px) berührt sie nicht
@@ -64,7 +67,8 @@ export function chatBubble(pid: string | undefined, text: string): void {
   for (let k = 0; k < others.length; k++) {
     let moved = false;
     for (const o of others) {
-      const q = o.getBoundingClientRect();
+      // Endlage statt Rahmen: Eine Blase aus demselben Schub fliegt noch verkleinert ein (bubIn) und wäre zu klein
+      const q = BOX.get(o) ?? o.getBoundingClientRect();
       const y0 = below ? top : top - h;
       if (x - half < q.right + 4 && x - half + w > q.left - 4 && y0 < q.bottom + 4 && y0 + h > q.top - 4) {
         top = below ? q.bottom + 6 : q.top - 6;
@@ -80,8 +84,12 @@ export function chatBubble(pid: string | undefined, text: string): void {
   b.style.left = `${Math.round(x)}px`;
   b.style.top = `${Math.round(top)}px`;
   b.style.setProperty('--ax', `${Math.round(cx - x)}px`);
+  BOX.set(b, new DOMRect(x - half, below ? top : top - h, w, h));
   fadeLater(b);
 }
+
+/** Endlage jeder Blase am Tisch, für das Ausweichen der nächsten */
+const BOX = new WeakMap<HTMLElement, DOMRect>();
 
 function fadeLater(b: HTMLElement): void {
   setTimeout(() => {

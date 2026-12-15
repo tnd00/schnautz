@@ -1,0 +1,48 @@
+/*
+ * Kurzsprüche mit Seltenheit (aus der App) am Tisch: die Blase ganz in der Farbe der Stufe, im Verlauf eine Pille um
+ * den Spruch. Die Stufe setzt chatBubble (src/ui/bubble.ts) und chatHTML (src/content/chat-text.ts) als data-r, die
+ * freien Sprüche der Webseite tragen keine. Lädt mit dem Stück cosm-pics, nur Farben, die Maße bleiben wie sonst.
+ */
+@import './tokens-phrase.css';
+
+:is(.bubble, .log .ph)[data-r='gewoehnlich'] {
+  --ph-bg: var(--tb-phrase-g-bg);
+  --ph-text: var(--tb-phrase-g-text);
+  --ph-tail: var(--tb-phrase-g-tail);
+}
+:is(.bubble, .log .ph)[data-r='selten'] {
+  --ph-bg: var(--tb-phrase-s-bg);
+  --ph-text: var(--tb-phrase-s-text);
+  --ph-tail: var(--tb-phrase-s-tail);
+}
+:is(.bubble, .log .ph)[data-r='episch'] {
+  --ph-bg: var(--tb-phrase-e-bg);
+  --ph-text: var(--tb-phrase-e-text);
+  --ph-tail: var(--tb-phrase-e-tail);
+}
+:is(.bubble, .log .ph)[data-r='legendaer'] {
+  --ph-bg: var(--tb-phrase-l-bg);
+  --ph-text: var(--tb-phrase-l-text);
+  --ph-tail: var(--tb-phrase-l-tail);
+}
+/* Umriss innen statt Rand, sonst wächst die Blase und chatBubble hätte anders gemessen */
+#fly .bubble[data-r] {
+  background: var(--ph-bg);
+  color: var(--ph-text);
+  outline: 1px solid var(--tb-phrase-line);
+  outline-offset: -1px;
+}
+#fly .bubble[data-r]::after {
+  background: var(--ph-tail);
+}
+/* Verlauf: dezent, nur der Spruch selbst, die Zeile bleibt wie jede andere Chatzeile */
+.log .ph[data-r] {
+  background: var(--ph-bg);
+  color: var(--ph-text);
+  padding: 1px 7px;
+  border-radius: 9px;
+  outline: 1px solid var(--tb-phrase-line);
+  outline-offset: -1px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
