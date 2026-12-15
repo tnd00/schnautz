@@ -319,9 +319,14 @@
 .paper h2 .g {
   color: var(--tb-accent-strong);
 }
-/* Die Kernzahl bricht nie um, sonst wird die Schlüsselzeile mit vielen Strafkarten dreizeilig */
+/*
+ * Die Wertzeile bricht neben dem Kartenfächer ausgewogen um, statt unter die Minikarten zu laufen (vorher nowrap).
+ * Zwei Zeilen sind etwa so hoch wie die Karten, ab rund acht Strafkarten wird sie dreizeilig (10 Karten: 23 px mehr,
+ * zu acht scrollt bei 375x548 nichts). Wo sie brechen darf, legt rowNote fest.
+ */
 #overlay .paper.result.rs.cbsheet .row.rr.key .rcore {
-  white-space: nowrap;
+  white-space: normal;
+  text-wrap: balance;
 }
 /* Ab fünf Karten liegen die Minikarten enger übereinander, die Ecke mit dem Wert bleibt sichtbar */
 #overlay .paper.result.rs.cbsheet .row.rr .rcards:has(> .card:nth-child(5)) > .card + .card {

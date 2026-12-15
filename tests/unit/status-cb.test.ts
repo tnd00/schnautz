@@ -42,7 +42,8 @@ function play(seed = 3, snap = false, more: [string, string][] = []): State {
 
 const turnOf = (st: State): string => st.players[st.turn]?.id ?? '';
 const other = (st: State): string => st.players.find((p) => p.id !== turnOf(st))!.id;
-const strip = (h: string): string => h.replace(/<[^>]+>/g, '');
+// Geschützte Leerzeichen (Bruchstellen der Wertzeile im Blatt) lesen sich wie normale
+const strip = (h: string): string => h.replace(/<[^>]+>/g, '').replace(/\u00a0/g, ' ');
 
 function statusFor(st: State, me: string, role: 'host' | 'guest' = 'guest'): { s: Status; v: View; text: string } {
   App.me = me;
@@ -503,7 +504,7 @@ describe('Ergebnisblatt Cabo', () => {
       b: '9♥ · 9♦ · 9♠ · 9♣ = 36',
     });
     expect(them.s.rows.find((x) => x.id === 'h')!.core).toMatch(
-      /^<span class="cbwhy"><span class="cbvl">.* = 6<\/span> · auf 50<\/span>$/,
+      /^<span class="cbwhy"><span class="cbvl">.*\u00a0=\u00a06<\/span>\u00a0· auf 50<\/span>$/,
     );
     expect(them.s.rows.find((x) => x.id === 'h')!.val).toBe('50');
     rowsOnce(them.s, them.r);

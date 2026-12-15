@@ -741,7 +741,7 @@ function rowNote(v: View, r: CaboResult, id: string, over: boolean): string {
   const sum = num(r.sums[id]);
   const score = num(r.scores[id]);
   const plus = signed(score);
-  const reset = r.resets.includes(id) ? ` · ${CB_UI.resetTo(CB_RESET_TO)}` : '';
+  const reset = r.resets.includes(id) ? `\u00a0· ${CB_UI.resetTo(CB_RESET_TO)}` : '';
   if (over) {
     if (reset) return `<span class="cbwhy">${CB_UI.exactReset(CB_RESET_TO)}</span>`;
     const why = r.kami === id ? CB_UI.kami : r.caller === id && r.ok === false ? CB_UI.callFail : '';
@@ -753,10 +753,12 @@ function rowNote(v: View, r: CaboResult, id: string, over: boolean): string {
       (c) =>
         `${CB_TABLE.val(cbValAt(v, c))}<small class="cs${suitOf(c) === 'H' || suitOf(c) === 'D' ? ' r' : ''}">${SUIT_SYM[suitOf(c)]}</small>`,
     )
-    .join(' · ');
+    // Umbruch nur nach einem Punkt, nie vor „·“ oder zwischen „=“ und der Summe (Wertzeile neben dem Kartenfächer)
+    .join('\u00a0· ');
   // Die Punkte der Runde nur, wenn sie von der Summe abweichen (Rufer, Strafe, Kamikaze)
-  const line = !(r.kami && r.kami !== id) && vals ? `<span class="cbvl">${vals} = ${CB_TABLE.val(sum)}</span>` : '';
-  const note = line && score === sum ? `${line}${reset}` : `${line ? `${line} · ` : ''}${plus}${reset}`;
+  const line =
+    !(r.kami && r.kami !== id) && vals ? `<span class="cbvl">${vals}\u00a0=\u00a0${CB_TABLE.val(sum)}</span>` : '';
+  const note = line && score === sum ? `${line}${reset}` : `${line ? `${line}\u00a0· ` : ''}${plus}${reset}`;
   // Wer auf 50 zurückfällt, bekommt am Handy ebenfalls eine zweite Zeile
   return reset ? `<span class="cbwhy">${note}</span>` : note;
 }
@@ -771,7 +773,7 @@ const signed = (n: number): string => (n < 0 ? CB_TABLE.val(n) : `+${n}`);
 function rowShort(r: CaboResult, id: string, over: boolean): string | undefined {
   const score = num(r.scores[id]);
   if (over || (r.kami && r.kami !== id)) return undefined;
-  const reset = r.resets.includes(id) ? ` · ${CB_UI.resetTo(CB_RESET_TO)}` : '';
+  const reset = r.resets.includes(id) ? `\u00a0· ${CB_UI.resetTo(CB_RESET_TO)}` : '';
   return reset ? `<span class="cbwhy">${signed(score)}${reset}</span>` : signed(score);
 }
 

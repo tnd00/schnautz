@@ -497,7 +497,26 @@ export async function sheetInfo(page) {
     const bottom = fr ? Math.min(pr.bottom, fr.top) : pr.bottom;
     const vis = (el) => (el ? el.getBoundingClientRect().bottom <= bottom + 1 : null);
     const rows = [...p.querySelectorAll('.row')];
+    // Kernzahl unter den Minikarten oder über den Rand der Zeile hinaus (Spicker: Wertzeile neben dem Kartenfächer)
+    const cover = [];
+    for (const row of rows) {
+      const core = row.querySelector(':scope > .rcore');
+      if (!core?.textContent.trim()) continue;
+      const rg = document.createRange();
+      rg.selectNodeContents(core);
+      const lines = [...rg.getClientRects()].filter((t) => t.width > 0);
+      const c = row.querySelector(':scope > .rcards')?.getBoundingClientRect();
+      const rr = row.getBoundingClientRect();
+      const hit =
+        c &&
+        lines.some(
+          (t) => t.right > c.left + 0.5 && t.left < c.right - 0.5 && t.bottom > c.top + 0.5 && t.top < c.bottom - 0.5,
+        );
+      const out = lines.some((t) => t.right > rr.right + 0.5);
+      if (hit || out) cover.push(`Kernzahl ${row.dataset.pid} ${hit ? 'unter Karten' : 'über den Rand'}`);
+    }
     return {
+      cover,
       over: p.scrollHeight - p.clientHeight,
       rows: `${rows.filter(vis).length}/${rows.length}`,
       me: vis(p.querySelector(`.row[data-pid="${window.__schnautz?.App.me}"]`)),
@@ -566,6 +585,7 @@ export function verdict(m, keys, { table = true, sheet = null, menu } = {}) {
     bad.push(`Tisch bis ${m.tableBottom.bottom} (${m.tableBottom.who})`);
   if (sheet) {
     if (sheet.over > 1) bad.push(`Blatt scrollt ${sheet.over}px`);
+    if (sheet.cover?.length) bad.push(...sheet.cover);
     if (sheet.me === false) bad.push('eigene Zeile verdeckt');
     if (sheet.loser === false) bad.push('Verlierer verdeckt');
   }
