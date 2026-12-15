@@ -17,6 +17,8 @@
  * `--kit`: alle Plätze tragen den ganzen Katalog als eigene Listen (Emotes, Würfe, Klänge), das Menü zeigt davon so
  * viele, wie MENU_MAX erlaubt (src/ui/toss.ts). `--tab=emo|snd|toss` öffnet vor dem Messen diesen Reiter der
  * Reaktionsreihe im Blatt.
+ * `--marks`: jede Zeile trägt 🫧 vor dem Namen und den breitesten Wert des Blatts (vor dem Messen ins Blatt gesetzt,
+ * danach neu eingepasst), so steht die engste Zeile fest da.
  * `--hard`: Härtefälle im Spielstand des Gastgebers nachstellen, die der Zufall selten trifft (Shithead und Durak
  * mit 12 Restkarten und drei Tipps, Cabo daneben mit 6 Karten beim Rufer, `--cbcards=N` für mehr Strafkarten). Mit
  * `--long` heißt auch der Gastgeber 16 Zeichen lang, mit `--long --wide` heißen alle 16 mal W.
@@ -241,6 +243,16 @@ async function rowInfo(page) {
     const cutNames = rows
       .filter((row) => overBy(nm(row)) > 0.01)
       .map((row) => `${nm(row).innerText.trim()} (${overBy(nm(row)).toFixed(1)} px)`);
+    // Wo fehlt die Breite? Je gekürzter Zeile die Spalten (Platz, Zeichen vor dem Namen, Name, Kernzahl, Wert)
+    const w = (e) => Math.round(e?.getBoundingClientRect().width ?? 0);
+    const cutWhy = rows
+      .filter((row) => overBy(nm(row)) > 0.01)
+      .map((row) => {
+        const n = nm(row);
+        const marks = [...n.querySelectorAll(':scope > .hat:not([hidden])')].reduce((a, e) => a + w(e), 0);
+        const stage = ['snug', 'under', 'key'].filter((c) => row.classList.contains(c)).join('+') || '-';
+        return `Zeile ${w(row)}: Platz ${w(row.querySelector(':scope > .rpl'))}, Zeichen ${marks}, Name ${w(n.querySelector(':scope > b'))}/${Math.round(n.querySelector(':scope > b')?.scrollWidth ?? 0)}, Kern ${w(row.querySelector(':scope > .rcore'))}, Wert ${w(row.querySelector(':scope > .rval'))}, Stufe ${stage}`;
+      });
     const nameRoom = Math.min(...rows.map((row) => Math.floor(-overBy(nm(row)))));
     const isShort = (row) => row.querySelector(':scope > .rcore > .cf + .cf:not([hidden])') != null;
     const fit = {
@@ -265,7 +277,7 @@ async function rowInfo(page) {
       return p && p.right > nm(row).getBoundingClientRect().right + 0.5;
     }).length;
     const prems = sheet.querySelectorAll('.prem').length;
-    return { cutNames, nameRoom, fit, empty, marks, waits, rowsH, premCut, prems, rowsN: rows.length };
+    return { cutNames, cutWhy, nameRoom, fit, empty, marks, waits, rowsH, premCut, prems, rowsN: rows.length };
   });
 }
 
@@ -354,6 +366,22 @@ async function measureAll(page, role, tag, phase, prep = null) {
     }
     const waits = prep ? await prep() : null;
     if (prep) await sleep(150);
+    // --marks: jede Zeile ohne Zeichen vor dem Namen bekommt 🫧 wie die zuletzt Untergegangenen, dann passt fitRows
+    // (über resize) das Blatt neu ein. So steht die engste Zeile fest da, statt dass der Zufall sie verteilt
+    if (flag('marks')) {
+      await page.evaluate(() => {
+        const rows = [...document.querySelectorAll('#overlay .paper.result .row.rr:not(.key)')];
+        for (const n of rows.map((r) => r.querySelector(':scope > .rnm')))
+          if (n && !n.querySelector(':scope > .hat:not(.rwait)'))
+            n.insertAdjacentHTML('afterbegin', '<span class="hat">🫧</span>');
+        // Dazu der breiteste Wert des Blatts in jeder Zeile, die einen hat (etwa die Bilanz 💔 ⭐ 🔥 bei Schnautz)
+        const vals = rows.map((r) => r.querySelector(':scope > .rval')).filter(Boolean);
+        const widest = [...vals].sort((a, b) => b.getBoundingClientRect().width - a.getBoundingClientRect().width)[0];
+        for (const v of vals) if (widest) v.innerHTML = widest.innerHTML;
+        window.dispatchEvent(new Event('resize'));
+      });
+      await sleep(200);
+    }
     // Maus aus dem Blatt, sonst misst die Reaktionsreihe einen vergrößerten Knopf (Hover)
     await page.mouse.move(0, 0);
     await sleep(250);
@@ -376,7 +404,7 @@ async function measureAll(page, role, tag, phase, prep = null) {
       w?.cdCut.length && `Wartetext kippt bei ${w.cdCut.join(', ')} s`,
       w?.wraps && 'Knopfreihe bricht um',
       prep && !w && 'kein Wartetext',
-      cutNames.length && `Namen gekürzt: ${cutNames.join(' / ')}`,
+      cutNames.length && `Namen gekürzt: ${cutNames.join(' / ')} [${ri.cutWhy.join(' / ')}]`,
       ri.premCut && `Abzeichen abgeschnitten ${ri.premCut}`,
       flag('badge') && ri.prems < ri.rowsN && `Abzeichen ${ri.prems} statt ${ri.rowsN}`,
       ri.marks !== ri.waits && `⏳ an ${ri.marks} Zeilen, gewartet wird auf ${ri.waits}`,
