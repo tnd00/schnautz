@@ -370,8 +370,9 @@ export function shitheadCeremony(v: View, e: EndEntry): void {
   const pid = e.p;
   if (!pid) return;
   const look = planOf(v.game);
-  // Ohne Zeremonie in diesem Spiel (Schnautz) oder mit einem Eintrag aus einem anderen Spiel gibt es keine Show
-  if (look.kind === 'none' || e.k !== look.endKind) {
+  // Ohne Zeremonie in diesem Spiel (Schnautz) oder mit einem Eintrag aus einem anderen Spiel gibt es keine Show.
+  // Durak unter `tisch an` zeigt die App als Szene, die Show sähe niemand: Blatt und Verlierer sofort (a0, offen.md 13)
+  if (look.kind === 'none' || e.k !== look.endKind || (v.game === 'durak' && watch.table)) {
     unhide();
     return;
   }

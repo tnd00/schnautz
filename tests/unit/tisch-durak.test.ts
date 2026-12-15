@@ -13,10 +13,9 @@ import { viewFor } from '../../src/game/view';
 import { DK_TABLE } from '../../src/content/texts/table-dk';
 import { App } from '../../src/ui/app';
 import { BAR } from '../../src/ui/table/bar';
-import { BAR_GUARD_MS } from '../../src/ui/table/consts';
 import { buildDurak, dropKey, plain, type J } from '../../src/native/tisch/durak';
 import { command, flush, start, TISCH_STATE } from '../../src/native/tisch/index';
-import { dkTapHand } from '../../src/ui/durak/input';
+import { dkButton, dkGuarded, dkTapHand } from '../../src/ui/durak/input';
 import { rngF } from './helpers';
 
 // Die Eingabe am Tisch zeichnet ins DOM, hier zählt nur, dass der Tipp bei ihr ankommt
@@ -258,15 +257,21 @@ describe('Kennungstabelle', () => {
     expect(scenes()).toHaveLength(3);
   });
 
-  it('sperre durch den Knopfschutz endet genau mit ihm, ein Tipp danach geht durch', () => {
-    vi.useFakeTimers();
+  it('Knopfschutz nur für den Finger: die App tippt sofort nach dem Wechsel der Leiste (a0, offen.md 12)', () => {
+    // Die Knopfzeile hat gerade gewechselt
     Object.assign(BAR, { sig: 'dkgo', prev: '', at: Date.now() });
+    expect(dkGuarded('dkgo', false)).toBe(true);
+    expect(dkGuarded('dkgo', true)).toBe(false);
+    // Keine sperre in der Szene, der Tipp geht beim ersten Mal durch
+    App.ds = { idx: [0], pair: null };
+    App.view = viewFor(st, 'h');
     flush();
-    expect(scenes().at(-1)?.sperre).toBe(true);
-    vi.advanceTimersByTime(BAR_GUARD_MS + 20);
     expect(scenes().at(-1)?.sperre).toBeUndefined();
-    command({ t: 'antippen', id: 'hand:C9' });
+    command({ t: 'knopf', id: 'dkgo' });
     expect(post.mock.calls.filter((c) => typeof c[0] === 'object')).toEqual([]);
+    expect(mine).toHaveBeenCalledWith('tisch', 'dkattack');
+    expect(dkButton).toHaveBeenCalledWith('dkgo', true);
+    command({ t: 'antippen', id: 'hand:C9' });
     expect(dkTapHand).toHaveBeenCalledWith(0);
   });
 
@@ -340,16 +345,11 @@ describe('Kennungstabelle', () => {
       command({ t: 'ablegen', von: 'hand:C9', nach: 'table' });
       App.busy = false;
       expect(errs().map((e) => e.code)).toEqual(['tisch.busy', 'tisch.busy']);
-      // Die Knopfzeile hat gerade gewechselt
-      Object.assign(BAR, { sig: 'dkgo', prev: '', at: Date.now() });
-      command({ t: 'knopf', id: 'dkgo' });
-      expect(errs().at(-1)?.code).toBe('tisch.guard');
-      Object.assign(BAR, { at: 0 });
       // Ablegen mit einer Karte, die es nicht mehr gibt: Fehler statt nichts
       st.dk!.P.h = ['S9', 'H8', 'DK', 'CB'];
       App.view = viewFor(st, 'h');
       command({ t: 'ablegen', von: 'hand:C9', nach: 'table' });
-      expect(errs()).toHaveLength(4);
+      expect(errs()).toHaveLength(3);
       expect(mine).not.toHaveBeenCalled();
     } finally {
       App.busy = false;

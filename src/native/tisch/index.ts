@@ -20,8 +20,6 @@ import { dkButton, dkTapHand, dkTapTable, send } from '../../ui/durak/input';
 import { dkBtnState, dkMine, dkRole, type DkBtn } from '../../ui/render/durak';
 import { render } from '../../ui/render/index';
 import { SEQ } from '../../ui/shithead/sequence';
-import { BAR, barGuard } from '../../ui/table/bar';
-import { BAR_GUARD_MS } from '../../ui/table/consts';
 import { buildDurak, dropKey, type Drop, type Hit } from './durak';
 
 /** Was das Stück von der Brücke braucht. Szenen gehen als Text, alles andere als Objekt */
@@ -159,12 +157,11 @@ export function flush(): void {
   }
   hush(true);
   // Sperre (v1.md a86655a): Die Szene geht trotzdem hinaus, ihr Ende bringt eine neue Szene ohne sperre
-  const wait = lockWait(b.hits);
-  if (wait > 0) {
+  if (locked()) {
     b.szene.sperre = true;
     // Ein Zeitgeber reicht, weitere Auslöser während der Sperre stellen ihn nur neu
     if (S.poll) clearTimeout(S.poll);
-    S.poll = setTimeout(schedule, wait);
+    S.poll = setTimeout(schedule, LOCK_POLL_MS);
   }
   // Der Vergleich übergeht seq und die Restzeit der Uhr, Swift zählt selbst herunter
   const u = b.szene.uhr as { restMs: number } | undefined;
@@ -234,17 +231,6 @@ function locked(): boolean {
   return App.busy || SEQ.busy || ceremonyOn() || ZER.slow || !!App.zerHide || !!$opt('#modal > *');
 }
 
-/**
- * Wie lange die Eingabe noch gesperrt ist, 0 ohne Sperre. Der Knopfschutz gilt, sobald ein angebotener Knopf der Leiste
- * einen Tipp schlucken würde, er endet genau nach BAR_GUARD_MS. Die übrigen Sperren haben kein festes Ende.
- */
-function lockWait(hits: Map<string, Hit>): number {
-  if (locked()) return LOCK_POLL_MS;
-  for (const h of hits.values())
-    if (h.k === 'btn' && DK_BTNS.includes(h.act) && barGuard(h.act)) return BAR.at + BAR_GUARD_MS - Date.now() + 1;
-  return 0;
-}
-
 /** Hand, Angriff und Knöpfe. Unbekannte Kennungen fallen still weg (v1.md, App an Web) */
 function tap(id: string): void {
   const hit = S.on ? S.hits.get(id) : undefined;
@@ -279,12 +265,11 @@ function button(v: View, act: string): void {
   const api = S.api;
   if (DK_BTNS.includes(act)) {
     const kind = act as DkBtn;
-    // Die Knopfzeile hat sich gerade geändert: Der Tipp galt vermutlich dem Knopf, der vorher dort stand
-    if (barGuard(kind)) return fail(v, null, 'tisch.guard', TISCH.guard);
     const s = dkBtnState(v, kind);
     if (!s.ok) return fail(v, s.why);
     api?.mine('tisch', TYPE[act]);
-    return dkButton(kind);
+    // Ohne Knopfschutz: Die Kennung trifft genau den Knopf der letzten Szene (a0, offen.md 12)
+    return dkButton(kind, true);
   }
   const type = Object.hasOwn(TYPE, act) ? TYPE[act] : '';
   if (!type) return;

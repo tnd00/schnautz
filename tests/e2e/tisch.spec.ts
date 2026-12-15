@@ -3,6 +3,8 @@
  * Attrappe wie kosmetik.spec, schnautzNative mit tisch [1], Message-Handler schreibt mit) sitzt als Gast am Tisch.
  * Fall 1: Erst eine Partie Shithead (einmal an:false mit grund spiel), dann Durak am selben Tisch ohne neues tisch an,
  * die Szene kommt. Tipp, Knopf und Abwehr mit einem Tipp lösen Züge beim Gastgeber aus, danach kommt eine neue Szene.
+ * Nach einem fremden Zug ist die Szene frei (kein Knopfschutz für die App), sperre gilt nur bis zur Antwort. Am
+ * Partieende kommt das Blatt mit dem Verlierer ohne Zeremonie.
  * Fall 2: Der Tisch im Web zeichnet mit und ohne das Stück dasselbe HTML. Mit TISCH_OUT=<ordner> schreibt die Spec
  * jede Szene als Datei für pruefe.py und die Messwerte nach messung.json.
  */
@@ -21,6 +23,7 @@ type Szene = {
   mitte: { zonen: Record<string, unknown>[] };
   leiste?: { knoepfe: { id: string }[] };
   sperre?: boolean;
+  ergebnis?: { schluessel?: string; zeilen?: { platz: string; ton?: string }[] };
 };
 
 async function appPage(browser: Browser, errors: Errors): Promise<Page> {
@@ -73,14 +76,20 @@ const field = (s: Szene, id: string) =>
 /** Gastgeber setzt den Durak-Stand: wer angreift, wer verteidigt, Hände und Tisch */
 async function setDurak(
   host: Page,
-  o: { att: string; def: string; hands: Record<string, string[]>; table: { a: string; d?: string; by: string }[] },
+  o: {
+    att: string;
+    def: string;
+    hands: Record<string, string[]>;
+    table: { a: string; d?: string; by: string }[];
+    deck?: string[];
+  },
 ): Promise<void> {
   await host.evaluate((x) => {
     const s = window.__schnautz!;
     const D = s.H.st!.dk!;
     Object.assign(D, { att: x.att, def: x.def, table: x.table, take: false, done: [], limit: 4, finished: [] });
     D.trump = 'D6';
-    D.deck = ['C6', 'D6'];
+    D.deck = x.deck ?? ['C6', 'D6'];
     D.P = x.hands as never;
     s.hostCommit();
   }, o);
@@ -193,7 +202,8 @@ test('W78/W79: App-Gast bekommt nach Shithead am selben Tisch Durak als Szene, T
   const beaten = (await last(app))!;
 
   // Lage C: Ein fremder Zug (der Gastgeber greift über act an, bei der App kommt er an wie ein KI-Zug) wechselt die
-  // Knopfleiste. Die Szene kommt sofort mit sperre, ihr Ende bringt eine Szene ohne, der erste Tipp danach zählt
+  // Knopfleiste. Ohne Knopfschutz für die App (a0, offen.md 12) bleibt die Szene frei, der erste Tipp zählt. sperre
+  // gilt nur, bis der Gastgeber auf den eigenen Tipp antwortet
   await setDurak(host, {
     att: hid,
     def: aid,
@@ -213,24 +223,46 @@ test('W78/W79: App-Gast bekommt nach Shithead am selben Tisch Durak als Szene, T
     if (r) throw new Error(JSON.stringify(r));
     s.hostCommit();
   });
+  await expect.poll(async () => !!field((await last(app))!.s, 'pair:H9')).toBe(true);
+  expect((await scenes(app)).slice(nKi).filter((x) => x.s.sperre)).toEqual([]);
+  const nTap = (await msgs(app)).length;
+  const nTapS = (await scenes(app)).length;
+  await send(app, { t: 'antippen', id: 'hand:H10' });
+  await expect.poll(() => host.evaluate(() => window.__schnautz!.H.st!.dk!.table[0]?.d)).toBe('H10');
+  await expect.poll(async () => field((await last(app))!.s, 'pair:H9')?.teile.length).toBe(2);
+  const errs = (await msgs(app)).slice(nTap).filter((x) => (x.m as { e?: string }).e === 'error');
+  expect(errs).toEqual([]);
+  const afterTap = (await scenes(app)).slice(nTapS);
+  const locked = afterTap.filter((x) => x.s.sperre);
+  const free = afterTap.at(-1)!;
+  expect(free.s.sperre).toBeUndefined();
+  const sperreMs = locked.length ? Math.round(free.t - locked[0].t) : 0;
+
+  // Lage D: Partieende. Der Gastgeber greift mit seiner letzten Karte an, der Stapel ist leer, die App schlägt: Der
+  // Gastgeber ist fertig, die App ist Durak. Unter tisch an gibt es keine Zeremonie (a0, offen.md 13), das Blatt
+  // mit dem Verlierer kommt gleich und ohne sperre
+  await setDurak(host, {
+    att: hid,
+    def: aid,
+    table: [{ a: 'H9', by: hid }],
+    hands: { [aid]: ['H10', 'C8', 'S7'], [hid]: [] },
+    deck: [],
+  });
+  await expect.poll(async () => !!field((await last(app))!.s, 'pair:H9')?.tap).toBe(true);
+  const tEnd = await send(app, { t: 'antippen', id: 'hand:H10' });
+  await expect.poll(() => host.evaluate(() => window.__schnautz!.H.st!.phase)).toBe('over');
   await expect
     .poll(async () => {
       const s = (await last(app))!.s;
-      return !!field(s, 'pair:H9') && !s.sperre;
+      return [s.ergebnis?.schluessel ?? '', s.sperre ?? false];
     })
-    .toBe(true);
-  const afterKi = (await scenes(app)).slice(nKi);
-  const locked = afterKi.filter((x) => x.s.sperre && field(x.s, 'pair:H9'));
-  expect(locked.length).toBeGreaterThan(0);
-  const free = afterKi.at(-1)!;
-  // Die gesperrte Szene ging sofort hinaus, nicht erst nach der Sperre
-  expect(locked[0].t).toBeLessThan(free.t);
-  const nTap = (await msgs(app)).length;
-  await send(app, { t: 'antippen', id: 'hand:H10' });
-  await expect.poll(() => host.evaluate(() => window.__schnautz!.H.st!.dk!.table[0]?.d)).toBe('H10');
-  const errs = (await msgs(app)).slice(nTap).filter((x) => (x.m as { e?: string }).e === 'error');
-  expect(errs).toEqual([]);
-  const sperreMs = Math.round(free.t - locked[0].t);
+    .toEqual([aid, false]);
+  const ende = (await scenes(app)).find((x) => x.t >= tEnd && x.s.ergebnis?.schluessel === aid && !x.s.sperre)!;
+  expect(ende.s.ergebnis?.zeilen?.find((z) => z.platz === aid)?.ton).toBe('schlecht');
+  const endeMs = Math.round(ende.t - tEnd);
+  // Statt rund 6 bis 8 s Zeremonie: das Blatt kurz nach dem Ende
+  expect(endeMs).toBeLessThan(2500);
+  expect(await app.evaluate(() => window.__schnautz!.App.zerHide)).toBe('');
 
   // tisch an:false: Bewegung wieder wie eingestellt
   await send(app, { t: 'tisch', an: false });
@@ -247,8 +279,8 @@ test('W78/W79: App-Gast bekommt nach Shithead am selben Tisch Durak als Szene, T
     tippBisAuswahlMs: Math.round(sel.t - tTap),
     knopfBisAngriffMs: Math.round(attacked.t - tGo),
     tippBisAbwehrMs: Math.round(beaten.t - tDef),
-    sperreMs,
-    gesperrteSzenen: locked.length,
+    sperreBisAntwortMs: sperreMs,
+    tippBisBlattMs: endeMs,
   };
   console.log('tisch-messung', JSON.stringify(m));
   keep('e2e', all, m);

@@ -3,7 +3,6 @@ export const TISCH = {
   aimSelf: 'You cannot throw at yourself.',
   aimNoSeat: 'You are not seated at this table.',
   busy: 'Something is still happening at the table. Try again in a moment.',
-  guard: 'The buttons just changed. Tap again.',
   rest: (cards: string): string => `Cards left, ${cards}`,
   deck: (n: number, under: string): string => `Deck, ${n} cards, ${under} at the bottom`,
   deckEmpty: (trump: string): string => `Deck empty, ${trump}`,

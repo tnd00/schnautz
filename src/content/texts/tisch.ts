@@ -11,7 +11,6 @@ export const TISCH = {
   /** Fehler, solange am Tisch noch etwas läuft (Flug, Zeremonie, Antwort auf den letzten Zug) */
   busy: 'Am Tisch läuft gerade noch etwas. Gleich noch einmal.',
   /** Fehler, wenn sich die Knöpfe gerade geändert haben (barGuard) */
-  guard: 'Die Knöpfe haben sich gerade geändert. Noch einmal tippen.',
   /** Durak: übrige Karten des Durak am Ende */
   rest: (cards: string): string => `Übrige Karten, ${cards}`,
   /** Durak: Nachziehstapel */
