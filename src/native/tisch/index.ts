@@ -59,7 +59,7 @@ const S = {
   /** Szene der letzten Sendung ohne seq und Restzeit der Uhr */
   sig: '',
   code: '',
-  /** Für welches Spiel `an:false` schon gemeldet ist */
+  /** Für welche Partie (Spiel und Zähler) `an:false` schon gemeldet ist. grund spiel gilt nur für diese Partie */
   off: '',
   hits: new Map<string, Hit>(),
   drops: new Map<string, Drop>(),
@@ -91,6 +91,8 @@ function schedule(): void {
 
 function off(grund: 'spiel' | 'fehler'): void {
   S.api?.post({ e: 'tisch', an: false, grund });
+  // Die nächste Szene geht auf jeden Fall wieder ganz hinaus, auch wenn sie der letzten gleicht
+  S.sig = '';
   S.hits.clear();
   S.drops.clear();
 }
@@ -108,14 +110,16 @@ export function flush(): void {
     S.off = '';
   }
   if (!v || v.phase === 'lobby') {
-    // Kein `an:false` in der Lobby: Die App fiele sonst für diesen Tischcode ganz auf den Web-Tisch zurück
+    // Kein `an:false` in der Lobby (v1.md 3f88850), die nächste Partie meldet sich neu
+    S.off = '';
     S.hits.clear();
     S.drops.clear();
     return;
   }
   if (v.game !== 'durak') {
-    if (S.off !== v.game) {
-      S.off = v.game;
+    const key = `${v.game}|${v.games}`;
+    if (S.off !== key) {
+      S.off = key;
       off('spiel');
     }
     return;

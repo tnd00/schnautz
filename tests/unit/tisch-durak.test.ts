@@ -94,7 +94,10 @@ describe('Szene Durak', () => {
 
   it('Abwehr beim Gast: Paare als Felder, Ziele zum Schlagen, Trumpf am Stapel', () => {
     const { st, D } = table(2);
-    D.table = [{ a: 'H9' }, { a: 'S9' }];
+    D.table = [
+      { a: 'H9', by: 'h' },
+      { a: 'S9', by: 'h' },
+    ];
     D.P.h = ['C9', 'H8', 'DK'];
     const { s } = sceneFor(st, 'a', 'guest', [1]);
     save('durak-abwehr-gast', s);
@@ -112,7 +115,10 @@ describe('Szene Durak', () => {
 
   it('Aufnehmen: der Verteidiger nimmt, der Angreifer darf nachlegen oder passen', () => {
     const { st, D } = table(3);
-    D.table = [{ a: 'H9', d: 'HK' }, { a: 'S9' }];
+    D.table = [
+      { a: 'H9', d: 'HK', by: 'h' },
+      { a: 'S9', by: 'h' },
+    ];
     D.take = true;
     D.P.a = ['C8', 'H10', 'SA', 'D7'];
     const { s } = sceneFor(st, 'h', 'host');
@@ -229,7 +235,7 @@ describe('Kennungstabelle', () => {
     expect(mine).not.toHaveBeenCalled();
   });
 
-  it('anderes Spiel: einmal an:false mit grund spiel, in der Lobby nichts', () => {
+  it('anderes Spiel: an:false mit grund spiel einmal je Partie, in der Lobby nichts', () => {
     App.view = { ...viewFor(st, 'h'), game: 'schnautz' } as View;
     flush();
     flush();
@@ -238,6 +244,15 @@ describe('Kennungstabelle', () => {
     App.view = { ...viewFor(st, 'h'), phase: 'lobby' } as View;
     flush();
     expect(post).toHaveBeenCalledTimes(2);
+    // Nächste Partie am selben Tisch: wieder einmal
+    App.view = { ...viewFor(st, 'h'), game: 'schnautz' } as View;
+    flush();
+    expect(post).toHaveBeenCalledTimes(3);
+    // Danach Durak: sofort eine volle Szene, ohne neues tisch an
+    App.view = viewFor(st, 'h');
+    flush();
+    expect(post).toHaveBeenCalledTimes(4);
+    expect(String(post.mock.calls[3][0])).toMatch(/^\{"e":"szene"/);
   });
 
   it('falsche Version: an:false mit grund fehler, keine Szene', () => {

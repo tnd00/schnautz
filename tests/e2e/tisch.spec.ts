@@ -1,0 +1,245 @@
+/*
+ * W78 und W79: Durak als Szene der Tischsprache v1 für die App (src/native/tisch). Eine nachgebaute App (Capacitor-
+ * Attrappe wie kosmetik.spec, schnautzNative mit tisch [1], Message-Handler schreibt mit) sitzt als Gast am Tisch.
+ * Fall 1: Erst eine Partie Shithead (einmal an:false mit grund spiel), dann Durak am selben Tisch ohne neues tisch an,
+ * die Szene kommt. Tipp, Knopf und Abwehr mit einem Tipp lösen Züge beim Gastgeber aus, danach kommt eine neue Szene.
+ * Fall 2: Der Tisch im Web zeichnet mit und ohne das Stück dasselbe HTML. Mit TISCH_OUT=<ordner> schreibt die Spec
+ * jede Szene als Datei für pruefe.py und die Messwerte nach messung.json.
+ */
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { expect, test, type Browser, type Page } from '@playwright/test';
+import { closeAll, desktop, Errors, hostTable, joinTable, myId, phone } from './helpers';
+
+test.afterEach(closeAll);
+
+const LOCAL = ['127.0.0.1', 'localhost'];
+type Msg = { t: number; m: unknown };
+type Szene = {
+  seq: number;
+  plaetze: Record<string, unknown>[];
+  mitte: { zonen: Record<string, unknown>[] };
+  leiste?: { knoepfe: { id: string }[] };
+};
+
+async function appPage(browser: Browser, errors: Errors): Promise<Page> {
+  const ctx = await phone(browser);
+  await ctx.addInitScript(() => {
+    const w = window as unknown as Record<string, unknown> & { __msgs: Msg[] };
+    w.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios' };
+    w.schnautzNative = { bridge: [1], tisch: [1] };
+    w.__msgs = [];
+    w.webkit = {
+      messageHandlers: {
+        schnautz: { postMessage: (m: unknown) => w.__msgs.push({ t: performance.now(), m }) },
+        bridge: { postMessage: () => undefined },
+      },
+    };
+  });
+  // Die App würde Spiel-Log und Verzeichnis schreiben: alles Fremde abfangen (wie kosmetik.spec)
+  await ctx.route(
+    (u) => !LOCAL.includes(u.hostname),
+    (r) =>
+      r.request().url().includes('/version.json')
+        ? r.fulfill({ status: 200, contentType: 'application/json', body: '{}' })
+        : r.abort(),
+  );
+  return errors.watch(await ctx.newPage(), 'app');
+}
+
+const msgs = (p: Page): Promise<Msg[]> => p.evaluate(() => (window as unknown as { __msgs: Msg[] }).__msgs);
+const send = (p: Page, x: unknown): Promise<number> =>
+  p.evaluate((c) => {
+    const t = performance.now();
+    (window as unknown as { schnautzFrame: { send(x: unknown): void } }).schnautzFrame.send(c);
+    return t;
+  }, x);
+/** Alle Szenen bisher, als Text und gelesen */
+async function scenes(p: Page): Promise<{ t: number; text: string; s: Szene }[]> {
+  return (await msgs(p))
+    .filter((x) => typeof x.m === 'string' && x.m.startsWith('{"e":"szene"'))
+    .map((x) => ({ t: x.t, text: x.m as string, s: (JSON.parse(x.m as string) as { szene: Szene }).szene }));
+}
+const last = async (p: Page) => (await scenes(p)).at(-1);
+const hand = (s: Szene) => (s.plaetze[0].zonen as { teile: Record<string, unknown>[] }[])[0]?.teile ?? [];
+const field = (s: Szene, id: string) =>
+  (
+    (s.mitte.zonen.find((z) => z.id === 'table')?.felder ?? []) as { id: string; teile: unknown[]; tap?: unknown }[]
+  ).find((f) => f.id === id);
+
+/** Gastgeber setzt den Durak-Stand: wer angreift, wer verteidigt, Hände und Tisch */
+async function setDurak(
+  host: Page,
+  o: { att: string; def: string; hands: Record<string, string[]>; table: { a: string; d?: string; by: string }[] },
+): Promise<void> {
+  await host.evaluate((x) => {
+    const s = window.__schnautz!;
+    const D = s.H.st!.dk!;
+    Object.assign(D, { att: x.att, def: x.def, table: x.table, take: false, done: [], limit: 4, finished: [] });
+    D.trump = 'D6';
+    D.deck = ['C6', 'D6'];
+    D.P = x.hands as never;
+    s.hostCommit();
+  }, o);
+}
+
+const OUT = process.env.TISCH_OUT;
+function keep(name: string, all: { text: string }[], extra: Record<string, unknown> = {}): void {
+  if (!OUT) return;
+  mkdirSync(OUT, { recursive: true });
+  all.forEach((x, i) => writeFileSync(join(OUT, `${name}-${String(i + 1).padStart(2, '0')}.json`), x.text));
+  writeFileSync(join(OUT, `${name}-messung.json`), JSON.stringify(extra, null, 1));
+}
+
+test('W78/W79: App-Gast bekommt nach Shithead am selben Tisch Durak als Szene, Tipps lösen Züge aus', async ({
+  browser,
+}) => {
+  test.setTimeout(4 * 60_000);
+  const errors = new Errors();
+  const host = errors.watch(await (await desktop(browser)).newPage(), 'host');
+  const app = await appPage(browser, errors);
+  const code = await hostTable(host, 'Tina');
+  await host.evaluate(() => {
+    const s = window.__schnautz!;
+    s.act(s.H.st!, s.App.me, { type: 'game', game: 'shithead' });
+    s.hostCommit();
+  });
+  await joinTable(app, code, 'Kalle-App');
+  const ready = (await msgs(app)).find((x) => (x.m as { e?: string }).e === 'ready')?.m as { tisch?: number };
+  expect(ready?.tisch).toBe(1);
+  await send(app, { t: 'tisch', an: true, v: 1 });
+  // In der Lobby schickt das Web nichts
+  await app.waitForTimeout(400);
+  expect(await scenes(app)).toHaveLength(0);
+  const offs = async () => (await msgs(app)).filter((x) => (x.m as { e?: string }).e === 'tisch').map((x) => x.m);
+
+  // Partie 1 Shithead: einmal an:false mit grund spiel
+  await host.click('[data-act=start]');
+  await expect(app.locator('#scr-game')).toBeVisible();
+  await expect.poll(offs).toEqual([{ e: 'tisch', an: false, grund: 'spiel' }]);
+
+  // Zurück in die Lobby, Durak am selben Tisch: die Szene kommt ohne neues tisch an
+  await host.evaluate(() => {
+    const s = window.__schnautz!;
+    s.act(s.H.st!, s.App.me, { type: 'tolobby' });
+    s.act(s.H.st!, s.App.me, { type: 'game', game: 'durak' });
+    s.act(s.H.st!, s.App.me, { type: 'rules', rules: { dk: { transfer: false } } });
+    s.hostCommit();
+  });
+  await expect.poll(() => app.evaluate(() => window.__schnautz?.App.view?.phase)).toBe('lobby');
+  await host.click('[data-act=start]');
+  await expect.poll(() => app.evaluate(() => window.__schnautz?.App.view?.game)).toBe('durak');
+  await expect.poll(async () => (await scenes(app)).length).toBeGreaterThan(0);
+  expect(await offs()).toHaveLength(1);
+
+  const [hid, aid] = [await myId(host), await myId(app)];
+  // Lage A: Die App greift an, Tipp wählt, der Knopf greift an
+  await setDurak(host, {
+    att: aid,
+    def: hid,
+    table: [],
+    hands: { [aid]: ['C9', 'S9', 'H8'], [hid]: ['H10', 'HK', 'D7'] },
+  });
+  await expect.poll(async () => hand((await last(app))!.s).map((t) => t.id)).toEqual(['hand:C9', 'hand:S9', 'hand:H8']);
+  const s1 = (await last(app))!.s;
+  expect(s1.plaetze[0].id).toBe(aid);
+  expect(s1.leiste?.knoepfe.map((k) => k.id)).toEqual(['dkgo']);
+  // Unbekanntes fällt still weg: keine Nachricht
+  const n0 = (await msgs(app)).length;
+  await send(app, { t: 'antippen', id: 'hand:XX' });
+  await send(app, { t: 'knopf', id: 'dkpass' });
+  await app.waitForTimeout(300);
+  expect((await msgs(app)).length).toBe(n0);
+
+  const tTap = await send(app, { t: 'antippen', id: 'hand:C9' });
+  await expect.poll(async () => hand((await last(app))!.s).find((t) => t.id === 'hand:C9')?.wahl).toBe(true);
+  const sel = (await last(app))!;
+  // Die Knopfzeile hat sich gerade geändert (barGuard), danach zählt der Tipp
+  await app.waitForTimeout(500);
+  const tGo = await send(app, { t: 'knopf', id: 'dkgo' });
+  await expect.poll(() => host.evaluate(() => window.__schnautz!.H.st!.dk!.table.map((p) => p.a))).toEqual(['C9']);
+  await expect.poll(async () => !!field((await last(app))!.s, 'pair:C9')).toBe(true);
+  const attacked = (await last(app))!;
+
+  // Lage B: Die App verteidigt, eine Karte schlägt den einzigen Angriff: ein Tipp reicht
+  await setDurak(host, {
+    att: hid,
+    def: aid,
+    table: [{ a: 'H9', by: hid }],
+    hands: { [aid]: ['H10', 'C8'], [hid]: ['S7', 'C7', 'HK'] },
+  });
+  await expect.poll(async () => !!field((await last(app))!.s, 'pair:H9')?.tap).toBe(true);
+  // Eine Karte mit Grund: error mit op tisch, nie still
+  const nErr = (await msgs(app)).length;
+  await send(app, { t: 'antippen', id: 'hand:C8' });
+  await expect
+    .poll(async () =>
+      (await msgs(app))
+        .slice(nErr)
+        .some((x) => (x.m as { e?: string; op?: string }).e === 'error' && (x.m as { op?: string }).op === 'tisch'),
+    )
+    .toBe(true);
+  const tDef = await send(app, { t: 'antippen', id: 'hand:H10' });
+  await expect.poll(() => host.evaluate(() => window.__schnautz!.H.st!.dk!.table[0]?.d)).toBe('H10');
+  await expect.poll(async () => field((await last(app))!.s, 'pair:H9')?.teile.length).toBe(2);
+  const beaten = (await last(app))!;
+
+  const all = await scenes(app);
+  const seqs = all.map((x) => x.s.seq);
+  expect(seqs).toEqual([...seqs].sort((a, b) => a - b));
+  expect(new Set(seqs).size).toBe(seqs.length);
+  const bytes = Math.max(...all.map((x) => new TextEncoder().encode(x.text).length));
+  const m = {
+    szenen: all.length,
+    groessteBytes: bytes,
+    tippBisAuswahlMs: Math.round(sel.t - tTap),
+    knopfBisAngriffMs: Math.round(attacked.t - tGo),
+    tippBisAbwehrMs: Math.round(beaten.t - tDef),
+  };
+  console.log('tisch-messung', JSON.stringify(m));
+  keep('e2e', all, m);
+  expect(bytes).toBeLessThan(524288);
+  expect(errors.list).toEqual([]);
+});
+
+test('W78: Der Tisch im Web zeichnet mit und ohne Stück dasselbe HTML', async ({ browser }) => {
+  test.setTimeout(3 * 60_000);
+  const errors = new Errors();
+  const host = errors.watch(await (await desktop(browser)).newPage(), 'host');
+  const app = await appPage(browser, errors);
+  const code = await hostTable(host, 'Tina');
+  await host.evaluate(() => {
+    const s = window.__schnautz!;
+    s.act(s.H.st!, s.App.me, { type: 'game', game: 'durak' });
+    s.hostCommit();
+  });
+  await joinTable(app, code, 'Kalle-App');
+  await host.click('[data-act=start]');
+  await expect(app.locator('#scr-game')).toBeVisible();
+  const [hid, aid] = [await myId(host), await myId(app)];
+  await setDurak(host, {
+    att: aid,
+    def: hid,
+    table: [],
+    hands: { [aid]: ['C9', 'S9', 'H8'], [hid]: ['H10', 'HK', 'D7'] },
+  });
+  await expect(app.locator('#me [data-act="dkh"]')).toHaveCount(3);
+  // Zweimal dieselbe Karte antippen: wählen und wieder lösen, beide Male zeichnet der Tisch neu
+  const redraw = async () => {
+    for (let i = 0; i < 2; i++) {
+      await app.locator('#me [data-act="dkh"][data-i="0"]').click();
+      await app.waitForTimeout(250);
+    }
+    return app.evaluate(() => ['#opps', '#center', '#me'].map((q) => document.querySelector(q)!.innerHTML).join('\n'));
+  };
+  const loaded = () =>
+    app.evaluate(() => performance.getEntriesByType('resource').some((e) => /\/tisch-[^/]*\.js$/.test(e.name)));
+  const before = await redraw();
+  expect(await loaded()).toBe(false);
+  await send(app, { t: 'tisch', an: true, v: 1 });
+  await expect.poll(async () => (await scenes(app)).length).toBeGreaterThan(0);
+  expect(await loaded()).toBe(true);
+  const after = await redraw();
+  expect(after).toBe(before);
+  expect(errors.list).toEqual([]);
+});
