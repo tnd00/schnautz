@@ -41,7 +41,16 @@ import {
   TAP_FLING,
   type Pt,
 } from './dice3d';
-import { appShake, askMotion, watchShake } from './shake';
+import {
+  appShakeDue,
+  appShakeInit,
+  appShakeLanded,
+  appShakeStep,
+  appShakeThrown,
+  askMotion,
+  shakeLanded,
+  watchShake,
+} from './shake';
 import { skinAttr, skinOf } from './skin';
 import { CUP, heldIdx, PA, paWhy, pipsHTML } from './table';
 
@@ -234,6 +243,7 @@ function launch(v: View, fl: PaFling): void {
 function rollback(): void {
   const p = PEND;
   PEND = null;
+  shakeFree();
   const home = cupPt();
   p?.ghosts.forEach((el) => {
     const r = el.getBoundingClientRect();
@@ -320,12 +330,14 @@ export function flyIn(v: View, e: RollLog, done: () => void = NOOP): void {
   const els = idx.map((i) => document.querySelector<HTMLElement>(`#center .ptray .pdie[data-i="${i}"]`));
   const p = mine ? PEND : null;
   PEND = null;
+  // Liegen meine Würfel, endet die Sperre gegen Nachwerfen beim Schütteln
+  const fin = mine ? (): void => (shakeFree(), done()) : done;
   if (reduceMotion()) {
     p?.ghosts.forEach((g) => g.remove());
     [...PA.air].forEach(show);
     els.forEach((el) => el?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 }));
     impact(mine, 0);
-    done();
+    fin();
     return;
   }
   const fl = e.fl ?? p?.fl ?? TAP_FLING;
@@ -342,12 +354,12 @@ export function flyIn(v: View, e: RollLog, done: () => void = NOOP): void {
   if (chip) chip.textContent = '…';
   const drop = v.phase === 'play' ? paDropOf(e, v.rules.pa, ffwdAt(v.log) >= 0) : null;
   let left = idx.length;
-  if (!left) done();
+  if (!left) fin();
   const landed = (i: number): void => {
     show(i);
     if (--left) return;
     if (chip?.isConnected) chip.textContent = sum;
-    done();
+    fin();
   };
   idx.forEach((i, k) => {
     const el = els[k];
@@ -523,6 +535,16 @@ const HOLD = {
 };
 let shaking = false;
 let stopLoop = NOOP;
+/** Schütteln aus der App: angenommenes start und Sperre nach dem Wurf (./shake.ts) */
+const APP_SHAKE = appShakeInit();
+let appDue = 0;
+
+/** Meine Würfel liegen oder der Wurf ging nicht: Sperre gegen Nachwerfen endet (App und Browser) */
+function shakeFree(): void {
+  const t = performance.now();
+  appShakeLanded(APP_SHAKE, t);
+  shakeLanded(t);
+}
 
 /** Klappert mein Becher gerade (dann spielt paEffect das eigene pashake nicht noch einmal) */
 export const isShaking = (): boolean => shaking;
@@ -561,11 +583,15 @@ export function throwDice(v: View, fl: PaFling): void {
   const a = rollAct(v, fl);
   const no = paWhy(v, a);
   stopShake();
+  // Ein start aus der App gehört zu diesem Wurf, sein end wirft nicht noch einmal
+  APP_SHAKE.armed = -1;
   if (no) {
     noteTap('paroll', ['#me [data-act="paroll"]']);
     showReject(no, 'paroll');
+    shakeFree();
     return;
   }
+  appShakeThrown(APP_SHAKE, performance.now());
   unlockAudio();
   launch(v, fl);
   App.busy = true;
@@ -650,28 +676,52 @@ function shakeOk(): boolean {
 
 /**
  * Schütteln aus der App (GameUI.shake, W26): start klappert wie beim Halten, end wirft wie das Ende einer
- * Schüttelgeste. Dieselben Sperren wie die Geste, true heißt erledigt. Während es klappert, prüft ein Ticker die
- * Sperren wie watchShake, damit der Becher nicht weiterklappert, wenn etwa die Uhr den Zug beendet.
+ * Schüttelgeste. Dieselben Sperren wie die Geste, true heißt erledigt, auch ein start oder end, das nach einem Wurf
+ * noch zur selben Geste gehört und verworfen wird. Während es klappert, prüft ein Ticker die Sperren wie
+ * watchShake, damit der Becher nicht weiterklappert, wenn etwa die Uhr den Zug beendet.
  */
 export function paShake(phase: 'start' | 'end'): boolean {
   const v = App.view;
-  const ok = shakeOk();
-  const run = appShake(phase, ok && !!v, shaking && HOLD.id === -1);
+  const run = appShakeStep(APP_SHAKE, phase, shakeOk() && !!v, performance.now());
+  if (run === 'hold') return true;
+  if (run === 'wait') {
+    // Kurz nach der Landung: das start gilt erst nach der Nachlaufzeit, falls bis dahin kein end kam
+    clearTimeout(appDue);
+    appDue = window.setTimeout(
+      () => {
+        const now = App.view;
+        if (appShakeDue(APP_SHAKE, shakeOk() && !!now, performance.now()) === 'start' && now) appClatter(now);
+      },
+      Math.max(0, APP_SHAKE.grace - performance.now()) + 5,
+    );
+    return true;
+  }
   if (run === 'stop') stopShake();
   if (!v || (run !== 'start' && run !== 'throw')) return false;
   if (run === 'throw') {
     throwDice(v, { a: 0, v: 60 });
     return true;
   }
-  if (shaking) return true;
+  appClatter(v);
+  return true;
+}
+
+/** Becher klappert nach einem start aus der App, ein Ticker prüft die Sperren wie watchShake */
+function appClatter(v: View): void {
+  if (shaking) return;
   startShake(v);
   const t0 = Date.now();
-  // Kommt nach start nie ein end (Brücke weg, App hängt), hört der Becher nach APP_SHAKE_MAX_MS auf, ohne zu werfen
+  // Kommt nach start nie ein end (Brücke weg, App hängt), hört der Becher nach APP_SHAKE_MAX_MS auf. Ein spätes end
+  // wirft trotzdem, solange werfen geht (appShakeStep)
   const tick = window.setInterval(() => {
     if (!shaking) clearInterval(tick);
-    else if (HOLD.id === -1 && (!shakeOk() || Date.now() - t0 > APP_SHAKE_MAX_MS)) stopShake();
+    else if (HOLD.id !== -1) return;
+    else if (!shakeOk()) {
+      // Geht es nicht mehr, hängt kein Wurf nach
+      APP_SHAKE.armed = -1;
+      stopShake();
+    } else if (Date.now() - t0 > APP_SHAKE_MAX_MS) stopShake();
   }, 250);
-  return true;
 }
 
 let started = false;
@@ -705,6 +755,8 @@ export function initThrow(): void {
 /** Tisch verlassen oder neue Partie: nichts fliegt mehr, nichts klappert */
 export function resetThrow(): void {
   PEND = null;
+  clearTimeout(appDue);
+  Object.assign(APP_SHAKE, appShakeInit());
   HOLD.id = -1;
   HOLD.dead = false;
   clearTimeout(HOLD.timer);

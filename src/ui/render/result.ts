@@ -21,6 +21,7 @@ import { nextSecs } from '../nextround';
 import { canChallenge, mustAccept, rematchLine, rematchMark } from './rematch';
 import { BETS, listAnd, RESULT } from '../../content/texts/ui-docs';
 import { ink } from '../ink';
+import { renderEmotes } from './emotes';
 
 /**
  * „Tisch ansehen“ am Ende einer Runde: unten eine Leiste mit Ergebnis, nächster Runde und für den Host am Ende
@@ -171,7 +172,7 @@ function sheetRowHTML(v: View, r: SheetRow, key: boolean, withCards = key, wait:
   const cards = r.cards ?? [];
   const mini =
     withCards && cards.length
-      ? `<span class="rcards mini"${seatDeckAttrs(p?.cosm?.karten)}>${cards
+      ? `<span class="rcards mini"${mine ? '' : seatDeckAttrs(p?.cosm?.karten)}>${cards
           .slice(0, MAX_CARDS)
           .map((c) => cardHTML(c))
           .join('')}${cards.length > MAX_CARDS ? `<span class="more">+${cards.length - MAX_CARDS}</span>` : ''}</span>`
@@ -311,7 +312,12 @@ function fitRows(): void {
   const rows = [...sheet.querySelectorAll<HTMLElement>('.row.rr')];
   const held = [...sheet.querySelectorAll<HTMLElement>('.rwait[hidden]')];
   held.forEach((w) => (w.hidden = false));
-  const tight = (row: HTMLElement): boolean => overflows(row.querySelector(':scope > .rnm') as HTMLElement);
+  // Auch der Name selbst: Steht ein Siegel dahinter, endet der Inhalt der Zelle dort und verdeckt seine Kürzung
+  const tight = (row: HTMLElement): boolean =>
+    [':scope > .rnm', ':scope > .rnm > b'].some((q) => {
+      const el = row.querySelector<HTMLElement>(q);
+      return !!el && overflows(el);
+    });
   const key = (row: HTMLElement): boolean => row.classList.contains('key');
   const form = (row: HTMLElement, i: number): void =>
     row.querySelectorAll<HTMLElement>(':scope > .rcore > .cf').forEach((f, k) => (f.hidden = k !== i));
@@ -329,7 +335,14 @@ function fitRows(): void {
 }
 
 function fitSheet(): void {
+  const sheet = document.querySelector<HTMLElement>('#overlay .paper.result');
+  sheet?.classList.remove('dense');
   fitRows();
+  // Zu acht mit langen Namen reicht die Höhe am Handy nicht: dann die flachen Maße (`dense`, result.css)
+  if (sheet && sheet.scrollHeight > sheet.clientHeight + 1) {
+    sheet.classList.add('dense');
+    fitRows();
+  }
   fitWait();
 }
 
@@ -452,6 +465,8 @@ export function renderResult(v: View, s: Sheet | null): void {
   const mark = sheetOpen ? holdFocus() : null;
   ov.innerHTML = `<div class="modal"><div class="paper sheet result rs${s.cls ? ` ${s.cls}` : ''}">${renderSheet(v, s)}</div></div>`;
   openSheet(mark);
+  // Die Reaktionsleiste im Fuß zählt zur Höhe, fitSheet misst erst danach
+  renderEmotes();
   hookFitSheet();
   fitSheet();
 }

@@ -19,7 +19,7 @@ describe('Würfel fällt vom Tisch', () => {
     for (let n = 0; n < 300; n++) expect(paDropOf(roll({ n }), ON)).toBe(paDropOf(roll({ n }), { drop: true }));
   });
 
-  it('kommt selten, etwa bei jedem 15. Wurf', () => {
+  it('kommt selten, etwa bei jedem DROP_EVERY-ten Wurf', () => {
     let hits = 0;
     for (let n = 1; n <= N; n++) if (paDropOf(roll({ n }), ON) !== null) hits++;
     expect(hits / N).toBeGreaterThan(1 / (DROP_EVERY * 1.5));

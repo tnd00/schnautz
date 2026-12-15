@@ -116,11 +116,18 @@ export function deckOf(karten: unknown): { deck: Deck; kr: string | null } {
 /**
  * W59: Deck eines Platzes (`cosm.karten`, Name ohne Art) für seine Kachel, Zeile oder fliegende Karte. Vinyl und die
  * Rücken hängen per @scope am nächsten data-deck und data-kr, ein leeres data-kr zeigt den Standardrücken. Ohne
- * Karten-Kosmetik (KI, Webseite) null, dann gilt das Deck des Geräts. Ein fremder Rücken lädt das Kosmetik-Stück, bis
- * dahin hält die Wache in base.css den Tisch verdeckt (kosm-wait).
+ * Karten-Kosmetik (KI, Webseite) gilt das Grunddeck des Geräts ohne Rücken. Kommt das Gerätedeck aus der Kosmetik der
+ * App (Merker `kk`), gilt das Standarddeck (Vinyl, im dunklen Thema Vinyl dunkel), sonst trügen alle anderen die eigenen
+ * Karten (karten-sitz, Entscheidung web-main 15.12.2026). Der eigene Platz und die Mitte rufen das nicht auf. Ein fremder Rücken lädt das Kosmetik-Stück, bis dahin hält die Wache in base.css den Tisch
+ * verdeckt (kosm-wait).
  */
-export function seatDeck(karten: unknown): { deck: Deck; kr: string } | null {
-  if (typeof karten !== 'string') return null;
+export function seatDeck(karten: unknown): { deck: Deck; kr: string } {
+  if (typeof karten !== 'string') {
+    // Ohne DOM (Unit-Tests der Tischbausteine) gilt der Standard
+    const h: DOMStringMap = typeof document === 'undefined' ? {} : document.documentElement.dataset;
+    const own = DECKS.find((x) => x === h.deck) ?? DEFAULT_DECK;
+    return { deck: LS.get<unknown>('kk', false) !== true ? own : h.theme === 'dark' ? 'vinyl-dark' : 'vinyl', kr: '' };
+  }
   const { deck, kr } = deckOf(`karten.${karten}`);
   if (kr) waitKosm();
   return { deck, kr: kr ?? '' };
@@ -157,7 +164,7 @@ export function hostLook(design: unknown): void {
 /** seatDeck als Attribute im HTML, sonst leer */
 export function seatDeckAttrs(karten: unknown): string {
   const d = seatDeck(karten);
-  return d ? ` data-deck="${d.deck}" data-kr="${d.kr}"` : '';
+  return ` data-deck="${d.deck}" data-kr="${d.kr}"`;
 }
 
 /**
@@ -287,8 +294,11 @@ export async function setLook(d: Design | 'auto', kd?: string | null): Promise<b
   return ok;
 }
 
-/** Speichert das Kartendeck und wendet es an. Karten haben in allen Decks dieselben Maße. Ein Rücken (kr) nur aus setCosmLook. */
-export function setDeck(d: Deck, kr: string | null = null): void {
+/**
+ * Speichert das Kartendeck und wendet es an. Karten haben in allen Decks dieselben Maße. Ein Rücken (kr) und `kk` nur
+ * aus setCosmLook. Neu gezeichnet wird, weil die Kacheln der anderen ihr Deck als Attribut tragen (seatDeck).
+ */
+export function setDeck(d: Deck, kr: string | null = null, kk = false): void {
   // Auch hier endet „Automatisch“, das Design bleibt so, wie es gerade aussieht
   const p = prefs();
   if (p.auto) {
@@ -297,8 +307,10 @@ export function setDeck(d: Deck, kr: string | null = null): void {
     setPref('theme', p.theme);
   }
   setPref('deck', d);
+  // Eine eigene Wahl (Bogen, Einstellungen der App) zeigt Plätze ohne Karten wieder im Gerätedeck
+  LS.set('kk', kk);
   keepKosm('kr', kr);
-  applyLook();
+  redraw();
 }
 
 const DECKS: readonly Deck[] = ['vinyl', 'vinyl-dark', 'classic'];
@@ -341,7 +353,13 @@ export function setCosmLook(design?: string, karten?: string): void {
   const c = cosmLookOf(p, design, karten);
   if (design !== undefined && (c.design !== designOf(p) || c.kd !== k.kd)) void setLook(c.design, c.kd);
   else if (p.look === 'legacy' && !legacyFree()) redraw();
-  if (karten !== undefined && (c.deck !== p.deck || c.kr !== k.kr)) setDeck(c.deck, c.kr);
+  if (karten === undefined) return;
+  // karten-sitz: Das Gerätedeck kommt jetzt aus der Kosmetik, Plätze ohne Karten zeigen das Standarddeck (seatDeck)
+  if (c.deck !== p.deck || c.kr !== k.kr) setDeck(c.deck, c.kr, true);
+  else if (LS.get<unknown>('kk', false) !== true) {
+    LS.set('kk', true);
+    redraw();
+  }
 }
 
 // Automatisch folgt dem Gerät auch, wenn es umschaltet (etwa abends von selbst)

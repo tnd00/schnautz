@@ -340,6 +340,64 @@
     font-size: 12px;
   }
 }
+/*
+ * Reicht die Höhe trotzdem nicht (acht Leute mit langen Namen, Kernzahl unter dem Namen), setzt fitSheet `dense`: die
+ * flachen Maße von oben auf jeder Größe, dazu engere Zeilen. Schrift nicht kleiner als dort.
+ */
+#overlay .paper.result.rs.dense {
+  gap: 2px;
+}
+#overlay .paper.result.rs.dense .taunt,
+#overlay .paper.result.rs.dense .betres,
+#overlay .paper.result.rs.dense .rnote {
+  margin: 0;
+}
+#overlay .paper.result.rs.dense .trophy {
+  font-size: 24px;
+}
+#overlay .paper.result.rs.dense h2 {
+  font-size: 18px;
+  line-height: 1.1;
+}
+#overlay .paper.result.rs.dense .rows {
+  gap: 1px;
+}
+#overlay .paper.result.rs.dense .row.rr {
+  min-height: 22px;
+  padding: 1px 10px;
+  line-height: 1.2;
+}
+#overlay .paper.result.rs.dense .row.rr.under {
+  line-height: 1.1;
+}
+#overlay .paper.result.rs.dense .row.rr.key {
+  padding: 4px 10px;
+}
+#overlay .paper.result.rs.dense .row.rr.key.mine {
+  padding-bottom: 7px;
+}
+#overlay .paper.result.rs.dense .row.rr .rcards {
+  margin-top: 2px;
+}
+#overlay .paper.result.rs.dense .row.rr .rcards .card {
+  --cw: 21px;
+}
+#overlay .paper.result.rs.dense .row.rr .rval {
+  font-size: 16px;
+  line-height: 1;
+}
+#overlay .paper.result.rs.dense .rfoot {
+  margin-top: 0;
+  gap: 4px;
+  padding: 4px 10px 8px;
+}
+#overlay .paper.result.rs.dense .foot.rbtns .btn {
+  min-height: 34px;
+}
+#overlay .paper.result.rs.dense .taunt,
+#overlay .paper.result.rs.dense .betres {
+  font-size: 12px;
+}
 
 /* Wurfziel-Punkt rechts (feedback.css) nicht über die Kernzahl legen. Alle Zeilen halten den Platz frei, auch die
  * eigene ohne Punkt, sonst stehen die Texte rechts nicht bündig (User 28.11.2026) */
