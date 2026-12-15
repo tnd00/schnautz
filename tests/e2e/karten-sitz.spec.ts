@@ -3,7 +3,7 @@
  * auf der Webseite, KIs), zeigt das Standarddeck und nie das Deck des Betrachters. Ein App-Gast mit karten.punkte
  * (nachgebaute App wie stake.spec, Ausrüstung über die Brücke), ein Gast auf der Webseite und eine KI, einmal in Sticker
  * und einmal in Legacy, dazu ein App-Gast mit dem Deck karten.classic statt eines Rückens (setzt das Gerätedeck, die
- * anderen bleiben trotzdem Vinyl) und ein App-Gast im dunklen Design gold (die anderen in Vinyl dunkel). Die Mitte
+ * anderen bleiben trotzdem Vinyl) und ein App-Gast im dunklen Design gold (die anderen in Vinyl, im dunklen Thema gedimmt). Die Mitte
  * bleibt im Gerätedeck.
  */
 import { expect, test, type Browser, type Page } from '@playwright/test';
@@ -140,7 +140,7 @@ for (const { look, karten: mine, design } of CASES) {
     expect(others.map((t) => t.pid)).toContain(webId);
     expect(others.filter((t) => t.bot).length).toBe(1);
     for (const t of others) {
-      expect(t, t.pid).toMatchObject({ deck: dark ? 'vinyl-dark' : 'vinyl', kr: '' });
+      expect(t, t.pid).toMatchObject({ deck: 'vinyl', kr: '' });
       expect(t.back, t.pid).toBeTruthy();
       expect(t.back, t.pid).not.toBe(own);
     }

@@ -15,8 +15,7 @@ export const DESIGN_TEXT = {
   ],
   deck: 'Kartendeck',
   decks: [
-    ['vinyl', 'Vinyl', 'Dicke Zeichen, lesbar auch aus der Sofaecke.'],
-    ['vinyl-dark', 'Vinyl dunkel', 'Vinyl mit gedimmtem Papier. Blendet nicht, auch nicht um drei Uhr nachts.'],
+    ['vinyl', 'Vinyl', 'Dicke Zeichen, lesbar auch aus der Sofaecke. Im dunklen Design auf gedimmtem Papier.'],
     ['classic', 'Klassisch', 'Das gute alte Blatt mit Bildkarten.'],
   ],
   legacyFail: 'Legacy will gerade nicht laden. Der Tisch bleibt Sticker, probier es gleich nochmal.',

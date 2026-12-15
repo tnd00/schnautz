@@ -40,7 +40,7 @@ const sysDark = (): boolean =>
 
 /**
  * Alle Vorlieben, geprüft. „Automatisch“ (Standard, solange niemand Design, Deck oder Thema selbst gewählt hat) liefert
- * Sticker mit Vinyl oder Sticker dunkel mit Vinyl dunkel, je nachdem, wie das Gerät steht (User 02.12.2026).
+ * Sticker oder Sticker dunkel, beide mit Vinyl, je nachdem, wie das Gerät steht (User 02.12.2026).
  */
 export function prefs(): Prefs {
   const s = stored();
@@ -49,11 +49,12 @@ export function prefs(): Prefs {
   const theme = read('theme');
   // Nur gültige eigene Werte zählen als Wahl, ein kaputter Eintrag lässt „Automatisch“ an
   const own = asPrefs({ look, deck, theme });
-  const chosen = look === own.look || deck === own.deck || theme === own.theme;
+  // Vinyl dunkel (vor vinyl-ein-deck gewählt) bleibt eine Wahl, auch wenn es jetzt Vinyl heißt
+  const chosen = look === own.look || deck === own.deck || deck === 'vinyl-dark' || theme === own.theme;
   const p = asPrefs({ ...s, auto: s.auto ?? !chosen, look, deck, theme });
   if (!p.auto) return p;
   const dark = sysDark();
-  return { ...p, look: 'sticker', theme: dark ? 'dark' : 'light', deck: dark ? 'vinyl-dark' : 'vinyl' };
+  return { ...p, look: 'sticker', theme: dark ? 'dark' : 'light', deck: 'vinyl' };
 }
 
 /** Eine Vorliebe speichern */

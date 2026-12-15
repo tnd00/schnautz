@@ -108,9 +108,10 @@ describe('look', () => {
     const { html } = fakeDom({ 'schnautz:deck': '"classic"' });
     applyLook();
     expect(html.dataset).toEqual({ look: 'sticker', deck: 'classic', theme: 'light' });
+    // vinyl-ein-deck: Gespeichertes Vinyl dunkel ist jetzt Vinyl, unter Legacy hell (kein data-theme)
     const legacy = fakeDom({ 'schnautz:design': '"legacy"', 'schnautz:deck': '"vinyl-dark"' });
     applyLook();
-    expect(legacy.html.dataset).toEqual({ look: 'legacy', deck: 'vinyl-dark' });
+    expect(legacy.html.dataset).toEqual({ look: 'legacy', deck: 'vinyl' });
     const dark = fakeDom({ 'schnautz:theme': '"dark"', 'schnautz:deck': '"vinyl"' });
     applyLook();
     expect(dark.html.dataset).toEqual({ look: 'sticker', deck: 'vinyl', theme: 'dark' });
@@ -178,7 +179,8 @@ describe('look', () => {
     const R = ['streifen', 'punkte', 'wellen', 'raster', 'picknick', 'glitzer', 'rosegold', 'karo', 'folie', 'holo'];
     for (const r of R) expect(cosmLookOf(light, undefined, `karten.${r}`)).toMatchObject({ deck: 'vinyl', kr: r });
     expect(cosmLookOf(light, undefined, 'karten.classic')).toMatchObject({ deck: 'classic', kr: null });
-    expect(cosmLookOf(light, undefined, 'karten.vinyl-dark')).toMatchObject({ deck: 'vinyl-dark', kr: null });
+    // vinyl-ein-deck: karten.vinyl-dark bleibt im Katalog nur als andere Kennung für Vinyl
+    expect(cosmLookOf(light, undefined, 'karten.vinyl-dark')).toMatchObject({ deck: 'vinyl', kr: null });
     expect(cosmLookOf(light, undefined, 'karten.__proto__')).toMatchObject({ deck: 'vinyl', kr: null });
     expect(cosmLookOf(light, 'design.constructor', 'karten.toString')).toMatchObject({ kd: null, kr: null });
   });
@@ -189,11 +191,11 @@ describe('look', () => {
     // karten-sitz: Webseite und KI tragen das Grunddeck des Geräts, nie einen Rücken
     html.dataset.deck = 'classic';
     expect(seatDeckAttrs(undefined)).toBe(' data-deck="classic" data-kr=""');
-    // Kommt das Gerätedeck aus der Kosmetik der App, gilt der Standard des Themas
+    // Kommt das Gerätedeck aus der Kosmetik der App, gilt der Standard Vinyl, im dunklen Thema dimmt es die CSS
     store['schnautz:kk'] = 'true';
     expect(seatDeckAttrs(undefined)).toBe(' data-deck="vinyl" data-kr=""');
     html.dataset.theme = 'dark';
-    expect(seatDeckAttrs(undefined)).toBe(' data-deck="vinyl-dark" data-kr=""');
+    expect(seatDeckAttrs(undefined)).toBe(' data-deck="vinyl" data-kr=""');
     delete html.dataset.theme;
     // Eine eigene Wahl beendet das, die Kosmetik setzt es wieder
     setDeck('classic');
@@ -206,7 +208,8 @@ describe('look', () => {
     expect(seatDeckAttrs(undefined)).toBe(' data-deck="vinyl" data-kr=""');
     expect(seatDeckAttrs('holo')).toBe(' data-deck="vinyl" data-kr="holo"');
     expect(seatDeckAttrs('classic')).toBe(' data-deck="classic" data-kr=""');
-    expect(seatDeckAttrs('vinyl-dark')).toBe(' data-deck="vinyl-dark" data-kr=""');
+    // Ein Gast mit karten.vinyl-dark aus einer älteren App sitzt mit Vinyl am Tisch
+    expect(seatDeckAttrs('vinyl-dark')).toBe(' data-deck="vinyl" data-kr=""');
     // Unbekanntes aus dem Netz wird Standard und landet nie roh im HTML
     expect(seatDeckAttrs('"><img src=x>')).toBe(' data-deck="vinyl" data-kr=""');
     expect(seatDeckAttrs('__proto__')).toBe(' data-deck="vinyl" data-kr=""');
@@ -368,7 +371,7 @@ describe('look', () => {
     expect(checked.map((m) => `${m[1]}:${m[2]}`)).toEqual(['look:legacy', 'deck:vinyl']);
     // Jedes Deck zeigt seine Karten unter eigenem data-deck, unabhängig vom Deck an html
     expect(html).toContain('data-deck="vinyl"');
-    expect(html).toContain('data-deck="vinyl-dark"');
+    expect(html).not.toContain('vinyl-dark');
     expect(html).toContain('data-deck="classic"');
     // Name kurz, Erklärsatz als Beschreibung
     expect(html).toContain('aria-labelledby="dsg-legacy" aria-describedby="dsg-legacy-d"');
@@ -510,13 +513,24 @@ describe('Wächter Legacy-Design', () => {
     expect(stickerBad).toEqual([]);
   });
 
-  it('Decks hängen nur an data-deck, kein Design färbt sie um', () => {
+  it('Decks hängen an data-deck, nur Vinyl folgt dem dunklen Thema (vinyl-ein-deck), kein Design färbt sie um', () => {
+    const DARK = ":scope:is([data-theme='dark'], [data-theme='dark'] *)";
     for (const f of ['table/cards-vinyl.css', 'cards.css', 'table/tokens-dark.css']) {
       const bad = rules(f).filter(
-        (r) => r.decls.some((d) => d.startsWith('--card-')) && /data-(?:theme|look)/.test(r.sel),
+        (r) =>
+          r.decls.some((d) => d.startsWith('--card-')) &&
+          /data-(?:theme|look)/.test(r.sel) &&
+          !(f === 'table/cards-vinyl.css' && r.sel === DARK),
       );
       expect(bad.map((r) => `${f}: ${r.sel}`)).toEqual([]);
     }
+    // Die dunklen Werte stehen genau einmal da, am Thema statt an einem eigenen Deck
+    expect(
+      rules('table/cards-vinyl.css')
+        .filter((r) => r.sel.includes('data-theme'))
+        .map((r) => r.sel),
+    ).toEqual([DARK]);
+    expect(css('table/cards-vinyl.css')).not.toContain('vinyl-dark');
     // Ein Scope für beide Vinyl-Decks, er endet vor jedem anderen Deck
     expect(css('table/cards-vinyl.css')).toContain(
       "@scope ([data-deck^='vinyl']) to ([data-deck]:not([data-deck^='vinyl']))",

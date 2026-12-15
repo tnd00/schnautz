@@ -110,8 +110,8 @@ export function asSavedGuest(x: unknown): SavedGuest | null {
 export interface Prefs {
   /** Tisch im Sticker-Look oder im Legacy-Design */
   look: 'sticker' | 'legacy';
-  /** Kartendeck in beiden Looks, unabhängig vom Design: Vinyl, Vinyl dunkel oder das klassische aus cards.css */
-  deck: 'vinyl' | 'vinyl-dark' | 'classic';
+  /** Kartendeck in beiden Looks: Vinyl (im dunklen Thema gedimmt) oder das klassische aus cards.css */
+  deck: 'vinyl' | 'classic';
   /** wirkt nur unter Sticker, gewählt als „Sticker dunkel“ im Bogen „Design“ */
   theme: 'light' | 'dark';
   /** Ruhig: auto folgt prefers-reduced-motion */
@@ -133,7 +133,7 @@ export interface Prefs {
   volume: number;
   /** Ton, wenn ich dran bin. away: nur bei verdecktem Tab oder nach kurzer Ruhe */
   turnTone: 'always' | 'away' | 'off';
-  /** Design und Kartendeck hell oder dunkel wie das Gerät (Sticker mit Vinyl oder Sticker dunkel mit Vinyl dunkel) */
+  /** Design und Kartendeck hell oder dunkel wie das Gerät (Sticker oder Sticker dunkel, beide mit Vinyl) */
   auto: boolean;
   /** Musik in der Lobby (src/ui/music.ts), auch der Lautsprecher oben in der Lobby */
   music: boolean;
@@ -183,7 +183,8 @@ export function asPrefs(x: unknown): Prefs {
   const tv = o.tableVol;
   return {
     look: oneOf(o.look, ['sticker', 'legacy'], d.look),
-    deck: oneOf(o.deck, ['vinyl', 'vinyl-dark', 'classic'], d.deck),
+    // Vinyl dunkel ist seit vinyl-ein-deck Vinyl, das im dunklen Thema von selbst dunkel zeigt
+    deck: oneOf(o.deck === 'vinyl-dark' ? 'vinyl' : o.deck, ['vinyl', 'classic'], d.deck),
     theme: oneOf(o.theme, ['light', 'dark'], d.theme),
     calm: oneOf(o.calm, ['auto', 'on', 'off'], d.calm),
     drag: boolOr(o.drag, d.drag),

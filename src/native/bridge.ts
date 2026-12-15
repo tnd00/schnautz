@@ -471,7 +471,7 @@ export function bridgeState(): BridgeState {
 /** Was Swift als Änderung sieht: alles außer Name und Version, die Lobby samt Countdown also auch */
 export const bridgeSig = (s: BridgeState): string => JSON.stringify({ ...s, name: '', version: '' });
 
-const DECKS: readonly string[] = ['vinyl', 'vinyl-dark', 'classic'];
+const DECKS: readonly string[] = ['vinyl', 'classic'];
 const BOOL_PREFS = [
   'sound',
   'haptic',
@@ -492,7 +492,9 @@ function prefsFields(o: Record<string, unknown>): Partial<BridgePrefs> {
   const out: Partial<BridgePrefs> = {};
   for (const k of BOOL_PREFS) if (typeof o[k] === 'boolean') out[k] = o[k];
   if (['sticker', 'dark', 'legacy'].includes(o.look as string)) out.look = o.look as Design;
-  if (DECKS.includes(o.deck as string)) out.deck = o.deck as Deck;
+  // Ältere Apps schicken noch Vinyl dunkel: das ist jetzt Vinyl, das dem Thema folgt
+  const deck = o.deck === 'vinyl-dark' ? 'vinyl' : o.deck;
+  if (DECKS.includes(deck as string)) out.deck = deck as Deck;
   if (['always', 'away', 'off'].includes(o.turnTone as string)) out.turnTone = o.turnTone as TurnTone;
   if (['auto', 'on', 'off'].includes(o.calm as string)) out.calm = o.calm as Calm;
   for (const k of ['volume', 'musicVol', 'tableVol'] as const) {

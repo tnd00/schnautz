@@ -90,7 +90,11 @@ describe('W22: alle Einstellungen', () => {
     );
     expect(p.volume).toBe(70);
     expect(p.turnTone).toBe('off');
-    expect(['vinyl', 'vinyl-dark', 'classic']).toContain(p.deck);
+    expect(['vinyl', 'classic']).toContain(p.deck);
+  });
+
+  it('vinyl-ein-deck: Vinyl dunkel aus einer älteren App wird Vinyl, nie abgelehnt', () => {
+    expect(br.asCommand({ t: 'prefs', deck: 'vinyl-dark' })).toEqual({ t: 'prefs', deck: 'vinyl' });
   });
 
   it('prefs prüft jedes Feld einzeln, falsche Werte fallen weg, der Rest gilt', () => {
