@@ -77,12 +77,13 @@ function place(pid: string, text: string, tier: Rarity | undefined, deadline: nu
     for (const k of el.querySelectorAll(':scope > .val')) low = Math.max(low, k.getBoundingClientRect().bottom);
   let top = below ? low + 12 : r.top - 8;
   // Unter Gegnern bleibt die Tischmitte frei (Etikett, Regelzeile, Stapel): Reicht der Platz nicht, wird die Blase
-  // breiter und damit flacher und rückt notfalls näher an den Platz, ohne dass der Zipfel ihn berührt
+  // breiter und damit flacher und rückt hoch, bis sie 2 px über der Mitte endet. Am PC liegt sie dann kurz auf dem
+  // unteren Rand der eigenen Kachel, der Zipfel zeigt auf den Namen (a0, 15.12.)
   const mid = below ? centerTop() - 2 : Infinity;
   if (top + b.offsetHeight > mid) {
     b.style.maxWidth = `${area.right - area.left - 16}px`;
     fixWidth(b);
-    top = Math.max(low + 11, Math.min(top, mid - b.offsetHeight));
+    top = Math.max(r.top, Math.min(top, mid - b.offsetHeight));
   }
   const w = b.offsetWidth;
   const h = b.offsetHeight;
