@@ -53,6 +53,42 @@ async function appPage(browser: Browser, errors: Errors): Promise<Page> {
 
 /** Bewegung reduziert (Klasse calm an html, wie „Ruhig“) */
 const calmOn = (p: Page): Promise<boolean> => p.evaluate(() => document.documentElement.classList.contains('calm'));
+/** Merkt, ob die Enthüllung (#zer.reveal) auf dieser Seite je zu sehen war, in window.__zer */
+const watchZer = (p: Page): Promise<void> =>
+  p.evaluate(() => {
+    const w = window as unknown as { __zer: boolean };
+    w.__zer = false;
+    new MutationObserver(() => {
+      if (document.querySelector('#zer.reveal')) w.__zer = true;
+    }).observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['class'] });
+  });
+const zerSeen = (p: Page): Promise<boolean> => p.evaluate(() => (window as unknown as { __zer: boolean }).__zer);
+/** Schickt `x`, sobald nach `n` Szenen eine Szene mit dem Knopf `id` kommt, ohne Umweg über Playwright */
+const sendOnButton = (p: Page, n: number, id: string, x: unknown) =>
+  p.evaluate(
+    ([n, id, x]) =>
+      new Promise<{ tScene: number; tSend: number }>((res) => {
+        const w = window as unknown as {
+          __msgs: Msg[];
+          schnautzFrame: { send(x: unknown): void };
+        };
+        const tick = (): void => {
+          const sz = w.__msgs.filter((m) => typeof m.m === 'string' && m.m.startsWith('{"e":"szene"')).slice(n);
+          const hit = sz.find((m) =>
+            (
+              (JSON.parse(m.m as string) as { szene: { leiste?: { knoepfe: { id: string }[] } } }).szene.leiste
+                ?.knoepfe ?? []
+            ).some((k) => k.id === id),
+          );
+          if (!hit) return void setTimeout(tick, 2);
+          const tSend = performance.now();
+          w.schnautzFrame.send(x);
+          res({ tScene: hit.t, tSend });
+        };
+        tick();
+      }),
+    [n, id, x] as const,
+  );
 const msgs = (p: Page): Promise<Msg[]> => p.evaluate(() => (window as unknown as { __msgs: Msg[] }).__msgs);
 const send = (p: Page, x: unknown): Promise<number> =>
   p.evaluate((c) => {
@@ -238,6 +274,34 @@ test('W78/W79: App-Gast bekommt nach Shithead am selben Tisch Durak als Szene, T
   expect(free.s.sperre).toBeUndefined();
   const sperreMs = locked.length ? Math.round(free.t - locked[0].t) : 0;
 
+  // Lage C2: Knopf im Fenster des Knopfschutzes. Der fremde Angriff bringt Aufnehmen und Schlagen in die Leiste, die
+  // App tippt Aufnehmen sofort: Er zählt, kein error (a0, offen.md 12)
+  await setDurak(host, {
+    att: hid,
+    def: aid,
+    table: [],
+    hands: { [aid]: ['H10', 'C8'], [hid]: ['H9', 'S7', 'C7'] },
+  });
+  await expect
+    .poll(async () => {
+      const s = (await last(app))!.s;
+      return [hand(s).length, s.leiste?.knoepfe.length ?? 0, s.sperre ?? false];
+    })
+    .toEqual([2, 0, false]);
+  const nC2 = (await msgs(app)).length;
+  const armed = sendOnButton(app, (await scenes(app)).length, 'dktake', { t: 'knopf', id: 'dktake' });
+  await host.evaluate(() => {
+    const s = window.__schnautz!;
+    const r = s.act(s.H.st!, s.App.me, { type: 'dkattack', idx: [0], cards: ['H9'] });
+    if (r) throw new Error(JSON.stringify(r));
+    s.hostCommit();
+  });
+  const fast = await armed;
+  // Im Fenster: weniger als BAR_GUARD_MS (400) nach dem Wechsel der Leiste
+  expect(fast.tSend - fast.tScene).toBeLessThan(300);
+  await expect.poll(() => host.evaluate(() => window.__schnautz!.H.st!.dk!.take)).toBe(true);
+  expect((await msgs(app)).slice(nC2).filter((x) => (x.m as { e?: string }).e === 'error')).toEqual([]);
+
   // Lage D: Partieende. Der Gastgeber greift mit seiner letzten Karte an, der Stapel ist leer, die App schlägt: Der
   // Gastgeber ist fertig, die App ist Durak. Unter tisch an gibt es keine Zeremonie (a0, offen.md 13), das Blatt
   // mit dem Verlierer kommt gleich und ohne sperre
@@ -249,6 +313,8 @@ test('W78/W79: App-Gast bekommt nach Shithead am selben Tisch Durak als Szene, T
     deck: [],
   });
   await expect.poll(async () => !!field((await last(app))!.s, 'pair:H9')?.tap).toBe(true);
+  await watchZer(app);
+  await watchZer(host);
   const tEnd = await send(app, { t: 'antippen', id: 'hand:H10' });
   await expect.poll(() => host.evaluate(() => window.__schnautz!.H.st!.phase)).toBe('over');
   await expect
@@ -263,6 +329,21 @@ test('W78/W79: App-Gast bekommt nach Shithead am selben Tisch Durak als Szene, T
   // Statt rund 6 bis 8 s Zeremonie: das Blatt kurz nach dem Ende
   expect(endeMs).toBeLessThan(2500);
   expect(await app.evaluate(() => window.__schnautz!.App.zerHide)).toBe('');
+  // Der Web-Tisch des Gastgebers (ohne tisch an) zeigt die Enthüllung wie heute, die App nie
+  await expect.poll(() => zerSeen(host), { timeout: 15_000 }).toBe(true);
+  expect(await zerSeen(app)).toBe(false);
+  // Die Knöpfe des Blatts gehen sofort
+  const sheetBtns = ((ende.s.ergebnis as { leiste?: { knoepfe: { id: string }[] } }).leiste?.knoepfe ?? []).map(
+    (k) => k.id,
+  );
+  const readyBtn = sheetBtns.includes('ready') ? 'ready' : 'rematch';
+  expect(sheetBtns).toContain(readyBtn);
+  const nSheet = (await msgs(app)).length;
+  await send(app, { t: 'knopf', id: readyBtn });
+  await expect
+    .poll(() => host.evaluate((id) => !!window.__schnautz!.H.st!.players.find((p) => p.id === id)?.ready, aid))
+    .toBe(true);
+  expect((await msgs(app)).slice(nSheet).filter((x) => (x.m as { e?: string }).e === 'error')).toEqual([]);
 
   // tisch an:false: Bewegung wieder wie eingestellt
   await send(app, { t: 'tisch', an: false });
@@ -281,6 +362,7 @@ test('W78/W79: App-Gast bekommt nach Shithead am selben Tisch Durak als Szene, T
     tippBisAbwehrMs: Math.round(beaten.t - tDef),
     sperreBisAntwortMs: sperreMs,
     tippBisBlattMs: endeMs,
+    knopfImSchutzfensterMs: Math.round(fast.tSend - fast.tScene),
   };
   console.log('tisch-messung', JSON.stringify(m));
   keep('e2e', all, m);
@@ -328,4 +410,76 @@ test('W78: Der Tisch im Web zeichnet mit und ohne Stück dasselbe HTML', async (
   const after = await redraw();
   expect(after).toBe(before);
   expect(errors.list).toEqual([]);
+});
+
+test('W78/W79: App als Gastgeber mit tisch an, der Web-Gast sieht Enthüllung, Flüge und KI-Taktung wie heute', async ({
+  browser,
+}) => {
+  test.setTimeout(3 * 60_000);
+  const errors = new Errors();
+  const app = await appPage(browser, errors);
+  const guest = errors.watch(await (await desktop(browser)).newPage(), 'gast');
+  // Als Gastgeber fragt die App mehr nach außen (alles abgefangen, appPage): erlaubt, solange nichts Lokales scheitert
+  const failed: string[] = [];
+  app.on('requestfailed', (r) => failed.push(new URL(r.url()).hostname));
+  const code = await hostTable(app, 'Kalle-App');
+  await app.evaluate(() => {
+    const s = window.__schnautz!;
+    s.act(s.H.st!, s.App.me, { type: 'game', game: 'durak' });
+    s.act(s.H.st!, s.App.me, { type: 'addbot' });
+    s.hostCommit();
+  });
+  await joinTable(guest, code, 'Tina');
+  await send(app, { t: 'tisch', an: true, v: 1 });
+  // In der App ist der Startknopf der Web-Lobby verborgen (die App startet über die Brücke)
+  await app.evaluate(() => {
+    const s = window.__schnautz!;
+    const r = s.act(s.H.st!, s.App.me, { type: 'start' });
+    if (r) throw new Error(JSON.stringify(r));
+    s.hostCommit();
+  });
+  await expect(guest.locator('#scr-game')).toBeVisible();
+  await expect.poll(async () => (await scenes(app)).length).toBeGreaterThan(0);
+  // calm nur am Gerät mit tisch an
+  await expect.poll(() => calmOn(app)).toBe(true);
+  expect(await calmOn(guest)).toBe(false);
+  const [hid, gid] = [await myId(app), await myId(guest)];
+  const bid = await app.evaluate(() => window.__schnautz!.H.st!.players.find((p) => p.bot)!.id);
+  // Der Gastgeber greift mit seiner letzten Karte an, die KI hat keine mehr, der Stapel ist leer. Schlägt der Gast,
+  // sind Gastgeber und KI fertig und der Gast ist Durak
+  await setDurak(app, {
+    att: hid,
+    def: gid,
+    table: [{ a: 'H9', by: hid }],
+    hands: { [hid]: [], [gid]: ['H10', 'C8'], [bid]: [] },
+    deck: [],
+  });
+  await expect.poll(() => guest.evaluate(() => window.__schnautz?.App.view?.dk?.table.length)).toBe(1);
+  await watchZer(app);
+  await watchZer(guest);
+  const t0 = await app.evaluate((g) => {
+    const s = window.__schnautz!;
+    const r = s.act(s.H.st!, g, { type: 'dkdefend', a: 0, i: 0, ac: 'H9', c: 'H10' });
+    if (r) throw new Error(JSON.stringify(r));
+    s.hostCommit();
+    return Date.now();
+  }, gid);
+  await expect.poll(() => app.evaluate(() => window.__schnautz!.H.st!.phase)).toBe('over');
+  // Die App bekommt das Blatt mit dem Verlierer gleich, der Gast sieht die Enthüllung wie heute
+  await expect.poll(async () => (await last(app))!.s.ergebnis?.schluessel).toBe(gid);
+  await expect.poll(() => zerSeen(guest), { timeout: 15_000 }).toBe(true);
+  expect(await zerSeen(app)).toBe(false);
+  expect(await calmOn(guest)).toBe(false);
+  // KI-Taktung am Ende: Die Reaktionen rechnen nur mit dem Verlauf (revealDelayOf), die Revanche-Forderung der KI
+  // wartet auf App.holdUntil des Gastgebers. Ohne Show hält die App so lange wie der Gast mit seiner Zeremonie
+  const hold = (p: Page) => p.evaluate(() => window.__schnautz!.App.holdUntil);
+  const [hostHold, guestHold] = [await hold(app), await hold(guest)];
+  console.log('tisch-gastgeber', JSON.stringify({ haltGastgeberMs: hostHold - t0, haltGastMs: guestHold - t0 }));
+  expect(hostHold - t0).toBeGreaterThan(4000);
+  expect(Math.abs(hostHold - guestHold)).toBeLessThan(2500);
+  const blocked = '[app] console: Failed to load resource: net::ERR_FAILED';
+  expect(failed.filter((h) => LOCAL.includes(h))).toEqual([]);
+  expect(errors.list.filter((e) => e === blocked).length).toBeLessThanOrEqual(failed.length);
+  expect(errors.list.filter((e) => e !== blocked)).toEqual([]);
+  console.log('tisch-gastgeber-aussen', JSON.stringify([...new Set(failed)]));
 });
