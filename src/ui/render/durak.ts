@@ -257,7 +257,7 @@ function dkCenter(v: View): CenterModel | null {
  * Wer zuletzt angegriffen hat: nach Weiterschieben die Person, die geschoben hat, sonst der Angreifer. Der Verlauf
  * reicht bis zum Anfang des Angriffs zurück.
  */
-function dkFrom(v: View, D: DkView): string {
+export function dkFrom(v: View, D: DkView): string {
   for (let i = v.log.length - 1; i >= 0; i--) {
     const e = v.log[i];
     if (e.k === 'dktransfer' && e.to === D.def && e.p) return e.p;
