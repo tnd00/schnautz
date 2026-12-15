@@ -659,7 +659,7 @@ body.ingame .toast {
     min-height: 0;
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
-    grid-template-rows: repeat(2, minmax(0, 72px));
+    /* Reihen so hoch wie die Knöpfe und als Block mittig im Bogen, auch bei nur einer Reihe (Restbefund a0) */
     align-content: center;
     gap: 8px;
   }

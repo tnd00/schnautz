@@ -2,7 +2,9 @@
  * Menüs mit eigenen Listen aus der App (plaetze-app, MENU_MAX in src/ui/toss.ts). Lobby: eigener Platz (Reaktionen)
  * und Platz des Gasts (Würfe plus „Gastgeber weitergeben“). Tisch: Wurfreihe unter jeder sichtbaren Gegnerkachel,
  * Reaktionsmenü #emotes mit allen drei Reitern. Befund: Knöpfe außerhalb des Kastens oder des Bildes, unter 36 px,
- * gekürzte Namen, Überlappung, Scrollen und eine andere Zahl Reihen als geplant (`want`, gleich volle Reihen).
+ * gekürzte Namen, Überlappung, Scrollen, eine andere Zahl Reihen als geplant (`want`, gleich volle Reihen) und am Handy
+ * Reihen, die nicht als Block mittig im Menü stehen (mehr als 4 px), oder mehr als 16 px zwischen zwei Reihen. Der
+ * Anteil leerer Fläche steht nur in der Ausgabe. `--game=durak` misst an einem anderen Tisch (Standard shithead).
  *   node tests/design/menus.mjs [--sizes=360x640,375x548] [--look=sticker,legacy] [--kit=21,12,12|--nokit]
  *     [--shots] [--port] [--peer] [--out]
  * `--kit=e,w,k`: so viele Teile des Katalogs als Liste für Emotes, Würfe und Klänge (Standard alles, MENU_MAX kürzt),
@@ -14,6 +16,7 @@ import {
   context,
   fillSeats,
   flag,
+  isPhoneSize,
   hostTable,
   joinTable,
   launch,
@@ -75,8 +78,24 @@ const boxInfo = (page, sel) =>
         )
           overlap.push(`${i}/${j}`);
       }
+    // Leere Fläche im Menü: Abstand von den Reitern zur ersten Reihe und von der letzten Reihe zum Rand, als Anteil
+    const head = box.querySelector(':scope > :is(.etabs, .ehead)')?.getBoundingClientRect();
+    const top = Math.min(...rs.map((r) => r.top));
+    const bottom = Math.max(...rs.map((r) => r.bottom));
+    const empty = head && rs.length ? (top - head.bottom + (br.bottom - bottom)) / br.height : 0;
+    // Reihen als Block mittig in ihrer Fläche (.erow) und der Abstand zwischen zwei Reihen
+    const er = box.querySelector(':scope > .erow')?.getBoundingClientRect();
+    const off = er && rs.length ? Math.round(top - er.top - (er.bottom - bottom)) : 0;
+    const tops = [...new Set(rs.map((r) => Math.round(r.top)))].sort((a, b) => a - b);
+    const rowGap =
+      tops.length > 1
+        ? Math.round(tops[1] - Math.max(...rs.filter((r) => Math.round(r.top) === tops[0]).map((r) => r.bottom)))
+        : 0;
     return {
       n: bs.length,
+      empty: +empty.toFixed(2),
+      off,
+      rowGap,
       host: !!box.querySelector('.pkhost'),
       tab: box.querySelector('.erow')?.className.match(/e-(\w+)/)?.[1] ?? null,
       rows: new Set(rs.map((r) => Math.round(r.top))).size,
@@ -116,6 +135,8 @@ function judge(m, what, size) {
       m.minW < 36 && `schmal ${m.minW}`,
       m.cut.length && `gekürzt ${m.cut.join(' / ')}`,
       m.overlap && `${m.overlap} überlappen`,
+      isPhoneSize(size) && Math.abs(m.off) > 4 && `Reihen nicht mittig (${m.off} px)`,
+      isPhoneSize(size) && m.rowGap > 16 && `Reihenabstand ${m.rowGap} px`,
       m.scroll && 'Seite scrollt',
     ]
       .filter(Boolean)
@@ -130,7 +151,7 @@ async function rec(page, meta, sel) {
   const v = judge(m, meta.what, meta.size);
   rows.push({ ...meta, ...m, verdict: v });
   console.log(
-    `${meta.look.padEnd(8)} ${meta.size.padEnd(9)} ${meta.what.padEnd(14)} ${m ? `${m.n} in ${m.rows}R min${m.minW}x${m.minH} ${m.w}x${m.h}` : ''} => ${v}`,
+    `${meta.look.padEnd(8)} ${meta.size.padEnd(9)} ${meta.what.padEnd(14)} ${m ? `${m.n} in ${m.rows}R min${m.minW}x${m.minH} ${m.w}x${m.h}` : ''} ${m?.empty ? ` leer${Math.round(m.empty * 100)}% ab${m.rowGap} mitte${m.off}` : ''} => ${v}`,
   );
   if (flag('shots')) await page.screenshot({ path: `${OUT}/${meta.what}-${meta.look}-${meta.size}.png` });
 }
@@ -144,7 +165,7 @@ try {
     const code = await hostTable(host, 'Tahna-Kristoffer');
     // Gegenprobe: Stil, der die neuen Regeln überstimmt (Umgebung GEGEN)
     if (process.env.GEGEN) await host.addStyleTag({ content: process.env.GEGEN });
-    await chooseGame(host, 'shithead');
+    await chooseGame(host, arg('game', 'shithead'));
     const gctx = await context(browser, sizes[0], vari);
     const guest = watchErrors(await gctx.newPage(), 'gast', errors);
     await joinTable(guest, code, 'Bartholomäus-Kim');
