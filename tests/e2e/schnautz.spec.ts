@@ -71,6 +71,37 @@ async function step(host: Page, byId: Map<string, Page>, prefer: Prefer): Promis
   await waitForChange(host, v.n);
 }
 
+/**
+ * Beim Behalten des Gebers prüft der Gastgeber die Hände, 31 oder Feuer beendet die Runde dann sofort (checkInstant).
+ * Damit die erste Runde für die Schritte bis axe sicher läuft, tauscht das hier so lange Karten mit dem Stapel, bis
+ * keine Hand mehr 31 oder mehr hat. Ein späteres Rundenende würde den Verlauf am PC zur scrollbaren Fläche machen.
+ */
+async function calmDeal(host: Page): Promise<void> {
+  await waitForPhase(host, ['choose', 'play']);
+  const st = await host.evaluate(() => {
+    const t = window.__schnautz?.H.st;
+    return t?.phase === 'choose' ? { hands: t.hands, deck: t.deck, rules: t.rules } : null;
+  });
+  if (!st) return;
+  let k = 0;
+  for (const hand of Object.values(st.hands))
+    for (let i = 0; handValue(hand, st.rules).v >= 31; i++) {
+      if (k >= st.deck.length) throw new Error('Stapel zu klein zum Entschärfen');
+      [hand[i % 3], st.deck[k]] = [st.deck[k], hand[i % 3]];
+      k++;
+    }
+  if (!k) return;
+  await host.evaluate(({ hands, deck }) => {
+    const w = window.__schnautz;
+    const t = w?.H.st;
+    if (!w || !t) return;
+    t.hands = hands;
+    t.deck = deck;
+    t.n++;
+    w.hostCommit();
+  }, st);
+}
+
 const handCard = (p: Page, i: number) => p.locator(`#me [data-act=hand][data-i="${i}"]`);
 const midCard = (p: Page, i: number) => p.locator(`#center [data-act=mid][data-i="${i}"]`);
 
@@ -171,6 +202,7 @@ test('zwei Browser spielen Schnautz', async ({ browser }) => {
   ]);
 
   await test.step('zu früh geklopft: Klopfen ist ausgegraut, bleibt antippbar und nennt den Grund am Tisch', async () => {
+    await calmDeal(host);
     // Bis zum ersten eigenen Zug dieser Runde, dann klopfen beide zu früh, erst wer dran ist, nach einem Tausch der andere
     for (let i = 0; i < 4 && (await mustView(host)).phase !== 'play'; i++) await step(host, byId, 'swap');
     for (let k = 0; k < 2; k++) {
@@ -200,7 +232,12 @@ test('zwei Browser spielen Schnautz', async ({ browser }) => {
       await reasonShown(p, 'Klopfen geht erst, wenn jeder einmal dran war.', () => knock.click({ force: true }));
       // Abgelehnt heißt: nichts geändert, dieselbe Person ist noch dran
       expect((await mustView(host)).turn).toBe(v.turn);
-      await step(host, byId, 'swap');
+      // Ein Tausch, der die Runde nicht per 31 oder Feuer beendet, sonst ist bei axe schon Rundenende
+      const s = calmSwap(await mustView(p));
+      await p.click(`#me [data-act=hand][data-i="${s.h}"]`);
+      await p.click(`#center [data-act=mid][data-i="${s.m}"]`);
+      await p.click('[data-act=swap]');
+      await waitForChange(host, v.n);
     }
   });
 
