@@ -10,6 +10,29 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    v: '2.26.6',
+    date: '2026-12-15',
+    title: 'Farbe bekennen',
+    groups: [
+      {
+        h: 'Kosmetik',
+        items: [
+          'Kurzsprüche aus der App zeigen am Tisch die Farbe ihrer Seltenheit, in der Sprechblase und im Verlauf.',
+          'Neue Bilder für die Avatare Thron und Royal. Das Feuerwerk hat eine neue Bewegung und einen Klang, der bei jedem Ploppen knallt.',
+          'Die Eiswürfel frieren kürzer und dezenter ein. Nur der erste Wurf im Zug zeigt den ganzen Frost, danach glitzert es nur noch kurz.',
+          'Vinyl und Vinyl dunkel sind jetzt ein Deck, das sein Papier von selbst dimmt, wenn das Design dunkel ist.',
+        ],
+      },
+      {
+        h: 'Kleinigkeiten',
+        items: [
+          'Kommen mehrere Sprechblasen gleichzeitig, liegen sie nicht mehr übereinander und nie mehr auf der Mitte des Tisches.',
+          'Im Ergebnisblatt am Handy bleiben lange Namen ganz lesbar, auch wenn Zeichen und Bilanz in derselben Zeile stehen.',
+        ],
+      },
+    ],
+  },
+  {
     v: '2.26.4',
     date: '2026-12-15',
     title: 'Feinschliff',

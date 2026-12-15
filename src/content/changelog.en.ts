@@ -5,6 +5,29 @@ export type { Release };
 
 export const CHANGELOG: readonly Release[] = [
   {
+    v: '2.26.6',
+    date: '2026-12-15',
+    title: 'True colors',
+    groups: [
+      {
+        h: 'Cosmetics',
+        items: [
+          'Quick phrases from the app show the color of their rarity at the table, in the speech bubble and in the log.',
+          'New pictures for the Throne and Royal avatars. The fireworks have a new animation and a sound that bangs with every pop.',
+          'The ice dice freeze shorter and more subtly. Only the first roll of a turn shows the full frost, after that it just glitters briefly.',
+          'Vinyl and Vinyl dark are now one deck that dims its paper by itself when the design is dark.',
+        ],
+      },
+      {
+        h: 'Little things',
+        items: [
+          'When several speech bubbles appear at once, they no longer pile on top of each other and never land on the middle of the table.',
+          'On the scorecard on phones long names stay fully readable, even when signs and stats share the same line.',
+        ],
+      },
+    ],
+  },
+  {
     v: '2.26.4',
     date: '2026-12-15',
     title: 'Polish',
@@ -153,5 +176,5 @@ export const CHANGELOG: readonly Release[] = [
       },
     ],
   },
-  ...DE.slice(6),
+  ...DE.slice(7),
 ];
