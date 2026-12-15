@@ -5,6 +5,35 @@ export type { Release };
 
 export const CHANGELOG: readonly Release[] = [
   {
+    v: '2.26.3',
+    date: '2026-12-15',
+    title: 'Colorful again',
+    groups: [
+      {
+        h: 'Cosmetics',
+        items: [
+          "Crowns, heaps, the fool's cap, the trophy and the handshake are colorful at the table again, as pictures instead of ink. All other signs are the emojis from before.",
+          'The app has new things to throw (melon, shooting star, pumpkin), the gong sound and the Oops emote. The website shows their landings and the avatars have fresh colors.',
+          'If you equipped more reactions, throws or sounds in the app, every menu now holds up to 12 reactions and 8 throws and sounds each, neatly in two rows.',
+        ],
+      },
+      {
+        h: 'Little things',
+        items: [
+          'The scorecard fits eight people with long names on a phone without scrolling. Names behind the premium seal are no longer cut off and in Schnautz the chat button no longer sits on your own pill.',
+          'On the scorecard on small phones the six sounds fit completely again.',
+          'In Pasch a long shake rolls only once, and shaking again right after the landing rolls reliably. Dice fall off the table much less often.',
+        ],
+      },
+      {
+        h: 'App',
+        items: [
+          'In the app, people from the website and AIs show the standard cards at the table instead of your equipped cards.',
+        ],
+      },
+    ],
+  },
+  {
     v: '2.26.2',
     date: '2026-12-14',
     title: 'In ink',
@@ -107,5 +136,5 @@ export const CHANGELOG: readonly Release[] = [
       },
     ],
   },
-  ...DE.slice(4),
+  ...DE.slice(5),
 ];

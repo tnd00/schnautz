@@ -10,6 +10,35 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    v: '2.26.3',
+    date: '2026-12-15',
+    title: 'Wieder bunt',
+    groups: [
+      {
+        h: 'Kosmetik',
+        items: [
+          'Kronen, Haufen, Narrenkappe, Pokal und Handschlag stehen wieder bunt am Tisch, als Bild statt in Tinte. Alle anderen Zeichen sind wieder die Emojis von vorher.',
+          'In der App gibt es neue Wurfdinge (Melone, Sternschnuppe, Kürbis), den Klang Gong und das Emote Ups. Die Webseite zeigt ihre Landungen und die Avatare haben frische Farben.',
+          'Wer in der App mehr Reaktionen, Würfe oder Klänge ausgerüstet hat, findet jetzt bis zu 12 Reaktionen und je 8 Würfe und Klänge in allen Menüs, ordentlich in zwei Reihen.',
+        ],
+      },
+      {
+        h: 'Kleinigkeiten',
+        items: [
+          'Das Ergebnisblatt passt zu acht auch mit langen Namen am Handy ohne Scrollen. Namen hinter dem Premium-Siegel werden nicht mehr gekürzt und bei Schnautz liegt der Chat-Knopf nicht mehr auf der eigenen Pille.',
+          'Im Ergebnisblatt am kleinen Handy passen die sechs Klänge wieder ganz hinein.',
+          'Bei Pasch wirft langes Schütteln nur noch einmal und wer kurz nach der Landung wieder schüttelt, würfelt zuverlässig neu. Würfel fallen deutlich seltener vom Tisch.',
+        ],
+      },
+      {
+        h: 'App',
+        items: [
+          'In der App zeigen Leute von der Webseite und KIs am Tisch die Standardkarten statt deiner ausgerüsteten Karten.',
+        ],
+      },
+    ],
+  },
+  {
     v: '2.26.2',
     date: '2026-12-14',
     title: 'In Tinte',
