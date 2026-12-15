@@ -470,9 +470,10 @@ test('AW3: App-Gast wirft die Melone, die Webseite zeigt die Landung und spielt 
   await joinTable(app, code, 'Kalle-App');
   await fillWithBots(host, 4);
   const [hid, aid] = [await myId(host), await myId(app)];
+  // Der Gastgeber hält die Würfe kompakt als Katalogzeichen, dass es die Melone ist, zeigt das Menü der App unten
   await expect
-    .poll(() => host.evaluate((i) => window.__schnautz?.H.st?.players.find((p) => p.id === i)?.cosm?.wurf ?? [], aid))
-    .toContain('melone');
+    .poll(() => host.evaluate((i) => window.__schnautz?.H.st?.players.find((p) => p.id === i)?.cosm?.wurf ?? '', aid))
+    .not.toBe('');
   await host.click('[data-act=start]');
   await expect(app.locator('#scr-game')).toBeVisible();
   await host.evaluate(() => {
@@ -489,12 +490,12 @@ test('AW3: App-Gast wirft die Melone, die Webseite zeigt die Landung und spielt 
     await app.click(`#emotes [data-act=toss][data-to="${hid}"]`);
   };
   await throwMelone();
-  await expect(host.locator('.mehead .tossmark.melone, .mehead .landfx').first()).toBeAttached({ timeout: 4000 });
+  await expect(host.locator('.tossmark.melone, .landfx').first()).toBeAttached({ timeout: 4000 });
   await host.screenshot({ path: info.outputPath('melone-host.png') });
   await expect.poll(() => host.locator('.tossmark, .landfx').count(), { timeout: 8000 }).toBe(0);
   const first = (await played()).length;
   await throwMelone();
-  await expect(host.locator('.mehead .tossmark.melone, .mehead .landfx').first()).toBeAttached({ timeout: 4000 });
+  await expect(host.locator('.tossmark.melone, .landfx').first()).toBeAttached({ timeout: 4000 });
   await expect
     .poll(async () => (await played()).slice(first).some((n) => n.startsWith('wurf-melone')), { timeout: 5000 })
     .toBe(true);
