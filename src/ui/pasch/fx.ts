@@ -148,7 +148,7 @@ export function paFlights(prev: View, v: View, snap: unknown, fresh: LogEntry[])
     const all = rolled.s || rolled.o;
     const kept = new Set((all ? [] : (rolled.h ?? [])).map(String));
     flyIn(v, rolled, () => {
-      settle(v, skinLanded(v, rolled.p));
+      settle(v, skinLanded(v, rolled.p, !!all));
       // Anwürfeln und Stechen: Wer geworfen hat, schiebt den Becher weiter
       if (all) passCup(v, rolled.p, CUP_SLIDE_MS.roll);
     });

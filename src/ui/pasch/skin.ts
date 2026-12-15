@@ -69,7 +69,7 @@ let FX: { key: string; again: () => void; stop: () => void } | null = null;
 let watch: MutationObserver | null = null;
 /** Eis-Klang: höchstens einer zugleich, ein neuer Frost bricht den alten ab */
 let iceSound: (() => void) | null = null;
-/** Zug (`games:t`), in dem das Eis schon einmal voll lief. Danach nur noch angedeutet */
+/** Zug und Person (`games:t:pid`, Anwürfeln und Stechen als `games:x:pid`), bei denen das Eis schon voll lief */
 let iceTurn = '';
 
 /** Wurf, zu dem die Würfel in der Mitte gehören, leer außerhalb einer laufenden Pasch-Partie */
@@ -121,9 +121,10 @@ function run(key: string, ms: number, again: () => void, stop: () => void): void
 
 /**
  * Die Würfel von `pid` liegen: Effekt nach Seltenheit über den Würfeln der Wurfzone. Gibt zurück, wie lange die
- * Würfel nach dem dritten Wurf noch liegen bleiben sollen, damit man den Effekt sieht (ms, 0 ohne Effekt).
+ * Würfel nach dem dritten Wurf noch liegen bleiben sollen, damit man den Effekt sieht (ms, 0 ohne Effekt). `special`:
+ * Anwürfeln oder Stechen. Eis läuft je Person und Zug einmal voll, weitere Würfe nur angedeutet.
  */
-export function skinLanded(v: View, pid: string | undefined): number {
+export function skinLanded(v: View, pid: string | undefined, special = false): number {
   const w = skinOf(v, pid);
   const key = keyOf(v);
   if (!w || !key) return 0;
@@ -131,7 +132,7 @@ export function skinLanded(v: View, pid: string | undefined): number {
   const calm = reduceMotion();
   const tray = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>('#center .ptray .pdie[data-w]')];
   if (r !== 'episch' || w !== 'eis') return 0;
-  const turn = key.slice(0, key.lastIndexOf(':'));
+  const turn = `${v.games}:${special ? 'x' : (v.pa?.t ?? '')}:${pid ?? ''}`;
   const hint = turn === iceTurn;
   iceTurn = turn;
   return freeze(key, tray(), calm, pid === App.me, hint);
