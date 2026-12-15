@@ -73,10 +73,11 @@ export const TOSS = {
 export const myCosm = (): Cosm | undefined => App.view?.players.find((p) => p.id === App.view?.me)?.cosm;
 
 /**
- * Plätze je Menü: Reaktionen 5x2, Würfe und Klänge 3x2 im Handy-Menü. Die Wurfreihe am Gegner (6 zu 44 px) und die
- * Sechserreihe der Klänge im Ergebnisblatt passen genau so in eine Zeile
+ * Plätze je Menü (plaetze-app, 15.12.2026): 12 Reaktionen, 8 Würfe, 8 Klänge. Mehr als der Standard (10, 6, 6) gibt
+ * es nur mit eigener Liste aus der App, dann stehen sie im Handy-Menü 6x2 bzw. 4x2, unter der Kachel 4x2 und im
+ * Ergebnisblatt in zwei Reihen (fit.css, feedback.css, Schwellen per :has(:nth-child)). Die Webseite bleibt bei 10, 6, 6
  */
-export const MENU_MAX: Readonly<Record<CosmListArt, number>> = { emote: 10, wurf: 6, klang: 6, phrase: 12 };
+export const MENU_MAX: Readonly<Record<CosmListArt, number>> = { emote: 12, wurf: 8, klang: 8, phrase: 12 };
 
 /**
  * Eigenes Menü einer Art: die eigene Liste aus allem, was es gibt, ohne Liste nur der Standard, nie mehr als Plätze.
