@@ -287,8 +287,9 @@ export const GAIN: Readonly<Record<SampleName, number>> = {
   tusch: 1,
   // Pasch: epischer Würfel Eis, Kristalle wachsen über das Feld und tauen (Kosmetik)
   wuerfel_eis: 0.9,
-  // Emote Feuerwerk (Kosmetik): je Rakete Pfeifen und Knall, startet mit dem Bild
-  emote_feuerwerk: 0.9,
+  // Emote Feuerwerk (Kosmetik, 15.12.): je Plopp ein Knall, startet mit dem Bild. -25,6 LUFS, Spitze -0,8 dBFS: 1 hebt
+  // es knapp 1 dB an die alte Fassung (-24,1) heran, mehr würde übersteuern
+  emote_feuerwerk: 1,
   wurf_gummihuhn: 1,
   wurf_konfetti: 1,
   wurf_wasserbombe: 1,

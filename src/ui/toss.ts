@@ -653,8 +653,10 @@ export const emoteName = (e: string): string => (e === 'feuerwerk' ? UI_TEXT.tos
 let fwBlob: Promise<Blob | null> | null = null;
 /** Länger wartet das Feuerwerk nicht auf seinen Klang (ms), dann startet das Bild allein */
 const FW_SOUND_WAIT_MS = 1500;
-/** Das Bild läuft 2,94 s und endet durchsichtig, danach kommt es weg (ms) */
-const FW_MS = 3000;
+/** Das Bild läuft 2,2 s und endet auf der Blüte (dem Standbild), die steht noch, solange es knistert, und blendet bis
+ * FW_MS aus (ms) */
+const FW_MS = 3300;
+const FW_FADE_AT = 2600;
 
 /**
  * Emote Feuerwerk (Kosmetik W38): spielt einmal über dem Platz der Person, 96 bis 128 px. Bild und Klang starten
@@ -714,6 +716,10 @@ export function fireworks(pid: string | undefined): void {
       .catch(() => undefined)
       .then(() => {
         put(el, FW_MS);
+        el.animate([{ opacity: 1 }, { opacity: 1, offset: FW_FADE_AT / FW_MS }, { opacity: 0 }], {
+          duration: FW_MS,
+          fill: 'forwards',
+        });
         if (heard) sfx('emote_feuerwerk');
         else sfxCalm('pop', 120);
       });
