@@ -504,6 +504,24 @@ describe('Leere Listen (W75)', () => {
     expect(myMenu('wurf', TOSS_ITEMS, TOSS_ALL)).toEqual([]);
     expect(myMenu('emote', EMOTES, EMOTES_ALL)).toEqual(EMOTES);
   });
+
+  it('volle Listen aus der App: höchstens 12 Reaktionen, 8 Würfe, 8 Klänge (plaetze-app), in Katalogreihenfolge', async () => {
+    const { App } = await import('../../src/ui/app');
+    const { viewFor } = await import('../../src/game/view');
+    const { myMenu, MENU_MAX } = await import('../../src/ui/toss');
+    const { EMOTES, EMOTES_ALL, SOUNDS, SOUNDS_ALL, TOSS_ALL, TOSS_ITEMS } = await import('../../src/game/constants');
+    expect(MENU_MAX).toEqual({ emote: 12, wurf: 8, klang: 8, phrase: 12 });
+    const st = await lobby();
+    // Ganzer Katalog je Art als Stellen in Basis 36 (emote 21, wurf und klang je 12 Teile)
+    const all = (n: number): string => [...Array(n).keys()].map((i) => i.toString(36)).join('');
+    st.players[0].cosm = { emote: all(21), wurf: all(12), klang: all(12) };
+    App.view = viewFor(st, 'h');
+    expect(myMenu('emote', EMOTES, EMOTES_ALL)).toEqual(EMOTES_ALL.slice(0, 12));
+    expect(myMenu('wurf', TOSS_ITEMS, TOSS_ALL)).toEqual(TOSS_ALL.slice(0, 8));
+    expect(myMenu('klang', SOUNDS, SOUNDS_ALL)).toEqual(SOUNDS_ALL.slice(0, 8));
+    // Der Standard bleibt, wie er war (Webseite): 10 Reaktionen, 6 Würfe, 6 Klänge
+    expect([EMOTES.length, TOSS_ITEMS.length, SOUNDS.length]).toEqual([10, 6, 6]);
+  });
 });
 
 describe('Premium-Abzeichen (W69)', () => {

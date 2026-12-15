@@ -797,6 +797,17 @@ body:has(#fly [data-mode='cap']:not(.out, .band)) .center .cap {
 #tosspick .pkhost:hover {
   transform: none;
 }
+/* Eigene Listen aus der App (MENU_MAX): acht Würfe 4x2 unter der Kachel, zwölf Reaktionen am eigenen Platz 6x2.
+ * Breite aus Knöpfen, Abständen, Innenabstand und Rand, damit die Reihen gleich voll sind */
+#tosspick:has(> [data-act='toss']:nth-child(7)) {
+  flex-wrap: wrap;
+  justify-content: center;
+  border-radius: 28px;
+  width: calc(4 * 44px + 3 * 6px + 14px);
+}
+#tosspick.own:has(> :nth-child(11)) {
+  width: calc(6 * 44px + 5 * 6px + 14px);
+}
 
 /* Soundboard: Symbol mit Schallringen und dem Namen darunter */
 .emo.snd {
