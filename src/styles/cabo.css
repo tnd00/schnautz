@@ -169,12 +169,12 @@
   }
 }
 /* Offen in der Reihe (von der Ablage, daneben gegriffen): kleines Etikett, anders als die kurze 👁️-Einblendung.
-   Oben mittig, unten sitzt die Wertmarke (.cbv), oben rechts das 👁️ */
+   Eigene Reihe oben rechts, so bleibt das Eckzeichen oben links frei, unten sitzt die Wertmarke (.cbv). Am Gegner ist
+   die Karte schmaler als das Schild: dort steht es mittig auf der Unterkante (Gegnerkarten tragen keine Wertmarke) */
 .cbup {
   position: absolute;
-  left: 50%;
+  right: -6px;
   top: -6px;
-  transform: translateX(-50%);
   z-index: 4;
   padding: 0 4px;
   border-radius: 999px;
@@ -184,6 +184,19 @@
   color: var(--tb-tag-text);
   background: var(--tb-tag-bg);
   pointer-events: none;
+}
+.opp.cb .cbup {
+  right: auto;
+  left: 50%;
+  top: auto;
+  bottom: calc(100% + 1px);
+  transform: translateX(-50%);
+}
+/* Am Handy fehlt über der Karte der Platz (Etikett der Kachel), dafür ohne Wertmarke: auf die Unterkante */
+@media (max-width: 960px) {
+  .opp.cb .cbup {
+    bottom: -5px;
+  }
 }
 .cbeye {
   position: absolute;
