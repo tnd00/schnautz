@@ -314,7 +314,11 @@ function emoInfo(page) {
     const bs = [...row.querySelectorAll('button')].map((b) => ({ b, r: b.getBoundingClientRect() }));
     const lo = Math.min(rr.left, pr?.right ?? Infinity) - 1;
     const hi = Math.min(rr.right, pr?.right ?? Infinity) + 1;
-    const out = bs.filter(({ r }) => r.left < lo || r.right > hi || r.bottom > rr.bottom + 1).length;
+    const sides = bs.map(({ r }) =>
+      [r.left < lo && 'links', r.right > hi && 'rechts', r.bottom > rr.bottom + 1 && 'unten'].filter(Boolean),
+    );
+    const out = sides.filter((x) => x.length).length;
+    const outWhy = [...new Set(sides.flat())].join('/');
     const minW = Math.round(Math.min(...bs.map(({ r }) => r.width)));
     const cut = bs
       .map(({ b }) => b.querySelector('small'))
@@ -327,6 +331,9 @@ function emoInfo(page) {
       minW,
       small: minW < 36,
       out,
+      outWhy,
+      rowH: Math.round(rr.height),
+      btnH: Math.round(Math.max(...bs.map(({ r }) => r.height))),
       cut,
     };
   });
@@ -369,7 +376,7 @@ async function measureAll(page, role, tag, phase, prep = null) {
       ri.premCut && `Abzeichen abgeschnitten ${ri.premCut}`,
       flag('badge') && ri.prems < ri.rowsN && `Abzeichen ${ri.prems} statt ${ri.rowsN}`,
       ri.marks !== ri.waits && `⏳ an ${ri.marks} Zeilen, gewartet wird auf ${ri.waits}`,
-      emo?.out && `Reaktionsreihe ragt heraus ${emo.out}`,
+      emo?.out && `Reaktionsreihe ragt heraus ${emo.out} (${emo.outWhy})`,
       emo?.small && `Reaktionsknopf schmaler als 36 px (${emo.minW})`,
       emo?.cut.length && `Klangnamen gekürzt: ${emo.cut.join(' / ')}`,
     ].filter(Boolean);

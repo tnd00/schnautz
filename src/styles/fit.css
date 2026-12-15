@@ -558,19 +558,22 @@ body.ingame .toast {
     font-size: 12px;
     letter-spacing: -0.01em;
   }
-  /* Eigene Listen aus der App (MENU_MAX): zwölf Reaktionen 6x2, acht Klänge oder Würfe 4x2, sonst würden sie unter
-     36 px schrumpfen oder aus dem Blatt ragen */
-  .paper .emotes.oemotes .erow:is(.e-emo:has(> :nth-child(11)), :is(.e-snd, .e-toss):has(> :nth-child(7))) {
+  /* Eigene Listen aus der App (MENU_MAX): zwölf Reaktionen 6x2, acht Klänge oder Würfe 4x2. Die zehn der Webseite
+     5x2. In einer Reihe würden sie unter 36 px schrumpfen oder aus dem Blatt ragen */
+  .paper .emotes.oemotes .erow:is(.e-emo:has(> :nth-child(9)), :is(.e-snd, .e-toss):has(> :nth-child(7))) {
     flex: 1 0 100%;
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 4px 3px;
     justify-items: center;
   }
+  .paper .emotes.oemotes .erow.e-emo:has(> :nth-child(9)) {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
   .paper .emotes.oemotes .erow.e-emo:has(> :nth-child(11)) {
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
-  .paper .emotes.oemotes .erow:is(.e-emo:has(> :nth-child(11)), .e-toss:has(> :nth-child(7))) button {
+  .paper .emotes.oemotes .erow:is(.e-emo:has(> :nth-child(9)), .e-toss:has(> :nth-child(7))) button {
     width: 40px;
     max-width: none;
     height: 40px;
