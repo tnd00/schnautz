@@ -140,6 +140,18 @@ function player(x: unknown): void {
   }
 }
 
+/**
+ * Unbekannte Emotes, Klänge und Würfe fallen aus dem Verlauf, statt die Ansicht zu verwerfen: Ein Gastgeber mit neuerer
+ * Version kennt mehr davon. Die Brücke gibt sie ungeprüft an die App weiter, die sie sonst als Text zeigen würde
+ */
+const known = (x: unknown): boolean => {
+  const e = obj(x);
+  const one = (ok: readonly unknown[], v: unknown): boolean => ok.includes(v);
+  if (e.k === 'emote') return one(EMOTES_ALL, e.e);
+  if (e.k === 'sound') return one(SOUNDS_ALL, e.s);
+  return e.k !== 'toss' || one(TOSS_ALL, e.item);
+};
+
 /** Ein Eintrag im Verlauf. Gleiche Schlüssel bedeuten überall dasselbe, außer den Fällen im switch */
 function logEntry(x: unknown): void {
   const e = obj(x);
@@ -165,7 +177,6 @@ function logEntry(x: unknown): void {
   oneOfIn(e, 'res', RES);
   oneOfIn(e, 'f', PA_FIELDS);
   oneOfIn(e, 'power', POWERS);
-  oneOfIn(e, 'item', TOSS_ALL);
   if (e.text != null) e.text = String(e.text);
   switch (k) {
     case 'chat':
@@ -173,13 +184,6 @@ function logEntry(x: unknown): void {
       if ('ph' in e && !(typeof e.ph === 'string' && PHRASE_ID.test(e.ph))) delete e.ph;
       if ('line' in e && !(typeof e.line === 'string' && LINE_ID.test(e.line))) delete e.line;
       if (typeof e.text === 'string') e.text = e.text.slice(0, CHAT_MAX);
-      break;
-    // Die Brücke gibt beide ungeprüft an die App weiter, die Unbekanntes als Text zeigen und vorlesen würde
-    case 'emote':
-      oneOf(e.e, EMOTES_ALL);
-      break;
-    case 'sound':
-      oneOf(e.s, SOUNDS_ALL);
       break;
     case 'takeover':
       e.from = cleanViewName(e.from);
@@ -373,7 +377,7 @@ function common(t: O, whole: boolean): void {
   for (const k of ['deck', 'discard', 'spare']) if (t[k] != null) t[k] = cardsOrN(t[k]);
   t.hands = rec(t.hands, cardsOrN);
   t.middle = cards(t.middle);
-  t.log = arr(t.log);
+  t.log = arr(t.log).filter(known);
   (t.log as unknown[]).forEach(logEntry);
   if (t.last != null) {
     const l = obj(t.last);

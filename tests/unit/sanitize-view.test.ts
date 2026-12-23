@@ -6,7 +6,7 @@
  */
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { act } from '../../src/game/actions';
-import { CHAT_MAX, EMOTES_ALL, SOUNDS_ALL } from '../../src/game/constants';
+import { CHAT_MAX, EMOTES_ALL, SOUNDS_ALL, TOSS_ALL } from '../../src/game/constants';
 import { cosmFix } from '../../src/game/cosmetics';
 import { addPlayer, migrate, newState } from '../../src/game/state';
 import type { GameKind, State, View } from '../../src/game/types';
@@ -225,18 +225,27 @@ describe('sanitizeView (W55)', () => {
     expect(sanitizeState(sh)).toBe(false);
   });
 
-  it('Emote und Klang nur aus der festen Liste, Chat höchstens so lang wie beim Gastgeber', () => {
+  it('Emote, Klang und Wurf nur aus der festen Liste, Chat höchstens so lang wie beim Gastgeber', () => {
     const mit = (e: Record<string, unknown>): View => {
       const v = structuredClone(viewFor(table('shithead'), 'a'));
       v.log.push({ n: 999, p: 'b', ...e } as never);
       return v;
     };
-    expect(sanitizeView(mit({ k: 'emote', e: EMOTES_ALL[0] }))).toBe(true);
-    expect(sanitizeView(mit({ k: 'sound', s: SOUNDS_ALL[0] }))).toBe(true);
-    // Die App zeigte Unbekanntes in der Lobby groß als Text und las es vor
+    /** Steht der Eintrag nach dem Prüfen noch im Verlauf? Die Ansicht selbst gilt in jedem Fall */
+    const bleibt = (e: Record<string, unknown>): boolean => {
+      const v = mit(e);
+      expect(sanitizeView(v)).toBe(true);
+      return v.log.some((x) => x.n === 999);
+    };
+    expect(bleibt({ k: 'emote', e: EMOTES_ALL[0] })).toBe(true);
+    expect(bleibt({ k: 'sound', s: SOUNDS_ALL[0] })).toBe(true);
+    expect(bleibt({ k: 'toss', to: 'a', item: TOSS_ALL[0] })).toBe(true);
+    // Die App zeigte Unbekanntes in der Lobby groß als Text und las es vor. Ein neuerer Gastgeber kennt mehr davon,
+    // deshalb fällt nur der Eintrag weg
     for (const x of ['Ruf 0900 an', '', null, undefined, 7, ['😂']]) {
-      expect(sanitizeView(mit({ k: 'emote', e: x }))).toBe(false);
-      expect(sanitizeView(mit({ k: 'sound', s: x }))).toBe(false);
+      expect(bleibt({ k: 'emote', e: x })).toBe(false);
+      expect(bleibt({ k: 'sound', s: x })).toBe(false);
+      expect(bleibt({ k: 'toss', to: 'a', item: x })).toBe(false);
     }
     const chat = mit({ k: 'chat', text: 'x'.repeat(5000) });
     expect(sanitizeView(chat)).toBe(true);
