@@ -34,7 +34,7 @@ import { renderLog } from './render/log';
 import { resetSeq, SEQ } from './shithead/sequence';
 import { resetToss } from './toss';
 import { resetGameUIs } from './game-ui';
-import { planOf, type Stage, ZER_REVEAL_MS } from './ceremony-plan';
+import { planOf, revealDelayOf, type Stage, ZER_REVEAL_MS } from './ceremony-plan';
 import { lookNow, paletteOf, sparkOf } from './look';
 import { musicSync, sfx } from './sound';
 import { taunt } from './taunts';
@@ -376,12 +376,21 @@ export function shitheadCeremony(v: View, e: EndEntry): void {
     return;
   }
   // Zeigt die App dieses Spiel als Szene, sähe die Show niemand: sceneEnd hält das Ergebnis so lange zurück, wie sie
-  // dauern würde. Der Schub zählt jetzt, gleich danach gilt er als gesehen. Lädt das Stück nicht, kommt alles sofort
+  // dauern würde. Der Schub zählt jetzt, gleich danach gilt er als gesehen. Lädt das Stück nicht, wartet das Ergebnis
+  // genauso lange, nur ohne Klang
   if (watch.scene?.(v.game)) {
     const gen = ++ZER.gen;
     const fresh = v.log.filter((x) => x.n > App.seenN || x === e);
     loadKino();
-    void KP?.then(() => (KINO ? KINO.sceneEnd(v, fresh, gen) : gen === ZER.gen && unhide()));
+    const lead = revealDelayOf(v.game, fresh, 0, { ffwd: ffwdInLog(v.log), result: v.result });
+    void KP?.then(() => {
+      if (KINO) return KINO.sceneEnd(v, fresh, gen);
+      setTimeout(() => {
+        if (gen !== ZER.gen) return;
+        releaseLog();
+        unhide();
+      }, lead);
+    });
     return;
   }
   // Steht schon eine Ansicht aus einer anderen Partie an, lohnt sich nichts mehr

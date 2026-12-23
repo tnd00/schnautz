@@ -85,7 +85,9 @@ export function vorschnell(v: View, s: J): string[] {
     .map((f) => `${f.id} zeigt den Wurf schon`);
   const e = v.log.filter((x) => x.k === 'paroll').at(-1);
   if (e?.k !== 'paroll' || !(e.s || e.o)) return out;
-  const z = (zone(s, 'middle')?.felder ?? []).filter((f) => f.platz === e.p).at(-1);
+  const zeilen = zone(s, 'middle')?.felder ?? [];
+  if (zeilen.some((f) => f.marke === 'becher' && f.platz !== e.p)) out.push('Der Becher ist schon weitergewandert');
+  const z = zeilen.filter((f) => f.platz === e.p).at(-1);
   if (z && z.text !== PA_UI.pending) out.push(`Zeile nennt schon ${z.text}`);
   const [wer, summe] = [nameOf(v, e.p), e.d.reduce((a, b) => a + b, 0)];
   const texte = JSON.stringify([s.status, (s.mitte as J).sag, z?.sag]);
