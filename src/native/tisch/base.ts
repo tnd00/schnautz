@@ -329,7 +329,7 @@ function betOf(v: View, b: Built): J[] {
   const optionen = seatOrder(v)
     .filter((p) => cands.has(p.id))
     .map((p) => ({ id: p.id, text: p.name, zusatz: BET_UI.cards(cardsLeft(v, p.id)) }));
-  const auswahl = { titel: BET_UI.head(LOSER_NAME[v.game]), optionen };
+  const auswahl = { titel: plain(BET_UI.head(LOSER_NAME[v.game])), optionen };
   return [
     { id: 'betopen', text: own(BET_UI.btn(LOSER_NAME[v.game])), art: 'los', ok: true, ausserReihe: true, auswahl },
   ];

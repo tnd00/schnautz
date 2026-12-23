@@ -122,7 +122,11 @@ describe('Tippen, wer Durak wird', () => {
     const k = ((s.leiste as J).knoepfe as J[]).find((x) => x.id === 'betopen');
     expect(k).toMatchObject({ art: 'los', ok: true, ausserReihe: true });
     expect(k?.text).toContain('Durak');
-    const { optionen } = k?.auswahl as { optionen: { id: string; text: string; zusatz: string }[] };
+    const { titel, optionen } = k?.auswahl as {
+      titel: string;
+      optionen: { id: string; text: string; zusatz: string }[];
+    };
+    expect(titel).toBe('Wer wird Durak?');
     expect(optionen.map((o) => [o.id, o.text])).toEqual([
       ['a', 'Ben'],
       ['b', 'Lena'],
@@ -143,6 +147,7 @@ describe('Tippen, wer Durak wird', () => {
     const { s } = scene();
     expect(JSON.stringify(s)).not.toContain('betopen');
     expect((s.hinweis as J).text).toContain('Lena');
+    expect(JSON.stringify(s)).not.toMatch(/<\/?[a-z]/);
   });
 });
 
