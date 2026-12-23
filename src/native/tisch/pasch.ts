@@ -260,9 +260,11 @@ function middle(v: View, b: Built): J {
   const sag = luft && rows.length ? `${titel}${/[?]$/.test(titel) ? '' : '.'} ${summen(v, rows)}` : (m?.label ?? '');
   const kopf = { titel, sag };
   const zonen = [tray(v, b)];
-  // Der Becher steht bei der Person, die gerade wirft oder nach dem Anwürfeln beginnt
-  if (S) zonen.push(throws(v, S.k === 'open' ? PA_UI.open : PA_UI.stich, rows, (pid) => pid === turnId(v) && 'becher'));
-  else if (begun) zonen.push(throws(v, PA_UI.open, rows, (pid) => pid === begun.first && 'becher'));
+  // Der Becher steht bei der Person, die gerade wirft oder nach dem Anwürfeln beginnt. Weiter wandert er wie am
+  // Web-Tisch erst, wenn der Wurf liegt (passCup in src/ui/pasch/fx.ts)
+  const becher = luft ?? (S ? turnId(v) : begun?.first);
+  if (S || begun)
+    zonen.push(throws(v, S && S.k !== 'open' ? PA_UI.stich : PA_UI.open, rows, (pid) => pid === becher && 'becher'));
   return { ...kopf, zonen };
 }
 

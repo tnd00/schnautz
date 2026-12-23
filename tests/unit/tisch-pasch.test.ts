@@ -444,19 +444,26 @@ describe('Szene Pasch: Landung', () => {
     expect(warte(1).meldungen).toEqual([expect.stringContaining('große Straße')]);
   });
 
-  it('Anwurf: Zeile, Status und Vorlesesatz nennen die Summe erst nach der Landung', () => {
+  it('Anwurf: Summe und Becher warten in Zeile, Status und Vorlesesatz auf die Landung', () => {
     const st = spiel(3, {}, true);
     const [x, y, z] = st.pa!.s!.ids;
-    for (const [pid, r] of [
-      [x, 0.9],
-      [y, 0.1],
-      [z, 0.5],
-    ] as [string, number][]) {
+    const becher = (s: J): unknown[] =>
+      zone(s, 'middle')!
+        .felder!.filter((f) => f.marke === 'becher')
+        .map((f) => f.platz);
+    // Zuletzt wirft z, es beginnt x mit der höchsten Summe
+    for (const [pid, r, danach] of [
+      [x, 0.9, y],
+      [y, 0.1, z],
+      [z, 0.5, x],
+    ] as [string, number, string][]) {
       const s = sieht(st, x, () => expect(act(st, pid, { type: 'paroll' }, () => r)).toBeNull());
       expect(vorschnell(App.view!, s), pid).toEqual([]);
-      const danach = warte(760).szenen;
-      expect(danach, pid).toHaveLength(1);
-      expect(vorschnell(App.view!, danach[0]).length, pid).toBeGreaterThan(0);
+      expect(becher(s), pid).toEqual([pid]);
+      const { szenen } = warte(760);
+      expect(szenen, pid).toHaveLength(1);
+      expect(vorschnell(App.view!, szenen[0]).length, pid).toBeGreaterThan(0);
+      expect(becher(szenen[0]), pid).toEqual([danach]);
       vi.clearAllTimers();
     }
     expect(st.pa!.s).toBeUndefined();
