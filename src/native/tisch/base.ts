@@ -9,8 +9,9 @@ import { rankOf, suitOf } from '../../game/cards';
 import { betPart, shBetCandidates, shCanBet } from '../../game/bets';
 import { LOSER_NAME, reignOf } from '../../game/games';
 import type { Reject } from '../../game/reject';
-import type { Action, Card, GameKind, Player, View } from '../../game/types';
+import type { Action, Card, GameKind, LogEntry, Player, View } from '../../game/types';
 import { ctxOfView, rejectText } from '../../content/texts';
+import { TABLE } from '../../content/texts/table';
 import { TISCH } from '../../content/texts/tisch';
 import { UI_TEXT } from '../../content/texts/ui-sheets';
 import { BET_UI } from '../../content/texts/ui-sz-sh';
@@ -20,6 +21,7 @@ import { doAct } from '../../net/dispatch';
 import { App } from '../../ui/app';
 import { cardName } from '../../ui/cards';
 import { esc, num } from '../../ui/dom';
+import type { CueEvent, Msg } from '../../ui/feedback';
 import { nameOf, pById, seatOrder } from '../../ui/helpers';
 import { nextMs } from '../../ui/nextround';
 import { cardsLeft } from '../../ui/render/bets';
@@ -65,9 +67,23 @@ export interface Built {
   gesten: Map<string, Geste>;
 }
 
+/** Übergang zur neuen Szene (v1.md, Kino): höchstens 12000 ms, Schritte nach `beiMs`, keiner endet nach dem Kino */
+export interface Kino {
+  dauerMs: number;
+  schritte: ({ art: string; beiMs: number; dauerMs?: number } & J)[];
+}
+
 /** Ein Spiel der Tischsprache */
 export interface TischGame {
   build(v: View): Built;
+  /**
+   * Kino von der Ansicht der letzten Szene zu dieser, `fresh` sind die Logeinträge dazwischen. Nur wo Reihenfolge,
+   * Zeitlupe oder ein Effekt zählt. Nie nach Laden, neuem Tisch oder `tisch an`. Die Enthüllung am Partieende gehört
+   * nicht hierher, die hängt ./index.ts für jedes Spiel an
+   */
+  kino?(prev: View, v: View, fresh: readonly LogEntry[]): Kino | undefined;
+  /** Kino zu einer Meldung (`emit`), für Schritte mitten in einem Ablauf, die keine neue Ansicht bringen */
+  moment?(c: CueEvent, m: Msg): Kino | undefined;
   /** Gültiger Abwurf, schon geprüft mit dropOf: über die send() des Spiels schicken */
   commit(v: View, a: Action): void;
   /** Tipp daneben: Auswahl loslassen. true, wenn es eine gab, dann zeichnet ./index.ts neu */
@@ -342,6 +358,12 @@ function betNote(v: View): J | undefined {
   return { text: own(BET_UI.note(esc(nameOf(v, mine.on)), num(mine.q), mine.q === 1)) };
 }
 
+/** Dreimal Zeit um: Die KI spielt für mich, bis ich mich melde (meHTML in src/ui/table/me.ts) */
+const amAway = (v: View): boolean => {
+  const p = pById(v, App.me);
+  return !!p?.away && !p.bot;
+};
+
 /** Beschriftung mit zwei Fassungen (twoLabel): die lange als Text, die kurze für schmale Knöpfe */
 function labelOf(k: BarButton): J {
   const [, long, short] = /class="blong">(.*?)<\/span><span class="bshort">(.*?)<\/span>/s.exec(k.label) ?? [];
@@ -360,6 +382,11 @@ export function barOf(
   press: (act: string) => Hit,
   { quick = '', more }: { quick?: string; more?: (k: BarButton) => J } = {},
 ): J | undefined {
+  // Wer weg ist, bekommt wie am Web-Tisch nur den Knopf zurück an den Tisch
+  if (amAway(v)) {
+    b.hits.set('here', actHit('here'));
+    return { knoepfe: [{ id: 'here', text: TABLE.away.btn, art: 'los', ok: true, ausserReihe: true }] };
+  }
   const knoepfe = [
     ...btns.map((k) => {
       b.hits.set(k.act, press(k.act));
@@ -455,7 +482,7 @@ export function sceneOf(v: View, spec: NewTable, plaetze: J[], x: SceneBits): J 
   const actor = spec.actor(v);
   const st = spec.status(v);
   const uhr = x.uhr === false ? undefined : clockOf(v, ids);
-  const hinweis = x.hinweis ?? betNote(v);
+  const hinweis = amAway(v) ? { text: TABLE.away.me } : (x.hinweis ?? betNote(v));
   return {
     v: 1,
     seq: 0,

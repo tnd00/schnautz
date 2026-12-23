@@ -7,6 +7,7 @@ import { act } from '../../src/game/actions';
 import { rankOf } from '../../src/game/cards';
 import { SH_ORD } from '../../src/game/constants';
 import { shCanPlay, shNeed, shWhyNot, type ShCardRef } from '../../src/game/shithead';
+import { setReign } from '../../src/game/games';
 import { addPlayer, newState } from '../../src/game/state';
 import type { State, View } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
@@ -14,6 +15,7 @@ import { App } from '../../src/ui/app';
 import { renderSheet, sheetWaits, waitsFor } from '../../src/ui/render/result';
 import { shPileInfo, shSheet, shSpec } from '../../src/ui/render/shithead';
 import { shDimWhy } from '../../src/ui/shithead/input';
+import { SEQ } from '../../src/ui/shithead/sequence';
 import { statusOf, type Status } from '../../src/ui/status';
 import { waitForms, waitLine } from '../../src/content/texts/status';
 import { codeOf, msgOf, playOut, rngF } from './helpers';
@@ -444,5 +446,36 @@ describe('shWhyNot: Grund zur einzelnen Karte', () => {
     const other = st.players.find((p) => p.id !== me)!.id;
     App.me = other;
     expect(shDimWhy(viewFor(st, other), { src: 'hand', i: 0 })).toBeNull();
+  });
+});
+
+describe('Kachel des alten Shitheads, der wieder verliert', () => {
+  it('behält während der letzten Karte Haufen und Zähler, bis zur Enthüllung fehlt nur das neue Mal', () => {
+    const st = play(table());
+    const a = st.players.find((p) => p.id === 'a')!;
+    a.shc = 2;
+    setReign(st, 'shithead', 'h', 'a');
+    App.me = 'h';
+    const prev = viewFor(st, 'h');
+    const seat = (v: View) =>
+      shSpec.seat(
+        v,
+        v.players.find((p) => p.id === 'a')!,
+      )!;
+    const before = seat(prev);
+    expect(before.marks).toContain('reign');
+    expect(before.count).toContain(' 2<');
+    st.phase = 'over';
+    st.sh!.shithead = 'a';
+    a.shc = 3;
+    const v = viewFor(st, 'h');
+    App.zerHide = 'a';
+    Object.assign(SEQ, { ov: { pile: [], burned: 0, myHand: null }, prev });
+    const during = seat(v);
+    expect([during.marks, during.count, during.say]).toEqual([before.marks, before.count, before.say]);
+    Object.assign(SEQ, { ov: null, prev: null });
+    expect(seat(v).count).toContain(' 2<');
+    App.zerHide = '';
+    expect(seat(v).count).toContain(' 3<');
   });
 });

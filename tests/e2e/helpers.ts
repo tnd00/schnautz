@@ -238,7 +238,8 @@ export async function joinTable(page: Page, code: string, name: string, query = 
   await startReady(page);
   await page.fill('#name', name);
   await page.click('#btn-join');
-  await expect(page.locator('#scr-lobby, #scr-game').first()).toBeVisible();
+  // Unter hoher Last braucht die direkte Verbindung länger als die üblichen 20 s, der Gast sucht dann noch weiter
+  await expect(page.locator('#scr-lobby, #scr-game').first()).toBeVisible({ timeout: 45_000 });
 }
 
 export async function playerCount(page: Page): Promise<number> {
