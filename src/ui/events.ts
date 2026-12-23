@@ -44,6 +44,7 @@ import { abortQuestion, FFWD_ON_HTML, running } from './render/result';
 import { renderGame } from './render/schnautz';
 import { layoutSwapOpps, renderSh, shBtnTap, shMine, shSrc } from './render/shithead';
 import { barGuard } from './table/bar';
+import { BAR_GUARD_MS } from './table/consts';
 import { renderTurnNote } from './render/turnnote';
 import { openBetModal, renderBetModal } from './render/bets';
 import { inviteHTML } from './render/invite';
@@ -285,6 +286,9 @@ export function quickLock(): boolean {
 }
 
 /** `viaCar`: Der Tipp kam schon aufgelöst aus dem Karussell (initCarousel), dann gilt keine Doppelklick-Sperre. */
+/** Zuletzt bereit gemeldet. Am Ergebnisblatt liegt danach „Nicht warten“ an der Stelle des Knopfs */
+let readyAt = 0;
+
 function onAction(a: string, t: HTMLElement, viaCar = false): void {
   const v = App.view;
   if (v && uiOf(v.game)?.tap?.(a, t, viaCar)) return;
@@ -554,8 +558,13 @@ function onAction(a: string, t: HTMLElement, viaCar = false): void {
     case 'start':
       // Gesperrt gezeichnet (Shithead „Für X spielen“ in der 4er-Sperre): Grund aus dem Spiel statt Zug
       if (a === 'skip' ? !shBtnOk(v, a, t) : t.getAttribute('aria-disabled') === 'true') break;
+      // Ein Doppeltipp auf „Neue Partie“ soll nicht ohne die anderen anfangen
+      if (a === 'force' && Date.now() - readyAt < BAR_GUARD_MS) break;
       // Bereit melden (nächste Runde, Revanche annehmen) klingt statt des Tipp-Tons
-      if (a === 'ready') sfx('ready');
+      if (a === 'ready') {
+        sfx('ready');
+        readyAt = Date.now();
+      }
       doAct({ type: a });
       break;
     case 'lives':
@@ -689,6 +698,7 @@ function onAction(a: string, t: HTMLElement, viaCar = false): void {
       $('#modal').innerHTML = netInfoHTML();
       break;
     case 'rematch':
+      readyAt = Date.now();
       doAct({ type: 'rematch' });
       break;
     case 'betopen':

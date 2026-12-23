@@ -173,6 +173,35 @@ test('AFK: Wer weg ist, meldet sich am Partieende bereit, „Nochmal“ wartet n
   expect(errors.list).toEqual([]);
 });
 
+test('Ergebnisblatt: Ein Doppeltipp auf „Neue Partie“ trifft nicht „Nicht warten“', async ({ browser }) => {
+  test.setTimeout(2 * 60_000);
+  const errors = new Errors();
+  const hctx = await desktop(browser);
+  await unlockDev(hctx);
+  const host = errors.watch(await hctx.newPage(), 'host');
+  const guest = errors.watch(await (await phone(browser)).newPage(), 'gast');
+  const code = await hostTable(host, 'Tahna');
+  await chooseGame(host, 'shithead');
+  await joinTable(guest, code, 'Lena');
+  await expect.poll(async () => (await view(host))?.players.filter((p) => !p.bot).length).toBe(2);
+  await host.click('[data-act=start]');
+  await expect(guest.locator('#scr-game')).toBeVisible();
+  await devJump(host, 'sh-any', ['over']);
+  const games = (await view(host))!.games;
+  const last = host.locator('.rbtns button').last();
+  await expect(last).toHaveAttribute('data-act', /^(ready|rematch)$/);
+  await last.dblclick();
+  // Der zweite Tipp lag auf dem neuen Knopf, die Partie wartet trotzdem auf den Gast
+  await expect(last).toHaveAttribute('data-act', 'force');
+  await host.waitForTimeout(600);
+  const v = (await view(host))!;
+  expect([v.phase, v.games, v.players.find((p) => p.id === v.me)?.ready]).toEqual(['over', games, true]);
+  // Danach gilt der Knopf wieder
+  await last.click();
+  await expect.poll(async () => (await view(host))?.games).toBe(games + 1);
+  expect(errors.list).toEqual([]);
+});
+
 /** Beide Menschen weg, ohne Uhr, damit niemand für sie zieht. Gast mit 16 Zeichen und Krone am Namen */
 async function bothAway(host: Page, game: GameKind, gid: string): Promise<void> {
   await host.evaluate(
