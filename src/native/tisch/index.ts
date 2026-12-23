@@ -32,6 +32,7 @@ const GAMES: Partial<Record<GameKind, TischGame>> = { durak };
 const LOAD: Partial<Record<GameKind, () => Promise<TischGame>>> = {
   shithead: () => import('./shithead').then((m) => m.shithead),
   cabo: () => import('./cabo').then((m) => m.cabo),
+  pasch: () => import('./pasch').then((m) => m.pasch),
 };
 const loading = new Set<GameKind>();
 
