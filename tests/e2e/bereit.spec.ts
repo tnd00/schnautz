@@ -4,7 +4,7 @@
  */
 import { expect, test, type Page } from '@playwright/test';
 import { closeAll, desktop, mustView, START, startGame, startReady } from './helpers';
-import { frameSend, G_ACC, msgs, noLeak, stakeLobby, stakeTable, type Msg } from './stake-table';
+import { frameSend, G_ACC, lastMatch, msgs, noLeak, stakeLobby, stakeTable, type Msg } from './stake-table';
 
 test.afterEach(closeAll);
 
@@ -60,6 +60,36 @@ test('Tippt der Gastgeber nicht, übernimmt der Gast den Tisch, der alte landet 
     .toBe(true);
   await frameSend(host, { t: 'act', a: { type: 'ready' } });
   await expect.poll(() => phase(host), { timeout: 20_000 }).toBe('swap');
+  noLeak(net);
+  expect(errors.list).toEqual([]);
+});
+
+test('Wer bereit ist und neu lädt, bleibt es, ein „Bereit“ ohne eigenen Tipp nimmt die App zurück', async ({
+  browser,
+}) => {
+  test.setTimeout(2 * 60_000);
+  const { errors, host, guest, gid, net } = await stakeLobby(browser);
+  const guestSeat = () =>
+    host.evaluate((id) => window.__schnautz?.H.st?.players.find((p) => p.id === id), gid) as Promise<
+      { ready: boolean; online: boolean; acc?: string } | undefined
+    >;
+  // Wie von einem umgebauten Gastgeber: Der Platz steht auf bereit, getippt hat dort niemand
+  await host.evaluate((id) => {
+    const s = window.__schnautz!;
+    s.H.st!.players.find((p) => p.id === id)!.ready = true;
+    s.hostCommit();
+  }, gid);
+  await expect.poll(async () => (await mustView(guest)).players.find((p) => p.id === gid)?.ready).toBe(true);
+  await expect.poll(async () => (await guestSeat())?.ready).toBe(false);
+  await frameSend(guest, { t: 'act', a: { type: 'ready' } });
+  await expect.poll(async () => (await guestSeat())?.ready).toBe(true);
+  await guest.reload();
+  await expect.poll(async () => (await guestSeat())?.online, { timeout: 15_000 }).toBe(false);
+  await expect(guest.locator('#scr-lobby')).toBeVisible({ timeout: 30_000 });
+  await expect.poll(guestSeat, { timeout: 15_000 }).toMatchObject({ ready: true, online: true, acc: G_ACC });
+  await startGame(host, { open: true });
+  await expect.poll(() => phase(guest), { timeout: 20_000 }).toBe('swap');
+  for (const p of [host, guest]) await expect.poll(async () => (await lastMatch(p))?.own).toBe(true);
   noLeak(net);
   expect(errors.list).toEqual([]);
 });

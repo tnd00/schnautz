@@ -112,7 +112,7 @@ export const results = async (p: Page): Promise<Result[]> =>
 export const lastMatch = async (p: Page) =>
   (await msgs(p))
     .filter((m) => m.e === 'state' || m.e === 'ready')
-    .map((m) => (m.state as { match?: { table: string; n: number } }).match)
+    .map((m) => (m.state as { match?: { table: string; n: number; own?: boolean } }).match)
     .filter((x) => !!x)
     .at(-1);
 export const frameSend = (p: Page, cmd: unknown) =>
@@ -169,8 +169,10 @@ export async function stakeTable(browser: Browser, query = '') {
   await expect.poll(async () => accOf(await mustView(guest), hid)).toBe(H_ACC);
   expect(accOf(await mustView(guest), gid)).toBe(G_ACC);
   for (const p of [host, guest]) await expect.poll(() => lastMatch(p)).toBeTruthy();
-  const match = (await lastMatch(host))!;
-  expect(await lastMatch(guest)).toEqual(match);
+  // Beide haben selbst zugesagt (W100), nur dann setzt die App. `result` trägt das Feld nicht
+  const { own, ...match } = (await lastMatch(host))!;
+  expect(own).toBe(true);
+  expect(await lastMatch(guest)).toEqual({ ...match, own });
   expect(match.n).toBeGreaterThan(0);
   expect(await results(host)).toEqual([]);
   expect(await results(guest)).toEqual([]);
