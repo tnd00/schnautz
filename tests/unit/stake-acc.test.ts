@@ -315,6 +315,9 @@ describe('W37 Abnahme: Rückkehr an einen Platz mit Konto nur mit Schlüssel', (
     expect(hello(st, 'Kalle')).toEqual(FRESH);
     expect(hello(st, 'Host', { h: 'k-anders' })).toEqual(FRESH);
     toBot(st, 'h');
+    expect(seat(st, 'h').bot).toBe(true);
+    // hostDrop kann auch einen Platz offline setzen, den schon die KI hat
+    seat(st, 'h').online = false;
     expect(hello(st, 'Host')).toEqual(FRESH);
   });
 

@@ -336,7 +336,7 @@ export function helloSeat(
   // W94: Der Gastgeber von vorhin (Platz h-…) kommt nach einer Übernahme ohne bekannten Schlüssel. Wie bei Gästen
   // reichen dann Platz-ID und Name (adoptOk), sonst säße er am offenen Tisch mit Einsatz auf einem neuen Platz
   const old = st.players[pIdx(st, pid)];
-  const wasHost = !!old && !old.online && pid !== st.host && !keys[pid] && old.name === name;
+  const wasHost = !!old && !old.bot && !old.online && pid !== st.host && !keys[pid] && old.name === name;
   if (!GUEST_ID.test(pid) && !ownSeat && !wasHost) pid = fresh();
   // Umleitungen nur für IDs, die selbst kein Platz sind, sonst landet der echte Besitzer woanders
   if (alias[pid] && pIdx(st, pid) < 0) pid = alias[pid];
