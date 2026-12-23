@@ -3,6 +3,37 @@
   "what": "changelog",
   "data": [
     {
+      "v": "2.28.0",
+      "date": "2026-12-23",
+      "title": "Wieder da",
+      "groups": [
+        {
+          "h": "Zurück an den Tisch",
+          "items": [
+            "Hat dein Handy die App beendet, führt sie dich zurück an deinen Tisch, als Gastgeber und als Gast. Bist du schnell genug, geht die Partie genau dort weiter.",
+            "War der Gastgeber lange weg und jemand hat übernommen, kommt er als Gast auf seinen alten Platz zurück.",
+            "Endet eine Partie, während du kurz weg bist, zählt ihr Ergebnis für dich trotzdem, sobald du wieder da bist."
+          ]
+        },
+        {
+          "h": "Fairer am Tisch",
+          "items": [
+            "Gesperrte Wörter kommen auch während der Partie nicht mehr durch den Chat. Ein gesperrter Name bleibt jetzt auch an privaten Tischen draußen.",
+            "Schnappst du am App-Tisch bei Spicker, zählt die Karte, die du gesehen hast. Kam dir jemand knapp zuvor, kostet dich das keine Strafkarte.",
+            "Geht ein Zug in der App nicht hinaus, weil die Verbindung weg ist, sagt sie es dir und du kannst gleich noch einmal tippen."
+          ]
+        },
+        {
+          "h": "Kleinigkeiten",
+          "items": [
+            "Am App-Tisch knallt ein Wurf erst beim Landen und der Becher klappert, wenn du ihn mit dem Finger rührst.",
+            "Ist in der App der Ton aus, läuft deine eigene Musik einfach weiter.",
+            "Lange Namen und Texte werden nicht mehr mitten in einem Emoji abgeschnitten."
+          ]
+        }
+      ]
+    },
+    {
       "v": "2.27.0",
       "date": "2026-12-23",
       "title": "Nichts verraten",

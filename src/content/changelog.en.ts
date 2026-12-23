@@ -5,6 +5,37 @@ export type { Release };
 
 export const CHANGELOG: readonly Release[] = [
   {
+    v: '2.28.0',
+    date: '2026-12-23',
+    title: 'Back again',
+    groups: [
+      {
+        h: 'Back to the table',
+        items: [
+          'If your phone has closed the app, it takes you back to your table, as host and as guest. If you are quick enough, the game goes on right where it was.',
+          'If the host was gone for a long time and someone took over, they come back as a guest to their old seat.',
+          'If a game ends while you are away for a moment, its result still counts for you as soon as you are back.',
+        ],
+      },
+      {
+        h: 'Fairer at the table',
+        items: [
+          'Blocked words no longer get through the chat during a game either. A blocked name now stays out at private tables too.',
+          'When you snap in Spicker at the app table, the card you saw is the one that counts. If someone just beat you to it, it does not cost you a penalty card.',
+          'If a move in the app does not go out because the connection is gone, it tells you and you can tap again right away.',
+        ],
+      },
+      {
+        h: 'Little things',
+        items: [
+          'At the app table a throw only bangs when it lands, and the cup rattles when you stir it with your finger.',
+          'If sound is off in the app, your own music just keeps playing.',
+          'Long names and texts are no longer cut off in the middle of an emoji.',
+        ],
+      },
+    ],
+  },
+  {
     v: '2.27.0',
     date: '2026-12-23',
     title: 'No spoilers',
@@ -203,5 +234,5 @@ export const CHANGELOG: readonly Release[] = [
       },
     ],
   },
-  ...DE.slice(8),
+  ...DE.slice(9),
 ];
