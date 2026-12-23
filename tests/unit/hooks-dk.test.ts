@@ -172,6 +172,8 @@ describe('Durak auf den Bausteinen', () => {
     expect(sel('.opp[data-pid=b] .ometa .shc')).toHaveLength(1);
     expect(opps.find((o) => o.id === 'a')?.say).toBe('KI, trägt die Krone, 3 Handkarten, verteidigt');
     expect(opps.find((o) => o.id === 'b')?.say).toBe('KI, amtierender Durak, 3 Handkarten');
+    // Verborgen wird nur am Partieende (hideShithead)
+    st.phase = 'over';
     App.zerHide = 'b';
     try {
       const hid = draw(st, 'h');
