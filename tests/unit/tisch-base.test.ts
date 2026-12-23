@@ -295,6 +295,23 @@ describe('Eingaben aus der App', () => {
     expect(post).toHaveBeenLastCalledWith(expect.objectContaining({ code: 'tisch.busy' }));
   });
 
+  it('scheitert das Kino, geht die Szene trotzdem hinaus', () => {
+    on();
+    const kino = vi.spyOn(durak, 'kino').mockImplementation(() => {
+      throw new Error('kaputt');
+    });
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const n = post.mock.calls.length;
+    st.players[1].online = false;
+    App.view = view();
+    flush();
+    expect(kino).toHaveBeenCalled();
+    expect(post).toHaveBeenCalledTimes(n + 1);
+    expect(last().kino).toBeUndefined();
+    kino.mockRestore();
+    warn.mockRestore();
+  });
+
   it('trägt den Chat in der Szene und schickt neue Zeilen als neue Szene', () => {
     on();
     expect(last().chat).toBeUndefined();

@@ -294,7 +294,13 @@ export function flush(): void {
   const { knoepfe = [] } = (b.szene.leiste ?? {}) as { knoepfe?: { id: string; ausserReihe?: boolean }[] };
   S.free = new Set(knoepfe.filter((k) => k.ausserReihe).map((k) => k.id));
   // Ein Kino geht auch hinaus, wenn die Szene sonst der letzten gleicht, dann läuft es über dem stehenden Tisch
-  const kino = kinoFor(g, v);
+  // Scheitert es, geht die Szene ohne Kino hinaus, die Tabellen oben gelten schon für sie
+  let kino: Kino | undefined;
+  try {
+    kino = kinoFor(g, v);
+  } catch (er) {
+    console.warn(er);
+  }
   if (sig === S.sig && !kino) return;
   if (kino) b.szene.kino = kino;
   S.seq += 1;

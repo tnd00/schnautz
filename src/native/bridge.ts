@@ -657,6 +657,8 @@ const tischV = (): number => {
 };
 /** Das Stück lädt erst mit `tisch an`, danach bekommt es jeden Tischbefehl */
 let tisch: typeof import('./tisch/index') | null = null;
+/** Letztes `tisch`, solange das Stück lädt: Ein `an:false` in der Zeit gilt */
+let tischX: Record<string, unknown> | null = null;
 
 /** Szenen gehen als JSON-Text (v1.md, Transport), alles andere als Objekt */
 function post(m: Msg | string): void {
@@ -804,10 +806,13 @@ function events(): void {
     }
     if (overSeen && !wasOver) result = resultOf(v, App.code);
   }
-  if (result && !App.zerHide) {
-    post({ e: 'result', ...result });
-    result = null;
-  }
+  sendResult();
+}
+
+function sendResult(): void {
+  if (!result || App.zerHide) return;
+  post({ e: 'result', ...result });
+  result = null;
 }
 
 /**
@@ -852,6 +857,8 @@ function check(): void {
   seatSync();
   // Läuft die Partie (auch von Hand gestartet), endet der Countdown
   if (H.goAt && H.st?.phase !== 'lobby') stopAutoStart();
+  // Wer noch vor der Enthüllung geht: das Ergebnis vor dem Stand ohne Tisch, denn der nimmt der App den Einsatz weg
+  if (!App.view) sendResult();
   const s = fresh();
   if (s) post({ e: 'state', state: s });
   arrive();
@@ -1127,12 +1134,14 @@ export const frame = {
       case 'tisch': {
         if (tisch) return tisch.command(c.x);
         // Vor `tisch an` gibt es keine Szene, also auch nichts anzutippen
-        if (c.x.t !== 'tisch' || c.x.an !== true) return;
+        if (c.x.t !== 'tisch') return;
+        tischX = c.x.an === true ? c.x : null;
+        if (!tischX) return;
         return void import('./tisch/index').then(
           (m) => {
             tisch ??= m;
             m.start({ post, mine, v: tischV(), chat: chatOf, emote: postEmote });
-            m.command(c.x);
+            if (tischX) m.command(tischX);
           },
           () => post({ e: 'tisch', an: false, grund: 'fehler' }),
         );
