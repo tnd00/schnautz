@@ -9,12 +9,13 @@
  * Enthüllung (App.zerHide, sceneEnd in src/ui/ceremony-kino.ts).
  */
 import { cbPower, cbValAt, cbWhyNot } from '../../game/cabo';
-import { CB_REVEAL_MS } from '../../game/constants';
+import { CB_SHOW } from '../../game/cabo-show';
+import { CB_PENALTY, CB_REVEAL_MS } from '../../game/constants';
 import { cbDropOf, cbDropsFor, type CbDragKey } from '../../game/drop/cabo';
 import type { DropKey } from '../../game/drop';
 import { reignOf } from '../../game/games';
 import { rj } from '../../game/reject';
-import type { Action, Card, CbSlotView, CbView, Player, View } from '../../game/types';
+import type { Action, Card, CbSlotView, CbView, LogEntry, Player, View } from '../../game/types';
 import { CB_POWER } from '../../content/texts/common';
 import { dragLabel } from '../../content/texts/drag';
 import { CB_UI } from '../../content/texts/status-cb';
@@ -52,6 +53,7 @@ import {
   dropKey,
   type Hit,
   type J,
+  type Kino,
   newBuilt,
   own,
   sceneOf,
@@ -65,7 +67,14 @@ import {
 /** Läuft die Zählshow? Dann bleibt alles verborgen, was sie erst aufdeckt */
 const counting = (): boolean => !!CBK.left?.();
 
+/** Was die letzte Szene der Zählshow noch zuhielt und welche Punkte sie zeigte */
+const SHOW = { key: '', zu: [] as string[], pts: {} as Record<string, number>, stempel: false };
+
 const slotId = (owner: string, id: number): string => `cb:${owner}:${id}`;
+/** Die Karte auf dem Platz. Die Kennung hängt am Platz und bleibt, wenn die Karte wechselt */
+const cardId = (owner: string, id: number): string => `karte:${owner}:${id}`;
+/** Wo die gezogene Karte liegt: meine in der Mitte, fremde über ihrer Reihe */
+const heldAt = (pid: string): string => (pid === App.me ? 'hold' : `${pid}:hold`);
 
 /** Karte mit Wert, beim Vorlesen „Pik 7, 7 Punkte“ */
 const say = (v: View, c: Card): string => cardName(c) + TABLE.points(cbValAt(v, c));
@@ -143,7 +152,7 @@ function faceUp(v: View, owner: string, s: CbSlotView): { c: Card | null; seen?:
 function field(v: View, b: Built, p: Player, s: CbSlotView, i: number): J {
   const me = p.id === App.me;
   const id = slotId(p.id, s.id);
-  const teil = `karte:${p.id}:${s.id}`;
+  const teil = cardId(p.id, s.id);
   const { c, seen } = faceUp(v, p.id, s);
   const live = v.phase === 'play' || v.phase === 'peek';
   const open = !!c && !!s.up && live;
@@ -366,6 +375,8 @@ function build(v: View): Built {
   const b = newBuilt();
   const C = v.cb;
   if (!C) throw new Error('Spicker ohne Stand');
+  // Neue Runde oder neuer Tisch: Die letzte Zählshow zählt nicht mehr
+  if (v.phase === 'peek' || v.phase === 'play') SHOW.key = '';
   const show = counting();
   const status: typeof cbSpec.status = (x) => (show ? { main: CB_KINO.show, sub: '', tone: 'over' } : cbSpec.status(x));
   const st = status(v);
@@ -390,8 +401,134 @@ function build(v: View): Built {
   return b;
 }
 
+type Schritt = Kino['schritte'][number] & { dauerMs: number };
+
+/**
+ * Flüge wie am Web-Tisch (src/ui/cabo/flights.ts, dieselben Zeiten). Kennungen hängen hier an Plätzen und Stapeln, von
+ * allein bewegte die App also nichts, ein Blindtausch bliebe sogar unsichtbar. `bild` steht nie dabei: Was offen
+ * fliegen darf, ist in der Szene offen.
+ */
+function moves(C: CbView, fresh: readonly LogEntry[]): Schritt[] {
+  const out: Schritt[] = [];
+  const has = (pid: string, id: number | undefined): id is number => !!C.P[pid]?.some((s) => s.id === id);
+  const flug = (teil: string, von: string, nach: string, beiMs: number, dauerMs: number): void =>
+    void out.push({ art: 'bewegen', beiMs, dauerMs, teile: [teil], von, nach });
+  /** Auf die Ablage. Die Szene zeigt nur die zwei obersten */
+  const weg = (c: Card, von: string, beiMs: number, dauerMs: number): void => {
+    if (C.pile.slice(-2).includes(c)) flug(`pile:${c}`, von, 'pile', beiMs, dauerMs);
+  };
+  const strafe = (pid: string): void => {
+    const last = C.P[pid]?.at(-1);
+    if (last) flug(cardId(pid, last.id), 'deck', slotId(pid, last.id), 380, 520);
+  };
+  /** Hier schaut gerade jemand hin: Alle sollen sehen, welche Karte es ist. Kurz, denn ein Kino hält spätere Szenen auf */
+  const schaut = (pid: string, id: number | undefined): void => {
+    if (has(pid, id))
+      out.push({ art: 'markieren', beiMs: 0, dauerMs: 700, ziel: cardId(pid, id), ton: 'ruhig', blinken: 1 });
+  };
+  // Ziehen und Ablegen in einem Schub: Die Karte fliegt nur einmal, gleich vom Stapel aus
+  const drew = new Map<string, string>();
+  for (const e of fresh) {
+    const pid = e.p ?? '';
+    const von = drew.get(pid) ?? heldAt(pid);
+    switch (e.k) {
+      case 'cblook':
+        if (pid !== App.me) e.ids?.forEach((id) => schaut(pid, id));
+        break;
+      case 'cbpeek':
+        if (pid !== App.me) schaut(pid, e.id);
+        break;
+      case 'cbspy':
+        if (pid !== App.me) schaut(e.to, e.id);
+        break;
+      case 'cbking':
+        if (pid !== App.me) {
+          schaut(pid, e.id);
+          schaut(e.to, e.oid);
+        }
+        break;
+      case 'cbdraw':
+        if (C.hold?.by !== pid) drew.set(pid, e.from);
+        else flug(pid === App.me ? `hold:${C.hold.c}` : `${pid}:hold:karte`, e.from, heldAt(pid), 0, 420);
+        break;
+      case 'cbdiscard':
+        weg(e.c, von, 0, 420);
+        break;
+      case 'cbswap': {
+        const top = C.pile.at(-1);
+        const [first] = e.ids ?? [];
+        if (e.ok) {
+          e.out.forEach((c, i) => e.ids?.[i] !== undefined && weg(c, slotId(pid, e.ids[i]), 80 + i * 90, 460));
+          if (has(pid, first)) flug(cardId(pid, first), von, slotId(pid, first), 160, 480);
+        } else if (top) weg(top, von, 0, 420);
+        if (e.pen) strafe(pid);
+        break;
+      }
+      case 'cbsnap': {
+        const to = e.to;
+        if (!e.ok) strafe(pid);
+        else if (e.id !== undefined) weg(e.c, slotId(to ?? pid, e.id), 0, 380);
+        // Dafür wandert die abgegebene eigene Karte an die frei gewordene Stelle
+        if (e.ok && to && has(to, e.give)) flug(cardId(to, e.give), slotId(pid, e.give), slotId(to, e.give), 200, 560);
+        break;
+      }
+      case 'cbblind':
+        if (!has(pid, e.id) || !has(e.to, e.oid)) break;
+        flug(cardId(pid, e.id), slotId(e.to, e.oid), slotId(pid, e.id), 0, 640);
+        flug(cardId(e.to, e.oid), slotId(pid, e.id), slotId(e.to, e.oid), 0, 640);
+        break;
+      default:
+        break;
+    }
+  }
+  return out;
+}
+
+/**
+ * Zählshow: Jede Szene deckt auf, was seit der letzten dran war, und zählt gelandete Punkte hoch. Am Schluss steht der
+ * Stempel beim Rufer (Kamikaze ist im Web eine große Meldung). Jeder Schritt ist fertig, bevor der nächste kommt.
+ */
+function counted(v: View, C: CbView): Schritt[] {
+  const key = `${v.games}.${v.round}`;
+  const zu = Object.entries(C.P).flatMap(([pid, row]) =>
+    row.flatMap((s) => (CBK.slot?.(v, pid, s.id)?.hide ? [cardId(pid, s.id)] : [])),
+  );
+  const pts = Object.fromEntries(v.players.map((p) => [p.id, CBK.pts?.(v, p) ?? cbShownPoints(v, p)]));
+  const r = v.result?.reason === 'cabo' ? v.result : null;
+  const last = SHOW.key === key ? { ...SHOW } : null;
+  const left = CBK.left?.() ?? 0;
+  const stempel = left > 0 && left <= CB_SHOW.stamp && !!r?.caller && r.ok !== null && !r.kami;
+  Object.assign(SHOW, { key, zu, pts, stempel });
+  if (!last || !r) return [];
+  const offen = last.zu.filter((x) => !zu.includes(x));
+  if (offen.length)
+    // Reihum liegen nur 220 ms zwischen zwei Karten, ab fünf Leuten dreht eine ganze Reihe zugleich
+    return [{ art: 'umdrehen', beiMs: 0, dauerMs: offen.length > 1 ? CB_SHOW.flip : CB_SHOW.card - 20, teile: offen }];
+  if (stempel && !last.stempel) {
+    const text = r.ok ? CB_KINO.stampOk : CB_KINO.stampFail(CB_PENALTY);
+    const wie = r.ok ? { ton: 'gut', symbol: 'treffer' } : { ton: 'schlecht', symbol: 'niete' };
+    return [{ art: 'markieren', beiMs: 0, dauerMs: CB_SHOW.stamp, ziel: r.caller, text: own(text), ...wie }];
+  }
+  // Unter dem Stempel wartet die neue Zahl, bis er weg ist
+  if (stempel || !left) return [];
+  return v.players.flatMap((p) =>
+    last.pts[p.id] === pts[p.id]
+      ? []
+      : [{ art: 'zaehlen', beiMs: 0, dauerMs: 320, platz: p.id, von: last.pts[p.id], nach: pts[p.id] }],
+  );
+}
+
+function kino(prev: View, v: View, fresh: readonly LogEntry[]): Kino | undefined {
+  const C = v.cb;
+  if (!C) return undefined;
+  const show = v.phase === 'end' || v.phase === 'over' ? counted(v, C) : [];
+  const schritte = [...(prev.round === v.round ? moves(C, fresh) : []), ...show].sort((a, b) => a.beiMs - b.beiMs);
+  return schritte.length ? { dauerMs: Math.max(...schritte.map((s) => s.beiMs + s.dauerMs)), schritte } : undefined;
+}
+
 export const cabo: TischGame = {
   build,
+  kino,
   commit: (_v, a) => cbDragSend(a),
   away() {
     // Wie am Web-Tisch: Während der Zählshow überspringt der Tipp sie. Beides zeichnet schon selbst neu

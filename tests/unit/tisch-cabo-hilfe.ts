@@ -5,7 +5,7 @@
  */
 import type { Card, State, View } from '../../src/game/types';
 import { TISCH_CB } from '../../src/content/texts/tisch-cb';
-import { faceOf, type J } from '../../src/native/tisch/base';
+import { faceOf, type J, type Kino } from '../../src/native/tisch/base';
 import { cardName } from '../../src/ui/cards';
 import { seatOrder } from '../../src/ui/helpers';
 import { cbSpec } from '../../src/ui/render/cabo';
@@ -115,6 +115,37 @@ export function lecks(
       if (wo) out.push(`${c} ist verdeckt und steht in „${wo}“`);
     }
   }
+  return out;
+}
+
+/** Alle Kennungen einer Szene */
+export function kennungen(x: unknown, out = new Set<string>()): Set<string> {
+  if (Array.isArray(x)) x.forEach((y) => kennungen(y, out));
+  else if (x && typeof x === 'object')
+    for (const [k, y] of Object.entries(x))
+      if (k === 'id' && typeof y === 'string') out.add(y);
+      else if (k !== 'kino') kennungen(y, out);
+  return out;
+}
+
+export const kinoOf = (s: J): Kino['schritte'] => (s.kino as Kino | undefined)?.schritte ?? [];
+
+/** Hält das Kino die Regeln der Tischsprache (v1.md, Kino)? `alt` sind die Kennungen der vorigen Szene */
+export function kinoFunde(s: J, alt: ReadonlySet<string>): string[] {
+  const k = s.kino as Kino | undefined;
+  if (!k) return [];
+  const out: string[] = [];
+  const neu = kennungen(s);
+  const da = (x: unknown): boolean => neu.has(x as string) || alt.has(x as string);
+  if (k.dauerMs > 12000 || k.schritte.length > 64 || !k.schritte.length) out.push('Kino zu lang oder leer');
+  k.schritte.forEach((st, i) => {
+    if (i && st.beiMs < k.schritte[i - 1].beiMs) out.push('Schritte nicht geordnet');
+    if (st.beiMs + (st.dauerMs ?? 0) > k.dauerMs) out.push(`${st.art} endet nach dem Kino`);
+    for (const x of [...((st.teile as string[] | undefined) ?? []), st.von, st.nach])
+      if (typeof x === 'string' && !da(x)) out.push(`${st.art} nennt ${x}, das gibt es nicht`);
+    for (const x of [st.ziel, st.ort, st.zone, st.platz])
+      if (x !== undefined && !neu.has(x as string)) out.push(`${st.art} zielt auf ${String(x)}, das gibt es nicht`);
+  });
   return out;
 }
 

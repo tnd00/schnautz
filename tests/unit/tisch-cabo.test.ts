@@ -19,7 +19,19 @@ import { App } from '../../src/ui/app';
 import { cbSyncReveal, cbSyncSelection, resetCaboUI } from '../../src/ui/cabo/input';
 import { CBK } from '../../src/ui/render/cabo';
 import { rngF } from './helpers';
-import { abweichungen, DOKUMENT, felder, knoepfe, lecks, mitte, plaetze, texte } from './tisch-cabo-hilfe';
+import {
+  abweichungen,
+  DOKUMENT,
+  felder,
+  kennungen,
+  kinoFunde,
+  kinoOf,
+  knoepfe,
+  lecks,
+  mitte,
+  plaetze,
+  texte,
+} from './tisch-cabo-hilfe';
 import '../../src/ui/cabo/kino';
 
 const net = vi.hoisted(() => ({ doAct: vi.fn(), render: vi.fn() }));
@@ -93,6 +105,9 @@ function sit(st: State, me: string, cs: Partial<typeof App.cs> = {}): View {
   Object.assign(App, { me, role: me === 'h' ? 'host' : 'guest', zerHide: '', busy: false, code: 'TEST' });
   App.cs = { ids: [], opp: null, snap: false, ...cs };
   App.view = viewFor(st, me);
+  // Wer frisch dazukommt, sieht kein Kino
+  TISCH_STATE.prev = null;
+  alt = new Set();
   return App.view;
 }
 
@@ -117,6 +132,8 @@ function szene(): J | null {
 
 const EMOJI = /[\u2600-\u27BF]|\p{Extended_Pictographic}|\uFE0F/u;
 let nr = 0;
+/** Kennungen der letzten Szene, das Kino darf sie noch nennen */
+let alt = new Set<string>();
 /** Szene samt aller Prüfungen, die für jede Lage gelten */
 function pruefe(name: string, st: State, seen?: Set<string>, hidden?: Set<string>): J {
   TISCH_STATE.sig = '';
@@ -124,6 +141,8 @@ function pruefe(name: string, st: State, seen?: Set<string>, hidden?: Set<string
   expect(s, name).toBeTruthy();
   expect(lecks(st, App.me, s, seen, hidden), name).toEqual([]);
   expect(abweichungen(App.view!, s), name).toEqual([]);
+  expect(kinoFunde(s, alt), name).toEqual([]);
+  alt = kennungen(s);
   for (const x of texte({ ...s, ergebnis: { ...(s.ergebnis as J | undefined), spruch: null } })) {
     expect(x, name).not.toBe('');
     expect(x, name).not.toMatch(EMOJI);
@@ -395,6 +414,92 @@ describe('Szene Spicker: kurzes Ansehen', () => {
   });
 });
 
+describe('Szene Spicker: Kino', () => {
+  /** Zug von `pid`, gesehen von `me`: Schritte des Übergangs */
+  function sicht(st: State, me: string, pid: string, a: Action): Record<string, unknown>[] {
+    const v = sit(st, me);
+    // Was dieses Gerät schon einmal ansehen durfte, ist lange her
+    cbSyncReveal(null, v);
+    pruefe(`kino-${a.type}-${me}-vorher`, st);
+    zug(st, pid, a);
+    next(st, v);
+    App.cbShow = { items: [], until: 0 } as unknown as typeof App.cbShow;
+    return kinoOf(pruefe(`kino-${a.type}-${me}`, st));
+  }
+
+  it('Ziehen und Ablegen: Karte vom Stapel in die Mitte, bei Fremden über ihre Reihe, dann auf die Ablage', () => {
+    for (const me of ['h', 'a']) {
+      const { st } = spiel(2);
+      oben(st, 'S2');
+      const teil = me === 'h' ? 'hold:S2' : 'h:hold:karte';
+      const wo = me === 'h' ? 'hold' : 'h:hold';
+      expect(sicht(st, me, 'h', { type: 'cbdraw', from: 'deck' })).toEqual([
+        { art: 'bewegen', beiMs: 0, dauerMs: 420, teile: [teil], von: 'deck', nach: wo },
+      ]);
+      expect(sicht(st, me, 'h', { type: 'cbdiscard' })).toEqual([
+        { art: 'bewegen', beiMs: 0, dauerMs: 420, teile: ['pile:S2'], von: wo, nach: 'pile' },
+      ]);
+    }
+  });
+
+  it('Eintauschen: alte Karte auf die Ablage, neue an ihren Platz, daneben kommt eine Strafkarte', () => {
+    const { st } = spiel(2);
+    const [x, y] = st.cb!.P.h;
+    zug(st, 'h', { type: 'cbdraw', from: 'deck' });
+    const c = x.c;
+    expect(sicht(st, 'a', 'h', { type: 'cbswap', ids: [x.id] })).toMatchObject([
+      { teile: [`pile:${c}`], von: `cb:h:${x.id}`, nach: 'pile' },
+      { teile: [`karte:h:${x.id}`], von: 'h:hold', nach: `cb:h:${x.id}` },
+    ]);
+    st.turn = 0;
+    const { st: s2 } = spiel(2);
+    const [p, q] = s2.cb!.P.h;
+    tausche(s2, p.c, 'S4');
+    tausche(s2, q.c, 'S5');
+    zug(s2, 'h', { type: 'cbdraw', from: 'deck' });
+    const k = sicht(s2, 'a', 'h', { type: 'cbswap', ids: [p.id, q.id] });
+    const last = s2.cb!.P.h.at(-1)!.id;
+    expect(k.at(-1)).toMatchObject({ teile: [`karte:h:${last}`], von: 'deck', nach: `cb:h:${last}` });
+    expect(y.id).not.toBe(x.id);
+  });
+
+  it('Blindtausch: zwei Rücken kreuzen sich, sonst sähe ihn niemand', () => {
+    const { st } = spiel(3);
+    oben(st, 'SB');
+    zug(st, 'h', { type: 'cbdraw', from: 'deck' });
+    zug(st, 'h', { type: 'cbdiscard' });
+    const id = st.cb!.P.h[0].id;
+    const oid = st.cb!.P.a[1].id;
+    expect(sicht(st, 'b', 'h', { type: 'cbblind', id, to: 'a', oid })).toEqual([
+      { art: 'bewegen', beiMs: 0, dauerMs: 640, teile: [`karte:h:${id}`], von: `cb:a:${oid}`, nach: `cb:h:${id}` },
+      { art: 'bewegen', beiMs: 0, dauerMs: 640, teile: [`karte:a:${oid}`], von: `cb:h:${id}`, nach: `cb:a:${oid}` },
+    ]);
+  });
+
+  it('Ansehen: Alle anderen sehen, welche Karte es ist, wer schaut, bekommt das Blinken nicht', () => {
+    for (const me of ['h', 'a']) {
+      const { st } = spiel(3);
+      oben(st, 'S9');
+      zug(st, 'h', { type: 'cbdraw', from: 'deck' });
+      zug(st, 'h', { type: 'cbdiscard' });
+      const id = st.cb!.P.b[1].id;
+      resetCaboUI();
+      const v = sit(st, me);
+      cbSyncReveal(null, v);
+      zug(st, 'h', { type: 'cbspy', to: 'b', id });
+      next(st, v);
+      TISCH_STATE.prev = v;
+      TISCH_STATE.logN = v.log.at(-1)!.n;
+      const k = kinoOf(pruefe(`kino-spion-${me}`, st, me === 'h' ? new Set([`b:${id}`]) : undefined));
+      expect(k).toEqual(
+        me === 'h'
+          ? []
+          : [{ art: 'markieren', beiMs: 0, dauerMs: 700, ziel: `karte:b:${id}`, ton: 'ruhig', blinken: 1 }],
+      );
+    }
+  });
+});
+
 describe('Szene Spicker: Zählshow und Ende', () => {
   /** Runde zu Ende spielen, `ende` schreibt vorher Hände und Punkte fest */
   function ende(n: number, over: boolean): { st: State; v: View; r: CaboResult } {
@@ -418,6 +523,52 @@ describe('Szene Spicker: Zählshow und Ende', () => {
     expect(st.phase).toBe(over ? 'over' : 'end');
     return { st, v, r: st.result as CaboResult };
   }
+
+  for (const over of [false, true])
+    it(`Kino der Zählshow am ${over ? 'Partieende' : 'Rundenende'}: jede Karte dreht einmal, Punkte zählen hoch`, () => {
+      const { st, v, r } = ende(3, over);
+      App.view = v;
+      TISCH_STATE.prev = null;
+      flush();
+      const n = viewFor(st, 'h');
+      App.view = n;
+      expect(CBK.show!(n, n.log.find((x) => x.k === 'cbround') as never, () => undefined)).toBe(true);
+      if (over) App.zerHide = st.winner!;
+      const plan = cbShowPlan(r, false);
+      const t0 = Date.now();
+      const gedreht: string[] = [];
+      const gezaehlt: Record<string, unknown>[] = [];
+      const stempel: Record<string, unknown>[] = [];
+      let frei = 0;
+      for (let t = 0; t < plan.ms; t += 20) {
+        vi.setSystemTime(t0 + t);
+        TISCH_STATE.sig = '';
+        posts.length = 0;
+        flush();
+        const s = (JSON.parse(posts.at(-1) as string) as { szene: J }).szene;
+        expect(kinoFunde(s, alt)).toEqual([]);
+        alt = kennungen(s);
+        const k = kinoOf(s);
+        if (!k.length) continue;
+        // Kein Schritt der Show schneidet dem vorigen das Ende ab. Der letzte Flug der Runde (t = 0) darf es, wie im Web
+        if (t) {
+          expect(t, JSON.stringify(k)).toBeGreaterThanOrEqual(frei);
+          frei = t + (s.kino as { dauerMs: number }).dauerMs;
+        }
+        for (const x of k) {
+          if (x.art === 'umdrehen') gedreht.push(...(x.teile as string[]));
+          if (x.art === 'zaehlen') gezaehlt.push(x);
+          if (x.art === 'markieren') stempel.push(x);
+        }
+      }
+      expect(gedreht).toEqual(plan.seats.flatMap((x) => st.cb!.P[x.id].map((y) => `karte:${x.id}:${y.id}`)));
+      expect(stempel).toMatchObject([{ ziel: 'h', dauerMs: 900, ton: r.ok ? 'gut' : 'schlecht' }]);
+      // Am Partieende bleiben die neuen Stände bis zur Enthüllung geheim
+      const andere = st.players.filter((p) => p.id !== 'h' && r.scores[p.id]);
+      expect(gezaehlt.map((x) => [x.platz, x.nach]).sort()).toEqual(
+        over ? [] : andere.map((p) => [p.id, p.cbp]).sort(),
+      );
+    });
 
   for (const over of [false, true])
     it(`${over ? 'Partieende' : 'Rundenende'}: Karten, Punkte, Krone und Blatt erst mit der Zählshow`, () => {
