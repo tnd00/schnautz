@@ -375,14 +375,18 @@ export function shitheadCeremony(v: View, e: EndEntry): void {
     unhide();
     return;
   }
-  // Durak unter `tisch an` zeigt die App als Szene, die Show sähe niemand: Blatt und Verlierer sofort (a0, offen.md
-  // 13). Die KIs des Gastgebers warten mit Bereit und Revanche trotzdem so lange wie nach der Enthüllung (App.holdUntil
-  // in src/net/bots.ts), damit Gäste am Web-Tisch sie nicht mitten in ihrer Zeremonie sehen
-  if (v.game === 'durak' && watch.table) {
-    // Der letzte Schub ab Bito oder Aufnehmen: Zeitlupe und Anlauf wie bei der Show (revealDelayOf), dann die Enthüllung
+  // Zeigt die App dieses Spiel als Szene, sähe die Show niemand: Blatt und Verlierer sofort (a0, offen.md 13). Die
+  // KIs des Gastgebers warten mit Bereit und Revanche trotzdem so lange wie nach der Enthüllung (App.holdUntil in
+  // src/net/bots.ts), damit Gäste am Web-Tisch sie nicht mitten in ihrer Zeremonie sehen
+  if (watch.scene?.(v.game)) {
+    // Zeitlupe und Anlauf wie bei der Show (revealDelayOf), dann die Enthüllung. Durak: der letzte Schub ab Bito oder
+    // Aufnehmen, sonst alles seit dem Ende der vorigen Partie, eher etwas zu lang als mitten in der Show der Gäste
+    const start = (x: LogEntry): boolean =>
+      e.k === 'dkend' ? x.k === 'dkbito' || x.k === 'dkpickup' : x.k === e.k && x.n < e.n;
     let i = v.log.length - 1;
-    while (i > 0 && v.log[i].k !== 'dkbito' && v.log[i].k !== 'dkpickup') i--;
-    const lead = revealDelayOf(v.game, v.log.slice(i), 0, { ffwd: ffwdInLog(v.log) });
+    while (i > 0 && !start(v.log[i])) i--;
+    const batch = v.log.slice(i).filter((x) => x.k !== e.k || x.n === e.n);
+    const lead = revealDelayOf(v.game, batch, 0, { ffwd: ffwdInLog(v.log), result: v.result });
     App.holdUntil = Math.max(App.holdUntil, Date.now() + lead + ZER_REVEAL_MS + 260 + 250);
     unhide();
     return;

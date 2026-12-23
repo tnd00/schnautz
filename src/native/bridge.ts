@@ -149,7 +149,7 @@ export type BridgeCommand =
   | { t: 'cosmetics'; equip: CosmIn; visible: boolean; badge?: boolean; empty?: true; musik?: string }
   /** W51: Ja oder Nein zur Anfrage aus dem Ereignis knock, die erste Antwort zählt (Tisch oder App) */
   | { t: 'knock'; id: string; ok: boolean }
-  /** W78: Tischsprache (tisch, antippen, ablegen, knopf, daneben), geprüft im nachgeladenen Stück src/native/tisch */
+  /** W78: Tischsprache (tisch, antippen, ablegen, knopf, geste, daneben), geprüft im nachgeladenen Stück src/native/tisch */
   | { t: 'tisch'; x: Record<string, unknown> };
 
 export interface BridgeGame {
@@ -630,6 +630,7 @@ export function asCommand(x: unknown): BridgeCommand | null {
     case 'antippen':
     case 'ablegen':
     case 'knopf':
+    case 'geste':
     case 'daneben':
       return { t: 'tisch', x: o };
     default:

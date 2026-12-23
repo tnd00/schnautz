@@ -13,7 +13,8 @@ import { viewFor } from '../../src/game/view';
 import { DK_TABLE } from '../../src/content/texts/table-dk';
 import { App } from '../../src/ui/app';
 import { BAR } from '../../src/ui/table/bar';
-import { buildDurak, dropKey, plain, type J } from '../../src/native/tisch/durak';
+import { dropKey, plain, type J } from '../../src/native/tisch/base';
+import { durak } from '../../src/native/tisch/durak';
 import { command, flush, start, TISCH_STATE } from '../../src/native/tisch/index';
 import { dkButton, dkGuarded, dkTapHand } from '../../src/ui/durak/input';
 import { rngF } from './helpers';
@@ -59,7 +60,7 @@ function sceneFor(st: State, me: string, role: 'host' | 'guest', sel: number[] =
   App.zerHide = '';
   App.ds = { idx: sel, pair: null };
   const v = viewFor(st, me);
-  return { v, s: buildDurak(v).szene };
+  return { v, s: durak.build(v).szene };
 }
 
 const OUT = process.env.TISCH_OUT;
