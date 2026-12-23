@@ -3,16 +3,16 @@
  * Gast bereinigt sie deshalb vor dem Zeichnen (neben sanitizeRules in guest.ts): Zahlen werden Zahlen, Karten müssen
  * CARD_RE erfüllen, Kennungen ID_RE, `game` isGame, Aufzählungen ihre erlaubten Werte, Namen werden gekürzt und von
  * Steuer- und Spitzklammerzeichen befreit, der Verlauf ebenso. Passt eine Karte, Kennung, Aufzählung oder das Spiel
- * nicht, gilt die ganze Ansicht nicht (ein echter Gastgeber schickt so etwas nie). Den ganzen Stand bei einer
- * Gastgeber-Übergabe prüft sanitizeState genauso (handover.ts). Die Stellen im HTML sichern sich zusätzlich selbst
- * (num, esc, CSS.escape).
+ * nicht oder ist eine Liste zu lang, gilt die ganze Ansicht nicht (ein echter Gastgeber schickt so etwas nie). Den
+ * ganzen Stand bei einer Gastgeber-Übergabe prüft sanitizeState genauso (handover.ts). Die Stellen im HTML sichern sich
+ * zusätzlich selbst (num, esc, CSS.escape).
  */
 import { LOG } from '../content/texts/log';
 import { CHAT_MAX, EMOTES_ALL, PA_FIELDS, SOUNDS_ALL, TOSS_ALL } from '../game/constants';
 import { isGame } from '../game/games';
 import { LINE_ID, PHRASE_ID } from '../game/chat-ids';
 import { cosmFix } from '../game/cosmetics';
-import { isAcc, sanitizeRules } from '../game/state';
+import { isAcc, MAX_SEATS_ALL, sanitizeRules } from '../game/state';
 import type { Player, State, View } from '../game/types';
 import { CARD_RE } from '../ui/cards';
 import { num } from '../ui/dom';
@@ -28,7 +28,16 @@ const bad = (): never => {
 };
 const isObj = (x: unknown): x is O => !!x && typeof x === 'object' && !Array.isArray(x);
 const obj = (x: unknown): O => (isObj(x) ? x : bad());
-const arr = (x: unknown): unknown[] => (Array.isArray(x) ? x : bad());
+/**
+ * So lang ist höchstens eine Liste und so groß eine Kartenzahl. Echte Tische bleiben darunter (Verlauf im Stand 150,
+ * zwei Decks 104). Verdeckte Karten zeichnet der Tisch einzeln: Eine Milliarde davon ließe den Tab des Gasts abstürzen,
+ * nach der Rückkehr an den Tisch gleich wieder
+ */
+const MANY = 200;
+const arr = (x: unknown): unknown[] => (Array.isArray(x) && x.length <= MANY ? x : bad());
+/** Längster Countdown in ms. Das Ergebnisblatt probiert beim Einpassen jede Sekunde davon durch (fitWait) */
+const NEXT_MAX_MS = 600_000;
+const clamp = (x: unknown, max: number): number => Math.min(max, Math.max(0, num(x)));
 
 const id = (x: unknown): string => (typeof x === 'string' && ID_RE.test(x) ? x : bad());
 /** Kennung, die auch fehlen, leer oder null sein darf */
@@ -41,7 +50,7 @@ const cardIn = (o: O, k: string): void => {
 };
 const cards = (x: unknown): string[] => arr(x).map(card);
 /** Eigene Karten als Liste, fremde nur als Anzahl */
-const cardsOrN = (x: unknown): string[] | number => (Array.isArray(x) ? cards(x) : num(x));
+const cardsOrN = (x: unknown): string[] | number => (Array.isArray(x) ? cards(x) : Math.trunc(clamp(x, MANY)));
 const nums = (x: unknown): number[] => arr(x).map(num);
 /** Wert aus einer festen Liste, sonst gilt die Ansicht nicht */
 const oneOf = (x: unknown, ok: readonly unknown[]): unknown => (ok.includes(x) ? x : bad());
@@ -369,7 +378,8 @@ function pa(x: unknown): void {
 /** Was Ansicht und Stand gemeinsam haben. Wirft BAD, wenn etwas nicht passt */
 function common(t: O, whole: boolean): void {
   if (!isGame(t.game)) bad();
-  arr(t.players).forEach(player);
+  if (arr(t.players).length > MAX_SEATS_ALL) bad();
+  (t.players as unknown[]).forEach(player);
   t.host = idOpt(t.host);
   for (const k of ['knocker', 'winner', 'loser']) t[k] = idOpt(t[k]);
   numsIn(t, ['round', 'dealer', 'turn', 'afterKnock', 'passes', 'turns', 'n', 'games', 'seq']);
@@ -431,7 +441,7 @@ export function sanitizeView(v: View): boolean {
     const t = v as unknown as O;
     common(t, false);
     t.me = idOpt(t.me);
-    numsIn(t, ['next']);
+    if (t.next != null) t.next = clamp(t.next, NEXT_MAX_MS);
     if (t.clock != null) {
       const c = obj(t.clock);
       t.clock = { ...c, ids: ids(c.ids), left: num(c.left), total: num(c.total) };
