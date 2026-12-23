@@ -337,4 +337,18 @@ describe('Eingaben aus der App', () => {
     expect(doAct).toHaveBeenCalledTimes(1);
     expect(errs()).toEqual(['tisch.busy', 'sh.bombLate']);
   });
+
+  it('4er: ein Doppeltipp schickt nur einen Wurf und nennt danach den Grund', async () => {
+    const { st, S } = table();
+    S.pile = [];
+    S.win = { id: 1, r: '4', by: ['b'], lock: true } as unknown as ShState['win'];
+    App.me = 'a';
+    syncWin(viewFor(st, 'a'));
+    await open(st, 'a');
+    command({ t: 'knopf', id: 'shthrow' });
+    command({ t: 'knopf', id: 'shthrow' });
+    expect(doAct).toHaveBeenCalledTimes(1);
+    expect(doAct).toHaveBeenCalledWith({ type: 'shthrow' });
+    expect(errs()).toEqual(['sh.bombLate']);
+  });
 });

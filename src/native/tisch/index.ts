@@ -9,15 +9,18 @@ import { dropOf } from '../../game/drop';
 import type { Reject } from '../../game/reject';
 import type { GameKind, LogEntry, View } from '../../game/types';
 import { ctxOfView, rejectText } from '../../content/texts';
+import { ZER_TEXT } from '../../content/texts/ceremony';
 import { TISCH } from '../../content/texts/tisch';
+import { ffwdInLog } from '../../net/pace';
 import { App, watch } from '../../ui/app';
 import { ceremonyOn, ZER } from '../../ui/ceremony';
-import { $opt } from '../../ui/dom';
-import { onCue } from '../../ui/feedback';
-import { applyCalm } from '../../ui/prefs';
+import { dkSlowMs, planOf, ZER_REVEAL_MS } from '../../ui/ceremony-plan';
+import { $opt, num } from '../../ui/dom';
+import { type CueEvent, type Msg, onCue } from '../../ui/feedback';
+import { applyCalm, calm } from '../../ui/prefs';
 import { render } from '../../ui/render/index';
 import { SEQ } from '../../ui/shithead/sequence';
-import { type Drop, dropKey, type Geste, type Hit, type TischGame, type Tools } from './base';
+import { type Drop, dropKey, type Geste, type Hit, type Kino, plain, symOf, type TischGame, type Tools } from './base';
 import { durak } from './durak';
 import { type Meldung, meldungOf } from './meldung';
 
@@ -92,6 +95,12 @@ const S = {
   gesten: new Map<string, Geste>(),
   /** Knöpfe außer der Reihe (4er, Bombe, Für X spielen): Sie gehen auch während `sperre` (v1.md, a0 offen.md 17) */
   free: new Set<string>(),
+  /** Ansicht der letzten Szene, ihr letzter Logeintrag und wer da noch verborgen war: Ausgangspunkt fürs Kino */
+  prev: null as View | null,
+  logN: 0,
+  hid: '',
+  /** Kino zu einer Meldung (TischGame.moment), geht mit der nächsten Szene hinaus */
+  kino: undefined as Kino | undefined,
   queued: false,
   at: 0,
   hooked: false,
@@ -112,9 +121,73 @@ export function start(api: TischApi): void {
     schedule();
   };
   // W81: nur solange die App diese Partie als Szene zeigt, sonst zeigt der Web-Tisch selbst alles
-  onCue((c, m) => {
-    if (App.view && watch.scene?.(App.view.game)) S.api?.post(meldungOf(c, m));
-  });
+  onCue(meldung);
+}
+
+function meldung(c: CueEvent, m: Msg): void {
+  const v = App.view;
+  if (!v || !watch.scene?.(v.game)) return;
+  S.kino = GAMES[v.game]?.moment?.(c, m) ?? S.kino;
+  if (S.kino) schedule();
+  const msg = meldungOf(c, m);
+  // „Kalle ist fertig!“ wartet wie am Web-Tisch (zerHold), bis der letzte Angriff in Zeitlupe gelandet ist
+  const fresh = c.level === 'big' && !calm() ? v.log.filter((e) => e.n > App.seenN) : [];
+  const wait = dkSlowMs(fresh, ffwdInLog(v.log));
+  if (!wait) return S.api?.post(msg);
+  setTimeout(() => {
+    if (S.on && same(App.view, v) && App.view?.phase === v.phase) S.api?.post(msg);
+  }, wait);
+}
+
+/** Dieselbe Partie? */
+const same = (a: View | null, b: View): boolean => a?.game === b.game && a.games === b.games;
+
+/** Ausgangspunkt fürs Kino vergessen: Die nächste Szene steht einfach da */
+function cut(): void {
+  S.prev = null;
+  S.hid = '';
+  S.kino = undefined;
+}
+
+/**
+ * Enthüllung am Partieende, für jedes Spiel gleich: Das Web hat den Verlierer oder Sieger bis eben verborgen
+ * (App.zerHide, sceneEnd in src/ui/ceremony-kino.ts), diese Szene zeigt ihn samt Blatt zum ersten Mal.
+ */
+function reveal(v: View, pid: string): Kino | undefined {
+  const look = planOf(v.game);
+  if (look.kind === 'none' || v.phase !== 'over') return undefined;
+  const crown = look.kind === 'crown';
+  const end = v.log.filter((e) => e.k === look.endKind).pop();
+  // Durak mit Krawatte oder Schulterklappen heißt auch so
+  const six = end?.k === 'dkend' ? num(end.six) : 0;
+  const text = plain(six ? ZER_TEXT.six(six) : look.what);
+  // Erst steht der Platz, dann fällt das Zeichen (500 ms wie in reveal, src/ui/ceremony.ts)
+  const rest = { beiMs: 500, dauerMs: ZER_REVEAL_MS - 500 };
+  return {
+    dauerMs: ZER_REVEAL_MS,
+    schritte: [
+      { art: 'markieren', ...rest, ziel: pid, symbol: symOf(look.mark), text, ton: crown ? 'gut' : 'schlecht' },
+      { art: 'effekt', ...rest, vorlage: crown ? 'krone' : 'schande', ort: pid },
+      { art: 'effekt', ...rest, vorlage: 'konfetti', ort: pid },
+    ],
+  };
+}
+
+/** Kino für die Szene zu `v`, gerechnet ab der letzten Szene. Gilt nur einmal, die nächste steht wieder ohne da */
+function kinoFor(g: TischGame, v: View): Kino | undefined {
+  const { prev, logN, hid, kino } = S;
+  S.prev = v;
+  S.logN = v.log.reduce((n, e) => Math.max(n, e.n), 0);
+  S.hid = App.zerHide;
+  S.kino = undefined;
+  if (kino) return kino;
+  if (!prev || !same(prev, v)) return undefined;
+  if (hid && !App.zerHide) return reveal(v, hid);
+  return g.kino?.(
+    prev,
+    v,
+    v.log.filter((e) => e.n > logN),
+  );
 }
 
 function schedule(): void {
@@ -144,6 +217,7 @@ function stop(): void {
 
 /** Tabellen der letzten Szene leeren: Ab jetzt trifft keine alte Kennung mehr */
 function forget(): void {
+  cut();
   S.hits.clear();
   S.drops.clear();
   S.gesten.clear();
@@ -168,6 +242,7 @@ export function flush(): void {
     S.seq = 0;
     S.sig = '';
     S.off = '';
+    cut();
   }
   if (!v || v.phase === 'lobby') {
     // Kein `an:false` in der Lobby (v1.md 3f88850), die nächste Partie meldet sich neu
@@ -213,7 +288,10 @@ export function flush(): void {
   S.gesten = b.gesten;
   const { knoepfe = [] } = (b.szene.leiste ?? {}) as { knoepfe?: { id: string; ausserReihe?: boolean }[] };
   S.free = new Set(knoepfe.filter((k) => k.ausserReihe).map((k) => k.id));
-  if (sig === S.sig) return;
+  // Ein Kino geht auch hinaus, wenn die Szene sonst der letzten gleicht, dann läuft es über dem stehenden Tisch
+  const kino = kinoFor(g, v);
+  if (sig === S.sig && !kino) return;
+  if (kino) b.szene.kino = kino;
   S.seq += 1;
   b.szene.seq = S.seq;
   const text = JSON.stringify({ e: 'szene', szene: b.szene });
@@ -236,6 +314,7 @@ export function command(x: Record<string, unknown>): void {
         if (x.v !== S.api?.v) return off('fehler');
         S.on = true;
         S.sig = '';
+        cut();
         watch.table = schedule;
         watch.scene = hasScene;
         watch.fx = (v, e) => {

@@ -351,7 +351,7 @@ function runStep(s: Step, v: View, fresh: readonly LogEntry[]): void {
       // Stufe nach den Karten dieses Schritts: ov.burned ist der Stand davor (later() setzt ihn erst nach dem
       // Verbrennen auf s.burned). Ein großes Fertig im Schub (lc.fresh) macht das Verbrennen mittel
       const a = burnAnn(v, s.e);
-      emit(burnCue(s.e, s.burned - ov.burned, lc), {
+      emit({ ...burnCue(s.e, s.burned - ov.burned, lc), kind: s.e.k }, {
         pid: e.p,
         ...burnMsg(s.e),
         icon: a.icon,

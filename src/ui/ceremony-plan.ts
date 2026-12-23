@@ -30,7 +30,7 @@ const ANN_IN_MS = 300;
 /** Schnautz: So lange versinkt, wer zuletzt unterging, mit 🫧 und „Blub“, bevor die Krone fällt */
 export const SZ_SINK_MS = 1400;
 /** Durak: So fliegen die Karten am Ende eines Angriffs (src/ui/durak/flights.ts, dort dieselben Zahlen) */
-const DK_FLY = { lead: 80, dur: 520, gap: 40, pack: 6 } as const;
+export const DK_FLY = { lead: 80, dur: 520, gap: 40, pack: 6 } as const;
 
 /** Pasch: So lange steht je Runde Stechen (`pastich`) vor der Krönung, die Würfel rollen und die Summen stehen kurz */
 export const PA_STICH_MS = 1800;

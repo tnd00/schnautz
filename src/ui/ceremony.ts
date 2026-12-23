@@ -34,7 +34,7 @@ import { renderLog } from './render/log';
 import { resetSeq, SEQ } from './shithead/sequence';
 import { resetToss } from './toss';
 import { resetGameUIs } from './game-ui';
-import { planOf, revealDelayOf, type Stage, ZER_REVEAL_MS } from './ceremony-plan';
+import { planOf, type Stage, ZER_REVEAL_MS } from './ceremony-plan';
 import { lookNow, paletteOf, sparkOf } from './look';
 import { musicSync, sfx } from './sound';
 import { taunt } from './taunts';
@@ -116,7 +116,7 @@ export function hideShithead(v: View, fresh: readonly LogEntry[]): void {
 }
 
 /** Ab jetzt darf man es sehen. */
-function unhide(): void {
+export function unhide(): void {
   if (!App.zerHide) return;
   App.zerHide = '';
   mark();
@@ -375,20 +375,13 @@ export function shitheadCeremony(v: View, e: EndEntry): void {
     unhide();
     return;
   }
-  // Zeigt die App dieses Spiel als Szene, sähe die Show niemand: Blatt und Verlierer sofort (a0, offen.md 13). Die
-  // KIs des Gastgebers warten mit Bereit und Revanche trotzdem so lange wie nach der Enthüllung (App.holdUntil in
-  // src/net/bots.ts), damit Gäste am Web-Tisch sie nicht mitten in ihrer Zeremonie sehen
+  // Zeigt die App dieses Spiel als Szene, sähe die Show niemand: sceneEnd hält das Ergebnis so lange zurück, wie sie
+  // dauern würde. Der Schub zählt jetzt, gleich danach gilt er als gesehen. Lädt das Stück nicht, kommt alles sofort
   if (watch.scene?.(v.game)) {
-    // Zeitlupe und Anlauf wie bei der Show (revealDelayOf), dann die Enthüllung. Durak: der letzte Schub ab Bito oder
-    // Aufnehmen, sonst alles seit dem Ende der vorigen Partie, eher etwas zu lang als mitten in der Show der Gäste
-    const start = (x: LogEntry): boolean =>
-      e.k === 'dkend' ? x.k === 'dkbito' || x.k === 'dkpickup' : x.k === e.k && x.n < e.n;
-    let i = v.log.length - 1;
-    while (i > 0 && !start(v.log[i])) i--;
-    const batch = v.log.slice(i).filter((x) => x.k !== e.k || x.n === e.n);
-    const lead = revealDelayOf(v.game, batch, 0, { ffwd: ffwdInLog(v.log), result: v.result });
-    App.holdUntil = Math.max(App.holdUntil, Date.now() + lead + ZER_REVEAL_MS + 260 + 250);
-    unhide();
+    const gen = ++ZER.gen;
+    const fresh = v.log.filter((x) => x.n > App.seenN || x === e);
+    loadKino();
+    void KP?.then(() => (KINO ? KINO.sceneEnd(v, fresh, gen) : gen === ZER.gen && unhide()));
     return;
   }
   // Steht schon eine Ansicht aus einer anderen Partie an, lohnt sich nichts mehr

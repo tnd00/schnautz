@@ -25,12 +25,23 @@ import { ffwdInLog } from '../net/pace';
 import { plain, say, sentences } from './a11y/say';
 import { flyG, type FlyGOptions } from './animations';
 import { App } from './app';
-import { shitheadCeremony, ZER, zerSlow } from './ceremony';
+import { shitheadCeremony, unhide, ZER, zerSlow } from './ceremony';
 import { focusOpp } from './carousel';
-import { CB_CLIMB_MS, CB_RUN_MS, dkSlowMs, planOf, SZ_SINK_MS, ZER_SLOW_FLIGHT_MS } from './ceremony-plan';
+import {
+  CB_CLIMB_MS,
+  CB_RUN_MS,
+  DK_FLY,
+  dkSlowMs,
+  planOf,
+  revealDelayOf,
+  SZ_SINK_MS,
+  ZER_REVEAL_MS,
+  ZER_SLOW_FLIGHT_MS,
+} from './ceremony-plan';
 import { $opt, num, reduceMotion } from './dom';
 import { announce, type Announcement, emit, holdForAnnouncements, panelFor, skipAnnouncement } from './feedback';
 import { nameOf, schnautzResult } from './helpers';
+import { calm as calmPref } from './prefs';
 import { CBK } from './render/cabo';
 import { SZK } from './render/schnautz';
 import { sfx } from './sound';
@@ -127,6 +138,33 @@ export function hold(v: View, fresh: readonly LogEntry[]): void {
   const until = Date.now() + ms;
   curtain(ms + 400, (end) => setTimeout(end, Math.max(0, until - Date.now())));
   holdForAnnouncements();
+}
+
+/**
+ * Zeigt die App das Spiel als Szene (W78, W80), läuft hier keine Show, nur ihre Zeit: Der Verlierer bleibt so lange
+ * verborgen (App.zerHide), wie Zeitlupe, Zählshow und Anlauf dauern. Dann kommt er mit dem Jingle, und das Tischstück
+ * schickt ihn samt Blatt als eigene Szene mit Kino (src/native/tisch/index.ts). Eigenes „Ruhig“ lässt wie im Web die
+ * Zeitlupe weg. Die KIs des Gastgebers warten immer so lange wie nach der ganzen Enthüllung, damit Gäste am Web-Tisch
+ * sie nicht mitten in ihrer Zeremonie sehen.
+ */
+export function sceneEnd(v: View, fresh: readonly LogEntry[], gen: number): void {
+  const look = planOf(v.game);
+  if (gen !== ZER.gen || look.kind === 'none') return;
+  const ffwd = ffwdInLog(v.log);
+  const lead = revealDelayOf(v.game, fresh, 0, { ffwd, result: v.result });
+  App.holdUntil = Math.max(App.holdUntil, Date.now() + lead + ZER_REVEAL_MS + 260 + 250);
+  const slow = dkSlowMs(fresh, ffwd);
+  // Ab der Mitte des ersten Flugs, wie flyG
+  if (slow && !calmPref()) setTimeout(() => gen === ZER.gen && sfx('slowmo'), DK_FLY.lead + DK_FLY.dur / 2);
+  const go = (): void => {
+    if (gen !== ZER.gen) return;
+    // Zählshow oder Aufdecken kann später begonnen haben (Stück kam erst nach), das Ergebnis nimmt sie nie vorweg
+    const left = Math.max(CBK.left?.() ?? 0, SZK.left?.() ?? 0);
+    if (left > 0) return void setTimeout(go, Math.min(left, 100));
+    unhide();
+    ZER.stop = sfx(look.sfx);
+  };
+  setTimeout(go, lead - (calmPref() ? slow : 0));
 }
 
 const SIX = { pid: '', six: 0, landed: -1, el: null as HTMLStyleElement | null };
