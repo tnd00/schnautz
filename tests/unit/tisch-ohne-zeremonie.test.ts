@@ -1,0 +1,62 @@
+/*
+ * Lädt das Stück der Zeremonie nicht (src/ui/ceremony-kino.ts), bleibt am nativen Tisch trotzdem bis zur üblichen Zeit
+ * verborgen, wer verloren oder gewonnen hat. Sonst käme die Enthüllung mitten in Zählshow, Aufdecken oder Stechen.
+ */
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import type { GameKind, LogEntry, View } from '../../src/game/types';
+import { viewFor } from '../../src/game/view';
+import { App, watch } from '../../src/ui/app';
+import { shitheadCeremony, ZER } from '../../src/ui/ceremony';
+import { revealDelayOf } from '../../src/ui/ceremony-plan';
+import { playOut, rngF } from './helpers';
+import { addPlayer, newState } from '../../src/game/state';
+import { act } from '../../src/game/actions';
+
+vi.mock('../../src/ui/ceremony-kino', () => {
+  throw new Error('offline');
+});
+vi.mock('../../src/ui/render/index', () => ({ render: () => undefined }));
+vi.mock('../../src/ui/render/log', () => ({ renderLog: () => undefined }));
+
+const END = { schnautz: 'szend', shithead: 'shend', durak: 'dkend', cabo: 'cbend' } as const;
+
+beforeEach(() => void vi.useFakeTimers());
+afterEach(() => {
+  vi.useRealTimers();
+  watch.scene = undefined;
+  Object.assign(App, { view: null, zerHide: '', seenN: 0 });
+  ZER.logN = 0;
+});
+
+/** Eine Partie bis zum Ende, die Ansicht des Gasts */
+function over(game: GameKind): View {
+  const st = newState('a', 'Ada');
+  addPlayer(st, 'b', 'Bo');
+  act(st, 'a', { type: 'game', game });
+  act(st, 'a', { type: 'start' });
+  playOut(st, rngF(7), (s) => s.phase === 'over');
+  return viewFor(st, 'b');
+}
+
+for (const game of Object.keys(END) as (keyof typeof END)[])
+  it(`${game}: ohne Zeremonie kommt das Ergebnis erst nach der üblichen Zeit`, async () => {
+    const v = over(game);
+    expect(v.phase).toBe('over');
+    const e = v.log.find((x) => x.k === END[game]) as LogEntry & { p: string };
+    watch.scene = () => true;
+    Object.assign(App, { view: v, me: 'b', role: 'guest', seenN: e.n - 1, zerHide: e.p });
+    ZER.logN = e.n;
+    shitheadCeremony(v, e as never);
+    const lead = revealDelayOf(
+      v.game,
+      v.log.filter((x) => x.n >= e.n),
+      0,
+      { result: v.result },
+    );
+    expect(lead).toBeGreaterThan(300);
+    await vi.advanceTimersByTimeAsync(lead - 50);
+    expect(App.zerHide).toBe(e.p);
+    await vi.advanceTimersByTimeAsync(100);
+    expect(App.zerHide).toBe('');
+    expect(ZER.logN).toBe(0);
+  });
