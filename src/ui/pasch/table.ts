@@ -66,7 +66,7 @@ export const PA = {
 };
 
 /** Sagt ein Tipp auf ein Feld gerade an (Ansage-Modus offen und noch nichts angesagt)? */
-const callMode = (v: View): boolean => PA.call && PA.open && paCalling(v, App.me);
+export const callMode = (v: View): boolean => PA.call && PA.open && paCalling(v, App.me);
 
 export const ptsText = (n: number): string => PA_UI.points(num(n));
 
@@ -109,7 +109,7 @@ export function rollSeed(v: View): number {
 }
 
 /** Wer die Würfel in der Mitte geworfen hat (seine Würfel-Kosmetik), vor dem ersten Wurf wer dran ist */
-function rollerOf(v: View): string | null | undefined {
+export function rollerOf(v: View): string | null | undefined {
   for (let i = v.log.length - 1; i >= 0; i--) {
     const e = v.log[i];
     if (e.k === 'paroll') return e.p;
@@ -191,16 +191,20 @@ function stichNowHTML(v: View): string {
   );
 }
 
-/**
- * Anwürfeln entschieden, noch niemand hat im ersten Zug gewürfelt: die letzte Runde mit Namen und Summen, wer
- * beginnt, ist hervorgehoben. Leer sonst.
- */
-function openDone(v: View): { html: string; first: string; say: string } | null {
+/** Anwürfeln entschieden, noch niemand hat im ersten Zug gewürfelt: Würfe der letzten Runde, die höchsten zuerst */
+export function openRows(v: View): { first: string; rows: [string, number[]][] } | null {
   const P = v.pa;
   if (!P || v.phase !== 'play' || P.s || P.t !== 0 || P.roll !== 0) return null;
   const last = paOpens(v.log).at(-1);
   if (!last?.first) return null;
-  const rows = Object.entries(last.d).sort(([, a], [, b]) => diceSum(b) - diceSum(a));
+  return { first: last.first, rows: Object.entries(last.d).sort(([, a], [, b]) => diceSum(b) - diceSum(a)) };
+}
+
+/** Dieselbe Runde mit Namen und Summen, wer beginnt, ist hervorgehoben. Leer sonst. */
+function openDone(v: View): { html: string; first: string; say: string } | null {
+  const last = openRows(v);
+  if (!last) return null;
+  const { rows } = last;
   return {
     first: last.first,
     say: rows.map(([id, d]) => `${nameOf(v, id)} ${diceSum(d)}`).join(', '),
@@ -313,7 +317,7 @@ function paCenter(v: View): CenterModel | null {
 }
 
 /** Zuletzt eingetragenes Feld einer Person in dieser Partie, für die Kachel */
-function lastEntry(v: View, pid: string): string {
+export function lastEntry(v: View, pid: string): string {
   for (let i = v.log.length - 1; i >= 0; i--) {
     const e = v.log[i];
     if (e.k === 'game') break;
@@ -419,6 +423,40 @@ const LOCK =
 /** Eingetragene Zahl in Handschrift, eine Null mit Stiftstrich über das Feld. Schreibt sich gerade hinein: `ink`. */
 export const handHTML = (n: number): string => `<span class="phand">${num(n)}</span>`;
 
+/** Mögliche Punkte nur in meinem Zug nach einem Wurf, nicht im Stechen oder Anwürfeln */
+export const blockLive = (v: View): boolean =>
+  !!v.pa && v.phase === 'play' && turnId(v) === App.me && v.pa.roll > 0 && !v.pa.s;
+
+/** Lage eines Felds in meinem Block. `call`: Ein Tipp sagt an, statt einzutragen. */
+export function tileOf(
+  v: View,
+  f: PaField,
+  call: boolean,
+): {
+  st: 'set' | 'free' | 'lock' | 'can';
+  set?: number;
+  pts: number | null;
+  why: Reject | null;
+  called: boolean;
+  x: number;
+} {
+  const P = v.pa;
+  const card = P?.P[App.me] ?? {};
+  const set = card[f];
+  const live = blockLive(v);
+  const why = paWhy(v, call ? { type: 'pacall', f } : { type: 'pascore', f });
+  const pts = live && P && set === undefined ? paScore(P.dice, f, card, paRules(v)) : null;
+  return {
+    st: set !== undefined ? 'set' : pts == null || calm(why) ? 'free' : why ? 'lock' : 'can',
+    set,
+    pts,
+    why,
+    called: live && !call && P?.c === f,
+    // Weitere Pasche stehen klein am Feld Pasch, dort gehören sie hin
+    x: f === 'pasch' ? num(P?.x[App.me]) : 0,
+  };
+}
+
 /**
  * Ein Feld im offenen Block als Kachel mit Höchstwert („20/30“). Wählbar (`can`) ist sie in der Spielfarbe gefüllt
  * mit den möglichen Punkten groß, eingetragen (`set`) tritt sie zurück und trägt die Zahl in Handschrift (eine Null ist
@@ -426,18 +464,10 @@ export const handHTML = (n: number): string => `<span class="phand">${num(n)}</s
  * nicht angesagt, nicht an der Reihe) ruhig mit „–“. Gesperrte und freie nennen beim Tipp ihren Grund. Im Modus
  * „Feld ansagen“ (`call`) sagt der Tipp an, das angesagte Feld trägt `called`.
  */
-function tileHTML(v: View, f: PaField, live: boolean, call: boolean): string {
-  const P = v.pa;
-  const card = P?.P[App.me] ?? {};
-  const set = card[f];
+function tileHTML(v: View, f: PaField, call: boolean): string {
   const name = PA_FIELD_NAME[f];
   const max = paMax(f);
-  const why = paWhy(v, call ? { type: 'pacall', f } : { type: 'pascore', f });
-  const pts = live && P && set === undefined ? paScore(P.dice, f, card, paRules(v)) : null;
-  const st = set !== undefined ? 'set' : pts == null || calm(why) ? 'free' : why ? 'lock' : 'can';
-  const called = live && !call && P?.c === f;
-  // Weitere Pasche stehen klein am Feld Pasch, dort gehören sie hin
-  const x = f === 'pasch' ? num(P?.x[App.me]) : 0;
+  const { st, set, pts, why, called, x } = tileOf(v, f, call);
   const ink = set !== undefined ? inkOf(App.me, f) : { cls: '', style: '' };
   const cls = ['pf', st, st === 'can' && pts === 0 && 'zero', called && 'called', set === 0 && 'struck']
     .filter(Boolean)
@@ -482,16 +512,14 @@ const bonusHTML = (up: number, got: boolean): string =>
  * „Lieber eintragen“ schaltet zurück aufs Eintragen.
  */
 function blockHTML(v: View): string {
-  const P = v.pa;
   const fs = paFields(v);
   const { up, got } = paBonusState(v, App.me);
-  // Mögliche Punkte nur in meinem Zug nach einem Wurf, nicht im Stechen oder Anwürfeln
-  const live = !!P && v.phase === 'play' && turnId(v) === App.me && P.roll > 0 && !P.s;
+  const live = blockLive(v);
   const call = callMode(v);
   const col = (part: readonly PaField[]): string =>
     fs
       .filter((f) => part.includes(f))
-      .map((f) => tileHTML(v, f, live, call))
+      .map((f) => tileHTML(v, f, call))
       .join('');
   const cls = ['pblock', live && PA.land && 'pawait', call && 'pcalling'].filter(Boolean).join(' ');
   return (
