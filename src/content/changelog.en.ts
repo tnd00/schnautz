@@ -15,6 +15,7 @@ export const CHANGELOG: readonly Release[] = [
           'In Durak and Shithead, whoever finishes with the very last move gets their place and crown with the reveal. Before, the loser was already clear while the last cards were still flying in slow motion.',
           "In Shithead the old Shithead's tile no longer gives away too early whether the title moves on.",
           'In the Legacy design the scorecard now frames your own line all the way around.',
+          'A double tap on “New game” keeps waiting for the others. Before, the second tap hit “Don’t wait” and the game started without them.',
         ],
       },
       {
@@ -24,6 +25,7 @@ export const CHANGELOG: readonly Release[] = [
           'When a red notice pops up, a taunt makes room for it or waits a moment instead of being half covered.',
           'On small phones the Bito message in Durak shows the whole sentence, even with long names.',
           'The app no longer announces a new version when there is nothing to load.',
+          'Opening a new table in the app no longer changes the old one by accident.',
           'Many English texts at the table read more smoothly, and some rules are explained more precisely.',
         ],
       },
