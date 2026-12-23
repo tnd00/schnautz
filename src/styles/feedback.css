@@ -510,6 +510,9 @@ body.logopen #fly .bubble {
   -webkit-line-clamp: 2;
   line-clamp: 2;
   overflow: hidden;
+  /* Luft für die Unterlängen (g), sonst schneidet overflow sie bei dieser Zeilenhöhe an. Die Höhe bleibt gleich */
+  padding-bottom: 0.09em;
+  margin-bottom: -0.09em;
 }
 #announce.band .ann-s {
   margin-top: 2px;
@@ -523,7 +526,9 @@ body.logopen #fly .bubble {
 #announce.band .ann.d-sub .ann-s {
   display: none;
 }
+/* Einzeilig und kleiner, sonst fehlt bei Namen mit 16 Zeichen das Satzende („Bito! … wehrt alles ab.“) */
 #announce.band .ann.d-t2 .ann-t {
+  font-size: clamp(14px, 3.7vw, 18px);
   -webkit-line-clamp: 1;
   line-clamp: 1;
 }
