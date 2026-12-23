@@ -156,15 +156,19 @@ export function sceneEnd(v: View, fresh: readonly LogEntry[], gen: number): void
   const slow = dkSlowMs(fresh, ffwd);
   // Ab der Mitte des ersten Flugs, wie flyG
   if (slow && !calmPref()) setTimeout(() => gen === ZER.gen && sfx('slowmo'), DK_FLY.lead + DK_FLY.dur / 2);
+  // Zählshow oder Aufdecken: Wer sie überspringt, wartet danach nur noch den Rest. Beginnt sie erst später (Stück kam
+  // nach), nimmt das Ergebnis sie trotzdem nie vorweg
+  const show = (): number => Math.max(CBK.left?.() ?? 0, SZK.left?.() ?? 0);
+  let rest = lead - show() - (calmPref() ? slow : 0);
   const go = (): void => {
     if (gen !== ZER.gen) return;
-    // Zählshow oder Aufdecken kann später begonnen haben (Stück kam erst nach), das Ergebnis nimmt sie nie vorweg
-    const left = Math.max(CBK.left?.() ?? 0, SZK.left?.() ?? 0);
-    if (left > 0) return void setTimeout(go, Math.min(left, 100));
+    const ms = Math.min(show(), 100) || rest;
+    if (!show()) rest = 0;
+    if (ms > 0) return void setTimeout(go, ms);
     unhide();
     ZER.stop = sfx(look.sfx);
   };
-  setTimeout(go, lead - (calmPref() ? slow : 0));
+  go();
 }
 
 const SIX = { pid: '', six: 0, landed: -1, el: null as HTMLStyleElement | null };

@@ -35,7 +35,7 @@ export const SEAT = {
   leaveTo: (name: string, playing: boolean) =>
     `Leave the table? ${name} takes over${playing ? ', the AI plays on for you' : ''}.`,
   close: 'Close the table? It closes for everyone.',
-  handBtn: 'Hand over host',
+  handBtn: 'Make host',
   handAsk: (name: string) => `Make ${name} the host? Then ${name} starts the games.`,
   handOk: 'Hand over',
 } as const;

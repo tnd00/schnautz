@@ -40,7 +40,9 @@ import { gzipSync } from 'node:zlib';
 // der Freigabe bis 185 kB (User 25.11.2026)
 // 2.26.3 (15.12.2026): Zeichen wieder bunt (sign.ts), neue Würfe und Klänge aus der App (aw3-r3), Plätze je Menü,
 // rund 181,3 kB. Grenze 182 kB (User 15.12.2026)
-const LIMITS = { js: 182, css: 44, legacy: 4 };
+// 2.27 (23.12.2026): Szenen für den nativen Tisch (W78) laden nach, im Einstieg bleiben nur ihre Haken (182,0 kB).
+// Freigabe bis 190 kB (User 23.12.2026), Grenze knapp darüber, damit Zuwachs auffällt
+const LIMITS = { js: 184, css: 44, legacy: 4 };
 
 const args = process.argv.slice(2);
 const clean = args.includes('--clean');

@@ -41,7 +41,7 @@ export interface GameSettingsDoc {
 }
 
 /** AFK (2.9): after three timeouts in a row the AI keeps playing until you are back */
-const AFK = "Then the AI moves once for you, after three missed turns in a row until you're back";
+const AFK = "Then the AI moves once for you, after three missed turns in a row it plays until you're back";
 
 /** Subtitle for time per turn (src/game/clock.ts). */
 export function turnSub(s: number, game: GameKind): string {
@@ -50,10 +50,10 @@ export function turnSub(s: number, game: GameKind): string {
     case 'shithead':
       return `${AFK}. In the swap round after ${s * 2} s`;
     case 'cabo':
-      return `${AFK}. When looking after ${s * 2} s, with a power ${CB_POWER_SECS} s later`;
+      return `${AFK}. First look ${s * 2} s, a power adds ${CB_POWER_SECS} s`;
     case 'pasch':
       // The clock runs per roll, first round one step shorter, half again after the third (src/game/clock.ts)
-      return `${AFK}. Per roll, first round ${paFirstSecs(s)} s, half again after the third`;
+      return `${AFK}. Per roll, first round ${paFirstSecs(s)} s, half as long again after the third`;
     case 'schnautz':
     case 'durak':
       return AFK;

@@ -131,7 +131,7 @@ export const CB_UI = {
   toMe: 'you',
   dealTitle: 'Sneak Peek!',
   dealSub: (first: boolean, name: string, me: boolean): string =>
-    (first ? 'Lowest points win. ' : '') +
+    (first ? 'Lowest score wins. ' : '') +
     'Look at two of your cards and remember them well. ' +
     `${name} ${me ? 'go' : 'goes'} first.`,
   takesPile: 'takes from the discard',

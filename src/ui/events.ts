@@ -144,7 +144,7 @@ export function shSelectAll(): void {
 }
 
 /** Schnautz: Karte aus Hand oder Mitte zum Tauschen wählen. */
-function selCard(kind: 'h' | 'm', i: number): void {
+export function selCard(kind: 'h' | 'm', i: number): void {
   const v = App.view;
   if (!v) return;
   if (!myTurn(v)) {
