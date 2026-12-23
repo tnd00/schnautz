@@ -202,13 +202,22 @@ for (const [end, act, at, next, width, height] of [
     await expect(btn).toBeVisible({ timeout: 30_000 });
     const b = (await btn.boundingBox())!;
     const [x, y] = [b.x + b.width * at, b.y + b.height / 2];
-    await host.mouse.click(x, y);
-    await host.waitForTimeout(150);
-    // Nur dann ist es der Fehlerfall: Unter dem Finger liegt jetzt der andere Knopf
-    const under = ([px, py]: number[]) =>
-      document.elementFromPoint(px, py)?.closest<HTMLElement>('[data-act]')?.dataset.act;
-    expect(await host.evaluate(under, [x, y])).toBe(next);
-    await host.mouse.click(x, y);
+    // Beide Tipps in der Seite: Unter Last kam der zweite von außen erst nach der Sperre (BAR_GUARD_MS, 400 ms) an, dann
+    // gilt er zu Recht. Nur dann ist es der Fehlerfall: Unter dem Finger liegt jetzt der andere Knopf
+    const second = await host.evaluate(
+      async ([px, py, want]) => {
+        const under = () => document.elementFromPoint(px, py)?.closest<HTMLElement>('[data-act]') ?? null;
+        const t0 = Date.now();
+        under()!.click();
+        while (under()?.dataset.act !== want && Date.now() - t0 < 2000) await new Promise((r) => setTimeout(r, 10));
+        const el = under();
+        el?.click();
+        return { act: el?.dataset.act, ms: Date.now() - t0 };
+      },
+      [x, y, next] as const,
+    );
+    expect(second.act).toBe(next);
+    expect(second.ms, 'zweiter Tipp noch in der Sperre').toBeLessThan(400);
     await host.waitForTimeout(600);
     // Die Partie wartet weiter auf den Gast
     const v = (await view(host))!;
