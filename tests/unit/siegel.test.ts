@@ -21,8 +21,9 @@ const [S_H, S_A, S_B] = ['1', 'a', 'b'].map((c) => c.repeat(32));
 const DH = 'ab'.repeat(8);
 
 /** Ein eigenes Gerät: frisches Modul mit eigenem Speicher */
-async function device(store = new Map<string, string>()) {
+async function device(store = new Map<string, string>(), app = true) {
   vi.resetModules();
+  vi.stubGlobal('Capacitor', { isNativePlatform: () => app });
   vi.stubGlobal('window', globalThis);
   vi.stubGlobal('localStorage', {
     getItem: (k: string) => store.get(k) ?? null,
@@ -78,6 +79,13 @@ describe('Beweis zum Siegel', () => {
     const broken = await device(new Map([['schnautz:siegel', '{"kty":"EC","crv":"P-256","x":"x","y":"y"}']]));
     expect(broken.sl).toMatch(/^[0-9a-f]{32}$/);
     expect(broken.sl).not.toBe(a.sl);
+  });
+
+  it('im Browser entsteht kein Schlüssel und nichts wird gespeichert', async () => {
+    const web = await device(undefined, false);
+    expect(web.sl).toBe('');
+    expect(await web.sealProof('n', 'C', 'h')).toBeNull();
+    expect([...web.store]).toEqual([]);
   });
 
   it('ohne crypto.subtle gibt es kein Siegel', async () => {

@@ -507,7 +507,8 @@ export function hostHello(
   const open = st.rules.open ? openGuard()?.hello(st, name, dh) : m.ot && rj('open.private');
   if (open) return rejectConn(conn, st, pid, open);
   const sl = typeof m.sl === 'string' && SEAL_RE.test(m.sl) ? m.sl : undefined;
-  if (st.rules.stake && !sl) return rejectConn(conn, st, pid, rj('open.device'));
+  // Ohne Siegel kommt auch, wer im Browser spielt, dann ist die App der Grund
+  if (st.rules.stake && !sl) return rejectConn(conn, st, pid, rj(m.ac ? 'open.device' : 'stake.app'));
   const seat = helloSeat(st, H.keys, H.alias, pid, key, name, () => genId('p'), dh);
   if (seat.k === 'reject') {
     rejectConn(conn, st, pid, seat.r);

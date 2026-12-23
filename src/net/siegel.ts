@@ -8,6 +8,7 @@
  * Code nehmen und den Einmalwert live weiterreichen. Erst nötig, wenn ein Tischcode ohne Gastgeber leicht zu haben ist.
  * Lädt nach (guest.ts, host.ts), nie statisch ins Einstiegsstück importieren.
  */
+import { isApp } from '../ui/native';
 import { LS } from '../ui/storage';
 
 const CURVE = { name: 'ECDSA', namedCurve: 'P-256' };
@@ -65,9 +66,10 @@ async function load(): Promise<Own | null> {
   LS.set('siegel', jwk);
   return fromJwk(jwk);
 }
-const mine = (): Promise<Own | null> => (own ??= load().catch(() => null));
+/** Nur in der App: Im Browser gibt es keine Tische mit Einsatz, dort entsteht und reist auch kein Schlüssel */
+const mine = (): Promise<Own | null> => (own ??= isApp() ? load().catch(() => null) : Promise.resolve(null));
 
-/** Siegel dieses Geräts, leer ohne crypto.subtle */
+/** Siegel dieses Geräts, leer im Browser und ohne crypto.subtle */
 export const ownSeal = async (): Promise<string> => (await mine())?.sl ?? '';
 
 /** Beweis für den Platz `pid` am Tisch `code` gegenüber dem, der `nonce` geschickt hat */

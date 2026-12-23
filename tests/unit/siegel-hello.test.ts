@@ -52,6 +52,7 @@ const hello = (more: Msg): Msg => ({ t: 'hello', pid: TOM, key: 'k-neu', name: '
 beforeEach(() => {
   const kept = new Map<string, string>();
   vi.stubGlobal('window', globalThis);
+  vi.stubGlobal('Capacitor', { isNativePlatform: () => true });
   vi.stubGlobal('location', { search: '' });
   for (const k of ['localStorage', 'sessionStorage'])
     vi.stubGlobal(k, {
@@ -128,6 +129,10 @@ describe('Gastgeber an einem Tisch mit Einsatz', () => {
       hostMsg(wire(c), hello({ pid: 'p-0000000000ff', name: 'Neu', sl }));
       expect(c.sent.map((m) => m.e)).toEqual(['open.device']);
     }
+    // Aus dem Browser: weder Siegel noch Konto, der Grund ist die App
+    const web = dial();
+    hostMsg(wire(web), hello({ pid: 'p-0000000000ff', name: 'Neu', ac: undefined }));
+    expect(web.sent.map((m) => m.e)).toEqual(['stake.app']);
     expect(H.st.players).toHaveLength(3);
   });
 
