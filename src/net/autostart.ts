@@ -7,6 +7,7 @@
 import { act } from '../game/actions';
 import { App } from '../ui/app';
 import type { Timer } from '../ui/dom';
+import { showReject } from '../ui/feedback';
 import { H, hostCommit } from './host';
 
 let t: Timer | null = null;
@@ -29,7 +30,9 @@ export function autoStart(ms: number): void {
     H.goAt = 0;
     // Von Hand gestartet, neuer Tisch oder nicht mehr Gastgeber: nichts tun
     if (App.role !== 'host' || H.st !== st || st.phase !== 'lobby' || st.games !== games) return;
-    act(st, st.host, { type: 'start' });
+    // Mit Einsatz ist damit nur der Gastgeber bereit (W100), ohne Konto nicht einmal das
+    const e = act(st, st.host, { type: 'start' });
+    if (e) showReject(e, 'start');
     hostCommit();
   }, ms);
   hostCommit();

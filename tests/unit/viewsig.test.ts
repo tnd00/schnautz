@@ -32,6 +32,14 @@ describe('Fingerabdruck der Ansicht', () => {
     expect(viewSig(b)).toBe(viewSig(a));
   });
 
+  it('W100: Die Restzeit um den Einsatz zählt nicht, auf wen gewartet wird schon', () => {
+    const v = base();
+    const sig = viewSig({ ...v, call: { ms: 20_000, wait: ['b'] } });
+    expect(viewSig({ ...v, call: { ms: 100, wait: ['b'] } })).toBe(sig);
+    expect(viewSig({ ...v, call: { ms: 20_000, wait: ['c'] } })).not.toBe(sig);
+    expect(viewSig(v)).not.toBe(sig);
+  });
+
   it('merkt echte Änderungen an Uhr und 4er-Fenster', () => {
     const a = base();
     const ids = structuredClone(a);

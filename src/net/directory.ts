@@ -28,6 +28,20 @@ const KEY = 'sb_publishable__kQMZsP3jLjn_4B5s5LpGA_kWuMl-q_';
 /** Ohne Änderung höchstens so oft melden, mit Änderung nie öfter als MIN_MS */
 const EVERY_MS = 30_000;
 const MIN_MS = 10_000;
+/**
+ * W100: Eine Meldung keine 5 s nach der letzten übernommenen verwirft der Server still und antwortet trotzdem mit 200.
+ * Für einen Einsatz zählt eine Antwort deshalb nur, wenn die Meldung so lange nach der vorigen hinausging
+ */
+const SURE_MS = 6000;
+/** W100: So lange darf eine Antwort brauchen, dann gilt sie als ausgeblieben */
+const ANSWER_MS = 5000;
+
+/** Nur mit dem Testparameter ?peerhost= kürzt ?callms=<Faktor> die Uhren um den Einsatz (E2E) */
+export function testMs(ms: number): number {
+  const q = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);
+  const f = Number(q.get('callms'));
+  return q.has('peerhost') && f > 0 ? ms * f : ms;
+}
 
 export interface OpenRow {
   code: string;
@@ -72,6 +86,29 @@ let sentSig = '';
 let warned = false;
 let sentAt = 0;
 
+/** W100: Was der Server über die Konten am Tisch weiß, nur an Tischen mit Einsatz gebraucht */
+const D = {
+  st: null as State | null,
+  /** Letzte Antwort oder Beginn als Gastgeber, davor kann eine Meldung des Vorgängers liegen */
+  base: 0,
+  /** Bestätigte Konten (stakeSig), leer heißt unklar */
+  sure: '',
+  /** Unbeantwortete Meldung seit, 0 ohne */
+  out: 0,
+  /** Letzte Absage */
+  no: 0,
+};
+/** Was beim ersten Setzen für die Partie festgeschrieben wird */
+const stakeSig = (st: State, code: string): string =>
+  st.rules.stake ? JSON.stringify([code, st.game, st.rules.stake, kontenOf(st, 8)]) : '';
+
+/** W100: Kennt der Server genau diese Konten? `no`: Eine Meldung seit `from` ist abgelehnt oder unbeantwortet */
+export function dirSure(st: State, code: string, from: number): 'ok' | 'wait' | 'no' {
+  if (!dirAllowed() || noLive()) return 'ok';
+  if (D.st === st && D.sure === stakeSig(st, code)) return 'ok';
+  return D.no > from || (D.out >= from && Date.now() - D.out > ANSWER_MS) ? 'no' : 'wait';
+}
+
 /**
  * W37 Nachtrag: Konto-Kennungen der Plätze für die Spalte `konten`, nur an Tischen mit Einsatz (sonst leer, dann darf
  * niemand setzen). Nur gültige UUIDs, klein, ohne Doppelte, höchstens `max` (so viele Plätze, wie gemeldet werden).
@@ -115,6 +152,7 @@ export function dirTick(st: State, code: string, close?: boolean): void {
     H.dirOn = false;
     sentSig = '';
     sentAt = 0;
+    D.st = null;
     rpc('tisch_schliessen', { p_code: code, p_schluessel: tableKey(code) }, true).catch(() => undefined);
     return;
   }
@@ -125,14 +163,30 @@ export function dirTick(st: State, code: string, close?: boolean): void {
   const laeuft = st.phase !== 'lobby';
   const sig = JSON.stringify([code, frei, laeuft, st.game, hostName(st), kontenOf(st, 8), ruleTags(st.rules, st.game)]);
   const now = Date.now();
-  const due = !sentAt || now - sentAt >= EVERY_MS || (sig !== sentSig && now - sentAt >= MIN_MS);
-  if (!due) return;
+  if (D.st !== st) Object.assign(D, { st, base: now, sure: '', out: 0, no: 0 });
+  const konten = stakeSig(st, code);
+  const gap = testMs(SURE_MS);
+  const news = konten
+    ? (sig !== sentSig || konten !== D.sure) && now - Math.max(sentAt, D.base) >= gap
+    : sig !== sentSig && now - sentAt >= MIN_MS;
+  if (sentAt && now - sentAt < EVERY_MS && !news) return;
+  const counts = now - D.base >= gap;
   sentSig = sig;
   sentAt = now;
-  void melden(st, code, frei, laeuft).catch(() => undefined);
+  if (D.sure !== konten) D.sure = '';
+  D.out = now;
+  void melden(st, code, frei, laeuft)
+    .catch(() => false)
+    .then((ok) => {
+      if (D.st !== st) return;
+      Object.assign(D, { out: 0, base: Date.now() });
+      if (!ok) D.no = D.base;
+      else if (counts) D.sure = konten;
+    });
 }
 
-async function melden(st: State, code: string, frei: number, laeuft: boolean): Promise<void> {
+/** true, wenn der Server die Meldung angenommen hat */
+async function melden(st: State, code: string, frei: number, laeuft: boolean): Promise<boolean> {
   const me = st.players.find((p) => p.id === App.me);
   if (me && !me.dh) {
     const dh = await deviceHash();
@@ -178,18 +232,19 @@ async function melden(st: State, code: string, frei: number, laeuft: boolean): P
       warned = true;
       toast(NET_TEXT.dirMissing);
     }
-    return;
+    return false;
   }
   warned = false;
   const out = (await res.json()) as { gesperrt?: unknown };
   const banned = Array.isArray(out?.gesperrt) ? out.gesperrt.filter((x): x is string => typeof x === 'string') : [];
-  if (!banned.length) return;
+  if (!banned.length) return true;
   // Die Liste kommt bei jeder Meldung wieder, doppelte Einträge würden ältere Sperren aus der Liste drängen
   for (const dh of banned) if (!st.ban?.includes(dh)) banKey(st, dh);
-  if (st.phase !== 'lobby') return;
+  if (st.phase !== 'lobby') return true;
   const out2 = st.players.filter((p) => !p.bot && p.id !== st.host && p.dh && banned.includes(p.dh));
   for (const p of out2) act(st, App.me, { type: 'kick', id: p.id });
   if (out2.length) hostCommit();
+  return true;
 }
 
 const isRow = (r: unknown): r is OpenRow => {

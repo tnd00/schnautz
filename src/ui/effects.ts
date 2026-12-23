@@ -244,7 +244,7 @@ function lobbyPeople(prev: View, v: View, fresh: LogEntry[]): void {
     // Die anderen sehen, warum der Platz verschwindet (wer rausfliegt, landet ohnehin auf der Startseite)
     if (e.k === 'kick' && e.to !== App.me) {
       sfxCalm('leave', 400);
-      toast(SEAT.kick(nameOf(v, e.p, e.name), e.p === App.me, e.out));
+      toast(e.slow ? SEAT.slow(e.out) : SEAT.kick(nameOf(v, e.p, e.name), e.p === App.me, e.out));
     }
   });
   if (came.length || taken.length) sfxCalm('sit', 400);

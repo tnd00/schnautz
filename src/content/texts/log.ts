@@ -122,7 +122,12 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
             ' sitzt jetzt mit am Tisch.',
         ],
   leave: (t, e) => ['sys', t.wrap(e.name || 'Jemand') + ' ist gegangen.'],
-  kick: (t, e) => ['sys', t.who(e.p, e.name) + t.vb(e.p, ' wirfst ', ' wirft ') + t.wrap(e.out) + ' raus. Tschüss!'],
+  kick: (t, e) => [
+    'sys',
+    e.slow
+      ? t.wrap(e.out) + ' war nicht rechtzeitig bereit und ist raus.'
+      : t.who(e.p, e.name) + t.vb(e.p, ' wirfst ', ' wirft ') + t.wrap(e.out) + ' raus. Tschüss!',
+  ],
   takeover: (t, e) => [
     'big',
     t.who(e.p, e.name) +
@@ -182,9 +187,11 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
     const gone =
       e.why === 'leave'
         ? t.who(e.from, e.fn) + t.vb(e.from, ' bist gegangen. ', ' ist gegangen. ')
-        : t.self(e.from)
-          ? 'Deine Verbindung war weg. '
-          : 'Die Verbindung zu ' + t.toWhom(e.from, e.fn) + ' ist weg. ';
+        : e.why === 'slow'
+          ? t.who(e.from, e.fn) + t.vb(e.from, ' warst', ' war') + ' nicht rechtzeitig bereit. '
+          : t.self(e.from)
+            ? 'Deine Verbindung war weg. '
+            : 'Die Verbindung zu ' + t.toWhom(e.from, e.fn) + ' ist weg. ';
     return ['big', gone + t.who(e.p, e.name) + takes + '.'];
   },
   chat: (t, e) => ['chat' + (t.self(e.p) ? ' mine' : ''), (t.self(e.p) ? '' : t.who(e.p)) + chatHTML(e, t.esc)],

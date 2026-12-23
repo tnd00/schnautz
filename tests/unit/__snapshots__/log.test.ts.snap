@@ -881,6 +881,18 @@ exports[`Verlauf aus dem Textkatalog > rendert jede Logart wortgleich zur Fassun
     "big",
     "<b>Lena</b> übernimmt den Tisch von <b>Tom &amp; Jo</b>.",
   ],
+  "host {"k":"host","p":"b","from":"a","fn":"Lena","why":"slow"} aus Sicht von a (shithead)": [
+    "big",
+    "<b>Du</b> warst nicht rechtzeitig bereit. <b>Tom &amp; Jo</b> übernimmt den Tisch.",
+  ],
+  "host {"k":"host","p":"b","from":"a","fn":"Lena","why":"slow"} aus Sicht von b (shithead)": [
+    "big",
+    "<b>Lena</b> war nicht rechtzeitig bereit. <b>Du</b> übernimmst den Tisch.",
+  ],
+  "host {"k":"host","p":"b","from":"a","fn":"Lena","why":"slow"} aus Sicht von o (shithead)": [
+    "big",
+    "<b>Lena</b> war nicht rechtzeitig bereit. <b>Tom &amp; Jo</b> übernimmt den Tisch.",
+  ],
   "host {"k":"host","p":"b","from":"z","fn":"Zora","why":"leave"} aus Sicht von a (shithead)": [
     "big",
     "<b>Zora</b> ist gegangen. <b>Tom &amp; Jo</b> übernimmt den Tisch.",
@@ -892,6 +904,18 @@ exports[`Verlauf aus dem Textkatalog > rendert jede Logart wortgleich zur Fassun
   "host {"k":"host","p":"b","from":"z","fn":"Zora","why":"leave"} aus Sicht von o (shithead)": [
     "big",
     "<b>Zora</b> ist gegangen. <b>Tom &amp; Jo</b> übernimmt den Tisch.",
+  ],
+  "host {"k":"host","p":"b","from":"z","fn":"Zora","why":"slow"} aus Sicht von a (shithead)": [
+    "big",
+    "<b>Zora</b> war nicht rechtzeitig bereit. <b>Tom &amp; Jo</b> übernimmt den Tisch.",
+  ],
+  "host {"k":"host","p":"b","from":"z","fn":"Zora","why":"slow"} aus Sicht von b (shithead)": [
+    "big",
+    "<b>Zora</b> war nicht rechtzeitig bereit. <b>Du</b> übernimmst den Tisch.",
+  ],
+  "host {"k":"host","p":"b","from":"z","fn":"Zora","why":"slow"} aus Sicht von o (shithead)": [
+    "big",
+    "<b>Zora</b> war nicht rechtzeitig bereit. <b>Tom &amp; Jo</b> übernimmt den Tisch.",
   ],
   "host {"k":"host","p":"o","from":"a","fn":"Lena","why":"lost"} aus Sicht von a (shithead)": [
     "big",
@@ -964,6 +988,18 @@ exports[`Verlauf aus dem Textkatalog > rendert jede Logart wortgleich zur Fassun
   "kick {"k":"kick","p":"a","to":"z","out":"Zora <3"} aus Sicht von o (shithead)": [
     "sys",
     "<b>Lena</b> wirft <b>Zora &lt;3</b> raus. Tschüss!",
+  ],
+  "kick {"k":"kick","p":"b","to":"z","out":"Zora <3","slow":true} aus Sicht von a (shithead)": [
+    "sys",
+    "<b>Zora &lt;3</b> war nicht rechtzeitig bereit und ist raus.",
+  ],
+  "kick {"k":"kick","p":"b","to":"z","out":"Zora <3","slow":true} aus Sicht von b (shithead)": [
+    "sys",
+    "<b>Zora &lt;3</b> war nicht rechtzeitig bereit und ist raus.",
+  ],
+  "kick {"k":"kick","p":"b","to":"z","out":"Zora <3","slow":true} aus Sicht von o (shithead)": [
+    "sys",
+    "<b>Zora &lt;3</b> war nicht rechtzeitig bereit und ist raus.",
   ],
   "kick {"k":"kick","p":"b","to":"z","out":"Zora"} aus Sicht von a (shithead)": [
     "sys",

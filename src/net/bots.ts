@@ -441,7 +441,8 @@ export function botTick(): void {
     const a = botDecide(viewFor(st, p.id), undefined, 'normal');
     // Abwesende melden sich sofort bereit, KIs warten auf die Menschen
     if (!a || isReaction(a) || (a.type === 'ready' && humansNeeded && !afk)) continue;
-    if (afk && a.type !== 'ready') continue;
+    // W100: Um Coins setzt niemand, ohne selbst zu tippen, dort läuft nach der Partie seine Uhr (src/net/call.ts)
+    if (afk && (a.type !== 'ready' || (st.rules.stake && st.phase === 'over'))) continue;
     who = p;
     a0 = a;
     break;

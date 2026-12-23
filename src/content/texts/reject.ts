@@ -73,6 +73,7 @@ export const REJECT_TEXT: Readonly<Record<RejectCode, Tpl>> = {
   'seat.fullPlaying': 'Die Partie läuft schon und alle Plätze sind besetzt.',
   'seat.taken': 'Dieser Platz ist schon besetzt.',
   'seat.kicked': 'Der Gastgeber hat dich rausgeworfen. An diesen Tisch kommst du nicht mehr zurück.',
+  'seat.slow': 'Du warst nicht rechtzeitig bereit, dein Platz ist weg. Setz dich gern wieder dazu.',
   'seat.knockNo': 'Der Gastgeber lässt dich diesmal nicht rein. Nächste Partie vielleicht.',
   'seat.knockLate': 'Keiner hat aufgemacht. Klopf später nochmal an.',
   'seat.knockBusy': 'Da klopft gerade schon jemand. Versuch es gleich nochmal.',
@@ -215,6 +216,7 @@ export const REJECT_TEXT: Readonly<Record<RejectCode, Tpl>> = {
   'stake.fixed': 'Der Einsatz steht seit dem Aufmachen fest.',
   'stake.noAcc': 'Um Coins spielst du nur mit Konto in der App.',
   'stake.wait': 'Es geht los, sobald alle bereit sind.',
+  'stake.dir': 'Der Einsatz lässt sich gerade nicht prüfen, die Partie wartet. Versuch es gleich noch einmal.',
   'acc.taken': 'Dieses Konto sitzt schon an einem anderen Platz.',
   'acc.locked': 'Das Konto am Platz steht bis zum Ende der Partie fest.',
 };

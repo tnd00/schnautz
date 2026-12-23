@@ -355,6 +355,131 @@ describe('Tor, Liste und Meldung', () => {
   });
 });
 
+describe('W100 dirSure: kennt der Server die Konten am Tisch?', () => {
+  const ACC = (i: number) => `0000000${i}-aaaa-4bbb-8ccc-dddddddddddd`;
+  function stake(): State {
+    const st = table();
+    st.rules.stake = 100;
+    st.players.forEach((p, i) => !p.bot && (p.acc = ACC(i)));
+    return st;
+  }
+  const tick = async (st: State) => {
+    dir.dirTick(st, 'ABCD');
+    await flush();
+  };
+  const sure = (st: State, from = Date.now()) => dir.dirSure(st, 'ABCD', from);
+
+  it('erst eine Meldung, die 6 s nach dem Beginn als Gastgeber hinausging, zählt, davor verwirft der Server still', async () => {
+    const st = stake();
+    await tick(st);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(sure(st)).toBe('wait');
+    advance(5900);
+    await tick(st);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    advance(200);
+    await tick(st);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(sure(st)).toBe('ok');
+    // Bestätigt heißt Ruhe bis zur nächsten Regelmeldung
+    advance(20_000);
+    await tick(st);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('andere Konten, anderes Spiel, anderer Einsatz: wieder unklar, bis der Server es weiß', async () => {
+    const st = stake();
+    advance(1);
+    await tick(st);
+    advance(6100);
+    await tick(st);
+    for (const change of [
+      () => (st.players[1].acc = ACC(7)),
+      () => (st.game = 'durak'),
+      () => (st.rules.stake = 200),
+      () => st.players.splice(1, 1),
+    ]) {
+      expect(sure(st)).toBe('ok');
+      change();
+      expect(sure(st)).toBe('wait');
+      await tick(st);
+      expect(sure(st)).toBe('wait');
+      advance(6100);
+      await tick(st);
+    }
+    expect(sure(st)).toBe('ok');
+  });
+
+  it('gemessen wird ab der Antwort, nicht ab dem Absenden', async () => {
+    const st = stake();
+    await tick(st);
+    advance(6100);
+    let done = (_: Response): void => undefined;
+    fetchMock.mockImplementationOnce(() => new Promise<Response>((r) => (done = r)));
+    st.players[1].acc = ACC(7);
+    await tick(st);
+    advance(4000);
+    done(answer());
+    await flush();
+    expect(sure(st)).toBe('ok');
+    st.players[1].acc = ACC(8);
+    advance(3000);
+    await tick(st);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    advance(3100);
+    await tick(st);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it('abgelehnt oder ohne Antwort heißt nein, aber nur seit der Frage, danach geht es von selbst weiter', async () => {
+    const st = stake();
+    await tick(st);
+    advance(6100);
+    const from = Date.now() - 1;
+    answer = () => new Response('{}', { status: 500 });
+    await tick(st);
+    expect(sure(st, from)).toBe('no');
+    advance(10);
+    expect(sure(st)).toBe('wait');
+    fetchMock.mockImplementationOnce(() => new Promise<Response>(() => undefined));
+    advance(6100);
+    const later = Date.now();
+    await tick(st);
+    expect(sure(st, later)).toBe('wait');
+    advance(5100);
+    expect(sure(st, later)).toBe('no');
+    answer = () => new Response('{"gesperrt":[]}', { status: 200 });
+    advance(6100);
+    await tick(st);
+    expect(sure(st, later)).toBe('ok');
+  });
+
+  it('ein neuer Stand (Übernahme) fängt von vorn an, ohne Verzeichnis gilt alles als bestätigt', async () => {
+    const st = stake();
+    await tick(st);
+    advance(6100);
+    await tick(st);
+    expect(sure(st)).toBe('ok');
+    const next = structuredClone(st);
+    expect(sure(next)).toBe('wait');
+    isApp.mockReturnValue(false);
+    expect(sure(next)).toBe('ok');
+    isApp.mockReturnValue(true);
+  });
+
+  it('testMs kürzt nur mit ?peerhost=', () => {
+    for (const [search, ms] of [
+      ['?peerhost=x&callms=0.1', 600],
+      ['?callms=0.1', 6000],
+      ['?peerhost=x', 6000],
+      ['?peerhost=x&callms=-1', 6000],
+    ] as const) {
+      vi.stubGlobal('location', { hostname: 'localhost', search });
+      expect(dir.testMs(6000), search).toBe(ms);
+    }
+  });
+});
+
 describe('Testmodus ohne Schreiben (W19, VITE_NO_LIVE=1)', () => {
   afterEach(() => vi.unstubAllEnvs());
 

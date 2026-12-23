@@ -5,6 +5,7 @@ import { szWhyNot } from '../game/schnautz';
 import { shCanBomb, shCanThrow } from '../game/shithead';
 import { seatLimit } from '../game/state';
 import { successorOf } from '../game/seats';
+import { ctxOfView, rejectText } from '../content/texts';
 import { SEAT } from '../content/texts/seat';
 import { UI_TEXT } from '../content/texts/ui-sheets';
 import { EMOTE_GAP_MS, SOUND_GAP_MS, SOUNDS_ALL, TOSS_ALL, TURN_SECS } from '../game/constants';
@@ -240,7 +241,7 @@ export function leaveAsk(): [text: string, ok: string] {
   return [text, UI_TEXT.ask.leaveOk];
 }
 
-export function leaveTable(): void {
+export function leaveTable(slow = false): void {
   // W27: Der Gastgeber übergibt an den Nachfolger oder löst ohne ihn auf (src/net/handover.ts, lädt nach). Erst
   // danach räumt die Oberfläche ab, die Übergabe braucht den Stand noch
   if (App.role === 'host') {
@@ -253,7 +254,7 @@ export function leaveTable(): void {
     }
     hostLeaving();
     void import('../net/handover').then(
-      (m) => (m.hostLeave(), leaveDone()),
+      (m) => (m.hostLeave(slow ? 'slow' : 'leave'), leaveDone(slow)),
       () => (hostClose(), leaveDone()),
     );
     return;
@@ -262,7 +263,7 @@ export function leaveTable(): void {
   leaveDone();
 }
 
-function leaveDone(): void {
+function leaveDone(slow = false): void {
   resetTableUI();
   App.role = null;
   App.view = null;
@@ -272,7 +273,9 @@ function leaveDone(): void {
   $('#overlay').innerHTML = '';
   showScreen('start');
   initStart();
-  showStartError('');
+  // W100: Die Uhr war schneller, der Grund steht in der Halle wie bei einem Gast
+  if (slow) showStartError(rejectText(rj('seat.slow'), ctxOfView(null)), 'seat.slow');
+  else showStartError('');
 }
 
 /** Kurze Sperre gegen Doppelklicks bei schnellen Aktionen (4er, Bombe). */

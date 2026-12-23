@@ -9,7 +9,7 @@ import type { DataConnection, Peer } from 'peerjs';
 import { lobbyFromView, quitPlayer } from '../game/flow';
 import { setHost, successorOf } from '../game/seats';
 import { pIdx } from '../game/state';
-import type { State, View } from '../game/types';
+import type { HostWhy, State, View } from '../game/types';
 import { App } from '../ui/app';
 import { dlog } from '../ui/devlog';
 import { LS } from '../ui/storage';
@@ -121,13 +121,14 @@ let out: Out | null = null;
 
 /**
  * „Tisch verlassen“ und „Tisch auflösen“ des Gastgebers (src/ui/events.ts): Sitzt noch ein Mensch online am Tisch,
- * übernimmt der, der am längsten da ist. Sonst ist der Tisch für alle zu wie bisher.
+ * übernimmt der, der am längsten da ist. Sonst ist der Tisch für alle zu wie bisher. `slow` (W100): Die Uhr hat den
+ * Gastgeber vom Platz genommen (src/net/call.ts).
  */
-export function hostLeave(): void {
+export function hostLeave(why: HostWhy = 'leave'): void {
   const st = H.st;
   const to = st && H.live && H.peer && !out ? successorOf(st) : null;
   if (!st || !to) return hostClose();
-  setHost(st, to, 'leave');
+  setHost(st, to, why);
   // Wie bei einem Gast, der geht: in der Lobby weg, in der Partie spielt die KI. toBot lässt den Gastgeber aus
   quitPlayer(st, App.me);
   LS.del('host');
@@ -300,7 +301,7 @@ export function heirMoving(): void {
 export function heirRank(v: View, me: string): number {
   const skip = new Set([v.host]);
   for (let r = 0; ; r++) {
-    const s = successorOf({ players: v.players.filter((p) => !skip.has(p.id)), host: v.host });
+    const s = successorOf({ ...v, players: v.players.filter((p) => !skip.has(p.id)) });
     if (!s) return -1;
     if (s === me) return r;
     skip.add(s);

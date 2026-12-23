@@ -9,6 +9,7 @@ export function viewSig(v: View): string {
   const flat: Record<string, unknown> = { ...v, log: null, n: null };
   if (v.clock) flat.clock = { ...v.clock, left: 0, at: 0 };
   if (v.next != null) flat.next = 1;
+  if (v.call) flat.call = v.call.wait;
   if (v.sh?.win) flat.sh = { ...v.sh, win: { ...v.sh.win, left: 0, at: 0, until: 0 } };
   return JSON.stringify(flat);
 }

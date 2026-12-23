@@ -21,6 +21,7 @@ export const SEAT = {
   joined: (names: string, _n: number) => `${names} joined the table.`,
   left: (names: string, _n: number) => `${names} left.`,
   kick: (name: string, me: boolean, out: string) => `${name} ${me ? 'kick' : 'kicks'} ${out} out. Bye!`,
+  slow: (out: string) => `${out} wasn't ready in time and is out.`,
   timeout: (name: string) => `⏰ Time's up, the AI plays once for ${name}.`,
   timeoutPassSelf: "⏰ Time's up, the AI passed for you.",
   timeoutTitle: "Time's up!",

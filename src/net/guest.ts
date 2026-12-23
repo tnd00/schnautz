@@ -853,6 +853,7 @@ export function guestLeave(): void {
 const KEEP_INVITE: ReadonlySet<RejectCode> = new Set<RejectCode>([
   'seat.full',
   'seat.fullPlaying',
+  'seat.slow',
   'seat.knockLate',
   'seat.knockBusy',
   'net.oldPage',

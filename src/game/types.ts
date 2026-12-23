@@ -616,7 +616,8 @@ export type TossItem =
 export type TossApp = 'melone' | 'sternschnuppe' | 'kuerbis';
 
 /** W27: Warum der Gastgeber wechselt: von Hand weitergegeben, gegangen oder Verbindung abgerissen */
-export type HostWhy = 'hand' | 'leave' | 'lost';
+/** `slow` (W100): nicht rechtzeitig bereit an einem Tisch mit Einsatz */
+export type HostWhy = 'hand' | 'leave' | 'lost' | 'slow';
 
 /** Effekt aus dem Dev-Menü des Hosts, der bei allen am Tisch läuft (src/ui/devfx.ts) */
 export type DevFx = 'confetti' | 'poo' | 'ann' | 'toast' | 'updbar' | 'ceremony' | 'sfx';
@@ -632,7 +633,8 @@ export type LogEntry = LogBase &
     | { k: 'join'; bot?: boolean }
     | { k: 'leave' }
     /** Der Gastgeber (`p`) wirft jemanden aus der Lobby, `to` ist dessen Platz, `out` sein Name */
-    | { k: 'kick'; to: string; out: string }
+    /** `slow` (W100): nicht rechtzeitig bereit, ohne Sperre */
+    | { k: 'kick'; to: string; out: string; slow?: true }
     /** Ein Mensch übernimmt einen KI-Platz, `from` ist der alte Name. `lobby`: in der Lobby, also ohne Karten */
     | { k: 'takeover'; from: string; lobby?: true }
     /** Jemand geht mitten in der Partie, die KI spielt unter dem Namen weiter */
@@ -828,6 +830,11 @@ export interface View extends Omit<State, 'deck' | 'discard' | 'spare' | 'hands'
   clock?: { ids: string[]; left: number; total: number; at?: number } | null;
   /** Schnautz: Millisekunden, bis der Host die nächste Runde von selbst startet, in der Lobby bis zum Start (W16) */
   next?: number | null;
+  /**
+   * W100: Uhr am Tisch mit Einsatz: auf wen gewartet wird und wie lange noch, für diesen Platz (src/net/call.ts).
+   * Leeres `wait`: Alle sind bereit, gleich geht es los
+   */
+  call?: { ms: number; wait: string[] };
   /** W36: Beginn, Partien und Starts des Abends (`evening.since`, `.games`, `.starts`) in jeder Ansicht, auch ohne `evening` */
   eve?: [since: number, games: number, starts?: number];
 }

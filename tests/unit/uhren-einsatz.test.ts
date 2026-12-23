@@ -1,0 +1,300 @@
+/*
+ * W100: Die Uhren von „Bereit oder raus“ (src/net/call.ts) am echten Gastgeber mit nachgebauten Verbindungen. Die Regeln
+ * selbst prüft bereit-einsatz.test.ts, die Bestätigung des Verzeichnisses directory.test.ts.
+ */
+import type { DataConnection } from 'peerjs';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const dir = vi.hoisted(() => ({ sure: 'ok' as 'ok' | 'wait' | 'no', ticks: 0 }));
+vi.mock('../../src/ui/apply', () => ({ applyView: vi.fn() }));
+vi.mock('../../src/ui/screens', () => ({ setNet: vi.fn(), setWait: vi.fn(), showScreen: vi.fn() }));
+vi.mock('../../src/ui/events', () => ({ leaveTable: vi.fn() }));
+vi.mock('../../src/ui/feedback', () => ({ showReject: vi.fn(), toast: vi.fn(), annLeft: () => 0 }));
+vi.mock('../../src/net/directory', () => ({
+  dirTick: () => void dir.ticks++,
+  dirSure: () => dir.sure,
+  testMs: (ms: number) => ms,
+}));
+
+import { act } from '../../src/game/actions';
+import { setOpenGuard } from '../../src/game/open-guard';
+import { seatGuest, successorOf } from '../../src/game/seats';
+import { addBot, addLog, newState } from '../../src/game/state';
+import type { Action, State, View } from '../../src/game/types';
+import { CALL } from '../../src/net/call';
+import { H, hostCommit } from '../../src/net/host';
+import { App } from '../../src/ui/app';
+import { leaveTable } from '../../src/ui/events';
+import { showReject } from '../../src/ui/feedback';
+
+type Msg = { t: string; e?: string; s?: View };
+const conn = () => {
+  const sent: Msg[] = [];
+  return { open: true, sent, send: (m: Msg) => void sent.push(m), close: () => undefined, on: () => undefined };
+};
+const ANNA = 'p-00000000000a';
+const BEN = 'p-00000000000b';
+const ACC = (i: number) => `0000000${i}-aaaa-4bbb-8ccc-dddddddddddd`;
+let st: State;
+let conns: Record<string, ReturnType<typeof conn>>;
+
+const ids = () => st.players.map((p) => p.id);
+const bereit = () => st.players.filter((p) => p.ready).map((p) => p.id);
+const running = () => !['lobby', 'over'].includes(st.phase);
+/** Letzte Ansicht dieses Gasts */
+const seen = (id: string): View => conns[id].sent.filter((m) => m.t === 'state').at(-1)!.s!;
+const wait = (ms: number) => vi.advanceTimersByTimeAsync(ms);
+async function go(id: string, a: Action): Promise<void> {
+  expect(act(st, id, a)).toBeNull();
+  hostCommit();
+  await wait(0);
+}
+function sit(id: string, name: string): void {
+  expect(seatGuest(st, id, name)).toEqual({ id });
+  const i = st.players.length - 1;
+  Object.assign(st.players[i], { online: true, acc: ACC(i), sl: String(i).repeat(32), since: 10 + i });
+  conns[id] = conn();
+  H.conns.set(id, conns[id] as unknown as DataConnection);
+  H.keys[id] = 'k-' + id;
+}
+/** Partie vorbei, mit Zeremonie: Anna ist der Shithead */
+async function over(): Promise<void> {
+  st.phase = 'over';
+  st.game = 'shithead';
+  addLog(st, { k: 'shend', p: ANNA } as never);
+  hostCommit();
+  await wait(0);
+}
+
+beforeEach(async () => {
+  vi.useFakeTimers();
+  dir.sure = 'ok';
+  dir.ticks = 0;
+  conns = {};
+  vi.mocked(leaveTable).mockClear();
+  vi.mocked(showReject).mockClear();
+  vi.stubGlobal('window', globalThis);
+  vi.stubGlobal('location', { search: '', hostname: 'localhost' });
+  setOpenGuard({ chat: () => true, phrase: () => undefined, names: () => true, hello: () => null });
+  st = newState('h', 'Host');
+  expect(act(st, 'h', { type: 'rules', rules: { open: true, fill: false, stake: 400 } })).toBeNull();
+  Object.assign(st.players[0], { acc: ACC(0), sl: 'f'.repeat(32), since: 1 });
+  Object.assign(App, { role: 'host', me: 'h', code: 'ABCDE' });
+  Object.assign(H, { st, live: true, keys: {}, alias: {}, conns: new Map(), commitN: st.n, call: null, goAt: 0 });
+  sit(ANNA, 'Anna');
+  sit(BEN, 'Ben');
+  st.game = 'schnautz';
+  hostCommit();
+  await wait(0);
+});
+afterEach(async () => {
+  H.st = null;
+  await wait(1000);
+  H.live = false;
+  setOpenGuard(null);
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+describe('Alle bereit', () => {
+  it('es geht sofort los, auch wenn der Gastgeber als Letzter tippt', async () => {
+    await go(ANNA, { type: 'ready' });
+    await go(BEN, { type: 'ready' });
+    await go('h', { type: 'start' });
+    await wait(0);
+    expect(running()).toBe(true);
+    expect(H.call).toBeNull();
+    expect(seen(ANNA).call).toBeUndefined();
+    expect(dir.ticks).toBeGreaterThan(0);
+  });
+
+  it('allein oder nur mit KIs beginnt nichts', async () => {
+    st.players = st.players.filter((p) => p.id === 'h');
+    expect(addBot(st)).toBeNull();
+    await go('h', { type: 'start' });
+    await wait(120_000);
+    expect(st.phase).toBe('lobby');
+    expect(bereit()).toEqual(['h']);
+    expect(seen(ANNA).call).toBeUndefined();
+  });
+
+  it('wartet auf die Bestätigung des Verzeichnisses', async () => {
+    dir.sure = 'wait';
+    for (const id of [ANNA, BEN, 'h']) await go(id, { type: 'ready' });
+    await wait(5000);
+    expect(st.phase).toBe('lobby');
+    // Alle sehen, dass niemand mehr fehlt
+    expect(seen(ANNA).call).toEqual({ ms: 0, wait: [] });
+    dir.sure = 'ok';
+    await wait(600);
+    expect(running()).toBe(true);
+    expect(seen(ANNA).call).toBeUndefined();
+    expect(showReject).not.toHaveBeenCalled();
+  });
+
+  it.each(['no', 'wait'] as const)(
+    'kommt keine (%s), erfährt der Gastgeber es und ist nicht mehr bereit',
+    async (sure) => {
+      dir.sure = sure;
+      for (const id of [ANNA, BEN, 'h']) await go(id, { type: 'ready' });
+      await wait(CALL.confirm + 600);
+      expect(st.phase).toBe('lobby');
+      expect(showReject).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ e: 'stake.dir' }), 'start');
+      expect(bereit()).toEqual([ANNA, BEN]);
+    },
+  );
+});
+
+describe('Gäste fehlen', () => {
+  it('nach 20 Sekunden sind sie raus, ohne Sperre, dann ist der Tisch 10 Sekunden offen und es geht los', async () => {
+    await go(ANNA, { type: 'ready' });
+    await go('h', { type: 'start' });
+    expect(seen(ANNA).call).toEqual({ ms: CALL.guest, wait: [BEN] });
+    await wait(CALL.guest - 600);
+    expect(ids()).toContain(BEN);
+    await wait(700);
+    expect(ids()).toEqual(['h', ANNA]);
+    expect(conns[BEN].sent.at(-1)).toMatchObject({ t: 'reject', e: 'seat.slow' });
+    expect(st.ban ?? []).toEqual([]);
+    expect(H.keys).toEqual({ [ANNA]: 'k-' + ANNA });
+    expect(st.log.at(-1)).toMatchObject({ k: 'kick', to: BEN, out: 'Ben', slow: true });
+    expect(seen(ANNA).call).toBeUndefined();
+    expect(seen(ANNA).next).toBeGreaterThan(CALL.open - 1000);
+    await wait(CALL.open - 600);
+    expect(st.phase).toBe('lobby');
+    await wait(1200);
+    expect(running()).toBe(true);
+    expect(H.goAt).toBe(0);
+    // Ben darf wieder dazu, sobald die Partie vorbei ist
+    st.phase = 'lobby';
+    expect(seatGuest(st, 'p-0000000000ff', 'Ben')).toEqual({ id: 'p-0000000000ff' });
+  });
+
+  it('wer später kommt, hat seine eigenen 20 Sekunden, alle zusammen höchstens 60', async () => {
+    await go(ANNA, { type: 'ready' });
+    await go('h', { type: 'start' });
+    await wait(15_000);
+    sit('p-00000000000c', 'Cem');
+    hostCommit();
+    await wait(0);
+    // Jeder sieht seine eigene Frist, wer bereit ist, die letzte
+    expect(seen(BEN).call!.ms).toBe(5000);
+    expect(seen('p-00000000000c').call!.ms).toBe(CALL.guest);
+    expect(seen(ANNA).call).toEqual({ ms: CALL.guest, wait: [BEN, 'p-00000000000c'] });
+    await wait(5600);
+    expect(ids()).toEqual(['h', ANNA, 'p-00000000000c']);
+    await wait(12_000);
+    sit('p-00000000000d', 'Dora');
+    hostCommit();
+    await wait(13_000);
+    sit('p-00000000000e', 'Edda');
+    hostCommit();
+    await wait(0);
+    expect(seen('p-00000000000e').call!.ms).toBeLessThan(CALL.guests - 45_000 + 1);
+    await wait(15_000);
+    expect(ids()).toEqual(['h', ANNA]);
+    // Die 60 Sekunden sind um: ohne weitere Pause los
+    expect(running()).toBe(true);
+  });
+
+  it('wird jemand rechtzeitig bereit, geht es gleich los und niemand fliegt', async () => {
+    await go(ANNA, { type: 'ready' });
+    await go('h', { type: 'start' });
+    await wait(10_000);
+    await go(BEN, { type: 'ready' });
+    await wait(0);
+    expect(running()).toBe(true);
+    expect(ids()).toEqual(['h', ANNA, BEN]);
+  });
+
+  it('fliegen alle, wartet der Gastgeber allein weiter, der Nächste bekommt wieder volle 20 Sekunden', async () => {
+    await go('h', { type: 'start' });
+    await wait(90_000);
+    expect(ids()).toEqual(['h']);
+    expect(st.phase).toBe('lobby');
+    expect(H.goAt).toBe(0);
+    sit('p-00000000000c', 'Cem');
+    hostCommit();
+    await wait(0);
+    expect(seen('p-00000000000c').call).toEqual({ ms: CALL.guest, wait: ['p-00000000000c'] });
+  });
+
+  it('nach der Partie erst nach der Zeremonie, dann über die Lobby, wer bereit ist, bleibt es', async () => {
+    await over();
+    st.players.forEach((p) => (p.ready = false));
+    await go(ANNA, { type: 'ready' });
+    await go('h', { type: 'force' });
+    expect(H.call).toBeNull();
+    await wait(3000);
+    expect(H.call).toBeNull();
+    await wait(CALL.guest - 1000);
+    expect(st.phase).toBe('over');
+    expect(seen(ANNA).call?.wait).toEqual([BEN]);
+    await wait(12_000);
+    expect(st.phase).toBe('lobby');
+    expect(ids()).toEqual(['h', ANNA]);
+    expect(bereit()).toEqual(['h', ANNA]);
+  });
+});
+
+describe('Gastgeber fehlt', () => {
+  it('solange niemand bereit ist, läuft nichts', async () => {
+    await wait(300_000);
+    expect(leaveTable).not.toHaveBeenCalled();
+    expect(H.call).toBeNull();
+    expect(ids()).toHaveLength(3);
+  });
+
+  it('in der Lobby 60 Sekunden, jeder Tipp und jeder neue Gast stellt sie zurück', async () => {
+    await go(ANNA, { type: 'ready' });
+    expect(seen(ANNA).call).toEqual({ ms: CALL.lobby, wait: ['h'] });
+    await wait(50_000);
+    await go('h', { type: 'rules', rules: { turnSecs: 30 } });
+    expect(seen(ANNA).call!.ms).toBe(CALL.lobby);
+    await wait(50_000);
+    sit('p-00000000000c', 'Cem');
+    hostCommit();
+    await wait(0);
+    expect(seen(ANNA).call!.ms).toBe(CALL.lobby);
+    // Was andere tun, stellt nichts zurück
+    await wait(30_000);
+    await go(BEN, { type: 'ready' });
+    expect(seen(ANNA).call!.ms).toBeLessThanOrEqual(30_000);
+    expect(leaveTable).not.toHaveBeenCalled();
+    await wait(30_600);
+    expect(leaveTable).toHaveBeenCalledExactlyOnceWith(true);
+    expect(ids()).toHaveLength(4);
+  });
+
+  it('nach der Partie 30 Sekunden ab Ende der Zeremonie, dann übernimmt aus der Lobby der erste Bereite', async () => {
+    await over();
+    st.players.forEach((p) => (p.ready = false));
+    await go(BEN, { type: 'ready' });
+    const quiet = 12_000;
+    await wait(quiet);
+    expect(seen(BEN).call!.wait).toEqual(['h']);
+    expect(seen(BEN).call!.ms).toBeLessThanOrEqual(CALL.over);
+    expect(leaveTable).not.toHaveBeenCalled();
+    await wait(CALL.over);
+    expect(leaveTable).toHaveBeenCalledExactlyOnceWith(true);
+    expect(st.phase).toBe('lobby');
+    expect(bereit()).toEqual([BEN]);
+    expect(successorOf(st)).toBe(BEN);
+  });
+
+  it('wird er bereit, läuft die Uhr der Gäste weiter wie nach seinem Tipp', async () => {
+    await go(ANNA, { type: 'ready' });
+    await wait(40_000);
+    await go('h', { type: 'ready' });
+    expect(seen(BEN).call).toEqual({ ms: CALL.guest, wait: [BEN] });
+  });
+});
+
+it('ohne Einsatz läuft keine dieser Uhren', async () => {
+  delete st.rules.stake;
+  await go(ANNA, { type: 'ready' });
+  await wait(120_000);
+  expect(H.call).toBeNull();
+  expect(leaveTable).not.toHaveBeenCalled();
+  expect(ids()).toHaveLength(3);
+});

@@ -1,0 +1,185 @@
+/*
+ * W100: „Bereit oder raus“ an Tischen mit Einsatz. Zwischen zwei Partien läuft beim Gastgeber eine Uhr, sobald jemand
+ * wartet: Wer fehlt (lacking in seats.ts), verliert danach seinen Platz, ohne Sperre. Fehlt der Gastgeber selbst, geht
+ * der Tisch geordnet an den ersten Bereiten. Sind alle bereit, beginnt die Partie hier und nur hier (goStake), sobald
+ * das Verzeichnis die Konten am Tisch bestätigt hat, denn sonst könnte niemand setzen. Alles steht nur im Speicher,
+ * nach einem Wechsel fangen die Uhren neu an. Lädt nach (hostCommit), nie statisch importieren (einstieg.test.ts).
+ */
+import { goStake } from '../game/actions';
+import { toLobby } from '../game/flow';
+import { rj } from '../game/reject';
+import { between, lacking, outSeat } from '../game/seats';
+import { pIdx } from '../game/state';
+import type { ActResult, LogEntry, State } from '../game/types';
+import { App } from '../ui/app';
+import { revealDelayOf, ZER_REVEAL_MS } from '../ui/ceremony-plan';
+import { dlog } from '../ui/devlog';
+import { leaveTable } from '../ui/events';
+import { showReject } from '../ui/feedback';
+import { seqMsOf } from '../ui/shithead/sequence';
+import { dirSure, dirTick, testMs } from './directory';
+import { H, hostCommit } from './host';
+import { ffwdInLog } from './pace';
+
+/** Fristen in ms (Annahmen von a0, web-wuensche.md W100) */
+export const CALL = {
+  /** Je Gast, ab dem Tipp des Gastgebers oder dem eigenen Beitritt */
+  guest: 20_000,
+  /** Alle Gäste zusammen, danach geht es mit den Bereiten los */
+  guests: 60_000,
+  /** Gastgeber nach der Partie und in der Lobby */
+  over: 30_000,
+  lobby: 60_000,
+  /** Nach einem Rauswurf bleibt der Tisch so lange offen (Countdown in der Lobby) */
+  open: 10_000,
+  /** So lange darf das Verzeichnis die Konten höchstens nicht bestätigen */
+  confirm: 20_000,
+};
+const STEP_MS = 500;
+
+const C = {
+  st: null as State | null,
+  iv: null as ReturnType<typeof setInterval> | null,
+  /** Bis dahin läuft die Zeremonie, vorher beginnt keine Uhr */
+  quiet: 0,
+  /** Ende je Platz, der fehlt */
+  due: {} as Record<string, number>,
+  /** Ende für alle Gäste zusammen */
+  end: 0,
+  /** Was der Gastgeber zuletzt getan hat, jede Änderung stellt seine Uhr in der Lobby zurück */
+  tap: '',
+  /** Bis dahin ist der Tisch nach einem Rauswurf offen */
+  open: 0,
+  /** Seit wann alle bereit sind und nur noch die Bestätigung fehlt */
+  ask: 0,
+};
+
+function clear(): void {
+  // Nur den eigenen Countdown anhalten, den von autostart.ts nicht
+  if (C.open && H.goAt === C.open) H.goAt = 0;
+  Object.assign(C, { due: {}, end: 0, tap: '', open: 0, ask: 0 });
+  H.call = null;
+}
+
+function stop(): void {
+  if (C.iv) clearInterval(C.iv);
+  Object.assign(C, { iv: null, st: null, quiet: 0 });
+  clear();
+}
+
+/** Nach jedem hostCommit an einem Tisch mit Einsatz, `fresh` sind die neuen Einträge */
+export function callSync(fresh: readonly LogEntry[]): void {
+  const st = H.st;
+  if (st && C.st !== st) {
+    stop();
+    C.st = st;
+  }
+  if (st?.phase === 'over') {
+    const ms = revealDelayOf(st.game, fresh, seqMsOf([...fresh]), { ffwd: ffwdInLog(st.log), result: st.result });
+    if (ms) C.quiet = Date.now() + ms + ZER_REVEAL_MS;
+  }
+  tick();
+}
+
+function tick(): void {
+  const st = H.st;
+  if (App.role !== 'host' || !st || st !== C.st || !H.live || !st.rules.stake || !between(st) || st.host !== App.me)
+    return stop();
+  C.iv ??= setInterval(tick, STEP_MS);
+  const was = JSON.stringify([H.call, H.goAt]);
+  if (step(st, Date.now()) || JSON.stringify([H.call, H.goAt]) !== was) hostCommit();
+}
+
+/** Was jeder Tipp des Gastgebers in der Lobby ändert: Spiel, Regeln, Leute, Stimme, eigene Einträge im Verlauf */
+const tapOf = (st: State): string =>
+  JSON.stringify([
+    st.game,
+    st.rules,
+    st.players.map((p) => p.id),
+    st.votes?.[st.host],
+    [...st.log].reverse().find((e) => e.p === st.host)?.n,
+  ]);
+
+/** Zurück in die Lobby, wer bereit ist, bleibt es */
+function lobbyReady(st: State): void {
+  const ready = st.players.filter((p) => p.ready);
+  toLobby(st, true);
+  ready.forEach((p) => (p.ready = true));
+}
+
+/** Ein Schritt der Uhren. true, wenn sich der Stand geändert hat */
+function step(st: State, now: number): boolean {
+  const miss = lacking(st);
+  const from = Math.max(now, C.quiet);
+  const lobby = st.phase === 'lobby';
+  const humans = st.players.filter((p) => !p.bot);
+  if (miss.some((p) => p.id === st.host)) {
+    // Auf den Gastgeber wartet erst jemand, wenn ein Gast bereit ist
+    if (miss.length === humans.length) return (clear(), false);
+    const tap = lobby ? tapOf(st) : 'over';
+    if (C.tap !== tap) {
+      clear();
+      Object.assign(C, { tap, due: { [st.host]: from + testMs(lobby ? CALL.lobby : CALL.over) } });
+    }
+    show(now);
+    if (now < C.due[st.host]) return false;
+    dlog('net', 'Gastgeber nicht rechtzeitig bereit, der Tisch geht weiter');
+    // Raus geht es wie beim Verlassen: Platz in der Lobby frei, der erste Bereite übernimmt
+    if (!lobby) lobbyReady(st);
+    stop();
+    leaveTable(true);
+    return false;
+  }
+  C.tap = '';
+  if (miss.length) {
+    C.ask = 0;
+    C.end ||= from + testMs(CALL.guests);
+    C.due = Object.fromEntries(miss.map((p) => [p.id, C.due[p.id] ?? Math.min(from + testMs(CALL.guest), C.end)]));
+    show(now);
+    const late = miss.filter((p) => now >= C.due[p.id]);
+    if (!late.length) return false;
+    // Erst die Lobby zeigen, im nächsten Schritt wird dort der Platz frei (Meldung wie beim Rauswurf)
+    if (!lobby) return (lobbyReady(st), true);
+    for (const p of late) {
+      dlog('net', `${p.name} nicht rechtzeitig bereit, Platz frei`);
+      outSeat(st, st.host, pIdx(st, p.id), true);
+    }
+    C.open = Math.max(now, Math.min(now + testMs(CALL.open), C.end));
+    H.goAt = C.open;
+    return true;
+  }
+  C.due = {};
+  H.call = null;
+  // Allein spielt niemand um Coins, der Tisch wartet auf den Nächsten
+  if (humans.length < 2) return (clear(), false);
+  if (now < C.open) return false;
+  C.ask ||= now;
+  dirTick(st, App.code);
+  const err = beginNow(st, now);
+  if (err === 'wait') {
+    // Bis zu 6 Sekunden (directory.ts): Alle sind bereit, gleich geht es los
+    H.call = {};
+    return false;
+  }
+  if (!err) return (clear(), true);
+  dlog('net', `Start mit Einsatz geht nicht: ${err.e}`);
+  clear();
+  humans.forEach((p) => p.id === st.host && (p.ready = false));
+  showReject(err, 'start');
+  return true;
+}
+
+/** Partie beginnen, sobald das Verzeichnis die Konten kennt. `wait`: gleich noch einmal */
+function beginNow(st: State, now: number): ActResult | 'wait' {
+  const inTime = now - C.ask < testMs(CALL.confirm);
+  const sure = dirSure(st, App.code, C.ask);
+  if (sure !== 'ok') return sure === 'wait' && inTime ? 'wait' : rj('stake.dir');
+  const err = goStake(st);
+  // Pasch lädt nach
+  return err?.e === 'net.loading' && inTime ? 'wait' : err;
+}
+
+/** Die Uhr für alle, erst nach der Zeremonie */
+function show(now: number): void {
+  H.call = now >= C.quiet ? C.due : null;
+}

@@ -132,6 +132,11 @@ describe('Einstiegsstück', () => {
     expect(staticImports(/(?:^|\/)handover$/)).toEqual([]);
   });
 
+  it('lädt die Uhren um den Einsatz (W100, src/net/call.ts) nur nach', () => {
+    expect(staticImports(/(?:^|\/)call$/)).toEqual([]);
+    expect(readFileSync(join(SRC, 'net/host.ts'), 'utf8')).toContain("import('./call')");
+  });
+
   it('lädt das Siegel je Platz (W101, src/net/siegel.ts) nur nach', () => {
     expect(staticImports(/(?:^|\/)siegel$/)).toEqual([]);
     // Ohne den dynamischen Import wäre der Wächter leer

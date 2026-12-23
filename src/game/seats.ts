@@ -84,7 +84,7 @@ export function fillForStart(st: State, rng?: Rng): ActResult {
 }
 
 /** Zwischen zwei Partien */
-const between = (st: { phase?: Phase }): boolean => st.phase === 'lobby' || st.phase === 'over';
+export const between = (st: { phase?: Phase }): boolean => st.phase === 'lobby' || st.phase === 'over';
 
 /**
  * W37: Platz mit Konto an einem Tisch mit Einsatz, nur mit seinem Schlüssel zu haben (auch als KI nicht übernehmbar).
@@ -208,11 +208,16 @@ export function kickSeat(st: State, by: string, id: string): ActResult {
   if (!p || p.bot || p.id === st.host) return rj('any.noSuchSeat');
   banKey(st, nameKey(p.name));
   banKey(st, p.dh);
-  st.players.splice(i, 1);
+  outSeat(st, by, i);
+  return null;
+}
+
+/** Platz weg. `slow` (W100): nicht rechtzeitig bereit, ohne Sperre, wer will, setzt sich wieder dazu */
+export function outSeat(st: State, by: string, i: number, slow?: true): void {
+  const [p] = st.players.splice(i, 1);
   dropVote(st, p.id);
   // Weniger Leute verletzen keine Platzgrenze, syncSeats wäre hier ohne Wirkung
-  addLog(st, { k: 'kick', p: by, to: p.id, out: p.name });
-  return null;
+  addLog(st, { k: 'kick', p: by, to: p.id, out: p.name, ...(slow && { slow }) });
 }
 
 /** Plätze, die ein neuer Gast jetzt bekäme: in der Lobby freie und KI-Plätze, in der Partie nur KI-Plätze. */

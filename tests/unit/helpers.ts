@@ -139,6 +139,7 @@ export const REJECT_SAMPLES: Readonly<Record<RejectCode, RejectArgs | undefined>
   'seat.fullPlaying': undefined,
   'seat.taken': undefined,
   'seat.kicked': undefined,
+  'seat.slow': undefined,
   'seat.knockNo': undefined,
   'seat.knockLate': undefined,
   'seat.knockBusy': undefined,
@@ -254,6 +255,7 @@ export const REJECT_SAMPLES: Readonly<Record<RejectCode, RejectArgs | undefined>
   'stake.fixed': undefined,
   'stake.noAcc': undefined,
   'stake.wait': undefined,
+  'stake.dir': undefined,
   'acc.taken': undefined,
   'acc.locked': undefined,
 };

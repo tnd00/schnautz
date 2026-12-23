@@ -28,6 +28,8 @@ export const SEAT = {
   left: (names: string, n: number) => `${names} ${n === 1 ? 'ist' : 'sind'} gegangen.`,
   /** Der Gastgeber wirft in der Lobby jemanden raus, `me` heißt, ich bin der Gastgeber */
   kick: (name: string, _me: boolean, out: string) => `${name} wirft ${out} raus. Tschüss!`,
+  /** W100: nicht rechtzeitig bereit an einem Tisch mit Einsatz */
+  slow: (out: string) => `${out} war nicht rechtzeitig bereit und ist raus.`,
   /** Fremde Zeit um, klein mit leisem Ton */
   timeout: (name: string) => `⏰ Zeit um, die KI spielt einmal für ${name}.`,
   /** Eigene Zeit um bei Durak, wenn die KI nur gepasst hat */

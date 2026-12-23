@@ -384,6 +384,24 @@ describe('sanitizeView: Felder seit 2.19 mit bösen Werten', () => {
     expect(sanitizeView(e)).toBe(false);
   });
 
+  it('W100: Die Uhr um den Einsatz behält nur Restzeit und Plätze, `slow` ist nur wahr oder fehlt', () => {
+    const v = viewFor(newState('h', 'Host'), 'h');
+    Object.assign(v, { call: { ms: 9e9, wait: ['h'], who: '<img src=x>' } });
+    v.log.push({ n: 1, k: 'kick', p: 'h', to: 'b', out: 'Ben', slow: '<b>' } as never, {
+      n: 2,
+      k: 'kick',
+      p: 'h',
+      to: 'b',
+      out: 'Ben',
+      slow: true,
+    });
+    expect(sanitizeView(v)).toBe(true);
+    expect(v.call).toEqual({ ms: 600_000, wait: ['h'] });
+    expect(v.log.slice(-2).map((e) => 'slow' in e && e.slow)).toEqual([false, true]);
+    Object.assign(v, { call: { ms: 5, wait: [BAD] } });
+    expect(sanitizeView(v)).toBe(false);
+  });
+
   it('Abbruch-Wertung: Zahlen werden Zahlen, fremdes Konto fällt weg, falsche Kennung verwirft', () => {
     const v = fresh();
     const last = () => v.log[v.log.length - 1] as unknown as { m: unknown; rk: unknown[][] };

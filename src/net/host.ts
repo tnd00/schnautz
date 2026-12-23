@@ -14,6 +14,7 @@ import { checkReady, lateReturn, quitPlayer } from '../game/flow';
 import {
   awaitReturn,
   banKey,
+  between,
   helloSeat,
   mustKnock,
   reclaimSeat,
@@ -132,6 +133,8 @@ export const H = {
   dirOn: false,
   /** Start nach Countdown (W16, src/net/autostart.ts): Zeitpunkt des Starts, 0 ohne Countdown */
   goAt: 0,
+  /** W100: Uhr am Tisch mit Einsatz (src/net/call.ts): Ende je Platz, der fehlt */
+  call: null as Record<string, number> | null,
   /** W27: Als Nachfolger übernommen, noch nicht offen. Wer vorher Gast war, kommt so wieder an seinen Platz */
   took: null as { pid: string; key: string; name: string } | null,
   /** W27: Wer den Verzeichnis-Schlüssel zuletzt bekam (sendDirKey) */
@@ -179,6 +182,7 @@ function resetHost(): void {
   H.live = false;
   H.dirOn = false;
   H.goAt = 0;
+  H.call = null;
   H.took = null;
   H.dirTo = '';
   H.leaving = false;
@@ -739,6 +743,11 @@ function hostView(st: State, pid: string, own = false): View {
   }
   clockFor(v, own);
   nextFor(v);
+  // Wer fehlt, sieht seine eigene Frist, alle anderen die letzte. Fehlt niemand, geht es gleich los
+  if (H.call) {
+    const at = H.call[pid] ?? Math.max(0, ...Object.values(H.call));
+    v.call = { ms: Math.max(0, at - Date.now()), wait: Object.keys(H.call) };
+  }
   // Was übers Netz geht, muss in eine PeerJS-Nachricht passen
   return own ? v : fitView(v);
 }
@@ -848,11 +857,11 @@ function dirSync(close?: boolean): void {
 function hostKick(st: State, fresh: LogEntry[]): void {
   for (const e of fresh) {
     if (e.k !== 'kick') continue;
-    banKey(st, H.keys[e.to]);
+    if (!e.slow) banKey(st, H.keys[e.to]);
     const conn = H.conns.get(e.to);
     // Ohne Eintrag in conns ist das Schließen für hostClosed kein Verbindungsabbruch mehr
     H.conns.delete(e.to);
-    if (conn) rejectConn(conn, st, e.to, rj('seat.kicked'));
+    if (conn) rejectConn(conn, st, e.to, rj(e.slow ? 'seat.slow' : 'seat.kicked'));
   }
 }
 
@@ -900,6 +909,8 @@ export function hostCommit(): void {
     H.conns.forEach((conn, pid) => hostSend(conn, { t: 'state', s: hostView(st, pid) }));
     applyView(hostOwnView(st));
   }
+  // W100: Uhren zwischen zwei Partien um Coins, dort beginnt auch die nächste
+  if (H.call || (st.rules.stake && between(st))) void import('./call').then((m) => m.callSync(fresh)).catch(() => 0);
   // Nur Chat, Reaktionen, Würfe oder Klänge: Geplante KI-Züge behalten ihre Denkpause
   if (!cosmeticOnly(fresh)) botTick();
 }

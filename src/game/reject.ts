@@ -35,6 +35,8 @@ export const REJECT_CODES = [
   'seat.taken',
   // Rausgeworfen oder gesperrt (Rauswerfen in der Lobby), die Einladung endet
   'seat.kicked',
+  // W100: nicht rechtzeitig bereit an einem Tisch mit Einsatz, die Einladung bleibt
+  'seat.slow',
   // W51 Anklopfen mitten in der Partie: Gastgeber sagt nein, keine Antwort (oder er ist weg), schon jemand vor der Tür
   'seat.knockNo',
   'seat.knockLate',
@@ -177,6 +179,8 @@ export const REJECT_CODES = [
   // W100: Bereit geht um Coins nur mit Konto, los geht es erst, wenn alle bereit sind
   'stake.noAcc',
   'stake.wait',
+  // Das Verzeichnis kennt die Konten am Tisch noch nicht, ohne könnte niemand setzen
+  'stake.dir',
   // Konto am Tisch mit Einsatz (W37): schon an einem anderen Platz, während der Partie fest
   'acc.taken',
   'acc.locked',

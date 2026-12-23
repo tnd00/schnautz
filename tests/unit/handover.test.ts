@@ -529,6 +529,11 @@ describe('Rückfall nach einem Absturz', () => {
     expect(HO.heirRank(v, 'p-tom')).toBe(1);
     expect(HO.heirRank(v, 'h')).toBe(-1);
     expect(HO.heirRank(v, 'p-ki')).toBe(-1);
+    // W100: Um Coins kommt zuerst, wer schon bereit ist, wie bei successorOf (dort liegt der Verzeichnis-Schlüssel)
+    const s = structuredClone({ ...v, phase: 'over' as const, rules: { ...v.rules, stake: 100 } });
+    s.players.find((p) => p.id === 'p-tom')!.ready = true;
+    expect(HO.heirRank(s, 'p-tom')).toBe(0);
+    expect(HO.heirRank(s, 'p-mia')).toBe(1);
   });
 
   it('der Zweite übernimmt erst 30 s später und nur, wenn niemand unter dem Code antwortet', async () => {

@@ -54,6 +54,7 @@ const SAMPLES: { [K in LogKind]: readonly Sample<K>[] } = {
   kick: [
     { k: 'kick', p: 'a', to: 'z', out: 'Zora <3' },
     { k: 'kick', p: 'b', to: 'z', out: 'Zora' },
+    { k: 'kick', p: 'b', to: 'z', out: 'Zora <3', slow: true },
   ],
   takeover: [
     { k: 'takeover', p: 'a', from: 'KI Igor & Co' },
@@ -130,6 +131,8 @@ const SAMPLES: { [K in LogKind]: readonly Sample<K>[] } = {
     { k: 'host', p: 'a', from: 'b', fn: 'Tom & Jo', why: 'hand' },
     { k: 'host', p: 'b', from: 'z', fn: 'Zora', why: 'leave' },
     { k: 'host', p: 'o', from: 'a', fn: 'Lena', why: 'lost' },
+    { k: 'host', p: 'b', from: 'z', fn: 'Zora', why: 'slow' },
+    { k: 'host', p: 'b', from: 'a', fn: 'Lena', why: 'slow' },
   ],
   chat: [
     { k: 'chat', p: 'a', text: 'Hallo <i>' },
