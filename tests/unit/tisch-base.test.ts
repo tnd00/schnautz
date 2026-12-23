@@ -257,6 +257,13 @@ describe('W81: Meldungen', () => {
     expect(Object.keys(meldungOf(cue('small'), m)).sort()).toEqual(['art', 'dauerMs', 'e', 'stufe', 'text']);
     expect(meldungOf(cue('big'), { text: 'Fertig' }).titel).toBe('Fertig');
   });
+
+  it('klebt keine Sätze zusammen, auch nicht Satz und Plakette (Schnautz am Rundenende)', () => {
+    const sub = 'Tom klopft mit 11 ♠️.<span class="szcqs"><span class="szcq">🛟 Du schwimmst jetzt</span></span>';
+    expect(meldungOf(cue('big'), { text: 'Aufgedeckt!', sub }).unter).toBe(
+      'Tom klopft mit 11 ♠️. 🛟 Du schwimmst jetzt',
+    );
+  });
 });
 
 describe('Eingaben aus der App', () => {

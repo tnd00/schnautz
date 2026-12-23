@@ -54,7 +54,7 @@ export function cbLastSub(after: number, pile: boolean): string {
 
 /** „Lena darf spionieren.“ */
 export const cbOtherPower = (name: string, what: string): string => `${name} darf ${what}.`;
-/** „Lena hat die Dame von der Ablage genommen, 12.“ */
+/** „Lena hat die Dame von der Ablage genommen (12 Punkte).“ */
 export const cbOtherPile = (name: string, card: string, val: string): string =>
   `${name} hat ${card} von der Ablage genommen${val}.`;
 export const cbOtherDeck = (name: string): string => `${name} hat vom Stapel gezogen und überlegt.`;

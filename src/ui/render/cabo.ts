@@ -91,7 +91,7 @@ export type CbRole =
  */
 function cbCardWords(v: View, c: Card, def: boolean): { name: string; val: string } {
   const w = CB_UI.card(rankOf(c), suitOf(c) === 'H' || suitOf(c) === 'D', def);
-  return { name: w.name, val: w.face ? `, ${CB_TABLE.val(cbValAt(v, c))}` : '' };
+  return { name: w.name, val: w.face ? ` (${CB_TABLE.points(cbValAt(v, c))})` : '' };
 }
 
 /** Eigene Reihe, wenn ich diese Runde mitspiele. */

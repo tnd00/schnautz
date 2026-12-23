@@ -165,7 +165,9 @@ describe('Statuszeile Cabo', () => {
     const cur = turnOf(st);
     const name = st.players[st.turn].name;
     st.cb!.hold = { by: cur, c: 'SD', from: 'pile' };
-    expect(statusFor(st, other(st)).text).toBe(`${name} ist dran. | ${name} hat die Dame von der Ablage genommen, 12.`);
+    expect(statusFor(st, other(st)).text).toBe(
+      `${name} ist dran. | ${name} hat die Dame von der Ablage genommen (12 Punkte).`,
+    );
     st.cb!.hold = { by: cur, c: 'SD', from: 'deck' };
     expect(statusFor(st, other(st)).text).toBe(`${name} ist dran. | ${name} hat vom Stapel gezogen und überlegt.`);
   });

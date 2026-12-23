@@ -23,7 +23,8 @@ export interface Meldung {
 const STUFE: Readonly<Record<Level, Meldung['stufe']>> = { small: 'klein', mid: 'mittel', big: 'gross' };
 
 /** Mehrere Sätze in eigenen Elementen kleben sonst aneinander */
-const lines = (h: string): string => plain(h.replace(/<br\b[^>]*>|<\/(?:span|p|div)>(?=<)/g, ' '));
+const lines = (h: string): string =>
+  plain(h.replace(/<br\b[^>]*>|<\/(?:span|p|div)>(?=<)|(?<=[.!?])(?=<(?:span|p|div)\b)/g, ' '));
 
 export function meldungOf(c: CueEvent, m: Msg): Meldung {
   const gross = c.level === 'big';
