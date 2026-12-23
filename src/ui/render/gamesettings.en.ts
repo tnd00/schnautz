@@ -31,6 +31,9 @@ export const turnLabel = (s: number): string => (s ? `${s} s` : 'off');
 /** The same, read aloud at the slider */
 export const turnText = (s: number): string => (s ? `${s} seconds per turn` : 'no time limit');
 
+/** "1 life" or "3 lives" */
+const livesOf = (r: Pick<Rules, 'lives'>): string => `${num(r.lives)} ${num(r.lives) === 1 ? 'life' : 'lives'}`;
+
 /** One rule as a switch. Locked for guests. */
 export type RuleDef = {
   attr: 'rule' | 'shrule' | 'dkrule' | 'cbrule' | 'parule';
@@ -67,7 +70,7 @@ export function ruleDefs(r: Rules, g: GameKind): RuleDef[] {
           `On every new pile everyone may, even whoever's turn it is. Play goes on after up to ${Math.round(SH_WIN_MS / 1000)} seconds`,
         ),
         t('cut', 'Cut in a bomb', 'Got the missing cards for four of a kind? Throw them in as a bomb any time'),
-        t('deck5', `Two decks from ${SH_TWO_DECKS - 1}`, `From ${SH_TWO_DECKS} people on it's always two decks`),
+        t('deck5', `Two decks from ${SH_TWO_DECKS - 1}`, `With ${SH_TWO_DECKS} or more people it's always two decks`),
       ];
     }
     case 'durak': {
@@ -121,7 +124,7 @@ export function ruleDefs(r: Rules, g: GameKind): RuleDef[] {
           off: 'Two Queens and both black Kings count as normal here.',
         },
         c('minus', 'Red King −1', 'From Cambio, call it right and keep the minus'),
-        c('king', 'Black King peeks', 'From Cambio, look and then swap'),
+        c('king', 'Black King swap', 'From Cambio, look and then swap'),
         c(
           'steal',
           'Snap others',
@@ -206,9 +209,9 @@ export function ruleNote(g: GameKind): string {
     case 'shithead':
       return 'Four of a kind in a row is always a bomb and burns the pile. Whoever plays the fourth goes again.';
     case 'durak':
-      return `Up to ${DK_FULL_DECK - 1} people play with 36 cards from 6 to Ace, from ${DK_FULL_DECK} people on with all 52. Whoever is left holding cards is the Durak and wears the ${LOSER_MARK.durak}.`;
+      return `Up to ${DK_FULL_DECK - 1} people play with 36 cards from 6 to Ace, ${DK_FULL_DECK} or more with all 52. Whoever is left holding cards is the Durak and wears the ${LOSER_MARK.durak}.`;
     case 'cabo':
-      return `From ${CB_TWO_DECKS} people on, it's two decks. Whoever has the fewest points at the end becomes Peek King and keeps the crown until someone else wins.`;
+      return `With ${CB_TWO_DECKS} or more people it's two decks. Whoever has the fewest points at the end becomes Peek King and keeps the crown until someone else wins.`;
     case 'pasch':
       return 'At the start everyone rolls all five dice once, the highest roll starts. If several tie for the lead at the end, there is a roll-off.';
     case 'schnautz':
@@ -225,8 +228,7 @@ export function ruleNote(g: GameKind): string {
 export function deviations(r: Rules, g: GameKind): string[] {
   const out: string[] = [];
   const s = r.turnSecs;
-  if (g === 'schnautz' && r.lives !== DEFAULT_RULES.lives)
-    out.push(`<li class="rc on num">${num(r.lives)} lives each</li>`);
+  if (g === 'schnautz' && r.lives !== DEFAULT_RULES.lives) out.push(`<li class="rc on num">${livesOf(r)} each</li>`);
   const target = (r.cb ?? DEFAULT_RULES.cb).target;
   if (g === 'cabo' && target !== DEFAULT_RULES.cb.target)
     out.push(`<li class="rc on num">Up to ${num(target)} points</li>`);
@@ -247,7 +249,7 @@ export function deviations(r: Rules, g: GameKind): string[] {
 /** The same deviations as short words for a single line, like "8 skips off". */
 export function deviationWords(r: Rules, g: GameKind): string[] {
   const out: string[] = [];
-  if (g === 'schnautz' && r.lives !== DEFAULT_RULES.lives) out.push(`${num(r.lives)} lives`);
+  if (g === 'schnautz' && r.lives !== DEFAULT_RULES.lives) out.push(livesOf(r));
   const target = (r.cb ?? DEFAULT_RULES.cb).target;
   if (g === 'cabo' && target !== DEFAULT_RULES.cb.target) out.push(`up to ${num(target)} points`);
   if (r.turnSecs !== turnDefault(g)) out.push(r.turnSecs ? `${num(r.turnSecs)} s per turn` : 'no time limit');
@@ -267,8 +269,8 @@ export function deviationNotes(r: Rules, g: GameKind): DeviationNote[] {
   const out: DeviationNote[] = [];
   if (g === 'schnautz' && r.lives !== DEFAULT_RULES.lives)
     out.push({
-      title: `${num(r.lives)} lives`,
-      text: `Everyone starts with ${num(r.lives)} lives instead of ${DEFAULT_RULES.lives}.`,
+      title: livesOf(r),
+      text: `Everyone starts with ${livesOf(r)} instead of ${DEFAULT_RULES.lives}.`,
       rule: 'lives',
     });
   const target = (r.cb ?? DEFAULT_RULES.cb).target;

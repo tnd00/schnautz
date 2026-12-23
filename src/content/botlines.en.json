@@ -18,7 +18,7 @@
       "Bam, knocked.",
       "One more round, then we settle up.",
       "I'm knocking. Please don't be mad.",
-      "Table holds? Good, then I knock.",
+      "Can the table take it? Then I knock.",
       "Brave or dumb? We'll know soon."
     ],
     "otherKnock": [
@@ -91,7 +91,7 @@
       "I'm out. Was fun anyway.",
       "I'll just watch you lot then 🍿",
       "Sunk. With dignity, I hope.",
-      "Next time it's your turn.",
+      "Next time you're in for it.",
       "Well. Glug glug.",
       "I'll go get the snacks."
     ],
@@ -111,7 +111,7 @@
       "Cleanup time, please.",
       "Poof, all clean.",
       "That pile was annoying me anyway.",
-      "Fire away. I'm up again."
+      "Open fire. I go again."
     ],
     "shPickup": [
       "Oh no. The whole pile?",
@@ -199,7 +199,7 @@
       "The crystal ball has spoken.",
       "I've got a feeling about this. 🔮",
       "Bet placed. Nothing personal.",
-      "My points are down. Now it gets exciting.",
+      "My points are in. Now it gets exciting.",
       "All I'll say is 🔮",
       "Let's see if I'm right.",
       "Bet's in, I'm leaning back."
@@ -293,7 +293,7 @@
     ],
     "mockDurak": [
       "The cap suits you. Honestly 🤡",
-      "Lost to an AI and became Durak? Our little secret.",
+      "Lost to an AI and became the Durak? Our little secret.",
       "I'm not saying anything. Just pointing at the cap.",
       "Somebody had to be it. You were very convincing.",
       "The cap's been looking for you. Now it found you.",

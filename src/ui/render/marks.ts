@@ -10,11 +10,11 @@ export function reignHTML(v: View, id: string): string {
   const rg = reignOf(v);
   const mark = LOSER_MARK[v.game];
   // Am Partieende trägt das Etikett dasselbe Zeichen („💩 Shithead“, „👑 Cabo-König“), dann kein zweiter Aufkleber
-  if (v.phase === 'over' && labeled(v, id)) return '';
-  if (mark && rg?.lose === id && App.zerHide !== id)
+  // und bis zur Enthüllung gar keiner. Der Stand vor dem letzten Zug (shSeat) behält seinen, sonst verriete er es
+  if (v.phase === 'over' && (labeled(v, id) || App.zerHide === id)) return '';
+  if (mark && rg?.lose === id)
     return `<span class="reign" title="${MARKS.reigning(LOSER_NAME[v.game])}">${sign(mark, MARKS.reigning(LOSER_NAME[v.game]))}</span>`;
-  // Bei Cabo ist der neue König bis zur Enthüllung noch geheim
-  if (rg?.win === id && App.zerHide !== id)
+  if (rg?.win === id)
     return `<span class="reign" title="${crownTitle(v.game)}">${sign('👑', crownTitle(v.game))}</span>`;
   return '';
 }

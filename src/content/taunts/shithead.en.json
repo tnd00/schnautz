@@ -11,7 +11,7 @@
       "Rematch? You badly need one."
     ],
     "shLoserOther": [
-      "{name} is Shithead. Everyone please nod sympathetically.",
+      "{name} is the Shithead. Everyone please nod sympathetically.",
       "A round of applause for {name}, freshly crowned Shithead 💩",
       "{name} truly earned that title.",
       "Somebody had to be it. Thanks, {name}!",
@@ -21,7 +21,7 @@
       "Be nice to {name}. Or don't 😇"
     ],
     "shAgain": [
-      "{name} is Shithead again, {n} times now. The title has its own seat 💩",
+      "{name} is the Shithead again, {n} times now. The title has its own seat 💩",
       "Shithead number {n} for {name}. We're keeping a tally from now on.",
       "{name} and the Shithead title, a love story in {n} chapters.",
       "Shithead {n} times for {name}. That's not bad luck anymore, that's talent.",
@@ -59,7 +59,7 @@
       "Pick 'em up! {n} cards are waiting for you 📚"
     ],
     "blindFailOther": [
-      "{name} goes blind. Missed, but it was pretty.",
+      "{name} plays blind. Missed, but it was pretty.",
       "Blind draw, blind loss. Thanks {name}!",
       "Luck just left {name} for a moment 🍀",
       "{name} flips it over. Doesn't fit, of course.",

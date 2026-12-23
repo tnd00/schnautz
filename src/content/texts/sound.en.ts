@@ -15,8 +15,8 @@ export const SOUND_TEXT = {
     ['off', 'Never'],
   ],
   sb: "Hear other people's soundboard",
-  sbSub: 'Off if horn and trombone are enough for you',
+  sbSub: "Off if you've had it with horns and trombones",
   music: 'Lobby music',
   musicTable: 'Table music',
-  volOf: (what: string) => `Volume ${what}`,
+  volOf: (what: string) => `${what} volume`,
 } as const;
