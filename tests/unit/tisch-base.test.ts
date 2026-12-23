@@ -9,6 +9,7 @@ import { addPlayer, newState } from '../../src/game/state';
 import type { Card, State, View } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
 import { barOf, card, type Geste, type J, newBuilt, seatOf } from '../../src/native/tisch/base';
+import { durak } from '../../src/native/tisch/durak';
 import { command, flush, start, TISCH_STATE } from '../../src/native/tisch/index';
 import { meldungOf } from '../../src/native/tisch/meldung';
 import { App, watch } from '../../src/ui/app';
@@ -94,8 +95,8 @@ describe('Gemeinsame Teile der Szenen', () => {
     const v = view();
     const b = newBuilt();
     const l = barOf(v, b, [], () => () => {}, { quick: botsOnlyHTML(v, true) });
-    expect((l?.knoepfe as J[]).map((k) => k.id)).toEqual(['ffwd', 'restart', 'lobbynow']);
-    const zurLobby = (l?.knoepfe as { auswahl?: { titel: string; optionen: { id: string }[] } }[])[2];
+    expect((l?.knoepfe as J[]).map((k) => k.id)).toEqual(['betopen', 'ffwd', 'restart', 'lobbynow']);
+    const zurLobby = (l?.knoepfe as { auswahl?: { titel: string; optionen: { id: string }[] } }[])[3];
     expect(zurLobby.auswahl?.titel).toBeTruthy();
     const ja = zurLobby.auswahl?.optionen[0].id;
     // Ohne bestätigte Option passiert nichts, auch nicht mit einer erfundenen
@@ -104,6 +105,44 @@ describe('Gemeinsame Teile der Szenen', () => {
     expect(doAct).not.toHaveBeenCalled();
     b.hits.get('lobbynow')?.(v, tools(ja));
     expect(doAct).toHaveBeenCalledWith({ type: 'tolobby' });
+  });
+});
+
+describe('Tippen, wer Durak wird', () => {
+  const scene = (): { s: J; b: ReturnType<typeof durak.build> } => {
+    const b = durak.build(view());
+    return { s: b.szene, b };
+  };
+
+  it('steht bei allen, die fertig sind, mit den Leuten, die noch spielen, und schickt den Tipp', () => {
+    expect(JSON.stringify(scene().s)).not.toContain('betopen');
+    st.dk!.finished = ['h'];
+    st.dk!.P.h = [];
+    const { s, b } = scene();
+    const k = ((s.leiste as J).knoepfe as J[]).find((x) => x.id === 'betopen');
+    expect(k).toMatchObject({ art: 'los', ok: true, ausserReihe: true });
+    expect(k?.text).toContain('Durak');
+    const { optionen } = k?.auswahl as { optionen: { id: string; text: string; zusatz: string }[] };
+    expect(optionen.map((o) => [o.id, o.text])).toEqual([
+      ['a', 'Ben'],
+      ['b', 'Lena'],
+    ]);
+    expect(optionen[0].zusatz).toMatch(/\d/);
+    b.hits.get('betopen')?.(view(), tools());
+    expect(doAct).not.toHaveBeenCalled();
+    const t = tools('b');
+    b.hits.get('betopen')?.(view(), t);
+    expect(t.mine).toHaveBeenCalledWith('shbet');
+    expect(doAct).toHaveBeenCalledWith({ type: 'shbet', on: 'b' });
+  });
+
+  it('zeigt nach dem Tipp die Zeile statt des Knopfs', () => {
+    st.dk!.finished = ['h'];
+    st.dk!.P.h = [];
+    expect(act(st, 'h', { type: 'shbet', on: 'b' })).toBeNull();
+    const { s } = scene();
+    expect(JSON.stringify(s)).not.toContain('betopen');
+    expect((s.hinweis as J).text).toContain('Lena');
   });
 });
 
