@@ -285,10 +285,10 @@ export function quickLock(): boolean {
   return true;
 }
 
-/** `viaCar`: Der Tipp kam schon aufgelöst aus dem Karussell (initCarousel), dann gilt keine Doppelklick-Sperre. */
 /** Zuletzt bereit gemeldet. Am Ergebnisblatt liegt danach „Nicht warten“ an der Stelle des Knopfs */
 let readyAt = 0;
 
+/** `viaCar`: Der Tipp kam schon aufgelöst aus dem Karussell (initCarousel), dann gilt keine Doppelklick-Sperre. */
 function onAction(a: string, t: HTMLElement, viaCar = false): void {
   const v = App.view;
   if (v && uiOf(v.game)?.tap?.(a, t, viaCar)) return;
