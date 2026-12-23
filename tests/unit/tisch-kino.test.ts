@@ -69,6 +69,16 @@ function classes(...have: string[]) {
   };
 }
 
+/** Alle Szenen bis hierher als Dateien für pruefe.py */
+function save(name: string): void {
+  const out = process.env.TISCH_OUT;
+  if (!out) return;
+  mkdirSync(out, { recursive: true });
+  scenes().forEach(({ t: _t, ...szene }, i) =>
+    writeFileSync(join(out, `${name}-${i + 1}.json`), JSON.stringify({ e: 'szene', szene }, null, 1)),
+  );
+}
+
 /** Zug beim Gastgeber, danach seine neue Ansicht wie nach hostCommit */
 function play(pid: string, a: Parameters<typeof act>[2]): void {
   expect(act(st, pid, a, rngF(1))).toBeNull();
@@ -202,15 +212,7 @@ describe('Kino am Partieende', () => {
     expect(kinos()).toHaveLength(2);
     // Die KIs warten wie nach der ganzen Enthüllung am Web-Tisch
     expect(App.holdUntil).toBeGreaterThanOrEqual(t0 + lead + ZER_REVEAL_MS);
-    if (process.env.TISCH_OUT) {
-      mkdirSync(process.env.TISCH_OUT, { recursive: true });
-      scenes().forEach(({ t: _t, ...szene }, i) =>
-        writeFileSync(
-          join(process.env.TISCH_OUT!, `durak-kino-${i + 1}.json`),
-          JSON.stringify({ e: 'szene', szene }, null, 1),
-        ),
-      );
-    }
+    save('durak-kino');
   });
 
   it('„… ist fertig!“ kommt erst nach der Zeitlupe', async () => {
@@ -277,6 +279,58 @@ describe('Kino am Partieende', () => {
     await wait(300);
     expect(App.zerHide).toBe('');
     CBK.left = left;
+  });
+});
+
+describe('Shithead: die letzte Karte', () => {
+  it('fliegt in Zeitlupe vom Platz auf die Ablage, danach die Enthüllung, dazwischen nichts vom Verlierer', async () => {
+    const rng = rngF(5);
+    st = newState('h', 'Mia');
+    act(st, 'h', { type: 'game', game: 'shithead' }, rng);
+    addPlayer(st, 'a', 'Ben');
+    expect(act(st, 'h', { type: 'start' }, rng)).toBeNull();
+    for (const id of ['h', 'a']) expect(act(st, id, { type: 'shready' })).toBeNull();
+    Object.assign(st.sh!, {
+      P: { h: { hand: ['C6', 'H6'], up: [], down: [] }, a: { hand: ['HA'], up: [], down: [] } },
+      pile: ['DK'],
+      deck: [],
+      win: null,
+    });
+    st.turn = st.players.findIndex((p) => p.id === 'a');
+    App.view = null;
+    App.lastSig = null;
+    App.seenN = Math.max(...st.log.map((e) => e.n));
+    applyView(viewFor(st, 'h'));
+    await vi.waitFor(() => expect(scenes().at(-1)?.spiel).toBe('shithead'));
+    sfx.mockClear();
+    play('a', { type: 'shplay', from: 'hand', idx: [0] });
+    expect(st.phase).toBe('over');
+    await wait(100);
+    expect(kinos().map((s) => s.kino)).toEqual([
+      {
+        dauerMs: 2060,
+        schritte: [
+          {
+            art: 'bewegen',
+            beiMs: 0,
+            dauerMs: 2060,
+            teile: ['pile:HA'],
+            bild: ['HA'],
+            von: 'a',
+            nach: 'pile',
+            abstandMs: 110,
+            zeitlupe: true,
+          },
+        ],
+      },
+    ]);
+    await wait(2100);
+    expect(sfx).toHaveBeenCalledWith('slowmo');
+    expect(scenes().some((s) => s.ergebnis)).toBe(false);
+    await wait(6000);
+    expect(kinos()).toHaveLength(2);
+    expect(kinos()[1].ergebnis).toMatchObject({ schluessel: 'h' });
+    save('shithead-kino');
   });
 });
 
