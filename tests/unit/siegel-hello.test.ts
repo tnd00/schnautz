@@ -1,0 +1,157 @@
+/*
+ * W101 am Draht: Das hello trägt das Siegel, nach einem Absturz dazu den Beweis, und der Gastgeber gibt an Tischen mit
+ * Einsatz nur dagegen einen Platz her. Die Kryptografie selbst prüft tests/unit/siegel.test.ts.
+ */
+import type { DataConnection } from 'peerjs';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('../../src/ui/apply', () => ({ applyView: vi.fn() }));
+vi.mock('../../src/ui/screens', () => ({ setNet: vi.fn(), setWait: vi.fn(), showScreen: vi.fn() }));
+
+import { APP_VERSION } from '../../src/content/version';
+import { setOpenGuard } from '../../src/game/open-guard';
+import { addPlayer, newState } from '../../src/game/state';
+import type { State } from '../../src/game/types';
+import { G, sayHello } from '../../src/net/guest';
+import { H, hostMsg } from '../../src/net/host';
+import { ownSeal, sealProof } from '../../src/net/siegel';
+import { App } from '../../src/ui/app';
+
+type Msg = Record<string, unknown>;
+const conn = () => {
+  const sent: Msg[] = [];
+  return { open: true, sent, send: (m: Msg) => void sent.push(m), close: () => undefined, on: () => undefined };
+};
+type Conn = ReturnType<typeof conn>;
+const wire = (c: Conn): DataConnection => c as unknown as DataConnection;
+const TOM = 'p-00000000000a';
+const seat = (id = TOM) => H.st!.players.find((p) => p.id === id);
+
+/** Mia hat nach einem Absturz übernommen: kein Schlüssel bekannt, Tom noch weg */
+function heir(stake?: number): State {
+  const st = newState('h', 'Mia');
+  addPlayer(st, TOM, 'Tom');
+  Object.assign(st.rules, { open: true, fill: false, ...(stake ? { stake } : {}) });
+  seat0(st).online = false;
+  return st;
+}
+const seat0 = (st: State) => st.players.find((p) => p.id === TOM)!;
+
+/** Verbindung mit diesem Einmalwert, wie hostOpen ihn verschickt */
+function dial(nonce = 'n-1'): Conn {
+  const c = conn();
+  H.info.set(wire(c), { seen: 0, chat: 0, replaced: false, nonce });
+  return c;
+}
+const hello = (more: Msg): Msg => ({ t: 'hello', pid: TOM, key: 'k-neu', name: 'Tom', v: APP_VERSION, ...more });
+
+beforeEach(() => {
+  const kept = new Map<string, string>();
+  vi.stubGlobal('window', globalThis);
+  vi.stubGlobal('location', { search: '' });
+  for (const k of ['localStorage', 'sessionStorage'])
+    vi.stubGlobal(k, {
+      getItem: (x: string) => kept.get(k + x) ?? null,
+      setItem: (x: string, v: string) => void kept.set(k + x, v),
+      removeItem: (x: string) => void kept.delete(k + x),
+    });
+  setOpenGuard({ chat: () => true, phrase: () => undefined, names: () => true, hello: () => null });
+  Object.assign(App, { role: 'host', me: 'h', code: 'ABCDE' });
+  // Nicht live: hostCommit speichert und verschickt nichts
+  Object.assign(H, { live: false, keys: {}, alias: {}, conns: new Map(), st: null });
+});
+afterEach(() => {
+  setOpenGuard(null);
+  H.st = null;
+  vi.unstubAllGlobals();
+});
+
+describe('hello des Gasts', () => {
+  const say = async (set: Partial<typeof G>): Promise<{ c: Conn; go: () => void }> => {
+    const c = conn();
+    Object.assign(App, { role: 'guest', me: TOM, name: 'Tom', key: 'k-neu', code: 'ABCDE' });
+    let go = (): void => undefined;
+    const dhP = new Promise<void>((r) => (go = r));
+    Object.assign(
+      G,
+      { conn: c, ever: false, adopt: false, ot: false, nonce: '', helloTo: null, dhWait: false, dhP },
+      set,
+    );
+    return { c, go };
+  };
+
+  it('wartet auf das Siegel, auch wenn die Gerätekennung schon da ist', async () => {
+    const { c, go } = await say({ dh: 'ab'.repeat(8), sl: '' });
+    sayHello();
+    expect(c.sent).toEqual([]);
+    G.sl = 'c'.repeat(32);
+    go();
+    await vi.waitFor(() => expect(c.sent).toHaveLength(1));
+    expect(c.sent[0]).toMatchObject({ t: 'hello', dh: 'ab'.repeat(8), sl: 'c'.repeat(32) });
+    expect(c.sent[0]).not.toHaveProperty('sg');
+  });
+
+  it('wartet nur einmal, ohne Siegel geht es trotzdem hinaus', async () => {
+    const { c, go } = await say({ dh: 'ab'.repeat(8), sl: '' });
+    sayHello();
+    go();
+    await vi.waitFor(() => expect(c.sent).toHaveLength(1));
+    expect(c.sent[0]).not.toHaveProperty('sl');
+  });
+
+  it('legt für den alten Platz nach einem Absturz den Beweis bei, passend zum Einmalwert', async () => {
+    const { c } = await say({ dh: 'ab'.repeat(8), sl: await ownSeal(), adopt: true, nonce: 'n-7' });
+    sayHello();
+    await vi.waitFor(() => expect(c.sent).toHaveLength(1));
+    expect(c.sent[0]).toMatchObject({ key: 'k-neu', sl: G.sl });
+    const p = c.sent[0] as { pk: string; sg: string };
+    const { provenSeal } = await import('../../src/net/siegel');
+    expect(await provenSeal(p.pk, p.sg, 'n-7', 'ABCDE', TOM)).toBe(G.sl);
+  });
+});
+
+describe('Gastgeber an einem Tisch mit Einsatz', () => {
+  it('weist ein hello ohne Siegel ab, ein krummes ebenso', () => {
+    H.st = heir(400);
+    for (const sl of [undefined, 'kaputt', 7]) {
+      const c = dial();
+      hostMsg(wire(c), hello({ pid: 'p-0000000000ff', name: 'Neu', sl }));
+      expect(c.sent.map((m) => m.e)).toEqual(['open.device']);
+    }
+    expect(H.st.players).toHaveLength(2);
+  });
+
+  it('merkt sich das Siegel am neuen Platz', () => {
+    H.st = heir(400);
+    const c = dial();
+    hostMsg(wire(c), hello({ pid: 'p-0000000000ff', name: 'Neu', sl: 'd'.repeat(32) }));
+    expect(c.sent.map((m) => m.t)).toEqual(['welcome']);
+    expect(seat('p-0000000000ff')?.sl).toBe('d'.repeat(32));
+  });
+
+  it('gibt Toms Platz nur gegen den Beweis zurück, Platz-ID, Name und abgeschriebenes Siegel reichen nicht', async () => {
+    const st = (H.st = heir(400));
+    const sl = await ownSeal();
+    seat0(st).sl = sl;
+    const thief = dial();
+    hostMsg(wire(thief), hello({ sl }));
+    expect(thief.sent.map((m) => m.e)).toEqual(['seat.taken']);
+    // Beweis von einer anderen Verbindung weitergereicht
+    const relay = dial('n-2');
+    hostMsg(wire(relay), hello({ sl, ...(await sealProof('n-1', 'ABCDE', TOM)) }));
+    await vi.waitFor(() => expect(relay.sent.map((m) => m.e)).toEqual(['seat.taken']));
+    expect(seat()?.online).toBe(false);
+    const tom = dial('n-3');
+    hostMsg(wire(tom), hello({ sl, ...(await sealProof('n-3', 'ABCDE', TOM)) }));
+    await vi.waitFor(() => expect(tom.sent[0]).toMatchObject({ t: 'welcome', pid: TOM }));
+    expect(seat()).toMatchObject({ online: true, sl });
+    expect(H.keys[TOM]).toBe('k-neu');
+  });
+
+  it('ohne Einsatz bleibt es bei Platz und Name', () => {
+    H.st = heir();
+    const c = dial();
+    hostMsg(wire(c), hello({}));
+    expect(c.sent[0]).toMatchObject({ t: 'welcome', pid: TOM });
+  });
+});

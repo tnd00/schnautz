@@ -563,7 +563,8 @@ export function hostHello(
   hostCommit();
 }
 
-function hostMsg(conn: DataConnection, raw: unknown): void {
+/** Nachricht eines Gasts (exportiert für tests/unit/siegel-hello.test.ts) */
+export function hostMsg(conn: DataConnection, raw: unknown): void {
   const m = asMessage<GuestMessage>(raw);
   const st = H.st;
   if (!m || !st) return;

@@ -284,11 +284,12 @@ export function adoptStep(proofSent: boolean, adopt: boolean): 'adopt' | 'fresh'
  * Ein Gastgeber älterer Version schickt keinen: Nach 5 Sekunden geht das hello ohne Schlüssel raus, er weist es dann
  * wegen der Version ab. Ein frischer Schlüssel geht wie bisher mit, der Gastgeber kennt ihn ja noch nicht. Soll er für
  * den alten Platz gelten (`adopt`, nach einem Absturz), geht der Beweis zum Siegel mit (W101, src/net/siegel.ts).
+ * Exportiert für tests/unit/siegel-hello.test.ts.
  */
-function sayHello(nonce?: string): void {
+export function sayHello(nonce?: string): void {
   const m: GuestMessage = { t: 'hello', pid: App.me, key: App.key, name: App.name, v: G.fakeV || APP_VERSION };
-  // Offene Tische brauchen die Gerätekennung, einmal kurz auf sie warten
-  if (!G.dh && G.dhP && !G.dhWait) {
+  // Offene Tische brauchen Gerätekennung und Siegel, einmal kurz auf beides warten
+  if (!(G.dh && G.sl) && G.dhP && !G.dhWait) {
     G.dhWait = true;
     void G.dhP.finally(() => sayHello(nonce));
     return;
