@@ -13,7 +13,7 @@ import type { State, View } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
 import { adoptOk } from '../../src/net/host';
 import { asSavedHost, isView } from '../../src/net/protocol';
-import { codeOf, rngF, seal } from './helpers';
+import { begin, codeOf, rngF, seal } from './helpers';
 
 const guard = { chat: () => true, phrase: () => undefined, names: () => true, hello: () => null };
 afterEach(() => setOpenGuard(null));
@@ -185,7 +185,7 @@ function stakeTable(stake: number | undefined = 400): State {
 const ANNA = 'p-00000000000a';
 const play = (st: State) => {
   st.game = 'schnautz';
-  expect(act(st, 'h', { type: 'start' }, rngF(3))).toBeNull();
+  expect(begin(st, rngF(3))).toBeNull();
   expect(st.phase).not.toBe('lobby');
 };
 
@@ -281,12 +281,15 @@ describe('W37 Abnahme: Rückkehr an einen Platz mit Konto nur mit Schlüssel', (
     expect(helloSeat(st, KEYS, {}, ANNA, 'k-anna', 'Anna', () => 'p-x', DH)).toEqual({ k: 'reclaim', pid: ANNA });
   });
 
-  it('Partie: Fremde bekommen eine andere KI, ohne Einsatz holt Name plus Gerät den Platz wie bisher', () => {
+  it('Nach der Partie: Fremde bekommen eine andere KI, ohne Einsatz holt Name plus Gerät den Platz wie bisher', () => {
     const st = stakeTable();
     addBot(st);
     const bot = st.players.at(-1)!.id;
     play(st);
     toBot(st, ANNA);
+    // W100: Mitten in der Partie ist dort keine KI zu haben
+    expect(openSeats(st)).toBe(0);
+    st.phase = 'over';
     expect(openSeats(st)).toBe(1);
     expect(seatGuest(st, 'p-0000000000ff', 'Anna', DH)).toEqual({ id: bot });
     expect(seat(st, ANNA).acc).toBe(A);
@@ -322,11 +325,12 @@ describe('W37 Abnahme: Rückkehr an einen Platz mit Konto nur mit Schlüssel', (
     expect(hello(st, 'Host')).toEqual(FRESH);
   });
 
-  it('ein Platz ohne Konto bleibt am Tisch mit Einsatz wie bisher', () => {
+  it('ein KI-Platz ohne Konto ist nach der Partie wieder zu haben', () => {
     const st = stakeTable();
     play(st);
     seat(st, 'b').dh = 'bb'.repeat(8);
     toBot(st, 'b');
+    st.phase = 'over';
     expect(seatGuest(st, 'p-0000000000fe', 'Ben', 'bb'.repeat(8))).toEqual({ id: 'b' });
     expect(seat(st, 'b').bot).toBeUndefined();
   });

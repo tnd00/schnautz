@@ -29,7 +29,8 @@ export function checkReady(st: State, rng?: Rng): ActResult {
   const humans = need.filter((p) => !p.bot);
   if (humans.length) need = humans;
   if (!need.some((p) => p.ready) || need.some((p) => !p.ready)) return null;
-  if (st.phase === 'over') return beginGame(st, rng);
+  // W100: Um Coins beginnt nur src/net/call.ts (goStake), erst muss der Server die Konten kennen
+  if (st.phase === 'over') return st.rules.stake ? null : beginGame(st, rng);
   nextRound(st, rng);
   return null;
 }
@@ -55,6 +56,15 @@ export function nextRound(st: State, rng?: Rng): void {
 }
 
 export function beginGame(st: State, rng?: Rng, keepOffline = false): ActResult {
+  // W100: Wer in der letzten Partie ging, hat in dieser nicht gesetzt. Sein Platz ist ab jetzt eine gewöhnliche KI
+  if (st.rules.stake)
+    for (const p of st.players)
+      if (p.bot) {
+        delete p.left;
+        delete p.acc;
+        delete p.sl;
+        delete p.dh;
+      }
   const err = beginOf(st, rng, keepOffline);
   if (!err) countStart(st);
   return err;
@@ -218,6 +228,9 @@ export function lobbyFromView(v: View, me: string, now = 0, until = now): State 
   awaitReturn(st, me, now, until);
   st.players.forEach((p) => (p.online = !!p.bot || p.id === me));
   toLobby(st, true);
+  // W100: Wer um Coins schon bereit war, bleibt es, auch wenn sein Konto hier erst wieder ankommen muss
+  if (v.rules.stake && (v.phase === 'lobby' || v.phase === 'over'))
+    st.players.forEach((p) => (p.ready = !p.bot && !!v.players.find((x) => x.id === p.id)?.ready));
   setHost(st, me, 'lost');
   return st;
 }

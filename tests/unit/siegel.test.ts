@@ -3,7 +3,7 @@
  * zum Siegel zurück. Platz-ID, Name, Gerätekennung und Siegel stehen in jeder Ansicht und reichen nicht.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act } from '../../src/game/actions';
+import { act, goStake } from '../../src/game/actions';
 import { lobbyFromView } from '../../src/game/flow';
 import { setOpenGuard } from '../../src/game/open-guard';
 import { seatGuest, takeSeat } from '../../src/game/seats';
@@ -12,7 +12,7 @@ import type { State, View } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
 import { adoptOk } from '../../src/net/host';
 import { sanitizeView } from '../../src/net/sanitize-view';
-import { codeOf, rngF } from './helpers';
+import { begin, codeOf, rngF } from './helpers';
 
 const guard = { chat: () => true, phrase: () => undefined, names: () => true, hello: () => null };
 const ANNA = 'p-00000000000a';
@@ -104,7 +104,7 @@ describe('Platz nach einem Absturz', () => {
   it('Der Nachfolger kennt die Siegel aus seiner Ansicht und gibt den Platz nur dagegen heraus', () => {
     const st = table(400);
     st.game = 'schnautz';
-    expect(act(st, 'h', { type: 'start' }, rngF(1))).toBeNull();
+    expect(begin(st, rngF(1))).toBeNull();
     const v = JSON.parse(JSON.stringify(viewFor(st, ANNA))) as View;
     expect(sanitizeView(v)).toBe(true);
     const next = lobbyFromView(v, ANNA);
@@ -138,18 +138,19 @@ describe('Platz nach einem Absturz', () => {
     expect(seatGuest(st, 'p-0000000000ff', 'Ben', DH)).toEqual({ id: BEN });
   });
 
-  it('Mit Einsatz startet die Partie erst, wenn jeder ein Siegel hat, auch nach privat mit Einsatz geöffnet', () => {
+  it('Mit Einsatz beginnt die Partie erst, wenn jeder ein Siegel hat, auch nach privat mit Einsatz geöffnet', () => {
     const st = newState('h', 'Host');
     expect(seatGuest(st, ANNA, 'Anna')).toEqual({ id: ANNA });
     seat(st, ANNA).online = true;
     seat(st, ANNA).sl = S_A;
     expect(act(st, 'h', { type: 'rules', rules: { open: true, stake: 400 } })).toBeNull();
-    expect(codeOf(act(st, 'h', { type: 'start' }))).toBe('stake.seal');
+    st.players.forEach((p, i) => Object.assign(p, { ready: true, acc: `0000000${i}-aaaa-4bbb-8ccc-dddddddddddd` }));
+    expect(codeOf(goStake(st))).toBe('stake.wait');
     seat(st, 'h').sl = S_H;
     expect(viewFor(st, ANNA).players.map((p) => p.sl)).toEqual([S_H, S_A]);
     // Die KI braucht keins
     expect(addBot(st)).toBeNull();
-    expect(act(st, 'h', { type: 'start' }, rngF(1))).toBeNull();
+    expect(goStake(st, rngF(1))).toBeNull();
     expect(st.phase).not.toBe('lobby');
   });
 

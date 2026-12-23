@@ -58,6 +58,8 @@ describe('W90 Bereit in der Lobby', () => {
     go(st, 'h', { type: 'rules', rules: { open: true, stake: 100 } });
     expect(st.rules.stake).toBe(100);
     expect(bereit(st)).toEqual([]);
+    // W100: Um Coins geht Bereit nur mit Konto
+    st.players.forEach((p, i) => (p.acc = `0000000${i}-aaaa-4bbb-8ccc-dddddddddddd`));
     alle();
     // Wieder privat heißt ohne Einsatz
     go(st, 'h', { type: 'rules', rules: { open: false } });

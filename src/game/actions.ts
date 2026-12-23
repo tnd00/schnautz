@@ -4,7 +4,7 @@ import { beginGame, checkReady, nextRound, toLobby } from './flow';
 import { checkInstant, endTurn, renewMiddle } from './schnautz';
 import { shAct, shAuto, shBegin } from './shithead';
 import { challenge, rematchOpen } from './rematch';
-import { fillForStart, handHost, kickSeat, syncSeats } from './seats';
+import { fillForStart, handHost, kickSeat, lacking, syncSeats } from './seats';
 import {
   activeList,
   addBot,
@@ -216,19 +216,7 @@ export function act(st: State, pid: string, a: Action, rng?: Rng, auto = false):
     case 'start':
       if (!isHost) return HOST_ONLY;
       if (st.phase !== 'lobby') return rj('any.running');
-      // W101: Um Coins geht es erst los, wenn jeder seinen Platz nach einem Absturz auch zurückbekäme
-      if (st.rules.stake && st.players.some((p) => !p.bot && p.online && !p.sl)) return rj('stake.seal');
-      // Alte Tische (Shithead bis 2.5 mit bis zu 10 Plätzen) erst in die heutigen Grenzen bringen
-      syncSeats(st);
-      if (st.players.length > maxSeats(st.game)) return rj('seat.tooMany', { max: maxSeats(st.game), g: st.game });
-      // Mit Auffüllen bekommen erst jetzt alle freien Plätze eine KI. Danach sind es mindestens zwei und nie mehr,
-      // als das Spiel erlaubt, die Startfunktion lehnt also nichts mehr ab
-      {
-        const err = fillForStart(st, rng) ?? beginGame(st, rng);
-        // Abgestimmt ist, die Stimmen gelten nur bis zum Start (W28)
-        if (!err) delete st.votes;
-        return err;
-      }
+      return st.rules.stake ? setReady(st, me) : startLobby(st, rng);
     case 'addbot':
       if (!isHost) return HOST_ONLY;
       return addBot(st, rng);
@@ -273,6 +261,8 @@ export function act(st: State, pid: string, a: Action, rng?: Rng, auto = false):
         // Ein Konto sitzt nur an einem Platz, auch an dem, den es als KI verlassen hat
         if (id && st.players.some((p) => p.id !== me.id && p.acc === id)) return rj('acc.taken');
       }
+      // W100: Bereit war man mit dem alten Konto. Kommt es nach einem Gastgeberwechsel erst wieder an, gilt es weiter
+      if (st.rules.stake && me.acc) me.ready = false;
       if (id) me.acc = id;
       else delete me.acc;
       return null;
@@ -285,10 +275,14 @@ export function act(st: State, pid: string, a: Action, rng?: Rng, auto = false):
     case 'restart':
       if (!isHost) return HOST_ONLY;
       if (st.phase === 'lobby') return rj('any.notStarted');
+      // W100: Um Coins müssen für die neue Partie erst wieder alle bereit sein, nach dem Partieende gilt, wer es schon ist
+      if (st.rules.stake && st.phase === 'over') return setReady(st, me);
       logAbort(st, pid);
       // Wer gerade kurz offline ist (Handy gesperrt), behält den Platz wie beim Neustart nach dem Partieende
       toLobby(st, true);
-      return beginGame(st, rng, true);
+      if (!st.rules.stake) return beginGame(st, rng, true);
+      setReady(st, me);
+      return null;
     case 'skip':
       if (!isHost) return HOST_ONLY;
       return skipOffline(st, rng);
@@ -297,21 +291,21 @@ export function act(st: State, pid: string, a: Action, rng?: Rng, auto = false):
       if (st.phase === 'end') nextRound(st, rng);
       else if (st.phase === 'swap') shBegin(st);
       else if (st.phase === 'peek') cbBegin(st);
-      else if (st.phase === 'over') return beginGame(st, rng);
+      else if (st.phase === 'over') return st.rules.stake ? setReady(st, me) : beginGame(st, rng);
       return null;
     case 'ready':
       // W90: In der Lobby nur ein Zeichen für die anderen, gestartet wird weiter vom Gastgeber (checkReady tut dort nichts)
       if (st.phase !== 'end' && st.phase !== 'over' && (st.phase !== 'lobby' || me.bot)) return null;
-      me.ready = true;
-      checkReady(st, rng);
-      return null;
+      return setReady(st, me) ?? checkReady(st, rng);
     case 'rematch':
       // Fordern zählt als bereit. Ein später oder unberechtigter Tipp ist einfach bereit, er scheitert nie
       if (st.phase !== 'over' || (me.bot && !a.bot)) return null;
+      {
+        const err = setReady(st, me);
+        if (err) return err;
+      }
       if (rematchOpen(st, pid)) challenge(st, pid);
-      me.ready = true;
-      checkReady(st, rng);
-      return null;
+      return checkReady(st, rng);
     case 'here':
       noteHere(st, pid);
       return null;
@@ -321,6 +315,35 @@ export function act(st: State, pid: string, a: Action, rng?: Rng, auto = false):
   // Ein eigener Zug zeigt, dass die Person da ist
   if (!err && !auto) noteHere(st, pid);
   return err;
+}
+
+/** W100: Bereit heißt um Coins „ich setze für die nächste Partie“, das geht nur mit Konto. Rundenenden zählen nicht */
+function setReady(st: State, me: Player): ActResult {
+  if (st.rules.stake && st.phase !== 'end' && !me.bot && !me.acc) return rj('stake.noAcc');
+  me.ready = true;
+  return null;
+}
+
+function startLobby(st: State, rng?: Rng): ActResult {
+  // Alte Tische (Shithead bis 2.5 mit bis zu 10 Plätzen) erst in die heutigen Grenzen bringen
+  syncSeats(st);
+  if (st.players.length > maxSeats(st.game)) return rj('seat.tooMany', { max: maxSeats(st.game), g: st.game });
+  // Mit Auffüllen bekommen erst jetzt alle freien Plätze eine KI. Danach sind es mindestens zwei und nie mehr,
+  // als das Spiel erlaubt, die Startfunktion lehnt also nichts mehr ab
+  const err = fillForStart(st, rng) ?? beginGame(st, rng);
+  // Abgestimmt ist, die Stimmen gelten nur bis zum Start (W28)
+  if (!err) delete st.votes;
+  return err;
+}
+
+/**
+ * W100: Um Coins beginnt eine Partie nur hier, aus der Lobby oder nach der letzten. Jeder Knopf zum Starten macht dort
+ * nur den Gastgeber bereit. Ruft src/net/call.ts auf, sobald niemand mehr fehlt und der Server die Konten kennt.
+ */
+export function goStake(st: State, rng?: Rng): ActResult {
+  if (st.phase !== 'lobby' && st.phase !== 'over') return rj('any.running');
+  if (lacking(st).length) return rj('stake.wait');
+  return st.phase === 'lobby' ? startLobby(st, rng) : beginGame(st, rng);
 }
 
 /**

@@ -8,7 +8,7 @@ import { addPlayer, migrate, newState } from '../../src/game/state';
 import type { GameKind, LogEntry, State } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
 import { sanitizeView } from '../../src/net/sanitize-view';
-import { PLAYABLE, playOut, rngF, seal } from './helpers';
+import { begin, PLAYABLE, playOut, rngF, seal } from './helpers';
 
 describe('W37 matchOf', () => {
   it.each(PLAYABLE)('%s: während der Partie gleich wie result am Ende, auch für Gäste', (game) => {
@@ -17,7 +17,7 @@ describe('W37 matchOf', () => {
     for (let i = 1; i < 3; i++) addPlayer(st, `p${i}`, `P${i}`);
     st.evening = { ...newEvening(5000), games: 2, starts: 2 };
     if (game !== 'schnautz') expect(act(st, 'p0', { type: 'game', game }, rng)).toBeNull();
-    expect(act(st, 'p0', { type: 'start' }, rng)).toBeNull();
+    expect(begin(st, rng)).toBeNull();
     const during = [matchOf(viewFor(st, 'p0'), 'ABCDE'), matchOf(viewFor(st, 'p1'), 'ABCDE')];
     playOut(st, rng, () => false);
     expect(st.phase).toBe('over');
@@ -46,7 +46,7 @@ describe('W37 Fall 12: Nummer der Partie (starts)', () => {
   it('Gast nach sanitizeView sieht dasselbe n wie der Gastgeber', () => {
     const rng = rngF(3);
     const st = stakeTable('durak');
-    expect(act(st, 'p0', { type: 'start' }, rng)).toBeNull();
+    expect(begin(st, rng)).toBeNull();
     const guest = structuredClone(viewFor(st, 'p1'));
     expect(sanitizeView(guest)).toBe(true);
     expect(guest.eve).toEqual([5000, 2, 3]);
@@ -57,10 +57,10 @@ describe('W37 Fall 12: Nummer der Partie (starts)', () => {
   it.each(['restart', 'tolobby'] as const)('Abbruch (%s), dann neue Partie: n plus eins', (how) => {
     const rng = rngF(4);
     const st = stakeTable('shithead', false);
-    expect(act(st, 'p0', { type: 'start' }, rng)).toBeNull();
+    expect(begin(st, rng)).toBeNull();
     expect(matchOf(viewFor(st, 'p0'), 'X').n).toBe(3);
     expect(act(st, 'p0', { type: how }, rng)).toBeNull();
-    if (how === 'tolobby') expect(act(st, 'p0', { type: 'start' }, rng)).toBeNull();
+    if (how === 'tolobby') expect(begin(st, rng)).toBeNull();
     expect(matchOf(viewFor(st, 'p2'), 'X').n).toBe(4);
     expect(st.evening).toMatchObject({ games: 2, starts: 4 });
     playOut(st, rng, () => false);
@@ -70,7 +70,7 @@ describe('W37 Fall 12: Nummer der Partie (starts)', () => {
   it('Speichern und Fortsetzen behalten starts und n', () => {
     const rng = rngF(5);
     const st = stakeTable('cabo');
-    expect(act(st, 'p0', { type: 'start' }, rng)).toBeNull();
+    expect(begin(st, rng)).toBeNull();
     const back = JSON.parse(JSON.stringify(st)) as State;
     migrate(back);
     expect(back.evening?.starts).toBe(3);
@@ -82,7 +82,7 @@ describe('W37 Fall 12: Nummer der Partie (starts)', () => {
   it('Nachfolger nach Absturz mitten in der Partie: gleiche table, höheres n', () => {
     const rng = rngF(6);
     const st = stakeTable('schnautz', false);
-    expect(act(st, 'p0', { type: 'start' }, rng)).toBeNull();
+    expect(begin(st, rng)).toBeNull();
     const v = viewFor(st, 'p1');
     expect(v.evening).toBeUndefined();
     const before = matchOf(v, 'ABCDE');
@@ -105,7 +105,7 @@ describe('W37 Fall 12: Abbruch-Wertung mit Einsatz', () => {
   function abortWith(game: GameKind, set: (st: State) => void, how: 'tolobby' | 'restart' = 'tolobby') {
     const rng = rngF(8);
     const st = stakeTable(game);
-    expect(act(st, 'p0', { type: 'start' }, rng)).toBeNull();
+    expect(begin(st, rng)).toBeNull();
     set(st);
     expect(act(st, 'p0', { type: how }, rng)).toBeNull();
     return abortOf(st);
@@ -194,7 +194,7 @@ describe('W37 Fall 12: Abbruch-Wertung mit Einsatz', () => {
   it('ohne Einsatz keine Wertung im abort', () => {
     const rng = rngF(9);
     const st = stakeTable('durak', false);
-    expect(act(st, 'p0', { type: 'start' }, rng)).toBeNull();
+    expect(begin(st, rng)).toBeNull();
     expect(act(st, 'p0', { type: 'tolobby' }, rng)).toBeNull();
     expect(abortOf(st)).toEqual(expect.not.objectContaining({ rk: expect.anything() }));
     expect(abortOf(st).m).toBeUndefined();
@@ -203,7 +203,7 @@ describe('W37 Fall 12: Abbruch-Wertung mit Einsatz', () => {
   it('Nachfolger wertet aus seiner Ansicht, Spicker nur mit Sichtbarem, alter Gastgeber zuletzt', () => {
     const rng = rngF(10);
     const st = stakeTable('cabo');
-    expect(act(st, 'p0', { type: 'start' }, rng)).toBeNull();
+    expect(begin(st, rng)).toBeNull();
     const row = (...cs: [string, boolean][]) => cs.map(([c, up], i) => ({ id: 80 + i, c, ...(up ? { up } : {}) }));
     // Verdeckt liegt bei p2 viel, sichtbar wenig: zählt nur, was der Nachfolger sieht
     Object.assign(st.cb!.P, {
@@ -266,7 +266,7 @@ describe('W37 Fall 12: Konten aller Plätze am Tisch mit Einsatz', () => {
     const rng = rngF(11);
     for (const stake of [true, false]) {
       const st = withAcc(stake);
-      expect(act(st, 'p0', { type: 'start' }, rng)).toBeNull();
+      expect(begin(st, rng)).toBeNull();
       const v = structuredClone(viewFor(st, 'p2'));
       expect(sanitizeView(v)).toBe(true);
       expect(v.players.find((p) => p.id === 'p1')?.acc).toBe(stake ? ACC(1) : undefined);
@@ -277,7 +277,7 @@ describe('W37 Fall 12: Konten aller Plätze am Tisch mit Einsatz', () => {
   it('Nachfolger schreibt alle Konten in die Wertung, jedes Gerät meldet sie vollständig', () => {
     const rng = rngF(12);
     const st = withAcc(true);
-    expect(act(st, 'p0', { type: 'start' }, rng)).toBeNull();
+    expect(begin(st, rng)).toBeNull();
     const v = structuredClone(viewFor(st, 'p1'));
     expect(sanitizeView(v)).toBe(true);
     const lobby = lobbyFromView(v, 'p1');
@@ -296,7 +296,7 @@ describe('W37 Fall 12: Randfälle vor 2.21.1', () => {
   it('alter Stand ohne starts mitten in der Partie: die laufende Partie behält ihre Nummer', () => {
     const rng = rngF(13);
     const st = stakeTable('durak', false);
-    expect(act(st, 'p0', { type: 'start' }, rng)).toBeNull();
+    expect(begin(st, rng)).toBeNull();
     const n = matchOf(viewFor(st, 'p1'), 'X').n;
     const back = JSON.parse(JSON.stringify(st)) as State;
     delete (back.evening as { starts?: number }).starts;
@@ -314,7 +314,7 @@ describe('W37 Fall 12: Randfälle vor 2.21.1', () => {
     const st = stakeTable('durak', false);
     const stale = structuredClone(viewFor(st, 'p1')).evening!;
     stale.rows = [{ id: 'p1~x', name: 'P1', g: { durak: [1, 1, 0] } } as never];
-    expect(act(st, 'p0', { type: 'start' }, rng)).toBeNull();
+    expect(begin(st, rng)).toBeNull();
     const v = viewFor(st, 'p1');
     const lobby = lobbyFromView({ ...v, evening: stale }, 'p1');
     expect(lobby.evening).toMatchObject({ since: 5000, starts: 3 });
@@ -326,7 +326,7 @@ describe('W37 Fall 12: Randfälle vor 2.21.1', () => {
     const st = stakeTable('durak');
     st.players.forEach((p, i) => (p.acc = `0000000${i}-aaaa-4bbb-8ccc-dddddddddddd`));
     expect(viewFor(st, 'p2').players.find((p) => p.id === 'p1')?.acc).toBeUndefined();
-    expect(act(st, 'p0', { type: 'start' }, rng)).toBeNull();
+    expect(begin(st, rng)).toBeNull();
     expect(viewFor(st, 'p2').players.find((p) => p.id === 'p1')?.acc).toBeDefined();
     expect(act(st, 'p0', { type: 'tolobby' }, rng)).toBeNull();
     expect(viewFor(st, 'p2').players.find((p) => p.id === 'p1')?.acc).toBeUndefined();

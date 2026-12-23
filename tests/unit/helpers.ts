@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { botDecide } from '../../src/bots/index';
-import { act, fallbackMove } from '../../src/game/actions';
+import { act, fallbackMove, goStake } from '../../src/game/actions';
 import { canDrag, dropOf, dropsFor, sameDrop, type DragKey, type DropKey } from '../../src/game/drop';
 import type {
   Action,
@@ -30,6 +30,21 @@ import { TABLE } from '../../src/content/texts/table';
 export function seal(st: State): State {
   st.players.forEach((p, i) => p.bot || (p.sl ??= String(i).repeat(32)));
   return st;
+}
+
+/**
+ * Partie beginnen. W100: Mit Einsatz sind dafür erst alle da und bereit, mit Konto und Siegel. Konten, die ein Test
+ * nicht selbst gesetzt hat, sind danach wieder weg, sonst stünden sie in jeder Wertung
+ */
+export function begin(st: State, rng?: Rng): ActResult {
+  if (!st.rules.stake) return act(st, st.host, { type: 'start' }, rng);
+  const lent = seal(st).players.filter((p, i) => {
+    p.ready = p.online = true;
+    return !p.bot && !p.acc && !!(p.acc = `eeeeeee${i}-aaaa-4bbb-8ccc-dddddddddddd`);
+  });
+  const err = goStake(st, rng);
+  lent.forEach((p) => delete p.acc);
+  return err;
 }
 
 /** Spiele, die sich durchspielen lassen: alle, seit Pasch Logik und KI hat (Hub-Plan Stufe 1) */
@@ -237,7 +252,8 @@ export const REJECT_SAMPLES: Readonly<Record<RejectCode, RejectArgs | undefined>
   'heart.unknown': undefined,
   'chat.word': undefined,
   'stake.fixed': undefined,
-  'stake.seal': undefined,
+  'stake.noAcc': undefined,
+  'stake.wait': undefined,
   'acc.taken': undefined,
   'acc.locked': undefined,
 };

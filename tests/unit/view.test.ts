@@ -11,7 +11,7 @@ import { botDecide } from '../../src/bots/index';
 import { PA_FIELDS } from '../../src/game/constants';
 import { registerLogic } from '../../src/game/lazy-games';
 import { paLogic } from '../../src/game/pasch';
-import { rngF, paSkipOpen, seal } from './helpers';
+import { begin, rngF, paSkipOpen, seal } from './helpers';
 import { COSM_ARTS, cosmIds, cosmOf } from '../../src/game/cosmetics';
 
 /** Grenze von PeerJS für eine Nachricht im JSON-Kanal */
@@ -119,7 +119,7 @@ describe('Nachrichtengröße', () => {
   it('W37 Fall 12: Abbruch mit Einsatz am vollsten Tisch, der abort-Eintrag bleibt klein und kommt mit', () => {
     const st = fullTable('shithead', 8);
     Object.assign(seal(st).rules, { open: true, stake: 3200 });
-    expect(act(st, 'h', { type: 'start' }, rngF(2))).toBeNull();
+    expect(begin(st, rngF(2))).toBeNull();
     expect(act(st, 'h', { type: 'restart' }, rngF(2))).toBeNull();
     const e = [...st.log].reverse().find((x) => x.k === 'abort')!;
     expect(e).toMatchObject({ rk: expect.any(Array) });

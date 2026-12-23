@@ -55,6 +55,7 @@ beforeEach(async () => {
   report.mockClear();
   notifyAppReady.mockClear();
   vi.stubGlobal('window', globalThis);
+  vi.stubGlobal('addEventListener', () => {});
   vi.stubGlobal('sessionStorage', memStore());
   vi.stubGlobal('localStorage', memStore());
   vi.stubGlobal('webkit', { messageHandlers: { schnautz: { postMessage: (m: never) => posted.push(m) } } });
@@ -347,7 +348,6 @@ describe('W36 result', () => {
     const { viewFor } = await import('../../src/game/view');
     const { resultOf } = await import('../../src/game/result');
     // Die Hilfen laden Pasch samt Oberfläche, die sich an window hängt
-    vi.stubGlobal('addEventListener', () => {});
     const { PLAYABLE, playOut, rngF } = await import('./helpers');
     br.initBridge();
     for (const game of PLAYABLE) {
@@ -376,6 +376,7 @@ describe('W36 result', () => {
     const { newState, addPlayer } = await import('../../src/game/state');
     const { act } = await import('../../src/game/actions');
     const { viewFor } = await import('../../src/game/view');
+    const { begin } = await import('./helpers');
     br.initBridge();
     for (const me of ['h', 'g']) {
       const st = newState('h', 'Tina');
@@ -391,7 +392,7 @@ describe('W36 result', () => {
       Object.assign(App, { role: me === 'h' ? 'host' : 'guest', me, code: 'ABCDE' });
       H.st = me === 'h' ? st : null;
       await show(viewFor(st, me));
-      expect(act(st, 'h', { type: 'start' })).toBeNull();
+      expect(begin(st)).toBeNull();
       await show(viewFor(st, me));
       expect(act(st, 'h', { type: 'tolobby' })).toBeNull();
       await show(viewFor(st, me));
@@ -407,7 +408,7 @@ describe('W36 result', () => {
     const { H } = await import('../../src/net/host');
     const { setMuted } = await import('../../src/ui/blocked');
     const { newState, addPlayer } = await import('../../src/game/state');
-    const { act } = await import('../../src/game/actions');
+    const { begin } = await import('./helpers');
     const { viewFor } = await import('../../src/game/view');
     const { lobbyFromView } = await import('../../src/game/flow');
     br.initBridge();
@@ -420,7 +421,7 @@ describe('W36 result', () => {
     Object.assign(App, { role: 'guest', me: 'k', code: 'FALL12' });
     H.st = null;
     await show(viewFor(st, 'k'));
-    expect(act(st, 'h', { type: 'start' })).toBeNull();
+    expect(begin(st)).toBeNull();
     const mid = viewFor(st, 'k');
     await show(mid);
     // Kim hat Tina blockiert: ihre Einträge (Chat, Emotes) bleiben stumm, ihr Abbruch nicht

@@ -14,7 +14,7 @@ import {
   nameKey,
 } from './state';
 import { detachEvening, joinEvening } from './evening';
-import type { ActResult, GameKind, HostWhy, Player, Rng, Rules, State } from './types';
+import type { ActResult, GameKind, HostWhy, Phase, Player, Rng, Rules, State } from './types';
 import { rj, type Reject } from './reject';
 import { forgetRematch } from './rematch';
 import { betPart } from './bets';
@@ -83,8 +83,21 @@ export function fillForStart(st: State, rng?: Rng): ActResult {
   return null;
 }
 
-/** W37: Platz mit Konto an einem Tisch mit Einsatz, nur mit seinem Schlüssel zu haben (auch als KI nicht übernehmbar) */
-const keyOnly = (st: State, p: Player): boolean => !!st.rules.stake && !!p.acc;
+/** Zwischen zwei Partien */
+const between = (st: { phase?: Phase }): boolean => st.phase === 'lobby' || st.phase === 'over';
+
+/**
+ * W37: Platz mit Konto an einem Tisch mit Einsatz, nur mit seinem Schlüssel zu haben (auch als KI nicht übernehmbar).
+ * W100: Mitten in der Partie gilt das dort für jeden KI-Platz, denn gesetzt wird vor dem Start
+ */
+const keyOnly = (st: State, p: Player): boolean => !!st.rules.stake && (!!p.acc || !between(st));
+
+/**
+ * W100: Leute, denen an einem Tisch mit Einsatz für die nächste Partie noch etwas fehlt: da, bereit, Konto und Siegel
+ * (W101, ohne bekäme jemand seinen Platz nach einem Absturz nicht zurück, das nächste hello bringt es mit)
+ */
+export const lacking = (st: { players: readonly Player[] }): Player[] =>
+  st.players.filter((p) => !p.bot && !(p.online && p.ready && p.acc && p.sl));
 
 /**
  * Offene Tische: Ein Name allein holt keinen Platz zurück, das Gerät (`dh`) muss passen. Unter Freunden reicht er.
@@ -344,7 +357,8 @@ export function helloSeat(
   const p = st.players[pIdx(st, pid)];
   // Mit dem eigenen Schlüssel ist es die Person, die gegangen war, sonst eine Übernahme
   if (p?.bot) {
-    if (keys[pid] === key) return { k: 'reclaim', pid };
+    // W100: Um Coins nur, solange die Partie läuft, in der er ging (beginGame räumt `left`)
+    if (keys[pid] === key && (p.left || !st.rules.stake)) return { k: 'reclaim', pid };
     // W37: Fremde bekommen einen anderen Platz (seatGuest), den mit Konto hält die KI für den Besitzer frei
     if (keyOnly(st, p)) return named({ k: 'new', pid: fresh() });
     return named({ k: isOwnLeftSeat(p, name) && sameDevice(st, p, dh) ? 'reclaim' : 'take', pid });
@@ -356,16 +370,19 @@ export function helloSeat(
 /**
  * W27: Wer übernimmt, wenn `without` (sonst der Gastgeber) geht: der Mensch, der am längsten da ist (kleinstes
  * `since`), nur online und nicht weg. KIs nie. Geht auch auf der letzten Ansicht eines Gasts. null heißt niemand.
+ * W100: Zwischen zwei Partien um Coins gehen die Bereiten vor. Auch sendDirKey fragt hier, der Schlüssel fürs
+ * Verzeichnis liegt also immer bei dem, der übernähme
  */
 export function successorOf(
-  st: { players: readonly Player[]; host: string },
+  st: { players: readonly Player[]; host: string; rules?: Rules; phase?: Phase },
   without: string = st.host,
 ): string | null {
+  const late = (p: Player): boolean => !!st.rules?.stake && between(st) && !p.ready;
   let best: Player | null = null;
   for (const p of st.players) {
     if (p.id === without || p.bot || !p.online || p.away) continue;
     // Ohne since (alte Stände) zählt die Reihenfolge am Tisch, dann gewinnt der Erste
-    if (!best || (p.since ?? Infinity) < (best.since ?? Infinity)) best = p;
+    if (!best || (late(p) === late(best) ? (p.since ?? Infinity) < (best.since ?? Infinity) : late(best))) best = p;
   }
   return best?.id ?? null;
 }

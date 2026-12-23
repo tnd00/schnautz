@@ -64,7 +64,7 @@ async function tableOf(game: GameKind, seed = 5) {
   const { reclaimSeat, takeSeat } = await import('../../src/game/seats');
   const { resultOf } = await import('../../src/game/result');
   const { sanitizeView } = await import('../../src/net/sanitize-view');
-  const { playOut, rngF } = await import('./helpers');
+  const { begin, playOut, rngF } = await import('./helpers');
   const rng = rngF(seed);
   const st: State = newState('h', 'Tina');
   addPlayer(st, 'g', 'Ben');
@@ -72,7 +72,7 @@ async function tableOf(game: GameKind, seed = 5) {
   st.players.forEach((p, i) => (p.acc = ACC(i)));
   st.evening!.since = 1765289000000;
   if (game !== 'schnautz') expect(act(st, 'h', { type: 'game', game }, rng)).toBeNull();
-  const start = () => expect(act(st, 'h', { type: 'start' }, rng)).toBeNull();
+  const start = () => expect(begin(st, rng)).toBeNull();
   /** Bis zum Partieende, `g` und `k` spielen als Menschen mit */
   const end = () => {
     playOut(st, rng);
@@ -356,11 +356,11 @@ describe('W97 Nachreichen über die Brücke', () => {
   it('verpasster Abbruch mit Einsatz: aus dem Eintrag mit abort und late, auch wenn danach eine Partie endet', async () => {
     const t = await tableOf('shithead');
     Object.assign(t.st.rules, { open: true, stake: 100 });
-    (await import('./helpers')).seal(t.st);
     let show = await open();
     t.start();
     await show(t.viewFor(t.st, 'g'));
     expect(t.act(t.st, 'h', { type: 'restart' }, t.rng)).toBeNull();
+    t.start();
     relaunch();
     show = await open();
     await show(t.viewFor(t.st, 'g'));
