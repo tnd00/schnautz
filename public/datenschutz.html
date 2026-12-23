@@ -76,7 +76,7 @@
   <body>
     <main>
       <h1>Datenschutz</h1>
-      <p class="stand">für Schnautz im Browser und als App, Stand 10. Dezember 2026</p>
+      <p class="stand">für Schnautz im Browser und als App, Stand 23. Dezember 2026</p>
 
       <div class="card">
         <h2>Kurz gesagt</h2>
@@ -134,9 +134,11 @@
       </p>
       <p>
         Das Spiel-Log dient nur dazu, Schnautz zu verbessern, etwa um zu sehen, welche Spiele beliebt sind und wie lange
-        Partien dauern. Grundlage ist dieses berechtigte Interesse (Art. 6 Abs. 1 lit. f DSGVO). Die Zeilen bleiben
-        gespeichert, bis du ihre Löschung verlangst oder das Projekt endet. Nenne für eine Löschung deinen Namen am
-        Tisch und ungefähr den Tag.
+        Partien dauern. Grundlage ist dieses berechtigte Interesse (Art. 6 Abs. 1 lit. f DSGVO). Nach zwölf Monaten
+        entfernen wir die Namen automatisch aus den Zeilen, auch bei Sieg und Niederlage. Den Tischcode ersetzen wir
+        durch eine Nummer, sobald an dem Tisch zwölf Monate lang nichts mehr eingetragen wurde. Spiel, Dauer, Zeitpunkt
+        und die Zahl der Leute bleiben ohne Namen gespeichert. Nenne für eine Löschung deinen Namen am Tisch und
+        ungefähr den Tag.
       </p>
 
       <h2>Offene Tische</h2>
@@ -144,10 +146,12 @@
         Machst du einen Tisch offen, stehen Tischcode, Spiel, freie Plätze und dein Name in einer öffentlichen Liste,
         bis du den Tisch schließt oder dein Gerät 90 Sekunden nichts mehr meldet. Die Liste liegt in derselben Datenbank
         bei Supabase wie das Spiel-Log. Dazu speichern wir eine Kennung deines Geräts als Hash und einen unkenntlich
-        gemachten, gekürzten Wert deiner IP-Adresse, damit niemand die Liste vollmüllt. Aus der Liste verschwindet ein
-        Tisch sofort, gespeichert bleibt der Eintrag noch eine Stunde, damit Meldungen dazu möglich sind. Die Leute an
-        deinem Tisch sehen die Kennung deines Geräts als Hash, an offenen wie an privaten Tischen, damit sie dich
-        blockieren und melden können. Die Kennung selbst erzeugt dein Gerät einmal zufällig, sie verlässt es nie.
+        gemachten, gekürzten Wert deiner IP-Adresse, damit niemand die Liste vollmüllt. Auch von den Leuten, die an
+        deinem Tisch sitzen, speichern wir diese Geräte-Kennung als Hash. Aus der Liste verschwindet ein Tisch sofort,
+        gespeichert bleibt der Eintrag noch eine Stunde, damit Meldungen dazu möglich sind. Die Leute an deinem Tisch
+        sehen die Kennung deines Geräts als Hash, an offenen wie an privaten Tischen, damit sie dich blockieren und
+        melden können. Die Kennung selbst erzeugt dein Gerät einmal zufällig. Machst du einen Tisch offen, schickt es
+        sie an unseren Server, der damit den Hash prüft und sie nicht speichert.
       </p>
 
       <h2>Meldungen</h2>
