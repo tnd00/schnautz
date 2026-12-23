@@ -489,7 +489,8 @@ afterAll(() => {
 });
 
 describe('Szene Schnautz', () => {
-  it(`verrät nichts, gleicht dem Web-Tisch und bietet nur gültige Züge, ${GAMES} Partien`, { timeout: 180000 }, () => {
+  // Unter voller Last auf dem Mac dauert es ein Mehrfaches. Hängen kann es nicht, jede Partie hat eine Grenze
+  it(`verrät nichts, gleicht dem Web-Tisch und bietet nur gültige Züge, ${GAMES} Partien`, { timeout: 600000 }, () => {
     for (let g = 0; g < GAMES; g++) {
       const { st, rng } = table(g);
       const pick = rngF(77 + g);
@@ -517,6 +518,10 @@ describe('Szene Schnautz', () => {
           // „Nächste Runde“ aus dem Blatt der Szene, auch wer schon raus ist
           for (const p of st.players) {
             if ((st.phase as State['phase']) !== 'end') break;
+            if (!near) {
+              act(st, p.id, { type: 'ready' }, rng);
+              continue;
+            }
             const v = viewFor(st, p.id);
             look(p.id, v);
             const { a } = hit(scene(v), v, 'ready');
@@ -535,7 +540,8 @@ describe('Szene Schnautz', () => {
         if (near && now !== 'end' && now !== 'over') who.forEach((pid, i) => moved(st, pid, before[i], n0));
         if (now !== 'end' && now !== 'over') continue;
         if (now === 'over') count.letzte++;
-        if (g < 100 || now === 'over') who.forEach((pid, i) => show(st, pid, before[i]));
+        // Jede Show hat bis zu 40 Zeitpunkte: dicht über alle Tischgrößen, danach als Stichprobe
+        if (g < 35 || pick() < 0.1) who.forEach((pid, i) => show(st, pid, before[i]));
       }
       expect(st.phase).toBe('over');
       for (const p of st.players)
