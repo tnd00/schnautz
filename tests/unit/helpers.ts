@@ -24,6 +24,7 @@ import type { RejectArgs, RejectCode } from '../../src/game/reject';
 import { addPlayer, newState } from '../../src/game/state';
 import type { SeatResult } from '../../src/game/seats';
 import { rejectText, type RejectCtx } from '../../src/content/texts';
+import { TABLE } from '../../src/content/texts/table';
 
 /** Spiele, die sich durchspielen lassen: alle, seit Pasch Logik und KI hat (Hub-Plan Stufe 1) */
 export const PLAYABLE: readonly GameKind[] = GAMES;
@@ -558,4 +559,37 @@ export function paSkipOpen(st: State, rng?: Rng): void {
     const r = act(st, st.players[st.turn].id, { type: 'paroll' }, rng);
     if (r) throw new Error(`Anwürfeln abgelehnt: ${JSON.stringify(r)}`);
   }
+}
+
+/**
+ * Partieende als Szene der Tischsprache: was vor der Enthüllung schon verrät, wer gewonnen oder verloren hat (`hidden`),
+ * und was danach fehlt. `late` sind die Plätze, die erst mit dem letzten Zug fertig wurden.
+ */
+export function endFindings(
+  szene: Record<string, unknown>,
+  winner: string | null | undefined,
+  hidden: boolean,
+  late: readonly string[] = [],
+): string[] {
+  const out: string[] = [];
+  const seats = szene.plaetze as { id: string; zustaende: string[]; zeichen?: string[]; etikett?: { art: string } }[];
+  for (const p of seats) {
+    const has = (z: string): boolean => p.zustaende.includes(z);
+    if (p.etikett?.art === 'tipp') out.push(`Tipps an ${p.id} nach dem Ende`);
+    if (!hidden) {
+      if (has('vorn') !== (p.id === winner)) out.push(`vorn an ${p.id} passt nicht zum Sieger`);
+      if (has('fertig') && has('raus')) out.push(`${p.id} ist nach der Enthüllung noch blass`);
+      continue;
+    }
+    if (has('vorn')) out.push(`vorn an ${p.id} vor der Enthüllung`);
+    if (has('fertig') && !has('raus')) out.push(`${p.id} ist vor der Enthüllung nicht mehr blass`);
+    if (!late.includes(p.id)) continue;
+    const said = JSON.stringify(p).toLowerCase();
+    if (has('fertig') || has('raus') || p.etikett?.art === 'schlicht') out.push(`Platz von ${p.id} vor der Enthüllung`);
+    if ([TABLE.crown.toLowerCase(), 'krone'].some((x) => said.includes(x)))
+      out.push(`Krone an ${p.id} vor der Enthüllung`);
+    if (seats.some((_, i) => said.includes(TABLE.tag.place(i + 1).toLowerCase())))
+      out.push(`${p.id} liest seinen Platz vor der Enthüllung`);
+  }
+  return out;
 }

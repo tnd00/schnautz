@@ -283,7 +283,8 @@ function seat(v0: View, p: Player, b: Built): J {
   if (m && mine && m.tag?.kind === 'turn') m.tag = null;
   const me = mine ? shSpec.me(v0) : null;
   const zahl = !!P && !hide && !done;
-  return seatOf(v0, p, m, {
+  // Zeichen und Zustand kommen wie die Kachel aus dem Stand davor, solange der Ablauf läuft
+  return seatOf(v, p, m, {
     zonen,
     lose: 'haufen',
     wieOft: SH_SHEET.count,

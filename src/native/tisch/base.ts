@@ -26,7 +26,7 @@ import type { CueEvent, Msg } from '../../ui/feedback';
 import { nameOf, pById, seatOrder } from '../../ui/helpers';
 import { nextMs } from '../../ui/nextround';
 import { cardsLeft } from '../../ui/render/bets';
-import { dkLate, loserCount } from '../../ui/render/marks';
+import { lateOut, loserCount } from '../../ui/render/marks';
 import { canChallenge, mustAccept, rematchLine } from '../../ui/render/rematch';
 import { abortQuestion, sheetWaits, waitsFor, type Sheet, type SheetRow } from '../../ui/render/result';
 import type { StatusTone } from '../../ui/status';
@@ -226,7 +226,7 @@ export interface SeatBits {
   hinweis?: string | false;
   /** Der Platz selbst ist Ziel einer Fähigkeit */
   tap?: J;
-  /** Eine Show deckt das Partieende noch auf: keine Krone, auch wenn App.zerHide schon leer ist */
+  /** Eine Show deckt das Partieende noch auf: keine Krone und kein `vorn`, auch wenn App.zerHide schon leer ist */
   late?: boolean;
 }
 
@@ -237,8 +237,18 @@ export function seatOf(v: View, p: Player, m: SeatModel | null, x: SeatBits): J 
   const hide = App.zerHide === p.id;
   const rg = reignOf(v);
   const zeichen =
-    hide || x.late || dkLate(v, p.id) ? [] : [rg?.win === p.id && 'krone', rg?.lose === p.id && x.lose].filter(Boolean);
+    hide || x.late || lateOut(v, p.id)
+      ? []
+      : [rg?.win === p.id && 'krone', rg?.lose === p.id && x.lose].filter(Boolean);
   const st = new Set((m?.st ?? []).map((s) => STATE[s]).filter(Boolean));
+  // Am Ende spielt niemand mehr: Mit der Enthüllung ist der Sieger vorn und wer fertig ist nicht mehr blass
+  if (v.phase === 'over') {
+    st.delete('vorn');
+    if (!App.zerHide && !x.late) {
+      if (v.winner === p.id) st.add('vorn');
+      if (st.has('fertig')) st.delete('raus');
+    }
+  }
   const tag = m?.tag;
   // Im Web steht 🔮 vor der Zahl der Tipps, ohne das Zeichen bliebe nur die Zahl
   const tips = tag?.kind === 'bet' ? TISCH.tips(Number(own(tag.text))) : '';

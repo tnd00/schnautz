@@ -18,13 +18,14 @@ import type { Reject } from '../../src/game/reject';
 import { addPlayer, newState } from '../../src/game/state';
 import type { Action, Card, ShView, State, View } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
+import { MARKS } from '../../src/content/texts/ui-docs';
 import type { Built, J } from '../../src/native/tisch/base';
 import { shithead } from '../../src/native/tisch/shithead';
 import { App } from '../../src/ui/app';
 import { cardName } from '../../src/ui/cards';
 import { shSpec } from '../../src/ui/render/shithead';
 import { SEQ, shPlan, type Step } from '../../src/ui/shithead/sequence';
-import { rngF } from './helpers';
+import { endFindings, rngF } from './helpers';
 
 const sent = vi.hoisted(() => [] as unknown[]);
 vi.mock('../../src/net/dispatch', () => ({ doAct: (a: unknown) => void sent.push(a) }));
@@ -47,6 +48,7 @@ type Platz = {
   wert?: { zahl: number };
   kurz?: string;
   zustaende: string[];
+  zeichen?: string[];
 };
 type Knopf = {
   id: string;
@@ -205,6 +207,7 @@ function apart(s: J, v: View): string[] {
     }
     const m = shSpec.seat(v, q);
     if (!m) continue;
+    eq(`Krone bei ${p.id}`, !!p.zeichen?.includes('krone'), m.marks.includes(MARKS.lastWin));
     const table = p.zonen.filter((z) => z.art === 'auslage').flatMap(partsOf);
     // Offene Karten, die schon zum Stapel fliegen, fehlen in der Szene, am Web-Tisch liegen sie noch bis zum Ende
     const web = webFaces(m.body);
@@ -517,6 +520,10 @@ describe('Szene Shithead', () => {
           for (const hide of [st.sh?.shithead ?? '', '']) {
             App.zerHide = hide;
             still(st, p.id);
+            const s = scene(viewFor(st, p.id)).szene;
+            endFindings(s, st.winner, !!hide, st.sh!.finished.slice(-1)).forEach((x) =>
+              note(x.replace(/ [a-h](?= |$)/, ''), `${x} für ${p.id}`),
+            );
           }
       }
       console.log('tisch-shithead-wache', JSON.stringify({ ...count, szenen: builds, funde: found.size }));

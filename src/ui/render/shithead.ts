@@ -12,7 +12,7 @@ import type { Card, Player, Rank, ShitheadResult, ShPlayerView, View } from '../
 import { LOSER_MARK, LOSER_NAME, reignOf } from '../../game/games';
 import { App } from '../app';
 import { cardHTML, HAND_ICON } from '../cards';
-import { reignHTML } from './marks';
+import { lateOut, reignHTML } from './marks';
 import { $, esc, hashStr, isMobile, num } from '../dom';
 import { myTurn, nameOf, onlyBotsPlaying, pById, turnId } from '../helpers';
 import { SEQ } from '../shithead/sequence';
@@ -169,7 +169,8 @@ function shTag(v: View, p: Player): TagModel | null {
   if (!S) return null;
   const over = v.phase === 'over';
   if (p.out) return { text: TABLE.tag.out, kind: 'plain', cls: 'outt' };
-  if (S.finished.includes(p.id)) return { text: TABLE.tag.place(num(p.place)), kind: 'plain' };
+  if (S.finished.includes(p.id))
+    return lateOut(v, p.id) ? null : { text: TABLE.tag.place(num(p.place)), kind: 'plain' };
   // Bis zur Enthüllung verrät auch das Etikett den Shithead nicht
   if (over && S.shithead === p.id && App.zerHide !== p.id)
     return { text: 'Shithead', sign: LOSER_MARK.shithead, kind: 'loser', cls: 'outt' };
@@ -204,9 +205,16 @@ function shSeat(v0: View, p0: Player): SeatModel | null {
   const hide = over && !!App.zerHide;
   const revealed = Array.isArray(P.hand) && over && !hide ? cardsMini(P.hand) : '';
   const rg = reignOf(v);
+  const late = lateOut(v, p.id);
   const reign =
-    over && App.zerHide === p.id ? '' : rg?.lose === p.id ? SH_TABLE.reign : rg?.win === p.id ? TABLE.crown : '';
-  const done = S.finished.includes(p.id);
+    late || (over && App.zerHide === p.id)
+      ? ''
+      : rg?.lose === p.id
+        ? SH_TABLE.reign
+        : rg?.win === p.id
+          ? TABLE.crown
+          : '';
+  const done = S.finished.includes(p.id) && !late;
   const on = v.phase === 'play' && turnId(v) === p.id;
   const tag = shTag(v, p);
   const st: SeatState[] = [];
@@ -566,7 +574,7 @@ function shMe(v: View): MeModel | MeOut | null {
   const src = shSrc(v);
   const canAny = (src === 'hand' || src === 'up') && mine[src].some((c) => shCanPlay(v, rankOf(c)));
   const playing = myTurn(v) && !S.win?.lock;
-  const meDone = S.finished.includes(App.me);
+  const meDone = S.finished.includes(App.me) && !lateOut(v, App.me);
   const hand = SEQ.ov?.myHand ?? mine.hand;
   // Ist die Hand leer, rücken die Tischkarten groß in den Fokus
   const focus = !hand.length && (src === 'up' || src === 'down');

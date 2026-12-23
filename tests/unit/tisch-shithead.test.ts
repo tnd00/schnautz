@@ -25,7 +25,7 @@ import { App } from '../../src/ui/app';
 import { cardName } from '../../src/ui/cards';
 import { SEQ } from '../../src/ui/shithead/sequence';
 import { syncWin, resetWin } from '../../src/ui/shithead/window';
-import { rngF } from './helpers';
+import { endFindings, rngF } from './helpers';
 
 const doAct = vi.hoisted(() => vi.fn());
 vi.mock('../../src/net/dispatch', () => ({ doAct }));
@@ -280,6 +280,12 @@ describe('Szene Shithead', () => {
     st.players.find((p) => p.id === 'a')!.shc = 2;
     App.zerHide = 'a';
     const zu = sceneFor(st, 'h');
+    // h wurde mit dem letzten Zug fertig: Mit seinem Platz stünde a als Shithead fest. b war schon vorher fertig
+    expect(platz(zu, 'h')).toMatchObject({ zustaende: [] });
+    expect(platz(zu, 'h').etikett).toBeUndefined();
+    expect(platz(zu, 'h').sag).not.toContain(TABLE.tag.place(2));
+    expect(platz(zu, 'b')).toMatchObject({ zustaende: ['fertig', 'raus'], etikett: { text: TABLE.tag.place(1) } });
+    expect(endFindings(zu, 'b', true, ['h'])).toEqual([]);
     expect(zu.ergebnis).toBeUndefined();
     expect(platz(zu, 'a').kurz).toBeUndefined();
     expect(zone(zu, 'a:hand')).toBeUndefined();
@@ -291,6 +297,9 @@ describe('Szene Shithead', () => {
     expect((zone(auf, 'a:hand').teile as J[]).map((t) => t.bild)).toEqual(['C9', 'D9', 'H4']);
     expect(platz(auf, 'a').zustaende).toContain('getroffen');
     expect(auf.leiste).toBeUndefined();
+    expect(platz(auf, 'h')).toMatchObject({ zustaende: ['fertig'], etikett: { text: TABLE.tag.place(2) } });
+    expect(platz(auf, 'b')).toMatchObject({ zustaende: ['fertig', 'vorn'], zeichen: ['krone'] });
+    expect(endFindings(auf, 'b', false)).toEqual([]);
     // Im Web steht der Haufen vor der Zahl, die Szene schreibt es aus
     expect(((auf.ergebnis as J).zeilen as J[])[2].kurz).toBe(SH_SHEET.count(2));
     sceneFor(st, 'a', 'shithead-ende-gast');
