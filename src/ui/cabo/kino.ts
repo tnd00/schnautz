@@ -387,6 +387,8 @@ Object.assign(CBK, {
   actor: (v: View) => (running(v) ? activeId() : null),
   played: (v: View) => !!S.plan && S.key === keyOf(v) && !S.skipped,
   left: () => (running(App.view) && S.plan ? Math.max(0, S.plan.ms - ms()) : 0),
+  skip,
+  pts: (v: View, p: Player) => seatNow(v, p)?.pts ?? null,
   show,
   trail,
   reveal,

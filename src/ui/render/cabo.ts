@@ -69,6 +69,12 @@ export const CBK: {
   show?: (v: View, e: Extract<LogEntry, { k: 'cbround' }>, kami: () => void) => boolean;
   /** Restdauer der Zählshow in ms */
   left?: () => number;
+  /** Zählshow überspringen wie ein Tipp auf den Web-Tisch */
+  skip?: () => void;
+  /** Punkte eines Platzes, wie die Zählshow sie gerade zeigt, null ohne Show */
+  pts?: (v: View, p: Player) => number | null;
+  /** Daneben fremd geschnappt: Diese Karte sehen gerade alle (Flug in ../cabo/flights.ts, Szene der App) */
+  glimpse?: { owner: string; id: number; c: Card; at: number; until: number };
   trail?: (v: View, e: Extract<LogEntry, { k: 'cbblind' }>) => void;
   reveal?: (v: View) => void;
   /** Nach Doppeltausch oder Schnappen gleiten die übrigen Plätze von `was` (Besitzer:Platz) an ihre Stelle */
@@ -128,6 +134,25 @@ export function cbCanSnap(v: View): boolean {
 /** Schnapp-Modus mit der Hausregel „fremde Karten schnappen“: Dann sind auch fremde Karten wählbar. */
 export function cbStealing(v: View): boolean {
   return App.cs.snap && !!v.rules.cb?.steal && cbCanSnap(v);
+}
+
+/** Reagieren fremde Karten gerade auf einen Tipp? */
+export function cbOppTap(v: View): boolean {
+  const role = cbRole(v);
+  return role === 'spy' || role === 'blind' || role === 'king' || cbStealing(v);
+}
+
+/** Eigene Karten: wählbar (`pick`, leuchtet) oder nur antippbar (`tap`), dann nennt die Karte ihren Grund (cbProbe) */
+export function cbMineTap(v: View): { pick: boolean; tap: boolean } {
+  const role = cbRole(v);
+  const pick =
+    role === 'look' ||
+    role === 'hold' ||
+    role === 'ownpeek' ||
+    role === 'blind' ||
+    role === 'king' ||
+    (App.cs.snap && cbCanSnap(v));
+  return { pick, tap: pick || ((v.phase === 'play' || v.phase === 'peek') && role !== 'looked') };
 }
 
 /**
@@ -345,7 +370,7 @@ function cbSeat(v: View, p: Player): SeatModel | null {
   if (!C) return null;
   const row = C.P[p.id];
   const role = cbRole(v);
-  const act = role === 'spy' || role === 'blind' || role === 'king' || cbStealing(v) ? 'cbo' : '';
+  const act = cbOppTap(v) ? 'cbo' : '';
   const waiting = waitingOf(v);
   // Mit dem schwarzen König bleiben beide angesehenen Plätze markiert, bis entschieden ist
   const look = role === 'kingdo' ? C.power?.look : undefined;
@@ -680,10 +705,7 @@ function cbMe(v: View): MeModel | MeOut | null {
   if (!me || !row) return { out: CB_TABLE.out, cls: ['shme', 'cbme'] };
   const role = cbRole(v);
   const snap = App.cs.snap && cbCanSnap(v);
-  const pickable =
-    role === 'look' || role === 'hold' || role === 'ownpeek' || role === 'blind' || role === 'king' || snap;
-  // Auch sonst antippbar, dann nennt die Karte ihren Grund (src/ui/cabo/input.ts)
-  const tappable = pickable || ((v.phase === 'play' || v.phase === 'peek') && role !== 'looked');
+  const { pick: pickable, tap: tappable } = cbMineTap(v);
   const sel = new Set(App.cs.ids);
   const look = role === 'kingdo' ? C.power?.look : undefined;
   if (look) sel.add(look.id);
@@ -804,8 +826,9 @@ function overlayTaunt(v: View, r: CaboResult): { text: string; good: boolean } {
 /**
  * Ergebnisblatt als Daten. Am Rundenende ist die Schlüsselzeile, wer Cabo rief (oder Kamikaze hatte), mit Karten,
  * am Partieende der neue Cabo-König ohne Karten. Alle Zeilen nach Stand, rechts die Gesamtpunkte. Sonst `null`.
+ * `verdict`: Das Urteil auch nach der Zählshow nennen, denn ihren Stempel sieht nur der Web-Tisch.
  */
-export function cbSheet(v: View): Sheet | null {
+export function cbSheet(v: View, verdict = false): Sheet | null {
   const r = caboResult(v);
   if ((v.phase !== 'end' && v.phase !== 'over') || !r) return null;
   const names = r.names ?? {};
@@ -820,7 +843,7 @@ export function cbSheet(v: View): Sheet | null {
     title = w ? CB_UI.kingTitle(nm(w), w === App.me) : CB_UI.tie;
     // Wer über die Grenze kam, zeigen die Punkte rechts. Bei acht Leuten kostet der Satz sonst zwei Zeilen
     lead = w ? '' : CB_UI.tieLead;
-  } else if (CBK.played?.(v)) {
+  } else if (!verdict && CBK.played?.(v)) {
     // Das Urteil kam schon in der Zählshow, das Blatt zeigt nur noch die Tabelle
     title = CB_UI.round(num(v.round));
     lead = '';
@@ -937,7 +960,7 @@ export const cbSpec: NewTable = {
   center: cbCenter,
   me: cbMe,
   status: cbStatus,
-  sheet: cbSheet,
+  sheet: (v) => cbSheet(v),
   drag: true,
   after: (v) => {
     cbHint(v);

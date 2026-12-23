@@ -24,7 +24,9 @@ import { durak } from './durak';
  * LOAD dazu, `loadGame` holt sein Stück beim ersten Mal und zeichnet dann. Durak liegt im Stück der Tischsprache selbst.
  */
 const GAMES: Partial<Record<GameKind, TischGame>> = { durak };
-const LOAD: Partial<Record<GameKind, () => Promise<TischGame>>> = {};
+const LOAD: Partial<Record<GameKind, () => Promise<TischGame>>> = {
+  cabo: () => import('./cabo').then((m) => m.cabo),
+};
 const loading = new Set<GameKind>();
 
 /** Zeigt die App dieses Spiel als Szene? */

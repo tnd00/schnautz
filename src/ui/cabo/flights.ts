@@ -6,7 +6,7 @@
  */
 import type { Card, LogEntry, View } from '../../game/types';
 import { flyG } from '../animations';
-import { App } from '../app';
+import { App, watch } from '../app';
 import { $opt, reduceMotion } from '../dom';
 import { dragLanded } from '../table/drag';
 import { CBK } from '../render/cabo';
@@ -21,6 +21,9 @@ export interface CbSnap {
   /** Gezogene Karten der anderen über ihrer Reihe */
   held: Map<string, DOMRect>;
 }
+
+/** So lange liegt eine daneben fremd geschnappte Karte offen, damit alle sie sehen */
+export const PEEK_MS = 1600;
 
 const key = (owner: string, id: number | undefined): string => `${owner}:${id ?? ''}`;
 const rectOf = (el: Element | null | undefined): DOMRect | null => (el ? el.getBoundingClientRect() : null);
@@ -118,7 +121,15 @@ export function cbFlights(prev: View, v: View, snap: CbSnap, fresh: LogEntry[]):
         return;
       case 'cbsnap':
         // Auch ohne Bewegung: alle müssen die fremde Karte gesehen haben
-        if (!e.ok && e.to) peek(e.to, e.id, e.c, calm);
+        if (!e.ok && e.to) {
+          peek(e.to, e.id, e.c, calm);
+          // Den Flug sieht am nativen Tisch niemand, dort zeigt die Szene die Karte ebenso lange
+          if (watch.table && e.id != null) {
+            const at = Date.now();
+            CBK.glimpse = { owner: e.to, id: e.id, c: e.c, at, until: at + PEEK_MS };
+            setTimeout(() => watch.table?.(), PEEK_MS + 30);
+          }
+        }
         break;
       default:
         break;
@@ -289,7 +300,7 @@ export function cbFlights(prev: View, v: View, snap: CbSnap, fresh: LogEntry[]):
     const r = el?.getBoundingClientRect();
     if (!el || !r) return;
     const o = { pid: owner, w: el.offsetWidth, hideEl: el, arc: 0 };
-    if (still) return flyG(r, r, c, { ...o, dur: 1600 });
+    if (still) return flyG(r, r, c, { ...o, dur: PEEK_MS });
     flyG(r, r, c, { ...o, dur: 320, flip: true });
     // Erst danach, sonst läge die offene Kopie schon über dem Umdrehen
     setTimeout(() => flyG(r, r, c, { ...o, dur: 1300, arc: 26 }), 300);
