@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from '../../src/game/actions';
 import { addPlayer, newState } from '../../src/game/state';
-import type { Card, DkState, State, View } from '../../src/game/types';
+import type { Card, DkState, GameKind, State, View } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
 import { DK_TABLE } from '../../src/content/texts/table-dk';
 import { App } from '../../src/ui/app';
@@ -325,7 +325,8 @@ describe('Kennungstabelle', () => {
   });
 
   it('anderes Spiel: an:false mit grund spiel einmal je Partie, in der Lobby nichts', () => {
-    App.view = { ...viewFor(st, 'h'), game: 'schnautz' } as View;
+    // Ein Spiel, das diese Fassung noch nicht als Szene kennt
+    App.view = { ...viewFor(st, 'h'), game: 'neu' as GameKind };
     flush();
     flush();
     expect(post).toHaveBeenLastCalledWith({ e: 'tisch', an: false, grund: 'spiel' });
@@ -334,7 +335,7 @@ describe('Kennungstabelle', () => {
     flush();
     expect(post).toHaveBeenCalledTimes(2);
     // Nächste Partie am selben Tisch: wieder einmal
-    App.view = { ...viewFor(st, 'h'), game: 'schnautz' } as View;
+    App.view = { ...viewFor(st, 'h'), game: 'neu' as GameKind };
     flush();
     expect(post).toHaveBeenCalledTimes(3);
     // Danach Durak: sofort eine volle Szene, ohne neues tisch an
