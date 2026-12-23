@@ -247,6 +247,7 @@ describe('W28 Chat, Reaktionen und Würfe in der Lobby', () => {
       for (const pid of ['h', 'p-mia'])
         expect(act(st, pid, { type: 'chat', text: 'du H u r e n s o h n' })).toEqual({ e: 'chat.word' });
       expect(st.n).toBe(n);
+      expect(act(st, 'p-mia', { type: 'chat', text: 'Erst mal ein Schinkenbrot.' })).toBeNull();
       expect(act(st, 'p-mia', { type: 'chat', text: 'Wer spielt Durak mit?' })).toBeNull();
       expect(last(st)).toMatchObject({ k: 'chat', text: 'Wer spielt Durak mit?' });
     }
