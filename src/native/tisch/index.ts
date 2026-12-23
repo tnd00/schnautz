@@ -136,10 +136,11 @@ function meldung(c: CueEvent, m: Msg): void {
   // „Kalle ist fertig!“ und „nimmt 1 Karte“ warten, bis der letzte Angriff in Zeitlupe gelandet ist. Später im selben
   // Warten kommt nichts Neues dazu, dann ist der Schub gesehen (App.seenN)
   const fresh = !calm() ? v.log.filter((e) => e.n > App.seenN) : [];
-  const wait = dkSlowMs(fresh, ffwdInLog(v.log));
+  // Kleine und mittlere kommen wie am Web-Tisch mit ihrer Verzögerung, etwa erst nach der Zählshow (smallMsg)
+  const wait = Math.max(dkSlowMs(fresh, ffwdInLog(v.log)), c.level === 'big' ? 0 : (m.delay ?? 0));
   if (!wait) return S.api?.post(msg);
   setTimeout(() => {
-    if (S.on && same(App.view, v) && App.view?.phase === v.phase) S.api?.post(msg);
+    if (S.on && same(App.view, v) && App.view?.phase !== 'lobby') S.api?.post(msg);
   }, wait);
 }
 
