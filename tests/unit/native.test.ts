@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { inviteUrl, isApp, isNewerBuild, privacyUrl, WEB_URL } from '../../src/ui/native';
+import { isNewerBuild } from '../../src/native/bundle';
+import { inviteUrl, isApp, privacyUrl, WEB_URL } from '../../src/ui/native';
 import { gamesFor } from '../../src/ui/app-games';
 import { GAMES } from '../../src/game/games';
 

@@ -13,7 +13,7 @@ import { sfx } from './sound';
 import { SS } from './storage';
 import { dlog } from './devlog';
 import { tableBusy } from './table/index';
-import { isApp, isNewerBuild, WEB_URL } from './native';
+import { isApp, WEB_URL } from './native';
 import { noLive } from '../net/nolive';
 import { setNativeVersion } from './app-games';
 import { dkWaiting } from '../game/durak';
@@ -171,12 +171,15 @@ export function reloadApp(): void {
     });
 }
 
-/** Download des neuen Stands in der App, einmal je Anlauf. Beginnt schon beim Erkennen, damit das Umschalten kurz ist. */
+/** Download des neuen Stands in der App, einmal je Anlauf. Ohne Ergebnis (nichts Neueres, kein Capgo) zählt er nicht. */
 let appNext: Promise<string | null> | null = null;
 const prepareApp = (): Promise<string | null> =>
   noLive()
     ? Promise.resolve(null)
-    : (appNext ??= import('../native/updater').then((u) => u.fetchAppUpdate(APP_BASE, BUILD)).catch(() => null));
+    : (appNext ??= import('../native/updater')
+        .then((u) => u.fetchAppUpdate(APP_BASE, BUILD))
+        .catch(() => null)
+        .then((id) => id ?? (appNext = null)));
 
 /** Nach einer Rückkehr ohne Tippen kommt am Tisch einmal kurz „Zurück an deinem Tisch.“ */
 let backHint = false;
@@ -282,8 +285,8 @@ async function check(force = false): Promise<boolean> {
     const r = await fetch(`${isApp() ? APP_BASE : './'}version.json?t=${Date.now()}`, { cache: 'no-store' });
     if (!r.ok) return false;
     const j = (await r.json()) as { build?: unknown };
-    // Die App lädt nur nach vorn, ihr eingebauter Stand ist oft neuer als die Webseite
-    if (typeof j.build === 'string' && (isApp() ? isNewerBuild(j.build, BUILD) : j.build !== BUILD)) {
+    // Die App meldet erst, was sie schon geladen hat: Ohne Capgo ginge „Neu laden“ ins Leere und der Hinweis bliebe stehen
+    if (typeof j.build === 'string' && (isApp() ? await prepareApp() : j.build !== BUILD)) {
       dlog('net', `Neue Version auf dem Server: ${j.build}`);
       reloadSoon(j.build);
       return true;

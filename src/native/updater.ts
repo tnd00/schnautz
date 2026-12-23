@@ -4,8 +4,7 @@
  * (src/ui/update.ts). Nur neuere Stände zählen, scheitert etwas, bleibt der laufende.
  */
 import { CapacitorUpdater } from '@capgo/capacitor-updater';
-import { isNewerBuild } from '../ui/native';
-import { appBundleUrl, bundleSigned } from './bundle';
+import { appBundleUrl, bundleSigned, isNewerBuild } from './bundle';
 
 /**
  * Der Stand läuft: sonst kehrt Capgo nach kurzer Frist zum vorigen zurück. W35: Nur wenn die Brücke zur App passt,

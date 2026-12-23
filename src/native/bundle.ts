@@ -4,6 +4,7 @@
  * des Zips. Die Version deckt Capgos Signatur nicht, deshalb signiert der Deploy zusätzlich Build, Prüfsumme und
  * Sitzungsschlüssel zusammen (`sig`). So lässt sich kein altes, signiertes Bündel als neueres ausgeben.
  */
+import { cmpVersion } from '../content/version';
 
 /**
  * Öffentlicher Schlüssel (RSA-2048, SPKI) zum Prüfen von `sig`. Dasselbe Paar wie `publicKey` in der App
@@ -46,4 +47,18 @@ export async function bundleSigned(b: AppBundle, spki = BUNDLE_KEY): Promise<boo
   } catch {
     return false;
   }
+}
+
+const BUILD_RE = /^(\d+(?:\.\d+)*)-([0-9a-z]+)$/;
+
+/**
+ * Ist `remote` ein neuerer Build als `local`? Builds heißen `<Version>-<Zeitstempel zur Basis 36>` (vite.config.ts).
+ * Die App lädt nur nach vorn: Der eingebaute Stand weicht immer von der Webseite ab, ist aber oft der neuere.
+ */
+export function isNewerBuild(remote: string, local: string): boolean {
+  const r = BUILD_RE.exec(remote);
+  const l = BUILD_RE.exec(local);
+  if (!r || !l) return false;
+  const v = cmpVersion(r[1], l[1]);
+  return v ? v > 0 : parseInt(r[2], 36) > parseInt(l[2], 36);
 }
