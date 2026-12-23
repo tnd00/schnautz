@@ -1,0 +1,111 @@
+{
+  "e": "state",
+  "state": {
+    "screen": "lobby",
+    "role": "host",
+    "code": "ABCDE",
+    "net": "online",
+    "name": "Tina",
+    "version": "2.17.0",
+    "game": "shithead",
+    "phase": "lobby",
+    "seats": 4,
+    "open": true,
+    "fixedGame": true,
+    "openLocked": false,
+    "device": "abababababababab",
+    "blocked": [
+      {
+        "dh": "cdcdcdcdcdcdcdcd",
+        "name": "Rüpel"
+      }
+    ],
+    "lastGame": "shithead",
+    "prefs": {
+      "look": "sticker",
+      "sound": true,
+      "haptic": true,
+      "soundboard": true,
+      "auto": true,
+      "deck": "vinyl",
+      "volume": 100,
+      "turnTone": "away",
+      "music": true,
+      "musicVol": 50,
+      "musicTable": true,
+      "tableVol": 60,
+      "calm": "auto",
+      "drag": true,
+      "dragSame": true,
+      "hitZones": false,
+      "zoom": false,
+      "shake": true,
+      "dev": false
+    },
+    "games": [
+      {
+        "id": "schnautz",
+        "name": "Schnautz",
+        "aka": "Auch Schwimmen oder 31",
+        "tag": "31 jagen, nicht absaufen",
+        "mark": "🌊",
+        "category": "karten",
+        "color": "#ff9a3c",
+        "min": 2,
+        "max": 8
+      },
+      {
+        "id": "shithead",
+        "name": "Shithead",
+        "aka": "Auch Palace oder Karma",
+        "tag": "Letzter wird Shithead",
+        "mark": "💩",
+        "category": "karten",
+        "color": "#ff7eb6",
+        "min": 2,
+        "max": 8
+      },
+      {
+        "id": "durak",
+        "name": "Durak",
+        "aka": "Russisch für Narr",
+        "tag": "Abwehren oder Narr sein",
+        "mark": "🤡",
+        "category": "karten",
+        "color": "#5ee6c2",
+        "min": 2,
+        "max": 8
+      },
+      {
+        "id": "cabo",
+        "name": "Spicker",
+        "aka": "Wie Cabo",
+        "tag": "Merken, bluffen, Spick rufen",
+        "mark": "👑",
+        "category": "karten",
+        "color": "#c8f25c",
+        "min": 2,
+        "max": 8
+      },
+      {
+        "id": "pasch",
+        "name": "Pasch",
+        "aka": "Wie Kniffel oder Yahtzee",
+        "tag": "Fünf Würfel, drei Würfe, null Gnade",
+        "mark": "🎲",
+        "category": "wuerfel",
+        "color": "#80c4ff",
+        "min": 2,
+        "max": 8
+      }
+    ],
+    "saved": {
+      "role": "host",
+      "code": "K7QPX",
+      "game": "durak",
+      "at": 1766499600123,
+      "running": true,
+      "stake": 100
+    }
+  }
+}

@@ -10,7 +10,7 @@ import { botChatter, botTick, fastOn } from './bots';
 import { clockFor, hostClock, noteMemo, resetClock } from './clock';
 import { act, soundOk } from '../game/actions';
 import { EMOTE_HOST_WINDOW_MS, REMATCH_ANN_MS, SH_WIN_MS, TOSS_HOST_WINDOW_MS } from '../game/constants';
-import { checkReady, quitPlayer } from '../game/flow';
+import { checkReady, lateReturn, quitPlayer } from '../game/flow';
 import {
   awaitReturn,
   banKey,
@@ -35,9 +35,10 @@ import { resetTableUI } from '../ui/reset';
 import { seqMsOf } from '../ui/shithead/sequence';
 import { setNet, setWait, showScreen } from '../ui/screens';
 import { renderResume, showStartError } from '../ui/start';
-import { LS } from '../ui/storage';
+import { beat, LS, seenAt } from '../ui/storage';
 import { noteGuestVersion, showBackHint } from '../ui/update';
 import { APP_VERSION, cmpVersion } from '../content/version';
+import { hostLostMs } from './guest';
 import { cleanName, genCode, genId, PREFIX, peerOptions } from './ids';
 import {
   asMessage,
@@ -228,6 +229,9 @@ function startVsBots(st: State, game: GameKind): void {
   vsBotsOpened = true;
 }
 
+/** W94: Zuletzt am fortgesetzten Tisch, 0 beim Rollenwechsel. Geprüft erst, wenn der Code wieder diesem Tab gehört (hostOpen) */
+let awayFrom = 0;
+
 /** `keep`: Rollenwechsel am Tisch (W27, src/net/handover.ts), die Ansicht bleibt stehen statt „Wird aufgebaut…“ */
 export function hostResume(saved: SavedHost, keep = false): void {
   App.role = 'host';
@@ -239,6 +243,7 @@ export function hostResume(saved: SavedHost, keep = false): void {
   const [view, seen] = [App.view, App.seenN];
   resetHost();
   if (keep) [App.view, App.seenN] = [view, seen];
+  awayFrom = keep ? 0 : seenAt(saved.code, saved.ts);
   Object.entries(saved.keys ?? {}).forEach(([k, v]) => {
     H.keys[k] = String(v);
   });
@@ -317,6 +322,8 @@ function hostOpen(resume: boolean): void {
     setNet('online');
     const first = !H.live;
     H.live = true;
+    if (first && resume && awayFrom && H.st && Date.now() - awayFrom > hostLostMs(location.search))
+      lateReturn(H.st, App.me);
     // Die Gäste brauchen einen Moment zum Neuverbinden, bevor die 4er-Sperre endet
     if (first && resume && H.st?.sh?.win?.lock) H.st.sh.win.until = Date.now() + RESUME_WINDOW_MS;
     if (vsBots && H.st) startVsBots(H.st, vsBots);
@@ -667,6 +674,7 @@ function hostDrop(pid: string, noCommit = false): void {
 function hostHeartbeat(): void {
   const st = H.st;
   if (App.role !== 'host' || !st || !H.live) return;
+  beat(App.code);
   dirSync();
   const now = Date.now();
   let changed = false;

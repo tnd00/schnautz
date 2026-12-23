@@ -159,6 +159,22 @@ export function toLobby(st: State, keepOffline = false): void {
   syncSeats(st);
 }
 
+/** W94: So weit springt die Zählung der Partien, weil ein Nachfolger Nummern vergeben haben kann, die `st` nicht kennt */
+const LATE_STARTS = 1000;
+
+/**
+ * W94: Gastgeber `me` kommt nach mehr als HOST_LOST_MS zurück. Saßen andere Menschen am Tisch, hat vielleicht jemand
+ * übernommen, die Partie als Abbruch gewertet, weitergespielt und ist wieder gegangen. Deshalb springt die Zählung, und
+ * eine Partie mit Einsatz endet ohne Wertung: Eine zweite, andere Rangliste brächte allen die Rückgabe
+ */
+export function lateReturn(st: State, me: string): void {
+  if (!st.players.some((p) => !p.bot && p.id !== me)) return;
+  (st.evening ??= newEvening()).starts += LATE_STARTS;
+  if (!st.rules.stake || !abortable(st)) return;
+  addLog(st, { k: 'abort', p: me, game: st.game });
+  toLobby(st, true);
+}
+
 /**
  * W27: Der Gastgeber ist abgestürzt, `me` übernimmt und baut aus seiner letzten Ansicht einen Lobby-Stand. Plätze und
  * ihre IDs, Namen, KIs, Bilanz, Krone, Regeln und Spiel bleiben, die Partie ist weg (die Ansicht kannte fremde Karten

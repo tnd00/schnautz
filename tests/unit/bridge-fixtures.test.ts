@@ -78,6 +78,7 @@ describe('JSON-Beispiele der Brücke', () => {
     for (const k of [
       'host',
       'join',
+      'resume',
       'answer',
       'report',
       'block',

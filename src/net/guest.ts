@@ -8,7 +8,7 @@ import { showReject, toast } from '../ui/feedback';
 import { resetTableUI } from '../ui/reset';
 import { setNet, setWait, showScreen } from '../ui/screens';
 import { endInvite, renderResume, showStartError } from '../ui/start';
-import { LS, SS } from '../ui/storage';
+import { beat, LS, SS } from '../ui/storage';
 import { newerThanMe, noteHostVersion, reloadSoon } from '../ui/update';
 import { UPD } from '../content/texts/update';
 import { NET_TEXT } from '../content/texts/ui-core';
@@ -592,6 +592,7 @@ function guestHeartbeat(): void {
   if (App.role !== 'guest' || G.stopped) return;
   const c = G.conn;
   if (c?.open) {
+    if (App.view) beat(App.code);
     G.pingAt = Date.now();
     sendToHost({ t: 'ping' });
     if (Date.now() - G.lastPong > HOST_TIMEOUT_MS) {

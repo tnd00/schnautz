@@ -53,6 +53,8 @@ export const BRIDGE_TEXT = {
   knockGone: 'That request is already over.',
   accInvalid: "That account ID doesn't fit.",
   cosmUnknown: "The table doesn't know that item.",
+  /** W94: Zurück an den Tisch, den es im Speicher nicht mehr gibt */
+  resumeGone: 'That table is no longer saved.',
   mismatch: "This version doesn't match the app.",
   tossCool: 'Catch your breath, you can throw again in a moment.',
   emoteCool: 'Catch your breath, the next reaction is almost ready.',

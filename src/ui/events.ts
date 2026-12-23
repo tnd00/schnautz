@@ -806,7 +806,7 @@ async function asHost(code: string, go: () => void): Promise<void> {
 let hostBusy = false;
 
 /** Gespeicherten Tisch fortsetzen. Gelesen wird erst, wenn dieser Tab den Tisch hat, denn der alte speichert zuletzt. */
-async function resumeHostHere(code: string): Promise<void> {
+export async function resumeHostHere(code: string): Promise<void> {
   showStartError('');
   unlockAudio();
   armBackHint(false);
@@ -817,13 +817,13 @@ async function resumeHostHere(code: string): Promise<void> {
       releaseHostLock();
       showScreen('start');
       renderResume();
-      showStartError('Der Tisch ist nicht mehr gespeichert.');
+      showStartError('Der Tisch ist nicht mehr gespeichert.', 'resume.gone');
     }
   });
 }
 
 /** Zurück an einen Tisch als Gast: zuerst der Platz dieses Tabs, sonst der gespeicherte Platz für diesen Tisch. */
-function resumeGuest(code: string, name: string): boolean {
+export function resumeGuest(code: string, name: string): boolean {
   const gs = asSavedGuest(LS.get<unknown>('guest', null));
   let pid = SS.get<string | null>(`pid:${code}`, null);
   let key = SS.get<string | null>(`key:${code}`, null);
@@ -961,7 +961,7 @@ export function startJoin(): void {
   guestStart(c, n, pid, key);
 }
 
-function cancelConnect(): void {
+export function cancelConnect(): void {
   // Ein Versuch, den Tisch in diesen Tab zu holen, zählt nicht mehr
   hostTry++;
   resetTableUI();

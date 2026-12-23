@@ -15,6 +15,7 @@
  * 2.20 (Paket 3): Konto-Kennung (account, W37), Einsatz beim Aufmachen (host mit stake, W37), Ausrüstung (cosmetics, W38).
  * 2.23 (W58): Avatar in cosmetics.equip.avatar, zurück an die App in lobby.seats[] und party.seats[] als `avatar`.
  * 2.25 (W69): Premium-Abzeichen als cosmetics.badge, zurück in lobby.seats[] und party.seats[] als `badge: true`.
+ * 2.28 (W94): gespeicherter Tisch als `saved` auf dem Startbildschirm, zurück mit resume.
  * Konto und Ausrüstung merkt die Brücke und schickt sie an jedem Tisch einmal an den eigenen Platz.
  */
 import type { Meldung } from './tisch/meldung';
@@ -27,6 +28,7 @@ import { act } from '../game/actions';
 import { EMOTE_GAP_MS, MIN_SEATS, STAKES, TOSS_GAP_MS } from '../game/constants';
 import { cosmOf, isPhrase } from '../game/cosmetics';
 import { asEvening, eveningRows, myHeart, type EveningOut } from '../game/evening';
+import { abortable } from '../game/abort';
 import { abortResultOf, matchOf, resultOf, type GameResult } from '../game/result';
 import { GAME_INFO, isGame } from '../game/games';
 import { startPlan } from '../game/seats';
@@ -38,6 +40,7 @@ import { report } from '../net/directory';
 import { H, hostCommit } from '../net/host';
 import { noLive } from '../net/nolive';
 import { cleanCode } from '../net/ids';
+import { asSavedGuest, asSavedHost, GUEST_RESUME_MS, HOST_RESUME_MS } from '../net/protocol';
 import { blockDh, blockedList, unblockDh } from '../open/blocked';
 import { App, watch, type NetState, type Role } from '../ui/app';
 import { offeredGames } from '../ui/app-games';
@@ -48,7 +51,17 @@ import { onCue, type CueEvent } from '../ui/feedback';
 import { setFrameOpen } from '../ui/frame-pause';
 import { gameMissing, lazyUI, loadGame } from '../ui/game-ui';
 import { pById } from '../ui/helpers';
-import { leaveAsk, leaveTable, startHost, startJoin, toggleSb, toggleSound } from '../ui/events';
+import {
+  cancelConnect,
+  leaveAsk,
+  leaveTable,
+  resumeGuest,
+  resumeHostHere,
+  startHost,
+  startJoin,
+  toggleSb,
+  toggleSound,
+} from '../ui/events';
 import { designOf, setCosmLook, setDeck, setLook, type Design } from '../ui/look';
 import { nextSecs } from '../ui/nextround';
 import { deviationNotes } from '../ui/render/gamesettings';
@@ -56,7 +69,7 @@ import { loadGuard, openCmd } from '../ui/open';
 import { applyCalm, prefs, setPref, type Prefs } from '../ui/prefs';
 import { screenNow, type Screen } from '../ui/screens';
 import { lastGame } from '../ui/start';
-import { LS, SS } from '../ui/storage';
+import { LS, seenAt, SS } from '../ui/storage';
 import {
   MUSIC_FAV,
   MUSIC_HALL,
@@ -116,6 +129,8 @@ export type BridgeCommand =
   | HostCmd
   | { t: 'act'; a: Action }
   | { t: 'join'; code: string; name: string; fromList?: boolean }
+  /** W94: Zurück an den gespeicherten Tisch (`state.saved`), sonst error resume.gone. Weiter wie beim Beitreten */
+  | { t: 'resume'; code: string }
   | { t: 'answer'; yes: boolean }
   /** W34: `kind: 'chat'` mit `text` meldet eine Chatnachricht, auch an privaten Tischen */
   | { t: 'report'; code: string; name: string; grund: Grund; gemeldet?: string; kind?: 'chat'; text?: string }
@@ -220,6 +235,18 @@ export interface BridgeParty {
   myVote: GameKind | null;
 }
 
+/** W94: Tisch, an den es nach einem Neustart von App oder Web-Teil zurückgeht */
+export interface BridgeSaved {
+  role: 'host' | 'guest';
+  code: string;
+  /** Spiel, laufende Partie und Einsatz kennt nur der Gastgeber */
+  game?: GameKind;
+  /** Zuletzt am Tisch, ms */
+  at: number;
+  running?: boolean;
+  stake?: number;
+}
+
 export interface BridgeState {
   screen: Screen;
   role: Role;
@@ -254,11 +281,14 @@ export interface BridgeState {
   stake?: number;
   /** W37: Schlüssel der laufenden Partie wie später in `result` (table, n), nur außerhalb der Lobby */
   match?: { table: string; n: number };
+  /** W94: nur auf dem Startbildschirm und nur, wenn es einen Tisch zum Zurückkehren gibt */
+  saved?: BridgeSaved;
 }
 
 type Op =
   | 'host'
   | 'join'
+  | 'resume'
   | 'report'
   | 'act'
   | 'leave'
@@ -450,9 +480,44 @@ function prefsOf(p: Prefs): BridgePrefs {
   };
 }
 
+/** W94: gespeicherte Tische, der jüngste zuerst. Gastgeber 24 Stunden, Gast 12 wie die Karten der Startseite */
+function savedTables(): BridgeSaved[] {
+  const now = Date.now();
+  const out: BridgeSaved[] = [];
+  const hs = asSavedHost(LS.get<unknown>('host', null));
+  if (hs) {
+    const { game, rules } = hs.st;
+    const at = seenAt(hs.code, hs.ts);
+    if (now - at < HOST_RESUME_MS)
+      out.push({
+        role: 'host',
+        code: hs.code,
+        ...(isGame(game) ? { game } : {}),
+        at,
+        running: abortable(hs.st),
+        ...(rules?.stake ? { stake: rules.stake } : {}),
+      });
+  }
+  const gs = asSavedGuest(LS.get<unknown>('guest', null));
+  if (gs) {
+    const at = seenAt(gs.code, gs.ts);
+    if (now - at < GUEST_RESUME_MS) out.push({ role: 'guest', code: gs.code, at });
+  }
+  return out.sort((a, b) => b.at - a.at);
+}
+
+/** Der gespeicherte Stand ist groß und der Takt kurz: einmal je Besuch des Startbildschirms lesen */
+let savedMemo: BridgeSaved[] | null = null;
+function savedNow(): BridgeSaved | undefined {
+  if (screenNow !== 'start' || App.role) savedMemo = null;
+  else savedMemo ??= savedTables();
+  return savedMemo?.[0];
+}
+
 export function bridgeState(): BridgeState {
   const f = frameState();
   const p = prefs();
+  const saved = savedNow();
   return {
     screen: screenNow,
     role: f.role,
@@ -476,6 +541,7 @@ export function bridgeState(): BridgeState {
     ...(screenNow !== 'lobby' && f.view && f.view.phase !== 'lobby' ? { party: partyOf(f.view, f.me) } : {}),
     ...(f.view?.rules.stake ? { stake: f.view.rules.stake } : {}),
     ...(f.view && f.view.phase !== 'lobby' && f.code ? { match: matchOf(f.view, f.code) } : {}),
+    ...(saved ? { saved } : {}),
   };
 }
 
@@ -547,6 +613,8 @@ export function asCommand(x: unknown): BridgeCommand | null {
       return str('code') && str('name')
         ? { t: 'join', code: o.code as string, name: o.name as string, ...bool('fromList') }
         : null;
+    case 'resume':
+      return str('code') ? { t: 'resume', code: o.code as string } : null;
     case 'answer':
       return typeof o.yes === 'boolean' ? { t: 'answer', yes: o.yes } : null;
     case 'report':
@@ -885,6 +953,25 @@ function poke(): void {
   queued = true;
 }
 
+/** W94: Zurück an den gespeicherten Tisch, auf dem Weg der Karten „Fortsetzen“ und „Zurück an den Tisch“ */
+function resume(code: string): void {
+  // Der Merker aus src/ui/update.ts war schneller: kein Fehler, nur die Ankunft noch einmal melden
+  if (App.role && App.code === code) {
+    arrived = '';
+    return poke();
+  }
+  const t = App.role ? undefined : savedTables().find((x) => x.code === code);
+  op = 'resume';
+  fromApp = false;
+  setup = null;
+  if (t) post({ e: 'busy', op });
+  if (t?.role === 'host') return void resumeHostHere(code);
+  if (t && resumeGuest(code, '')) return;
+  savedMemo = null;
+  fail('resume', 'resume.gone', BRIDGE_TEXT.resumeGone);
+  poke();
+}
+
 function host(c: HostCmd): void {
   setup = c;
   setupAt = App.code;
@@ -1054,6 +1141,8 @@ export const frame = {
         // Wie ein Tipp in der Liste offener Tische (src/open/tables.ts)
         if (c.fromList) SS.set('otcode', cleanCode(c.code));
         return startJoin();
+      case 'resume':
+        return resume(c.code);
       case 'answer': {
         const go = askGo;
         askGo = null;
@@ -1080,6 +1169,13 @@ export const frame = {
         // Gemerkt für die Englisch-Fassung des Web-Teils (W15), bis dahin bleibt alles Deutsch
         return LS.set('lang', c.lang);
       case 'leave': {
+        // W94: Beim Verbinden heißt es abbrechen, ohne Rückfrage. Der gespeicherte Tisch bleibt
+        if (screenNow === 'wait' && !App.view) {
+          fromApp = false;
+          setup = null;
+          cancelConnect();
+          return poke();
+        }
         if (!App.role) return;
         // Dieselbe Rückfrage wie im Menü, nur nativ (W12)
         const [text, yes] = leaveAsk();

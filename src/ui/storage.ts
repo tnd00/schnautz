@@ -37,3 +37,12 @@ export function store(kind: 'localStorage' | 'sessionStorage'): Store {
 
 export const LS = store('localStorage');
 export const SS = store('sessionStorage');
+
+/** W94: Lebenszeichen vom Tisch `code` (Takt von Gastgeber und Gast), damit nach einem Neustart feststeht, wie lange man weg war */
+export const beat = (code: string): void => LS.set('beat', { code, at: Date.now() });
+
+/** Zuletzt am Tisch `code`: das Lebenszeichen, sonst `ts` (so alt ist der gespeicherte Stand) */
+export function seenAt(code: string, ts: number): number {
+  const b = LS.get<{ code?: unknown; at?: unknown } | null>('beat', null);
+  return b?.code === code && typeof b.at === 'number' && b.at > ts ? b.at : ts;
+}
