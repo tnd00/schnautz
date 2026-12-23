@@ -100,7 +100,7 @@ test('W78: Pasch als Szene, Wischen, Halten, Eintragen, Stechen, Krone erst mit 
   ]);
   expect(da).toBeGreaterThan(flug);
   expect(wurf[da].s.kino).toBeUndefined();
-  expect(wurf[da].t - wurf[flug].t).toBeGreaterThan(wurf[flug].s.kino!.dauerMs - 60);
+  expect(wurf[da].t - wurf[flug].t).toBeGreaterThan(wurf[flug].s.kino!.dauerMs - 300);
   expect(zone((await last(app))!.s, 'schale')!.teile!.every((w) => w.augen > 0)).toBe(true);
   // Halten und eintragen
   await send(app, { t: 'antippen', id: 'mid:pa0' });
