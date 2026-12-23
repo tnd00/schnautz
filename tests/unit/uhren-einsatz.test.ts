@@ -17,12 +17,14 @@ vi.mock('../../src/net/directory', () => ({
 }));
 
 import { act } from '../../src/game/actions';
+import { lobbyFromView } from '../../src/game/flow';
 import { setOpenGuard } from '../../src/game/open-guard';
 import { seatGuest, successorOf } from '../../src/game/seats';
 import { addBot, addLog, newState } from '../../src/game/state';
 import type { Action, State, View } from '../../src/game/types';
 import { CALL } from '../../src/net/call';
-import { H, hostCommit } from '../../src/net/host';
+import { H, hostCommit, REJOIN_MS } from '../../src/net/host';
+import { sanitizeView } from '../../src/net/sanitize-view';
 import { App } from '../../src/ui/app';
 import { leaveTable } from '../../src/ui/events';
 import { showReject } from '../../src/ui/feedback';
@@ -287,6 +289,56 @@ describe('Gastgeber fehlt', () => {
     await wait(40_000);
     await go('h', { type: 'ready' });
     expect(seen(BEN).call).toEqual({ ms: CALL.guest, wait: [BEN] });
+  });
+});
+
+describe('Nach einem Absturz', () => {
+  /** Anna übernimmt aus ihrer letzten Ansicht, alle anderen suchen den Tisch noch */
+  async function crash(): Promise<void> {
+    const v = JSON.parse(JSON.stringify(seen(ANNA))) as View;
+    expect(sanitizeView(v)).toBe(true);
+    const now = Date.now();
+    st = lobbyFromView(v, ANNA, now, now + REJOIN_MS);
+    App.me = ANNA;
+    Object.assign(H, { st, conns: new Map(), commitN: st.n, call: null });
+    hostCommit();
+    await wait(0);
+  }
+  /** Wie hostHello bei einer Rückkehr */
+  async function back(id: string): Promise<void> {
+    const p = st.players.find((x) => x.id === id)!;
+    p.online = true;
+    delete p.rejoin;
+    H.conns.set(id, conns[id] as unknown as DataConnection);
+    hostCommit();
+    await wait(0);
+  }
+
+  it('hat, wer bereit war und spät zurückfindet, ab dann seine Frist, das Konto kommt nach und es geht los', async () => {
+    await go(ANNA, { type: 'ready' });
+    await go(BEN, { type: 'ready' });
+    await crash();
+    expect(bereit()).toEqual([ANNA, BEN]);
+    expect(Object.keys(H.call!)).toEqual(['h', BEN]);
+    await wait(19_000);
+    await back(BEN);
+    expect(seen(BEN).call!.ms).toBe(CALL.guest);
+    await wait(3000);
+    // Der alte Gastgeber kam nicht zurück
+    expect(ids()).toEqual([ANNA, BEN]);
+    await go(BEN, { type: 'acc', id: ACC(2) });
+    expect(bereit()).toEqual([ANNA, BEN]);
+    await wait(CALL.open);
+    expect(running()).toBe(true);
+  });
+
+  it('wer gar nicht zurückkommt, ist nach der Suchfrist raus, nicht erst 20 Sekunden später', async () => {
+    await go(ANNA, { type: 'ready' });
+    await crash();
+    await wait(REJOIN_MS - 600);
+    expect(ids()).toHaveLength(3);
+    await wait(1200);
+    expect(ids()).toEqual([ANNA]);
   });
 });
 

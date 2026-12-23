@@ -4,8 +4,9 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from '../../src/game/actions';
+import { outSeat, setHost } from '../../src/game/seats';
 import { addPlayer, newState } from '../../src/game/state';
-import type { State } from '../../src/game/types';
+import type { State, View } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
 import { rngF } from './helpers';
 
@@ -51,6 +52,7 @@ vi.mock('../../src/net/peerlib', () => ({
 import { App } from '../../src/ui/app';
 import { adoptStep, G, guestMsg, hostGone, hostLostMs, HOST_LOST_MS } from '../../src/net/guest';
 import { adoptOk, H } from '../../src/net/host';
+import { sanitizeView } from '../../src/net/sanitize-view';
 import * as HO from '../../src/net/handover';
 import type { Handover } from '../../src/net/handover';
 
@@ -224,6 +226,20 @@ describe('Stand beim Nachfolger', () => {
     expect(HO.asHandover('{kaputt', 'ABCDE', 'p-mia')).toBeNull();
   });
 
+  it('W100: Ein Wechsel, weil der Gastgeber nicht bereit war, kommt beim Nachfolger und bei jedem Gast durch', () => {
+    const st = table();
+    outSeat(st, 'h', 2, true);
+    setHost(st, 'p-mia', 'slow');
+    const h = HO.asHandover(sent({ st }), 'ABCDE', 'p-mia');
+    expect(h?.st.log.slice(-2)).toMatchObject([
+      { k: 'kick', to: 'p-tom', slow: true },
+      { k: 'host', p: 'p-mia', from: 'h', why: 'slow' },
+    ]);
+    const v = JSON.parse(JSON.stringify(viewFor(h!.st, 'p-mia'))) as View;
+    expect(sanitizeView(v)).toBe(true);
+    expect(v.log.at(-1)).toMatchObject({ why: 'slow' });
+  });
+
   it('übernimmt den Verzeichnis-Schlüssel nur in der richtigen Form', () => {
     expect(HO.asHandover(sent({ dir: 'ab'.repeat(12) }), 'ABCDE', 'p-mia')?.dir).toBe('ab'.repeat(12));
     expect(HO.asHandover(sent({ dir: 'nope' }), 'ABCDE', 'p-mia')?.dir).toBeUndefined();
@@ -287,6 +303,23 @@ describe('Verlassen', () => {
     vi.advanceTimersByTime(HO.ACK_MS);
     expect(mia.sent.at(-1)).toEqual({ t: 'closed' });
     expect(tom.sent.at(-1)).toEqual({ t: 'closed' });
+  });
+
+  it('W100: Nahm die Uhr dem Gastgeber den Platz, geht der Tisch an den ersten Bereiten, mit Grund', () => {
+    const st = table();
+    Object.assign(st.rules, { open: true, stake: 400 });
+    st.players.find((p) => p.id === 'p-tom')!.ready = true;
+    asHost(st);
+    HO.hostLeave('slow');
+    expect(mia.sent).toEqual([]);
+    const h = received(tom);
+    expect(h.st).toMatchObject({ host: 'p-tom', phase: 'lobby' });
+    expect(h.st.players.map((p) => [p.id, p.ready])).toEqual([
+      ['p-mia', false],
+      ['p-tom', true],
+    ]);
+    expect(h.st.log.find((e) => e.k === 'host')).toMatchObject({ p: 'p-tom', from: 'h', why: 'slow' });
+    expect(HO.asHandover(JSON.stringify(h), 'ABCDE', 'p-tom')?.st.host).toBe('p-tom');
   });
 
   it('ohne anderen Menschen online wie bisher auflösen', () => {

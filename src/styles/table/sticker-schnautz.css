@@ -58,7 +58,7 @@
   background: var(--tb-tag-turn-bg);
 }
 
-/* Countdown zur nächsten Runde: Ziffern springen nicht */
-:root[data-look='sticker'] body.ingame .nextcd {
+/* Countdown zur nächsten Runde und Frist um Coins (W100): Ziffern springen nicht */
+:root[data-look='sticker'] body.ingame :is(.nextcd, .callcd) {
   font-variant-numeric: tabular-nums lining-nums;
 }

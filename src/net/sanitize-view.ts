@@ -14,7 +14,7 @@ import { LINE_ID, PHRASE_ID } from '../game/chat-ids';
 import { cosmFix } from '../game/cosmetics';
 import { cut } from '../game/names-filter';
 import { isAcc, MAX_SEATS_ALL, sanitizeRules } from '../game/state';
-import type { Player, State, View } from '../game/types';
+import type { HostWhy, Player, State, View } from '../game/types';
 import { CARD_RE } from '../ui/cards';
 import { num } from '../ui/dom';
 import { NAME_BAD, NAME_MAX } from './ids';
@@ -94,7 +94,8 @@ const LIFE_TO = ['out', 'swim', 'life'];
 const SOURCES = ['hand', 'up', 'down'];
 const POWERS = ['peek', 'spy', 'swap', 'king'];
 const FROM = ['deck', 'pile'];
-const WHY = ['hand', 'leave', 'lost'];
+// Ein fehlender Grund verwirft die Ansicht bei jedem Gast, deshalb hängt die Liste am Typ
+const WHY = Object.keys({ hand: 1, leave: 1, lost: 1, slow: 1 } satisfies Record<HostWhy, 1>);
 const RES = ['won', 'lost', 'tie'];
 
 const PLAYER_NUMS = [

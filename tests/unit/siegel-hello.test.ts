@@ -154,6 +154,20 @@ describe('Gastgeber an einem Tisch mit Einsatz', () => {
     expect([...H.coins]).toEqual(['p-000000000001']);
   });
 
+  it('W100: nimmt „Bereit“ auch vom Gast an und zurück', () => {
+    H.st = heir(400);
+    const c = dial();
+    hostMsg(wire(c), hello({ pid: 'p-0000000000ff', name: 'Neu', sl: 'd'.repeat(32) }));
+    const say = (a: Msg) => hostMsg(wire(c), { t: 'act', a });
+    say({ type: 'ready' });
+    expect(c.sent.at(-1)).toMatchObject({ t: 'err', e: 'stake.noAcc', act: 'ready' });
+    say({ type: 'acc', id: ACC.replace('0a1b', 'ffff') });
+    say({ type: 'ready' });
+    expect(seat('p-0000000000ff')?.ready).toBe(true);
+    say({ type: 'ready', off: true });
+    expect(seat('p-0000000000ff')?.ready).toBe(false);
+  });
+
   it('merkt sich das Siegel am neuen Platz', () => {
     H.st = heir(400);
     const c = dial();

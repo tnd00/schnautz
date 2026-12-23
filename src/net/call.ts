@@ -10,7 +10,7 @@ import { toLobby } from '../game/flow';
 import { rj } from '../game/reject';
 import { between, lacking, outSeat } from '../game/seats';
 import { pIdx } from '../game/state';
-import type { ActResult, LogEntry, State } from '../game/types';
+import type { ActResult, LogEntry, Player, State } from '../game/types';
 import { App } from '../ui/app';
 import { revealDelayOf, ZER_REVEAL_MS } from '../ui/ceremony-plan';
 import { dlog } from '../ui/devlog';
@@ -44,6 +44,8 @@ const C = {
   quiet: 0,
   /** Ende je Platz, der fehlt */
   due: {} as Record<string, number>,
+  /** Nach einem Wechsel noch auf dem Weg zum neuen Gastgeber (`rejoin`) */
+  back: new Set<string>(),
   /** Ende für alle Gäste zusammen */
   end: 0,
   /** Was der Gastgeber zuletzt getan hat, jede Änderung stellt seine Uhr in der Lobby zurück */
@@ -57,7 +59,7 @@ const C = {
 function clear(): void {
   // Nur den eigenen Countdown anhalten, den von autostart.ts nicht
   if (C.open && H.goAt === C.open) H.goAt = 0;
-  Object.assign(C, { due: {}, end: 0, tap: '', open: 0, ask: 0 });
+  Object.assign(C, { due: {}, back: new Set(), end: 0, tap: '', open: 0, ask: 0 });
   H.call = null;
 }
 
@@ -107,6 +109,19 @@ function lobbyReady(st: State): void {
   ready.forEach((p) => (p.ready = true));
 }
 
+/**
+ * Frist eines Gasts. Wer nach einem Wechsel den neuen Gastgeber noch sucht, war vielleicht längst bereit: Seine Frist
+ * beginnt erst mit der Rückkehr. Kommt er nicht, ist mit `rejoin` Schluss (REJOIN_MS in host.ts)
+ */
+function dueOf(p: Player, from: number): number {
+  if (!p.online && p.rejoin) {
+    C.back.add(p.id);
+    return p.rejoin;
+  }
+  if (C.back.delete(p.id) && p.online) delete C.due[p.id];
+  return C.due[p.id] ?? Math.min(from + testMs(CALL.guest), C.end);
+}
+
 /** Ein Schritt der Uhren. true, wenn sich der Stand geändert hat */
 function step(st: State, now: number): boolean {
   const miss = lacking(st);
@@ -134,7 +149,7 @@ function step(st: State, now: number): boolean {
   if (miss.length) {
     C.ask = 0;
     C.end ||= from + testMs(CALL.guests);
-    C.due = Object.fromEntries(miss.map((p) => [p.id, C.due[p.id] ?? Math.min(from + testMs(CALL.guest), C.end)]));
+    C.due = Object.fromEntries(miss.map((p) => [p.id, dueOf(p, from)]));
     show(now);
     const late = miss.filter((p) => now >= C.due[p.id]);
     if (!late.length) return false;
