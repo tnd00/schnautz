@@ -183,7 +183,9 @@ export function verraten(s: J): string[] {
   for (const p of plaetze(s)) {
     if (p.zeichen) out.push('trägt jemand ein Zeichen');
     if (p.etikett) out.push('trägt jemand ein Etikett');
-    if (p.zustaende.some((z) => z === 'vorn' || z === 'getroffen')) out.push('liegt jemand vorn oder hinten');
+    const zu = p.zustaende.filter((z) => !['offline', 'weg', 'zuschauer'].includes(z));
+    if (zu.length) out.push(`steht ein Platz auf ${zu.join()}`);
+    if (p.marken) out.push('trägt jemand eine Marke');
     if (/Krone|Platz \d|gewinnt/.test(p.sag)) out.push(`sagt ein Platz „${p.sag}“`);
   }
   if ((zone(s, 'middle')?.felder ?? []).some((f) => f.marke)) out.push('trägt ein Stechwurf die Krone');

@@ -16,7 +16,7 @@ import { App, watch } from '../../src/ui/app';
 import { paFlights } from '../../src/ui/pasch/fx';
 import { PA } from '../../src/ui/pasch/table';
 import { rngF, paSkipOpen } from './helpers';
-import { knoepfe, plaetze, texte } from './tisch-cabo-hilfe';
+import { kennungen, kinoFunde, kinoOf, knoepfe, plaetze, texte } from './tisch-cabo-hilfe';
 import { abweichungen, block, blockfelder, falsch, leer, RUHIG, verraten, wuerfel, zone } from './tisch-pasch-hilfe';
 
 const net = vi.hoisted(() => ({ doAct: vi.fn() }));
@@ -75,11 +75,16 @@ function sit(st: State, me: string): View {
   leer();
   Object.assign(App, { me, role: me === 'h' ? 'host' : 'guest', zerHide: '', busy: false, code: 'TEST' });
   App.view = viewFor(st, me);
+  // Wer frisch dazukommt, sieht kein Kino
+  TISCH_STATE.prev = null;
+  alt = new Set();
   return App.view;
 }
 
 const EMOJI = /[\u2600-\u27BF]|\p{Extended_Pictographic}|\uFE0F/u;
 let nr = 0;
+/** Kennungen der letzten Szene, das Kino darf sie noch nennen */
+let alt = new Set<string>();
 /** Szene samt aller Prüfungen, die für jede Lage gelten */
 function pruefe(name: string, st: State): J {
   TISCH_STATE.sig = '';
@@ -88,6 +93,8 @@ function pruefe(name: string, st: State): J {
   const s = (JSON.parse(posts.find((x) => typeof x === 'string') as string) as { szene: J }).szene;
   expect(falsch(st, s), name).toEqual([]);
   expect(abweichungen(App.view!, s), name).toEqual([]);
+  expect(kinoFunde(s, alt), name).toEqual([]);
+  alt = kennungen(s);
   for (const x of texte({ ...s, ergebnis: { ...(s.ergebnis as J | undefined), spruch: null } })) {
     expect(x, name).not.toBe('');
     expect(x, name).not.toMatch(EMOJI);
@@ -301,6 +308,51 @@ describe('Szene Pasch je Lage', () => {
   });
 });
 
+describe('Szene Pasch: Kino', () => {
+  /** Was `me` als Übergang sieht, während `tun` läuft */
+  function sicht(st: State, me: string, name: string, tun: () => void): Record<string, unknown>[] {
+    sit(st, me);
+    pruefe(`kino-${name}-vorher`, st);
+    tun();
+    App.view = viewFor(st, me);
+    return kinoOf(pruefe(`kino-${name}`, st));
+  }
+
+  it('Wurf: nur die geworfenen Würfel fliegen, mit Richtung und Schwung, davor wackelt der fremde Becher', () => {
+    const st = spiel(2);
+    wurf(st, 'h', [6, 6, 1, 2, 3]);
+    expect(sicht(st, 'a', 'schuetteln', () => zug(st, 'h', { type: 'pashake' }))).toEqual([
+      { art: 'schuetteln', beiMs: 0, dauerMs: 1000, zone: 'schale', platz: 'h' },
+    ]);
+    const k = sicht(st, 'a', 'wurf', () => zug(st, 'h', { type: 'paroll', keep: [0, 1], fl: { a: -30, v: 80 } }));
+    expect(k).toEqual([
+      {
+        ...{ art: 'wuerfeln', beiMs: 0, dauerMs: 720, zone: 'schale', platz: 'h' },
+        ...{ augen: st.pa!.dice.slice(2), a: -30, v: 80 },
+      },
+    ]);
+    // Mein eigenes Schütteln spürt die Hand schon
+    expect(sicht(st, 'h', 'schuetteln-selbst', () => zug(st, 'h', { type: 'pashake' }))).toEqual([]);
+  });
+
+  it('Ganzer Zug in einem Schub: nichts fliegt, der Wurf ist schon eingetragen', () => {
+    const st = spiel(2);
+    const k = sicht(st, 'a', 'zug', () => {
+      zug(st, 'h', { type: 'paroll' });
+      zug(st, 'h', { type: 'pascore', f: 'chance' });
+    });
+    expect(k).toEqual([]);
+  });
+
+  it('Letzter Anwurf: Die Würfel landen in der Reihe, die Schale ist da schon wieder leer', () => {
+    const st = spiel(2, {}, true);
+    const [x, y] = st.pa!.s!.ids;
+    expect(act(st, x, { type: 'paroll' }, () => 0.9)).toBeNull();
+    const k = sicht(st, x, 'anwurf', () => expect(act(st, y, { type: 'paroll' }, () => 0.1)).toBeNull());
+    expect(k).toMatchObject([{ art: 'wuerfeln', zone: 'middle', platz: y, augen: [1, 1, 1, 1, 1] }]);
+  });
+});
+
 describe('Szene Pasch: Stechen und Ende', () => {
   const VOLL: PaCard = { n1: 1, n2: 4, n3: 9, n4: 8, n5: 15, n6: 12, k3: 20, k4: 0, full: 25, small: 30, large: 0 };
 
@@ -331,7 +383,16 @@ describe('Szene Pasch: Stechen und Ende', () => {
     pruefe('stechen-gast', st);
     wirf('a', () => 0.5);
     wirf('h', () => 0.9);
-    wirf('a', () => 0);
+    const k = (() => {
+      sit(st, 'b');
+      App.view = viewFor(st, 'b');
+      pruefe('kino-stechen-vorher', st);
+      wirf('a', () => 0);
+      App.view = viewFor(st, 'b');
+      App.zerHide = 'h';
+      return kinoOf(pruefe('kino-stechen', st));
+    })();
+    expect(k).toMatchObject([{ art: 'wuerfeln', zone: 'middle', platz: 'a', augen: [1, 1, 1, 1, 1] }]);
     expect(st).toMatchObject({ phase: 'over', winner: 'h' });
     for (const id of ['h', 'a']) {
       sit(st, id);

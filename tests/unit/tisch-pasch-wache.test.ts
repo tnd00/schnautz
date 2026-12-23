@@ -18,7 +18,7 @@ import { App } from '../../src/ui/app';
 import { paStich } from '../../src/ui/pasch/logic';
 import { PA } from '../../src/ui/pasch/table';
 import { rngF } from './helpers';
-import { type Knopf, knoepfe, plaetze } from './tisch-cabo-hilfe';
+import { kennungen, kinoFunde, kinoOf, type Knopf, knoepfe, plaetze } from './tisch-cabo-hilfe';
 import { abweichungen, blockfelder, falsch, leer, RUHIG, verraten, wuerfel, zone } from './tisch-pasch-hilfe';
 
 const net = vi.hoisted(() => ({ doAct: vi.fn() }));
@@ -173,6 +173,7 @@ describe('Szene Pasch: Wer dran ist, hat immer einen Zug, und jeder angebotene Z
     const note = (k: string, detail: string): void => void (funde.has(k) || funde.set(k, detail));
     const rollen: Record<string, number> = {};
     const zuege: Record<string, number> = {};
+    const kinos: Record<string, number> = {};
     const zustaende = new Set<string>();
     let lagen = 0;
     let genau = 0;
@@ -267,9 +268,21 @@ describe('Szene Pasch: Wer dran ist, hat immer einen Zug, und jeder angebotene Z
         }
         const a = g % 2 ? tippe(st, pid, rng) : botDecide(viewFor(st, pid), rng, 'normal');
         if (!a) note('kein Zug nach 40 Tipps', JSON.stringify({ pid, pa: P }));
+        // Denselben Zug sieht jemand am Tisch als Übergang von Szene zu Szene
+        const wer = rng() < 0.3 ? st.players[Math.floor(rng() * n)].id : '';
+        if (wer) sit(st, wer);
+        const alt = wer ? kennungen(scene(ZU)) : new Set<string>();
         const r = act(st, pid, a ?? botDecide(viewFor(st, pid), rng, 'normal')!, rng);
         if (r) note(`Zug abgelehnt ${JSON.stringify(a)}`, JSON.stringify(r));
         if (r) break;
+        if (wer) {
+          sit(st, wer);
+          const s = scene(ZU);
+          for (const k of kinoOf(s)) kinos[k.art] = (kinos[k.art] ?? 0) + 1;
+          if (a?.type === 'paroll' && !kinoOf(s).length) note('Wurf ohne Kino', `Partie ${g}`);
+          for (const f of kinoFunde(s, alt))
+            note(`Kino nach ${a?.type}: ${f}`, `Partie ${g}, ${JSON.stringify(s.kino)}`);
+        }
       }
       if (st.phase !== 'over') {
         note(`nicht zu Ende gespielt, ${guard} Schritte`, `Partie ${g}`);
@@ -291,7 +304,7 @@ describe('Szene Pasch: Wer dran ist, hat immer einen Zug, und jeder angebotene Z
       }
     }
     if (process.env.WACHE_LOG || funde.size)
-      console.log('tisch-pasch-wache', JSON.stringify({ lagen, genau, rollen, zuege, funde: funde.size }));
+      console.log('tisch-pasch-wache', JSON.stringify({ lagen, genau, rollen, zuege, kinos, funde: funde.size }));
     for (const [k, d] of [...funde].slice(0, 12)) console.log(`FUND ${k}\n  ${d.slice(0, 700)}`);
     expect([...funde.keys()]).toEqual([]);
     // Der Wächter zählt nur, wenn jede Lage und jede Art von Zug wirklich vorkam

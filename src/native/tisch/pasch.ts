@@ -6,7 +6,7 @@
  */
 import { PA_BONUS, PA_BONUS_AT, PA_LOWER, PA_ROLLS, PA_UPPER } from '../../game/constants';
 import { paDropsFor, type PaDragKey } from '../../game/drop/pasch';
-import type { PaField, Player, View } from '../../game/types';
+import type { LogEntry, PaField, Player, View } from '../../game/types';
 import { PA_FIELD_NAME } from '../../content/texts/common';
 import { dragLabel } from '../../content/texts/drag';
 import { PA_UI } from '../../content/texts/pasch-say';
@@ -15,7 +15,7 @@ import { TISCH_PA } from '../../content/texts/tisch-pa';
 import { App } from '../../ui/app';
 import { cardName } from '../../ui/cards';
 import { nameOf, turnId } from '../../ui/helpers';
-import { spotsFor, TAP_FLING, TRAY_H, TRAY_W } from '../../ui/pasch/dice3d';
+import { flightMs, spotsFor, TAP_FLING, TRAY_H, TRAY_W } from '../../ui/pasch/dice3d';
 import { paBlock, paCall, paCallBack, paDie, paEnter } from '../../ui/pasch/input';
 import {
   diceSum,
@@ -53,6 +53,7 @@ import {
   type Geste,
   type Hit,
   type J,
+  type Kino,
   newBuilt,
   own,
   plain,
@@ -351,8 +352,31 @@ function build(v: View): Built {
   return b;
 }
 
+/**
+ * Der neueste Wurf fliegt aus dem Becher der Person in die Schale, mit Richtung und Schwung wie im Web. `augen` sind nur
+ * die geworfenen Würfel in ihrer Reihenfolge, gehaltene bleiben liegen. Schüttelt jemand anderes, wackelt sein Becher.
+ */
+function kino(_prev: View, v: View, fresh: readonly LogEntry[]): Kino | undefined {
+  const e = fresh.filter((x) => x.k === 'paroll' || x.k === 'pashake').at(-1);
+  if (!e?.p || !v.pa) return undefined;
+  if (e.k === 'pashake') {
+    if (e.p === App.me || !v.pa.shk) return undefined;
+    return { dauerMs: 1000, schritte: [{ art: 'schuetteln', beiMs: 0, dauerMs: 1000, zone: 'schale', platz: e.p }] };
+  }
+  // Ganzer Zug in einem Schub (Uhr abgelaufen, jemand ist weg): Der Wurf ist schon eingetragen, nichts fliegt
+  if (e.k !== 'paroll' || fresh.some((x) => x.k === 'pascore' && x.n > e.n)) return undefined;
+  const { a, v: schwung } = e.fl ?? TAP_FLING;
+  const kept = e.s || e.o ? [] : (e.h ?? []);
+  const augen = e.d.filter((_, i) => !kept.includes(i));
+  const dauerMs = flightMs(schwung, augen.length - 1);
+  // Nach dem letzten Anwurf oder Stechwurf ist die Schale schon leer, die Würfe stehen in der Reihe je Person
+  const zone = v.phase === 'over' || openRows(v) ? 'middle' : 'schale';
+  return { dauerMs, schritte: [{ art: 'wuerfeln', beiMs: 0, dauerMs, zone, platz: e.p, augen, a, v: schwung }] };
+}
+
 export const pasch: TischGame = {
   build,
+  kino,
   // Ein Würfel wechselt sofort die Seite, der Gastgeber bekommt den Zug hinterher
   commit: (v, a) => void (a.type === 'pahold' && paDie(v, a.i)),
   away: () => false,
