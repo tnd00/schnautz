@@ -268,6 +268,8 @@ export function seatOf(v: View, p: Player, m: SeatModel | null, x: SeatBits): J 
     name: p.name,
     ...(mine ? { ich: true } : {}),
     ...(p.bot ? { ki: true } : {}),
+    // W86: zum Melden und Blockieren wie im Bogen am Web-Tisch (others in src/open/report.ts). Wer ging, behält dh
+    ...(mine ? {} : { dev: p.bot && !p.left ? '' : (p.dh ?? '') }),
     ...(c?.avatar ? { figur: `avatar.${c.avatar}` } : {}),
     ...(c?.badge ? { abzeichen: true } : {}),
     ...(Object.keys(kosmetik).length ? { kosmetik } : {}),
