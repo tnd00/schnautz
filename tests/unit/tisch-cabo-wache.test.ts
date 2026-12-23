@@ -16,7 +16,7 @@ import type { J } from '../../src/native/tisch/base';
 import { command, flush, start, TISCH_STATE } from '../../src/native/tisch/index';
 import { App } from '../../src/ui/app';
 import { cbCanSnap, cbRole } from '../../src/ui/render/cabo';
-import { rngF } from './helpers';
+import { endFindings, rngF } from './helpers';
 import {
   abweichungen,
   DOKUMENT,
@@ -276,15 +276,19 @@ describe('Szene Spicker: Wer dran ist, hat immer einen Zug, und jeder angebotene
         note(`nicht zu Ende gespielt, ${guard} Schritte`, `Partie ${g}, Runde ${st.round}, ${st.phase}`);
         continue;
       }
+      const alle = st.players.map((p) => p.id);
       for (const p of st.players) {
         sit(st, p.id);
         if (st.winner) {
           // Bis zur Enthüllung steht der alte Stand da, und niemand ist König (Fund E1)
           App.zerHide = st.winner;
-          for (const f of verraten(scene(LEER()), vorher)) note(`vor der Enthüllung ${f}`, `Partie ${g}, ${p.id}`);
+          const zu = scene(LEER());
+          for (const f of [...verraten(zu, vorher), ...endFindings(zu, st.winner, true, alle)])
+            note(`vor der Enthüllung ${f}`, `Partie ${g}, ${p.id}`);
           App.zerHide = '';
         }
         const s = scene(LEER());
+        for (const f of endFindings(s, st.winner, false)) note(`nach der Enthüllung ${f}`, `Partie ${g}, ${p.id}`);
         lagen++;
         if (!s.ergebnis) note('Partieende ohne Blatt', `Partie ${g}`);
         for (const l of lecks(st, p.id, s)) note(`Leck over: ${l}`, `Partie ${g}`);

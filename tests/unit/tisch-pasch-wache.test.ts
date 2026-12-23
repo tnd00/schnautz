@@ -19,7 +19,7 @@ import { App } from '../../src/ui/app';
 import { PA_STICH_MS } from '../../src/ui/ceremony-plan';
 import { paStich, stichTimes } from '../../src/ui/pasch/logic';
 import { PA } from '../../src/ui/pasch/table';
-import { rngF } from './helpers';
+import { endFindings, rngF } from './helpers';
 import { kennungen, kinoFunde, kinoOf, type Knopf, knoepfe, plaetze } from './tisch-cabo-hilfe';
 import {
   abweichungen,
@@ -361,6 +361,7 @@ describe('Szene Pasch: Wer dran ist, hat immer einen Zug, und jeder angebotene Z
       }
       const ende = paStich(st.log).length ? 'over-stich' : 'over';
       const stich = paStich(st.log).at(-1);
+      const alle = st.players.map((p) => p.id);
       const n2 = stich ? Object.keys(stich.d).length : 0;
       for (const p of st.players) {
         sit(st, p.id);
@@ -369,7 +370,8 @@ describe('Szene Pasch: Wer dran ist, hat immer einen Zug, und jeder angebotene Z
         App.code = `W${g}${p.id}`;
         const sieh = (da: number, summen = da): J => {
           const x = scene(ZU);
-          for (const f of verraten(x, n2, da, summen)) note(`vor der Enthüllung ${f}`, `Partie ${g}, ${p.id}, ${da}`);
+          for (const f of [...verraten(x, n2, da, summen), ...endFindings(x, st.winner, true, alle)])
+            note(`vor der Enthüllung ${f}`, `Partie ${g}, ${p.id}, ${da}`);
           return x;
         };
         let alt = kennungen(sieh(0));
@@ -397,6 +399,7 @@ describe('Szene Pasch: Wer dran ist, hat immer einen Zug, und jeder angebotene Z
         });
         App.zerHide = '';
         const s = scene(ZU);
+        for (const f of endFindings(s, st.winner, false)) note(`nach der Enthüllung ${f}`, `Partie ${g}, ${p.id}`);
         lagen++;
         rollen[ende] = (rollen[ende] ?? 0) + 1;
         for (const f of [...falsch(st, s), ...abweichungen(App.view!, s)])
