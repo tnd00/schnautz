@@ -191,6 +191,14 @@ function me(v: View, m: MeModel): void {
   if (!blinked(t)) m.cls = m.cls.filter((c) => c !== 'rlose' && c !== 'rwin');
 }
 
+/** Für die Szene der App, dieselben Zeitpunkte wie in seat() */
+function stage(v: View, p: Player): ReturnType<NonNullable<typeof SZK.stage>> {
+  if (!running(v)) return null;
+  const t = ms();
+  const fly = S.plan?.flyAt;
+  return { open: t >= seatAt(p.id), done: blinked(t), lives: (fly != null && t < fly && S.old[p.id]) || p };
+}
+
 function paint(): void {
   const v = App.view;
   // Andere Partie, neue Runde oder schon in der Lobby: die Show ist vorbei, nichts mehr neu zeichnen
@@ -356,6 +364,8 @@ Object.assign(SZK, {
   me,
   actor: (v: View) => (running(v) ? activeId() : null),
   left: () => (running(App.view) && S.plan ? Math.max(0, S.plan.ms - ms()) : 0),
+  skip,
+  stage,
   result,
   round,
   taunt: sheetTaunt,

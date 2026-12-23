@@ -1,0 +1,441 @@
+/*
+ * W78: Schnautz als Szene der Tischsprache v1 (src/native/tisch/schnautz.ts) in festen Lagen, dazu der Weg einer Eingabe
+ * aus der App bis zum Zug und das Aufdecken am Rundenende mit dem echten Kino. Dass nie etwas vorab verraten wird und
+ * jeder Tipp gilt, prüft tisch-schnautz-wache.test.ts über viele Partien. Mit TISCH_OUT=<ordner> schreibt der Test die
+ * Szenen für `python3 werkzeuge/pruefe.py <ordner>`.
+ */
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act } from '../../src/game/actions';
+import { finishRound } from '../../src/game/schnautz';
+import { SZ_SHOW, szShowPlan } from '../../src/game/schnautz-show';
+import { addPlayer, newState } from '../../src/game/state';
+import type { Card, LogEntry, SchnautzReason, SchnautzResult, State } from '../../src/game/types';
+import { viewFor } from '../../src/game/view';
+import { rejectText } from '../../src/content/texts';
+import { dragLabel } from '../../src/content/texts/drag';
+import { STATUS } from '../../src/content/texts/status';
+import { SZ_SHEET, SZ_STATUS } from '../../src/content/texts/status-schnautz';
+import { TABLE } from '../../src/content/texts/table';
+import { SZ_TABLE } from '../../src/content/texts/table-sz';
+import { TISCH_SZ } from '../../src/content/texts/tisch-sz';
+import { SZ_UI } from '../../src/content/texts/ui-sz-sh';
+import { type J, own } from '../../src/native/tisch/base';
+import { command, flush, start, TISCH_STATE } from '../../src/native/tisch/index';
+import { schnautz } from '../../src/native/tisch/schnautz';
+import { App } from '../../src/ui/app';
+import { SZK } from '../../src/ui/render/schnautz';
+import { rngF } from './helpers';
+
+const doAct = vi.hoisted(() => vi.fn());
+vi.mock('../../src/net/dispatch', () => ({ doAct }));
+vi.mock('../../src/ui/render/index', async (orig) => ({
+  ...(await orig<typeof import('../../src/ui/render/index')>()),
+  render: () => {},
+}));
+vi.mock('../../src/ui/render/log', async (orig) => ({
+  ...(await orig<typeof import('../../src/ui/render/log')>()),
+  renderLog: () => {},
+}));
+// Nach dem Wählen zeichnet selCard den Web-Tisch neu, hier gibt es keinen
+vi.mock('../../src/ui/table/index', async (orig) => ({
+  ...(await orig<typeof import('../../src/ui/table/index')>()),
+  renderTable: () => {},
+}));
+vi.mock('../../src/ui/feedback', async (orig) => ({
+  ...(await orig<typeof import('../../src/ui/feedback')>()),
+  emit: () => {},
+}));
+
+const IDS = ['h', 'a', 'b', 'c'];
+const NAMES = ['Mia', 'Lena', 'Kalle', 'Tom'];
+const HANDS: Record<string, Card[]> = {
+  h: ['HK', 'C7', 'S7'],
+  a: ['S10', 'SB', 'S9'],
+  b: ['D8', 'C9', 'DA'],
+  c: ['CA', 'C8', 'D10'],
+};
+
+/** Schnautz zu viert, h gibt, a ist eine KI mit Krone. Ohne `choose` ist h am Zug, alle anderen waren schon dran */
+function table(choose = false): State {
+  const rng = rngF(3);
+  const st = newState('h', NAMES[0]);
+  act(st, 'h', { type: 'game', game: 'schnautz' }, rng);
+  act(st, 'h', { type: 'rules', rules: { seats: 4 } }, rng);
+  for (let i = 1; i < 4; i++) addPlayer(st, IDS[i], NAMES[i]);
+  expect(act(st, 'h', { type: 'start' }, rng)).toBeNull();
+  st.dealer = 0;
+  st.players[1].bot = true;
+  st.reigns = { ...st.reigns, schnautz: { win: 'a', lose: null } } as State['reigns'];
+  st.phase = choose ? 'choose' : 'play';
+  st.turn = 0;
+  st.turns = choose ? 0 : 4;
+  st.result = null;
+  st.hands = structuredClone(HANDS);
+  st.middle = choose ? [] : ['H7', 'D9', 'S8'];
+  return st;
+}
+
+/** Runde zu Ende: b hat am wenigsten und schwimmt danach, `over` macht daraus das Ende der Partie */
+function finished(reason: SchnautzReason = 'knock', by = 'a', over = false): { st: State; before: State } {
+  const st = table();
+  if (reason === 'knock') st.knocker = by;
+  if (reason === 'schnautz') st.hands[by] = ['SA', 'SK', 'S10'];
+  st.hands.b = ['D7', 'C9', 'H8'];
+  st.players[2].lives = over ? 0 : 1;
+  if (over) st.round = 5;
+  if (over) for (const i of [0, 3]) Object.assign(st.players[i], { out: true, lives: 0, outRound: 1 + i });
+  if (over) for (const id of ['h', 'c']) delete st.hands[id];
+  const before = structuredClone(st);
+  finishRound(st, reason, by);
+  expect(st.phase).toBe(over ? 'over' : 'end');
+  return { st, before };
+}
+
+const OUT = process.env.TISCH_OUT;
+const EMOJI = /[\u2600-\u27BF]|\p{Extended_Pictographic}|\uFE0F/u;
+function emojiIn(x: unknown, path = ''): string[] {
+  if (typeof x === 'string') return EMOJI.test(x) ? [`${path}: ${x}`] : [];
+  if (Array.isArray(x)) return x.flatMap((y, i) => emojiIn(y, `${path}[${i}]`));
+  if (x && typeof x === 'object')
+    return Object.entries(x).flatMap(([k, y]) => (k === 'name' || k === 'spruch' ? [] : emojiIn(y, `${path}.${k}`)));
+  return [];
+}
+
+function sceneFor(st: State, me: string, name = ''): J {
+  App.me = me;
+  App.role = me === 'h' ? 'host' : 'guest';
+  App.view = viewFor(st, me);
+  const s = schnautz.build(App.view).szene;
+  expect(emojiIn(s)).toEqual([]);
+  if (OUT && name) {
+    mkdirSync(OUT, { recursive: true });
+    writeFileSync(join(OUT, `${name}.json`), JSON.stringify({ e: 'szene', szene: { ...s, seq: 1 } }, null, 1));
+  }
+  return s;
+}
+
+/** Effekt des Rundenendes wie in applyView, damit das Kino seinen Fahrplan aufstellt */
+function reveal(st: State, before: State, me: string): void {
+  Object.assign(App, { me, role: 'guest', view: viewFor(st, me) });
+  const e = st.log.find((x): x is Extract<LogEntry, { k: 'result' }> => x.k === 'result')!;
+  SZK.result!({ v: viewFor(st, me), prev: viewFor(before, me), fresh: st.log.slice(-3), me, seqd: false }, e);
+}
+
+const platz = (s: J, id: string): J => (s.plaetze as J[]).find((p) => p.id === id)!;
+const zonen = (s: J): J[] => [...(s.plaetze as J[]).flatMap((p) => p.zonen as J[]), ...((s.mitte as J).zonen as J[])];
+const zone = (s: J, id: string): J => zonen(s).find((z) => z.id === id)!;
+const teile = (z: J): J[] => [...((z.teile as J[]) ?? []), ...((z.felder as J[]) ?? []).flatMap((f) => f.teile as J[])];
+const teil = (s: J, id: string): J =>
+  zonen(s)
+    .flatMap(teile)
+    .find((t) => t.id === id)!;
+const knoepfe = (s: J): J[] => ((s.leiste as J | undefined)?.knoepfe as J[]) ?? [];
+const zeilen = (s: J): J[] => (s.ergebnis as { zeilen: J[] }).zeilen;
+const half = (n: number): string => String(n).replace('.', TABLE.dec);
+
+function clean(): void {
+  Object.assign(App, { me: '', role: null, zerHide: '', view: null, busy: false, throwing: false, code: '' });
+  App.sel = { h: null, m: null };
+  App.holdUntil = 0;
+  doAct.mockReset();
+}
+beforeAll(async () => {
+  // Vitest läuft ohne DOM, gefragt wird nur nach einem offenen Fenster und nach der Mitte fürs Heben
+  const none = (): null => null;
+  const noop = (): void => {};
+  vi.stubGlobal('document', {
+    hidden: false,
+    querySelector: none,
+    addEventListener: noop,
+    removeEventListener: noop,
+    getElementById: none,
+  });
+  await import('../../src/ui/schnautz/kino');
+});
+afterAll(() => {
+  vi.unstubAllGlobals();
+});
+beforeEach(clean);
+afterEach(() => {
+  clean();
+  vi.useRealTimers();
+});
+
+describe('Szene Schnautz', () => {
+  it('eigener Zug: beide Reihen antippbar, Auswahl mit Vorschau, Ziele mit Handwert, Knöpfe', () => {
+    const st = table();
+    App.sel = { h: 1, m: 0 };
+    const s = sceneFor(st, 'h', 'schnautz-zug');
+    expect(teile(zone(s, 'h:hand')).map((t) => [t.id, t.bild])).toEqual([
+      ['hand:0', 'HK'],
+      ['hand:1', 'C7'],
+      ['hand:2', 'S7'],
+    ]);
+    expect(teile(zone(s, 'middle')).map((t) => t.id)).toEqual(['mid:0', 'mid:1', 'mid:2']);
+    expect(teil(s, 'hand:1')).toMatchObject({ wahl: true, ziel: true, tap: { ok: true, leuchten: true } });
+    expect(teil(s, 'mid:0')).toMatchObject({ wahl: true, ziel: true, tap: { ok: true, leuchten: true } });
+    expect(teil(s, 'hand:0').wahl).toBeUndefined();
+    const label = (v: number): string => dragLabel({ k: 'sz.swap', a: { v } }, { card: String, name: () => undefined });
+    expect((teil(s, 'hand:1').ziehen as J).ziele).toEqual([
+      { id: 'mid:0', text: label(17) },
+      { id: 'mid:1', text: label(10) },
+      { id: 'mid:2', text: label(15) },
+    ]);
+    expect(zone(s, 'h:hand').wert).toEqual({
+      art: 'handwert',
+      zahl: 10,
+      text: '10',
+      vorschau: { zahl: 17, text: '17' },
+    });
+    expect(knoepfe(s).map((k) => [k.id, k.ok])).toEqual([
+      ['swapAll', true],
+      ['swap', true],
+      ['knock', true],
+      ['pass', true],
+    ]);
+    expect(knoepfe(s)[0]).toMatchObject({ text: own(SZ_UI.swapAll('9')), sag: TISCH_SZ.all('9') });
+    expect(knoepfe(s)[2]).toMatchObject({ symbol: 'klopfen', art: 'ruf' });
+    expect(platz(s, 'h')).toMatchObject({
+      etikett: { text: SZ_TABLE.me.deal, art: 'rolle' },
+      wert: { art: 'leben', zahl: 3, max: 3, text: SZ_TABLE.lives({ out: false, lives: 3 }) },
+      zustaende: ['dran'],
+    });
+    expect(platz(s, 'a')).toMatchObject({ zeichen: ['krone'], ki: true });
+    expect(zone(s, 'a:hand')).toMatchObject({ teile: [], anzahl: 3, sag: TISCH_SZ.closed(3) });
+    expect(s).toMatchObject({ fokus: 'h', status: { ton: 'dran' }, mitte: { titel: SZ_TABLE.cap(1, false) } });
+  });
+
+  it('halbe Werte: 30,5 heiß, als Kommazahl und im Text der Sprache', () => {
+    const st = table();
+    st.hands.h = ['H9', 'C9', 'S9'];
+    expect(zone(sceneFor(st, 'h'), 'h:hand').wert).toEqual({
+      art: 'handwert',
+      zahl: 30.5,
+      text: half(30.5),
+      heiss: true,
+    });
+  });
+
+  it('nicht dran: Karten nennen ihren Grund, kein Ziel, keine Knöpfe', () => {
+    const st = table();
+    st.passes = 2;
+    const s = sceneFor(st, 'b', 'schnautz-wartet');
+    const grund = rejectText({ e: 'any.notYourTurn', a: { p: 'h' } }, { me: 'b', name: () => 'Mia' });
+    for (const id of ['hand:0', 'mid:2']) expect(teil(s, id).tap).toEqual({ ok: false, grund });
+    expect(teil(s, 'hand:0').ziel).toBeUndefined();
+    expect(knoepfe(s)).toEqual([]);
+    expect(zone(s, 'middle').text).toBe(SZ_TABLE.passed(2, 4));
+    expect(platz(s, 'h')).toMatchObject({ etikett: { denkt: true, art: 'dran' } });
+  });
+
+  it('Klopfen geht erst später: Grund am Knopf und als Hinweis', () => {
+    const st = table();
+    st.rules.knockFirst = false;
+    st.turns = 1;
+    const s = sceneFor(st, 'h', 'schnautz-frueh');
+    const knock = knoepfe(s).find((k) => k.id === 'knock')!;
+    expect(knock.ok).toBe(false);
+    expect(knock.grund).toBe(rejectText({ e: 'sz.knockEarly' }, { me: 'h', name: () => undefined }));
+    expect(s.hinweis).toEqual({ text: knock.grund });
+    expect(knoepfe(s).find((k) => k.id === 'swap')).toMatchObject({ ok: false });
+  });
+
+  it('geklopft: Etikett mit Zeichen und Rest am Klopfer, auch am eigenen Platz', () => {
+    const st = table();
+    Object.assign(st, { knocker: 'a', afterKnock: 2 });
+    const etikett = { text: own(SZ_TABLE.tag.knock(2)), art: 'klopft', symbol: 'klopfen' };
+    expect(platz(sceneFor(st, 'h', 'schnautz-geklopft'), 'a').etikett).toEqual(etikett);
+    expect(platz(sceneFor(st, 'a'), 'a').etikett).toEqual(etikett);
+  });
+
+  it('Geber wählt: Mitte verdeckt, behalten oder nehmen, alle anderen warten', () => {
+    const st = table(true);
+    const s = sceneFor(st, 'h', 'schnautz-geber');
+    expect(teile(zone(s, 'middle')).map((t) => [t.id, t.bild, t.tap])).toEqual([
+      ['mid:0', null, undefined],
+      ['mid:1', null, undefined],
+      ['mid:2', null, undefined],
+    ]);
+    expect(zone(s, 'middle').sag).toBe(TISCH_SZ.spare);
+    expect(knoepfe(s).map((k) => k.id)).toEqual(['take', 'keep']);
+    expect(teil(s, 'hand:0').tap).toMatchObject({ ok: false });
+    const g = sceneFor(st, 'b', 'schnautz-geber-gast');
+    expect(knoepfe(g)).toEqual([]);
+    expect(platz(g, 'h').etikett).toMatchObject({ text: SZ_TABLE.tag.deal, denkt: true });
+  });
+
+  it('raus: Hinweis am eigenen Platz, keine Hand, Zustand bei allen', () => {
+    const st = table();
+    Object.assign(st.players[2], { out: true, lives: 0, outRound: 1 });
+    delete st.hands.b;
+    const s = sceneFor(st, 'b', 'schnautz-raus');
+    expect(platz(s, 'b')).toMatchObject({
+      hinweis: SZ_STATUS.out,
+      zonen: [],
+      zustaende: ['raus'],
+      wert: { zahl: 0, text: SZ_TABLE.lives({ out: true, lives: 0 }) },
+    });
+    expect(platz(sceneFor(st, 'h'), 'b').zustaende).toEqual(['raus']);
+  });
+
+  it('Rundenende: reihum offen, erst 💔, dann schwimmt b, Blatt nach der Show', () => {
+    vi.useFakeTimers({ now: 1_000_000 });
+    const { st, before } = finished();
+    const plan = szShowPlan(st.result as SchnautzResult, false);
+    reveal(st, before, 'h');
+    const at = (t: number): void => void vi.setSystemTime(1_000_000 + t);
+    const zu = (s: J): string[] => ['a', 'b', 'c'].filter((id) => !teile(zone(s, `${id}:hand`)).length);
+    let s = sceneFor(st, 'h', 'schnautz-show-start');
+    expect(zu(s)).toEqual(['a', 'b', 'c']);
+    expect(zone(s, 'b:hand')).toMatchObject({ anzahl: 3, sag: TISCH_SZ.closed(3) });
+    expect(platz(s, 'a').etikett).toMatchObject({ text: SZ_SHEET.knockedShort, art: 'klopft', symbol: 'klopfen' });
+    expect(s).toMatchObject({ status: { text: STATUS.reveal } });
+    expect(s.ergebnis).toBeUndefined();
+    // Reihum ab dem Klopfer
+    expect(plan.seats.map((x) => x.id)).toEqual(['a', 'b', 'c', 'h']);
+    at(plan.seats[1].at);
+    s = sceneFor(st, 'h', 'schnautz-show-reihum');
+    expect(zu(s)).toEqual(['c']);
+    expect(s.fokus).toBe('b');
+    expect(zone(s, 'b:hand')).toMatchObject({ sag: TISCH_SZ.open('9'), wert: { zahl: 9 } });
+    expect(platz(s, 'b')).toMatchObject({ wert: { zahl: 1 }, zustaende: ['dran'] });
+    expect(platz(s, 'b').etikett).toBeUndefined();
+    at(plan.blinkAt!);
+    s = sceneFor(st, 'h', 'schnautz-show-herz');
+    expect(platz(s, 'b')).toMatchObject({
+      etikett: { text: own(SZ_TABLE.plaque.life(1).text), art: 'verlierer', symbol: 'herzbruch' },
+      wert: { zahl: 1 },
+      zustaende: ['getroffen'],
+    });
+    expect(platz(s, 'a')).toMatchObject({ etikett: { symbol: 'medaille' }, zustaende: ['vorn'] });
+    at(plan.flyAt!);
+    s = sceneFor(st, 'h');
+    expect(platz(s, 'b')).toMatchObject({
+      etikett: { text: own(SZ_TABLE.plaque.swim.text), symbol: 'boje' },
+      wert: { zahl: 0, symbol: 'boje' },
+    });
+    expect(platz(s, 'b').sag).toBe(SZ_TABLE.plaque.swim.say);
+    expect(s.ergebnis).toBeUndefined();
+    at(plan.ms);
+    s = sceneFor(st, 'h', 'schnautz-ende');
+    expect(s).toMatchObject({ status: { text: STATUS.roundOver }, ergebnis: { symbol: 'karten', weiter: 'runde' } });
+    expect((s.ergebnis as J).schluessel).toBe('b');
+    expect(zeilen(s).map((z) => [z.platz, z.symbol, z.ton])).toEqual([
+      ['a', 'medaille', 'gut'],
+      ['c', undefined, undefined],
+      ['h', undefined, undefined],
+      ['b', 'boje', 'schlecht'],
+    ]);
+    // Leben stehen als Wort da, am Web-Tisch sind es Punkte
+    const drei = SZ_TABLE.lives({ out: false, lives: 3 });
+    expect(zeilen(s)[2]).toMatchObject({ kern: drei, kurz: drei, wert: '10', karten: HANDS.h });
+    expect(zeilen(s)[0].kern).toBe(`${SZ_SHEET.knocked(false)} · ${SZ_SHEET.best}`);
+    // Aus Sicht der Person, die es erwischt hat, trägt das Blatt ihr Zeichen
+    expect((sceneFor(st, 'b', 'schnautz-ende-gast').ergebnis as J).symbol).toBe('boje');
+  });
+
+  it('31: das Heben zuerst, die anderen zugleich danach', () => {
+    vi.useFakeTimers({ now: 1_000_000 });
+    const { st, before } = finished('schnautz', 'c');
+    reveal(st, before, 'h');
+    vi.setSystemTime(1_000_000 + SZ_SHOW.lead);
+    const s = sceneFor(st, 'h', 'schnautz-31');
+    expect(teile(zone(s, 'c:hand')).map((t) => t.bild)).toEqual(['SA', 'SK', 'S10']);
+    expect(zone(s, 'c:hand').wert).toMatchObject({ zahl: 31, heiss: true });
+    expect(teile(zone(s, 'a:hand'))).toEqual([]);
+  });
+
+  it('Partieende: raus nach der Show, Zeichen, Krone und Blatt erst mit der Enthüllung, Bilanz als Satz', () => {
+    vi.useFakeTimers({ now: 1_000_000 });
+    const { st, before } = finished('knock', 'a', true);
+    expect(st.winner).toBe('a');
+    // So lange hält das Web den Sieger zurück (hideShithead bis sceneEnd)
+    App.zerHide = 'a';
+    const plan = szShowPlan(st.result as SchnautzResult, false);
+    reveal(st, before, 'h');
+    let s = sceneFor(st, 'h', 'schnautz-letzte-show');
+    expect(platz(s, 'a').zeichen).toBeUndefined();
+    expect(String(platz(s, 'a').sag)).not.toContain(TABLE.crown);
+    expect(platz(s, 'b')).toMatchObject({ wert: { zahl: 0, symbol: 'boje' }, zustaende: [] });
+    expect(s.ergebnis).toBeUndefined();
+    vi.setSystemTime(1_000_000 + plan.ms);
+    s = sceneFor(st, 'h', 'schnautz-vor-der-krone');
+    expect(platz(s, 'a')).toMatchObject({ etikett: { art: 'klopft' }, zustaende: [] });
+    expect(platz(s, 'a').zeichen).toBeUndefined();
+    expect(platz(s, 'b')).toMatchObject({
+      wert: { text: SZ_TABLE.lives({ out: true, lives: 0 }) },
+      zustaende: ['raus'],
+    });
+    expect(platz(s, 'b').etikett).toBeUndefined();
+    expect(s.ergebnis).toBeUndefined();
+    App.zerHide = '';
+    s = sceneFor(st, 'h', 'schnautz-partieende');
+    expect(platz(s, 'a')).toMatchObject({ zeichen: ['krone'], zustaende: ['vorn'] });
+    expect(platz(s, 'b')).toMatchObject({ etikett: { symbol: 'blasen' }, zustaende: ['raus', 'getroffen'] });
+    expect(s.ergebnis).toMatchObject({ symbol: 'pokal', schluessel: 'a', weiter: 'partie' });
+    expect(zeilen(s).map((z) => [z.platz, z.rang, z.symbol])).toEqual([
+      ['a', 1, 'krone'],
+      ['b', 2, 'blasen'],
+      ['c', 3, undefined],
+      ['h', 4, undefined],
+    ]);
+    expect(zeilen(s)[1]).toMatchObject({
+      kern: `${SZ_SHEET.outIn(5)} · ${SZ_SHEET.tallySay(0, 0, 0)}`,
+      kurz: SZ_SHEET.outIn(5),
+    });
+    expect((s.ergebnis as J).urteil).toBe(own(SZ_SHEET.lastDownNote('Kalle', 1, false, 5)));
+    expect(knoepfe(s.ergebnis as J).map((k) => k.id)).toContain('lobbynow');
+  });
+
+  it('aus der App: Tipp wählt, Knopf und Ziehen schicken den Zug, daneben lässt los oder überspringt', async () => {
+    const post = vi.fn();
+    const errs = (): string[] =>
+      post.mock.calls.flatMap(([m]) => ((m as J).e === 'error' ? [(m as { code: string }).code] : []));
+    start({ post, mine: () => {}, v: 1, chat: () => [], emote: vi.fn() });
+    const st = table();
+    Object.assign(App, { me: 'h', role: 'host', code: 'SZTEST', view: viewFor(st, 'h') });
+    command({ t: 'tisch', an: true, v: 1 });
+    // Die Szene lädt als eigenes Stück nach
+    await vi.waitFor(() => {
+      flush();
+      expect(String(post.mock.lastCall?.[0])).toMatch(/^\{"e":"szene"/);
+    });
+    try {
+      command({ t: 'knopf', id: 'swap' });
+      expect(errs()).toEqual(['any.pickCard']);
+      command({ t: 'antippen', id: 'hand:1' });
+      command({ t: 'antippen', id: 'mid:0' });
+      expect(App.sel).toEqual({ h: 1, m: 0 });
+      expect(doAct).not.toHaveBeenCalled();
+      flush();
+      command({ t: 'knopf', id: 'swap' });
+      expect(doAct).toHaveBeenLastCalledWith({ type: 'swap', h: 1, m: 0 });
+      command({ t: 'daneben' });
+      expect(App.sel).toEqual({ h: null, m: null });
+      command({ t: 'ablegen', von: 'mid:2', nach: 'hand:0' });
+      expect(doAct).toHaveBeenLastCalledWith({ type: 'swap', h: 0, m: 2 });
+      for (const id of ['swapAll', 'knock', 'pass']) {
+        command({ t: 'knopf', id });
+        expect(doAct).toHaveBeenLastCalledWith({ type: id });
+      }
+      // Die Karte ist inzwischen weg: Grund statt falscher Wahl
+      st.hands.h = ['HK', 'C10', 'S7'];
+      App.view = viewFor(st, 'h');
+      command({ t: 'antippen', id: 'hand:1' });
+      expect(errs()).toEqual(['any.pickCard', 'any.cardGone']);
+      // Am Rundenende überspringt ein Tipp daneben die Show
+      vi.useFakeTimers({ now: 1_000_000 });
+      const e = finished();
+      reveal(e.st, e.before, 'h');
+      expect(SZK.left!()).toBeGreaterThan(0);
+      command({ t: 'daneben' });
+      expect(SZK.left!()).toBe(0);
+      expect(sceneFor(e.st, 'h').ergebnis).toBeDefined();
+    } finally {
+      command({ t: 'tisch', an: false });
+      TISCH_STATE.code = '';
+    }
+  });
+});
