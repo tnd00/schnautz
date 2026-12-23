@@ -11,8 +11,9 @@ import { beforeAll, expect, it } from 'vitest';
 import { botDecide } from '../../src/bots/index';
 import { act } from '../../src/game/actions';
 import { addPlayer, newState } from '../../src/game/state';
-import type { Action, Card, GameKind, State } from '../../src/game/types';
+import type { Action, Card, GameKind, State, View } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
+import { sanitizeView } from '../../src/net/sanitize-view';
 import { rngF } from './helpers';
 
 const IDS = ['h', 'a', 'b', 'c', 'd', 'e', 'f', 'g'];
@@ -246,7 +247,14 @@ it.each(['schnautz', 'shithead', 'durak', 'cabo', 'pasch'] as const)('%s hält k
         if (changed && !r) taken.add(type);
         if (JSON.stringify(w).length > before.length + 3000) note('Stand wächst stark');
         try {
-          w.players.forEach((p) => JSON.stringify(viewFor(w, p.id)));
+          w.players.forEach((p) => {
+            const sent = JSON.stringify(viewFor(w, p.id));
+            if (!changed) return;
+            // Verwirft die Prüfung beim Gast diese Ansicht, stünde der Tisch bei allen anderen still
+            const v = JSON.parse(sent) as View;
+            if (!sanitizeView(v)) note('Gäste verwerfen die Ansicht');
+            else if (JSON.stringify(v) !== sent) note('Gäste müssen die Ansicht bereinigen');
+          });
         } catch (e) {
           note(`Ansicht wirft „${(e as Error).message.slice(0, 60)}“`);
         }
