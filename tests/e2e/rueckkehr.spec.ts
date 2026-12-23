@@ -187,17 +187,23 @@ test('W102: Nach einem Deploy lädt der Gast erst nach der Partie neu, auch wenn
   await expect.poll(async () => (await view(guest))?.phase).not.toBe('lobby');
   await guest.evaluate(() => ((window as unknown as { oldPage?: boolean }).oldPage = true));
   const same = () => guest.evaluate(() => (window as unknown as { oldPage?: boolean }).oldPage);
-  // Wie nach einem Deploy: neuer Build in version.json, die alte Datei des Bogens ist weg
-  const gone = /\/assets\/design-[^/]+\.js/;
+  // Wie nach einem Deploy: neuer Build in version.json, die alten Dateien sind weg, auch die für den Rückweg
+  const gone = /\/assets\/(design|proof|handover|device)-[^/]+\.js/;
   await guest.route('**/version.json*', (r) => r.fulfill({ json: { version: '99.0.0', build: '99.0.0-zzzzzzzz' } }));
   await guest.route(gone, (r) => r.fulfill({ status: 404, body: '' }));
   await guest.click('#btn-menu');
   await guest.click('#menu-design');
-  await expect(guest.locator('#updbar')).toContainText('erst nach der Partie');
+  await expect(guest.locator('.toasts')).toContainText('erst nach der Partie');
   // Länger als SOON_MAX_MS (15 s): Früher wäre die Seite jetzt neu geladen
   await guest.waitForTimeout(17_000);
   expect(await same()).toBe(true);
   expect((await view(guest))?.phase).not.toBe('lobby');
+  // Reißt die Verbindung ab, findet die alte Seite trotzdem zurück
+  const lena = await myId(guest);
+  await host.evaluate(() => window.__schnautz!.H.conns.forEach((c) => c.close()));
+  await expect.poll(() => seatOnline(host, lena)).toBe(false);
+  await expect.poll(() => seatOnline(host, lena), { timeout: 30_000 }).toBe(true);
+  expect(await same()).toBe(true);
   await guest.unroute(gone);
   await menuConfirm(host, '#menu-lobby');
   await expect.poll(same, { timeout: 30_000 }).toBeUndefined();

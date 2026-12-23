@@ -70,7 +70,9 @@ async function appPage(browser: Browser, errors: Errors, label: string, net: Net
     (route) => {
       const req = route.request();
       net.routed.push(req.url());
-      // Supabase (Spiel-Log, Verzeichnis) bekommt eine leere Antwort, alles andere (Updater, version.json) bricht ab
+      // Supabase (Spiel-Log, Verzeichnis) und version.json (Updater, nach jedem ready) bekommen eine leere Antwort,
+      // alles andere bricht ab
+      if (req.url().includes('/version.json')) return route.fulfill({ json: {}, headers: CORS });
       if (new URL(req.url()).hostname.endsWith('supabase.co')) return route.fulfill({ status: 204, headers: CORS });
       return route.abort();
     },

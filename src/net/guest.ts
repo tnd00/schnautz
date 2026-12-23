@@ -651,6 +651,9 @@ export function guestMsg(raw: unknown): void {
         waitHostReload();
         return;
       }
+      // Beides braucht erst der Rückweg nach einem Abriss. Nach einem Deploy mitten in der Partie gäbe es die Dateien
+      // nicht mehr und der Gast käme nie zurück (W102), deshalb jetzt schon holen
+      if (!G.ever) for (const p of [import('./proof'), handover()]) p.catch(() => 0);
       G.ever = true;
       G.oldAt = 0;
       G.adopt = false;

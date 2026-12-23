@@ -42,7 +42,7 @@ describe('Neulade-Pflicht beim Beitreten', () => {
   it('meldet einem neueren Gast, dass der Gastgeber neu laden muss, die Einladung bleibt', () => {
     expect(helloVerdict(NEWER)).toEqual(rj('net.hostOld'));
     expect(keepsInvite(undefined, 'net.hostOld')).toBe(true);
-    expect(rejectText(rj('net.hostOld'), ctx)).toContain('Nach der Partie kommst du wieder hinein');
+    expect(rejectText(rj('net.hostOld'), ctx)).toContain('Spätestens nach der Partie kommst du hinein');
   });
 
   it('sucht nach net.hostOld wie bei der Rückkehr weiter, die Frist läuft ab dem ersten Mal', () => {

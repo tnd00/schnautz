@@ -274,7 +274,7 @@ export function heldMissing(): boolean {
   if (!held()) return false;
   if (Date.now() - toldAt > 60_000) {
     toldAt = Date.now();
-    void check(true).then((found) => found && held() && showUpdate(UPD.held, false));
+    void check(true).then((found) => found && held() && toast(UPD.held, 6000));
   }
   return true;
 }

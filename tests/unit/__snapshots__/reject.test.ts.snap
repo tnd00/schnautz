@@ -84,7 +84,7 @@ exports[`Katalog > zeigt jeden Wortlaut im Schnappschuss, die Sätze für Gäste
   "host.offline": "Die Person ist gerade nicht verbunden.",
   "host.self": "Du bist schon Gastgeber.",
   "host.unknown": "Die Person sitzt nicht mehr am Tisch.",
-  "net.hostOld": "An diesem Tisch läuft noch eine ältere Version. Nach der Partie kommst du wieder hinein, versuch es dann noch einmal.",
+  "net.hostOld": "An diesem Tisch läuft noch eine ältere Version. Spätestens nach der Partie kommst du hinein, versuch es dann noch einmal.",
   "net.loading": "Pasch lädt noch. Einen Moment.",
   "net.oldPage": "An diesem Tisch läuft Spicker. Lade die Seite neu, dann kannst du mitspielen.",
   "net.update": "An diesem Tisch läuft eine neuere Version. Lade die Seite neu, dann kannst du mitspielen.",

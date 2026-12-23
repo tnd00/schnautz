@@ -16,6 +16,8 @@ const upd = vi.hoisted(() => ({
 }));
 vi.mock('../../src/native/updater', () => upd);
 vi.mock('../../src/ui/sound', async (orig) => ({ ...(await orig<object>()), sfx: vi.fn() }));
+const toast = vi.hoisted(() => vi.fn());
+vi.mock('../../src/ui/feedback', async (orig) => ({ ...(await orig<object>()), toast }));
 vi.mock('../../src/ui/table/index', () => ({ tableBusy: () => false }));
 const bar = vi.hoisted(() => ({ el: null as null | { innerHTML: string } }));
 vi.mock('../../src/ui/dom', async (orig) => ({
@@ -198,10 +200,10 @@ describe('Gast im Browser mitten in der Partie (W102)', () => {
     vi.stubGlobal('Capacitor', undefined);
     expect(heldMissing()).toBe(true);
     await vi.advanceTimersByTimeAsync(0);
-    expect(bar.el?.innerHTML).toContain('erst nach der Partie');
-    bar.el = null;
+    expect(toast.mock.calls[0]?.[0]).toContain('erst nach der Partie');
     expect(heldMissing()).toBe(true);
     await vi.advanceTimersByTimeAsync(0);
+    expect(toast).toHaveBeenCalledOnce();
     expect(bar.el).toBeNull();
     App.view = { ...App.view!, phase: 'over' };
     expect(heldMissing()).toBe(false);
