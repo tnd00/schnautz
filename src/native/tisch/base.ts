@@ -25,7 +25,7 @@ import type { CueEvent, Msg } from '../../ui/feedback';
 import { nameOf, pById, seatOrder } from '../../ui/helpers';
 import { nextMs } from '../../ui/nextround';
 import { cardsLeft } from '../../ui/render/bets';
-import { loserCount } from '../../ui/render/marks';
+import { dkLate, loserCount } from '../../ui/render/marks';
 import { canChallenge, mustAccept } from '../../ui/render/rematch';
 import { abortQuestion, sheetWaits, waitsFor, type Sheet, type SheetRow } from '../../ui/render/result';
 import type { StatusTone } from '../../ui/status';
@@ -233,7 +233,8 @@ export function seatOf(v: View, p: Player, m: SeatModel | null, x: SeatBits): J 
   const meIn = !!pById(v, App.me);
   const hide = App.zerHide === p.id;
   const rg = reignOf(v);
-  const zeichen = hide ? [] : [rg?.win === p.id && 'krone', rg?.lose === p.id && x.lose].filter(Boolean);
+  const zeichen =
+    hide || dkLate(v, p.id) ? [] : [rg?.win === p.id && 'krone', rg?.lose === p.id && x.lose].filter(Boolean);
   const st = new Set((m?.st ?? []).map((s) => STATE[s]).filter(Boolean));
   const tag = m?.tag;
   // Das neue Mal zählt erst nach der Enthüllung (dkcHTML), ein ganz fehlender Zähler verriete den Verlierer
