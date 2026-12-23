@@ -4,9 +4,15 @@
  */
 import { PA_ROLLS } from '../../src/game/constants';
 import { paTotal } from '../../src/game/pasch';
-import type { State, View } from '../../src/game/types';
+import type { LogEntry, State, View } from '../../src/game/types';
+import { PA_UI } from '../../src/content/texts/pasch-say';
+import { paStichSum } from '../../src/content/texts/status-pasch';
 import { own, type J } from '../../src/native/tisch/base';
-import { seatOrder } from '../../src/ui/helpers';
+import { App } from '../../src/ui/app';
+import { nameOf, seatOrder } from '../../src/ui/helpers';
+import { paFlights } from '../../src/ui/pasch/fx';
+import { paSync } from '../../src/ui/pasch/input';
+import { paSays } from '../../src/ui/pasch/say';
 import { PA, paSpecBase } from '../../src/ui/pasch/table';
 import { meClass, meHTML } from '../../src/ui/table/me';
 import { centerHTML } from '../../src/ui/table/pile';
@@ -35,7 +41,7 @@ export type Blockfeld = {
   extra?: string;
   tap?: Tap;
 };
-type Wurf = { id: string; platz?: string; teile: Wuerfel[]; text: string; marke?: string };
+type Wurf = { id: string; platz?: string; teile: Wuerfel[]; text: string; sag: string; marke?: string };
 type PaZone = J & { id: string; teile?: Wuerfel[]; felder?: Wurf[]; gesten?: string[] };
 
 export const zone = (s: J, id: string): PaZone | undefined =>
@@ -58,6 +64,34 @@ export function leer(): void {
   Object.assign(PA, { open: false, call: false, land: false, shut: false });
   PA.pend.clear();
   PA.air.clear();
+}
+
+/** Die neue Ansicht kommt an wie in applyView, der Wurf fliegt los und sagt sich an. Braucht gestellte Zeitgeber */
+export function wurfKommt(prev: View): LogEntry[] {
+  const v = App.view!;
+  const seen = Math.max(0, ...prev.log.map((e) => e.n));
+  const fresh = v.log.filter((e) => e.n > seen);
+  leer();
+  paSync(prev, v);
+  for (const e of fresh) paSays({ prev, v, fresh, me: v.me, seqd: false }, e);
+  paFlights(prev, v, null, fresh);
+  return fresh;
+}
+
+/** Was die Szene vom letzten Wurf schon nennt, obwohl er noch fliegt. Die Würfel selbst zeigt das Kino */
+export function vorschnell(v: View, s: J): string[] {
+  const out = blockfelder(s, v.me)
+    .filter((f) => f.moeglich !== undefined || f.vorschlag || f.tap?.ok || !/^(frei|ein|gestr)/.test(f.zustand))
+    .map((f) => `${f.id} zeigt den Wurf schon`);
+  const e = v.log.filter((x) => x.k === 'paroll').at(-1);
+  if (e?.k !== 'paroll' || !(e.s || e.o)) return out;
+  const z = (zone(s, 'middle')?.felder ?? []).filter((f) => f.platz === e.p).at(-1);
+  if (z && z.text !== PA_UI.pending) out.push(`Zeile nennt schon ${z.text}`);
+  const [wer, summe] = [nameOf(v, e.p), e.d.reduce((a, b) => a + b, 0)];
+  const texte = JSON.stringify([s.status, (s.mitte as J).sag, z?.sag]);
+  for (const satz of [`${wer} ${summe}`, paStichSum(wer, summe)])
+    if (texte.includes(satz)) out.push(`Text nennt schon „${satz}“`);
+  return out;
 }
 
 const unesc = (x = ''): string =>
@@ -119,11 +153,12 @@ export function abweichungen(v: View, s: J): string[] {
     const f = fs.find((x) => x.id === e.attrs['data-fk']);
     if (!f) continue;
     const art = cls(e).find((c) => c in ZUSTAND);
-    gleich(`${f.id} Zustand`, f.zustand, art ? ZUSTAND[art] : cls(e).includes('struck') ? 'gestrichen' : 'eingetragen');
     gleich(`${f.id} angesagt`, !!f.angesagt, cls(e).includes('called'));
-    // Solange die Würfel fliegen, versteckt das Web die Punkte (`pawait`), die Szene lässt sie weg
-    gleich(`${f.id} möglich`, f.moeglich !== undefined, art === 'can' && !PA.land);
-    gleich(`${f.id} null`, f.moeglich === 0, cls(e).includes('zero') && !PA.land);
+    // Solange die Würfel fliegen, versteckt das Web nur die Punkte (`pawait`), die Szene zeigt den Block von vorher
+    if (PA.land) continue;
+    gleich(`${f.id} Zustand`, f.zustand, art ? ZUSTAND[art] : cls(e).includes('struck') ? 'gestrichen' : 'eingetragen');
+    gleich(`${f.id} möglich`, f.moeglich !== undefined, art === 'can');
+    gleich(`${f.id} null`, f.moeglich === 0, cls(e).includes('zero'));
     gleich(`${f.id} mehr`, !!f.extra, unesc(e.attrs['aria-label']).includes('weitere Pasche'));
     tippen(f.id, f.tap, e);
   }
@@ -176,9 +211,21 @@ export function falsch(st: State, s: J): string[] {
   return out;
 }
 
-/** Was die Szene am Partieende vor der Enthüllung schon verrät. Die Punkte liegen bei Pasch ohnehin offen */
-export function verraten(s: J): string[] {
+/**
+ * Was die Szene am Partieende vor der Enthüllung schon verrät. Die Punkte liegen bei Pasch ohnehin offen. Nach einem
+ * Stechen mit `n` Leuten in der letzten Runde dürfen erst `da` ihrer Zeilen dastehen, `summen` davon mit Summe.
+ */
+export function verraten(s: J, n = 0, da = 0, summen = da): string[] {
   const out: string[] = [];
+  const letzte = n ? (zone(s, 'middle')?.felder ?? []).slice(-n) : [];
+  if (letzte.length !== n) out.push('fehlen Zeilen im Stechen');
+  letzte.forEach((f, i) => {
+    if (f.teile.length !== (i < da ? 5 : 0)) out.push(`steht Stechwurf ${i + 1} mit ${f.teile.length} Würfeln da`);
+    if ((f.text !== PA_UI.pending) !== i < summen) out.push(`steht bei Stechwurf ${i + 1} „${f.text}“`);
+  });
+  // Der Satz für den Vorleser nennt genauso viele offene Würfe wie die Zeilen
+  if (n && String((s.mitte as J).sag).split(PA_UI.pending).length - 1 !== n - summen)
+    out.push('sagt die Mitte zu viel');
   if (s.ergebnis) out.push('steht das Blatt da');
   for (const p of plaetze(s)) {
     if (p.zeichen) out.push('trägt jemand ein Zeichen');

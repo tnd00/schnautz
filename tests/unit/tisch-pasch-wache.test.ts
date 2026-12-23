@@ -2,7 +2,8 @@
  * Wächter für die Pasch-Szene der App (src/native/tisch/pasch.ts): 300 Partien mit 2 bis 8 Leuten und allen
  * Hausregeln, vom Anwürfeln bis zum Stechen. Jede Eingabe läuft denselben Weg wie aus der App (command in
  * src/native/tisch/index.ts) durch die echte Bedienung bis zum fertigen Zug, den der Gastgeber annehmen muss. Wer dran
- * ist, hat immer eine Eingabe, und die Szene bietet genau die Felder an, die der Gastgeber annimmt.
+ * ist, hat immer eine Eingabe, und die Szene bietet genau die Felder an, die der Gastgeber annimmt. Kein Wurf steht
+ * vor seiner Landung in Block, Zeile, Text oder Meldung, und im Stechen am Ende kommt jede Zeile zu ihrer Zeit.
  */
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { botDecide } from '../../src/bots/index';
@@ -15,11 +16,23 @@ import { viewFor } from '../../src/game/view';
 import type { J } from '../../src/native/tisch/base';
 import { command, flush, start, TISCH_STATE } from '../../src/native/tisch/index';
 import { App } from '../../src/ui/app';
-import { paStich } from '../../src/ui/pasch/logic';
+import { PA_STICH_MS } from '../../src/ui/ceremony-plan';
+import { paStich, stichTimes } from '../../src/ui/pasch/logic';
 import { PA } from '../../src/ui/pasch/table';
 import { rngF } from './helpers';
 import { kennungen, kinoFunde, kinoOf, type Knopf, knoepfe, plaetze } from './tisch-cabo-hilfe';
-import { abweichungen, blockfelder, falsch, leer, RUHIG, verraten, wuerfel, zone } from './tisch-pasch-hilfe';
+import {
+  abweichungen,
+  blockfelder,
+  falsch,
+  leer,
+  RUHIG,
+  verraten,
+  vorschnell,
+  wuerfel,
+  wurfKommt,
+  zone,
+} from './tisch-pasch-hilfe';
 
 const net = vi.hoisted(() => ({ doAct: vi.fn() }));
 vi.mock('../../src/net/dispatch', () => ({ doAct: net.doAct }));
@@ -29,6 +42,16 @@ vi.mock('../../src/ui/sound', async (orig) => ({
   ...(await orig<typeof import('../../src/ui/sound')>()),
   unlockAudio: () => undefined,
   sfx: () => () => undefined,
+}));
+
+// Meldungen zählen hier nur mit ihrem Zeitpunkt, zeigen kann sie ohne DOM niemand
+vi.mock('../../src/ui/feedback', async (orig) => ({
+  ...(await orig<typeof import('../../src/ui/feedback')>()),
+  emit: (cue: unknown, m: { text?: string }) => void (cue && post.push({ e: 'meldung', text: m.text })),
+}));
+vi.mock('../../src/ui/animations', async (orig) => ({
+  ...(await orig<typeof import('../../src/ui/animations')>()),
+  confetti: () => undefined,
 }));
 
 /** Was nur das Gerät weiß: Block offen, Ansage-Modus */
@@ -60,13 +83,23 @@ function setze(m: Modus): void {
   Object.assign(PA, m);
 }
 
-/** Szene zur Ansicht in App.view, danach stehen ihre Tabellen in TISCH_STATE */
-function scene(m: Modus): J {
-  setze(m);
+const letzte = (): J | undefined => {
+  const x = post.filter((m) => typeof m === 'string').at(-1);
+  return x ? (JSON.parse(x) as { szene: J }).szene : undefined;
+};
+
+/** Szene zur Ansicht in App.view, so wie das Gerät gerade steht */
+function bild(): J {
   TISCH_STATE.sig = '';
   post = [];
   flush();
-  return (JSON.parse(post.at(-1) as string) as { szene: J }).szene;
+  return letzte()!;
+}
+
+/** Dieselbe Szene ohne fliegende Würfel, danach stehen ihre Tabellen in TISCH_STATE */
+function scene(m: Modus): J {
+  setze(m);
+  return bild();
 }
 
 /** Alles, was die Szene gerade anbietet. Winkel und Schwung dürfen auch über den Rand gehen */
@@ -122,6 +155,7 @@ beforeAll(async () => {
   await vi.waitFor(() => expect(post.length).toBeGreaterThan(0), 30_000);
 }, 60_000);
 afterAll(() => {
+  vi.useRealTimers();
   command({ t: 'tisch', an: false });
   Object.assign(App, { me: '', role: null, view: null, code: '', busy: false });
   leer();
@@ -175,6 +209,11 @@ describe('Szene Pasch: Wer dran ist, hat immer einen Zug, und jeder angebotene Z
     const zuege: Record<string, number> = {};
     const kinos: Record<string, number> = {};
     const zustaende = new Set<string>();
+    let landungen = 0;
+    let zeilen = 0;
+    let rufe = 0;
+    // Flug und Stechen laufen mit gestellter Uhr
+    vi.useFakeTimers();
     let lagen = 0;
     let genau = 0;
 
@@ -271,15 +310,47 @@ describe('Szene Pasch: Wer dran ist, hat immer einen Zug, und jeder angebotene Z
         // Denselben Zug sieht jemand am Tisch als Übergang von Szene zu Szene
         const wer = rng() < 0.3 ? st.players[Math.floor(rng() * n)].id : '';
         if (wer) sit(st, wer);
+        const prev = App.view!;
         const alt = wer ? kennungen(scene(ZU)) : new Set<string>();
         const r = act(st, pid, a ?? botDecide(viewFor(st, pid), rng, 'normal')!, rng);
         if (r) note(`Zug abgelehnt ${JSON.stringify(a)}`, JSON.stringify(r));
         if (r) break;
-        if (wer) {
-          sit(st, wer);
-          const s = scene(ZU);
+        // Der letzte Stechwurf kommt erst mit seiner Zeile, das prüft das Partieende unten
+        if (wer) sit(st, wer);
+        const v = App.view!;
+        const wurf = a?.type === 'paroll';
+        if (wer && !(wurf && v.phase === 'over')) {
+          post = [];
+          const fresh = wurf ? wurfKommt(prev) : [];
+          if (post.length) note('Meldung vor dem Wurf', `Partie ${g}, ${JSON.stringify(post)}`);
+          if (!wurf) leer();
+          const s = bild();
+          if (wurf) {
+            for (const f of vorschnell(v, s)) note(`Wurf fliegt noch: ${f}`, `Partie ${g}, ${wer}`);
+            post = [];
+            const ms = (s.kino as { dauerMs: number } | undefined)?.dauerMs ?? 0;
+            vi.advanceTimersByTime(ms - 1);
+            if (post.length || !PA.land) note('Wurf landet vor dem Ende des Kinos', `Partie ${g}, ${wer}`);
+            // Ein Bild Luft für die zweite Szene
+            vi.advanceTimersByTime(20);
+            if (PA.land) note('Wurf landet nie', `Partie ${g}, ${wer}`);
+            const da = letzte();
+            const meins = v.phase === 'play' && !v.pa!.s && v.pa!.roll > 0 && st.players[st.turn].id === wer;
+            if (
+              meins &&
+              !blockfelder(da ?? { mitte: {}, plaetze: [] }, wer).some((f) => f.moeglich !== undefined && f.tap?.ok)
+            )
+              note('nach der Landung fehlen die Punkte', `Partie ${g}, ${wer}`);
+            if (da?.kino) note('zweite Szene mit Kino', `Partie ${g}, ${wer}`);
+            if (da) landungen++;
+            // Beim Anwürfeln und Stechen sagt jeder Wurf seine Summe an
+            const ruf = post.filter((m) => typeof m !== 'string').length;
+            if (fresh.some((e) => e.k === 'paroll' && (e.s || e.o)) && !ruf) note('Wurf ohne Meldung', `Partie ${g}`);
+            rufe += ruf;
+            vi.clearAllTimers();
+          }
           for (const k of kinoOf(s)) kinos[k.art] = (kinos[k.art] ?? 0) + 1;
-          if (a?.type === 'paroll' && !kinoOf(s).length) note('Wurf ohne Kino', `Partie ${g}`);
+          if (wurf && !kinoOf(s).length) note('Wurf ohne Kino', `Partie ${g}`);
           for (const f of kinoFunde(s, alt))
             note(`Kino nach ${a?.type}: ${f}`, `Partie ${g}, ${JSON.stringify(s.kino)}`);
         }
@@ -289,10 +360,41 @@ describe('Szene Pasch: Wer dran ist, hat immer einen Zug, und jeder angebotene Z
         continue;
       }
       const ende = paStich(st.log).length ? 'over-stich' : 'over';
+      const stich = paStich(st.log).at(-1);
+      const n2 = stich ? Object.keys(stich.d).length : 0;
       for (const p of st.players) {
         sit(st, p.id);
         App.zerHide = st.winner!;
-        for (const f of verraten(scene(ZU))) note(`vor der Enthüllung ${f}`, `Partie ${g}, ${p.id}`);
+        // Neuer Tisch je Person, jede sieht das Stechen von vorn
+        App.code = `W${g}${p.id}`;
+        const sieh = (da: number, summen = da): J => {
+          const x = scene(ZU);
+          for (const f of verraten(x, n2, da, summen)) note(`vor der Enthüllung ${f}`, `Partie ${g}, ${p.id}, ${da}`);
+          return x;
+        };
+        let alt = kennungen(sieh(0));
+        const ab = n2 ? stichTimes(n2, PA_STICH_MS) : [];
+        const t0 = Date.now();
+        ab.forEach((t, i) => {
+          vi.setSystemTime(t0 + t - 1);
+          if (kinoOf(sieh(i)).length) note('Kino vor dem letzten Stechwurf', `Partie ${g}`);
+          vi.setSystemTime(t0 + t);
+          const letzter = i === n2 - 1;
+          const x = sieh(i + 1, letzter ? i : i + 1);
+          zeilen++;
+          const k = kinoOf(x);
+          if (k.map((y) => y.art).join() !== (letzter ? 'wuerfeln' : ''))
+            note('Stechwurf ohne Kino', `Partie ${g}, ${i}`);
+          for (const f of kinoFunde(x, alt)) note(`Kino im Stechen: ${f}`, `Partie ${g}, ${JSON.stringify(x.kino)}`);
+          alt = kennungen(x);
+          if (!letzter) return;
+          kinos.wuerfeln = (kinos.wuerfeln ?? 0) + 1;
+          const ms = (x.kino as { dauerMs: number } | undefined)?.dauerMs ?? 0;
+          vi.setSystemTime(t0 + t + ms - 1);
+          sieh(i + 1, i);
+          vi.setSystemTime(t0 + t + ms);
+          if (kinoOf(sieh(i + 1)).length) note('letzter Stechwurf fliegt zweimal', `Partie ${g}`);
+        });
         App.zerHide = '';
         const s = scene(ZU);
         lagen++;
@@ -304,7 +406,10 @@ describe('Szene Pasch: Wer dran ist, hat immer einen Zug, und jeder angebotene Z
       }
     }
     if (process.env.WACHE_LOG || funde.size)
-      console.log('tisch-pasch-wache', JSON.stringify({ lagen, genau, rollen, zuege, kinos, funde: funde.size }));
+      console.log(
+        'tisch-pasch-wache',
+        JSON.stringify({ lagen, genau, rollen, zuege, kinos, landungen, zeilen, rufe, funde: funde.size }),
+      );
     for (const [k, d] of [...funde].slice(0, 12)) console.log(`FUND ${k}\n  ${d.slice(0, 700)}`);
     expect([...funde.keys()]).toEqual([]);
     // Der Wächter zählt nur, wenn jede Lage und jede Art von Zug wirklich vorkam
@@ -320,5 +425,8 @@ describe('Szene Pasch: Wer dran ist, hat immer einen Zug, und jeder angebotene Z
       ...['paroll', 'paroll-geste', 'pascore'],
     ]);
     expect([...zustaende].sort()).toEqual(['eingetragen', 'frei', 'gesperrt', 'gestrichen', 'kann']);
+    expect(landungen).toBeGreaterThan(0);
+    expect(zeilen).toBeGreaterThan(0);
+    expect(rufe).toBeGreaterThan(0);
   });
 });

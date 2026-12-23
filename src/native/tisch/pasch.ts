@@ -1,8 +1,10 @@
 /*
  * W78: Pasch als Szene der Tischsprache v1 (~/Developer/schnautz-swift/docs/tischsprache/v1.md). Gebaut aus der View
  * und denselben Regeln wie der Web-Tisch (paWhy, tileOf, paPicks, callMode, isHeld), nie aus dem DOM. Lädt nach,
- * eingetragen in LOAD (./index.ts). Zu verbergen gibt es bei Pasch nichts, jeder Block liegt offen. Was nur dieses
- * Gerät betrifft (Block offen, Ansage-Modus, gerade angetippte Würfel), steht wie am Web-Tisch in `PA`.
+ * eingetragen in LOAD (./index.ts). Zu verbergen gibt es bei Pasch nichts, jeder Block liegt offen, aber nichts nennt
+ * einen Wurf, bevor er liegt: Solange `PA.land` gilt, zeigt der Block den Stand davor und die Summe fehlt, beim Stechen
+ * am Partieende kommen die Zeilen nacheinander (STICH). Was nur dieses Gerät betrifft (Block offen, Ansage-Modus, gerade
+ * angetippte Würfel), steht wie am Web-Tisch in `PA`.
  */
 import { PA_BONUS, PA_BONUS_AT, PA_LOWER, PA_ROLLS, PA_UPPER } from '../../game/constants';
 import { paDropsFor, type PaDragKey } from '../../game/drop/pasch';
@@ -14,8 +16,9 @@ import { PA_STATUS } from '../../content/texts/status-pasch';
 import { TISCH_PA } from '../../content/texts/tisch-pa';
 import { App } from '../../ui/app';
 import { cardName } from '../../ui/cards';
+import { PA_STICH_MS } from '../../ui/ceremony-plan';
 import { nameOf, turnId } from '../../ui/helpers';
-import { flightMs, spotsFor, TAP_FLING, TRAY_H, TRAY_W } from '../../ui/pasch/dice3d';
+import { spotsFor, TAP_FLING, TRAY_H, TRAY_W } from '../../ui/pasch/dice3d';
 import { paBlock, paCall, paCallBack, paDie, paEnter } from '../../ui/pasch/input';
 import {
   diceSum,
@@ -27,6 +30,7 @@ import {
   paPicks,
   paPoints,
   paStich,
+  stichTimes,
 } from '../../ui/pasch/logic';
 import { paSheet } from '../../ui/pasch/sheet';
 import { paStatus } from '../../ui/pasch/status';
@@ -43,7 +47,7 @@ import {
   rollSeed,
   tileOf,
 } from '../../ui/pasch/table';
-import { rollAct, throwDice } from '../../ui/pasch/throw';
+import { appFlight, rollAct, rollMs, throwDice } from '../../ui/pasch/throw';
 import type { NewTable } from '../../ui/table/spec';
 import type { BarButton } from '../../ui/table/types';
 import {
@@ -65,7 +69,23 @@ import {
   why,
 } from './base';
 
-const spec: NewTable = { ...paSpecBase, status: paStatus, sheet: paSheet };
+type Wurf = Extract<LogEntry, { k: 'paroll' }>;
+const letzter = (v: View): Wurf | undefined => v.log.filter((e): e is Wurf => e.k === 'paroll').at(-1);
+/** Wessen Würfel gerade fliegen */
+const fliegt = (v: View): string | undefined => (PA.land ? letzter(v)?.p : undefined);
+
+/** Beim Anwürfeln und Stechen nennt der Status die Summen dieser Runde, der fliegende Wurf fehlt noch */
+function status(v: View): ReturnType<typeof paStatus> {
+  const S = v.pa?.s;
+  const pid = fliegt(v);
+  if (!S || !pid) return paStatus(v);
+  const d = Object.fromEntries(Object.entries(S.d).filter(([id]) => id !== pid));
+  return paStatus({ ...v, pa: { ...v.pa!, s: { ...S, d } } });
+}
+const spec: NewTable = { ...paSpecBase, status, sheet: paSheet };
+
+/** Für den Block ist ein Wurf, der noch fliegt, nicht gefallen */
+const imBlock = (v: View): View => (PA.land && v.pa ? { ...v, pa: { ...v.pa, roll: 0 } } : v);
 
 const throwIt =
   (fl: (a: number, v: number) => { a: number; v: number }): Geste =>
@@ -90,7 +110,7 @@ const tapField =
   (f: PaField): Hit =>
   (v, t) => {
     const type = callMode(v) ? 'pacall' : 'pascore';
-    const r = paWhy(v, { type, f });
+    const r = paWhy(imBlock(v), { type, f });
     if (r) return t.fail(v, r);
     t.mine(type);
     (type === 'pacall' ? paCall : paEnter)(v, f);
@@ -158,21 +178,23 @@ function tray(v: View, b: Built): J {
   };
 }
 
-/** Würfe je Person beim Anwürfeln oder Stechen, `marke` je Zeile. Ohne Wurf steht da, dass er noch offen ist */
-function throws(
-  v: View,
-  sag: string,
-  rows: readonly (readonly [string, number[] | undefined])[],
-  marke: (pid: string, k: number) => string | false,
-): J {
+/** Wurf einer Person. Ohne `d` ist er noch offen, mit `zu` fliegt er gerade in seine Zeile und die Summe fehlt noch */
+type Zeile = { pid: string; d?: number[]; zu?: boolean };
+const summe = (z: Zeile): string => (z.d && !z.zu ? String(diceSum(z.d)) : PA_UI.pending);
+const summen = (v: View, rows: readonly Zeile[]): string =>
+  rows.map((z) => `${nameOf(v, z.pid)} ${summe(z)}`).join(', ');
+
+/** Würfe je Person beim Anwürfeln oder Stechen, `marke` je Zeile */
+function throws(v: View, sag: string, rows: readonly Zeile[], marke: (pid: string, k: number) => string | false): J {
   return {
     id: 'middle',
     art: 'auslage',
     sag,
-    felder: rows.map(([pid, d], k) => {
+    felder: rows.map((z, k) => {
+      const { pid, d } = z;
       // Mehrere Stechrunden: dieselbe Person steht mehrmals da
       const fid = `middle:${k}`;
-      const text = d ? String(diceSum(d)) : PA_UI.pending;
+      const text = summe(z);
       return {
         id: fid,
         ...(v.players.some((p) => p.id === pid) ? { platz: pid } : {}),
@@ -185,32 +207,62 @@ function throws(
   };
 }
 
+/** Stechen am Partieende: seit wann es läuft, ob alle Zeilen dastehen und ob der letzte Wurf schon geflogen ist */
+const STICH = { key: '', at: 0, alle: false, flog: false };
+
+/**
+ * Zeilen des Stechens. Bis zur Enthüllung kommen die der letzten Runde nacheinander, zu den Zeiten des Web-Tischs
+ * (stichShow in src/ui/pasch/fx.ts). Der Wurf, der entscheidet, ist der letzte und fliegt erst dann. Neu gebaut wird
+ * ohnehin alle 100 ms, solange `sperre` gilt (./index.ts).
+ */
+function stechen(v: View, stich: ReturnType<typeof paStich>): Zeile[] {
+  const rows = stich.flatMap((e) => Object.entries(e.d).map(([pid, d]): Zeile => ({ pid, d })));
+  if (!App.zerHide) return rows;
+  const key = `${App.code}|${v.games}`;
+  if (STICH.key !== key) Object.assign(STICH, { key, at: Date.now(), alle: false, flog: false });
+  const n = Object.keys(stich.at(-1)!.d).length;
+  const ab = stichTimes(n, PA_STICH_MS);
+  const ms = Date.now() - STICH.at;
+  STICH.alle = ms >= ab[n - 1];
+  const e = letzter(v);
+  const liegt = ms >= ab[n - 1] + (e ? appFlight(e) : 0);
+  return rows.map((z, k) => {
+    const i = k - (rows.length - n);
+    if (i < 0) return z;
+    return ms < ab[i] ? { pid: z.pid } : { ...z, zu: i === n - 1 && !liegt };
+  });
+}
+
 function middle(v: View, b: Built): J {
   const P = v.pa!;
   const m = spec.center(v);
-  const kopf = { titel: plain(m?.cap ?? ''), sag: m?.label ?? '' };
+  const titel = plain(m?.cap ?? '');
   const stich = v.phase === 'over' ? paStich(v.log) : [];
   if (stich.length) {
-    const rows = stich.flatMap((e) => Object.entries(e.d));
+    const rows = stechen(v, stich);
     // Die Krone gehört an den Wurf, der entschieden hat, nicht an frühere Runden, und wartet auf die Enthüllung
     const last = rows.length - Object.keys(stich.at(-1)!.d).length;
     const win = App.zerHide ? null : v.winner;
-    return { ...kopf, zonen: [throws(v, PA_UI.stich, rows, (pid, k) => k >= last && pid === win && 'krone')] };
+    return {
+      titel,
+      sag: `${titel}: ${summen(v, rows)}`,
+      zonen: [throws(v, PA_UI.stich, rows, (pid, k) => k >= last && pid === win && 'krone')],
+    };
   }
   const S = v.phase === 'play' ? P.s : undefined;
   const begun = openRows(v);
+  const luft = fliegt(v);
+  // Im Stechen liegt der fliegende Wurf in der Schale, nach dem letzten Anwurf fliegt er gleich in seine Zeile
+  const rows: Zeile[] = S
+    ? S.ids.map((pid) => ({ pid, d: pid === luft ? undefined : S.d[pid] }))
+    : (begun?.rows.map(([pid, d]) => ({ pid, d, zu: pid === luft })) ?? []);
+  // Solange einer fliegt, nennt auch der Satz für den Vorleser seine Summe nicht
+  const sag = luft && rows.length ? `${titel}${/[?]$/.test(titel) ? '' : '.'} ${summen(v, rows)}` : (m?.label ?? '');
+  const kopf = { titel, sag };
   const zonen = [tray(v, b)];
   // Der Becher steht bei der Person, die gerade wirft oder nach dem Anwürfeln beginnt
-  if (S)
-    zonen.push(
-      throws(
-        v,
-        S.k === 'open' ? PA_UI.open : PA_UI.stich,
-        S.ids.map((id) => [id, S.d[id]] as const),
-        (pid) => pid === turnId(v) && 'becher',
-      ),
-    );
-  else if (begun) zonen.push(throws(v, PA_UI.open, begun.rows, (pid) => pid === begun.first && 'becher'));
+  if (S) zonen.push(throws(v, S.k === 'open' ? PA_UI.open : PA_UI.stich, rows, (pid) => pid === turnId(v) && 'becher'));
+  else if (begun) zonen.push(throws(v, PA_UI.open, rows, (pid) => pid === begun.first && 'becher'));
   return { ...kopf, zonen };
 }
 
@@ -222,27 +274,28 @@ function block(v: View, p: Player, b: Built): J {
   const play = v.phase === 'play';
   const call = me && callMode(v);
   const { up, got } = paBonusState(v, p.id);
-  // Solange die Würfel fliegen, stehen die Punkte noch nicht da
+  // Solange die Würfel fliegen, steht der Block da wie vor dem Wurf
+  const w = imBlock(v);
   const picks = me && play && turnId(v) === p.id && !PA.land && !call ? paPicks(v, p.id).map((x) => x.f) : [];
   const field = (f: PaField): J => {
     const n = card[f];
     const x = f === 'pasch' ? P.x[p.id] : 0;
     const base = { name: PA_FIELD_NAME[f], max: paMax(f), ...(x ? { extra: `+${x}` } : {}) };
     const zu = n === undefined ? {} : { zahl: n, zustand: n ? 'eingetragen' : 'gestrichen' };
+    const called = play && !call && turnId(v) === p.id && P.c === f;
     if (!me) {
-      const called = play && turnId(v) === p.id && P.c === f;
       return { id: `block:${p.id}:${f}`, ...base, zustand: 'frei', ...zu, ...(called ? { angesagt: true } : {}) };
     }
     const id = `zone:pa-${f}`;
-    const t = tileOf(v, f, call);
+    const t = tileOf(w, f, call);
     if (play) b.hits.set(id, tapField(f));
     return {
       id,
       ...base,
       zustand: t.st === 'can' ? 'kann' : t.st === 'lock' ? 'gesperrt' : 'frei',
       ...zu,
-      ...(t.st === 'can' && !PA.land ? { moeglich: t.pts } : {}),
-      ...(t.called ? { angesagt: true } : {}),
+      ...(t.st === 'can' ? { moeglich: t.pts } : {}),
+      ...(called ? { angesagt: true } : {}),
       ...(picks.includes(f) ? { vorschlag: true } : {}),
       ...(play
         ? {
@@ -329,6 +382,7 @@ function lead(v: View): string {
 function build(v: View): Built {
   const b = newBuilt();
   if (!v.pa) throw new Error('Pasch ohne Stand');
+  if (v.phase !== 'over') STICH.key = '';
   const m = spec.me(v);
   const btns: BarButton[] = [...((m && !('out' in m) && m.bar?.btns) || [])];
   // Am Web-Tisch steht der Rückweg im offenen Block, hier in der Leiste
@@ -355,10 +409,13 @@ function build(v: View): Built {
 /**
  * Der neueste Wurf fliegt aus dem Becher der Person in die Schale, mit Richtung und Schwung wie im Web. `augen` sind nur
  * die geworfenen Würfel, `teile` ihre Kennungen in derselben Reihenfolge, gehaltene bleiben liegen. Schüttelt jemand
- * anderes, wackelt sein Becher.
+ * anderes, wackelt sein Becher. Der letzte Stechwurf fliegt erst, wenn seine Zeile dran ist (stechen).
  */
 function kino(_prev: View, v: View, fresh: readonly LogEntry[]): Kino | undefined {
-  const e = fresh.filter((x) => x.k === 'paroll' || x.k === 'pashake').at(-1);
+  const dran = v.phase === 'over' && !!App.zerHide && STICH.alle && !STICH.flog;
+  if (dran) STICH.flog = true;
+  else if (v.phase === 'over') return undefined;
+  const e = dran ? letzter(v) : fresh.filter((x) => x.k === 'paroll' || x.k === 'pashake').at(-1);
   if (!e?.p || !v.pa) return undefined;
   if (e.k === 'pashake') {
     if (e.p === App.me || !v.pa.shk) return undefined;
@@ -370,7 +427,7 @@ function kino(_prev: View, v: View, fresh: readonly LogEntry[]): Kino | undefine
   const kept = e.s || e.o ? [] : (e.h ?? []);
   const los = e.d.flatMap((_, i) => (kept.includes(i) ? [] : [i]));
   const augen = los.map((i) => e.d[i]);
-  const dauerMs = flightMs(schwung, augen.length - 1);
+  const dauerMs = rollMs(e);
   // Nach dem letzten Anwurf oder Stechwurf ist die Schale schon leer, die Würfe stehen in der Reihe je Person, beim
   // Stechen mit allen Runden untereinander (middle)
   const zeilen =

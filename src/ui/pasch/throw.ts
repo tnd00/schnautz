@@ -19,12 +19,12 @@ import type { Action, LogEntry, PaFling, View } from '../../game/types';
 import { ffwdAt } from '../../game/view';
 import { doAct } from '../../net/dispatch';
 import { haptic } from '../a11y/haptic';
-import { App } from '../app';
+import { App, watch as app } from '../app';
 import { reduceMotion } from '../dom';
 import { noteTap, showReject } from '../feedback';
 import { frameOpen, onFrame } from '../frame-pause';
 import { turnId } from '../helpers';
-import { prefs } from '../prefs';
+import { calm, prefs } from '../prefs';
 import { startSample } from '../samples';
 import { audio, master, sfx, unlockAudio } from '../sound';
 import {
@@ -57,6 +57,16 @@ import { CUP, heldIdx, PA, paWhy, pipsHTML } from './table';
 type RollLog = Extract<LogEntry, { k: 'paroll' }>;
 const NOOP = (): void => undefined;
 const ALL = Array.from({ length: PA_DICE }, (_, i) => i);
+
+/** So lange fliegt dieser Wurf, bis der letzte geworfene Würfel liegt */
+export const rollMs = (e: RollLog): number =>
+  flightMs(e.fl?.v ?? TAP_FLING.v, PA_DICE - 1 - (e.s || e.o ? 0 : (e.h?.length ?? 0)));
+/**
+ * So lange fliegt der Wurf als Kino in der App (W78). Der Web-Tisch darunter ist ruhig und ließe ihn sofort landen,
+ * Punkte und Meldung kämen dann vor den Würfeln. 0 im Browser und mit „Ruhig“.
+ */
+export const appFlight = (e: RollLog): number => (app.scene?.('pasch') && !calm() ? rollMs(e) : 0);
+
 /** Halten ab hier (ms) klappert der Becher */
 const HOLD_MS = 160;
 /** Schütteln aus der App klappert höchstens so lange ohne end */
@@ -336,8 +346,16 @@ export function flyIn(v: View, e: RollLog, done: () => void = NOOP): void {
     p?.ghosts.forEach((g) => g.remove());
     [...PA.air].forEach(show);
     els.forEach((el) => el?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 }));
-    impact(mine, 0);
-    fin();
+    const ms = appFlight(e);
+    if (!ms) {
+      impact(mine, 0);
+      fin();
+      return;
+    }
+    // Auch beim Anwürfeln und Stechen, dort wartet die Summe
+    PA.land = true;
+    setTimeout(() => impact(mine, 0), ms * IMPACT);
+    setTimeout(fin, ms);
     return;
   }
   const fl = e.fl ?? p?.fl ?? TAP_FLING;
