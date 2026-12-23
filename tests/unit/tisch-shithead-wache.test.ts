@@ -134,6 +134,9 @@ function doubles(s: J): string[] {
   return out;
 }
 
+/** Karten, die im laufenden Ablauf schon auf dem Stapel lagen */
+const lag = new Set<Card>();
+
 /** Unterschiede zwischen Szene und den Modellen, aus denen renderTable gerade den Web-Tisch zeichnen würde */
 function apart(s: J, v: View): string[] {
   const out: string[] = [];
@@ -209,10 +212,11 @@ function apart(s: J, v: View): string[] {
     if (!m) continue;
     eq(`Krone bei ${p.id}`, !!p.zeichen?.includes('krone'), m.marks.includes(MARKS.lastWin));
     const table = p.zonen.filter((z) => z.art === 'auslage').flatMap(partsOf);
-    // Offene Karten, die schon zum Stapel fliegen, fehlen in der Szene, am Web-Tisch liegen sie noch bis zum Ende
+    // Offene Karten, die schon zum Stapel fliegen, fehlen in der Szene, am Web-Tisch liegen sie noch bis zum Ende.
+    // Sie kommen auch nicht wieder, wenn der Stapel im selben Ablauf verbrennt oder aufgenommen wird
     const web = webFaces(m.body);
     const up = SEQ.ov ? (SEQ.prev?.sh?.P[p.id]?.up ?? []) : [];
-    for (const c of up) if (SEQ.ov?.pile.includes(c)) web.splice(web.indexOf(face(c)), 1);
+    for (const c of up) if (lag.has(c)) web.splice(web.indexOf(face(c)), 1);
     const hidden = v.phase === 'over' && !!App.zerHide && !SEQ.ov;
     // Bis zur Enthüllung zeigt die Szene verdeckte Karten nicht einmal so früh wie der Web-Tisch
     if (!hidden) eq(`offene Karten bei ${p.id}`, table.flatMap((t) => (t.bild ? [t.bild] : [])).sort(), web);
@@ -384,8 +388,10 @@ function playSeq(st: State, prev: View, v: View, steps: Step[], pid: string): vo
     burned: prev.sh!.burned,
     myHand: mineUp ? cards(prev.sh!.P[pid].hand).slice() : null,
   };
+  lag.clear();
   const check = (where: string): void => {
     count.ablauf++;
+    SEQ.ov!.pile.forEach((c) => lag.add(c));
     const s = scene(v).szene;
     const at = `${where} ${pid} ${JSON.stringify(steps.map((x) => [x.k, x.e.p]))}`;
     leaks(s, pid, st, prev.sh, SEQ.ov!.pile).forEach((x) => note(`Ablauf ${x.replace(/ \S+$/, '')}`, `${x} ${at}`));

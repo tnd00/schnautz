@@ -211,6 +211,27 @@ describe('W10 cue', () => {
   });
 });
 
+describe('W78 tisch', () => {
+  it('ein an:false, während das Stück noch lädt, gilt', async () => {
+    vi.stubGlobal('schnautzNative', { tisch: [1] });
+    vi.stubGlobal('document', {
+      querySelector: () => null,
+      documentElement: { classList: { add: vi.fn(), toggle: vi.fn() } },
+    });
+    const { watch } = await import('../../src/ui/app');
+    br.initBridge();
+    const { send } = (globalThis as unknown as { schnautzFrame: { send: (x: unknown) => void } }).schnautzFrame;
+    send({ t: 'tisch', an: true, v: 1 });
+    send({ t: 'tisch', an: false });
+    await import('../../src/native/tisch/index');
+    await flush();
+    expect(watch.scene).toBeUndefined();
+    send({ t: 'tisch', an: true, v: 1 });
+    expect(watch.scene).toBeTypeOf('function');
+    send({ t: 'tisch', an: false });
+  });
+});
+
 describe('W36 result', () => {
   /** Shithead zu viert wie im Beispiel nachricht-state-lobby.json: Ben fertig, dann Tina, die KI zuletzt */
   async function table(): Promise<State> {
@@ -298,6 +319,24 @@ describe('W36 result', () => {
     watch.fn?.();
     await flush();
     expect(events('result')).toEqual([load('nachricht-result.json')]);
+  });
+
+  it('wer vor der Enthüllung geht, meldet es noch, vor dem Stand ohne Tisch', async () => {
+    const { App, watch } = await import('../../src/ui/app');
+    const st = await table();
+    Object.assign(App, { role: 'guest', me: 'g', code: 'ABCDE' });
+    br.initBridge();
+    await show(view(st, 'play', 1, 'g'));
+    App.zerHide = 'b-00000000002b';
+    await show(view(st, 'over', 2, 'g'));
+    expect(events('result')).toEqual([]);
+    posted = [];
+    // Wie leaveDone (src/ui/events.ts): Oberfläche geräumt, der Code bleibt
+    Object.assign(App, { zerHide: '', role: null, view: null });
+    watch.fn?.();
+    await flush();
+    expect(posted.map((m) => m.e)).toEqual(['result', 'state']);
+    expect(posted[0]).toEqual({ ...load('nachricht-result.json'), place: 1, bombs: 2 });
   });
 
   it('echte Partie je Spiel über act(): genau ein result, gleich resultOf', async () => {

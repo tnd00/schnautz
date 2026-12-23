@@ -105,8 +105,9 @@ function stage(): HTMLElement | null {
  * auch nicht während die letzte Karte in Zeitlupe fliegt. Endet die Partie anders, räumt ceremonyGuard auf.
  */
 export function hideShithead(v: View, fresh: readonly LogEntry[]): void {
-  if (v.phase !== 'over') return;
-  const e = fresh.find(isEnd);
+  // Stand dieser Browser schon am Partieende (eine ganze Partie verpasst), läuft keine Zeremonie, also auch nichts verbergen
+  if (v.phase !== 'over' || App.view?.phase === 'over') return;
+  const e = fresh.filter(isEnd).pop();
   if (!e?.p) return;
   App.zerHide = e.p;
   ZER.games = v.games;

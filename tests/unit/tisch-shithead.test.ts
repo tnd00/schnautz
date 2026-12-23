@@ -409,6 +409,28 @@ describe('Eingaben aus der App', () => {
     expect(errs()).toEqual(['tisch.busy', 'sh.bombLate']);
   });
 
+  it('eine verbrannte Tischkarte kommt am Platz der anderen nicht noch einmal zurück', async () => {
+    const { st, S } = table();
+    S.P.a.up = ['HX', 'C6'];
+    S.pile = ['C5'];
+    const prev = viewFor(st, 'h');
+    S.P.a.up = ['C6'];
+    S.pile = [];
+    await open(st, 'h');
+    const up = (): boolean => JSON.stringify(platz(shithead.build(App.view!).szene, 'a')).includes('a:up:HX');
+    const ov = { pile: ['C5'], burned: 0, myHand: null } as NonNullable<typeof SEQ.ov>;
+    Object.assign(SEQ, { busy: true, prev, ov });
+    expect(up()).toBe(true);
+    ov.pile = ['C5', 'HX'];
+    expect(up()).toBe(false);
+    // 700 ms nach dem Verbrennen ist der Stapel leer, der Ablauf läuft noch (src/ui/shithead/sequence.ts)
+    ov.pile = [];
+    expect(up()).toBe(false);
+    // Der nächste Ablauf beginnt mit eigenem Stapel
+    SEQ.ov = { ...ov };
+    expect(up()).toBe(true);
+  });
+
   it('4er: ein Doppeltipp schickt nur einen Wurf und nennt danach den Grund', async () => {
     const { st, S } = table();
     S.pile = [];
