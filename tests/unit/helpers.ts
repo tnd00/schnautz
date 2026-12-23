@@ -256,6 +256,7 @@ export const REJECT_SAMPLES: Readonly<Record<RejectCode, RejectArgs | undefined>
   'stake.noAcc': undefined,
   'stake.wait': undefined,
   'stake.app': undefined,
+  'stake.soon': undefined,
   'stake.low': undefined,
   'stake.locked': undefined,
   'stake.refund': undefined,

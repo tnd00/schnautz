@@ -217,6 +217,7 @@ export const REJECT_TEXT: Readonly<Record<RejectCode, Tpl>> = {
   'stake.noAcc': 'Um Coins spielst du nur mit Konto in der App.',
   'stake.wait': 'Es geht los, sobald alle bereit sind.',
   'stake.app': 'Hier geht es um Coins, das klappt nur in der App.',
+  'stake.soon': 'Hier geht es gleich los. Versuch es nach der Partie noch einmal.',
   'stake.low': 'Dafür reichen deine Coins nicht.',
   'stake.locked': 'Um Coins kannst du gerade nicht spielen.',
   'stake.refund': 'Bei dir ist noch eine Erstattung offen, so lange geht es nicht um Coins.',

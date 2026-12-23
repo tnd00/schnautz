@@ -34,6 +34,11 @@ export const CALL = {
   open: 10_000,
   /** So lange darf das Verzeichnis die Konten höchstens nicht bestätigen */
   confirm: 20_000,
+  /** Neue Leute verlängern die Uhr des Gastgebers höchstens so lange nach seinem letzten Tipp */
+  hostMax: 180_000,
+  /** So viel Zeit bis zum Ende für alle Gäste braucht „Bereit“: per Code von Hand, aus der Liste schickt es die App */
+  byCode: 10_000,
+  byList: 3000,
 };
 const STEP_MS = 500;
 
@@ -50,6 +55,9 @@ const C = {
   end: 0,
   /** Was der Gastgeber zuletzt getan hat, jede Änderung stellt seine Uhr in der Lobby zurück */
   tap: '',
+  /** Seit wann (Beginn seiner Uhr oder letzter Tipp), und wer da saß */
+  since: 0,
+  who: null as string | null,
   /** Bis dahin ist der Tisch nach einem Rauswurf offen */
   open: 0,
   /** Seit wann alle bereit sind und nur noch die Bestätigung fehlt */
@@ -59,8 +67,9 @@ const C = {
 function clear(): void {
   // Nur den eigenen Countdown anhalten, den von autostart.ts nicht
   if (C.open && H.goAt === C.open) H.goAt = 0;
-  Object.assign(C, { due: {}, back: new Set(), end: 0, tap: '', open: 0, ask: 0 });
+  Object.assign(C, { due: {}, back: new Set(), end: 0, tap: '', since: 0, who: null, open: 0, ask: 0 });
   H.call = null;
+  H.lastIn = null;
 }
 
 function stop(): void {
@@ -92,19 +101,21 @@ function tick(): void {
   if (step(st, Date.now()) || JSON.stringify([H.call, H.goAt]) !== was) hostCommit();
 }
 
-/** Was jeder Tipp des Gastgebers in der Lobby ändert: Spiel, Regeln, Leute, Stimme, eigene Einträge im Verlauf */
+const idsOf = (st: State, bot: boolean): string[] => st.players.filter((p) => !!p.bot === bot).map((p) => p.id);
+
+/** Was jeder Tipp des Gastgebers in der Lobby ändert: Spiel, Regeln, KIs, Stimme, eigene Einträge im Verlauf */
 const tapOf = (st: State): string =>
   JSON.stringify([
     st.game,
     st.rules,
-    st.players.map((p) => p.id),
+    idsOf(st, true),
     st.votes?.[st.host],
     [...st.log].reverse().find((e) => e.p === st.host)?.n,
   ]);
 
-/** Zurück in die Lobby, wer bereit ist, bleibt es */
+/** Zurück in die Lobby, wer bereit ist, bleibt es. KIs nicht, sonst erbte es, wer sich dort auf ihren Platz setzt */
 function lobbyReady(st: State): void {
-  const ready = st.players.filter((p) => p.ready);
+  const ready = st.players.filter((p) => p.ready && !p.bot);
   toLobby(st, true);
   ready.forEach((p) => (p.ready = true));
 }
@@ -134,7 +145,13 @@ function step(st: State, now: number): boolean {
     const tap = lobby ? tapOf(st) : 'over';
     if (C.tap !== tap) {
       clear();
-      Object.assign(C, { tap, due: { [st.host]: from + testMs(lobby ? CALL.lobby : CALL.over) } });
+      Object.assign(C, { tap, since: from });
+    }
+    // Auch neue Leute stellen sie zurück, aber nicht endlos, sonst hielte jemand den Tisch mit Kommen und Gehen fest
+    const who = lobby ? String(idsOf(st, false)) : '';
+    if (C.who !== who) {
+      const end = Math.min(from + testMs(lobby ? CALL.lobby : CALL.over), C.since + testMs(CALL.hostMax));
+      Object.assign(C, { who, due: { [st.host]: end } });
     }
     show(now);
     if (now < C.due[st.host]) return false;
@@ -148,7 +165,10 @@ function step(st: State, now: number): boolean {
   C.tap = '';
   if (miss.length) {
     C.ask = 0;
-    C.end ||= from + testMs(CALL.guests);
+    if (!C.end) {
+      C.end = from + testMs(CALL.guests);
+      H.lastIn = [C.end - testMs(CALL.byCode), C.end - testMs(CALL.byList)];
+    }
     C.due = Object.fromEntries(miss.map((p) => [p.id, dueOf(p, from)]));
     show(now);
     const late = miss.filter((p) => now >= C.due[p.id]);

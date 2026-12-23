@@ -135,6 +135,8 @@ export const H = {
   goAt: 0,
   /** W100: Uhr am Tisch mit Einsatz (src/net/call.ts): Ende je Platz, der fehlt */
   call: null as Record<string, number> | null,
+  /** W100: bis wann jemand Neues hereinkommt, solange diese Uhr läuft: per Code, aus der Liste */
+  lastIn: null as [number, number] | null,
   /** W100: Plätze, deren Gerät ein Konto hat (hello `ac`), auch ohne Einsatz, damit die Lobby es vorher weiß */
   coins: new Set<string>(),
   /** W27: Als Nachfolger übernommen, noch nicht offen. Wer vorher Gast war, kommt so wieder an seinen Platz */
@@ -516,8 +518,10 @@ export function hostHello(
   }
   if (ci.pid) return;
   // W100: Wer zurückkommt, bleibt, nach dem Neuladen nennt die App ihr Konto erst später
-  if (st.rules.stake && !m.ac && (seat.k === 'new' || seat.k === 'take'))
-    return rejectConn(conn, st, pid, rj('stake.app'));
+  if (st.rules.stake && (seat.k === 'new' || seat.k === 'take')) {
+    if (!m.ac) return rejectConn(conn, st, pid, rj('stake.app'));
+    if (H.lastIn && Date.now() > H.lastIn[m.ot ? 1 : 0]) return rejectConn(conn, st, pid, rj('stake.soon'));
+  }
   // Ohne Schlüssel oder mit falschem Nachweis gibt es keinen Platz
   if (!key) {
     rejectConn(conn, st, pid, rj('seat.taken'));

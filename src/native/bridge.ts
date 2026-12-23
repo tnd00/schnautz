@@ -37,6 +37,7 @@ import type { Action, CosmIn, GameKind, LogEntry, View } from '../game/types';
 import { autoStart, stopAutoStart } from '../net/autostart';
 import { deviceHash } from '../net/device';
 import { report } from '../net/directory';
+import { SETS } from '../net/dispatch';
 import { H, hostCommit } from '../net/host';
 import { noLive } from '../net/nolive';
 import { cleanCode } from '../net/ids';
@@ -70,6 +71,7 @@ import { applyCalm, prefs, setPref, type Prefs } from '../ui/prefs';
 import { screenNow, type Screen } from '../ui/screens';
 import { lastGame } from '../ui/start';
 import { LS, seenAt, SS } from '../ui/storage';
+import { BRIDGE_VERSION } from './bridge-version';
 import { checkApp, reloadApp } from '../ui/update';
 import {
   MUSIC_FAV,
@@ -82,8 +84,7 @@ import {
   unlockAudio,
 } from '../ui/sound';
 
-/** W35: steigt bei jeder nicht rückwärts verträglichen Änderung der Brücke, `ready` trägt sie als `bridge` */
-export const BRIDGE_VERSION = 1;
+export { BRIDGE_VERSION };
 
 type Grund = 'name' | 'verhalten' | 'spam';
 /** W37: `stake` (Grundeinsatz aus STAKES) nur mit `open`, sonst error stake.invalid */
@@ -297,8 +298,11 @@ export interface BridgeState {
   party?: BridgeParty;
   /** W37: Grundeinsatz des offenen Tisches, fehlt ohne */
   stake?: number;
-  /** W37: Schlüssel der laufenden Partie wie später in `result` (table, n), nur außerhalb der Lobby */
-  match?: { table: string; n: number };
+  /**
+   * W37: Schlüssel der laufenden Partie wie später in `result` (table, n), nur außerhalb der Lobby. W100: `own` nur mit
+   * Einsatz, true, wenn an diesem Gerät jemand für diese Partie zugesagt hat (`noteYes`). Nur dann setzt die App
+   */
+  match?: { table: string; n: number; own?: boolean };
   /** W94: nur auf dem Startbildschirm und nur, wenn es einen Tisch zum Zurückkehren gibt */
   saved?: BridgeSaved;
 }
@@ -591,7 +595,9 @@ export function bridgeState(): BridgeState {
     ...(screenNow === 'lobby' && f.view ? { lobby: lobbyOf(f.view, f.me, f.role === 'host') } : {}),
     ...(screenNow !== 'lobby' && f.view && f.view.phase !== 'lobby' ? { party: partyOf(f.view, f.me) } : {}),
     ...(f.view?.rules.stake ? { stake: f.view.rules.stake } : {}),
-    ...(f.view && f.view.phase !== 'lobby' && f.code ? { match: matchOf(f.view, f.code) } : {}),
+    ...(f.view && f.view.phase !== 'lobby' && f.code
+      ? { match: { ...matchOf(f.view, f.code), ...ownYes(f.view) } }
+      : {}),
     ...(saved ? { saved } : {}),
   };
 }
@@ -1033,12 +1039,53 @@ function seatSync(): void {
   }
 }
 
-/** W100: Reichen die Coins nicht mehr, während man schon bereit ist (Pack gekauft), nimmt die Brücke es zurück */
+/**
+ * W100: Wofür dieses Gerät zuletzt selbst zugesagt hat (Bereit, Revanche, Start, auch wenn die App es nach „Gleich
+ * spielen“ schickt): eine Partie an einem Tisch, mit Spiel und Einsatz. Die Zusage kommt nie aus der Ansicht, denn die
+ * schreibt der Gastgeber. Gespeichert, damit sie ein Neuladen in der Lobby übersteht.
+ */
+interface Yes {
+  code: string;
+  n: number;
+  game: GameKind;
+  stake: number;
+}
+const YES_KEY = 'zusage';
+const yesNow = (): Yes | null => LS.get<Yes | null>(YES_KEY, null);
+
+/** Nummer der nächsten Partie. Vor der ersten des Abends nennt matchOf sie schon */
+const nextN = (v: View): number => matchOf(v, App.code).n + (v.eve?.[2] == null ? 0 : 1);
+const isYes = (v: View, n: number): boolean => {
+  const y = yesNow();
+  return !!y && y.code === App.code && y.n === n && y.game === v.game && y.stake === v.rules.stake;
+};
+const ownYes = (v: View): { own?: boolean } => (v.rules.stake ? { own: isYes(v, matchOf(v, App.code).n) } : {});
+
+/** Jeder eigene Tipp, bevor er hinausgeht. „Neu starten“ mitten in der Partie sagt schon für die nächste zu */
+function noteYes(a: Action): void {
+  const v = App.view;
+  if (!v?.rules.stake || !SETS.includes(a.type) || !(between(v) || a.type === 'restart')) return;
+  if (a.type === 'ready' && a.off) LS.del(YES_KEY);
+  else LS.set(YES_KEY, { code: App.code, n: nextN(v), game: v.game, stake: v.rules.stake } satisfies Yes);
+}
+
+/** Anderes Spiel oder anderer Einsatz: Die Zusage ist weg, auch wenn danach wieder das Alte dasteht */
+function dropYes(): void {
+  const v = App.view;
+  const y = v && yesNow();
+  if (y && y.code === App.code && (y.game !== v.game || y.stake !== v.rules.stake)) LS.del(YES_KEY);
+}
+
+/**
+ * W100: „Bereit“ zurücknehmen, wenn die Coins nicht mehr reichen (Pack gekauft) oder es nicht von diesem Gerät kommt.
+ * Ohne eigene Zusage setzt die App nicht, die Person spielte sonst ohne Coins mit
+ */
 let unreadyAt = 0;
 function unready(): void {
   const v = App.view;
   const me = v?.players.find((p) => p.id === v.me);
-  if (!App.noStake || !v?.rules.stake || !between(v) || !me?.ready || Date.now() - unreadyAt < SYNC_MS) return;
+  if (!v?.rules.stake || !between(v) || !me?.ready || Date.now() - unreadyAt < SYNC_MS) return;
+  if (!App.noStake && isYes(v, nextN(v))) return;
   unreadyAt = Date.now();
   send({ t: 'act', a: { type: 'ready', off: true } });
 }
@@ -1047,6 +1094,7 @@ function check(): void {
   queued = false;
   applySetup();
   seatSync();
+  dropYes();
   unready();
   // Läuft die Partie (auch von Hand gestartet), endet der Countdown
   if (H.goAt && H.st?.phase !== 'lobby') stopAutoStart();
@@ -1448,8 +1496,10 @@ export function initBridge(): void {
     poke();
   }, NOOP_PHR);
   watch.err = (text, code) => fail(op, code ?? 'start.other', text);
+  watch.act = noteYes;
   // Die Ablehnung zeigt der Tisch wie immer, Swift bekommt sie nur für den eigenen Zug aus der App
   watch.rej = (code, a, text, args) => {
+    if (a && SETS.includes(a)) LS.del(YES_KEY);
     const mineNow = !!actType && a === actType && Date.now() - actAt <= ACT_MS;
     // W100: Um Coins gehört jede Ablehnung der App, auch die zum Knopf am Ergebnisblatt und die späte aus der Uhr
     if (!mineNow && !code.startsWith('stake.')) return;

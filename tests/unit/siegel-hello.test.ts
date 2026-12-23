@@ -150,6 +150,27 @@ describe('Gastgeber an einem Tisch mit Einsatz', () => {
     expect(back.sent[0]).toMatchObject({ t: 'welcome', pid: TOM });
   });
 
+  it('W100: kurz vor dem Ende der Uhr kommt niemand Neues mehr herein, aus der Liste etwas länger', () => {
+    const now = Date.now();
+    const try1 = (lastIn: typeof H.lastIn, more: Msg = {}) => {
+      H.st = heir(400);
+      H.lastIn = lastIn;
+      const c = dial();
+      hostMsg(wire(c), hello({ pid: 'p-0000000000ff', name: 'Neu', sl: 'd'.repeat(32), ...more }));
+      H.lastIn = null;
+      return c.sent.map((m) => m.e ?? m.t);
+    };
+    const late: [number, number] = [now - 1000, now + 60_000];
+    expect(try1(null)).toEqual(['welcome']);
+    expect(try1([now + 60_000, now + 60_000])).toEqual(['welcome']);
+    expect(try1(late)).toEqual(['stake.soon']);
+    expect(try1(late, { ot: 1 })).toEqual(['welcome']);
+    expect(try1([now - 9000, now - 1000], { ot: 1 })).toEqual(['stake.soon']);
+    // Wer schon einen Platz hat, kommt immer zurück
+    H.keys[TOM] = 'k-neu';
+    expect(try1([0, 0], { pid: TOM, name: 'Tom' })).toEqual(['welcome']);
+  });
+
   it('W100: ohne Einsatz merkt sich der Gastgeber, wer ein Konto dabei hat', () => {
     H.st = heir();
     const say = (n: number, more: Msg) =>

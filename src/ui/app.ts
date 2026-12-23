@@ -1,4 +1,4 @@
-import type { GameKind, LogEntry, TossItem, View } from '../game/types';
+import type { Action, GameKind, LogEntry, TossItem, View } from '../game/types';
 import type { Timer } from './dom';
 import { LS } from './storage';
 
@@ -15,6 +15,8 @@ export const watch: {
   err?: (msg: string, code?: string) => void;
   ask?: (text: string, ok: string, go: () => void) => boolean;
   rej?: (code: string, act: string | null, text: string, args?: Record<string, string | number>) => void;
+  /** W100: Jemand hat an diesem Gerät etwas getan (doAct, Countdown), bevor es zum Gastgeber geht */
+  act?: (a: Action) => void;
   /** W91: Dieses Gerät klopft gerade selbst an und wartet auf den Gastgeber (src/net/guest.ts) */
   knocking?: () => void;
   /** W51: Jemand klopft beim Gastgeber an, und die Anfrage endet (src/net/knock.ts) */

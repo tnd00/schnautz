@@ -211,6 +211,7 @@ export const REJECT_TEXT: Readonly<Record<RejectCode, Tpl>> = {
   'stake.noAcc': 'You can only play for coins with an account in the app.',
   'stake.wait': 'It starts as soon as everyone is ready.',
   'stake.app': 'This table plays for coins, that only works in the app.',
+  'stake.soon': 'This game is about to start. Try again when it is over.',
   'stake.low': "You don't have enough coins for that.",
   'stake.locked': "You can't play for coins right now.",
   'stake.refund': "You still have a refund pending, so you can't play for coins until it's done.",

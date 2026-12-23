@@ -91,7 +91,7 @@ async function table(me = 'h') {
   addPlayer(st, 'g', 'Ben');
   addPlayer(st, 'k', 'Kim');
   Object.assign(st.rules, { open: true, stake: 400, fill: false });
-  st.players.forEach((p, i) => i < 2 && (p.acc = ACC(i)));
+  st.players.forEach((p, i) => i < 2 && Object.assign(p, { acc: ACC(i), sl: String(i).repeat(32) }));
   st.game = 'schnautz';
   Object.assign(App, { role: me === 'h' ? 'host' : 'guest', me, code: 'ABCDE', net: 'online' });
   H.st = me === 'h' ? st : null;
@@ -300,9 +300,13 @@ describe('canStake', () => {
     br.initBridge();
     for (const phase of ['play', 'end', 'lobby', 'over'] as const) {
       st.phase = phase;
-      st.players[0].ready = true;
       br.frame.send({ t: 'canStake', why: '' });
       await see();
+      br.frame.send({ t: 'act', a: { type: 'ready' } });
+      await flush();
+      st.players[0].ready = true;
+      await see();
+      expect(st.players[0].ready, phase).toBe(true);
       vi.setSystemTime(Date.now() + 10_000);
       br.frame.send(low);
       await see();
@@ -322,6 +326,161 @@ describe('canStake', () => {
     await see();
     expect(st.players[0].ready).toBe(true);
   });
+});
+
+describe('match.own, die Zusage dieses Geräts', () => {
+  const own = () => br.bridgeState().match?.own;
+  const tap = (a: Action) => br.frame.send({ t: 'act', a });
+  /** Die Partie beginnt, wie beim Gastgeber gezählt */
+  const play = (st: State, phase: State['phase'] = 'play') => {
+    st.evening!.starts++;
+    st.phase = phase;
+    scr.now = 'game';
+  };
+  /** Ben am Tisch, seine Züge gehen hinaus und verhallen, der Stand kommt vom Test */
+  async function ben() {
+    const t = await table('g');
+    const { G } = await import('../../src/net/guest');
+    G.conn = { open: true, send: () => undefined } as never;
+    br.initBridge();
+    return t;
+  }
+
+  it.each(['ready', 'rematch'] as const)('%s zählt für die nächste Partie und nur für die', async (type) => {
+    const { st, see } = await ben();
+    if (type === 'rematch') st.phase = 'over';
+    await see();
+    tap({ type } as Action);
+    play(st);
+    await see();
+    expect(own()).toBe(true);
+    st.phase = 'over';
+    await see();
+    expect(own()).toBe(true);
+    // Der Gastgeber fängt noch eine an, ohne dass hier jemand getippt hat
+    play(st);
+    await see();
+    expect(own()).toBe(false);
+  });
+
+  it('ohne Tipp ist es false, auch wenn der Gastgeber den Platz als bereit zeigt', async () => {
+    const { st, see } = await ben();
+    st.players[1].ready = true;
+    await see();
+    play(st);
+    await see();
+    expect(own()).toBe(false);
+  });
+
+  it('jeder Knopf zum Starten zählt beim Gastgeber, auch der Countdown aus „Gleich spielen“', async () => {
+    for (const [phase, a] of [
+      ['lobby', { type: 'start' }],
+      ['over', { type: 'force' }],
+      ['over', { type: 'restart' }],
+      ['play', { type: 'restart' }],
+      ['lobby', null],
+    ] as const) {
+      const { st, see } = await table();
+      br.initBridge();
+      play(st, phase);
+      await see();
+      if (a) tap(a as Action);
+      else {
+        const { autoStart } = await import('../../src/net/autostart');
+        autoStart(0);
+        await new Promise((r) => setTimeout(r, 5));
+      }
+      play(st);
+      await see();
+      expect(own(), `${phase} ${a?.type}`).toBe(true);
+      localStorage.clear();
+    }
+  });
+
+  it('anderes Spiel oder anderer Einsatz löscht sie, auch wenn danach wieder das Alte dasteht', async () => {
+    const { st, see } = await ben();
+    const back = { game: st.game, stake: st.rules.stake };
+    for (const change of [() => (st.game = 'durak'), () => (st.rules.stake = 800)]) {
+      st.phase = 'lobby';
+      await see();
+      tap({ type: 'ready' });
+      change();
+      await see();
+      Object.assign(st, { game: back.game });
+      Object.assign(st.rules, { stake: back.stake });
+      await see();
+      play(st);
+      await see();
+      expect(own()).toBe(false);
+    }
+  });
+
+  it('zurückgenommen oder abgelehnt zählt sie nicht', async () => {
+    const { st, see } = await ben();
+    const { watch } = await import('../../src/ui/app');
+    const { G } = await import('../../src/net/guest');
+    const nos = [
+      () => tap({ type: 'ready', off: true }),
+      () => watch.rej?.('stake.noAcc', 'ready', 'Text'),
+      // Ging gar nicht hinaus
+      () => ((G.conn = null), tap({ type: 'ready' })),
+    ];
+    for (const no of nos) {
+      st.phase = 'lobby';
+      await see();
+      tap({ type: 'ready' });
+      no();
+      play(st);
+      await see();
+      expect(own()).toBe(false);
+    }
+  });
+
+  it('übersteht ein Neuladen in der Lobby und den Wechsel des Gastgebers, gilt aber nur an diesem Tisch', async () => {
+    const { st } = await ben();
+    tap({ type: 'ready' });
+    vi.resetModules();
+    br = await import('../../src/native/bridge');
+    const { App } = await import('../../src/ui/app');
+    const { viewFor } = await import('../../src/game/view');
+    st.host = 'k';
+    play(st);
+    Object.assign(App, { role: 'guest', me: 'g', code: 'ABCDE', net: 'online', view: viewFor(st, 'g') });
+    expect(own()).toBe(true);
+    App.code = 'ZZZZZ';
+    expect(own()).toBe(false);
+  });
+
+  it('ein „Bereit“, das nicht von hier kommt, nimmt die Brücke zurück, das eigene bleibt', async () => {
+    const { st, see } = await table();
+    br.initBridge();
+    st.players[0].ready = true;
+    await see();
+    expect(st.players[0].ready).toBe(false);
+    vi.setSystemTime(Date.now() + 10_000);
+    tap({ type: 'ready' });
+    await see();
+    await see();
+    expect(st.players[0].ready).toBe(true);
+  });
+
+  it('ohne Einsatz fehlt das Feld', async () => {
+    const { st, see } = await ben();
+    delete st.rules.stake;
+    play(st);
+    await see();
+    expect(br.bridgeState().match).toEqual({ table: expect.any(String), n: 1 });
+  });
+});
+
+it('Ob dieses Konto setzen kann, sagt nur die eigene App, nicht der Gastgeber', async () => {
+  await table('g');
+  br.initBridge();
+  const { guestMsg } = await import('../../src/net/guest');
+  posted = [];
+  for (const e of ['stake.low', 'stake.locked', 'stake.refund', 'stake.dir']) guestMsg({ t: 'err', e, act: 'ready' });
+  await flush();
+  expect(errors().map((m) => m.code)).toEqual(['stake.dir']);
 });
 
 it('Eine späte Absage aus der Uhr (stake.dir) kommt an, andere Ablehnungen ohne Zug der App nicht', async () => {

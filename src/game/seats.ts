@@ -99,6 +99,11 @@ const keyOnly = (st: State, p: Player): boolean => !!st.rules.stake && (!!p.acc 
 export const lacking = (st: { players: readonly Player[] }): Player[] =>
   st.players.filter((p) => !p.bot && !(p.online && p.ready && p.acc && p.sl));
 
+/** W100: Wer sich auf einen KI-Platz setzt, sagt um Coins selbst zu, das „Bereit“ der KI gilt nicht für ihn */
+function dropReady(st: State, p: Player): void {
+  if (st.rules.stake && between(st)) p.ready = false;
+}
+
 /**
  * Offene Tische: Ein Name allein holt keinen Platz zurück, das Gerät (`dh`) muss passen. Unter Freunden reicht er.
  * W37, W101: Name und `dh` stehen in jeder Ansicht. An Tischen mit Einsatz holt einen Platz deshalb nur sein Schlüssel
@@ -168,6 +173,7 @@ export function takeSeat(st: State, seatId: string, name: string): void {
   // Tauschrunde und Ansehen: Wer übernimmt, entscheidet selbst und meldet sich selbst bereit. Was die KI bei Cabo
   // gerade gesehen hat, sieht der Mensch nicht, im Ansehen sieht er selbst zwei an
   if (st.phase === 'swap' || st.phase === 'peek') p.ready = false;
+  dropReady(st, p);
   if (st.cb) delete st.cb.reveal[p.id];
   // In der Lobby gibt es noch keine Karten, der Verlauf sagt dann nicht „samt Karten“
   addLog(
@@ -252,6 +258,7 @@ export function reclaimSeat(st: State, seatId: string): void {
   // Die KI kann in der Tauschrunde schon bereit gewesen sein, tauschen soll die Person selbst. Beim Cabo-Ansehen
   // nicht, denn dort hätte sie ihre zwei Karten schon gesehen
   if (st.phase === 'swap') p.ready = false;
+  dropReady(st, p);
   addLog(st, { k: 'back', p: p.id });
 }
 

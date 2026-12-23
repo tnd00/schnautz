@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { act, goStake } from '../../src/game/actions';
 import { lobbyFromView, toBot, toLobby } from '../../src/game/flow';
 import { setOpenGuard } from '../../src/game/open-guard';
-import { helloSeat, lacking, openSeats, seatGuest, successorOf } from '../../src/game/seats';
+import { helloSeat, lacking, openSeats, reclaimSeat, seatGuest, successorOf } from '../../src/game/seats';
 import { addBot, newState } from '../../src/game/state';
 import type { Action, State, View } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
@@ -191,13 +191,27 @@ describe('W100 Bereit nur mit Konto', () => {
     expect(bereit(free)).toEqual(['h']);
   });
 
-  it('eine Forderung macht bereit und nimmt es dem Sieger', () => {
-    const st = over();
-    go(st, 'h', { type: 'ready' });
-    st.reigns = { schnautz: { game: 'schnautz', win: 'h', lose: null } };
-    go(st, ANNA, { type: 'rematch' });
+  it('eine Forderung macht bereit, der Sieger bleibt es um Coins, sonst nimmt er selbst an', () => {
+    for (const stake of [400, undefined]) {
+      const st = over();
+      if (!stake) delete st.rules.stake;
+      go(st, 'h', { type: 'ready' });
+      st.reigns = { schnautz: { game: 'schnautz', win: 'h', lose: null } };
+      go(st, ANNA, { type: 'rematch' });
+      expect(bereit(st)).toEqual(stake ? ['h', ANNA] : [ANNA]);
+      expect(st.rematchDuel).toMatchObject({ by: ANNA, vs: 'h' });
+      expect(st.phase).toBe('over');
+    }
+  });
+
+  it('ohne Siegel sagt die Ablehnung warum, statt trotz „Bereit“ zu fehlen', () => {
+    const st = table();
+    delete seat(st, ANNA).sl;
+    expect(codeOf(act(st, ANNA, { type: 'ready' }))).toBe('open.device');
+    expect(bereit(st)).toEqual([]);
+    st.phase = 'end';
+    go(st, ANNA, { type: 'ready' });
     expect(bereit(st)).toEqual([ANNA]);
-    expect(st.phase).toBe('over');
   });
 });
 
@@ -236,6 +250,25 @@ describe('W100 Plätze', () => {
     expect(back(st)).toEqual({ k: 'new', pid: NEU });
     st.phase = 'over';
     expect(back(st)).toEqual({ k: 'take', pid: ANNA });
+  });
+
+  it.each(['lobby', 'over'] as const)('in der Phase %s erbt niemand das „Bereit“ einer KI', (phase) => {
+    for (const stake of [400, undefined]) {
+      const st = table();
+      if (!stake) delete st.rules.stake;
+      expect(addBot(st)).toBeNull();
+      st.phase = phase;
+      const ki = st.players.at(-1)!;
+      ki.ready = true;
+      expect(seatGuest(st, NEU, 'Neu')).toEqual({ id: ki.id });
+      expect(seat(st, ki.id)).toMatchObject({ name: 'Neu', ready: !stake });
+      // Wer in der Partie ging und danach zurückkommt, ebenso
+      toBot(st, ANNA);
+      seat(st, ANNA).ready = true;
+      reclaimSeat(st, ANNA);
+      expect(seat(st, ANNA).bot).toBeUndefined();
+      expect(seat(st, ANNA).ready).toBe(!stake);
+    }
   });
 
   it('ohne Einsatz behält die KI alles, auch über die nächste Partie', () => {

@@ -35,8 +35,9 @@ export function challenge(st: State, pid: string): void {
   addLog(st, { k: 'rematch', p: pid, name: me?.name, to: vs, tn: vsP?.name, c: n });
   r.by = pid;
   st.rematchDuel = vs ? { by: pid, vs, game: st.games + 1, n } : null;
-  // Ein Mensch als Sieger soll bewusst annehmen, auch wenn er schon weiter wollte
-  if (vsP && vs && !vsP.bot && vsP.online) vsP.ready = false;
+  // Ein Mensch als Sieger soll bewusst annehmen, auch wenn er schon weiter wollte. W100: Um Coins liefe damit eine Uhr
+  // gegen jemanden, der schon zugesagt hat, dort bleibt er bereit (Einsatz und Spiel ändert die Revanche nicht)
+  if (vsP && vs && !vsP.bot && vsP.online && !st.rules.stake) vsP.ready = false;
 }
 
 /**

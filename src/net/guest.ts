@@ -761,6 +761,8 @@ export function guestMsg(raw: unknown): void {
       return;
     }
     case 'err': {
+      // W100: Ob dieses Konto setzen kann, weiß nur die eigene App (canStake), nie der Gastgeber
+      if (/^stake\.(low|locked|refund)$/.test(String(m.e))) return;
       const r = readReject(m, ctxOfView(App.view), NET_TEXT.notNow);
       dlog('game', `Gastgeber lehnt ab: ${r.text}${r.code ? ` [${r.code}]` : ''}`);
       // Mit Code zeigt der Gast den Grund am Tisch (Karte wackelt, Hinweis am Stapel), sonst wie bisher als Toast
@@ -855,6 +857,7 @@ const KEEP_INVITE: ReadonlySet<RejectCode> = new Set<RejectCode>([
   'seat.full',
   'seat.fullPlaying',
   'seat.slow',
+  'stake.soon',
   'seat.knockLate',
   'seat.knockBusy',
   'net.oldPage',

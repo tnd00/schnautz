@@ -19,7 +19,7 @@ function noConn(a: Action): void {
 }
 
 /** Womit jemand für die nächste Partie setzt */
-const SETS: readonly Action['type'][] = ['ready', 'rematch', 'start', 'restart', 'force'];
+export const SETS: readonly string[] = ['ready', 'rematch', 'start', 'restart', 'force'];
 /** W100: Kann dieses Konto gerade nicht setzen (canStake), wird es um Coins nicht bereit. Rundenenden zählen nicht */
 export const stakeNo = (v: Pick<View, 'rules' | 'phase'> | null, a: Action): Reject | null =>
   App.noStake && v?.rules.stake && between(v) && SETS.includes(a.type) && !(a.type === 'ready' && a.off)
@@ -34,6 +34,7 @@ export function doAct(a: Action): void {
     App.busy = false;
     return showReject(no, a.type);
   }
+  watch.act?.(a);
   if (App.role === 'host' && H.st) {
     const g = gateAct(H.st, App.me, a);
     if (!g) return;

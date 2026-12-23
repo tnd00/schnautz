@@ -321,9 +321,15 @@ export function act(st: State, pid: string, a: Action, rng?: Rng, auto = false):
   return err;
 }
 
-/** W100: Bereit heißt um Coins „ich setze für die nächste Partie“, das geht nur mit Konto. Rundenenden zählen nicht */
+/**
+ * W100: Bereit heißt um Coins „ich setze für die nächste Partie“, das geht nur mit Konto und Siegel (ohne fehlte die
+ * Person trotzdem, siehe lacking). Rundenenden zählen nicht
+ */
 function setReady(st: State, me: Player): ActResult {
-  if (st.rules.stake && st.phase !== 'end' && !me.bot && !me.acc) return rj('stake.noAcc');
+  if (st.rules.stake && st.phase !== 'end' && !me.bot) {
+    if (!me.acc) return rj('stake.noAcc');
+    if (!me.sl) return rj('open.device');
+  }
   me.ready = true;
   return null;
 }

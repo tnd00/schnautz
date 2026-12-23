@@ -5,7 +5,7 @@
  * Gastgeber wie mit „Jetzt starten“. Lädt nur mit der Brücke nach (src/native/bridge.ts).
  */
 import { act } from '../game/actions';
-import { App } from '../ui/app';
+import { App, watch } from '../ui/app';
 import type { Timer } from '../ui/dom';
 import { showReject } from '../ui/feedback';
 import { stakeNo } from './dispatch';
@@ -32,6 +32,7 @@ export function autoStart(ms: number): void {
     // Von Hand gestartet, neuer Tisch oder nicht mehr Gastgeber: nichts tun
     if (App.role !== 'host' || H.st !== st || st.phase !== 'lobby' || st.games !== games) return;
     // Mit Einsatz ist damit nur der Gastgeber bereit (W100), ohne Konto nicht einmal das
+    watch.act?.({ type: 'start' });
     const e = stakeNo(st, { type: 'start' }) ?? act(st, st.host, { type: 'start' });
     if (e) showReject(e, 'start');
     hostCommit();

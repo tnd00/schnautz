@@ -199,6 +199,21 @@ describe('Gäste fehlen', () => {
     expect(running()).toBe(true);
   });
 
+  it('neue Leute kommen herein, solange „Bereit“ noch zu schaffen ist, aus der Liste länger als per Code', async () => {
+    await go(ANNA, { type: 'ready' });
+    expect(H.lastIn).toBeNull();
+    const t = Date.now();
+    await go('h', { type: 'start' });
+    expect(H.lastIn).toEqual([t + 50_000, t + 57_000]);
+    // Auch nach dem ersten Rauswurf gilt das feste Ende weiter, die zehn Sekunden zum Nachrücken passen hinein
+    await wait(CALL.guest + 600);
+    expect(H.goAt).toBeGreaterThan(0);
+    expect(H.lastIn).toEqual([t + 50_000, t + 57_000]);
+    await wait(CALL.open + 1200);
+    expect(running()).toBe(true);
+    expect(H.lastIn).toBeNull();
+  });
+
   it('wird jemand rechtzeitig bereit, geht es gleich los und niemand fliegt', async () => {
     await go(ANNA, { type: 'ready' });
     await go('h', { type: 'start' });
@@ -222,8 +237,9 @@ describe('Gäste fehlen', () => {
   });
 
   it('nach der Partie erst nach der Zeremonie, dann über die Lobby, wer bereit ist, bleibt es', async () => {
+    expect(addBot(st)).toBeNull();
     await over();
-    st.players.forEach((p) => (p.ready = false));
+    st.players.forEach((p) => (p.ready = !!p.bot));
     await go(ANNA, { type: 'ready' });
     await go('h', { type: 'force' });
     expect(H.call).toBeNull();
@@ -234,7 +250,9 @@ describe('Gäste fehlen', () => {
     expect(seen(ANNA).call?.wait).toEqual([BEN]);
     await wait(12_000);
     expect(st.phase).toBe('lobby');
-    expect(ids()).toEqual(['h', ANNA]);
+    expect(ids().slice(0, 2)).toEqual(['h', ANNA]);
+    // Die KI nicht, sonst erbte es, wer sich auf ihren Platz setzt
+    expect(st.players[2].bot).toBe(true);
     expect(bereit()).toEqual(['h', ANNA]);
   });
 });
@@ -266,6 +284,29 @@ describe('Gastgeber fehlt', () => {
     await wait(30_600);
     expect(leaveTable).toHaveBeenCalledExactlyOnceWith(true);
     expect(ids()).toHaveLength(4);
+  });
+
+  it('Kommen und Gehen verlängert sie höchstens auf 3 Minuten seit dem letzten Tipp des Gastgebers', async () => {
+    await go(ANNA, { type: 'ready' });
+    const neu = async (n: number) => {
+      await wait(40_000);
+      if (n % 2) sit('p-00000000000c', 'Cem');
+      else st.players.pop();
+      hostCommit();
+      await wait(0);
+    };
+    await neu(1);
+    // Ein eigener Tipp stellt auch die drei Minuten zurück
+    await go('h', { type: 'rules', rules: { turnSecs: 30 } });
+    for (const n of [2, 3, 4]) {
+      await neu(n);
+      expect(seen(ANNA).call!.ms, String(n)).toBe(CALL.lobby);
+    }
+    await neu(5);
+    expect(seen(ANNA).call!.ms).toBe(20_000);
+    expect(leaveTable).not.toHaveBeenCalled();
+    await wait(20_600);
+    expect(leaveTable).toHaveBeenCalledExactlyOnceWith(true);
   });
 
   it('nach der Partie 30 Sekunden ab Ende der Zeremonie, dann übernimmt aus der Lobby der erste Bereite', async () => {

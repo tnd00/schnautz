@@ -181,6 +181,8 @@ export const REJECT_CODES = [
   'stake.wait',
   // Beitritt ohne Konto (Browser)
   'stake.app',
+  // Beitritt so kurz vor dem festen Ende der Uhr, dass „Bereit“ nicht mehr zu schaffen ist
+  'stake.soon',
   // Die App sagt, dass dieses Konto gerade nicht setzen kann (canStake): zu wenig Coins, gesperrt, Erstattung offen
   'stake.low',
   'stake.locked',

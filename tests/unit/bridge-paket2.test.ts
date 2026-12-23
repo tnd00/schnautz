@@ -169,7 +169,7 @@ describe('W34 dev an Chatzeilen', () => {
 describe('W35 Brückenversion', () => {
   it('ready trägt die Zahl wie im Beispiel', () => {
     br.initBridge();
-    expect(posted[0]).toMatchObject({ e: 'ready', bridge: 1 });
+    expect(posted[0]).toMatchObject({ e: 'ready', bridge: 2 });
     expect(load('nachricht-ready.json').bridge).toBe(br.BRIDGE_VERSION);
   });
 
@@ -177,16 +177,16 @@ describe('W35 Brückenversion', () => {
     expect(br.bridgeFits()).toBe(true);
     vi.stubGlobal('schnautzNative', {});
     expect(br.bridgeFits()).toBe(true);
-    vi.stubGlobal('schnautzNative', { bridge: [0, 1] });
+    vi.stubGlobal('schnautzNative', { bridge: [1, 2] });
     expect(br.bridgeFits()).toBe(true);
     expect(posted).toEqual([]);
   });
 
   it('meldet bridge.mismatch, wenn die App die Zahl nicht kennt', () => {
-    vi.stubGlobal('schnautzNative', { bridge: [2] });
+    vi.stubGlobal('schnautzNative', { bridge: [1] });
     expect(br.bridgeFits()).toBe(false);
     expect(posted).toEqual([load('nachricht-error-bridge.json')]);
-    vi.stubGlobal('schnautzNative', { bridge: 1 });
+    vi.stubGlobal('schnautzNative', { bridge: 2 });
     expect(br.bridgeFits()).toBe(false);
   });
 
@@ -195,7 +195,7 @@ describe('W35 Brückenversion', () => {
     u.ready();
     await flush();
     expect(notifyAppReady).toHaveBeenCalledTimes(1);
-    vi.stubGlobal('schnautzNative', { bridge: [2] });
+    vi.stubGlobal('schnautzNative', { bridge: [1] });
     u.ready();
     await flush();
     expect(notifyAppReady).toHaveBeenCalledTimes(1);

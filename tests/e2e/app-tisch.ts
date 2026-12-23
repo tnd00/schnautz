@@ -26,7 +26,7 @@ export async function appPage(browser: Browser, errors: Errors): Promise<Page> {
   await ctx.addInitScript(() => {
     const w = window as unknown as Record<string, unknown> & { __msgs: Msg[] };
     w.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios' };
-    w.schnautzNative = { bridge: [1], tisch: [1] };
+    w.schnautzNative = { bridge: [2], tisch: [1] };
     w.__msgs = [];
     w.webkit = {
       messageHandlers: {

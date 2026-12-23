@@ -140,7 +140,8 @@
     "stake": 400,
     "match": {
       "table": "ABCDE-1797990000000",
-      "n": 0
+      "n": 0,
+      "own": false
     }
   }
 }

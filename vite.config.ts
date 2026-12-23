@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vitest/config';
 import pkg from './package.json' with { type: 'json' };
+import { BRIDGE_VERSION } from './src/native/bridge-version.ts';
 
 const PKG = fileURLToPath(new URL('./package.json', import.meta.url));
 
@@ -136,7 +137,7 @@ export default defineConfig({
         this.emitFile({
           type: 'asset',
           fileName: 'version.json',
-          source: JSON.stringify({ version: pkg.version, build: BUILD_ID }),
+          source: JSON.stringify({ version: pkg.version, build: BUILD_ID, bridge: BRIDGE_VERSION }),
         });
       },
     },
