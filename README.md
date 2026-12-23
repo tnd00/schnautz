@@ -85,7 +85,7 @@ In den Repository-Einstellungen muss unter Pages als Quelle „GitHub Actions“
 
 ## App für iOS
 
-Die App liegt in einem eigenen Repository (Swift, `~/Developer/schnautz-swift`) und zeigt den Tisch aus dieser Seite. Native Teile wie die Vibration und die Live-Updates (Capgo) liegen in `src/native` und laden nur in der App nach (`isApp()` in `src/ui/native.ts`), die Webseite bleibt davon unberührt. Der Deploy packt jeden Build mit `scripts/app-zip.mjs` als Zip für die App, `version.json` nennt Pfad und Prüfsumme.
+Die App liegt in einem eigenen Repository (Swift, `~/Developer/schnautz-swift`) und zeigt den Tisch aus dieser Seite. Native Teile wie die Vibration und die Live-Updates (Capgo) liegen in `src/native` und laden nur in der App nach (`isApp()` in `src/ui/native.ts`), die Webseite bleibt davon unberührt. Der Deploy packt jeden Build auf Deutsch und Englisch mit `scripts/app-zip.mjs` als Zip für die App, `version.json` nennt Pfad und Prüfsumme.
 
 ## Spielregeln
 

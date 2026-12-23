@@ -28,13 +28,20 @@ jobs:
       - run: npm run lint
       - run: npm run format:check
       - run: npm test
+      # Kennung aus der Commit-Zeit, gleich für beide Sprachen. web/build.sh der App rechnet sie genauso, so erkennt die
+      # App den Stand, den sie schon eingebaut hat (isNewerBuild in src/native/bundle.ts)
+      - run: echo "BUILD_ID=$(node -p "require('./package.json').version + '-' + ($(git log -1 --format=%ct) * 1000).toString(36)")" >> "$GITHUB_ENV"
       # build prüft auch die Typen
       - run: npm run build
+      # Englisch gibt es nur in der App, es kommt nur ins Zip (W82)
+      - run: npx vite build --outDir dist-en
+        env:
+          VITE_LANG: en
       # Größengrenze für Einstiegsstück und CSS (gzip), siehe tests/size.mjs
       - run: node tests/size.mjs dist
       # Derselbe Stand als Zip für die App (src/native/updater.ts), verschlüsselt und signiert für Capgo (W53).
       # version.json nennt Pfad, Sitzungsschlüssel und signierte Prüfsumme. Ohne Secret bleibt es unsigniert.
-      - run: node scripts/app-zip.mjs dist
+      - run: node scripts/app-zip.mjs dist dist-en
         env:
           CAPGO_PRIVATE_KEY: ${{ secrets.CAPGO_PRIVATE_KEY }}
       - uses: actions/configure-pages@v6
