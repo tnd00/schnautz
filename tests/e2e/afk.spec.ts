@@ -173,47 +173,51 @@ test('AFK: Wer weg ist, meldet sich am Partieende bereit, „Nochmal“ wartet n
   expect(errors.list).toEqual([]);
 });
 
-test('Ergebnisblatt: Ein Doppeltipp auf „Neue Partie“ trifft nicht „Nicht warten“', async ({ browser }) => {
-  test.setTimeout(4 * 60_000);
-  const errors = new Errors();
-  const hctx = await desktop(browser);
-  await unlockDev(hctx);
-  const host = errors.watch(await hctx.newPage(), 'host');
-  const guest = errors.watch(await (await phone(browser)).newPage(), 'gast');
-  const code = await hostTable(host, 'Tahna');
-  await chooseGame(host, 'shithead');
-  await joinTable(guest, code, 'Lena');
-  await expect.poll(async () => (await view(host))?.players.filter((p) => !p.bot).length).toBe(2);
-  await host.click('[data-act=start]');
-  await expect(guest.locator('#scr-game')).toBeVisible();
-  for (const [width, height] of [
-    [1280, 860],
-    [390, 844],
-  ]) {
+/**
+ * Nach dem Bereitmelden rückt die Knopfreihe des Gastgebers nach rechts. Ein Doppeltipp träfe je nach Stelle einen Knopf,
+ * der gleich für alle gilt. Stellen gemessen: Anteil der Breite des getippten Knopfs und was danach dort liegt.
+ */
+for (const [end, act, at, next, width, height] of [
+  ['sh-lose', 'rematch', 0.85, 'force', 390, 844],
+  ['sh-win', 'ready', 0.05, 'lobbynow', 390, 844],
+  ['sh-win', 'ready', 0.95, 'force', 1280, 860],
+] as const)
+  test(`Ergebnisblatt: Doppeltipp auf ${act} trifft nicht ${next}, ${width}x${height}`, async ({ browser }) => {
+    test.setTimeout(2 * 60_000);
+    const errors = new Errors();
+    const hctx = await desktop(browser);
+    await unlockDev(hctx);
+    const host = errors.watch(await hctx.newPage(), 'host');
+    const guest = errors.watch(await (await phone(browser)).newPage(), 'gast');
+    const code = await hostTable(host, 'Tahna');
+    await chooseGame(host, 'shithead');
+    await joinTable(guest, code, 'Lena');
+    await expect.poll(async () => (await view(host))?.players.filter((p) => !p.bot).length).toBe(2);
+    await host.click('[data-act=start]');
+    await expect(guest.locator('#scr-game')).toBeVisible();
     await host.setViewportSize({ width, height });
-    await devJump(host, 'sh-any', ['over']);
+    await devJump(host, end, ['over']);
     const games = (await view(host))!.games;
-    const last = host.locator('.rbtns button').last();
-    await expect(last).toHaveAttribute('data-act', /^(ready|rematch)$/, { timeout: 30_000 });
-    const b = (await last.boundingBox())!;
-    const [x, y] = [b.x + b.width / 2, b.y + b.height / 2];
+    const btn = host.locator(`.rbtns [data-act=${act}]`);
+    await expect(btn).toBeVisible({ timeout: 30_000 });
+    const b = (await btn.boundingBox())!;
+    const [x, y] = [b.x + b.width * at, b.y + b.height / 2];
     await host.mouse.click(x, y);
     await host.waitForTimeout(150);
-    // Nur dann ist es der Fehlerfall: Unter dem Finger liegt jetzt der neue Knopf
+    // Nur dann ist es der Fehlerfall: Unter dem Finger liegt jetzt der andere Knopf
     const under = ([px, py]: number[]) =>
       document.elementFromPoint(px, py)?.closest<HTMLElement>('[data-act]')?.dataset.act;
-    expect(await host.evaluate(under, [x, y])).toBe('force');
+    expect(await host.evaluate(under, [x, y])).toBe(next);
     await host.mouse.click(x, y);
     await host.waitForTimeout(600);
     // Die Partie wartet weiter auf den Gast
     const v = (await view(host))!;
     expect([v.phase, v.games]).toEqual(['over', games]);
-    // Danach gilt der Knopf wieder
-    await host.mouse.click(x, y);
+    // Danach gelten die Knöpfe wieder
+    await host.click('.rbtns [data-act=force]');
     await expect.poll(async () => (await view(host))?.games).toBe(games + 1);
-  }
-  expect(errors.list).toEqual([]);
-});
+    expect(errors.list).toEqual([]);
+  });
 
 /** Beide Menschen weg, ohne Uhr, damit niemand für sie zieht. Gast mit 16 Zeichen und Krone am Namen */
 async function bothAway(host: Page, game: GameKind, gid: string): Promise<void> {
