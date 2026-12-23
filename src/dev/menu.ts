@@ -5,7 +5,6 @@
  * (Logeintrag `dev`), Gäste sehen und hören sie nur selbst. Die Datei wird erst beim Öffnen nachgeladen.
  */
 import '../styles/dev.css';
-import { BOT_LINES } from '../bots/lines';
 import { TAUNTS } from '../content/taunt-pots';
 import { botDecide } from '../bots/index';
 import { EMOTES, SOUNDS, TOSS_ALL, TOSS_ICON } from '../game/constants';
@@ -771,7 +770,7 @@ export function devAct(id: string, t: HTMLElement): void {
       if (bot)
         hostDo(bot, {
           type: 'chat',
-          text: pick([...Object.values(BOT_LINES), ...Object.values(TAUNTS.bot)].flat()),
+          text: pick(Object.values(TAUNTS.bot).flat()),
           bot: true,
         });
       else toast('Keine KI am Tisch.');

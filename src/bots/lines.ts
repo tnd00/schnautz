@@ -1,12 +1,8 @@
-import content from '../content/botlines.json' with { type: 'json' };
 import { TAUNTS, tauntsWanted } from '../content/taunt-pots';
 import type { TAUNT_BOT } from '../content/taunts';
 import { LINE_ID } from '../game/chat-ids';
 
-export type BotLineCategory = keyof typeof content.lines | keyof typeof TAUNT_BOT;
-
-/** Chat-Sprüche der KI, nach Anlass sortiert, ohne die Spruchtöpfe (die laden nach, TAUNTS.bot) */
-export const BOT_LINES: Readonly<Record<string, readonly string[]>> = content.lines;
+export type BotLineCategory = keyof typeof TAUNT_BOT;
 
 /** Pasch-Sprüche der KI, nachgeladen mit dem ersten Pasch-Tisch (taunts/pasch.json, nicht im Einstieg) */
 const PA_LINES: { lines: Readonly<Record<string, readonly string[]>>; wait: Promise<void> | null } = {
@@ -28,11 +24,11 @@ export function loadPaLines(): Promise<void> {
   return PA_LINES.wait;
 }
 
-/** Sprüche zu einem Anlass, die Töpfe gehen vor wie früher beim Zusammenführen, dann die von Pasch */
+/** Sprüche zu einem Anlass aus den nachgeladenen Töpfen (TAUNTS.bot), dann die von Pasch */
 export const botLines = (cat: string): readonly string[] | undefined => {
   const own = (o: Readonly<Record<string, readonly string[]>> | undefined) =>
     o && Object.hasOwn(o, cat) ? o[cat] : undefined;
-  return own(TAUNTS.bot) ?? own(BOT_LINES) ?? own(PA_LINES.lines);
+  return own(TAUNTS.bot) ?? own(PA_LINES.lines);
 };
 
 /** Text zu einer Kennung in der Sprache dieses Baus, undefined, solange der Topf fehlt (dann gilt der mitgeschickte Text) */

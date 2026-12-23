@@ -1,6 +1,9 @@
 import { existsSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vitest/config';
 import pkg from './package.json' with { type: 'json' };
+
+const PKG = fileURLToPath(new URL('./package.json', import.meta.url));
 
 /** Wohin Seite und App sich verbinden dürfen (CSP, W43): Verzeichnis und Spiel-Log, TURN-Worker, PeerJS, Updates */
 const CONNECT = [
@@ -83,6 +86,13 @@ export default defineConfig({
   },
   plugins: [
     langTwins(),
+    // src/content/version.ts liest nur die Version, sonst führe die ganze package.json im Einstieg mit (0,6 kB gzip)
+    {
+      name: 'nur-version',
+      apply: 'build',
+      enforce: 'pre',
+      load: (id: string) => (id === PKG ? JSON.stringify({ version: pkg.version }) : null),
+    },
     /*
      * Haupt-CSS ohne Blockieren laden: Sonst bleibt die Seite bei langsamem Netz leer, bis es da ist, obwohl der
      * Ladebildschirm aus index.html schon stehen könnte. Ohne Inline-Handler (CSP, W43): cssReady in

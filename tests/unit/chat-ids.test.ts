@@ -10,6 +10,8 @@ import { addPlayer, newState } from '../../src/game/state';
 import type { LogEntry, State } from '../../src/game/types';
 import { registerGuard } from '../../src/open/guard';
 import { chatText } from '../../src/content/chat-text';
+import { loadTaunts } from '../../src/content/taunt-pots';
+import botlines from '../../src/content/botlines.json' with { type: 'json' };
 import { sanitizeView } from '../../src/net/sanitize-view';
 import { viewFor } from '../../src/game/view';
 import { PHRASES } from '../../src/content/texts/quick';
@@ -101,8 +103,9 @@ describe('KI-Sprüche mit Kennung', () => {
   });
 
   it('chatText nimmt den Spruch dieses Baus, ohne Topf den mitgeschickten Text', async () => {
-    const { BOT_LINES } = await import('../../src/bots/lines');
-    expect(chatText({ text: 'Hi folks', line: 'greet.0' })).toBe(BOT_LINES.greet[0]);
+    expect(chatText({ text: 'Hi folks', line: 'greet.0' })).toBe('Hi folks');
+    await loadTaunts();
+    expect(chatText({ text: 'Hi folks', line: 'greet.0' })).toBe(botlines.lines.greet[0]);
     expect(chatText({ text: 'Hi folks', line: 'gibtsnicht.0' })).toBe('Hi folks');
     expect(chatText({ text: 'Hi folks', line: 'greet.999' })).toBe('Hi folks');
   });

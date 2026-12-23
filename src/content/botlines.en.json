@@ -1,5 +1,4 @@
 {
-  "names": ["Dave", "Shaz", "Kev", "Bev", "Gaz", "Tina", "Baz", "Pam", "Del", "Doris"],
   "lines": {
     "greet": [
       "So, who's shuffling?",
