@@ -133,8 +133,9 @@ function meldung(c: CueEvent, m: Msg): void {
   S.kino = GAMES[v.game]?.moment?.(c, m) ?? S.kino;
   if (S.kino) schedule();
   const msg = meldungOf(c, m);
-  // „Kalle ist fertig!“ wartet wie am Web-Tisch (zerHold), bis der letzte Angriff in Zeitlupe gelandet ist
-  const fresh = c.level === 'big' && !calm() ? v.log.filter((e) => e.n > App.seenN) : [];
+  // „Kalle ist fertig!“ und „nimmt 1 Karte“ warten, bis der letzte Angriff in Zeitlupe gelandet ist. Später im selben
+  // Warten kommt nichts Neues dazu, dann ist der Schub gesehen (App.seenN)
+  const fresh = !calm() ? v.log.filter((e) => e.n > App.seenN) : [];
   const wait = dkSlowMs(fresh, ffwdInLog(v.log));
   if (!wait) return S.api?.post(msg);
   setTimeout(() => {

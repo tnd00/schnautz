@@ -22,6 +22,7 @@ import { num } from '../../ui/dom';
 import { dkButton, dkTapHand, dkTapTable, send } from '../../ui/durak/input';
 import { W } from '../../ui/helpers';
 import { calm } from '../../ui/prefs';
+import { dkLate } from '../../ui/render/marks';
 import { dkBtnState, dkFrom, dkMine, dkRole, dkSelected, dkSpec, dkTargets, type DkBtn } from '../../ui/render/durak';
 import {
   barOf,
@@ -95,8 +96,8 @@ function seat(v: View, p: Player, built: Built): J {
   const hn = plays ? dkCount(v, p.id) : 0;
   const zonen: J[] = [];
   const raw = D?.P[p.id];
-  // Wer fertig ist, hat keine Hand mehr, auch keine „0 Handkarten“
-  const done = !!D?.finished.includes(p.id);
+  // Wer fertig ist, hat keine Hand mehr, auch keine „0 Handkarten“. Mit dem letzten Angriff erst ab der Enthüllung
+  const done = !!D?.finished.includes(p.id) && !dkLate(v, p.id);
   if (plays && D) {
     const ts = dkTrump(D);
     const hand = mine ? (dkMine(v) ?? []) : [];

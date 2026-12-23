@@ -10,8 +10,8 @@
   @media (min-width: 961px) {
     --u: 6px;
     /* Die Punkte-Pillen hängen unter den hohen Kacheln (Zeile „6/13“, zweizeilige Namen): Abstand für „Runde n von 13“ */
-    & .center {
-      margin-top: 18px;
+    & .opps {
+      margin-bottom: 18px;
     }
   }
 
