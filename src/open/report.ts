@@ -1,9 +1,10 @@
 /*
- * Bogen „Melden oder blockieren“ an offenen Tischen (2.16) in #modal. Dazu das Melden mit Grund, das auch die Liste
+ * Bogen „Melden oder blockieren“ an jedem Tisch (2.16, privat seit W88) in #modal. Dazu das Melden mit Grund, das auch die Liste
  * offener Tische nutzt (src/open/tables.ts). Blockieren merkt sich nur dieses Gerät (src/open/blocked.ts).
  */
 import '../styles/open.css';
 import type { Player } from '../game/types';
+import { BRIDGE_TEXT } from '../content/texts/ui-core';
 import { doAct } from '../net/dispatch';
 import { report } from '../net/directory';
 import { App } from '../ui/app';
@@ -29,7 +30,7 @@ export const reportHTML = (name: string): string =>
   '</div>';
 
 /** Tipp auf „Melden“ oder einen Grund. Liefert true, wenn der Tipp dazu gehörte. */
-export function reportTap(b: HTMLElement, send: (row: HTMLElement, g: Grund) => Promise<boolean>): boolean {
+export function reportTap(b: HTMLElement, send: (row: HTMLElement, g: Grund) => ReturnType<typeof report>): boolean {
   const row = b.closest<HTMLElement>('.orow');
   const box = row?.querySelector<HTMLElement>('.owhy');
   if (!row || !box) return false;
@@ -47,7 +48,7 @@ export function reportTap(b: HTMLElement, send: (row: HTMLElement, g: Grund) => 
   rep?.focus();
   void send(row, g)
     .catch(() => false)
-    .then((ok) => toast(ok ? THANKS : 'Das hat gerade nicht geklappt. Versuch es gleich nochmal.'));
+    .then((ok) => toast(ok ? THANKS : ok === null ? BRIDGE_TEXT.reportMany : BRIDGE_TEXT.again));
   return true;
 }
 

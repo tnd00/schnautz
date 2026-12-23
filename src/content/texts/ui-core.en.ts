@@ -49,6 +49,7 @@ export const BRIDGE_TEXT = {
   noTable: 'That only works at the table.',
   stakeInvalid: "That stake doesn't exist.",
   testNoLive: 'No reports go out in test mode.',
+  reportMany: "You've already reported a lot. Try again in an hour.",
   shakeNone: "Shaking doesn't work right now.",
   knockGone: 'That request is already over.',
   accInvalid: "That account ID doesn't fit.",

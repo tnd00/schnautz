@@ -33,9 +33,8 @@ export function render(): void {
   $('#menu-lobby').hidden = !(App.role === 'host' && v.phase !== 'lobby');
   // W27: Aufgelöst wird nur ohne Nachfolger, sonst übernimmt jemand den Tisch
   $('#menu-leave').textContent = App.role === 'host' && !successorOf(v) ? UI_TEXT.menu.close : UI_TEXT.menu.leave;
-  // Offener Tisch (2.16): Melden und Blockieren im Menü, statt des Chatfelds nur Kurzsprüche
+  // Offener Tisch (2.16): statt des Chatfelds nur Kurzsprüche
   const open = !!v.rules.open;
-  $('#menu-report').hidden = !open;
   $('#chatin').hidden = open;
   $('#chatform [type="submit"]').hidden = open;
   $('#chatquick').hidden = !open;

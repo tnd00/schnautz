@@ -283,7 +283,8 @@ export const REPORT_TEXT_MAX = 240;
 const REPORT_NAME_MAX = 24;
 
 /**
- * Tisch oder Person melden. true, wenn die Meldung angekommen ist. `text` (W34): die gemeldete Chatnachricht, macht
+ * Tisch oder Person melden. true, wenn die Meldung angekommen ist, null, wenn dieses Gerät oder Netz gerade schon viel
+ * gemeldet hat (42501), sonst false. `text` (W34): die gemeldete Chatnachricht, macht
  * daraus eine Meldung der Art `chat`, die auch an privaten Tischen geht. Ohne `text` bleiben die Felder weg, so passt
  * der Aufruf auch zur Datenbank vor der Migration 20261210140000.
  */
@@ -293,7 +294,7 @@ export async function report(
   grund: 'name' | 'verhalten' | 'spam',
   gemeldet?: string,
   text?: string,
-): Promise<boolean> {
+): Promise<boolean | null> {
   if (!dirAllowed() || noLive()) return false;
   const chat = cut(text?.trim() ?? '', REPORT_TEXT_MAX);
   try {
@@ -305,7 +306,7 @@ export async function report(
       p_gemeldet: gemeldet ?? null,
       ...(chat ? { p_kind: 'chat', p_text: chat } : {}),
     });
-    return res.ok;
+    return res.ok || ((await codeOf(res)) === '42501' ? null : false);
   } catch {
     return false;
   }
