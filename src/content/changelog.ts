@@ -10,6 +10,20 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    v: '2.29.0',
+    date: '2026-12-24',
+    title: 'Bitte recht freundlich',
+    groups: [
+      {
+        h: 'Am Tisch',
+        items: [
+          '„Melden oder blockieren“ steht jetzt an jedem Tisch im Menü, auch in der privaten Runde. Blockiert der Gastgeber in der Lobby jemanden, ist die Person sofort draußen.',
+          'Bist du am Zug, verdeckt ein Spruch nie mehr den Stapel. Ist kein Platz, bleibt er weg.',
+        ],
+      },
+    ],
+  },
+  {
     v: '2.28.1',
     date: '2026-12-23',
     title: 'Erst fertig spielen',

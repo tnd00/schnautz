@@ -5,6 +5,20 @@ export type { Release };
 
 export const CHANGELOG: readonly Release[] = [
   {
+    v: '2.29.0',
+    date: '2026-12-24',
+    title: 'Play nice',
+    groups: [
+      {
+        h: 'At the table',
+        items: [
+          '“Report or block” is now in the menu at every table, private ones included. If the host blocks someone in the lobby, that person is out right away.',
+          'When it is your turn, a quip never covers the pile anymore. If there is no room, it stays away.',
+        ],
+      },
+    ],
+  },
+  {
     v: '2.28.1',
     date: '2026-12-23',
     title: 'Finish the game first',
@@ -241,5 +255,5 @@ export const CHANGELOG: readonly Release[] = [
       },
     ],
   },
-  ...DE.slice(10),
+  ...DE.slice(11),
 ];
