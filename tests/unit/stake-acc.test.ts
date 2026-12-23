@@ -7,10 +7,11 @@ import { act } from '../../src/game/actions';
 import { toBot } from '../../src/game/flow';
 import { setOpenGuard } from '../../src/game/open-guard';
 import { resultOf } from '../../src/game/result';
-import { helloSeat, openSeats, reclaimSeat, seatGuest, takeSeat } from '../../src/game/seats';
+import { helloSeat, openSeats, reclaimSeat, seatGuest, setHost, takeSeat } from '../../src/game/seats';
 import { addBot, addPlayer, migrate, newState, sanitizeRules } from '../../src/game/state';
 import type { State, View } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
+import { adoptOk } from '../../src/net/host';
 import { asSavedHost, isView } from '../../src/net/protocol';
 import { codeOf, rngF } from './helpers';
 
@@ -293,6 +294,28 @@ describe('W37 Abnahme: Rückkehr an einen Platz mit Konto nur mit Schlüssel', (
     play(free);
     toBot(free, ANNA);
     expect(helloSeat(free, KEYS, {}, ANNA, 'k-fremd', 'Anna', () => 'p-x', DH)).toEqual({ k: 'reclaim', pid: ANNA });
+  });
+
+  it('W94: Nach einer Übernahme bekommt der Gastgeber von vorhin seinen Platz zurück, sonst niemand', () => {
+    const hello = (st: State, name: string, keys: Record<string, string> = {}) =>
+      helloSeat(st, keys, {}, 'h', 'k-neu', name, () => 'p-0000000000ff', DH);
+    const FRESH = { k: 'new', pid: 'p-0000000000ff' };
+    const st = stakeTable();
+    // Noch Gastgeber: Mit seiner Platz-ID kommt niemand auf seinen Platz
+    seat(st, 'h').online = false;
+    expect(hello(st, 'Host')).toEqual(FRESH);
+    setHost(st, ANNA, 'lost');
+    // Er ist noch verbunden
+    seat(st, 'h').online = true;
+    expect(hello(st, 'Host')).toEqual(FRESH);
+    seat(st, 'h').online = false;
+    expect(hello(st, 'Host')).toEqual({ k: 'own', pid: 'h' });
+    expect(adoptOk(st, 'h', 'Host', ANNA)).toBe(true);
+    // Falscher Name, ein schon vergebener Schlüssel, ein Platz der KI: wie ein frischer Beitritt
+    expect(hello(st, 'Kalle')).toEqual(FRESH);
+    expect(hello(st, 'Host', { h: 'k-anders' })).toEqual(FRESH);
+    toBot(st, 'h');
+    expect(hello(st, 'Host')).toEqual(FRESH);
   });
 
   it('ein Platz ohne Konto bleibt am Tisch mit Einsatz wie bisher', () => {

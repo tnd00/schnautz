@@ -227,3 +227,30 @@ test('Absturz mit Einsatz: der Nachfolger schreibt die Wertung und meldet result
   expect(await stillApp(guest)).toBe(true);
   expect(errors.list.filter((e) => !e.startsWith('[host]'))).toEqual([]);
 });
+
+test('W94: Der abgestürzte Gastgeber kommt mit der neu geöffneten App zurück und meldet dieselbe Wertung einmal', async ({
+  browser,
+}) => {
+  test.setTimeout(3 * 60_000);
+  const { errors, host, guest, hid, gid, match, net } = await stakeTable(browser, '&hostlost=3000');
+  const code = match.table.split('-')[0];
+  const ctx = host.context();
+  await host.close();
+  await expect.poll(() => guest.evaluate(() => window.__schnautz?.App.role), { timeout: 60_000 }).toBe('host');
+  await expect.poll(async () => (await mustView(guest)).phase, { timeout: 30_000 }).toBe('lobby');
+  const back = errors.watch(await ctx.newPage(), 'zurueck');
+  await back.goto(START);
+  await startReady(back);
+  await expect.poll(async () => (await msgs(back)).some((m) => m.e === 'ready')).toBe(true);
+  await frameSend(back, { t: 'resume', code });
+  await expect
+    .poll(async () => (await msgs(back)).filter((m) => m.e === 'connected').map((m) => m.role), { timeout: 60_000 })
+    .toEqual(['guest']);
+  // Beide Geräte melden dieselbe Rangliste, je genau einmal, der alte Gastgeber steht zuletzt
+  const late = await oneAbort(back, guest, 60_000);
+  checkAbort(late, match, hid, gid, 2);
+  expect(late).toMatchObject({ late: true });
+  checkAbort(await oneAbort(guest, guest), match, hid, gid, 1);
+  noLeak(net);
+  expect(errors.list.filter((e) => !e.startsWith('[host]'))).toEqual([]);
+});
