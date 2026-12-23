@@ -6,6 +6,7 @@
  */
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { act } from '../../src/game/actions';
+import { CHAT_MAX, EMOTES_ALL, SOUNDS_ALL } from '../../src/game/constants';
 import { cosmFix } from '../../src/game/cosmetics';
 import { addPlayer, migrate, newState } from '../../src/game/state';
 import type { GameKind, State, View } from '../../src/game/types';
@@ -222,6 +223,24 @@ describe('sanitizeView (W55)', () => {
     const sh = table('shithead');
     sh.deck.push(BAD);
     expect(sanitizeState(sh)).toBe(false);
+  });
+
+  it('Emote und Klang nur aus der festen Liste, Chat höchstens so lang wie beim Gastgeber', () => {
+    const mit = (e: Record<string, unknown>): View => {
+      const v = structuredClone(viewFor(table('shithead'), 'a'));
+      v.log.push({ n: 999, p: 'b', ...e } as never);
+      return v;
+    };
+    expect(sanitizeView(mit({ k: 'emote', e: EMOTES_ALL[0] }))).toBe(true);
+    expect(sanitizeView(mit({ k: 'sound', s: SOUNDS_ALL[0] }))).toBe(true);
+    // Die App zeigte Unbekanntes in der Lobby groß als Text und las es vor
+    for (const x of ['Ruf 0900 an', '', null, undefined, 7, ['😂']]) {
+      expect(sanitizeView(mit({ k: 'emote', e: x }))).toBe(false);
+      expect(sanitizeView(mit({ k: 'sound', s: x }))).toBe(false);
+    }
+    const chat = mit({ k: 'chat', text: 'x'.repeat(5000) });
+    expect(sanitizeView(chat)).toBe(true);
+    expect(chat.log.at(-1)).toMatchObject({ text: 'x'.repeat(CHAT_MAX) });
   });
 
   it('lässt einen echten Stand unverändert', () => {
