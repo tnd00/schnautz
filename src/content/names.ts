@@ -1,4 +1,13 @@
-import content from './botlines.json' with { type: 'json' };
-
-/** Namen der KI-Mitspieler. */
-export const BOT_NAMES: readonly string[] = content.names;
+/** Namen der KI-Mitspieler. Eigene Datei, denn sie stehen im Einstieg und die Sprüche (botlines.json) laden nach */
+export const BOT_NAMES: readonly string[] = [
+  'Kalle',
+  'Uschi',
+  'Manni',
+  'Gitti',
+  'Hotte',
+  'Elfi',
+  'Rudi',
+  'Biggi',
+  'Heinzi',
+  'Trudi',
+];

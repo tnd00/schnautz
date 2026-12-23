@@ -729,7 +729,8 @@ describe('Teil C: Spruchtöpfe', () => {
   it('führt jeden Topf genau einmal aus den Dateien je Besitzer zusammen', () => {
     const hits: string[] = [];
     for (const sec of ['screen', 'bot'] as const) {
-      const seen = new Map<string, string>();
+      // Die Sprüche aus botlines.json fahren bei `bot` im selben Stück mit
+      const seen = new Map(sec === 'bot' ? Object.keys(botlines.lines).map((k) => [k, 'botlines.json']) : []);
       for (const [g, pots] of TAUNT_FILES)
         for (const key of Object.keys(pots[sec])) {
           if (seen.has(key)) hits.push(`${sec} ${key} in ${seen.get(key)} und ${g}`);

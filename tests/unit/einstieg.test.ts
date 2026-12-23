@@ -5,6 +5,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { APP_VERSION } from '../../src/content/version';
 
 const SRC = join(import.meta.dirname, '../../src');
 const files = (d: string): string[] =>
@@ -104,6 +105,22 @@ describe('Einstiegsstück', () => {
       (h) => !own(h.split(':')[0]!),
     );
     expect(hits).toEqual([]);
+  });
+
+  it('lädt die Sprüche der KI (botlines.json) nur mit den Spruchtöpfen nach', () => {
+    expect(staticImports(/(?:^|\/)botlines(?:\.en)?\.json$/)).toEqual([
+      "content/taunts.ts: import botlines from './botlines.json'",
+    ]);
+  });
+
+  it('nimmt aus package.json nur die Version in den Bau', async () => {
+    const { default: config } = await import('../../vite.config');
+    const slim = (config as { plugins: { name: string; load?: (id: string) => string | null }[] }).plugins.find(
+      (p) => p.name === 'nur-version',
+    )!;
+    const pkg = join(SRC, '../package.json');
+    expect(JSON.parse(slim.load!(pkg)!)).toEqual({ version: APP_VERSION });
+    expect(slim.load!(join(SRC, 'content/games.json'))).toBeNull();
   });
 
   it('lädt die Symbole (src/ui/symbols-map.ts mit den Bildern) nur über src/ui/symbols.ts nach', () => {

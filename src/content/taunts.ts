@@ -1,3 +1,4 @@
+import botlines from './botlines.json' with { type: 'json' };
 import common from './taunts/common.json' with { type: 'json' };
 import shithead from './taunts/shithead.json' with { type: 'json' };
 import durak from './taunts/durak.json' with { type: 'json' };
@@ -18,8 +19,9 @@ export const TAUNT_SCREEN = {
   ...schnautz.screen,
 };
 
-/** Chat-Sprüche der KI zu Ereignissen am Tisch */
+/** Chat-Sprüche der KI zu Ereignissen am Tisch, die Töpfe gehen vor botlines.json */
 export const TAUNT_BOT = {
+  ...botlines.lines,
   ...common.bot,
   ...shithead.bot,
   ...durak.bot,

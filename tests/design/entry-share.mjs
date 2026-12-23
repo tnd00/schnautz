@@ -8,7 +8,7 @@
  *
  * --by=game fasst nach Spiel (Pfad oder Dateiname enthält den Spielnamen) und „gemeinsam“ zusammen.
  */
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { SourceMapConsumer } from 'source-map-js';
@@ -47,6 +47,8 @@ for (const e of entries) {
   const code = readFileSync(join(dir, e), 'utf8');
   totalRaw += Buffer.byteLength(code);
   totalGz += gzipSync(code, { level: 9 }).length;
+  // Der Vorlade-Helfer von Vite hat keine Quellkarte
+  if (!existsSync(join(dir, `${e}.map`))) continue;
   const map = new SourceMapConsumer(JSON.parse(readFileSync(join(dir, `${e}.map`), 'utf8')));
   const lines = code.split('\n');
   let last = null;
