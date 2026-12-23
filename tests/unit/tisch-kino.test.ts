@@ -380,6 +380,30 @@ describe('Shithead: die letzte Karte', () => {
   });
 });
 
+describe('Meldungen mit Verzögerung (E2)', () => {
+  const texts = () =>
+    sent.flatMap(({ m }) => ((m as { e?: string }).e === 'meldung' ? [(m as { text: string }).text] : []));
+
+  it('kleine warten wie am Web-Tisch, große kennen keine Verzögerung', async () => {
+    emit({ level: 'small' }, { text: 'fällt auf 50', delay: 400 });
+    emit({ level: 'mid' }, { text: 'gleich' });
+    emit({ level: 'big' }, { text: 'groß', delay: 400 });
+    expect(texts()).toEqual(['gleich', 'groß']);
+    await wait(390);
+    expect(texts()).toHaveLength(2);
+    await wait(20);
+    expect(texts()).toEqual(['gleich', 'groß', 'fällt auf 50']);
+  });
+
+  it('nach „Zur Lobby“ kommt keine mehr nach', async () => {
+    emit({ level: 'small' }, { text: 'zu spät', delay: 400 });
+    expect(act(st, 'h', { type: 'tolobby' }, rngF(1))).toBeNull();
+    applyView(viewFor(st, 'h'));
+    await wait(1000);
+    expect(texts()).not.toContain('zu spät');
+  });
+});
+
 describe('Kino zu einer Meldung', () => {
   it('Bombe und Verbrennen am Stapel, auch wenn die Szene sonst gleich bleibt', async () => {
     const rng = rngF(5);
