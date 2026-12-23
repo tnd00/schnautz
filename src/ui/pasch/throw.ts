@@ -7,7 +7,8 @@
  *   werden zu `fl` (./dice3d.ts). Nach hinten wischen wirft nicht.
  * - Kurzer Tipp, Enter oder Leertaste: geradeaus mit mittlerem Schwung (über paTap in ./input.ts).
  * - Handy schütteln (./shake.ts): Klappern ab zwei, drei Schüttlern, Wurf, sobald das Handy ruhig ist. In der App
- *   meldet die Brücke Beginn und Ende (`paShake`), Klappern und Wackeln sind dieselben.
+ *   meldet die Brücke Beginn und Ende (`paShake`), Klappern und Wackeln sind dieselben. Rührt dort ein Finger den
+ *   Becher (W87), klappert er genauso und endet ohne Wurf.
  *
  * Beim Werfer fliegen die Würfel sofort los (`PEND`) und landen, sobald die Ansicht des Gastgebers die Augen bringt,
  * bei einer Ablehnung rollen sie zurück in den Becher. Bei allen anderen kommen sie vom Platz des Werfers mit derselben
@@ -556,6 +557,8 @@ let stopLoop = NOOP;
 /** Schütteln aus der App: angenommenes start und Sperre nach dem Wurf (./shake.ts) */
 const APP_SHAKE = appShakeInit();
 let appDue = 0;
+/** Es läuft höchstens ein Ticker: Nach stop kann gleich das nächste start kommen, mit eigener Frist und eigenem `finger` */
+let appTick = 0;
 
 /** Meine Würfel liegen oder der Wurf ging nicht: Sperre gegen Nachwerfen endet (App und Browser) */
 function shakeFree(): void {
@@ -680,11 +683,14 @@ function onCancel(e: PointerEvent): void {
   stopShake();
 }
 
-/** Darf gerade geschüttelt werden: mein Zug mit Würfen übrig, Tisch sichtbar, kein Fenster, Menü oder Eingabefeld */
-function shakeOk(): boolean {
+/**
+ * Darf gerade geschüttelt werden: mein Zug mit Würfen übrig, Tisch sichtbar, kein Fenster, Menü oder Eingabefeld.
+ * `finger`: Am nativen Tisch rührt ein Finger den Becher (W87), das geht auch ohne „Schütteln zum Würfeln“
+ */
+function shakeOk(finger = false): boolean {
   const v = App.view;
   if (!v || v.game !== 'pasch' || v.phase !== 'play' || turnId(v) !== App.me || HOLD.id !== -1) return false;
-  if (document.hidden || frameOpen() || !prefs().shake || !cupReady(v)) return false;
+  if (document.hidden || frameOpen() || !(finger || prefs().shake) || !cupReady(v)) return false;
   if (!document.querySelector('#scr-game')?.getClientRects().length) return false;
   if (document.querySelector('#modal')?.childElementCount) return false;
   const menu = document.getElementById('menu');
@@ -697,10 +703,18 @@ function shakeOk(): boolean {
  * Schüttelgeste. Dieselben Sperren wie die Geste, true heißt erledigt, auch ein start oder end, das nach einem Wurf
  * noch zur selben Geste gehört und verworfen wird. Während es klappert, prüft ein Ticker die Sperren wie
  * watchShake, damit der Becher nicht weiterklappert, wenn etwa die Uhr den Zug beendet.
+ * stop (W87) beendet das Klappern ohne Wurf und vergisst jedes start, auch ein wartendes. Ohne start tut es nichts und
+ * gilt trotzdem als erledigt. Die Sperre nach einem Wurf (`fly`, `grace`) bleibt.
  */
-export function paShake(phase: 'start' | 'end'): boolean {
+export function paShake(phase: 'start' | 'end' | 'stop', finger = false): boolean {
+  if (phase === 'stop') {
+    clearTimeout(appDue);
+    Object.assign(APP_SHAKE, { armed: -1, held: -1, pend: -1 });
+    stopShake();
+    return true;
+  }
   const v = App.view;
-  const run = appShakeStep(APP_SHAKE, phase, shakeOk() && !!v, performance.now());
+  const run = appShakeStep(APP_SHAKE, phase, shakeOk(finger) && !!v, performance.now());
   if (run === 'hold') return true;
   if (run === 'wait') {
     // Kurz nach der Landung: das start gilt erst nach der Nachlaufzeit, falls bis dahin kein end kam
@@ -708,7 +722,8 @@ export function paShake(phase: 'start' | 'end'): boolean {
     appDue = window.setTimeout(
       () => {
         const now = App.view;
-        if (appShakeDue(APP_SHAKE, shakeOk() && !!now, performance.now()) === 'start' && now) appClatter(now);
+        if (appShakeDue(APP_SHAKE, shakeOk(finger) && !!now, performance.now()) === 'start' && now)
+          appClatter(now, finger);
       },
       Math.max(0, APP_SHAKE.grace - performance.now()) + 5,
     );
@@ -720,21 +735,22 @@ export function paShake(phase: 'start' | 'end'): boolean {
     throwDice(v, { a: 0, v: 60 });
     return true;
   }
-  appClatter(v);
+  appClatter(v, finger);
   return true;
 }
 
 /** Becher klappert nach einem start aus der App, ein Ticker prüft die Sperren wie watchShake */
-function appClatter(v: View): void {
+function appClatter(v: View, finger: boolean): void {
   if (shaking) return;
   startShake(v);
   const t0 = Date.now();
   // Kommt nach start nie ein end (Brücke weg, App hängt), hört der Becher nach APP_SHAKE_MAX_MS auf. Ein spätes end
   // wirft trotzdem, solange werfen geht (appShakeStep)
-  const tick = window.setInterval(() => {
-    if (!shaking) clearInterval(tick);
+  clearInterval(appTick);
+  appTick = window.setInterval(() => {
+    if (!shaking) clearInterval(appTick);
     else if (HOLD.id !== -1) return;
-    else if (!shakeOk()) {
+    else if (!shakeOk(finger)) {
       // Geht es nicht mehr, hängt kein Wurf nach
       APP_SHAKE.armed = -1;
       stopShake();

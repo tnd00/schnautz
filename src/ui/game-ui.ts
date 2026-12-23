@@ -34,8 +34,12 @@ export interface GameUI {
   flights?(prev: View, v: View, snap: unknown, fresh: LogEntry[]): void;
   /** Tisch verlassen, neuer Tisch oder Zeremonie vorbei: Einblendungen und Auswahl weg (wie resetCaboUI) */
   reset?(): void;
-  /** Schütteln aus der App (W26, src/native/bridge.ts): start beginnt, end beendet die Geste. true: erledigt. */
-  shake?(phase: 'start' | 'end'): boolean;
+  /**
+   * Schütteln aus der App (W26, src/native/bridge.ts): start beginnt, end beendet die Geste mit einem Wurf, stop ohne
+   * (W87). `finger` beim start: Ein Finger rührt den Becher, das klappert auch ohne „Schütteln zum Würfeln“. true:
+   * erledigt, bei stop immer.
+   */
+  shake?(phase: 'start' | 'end' | 'stop', finger?: boolean): boolean;
 }
 
 /**
