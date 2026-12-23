@@ -128,6 +128,17 @@ export function kennungen(x: unknown, out = new Set<string>()): Set<string> {
   return out;
 }
 
+/** Würfel mit dieser Kennung irgendwo in der Szene */
+function wuerfelMit(x: unknown, id: string): J | undefined {
+  if (!x || typeof x !== 'object') return undefined;
+  if ((x as J).id === id && (x as J).art === 'wuerfel') return x as J;
+  for (const y of Object.values(x)) {
+    const w = wuerfelMit(y, id);
+    if (w) return w;
+  }
+  return undefined;
+}
+
 export const kinoOf = (s: J): Kino['schritte'] => (s.kino as Kino | undefined)?.schritte ?? [];
 
 /** Hält das Kino die Regeln der Tischsprache (v1.md, Kino)? `alt` sind die Kennungen der vorigen Szene */
@@ -145,6 +156,18 @@ export function kinoFunde(s: J, alt: ReadonlySet<string>): string[] {
       if (typeof x === 'string' && !da(x)) out.push(`${st.art} nennt ${x}, das gibt es nicht`);
     for (const x of [st.ziel, st.ort, st.zone, st.platz])
       if (x !== undefined && !neu.has(x as string)) out.push(`${st.art} zielt auf ${String(x)}, das gibt es nicht`);
+    if (st.art === 'wuerfeln') {
+      const teile = (st.teile ?? []) as string[];
+      const augen = st.augen as number[];
+      if (teile.length !== augen.length || new Set(teile).size !== teile.length)
+        out.push('teile passen nicht zu augen');
+      teile.forEach((id, j) => {
+        const w = wuerfelMit(s, id);
+        // Beginnt schon die nächste Stechrunde, liegen die Würfel wieder im Becher (0)
+        if (!w || w.gehalten || (w.augen !== augen[j] && w.augen !== 0))
+          out.push(`${id} ist nicht der geworfene Würfel`);
+      });
+    }
   });
   return out;
 }

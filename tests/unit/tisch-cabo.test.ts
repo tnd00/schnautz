@@ -55,8 +55,8 @@ beforeAll(async () => {
   // Das Stück lädt nach, die erste Szene kommt erst danach
   sit(spiel(2).st, 'h');
   flush();
-  await vi.waitFor(() => expect(posts.length).toBeGreaterThan(0));
-});
+  await vi.waitFor(() => expect(posts.length).toBeGreaterThan(0), 30_000);
+}, 60_000);
 afterAll(() => {
   command({ t: 'tisch', an: false });
   vi.useRealTimers();

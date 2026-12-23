@@ -354,7 +354,8 @@ function build(v: View): Built {
 
 /**
  * Der neueste Wurf fliegt aus dem Becher der Person in die Schale, mit Richtung und Schwung wie im Web. `augen` sind nur
- * die geworfenen Würfel in ihrer Reihenfolge, gehaltene bleiben liegen. Schüttelt jemand anderes, wackelt sein Becher.
+ * die geworfenen Würfel, `teile` ihre Kennungen in derselben Reihenfolge, gehaltene bleiben liegen. Schüttelt jemand
+ * anderes, wackelt sein Becher.
  */
 function kino(_prev: View, v: View, fresh: readonly LogEntry[]): Kino | undefined {
   const e = fresh.filter((x) => x.k === 'paroll' || x.k === 'pashake').at(-1);
@@ -367,11 +368,17 @@ function kino(_prev: View, v: View, fresh: readonly LogEntry[]): Kino | undefine
   if (e.k !== 'paroll' || fresh.some((x) => x.k === 'pascore' && x.n > e.n)) return undefined;
   const { a, v: schwung } = e.fl ?? TAP_FLING;
   const kept = e.s || e.o ? [] : (e.h ?? []);
-  const augen = e.d.filter((_, i) => !kept.includes(i));
+  const los = e.d.flatMap((_, i) => (kept.includes(i) ? [] : [i]));
+  const augen = los.map((i) => e.d[i]);
   const dauerMs = flightMs(schwung, augen.length - 1);
-  // Nach dem letzten Anwurf oder Stechwurf ist die Schale schon leer, die Würfe stehen in der Reihe je Person
-  const zone = v.phase === 'over' || openRows(v) ? 'middle' : 'schale';
-  return { dauerMs, schritte: [{ art: 'wuerfeln', beiMs: 0, dauerMs, zone, platz: e.p, augen, a, v: schwung }] };
+  // Nach dem letzten Anwurf oder Stechwurf ist die Schale schon leer, die Würfe stehen in der Reihe je Person, beim
+  // Stechen mit allen Runden untereinander (middle)
+  const zeilen =
+    v.phase === 'over' ? paStich(v.log).flatMap((x) => Object.keys(x.d)) : openRows(v)?.rows.map(([pid]) => pid);
+  const k = zeilen?.lastIndexOf(e.p) ?? -1;
+  const [zone, vor] = k < 0 ? ['schale', 'mid:pa'] : ['middle', `middle:${k}:`];
+  const teile = los.map((i) => `${vor}${i}`);
+  return { dauerMs, schritte: [{ art: 'wuerfeln', beiMs: 0, dauerMs, zone, platz: e.p, augen, teile, a, v: schwung }] };
 }
 
 export const pasch: TischGame = {

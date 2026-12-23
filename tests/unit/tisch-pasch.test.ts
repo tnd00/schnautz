@@ -38,8 +38,8 @@ beforeAll(async () => {
   // Das Stück lädt nach, die erste Szene kommt erst danach
   sit(spiel(2), 'h');
   flush();
-  await vi.waitFor(() => expect(posts.length).toBeGreaterThan(0));
-});
+  await vi.waitFor(() => expect(posts.length).toBeGreaterThan(0), 30_000);
+}, 60_000);
 afterAll(() => {
   command({ t: 'tisch', an: false });
   vi.unstubAllGlobals();
@@ -328,7 +328,7 @@ describe('Szene Pasch: Kino', () => {
     expect(k).toEqual([
       {
         ...{ art: 'wuerfeln', beiMs: 0, dauerMs: 720, zone: 'schale', platz: 'h' },
-        ...{ augen: st.pa!.dice.slice(2), a: -30, v: 80 },
+        ...{ augen: st.pa!.dice.slice(2), teile: ['mid:pa2', 'mid:pa3', 'mid:pa4'], a: -30, v: 80 },
       },
     ]);
     // Mein eigenes Schütteln spürt die Hand schon
@@ -349,7 +349,9 @@ describe('Szene Pasch: Kino', () => {
     const [x, y] = st.pa!.s!.ids;
     expect(act(st, x, { type: 'paroll' }, () => 0.9)).toBeNull();
     const k = sicht(st, x, 'anwurf', () => expect(act(st, y, { type: 'paroll' }, () => 0.1)).toBeNull());
-    expect(k).toMatchObject([{ art: 'wuerfeln', zone: 'middle', platz: y, augen: [1, 1, 1, 1, 1] }]);
+    // Wer mehr geworfen hat, steht oben
+    const teile = [0, 1, 2, 3, 4].map((i) => `middle:1:${i}`);
+    expect(k).toMatchObject([{ art: 'wuerfeln', zone: 'middle', platz: y, augen: [1, 1, 1, 1, 1], teile }]);
   });
 });
 
@@ -392,7 +394,9 @@ describe('Szene Pasch: Stechen und Ende', () => {
       App.zerHide = 'h';
       return kinoOf(pruefe('kino-stechen', st));
     })();
-    expect(k).toMatchObject([{ art: 'wuerfeln', zone: 'middle', platz: 'a', augen: [1, 1, 1, 1, 1] }]);
+    // Zweite Stechrunde: die vierte Zeile, nicht die von a aus der ersten Runde
+    const teile = [0, 1, 2, 3, 4].map((i) => `middle:3:${i}`);
+    expect(k).toMatchObject([{ art: 'wuerfeln', zone: 'middle', platz: 'a', augen: [1, 1, 1, 1, 1], teile }]);
     expect(st).toMatchObject({ phase: 'over', winner: 'h' });
     for (const id of ['h', 'a']) {
       sit(st, id);

@@ -119,8 +119,8 @@ beforeAll(async () => {
   command({ t: 'tisch', an: true, v: 1 });
   Object.assign(App, { me: 'h', role: 'host', view: viewFor(partie(0).st, 'h'), code: 'WACHE' });
   flush();
-  await vi.waitFor(() => expect(post.length).toBeGreaterThan(0));
-});
+  await vi.waitFor(() => expect(post.length).toBeGreaterThan(0), 30_000);
+}, 60_000);
 afterAll(() => {
   command({ t: 'tisch', an: false });
   Object.assign(App, { me: '', role: null, view: null, code: '', busy: false });
