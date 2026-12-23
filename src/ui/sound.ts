@@ -24,7 +24,14 @@ export function master(ac: AudioContext): GainNode {
 
 let primed = false;
 
+/**
+ * App (W95): Mit ausgeschaltetem Ton bleibt die Tonsitzung unberührt, sonst stoppt iOS Musik oder Podcast einer anderen
+ * App. toggleSound holt es beim Einschalten über unlockAudio nach
+ */
+const handsOff = (): boolean => App.muted && isApp();
+
 export function unlockAudio(): void {
+  if (handsOff()) return;
   // iPhone: Ohne diese Einstellung schweigt Web Audio, sobald der Lautlos-Schalter an ist.
   // Den Ton im Spiel schaltet man über den eigenen Knopf ab.
   try {
@@ -74,7 +81,7 @@ export function unlockAudio(): void {
  */
 function revive(): void {
   const ac = AC;
-  if (!ac || document.hidden) return;
+  if (!ac || document.hidden || handsOff()) return;
   void ac.resume().catch(() => undefined);
   const t0 = ac.currentTime;
   setTimeout(() => {
