@@ -125,7 +125,7 @@ export function unhide(): void {
   watch.fn?.();
 }
 
-function releaseLog(): void {
+export function releaseLog(): void {
   if (!ZER.logN) return;
   ZER.logN = 0;
   if (App.view) renderLog(App.view);

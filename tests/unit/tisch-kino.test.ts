@@ -312,14 +312,18 @@ describe('Kino am Partieende', () => {
     until = Date.now() + 2000;
     CBK.left = () => Math.max(0, until - Date.now());
     App.zerHide = 'a';
+    // Wie nach dem Aufdecken bei Schnautz (src/ui/schnautz/kino.ts): Den Verlauf gibt erst die Enthüllung frei
+    ZER.logN = 1;
     const lead = revealDelayOf('durak', freshOf(), 0);
     sceneEnd(App.view!, freshOf(), ZER.gen);
     await wait(500);
     until = 0;
     await wait(lead - 2000);
     expect(App.zerHide).toBe('a');
+    expect(ZER.logN).toBe(1);
     await wait(200);
     expect(App.zerHide).toBe('');
+    expect(ZER.logN).toBe(0);
     CBK.left = left;
   });
 });

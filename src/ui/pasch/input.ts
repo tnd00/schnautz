@@ -42,7 +42,7 @@ function send(a: Action): void {
 }
 
 /** Würfel halten oder freigeben: sofort umsetzen, der Gastgeber bekommt den Tipp hinterher */
-function tapDie(v: View, i: number): void {
+export function paDie(v: View, i: number): void {
   const a: Action = { type: 'pahold', i };
   if (explain(v, a, [`#center .pdie[data-i="${i}"]`])) return;
   unlockAudio();
@@ -53,7 +53,8 @@ function tapDie(v: View, i: number): void {
   doAct(a);
 }
 
-function score(v: View, f: PaField): void {
+/** Feld eintragen */
+export function paEnter(v: View, f: PaField): void {
   const a: Action = { type: 'pascore', f };
   if (explain(v, a, [`#me [data-act="pafield"][data-f="${f}"]`])) return;
   // Wie ein Menü: nach dem Eintragen klappt der Block von selbst zu, sobald die Zahl dasteht (paSync)
@@ -62,12 +63,25 @@ function score(v: View, f: PaField): void {
 }
 
 /** Feld ansagen (Hausregel „Mit Ansage“): danach klappt der Block zu, der Becher ist wieder frei */
-function call(v: View, f: PaField): void {
+export function paCall(v: View, f: PaField): void {
   const a: Action = { type: 'pacall', f };
   if (explain(v, a, [`#me [data-act="pacall"][data-f="${f}"]`])) return;
   PA.open = false;
   PA.call = false;
   send(a);
+}
+
+/** Block auf- und zuklappen. Mit Ansage heißt der Knopf „Ansagen“ und öffnet den Block im Ansage-Modus */
+export function paBlock(v: View): void {
+  PA.open = !PA.open;
+  PA.call = PA.open && paCalling(v, App.me);
+  redraw();
+}
+
+/** „Lieber eintragen“: Der offene Block trägt wieder ein, statt anzusagen */
+export function paCallBack(): void {
+  PA.call = false;
+  redraw();
 }
 
 /** Tipp auf ein `[data-act]` am Pasch-Tisch (GameUI.tap). true: erledigt. */
@@ -76,7 +90,7 @@ export function paTap(act: string, t: HTMLElement): boolean {
   if (!v || v.game !== 'pasch' || !v.pa) return false;
   switch (act) {
     case 'padie':
-      if (!App.busy) tapDie(v, Number(t.dataset.i));
+      if (!App.busy) paDie(v, Number(t.dataset.i));
       return true;
     case 'paroll':
       // Ein Klick direkt nach einer Geste am Becher hat schon geworfen
@@ -85,19 +99,14 @@ export function paTap(act: string, t: HTMLElement): boolean {
     case 'pafield':
     case 'pacall': {
       const f = PA_FIELDS.find((x) => x === t.dataset.f);
-      if (f && !App.busy) (act === 'pacall' ? call : score)(v, f);
+      if (f && !App.busy) (act === 'pacall' ? paCall : paEnter)(v, f);
       return true;
     }
     case 'pablock':
-      if (barGuard(act)) return true;
-      PA.open = !PA.open;
-      // Mit Ansage heißt der Knopf „Ansagen“ und öffnet den Block im Ansage-Modus
-      PA.call = PA.open && paCalling(v, App.me);
-      redraw();
+      if (!barGuard(act)) paBlock(v);
       return true;
     case 'pacallmode':
-      PA.call = false;
-      redraw();
+      paCallBack();
       return true;
     default:
       return false;

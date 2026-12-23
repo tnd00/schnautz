@@ -8,7 +8,7 @@
  */
 import { PA_ROLLS } from '../../game/constants';
 import type { LogEntry, View } from '../../game/types';
-import { App } from '../app';
+import { App, watch } from '../app';
 import { shitheadCeremony } from '../ceremony';
 import { $opt, reduceMotion } from '../dom';
 import { render } from '../render/index';
@@ -87,6 +87,8 @@ function settle(v: View, fxMs = 0): void {
   if (!PA.land) return;
   PA.land = false;
   for (const el of document.querySelectorAll('#me .pawait')) el.classList.remove('pawait');
+  // Der native Tisch hat keine Klassen: Seine Szene bekommt die Punkte erst durch neues Bauen
+  watch.table?.();
   const P = v.pa;
   if (!P || P.s || P.roll < PA_ROLLS) return;
   const key = `${v.games}:${P.t}`;
