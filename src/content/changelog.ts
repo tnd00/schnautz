@@ -10,6 +10,29 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    v: '2.27.0',
+    date: '2026-12-23',
+    title: 'Nichts verraten',
+    groups: [
+      {
+        h: 'Partieende',
+        items: [
+          'Bei Durak kommt der Platz der zuletzt Fertigen erst mit der Enthüllung. Vorher stand der Durak schon fest, während die letzten Karten noch in Zeitlupe flogen.',
+          'Bei Shithead verrät die Kachel des alten Shitheads nicht mehr zu früh, ob der Titel weiterwandert.',
+          'Im Design Legacy rahmt das Ergebnisblatt deine eigene Zeile jetzt ganz ein.',
+        ],
+      },
+      {
+        h: 'Kleinigkeiten',
+        items: [
+          'Lange Sprechblasen lassen Punkte, Leben und Kartenzahlen frei. Passt eine Blase nicht unter die Kachel, liegt sie darauf und trägt oben den Namen.',
+          'In der App erscheint kein Hinweis auf eine neue Version mehr, wenn es nichts zu laden gibt.',
+          'Viele englische Texte am Tisch lesen sich flüssiger, einige Regeln sind genauer erklärt.',
+        ],
+      },
+    ],
+  },
+  {
     v: '2.26.6',
     date: '2026-12-15',
     title: 'Farbe bekennen',

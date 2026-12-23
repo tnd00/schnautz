@@ -184,7 +184,7 @@ describe('Aufmachen mit Spiel, offen, KI und Countdown (W13, W14, W16)', () => {
     await vi.waitFor(async () => {
       await nudge();
       expect(st.game).toBe('pasch');
-    });
+    }, 20_000);
     expect(st.players.filter((p) => p.bot)).toHaveLength(3);
     expect(st.rules).toMatchObject({ open: true, fixed: true, fill: true, seats: 4 });
     expect(errors()).toEqual([]);

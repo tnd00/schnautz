@@ -5,6 +5,29 @@ export type { Release };
 
 export const CHANGELOG: readonly Release[] = [
   {
+    v: '2.27.0',
+    date: '2026-12-23',
+    title: 'No spoilers',
+    groups: [
+      {
+        h: 'End of the game',
+        items: [
+          'In Durak, whoever gets out in the final attack only gets their place with the reveal. Before, the Durak was already clear while the last cards were still flying in slow motion.',
+          "In Shithead the old Shithead's tile no longer gives away too early whether the title moves on.",
+          'In the Legacy design the scorecard now frames your own line all the way around.',
+        ],
+      },
+      {
+        h: 'Little things',
+        items: [
+          'Long speech bubbles leave points, lives and card counts visible. If a bubble does not fit below the tile, it sits on top of it and carries the name.',
+          'The app no longer announces a new version when there is nothing to load.',
+          'Many English texts at the table read more smoothly, and some rules are explained more precisely.',
+        ],
+      },
+    ],
+  },
+  {
     v: '2.26.6',
     date: '2026-12-15',
     title: 'True colors',
@@ -176,5 +199,5 @@ export const CHANGELOG: readonly Release[] = [
       },
     ],
   },
-  ...DE.slice(7),
+  ...DE.slice(8),
 ];
