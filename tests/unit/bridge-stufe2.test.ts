@@ -342,6 +342,20 @@ describe('Melden und Blockieren (W9)', () => {
     ]);
   });
 
+  it('sagt es, wenn dieses Gerät gerade schon zu viel gemeldet hat (W88)', async () => {
+    report.mockResolvedValueOnce(null as never);
+    br.frame.send({ t: 'report', code: 'ABCDE', name: 'Rüpel', grund: 'spam' });
+    await flush();
+    expect(errors()).toEqual([
+      {
+        e: 'error',
+        op: 'report',
+        code: 'report.many',
+        text: 'Du hast gerade schon viel gemeldet. Versuch es in einer Stunde nochmal.',
+      },
+    ]);
+  });
+
   it('meldet im Testmodus nichts und sagt das mit eigenem Code (W19)', async () => {
     vi.stubEnv('VITE_NO_LIVE', '1');
     br.frame.send({ t: 'report', code: 'ABCDE', name: 'Rüpel', grund: 'spam' });

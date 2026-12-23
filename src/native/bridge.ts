@@ -1278,7 +1278,11 @@ export const frame = {
       case 'report':
         if (noLive()) return fail('report', 'test.nolive', BRIDGE_TEXT.testNoLive);
         void report(c.code, c.name, c.grund, c.gemeldet, c.text).then(
-          (ok) => ok || fail('report', 'net.unavailable', AGAIN),
+          (ok) =>
+            ok ||
+            (ok === null
+              ? fail('report', 'report.many', BRIDGE_TEXT.reportMany)
+              : fail('report', 'net.unavailable', AGAIN)),
         );
         return;
       case 'block':
