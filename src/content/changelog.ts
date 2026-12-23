@@ -26,6 +26,7 @@ export const CHANGELOG: readonly Release[] = [
         h: 'Kleinigkeiten',
         items: [
           'Lange Sprechblasen lassen Punkte, Leben und Kartenzahlen frei. Passt eine Blase nicht unter die Kachel, liegt sie darauf und trägt oben den Namen.',
+          'Kommt ein roter Hinweis dazu, macht ein Spruch ihm Platz oder wartet kurz, statt halb darunter zu stehen.',
           'In der App erscheint kein Hinweis auf eine neue Version mehr, wenn es nichts zu laden gibt.',
           'Viele englische Texte am Tisch lesen sich flüssiger, einige Regeln sind genauer erklärt.',
         ],

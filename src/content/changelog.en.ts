@@ -21,6 +21,7 @@ export const CHANGELOG: readonly Release[] = [
         h: 'Little things',
         items: [
           'Long speech bubbles leave points, lives and card counts visible. If a bubble does not fit below the tile, it sits on top of it and carries the name.',
+          'When a red notice pops up, a taunt makes room for it or waits a moment instead of being half covered.',
           'The app no longer announces a new version when there is nothing to load.',
           'Many English texts at the table read more smoothly, and some rules are explained more precisely.',
         ],
