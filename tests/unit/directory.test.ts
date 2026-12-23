@@ -328,6 +328,14 @@ describe('Tor, Liste und Meldung', () => {
     answer = () => new Response(JSON.stringify([good, { ...good, spiel: 'poker' }, { ...good, frei: '2' }, null]));
     expect(await dir.listTables()).toEqual([good]);
     expect(calls().at(-1)?.body).toEqual({ p_version: expect.any(String) });
+    // W100: Im Browser fehlen Tische mit Einsatz, dort käme niemand hinein
+    const stake = { ...good, stake: 100 };
+    answer = () => new Response(JSON.stringify([stake, { ...good, stake: null }]));
+    expect(await dir.listTables()).toHaveLength(2);
+    isApp.mockReturnValue(false);
+    mem.set('schnautz:dirtest', '"1"');
+    expect(await dir.listTables()).toEqual([{ ...good, stake: null }]);
+    isApp.mockReturnValue(true);
   });
 
   it('report schickt die Meldung mit eigenem Gerät', async () => {

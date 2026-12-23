@@ -173,6 +173,24 @@ describe('W100 Bereit nur mit Konto', () => {
     expect(bereit(st)).toEqual(['h']);
   });
 
+  it('Bereit lässt sich nur um Coins und nur zwischen zwei Partien zurücknehmen', () => {
+    const st = table();
+    for (const [phase, left] of [
+      ['lobby', []],
+      ['over', []],
+      ['end', ['h']],
+    ] as const) {
+      st.phase = phase;
+      st.players[0].ready = true;
+      go(st, 'h', { type: 'ready', off: true });
+      expect(bereit(st), phase).toEqual(left);
+    }
+    const free = table(0);
+    go(free, 'h', { type: 'ready' });
+    go(free, 'h', { type: 'ready', off: true });
+    expect(bereit(free)).toEqual(['h']);
+  });
+
   it('eine Forderung macht bereit und nimmt es dem Sieger', () => {
     const st = over();
     go(st, 'h', { type: 'ready' });

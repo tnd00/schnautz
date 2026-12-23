@@ -1,5 +1,7 @@
 import { act } from '../game/actions';
-import type { Action } from '../game/types';
+import { rj, type Reject } from '../game/reject';
+import { between } from '../game/seats';
+import type { Action, View } from '../game/types';
 import { App, watch } from '../ui/app';
 import { showReject, toast } from '../ui/feedback';
 import { unlockAudio } from '../ui/sound';
@@ -16,9 +18,22 @@ function noConn(a: Action): void {
   if (!App.view || !watch.scene?.(App.view.game)) toast(NET_TEXT.noConn);
 }
 
+/** Womit jemand für die nächste Partie setzt */
+const SETS: readonly Action['type'][] = ['ready', 'rematch', 'start', 'restart', 'force'];
+/** W100: Kann dieses Konto gerade nicht setzen (canStake), wird es um Coins nicht bereit. Rundenenden zählen nicht */
+export const stakeNo = (v: Pick<View, 'rules' | 'phase'> | null, a: Action): Reject | null =>
+  App.noStake && v?.rules.stake && between(v) && SETS.includes(a.type) && !(a.type === 'ready' && a.off)
+    ? rj(App.noStake)
+    : null;
+
 /** Eigene Aktion ausführen: Der Gastgeber rechnet selbst, Gäste schicken sie an den Gastgeber. */
 export function doAct(a: Action): void {
   unlockAudio();
+  const no = stakeNo(App.view, a);
+  if (no) {
+    App.busy = false;
+    return showReject(no, a.type);
+  }
   if (App.role === 'host' && H.st) {
     const g = gateAct(H.st, App.me, a);
     if (!g) return;

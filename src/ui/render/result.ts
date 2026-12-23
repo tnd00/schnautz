@@ -17,7 +17,7 @@ import { premHTML } from '../table/seat';
 import { AUTO_NEXT_MS } from '../../game/constants';
 import { nextIn, WAIT_GO, WAIT_MARK, waitFor, waitForms } from '../../content/texts/status';
 import { nameOf } from '../helpers';
-import { nextSecs } from '../nextround';
+import { callSecs, nextSecs } from '../nextround';
 import { canChallenge, mustAccept, rematchLine, rematchMark } from './rematch';
 import { BETS, listAnd, RESULT } from '../../content/texts/ui-docs';
 import { UI_TEXT } from '../../content/texts/ui-sheets';
@@ -233,16 +233,19 @@ function rematchBtn(v: View): string {
 function sheetBtns(v: View, me: Player | null, s: Sheet): string {
   const ready = !!me?.ready;
   const host = App.role === 'host';
-  const secs = v.phase === 'end' ? nextSecs() : 0;
+  // W100: Wer um Coins noch fehlt, sieht am Knopf seine Frist
+  const mine = !!v.call?.wait.includes(App.me);
+  const secs = v.phase === 'end' ? nextSecs() : mine ? callSecs() : 0;
   const next = s.next === 'game' ? RESULT.newGame : RESULT.nextRound;
-  const label = `${next}${secs ? ` (<b class="nextcd">${secs}</b> s)` : ''}`;
+  const label = `${next}${secs ? ` (<b class="${mine ? 'callcd' : 'nextcd'}">${secs}</b> s)` : ''}`;
   let h = '';
   if (host && v.phase === 'over')
     h += `<button class="btn ghost" data-act="lobbynow"><span class="blong">${RESULT.toLobby}</span><span class="bshort">${RESULT.toLobbyShort}</span></button>`;
   h += `<button class="btn ghost" data-act="peek"><span class="blong">${RESULT.peek}</span><span class="bshort">${RESULT.peekShort}</span></button>`;
   if (!me) return h;
   if (ready) {
-    if (host && v.players.some((p) => waitsFor(v, p)))
+    // W100: Um Coins wartet die Uhr, „Nicht warten“ gibt es dort nicht
+    if (host && !(v.rules.stake && v.phase === 'over') && v.players.some((p) => waitsFor(v, p)))
       h += `<button class="btn ghost" data-act="force"><span class="blong">${RESULT.force}</span><span class="bshort">${RESULT.forceShort}</span></button>`;
     return h;
   }

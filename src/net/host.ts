@@ -135,6 +135,8 @@ export const H = {
   goAt: 0,
   /** W100: Uhr am Tisch mit Einsatz (src/net/call.ts): Ende je Platz, der fehlt */
   call: null as Record<string, number> | null,
+  /** W100: Plätze, deren Gerät ein Konto hat (hello `ac`), auch ohne Einsatz, damit die Lobby es vorher weiß */
+  coins: new Set<string>(),
   /** W27: Als Nachfolger übernommen, noch nicht offen. Wer vorher Gast war, kommt so wieder an seinen Platz */
   took: null as { pid: string; key: string; name: string } | null,
   /** W27: Wer den Verzeichnis-Schlüssel zuletzt bekam (sendDirKey) */
@@ -183,6 +185,7 @@ function resetHost(): void {
   H.dirOn = false;
   H.goAt = 0;
   H.call = null;
+  H.coins = new Set();
   H.took = null;
   H.dirTo = '';
   H.leaving = false;
@@ -511,6 +514,9 @@ export function hostHello(
     return;
   }
   if (ci.pid) return;
+  // W100: Wer zurückkommt, bleibt, nach dem Neuladen nennt die App ihr Konto erst später
+  if (st.rules.stake && !m.ac && (seat.k === 'new' || seat.k === 'take'))
+    return rejectConn(conn, st, pid, rj('stake.app'));
   // Ohne Schlüssel oder mit falschem Nachweis gibt es keinen Platz
   if (!key) {
     rejectConn(conn, st, pid, rj('seat.taken'));
@@ -549,6 +555,7 @@ export function hostHello(
   H.keys[pid] = key;
   if (dh) p.dh = dh;
   if (sl) p.sl = sl;
+  H.coins[m.ac ? 'add' : 'delete'](pid);
   // W70: Nur wer aus der Liste offener Tische kommt, ist fremd (Grenze steht bei markStranger)
   if (m.ot) markStranger(st, p);
   const old = H.conns.get(pid);

@@ -475,7 +475,9 @@ export function sheetOf(v: View, b: Built, s: Sheet | null, sign: SheetSigns): J
   };
   if (host && v.phase === 'over') btn('lobbynow', 'tolobby', RESULT.toLobby, 'neben', RESULT.toLobbyShort);
   if (me?.ready) {
-    if (host && v.players.some((p) => waitsFor(v, p))) btn('force', 'force', RESULT.force, 'neben', RESULT.forceShort);
+    // W100: Um Coins wartet die Uhr
+    if (host && !(v.rules.stake && v.phase === 'over') && v.players.some((p) => waitsFor(v, p)))
+      btn('force', 'force', RESULT.force, 'neben', RESULT.forceShort);
   } else if (me) {
     if (mustAccept(v)) btn('ready', 'ready', RESULT.rematchAccept, 'los');
     else if (canChallenge(v)) {

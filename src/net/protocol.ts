@@ -26,6 +26,8 @@ export type GuestMessage =
       sl?: string;
       pk?: string;
       sg?: string;
+      /** W100: Dieses Gerät hat ein Konto, ohne kommt niemand an einen Tisch mit Einsatz */
+      ac?: 1;
     }
   | { t: 'ping' }
   | { t: 'act'; a: Action }

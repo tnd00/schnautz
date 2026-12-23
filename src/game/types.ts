@@ -883,7 +883,8 @@ export type Action =
   | { type: 'restart' }
   | { type: 'skip' }
   | { type: 'force' }
-  | { type: 'ready' }
+  /** `off` (W100): Bereit zurücknehmen, nur um Coins und zwischen zwei Partien (die Coins reichen nicht mehr) */
+  | { type: 'ready'; off?: true }
   | { type: 'keep' }
   | { type: 'take' }
   | { type: 'swap'; h: number; m: number }

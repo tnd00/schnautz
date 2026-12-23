@@ -47,7 +47,7 @@ function dial(nonce = 'n-1'): Conn {
   H.info.set(wire(c), { seen: 0, chat: 0, replaced: false, nonce });
   return c;
 }
-const hello = (more: Msg): Msg => ({ t: 'hello', pid: TOM, key: 'k-neu', name: 'Tom', v: APP_VERSION, ...more });
+const hello = (more: Msg): Msg => ({ t: 'hello', pid: TOM, key: 'k-neu', name: 'Tom', v: APP_VERSION, ac: 1, ...more });
 
 beforeEach(() => {
   const kept = new Map<string, string>();
@@ -62,7 +62,7 @@ beforeEach(() => {
   setOpenGuard({ chat: () => true, phrase: () => undefined, names: () => true, hello: () => null });
   Object.assign(App, { role: 'host', me: 'h', code: 'ABCDE' });
   // Nicht live: hostCommit speichert und verschickt nichts
-  Object.assign(H, { live: false, keys: {}, alias: {}, conns: new Map(), st: null });
+  Object.assign(H, { live: false, keys: {}, alias: {}, conns: new Map(), coins: new Set(), st: null });
 });
 afterEach(() => {
   setOpenGuard(null);
@@ -93,6 +93,12 @@ describe('hello des Gasts', () => {
     await vi.waitFor(() => expect(c.sent).toHaveLength(1));
     expect(c.sent[0]).toMatchObject({ t: 'hello', dh: 'ab'.repeat(8), sl: 'c'.repeat(32) });
     expect(c.sent[0]).not.toHaveProperty('sg');
+    // W100: Nur mit Konto (Befehl account der App) steht `ac` dabei
+    expect(c.sent[0]).not.toHaveProperty('ac');
+    App.coins = true;
+    sayHello();
+    App.coins = false;
+    expect(c.sent[1]).toMatchObject({ t: 'hello', ac: 1 });
   });
 
   it('wartet nur einmal, ohne Siegel geht es trotzdem hinaus', async () => {
@@ -123,6 +129,29 @@ describe('Gastgeber an einem Tisch mit Einsatz', () => {
       expect(c.sent.map((m) => m.e)).toEqual(['open.device']);
     }
     expect(H.st.players).toHaveLength(3);
+  });
+
+  it('W100: ohne Konto kommt niemand neu dazu, wer schon einen Platz hat, bleibt', () => {
+    H.st = heir(400);
+    const sl = 'd'.repeat(32);
+    const web = dial();
+    hostMsg(wire(web), hello({ pid: 'p-0000000000ff', name: 'Web', sl, ac: undefined }));
+    expect(web.sent.map((m) => m.e)).toEqual(['stake.app']);
+    expect(H.st.players).toHaveLength(3);
+    // Nach dem Neuladen meldet sich der Gast, bevor die App ihr Konto genannt hat
+    H.keys[TOM] = 'k-neu';
+    const back = dial('n-2');
+    hostMsg(wire(back), hello({ sl, ac: undefined }));
+    expect(back.sent[0]).toMatchObject({ t: 'welcome', pid: TOM });
+  });
+
+  it('W100: ohne Einsatz merkt sich der Gastgeber, wer ein Konto dabei hat', () => {
+    H.st = heir();
+    const say = (n: number, more: Msg) =>
+      hostMsg(wire(dial(`n-${n}`)), hello({ pid: `p-00000000000${n}`, key: `k-${n}`, name: `Gast ${n}`, ...more }));
+    say(1, {});
+    say(2, { ac: undefined });
+    expect([...H.coins]).toEqual(['p-000000000001']);
   });
 
   it('merkt sich das Siegel am neuen Platz', () => {

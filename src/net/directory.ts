@@ -270,7 +270,8 @@ export async function listTables(): Promise<OpenRow[]> {
     const res = await rpc('offene_tische', { p_version: APP_VERSION });
     if (!res.ok) return [];
     const rows: unknown = await res.json();
-    return Array.isArray(rows) ? rows.filter(isRow) : [];
+    // W100: Um Coins geht es nur in der App
+    return Array.isArray(rows) ? rows.filter(isRow).filter((r) => isApp() || !r.stake) : [];
   } catch {
     return [];
   }

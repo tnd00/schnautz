@@ -31,7 +31,7 @@ import { asEvening, eveningRows, myHeart, playedSeats, type EveningOut } from '.
 import { abortable } from '../game/abort';
 import { abortResultOf, lastResultOf, matchOf, resultOf, type GameResult } from '../game/result';
 import { GAME_INFO, isGame } from '../game/games';
-import { startPlan } from '../game/seats';
+import { between, startPlan } from '../game/seats';
 import { isAcc, maxSeats, seatLimit } from '../game/state';
 import type { Action, CosmIn, GameKind, LogEntry, View } from '../game/types';
 import { autoStart, stopAutoStart } from '../net/autostart';
@@ -63,7 +63,7 @@ import {
   toggleSound,
 } from '../ui/events';
 import { designOf, setCosmLook, setDeck, setLook, type Design } from '../ui/look';
-import { nextSecs } from '../ui/nextround';
+import { callSecs, nextSecs } from '../ui/nextround';
 import { deviationNotes } from '../ui/render/gamesettings';
 import { loadGuard, openCmd } from '../ui/open';
 import { applyCalm, prefs, setPref, type Prefs } from '../ui/prefs';
@@ -140,7 +140,8 @@ export type BridgeCommand =
   | { t: 'unblock'; dh: string }
   | PrefsCmd
   | { t: 'lang'; lang: string }
-  | { t: 'leave' }
+  /** W100: `why` geht ohne Rückfrage, der Server hat das Setzen abgelehnt. Der Gastgeber übergibt geordnet */
+  | { t: 'leave'; why?: 'stake' }
   | { t: 'open'; on: boolean }
   | { t: 'sheet'; name: string }
   | { t: 'hallMusic'; on: boolean }
@@ -164,6 +165,8 @@ export type BridgeCommand =
   | { t: 'frame'; open: boolean }
   /** W37: Konto-Kennung aus Supabase Auth (UUID), `null` meldet ab. Nach jedem ready und bei Änderung */
   | { t: 'account'; id: string | null }
+  /** W100: Warum dieses Konto gerade nicht setzen kann, leer wenn es geht. Nach jedem ready und bei Änderung */
+  | { t: 'canStake'; why: typeof App.noStake }
   /** W38: eigene Ausrüstung mit vollen Kennungen (`design.sticker`), `visible` (Premium) zeigt sie auch anderen */
   | { t: 'cosmetics'; equip: CosmIn; visible: boolean; badge?: boolean; empty?: true; musik?: string }
   /** W51: Ja oder Nein zur Anfrage aus dem Ereignis knock, die erste Antwort zählt (Tisch oder App) */
@@ -200,7 +203,17 @@ export interface BridgeLobby {
     avatar?: string;
     /** W69: Premium-Abzeichen (Krone neben dem Namen), fehlt ohne */
     badge?: true;
+    /** W100: nur am eigenen Platz, sobald das Konto beim Gastgeber dort steht. Vorher geht um Coins kein `ready` */
+    acc?: true;
+    /** W100: nur beim Gastgeber in der Lobby: Diese Person hat kein Konto dabei, um Coins spielt sie nicht mit */
+    coins?: false;
   }[];
+  /**
+   * W100: Uhr um den Einsatz, fehlt ohne. `guests`: `wait` verliert nach `secs` den Platz, `host`: Der Gastgeber fehlt,
+   * danach übernimmt jemand anderes, `start`: Alle sind bereit, es geht gleich los. Wer selbst fehlt, bekommt in `secs`
+   * die eigene Frist, sonst ist es die letzte. Immer die Restzeit
+   */
+  call?: { who: 'guests' | 'host' | 'start'; secs: number; wait: string[] };
   /** seatLimit: so viele Plätze hat der Tisch gerade */
   limit: number;
   /** Leute von bis für das gewählte Spiel */
@@ -234,6 +247,7 @@ export interface BridgeLobby {
 /** W41: Plätze und Stimmen, solange eine Partie läuft (die Lobby fehlt dann), für „Wer ist da“ und „Als Nächstes“ */
 export interface BridgeParty {
   seats: BridgeLobby['seats'];
+  call?: BridgeLobby['call'];
   limit: number;
   votes: BridgeLobby['votes'];
   myVote: GameKind | null;
@@ -366,11 +380,16 @@ function startWhy(v: View, host: boolean): string {
   if (!host) return 'any.hostOnly';
   if (v.phase !== 'lobby') return 'any.running';
   if (v.players.length > maxSeats(v.game)) return 'seat.tooMany';
+  // W100: Um Coins spielt niemand allein gegen KIs
+  if (v.rules.stake && v.players.filter((p) => !p.bot).length < 2) return 'seat.tooFew';
   return startPlan(v).n < MIN_SEATS ? 'seat.tooFew' : '';
 }
 
 /** So viele Chat-Nachrichten trägt der Lobby-Block (W28) */
 const CHAT_MAX = 30;
+
+/** Fremde Konten zeigt die Ansicht in der Lobby nicht, beim Gastgeber steht der ganze Stand */
+const hasCoins = (id: string): boolean => H.coins.has(id) || !!H.st?.players.some((p) => p.id === id && p.acc);
 
 const seatsOf = (v: View, me: string): BridgeLobby['seats'] =>
   v.players.map((p) => ({
@@ -385,7 +404,18 @@ const seatsOf = (v: View, me: string): BridgeLobby['seats'] =>
     // Fremde nur mit vis (das regelt viewFor), der eigene immer
     ...(p.cosm?.avatar ? { avatar: `avatar.${p.cosm.avatar}` } : {}),
     ...(p.cosm?.badge ? { badge: true as const } : {}),
+    ...(p.id === me && p.acc ? { acc: true as const } : {}),
+    ...(App.role === 'host' && v.phase === 'lobby' && !p.bot && p.id !== me && !hasCoins(p.id)
+      ? { coins: false as const }
+      : {}),
   }));
+
+/** W100: heruntergezählt wie der Countdown */
+function callOf(v: View): { call?: BridgeLobby['call'] } {
+  const wait = v.call?.wait;
+  if (!wait) return {};
+  return { call: { who: !wait.length ? 'start' : wait.includes(v.host) ? 'host' : 'guests', secs: callSecs(), wait } };
+}
 
 const votesOf = (v: View): BridgeLobby['votes'] => {
   const votes = Object.values(v.votes ?? {});
@@ -395,7 +425,13 @@ const votesOf = (v: View): BridgeLobby['votes'] => {
 };
 
 function partyOf(v: View, me: string): BridgeParty {
-  return { seats: seatsOf(v, me), limit: seatLimit(v), votes: votesOf(v), myVote: v.votes?.[me] ?? null };
+  return {
+    seats: seatsOf(v, me),
+    ...callOf(v),
+    limit: seatLimit(v),
+    votes: votesOf(v),
+    myVote: v.votes?.[me] ?? null,
+  };
 }
 
 /** W63: Phrasentexte laden nach (initBridge), bis dahin trägt der Lobby-Chat nur den Text */
@@ -427,6 +463,7 @@ function lobbyOf(v: View, me: string, host: boolean): BridgeLobby {
   const why = startWhy(v, host);
   return {
     seats: seatsOf(v, me),
+    ...callOf(v),
     limit: seatLimit(v),
     min: MIN_SEATS,
     max: maxSeats(v.game),
@@ -667,7 +704,7 @@ export function asCommand(x: unknown): BridgeCommand | null {
         ? { t: 'lang', lang: o.lang }
         : null;
     case 'leave':
-      return { t: 'leave' };
+      return o.why === 'stake' ? { t: 'leave', why: 'stake' } : { t: 'leave' };
     case 'open':
       return typeof o.on === 'boolean' ? { t: 'open', on: o.on } : null;
     case 'shake':
@@ -699,6 +736,10 @@ export function asCommand(x: unknown): BridgeCommand | null {
       return { t: 'update' };
     case 'account':
       return o.id === null || str('id') ? { t: 'account', id: o.id as string | null } : null;
+    case 'canStake':
+      return ['', 'stake.low', 'stake.locked', 'stake.refund'].includes(o.why as string)
+        ? { t: 'canStake', why: o.why as typeof App.noStake }
+        : null;
     case 'cosmetics': {
       const q = o.equip as Record<string, unknown> | null;
       if (!q || typeof q !== 'object' || Array.isArray(q) || typeof o.visible !== 'boolean') return null;
@@ -992,10 +1033,21 @@ function seatSync(): void {
   }
 }
 
+/** W100: Reichen die Coins nicht mehr, während man schon bereit ist (Pack gekauft), nimmt die Brücke es zurück */
+let unreadyAt = 0;
+function unready(): void {
+  const v = App.view;
+  const me = v?.players.find((p) => p.id === v.me);
+  if (!App.noStake || !v?.rules.stake || !between(v) || !me?.ready || Date.now() - unreadyAt < SYNC_MS) return;
+  unreadyAt = Date.now();
+  send({ t: 'act', a: { type: 'ready', off: true } });
+}
+
 function check(): void {
   queued = false;
   applySetup();
   seatSync();
+  unready();
   // Läuft die Partie (auch von Hand gestartet), endet der Countdown
   if (H.goAt && H.st?.phase !== 'lobby') stopAutoStart();
   // Wer noch vor der Enthüllung geht: das Ergebnis vor dem Stand ohne Tisch, denn der nimmt der App den Einsatz weg
@@ -1250,6 +1302,7 @@ export const frame = {
           return poke();
         }
         if (!App.role) return;
+        if (c.why) return leaveTable();
         // Dieselbe Rückfrage wie im Menü, nur nativ (W12)
         const [text, yes] = leaveAsk();
         askGo = leaveTable;
@@ -1333,8 +1386,12 @@ export const frame = {
           return post({ e: 'error', op: 'account', code: 'acc.invalid', text: BRIDGE_TEXT.accInvalid });
         // Ein neuer Befehl bekommt neue Versuche, auch mit gleicher Kennung
         sync.account = { a: { type: 'acc', id: c.id }, want: JSON.stringify(c.id?.toLowerCase() ?? null) };
+        App.coins = c.id !== null;
         return poke();
       }
+      case 'canStake':
+        App.noStake = c.why;
+        return poke();
       case 'cosmetics': {
         const equip: CosmIn = c.badge === true ? { ...c.equip, badge: true } : c.equip;
         const short = cosmOf(equip, c.visible);
@@ -1389,7 +1446,10 @@ export function initBridge(): void {
   watch.err = (text, code) => fail(op, code ?? 'start.other', text);
   // Die Ablehnung zeigt der Tisch wie immer, Swift bekommt sie nur für den eigenen Zug aus der App
   watch.rej = (code, a, text, args) => {
-    if (!actType || a !== actType || Date.now() - actAt > ACT_MS) return;
+    const mineNow = !!actType && a === actType && Date.now() - actAt <= ACT_MS;
+    // W100: Um Coins gehört jede Ablehnung der App, auch die zum Knopf am Ergebnisblatt und die späte aus der Uhr
+    if (!mineNow && !code.startsWith('stake.')) return;
+    if (!mineNow) return post({ e: 'error', op: 'act', code, text, ...nums(args) });
     actType = '';
     // Abgelehnt ist eine Antwort: in dieser Lage nicht noch einmal nachschicken (seatSync)
     const w = a === 'acc' ? sync.account : a === 'cosm' ? sync.cosmetics : null;

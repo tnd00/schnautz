@@ -129,6 +129,8 @@ describe('Lobby im Stand', () => {
   it('passt zum Beispiel: vier Plätze, zwei davon KI, Countdown läuft', async () => {
     const { autoStart } = await import('../../src/net/autostart');
     await table();
+    // W100: Im Beispiel haben alle Leute ein Konto dabei
+    (await import('../../src/net/host')).H.coins.add('g');
     autoStart(7000);
     await flush();
     const msg = load('nachricht-state-lobby.json');

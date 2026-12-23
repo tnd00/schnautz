@@ -297,6 +297,7 @@ export function sayHello(nonce?: string): void {
   if (G.dh) m.dh = G.dh;
   if (G.sl) m.sl = G.sl;
   if (G.ot) m.ot = 1;
+  if (App.coins) m.ac = 1;
   const gs = asSavedGuest(LS.get<unknown>('guest', null));
   const known = G.ever || (gs?.code === App.code && gs.pid === App.me && gs.key === App.key);
   if (!(known || G.adopt) || !globalThis.crypto?.subtle) return void sendToHost(m);

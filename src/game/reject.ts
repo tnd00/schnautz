@@ -179,6 +179,12 @@ export const REJECT_CODES = [
   // W100: Bereit geht um Coins nur mit Konto, los geht es erst, wenn alle bereit sind
   'stake.noAcc',
   'stake.wait',
+  // Beitritt ohne Konto (Browser)
+  'stake.app',
+  // Die App sagt, dass dieses Konto gerade nicht setzen kann (canStake): zu wenig Coins, gesperrt, Erstattung offen
+  'stake.low',
+  'stake.locked',
+  'stake.refund',
   // Das Verzeichnis kennt die Konten am Tisch noch nicht, ohne könnte niemand setzen
   'stake.dir',
   // Konto am Tisch mit Einsatz (W37): schon an einem anderen Platz, während der Partie fest

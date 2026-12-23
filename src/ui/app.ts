@@ -85,6 +85,9 @@ export const App = {
   coolUntil: { emo: 0, snd: 0, toss: 0 } as Record<EmoTab, number>,
   /** Soundboard nur für sich selbst stumm */
   sbOff: LS.get('sbOff', false),
+  /** W100: Diese App hat ein Konto (geht mit dem hello), und warum es gerade nicht setzen kann, leer wenn es geht */
+  coins: false,
+  noStake: '' as '' | 'stake.low' | 'stake.locked' | 'stake.refund',
   /** Wasserstand für Würfe und Klänge: Alles bis hierhin ist schon abgespielt */
   fxN: 0,
   /** Nächste Ansicht nur abgleichen, nichts nachspielen (nach Laden, Neuverbinden, neuem Tisch) */

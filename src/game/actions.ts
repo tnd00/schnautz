@@ -4,7 +4,7 @@ import { beginGame, checkReady, nextRound, toLobby } from './flow';
 import { checkInstant, endTurn, renewMiddle } from './schnautz';
 import { shAct, shAuto, shBegin } from './shithead';
 import { challenge, rematchOpen } from './rematch';
-import { fillForStart, handHost, kickSeat, lacking, syncSeats } from './seats';
+import { between, fillForStart, handHost, kickSeat, lacking, syncSeats } from './seats';
 import {
   activeList,
   addBot,
@@ -296,6 +296,10 @@ export function act(st: State, pid: string, a: Action, rng?: Rng, auto = false):
     case 'ready':
       // W90: In der Lobby nur ein Zeichen für die anderen, gestartet wird weiter vom Gastgeber (checkReady tut dort nichts)
       if (st.phase !== 'end' && st.phase !== 'over' && (st.phase !== 'lobby' || me.bot)) return null;
+      if (a.off) {
+        if (st.rules.stake && between(st)) me.ready = false;
+        return null;
+      }
       return setReady(st, me) ?? checkReady(st, rng);
     case 'rematch':
       // Fordern zählt als bereit. Ein später oder unberechtigter Tipp ist einfach bereit, er scheitert nie

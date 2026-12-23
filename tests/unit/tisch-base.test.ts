@@ -141,6 +141,9 @@ describe('Gemeinsame Teile der Szenen', () => {
       ['lobbynow', RESULT.toLobbyShort],
       ['force', RESULT.forceShort],
     ]);
+    // W100: Um Coins wartet die Uhr, nicht der Gastgeber
+    st.rules.stake = 100;
+    expect(knoepfe()).toEqual([['lobbynow', RESULT.toLobbyShort]]);
   });
 
   it('bringt „Für X spielen“ in die Leiste, auch ohne eigene Knöpfe, gesperrt mit Grund', () => {

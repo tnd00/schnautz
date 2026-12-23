@@ -155,6 +155,8 @@ describe('Lobby-Block mit Chat, Stimmen und Sonderregeln', () => {
   it('passt zum Beispiel nachricht-state-lobby.json', async () => {
     const { CB_CLOCK } = await import('../../src/game/cabo');
     const st = await table();
+    // W100: Im Beispiel haben alle Leute ein Konto dabei
+    (await import('../../src/net/host')).H.coins.add('g');
     const lobby = (load('nachricht-state-lobby.json').state as { lobby: import('../../src/native/bridge').BridgeLobby })
       .lobby;
     let t = lobby.chat[0].at;
