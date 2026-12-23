@@ -1,0 +1,317 @@
+/*
+ * W80: Kino am nativen Tisch (src/native/tisch/index.ts, sceneEnd in src/ui/ceremony-kino.ts). Der letzte Zug geht durch
+ * applyView wie am echten Tisch, mit falschen Zeitgebern: Der Verlierer bleibt verborgen, solange die Zeitlupe läuft,
+ * genau eine Szene trägt die Zeitlupe und genau eine die Enthüllung samt Blatt. Mit TISCH_OUT=<ordner> schreibt der Test
+ * die Szenen für `python3 werkzeuge/pruefe.py <ordner>`.
+ */
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act } from '../../src/game/actions';
+import { addPlayer, newState } from '../../src/game/state';
+import type { Card, LogEntry, State, View } from '../../src/game/types';
+import { viewFor } from '../../src/game/view';
+import type { J, Kino } from '../../src/native/tisch/base';
+import { command, flush, start } from '../../src/native/tisch/index';
+// Am Tisch lädt das Stück gleich mit der ersten Ansicht, hier ist es vorher da, denn die Uhr des Tests ist falsch
+import '../../src/ui/ceremony-kino';
+import { App, watch } from '../../src/ui/app';
+import { applyView } from '../../src/ui/apply';
+import { resetCeremony, stopTableFx, ZER } from '../../src/ui/ceremony';
+import { dkSlowMs, revealDelayOf, ZER_REVEAL_MS } from '../../src/ui/ceremony-plan';
+import { emit } from '../../src/ui/feedback';
+import { setPref } from '../../src/ui/prefs';
+import { CBK } from '../../src/ui/render/cabo';
+import { rngF } from './helpers';
+
+// Das DOM fehlt hier, gezeichnet wird nur so weit, wie das Tischstück davon erfährt
+vi.mock('../../src/ui/render/index', () => ({ render: () => watch.table?.() }));
+vi.mock('../../src/ui/render/log', () => ({ renderLog: vi.fn() }));
+const sfx = vi.hoisted(() => vi.fn(() => vi.fn()));
+vi.mock('../../src/ui/sound', async (orig) => ({ ...(await orig<object>()), sfx }));
+
+/** Element, das alles schluckt: Große Meldungen hängen sich ein, sehen will sie hier niemand */
+const element = (): object => {
+  const kids: object[] = [];
+  return {
+    style: { setProperty: vi.fn(), removeProperty: vi.fn() },
+    dataset: {},
+    classList: classes('ingame'),
+    append: (x: object) => void kids.push(x),
+    appendChild: (x: object) => void kids.push(x),
+    remove: vi.fn(),
+    setAttribute: vi.fn(),
+    addEventListener: vi.fn(),
+    querySelector: () => null,
+    querySelectorAll: () => [],
+    getBoundingClientRect: () => ({ left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 }),
+  };
+};
+
+type Msg = { t: number; m: unknown };
+let st: State;
+let codes = 0;
+let sent: Msg[] = [];
+
+const scenes = (): (J & { t: number; kino?: Kino })[] =>
+  sent.flatMap(({ t, m }) => (typeof m === 'string' ? [{ ...(JSON.parse(m) as { szene: J }).szene, t }] : []));
+const kinos = () => scenes().filter((s) => s.kino);
+const bare = (s: J): J => ({ ...s, seq: 0, t: 0, kino: 0 });
+
+/** classList mit Gedächtnis, denn „calm“ an html entscheidet, ob der verdeckte Web-Tisch Shows spielt */
+function classes(...have: string[]) {
+  const set = new Set(have);
+  return {
+    add: (c: string) => void set.add(c),
+    remove: (c: string) => void set.delete(c),
+    toggle: (c: string, on?: boolean) => void ((on ?? !set.has(c)) ? set.add(c) : set.delete(c)),
+    contains: (c: string) => set.has(c),
+  };
+}
+
+/** Zug beim Gastgeber, danach seine neue Ansicht wie nach hostCommit */
+function play(pid: string, a: Parameters<typeof act>[2]): void {
+  expect(act(st, pid, a, rngF(1))).toBeNull();
+  applyView(viewFor(st, 'h'));
+}
+
+/** Zeit vergeht, dazwischen laufen auch die Versprechen der nachgeladenen Stücke */
+const wait = (ms: number): Promise<unknown> => vi.advanceTimersByTimeAsync(ms);
+
+/** Durak zu dritt, der Stapel ist leer, a verteidigt mit zwei Karten gegen die letzte Karte von h. b ist fertig */
+function lastMove(): void {
+  const D = st.dk!;
+  Object.assign(D, {
+    trump: 'D6',
+    deck: [],
+    att: 'h',
+    def: 'a',
+    table: [{ a: 'H9', by: 'h' }],
+    take: false,
+    done: [],
+    limit: 6,
+    finished: ['b'],
+    discard: 20,
+    P: { h: [], a: ['H10', 'C8'] as Card[], b: [] },
+  });
+  st.players.find((p) => p.id === 'b')!.place = 1;
+}
+
+beforeEach(async () => {
+  const ann = element();
+  const root = { ...element(), classList: classes() };
+  vi.stubGlobal('document', {
+    hidden: false,
+    querySelector: (q: string) => (q === '#announce' ? ann : null),
+    querySelectorAll: () => [],
+    getElementById: () => null,
+    documentElement: root,
+    body: element(),
+    head: element(),
+    createElement: element,
+  });
+  // Mit window setzt das Tischstück wie in der App die Klasse calm (hush)
+  vi.stubGlobal('window', {
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    matchMedia: () => ({ matches: false, addEventListener: vi.fn() }),
+  });
+  vi.stubGlobal('cancelAnimationFrame', vi.fn());
+  vi.stubGlobal('CSS', { escape: (x: string) => x });
+  vi.useFakeTimers();
+  sent = [];
+  sfx.mockClear();
+  const rng = rngF(7);
+  st = newState('h', 'Mia');
+  act(st, 'h', { type: 'game', game: 'durak' }, rng);
+  addPlayer(st, 'a', 'Ben');
+  addPlayer(st, 'b', 'Lena');
+  expect(act(st, 'h', { type: 'start' }, rng)).toBeNull();
+  lastMove();
+  Object.assign(App, { me: 'h', role: 'host', zerHide: '', busy: false, code: `KI${++codes}`, holdUntil: 0 });
+  App.ds = { idx: [], pair: null };
+  App.view = null;
+  App.lastSig = null;
+  App.seenN = 0;
+  start({
+    post: (m) => void sent.push({ t: Date.now(), m }),
+    mine: vi.fn(),
+    v: 1,
+    chat: () => [],
+    emote: vi.fn(),
+  });
+  command({ t: 'tisch', an: true, v: 1 });
+  applyView(viewFor(st, 'h'));
+  // Ein Zeitgeber aus dem vorigen Fall läuft nie ab, deshalb der erste Aufruf von Hand
+  flush();
+  await wait(50);
+  expect(scenes()).toHaveLength(1);
+});
+
+afterEach(() => {
+  command({ t: 'tisch', an: false });
+  resetCeremony();
+  setPref('calm', 'auto');
+  Object.assign(App, { me: '', role: null, zerHide: '', view: null, code: '', holdUntil: 0 });
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+const defend = (): void => play('a', { type: 'dkdefend', a: 0, i: 0, ac: 'H9', c: 'H10' });
+const freshOf = (): LogEntry[] => st.log.filter((e) => e.n > 0);
+
+describe('Kino am Partieende', () => {
+  it('Durak: erst die Zeitlupe ohne Verlierer, dann er samt Blatt als eigene Szene, beides genau einmal', async () => {
+    const t0 = Date.now();
+    defend();
+    const slow = dkSlowMs(st.log, false);
+    const lead = revealDelayOf('durak', freshOf(), 0);
+    expect(slow).toBeGreaterThan(2000);
+    await wait(100);
+    const a = kinos();
+    expect(a).toHaveLength(1);
+    expect(a[0].kino?.dauerMs).toBe(slow);
+    // Beide Karten waren schon zu sehen oder haben ein Bild und kommen vom Platz
+    expect(a[0].kino?.schritte).toMatchObject([
+      { art: 'bewegen', beiMs: 80, teile: ['tisch:H9'], von: 'table', nach: 'counter', bild: ['H9'], zeitlupe: true },
+      { art: 'bewegen', beiMs: 120, teile: ['tisch:H10'], von: 'a', nach: 'counter', bild: ['H10'], zeitlupe: true },
+    ]);
+    // Bis zur Enthüllung verrät keine Szene den Verlierer, und die App ist gesperrt
+    await wait(lead - 200);
+    expect(sfx).toHaveBeenCalledWith('slowmo');
+    expect(sfx).not.toHaveBeenCalledWith('jlose_dk');
+    for (const s of scenes().slice(1)) {
+      expect(JSON.stringify(s)).not.toContain('"getroffen"');
+      expect(s.ergebnis).toBeUndefined();
+      expect(s.sperre).toBe(true);
+    }
+    await wait(400);
+    expect(sfx).toHaveBeenCalledWith('jlose_dk');
+    const b = kinos().slice(1);
+    expect(b).toHaveLength(1);
+    expect(b[0].t - t0).toBeGreaterThanOrEqual(lead);
+    expect(b[0].ergebnis).toMatchObject({ schluessel: 'a' });
+    expect(b[0].kino?.dauerMs).toBe(ZER_REVEAL_MS);
+    expect(b[0].kino?.schritte).toMatchObject([
+      { art: 'markieren', ziel: 'a', symbol: 'clown', text: 'Durak', ton: 'schlecht' },
+      { art: 'effekt', vorlage: 'schande', ort: 'a' },
+      { art: 'effekt', vorlage: 'konfetti', ort: 'a' },
+    ]);
+    // Was danach noch kommt, trägt kein Kino mehr
+    await wait(10_000);
+    expect(kinos()).toHaveLength(2);
+    // Die KIs warten wie nach der ganzen Enthüllung am Web-Tisch
+    expect(App.holdUntil).toBeGreaterThanOrEqual(t0 + lead + ZER_REVEAL_MS);
+    if (process.env.TISCH_OUT) {
+      mkdirSync(process.env.TISCH_OUT, { recursive: true });
+      scenes().forEach(({ t: _t, ...szene }, i) =>
+        writeFileSync(
+          join(process.env.TISCH_OUT!, `durak-kino-${i + 1}.json`),
+          JSON.stringify({ e: 'szene', szene }, null, 1),
+        ),
+      );
+    }
+  });
+
+  it('„… ist fertig!“ kommt erst nach der Zeitlupe', async () => {
+    const t0 = Date.now();
+    defend();
+    const slow = dkSlowMs(st.log, false);
+    await wait(slow + 200);
+    const out = sent.filter(({ m }) => (m as { art?: string }).art === 'dkout');
+    expect(out).toHaveLength(1);
+    expect(out[0].t - t0).toBe(slow);
+  });
+
+  it('Beim Aufnehmen fliegt alles auf die Hand des Verlierers', async () => {
+    play('a', { type: 'dktake' });
+    await wait(100);
+    expect(st.phase).toBe('over');
+    expect(kinos()[0].kino?.schritte).toMatchObject([{ teile: ['tisch:H9'], von: 'table', nach: 'a:hand' }]);
+  });
+
+  it('Ruhig: keine Zeitlupe, die Enthüllung kommt entsprechend früher', async () => {
+    setPref('calm', 'on');
+    const t0 = Date.now();
+    defend();
+    const lead = revealDelayOf('durak', freshOf(), 0) - dkSlowMs(st.log, false);
+    await wait(lead + 100);
+    expect(kinos()).toHaveLength(1);
+    expect(kinos()[0].ergebnis).toBeTruthy();
+    expect(kinos()[0].t - t0).toBeLessThan(lead + 100);
+    expect(sfx).not.toHaveBeenCalledWith('slowmo');
+  });
+
+  it('Neue Partie, Lobby und tisch an mitten im Warten: keine Enthüllung, kein Jingle', async () => {
+    defend();
+    await wait(500);
+    expect(kinos()).toHaveLength(1);
+    expect(act(st, 'h', { type: 'tolobby' }, rngF(1))).toBeNull();
+    applyView(viewFor(st, 'h'));
+    await wait(10_000);
+    expect(kinos()).toHaveLength(1);
+    expect(sfx).not.toHaveBeenCalledWith('jlose_dk');
+    expect(App.zerHide).toBe('');
+  });
+
+  it('Neu am Tisch nach dem Ende: das Blatt steht da, ohne Kino', async () => {
+    defend();
+    stopTableFx();
+    App.view = null;
+    App.lastSig = null;
+    command({ t: 'tisch', an: true, v: 1 });
+    sent = [];
+    applyView(viewFor(st, 'h'));
+    await wait(10_000);
+    expect(scenes()[0].ergebnis).toBeTruthy();
+    expect(kinos()).toHaveLength(0);
+  });
+
+  it('wartet auf eine Zählshow, die noch läuft', async () => {
+    const until = Date.now() + 9000;
+    const left = CBK.left;
+    CBK.left = () => Math.max(0, until - Date.now());
+    defend();
+    await wait(8900);
+    expect(App.zerHide).toBe('a');
+    await wait(300);
+    expect(App.zerHide).toBe('');
+    CBK.left = left;
+  });
+});
+
+describe('Kino zu einer Meldung', () => {
+  it('Bombe und Verbrennen am Stapel, auch wenn die Szene sonst gleich bleibt', async () => {
+    const rng = rngF(5);
+    st = newState('h', 'Mia');
+    act(st, 'h', { type: 'game', game: 'shithead' }, rng);
+    addPlayer(st, 'a', 'Ben');
+    expect(act(st, 'h', { type: 'start' }, rng)).toBeNull();
+    App.view = null;
+    applyView(viewFor(st, 'h') as View);
+    // Das Stück von Shithead lädt nach
+    await vi.waitFor(() => expect(scenes().at(-1)?.spiel).toBe('shithead'));
+    const n = scenes().length;
+    for (const [icon, vorlage] of [
+      ['💣', 'bombe'],
+      ['🔥', 'verbrennen'],
+    ]) {
+      emit({ level: 'mid', kind: 'shburn' }, { pid: 'a', text: 'verbrennt', icon });
+      await wait(50);
+      const s = scenes().at(-1)!;
+      expect(s.kino).toEqual({
+        dauerMs: 700,
+        schritte: [{ art: 'effekt', beiMs: 0, dauerMs: 700, vorlage, ort: 'pile' }],
+      });
+      expect(bare(s)).toEqual(bare(scenes()[n - 1]));
+    }
+    emit({ level: 'mid', kind: 'shpickup' }, { pid: 'a', text: 'nimmt auf' });
+    flush();
+    await wait(50);
+    expect(scenes()).toHaveLength(n + 2);
+  });
+});
+
+it('hält keinen Rest der Zeremonie fest', () => {
+  expect(ZER.on).toBe(false);
+});

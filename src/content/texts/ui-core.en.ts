@@ -54,6 +54,8 @@ export const BRIDGE_TEXT = {
   accInvalid: "That account ID doesn't fit.",
   cosmUnknown: "The table doesn't know that item.",
   mismatch: "This version doesn't match the app.",
+  tossCool: 'Catch your breath, you can throw again in a moment.',
+  emoteCool: 'Catch your breath, the next reaction is almost ready.',
 } as const;
 
 export const CORE_TEXT = {

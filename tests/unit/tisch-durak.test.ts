@@ -112,6 +112,7 @@ describe('Szene Durak', () => {
     save('durak-angriff-host', s);
     expect(s.ich).toBe('h');
     expect((s.plaetze as J[]).map((p) => p.id)).toEqual(['h', 'a']);
+    expect((s.mitte as J).trumpf).toBe('D');
     const hand = zone(s, 'h', 'h:hand');
     expect((hand.teile as J[]).map((t) => t.id)).toEqual(['hand:C9', 'hand:S9', 'hand:H8', 'hand:DK', 'hand:CB']);
     expect((hand.teile as J[])[1]).toMatchObject({
@@ -235,7 +236,7 @@ describe('Kennungstabelle', () => {
     App.code = `AB${++codes}`;
     App.ds = { idx: [], pair: null };
     App.view = viewFor(st, 'h');
-    start({ post, mine, v: 1 });
+    start({ post, mine, v: 1, chat: () => [], emote: vi.fn() });
     command({ t: 'tisch', an: true, v: 1 });
     flush();
   });

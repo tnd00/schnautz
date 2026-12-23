@@ -42,7 +42,7 @@ vi.mock('../../src/ui/sound', async (orig) => ({
 type Cs = typeof App.cs;
 type Input = { t: 'antippen' | 'knopf' | 'ablegen'; id?: string; wahl?: string; von?: string; nach?: string };
 
-const PARTIEN = 300;
+const PARTIEN = Number(process.env.WACHE ?? 300);
 const LEER = (): Cs => ({ ids: [], opp: null, snap: false });
 const IDS = ['h', 'a', 'b', 'c', 'd', 'e', 'f', 'g'];
 
@@ -99,11 +99,34 @@ function run(x: Input): { a?: Action; cs?: Cs; fund?: string } {
   return JSON.stringify(App.cs) === before ? { fund: 'tut nichts' } : { cs: structuredClone(App.cs) };
 }
 
+/** Was die Szene am Partieende vor der Enthüllung schon verrät, `punkte` ist der Stand vor der letzten Runde */
+function verraten(s: J, punkte: Readonly<Record<string, number>>): string[] {
+  const out: string[] = [];
+  if (s.ergebnis) out.push('steht das Blatt da');
+  for (const p of plaetze(s)) {
+    const wert = (p.wert as { zahl: number }).zahl;
+    if (wert !== punkte[p.id]) out.push('stehen neue Punkte da');
+    if (p.zeichen) out.push('trägt jemand ein Zeichen');
+    if (p.etikett) out.push('trägt jemand ein Etikett');
+    if (p.zustaende.some((z) => z === 'vorn' || z === 'getroffen')) out.push('liegt jemand vorn oder hinten');
+    if (/König|Krone|Platz \d/.test(p.sag)) out.push(`sagt ein Platz „${p.sag}“`);
+  }
+  if (/König|gewinnt|gewonnen/.test(JSON.stringify([s.status, (s.mitte as J).titel])))
+    out.push('nennt der Status den König');
+  return out;
+}
+
 beforeAll(async () => {
   vi.stubGlobal('CSS', { escape: (x: string) => x });
   vi.stubGlobal('document', DOKUMENT);
   net.doAct.mockImplementation((a: Action) => void sent.push(a));
-  start({ post: (m) => void post.push(m as string | J), mine: () => undefined, v: 1 });
+  start({
+    post: (m) => void post.push(m as string | J),
+    mine: () => undefined,
+    v: 1,
+    chat: () => [],
+    emote: () => undefined,
+  });
   command({ t: 'tisch', an: true, v: 1 });
   Object.assign(App, { me: 'h', role: 'host', view: viewFor(partie(0).st, 'h'), code: 'WACHE' });
   flush();
@@ -187,6 +210,7 @@ describe('Szene Spicker: Wer dran ist, hat immer einen Zug, und jeder angebotene
       const { st, rng, n } = partie(g);
       const zufall = g % 2 === 1;
       let guard = 0;
+      let vorher: Record<string, number> = {};
       while (st.phase !== 'over' && guard++ < 4000) {
         // Der Verlauf macht nur jede Ansicht teurer, und mit kurzem Stapel enden mehr Runden ohne Ruf
         if (st.log.length > 60) st.log = st.log.slice(-30);
@@ -226,6 +250,7 @@ describe('Szene Spicker: Wer dran ist, hat immer einen Zug, und jeder angebotene
               ? tippe(st, pid, rng)
               : botDecide(viewFor(st, pid, true), rng, 'normal');
         if (!a) note(`kein Zug nach 40 Tipps ${st.phase}`, JSON.stringify({ pid, cb: st.cb }));
+        vorher = Object.fromEntries(st.players.map((p) => [p.id, p.cbp ?? 0]));
         const r = act(st, pid, a ?? botDecide(viewFor(st, pid, true), rng, 'normal')!, rng);
         if (r) note(`Zug abgelehnt ${JSON.stringify(a)}`, JSON.stringify(r));
         if (r) break;
@@ -236,8 +261,15 @@ describe('Szene Spicker: Wer dran ist, hat immer einen Zug, und jeder angebotene
       }
       for (const p of st.players) {
         sit(st, p.id);
+        if (st.winner) {
+          // Bis zur Enthüllung steht der alte Stand da, und niemand ist König (Fund E1)
+          App.zerHide = st.winner;
+          for (const f of verraten(scene(LEER()), vorher)) note(`vor der Enthüllung ${f}`, `Partie ${g}, ${p.id}`);
+          App.zerHide = '';
+        }
         const s = scene(LEER());
         lagen++;
+        if (!s.ergebnis) note('Partieende ohne Blatt', `Partie ${g}`);
         for (const l of lecks(st, p.id, s)) note(`Leck over: ${l}`, `Partie ${g}`);
         if (!inputs(s).some((x) => x.id === 'ready' || x.id === 'rematch')) note('Partieende ohne Weiter', p.id);
       }

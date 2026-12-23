@@ -5,7 +5,8 @@
  *
  * Verdeckt bleibt verdeckt: Das kurze Ansehen kommt nur aus `cbSeen`, nie aus `v.cb.reveal`, denn die Ansicht trägt
  * die Karte länger mit, als man sie sehen darf. Während der Zählshow (src/ui/cabo/kino.ts) zeigt die Szene nur, was der
- * Web-Tisch schon aufgedeckt hat, Blatt und Krone kommen danach.
+ * Web-Tisch schon aufgedeckt hat, das Blatt kommt danach. Am Partieende warten Krone, Endstände und Blatt auf die
+ * Enthüllung (App.zerHide, sceneEnd in src/ui/ceremony-kino.ts).
  */
 import { cbPower, cbValAt, cbWhyNot } from '../../game/cabo';
 import { CB_REVEAL_MS } from '../../game/constants';
@@ -188,8 +189,6 @@ function field(v: View, b: Built, p: Player, s: CbSlotView, i: number): J {
 function seat(v: View, p: Player, C: CbView, b: Built): J {
   const me = p.id === App.me;
   const row = C.P[p.id];
-  // Die Krone wechselt erst am Partieende, bis dahin verriete sie während der Zählshow den neuen König
-  const krone = v.phase !== 'over' || !counting();
   const m = cbSpec.seat(v, p);
   // Am eigenen Platz sagen Rahmen und Hinweis, was zu tun ist, das Etikett bleibt für Ruf und Runde
   if (m && me) {
@@ -200,7 +199,7 @@ function seat(v: View, p: Player, C: CbView, b: Built): J {
   const target = v.rules.cb?.target ?? 100;
   const rest = target - pts;
   const called = C.cabo === p.id && v.phase === 'play';
-  const crown = krone && !App.zerHide && reignOf(v)?.win === p.id;
+  const crown = !App.zerHide && reignOf(v)?.win === p.id;
   const zonen: J[] = [];
   if (row)
     zonen.push({
@@ -236,7 +235,6 @@ function seat(v: View, p: Player, C: CbView, b: Built): J {
       ? CB_TABLE.me({ turn: !!m?.st.includes('turn') && v.phase === 'play', called, points: pts })
       : CB_TABLE.seat({ bot: !!p.bot, crown, points: pts, called, tag: called ? '' : (m?.tag?.text ?? '') }),
   });
-  if (!krone) delete out.zeichen;
   if (m?.tag?.kind === 'call') Object.assign(out.etikett as J, { symbol: 'megafon' });
   return out;
 }

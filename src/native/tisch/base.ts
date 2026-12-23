@@ -6,19 +6,25 @@
  */
 import type { DragKey, DropKey } from '../../game/drop';
 import { rankOf, suitOf } from '../../game/cards';
-import { reignOf } from '../../game/games';
+import { betPart, shBetCandidates, shCanBet } from '../../game/bets';
+import { LOSER_NAME, reignOf } from '../../game/games';
 import type { Reject } from '../../game/reject';
-import type { Action, Card, GameKind, Player, View } from '../../game/types';
+import type { Action, Card, GameKind, LogEntry, Player, View } from '../../game/types';
 import { ctxOfView, rejectText } from '../../content/texts';
+import { TABLE } from '../../content/texts/table';
 import { TISCH } from '../../content/texts/tisch';
 import { UI_TEXT } from '../../content/texts/ui-sheets';
+import { BET_UI } from '../../content/texts/ui-sz-sh';
 import { RESULT } from '../../content/texts/ui-docs';
 import { fastForward } from '../../net/bots';
 import { doAct } from '../../net/dispatch';
 import { App } from '../../ui/app';
 import { cardName } from '../../ui/cards';
-import { pById, seatOrder } from '../../ui/helpers';
+import { esc, num } from '../../ui/dom';
+import type { CueEvent, Msg } from '../../ui/feedback';
+import { nameOf, pById, seatOrder } from '../../ui/helpers';
 import { nextMs } from '../../ui/nextround';
+import { cardsLeft } from '../../ui/render/bets';
 import { loserCount } from '../../ui/render/marks';
 import { canChallenge, mustAccept } from '../../ui/render/rematch';
 import { abortQuestion, sheetWaits, waitsFor, type Sheet, type SheetRow } from '../../ui/render/result';
@@ -61,9 +67,23 @@ export interface Built {
   gesten: Map<string, Geste>;
 }
 
+/** Übergang zur neuen Szene (v1.md, Kino): höchstens 12000 ms, Schritte nach `beiMs`, keiner endet nach dem Kino */
+export interface Kino {
+  dauerMs: number;
+  schritte: ({ art: string; beiMs: number; dauerMs?: number } & J)[];
+}
+
 /** Ein Spiel der Tischsprache */
 export interface TischGame {
   build(v: View): Built;
+  /**
+   * Kino von der Ansicht der letzten Szene zu dieser, `fresh` sind die Logeinträge dazwischen. Nur wo Reihenfolge,
+   * Zeitlupe oder ein Effekt zählt. Nie nach Laden, neuem Tisch oder `tisch an`. Die Enthüllung am Partieende gehört
+   * nicht hierher, die hängt ./index.ts für jedes Spiel an
+   */
+  kino?(prev: View, v: View, fresh: readonly LogEntry[]): Kino | undefined;
+  /** Kino zu einer Meldung (`emit`), für Schritte mitten in einem Ablauf, die keine neue Ansicht bringen */
+  moment?(c: CueEvent, m: Msg): Kino | undefined;
   /** Gültiger Abwurf, schon geprüft mit dropOf: über die send() des Spiels schicken */
   commit(v: View, a: Action): void;
   /** Tipp daneben: Auswahl loslassen. true, wenn es eine gab, dann zeichnet ./index.ts neu */
@@ -122,6 +142,20 @@ const SYMBOL: Readonly<Record<string, string>> = {
   '🤡': 'clown',
   '🏆': 'pokal',
   '🤝': 'handschlag',
+  '👋': 'winken',
+  '🏅': 'medaille',
+  '🥇': 'medaille',
+  '💔': 'herzbruch',
+  '🛟': 'boje',
+  '🫧': 'blasen',
+  '💥': 'bombe',
+  '💣': 'bombe',
+  '🔥': 'flamme',
+  '📣': 'megafon',
+  '🎲': 'becher',
+  '🃏': 'karten',
+  '✊': 'klopfen',
+  '⏰': 'warten',
 };
 export const symOf = (ch: string | undefined): string | undefined =>
   ch && Object.hasOwn(SYMBOL, ch) ? SYMBOL[ch] : undefined;
@@ -299,6 +333,37 @@ function quickOf(v: View, b: Built, quick: string): J[] {
   });
 }
 
+/** „Tippen, wer Durak wird“ für alle, die fertig sind (betActionHTML). Der Gastgeber prüft, ob die Person noch spielt */
+function betOf(v: View, b: Built): J[] {
+  if (!shCanBet(v, App.me)) return [];
+  b.hits.set('betopen', (_v, t) => {
+    if (!t.wahl) return;
+    t.mine('shbet');
+    doAct({ type: 'shbet', on: t.wahl });
+  });
+  const cands = new Set(shBetCandidates(v).map((p) => p.id));
+  const optionen = seatOrder(v)
+    .filter((p) => cands.has(p.id))
+    .map((p) => ({ id: p.id, text: p.name, zusatz: BET_UI.cards(cardsLeft(v, p.id)) }));
+  const auswahl = { titel: plain(BET_UI.head(LOSER_NAME[v.game])), optionen };
+  return [
+    { id: 'betopen', text: own(BET_UI.btn(LOSER_NAME[v.game])), art: 'los', ok: true, ausserReihe: true, auswahl },
+  ];
+}
+
+/** Mein abgegebener Tipp als Zeile am eigenen Platz */
+function betNote(v: View): J | undefined {
+  const mine = betPart(v)?.bets?.[App.me];
+  if (v.phase !== 'play' || !mine || typeof mine.on !== 'string') return undefined;
+  return { text: own(BET_UI.note(esc(nameOf(v, mine.on)), num(mine.q), mine.q === 1)) };
+}
+
+/** Dreimal Zeit um: Die KI spielt für mich, bis ich mich melde (meHTML in src/ui/table/me.ts) */
+const amAway = (v: View): boolean => {
+  const p = pById(v, App.me);
+  return !!p?.away && !p.bot;
+};
+
 /** Beschriftung mit zwei Fassungen (twoLabel): die lange als Text, die kurze für schmale Knöpfe */
 function labelOf(k: BarButton): J {
   const [, long, short] = /class="blong">(.*?)<\/span><span class="bshort">(.*?)<\/span>/s.exec(k.label) ?? [];
@@ -306,8 +371,8 @@ function labelOf(k: BarButton): J {
 }
 
 /**
- * Leiste des eigenen Platzes: Knöpfe aus dem Modell, Gründe als Klartext, dahinter die außer der Reihe aus `quick`
- * (`Status.quick`). `press` liefert den Tipp zur Kennung (`act`), `more` weitere Felder je Knopf (an, symbol, zaehler,
+ * Leiste des eigenen Platzes: Knöpfe aus dem Modell, Gründe als Klartext, dahinter das Tippen für Fertige und die
+ * Knöpfe außer der Reihe aus `quick` (`Status.quick`). `press` liefert den Tipp zur Kennung (`act`), `more` weitere Felder je Knopf (an, symbol, zaehler,
  * unter, auswahl).
  */
 export function barOf(
@@ -317,6 +382,11 @@ export function barOf(
   press: (act: string) => Hit,
   { quick = '', more }: { quick?: string; more?: (k: BarButton) => J } = {},
 ): J | undefined {
+  // Wer weg ist, bekommt wie am Web-Tisch nur den Knopf zurück an den Tisch
+  if (amAway(v)) {
+    b.hits.set('here', actHit('here'));
+    return { knoepfe: [{ id: 'here', text: TABLE.away.btn, art: 'los', ok: true, ausserReihe: true }] };
+  }
   const knoepfe = [
     ...btns.map((k) => {
       b.hits.set(k.act, press(k.act));
@@ -330,6 +400,7 @@ export function barOf(
         ...more?.(k),
       };
     }),
+    ...betOf(v, b),
     ...quickOf(v, b, quick),
   ];
   return knoepfe.length ? { knoepfe } : undefined;
@@ -398,6 +469,7 @@ export interface SceneBits {
   mitte: J;
   richtung?: J | false;
   leiste?: J;
+  /** Anleitung am eigenen Platz. Ohne steht dort der abgegebene Tipp, wenn es einen gibt */
   hinweis?: J;
   ergebnis?: J;
   /** false: Uhr weglassen, etwa solange ein Ablauf noch den alten Stand zeigt */
@@ -410,6 +482,7 @@ export function sceneOf(v: View, spec: NewTable, plaetze: J[], x: SceneBits): J 
   const actor = spec.actor(v);
   const st = spec.status(v);
   const uhr = x.uhr === false ? undefined : clockOf(v, ids);
+  const hinweis = amAway(v) ? { text: TABLE.away.me } : (x.hinweis ?? betNote(v));
   return {
     v: 1,
     seq: 0,
@@ -420,7 +493,7 @@ export function sceneOf(v: View, spec: NewTable, plaetze: J[], x: SceneBits): J 
     ...(x.richtung ? { richtung: x.richtung } : {}),
     mitte: x.mitte,
     ...(x.leiste ? { leiste: x.leiste } : {}),
-    ...(x.hinweis ? { hinweis: x.hinweis } : {}),
+    ...(hinweis ? { hinweis } : {}),
     status: { text: plain(st.main), ...(plain(st.sub) ? { unter: plain(st.sub) } : {}), ton: TONE[st.tone] },
     ...(uhr ? { uhr } : {}),
     ...(v.phase === 'end' && nextMs() ? { weiterMs: Math.round(nextMs()) } : {}),

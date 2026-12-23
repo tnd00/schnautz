@@ -38,7 +38,7 @@ const posts: (string | J)[] = [];
 beforeAll(async () => {
   vi.stubGlobal('CSS', { escape: (x: string) => x });
   vi.stubGlobal('document', DOKUMENT);
-  start({ post: (m) => void posts.push(m as string | J), mine: vi.fn(), v: 1 });
+  start({ post: (m) => void posts.push(m as string | J), mine: vi.fn(), v: 1, chat: () => [], emote: vi.fn() });
   command({ t: 'tisch', an: true, v: 1 });
   // Das Stück lädt nach, die erste Szene kommt erst danach
   sit(spiel(2).st, 'h');
@@ -428,6 +428,8 @@ describe('Szene Spicker: Zählshow und Ende', () => {
       const e = n.log.find((x) => x.k === 'cbround')!;
       expect(v.phase).toBe('play');
       expect(CBK.show!(n, e as never, () => undefined)).toBe(true);
+      // Wie hideShithead: Den neuen König hält das Web bis nach Zählshow und Anlauf zurück
+      if (over) App.zerHide = st.winner!;
       const plan = cbShowPlan(r, false);
       const t0 = Date.now();
       const zuBei = (t: number): Set<string> =>
@@ -455,6 +457,13 @@ describe('Szene Spicker: Zählshow und Ende', () => {
         expect(plaetze(s).find((p) => p.id === 'h')!.sag).toContain(`${before.h} Punkte`);
       }
       vi.setSystemTime(t0 + plan.ms);
+      if (over) {
+        // Alle Karten liegen, aber der Anlauf zur Krone läuft noch
+        const s = pruefe('ende-verborgen', st);
+        expect(punkte(s)).toEqual(before);
+        expect(s.ergebnis).toBeUndefined();
+        App.zerHide = '';
+      }
       const s2 = pruefe(`${name}-blatt`, st);
       expect(punkte(s2)).toEqual(Object.fromEntries(st.players.map((p) => [p.id, p.cbp])));
       const blatt = s2.ergebnis as J;

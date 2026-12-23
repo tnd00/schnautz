@@ -8,24 +8,30 @@ import { suitOf } from '../../game/cards';
 import { dkCount, dkRoom, dkTrump, dkWhyNot } from '../../game/durak';
 import { dkDropsFor } from '../../game/drop/durak';
 import { rj } from '../../game/reject';
-import type { Card, Player, View } from '../../game/types';
+import type { Card, LogEntry, Player, View } from '../../game/types';
 import { SUIT_NAME, TABLE } from '../../content/texts/table';
 import { DK_TABLE } from '../../content/texts/table-dk';
 import { DK_SHEET } from '../../content/texts/status-dk';
 import { DK_UI } from '../../content/texts/ui-dk-cb-pa';
 import { TISCH } from '../../content/texts/tisch';
+import { ffwdInLog } from '../../net/pace';
 import { App } from '../../ui/app';
 import { cardName } from '../../ui/cards';
+import { DK_FLY, dkSlowMs, ZER_SLOW_FLIGHT_MS } from '../../ui/ceremony-plan';
+import { num } from '../../ui/dom';
 import { dkButton, dkTapHand, dkTapTable, send } from '../../ui/durak/input';
 import { W } from '../../ui/helpers';
+import { calm } from '../../ui/prefs';
 import { dkBtnState, dkFrom, dkMine, dkRole, dkSelected, dkSpec, dkTargets, type DkBtn } from '../../ui/render/durak';
 import {
   barOf,
   type Built,
   card,
   dropKey,
+  faceOf,
   type Hit,
   type J,
+  type Kino,
   newBuilt,
   plain,
   sceneOf,
@@ -205,6 +211,7 @@ function middle(v: View, built: Built): J {
           : DK_UI.full;
   return {
     titel: trump,
+    trumpf: ts,
     sag: plain(DK_TABLE.center(SUIT_NAME[ts])),
     zonen: [
       {
@@ -250,8 +257,51 @@ function build(v: View): Built {
   return built;
 }
 
+/**
+ * Letzter Angriff der Partie in Zeitlupe (dkFlights am Web-Tisch): Alles vom Tisch fliegt zum Bito oder zu dem, der
+ * aufnimmt. Was erst in diesem Schub gelegt wurde, lag nie auf dem Tisch und kommt vom Platz der Person.
+ */
+function kino(prev: View, v: View, fresh: readonly LogEntry[]): Kino | undefined {
+  const end = fresh.find((e) => e.k === 'dkbito' || e.k === 'dkpickup');
+  const dauerMs = App.zerHide && !calm() ? dkSlowMs(fresh, ffwdInLog(v.log)) : 0;
+  if (!dauerMs || !end) return undefined;
+  const nach = end.k === 'dkbito' ? 'counter' : `${end.p}:hand`;
+  const lay = (prev.dk?.table ?? []).flatMap((p) => (p.d ? [p.a, p.d] : [p.a]));
+  const late = fresh.flatMap((e) =>
+    e.k === 'dkdefend'
+      ? [{ von: e.p, cards: [e.d] }]
+      : e.k === 'dkattack' || e.k === 'dktransfer'
+        ? [{ von: e.p, cards: e.cards }]
+        : [],
+  );
+  const flug = DK_FLY.dur + ZER_SLOW_FLIGHT_MS;
+  const gap = end.k === 'dkpickup' && num(end.cnt) >= 6 ? DK_FLY.pack : DK_FLY.gap;
+  let k = 0;
+  const schritte = [{ von: 'table', cards: lay }, ...late].flatMap(({ von, cards }) => {
+    const own = cards.filter((c) => von === 'table' || !lay.includes(c));
+    if (!von || !own.length) return [];
+    const beiMs = Math.min(DK_FLY.lead + k * gap, dauerMs - flug);
+    k += own.length;
+    return [
+      {
+        art: 'bewegen',
+        beiMs,
+        dauerMs: Math.min(flug + (own.length - 1) * gap, dauerMs - beiMs),
+        teile: own.map((c) => `tisch:${c}`),
+        bild: own.map(faceOf),
+        von,
+        nach,
+        abstandMs: gap,
+        zeitlupe: true,
+      },
+    ];
+  });
+  return { dauerMs, schritte };
+}
+
 export const durak: TischGame = {
   build,
+  kino,
   commit(_v, a) {
     if (a.type === 'dkdefend') send(a, [a.i]);
     else if (a.type === 'dkattack' || a.type === 'dktransfer') send(a, a.idx);
