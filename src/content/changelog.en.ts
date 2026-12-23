@@ -12,7 +12,7 @@ export const CHANGELOG: readonly Release[] = [
       {
         h: 'End of the game',
         items: [
-          'In Durak, whoever gets out in the final attack only gets their place with the reveal. Before, the Durak was already clear while the last cards were still flying in slow motion.',
+          'In Durak and Shithead, whoever finishes with the very last move gets their place and crown with the reveal. Before, the loser was already clear while the last cards were still flying in slow motion.',
           "In Shithead the old Shithead's tile no longer gives away too early whether the title moves on.",
           'In the Legacy design the scorecard now frames your own line all the way around.',
         ],
