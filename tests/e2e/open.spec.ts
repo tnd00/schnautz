@@ -322,7 +322,7 @@ test('Anstößiger Name kommt nicht an den offenen Tisch, die Einladung bleibt',
   await startReady(guest);
   await guest.fill('#name', 'Hurensohn');
   await guest.click('#btn-join');
-  await expect(guest.locator('#start-err')).toHaveText('Such dir für offene Tische einen anderen Namen aus.');
+  await expect(guest.locator('#start-err')).toHaveText('So ein Name bleibt hier draußen. Such dir einen anderen aus.');
   await expect(guest).toHaveURL(new RegExp(`#${code}$`));
   await expect(guest.locator('#joincode')).toHaveValue(code);
   expect(await playerCount(host)).toBe(1);

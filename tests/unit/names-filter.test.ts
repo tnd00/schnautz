@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { BOT_NAMES } from '../../src/content/names';
 import { PHRASES, phraseOf, QUICK } from '../../src/content/texts/quick';
+import { PHRASES as PHRASES_EN } from '../../src/content/texts/quick.en';
 import { cosmIds } from '../../src/game/cosmetics';
 import { nameOk, normalizeName } from '../../src/game/names-filter';
 
@@ -62,6 +63,8 @@ describe('Phrasen (W63)', () => {
       'Tschüss!',
     ]);
     expect(new Set(Object.values(PHRASES)).size).toBe(36);
+    // Privat und ohne Wächter prüft der Gastgeber auch Kurzsprüche mit dem Filter (W88)
+    for (const t of [...Object.values(PHRASES), ...Object.values(PHRASES_EN)]) expect(nameOk(t), t).toBe(true);
     for (const t of Object.values(PHRASES)) expect(phraseOf(t)).toBeDefined();
   });
 });

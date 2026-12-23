@@ -238,13 +238,18 @@ describe('W28 Chat, Reaktionen und Würfe in der Lobby', () => {
     expect(last(st)).toMatchObject({ k: 'chat', text: 'y'.repeat(240) });
   });
 
-  it('filtert in der Lobby wie bei Namen, am Tisch nicht', () => {
+  it('filtert wie bei Namen, in der Lobby und seit W88 auch in der Partie', () => {
     const st = table();
-    expect(act(st, 'p-mia', { type: 'chat', text: 'du H u r e n s o h n' })).toEqual({ e: 'chat.word' });
-    expect(act(st, 'p-mia', { type: 'chat', text: 'Wer spielt Durak mit?' })).toBeNull();
-    expect(last(st)).toMatchObject({ k: 'chat', text: 'Wer spielt Durak mit?' });
-    act(st, 'h', { type: 'start' }, rngF(7));
-    expect(act(st, 'p-mia', { type: 'chat', text: 'Hurensohn' })).toBeNull();
+    for (const phase of ['lobby', 'play']) {
+      if (phase === 'play') act(st, 'h', { type: 'start' }, rngF(7));
+      expect(st.phase === 'lobby').toBe(phase === 'lobby');
+      const n = st.n;
+      for (const pid of ['h', 'p-mia'])
+        expect(act(st, pid, { type: 'chat', text: 'du H u r e n s o h n' })).toEqual({ e: 'chat.word' });
+      expect(st.n).toBe(n);
+      expect(act(st, 'p-mia', { type: 'chat', text: 'Wer spielt Durak mit?' })).toBeNull();
+      expect(last(st)).toMatchObject({ k: 'chat', text: 'Wer spielt Durak mit?' });
+    }
   });
 
   it('am offenen Tisch bleibt es bei Kurzsprüchen', () => {
