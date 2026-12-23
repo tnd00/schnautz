@@ -61,7 +61,7 @@ export const DK_UI = {
     return { text: `picks up ${c}`, mine: `pick up ${c}` };
   },
   bito: { text: 'fends off everything', mine: 'fend off everything' },
-  bitoBig: (name: string, me: boolean): string => `Bito! ${name} ${me ? 'fend' : 'fends'} off everything.`,
+  bitoBig: (name: string, me: boolean): string => `Bito! ${name} ${me ? 'beat' : 'beats'} it all.`,
   bitoSub: (n: number): string => `${n} ${n === 1 ? 'card goes' : 'cards go'} to the Bito pile.`,
   out: (place: number): { text: string; mine: string } => ({
     text: `is out in place ${place}`,

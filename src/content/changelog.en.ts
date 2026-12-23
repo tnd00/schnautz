@@ -22,6 +22,7 @@ export const CHANGELOG: readonly Release[] = [
         items: [
           'Long speech bubbles leave points, lives and card counts visible. If a bubble does not fit below the tile, it sits on top of it and carries the name.',
           'When a red notice pops up, a taunt makes room for it or waits a moment instead of being half covered.',
+          'On small phones the Bito message in Durak shows the whole sentence, even with long names.',
           'The app no longer announces a new version when there is nothing to load.',
           'Many English texts at the table read more smoothly, and some rules are explained more precisely.',
         ],
