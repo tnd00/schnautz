@@ -58,7 +58,7 @@ export const SH_SHEET = {
 } as const;
 
 export const SH_STATUS = {
-  blind: 'Go blind!',
+  blind: 'Play blind!',
   blindSub: "Tap a face-down card. If it doesn't fit, you pick up the pile.",
   noFit: 'No card fits. You have to pick up the pile.',
   upNow: 'Your hand is empty. Now play your face-up cards.',

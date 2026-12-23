@@ -30,7 +30,7 @@ export function legendOn(mobile: boolean): boolean {
 export function legendItems(game: GameKind, rules: Rules): LegendItem[] {
   // AFK (2.9) applies in every game, but only with a time limit
   const afk: LegendItem[] = rules.turnSecs
-    ? [['💤', 'Time out three times', "Then the AI plays for you until you tap “I'm back”."]]
+    ? [['💤', 'Three timeouts', "Then the AI plays for you until you tap “I'm back”."]]
     : [];
   return [...gameItems(game, rules), ...afk];
 }
@@ -73,7 +73,7 @@ function legendSh(rules: Rules): LegendItem[] {
     it.push([
       '4',
       'Throw in 4s',
-      `On every new pile, everyone may by button. Whoever's turn it is throws in too and plays normally after up to ${Math.round(SH_WIN_MS / 1000)} seconds.`,
+      `On every new pile, everyone may throw in by button, even whoever's turn it is. They play on after ${Math.round(SH_WIN_MS / 1000)} seconds at most.`,
     ]);
   }
   it.push(['A', 'Order', '2 to 10, then Jack, Queen, King and Ace.']);
@@ -156,7 +156,7 @@ function legendCabo(rules: Rules): LegendItem[] {
     it.push([
       '👑',
       'Black King',
-      "Discarded from the deck: look at one of yours and one of someone else's, then swap or keep.",
+      "When drawn and discarded, look at one of yours and one of someone else's, then swap or keep.",
       'e',
     ]);
   if (R.guard)

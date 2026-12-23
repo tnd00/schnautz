@@ -13,7 +13,7 @@ export const PREFS_TEXT = {
   drag: 'Drag cards',
   dragSub: 'Slide cards onto the pile with your finger, tapping always works',
   zones: 'Show drop zones',
-  zonesSub: 'Shows where letting go counts while dragging',
+  zonesSub: 'Shows where you can drop while dragging',
   zoom: 'Pinch to zoom',
   zoomSub: 'Off so nothing slips while playing. Turn it on if you want bigger text',
   dragSame: 'Drag matching cards',

@@ -65,7 +65,7 @@ function columns(g: GameKind, tips: boolean): Col[] {
     ];
   const avg: Col = {
     key: 'place',
-    h: 'Ø Place',
+    h: 'Avg place',
     full: 'Average place',
     val: (r) => (r.s.games ? comma(avgPlace(r)) : '·'),
   };

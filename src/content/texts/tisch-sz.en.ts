@@ -4,5 +4,5 @@ export const TISCH_SZ = {
   open: (val: string): string => `Open hand, worth ${val}`,
   middle: 'Three open cards in the middle',
   spare: 'Second hand, face down',
-  all: (val: string): string => `Swap all three cards with the middle, then hand worth ${val}`,
+  all: (val: string): string => `Swap all three cards with the middle, new hand worth ${val}`,
 };

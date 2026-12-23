@@ -142,9 +142,9 @@ function timeText(g: GameKind, s: number): string {
     case 'schnautz':
       return `Every turn has ${s} seconds. ${ki} While cards are flying, the clock stops.`;
     case 'pasch':
-      return `Every roll has ${s} seconds, in the first round ${paFirstSecs(s)}. The clock restarts after every roll, after the third you get half again to score. ${ki}`;
+      return `Every roll has ${s} seconds, in the first round ${paFirstSecs(s)}. The clock restarts after every roll, after the third you get half as long again to score. ${ki}`;
     case 'cabo':
-      return `Every turn has ${s} seconds, looking at the start of each round ${s * 2}. Discard a card with a power and you get ${CB_POWER_SECS} seconds more. ${ki} While cards are flying, the clock stops.`;
+      return `Every turn has ${s} seconds, the first look in each round ${s * 2}. Discard a card with a power and you get ${CB_POWER_SECS} seconds more. ${ki} While cards are flying, the clock stops.`;
     case 'shithead':
       return `Every turn has ${s} seconds, the swap round ${s * 2}. ${ki} While cards are flying or 4s are coming in, the clock stops.`;
     default:
@@ -184,23 +184,23 @@ function rulesSh(R: ShRules): Secs {
   return [
     sec(
       "What it's about",
-      `Also known as Palace or Karma. Played with 52 cards, from ${two} people on with two decks. Ace is high.`,
+      `Also known as Palace or Karma. Played with 52 cards, with two decks for ${two} or more people. Ace is high.`,
       'Get rid of all your cards. Whoever is last holding cards at the end is the Shithead.',
     ),
     jsec(
       'Setup',
       'Setup',
-      'Everyone gets three face down cards, three face up on top and three in hand. Before the start you may swap cards in hand with your face up table cards.',
+      'Everyone gets three face-down cards, three face up on top and three in hand. Before the start you may swap cards in hand with your face-up table cards.',
     ),
     jsec(
       'Play',
       'How it goes',
-      "Whoever holds the lowest card in hand starts. Special cards don't count for this. You play one or more cards of the same rank on the pile. They must be as high or higher than the top card. Then you draw back up to three cards in hand while the deck lasts.",
+      "Whoever holds the lowest card in hand starts. Special cards don't count for this. You play one or more cards of the same rank on the pile. They must be as high as or higher than the top card. Then you draw back up to three cards in hand while the deck lasts.",
       "If you can't or won't play, you pick up the whole pile.",
     ),
     sec(
       'Table cards',
-      "Once deck and hand are empty, you play your face up table cards. Then come the face down ones, blind and one at a time. If the flipped card doesn't fit, you pick up the pile along with it.",
+      "Once deck and hand are empty, you play your face-up table cards. Then come the face-down ones, blind and one at a time. If the flipped card doesn't fit, you pick up the pile along with it.",
     ),
     jsec('Specials', 'Special cards', ...sp),
     R.four
@@ -235,7 +235,7 @@ function rulesDurak(R: DkRules): Secs {
   return [
     sec(
       "What it's about",
-      `Durak is Russian for fool. Nobody wants that title. Up to ${small} people play with 36 cards from 6 to Ace, from ${DK_FULL_DECK} people on with all 52. Ace is high.`,
+      `Durak is Russian for fool. Nobody wants that title. Up to ${small} people play with 36 cards from 6 to Ace, ${DK_FULL_DECK} or more with all 52. Ace is high.`,
       'Get rid of all your cards. Whoever runs out first takes the crown. Whoever is last holding cards is the Durak.',
     ),
     jsec(
@@ -248,7 +248,7 @@ function rulesDurak(R: DkRules): Secs {
       'Attack',
       'Attacking and piling on',
       'The attacker plays one card or several of the same rank in front of the defender. While the attack is on, everyone except the defender may pile on. Only ranks already on the table are allowed, attacked or beaten.',
-      "If you don't want to pile on anymore, you pass. Once you've passed, you can only pile on again when a beat brings a new rank to the table or the defender " +
+      "If you don't want to pile on anymore, you pass. Once you've passed, you can only pile on again when a defense brings a new rank to the table or the defender " +
         (R.transfer ? 'transfers or picks up.' : 'picks up.') +
         ' If they beat with a rank already there, the pass stands.',
       `An attack holds at most ${DK_MAX_ATTACK} cards and never more than the defender held at the start.`,
@@ -300,7 +300,7 @@ function rulesDurak(R: DkRules): Secs {
 /** House rules from Cambio (2.13), only those switched on */
 function cambio(R: CbRules): RulesSection | null {
   const ps = [
-    R.minus && 'The red King counts −1 instead of 0. Call Peek right while under 0 and you keep the minus points.',
+    R.minus && 'The red King counts −1 instead of 0. Call Peek correctly while under 0 and you keep the minus points.',
     R.king &&
       "Discard a black King from the deck and you may 👑 look at one of yours and one of someone else's. Then you swap them or keep them.",
     R.steal &&
@@ -318,7 +318,7 @@ function rulesCabo(R: CbRules): Secs {
   return [
     sec(
       "What it's about",
-      `A game for good memories and poker faces. Played with 52 cards, from ${CB_TWO_DECKS} people on with two decks.`,
+      `A game for good memories and poker faces. Played with 52 cards, with two decks for ${CB_TWO_DECKS} or more people.`,
       'Collect as few points as possible. Your cards lie face down in front of you and you almost never see them. Remember what lies where and you get rid of the expensive ones.',
     ),
     sec(
@@ -331,7 +331,7 @@ function rulesCabo(R: CbRules): Secs {
     jsec(
       'Setup',
       'Setup',
-      `Everyone gets ${CB_HAND} face down cards in a row, one card lies face up on the discard pile. At the start of each round you pick two of your cards and look at them.`,
+      `Everyone gets ${CB_HAND} face-down cards in a row, one card lies face up on the discard pile. At the start of each round you pick two of your cards and look at them.`,
       "They're only shown for a few seconds, after that you have to remember them. No taking notes.",
     ),
     jsec(
@@ -348,15 +348,15 @@ function rulesCabo(R: CbRules): Secs {
       'Powers',
       'Powers',
       'With a 7 or 8 you may 👁️ look. You look at one of your own cards.',
-      'With a 9 or 10 you may 🔍 spy. You look at a card of someone else.',
+      "With a 9 or 10 you may 🔍 spy. You look at someone else's card.",
       "With a Jack or Queen you get a 🔀 blind swap. You swap one of your cards for someone else's, neither gets looked at. If you knew your card, you now know what lies over there. " +
-        (R.open ? 'A face up card stays face up.' : 'A face up card arrives face down too.'),
+        (R.open ? 'A face-up card stays face up.' : 'A face-up card arrives face down too.'),
       'This only works with cards you draw from the deck and discard right away. You may also let the power go.',
     ),
     sec(
       'Calling Peek',
       'Think you have the least? Call Peek instead of drawing. Everyone else gets exactly one more turn, then cards are revealed.',
-      'If the deck runs out, the round ends without a Peek too.',
+      'If the deck runs out, the round ends even without a Peek.',
     ),
     jsec(
       'Scoring',
@@ -405,14 +405,14 @@ function rulesSchnautz(r: Rules): Secs {
   return [
     sec(
       "What it's about",
-      'Also known as Schwimmen, Schnautz or Knack.',
+      'Also known as Scat, Blitz or Schwimmen.',
       'Everyone has three cards. Only cards of the same suit count. The highest is 31. Whoever has the least at the end of a round loses a life.',
     ),
     jsec(
       'Values',
       'Card values',
       'Ace counts 11. King, Queen, Jack and Ten count 10. Nine, Eight and Seven count what they show.',
-      'Three of a kind (like three Jacks) count 30.5.' + (r.feuer ? ' Three Aces are Fire and count 33.' : ''),
+      'Three of a kind (like three Jacks) counts 30.5.' + (r.feuer ? ' Three Aces are Fire and count 33.' : ''),
     ),
     jsec(
       'Play',
@@ -438,8 +438,8 @@ function rulesSchnautz(r: Rules): Secs {
       'End',
       'Lives and swimming',
       'Everyone starts with ' +
-        num(r.lives) +
-        ' lives. Lose your last one and you swim, but you keep playing. Lose again while swimming and you are out. Last one standing wins.',
+        (num(r.lives) === 1 ? '1 life' : `${num(r.lives)} lives`) +
+        '. Lose your last one and you swim, but you keep playing. Lose again while swimming and you are out. Last one standing wins.',
       'If everyone has the same, nobody loses. On a tie at the bottom, everyone with the lowest value loses.',
     ),
     sec(
@@ -461,7 +461,7 @@ function rulesPasch(R: PaRules): Secs {
   const house: string[] = [];
   if (R.call)
     house.push(
-      "With Call it, you call a box after the first roll before rolling on. Everyone sees the call and you may only score there. If you score right after the first roll, you don't need to call. Tapping a box scores it, calling goes through the “Call” button.",
+      "With “Call it” you call a box after the first roll before rolling on. Everyone sees the call and you may only score there. If you score right after the first roll, you don't need to call. Tapping a box scores it, calling goes through the “Call” button.",
     );
   if (R.order)
     house.push(
@@ -487,7 +487,7 @@ function rulesPasch(R: PaRules): Secs {
       'Turn',
       'Your turn',
       `You roll ${word(PA_DICE)} dice, up to ${word(PA_ROLLS)} times. After each roll you tap the dice you want to keep. The rest roll again next time. Kept dice can be released again before that.`,
-      "You may score after any roll, you don't have to use all rolls. If the roll fits nowhere, you cross out a box with 0 points. It hurts, but that's the game.",
+      "You may score after any roll, you don't have to use all rolls. If the roll fits nowhere, you scratch a box for 0 points. It hurts, but that's the game.",
     ),
     jsec(
       'Boxes',
@@ -510,7 +510,7 @@ function rulesPasch(R: PaRules): Secs {
               (R.force
                 ? 'It must go into its matching top box first, so five Sixes go to Sixes. Once that is full, it may go into any open bottom box and counts in full there, even as Full House or straight.'
                 : 'You score it freely, either in its matching top box (five Sixes to Sixes) or in any open bottom box. There it counts in full, even as Full House or straight.') +
-              ' If both are full, you cross out a top box.',
+              ' If both are full, you scratch a top box.',
             'If Yacht has a 0, there are no bonus points and no joker.',
           )
         : sec(
@@ -539,7 +539,7 @@ function rulesPasch(R: PaRules): Secs {
       'End',
       'The end and roll-off',
       'Once all scorecards are full, the boxes plus bonus are added up. Whoever has the most points wins the game and gets the crown 👑.',
-      `If several tie for the lead, there's a roll-off. Everyone with the top score rolls ${word(PA_DICE)} dice in turn, the higher sum wins. If that ties too, only those tied for the lead again roll on. Whoever drops out earlier ranks lower.`,
+      `If several tie for the lead, there's a roll-off. Everyone with the top score rolls ${word(PA_DICE)} dice in turn, the higher sum wins. If that ties too, only those who tie for first again keep rolling. Whoever drops out earlier ranks lower.`,
     ),
     sec('The AI', "The AI doesn't cheat. It sees the same dice and scorecards as you and has no extra luck."),
     sec(

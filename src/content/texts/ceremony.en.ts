@@ -2,8 +2,8 @@
 import { LOSER_NAME } from '../../game/games';
 
 export const ZER_TEXT = {
-  /** "Durak with a tie" or "Durak with epaulettes" */
-  six: (n: number): string => `${LOSER_NAME.durak} with ${n === 2 ? 'epaulettes' : 'a tie'}`,
+  /** "Durak with a necktie" or "Durak with epaulettes" */
+  six: (n: number): string => `${LOSER_NAME.durak} with ${n === 2 ? 'epaulettes' : 'a necktie'}`,
   over: (target: number): string => `over ${target}!`,
   won: (name: string): string => (name ? `${name} <span class="g">wins!</span>` : 'You <span class="g">win!</span>'),
   sink: (name: string, n: number, me: boolean): string =>

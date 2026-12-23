@@ -5,7 +5,7 @@ export type { UpdWho };
 
 export const UPD = {
   now: {
-    none: 'New version available. Reload quickly.',
+    none: 'New version available. Just reload.',
     host: 'New version available. Reload, the table carries on afterwards.',
     guest: 'New version available. Reload, your seat stays yours.',
   } satisfies Record<UpdWho, string>,
