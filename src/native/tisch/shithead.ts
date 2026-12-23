@@ -67,6 +67,17 @@ const shown = (v: View): View => (SEQ.ov && SEQ.prev?.sh ? SEQ.prev : v);
 /** Ablage, wie sie gerade zu sehen ist */
 const pileOf = (v: View): readonly Card[] => SEQ.ov?.pile ?? v.sh?.pile ?? [];
 
+/**
+ * Karten, die in diesem Ablauf schon auf dem Stapel lagen. Verbrennt er oder nimmt ihn jemand, leert der Ablauf
+ * `ov.pile`, die Plätze der anderen zeigen aber noch den Stand davor: Ohne das Merken läge die Karte dort kurz wieder.
+ */
+const LAG: { ov: typeof SEQ.ov; cards: Set<Card> } = { ov: null, cards: new Set() };
+function played(): readonly Card[] {
+  if (LAG.ov !== SEQ.ov) Object.assign(LAG, { ov: SEQ.ov, cards: new Set() });
+  SEQ.ov?.pile.forEach((c) => LAG.cards.add(c));
+  return [...LAG.cards];
+}
+
 /** Lege- und Tauschzüge gehen denselben Weg wie nach dem Ziehen im Web (src/ui/shithead/drag.ts), nur ohne Flüge */
 function send(a: Action): void {
   sfx('card');
@@ -230,7 +241,8 @@ function seat(v0: View, p: Player, b: Built): J {
   let handOnly = false;
   if (P) {
     // Eine Karte, die schon zum Stapel fliegt oder dort liegt, gibt es nur dort
-    const pile = SEQ.ov ? pileOf(v0) : [];
+    const lag = played();
+    const pile = !mine ? lag : SEQ.ov ? pileOf(v0) : [];
     const hand = (mine && SEQ.ov?.myHand) || P.hand;
     const cards = Array.isArray(hand) ? hand.filter((c) => !pile.includes(c)) : [];
     hn = Array.isArray(hand) ? cards.length : hand;
