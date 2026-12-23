@@ -14,7 +14,8 @@
  * gemeldet hat sich nur der Gast (`guest-ready`), zusammen geht es nicht, sonst beginnt die nächste Runde.
  * Gekürzter Wartetext ist ein Befund, auch wenn er erst mit einer späteren Zahl des Countdowns kippen würde.
  * `--call`: nachgestellt, der Tisch spielt um Coins und die Uhr läuft gegen die gemessene Person (W100, `host-call`,
- * `guest-call`). Die Frist muss am Knopf zu sehen sein. Ohne `--ready`.
+ * `guest-call`), dazu mit offener Revanche (`host-rv-call`, `guest-rv-call`), das ist die engste Knopfreihe. Die Frist
+ * muss am Knopf zu sehen sein. Ohne `--ready`.
  * `--badge`: alle Plätze tragen das Premium-Abzeichen (W69), ein abgeschnittenes Siegel ist ein Befund.
  * `--kit`: alle Plätze tragen den ganzen Katalog als eigene Listen (Emotes, Würfe, Klänge), das Menü zeigt davon so
  * viele, wie MENU_MAX erlaubt (src/ui/toss.ts). `--tab=emo|snd|toss` öffnet vor dem Messen diesen Reiter der
@@ -318,16 +319,18 @@ async function fakeWait(page, { meReady = false, extra = 0 } = {}) {
 }
 
 /** W100: Um Coins fehlt nur noch, wer hier gemessen wird, seine Frist steht am Knopf. Nur in der Ansicht der Seite */
-async function fakeCall(page) {
-  return page.evaluate(() => {
+async function fakeCall(page, rv) {
+  return page.evaluate((again) => {
     const s = window.__schnautz;
     const v = JSON.parse(JSON.stringify(s.App.view));
     v.rules.stake = 400;
     v.players.forEach((p) => (p.ready = p.id !== s.App.me));
     v.call = { ms: 20_000, wait: [s.App.me] };
+    v.rematch = again ? { game: v.games, can: [s.App.me], by: null } : null;
+    v.rematchDuel = null;
     s.applyView(v);
     return 0;
-  });
+  }, rv);
 }
 
 /** Knopfreihe mit Frist: Ist die Zahl zu sehen, bricht die Reihe um, ragt ein Knopftext hinaus? */
@@ -541,8 +544,11 @@ try {
             await measureAll(page, role, tag, phase);
           }
           if (flag('call'))
-            for (const role of roles)
-              if (pages[role]) await measureAll(pages[role], `${role}-call`, tag, phase, () => fakeCall(pages[role]));
+            for (const role of roles.filter((r) => pages[r]))
+              for (const rv of [false, true])
+                await measureAll(pages[role], `${role}${rv ? '-rv' : ''}-call`, tag, phase, () =>
+                  fakeCall(pages[role], rv),
+                );
           if (flag('guest-ready') && pages.guest) {
             // Echt: der Gast meldet sich bereit, der Gastgeber nicht
             await pages.guest.click('#overlay [data-act=ready]');
