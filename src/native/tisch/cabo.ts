@@ -1,0 +1,402 @@
+/*
+ * W78: Spicker (Kennung cabo) als Szene der Tischsprache v1 (~/Developer/schnautz-swift/docs/tischsprache/v1.md).
+ * Gebaut aus der View und denselben Regeln wie der Web-Tisch (cbRole, cbMineTap, cbOppTap, cbWhyNot, cbDropsFor), nie
+ * aus dem DOM. Lädt nach, eingetragen in LOAD (./index.ts).
+ *
+ * Verdeckt bleibt verdeckt: Das kurze Ansehen kommt nur aus `cbSeen`, nie aus `v.cb.reveal`, denn die Ansicht trägt
+ * die Karte länger mit, als man sie sehen darf. Während der Zählshow (src/ui/cabo/kino.ts) zeigt die Szene nur, was der
+ * Web-Tisch schon aufgedeckt hat, das Blatt kommt danach. Am Partieende warten Krone, Endstände und Blatt auf die
+ * Enthüllung (App.zerHide, sceneEnd in src/ui/ceremony-kino.ts).
+ */
+import { cbPower, cbValAt, cbWhyNot } from '../../game/cabo';
+import { CB_REVEAL_MS } from '../../game/constants';
+import { cbDropOf, cbDropsFor, type CbDragKey } from '../../game/drop/cabo';
+import type { DropKey } from '../../game/drop';
+import { reignOf } from '../../game/games';
+import { rj } from '../../game/reject';
+import type { Action, Card, CbSlotView, CbView, Player, View } from '../../game/types';
+import { CB_POWER } from '../../content/texts/common';
+import { dragLabel } from '../../content/texts/drag';
+import { CB_UI } from '../../content/texts/status-cb';
+import { TABLE } from '../../content/texts/table';
+import { CB_TABLE } from '../../content/texts/table-cb';
+import { CB_KINO } from '../../content/texts/table-cb-kino';
+import { TISCH_CB } from '../../content/texts/tisch-cb';
+import { App } from '../../ui/app';
+import { cardName } from '../../ui/cards';
+import { cbButton, cbCallNow, cbDragSend, cbTapAway, cbTapMine, cbTapOpp } from '../../ui/cabo/input';
+import { nameOf } from '../../ui/helpers';
+import {
+  CBK,
+  cbBtnAct,
+  cbCanSnap,
+  cbMine,
+  cbMineTap,
+  cbOppProbe,
+  cbOppTap,
+  cbProbe,
+  cbRole,
+  cbSeen,
+  cbSheet,
+  cbShownPoints,
+  cbSlotsDrag,
+  cbSpec,
+  type CbBtn,
+} from '../../ui/render/cabo';
+import type { Sheet } from '../../ui/render/result';
+import type { BarButton } from '../../ui/table/types';
+import {
+  barOf,
+  type Built,
+  card,
+  dropKey,
+  type Hit,
+  type J,
+  newBuilt,
+  own,
+  sceneOf,
+  seatOf,
+  seatsOf,
+  sheetOf,
+  type TischGame,
+  why,
+} from './base';
+
+/** Läuft die Zählshow? Dann bleibt alles verborgen, was sie erst aufdeckt */
+const counting = (): boolean => !!CBK.left?.();
+
+const slotId = (owner: string, id: number): string => `cb:${owner}:${id}`;
+
+/** Karte mit Wert, beim Vorlesen „Pik 7, 7 Punkte“ */
+const say = (v: View, c: Card): string => cardName(c) + TABLE.points(cbValAt(v, c));
+
+/** Eigene Karte. Ohne wählbare Rolle nennt sie den Grund, den auch der Web-Tisch nennt */
+const tapMine =
+  (id: number): Hit =>
+  (v, t) => {
+    if (!cbMine(v)?.some((s) => s.id === id)) return t.fail(v, rj('any.cardGone'));
+    if (!cbMineTap(v).pick) return t.fail(v, cbWhyNot(v, App.me, cbProbe(v, id) ?? { type: 'cbswap', ids: [id] }));
+    const role = cbRole(v);
+    const type = App.cs.snap && cbCanSnap(v) ? 'cbsnap' : role === 'look' ? 'cblook' : role === 'ownpeek' && 'cbpeek';
+    if (type) t.mine(type);
+    cbTapMine(id);
+  };
+
+/** Fremde Karte: ansehen, für den Tausch wählen oder schnappen (Hausregel) */
+const tapOpp =
+  (owner: string, id: number): Hit =>
+  (v, t) => {
+    if (!v.cb?.P[owner]?.some((s) => s.id === id)) return t.fail(v, rj('any.cardGone'));
+    const probe: Action | null = cbOppTap(v) ? cbOppProbe(v, owner, id) : { type: 'cbspy', to: owner, id };
+    const r = probe && cbWhyNot(v, App.me, probe);
+    if (r) return t.fail(v, r);
+    if (cbRole(v) === 'spy') t.mine('cbspy');
+    // Ohne eigene Karten geht der Schnapp gleich raus, sonst erst mit der Karte, die man dafür abgibt
+    else if (App.cs.snap && !cbMine(v)?.length) t.mine('cbsnap');
+    cbTapOpp(owner, id);
+  };
+
+/** Knöpfe, Stapel und Ablage. Ohne Knopfschutz: Die Kennung trifft genau den Knopf der letzten Szene */
+const press =
+  (act: string): Hit =>
+  (v, t) => {
+    const kind = act as CbBtn;
+    const a: Action = cbBtnAct(kind) ?? (kind === 'cbskip' ? { type: 'cbskip' } : { type: 'cbsnap', id: -1 });
+    if (kind === 'cbsnapmode' && cbCanSnap(v)) return cbButton(kind, false);
+    const r = cbWhyNot(v, App.me, a);
+    if (r) return t.fail(v, r);
+    // Der Ruf fragt nach, wie der kurze Tipp am Web-Tisch
+    if (kind === 'cbcabo' && t.wahl !== 'ja') return;
+    t.mine(a.type);
+    if (kind === 'cbcabo') cbCallNow();
+    else cbButton(kind, false);
+  };
+
+/** Ziele fürs Ziehen von `von` aus, dieselben Regeln wie am Web-Tisch */
+function targets(v: View, b: Built, von: string, key: CbDragKey): J {
+  const ziele = cbDropsFor(v, App.me, key).flatMap((dst: DropKey) => {
+    const nach = dst.z === 'slot' ? slotId(dst.owner, dst.id) : dst.z;
+    const r = cbDropOf(v, App.me, key, dst);
+    if (!r.ok) return [];
+    b.drops.set(dropKey(von, nach), { key, dst });
+    return [{ id: nach, text: own(dragLabel(r.say, { card: cardName, name: (id) => nameOf(v, id) })) }];
+  });
+  return ziele.length ? { ziehen: { ziele } } : {};
+}
+
+/** Was der Leser von einem Platz gerade sehen darf, mit der Uhr fürs kurze Ansehen */
+function faceUp(v: View, owner: string, s: CbSlotView): { c: Card | null; seen?: J } {
+  if (CBK.slot?.(v, owner, s.id)?.hide) return { c: null };
+  if (s.c) return { c: s.c };
+  const mine = cbSeen(owner, s.id);
+  const g = CBK.glimpse;
+  const [c, until, vollMs] = mine
+    ? [mine, App.cbShow.until, CB_REVEAL_MS]
+    : g?.owner === owner && g.id === s.id
+      ? [g.c, g.until, g.until - g.at]
+      : [null, 0, 0];
+  const restMs = Math.min(vollMs, until - Date.now());
+  return c && restMs > 0 ? { c, seen: { marke: 'gesehen', uhr: { restMs, vollMs } } } : { c: null };
+}
+
+/** Ein Platz der Reihe. Kennung ist der Fokus-Schlüssel des Web-Tischs, sie nennt nie eine Karte */
+function field(v: View, b: Built, p: Player, s: CbSlotView, i: number): J {
+  const me = p.id === App.me;
+  const id = slotId(p.id, s.id);
+  const teil = `karte:${p.id}:${s.id}`;
+  const { c, seen } = faceUp(v, p.id, s);
+  const live = v.phase === 'play' || v.phase === 'peek';
+  const open = !!c && !!s.up && live;
+  const look = cbRole(v) === 'kingdo' ? v.cb?.power?.look : undefined;
+  const o = App.cs.opp;
+  const wahl = me
+    ? App.cs.ids.includes(s.id) || look?.id === s.id
+    : (o?.to === p.id && o.id === s.id) || (look?.to === p.id && look.oid === s.id);
+  let tap: J | undefined;
+  if (me) {
+    const { pick, tap: can } = cbMineTap(v);
+    const probe = pick ? null : cbProbe(v, s.id);
+    const r = probe && cbWhyNot(v, App.me, probe);
+    const grund = cbRole(v) === 'wait' && cbCanSnap(v) ? TISCH_CB.snapHow : why(v, r);
+    if (pick) tap = { ok: true, leuchten: true };
+    else if (can && grund) tap = { ok: false, grund };
+    if (tap) b.hits.set(id, tapMine(s.id));
+  } else if (cbOppTap(v)) {
+    const probe = cbOppProbe(v, p.id, s.id);
+    const r = probe && cbWhyNot(v, App.me, probe);
+    tap = r ? { ok: false, grund: why(v, r) } : { ok: true, leuchten: true };
+    b.hits.set(id, tapOpp(p.id, s.id));
+  }
+  // Eine gewählte Karte nimmt alle gewählten mit, eine andere zieht allein (src/ui/cabo/drag.ts)
+  const ids = App.cs.ids.includes(s.id) ? App.cs.ids.slice() : [s.id];
+  const drag = me && cbSlotsDrag(v) ? targets(v, b, teil, { g: 'cabo', from: 'slot', ids }) : {};
+  const name = me ? CB_TABLE.mine(i) : CB_TABLE.theirs(i, p.name);
+  return {
+    id,
+    teile: [
+      c
+        ? card(teil, c, false, { wert: cbValAt(v, c), ...(open ? { marke: 'offen' } : seen), ...drag })
+        : { id: teil, art: 'karte', bild: null, sag: TABLE.back, ...drag },
+    ],
+    ...(tap ? { tap } : {}),
+    ...(v.phase === 'play' ? { ziel: true } : {}),
+    ...(wahl ? { wahl: true } : {}),
+    sag: name + (c ? `: ${say(v, c)}` : CB_TABLE.hidden) + (open ? CB_TABLE.openSay : ''),
+  };
+}
+
+/** Ein Platz mit Reihe, Punkten und fremder gezogener Karte */
+function seat(v: View, p: Player, C: CbView, b: Built): J {
+  const me = p.id === App.me;
+  const row = C.P[p.id];
+  const m = cbSpec.seat(v, p);
+  // Am eigenen Platz sagen Rahmen und Hinweis, was zu tun ist, das Etikett bleibt für Ruf und Runde
+  if (m && me) {
+    m.st = m.st.filter((s) => s !== 'target');
+    if (m.tag?.kind === 'turn') m.tag = null;
+  }
+  const pts = CBK.pts?.(v, p) ?? cbShownPoints(v, p);
+  const target = v.rules.cb?.target ?? 100;
+  const rest = target - pts;
+  const called = C.cabo === p.id && v.phase === 'play';
+  const crown = !App.zerHide && reignOf(v)?.win === p.id;
+  const zonen: J[] = [];
+  if (row)
+    zonen.push({
+      id: `${p.id}:auslage`,
+      art: 'auslage',
+      sag: me ? CB_TABLE.row : TISCH_CB.row(p.name),
+      felder: row.map((s, i) => field(v, b, p, s, i)),
+    });
+  if (!me && C.hold?.by === p.id) {
+    const id = `${p.id}:hold`;
+    const c = C.hold.c;
+    zonen.push({
+      id,
+      art: 'hand',
+      sag: TISCH_CB.heldBy(p.name) + (c ? `, ${say(v, c)}` : CB_TABLE.hidden),
+      teile: [
+        c
+          ? card(`${id}:karte`, c, false, { wert: cbValAt(v, c) })
+          : { id: `${id}:karte`, art: 'karte', bild: null, sag: TABLE.back },
+      ],
+      anzahl: 1,
+    });
+  }
+  const near = v.phase !== 'over' && rest > 0 && rest <= 15 ? `, ${CB_TABLE.rest(rest)}` : '';
+  const out = seatOf(v, p, m, {
+    zonen,
+    wert: { art: 'punkte', zahl: pts, text: CB_TABLE.points(pts) + near, max: target },
+    st: row ? [] : ['zuschauer'],
+    kurz: !!row && TISCH_CB.cards(row.length),
+    hinweis: !row && (me ? CB_TABLE.out : CB_TABLE.later),
+    // Der Satz der Spec kennt schon den neuen Stand, während die Zählshow noch zählt
+    sag: me
+      ? CB_TABLE.me({ turn: !!m?.st.includes('turn') && v.phase === 'play', called, points: pts })
+      : CB_TABLE.seat({ bot: !!p.bot, crown, points: pts, called, tag: called ? '' : (m?.tag?.text ?? '') }),
+  });
+  if (m?.tag?.kind === 'call') Object.assign(out.etikett as J, { symbol: 'megafon' });
+  return out;
+}
+
+/** Tischmitte: Stapel, gezogene Karte oder Fähigkeit, Ablage */
+function middle(v: View, C: CbView, b: Built): J {
+  const m = cbSpec.center(v);
+  const act = (k: string): { tap?: J } => {
+    const s = m?.stacks.find((x) => x.k === k);
+    if (!s?.act) return {};
+    const a = cbBtnAct(s.act.act as CbBtn);
+    const r = a && cbWhyNot(v, App.me, a);
+    b.hits.set(k, press(s.act.act));
+    return { tap: r ? { ok: false, grund: why(v, r) } : { ok: true, ...(s.can ? { leuchten: true } : {}) } };
+  };
+  const play = v.phase === 'play';
+  const role = cbRole(v);
+  const ziel = play ? { ziel: true } : {};
+  const top = C.pile.at(-1);
+  const under = C.pile.at(-2);
+  const h = C.hold?.by === App.me ? C.hold : null;
+  const pw = h?.c && h.from === 'deck' ? cbPower(h.c, v.rules.cb) : null;
+  const sel = App.cs.ids.length ? { sel: App.cs.ids.slice() } : {};
+  const pileId = `pile:${top}`;
+  const holdId = `hold:${h?.c}`;
+  const teile = h?.c
+    ? [
+        card(holdId, h.c, false, {
+          wert: cbValAt(v, h.c),
+          ...(role === 'hold' ? targets(v, b, holdId, { g: 'cabo', from: 'hold', ...sel }) : {}),
+        }),
+      ]
+    : [];
+  const text = h?.c
+    ? CB_UI.yourCard + (pw ? ` · ${CB_POWER[pw].name}` : '')
+    : C.power
+      ? CB_POWER[C.power.kind].name
+      : '';
+  return {
+    titel: own(m?.cap ?? ''),
+    sag: own(m?.label ?? ''),
+    zonen: [
+      {
+        id: 'deck',
+        art: 'stapel',
+        sag: TISCH_CB.deck(C.deck),
+        teile: [],
+        anzahl: C.deck,
+        ...(C.deck ? { verdeckt: true } : { leer: TABLE.empty }),
+        ...act('deck'),
+      },
+      {
+        id: 'hold',
+        art: 'auslage',
+        sag: h?.c ? TISCH_CB.held(say(v, h.c)) : C.power ? TISCH_CB.power(text) : TISCH_CB.holdEmpty,
+        felder: text ? [{ id: 'hold:feld', teile }] : [],
+        ...(text ? { text } : { leer: CB_UI.drawn }),
+        ...ziel,
+      },
+      {
+        id: 'pile',
+        art: 'stapel',
+        sag: `${CB_UI.pile}, ${top ? say(v, top) : TABLE.empty}`,
+        teile: [
+          ...(under ? [card(`pile:${under}`, under, false, { wert: cbValAt(v, under) })] : []),
+          ...(top
+            ? [
+                card(pileId, top, false, {
+                  wert: cbValAt(v, top),
+                  ...(role === 'draw' ? targets(v, b, pileId, { g: 'cabo', from: 'pile' }) : {}),
+                }),
+              ]
+            : []),
+        ],
+        anzahl: C.pile.length,
+        ...(top ? {} : { leer: TABLE.empty }),
+        ...ziel,
+        ...act('pile'),
+      },
+    ],
+  };
+}
+
+/** Knopf-Felder, die nur Spicker braucht */
+function extra(k: BarButton): J {
+  switch (k.act) {
+    case 'cbcabo':
+      return {
+        symbol: 'megafon',
+        auswahl: { titel: CB_TABLE.callAsk, optionen: [{ id: 'ja', text: CB_TABLE.callOk }] },
+      };
+    case 'cbswap':
+      // Der Web-Tisch hält mit einem unsichtbaren zweiten Text die Breite frei
+      return { text: own(k.label.replace(/<span aria-hidden="true">.*?<\/span>/, '')) };
+    case 'cbsnapmode':
+      // Die Kurzform ist nur ein Zeichen, davon bliebe nichts übrig
+      return { an: !!k.on, kurz: undefined };
+    default:
+      return {};
+  }
+}
+
+const ICON: Readonly<Record<string, string>> = { '🃏': 'karten', '💥': 'bombe', '🎯': 'treffer', '🙈': 'niete' };
+
+/** Blatt mit Urteil und ohne Kartenzeichen in der Wertzeile, die Karten stehen daneben */
+function result(v: View, b: Built): J | undefined {
+  const s: Sheet | null = counting() ? null : cbSheet(v, true);
+  if (!s) return undefined;
+  const rows = s.rows.map((r) => ({ ...r, core: own(r.core), short: r.short && own(r.short) }));
+  return sheetOf(
+    v,
+    b,
+    { ...s, rows },
+    {
+      kopf: v.phase === 'over' ? (s.key ? 'krone' : 'handschlag') : ICON[s.icon],
+      zeile: (r) =>
+        v.phase === 'over' && r.id === s.key
+          ? 'krone'
+          : r.hat === '💥'
+            ? 'bombe'
+            : r.hat === '📣'
+              ? 'megafon'
+              : undefined,
+    },
+  );
+}
+
+function build(v: View): Built {
+  const b = newBuilt();
+  const C = v.cb;
+  if (!C) throw new Error('Spicker ohne Stand');
+  const show = counting();
+  const status: typeof cbSpec.status = (x) => (show ? { main: CB_KINO.show, sub: '', tone: 'over' } : cbSpec.status(x));
+  const st = status(v);
+  const role = cbRole(v);
+  const m = cbSpec.me(v);
+  // Wer nur wartet, braucht keine Anleitung, außer er schnappt gerade oder hat nur noch diesen Zug
+  const lead =
+    (role !== 'wait' && role !== 'none' && role !== 'looked' && role !== 'draw') ||
+    (role === 'draw' && !!C.cabo) ||
+    (App.cs.snap && cbCanSnap(v));
+  b.szene = sceneOf(
+    v,
+    { ...cbSpec, status },
+    seatsOf(v).map((p) => seat(v, p, C, b)),
+    {
+      mitte: middle(v, C, b),
+      leiste: barOf(v, b, (m && !('out' in m) && m.bar?.btns) || [], press, { quick: st.quick, more: extra }),
+      hinweis: lead && st.sub ? { text: own(st.sub) } : undefined,
+      ergebnis: result(v, b),
+    },
+  );
+  return b;
+}
+
+export const cabo: TischGame = {
+  build,
+  commit: (_v, a) => cbDragSend(a),
+  away() {
+    // Wie am Web-Tisch: Während der Zählshow überspringt der Tipp sie. Beides zeichnet schon selbst neu
+    if (counting()) CBK.skip?.();
+    else cbTapAway();
+    return false;
+  },
+};

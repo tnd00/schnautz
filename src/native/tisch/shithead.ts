@@ -12,7 +12,7 @@ import { dropOf, type DragKey, type DropKey } from '../../game/drop';
 import { shSameAs } from '../../game/drop/shithead';
 import { rj } from '../../game/reject';
 import { shBombWhy, shCanBomb, shCanThrow, shNeed, shThrowWhy, shWhyNot } from '../../game/shithead';
-import type { Action, Card, Player, View } from '../../game/types';
+import type { Action, Card, LogEntry, Player, View } from '../../game/types';
 import { ctxOfView } from '../../content/texts';
 import { dragLabel } from '../../content/texts/drag';
 import { SH_SHEET } from '../../content/texts/status';
@@ -24,11 +24,12 @@ import { SH_UI } from '../../content/texts/ui-sz-sh';
 import { doAct } from '../../net/dispatch';
 import { App } from '../../ui/app';
 import { cardName } from '../../ui/cards';
+import { decisivePlay, SEQ_CARD_GAP_MS, slowExtraMs } from '../../ui/ceremony-plan';
 import { num } from '../../ui/dom';
 import { quickLock, shSelectAll, shTap } from '../../ui/events';
 import type { CueEvent, Msg } from '../../ui/feedback';
 import { myTurn, pById } from '../../ui/helpers';
-import { prefs } from '../../ui/prefs';
+import { calm, prefs } from '../../ui/prefs';
 import { quickHTML, shBarWhy, shMine, shPileInfo, shQuick, shSpec, shSrc } from '../../ui/render/shithead';
 import { SEQ } from '../../ui/shithead/sequence';
 import { winLeft } from '../../ui/shithead/window';
@@ -40,6 +41,7 @@ import {
   type Built,
   card,
   dropKey,
+  faceOf,
   type Hit,
   type J,
   type Kino,
@@ -388,8 +390,41 @@ const moment = (c: CueEvent, m: Msg): Kino | undefined =>
         ],
       };
 
+/**
+ * Die Karte, die den Shithead festlegt, fliegt wie am Web-Tisch in Zeitlupe (Schritt `slow` in shPlan). Nur wenn der
+ * Ablauf mit ihr beginnt, sonst liegt sie in dieser Szene noch gar nicht auf der Ablage. Der Klang dazu hängt im Web am
+ * Flug, den es unter der Szene nicht gibt, deshalb hier
+ */
+function kino(_prev: View, v: View, fresh: readonly LogEntry[]): Kino | undefined {
+  const d = SEQ.ov && !calm() ? decisivePlay(fresh) : null;
+  const pile = pileOf(v).slice(-5);
+  const cards = d?.cards.filter((c) => pile.includes(c)) ?? [];
+  if (!d?.p || !cards.length) return undefined;
+  const dauerMs = FLUG_MS + slowExtraMs(d);
+  setTimeout(() => sfx('slowmo'), FLUG_MS / 2);
+  return {
+    dauerMs,
+    schritte: [
+      {
+        art: 'bewegen',
+        beiMs: 0,
+        dauerMs,
+        teile: cards.map((c) => `pile:${c}`),
+        bild: cards.map(faceOf),
+        von: d.p,
+        nach: 'pile',
+        abstandMs: SEQ_CARD_GAP_MS,
+        zeitlupe: true,
+      },
+    ],
+  };
+}
+/** Flug einer Karte zur Ablage ohne Zeitlupe (runStep, Schritt `play`) */
+const FLUG_MS = 560;
+
 export const shithead: TischGame = {
   build,
+  kino,
   moment,
   commit: (_v, a) => send(a),
   away() {

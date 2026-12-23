@@ -204,7 +204,8 @@ function shSeat(v0: View, p0: Player): SeatModel | null {
   const hide = over && !!App.zerHide;
   const revealed = Array.isArray(P.hand) && over && !hide ? cardsMini(P.hand) : '';
   const rg = reignOf(v);
-  const reign = App.zerHide === p.id ? '' : rg?.lose === p.id ? SH_TABLE.reign : rg?.win === p.id ? TABLE.crown : '';
+  const reign =
+    over && App.zerHide === p.id ? '' : rg?.lose === p.id ? SH_TABLE.reign : rg?.win === p.id ? TABLE.crown : '';
   const done = S.finished.includes(p.id);
   const on = v.phase === 'play' && turnId(v) === p.id;
   const tag = shTag(v, p);
@@ -239,7 +240,8 @@ function shSeat(v0: View, p0: Player): SeatModel | null {
     marks: reignHTML(v, p.id),
     bot: !!p.bot,
     value,
-    count: ohand + shcHTML(p),
+    // Der neue Zähler ohne das neue Mal, während des Ablaufs also derselbe wie davor
+    count: ohand + shcHTML(p0),
     tag,
     body,
     st,

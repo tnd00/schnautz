@@ -31,6 +31,8 @@ import { type Meldung, meldungOf } from './meldung';
 const GAMES: Partial<Record<GameKind, TischGame>> = { durak };
 const LOAD: Partial<Record<GameKind, () => Promise<TischGame>>> = {
   shithead: () => import('./shithead').then((m) => m.shithead),
+  schnautz: () => import('./schnautz').then((m) => m.schnautz),
+  cabo: () => import('./cabo').then((m) => m.cabo),
 };
 const loading = new Set<GameKind>();
 

@@ -142,7 +142,7 @@ export function paStichNote(
 ): string {
   const head = rounds > 1 ? `After ${rounds} rounds of roll-off` : 'In the roll-off';
   const who = me ? 'you win' : `${name} wins`;
-  return `Tied at ${total} points. ${head}, ${who} with ${sum} to ${others}.`;
+  return `Tied at ${total} points. ${head}, ${who} ${sum} to ${others}.`;
 }
 
 /** Texte aus src/ui/pasch (Tisch, Blatt, fremder Block, Zeremonie) */

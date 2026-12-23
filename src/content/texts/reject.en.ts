@@ -48,10 +48,10 @@ export const REJECT_TEXT: Readonly<Record<RejectCode, Tpl>> = {
   'any.notYourTurn': "It's not your turn.",
   'any.cardGone': "That card isn't there anymore.",
   'any.pickCard': 'Pick a card first.',
-  'any.sameRank': 'Together only works with the same rank.',
+  'any.sameRank': 'Only cards of the same rank go together.',
   'any.notPlaying': "You're not playing this game.",
   'any.done': "You're already done.",
-  'any.ready': 'You already tapped Done.',
+  'any.ready': 'You already tapped Ready.',
   'any.allHere': (f) => {
     if (!f.has('p')) return "Everyone's here.";
     if (f.me('p')) return "You're back.";
@@ -80,7 +80,7 @@ export const REJECT_TEXT: Readonly<Record<RejectCode, Tpl>> = {
   'open.names': "A name at the table doesn't fit open tables.",
   'open.private': "This table isn't open anymore.",
   'open.locked': 'A stranger is sitting here, so the table stays open for now.',
-  'open.device': "Your device can't be recognised here. Reload the page.",
+  'open.device': "Your device can't be recognized here. Reload the page.",
   'open.game': 'This open table sticks with {game}.',
   'open.turn': 'Open tables only allow {min} to {max} seconds per turn.',
   'open.rules': (f) =>
@@ -131,7 +131,7 @@ export const REJECT_TEXT: Readonly<Record<RejectCode, Tpl>> = {
   'dk.openCards': 'Everything has to be beaten first.',
   'dk.noTarget': "That card doesn't beat any open attack.",
   'dk.pickPair': 'Tap the attack you want to beat.',
-  'dk.oneCard': 'Beating works with exactly one card.',
+  'dk.oneCard': 'You beat a card with exactly one card.',
   'dk.dropPair': 'Drag the card onto the attack you want to beat.',
   'cb.peekOver': 'Peeking only works at the start of the round.',
   'cb.pickTwo': (f) => (f.num('n') === 1 ? 'Pick one of your cards.' : 'Pick two of your cards.'),
@@ -140,7 +140,7 @@ export const REJECT_TEXT: Readonly<Record<RejectCode, Tpl>> = {
   'cb.pileNoCards': "You can't take from the discard pile without cards of your own. Draw from the deck.",
   'cb.pileEmpty': 'The discard pile is empty.',
   'cb.deckEmpty': 'The deck is empty.',
-  'cb.caboLate': 'You call Peek instead of drawing.',
+  'cb.caboLate': 'You can only call Peek instead of drawing.',
   'cb.called': 'Peek was already called.',
   'cb.drawFirst': 'Draw a card first.',
   'cb.mustSwap': 'A card from the discard pile has to be swapped in.',
@@ -181,7 +181,7 @@ export const REJECT_TEXT: Readonly<Record<RejectCode, Tpl>> = {
   'sz.chosen': 'The cards are dealt, no more choosing now.',
   'sz.dealerOnly': 'The dealer decides that.',
   'sz.choosing': (f) => {
-    if (!f.has('p')) return 'First we decide whether the cards stay.';
+    if (!f.has('p')) return 'First the dealer decides if the cards stay.';
     if (f.me('p')) return 'First you decide whether your cards stay.';
     const p = f.name('p');
     return p && `First ${p} decides whether the cards stay.`;
@@ -204,8 +204,8 @@ export const REJECT_TEXT: Readonly<Record<RejectCode, Tpl>> = {
   'heart.self': "Giving yourself a heart doesn't count. Who else was funny tonight?",
   'heart.bot': 'The AI never laughs along. Your heart goes to a human.',
   'heart.unknown': "That person wasn't at the table tonight.",
-  'chat.word': 'That word stays outside. Say it differently.',
-  'stake.fixed': 'The stake is fixed since the table opened.',
+  'chat.word': 'That word stays out. Say it differently.',
+  'stake.fixed': 'The stake has been fixed since the table opened.',
   'acc.taken': 'This account is already in another seat.',
   'acc.locked': 'The account in this seat is fixed until the game ends.',
 };

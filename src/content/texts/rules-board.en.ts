@@ -13,7 +13,7 @@ export const BOARD_UI = {
   title: 'Leaderboard',
   games: (n: number) => (n === 1 ? 'game' : 'games'),
   none: (game: string) => `No finished game of ${game} yet.`,
-  table: (game: string) => `Leaderboard ${game}`,
+  table: (game: string) => `${game} leaderboard`,
   place: 'Place',
   name: 'Name',
   lead: 'Counts every finished game since this table opened.',

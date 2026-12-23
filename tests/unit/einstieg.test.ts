@@ -40,10 +40,13 @@ describe('Einstiegsstück', () => {
   });
 
   it('lädt den Spicker-Tisch nur über src/ui/game-ui.ts, Spiellogik und KI bleiben im Einstieg', () => {
-    // render/cabo.ts und ui/cabo/* dürfen sich gegenseitig importieren (und ceremony-kino.ts, das selbst nachlädt)
-    const own = (f: string) => /^ui\/(cabo\/|render\/cabo\.ts|ceremony-kino\.ts)/.test(f);
+    // render/cabo.ts und ui/cabo/* dürfen sich gegenseitig importieren (und ceremony-kino.ts, das selbst nachlädt, und
+    // die Szene native/tisch/cabo.ts, die nur per import() aus native/tisch/index.ts kommt)
+    const own = (f: string) => /^(ui\/(cabo\/|render\/cabo\.ts|ceremony-kino\.ts)|native\/tisch\/cabo\.ts)/.test(f);
     const hits = staticImports(/(?:^|\/)(?:render\/cabo|cabo\/[a-z-]+)$/).filter((h) => !own(h.split(':')[0]!));
     expect(hits).toEqual([]);
+    expect(staticImports(/^\.\/cabo$/).filter((h) => h.startsWith('native/tisch/'))).toEqual([]);
+    expect(SOURCES.find((s) => s.f === 'native/tisch/index.ts')?.text).toMatch(/import\('\.\/cabo'\)/);
   });
 
   it('lädt die Ansagen zur Kosmetik anderer (src/ui/a11y/cosm-say.ts) nur nach', () => {

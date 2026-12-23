@@ -329,7 +329,7 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
     t.who(e.p, e.name) +
       t.vb(
         e.p,
-        ' give up and take everything. The others can still pile on for you.',
+        ' give up and take everything. The others can still pile more on you.',
         ' gives up and takes everything. Quick, pile on!',
       ),
   ],
@@ -361,7 +361,7 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
         ' ' +
         t.who(e.p, e.name) +
         t.vb(e.p, ' are the Durak', ' is the Durak') +
-        (e.six === 2 ? ' with epaulettes!' : e.six === 1 ? ' with a tie!' : '!')
+        (e.six === 2 ? ' with epaulettes!' : e.six === 1 ? ' with a necktie!' : '!')
       : '🤝 Draw! The last ones finished at the same time. No Durak this time.',
   ],
 
@@ -536,7 +536,7 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
     const head =
       n > 0
         ? t.who(e.p, e.name) + t.vb(e.p, ' score ', ' scores ') + n + (f ? ' in ' + f : ' points') + '.'
-        : '✂️ ' + t.who(e.p, e.name) + t.vb(e.p, ' cross out ', ' crosses out ') + (f ?? 'a box') + '.';
+        : '✂️ ' + t.who(e.p, e.name) + t.vb(e.p, ' scratch ', ' scratches ') + (f ?? 'a box') + '.';
     return ['', head + (num(e.x) > 0 ? ' Another Yacht, ' + num(e.x) + ' on top!' : '')];
   },
   pashake: hidden,

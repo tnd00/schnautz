@@ -40,6 +40,10 @@ export const SZK: {
   actor?: (v: View) => string | null;
   /** Restdauer der Show am Rundenende in ms */
   left?: () => number;
+  /** Show überspringen wie ein Tipp auf den Web-Tisch */
+  skip?: () => void;
+  /** Was die Show von einem Platz schon zeigt: Karten offen, 💔 steht, Leben von jetzt. `null` ohne Show (Szene der App) */
+  stage?: (v: View, p: Player) => { open: boolean; done: boolean; lives: Pick<Player, 'lives' | 'out'> } | null;
   result?: (c: LevelCtx, e: Extract<LogEntry, { k: 'result' }>) => void;
   round?: (c: LevelCtx, e: Extract<LogEntry, { k: 'round' }>) => void;
   /** Spruch im Blatt am Rundenende */
@@ -68,7 +72,7 @@ function roundMark(v: View, r: SchnautzResult | null, id: string): 'win' | 'lose
 }
 
 /** Plakette am Rundenende: beste Hand oder was verloren ging, mit Zeichen statt nur Rahmenfarbe (M9) */
-function plaque(v: View, r: SchnautzResult | null, id: string): TagModel | null {
+export function plaque(v: View, r: SchnautzResult | null, id: string): TagModel | null {
   const rm = roundMark(v, r, id);
   const c = r?.changes[id];
   if (rm === 'win') return { ...SZ_TABLE.plaque.best, kind: 'king', title: SZ_TABLE.plaque.best.say };
