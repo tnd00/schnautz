@@ -139,6 +139,7 @@ test('Menü ⋯: feste Reihenfolge, der Bogen Ton schaltet Ton und Soundboard, B
     'Einladen',
     'Regeln',
     'Bestenliste',
+    'Melden oder blockieren',
     'Ton',
     'Bedienung',
     'Design',

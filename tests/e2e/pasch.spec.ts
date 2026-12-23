@@ -787,6 +787,8 @@ test('Von oben nach unten mit Stiftstrich bei der Null, Becher wandert, Würfel 
   await expect(guest.locator('#papeek .pkrow.zero .pstrike')).toBeVisible();
   await guest.locator(`[data-act=aim][data-pid="${tahna}"]`).first().tap();
   await expect(guest.locator('#papeek')).toHaveCount(0);
+  // Nach dem Eintragen klappt der Block von selbst zu, unter Last erst nach dem Blick in den fremden Block
+  await expect.poll(() => blockOpen(host)).toBe(false);
   await openBlock(host);
   await expect(host.locator('#me .pblock [data-f=n1].struck .pstrike')).toBeVisible();
   await host.locator('#me [data-act=pablock]').tap();
