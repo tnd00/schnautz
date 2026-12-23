@@ -303,12 +303,30 @@ img.sym {
     transform: translate(-50%, -20%) scale(0.8);
   }
 }
+/* Wenig Platz unter der Kachel: flacher, sonst auf der eigenen Kachel mit dem Namen obenauf (src/ui/bubble.ts) */
+.bubble.flat {
+  padding-block: 4px;
+  line-height: 1.2;
+}
+.bubble.ontile {
+  overflow-wrap: anywhere;
+}
+.bubble.ontile::before {
+  content: attr(data-who);
+  display: block;
+  overflow: hidden;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
 /* Lobby (W28): Die Blase liegt auf dem Platz-Sticker selbst, ohne Zipfel (src/ui/bubble.ts, onSeat) */
 .bubble.onseat {
   transform: none;
   animation-name: bubSeat;
 }
-.bubble.onseat::after {
+:is(.bubble.onseat, .bubble.ontile)::after {
   display: none;
 }
 /* Wer redet: Die Blase verdeckt den Namen auf dem Platz, deshalb steht er klein obenauf */

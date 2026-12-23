@@ -1073,16 +1073,17 @@ export function emit(cue: Cue | null, m: Msg): void {
   // Ablehnung ist erledigt und macht im Band Platz
   if (m.pid && m.pid === App.me) dropReasons();
   const level = levelInBatch(cue, BATCH);
+  const taunt = cue.taunt && m.taunt ? m.taunt : '';
   for (const fn of cueFns)
     try {
-      fn({ level, kind: cue.kind ?? 'hint' }, m);
+      // Ohne den Spruch, den diese Stufe nicht zeigt, sonst sagt die App ihn trotzdem (W81)
+      fn({ level, kind: cue.kind ?? 'hint' }, { ...m, taunt });
     } catch {
       // Ein Hörer der Brücke darf die Meldung am Tisch nicht verhindern
     }
   const tone = toneOf(cue, level, m.sfx);
   if (tone.sfx) sfx(tone.sfx);
   else if (tone.calm) sfxCalm('msg', 500, 0.7);
-  const taunt = cue.taunt && m.taunt ? m.taunt : '';
   if (level === 'big') {
     const sub = (m.sub ?? '') + (taunt ? `<span class="tt">${esc(taunt)}</span>` : '');
     const title = m.title ?? esc(labelText(m.pid, m.text, m.mine));

@@ -56,6 +56,7 @@ let sent: Msg[] = [];
 const scenes = (): (J & { t: number; kino?: Kino })[] =>
   sent.flatMap(({ t, m }) => (typeof m === 'string' ? [{ ...(JSON.parse(m) as { szene: J }).szene, t }] : []));
 const kinos = () => scenes().filter((s) => s.kino);
+const seat = (s: J, id: string): J => (s.plaetze as J[]).find((p) => p.id === id)!;
 const bare = (s: J): J => ({ ...s, seq: 0, t: 0, kino: 0 });
 
 /** classList mit Gedächtnis, denn „calm“ an html entscheidet, ob der verdeckte Web-Tisch Shows spielt */
@@ -194,6 +195,11 @@ describe('Kino am Partieende', () => {
       expect(JSON.stringify(s)).not.toContain('"getroffen"');
       expect(s.ergebnis).toBeUndefined();
       expect(s.sperre).toBe(true);
+      // Wer mit diesem Angriff fertig wurde, hat noch keinen Platz, sonst stünde der Durak fest (Fund n4 der App)
+      expect(seat(s, 'h').etikett).toBeUndefined();
+      expect(seat(s, 'h').zustaende).not.toContain('fertig');
+      expect(seat(s, 'h').sag).not.toContain('Platz');
+      expect(seat(s, 'b').etikett).toMatchObject({ text: 'Platz 1' });
     }
     await wait(400);
     expect(sfx).toHaveBeenCalledWith('jlose_dk');
@@ -201,6 +207,8 @@ describe('Kino am Partieende', () => {
     expect(b).toHaveLength(1);
     expect(b[0].t - t0).toBeGreaterThanOrEqual(lead);
     expect(b[0].ergebnis).toMatchObject({ schluessel: 'a' });
+    expect(seat(b[0], 'h').etikett).toMatchObject({ text: 'Platz 2' });
+    expect(seat(b[0], 'h').zustaende).toContain('fertig');
     expect(b[0].kino?.dauerMs).toBe(ZER_REVEAL_MS);
     expect(b[0].kino?.schritte).toMatchObject([
       { art: 'markieren', ziel: 'a', symbol: 'clown', text: 'Durak', ton: 'schlecht' },
@@ -230,6 +238,25 @@ describe('Kino am Partieende', () => {
     await wait(100);
     expect(st.phase).toBe('over');
     expect(kinos()[0].kino?.schritte).toMatchObject([{ teile: ['tisch:H9'], von: 'table', nach: 'a:hand' }]);
+    // „nimmt 1 Karte“ erst, wenn sie gelandet ist, und ohne Spruch, den der Web-Tisch erst ab sechs Karten zeigt
+    const took = () => sent.flatMap(({ m }) => ((m as { art?: string }).art === 'dkpickup' ? [m] : []));
+    expect(took()).toHaveLength(0);
+    await wait(dkSlowMs(st.log, false));
+    expect(took()).toHaveLength(1);
+    expect(took()[0]).not.toHaveProperty('spruch');
+  });
+
+  it('zu zweit verrät auch die Krone des Siegers nichts', async () => {
+    Object.assign(st.dk!, { finished: [] });
+    st.players = st.players.filter((p) => p.id !== 'b');
+    delete st.dk!.P.b;
+    defend();
+    expect(st.phase).toBe('over');
+    await wait(100);
+    expect(kinos()).toHaveLength(1);
+    expect(JSON.stringify(kinos()[0])).not.toContain('krone');
+    await wait(10_000);
+    expect(seat(kinos()[1], 'h').zeichen).toEqual(['krone']);
   });
 
   it('Ruhig: keine Zeitlupe, die Enthüllung kommt entsprechend früher', async () => {
