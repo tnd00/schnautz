@@ -43,8 +43,9 @@ beforeAll(async () => {
 }, 90_000);
 afterAll(async () => {
   command({ t: 'tisch', an: false });
-  // Das Kino der Zeremonie lädt nach und zeichnet dann noch einmal
+  // Das Kino der Zeremonie lädt nach und zeichnet dann noch einmal. Unter Last dauerte das länger als die 50 ms
   App.view = null;
+  await import('../../src/ui/ceremony-kino');
   await new Promise((r) => setTimeout(r, 50));
   vi.unstubAllGlobals();
 });

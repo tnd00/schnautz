@@ -151,9 +151,9 @@ describe('Stand', () => {
     const { App, st, see } = await table('g');
     const { peekHTML, renderSheet } = await import('../../src/ui/render/result');
     Object.assign(st, { phase: 'over', winner: 'h', games: 1, reign: { schnautz: { win: 'h' } } });
+    const SHEET = { icon: '', title: '', rows: [], bets: '', next: 'game' } as never;
     const ready = () => {
-      const sheet = { icon: '', title: '', rows: [], bets: '', next: 'game' } as never;
-      const h = renderSheet(App.view!, sheet);
+      const h = renderSheet(App.view!, SHEET);
       return /<button[^>]*data-act="ready".*?<\/button>/.exec(h)![0].split('class="bshort"');
     };
     const cd = '<b class="callcd">20</b>';
@@ -170,6 +170,19 @@ describe('Stand', () => {
     st.rematchDuel = { by: 'h', vs: 'g', game: 2, n: 1 };
     await see(call);
     expect(ready()).toEqual([expect.stringMatching(new RegExp(`Revanche annehmen.*${cd}`))]);
+    // Gastgeber mit Frist und Revanche: „Zur Lobby“ macht Platz (360 px), sonst steht es da
+    const lobby = () => renderSheet(App.view!, SHEET).includes('data-act="lobbynow"');
+    Object.assign(App, { role: 'host', me: 'g' });
+    st.rematchDuel = null;
+    st.rematch = { game: 1, can: ['g'], by: null };
+    await see(call);
+    expect(lobby()).toBe(false);
+    await see();
+    expect(lobby()).toBe(true);
+    st.rematch = null;
+    await see(call);
+    expect(lobby()).toBe(true);
+    App.role = 'guest';
     // Läuft die Uhr gegen jemand anderen, steht nichts am Knopf
     await see({ ms: 20_000, wait: ['k'] });
     expect(ready().join()).not.toContain('callcd');

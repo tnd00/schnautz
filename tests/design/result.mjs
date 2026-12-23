@@ -37,6 +37,7 @@ import {
   fillSeats,
   flag,
   hostTable,
+  isPhoneSize,
   joinTable,
   launch,
   LONG_GUEST,
@@ -440,7 +441,8 @@ async function measureAll(page, role, tag, phase, prep = null) {
       w?.wraps && 'Knopfreihe bricht um',
       prep && !cl && !w && 'kein Wartetext',
       cl && !cl.secs && `Frist nicht zu sehen (${cl.text})`,
-      cl?.wraps && `Knopfreihe bricht um (${cl.text})`,
+      // Um Coins spielt man nur in der App, am PC darf ein langer Name die Revanche in die zweite Reihe schieben
+      cl?.wraps && isPhoneSize(size) && `Knopfreihe bricht um (${cl.text})`,
       cl?.cut.length && `Knopftext ragt hinaus: ${cl.cut.join(' / ')}`,
       cutNames.length && `Namen gekürzt: ${cutNames.join(' / ')} [${ri.cutWhy.join(' / ')}]`,
       ri.premCut && `Abzeichen abgeschnitten ${ri.premCut}`,

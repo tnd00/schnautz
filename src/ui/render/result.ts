@@ -246,7 +246,8 @@ function sheetBtns(v: View, me: Player | null, s: Sheet): string {
   const left = secs ? ` (<b class="nextcd">${secs}</b> s)` : callLeft(v);
   const label = next + left;
   let h = '';
-  if (host && v.phase === 'over')
+  // Mit Frist und Revanche reicht die Reihe bei 360 px nicht für vier Knöpfe. „Zur Lobby“ steht auch im Menü ⋯
+  if (host && v.phase === 'over' && !(callLeft(v) && canChallenge(v)))
     h += `<button class="btn ghost" data-act="lobbynow"><span class="blong">${RESULT.toLobby}</span><span class="bshort">${RESULT.toLobbyShort}</span></button>`;
   h += `<button class="btn ghost" data-act="peek"><span class="blong">${RESULT.peek}</span><span class="bshort">${RESULT.peekShort}</span></button>`;
   if (!me) return h;
