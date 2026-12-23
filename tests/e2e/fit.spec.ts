@@ -517,8 +517,16 @@ async function glideTwo(host: Page, guest: Page): Promise<string[]> {
   await host.evaluate((id) => {
     const s = window.__schnautz!;
     const st = s.H.st!;
-    st.dk!.def = id;
-    if (st.dk!.att === id) st.dk!.att = st.players.find((p) => p.id !== id && p.id !== s.App.me)!.id;
+    const D = st.dk!;
+    D.def = id;
+    if (D.att === id) D.att = st.players.find((p) => p.id !== id && p.id !== s.App.me)!.id;
+    // Wer in der Zufallspartie schon fertig ist, spielt wieder mit: Ohne Karten entsteht in tagPair kein geschlagenes Paar
+    for (const x of [D.def, D.att]) {
+      D.finished = D.finished.filter((f) => f !== x);
+      st.players.find((p) => p.id === x)!.place = 0;
+      const most = Object.values(D.P).reduce((m, h) => (h.length > m.length ? h : m));
+      if (!D.P[x].length) D.P[x].push(...most.splice(0, 2));
+    }
     s.hostCommit();
   }, pid);
   const out = new Set<string>();
