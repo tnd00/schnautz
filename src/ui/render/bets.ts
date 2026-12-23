@@ -23,7 +23,7 @@ export function resetBetUI(): void {
 
 const count = (x: unknown): number => (Array.isArray(x) ? x.length : typeof x === 'number' ? x : 0);
 
-function cardsLeft(v: View, id: string): number {
+export function cardsLeft(v: View, id: string): number {
   if (v.dk) return count(v.dk.P[id]);
   const P = v.sh?.P[id];
   return P ? count(P.hand) + count(P.up) + count(P.down) : 0;

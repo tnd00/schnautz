@@ -235,7 +235,7 @@ describe('Kennungstabelle', () => {
     App.code = `AB${++codes}`;
     App.ds = { idx: [], pair: null };
     App.view = viewFor(st, 'h');
-    start({ post, mine, v: 1 });
+    start({ post, mine, v: 1, chat: () => [], emote: vi.fn() });
     command({ t: 'tisch', an: true, v: 1 });
     flush();
   });
