@@ -153,6 +153,7 @@ describe('Aufmachen mit Spiel, offen, KI und Countdown (W13, W14, W16)', () => {
     const { H } = await import('../../src/net/host');
     (await import('../../src/net/autostart')).stopAutoStart();
     App.role = null;
+    App.code = '';
     H.st = null;
     H.live = false;
   });
@@ -214,6 +215,68 @@ describe('Aufmachen mit Spiel, offen, KI und Countdown (W13, W14, W16)', () => {
     expect(errors()).toEqual([
       { e: 'error', op: 'host', code: 'open.names', text: 'Ein Name am Tisch passt nicht zu offenen Tischen.' },
     ]);
+  });
+
+  describe('steht noch ein alter Tisch, bleibt er, wie er ist', () => {
+    const ALL = { t: 'host', name: 'Tina', game: 'durak', open: true, bots: true, autostart: 10 };
+
+    /** Eigene private Lobby ALT22, in der schon Bo sitzt */
+    async function old() {
+      const { App } = await import('../../src/ui/app');
+      const { addPlayer } = await import('../../src/game/state');
+      App.code = 'ALT22';
+      const { st, H } = await live();
+      addPlayer(st, 'b', 'Bo');
+      const same = (): void => {
+        expect(st).toMatchObject({ game: 'schnautz', rules: { open: false } });
+        expect(st.players.map((p) => p.name)).toEqual(['Tina', 'Bo']);
+        expect(H.goAt).toBe(0);
+        expect(errors()).toEqual([]);
+      };
+      return { App, same };
+    }
+
+    /** Der neue Tisch steht unter eigenem Code und bekommt die Einrichtung */
+    async function next(App: { code: string }) {
+      App.code = 'NEU22';
+      const { st, H } = await live();
+      expect(st).toMatchObject({ game: 'durak', rules: { open: true, fixed: true } });
+      expect(st.players.filter((p) => p.bot)).toHaveLength(3);
+      expect(H.goAt).toBeGreaterThan(0);
+    }
+
+    it('während der Wächter noch lädt', async () => {
+      const { App, same } = await old();
+      br.frame.send(ALL);
+      expect(startHost).not.toHaveBeenCalled();
+      await nudge();
+      same();
+      await next(App);
+    });
+
+    it('während die Rückfrage offen ist und nach Nein', async () => {
+      const { App, same } = await old();
+      const { watch } = await import('../../src/ui/app');
+      const go = vi.fn();
+      // Ohne offen: Der Wächter spielt keine Rolle, gewartet wird nur auf die Antwort
+      br.frame.send({ ...ALL, open: false });
+      watch.ask?.('Frage', 'Ja', go);
+      await nudge();
+      same();
+      br.frame.send({ t: 'answer', yes: false });
+      await nudge();
+      same();
+      // Zweiter Versuch mit Ja: Erst der neue Tisch bekommt alles
+      br.frame.send(ALL);
+      await flush();
+      watch.ask?.('Frage', 'Ja', go);
+      await nudge();
+      same();
+      br.frame.send({ t: 'answer', yes: true });
+      await nudge();
+      same();
+      await next(App);
+    });
   });
 
   it('hält einen Countdown an, sobald die Partie läuft', async () => {

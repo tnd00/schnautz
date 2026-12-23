@@ -247,6 +247,8 @@ describe('host mit stake (W37)', () => {
     br.frame.send(load('befehl-host-stake.json'));
     await flush();
     expect(startHost).toHaveBeenCalled();
+    // Wie hostNew: Der neue Tisch hat einen eigenen Code
+    (await import('../../src/ui/app')).App.code = 'NEU22';
     H.live = true;
     (await import('../../src/ui/app')).watch.fn?.();
     await flush();
@@ -273,6 +275,8 @@ describe('host mit stake (W37)', () => {
     const st = await lobby();
     br.frame.send(load('befehl-host-stake.json'));
     await flush();
+    // Wie hostNew: Der neue Tisch hat einen eigenen Code
+    (await import('../../src/ui/app')).App.code = 'NEU22';
     H.live = true;
     (await import('../../src/ui/app')).watch.fn?.();
     await flush();
