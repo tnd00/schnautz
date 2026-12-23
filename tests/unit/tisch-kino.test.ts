@@ -14,7 +14,7 @@ import { viewFor } from '../../src/game/view';
 import type { J, Kino } from '../../src/native/tisch/base';
 import { command, flush, start } from '../../src/native/tisch/index';
 // Am Tisch lädt das Stück gleich mit der ersten Ansicht, hier ist es vorher da, denn die Uhr des Tests ist falsch
-import '../../src/ui/ceremony-kino';
+import { sceneEnd } from '../../src/ui/ceremony-kino';
 import { App, watch } from '../../src/ui/app';
 import { applyView } from '../../src/ui/apply';
 import { resetCeremony, stopTableFx, ZER } from '../../src/ui/ceremony';
@@ -269,14 +269,29 @@ describe('Kino am Partieende', () => {
     expect(kinos()).toHaveLength(0);
   });
 
-  it('wartet auf eine Zählshow, die noch läuft', async () => {
-    const until = Date.now() + 9000;
+  it('wartet auf eine Zählshow, wer sie überspringt, wartet nur noch den Rest', async () => {
     const left = CBK.left;
+    let until = Date.now() + 9000;
     CBK.left = () => Math.max(0, until - Date.now());
     defend();
     await wait(8900);
     expect(App.zerHide).toBe('a');
-    await wait(300);
+    await wait(400);
+    expect(App.zerHide).toBe('');
+    CBK.left = left;
+    stopTableFx();
+
+    // Noch einmal mit einer Show, die in die Wartezeit hineingerechnet ist und übersprungen wird
+    until = Date.now() + 2000;
+    CBK.left = () => Math.max(0, until - Date.now());
+    App.zerHide = 'a';
+    const lead = revealDelayOf('durak', freshOf(), 0);
+    sceneEnd(App.view!, freshOf(), ZER.gen);
+    await wait(500);
+    until = 0;
+    await wait(lead - 2000);
+    expect(App.zerHide).toBe('a');
+    await wait(200);
     expect(App.zerHide).toBe('');
     CBK.left = left;
   });
