@@ -307,6 +307,9 @@ function showMessage(el: HTMLElement, mode: Mode, life: Life, at = Date.now()): 
   const own = { life } as { life: Life; t?: Timer };
   LIFE.set(el, own);
   positionMessage(el, mode, true);
+  // Passt ein Spruch nicht neben Grund oder Hinweis, kommt er danach, statt halb verdeckt zu stehen
+  const box = restBox(el);
+  if (onStage(el) && stagePills().some((p) => p.top < box.bottom && p.bottom > box.top)) return park(el);
   // Hinweise und Sprüche, die eine große Meldung schneiden, warten auf ihr Ende, auch in der Spielfläche
   if (el.isConnected && rankOf(el) === 0 && yieldToBig(bigRects(), [pillRect(el)]).length) {
     el.remove();
