@@ -77,3 +77,18 @@ it('nimmt das letzte Ende, wenn seit dem Abriss zwei Partien zu Ende gingen', ()
   hideShithead(v, [{ ...e, p: other, n: e.n - 50 }, e]);
   expect(App.zerHide).toBe(e.p);
 });
+
+it('zeigt nach zwei verpassten Enden nur das letzte, nicht erst den alten Verlierer', () => {
+  const v = over('shithead');
+  const e = v.log.find((x) => x.k === 'shend') as LogEntry & { p: string };
+  const old = { ...e, p: v.players.find((p) => p.id !== e.p)!.id, n: 0 };
+  v.log = [old as never, ...v.log];
+  watch.scene = () => true;
+  Object.assign(App, { view: v, me: 'b', role: 'guest', seenN: -1, zerHide: e.p });
+  const gen = ZER.gen;
+  shitheadCeremony(v, old as never);
+  expect(ZER.gen).toBe(gen);
+  expect(App.zerHide).toBe(e.p);
+  shitheadCeremony(v, e as never);
+  expect(ZER.gen).toBe(gen + 1);
+});

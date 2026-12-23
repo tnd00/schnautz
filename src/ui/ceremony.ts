@@ -369,7 +369,8 @@ function message(v: View, e: EndEntry, look: Stage): { title: string; sub: strin
 /** Startet die Zeremonie zum Eintrag shend, dkend, cbend, szend oder paend. Die Enthüllung beginnt, wenn die Meldung dran ist. */
 export function shitheadCeremony(v: View, e: EndEntry): void {
   const pid = e.p;
-  if (!pid) return;
+  // Hat dieser Browser mehrere Partien verpasst, zählt nur das letzte Ende, wie in hideShithead
+  if (!pid || v.log.some((x) => isEnd(x) && x.n > e.n)) return;
   const look = planOf(v.game);
   // Ohne Zeremonie in diesem Spiel (Schnautz) oder mit einem Eintrag aus einem anderen Spiel gibt es keine Show
   if (look.kind === 'none' || e.k !== look.endKind) {
