@@ -41,7 +41,7 @@ vi.mock('../../src/ui/render/index', async (orig) => ({
   ...(await orig<typeof import('../../src/ui/render/index')>()),
   render: net.render,
 }));
-vi.mock('../../src/ui/render/log', () => ({ renderLog: () => undefined }));
+vi.mock('../../src/ui/render/log', async (orig) => ({ ...(await orig<object>()), renderLog: () => undefined }));
 
 const IDS = ['h', 'a', 'b', 'c', 'd', 'e', 'f', 'g'];
 const NAMES = ['Mia', 'Lena & Co', 'Kalle', 'Tom', 'Sophie', 'Ada', 'Ben', 'Hotte'];

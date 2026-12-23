@@ -16,7 +16,7 @@ vi.mock('../../src/ui/ceremony-kino', () => {
   throw new Error('offline');
 });
 vi.mock('../../src/ui/render/index', () => ({ render: () => undefined }));
-vi.mock('../../src/ui/render/log', () => ({ renderLog: () => undefined }));
+vi.mock('../../src/ui/render/log', async (orig) => ({ ...(await orig<object>()), renderLog: () => undefined }));
 
 const END = { schnautz: 'szend', shithead: 'shend', durak: 'dkend', cabo: 'cbend' } as const;
 

@@ -28,7 +28,7 @@ import { endFindings, rngF } from './helpers';
 
 // Das DOM fehlt hier, gezeichnet wird nur so weit, wie das Tischstück davon erfährt
 vi.mock('../../src/ui/render/index', () => ({ render: () => watch.table?.() }));
-vi.mock('../../src/ui/render/log', () => ({ renderLog: vi.fn() }));
+vi.mock('../../src/ui/render/log', async (orig) => ({ ...(await orig<object>()), renderLog: vi.fn() }));
 const sfx = vi.hoisted(() => vi.fn(() => vi.fn()));
 vi.mock('../../src/ui/sound', async (orig) => ({ ...(await orig<object>()), sfx }));
 

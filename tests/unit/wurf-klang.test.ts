@@ -29,7 +29,11 @@ vi.mock('../../src/ui/sound', () => ({
   renderSoundBtn: vi.fn(),
 }));
 vi.mock('../../src/ui/render/index', () => ({ render: () => watch.table?.() }));
-vi.mock('../../src/ui/render/log', () => ({ renderLog: vi.fn(), resetLog: vi.fn() }));
+vi.mock('../../src/ui/render/log', async (orig) => ({
+  ...(await orig<object>()),
+  renderLog: vi.fn(),
+  resetLog: vi.fn(),
+}));
 
 /** classList mit Gedächtnis, denn „calm“ an html entscheidet über den Flug */
 function classes(...have: string[]) {
