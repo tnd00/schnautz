@@ -37,15 +37,15 @@ onChatTexts(() => {
   if (App.view) renderLog(App.view);
 });
 
-/** Verlauf und Chat. Während einer Shithead-Sequenz erscheinen Züge erst, wenn sie zu sehen waren. */
+/** Was vom Verlauf schon zu sehen sein darf. Während einer Shithead-Sequenz erscheinen Züge erst, wenn sie zu sehen waren */
+export const shownLog = (v: View): LogEntry[] =>
+  v.log.filter(
+    (e) => (e.k === 'chat' || ((!SEQ.busy || e.n <= App.seenN) && (!ZER.logN || e.n < ZER.logN))) && !muted(v, e),
+  );
+
+/** Verlauf und Chat */
 export function renderLog(v: View): void {
-  const list = (
-    SEQ.busy
-      ? v.log.filter((e) => {
-          return e.n <= App.seenN || e.k === 'chat';
-        })
-      : v.log
-  ).filter((e) => (!ZER.logN || e.n < ZER.logN || e.k === 'chat') && !muted(v, e));
+  const list = shownLog(v);
   const key = (list.length ? list[list.length - 1].n : 0) + ':' + list.length + ':' + App.me;
   const u = $('#unread');
   u.hidden = !App.unread;

@@ -39,7 +39,8 @@ export function liveFx(v: View): void {
   if (tosses.length && tosses.length <= MAX_TOSS_BURST) tosses.forEach(playToss);
   // Klänge gibt es in der Lobby nicht (act lehnt ab), Altes aus der Partie spielt dort nicht nach
   if (v.phase === 'lobby') return;
-  for (const e of fresh) if (e.k === 'emote' || (e.k === 'toss' && tosses.length <= MAX_TOSS_BURST)) watch.fx?.(v, e);
+  for (const e of fresh)
+    if (e.k === 'emote' || e.k === 'sound' || (e.k === 'toss' && tosses.length <= MAX_TOSS_BURST)) watch.fx?.(v, e);
   const sounds = fresh.filter((e): e is SoundEntry => e.k === 'sound');
   if (sounds.length) playSounds(sounds);
 }

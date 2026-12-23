@@ -122,7 +122,7 @@ export interface BridgePrefs {
   dev: boolean;
 }
 type PrefsCmd = { t: 'prefs' } & Partial<BridgePrefs>;
-type GetWhat = 'rules' | 'gamesettings' | 'board' | 'changelog';
+type GetWhat = 'rules' | 'gamesettings' | 'board' | 'changelog' | 'verlauf';
 type GetCmd = { t: 'get'; what: GetWhat; game?: GameKind };
 
 export type BridgeCommand =
@@ -147,7 +147,8 @@ export type BridgeCommand =
   | { t: 'musicPause'; on: boolean }
   | GetCmd
   /** W26: Schütteln, das die App selbst erkennt (CoreMotion) */
-  | { t: 'shake'; phase: 'start' | 'end' }
+  /** W87: `finger` rührt am nativen Tisch den Becher, das geht auch ohne „Schütteln zum Würfeln“, stop endet ohne Wurf */
+  | { t: 'shake'; phase: 'start' | 'end' | 'stop'; finger?: true }
   /** W68: Die App zeigt das Verbinden selbst, der Web-Teil hält seinen Wartebildschirm leer */
   | { t: 'nativeWait'; on: boolean }
   /** W72: Musik `sec` Sekunden still (oder mit `dim` nur leiser), 0 hebt auf */
@@ -337,6 +338,8 @@ type Msg =
   | { e: 'connected'; code: string; role: 'host' | 'guest' }
   /** W78: Das Web zeichnet diese Partie nicht als Szene */
   | { e: 'tisch'; an: false; grund: 'spiel' | 'fehler' }
+  /** W84: Klang am Tisch, solange die App Szenen zeigt, auch der eigene. `id` ohne Vorsatz (`horn`), den Ton spielt das Web */
+  | { e: 'klang'; from: string; id: string }
   /** W81: Meldung am Tisch mit Text, nur solange die App Szenen zeigt */
   | Meldung;
 
@@ -650,7 +653,7 @@ export function asCommand(x: unknown): BridgeCommand | null {
     case 'musicPause':
       return typeof o.on === 'boolean' ? { t: 'musicPause', on: o.on } : null;
     case 'get':
-      return ['rules', 'gamesettings', 'board', 'changelog'].includes(o.what as string)
+      return ['rules', 'gamesettings', 'board', 'changelog', 'verlauf'].includes(o.what as string)
         ? { t: 'get', what: o.what as GetWhat, ...(isGame(o.game) ? { game: o.game } : {}) }
         : null;
     case 'lang':
@@ -662,7 +665,8 @@ export function asCommand(x: unknown): BridgeCommand | null {
     case 'open':
       return typeof o.on === 'boolean' ? { t: 'open', on: o.on } : null;
     case 'shake':
-      return o.phase === 'start' || o.phase === 'end' ? { t: 'shake', phase: o.phase } : null;
+      if (o.phase === 'start') return { t: 'shake', phase: 'start', ...(o.finger === true ? { finger: true } : {}) };
+      return o.phase === 'end' || o.phase === 'stop' ? { t: 'shake', phase: o.phase } : null;
     case 'nativeWait':
       return typeof o.on === 'boolean' ? { t: 'nativeWait', on: o.on } : null;
     case 'duck': {
@@ -1162,6 +1166,9 @@ function get(c: GetCmd): void {
     case 'board':
       if (!v) return fail('get', 'get.noTable', BRIDGE_TEXT.noTable);
       return void import('../ui/render/board-doc').then((m) => done(m.boardDoc(v), v.game), broken);
+    case 'verlauf':
+      // W85: nur zur Szene am nativen Tisch, ohne sie leer
+      return done(tisch?.verlauf() ?? { zeilen: [] });
   }
 }
 
@@ -1264,7 +1271,8 @@ export const frame = {
       case 'shake': {
         // Dieselben Sperren wie die Geste im Browser (paShake in src/ui/pasch/throw.ts), sonst ein Fehler
         const g = App.view?.game;
-        if (g && lazyUI(g)?.shake?.(c.phase)) return;
+        // stop ohne laufendes Klappern ist kein Fehler, auch nicht vor dem Laden von Pasch
+        if ((g && lazyUI(g)?.shake?.(c.phase, c.finger)) || c.phase === 'stop') return;
         return post({ e: 'error', op: 'shake', code: 'shake.none', text: BRIDGE_TEXT.shakeNone });
       }
       case 'chat': {

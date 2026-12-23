@@ -24,8 +24,8 @@ export const watch: {
   table?: () => void;
   /** W78: Zeigt die App dieses Spiel gerade als Szene? Dann sieht niemand den Web-Tisch darunter, auch keine Show */
   scene?: (g: GameKind) => boolean;
-  /** W81: Emote oder Wurf am Tisch, sobald er ankommt (liveFx), auch während ein Ablauf die Ansicht zurückhält */
-  fx?: (v: View, e: Extract<LogEntry, { k: 'emote' | 'toss' }>) => void;
+  /** W81, W84: Emote, Wurf oder Klang am Tisch, sobald er ankommt (liveFx), auch während ein Ablauf die Ansicht zurückhält */
+  fx?: (v: View, e: Extract<LogEntry, { k: 'emote' | 'toss' | 'sound' }>) => void;
 } = {};
 
 /** Einmalige Animationen für das nächste Rendern. */

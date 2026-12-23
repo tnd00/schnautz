@@ -1,0 +1,21 @@
+{
+  "e": "data",
+  "what": "verlauf",
+  "data": {
+    "zeilen": [
+      {
+        "id": 12,
+        "text": "Partie 1 beginnt · Durak",
+        "kopf": true
+      },
+      {
+        "id": 13,
+        "text": "Trumpf ist ♥K. Du greifst Kalle als Erstes an."
+      },
+      {
+        "id": 14,
+        "text": "Du greifst mit ♠6 an."
+      }
+    ]
+  }
+}

@@ -140,6 +140,9 @@ describe('Befehle 2.18', () => {
   it('lässt kaputte Befehle liegen', () => {
     expect(br.asCommand({ t: 'shake' })).toBeNull();
     expect(br.asCommand({ t: 'shake', phase: 'wackeln' })).toBeNull();
+    // W87: finger gilt nur beim Beginn und nur als true
+    expect(br.asCommand({ t: 'shake', phase: 'start', finger: 1 })).toEqual({ t: 'shake', phase: 'start' });
+    expect(br.asCommand({ t: 'shake', phase: 'end', finger: true })).toEqual({ t: 'shake', phase: 'end' });
     expect(br.asCommand({ t: 'chat', text: 5 })).toBeNull();
     expect(br.asCommand({ t: 'vote' })).toBeNull();
     expect(br.asCommand({ t: 'vote', game: 'skat' })).toBeNull();
@@ -310,7 +313,16 @@ describe('Schütteln (shake)', () => {
     registerUI('pasch', { shake } as never);
     br.frame.send(load('befehl-shake-start.json'));
     br.frame.send(load('befehl-shake-end.json'));
-    expect(shake.mock.calls).toEqual([['start'], ['end']]);
+    expect(shake.mock.calls).toEqual([
+      ['start', undefined],
+      ['end', undefined],
+    ]);
     expect(errors()).toEqual([load('nachricht-error-shake.json'), load('nachricht-error-shake.json')]);
+    // W87: Rühren mit dem Finger, stop ohne Klappern ist kein Fehler, auch wenn das Spiel es nicht kennt
+    br.frame.send(load('befehl-shake-finger.json'));
+    expect(shake).toHaveBeenLastCalledWith('start', true);
+    br.frame.send(load('befehl-shake-stop.json'));
+    expect(shake).toHaveBeenLastCalledWith('stop', undefined);
+    expect(errors()).toHaveLength(2);
   });
 });

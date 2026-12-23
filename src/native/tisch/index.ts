@@ -13,12 +13,14 @@ import { ZER_TEXT } from '../../content/texts/ceremony';
 import { TISCH } from '../../content/texts/tisch';
 import { ffwdInLog } from '../../net/pace';
 import { App, watch } from '../../ui/app';
+import { muted } from '../../ui/blocked';
 import { ceremonyOn, ZER } from '../../ui/ceremony';
 import { dkSlowMs, planOf, ZER_REVEAL_MS } from '../../ui/ceremony-plan';
 import { $opt, num } from '../../ui/dom';
 import { type CueEvent, type Msg, onCue } from '../../ui/feedback';
 import { applyCalm, calm } from '../../ui/prefs';
 import { render } from '../../ui/render/index';
+import { logLine, shownLog } from '../../ui/render/log';
 import { SEQ } from '../../ui/shithead/sequence';
 import { type Drop, dropKey, type Geste, type Hit, type Kino, plain, symOf, type TischGame, type Tools } from './base';
 import { durak } from './durak';
@@ -74,6 +76,7 @@ export interface TischApi {
 }
 type TischMsg =
   | Meldung
+  | { e: 'klang'; from: string; id: string }
   | { e: 'tisch'; an: false; grund: 'spiel' | 'fehler' }
   | { e: 'error'; op: 'tisch'; code: string; text: string };
 
@@ -108,6 +111,8 @@ const S = {
   kino: undefined as Kino | undefined,
   /** W92: Ansichten der letzten Szenen nach `seq`, die App zeigt eine Szene oft erst nach ihrem Kino */
   shown: new Map<number, View>(),
+  /** W85: Zeilen im Verlauf, die zu dieser Szene gehören */
+  log: [] as LogEntry[],
   queued: false,
   at: 0,
   hooked: false,
@@ -231,6 +236,7 @@ function forget(): void {
   S.drops.clear();
   S.gesten.clear();
   S.free.clear();
+  S.log = [];
 }
 
 function off(grund: 'spiel' | 'fehler'): void {
@@ -319,7 +325,34 @@ export function flush(): void {
   S.at = Date.now();
   S.shown.set(S.seq, v);
   S.shown.delete(S.seq - SHOWN_MAX);
+  S.log = logFor(v);
   S.api.post(text);
+}
+
+/**
+ * W85: Verlauf zur Szene, ohne Chat, den trägt sie selbst. Solange das Web den Ausgang verbirgt (App.zerHide), endet er
+ * vor dem Partieende samt der Fertig-Meldung aus demselben Zug, denn auch die verrät, wer übrig blieb
+ */
+function logFor(v: View): LogEntry[] {
+  const list = shownLog(v).filter((e) => e.k !== 'chat');
+  const look = planOf(v.game);
+  if (!App.zerHide || look.kind === 'none') return list;
+  let i = list.map((e) => e.k).lastIndexOf(look.endKind);
+  while (i > 0 && list[i - 1].k === look.doneKind) i--;
+  return i < 0 ? list : list.slice(0, i);
+}
+
+/** W85: Antwort auf `get verlauf`, genau der Stand der zuletzt geschickten Szene. `kopf` beginnt Partie oder Runde */
+export function verlauf(): { zeilen: { id: number; text: string; kopf?: true }[] } {
+  const v = S.on ? App.view : null;
+  return {
+    zeilen: v
+      ? S.log.flatMap((e) => {
+          const l = muted(v, e) ? null : logLine(v, e);
+          return l ? [{ id: e.n, text: plain(l[1]), ...(/\bround\b/.test(l[0]) ? { kopf: true as const } : {}) }] : [];
+        })
+      : [],
+  };
 }
 
 const str = (x: unknown): x is string => typeof x === 'string' && x.length > 0 && x.length <= 64;
@@ -336,7 +369,10 @@ export function command(x: Record<string, unknown>): void {
         watch.table = schedule;
         watch.scene = hasScene;
         watch.fx = (v, e) => {
-          if (hasScene(v.game)) S.api?.emote(v, e);
+          if (!hasScene(v.game)) return;
+          // W84: Den Ton spielt der Web-Teil selbst, die App zeigt, von wem er kommt, auch beim eigenen
+          if (e.k === 'sound') S.api?.post({ e: 'klang', from: e.p ?? '', id: e.s });
+          else S.api?.emote(v, e);
         };
         schedule();
       } else if (x.an === false) {
