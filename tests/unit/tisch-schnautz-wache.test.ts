@@ -4,7 +4,8 @@
  * 1. Keine Szene verrät eine Karte, die der Leser gerade nicht sehen darf, je Platz gegen den vollen Stand geprüft.
  * 2. Während der Show am Rundenende (echtes Kino, eigene Uhr) steht nichts vor seinem Zeitpunkt aus szShowPlan da.
  * 3. Karten, Kennungen, Gründe, Leben und Knöpfe stimmen mit dem Web-Tisch überein.
- * 4. Auf wen die Uhr wartet, der hat eine Eingabe. Jede angebotene Eingabe wird ausgelöst und angenommen.
+ * 4. Das Kino zeigt nur, was schon offen ist, jeder Schritt des Aufdeckens kommt genau einmal und nie zu früh.
+ * 5. Auf wen die Uhr wartet, der hat eine Eingabe. Jede angebotene Eingabe wird ausgelöst und angenommen.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -20,7 +21,7 @@ import { addPlayer, newState } from '../../src/game/state';
 import type { Action, Card, LogEntry, SchnautzResult, State, View } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
 import { SZ_TABLE } from '../../src/content/texts/table-sz';
-import type { Built, J } from '../../src/native/tisch/base';
+import type { Built, J, Kino } from '../../src/native/tisch/base';
 import { schnautz } from '../../src/native/tisch/schnautz';
 import { App } from '../../src/ui/app';
 import { cardName } from '../../src/ui/cards';
@@ -96,16 +97,17 @@ const webFaces = (html: string): string[] =>
 
 /**
  * Was die Szene dem Leser `me` zur Zeit `t` der Show verrät (Infinity ohne Show), obwohl er es nicht sehen darf. `st` ist
- * der volle Stand, `before` der vor dem letzten Zug. Der Fahrplan kommt aus den Regeln, nicht aus dem Kino.
+ * der volle Stand, `before` der vor dem letzten Zug, `was` die Mitte davor. Der Fahrplan kommt aus den Regeln, nicht aus dem Kino.
  */
-function leaks(s: J, me: string, st: State, t = Infinity, before?: View): string[] {
+function leaks(s: J, me: string, st: State, t = Infinity, before?: View, was: readonly Card[] = []): string[] {
   const out: string[] = [];
   const done = st.phase === 'end' || st.phase === 'over';
   const r = done ? (st.result as SchnautzResult) : null;
   const plan = r && t < Infinity ? szShowPlan(r, false) : null;
   const seatAt = (id: string): number => plan?.seats.find((x) => x.id === id)?.at ?? 0;
   const mid = st.phase === 'choose' ? [] : st.middle.map(face);
-  const seen = new Set<string>(mid);
+  // Was vor dem Zug offen in der Mitte lag, darf noch fliegen
+  const seen = new Set<string>([...mid, ...was.map(face)]);
   for (const p of plaetzeOf(s)) {
     const open = p.id === me || (!!r && t >= seatAt(p.id));
     const own = open ? cards(r?.hands[p.id] ?? st.hands[p.id]).map(face) : [];
@@ -222,15 +224,18 @@ function apart(s: J, v: View): string[] {
 
 const OUT = process.env.TISCH_OUT;
 let files = 0;
+/** Szene für pruefe.py ablegen */
+function save(szene: J): void {
+  if (!OUT) return;
+  mkdirSync(OUT, { recursive: true });
+  writeFileSync(join(OUT, `sz-wache-${files++}.json`), JSON.stringify({ e: 'szene', szene: { ...szene, seq: 1 } }));
+}
 let builds = 0;
-/** Szene bauen, dabei jede tausendste für pruefe.py ablegen */
+let kinos = 0;
+/** Szene bauen, dabei jede tausendste ablegen */
 function scene(v: View): Built {
   const b = schnautz.build(v);
-  if (OUT && builds % 1000 === 0) {
-    mkdirSync(OUT, { recursive: true });
-    writeFileSync(join(OUT, `sz-wache-${files++}.json`), JSON.stringify({ e: 'szene', szene: { ...b.szene, seq: 1 } }));
-  }
-  builds++;
+  if (builds++ % 1000 === 0) save(b.szene);
   return b;
 }
 
@@ -244,7 +249,20 @@ const found = new Map<string, string>();
 const note = (k: string, detail: string): void => void (found.has(k) || found.set(k, detail));
 /** Gleiche Funde an verschiedenen Plätzen und Karten zählen als einer */
 const kind = (x: string): string => x.split(': ')[0].replace(/ (?:[a-h]|[CSHD][0-9BDKA]+)(?= |$)/g, '');
-const count = { lagen: 0, zuege: 0, show: 0, letzte: 0, geber: 0, frueh: 0, ziehen: 0, raus: 0, heiss: 0 };
+const count = {
+  fluege: 0,
+  stempel: 0,
+  versunken: 0,
+  lagen: 0,
+  zuege: 0,
+  show: 0,
+  letzte: 0,
+  geber: 0,
+  frueh: 0,
+  ziehen: 0,
+  raus: 0,
+  heiss: 0,
+};
 
 /** Einen Tipp der Szene auslösen, zurück der Zug, den er schickt, oder der Grund */
 function hit(b: Built, v: View, id: string): { a: Action | null; r: Reject | null } {
@@ -335,8 +353,9 @@ function table(g: number): { st: State; rng: () => number } {
 }
 
 /** Eine Lage prüfen: Geheimnisse und Gleichheit mit dem Web-Tisch */
-function check(st: State, pid: string, v: View, t = Infinity, before?: View): void {
-  const s = scene(v).szene;
+function check(st: State, pid: string, v: View, t = Infinity, before?: View, kino?: Kino): void {
+  const s = { ...scene(v).szene, ...(kino ? { kino } : {}) } as J;
+  if (kino && kinos++ % 50 === 0) save(s);
   const at = `${st.phase} ${pid} t=${t} hide=${App.zerHide}`;
   leaks(s, pid, st, t, before).forEach((x) => note(kind(x), `${x} ${at}`));
   apart(s, v).forEach((x) => note(kind(x), `${x} ${at}`));
@@ -345,6 +364,75 @@ function check(st: State, pid: string, v: View, t = Infinity, before?: View): vo
   if (new Set(all).size !== all.length) note('Kennung doppelt', `${all.join()} ${at}`);
 }
 
+/** Kino nach einem Zug: nur bekannte Karten, und jede landet als das, was die neue Szene dort zeigt */
+function moved(st: State, pid: string, before: View, n0: number): void {
+  const v = viewFor(st, pid);
+  look(pid, v);
+  const s = scene(v).szene;
+  const kino = schnautz.kino!(
+    before,
+    v,
+    v.log.filter((e) => e.n > n0),
+  );
+  const swap = ['swap', 'swapAll', 'take', 'renew'].includes(st.last?.k ?? '');
+  const at = `${pid} ${JSON.stringify(st.last)} ${JSON.stringify(kino)}`;
+  if (swap !== !!kino) note('Flug fehlt oder ist zu viel', at);
+  if (!kino) return;
+  if (count.fluege++ % 20 === 0) save({ ...s, kino });
+  leaks({ ...s, kino }, pid, st, Infinity, undefined, before.middle).forEach((x) =>
+    note(`Flug ${kind(x)}`, `${x} ${at}`),
+  );
+  const parts = [...plaetzeOf(s).flatMap((p) => p.zonen), ...middleOf(s)].flatMap(partsOf);
+  const orte = [...plaetzeOf(s).flatMap((p) => p.zonen), ...middleOf(s)].flatMap((z) => [
+    z.id,
+    ...((z.felder ?? []) as unknown as { id: string }[]).map((f) => f.id),
+  ]);
+  for (const x of kino.schritte as unknown as { teile: string[]; bild?: string[]; von: string; nach: string }[]) {
+    if (!orte.includes(x.von) || !orte.includes(x.nach)) note('Flug ohne Ort', at);
+    x.teile.forEach((id, i) => {
+      const t = parts.find((y) => y.id === id);
+      if (t && t.bild !== (x.bild?.[i] ?? null)) note('Flug landet als andere Karte', at);
+    });
+  }
+}
+
+/** Prüft die Schritte des Aufdeckens zur Zeit `t` und zählt sie in `got` */
+function steps(kino: Kino | undefined, st: State, pid: string, t: number, got: Map<string, number>): void {
+  const plan = szShowPlan(st.result as SchnautzResult, false);
+  const add = (k: string, from: number | null): void => {
+    got.set(k, (got.get(k) ?? 0) + 1);
+    if (from == null || t < from) note('Schritt zu früh', `${k} t=${t} ab ${from} ${st.phase} ${pid}`);
+  };
+  const seatAt = (id: string): number | null => plan.seats.find((x) => x.id === id)?.at ?? null;
+  let last = 0;
+  for (const x of (kino?.schritte ?? []) as (Kino['schritte'][number] & Record<string, unknown>)[]) {
+    if (x.beiMs < last || x.beiMs + (x.dauerMs ?? 0) > kino!.dauerMs)
+      note('Schritt außerhalb des Kinos', JSON.stringify(kino));
+    last = x.beiMs;
+    if (x.art === 'umdrehen') for (const id of x.teile as string[]) add(`offen ${id}`, seatAt(id.split(':')[0]));
+    else if (x.art === 'markieren' && x.symbol === 'herzbruch') add(`Herz ${String(x.ziel)}`, plan.blinkAt);
+    else if (x.art === 'markieren') add(`Wert ${String(x.ziel)}`, seatAt(String(x.ziel).split(':')[0]));
+    else if (x.vorlage === 'lebenWeg') add(`Leben ${String(x.ort)}`, plan.flyAt);
+    else if (x.vorlage === 'versinken') add(`versinkt ${String(x.ort)}`, plan.ms);
+    else if (x.vorlage === 'stempel') add('Stempel', plan.liftAt);
+  }
+}
+
+/** Alle Schritte, die eine Show für diesen Leser haben muss */
+function wanted(st: State, pid: string): string[] {
+  const r = st.result as SchnautzResult;
+  const lost = Object.keys(r.changes);
+  const out = [
+    ...Object.keys(r.hands).flatMap((id) => (id === pid ? [] : [0, 1, 2].map((i) => `offen ${id}:hand:${i}`))),
+    ...Object.keys(r.hands).map((id) => `Wert ${id}:hand`),
+    ...lost.flatMap((id) => [`Herz ${id}`, `Leben ${id}`]),
+    ...(r.reason === 'knock' ? [] : ['Stempel']),
+    ...(st.phase === 'over' ? lost.filter((id) => r.changes[id].to === 'out').map((id) => `versinkt ${id}`) : []),
+  ];
+  return out.sort();
+}
+
+let tables = 0;
 /** Die Show am Rundenende mit dem echten Kino, kurz vor und an jedem Zeitpunkt des Fahrplans */
 function show(st: State, pid: string, before: View): void {
   const v = viewFor(st, pid);
@@ -357,13 +445,25 @@ function show(st: State, pid: string, before: View): void {
   const times = new Set([0, ...marks.flatMap((x) => (x == null ? [] : [x - 1, x]))]);
   // Am Partieende bleibt der Sieger auch nach der Show noch verborgen (hideShithead, sceneEnd). Ohne das Stück der
   // Zeremonie ist er es nie, dann hält ihn die Show selbst zurück
-  for (const hide of st.phase === 'over' ? [st.winner ?? '', ''] : [''])
-    for (const t of times) {
+  for (const hide of st.phase === 'over' ? [st.winner ?? '', ''] : ['']) {
+    const got = new Map<string, number>();
+    App.code = `T${tables++}`;
+    for (const t of [...times].sort((a, b) => a - b)) {
       count.show++;
       App.zerHide = hide;
       vi.setSystemTime(T0 + t);
-      check(st, pid, v, t < plan.ms ? t : Infinity, before);
+      // Reihenfolge wie in index.ts: erst die Szene, dann ihr Kino
+      scene(v);
+      const kino = schnautz.kino!(v, v, []);
+      steps(kino, st, pid, t, got);
+      check(st, pid, v, t < plan.ms ? t : Infinity, before, kino);
     }
+    if (got.has('Stempel')) count.stempel++;
+    if ([...got.keys()].some((k) => k.startsWith('versinkt'))) count.versunken++;
+    const list = [...got].flatMap(([k, n]) => Array<string>(n).fill(k)).sort();
+    if (JSON.stringify(list) !== JSON.stringify(wanted(st, pid)))
+      note('Schritte fehlen oder doppelt', `${st.phase} ${pid} ${list.join()} statt ${wanted(st, pid).join()}`);
+  }
   if (!scene(v).szene.ergebnis) note('kein Ergebnis nach der Show', `${st.phase} ${pid}`);
   if (plan.hot) count.heiss++;
 }
@@ -414,15 +514,25 @@ describe('Szene Schnautz', () => {
         // Der Verlauf macht jede Kopie des Stands teuer, die Regeln brauchen ihn nicht
         st.log = st.log.slice(-10);
         if (st.phase === 'end') {
-          for (const p of st.players) act(st, p.id, { type: 'ready' }, rng);
+          // „Nächste Runde“ aus dem Blatt der Szene, auch wer schon raus ist
+          for (const p of st.players) {
+            if ((st.phase as State['phase']) !== 'end') break;
+            const v = viewFor(st, p.id);
+            look(p.id, v);
+            const { a } = hit(scene(v), v, 'ready');
+            if (a?.type !== 'ready') note('Nächste Runde fehlt', `${p.id} g=${g}`);
+            else act(st, p.id, a, rng);
+          }
           if (st.phase === 'end') act(st, 'h', { type: 'force' }, rng);
           continue;
         }
         const p = st.players.find((x) => x.id === waits[0])!;
         const a = botDecide(viewFor(st, p.id), rng, 'normal');
         if (!a) throw new Error(`Partie ${g} hängt`);
+        const n0 = st.n;
         expect(act(st, p.id, a, rng)).toBeNull();
         const now = st.phase as State['phase'];
+        if (near && now !== 'end' && now !== 'over') who.forEach((pid, i) => moved(st, pid, before[i], n0));
         if (now !== 'end' && now !== 'over') continue;
         if (now === 'over') count.letzte++;
         if (g < 100 || now === 'over') who.forEach((pid, i) => show(st, pid, before[i]));

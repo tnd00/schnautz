@@ -21,10 +21,10 @@ import { TABLE } from '../../src/content/texts/table';
 import { SZ_TABLE } from '../../src/content/texts/table-sz';
 import { TISCH_SZ } from '../../src/content/texts/tisch-sz';
 import { SZ_UI } from '../../src/content/texts/ui-sz-sh';
-import { type J, own } from '../../src/native/tisch/base';
+import { type J, type Kino, own } from '../../src/native/tisch/base';
 import { command, flush, start, TISCH_STATE } from '../../src/native/tisch/index';
 import { schnautz } from '../../src/native/tisch/schnautz';
-import { App } from '../../src/ui/app';
+import { App, watch } from '../../src/ui/app';
 import { SZK } from '../../src/ui/render/schnautz';
 import { rngF } from './helpers';
 
@@ -32,7 +32,8 @@ const doAct = vi.hoisted(() => vi.fn());
 vi.mock('../../src/net/dispatch', () => ({ doAct }));
 vi.mock('../../src/ui/render/index', async (orig) => ({
   ...(await orig<typeof import('../../src/ui/render/index')>()),
-  render: () => {},
+  // Das DOM fehlt hier, gezeichnet wird nur so weit, wie das Tischstück davon erfährt (renderTable)
+  render: () => watch.table?.(),
 }));
 vi.mock('../../src/ui/render/log', async (orig) => ({
   ...(await orig<typeof import('../../src/ui/render/log')>()),
@@ -133,6 +134,12 @@ const teil = (s: J, id: string): J =>
     .find((t) => t.id === id)!;
 const knoepfe = (s: J): J[] => ((s.leiste as J | undefined)?.knoepfe as J[]) ?? [];
 const zeilen = (s: J): J[] => (s.ergebnis as { zeilen: J[] }).zeilen;
+/** Kino einer gesendeten Nachricht in Kurzform, etwa „effekt b lebenWeg“ */
+const schritte = (m: unknown): string[] =>
+  ((JSON.parse(String(m)) as { szene: { kino?: Kino } }).szene.kino?.schritte ?? []).map((x) =>
+    [x.art, x.teile ?? x.ziel ?? x.ort, x.text ?? x.vorlage ?? x.symbol].join(' ').trim(),
+  );
+const offen = (id: string): string => `umdrehen ${[0, 1, 2].map((i) => `${id}:hand:${i}`).join()}`;
 const half = (n: number): string => String(n).replace('.', TABLE.dec);
 
 function clean(): void {
@@ -389,6 +396,86 @@ describe('Szene Schnautz', () => {
     expect(knoepfe(s.ergebnis as J).map((k) => k.id)).toContain('lobbynow');
   });
 
+  it('Kino: Tauschen fliegt bei allen, das zweite Blatt nur bei dem offen, der es nimmt', () => {
+    const go = (st: State, me: string, a: Parameters<typeof act>[2]) => {
+      const prev = viewFor(st, me);
+      const n = st.n;
+      const after = structuredClone(st);
+      expect(act(after, 'h', a, rngF(1))).toBeNull();
+      const v = viewFor(after, me);
+      Object.assign(App, { me, view: v });
+      return schnautz.kino!(
+        prev,
+        v,
+        v.log.filter((e) => e.n > n),
+      )?.schritte;
+    };
+    const swap = { type: 'swap', h: 1, m: 0 } as const;
+    expect(go(table(), 'h', swap)).toMatchObject([
+      { art: 'bewegen', teile: ['mid:0'], bild: ['C7'], von: 'h:hand', nach: 'mitte:0' },
+      { art: 'bewegen', teile: ['hand:1'], bild: ['H7'], von: 'mitte:0', nach: 'h:hand' },
+    ]);
+    expect(go(table(), 'b', swap)?.[1]).toMatchObject({ teile: ['h:hand:1'], bild: ['H7'] });
+    expect(go(table(), 'b', { type: 'swapAll' })).toMatchObject([
+      { teile: ['mid:0', 'mid:1', 'mid:2'], bild: HANDS.h, von: 'h:hand', nach: 'middle' },
+      { teile: ['h:hand:0', 'h:hand:1', 'h:hand:2'], bild: ['H7', 'D9', 'S8'] },
+    ]);
+    expect(go(table(), 'b', { type: 'pass' })).toBeUndefined();
+    const st = table(true);
+    st.spare = ['CB', 'CD', 'CK'];
+    expect(go(st, 'h', { type: 'take' })?.[1]).toMatchObject({ bild: ['CB', 'CD', 'CK'] });
+    const fremd = go(st, 'b', { type: 'take' });
+    expect(fremd?.[0]).toMatchObject({ bild: HANDS.h, nach: 'middle' });
+    expect(fremd?.[1].bild).toBeUndefined();
+  });
+
+  it('Aufdecken läuft von selbst: jeder Schritt einmal, auch wenn die App erst mittendrin zuschaltet', async () => {
+    vi.useFakeTimers({ now: 1_000_000 });
+    const post = vi.fn();
+    start({ post, mine: () => {}, v: 1, chat: () => [], emote: vi.fn() });
+    const { st, before } = finished();
+    const plan = szShowPlan(st.result as SchnautzResult, false);
+    const an = async (): Promise<void> => {
+      command({ t: 'tisch', an: true, v: 1 });
+      // Ein Zeitgeber aus einem früheren Fall läuft nie ab, deshalb der erste Aufruf von Hand. Das Stück lädt nach
+      await vi.waitFor(() => {
+        flush();
+        expect(post).toHaveBeenCalled();
+      });
+    };
+    const run = async (from: number): Promise<string[]> => {
+      post.mockClear();
+      Object.assign(App, { me: 'h', role: 'guest', code: `SZ${from}`, view: viewFor(before, 'h') });
+      if (!from) await an();
+      reveal(st, before, 'h');
+      watch.table?.();
+      await vi.advanceTimersByTimeAsync(from);
+      if (from) await an();
+      await vi.advanceTimersByTimeAsync(plan.ms + 100);
+      const texts = post.mock.calls.map(([m]) => m as unknown).filter((m) => typeof m === 'string');
+      expect(String(texts.at(-1))).toContain('"ergebnis"');
+      command({ t: 'tisch', an: false });
+      return texts.flatMap(schritte);
+    };
+    const ende = [
+      offen('c'),
+      'markieren c:hand 19',
+      'markieren h:hand 10',
+      'markieren b herzbruch',
+      'effekt b lebenWeg',
+    ];
+    expect(await run(0)).toEqual([offen('a'), 'markieren a:hand 29', offen('b'), 'markieren b:hand 9', ...ende]);
+    // Was beim Zuschalten schon offen liegt, dreht sich nicht noch einmal um
+    expect(await run(plan.seats[1].at + 50)).toEqual(ende);
+  });
+
+  it('Vorspulen: kein Blatt zwischen den Runden, wie am Web-Tisch', () => {
+    const { st } = finished();
+    expect(sceneFor(st, 'h').ergebnis).toBeDefined();
+    st.log.push({ k: 'ffwd', n: ++st.n } as LogEntry);
+    expect(sceneFor(st, 'h').ergebnis).toBeUndefined();
+  });
+
   it('aus der App: Tipp wählt, Knopf und Ziehen schicken den Zug, daneben lässt los oder überspringt', async () => {
     const post = vi.fn();
     const errs = (): string[] =>
@@ -425,7 +512,7 @@ describe('Szene Schnautz', () => {
       App.view = viewFor(st, 'h');
       command({ t: 'antippen', id: 'hand:1' });
       expect(errs()).toEqual(['any.pickCard', 'any.cardGone']);
-      // Am Rundenende überspringt ein Tipp daneben die Show
+      // Am Rundenende überspringt ein Tipp daneben die Show, das Blatt kommt ohne Kino
       vi.useFakeTimers({ now: 1_000_000 });
       const e = finished();
       reveal(e.st, e.before, 'h');
@@ -433,6 +520,11 @@ describe('Szene Schnautz', () => {
       command({ t: 'daneben' });
       expect(SZK.left!()).toBe(0);
       expect(sceneFor(e.st, 'h').ergebnis).toBeDefined();
+      // In der letzten Runde kürzt das auch die Wartezeit bis zur Krone (sceneEnd)
+      const o = finished('knock', 'a', true);
+      reveal(o.st, o.before, 'h');
+      command({ t: 'daneben' });
+      expect(SZK.left!()).toBe(0);
     } finally {
       command({ t: 'tisch', an: false });
       TISCH_STATE.code = '';
