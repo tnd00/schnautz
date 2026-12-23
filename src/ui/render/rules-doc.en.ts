@@ -175,8 +175,8 @@ function sectionsOf(g: GameKind, r: Rules): Secs {
 function rulesSh(R: ShRules): Secs {
   const sp: string[] = [];
   if (R.two) sp.push('The 2 is always playable. After it, anything goes again.');
-  if (R.three) sp.push('The 3 is see-through. It is always playable and for the next one the card below it counts.');
-  if (R.seven) sp.push('After a 7 the next one must play 7 or lower.');
+  if (R.three) sp.push('The 3 is see-through. It is always playable and for the next person the card below it counts.');
+  if (R.seven) sp.push('After a 7 the next person must play 7 or lower.');
   if (R.eight) sp.push('Every 8 makes someone else skip a turn, you never skip yourself.');
   if (R.ten) sp.push('The 10 is always playable and burns the pile. Whoever plays it goes again right away.');
   sp.push('Four of a kind in a row is a bomb and burns the pile too. Whoever plays the fourth goes again right away.');
@@ -426,7 +426,7 @@ function rulesSchnautz(r: Rules): Secs {
       'Knock',
       'Knocking',
       'Happy with your hand? Knock. Everyone else gets exactly one more turn. Then cards are revealed.' +
-        (r.knockFirst ? '' : " You can only knock once everyone's had a turn.") +
+        (r.knockFirst ? '' : " You can't knock until everyone's had a turn.") +
         (r.knockDouble ? ' Knock and end up with the least, and you lose two lives.' : ''),
     ),
     sec(
@@ -470,7 +470,7 @@ function rulesPasch(R: PaRules): Secs {
   if (more && R.hundred) house.push(`Every extra Yacht gives ${PA_EXTRA_BIG} instead of ${PA_EXTRA} points on top.`);
   if (more && R.force)
     house.push(
-      'With Forced joker an extra Yacht must go into its matching top box first. Only once that is full may it go down below.',
+      'With Forced joker an extra Yacht must go into its matching upper box first. Only once that is full may it go down below.',
     );
   return [
     sec(
@@ -495,11 +495,11 @@ function rulesPasch(R: PaRules): Secs {
       'Up top are Ones to Sixes. There the sum of the matching dice counts, so three Fours give 12.',
       R.short
         ? 'This table plays the short game. Down below there is only Chance, it always counts the sum of all dice.'
-        : `Down below, Three of a kind and Four of a kind count the sum of all dice when at least three or four match. Full House (three the same and two the same) gives ${fx('full')}, the small straight (four in a row) ${fx('small')} and the large straight (five in a row) ${fx('large')}. Five of the same are a Yacht and give ${fx('pasch')}. Chance always counts the sum of all dice.`,
+        : `Down below, Three of a kind and Four of a kind count the sum of all dice when at least three or four match. A full house (three the same and two the same) gives ${fx('full')}, the small straight (four in a row) ${fx('small')} and the large straight (five in a row) ${fx('large')}. Five of the same are a Yacht and give ${fx('pasch')}. Chance always counts the sum of all dice.`,
     ),
     sec(
       'Bonus',
-      `Score at least ${PA_BONUS_AT} points up top and you get a ${PA_BONUS} bonus on top. Three of each kind does it.`,
+      `Score at least ${PA_BONUS_AT} points up top and you get a ${PA_BONUS}-point bonus on top. Three of each kind does it.`,
     ),
     R.short
       ? null
@@ -508,9 +508,9 @@ function rulesPasch(R: PaRules): Secs {
             'Extra Yachts',
             `Once Yacht has ${fx('pasch')}, every extra Yacht gives ${extra} points on top. It's also a joker. ` +
               (R.force
-                ? 'It must go into its matching top box first, so five Sixes go to Sixes. Once that is full, it may go into any open bottom box and counts in full there, even as Full House or straight.'
-                : 'You score it freely, either in its matching top box (five Sixes to Sixes) or in any open bottom box. There it counts in full, even as Full House or straight.') +
-              ' If both are full, you scratch a top box.',
+                ? 'It must go into its matching upper box first, so five Sixes go to Sixes. Once that is full, it may go into any open lower box and counts in full there, even as a full house or straight.'
+                : 'You score it freely, either in its matching upper box (five Sixes to Sixes) or in any open lower box. There it counts in full, even as a full house or straight.') +
+              ' If both are full, you scratch an upper box.',
             'If Yacht has a 0, there are no bonus points and no joker.',
           )
         : sec(
@@ -526,7 +526,7 @@ function rulesPasch(R: PaRules): Secs {
     sec(
       'Short game',
       R.short
-        ? `Only Ones to Sixes and Chance are played, so ${PA_SHORT.length} rounds instead of ${PA_FIELDS.length}. The top bonus still applies, there are no extra Yachts.`
+        ? `Only Ones to Sixes and Chance are played, so ${PA_SHORT.length} rounds instead of ${PA_FIELDS.length}. The upper bonus still applies, there are no extra Yachts.`
         : `For big groups the host can switch on the short game in the lobby. Then there are only Ones to Sixes and Chance, so ${PA_SHORT.length} instead of ${PA_FIELDS.length} rounds.`,
     ),
     R.drop

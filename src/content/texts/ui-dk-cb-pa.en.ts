@@ -4,11 +4,11 @@
 
 export const DK_UI = {
   /** Titel am offenen Trumpf */
-  trump: 'Trumps',
-  /** Leerer Stapel zeigt das Trumpfzeichen, „Trumps: Hearts“ ohne Doppelpunkt */
-  trumpOf: (suit: string): string => `Trumps are ${suit}`,
+  trump: 'Trump',
+  /** Leerer Stapel zeigt das Trumpfzeichen, „Trump: Hearts“ ohne Doppelpunkt */
+  trumpOf: (suit: string): string => `Trump is ${suit}`,
   /** Überschrift der Mitte, `sym` ist das Zeichen als HTML */
-  cap: (sym: string, suit: string): string => `Trumps ${sym} ${suit}`,
+  cap: (sym: string, suit: string): string => `Trump ${sym} ${suit}`,
   deckLeft: 'Cards left to draw',
   deck: 'Draw pile',
   bitoTitle: 'Bito, cards fended off',
@@ -44,12 +44,12 @@ export const DK_UI = {
   me: 'You',
   /** Ziel beim Weiterschieben, wenn der Name fehlt */
   nextOne: 'the next one',
-  dealTitle: (suit: string): string => `Trumps are ${suit}`,
+  dealTitle: (suit: string): string => `Trump is ${suit}`,
   dealPrevMe: 'You were the last Durak. Guess who gets attacked first.',
   dealPrev: (name: string): string => `${name} was the last Durak and gets attacked first.`,
   /** Niemand hat Trumpf, das Los entscheidet */
   dealRandom: (att: string, me: boolean, def: string): string =>
-    `Nobody has trumps, so we draw lots: ${att} ${me ? 'attack' : 'attacks'} ${def}.`,
+    `Nobody has a trump, so we draw lots: ${att} ${me ? 'attack' : 'attacks'} ${def}.`,
   dealLow: (att: string, me: boolean, def: string): string =>
     `${att} ${me ? 'have' : 'has'} the lowest trump and ${me ? 'attack' : 'attacks'} ${def}.`,
   pushes: (to: string): { text: string; mine: string } => ({

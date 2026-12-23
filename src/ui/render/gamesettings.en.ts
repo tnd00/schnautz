@@ -149,7 +149,7 @@ export function ruleDefs(r: Rules, g: GameKind): RuleDef[] {
       return [
         t('feuer', 'Three Aces are Fire', 'Counts 33, everyone else loses a life'),
         t('dealerChoice', 'Dealer gets a second hand', 'Keep it or swap blind'),
-        t('knockFirst', 'Knock right away', "Otherwise only once everyone's had a turn"),
+        t('knockFirst', 'Knock right away', "Otherwise not until everyone's had a turn"),
         t('knockDouble', 'Knocker loses double', 'Knock and end up lowest, lose two lives'),
       ];
     }
@@ -170,14 +170,14 @@ export function ruleDefs(r: Rules, g: GameKind): RuleDef[] {
       const more = t(
         'more',
         'Extra Yachts',
-        `Every extra Yacht gives ${extra} on top and is a joker for its top box or any open bottom box`,
+        `Every extra Yacht gives ${extra} on top and is a joker for its upper box or any open lower box`,
         'An extra Yacht counts like any other roll, no bonus points and no joker.',
       );
       const joker =
         pr.short || !pr.more
           ? []
           : [
-              t('force', 'Forced joker', 'An extra Yacht must go into its top box first, only then down below'),
+              t('force', 'Forced joker', 'An extra Yacht must go into its upper box first, only then down below'),
               t(
                 'hundred',
                 `Extra Yachts ${PA_EXTRA_BIG}`,

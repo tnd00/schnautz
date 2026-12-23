@@ -46,7 +46,7 @@ export const CB_TABLE = {
   deckSay: (n: number): string =>
     `Draw from the deck, ${n ? `${n} ${n === 1 ? 'card' : 'cards'} in the deck` : TABLE.empty}`,
   /** Tischmitte, dahinter die Zeile über den Stapeln */
-  center: (cap: string): string => `Table center, ${cap}`,
+  center: (cap: string): string => `Middle of the table, ${cap}`,
   /** Ab 15 Punkten vor dem Ziel als Sticker in der Gegnerkachel */
   rest: (n: number): string => `${n} to go`,
   /** Merkpause nach eigenem Ansehen, nur am eigenen Gerät */
