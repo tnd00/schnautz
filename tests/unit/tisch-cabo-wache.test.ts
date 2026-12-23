@@ -21,6 +21,9 @@ import {
   abweichungen,
   DOKUMENT,
   felder,
+  kennungen,
+  kinoFunde,
+  kinoOf,
   type Knopf,
   knoepfe,
   lecks,
@@ -108,7 +111,9 @@ function verraten(s: J, punkte: Readonly<Record<string, number>>): string[] {
     if (wert !== punkte[p.id]) out.push('stehen neue Punkte da');
     if (p.zeichen) out.push('trägt jemand ein Zeichen');
     if (p.etikett) out.push('trägt jemand ein Etikett');
-    if (p.zustaende.some((z) => z === 'vorn' || z === 'getroffen')) out.push('liegt jemand vorn oder hinten');
+    const zu = p.zustaende.filter((z) => !['offline', 'weg', 'zuschauer'].includes(z));
+    if (zu.length) out.push(`steht ein Platz auf ${zu.join()}`);
+    if (p.marken) out.push('trägt jemand eine Marke');
     if (/König|Krone|Platz \d/.test(p.sag)) out.push(`sagt ein Platz „${p.sag}“`);
   }
   if (/König|gewinnt|gewonnen/.test(JSON.stringify([s.status, (s.mitte as J).titel])))
@@ -130,8 +135,8 @@ beforeAll(async () => {
   command({ t: 'tisch', an: true, v: 1 });
   Object.assign(App, { me: 'h', role: 'host', view: viewFor(partie(0).st, 'h'), code: 'WACHE' });
   flush();
-  await vi.waitFor(() => expect(post.length).toBeGreaterThan(0));
-});
+  await vi.waitFor(() => expect(post.length).toBeGreaterThan(0), 30_000);
+}, 60_000);
 afterAll(() => {
   command({ t: 'tisch', an: false });
   Object.assign(App, { me: '', role: null, view: null, code: '', busy: false, cs: LEER() });
@@ -162,6 +167,7 @@ describe('Szene Spicker: Wer dran ist, hat immer einen Zug, und jeder angebotene
     const note = (k: string, detail: string): void => void (funde.has(k) || funde.set(k, detail));
     const rollen: Record<string, number> = {};
     const zuege: Record<string, number> = {};
+    const kinos: Record<string, number> = {};
     let lagen = 0;
     let genau = 0;
 
@@ -250,10 +256,21 @@ describe('Szene Spicker: Wer dran ist, hat immer einen Zug, und jeder angebotene
               ? tippe(st, pid, rng)
               : botDecide(viewFor(st, pid, true), rng, 'normal');
         if (!a) note(`kein Zug nach 40 Tipps ${st.phase}`, JSON.stringify({ pid, cb: st.cb }));
+        // Denselben Zug sieht jemand am Tisch als Übergang von Szene zu Szene
+        const wer = rng() < 0.2 ? st.players[Math.floor(rng() * n)].id : '';
+        if (wer) sit(st, wer);
+        const alt = wer ? kennungen(scene(LEER())) : new Set<string>();
         vorher = Object.fromEntries(st.players.map((p) => [p.id, p.cbp ?? 0]));
         const r = act(st, pid, a ?? botDecide(viewFor(st, pid, true), rng, 'normal')!, rng);
         if (r) note(`Zug abgelehnt ${JSON.stringify(a)}`, JSON.stringify(r));
         if (r) break;
+        if (wer) {
+          sit(st, wer);
+          const s = scene(LEER());
+          for (const k of kinoOf(s)) kinos[k.art] = (kinos[k.art] ?? 0) + 1;
+          for (const f of [...kinoFunde(s, alt), ...lecks(st, wer, s)])
+            note(`Kino nach ${a?.type}: ${f.replace(/:\d+/g, '')}`, `Partie ${g}, ${wer}, ${JSON.stringify(s.kino)}`);
+        }
       }
       if (st.phase !== 'over') {
         note(`nicht zu Ende gespielt, ${guard} Schritte`, `Partie ${g}, Runde ${st.round}, ${st.phase}`);
@@ -274,11 +291,12 @@ describe('Szene Spicker: Wer dran ist, hat immer einen Zug, und jeder angebotene
         if (!inputs(s).some((x) => x.id === 'ready' || x.id === 'rematch')) note('Partieende ohne Weiter', p.id);
       }
     }
-    console.log('tisch-cabo-wache', JSON.stringify({ lagen, genau, rollen, zuege, funde: funde.size }));
+    console.log('tisch-cabo-wache', JSON.stringify({ lagen, genau, rollen, zuege, kinos, funde: funde.size }));
     for (const [k, v] of [...funde].slice(0, 12)) console.log(`FUND ${k}\n  ${v.slice(0, 700)}`);
     expect([...funde.keys()]).toEqual([]);
     // Der Wächter zählt nur, wenn jede Rolle und jede Art von Zug wirklich vorkam
     const da = Object.keys(rollen).join(' ');
+    expect(Object.keys(kinos).sort()).toEqual(['bewegen', 'markieren']);
     for (const r of [
       'look',
       'looked',

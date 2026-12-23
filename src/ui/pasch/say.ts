@@ -45,6 +45,7 @@ import { taunt } from '../taunts';
 import { flightMs } from './dice3d';
 import { PA_DROP_CUE, PA_MOMENT_CUE, PA_PECH_CUE, paMoment, paPech, paPechJingle, type PaLead } from './moments';
 import { askOnFirstTap, motionAvail, motionAsks } from './shake';
+import { appFlight } from './throw';
 
 type Roll = Extract<LogEntry, { k: 'paroll' }>;
 type Score = Extract<LogEntry, { k: 'pascore' }>;
@@ -52,10 +53,11 @@ type Open = Extract<LogEntry, { k: 'paopen' }>;
 
 const dsum = (d: readonly number[]): number => d.reduce((a, b) => a + b, 0);
 
-/** Eine Meldung erst, wenn die Würfel liegen: so lange wie der längste Flug */
+/** Eine Meldung erst, wenn die Würfel liegen: so lange wie der längste Flug, in der App so lange wie ihr Kino */
 const afterLanding = (e: Roll, f: () => void): void => {
-  if (reduceMotion()) return f();
-  setTimeout(f, flightMs(e.fl?.v ?? 50, 4));
+  const ms = reduceMotion() ? appFlight(e) : flightMs(e.fl?.v ?? 50, 4);
+  if (!ms) return f();
+  setTimeout(f, ms);
 };
 
 /** „Lena führt mit 180, 23 vor Tahna.“ für Halbzeit und letzte Runde, `html` maskiert die Namen */

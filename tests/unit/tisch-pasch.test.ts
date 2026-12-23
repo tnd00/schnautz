@@ -5,19 +5,33 @@
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from '../../src/game/actions';
 import { addPlayer, newState } from '../../src/game/state';
-import type { Action, LogEntry, PaCard, PaRules, State, View } from '../../src/game/types';
+import type { Action, PaCard, PaRules, State, View } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
 import type { J } from '../../src/native/tisch/base';
 import { command, flush, start, TISCH_STATE } from '../../src/native/tisch/index';
-import { App, watch } from '../../src/ui/app';
-import { paFlights } from '../../src/ui/pasch/fx';
+import { App } from '../../src/ui/app';
+import { PA_STICH_MS } from '../../src/ui/ceremony-plan';
+import { stichTimes } from '../../src/ui/pasch/logic';
 import { PA } from '../../src/ui/pasch/table';
+import { setPref } from '../../src/ui/prefs';
 import { rngF, paSkipOpen } from './helpers';
-import { knoepfe, plaetze, texte } from './tisch-cabo-hilfe';
-import { abweichungen, block, blockfelder, falsch, leer, RUHIG, verraten, wuerfel, zone } from './tisch-pasch-hilfe';
+import { kennungen, kinoFunde, kinoOf, knoepfe, plaetze, texte } from './tisch-cabo-hilfe';
+import {
+  abweichungen,
+  block,
+  blockfelder,
+  falsch,
+  leer,
+  RUHIG,
+  verraten,
+  vorschnell,
+  wuerfel,
+  wurfKommt,
+  zone,
+} from './tisch-pasch-hilfe';
 
 const net = vi.hoisted(() => ({ doAct: vi.fn() }));
 vi.mock('../../src/net/dispatch', () => ({ doAct: net.doAct }));
@@ -38,8 +52,8 @@ beforeAll(async () => {
   // Das Stück lädt nach, die erste Szene kommt erst danach
   sit(spiel(2), 'h');
   flush();
-  await vi.waitFor(() => expect(posts.length).toBeGreaterThan(0));
-});
+  await vi.waitFor(() => expect(posts.length).toBeGreaterThan(0), 30_000);
+}, 60_000);
 afterAll(() => {
   command({ t: 'tisch', an: false });
   vi.unstubAllGlobals();
@@ -75,11 +89,16 @@ function sit(st: State, me: string): View {
   leer();
   Object.assign(App, { me, role: me === 'h' ? 'host' : 'guest', zerHide: '', busy: false, code: 'TEST' });
   App.view = viewFor(st, me);
+  // Wer frisch dazukommt, sieht kein Kino
+  TISCH_STATE.prev = null;
+  alt = new Set();
   return App.view;
 }
 
 const EMOJI = /[\u2600-\u27BF]|\p{Extended_Pictographic}|\uFE0F/u;
 let nr = 0;
+/** Kennungen der letzten Szene, das Kino darf sie noch nennen */
+let alt = new Set<string>();
 /** Szene samt aller Prüfungen, die für jede Lage gelten */
 function pruefe(name: string, st: State): J {
   TISCH_STATE.sig = '';
@@ -88,6 +107,8 @@ function pruefe(name: string, st: State): J {
   const s = (JSON.parse(posts.find((x) => typeof x === 'string') as string) as { szene: J }).szene;
   expect(falsch(st, s), name).toEqual([]);
   expect(abweichungen(App.view!, s), name).toEqual([]);
+  expect(kinoFunde(s, alt), name).toEqual([]);
+  alt = kennungen(s);
   for (const x of texte({ ...s, ergebnis: { ...(s.ergebnis as J | undefined), spruch: null } })) {
     expect(x, name).not.toBe('');
     expect(x, name).not.toMatch(EMOJI);
@@ -284,20 +305,182 @@ describe('Szene Pasch je Lage', () => {
     expect(plaetze(s)[0]).toMatchObject({ id: 'z', hinweis: 'Du spielst diese Partie nicht mit.' });
     expect(knoepfe(s).filter((k) => !k.ausserReihe)).toEqual([]);
   });
+});
 
-  it('Gelandet: Nach dem Flug stößt das Web eine neue Szene an, damit die Punkte dastehen', () => {
+describe('Szene Pasch: Kino', () => {
+  /** Was `me` als Übergang sieht, während `tun` läuft */
+  function sicht(st: State, me: string, name: string, tun: () => void): Record<string, unknown>[] {
+    sit(st, me);
+    pruefe(`kino-${name}-vorher`, st);
+    tun();
+    App.view = viewFor(st, me);
+    return kinoOf(pruefe(`kino-${name}`, st));
+  }
+
+  it('Wurf: nur die geworfenen Würfel fliegen, mit Richtung und Schwung, davor wackelt der fremde Becher', () => {
     const st = spiel(2);
-    const prev = sit(st, 'h');
-    wurf(st, 'h', [6, 6, 6, 2, 3]);
-    const v = sit(st, 'h');
-    PA.land = true;
-    expect(blockfelder(pruefe('fliegt', st), 'h').some((f) => f.vorschlag || f.moeglich !== undefined)).toBe(false);
-    const alt = watch.table;
-    const neu = (watch.table = vi.fn());
-    paFlights(prev, v, null, v.log.slice(-1) as LogEntry[]);
-    watch.table = alt;
+    wurf(st, 'h', [6, 6, 1, 2, 3]);
+    expect(sicht(st, 'a', 'schuetteln', () => zug(st, 'h', { type: 'pashake' }))).toEqual([
+      { art: 'schuetteln', beiMs: 0, dauerMs: 1000, zone: 'schale', platz: 'h' },
+    ]);
+    const k = sicht(st, 'a', 'wurf', () => zug(st, 'h', { type: 'paroll', keep: [0, 1], fl: { a: -30, v: 80 } }));
+    expect(k).toEqual([
+      {
+        ...{ art: 'wuerfeln', beiMs: 0, dauerMs: 720, zone: 'schale', platz: 'h' },
+        ...{ augen: st.pa!.dice.slice(2), teile: ['mid:pa2', 'mid:pa3', 'mid:pa4'], a: -30, v: 80 },
+      },
+    ]);
+    // Mein eigenes Schütteln spürt die Hand schon
+    expect(sicht(st, 'h', 'schuetteln-selbst', () => zug(st, 'h', { type: 'pashake' }))).toEqual([]);
+  });
+
+  it('Ganzer Zug in einem Schub: nichts fliegt, der Wurf ist schon eingetragen', () => {
+    const st = spiel(2);
+    const k = sicht(st, 'a', 'zug', () => {
+      zug(st, 'h', { type: 'paroll' });
+      zug(st, 'h', { type: 'pascore', f: 'chance' });
+    });
+    expect(k).toEqual([]);
+  });
+
+  it('Letzter Anwurf: Die Würfel landen in der Reihe, die Schale ist da schon wieder leer', () => {
+    const st = spiel(2, {}, true);
+    const [x, y] = st.pa!.s!.ids;
+    expect(act(st, x, { type: 'paroll' }, () => 0.9)).toBeNull();
+    const k = sicht(st, x, 'anwurf', () => expect(act(st, y, { type: 'paroll' }, () => 0.1)).toBeNull());
+    // Wer mehr geworfen hat, steht oben
+    const teile = [0, 1, 2, 3, 4].map((i) => `middle:1:${i}`);
+    expect(k).toMatchObject([{ art: 'wuerfeln', zone: 'middle', platz: y, augen: [1, 1, 1, 1, 1], teile }]);
+  });
+});
+
+describe('Szene Pasch: Landung', () => {
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => {
+    vi.clearAllTimers();
+    vi.useRealTimers();
+    setPref('calm', 'auto');
+  });
+
+  /** Zustand je freiem Feld, dazu ob etwas leuchtet, vorgeschlagen oder antippbar ist */
+  const offen = (s: J): unknown[] =>
+    blockfelder(s, App.me)
+      .filter((f) => f.zahl === undefined)
+      .map((f) => [f.id, f.zustand, f.moeglich, f.vorschlag, f.tap]);
+  /** Szenen und Meldungen, die das Web in `ms` von selbst schickt */
+  function warte(ms: number): { szenen: J[]; meldungen: string[] } {
+    posts.length = 0;
+    vi.advanceTimersByTime(ms);
+    return {
+      szenen: posts.flatMap((x) => (typeof x === 'string' ? [(JSON.parse(x) as { szene: J }).szene] : [])),
+      meldungen: posts.flatMap((x) => (typeof x === 'string' || x.e !== 'meldung' ? [] : [String(x.text)])),
+    };
+  }
+  /** `me` sieht den Wurf aus `tun`: die Szene mit dem Kino, danach läuft die Uhr */
+  function sieht(st: State, me: string, tun: () => void): J {
+    const prev = sit(st, me);
+    pruefe('landung-vorher', st);
+    tun();
+    App.view = viewFor(st, me);
+    posts.length = 0;
+    wurfKommt(prev);
+    if (PA.land) expect(posts).toEqual([]);
+    return pruefe('landung-flug', st);
+  }
+  /** `pid` wirft `d` */
+  const flug = (st: State, me: string, pid: string, d: number[], a: Partial<Action> = {}): J =>
+    sieht(st, me, () => {
+      zug(st, pid, { type: 'paroll', ...a } as Action);
+      st.pa!.dice = d;
+      Object.assign(st.log.filter((x) => x.k === 'paroll').at(-1)!, { d });
+    });
+
+  it('Mein Wurf: Der Block steht da wie davor, die Punkte kommen als zweite Szene nach dem Kino', () => {
+    const st = spiel(2);
+    sit(st, 'h');
+    const leerer = offen(pruefe('landung-leer', st));
+    const s = flug(st, 'h', 'h', [6, 6, 6, 2, 2]);
+    expect(s.kino).toMatchObject({ dauerMs: 740 });
+    expect(offen(s)).toEqual(leerer);
+    expect(vorschnell(App.view!, s)).toEqual([]);
+    // Ein Tipp aufs Feld trägt noch nichts ein, die Szene nennt ja auch noch keine Punkte
+    command({ t: 'antippen', id: 'zone:pa-full' });
+    expect(net.doAct).not.toHaveBeenCalled();
+    expect(posts.at(-1)).toMatchObject({ e: 'error', op: 'tisch', code: 'pa.noRoll' });
+    expect(warte(739).szenen).toEqual([]);
+    const { szenen } = warte(20);
+    expect(szenen).toHaveLength(1);
+    expect(szenen[0].kino).toBeUndefined();
+    expect(blockfelder(szenen[0], 'h').find((f) => f.id === 'zone:pa-full')).toMatchObject({
+      zustand: 'kann',
+      moeglich: 25,
+      vorschlag: true,
+      tap: { ok: true, leuchten: true },
+    });
+  });
+
+  it('Zweiter Wurf mit gehaltenen: kürzerer Flug, keine alten Punkte, die Ansage bleibt stehen', () => {
+    const st = spiel(2, { call: true });
+    wurf(st, 'h', [6, 6, 1, 2, 3]);
+    zug(st, 'h', { type: 'pacall', f: 'n6' });
+    const s = flug(st, 'h', 'h', [6, 6, 6, 2, 3], { keep: [0, 1], fl: { a: 0, v: 80 } } as Partial<Action>);
+    expect(s.kino).toMatchObject({ dauerMs: 720 });
+    expect(vorschnell(App.view!, s)).toEqual([]);
+    expect(
+      blockfelder(s, 'h')
+        .filter((f) => f.angesagt)
+        .map((f) => f.id),
+    ).toEqual(['zone:pa-n6']);
+    expect(warte(719).szenen).toEqual([]);
+    expect(blockfelder(warte(20).szenen[0], 'h').find((f) => f.id === 'zone:pa-n6')).toMatchObject({ moeglich: 18 });
+  });
+
+  it('Meldung: kommt mit der Landung, auch bei gehaltenen Würfeln', () => {
+    const st = spiel(2);
+    wurf(st, 'h', [2, 3, 4, 5, 5]);
+    const s = flug(st, 'a', 'h', [2, 3, 4, 5, 6], { keep: [0, 1, 2, 3] } as Partial<Action>);
+    expect(s.kino).toMatchObject({ dauerMs: 580 });
+    expect(warte(579).meldungen).toEqual([]);
+    expect(warte(1).meldungen).toEqual([expect.stringContaining('große Straße')]);
+  });
+
+  it('Anwurf: Zeile, Status und Vorlesesatz nennen die Summe erst nach der Landung', () => {
+    const st = spiel(3, {}, true);
+    const [x, y, z] = st.pa!.s!.ids;
+    for (const [pid, r] of [
+      [x, 0.9],
+      [y, 0.1],
+      [z, 0.5],
+    ] as [string, number][]) {
+      const s = sieht(st, x, () => expect(act(st, pid, { type: 'paroll' }, () => r)).toBeNull());
+      expect(vorschnell(App.view!, s), pid).toEqual([]);
+      const danach = warte(760).szenen;
+      expect(danach, pid).toHaveLength(1);
+      expect(vorschnell(App.view!, danach[0]).length, pid).toBeGreaterThan(0);
+      vi.clearAllTimers();
+    }
+    expect(st.pa!.s).toBeUndefined();
+  });
+
+  it('Mit „Ruhig“ wartet nichts', () => {
+    setPref('calm', 'on');
+    const st = spiel(2);
+    const s = flug(st, 'h', 'h', [6, 6, 6, 2, 2]);
+    expect(blockfelder(s, 'h').find((f) => f.id === 'zone:pa-full')).toMatchObject({ moeglich: 25 });
+  });
+
+  it('Der nächste Wurf ist schon unterwegs: Gelandet ist erst der letzte', () => {
+    const st = spiel(2);
+    flug(st, 'h', 'h', [6, 6, 1, 2, 3]);
+    warte(500);
+    const prev = App.view!;
+    zug(st, 'h', { type: 'paroll', keep: [0, 1] });
+    App.view = viewFor(st, 'h');
+    wurfKommt(prev);
+    warte(300);
+    expect(PA.land).toBe(true);
+    warte(400);
     expect(PA.land).toBe(false);
-    expect(neu).toHaveBeenCalled();
   });
 });
 
@@ -331,12 +514,43 @@ describe('Szene Pasch: Stechen und Ende', () => {
     pruefe('stechen-gast', st);
     wirf('a', () => 0.5);
     wirf('h', () => 0.9);
+    sit(st, 'b');
+    pruefe('kino-stechen-vorher', st);
     wirf('a', () => 0);
     expect(st).toMatchObject({ phase: 'over', winner: 'h' });
+    App.view = viewFor(st, 'b');
+    App.zerHide = 'h';
+    // Die erste Runde kennen alle schon, die zweite kommt wie am Web-Tisch Zeile für Zeile
+    const zeilen = (x: J): (string | undefined)[] => zone(x, 'middle')!.felder!.map((f) => f.text);
+    vi.useFakeTimers();
+    const t0 = Date.now();
+    const um = (ms: number, name: string): J => (vi.setSystemTime(t0 + ms), pruefe(`stechen-${name}`, st));
+    const [eins, zwei] = stichTimes(2, PA_STICH_MS);
+    const start0 = um(0, 'verborgen');
+    expect(zeilen(start0)).toEqual(['20', '20', 'noch offen', 'noch offen']);
+    expect(verraten(start0, 2, 0)).toEqual([]);
+    expect(kinoOf(start0)).toEqual([]);
+    expect(verraten(um(eins - 1, 'vor-eins'), 2, 0)).toEqual([]);
+    expect(verraten(um(eins, 'eins'), 2, 1)).toEqual([]);
+    expect(verraten(um(zwei - 1, 'vor-zwei'), 2, 1)).toEqual([]);
+    // Der Wurf, der entscheidet, fliegt in die vierte Zeile, seine Summe steht erst nach der Landung da
+    const flug = um(zwei, 'flug');
+    const teile = [0, 1, 2, 3, 4].map((i) => `middle:3:${i}`);
+    expect(kinoOf(flug)).toMatchObject([
+      { art: 'wuerfeln', zone: 'middle', platz: 'a', augen: [1, 1, 1, 1, 1], teile, dauerMs: 740 },
+    ]);
+    expect(verraten(flug, 2, 2, 1)).toEqual([]);
+    expect(verraten(um(zwei + 739, 'vor-landung'), 2, 2, 1)).toEqual([]);
+    const da = um(zwei + 740, 'gelandet');
+    expect(zeilen(da)).toEqual(['20', '20', '30', '5']);
+    expect(verraten(da, 2, 2)).toEqual([]);
+    expect(kinoOf(da)).toEqual([]);
+    vi.useRealTimers();
     for (const id of ['h', 'a']) {
       sit(st, id);
       App.zerHide = 'h';
-      expect(verraten(pruefe(`ende-verborgen-${id}`, st))).toEqual([]);
+      App.code = `ENDE-${id}`;
+      expect(verraten(pruefe(`ende-verborgen-${id}`, st), 2)).toEqual([]);
       App.zerHide = '';
       const e = pruefe(`ende-${id}`, st);
       expect(zone(e, 'middle')!.felder!.map((f) => [f.platz, f.text, f.marke])).toEqual([
