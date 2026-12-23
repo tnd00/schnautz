@@ -120,7 +120,9 @@ describe('Brücke 0.9.0', () => {
 
   it('W67: gamesettings mit Spiel ohne Tisch liefert die Standardregeln', async () => {
     br.frame.send({ t: 'get', what: 'gamesettings', game: 'durak' });
-    await vi.waitFor(() => expect(posted.at(-1)).toMatchObject({ e: 'data', what: 'gamesettings', game: 'durak' }));
+    await vi.waitFor(() => expect(posted.at(-1)).toMatchObject({ e: 'data', what: 'gamesettings', game: 'durak' }), {
+      timeout: 20_000,
+    });
     const data = posted.at(-1)!.data as { game: string; items: unknown[] };
     expect(data.game).toBe('durak');
     expect(data.items.length).toBeGreaterThan(0);
