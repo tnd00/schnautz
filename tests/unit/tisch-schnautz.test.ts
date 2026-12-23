@@ -170,6 +170,8 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+/** So lange darf ein nachgeladenes Stück unter voller Last brauchen */
+const LADEN = { timeout: 30_000 };
 describe('Szene Schnautz', () => {
   it('eigener Zug: beide Reihen antippbar, Auswahl mit Vorschau, Ziele mit Handwert, Knöpfe', () => {
     const st = table();
@@ -297,6 +299,8 @@ describe('Szene Schnautz', () => {
     let s = sceneFor(st, 'h', 'schnautz-show-start');
     expect(zu(s)).toEqual(['a', 'b', 'c']);
     expect(zone(s, 'b:hand')).toMatchObject({ anzahl: 3, sag: TISCH_SZ.closed(3) });
+    // Kurz für schmale Plätze: verdeckt die Karten, aufgedeckt der Wert, am eigenen Platz nichts
+    expect(['h', 'a', 'b'].map((id) => platz(s, id).kurz)).toEqual([undefined, TISCH_SZ.closed(3), TISCH_SZ.closed(3)]);
     expect(platz(s, 'a').etikett).toMatchObject({ text: SZ_SHEET.knockedShort, art: 'klopft', symbol: 'klopfen' });
     expect(s).toMatchObject({ status: { text: STATUS.reveal } });
     expect(s.ergebnis).toBeUndefined();
@@ -307,7 +311,7 @@ describe('Szene Schnautz', () => {
     expect(zu(s)).toEqual(['c']);
     expect(s.fokus).toBe('b');
     expect(zone(s, 'b:hand')).toMatchObject({ sag: TISCH_SZ.open('9'), wert: { zahl: 9 } });
-    expect(platz(s, 'b')).toMatchObject({ wert: { zahl: 1 }, zustaende: ['dran'] });
+    expect(platz(s, 'b')).toMatchObject({ wert: { zahl: 1 }, zustaende: ['dran'], kurz: SZ_SHEET.handVal('9') });
     expect(platz(s, 'b').etikett).toBeUndefined();
     at(plan.blinkAt!);
     s = sceneFor(st, 'h', 'schnautz-show-herz');
@@ -363,6 +367,11 @@ describe('Szene Schnautz', () => {
     const plan = szShowPlan(st.result as SchnautzResult, false);
     reveal(st, before, 'h');
     let s = sceneFor(st, 'h', 'schnautz-letzte-show');
+    // Lädt die Zeremonie nicht, ist zerHide leer. Dann hält die Show allein den Sieger zurück
+    App.zerHide = '';
+    expect(platz(sceneFor(st, 'h'), 'a')).not.toHaveProperty('zeichen');
+    expect(platz(sceneFor(st, 'h'), 'a').zustaende).not.toContain('vorn');
+    App.zerHide = 'a';
     expect(platz(s, 'a').zeichen).toBeUndefined();
     expect(String(platz(s, 'a').sag)).not.toContain(TABLE.crown);
     expect(platz(s, 'b')).toMatchObject({ wert: { zahl: 0, symbol: 'boje' }, zustaende: [] });
@@ -441,7 +450,7 @@ describe('Szene Schnautz', () => {
       await vi.waitFor(() => {
         flush();
         expect(post).toHaveBeenCalled();
-      });
+      }, LADEN);
     };
     const run = async (from: number): Promise<string[]> => {
       post.mockClear();
@@ -474,6 +483,10 @@ describe('Szene Schnautz', () => {
     expect(sceneFor(st, 'h').ergebnis).toBeDefined();
     st.log.push({ k: 'ffwd', n: ++st.n } as LogEntry);
     expect(sceneFor(st, 'h').ergebnis).toBeUndefined();
+    // Am Partieende steht es trotzdem da
+    const ende = finished('knock', 'a', true).st;
+    ende.log.push({ k: 'ffwd', n: ++ende.n } as LogEntry);
+    expect(sceneFor(ende, 'h').ergebnis).toBeDefined();
   });
 
   it('aus der App: Tipp wählt, Knopf und Ziehen schicken den Zug, daneben lässt los oder überspringt', async () => {
@@ -488,7 +501,7 @@ describe('Szene Schnautz', () => {
     await vi.waitFor(() => {
       flush();
       expect(String(post.mock.lastCall?.[0])).toMatch(/^\{"e":"szene"/);
-    });
+    }, LADEN);
     try {
       command({ t: 'knopf', id: 'swap' });
       expect(errs()).toEqual(['any.pickCard']);

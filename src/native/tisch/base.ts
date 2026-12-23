@@ -18,6 +18,7 @@ import { BET_UI } from '../../content/texts/ui-sz-sh';
 import { RESULT } from '../../content/texts/ui-docs';
 import { fastForward } from '../../net/bots';
 import { doAct } from '../../net/dispatch';
+import { ffwdInLog } from '../../net/pace';
 import { App } from '../../ui/app';
 import { cardName } from '../../ui/cards';
 import { esc, num } from '../../ui/dom';
@@ -26,7 +27,7 @@ import { nameOf, pById, seatOrder } from '../../ui/helpers';
 import { nextMs } from '../../ui/nextround';
 import { cardsLeft } from '../../ui/render/bets';
 import { dkLate, loserCount } from '../../ui/render/marks';
-import { canChallenge, mustAccept } from '../../ui/render/rematch';
+import { canChallenge, mustAccept, rematchLine } from '../../ui/render/rematch';
 import { abortQuestion, sheetWaits, waitsFor, type Sheet, type SheetRow } from '../../ui/render/result';
 import type { StatusTone } from '../../ui/status';
 import type { NewTable } from '../../ui/table/spec';
@@ -225,6 +226,8 @@ export interface SeatBits {
   hinweis?: string | false;
   /** Der Platz selbst ist Ziel einer Fähigkeit */
   tap?: J;
+  /** Eine Show deckt das Partieende noch auf: keine Krone, auch wenn App.zerHide schon leer ist */
+  late?: boolean;
 }
 
 /** Ein Platz, `m` das Modell der Spec, null ohne (der eigene Platz oder wer nicht mitspielt) */
@@ -234,9 +237,11 @@ export function seatOf(v: View, p: Player, m: SeatModel | null, x: SeatBits): J 
   const hide = App.zerHide === p.id;
   const rg = reignOf(v);
   const zeichen =
-    hide || dkLate(v, p.id) ? [] : [rg?.win === p.id && 'krone', rg?.lose === p.id && x.lose].filter(Boolean);
+    hide || x.late || dkLate(v, p.id) ? [] : [rg?.win === p.id && 'krone', rg?.lose === p.id && x.lose].filter(Boolean);
   const st = new Set((m?.st ?? []).map((s) => STATE[s]).filter(Boolean));
   const tag = m?.tag;
+  // Im Web steht 🔮 vor der Zahl der Tipps, ohne das Zeichen bliebe nur die Zahl
+  const tips = tag?.kind === 'bet' ? TISCH.tips(Number(own(tag.text))) : '';
   // Das neue Mal zählt erst nach der Enthüllung (dkcHTML), ein ganz fehlender Zähler verriete den Verlierer
   const mal = x.wieOft ? loserCount(v.game, p) - (hide ? 1 : 0) : 0;
   if (tag?.think) st.add('denkt');
@@ -262,7 +267,7 @@ export function seatOf(v: View, p: Player, m: SeatModel | null, x: SeatBits): J 
     ...(tag
       ? {
           etikett: {
-            text: own(tag.text) || own(tag.title ?? ''),
+            text: tips || own(tag.text) || own(tag.title ?? ''),
             art: TAG_ART[tag.kind],
             ...(tag.think ? { denkt: true } : {}),
             ...(symOf(tag.sign) ? { symbol: symOf(tag.sign) } : {}),
@@ -276,7 +281,7 @@ export function seatOf(v: View, p: Player, m: SeatModel | null, x: SeatBits): J 
     ...(x.kurz ? { kurz: x.kurz } : {}),
     ...(x.hinweis ? { hinweis: x.hinweis } : {}),
     ...(x.tap ? { tap: x.tap } : {}),
-    sag: own(x.sag) || p.name,
+    sag: own(tag && tips ? x.sag.replace(tag.text, tips) : x.sag) || p.name,
   };
 }
 
@@ -334,6 +339,12 @@ function quickOf(v: View, b: Built, quick: string): J[] {
   });
 }
 
+/** Was neben den Knöpfen in `quick` steht („Die KIs spielen es aus“, wer noch tippen kann), als Zeile am eigenen Platz */
+function quickNote(quick = ''): J | undefined {
+  const text = own(quick.replace(/<button\b.*?<\/button>/gs, ''));
+  return text ? { text } : undefined;
+}
+
 /** „Tippen, wer Durak wird“ für alle, die fertig sind (betActionHTML). Der Gastgeber prüft, ob die Person noch spielt */
 function betOf(v: View, b: Built): J[] {
   if (!shCanBet(v, App.me)) return [];
@@ -365,10 +376,14 @@ const amAway = (v: View): boolean => {
   return !!p?.away && !p.bot;
 };
 
-/** Beschriftung mit zwei Fassungen (twoLabel): die lange als Text, die kurze für schmale Knöpfe */
+/** Beschriftung mit zwei Fassungen (twoLabel): die lange als Text, die kurze für schmale Knöpfe, dazu der Vorlesename */
 function labelOf(k: BarButton): J {
   const [, long, short] = /class="blong">(.*?)<\/span><span class="bshort">(.*?)<\/span>/s.exec(k.label) ?? [];
-  return { text: own(k.aria ?? long ?? k.label), ...(short ? { kurz: own(short) } : {}) };
+  return {
+    text: own(long ?? k.label),
+    ...(short ? { kurz: own(short) } : {}),
+    ...(k.aria ? { sag: own(k.aria) } : {}),
+  };
 }
 
 /**
@@ -407,6 +422,23 @@ export function barOf(
   return knoepfe.length ? { knoepfe } : undefined;
 }
 
+/**
+ * Blatt mit dem Zähler des Verlierers als Wort: Die Kurzform im Web ist sein Zeichen mit Zahl („💩 2“), als Text bliebe
+ * davon nur die Zahl.
+ */
+export function countWords(
+  v: View,
+  s: Sheet | null,
+  T: { count: (n: number) => string; countShort: (n: number) => string },
+): Sheet | null {
+  const short = (r: SheetRow): string | undefined => {
+    const p = pById(v, r.id);
+    const n = p ? loserCount(v.game, p) : 0;
+    return n && r.short === T.countShort(n) ? T.count(n) : r.short;
+  };
+  return s && { ...s, rows: s.rows.map((r) => ({ ...r, short: short(r) })) };
+}
+
 /** Zeichen im Ergebnis als Symbolnamen: im Kopf und vor dem Namen einer Zeile */
 export interface SheetSigns {
   kopf?: string;
@@ -415,35 +447,39 @@ export interface SheetSigns {
 
 /**
  * Ergebnisblatt aus dem Sheet der Spec, Knöpfe wie sheetBtns ohne „Tisch ansehen“ (den Tisch zeigt die App selbst).
- * Bis zur Enthüllung gibt es keins. Wer es länger zurückhält (Zählshow), ruft es bis dahin nicht auf.
+ * Bis zur Enthüllung gibt es keins, beim Vorspulen wie am Web-Tisch keins zwischen den Runden (renderResult). Wer es
+ * länger zurückhält (Zählshow), ruft es bis dahin nicht auf.
  */
 export function sheetOf(v: View, b: Built, s: Sheet | null, sign: SheetSigns): J | undefined {
-  if (!s || App.zerHide) return undefined;
+  if (!s || App.zerHide || (v.phase === 'end' && ffwdInLog(v.log))) return undefined;
   const me = pById(v, App.me);
   const host = App.role === 'host';
   const knoepfe: J[] = [];
-  const btn = (id: string, type: Action['type'], text: string, art: string): void => {
+  const btn = (id: string, type: Action['type'], text: string, art: string, kurz?: string): void => {
     b.hits.set(id, actHit(type));
-    knoepfe.push({ id, text: own(text), art, ok: true });
+    knoepfe.push({ id, text: own(text), ...(kurz ? { kurz } : {}), art, ok: true });
   };
-  if (host && v.phase === 'over') btn('lobbynow', 'tolobby', RESULT.toLobby, 'neben');
+  if (host && v.phase === 'over') btn('lobbynow', 'tolobby', RESULT.toLobby, 'neben', RESULT.toLobbyShort);
   if (me?.ready) {
-    if (host && v.players.some((p) => waitsFor(v, p))) btn('force', 'force', RESULT.force, 'neben');
+    if (host && v.players.some((p) => waitsFor(v, p))) btn('force', 'force', RESULT.force, 'neben', RESULT.forceShort);
   } else if (me) {
     if (mustAccept(v)) btn('ready', 'ready', RESULT.rematchAccept, 'los');
     else if (canChallenge(v)) {
-      btn('ready', 'ready', RESULT.newGame, 'neben');
+      btn('ready', 'ready', RESULT.newGame, 'neben', RESULT.again);
       btn('rematch', 'rematch', RESULT.rematch, 'los');
     } else btn('ready', 'ready', s.next === 'game' ? RESULT.newGame : RESULT.nextRound, 'los');
   }
   const wartet = sheetWaits(v).ids;
+  // Wer Revanche fordert und wie das Duell ausging, steht im Web an der Stelle des Spruchs (renderSheet)
+  const duel = own(rematchLine(v));
+  const spruch = duel ? { text: duel, gut: false } : s.taunt?.text && { text: s.taunt.text, gut: s.taunt.good };
   return {
     titel: plain(s.title),
     ...(sign.kopf ? { symbol: sign.kopf } : {}),
     ...(plain(s.lead) ? { text: plain(s.lead) } : {}),
     ...(s.key ? { schluessel: s.key } : {}),
     ...(s.keyNote && plain(s.keyNote) ? { urteil: plain(s.keyNote) } : {}),
-    ...(s.taunt?.text ? { spruch: { text: s.taunt.text, gut: s.taunt.good } } : {}),
+    ...(spruch ? { spruch } : {}),
     ...(own(s.bets) ? { tipps: own(s.bets) } : {}),
     zeilen: s.rows.map((r) => {
       const symbol = sign.zeile(r);
@@ -470,7 +506,7 @@ export interface SceneBits {
   mitte: J;
   richtung?: J | false;
   leiste?: J;
-  /** Anleitung am eigenen Platz. Ohne steht dort der abgegebene Tipp, wenn es einen gibt */
+  /** Anleitung am eigenen Platz. Ohne steht dort der abgegebene Tipp oder dass nur noch KIs spielen */
   hinweis?: J;
   ergebnis?: J;
   /** false: Uhr weglassen, etwa solange ein Ablauf noch den alten Stand zeigt */
@@ -483,7 +519,7 @@ export function sceneOf(v: View, spec: NewTable, plaetze: J[], x: SceneBits): J 
   const actor = spec.actor(v);
   const st = spec.status(v);
   const uhr = x.uhr === false ? undefined : clockOf(v, ids);
-  const hinweis = amAway(v) ? { text: TABLE.away.me } : (x.hinweis ?? betNote(v));
+  const hinweis = amAway(v) ? { text: TABLE.away.me } : (x.hinweis ?? betNote(v) ?? quickNote(st.quick));
   return {
     v: 1,
     seq: 0,

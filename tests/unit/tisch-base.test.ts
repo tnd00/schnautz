@@ -8,13 +8,16 @@ import { act } from '../../src/game/actions';
 import { addPlayer, newState } from '../../src/game/state';
 import type { Card, State, View } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
-import { barOf, card, type Geste, type J, newBuilt, seatOf } from '../../src/native/tisch/base';
+import { TISCH } from '../../src/content/texts/tisch';
+import { RESULT } from '../../src/content/texts/ui-docs';
+import { barOf, card, type Geste, type J, newBuilt, own, seatOf } from '../../src/native/tisch/base';
 import { durak } from '../../src/native/tisch/durak';
 import { command, flush, start, TISCH_STATE } from '../../src/native/tisch/index';
 import { meldungOf } from '../../src/native/tisch/meldung';
 import { App, watch } from '../../src/ui/app';
 import { emit } from '../../src/ui/feedback';
 import { liveFx } from '../../src/ui/livefx';
+import { rematchLine } from '../../src/ui/render/rematch';
 import { botsOnlyHTML } from '../../src/ui/render/result';
 import { twoLabel } from '../../src/ui/table/bar';
 import { rngF } from './helpers';
@@ -70,6 +73,45 @@ describe('Gemeinsame Teile der Szenen', () => {
     const btn = { act: 'x', label: twoLabel('Alle 3 wählen', 'Alle 3'), intent: 'alt', ok: true, cls: '' } as const;
     const l = barOf(view(), b, [btn], () => () => {});
     expect((l?.knoepfe as J[])[0]).toMatchObject({ id: 'x', text: 'Alle 3 wählen', kurz: 'Alle 3' });
+    // Der Vorlesename ist kein sichtbarer Text
+    const to = barOf(view(), b, [{ ...btn, label: '→ Ben', aria: 'Schieben an Ben' }], () => () => {});
+    expect((to?.knoepfe as J[])[0]).toMatchObject({ text: '→ Ben', sag: 'Schieben an Ben' });
+  });
+
+  it('nennt die Zahl der Tipps mit Wort, im Etikett und vorgelesen', () => {
+    Object.assign(st.dk!, { finished: ['h'], att: 'b', def: 'b' });
+    st.dk!.P.h = [];
+    expect(act(st, 'h', { type: 'shbet', on: 'a' })).toBeNull();
+    const ben = (durak.build(view()).szene.plaetze as J[]).find((p) => p.id === 'a')!;
+    expect(ben.etikett).toEqual({ text: TISCH.tips(1), art: 'tipp' });
+    expect(ben.sag).toContain(TISCH.tips(1));
+    // Einzahl und Mehrzahl unterscheiden sich in beiden Sprachen
+    for (const f of [TISCH.tips, TISCH.bito, (n: number) => TISCH.deck(n, '')])
+      expect(f(1)).not.toBe(f(2).replace('2', '1'));
+  });
+
+  it('Blatt: kurze Knopftexte, die Revanche steht an der Stelle des Spruchs', () => {
+    st.phase = 'over';
+    Object.assign(st.dk!, { durak: 'h', finished: ['a', 'b'], table: [], P: { h: ['SK'], a: [], b: [] } });
+    st.winner = 'a';
+    st.reigns = { ...st.reigns, durak: { win: 'a', lose: 'h' } } as State['reigns'];
+    st.result = { reason: 'durak', ranking: ['a', 'b'], durak: 'h', names: {} } as State['result'];
+    st.rematch = { game: st.games, can: ['h'], by: null } as unknown as State['rematch'];
+    const blatt = (): J => durak.build(view()).szene.ergebnis as J;
+    const knoepfe = (): [unknown, unknown][] => ((blatt().leiste as J).knoepfe as J[]).map((k) => [k.id, k.kurz]);
+    expect(knoepfe()).toEqual([
+      ['lobbynow', RESULT.toLobbyShort],
+      ['ready', RESULT.again],
+      ['rematch', undefined],
+    ]);
+    expect(blatt().spruch).toEqual({ text: own(rematchLine(view())), gut: false });
+    st.rematch!.by = 'h';
+    st.players[0].ready = true;
+    expect((blatt().spruch as J).text).toBe(own(rematchLine(view())));
+    expect(knoepfe()).toEqual([
+      ['lobbynow', RESULT.toLobbyShort],
+      ['force', RESULT.forceShort],
+    ]);
   });
 
   it('bringt „Für X spielen“ in die Leiste, auch ohne eigene Knöpfe, gesperrt mit Grund', () => {
@@ -96,6 +138,10 @@ describe('Gemeinsame Teile der Szenen', () => {
     const b = newBuilt();
     const l = barOf(v, b, [], () => () => {}, { quick: botsOnlyHTML(v, true) });
     expect((l?.knoepfe as J[]).map((k) => k.id)).toEqual(['betopen', 'ffwd', 'restart', 'lobbynow']);
+    // Die Zeile neben den Knöpfen steht am eigenen Platz
+    const zeile = (durak.build(v).szene.hinweis as J).text;
+    expect(zeile).toBeTruthy();
+    expect(own(botsOnlyHTML(v, true))).toContain(zeile);
     const zurLobby = (l?.knoepfe as { auswahl?: { titel: string; optionen: { id: string }[] } }[])[3];
     expect(zurLobby.auswahl?.titel).toBeTruthy();
     const ja = zurLobby.auswahl?.optionen[0].id;

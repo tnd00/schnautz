@@ -41,7 +41,13 @@ vi.mock('../../src/ui/shithead/kino', async (orig) => ({
 
 type Teil = { id: string; bild: string | null; wahl?: boolean; blass?: boolean; tap?: { ok: boolean; grund?: string } };
 type Zone = { id: string; art: string; teile?: Teil[]; felder?: { teile: Teil[] }[]; anzahl?: number };
-type Platz = { id: string; zonen: Zone[]; wert?: { zahl: number }; kurz?: string; zustaende: string[] };
+type Platz = {
+  id: string;
+  zonen: Zone[];
+  wert?: { zahl: number };
+  kurz?: string;
+  zustaende: string[];
+};
 type Knopf = {
   id: string;
   ok: boolean;
@@ -161,10 +167,11 @@ function apart(s: J, v: View): string[] {
         continue;
       }
       const pick = (f: (t: string) => boolean): string[] => tags.filter(f).map(fk).sort();
+      // Am Web-Tisch tragen nur wählbare und graue Karten einen Tipp, die Szene nennt bei allen anderen den Grund
       eq(
         'antippbar',
         parts
-          .filter((t) => t.tap)
+          .filter((t) => t.tap?.ok || t.blass)
           .map((t) => t.id)
           .sort(),
         pick((t) => t.includes('data-act=')),
@@ -299,6 +306,11 @@ function tryAll(st: State, pid: string, v: View, pick: () => number): boolean {
     const { a, r } = hit(b, v, t.id);
     if (a || !r) note('graue Karte schickt einen Zug oder schweigt', lage);
   }
+  // Jede eigene Karte sagt, was geht oder warum nicht. Unter einer offenen Karte und in der Tauschrunde liegt sie nur da
+  if (st.phase !== 'over')
+    for (const f of mine.zonen.flatMap((z) => z.felder?.map((x) => x.teile) ?? [partsOf(z)]))
+      if (f.length && !f.at(-1)!.tap && !(st.phase === 'swap' && f.at(-1)!.id.startsWith('down:')))
+        note('eigene Karte ohne Grund', `${f.at(-1)!.id} ${lage}`);
   const lock = !!st.sh?.win?.lock;
   const t = okParts[Math.floor(pick() * okParts.length)];
   if (t && st.phase === 'swap') {
