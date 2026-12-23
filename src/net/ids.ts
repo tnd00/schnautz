@@ -1,4 +1,5 @@
 import type { PeerOptions } from 'peerjs';
+import { cut } from '../game/names-filter';
 import { iceServers } from './ice';
 
 /** Alle Tische teilen sich den öffentlichen PeerJS-Server, daher ein eigenes Präfix. */
@@ -32,11 +33,13 @@ export const NAME_BAD = /[\u0000-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2
 export const NAME_MAX = 16;
 
 export const cleanName = (s: unknown): string =>
-  String(s || '')
-    .replace(/\s+/g, ' ')
-    .replace(NAME_BAD, '')
-    .trim()
-    .slice(0, NAME_MAX);
+  cut(
+    String(s || '')
+      .replace(/\s+/g, ' ')
+      .replace(NAME_BAD, '')
+      .trim(),
+    NAME_MAX,
+  );
 
 /** Nimmt eine Verbindung gar nicht erst an (PeerJS verwirft das Angebot) */
 class OnlyJson {

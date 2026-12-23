@@ -9,6 +9,7 @@
 import type { ActResult, Evening, EveningCount, EveningRow, GameKind, Player, State } from './types';
 import { isGame } from './games';
 import { rj } from './reject';
+import { cut } from './names-filter';
 
 /** So viele Zeilen hält ein Abend höchstens, damit die Ansicht klein bleibt (VIEW_MAX_BYTES) */
 export const EVENING_ROWS = 16;
@@ -170,7 +171,7 @@ export function asEvening(x: unknown): Evening | null {
     if (!r || typeof r !== 'object') continue;
     const { id, name, bot, g } = r as Record<string, unknown>;
     if (typeof id !== 'string' || typeof name !== 'string' || !g || typeof g !== 'object') continue;
-    const row: EveningRow = { id: id.slice(0, 40), name: name.slice(0, 40), g: {} };
+    const row: EveningRow = { id: id.slice(0, 40), name: cut(name, 40), g: {} };
     if (bot === true) row.bot = true;
     for (const [k, c] of Object.entries(g)) if (isGame(k) && isCount(c)) row.g[k] = [...c];
     rows.push(row);

@@ -1,8 +1,9 @@
 /*
- * Namensfilter für offene Tische (2.16), ohne DOM. Die Funktion public.name_ok in Supabase rechnet genauso
- * (supabase/migrations): klein schreiben, Unicode zerlegen und Akzente weg, Leetspeak auflösen, alles außer a bis z
- * wird Wortgrenze. Einzelne Buchstaben hintereinander („H u r e“) zählen als ein Wort. Gesperrt ist ein Name, wenn
- * eines seiner Wörter einen Stamm enthält. So bleibt „Anna Zimmer“ erlaubt, „Hïtler“ und „H3ilhitler“ nicht.
+ * Namen kürzen (W98) und Namensfilter für offene Tische (2.16), ohne DOM. Die Funktion public.name_ok in Supabase
+ * filtert genauso (supabase/migrations): klein schreiben, Unicode zerlegen und Akzente weg, Leetspeak auflösen, alles
+ * außer a bis z wird Wortgrenze. Einzelne Buchstaben hintereinander („H u r e“) zählen als ein Wort. Gesperrt ist ein
+ * Name, wenn eines seiner Wörter einen Stamm enthält. So bleibt „Anna Zimmer“ erlaubt, „Hïtler“ und „H3ilhitler“
+ * nicht.
  */
 import names from '../content/blocked-names.json' with { type: 'json' };
 
@@ -20,6 +21,19 @@ const MAP: Record<string, string> = {
   '@': 'a',
   $: 's',
 };
+
+/**
+ * W98: höchstens n Zeichen, nie ein halbes Emoji. slice zählt in UTF-16 und trennt ein Emoji an der Grenze, und
+ * fremde Clients schicken Hälften auch mitten im Text. Postgres lehnt sie ab, ältere Apps die ganze Nachricht.
+ */
+export const cut = (s: string, n: number): string =>
+  s
+    .slice(0, n)
+    .replace(/\p{Cs}/gu, '')
+    .trim();
+
+/** Anfangsbuchstabe für den Kreis, bei einem Emoji das ganze */
+export const initial = (name: string): string => ([...name][0] ?? '').toUpperCase();
 
 /** Wörter der Normalform, einzelne Buchstaben hintereinander zusammengezogen */
 export function nameWords(s: string): string[] {

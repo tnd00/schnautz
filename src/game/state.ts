@@ -7,6 +7,7 @@ import { rj, type Reject } from './reject';
 import { dropLog } from './view';
 import { asEvening, countEvening, joinEvening, newEvening } from './evening';
 import { cosmFix } from './cosmetics';
+import { cut } from './names-filter';
 
 /** W37: Konto-Kennung als UUID, groß oder klein (Swift schreibt groß), gespeichert wird klein */
 export const isAcc = (x: unknown): x is string =>
@@ -197,7 +198,7 @@ const nameTaken = (st: State, name: string, except?: string) =>
 export function uniqueName(st: State, name: string, except?: string): string {
   const base = name;
   let k = 2;
-  while (nameTaken(st, name, except)) name = `${base.slice(0, 13)} ${k++}`;
+  while (nameTaken(st, name, except)) name = `${cut(base, 13)} ${k++}`;
   return name;
 }
 

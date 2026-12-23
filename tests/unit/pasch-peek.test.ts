@@ -98,6 +98,14 @@ describe('peekHTML', () => {
     expect(peekHTML(viewFor(st, 'h'))).not.toContain('called');
   });
 
+  it('zeigt im Kreis ein ganzes Emoji (W98)', () => {
+    const st = table();
+    st.players[1].name = '😀 Lena';
+    App.me = 'h';
+    PEEK.pid = 'a';
+    expect(peekHTML(viewFor(st, 'h'))).toContain('>😀</span>');
+  });
+
   it('maskiert Namen', () => {
     const st = table();
     st.players[1].name = '<b>x';
