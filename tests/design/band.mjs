@@ -409,6 +409,7 @@ async function checkPair(page, meta, game) {
       let yields = 0;
       let away = 0;
       const rooms = [];
+      const cases = [];
       const bad = [];
       const notes = [];
       for (const [k, n] of ns.entries()) {
@@ -422,13 +423,15 @@ async function checkPair(page, meta, game) {
         );
         // Ohne Platz unter dem Stapel bleibt der Spruch weg, der Hinweis nicht (src/ui/band.ts, tauntFits). Mit
         // mindestens 40 px (BAND_MIN) muss er da sein
-        const room = await page.evaluate(() => {
+        const [room, h] = await page.evaluate(() => {
           const me = document.querySelector('#me').getBoundingClientRect().top;
           const all = [...document.querySelectorAll('#center *')].map((e) => e.getBoundingClientRect());
-          return Math.round(me - Math.max(...all.filter((r) => r.height > 0 && r.bottom <= me).map((r) => r.bottom)));
+          const pile = Math.max(...all.filter((r) => r.height > 0 && r.bottom <= me).map((r) => r.bottom));
+          return [Math.round(me - pile), document.querySelector('#fly .tauntlbl:not(.out)')?.offsetHeight ?? 0];
         });
         const gone = (!o || o.missing) && room < 45;
         rooms.push(room);
+        cases.push({ n, room, h });
         if (gone) away++;
         const j = gone ? 'ok, ohne Platz' : judge(o);
         const v = j.startsWith('ok') && /nimmt/.test(hint) ? j : `${j}${/nimmt/.test(hint) ? '' : '; ohne Hinweis'}`;
@@ -451,7 +454,7 @@ async function checkPair(page, meta, game) {
         ]
           .filter(Boolean)
           .join(', '),
-        data: { ok, of: ns.length, bad, away, rooms },
+        data: { ok, of: ns.length, bad, away, cases },
       });
     }
 }
