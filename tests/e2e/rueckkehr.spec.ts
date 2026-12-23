@@ -174,6 +174,38 @@ test('Gast mit altem Build lädt nach der Abweisung von selbst neu und landet am
   expect(errors.list).toEqual([]);
 });
 
+test('W102: Nach einem Deploy lädt der Gast erst nach der Partie neu, auch wenn ein Stück der alten Seite fehlt', async ({
+  browser,
+}) => {
+  const errors = new Errors();
+  const host = errors.watch(await (await desktop(browser)).newPage(), 'host');
+  const guest = errors.watch(await (await phone(browser)).newPage(), 'gast');
+  const code = await hostTable(host, 'Tahna');
+  await joinTable(guest, code, 'Lena');
+  await expect.poll(() => playerCount(host)).toBe(2);
+  await startGame(host);
+  await expect.poll(async () => (await view(guest))?.phase).not.toBe('lobby');
+  await guest.evaluate(() => ((window as unknown as { oldPage?: boolean }).oldPage = true));
+  const same = () => guest.evaluate(() => (window as unknown as { oldPage?: boolean }).oldPage);
+  // Wie nach einem Deploy: neuer Build in version.json, die alte Datei des Bogens ist weg
+  const gone = /\/assets\/design-[^/]+\.js/;
+  await guest.route('**/version.json*', (r) => r.fulfill({ json: { version: '99.0.0', build: '99.0.0-zzzzzzzz' } }));
+  await guest.route(gone, (r) => r.fulfill({ status: 404, body: '' }));
+  await guest.click('#btn-menu');
+  await guest.click('#menu-design');
+  await expect(guest.locator('#updbar')).toContainText('erst nach der Partie');
+  // Länger als SOON_MAX_MS (15 s): Früher wäre die Seite jetzt neu geladen
+  await guest.waitForTimeout(17_000);
+  expect(await same()).toBe(true);
+  expect((await view(guest))?.phase).not.toBe('lobby');
+  await guest.unroute(gone);
+  await menuConfirm(host, '#menu-lobby');
+  await expect.poll(same, { timeout: 30_000 }).toBeUndefined();
+  await expect(guest.locator('#scr-lobby')).toBeVisible({ timeout: 30_000 });
+  await expect.poll(() => playerCount(host)).toBe(2);
+  expect(errors.list.filter((e) => !/404|dynamically imported module/.test(e))).toEqual([]);
+});
+
 test('Gastgeber kennt den Schlüssel nicht mehr: der Gast kommt mit frischem Schlüssel zurück, statt abgewiesen zu werden', async ({
   browser,
 }) => {

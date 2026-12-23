@@ -56,6 +56,7 @@ export const BRIDGE_TEXT = {
   /** W94: Zurück an den Tisch, den es im Speicher nicht mehr gibt */
   resumeGone: 'That table is no longer saved.',
   mismatch: "This version doesn't match the app.",
+  updateFail: "The new version couldn't be loaded.",
   tossCool: 'Catch your breath, you can throw again in a moment.',
   emoteCool: 'Catch your breath, the next reaction is almost ready.',
 } as const;

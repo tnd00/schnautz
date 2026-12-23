@@ -26,6 +26,8 @@ export const watch: {
   scene?: (g: GameKind) => boolean;
   /** W81, W84: Emote, Wurf oder Klang am Tisch, sobald er ankommt (liveFx), auch während ein Ablauf die Ansicht zurückhält */
   fx?: (v: View, e: Extract<LogEntry, { k: 'emote' | 'toss' | 'sound' }>) => void;
+  /** W102: In der App liegt der Stand `build` geladen bereit, `null`: Das Umschalten klappte nicht (src/ui/update.ts) */
+  update?: (build: string | null) => void;
 } = {};
 
 /** Einmalige Animationen für das nächste Rendern. */

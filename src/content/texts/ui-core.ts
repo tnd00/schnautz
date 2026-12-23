@@ -61,6 +61,7 @@ export const BRIDGE_TEXT = {
   /** W94: Zurück an den Tisch, den es im Speicher nicht mehr gibt */
   resumeGone: 'Der Tisch ist nicht mehr gespeichert.',
   mismatch: 'Dieser Stand passt nicht zur App.',
+  updateFail: 'Der neue Stand ließ sich nicht laden.',
   /** W81: Wurf oder Reaktion zu schnell hintereinander (src/ui/burst.ts) */
   tossCool: 'Kurz Luft holen, gleich darfst du wieder werfen.',
   emoteCool: 'Kurz Luft holen, gleich geht die nächste Reaktion.',

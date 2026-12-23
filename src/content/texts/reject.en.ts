@@ -73,7 +73,7 @@ export const REJECT_TEXT: Readonly<Record<RejectCode, Tpl>> = {
   'seat.knockBusy': 'Someone else is knocking right now. Try again in a moment.',
   'net.oldPage': 'This table is playing {game}. Reload the page to join in.',
   'net.update': 'This table runs a newer version. Reload the page to join in.',
-  'net.hostOld': 'This table still runs an older version. The host needs to reload the page.',
+  'net.hostOld': 'This table still runs an older version. You can get back in after this game, just try again then.',
   'net.loading': '{game} is still loading. One moment.',
   'open.chat': 'Only quick phrases here.',
   'open.name': 'That name stays out. Pick a different one.',

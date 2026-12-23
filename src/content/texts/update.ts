@@ -16,13 +16,16 @@ export const UPD = {
     host: 'Neue Version da. Die Seite lädt gleich von selbst neu, der Tisch läuft danach weiter.',
     guest: 'Neue Version da. Die Seite lädt gleich von selbst neu, dein Platz bleibt.',
   } satisfies Record<UpdWho, string>,
+  /** Gast in laufender Partie: Ein Stück der alten Seite fehlt, neu geladen wird erst nach der Partie */
+  held: 'Neue Version da. Manches öffnet sich erst nach der Partie wieder, dann lädt die Seite von selbst neu.',
   /** Gastgeber: Ein Gast hat schon eine neuere Version, die Prüfung fand aber keinen neuen Build */
   guestNewer: (name: string): string =>
     `${name} hat schon eine neuere Version. Lade neu, der Tisch läuft danach weiter.`,
   back: 'Zurück an deinem Tisch.',
-  /** Gast: Der Tisch hat noch eine ältere Version, der Gastgeber lädt gleich neu, der Gast versucht es weiter */
-  hostReload: 'Der Gastgeber lädt gerade neu…',
-  hostReloadSub: 'Sein Tisch hat noch eine ältere Version. Sobald er neu geladen hat, bist du von selbst wieder dabei.',
+  /** Gast: Der Tisch hat noch eine ältere Version. Im Browser lädt der Gastgeber gleich neu, in der App nach der Partie */
+  hostReload: 'Warte auf den Gastgeber…',
+  hostReloadSub:
+    'Sein Tisch hat noch eine ältere Version. Spätestens nach der Partie lädt er neu, dann kommst du wieder hinein.',
   reload: 'Neu laden',
   close: 'Schließen',
 };

@@ -70,6 +70,7 @@ import { applyCalm, prefs, setPref, type Prefs } from '../ui/prefs';
 import { screenNow, type Screen } from '../ui/screens';
 import { lastGame } from '../ui/start';
 import { LS, seenAt, SS } from '../ui/storage';
+import { checkApp, reloadApp } from '../ui/update';
 import {
   MUSIC_FAV,
   MUSIC_HALL,
@@ -167,6 +168,8 @@ export type BridgeCommand =
   | { t: 'cosmetics'; equip: CosmIn; visible: boolean; badge?: boolean; empty?: true; musik?: string }
   /** W51: Ja oder Nein zur Anfrage aus dem Ereignis knock, die erste Antwort zählt (Tisch oder App) */
   | { t: 'knock'; id: string; ok: boolean }
+  /** W102: Jetzt auf den Stand aus dem Ereignis update umschalten. Die Seite lädt neu und meldet wieder ready */
+  | { t: 'update' }
   /** W78: Tischsprache (tisch, antippen, ablegen, knopf, geste, daneben), geprüft im nachgeladenen Stück src/native/tisch */
   | { t: 'tisch'; x: Record<string, unknown> };
 
@@ -305,10 +308,13 @@ type Op =
   | 'cosmetics'
   | 'knock'
   | 'bridge'
+  | 'update'
   | 'tisch';
 type Msg =
   | { e: 'ready'; state: BridgeState; bridge: number; tisch?: number }
   | { e: 'state'; state: BridgeState }
+  /** W102: Der neue Stand `build` ist geladen, umgeschaltet wird erst mit dem Befehl update. Kommt mehrmals, auch nach jedem ready */
+  | { e: 'update'; build: string }
   | { e: 'busy'; op: Op }
   /** `ms`: Restzeit bei toss.cool und emote.cool (W81) */
   | { e: 'error'; op: Op; code: string; text: string; min?: number; max?: number; ms?: number }
@@ -689,6 +695,8 @@ export function asCommand(x: unknown): BridgeCommand | null {
       return o.to === null || str('to') ? { t: 'heart', to: o.to as string | null } : null;
     case 'knock':
       return str('id') && typeof o.ok === 'boolean' ? { t: 'knock', id: o.id as string, ok: o.ok } : null;
+    case 'update':
+      return { t: 'update' };
     case 'account':
       return o.id === null || str('id') ? { t: 'account', id: o.id as string | null } : null;
     case 'cosmetics': {
@@ -1316,6 +1324,8 @@ export const frame = {
         return void import('../net/knock').then(
           (k) => k.knockAnswer(c.id, c.ok) || fail('knock', 'knock.gone', BRIDGE_TEXT.knockGone),
         );
+      case 'update':
+        return reloadApp();
       case 'frame':
         return setFrameOpen(c.open);
       case 'account': {
@@ -1391,6 +1401,12 @@ export function initBridge(): void {
   watch.knock = (k) => post({ e: 'knock', ...k });
   watch.knocking = () => post({ e: 'knocking', secs: KNOCK_MS / 1000 });
   watch.knockEnd = (id, why) => post({ e: 'knockEnd', id, why });
+  watch.update = (build) =>
+    post(
+      build
+        ? { e: 'update', build }
+        : { e: 'error', op: 'update', code: 'update.failed', text: BRIDGE_TEXT.updateFail },
+    );
   watch.ask = (text, yes, go) => {
     if (!fromApp) return false;
     fromApp = false;
@@ -1409,6 +1425,7 @@ export function initBridge(): void {
   onCue((c) => post({ e: 'cue', ...c }));
   const tv = tischV();
   post({ e: 'ready', state: fresh() ?? bridgeState(), bridge: BRIDGE_VERSION, ...(tv ? { tisch: tv } : {}) });
+  checkApp();
   // W51: Eine noch offene Anfrage nach einem neuen WebView einmal neu melden, mit der Restzeit
   if (H.knock)
     void import('../net/knock').then((k) => {

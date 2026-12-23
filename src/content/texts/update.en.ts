@@ -14,10 +14,12 @@ export const UPD = {
     host: 'New version here. The page reloads by itself in a moment, the table carries on afterwards.',
     guest: 'New version here. The page reloads by itself in a moment, your seat stays yours.',
   } satisfies Record<UpdWho, string>,
+  held: "New version here. Some things won't open again until this game is over, then the page reloads by itself.",
   guestNewer: (name: string): string => `${name} already has a newer version. Reload, the table carries on afterwards.`,
   back: 'Back at your table.',
-  hostReload: 'The host is reloading…',
-  hostReloadSub: "Their table is still on an older version. Once they've reloaded, you're back in automatically.",
+  hostReload: 'Waiting for the host…',
+  hostReloadSub:
+    'Their table is still on an older version. It reloads after this game at the latest, then you can get back in.',
   reload: 'Reload',
   close: 'Close',
 };

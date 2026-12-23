@@ -31,7 +31,15 @@ import { showScreen } from './ui/screens';
 import { SEQ } from './ui/shithead/sequence';
 import { renderSoundBtn } from './ui/sound';
 import { initStart } from './ui/start';
-import { initBackMark, initUpdateCheck, reloadApp, showUpdate, takeBackMark, updateText } from './ui/update';
+import {
+  heldMissing,
+  initBackMark,
+  initUpdateCheck,
+  reloadApp,
+  showUpdate,
+  takeBackMark,
+  updateText,
+} from './ui/update';
 import { LS, SS } from './ui/storage';
 import { initDevLog } from './ui/devlog';
 import { bootStart, cssReady } from './ui/loading';
@@ -91,6 +99,9 @@ window.addEventListener('vite:preloadError', (e) => {
     landLoading()
   )
     return;
+  // In der App liegt alles im Bündel, umgeschaltet wird nur auf ihr Wort (W102). Ein Gast lädt nicht mitten in der Partie
+  // neu, wer das Stück wollte, kommt ohne aus
+  if (isApp() || heldMissing()) return;
   const last = SS.get<number>('preloadAt', 0);
   if (Date.now() - last < 60_000) {
     showUpdate(updateText(), true);

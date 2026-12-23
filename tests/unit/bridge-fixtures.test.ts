@@ -103,6 +103,7 @@ describe('JSON-Beispiele der Brücke', () => {
       'account',
       'cosmetics',
       'knock',
+      'update',
     ])
       expect(kinds, k).toContain(k);
     for (const k of [
@@ -121,6 +122,7 @@ describe('JSON-Beispiele der Brücke', () => {
       'knock',
       'knocking',
       'knockEnd',
+      'update',
     ])
       expect(kinds, k).toContain(k);
   });
@@ -194,6 +196,14 @@ describe('JSON-Beispiele der Brücke', () => {
     // Wie showReject in src/ui/reject-show.ts (der Weg selbst steht in bridge-stufe2.test.ts)
     watch.rej?.(err.code as string, 'game', err.text as string);
     expect(posted.at(-1)).toEqual(err);
+  });
+
+  it('update: meldet den geladenen Stand und ob das Umschalten scheiterte (W102)', async () => {
+    const { watch } = await import('../../src/ui/app');
+    watch.update?.('2.29.0-my0hijfk');
+    expect(posted.at(-1)).toEqual(load('nachricht-update.json'));
+    watch.update?.(null);
+    expect(posted.at(-1)).toEqual(load('nachricht-error-update.json'));
   });
 
   it('knock: Ereignisse über die Haken, Befehl ohne Anfrage meldet knock.gone', async () => {

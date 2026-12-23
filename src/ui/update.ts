@@ -6,7 +6,7 @@
  */
 import { APP_VERSION, cmpVersion } from '../content/version';
 import { UPD, type UpdWho } from '../content/texts/update';
-import { App } from './app';
+import { App, watch as hooks } from './app';
 import { $opt, esc } from './dom';
 import { toast } from './feedback';
 import { sfx } from './sound';
@@ -28,6 +28,8 @@ let shown = false;
 
 /** Hinweis oben. `reload`: mit Knopf, der die Seite neu lädt und danach an den Tisch zurückkehrt. */
 export function showUpdate(text: string, reload: boolean): void {
+  // Die App sagt selbst, was mit neuen Ständen ist (W102)
+  if (isApp()) return;
   let bar = $opt('#updbar');
   if (!bar) {
     bar = document.createElement('div');
@@ -97,6 +99,9 @@ const MARK = 'autoresume';
 let reloading = false;
 /** Rückweg für einen Gast, den der Gastgeber wegen alter Version abgewiesen hat (er sitzt nicht mehr am Tisch) */
 let backAfter: BackMark | null = null;
+let backAt = 0;
+/** Die App schaltet vielleicht erst viel später um, dann geht es nicht mehr an den Tisch von damals */
+const BACK_MS = 60_000;
 
 /** Merker lesen (ungeprüft aus sessionStorage). */
 export function peekBackMark(): BackMark | null {
@@ -151,35 +156,41 @@ export function initBackMark(): void {
 const APP_BASE: string = import.meta.env.VITE_UPDATE_BASE || WEB_URL;
 
 /**
- * Neu laden und danach an den Tisch zurück, als hätte man „Fortsetzen“ getippt. Die App lädt dafür erst den neuen Stand,
- * denn ihr eingebauter ändert sich durch Neuladen nicht. Scheitert das, bleibt der Hinweis mit Knopf für einen neuen
- * Versuch, statt denselben Stand endlos neu zu laden.
+ * Neu laden und danach an den Tisch zurück, als hätte man „Fortsetzen“ getippt. Die App schaltet dafür auf den neuen
+ * Stand um, denn ihr eingebauter ändert sich durch Neuladen nicht. Das passiert nur auf ihr Wort (Befehl update, W102),
+ * scheitert es, erfährt sie es und der alte Stand bleibt.
  */
 export function reloadApp(): void {
-  const m: BackMark | null = App.role ? { role: App.role, code: App.code, name: App.name, why: 'update' } : backAfter;
+  const old = isApp() && Date.now() - backAt > BACK_MS ? null : backAfter;
+  const m: BackMark | null = App.role ? { role: App.role, code: App.code, name: App.name, why: 'update' } : old;
   if (m) SS.set(MARK, m);
   reloading = true;
   if (!isApp()) return location.reload();
   void prepareApp()
-    .then((id) => (id ? import('../native/updater').then((u) => u.switchTo(id)) : false))
+    .then((next) => {
+      if (!next) return false;
+      SS.set(TARGET, next.build);
+      return import('../native/updater').then((u) => u.switchTo(next.id));
+    })
     .catch(() => false)
     .then((ok) => {
       if (ok) return;
       appNext = null;
       reloading = false;
-      showUpdate(updateText(), true);
+      SS.del(TARGET);
+      hooks.update?.(null);
     });
 }
 
 /** Download des neuen Stands in der App, einmal je Anlauf. Ohne Ergebnis (nichts Neueres, kein Capgo) zählt er nicht. */
-let appNext: Promise<string | null> | null = null;
-const prepareApp = (): Promise<string | null> =>
+let appNext: Promise<{ id: string; build: string } | null> | null = null;
+const prepareApp = (): Promise<{ id: string; build: string } | null> =>
   noLive()
     ? Promise.resolve(null)
     : (appNext ??= import('../native/updater')
         .then((u) => u.fetchAppUpdate(APP_BASE, BUILD))
         .catch(() => null)
-        .then((id) => id ?? (appNext = null)));
+        .then((next) => next ?? (appNext = null)));
 
 /** Nach einer Rückkehr ohne Tippen kommt am Tisch einmal kurz „Zurück an deinem Tisch.“ */
 let backHint = false;
@@ -244,17 +255,60 @@ function myTurn(v: View): boolean {
   return v.phase === 'play' && v.players[v.turn]?.id === App.me;
 }
 
+/** Der Gastgeber hat eine neuere Version als diese Seite, ohne Neuladen geht es nicht weiter */
+let hostNewer = false;
+
+/**
+ * W102: Gast in laufender Partie und der Gastgeber hat nichts Neueres. Neu geladen käme die Seite vielleicht mit einer
+ * neueren Version zurück als der Gastgeber und müsste bis zum Partieende draußen warten (net.hostOld).
+ */
+const held = (): boolean =>
+  App.role === 'guest' && !hostNewer && !!App.view && App.view.phase !== 'lobby' && App.view.phase !== 'over';
+
+let toldAt = 0;
+/**
+ * Ein Stück der Seite lädt nicht (main.ts), meist ist nach einem Deploy die alte Datei weg. Wahr: Partie läuft, nicht neu
+ * laden. Manche Stücke versuchen es bei jeder Ansicht neu, deshalb höchstens einmal je Minute nachsehen und Bescheid sagen.
+ */
+export function heldMissing(): boolean {
+  if (!held()) return false;
+  if (Date.now() - toldAt > 60_000) {
+    toldAt = Date.now();
+    void check(true).then((found) => found && held() && showUpdate(UPD.held, false));
+  }
+  return true;
+}
+
 /** Ablauf am Tisch oder offenes Fenster: Darauf wartet das Neuladen nur bis zur Frist. */
 const busy = (): boolean => tableBusy() || !!$opt('#modal')?.firstElementChild;
 
 /**
  * Neuer Stand erkannt: mit Text und Ton ankündigen und neu laden, sobald es ruhig ist. `target`: Ziel-Build oder
  * `>Version`. `back`: Gast, den der Gastgeber wegen alter Version abgewiesen hat, danach geht es an diesen Tisch zurück.
+ * In einer laufenden Partie wartet der Gast still bis zum Ende (held).
  */
 export function reloadSoon(target: string, back?: { code: string; name: string }): void {
-  if (back) backAfter = { role: 'guest', code: back.code, name: back.name, why: 'update' };
+  if (back) {
+    backAfter = { role: 'guest', code: back.code, name: back.name, why: 'update' };
+    backAt = Date.now();
+  }
+  // Die App sieht Bögen, Packs und den nativen Tisch, also bestimmt sie den Moment (W102, Befehl update). Hat Capgo den
+  // Stand schon einmal zurückgerollt, kommt er bis zum nächsten Start der App nicht wieder
+  if (isApp())
+    return void prepareApp().then(
+      (next) => next && SS.get<string>(TARGET, '') !== next.build && hooks.update?.(next.build),
+    );
+  if (target.startsWith('>')) hostNewer = true;
   if (soon) return;
-  if (isApp()) void prepareApp();
+  if (held()) {
+    soon = setInterval(() => {
+      if (held()) return;
+      if (soon) clearInterval(soon);
+      soon = null;
+      reloadSoon(target);
+    }, 500);
+    return;
+  }
   if (SS.get<string>(TARGET, '') === target) {
     // Schon einmal dafür neu geladen und doch nicht angekommen: nur der Hinweis mit Knopf
     dlog('net', `Neuladen für ${target} brachte keinen neuen Stand, nur Hinweis`);
@@ -267,9 +321,9 @@ export function reloadSoon(target: string, back?: { code: string; name: string }
   const t0 = Date.now();
   soon = setInterval(() => {
     const dt = Date.now() - t0;
-    if (dt < SOON_MIN_MS || (App.view && myTurn(App.view)) || (dt < SOON_MAX_MS && busy())) return;
+    // held: Nach der Ankündigung kann noch eine neue Partie begonnen haben
+    if (dt < SOON_MIN_MS || held() || (App.view && myTurn(App.view)) || (dt < SOON_MAX_MS && busy())) return;
     if (soon) clearInterval(soon);
-    // Frei für den nächsten Anlauf: In der App kann das Umschalten scheitern, dann muss ein neues reloadSoon greifen
     soon = null;
     SS.set(TARGET, target);
     reloadApp();
@@ -296,6 +350,9 @@ async function check(force = false): Promise<boolean> {
   }
   return false;
 }
+
+/** In der App nach jedem ready: Ein wartender Stand wird neu gemeldet, auch wenn die Seite aus anderem Grund neu lud (W102) */
+export const checkApp = (): void => void (isApp() && check(true));
 
 export function initUpdateCheck(): void {
   if (isApp())
