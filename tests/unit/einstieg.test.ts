@@ -65,7 +65,9 @@ describe('Einstiegsstück', () => {
   it('lädt die Tischsprache (src/native/tisch, W78) samt ihren Texten nur per import() aus bridge.ts nach', () => {
     // Die Dateien des Stücks dürfen sich gegenseitig importieren
     const own = (f: string) => f.startsWith('native/tisch/');
-    const hits = staticImports(/(?:^|\/)(?:tisch\/[a-z-]+|texts\/tisch)$/).filter((h) => !own(h.split(':')[0]!));
+    const hits = staticImports(/(?:^|\/)(?:tisch\/[a-z-]+|texts\/tisch(?:-[a-z]+)?)$/).filter(
+      (h) => !own(h.split(':')[0]!),
+    );
     expect(hits).toEqual([]);
     expect(SOURCES.find((s) => s.f === 'native/bridge.ts')?.text).toMatch(/import\('\.\/tisch\/index'\)/);
   });

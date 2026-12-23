@@ -9,8 +9,6 @@ import { SEAT } from '../content/texts/seat';
 import { UI_TEXT } from '../content/texts/ui-sheets';
 import { EMOTE_GAP_MS, SOUND_GAP_MS, SOUNDS_ALL, TOSS_ALL, TURN_SECS } from '../game/constants';
 import type { Action, GameKind, TossItem, View } from '../game/types';
-import { betPart, hasBets } from '../game/bets';
-import { unreachable } from '../game/games';
 import { fastForward } from '../net/bots';
 import { doAct } from '../net/dispatch';
 import { guestLeave, guestStart, guestStop, guestWake } from '../net/guest';
@@ -42,7 +40,7 @@ import { legendOn, renderLegend } from './render/legend';
 import { fitLobby, renderLobby, turnLabel, turnText } from './render/lobby';
 import { openGameSettings, resetRulesFor } from './render/gamesettings';
 import { renderLog } from './render/log';
-import { FFWD_ON_HTML } from './render/result';
+import { abortQuestion, FFWD_ON_HTML, running } from './render/result';
 import { renderGame } from './render/schnautz';
 import { layoutSwapOpps, renderSh, shBtnTap, shMine, shSrc } from './render/shithead';
 import { barGuard } from './table/bar';
@@ -165,31 +163,6 @@ function selCard(kind: 'h' | 'm', i: number): void {
   else App.sel.m = App.sel.m === i ? null : i;
   App.anim = {};
   renderGame(v);
-}
-
-/** Läuft gerade eine Partie, die ein Abbruch ohne Ergebnis beenden würde? */
-const running = (v: View): boolean =>
-  v.phase === 'play' || v.phase === 'choose' || v.phase === 'swap' || v.phase === 'peek' || v.phase === 'end';
-
-/** Rückfrage vor „Neue Partie“ oder „Zur Lobby“ mitten in der Partie. Tipps erwähnt sie nur, wenn welche liegen, mit Einsatz den Verlust */
-function abortQuestion(v: View): string {
-  const A = UI_TEXT.ask;
-  const bets = hasBets(v.game) && Object.keys(betPart(v)?.bets ?? {}).length > 0 ? ` ${A.bets}` : '';
-  // W37 Fall 12: Mit Einsatz wird der Gastgeber Letzter der Abbruch-Wertung
-  if (v.rules.stake) return `${A.stake}${bets}`;
-  switch (v.game) {
-    case 'shithead':
-      return `${A.noShithead}${bets}`;
-    case 'durak':
-      return `${A.noDurak}${bets}`;
-    case 'schnautz':
-    case 'pasch':
-      return A.noWinner;
-    case 'cabo':
-      return A.noKing;
-    default:
-      return unreachable(v.game);
-  }
 }
 
 export function confirmBox(text: string, ok: string, cb: () => void): void {
