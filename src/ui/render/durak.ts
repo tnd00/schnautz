@@ -56,7 +56,7 @@ import type {
 } from '../table/types';
 import { dkNudge, dkNudgeLit } from '../durak/nudge';
 import { betActionHTML, betsOnMeSub, betSub } from './bets';
-import { dkcHTML, reignHTML } from './marks';
+import { dkcHTML, dkLate, reignHTML } from './marks';
 import { betResultHTML, botsOnlyHTML, type Sheet, type SheetRow } from './result';
 import { sign } from '../sign';
 
@@ -118,7 +118,7 @@ function dkTag(v: View, D: DkView, p: Player, waiting: readonly string[]): TagMo
     // Bis zur Enthüllung verrät auch das Etikett den Durak nicht
     if (D.durak === p.id)
       return App.zerHide === p.id ? null : { text: 'Durak', sign: LOSER_MARK.durak, kind: 'loser', cls: 'outt' };
-    return p.place ? { text: TABLE.tag.place(num(p.place)), kind: 'plain' } : null;
+    return p.place && !dkLate(v, p.id) ? { text: TABLE.tag.place(num(p.place)), kind: 'plain' } : null;
   }
   if (D.finished.includes(p.id)) return { text: TABLE.tag.place(num(p.place)), kind: 'plain' };
   const T = p.id === App.me ? DK_TABLE.meTag : DK_TABLE.tag;
@@ -151,7 +151,7 @@ function dkSeat(v: View, p: Player): SeatModel | null {
   const waiting = v.phase === 'play' ? dkWaiting(v) : [];
   const hn = dkCount(v, p.id);
   const play = v.phase === 'play';
-  const done = D.finished.includes(p.id);
+  const done = D.finished.includes(p.id) && !dkLate(v, p.id);
   let body: string;
   if (v.phase === 'over' && Array.isArray(raw) && raw.length) body = `<div class="dkshow">${cardsMini(raw)}</div>`;
   else if (hn) body = fanHTML(hn, { max: 5, deg: 12, ...DK_TABLE.fan(hn), deal: !!App.anim.deal });
@@ -529,7 +529,7 @@ function dkMe(v: View): MeModel | MeOut | null {
   const role = dkRole(v);
   const sel = new Set(dkSelected(v).idx);
   const ts = dkTrump(D);
-  const done = D.finished.includes(App.me);
+  const done = D.finished.includes(App.me) && !dkLate(v, App.me);
   const turn = v.phase === 'play' && dkWaiting(v).includes(App.me);
   // Wer am Zug sein könnte, sieht ausgegraut, was nicht geht. Antippbar bleibt jede Karte und trägt dann ihren Grund
   // (aria-disabled), beim Warten ohne Grau, denn dann geht gerade keine

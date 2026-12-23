@@ -93,6 +93,15 @@ describe('onCue (W10)', () => {
     ]);
   });
 
+  it('gibt den Spruch nur weiter, wenn die Stufe ihn zeigt', () => {
+    const seen: (string | undefined)[] = [];
+    const off = onCue((_c, m) => seen.push(m.taunt));
+    emit({ level: 'small' }, { text: 'nimmt 1 Karte', taunt: 'Unsere 1 Karten' });
+    emit({ level: 'mid', taunt: true }, { text: 'nimmt 7 Karten', taunt: 'Unsere 7 Karten' });
+    off();
+    expect(seen).toEqual(['', 'Unsere 7 Karten']);
+  });
+
   it('ein werfender Hörer hält die Meldung nicht auf', () => {
     const seen: CueEvent[] = [];
     const a = onCue(() => {
