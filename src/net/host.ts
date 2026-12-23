@@ -376,7 +376,8 @@ function hostOpen(resume: boolean): void {
       hostFail(NET_TEXT.noWebrtc);
       return;
     }
-    if (t === 'peer-unavailable') return;
+    // webrtc betrifft nur eine einzelne Verbindung (kaputtes Angebot eines Gasts), der Tisch bleibt erreichbar
+    if (t === 'peer-unavailable' || t === 'webrtc') return;
     setNet('reconnecting');
     if (peer.destroyed) {
       setTimeout(() => {

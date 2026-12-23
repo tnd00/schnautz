@@ -38,13 +38,29 @@ export const cleanName = (s: unknown): string =>
     .trim()
     .slice(0, NAME_MAX);
 
+/** Nimmt eine Verbindung gar nicht erst an (PeerJS verwirft das Angebot) */
+class OnlyJson {
+  constructor() {
+    throw new Error('Verbindung abgelehnt, nur JSON');
+  }
+}
+
+/**
+ * Das Format wählt bei PeerJS, wer sich verbindet, und jeder Peer nimmt Verbindungen an, auch ein Gast. Alles außer
+ * JSON glaubt den Längen in der Nachricht und legt Speicher dafür an, bevor unser Code sie sieht. `ids.test.ts` prüft,
+ * dass PeerJS kein weiteres Format kennt.
+ */
+const serializers = Object.fromEntries(
+  ['raw', 'binary', 'binary-utf8', 'default'].map((k) => [k, OnlyJson as never]),
+) as PeerOptions['serializers'];
+
 /**
  * Verbindungsoptionen. Für lokale Tests lässt sich ein eigener PeerServer per URL einstellen:
  * `?peerhost=127.0.0.1&peerport=9000&noice=1`
  */
 export function peerOptions(): PeerOptions {
   const q = new URLSearchParams(location.search);
-  const o: PeerOptions = { debug: 0 };
+  const o: PeerOptions = { debug: 0, serializers };
   const host = q.get('peerhost');
   if (host) {
     o.host = host;
