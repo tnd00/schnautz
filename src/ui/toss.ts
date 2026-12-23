@@ -21,6 +21,7 @@ import { cosmSay, say } from './a11y/say';
 import { emit, shakeEl } from './feedback';
 import { cueOf } from './levels';
 import { seatOrder } from './helpers';
+import { calm } from './prefs';
 import { hasSample, wantSample, type SampleName } from './samples';
 import { sfx, sfxCalm, type SoundName } from './sound';
 
@@ -206,7 +207,14 @@ export function playToss(e: TossEntry): void {
   const snd = SFX_OF[e.item];
   if (snd.startsWith('wurf_')) void wantSample(snd as SampleName);
   const mine = e.p === App.me;
+  const gen = TOSS.gen;
   const start = (): void => {
+    // W96: Ruhig nur, weil die App den nativen Tisch zeigt (hush in src/native/tisch)? Dort fliegt das Ding, der
+    // Aufschlag samt Klang wartet so lange
+    if (reduceMotion() && !calm()) {
+      setTimeout(() => gen === TOSS.gen && land(e), FLY_MS);
+      return;
+    }
     if (reduceMotion() || TOSS.flights >= MAX_FLIGHTS) {
       land(e);
       return;
