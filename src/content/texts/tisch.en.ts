@@ -11,4 +11,6 @@ export const TISCH = {
   open: (card: string): string => `Attack ${card}, open`,
   beaten: (card: string, by: string): string => `Attack ${card}, beaten with ${by}`,
   bito: (n: number): string => `Bito, ${n} ${n === 1 ? 'card' : 'cards'}`,
+  bitoWord: 'Bito',
+  tips: (n: number): string => `${n} ${n === 1 ? 'bet' : 'bets'}`,
 };

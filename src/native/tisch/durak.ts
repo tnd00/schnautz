@@ -22,12 +22,13 @@ import { num } from '../../ui/dom';
 import { dkButton, dkTapHand, dkTapTable, send } from '../../ui/durak/input';
 import { W } from '../../ui/helpers';
 import { calm } from '../../ui/prefs';
-import { dkLate } from '../../ui/render/marks';
+import { lateOut } from '../../ui/render/marks';
 import { dkBtnState, dkFrom, dkMine, dkRole, dkSelected, dkSpec, dkTargets, type DkBtn } from '../../ui/render/durak';
 import {
   barOf,
   type Built,
   card,
+  countWords,
   dropKey,
   faceOf,
   type Hit,
@@ -97,7 +98,7 @@ function seat(v: View, p: Player, built: Built): J {
   const zonen: J[] = [];
   const raw = D?.P[p.id];
   // Wer fertig ist, hat keine Hand mehr, auch keine „0 Handkarten“. Mit dem letzten Angriff erst ab der Enthüllung
-  const done = !!D?.finished.includes(p.id) && !dkLate(v, p.id);
+  const done = !!D?.finished.includes(p.id) && !lateOut(v, p.id);
   if (plays && D) {
     const ts = dkTrump(D);
     const hand = mine ? (dkMine(v) ?? []) : [];
@@ -233,7 +234,7 @@ function middle(v: View, built: Built): J {
         ...(info ? { text: plain(info) } : {}),
         ...(felder.length ? {} : { leer: over ? DK_UI.over : DK_UI.attackHere }),
       },
-      { id: 'counter', art: 'stapel', sag: TISCH.bito(D.discard), teile: [], anzahl: D.discard, text: 'Bito' },
+      { id: 'counter', art: 'stapel', sag: TISCH.bito(D.discard), teile: [], anzahl: D.discard, text: TISCH.bitoWord },
     ],
   };
 }
@@ -245,11 +246,11 @@ function build(v: View): Built {
   const play = v.phase === 'play' && !!D;
   const m = play ? dkSpec.me(v) : null;
   const btns = m && !('out' in m) ? (m.bar?.btns ?? []) : [];
-  const sheet = dkSpec.sheet(v);
+  const sheet = countWords(v, dkSpec.sheet(v), DK_SHEET);
   built.szene = sceneOf(v, dkSpec, plaetze, {
     richtung: play && !D.take && v.players.some((p) => p.id === D.def) && { von: dkFrom(v, D), an: D.def },
     mitte: middle(v, built),
-    leiste: play ? barOf(v, built, btns, press, { quick: dkSpec.status(v).quick }) : undefined,
+    leiste: barOf(v, built, btns, press, { quick: dkSpec.status(v).quick }),
     ergebnis: sheetOf(v, built, sheet, {
       kopf: sheet?.key === App.me ? 'clown' : sheet?.key ? 'pokal' : 'handschlag',
       zeile: (r) => (r.id === sheet?.key ? 'clown' : r.tone === 'win' ? 'krone' : undefined),

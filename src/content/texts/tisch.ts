@@ -14,7 +14,7 @@ export const TISCH = {
   /** Durak: übrige Karten des Durak am Ende */
   rest: (cards: string): string => `Übrige Karten, ${cards}`,
   /** Durak: Nachziehstapel */
-  deck: (n: number, under: string): string => `Stapel, ${n} Karten, unten ${under}`,
+  deck: (n: number, under: string): string => `Stapel, ${n} ${n === 1 ? 'Karte' : 'Karten'}, unten ${under}`,
   deckEmpty: (trump: string): string => `Stapel leer, ${trump}`,
   /** Durak: Tischfläche */
   table: 'Angriffe auf dem Tisch',
@@ -23,5 +23,9 @@ export const TISCH = {
   open: (card: string): string => `Angriff ${card}, offen`,
   beaten: (card: string, by: string): string => `Angriff ${card}, geschlagen mit ${by}`,
   /** Durak: abgewehrte Karten */
-  bito: (n: number): string => `Bito, ${n} Karten`,
+  bito: (n: number): string => `Bito, ${n} ${n === 1 ? 'Karte' : 'Karten'}`,
+  /** Durak: Wort unter den abgewehrten Karten */
+  bitoWord: 'Bito',
+  /** Etikett am Platz: wie viele auf diese Person getippt haben (im Web 🔮 mit Zahl) */
+  tips: (n: number): string => `${n} ${n === 1 ? 'Tipp' : 'Tipps'}`,
 };

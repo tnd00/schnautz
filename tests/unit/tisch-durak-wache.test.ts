@@ -15,7 +15,7 @@ import type { Drop, J } from '../../src/native/tisch/base';
 import { durak } from '../../src/native/tisch/durak';
 import { App } from '../../src/ui/app';
 import { dkBeatPair, dkSelected } from '../../src/ui/render/durak';
-import { rngF } from './helpers';
+import { endFindings, rngF } from './helpers';
 
 const IDS = ['h', 'a', 'b', 'c', 'd', 'e'];
 
@@ -80,6 +80,7 @@ describe('Szene Durak: Wer dran ist, hat immer einen Zug, und jeder angebotene Z
     const note = (k: string, detail: string): void => void (found.has(k) || found.set(k, detail));
     let lagen = 0;
     let zuege = 0;
+    let enden = 0;
     for (let g = 0; g < 150; g++) {
       const n = 2 + (g % 5);
       const { st, rng } = game(n, 9100 + g, g % 2 === 0);
@@ -143,12 +144,26 @@ describe('Szene Durak: Wer dran ist, hat immer einen Zug, und jeder angebotene Z
         expect(moved).toBe(true);
       }
       expect(st.phase).toBe('over');
+      const D = st.dk!;
+      const place = (id: string | undefined): number | undefined => st.players.find((p) => p.id === id)?.place;
+      const late = D.finished.filter((id) => place(id) === place(D.finished.at(-1)));
+      for (const p of st.players)
+        for (const hide of D.durak ? [D.durak, ''] : ['']) {
+          Object.assign(App, { me: p.id, zerHide: hide });
+          const s = durak.build(viewFor(st, p.id)).szene;
+          if (hide) enden++;
+          endFindings(s, st.winner, !!hide, late).forEach((x) =>
+            note(x.replace(/ [a-eh](?= |$)/, ''), `${x} für ${p.id} n=${n} g=${g}`),
+          );
+        }
+      App.zerHide = '';
     }
     App.me = '';
     App.role = null;
     App.ds = { idx: [], pair: null };
-    console.log('tisch-wache', JSON.stringify({ lagen, zuege, funde: found.size }));
+    console.log('tisch-wache', JSON.stringify({ lagen, zuege, enden, funde: found.size }));
     for (const [k, v] of found) console.log(`FUND ${k}\n  ${v}`);
     expect([...found.keys()]).toEqual([]);
+    expect(enden).toBeGreaterThan(100);
   });
 });
