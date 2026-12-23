@@ -692,6 +692,7 @@ export function guestMsg(raw: unknown): void {
       const win = m.s.sh?.win;
       // Restzeit in lokale Uhrzeit umrechnen, sofort beim Empfang
       if (win && win.left != null) win.at = Date.now() + num(win.left);
+      if (m.s.clock) m.s.clock.at = Date.now() + num(m.s.clock.left);
       const first = !App.view;
       applyView(m.s);
       // W27: Ohne vorige Ansicht laufen keine Effekte, den Wechsel nach einem Absturz meldet dann diese Stelle

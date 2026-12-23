@@ -480,6 +480,17 @@ describe('Nachfolger räumt auf', () => {
     expect(G.last?.players[0].cosm).toBeUndefined();
   });
 
+  it('rechnet die Zuguhr beim Empfang in Uhrzeit um, ein späteres Zeichnen stellt sie nicht zurück', () => {
+    const v = viewFor(table(), 'p-mia');
+    // Eine Uhrzeit vom Gastgeber gilt nicht, seine Uhr geht vielleicht anders
+    v.clock = { ids: ['p-mia'], left: 20_000, total: 20_000, at: 5 };
+    Object.assign(App, { role: 'guest', me: 'p-mia', code: 'ABCDE' });
+    const t0 = Date.now();
+    guestMsg({ t: 'state', s: v });
+    vi.advanceTimersByTime(12_000);
+    expect(G.last?.clock?.at).toBe(t0 + 20_000);
+  });
+
   it('scheitert die Übergabe, verwirft die nächste Ansicht den Stand', async () => {
     const st = await miaGotIt();
     st.host = 'h';
