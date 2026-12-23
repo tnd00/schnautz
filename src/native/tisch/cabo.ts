@@ -204,11 +204,14 @@ function seat(v: View, p: Player, C: CbView, b: Built): J {
     m.st = m.st.filter((s) => s !== 'target');
     if (m.tag?.kind === 'turn') m.tag = null;
   }
+  // Die Zählshow der letzten Runde läuft noch: Krone und `vorn` warten, auch wenn die Zeremonie nicht geladen hat und
+  // App.zerHide leer ist. Am Rundenende bleibt der König König
+  const late = v.phase === 'over' && counting();
   const pts = CBK.pts?.(v, p) ?? cbShownPoints(v, p);
   const target = v.rules.cb?.target ?? 100;
   const rest = target - pts;
   const called = C.cabo === p.id && v.phase === 'play';
-  const crown = !App.zerHide && reignOf(v)?.win === p.id;
+  const crown = !App.zerHide && !late && reignOf(v)?.win === p.id;
   const zonen: J[] = [];
   if (row)
     zonen.push({
@@ -239,6 +242,7 @@ function seat(v: View, p: Player, C: CbView, b: Built): J {
     st: row ? [] : ['zuschauer'],
     kurz: !!row && TISCH_CB.cards(row.length),
     hinweis: !row && (me ? CB_TABLE.out : CB_TABLE.later),
+    late,
     // Der Satz der Spec kennt schon den neuen Stand, während die Zählshow noch zählt
     sag: me
       ? CB_TABLE.me({ turn: !!m?.st.includes('turn') && v.phase === 'play', called, points: pts })

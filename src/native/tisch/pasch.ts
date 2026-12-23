@@ -359,9 +359,7 @@ function extra(v: View): (k: BarButton) => J {
     const roll = v.pa?.roll ?? 0;
     const becher = k.act === 'paroll';
     return {
-      text: own(k.label.replace(klein, '')),
-      ...(klein ? { unter: own(klein) } : {}),
-      ...(k.aria ? { sag: own(k.aria) } : {}),
+      ...(klein ? { text: own(k.label.replace(klein, '')), unter: own(klein) } : {}),
       ...(k.act === 'pablock' ? { an: PA.open } : {}),
       ...(becher ? { symbol: 'becher' } : {}),
       // Wer nicht dran ist, sieht statt des Wurfstands, wer gerade würfelt
