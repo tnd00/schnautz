@@ -18,17 +18,10 @@ export const CHANGELOG: readonly Release[] = [
         ],
       },
       {
-        h: 'Fairer at the table',
-        items: [
-          'Blocked words no longer get through the chat during a game either. A blocked name now stays out at private tables too.',
-          'When you snap in Spicker at the app table, the card you saw is the one that counts. If someone just beat you to it, it does not cost you a penalty card.',
-          'If a move in the app does not go out because the connection is gone, it tells you and you can tap again right away.',
-        ],
-      },
-      {
         h: 'Little things',
         items: [
-          'At the app table a throw only bangs when it lands, and the cup rattles when you stir it with your finger.',
+          'Blocked words no longer get through the chat during a game either. A blocked name now stays out at private tables too.',
+          'If the connection is gone, the app tells you that your tap did not go through.',
           'If sound is off in the app, your own music just keeps playing.',
           'Long names and texts are no longer cut off in the middle of an emoji.',
         ],

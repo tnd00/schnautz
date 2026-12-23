@@ -16,17 +16,10 @@
           ]
         },
         {
-          "h": "Fairer am Tisch",
-          "items": [
-            "Gesperrte Wörter kommen auch während der Partie nicht mehr durch den Chat. Ein gesperrter Name bleibt jetzt auch an privaten Tischen draußen.",
-            "Schnappst du am App-Tisch bei Spicker, zählt die Karte, die du gesehen hast. Kam dir jemand knapp zuvor, kostet dich das keine Strafkarte.",
-            "Geht ein Zug in der App nicht hinaus, weil die Verbindung weg ist, sagt sie es dir und du kannst gleich noch einmal tippen."
-          ]
-        },
-        {
           "h": "Kleinigkeiten",
           "items": [
-            "Am App-Tisch knallt ein Wurf erst beim Landen und der Becher klappert, wenn du ihn mit dem Finger rührst.",
+            "Gesperrte Wörter kommen auch während der Partie nicht mehr durch den Chat. Ein gesperrter Name bleibt jetzt auch an privaten Tischen draußen.",
+            "Ist die Verbindung weg, sagt dir die App, dass dein Tipp nicht ankam.",
             "Ist in der App der Ton aus, läuft deine eigene Musik einfach weiter.",
             "Lange Namen und Texte werden nicht mehr mitten in einem Emoji abgeschnitten."
           ]
