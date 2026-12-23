@@ -6,6 +6,7 @@
 import { LOBBY_CHAT_MAX, MIN_SEATS } from '../../game/constants';
 import { maxSeats, seatLimit } from '../../game/state';
 import { startPlan } from '../../game/seats';
+import { initial } from '../../game/names-filter';
 import { LOBBY_TALK, seatStuff } from '../../content/texts/seat';
 import type { GameKind, Player, View } from '../../game/types';
 import { App } from '../app';
@@ -102,7 +103,7 @@ function seatHTML(v: View, p: Player, i: number, fresh: boolean): string {
     ? `<button type="button" class="av pic" ${aim} aria-label="${label}">${pic}</button>`
     : p.bot
       ? `<button type="button" class="av av-bot" ${aim} aria-label="${label}">${ICON_BOT}</button>`
-      : `<button type="button" class="av" ${aim} aria-label="${label}">${esc(p.name.charAt(0).toUpperCase())}</button>`;
+      : `<button type="button" class="av" ${aim} aria-label="${label}">${esc(initial(p.name))}</button>`;
   const marks = v.game === 'shithead' ? shcHTML(p) : v.game === 'durak' ? dkcHTML(p) : '';
   return (
     `<li class="${cls}" ${aim}>${av}<span class="nm"><span class="nmt">${esc(p.name)}</span>` +

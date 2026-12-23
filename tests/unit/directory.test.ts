@@ -337,6 +337,22 @@ describe('Tor, Liste und Meldung', () => {
       body: { p_code: 'ABCD', p_name: 'Host', p_grund: 'spam', p_melder: 'ab'.repeat(8), p_gemeldet: 'Gast' },
     });
   });
+
+  // W98: Postgres lehnt ein halbes Emoji ab, dann käme die ganze Meldung nicht an
+  it('report und das Verzeichnis schicken nie ein halbes Emoji', async () => {
+    const text = `${'x'.repeat(dir.REPORT_TEXT_MAX - 1)}😀`;
+    expect(await dir.report('ABCD', 'Mia\ud83d', 'spam', 'Gast', text)).toBe(true);
+    expect(calls()[0].body).toMatchObject({ p_name: 'Mia', p_text: 'x'.repeat(dir.REPORT_TEXT_MAX - 1) });
+    // Die Datenbank nimmt höchstens 24 Zeichen, ein längerer Name darf die Meldung nicht verhindern
+    expect(await dir.report('ABCD', `${'x'.repeat(23)}😀`, 'name')).toBe(true);
+    expect(calls()[1].body).toMatchObject({ p_name: 'x'.repeat(23) });
+    // Ein Tisch, den 2.27 mit so einem Namen gespeichert hat
+    const st = table();
+    st.players[0].name = 'Host\ud83d';
+    dir.dirTick(st, 'ABCD');
+    await flush();
+    expect(calls()[2].body).toMatchObject({ p_gastgeber: 'Host' });
+  });
 });
 
 describe('Testmodus ohne Schreiben (W19, VITE_NO_LIVE=1)', () => {

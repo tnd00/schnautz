@@ -18,6 +18,13 @@ function table(game: GameKind): State {
 }
 
 describe('statRows', () => {
+  // W98: Postgres lehnt ein halbes Emoji ab, dann fehlte die Zeile. So ein Name steht noch in alten gespeicherten Tischen
+  it('schickt nie ein halbes Emoji', () => {
+    const st = table('schnautz');
+    st.players[1].name = 'Gast\ud83d';
+    expect(tischRow(st, 'ABC12').leute).toEqual(['Gastgeber', 'Gast']);
+  });
+
   it('meldet den Start jeder Partie mit Menschen und KIs, sonst nichts', () => {
     for (const game of ['schnautz', 'shithead', 'durak', 'cabo', 'pasch'] as const) {
       const st = table(game);

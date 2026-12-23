@@ -6,6 +6,7 @@
  */
 import { act } from '../game/actions';
 import { GAMES, ruleTags } from '../game/games';
+import { cut } from '../game/names-filter';
 import { openGuard } from '../game/open-guard';
 import { banKey, openSeats } from '../game/seats';
 import { isAcc, seatLimit } from '../game/state';
@@ -104,7 +105,7 @@ const codeOf = (res: Response): Promise<unknown> =>
       () => undefined,
     );
 
-const hostName = (st: State): string => (st.players.find((p) => p.id === st.host)?.name ?? '').slice(0, 16);
+const hostName = (st: State): string => cut(st.players.find((p) => p.id === st.host)?.name ?? '', 16);
 
 /** Gastgeber: bei jeder Änderung und alle 5 s, solange der Tisch offen ist oder es eben noch war. */
 export function dirTick(st: State, code: string, close?: boolean): void {
@@ -222,6 +223,8 @@ export async function listTables(): Promise<OpenRow[]> {
 
 /** Höchstens so lang geht eine gemeldete Chatnachricht mit (W34) */
 export const REPORT_TEXT_MAX = 240;
+/** Längere Namen lehnt `meldung` ab */
+const REPORT_NAME_MAX = 24;
 
 /**
  * Tisch oder Person melden. true, wenn die Meldung angekommen ist. `text` (W34): die gemeldete Chatnachricht, macht
@@ -236,11 +239,11 @@ export async function report(
   text?: string,
 ): Promise<boolean> {
   if (!dirAllowed() || noLive()) return false;
-  const chat = text?.trim().slice(0, REPORT_TEXT_MAX);
+  const chat = cut(text?.trim() ?? '', REPORT_TEXT_MAX);
   try {
     const res = await rpc('meldung', {
       p_code: code,
-      p_name: name,
+      p_name: cut(name, REPORT_NAME_MAX),
       p_grund: grund,
       p_melder: await deviceHash(),
       p_gemeldet: gemeldet ?? null,

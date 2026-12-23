@@ -10,6 +10,7 @@
  */
 import '../../styles/table/pasch-peek.css';
 import { PA_BONUS, PA_BONUS_AT, PA_UPPER } from '../../game/constants';
+import { initial } from '../../game/names-filter';
 import type { View } from '../../game/types';
 import { PA_FIELD_NAME } from '../../content/texts/common';
 import { PA_UI } from '../../content/texts/pasch-say';
@@ -61,7 +62,7 @@ export function peekHTML(v: View): string | null {
   const total = num(paPoints(v, pid));
   return (
     `<section id="papeek" class="papeek" aria-label="${esc(PA_UI.peekSay(name))}">` +
-    `<header class="pkhead"><span class="pkav" aria-hidden="true">${esc(name.charAt(0).toUpperCase())}</span>` +
+    `<header class="pkhead"><span class="pkav" aria-hidden="true">${esc(initial(name))}</span>` +
     `<span class="pkname">${PA_UI.blockOf(`<b>${esc(name)}</b>`)}</span>` +
     `<b class="pksum" aria-label="${esc(ptsText(total))}">${total}</b></header>` +
     `<div class="pkgrid"><div class="pkcol">${fs

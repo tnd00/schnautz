@@ -12,6 +12,7 @@ import { CHAT_MAX, EMOTES_ALL, PA_FIELDS, SOUNDS_ALL, TOSS_ALL } from '../game/c
 import { isGame } from '../game/games';
 import { LINE_ID, PHRASE_ID } from '../game/chat-ids';
 import { cosmFix } from '../game/cosmetics';
+import { cut } from '../game/names-filter';
 import { isAcc, MAX_SEATS_ALL, sanitizeRules } from '../game/state';
 import type { Player, State, View } from '../game/types';
 import { CARD_RE } from '../ui/cards';
@@ -62,10 +63,7 @@ const oneOfIn = (o: O, k: string, ok: readonly unknown[]): void => {
 const rank = (x: unknown): string => (typeof x === 'string' && CARD_RE.test(`C${x}`) ? x : bad());
 
 /** Name: Text, ohne Steuer-, Richtungs- und Spitzklammerzeichen, höchstens so lang wie beim Gastgeber (cleanName) */
-export const cleanViewName = (x: unknown): string =>
-  String(x ?? '')
-    .replace(NAME_BAD, '')
-    .slice(0, NAME_MAX);
+export const cleanViewName = (x: unknown): string => cut(String(x ?? '').replace(NAME_BAD, ''), NAME_MAX);
 
 /** Datensatz mit Kennungen als Schlüssel, jeder Wert durch `f` */
 function rec<T>(x: unknown, f: (v: unknown) => T): Record<string, T> {
@@ -192,7 +190,7 @@ function logEntry(x: unknown): void {
       // Englisch am Tisch: Kennungen von Kurz- und KI-Sprüchen, sonst fallen sie weg (der Text bleibt)
       if ('ph' in e && !(typeof e.ph === 'string' && PHRASE_ID.test(e.ph))) delete e.ph;
       if ('line' in e && !(typeof e.line === 'string' && LINE_ID.test(e.line))) delete e.line;
-      if (typeof e.text === 'string') e.text = e.text.slice(0, CHAT_MAX);
+      if (typeof e.text === 'string') e.text = cut(e.text, CHAT_MAX);
       break;
     case 'takeover':
       e.from = cleanViewName(e.from);

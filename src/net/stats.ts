@@ -4,6 +4,7 @@
  * öffentliche Schlüssel darf nur eintragen (Rechte und Grenzen in der Tabelle). Nachgeladen aus src/net/host.ts, nie
  * statisch importieren, sonst landet es im Einstiegsstück.
  */
+import { cut } from '../game/names-filter';
 import type { GameKind, LogEntry, State } from '../game/types';
 import { APP_VERSION } from '../content/version';
 
@@ -27,7 +28,6 @@ export interface StatRow {
 /** Beginn jeder Partie in diesem Tab, für die Dauer am Ende (nach dem Neuladen fehlt sie, dann rechnet die Ansicht) */
 const BEGIN = new Map<string, number>();
 
-const cut = (s: string, n: number): string => s.slice(0, n);
 const nameOf = (st: State, id: string | null | undefined): string | undefined => {
   const p = id ? st.players.find((x) => x.id === id) : undefined;
   return p ? cut(p.name, 24) : undefined;

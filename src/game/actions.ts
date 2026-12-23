@@ -31,7 +31,7 @@ import { phaseReject, rj } from './reject';
 import { LINE_ID } from './chat-ids';
 import { openGuard, strangerSits } from './open-guard';
 import { isLazy, logicOf } from './lazy-games';
-import { nameOk } from './names-filter';
+import { cut, nameOk } from './names-filter';
 import { APP_VERSION, cmpVersion } from '../content/version';
 
 const MAX_EMOTES_IN_LOG = 6;
@@ -105,10 +105,12 @@ export function act(st: State, pid: string, a: Action, rng?: Rng, auto = false):
       const canon = ph ? openGuard()?.phrase(ph) : undefined;
       const text =
         canon ??
-        String(a.text || '')
-          .replace(/\s+/g, ' ')
-          .trim()
-          .slice(0, lobby ? LOBBY_CHAT_MAX : CHAT_MAX);
+        cut(
+          String(a.text || '')
+            .replace(/\s+/g, ' ')
+            .trim(),
+          lobby ? LOBBY_CHAT_MAX : CHAT_MAX,
+        );
       if (!text) return null;
       // Offener Tisch: Menschen nur mit Kurzsprüchen. Die Ausnahme hängt am Platz, nie am bot-Flag im Payload
       const quick = ph ? !!canon : !!openGuard()?.chat(text, me);
