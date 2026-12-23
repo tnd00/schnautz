@@ -156,6 +156,8 @@ export function kinoFunde(s: J, alt: ReadonlySet<string>): string[] {
       if (typeof x === 'string' && !da(x)) out.push(`${st.art} nennt ${x}, das gibt es nicht`);
     for (const x of [st.ziel, st.ort, st.zone, st.platz])
       if (x !== undefined && !neu.has(x as string)) out.push(`${st.art} zielt auf ${String(x)}, das gibt es nicht`);
+    // v1.md, Kino Regel 7: Das Bild einer nur kurz angesehenen Karte käme am Zudecken der App vorbei, Spicker schickt keins
+    if (st.art === 'bewegen' && st.bild) out.push('bewegen nennt ein Bild');
     if (st.art === 'wuerfeln') {
       const teile = (st.teile ?? []) as string[];
       const augen = st.augen as number[];
