@@ -409,6 +409,39 @@ test('Gast blockiert den Gastgeber: dessen Sprüche fehlen bei ihm, nicht bei an
   await expect(lena.locator('#fly .bubble', { hasText: 'Na warte…' })).toHaveCount(0);
 });
 
+test('Privater Tisch (W88): melden und blockieren aus dem Menü, auch nach dem Neuladen', async ({ browser }) => {
+  const host = await (await desktop(browser)).newPage();
+  const code = await hostTable(host, 'Tahna');
+  const { page: lena, stub } = await guestPage(browser);
+  await joinTable(lena, code, 'Lena');
+  await startAll(host, [lena]);
+  const dh = await dhOf(lena, 'Tahna', host);
+  expect((await mustView(lena)).rules.open).toBeFalsy();
+
+  await lena.click('#btn-menu');
+  await lena.click('#menu-report');
+  const row = lena.locator('#modal .oreport .orow', { hasText: 'Tahna' });
+  const melden = async (): Promise<void> => {
+    await row.locator('[data-o=rep]').click();
+    await row.locator('[data-why=verhalten]').click();
+  };
+  await melden();
+  await expect(lena.locator('#toasts')).toContainText('Danke, wir schauen es uns an.');
+  expect(named(stub, 'meldung')[0].body).toMatchObject({ p_code: code, p_name: 'Tahna', p_gemeldet: dh });
+  // Die Grenze der Datenbank ist erreicht
+  await lena.route('**/rpc/meldung', (r) => r.fulfill({ status: 403, headers: CORS, json: { code: '42501' } }));
+  await melden();
+  await expect(lena.locator('#toasts')).toContainText('Du hast gerade schon viel gemeldet.');
+
+  await row.locator('[data-o=block]').click();
+  await expect(row.locator('[data-o=block]')).toHaveText('Blockiert');
+  await lena.reload();
+  await expect(lena.locator('#scr-game')).toBeVisible();
+  await hostChat(host, 'Na warte…');
+  await expect.poll(() => chatsIn(lena)).toContain('Na warte…');
+  await expect(lena.locator('#log')).not.toContainText('Na warte…');
+});
+
 test('Gastgeber blockiert einen Gast mitten in der Partie, der Gast spielt weiter', async ({ browser }) => {
   const { host, code } = await openHost(browser);
   const { page: guest } = await guestPage(browser);

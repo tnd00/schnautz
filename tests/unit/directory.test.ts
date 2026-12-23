@@ -338,6 +338,20 @@ describe('Tor, Liste und Meldung', () => {
     });
   });
 
+  it('report unterscheidet „schon viel gemeldet“ von allem anderen, was schiefgeht', async () => {
+    const mit = async (res: () => Response): Promise<boolean | null> => {
+      answer = res;
+      return dir.report('ABCD', 'Host', 'spam');
+    };
+    const err = (code: string, status: number) => () => new Response(JSON.stringify({ code }), { status });
+    expect(await mit(() => new Response(null, { status: 204 }))).toBe(true);
+    expect(await mit(err('42501', 403))).toBeNull();
+    expect(await mit(err('22023', 400))).toBe(false);
+    expect(await mit(() => new Response('kein JSON', { status: 502 }))).toBe(false);
+    fetchMock.mockRejectedValueOnce(new Error('offline'));
+    expect(await mit(err('42501', 403))).toBe(false);
+  });
+
   // W98: Postgres lehnt ein halbes Emoji ab, dann käme die ganze Meldung nicht an
   it('report und das Verzeichnis schicken nie ein halbes Emoji', async () => {
     const text = `${'x'.repeat(dir.REPORT_TEXT_MAX - 1)}😀`;

@@ -54,6 +54,8 @@ export const BRIDGE_TEXT = {
   noTable: 'Das geht nur am Tisch.',
   stakeInvalid: 'Diesen Einsatz gibt es nicht.',
   testNoLive: 'Im Testmodus geht keine Meldung raus.',
+  /** Auch im Bogen am Web-Tisch (src/open/report.ts) */
+  reportMany: 'Du hast gerade schon viel gemeldet. Versuch es in einer Stunde nochmal.',
   shakeNone: 'Schütteln geht gerade nicht.',
   knockGone: 'Die Anfrage ist schon vorbei.',
   accInvalid: 'Diese Konto-Kennung passt nicht.',
