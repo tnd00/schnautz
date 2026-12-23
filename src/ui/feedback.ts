@@ -875,7 +875,7 @@ export function chatBubble(pid: string | undefined, text: string, tier?: Rarity)
 }
 
 /** Name vor dem Satz wie am Tisch üblich: „Lena nimmt 5 Karten“, für einen selbst „Du nimmst 5 Karten“. */
-function labelText(pid: string | undefined, text: string, mineText?: string): string {
+export function labelText(pid: string | undefined, text: string, mineText?: string): string {
   const me = !!pid && pid === App.me;
   const name = !pid ? '' : me ? TABLE.meTile.me : (App.view?.players.find((p) => p.id === pid)?.name ?? '');
   return `${name} ${me && mineText ? mineText : text}`.trim();
@@ -1053,10 +1053,11 @@ export interface CueEvent {
   kind: string;
 }
 
-const cueFns = new Set<(c: CueEvent) => void>();
+type CueFn = (c: CueEvent, m: Msg) => void;
+const cueFns = new Set<CueFn>();
 
-/** Hörer für jede Meldung über `emit` (Brücke, Haptik und Klang am Rahmen). Gibt das Abmelden zurück. */
-export function onCue(fn: (c: CueEvent) => void): () => void {
+/** Hörer für jede Meldung über `emit` (Brücke, Haptik und Klang am Rahmen, W81: Text für den Tisch der App). Gibt das Abmelden zurück. */
+export function onCue(fn: CueFn): () => void {
   cueFns.add(fn);
   return () => cueFns.delete(fn);
 }
@@ -1074,7 +1075,7 @@ export function emit(cue: Cue | null, m: Msg): void {
   const level = levelInBatch(cue, BATCH);
   for (const fn of cueFns)
     try {
-      fn({ level, kind: cue.kind ?? 'hint' });
+      fn({ level, kind: cue.kind ?? 'hint' }, m);
     } catch {
       // Ein Hörer der Brücke darf die Meldung am Tisch nicht verhindern
     }

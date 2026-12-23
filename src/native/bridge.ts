@@ -17,13 +17,14 @@
  * 2.25 (W69): Premium-Abzeichen als cosmetics.badge, zurück in lobby.seats[] und party.seats[] als `badge: true`.
  * Konto und Ausrüstung merkt die Brücke und schickt sie an jedem Tisch einmal an den eigenen Platz.
  */
+import type { Meldung } from './tisch/meldung';
 import { chatText } from '../content/chat-text';
 import { APP_VERSION } from '../content/version';
 import { ctxOfState, rejectText } from '../content/texts';
 import { BRIDGE_TEXT } from '../content/texts/ui-core';
 import { frameState, send } from '../core/api';
 import { act } from '../game/actions';
-import { MIN_SEATS, STAKES } from '../game/constants';
+import { EMOTE_GAP_MS, MIN_SEATS, STAKES, TOSS_GAP_MS } from '../game/constants';
 import { cosmOf, isPhrase } from '../game/cosmetics';
 import { asEvening, eveningRows, myHeart, type EveningOut } from '../game/evening';
 import { abortResultOf, matchOf, resultOf, type GameResult } from '../game/result';
@@ -41,6 +42,7 @@ import { blockDh, blockedList, unblockDh } from '../open/blocked';
 import { App, watch, type NetState, type Role } from '../ui/app';
 import { offeredGames } from '../ui/app-games';
 import { muted } from '../ui/blocked';
+import { burst } from '../ui/burst';
 import { $ } from '../ui/dom';
 import { onCue, type CueEvent } from '../ui/feedback';
 import { setFrameOpen } from '../ui/frame-pause';
@@ -149,7 +151,7 @@ export type BridgeCommand =
   | { t: 'cosmetics'; equip: CosmIn; visible: boolean; badge?: boolean; empty?: true; musik?: string }
   /** W51: Ja oder Nein zur Anfrage aus dem Ereignis knock, die erste Antwort zählt (Tisch oder App) */
   | { t: 'knock'; id: string; ok: boolean }
-  /** W78: Tischsprache (tisch, antippen, ablegen, knopf, daneben), geprüft im nachgeladenen Stück src/native/tisch */
+  /** W78: Tischsprache (tisch, antippen, ablegen, knopf, geste, daneben), geprüft im nachgeladenen Stück src/native/tisch */
   | { t: 'tisch'; x: Record<string, unknown> };
 
 export interface BridgeGame {
@@ -277,7 +279,8 @@ type Msg =
   | { e: 'ready'; state: BridgeState; bridge: number; tisch?: number }
   | { e: 'state'; state: BridgeState }
   | { e: 'busy'; op: Op }
-  | { e: 'error'; op: Op; code: string; text: string; min?: number; max?: number }
+  /** `ms`: Restzeit bei toss.cool und emote.cool (W81) */
+  | { e: 'error'; op: Op; code: string; text: string; min?: number; max?: number; ms?: number }
   | { e: 'ask'; op: Op; text: string; yes: string; no: string }
   | { e: 'halle' }
   | { e: 'sheet'; name: string; open: true }
@@ -298,7 +301,9 @@ type Msg =
   /** W68: Der Tisch steht (Lobby oder Partie sichtbar), je Ankunft einmal, auch nach Neuladen und Gastgeberwechsel */
   | { e: 'connected'; code: string; role: 'host' | 'guest' }
   /** W78: Das Web zeichnet diese Partie nicht als Szene */
-  | { e: 'tisch'; an: false; grund: 'spiel' | 'fehler' };
+  | { e: 'tisch'; an: false; grund: 'spiel' | 'fehler' }
+  /** W81: Meldung am Tisch mit Text, nur solange die App Szenen zeigt */
+  | Meldung;
 
 /** Den Takt als Netz für Änderungen ohne Haken (etwa eine Ansicht, die ein Shithead-Ablauf zurückhält) */
 const TICK_MS = 250;
@@ -356,11 +361,26 @@ const phraseField = (text: string): { phrase?: string } => {
   return n ? { phrase: `phrase.${n}` } : {};
 };
 
+/** Letzte Chatzeilen für die Lobby und, mit `platz`, für die Szene am Tisch (W81) */
+function chatOf(v: View, me: string): (BridgeLobby['chat'][number] & { platz?: string })[] {
+  return v.log
+    .filter((e): e is Extract<LogEntry, { k: 'chat' }> => e.k === 'chat' && !muted(v, e))
+    .slice(-CHAT_MAX)
+    .map((e) => ({
+      id: e.n,
+      name: e.name ?? '',
+      text: chatText(e),
+      // W63: Kennung, wenn der Text eine Phrase ist, damit die App sie in ihrer Sprache zeigt
+      ...(e.ph && isPhrase(e.ph) ? { phrase: `phrase.${e.ph}` } : phraseField(e.text)),
+      at: e.at ?? 0,
+      me: e.p === me,
+      dev: devOf(v, e),
+      ...(v.phase !== 'lobby' && pById(v, e.p) ? { platz: e.p } : {}),
+    }));
+}
+
 function lobbyOf(v: View, me: string, host: boolean): BridgeLobby {
   const why = startWhy(v, host);
-  const chat = v.log
-    .filter((e): e is Extract<LogEntry, { k: 'chat' }> => e.k === 'chat' && !muted(v, e))
-    .slice(-CHAT_MAX);
   return {
     seats: seatsOf(v, me),
     limit: seatLimit(v),
@@ -371,16 +391,7 @@ function lobbyOf(v: View, me: string, host: boolean): BridgeLobby {
     fill: !!v.rules.fill,
     // Restzeit vom Gastgeber (v.next, autostart.ts), heruntergezählt wie in der Web-Lobby
     countdown: v.next != null ? nextSecs() : 0,
-    chat: chat.map((e) => ({
-      id: e.n,
-      name: e.name ?? '',
-      text: chatText(e),
-      // W63: Kennung, wenn der Text eine Phrase ist, damit die App sie in ihrer Sprache zeigt
-      ...(e.ph && isPhrase(e.ph) ? { phrase: `phrase.${e.ph}` } : phraseField(e.text)),
-      at: e.at ?? 0,
-      me: e.p === me,
-      dev: devOf(v, e),
-    })),
+    chat: chatOf(v, me),
     votes: votesOf(v),
     myVote: v.votes?.[me] ?? null,
     sonder: deviationNotes(v.rules, v.game).map((n) => n.title),
@@ -630,6 +641,7 @@ export function asCommand(x: unknown): BridgeCommand | null {
     case 'antippen':
     case 'ablegen':
     case 'knopf':
+    case 'geste':
     case 'daneben':
       return { t: 'tisch', x: o };
     default:
@@ -751,6 +763,12 @@ let overSeen = false;
 /** W36: Ergebnis der eben beendeten Partie. Es wartet, bis die Zeremonie den Verlierer enthüllt hat (App.zerHide) */
 let result: GameResult | null = null;
 
+/** Emote (`to` null) oder Wurf an die App, in der Lobby und an einem Tisch, den sie als Szene zeigt. `p.bot` sagt, ob es eine KI war */
+function postEmote(v: View, e: Extract<LogEntry, { k: 'emote' | 'toss' }>): void {
+  const what = e.k === 'toss' ? { to: e.to, id: e.item } : { to: null, id: e.e };
+  post({ e: 'emote', from: e.p ?? '', ...what, dev: devOf(v, e, pById(v, e.p)?.bot) });
+}
+
 /** Neues aus dem Verlauf als Ereignis (W27, W28, W36). Nach Laden, Beitritt oder neuem Tisch wird nichts nachgespielt */
 function events(): void {
   const v = App.view;
@@ -781,11 +799,8 @@ function events(): void {
       if (muted(v, e)) continue;
       if (e.k === 'host') post({ e: 'host', name: e.name ?? '' });
       else if (late) continue;
-      // Am Tisch spielt der Web-Teil Emotes und Würfe selbst ab. Sie kommen gerade erst, `p.bot` sagt, wer sie schickt
-      else if (screenNow === 'lobby' && e.k === 'emote')
-        post({ e: 'emote', from: e.p ?? '', to: null, id: e.e, dev: devOf(v, e, pById(v, e.p)?.bot) });
-      else if (screenNow === 'lobby' && e.k === 'toss')
-        post({ e: 'emote', from: e.p ?? '', to: e.to, id: e.item, dev: devOf(v, e, pById(v, e.p)?.bot) });
+      // Am Tisch spielt der Web-Teil Emotes und Würfe selbst ab, für Szenen der App läuft es über watch.fx
+      else if (screenNow === 'lobby' && (e.k === 'emote' || e.k === 'toss')) postEmote(v, e);
     }
     if (overSeen && !wasOver) result = resultOf(v, App.code);
   }
@@ -1098,8 +1113,15 @@ export const frame = {
       }
       case 'vote':
         return move('vote', { type: 'vote', game: c.game });
-      case 'emote':
+      case 'emote': {
+        // W81: dieselbe Drossel wie am Web-Tisch. Was sie schluckt, meldet sie mit Restzeit, der Gastgeber täte es still
+        const r = c.to ? burst('toss', TOSS_GAP_MS) : burst('emote', EMOTE_GAP_MS);
+        if (!r.ok) {
+          const [code, text] = c.to ? ['toss.cool', BRIDGE_TEXT.tossCool] : ['emote.cool', BRIDGE_TEXT.emoteCool];
+          return post({ e: 'error', op: 'emote', code, text, ms: r.cool });
+        }
         return move('emote', c.to ? ({ type: 'toss', item: c.id, to: c.to } as Action) : { type: 'emote', e: c.id });
+      }
       case 'heart':
         return move('heart', { type: 'heart', to: c.to });
       case 'tisch': {
@@ -1109,7 +1131,7 @@ export const frame = {
         return void import('./tisch/index').then(
           (m) => {
             tisch ??= m;
-            m.start({ post, mine, v: tischV() });
+            m.start({ post, mine, v: tischV(), chat: chatOf, emote: postEmote });
             m.command(c.x);
           },
           () => post({ e: 'tisch', an: false, grund: 'fehler' }),

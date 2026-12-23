@@ -8,6 +8,9 @@ export function nextSecs(): number {
   return NR.at ? Math.min(10, Math.max(0, Math.ceil((NR.at - Date.now()) / 1000))) : 0;
 }
 
+/** Dasselbe in Millisekunden, für die Szene der App (src/native/tisch) */
+export const nextMs = (): number => (NR.at ? Math.max(0, NR.at - Date.now()) : 0);
+
 function tick(): void {
   const s = nextSecs();
   document.querySelectorAll('.nextcd').forEach((e) => (e.textContent = String(s)));

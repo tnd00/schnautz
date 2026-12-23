@@ -5,22 +5,52 @@
  * Kennungen der zuletzt gesendeten Szene, nie über einen Selektor, und nehmen danach denselben Weg wie ein Finger.
  * Was gerade nicht geht, kommt als `error` mit `op: 'tisch'` zurück, nie still.
  */
-import { dkDropOf } from '../../game/drop/durak';
-import { dkWhyNot } from '../../game/durak';
-import { rj, type Reject } from '../../game/reject';
-import type { Action, View } from '../../game/types';
+import { dropOf } from '../../game/drop';
+import type { Reject } from '../../game/reject';
+import type { GameKind, LogEntry, View } from '../../game/types';
 import { ctxOfView, rejectText } from '../../content/texts';
 import { TISCH } from '../../content/texts/tisch';
-import { doAct } from '../../net/dispatch';
 import { App, watch } from '../../ui/app';
 import { ceremonyOn, ZER } from '../../ui/ceremony';
 import { $opt } from '../../ui/dom';
+import { onCue } from '../../ui/feedback';
 import { applyCalm } from '../../ui/prefs';
-import { dkButton, dkTapHand, dkTapTable, send } from '../../ui/durak/input';
-import { dkBtnState, dkMine, dkRole, type DkBtn } from '../../ui/render/durak';
 import { render } from '../../ui/render/index';
 import { SEQ } from '../../ui/shithead/sequence';
-import { buildDurak, dropKey, type Drop, type Hit } from './durak';
+import { type Drop, dropKey, type Geste, type Hit, type TischGame, type Tools } from './base';
+import { durak } from './durak';
+import { type Meldung, meldungOf } from './meldung';
+
+/**
+ * Spiele mit Szene. Was hier fehlt, zeigt die App als Web-Tisch (`an:false`, grund spiel). Ein neues Spiel kommt in
+ * LOAD dazu, `loadGame` holt sein Stück beim ersten Mal und zeichnet dann. Durak liegt im Stück der Tischsprache selbst.
+ */
+const GAMES: Partial<Record<GameKind, TischGame>> = { durak };
+const LOAD: Partial<Record<GameKind, () => Promise<TischGame>>> = {};
+const loading = new Set<GameKind>();
+
+/** Zeigt die App dieses Spiel als Szene? */
+const hasScene = (g: GameKind): boolean => !!GAMES[g] || !!LOAD[g];
+
+function loadGame(g: GameKind): void {
+  const load = LOAD[g];
+  if (!load || loading.has(g)) return;
+  loading.add(g);
+  load()
+    .then(
+      (m) => {
+        GAMES[g] = m;
+        schedule();
+      },
+      // Ohne sein Stück zeigt die App den Web-Tisch, der nächste `tisch an` versucht es wieder
+      () => {
+        if (!S.on || App.view?.game !== g) return;
+        stop();
+        off('fehler');
+      },
+    )
+    .finally(() => loading.delete(g));
+}
 
 /** Was das Stück von der Brücke braucht. Szenen gehen als Text, alles andere als Objekt */
 export interface TischApi {
@@ -29,9 +59,15 @@ export interface TischApi {
   mine(o: 'tisch', type: string): void;
   /** Tischsprache, die Web und App gemeinsam können, 0 ohne */
   v: number;
+  /** W81: letzte Chatzeilen mit `platz`, wie in der Lobby */
+  chat(v: View, me: string): object[];
+  /** W81: Emote oder Wurf, Form wie in der Lobby */
+  emote(v: View, e: Extract<LogEntry, { k: 'emote' | 'toss' }>): void;
 }
 type TischMsg =
-  { e: 'tisch'; an: false; grund: 'spiel' | 'fehler' } | { e: 'error'; op: 'tisch'; code: string; text: string };
+  | Meldung
+  | { e: 'tisch'; an: false; grund: 'spiel' | 'fehler' }
+  | { e: 'error'; op: 'tisch'; code: string; text: string };
 
 /** Grenze einer Szene als kompakter JSON-Text in UTF-8 (v1.md, Grenzen beim Dekodieren) */
 const MAX_BYTES = 524288;
@@ -39,20 +75,6 @@ const MAX_BYTES = 524288;
 const FRAME_MS = 16;
 /** Solange `sperre` gilt, fragt das Stück so oft nach, ob sie vorbei ist (Ende von Flug, Zeremonie, Fenster) */
 const LOCK_POLL_MS = 100;
-const DK_BTNS: readonly string[] = ['dkgo', 'dkpass', 'dkbeat', 'dktransfer', 'dktake'];
-/** Welcher Zug aus einem Tipp werden kann, für die Ablehnung des Gastgebers */
-const TYPE: Readonly<Record<string, string>> = {
-  dkgo: 'dkattack',
-  dkbeat: 'dkdefend',
-  dktransfer: 'dktransfer',
-  dktake: 'dktake',
-  dkpass: 'dkpass',
-  ready: 'ready',
-  force: 'force',
-  rematch: 'rematch',
-  lobbynow: 'tolobby',
-};
-
 const S = {
   api: null as TischApi | null,
   /** Die App will Szenen (`tisch an`), bis `tisch an:false` */
@@ -65,6 +87,9 @@ const S = {
   off: '',
   hits: new Map<string, Hit>(),
   drops: new Map<string, Drop>(),
+  gesten: new Map<string, Geste>(),
+  /** Knöpfe außer der Reihe (4er, Bombe, Für X spielen): Sie gehen auch während `sperre` (v1.md, a0 offen.md 17) */
+  free: new Set<string>(),
   queued: false,
   at: 0,
   hooked: false,
@@ -84,6 +109,10 @@ export function start(api: TischApi): void {
     prev?.();
     schedule();
   };
+  // W81: nur solange die App diese Partie als Szene zeigt, sonst zeigt der Web-Tisch selbst alles
+  onCue((c, m) => {
+    if (App.view && watch.scene?.(App.view.game)) S.api?.post(meldungOf(c, m));
+  });
 }
 
 function schedule(): void {
@@ -94,8 +123,8 @@ function schedule(): void {
 
 /**
  * Flüge und Zeremonien einer Partie, die die App als Szene zeigt, sieht niemand: Die Klasse calm (wie „Ruhig“) kürzt
- * sie, ohne die Einstellung zu ändern. Lobby, andere Spiele und `an:false` stellen per applyCalm den eingestellten Stand
- * wieder her, denn dort zeigt die App den Web-Tisch.
+ * sie, ohne die Einstellung zu ändern. Lobby, Spiele ohne Szene und `an:false` stellen per applyCalm den eingestellten
+ * Stand wieder her, denn dort zeigt die App den Web-Tisch.
  */
 function hush(on: boolean): void {
   if (typeof window === 'undefined') return;
@@ -106,15 +135,24 @@ function hush(on: boolean): void {
 function stop(): void {
   S.on = false;
   watch.table = undefined;
+  watch.scene = undefined;
+  watch.fx = undefined;
   hush(false);
+}
+
+/** Tabellen der letzten Szene leeren: Ab jetzt trifft keine alte Kennung mehr */
+function forget(): void {
+  S.hits.clear();
+  S.drops.clear();
+  S.gesten.clear();
+  S.free.clear();
 }
 
 function off(grund: 'spiel' | 'fehler'): void {
   S.api?.post({ e: 'tisch', an: false, grund });
   // Die nächste Szene geht auf jeden Fall wieder ganz hinaus, auch wenn sie der letzten gleicht
   S.sig = '';
-  S.hits.clear();
-  S.drops.clear();
+  forget();
 }
 
 /** Baut die Szene und schickt sie, wenn sie sich geändert hat. Außerhalb einer Partie schweigt das Web */
@@ -133,11 +171,10 @@ export function flush(): void {
     // Kein `an:false` in der Lobby (v1.md 3f88850), die nächste Partie meldet sich neu
     hush(false);
     S.off = '';
-    S.hits.clear();
-    S.drops.clear();
+    forget();
     return;
   }
-  if (v.game !== 'durak') {
+  if (!hasScene(v.game)) {
     // Hier zeigt die App den Web-Tisch selbst: Bewegung wie eingestellt
     hush(false);
     const key = `${v.game}|${v.games}`;
@@ -148,14 +185,18 @@ export function flush(): void {
     return;
   }
   S.off = '';
+  const g = GAMES[v.game];
+  if (!g) return loadGame(v.game);
   let b;
   try {
-    b = buildDurak(v);
+    b = g.build(v);
   } catch {
     stop();
     return off('fehler');
   }
   hush(true);
+  const chat = S.api.chat(v, App.me);
+  if (chat.length) b.szene.chat = chat;
   // Sperre (v1.md a86655a): Die Szene geht trotzdem hinaus, ihr Ende bringt eine neue Szene ohne sperre
   if (locked()) {
     b.szene.sperre = true;
@@ -163,14 +204,13 @@ export function flush(): void {
     if (S.poll) clearTimeout(S.poll);
     S.poll = setTimeout(schedule, LOCK_POLL_MS);
   }
-  // Der Vergleich übergeht seq und die Restzeit der Uhr, Swift zählt selbst herunter
-  const u = b.szene.uhr as { restMs: number } | undefined;
-  const rest = u?.restMs ?? 0;
-  if (u) u.restMs = 0;
-  const sig = JSON.stringify(b.szene);
-  if (u) u.restMs = rest;
+  // Der Vergleich übergeht seq und jede Restzeit (Zuguhr, 4er-Fenster, angesehene Karte), Swift zählt selbst herunter
+  const sig = JSON.stringify(b.szene, (k, x: unknown) => (k === 'restMs' || k === 'weiterMs' ? 0 : x));
   S.hits = b.hits;
   S.drops = b.drops;
+  S.gesten = b.gesten;
+  const { knoepfe = [] } = (b.szene.leiste ?? {}) as { knoepfe?: { id: string; ausserReihe?: boolean }[] };
+  S.free = new Set(knoepfe.filter((k) => k.ausserReihe).map((k) => k.id));
   if (sig === S.sig) return;
   S.seq += 1;
   b.szene.seq = S.seq;
@@ -195,17 +235,22 @@ export function command(x: Record<string, unknown>): void {
         S.on = true;
         S.sig = '';
         watch.table = schedule;
+        watch.scene = hasScene;
+        watch.fx = (v, e) => {
+          if (hasScene(v.game)) S.api?.emote(v, e);
+        };
         schedule();
       } else if (x.an === false) {
         stop();
-        S.hits.clear();
-        S.drops.clear();
+        forget();
       }
       return;
     case 'antippen':
       return str(x.id) ? tap(x.id) : undefined;
     case 'knopf':
-      return str(x.id) ? tap(x.id) : undefined;
+      return str(x.id) ? tap(x.id, str(x.wahl) ? x.wahl : undefined) : undefined;
+    case 'geste':
+      return x.art === 'wurf' && str(x.id) ? swipe(x.id, x.a, x.v) : undefined;
     case 'ablegen':
       return str(x.von) && str(x.nach) ? drop(x.von, x.nach) : undefined;
     case 'daneben':
@@ -223,7 +268,7 @@ function fail(v: View | null, r: Reject | null, code?: string, text?: string): v
 }
 
 /**
- * Sperren wie beim Finger: Antwort auf den letzten Zug steht aus (App.busy, auch für dkTapHand und dkButton), ein
+ * Sperren wie beim Finger: Antwort auf den letzten Zug steht aus (App.busy, auch für die Eingaben der Spiele), ein
  * Ablauf läuft (SEQ.busy), Zeremonie samt Zeitlupe und verborgenem Verlierer, ein Fenster mit Rückfrage (#modal).
  * Der Finger trifft in diesen Lagen nichts oder wird geschluckt, die App bekommt den Grund.
  */
@@ -231,71 +276,47 @@ function locked(): boolean {
   return App.busy || SEQ.busy || ceremonyOn() || ZER.slow || !!App.zerHide || !!$opt('#modal > *');
 }
 
-/** Hand, Angriff und Knöpfe. Unbekannte Kennungen fallen still weg (v1.md, App an Web) */
-function tap(id: string): void {
-  const hit = S.on ? S.hits.get(id) : undefined;
+const tools = (wahl?: string): Tools => ({ fail, mine: (type) => S.api?.mine('tisch', type), wahl });
+
+/** Ansicht für eine Eingabe, null solange gesperrt ist (dann geht der Grund an die App). `free` übergeht die Sperre */
+function ready(free = false): View | null {
   const v = App.view;
-  if (!hit || !v) return;
-  if (locked()) return fail(v, null, 'tisch.busy', TISCH.busy);
-  const api = S.api;
-  switch (hit.k) {
-    case 'hand': {
-      const i = (dkMine(v) ?? []).indexOf(hit.c);
-      if (i < 0) return fail(v, rj('any.cardGone'));
-      const r = dkWhyNot(v, App.me, hit.c);
-      if (r) return fail(v, r);
-      api?.mine('tisch', 'dkdefend');
-      return dkTapHand(i);
-    }
-    case 'pair': {
-      const D = v.dk;
-      const i = D ? D.table.findIndex((p) => p.a === hit.a) : -1;
-      if (!D || i < 0) return fail(v, rj('any.cardGone'));
-      if (D.table[i].d) return fail(v, rj('dk.beaten'));
-      if (dkRole(v) !== 'defend') return fail(v, rj('dk.notDefender', { p: D.def }));
-      api?.mine('tisch', 'dkdefend');
-      return dkTapTable(i);
-    }
-    case 'btn':
-      return button(v, hit.act);
-  }
+  if (!v) return null;
+  if (free || !locked()) return v;
+  fail(v, null, 'tisch.busy', TISCH.busy);
+  return null;
 }
 
-function button(v: View, act: string): void {
-  const api = S.api;
-  if (DK_BTNS.includes(act)) {
-    const kind = act as DkBtn;
-    const s = dkBtnState(v, kind);
-    if (!s.ok) return fail(v, s.why);
-    api?.mine('tisch', TYPE[act]);
-    // Ohne Knopfschutz: Die Kennung trifft genau den Knopf der letzten Szene (a0, offen.md 12)
-    return dkButton(kind, true);
-  }
-  const type = Object.hasOwn(TYPE, act) ? TYPE[act] : '';
-  if (!type) return;
-  api?.mine('tisch', type);
-  doAct({ type } as Action);
+/** Karten, Felder, Zonen, Plätze und Knöpfe. Unbekannte Kennungen fallen still weg (v1.md, App an Web) */
+function tap(id: string, wahl?: string): void {
+  const hit = S.on ? S.hits.get(id) : undefined;
+  const v = hit && ready(S.free.has(id));
+  if (v) hit(v, tools(wahl));
+}
+
+const clamp = (x: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, x));
+
+/** Wurf per Wischen auf eine Zone mit `gesten` */
+function swipe(id: string, a: unknown, schwung: unknown): void {
+  const go = S.on ? S.gesten.get(id) : undefined;
+  if (!go || !Number.isFinite(a) || !Number.isFinite(schwung)) return;
+  const v = ready();
+  if (v) go(v, tools(), clamp(a as number, -180, 180), clamp(schwung as number, 0, 100));
 }
 
 /** Ablegen nur als Paar aus der Tabelle, geprüft gegen die aktuelle Ansicht wie beim Ziehen */
 function drop(von: string, nach: string): void {
-  const k = dropKey(von, nach);
-  const d = S.on ? S.drops.get(k) : undefined;
-  const v = App.view;
-  if (!d || !v) return;
-  if (locked()) return fail(v, null, 'tisch.busy', TISCH.busy);
-  const r = dkDropOf(v, App.me, { g: 'durak', cards: d.cards }, d.dst);
+  const d = S.on ? S.drops.get(dropKey(von, nach)) : undefined;
+  const v = d && ready();
+  if (!v) return;
+  const r = dropOf(v, App.me, d.key, d.dst);
   if (!r.ok) return fail(v, r.r);
-  const a = r.a;
-  S.api?.mine('tisch', a.type);
-  if (a.type === 'dkdefend') send(a, [a.i]);
-  else if (a.type === 'dkattack' || a.type === 'dktransfer') send(a, a.idx);
+  S.api?.mine('tisch', r.a.type);
+  GAMES[v.game]?.commit(v, r.a);
 }
 
 /** Tipp daneben: Auswahl loslassen wie Escape am Tisch */
 function away(): void {
-  if (!S.on || App.view?.game !== 'durak') return;
-  if (!App.ds.idx.length && App.ds.pair == null) return;
-  App.ds = { idx: [], pair: null };
-  render();
+  const g = App.view?.game;
+  if (S.on && g && GAMES[g]?.away()) render();
 }

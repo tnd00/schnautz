@@ -2,8 +2,8 @@
  * Gemeinsames Ergebnisblatt aller Spiele (`renderSheet`) mit Knöpfen, Wartetext und Tippzeile, dazu „Tisch ansehen“
  * und die Leiste, wenn nur noch KIs spielen.
  */
-import { shCanBet } from '../../game/bets';
-import { onlyBotsPlaying, reignOf } from '../../game/games';
+import { betPart, hasBets, shCanBet } from '../../game/bets';
+import { onlyBotsPlaying, reignOf, unreachable } from '../../game/games';
 import type { Card, Player, ShBetResult, View } from '../../game/types';
 import { ffwdInLog } from '../../net/pace';
 import { App } from '../app';
@@ -20,6 +20,7 @@ import { nameOf } from '../helpers';
 import { nextSecs } from '../nextround';
 import { canChallenge, mustAccept, rematchLine, rematchMark } from './rematch';
 import { BETS, listAnd, RESULT } from '../../content/texts/ui-docs';
+import { UI_TEXT } from '../../content/texts/ui-sheets';
 import { renderEmotes } from './emotes';
 
 /**
@@ -37,6 +38,31 @@ export function peekHTML(v: View, me: Player | null): string {
     (me && !me.ready ? `<button class="btn primary" data-act="ready">${next}</button>` : '') +
     '</div>'
   );
+}
+
+/** Läuft gerade eine Partie, die ein Abbruch ohne Ergebnis beenden würde? */
+export const running = (v: View): boolean =>
+  v.phase === 'play' || v.phase === 'choose' || v.phase === 'swap' || v.phase === 'peek' || v.phase === 'end';
+
+/** Rückfrage vor „Neue Partie“ oder „Zur Lobby“ mitten in der Partie. Tipps erwähnt sie nur, wenn welche liegen, mit Einsatz den Verlust */
+export function abortQuestion(v: View): string {
+  const A = UI_TEXT.ask;
+  const bets = hasBets(v.game) && Object.keys(betPart(v)?.bets ?? {}).length > 0 ? ` ${A.bets}` : '';
+  // W37 Fall 12: Mit Einsatz wird der Gastgeber Letzter der Abbruch-Wertung
+  if (v.rules.stake) return `${A.stake}${bets}`;
+  switch (v.game) {
+    case 'shithead':
+      return `${A.noShithead}${bets}`;
+    case 'durak':
+      return `${A.noDurak}${bets}`;
+    case 'schnautz':
+    case 'pasch':
+      return A.noWinner;
+    case 'cabo':
+      return A.noKing;
+    default:
+      return unreachable(v.game);
+  }
 }
 
 /** Statt des Knopfs, sobald vorgespult wird */

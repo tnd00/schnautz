@@ -6,12 +6,13 @@
 import { describe, expect, it } from 'vitest';
 import { botDecide } from '../../src/bots/index';
 import { act } from '../../src/game/actions';
-import { dkDropOf } from '../../src/game/drop/durak';
+import { dropOf } from '../../src/game/drop';
 import { dkWaiting } from '../../src/game/durak';
 import { addPlayer, newState } from '../../src/game/state';
 import type { Action, State, View } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
-import { buildDurak, type J } from '../../src/native/tisch/durak';
+import type { Drop, J } from '../../src/native/tisch/base';
+import { durak } from '../../src/native/tisch/durak';
 import { App } from '../../src/ui/app';
 import { dkBeatPair, dkSelected } from '../../src/ui/render/durak';
 import { rngF } from './helpers';
@@ -31,18 +32,14 @@ function game(n: number, seed: number, transfer: boolean): { st: State; rng: () 
 type Btn = { id: string; ok?: boolean };
 type Teil = { id: string; tap?: { ok?: boolean }; ziehen?: { ziele?: string[] } };
 
-function scene(
-  st: State,
-  pid: string,
-  idx: number[],
-): { v: View; s: J; drops: Map<string, { cards: string[]; dst: unknown }> } {
+function scene(st: State, pid: string, idx: number[]): { v: View; s: J; drops: Map<string, Drop> } {
   App.me = pid;
   App.role = 'host';
   App.zerHide = '';
   App.ds = { idx, pair: null };
   const v = viewFor(st, pid);
-  const b = buildDurak(v);
-  return { v, s: b.szene, drops: b.drops as never };
+  const b = durak.build(v);
+  return { v, s: b.szene, drops: b.drops };
 }
 
 const buttons = (s: J): Btn[] => ((s.leiste as J | undefined)?.knoepfe as Btn[] | undefined) ?? [];
@@ -122,7 +119,7 @@ describe('Szene Durak: Wer dran ist, hat immer einen Zug, und jeder angebotene Z
               if (!a || r) note(`Knopf ${k.id} mit ${c} abgelehnt ${role}`, `${lage} -> ${JSON.stringify(r)}`);
             }
             for (const [key, d] of sel.drops) {
-              const r = dkDropOf(sel.v, pid, { g: 'durak', cards: d.cards as never }, d.dst as never);
+              const r = dropOf(sel.v, pid, d.key, d.dst);
               zuege++;
               if (!r.ok) {
                 note(`Ziehen ${key.replace('\u0000', ' nach ')} angeboten, Regel lehnt ab ${role}`, lage);

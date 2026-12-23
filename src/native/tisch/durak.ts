@@ -7,152 +7,85 @@
 import { suitOf } from '../../game/cards';
 import { dkCount, dkRoom, dkTrump, dkWhyNot } from '../../game/durak';
 import { dkDropsFor } from '../../game/drop/durak';
-import type { DropKey } from '../../game/drop';
-import { reignOf } from '../../game/games';
+import { rj } from '../../game/reject';
 import type { Card, Player, View } from '../../game/types';
-import { ctxOfView, rejectText } from '../../content/texts';
 import { SUIT_NAME, TABLE } from '../../content/texts/table';
 import { DK_TABLE } from '../../content/texts/table-dk';
 import { DK_SHEET } from '../../content/texts/status-dk';
 import { DK_UI } from '../../content/texts/ui-dk-cb-pa';
-import { RESULT } from '../../content/texts/ui-docs';
 import { TISCH } from '../../content/texts/tisch';
 import { App } from '../../ui/app';
 import { cardName } from '../../ui/cards';
-import { pById, seatOrder, W } from '../../ui/helpers';
-import { dkFrom, dkMine, dkRole, dkSelected, dkSpec, dkTargets } from '../../ui/render/durak';
-import { sheetWaits, waitsFor } from '../../ui/render/result';
-import { canChallenge, mustAccept } from '../../ui/render/rematch';
-import type { BarButton, TagKind } from '../../ui/table/types';
-import type { StatusTone } from '../../ui/status';
-import type { Reject } from '../../game/reject';
+import { dkButton, dkTapHand, dkTapTable, send } from '../../ui/durak/input';
+import { W } from '../../ui/helpers';
+import { dkBtnState, dkFrom, dkMine, dkRole, dkSelected, dkSpec, dkTargets, type DkBtn } from '../../ui/render/durak';
+import {
+  barOf,
+  type Built,
+  card,
+  dropKey,
+  type Hit,
+  type J,
+  newBuilt,
+  plain,
+  sceneOf,
+  seatOf,
+  seatsOf,
+  sheetOf,
+  type TischGame,
+  why,
+} from './base';
 
-/** Ein Objekt der Szene. Felder mit undefined fallen beim JSON-Text weg (fehlt heißt null, v1.md Schema) */
-export type J = { [k: string]: unknown };
-
-/** Was eine Kennung der letzten Szene beim Tipp auslöst. Karten statt Indizes, die Hand kann sich verschieben */
-export type Hit = { k: 'hand'; c: Card } | { k: 'pair'; a: Card } | { k: 'btn'; act: string };
-
-/** Ein erlaubtes Paar fürs Ablegen: die gezogenen Karten und das Ziel wie beim Ziehen im Web */
-export interface Drop {
-  cards: Card[];
-  dst: DropKey;
-}
-
-export interface Built {
-  szene: J;
-  hits: Map<string, Hit>;
-  /** Schlüssel `von` + NUL + `nach` */
-  drops: Map<string, Drop>;
-}
-
-export const dropKey = (von: string, nach: string): string => `${von}\u0000${nach}`;
-
-/** HTML aus eigenem Code (Status, Blatt) als Klartext: Auszeichnung weg, Entities zurück. Namen kamen maskiert hinein */
-export function plain(h: string): string {
-  return h
-    .replace(/<[^>]*>/g, '')
-    .replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|nbsp);/gi, (_, e: string) => {
-      const k = e.toLowerCase();
-      if (k === 'amp') return '&';
-      if (k === 'lt') return '<';
-      if (k === 'gt') return '>';
-      if (k === 'quot') return '"';
-      if (k === 'nbsp') return ' ';
-      return String.fromCodePoint(k.startsWith('#x') ? parseInt(k.slice(2), 16) : Number(k.slice(1)));
-    })
-    .replace(/\s+/g, ' ')
-    .trim();
-}
-
-/** Eigene Beschriftungen ohne Zeichen („gepasst ✓“, „⚔️ Revanche“): Symbole kommen in der Szene getrennt vom Text */
-const own = (s: string): string =>
-  plain(s)
-    .replace(/[\u{1F000}-\u{1FAFF}☀-➿]|️|‍/gu, '')
-    .replace(/\s+/g, ' ')
-    .trim();
-
-const why = (v: View, r: Reject | null | undefined): string | undefined =>
-  r ? rejectText(r, ctxOfView(v)) : undefined;
-
-const TAG_ART: Readonly<Record<TagKind, string>> = {
-  plain: 'schlicht',
-  turn: 'dran',
-  done: 'fertig',
-  role: 'rolle',
-  take: 'nimmt',
-  knock: 'klopft',
-  call: 'ruft',
-  king: 'koenig',
-  loser: 'verlierer',
-  four: 'rein',
-  bet: 'tipp',
-};
-/** Zeichen des Web (Emoji, sign) als Symbolname der Tischsprache */
-const SYMBOL: Readonly<Record<string, string>> = {
-  '👑': 'krone',
-  '💩': 'haufen',
-  '🤡': 'clown',
-  '🏆': 'pokal',
-  '🤝': 'handschlag',
-};
-const symOf = (ch: string | undefined): string | undefined =>
-  ch && Object.hasOwn(SYMBOL, ch) ? SYMBOL[ch] : undefined;
-const TONE: Readonly<Record<StatusTone, string>> = {
-  calm: 'ruhig',
-  turn: 'dran',
-  alert: 'alarm',
-  knock: 'klopfen',
-  over: 'ende',
-};
-const STATE: Readonly<Record<string, string>> = {
-  turn: 'dran',
-  think: 'denkt',
-  done: 'fertig',
-  out: 'raus',
-  offline: 'offline',
-  target: 'ziel',
-  win: 'vorn',
-  lose: 'getroffen',
-  called: 'gerufen',
-};
-const INTENT: Readonly<Record<BarButton['intent'], string>> = {
-  go: 'los',
-  alt: 'neben',
-  take: 'nehmen',
-  call: 'ruf',
-  toggle: 'schalter',
+/** Welcher Zug aus einem Knopf wird, für die Ablehnung des Gastgebers */
+const TYPE: Readonly<Record<DkBtn, string>> = {
+  dkgo: 'dkattack',
+  dkbeat: 'dkdefend',
+  dktransfer: 'dktransfer',
+  dktake: 'dktake',
+  dkpass: 'dkpass',
 };
 
-const card = (id: string, c: Card, trump: boolean, more: J = {}): J => ({
-  id,
-  art: 'karte',
-  bild: c,
-  sag: cardName(c),
-  ...(trump ? { trumpf: true } : {}),
-  ...more,
-});
+const tapHand =
+  (c: Card): Hit =>
+  (v, t) => {
+    const i = (dkMine(v) ?? []).indexOf(c);
+    if (i < 0) return t.fail(v, rj('any.cardGone'));
+    const r = dkWhyNot(v, App.me, c);
+    if (r) return t.fail(v, r);
+    t.mine('dkdefend');
+    dkTapHand(i);
+  };
 
-/** Uhr ab jetzt, Swift zählt selbst weiter (v1.md, Uhr) */
-function clockOf(v: View, ids: readonly string[]): J | undefined {
-  const c = v.clock;
-  if (!c || !c.ids.length) return undefined;
-  const voll = Math.max(0, Math.min(600000, Math.round(c.total)));
-  const end = c.at ? c.at : Date.now() + c.left;
-  const rest = Math.max(0, Math.min(voll, Math.round(end - Date.now())));
-  const in_ = c.ids.filter((id) => ids.includes(id));
-  return in_.length ? { ids: in_, restMs: rest, vollMs: voll } : undefined;
-}
+const tapPair =
+  (a: Card): Hit =>
+  (v, t) => {
+    const D = v.dk;
+    const i = D ? D.table.findIndex((p) => p.a === a) : -1;
+    if (!D || i < 0) return t.fail(v, rj('any.cardGone'));
+    if (D.table[i].d) return t.fail(v, rj('dk.beaten'));
+    if (dkRole(v) !== 'defend') return t.fail(v, rj('dk.notDefender', { p: D.def }));
+    t.mine('dkdefend');
+    dkTapTable(i);
+  };
 
-/** Ein Platz. `ich` ist der eigene, `meIn` ob ich überhaupt am Tisch sitze (sonst ist niemand Wurfziel) */
-function seat(v: View, p: Player, meIn: boolean, built: Built): J {
+const press =
+  (act: string): Hit =>
+  (v, t) => {
+    const kind = act as DkBtn;
+    const s = dkBtnState(v, kind);
+    if (!s.ok) return t.fail(v, s.why);
+    t.mine(TYPE[kind]);
+    // Ohne Knopfschutz: Die Kennung trifft genau den Knopf der letzten Szene (a0, offen.md 12)
+    dkButton(kind, true);
+  };
+
+/** Ein Platz mit Handkarten, Zähler und Rolle dieses Spiels */
+function seat(v: View, p: Player, built: Built): J {
   const D = v.dk;
   const mine = p.id === App.me;
   const plays = !!D && p.id in D.P;
   const m = plays ? dkSpec.seat(v, p) : null;
   const hide = App.zerHide === p.id;
-  const rg = reignOf(v);
-  const zeichen = hide ? [] : [rg?.win === p.id && 'krone', rg?.lose === p.id && 'clown'].filter(Boolean);
   const hn = plays ? dkCount(v, p.id) : 0;
   const zonen: J[] = [];
   const raw = D?.P[p.id];
@@ -182,45 +115,16 @@ function seat(v: View, p: Player, meIn: boolean, built: Built): J {
       zonen.push({ id: `${p.id}:hand`, art: 'hand', sag: TABLE.cards(hn), teile: [], anzahl: hn });
     }
   }
-  const st = new Set((m?.st ?? []).map((s) => STATE[s]).filter(Boolean));
-  if (m?.tag?.think) st.add('denkt');
-  if (p.away && !p.bot) st.add('weg');
-  if (!plays) st.add('zuschauer');
-  if (v.phase === 'over' && D?.durak === p.id && !hide) st.add('getroffen');
-  const tag = m?.tag;
-  const n = p.dkc ?? 0;
-  return {
-    id: p.id,
-    name: p.name,
-    ...(mine ? { ich: true } : {}),
-    ...(p.bot ? { ki: true } : {}),
-    ...(p.cosm?.avatar ? { figur: `avatar.${p.cosm.avatar}` } : {}),
-    ...(p.cosm?.badge ? { abzeichen: true } : {}),
-    // Vinyl dunkel gibt es seit 2.26.6 nur noch als Alias von Vinyl (folgt dem Thema des Betrachters)
-    ...(p.cosm?.karten
-      ? { kosmetik: { karten: `karten.${p.cosm.karten === 'vinyl-dark' ? 'vinyl' : p.cosm.karten}` } }
-      : {}),
-    ...(zeichen.length ? { zeichen } : {}),
-    ...(mine && plays && !done ? { wert: { art: 'karten', zahl: hn, text: TABLE.cards(hn) } } : {}),
-    ...(n && !hide ? { marken: [{ symbol: 'clown', zahl: n, text: own(DK_SHEET.count(n)) }] } : {}),
-    ...(tag
-      ? {
-          etikett: {
-            text: own(tag.text) || own(tag.title ?? ''),
-            art: TAG_ART[tag.kind],
-            ...(tag.think ? { denkt: true } : {}),
-            ...(symOf(tag.sign) ? { symbol: symOf(tag.sign) } : {}),
-          },
-        }
-      : {}),
-    zustaende: [...st],
-    wurfziel: meIn && !mine,
-    ...(!meIn || mine ? { wurfgrund: mine ? TISCH.aimSelf : TISCH.aimNoSeat } : {}),
+  return seatOf(v, p, m, {
+    lose: 'clown',
+    wert: mine && plays && !done && { art: 'karten', zahl: hn, text: TABLE.cards(hn) },
+    wieOft: DK_SHEET.count,
+    st: [...(plays ? [] : ['zuschauer']), ...(v.phase === 'over' && D?.durak === p.id && !hide ? ['getroffen'] : [])],
     zonen,
-    ...(!mine && plays && (hn || !done) ? { kurz: TABLE.cards(hn) } : {}),
-    ...(mine && !plays ? { hinweis: DK_TABLE.out } : {}),
-    sag: own(mine ? meSay(v) : (m?.say ?? '')) || p.name,
-  };
+    kurz: !mine && plays && (hn > 0 || !done) && TABLE.cards(hn),
+    hinweis: mine && !plays && DK_TABLE.out,
+    sag: mine ? meSay(v) : (m?.say ?? ''),
+  });
 }
 
 function meSay(v: View): string {
@@ -240,7 +144,7 @@ function handCards(v: View, hand: readonly Card[], built: Built): J[] {
   return hand.map((c, i) => {
     const id = `hand:${c}`;
     const r = tappable ? dkWhyNot(v, App.me, c) : null;
-    if (tappable) built.hits.set(id, { k: 'hand', c });
+    if (tappable) built.hits.set(id, tapHand(c));
     // Wie der Adapter beim Ziehen: eine gewählte Karte nimmt alle gewählten mit
     const cards = sel.has(i) ? [...sel].map((j) => hand[j]) : [c];
     const ziele: J[] = [];
@@ -249,7 +153,7 @@ function handCards(v: View, hand: readonly Card[], built: Built): J[] {
         // Weiterschieben per Ziehen hat in v1 kein Ziel in der Szene, es bleibt der Knopf
         const nach = dst.z === 'table' ? 'table' : dst.z === 'pair' ? `pair:${D.table[dst.i]?.a}` : '';
         if (!nach || nach === 'pair:undefined') continue;
-        built.drops.set(dropKey(id, nach), { cards, dst });
+        built.drops.set(dropKey(id, nach), { key: { g: 'durak', cards }, dst });
         ziele.push({ id: nach, text: dst.z === 'pair' ? DK_UI.btn.beat : undefined });
       }
     }
@@ -278,7 +182,7 @@ function middle(v: View, built: Built): J {
   const felder = D.table.map((p, i) => {
     const pick = role === 'defend' && !p.d;
     const id = `pair:${p.a}`;
-    if (pick) built.hits.set(id, { k: 'pair', a: p.a });
+    if (pick) built.hits.set(id, tapPair(p.a));
     return {
       id,
       teile: [
@@ -326,100 +230,35 @@ function middle(v: View, built: Built): J {
   };
 }
 
-/** Knöpfe am eigenen Platz aus dem Modell (dkBar über dkSpec.me), Gründe als Klartext */
-function bar(v: View, built: Built): J | undefined {
-  const m = dkSpec.me(v);
-  const btns = m && !('out' in m) ? (m.bar?.btns ?? []) : [];
-  if (!btns.length) return undefined;
-  return {
-    knoepfe: btns.map((b) => {
-      built.hits.set(b.act, { k: 'btn', act: b.act });
-      // Weiterschieben trägt zwei Beschriftungen (twoLabel), der Vorlesename ist die lange
-      const text = own(b.aria ?? b.label);
-      return {
-        id: b.act,
-        text,
-        art: INTENT[b.intent],
-        ok: b.ok,
-        ...(b.ok ? {} : { grund: why(v, b.why) }),
-        ...(b.pulse ? { puls: true } : {}),
-      };
-    }),
-  };
-}
-
-/** Ergebnis am Partieende aus dkSheet, Knöpfe wie sheetBtns ohne „Tisch ansehen“ (den Tisch zeigt die App selbst) */
-function result(v: View, built: Built): J | undefined {
-  const s = dkSpec.sheet(v);
-  if (!s || App.zerHide) return undefined;
-  const me = pById(v, App.me);
-  const host = App.role === 'host';
-  const knoepfe: J[] = [];
-  const btn = (id: string, text: string, art: string): void => {
-    built.hits.set(id, { k: 'btn', act: id });
-    knoepfe.push({ id, text: own(text), art, ok: true });
-  };
-  if (host && v.phase === 'over') btn('lobbynow', RESULT.toLobby, 'neben');
-  if (me?.ready) {
-    if (host && v.players.some((p) => waitsFor(v, p))) btn('force', RESULT.force, 'neben');
-  } else if (me) {
-    if (mustAccept(v)) btn('ready', RESULT.rematchAccept, 'los');
-    else if (canChallenge(v)) {
-      btn('ready', RESULT.newGame, 'neben');
-      btn('rematch', RESULT.rematch, 'los');
-    } else btn('ready', s.next === 'game' ? RESULT.newGame : RESULT.nextRound, 'los');
-  }
-  const loser = s.key;
-  return {
-    titel: plain(s.title),
-    symbol: loser === App.me ? 'clown' : loser ? 'pokal' : 'handschlag',
-    ...(plain(s.lead) ? { text: plain(s.lead) } : {}),
-    ...(loser ? { schluessel: loser } : {}),
-    ...(s.keyNote && plain(s.keyNote) ? { urteil: plain(s.keyNote) } : {}),
-    ...(s.taunt?.text ? { spruch: { text: s.taunt.text, gut: s.taunt.good } } : {}),
-    ...(own(s.bets) ? { tipps: own(s.bets) } : {}),
-    zeilen: s.rows.map((r) => ({
-      platz: r.id,
-      ...(r.place != null ? { rang: r.place } : {}),
-      name: plain(r.name),
-      ...(r.id === loser ? { symbol: 'clown' } : r.tone === 'win' ? { symbol: 'krone' } : {}),
-      kern: plain(r.core),
-      ...(r.short ? { kurz: plain(r.short) } : {}),
-      ...(r.cards?.length ? { karten: [...r.cards] } : {}),
-      ...(r.tone ? { ton: r.tone === 'win' ? 'gut' : r.tone === 'lose' ? 'schlecht' : 'schwimmt' } : {}),
-    })),
-    weiter: s.next === 'game' ? 'partie' : 'runde',
-    leiste: { knoepfe },
-    ...(sheetWaits(v).ids.length ? { wartet: sheetWaits(v).ids } : {}),
-  };
-}
-
-/** Die ganze Szene ohne `seq`, die setzt der Absender */
-export function buildDurak(v: View): Built {
-  const built: Built = { szene: {}, hits: new Map(), drops: new Map() };
+function build(v: View): Built {
+  const built = newBuilt();
   const D = v.dk;
-  const meP = pById(v, App.me);
-  const meIn = !!meP;
-  const order = meP ? [meP, ...seatOrder(v)] : v.players;
-  const plaetze = order.map((p) => seat(v, p, meIn, built));
-  const st = dkSpec.status(v);
-  const actor = dkSpec.actor(v);
+  const plaetze = seatsOf(v).map((p) => seat(v, p, built));
   const play = v.phase === 'play' && !!D;
-  const ids = order.map((p) => p.id);
-  const ergebnis = result(v, built);
-  built.szene = {
-    v: 1,
-    seq: 0,
-    spiel: 'durak',
-    ich: App.me,
-    plaetze,
-    ...(actor && ids.includes(actor) ? { fokus: actor } : {}),
-    ...(play && D && !D.take && ids.includes(D.def) ? { richtung: { von: dkFrom(v, D), an: D.def } } : {}),
+  const m = play ? dkSpec.me(v) : null;
+  const btns = m && !('out' in m) ? (m.bar?.btns ?? []) : [];
+  const sheet = dkSpec.sheet(v);
+  built.szene = sceneOf(v, dkSpec, plaetze, {
+    richtung: play && !D.take && v.players.some((p) => p.id === D.def) && { von: dkFrom(v, D), an: D.def },
     mitte: middle(v, built),
-    ...(play ? { leiste: bar(v, built) } : {}),
-    status: { text: plain(st.main), ...(plain(st.sub) ? { unter: plain(st.sub) } : {}), ton: TONE[st.tone] },
-    ...(play ? { uhr: clockOf(v, ids) } : {}),
-    ...(ergebnis ? { ergebnis } : {}),
-  };
+    leiste: play ? barOf(v, built, btns, press, { quick: dkSpec.status(v).quick }) : undefined,
+    ergebnis: sheetOf(v, built, sheet, {
+      kopf: sheet?.key === App.me ? 'clown' : sheet?.key ? 'pokal' : 'handschlag',
+      zeile: (r) => (r.id === sheet?.key ? 'clown' : r.tone === 'win' ? 'krone' : undefined),
+    }),
+  });
   return built;
 }
+
+export const durak: TischGame = {
+  build,
+  commit(_v, a) {
+    if (a.type === 'dkdefend') send(a, [a.i]);
+    else if (a.type === 'dkattack' || a.type === 'dktransfer') send(a, a.idx);
+  },
+  away() {
+    if (!App.ds.idx.length && App.ds.pair == null) return false;
+    App.ds = { idx: [], pair: null };
+    return true;
+  },
+};

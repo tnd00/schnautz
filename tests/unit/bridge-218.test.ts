@@ -257,6 +257,31 @@ describe('Ereignisse aus dem Verlauf', () => {
     expect(events('emote').at(-1)).toEqual({ e: 'emote', from: 'h', to: 'g', id: 'tomato', dev: '12'.repeat(8) });
   });
 
+  it('W81: Zu schnelle Würfe und Reaktionen schluckt schon die Brücke und nennt die Restzeit', async () => {
+    const { resetBurst } = await import('../../src/ui/burst');
+    resetBurst();
+    const st = await table();
+    // Der Gastgeber zählt Würfe aus den Fällen davor sonst mit
+    const { H } = await import('../../src/net/host');
+    H.rate = (await import('../../src/net/rate')).newRateBook();
+    const before = errors().length;
+    const thrown = (): number => st.log.filter((e) => e.k === 'toss').length;
+    const was = thrown();
+    for (let i = 0; i < 4; i++) br.frame.send({ t: 'emote', id: 'tomato', to: 'g' });
+    await flush();
+    expect(thrown() - was).toBe(3);
+    const [e, ...more] = errors().slice(before) as { ms: number }[];
+    expect(more).toEqual([]);
+    expect(e).toMatchObject({ e: 'error', op: 'emote', code: 'toss.cool' });
+    expect(e.ms).toBeGreaterThan(0);
+    expect(e.ms).toBeLessThanOrEqual(5000);
+    // Reaktionen haben ihre eigene Drossel
+    for (let i = 0; i < 4; i++) br.frame.send({ t: 'emote', id: '😂' });
+    await flush();
+    expect(errors().at(-1)).toMatchObject({ op: 'emote', code: 'emote.cool' });
+    resetBurst();
+  });
+
   it('nach neuer Ansicht ohne Tisch wird nichts nachgespielt', async () => {
     const { App, watch } = await import('../../src/ui/app');
     const st = await table();

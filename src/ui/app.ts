@@ -1,4 +1,4 @@
-import type { TossItem, View } from '../game/types';
+import type { GameKind, LogEntry, TossItem, View } from '../game/types';
 import type { Timer } from './dom';
 import { LS } from './storage';
 
@@ -18,11 +18,12 @@ export const watch: {
   /** W51: Jemand klopft beim Gastgeber an, und die Anfrage endet (src/net/knock.ts) */
   knock?: (k: { id: string; name: string; secs: number }) => void;
   knockEnd?: (id: string, why: 'yes' | 'no' | 'late' | 'gone') => void;
-  /**
-   * W78: Der Tisch ist gezeichnet (renderTable), nur gesetzt, solange die App Szenen will (src/native/tisch). Daran
-   * erkennt auch die Zeremonie, dass Durak gerade nur als Szene zu sehen ist
-   */
+  /** W78: Der Tisch ist gezeichnet (renderTable), nur gesetzt, solange die App Szenen will (src/native/tisch) */
   table?: () => void;
+  /** W78: Zeigt die App dieses Spiel gerade als Szene? Dann sieht niemand den Web-Tisch darunter, auch keine Show */
+  scene?: (g: GameKind) => boolean;
+  /** W81: Emote oder Wurf am Tisch, sobald er ankommt (liveFx), auch während ein Ablauf die Ansicht zurückhält */
+  fx?: (v: View, e: Extract<LogEntry, { k: 'emote' | 'toss' }>) => void;
 } = {};
 
 /** Einmalige Animationen für das nächste Rendern. */
