@@ -1,0 +1,340 @@
+/*
+ * W78: Shithead als Szene der Tischsprache v1 (src/native/tisch/shithead.ts) in festen Lagen, dazu der Weg einer Eingabe
+ * aus der App bis zum Zug. Dass nichts vorab verraten wird und jeder Tipp gilt, prüft tisch-shithead-wache.test.ts über
+ * viele Partien. Mit TISCH_OUT=<ordner> schreibt der Test die Szenen für `python3 werkzeuge/pruefe.py <ordner>`.
+ */
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act } from '../../src/game/actions';
+import { SH_WIN_MS } from '../../src/game/constants';
+import { addPlayer, newState } from '../../src/game/state';
+import type { Card, ShState, State, View } from '../../src/game/types';
+import { viewFor } from '../../src/game/view';
+import { dragLabel } from '../../src/content/texts/drag';
+import { TABLE } from '../../src/content/texts/table';
+import { SH_TABLE } from '../../src/content/texts/table-sh';
+import { SH_UI } from '../../src/content/texts/ui-sz-sh';
+import { type J, own } from '../../src/native/tisch/base';
+import { command, flush, start, TISCH_STATE } from '../../src/native/tisch/index';
+import { shithead } from '../../src/native/tisch/shithead';
+import { App } from '../../src/ui/app';
+import { cardName } from '../../src/ui/cards';
+import { SEQ } from '../../src/ui/shithead/sequence';
+import { syncWin, resetWin } from '../../src/ui/shithead/window';
+import { rngF } from './helpers';
+
+const doAct = vi.hoisted(() => vi.fn());
+vi.mock('../../src/net/dispatch', () => ({ doAct }));
+vi.mock('../../src/ui/render/shithead', async (orig) => ({
+  ...(await orig<typeof import('../../src/ui/render/shithead')>()),
+  renderSh: () => {},
+}));
+
+vi.mock('../../src/ui/render/index', async (orig) => ({
+  ...(await orig<typeof import('../../src/ui/render/index')>()),
+  render: () => {},
+}));
+
+const IDS = ['h', 'a', 'b', 'c', 'd', 'e'];
+const NAMES = ['Mia', 'Lena', 'Kalle', 'Tom', 'Uschi', 'Ben'];
+
+/** Shithead zu `n` mitten in der Partie, h am Zug, feste Karten */
+function table(n = 3, phase: 'swap' | 'play' = 'play', names = NAMES): { st: State; S: ShState } {
+  const rng = rngF(5);
+  const st = newState('h', names[0]);
+  act(st, 'h', { type: 'game', game: 'shithead' }, rng);
+  act(st, 'h', { type: 'rules', rules: { seats: 6, sh: { ...st.rules.sh, four: true } } }, rng);
+  for (let i = 1; i < n; i++) addPlayer(st, IDS[i], names[i]);
+  expect(act(st, 'h', { type: 'start' }, rng)).toBeNull();
+  const S = st.sh!;
+  const P: Record<string, [Card[], Card[], Card[]]> = {
+    h: [
+      ['H9', 'S9', 'CK', 'D5'],
+      ['DB', 'HA', 'S2'],
+      ['C6', 'D7', 'S3'],
+    ],
+    a: [
+      ['C9', 'D9', 'H4'],
+      ['SK', 'H10', 'DA'],
+      ['CB', 'C3', 'H6'],
+    ],
+    b: [['S5', 'S6'], [], []],
+  };
+  for (const [id, [hand, up, down]] of Object.entries(P)) if (S.P[id]) S.P[id] = { hand, up, down };
+  if (phase === 'play') {
+    for (const p of st.players) p.ready = true;
+    st.phase = 'play';
+    st.turn = 0;
+    S.pile = ['C5', 'D8'];
+    S.win = null;
+  }
+  return { st, S };
+}
+
+const OUT = process.env.TISCH_OUT;
+const EMOJI = /[\u2600-\u27BF]|\p{Extended_Pictographic}|\uFE0F/u;
+function emojiIn(x: unknown, path = ''): string[] {
+  if (typeof x === 'string') return EMOJI.test(x) ? [`${path}: ${x}`] : [];
+  if (Array.isArray(x)) return x.flatMap((y, i) => emojiIn(y, `${path}[${i}]`));
+  if (x && typeof x === 'object')
+    return Object.entries(x).flatMap(([k, y]) => (k === 'name' || k === 'spruch' ? [] : emojiIn(y, `${path}.${k}`)));
+  return [];
+}
+
+function sceneFor(st: State, me: string, name = ''): J {
+  App.me = me;
+  App.role = me === 'h' ? 'host' : 'guest';
+  App.view = viewFor(st, me);
+  const s = shithead.build(App.view).szene;
+  expect(emojiIn(s)).toEqual([]);
+  if (OUT && name) {
+    mkdirSync(OUT, { recursive: true });
+    writeFileSync(join(OUT, `${name}.json`), JSON.stringify({ e: 'szene', szene: { ...s, seq: 1 } }, null, 1));
+  }
+  return s;
+}
+
+/** Etikett am Ziel wie beim Ziehen im Web */
+const legen = (n: number): string => dragLabel({ k: 'sh.play', a: { n } }, { card: String, name: () => undefined });
+const platz = (s: J, id: string): J => (s.plaetze as J[]).find((p) => p.id === id)!;
+const zone = (s: J, id: string): J =>
+  [...(s.plaetze as J[]).flatMap((p) => p.zonen as J[]), ...((s.mitte as J).zonen as J[])].find((z) => z.id === id)!;
+const teil = (s: J, id: string): J =>
+  [...(s.plaetze as J[]).flatMap((p) => p.zonen as J[]), ...((s.mitte as J).zonen as J[])]
+    .flatMap((z) => [...((z.teile as J[]) ?? []), ...((z.felder as J[]) ?? []).flatMap((f) => f.teile as J[])])
+    .find((t) => t.id === id)!;
+const knoepfe = (s: J): J[] => ((s.leiste as J | undefined)?.knoepfe as J[]) ?? [];
+
+function clean(): void {
+  Object.assign(App, { me: '', role: null, zerHide: '', view: null, busy: false, throwing: false, code: '' });
+  App.ss = { src: null, idx: [] };
+  App.sw = { h: null, u: null };
+  Object.assign(SEQ, { ov: null, prev: null, busy: false });
+  resetWin();
+  doAct.mockReset();
+}
+beforeEach(() => {
+  clean();
+  // Vitest läuft ohne DOM, gefragt wird nur nach einem offenen Fenster und nach Karten am Web-Tisch
+  vi.stubGlobal('document', { hidden: false, querySelector: () => null });
+});
+afterEach(() => {
+  clean();
+  vi.unstubAllGlobals();
+});
+
+describe('Szene Shithead', () => {
+  it('Tauschrunde: beide Reihen antippbar und gegenseitig Ziele, Anleitung, Bereit', () => {
+    const { st } = table(3, 'swap');
+    App.sw.h = 2;
+    const s = sceneFor(st, 'h', 'shithead-tausch-host');
+    const felder = zone(s, 'h:auslage').felder as J[];
+    expect(felder.map((f) => (f.teile as J[]).map((t) => t.id))).toEqual([
+      ['down:0', 'up:DB'],
+      ['down:1', 'up:HA'],
+      ['down:2', 'up:S2'],
+    ]);
+    expect(teil(s, 'down:0')).toMatchObject({ bild: null });
+    expect(teil(s, 'down:0').tap).toBeUndefined();
+    expect(teil(s, 'hand:CK')).toMatchObject({ wahl: true, ziel: true, tap: { ok: true } });
+    const ziele = (teil(s, 'hand:H9').ziehen as { ziele: J[] }).ziele;
+    expect(ziele.map((z) => z.id)).toEqual(['up:DB', 'up:HA', 'up:S2']);
+    expect(ziele[0].text).toBe(
+      dragLabel({ k: 'sh.swap', a: { on: 'DB' } }, { card: (c) => cardName(c as Card), name: () => undefined }),
+    );
+    expect((teil(s, 'up:DB').ziehen as { ziele: J[] }).ziele).toHaveLength(4);
+    expect(s.hinweis).toEqual({ titel: SH_UI.swapTitle, text: SH_UI.swapTip });
+    expect(knoepfe(s).map((k) => k.id)).toEqual(['shready']);
+    // Schon bereit: nichts mehr antippbar, der Gastgeber darf starten
+    st.players[0].ready = true;
+    st.players[1].ready = true;
+    const r = sceneFor(st, 'h', 'shithead-tausch-bereit');
+    expect(teil(r, 'hand:H9').tap).toBeUndefined();
+    expect(r.hinweis).toEqual({ titel: SH_UI.readyBang, text: SH_UI.waitFor('Kalle') });
+    expect(knoepfe(r).map((k) => k.id)).toEqual(['force']);
+    expect(platz(r, 'a').etikett).toMatchObject({ art: 'fertig' });
+    sceneFor(st, 'b', 'shithead-tausch-gast');
+  });
+
+  it('eigener Zug: graue Karten mit Grund, Auswahl, Alle wählen, Ziehen nimmt gleiche mit', () => {
+    const { st } = table();
+    App.ss = { src: 'hand', idx: [0] };
+    const s = sceneFor(st, 'h', 'shithead-zug');
+    expect(teil(s, 'hand:H9')).toMatchObject({ wahl: true, tap: { ok: true, leuchten: true } });
+    expect(teil(s, 'hand:D5')).toMatchObject({ blass: true, tap: { ok: false } });
+    expect((teil(s, 'hand:D5').tap as J).grund).toBeTruthy();
+    expect(teil(s, 'up:DB').tap).toBeUndefined();
+    expect(knoepfe(s).map((k) => [k.id, k.ok])).toEqual([
+      ['shpickup', true],
+      ['shselall', true],
+      ['shplay', true],
+    ]);
+    expect(knoepfe(s)[1]).toMatchObject({ text: SH_UI.selAll(2), kurz: SH_UI.selAllShort(2) });
+    expect(zone(s, 'pile')).toMatchObject({ anzahl: 2, ziel: true, text: SH_UI.pile.min('8') });
+    // Gewählt ist nur eine Neun, also fliegt nur sie. Die andere nähme beide mit
+    expect((teil(s, 'hand:H9').ziehen as J).ziele).toEqual([{ id: 'pile', text: legen(1) }]);
+    expect((teil(s, 'hand:S9').ziehen as J).ziele).toEqual([{ id: 'pile', text: legen(2) }]);
+    // Ohne Tischkarten steht am Platz nur die Hand
+    expect((platz(s, 'b').zonen as J[]).map((z) => z.id)).toEqual(['b:hand']);
+    expect(platz(s, 'b')).toMatchObject({ kurz: TABLE.cards(2) });
+    expect(platz(s, 'b').wert).toBeUndefined();
+    expect(zone(s, 'a:hand')).toMatchObject({ teile: [], anzahl: 3 });
+  });
+
+  it('4er-Fenster: Ring am Stapel, vorauswählen ja, legen nein, 4er außer der Reihe auch für andere', () => {
+    const { st, S } = table();
+    S.pile = [];
+    S.win = { id: 1, r: '4', by: ['b'], lock: true } as unknown as ShState['win'];
+    App.me = 'h';
+    syncWin(viewFor(st, 'h'));
+    const s = sceneFor(st, 'h', 'shithead-4er-zug');
+    const uhr = zone(s, 'pile').uhr as { restMs: number; vollMs: number };
+    expect(uhr.vollMs).toBe(SH_WIN_MS);
+    expect(uhr.restMs).toBeGreaterThan(0);
+    expect(uhr.restMs).toBeLessThanOrEqual(SH_WIN_MS);
+    expect(teil(s, 'hand:H9').tap).toEqual({ ok: true });
+    expect(teil(s, 'hand:H9').ziehen).toBeUndefined();
+    expect(knoepfe(s).every((k) => !k.ok && k.grund)).toBe(true);
+    expect(platz(s, 'b').etikett).toMatchObject({ art: 'rein' });
+    const a = sceneFor(st, 'a', 'shithead-4er-fremd');
+    expect(knoepfe(a)).toEqual([
+      { id: 'shthrow', text: SH_UI.throwIn(1, false), art: 'los', ok: true, puls: true, ausserReihe: true },
+    ]);
+    expect(zone(a, 'pile')).toMatchObject({ text: SH_TABLE.throwIn, warn: true });
+  });
+
+  it('blind: verdeckte Karten sind dran, zwei Decks haben eigene Kennungen', () => {
+    const { st, S } = table(6);
+    S.P.h = { hand: [], up: [], down: ['C6', 'D7:2' as Card] };
+    S.P.a.up = ['H9', 'H9:2' as Card, 'DA'];
+    const s = sceneFor(st, 'h', 'shithead-blind');
+    expect(teil(s, 'down:1')).toMatchObject({ bild: null, tap: { ok: true }, ziehen: { ziele: [{ id: 'pile' }] } });
+    expect(zone(s, 'h:hand')).toBeUndefined();
+    expect(knoepfe(s)).toEqual([]);
+    expect(teil(s, 'a:up:H9')).toMatchObject({ bild: 'H9' });
+    expect(teil(s, 'a:up:H9:2')).toMatchObject({ bild: 'H9' });
+  });
+
+  it('Partieende: bis zur Enthüllung nichts vom Shithead, danach Blatt und offene Restkarten', () => {
+    const { st, S } = table();
+    st.phase = 'over';
+    S.shithead = 'a';
+    S.finished = ['b', 'h'];
+    S.P.h = { hand: [], up: [], down: [] };
+    S.P.b = { hand: [], up: [], down: [] };
+    for (const [id, place] of [
+      ['b', 1],
+      ['h', 2],
+    ] as const)
+      st.players.find((p) => p.id === id)!.place = place;
+    st.result = { reason: 'shithead', ranking: ['b', 'h'], shithead: 'a', names: {} } as unknown as State['result'];
+    App.zerHide = 'a';
+    const zu = sceneFor(st, 'h');
+    expect(zu.ergebnis).toBeUndefined();
+    expect(platz(zu, 'a').kurz).toBeUndefined();
+    expect(zone(zu, 'a:hand')).toBeUndefined();
+    expect(teil(zu, 'a:down:0').bild).toBeNull();
+    App.zerHide = '';
+    const auf = sceneFor(st, 'h', 'shithead-ende-host');
+    expect(auf.ergebnis).toMatchObject({ schluessel: 'a', symbol: 'pokal' });
+    expect(((auf.ergebnis as J).zeilen as J[])[2]).toMatchObject({ platz: 'a', symbol: 'haufen', ton: 'schlecht' });
+    expect((zone(auf, 'a:hand').teile as J[]).map((t) => t.bild)).toEqual(['C9', 'D9', 'H4']);
+    expect(platz(auf, 'a').zustaende).toContain('getroffen');
+    expect(auf.leiste).toBeUndefined();
+    sceneFor(st, 'a', 'shithead-ende-gast');
+  });
+
+  it('Klartext: Namen bleiben wörtlich, kein HTML', () => {
+    const { st } = table(3, 'swap', ['Mia', 'Tom & <b>', 'Kalle']);
+    st.players[0].ready = true;
+    st.players[2].ready = true;
+    const text = JSON.stringify(sceneFor(st, 'h'));
+    expect(text).toContain(SH_UI.waitFor('Tom & <b>'));
+    expect(text).not.toMatch(/&(amp|lt|gt);|<(span|em|i|div)\b/);
+  });
+});
+
+describe('Eingaben aus der App', () => {
+  let codes = 0;
+  const post = vi.fn();
+  const mine = vi.fn();
+  const errs = (): string[] =>
+    post.mock.calls
+      .map((c) => c[0] as { e?: string; code: string })
+      .filter((m) => m.e === 'error')
+      .map((m) => m.code);
+
+  async function open(st: State, me: string): Promise<View> {
+    post.mockReset();
+    mine.mockReset();
+    App.me = me;
+    App.role = 'host';
+    App.code = `SH${++codes}`;
+    const v = (App.view = viewFor(st, me));
+    start({ post, mine, v: 1, chat: () => [], emote: vi.fn() });
+    command({ t: 'tisch', an: true, v: 1 });
+    // Das Stück des Spiels lädt beim ersten Mal nach
+    await vi.waitFor(() => {
+      flush();
+      expect(TISCH_STATE.hits.size).toBeGreaterThan(0);
+    });
+    return v;
+  }
+  afterEach(() => command({ t: 'tisch', an: false }));
+
+  it('wählen und ausspielen: ein Tipp wählt, der Knopf legt', async () => {
+    await open(table().st, 'h');
+    command({ t: 'antippen', id: 'hand:H9' });
+    command({ t: 'antippen', id: 'hand:S9' });
+    expect(App.ss).toEqual({ src: 'hand', idx: [0, 1] });
+    expect(doAct).not.toHaveBeenCalled();
+    flush();
+    command({ t: 'knopf', id: 'shplay' });
+    expect(doAct).toHaveBeenCalledWith({ type: 'shplay', from: 'hand', idx: [0, 1] });
+    expect(mine).toHaveBeenLastCalledWith('tisch', 'shplay');
+    expect(App.busy).toBe(true);
+    // Bis zur Antwort geht nichts zweites hinaus
+    command({ t: 'antippen', id: 'hand:H9' });
+    expect(errs()).toEqual(['tisch.busy']);
+  });
+
+  it('eine Karte, die nicht mehr da ist, und ein Tipp daneben', async () => {
+    const { st, S } = table();
+    await open(st, 'h');
+    command({ t: 'antippen', id: 'hand:H9' });
+    command({ t: 'daneben' });
+    expect(App.ss.idx).toEqual([]);
+    S.P.h.hand = ['S9'];
+    App.view = viewFor(st, 'h');
+    command({ t: 'antippen', id: 'hand:H9' });
+    expect(errs()).toEqual(['any.cardGone']);
+    expect(doAct).not.toHaveBeenCalled();
+  });
+
+  it('während eines Ablaufs geht die Bombe durch, eine normale Karte nicht', async () => {
+    const { st, S } = table();
+    S.pile = ['C5', 'C9', 'D9'];
+    const prev = viewFor(st, 'h');
+    await open(st, 'h');
+    // Der Tisch zeigt noch den Stand davor, die zweite Neun fliegt gerade
+    Object.assign(SEQ, { busy: true, prev, ov: { pile: ['C5', 'C9'], burned: 0, myHand: null } });
+    flush();
+    const s = shithead.build(App.view!).szene;
+    expect(knoepfe(s).filter((k) => k.ausserReihe)).toMatchObject([
+      { id: 'shbomb', text: own(SH_UI.bombIn('2× 9')), symbol: 'bombe', ok: true },
+    ]);
+    expect(teil(s, 'hand:H9').tap).toBeUndefined();
+    command({ t: 'ablegen', von: 'hand:H9', nach: 'pile' });
+    command({ t: 'knopf', id: 'shpickup' });
+    expect(doAct).not.toHaveBeenCalled();
+    expect(errs()).toEqual(['tisch.busy']);
+    command({ t: 'knopf', id: 'shbomb' });
+    expect(doAct).toHaveBeenCalledTimes(1);
+    expect(doAct).toHaveBeenCalledWith({ type: 'shbomb' });
+    // Ein Doppeltipp schickt nichts zweites, nennt aber einen Grund
+    command({ t: 'knopf', id: 'shbomb' });
+    expect(doAct).toHaveBeenCalledTimes(1);
+    expect(errs()).toEqual(['tisch.busy', 'sh.bombLate']);
+  });
+});
