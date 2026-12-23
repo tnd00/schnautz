@@ -7,17 +7,19 @@
  */
 import { dropOf } from '../../game/drop';
 import type { Reject } from '../../game/reject';
-import type { GameKind, View } from '../../game/types';
+import type { GameKind, LogEntry, View } from '../../game/types';
 import { ctxOfView, rejectText } from '../../content/texts';
 import { TISCH } from '../../content/texts/tisch';
 import { App, watch } from '../../ui/app';
 import { ceremonyOn, ZER } from '../../ui/ceremony';
 import { $opt } from '../../ui/dom';
+import { onCue } from '../../ui/feedback';
 import { applyCalm } from '../../ui/prefs';
 import { render } from '../../ui/render/index';
 import { SEQ } from '../../ui/shithead/sequence';
 import { type Drop, dropKey, type Geste, type Hit, type TischGame, type Tools } from './base';
 import { durak } from './durak';
+import { type Meldung, meldungOf } from './meldung';
 
 /**
  * Spiele mit Szene. Was hier fehlt, zeigt die App als Web-Tisch (`an:false`, grund spiel). Ein neues Spiel kommt in
@@ -57,9 +59,15 @@ export interface TischApi {
   mine(o: 'tisch', type: string): void;
   /** Tischsprache, die Web und App gemeinsam können, 0 ohne */
   v: number;
+  /** W81: letzte Chatzeilen mit `platz`, wie in der Lobby */
+  chat(v: View, me: string): object[];
+  /** W81: Emote oder Wurf, Form wie in der Lobby */
+  emote(v: View, e: Extract<LogEntry, { k: 'emote' | 'toss' }>): void;
 }
 type TischMsg =
-  { e: 'tisch'; an: false; grund: 'spiel' | 'fehler' } | { e: 'error'; op: 'tisch'; code: string; text: string };
+  | Meldung
+  | { e: 'tisch'; an: false; grund: 'spiel' | 'fehler' }
+  | { e: 'error'; op: 'tisch'; code: string; text: string };
 
 /** Grenze einer Szene als kompakter JSON-Text in UTF-8 (v1.md, Grenzen beim Dekodieren) */
 const MAX_BYTES = 524288;
@@ -80,6 +88,8 @@ const S = {
   hits: new Map<string, Hit>(),
   drops: new Map<string, Drop>(),
   gesten: new Map<string, Geste>(),
+  /** Knöpfe außer der Reihe (4er, Bombe, Für X spielen): Sie gehen auch während `sperre` (v1.md, a0 offen.md 17) */
+  free: new Set<string>(),
   queued: false,
   at: 0,
   hooked: false,
@@ -99,6 +109,10 @@ export function start(api: TischApi): void {
     prev?.();
     schedule();
   };
+  // W81: nur solange die App diese Partie als Szene zeigt, sonst zeigt der Web-Tisch selbst alles
+  onCue((c, m) => {
+    if (App.view && watch.scene?.(App.view.game)) S.api?.post(meldungOf(c, m));
+  });
 }
 
 function schedule(): void {
@@ -122,6 +136,7 @@ function stop(): void {
   S.on = false;
   watch.table = undefined;
   watch.scene = undefined;
+  watch.fx = undefined;
   hush(false);
 }
 
@@ -130,6 +145,7 @@ function forget(): void {
   S.hits.clear();
   S.drops.clear();
   S.gesten.clear();
+  S.free.clear();
 }
 
 function off(grund: 'spiel' | 'fehler'): void {
@@ -179,6 +195,8 @@ export function flush(): void {
     return off('fehler');
   }
   hush(true);
+  const chat = S.api.chat(v, App.me);
+  if (chat.length) b.szene.chat = chat;
   // Sperre (v1.md a86655a): Die Szene geht trotzdem hinaus, ihr Ende bringt eine neue Szene ohne sperre
   if (locked()) {
     b.szene.sperre = true;
@@ -191,6 +209,8 @@ export function flush(): void {
   S.hits = b.hits;
   S.drops = b.drops;
   S.gesten = b.gesten;
+  const { knoepfe = [] } = (b.szene.leiste ?? {}) as { knoepfe?: { id: string; ausserReihe?: boolean }[] };
+  S.free = new Set(knoepfe.filter((k) => k.ausserReihe).map((k) => k.id));
   if (sig === S.sig) return;
   S.seq += 1;
   b.szene.seq = S.seq;
@@ -216,6 +236,9 @@ export function command(x: Record<string, unknown>): void {
         S.sig = '';
         watch.table = schedule;
         watch.scene = hasScene;
+        watch.fx = (v, e) => {
+          if (hasScene(v.game)) S.api?.emote(v, e);
+        };
         schedule();
       } else if (x.an === false) {
         stop();
@@ -255,11 +278,11 @@ function locked(): boolean {
 
 const tools = (wahl?: string): Tools => ({ fail, mine: (type) => S.api?.mine('tisch', type), wahl });
 
-/** Ansicht für eine Eingabe, null solange gesperrt ist (dann geht der Grund an die App) */
-function ready(): View | null {
+/** Ansicht für eine Eingabe, null solange gesperrt ist (dann geht der Grund an die App). `free` übergeht die Sperre */
+function ready(free = false): View | null {
   const v = App.view;
   if (!v) return null;
-  if (!locked()) return v;
+  if (free || !locked()) return v;
   fail(v, null, 'tisch.busy', TISCH.busy);
   return null;
 }
@@ -267,7 +290,7 @@ function ready(): View | null {
 /** Karten, Felder, Zonen, Plätze und Knöpfe. Unbekannte Kennungen fallen still weg (v1.md, App an Web) */
 function tap(id: string, wahl?: string): void {
   const hit = S.on ? S.hits.get(id) : undefined;
-  const v = hit && ready();
+  const v = hit && ready(S.free.has(id));
   if (v) hit(v, tools(wahl));
 }
 

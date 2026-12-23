@@ -122,6 +122,20 @@ const SYMBOL: Readonly<Record<string, string>> = {
   '🤡': 'clown',
   '🏆': 'pokal',
   '🤝': 'handschlag',
+  '👋': 'winken',
+  '🏅': 'medaille',
+  '🥇': 'medaille',
+  '💔': 'herzbruch',
+  '🛟': 'boje',
+  '🫧': 'blasen',
+  '💥': 'bombe',
+  '💣': 'bombe',
+  '🔥': 'flamme',
+  '📣': 'megafon',
+  '🎲': 'becher',
+  '🃏': 'karten',
+  '✊': 'klopfen',
+  '⏰': 'warten',
 };
 export const symOf = (ch: string | undefined): string | undefined =>
   ch && Object.hasOwn(SYMBOL, ch) ? SYMBOL[ch] : undefined;

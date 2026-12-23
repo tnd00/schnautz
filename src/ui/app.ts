@@ -1,4 +1,4 @@
-import type { GameKind, TossItem, View } from '../game/types';
+import type { GameKind, LogEntry, TossItem, View } from '../game/types';
 import type { Timer } from './dom';
 import { LS } from './storage';
 
@@ -22,6 +22,8 @@ export const watch: {
   table?: () => void;
   /** W78: Zeigt die App dieses Spiel gerade als Szene? Dann sieht niemand den Web-Tisch darunter, auch keine Show */
   scene?: (g: GameKind) => boolean;
+  /** W81: Emote oder Wurf am Tisch, sobald er ankommt (liveFx), auch während ein Ablauf die Ansicht zurückhält */
+  fx?: (v: View, e: Extract<LogEntry, { k: 'emote' | 'toss' }>) => void;
 } = {};
 
 /** Einmalige Animationen für das nächste Rendern. */

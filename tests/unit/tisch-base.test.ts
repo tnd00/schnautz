@@ -1,7 +1,7 @@
 /*
  * Gemeinsame Teile der Szenen (src/native/tisch/base.ts) und der Weg einer Eingabe bis zum Spiel (./index.ts), soweit
  * sie für jedes Spiel gelten: Bild ohne Decknummer, Zähler bis zur Enthüllung, zwei Beschriftungen, Knöpfe außer der
- * Reihe samt Rückfrage und Wurf per Wischen.
+ * Reihe samt Rückfrage, Wurf per Wischen und, seit W81, Meldungen, Chat, Emotes und Würfe.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from '../../src/game/actions';
@@ -9,8 +9,11 @@ import { addPlayer, newState } from '../../src/game/state';
 import type { Card, State, View } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
 import { barOf, card, type Geste, type J, newBuilt, seatOf } from '../../src/native/tisch/base';
-import { command, start, TISCH_STATE } from '../../src/native/tisch/index';
-import { App } from '../../src/ui/app';
+import { command, flush, start, TISCH_STATE } from '../../src/native/tisch/index';
+import { meldungOf } from '../../src/native/tisch/meldung';
+import { App, watch } from '../../src/ui/app';
+import { emit } from '../../src/ui/feedback';
+import { liveFx } from '../../src/ui/livefx';
 import { botsOnlyHTML } from '../../src/ui/render/result';
 import { twoLabel } from '../../src/ui/table/bar';
 import { rngF } from './helpers';
@@ -34,9 +37,10 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.useRealTimers();
   command({ t: 'tisch', an: false });
   TISCH_STATE.gesten.clear();
-  Object.assign(App, { me: '', role: null, zerHide: '', view: null });
+  Object.assign(App, { me: '', role: null, zerHide: '', view: null, busy: false });
 });
 
 const tools = (wahl?: string) => ({ fail: vi.fn(), mine: vi.fn(), wahl });
@@ -103,13 +107,121 @@ describe('Gemeinsame Teile der Szenen', () => {
   });
 });
 
-describe('Eingaben aus der App', () => {
-  it('klemmt Winkel und Schwung eines Wurfs und lässt Krummes still weg', () => {
-    vi.stubGlobal('document', { querySelector: () => null });
-    const post = vi.fn();
-    start({ post, mine: vi.fn(), v: 1 });
-    command({ t: 'tisch', an: true, v: 1 });
+describe('W81: Meldungen', () => {
+  const cue = (level: 'small' | 'mid' | 'big') => ({ level, kind: 'dkpickup' });
+
+  it('nennt den Namen im Satz, für mich in der Du-Form', () => {
     App.view = view();
+    const m = { text: 'nimmt 7 Karten 💥', mine: 'nimmst 7 Karten' };
+    expect(meldungOf(cue('mid'), { ...m, pid: 'a', taunt: 'Guten Appetit.' })).toEqual({
+      e: 'meldung',
+      stufe: 'mittel',
+      art: 'dkpickup',
+      platz: 'a',
+      text: 'Ben nimmt 7 Karten',
+      spruch: 'Guten Appetit.',
+    });
+    expect(meldungOf(cue('small'), { ...m, pid: 'h' }).text).toBe('Du nimmst 7 Karten');
+  });
+
+  it('gibt nur großen Meldungen Titel, Unterzeile, Zeichen und Farbe, als Klartext und geklemmt', () => {
+    App.view = view();
+    const m = {
+      text: 'Bombe!',
+      icon: '💣',
+      tone: 'red' as const,
+      title: 'Bombe von <b>Ben &amp; Co</b>!',
+      sub: '<span>Vier Zehner.</span><span class="tt">Autsch.</span>',
+      ms: 99999,
+    };
+    expect(meldungOf(cue('big'), m)).toEqual({
+      e: 'meldung',
+      stufe: 'gross',
+      art: 'dkpickup',
+      text: 'Bombe!',
+      titel: 'Bombe von Ben & Co!',
+      unter: 'Vier Zehner. Autsch.',
+      symbol: 'bombe',
+      ton: 'red',
+      dauerMs: 8000,
+    });
+    expect(Object.keys(meldungOf(cue('small'), m)).sort()).toEqual(['art', 'dauerMs', 'e', 'stufe', 'text']);
+    expect(meldungOf(cue('big'), { text: 'Fertig' }).titel).toBe('Fertig');
+  });
+});
+
+describe('Eingaben aus der App', () => {
+  const post = vi.fn();
+  const emote = vi.fn();
+  let chat: object[] = [];
+  /** Die App zeigt diese Partie als Szene */
+  function on(): void {
+    vi.stubGlobal('document', { querySelector: () => null, hidden: false });
+    vi.useFakeTimers();
+    post.mockReset();
+    emote.mockReset();
+    chat = [];
+    App.view = view();
+    App.code = `BASE${Math.random()}`;
+    start({ post, mine: vi.fn(), v: 1, chat: () => chat, emote });
+    command({ t: 'tisch', an: true, v: 1 });
+    flush();
+  }
+  const last = (): J => (JSON.parse(String(post.mock.calls.at(-1)?.[0])) as { szene: J }).szene;
+
+  it('lässt Knöpfe außer der Reihe auch während der Sperre durch, alles andere nicht', () => {
+    st.dk!.att = 'a';
+    st.dk!.def = 'b';
+    st.players[1].online = false;
+    on();
+    const ids = ((last().leiste as J).knoepfe as J[]).map((k) => k.id);
+    expect(ids).toContain('skip');
+    App.busy = true;
+    const sent = post.mock.calls.length;
+    command({ t: 'knopf', id: 'skip' });
+    expect(doAct).toHaveBeenCalledWith({ type: 'skip' });
+    expect(post).toHaveBeenCalledTimes(sent);
+    TISCH_STATE.hits.set('normal', () => expect.unreachable());
+    command({ t: 'knopf', id: 'normal' });
+    expect(post).toHaveBeenLastCalledWith(expect.objectContaining({ code: 'tisch.busy' }));
+  });
+
+  it('trägt den Chat in der Szene und schickt neue Zeilen als neue Szene', () => {
+    on();
+    expect(last().chat).toBeUndefined();
+    chat = [{ id: 4, name: 'Ben', text: 'Na warte…', at: 1, me: false, dev: '', platz: 'a' }];
+    flush();
+    expect(last().chat).toEqual(chat);
+    const n = post.mock.calls.length;
+    flush();
+    expect(post).toHaveBeenCalledTimes(n);
+  });
+
+  it('meldet Emotes, Würfe und Meldungen nur, solange die App Szenen zeigt', () => {
+    on();
+    const add = (e: object): View => {
+      st.log.push({ n: ++st.n, ...e } as never);
+      return view();
+    };
+    App.fxN = st.n;
+    App.fxSync = false;
+    App.fxQuietUntil = 0;
+    liveFx(add({ k: 'emote', p: 'a', e: '😂' }));
+    expect(emote).toHaveBeenCalledTimes(1);
+    expect(emote.mock.calls[0][1]).toMatchObject({ k: 'emote', p: 'a', e: '😂' });
+    emit({ level: 'small', kind: 'dktake' }, { pid: 'a', text: 'nimmt auf' });
+    expect(post).toHaveBeenLastCalledWith(expect.objectContaining({ e: 'meldung', text: 'Ben nimmt auf' }));
+    command({ t: 'tisch', an: false });
+    const n = post.mock.calls.length;
+    emit({ level: 'small', kind: 'dktake' }, { pid: 'a', text: 'nimmt auf' });
+    liveFx(add({ k: 'emote', p: 'a', e: '😂' }));
+    expect(emote).toHaveBeenCalledTimes(1);
+    expect(post).toHaveBeenCalledTimes(n);
+    expect(watch.fx).toBeUndefined();
+  });
+
+  it('klemmt Winkel und Schwung eines Wurfs und lässt Krummes still weg', () => {
+    on();
     const go = vi.fn<Geste>();
     TISCH_STATE.gesten.set('schale', go);
     command({ t: 'geste', art: 'wurf', id: 'schale', a: 400, v: -3 });

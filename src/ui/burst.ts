@@ -14,10 +14,10 @@ interface Burst {
 
 const BOOK: Record<string, Burst> = {};
 
-/** Darf ich gerade senden? `cool` größer als null heißt: danach so lange sperren. */
+/** Darf ich gerade senden? `cool` größer als null heißt: danach so lange sperren, bei einem Nein die Restzeit. */
 export function burst(kind: string, gap: number, now = Date.now()): { ok: boolean; cool: number } {
   const b = (BOOK[kind] ??= { used: 0, level: 0, last: -Infinity, until: 0 });
-  if (now < b.until) return { ok: false, cool: 0 };
+  if (now < b.until) return { ok: false, cool: b.until - now };
   if (now - b.last >= BURST_CALM_MS) {
     b.used = 0;
     b.level = 0;

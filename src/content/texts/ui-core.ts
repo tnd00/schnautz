@@ -59,6 +59,9 @@ export const BRIDGE_TEXT = {
   accInvalid: 'Diese Konto-Kennung passt nicht.',
   cosmUnknown: 'Diese Ausrüstung kennt der Tisch nicht.',
   mismatch: 'Dieser Stand passt nicht zur App.',
+  /** W81: Wurf oder Reaktion zu schnell hintereinander (src/ui/burst.ts) */
+  tossCool: 'Kurz Luft holen, gleich darfst du wieder werfen.',
+  emoteCool: 'Kurz Luft holen, gleich geht die nächste Reaktion.',
 } as const;
 
 /** Kleinteile am Tisch (src/ui/feedback.ts, src/ui/clock.ts) */
