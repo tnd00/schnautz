@@ -677,6 +677,8 @@ let fromApp = false;
 let askGo: (() => void) | null = null;
 /** Spiel, KI, offen und Countdown, sobald der neue Tisch in der Lobby steht (W13) */
 let setup: HostCmd | null = null;
+/** Tisch, der beim Befehl host noch stand. Er bekommt die Einrichtung nie: Wächter, Rückfrage und Sperre brauchen Zeit */
+let setupAt = '';
 /** Zug aus der App (W21): Befehl, Typ und Zeitpunkt, damit nur dessen Ablehnung als error an Swift geht */
 let actOp: Op = 'act';
 let actType = '';
@@ -721,6 +723,7 @@ function applySetup(): void {
   const c = setup;
   const st = H.st;
   if (!c || App.role !== 'host' || !H.live || st?.phase !== 'lobby') return;
+  if (setupAt && App.code === setupAt) return;
   const game = c.game ?? (c.bots ? lastGame() : undefined);
   // Pasch lädt nach: erst das Stück holen wie der Tipp in der Lobby, sonst lehnt act() mit net.loading ab
   if (game && gameMissing(game)) {
@@ -884,6 +887,7 @@ function poke(): void {
 
 function host(c: HostCmd): void {
   setup = c;
+  setupAt = App.code;
   fromApp = true;
   askGo = null;
   $<HTMLInputElement>('#name').value = c.name;
