@@ -174,7 +174,7 @@ test('AFK: Wer weg ist, meldet sich am Partieende bereit, „Nochmal“ wartet n
 });
 
 test('Ergebnisblatt: Ein Doppeltipp auf „Neue Partie“ trifft nicht „Nicht warten“', async ({ browser }) => {
-  test.setTimeout(2 * 60_000);
+  test.setTimeout(4 * 60_000);
   const errors = new Errors();
   const hctx = await desktop(browser);
   await unlockDev(hctx);
@@ -186,19 +186,32 @@ test('Ergebnisblatt: Ein Doppeltipp auf „Neue Partie“ trifft nicht „Nicht 
   await expect.poll(async () => (await view(host))?.players.filter((p) => !p.bot).length).toBe(2);
   await host.click('[data-act=start]');
   await expect(guest.locator('#scr-game')).toBeVisible();
-  await devJump(host, 'sh-any', ['over']);
-  const games = (await view(host))!.games;
-  const last = host.locator('.rbtns button').last();
-  await expect(last).toHaveAttribute('data-act', /^(ready|rematch)$/);
-  await last.dblclick();
-  // Der zweite Tipp lag auf dem neuen Knopf, die Partie wartet trotzdem auf den Gast
-  await expect(last).toHaveAttribute('data-act', 'force');
-  await host.waitForTimeout(600);
-  const v = (await view(host))!;
-  expect([v.phase, v.games, v.players.find((p) => p.id === v.me)?.ready]).toEqual(['over', games, true]);
-  // Danach gilt der Knopf wieder
-  await last.click();
-  await expect.poll(async () => (await view(host))?.games).toBe(games + 1);
+  for (const [width, height] of [
+    [1280, 860],
+    [390, 844],
+  ]) {
+    await host.setViewportSize({ width, height });
+    await devJump(host, 'sh-any', ['over']);
+    const games = (await view(host))!.games;
+    const last = host.locator('.rbtns button').last();
+    await expect(last).toHaveAttribute('data-act', /^(ready|rematch)$/, { timeout: 30_000 });
+    const b = (await last.boundingBox())!;
+    const [x, y] = [b.x + b.width / 2, b.y + b.height / 2];
+    await host.mouse.click(x, y);
+    await host.waitForTimeout(150);
+    // Nur dann ist es der Fehlerfall: Unter dem Finger liegt jetzt der neue Knopf
+    const under = ([px, py]: number[]) =>
+      document.elementFromPoint(px, py)?.closest<HTMLElement>('[data-act]')?.dataset.act;
+    expect(await host.evaluate(under, [x, y])).toBe('force');
+    await host.mouse.click(x, y);
+    await host.waitForTimeout(600);
+    // Die Partie wartet weiter auf den Gast
+    const v = (await view(host))!;
+    expect([v.phase, v.games]).toEqual(['over', games]);
+    // Danach gilt der Knopf wieder
+    await host.mouse.click(x, y);
+    await expect.poll(async () => (await view(host))?.games).toBe(games + 1);
+  }
   expect(errors.list).toEqual([]);
 });
 
