@@ -123,6 +123,13 @@
           bei einem kleinen Dienst, der ebenfalls bei Cloudflare läuft.
         </li>
       </ul>
+      <p>
+        Damit nach einem Absturz niemand anderes deinen Platz bekommt, erzeugt die App einmal ein Schlüsselpaar. Der
+        geheime Teil bleibt auf deinem Gerät. Einen Hash des öffentlichen Teils schickt sie an den Gastgeber. Kommst du
+        nach einem Absturz zurück, schickt sie dem neuen Gastgeber auch den öffentlichen Teil und eine Unterschrift. An
+        unseren Server geht nichts davon. Der Hash ist an jedem Tisch derselbe, bis du die App löschst. Im Browser gibt
+        es dieses Schlüsselpaar nicht.
+      </p>
 
       <h2>Spiel-Log</h2>
       <p>
