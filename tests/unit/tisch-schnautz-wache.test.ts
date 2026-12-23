@@ -26,7 +26,7 @@ import { schnautz } from '../../src/native/tisch/schnautz';
 import { App } from '../../src/ui/app';
 import { cardName } from '../../src/ui/cards';
 import { SZK, szSpec } from '../../src/ui/render/schnautz';
-import { rngF } from './helpers';
+import { endFindings, rngF } from './helpers';
 
 const sent = vi.hoisted(() => [] as unknown[]);
 vi.mock('../../src/net/dispatch', () => ({ doAct: (a: unknown) => void sent.push(a) }));
@@ -549,6 +549,7 @@ describe('Szene Schnautz', () => {
           look(p.id, viewFor(st, p.id));
           App.zerHide = hide;
           check(st, p.id, App.view!);
+          endFindings(scene(App.view!).szene, st.winner, !!hide).forEach((x) => note(kind(x), `${x} für ${p.id}`));
         }
     }
     console.log('tisch-schnautz-wache', JSON.stringify({ ...count, szenen: builds, funde: found.size }));

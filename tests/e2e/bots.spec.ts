@@ -63,6 +63,8 @@ test('Shithead gegen eine KI bis zum Ende', async ({ browser }) => {
   await host.click('[data-act=shready]');
   await waitForPhase(host, ['play'], 30_000);
   const me = await myId(host);
+  // Der Knopfschutz (BAR_GUARD_MS) schluckt Tipps direkt nach dem Wechsel der Leiste, so schnell ist kein Mensch
+  await host.waitForTimeout(500);
 
   // Gezählt werden nur eigene Züge. Warten (Animation, 4er-Sperre, KI denkt) läuft über die Zeitgrenze des Tests
   for (let moves = 0; moves < 600;) {

@@ -11,10 +11,12 @@ import { act } from '../../src/game/actions';
 import { addPlayer, newState } from '../../src/game/state';
 import type { Card, LogEntry, State, View } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
+import { TABLE } from '../../src/content/texts/table';
 import type { J, Kino } from '../../src/native/tisch/base';
 import { command, flush, start } from '../../src/native/tisch/index';
 // Am Tisch lädt das Stück gleich mit der ersten Ansicht, hier ist es vorher da, denn die Uhr des Tests ist falsch
 import { sceneEnd } from '../../src/ui/ceremony-kino';
+import { SEQ } from '../../src/ui/shithead/sequence';
 import { App, watch } from '../../src/ui/app';
 import { applyView } from '../../src/ui/apply';
 import { resetCeremony, stopTableFx, ZER } from '../../src/ui/ceremony';
@@ -22,7 +24,7 @@ import { dkSlowMs, revealDelayOf, ZER_REVEAL_MS } from '../../src/ui/ceremony-pl
 import { emit } from '../../src/ui/feedback';
 import { setPref } from '../../src/ui/prefs';
 import { CBK } from '../../src/ui/render/cabo';
-import { rngF } from './helpers';
+import { endFindings, rngF } from './helpers';
 
 // Das DOM fehlt hier, gezeichnet wird nur so weit, wie das Tischstück davon erfährt
 vi.mock('../../src/ui/render/index', () => ({ render: () => watch.table?.() }));
@@ -83,7 +85,7 @@ function save(name: string): void {
 /** Zug beim Gastgeber, danach seine neue Ansicht wie nach hostCommit */
 function play(pid: string, a: Parameters<typeof act>[2]): void {
   expect(act(st, pid, a, rngF(1))).toBeNull();
-  applyView(viewFor(st, 'h'));
+  applyView(viewFor(st, App.me));
 }
 
 /** Zeit vergeht, dazwischen laufen auch die Versprechen der nachgeladenen Stücke */
@@ -246,17 +248,25 @@ describe('Kino am Partieende', () => {
     expect(took()[0]).not.toHaveProperty('spruch');
   });
 
-  it('zu zweit verrät auch die Krone des Siegers nichts', async () => {
+  it.each(['h', 'a'])('zu zweit verrät auch die Krone des Siegers nichts, gesehen von %s', async (me) => {
     Object.assign(st.dk!, { finished: [] });
     st.players = st.players.filter((p) => p.id !== 'b');
     delete st.dk!.P.b;
+    Object.assign(App, { me, role: me === 'h' ? 'host' : 'guest', view: null, lastSig: null });
+    applyView(viewFor(st, me));
+    await wait(100);
+    sent = [];
     defend();
     expect(st.phase).toBe('over');
-    await wait(100);
+    await wait(dkSlowMs(st.log, false));
     expect(kinos()).toHaveLength(1);
-    expect(JSON.stringify(kinos()[0])).not.toContain('krone');
+    // Auch der Vorlesesatz am Platz schweigt (Fund E3 von server), egal wie groß geschrieben
+    expect(JSON.stringify(scenes())).not.toMatch(/krone/i);
+    for (const s of scenes()) expect(endFindings(s, 'h', true, ['h'])).toEqual([]);
     await wait(10_000);
-    expect(seat(kinos()[1], 'h').zeichen).toEqual(['krone']);
+    expect(seat(kinos()[1], 'h')).toMatchObject({ zeichen: ['krone'], zustaende: ['fertig', 'vorn'] });
+    if (me === 'a') expect(seat(kinos()[1], 'h').sag).toContain(TABLE.crown);
+    expect(endFindings(kinos()[1], 'h', false)).toEqual([]);
   });
 
   it('Ruhig: keine Zeitlupe, die Enthüllung kommt entsprechend früher', async () => {
@@ -347,8 +357,9 @@ describe('Shithead: die letzte Karte', () => {
     App.lastSig = null;
     App.seenN = Math.max(...st.log.map((e) => e.n));
     applyView(viewFor(st, 'h'));
-    await vi.waitFor(() => expect(scenes().at(-1)?.spiel).toBe('shithead'));
+    await vi.waitFor(() => expect(scenes().at(-1)?.spiel).toBe('shithead'), { timeout: 30_000 });
     sfx.mockClear();
+    const n = scenes().length;
     play('a', { type: 'shplay', from: 'hand', idx: [0] });
     expect(st.phase).toBe('over');
     await wait(100);
@@ -373,10 +384,43 @@ describe('Shithead: die letzte Karte', () => {
     await wait(2100);
     expect(sfx).toHaveBeenCalledWith('slowmo');
     expect(scenes().some((s) => s.ergebnis)).toBe(false);
+    // Auch nach der Landung: a hat gewonnen, das zeigen Platz, Krone und Vorlesesatz erst mit der Enthüllung
+    await vi.waitFor(() => expect(SEQ.busy).toBe(false));
+    await wait(100);
+    expect(App.zerHide).toBe('h');
+    const seen = scenes().slice(n);
+    expect(seen.length).toBeGreaterThan(1);
+    for (const s of seen) expect(endFindings(s, 'a', true, ['a'])).toEqual([]);
+    expect(JSON.stringify(seen)).not.toMatch(/krone/i);
     await wait(6000);
+    expect(seat(kinos()[1], 'a')).toMatchObject({ zeichen: ['krone'], zustaende: ['fertig', 'vorn'] });
     expect(kinos()).toHaveLength(2);
     expect(kinos()[1].ergebnis).toMatchObject({ schluessel: 'h' });
     save('shithead-kino');
+  });
+});
+
+describe('Meldungen mit Verzögerung (E2)', () => {
+  const texts = () =>
+    sent.flatMap(({ m }) => ((m as { e?: string }).e === 'meldung' ? [(m as { text: string }).text] : []));
+
+  it('kleine warten wie am Web-Tisch, große kennen keine Verzögerung', async () => {
+    emit({ level: 'small' }, { text: 'fällt auf 50', delay: 400 });
+    emit({ level: 'mid' }, { text: 'gleich' });
+    emit({ level: 'big' }, { text: 'groß', delay: 400 });
+    expect(texts()).toEqual(['gleich', 'groß']);
+    await wait(390);
+    expect(texts()).toHaveLength(2);
+    await wait(20);
+    expect(texts()).toEqual(['gleich', 'groß', 'fällt auf 50']);
+  });
+
+  it('nach „Zur Lobby“ kommt keine mehr nach', async () => {
+    emit({ level: 'small' }, { text: 'zu spät', delay: 400 });
+    expect(act(st, 'h', { type: 'tolobby' }, rngF(1))).toBeNull();
+    applyView(viewFor(st, 'h'));
+    await wait(1000);
+    expect(texts()).not.toContain('zu spät');
   });
 });
 
@@ -390,7 +434,7 @@ describe('Kino zu einer Meldung', () => {
     App.view = null;
     applyView(viewFor(st, 'h') as View);
     // Das Stück von Shithead lädt nach
-    await vi.waitFor(() => expect(scenes().at(-1)?.spiel).toBe('shithead'));
+    await vi.waitFor(() => expect(scenes().at(-1)?.spiel).toBe('shithead'), { timeout: 30_000 });
     const n = scenes().length;
     for (const [icon, vorlage] of [
       ['💣', 'bombe'],

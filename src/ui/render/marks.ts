@@ -11,7 +11,7 @@ export function reignHTML(v: View, id: string): string {
   const mark = LOSER_MARK[v.game];
   // Am Partieende trägt das Etikett dasselbe Zeichen („💩 Shithead“, „👑 Cabo-König“), dann kein zweiter Aufkleber
   // und bis zur Enthüllung gar keiner. Der Stand vor dem letzten Zug (shSeat) behält seinen, sonst verriete er es
-  if (v.phase === 'over' && (labeled(v, id) || App.zerHide === id || dkLate(v, id))) return '';
+  if (v.phase === 'over' && (labeled(v, id) || App.zerHide === id || lateOut(v, id))) return '';
   if (mark && rg?.lose === id)
     return `<span class="reign" title="${MARKS.reigning(LOSER_NAME[v.game])}">${sign(mark, MARKS.reigning(LOSER_NAME[v.game]))}</span>`;
   if (rg?.win === id)
@@ -20,11 +20,11 @@ export function reignHTML(v: View, id: string): string {
 }
 
 /**
- * Durak: Wer erst mit dem letzten Angriff fertig wurde, bekommt Platz und Krone mit der Enthüllung. Sonst stünde der
- * Durak schon fest, während die Karten noch in Zeitlupe fliegen.
+ * Shithead und Durak: Wer erst mit dem letzten Zug fertig wurde, bekommt Platz und Krone mit der Enthüllung. Sonst
+ * stünde fest, wer übrig bleibt, bevor es aufgedeckt ist.
  */
-export function dkLate(v: View, id: string): boolean {
-  const F = v.dk?.finished ?? [];
+export function lateOut(v: View, id: string): boolean {
+  const F = v.sh?.finished ?? v.dk?.finished ?? [];
   const place = (x: string | undefined): number => num(v.players.find((p) => p.id === x)?.place);
   return !!App.zerHide && v.phase === 'over' && F.includes(id) && place(id) === place(F.at(-1));
 }

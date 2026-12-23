@@ -177,14 +177,14 @@ test('Kosmetik 2.23: Landungen, Bilder und Menüs bei allen am Tisch', async ({ 
   await test.step('Jede Landungsart landet bei allen und ist danach weg, der Klecks sitzt mittig', async () => {
     const target = await visibleOpp(host, [hid]);
     expect(target).not.toBe('');
+    // Unter Last kommt der Wurf später an, und mit wachsenden Pausen verpasst der Blick eine Landung von 1,5 s
+    const soon = { timeout: 8000, intervals: [100] };
     for (const item of ['tomato', 'crown', 'heart', 'bunny', 'gummihuhn', 'konfetti']) {
       await toss(host, item, target);
       // Alle Seiten gleichzeitig, nacheinander wäre die Landung (ab 1,5 s) unter Last schon vorbei. Der Gastgeber
       // wird gleich geprüft, die Gäste laufen nebenher
-      const others = Promise.all(
-        guests.map((g) => expect.poll(() => landing(g), { timeout: 2500 }).toBeGreaterThan(0)),
-      );
-      await expect.poll(() => landing(host), { timeout: 2500 }).toBeGreaterThan(0);
+      const others = Promise.all(guests.map((g) => expect.poll(() => landing(g), soon).toBeGreaterThan(0)));
+      await expect.poll(() => landing(host), soon).toBeGreaterThan(0);
       if (item === 'tomato') {
         await host.waitForTimeout(300);
         await expect.poll(() => seen(host, '.tossmark'), { timeout: 1500 }).toBe('ok');

@@ -40,6 +40,7 @@ import {
   barOf,
   type Built,
   card,
+  countWords,
   dropKey,
   faceOf,
   type Hit,
@@ -88,8 +89,8 @@ const tapCard =
       if ((row === 'hand' ? App.sw.u : App.sw.h) != null) t.mine('shswap');
     } else {
       const r = shWhyNot(v, App.me, { src: row, i });
-      // Während der 4er-Sperre darf man vorauswählen
-      if (r && r.e !== 'sh.winLock') return t.fail(v, r);
+      // Während der 4er-Sperre darf man vorauswählen, aber nur aus der Reihe, die dran ist
+      if (r && (r.e !== 'sh.winLock' || shSrc(v) !== row)) return t.fail(v, r);
     }
     shTap(row === 'hand' ? 'h' : 'u', i);
   };
@@ -166,8 +167,8 @@ function ownCard(v: View, b: Built, row: Row, c: Card): J {
   const i = arr.indexOf(c);
   if (!P || i < 0 || SEQ.ov) return card(id, c, false);
   if (v.phase === 'swap') {
-    if (pById(v, App.me)?.ready) return card(id, c, false);
     b.hits.set(id, tapCard(row, c));
+    if (pById(v, App.me)?.ready) return card(id, c, false, { tap: { ok: false, grund: why(v, rj('any.ready')) } });
     const other = row === 'hand' ? 'up' : 'hand';
     const to = P[other].map((o, k) => [`${other}:${o}`, { z: other, i: k }] as const);
     return card(id, c, false, {
@@ -177,9 +178,11 @@ function ownCard(v: View, b: Built, row: Row, c: Card): J {
       ...drag(v, b, id, { g: 'shithead', from: row, cards: [c] }, to),
     });
   }
-  if (!myTurn(v) || shSrc(v) !== row) return card(id, c, false);
+  if (v.phase !== 'play') return card(id, c, false);
   b.hits.set(id, tapCard(row, c));
   const r = shWhyNot(v, App.me, { src: row, i });
+  // Anders als am Web-Tisch nennt jede Karte den Grund, auch wenn ich nicht dran bin oder erst die Hand weg muss
+  if (!myTurn(v) || shSrc(v) !== row) return card(id, c, false, { tap: { ok: false, grund: why(v, r) } });
   const lock = r?.e === 'sh.winLock';
   const sel = App.ss.src === row && App.ss.idx.includes(i);
   // Wie der Adapter beim Ziehen: alle gewählten zusammen, sonst mit „Gleiche Karten mitziehen“ alle gleichen Werts
@@ -193,11 +196,16 @@ function ownCard(v: View, b: Built, row: Row, c: Card): J {
   });
 }
 
-/** Eigene verdeckte Tischkarte, erst antippbar, wenn Hand und offene Karten weg sind und kein 4er-Fenster sperrt */
-function ownDown(v: View, b: Built, i: number): J {
+/**
+ * Eigene verdeckte Tischkarte. Bis Hand und offene Karten weg sind oder solange ein 4er-Fenster sperrt, nennt sie den
+ * Grund, unter einer offenen Karte (`under`) nennt ihn die.
+ */
+function ownDown(v: View, b: Built, i: number, under: boolean): J {
   const id = `down:${i}`;
-  if (SEQ.ov || shWhyNot(v, App.me, { src: 'down', i })) return back(id, SH_TABLE.down(i));
+  if (SEQ.ov || under || v.phase !== 'play') return back(id, SH_TABLE.down(i));
   b.hits.set(id, tapDown(i));
+  const r = shWhyNot(v, App.me, { src: 'down', i });
+  if (r) return back(id, SH_TABLE.down(i), { tap: { ok: false, grund: why(v, r) } });
   return back(id, SH_TABLE.down(i), {
     tap: { ok: true, leuchten: true },
     ...drag(v, b, id, { g: 'shithead', from: 'down', i }, [['pile', { z: 'pile' }]]),
@@ -232,7 +240,7 @@ function seat(v0: View, p: Player, b: Built): J {
     const felder = Array.from({ length: slots }, (_, i) => {
       const u = P.up[i];
       const d = open && Array.isArray(P.down) ? P.down[i] : null;
-      const under = mine ? ownDown(v, b, i) : back(`${own}down:${i}`, TABLE.back);
+      const under = mine ? ownDown(v, b, i, !!u) : back(`${own}down:${i}`, TABLE.back);
       return {
         id: `${p.id}:feld:${i}`,
         teile: [
@@ -271,15 +279,23 @@ function seat(v0: View, p: Player, b: Built): J {
     }
   }
   const m = P ? shSpec.seat(v0, p) : null;
+  // Am eigenen Platz sagen Rahmen und Status, dass ich dran bin
+  if (m && mine && m.tag?.kind === 'turn') m.tag = null;
   const me = mine ? shSpec.me(v0) : null;
   const zahl = !!P && !hide && !done;
-  return seatOf(v0, p, m, {
+  // Zeichen und Zustand kommen wie die Kachel aus dem Stand davor, solange der Ablauf läuft
+  return seatOf(v, p, m, {
     zonen,
     lose: 'haufen',
     wieOft: SH_SHEET.count,
     wert: zahl && !handOnly && { art: 'karten', zahl: hn, text: TABLE.cards(hn) },
     kurz: zahl && !mine && TABLE.cards(hn),
-    st: [...(P ? [] : ['zuschauer']), ...(over && S?.shithead === p.id && !hide ? ['getroffen'] : [])],
+    st: [
+      ...(P ? [] : ['zuschauer']),
+      // In der Tauschrunde sind alle gefragt, die noch nicht bereit sind (clockTurn)
+      ...(P && v.phase === 'swap' && !p.ready ? ['dran'] : []),
+      ...(over && S?.shithead === p.id && !hide ? ['getroffen'] : []),
+    ],
     hinweis: !!me && 'out' in me && me.out,
     sag: me ? ('out' in me ? me.out : me.say) : (m?.say ?? ''),
   });
@@ -355,10 +371,10 @@ function build(v: View): Built {
   const busy = !!SEQ.ov;
   const plaetze = seatsOf(v).map((p) => seat(v, p, b));
   const mitte = middle(v, b);
-  const sheet = busy ? null : shSpec.sheet(v);
+  const sheet = busy ? null : countWords(v, shSpec.sheet(v), SH_SHEET);
   b.szene = sceneOf(shown(v), shSpec, plaetze, {
     mitte,
-    leiste: v.phase === 'over' ? undefined : bar(v, b),
+    leiste: bar(v, b),
     hinweis: hint(v),
     ergebnis: sheetOf(v, b, sheet, {
       kopf: sheet?.key === App.me ? 'haufen' : sheet?.key ? 'pokal' : 'winken',

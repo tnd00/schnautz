@@ -23,7 +23,6 @@ import { SZ_TABLE } from '../../content/texts/table-sz';
 import { TISCH_SZ } from '../../content/texts/tisch-sz';
 import { SZ_UI } from '../../content/texts/ui-sz-sh';
 import { doAct } from '../../net/dispatch';
-import { ffwdInLog } from '../../net/pace';
 import { App } from '../../ui/app';
 import { cardName, fmtVal } from '../../ui/cards';
 import { SZ_SINK_MS } from '../../ui/ceremony-plan';
@@ -179,7 +178,7 @@ function seat(v: View, p: Player, b: Built): J {
   // „schwimmt jetzt“ und „ist raus“ sagen die Leben schon mit
   const told = tag?.kind === 'loser' && lives === p && (p.out || p.lives === 0);
   const say = { crown, lives: told ? '' : text, tag: tag?.title ?? tag?.text ?? '' };
-  const out = seatOf(v, p, m, {
+  return seatOf(v, p, m, {
     zonen: n
       ? [
           {
@@ -201,13 +200,14 @@ function seat(v: View, p: Player, b: Built): J {
       text,
       ...(!lives.out && lives.lives === 0 ? { symbol: 'boje' } : {}),
     },
+    // Fremd passt die Hand nicht immer hin: verdeckt ihre Karten, aufgedeckt der Wert
+    kurz: !mine && !!n && (val ? SZ_SHEET.handVal(val) : TISCH_SZ.closed(n)),
     hinweis: mine && p.out && !open && SZ_STATUS.out,
+    late: hide,
     sag: mine
       ? SZ_TABLE.meSay({ ...say, turn: !r && !!m?.st.includes('turn'), val })
       : SZ_TABLE.seat({ ...say, bot: !!p.bot }),
   });
-  if (hide) delete out.zeichen;
-  return out;
 }
 
 /** Nachziehstapel und die drei Karten der Mitte, beim Wählen des Gebers liegt dort das zweite Blatt verdeckt */
@@ -256,8 +256,7 @@ const TALLY = /<span class="sztl" title="([^"]*)">.*?<\/span>/s;
 function result(v: View, b: Built): J | undefined {
   const s = szSpec.sheet(v);
   const r = resultOf(v);
-  // Beim Vorspulen steht wie am Web-Tisch kein Blatt zwischen den Runden (renderResult)
-  if (!s || !r || (v.phase === 'end' && ffwdInLog(v.log))) return undefined;
+  if (!s || !r) return undefined;
   const over = v.phase === 'over';
   const rows = s.rows.map((row) => {
     const p = pById(v, row.id);
