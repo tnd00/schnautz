@@ -51,6 +51,19 @@ export function sideSpot(
   return free === undefined ? { until: Math.max(...now.map((q) => q.end)) } : { x: free };
 }
 
+/** Abstand unter der Kachel: 12 px, im Notfall 3, dann berührt nur der Zipfel die Pille */
+const AIR = 12;
+const AIR_MIN = 3;
+
+/**
+ * Oberkante einer Blase der Höhe `h` unter ihrer Kachel: `low` ist die tiefste Kante von Kacheln und Pillen über ihr,
+ * `lim` die Grenze nach unten (Mitte, nächste Reihe, eigener Platz). `null`: Dazwischen ist zu wenig Platz.
+ */
+export function underTop(low: number, h: number, lim: number): number | null {
+  const t = Math.min(low + AIR, lim - h);
+  return t < low + AIR_MIN ? null : t;
+}
+
 /** Standzeit einer Blase und Dauer des Ausblendens (feedback.css, .bubble.out) */
 export const BUBBLE_STAND = 2800;
 export const BUBBLE_FADE = 300;

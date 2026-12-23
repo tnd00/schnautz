@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BUBBLE_RELEASE_GAP, releaseAt, sideSpot, type Held } from '../../src/ui/bubble-spot';
+import { BUBBLE_RELEASE_GAP, releaseAt, sideSpot, underTop, type Held } from '../../src/ui/bubble-spot';
 
 const VW = { left: 0, right: 360 };
 /** Blase mit Mitte x, Oberkante y, Breite w, Höhe 28 */
@@ -63,6 +63,22 @@ describe('sideSpot', () => {
   it('weicht nie nach oben oder unten aus: die Höhe ist kein Ergebnis', () => {
     const r = sideSpot(180, 180, 120, 174, 28, [held(180, 174, 300, 1200)], VW);
     expect(r).toEqual({ until: 1200 });
+  });
+});
+
+describe('underTop', () => {
+  it('hängt 12 px unter der tiefsten Kante, wenn Platz ist', () => {
+    expect(underTop(100, 31, 200)).toBe(112);
+  });
+
+  it('rückt an die Grenze heran, solange 3 px Luft bleiben', () => {
+    expect(underTop(100, 31, 140)).toBe(109);
+    expect(underTop(100, 31, 134)).toBe(103);
+  });
+
+  it('meldet zu wenig Platz statt auf die Pille zu rutschen', () => {
+    expect(underTop(100, 31, 133)).toBeNull();
+    expect(underTop(100, 31, 95)).toBeNull();
   });
 });
 

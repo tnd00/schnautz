@@ -8,7 +8,7 @@ import { SAY_TEXT } from '../content/texts/a11y';
 import { $ } from './dom';
 import { meTop, panelFor } from './feedback';
 import type { Rarity } from '../game/cosmetics';
-import { BUBBLE_FADE, BUBBLE_STAND, BUBBLE_WAIT_MAX, releaseAt, sideSpot } from './bubble-spot';
+import { BUBBLE_FADE, BUBBLE_STAND, BUBBLE_WAIT_MAX, releaseAt, sideSpot, underTop } from './bubble-spot';
 
 /**
  * Sprechblase an einem Platz, am Tisch oder an einem Platz-Sticker der Lobby. Sie liegt in der festen Effekt-Ebene, damit der Tischrand sie nicht abschneidet
@@ -71,27 +71,14 @@ function place(pid: string, text: string, tier: Rarity | undefined, deadline: nu
   if (tier) b.dataset.r = tier;
   const below = el.classList.contains('opp');
   b.classList.toggle('down', below);
-  // Unter Gegnern auch unter Wert und Eckaufkleber auf der Unterkante, der Zipfel (8,5 px) berührt sie nicht
-  let low = r.bottom;
-  if (below)
-    for (const k of el.querySelectorAll(':scope > .val')) low = Math.max(low, k.getBoundingClientRect().bottom);
-  let top = below ? low + 12 : r.top - 8;
-  // Unter Gegnern bleibt die Tischmitte frei (Etikett, Regelzeile, Stapel): Reicht der Platz nicht, wird die Blase
-  // breiter und damit flacher und rückt hoch, bis sie 2 px über der Mitte endet. Am PC liegt sie dann kurz auf dem
-  // unteren Rand der eigenen Kachel, der Zipfel zeigt auf den Namen (a0, 15.12.)
-  const mid = below ? centerTop() - 2 : Infinity;
-  if (top + b.offsetHeight > mid) {
-    b.style.maxWidth = `${area.right - area.left - 16}px`;
-    fixWidth(b);
-    top = Math.max(r.top, Math.min(top, mid - b.offsetHeight));
-  }
-  const w = b.offsetWidth;
-  const h = b.offsetHeight;
-  // Im Bild und über dem eigenen Platz samt Uhr bleiben: Ist darunter zu wenig Platz (Tauschrunde, kurze Handys),
-  // rückt sie auf die eigene Kachel statt auf Uhr, Kopf und runde Knöpfe
-  top = below ? Math.min(top, (meTop() ?? innerHeight - 8) - h) : Math.max(top, h + 8);
   // Seitlich im Bild halten, der Zipfel zeigt trotzdem auf den Platz
   const cx = (seenL + seenR) / 2;
+  const mid = (hw: number): number => Math.min(Math.max(cx, area.left + 8 + hw), area.right - 8 - hw);
+  let top: number;
+  if (below) top = underOrOn(b, el, r, mid, t.top, area.right - area.left - 16);
+  else top = Math.max(r.top - 8, b.offsetHeight + 8);
+  const w = b.offsetWidth;
+  const h = b.offsetHeight;
   const half = w / 2;
   const y0 = below ? top : top - h;
   const held = [...document.querySelectorAll<HTMLElement>('#fly .bubble:not(.out)')]
@@ -101,8 +88,7 @@ function place(pid: string, text: string, tier: Rarity | undefined, deadline: nu
       const q = BOX.get(o) ?? o.getBoundingClientRect();
       return { left: q.left, top: q.top, right: q.right, bottom: q.bottom, end: END.get(o) ?? deadline };
     });
-  const want = Math.min(Math.max(cx, area.left + 8 + half), area.right - 8 - half);
-  const spot = sideSpot(want, cx, w, y0, h, held, area);
+  const spot = sideSpot(mid(half), cx, w, y0, h, held, area);
   if ('until' in spot) {
     b.remove();
     const t = releaseAt(spot.until, lastRelease, deadline);
@@ -125,6 +111,69 @@ function place(pid: string, text: string, tier: Rarity | undefined, deadline: nu
   b.style.setProperty('--ax', `${Math.round(Math.max(14 - half, Math.min(half - 14, cx - x)))}px`);
   BOX.set(b, new DOMRect(x - half, y0, w, h));
   fadeLater(b);
+}
+
+/** Was an einer Kachel hängt und immer lesbar bleibt: Wert, Schild, Aufkleber, Uhr */
+const MARKS = ':scope > :is(.val, .tag, .swim, .clk)';
+
+/**
+ * Höhe einer Blase an einem Gegner, Rückgabe ist ihre Oberkante. Am liebsten hängt sie unter der Kachel, notfalls breiter
+ * und flacher. Sie deckt nie Mitte, nächste Reihe (Tauschrunde), eigenen Platz oder das, was an den Kacheln über ihr hängt.
+ * Reicht der Platz nicht (meist am PC), liegt sie auf der eigenen Kachel über Wert und Schild und trägt den Namen, den sie
+ * verdeckt, selbst obenauf, wie in der Lobby.
+ */
+function underOrOn(
+  b: HTMLElement,
+  el: Element,
+  r: DOMRect,
+  mid: (hw: number) => number,
+  ceil: number,
+  full: number,
+): number {
+  let lim = Math.min(centerTop(), meTop() ?? innerHeight - 8);
+  const tiles: DOMRect[] = [];
+  const low: DOMRect[] = [];
+  for (const o of document.querySelectorAll('#opps .opp')) {
+    const q = o.getBoundingClientRect();
+    if (!q.width) continue;
+    const marks = [...o.querySelectorAll(MARKS)]
+      .filter((m) => getComputedStyle(m).visibility !== 'hidden')
+      .map((m) => m.getBoundingClientRect());
+    if (q.top > r.top + r.height / 2) lim = Math.min(lim, q.top, ...marks.map((m) => m.top));
+    else if (q.bottom > r.top + r.height / 2) {
+      tiles.push(q);
+      low.push(...marks.filter((m) => m.top > q.top + q.height / 2));
+    }
+  }
+  lim -= 2;
+  /** Was die Blase in ihrer jetzigen Breite unter sich oder über sich hat */
+  const over = (qs: DOMRect[]): DOMRect[] => {
+    const hw = b.offsetWidth / 2;
+    const x = mid(hw);
+    return qs.filter((q) => q.left < x + hw && q.right > x - hw);
+  };
+  const size = (max: number): void => {
+    b.style.maxWidth = `${max}px`;
+    fixWidth(b);
+  };
+  const under = (): number | null =>
+    underTop(Math.max(r.bottom, ...over([...tiles, ...low]).map((q) => q.bottom)), b.offsetHeight, lim);
+  let top = under();
+  if (top !== null) return top;
+  b.classList.add('flat');
+  size(full);
+  top = under();
+  if (top !== null) return top;
+  b.classList.replace('flat', 'ontile');
+  b.dataset.who = el.querySelector('.nm')?.textContent ?? '';
+  // So schmal wie die Kachel, erst lange Sätze dürfen über die Nachbarn
+  for (const max of [r.width, 160, 240, full]) {
+    if (max < r.width) continue;
+    size(max);
+    top = Math.min(lim, ...over(low).map((q) => q.top - 2)) - b.offsetHeight;
+    if (top >= r.top) break;
+  }
+  return Math.max(top ?? 0, ceil);
 }
 
 /** Wartende Blase je Platz */
