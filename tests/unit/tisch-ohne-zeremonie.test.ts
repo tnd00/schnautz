@@ -28,13 +28,14 @@ afterEach(() => {
   ZER.logN = 0;
 });
 
-/** Eine Partie bis zum Ende, die Ansicht des Gasts */
+/** Eine Partie bis zum Ende, die Ansicht des Gasts. Auch gemischt wird mit festem Zufall, Durak endet sonst oft unentschieden */
 function over(game: GameKind): View {
+  const rng = rngF(7);
   const st = newState('a', 'Ada');
   addPlayer(st, 'b', 'Bo');
   act(st, 'a', { type: 'game', game });
-  act(st, 'a', { type: 'start' });
-  playOut(st, rngF(7), (s) => s.phase === 'over');
+  act(st, 'a', { type: 'start' }, rng);
+  playOut(st, rng, (s) => s.phase === 'over');
   return viewFor(st, 'b');
 }
 
@@ -43,6 +44,7 @@ for (const game of Object.keys(END) as (keyof typeof END)[])
     const v = over(game);
     expect(v.phase).toBe('over');
     const e = v.log.find((x) => x.k === END[game]) as LogEntry & { p: string };
+    expect(e.p, 'Partie mit Verlierer oder Gewinner').toBeTruthy();
     watch.scene = () => true;
     Object.assign(App, { view: v, me: 'b', role: 'guest', seenN: e.n - 1, zerHide: e.p });
     ZER.logN = e.n;
