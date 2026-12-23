@@ -79,6 +79,7 @@ import {
   MUSIC_PAUSE,
   musicDuck,
   musicSync,
+  noteInput,
   renderSoundBtn,
   setSbVolume,
   unlockAudio,
@@ -1052,6 +1053,8 @@ interface Yes {
   n: number;
   game: GameKind;
   stake: number;
+  /** Der Gastgeber hat den Platz seitdem bereit gezeigt. Erst dann heißt „nicht bereit“, dass es weggefallen ist */
+  on?: true;
 }
 const YES_KEY = 'zusage';
 const yesNow = (): Yes | null => LS.get<Yes | null>(YES_KEY, null);
@@ -1080,9 +1083,8 @@ function noteYes(a: Action): void {
     } satisfies Yes);
 }
 
-/** Saß dieses Gerät seit dem Laden der Seite an einem Tisch, und stand sein Platz dort zuletzt auf bereit? */
+/** Saß dieses Gerät seit dem Laden der Seite an einem Tisch? */
 let sat = false;
-let stood = false;
 
 /**
  * Anderer Tisch, anderes Spiel oder anderer Einsatz: Die Zusage ist weg, auch wenn danach wieder das Alte dasteht.
@@ -1093,12 +1095,15 @@ function dropYes(): void {
   const v = App.view;
   const y = yesNow();
   if (v) {
-    const ready = between(v) && !!v.players.find((p) => p.id === v.me)?.ready;
-    if (y && (!sameYes(y, v) || (stood && !ready && between(v)))) LS.del(YES_KEY);
     sat = true;
-    stood = ready;
+    if (!y) return;
+    // Beginnt die zugesagte Partie, räumt der Gastgeber „Bereit“ ebenso, dann steht die nächste Nummer schon weiter
+    const open = between(v) && y.n === nextN(v);
+    const ready = !!v.players.find((p) => p.id === v.me)?.ready;
+    if (!sameYes(y, v) || (open && y.on && !ready)) LS.del(YES_KEY);
+    else if (open && ready && !y.on) LS.set(YES_KEY, { ...y, on: true } satisfies Yes);
   } else if (sat && !App.role) {
-    sat = stood = false;
+    sat = false;
     LS.del(YES_KEY);
   }
 }
@@ -1311,6 +1316,8 @@ export const frame = {
   send(x: unknown): void {
     const c = asCommand(x);
     if (!c) return;
+    // W103: Wer aus der App wirft, reagiert, schreibt oder etwas abspielt, schaut hin (Zug-Ton „Wenn weg“)
+    if (c.t === 'emote' || c.t === 'chat' || (c.t === 'act' && c.a.type === 'sound')) noteInput();
     switch (c.t) {
       case 'act': {
         // Einstellungen aus dem nativen Bogen tragen Punkt-Pfade (W25), act() kennt Unterobjekte

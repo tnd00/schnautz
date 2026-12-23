@@ -454,6 +454,50 @@ describe('match.own, die Zusage dieses Geräts', () => {
     play(st);
     await see();
     expect(own()).toBe(true);
+    // Am Ende ist der Platz auch nicht bereit, zugesagt war diese Partie trotzdem
+    st.phase = 'over';
+    await see();
+    expect(own()).toBe(true);
+  });
+
+  it('fällt „Bereit“ weg, während die Seite neu lädt, ist die Zusage auch weg', async () => {
+    const { st, see } = await ben();
+    tap({ type: 'ready' });
+    st.players[1].ready = true;
+    await see();
+    vi.resetModules();
+    br = await import('../../src/native/bridge');
+    br.initBridge();
+    const { App, watch } = await import('../../src/ui/app');
+    const { viewFor } = await import('../../src/game/view');
+    const back = async (): Promise<void> => {
+      Object.assign(App, { role: 'guest', me: 'g', code: 'ABCDE', net: 'online', view: viewFor(st, 'g') });
+      watch.fn?.();
+      await flush();
+    };
+    st.players[1].ready = false;
+    await back();
+    play(st);
+    await back();
+    expect(own()).toBe(false);
+  });
+
+  it('zurückgenommen und gleich neu getippt: Die verspätete Ansicht löscht die neue Zusage nicht', async () => {
+    const { st, see } = await ben();
+    tap({ type: 'ready' });
+    st.players[1].ready = true;
+    await see();
+    tap({ type: 'ready', off: true });
+    tap({ type: 'ready' });
+    // Antwort auf das Zurücknehmen, erst danach die auf den neuen Tipp
+    st.players[1].ready = false;
+    await see();
+    st.players[1].ready = true;
+    await see();
+    st.players[1].ready = false;
+    play(st);
+    await see();
+    expect(own()).toBe(true);
   });
 
   it('zurückgenommen oder abgelehnt zählt sie nicht', async () => {

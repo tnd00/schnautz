@@ -287,6 +287,30 @@ describe('Ereignisse aus dem Verlauf', () => {
     resetBurst();
   });
 
+  it('W103: Emote, Wurf, Klang und Chat aus der App zählen für den Zug-Ton als Tipp, anderes nicht', async () => {
+    const { turnToneNow } = await import('../../src/ui/sound');
+    const { setPref } = await import('../../src/ui/prefs');
+    setPref('turnTone', 'away');
+    await table();
+    const now = vi.spyOn(Date, 'now');
+    let t = 2_000_000_000_000;
+    now.mockImplementation(() => t);
+    for (const [x, seen] of [
+      [{ t: 'emote', id: '😂' }, true],
+      [{ t: 'emote', id: 'tomato', to: 'g' }, true],
+      [{ t: 'act', a: { type: 'sound', s: 'gong' } }, true],
+      [{ t: 'chat', text: 'Hallo' }, true],
+      [{ t: 'act', a: { type: 'ready' } }, false],
+      [{ t: 'duck', on: true }, false],
+    ] as const) {
+      t += 60_000;
+      expect(turnToneNow()).toBe(true);
+      br.frame.send(x);
+      expect(turnToneNow(), JSON.stringify(x)).toBe(!seen);
+    }
+    now.mockRestore();
+  });
+
   it('nach neuer Ansicht ohne Tisch wird nichts nachgespielt', async () => {
     const { App, watch } = await import('../../src/ui/app');
     const st = await table();
