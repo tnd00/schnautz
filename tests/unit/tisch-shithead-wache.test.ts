@@ -439,7 +439,8 @@ afterAll(() => {
 describe('Szene Shithead', () => {
   it(
     `verrät nichts, gleicht dem Web-Tisch und bietet nur gültige Züge, ${GAMES} Partien`,
-    { timeout: 180000 },
+    // Unter voller Last auf dem Mac dauert es ein Mehrfaches. Hängen kann es nicht, jede Partie hat eine Grenze
+    { timeout: 600000 },
     async () => {
       for (let g = 0; g < GAMES; g++) {
         // Luft für das Nachladen der Stapelhand, ab dann zeichnet der Web-Tisch lange Hände damit
