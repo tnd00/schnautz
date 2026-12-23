@@ -122,9 +122,10 @@
   line-height: 1.1;
   text-align: right;
 }
-/* Der Rahmen der eigenen Zeile liegt ganz außen (look-sticker.css), die Fläche reicht bis an ihn heran */
+/* Rahmen der eigenen Zeile ganz außen, in Sticker dicker (look-sticker.css). Ein Strich nur links folgte der Rundung
+ * und sah aus wie ein halber Bogen */
 #overlay .paper.result.rs .row.rr.mine {
-  box-shadow: inset 3px 0 0 var(--tb-accent);
+  box-shadow: 0 0 0 1.5px var(--tb-accent);
 }
 /* Ohne Plätze (Schnautz am Rundenende) bleibt die Platzspalte leer und schmal, die Namen bekommen ihre Breite */
 #overlay .paper.result.rs .rows.noplace .row.rr {
