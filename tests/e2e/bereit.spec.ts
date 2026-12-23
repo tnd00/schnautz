@@ -4,7 +4,7 @@
  */
 import { expect, test, type Page } from '@playwright/test';
 import { closeAll, desktop, mustView, START, startGame, startReady } from './helpers';
-import { frameSend, G_ACC, lastMatch, msgs, noLeak, stakeLobby, stakeTable, type Msg } from './stake-table';
+import { frameSend, G_ACC, lastMatch, msgs, noLeak, REAL, stakeLobby, stakeTable, type Msg } from './stake-table';
 
 test.afterEach(closeAll);
 
@@ -68,7 +68,7 @@ test('Wer bereit ist und neu lädt, bleibt es, ein „Bereit“ ohne eigenen Tip
   browser,
 }) => {
   test.setTimeout(2 * 60_000);
-  const { errors, host, guest, gid, net } = await stakeLobby(browser);
+  const { errors, host, guest, gid, net } = await stakeLobby(browser, REAL);
   const guestSeat = () =>
     host.evaluate((id) => window.__schnautz?.H.st?.players.find((p) => p.id === id), gid) as Promise<
       { ready: boolean; online: boolean; acc?: string } | undefined
@@ -79,7 +79,11 @@ test('Wer bereit ist und neu lädt, bleibt es, ein „Bereit“ ohne eigenen Tip
     s.H.st!.players.find((p) => p.id === id)!.ready = true;
     s.hostCommit();
   }, gid);
-  await expect.poll(async () => (await mustView(guest)).players.find((p) => p.id === gid)?.ready).toBe(true);
+  // In der Ansicht steht es nur einen Augenblick, die App hat den Stand trotzdem gesehen
+  type Seats = { state?: { lobby?: { seats: { me: boolean; ready: boolean }[] } } };
+  const seen = async () =>
+    ((await msgs(guest)) as Seats[]).some((m) => m.state?.lobby?.seats.some((s) => s.me && s.ready));
+  await expect.poll(seen).toBe(true);
   await expect.poll(async () => (await guestSeat())?.ready).toBe(false);
   await frameSend(guest, { t: 'act', a: { type: 'ready' } });
   await expect.poll(async () => (await guestSeat())?.ready).toBe(true);

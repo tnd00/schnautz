@@ -33,6 +33,8 @@ export type Net = { seen: string[]; routed: string[] };
  * Verzeichnis bestätigt nach 0,6 s
  */
 export const FAST = '&callms=0.1';
+/** Echte Fristen, wenn der Test dazwischen neu lädt */
+export const REAL = '&callms=1';
 
 /**
  * Eine Seite als vorgetäuschte App, ihre fremden Anfragen landen in `net`. Mit `acc` nennt sie nach jedem ready ihr
@@ -121,12 +123,13 @@ export const accOf = (v: View, id: string) => v.players.find((p) => p.id === id)
 
 /** Gastgeber und Gast in der Lobby eines offenen Tisches mit Einsatz 400, beide mit Konto, noch niemand bereit */
 export async function stakeLobby(browser: Browser, query = '', mute = false) {
+  const speed = query === REAL ? '' : FAST;
   const errors = new Errors();
   const net: Net = { seen: [], routed: [] };
   const host = await appPage(browser, errors, 'host', net, { acc: H_ACC, mute });
   const guest = await appPage(browser, errors, 'gast', net, { acc: G_ACC });
   // Aufmachen wie die App: host mit open und Einsatz (lädt den Wächter vorher, sonst open.names)
-  await host.goto(START + FAST + query);
+  await host.goto(START + speed + query);
   await startReady(host);
   await expect.poll(async () => (await msgs(host)).some((m) => m.e === 'ready')).toBe(true);
   await frameSend(host, { t: 'host', name: 'Tina', game: 'shithead', open: true, stake: 400 });
@@ -143,7 +146,7 @@ export async function stakeLobby(browser: Browser, query = '', mute = false) {
   });
   await expect.poll(async () => (await mustView(host)).rules.fill).toBe(false);
   expect((await mustView(host)).rules).toMatchObject({ open: true, stake: 400, turnSecs: 30 });
-  await joinTable(guest, code, 'Kalle', FAST + query);
+  await joinTable(guest, code, 'Kalle', speed + query);
   await expect.poll(async () => (await mustView(host)).players.length).toBe(2);
   const [hid, gid] = [await myId(host), await myId(guest)];
   // Beim Gastgeber im Stand, denn in der Lobby zeigt auch seine Ansicht fremde Konten nicht
