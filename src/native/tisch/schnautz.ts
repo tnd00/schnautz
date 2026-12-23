@@ -12,7 +12,8 @@ import { szDropOf, szDropsFor } from '../../game/drop/schnautz';
 import { reignOf } from '../../game/games';
 import { rj } from '../../game/reject';
 import { handValue, type SzMove, szWhyNot } from '../../game/schnautz';
-import type { Action, Card, Player, SchnautzResult, View } from '../../game/types';
+import { SZ_SHOW } from '../../game/schnautz-show';
+import type { Action, Card, LogEntry, Player, SchnautzResult, View } from '../../game/types';
 import { ctxOfView } from '../../content/texts';
 import { dragLabel } from '../../content/texts/drag';
 import { STATUS } from '../../content/texts/status';
@@ -22,8 +23,10 @@ import { SZ_TABLE } from '../../content/texts/table-sz';
 import { TISCH_SZ } from '../../content/texts/tisch-sz';
 import { SZ_UI } from '../../content/texts/ui-sz-sh';
 import { doAct } from '../../net/dispatch';
+import { ffwdInLog } from '../../net/pace';
 import { App } from '../../ui/app';
 import { cardName, fmtVal } from '../../ui/cards';
+import { SZ_SINK_MS } from '../../ui/ceremony-plan';
 import { num } from '../../ui/dom';
 import { selCard } from '../../ui/events';
 import { dealerId, myTurn, pById, schnautzResult } from '../../ui/helpers';
@@ -35,8 +38,10 @@ import {
   type Built,
   card,
   dropKey,
+  faceOf,
   type Hit,
   type J,
+  type Kino,
   newBuilt,
   sceneOf,
   seatOf,
@@ -251,7 +256,8 @@ const TALLY = /<span class="sztl" title="([^"]*)">.*?<\/span>/s;
 function result(v: View, b: Built): J | undefined {
   const s = szSpec.sheet(v);
   const r = resultOf(v);
-  if (!s || !r) return undefined;
+  // Beim Vorspulen steht wie am Web-Tisch kein Blatt zwischen den Runden (renderResult)
+  if (!s || !r || (v.phase === 'end' && ffwdInLog(v.log))) return undefined;
   const over = v.phase === 'over';
   const rows = s.rows.map((row) => {
     const p = pById(v, row.id);
@@ -277,6 +283,7 @@ function result(v: View, b: Built): J | undefined {
 
 function build(v: View): Built {
   const b = newBuilt();
+  track(v);
   const show = !!SZK.left?.();
   const m = szSpec.me(v);
   const early = myTurn(v) ? szWhyNot(v, App.me, 'knock') : null;
@@ -299,8 +306,147 @@ function build(v: View): Built {
   return b;
 }
 
+type Schritt = Kino['schritte'][number];
+
+/** Flüge wie runFlights (src/ui/animations.ts), etwas kürzer: Sie landen, bevor am Rundenende der erste Platz aufdeckt */
+const FLUG_MS = SZ_SHOW.lead - 100;
+const GAP_MS = 80;
+
+const flug = (beiMs: number, teile: string[], bild: Card[] | null, von: string, nach: string): Schritt => ({
+  art: 'bewegen',
+  beiMs,
+  dauerMs: FLUG_MS + (teile.length - 1) * GAP_MS,
+  teile,
+  ...(bild?.length ? { bild: bild.map(faceOf) } : {}),
+  von,
+  nach,
+  ...(teile.length > 1 ? { abstandMs: GAP_MS } : {}),
+});
+
+/**
+ * Tauschen, zweites Blatt nehmen und neue Mitte. Die Plätze behalten ihre Kennung, nur das Bild wechselt, von selbst
+ * flöge in der App also nichts. Zu sehen ist nur, was offen in der Mitte lag oder dort landet.
+ */
+function flights(v: View, fresh: readonly LogEntry[]): Schritt[] {
+  const L = v.last;
+  if (!L || !fresh.some((e) => e.n === L.n)) return [];
+  const list = (x: typeof L.give): Card[] => (Array.isArray(x) ? x : x ? [x] : []);
+  const [give, take] = [list(L.give), list(L.take)];
+  const mid = give.map((_, i) => `mid:${L.m ?? i}`);
+  const at = mid.length === 1 ? `mitte:${L.m}` : 'middle';
+  const home = `${L.p}:hand`;
+  const hand = give.map((_, i) => `${L.p === App.me ? 'hand' : home}:${L.h ?? i}`);
+  switch (L.k) {
+    case 'swap':
+    case 'swapAll':
+      return [flug(0, mid, give, home, at), flug(90, hand, take, at, home)];
+    case 'take':
+      // Das zweite Blatt sieht nur, wer es nimmt
+      return [flug(0, mid, give, home, at), flug(140, hand, L.p === App.me ? rowOf(v, 'hand') : null, at, home)];
+    case 'renew': {
+      const old = L.old ?? [];
+      return [
+        flug(
+          0,
+          old.map((_, i) => `alt:${i}`),
+          old,
+          at,
+          'deck',
+        ),
+        flug(
+          380,
+          v.middle.map((_, i) => `mid:${i}`),
+          v.middle,
+          'deck',
+          at,
+        ),
+      ].filter((s) => (s.teile as string[]).length);
+    }
+    default:
+      return [];
+  }
+}
+
+/** Was eine Szene vom Aufdecken zeigt */
+interface Shown {
+  key: string;
+  open: string[];
+  heart: boolean;
+  flown: boolean;
+  on: boolean;
+}
+const NONE: Shown = { key: '', open: [], heart: false, flown: false, on: false };
+/** Stand der letzten und dieser Szene. build() führt beides mit, denn die erste Szene nach `tisch an` hat kein Kino */
+let was = NONE;
+let now = NONE;
+
+function track(v: View): void {
+  const r = resultOf(v);
+  const at = r ? v.players.flatMap((p) => ({ p, s: SZK.stage?.(v, p) })).filter((x) => x.s) : [];
+  const heart = at.some((x) => x.s?.done);
+  const key = `${App.code}.${v.games}.${v.round}`;
+  was = now.key === key ? now : NONE;
+  now = {
+    key,
+    open: at.filter((x) => x.s?.open && r?.hands[x.p.id]).map((x) => x.p.id),
+    heart,
+    flown: heart && at.every((x) => x.s?.lives === x.p),
+    on: at.length > 0,
+  };
+}
+
+/** Schritte des Aufdeckens, die mit dieser Szene dazukommen (src/game/schnautz-show.ts), jeder zu seiner Zeit */
+function showSteps(v: View): Schritt[] {
+  const r = resultOf(v);
+  if (!r) return [];
+  const lost = Object.keys(r.changes);
+  if (!now.on) {
+    // Letzte Runde nach der Show: Wer zuletzt unterging, versinkt, dann kommt die Enthüllung aus ./index.ts
+    const sink = was.on && v.phase === 'over' ? lost.filter((id) => r.changes[id].to === 'out') : [];
+    return sink.map((ort) => ({ art: 'effekt', beiMs: 0, dauerMs: SZ_SINK_MS, vorlage: 'versinken', ort }));
+  }
+  const neu = now.open.filter((id) => !was.open.includes(id));
+  // 31 und Feuer heben sich mit Stempel, bevor alle anderen zugleich aufdecken
+  const lift = r.reason !== 'knock' && neu.length === 1 && neu[0] === r.by;
+  const turn = neu.filter((id) => id !== App.me).flatMap((id) => r.hands[id].map((_, i) => `${id}:hand:${i}`));
+  const steps: Schritt[] = turn.length ? [{ art: 'umdrehen', beiMs: 0, dauerMs: SZ_SHOW.seat, teile: turn }] : [];
+  for (const id of neu)
+    steps.push({
+      art: 'markieren',
+      beiMs: 100,
+      dauerMs: (lift ? SZ_SHOW.lift : SZ_SHOW.seat) - 100,
+      ziel: `${id}:hand`,
+      text: fmtVal(handValue(r.hands[id], v.rules).v),
+      ton: lift ? 'gut' : 'ruhig',
+      ...(lift ? { symbol: r.reason === 'feuer' ? 'flamme' : 'stern' } : {}),
+    });
+  if (lift)
+    steps.push({ art: 'effekt', beiMs: 100, dauerMs: SZ_SHOW.lift - 100, vorlage: 'stempel', ort: `${neu[0]}:hand` });
+  for (const ziel of now.heart && !was.heart ? lost : [])
+    steps.push({
+      art: 'markieren',
+      beiMs: 0,
+      dauerMs: SZ_SHOW.blink,
+      ziel,
+      symbol: 'herzbruch',
+      ton: 'schlecht',
+      blinken: 2,
+    });
+  for (const ort of now.flown && !was.flown ? lost : [])
+    steps.push({ art: 'effekt', beiMs: 0, dauerMs: SZ_SHOW.fly, vorlage: 'lebenWeg', ort });
+  return steps;
+}
+
+/** Jeder Teil der Show kommt mit seiner eigenen Szene und kurzem Kino, so greift keines vor und Überspringen geht */
+function kino(_prev: View, v: View, fresh: readonly LogEntry[]): Kino | undefined {
+  const schritte = [...flights(v, fresh), ...showSteps(v)].sort((a, b) => a.beiMs - b.beiMs);
+  if (!schritte.length) return undefined;
+  return { dauerMs: Math.max(...schritte.map((s) => s.beiMs + (s.dauerMs ?? 0))), schritte };
+}
+
 export const schnautz: TischGame = {
   build,
+  kino,
   commit(_v, a) {
     sfx('swap');
     doAct(a);

@@ -63,6 +63,9 @@ test('W78: Schnautz als Szene, Tauschen, Aufdecken reihum, letzte Runde überspr
   await expect.poll(async () => (await last(app))!.text).toContain('"vorschau"');
   await send(app, { t: 'knopf', id: 'swap' });
   await expect.poll(() => host.evaluate((x) => window.__schnautz!.H.st!.hands[x], aid)).toEqual(['HK', 'H7', 'D8']);
+  await expect
+    .poll(async () => (await scenes(app)).filter((x) => x.text.includes('"art":"bewegen"')).length)
+    .toBeGreaterThan(0);
 
   // Der Gastgeber klopft, die App schiebt: Seine Karten kommen erst, wenn er aufdeckt, das Blatt nach der Show
   await hostAct(host, { type: 'knock' });
@@ -78,6 +81,10 @@ test('W78: Schnautz als Szene, Tauschen, Aufdecken reihum, letzte Runde überspr
   expect(lost).toBeGreaterThan(open);
   expect(sheet).toBeGreaterThan(lost);
   expect(hand(run[open].s, hid)).toEqual(HOST);
+  // Mit der Szene kommt das Kino dazu: umdrehen, Herz, Leben weg
+  expect(run[open].text).toContain('"art":"umdrehen"');
+  expect(run[lost].text).toContain('"blinken":2');
+  expect(run.filter((x) => x.text.includes('"vorlage":"lebenWeg"'))).toHaveLength(1);
   for (const x of run.slice(0, open)) for (const c of HOST) expect(x.text).not.toContain(`"${c}"`);
   expect(run[sheet].t - run[lost].t).toBeGreaterThan(SZ_SHOW.blink + SZ_SHOW.fly + SZ_SHOW.banner - 300);
 
@@ -108,6 +115,7 @@ test('W78: Schnautz als Szene, Tauschen, Aufdecken reihum, letzte Runde überspr
     expect(signs(x.s)).toEqual([]);
     expect(x.text).not.toMatch(/"(?:getroffen|vorn|verlierer|koenig)"/);
   }
+  expect(end.slice(0, at).filter((x) => x.text.includes('"vorlage":"versinken"'))).toHaveLength(1);
   expect(signs(end[at].s)).toEqual(['krone']);
   expect(end[at].text).toContain('"vorlage":"krone"');
   await expect.poll(async () => (await last(app))!.s.sperre ?? false).toBe(false);
