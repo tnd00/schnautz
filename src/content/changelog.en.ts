@@ -15,7 +15,7 @@ export const CHANGELOG: readonly Release[] = [
           'In Durak and Shithead, whoever finishes with the very last move gets their place and crown with the reveal. Before, the loser was already clear while the last cards were still flying in slow motion.',
           "In Shithead the old Shithead's tile no longer gives away too early whether the title moves on.",
           'In the Legacy design the scorecard now frames your own line all the way around.',
-          'A double tap on “New game” keeps waiting for the others. Before, the second tap hit “Don’t wait” and the game started without them.',
+          'A double tap on “New game” or “Rematch” only counts once. Before, the second tap could hit “Don’t wait” or “To lobby”.',
         ],
       },
       {
