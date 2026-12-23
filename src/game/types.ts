@@ -239,6 +239,20 @@ export interface EveningRow {
 /** W37 Fall 12: Kennung, Platz, Bits (1 left, 2 KI) und Konto-Kennung, wenn bekannt */
 export type AbortSeat = [id: string, place: number, f?: number, acc?: string];
 
+/**
+ * W97: Wertung der zuletzt beendeten Partie, festgehalten im Moment des Endes (countEvening). Wer das Ende verpasst
+ * hat, bekommt sein Ergebnis daraus nach. Bit 4 in `rk` heißt: Den Platz hat seither ein anderer Mensch übernommen
+ */
+export interface LastGame {
+  g: GameKind;
+  /** Beginn des Abends und Nummer der Partie, der Schlüssel von damals (matchOf) */
+  s: number;
+  m: number;
+  rk: AbortSeat[];
+  /** Shithead: Bomben je Platz */
+  b?: Record<string, number>;
+}
+
 /** W33: Bilanz des Abends, solange der Tisch lebt (Gastgeberwechsel, Spielwechsel, Gehen und Übernehmen) */
 export interface Evening {
   /** ms beim Gastgeber, als der Tisch aufging, 0 wenn unbekannt */
@@ -779,6 +793,8 @@ export interface State {
   votes?: Record<string, GameKind>;
   /** W33: Bilanz des Abends (src/game/evening.ts), fehlt nur in alten Ständen */
   evening?: Evening;
+  /** W97: Wertung der zuletzt beendeten Partie, in der Ansicht nur für Leute, die in ihr saßen */
+  prev?: LastGame;
 }
 
 /** Shithead-Spieler aus Sicht eines Mitspielers: fremde Hand und verdeckte Karten nur als Anzahl. */

@@ -65,6 +65,13 @@ const rank = (x: unknown): string => (typeof x === 'string' && CARD_RE.test(`C${
 /** Name: Text, ohne Steuer-, Richtungs- und Spitzklammerzeichen, höchstens so lang wie beim Gastgeber (cleanName) */
 export const cleanViewName = (x: unknown): string => cut(String(x ?? '').replace(NAME_BAD, ''), NAME_MAX);
 
+/** W37 Fall 12, W97: Platz einer Wertung: Kennung, Platz, Bits und Konto */
+const rankSeat = (x: unknown): unknown[] => {
+  const [i, place, f, a] = arr(x);
+  if (typeof a === 'string' && isAcc(a)) return [id(i), num(place), num(f), a];
+  return f == null ? [id(i), num(place)] : [id(i), num(place), num(f)];
+};
+
 /** Datensatz mit Kennungen als Schlüssel, jeder Wert durch `f` */
 function rec<T>(x: unknown, f: (v: unknown) => T): Record<string, T> {
   const out: Record<string, T> = {};
@@ -232,12 +239,7 @@ function logEntry(x: unknown): void {
     case 'abort':
       // W37 Fall 12: Abbruch-Wertung mit Einsatz, je Platz Kennung, Platz und Bits
       numsIn(e, ['m']);
-      if (e.rk != null)
-        e.rk = arr(e.rk).map((x) => {
-          const [i, place, f, a] = arr(x);
-          if (typeof a === 'string' && isAcc(a)) return [id(i), num(place), num(f), a];
-          return f == null ? [id(i), num(place)] : [id(i), num(place), num(f)];
-        });
+      if (e.rk != null) e.rk = arr(e.rk).map(rankSeat);
       break;
     case 'paopen':
     case 'pastich':
@@ -401,6 +403,18 @@ function common(t: O, whole: boolean): void {
   if (t.dk != null) dk(t.dk);
   if (t.cb != null) cb(t.cb, whole);
   if (t.pa != null) pa(t.pa);
+  // W97: Wertung der letzten Partie
+  if (t.prev != null) {
+    const p = obj(t.prev);
+    if (!isGame(p.g)) bad();
+    t.prev = {
+      g: p.g,
+      s: num(p.s),
+      m: num(p.m),
+      rk: arr(p.rk).map(rankSeat),
+      ...(p.b != null ? { b: rec(p.b, num) } : {}),
+    };
+  }
   if (t.votes != null) t.votes = rec(t.votes, (g) => (isGame(g) ? g : bad()));
   if (t.reigns != null) {
     const out: O = {};

@@ -115,6 +115,9 @@ export function takeSeat(st: State, seatId: string, name: string): void {
   const from = p.name;
   // W33: Am Abend behält die KI (oder wer ging) die eigene Zeile, der Mensch bekommt eine neue
   detachEvening(st, p.id, from);
+  // W97: Die letzte Partie hat hier jemand anderes gespielt, ihre Wertung (mit fremden Konten) bekommt der Neue nicht
+  const last = st.prev?.rk.find(([id]) => id === p.id);
+  if (last) last[2] = (last[2] ?? 0) | 4;
   delete p.bot;
   delete p.left;
   delete p.gone;

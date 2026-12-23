@@ -27,9 +27,9 @@ import { frameState, send } from '../core/api';
 import { act } from '../game/actions';
 import { EMOTE_GAP_MS, MIN_SEATS, STAKES, TOSS_GAP_MS } from '../game/constants';
 import { cosmOf, isPhrase } from '../game/cosmetics';
-import { asEvening, eveningRows, myHeart, type EveningOut } from '../game/evening';
+import { asEvening, eveningRows, myHeart, playedSeats, type EveningOut } from '../game/evening';
 import { abortable } from '../game/abort';
-import { abortResultOf, matchOf, resultOf, type GameResult } from '../game/result';
+import { abortResultOf, lastResultOf, matchOf, resultOf, type GameResult } from '../game/result';
 import { GAME_INFO, isGame } from '../game/games';
 import { startPlan } from '../game/seats';
 import { isAcc, maxSeats, seatLimit } from '../game/state';
@@ -322,8 +322,11 @@ type Msg =
   | { e: 'emote'; from: string; to: string | null; id: string; dev: string }
   /** W10: Meldung am Tisch in ihrer Stufe, `kind` die Logart oder `hint` */
   | ({ e: 'cue' } & CueEvent)
-  /** W36: Ergebnis der eigenen Partie, einmal je Partieende. W37 Fall 12: `abort` nach Abbruch mit Einsatz */
-  | ({ e: 'result'; abort?: true } & GameResult)
+  /**
+   * W36: Ergebnis der eigenen Partie, einmal je Partieende. W37 Fall 12: `abort` nach Abbruch mit Einsatz. W97: `late`,
+   * wenn das Gerät das Ende verpasst hat und das Ergebnis nachkommt
+   */
+  | ({ e: 'result'; abort?: true; late?: true } & GameResult)
   /** W51: Beim Gastgeber klopft `name` an (mitten in der Partie, privater Tisch), Antwort mit dem Befehl knock */
   | { e: 'knock'; id: string; name: string; secs: number }
   /** W51: Die Anfrage ist vorbei: Ja, Nein, Zeit um oder Gast, Partie oder Gastgeber weg */
@@ -834,7 +837,54 @@ let gap = false;
 /** W36: Die zuletzt gesehene Ansicht stand am Partieende, das Ergebnis ging schon raus oder gilt als gesehen */
 let overSeen = false;
 /** W36: Ergebnis der eben beendeten Partie. Es wartet, bis die Zeremonie den Verlierer enthüllt hat (App.zerHide) */
-let result: GameResult | null = null;
+let result: (GameResult & { late?: true }) | null = null;
+
+/**
+ * W97: Die Partie, die dieses Gerät gerade mitspielt, bis ihr Ergebnis gemeldet ist (Schlüssel wie matchOf, eigener
+ * Platz). Ohne den Merker bekäme, wer eben einen KI-Platz übernommen hat, das Ergebnis der KI. Er steht im Speicher,
+ * weil iOS die App im Hintergrund beenden kann
+ */
+interface Played {
+  table: string;
+  n: number;
+  id: string;
+}
+let played: Played | null | undefined;
+
+function playing(): Played | null {
+  if (played !== undefined) return played;
+  const p = LS.get<Partial<Played> | null>('played', null);
+  const ok = typeof p?.table === 'string' && Number.isSafeInteger(p.n) && typeof p.id === 'string';
+  return (played = ok ? (p as Played) : null);
+}
+
+function setPlaying(p: Played | null): void {
+  if (JSON.stringify(p) === JSON.stringify(playing())) return;
+  played = p;
+  if (p) LS.set('played', p);
+  else LS.del('played');
+}
+
+/** Jede Wertung geht hier hinaus, danach ist die Partie für das Gerät erledigt */
+function postResult(r: GameResult & { abort?: true; late?: true }): void {
+  post({ e: 'result', ...r });
+  const p = playing();
+  if (p?.table === r.table && p.n === r.n) setPlaying(null);
+}
+
+/** W97: Wertung der gemerkten Partie, wenn dieses Gerät ihr Ende verpasst hat */
+function lateResult(v: View): (GameResult & { abort?: true }) | null {
+  const p = playing();
+  if (!p || p.id !== v.me) return null;
+  for (const e of v.log) {
+    const r = e.k === 'abort' && abortResultOf(v, e, App.code);
+    if (r && r.table === p.table && r.n === p.n) return r;
+  }
+  // Nur die letzte Partie steht noch da. Wer ging, bekommt nichts (den Platz hat die KI zu Ende gespielt)
+  const r = lastResultOf(v, App.code);
+  const own = r?.ranking.find((x) => x.id === v.me);
+  return r && own && !own.left && r.table === p.table && r.n >= p.n ? r : null;
+}
 
 /** Emote (`to` null) oder Wurf an die App, in der Lobby und an einem Tisch, den sie als Szene zeigt. `p.bot` sagt, ob es eine KI war */
 function postEmote(v: View, e: Extract<LogEntry, { k: 'emote' | 'toss' }>): void {
@@ -866,7 +916,7 @@ function events(): void {
       // wer den Gastgeber blockiert hat, meldet sie, sonst widersprechen sich die Meldungen am Server
       if (e.k === 'abort') {
         const r = abortResultOf(v, e, App.code);
-        if (r) post({ e: 'result', ...r });
+        if (r) postResult(r);
         continue;
       }
       if (muted(v, e)) continue;
@@ -877,12 +927,18 @@ function events(): void {
     }
     if (overSeen && !wasOver) result = resultOf(v, App.code);
   }
+  if (v && !result) {
+    const r = lateResult(v);
+    if (r) result = { ...r, late: true };
+  }
   sendResult();
+  // Erst danach merken: Läuft schon die nächste Partie, gälte sonst sie
+  if (v && abortable(v) && playedSeats(v).some((p) => p.id === v.me)) setPlaying({ ...matchOf(v, App.code), id: v.me });
 }
 
 function sendResult(): void {
   if (!result || App.zerHide) return;
-  post({ e: 'result', ...result });
+  postResult(result);
   result = null;
 }
 

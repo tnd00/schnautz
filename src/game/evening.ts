@@ -6,8 +6,8 @@
  * W40: Jeder Mensch am Tisch hat ein Herz für eine andere Person des Abends (`setHeart`).
  * Die Wertung macht die App, hier stehen nur Zahlen. `p.stats` (Bilanz am Platz) bleibt davon unberührt.
  */
-import type { ActResult, Evening, EveningCount, EveningRow, GameKind, Player, State } from './types';
-import { isGame } from './games';
+import type { AbortSeat, ActResult, Evening, EveningCount, EveningRow, GameKind, Player, State, Table } from './types';
+import { isGame, unreachable } from './games';
 import { rj } from './reject';
 import { cut } from './names-filter';
 
@@ -34,6 +34,47 @@ function rowOf(ev: Evening, p: Player): EveningRow {
   return r;
 }
 
+/** Wer mitgespielt hat, in der Reihenfolge, die bei gleichem Platz gilt (Shithead und Durak: wer zuerst fertig war) */
+export function playedSeats(v: Table): Player[] {
+  const keys = (o: object | null | undefined): Player[] => v.players.filter((p) => !!o && p.id in o);
+  switch (v.game) {
+    case 'schnautz':
+      return v.players;
+    case 'shithead':
+    case 'durak': {
+      const done = (v.game === 'shithead' ? v.sh?.finished : v.dk?.finished) ?? [];
+      const all = keys(v.game === 'shithead' ? v.sh?.P : v.dk?.P);
+      const at = (p: Player): number => (done.includes(p.id) ? done.indexOf(p.id) : done.length);
+      return [...all].sort((a, b) => at(a) - at(b));
+    }
+    case 'cabo':
+      return keys(v.cb?.P);
+    case 'pasch':
+      return keys(v.pa?.P);
+    default:
+      return unreachable(v.game);
+  }
+}
+
+/** Platz je ID. Schnautz: der Sieger vorn, dann wer später rausflog (gleiche Runde teilt), sonst `place` der Partie */
+function placesOf(v: Table, seats: readonly Player[]): Map<string, number> {
+  const key = (p: Player): number =>
+    v.game === 'schnautz' ? (p.id === v.winner || !p.out ? -Infinity : -(p.outRound ?? 0)) : p.place || seats.length;
+  return new Map(seats.map((p) => [p.id, 1 + seats.filter((x) => key(x) < key(p)).length]));
+}
+
+/** W97: Rangliste der beendeten Partie in der Form der Abbruch-Wertung, vom ersten zum letzten Platz */
+export function finalRanking(t: Table): AbortSeat[] {
+  const seats = playedSeats(t);
+  const place = placesOf(t, seats);
+  return seats
+    .map((p): AbortSeat => {
+      const f = (p.gone ? 1 : 0) | (p.bot ? 2 : 0);
+      return p.acc ? [p.id, place.get(p.id)!, f, p.acc] : [p.id, place.get(p.id)!, f];
+    })
+    .sort((a, b) => a[1] - b[1]);
+}
+
 /** Eine Partie ist zu Ende: jeder Platz am Tisch zählt sie in seiner Zeile, `last` sind die Letzten nach Spielregel */
 export function countEvening(st: State, game: GameKind, winner: string | null, last: readonly string[]): void {
   const ev = (st.evening ??= newEvening());
@@ -47,6 +88,9 @@ export function countEvening(st: State, game: GameKind, winner: string | null, l
     if (last.includes(p.id)) c[2]++;
   }
   trimEvening(ev, st.players);
+  // W97: Jetzt, nicht erst vor der nächsten Partie: Wer nach dem Ende geht, hat trotzdem zu Ende gespielt
+  const bombs = game === 'shithead' && st.sh?.bombs;
+  st.prev = { g: game, s: ev.since, m: ev.starts, rk: finalRanking(st), ...(bombs ? { b: { ...bombs } } : {}) };
 }
 
 /** Tipps am Partieende (shSettleBets): ein Tipp, bei einem Treffer auch die festgeschriebenen Punkte */

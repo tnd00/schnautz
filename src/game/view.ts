@@ -62,6 +62,8 @@ export function viewFor(st: State, pid: string, ownKnow = false): View {
   const copy = structuredClone(st);
   // Die Sperrliste (Namen und Schlüssel) verlässt den Gastgeber nie
   delete copy.ban;
+  // W97: Die Wertung der letzten Partie geht nur an Leute, die in ihr saßen
+  if (!copy.prev?.rk.some(([id, , f = 0]) => id === pid && !(f & 4))) delete copy.prev;
   // W33: Den Abend liest nur die Lobby, in der Partie bleibt die Ansicht ohne ihn klein (Gäste merken ihn, guest.ts)
   if (st.phase !== 'lobby') delete copy.evening;
   // W37: Fremde Konto-Kennungen erst am Partieende, dann melden alle Geräte dasselbe vollständige Ergebnis. Am Tisch

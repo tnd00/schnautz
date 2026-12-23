@@ -375,6 +375,8 @@ export function migrate(st: State): void {
   if (ev && noStarts && st.phase !== 'lobby' && st.phase !== 'over') ev.starts = ev.games + 1;
   if (ev) st.evening = ev;
   else delete st.evening;
+  // W97: Kaputte Wertung aus dem Speicher weg, viewFor liest die Einträge
+  if (st.prev && !(Array.isArray(st.prev.rk) && st.prev.rk.every(Array.isArray))) delete st.prev;
   st.players.forEach((p) => {
     if (p.rejoin !== undefined && !Number.isFinite(p.rejoin)) delete p.rejoin;
   });

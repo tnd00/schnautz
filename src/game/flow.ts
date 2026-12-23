@@ -198,6 +198,8 @@ export function lobbyFromView(v: View, me: string, now = 0, until = now): State 
     seq: v.seq,
     // W33: Der Abend bleibt, migrate prüft ihn
     evening: structuredClone(v.evening),
+    // W97: Der Nachfolger reicht das Ergebnis der letzten Partie weiter nach, wenn er selbst in ihr saß
+    ...(v.prev ? { prev: structuredClone(v.prev) } : {}),
   };
   migrate(st);
   // W37 Fall 12: Mitten in der Partie fehlt `evening` in der Ansicht. Beginn und Starts kommen aus `eve`, damit der
