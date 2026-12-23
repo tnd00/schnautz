@@ -23,6 +23,12 @@ import { BETS, listAnd, RESULT } from '../../content/texts/ui-docs';
 import { UI_TEXT } from '../../content/texts/ui-sheets';
 import { renderEmotes } from './emotes';
 
+/** W100: Meine Frist am Knopf, solange die Uhr um Coins gegen mich läuft */
+function callLeft(v: View): string {
+  const secs = v.call?.wait.includes(App.me) ? callSecs() : 0;
+  return secs ? ` (<b class="callcd">${secs}</b> s)` : '';
+}
+
 /**
  * „Tisch ansehen“ am Ende einer Runde: unten eine Leiste mit Ergebnis, nächster Runde und für den Host am Ende
  * der Partie „Zur Lobby“. Das Reaktionsfenster am Tisch ist dann weg, reagieren geht in der Übersicht.
@@ -35,7 +41,9 @@ export function peekHTML(v: View, me: Player | null): string {
     (App.role === 'host' && v.phase === 'over'
       ? `<button class="btn ghost" data-act="lobbynow"><span class="blong">${RESULT.toLobby}</span><span class="bshort">${RESULT.toLobbyShort}</span></button>`
       : '') +
-    (me && !me.ready ? `<button class="btn primary" data-act="ready">${next}</button>` : '') +
+    (me && !me.ready
+      ? `<button class="btn primary" data-act="ready"><span>${next}${callLeft(v)}</span></button>`
+      : '') +
     '</div>'
   );
 }
@@ -233,11 +241,10 @@ function rematchBtn(v: View): string {
 function sheetBtns(v: View, me: Player | null, s: Sheet): string {
   const ready = !!me?.ready;
   const host = App.role === 'host';
-  // W100: Wer um Coins noch fehlt, sieht am Knopf seine Frist
-  const mine = !!v.call?.wait.includes(App.me);
-  const secs = v.phase === 'end' ? nextSecs() : mine ? callSecs() : 0;
+  const secs = v.phase === 'end' ? nextSecs() : 0;
   const next = s.next === 'game' ? RESULT.newGame : RESULT.nextRound;
-  const label = `${next}${secs ? ` (<b class="${mine ? 'callcd' : 'nextcd'}">${secs}</b> s)` : ''}`;
+  const left = secs ? ` (<b class="nextcd">${secs}</b> s)` : callLeft(v);
+  const label = next + left;
   let h = '';
   if (host && v.phase === 'over')
     h += `<button class="btn ghost" data-act="lobbynow"><span class="blong">${RESULT.toLobby}</span><span class="bshort">${RESULT.toLobbyShort}</span></button>`;
@@ -252,12 +259,12 @@ function sheetBtns(v: View, me: Player | null, s: Sheet): string {
   if (mustAccept(v))
     return (
       h +
-      `<button class="btn primary rv" data-act="ready" aria-label="${RESULT.rematchAccept}">${RESULT.rematch}</button>`
+      `<button class="btn primary rv" data-act="ready" aria-label="${RESULT.rematchAccept}"><span>${RESULT.rematch}${left}</span></button>`
     );
   if (canChallenge(v))
     return (
       h +
-      `<button class="btn ghost" data-act="ready"><span class="blong">${label}</span><span class="bshort">${RESULT.again}</span></button>` +
+      `<button class="btn ghost" data-act="ready"><span class="blong">${label}</span><span class="bshort">${RESULT.again}${left}</span></button>` +
       rematchBtn(v)
     );
   // Ein Span hält Text und Zahl zusammen, sonst setzt das gap von .btn Lücken: „Nächste Runde ( 9 s)“

@@ -147,6 +147,34 @@ describe('Stand', () => {
     expect(br.bridgeState().party!.call).toEqual({ who: 'start', secs: 0, wait: [] });
   });
 
+  it('Am Knopf steht die Frist in jeder Fassung, auch neben der Revanche und beim Annehmen', async () => {
+    const { App, st, see } = await table('g');
+    const { peekHTML, renderSheet } = await import('../../src/ui/render/result');
+    Object.assign(st, { phase: 'over', winner: 'h', games: 1, reign: { schnautz: { win: 'h' } } });
+    const ready = () => {
+      const sheet = { icon: '', title: '', rows: [], bets: '', next: 'game' } as never;
+      const h = renderSheet(App.view!, sheet);
+      return /<button[^>]*data-act="ready".*?<\/button>/.exec(h)![0].split('class="bshort"');
+    };
+    const cd = '<b class="callcd">20</b>';
+    const call = { ms: 20_000, wait: ['g'] };
+    await see(call);
+    expect(ready()).toEqual([expect.stringContaining(cd)]);
+    expect(peekHTML(App.view!, App.view!.players[1])).toContain(cd);
+    // Fordern darf, wer verloren hat: lang und kurz
+    st.rematch = { game: 1, can: ['g'], by: null };
+    await see(call);
+    expect(ready()).toEqual([expect.stringContaining(cd), expect.stringContaining(cd)]);
+    // Ben ist der Herausgeforderte
+    st.rematch = { game: 1, can: ['h'], by: 'h' };
+    st.rematchDuel = { by: 'h', vs: 'g', game: 2, n: 1 };
+    await see(call);
+    expect(ready()).toEqual([expect.stringMatching(new RegExp(`Revanche annehmen.*${cd}`))]);
+    // Läuft die Uhr gegen jemand anderen, steht nichts am Knopf
+    await see({ ms: 20_000, wait: ['k'] });
+    expect(ready().join()).not.toContain('callcd');
+  });
+
   it('allein mit KIs lässt sich um Coins nicht starten', async () => {
     const { st, see } = await table();
     st.players[1].bot = st.players[2].bot = true;

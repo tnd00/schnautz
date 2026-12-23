@@ -13,6 +13,8 @@
  * Menschen) und der Gast ist bereit, der Gastgeber nicht (`guest-fake`). `--guest-ready` statt `--ready`: echt
  * gemeldet hat sich nur der Gast (`guest-ready`), zusammen geht es nicht, sonst beginnt die nächste Runde.
  * Gekürzter Wartetext ist ein Befund, auch wenn er erst mit einer späteren Zahl des Countdowns kippen würde.
+ * `--call`: nachgestellt, der Tisch spielt um Coins und die Uhr läuft gegen die gemessene Person (W100, `host-call`,
+ * `guest-call`). Die Frist muss am Knopf zu sehen sein. Ohne `--ready`.
  * `--badge`: alle Plätze tragen das Premium-Abzeichen (W69), ein abgeschnittenes Siegel ist ein Befund.
  * `--kit`: alle Plätze tragen den ganzen Katalog als eigene Listen (Emotes, Würfe, Klänge), das Menü zeigt davon so
  * viele, wie MENU_MAX erlaubt (src/ui/toss.ts). `--tab=emo|snd|toss` öffnet vor dem Messen diesen Reiter der
@@ -315,6 +317,35 @@ async function fakeWait(page, { meReady = false, extra = 0 } = {}) {
   );
 }
 
+/** W100: Um Coins fehlt nur noch, wer hier gemessen wird, seine Frist steht am Knopf. Nur in der Ansicht der Seite */
+async function fakeCall(page) {
+  return page.evaluate(() => {
+    const s = window.__schnautz;
+    const v = JSON.parse(JSON.stringify(s.App.view));
+    v.rules.stake = 400;
+    v.players.forEach((p) => (p.ready = p.id !== s.App.me));
+    v.call = { ms: 20_000, wait: [s.App.me] };
+    s.applyView(v);
+    return 0;
+  });
+}
+
+/** Knopfreihe mit Frist: Ist die Zahl zu sehen, bricht die Reihe um, ragt ein Knopftext hinaus? */
+function callInfo(page) {
+  return page.evaluate(() => {
+    const foot = document.querySelector('#overlay .paper.result .foot.rbtns');
+    const seen = [...(foot?.querySelectorAll('.callcd') ?? [])].filter((e) => e.getClientRects().length);
+    const bs = [...(foot?.children ?? [])];
+    const tops = bs.map((c) => c.getBoundingClientRect());
+    return {
+      text: bs.map((b) => b.innerText.trim()).join(' | '),
+      secs: seen[0]?.textContent ?? '',
+      wraps: tops.some((r) => r.top >= tops[0].bottom - 1),
+      cut: bs.filter((b) => b.scrollWidth > b.clientWidth + 1).map((b) => b.innerText.trim()),
+    };
+  });
+}
+
 /** Alle Größen auf einer Seite messen, solange die Phase noch stimmt. `prep` läuft vor jeder Messung. */
 /**
  * Reaktionsreihe im Blatt (Reiter, der gerade offen ist): Knöpfe, Reihen, kleinste Breite, Knöpfe außerhalb der Reihe
@@ -391,6 +422,7 @@ async function measureAll(page, role, tag, phase, prep = null) {
       continue;
     }
     const w = await waitInfo(page);
+    const cl = role.endsWith('-call') ? await callInfo(page) : null;
     const ri = await rowInfo(page);
     const { cutNames } = ri;
     const emo = await emoInfo(page);
@@ -403,7 +435,10 @@ async function measureAll(page, role, tag, phase, prep = null) {
       w?.cut && `Wartetext gekürzt (${w.sw}>${w.cw}) „${w.text}“`,
       w?.cdCut.length && `Wartetext kippt bei ${w.cdCut.join(', ')} s`,
       w?.wraps && 'Knopfreihe bricht um',
-      prep && !w && 'kein Wartetext',
+      prep && !cl && !w && 'kein Wartetext',
+      cl && !cl.secs && `Frist nicht zu sehen (${cl.text})`,
+      cl?.wraps && `Knopfreihe bricht um (${cl.text})`,
+      cl?.cut.length && `Knopftext ragt hinaus: ${cl.cut.join(' / ')}`,
       cutNames.length && `Namen gekürzt: ${cutNames.join(' / ')} [${ri.cutWhy.join(' / ')}]`,
       ri.premCut && `Abzeichen abgeschnitten ${ri.premCut}`,
       flag('badge') && ri.prems < ri.rowsN && `Abzeichen ${ri.prems} statt ${ri.rowsN}`,
@@ -414,8 +449,20 @@ async function measureAll(page, role, tag, phase, prep = null) {
     ].filter(Boolean);
     // Gemessener Look (Gegenprobe zu --look), ohne Angabe der Standard der Seite
     const look = await page.evaluate(() => document.documentElement.dataset.look ?? '(ohne)');
-    rows.push({ ...meta, role, size, look, waits, wait: w, ...ri, emo, verdict: bad.join(', ') || 'ok', ...m });
-    const wt = w ? ` „${w.text}“ ${w.sw}/${w.cw}` : '';
+    rows.push({
+      ...meta,
+      role,
+      size,
+      look,
+      waits,
+      wait: w,
+      call: cl,
+      ...ri,
+      emo,
+      verdict: bad.join(', ') || 'ok',
+      ...m,
+    });
+    const wt = w ? ` „${w.text}“ ${w.sw}/${w.cw}` : cl ? ` „${cl.text}“` : '';
     const fit = Object.entries(ri.fit)
       .filter(([, n]) => n)
       .map(([k, n]) => `${k} ${n}`)
@@ -493,6 +540,9 @@ try {
             if (TAB) await page.click(`#overlay .oemotes [data-act=etab][data-t=${TAB}]`).catch(() => {});
             await measureAll(page, role, tag, phase);
           }
+          if (flag('call'))
+            for (const role of roles)
+              if (pages[role]) await measureAll(pages[role], `${role}-call`, tag, phase, () => fakeCall(pages[role]));
           if (flag('guest-ready') && pages.guest) {
             // Echt: der Gast meldet sich bereit, der Gastgeber nicht
             await pages.guest.click('#overlay [data-act=ready]');
