@@ -76,7 +76,7 @@ export const REJECT_TEXT: Readonly<Record<RejectCode, Tpl>> = {
   'net.hostOld': 'This table still runs an older version. The host needs to reload the page.',
   'net.loading': '{game} is still loading. One moment.',
   'open.chat': 'Only quick phrases here.',
-  'open.name': 'Pick a different name for open tables.',
+  'open.name': 'That name stays out. Pick a different one.',
   'open.names': "A name at the table doesn't fit open tables.",
   'open.private': "This table isn't open anymore.",
   'open.locked': 'A stranger is sitting here, so the table stays open for now.',

@@ -5,7 +5,8 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from '../../src/game/actions';
-import { addPlayer, newState } from '../../src/game/state';
+import { toBot } from '../../src/game/flow';
+import { addBot, addPlayer, newState } from '../../src/game/state';
 import type { Card, State, View } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
 import { TISCH } from '../../src/content/texts/tisch';
@@ -66,6 +67,34 @@ describe('Gemeinsame Teile der Szenen', () => {
     expect(marken(3, false)).toEqual([{ symbol: 'clown', zahl: 3, text: '3-mal' }]);
     expect(marken(3, true)).toEqual([{ symbol: 'clown', zahl: 2, text: '2-mal' }]);
     expect(marken(1, true)).toBeUndefined();
+  });
+
+  it('nennt an jedem fremden Platz die Gerätekennung zum Melden und Blockieren (W86)', () => {
+    const [ME, BEN, LENA] = ['aa', 'bb', 'cc'].map((x) => x.repeat(8));
+    act(st, 'h', { type: 'tolobby' }, rngF(3));
+    addBot(st, rngF(3));
+    expect(act(st, 'h', { type: 'start' }, rngF(3))).toBeNull();
+    const [mia, ben, lena, ki] = st.players;
+    const dev = (): unknown[] => {
+      const v = view();
+      return v.players.map((p) => seatOf(v, p, null, { zonen: [], sag: '', lose: 'clown' }).dev);
+    };
+    // Ohne bekanntes Gerät leer: Melden geht trotzdem, Blockieren nicht. Bei der KI immer leer, am eigenen Platz nie
+    expect(dev()).toEqual([undefined, '', '', '']);
+    Object.assign(mia, { dh: ME });
+    Object.assign(ben, { dh: BEN });
+    Object.assign(lena, { dh: LENA });
+    expect(dev()).toEqual([undefined, BEN, LENA, '']);
+    // Wer gegangen ist, bleibt meldbar, obwohl die KI für ihn spielt
+    toBot(st, lena.id, rngF(1));
+    expect(lena).toMatchObject({ bot: true, left: true });
+    expect(dev()).toEqual([undefined, BEN, LENA, '']);
+    // Eine Kennung an einer echten KI (gibt es nicht, der Gastgeber könnte sie schicken) zählt nicht
+    ki.dh = BEN;
+    expect(dev()[3]).toBe('');
+    // An offenen Tischen genauso
+    st.rules.open = true;
+    expect(dev()).toEqual([undefined, BEN, LENA, '']);
   });
 
   it('trennt lange und kurze Beschriftung', () => {

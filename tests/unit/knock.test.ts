@@ -63,3 +63,55 @@ describe('W51: Anklopfen', () => {
     expect(knocks(st, 'p-neu000000000', 'k', 'Mia')).toBe(false);
   });
 });
+
+describe('W88: Namen beim Beitritt an privaten Tischen', () => {
+  const BAD = 'Hur3ns0hn';
+  const NO = { k: 'reject', r: { e: 'open.name' } };
+  const hello = (st: State, name: string, pid = 'p-neu000000000', keys: Record<string, string> = {}, key = 'k') =>
+    helloSeat(st, keys, {}, pid, key, name, fresh);
+
+  it('ein gesperrter Name kommt neu nicht an den Tisch, in der Lobby und auf einen KI-Platz', () => {
+    const lobby = table(false);
+    expect(hello(lobby, BAD)).toEqual(NO);
+    expect(hello(lobby, 'Mia').k).toBe('new');
+    const st = table(true);
+    const bot = st.players.find((p) => p.bot)!;
+    expect(hello(st, BAD)).toEqual(NO);
+    expect(hello(st, 'Mia').k).toBe('new');
+    // Umgeleitet auf einen KI-Platz (alias), dann sagt helloSeat selbst take
+    const via = (name: string) => helloSeat(st, {}, { 'p-00000000aaaa': bot.id }, 'p-00000000aaaa', 'k', name, fresh);
+    expect(via(BAD)).toEqual(NO);
+    expect(via('Mia')).toEqual({ k: 'take', pid: bot.id });
+  });
+
+  it('wer schon am Tisch sitzt oder seinen Platz zurückholt, fliegt nicht hinaus', () => {
+    // Ein Tisch, an dem der Name schon vor 2.28 saß
+    const mit = (running: boolean): State => {
+      const st = table(running);
+      st.players[pIdx(st, 'p-lena')].name = BAD;
+      return st;
+    };
+    const keys = { 'p-lena': 'lenas-schluessel' };
+    for (const running of [false, true]) {
+      // Eigener Platz mit Schlüssel, dann offline mit gleichem Namen aus einem neuen Tab
+      const st = mit(running);
+      expect(hello(st, BAD, 'p-lena', keys, keys['p-lena'])).toEqual({ k: 'own', pid: 'p-lena' });
+      st.players[pIdx(st, 'p-lena')].online = false;
+      expect(hello(st, BAD).k).toBe('new');
+      expect(seatGuest(st, fresh(), BAD)).toEqual({ id: 'p-lena' });
+    }
+    // Gegangen, die KI spielt weiter: zurück mit Schlüssel und nur mit dem Namen
+    const st = mit(true);
+    toBot(st, 'p-lena');
+    expect(hello(st, BAD, 'p-lena', keys, keys['p-lena'])).toEqual({ k: 'reclaim', pid: 'p-lena' });
+    expect(hello(st, BAD).k).toBe('new');
+    expect(seatGuest(st, fresh(), BAD)).toEqual({ id: 'p-lena' });
+  });
+
+  it('am vollen Tisch kommt weiter die Absage wegen des Platzes', () => {
+    const st = table(true);
+    for (const p of st.players) delete p.bot;
+    expect(hello(st, BAD).k).toBe('new');
+    expect(seatGuest(st, fresh(), BAD)).toMatchObject({ err: { e: 'seat.fullPlaying' } });
+  });
+});

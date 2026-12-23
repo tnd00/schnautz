@@ -118,8 +118,8 @@ export function act(st: State, pid: string, a: Action, rng?: Rng, auto = false):
       // Offener Tisch: Menschen nur mit Kurzsprüchen. Die Ausnahme hängt am Platz, nie am bot-Flag im Payload
       const quick = ph ? !!canon : !!openGuard()?.chat(text, me);
       if (st.rules.open && !me.bot && !quick) return rj('open.chat');
-      // Lobby (W28): freier Text durch denselben Filter wie Namen, am Tisch bleibt es wie bisher
-      if (lobby && !me.bot && !canon && !nameOk(text)) return rj('chat.word');
+      // Freier Text geht durch denselben Filter wie Namen, in der Lobby (W28) und in der Partie (W88)
+      if (!me.bot && !canon && !nameOk(text)) return rj('chat.word');
       // Zeit beim Gastgeber (W28). CB_CLOCK ist seine Uhr (src/net/bots.ts), ohne sie (Tests, Sim) fehlt `at`
       const at = CB_CLOCK.now?.();
       addLog(st, {

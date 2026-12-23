@@ -18,6 +18,7 @@ import type { ActResult, GameKind, HostWhy, Player, Rng, Rules, State } from './
 import { rj, type Reject } from './reject';
 import { forgetRematch } from './rematch';
 import { betPart } from './bets';
+import { nameOk } from './names-filter';
 
 export type SeatResult = { id: string } | { err: Reject };
 
@@ -296,9 +297,12 @@ function guestPlan(
  */
 export function mustKnock(st: State, seat: HelloSeat, name: string, dh?: string): boolean {
   if (st.phase === 'lobby' || st.rules.open) return false;
-  if (seat.k === 'take') return true;
-  return seat.k === 'new' && guestPlan(st, name, dh).k === 'take';
+  return planOf(st, seat, name, dh) === 'take';
 }
+
+/** Was dieses hello am Tisch täte, `new` löst guestPlan auf */
+const planOf = (st: State, seat: HelloSeat, name: string, dh?: string) =>
+  seat.k === 'new' ? guestPlan(st, name, dh).k : seat.k;
 
 /** Gast-IDs, wie ids.ts sie erzeugt. Alles andere ist ein Platz, der dem Gast nicht (mehr) gehört. */
 const GUEST_ID = /^p-[0-9a-f]{12}$/;
@@ -320,6 +324,10 @@ export function helloSeat(
   fresh: () => string,
   dh?: string,
 ): HelloSeat {
+  // W88: Neu an den Tisch kommt ein Name nur durch den Filter. Wer schon einen Platz hat (Schlüssel oder gleicher
+  // Name), kommt auch mit einem gesperrten Namen zurück
+  const named = (s: HelloSeat): HelloSeat =>
+    ['add', 'take'].includes(planOf(st, s, name, dh)) && !nameOk(name) ? { k: 'reject', r: rj('open.name') } : s;
   // Eigene Gast-ID oder ein Platz, den dieser Gast mit seinem Schlüssel schon hatte
   const ownSeat = !!key && keys[pid] === key && pIdx(st, pid) >= 0;
   // Wer auf dem eigenen Platz sitzt, ist nie gesperrt, auch wenn jemand mit gleichem Namen rausflog
@@ -333,11 +341,11 @@ export function helloSeat(
   if (p?.bot) {
     if (keys[pid] === key) return { k: 'reclaim', pid };
     // W37: Fremde bekommen einen anderen Platz (seatGuest), den mit Konto hält die KI für den Besitzer frei
-    if (keyOnly(st, p)) return { k: 'new', pid: fresh() };
-    return { k: isOwnLeftSeat(p, name) && sameDevice(st, p, dh) ? 'reclaim' : 'take', pid };
+    if (keyOnly(st, p)) return named({ k: 'new', pid: fresh() });
+    return named({ k: isOwnLeftSeat(p, name) && sameDevice(st, p, dh) ? 'reclaim' : 'take', pid });
   }
   if (p && keys[pid] && keys[pid] !== key) return { k: 'reject', r: rj('seat.taken') };
-  return { k: p ? 'own' : 'new', pid };
+  return named({ k: p ? 'own' : 'new', pid });
 }
 
 /**

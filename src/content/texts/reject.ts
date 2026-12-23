@@ -82,7 +82,7 @@ export const REJECT_TEXT: Readonly<Record<RejectCode, Tpl>> = {
   'net.hostOld': 'An diesem Tisch läuft noch eine ältere Version. Der Gastgeber muss die Seite neu laden.',
   'net.loading': '{game} lädt noch. Einen Moment.',
   'open.chat': 'Hier gibt es nur Kurzsprüche.',
-  'open.name': 'Such dir für offene Tische einen anderen Namen aus.',
+  'open.name': 'So ein Name bleibt hier draußen. Such dir einen anderen aus.',
   'open.names': 'Ein Name am Tisch passt nicht zu offenen Tischen.',
   'open.private': 'Dieser Tisch ist nicht mehr offen.',
   'open.locked': 'Hier sitzt gerade jemand Fremdes, so lange bleibt der Tisch offen.',

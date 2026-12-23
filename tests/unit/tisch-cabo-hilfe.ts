@@ -56,7 +56,8 @@ export const knoepfe = (s: J): Knopf[] => ((s.leiste as J | undefined)?.knoepfe 
 /** Alle Texte eines Teils der Szene */
 export function texte(x: unknown): string[] {
   if (typeof x === 'string') return [x];
-  if (x && typeof x === 'object') return Object.values(x).flatMap(texte);
+  // Die Gerätekennung (W86) ist kein Text und bei der KI leer
+  if (x && typeof x === 'object') return Object.entries(x).flatMap(([k, y]) => (k === 'dev' ? [] : texte(y)));
   return [];
 }
 

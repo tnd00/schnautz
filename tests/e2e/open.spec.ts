@@ -281,6 +281,36 @@ test('Startseite ohne Verzeichnis: Leerzustand und keine Anfrage', async ({ brow
   expect(g.stub.net).toEqual([]);
 });
 
+test('Privater Tisch (W88): gesperrter Name kommt nicht herein, gesperrtes Wort nicht in den Chat', async ({
+  browser,
+}) => {
+  const host = await (await desktop(browser)).newPage();
+  const code = await hostTable(host, 'Tahna');
+  const { page: guest } = await guestPage(browser);
+  await guest.goto(`${START}#${code}`);
+  await startReady(guest);
+  await guest.fill('#name', 'Hurensohn');
+  await guest.click('#btn-join');
+  await expect(guest.locator('#start-err')).toHaveText('So ein Name bleibt hier draußen. Such dir einen anderen aus.');
+  expect(await playerCount(host)).toBe(1);
+  // Die Einladung bleibt, mit einem anderen Namen geht es gleich weiter
+  await guest.fill('#name', 'Lena');
+  await guest.click('#btn-join');
+  await expect.poll(() => playerCount(host)).toBe(2);
+  await startAll(host, [guest]);
+
+  for (const page of [guest, host]) {
+    await openLog(page);
+    await page.fill('#chatin', 'du Arschloch');
+    await page.press('#chatin', 'Enter');
+    await expect(page.locator('#toasts')).toContainText('So ein Wort bleibt hier draußen.');
+  }
+  await guest.waitForTimeout(700);
+  await guest.fill('#chatin', 'Na warte');
+  await guest.press('#chatin', 'Enter');
+  await expect.poll(() => chatsIn(host)).toEqual(['Na warte']);
+});
+
 test('Beitritt aus der Liste an einen privaten Tisch wird abgewiesen', async ({ browser }) => {
   const host = await (await desktop(browser)).newPage();
   const code = await hostTable(host, 'Tahna');
@@ -322,7 +352,7 @@ test('Anstößiger Name kommt nicht an den offenen Tisch, die Einladung bleibt',
   await startReady(guest);
   await guest.fill('#name', 'Hurensohn');
   await guest.click('#btn-join');
-  await expect(guest.locator('#start-err')).toHaveText('Such dir für offene Tische einen anderen Namen aus.');
+  await expect(guest.locator('#start-err')).toHaveText('So ein Name bleibt hier draußen. Such dir einen anderen aus.');
   await expect(guest).toHaveURL(new RegExp(`#${code}$`));
   await expect(guest.locator('#joincode')).toHaveValue(code);
   expect(await playerCount(host)).toBe(1);
