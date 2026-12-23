@@ -123,9 +123,9 @@ export interface BandGeo {
 /**
  * Das Band: von knapp unter Gegnern (am eigenen Zug unter dem Stapel) bis zum eigenen Platz. Ein offenes
  * Reaktionsfenster unter den Gegnern begrenzt es nach unten, eines über den Gegnern (Tauschrunde) nach oben. Bleibt
- * unter dem Stapel zu wenig Platz, gibt der Stapel nach. Gegner und eigene Karten nie.
+ * unter dem Stapel weniger als `min` Platz, gibt der Stapel nach. Gegner und eigene Karten nie.
  */
-export function bandGeo(b: BandIn): BandGeo {
+export function bandGeo(b: BandIn, min = BAND_MIN): BandGeo {
   let top = b.opps + GAP;
   let me = b.me - 1;
   let deep = Math.max(b.deep ?? b.me, b.me) - 1;
@@ -137,7 +137,7 @@ export function bandGeo(b: BandIn): BandGeo {
     } else top = Math.max(top, em.bottom + GAP);
   }
   const open = top;
-  if (b.pile !== null && deep - (b.pile + GAP) >= BAND_MIN) top = Math.max(top, b.pile + GAP);
+  if (b.pile !== null && deep - (b.pile + GAP) >= min) top = Math.max(top, b.pile + GAP);
   // Eine Statuszeile über dem Band oder ganz unter dem Reaktionsfenster schützt nichts. Beginnt die Hauptzeile im Band,
   // schützt sie auch, wenn sie unten ans Fenster stößt (Durak 360x640: Hauptzeile 322 bis 341, Fenster ab 340)
   const st = b.status && b.status.main > top && (b.status.top ?? b.status.main) < me ? b.status : null;
@@ -168,6 +168,15 @@ export function bandGeo(b: BandIn): BandGeo {
       .map((l) => (em && em.top > b.opps ? { top: l.top, bottom: Math.min(l.bottom, em.top) } : l))
       .filter((l) => l.bottom - l.top > 2),
   };
+}
+
+/**
+ * Ein Spruch für sich (Höhe `h`) deckt am eigenen Zug nie den Stapel: Wo der für das Band sonst nachgäbe, steht der
+ * Spruch darunter oder bleibt weg, der Hinweis oben sagt schon, was war (User 23.12.2026, Shithead zu acht).
+ */
+export function tauntFits(g: BandGeo, pile: number | null, h: number): boolean {
+  const room = pile === null ? Infinity : g.zone.bottom - (pile + GAP);
+  return room >= BAND_MIN || h <= room + 0.5;
 }
 
 /** So viel Bühne muss über den kleinen Meldungen bleiben, sonst liegen diese über ihr (eine Titelzeile) */

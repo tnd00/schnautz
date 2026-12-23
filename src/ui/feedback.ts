@@ -35,6 +35,7 @@ import {
   STAGE_DROP,
   stageRoom,
   stageTop,
+  tauntFits,
   waitsForBig,
   yieldToBig,
 } from './band';
@@ -208,15 +209,15 @@ function bandIn(): (BandIn & { left: number; width: number }) | null {
 
 /**
  * Das Band, wenn Meldungen gerade dort stehen: am eigenen Zug, in der Tauschrunde oder ohne genug Spielfläche
- * (src/ui/band.ts). Sonst null, dann gilt die Spielfläche.
+ * (src/ui/band.ts). Sonst null, dann gilt die Spielfläche. Mit `min` 0 gibt der Stapel nicht nach (Spruch für sich).
  */
-function bandNow(): { g: BandGeo; left: number; width: number } | null {
+function bandNow(min?: number): { g: BandGeo; left: number; width: number; pile: number | null } | null {
   const v = App.view;
   if (!v || !atTable()) return null;
   const f = fieldBox();
   if (slotOf({ swap: v.phase === 'swap', myMove: myMoveNow(v), field: f ? f.height : 0 }) !== 'band') return null;
   const b = bandIn();
-  return b ? { g: bandGeo(b), left: b.left, width: b.width } : null;
+  return b ? { g: bandGeo(b, min), left: b.left, width: b.width, pile: b.pile } : null;
 }
 
 /**
@@ -226,7 +227,9 @@ function bandNow(): { g: BandGeo; left: number; width: number } | null {
  */
 const hintUp = (): boolean => App.view?.phase !== 'swap' && !!fieldRect();
 const bandFor = (el: HTMLElement): ReturnType<typeof bandNow> =>
-  (el.classList.contains('fieldlbl') || el.classList.contains('nopelbl')) && hintUp() ? null : bandNow();
+  (el.classList.contains('fieldlbl') || el.classList.contains('nopelbl')) && hintUp()
+    ? null
+    : bandNow(soloTaunt(el) ? 0 : undefined);
 
 /** Steht gerade eine große Meldung im Band? Dann warten Hinweise und Sprüche (waitsForBig). */
 const bigInBand = (): boolean => !!$opt('#announce.band .ann:not(.out)');
@@ -242,6 +245,12 @@ function restBox(el: HTMLElement): { top: number; bottom: number } {
 
 /** Bühne im Band: Sprüche und Hinweis mit Spruch. Alles andere (Hinweis, Grund) ist eine kleine Meldung. */
 const onStage = (el: HTMLElement): boolean => el.classList.contains('tauntlbl');
+/** Spruch ohne Hinweis darin. Ohne Platz unter dem Stapel bleibt er weg (tauntFits) */
+const soloTaunt = (el: HTMLElement): boolean => onStage(el) && !el.classList.contains('combo');
+const noRoom = (el: HTMLElement): boolean => {
+  const band = soloTaunt(el) ? bandFor(el) : null;
+  return !!band && !tauntFits(band.g, band.pile, el.offsetHeight);
+};
 /** Rang einer kleinen Meldung im Band (src/ui/band.ts, pillStack): Grund, Automatisches (urgent), Hinweis */
 const rankOf = (el: HTMLElement): 0 | 1 | 2 =>
   el.classList.contains('nopelbl') ? 2 : el.dataset.urgent === '1' ? 1 : 0;
@@ -307,6 +316,10 @@ function showMessage(el: HTMLElement, mode: Mode, life: Life, at = Date.now()): 
   const own = { life } as { life: Life; t?: Timer };
   LIFE.set(el, own);
   positionMessage(el, mode, true);
+  if (noRoom(el)) {
+    el.remove();
+    return;
+  }
   // Schneidet ein Spruch Grund oder Hinweis, weicht er, egal wer zuerst da war. Ohne Platz daneben kommt er danach
   const cut = (t: HTMLElement): boolean => {
     const box = restBox(t);
@@ -1151,6 +1164,12 @@ export function realignFeedback(): void {
     // Unterwegs geparkt oder verdrängt (positionMessage im Band)
     if (!el.isConnected || el.classList.contains('out')) return;
     positionMessage(el, el.dataset.mode as 'cap' | 'center');
+    if (noRoom(el)) {
+      // Dort ausblenden, wo er stand, sonst springt er noch auf den Stapel
+      Object.assign(el.style, { left: `${was[i].box.left}px`, top: `${was[i].box.top}px` });
+      fade(el);
+      return;
+    }
     // Geht der Pasch-Bogen auf und darüber ist kein Platz: Hinweise und Sprüche blenden aus, Grund und Automatisches
     // rücken klein auf den Kopf des eigenen Platzes
     if (offSheetGap(el)) {
