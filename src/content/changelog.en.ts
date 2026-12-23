@@ -5,6 +5,20 @@ export type { Release };
 
 export const CHANGELOG: readonly Release[] = [
   {
+    v: '2.28.1',
+    date: '2026-12-23',
+    title: 'Finish the game first',
+    groups: [
+      {
+        h: 'New versions',
+        items: [
+          'If a new version comes out in the middle of a game, guests get to finish first. The reload comes after that.',
+          'If the table is still on an older version than you, it now says when you can get back in.',
+        ],
+      },
+    ],
+  },
+  {
     v: '2.28.0',
     date: '2026-12-23',
     title: 'Back again',
@@ -227,5 +241,5 @@ export const CHANGELOG: readonly Release[] = [
       },
     ],
   },
-  ...DE.slice(9),
+  ...DE.slice(10),
 ];
