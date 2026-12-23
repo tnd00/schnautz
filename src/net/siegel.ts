@@ -4,6 +4,8 @@
  * ein Schlüsselpaar (ECDSA P-256), das Siegel ist der Hash des öffentlichen Teils und steht am Platz (`Player.sl`).
  * Bewiesen wird es mit einer Unterschrift über den Einmalwert der Verbindung. Wer sich als Nachfolger ausgibt, kann mit
  * ihr beim echten nichts anfangen, dort gilt ein anderer Einmalwert.
+ * shortcut: Sie bindet den Empfänger nicht. Verliert der echte Nachfolger kurz den Signalserver, könnte jemand seinen
+ * Code nehmen und den Einmalwert live weiterreichen. Erst nötig, wenn ein Tischcode ohne Gastgeber leicht zu haben ist.
  * Lädt nach (guest.ts, host.ts), nie statisch ins Einstiegsstück importieren.
  */
 import { LS } from '../ui/storage';

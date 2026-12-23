@@ -338,7 +338,8 @@ function hostOpen(resume: boolean): void {
     if (first)
       void Promise.all([
         import('./device').then((m) => m.deviceHash()),
-        import('./siegel').then((m) => m.ownSeal()),
+        // Lädt es nicht, bleibt wenigstens die Kennung
+        import('./siegel').then((m) => m.ownSeal()).catch(() => ''),
       ]).then(ownSeat, () => 0);
     hostCommit();
     if (first && resume) showBackHint();

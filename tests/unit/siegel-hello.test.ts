@@ -25,6 +25,9 @@ const conn = () => {
 type Conn = ReturnType<typeof conn>;
 const wire = (c: Conn): DataConnection => c as unknown as DataConnection;
 const TOM = 'p-00000000000a';
+/** Der Gastgeber von vor dem Absturz */
+const OLD = 'h-00000000000c';
+const ACC = '0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d';
 const seat = (id = TOM) => H.st!.players.find((p) => p.id === id);
 
 /** Mia hat nach einem Absturz übernommen: kein Schlüssel bekannt, Tom noch weg */
@@ -32,10 +35,11 @@ function heir(stake?: number): State {
   const st = newState('h', 'Mia');
   addPlayer(st, TOM, 'Tom');
   Object.assign(st.rules, { open: true, fill: false, ...(stake ? { stake } : {}) });
-  seat0(st).online = false;
+  addPlayer(st, OLD, 'Ole');
+  for (const id of [TOM, OLD]) Object.assign(seat0(st, id), { online: false, acc: ACC });
   return st;
 }
-const seat0 = (st: State) => st.players.find((p) => p.id === TOM)!;
+const seat0 = (st: State, id = TOM) => st.players.find((p) => p.id === id)!;
 
 /** Verbindung mit diesem Einmalwert, wie hostOpen ihn verschickt */
 function dial(nonce = 'n-1'): Conn {
@@ -118,7 +122,7 @@ describe('Gastgeber an einem Tisch mit Einsatz', () => {
       hostMsg(wire(c), hello({ pid: 'p-0000000000ff', name: 'Neu', sl }));
       expect(c.sent.map((m) => m.e)).toEqual(['open.device']);
     }
-    expect(H.st.players).toHaveLength(2);
+    expect(H.st.players).toHaveLength(3);
   });
 
   it('merkt sich das Siegel am neuen Platz', () => {
@@ -129,24 +133,30 @@ describe('Gastgeber an einem Tisch mit Einsatz', () => {
     expect(seat('p-0000000000ff')?.sl).toBe('d'.repeat(32));
   });
 
-  it('gibt Toms Platz nur gegen den Beweis zurück, Platz-ID, Name und abgeschriebenes Siegel reichen nicht', async () => {
-    const st = (H.st = heir(400));
-    const sl = await ownSeal();
-    seat0(st).sl = sl;
-    const thief = dial();
-    hostMsg(wire(thief), hello({ sl }));
-    expect(thief.sent.map((m) => m.e)).toEqual(['seat.taken']);
-    // Beweis von einer anderen Verbindung weitergereicht
-    const relay = dial('n-2');
-    hostMsg(wire(relay), hello({ sl, ...(await sealProof('n-1', 'ABCDE', TOM)) }));
-    await vi.waitFor(() => expect(relay.sent.map((m) => m.e)).toEqual(['seat.taken']));
-    expect(seat()?.online).toBe(false);
-    const tom = dial('n-3');
-    hostMsg(wire(tom), hello({ sl, ...(await sealProof('n-3', 'ABCDE', TOM)) }));
-    await vi.waitFor(() => expect(tom.sent[0]).toMatchObject({ t: 'welcome', pid: TOM }));
-    expect(seat()).toMatchObject({ online: true, sl });
-    expect(H.keys[TOM]).toBe('k-neu');
-  });
+  it.each([
+    [TOM, 'Tom'],
+    [OLD, 'Ole'],
+  ])(
+    'gibt %s nur gegen den Beweis zurück, Platz-ID, Name und abgeschriebenes Siegel reichen nicht',
+    async (pid, name) => {
+      const st = (H.st = heir(400));
+      const sl = await ownSeal();
+      seat0(st, pid).sl = sl;
+      const thief = dial();
+      hostMsg(wire(thief), hello({ pid, name, sl }));
+      expect(thief.sent.map((m) => m.e)).toEqual(['seat.taken']);
+      // Beweis von einer anderen Verbindung weitergereicht
+      const relay = dial('n-2');
+      hostMsg(wire(relay), hello({ pid, name, sl, ...(await sealProof('n-1', 'ABCDE', pid)) }));
+      await vi.waitFor(() => expect(relay.sent.map((m) => m.e)).toEqual(['seat.taken']));
+      expect(seat(pid)).toMatchObject({ online: false, sl, acc: ACC });
+      const owner = dial('n-3');
+      hostMsg(wire(owner), hello({ pid, name, sl, ...(await sealProof('n-3', 'ABCDE', pid)) }));
+      await vi.waitFor(() => expect(owner.sent[0]).toMatchObject({ t: 'welcome', pid }));
+      expect(seat(pid)).toMatchObject({ online: true, sl, acc: ACC });
+      expect(H.keys[pid]).toBe('k-neu');
+    },
+  );
 
   it('ohne Einsatz bleibt es bei Platz und Name', () => {
     H.st = heir();
