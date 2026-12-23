@@ -7,6 +7,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from '../../src/game/actions';
+import { CB_SNAP_GRACE_MS } from '../../src/game/cabo';
 import { cbShowPlan } from '../../src/game/cabo-show';
 import { CB_REVEAL_MS } from '../../src/game/constants';
 import { addPlayer, newState } from '../../src/game/state';
@@ -300,6 +301,51 @@ describe('Szene Spicker je Lage', () => {
     szene();
     command({ t: 'antippen', id: mein.id });
     expect(net.doAct).toHaveBeenLastCalledWith({ type: 'cbsnap', id: st.cb!.P.b[1].id, to: 'b', top, give: sid });
+  });
+
+  it('W92: Der Schnapp gilt der Karte, die die App beim Tipp zeigte, auch wenn schon eine neue oben liegt', () => {
+    const { st } = spiel(3, { snap: true, steal: true });
+    const v0 = sit(st, 'a', { snap: true });
+    const s = szene()!;
+    const alt = st.cb!.pile.at(-1)!;
+    const mein = felder(s, 'a')[0];
+    const sid = st.cb!.P.a[0].id;
+    // Mia legt eine neue Karte ab, die Szene dazu ist unterwegs, die App zeigt noch die alte
+    zug(st, 'h', { type: 'cbdraw', from: 'deck' });
+    zug(st, 'h', { type: 'cbdiscard' });
+    const los = (): void => {
+      next(st, v0);
+      App.cs = { ids: [], opp: null, snap: true };
+      net.doAct.mockClear();
+    };
+    los();
+    const neu = szene()!;
+    const jetzt = st.cb!.pile.at(-1)!;
+    expect(jetzt).not.toBe(alt);
+    expect(neu.seq).toBe((s.seq as number) + 1);
+    const top = (x: object, id = mein.id): unknown => {
+      los();
+      command({ t: 'antippen', id, ...x });
+      return net.doAct.mock.lastCall?.[0];
+    };
+    expect(top({ seq: s.seq })).toEqual({ type: 'cbsnap', id: sid, top: alt });
+    expect(top({ seq: neu.seq })).toEqual({ type: 'cbsnap', id: sid, top: jetzt });
+    // Ältere Apps schicken keine Nummer, Unbekanntes zählt genauso
+    for (const x of [{}, { seq: 'x' }, { seq: 1e9 }]) expect(top(x)).toEqual({ type: 'cbsnap', id: sid, top: jetzt });
+    // Ziehen auf die Ablage ebenso
+    los();
+    command({ t: 'ablegen', von: mein.teile[0].id, nach: 'pile', seq: s.seq });
+    expect(net.doAct).toHaveBeenLastCalledWith({ type: 'cbsnap', id: sid, top: alt });
+    // Fremd schnappen beginnt mit einer überholten Karte gar nicht erst
+    posts.length = 0;
+    expect(top({ seq: s.seq }, felder(s, 'b')[1].id)).toBeUndefined();
+    expect(posts).toContainEqual(expect.objectContaining({ e: 'error', op: 'tisch', code: 'cb.snapLate' }));
+    expect(App.cs.opp).toBeNull();
+    // Beim Gastgeber: ohne Strafkarte abgelehnt, sobald die Karenz vorbei ist
+    const n = st.cb!.P.a.length;
+    vi.advanceTimersByTime(CB_SNAP_GRACE_MS + 1);
+    expect(act(st, 'a', { type: 'cbsnap', id: sid, top: alt }, rngF(5))).toEqual({ e: 'cb.snapLate' });
+    expect(st.cb!.P.a).toHaveLength(n);
   });
 
   it('Acht Leute mit zwei Decks, und wer erst ab der nächsten Runde mitspielt', () => {

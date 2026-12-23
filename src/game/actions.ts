@@ -84,6 +84,9 @@ const openWant = (r: unknown, cur: boolean): boolean =>
 const stakeChange = (r: unknown, cur?: number): boolean =>
   !!r && typeof r === 'object' && 'stake' in r && ((r as { stake?: unknown }).stake ?? undefined) !== cur;
 
+/** W90: „Bereit“ in der Lobby gilt nicht mehr */
+const unready = (st: State): void => st.players.forEach((p) => (p.ready = false));
+
 export function act(st: State, pid: string, a: Action, rng?: Rng, auto = false): ActResult {
   if (!a || typeof a.type !== 'string') return rj('any.unknown');
   migrate(st);
@@ -178,6 +181,8 @@ export function act(st: State, pid: string, a: Action, rng?: Rng, auto = false):
         if (bad) return bad;
         // Freier Chat von vorher bleibt nicht für Fremde stehen
         if (next.open && !st.rules.open) st.log = st.log.filter((e) => e.k !== 'chat' || e.bot);
+        // W90: Bereit war man für den alten Einsatz
+        if (next.stake !== st.rules.stake) unready(st);
         st.rules = next;
       }
       st.players.forEach((p) => {
@@ -202,6 +207,8 @@ export function act(st: State, pid: string, a: Action, rng?: Rng, auto = false):
       if (humans > maxSeats(game)) return rj('seat.tooMany', { max: maxSeats(game), g: game });
       // W61: Wer die Zeit nicht verstellt hat, bekommt die Standardzeit des neuen Spiels (Pasch 30 s)
       if (st.rules.turnSecs === turnDefault(st.game)) st.rules.turnSecs = turnDefault(game);
+      // W90: Bereit war man für das alte Spiel
+      if (game !== st.game) unready(st);
       st.game = game;
       syncSeats(st);
       return null;
@@ -291,7 +298,8 @@ export function act(st: State, pid: string, a: Action, rng?: Rng, auto = false):
       else if (st.phase === 'over') return beginGame(st, rng);
       return null;
     case 'ready':
-      if (st.phase !== 'end' && st.phase !== 'over') return null;
+      // W90: In der Lobby nur ein Zeichen für die anderen, gestartet wird weiter vom Gastgeber (checkReady tut dort nichts)
+      if (st.phase !== 'end' && st.phase !== 'over' && (st.phase !== 'lobby' || me.bot)) return null;
       me.ready = true;
       checkReady(st, rng);
       return null;

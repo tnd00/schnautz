@@ -1,7 +1,7 @@
 /* Gast: verbindet sich mit dem Gastgeber, schickt Züge und zeigt die empfangene Ansicht. */
 import type { DataConnection, Peer } from 'peerjs';
 import { loadPeer, peerLib } from './peerlib';
-import { App } from '../ui/app';
+import { App, watch } from '../ui/app';
 import { applyView } from '../ui/apply';
 import { $, num, type Timer } from '../ui/dom';
 import { showReject, toast } from '../ui/feedback';
@@ -636,6 +636,7 @@ export function guestMsg(raw: unknown): void {
       knockDone();
       dlog('net', 'Klopfe an, der Gastgeber entscheidet');
       setWait(NET_TEXT.knocking, NET_TEXT.knockingSub);
+      watch.knocking?.();
       G.knockTo = setTimeout(
         () => guestFail(rejectText(rj('seat.knockLate'), ctxOfView(App.view)), false, 'seat.knockLate'),
         KNOCK_MS + 5000,

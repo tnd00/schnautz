@@ -1,6 +1,6 @@
 import { act } from '../game/actions';
 import type { Action } from '../game/types';
-import { App } from '../ui/app';
+import { App, watch } from '../ui/app';
 import { showReject, toast } from '../ui/feedback';
 import { unlockAudio } from '../ui/sound';
 import { sendToHost } from './guest';
@@ -8,6 +8,13 @@ import { gateAct, H, hostCommit } from './host';
 import { dlog } from '../ui/devlog';
 import { ctxOfState, rejectLog, rejectText } from '../content/texts';
 import { NET_TEXT } from '../content/texts/ui-core';
+
+/** W93: Der Zug ging nicht hinaus. Die App bekommt es als error, unter ihrem Tisch sähe die Meldung niemand */
+function noConn(a: Action): void {
+  App.busy = false;
+  watch.rej?.('net.noConn', a.type, NET_TEXT.noConn);
+  if (!App.view || !watch.scene?.(App.view.game)) toast(NET_TEXT.noConn);
+}
 
 /** Eigene Aktion ausführen: Der Gastgeber rechnet selbst, Gäste schicken sie an den Gastgeber. */
 export function doAct(a: Action): void {
@@ -23,8 +30,8 @@ export function doAct(a: Action): void {
       App.busy = false;
     } else hostCommit();
   } else if (App.role === 'guest') {
-    if (!sendToHost({ t: 'act', a })) toast(NET_TEXT.noConn);
-  } else toast(NET_TEXT.noConn);
+    if (!sendToHost({ t: 'act', a })) noConn(a);
+  } else noConn(a);
   setTimeout(() => {
     App.busy = false;
   }, 2500);

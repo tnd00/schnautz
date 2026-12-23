@@ -9,6 +9,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const startHost = vi.hoisted(() => vi.fn());
 vi.mock('../../src/ui/events', async (orig) => ({ ...(await orig<object>()), startHost }));
 vi.mock('../../src/net/device', () => ({ deviceHash: () => new Promise(() => {}) }));
+// Ohne Tisch käme zu jedem Zug sofort net.noConn (W93), hier antwortet der Test selbst
+vi.mock('../../src/net/dispatch', () => ({ doAct: vi.fn() }));
 vi.mock('../../src/ui/feedback', async (orig) => ({ ...(await orig<object>()), toast: vi.fn(), shakeEl: vi.fn() }));
 vi.mock('../../src/ui/dom', async (orig) => {
   const els = new Map<string, object>();
@@ -117,6 +119,7 @@ describe('JSON-Beispiele der Brücke', () => {
       'cue',
       'result',
       'knock',
+      'knocking',
       'knockEnd',
     ])
       expect(kinds, k).toContain(k);

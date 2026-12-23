@@ -119,8 +119,8 @@ export function cbDragSend(a: Action): void {
   send(a);
 }
 
-/** Eigene Karte angetippt. */
-export function cbTapMine(id: number): void {
+/** Eigene Karte angetippt. `top`: Oberkarte der Ablage, die man dabei sah (die App zeigt manchmal noch die vorige) */
+export function cbTapMine(id: number, top = App.view?.cb?.pile.at(-1)): void {
   const v = App.view;
   const row = v ? cbMine(v) : null;
   if (!v || !row || App.busy || !row.some((s) => s.id === id)) return;
@@ -130,7 +130,7 @@ export function cbTapMine(id: number): void {
     // Fremde Karte schon gewählt (Hausregel): Die angetippte eigene ist die, die man dafür abgibt
     if (o) send({ type: 'cbsnap', id: o.id, to: o.to, top: CBT.top, give: id });
     // Mit der gesehenen Oberkarte: liegt beim Gastgeber schon eine andere oben, gibt es keine Strafkarte
-    else send({ type: 'cbsnap', id, top: v.cb?.pile.at(-1) });
+    else send({ type: 'cbsnap', id, top });
     return;
   }
   const cur = App.cs.ids;

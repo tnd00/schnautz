@@ -42,6 +42,7 @@ import {
   cbShownPoints,
   cbSlotsDrag,
   cbSpec,
+  cbStealing,
   type CbBtn,
 } from '../../ui/render/cabo';
 import type { Sheet } from '../../ui/render/result';
@@ -79,6 +80,12 @@ const heldAt = (pid: string): string => (pid === App.me ? 'hold' : `${pid}:hold`
 /** Karte mit Wert, beim Vorlesen „Pik 7, 7 Punkte“ */
 const say = (v: View, c: Card): string => cardName(c) + TABLE.points(cbValAt(v, c));
 
+/**
+ * W92: Oben auf der Ablage, wie die App es beim Tipp zeigte. Der Gastgeber entscheidet danach wie beim Halten am
+ * Web-Tisch: kurz danach zählt der Schnapp noch auf die gesehene Karte, später kommt `cb.snapLate` ohne Strafkarte
+ */
+const topSeen = (v: View, seen = v): Card | undefined => seen.cb?.pile.at(-1);
+
 /** Eigene Karte. Ohne wählbare Rolle nennt sie den Grund, den auch der Web-Tisch nennt */
 const tapMine =
   (id: number): Hit =>
@@ -88,7 +95,7 @@ const tapMine =
     const role = cbRole(v);
     const type = App.cs.snap && cbCanSnap(v) ? 'cbsnap' : role === 'look' ? 'cblook' : role === 'ownpeek' && 'cbpeek';
     if (type) t.mine(type);
-    cbTapMine(id);
+    cbTapMine(id, topSeen(v, t.seen));
   };
 
 /** Fremde Karte: ansehen, für den Tausch wählen oder schnappen (Hausregel) */
@@ -99,6 +106,8 @@ const tapOpp =
     const probe: Action | null = cbOppTap(v) ? cbOppProbe(v, owner, id) : { type: 'cbspy', to: owner, id };
     const r = probe && cbWhyNot(v, App.me, probe);
     if (r) return t.fail(v, r);
+    // Fremd schnappen braucht noch die eigene Karte, eine überholte Oberkarte trägt nicht bis dahin
+    if (cbStealing(v) && topSeen(v, t.seen) !== topSeen(v)) return t.fail(v, rj('cb.snapLate'));
     if (cbRole(v) === 'spy') t.mine('cbspy');
     // Ohne eigene Karten geht der Schnapp gleich raus, sonst erst mit der Karte, die man dafür abgibt
     else if (App.cs.snap && !cbMine(v)?.length) t.mine('cbsnap');
@@ -533,7 +542,7 @@ function kino(prev: View, v: View, fresh: readonly LogEntry[]): Kino | undefined
 export const cabo: TischGame = {
   build,
   kino,
-  commit: (_v, a) => cbDragSend(a),
+  commit: (v, a, seen) => cbDragSend(a.type === 'cbsnap' ? { ...a, top: topSeen(v, seen) } : a),
   away() {
     // Wie am Web-Tisch: Während der Zählshow überspringt der Tipp sie. Beides zeichnet schon selbst neu
     if (counting()) CBK.skip?.();

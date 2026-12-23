@@ -83,6 +83,8 @@ const MAX_BYTES = 524288;
 const FRAME_MS = 16;
 /** Solange `sperre` gilt, fragt das Stück so oft nach, ob sie vorbei ist (Ende von Flug, Zeremonie, Fenster) */
 const LOCK_POLL_MS = 100;
+/** W92: So viele Szenen zurück kennt das Web noch, was die App gerade zeigt */
+const SHOWN_MAX = 30;
 const S = {
   api: null as TischApi | null,
   /** Die App will Szenen (`tisch an`), bis `tisch an:false` */
@@ -104,6 +106,8 @@ const S = {
   hid: '',
   /** Kino zu einer Meldung (TischGame.moment), geht mit der nächsten Szene hinaus */
   kino: undefined as Kino | undefined,
+  /** W92: Ansichten der letzten Szenen nach `seq`, die App zeigt eine Szene oft erst nach ihrem Kino */
+  shown: new Map<number, View>(),
   queued: false,
   at: 0,
   hooked: false,
@@ -247,6 +251,7 @@ export function flush(): void {
     S.seq = 0;
     S.sig = '';
     S.off = '';
+    S.shown.clear();
     cut();
   }
   if (!v || v.phase === 'lobby') {
@@ -312,6 +317,8 @@ export function flush(): void {
   }
   S.sig = sig;
   S.at = Date.now();
+  S.shown.set(S.seq, v);
+  S.shown.delete(S.seq - SHOWN_MAX);
   S.api.post(text);
 }
 
@@ -338,13 +345,13 @@ export function command(x: Record<string, unknown>): void {
       }
       return;
     case 'antippen':
-      return str(x.id) ? tap(x.id) : undefined;
+      return str(x.id) ? tap(x.id, undefined, x.seq) : undefined;
     case 'knopf':
       return str(x.id) ? tap(x.id, str(x.wahl) ? x.wahl : undefined) : undefined;
     case 'geste':
       return x.art === 'wurf' && str(x.id) ? swipe(x.id, x.a, x.v) : undefined;
     case 'ablegen':
-      return str(x.von) && str(x.nach) ? drop(x.von, x.nach) : undefined;
+      return str(x.von) && str(x.nach) ? drop(x.von, x.nach, x.seq) : undefined;
     case 'daneben':
       return away();
   }
@@ -368,7 +375,12 @@ function locked(): boolean {
   return App.busy || SEQ.busy || ceremonyOn() || ZER.slow || !!App.zerHide || !!$opt('#modal > *');
 }
 
-const tools = (wahl?: string): Tools => ({ fail, mine: (type) => S.api?.mine('tisch', type), wahl });
+const tools = (wahl?: string, seen?: View): Tools => ({
+  fail,
+  mine: (type) => S.api?.mine('tisch', type),
+  seen,
+  wahl,
+});
 
 /** Ansicht für eine Eingabe, null solange gesperrt ist (dann geht der Grund an die App). `free` übergeht die Sperre */
 function ready(free = false): View | null {
@@ -380,10 +392,10 @@ function ready(free = false): View | null {
 }
 
 /** Karten, Felder, Zonen, Plätze und Knöpfe. Unbekannte Kennungen fallen still weg (v1.md, App an Web) */
-function tap(id: string, wahl?: string): void {
+function tap(id: string, wahl?: string, seq?: unknown): void {
   const hit = S.on ? S.hits.get(id) : undefined;
   const v = hit && ready(S.free.has(id));
-  if (v) hit(v, tools(wahl));
+  if (v) hit(v, tools(wahl, S.shown.get(seq as number)));
 }
 
 const clamp = (x: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, x));
@@ -397,14 +409,14 @@ function swipe(id: string, a: unknown, schwung: unknown): void {
 }
 
 /** Ablegen nur als Paar aus der Tabelle, geprüft gegen die aktuelle Ansicht wie beim Ziehen */
-function drop(von: string, nach: string): void {
+function drop(von: string, nach: string, seq: unknown): void {
   const d = S.on ? S.drops.get(dropKey(von, nach)) : undefined;
   const v = d && ready();
   if (!v) return;
   const r = dropOf(v, App.me, d.key, d.dst);
   if (!r.ok) return fail(v, r.r);
   S.api?.mine('tisch', r.a.type);
-  GAMES[v.game]?.commit(v, r.a);
+  GAMES[v.game]?.commit(v, r.a, S.shown.get(seq as number));
 }
 
 /** Tipp daneben: Auswahl loslassen wie Escape am Tisch */

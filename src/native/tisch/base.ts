@@ -42,6 +42,8 @@ export interface Tools {
   fail(v: View, r: Reject | null): void;
   /** Direkt vor jedem Zug: Typ merken, damit eine Ablehnung des Gastgebers als `error` zurückgeht */
   mine(type: string): void;
+  /** W92: Die Ansicht hinter der Szene, die die App beim Tipp zeigte (`seq` im Befehl), fehlt ohne `seq` */
+  seen?: View;
   /** Gewählte Option eines Knopfs mit `auswahl`, ungeprüft aus der App, also immer selbst vergleichen */
   wahl?: string;
 }
@@ -86,7 +88,7 @@ export interface TischGame {
   /** Kino zu einer Meldung (`emit`), für Schritte mitten in einem Ablauf, die keine neue Ansicht bringen */
   moment?(c: CueEvent, m: Msg): Kino | undefined;
   /** Gültiger Abwurf, schon geprüft mit dropOf: über die send() des Spiels schicken */
-  commit(v: View, a: Action): void;
+  commit(v: View, a: Action, seen?: View): void;
   /** Tipp daneben: Auswahl loslassen. true, wenn es eine gab, dann zeichnet ./index.ts neu */
   away(): boolean;
 }

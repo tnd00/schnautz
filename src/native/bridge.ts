@@ -25,7 +25,7 @@ import { ctxOfState, rejectText } from '../content/texts';
 import { BRIDGE_TEXT } from '../content/texts/ui-core';
 import { frameState, send } from '../core/api';
 import { act } from '../game/actions';
-import { EMOTE_GAP_MS, MIN_SEATS, STAKES, TOSS_GAP_MS } from '../game/constants';
+import { EMOTE_GAP_MS, KNOCK_MS, MIN_SEATS, STAKES, TOSS_GAP_MS } from '../game/constants';
 import { cosmOf, isPhrase } from '../game/cosmetics';
 import { asEvening, eveningRows, myHeart, playedSeats, type EveningOut } from '../game/evening';
 import { abortable } from '../game/abort';
@@ -329,6 +329,8 @@ type Msg =
   | ({ e: 'result'; abort?: true; late?: true } & GameResult)
   /** W51: Beim Gastgeber klopft `name` an (mitten in der Partie, privater Tisch), Antwort mit dem Befehl knock */
   | { e: 'knock'; id: string; name: string; secs: number }
+  /** W91: Dieses Gerät klopft selbst an und wartet höchstens `secs`. Nach einem Abriss kommt es neu, die Zeit beginnt von vorn */
+  | { e: 'knocking'; secs: number }
   /** W51: Die Anfrage ist vorbei: Ja, Nein, Zeit um oder Gast, Partie oder Gastgeber weg */
   | { e: 'knockEnd'; id: string; why: 'yes' | 'no' | 'late' | 'gone' }
   /** W68: Der Tisch steht (Lobby oder Partie sichtbar), je Ankunft einmal, auch nach Neuladen und Gastgeberwechsel */
@@ -1373,11 +1375,13 @@ export function initBridge(): void {
     actType = '';
     // Abgelehnt ist eine Antwort: in dieser Lage nicht noch einmal nachschicken (seatSync)
     const w = a === 'acc' ? sync.account : a === 'cosm' ? sync.cosmetics : null;
-    if (w?.try) w.try.no = true;
+    // Ohne Verbindung (W93) hat ihn niemand abgelehnt, dann darf er es wieder versuchen
+    if (w?.try && code !== 'net.noConn') w.try.no = true;
     post({ e: 'error', op: actOp, code, text, ...nums(args) });
   };
   // W51: Anklopfen immer melden, auch wenn der Gastgeber gerade in der Halle ist
   watch.knock = (k) => post({ e: 'knock', ...k });
+  watch.knocking = () => post({ e: 'knocking', secs: KNOCK_MS / 1000 });
   watch.knockEnd = (id, why) => post({ e: 'knockEnd', id, why });
   watch.ask = (text, yes, go) => {
     if (!fromApp) return false;
