@@ -3,7 +3,7 @@
  * auf den die Partie wartet (dkWaiting, dort läuft auch die Uhr), mindestens eine Eingabe mit ok. Jede angebotene
  * Eingabe wird beim Ausführen angenommen: Knöpfe ohne und mit gewählter Karte, Ziehen zu jedem Ziel der Szene.
  */
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { botDecide } from '../../src/bots/index';
 import { act } from '../../src/game/actions';
 import { dropOf } from '../../src/game/drop';
@@ -73,6 +73,10 @@ function actionOf(v: View, id: string): Action | null {
   }
   return null;
 }
+
+// Volle Hände laden die Stapelhand nach (src/ui/table/hand.ts). Der Test läuft ohne Pause durch und wäre sonst vor ihr
+// fertig, dann endet der Lauf mit einem Fehler, obwohl alle Tests grün sind
+beforeAll(async () => void (await import('../../src/ui/shithead/kino')));
 
 describe('Szene Durak: Wer dran ist, hat immer einen Zug, und jeder angebotene Zug gilt', () => {
   it('150 Zufallspartien mit 2 bis 6 Plätzen, mit und ohne Weiterschieben', () => {
