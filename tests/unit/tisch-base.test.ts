@@ -108,6 +108,25 @@ describe('Gemeinsame Teile der Szenen', () => {
   });
 });
 
+describe('Dreimal Zeit um', () => {
+  it('Wer weg ist, bekommt statt der Knöpfe nur „Ich bin wieder da“, auch während sperre', () => {
+    st.players[0].away = true;
+    const b = durak.build(view());
+    expect((b.szene.leiste as J).knoepfe).toEqual([
+      { id: 'here', text: 'Ich bin wieder da', art: 'los', ok: true, ausserReihe: true },
+    ]);
+    expect(b.szene.hinweis).toEqual({ text: 'Die KI spielt für dich.' });
+    const t = tools();
+    b.hits.get('here')?.(view(), t);
+    expect(t.mine).toHaveBeenCalledWith('here');
+    expect(doAct).toHaveBeenCalledWith({ type: 'here' });
+    // Für alle anderen ändert sich nichts
+    st.players[0].away = undefined;
+    st.players[1].away = true;
+    expect(JSON.stringify(durak.build(view()).szene)).not.toContain('"here"');
+  });
+});
+
 describe('Tippen, wer Durak wird', () => {
   const scene = (): { s: J; b: ReturnType<typeof durak.build> } => {
     const b = durak.build(view());

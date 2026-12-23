@@ -26,6 +26,7 @@ import { App } from '../../ui/app';
 import { cardName } from '../../ui/cards';
 import { num } from '../../ui/dom';
 import { quickLock, shSelectAll, shTap } from '../../ui/events';
+import type { CueEvent, Msg } from '../../ui/feedback';
 import { myTurn, pById } from '../../ui/helpers';
 import { prefs } from '../../ui/prefs';
 import { quickHTML, shBarWhy, shMine, shPileInfo, shQuick, shSpec, shSrc } from '../../ui/render/shithead';
@@ -41,12 +42,14 @@ import {
   dropKey,
   type Hit,
   type J,
+  type Kino,
   newBuilt,
   plain,
   sceneOf,
   seatOf,
   seatsOf,
   sheetOf,
+  symOf,
   type TischGame,
   why,
 } from './base';
@@ -364,8 +367,30 @@ function build(v: View): Built {
   return b;
 }
 
+/**
+ * Die Ablage geht in Flammen auf oder die Bombe platzt. `emit` meldet beides am Beginn des Schritts, nach `BURN_MS` ist
+ * die Ablage leer (runStep in src/ui/shithead/sequence.ts), diese Szene wartet dann auf das Ende des Kinos.
+ */
+const BURN_MS = 700;
+const moment = (c: CueEvent, m: Msg): Kino | undefined =>
+  c.kind !== 'shburn'
+    ? undefined
+    : {
+        dauerMs: BURN_MS,
+        schritte: [
+          {
+            art: 'effekt',
+            beiMs: 0,
+            dauerMs: BURN_MS,
+            vorlage: symOf(m.icon) === 'bombe' ? 'bombe' : 'verbrennen',
+            ort: 'pile',
+          },
+        ],
+      };
+
 export const shithead: TischGame = {
   build,
+  moment,
   commit: (_v, a) => send(a),
   away() {
     if (!App.ss.idx.length && App.sw.h == null && App.sw.u == null) return false;

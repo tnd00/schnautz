@@ -14,6 +14,7 @@ export type Szene = {
   mitte: { zonen: Record<string, unknown>[] };
   leiste?: { knoepfe: { id: string }[] };
   sperre?: boolean;
+  kino?: { dauerMs: number; schritte: { art: string; vorlage?: string; zeitlupe?: boolean }[] };
   ergebnis?: {
     schluessel?: string;
     zeilen?: { platz: string; ton?: string }[];

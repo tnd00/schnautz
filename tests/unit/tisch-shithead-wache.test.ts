@@ -108,6 +108,8 @@ function leaks(s: J, me: string, st: State, table: ShView | null, pile: readonly
   const rest = { ...s, plaetze: null, ergebnis: null };
   for (const c of named(rest)) if (!open.has(c)) out.push(`Mitte, Leiste oder Status nennt ${c}`);
   if (s.ergebnis && !revealed) out.push('Ergebnis vor der Enthüllung');
+  for (const p of plaetzeOf(s))
+    if (!revealed && p.zustaende.includes('getroffen')) out.push(`Platz ${p.id} getroffen vor der Enthüllung`);
   return out;
 }
 

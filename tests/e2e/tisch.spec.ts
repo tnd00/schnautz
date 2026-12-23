@@ -251,8 +251,8 @@ test('W78/W79: App-Gast bekommt nach Shithead am selben Tisch Durak als Szene, T
   expect((await msgs(app)).slice(nC2).filter((x) => (x.m as { e?: string }).e === 'error')).toEqual([]);
 
   // Lage D: Partieende. Der Gastgeber greift mit seiner letzten Karte an, der Stapel ist leer, die App schlägt: Der
-  // Gastgeber ist fertig, die App ist Durak. Unter tisch an gibt es keine Zeremonie (a0, offen.md 13), das Blatt
-  // mit dem Verlierer kommt gleich und ohne sperre
+  // Gastgeber ist fertig, die App ist Durak. Unter tisch an gibt es keine Zeremonie im Web. Erst kommt die Zeitlupe des
+  // letzten Angriffs als Kino, danach das Blatt mit dem Verlierer und dem Kino der Enthüllung (W80)
   await setDurak(host, {
     att: hid,
     def: aid,
@@ -266,16 +266,25 @@ test('W78/W79: App-Gast bekommt nach Shithead am selben Tisch Durak als Szene, T
   const tEnd = await send(app, { t: 'antippen', id: 'hand:H10' });
   await expect.poll(() => host.evaluate(() => window.__schnautz!.H.st!.phase)).toBe('over');
   await expect
-    .poll(async () => {
-      const s = (await last(app))!.s;
-      return [s.ergebnis?.schluessel ?? '', s.sperre ?? false];
-    })
+    .poll(
+      async () => {
+        const s = (await last(app))!.s;
+        return [s.ergebnis?.schluessel ?? '', s.sperre ?? false];
+      },
+      { timeout: 15_000 },
+    )
     .toEqual([aid, false]);
   const ende = (await scenes(app)).find((x) => x.t >= tEnd && x.s.ergebnis?.schluessel === aid && !x.s.sperre)!;
   expect(ende.s.ergebnis?.zeilen?.find((z) => z.platz === aid)?.ton).toBe('schlecht');
   const endeMs = Math.round(ende.t - tEnd);
-  // Statt rund 6 bis 8 s Zeremonie: das Blatt kurz nach dem Ende
-  expect(endeMs).toBeLessThan(2500);
+  // Zeitlupe und Fertig-Meldung (revealDelayOf) sind durch, die Enthüllung selbst spielt die App über dem Blatt
+  expect(endeMs).toBeGreaterThan(3500);
+  expect(endeMs).toBeLessThan(6500);
+  const kinos = (await scenes(app)).filter((x) => x.t >= tEnd && x.s.kino).map((x) => x.s);
+  expect(kinos.map((s) => [!!s.ergebnis, s.kino!.schritte.map((k) => k.vorlage ?? k.art)])).toEqual([
+    [false, ['bewegen', 'bewegen']],
+    [true, ['markieren', 'schande', 'konfetti']],
+  ]);
   expect(await app.evaluate(() => window.__schnautz!.App.zerHide)).toBe('');
   // Der Web-Tisch des Gastgebers (ohne tisch an) zeigt die Enthüllung wie heute, die App nie
   await expect.poll(() => zerSeen(host), { timeout: 15_000 }).toBe(true);
@@ -419,8 +428,8 @@ test('W78/W79: App als Gastgeber mit tisch an, der Web-Gast sieht Enthüllung, F
     return Date.now();
   }, gid);
   await expect.poll(() => app.evaluate(() => window.__schnautz!.H.st!.phase)).toBe('over');
-  // Die App bekommt das Blatt mit dem Verlierer gleich, der Gast sieht die Enthüllung wie heute
-  await expect.poll(async () => (await last(app))!.s.ergebnis?.schluessel).toBe(gid);
+  // Die App bekommt das Blatt mit dem Verlierer nach der Zeitlupe, der Gast sieht die Enthüllung wie heute
+  await expect.poll(async () => (await last(app))!.s.ergebnis?.schluessel, { timeout: 15_000 }).toBe(gid);
   await expect.poll(() => zerSeen(guest), { timeout: 15_000 }).toBe(true);
   expect(await zerSeen(app)).toBe(false);
   expect(await calmOn(guest)).toBe(false);

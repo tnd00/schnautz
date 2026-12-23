@@ -146,8 +146,12 @@ test('W78: Shithead als Szene, blinde Karte erst mit ihrem Schritt, Bombe im Abl
     expect(x.text).not.toContain('"getroffen"');
   }
   expect(await zerSeen(app)).toBe(false);
+  // Genau eine Enthüllung als Kino, die Bombe davor hatte ihres (W80)
+  const kinos = (xs: { s: Szene }[]) => xs.flatMap((x) => x.s.kino?.schritte.flatMap((k) => k.vorlage ?? []) ?? []);
+  expect(kinos(end)).toEqual(['schande', 'konfetti']);
 
   const all = await scenes(app);
+  expect(kinos(all)).toContain('bombe');
   const seqs = all.map((x) => x.s.seq);
   expect(seqs).toEqual([...new Set(seqs)].sort((a, b) => a - b));
   if (process.env.TISCH_OUT) {
