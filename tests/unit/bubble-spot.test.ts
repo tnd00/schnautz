@@ -31,6 +31,15 @@ describe('sideSpot', () => {
     expect('x' in r && r.x).toBeCloseTo(80 + 4 + 100, 1);
   });
 
+  it('weicht nur dorthin aus, wo auch die Höhe noch passt, sonst wartet sie', () => {
+    const args = [180, 180, 160, 174, 28, [held(270, 174, 80, 900)], VW] as const;
+    // Links daneben hängt ein Schild in dieser Höhe
+    expect(sideSpot(...args, (x) => x > 150)).toEqual({ until: 900 });
+    expect(sideSpot(...args, (x) => x < 150)).toHaveProperty('x');
+    // An der Wunschstelle wurde die Höhe schon geprüft
+    expect(sideSpot(100, 100, 80, 174, 28, [], VW, () => false)).toEqual({ x: 100 });
+  });
+
   it('wartet, wenn der Zipfel sonst aus der Blase ragt', () => {
     // Schmale Blase (Oha!), direkt daneben eine andere: seitlich nur 10 px Spiel
     const r = sideSpot(100, 100, 48, 174, 28, [held(130, 176, 60, 2500)], VW);

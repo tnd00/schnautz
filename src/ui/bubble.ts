@@ -74,9 +74,9 @@ function place(pid: string, text: string, tier: Rarity | undefined, deadline: nu
   // Seitlich im Bild halten, der Zipfel zeigt trotzdem auf den Platz
   const cx = (seenL + seenR) / 2;
   const mid = (hw: number): number => Math.min(Math.max(cx, area.left + 8 + hw), area.right - 8 - hw);
-  let top: number;
-  if (below) top = underOrOn(b, el, r, mid, t.top, area.right - area.left - 16);
-  else top = Math.max(r.top - 8, b.offsetHeight + 8);
+  const { top, low } = below
+    ? underOrOn(b, el, r, mid, t.top, area.right - area.left - 16)
+    : { top: Math.max(r.top - 8, b.offsetHeight + 8), low: [] };
   const w = b.offsetWidth;
   const h = b.offsetHeight;
   const half = w / 2;
@@ -88,7 +88,12 @@ function place(pid: string, text: string, tier: Rarity | undefined, deadline: nu
       const q = BOX.get(o) ?? o.getBoundingClientRect();
       return { left: q.left, top: q.top, right: q.right, bottom: q.bottom, end: END.get(o) ?? deadline };
     });
-  const spot = sideSpot(mid(half), cx, w, y0, h, held, area);
+  // Auf der Kachel trägt die Blase den Namen und hat keinen Zipfel, dort rückt sie nie zu den Nachbarn. Darunter darf
+  // sie auch verschoben kein Schild decken
+  const ok = (x: number): boolean =>
+    !b.classList.contains('ontile') &&
+    low.every((q) => q.bottom <= y0 || q.top >= y0 + h || q.right <= x - half || q.left >= x + half);
+  const spot = sideSpot(mid(half), cx, w, y0, h, held, area, ok);
   if ('until' in spot) {
     b.remove();
     const t = releaseAt(spot.until, lastRelease, deadline);
@@ -117,7 +122,7 @@ function place(pid: string, text: string, tier: Rarity | undefined, deadline: nu
 const MARKS = ':scope > :is(.val, .tag, .swim, .clk)';
 
 /**
- * Höhe einer Blase an einem Gegner, Rückgabe ist ihre Oberkante. Am liebsten hängt sie unter der Kachel, notfalls breiter
+ * Höhe einer Blase an einem Gegner, Rückgabe ist ihre Oberkante samt dem, was an der Unterkante der Reihe hängt. Am liebsten hängt sie unter der Kachel, notfalls breiter
  * und flacher. Sie deckt nie Mitte, nächste Reihe (Tauschrunde), eigenen Platz oder das, was an den Kacheln über ihr hängt.
  * Reicht der Platz nicht (meist am PC), liegt sie auf der eigenen Kachel über Wert und Schild und trägt den Namen, den sie
  * verdeckt, selbst obenauf, wie in der Lobby.
@@ -129,10 +134,12 @@ function underOrOn(
   mid: (hw: number) => number,
   ceil: number,
   full: number,
-): number {
+): { top: number; low: DOMRect[] } {
   let lim = Math.min(centerTop(), meTop() ?? innerHeight - 8);
   const tiles: DOMRect[] = [];
   const low: DOMRect[] = [];
+  /** Schilder auf der Oberkante der Reihe, sie ragen in die Kachel hinein */
+  const high: DOMRect[] = [];
   for (const o of document.querySelectorAll('#opps .opp')) {
     const q = o.getBoundingClientRect();
     if (!q.width) continue;
@@ -142,7 +149,7 @@ function underOrOn(
     if (q.top > r.top + r.height / 2) lim = Math.min(lim, q.top, ...marks.map((m) => m.top));
     else if (q.bottom > r.top + r.height / 2) {
       tiles.push(q);
-      low.push(...marks.filter((m) => m.top > q.top + q.height / 2));
+      for (const m of marks) (m.top > q.top + q.height / 2 ? low : high).push(m);
     }
   }
   lim -= 2;
@@ -159,11 +166,11 @@ function underOrOn(
   const under = (): number | null =>
     underTop(Math.max(r.bottom, ...over([...tiles, ...low]).map((q) => q.bottom)), b.offsetHeight, lim);
   let top = under();
-  if (top !== null) return top;
+  if (top !== null) return { top, low };
   b.classList.add('flat');
   size(full);
   top = under();
-  if (top !== null) return top;
+  if (top !== null) return { top, low };
   b.classList.replace('flat', 'ontile');
   b.dataset.who = el.querySelector('.nm')?.textContent ?? '';
   // So schmal wie die Kachel, erst lange Sätze dürfen über die Nachbarn
@@ -171,9 +178,9 @@ function underOrOn(
     if (max < r.width) continue;
     size(max);
     top = Math.min(lim, ...over(low).map((q) => q.top - 2)) - b.offsetHeight;
-    if (top >= r.top) break;
+    if (top >= Math.max(r.top, ...over(high).map((q) => q.bottom + 2))) break;
   }
-  return Math.max(top ?? 0, ceil);
+  return { top: Math.max(top ?? 0, ceil), low };
 }
 
 /** Wartende Blase je Platz */

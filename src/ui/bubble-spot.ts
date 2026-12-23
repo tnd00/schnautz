@@ -21,7 +21,8 @@ const EDGE = 8;
 
 /**
  * Mitte einer Blase der Breite `w` mit Oberkante `y0` und Höhe `h`: Wunschmitte `x`, Zipfel zeigt auf `cx`, die Blase
- * bleibt in der Spielfläche `area` (am PC ohne Seitenleiste).
+ * bleibt in der Spielfläche `area` (am PC ohne Seitenleiste). `ok` prüft jede verschobene Mitte noch einmal, denn die
+ * Höhe wurde für die Wunschmitte gewählt, daneben hängen andere Schilder.
  * Ergebnis `x` (frei, notfalls seitlich verschoben, der Zipfel bleibt in der Blase) oder `until`: dann ist seitlich
  * kein Platz und die Blase wartet, bis alle Blasen im Weg weg sind.
  */
@@ -33,6 +34,7 @@ export function sideSpot(
   h: number,
   held: readonly Held[],
   area: { left: number; right: number },
+  ok: (x: number) => boolean = () => true,
 ): { x: number } | { until: number } {
   const half = w / 2;
   const hits = (nx: number): Held[] =>
@@ -46,7 +48,7 @@ export function sideSpot(
   const free = held
     // Ein Hauch Luft, sonst scheitert eine Kandidatin mit Kommastellen an ihrer eigenen Kante
     .flatMap((q) => [q.left - GAP - half - 0.01, q.right + GAP + half + 0.01])
-    .filter((nx) => nx >= lo && nx <= hi && !hits(nx).length)
+    .filter((nx) => nx >= lo && nx <= hi && !hits(nx).length && ok(nx))
     .sort((a, b) => Math.abs(a - x) - Math.abs(b - x))[0];
   return free === undefined ? { until: Math.max(...now.map((q) => q.end)) } : { x: free };
 }
