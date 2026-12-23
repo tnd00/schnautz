@@ -12,7 +12,8 @@
  *   swap    Shithead-Tauschrunde: große Meldung und Hinweis über dem eigenen Platz, nie über Karten oder Gegnern
  *   pair    am eigenen Zug Spruch und Hinweis (oben am Stapel, nur ohne Spielfläche mit im Spruch), sichtbar und
  *           nicht abgeschnitten (Durak: Aufnehmen und
- *           Nehmen anderer, Shithead: Aufnehmen ab 6 Karten), jeder Spruch des Topfs mit „Lena“ und langem Namen
+ *           Nehmen anderer, Shithead: Aufnehmen ab 6 Karten), jeder Spruch des Topfs mit „Lena“ und langem Namen.
+ *           Ohne Platz unter dem Stapel darf der Spruch fehlen, der Vermerk nennt wie oft
  *   big     am eigenen Zug große Meldungen des Spiels (Durak: Weiterschieben an dich, Bito anderer und eigener),
  *           Titel und Unterzeile vollständig, nichts über Stapel, Regelzeile, Gegnern oder eigenem Platz
  *   reason  während eine große Meldung steht: Grund über den echten Weg (ausgegraute Karte, Knopf ohne Auswahl,
@@ -406,6 +407,9 @@ async function checkPair(page, meta, game) {
       );
       let ok = 0;
       let yields = 0;
+      let away = 0;
+      const rooms = [];
+      const cases = [];
       const bad = [];
       const notes = [];
       for (const [k, n] of ns.entries()) {
@@ -417,11 +421,23 @@ async function checkPair(page, meta, game) {
         const hint = await page.evaluate(
           () => document.querySelector('#fly .tauntlbl:not(.out) .hint, #fly .fieldlbl:not(.out)')?.textContent ?? '',
         );
-        const j = judge(o);
+        // Ohne Platz unter dem Stapel bleibt der Spruch weg, der Hinweis nicht (src/ui/band.ts, tauntFits). Mit
+        // mindestens 40 px (BAND_MIN) muss er da sein
+        const [room, h] = await page.evaluate(() => {
+          const me = document.querySelector('#me').getBoundingClientRect().top;
+          const all = [...document.querySelectorAll('#center *')].map((e) => e.getBoundingClientRect());
+          const pile = Math.max(...all.filter((r) => r.height > 0 && r.bottom <= me).map((r) => r.bottom));
+          return [Math.round(me - pile), document.querySelector('#fly .tauntlbl:not(.out)')?.offsetHeight ?? 0];
+        });
+        const gone = (!o || o.missing) && room < 45;
+        rooms.push(room);
+        cases.push({ n, room, h });
+        if (gone) away++;
+        const j = gone ? 'ok, ohne Platz' : judge(o);
         const v = j.startsWith('ok') && /nimmt/.test(hint) ? j : `${j}${/nimmt/.test(hint) ? '' : '; ohne Hinweis'}`;
         if (v.startsWith('ok')) ok++;
         else bad.push({ n, v, text: o?.text });
-        if (v !== 'ok' && v.startsWith('ok')) yields++;
+        if (!gone && v !== 'ok' && v.startsWith('ok')) yields++;
         if (partNote(o)) notes.push(partNote(o));
         if (k === 0) await shot(page, `band-${meta.game}-${meta.role}-pair-${cat}-${who}-${meta.size}`);
       }
@@ -431,8 +447,14 @@ async function checkPair(page, meta, game) {
           : yields
             ? `ok, Stapel weicht den Knöpfen (${yields}/${ns.length})`
             : 'ok',
-        note: notes.length ? `${notes.length}/${ns.length} ${notes[0]}` : '',
-        data: { ok, of: ns.length, bad },
+        note: [
+          away && `ohne Platz weggelassen ${away}/${ns.length}`,
+          `unter dem Stapel ${Math.min(...rooms)} bis ${Math.max(...rooms)} px`,
+          notes.length && `${notes.length}/${ns.length} ${notes[0]}`,
+        ]
+          .filter(Boolean)
+          .join(', '),
+        data: { ok, of: ns.length, bad, away, cases },
       });
     }
 }

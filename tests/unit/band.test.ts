@@ -18,6 +18,7 @@ import {
   STAGE_MIN,
   stageRoom,
   stageTop,
+  tauntFits,
   waitsForBig,
   yieldToBig,
 } from '../../src/ui/band';
@@ -130,6 +131,33 @@ describe('Band', () => {
     // Reaktionsfenster über den Gegnern: das Band beginnt darunter
     const e = bandGeo({ opps: 122, pile: null, me: 158, deep: 250, emotes: { top: 53, bottom: 138 }, status: null });
     expect(e.zone.top).toBe(142);
+  });
+});
+
+describe('Spruch für sich am eigenen Zug', () => {
+  // Shithead 375x548 zu acht: Unter dem Stapel bleiben 10 bis 17 px (Endmessung 23.12.2026)
+  const eng: BandIn = { opps: 122, pile: 306, me: 324, head: 329, status: null };
+  const at = (b: BandIn, h: number) => {
+    const g = bandGeo(b, 0);
+    return tauntFits(g, b.pile, h) ? stageTop(g, h) : null;
+  };
+
+  it('bleibt weg, wo er sonst auf den Stapel rutschte', () => {
+    expect(stageTop(bandGeo(eng), 30)).toBeLessThan(eng.pile!);
+    expect(at(eng, 30)).toBeNull();
+  });
+
+  it('steht unter dem Stapel, sobald er dort Platz hat, auch unter der Mindesthöhe des Bands', () => {
+    const b = { ...eng, me: 345 };
+    expect(b.me - b.pile! - 5).toBeLessThan(BAND_MIN);
+    expect(at(b, 30)).toBe(b.pile! + 4);
+    expect(at(b, 35)).toBeNull();
+  });
+
+  it('steht mit genug Band wie bisher, auch zweizeilig, und ohne eigenen Zug immer', () => {
+    const b = TURN['shithead 375x548'];
+    expect(at(b, 80)).toBe(stageTop(bandGeo(b), 80));
+    expect(at({ ...eng, pile: null }, 30)).toBe(stageTop(bandGeo({ ...eng, pile: null }), 30));
   });
 });
 
