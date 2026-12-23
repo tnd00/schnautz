@@ -183,9 +183,7 @@ test('Kosmetik 2.23: Landungen, Bilder und Menüs bei allen am Tisch', async ({ 
       await toss(host, item, target);
       // Alle Seiten gleichzeitig, nacheinander wäre die Landung (ab 1,5 s) unter Last schon vorbei. Der Gastgeber
       // wird gleich geprüft, die Gäste laufen nebenher
-      const others = Promise.all(
-        guests.map((g) => expect.poll(() => landing(g), soon).toBeGreaterThan(0)),
-      );
+      const others = Promise.all(guests.map((g) => expect.poll(() => landing(g), soon).toBeGreaterThan(0)));
       await expect.poll(() => landing(host), soon).toBeGreaterThan(0);
       if (item === 'tomato') {
         await host.waitForTimeout(300);
