@@ -8,7 +8,7 @@ export const SOUND_TEXT = {
   volume: 'Volume',
   volumeText: (pct: number) => `${pct} percent`,
   turnTone: 'Sound on your turn',
-  turnToneSub: 'Rings when it is your turn. "When away" means you are looking somewhere else',
+  turnToneSub: 'Rings when it is your turn. “When away” means you are looking somewhere else',
   turnToneOpts: [
     ['always', 'Always'],
     ['away', 'When away'],

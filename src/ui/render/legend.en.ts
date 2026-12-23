@@ -189,7 +189,7 @@ function legendPasch(rules: Rules): LegendItem[] {
     it.push(
       ['3×', 'Three of a kind', 'Three the same, counts all dice.'],
       ['4×', 'Four of a kind', 'Four the same, counts all dice.'],
-      ['FH', `Full House ${PA_FIXED.full}`, 'Three the same and two the same.'],
+      ['FH', `Full house ${PA_FIXED.full}`, 'Three the same and two the same.'],
       ['4↗', `Small straight ${PA_FIXED.small}`, 'Four dice in a row.'],
       ['5↗', `Large straight ${PA_FIXED.large}`, 'Five dice in a row.'],
       ['5×', `Yacht ${PA_FIXED.pasch}`, 'Five of the same.', 'e'],
@@ -200,8 +200,8 @@ function legendPasch(rules: Rules): LegendItem[] {
       '🎲',
       `Extra Yachts +${R.hundred ? PA_EXTRA_BIG : PA_EXTRA}`,
       R.force
-        ? 'Joker, first into the matching top box, then down below.'
-        : 'Joker, free choice of the matching top box or any open bottom box.',
+        ? 'Joker, first into the matching upper box, then down below.'
+        : 'Joker, free choice of the matching upper box or any open lower box.',
       'e',
     ]);
   if (R.call) it.push(['📢', 'Call it', 'After the first roll, call a box and only score there.', 'e']);

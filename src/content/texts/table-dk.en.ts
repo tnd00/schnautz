@@ -29,7 +29,7 @@ export const DK_TABLE = {
       .filter(Boolean)
       .join(', '),
   /** Tischmitte mit dem Trumpf */
-  center: (suit: string): string => `Table center, trumps ${suit}`,
+  center: (suit: string): string => `Middle of the table, trump ${suit}`,
   /** Kurzhinweis nach „You“, wenn nur noch Passen geht (nur am eigenen Gerät) */
   mustPass: 'have nothing to pile on, so pass',
   /** Wer nicht mitspielt */

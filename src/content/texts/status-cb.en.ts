@@ -112,8 +112,8 @@ export const CB_UI = {
   kingTitle: (name: string, me: boolean): string =>
     `${name} ${me ? 'are' : 'is'} <span class="g" style="white-space:nowrap">Peek King!</span>`,
   tie: 'Tie!',
-  tieLead: "Several are tied at the top, so there's no new King this time.",
-  tieSub: 'Several are tied at the top. No new Peek King this time.',
+  tieLead: "The top spot is tied, so there's no new King this time.",
+  tieSub: 'The top spot is tied. No new Peek King this time.',
   round: (n: number): string => `Round ${n}`,
   kamiTitle: 'Kamikaze!',
   kamiLead: (n: number): string => `Everyone else gets ${n} points.`,

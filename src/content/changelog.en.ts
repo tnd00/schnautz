@@ -14,7 +14,7 @@ export const CHANGELOG: readonly Release[] = [
         items: [
           'In Durak and Shithead, whoever finishes with the very last move gets their place and crown with the reveal. Before, the loser was already clear while the last cards were still flying in slow motion.',
           "In Shithead the old Shithead's tile no longer gives away too early whether the title moves on.",
-          'In the Legacy design the scorecard now frames your own line all the way around.',
+          'In the Legacy design the result sheet now frames your own line all the way around.',
           'A double tap on “New game” or “Rematch” only counts once. Before, the second tap could hit “Don’t wait” or “To lobby”.',
         ],
       },
@@ -49,7 +49,7 @@ export const CHANGELOG: readonly Release[] = [
         h: 'Little things',
         items: [
           'When several people talk at once, a speech bubble only moves aside or appears shortly after at its place, instead of sliding onto the middle of the table. Bubbles always stay on the table.',
-          'On the scorecard on phones long names stay fully readable, even when signs and stats share the same line.',
+          'On the result sheet on phones long names stay fully readable, even when signs and stats share the same line.',
         ],
       },
     ],
@@ -63,8 +63,8 @@ export const CHANGELOG: readonly Release[] = [
         h: 'Little things',
         items: [
           'On phones the reactions in the menu sit centered, even when there are only a few.',
-          'On the scorecard on phones ten reactions now sit in two rows with bigger buttons instead of squeezed into one.',
-          "In Sneak Peek the caller's cards on the scorecard no longer cover their score line, it wraps neatly beside them.",
+          'On the result sheet on phones ten reactions now sit in two rows with bigger buttons instead of squeezed into one.',
+          "In Sneak Peek the caller's cards on the result sheet no longer cover their score line, it wraps neatly beside them.",
           'On large screens the log can now be reached with the keyboard and scrolled with the arrow keys.',
         ],
       },
@@ -86,10 +86,10 @@ export const CHANGELOG: readonly Release[] = [
       {
         h: 'Little things',
         items: [
-          'The scorecard fits eight people with long names on a phone without scrolling. Names behind the premium seal are no longer cut off and in Schnautz the chat button no longer sits on your own pill.',
-          'On the scorecard on small phones the six sounds now fit completely.',
+          'The result sheet fits eight people with long names on a phone without scrolling. Names behind the premium seal are no longer cut off and in Thirty-One the chat button no longer sits on your own pill.',
+          'On the result sheet on small phones the six sounds now fit completely.',
           'In Sneak Peek the “open” tag on small cards no longer covers the value in the corner.',
-          'In Pasch a long shake rolls only once, and shaking again right after the landing rolls reliably. Dice fall off the table much less often.',
+          'In Yacht a long shake rolls only once, and shaking again right after the landing rolls reliably. Dice fall off the table much less often.',
         ],
       },
       {
@@ -112,9 +112,9 @@ export const CHANGELOG: readonly Release[] = [
       {
         h: 'Little things',
         items: [
-          'In Pasch the AI lines in the log show up in your language right away, even if the host uses another one.',
+          'In Yacht the AI lines in the log show up in your language right away, even if the host uses another one.',
           'In the swap round with a time limit, the clock on small phones no longer crowds the card count of the others.',
-          'In the Legacy design the small line under the names on the scorecard is now easy to read.',
+          'In the Legacy design the small line under the names on the result sheet is now easy to read.',
         ],
       },
     ],

@@ -170,14 +170,14 @@ export const REJECT_TEXT: Readonly<Record<RejectCode, Tpl>> = {
     const n = PA_UPPER_DAT[f.num('n') ?? 0];
     return n ? `This Yacht goes in the ${n} first.` : 'This Yacht goes in its upper box first.';
   },
-  'pa.jokerLow': 'While a lower box is free, the Yacht goes down there.',
+  'pa.jokerLow': 'While a lower box is open, the Yacht goes down there.',
   'pa.stich': 'In a roll-off only a roll with all five dice counts.',
   'pa.open': 'In the opening roll only a roll with all five dice counts.',
   'pa.callFirst': 'Call a box first, then keep rolling.',
   'pa.called': 'Called is called. That box is set.',
   'pa.callDone': 'You already called.',
   'pa.noCall': 'Calling only works with the “Call it” house rule.',
-  'pa.order': 'Top to bottom, so the highest free box first.',
+  'pa.order': 'Top to bottom, so the topmost open box first.',
   'sz.chosen': 'The cards are dealt, no more choosing now.',
   'sz.dealerOnly': 'The dealer decides that.',
   'sz.choosing': (f) => {
@@ -187,7 +187,7 @@ export const REJECT_TEXT: Readonly<Record<RejectCode, Tpl>> = {
     return p && `First ${p} decides whether the cards stay.`;
   },
   'sz.knocked': 'Someone already knocked.',
-  'sz.knockEarly': "You can only knock once everyone's had a turn.",
+  'sz.knockEarly': "You can't knock until everyone's had a turn.",
   'bet.closed': 'Betting only works during the game.',
   'bet.notDone': "You can bet once you're done.",
   'bet.twice': 'You already placed your bet.',

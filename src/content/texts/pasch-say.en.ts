@@ -120,7 +120,7 @@ export function paRollHint(
   now = '',
 ): string {
   const head = s === 'stich' ? 'Your roll-off! ' : s === 'open' ? 'Your opening roll! ' : '';
-  const tail = now ? (first ? ` Up now is ${now}.` : `, box ${now}`) : '';
+  const tail = now ? (first ? ` Next box, ${now}.` : `, box ${now}`) : '';
   if (how === 'mouse') return head + (first ? 'Drag from the cup to the middle or click it.' : 'Drag or click') + tail;
   if (how === 'shake')
     return head + (first ? 'Swipe from the cup to the middle or shake your phone.' : 'Swipe or shake') + tail;

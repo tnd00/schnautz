@@ -509,7 +509,7 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
           t.who(e.p, e.name) +
           t.vb(e.p, ' defend the crown and stay Peek King!', ' defends the crown and stays Peek King!')
         : '👑 ' + t.who(e.p, e.name) + t.vb(e.p, ' are the new Peek King!', ' is the new Peek King!')
-      : '🤝 Draw! Several people are tied at the top. No new Peek King this time.',
+      : '🤝 Draw! The top spot is tied. No new Peek King this time.',
   ],
   paroll: (t, e) => {
     const d = Array.isArray(e.d) ? e.d.map(num) : [];
@@ -566,7 +566,7 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
       ? e.again
         ? '👑 ' + t.who(e.p, e.name) + t.vb(e.p, ' defend the crown at Yacht!', ' defends the crown at Yacht!')
         : '👑 ' + t.who(e.p, e.name) + t.vb(e.p, ' win Yacht!', ' wins Yacht!')
-      : '🤝 Draw! Several people are tied at the top.',
+      : '🤝 Draw! The top spot is tied.',
   ],
 };
 

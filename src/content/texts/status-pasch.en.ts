@@ -63,5 +63,5 @@ export const paCalled = (f: string): string => `You called ${f}.`;
 /** Mit Ansage, jemand anderes: „Lena called Full house.“ */
 export const paCalledBy = (name: string, f: string): string => `${name} called ${f}.`;
 
-/** Von oben nach unten: „Up now is Threes.“ */
-export const paOrderNow = (f: string): string => `Up now is ${f}.`;
+/** Von oben nach unten: „Next box, Threes.“ */
+export const paOrderNow = (f: string): string => `Next box, ${f}.`;
