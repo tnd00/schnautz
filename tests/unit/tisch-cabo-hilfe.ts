@@ -63,9 +63,16 @@ export function texte(x: unknown): string[] {
 /**
  * Verrät die Szene eine verdeckte Karte, oder fehlt eine, die der Leser gerade sehen darf? `seen` sind die Plätze
  * (`Besitzer:Platz`), die er in diesem Moment ansehen darf, das weiß der Test aus dem Zug und der gestellten Uhr.
- * `hidden` sind Plätze, die die Zählshow noch zuhält.
+ * `hidden` sind Plätze, die die Zählshow noch zuhält. `ganz` sucht jede verdeckte Karte auch in allen übrigen Texten.
  */
-export function lecks(st: State, pid: string, s: J, seen = new Set<string>(), hidden = new Set<string>()): string[] {
+export function lecks(
+  st: State,
+  pid: string,
+  s: J,
+  seen = new Set<string>(),
+  hidden = new Set<string>(),
+  ganz = true,
+): string[] {
   const C = st.cb!;
   const all = st.phase === 'end' || st.phase === 'over';
   const out: string[] = [];
@@ -101,7 +108,7 @@ export function lecks(st: State, pid: string, s: J, seen = new Set<string>(), hi
     if (h.from === 'deck') zu.push(h.c);
   }
   // Mit einem Deck gibt es jede Karte einmal: Dann steht eine verdeckte in keinem Text und keinem Bild der Szene
-  if (C.decks === 1) {
+  if (ganz && C.decks === 1) {
     const alle = texte(s);
     for (const c of [...zu, ...C.deck]) {
       const wo = alle.find((x) => x === c || x.endsWith(`:${c}`) || x.includes(cardName(c)));
@@ -195,3 +202,14 @@ export function abweichungen(v: View, s: J): string[] {
   );
   return out;
 }
+
+/** Gerade so viel Dokument, wie Bedienung, Zählshow und Sperre ohne Browser brauchen */
+export const DOKUMENT = {
+  addEventListener: () => undefined,
+  removeEventListener: () => undefined,
+  querySelector: (q: string) => (q === '#opps' ? { classList: { contains: () => false } } : null),
+  querySelectorAll: () => [],
+  getElementById: () => null,
+  documentElement: { classList: { contains: () => false }, dataset: {} },
+  body: { classList: { contains: () => false } },
+};

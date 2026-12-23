@@ -19,7 +19,7 @@ import { App } from '../../src/ui/app';
 import { cbSyncReveal, cbSyncSelection, resetCaboUI } from '../../src/ui/cabo/input';
 import { CBK } from '../../src/ui/render/cabo';
 import { rngF } from './helpers';
-import { abweichungen, felder, knoepfe, lecks, mitte, plaetze, texte } from './tisch-cabo-hilfe';
+import { abweichungen, DOKUMENT, felder, knoepfe, lecks, mitte, plaetze, texte } from './tisch-cabo-hilfe';
 import '../../src/ui/cabo/kino';
 
 const net = vi.hoisted(() => ({ doAct: vi.fn(), render: vi.fn() }));
@@ -37,15 +37,7 @@ const OUT = process.env.TISCH_OUT;
 const posts: (string | J)[] = [];
 beforeAll(async () => {
   vi.stubGlobal('CSS', { escape: (x: string) => x });
-  vi.stubGlobal('document', {
-    addEventListener: () => undefined,
-    removeEventListener: () => undefined,
-    querySelector: (q: string) => (q === '#opps' ? { classList: { contains: () => false } } : null),
-    querySelectorAll: () => [],
-    getElementById: () => null,
-    documentElement: { classList: { contains: () => false }, dataset: {} },
-    body: { classList: { contains: () => false } },
-  });
+  vi.stubGlobal('document', DOKUMENT);
   start({ post: (m) => void posts.push(m as string | J), mine: vi.fn(), v: 1 });
   command({ t: 'tisch', an: true, v: 1 });
   // Das Stück lädt nach, die erste Szene kommt erst danach
