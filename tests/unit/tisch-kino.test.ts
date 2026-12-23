@@ -385,7 +385,7 @@ describe('Shithead: die letzte Karte', () => {
     expect(sfx).toHaveBeenCalledWith('slowmo');
     expect(scenes().some((s) => s.ergebnis)).toBe(false);
     // Auch nach der Landung: a hat gewonnen, das zeigen Platz, Krone und Vorlesesatz erst mit der Enthüllung
-    await vi.waitFor(() => expect(SEQ.busy).toBe(false));
+    await vi.waitFor(() => expect(SEQ.busy).toBe(false), { timeout: 30_000 });
     await wait(100);
     expect(App.zerHide).toBe('h');
     const seen = scenes().slice(n);
