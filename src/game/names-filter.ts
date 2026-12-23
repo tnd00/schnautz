@@ -53,6 +53,16 @@ export function nameWords(s: string): string[] {
 /** Normalform am Stück, etwa für Tests */
 export const normalizeName = (s: string): string => nameWords(s).join('');
 
+/**
+ * Harmlose Wörter, in denen ein gesperrter Stamm steckt, in Normalform. Nur für den Chat: Bei Namen rechnet
+ * public.name_ok in Supabase gleich, dort gibt es keine Ausnahmen (tests/unit/names-sql.test.ts).
+ */
+const FINE =
+  /(?:an|ver|ent|lok|zug|reise|spiel|tabellen|geschafts)fuhrer|fuhrerschein|schinken|(?:kon|dis)kreten|ladebild|etwat|twatch|therapist|schlamperei|verschlampe/g;
+
+/** Chat durch denselben Filter wie Namen (W28, W88), nur ohne die harmlosen Wörter. Der Rest rückt zusammen */
+export const chatOk = (s: string): boolean => nameOk(nameWords(s).join(' ').replace(FINE, ''));
+
 /** Gesperrt, wenn ein Wort einen Stamm enthält. extra für Tests und spätere Zusätze. */
 export function nameOk(s: string, extra: readonly string[] = []): boolean {
   const stems = [...names.stems, ...extra];

@@ -291,7 +291,17 @@ test('Privater Tisch (W88): gesperrter Name kommt nicht herein, gesperrtes Wort 
   await startReady(guest);
   await guest.fill('#name', 'Hurensohn');
   await guest.click('#btn-join');
-  await expect(guest.locator('#start-err')).toHaveText('So ein Name bleibt hier draußen. Such dir einen anderen aus.');
+  const no = 'So ein Name bleibt hier draußen. Such dir einen anderen aus.';
+  await expect(guest.locator('#toasts')).toContainText(no);
+  // „Zurück an den Tisch“ prüft hier niemand, das entscheidet der Gastgeber: Ohne eigenen Platz lehnt er ab
+  await guest.evaluate((c) => {
+    const gs = { code: c, pid: 'p-0123456789ab', key: 'k-0123456789ab', name: 'Hurensohn', ts: Date.now() };
+    localStorage.setItem('schnautz:guest', JSON.stringify(gs));
+  }, code);
+  await guest.reload();
+  await startReady(guest);
+  await guest.click('[data-act=resumeguest]');
+  await expect(guest.locator('#start-err')).toHaveText(no);
   expect(await playerCount(host)).toBe(1);
   // Die Einladung bleibt, mit einem anderen Namen geht es gleich weiter
   await guest.fill('#name', 'Lena');
@@ -309,6 +319,33 @@ test('Privater Tisch (W88): gesperrter Name kommt nicht herein, gesperrtes Wort 
   await guest.fill('#chatin', 'Na warte');
   await guest.press('#chatin', 'Enter');
   await expect.poll(() => chatsIn(host)).toEqual(['Na warte']);
+});
+
+test('Gastgeber mit gesperrtem Namen (W88): Aufmachen geht nicht, ein Tisch von vorher lässt sich fortsetzen', async ({
+  browser,
+}) => {
+  const ctx = await desktop(browser);
+  const host = await ctx.newPage();
+  await host.goto(START);
+  await startReady(host);
+  await host.fill('#name', 'Hurensohn');
+  await host.click('#btn-host');
+  await expect(host.locator('#toasts')).toContainText('So ein Name bleibt hier draußen.');
+  expect(await host.evaluate(() => window.__schnautz?.App.role ?? null)).toBeNull();
+
+  const code = await hostTable(host, 'Tahna');
+  await host.evaluate(() => {
+    const s = window.__schnautz!;
+    s.App.name = s.H.st!.players[0].name = 'Hurensohn';
+    s.hostCommit();
+  });
+  await host.close();
+  const back = await ctx.newPage();
+  await back.goto(START);
+  await startReady(back);
+  await back.click('[data-act=resumehost]');
+  await expect(back.locator('#scr-lobby')).toBeVisible();
+  expect(await back.evaluate(() => window.__schnautz?.App.code)).toBe(code);
 });
 
 test('Beitritt aus der Liste an einen privaten Tisch wird abgewiesen', async ({ browser }) => {
@@ -352,7 +389,7 @@ test('Anstößiger Name kommt nicht an den offenen Tisch, die Einladung bleibt',
   await startReady(guest);
   await guest.fill('#name', 'Hurensohn');
   await guest.click('#btn-join');
-  await expect(guest.locator('#start-err')).toHaveText('So ein Name bleibt hier draußen. Such dir einen anderen aus.');
+  await expect(guest.locator('#toasts')).toContainText('So ein Name bleibt hier draußen. Such dir einen anderen aus.');
   await expect(guest).toHaveURL(new RegExp(`#${code}$`));
   await expect(guest.locator('#joincode')).toHaveValue(code);
   expect(await playerCount(host)).toBe(1);

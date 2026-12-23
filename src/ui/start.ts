@@ -5,6 +5,9 @@
  * Bogen zur Einladung an genau diesen Tisch.
  */
 import { CATEGORY_NAME, GAME_INFO, GAME_NAME, isGame, isNewGame } from '../game/games';
+import { nameOk } from '../game/names-filter';
+import { rj } from '../game/reject';
+import { ctxOfView, rejectText } from '../content/texts';
 import { offeredGames } from './app-games';
 import type { GameKind } from '../game/types';
 import { APP_VERSION } from '../content/version';
@@ -13,7 +16,7 @@ import { asSavedGuest, asSavedHost, GUEST_RESUME_MS, HOST_RESUME_MS } from '../n
 import { $, esc, num } from './dom';
 import { shakeEl, toast } from './feedback';
 import { LS } from './storage';
-import { watch } from './app';
+import { App, watch } from './app';
 import { AKA, MARK } from './gamestickers';
 import { hostLockElsewhere } from '../net/tablock';
 import { clearBackMark, peekBackMark } from './update';
@@ -126,10 +129,12 @@ export function startToast(msg: string, code: string): void {
 export function readName(): string | null {
   const inp = $<HTMLInputElement>('#name');
   const n = cleanName(inp.value);
-  if (!n) {
+  // W88: Auch wer aufmacht, braucht einen Namen, der durch den Filter geht. Fortsetzen läuft nicht hierüber
+  if (!n || !nameOk(n)) {
     inp.focus();
     shakeEl(inp);
-    startToast('Sag kurz, wie du heißt.', 'start.name');
+    if (n) startToast(rejectText(rj('open.name'), ctxOfView(App.view)), 'open.name');
+    else startToast('Sag kurz, wie du heißt.', 'start.name');
     return null;
   }
   LS.set('name', n);

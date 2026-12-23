@@ -4,7 +4,7 @@ import { BOT_NAMES } from '../../src/content/names';
 import { PHRASES, phraseOf, QUICK } from '../../src/content/texts/quick';
 import { PHRASES as PHRASES_EN } from '../../src/content/texts/quick.en';
 import { cosmIds } from '../../src/game/cosmetics';
-import { nameOk, normalizeName } from '../../src/game/names-filter';
+import { chatOk, nameOk, normalizeName } from '../../src/game/names-filter';
 
 describe('nameOk', () => {
   it('sperrt Schimpfwörter auch verkleidet', () => {
@@ -33,6 +33,30 @@ describe('nameOk', () => {
 
   it('lässt alle KI-Namen durch', () => {
     for (const n of BOT_NAMES) expect(nameOk(n), n).toBe(true);
+  });
+
+  it('lässt im Chat harmlose Wörter durch, in denen ein Stamm steckt, als Namen nicht (W88)', () => {
+    const fine = ['Schinken', 'Schinkenbrot', 'Anführer', 'Lokführern', 'Zugführer', 'Tabellenführer', 'Führerschein'];
+    fine.push('Geschäftsführer', 'Verführer', 'Entführer', 'Reiseführer', 'Spielführerin', 'konkreten', 'indiskreten');
+    fine.push('Ladebildschirm', 'etwat', 'Smartwatch', 'Physiotherapist', 'Schlamperei', 'verschlampen');
+    for (const w of fine) {
+      expect(chatOk(`Na, ${w}?`), w).toBe(true);
+      // Namen prüft die Datenbank genauso (public.name_ok), dort gibt es keine Ausnahmen
+      expect(nameOk(w), w).toBe(false);
+    }
+  });
+
+  it('ein gesperrtes Wort bleibt im Chat gesperrt, auch neben und in einem erlaubten', () => {
+    const bad = ['Führer', 'mein Führer', 'meinführer', 'Kreten', 'debil', 'twat', 'rapist', 'chink', 'Schlampe'];
+    bad.push('Schinken, du Hurensohn', 'Hurensohn Schinken', 'Schinkenhurensohn', 'Huren-Schinken-Fotze');
+    bad.push(
+      'Hurenschinkensohn',
+      'Anführer Hitler',
+      'der Führer hat keinen Führerschein',
+      'Nazianführer',
+      'F i c k e r',
+    );
+    expect(bad.filter((t) => chatOk(t))).toEqual([]);
   });
 
   it('nimmt zusätzliche Stämme', () => {
