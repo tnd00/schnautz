@@ -4,7 +4,7 @@
  * und nichts im Netz, sonst wüssten die anderen, dass ich nichts habe.
  */
 import { DK_TABLE } from '../../content/texts/table-dk';
-import { App } from '../app';
+import { App, watch } from '../app';
 import { emit } from '../feedback';
 import { frameOpen } from '../frame-pause';
 
@@ -32,6 +32,8 @@ export function dkNudge(must: boolean, still: () => boolean): void {
     if (!still() || frameOpen()) return;
     N.lit = true;
     document.querySelector('#me [data-act=dkpass]')?.classList.add(CLS);
+    // W104: Der native Tisch hebt den Knopf mit der nächsten Szene hervor
+    watch.table?.();
     emit({ level: 'small', sound: true }, { pid: App.me, text: DK_TABLE.mustPass, mine: DK_TABLE.mustPass });
   }, DK_NUDGE_MS);
 }

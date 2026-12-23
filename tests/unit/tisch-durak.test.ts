@@ -17,6 +17,7 @@ import { dropKey, plain, type J } from '../../src/native/tisch/base';
 import { durak } from '../../src/native/tisch/durak';
 import { command, flush, start, TISCH_STATE } from '../../src/native/tisch/index';
 import { dkButton, dkGuarded, dkTapHand } from '../../src/ui/durak/input';
+import { DK_NUDGE_MS, dkNudge } from '../../src/ui/durak/nudge';
 import { rngF } from './helpers';
 
 // Die Eingabe am Tisch zeichnet ins DOM, hier zählt nur, dass der Tipp bei ihr ankommt
@@ -284,6 +285,24 @@ describe('Kennungstabelle', () => {
     expect(dkButton).toHaveBeenCalledWith('dkgo', true);
     command({ t: 'antippen', id: 'hand:C9' });
     expect(dkTapHand).toHaveBeenCalledWith(0);
+  });
+
+  it('W104: Die Erinnerung ans Passen bringt von selbst eine Szene mit puls am Knopf, danach ist er weg', () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('document', { querySelector: () => null, querySelectorAll: () => [] });
+    Object.assign(st.dk!, { table: [{ by: 'h', a: 'S7', d: 'SK' }], P: { ...st.dk!.P, h: ['C9', 'H8'] } });
+    App.view = viewFor(st, 'h');
+    flush();
+    const puls = (): unknown => ((scenes().at(-1)?.leiste as J).knoepfe as J[]).find((k) => k.id === 'dkpass')?.puls;
+    expect(puls()).toBeUndefined();
+    const n = scenes().length;
+    dkNudge(true, () => true);
+    vi.advanceTimersByTime(DK_NUDGE_MS + 50);
+    expect(scenes().length).toBe(n + 1);
+    expect(puls()).toBe(true);
+    dkNudge(false, () => false);
+    flush();
+    expect(puls()).toBeUndefined();
   });
 
   it('tisch an schickt eine Szene als Text, gleicher Stand nicht noch einmal', () => {

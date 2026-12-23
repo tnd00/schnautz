@@ -409,14 +409,15 @@ export function setSbVolume(): void {
 /** So lange ohne Tipp oder Taste gilt als weggeschaut */
 const AWAY_MS = 3000;
 let lastInput = 0;
+/** Tipp oder Taste gesehen. W103: Am nativen Tisch meldet src/native/tisch die Eingaben der App hier an */
+export const noteInput = (): void => void (lastInput = Date.now());
 if (typeof document !== 'undefined') {
-  const note = (): void => void (lastInput = Date.now());
-  document.addEventListener('pointerdown', note, { capture: true, passive: true });
-  document.addEventListener('keydown', note, { capture: true, passive: true });
+  document.addEventListener('pointerdown', noteInput, { capture: true, passive: true });
+  document.addEventListener('keydown', noteInput, { capture: true, passive: true });
 }
 
 /** Zug-Ton nach Vorliebe: immer, nie oder nur bei verdecktem Tab oder nach kurzer Ruhe */
-function turnToneNow(): boolean {
+export function turnToneNow(): boolean {
   switch (prefs().turnTone) {
     case 'always':
       return true;

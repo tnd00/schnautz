@@ -26,7 +26,7 @@ import { BRIDGE_TEXT } from '../content/texts/ui-core';
 import { frameState, send } from '../core/api';
 import { act } from '../game/actions';
 import { EMOTE_GAP_MS, KNOCK_MS, MIN_SEATS, STAKES, TOSS_GAP_MS } from '../game/constants';
-import { cosmOf, isPhrase } from '../game/cosmetics';
+import { cosmOf, isPhrase, phraseTier } from '../game/cosmetics';
 import { asEvening, eveningRows, myHeart, playedSeats, type EveningOut } from '../game/evening';
 import { abortable } from '../game/abort';
 import { abortResultOf, lastResultOf, matchOf, resultOf, type GameResult } from '../game/result';
@@ -460,6 +460,8 @@ function chatOf(v: View, me: string): (BridgeLobby['chat'][number] & { platz?: s
       me: e.p === me,
       dev: devOf(v, e),
       ...(v.phase !== 'lobby' && pById(v, e.p) ? { platz: e.p } : {}),
+      // W105: am Tisch die Seltenheit eines Kurzspruchs wie in Blase und Verlauf (phraseTier), sonst fehlt sie
+      ...(v.phase !== 'lobby' && phraseTier(e.ph) ? { seltenheit: phraseTier(e.ph) } : {}),
     }));
 }
 

@@ -20,6 +20,9 @@ import { emit } from '../../src/ui/feedback';
 import { liveFx } from '../../src/ui/livefx';
 import { rematchLine } from '../../src/ui/render/rematch';
 import { botsOnlyHTML } from '../../src/ui/render/result';
+import { hostLook } from '../../src/ui/look';
+import { setPref } from '../../src/ui/prefs';
+import { turnToneNow } from '../../src/ui/sound';
 import { twoLabel } from '../../src/ui/table/bar';
 import { rngF } from './helpers';
 
@@ -360,6 +363,39 @@ describe('Eingaben aus der App', () => {
     const n = post.mock.calls.length;
     flush();
     expect(post).toHaveBeenCalledTimes(n);
+  });
+
+  it('W103: Der Zug-Ton „Wenn weg“ zählt Eingaben aus der App als Tipp, tisch an nicht', () => {
+    on();
+    setPref('turnTone', 'away');
+    vi.advanceTimersByTime(60_000);
+    command({ t: 'tisch', an: true, v: 1 });
+    expect(turnToneNow()).toBe(true);
+    for (const x of [
+      { t: 'antippen', id: 'hand:XX' },
+      { t: 'ablegen', von: 'a', nach: 'b' },
+      { t: 'knopf', id: 'nix' },
+      { t: 'geste', art: 'wurf', id: 'nix', a: 0, v: 0 },
+      { t: 'daneben' },
+    ]) {
+      command(x);
+      expect(turnToneNow(), x.t).toBe(false);
+      vi.advanceTimersByTime(3001);
+      expect(turnToneNow(), x.t).toBe(true);
+    }
+  });
+
+  it('W106: trägt das Design des Tisches, ein Wechsel bringt eine neue Szene', () => {
+    on();
+    expect(last().design).toBe('design.sticker');
+    const n = post.mock.calls.length;
+    const h = { dataset: {}, classList: { add: vi.fn(), remove: vi.fn() } };
+    vi.stubGlobal('document', { querySelector: () => null, hidden: false, documentElement: h });
+    hostLook('neon');
+    flush();
+    expect(post).toHaveBeenCalledTimes(n + 1);
+    expect(last().design).toBe('design.neon');
+    hostLook(null);
   });
 
   it('meldet Emotes, Würfe und Meldungen nur, solange die App Szenen zeigt', () => {

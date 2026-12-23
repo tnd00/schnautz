@@ -18,10 +18,12 @@ import { ceremonyOn, ZER } from '../../ui/ceremony';
 import { dkSlowMs, planOf, ZER_REVEAL_MS } from '../../ui/ceremony-plan';
 import { $opt, num } from '../../ui/dom';
 import { type CueEvent, type Msg, onCue } from '../../ui/feedback';
+import { tableDesign } from '../../ui/look';
 import { applyCalm, calm } from '../../ui/prefs';
 import { render } from '../../ui/render/index';
 import { logLine, shownLog } from '../../ui/render/log';
 import { SEQ } from '../../ui/shithead/sequence';
+import { noteInput } from '../../ui/sound';
 import { type Drop, dropKey, type Geste, type Hit, type Kino, plain, symOf, type TischGame, type Tools } from './base';
 import { durak } from './durak';
 import { type Meldung, meldungOf } from './meldung';
@@ -290,6 +292,7 @@ export function flush(): void {
   hush(true);
   const chat = S.api.chat(v, App.me);
   if (chat.length) b.szene.chat = chat;
+  b.szene.design = tableDesign();
   // Sperre (v1.md a86655a): Die Szene geht trotzdem hinaus, ihr Ende bringt eine neue Szene ohne sperre
   if (locked()) {
     b.szene.sperre = true;
@@ -359,6 +362,8 @@ const str = (x: unknown): x is string => typeof x === 'string' && x.length > 0 &
 
 /** Befehl der Tischsprache, ungeprüft aus der App */
 export function command(x: Record<string, unknown>): void {
+  // W103: Der Zug-Ton „Wenn weg“ zählt auch, was in der App getippt wird
+  if (x.t !== 'tisch') noteInput();
   switch (x.t) {
     case 'tisch':
       if (x.an === true) {

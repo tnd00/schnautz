@@ -20,6 +20,7 @@ import { cardName } from '../../ui/cards';
 import { DK_FLY, dkSlowMs, ZER_SLOW_FLIGHT_MS } from '../../ui/ceremony-plan';
 import { num } from '../../ui/dom';
 import { dkButton, dkTapHand, dkTapTable, send } from '../../ui/durak/input';
+import { dkNudgeLit } from '../../ui/durak/nudge';
 import { W } from '../../ui/helpers';
 import { calm } from '../../ui/prefs';
 import { lateOut } from '../../ui/render/marks';
@@ -250,7 +251,11 @@ function build(v: View): Built {
   built.szene = sceneOf(v, dkSpec, plaetze, {
     richtung: play && !D.take && v.players.some((p) => p.id === D.def) && { von: dkFrom(v, D), an: D.def },
     mitte: middle(v, built),
-    leiste: barOf(v, built, btns, press, { quick: dkSpec.status(v).quick }),
+    leiste: barOf(v, built, btns, press, {
+      quick: dkSpec.status(v).quick,
+      // W104: Erinnerung ans Passen, am Web-Tisch die Klasse dknudge
+      more: (k) => (k.act === 'dkpass' && dkNudgeLit() ? { puls: true } : {}),
+    }),
     ergebnis: sheetOf(v, built, sheet, {
       kopf: sheet?.key === App.me ? 'clown' : sheet?.key ? 'pokal' : 'handschlag',
       zeile: (r) => (r.id === sheet?.key ? 'clown' : r.tone === 'win' ? 'krone' : undefined),

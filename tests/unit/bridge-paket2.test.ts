@@ -231,6 +231,43 @@ describe('W78 tisch', () => {
     expect(watch.scene).toBeTypeOf('function');
     send({ t: 'tisch', an: false });
   });
+
+  it('W105: Die Chatzeile am Tisch trägt die Seltenheit eines Kurzspruchs, freie und getippte nicht, die Lobby nie', async () => {
+    vi.stubGlobal('schnautzNative', { tisch: [1] });
+    vi.stubGlobal('document', {
+      querySelector: () => null,
+      documentElement: { classList: { add: vi.fn(), toggle: vi.fn() } },
+    });
+    const { App } = await import('../../src/ui/app');
+    const { act } = await import('../../src/game/actions');
+    const { addPlayer, newState } = await import('../../src/game/state');
+    const { viewFor } = await import('../../src/game/view');
+    const st = newState('h', 'Tina');
+    act(st, 'h', { type: 'game', game: 'durak' }, Math.random);
+    addPlayer(st, 'g', 'Ben');
+    const say = (text: string, ph?: string): void =>
+      void st.log.push({ n: ++st.n, k: 'chat', p: 'g', name: 'Ben', text, ...(ph ? { ph } : {}) } as never);
+    say('Alles nach Plan', 'plan');
+    Object.assign(App, { me: 'h', role: 'host', code: 'ABCDE', view: viewFor(st, 'h') });
+    scr.now = 'lobby';
+    expect(br.bridgeState().lobby?.chat.map((c) => 'seltenheit' in c)).toEqual([false]);
+    scr.now = 'game';
+    expect(act(st, 'h', { type: 'start' }, Math.random)).toBeNull();
+    say('Autsch', 'autsch');
+    say('Hallo zusammen');
+    say('x', 'gibtesnicht');
+    App.view = viewFor(st, 'h');
+    br.initBridge();
+    const { send } = (globalThis as unknown as { schnautzFrame: { send: (x: unknown) => void } }).schnautzFrame;
+    send({ t: 'tisch', an: true, v: 1 });
+    const m = await import('../../src/native/tisch/index');
+    await flush();
+    m.flush();
+    const text = (posted as unknown[]).filter((x): x is string => typeof x === 'string').at(-1)!;
+    const { chat } = (JSON.parse(text) as { szene: { chat: { seltenheit?: string }[] } }).szene;
+    expect(chat.slice(-4).map((c) => c.seltenheit)).toEqual(['selten', undefined, undefined, undefined]);
+    send({ t: 'tisch', an: false });
+  });
 });
 
 describe('W36 result', () => {

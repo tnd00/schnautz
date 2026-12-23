@@ -22,6 +22,7 @@ import {
   setDeck,
   setLook,
   sparkOf,
+  tableDesign,
   themeColorOf,
 } from '../../src/ui/look';
 import { prefs, setPref } from '../../src/ui/prefs';
@@ -231,6 +232,26 @@ describe('look', () => {
     expect(html.dataset.kd).toBe('strand');
     hostLook(null);
     expect(html.dataset).toEqual({ look: 'sticker', deck: DEFAULT_DECK, theme: 'light' });
+  });
+
+  it('W106: nennt das Design, das am Tisch gerade gilt: geteilt vor eigen, sonst Sticker oder Legacy', () => {
+    const store: Record<string, string> = {};
+    fakeDom(store);
+    expect(tableDesign()).toBe('design.sticker');
+    store['schnautz:kd'] = JSON.stringify('neon');
+    expect(tableDesign()).toBe('design.neon');
+    hostLook('gold');
+    expect(tableDesign()).toBe('design.gold');
+    // Erfundenes vom Gastgeber kommt nie in die Szene
+    hostLook('__proto__');
+    expect(tableDesign()).toBe('design.neon');
+    // Unter Legacy gilt kein eigenes Kosmetik-Design, ein geteiltes schon
+    setPref('look', 'legacy');
+    expect(tableDesign()).toBe('design.legacy');
+    hostLook('strand');
+    expect(tableDesign()).toBe('design.strand');
+    hostLook(null);
+    setPref('look', 'sticker');
   });
 
   it('setzt Kosmetik aus der App an html, merkt sie pro Gerät, und eine Wahl im Bogen beendet sie', async () => {
