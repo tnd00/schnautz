@@ -415,6 +415,47 @@ describe('match.own, die Zusage dieses Geräts', () => {
     }
   });
 
+  it('gilt für genau eine Partie, auch wenn der Gastgeber den Beginn des Abends verbiegt', async () => {
+    const { st, see } = await ben();
+    const since = st.evening!.since;
+    tap({ type: 'ready' });
+    play(st);
+    await see();
+    expect(own()).toBe(true);
+    for (const s of [since + 1000, since + 2000, since]) {
+      st.evening!.since = s;
+      await see();
+      expect(own(), String(s - since)).toBe(false);
+    }
+  });
+
+  it('fällt das „Bereit“ am Platz weg, etwa zurück in der Lobby, ist auch die Zusage weg', async () => {
+    const { st, see } = await ben();
+    st.phase = 'over';
+    await see();
+    tap({ type: 'ready' });
+    // Eine verspätete Ansicht von vor dem Tipp ändert nichts
+    await see();
+    st.players[1].ready = true;
+    await see();
+    st.phase = 'lobby';
+    st.players[1].ready = false;
+    await see();
+    play(st);
+    await see();
+    expect(own()).toBe(false);
+    // Beginnt die Partie, räumt der Gastgeber „Bereit“ ebenso, da bleibt sie
+    st.phase = 'over';
+    await see();
+    tap({ type: 'ready' });
+    st.players[1].ready = true;
+    await see();
+    st.players[1].ready = false;
+    play(st);
+    await see();
+    expect(own()).toBe(true);
+  });
+
   it('zurückgenommen oder abgelehnt zählt sie nicht', async () => {
     const { st, see } = await ben();
     const { watch } = await import('../../src/ui/app');

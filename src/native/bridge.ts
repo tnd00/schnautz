@@ -1041,11 +1041,12 @@ function seatSync(): void {
 
 /**
  * W100: Wofür dieses Gerät zuletzt selbst zugesagt hat (Bereit, Revanche, Start, auch wenn die App es nach „Gleich
- * spielen“ schickt): eine Partie an einem Tisch, mit Spiel und Einsatz. Die Zusage kommt nie aus der Ansicht, denn die
- * schreibt der Gastgeber. Gespeichert, damit sie ein Neuladen in der Lobby übersteht.
+ * spielen“ schickt): genau eine Partie (`table` samt Beginn des Abends und `n`, danach bucht der Server) mit Spiel und
+ * Einsatz. Die Zusage kommt nie aus der Ansicht, denn die schreibt der Gastgeber. Gespeichert, damit sie ein Neuladen
+ * in der Lobby übersteht.
  */
 interface Yes {
-  code: string;
+  table: string;
   n: number;
   game: GameKind;
   stake: number;
@@ -1055,9 +1056,11 @@ const yesNow = (): Yes | null => LS.get<Yes | null>(YES_KEY, null);
 
 /** Nummer der nächsten Partie. Vor der ersten des Abends nennt matchOf sie schon */
 const nextN = (v: View): number => matchOf(v, App.code).n + (v.eve?.[2] == null ? 0 : 1);
+const sameYes = (y: Yes, v: View): boolean =>
+  y.table === matchOf(v, App.code).table && y.game === v.game && y.stake === v.rules.stake;
 const isYes = (v: View, n: number): boolean => {
   const y = yesNow();
-  return !!y && y.code === App.code && y.n === n && y.game === v.game && y.stake === v.rules.stake;
+  return !!y && y.n === n && sameYes(y, v);
 };
 const ownYes = (v: View): { own?: boolean } => (v.rules.stake ? { own: isYes(v, matchOf(v, App.code).n) } : {});
 
@@ -1066,25 +1069,36 @@ function noteYes(a: Action): void {
   const v = App.view;
   if (!v?.rules.stake || !SETS.includes(a.type) || !(between(v) || a.type === 'restart')) return;
   if (a.type === 'ready' && a.off) LS.del(YES_KEY);
-  else LS.set(YES_KEY, { code: App.code, n: nextN(v), game: v.game, stake: v.rules.stake } satisfies Yes);
+  else
+    LS.set(YES_KEY, {
+      table: matchOf(v, App.code).table,
+      n: nextN(v),
+      game: v.game,
+      stake: v.rules.stake,
+    } satisfies Yes);
 }
 
-/** Saß dieses Gerät seit dem Laden der Seite an einem Tisch? */
+/** Saß dieses Gerät seit dem Laden der Seite an einem Tisch, und stand sein Platz dort zuletzt auf bereit? */
 let sat = false;
+let stood = false;
 
 /**
- * Anderes Spiel oder anderer Einsatz: Die Zusage ist weg, auch wenn danach wieder das Alte dasteht. Ebenso, wer den
- * Tisch verlässt und unter demselben Code wiederkommt. Ein Neuladen ist kein Verlassen
+ * Anderer Tisch, anderes Spiel oder anderer Einsatz: Die Zusage ist weg, auch wenn danach wieder das Alte dasteht.
+ * Ebenso, wenn das „Bereit“ am Platz wegfällt (zurück in die Lobby) und wer den Tisch verlässt und unter demselben Code
+ * wiederkommt. Ein Neuladen ist kein Verlassen
  */
 function dropYes(): void {
   const v = App.view;
-  if (v) sat = true;
-  else if (sat && !App.role) {
-    sat = false;
+  const y = yesNow();
+  if (v) {
+    const ready = between(v) && !!v.players.find((p) => p.id === v.me)?.ready;
+    if (y && (!sameYes(y, v) || (stood && !ready && between(v)))) LS.del(YES_KEY);
+    sat = true;
+    stood = ready;
+  } else if (sat && !App.role) {
+    sat = stood = false;
     LS.del(YES_KEY);
   }
-  const y = v && yesNow();
-  if (y && y.code === App.code && (y.game !== v.game || y.stake !== v.rules.stake)) LS.del(YES_KEY);
 }
 
 /**
