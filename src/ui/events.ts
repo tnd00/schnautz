@@ -285,11 +285,13 @@ export function quickLock(): boolean {
   return true;
 }
 
-/** Zuletzt bereit gemeldet. Am Ergebnisblatt liegt danach „Nicht warten“ an der Stelle des Knopfs */
+/** Zuletzt bereit gemeldet. Am Ergebnisblatt rücken danach die Knöpfe, unter dem Finger liegt ein anderer */
 let readyAt = 0;
 
 /** `viaCar`: Der Tipp kam schon aufgelöst aus dem Karussell (initCarousel), dann gilt keine Doppelklick-Sperre. */
 function onAction(a: string, t: HTMLElement, viaCar = false): void {
+  // Ein Doppeltipp auf „Neue Partie“ träfe sonst „Nicht warten“ oder „Zur Lobby“, beides gilt gleich für alle
+  if (Date.now() - readyAt < BAR_GUARD_MS && ['force', 'lobbynow', 'peek'].includes(a)) return;
   const v = App.view;
   if (v && uiOf(v.game)?.tap?.(a, t, viaCar)) return;
   const i = Number(t.dataset.i);
@@ -558,8 +560,6 @@ function onAction(a: string, t: HTMLElement, viaCar = false): void {
     case 'start':
       // Gesperrt gezeichnet (Shithead „Für X spielen“ in der 4er-Sperre): Grund aus dem Spiel statt Zug
       if (a === 'skip' ? !shBtnOk(v, a, t) : t.getAttribute('aria-disabled') === 'true') break;
-      // Ein Doppeltipp auf „Neue Partie“ soll nicht ohne die anderen anfangen
-      if (a === 'force' && Date.now() - readyAt < BAR_GUARD_MS) break;
       // Bereit melden (nächste Runde, Revanche annehmen) klingt statt des Tipp-Tons
       if (a === 'ready') {
         sfx('ready');
