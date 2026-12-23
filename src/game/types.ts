@@ -159,6 +159,11 @@ export interface Player {
   /** Hash der Gerätekennung zum Blockieren (2.16 offene Tische, seit W34 an jedem Tisch in der Ansicht) */
   dh?: string;
   /**
+   * W101: Siegel des Geräts am Platz (src/net/siegel.ts). In der Ansicht nur an Tischen mit Einsatz, dort gibt der
+   * Nachfolger nach einem Absturz den Platz nur gegen den Beweis dazu zurück
+   */
+  sl?: string;
+  /**
    * W37: Konto-Kennung der App (UUID aus Supabase Auth, klein geschrieben), nur vom Platz selbst gesetzt. Andere sehen
    * sie erst am Partieende (`viewFor`), damit jedes Gerät das Ergebnis vollständig melden kann
    */

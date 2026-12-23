@@ -135,6 +135,7 @@ exports[`Katalog > zeigt jeden Wortlaut im Schnappschuss, die Sätze für Gäste
   "sh.winClosed": "Zu spät, die erste Karte liegt schon.",
   "sh.winLock": "Kurz warten, erst dürfen alle ihre 4er reinwerfen.",
   "stake.fixed": "Der Einsatz steht seit dem Aufmachen fest.",
+  "stake.seal": "Hier ist noch nicht alles bereit. Versuch es gleich noch einmal.",
   "sz.choosing": "Erst entscheidet Lena, ob die Karten bleiben.",
   "sz.chosen": "Die Karten sind schon verteilt, gewählt wird jetzt nicht mehr.",
   "sz.dealerOnly": "Das entscheidet, wer gibt.",

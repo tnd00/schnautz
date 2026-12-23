@@ -356,6 +356,7 @@ describe('W97 Nachreichen über die Brücke', () => {
   it('verpasster Abbruch mit Einsatz: aus dem Eintrag mit abort und late, auch wenn danach eine Partie endet', async () => {
     const t = await tableOf('shithead');
     Object.assign(t.st.rules, { open: true, stake: 100 });
+    (await import('./helpers')).seal(t.st);
     let show = await open();
     t.start();
     await show(t.viewFor(t.st, 'g'));

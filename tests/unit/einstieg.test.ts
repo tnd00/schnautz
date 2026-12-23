@@ -131,4 +131,11 @@ describe('Einstiegsstück', () => {
   it('lädt den Gastgeber-Wechsel (W27, src/net/handover.ts) nur nach', () => {
     expect(staticImports(/(?:^|\/)handover$/)).toEqual([]);
   });
+
+  it('lädt das Siegel je Platz (W101, src/net/siegel.ts) nur nach', () => {
+    expect(staticImports(/(?:^|\/)siegel$/)).toEqual([]);
+    // Ohne den dynamischen Import wäre der Wächter leer
+    for (const f of ['net/guest.ts', 'net/host.ts'])
+      expect(readFileSync(join(SRC, f), 'utf8'), f).toContain("import('./siegel')");
+  });
 });

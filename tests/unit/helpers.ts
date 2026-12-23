@@ -26,6 +26,12 @@ import type { SeatResult } from '../../src/game/seats';
 import { rejectText, type RejectCtx } from '../../src/content/texts';
 import { TABLE } from '../../src/content/texts/table';
 
+/** W101: Jeder Mensch am Tisch hat ein Siegel, sonst beginnt an Tischen mit Einsatz keine Partie */
+export function seal(st: State): State {
+  st.players.forEach((p, i) => p.bot || (p.sl ??= String(i).repeat(32)));
+  return st;
+}
+
 /** Spiele, die sich durchspielen lassen: alle, seit Pasch Logik und KI hat (Hub-Plan Stufe 1) */
 export const PLAYABLE: readonly GameKind[] = GAMES;
 
@@ -231,6 +237,7 @@ export const REJECT_SAMPLES: Readonly<Record<RejectCode, RejectArgs | undefined>
   'heart.unknown': undefined,
   'chat.word': undefined,
   'stake.fixed': undefined,
+  'stake.seal': undefined,
   'acc.taken': undefined,
   'acc.locked': undefined,
 };

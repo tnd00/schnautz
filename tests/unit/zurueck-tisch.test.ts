@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { State } from '../../src/game/types';
-import { rngF } from './helpers';
+import { rngF, seal } from './helpers';
 
 const scr = vi.hoisted(() => ({ now: 'start' as string }));
 const guestStart = vi.hoisted(() => vi.fn());
@@ -127,7 +127,7 @@ async function table(play = true, stake = 100): Promise<State> {
   st.players.forEach((p) => (p.online = true));
   st.game = 'durak';
   st.evening = { ...newEvening(5000), games: 2, starts: 2 };
-  if (stake) Object.assign(st.rules, { open: true, stake });
+  if (stake) Object.assign(seal(st).rules, { open: true, stake });
   if (play) expect(act(st, 'h', { type: 'start' }, rngF(3))).toBeNull();
   return st;
 }

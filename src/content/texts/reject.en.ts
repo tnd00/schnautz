@@ -207,6 +207,7 @@ export const REJECT_TEXT: Readonly<Record<RejectCode, Tpl>> = {
   'heart.unknown': "That person wasn't at the table tonight.",
   'chat.word': 'That word stays out. Say it differently.',
   'stake.fixed': 'The stake has been fixed since the table opened.',
+  'stake.seal': 'Not everything is ready here yet. Try again in a moment.',
   'acc.taken': 'This account is already in another seat.',
   'acc.locked': 'The account in this seat is fixed until the game ends.',
 };

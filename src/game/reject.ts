@@ -174,6 +174,8 @@ export const REJECT_CODES = [
   'chat.word',
   // Einsatz am offenen Tisch (W37): steht seit dem Aufmachen fest
   'stake.fixed',
+  // W101: Jemandem am Tisch fehlt noch das Siegel, ohne es bekäme er seinen Platz nach einem Absturz nicht zurück
+  'stake.seal',
   // Konto am Tisch mit Einsatz (W37): schon an einem anderen Platz, während der Partie fest
   'acc.taken',
   'acc.locked',

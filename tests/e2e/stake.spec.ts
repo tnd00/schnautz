@@ -240,6 +240,27 @@ test('W94: Der abgestürzte Gastgeber kommt mit der neu geöffneten App zurück 
   await host.close();
   await expect.poll(() => guest.evaluate(() => window.__schnautz?.App.role), { timeout: 60_000 }).toBe('host');
   await expect.poll(async () => (await mustView(guest)).phase, { timeout: 30_000 }).toBe('lobby');
+  // W101: Ein fremdes Gerät nennt Platz-ID und Namen des alten Gastgebers, beides steht in jeder Ansicht
+  const thief = await appPage(browser, errors, 'fremd', net);
+  await thief.goto(START);
+  await thief.evaluate(
+    ([c, id]) => {
+      sessionStorage.setItem(`schnautz:pid:${c}`, JSON.stringify(id));
+      sessionStorage.setItem(`schnautz:key:${c}`, JSON.stringify('k-geraten'));
+    },
+    [code, hid],
+  );
+  await thief.goto(`${START}&neu=1#${code}`);
+  await startReady(thief);
+  await thief.fill('#name', 'Tina');
+  await thief.click('#btn-join');
+  await expect
+    .poll(async () => (await msgs(thief)).filter((m) => m.e === 'error').map((m) => m.code), { timeout: 30_000 })
+    .toEqual(['seat.taken']);
+  const seatOf = () => guest.evaluate((id) => window.__schnautz?.H.st?.players.find((p) => p.id === id), hid);
+  expect(await seatOf()).toMatchObject({ name: 'Tina', online: false, acc: H_ACC });
+  await thief.close();
+
   const back = errors.watch(await ctx.newPage(), 'zurueck');
   await back.goto(START);
   await startReady(back);

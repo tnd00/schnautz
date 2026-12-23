@@ -230,6 +230,10 @@ export const G = {
   dh: '',
   dhP: null as Promise<unknown> | null,
   dhWait: false,
+  /** W101: Siegel dieses Geräts (src/net/siegel.ts), kommt mit `dhP` */
+  sl: '',
+  /** Einmalwert dieser Verbindung, falls er vor dem hello kam */
+  nonce: '',
   /** Seit wann der Gast auf einen Gastgeber mit älterer Version wartet, 0 ohne (hostOldSearch) */
   oldAt: 0,
   /** Wartet auf den Einmalwert für den Schlüsselnachweis (sayHello) */
@@ -278,7 +282,8 @@ export function adoptStep(proofSent: boolean, adopt: boolean): 'adopt' | 'fresh'
  * hello an den Gastgeber. Wer an diesem Tisch mit diesem Platz und Schlüssel schon begrüßt wurde, schickt den
  * Schlüssel nie im Klartext, sondern wartet auf den Einmalwert und schickt nur den Nachweis (src/net/proof.ts).
  * Ein Gastgeber älterer Version schickt keinen: Nach 5 Sekunden geht das hello ohne Schlüssel raus, er weist es dann
- * wegen der Version ab. Ein frischer Schlüssel geht wie bisher mit, der Gastgeber kennt ihn ja noch nicht.
+ * wegen der Version ab. Ein frischer Schlüssel geht wie bisher mit, der Gastgeber kennt ihn ja noch nicht. Soll er für
+ * den alten Platz gelten (`adopt`, nach einem Absturz), geht der Beweis zum Siegel mit (W101, src/net/siegel.ts).
  */
 function sayHello(nonce?: string): void {
   const m: GuestMessage = { t: 'hello', pid: App.me, key: App.key, name: App.name, v: G.fakeV || APP_VERSION };
@@ -289,16 +294,25 @@ function sayHello(nonce?: string): void {
     return;
   }
   if (G.dh) m.dh = G.dh;
+  if (G.sl) m.sl = G.sl;
   if (G.ot) m.ot = 1;
   const gs = asSavedGuest(LS.get<unknown>('guest', null));
   const known = G.ever || (gs?.code === App.code && gs.pid === App.me && gs.key === App.key);
-  if (!known || !globalThis.crypto?.subtle) return void sendToHost(m);
+  if (!(known || G.adopt) || !globalThis.crypto?.subtle) return void sendToHost(m);
   const conn = G.conn;
+  nonce ??= G.nonce || undefined;
   if (nonce === undefined) {
     G.helloTo = setTimeout(() => {
       G.helloTo = null;
-      if (G.conn === conn) sendToHost({ ...m, key: '' });
+      if (G.conn === conn) sendToHost(known ? { ...m, key: '' } : m);
     }, 5000);
+    return;
+  }
+  if (!known) {
+    void import('./siegel')
+      .then((s) => s.sealProof(nonce!, App.code, m.pid))
+      .then((p) => G.conn === conn && sendToHost({ ...m, ...p }))
+      .catch(() => undefined);
     return;
   }
   void import('./proof')
@@ -323,7 +337,10 @@ export function guestStart(
   // Aus der Liste gewählt (src/open/tables.ts merkt den Code, auch über fehlenden Namen und Neuladen hinweg)
   G.ot = SS.get('otcode', '') === code;
   G.dhWait = false;
-  G.dhP = import('./device').then(async (m) => (G.dh = await m.deviceHash()));
+  G.dhP = Promise.all([
+    import('./device').then(async (m) => (G.dh = await m.deviceHash())),
+    import('./siegel').then(async (m) => (G.sl = await m.ownSeal())),
+  ]);
   App.role = 'guest';
   App.code = code;
   App.name = name;
@@ -518,6 +535,7 @@ function guestConnect(): void {
     return;
   }
   G.conn = conn;
+  G.nonce = '';
   G.pending = true;
   G.tryAt = Date.now();
   clearConnTo();
@@ -618,7 +636,8 @@ export function guestMsg(raw: unknown): void {
   if (!m) return;
   switch (m.t) {
     case 'nonce':
-      // Nur wer auf den Einmalwert wartet, antwortet, sonst ist das hello schon raus
+      // Nur wer auf den Einmalwert wartet, antwortet, sonst ist das hello schon raus (oder nimmt ihn gleich mit)
+      if (typeof m.n === 'string') G.nonce = m.n;
       if (G.helloTo && typeof m.n === 'string') {
         clearTimeout(G.helloTo);
         G.helloTo = null;

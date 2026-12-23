@@ -88,11 +88,11 @@ const keyOnly = (st: State, p: Player): boolean => !!st.rules.stake && !!p.acc;
 
 /**
  * Offene Tische: Ein Name allein holt keinen Platz zurück, das Gerät (`dh`) muss passen. Unter Freunden reicht er.
- * W37: Name und `dh` stehen in jeder Ansicht. An Tischen mit Einsatz holt einen Platz mit Konto (`acc`) deshalb nur
- * sein Schlüssel zurück (helloSeat), wer nur Name und Gerät nennt, gilt als fremd.
+ * W37, W101: Name und `dh` stehen in jeder Ansicht. An Tischen mit Einsatz holt einen Platz deshalb nur sein Schlüssel
+ * zurück (helloSeat), nach einem Absturz das Siegel (hostHello). Wer nur Name und Gerät nennt, gilt als fremd.
  */
 const sameDevice = (st: State, p: Player, dh: string | undefined): boolean =>
-  !st.rules.open || (!!dh && p.dh === dh && !keyOnly(st, p));
+  !st.rules.open || (!!dh && p.dh === dh && !st.rules.stake);
 
 /** Welchen KI-Platz bekommt jemand? Gleicher Name zuerst, dann Plätze, die noch im Spiel sind, sonst der letzte. */
 function botSeatFor(st: State, name: string, dh?: string): Player | null {
@@ -124,6 +124,7 @@ export function takeSeat(st: State, seatId: string, name: string): void {
   delete p.gone;
   // Neuer Besitzer, neues Gerät: Der Gastgeber trägt dessen dh gleich nach, die App ihre Konto-Kennung (W37)
   delete p.dh;
+  delete p.sl;
   delete p.acc;
   // W70: Ob der neue Besitzer fremd ist, sagt sein hello (markStranger), nicht der alte Besitzer
   delete p.stranger;

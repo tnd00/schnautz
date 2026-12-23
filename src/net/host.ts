@@ -55,6 +55,7 @@ import { NET_TEXT } from '../content/texts/ui-core';
 import { type Reject, rj } from '../game/reject';
 import { allowAct, allowBurst, newRateBook, rateSound } from './rate';
 import { FAST } from './pace';
+import { SEAL_RE } from './sanitize-view';
 import { keepSignal, safeClose, safeDestroy } from './signal';
 import { dlog } from '../ui/devlog';
 import {
@@ -93,6 +94,8 @@ interface ConnInfo {
   v?: string;
   /** Einmalwert dieser Verbindung für den Schlüsselnachweis */
   nonce?: string;
+  /** W101: Siegel, das dieses Gerät mit seinem hello bewiesen hat (src/net/siegel.ts) */
+  sl?: string;
   /** W51: klopft gerade an (src/net/knock.ts), die Frist von HELLO_WAIT_MS gilt dann nicht */
   knock?: boolean;
 }
@@ -331,7 +334,12 @@ function hostOpen(resume: boolean): void {
     // W27: Verlassen und Weitergeben sollen nicht erst aufs Nachladen warten (events.ts ruft hostLeave per import())
     if (first) void import('./handover').catch(() => 0);
     // W34: Auch der Gastgeber trägt an jedem Tisch seine Gerätekennung, damit man ihn aus dem Chat blockieren kann
-    if (first) void import('./device').then((m) => m.deviceHash()).then(ownDh, () => 0);
+    // W101: Mit Siegel bekommt er seinen Platz zurück, wenn nach einem Absturz jemand anderes übernommen hat
+    if (first)
+      void Promise.all([
+        import('./device').then((m) => m.deviceHash()),
+        import('./siegel').then((m) => m.ownSeal()),
+      ]).then(ownSeat, () => 0);
     hostCommit();
     if (first && resume) showBackHint();
   });
@@ -456,9 +464,11 @@ export function helloVerdict(v: string | undefined): Reject | null {
 /**
  * W27: Nach einem Absturz kennt der neue Gastgeber keine Schlüssel. Beim ersten hello eines Platzes nimmt er den
  * (frischen) Schlüssel an, wenn Platz-ID und Name passen. Den eigenen Platz des Gastgebers bekommt so niemand.
+ * W101: Mit Einsatz zählt dazu das bewiesene Siegel `sl`. Fehlt es am Platz oder im hello, bekommt ihn niemand
  */
-export function adoptOk(st: State, pid: string, name: string, me: string): boolean {
-  return pid !== me && st.players[pIdx(st, pid)]?.name === name;
+export function adoptOk(st: State, pid: string, name: string, me: string, sl?: string): boolean {
+  const p = st.players[pIdx(st, pid)];
+  return !!p && pid !== me && p.name === name && (!st.rules.stake || (!!sl && p.sl === sl));
 }
 
 /**
@@ -488,6 +498,8 @@ export function hostHello(
   // Offene Tische: Beitritt aus der Liste nur an offene, dort prüft der Wächter Name und Sperren (src/open/guard.ts)
   const open = st.rules.open ? openGuard()?.hello(st, name, dh) : m.ot && rj('open.private');
   if (open) return rejectConn(conn, st, pid, open);
+  const sl = typeof m.sl === 'string' && SEAL_RE.test(m.sl) ? m.sl : undefined;
+  if (st.rules.stake && !sl) return rejectConn(conn, st, pid, rj('open.device'));
   const seat = helloSeat(st, H.keys, H.alias, pid, key, name, () => genId('p'), dh);
   if (seat.k === 'reject') {
     rejectConn(conn, st, pid, seat.r);
@@ -501,7 +513,7 @@ export function hostHello(
   }
   pid = seat.pid;
   // W27: Ein Platz ohne bekannten Schlüssel (neuer Gastgeber nach einem Absturz) nur mit passendem Namen
-  if (seat.k === 'own' && !H.keys[pid] && !adoptOk(st, pid, name, App.me)) {
+  if (seat.k === 'own' && !H.keys[pid] && !adoptOk(st, pid, name, App.me, ci.sl)) {
     rejectConn(conn, st, pid, rj('seat.taken'));
     return;
   }
@@ -531,6 +543,7 @@ export function hostHello(
   }
   H.keys[pid] = key;
   if (dh) p.dh = dh;
+  if (sl) p.sl = sl;
   // W70: Nur wer aus der Liste offener Tische kommt, ist fremd (Grenze steht bei markStranger)
   if (m.ot) markStranger(st, p);
   const old = H.conns.get(pid);
@@ -560,6 +573,16 @@ function hostMsg(conn: DataConnection, raw: unknown): void {
     // Offener Tisch ohne Wächter (gleich nach dem Neuladen): erst das Stück laden, nie mit falscher Ablehnung antworten
     if (st.rules.open && !openGuard()) {
       void loadGuard().then((ok) => ok && hostMsg(conn, raw));
+      return;
+    }
+    if (typeof m.sg === 'string') {
+      void import('./siegel')
+        .then((s) => s.provenSeal(m.pk, m.sg, ci.nonce ?? '', App.code, String(m.pid || '')))
+        .then((sl) => {
+          ci.sl = sl;
+          if (H.st) hostHello(conn, H.st, m);
+        })
+        .catch(() => undefined);
       return;
     }
     if (typeof m.kh !== 'string') return hostHello(conn, st, m);
@@ -798,11 +821,13 @@ export function logStats(tisch: boolean): void {
     .finally(() => statLoads--);
 }
 
-/** W34: eigene Gerätekennung an den eigenen Platz, gleich an alle (directory.ts macht es an offenen Tischen ebenso) */
-function ownDh(dh: string): void {
+/** W34, W101: eigene Gerätekennung und Siegel an den eigenen Platz, gleich an alle (`dh` setzt auch directory.ts) */
+function ownSeat([dh, sl]: string[]): void {
   const me = H.st?.players.find((p) => p.id === App.me);
-  if (!dh || !me || me.dh) return;
-  me.dh = dh;
+  if (!me) return;
+  if (dh) me.dh ||= dh;
+  // Das Siegel gehört zum Gerät von jetzt: Ist das gespeicherte Paar weg, gilt das neue
+  if (sl) me.sl = sl;
   hostCommit();
 }
 

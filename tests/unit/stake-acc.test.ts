@@ -13,7 +13,7 @@ import type { State, View } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
 import { adoptOk } from '../../src/net/host';
 import { asSavedHost, isView } from '../../src/net/protocol';
-import { codeOf, rngF } from './helpers';
+import { codeOf, rngF, seal } from './helpers';
 
 const guard = { chat: () => true, phrase: () => undefined, names: () => true, hello: () => null };
 afterEach(() => setOpenGuard(null));
@@ -180,7 +180,7 @@ function stakeTable(stake: number | undefined = 400): State {
   const a = seat(st, 'p-00000000000a');
   a.dh = 'aa'.repeat(8);
   expect(act(st, a.id, { type: 'acc', id: A })).toBeNull();
-  return st;
+  return seal(st);
 }
 const ANNA = 'p-00000000000a';
 const play = (st: State) => {
@@ -310,7 +310,8 @@ describe('W37 Abnahme: Rückkehr an einen Platz mit Konto nur mit Schlüssel', (
     expect(hello(st, 'Host')).toEqual(FRESH);
     seat(st, 'h').online = false;
     expect(hello(st, 'Host')).toEqual({ k: 'own', pid: 'h' });
-    expect(adoptOk(st, 'h', 'Host', ANNA)).toBe(true);
+    expect(adoptOk(st, 'h', 'Host', ANNA, seat(st, 'h').sl)).toBe(true);
+    expect(adoptOk(st, 'h', 'Host', ANNA)).toBe(false);
     // Falscher Name, ein schon vergebener Schlüssel, ein Platz der KI: wie ein frischer Beitritt
     expect(hello(st, 'Kalle')).toEqual(FRESH);
     expect(hello(st, 'Host', { h: 'k-anders' })).toEqual(FRESH);

@@ -8,7 +8,7 @@ import { addPlayer, migrate, newState } from '../../src/game/state';
 import type { GameKind, LogEntry, State } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
 import { sanitizeView } from '../../src/net/sanitize-view';
-import { PLAYABLE, playOut, rngF } from './helpers';
+import { PLAYABLE, playOut, rngF, seal } from './helpers';
 
 describe('W37 matchOf', () => {
   it.each(PLAYABLE)('%s: während der Partie gleich wie result am Ende, auch für Gäste', (game) => {
@@ -35,7 +35,7 @@ function stakeTable(game: GameKind, stake = true): State {
   const st: State = newState('p0', 'P0');
   for (let i = 1; i < 4; i++) addPlayer(st, `p${i}`, `P${i}`);
   st.evening = { ...newEvening(5000), games: 2, starts: 2 };
-  if (stake) Object.assign(st.rules, { open: true, stake: 100 });
+  if (stake) Object.assign(seal(st).rules, { open: true, stake: 100 });
   st.game = game;
   return st;
 }

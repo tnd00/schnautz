@@ -72,6 +72,8 @@ export function viewFor(st: State, pid: string, ownKnow = false): View {
     copy.players.forEach((p) => p.id !== pid && delete p.acc);
   // W59: fremde Kosmetik sehen alle, am Tisch ohne die Listen der Menüs, Würfe, Emotes und Klänge im Verlauf wie geschickt
   copy.players.forEach((p) => cosmView(p, pid, st.phase === 'lobby', st.host));
+  // W101: Die Siegel braucht nur ein Nachfolger an Tischen mit Einsatz
+  if (!st.rules.stake) copy.players.forEach((p) => delete p.sl);
   // W34: Gerätekennungen (Hash `dh`) stehen an jedem Tisch in der Ansicht, damit man überall aus dem Chat blockieren kann
   const hands: View['hands'] = {};
   Object.entries(copy.hands).forEach(([id, h]) => {

@@ -431,4 +431,6 @@ export function hostToGuest(): void {
   guestStart(code, back.name, back.pid, back.key, true, !!took);
   // Ohne vorige Ansicht meldet die erste, wer den Tisch übernommen hat (guest.ts)
   G.note = true;
+  // W101: Kennt der andere den Schlüssel nicht, holt der Beweis zum Siegel den Platz zurück
+  G.adopt = true;
 }

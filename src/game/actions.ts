@@ -216,6 +216,8 @@ export function act(st: State, pid: string, a: Action, rng?: Rng, auto = false):
     case 'start':
       if (!isHost) return HOST_ONLY;
       if (st.phase !== 'lobby') return rj('any.running');
+      // W101: Um Coins geht es erst los, wenn jeder seinen Platz nach einem Absturz auch zurückbekäme
+      if (st.rules.stake && st.players.some((p) => !p.bot && p.online && !p.sl)) return rj('stake.seal');
       // Alte Tische (Shithead bis 2.5 mit bis zu 10 Plätzen) erst in die heutigen Grenzen bringen
       syncSeats(st);
       if (st.players.length > maxSeats(st.game)) return rj('seat.tooMany', { max: maxSeats(st.game), g: st.game });

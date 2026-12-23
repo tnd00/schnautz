@@ -13,7 +13,20 @@ export type GuestMessage =
    * den Nachweis aus Schlüssel und Einmalwert (src/net/proof.ts), `key` ist dann leer.
    */
   /** `dh`: Hash der Gerätekennung, `ot`: Beitritt aus der Liste offener Tische (beides 2.16) */
-  | { t: 'hello'; pid: string; key: string; name: string; v?: string; kh?: string; dh?: string; ot?: 1 }
+  /** W101: `sl` ist das Siegel des Geräts, `pk` und `sg` beweisen es beim Nachfolger nach einem Absturz (src/net/siegel.ts) */
+  | {
+      t: 'hello';
+      pid: string;
+      key: string;
+      name: string;
+      v?: string;
+      kh?: string;
+      dh?: string;
+      ot?: 1;
+      sl?: string;
+      pk?: string;
+      sg?: string;
+    }
   | { t: 'ping' }
   | { t: 'act'; a: Action }
   | { t: 'bye' }

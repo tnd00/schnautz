@@ -382,6 +382,7 @@ describe('W36 result', () => {
       addPlayer(st, 'g', 'Ben');
       addPlayer(st, 'k', 'Kim');
       Object.assign(st.rules, { open: true, stake: 100 });
+      st.players.forEach((p) => (p.sl = 'a'.repeat(32)));
       Object.assign(st.evening!, { since: 1765289000000, games: 2, starts: 2 });
       // In der Lobby nach dem Abbruch sieht jedes Gerät nur die eigene Konto-Kennung (viewFor)
       st.players[0].acc = '3f2b8c1e-6a4d-4e2b-9c1a-7d5e8f0a1b2c';
@@ -414,6 +415,7 @@ describe('W36 result', () => {
     addPlayer(st, 'g', 'Ben');
     addPlayer(st, 'k', 'Kim');
     Object.assign(st.rules, { open: true, stake: 100 });
+    st.players.forEach((p) => (p.sl = 'a'.repeat(32)));
     st.game = 'durak';
     Object.assign(App, { role: 'guest', me: 'k', code: 'FALL12' });
     H.st = null;

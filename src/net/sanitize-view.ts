@@ -21,6 +21,8 @@ import { NAME_BAD, NAME_MAX } from './ids';
 
 /** Platz- und Spielerkennungen: `h-…`, `p-…`, `b-…` aus genId, in Tests auch kurz */
 export const ID_RE = /^[\w-]{1,40}$/;
+/** W101: Siegel am Platz (src/net/siegel.ts) */
+export const SEAL_RE = /^[0-9a-f]{32}$/;
 
 type O = Record<string, unknown>;
 const BAD = new Error('W55');
@@ -139,6 +141,7 @@ function player(x: unknown): void {
   p.name = cleanViewName(p.name);
   numsIn(p, PLAYER_NUMS);
   if (p.dh != null && !(typeof p.dh === 'string' && ID_RE.test(p.dh))) delete p.dh;
+  if (p.sl != null && !(typeof p.sl === 'string' && SEAL_RE.test(p.sl))) delete p.sl;
   if (p.acc != null && !(typeof p.acc === 'string' && /^[0-9a-f-]{36}$/.test(p.acc))) delete p.acc;
   // W70: Der Merker für Fremde aus der Liste ist nur wahr oder fehlt
   if (p.stranger !== true) delete p.stranger;
