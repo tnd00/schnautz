@@ -8,7 +8,7 @@
  * (num, esc, CSS.escape).
  */
 import { LOG } from '../content/texts/log';
-import { PA_FIELDS, TOSS_ALL } from '../game/constants';
+import { CHAT_MAX, EMOTES_ALL, PA_FIELDS, SOUNDS_ALL, TOSS_ALL } from '../game/constants';
 import { isGame } from '../game/games';
 import { LINE_ID, PHRASE_ID } from '../game/chat-ids';
 import { cosmFix } from '../game/cosmetics';
@@ -172,6 +172,14 @@ function logEntry(x: unknown): void {
       // Englisch am Tisch: Kennungen von Kurz- und KI-Sprüchen, sonst fallen sie weg (der Text bleibt)
       if ('ph' in e && !(typeof e.ph === 'string' && PHRASE_ID.test(e.ph))) delete e.ph;
       if ('line' in e && !(typeof e.line === 'string' && LINE_ID.test(e.line))) delete e.line;
+      if (typeof e.text === 'string') e.text = e.text.slice(0, CHAT_MAX);
+      break;
+    // Die Brücke gibt beide ungeprüft an die App weiter, die Unbekanntes als Text zeigen und vorlesen würde
+    case 'emote':
+      oneOf(e.e, EMOTES_ALL);
+      break;
+    case 'sound':
+      oneOf(e.s, SOUNDS_ALL);
       break;
     case 'takeover':
       e.from = cleanViewName(e.from);

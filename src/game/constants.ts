@@ -213,5 +213,7 @@ export function cloneRules(r: Readonly<Rules> = DEFAULT_RULES): Rules {
   };
 }
 
-/** W28: So lang darf eine Chatnachricht in der Lobby werden (am Tisch bleibt es bei 240) */
+/** So lang darf eine Chatnachricht am Tisch werden */
+export const CHAT_MAX = 240;
+/** W28: Und so lang in der Lobby */
 export const LOBBY_CHAT_MAX = 120;

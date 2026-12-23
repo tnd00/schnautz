@@ -146,6 +146,7 @@ test('W78: Spicker als Szene, Ansehen, Tauschen, Zählshow, letzte Runde ohne Ve
   await expect.poll(async () => (await last(app))!.s.ergebnis?.schluessel, { timeout: 25_000 }).toBe(hid);
   const end = (await scenes(app)).slice(m);
   const at = end.findIndex((x) => x.s.ergebnis);
+  expect(at).toBeGreaterThan(0);
   for (const x of end.slice(0, at)) {
     expect(signs(x.s)).toEqual([]);
     expect(punkte(x.s)).toEqual([95, 95]);

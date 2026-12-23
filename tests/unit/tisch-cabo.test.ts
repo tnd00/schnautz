@@ -18,7 +18,7 @@ import { command, flush, start, TISCH_STATE } from '../../src/native/tisch/index
 import { App } from '../../src/ui/app';
 import { cbSyncReveal, cbSyncSelection, resetCaboUI } from '../../src/ui/cabo/input';
 import { CBK } from '../../src/ui/render/cabo';
-import { rngF } from './helpers';
+import { endFindings, rngF } from './helpers';
 import {
   abweichungen,
   DOKUMENT,
@@ -595,6 +595,10 @@ describe('Szene Spicker: Zählshow und Ende', () => {
       vi.setSystemTime(t0 + mid);
       const s1 = pruefe(`${name}-1`, st, undefined, zuBei(mid));
       expect(punkte(s1).h).toBe(before.h);
+      // Am offenen Platz steht die Kartensumme, auch am Partieende
+      expect(plaetze(s1).find((p) => p.id === plan.seats[0].id)!.etikett).toMatchObject({
+        text: expect.stringMatching(/\d/),
+      });
       for (const s of [s0, s1]) {
         expect(s.ergebnis).toBeUndefined();
         expect(s.status).toEqual({ text: 'Aufdecken …', ton: 'ende' });
@@ -632,6 +636,23 @@ describe('Szene Spicker: Zählshow und Ende', () => {
         });
       expect(((blatt.leiste as J).knoepfe as J[]).some((k) => k.id === 'ready' && k.ok)).toBe(true);
     });
+
+  it('Partieende ohne Zeremonie: Krone und vorn warten trotzdem auf die Zählshow', () => {
+    const { st } = ende(3, true);
+    const n = viewFor(st, 'a');
+    const alle = st.players.map((p) => p.id);
+    Object.assign(App, { me: 'a', role: 'guest', view: n });
+    CBK.show!(n, n.log.find((x) => x.k === 'cbround') as never, () => undefined);
+    // Lädt ihr Stück nicht, verbirgt App.zerHide niemanden
+    expect(App.zerHide).toBe('');
+    const zu = szene()!;
+    expect(endFindings(zu, st.winner, true, alle)).toEqual([]);
+    expect(plaetze(zu).flatMap((p) => p.zeichen ?? [])).toEqual([]);
+    command({ t: 'daneben' });
+    const s = szene()!;
+    expect(endFindings(s, st.winner, false)).toEqual([]);
+    expect(plaetze(s).find((p) => p.id === st.winner)).toMatchObject({ zeichen: ['krone'] });
+  });
 
   it('Tipp daneben überspringt die Zählshow, dann steht das Blatt mit Urteil da', () => {
     const { st } = ende(3, false);

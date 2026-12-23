@@ -286,6 +286,12 @@ describe('Szene Shithead', () => {
     expect(platz(zu, 'h').sag).not.toContain(TABLE.tag.place(2));
     expect(platz(zu, 'b')).toMatchObject({ zustaende: ['fertig', 'raus'], etikett: { text: TABLE.tag.place(1) } });
     expect(endFindings(zu, 'b', true, ['h'])).toEqual([]);
+    // Gegenprobe: Ein Etikett mit Tipps fällt auf, am Ende tippt niemand mehr
+    for (const hidden of [true, false]) {
+      const s = structuredClone(zu);
+      platz(s, 'a').etikett = { text: '1', art: 'tipp' };
+      expect(endFindings(s, 'b', hidden, ['h'])).toContain('Tipps an a nach dem Ende');
+    }
     expect(zu.ergebnis).toBeUndefined();
     expect(platz(zu, 'a').kurz).toBeUndefined();
     expect(zone(zu, 'a:hand')).toBeUndefined();

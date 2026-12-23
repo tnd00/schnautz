@@ -1,5 +1,5 @@
 /* Einziger Einstiegspunkt für alle Spielzüge. Der Gastgeber ruft act() für eigene Züge, Gäste und KIs auf. */
-import { EMOTES_ALL, LOBBY_CHAT_MAX, OPEN_RULES_MAX, SOUNDS_ALL, TOSS_ALL, turnDefault } from './constants';
+import { CHAT_MAX, EMOTES_ALL, LOBBY_CHAT_MAX, OPEN_RULES_MAX, SOUNDS_ALL, TOSS_ALL, turnDefault } from './constants';
 import { beginGame, checkReady, nextRound, toLobby } from './flow';
 import { checkInstant, endTurn, renewMiddle } from './schnautz';
 import { shAct, shAuto, shBegin } from './shithead';
@@ -108,7 +108,7 @@ export function act(st: State, pid: string, a: Action, rng?: Rng, auto = false):
         String(a.text || '')
           .replace(/\s+/g, ' ')
           .trim()
-          .slice(0, lobby ? LOBBY_CHAT_MAX : 240);
+          .slice(0, lobby ? LOBBY_CHAT_MAX : CHAT_MAX);
       if (!text) return null;
       // Offener Tisch: Menschen nur mit Kurzsprüchen. Die Ausnahme hängt am Platz, nie am bot-Flag im Payload
       const quick = ph ? !!canon : !!openGuard()?.chat(text, me);

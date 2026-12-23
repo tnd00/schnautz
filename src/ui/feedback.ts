@@ -307,11 +307,19 @@ function showMessage(el: HTMLElement, mode: Mode, life: Life, at = Date.now()): 
   const own = { life } as { life: Life; t?: Timer };
   LIFE.set(el, own);
   positionMessage(el, mode, true);
-  // Passt ein Spruch nicht neben Grund oder Hinweis, kommt er danach, statt halb verdeckt zu stehen
-  const box = restBox(el);
-  if (onStage(el) && stagePills().some((p) => p.top < box.bottom && p.bottom > box.top)) return park(el);
+  // Schneidet ein Spruch Grund oder Hinweis, weicht er, egal wer zuerst da war. Ohne Platz daneben kommt er danach
+  const cut = (t: HTMLElement): boolean => {
+    const box = restBox(t);
+    return stagePills().some((p) => p.top < box.bottom && p.bottom > box.top);
+  };
+  for (const t of document.querySelectorAll<HTMLElement>('#fly .tauntlbl.mid:not(.out)')) {
+    if (t !== el && cut(t)) positionMessage(t, 'center');
+    if (cut(t)) park(t);
+  }
+  // Schon beim Setzen verdrängt und geparkt: Die Uhr läuft erst, wenn sie wirklich zu sehen ist
+  if (!el.isConnected) return;
   // Hinweise und Sprüche, die eine große Meldung schneiden, warten auf ihr Ende, auch in der Spielfläche
-  if (el.isConnected && rankOf(el) === 0 && yieldToBig(bigRects(), [pillRect(el)]).length) {
+  if (rankOf(el) === 0 && yieldToBig(bigRects(), [pillRect(el)]).length) {
     el.remove();
     WAIT.push({ el, mode, life, at, kind: 'big' });
     return;
@@ -327,8 +335,6 @@ function showMessage(el: HTMLElement, mode: Mode, life: Life, at = Date.now()): 
     }
     pinOnHead(el);
   }
-  // Schon beim Setzen verdrängt und geparkt: Die Uhr läuft erst, wenn sie wirklich zu sehen ist
-  if (!el.isConnected) return;
   own.t = setTimeout(() => {
     if (!life.fade) {
       el.remove();
