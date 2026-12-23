@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BUBBLE_RELEASE_GAP, releaseAt, sideSpot, type Held } from '../../src/ui/bubble-spot';
+import { BUBBLE_RELEASE_GAP, releaseAt, sideSpot, underTop, type Held } from '../../src/ui/bubble-spot';
 
 const VW = { left: 0, right: 360 };
 /** Blase mit Mitte x, Oberkante y, Breite w, Höhe 28 */
@@ -29,6 +29,15 @@ describe('sideSpot', () => {
     const r = sideSpot(180, 180, 200, 174, 28, [held(60, 174, 40)], VW);
     // links liegt die Nachbarin bis 80, nach rechts reichen 4 px über 84 hinaus
     expect('x' in r && r.x).toBeCloseTo(80 + 4 + 100, 1);
+  });
+
+  it('weicht nur dorthin aus, wo auch die Höhe noch passt, sonst wartet sie', () => {
+    const args = [180, 180, 160, 174, 28, [held(270, 174, 80, 900)], VW] as const;
+    // Links daneben hängt ein Schild in dieser Höhe
+    expect(sideSpot(...args, (x) => x > 150)).toEqual({ until: 900 });
+    expect(sideSpot(...args, (x) => x < 150)).toHaveProperty('x');
+    // An der Wunschstelle wurde die Höhe schon geprüft
+    expect(sideSpot(100, 100, 80, 174, 28, [], VW, () => false)).toEqual({ x: 100 });
   });
 
   it('wartet, wenn der Zipfel sonst aus der Blase ragt', () => {
@@ -63,6 +72,22 @@ describe('sideSpot', () => {
   it('weicht nie nach oben oder unten aus: die Höhe ist kein Ergebnis', () => {
     const r = sideSpot(180, 180, 120, 174, 28, [held(180, 174, 300, 1200)], VW);
     expect(r).toEqual({ until: 1200 });
+  });
+});
+
+describe('underTop', () => {
+  it('hängt 12 px unter der tiefsten Kante, wenn Platz ist', () => {
+    expect(underTop(100, 31, 200)).toBe(112);
+  });
+
+  it('rückt an die Grenze heran, solange 3 px Luft bleiben', () => {
+    expect(underTop(100, 31, 140)).toBe(109);
+    expect(underTop(100, 31, 134)).toBe(103);
+  });
+
+  it('meldet zu wenig Platz statt auf die Pille zu rutschen', () => {
+    expect(underTop(100, 31, 133)).toBeNull();
+    expect(underTop(100, 31, 95)).toBeNull();
   });
 });
 
