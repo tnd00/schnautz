@@ -61,7 +61,7 @@ export function ruleDefs(r: Rules, g: GameKind): RuleDef[] {
       return [
         t('two', '2 resets', 'Always playable, after it anything goes again'),
         t('ten', '10 burns', 'Always playable, the pile is gone and you go again'),
-        t('seven', '7 means lower', 'The next one must play 7 or lower'),
+        t('seven', '7 means lower', 'The next person must play 7 or lower'),
         t('three', '3 is see-through', 'Always playable, the card below it counts'),
         t('eight', '8 skips', 'Every 8 makes someone else skip a turn'),
         t(
@@ -82,7 +82,7 @@ export function ruleDefs(r: Rules, g: GameKind): RuleDef[] {
           on: dr.transfer,
           def: DEFAULT_RULES.dk.transfer,
           label: 'Transfer',
-          sub: 'Before the first beat the defender transfers with the same rank, then the next one is up',
+          sub: 'Before the first beat the defender transfers with the same rank, then the next person is up',
         },
       ];
     }

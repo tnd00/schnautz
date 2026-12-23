@@ -57,7 +57,7 @@ function legendSh(rules: Rules): LegendItem[] {
   const it: LegendItem[] = [];
   if (R.two) it.push(['2', 'Reset', 'Always playable. After it, anything goes again.']);
   if (R.three) it.push(['3', 'See-through', 'Always playable. The card below it counts.']);
-  if (R.seven) it.push(['7', 'Go lower', 'The next one must play 7 or lower.']);
+  if (R.seven) it.push(['7', 'Go lower', 'The next person must play 7 or lower.']);
   if (R.eight) it.push(['8', 'Skip', 'Every 8 makes someone else skip a turn.']);
   if (R.ten) it.push(['10', 'Burn', 'Always playable. The pile is gone and you go again.']);
   it.push(['4×', 'Bomb', 'Four of a kind in a row is a bomb and burns the pile. You go again.', 'e']);
@@ -96,7 +96,7 @@ function legendDurak(rules: Rules): LegendItem[] {
     it.push([
       '↪',
       'Transfer',
-      'While nothing is beaten, transfer with the same rank. Then the next one must defend it all.',
+      'While nothing is beaten, transfer with the same rank. Then the next person must defend it all.',
       'e',
     ]);
   }
