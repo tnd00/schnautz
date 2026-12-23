@@ -1069,9 +1069,20 @@ function noteYes(a: Action): void {
   else LS.set(YES_KEY, { code: App.code, n: nextN(v), game: v.game, stake: v.rules.stake } satisfies Yes);
 }
 
-/** Anderes Spiel oder anderer Einsatz: Die Zusage ist weg, auch wenn danach wieder das Alte dasteht */
+/** Saß dieses Gerät seit dem Laden der Seite an einem Tisch? */
+let sat = false;
+
+/**
+ * Anderes Spiel oder anderer Einsatz: Die Zusage ist weg, auch wenn danach wieder das Alte dasteht. Ebenso, wer den
+ * Tisch verlässt und unter demselben Code wiederkommt. Ein Neuladen ist kein Verlassen
+ */
 function dropYes(): void {
   const v = App.view;
+  if (v) sat = true;
+  else if (sat && !App.role) {
+    sat = false;
+    LS.del(YES_KEY);
+  }
   const y = v && yesNow();
   if (y && y.code === App.code && (y.game !== v.game || y.stake !== v.rules.stake)) LS.del(YES_KEY);
 }

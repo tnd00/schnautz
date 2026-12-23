@@ -226,7 +226,7 @@ describe('W94 resume', () => {
     expect(of('connected')).toEqual([{ e: 'connected', code: 'K7QPX', role: 'host' }]);
     expect(of('error')).toEqual([]);
     const s = br.bridgeState();
-    expect(s.match).toEqual({ table: 'K7QPX-5000', n: 3 });
+    expect(s.match).toEqual({ table: 'K7QPX-5000', n: 3, own: false });
     expect(s.phase).toBe('play');
   });
 

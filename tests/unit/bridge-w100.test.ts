@@ -441,7 +441,11 @@ describe('match.own, die Zusage dieses Geräts', () => {
     tap({ type: 'ready' });
     vi.resetModules();
     br = await import('../../src/native/bridge');
-    const { App } = await import('../../src/ui/app');
+    const { App, watch } = await import('../../src/ui/app');
+    // Frisch geladen ist noch kein Tisch da
+    br.initBridge();
+    watch.fn?.();
+    await flush();
     const { viewFor } = await import('../../src/game/view');
     st.host = 'k';
     play(st);
@@ -449,6 +453,38 @@ describe('match.own, die Zusage dieses Geräts', () => {
     expect(own()).toBe(true);
     App.code = 'ZZZZZ';
     expect(own()).toBe(false);
+  });
+
+  it('wer den Tisch verlässt und unter demselben Code wiederkommt, sagt neu zu', async () => {
+    const { st, see, App } = await ben();
+    const { watch } = await import('../../src/ui/app');
+    await see();
+    tap({ type: 'ready' });
+    // Sucht der Gast den Gastgeber nur neu, bleibt sie
+    App.view = null;
+    watch.fn?.();
+    await flush();
+    play(st);
+    await see();
+    expect(own()).toBe(true);
+    Object.assign(App, { view: null, role: null });
+    watch.fn?.();
+    await flush();
+    App.role = 'guest';
+    await see();
+    expect(own()).toBe(false);
+  });
+
+  it('auch der Knopf am nativen Tisch sagt zu', async () => {
+    const { st, see } = await ben();
+    const { actHit } = await import('../../src/native/tisch/base');
+    st.phase = 'over';
+    await see();
+    const { App } = await import('../../src/ui/app');
+    actHit('ready')(App.view!, { mine: () => undefined } as never);
+    play(st);
+    await see();
+    expect(own()).toBe(true);
   });
 
   it('ein „Bereit“, das nicht von hier kommt, nimmt die Brücke zurück, das eigene bleibt', async () => {

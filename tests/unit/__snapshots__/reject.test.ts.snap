@@ -142,6 +142,7 @@ exports[`Katalog > zeigt jeden Wortlaut im Schnappschuss, die Sätze für Gäste
   "stake.low": "Dafür reichen deine Coins nicht.",
   "stake.noAcc": "Um Coins spielst du nur mit Konto in der App.",
   "stake.refund": "Bei dir ist noch eine Erstattung offen, so lange geht es nicht um Coins.",
+  "stake.soon": "Hier geht es gleich los. Versuch es nach der Partie noch einmal.",
   "stake.wait": "Es geht los, sobald alle bereit sind.",
   "sz.choosing": "Erst entscheidet Lena, ob die Karten bleiben.",
   "sz.chosen": "Die Karten sind schon verteilt, gewählt wird jetzt nicht mehr.",

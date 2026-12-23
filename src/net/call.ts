@@ -58,6 +58,7 @@ const C = {
   /** Seit wann (Beginn seiner Uhr oder letzter Tipp), und wer da saß */
   since: 0,
   who: null as string | null,
+  kis: '',
   /** Bis dahin ist der Tisch nach einem Rauswurf offen */
   open: 0,
   /** Seit wann alle bereit sind und nur noch die Bestätigung fehlt */
@@ -101,17 +102,11 @@ function tick(): void {
   if (step(st, Date.now()) || JSON.stringify([H.call, H.goAt]) !== was) hostCommit();
 }
 
-const idsOf = (st: State, bot: boolean): string[] => st.players.filter((p) => !!p.bot === bot).map((p) => p.id);
+const idsOf = (st: State, bot: boolean): string => String(st.players.flatMap((p) => (!!p.bot === bot ? [p.id] : [])));
 
-/** Was jeder Tipp des Gastgebers in der Lobby ändert: Spiel, Regeln, KIs, Stimme, eigene Einträge im Verlauf */
+/** Was jeder Tipp des Gastgebers in der Lobby ändert: Spiel, Regeln, Stimme, eigene Einträge im Verlauf (KIs in step) */
 const tapOf = (st: State): string =>
-  JSON.stringify([
-    st.game,
-    st.rules,
-    idsOf(st, true),
-    st.votes?.[st.host],
-    [...st.log].reverse().find((e) => e.p === st.host)?.n,
-  ]);
+  JSON.stringify([st.game, st.rules, st.votes?.[st.host], [...st.log].reverse().find((e) => e.p === st.host)?.n]);
 
 /** Zurück in die Lobby, wer bereit ist, bleibt es. KIs nicht, sonst erbte es, wer sich dort auf ihren Platz setzt */
 function lobbyReady(st: State): void {
@@ -143,12 +138,15 @@ function step(st: State, now: number): boolean {
     // Auf den Gastgeber wartet erst jemand, wenn ein Gast bereit ist
     if (miss.length === humans.length) return (clear(), false);
     const tap = lobby ? tapOf(st) : 'over';
-    if (C.tap !== tap) {
+    const who = lobby ? idsOf(st, false) : '';
+    const kis = lobby ? idsOf(st, true) : '';
+    // KIs setzt und entfernt nur er. Verschwindet eine, weil sich jemand auf ihren Platz setzt, war er es nicht
+    if (C.tap !== tap || (C.who === who && C.kis !== kis)) {
       clear();
       Object.assign(C, { tap, since: from });
     }
+    C.kis = kis;
     // Auch neue Leute stellen sie zurück, aber nicht endlos, sonst hielte jemand den Tisch mit Kommen und Gehen fest
-    const who = lobby ? String(idsOf(st, false)) : '';
     if (C.who !== who) {
       const end = Math.min(from + testMs(lobby ? CALL.lobby : CALL.over), C.since + testMs(CALL.hostMax));
       Object.assign(C, { who, due: { [st.host]: end } });

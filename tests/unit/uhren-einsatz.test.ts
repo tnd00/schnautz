@@ -19,7 +19,7 @@ vi.mock('../../src/net/directory', () => ({
 import { act } from '../../src/game/actions';
 import { lobbyFromView } from '../../src/game/flow';
 import { setOpenGuard } from '../../src/game/open-guard';
-import { seatGuest, successorOf } from '../../src/game/seats';
+import { seatGuest, successorOf, takeSeat } from '../../src/game/seats';
 import { addBot, addLog, newState } from '../../src/game/state';
 import type { Action, State, View } from '../../src/game/types';
 import { CALL } from '../../src/net/call';
@@ -307,6 +307,25 @@ describe('Gastgeber fehlt', () => {
     expect(leaveTable).not.toHaveBeenCalled();
     await wait(20_600);
     expect(leaveTable).toHaveBeenCalledExactlyOnceWith(true);
+  });
+
+  it('Setzt sich jemand auf einen KI-Platz, war das kein Tipp des Gastgebers, eine neue KI schon', async () => {
+    await go('h', { type: 'rules', rules: { seats: 8 } });
+    for (let i = 0; i < 4; i++) expect(addBot(st)).toBeNull();
+    await go(ANNA, { type: 'ready' });
+    const ki = () => st.players.find((p) => p.bot)!.id;
+    for (const ms of [CALL.lobby, CALL.lobby, 30_000]) {
+      await wait(50_000);
+      takeSeat(st, ki(), 'Neu');
+      hostCommit();
+      await wait(0);
+      expect(seen(ANNA).call!.ms).toBe(ms);
+    }
+    expect(addBot(st)).toBeNull();
+    hostCommit();
+    await wait(0);
+    expect(seen(ANNA).call!.ms).toBe(CALL.lobby);
+    expect(leaveTable).not.toHaveBeenCalled();
   });
 
   it('nach der Partie 30 Sekunden ab Ende der Zeremonie, dann übernimmt aus der Lobby der erste Bereite', async () => {

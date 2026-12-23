@@ -15,6 +15,7 @@ function lobby(game: GameKind = 'shithead'): State {
   addPlayer(st, 'g', 'Ben');
   addPlayer(st, 'k', 'Kim');
   st.game = game;
+  st.players.forEach((p, i) => (p.sl = String(i).repeat(32)));
   return st;
 }
 const go = (st: State, pid: string, a: Action): void => expect(act(st, pid, a, rngF(3))).toBeNull();
