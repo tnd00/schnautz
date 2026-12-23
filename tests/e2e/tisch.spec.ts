@@ -1,8 +1,7 @@
 /*
- * W78 und W79: Durak als Szene der Tischsprache v1 für die App (src/native/tisch). Eine nachgebaute App (Capacitor-
- * Attrappe wie kosmetik.spec, schnautzNative mit tisch [1], Message-Handler schreibt mit) sitzt als Gast am Tisch.
- * Fall 1: Erst eine Partie Shithead (einmal an:false mit grund spiel), dann Durak am selben Tisch ohne neues tisch an,
- * die Szene kommt. Tipp, Knopf und Abwehr mit einem Tipp lösen Züge beim Gastgeber aus, danach kommt eine neue Szene.
+ * W78 und W79: Durak als Szene der Tischsprache v1 für die App (src/native/tisch). Eine nachgebaute App (app-tisch.ts)
+ * sitzt als Gast am Tisch.
+ * Fall 1: Erst eine Partie Shithead, dann Durak am selben Tisch ohne neues tisch an, beide kommen als Szene. Tipp, Knopf und Abwehr mit einem Tipp lösen Züge beim Gastgeber aus, danach kommt eine neue Szene.
  * Nach einem fremden Zug ist die Szene frei (kein Knopfschutz für die App), sperre gilt nur bis zur Antwort. Am
  * Partieende kommt das Blatt mit dem Verlierer ohne Zeremonie.
  * Fall 2: Der Tisch im Web zeichnet mit und ohne das Stück dasselbe HTML. Mit TISCH_OUT=<ordner> schreibt die Spec
@@ -10,103 +9,32 @@
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { expect, test, type Browser, type Page } from '@playwright/test';
-import { closeAll, desktop, Errors, hostTable, joinTable, myId, phone } from './helpers';
+import { expect, test, type Page } from '@playwright/test';
+import {
+  appPage,
+  calmOn,
+  last,
+  msgs,
+  scenes,
+  send,
+  sendOnButton,
+  type Szene,
+  watchZer,
+  zerSeen,
+  LOCAL,
+} from './app-tisch';
+import { closeAll, desktop, Errors, hostTable, joinTable, myId } from './helpers';
 
 test.afterEach(closeAll);
 
-const LOCAL = ['127.0.0.1', 'localhost'];
-type Msg = { t: number; m: unknown };
-type Szene = {
-  seq: number;
-  plaetze: Record<string, unknown>[];
-  mitte: { zonen: Record<string, unknown>[] };
-  leiste?: { knoepfe: { id: string }[] };
-  sperre?: boolean;
-  ergebnis?: { schluessel?: string; zeilen?: { platz: string; ton?: string }[] };
-};
-
-async function appPage(browser: Browser, errors: Errors): Promise<Page> {
-  const ctx = await phone(browser);
-  await ctx.addInitScript(() => {
-    const w = window as unknown as Record<string, unknown> & { __msgs: Msg[] };
-    w.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios' };
-    w.schnautzNative = { bridge: [1], tisch: [1] };
-    w.__msgs = [];
-    w.webkit = {
-      messageHandlers: {
-        schnautz: { postMessage: (m: unknown) => w.__msgs.push({ t: performance.now(), m }) },
-        bridge: { postMessage: () => undefined },
-      },
-    };
-  });
-  // Die App würde Spiel-Log und Verzeichnis schreiben: alles Fremde abfangen (wie kosmetik.spec)
-  await ctx.route(
-    (u) => !LOCAL.includes(u.hostname),
-    (r) =>
-      r.request().url().includes('/version.json')
-        ? r.fulfill({ status: 200, contentType: 'application/json', body: '{}' })
-        : r.abort(),
-  );
-  return errors.watch(await ctx.newPage(), 'app');
-}
-
-/** Bewegung reduziert (Klasse calm an html, wie „Ruhig“) */
-const calmOn = (p: Page): Promise<boolean> => p.evaluate(() => document.documentElement.classList.contains('calm'));
-/** Merkt, ob die Enthüllung (#zer.reveal) auf dieser Seite je zu sehen war, in window.__zer */
-const watchZer = (p: Page): Promise<void> =>
-  p.evaluate(() => {
-    const w = window as unknown as { __zer: boolean };
-    w.__zer = false;
-    new MutationObserver(() => {
-      if (document.querySelector('#zer.reveal')) w.__zer = true;
-    }).observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['class'] });
-  });
-const zerSeen = (p: Page): Promise<boolean> => p.evaluate(() => (window as unknown as { __zer: boolean }).__zer);
-/** Schickt `x`, sobald nach `n` Szenen eine Szene mit dem Knopf `id` kommt, ohne Umweg über Playwright */
-const sendOnButton = (p: Page, n: number, id: string, x: unknown) =>
-  p.evaluate(
-    ([n, id, x]) =>
-      new Promise<{ tScene: number; tSend: number }>((res) => {
-        const w = window as unknown as {
-          __msgs: Msg[];
-          schnautzFrame: { send(x: unknown): void };
-        };
-        const tick = (): void => {
-          const sz = w.__msgs.filter((m) => typeof m.m === 'string' && m.m.startsWith('{"e":"szene"')).slice(n);
-          const hit = sz.find((m) =>
-            (
-              (JSON.parse(m.m as string) as { szene: { leiste?: { knoepfe: { id: string }[] } } }).szene.leiste
-                ?.knoepfe ?? []
-            ).some((k) => k.id === id),
-          );
-          if (!hit) return void setTimeout(tick, 2);
-          const tSend = performance.now();
-          w.schnautzFrame.send(x);
-          res({ tScene: hit.t, tSend });
-        };
-        tick();
-      }),
-    [n, id, x] as const,
-  );
-const msgs = (p: Page): Promise<Msg[]> => p.evaluate(() => (window as unknown as { __msgs: Msg[] }).__msgs);
-const send = (p: Page, x: unknown): Promise<number> =>
-  p.evaluate((c) => {
-    const t = performance.now();
-    (window as unknown as { schnautzFrame: { send(x: unknown): void } }).schnautzFrame.send(c);
-    return t;
-  }, x);
-/** Alle Szenen bisher, als Text und gelesen */
-async function scenes(p: Page): Promise<{ t: number; text: string; s: Szene }[]> {
-  return (await msgs(p))
-    .filter((x) => typeof x.m === 'string' && x.m.startsWith('{"e":"szene"'))
-    .map((x) => ({ t: x.t, text: x.m as string, s: (JSON.parse(x.m as string) as { szene: Szene }).szene }));
-}
-const last = async (p: Page) => (await scenes(p)).at(-1);
 const hand = (s: Szene) => (s.plaetze[0].zonen as { teile: Record<string, unknown>[] }[])[0]?.teile ?? [];
 const field = (s: Szene, id: string) =>
   (
-    (s.mitte.zonen.find((z) => z.id === 'table')?.felder ?? []) as { id: string; teile: unknown[]; tap?: unknown }[]
+    (s.mitte.zonen.find((z) => z.id === 'table')?.felder ?? []) as {
+      id: string;
+      teile: unknown[];
+      tap?: unknown;
+    }[]
   ).find((f) => f.id === id);
 
 /** Gastgeber setzt den Durak-Stand: wer angreift, wer verteidigt, Hände und Tisch */
@@ -123,7 +51,15 @@ async function setDurak(
   await host.evaluate((x) => {
     const s = window.__schnautz!;
     const D = s.H.st!.dk!;
-    Object.assign(D, { att: x.att, def: x.def, table: x.table, take: false, done: [], limit: 4, finished: [] });
+    Object.assign(D, {
+      att: x.att,
+      def: x.def,
+      table: x.table,
+      take: false,
+      done: [],
+      limit: 4,
+      finished: [],
+    });
     D.trump = 'D6';
     D.deck = x.deck ?? ['C6', 'D6'];
     D.P = x.hands as never;
@@ -161,26 +97,27 @@ test('W78/W79: App-Gast bekommt nach Shithead am selben Tisch Durak als Szene, T
   expect(await scenes(app)).toHaveLength(0);
   const offs = async () => (await msgs(app)).filter((x) => (x.m as { e?: string }).e === 'tisch').map((x) => x.m);
 
-  // Partie 1 Shithead: einmal an:false mit grund spiel
+  // Partie 1 Shithead: Sein Stück lädt nach, dann kommt die Szene ohne an:false
   await host.click('[data-act=start]');
   await expect(app.locator('#scr-game')).toBeVisible();
-  await expect.poll(offs).toEqual([{ e: 'tisch', an: false, grund: 'spiel' }]);
-  // Den Shithead-Tisch zeigt die App selbst: Bewegung wie eingestellt
-  expect(await calmOn(app)).toBe(false);
+  await expect.poll(async () => (await last(app))?.s.spiel).toBe('shithead');
 
   // Zurück in die Lobby, Durak am selben Tisch: die Szene kommt ohne neues tisch an
   await host.evaluate(() => {
     const s = window.__schnautz!;
     s.act(s.H.st!, s.App.me, { type: 'tolobby' });
     s.act(s.H.st!, s.App.me, { type: 'game', game: 'durak' });
-    s.act(s.H.st!, s.App.me, { type: 'rules', rules: { dk: { transfer: false } } });
+    s.act(s.H.st!, s.App.me, {
+      type: 'rules',
+      rules: { dk: { transfer: false } },
+    });
     s.hostCommit();
   });
   await expect.poll(() => app.evaluate(() => window.__schnautz?.App.view?.phase)).toBe('lobby');
   await host.click('[data-act=start]');
   await expect.poll(() => app.evaluate(() => window.__schnautz?.App.view?.game)).toBe('durak');
-  await expect.poll(async () => (await scenes(app)).length).toBeGreaterThan(0);
-  expect(await offs()).toHaveLength(1);
+  await expect.poll(async () => (await last(app))?.s.spiel).toBe('durak');
+  expect(await offs()).toEqual([]);
   // Durak sieht nur die App: Flüge und Zeremonie kurz
   await expect.poll(() => calmOn(app)).toBe(true);
 
@@ -255,7 +192,11 @@ test('W78/W79: App-Gast bekommt nach Shithead am selben Tisch Durak als Szene, T
   const nKi = (await scenes(app)).length;
   await host.evaluate(() => {
     const s = window.__schnautz!;
-    const r = s.act(s.H.st!, s.App.me, { type: 'dkattack', idx: [0], cards: ['H9'] });
+    const r = s.act(s.H.st!, s.App.me, {
+      type: 'dkattack',
+      idx: [0],
+      cards: ['H9'],
+    });
     if (r) throw new Error(JSON.stringify(r));
     s.hostCommit();
   });
@@ -289,10 +230,17 @@ test('W78/W79: App-Gast bekommt nach Shithead am selben Tisch Durak als Szene, T
     })
     .toEqual([2, 0, false]);
   const nC2 = (await msgs(app)).length;
-  const armed = sendOnButton(app, (await scenes(app)).length, 'dktake', { t: 'knopf', id: 'dktake' });
+  const armed = sendOnButton(app, (await scenes(app)).length, 'dktake', {
+    t: 'knopf',
+    id: 'dktake',
+  });
   await host.evaluate(() => {
     const s = window.__schnautz!;
-    const r = s.act(s.H.st!, s.App.me, { type: 'dkattack', idx: [0], cards: ['H9'] });
+    const r = s.act(s.H.st!, s.App.me, {
+      type: 'dkattack',
+      idx: [0],
+      cards: ['H9'],
+    });
     if (r) throw new Error(JSON.stringify(r));
     s.hostCommit();
   });
@@ -459,7 +407,13 @@ test('W78/W79: App als Gastgeber mit tisch an, der Web-Gast sieht Enthüllung, F
   await watchZer(guest);
   const t0 = await app.evaluate((g) => {
     const s = window.__schnautz!;
-    const r = s.act(s.H.st!, g, { type: 'dkdefend', a: 0, i: 0, ac: 'H9', c: 'H10' });
+    const r = s.act(s.H.st!, g, {
+      type: 'dkdefend',
+      a: 0,
+      i: 0,
+      ac: 'H9',
+      c: 'H10',
+    });
     if (r) throw new Error(JSON.stringify(r));
     s.hostCommit();
     return Date.now();
@@ -474,7 +428,13 @@ test('W78/W79: App als Gastgeber mit tisch an, der Web-Gast sieht Enthüllung, F
   // wartet auf App.holdUntil des Gastgebers. Ohne Show hält die App so lange wie der Gast mit seiner Zeremonie
   const hold = (p: Page) => p.evaluate(() => window.__schnautz!.App.holdUntil);
   const [hostHold, guestHold] = [await hold(app), await hold(guest)];
-  console.log('tisch-gastgeber', JSON.stringify({ haltGastgeberMs: hostHold - t0, haltGastMs: guestHold - t0 }));
+  console.log(
+    'tisch-gastgeber',
+    JSON.stringify({
+      haltGastgeberMs: hostHold - t0,
+      haltGastMs: guestHold - t0,
+    }),
+  );
   expect(hostHold - t0).toBeGreaterThan(4000);
   expect(Math.abs(hostHold - guestHold)).toBeLessThan(2500);
   const blocked = '[app] console: Failed to load resource: net::ERR_FAILED';

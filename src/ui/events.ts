@@ -78,7 +78,7 @@ import { dragOn } from './table/index';
 import { gameMissing, loadGame, uiOf } from './game-ui';
 
 /** Shithead: Karte antippen (Tauschrunde oder Auswahl zum Ausspielen). */
-function shTap(kind: 'h' | 'u', i: number): void {
+export function shTap(kind: 'h' | 'u', i: number): void {
   const v = App.view;
   if (!v || v.game !== 'shithead') return;
   unlockAudio();
@@ -131,7 +131,7 @@ function shBtnOk(v: View | null, act: 'shplay' | 'shpickup' | 'skip', t: HTMLEle
 }
 
 /** Shithead: alle Karten mit dem gewählten Wert markieren. */
-function shSelectAll(): void {
+export function shSelectAll(): void {
   const v = App.view;
   const P = v ? shMine(v) : null;
   const src = App.ss.src;
@@ -275,7 +275,7 @@ function leaveDone(): void {
 }
 
 /** Kurze Sperre gegen Doppelklicks bei schnellen Aktionen (4er, Bombe). */
-function quickLock(): boolean {
+export function quickLock(): boolean {
   if (App.throwing) return false;
   App.throwing = true;
   setTimeout(() => {
