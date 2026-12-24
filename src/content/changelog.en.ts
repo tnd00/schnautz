@@ -266,5 +266,5 @@ export const CHANGELOG: readonly Release[] = [
       },
     ],
   },
-  ...DE.slice(11),
+  ...DE.slice(12),
 ];
