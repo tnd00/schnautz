@@ -3,6 +3,17 @@
   "what": "changelog",
   "data": [
     {
+      "v": "2.29.1",
+      "date": "2026-12-24",
+      "title": "Kleiner Schubs",
+      "groups": [
+        {
+          "h": "Am Tisch in der App",
+          "items": ["Geht bei Durak keine Karte mehr und du zögerst, leuchtet „Passen“ auch in der App auf."]
+        }
+      ]
+    },
+    {
       "v": "2.29.0",
       "date": "2026-12-24",
       "title": "Bitte recht freundlich",

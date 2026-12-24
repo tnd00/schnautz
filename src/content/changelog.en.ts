@@ -5,6 +5,17 @@ export type { Release };
 
 export const CHANGELOG: readonly Release[] = [
   {
+    v: '2.29.1',
+    date: '2026-12-24',
+    title: 'A little nudge',
+    groups: [
+      {
+        h: 'At the table in the app',
+        items: ['If you have nothing to pile on in Durak and you hesitate, “Pass” now lights up in the app too.'],
+      },
+    ],
+  },
+  {
     v: '2.29.0',
     date: '2026-12-24',
     title: 'Play nice',

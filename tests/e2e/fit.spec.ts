@@ -718,7 +718,10 @@ for (const v of LOOKS)
       for (const s of SHEET_PHONE) {
         if (!(await guest.locator('#overlay .paper.result').isVisible())) break;
         await resize(guest, s);
-        expect.soft(await sheetFindings(guest, true), `Ergebnis bereit ${s}`).toEqual([]);
+        const found = await sheetFindings(guest, true);
+        // Lief der Countdown während der Messung ab, ist das Blatt weg und nichts gemessen
+        if (!(await guest.locator('#overlay .paper.result').isVisible())) break;
+        expect.soft(found, `Ergebnis bereit ${s}`).toEqual([]);
       }
       expect(errors.list).toEqual([]);
     });
