@@ -77,11 +77,7 @@ describe('hello des Gasts', () => {
     Object.assign(App, { role: 'guest', me: TOM, name: 'Tom', key: 'k-neu', code: 'ABCDE' });
     let go = (): void => undefined;
     const dhP = new Promise<void>((r) => (go = r));
-    Object.assign(
-      G,
-      { conn: c, ever: false, adopt: false, ot: false, nonce: '', helloTo: null, dhWait: false, dhP },
-      set,
-    );
+    Object.assign(G, { conn: c, ever: false, adopt: false, ot: false, nonce: '', helloTo: null, dhP }, set);
     return { c, go };
   };
 
@@ -111,6 +107,22 @@ describe('hello des Gasts', () => {
     go();
     await vi.waitFor(() => expect(c.sent).toHaveLength(1));
     expect(c.sent[0]).not.toHaveProperty('sl');
+  });
+
+  it('reißt die Verbindung beim Laden ab, wartet auch die nächste, die alte meldet sich nicht mehr', async () => {
+    const { c, go } = await say({ dh: 'ab'.repeat(8), sl: '' });
+    sayHello();
+    const c2 = conn();
+    G.conn = c2 as unknown as typeof G.conn;
+    sayHello();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(c2.sent).toEqual([]);
+    G.sl = 'c'.repeat(32);
+    go();
+    await vi.waitFor(() => expect(c2.sent).toHaveLength(1));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(c2.sent).toEqual([expect.objectContaining({ t: 'hello', sl: 'c'.repeat(32) })]);
+    expect(c.sent).toEqual([]);
   });
 
   it('legt für den alten Platz nach einem Absturz den Beweis bei, passend zum Einmalwert', async () => {

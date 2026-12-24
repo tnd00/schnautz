@@ -48,9 +48,10 @@ async function fromJwk(j: JsonWebKey | null): Promise<Own | null> {
   try {
     const key = await crypto.subtle.importKey('jwk', j, CURVE, false, ['sign']);
     return { key, pk, sl: await sealOf(pk) };
-  } catch {
-    // Kaputt gespeichert: ein neues Paar
-    return null;
+  } catch (e) {
+    // Kaputt gespeichert: ein neues Paar. Hakt nur das Gerät, bleibt das alte stehen, daran hängt der Platz (2.30)
+    if ((e as Error)?.name === 'DataError') return null;
+    throw e;
   }
 }
 
@@ -67,7 +68,13 @@ async function load(): Promise<Own | null> {
   return fromJwk(jwk);
 }
 /** Nur in der App: Im Browser gibt es keine Tische mit Einsatz, dort entsteht und reist auch kein Schlüssel */
-const mine = (): Promise<Own | null> => (own ??= isApp() ? load().catch(() => null) : Promise.resolve(null));
+const mine = (): Promise<Own | null> =>
+  (own ??= !isApp()
+    ? Promise.resolve(null)
+    : load()
+        .catch(() => null)
+        // Gescheitert: Der nächste Versuch lädt neu, sonst wäre der Platz um Coins bis zum Neuladen der Seite zu
+        .then((o) => (o || (own = null), o)));
 
 /** Siegel dieses Geräts, leer im Browser und ohne crypto.subtle */
 export const ownSeal = async (): Promise<string> => (await mine())?.sl ?? '';

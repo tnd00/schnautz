@@ -81,6 +81,25 @@ describe('Beweis zum Siegel', () => {
     expect(broken.sl).not.toBe(a.sl);
   });
 
+  it('ein Schlüssel, der nur so aussieht, gibt ein neues Paar', async () => {
+    const [x, y, d] = ['A', 'B', 'C'].map((c) => c.repeat(43));
+    const bad = JSON.stringify({ kty: 'EC', crv: 'P-256', x, y, d });
+    const b = await device(new Map([['schnautz:siegel', bad]]));
+    expect(b.sl).toMatch(/^[0-9a-f]{32}$/);
+    expect(b.store.get('schnautz:siegel')).not.toBe(bad);
+  });
+
+  it('hakt das Gerät beim Laden, bleibt das Siegel gespeichert, und derselbe Lauf holt es beim nächsten Mal', async () => {
+    const { sl, store } = await device();
+    const was = store.get('schnautz:siegel');
+    const digest = vi.spyOn(crypto.subtle, 'digest').mockRejectedValueOnce(new Error('Gerät gesperrt'));
+    const d = await device(store);
+    digest.mockRestore();
+    expect(d.sl).toBe('');
+    expect(store.get('schnautz:siegel')).toBe(was);
+    expect(await d.ownSeal()).toBe(sl);
+  });
+
   it('im Browser entsteht kein Schlüssel und nichts wird gespeichert', async () => {
     const web = await device(undefined, false);
     expect(web.sl).toBe('');

@@ -205,6 +205,32 @@ describe('Wer ehrlich zurückkommt, behält den Platz', () => {
     untouched(was);
   });
 
+  it('Das Siegel lädt erst beim zweiten Anlauf, die Gerätekennung gar nicht', async () => {
+    await table();
+    play();
+    const was = snap();
+    const p = await page(tom, true);
+    vi.doMock('../../src/net/device', () => {
+      throw new Error('Stück fehlt');
+    });
+    const digest = vi.spyOn(crypto.subtle, 'digest').mockRejectedValueOnce(new Error('Gerät gesperrt'));
+    p.resume();
+    use(tom);
+    await p.g.G.dhP;
+    expect([p.g.G.sl, p.g.G.dh]).toEqual(['', '']);
+    // Ohne Siegel bleibt der Platz zu, und er ist auf dem Gerät noch gemerkt
+    const no = await p.dial();
+    expect(errs(no.got)).toEqual(['open.device']);
+    p.hear(no.got[0]);
+    untouched(was);
+    // Noch einmal „Fortsetzen“ auf derselben Seite
+    p.resume();
+    expect((await p.dial()).got[0]).toMatchObject({ t: 'welcome', pid: TOM });
+    untouched(was);
+    digest.mockRestore();
+    vi.doUnmock('../../src/net/device');
+  });
+
   it('Dieselbe Seite nach einem Abriss', async () => {
     await table();
     play();
@@ -347,6 +373,17 @@ describe('Ohne das Siegel des Platzes', () => {
   });
 });
 
+describe('Der Einsatz kam erst nach dem Hinsetzen', () => {
+  it('Fehlt das Siegel am Platz, bleibt der Platz, aber sein Konto muss neu bewiesen werden', async () => {
+    await table();
+    delete seat().sl;
+    const p = await page(tom, true);
+    p.resume();
+    expect((await p.dial()).got[0]).toMatchObject({ t: 'welcome', pid: TOM });
+    expect([seat().acc, seat().sl]).toEqual([undefined, expect.any(String)]);
+  });
+});
+
 describe('Ohne Einsatz bleibt alles, wie es war', () => {
   it('Der Schlüssel reicht, auch ohne Siegel', async () => {
     await table(0);
@@ -372,8 +409,8 @@ describe('Ohne Einsatz bleibt alles, wie es war', () => {
     await p.g.G.dhP;
     const said: Msg[] = [];
     Object.assign(p.g.G, { conn: { open: true, send: (m: Msg) => void said.push(m) }, nonce: '', dh: 'ab'.repeat(8) });
-    p.g.G.dhWait = true;
     p.g.sayHello();
+    await vi.waitFor(() => expect(said).toHaveLength(1));
     expect(said).toEqual([expect.objectContaining({ t: 'hello', key: 'k-uli' })]);
   });
 

@@ -226,10 +226,9 @@ export const G = {
   fakeV: '',
   /** Beitritt aus der Liste offener Tische (2.16): der Gastgeber weist ab, wenn sein Tisch nicht offen ist */
   ot: false,
-  /** Hash der Gerätekennung (src/net/device.ts), leer bis berechnet, `dhWait`: das hello wartet einmal darauf */
+  /** Hash der Gerätekennung (src/net/device.ts), leer bis berechnet, `dhP`: Kennung und Siegel laden noch */
   dh: '',
   dhP: null as Promise<unknown> | null,
-  dhWait: false,
   /** W101: Siegel dieses Geräts (src/net/siegel.ts), kommt mit `dhP` */
   sl: '',
   /** Einmalwert dieser Verbindung, falls er vor dem hello kam */
@@ -288,10 +287,15 @@ export function adoptStep(proofSent: boolean, adopt: boolean): 'adopt' | 'fresh'
  */
 export function sayHello(nonce?: string): void {
   const m: GuestMessage = { t: 'hello', pid: App.me, key: App.key, name: App.name, v: G.fakeV || APP_VERSION };
-  // Offene Tische brauchen Gerätekennung und Siegel, einmal kurz auf beides warten
-  if (!(G.dh && G.sl) && G.dhP && !G.dhWait) {
-    G.dhWait = true;
-    void G.dhP.finally(() => sayHello(nonce));
+  // Offene Tische brauchen Gerätekennung und Siegel, auf beides warten. Reißt die Verbindung dabei ab, wartet auch die
+  // nächste, sonst käme jemand um Coins ohne Siegel an und bekäme den eigenen Platz nicht
+  const load = G.dhP;
+  if (!(G.dh && G.sl) && load) {
+    const conn = G.conn;
+    void load.then(() => {
+      if (G.dhP === load) G.dhP = null;
+      if (G.conn === conn) sayHello(nonce);
+    });
     return;
   }
   if (G.dh) m.dh = G.dh;
@@ -341,8 +345,7 @@ export function guestStart(
 ): void {
   // Aus der Liste gewählt (src/open/tables.ts merkt den Code, auch über fehlenden Namen und Neuladen hinweg)
   G.ot = SS.get('otcode', '') === code;
-  G.dhWait = false;
-  G.dhP = Promise.all([
+  G.dhP = Promise.allSettled([
     import('./device').then(async (m) => (G.dh = await m.deviceHash())),
     import('./siegel').then(async (m) => (G.sl = await m.ownSeal())),
   ]);

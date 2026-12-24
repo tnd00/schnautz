@@ -566,6 +566,9 @@ export function hostHello(
   }
   H.keys[pid] = key;
   if (dh) p.dh = dh;
+  // 2.30: Kam der Einsatz erst nach dem Hinsetzen, kann das Siegel am Platz fehlen. Dann öffnet ihn der Schlüssel allein,
+  // das Konto beweist hier also jeder noch einmal
+  if (st.rules.stake && !p.sl && between(st)) delete p.acc;
   if (sl) p.sl = sl;
   H.coins[m.ac ? 'add' : 'delete'](pid);
   // W70: Nur wer aus der Liste offener Tische kommt, ist fremd (Grenze steht bei markStranger)
