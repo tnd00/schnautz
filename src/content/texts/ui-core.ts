@@ -7,6 +7,7 @@
 export const NET_TEXT = {
   noConn: 'Gerade keine Verbindung. Einen Moment…',
   dirMissing: 'Dein Tisch steht gerade nicht in der Liste. Einladen mit dem Code geht weiter.',
+  dirGone: 'Dieser Tisch kommt nicht mehr in die Liste. Mach am besten einen neuen auf.',
   /** Ende der Suche auf der Startseite (searchEndText) */
   notFound: (code: string) =>
     `Kein Tisch mit dem Code ${code} gefunden. Prüf den Code oder frag, ob der Tisch noch offen ist.`,

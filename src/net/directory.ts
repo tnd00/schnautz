@@ -18,7 +18,7 @@ import { App } from '../ui/app';
 import { isApp } from '../ui/native';
 import { LS } from '../ui/storage';
 import { deviceHash, deviceId } from './device';
-import { chainOf, newKey, setChain } from './dirkeys';
+import { chainOf, heirsOf, newKey, setChain, setHeirs, type Heir } from './dirkeys';
 import { noLive } from './nolive';
 import { toast } from '../ui/feedback';
 import { H, hostCommit, hostSend } from './host';
@@ -85,24 +85,48 @@ function tableKeys(code: string): string[] {
 }
 
 /**
- * 2.30: Jede Verbindung bekommt einen eigenen Schlüssel, mit dem ihr Gast den Eintrag nach einem Absturz übernehmen
- * darf (`p_nachfolger`). Er lebt nur so lange wie sie: Wer geht, steht nicht mehr in der nächsten Meldung.
+ * 2.30: Jeder Mensch am Tisch außer dem Gastgeber hat einen eigenen Schlüssel, mit dem er den Eintrag nach einem Absturz
+ * übernehmen darf (`p_nachfolger`). Er hängt am Platz, nicht an der Verbindung: Jede Meldung ersetzt die Liste beim
+ * Server, und fiele der Gastgeber aus, solange sie leer ist, bekäme eine Stunde lang niemand den Tisch.
  */
-function heirKeys(): string[] {
-  const keys: string[] = [];
-  H.conns.forEach((conn) => {
-    const ci = conn.open && H.info.get(conn);
-    if (!ci) return;
-    if (!ci.dirkey) hostSend(conn, { t: 'dirkey', k: (ci.dirkey = newKey()) });
-    keys.push(ci.dirkey);
-  });
-  return keys.slice(0, 7);
+function heirs(st: State, code: string): Heir[] {
+  const old = heirsOf(code);
+  const now: Record<string, Heir> = {};
+  for (const p of st.players) {
+    const of = H.keys[p.id];
+    if (p.bot || p.id === st.host || !of) continue;
+    now[p.id] = old[p.id]?.of === of ? old[p.id] : { k: newKey(), of };
+  }
+  setHeirs(code, now);
+  handKeys(now);
+  return Object.values(now);
+}
+
+/** Erst wenn der Server ihn sicher kennt, sonst tauschte ein Gast einen gültigen gegen einen, der noch nichts wert ist */
+function handKeys(all: Readonly<Record<string, Heir>>): void {
+  for (const [pid, { k, ok }] of Object.entries(all)) {
+    const conn = H.conns.get(pid);
+    const ci = conn && H.info.get(conn);
+    if (!ok || !conn?.open || !ci || ci.dirkey === k) continue;
+    ci.dirkey = k;
+    hostSend(conn, { t: 'dirkey', k });
+  }
+}
+
+/** Eine Meldung mit diesen Schlüsseln hat der Server übernommen */
+function heirsKnown(code: string, keys: readonly string[]): void {
+  const all = heirsOf(code);
+  for (const h of Object.values(all)) if (keys.includes(h.k)) h.ok = true;
+  setHeirs(code, all);
+  handKeys(all);
 }
 
 /** Zuletzt gemeldeter Stand (Code, frei, läuft, Spiel, Gastgeber) und wann */
 let sentSig = '';
 /** Hinweis bei abgelehntem Eintrag schon gezeigt */
 let warned = false;
+/** Letzte Meldung abgelehnt */
+let refused = false;
 let sentAt = 0;
 
 /** W100: Was der Server über die Konten am Tisch weiß, nur an Tischen mit Einsatz gebraucht */
@@ -169,9 +193,9 @@ const hostName = (st: State): string => cut(st.players.find((p) => p.id === st.h
 /**
  * 2.30: Nach einem Stillstand hat vielleicht schon ein Nachfolger den Tisch. Eine Meldung mit dem alten Schlüssel hielte
  * ihn weitere 75 s auf. Deshalb erst neu beim Vermittlungsserver anmelden: Gehört der Code noch hierher, geht es nach dem
- * `open` weiter (keepSignal), sonst übernimmt checkRival in host.ts. Nur um Coins, sonst eilt der Eintrag nicht.
+ * `open` weiter (keepSignal), sonst übernimmt checkRival in host.ts.
  */
-function stoodStill(st: State): boolean {
+function stoodStill(): boolean {
   if (D.peer !== H.peer) {
     D.peer = H.peer;
     D.at = 0;
@@ -179,7 +203,7 @@ function stoodStill(st: State): boolean {
   }
   const was = D.at;
   D.at = Date.now();
-  return !!st.rules.stake && !!was && D.at - was > STILL_MS;
+  return !!was && D.at - was > STILL_MS;
 }
 
 /** Gastgeber: bei jeder Änderung und alle 5 s, solange der Tisch offen ist oder es eben noch war. */
@@ -190,7 +214,9 @@ export function dirTick(st: State, code: string, close?: boolean): void {
     H.dirOn = false;
     sentSig = '';
     sentAt = 0;
+    refused = false;
     D.st = null;
+    setHeirs(code, {});
     // Ist die Antwort auf einen Wechsel noch offen, gilt vielleicht schon der neue
     for (const k of tableKeys(code).slice(0, 2))
       rpc('tisch_schliessen', { p_code: code, p_schluessel: k }, true).catch(() => undefined);
@@ -199,12 +225,19 @@ export function dirTick(st: State, code: string, close?: boolean): void {
   // Ohne Wächter weist der Gastgeber alle Gäste ab, dann gehört der Tisch nicht ins Verzeichnis
   if (!openGuard()) return;
   H.dirOn = true;
+  // Übernehmen kann nur, wer noch am Tisch sitzt. Allein bliebe ein versteckter Tab, dessen Uhren der Browser auf eine
+  // Runde je Minute drosselt, sonst ständig abgemeldet
+  const still = stoodStill() && st.players.some((p) => !p.bot && p.id !== st.host);
+  // Um Coins beginnt erst wieder etwas, wenn der Server den Tisch noch einmal bestätigt hat
+  if (still) D.sure = '';
   // Ohne Vermittlungsserver kommt niemand herein, und vielleicht hat schon ein Nachfolger den Code
   if (!H.peer?.open) return;
-  if (stoodStill(st)) return H.peer.disconnect();
+  if (still) return H.peer.disconnect();
   const frei = openSeats(st);
   const laeuft = st.phase !== 'lobby';
-  const heirs = heirKeys();
+  const next = heirs(st, code);
+  const keys = next.map((h) => h.k);
+  const fresh = !refused && next.some((h) => !h.ok);
   const sig = JSON.stringify([
     code,
     frei,
@@ -213,27 +246,31 @@ export function dirTick(st: State, code: string, close?: boolean): void {
     hostName(st),
     kontenOf(st, 8),
     ruleTags(st.rules, st.game),
-    heirs,
-    tableKeys(code).length > 1,
+    keys,
+    tableKeys(code).length,
   ]);
   const now = Date.now();
   if (D.st !== st) Object.assign(D, { st, base: now, sure: '', out: 0, no: 0 });
   const konten = stakeSig(st, code);
   const gap = testMs(SURE_MS);
   const news = konten
-    ? (sig !== sentSig || konten !== D.sure) && now - Math.max(sentAt, D.base) >= gap
-    : sig !== sentSig && now - sentAt >= MIN_MS;
+    ? (sig !== sentSig || konten !== D.sure || fresh) && now - Math.max(sentAt, D.base) >= gap
+    : (sig !== sentSig || fresh) && now - sentAt >= MIN_MS;
   if (sentAt && now - sentAt < EVERY_MS && !news) return;
   const counts = now - D.base >= gap;
+  // Einen Wechsel übernimmt der Server immer, und die Schlüssel der Gäste vom vorigen Gastgeber sind damit wertlos
+  const change = tableKeys(code).length > 1;
   sentSig = sig;
   sentAt = now;
   if (D.sure !== konten) D.sure = '';
   D.out = now;
-  void melden(st, code, frei, laeuft, heirs)
+  void melden(st, code, frei, laeuft, keys)
     .catch(() => null)
     .then((ok) => {
-      // Ohne Antwort oder zu früh: Ein Wechsel des Schlüssels wartet nicht auf die nächste halbe Minute, eine Absage schon
-      if ((ok === null || ok === 'soon') && tableKeys(code).length > 1) sentSig = '';
+      // Ohne Antwort oder zu früh: bald noch einmal, eine Absage wartet auf die nächste halbe Minute
+      if (ok === null || ok === 'soon') sentSig = '';
+      refused = ok === false;
+      if (ok === true && (counts || change)) heirsKnown(code, keys);
       if (D.st !== st) return;
       Object.assign(D, { out: 0, base: Date.now() });
       if (ok === 'soon') return;
@@ -248,7 +285,7 @@ async function melden(
   code: string,
   frei: number,
   laeuft: boolean,
-  heirs: readonly string[],
+  keys: readonly string[],
 ): Promise<boolean | 'soon'> {
   const me = st.players.find((p) => p.id === App.me);
   if (me && !me.dh) {
@@ -265,7 +302,7 @@ async function melden(
     p_code: code,
     p_schluessel: key,
     ...(neu ? { p_neu: neu } : {}),
-    p_nachfolger: heirs,
+    p_nachfolger: keys,
     p_spiel: st.game,
     p_frei: frei,
     p_plaetze: plaetze,
@@ -294,11 +331,12 @@ async function melden(
   }
   if (!res.ok) {
     // Nachfolger nach einem Absturz: Bis 75 s nach der letzten Meldung gilt nur der alte Schlüssel
-    if (res.status === 409 && (await codeOf(res)) === 'PT409') return 'soon';
+    const no = await codeOf(res);
+    if (no === 'PT409') return 'soon';
     // Abgelehnt (etwa drei Tische hinter einer Adresse oder Name gesperrt): einmal sagen, nicht bei jedem Versuch
     if (res.status < 500 && !warned) {
       warned = true;
-      toast(NET_TEXT.dirMissing);
+      toast(no === 'PT410' ? NET_TEXT.dirGone : NET_TEXT.dirMissing);
     }
     return false;
   }

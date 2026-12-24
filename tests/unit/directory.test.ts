@@ -1,5 +1,6 @@
 /* Verzeichnis offener Tische (2.16): Melden, Drosseln, Schließen, Sperren aus der Antwort, Liste und Tor. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { NET_TEXT } from '../../src/content/texts/ui-core';
 import { seatGuest } from '../../src/game/seats';
 import { addBot, newState } from '../../src/game/state';
 import type { State } from '../../src/game/types';
@@ -35,7 +36,7 @@ async function load(): Promise<void> {
   H = host.H;
   // Der Ersatz für host.ts überlebt resetModules, sein Stand gehört dem vorigen Fall
   const peer = { open: true, on: vi.fn(), disconnect: vi.fn() } as unknown as typeof H.peer;
-  Object.assign(H, { dirOn: false, conns: new Map(), info: new WeakMap(), peer });
+  Object.assign(H, { dirOn: false, conns: new Map(), info: new WeakMap(), keys: {}, peer });
   hostCommit = host.hostCommit as unknown as ReturnType<typeof vi.fn>;
   isApp = (await import('../../src/ui/native')).isApp as unknown as ReturnType<typeof vi.fn>;
 }
@@ -54,6 +55,14 @@ const flush = async () => {
 };
 const calls = () => fetchMock.mock.calls.map(([url, init]) => ({ url: String(url), body: JSON.parse(init.body) }));
 const advance = (ms: number) => vi.setSystemTime(Date.now() + ms);
+/** Der Takt läuft alle 5 s weiter, ein Sprung über 20 s gälte als Stillstand */
+const beat = async (st: State, ms: number): Promise<void> => {
+  for (let t = 0; t < ms; t += 5000) {
+    advance(5000);
+    dir.dirTick(st, 'ABCD');
+    await flush();
+  }
+};
 
 let mem: Map<string, string>;
 beforeEach(async () => {
@@ -86,9 +95,7 @@ describe('dirTick', () => {
     const st = table();
     dir.dirTick(st, 'ABCD');
     await flush();
-    advance(31_000);
-    dir.dirTick(st, 'ABCD');
-    await flush();
+    await beat(st, 30_000);
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(toast).toHaveBeenCalledTimes(1);
   });
@@ -138,8 +145,7 @@ describe('dirTick', () => {
     dir.dirTick(st, 'ABCD');
     await flush();
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    advance(26_000);
-    dir.dirTick(st, 'ABCD');
+    await beat(st, 25_000);
     expect(fetchMock).toHaveBeenCalledTimes(2);
     // Änderung von frei nach 5 s: noch gesperrt, nach 11 s sofort
     advance(5_000);
@@ -215,11 +221,11 @@ describe('2.30 Schlüssel des Tisches', () => {
   const chain = (): unknown => JSON.parse(mem.get('schnautz:dirkey:ABCD') ?? 'null');
   const keep = (...k: string[]): void => void mem.set('schnautz:dirkey:ABCD', JSON.stringify(k));
   /** Verbindung eines Gasts, der am Tisch sitzt */
-  function seat(pid: string, open = true) {
-    const conn = { open } as never;
+  function seat(pid: string) {
+    const conn = { open: true } as never;
     H.conns.set(pid, conn);
     H.info.set(conn, { seen: 0, chat: 0, replaced: false });
-    return conn as { open: boolean };
+    H.keys[pid] = 'k-' + pid;
   }
   const tick = async (st: State, ms = 0): Promise<void> => {
     advance(ms);
@@ -227,33 +233,40 @@ describe('2.30 Schlüssel des Tisches', () => {
     await flush();
   };
 
-  it('jede Verbindung bekommt genau einmal einen eigenen, gemeldet wird, wer gerade da ist', async () => {
+  it('gemeldet wird je Gast mit Platzschlüssel einer, der Gast bekommt ihn einmal je Verbindung', async () => {
     const { hostSend } = (await import('../../src/net/host')) as unknown as { hostSend: ReturnType<typeof vi.fn> };
+    hostSend.mockClear();
     const st = table();
-    const g1 = seat('g1');
-    seat('g2');
-    seat('g3', false);
-    await tick(st);
-    const keys = calls()[0].body.p_nachfolger as string[];
-    expect(keys).toHaveLength(2);
-    expect(new Set([...keys, calls()[0].body.p_schluessel]).size).toBe(3);
-    expect(hostSend.mock.calls.map((c) => c[1])).toEqual(keys.map((k) => ({ t: 'dirkey', k })));
-    // Einer ist weg: Die nächste Meldung kommt vor der halben Minute und nennt ihn nicht mehr
-    g1.open = false;
-    await tick(st, 11_000);
-    expect(calls()[1].body.p_nachfolger).toEqual([keys[1]]);
-    expect(hostSend).toHaveBeenCalledTimes(2);
-    // Eine neue Verbindung an demselben Platz bekommt einen neuen Schlüssel
     seat('g1');
+    await tick(st);
+    const [k] = calls()[0].body.p_nachfolger as string[];
+    // Weder der Gastgeber noch die KI, und auch der Gast bekommt seinen erst, wenn der Server ihn sicher hat
+    expect(calls()[0].body.p_nachfolger).toHaveLength(1);
+    expect(k).not.toBe(calls()[0].body.p_schluessel);
+    expect(hostSend).not.toHaveBeenCalled();
     await tick(st, 11_000);
-    expect(calls()[2].body.p_nachfolger).toHaveLength(2);
-    expect(calls()[2].body.p_nachfolger).not.toContain(keys[0]);
+    expect(hostSend.mock.calls.map((c) => c[1])).toEqual([{ t: 'dirkey', k }]);
+    // Offline bleibt er in der Liste, die neue Verbindung bekommt denselben noch einmal
+    H.conns.clear();
+    await beat(st, 30_000);
+    expect(calls()).toHaveLength(3);
+    expect(calls().at(-1)!.body.p_nachfolger).toEqual([k]);
+    seat('g1');
+    await tick(st, 5000);
+    await tick(st, 5000);
+    expect(hostSend.mock.calls.map((c) => c[1])).toEqual([
+      { t: 'dirkey', k },
+      { t: 'dirkey', k },
+    ]);
   });
 
-  it('höchstens sieben', async () => {
-    for (let i = 0; i < 9; i++) seat(`g${i}`);
-    await tick(table());
-    expect(calls()[0].body.p_nachfolger).toHaveLength(7);
+  it('abgelehnt: Unbekannte Schlüssel lassen nicht alle zehn Sekunden melden', async () => {
+    const st = table();
+    seat('g1');
+    answer = no(410, 'PT410');
+    await tick(st);
+    await tick(st, 11_000);
+    expect(calls()).toHaveLength(1);
   });
 
   it('der Wechsel gilt erst mit der Antwort, danach meldet nur noch der neue', async () => {
@@ -267,7 +280,7 @@ describe('2.30 Schlüssel des Tisches', () => {
     await tick(st, 11_000);
     expect(calls()[1].body).toMatchObject({ p_schluessel: K1, p_neu: K2 });
     expect(chain()).toEqual([K2]);
-    await tick(st, 31_000);
+    await beat(st, 15_000);
     expect(calls()[2].body.p_schluessel).toBe(K2);
     expect(calls()[2].body).not.toHaveProperty('p_neu');
   });
@@ -284,7 +297,7 @@ describe('2.30 Schlüssel des Tisches', () => {
     expect(toast).not.toHaveBeenCalled();
     answer = no(410, 'PT410');
     await tick(st, 11_000);
-    expect(toast).toHaveBeenCalledTimes(1);
+    expect(toast.mock.calls).toEqual([[NET_TEXT.dirGone]]);
     await tick(st, 11_000);
     expect(calls()).toHaveLength(3);
     expect(chain()).toEqual([K1, K2]);
@@ -318,10 +331,13 @@ describe('2.30 Schlüssel des Tisches', () => {
   it('Zumachen mitten im Wechsel schließt mit beiden', async () => {
     keep(K1, K2);
     const st = table();
+    seat('g1');
     answer = no(409, 'PT409');
     await tick(st);
+    expect(mem.has('schnautz:dirheirs')).toBe(true);
     st.rules.open = false;
     await tick(st);
+    expect(mem.has('schnautz:dirheirs')).toBe(false);
     expect(calls().slice(1)).toEqual(
       [K1, K2].map((k) => ({
         url: expect.stringMatching(/tisch_schliessen$/) as string,
@@ -340,7 +356,7 @@ describe('2.30 Schlüssel des Tisches', () => {
     expect(calls()).toHaveLength(1);
   });
 
-  it('nach einem Stillstand um Coins erst neu anmelden, dann melden', async () => {
+  it('nach einem Stillstand erst neu anmelden, dann melden', async () => {
     const peer = H.peer as unknown as { on: ReturnType<typeof vi.fn>; disconnect: ReturnType<typeof vi.fn> };
     const st = table();
     st.rules.stake = 400;
@@ -358,10 +374,6 @@ describe('2.30 Schlüssel des Tisches', () => {
     await tick(st, 4000);
     expect(peer.disconnect).toHaveBeenCalledTimes(1);
     expect(calls()).toHaveLength(n + 1);
-    // Ohne Einsatz eilt es nicht
-    delete st.rules.stake;
-    await tick(st, 40_000);
-    expect(peer.disconnect).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -488,9 +500,7 @@ describe('W74 Figur des Gastgebers (p_avatar)', () => {
     // Sonst alles gleich wie im ersten Versuch
     expect({ ...first.body, p_avatar: undefined }).toEqual({ ...again.body, p_avatar: undefined });
     expect(toast).not.toHaveBeenCalled();
-    advance(31_000);
-    dir.dirTick(st, 'ABCD');
-    await flush();
+    await beat(st, 30_000);
     expect(calls()).toHaveLength(3);
     expect(calls()[2].body).not.toHaveProperty('p_avatar');
   });

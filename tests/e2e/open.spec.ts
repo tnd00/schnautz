@@ -538,6 +538,8 @@ test('2.30: Nach einem Absturz meldet der Nachfolger mit dem Schlüssel, den der
   const [key] = last(stub)!.p_nachfolger as string[];
   expect(key).toMatch(/^[0-9a-f]{24}$/);
   expect(key).not.toBe(own);
+  // Der Gast bekommt ihn erst, wenn das Verzeichnis ihn sicher hat
+  await expect.poll(() => guest.evaluate(() => window.__schnautz?.G.dirkey), { timeout: 30_000 }).toBe(key);
 
   await host.close();
   await expect.poll(() => named(heir, 'tisch_melden').length, { timeout: 60_000 }).toBeGreaterThan(1);

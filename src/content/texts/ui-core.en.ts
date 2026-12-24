@@ -9,6 +9,7 @@ const ordinal = (n: number): string => {
 export const NET_TEXT = {
   noConn: 'No connection right now. One moment…',
   dirMissing: "Your table isn't in the list right now. Inviting with the code still works.",
+  dirGone: "This table won't make it back into the list. Best to open a new one.",
   notFound: (code: string) => `No table with the code ${code}. Check the code or ask if the table is still open.`,
   gone: (code: string) => `Table ${code} isn't answering anymore. Maybe the host closed it or opened a new one.`,
   server: "Can't reach the server. Check your internet and try again.",

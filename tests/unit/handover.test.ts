@@ -385,6 +385,14 @@ describe('2.30 Schlüssel fürs Verzeichnis', () => {
   const FRESH = expect.stringMatching(/^[0-9a-f]{24}$/) as string;
   const chain = (): unknown => JSON.parse(localStorage.getItem('schnautz:dirkey:ABCDE') ?? 'null');
   const keep = (x: unknown): void => localStorage.setItem('schnautz:dirkey:ABCDE', JSON.stringify(x));
+  /** Schlüssel der Gäste, sie gehören dem, der sie ausgegeben hat, und gehen nie mit */
+  const HEIR = 'd4'.repeat(12);
+  const heirs = (): string | null => localStorage.getItem('schnautz:dirheirs');
+  const keepHeirs = (): void =>
+    localStorage.setItem(
+      'schnautz:dirheirs',
+      JSON.stringify({ code: 'ABCDE', seats: { 'p-tom': { k: HEIR, of: 'k-tom', ok: true } } }),
+    );
   /** Dieser Tab ist Mia und bekommt den Stand, den Lena ihr geschickt hat */
   async function miaTakes(): Promise<void> {
     localStorage.removeItem('schnautz:dirkey:ABCDE');
@@ -399,15 +407,20 @@ describe('2.30 Schlüssel fürs Verzeichnis', () => {
     asHost(st);
     // Die Antwort auf den letzten Wechsel steht noch aus
     keep([K1, K2]);
+    keepHeirs();
     act(st, 'h', { type: 'host', id: 'p-mia' });
     HO.handOff();
     expect(received(mia).dir).toEqual([K1, K2]);
+    expect(JSON.stringify(received(mia))).not.toContain(HEIR);
     expect(chain()).toEqual([K1, K2]);
     mia.emit('data', { t: 'handover-ok' });
-    expect(chain()).toBeNull();
+    expect([chain(), heirs()]).toEqual([null, null]);
+    // Mia hatte diesen Tisch schon einmal, die Schlüssel von damals gelten nicht mehr
+    keepHeirs();
     await miaTakes();
     expect(hostResume).toHaveBeenCalled();
     expect(chain()).toEqual([K1, K2, FRESH]);
+    expect(heirs()).toBeNull();
   });
 
   it('gescheitert: Der Schlüssel kann draußen sein, der alte Gastgeber nimmt einen neuen', () => {
@@ -415,10 +428,12 @@ describe('2.30 Schlüssel fürs Verzeichnis', () => {
     asHost(st);
     // So stand er bis 2.29 im Speicher
     keep(K1);
+    keepHeirs();
     act(st, 'h', { type: 'host', id: 'p-tom' });
     HO.handOff();
     vi.advanceTimersByTime(HO.ACK_MS);
     expect(chain()).toEqual([K1, FRESH]);
+    expect(heirs()).toContain(HEIR);
   });
 
   it('nach einem Absturz gilt der eigene Gastschlüssel, sofort abgelöst von einem frischen', async () => {
@@ -441,8 +456,9 @@ describe('2.30 Schlüssel fürs Verzeichnis', () => {
     expect(chain()).toBeNull();
     asHost(table());
     keep([K1]);
+    keepHeirs();
     HO.hostToGuest();
-    expect(chain()).toBeNull();
+    expect([chain(), heirs()]).toEqual([null, null]);
   });
 
   it('die Kette wird nie länger als drei und verliert den gültigen nicht', async () => {
@@ -453,6 +469,13 @@ describe('2.30 Schlüssel fürs Verzeichnis', () => {
     renewKey('ABCDE');
     expect(chain()).toEqual([K1, K2, FRESH]);
     expect(chainOf('ABCDE')[2]).not.toBe(third);
+  });
+
+  it('die Schlüssel der Gäste gelten nur am eigenen Tisch', async () => {
+    const { heirsOf } = await import('../../src/net/dirkeys');
+    keepHeirs();
+    expect(Object.keys(heirsOf('ABCDE'))).toEqual(['p-tom']);
+    expect(heirsOf('XXXXX')).toEqual({});
   });
 });
 

@@ -24,6 +24,40 @@ export const chainOf = (code: string): string[] => asChain(LS.get<unknown>(at(co
 export const setChain = (code: string, keys: readonly string[]): void =>
   keys.length ? LS.set(at(code), keys) : LS.del(at(code));
 
+/** Schlüssel eines Gasts, mit dem er nach einem Absturz übernehmen darf (`p_nachfolger`) */
+export interface Heir {
+  k: string;
+  /** Platzschlüssel (H.keys), zu dem er gehört: Wechselt der Platz den Besitzer, gilt er nicht mehr */
+  of: string;
+  /** Der Server kennt ihn sicher, erst dann bekommt ihn der Gast */
+  ok?: true;
+}
+
+/**
+ * Je Platz, gespeichert: Sie gelten beim Server weiter, wenn der Gastgeber neu lädt oder alle Verbindungen abreißen. Ein
+ * fester Ort für alle Tische, ein Gerät ist immer nur an einem Gastgeber, und so bleibt von alten nichts liegen
+ */
+export function heirsOf(code: string): Record<string, Heir> {
+  const x = LS.get<{ code?: unknown; seats?: unknown } | null>('dirheirs', null);
+  if (x?.code !== code || !x.seats || typeof x.seats !== 'object') return {};
+  return Object.fromEntries(
+    Object.entries(x.seats as Record<string, Partial<Heir> | null>).flatMap(([pid, h]) =>
+      isKey(h?.k) && typeof h.of === 'string'
+        ? [[pid, { k: h.k, of: h.of, ...(h.ok === true ? { ok: true } : {}) }]]
+        : [],
+    ),
+  );
+}
+
+export const setHeirs = (code: string, heirs: Readonly<Record<string, Heir>>): void =>
+  Object.keys(heirs).length ? LS.set('dirheirs', { code, seats: heirs }) : LS.del('dirheirs');
+
+/** Der Tisch gehört jetzt jemand anderem */
+export function dropKeys(code: string): void {
+  setChain(code, []);
+  setHeirs(code, {});
+}
+
 /** Den Schlüssel kennt jetzt noch jemand (Übernahme, gescheiterte Übergabe): Die nächste Meldung löst ihn ab */
 export const renewKey = (code: string, keys: readonly string[] = chainOf(code)): void =>
   setChain(code, keys.length ? [...keys.slice(0, CHAIN_MAX - 1), newKey()] : []);

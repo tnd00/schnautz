@@ -18,7 +18,7 @@ import { SEAT } from '../content/texts/seat';
 import { hostNote } from '../ui/effects';
 import { G, guestStart, guestStop, hostGone, sendToHost } from './guest';
 import { dropKnock, H, hostClose, hostCommit, hostResume, hostSend, REJOIN_MS, stopHostClocks } from './host';
-import { asChain, chainOf, renewKey, setChain } from './dirkeys';
+import { asChain, chainOf, dropKeys, renewKey, setHeirs } from './dirkeys';
 import { genId, PREFIX, peerOptions } from './ids';
 import { peerLib } from './peerlib';
 import { asMessage, asSavedHost, type HostMessage, type SavedHost } from './protocol';
@@ -193,7 +193,7 @@ function done(o: Out): void {
   if (o.timer) clearTimeout(o.timer);
   o.off?.();
   dlog('net', 'Übergabe bestätigt, der Tisch zieht um');
-  setChain(o.code, []);
+  dropKeys(o.code);
   o.conns.forEach((c) => hostSend(c, { t: 'moving', to: o.to }));
   // Kurz warten, damit `moving` noch rausgeht
   safeDestroy(o.peer, 400);
@@ -376,6 +376,7 @@ async function becomeHost(h: Handover): Promise<void> {
     guestStop();
     // Den Schlüssel kannte der alte Gastgeber: Mit der ersten Meldung legt dieser Platz einen eigenen fest
     renewKey(code, h.dir ?? []);
+    setHeirs(code, {});
     hostResume(h, true);
     H.took = back;
   } finally {
@@ -432,7 +433,7 @@ export function hostToGuest(): void {
   safeDestroy(H.peer);
   Object.assign(H, { peer: null, st: null, live: false, conns: new Map(), took: null });
   if (asSavedHost(LS.get<unknown>('host', null))?.code === code) LS.del('host');
-  setChain(code, []);
+  dropKeys(code);
   releaseHostLock();
   guestStart(code, back.name, back.pid, back.key, true, !!took);
   // Ohne vorige Ansicht meldet die erste, wer den Tisch übernommen hat (guest.ts)
