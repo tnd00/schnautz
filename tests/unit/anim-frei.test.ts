@@ -81,3 +81,9 @@ it('auch ein ausgeblendetes Element gibt seine Animation frei', () => {
   vi.runAllTimers();
   expect(ablauf).toEqual(['commit', 'cancel']);
 });
+
+it('kann der Browser keine Animationen, bleibt es dabei', () => {
+  vi.stubGlobal('Element', class {});
+  freeAnimations();
+  expect('animate' in Element.prototype).toBe(false);
+});
