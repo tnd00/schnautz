@@ -1,9 +1,9 @@
 /*
  * Namen kürzen (W98) und Namensfilter für offene Tische (2.16), ohne DOM. Die Funktion public.name_ok in Supabase
  * filtert genauso (supabase/migrations): klein schreiben, Unicode zerlegen und Akzente weg, Leetspeak auflösen, alles
- * außer a bis z wird Wortgrenze. Einzelne Buchstaben hintereinander („H u r e“) zählen als ein Wort. Gesperrt ist ein
- * Name, wenn eines seiner Wörter einen Stamm enthält. So bleibt „Anna Zimmer“ erlaubt, „Hïtler“ und „H3ilhitler“
- * nicht.
+ * außer a bis z wird Wortgrenze. Einzelne Buchstaben hintereinander („H u r e“) zählen als ein Wort. So bleibt „Anna
+ * Zimmer“ erlaubt, „Hïtler“ und „H3ilhitler“ nicht. Die Liste kommt aus dem Swift-Repo (supabase/web/namen): `stems`
+ * gelten auch mitten im Wort, `words` nur als ganze Wörter, `raw` für andere Schriften so, wie es dasteht.
  */
 import names from '../content/blocked-names.json' with { type: 'json' };
 
@@ -60,11 +60,36 @@ export const normalizeName = (s: string): string => nameWords(s).join('');
 const FINE =
   /(?:an|ver|ent|lok|zug|reise|spiel|tabellen|geschafts)fuhrer|fuhrerschein|schinken|(?:kon|dis)kreten|ladebild|etwat|twatch|therapist|schlamperei|verschlampe/g;
 
-/** Chat durch denselben Filter wie Namen (W28, W88), nur ohne die harmlosen Wörter. Der Rest rückt zusammen */
-export const chatOk = (s: string): boolean => nameOk(nameWords(s).join(' ').replace(FINE, ''));
+/** „n!gger“: ! und | mitten im Wort zählen auch als i */
+const bang = (s: string): string => s.replace(/(\S)[!|](?=\S)/g, '$1i');
 
-/** Gesperrt, wenn ein Wort einen Stamm enthält. extra für Tests und spätere Zusätze. */
+const rawOk = (s: string): boolean => {
+  const t = s.toLowerCase().normalize('NFC');
+  return !names.raw.some((x) => t.includes(x));
+};
+
+/**
+ * Chat durch denselben Filter wie Namen (W28, W88), nur ohne die harmlosen Wörter. Der Rest rückt zusammen. Das
+ * tschechische „hůře“ (schlechter) sieht ohne Akzente aus wie „Hure“ und fällt deshalb vorher heraus
+ */
+export function chatOk(s: string): boolean {
+  const t = s.normalize('NFC').replace(/hůře/gi, ' ');
+  return rawOk(t) && [t, bang(t)].every((q) => nameOk(nameWords(q).join(' ').replace(FINE, '')));
+}
+
+/**
+ * Gesperrt nach der Liste, auch mit gedehnten Buchstaben („fuuuck“): drei und mehr gleiche zählen als einer und als
+ * zwei. extra für Tests und spätere Zusätze
+ */
 export function nameOk(s: string, extra: readonly string[] = []): boolean {
   const stems = [...names.stems, ...extra];
-  return !nameWords(s).some((w) => stems.some((x) => w.includes(x)));
+  const bad = (t: string): boolean =>
+    stems.some((x) => t.includes(x)) || names.words.some((x) => ` ${t} `.includes(` ${x} `));
+  return (
+    rawOk(s) &&
+    [s, bang(s)].every((q) => {
+      const t = nameWords(q).join(' ');
+      return ![t, t.replace(/(.)\1{2,}/g, '$1'), t.replace(/(.)\1{2,}/g, '$1$1')].some(bad);
+    })
+  );
 }

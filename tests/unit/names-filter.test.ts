@@ -4,7 +4,9 @@ import { BOT_NAMES } from '../../src/content/names';
 import { PHRASES, phraseOf, QUICK } from '../../src/content/texts/quick';
 import { PHRASES as PHRASES_EN } from '../../src/content/texts/quick.en';
 import { cosmIds } from '../../src/game/cosmetics';
-import { chatOk, nameOk, normalizeName } from '../../src/game/names-filter';
+import { chatOk, nameOk, nameWords, normalizeName } from '../../src/game/names-filter';
+import blocked from '../../src/content/blocked-names.json' with { type: 'json' };
+import beispiele from '../fixtures/namen-beispiele.json' with { type: 'json' };
 
 describe('nameOk', () => {
   it('sperrt Schimpfwörter auch verkleidet', () => {
@@ -57,6 +59,25 @@ describe('nameOk', () => {
       'F i c k e r',
     );
     expect(bad.filter((t) => chatOk(t))).toEqual([]);
+  });
+
+  it('trifft alle Beispiele, an denen sich auch der Server prüft, als Name und im Chat', () => {
+    expect(beispiele.gesperrt.filter((t) => nameOk(t) || chatOk(t))).toEqual([]);
+    expect(beispiele.erlaubt.filter((t) => !nameOk(t) || !chatOk(t))).toEqual([]);
+  });
+
+  it('jeder Eintrag steht einmal und in Normalform in der Liste und sperrt sich selbst', () => {
+    const all = [...blocked.stems, ...blocked.words];
+    expect(new Set(all).size).toBe(all.length);
+    expect(all.filter((x) => nameWords(x).join(' ') !== x)).toEqual([]);
+    expect([...all, ...blocked.raw].filter((x) => nameOk(x))).toEqual([]);
+  });
+
+  it('das tschechische „hůře“ geht im Chat durch, auch zerlegt, „Hure“ daneben nicht', () => {
+    for (const t of ['hraješ hůře než já', 'HŮŘE!', 'hůře'.normalize('NFD')]) expect(chatOk(t), t).toBe(true);
+    for (const t of ['Hure', 'hůře, du Hure', 'hure']) expect(chatOk(t), t).toBe(false);
+    // Den Namen prüft der Server genauso, dort gibt es keine Ausnahmen
+    expect(nameOk('hůře')).toBe(false);
   });
 
   it('nimmt zusätzliche Stämme', () => {

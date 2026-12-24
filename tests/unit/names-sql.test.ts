@@ -39,12 +39,6 @@ describe.each(FILES)('Migration %s', (file) => {
   const code = load(file);
   const fns = code.split(/create or replace function/i).slice(1);
 
-  it('enthält jeden gesperrten Namensstamm', () => {
-    const literal = code.match(/array\[([^\]]*)\]/i)?.[1] ?? '';
-    const stems = [...literal.matchAll(/'([a-z]+)'/g)].map((m) => m[1]);
-    expect(stems).toEqual(blocked.stems);
-  });
-
   it('gibt anon keine Rechte auf Tabellen', () => {
     for (const line of code.split('\n')) {
       if (/^\s*grant\b/i.test(line)) expect(line).toMatch(/grant execute on function/i);
@@ -103,5 +97,14 @@ describe('Migration 20261210160000_einsatz.sql (W37, Nachtrag konten)', () => {
     expect(code).toMatch(/'Zu viele Konten'/);
     const list = code.slice(code.search(/create function public\.offene_tische\(/i));
     expect(list.split(/\$\$/)[0] + list.split(/\$\$/)[1]).not.toMatch(/konten/);
+  });
+});
+
+describe('Migration 20261225010000_namensfilter.sql (ersetzt den Filter der alten Migrationen)', () => {
+  it('trägt genau die Liste aus src/content/blocked-names.json', () => {
+    const lists = [...load('20261225010000_namensfilter.sql').matchAll(/array\[([^\]]*)\]/gi)].map((m) =>
+      [...m[1].matchAll(/'([^']*)'/g)].map((x) => x[1]),
+    );
+    expect(lists).toEqual([blocked.stems, blocked.words, blocked.raw]);
   });
 });
