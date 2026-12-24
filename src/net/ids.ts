@@ -34,7 +34,9 @@ export const NAME_MAX = 16;
 
 export const cleanName = (s: unknown): string =>
   cut(
+    // W113: Ein ä aus a und zwei Punkten zählt sonst doppelt, und am Ende fehlt ein Buchstabe
     String(s || '')
+      .normalize('NFC')
       .replace(/\s+/g, ' ')
       .replace(NAME_BAD, '')
       .trim(),

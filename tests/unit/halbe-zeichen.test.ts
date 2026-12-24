@@ -53,6 +53,12 @@ describe('jede Stelle, die kürzt', () => {
     }
   });
 
+  it('W113: ein ä aus a und zwei Punkten zählt im Namen als ein Zeichen', () => {
+    const n = 'Bärbel Müllermän';
+    expect(n).toHaveLength(NAME_MAX);
+    expect(cleanName(n.normalize('NFD'))).toBe(n);
+  });
+
   it('doppelter Name', () => {
     for (const s of umGrenze(13)) {
       const name = cleanName(s);
