@@ -245,7 +245,7 @@ describe('Szene Shithead', () => {
     expect(platz(s, 'b').etikett).toMatchObject({ art: 'rein' });
     const a = sceneFor(st, 'a', 'shithead-4er-fremd');
     expect(knoepfe(a)).toEqual([
-      { id: 'shthrow', text: SH_UI.throwIn(1, false), art: 'los', ok: true, puls: true, ausserReihe: true },
+      { id: 'shthrow', text: SH_UI.throwIn(1, false), art: 'los', ok: true, puls: true, ausserReihe: true, rein: true },
     ]);
     expect(zone(a, 'pile')).toMatchObject({ text: SH_TABLE.throwIn, warn: true });
   });
@@ -393,7 +393,7 @@ describe('Eingaben aus der App', () => {
     flush();
     const s = shithead.build(App.view!).szene;
     expect(knoepfe(s).filter((k) => k.ausserReihe)).toMatchObject([
-      { id: 'shbomb', text: own(SH_UI.bombIn('2× 9')), symbol: 'bombe', ok: true },
+      { id: 'shbomb', text: own(SH_UI.bombIn('2× 9')), symbol: 'bombe', ok: true, rein: true },
     ]);
     expect(teil(s, 'hand:H9').tap).toBeUndefined();
     command({ t: 'ablegen', von: 'hand:H9', nach: 'pile' });

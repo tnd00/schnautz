@@ -367,7 +367,8 @@ function bar(v: View, b: Built): J | undefined {
   if (q) btns.push({ act: q, label: html, intent: 'go', cls: '', ok: true, pulse: true });
   return barOf(shown(v), b, btns, press, {
     quick: shSpec.status(v).quick,
-    more: (k) => (k.act === q ? { ausserReihe: true, ...(html.includes('btn bomb') ? { symbol: 'bombe' } : {}) } : {}),
+    more: (k) =>
+      k.act === q ? { ausserReihe: true, rein: true, ...(html.includes('btn bomb') ? { symbol: 'bombe' } : {}) } : {},
   });
 }
 

@@ -18,7 +18,11 @@ export interface Meldung {
   symbol?: string;
   ton?: string;
   dauerMs?: number;
+  /** Muss der Vorleser zu Ende sagen, gleich danach kommt schon „Du bist dran“ oder das Ergebnis */
+  wichtig?: true;
 }
+
+const WICHTIG: ReadonlySet<string> = new Set(['knock', 'cbcabo', 'result']);
 
 const STUFE: Readonly<Record<Level, Meldung['stufe']>> = { small: 'klein', mid: 'mittel', big: 'gross' };
 
@@ -43,5 +47,6 @@ export function meldungOf(c: CueEvent, m: Msg): Meldung {
     ...(gross && symbol ? { symbol } : {}),
     ...(gross && m.tone ? { ton: m.tone } : {}),
     ...(m.ms ? { dauerMs: Math.min(8000, Math.max(500, Math.round(m.ms))) } : {}),
+    ...(WICHTIG.has(c.kind) ? { wichtig: true as const } : {}),
   };
 }

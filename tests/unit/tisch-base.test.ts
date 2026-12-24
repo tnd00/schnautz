@@ -293,6 +293,13 @@ describe('W81: Meldungen', () => {
     expect(meldungOf(cue('big'), { text: 'Fertig' }).titel).toBe('Fertig');
   });
 
+  it('sagt, was der Vorleser zu Ende sagen muss', () => {
+    App.view = view();
+    const w = (kind: string): unknown => meldungOf({ level: 'big', kind }, { text: 'Geklopft!' }).wichtig;
+    expect(['knock', 'cbcabo', 'result'].map(w)).toEqual([true, true, true]);
+    expect(w('shbomb')).toBeUndefined();
+  });
+
   it('klebt keine Sätze zusammen, auch nicht Satz und Plakette (Schnautz am Rundenende)', () => {
     const sub = 'Tom klopft mit 11 ♠️.<span class="szcqs"><span class="szcq">🛟 Du schwimmst jetzt</span></span>';
     expect(meldungOf(cue('big'), { text: 'Aufgedeckt!', sub }).unter).toBe(
