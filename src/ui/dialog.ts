@@ -230,7 +230,6 @@ function initMenu(): void {
   const menu = $opt('#menu');
   if (!menu) return;
   menu.setAttribute('role', 'group');
-  if (!menu.hasAttribute('aria-label')) menu.setAttribute('aria-label', 'Menü');
   let was = menu.hidden;
   new MutationObserver(() => {
     if (menu.hidden === was) return;

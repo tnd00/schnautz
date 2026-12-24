@@ -14,6 +14,7 @@ import { cueOf, type LevelCtx } from './levels';
 import { seatVia } from './band';
 import { SEAT } from '../content/texts/seat';
 import { TABLE } from '../content/texts/table';
+import { RM_UI } from '../content/texts/ui-sz-sh';
 import { myMoveNow, myTurn, nameOf, pById } from './helpers';
 import { betEffect, BETUI } from './render/bets';
 import { duelResult, duelRunning, rematchAnn } from './render/rematch';
@@ -66,7 +67,7 @@ export function effects(prev: View, v: View, seqd = false): void {
     if (e.k === 'rematch') {
       const a = rematchAnn(v, e);
       emit(cueOf(e, c), {
-        text: 'Revanche!',
+        text: RM_UI.ann.label,
         icon: '⚔️',
         tone: 'red',
         title: a.title,

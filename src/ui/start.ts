@@ -8,6 +8,7 @@ import { CATEGORY_NAME, GAME_INFO, GAME_NAME, isGame, isNewGame } from '../game/
 import { nameOk } from '../game/names-filter';
 import { rj } from '../game/reject';
 import { ctxOfView, rejectText } from '../content/texts';
+import { START_TEXT } from '../content/texts/ui-core';
 import { offeredGames } from './app-games';
 import type { GameKind } from '../game/types';
 import { APP_VERSION } from '../content/version';
@@ -134,7 +135,7 @@ export function readName(): string | null {
     inp.focus();
     shakeEl(inp);
     if (n) startToast(rejectText(rj('open.name'), ctxOfView(App.view)), 'open.name');
-    else startToast('Sag kurz, wie du heißt.', 'start.name');
+    else startToast(START_TEXT.name, 'start.name');
     return null;
   }
   LS.set('name', n);

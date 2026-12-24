@@ -17,6 +17,8 @@ import { PHRASES as DE } from '../../src/content/texts/quick';
 import { PHRASES as EN } from '../../src/content/texts/quick.en';
 import { REPORT_TEXT as DE_REPORT } from '../../src/content/texts/report';
 import { REPORT_TEXT as EN_REPORT } from '../../src/content/texts/report.en';
+import { UPDATES_TEXT as DE_UPDATES } from '../../src/content/texts/updates';
+import { UPDATES_TEXT as EN_UPDATES } from '../../src/content/texts/updates.en';
 import { chooseGame, closeAll, fillWithBots, hostTable, joinTable, presetAt, startGame, view } from './helpers';
 import type { GameKind } from '../../src/game/types';
 
@@ -210,7 +212,7 @@ test('offener Tisch: Kurzspruch mit freiem Text im Payload, beim Gast kommt der 
   for (const p of [host, guest]) await expect.soft(p.locator('#log')).not.toContainText('0176');
 });
 
-test('Bogen „Melden oder blockieren“ ist im englischen Bau ganz englisch (W108)', async ({ browser }) => {
+test('„Melden oder blockieren“ und „Updates“ sind im englischen Bau ganz englisch (W108)', async ({ browser }) => {
   const { host, guest } = await mixedTable(browser);
   const sheet = (p: Page) => p.locator('#modal .oreport');
   /** Alles, was im Bogen steht oder vorgelesen wird */
@@ -234,4 +236,13 @@ test('Bogen „Melden oder blockieren“ ist im englischen Bau ganz englisch (W1
   await sheet(guest).locator('[data-o="block"]').click();
   await expect.soft(sheet(guest).locator('[data-o="block"]')).toHaveText(EN_REPORT.blocked);
   await expect.soft(guest.locator('#toasts')).toContainText(EN_REPORT.muted('Tahna'));
+
+  await guest.click('#modal .oreport [data-act="closemodal"]');
+  await guest.click('#btn-menu');
+  await guest.click('#menu-updates');
+  const updates = guest.locator('#modal .updates');
+  for (const t of ['latest', 'current', 'lead', 'sounds', 'privacy'] as const) {
+    await expect.soft(updates).toContainText(EN_UPDATES[t]);
+    await expect.soft(updates).not.toContainText(DE_UPDATES[t]);
+  }
 });

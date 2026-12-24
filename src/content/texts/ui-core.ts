@@ -45,6 +45,28 @@ export const NET_TEXT = {
   guestName: 'Gast',
 } as const;
 
+/** Aufmachen, Beitreten und der eigene Tisch in einem anderen Tab (src/ui/events.ts, start.ts) */
+export const START_TEXT = {
+  name: 'Sag kurz, wie du heißt.',
+  code: 'Der Code hat fünf Zeichen.',
+  /** `code` leer, wenn der Tisch hier nicht gespeichert ist */
+  elsewhere: (code: string) =>
+    `Dein Tisch${code && ` ${code}`} läuft in einem anderen Tab. Dort beenden und hier neu aufmachen?`,
+  elsewhereOk: 'Neu aufmachen',
+  lose: (code: string) => `Dein laufender Tisch ${code} geht dann verloren. Trotzdem neu anfangen?`,
+  loseOk: 'Neu anfangen',
+  drop: 'Deinen Tisch verwerfen? Fortsetzen geht danach nicht mehr.',
+  dropOk: 'Verwerfen',
+  fetch: 'Dein Tisch wird in diesen Tab geholt…',
+  fetchSub: 'Der andere Tab gibt ihn gerade ab.',
+  close: 'Dein Tisch im anderen Tab wird geschlossen…',
+  closeSub: 'Gleich geht hier der neue auf.',
+  shareTitle: 'Kartentisch',
+  share: 'Komm an meinen Kartentisch!',
+  devFail: 'Das Dev-Menü ließ sich nicht laden.',
+  devOn: 'Dev-Menü freigeschaltet, es steht jetzt im Menü ⋯.',
+} as const;
+
 /** Fehlertexte und Rückfragen an die App (src/native/bridge.ts) */
 export const BRIDGE_TEXT = {
   again: 'Das hat gerade nicht geklappt. Versuch es gleich nochmal.',

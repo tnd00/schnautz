@@ -13,6 +13,7 @@
   "placeholder=\"Nachricht…\" aria-label=\"Nachricht\"": "placeholder=\"Message…\" aria-label=\"Message\"",
   "type=\"submit\">Senden</button>": "type=\"submit\">Send</button>",
   "Kurzspruch senden": "Send a quick phrase",
+  "class=\"boot-dots\" role=\"img\" aria-label=\"Lädt\"": "class=\"boot-dots\" role=\"img\" aria-label=\"Loading\"",
   "id=\"menu\" aria-label=\"Menü\"": "id=\"menu\" aria-label=\"Menu\"",
   "data-act=\"invite\">Einladen</button>": "data-act=\"invite\">Invite</button>",
   "data-act=\"menurules\">Regeln</button>": "data-act=\"menurules\">Rules</button>",

@@ -40,6 +40,8 @@ export const SEAT = {
   handBtn: 'Make host',
   handAsk: (name: string) => `Make ${name} the host? Then ${name} starts the games.`,
   handOk: 'Hand over',
+  kickAsk: (name: string) => `Kick ${name}? ${name} can't come back to this table.`,
+  kickOk: 'Kick out',
 } as const;
 
 export const LOBBY_TALK = {

@@ -1,4 +1,9 @@
-/* English twin of report.ts: sheet “Report or block” at the table, same wording as the app. */
+/* English twin of report.ts: open table switch and the “Report or block” sheet, same wording as the app. */
+
+export const OPEN_TEXT = {
+  hostOnly: 'The host decides whether the table is open.',
+  on: 'Your table is open. The chat only allows quick phrases now.',
+} as const;
 
 export const REPORT_TEXT = {
   title: 'Report or block',

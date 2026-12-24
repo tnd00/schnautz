@@ -22,16 +22,6 @@ const NUR_WEB = [
   'ui/render/lobby.ts',
   'ui/start.ts',
 ];
-/** Noch offen (W108, Liste bei a0). Hier kommt nichts dazu */
-const OFFEN = [
-  'open/index.ts',
-  'ui/dialog.ts',
-  'ui/effects.ts',
-  'ui/events.ts',
-  'ui/pasch/peek.ts',
-  'ui/render/updates.ts',
-];
-
 const DEUTSCH =
   /[äöüÄÖÜß„“]|\b(der|das|und|ist|nicht|keine?|mit|von|zum|zur|auf|für|deine?|eine?|noch|schon|hier|Tisch|Karten?|Spiel|Partie|Runde|Leute|Gastgeber|Melden|Blockier\w+|Verhalten|Danke|Abbrechen|Punkte?|Revanche|Aktuell\w*)\b/;
 
@@ -69,11 +59,11 @@ describe('W108: Kein deutscher Text ohne englischen Zwilling', () => {
   });
 
   it('was die App zeigen kann, steht in Modulen mit Zwilling', () => {
-    expect(funde.filter((x) => !passt(x.f, [...NUR_WEB, ...OFFEN]))).toEqual([]);
+    expect(funde.filter((x) => !passt(x.f, NUR_WEB))).toEqual([]);
   });
 
-  it('die Listen nennen nur Dateien, in denen wirklich noch etwas steht', () => {
-    for (const l of [...NUR_WEB, ...OFFEN])
+  it('die Liste nennt nur Dateien, in denen wirklich etwas steht', () => {
+    for (const l of NUR_WEB)
       expect(
         funde.some((x) => passt(x.f, [l])),
         String(l),

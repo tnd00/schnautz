@@ -148,6 +148,8 @@ export const RM_UI = {
     explain: (win: string): string => `⚔️ Revanche heißt Duell gegen ${win}, die nächste Partie entscheidet.`,
   },
   ann: {
+    /** Kleines Schild am Platz, wenn gerade etwas anderes groß läuft (src/ui/effects.ts) */
+    label: 'Revanche!',
     wantMe: 'Du willst Revanche!',
     want: (by: string): string => `${by} will Revanche!`,
     allSub: 'Alle nochmal an den Tisch.',

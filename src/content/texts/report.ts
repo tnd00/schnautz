@@ -1,5 +1,12 @@
-/* Bogen „Melden oder blockieren“ (src/open/report.ts, W108). Lädt mit ihm nach, nie aus dem Einstieg importieren. */
+/* Texte des Stücks src/open (W108), laden mit ihm nach, nie aus dem Einstieg importieren. */
 
+/** Offener Tisch an oder aus (src/open/index.ts) */
+export const OPEN_TEXT = {
+  hostOnly: 'Ob der Tisch offen ist, entscheidet der Gastgeber.',
+  on: 'Dein Tisch ist offen. Im Chat gibt es jetzt nur Kurzsprüche.',
+} as const;
+
+/** Bogen „Melden oder blockieren“ (src/open/report.ts) */
 export const REPORT_TEXT = {
   title: 'Melden oder blockieren',
   report: 'Melden',

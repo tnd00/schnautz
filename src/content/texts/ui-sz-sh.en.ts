@@ -137,6 +137,7 @@ export const RM_UI = {
     explain: (win: string): string => `⚔️ A rematch means a duel against ${win}, the next game decides.`,
   },
   ann: {
+    label: 'Rematch!',
     wantMe: 'You want a rematch!',
     want: (by: string): string => `${by} wants a rematch!`,
     allSub: 'Everyone back to the table.',

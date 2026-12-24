@@ -58,6 +58,9 @@ export const SEAT = {
   handBtn: 'Gastgeber weitergeben',
   handAsk: (name: string) => `Gastgeber an ${name} weitergeben? Dann startet ${name} die Partien.`,
   handOk: 'Weitergeben',
+  /** Rauswerfen in der Lobby, mit Rückfrage */
+  kickAsk: (name: string) => `${name} rauswerfen? An diesen Tisch kommt ${name} nicht mehr zurück.`,
+  kickOk: 'Rauswerfen',
 } as const;
 
 /** W28: Chat, Abstimmen und Reaktionen in der Lobby (src/ui/render/lobby.ts) */

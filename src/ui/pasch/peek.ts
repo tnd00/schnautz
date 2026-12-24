@@ -25,8 +25,6 @@ import { inkOf, paBonusState, paFields, paMax, paPoints, STRIKE } from './logic'
 /** Wessen Block gerade offen ist (nur auf diesem Gerät) */
 export const PEEK = { pid: null as string | null, raf: 0 };
 
-const ptsText = (n: number): string => `${n} ${n === 1 ? 'Punkt' : 'Punkte'}`;
-
 /** Markup des fremden Blocks, null, wenn kein Gegner mit Block gewählt ist */
 export function peekHTML(v: View): string | null {
   const pid = PEEK.pid;
@@ -64,7 +62,7 @@ export function peekHTML(v: View): string | null {
     `<section id="papeek" class="papeek" aria-label="${esc(PA_UI.peekSay(name))}">` +
     `<header class="pkhead"><span class="pkav" aria-hidden="true">${esc(initial(name))}</span>` +
     `<span class="pkname">${PA_UI.blockOf(`<b>${esc(name)}</b>`)}</span>` +
-    `<b class="pksum" aria-label="${esc(ptsText(total))}">${total}</b></header>` +
+    `<b class="pksum" aria-label="${esc(PA_UI.points(total))}">${total}</b></header>` +
     `<div class="pkgrid"><div class="pkcol">${fs
       .filter((f) => PA_UPPER.includes(f))
       .map(row)
@@ -97,7 +95,7 @@ export function openPeek(pid: string): void {
   cancelAnimationFrame(PEEK.raf);
   PEEK.pid = pid;
   if (!v || !peekHTML(v)) return closePeek();
-  say(`${PA_UI.blockOf(nameOf(v, pid))}, ${ptsText(paPoints(v, pid))}`);
+  say(`${PA_UI.blockOf(nameOf(v, pid))}, ${PA_UI.points(paPoints(v, pid))}`);
   redraw();
   // Hinlegen wie einen Zettel, nur beim Öffnen, nicht bei jedem Neuzeichnen
   if (!reduceMotion())

@@ -1,6 +1,7 @@
 /*
  * Stück offener Tische (2.16), lädt nach über src/ui/open.ts. Wächter, Umschalten in der Lobby und die drei Bögen.
  */
+import { OPEN_TEXT } from '../content/texts/report';
 import { App } from '../ui/app';
 import { toast } from '../ui/feedback';
 import { doAct } from '../net/dispatch';
@@ -15,10 +16,10 @@ export type OpenCmd = 'toggle' | 'tables' | 'report' | 'quick';
 function toggleOpen(): void {
   const v = App.view;
   if (!v) return;
-  if (App.role !== 'host') return void toast('Ob der Tisch offen ist, entscheidet der Gastgeber.');
+  if (App.role !== 'host') return void toast(OPEN_TEXT.hostOnly);
   registerGuard();
   doAct({ type: 'rules', rules: { open: !v.rules.open } });
-  if (!v.rules.open && App.view?.rules.open) toast('Dein Tisch ist offen. Im Chat gibt es jetzt nur Kurzsprüche.');
+  if (!v.rules.open && App.view?.rules.open) toast(OPEN_TEXT.on);
 }
 
 export function run(k: OpenCmd): void {

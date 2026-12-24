@@ -7,6 +7,7 @@ import { seatLimit } from '../game/state';
 import { successorOf } from '../game/seats';
 import { ctxOfView, rejectText } from '../content/texts';
 import { SEAT } from '../content/texts/seat';
+import { BRIDGE_TEXT, START_TEXT } from '../content/texts/ui-core';
 import { UI_TEXT } from '../content/texts/ui-sheets';
 import { EMOTE_GAP_MS, SOUND_GAP_MS, SOUNDS_ALL, TOSS_ALL, TURN_SECS } from '../game/constants';
 import type { Action, GameKind, TossItem, View } from '../game/types';
@@ -180,7 +181,7 @@ export function confirmBox(text: string, ok: string, cb: () => void): void {
 
 /** Dev-Menü erst beim Öffnen nachladen, normale Gäste laden es nie. */
 function withDev(fn: (m: typeof import('../dev/menu')) => void): void {
-  import('../dev/menu').then(fn, () => toast('Das Dev-Menü ließ sich nicht laden.'));
+  import('../dev/menu').then(fn, () => toast(START_TEXT.devFail));
 }
 
 /** Fünf schnelle Tipps auf die Versionszeile unter Updates schalten das Dev-Menü frei. */
@@ -193,7 +194,7 @@ function devTap(): void {
   DEVTAP.n = 0;
   if (!LS.get('dev', false)) {
     LS.set('dev', true);
-    toast('Dev-Menü freigeschaltet, es steht jetzt im Menü ⋯.', 3500);
+    toast(START_TEXT.devOn, 3500);
   }
   withDev((m) => m.openDev());
 }
@@ -497,7 +498,7 @@ function onAction(a: string, t: HTMLElement, viaCar = false): void {
     case 'kick': {
       const p = v && pById(v, String(t.dataset.id));
       if (p)
-        confirmBox(`${p.name} rauswerfen? An diesen Tisch kommt ${p.name} nicht mehr zurück.`, 'Rauswerfen', () => {
+        confirmBox(SEAT.kickAsk(p.name), SEAT.kickOk, () => {
           doAct({ type: 'kick', id: p.id });
           // Der Knopf ist mit dem Platz weg: nach dem Schließen des Fensters (dialog.ts) auf den frei gewordenen Platz
           setTimeout(() => $opt('#seats .addseat')?.focus());
@@ -625,9 +626,7 @@ function onAction(a: string, t: HTMLElement, viaCar = false): void {
       toggleSound();
       break;
     case 'share':
-      navigator
-        .share?.({ title: 'Kartentisch', text: 'Komm an meinen Kartentisch!', url: shareLink() })
-        .catch(() => {});
+      navigator.share?.({ title: START_TEXT.shareTitle, text: START_TEXT.share, url: shareLink() }).catch(() => {});
       break;
     case 'openlog':
       document.body.classList.add('logopen');
@@ -763,7 +762,7 @@ function onAction(a: string, t: HTMLElement, viaCar = false): void {
         renderResume();
       };
       // Den eigenen Tisch gibt es danach nicht mehr, deshalb erst fragen
-      if (k === 'host') confirmBox('Deinen Tisch verwerfen? Fortsetzen geht danach nicht mehr.', 'Verwerfen', drop);
+      if (k === 'host') confirmBox(START_TEXT.drop, START_TEXT.dropOk, drop);
       else drop();
       break;
     }
@@ -792,8 +791,8 @@ async function asHost(code: string, go: () => void): Promise<void> {
       await sleep(CLAIM_WAIT_MS);
     } else if (!(await tryHostLock(api))) {
       showScreen('wait');
-      if (code) setWait('Dein Tisch wird in diesen Tab geholt…', 'Der andere Tab gibt ihn gerade ab.');
-      else setWait('Dein Tisch im anderen Tab wird geschlossen…', 'Gleich geht hier der neue auf.');
+      if (code) setWait(START_TEXT.fetch, START_TEXT.fetchSub);
+      else setWait(START_TEXT.close, START_TEXT.closeSub);
       sendHostClaim(code);
       await takeHostLock(api);
     }
@@ -820,7 +819,7 @@ export async function resumeHostHere(code: string): Promise<void> {
       releaseHostLock();
       showScreen('start');
       renderResume();
-      showStartError('Der Tisch ist nicht mehr gespeichert.', 'resume.gone');
+      showStartError(BRIDGE_TEXT.resumeGone, 'resume.gone');
     }
   });
 }
@@ -897,17 +896,12 @@ async function openTable(go: (name: string) => void): Promise<void> {
   // Kam der Befehl aus der App, fragt sie selbst (W12, src/native/bridge.ts)
   const ask = (t: string, ok: string) => watch.ask?.(t, ok, start) || confirmBox(t, ok, start);
   if (await hostLockElsewhere()) {
-    ask(
-      hs
-        ? `Dein Tisch ${hs.code} läuft in einem anderen Tab. Dort beenden und hier neu aufmachen?`
-        : 'Dein Tisch läuft in einem anderen Tab. Dort beenden und hier neu aufmachen?',
-      'Neu aufmachen',
-    );
+    ask(START_TEXT.elsewhere(hs?.code ?? ''), START_TEXT.elsewhereOk);
     return;
   }
   const others = !!hs && hs.st.players.some((p) => !p.bot && p.id !== hs.me);
   if (hs && others && hs.st.phase !== 'over' && Date.now() - hs.ts < HOST_RESUME_MS) {
-    ask(`Dein laufender Tisch ${hs.code} geht dann verloren. Trotzdem neu anfangen?`, 'Neu anfangen');
+    ask(START_TEXT.lose(hs.code), START_TEXT.loseOk);
   } else start();
 }
 
@@ -931,7 +925,7 @@ function badCode(): void {
   const codeInput = $<HTMLInputElement>('#joincode');
   shakeEl(codeInput);
   codeInput.focus();
-  startToast('Der Code hat fünf Zeichen.', 'start.code');
+  startToast(START_TEXT.code, 'start.code');
 }
 
 export function startJoin(): void {

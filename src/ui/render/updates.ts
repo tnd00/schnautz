@@ -1,13 +1,14 @@
 /* Updates: alle Versionen mit ihren Änderungen, neueste zuerst. */
 import '../../styles/updates.css';
 import { CHANGELOG } from '../../content/changelog';
+import { UPDATES_TEXT } from '../../content/texts/updates';
 import { APP_VERSION } from '../../content/version';
 import { esc } from '../dom';
 import { sheetHTML } from '../dialog';
 import { BUILD } from '../update';
 import { isApp, privacyUrl } from '../native';
 
-const DATE = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'long', year: 'numeric' });
+const DATE = new Intl.DateTimeFormat(UPDATES_TEXT.locale, { day: 'numeric', month: 'long', year: 'numeric' });
 
 function dateOf(iso: string): string {
   const d = new Date(`${iso}T12:00:00`);
@@ -23,7 +24,7 @@ export function updatesHTML(): string {
     (r, i) =>
       `<section class="rsec rel${i === 0 ? ' now' : ''}" id="rel-${relId(r.v)}">` +
       `<div class="relh"><span class="relv st-num${i === 0 ? ' st-ink' : ''}">${esc(r.v)}</span><h3>${esc(r.title)}</h3>` +
-      `<span class="reld">${i === 0 ? '<b class="relnow">Aktuell</b> · ' : ''}${esc(dateOf(r.date))}</span></div>` +
+      `<span class="reld">${i === 0 ? `<b class="relnow">${UPDATES_TEXT.latest}</b> · ` : ''}${esc(dateOf(r.date))}</span></div>` +
       r.groups
         .map(
           (g) =>
@@ -34,7 +35,7 @@ export function updatesHTML(): string {
   ).join('');
   // Pillen wie bei den Regeln, das Springen und Markieren macht src/ui/dialog.ts für jedes [data-jump]
   const jumps =
-    '<nav class="rjump" aria-label="Springe zu Version">' +
+    `<nav class="rjump" aria-label="${UPDATES_TEXT.jump}">` +
     CHANGELOG.map((r) => `<button type="button" class="rj" data-jump="rel-${relId(r.v)}">${esc(r.v)}</button>`).join(
       '',
     ) +
@@ -42,16 +43,16 @@ export function updatesHTML(): string {
   return sheetHTML({
     kind: 'updates',
     head: jumps,
-    title: 'Updates',
-    badge: `<span class="dlg-ver st-num st-ink st-r4"><span class="sr">Aktuelle Version </span>${esc(now)}</span>`,
+    title: UPDATES_TEXT.title,
+    badge: `<span class="dlg-ver st-num st-ink st-r4"><span class="sr">${UPDATES_TEXT.current} </span>${esc(now)}</span>`,
     body:
-      '<p class="lead">Was sich mit jeder Version am Tisch geändert hat.</p>' +
+      `<p class="lead">${UPDATES_TEXT.lead}</p>` +
       rel +
       // Fünf schnelle Tipps hier öffnen das versteckte Dev-Menü (src/ui/events.ts)
-      `<p class="relfoot" data-act="devtap">Version ${esc(APP_VERSION)}${BUILD ? ` · Build ${esc(BUILD)}` : ''}</p>` +
+      `<p class="relfoot" data-act="devtap">${UPDATES_TEXT.version} ${esc(APP_VERSION)}${BUILD ? ` · Build ${esc(BUILD)}` : ''}</p>` +
       // Quellen der Klänge (src/assets/sfx/QUELLEN.md), ElevenLabs braucht seit 2.26 keine Namensnennung mehr
-      '<p class="relfoot">Klänge von freesound.org und Kenney</p>' +
+      `<p class="relfoot">${UPDATES_TEXT.sounds}</p>` +
       // Eigene Seite (public/datenschutz.html), damit der App Store eine feste Adresse hat
-      `<p class="relfoot"><a href="${privacyUrl(isApp())}" target="_blank" rel="noopener">Datenschutz</a></p>`,
+      `<p class="relfoot"><a href="${privacyUrl(isApp())}" target="_blank" rel="noopener">${UPDATES_TEXT.privacy}</a></p>`,
   });
 }
