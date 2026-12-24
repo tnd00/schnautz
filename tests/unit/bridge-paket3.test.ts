@@ -167,6 +167,8 @@ describe('account (W37)', () => {
   });
 
   it('Gast: erst mit Verbindung, dann als Zug zum Gastgeber', async () => {
+    // Den Beweis fürs Konto prüft bridge-beleg.test.ts, ein Testbau fragt nicht danach
+    vi.stubEnv('VITE_NO_LIVE', '1');
     const { App } = await import('../../src/ui/app');
     const { newState, addPlayer } = await import('../../src/game/state');
     const { viewFor } = await import('../../src/game/view');
@@ -403,6 +405,7 @@ describe('Nachschicken gegen die eigene Ansicht (Abnahme W37, W38)', () => {
   });
 
   it('nach einem Absturz baut der Nachfolger aus seiner Ansicht: die Brücke des Gasts schickt Konto und Ausrüstung', async () => {
+    vi.stubEnv('VITE_NO_LIVE', '1');
     const { App } = await import('../../src/ui/app');
     const { viewFor } = await import('../../src/game/view');
     const { lobbyFromView } = await import('../../src/game/flow');

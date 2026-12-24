@@ -271,12 +271,13 @@ describe('W100 Plätze', () => {
     }
   });
 
-  it('ohne Einsatz behält die KI alles, auch über die nächste Partie', () => {
+  it('ohne Einsatz gehört der Platz der KI weiter dem, der ging, auch über die nächste Partie, nur ohne Konto', () => {
     const st = table(0);
     go(st, 'h', { type: 'start' });
     toBot(st, ANNA);
     go(st, 'h', { type: 'restart' });
-    expect(seat(st, ANNA)).toMatchObject({ bot: true, left: true, acc: ACC(1) });
+    expect(seat(st, ANNA)).toMatchObject({ bot: true, left: true });
+    expect(seat(st, ANNA)).not.toHaveProperty('acc');
     expect(back(st)).toEqual({ k: 'reclaim', pid: ANNA });
   });
 });

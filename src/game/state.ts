@@ -328,7 +328,8 @@ export function migrate(st: State): void {
   if (typeof st.seq !== 'number') st.seq = Math.max(0, ...st.players.map((p) => p.since ?? 0));
   st.players.forEach((p) => {
     if (typeof p.since !== 'number') stampSeat(st, p);
-    if ('acc' in p && !isAcc(p.acc)) delete p.acc;
+    // Das Konto steht nur an Tischen mit Einsatz am Platz (bis 2.30 an jedem)
+    if ('acc' in p && !(st.rules.stake && isAcc(p.acc))) delete p.acc;
     // W70: Stände von 2.24 trugen `locked` in den Regeln (nur an offenen Tischen). Einmal in die sichere Richtung
     // mitnehmen: Alle Menschen außer dem Gastgeber gelten als fremd, bis sie gehen
     if (st.rules.locked && !p.bot && p.id !== st.host) p.stranger = true;

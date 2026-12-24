@@ -69,8 +69,7 @@ export function viewFor(st: State, pid: string, ownKnow = false): View {
   if (st.phase !== 'lobby') delete copy.evening;
   // W37: Fremde Konto-Kennungen nur am Tisch mit Einsatz und dort von Start bis Partieende (Fall 12, Entscheidung des
   // Users): Alle Geräte melden dasselbe Ergebnis, und auch ein Nachfolger schreibt die Abbruch-Wertung vollständig
-  if (!st.rules.stake || st.phase === 'lobby')
-    copy.players.forEach((p) => p.id !== pid && delete p.acc);
+  if (!st.rules.stake || st.phase === 'lobby') copy.players.forEach((p) => p.id !== pid && delete p.acc);
   // W59: fremde Kosmetik sehen alle, am Tisch ohne die Listen der Menüs, Würfe, Emotes und Klänge im Verlauf wie geschickt
   copy.players.forEach((p) => cosmView(p, pid, st.phase === 'lobby', st.host));
   // W101: Die Siegel braucht nur ein Nachfolger an Tischen mit Einsatz

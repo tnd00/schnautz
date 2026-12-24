@@ -125,8 +125,11 @@ describe('W37 Konto-Kennung', () => {
     addPlayer(st, 'a', 'Anna');
     expect(act(st, 'a', { type: 'acc', id: B })).toBeNull();
     expect(seat(st, 'a')).not.toHaveProperty('acc');
-    // Auch ein Stand von früher, in dem noch eine steht, gibt sie nicht weiter
+    // Auch ein Stand von früher, in dem noch eine steht, gibt sie nicht weiter und verliert sie beim Laden
     seat(st, 'a').acc = A;
+    const old = structuredClone(st);
+    migrate(old);
+    expect(seat(old, 'a')).not.toHaveProperty('acc');
     st.phase = 'over';
     st.winner = 'h';
     expect(JSON.stringify(viewFor(st, 'h'))).not.toContain(A);

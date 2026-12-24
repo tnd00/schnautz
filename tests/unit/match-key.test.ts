@@ -270,7 +270,7 @@ describe('W37 Fall 12: Konten aller Plätze am Tisch mit Einsatz', () => {
       const v = structuredClone(viewFor(st, 'p2'));
       expect(sanitizeView(v)).toBe(true);
       expect(v.players.find((p) => p.id === 'p1')?.acc).toBe(stake ? ACC(1) : undefined);
-      expect(v.players.find((p) => p.id === 'p2')?.acc).toBe(ACC(2));
+      expect(v.players.find((p) => p.id === 'p2')?.acc).toBe(stake ? ACC(2) : undefined);
     }
   });
 

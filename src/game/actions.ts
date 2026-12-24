@@ -183,9 +183,7 @@ export function act(st: State, pid: string, a: Action, rng?: Rng, auto = false):
         if (next.open && !st.rules.open) st.log = st.log.filter((e) => e.k !== 'chat' || e.bot);
         // W90: Bereit war man für den alten Einsatz
         if (next.stake !== st.rules.stake) unready(st);
-        // 2.30: Ohne Einsatz hat niemand sein Konto bewiesen, um Coins nennt es jeder Gast noch einmal (beleg.ts)
-        if (next.stake && !st.rules.stake) st.players.forEach((p) => p.id !== st.host && delete p.acc);
-        // Ohne Einsatz steht an keinem Platz ein Konto
+        // Ohne Einsatz steht an keinem Platz ein Konto, um Coins nennt es jeder neu (seatSync) und beweist es (beleg.ts)
         if (!next.stake) st.players.forEach((p) => delete p.acc);
         st.rules = next;
       }

@@ -321,15 +321,16 @@ it('Wer ständig andere Konten nennt, löst höchstens eine Frage je Sekunde aus
   expect(S.asked.length).toBeLessThanOrEqual(4);
 });
 
-it('Ohne Einsatz gilt das Konto wie bisher sofort, mit dem Einsatz fällt es an jedem Gastplatz weg', async () => {
+it('Ohne Einsatz merkt sich der Gastgeber kein Konto, mit dem Einsatz fällt ein altes an jedem Platz weg', async () => {
   const st = H.st!;
   Object.assign(st.rules, { open: false });
   delete st.rules.stake;
   await name(tom, ACC);
-  expect([seat().acc, S.asked.length]).toEqual([ACC, 0]);
+  expect([seat().acc, S.asked.length, errs(tom)]).toEqual([undefined, 0, []]);
+  seat().acc = ACC;
   expect(act(st, 'h', { type: 'rules', rules: { open: true, stake: 400 } })).toBeNull();
   expect(st.rules).toMatchObject({ open: true, stake: 400 });
-  expect([st.players[0].acc, seat().acc]).toEqual([HOST, undefined]);
+  expect([st.players[0].acc, seat().acc]).toEqual([undefined, undefined]);
   // Eine Änderung danach räumt nichts mehr
   register(ACC, 'n-tom1');
   await name(tom, ACC);

@@ -155,6 +155,7 @@ describe('Nachrichtengröße', () => {
   it('Konto-Kennungen aller 8 Plätze am Partieende passen dazu (W37)', () => {
     const st = fullTable('cabo', 8);
     act(st, 'h', { type: 'start' }, rngF(1));
+    Object.assign(st.rules, { open: true, stake: 3200 });
     st.players.forEach((p, i) => {
       p.dh = String(i).repeat(16);
       p.acc = `${String(i).repeat(8)}-0000-4000-8000-000000000000`;
