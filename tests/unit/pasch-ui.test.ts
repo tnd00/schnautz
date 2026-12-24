@@ -467,4 +467,10 @@ describe('Speicher in WebKit (24.12.2026)', () => {
     const rule = /& \.ptray \.pdie \{([^}]*)\}/.exec(css)![1];
     for (const v of vars) expect(rule).toContain(`var(${v}, 0`);
   });
+
+  it('Die Größe fliegender Würfel steht an der Ebene, nie am einzelnen Würfel', () => {
+    const src = readFileSync('src/ui/pasch/throw.ts', 'utf8');
+    expect(src.match(/setProperty\('--s'/g)).toHaveLength(1);
+    expect(src).toMatch(/const \{ style \} = layer\(\);\n.*style\.setProperty\('--s', s\)/);
+  });
 });

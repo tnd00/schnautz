@@ -131,10 +131,20 @@ function layer(): HTMLElement {
 const faces = (w: string): string =>
   [1, 2, 3, 4, 5, 6].map((n) => `<span class="pdie pf f${n}"${skinAttr(w, n)}>${pipsHTML(n)}</span>`).join('');
 
+/**
+ * Würfelgröße für die ganze Ebene. Am einzelnen Würfel gesetzt bekämen seine Seiten und Augen bei jedem Flug einen neuen
+ * Stil, auch bei gleicher Größe, und WebKit merkt sich jeden davon (siehe pasch.css)
+ */
+function sizeCubes(size: number): void {
+  const s = `${Math.round(size)}px`;
+  const { style } = layer();
+  if (style.getPropertyValue('--s') !== s) style.setProperty('--s', s);
+}
+
 function cube(size: number, w: string): HTMLElement {
+  sizeCubes(size);
   const el = document.createElement('div');
   el.className = 'pfly';
-  el.style.setProperty('--s', `${Math.round(size)}px`);
   el.innerHTML = `<div class="pcube">${faces(w)}</div>`;
   layer().append(el);
   return el;
@@ -402,7 +412,7 @@ export function flyIn(v: View, e: RollLog, done: () => void = NOOP): void {
     }
     ghost?.getAnimations({ subtree: true }).forEach((a) => a.cancel());
     const fly = ghost ?? cube(size, w);
-    fly.style.setProperty('--s', `${Math.round(size)}px`);
+    sizeCubes(size);
     const full = flightMs(fl.v, k);
     const f: Fly = {
       from,
