@@ -49,3 +49,12 @@
     --hw: calc(var(--u) * 15.5);
   }
 }
+/* SE mit Anzeigezoom (320x568): Zwei Reihen Handkarten passen nur mit kleinerem Stapel und engeren Abständen */
+@media (max-width: 340px) and (max-height: 580px) {
+  #table[data-game='shithead'] :is(.pile, .deck) {
+    --mw: calc(var(--u) * 15);
+  }
+  #table[data-game='shithead'] .me {
+    gap: 4px;
+  }
+}

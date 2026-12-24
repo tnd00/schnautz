@@ -987,6 +987,16 @@ body.ingame .toast {
     top: calc(var(--emo-top) + 5px);
   }
 }
+/* SE mit Anzeigezoom (320x568): „Die KI spielt für dich.“ wird nur noch vorgelesen, der Knopf darunter sagt es auch */
+@media (max-width: 340px) and (max-height: 580px) {
+  .me .outmsg.away {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
 @media (max-width: 960px) and (max-height: 650px), (max-width: 375px) and (max-height: 700px) {
   body.emoopen #emofab {
     top: calc(var(--emo-top) + 8px);
