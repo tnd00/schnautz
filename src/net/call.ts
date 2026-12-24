@@ -133,7 +133,7 @@ function tick(): void {
   const was = JSON.stringify([H.call, H.goAt, H.hold]);
   const now = Date.now();
   // In der Zeit kam bei niemandem etwas an, auch kein „Bereit“: Die Uhren fangen neu an, die Suchfrist rückt mit
-  const on = !!C.end || C.who !== null;
+  const on = !!C.end || C.who !== null || !!C.ask;
   if (C.at && now - C.at > STILL_MS && (!on || C.naps++ < STILL_MAX)) {
     clear();
     st.players.forEach((p) => p.rejoin && (p.rejoin += now - C.at));

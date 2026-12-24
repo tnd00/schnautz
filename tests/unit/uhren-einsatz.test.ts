@@ -676,6 +676,16 @@ describe('Das Gerät des Gastgebers stand still (gesperrt, Anruf)', () => {
     expect(leaveTable).toHaveBeenCalledWith(true);
   });
 
+  it('auch das Warten auf die Bestätigung des Verzeichnisses nimmt ein Ende', async () => {
+    dir.sure = 'wait';
+    for (const id of [ANNA, BEN, 'h']) await go(id, { type: 'ready' });
+    for (let i = 0; i < 6; i++) {
+      vi.setSystemTime(Date.now() + 6000);
+      await wait(15_000);
+    }
+    expect(showReject).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ e: 'stake.dir' }), 'start');
+  });
+
   it('ein kurzer Aussetzer stellt nichts zurück', async () => {
     await go(ANNA, { type: 'ready' });
     await go('h', { type: 'ready' });
