@@ -21,7 +21,7 @@ const flush = async () => {
 const advance = (ms: number) => vi.setSystemTime(Date.now() + ms);
 
 type Row = { key: string; heirs: string[]; at: number };
-const S = { row: null as Row | null, log: [] as (number | string)[] };
+const S = { row: null as Row | null, log: [] as (number | string)[], skip: false };
 function server(name: string, b: Record<string, unknown>): number | string {
   const now = Date.now();
   const k = b.p_schluessel as string;
@@ -43,8 +43,9 @@ function server(name: string, b: Record<string, unknown>): number | string {
     if (!neu || row.heirs.includes(neu)) return '22023';
   }
   const change = heir || (row.key === k && !!neu && neu !== k);
-  // Keine 5 s nach der letzten übernommenen verwirft er eine Meldung und antwortet trotzdem mit 200
-  if (change || row.at < now - 5000) S.row = { key: change ? neu! : row.key, heirs, at: now };
+  // Keine 5 s nach der letzten übernommenen verwirft er eine Meldung, antwortet mit 200 und sagt es dazu
+  S.skip = !change && row.at >= now - 5000;
+  if (!S.skip) S.row = { key: change ? neu! : row.key, heirs, at: now };
   return 200;
 }
 
@@ -175,13 +176,15 @@ beforeEach(() => {
     const m = mode;
     if (m === 'lostReq') throw new Error('weg');
     if (m === 'slowReq') await new Promise<void>((go) => slow.push(go));
+    S.skip = false;
     const r = server(url.split('/').at(-1)!, JSON.parse(init.body) as Record<string, unknown>);
+    const { skip } = S;
     S.log.push(r);
     if (m === 'lostResp') throw new Error('weg');
     const d = cur;
     if (m === 'late') await new Promise<void>((go) => late.push({ dev: d, go }));
     return r === 200
-      ? new Response('{"gesperrt":[]}')
+      ? new Response(JSON.stringify({ gesperrt: [], ...(skip ? { verworfen: true } : {}) }))
       : new Response(JSON.stringify({ code: r }), { status: r === 'PT409' ? 409 : r === 'PT410' ? 410 : 400 });
   });
 });

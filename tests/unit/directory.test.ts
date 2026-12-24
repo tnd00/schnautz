@@ -700,6 +700,22 @@ describe('W100 dirSure: kennt der Server die Konten am Tisch?', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
+  it('sagt der Server, dass er eine Meldung verworfen hat, zählt sie nicht, ihre Sperren schon', async () => {
+    const st = stake();
+    await tick(st);
+    advance(6100);
+    answer = () => new Response(JSON.stringify({ gesperrt: ['g'.repeat(16)], verworfen: true }));
+    await tick(st);
+    expect(sure(st)).toBe('wait');
+    expect(st.ban).toContain('g'.repeat(16));
+    // Bald noch einmal, nicht erst mit der nächsten Regelmeldung
+    answer = () => new Response('{"gesperrt":[]}');
+    advance(6100);
+    await tick(st);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(sure(st)).toBe('ok');
+  });
+
   it('andere Konten, anderes Spiel, anderer Einsatz: wieder unklar, bis der Server es weiß', async () => {
     const st = stake();
     advance(1);

@@ -301,7 +301,8 @@ export function dirTick(st: State, code: string, close?: boolean): void {
 }
 
 /**
- * true, wenn der Server die Meldung angenommen hat, `soon`, wenn für ihn der alte Gastgeber noch da sein kann, `lost`,
+ * true, wenn der Server die Meldung angenommen hat, `soon`, wenn für ihn der alte Gastgeber noch da sein kann oder sie zu
+ * schnell kam, `lost`,
  * wenn der Tisch jemand anderem gehört, null bei einer Störung
  */
 async function melden(
@@ -374,16 +375,19 @@ async function melden(
   // Hat eine Übergabe die Kette inzwischen geändert, bleibt sie stehen
   const now = chainOf(code);
   if (neu && now[0] === key && now[1] === neu) setChain(code, now.slice(1));
-  const out = (await res.json()) as { gesperrt?: unknown };
+  const out = (await res.json()) as { gesperrt?: unknown; verworfen?: unknown };
+  // Zu schnell nach der letzten Meldung (seit Migration 60 steht es da): Diese Konten und Schlüssel hat er nicht. Die
+  // Sperren gelten trotzdem
+  const ok = out?.verworfen === true ? 'soon' : true;
   const banned = Array.isArray(out?.gesperrt) ? out.gesperrt.filter((x): x is string => typeof x === 'string') : [];
-  if (!banned.length) return true;
+  if (!banned.length) return ok;
   // Die Liste kommt bei jeder Meldung wieder, doppelte Einträge würden ältere Sperren aus der Liste drängen
   for (const dh of banned) if (!st.ban?.includes(dh)) banKey(st, dh);
-  if (st.phase !== 'lobby') return true;
+  if (st.phase !== 'lobby') return ok;
   const out2 = st.players.filter((p) => !p.bot && p.id !== st.host && p.dh && banned.includes(p.dh));
   for (const p of out2) act(st, App.me, { type: 'kick', id: p.id });
   if (out2.length) hostCommit();
-  return true;
+  return ok;
 }
 
 /** Je Konto ja oder nein, null heißt unklar. `soon`: Der Server nimmt die Frage noch nicht an, gleich noch einmal */
