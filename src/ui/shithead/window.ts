@@ -58,7 +58,7 @@ function tickWin(): void {
   const el = $opt('#wincd');
   if (!el) return;
   const left = winLeft();
-  el.style.setProperty('--p', Math.min(1, left / SH_WIN_MS).toFixed(3));
+  el.style.setProperty('--p', Math.min(1, left / SH_WIN_MS).toFixed(2));
   const b = el.querySelector('b');
   if (b) b.textContent = String(winSecs(left));
 }

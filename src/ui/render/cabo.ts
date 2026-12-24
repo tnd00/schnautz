@@ -307,7 +307,9 @@ function slotHTML(v: View, owner: string, s: CbSlotView, o: SlotOpts = {}): stri
     .join(' ');
   // Der Balken, der die Restzeit zeigt, läuft beim Neuzeichnen an derselben Stelle weiter
   const left = seen ? Math.max(0, App.cbShow.until - Date.now()) : 0;
-  const style = seen ? ` style="--cbms:${CB_REVEAL_MS}ms; --cbgone:${CB_REVEAL_MS - left}ms"` : '';
+  const style = seen
+    ? ` style="--cbms:${CB_REVEAL_MS}ms; --cbgone:${Math.round((CB_REVEAL_MS - left) / 50) * 50}ms"`
+    : '';
   // Gesperrt mit Grund wie in allen Spielen (aria-disabled), ausgegraut wird sie dabei nicht, nur nicht hervorgehoben
   const why = o.act && !pick && o.probe ? whyText(cbWhyNot(v, App.me, o.probe)) : null;
   // Offen in der Reihe (von der Ablage, daneben gegriffen): ein Zeichen, damit es nicht wie kurz angesehen wirkt

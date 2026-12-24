@@ -103,7 +103,7 @@ export const INK = { p: '', f: '', at: -Infinity };
 export function inkOf(pid: string, f: string, now = performance.now()): { cls: string; style: string } {
   const gone = now - INK.at;
   if (INK.p !== pid || INK.f !== f || gone < 0 || gone >= INK_MS) return { cls: '', style: '' };
-  return { cls: ' ink', style: ` style="--ink:${-Math.round(gone)}ms"` };
+  return { cls: ' ink', style: ` style="--ink:${-Math.round(gone / 50) * 50}ms"` };
 }
 
 /** Stiftstrich über ein gestrichenes Feld (eine Null), gezeichnet in CSS (table/pasch-hand.css) */

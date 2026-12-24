@@ -75,7 +75,7 @@ function emotesHTML(px: string): string {
   // Während der Sperre läuft unter der Reihe ein Balken leer
   const cool = Math.max(0, App.coolUntil[App.etab] - Date.now());
   const cls = cool > 50 ? ' cool' : '';
-  const style = cool > 50 ? ` style="--cool:${cool}ms"` : '';
+  const style = cool > 50 ? ` style="--cool:${Math.round(cool / 50) * 50}ms"` : '';
   return (
     tabsHTML(px) +
     `<div class="erow e-${App.etab}${cls}"${style} id="${px}erow" role="tabpanel" aria-labelledby="${px}etab-${App.etab}">${orEmpty(rowHTML())}</div>`

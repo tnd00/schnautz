@@ -124,7 +124,8 @@ function tick(): void {
     }
   } else CLK.tickS = 0;
   document.querySelectorAll<HTMLElement>('.clk').forEach((c) => {
-    c.style.setProperty('--p', p.toFixed(3));
+    // Grob gerundet: WebKit merkt sich jeden Wert einer vererbten Variable samt Stil
+    c.style.setProperty('--p', p.toFixed(2));
     c.classList.toggle('low', s <= LOW_S);
     const b = c.querySelector('b');
     if (b) b.textContent = `${s} s`;

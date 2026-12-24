@@ -646,7 +646,7 @@ function onMove(e: PointerEvent): void {
   HOLD.pts.push({ x: e.clientX, y: e.clientY, t: e.timeStamp });
   if (HOLD.pts.length > 12) HOLD.pts.shift();
   // Der Becher geht ein Stück mit dem Finger mit
-  const cl = (d: number): string => `${Math.max(-18, Math.min(18, d * 0.25)).toFixed(1)}px`;
+  const cl = (d: number): string => `${Math.max(-18, Math.min(18, d * 0.25)).toFixed(0)}px`;
   document.body.style.setProperty('--pacup-x', cl(e.clientX - HOLD.x0));
   document.body.style.setProperty('--pacup-y', cl(e.clientY - HOLD.y0));
 }
