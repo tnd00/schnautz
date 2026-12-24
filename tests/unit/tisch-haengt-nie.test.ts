@@ -16,6 +16,14 @@ vi.mock('../../src/ui/feedback', () => ({
   annLeft: () => 0,
   ANN: { busy: false },
 }));
+/** Was die nachgeladene KI (Spicker, Pasch) liefert: ihren Zug, nichts (Stück fehlt noch) oder Unsinn */
+const ki = vi.hoisted(() => ({ art: 'echt' as 'echt' | 'fehlt' | 'unsinn' }));
+vi.mock('../../src/bots/lazy', async (orig) => {
+  const m = await orig<typeof import('../../src/bots/lazy')>();
+  const botOf: typeof m.botOf = (g) =>
+    ki.art === 'echt' ? m.botOf(g) : ki.art === 'fehlt' ? null : () => ({ type: 'quatsch' }) as never;
+  return { ...m, botOf };
+});
 
 import { botDecide } from '../../src/bots/index';
 import { APP_VERSION } from '../../src/content/version';
@@ -121,6 +129,7 @@ beforeEach(() => {
   vi.stubGlobal('location', { search: '', hash: '', pathname: '/', hostname: 'localhost' });
 });
 afterEach(() => {
+  ki.art = 'echt';
   H.st = null;
   H.live = false;
   App.role = null;
@@ -173,6 +182,14 @@ describe.each(PLAYABLE)('%s', (game) => {
       });
       alleGleich();
     }
+  });
+});
+
+describe.each(['cabo', 'pasch'] as const)('%s ohne brauchbare KI', (game) => {
+  it.each(['fehlt', 'unsinn'] as const)('Uhr und Ersatzzüge spielen allein zu Ende (%s)', async (art) => {
+    ki.art = art;
+    await partie(game, 9, art === 'fehlt' ? 0 : 1);
+    await bisZumEnde();
   });
 });
 

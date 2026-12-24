@@ -166,6 +166,22 @@ describe('Lebenszeichen', () => {
   });
 });
 
+it('bricht am Rundenende die letzte Person weg, auf die alle warten, geht es sofort weiter', async () => {
+  const ben = await kommt('Ben', BEN);
+  await kommt('Mia', MIA);
+  await spielt();
+  for (let i = 0; i < 20 && st().phase !== 'end'; i++) {
+    const id = st().players[st().turn].id;
+    if (st().phase === 'choose') act(st(), st().players[st().dealer].id, { type: 'keep' });
+    else if (act(st(), id, { type: 'knock' })) act(st(), id, { type: 'pass' });
+  }
+  for (const id of [App.me, MIA]) expect(act(st(), id, { type: 'ready' })).toBeNull();
+  const runde = st().round;
+  expect(st().phase).toBe('end');
+  ben.close();
+  expect([st().phase === 'end', st().round]).toEqual([false, runde + 1]);
+});
+
 describe('Neue Leitung zum selben Platz', () => {
   it('die alte darf nichts mehr: kein Zug, kein Verlassen, und ihr Ende meldet niemanden ab', async () => {
     const alt = await kommt('Ben', BEN);
