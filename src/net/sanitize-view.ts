@@ -486,5 +486,6 @@ export function sanitizeState(st: State): boolean {
   return guard(() => {
     common(st as unknown as O, true);
     st.rules = sanitizeRules(st.rules);
+    if (typeof st.paid !== 'number') delete st.paid;
   });
 }

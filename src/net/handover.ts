@@ -9,7 +9,7 @@ import type { DataConnection, Peer } from 'peerjs';
 import { lobbyFromView, quitPlayer, unpaidSeat } from '../game/flow';
 import { setHost, successorOf } from '../game/seats';
 import { pIdx } from '../game/state';
-import type { HostWhy, State, View } from '../game/types';
+import type { State, View } from '../game/types';
 import { App } from '../ui/app';
 import { dlog } from '../ui/devlog';
 import { LS } from '../ui/storage';
@@ -17,7 +17,17 @@ import { clearBackMark } from '../ui/update';
 import { SEAT } from '../content/texts/seat';
 import { hostNote } from '../ui/effects';
 import { G, guestStart, guestStop, hostGone, sendToHost } from './guest';
-import { dropKnock, H, hostClose, hostCommit, hostResume, hostSend, REJOIN_MS, stopHostClocks } from './host';
+import {
+  dropKnock,
+  H,
+  hostClose,
+  hostCommit,
+  hostLeaving,
+  hostResume,
+  hostSend,
+  REJOIN_MS,
+  stopHostClocks,
+} from './host';
 import { asChain, chainOf, dropKeys, renewKey, setHeirs } from './dirkeys';
 import { genId, PREFIX, peerOptions } from './ids';
 import { peerLib } from './peerlib';
@@ -115,6 +125,8 @@ interface Out {
   to: string;
   timer: ReturnType<typeof setTimeout> | null;
   off: (() => void) | null;
+  /** 2.30: Der Stand ohne den Wechsel, falls ihn niemand annimmt, und was nach der Übergabe kommt (hostUnpaid) */
+  unpaid?: { st: State; gone: () => void };
 }
 
 let out: Out | null = null;
@@ -122,24 +134,41 @@ let out: Out | null = null;
 /**
  * „Tisch verlassen“ und „Tisch auflösen“ des Gastgebers (src/ui/events.ts): Sitzt noch ein Mensch online am Tisch,
  * übernimmt der, der am längsten da ist. Sonst ist der Tisch für alle zu wie bisher. `slow` (W100): Die Uhr hat den
- * Gastgeber vom Platz genommen (src/net/call.ts). `unpaid` (2.30): Sein Einsatz kam nicht an (src/net/unpaid.ts).
+ * Gastgeber vom Platz genommen (src/net/call.ts).
  */
-export function hostLeave(why: HostWhy = 'leave'): void {
+export function hostLeave(why: 'leave' | 'slow' = 'leave'): void {
   const st = H.st;
   const to = st && H.live && H.peer && !out ? successorOf(st) : null;
   if (!st || !to) return hostClose();
   setHost(st, to, why);
   // Wie bei einem Gast, der geht: in der Lobby weg, in der Partie spielt die KI. toBot lässt den Gastgeber aus
-  (why === 'unpaid' ? unpaidSeat : quitPlayer)(st, App.me);
+  quitPlayer(st, App.me);
   LS.del('host');
   handOff();
+}
+
+/**
+ * 2.30: Der Einsatz des Gastgebers kam nicht an (src/net/unpaid.ts). Der Nachfolger bekommt eine Kopie, auf der die KI
+ * den Platz schon hat, `gone` räumt nach seiner Bestätigung hier ab. Antwortet niemand (Handy gesperrt), geht es mit dem
+ * eigenen Stand weiter, sonst wäre der Tisch auch für alle zu, die gesetzt haben.
+ */
+export function hostUnpaid(gone: () => void): void {
+  const st = H.st;
+  const to = st && H.live && H.peer && !out ? successorOf(st) : null;
+  if (!st || !to) return dlog('net', 'Niemand kann übernehmen, der Gastgeber bleibt');
+  const next = structuredClone(st);
+  setHost(next, to, 'unpaid');
+  unpaidSeat(next, App.me);
+  hostLeaving();
+  H.st = next;
+  handOff({ st, gone });
 }
 
 /**
  * Der Stand nennt einen anderen als Gastgeber (hostCommit oder hostLeave). Abkoppeln, damit keine KI zieht, keine Uhr
  * läuft, nichts gespeichert wird und ein neuer Tisch in diesem Tab nichts stört, dann den Stand an den Nachfolger.
  */
-export function handOff(): void {
+export function handOff(unpaid?: Out['unpaid']): void {
   const st = H.st;
   const peer = H.peer;
   if (!st || !peer || st.host === App.me || out) return;
@@ -159,6 +188,7 @@ export function handOff(): void {
     to: '',
     timer: null,
     off: null,
+    unpaid,
   };
   stopHostClocks();
   dropKnock();
@@ -198,7 +228,26 @@ function done(o: Out): void {
   // Kurz warten, damit `moving` noch rausgeht
   safeDestroy(o.peer, 400);
   forget(o.code);
-  if (o.key && App.role === 'host' && App.code === o.code && !H.st) guestStart(o.code, o.name, o.me, o.key, true, true);
+  if (!stillHere(o)) return;
+  if (o.key) guestStart(o.code, o.name, o.me, o.key, true, true);
+  else o.unpaid?.gone();
+}
+
+/** Sitzt dieser Tab noch am übergebenen Tisch? Wer von selbst ging, hat ihn schon verlassen */
+const stillHere = (o: Out): boolean => App.role === 'host' && App.code === o.code && !H.st;
+
+/** Die Übergabe hat nicht geklappt, dieser Tab bleibt mit `st` Gastgeber */
+function stay(o: Out, st: State): void {
+  out = null;
+  // Der Stand samt Schlüssel kann trotzdem angekommen sein
+  renewKey(o.code);
+  // Während der Übergabe hat niemand gezählt, wer sich meldet (hostMsg), sonst gälten gleich alle als weg
+  o.conns.forEach((c) => {
+    const i = H.info.get(c);
+    if (i) i.seen = Date.now();
+  });
+  Object.assign(H, { st, peer: o.peer, conns: o.conns, keys: o.keys, live: true, leaving: false });
+  hostCommit();
 }
 
 function failed(o: Out): void {
@@ -210,15 +259,11 @@ function failed(o: Out): void {
   // Den Eintrag zum Wechsel hat bisher nur der Nachfolger gesehen (hostCommit schickt ihn erst nach dem Umzug)
   const e = hostEntry(st, o.to);
   // Von Hand weitergegeben und noch am Tisch: einfach weiter Gastgeber, ohne Eintrag, für alle anderen ändert sich nichts
-  if (o.key && App.role === 'host' && App.code === o.code && !H.st) {
-    out = null;
+  if (o.key && stillHere(o)) {
     delete o.keys[o.me];
     if (e) st.log.splice(st.log.indexOf(e), 1);
     st.host = o.me;
-    // Der Stand samt Schlüssel kann trotzdem angekommen sein
-    renewKey(o.code);
-    Object.assign(H, { st, peer: o.peer, conns: o.conns, keys: o.keys, live: true, leaving: false });
-    hostCommit();
+    stay(o, st);
     hostNote(SEAT.handFailed(st.players[pIdx(st, o.to)]?.name ?? ''));
     return;
   }
@@ -237,6 +282,7 @@ function failed(o: Out): void {
     send(o);
     return;
   }
+  if (o.unpaid && stillHere(o)) return stay(o, o.unpaid.st);
   out = null;
   o.conns.forEach((c) => hostSend(c, { t: 'closed' }));
   safeDestroy(o.peer, 400);

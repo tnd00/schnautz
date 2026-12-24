@@ -8,12 +8,12 @@
  */
 import { unpaidSeat } from '../game/flow';
 import { rj } from '../game/reject';
-import { between, successorOf } from '../game/seats';
+import { between } from '../game/seats';
 import { isAcc } from '../game/state';
 import type { Player, State } from '../game/types';
 import { App } from '../ui/app';
 import { dlog } from '../ui/devlog';
-import { leaveTable } from '../ui/events';
+import { leaveDone } from '../ui/events';
 import { belege, dirAllowed, testMs } from './directory';
 import { H, hostCommit, rejectConn } from './host';
 import { noLive } from './nolive';
@@ -85,7 +85,7 @@ async function ask(no: ReadonlyMap<string, string> | null, again: number): Promi
   takeOver(st, out);
 }
 
-/** Erst alle anderen, zuletzt der Gastgeber selbst: Er übergibt wie beim Verlassen, ohne Nachfolger bleibt alles, wie es ist */
+/** Erst alle anderen, zuletzt der Gastgeber selbst: Er geht erst, wenn ein Nachfolger übernommen hat, sonst bleibt er */
 function takeOver(st: State, out: readonly Player[]): void {
   for (const p of out) {
     if (p.id === st.host) continue;
@@ -99,7 +99,11 @@ function takeOver(st: State, out: readonly Player[]): void {
   }
   hostCommit();
   if (!out.some((p) => p.id === st.host)) return;
-  const next = successorOf(st) && App.view && successorOf(App.view);
-  dlog('net', `Der Gastgeber hat nicht gesetzt${next ? ', der Tisch geht weiter' : ', aber niemand kann übernehmen'}`);
-  if (next) leaveTable('unpaid');
+  dlog('net', 'Der Gastgeber hat nicht gesetzt');
+  const n = st.paid;
+  void import('./handover').then(
+    // Bis das Stück da ist, kann die Partie vorbei sein
+    (m) => H.st === st && !between(st) && st.evening?.starts === n && m.hostUnpaid(() => leaveDone('unpaid')),
+    () => undefined,
+  );
 }

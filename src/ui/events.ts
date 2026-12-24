@@ -243,7 +243,7 @@ export function leaveAsk(): [text: string, ok: string] {
 }
 
 /** `why`: Nicht die Person geht, die Uhr (W100) oder der fehlende Einsatz (2.30) nimmt dem Gastgeber den Platz */
-export function leaveTable(why?: 'slow' | 'unpaid'): void {
+export function leaveTable(why?: 'slow'): void {
   // W27: Der Gastgeber übergibt an den Nachfolger oder löst ohne ihn auf (src/net/handover.ts, lädt nach). Erst
   // danach räumt die Oberfläche ab, die Übergabe braucht den Stand noch
   if (App.role === 'host') {
@@ -265,7 +265,8 @@ export function leaveTable(why?: 'slow' | 'unpaid'): void {
   leaveDone();
 }
 
-function leaveDone(why?: 'slow' | 'unpaid'): void {
+/** `unpaid`: Der Tisch ist schon übergeben (src/net/unpaid.ts) */
+export function leaveDone(why?: 'slow' | 'unpaid'): void {
   resetTableUI();
   App.role = null;
   App.view = null;

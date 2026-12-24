@@ -353,7 +353,8 @@ describe('Verlassen', () => {
     Object.assign(st.players[0], { acc, sl: 'f'.repeat(32) });
     st.paid = 1;
     asHost(st);
-    HO.hostLeave('unpaid');
+    const gone = vi.fn();
+    HO.hostUnpaid(gone);
     const x = HO.asHandover(JSON.stringify(received(mia)), 'ABCDE', 'p-mia')!.st;
     const p = x.players.find((q) => q.id === 'h')!;
     expect(p).toMatchObject({ bot: true, acc });
@@ -363,6 +364,51 @@ describe('Verlassen', () => {
       { k: 'host', p: 'p-mia', why: 'unpaid' },
       { k: 'tobot', p: 'h', pay: true },
     ]);
+    // Er sitzt noch am Tisch, bis Mia bestätigt
+    expect(gone).not.toHaveBeenCalled();
+    mia.emit('data', { t: 'handover-ok' });
+    expect(gone).toHaveBeenCalledOnce();
+    expect(tom.sent).toEqual([{ t: 'moving', to: 'p-mia' }]);
+    expect(guestStart).not.toHaveBeenCalled();
+  });
+
+  it('2.30: Nimmt niemand den Tisch ohne seinen Einsatz an, bleibt er Gastgeber und für alle geht es weiter', () => {
+    const st = table();
+    expect(act(st, 'h', { type: 'start' }, rngF(1))).toBeNull();
+    st.paid = 1;
+    asHost(st);
+    const was = structuredClone(st);
+    const gone = vi.fn();
+    for (const c of [mia, tom]) H.info.set(c as never, { seen: 0, chat: 0, replaced: false });
+    HO.hostUnpaid(gone);
+    expect(H.st).toBeNull();
+    vi.advanceTimersByTime(HO.ACK_MS * 2 - 1);
+    // Beide wurden gefragt, noch wartet er auf Tom
+    expect([mia, tom].map((c) => c.parts().length > 0)).toEqual([true, true]);
+    expect(H.st).toBeNull();
+    vi.advanceTimersByTime(1);
+    expect(H.st).toBe(st);
+    expect(st).toEqual(was);
+    expect(H).toMatchObject({ live: true, leaving: false, peer });
+    expect([mia, tom].map((c) => H.info.get(c as never)!.seen)).toEqual([Date.now(), Date.now()]);
+    expect(hostCommit).toHaveBeenCalledOnce();
+    vi.advanceTimersByTime(60_000);
+    expect([...mia.sent, ...tom.sent].filter((m) => m.t !== 'handover')).toEqual([]);
+    expect(peer.destroy).not.toHaveBeenCalled();
+    expect(gone).not.toHaveBeenCalled();
+  });
+
+  it('2.30: Geht er währenddessen selbst, ist der Tisch zu wie beim Verlassen', () => {
+    const st = table();
+    expect(act(st, 'h', { type: 'start' }, rngF(1))).toBeNull();
+    asHost(st);
+    const gone = vi.fn();
+    HO.hostUnpaid(gone);
+    App.role = null;
+    vi.advanceTimersByTime(HO.ACK_MS * 2);
+    expect([mia, tom].map((c) => c.sent.at(-1))).toEqual([{ t: 'closed' }, { t: 'closed' }]);
+    expect(H.st).toBeNull();
+    expect(gone).not.toHaveBeenCalled();
   });
 });
 

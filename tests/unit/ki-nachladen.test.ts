@@ -89,3 +89,37 @@ it('wer den Tisch verlässt, lädt nicht weiter', async () => {
   await wait(60_000);
   expect(piece.tries).toBe(2);
 });
+
+it('nimmt der Gastgeber inzwischen ein anderes Spiel, legt sich die alte Ansicht nach dem Laden nicht darüber', async () => {
+  expect(act(st, 'h', { type: 'tolobby' })).toBeNull();
+  piece.fails = 3;
+  hostCommit();
+  await wait(1000);
+  expect(act(st, 'h', { type: 'game', game: 'durak' })).toBeNull();
+  hostCommit();
+  await wait(20_000);
+  expect(App.view?.game).toBe('durak');
+  // Zurück zu Spicker lädt es neu, bis es klappt
+  expect(act(st, 'h', { type: 'game', game: 'cabo' })).toBeNull();
+  hostCommit();
+  await wait(20_000);
+  expect([piece.there, App.view?.game]).toEqual([true, 'cabo']);
+});
+
+it('wer geht, während das Stück lädt, bekommt den verlassenen Tisch nicht zurück, der nächste lädt neu', async () => {
+  piece.fails = 1;
+  piece.add = () => void Object.assign(App, { role: null, view: null });
+  hostCommit();
+  await wait(4000);
+  expect(piece.there).toBe(true);
+  expect(App.view).toBeNull();
+  // Ein anderer Tisch mit demselben Spiel, noch bevor der alte Zeitgeber abläuft
+  Object.assign(piece, { fails: 1, tries: 0, there: false, add: () => registerBot('cabo', botCabo) });
+  App.role = 'host';
+  hostCommit();
+  await wait(1000);
+  App.code = 'FGHIJ';
+  hostCommit();
+  await wait(10);
+  expect([piece.there, App.view?.game]).toEqual([true, 'cabo']);
+});

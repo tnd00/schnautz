@@ -40,6 +40,8 @@ const SEQ_WATCHDOG_MS = 2500;
 
 /** Ansicht eines nachgeladenen Spiels, die auf ihr Stück wartet (src/ui/game-ui.ts). Nur die neueste zählt. */
 let parked: View | null = null;
+/** Das jüngste Laden, `code` ist sein Tisch. Ältere wenden nichts mehr an */
+let loader = { code: '' };
 /** Abstand, in dem ein gescheitertes Stück neu lädt */
 const LOAD_AGAIN_MS = 3000;
 
@@ -48,14 +50,15 @@ const LOAD_AGAIN_MS = 3000;
  * bleibt die alte Ansicht stehen, sonst zeigt der Wartebildschirm, was lädt.
  */
 function waitForGame(v: View): void {
-  const first = !parked;
+  // Wer den Tisch wechselt, während noch der alte lädt, fängt neu an
+  const first = !parked || loader.code !== App.code;
   parked = v;
   if (!first) return;
   if (!App.view || v.phase !== 'lobby') {
     showScreen('wait');
     setWait(CORE_TEXT.loading(GAME_NAME[v.game]));
   }
-  loadParked(App.code);
+  loadParked((loader = { code: App.code }));
 }
 
 /**
@@ -63,26 +66,31 @@ function waitForGame(v: View): void {
  * versucht es sich hier alle paar Sekunden noch einmal, solange man an diesem Tisch sitzt: Ist gerade eine KI dran, die
  * mit dem Stück kommt, gäbe es keine neue Ansicht mehr und der Tisch stünde
  */
-function loadParked(code: string): void {
-  const v = parked;
+function loadParked(l: typeof loader): void {
+  // Die geparkte Ansicht, solange sie noch gilt: am selben Tisch, und kein anderes Spiel kam inzwischen dazwischen
+  const mine = (): View | null => {
+    if (l !== loader) return null;
+    if (!App.role || App.code !== l.code) parked = null;
+    return parked;
+  };
+  const v = mine();
   if (!v) return;
   loadGame(v.game).then(
     () => {
-      const p = parked;
+      const p = mine();
+      if (!p) return;
       parked = null;
-      if (p) applyView(p);
+      applyView(p);
     },
-    () =>
-      setTimeout(() => {
-        if (App.role && App.code === code) loadParked(code);
-        else parked = null;
-      }, LOAD_AGAIN_MS),
+    () => setTimeout(() => loadParked(l), LOAD_AGAIN_MS),
   );
 }
 
 export function applyView(v: View): void {
   watch.fn?.();
   if (gameMissing(v.game)) return waitForGame(v);
+  // Diese Ansicht ist neuer als eine, die noch auf ihr Stück wartet (anderes Spiel gewählt)
+  parked = null;
   sockeSync(v);
   // Gehört die Zeremonie nicht mehr zu dieser Partie, endet sie sofort
   ceremonyGuard(v);

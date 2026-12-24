@@ -10,7 +10,9 @@ type Q = { code: string; konten: string[]; since: number; n: number; end?: true 
 const srv = vi.hoisted(() => ({ asked: [] as unknown[], say: (() => null) as (q: never) => unknown }));
 vi.mock('../../src/ui/apply', () => ({ applyView: vi.fn() }));
 vi.mock('../../src/ui/screens', () => ({ setNet: vi.fn(), setWait: vi.fn(), showScreen: vi.fn() }));
-vi.mock('../../src/ui/events', () => ({ leaveTable: vi.fn() }));
+vi.mock('../../src/ui/events', () => ({ leaveDone: vi.fn() }));
+const hostUnpaid = vi.hoisted(() => vi.fn());
+vi.mock('../../src/net/handover', () => ({ hostUnpaid }));
 vi.mock('../../src/ui/feedback', () => ({ showReject: vi.fn(), toast: vi.fn(), annLeft: () => 0 }));
 vi.mock('../../src/net/beleg', () => ({ accSaid: () => true }));
 vi.mock('../../src/net/directory', () => ({
@@ -33,18 +35,19 @@ import { beginGame, lobbyFromView, toBot, toLobby, unpaidSeat } from '../../src/
 import { setOpenGuard } from '../../src/game/open-guard';
 import { abortResultOf, resultOf } from '../../src/game/result';
 import { helloSeat, seatGuest, setHost, takeSeat } from '../../src/game/seats';
+import { APP_VERSION } from '../../src/content/version';
 import { newState } from '../../src/game/state';
 import type { LogEntry, State, View } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
 import { BOTS } from '../../src/net/bots';
 import '../../src/net/call';
-import { H, hostCommit } from '../../src/net/host';
+import { H, hostCommit, hostHello } from '../../src/net/host';
 import { sanitizeView } from '../../src/net/sanitize-view';
 import { PAY } from '../../src/net/unpaid';
 import { App } from '../../src/ui/app';
 import { logLine } from '../../src/ui/render/log';
 import { rulesDocOf } from '../../src/ui/render/rules-doc';
-import { leaveTable } from '../../src/ui/events';
+import { leaveDone } from '../../src/ui/events';
 import { rngF } from './helpers';
 
 type Msg = { t: string; e?: string; s?: View };
@@ -92,7 +95,8 @@ beforeEach(async () => {
   srv.asked = [];
   paid();
   conns = {};
-  vi.mocked(leaveTable).mockClear();
+  vi.mocked(leaveDone).mockClear();
+  hostUnpaid.mockReset();
   vi.stubGlobal('window', globalThis);
   vi.stubGlobal('location', { search: '', hostname: 'localhost' });
   setOpenGuard({ chat: () => true, phrase: () => undefined, names: () => true, hello: () => null });
@@ -262,6 +266,32 @@ describe('Übernahme', () => {
     expect(seat(BEN).acc).toBe(ACC(2));
   });
 
+  it('wer weg war und in dieser Partie zurückkommt, erfährt den Grund, danach ist er wieder willkommen', async () => {
+    const hello = (key: string) => {
+      const c = conn();
+      const m = { t: 'hello', pid: BEN, key, name: 'Ben', v: APP_VERSION, sl: '2'.repeat(32), ac: true } as const;
+      hostHello(c as unknown as DataConnection, st, m as unknown as Parameters<typeof hostHello>[2]);
+      return c.sent.find((x) => x.t !== 'state');
+    };
+    for (const key of ['k-' + BEN, 'k-neu']) expect(hello(key)).toMatchObject({ t: 'reject', e: 'stake.unpaid' });
+    expect(seat(BEN).bot).toBe(true);
+    st.phase = 'over';
+    await commit();
+    await wait(0);
+    expect(hello('k-neu')).toMatchObject({ t: 'welcome', pid: BEN });
+    expect(seat(BEN).bot).toBeFalsy();
+  });
+
+  it('wer in dieser Partie von selbst ging, bekommt den Platz weiter zurück', async () => {
+    toBot(st, ANNA);
+    await commit();
+    const c = conn();
+    const m = { t: 'hello', pid: ANNA, key: 'k-' + ANNA, name: 'Anna', v: APP_VERSION, sl: '1'.repeat(32), ac: true };
+    H.info.set(c as unknown as DataConnection, { seen: 0, chat: 0, replaced: false, sl: '1'.repeat(32) });
+    hostHello(c as unknown as DataConnection, st, m as unknown as Parameters<typeof hostHello>[2]);
+    expect(c.sent.find((x) => x.t !== 'state')).toMatchObject({ t: 'welcome', pid: ANNA });
+  });
+
   it('das Ergebnis ist bei allen gleich, der Platz zählt mit Konto und nicht als gegangen', async () => {
     const m = n();
     for (let i = 0; i < 4000 && running(st); i++) {
@@ -315,18 +345,23 @@ describe('Sonderfälle', () => {
 
   it('hat der Gastgeber nicht gesetzt, übernimmt die KI erst die anderen, zuletzt gibt er ab', async () => {
     paid(ACC(0), ACC(2));
-    App.view = viewFor(st, 'h');
-    vi.mocked(leaveTable).mockImplementation(() => void expect(seat(BEN).bot).toBe(true));
+    hostUnpaid.mockImplementation(() => void expect(seat(BEN).bot).toBe(true));
     await wait(PAY.ask + PAY.gap);
-    expect(leaveTable).toHaveBeenCalledExactlyOnceWith('unpaid');
+    await vi.waitFor(() => expect(hostUnpaid).toHaveBeenCalledOnce());
     expect(st.paid).toBe(n());
+    // Vom Tisch geht er erst, wenn der Nachfolger übernommen hat (handover.test.ts)
+    expect(leaveDone).not.toHaveBeenCalled();
+    (hostUnpaid.mock.calls[0][0] as () => void)();
+    expect(leaveDone).toHaveBeenCalledExactlyOnceWith('unpaid');
   });
 
   it('gibt es niemanden zum Übernehmen, spielt er weiter', async () => {
     paid(ACC(0), ACC(1), ACC(2));
-    App.view = viewFor(st, 'h');
+    const real = await vi.importActual<typeof import('../../src/net/handover')>('../../src/net/handover');
+    hostUnpaid.mockImplementation(real.hostUnpaid);
     await wait(PAY.ask + PAY.gap + 60_000);
-    expect(leaveTable).not.toHaveBeenCalled();
+    await vi.waitFor(() => expect(hostUnpaid).toHaveBeenCalledOnce());
+    expect(leaveDone).not.toHaveBeenCalled();
     expect(st.players.map((p) => !!p.bot)).toEqual([false, true, true]);
     expect(running(st)).toBe(true);
     expect(H.live).toBe(true);
