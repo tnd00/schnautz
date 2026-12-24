@@ -15,6 +15,8 @@ import DE_PA from '../../src/content/taunts/pasch.json' with { type: 'json' };
 import EN_PA from '../../src/content/taunts/pasch.en.json' with { type: 'json' };
 import { PHRASES as DE } from '../../src/content/texts/quick';
 import { PHRASES as EN } from '../../src/content/texts/quick.en';
+import { REPORT_TEXT as DE_REPORT } from '../../src/content/texts/report';
+import { REPORT_TEXT as EN_REPORT } from '../../src/content/texts/report.en';
 import { chooseGame, closeAll, fillWithBots, hostTable, joinTable, presetAt, startGame, view } from './helpers';
 import type { GameKind } from '../../src/game/types';
 
@@ -206,4 +208,30 @@ test('offener Tisch: Kurzspruch mit freiem Text im Payload, beim Gast kommt der 
     .poll(async () => (await chats(guest)).map((e) => (e.k === 'chat' ? [e.text, e.ph] : [])))
     .toEqual([[DE.hallo, 'hallo']]);
   for (const p of [host, guest]) await expect.soft(p.locator('#log')).not.toContainText('0176');
+});
+
+test('Bogen „Melden oder blockieren“ ist im englischen Bau ganz englisch (W108)', async ({ browser }) => {
+  const { host, guest } = await mixedTable(browser);
+  const sheet = (p: Page) => p.locator('#modal .oreport');
+  /** Alles, was im Bogen steht oder vorgelesen wird */
+  const words = async (p: Page): Promise<string> => {
+    await p.click('#btn-menu');
+    await p.click('#menu-report');
+    await expect(sheet(p).locator('.orow')).toHaveCount(1);
+    return sheet(p).evaluate((el) =>
+      [el, ...el.querySelectorAll('*')].map((x) => `${x.getAttribute('aria-label') ?? ''} ${x.textContent}`).join('\n'),
+    );
+  };
+  const texts = (t: typeof DE_REPORT | typeof EN_REPORT, who: string): string[] =>
+    [t.title, t.reportWho(who), t.whyLabel, t.why.verhalten, t.block, t.github].map(String);
+  const en = await words(guest);
+  for (const t of texts(EN_REPORT, 'Tahna')) expect.soft(en).toContain(t);
+  for (const t of texts(DE_REPORT, 'Tahna')) expect.soft(en).not.toContain(t);
+  // Gegenprobe: derselbe Bogen beim Gastgeber im deutschen Bau
+  const de = await words(host);
+  for (const t of [...texts(DE_REPORT, 'Lena'), DE_REPORT.kickLater]) expect.soft(de).toContain(t);
+
+  await sheet(guest).locator('[data-o="block"]').click();
+  await expect.soft(sheet(guest).locator('[data-o="block"]')).toHaveText(EN_REPORT.blocked);
+  await expect.soft(guest.locator('#toasts')).toContainText(EN_REPORT.muted('Tahna'));
 });
