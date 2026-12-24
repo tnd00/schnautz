@@ -102,10 +102,11 @@ export function callSync(fresh: readonly LogEntry[]): void {
   }
   // 2.30: Diese Konten hat ein anderer Gastgeber geprüft oder keiner, etwa sein eigenes. Während der Partie bleiben sie
   // für die Wertung stehen, danach beweist jeder seines hier neu. „Bereit“ gilt weiter, los geht es erst mit Konto
-  if (st && H.recheck && between(st)) {
-    H.recheck = false;
-    st.players.forEach((p) => p.id !== st.host && delete p.acc);
-    hostCommit();
+  // Am Platz einer KI bleibt das Konto stehen, bis jemand zurückkommt, sonst wäre er für Fremde frei
+  if (st && between(st)) {
+    const todo = st.players.filter((p) => !p.bot && H.recheck.delete(p.id));
+    todo.forEach((p) => delete p.acc);
+    if (todo.length) hostCommit();
   }
   if (st?.phase === 'over') {
     const ms = revealDelayOf(st.game, fresh, seqMsOf([...fresh]), { ffwd: ffwdInLog(st.log), result: st.result });
@@ -201,7 +202,7 @@ function step(st: State, now: number): boolean {
     }
     C.due = Object.fromEntries(
       miss.flatMap((p) => {
-        const due = dueOf(p, from, now, !!early);
+        const due = dueOf(p, from, now, early);
         return due === null ? [] : [[p.id, due]];
       }),
     );
@@ -225,10 +226,8 @@ function step(st: State, now: number): boolean {
   // Allein spielt niemand um Coins, der Tisch wartet auf den Nächsten
   if (humans.length < 2) return (clear(), false);
   if (now < C.open) return false;
-  // Bis zu 75 Sekunden nach einem Absturz: Alle sind bereit, nur der Server noch nicht
-  C.ask = early === 'soon' ? 0 : C.ask || now;
+  C.ask ||= now;
   dirTick(st, App.code);
-  if (early === 'soon') return ((H.call = {}), false);
   const err = beginNow(st, now);
   if (err === 'wait') {
     // Bis zu 6 Sekunden (directory.ts): Alle sind bereit, gleich geht es los

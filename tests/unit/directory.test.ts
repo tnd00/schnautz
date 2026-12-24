@@ -322,29 +322,31 @@ describe('2.30 Schlüssel des Tisches', () => {
   it('hat der Server über diesen Gastgeber schon etwas gesagt? Je Stand neu', async () => {
     const st = table();
     const early = () => dir.dirEarly(st);
-    expect(early()).toBe('open');
-    answer = no(409, 'PT409');
-    await tick(st);
-    expect(early()).toBe('soon');
-    answer = () => {
+    expect(early()).toBe(true);
+    // Zu früh, kein Netz oder eine Störung sagen über ihn nichts, bald noch einmal
+    const gone = () => {
       throw new Error('weg');
     };
-    await tick(st, 11_000);
-    expect(early()).toBe('open');
+    for (const a of [no(409, 'PT409'), gone, no(503, ''), no(500, 'XX000'), no(429, '')]) {
+      const n = calls().length;
+      answer = a;
+      await tick(st, 11_000);
+      expect([calls().length, early()]).toEqual([n + 1, true]);
+    }
     answer = no(410, 'PT410');
     await tick(st, 11_000);
     // Auch nein ist eine Antwort, und eine spätere Lücke ändert daran nichts
-    expect(early()).toBeNull();
+    expect(early()).toBe(false);
     answer = no(409, 'PT409');
     const n = calls().length;
     await beat(st, 40_000);
     expect(calls().length).toBeGreaterThan(n);
-    expect(early()).toBeNull();
-    expect(dir.dirEarly(table())).toBe('open');
+    expect(early()).toBe(false);
+    expect(dir.dirEarly(table())).toBe(true);
     // Ohne Verzeichnis gibt es nichts abzuwarten
     for (const k of ['VITE_NO_LIVE', 'VITE_UPDATE_BASE']) {
       vi.stubEnv(k, '1');
-      expect(dir.dirEarly(table()), k).toBeNull();
+      expect(dir.dirEarly(table()), k).toBe(false);
       vi.unstubAllEnvs();
     }
   });

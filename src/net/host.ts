@@ -144,8 +144,8 @@ export const H = {
   took: null as { pid: string; key: string; name: string } | null,
   /** W27: Verlassen mit Nachfolger läuft (hostLeaving), ab da speichert dieser Tab den Tisch nicht mehr */
   leaving: false,
-  /** 2.30: Tisch übernommen oder fortgesetzt, um Coins sind die Konten der Gäste noch ungeprüft (call.ts) */
-  recheck: false,
+  /** 2.30: Tisch übernommen oder fortgesetzt, um Coins sind die Konten dieser Plätze noch ungeprüft (call.ts) */
+  recheck: new Set<string>(),
   /** W51: Jemand klopft gerade an (src/net/knock.ts hält die Anfrage) */
   knock: false,
 };
@@ -255,7 +255,7 @@ export function hostResume(saved: SavedHost, keep = false): void {
   const [view, seen] = [App.view, App.seenN];
   resetHost();
   if (keep) [App.view, App.seenN] = [view, seen];
-  H.recheck = true;
+  H.recheck = new Set(st.players.flatMap((p) => (p.id === saved.me ? [] : [p.id])));
   awayFrom = keep ? 0 : seenAt(saved.code, saved.ts);
   Object.entries(saved.keys ?? {}).forEach(([k, v]) => {
     H.keys[k] = String(v);

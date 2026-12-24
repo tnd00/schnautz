@@ -5,7 +5,7 @@
 import type { DataConnection } from 'peerjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const dir = vi.hoisted(() => ({ sure: 'ok' as 'ok' | 'wait' | 'no', early: null as 'soon' | 'open' | null, ticks: 0 }));
+const dir = vi.hoisted(() => ({ sure: 'ok' as 'ok' | 'wait' | 'no', early: false, ticks: 0 }));
 /** Falscher PeerJS: Der Tischcode wird erst frei, wenn der Test es will */
 const net = vi.hoisted(() => ({ open: null as (() => void) | null }));
 vi.mock('../../src/net/peerlib', () => ({
@@ -89,7 +89,7 @@ async function over(): Promise<void> {
 beforeEach(async () => {
   vi.useFakeTimers();
   dir.sure = 'ok';
-  dir.early = null;
+  dir.early = false;
   said.clear();
   dir.ticks = 0;
   conns = {};
@@ -486,39 +486,36 @@ describe('Nach einem Absturz', () => {
     expect(running()).toBe(true);
   });
 
-  it.each(['soon', 'open'] as const)(
-    'Solange der Server den Nachfolger nicht annimmt (%s), fliegt niemand, der wieder da ist',
-    async (early) => {
-      await go(ANNA, { type: 'ready' });
-      await go(BEN, { type: 'ready' });
-      dir.early = early;
-      await crash();
-      await wait(5000);
-      await back(BEN);
-      // Wer nicht zurückkommt, räumt seinen Platz wie sonst auch
-      await wait(REJOIN_MS);
-      expect(ids()).toEqual([ANNA, BEN]);
-      // Kein Countdown und kein festes Ende, solange nichts beginnen kann
-      expect([H.goAt, H.lastIn]).toEqual([0, null]);
-      await wait(50_000);
-      expect([ids(), bereit(), H.call]).toEqual([[ANNA, BEN], [ANNA, BEN], null]);
-      dir.early = null;
-      // Ab jetzt zählt die Frist: Der Beweis hat 15 Sekunden, danach Ben seine 20
-      await wait(CALL.proof - 1000);
-      expect(H.call).toBeNull();
-      await go(BEN, { type: 'acc', id: ACC(2) });
-      expect(running()).toBe(true);
-      expect(showReject).not.toHaveBeenCalled();
-    },
-  );
+  it('Solange der Server den Nachfolger nicht annimmt, fliegt niemand, der wieder da ist', async () => {
+    await go(ANNA, { type: 'ready' });
+    await go(BEN, { type: 'ready' });
+    dir.early = true;
+    await crash();
+    await wait(5000);
+    await back(BEN);
+    // Wer nicht zurückkommt, räumt seinen Platz wie sonst auch
+    await wait(REJOIN_MS);
+    expect(ids()).toEqual([ANNA, BEN]);
+    // Kein Countdown und kein festes Ende, solange nichts beginnen kann
+    expect([H.goAt, H.lastIn]).toEqual([0, null]);
+    await wait(50_000);
+    expect([ids(), bereit(), H.call]).toEqual([[ANNA, BEN], [ANNA, BEN], null]);
+    dir.early = false;
+    // Ab jetzt zählt die Frist: Der Beweis hat 15 Sekunden, danach Ben seine 20
+    await wait(CALL.proof - 1000);
+    expect(H.call).toBeNull();
+    await go(BEN, { type: 'acc', id: ACC(2) });
+    expect(running()).toBe(true);
+    expect(showReject).not.toHaveBeenCalled();
+  });
 
   it('Wer nach der Wartezeit erst noch „Bereit“ tippen muss, hat dafür volle 20 Sekunden', async () => {
     await go(ANNA, { type: 'ready' });
-    dir.early = 'soon';
+    dir.early = true;
     await crash();
     await back(BEN);
     await wait(75_000);
-    dir.early = null;
+    dir.early = false;
     await wait(1000);
     await go(BEN, { type: 'acc', id: ACC(2) });
     expect(seen(BEN).call).toEqual({ ms: CALL.guest, wait: [BEN] });
@@ -530,7 +527,7 @@ describe('Nach einem Absturz', () => {
   it('Wer nicht zurückkommt, räumt den Platz auch, wenn der Herzschlag die Suchfrist zuerst löscht', async () => {
     await go(ANNA, { type: 'ready' });
     await go(BEN, { type: 'ready' });
-    dir.early = 'soon';
+    dir.early = true;
     await crash();
     await back(BEN);
     await wait(REJOIN_MS - 600);
@@ -540,33 +537,15 @@ describe('Nach einem Absturz', () => {
     expect(ids()).toEqual([ANNA, BEN]);
   });
 
-  it('Alle bereit, nur der Server hält den alten Gastgeber noch für da: warten statt absagen', async () => {
-    for (const id of [ANNA, BEN]) await go(id, { type: 'ready' });
-    dir.sure = 'wait';
-    // Die erste Antwort ist noch unterwegs
-    dir.early = 'open';
-    await go('h', { type: 'start' });
-    await wait(1000);
-    dir.early = 'soon';
-    await wait(60_000);
-    expect(seen(ANNA).call).toEqual({ ms: 0, wait: [] });
-    dir.early = null;
-    await wait(6000);
-    expect(showReject).not.toHaveBeenCalled();
-    dir.sure = 'ok';
-    await wait(600);
-    expect(running()).toBe(true);
-  });
-
   it('Nach der Übernahme wartet auch auf den neuen Gastgeber noch niemand', async () => {
     await go(BEN, { type: 'ready' });
-    dir.early = 'soon';
+    dir.early = true;
     await crash();
     await back(BEN);
     await go(BEN, { type: 'acc', id: ACC(2) });
     await wait(70_000);
     expect(leaveTable).not.toHaveBeenCalled();
-    dir.early = null;
+    dir.early = false;
     await wait(1000);
     expect(seen(BEN).call?.wait).toContain(ANNA);
   });

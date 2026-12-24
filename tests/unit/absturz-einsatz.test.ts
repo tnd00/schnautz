@@ -37,7 +37,15 @@ const OLD = '0'.repeat(24);
 const HEIR = 'a'.repeat(24);
 
 /** Server: Zeile des Tisches, Anmeldungen je Konto, wann er Anna angenommen hat */
-const S = { key: OLD, at: 0, konten: [] as string[], tisch: new Map<string, string>(), took: 0, down: false };
+const S = {
+  key: OLD,
+  at: 0,
+  konten: [] as string[],
+  tisch: new Map<string, string>(),
+  took: 0,
+  down: false,
+  busy: false,
+};
 function answer(name: string, b: Msg): [number, unknown] {
   const k = b.p_schluessel as string;
   if (name === 'tisch_belege') {
@@ -116,12 +124,14 @@ async function crash(ago: number): Promise<void> {
 }
 const seatOf = (s: State, id: string) => s.players.find((p) => p.id === id)!;
 
+/** Läuft über alle Tests weiter, directory.ts merkt sich die letzte Meldung */
+let start = 1_798_000_000_000;
 beforeEach(() => {
   vi.useFakeTimers({
     toFake: ['Date', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'],
-    now: 1_798_000_000_000,
+    now: (start += 1_000_000),
   });
-  Object.assign(S, { key: OLD, at: 0, konten: [], tisch: new Map(), took: 0, down: false });
+  Object.assign(S, { key: OLD, at: 0, konten: [], tisch: new Map(), took: 0, down: false, busy: false });
   sent = {};
   vi.mocked(leaveTable).mockClear();
   vi.mocked(showReject).mockClear();
@@ -137,6 +147,7 @@ beforeEach(() => {
     });
   vi.stubGlobal('fetch', async (url: string, init: { body: string }) => {
     if (S.down) throw new Error('weg');
+    if (S.busy) return new Response('Service Unavailable', { status: 503 });
     const [status, body] = answer(url.split('/').at(-1)!, JSON.parse(init.body) as Msg);
     return new Response(JSON.stringify(body), { status });
   });
@@ -191,14 +202,17 @@ it('Wer ein fremdes Konto nennt, fliegt danach, die anderen spielen', async () =
   expect(st.phase).not.toBe('lobby');
 });
 
-it('Antwortet der Server lange gar nicht, fliegt trotzdem niemand, und danach geht es los', async () => {
-  await crash(30_000);
-  S.down = true;
-  prove(back(BEN, 'n-ben00001'), ACC(2), 'n-ben00001');
-  await wait(240_000);
-  expect([ids(), st.phase]).toEqual([[ANNA, BEN], 'lobby']);
-  S.down = false;
-  await wait(30_000);
-  expect(ids()).toEqual([ANNA, BEN]);
-  expect(st.phase).not.toBe('lobby');
-});
+it.each(['down', 'busy'] as const)(
+  'Antwortet der Server lange nicht oder nur mit einer Störung (%s), fliegt niemand, und danach geht es los',
+  async (how) => {
+    S[how] = true;
+    await crash(30_000);
+    prove(back(BEN, 'n-ben00001'), ACC(2), 'n-ben00001');
+    await wait(240_000);
+    expect([ids(), st.phase]).toEqual([[ANNA, BEN], 'lobby']);
+    S[how] = false;
+    await wait(30_000);
+    expect(ids()).toEqual([ANNA, BEN]);
+    expect(st.phase).not.toBe('lobby');
+  },
+);

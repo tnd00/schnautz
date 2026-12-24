@@ -43,8 +43,10 @@ vi.mock('../../src/net/peerlib', () => ({
 import { APP_VERSION } from '../../src/content/version';
 import { act, goStake } from '../../src/game/actions';
 import { countEvening } from '../../src/game/evening';
+import { toBot } from '../../src/game/flow';
 import { setOpenGuard } from '../../src/game/open-guard';
 import { resultOf } from '../../src/game/result';
+import { openSeats } from '../../src/game/seats';
 import { addPlayer, newState } from '../../src/game/state';
 import type { State, View } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
@@ -281,6 +283,37 @@ it('Übergabe mitten in der Partie: Bis zum Ende bleibt alles stehen, erst danac
   await pass(3000);
   expect(seat(TOM)!.acc).toBe(ATOM);
 });
+
+it.each(['play', 'over'])(
+  'Hält eine KI Toms Platz, bleibt er für ihn frei, sein Konto beweist er nach der Partie neu (zurück in %s)',
+  async (when) => {
+    const st = lenas(VICTIM, ATOM);
+    expect(goStake(st)).toBeNull();
+    toBot(st, TOM);
+    await handToMia(st);
+    const s = H.st!;
+    const over = async () => {
+      s.phase = 'over';
+      s.winner = MIA;
+      hostCommit();
+      await pass(300);
+    };
+    if (when === 'over') {
+      await over();
+      // Kein Fremder bekommt den Platz
+      expect([seat(TOM)!.bot, seat(TOM)!.acc, openSeats(s)]).toEqual([true, ATOM, 0]);
+    }
+    const tom = await tomJoins();
+    expect(seat(TOM)!.bot).toBeFalsy();
+    if (when === 'play') {
+      expect(seat(TOM)!.acc).toBe(ATOM);
+      await over();
+    }
+    expect(seat(TOM)!.acc).toBeUndefined();
+    await tomProves(tom);
+    expect([seat(TOM)!.acc, errs(tom)]).toEqual([ATOM, []]);
+  },
+);
 
 it('Eigenes Neuladen: Auch die Konten aus dem Speicher beweist jeder neu, „Bereit“ bleibt', async () => {
   const st = lenas(acc('d'), ATOM);

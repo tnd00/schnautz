@@ -140,9 +140,8 @@ const D = {
   out: 0,
   /** Letzte Absage */
   no: 0,
-  /** 2.30: Der Server hat diesen Gastgeber schon einmal angenommen oder abgelehnt, `soon`: Er hält den vorigen für da */
+  /** 2.30: Der Server hat diesen Gastgeber schon einmal angenommen oder abgelehnt */
   heard: false,
-  soon: false,
   /** Letzter Takt oder letzte Antwort des Vermittlungsservers an `peer` */
   at: 0,
   peer: null as Peer | null,
@@ -159,13 +158,10 @@ export function dirSure(st: State, code: string, from: number): 'ok' | 'wait' | 
 }
 
 /**
- * 2.30: Hat der Server über diesen Gastgeber noch nichts gesagt? Vorher kann kein Gast sein Konto beweisen. `soon`: Er
- * hält den vorigen noch für da (bis 75 s nach dessen letzter Meldung), `open`: noch keine brauchbare Antwort
+ * 2.30: Hat der Server über diesen Gastgeber noch nichts gesagt? Vorher kann kein Gast sein Konto beweisen, nach einem
+ * Absturz bis zu 75 s lang, weil er den vorigen Gastgeber noch für da hält
  */
-export function dirEarly(st: State): 'soon' | 'open' | null {
-  if (!dirAllowed() || noLive() || (D.st === st && D.heard)) return null;
-  return D.st === st && D.soon ? 'soon' : 'open';
-}
+export const dirEarly = (st: State): boolean => dirAllowed() && !noLive() && !(D.st === st && D.heard);
 
 /**
  * W37 Nachtrag: Konto-Kennungen der Plätze für die Spalte `konten`, nur an Tischen mit Einsatz (sonst leer, dann darf
@@ -262,7 +258,7 @@ export function dirTick(st: State, code: string, close?: boolean): void {
     tableKeys(code).length,
   ]);
   const now = Date.now();
-  if (D.st !== st) Object.assign(D, { st, base: now, sure: '', out: 0, no: 0, heard: false, soon: false });
+  if (D.st !== st) Object.assign(D, { st, base: now, sure: '', out: 0, no: 0, heard: false });
   const konten = stakeSig(st, code);
   const gap = testMs(SURE_MS);
   const news = konten
@@ -284,7 +280,7 @@ export function dirTick(st: State, code: string, close?: boolean): void {
       refused = ok === false;
       if (ok === true && (counts || change)) heirsKnown(code, keys);
       if (D.st !== st) return;
-      Object.assign(D, { out: 0, base: Date.now(), soon: ok === 'soon' });
+      Object.assign(D, { out: 0, base: Date.now() });
       if (typeof ok === 'boolean') D.heard = true;
       if (ok === 'soon') return;
       if (!ok) D.no = D.base;
@@ -292,14 +288,17 @@ export function dirTick(st: State, code: string, close?: boolean): void {
     });
 }
 
-/** true, wenn der Server die Meldung angenommen hat, `soon`, wenn für ihn der alte Gastgeber noch da sein kann */
+/**
+ * true, wenn der Server die Meldung angenommen hat, `soon`, wenn für ihn der alte Gastgeber noch da sein kann, null bei
+ * einer Störung
+ */
 async function melden(
   st: State,
   code: string,
   frei: number,
   laeuft: boolean,
   keys: readonly string[],
-): Promise<boolean | 'soon'> {
+): Promise<boolean | 'soon' | null> {
   const me = st.players.find((p) => p.id === App.me);
   if (me && !me.dh) {
     const dh = await deviceHash();
@@ -346,8 +345,10 @@ async function melden(
     // Nachfolger nach einem Absturz: Bis 75 s nach der letzten Meldung gilt nur der alte Schlüssel
     const no = await codeOf(res);
     if (no === 'PT409') return 'soon';
+    // 2.30: Eine Störung ist keine Absage, sonst liefe um Coins eine Frist, in der niemand sein Konto beweisen kann
+    if (res.status >= 500 || res.status === 429) return null;
     // Abgelehnt (etwa drei Tische hinter einer Adresse oder Name gesperrt): einmal sagen, nicht bei jedem Versuch
-    if (res.status < 500 && !warned) {
+    if (!warned) {
       warned = true;
       toast(no === 'PT410' ? NET_TEXT.dirGone : NET_TEXT.dirMissing);
     }
