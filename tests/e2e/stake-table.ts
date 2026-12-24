@@ -27,9 +27,16 @@ export type Result = Msg & {
 
 /**
  * Fremde Anfragen aller Seiten eines Tests: `seen` alle, die der Browser stellt, `routed` die abgefangenen. `tisch`:
- * Anmeldungen am Tisch wie beim Server, eine Zeile je Konto (2.30)
+ * Anmeldungen am Tisch wie beim Server, eine Zeile je Konto (2.30). `ohne`: Konten, deren Einsatz nicht ankam, `gefragt`
+ * sind die Fragen danach
  */
-export type Net = { seen: string[]; routed: string[]; tisch: Map<string, string> };
+export type Net = {
+  seen: string[];
+  routed: string[];
+  tisch: Map<string, string>;
+  ohne: Set<string>;
+  gefragt: { n: number; konten: string[]; end: boolean }[];
+};
 
 /**
  * Uhren um den Einsatz (W100) in einem Zehntel der Zeit: Gäste 2 s, Gastgeber in der Lobby 6 s, danach 1 s offen, das
@@ -99,7 +106,18 @@ export async function appPage(
         return route.fulfill({ json: { gemeldet: true, grund: null }, headers: CORS });
       }
       if (req.url().endsWith('/rpc/tisch_belege') && req.method() === 'POST') {
-        const b = req.postDataJSON() as { p_code: string; p_konten: string[]; p_belege: string[] };
+        const b = req.postDataJSON() as {
+          p_code: string;
+          p_konten: string[];
+          p_belege: string[];
+          p_n?: number;
+          p_endgueltig?: boolean;
+        };
+        if (b.p_n !== undefined) {
+          net.gefragt.push({ n: b.p_n, konten: b.p_konten, end: !!b.p_endgueltig });
+          const gesetzt = b.p_konten.map((k) => !net.ohne.has(k));
+          return route.fulfill({ json: { belegt: null, gesetzt }, headers: CORS });
+        }
         const belegt = b.p_konten.map((k, i) => net.tisch.get(k) === `${b.p_code}|${b.p_belege[i]}`);
         return route.fulfill({ json: { belegt, gesetzt: null }, headers: CORS });
       }
@@ -146,7 +164,7 @@ export const accOf = (v: View, id: string) => v.players.find((p) => p.id === id)
 export async function stakeLobby(browser: Browser, query = '', mute = false) {
   const speed = query === REAL ? '' : FAST;
   const errors = new Errors();
-  const net: Net = { seen: [], routed: [], tisch: new Map() };
+  const net: Net = { seen: [], routed: [], tisch: new Map(), ohne: new Set(), gefragt: [] };
   const host = await appPage(browser, errors, 'host', net, { acc: H_ACC, mute });
   const guest = await appPage(browser, errors, 'gast', net, { acc: G_ACC });
   // Aufmachen wie die App: host mit open und Einsatz (lädt den Wächter vorher, sonst open.names)
