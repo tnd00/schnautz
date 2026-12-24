@@ -345,6 +345,25 @@ describe('Verlassen', () => {
     // Die Handkarten aller reisen mit, die Partie geht beim Nachfolger weiter
     expect(h.st.hands).toEqual(JSON.parse(JSON.stringify(st.hands)));
   });
+
+  it('2.30: Kam sein Einsatz nicht an, spielt die KI dort, ohne dass er als gegangen gilt, und niemand prüft noch einmal', () => {
+    const st = table();
+    expect(act(st, 'h', { type: 'start' }, rngF(1))).toBeNull();
+    const acc = '0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d';
+    Object.assign(st.players[0], { acc, sl: 'f'.repeat(32) });
+    st.paid = 1;
+    asHost(st);
+    HO.hostLeave('unpaid');
+    const x = HO.asHandover(JSON.stringify(received(mia)), 'ABCDE', 'p-mia')!.st;
+    const p = x.players.find((q) => q.id === 'h')!;
+    expect(p).toMatchObject({ bot: true, acc });
+    expect([p.left, p.gone, p.sl]).toEqual([undefined, undefined, undefined]);
+    expect(x.paid).toBe(1);
+    expect(x.log.filter((e) => e.k === 'host' || e.k === 'tobot')).toMatchObject([
+      { k: 'host', p: 'p-mia', why: 'unpaid' },
+      { k: 'tobot', p: 'h', pay: true },
+    ]);
+  });
 });
 
 describe('Von Hand weitergeben', () => {

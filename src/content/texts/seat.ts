@@ -19,7 +19,11 @@ export const SEAT = {
   takeover: (name: string, from: string) => `${name} setzt sich an ${genitive(from)} Platz.`,
   /** Wer selbst übernimmt, sieht es einmal nach der ersten Ansicht */
   takeoverSelf: (from: string, g: GameKind) => `Du übernimmst ${genitive(from)} Platz ${seatStuff(g)}.`,
-  tobot: (name: string) => `${name} ist gegangen, die KI spielt weiter.`,
+  /** `pay` (2.30): Der Einsatz kam nicht an */
+  tobot: (name: string, pay?: true) =>
+    pay
+      ? `Der Einsatz von ${name} ist nicht angekommen, die KI spielt weiter.`
+      : `${name} ist gegangen, die KI spielt weiter.`,
   back: (name: string) => `${name} ist zurück.`,
   backSelf: 'Du bist zurück an deinem Platz.',
   join: (name: string) => SEAT.joined(name, 1),

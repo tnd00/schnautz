@@ -377,7 +377,7 @@ describe('Gastgeber fehlt', () => {
     expect(seen(ANNA).call!.ms).toBeLessThanOrEqual(30_000);
     expect(leaveTable).not.toHaveBeenCalled();
     await wait(30_600);
-    expect(leaveTable).toHaveBeenCalledExactlyOnceWith(true);
+    expect(leaveTable).toHaveBeenCalledExactlyOnceWith('slow');
     expect(ids()).toHaveLength(4);
   });
 
@@ -401,7 +401,7 @@ describe('Gastgeber fehlt', () => {
     expect(seen(ANNA).call!.ms).toBe(20_000);
     expect(leaveTable).not.toHaveBeenCalled();
     await wait(20_600);
-    expect(leaveTable).toHaveBeenCalledExactlyOnceWith(true);
+    expect(leaveTable).toHaveBeenCalledExactlyOnceWith('slow');
   });
 
   it('Setzt sich jemand auf einen KI-Platz, war das kein Tipp des Gastgebers, eine neue KI schon', async () => {
@@ -433,7 +433,7 @@ describe('Gastgeber fehlt', () => {
     expect(seen(BEN).call!.ms).toBeLessThanOrEqual(CALL.over);
     expect(leaveTable).not.toHaveBeenCalled();
     await wait(CALL.over);
-    expect(leaveTable).toHaveBeenCalledExactlyOnceWith(true);
+    expect(leaveTable).toHaveBeenCalledExactlyOnceWith('slow');
     expect(st.phase).toBe('lobby');
     expect(bereit()).toEqual([BEN]);
     expect(successorOf(st)).toBe(BEN);
@@ -673,7 +673,7 @@ describe('Das Gerät des Gastgebers stand still (gesperrt, Anruf)', () => {
       vi.setSystemTime(Date.now() + 6000);
       await wait(15_000);
     }
-    expect(leaveTable).toHaveBeenCalledWith(true);
+    expect(leaveTable).toHaveBeenCalledWith('slow');
   });
 
   it('auch das Warten auf die Bestätigung des Verzeichnisses nimmt ein Ende', async () => {

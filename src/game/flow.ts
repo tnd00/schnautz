@@ -117,20 +117,33 @@ export function quitPlayer(st: State, pid: string, rng?: Rng): void {
 }
 
 /** Aus einem Menschen wird eine KI: Platz, Karten, Name und Bilanz bleiben, nur das KI-Zeichen kommt dazu. */
-export function toBot(st: State, pid: string, rng?: Rng): void {
+export function toBot(st: State, pid: string, rng?: Rng, pay?: true): void {
   const p = st.players[pIdx(st, pid)];
   if (!p || p.bot || pid === st.host) return;
   p.bot = true;
-  p.left = true;
-  p.gone = true;
+  // 2.30: Wer nicht gesetzt hat, gilt in der Wertung nicht als gegangen, sonst zählte der Server den Platz nicht mit
+  if (!pay) p.left = p.gone = true;
   // W33: Die Zeile der Person bleibt stehen, wie sie ist, die KI auf dem Platz zählt in einer eigenen
   detachEvening(st, pid, p.name);
   // dh bleibt (2.16): Wer geht, bleibt blockiert und meldbar, und nur dasselbe Gerät holt den Platz an offenen Tischen zurück
   p.online = true;
   delete p.offSince;
-  addLog(st, { k: 'tobot', p: pid });
+  addLog(st, pay ? { k: 'tobot', p: pid, pay } : { k: 'tobot', p: pid });
   // War die Person die Letzte, auf die alle gewartet haben, geht es jetzt weiter
   if (st.phase === 'end' || st.phase === 'over' || st.phase === 'swap' || st.phase === 'peek') checkReady(st, rng);
+}
+
+/**
+ * 2.30: Das Konto an diesem Platz hat für die laufende Partie nicht gesetzt (src/net/unpaid.ts), die KI spielt weiter.
+ * Zurückholen kann sich den Platz niemand mehr. Das Konto bleibt stehen, bis die Partie aus ist, weil der Server es in
+ * der Wertung erwartet (Ende in call.ts). Ging die Person schon vorher, ändert sich am Tisch nichts mehr
+ */
+export function unpaidSeat(st: State, pid: string, rng?: Rng): void {
+  const p = st.players[pIdx(st, pid)];
+  if (!p) return;
+  delete p.left;
+  delete p.sl;
+  toBot(st, pid, rng, true);
 }
 
 export function toLobby(st: State, keepOffline = false): void {

@@ -23,6 +23,7 @@ import { accSaid } from './beleg';
 import { dirEarly, dirLost, dirSure, dirTick, testMs } from './directory';
 import { H, hostCommit } from './host';
 import { ffwdInLog } from './pace';
+import { paySync } from './unpaid';
 
 /** Fristen in ms (Annahmen von a0, web-wuensche.md W100) */
 export const CALL = {
@@ -112,9 +113,10 @@ export function callSync(fresh: readonly LogEntry[]): void {
   }
   // 2.30: Diese Konten hat ein anderer Gastgeber geprüft oder keiner, etwa sein eigenes. Während der Partie bleiben sie
   // für die Wertung stehen, danach beweist jeder seines hier neu. „Bereit“ gilt weiter, los geht es erst mit Konto
-  // Am Platz einer KI bleibt das Konto stehen, bis jemand zurückkommt, sonst wäre er für Fremde frei
+  // Am Platz einer KI bleibt das Konto stehen, bis jemand zurückkommt, sonst wäre er für Fremde frei. Hat dort niemand
+  // gesetzt (unpaid.ts), ist er frei: Die Wertung mit dem Konto hat jeder schon in derselben Ansicht wie das Ende (`prev`)
   if (st && between(st)) {
-    const todo = st.players.filter((p) => !p.bot && H.recheck.delete(p.id));
+    const todo = st.players.filter((p) => (p.bot ? !p.left && p.acc : H.recheck.delete(p.id)));
     todo.forEach((p) => delete p.acc);
     if (todo.length) hostCommit();
   }
@@ -123,6 +125,7 @@ export function callSync(fresh: readonly LogEntry[]): void {
     if (ms) C.quiet = Date.now() + ms + ZER_REVEAL_MS;
   }
   tick();
+  paySync();
 }
 
 function tick(): void {
@@ -217,7 +220,7 @@ function step(st: State, now: number): boolean {
     // Raus geht es wie beim Verlassen: Platz in der Lobby frei, der erste Bereite übernimmt
     if (!lobby) lobbyReady(st);
     stop();
-    leaveTable(true);
+    leaveTable('slow');
     return false;
   }
   C.tap = '';

@@ -6,7 +6,7 @@
  * (lobbyFromView). Nachgeladen aus host.ts, guest.ts und events.ts, nie statisch importieren (einstieg.test.ts).
  */
 import type { DataConnection, Peer } from 'peerjs';
-import { lobbyFromView, quitPlayer } from '../game/flow';
+import { lobbyFromView, quitPlayer, unpaidSeat } from '../game/flow';
 import { setHost, successorOf } from '../game/seats';
 import { pIdx } from '../game/state';
 import type { HostWhy, State, View } from '../game/types';
@@ -122,7 +122,7 @@ let out: Out | null = null;
 /**
  * „Tisch verlassen“ und „Tisch auflösen“ des Gastgebers (src/ui/events.ts): Sitzt noch ein Mensch online am Tisch,
  * übernimmt der, der am längsten da ist. Sonst ist der Tisch für alle zu wie bisher. `slow` (W100): Die Uhr hat den
- * Gastgeber vom Platz genommen (src/net/call.ts).
+ * Gastgeber vom Platz genommen (src/net/call.ts). `unpaid` (2.30): Sein Einsatz kam nicht an (src/net/unpaid.ts).
  */
 export function hostLeave(why: HostWhy = 'leave'): void {
   const st = H.st;
@@ -130,7 +130,7 @@ export function hostLeave(why: HostWhy = 'leave'): void {
   if (!st || !to) return hostClose();
   setHost(st, to, why);
   // Wie bei einem Gast, der geht: in der Lobby weg, in der Partie spielt die KI. toBot lässt den Gastgeber aus
-  quitPlayer(st, App.me);
+  (why === 'unpaid' ? unpaidSeat : quitPlayer)(st, App.me);
   LS.del('host');
   handOff();
 }

@@ -947,8 +947,8 @@ export function hostCommit(): void {
     H.conns.forEach((conn, pid) => hostSend(conn, { t: 'state', s: hostView(st, pid) }));
     applyView(hostOwnView(st));
   }
-  // W100: Uhren zwischen zwei Partien um Coins, dort beginnt auch die nächste
-  if (H.call || (st.rules.stake && between(st))) void import('./call').then((m) => m.callSync(fresh)).catch(() => 0);
+  // W100: Uhren zwischen zwei Partien um Coins, dort beginnt auch die nächste. 2.30: In der Partie, wer gesetzt hat
+  if (H.call || st.rules.stake) void import('./call').then((m) => m.callSync(fresh)).catch(() => 0);
   // Nur Chat, Reaktionen, Würfe oder Klänge: Geplante KI-Züge behalten ihre Denkpause
   if (!cosmeticOnly(fresh)) botTick();
 }

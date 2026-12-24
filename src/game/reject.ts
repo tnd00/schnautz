@@ -195,6 +195,8 @@ export const REJECT_CODES = [
   'stake.proof',
   // 2.30: Der Server lehnt den Tisch ab, um Coins geht es dort nicht weiter
   'stake.table',
+  // 2.30: Der Einsatz kam nicht an, die KI hat den Platz (src/net/unpaid.ts)
+  'stake.unpaid',
   // Konto am Tisch mit Einsatz (W37): schon an einem anderen Platz, während der Partie fest
   'acc.taken',
   'acc.locked',

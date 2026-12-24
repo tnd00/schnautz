@@ -144,6 +144,10 @@ describe('Einstiegsstück', () => {
     ]);
   });
 
+  it('lädt die Frage nach fehlenden Einsätzen (2.30, src/net/unpaid.ts) nur mit den Uhren', () => {
+    expect(staticImports(/(?:^|\/)unpaid$/).map((h) => h.split(':')[0])).toEqual(['net/call.ts']);
+  });
+
   it('lädt den Beweis fürs Konto (2.30, src/net/beleg.ts) nur nach', () => {
     // Die Uhren laden selbst nur nach
     expect(staticImports(/(?:^|\/)beleg$/).map((h) => h.split(':')[0])).toEqual(['net/call.ts']);

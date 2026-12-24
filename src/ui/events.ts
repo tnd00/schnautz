@@ -242,7 +242,8 @@ export function leaveAsk(): [text: string, ok: string] {
   return [text, UI_TEXT.ask.leaveOk];
 }
 
-export function leaveTable(slow = false): void {
+/** `why`: Nicht die Person geht, die Uhr (W100) oder der fehlende Einsatz (2.30) nimmt dem Gastgeber den Platz */
+export function leaveTable(why?: 'slow' | 'unpaid'): void {
   // W27: Der Gastgeber übergibt an den Nachfolger oder löst ohne ihn auf (src/net/handover.ts, lädt nach). Erst
   // danach räumt die Oberfläche ab, die Übergabe braucht den Stand noch
   if (App.role === 'host') {
@@ -255,7 +256,7 @@ export function leaveTable(slow = false): void {
     }
     hostLeaving();
     void import('../net/handover').then(
-      (m) => (m.hostLeave(slow ? 'slow' : 'leave'), leaveDone(slow)),
+      (m) => (m.hostLeave(why), leaveDone(why)),
       () => (hostClose(), leaveDone()),
     );
     return;
@@ -264,7 +265,7 @@ export function leaveTable(slow = false): void {
   leaveDone();
 }
 
-function leaveDone(slow = false): void {
+function leaveDone(why?: 'slow' | 'unpaid'): void {
   resetTableUI();
   App.role = null;
   App.view = null;
@@ -275,7 +276,8 @@ function leaveDone(slow = false): void {
   showScreen('start');
   initStart();
   // W100: Die Uhr war schneller, der Grund steht in der Halle wie bei einem Gast
-  if (slow) showStartError(rejectText(rj('seat.slow'), ctxOfView(null)), 'seat.slow');
+  const code = why && (why === 'slow' ? 'seat.slow' : 'stake.unpaid');
+  if (code) showStartError(rejectText(rj(code), ctxOfView(null)), code);
   else showStartError('');
 }
 

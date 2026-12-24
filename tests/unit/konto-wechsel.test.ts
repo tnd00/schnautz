@@ -325,7 +325,8 @@ it.each(['lobby', 'over'] as const)(
     const st = lenas();
     expect(addBot(st, rngF(1))).toBeNull();
     const bot = st.players.at(-1)!;
-    bot.acc = ATOM;
+    // Mit `left`, sonst räumt call.ts das Konto schon als nicht gesetzt (2.30, unpaid.ts)
+    Object.assign(bot, { acc: ATOM, left: true });
     if (phase === 'over') Object.assign(st, { phase, winner: MIA });
     await handToMia(st);
     const tom = await tomJoins();
@@ -354,7 +355,7 @@ it('Beginnt die Partie, bevor der Server antwortet, bleibt das Konto am KI-Platz
   const st = lenas();
   expect(addBot(st, rngF(1))).toBeNull();
   const bot = st.players.at(-1)!;
-  bot.acc = ATOM;
+  Object.assign(bot, { acc: ATOM, left: true });
   await handToMia(st);
   const tom = await tomJoins();
   vi.stubGlobal('fetch', async (url: string) => {

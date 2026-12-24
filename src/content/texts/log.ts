@@ -141,12 +141,14 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
   ],
   tobot: (t, e) => [
     'big',
-    t.who(e.p, e.name) +
-      t.vb(
-        e.p,
-        ' bist gegangen. Ab jetzt spielt die KI für dich weiter.',
-        ' ist gegangen. Ab jetzt spielt die KI für ' + t.whom(e.p, e.name) + ' weiter.',
-      ),
+    e.pay
+      ? 'Der Einsatz von ' + t.toWhom(e.p, e.name) + ' ist nicht angekommen. Ab jetzt spielt die KI weiter.'
+      : t.who(e.p, e.name) +
+        t.vb(
+          e.p,
+          ' bist gegangen. Ab jetzt spielt die KI für dich weiter.',
+          ' ist gegangen. Ab jetzt spielt die KI für ' + t.whom(e.p, e.name) + ' weiter.',
+        ),
   ],
   timeout: (t, e) => ['big', '⏰ Zeit um, die KI spielt einmal für ' + t.whom(e.p, e.name) + '.'],
   away: (t, e) => [
@@ -187,13 +189,16 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
     const takes = t.vb(e.p, ' übernimmst den Tisch', ' übernimmt den Tisch');
     if (e.why === 'hand') return ['big', t.who(e.p, e.name) + takes + ' von ' + t.toWhom(e.from, e.fn) + '.'];
     const gone =
-      e.why === 'leave'
-        ? t.who(e.from, e.fn) + t.vb(e.from, ' bist gegangen. ', ' ist gegangen. ')
-        : e.why === 'slow'
-          ? t.who(e.from, e.fn) + t.vb(e.from, ' warst', ' war') + ' nicht rechtzeitig bereit. '
-          : t.self(e.from)
-            ? 'Deine Verbindung war weg. '
-            : 'Die Verbindung zu ' + t.toWhom(e.from, e.fn) + ' ist weg. ';
+      // 2.30: Warum, sagt gleich danach der Eintrag zum Einsatz
+      e.why === 'unpaid'
+        ? ''
+        : e.why === 'leave'
+          ? t.who(e.from, e.fn) + t.vb(e.from, ' bist gegangen. ', ' ist gegangen. ')
+          : e.why === 'slow'
+            ? t.who(e.from, e.fn) + t.vb(e.from, ' warst', ' war') + ' nicht rechtzeitig bereit. '
+            : t.self(e.from)
+              ? 'Deine Verbindung war weg. '
+              : 'Die Verbindung zu ' + t.toWhom(e.from, e.fn) + ' ist weg. ';
     return ['big', gone + t.who(e.p, e.name) + takes + '.'];
   },
   chat: (t, e) => ['chat' + (t.self(e.p) ? ' mine' : ''), (t.self(e.p) ? '' : t.who(e.p)) + chatHTML(e, t.esc)],

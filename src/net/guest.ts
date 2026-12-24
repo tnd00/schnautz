@@ -872,6 +872,7 @@ const KEEP_INVITE: ReadonlySet<RejectCode> = new Set<RejectCode>([
   'seat.slow',
   'seat.seal',
   'stake.soon',
+  'stake.unpaid',
   'seat.knockLate',
   'seat.knockBusy',
   'net.oldPage',

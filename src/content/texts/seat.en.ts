@@ -14,7 +14,8 @@ export function genitive(name: string): string {
 export const SEAT = {
   takeover: (name: string, from: string) => `${name} takes ${genitive(from)} seat.`,
   takeoverSelf: (from: string, g: GameKind) => `You take over ${genitive(from)} seat, ${seatStuff(g)}.`,
-  tobot: (name: string) => `${name} left, the AI plays on.`,
+  tobot: (name: string, pay?: true) =>
+    pay ? `The stake from ${name} didn't arrive, the AI plays on.` : `${name} left, the AI plays on.`,
   back: (name: string) => `${name} is back.`,
   backSelf: 'You are back in your seat.',
   join: (name: string) => `${name} joined the table.`,

@@ -179,7 +179,7 @@ function seatEffect(c: LevelCtx, e: LogEntry): void {
       emit(cueOf(e, c), { text: SEAT.takeover(e.name ?? nm(), e.from), toast: asToast, sfx: 'sit' });
       return;
     case 'tobot':
-      emit(cueOf(e, c), { text: SEAT.tobot(nm()), toast: asToast, sfx: 'bot' });
+      emit(cueOf(e, c), { text: SEAT.tobot(nm(), e.pay), toast: asToast, sfx: 'bot' });
       return;
     case 'back':
       emit(cueOf(e, c), { text: SEAT.back(nm()), toast: asToast, sfx: 'sit' });

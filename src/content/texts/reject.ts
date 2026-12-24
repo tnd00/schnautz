@@ -226,6 +226,8 @@ export const REJECT_TEXT: Readonly<Record<RejectCode, Tpl>> = {
   'stake.dir': 'Der Einsatz lässt sich gerade nicht prüfen, die Partie wartet. Versuch es gleich noch einmal.',
   'stake.proof': 'Dein Konto ließ sich an diesem Platz nicht bestätigen. Sitzt du gerade noch woanders?',
   'stake.table': 'An diesem Tisch kann es gerade nicht um Coins gehen. Für die nächste Partie wurde nichts abgebucht.',
+  'stake.unpaid':
+    'Dein Einsatz ist nicht angekommen, abgebucht wurde nichts. Die KI spielt für dich zu Ende, zur nächsten Partie bist du wieder willkommen.',
   'acc.taken': 'Dieses Konto sitzt schon an einem anderen Platz.',
   'acc.locked': 'Das Konto am Platz steht bis zum Ende der Partie fest.',
 };

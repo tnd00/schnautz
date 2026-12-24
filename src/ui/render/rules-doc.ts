@@ -80,6 +80,14 @@ export function rulesDocOf(g: GameKind, r: Rules, atTable: boolean): RulesDoc {
         'An diesem Tisch läuft keine Uhr. Niemand wird gehetzt, alle haben so lange Zeit, wie sie brauchen.',
       ),
     );
+  // 2.30: src/net/unpaid.ts
+  if (r.stake)
+    sections.push(
+      sec(
+        'Einsatz',
+        'Hier geht es um Coins, gesetzt wird beim Start jeder Partie. Kommt dein Einsatz nicht an, etwa weil dein Netz weg war, spielt nach rund 45 Sekunden die KI für dich zu Ende. Abgebucht wird dann nichts und zur nächsten Partie bist du wieder willkommen. Aus einem anderen Grund fliegt aus einer laufenden Partie niemand raus.',
+      ),
+    );
   const titles = new Set(sections.map((s) => s.title));
   return {
     game: g,

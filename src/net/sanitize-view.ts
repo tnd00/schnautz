@@ -95,7 +95,7 @@ const SOURCES = ['hand', 'up', 'down'];
 const POWERS = ['peek', 'spy', 'swap', 'king'];
 const FROM = ['deck', 'pile'];
 // Ein fehlender Grund verwirft die Ansicht bei jedem Gast, deshalb hängt die Liste am Typ
-const WHY = Object.keys({ hand: 1, leave: 1, lost: 1, slow: 1 } satisfies Record<HostWhy, 1>);
+const WHY = Object.keys({ hand: 1, leave: 1, lost: 1, slow: 1, unpaid: 1 } satisfies Record<HostWhy, 1>);
 const RES = ['won', 'lost', 'tie'];
 
 const PLAYER_NUMS = [
@@ -216,6 +216,9 @@ function logEntry(x: unknown): void {
     case 'kick':
       e.out = cleanViewName(e.out);
       if (e.slow !== true && e.slow !== 'table') delete e.slow;
+      break;
+    case 'tobot':
+      if (e.pay !== true) delete e.pay;
       break;
     case 'cbswap':
       e.out = cards(e.out);

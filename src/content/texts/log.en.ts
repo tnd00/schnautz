@@ -102,12 +102,14 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
   ],
   tobot: (t, e) => [
     'big',
-    t.who(e.p, e.name) +
-      t.vb(
-        e.p,
-        ' left. The AI plays on for you from here.',
-        ' left. The AI plays on for ' + t.whom(e.p, e.name) + ' from here.',
-      ),
+    e.pay
+      ? 'The stake from ' + t.toWhom(e.p, e.name) + " didn't arrive. The AI plays on from here."
+      : t.who(e.p, e.name) +
+        t.vb(
+          e.p,
+          ' left. The AI plays on for you from here.',
+          ' left. The AI plays on for ' + t.whom(e.p, e.name) + ' from here.',
+        ),
   ],
   timeout: (t, e) => ['big', "⏰ Time's up, the AI plays once for " + t.whom(e.p, e.name) + '.'],
   away: (t, e) => [
@@ -144,13 +146,15 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
     const takes = t.vb(e.p, ' take over the table', ' takes over the table');
     if (e.why === 'hand') return ['big', t.who(e.p, e.name) + takes + ' from ' + t.toWhom(e.from, e.fn) + '.'];
     const gone =
-      e.why === 'leave'
-        ? t.who(e.from, e.fn) + t.vb(e.from, ' left. ', ' left. ')
-        : e.why === 'slow'
-          ? t.who(e.from, e.fn) + t.vb(e.from, " weren't", " wasn't") + ' ready in time. '
-          : t.self(e.from)
-            ? 'Your connection dropped. '
-            : 'Lost the connection to ' + t.toWhom(e.from, e.fn) + '. ';
+      e.why === 'unpaid'
+        ? ''
+        : e.why === 'leave'
+          ? t.who(e.from, e.fn) + t.vb(e.from, ' left. ', ' left. ')
+          : e.why === 'slow'
+            ? t.who(e.from, e.fn) + t.vb(e.from, " weren't", " wasn't") + ' ready in time. '
+            : t.self(e.from)
+              ? 'Your connection dropped. '
+              : 'Lost the connection to ' + t.toWhom(e.from, e.fn) + '. ';
     return ['big', gone + t.who(e.p, e.name) + takes + '.'];
   },
   chat: (t, e) => ['chat' + (t.self(e.p) ? ' mine' : ''), (t.self(e.p) ? '' : t.who(e.p)) + chatHTML(e, t.esc)],

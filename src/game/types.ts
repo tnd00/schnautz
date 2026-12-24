@@ -617,7 +617,7 @@ export type TossApp = 'melone' | 'sternschnuppe' | 'kuerbis';
 
 /** W27: Warum der Gastgeber wechselt: von Hand weitergegeben, gegangen oder Verbindung abgerissen */
 /** `slow` (W100): nicht rechtzeitig bereit an einem Tisch mit Einsatz */
-export type HostWhy = 'hand' | 'leave' | 'lost' | 'slow';
+export type HostWhy = 'hand' | 'leave' | 'lost' | 'slow' | 'unpaid';
 
 /** Effekt aus dem Dev-Menü des Hosts, der bei allen am Tisch läuft (src/ui/devfx.ts) */
 export type DevFx = 'confetti' | 'poo' | 'ann' | 'toast' | 'updbar' | 'ceremony' | 'sfx';
@@ -638,7 +638,7 @@ export type LogEntry = LogBase &
     /** Ein Mensch übernimmt einen KI-Platz, `from` ist der alte Name. `lobby`: in der Lobby, also ohne Karten */
     | { k: 'takeover'; from: string; lobby?: true }
     /** Jemand geht mitten in der Partie, die KI spielt unter dem Namen weiter */
-    | { k: 'tobot' }
+    | { k: 'tobot'; pay?: true }
     /** Wer gegangen war, übernimmt den eigenen Platz wieder von der KI */
     | { k: 'back' }
     /** Zeit abgelaufen, die KI hat einen Zug für die Person gemacht */
@@ -794,6 +794,8 @@ export interface State {
   loser?: string | null;
   /** Sperrliste nach dem Rauswerfen: Namen klein und Schlüssel (src/game/seats.ts). Nur beim Gastgeber, nie in der View */
   ban?: string[];
+  /** 2.30: Nummer der Partie (`evening.starts`), deren Einsätze geprüft sind (src/net/unpaid.ts). Nie in der View */
+  paid?: number;
   /** W27: Zähler für `Player.since`, zählt bei jedem neuen Menschen oder jeder KI am Tisch weiter */
   seq?: number;
   /** W28: Stimmen in der Lobby je Platz-ID, welches Spiel als Nächstes. Fehlt ohne Stimmen, leert sich beim Start */
