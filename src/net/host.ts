@@ -177,6 +177,7 @@ export function openedVsBots(): boolean {
 }
 
 function resetHost(): void {
+  serverSeen();
   vsBots = null;
   vsBotsOpened = false;
   H.conns = new Map();
@@ -300,14 +301,33 @@ function hostSave(): void {
   LS.set('host', saved);
 }
 
+/** H3: So lange ohne Antwort vom Vermittlungsserver, dann sagt die Warteseite, woran es liegt (die App liest `net`) */
+const NO_SERVER_MS = 8000;
+let serverTo: ReturnType<typeof setTimeout> | null = null;
+let noServer = false;
+
+/** Der Vermittlungsserver hat geantwortet oder ein neuer Aufbau beginnt */
+function serverSeen(): void {
+  if (serverTo) clearTimeout(serverTo);
+  serverTo = null;
+  noServer = false;
+}
+
 function hostWait(resume: boolean): void {
   if (App.view) return;
   showScreen('wait');
-  setWait(resume ? NET_TEXT.rebuild : NET_TEXT.build);
+  if (noServer) setWait(NET_TEXT.noServer, NET_TEXT.noServerSub);
+  else setWait(resume ? NET_TEXT.rebuild : NET_TEXT.build);
+  serverTo ??= setTimeout(() => {
+    if (App.role !== 'host' || H.live || App.view) return;
+    noServer = true;
+    setNet('reconnecting');
+    setWait(NET_TEXT.noServer, NET_TEXT.noServerSub);
+  }, NO_SERVER_MS);
 }
 
 function hostOpen(resume: boolean): void {
-  setNet('connecting');
+  setNet(noServer ? 'reconnecting' : 'connecting');
   hostWait(resume);
   if (H.peer) {
     const old = H.peer;
@@ -331,6 +351,7 @@ function hostOpen(resume: boolean): void {
   peer.on('open', () => {
     if (!cur()) return;
     opened = true;
+    serverSeen();
     H.retries = 0;
     // W27: Als Nachfolger offen, der Gastplatz an diesem Tisch ist vorbei
     if (H.took && asSavedGuest(LS.get<unknown>('guest', null))?.code === App.code) LS.del('guest');
@@ -373,6 +394,7 @@ function hostOpen(resume: boolean): void {
     const t = err?.type;
     dlog('net', `Peer-Fehler ${t ?? String(err)}`);
     if (t === 'unavailable-id') {
+      serverSeen();
       // Code belegt: neuer Tisch bekommt einfach einen neuen Code
       if (!resume && !opened && H.st?.phase === 'lobby' && H.st.players.length === 1) {
         App.code = genCode();

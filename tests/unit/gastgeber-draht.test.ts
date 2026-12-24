@@ -25,6 +25,7 @@ vi.mock('../../src/ui/feedback', () => ({
   ANN: { busy: false },
 }));
 
+import { NET_TEXT } from '../../src/content/texts/ui-core';
 import { APP_VERSION } from '../../src/content/version';
 import { act } from '../../src/game/actions';
 import { outSeat } from '../../src/game/seats';
@@ -35,7 +36,7 @@ import { G, guestStop } from '../../src/net/guest';
 import { H, hostClose, hostCommit, hostNew, hostResume, initHostTabs } from '../../src/net/host';
 import type { SavedHost } from '../../src/net/protocol';
 import { App } from '../../src/ui/app';
-import { setNet } from '../../src/ui/screens';
+import { setNet, setWait } from '../../src/ui/screens';
 import { showStartError } from '../../src/ui/start';
 
 const BEN = 'p-00000000000b';
@@ -105,6 +106,44 @@ afterEach(async () => {
   vi.clearAllTimers();
   vi.useRealTimers();
   vi.unstubAllGlobals();
+});
+
+describe('Aufmachen ohne Vermittlungsserver (H3)', () => {
+  const satz = () => vi.mocked(setWait).mock.calls.at(-1)?.[0];
+  const netz = () => vi.mocked(setNet).mock.calls.at(-1)?.[0];
+
+  it('nennt nach 8 s den Grund, auch über neue Versuche hinweg, und geht dann von selbst auf', async () => {
+    hostNew('Lena');
+    expect(satz()).toBe(NET_TEXT.build);
+    await wait(7900);
+    expect(satz()).toBe(NET_TEXT.build);
+    await wait(200);
+    expect(satz()).toBe(NET_TEXT.noServer);
+    expect(netz()).toBe('reconnecting');
+    // PeerJS gibt auf, der nächste Versuch beginnt: Der Satz bleibt stehen
+    const alt = tisch();
+    alt.destroyed = true;
+    alt.emit('error', { type: 'network' });
+    await wait(3100);
+    expect(tisch()).not.toBe(alt);
+    expect(satz()).toBe(NET_TEXT.noServer);
+    expect(netz()).toBe('reconnecting');
+    tisch().auf();
+    await flush();
+    expect(netz()).toBe('online');
+    expect(H.live).toBe(true);
+  });
+
+  it('schweigt, wenn der Server antwortet, und beim nächsten Tisch', async () => {
+    const n = vi.mocked(setWait).mock.calls.length;
+    await wait(20_000);
+    expect(vi.mocked(setWait).mock.calls).toHaveLength(n);
+    hostNew('Lena');
+    await wait(9000);
+    expect(satz()).toBe(NET_TEXT.noServer);
+    hostNew('Lena');
+    expect(satz()).toBe(NET_TEXT.build);
+  });
 });
 
 describe('Lebenszeichen', () => {

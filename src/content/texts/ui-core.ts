@@ -37,6 +37,8 @@ export const NET_TEXT = {
   /** Gastgeber baut den Tisch auf */
   rebuild: 'Dein Tisch wird wieder aufgebaut…',
   build: 'Tisch wird aufgebaut…',
+  noServer: 'Gerade keine Verbindung…',
+  noServerSub: 'Wir versuchen es weiter. Sobald das Netz wieder da ist, geht dein Tisch von selbst auf.',
   rebuildSub: 'Der alte Tisch wird gerade freigegeben. Das dauert manchmal ein paar Sekunden.',
   codeBusy: 'Der Tischcode ist gerade belegt. Versuch es in einer Minute noch einmal.',
   tabNew: 'In einem anderen Tab hast du einen neuen Tisch aufgemacht. Dieser hier ist jetzt zu.',
