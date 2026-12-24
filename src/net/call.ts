@@ -43,12 +43,16 @@ export const CALL = {
 const STEP_MS = 500;
 /** Kam so lange kein Schritt, stand das Gerät still (gesperrt, Anruf) */
 const STILL_MS = 5000;
+/** So oft fangen laufende Uhren deshalb bis zur nächsten Partie neu an, sonst hielte ein Gastgeber den Tisch endlos fest */
+const STILL_MAX = 2;
 
 const C = {
   st: null as State | null,
   iv: null as ReturnType<typeof setInterval> | null,
   /** Letzter Schritt */
   at: 0,
+  /** Wie oft das Gerät bei laufender Uhr stillstand, seit der letzten Partie */
+  naps: 0,
   /** Bis dahin läuft die Zeremonie, vorher beginnt keine Uhr */
   quiet: 0,
   /** Ende je Platz, der fehlt */
@@ -79,7 +83,7 @@ function clear(): void {
 
 function stop(): void {
   if (C.iv) clearInterval(C.iv);
-  Object.assign(C, { iv: null, st: null, quiet: 0, at: 0 });
+  Object.assign(C, { iv: null, st: null, quiet: 0, at: 0, naps: 0 });
   clear();
 }
 
@@ -104,8 +108,12 @@ function tick(): void {
   C.iv ??= setInterval(tick, STEP_MS);
   const was = JSON.stringify([H.call, H.goAt]);
   const now = Date.now();
-  // In der Zeit kam bei niemandem etwas an, auch kein „Bereit“: Die Uhren fangen neu an
-  if (C.at && now - C.at > STILL_MS) clear();
+  // In der Zeit kam bei niemandem etwas an, auch kein „Bereit“: Die Uhren fangen neu an, die Suchfrist rückt mit
+  const on = !!C.end || C.who !== null;
+  if (C.at && now - C.at > STILL_MS && (!on || C.naps++ < STILL_MAX)) {
+    clear();
+    st.players.forEach((p) => p.rejoin && (p.rejoin += now - C.at));
+  }
   C.at = now;
   if (step(st, now) || JSON.stringify([H.call, H.goAt]) !== was) hostCommit();
 }

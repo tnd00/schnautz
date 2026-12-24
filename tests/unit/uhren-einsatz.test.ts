@@ -442,6 +442,45 @@ describe('Das Gerät des Gastgebers stand still (gesperrt, Anruf)', () => {
     expect(ids()).toHaveLength(3);
   });
 
+  it('auch die Suchfrist nach dem Neuladen rückt mit, danach gilt der Rest', async () => {
+    st.players.forEach((p) => (p.ready = true));
+    hostResume({ code: 'ABCDE', me: 'h', name: 'Host', st, keys: H.keys, ts: Date.now() });
+    net.open!();
+    await wait(15_000);
+    vi.setSystemTime(Date.now() + 30_000);
+    await wait(REJOIN_MS - 16_000);
+    expect(bereit()).toEqual(['h', ANNA, BEN]);
+    await wait(2000);
+    expect(ids()).toEqual(['h']);
+    clearInterval(H.hb!);
+    H.hb = null;
+  });
+
+  it('sperrt der Gastgeber immer wieder, enden die Uhren trotzdem, ohne laufende Uhr zählt es nicht', async () => {
+    const nap = async () => {
+      vi.setSystemTime(Date.now() + 6000);
+      await wait(15_000);
+    };
+    // Noch niemand ist bereit
+    for (let i = 0; i < 5; i++) await nap();
+    await go(ANNA, { type: 'ready' });
+    await go('h', { type: 'ready' });
+    await wait(10_000);
+    for (let i = 0; i < 2; i++) await nap();
+    expect(ids()).toEqual(['h', ANNA, BEN]);
+    await nap();
+    expect(ids()).toEqual(['h', ANNA]);
+  });
+
+  it('fehlt er selbst, übernimmt deshalb irgendwann der erste Bereite', async () => {
+    await go(ANNA, { type: 'ready' });
+    for (let i = 0; i < 6; i++) {
+      vi.setSystemTime(Date.now() + 6000);
+      await wait(15_000);
+    }
+    expect(leaveTable).toHaveBeenCalledWith(true);
+  });
+
   it('ein kurzer Aussetzer stellt nichts zurück', async () => {
     await go(ANNA, { type: 'ready' });
     await go('h', { type: 'ready' });
