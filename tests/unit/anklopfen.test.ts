@@ -37,9 +37,11 @@ const seat = (id: string) => st().players.find((p) => p.id === id)!;
 const grund = (l: Leitung) => l.von('reject').map((m) => m.e);
 let ende: string[];
 
-async function klopft(name: string, pid: string): Promise<Leitung> {
+/** Die Leitung steht, `ms` später kommt das hello (das Siegel lädt bis zu 8 Sekunden) */
+async function klopft(name: string, pid: string, ms = 0): Promise<Leitung> {
   const l = new Leitung();
   peers.at(-1)!.emit('connection', l);
+  await wait(ms);
   l.hoert({ t: 'hello', pid, key: `k-${pid}`, name, v: APP_VERSION });
   await flush();
   return l;
@@ -107,8 +109,8 @@ it('Ja: Die Person übernimmt den KI-Platz samt Karten, die Leitung bleibt', asy
   expect(l.open).toBe(true);
 });
 
-it('Solange geklopft wird, hält die Frist für Leitungen ohne Platz sie nicht auf, Pings bekommen Antwort', async () => {
-  const l = await eva();
+it('Solange geklopft wird, bleibt die Leitung auch nach 30 Sekunden ohne Platz offen, Pings bekommen Antwort', async () => {
+  const l = await klopft('Eva', EVA, 8000);
   l.hoert({ t: 'ping' });
   expect(l.von('pong')).toHaveLength(1);
   // Noch sitzt sie nicht: Züge zählen nicht, ein zweites hello klopft nicht noch einmal
@@ -117,6 +119,11 @@ it('Solange geklopft wird, hält die Frist für Leitungen ohne Platz sie nicht a
   l.hoert({ t: 'hello', pid: EVA, key: `k-${EVA}`, name: 'Eva', v: APP_VERSION });
   await flush();
   expect([st().n, l.von('knock').length, l.von('reject').length]).toEqual([n, 1, 0]);
+  await wait(KNOCK_MS - 2000);
+  expect(l.open).toBe(true);
+  expect(knockAnswer(knockOpen()!.id, true)).toBe(true);
+  await flush();
+  expect(l.von('welcome')).toHaveLength(1);
 });
 
 it('Nein und keine Antwort: abgewiesen mit Grund, danach darf wieder jemand klopfen', async () => {

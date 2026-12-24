@@ -107,7 +107,7 @@ class Gast {
   gruende: unknown[] = [];
   /** Wertung je Partie, wie sie dieses Gerät melden würde */
   wertung = new Map<number, string>();
-  /** So oft kommt sein Einsatz gar nicht an */
+  /** `pech`: So oft kommt sein Einsatz gar nicht an */
   constructor(
     public name: string,
     i: number,
@@ -162,7 +162,7 @@ class Gast {
       if (ich.ready) this.tippt = 0;
       return;
     }
-    if (!this.setztAb.has(n)) this.setztAb.set(n, rnd() < this.pech ? Infinity : sek(0, 20));
+    if (!this.setztAb.has(n)) this.setztAb.set(n, rnd() < this.pech ? Infinity : sek(0, 42));
     if (ich.acc && !this.bezahlt.has(n) && Date.now() >= this.setztAb.get(n)!) {
       expect(setzt(this.acc, since, n)).toBe(true);
       this.bezahlt.add(n);
@@ -196,7 +196,7 @@ function lenaSchritt(): void {
     expect(act(s, App.me, { type: 'ready' })).toBeNull();
     return hostCommit();
   }
-  if (!lena.setztAb.has(n)) lena.setztAb.set(n, sek(0, 20));
+  if (!lena.setztAb.has(n)) lena.setztAb.set(n, sek(0, 42));
   if (Date.now() >= lena.setztAb.get(n)! && !partie(`${since}|${n}`).ja.has(ACC(1)))
     expect(setzt(ACC(1), since, n)).toBe(true);
   if (rnd() < 0.6) {
@@ -269,6 +269,10 @@ beforeEach(async () => {
     if (wie < 0.3) throw new TypeError('Load failed');
     if (wie < 0.6) return new Response('Service Unavailable', { status: 503 });
     if (wie < 0.7) return new Response('<html>', { status: 200 });
+    // Der Server weiß es bei einzelnen Konten nicht
+    const o = body as { belegt?: unknown[] | null; gesetzt?: unknown[] | null } | null;
+    if (wie < 0.85 && o && (o.belegt || o.gesetzt))
+      return new Response(JSON.stringify({ belegt: o.belegt?.map(() => null), gesetzt: o.gesetzt?.map(() => null) }));
     await new Promise((r) => setTimeout(r, rnd() * 12_000));
     return ok();
   });
