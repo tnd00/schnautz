@@ -81,7 +81,7 @@
       <div class="card">
         <h2>Kurz gesagt</h2>
         <ul>
-          <li>Kein Konto, keine Werbung, keine Tracker, keine Cookies.</li>
+          <li>Im Browser kein Konto, keine Werbung, keine Tracker, keine Cookies.</li>
           <li>
             Karten, Chat und Spielzüge gehen nur an die Leute an deinem Tisch. Meldest du eine Chatnachricht, geht ihr
             Text an den Betreiber.
@@ -130,6 +130,13 @@
         unseren Server geht nichts davon. Der Hash ist an jedem Tisch derselbe, bis du die App löschst. Im Browser gibt
         es dieses Schlüsselpaar nicht.
       </p>
+      <p>
+        Setzt du dich in der App an einen Tisch um Coins, den jemand anderes aufgemacht hat, speichert unser Server zu
+        deinem Konto den Tischcode, einen Zufallswert und die Uhrzeit. Damit lässt sich prüfen, dass wirklich du mit
+        deinem Konto dort sitzt. Gespeichert ist immer nur der letzte Tisch. Spätestens 25 Stunden nach deiner letzten
+        Verbindung zum Tisch ist der Eintrag weg, mit dem Konto löschen wir ihn sofort. Grundlage ist das berechtigte
+        Interesse, Konten und Coins vor Fremden zu schützen (Art. 6 Abs. 1 lit. f DSGVO).
+      </p>
 
       <h2>Spiel-Log</h2>
       <p>
@@ -154,11 +161,12 @@
         bis du den Tisch schließt oder dein Gerät 90 Sekunden nichts mehr meldet. Die Liste liegt in derselben Datenbank
         bei Supabase wie das Spiel-Log. Dazu speichern wir eine Kennung deines Geräts als Hash und einen unkenntlich
         gemachten, gekürzten Wert deiner IP-Adresse, damit niemand die Liste vollmüllt. Auch von den Leuten, die an
-        deinem Tisch sitzen, speichern wir diese Geräte-Kennung als Hash. Aus der Liste verschwindet ein Tisch sofort,
-        gespeichert bleibt der Eintrag noch eine Stunde, damit Meldungen dazu möglich sind. Die Leute an deinem Tisch
-        sehen die Kennung deines Geräts als Hash, an offenen wie an privaten Tischen, damit sie dich blockieren und
-        melden können. Die Kennung selbst erzeugt dein Gerät einmal zufällig. Machst du einen Tisch offen, schickt es
-        sie an unseren Server, der damit den Hash prüft und sie nicht speichert.
+        deinem Tisch sitzen, speichern wir diese Geräte-Kennung als Hash. An Tischen um Coins speichern wir dazu die
+        Konto-Kennungen aus der App. Aus der Liste verschwindet ein Tisch sofort, gespeichert bleibt der Eintrag noch
+        eine Stunde, damit Meldungen dazu möglich sind. Die Leute an deinem Tisch sehen die Kennung deines Geräts als
+        Hash, an offenen wie an privaten Tischen, damit sie dich blockieren und melden können. Die Kennung selbst
+        erzeugt dein Gerät einmal zufällig. Machst du einen Tisch offen, schickt es sie an unseren Server, der damit den
+        Hash prüft und sie nicht speichert.
       </p>
 
       <h2>Meldungen</h2>
