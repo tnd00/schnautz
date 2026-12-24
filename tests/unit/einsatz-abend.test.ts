@@ -53,6 +53,8 @@ const S = {
   partien: new Map<string, { fest: string[]; ja: Set<string>; zu: Set<string> }>(),
   /** Anteil der Anfragen, die schiefgehen */
   stoert: 0,
+  /** Bis dahin nimmt er den Tisch nicht an (zu viele hinter einer Adresse) */
+  voll: 0,
 };
 const partie = (key: string) => {
   if (!S.partien.has(key)) S.partien.set(key, { fest: [], ja: new Set(), zu: new Set() });
@@ -61,6 +63,8 @@ const partie = (key: string) => {
 function server(name: string, b: Msg): [number, unknown] {
   if (name !== 'tisch_melden' && name !== 'tisch_belege') return [200, null];
   const k = b.p_schluessel as string;
+  if (Date.now() < S.voll && name === 'tisch_melden') return [403, { code: '42501' }];
+  if (!S.key && name === 'tisch_belege') return [409, { code: 'PT409' }];
   if (S.key && k !== S.key) return [410, { code: 'PT410' }];
   if (name === 'tisch_melden') {
     S.key = k;
@@ -209,20 +213,38 @@ interface Abend {
   gaeste: Gast[];
   /** Je begonnener Partie: Plätze der Menschen mit Konto und was der Server da kannte */
   starts: Map<number, { konten: string[]; server: string[] }>;
+  /** Hinweise zum Warten auf den Server in Bens Ansicht, in dieser Reihenfolge */
+  gehalten: string[];
 }
-/** Spielt, bis `n` Partien vorbei sind */
-async function abend(seed: number, n: number, stoert: number, pech: number): Promise<Abend> {
+async function aufmachen(): Promise<void> {
+  hostNew('Lena');
+  peers.at(-1)!.auf();
+  await flush();
+  expect(act(st(), App.me, { type: 'rules', rules: { open: true, fill: false, stake: 400 } })).toBeNull();
+  expect(act(st(), App.me, { type: 'game', game: 'schnautz' })).toBeNull();
+  expect(act(st(), App.me, { type: 'acc', id: ACC(1) })).toBeNull();
+  hostCommit();
+  await flush();
+}
+
+/** Spielt, bis `n` Partien vorbei sind. So lange (`voll`) lehnt der Server den Tisch zuerst ab */
+async function abend(seed: number, n: number, stoert: number, pech: number, voll = 0): Promise<Abend> {
+  S.voll = Date.now() + voll;
   rnd = rngF(seed);
+  await aufmachen();
   vi.spyOn(Math, 'random').mockImplementation(rngF(seed + 77));
   S.stoert = stoert;
   const gaeste = [new Gast('Ben', 2, pech), new Gast('Mia', 3)];
   const starts: Abend['starts'] = new Map();
+  const gehalten: string[] = [];
   let phase = st().phase;
   let zuletzt = Date.now();
   let fertig = 0;
   while (fertig < n) {
     lenaSchritt();
     gaeste.forEach((g) => g.schritt());
+    const hinweis = gaeste[0].v?.hold;
+    if (hinweis && gehalten.at(-1) !== hinweis) gehalten.push(hinweis);
     const vorher = st().evening!.starts ?? 0;
     // Der Start selbst kommt aus der Uhr: gleich danach nachsehen, was der Server weiß
     for (let i = 0; i < 4; i++) {
@@ -247,14 +269,14 @@ async function abend(seed: number, n: number, stoert: number, pech: number): Pro
     lenaSchritt();
     gaeste.forEach((g) => g.schritt());
   }
-  return { gaeste, starts };
+  return { gaeste, starts, gehalten };
 }
 
 beforeEach(async () => {
   uhren();
   peers.length = 0;
   speicher();
-  Object.assign(S, { key: '', at: 0, konten: [], tisch: new Map(), partien: new Map(), stoert: 0 });
+  Object.assign(S, { key: '', at: 0, konten: [], tisch: new Map(), partien: new Map(), stoert: 0, voll: 0 });
   Object.assign(lena, { tippt: 0, setztAb: new Map(), wertung: new Map() });
   for (const f of [showReject, leaveTable, leaveDone]) vi.mocked(f).mockClear();
   vi.stubGlobal('window', globalThis);
@@ -277,15 +299,6 @@ beforeEach(async () => {
     return ok();
   });
   setOpenGuard({ chat: () => true, phrase: () => undefined, names: () => true, hello: () => null });
-  rnd = rngF(1);
-  hostNew('Lena');
-  peers.at(-1)!.auf();
-  await flush();
-  expect(act(st(), App.me, { type: 'rules', rules: { open: true, fill: false, stake: 400 } })).toBeNull();
-  expect(act(st(), App.me, { type: 'game', game: 'schnautz' })).toBeNull();
-  expect(act(st(), App.me, { type: 'acc', id: ACC(1) })).toBeNull();
-  hostCommit();
-  await flush();
 });
 afterEach(async () => {
   if (H.hb) clearInterval(H.hb);
@@ -362,3 +375,11 @@ it.each([11, 12, 13, 14, 15, 16])(
     pruefe(await abend(seed, 3, 0.25, 0.3), 0.25);
   },
 );
+
+it('Der Server nimmt den Tisch erst nach drei Minuten an: Alle bleiben sitzen, sehen den Grund und spielen dann', async () => {
+  const a = await abend(5, 1, 0, 0, 180_000);
+  pruefe(a, 0);
+  expect(a.gaeste.flatMap((g) => g.gruende)).toEqual([]);
+  expect(vi.mocked(showReject).mock.calls).toEqual([]);
+  expect(a.gehalten).toEqual(['wait', 'long']);
+});
