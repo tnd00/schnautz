@@ -7,6 +7,9 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { CHANGELOG } from '../../src/content/changelog';
+import { CHANGELOG as CHANGELOG_EN } from '../../src/content/changelog.en';
+import { cmpVersion } from '../../src/content/version';
 
 const ROOT = new URL('../../', import.meta.url).pathname;
 const SRC = join(ROOT, 'src');
@@ -59,6 +62,9 @@ function diff(de: unknown, en: unknown, path: string, out: string[]): void {
   }
 }
 
+/** Der englische Changelog beginnt mit 2.25.0, ältere Versionen gibt es nur in der deutschen Liste */
+const LOG_DE = CHANGELOG.filter((r) => cmpVersion(r.v, '2.25.0') >= 0);
+
 describe('Englische Zwillinge', () => {
   it('es gibt Zwillinge (sonst prüft dieser Test nichts)', () => {
     expect(twins.length).toBeGreaterThan(0);
@@ -73,11 +79,20 @@ describe('Englische Zwillinge', () => {
       } else {
         const de = (await import(orig)) as Record<string, unknown>;
         const en = (await import(twin)) as Record<string, unknown>;
-        diff({ ...de }, { ...en }, '', out);
+        diff(de.CHANGELOG === CHANGELOG ? { ...de, CHANGELOG: LOG_DE } : { ...de }, { ...en }, '', out);
       }
       expect(out).toEqual([]);
     });
   }
+
+  it('jede Version ab 2.25.0 hat einen englischen Eintrag und keiner ist deutsch geblieben', () => {
+    const head = (l: typeof CHANGELOG): string[] => l.map((r) => `${r.v} ${r.date}`);
+    expect(head(CHANGELOG_EN)).toEqual(head(LOG_DE));
+    expect(LOG_DE.length).toBeLessThan(CHANGELOG.length);
+    const words = (l: typeof CHANGELOG): string[] => l.flatMap((r) => r.groups.flatMap((g) => g.items));
+    const german = new Set(words(CHANGELOG));
+    expect(words(CHANGELOG_EN).filter((t) => german.has(t) || /[äöüß]/.test(t))).toEqual([]);
+  });
 
   it('index.en.json ersetzt nur Stellen aus index.html, ohne Gedankenstriche', () => {
     const html = readFileSync(join(ROOT, 'index.html'), 'utf8');

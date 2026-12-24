@@ -1,5 +1,8 @@
-/* English twin of changelog.ts: only the newest releases (from 2.25) in English, older releases stay German (decision 14.12.2026). */
-import { CHANGELOG as DE, type Release } from './changelog';
+/*
+ * English twin of changelog.ts, starts with 2.25.0. Older releases are left out here, there was no English app before
+ * (a0, 24.12.2026), the German list stays complete. Every new release needs its entry, lang-twins.test.ts checks that.
+ */
+import type { Release } from './changelog';
 
 export type { Release };
 
@@ -255,5 +258,4 @@ export const CHANGELOG: readonly Release[] = [
       },
     ],
   },
-  ...DE.slice(11),
 ];
