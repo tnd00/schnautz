@@ -230,15 +230,18 @@ function toggleMusic(): void {
 /** Rückfrage vor dem Verlassen, im Menü und aus der App (src/native/bridge.ts): Text und Knopf */
 export function leaveAsk(): [text: string, ok: string] {
   const v = App.view;
+  const A = UI_TEXT.ask;
+  const stake = v?.rules.stake;
+  // Mein Einsatz steht noch auf dem Spiel. Nach der Partie ist er schon abgerechnet
+  const mine = v && stake && running(v) && watch.own?.(v) ? stake : 0;
   if (App.role === 'host') {
     // W27: Sitzt noch ein Mensch online am Tisch, übernimmt er, aufgelöst wird nur ohne Nachfolger
     const next = v && pById(v, successorOf(v) ?? '');
-    return next
-      ? [SEAT.leaveTo(next.name, v.phase !== 'lobby'), UI_TEXT.ask.leaveOk]
-      : [SEAT.close, UI_TEXT.ask.closeOk];
+    if (!next) return [mine ? SEAT.closeStake : SEAT.close, A.closeOk];
+    return [mine ? SEAT.leaveStakeTo(next.name, mine) : SEAT.leaveTo(next.name, v.phase !== 'lobby'), A.leaveOk];
   }
-  const text = v && v.phase !== 'lobby' ? UI_TEXT.ask.leaveGame : UI_TEXT.ask.leaveSure;
-  return [text, UI_TEXT.ask.leaveOk];
+  if (!v || v.phase === 'lobby' || (stake && !running(v))) return [A.leaveSure, A.leaveOk];
+  return [mine ? A.leaveStake(mine) : stake ? A.leaveCoins : A.leaveGame, A.leaveOk];
 }
 
 export function leaveTable(slow = false): void {

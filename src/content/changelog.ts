@@ -20,6 +20,12 @@ export const CHANGELOG: readonly Release[] = [
           'Auf iPhone, iPad und in Safari füllen die Würfel nicht mehr mit jedem Wurf den Speicher. Ihr dürft also noch eine Partie.',
         ],
       },
+      {
+        h: 'Tische um Coins',
+        items: [
+          'Willst du mitten in der Partie gehen, steht jetzt dabei, was dich das kostet. Danach kann keiner mehr sagen, er hätte es nicht gewusst.',
+        ],
+      },
     ],
   },
   {

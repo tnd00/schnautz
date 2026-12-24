@@ -35,7 +35,10 @@ export const SEAT = {
   handFailed: (name: string) => `Handing over to ${name} did not work, you stay host.`,
   leaveTo: (name: string, playing: boolean) =>
     `Leave the table? ${name} takes over${playing ? ', the AI plays on for you' : ''}.`,
+  leaveStakeTo: (name: string, n: number) =>
+    `Leave the table? ${name} takes over. Your ${n.toLocaleString('en')} coin stake is gone then.`,
   close: 'Close the table? It closes for everyone.',
+  closeStake: 'Close the table? It closes for everyone. All stakes come back, that can take a day.',
   handBtn: 'Make host',
   handAsk: (name: string) => `Make ${name} the host? Then ${name} starts the games.`,
   handOk: 'Hand over',

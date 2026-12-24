@@ -15,7 +15,6 @@ vi.mock('../../src/ui/screens', async (orig) => ({
     return scr.now;
   },
 }));
-vi.mock('../../src/ui/events', async (orig) => ({ ...(await orig<object>()), leaveTable }));
 vi.mock('../../src/net/host', async (orig) => ({ ...(await orig<object>()), hostCommit: vi.fn() }));
 vi.mock('../../src/net/device', () => ({ deviceHash: () => new Promise(() => {}) }));
 // Wie die echte Fassung, nur ohne DOM: Die Brücke hört jede Ablehnung über watch.rej
@@ -65,6 +64,8 @@ beforeEach(async () => {
   vi.stubGlobal('webkit', { messageHandlers: { schnautz: { postMessage: (m: never) => posted.push(m) } } });
   vi.resetModules();
   vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'], now: 1_798_000_000_000 });
+  // Jedes Mal neu, sonst liest leaveAsk die App des ersten Tests (vi.mock bleibt über resetModules hinweg)
+  vi.doMock('../../src/ui/events', async (orig) => ({ ...(await orig<object>()), leaveTable }));
   br = await import('../../src/native/bridge');
   // syncNext zählt im Dokument mit
   vi.stubGlobal('document', { querySelectorAll: () => [] });
@@ -398,8 +399,9 @@ describe('match.own, die Zusage dieses Geräts', () => {
     const { App } = await import('../../src/ui/app');
     Object.assign(App, { role: 'host', me: 'h', code: 'ABCDE', view: v });
     expect(own()).toBe(false);
-    App.view = { ...v, solo: undefined };
-    expect(own()).toBe(true);
+    // Gibt er den Tisch ab und spielt als Gast weiter, setzt er auch nicht nachträglich
+    Object.assign(App, { role: 'guest', view: { ...v, solo: undefined } });
+    expect(own()).toBe(false);
     Object.assign(App, { role: null, view: null });
 
     // Dieselbe Runde, jetzt mit Ben um Coins
@@ -420,6 +422,66 @@ describe('match.own, die Zusage dieses Geräts', () => {
     await t.see();
     expect(t.st.players.filter((p) => !p.bot)).toHaveLength(1);
     expect(own()).toBe(true);
+  });
+
+  it('ein Gast glaubt dem Gastgeber nicht, dass die Partie ohne Einsatz läuft', async () => {
+    const { st, see } = await ben();
+    await see();
+    tap({ type: 'ready' });
+    play(st);
+    st.solo = st.evening!.starts;
+    await see();
+    expect(own()).toBe(true);
+  });
+
+  it('die Rückfrage beim Verlassen sagt, was mit dem Einsatz passiert', async () => {
+    const ask = () => {
+      posted = [];
+      br.frame.send({ t: 'leave' });
+      return posted.at(-1)?.text;
+    };
+    const { st, see } = await ben();
+    st.rules.stake = 1600;
+    st.players[1].online = true;
+    await see();
+    expect(ask()).toBe('Tisch wirklich verlassen?');
+    tap({ type: 'ready' });
+    play(st);
+    await see();
+    expect(ask()).toBe('Tisch verlassen? Deine 1.600 Coins Einsatz sind dann weg, die KI spielt für dich zu Ende.');
+    st.phase = 'over';
+    await see();
+    expect(ask()).toBe('Tisch wirklich verlassen?');
+    // Nicht gesetzt: kein Wort vom Einsatz, aber auch kein Versprechen, dass man zurückkann
+    play(st);
+    await see();
+    expect(own()).toBe(false);
+    expect(ask()).toBe('Tisch verlassen? Die KI spielt für dich zu Ende.');
+  });
+
+  it('der Gastgeber erfährt beim Übergeben und beim Auflösen dasselbe, allein mit KIs bleibt der alte Satz', async () => {
+    const ask = () => {
+      posted = [];
+      br.frame.send({ t: 'leave' });
+      return posted.at(-1)?.text;
+    };
+    const { st, see } = await table();
+    br.initBridge();
+    st.players.forEach((p) => (p.online = true));
+    await see();
+    tap({ type: 'start' });
+    play(st);
+    await see();
+    expect(own()).toBe(true);
+    expect(ask()).toMatch(/^Tisch verlassen\? .+ übernimmt den Tisch\. Deine 400 Coins Einsatz sind dann weg\.$/);
+    st.players.slice(1).forEach((p) => (p.online = false));
+    await see();
+    expect(ask()).toBe(
+      'Tisch auflösen? Dann ist der Tisch für alle zu. Die Einsätze kommen zurück, das kann einen Tag dauern.',
+    );
+    st.solo = st.evening!.starts;
+    await see();
+    expect(ask()).toBe('Tisch auflösen? Dann ist der Tisch für alle zu.');
   });
 
   it('ohne Tipp ist es false, auch wenn der Gastgeber den Platz als bereit zeigt', async () => {
