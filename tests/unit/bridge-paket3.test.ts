@@ -70,12 +70,13 @@ afterEach(async () => {
 });
 
 /** Gastgeber Tina mit Gast Ben in der Lobby, die Ansicht wie nach hostCommit */
-async function lobby(): Promise<State> {
+async function lobby(stake?: number): Promise<State> {
   const { App } = await import('../../src/ui/app');
   const { H } = await import('../../src/net/host');
   const { newState, addPlayer } = await import('../../src/game/state');
   const { viewFor } = await import('../../src/game/view');
   const st = newState('h', 'Tina');
+  if (stake) Object.assign(st.rules, { open: true, stake });
   addPlayer(st, 'g', 'Ben');
   Object.assign(App, { role: 'host', me: 'h', code: 'ABCDE', net: 'online', view: viewFor(st, 'h') });
   H.st = st;
@@ -119,7 +120,7 @@ describe('account (W37)', () => {
     const { App } = await import('../../src/ui/app');
     const { viewFor } = await import('../../src/game/view');
     const send = vi.spyOn(await import('../../src/core/api'), 'send');
-    const st = await lobby();
+    const st = await lobby(400);
     br.initBridge();
     br.frame.send({ t: 'account', id: ACC.toUpperCase() });
     await flush();
@@ -148,11 +149,21 @@ describe('account (W37)', () => {
     br.initBridge();
     br.frame.send({ t: 'account', id: ACC });
     await flush();
-    const st = await lobby();
+    const st = await lobby(400);
     App.view = { ...App.view } as View;
     (await import('../../src/ui/app')).watch.fn?.();
     await flush();
     expect(st.players[0].acc).toBe(ACC);
+  });
+
+  it('ohne Einsatz bleibt das Konto auf dem Gerät', async () => {
+    const send = vi.spyOn(await import('../../src/core/api'), 'send');
+    const st = await lobby();
+    br.initBridge();
+    br.frame.send({ t: 'account', id: ACC });
+    await flush();
+    expect(send).not.toHaveBeenCalled();
+    expect(st.players[0]).not.toHaveProperty('acc');
   });
 
   it('Gast: erst mit Verbindung, dann als Zug zum Gastgeber', async () => {
@@ -160,6 +171,7 @@ describe('account (W37)', () => {
     const { newState, addPlayer } = await import('../../src/game/state');
     const { viewFor } = await import('../../src/game/view');
     const st = newState('h', 'Tina');
+    Object.assign(st.rules, { open: true, stake: 400 });
     addPlayer(st, 'g', 'Ben');
     const send = vi.spyOn(await import('../../src/core/api'), 'send');
     Object.assign(App, { role: 'guest', me: 'g', code: 'ABCDE', net: 'connecting', view: viewFor(st, 'g') });
@@ -361,7 +373,7 @@ describe('Nachschicken gegen die eigene Ansicht (Abnahme W37, W38)', () => {
   it('fehlt die Kennung in der Ansicht (Absturz, Übernahme, verlorene Nachricht), geht sie mit Sperre nach', async () => {
     const { App } = await import('../../src/ui/app');
     const { viewFor } = await import('../../src/game/view');
-    const st = await lobby();
+    const st = await lobby(400);
     br.initBridge();
     br.frame.send({ t: 'account', id: ACC });
     await flush();
@@ -394,7 +406,7 @@ describe('Nachschicken gegen die eigene Ansicht (Abnahme W37, W38)', () => {
     const { App } = await import('../../src/ui/app');
     const { viewFor } = await import('../../src/game/view');
     const { lobbyFromView } = await import('../../src/game/flow');
-    const st = await lobby();
+    const st = await lobby(400);
     const send = vi.spyOn(await import('../../src/core/api'), 'send');
     // Ben ist Gast mit App, Konto und Ausrüstung stehen beim alten Gastgeber
     Object.assign(App, { role: 'guest', me: 'g', net: 'online' });

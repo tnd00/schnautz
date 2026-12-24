@@ -164,8 +164,8 @@ export interface Player {
    */
   sl?: string;
   /**
-   * W37: Konto-Kennung der App (UUID aus Supabase Auth, klein geschrieben), nur vom Platz selbst gesetzt. Andere sehen
-   * sie erst am Partieende (`viewFor`), damit jedes Gerät das Ergebnis vollständig melden kann
+   * W37: Konto-Kennung der App (UUID aus Supabase Auth, klein geschrieben), nur vom Platz selbst gesetzt und nur an
+   * Tischen mit Einsatz. Andere sehen sie ab dem Start (`viewFor`), damit jedes Gerät das Ergebnis vollständig melden kann
    */
   acc?: string;
   /**

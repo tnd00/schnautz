@@ -1086,6 +1086,8 @@ function seatSync(): void {
     if (!w) continue;
     const has = o === 'account' ? JSON.stringify(me.acc ?? null) : JSON.stringify(me.cosm ?? null);
     if (has === w.want) continue;
+    // Das Konto geht nur an einen Tisch um Coins, sonst sähe es der ganze Tisch, ohne dass es jemand braucht
+    if (w.a.type === 'acc' && !v.rules.stake) continue;
     if (w.a.type === 'acc' && w.a.id && !belegt(v, w.a.id)) continue;
     // Um Coins ist auch eine neue Verbindung eine neue Lage, denn dem Gastgeber fehlt dann ein neuer Beweis
     const coins = o === 'account' && v.rules.stake ? `|${v.rules.stake}|${G.nonce}|${beleg.no}` : '';
