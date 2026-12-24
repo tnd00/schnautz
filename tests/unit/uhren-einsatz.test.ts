@@ -585,6 +585,20 @@ describe('Das Gerät des Gastgebers stand still (gesperrt, Anruf)', () => {
     expect(ids()).toHaveLength(3);
   });
 
+  it('auch die Suchfrist nach dem Neuladen rückt mit, danach gilt der Rest', async () => {
+    st.players.forEach((p) => (p.ready = true));
+    hostResume({ code: 'ABCDE', me: 'h', name: 'Host', st, keys: H.keys, ts: Date.now() });
+    net.open!();
+    await wait(15_000);
+    vi.setSystemTime(Date.now() + 30_000);
+    await wait(REJOIN_MS - 16_000);
+    expect(bereit()).toEqual(['h', ANNA, BEN]);
+    await wait(2000);
+    expect(ids()).toEqual(['h']);
+    clearInterval(H.hb!);
+    H.hb = null;
+  });
+
   it('ein kurzer Aussetzer stellt nichts zurück', async () => {
     await go(ANNA, { type: 'ready' });
     await go('h', { type: 'ready' });

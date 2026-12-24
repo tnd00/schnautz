@@ -122,8 +122,11 @@ function tick(): void {
   C.iv ??= setInterval(tick, STEP_MS);
   const was = JSON.stringify([H.call, H.goAt]);
   const now = Date.now();
-  // In der Zeit kam bei niemandem etwas an, auch kein „Bereit“: Die Uhren fangen neu an
-  if (C.at && now - C.at > STILL_MS) clear();
+  // In der Zeit kam bei niemandem etwas an, auch kein „Bereit“: Die Uhren fangen neu an, die Suchfrist rückt mit
+  if (C.at && now - C.at > STILL_MS) {
+    clear();
+    st.players.forEach((p) => p.rejoin && (p.rejoin += now - C.at));
+  }
   C.at = now;
   if (step(st, now) || JSON.stringify([H.call, H.goAt]) !== was) hostCommit();
 }
