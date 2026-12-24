@@ -22,10 +22,13 @@ export const UPD = {
   guestNewer: (name: string): string =>
     `${name} hat schon eine neuere Version. Lade neu, der Tisch läuft danach weiter.`,
   back: 'Zurück an deinem Tisch.',
-  /** Gast: Der Tisch hat noch eine ältere Version. Im Browser lädt der Gastgeber gleich neu, in der App nach der Partie */
+  /**
+   * Gast: Der Tisch hat noch eine ältere Version. Im Browser lädt der Gastgeber gleich neu, in der App nach der Partie,
+   * eine zu alte App nie
+   */
   hostReload: 'Warte auf den Gastgeber…',
   hostReloadSub:
-    'Sein Tisch hat noch eine ältere Version. Spätestens nach der Partie lädt er neu, dann kommst du wieder hinein.',
+    'Sein Tisch hat noch eine ältere Version. Meist lädt er spätestens nach der Partie neu, dann kommst du wieder hinein. Sonst braucht seine App ein Update.',
   reload: 'Neu laden',
   close: 'Schließen',
 };

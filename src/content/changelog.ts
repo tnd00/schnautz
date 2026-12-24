@@ -23,6 +23,13 @@ export const CHANGELOG: readonly Release[] = [
         ],
       },
       {
+        h: 'Am Tisch',
+        items: [
+          'Aus der Lobby in die Partie sagt euch die App bei Durak und Spicker jetzt auch groß an, wer anfängt und was Trumpf ist.',
+          'Bei Shithead liegen 4er und Bombe in der App jetzt in der Mitte. Wer rechts zweimal nervös auf „Ausspielen“ tippt, wirft nichts mehr aus Versehen rein.',
+        ],
+      },
+      {
         h: 'Speicher',
         items: [
           'Am Tisch räumt jetzt auch die Musik aus der Lobby ihren Platz. Zurück in der Lobby spielt sie weiter, wo sie war.',

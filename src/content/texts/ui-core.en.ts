@@ -76,7 +76,7 @@ export const BRIDGE_TEXT = {
   accInvalid: "That account ID doesn't fit.",
   cosmUnknown: "The table doesn't know that item.",
   /** W94: Zurück an den Tisch, den es im Speicher nicht mehr gibt */
-  resumeGone: 'That table is gone.',
+  resumeGone: 'That table is no longer saved.',
   mismatch: "This version doesn't match the app.",
   updateFail: "The new version couldn't be loaded.",
   tossCool: 'Catch your breath, you can throw again in a moment.',

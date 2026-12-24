@@ -19,7 +19,7 @@ export const UPD = {
   back: 'Back at your table.',
   hostReload: 'Waiting for the host…',
   hostReloadSub:
-    'Their table is still on an older version. It reloads after this game at the latest, then you can get back in.',
+    'Their table is still on an older version. It usually reloads after this game at the latest, then you can get back in. If not, their app needs an update.',
   reload: 'Reload',
   close: 'Close',
 };
