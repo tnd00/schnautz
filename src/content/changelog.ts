@@ -10,6 +10,25 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    v: '2.29.7',
+    date: '2026-12-24',
+    title: 'Aufgeräumt',
+    groups: [
+      {
+        h: 'Am Tisch',
+        items: [
+          'Lange Partien brauchen jetzt deutlich weniger Speicher, vor allem bei Pasch. Die Würfel haben bisher nie hinter sich aufgeräumt.',
+        ],
+      },
+      {
+        h: 'Shithead',
+        items: [
+          'Am Ende der Partie blendet der Haufen am Platz jetzt weich aus. Bisher war er auf einen Schlag weg, so schnell räumt sonst niemand auf.',
+        ],
+      },
+    ],
+  },
+  {
     v: '2.29.6',
     date: '2026-12-24',
     title: 'Schwarz auf Weiß',

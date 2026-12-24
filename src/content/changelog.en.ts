@@ -5,6 +5,25 @@ export type { Release };
 
 export const CHANGELOG: readonly Release[] = [
   {
+    v: '2.29.7',
+    date: '2026-12-24',
+    title: 'Tidied up',
+    groups: [
+      {
+        h: 'At the table',
+        items: [
+          'Long games now need a lot less memory, Pasch most of all. The dice never used to clean up after themselves.',
+        ],
+      },
+      {
+        h: 'Shithead',
+        items: [
+          'At the end of the game, the pile at the seat now fades out softly. It used to vanish all at once, and nobody tidies up that fast.',
+        ],
+      },
+    ],
+  },
+  {
     v: '2.29.6',
     date: '2026-12-24',
     title: 'In black and white',
@@ -295,5 +314,5 @@ export const CHANGELOG: readonly Release[] = [
       },
     ],
   },
-  ...DE.slice(14),
+  ...DE.slice(15),
 ];
