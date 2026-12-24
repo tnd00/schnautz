@@ -76,6 +76,8 @@ export const SLOW_GIVEUP_MS = 30_000;
 export const RESUME_GIVEUP_MS = 150_000;
 /** So lange braucht der Vermittlungsserver höchstens für „gibt es nicht“ (Frist 5 Sekunden plus Aufräumtakt). */
 export const EXPIRE_WAIT_MS = 6500;
+/** So lange wartet das hello höchstens auf Gerätekennung und Siegel */
+const LOAD_MS = 8000;
 /** Verbindung steht, aber noch kein welcome: kurz darauf noch einmal nachsehen. */
 const LINKED_RECHECK_MS = 2000;
 /** W27: So lange darf der Gastgeber weg sein, dann übernimmt der Nachfolger (src/net/handover.ts) */
@@ -345,9 +347,13 @@ export function guestStart(
 ): void {
   // Aus der Liste gewählt (src/open/tables.ts merkt den Code, auch über fehlenden Namen und Neuladen hinweg)
   G.ot = SS.get('otcode', '') === code;
-  G.dhP = Promise.allSettled([
-    import('./device').then(async (m) => (G.dh = await m.deviceHash())),
-    import('./siegel').then(async (m) => (G.sl = await m.ownSeal())),
+  G.dhP = Promise.race([
+    Promise.allSettled([
+      import('./device').then(async (m) => (G.dh = await m.deviceHash())),
+      import('./siegel').then(async (m) => (G.sl = await m.ownSeal())),
+    ]),
+    // Hängt das Laden, geht das hello ohne beides hinaus, ohne Einsatz reicht das
+    new Promise((go) => setTimeout(go, LOAD_MS)),
   ]);
   App.role = 'guest';
   App.code = code;

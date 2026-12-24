@@ -15,6 +15,8 @@ const CURVE = { name: 'ECDSA', namedCurve: 'P-256' };
 const SIGN = { name: 'ECDSA', hash: 'SHA-256' };
 /** Öffentlicher Teil als `x.y` aus dem JWK, je 32 Bytes in base64url */
 const PK_RE = /^[\w-]{43}\.[\w-]{43}$/;
+/** Geheimer Teil, 32 Bytes in base64url */
+const D_RE = /^[\w-]{43}$/;
 /** Unterschrift, 64 Bytes in base64url */
 const SG_RE = /^[\w-]{86}$/;
 
@@ -44,7 +46,7 @@ async function sealOf(pk: string): Promise<string> {
 
 async function fromJwk(j: JsonWebKey | null): Promise<Own | null> {
   const pk = `${j?.x}.${j?.y}`;
-  if (!j || !PK_RE.test(pk)) return null;
+  if (!j || !PK_RE.test(pk) || !D_RE.test(String(j.d))) return null;
   try {
     const key = await crypto.subtle.importKey('jwk', j, CURVE, false, ['sign']);
     return { key, pk, sl: await sealOf(pk) };

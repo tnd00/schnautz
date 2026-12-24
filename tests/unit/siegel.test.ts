@@ -81,9 +81,9 @@ describe('Beweis zum Siegel', () => {
     expect(broken.sl).not.toBe(a.sl);
   });
 
-  it('ein Schlüssel, der nur so aussieht, gibt ein neues Paar', async () => {
+  it.each([true, false])('ein Schlüssel, der nur so aussieht, gibt ein neues Paar (geheimer Teil: %s)', async (has) => {
     const [x, y, d] = ['A', 'B', 'C'].map((c) => c.repeat(43));
-    const bad = JSON.stringify({ kty: 'EC', crv: 'P-256', x, y, d });
+    const bad = JSON.stringify({ kty: 'EC', crv: 'P-256', x, y, ...(has && { d }) });
     const b = await device(new Map([['schnautz:siegel', bad]]));
     expect(b.sl).toMatch(/^[0-9a-f]{32}$/);
     expect(b.store.get('schnautz:siegel')).not.toBe(bad);

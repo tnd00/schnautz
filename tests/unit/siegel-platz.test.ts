@@ -83,10 +83,10 @@ async function page(d: Dev, coins = false) {
       });
       g.guestMsg({ t: 'nonce', n });
       g.sayHello();
-      await vi.waitFor(() => expect(said.length).toBeGreaterThan(0));
+      await vi.waitFor(() => expect(said.length).toBeGreaterThan(0), 5000);
       use(hostDev);
       hostMsg(wire, said[0]);
-      await vi.waitFor(() => expect(got.length).toBeGreaterThan(0));
+      await vi.waitFor(() => expect(got.length).toBeGreaterThan(0), 5000);
       return { got, said: said[0], conn: wire };
     },
     /** Antwort des Gastgebers kommt auf der Seite an */
@@ -424,6 +424,25 @@ describe('Ohne Einsatz bleibt alles, wie es war', () => {
     Object.assign(page1.g.G, { conn: conn(), nonce: '' });
     await new Promise((go) => setTimeout(go, 100));
     expect(said).toEqual([]);
+  });
+
+  it('Hängt das Laden der Gerätekennung, meldet sich das Gerät nach 8 Sekunden ohne sie', async () => {
+    await table(0);
+    const p = await page(device());
+    vi.doMock('../../src/net/device', () => new Promise(() => undefined));
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    p.start('ABCDE', 'Uli', 'p-00000000000d', 'k-uli', false);
+    const said: Msg[] = [];
+    Object.assign(p.g.G, { conn: { open: true, send: (m: Msg) => void said.push(m) }, nonce: '' });
+    use(p.d);
+    p.g.sayHello();
+    await vi.advanceTimersByTimeAsync(7900);
+    expect(said).toEqual([]);
+    await vi.advanceTimersByTimeAsync(200);
+    vi.useRealTimers();
+    vi.doUnmock('../../src/net/device');
+    expect(said).toEqual([expect.objectContaining({ t: 'hello', key: 'k-uli' })]);
+    expect(said[0]).not.toHaveProperty('dh');
   });
 
   it('Wer ohne Konto neu beitritt, meldet sich sofort und ohne Beweis', async () => {

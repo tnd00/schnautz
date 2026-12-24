@@ -8,8 +8,9 @@
 import type { DataConnection } from 'peerjs';
 import { act } from '../game/actions';
 import { rj } from '../game/reject';
+import { between } from '../game/seats';
 import { isAcc, pIdx } from '../game/state';
-import type { Action } from '../game/types';
+import type { Action, State } from '../game/types';
 import { App } from '../ui/app';
 import { dlog } from '../ui/devlog';
 import { belege, dirAllowed, testMs } from './directory';
@@ -35,6 +36,15 @@ let last = 0;
 const live = (conn: DataConnection, pid: string): boolean =>
   App.role === 'host' && conn.open && H.conns.get(pid) === conn;
 
+/**
+ * Ein bewiesenes Konto geht vor einem, das der vorige Gastgeber einer KI gelassen hat und das noch niemand geprüft hat,
+ * sonst könnte er so jemanden aussperren, der ehrlich am Tisch sitzt
+ */
+function freeBot(st: State, id: string): State {
+  if (between(st)) st.players.forEach((p) => p.bot && p.acc === id && H.recheck.has(p.id) && delete p.acc);
+  return st;
+}
+
 /** Weiß dieser Gast schon, woran er mit seinem Konto ist? Vorher läuft seine Frist nicht (call.ts) */
 export function accSaid(pid: string): boolean {
   const c = H.conns.get(pid);
@@ -50,7 +60,7 @@ export function proveAcc(conn: DataConnection, pid: string, a: Extract<Action, {
   const has = st.players[pIdx(st, pid)]?.acc;
   // Kein Konto, dasselbe noch einmal oder etwas, das act ohnehin ablehnt (Partie läuft, sitzt schon woanders)
   const free = !st.rules.stake || !dirAllowed() || noLive();
-  if (!id || id === has || free || act(structuredClone(st), pid, a)) {
+  if (!id || id === has || free || act(freeBot(structuredClone(st), id), pid, a)) {
     asks.delete(conn);
     said.add(conn);
     return guestAct(conn, st, pid, a);
@@ -94,7 +104,7 @@ async function ask(): Promise<void> {
       if (ok === null || asks.get(conn) !== q || !live(conn, q.pid)) return;
       asks.delete(conn);
       said.add(conn);
-      if (ok) return guestAct(conn, st, q.pid, { type: 'acc', id: q.id });
+      if (ok) return guestAct(conn, freeBot(st, q.id), q.pid, { type: 'acc', id: q.id });
       dlog('net', `${st.players[pIdx(st, q.pid)]?.name ?? q.pid}: Konto am Platz nicht bestätigt`);
       hostReject(conn, rj('stake.proof'), 'acc');
     });

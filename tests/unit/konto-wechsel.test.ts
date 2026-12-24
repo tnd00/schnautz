@@ -47,7 +47,7 @@ import { toBot } from '../../src/game/flow';
 import { setOpenGuard } from '../../src/game/open-guard';
 import { resultOf } from '../../src/game/result';
 import { openSeats } from '../../src/game/seats';
-import { addPlayer, newState } from '../../src/game/state';
+import { addBot, addPlayer, newState } from '../../src/game/state';
 import type { State, View } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
 import '../../src/net/beleg';
@@ -58,6 +58,7 @@ import { H, hostCommit, hostMsg, hostResume } from '../../src/net/host';
 import { proof } from '../../src/net/proof';
 import { provenSeal } from '../../src/net/siegel';
 import { App } from '../../src/ui/app';
+import { rngF } from './helpers';
 
 const [LENA, MIA, TOM] = ['h-00000000000c', 'p-00000000000a', 'p-00000000000b'];
 const acc = (x: string) => `${x.repeat(8)}-4e5f-4a6b-8c7d-9e0f1a2b3c4d`;
@@ -312,6 +313,22 @@ it.each(['play', 'over'])(
     expect(seat(TOM)!.acc).toBeUndefined();
     await tomProves(tom);
     expect([seat(TOM)!.acc, errs(tom)]).toEqual([ATOM, []]);
+  },
+);
+
+it.each(['lobby', 'over'] as const)(
+  'Hängt die vorige Gastgeberin einer KI Toms Konto an, sperrt ihn das nicht aus (%s)',
+  async (phase) => {
+    const st = lenas();
+    expect(addBot(st, rngF(1))).toBeNull();
+    const bot = st.players.at(-1)!;
+    bot.acc = ATOM;
+    if (phase === 'over') Object.assign(st, { phase, winner: MIA });
+    await handToMia(st);
+    const tom = await tomJoins();
+    expect(seat(bot.id)!.acc).toBe(ATOM);
+    await tomProves(tom);
+    expect([seat(TOM)!.acc, seat(bot.id)?.acc, errs(tom)]).toEqual([ATOM, undefined, []]);
   },
 );
 
