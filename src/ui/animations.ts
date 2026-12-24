@@ -22,6 +22,8 @@ const EASE = 'cubic-bezier(.3,.7,.2,1)';
  */
 export function freeAnimations(): void {
   const animate = Element.prototype.animate;
+  // Ohne Web Animations fragen die Aufrufer selbst danach (drag-motor.ts), das soll so bleiben
+  if (typeof animate !== 'function') return;
   Element.prototype.animate = function (this: Element, frames, o) {
     const a = animate.call(this, frames, o);
     const stays = typeof o === 'object' && (o.fill === 'forwards' || o.fill === 'both');
