@@ -291,6 +291,11 @@ describe('W81: Meldungen', () => {
     });
     expect(Object.keys(meldungOf(cue('small'), m)).sort()).toEqual(['art', 'dauerMs', 'e', 'stufe', 'text']);
     expect(meldungOf(cue('big'), { text: 'Fertig' }).titel).toBe('Fertig');
+    expect(['⭐', '🎯', '🙈'].map((icon) => meldungOf(cue('big'), { text: 'x', icon }).symbol)).toEqual([
+      'stern',
+      'treffer',
+      'niete',
+    ]);
   });
 
   it('sagt, was der Vorleser zu Ende sagen muss', () => {
@@ -426,6 +431,32 @@ describe('Eingaben aus der App', () => {
     expect(emote).toHaveBeenCalledTimes(1);
     expect(post).toHaveBeenCalledTimes(n);
     expect(watch.fx).toBeUndefined();
+  });
+
+  it('Meldungen zum Start aus der Lobby kommen erst nach der ersten Szene, davor verwirft die App sie', () => {
+    on();
+    App.view = { ...view(), phase: 'lobby' };
+    flush();
+    const n = post.mock.calls.length;
+    st.players[1].online = false;
+    App.view = view();
+    const start = (): void => emit({ level: 'small', kind: 'dkdeal' }, { text: 'Trumpf ist Karo' });
+    const texts = (): unknown[] => post.mock.calls.slice(n).map(([m]) => (typeof m === 'string' ? 'szene' : m));
+    start();
+    expect(texts()).toEqual([]);
+    flush();
+    expect(texts()).toEqual(['szene', expect.objectContaining({ e: 'meldung', text: 'Trumpf ist Karo' })]);
+    // Zurück in der Lobby, bevor es eine Szene gab: nichts kommt nach
+    App.view = { ...view(), phase: 'lobby' };
+    flush();
+    App.view = view();
+    start();
+    App.view = { ...view(), phase: 'lobby' };
+    flush();
+    st.players[1].online = true;
+    App.view = view();
+    flush();
+    expect(texts()).toHaveLength(3);
   });
 
   it('klemmt Winkel und Schwung eines Wurfs und lässt Krummes still weg', () => {

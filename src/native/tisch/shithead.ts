@@ -358,13 +358,26 @@ function middle(v: View, b: Built): J {
   };
 }
 
-/** Knöpfe des eigenen Platzes, während eines Ablaufs die davor. 4er und Bombe außer der Reihe dahinter, immer aktuell */
+/**
+ * Knöpfe des eigenen Platzes, während eines Ablaufs die davor. 4er und Bombe außer der Reihe sind immer aktuell und
+ * stehen wie am Web-Tisch auf dem freien mittleren Platz (barHTML), Ausspielen bleibt rechts
+ */
 function bar(v: View, b: Built): J | undefined {
   const m = shSpec.me(shown(v));
-  const btns: BarButton[] = m && !('out' in m) ? [...(m.bar?.btns ?? [])] : [];
+  const own = m && !('out' in m) ? m.bar : null;
+  const btns: BarButton[] = [...(own?.btns ?? [])];
   const q = shQuick(v);
   const html = q ? quickHTML(v) : '';
-  if (q) btns.push({ act: q, label: html, intent: 'go', cls: '', ok: true, pulse: true });
+  const free = (own?.slots ?? 0) > btns.length;
+  if (q)
+    btns.splice((free ? own?.hole : null) ?? btns.length, 0, {
+      act: q,
+      label: html,
+      intent: 'go',
+      cls: '',
+      ok: true,
+      pulse: true,
+    });
   return barOf(shown(v), b, btns, press, {
     quick: shSpec.status(v).quick,
     more: (k) =>

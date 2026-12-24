@@ -159,6 +159,9 @@ const SYMBOL: Readonly<Record<string, string>> = {
   '🃏': 'karten',
   '✊': 'klopfen',
   '⏰': 'warten',
+  '⭐': 'stern',
+  '🎯': 'treffer',
+  '🙈': 'niete',
 };
 export const symOf = (ch: string | undefined): string | undefined =>
   ch && Object.hasOwn(SYMBOL, ch) ? SYMBOL[ch] : undefined;

@@ -111,6 +111,8 @@ const S = {
   hid: '',
   /** Kino zu einer Meldung (TischGame.moment), geht mit der nächsten Szene hinaus */
   kino: undefined as Kino | undefined,
+  /** Meldungen vom Start aus der Lobby: Ohne gezeigte Szene verwirft die App sie, also gehen sie nach der ersten hinaus */
+  late: [] as Meldung[],
   /** W92: Ansichten der letzten Szenen nach `seq`, die App zeigt eine Szene oft erst nach ihrem Kino */
   shown: new Map<number, View>(),
   /** W85: Zeilen im Verlauf, die zu dieser Szene gehören */
@@ -149,10 +151,20 @@ function meldung(c: CueEvent, m: Msg): void {
   const fresh = !calm() ? v.log.filter((e) => e.n > App.seenN) : [];
   // Kleine und mittlere kommen wie am Web-Tisch mit ihrer Verzögerung, etwa erst nach der Zählshow (smallMsg)
   const wait = Math.max(dkSlowMs(fresh, ffwdInLog(v.log)), c.level === 'big' ? 0 : (m.delay ?? 0));
-  if (!wait) return S.api?.post(msg);
+  if (!wait) return say(msg);
   setTimeout(() => {
-    if (S.on && same(App.view, v) && App.view?.phase !== 'lobby') S.api?.post(msg);
+    if (S.on && same(App.view, v) && App.view?.phase !== 'lobby') say(msg);
   }, wait);
+}
+
+function say(m: Meldung): void {
+  if (S.prev) return S.api?.post(m);
+  S.late.push(m);
+  schedule();
+}
+
+function sayLate(): void {
+  for (const m of S.late.splice(0)) S.api?.post(m);
 }
 
 /** Dieselbe Partie? */
@@ -241,6 +253,7 @@ function forget(): void {
   S.drops.clear();
   S.gesten.clear();
   S.free.clear();
+  S.late = [];
   S.log = [];
 }
 
@@ -318,7 +331,7 @@ export function flush(): void {
   } catch (er) {
     console.warn(er);
   }
-  if (sig === S.sig && !kino) return;
+  if (sig === S.sig && !kino) return sayLate();
   if (kino) b.szene.kino = kino;
   S.seq += 1;
   b.szene.seq = S.seq;
@@ -335,6 +348,7 @@ export function flush(): void {
   else S.shown.clear();
   S.log = logFor(v);
   S.api.post(text);
+  sayLate();
 }
 
 /**

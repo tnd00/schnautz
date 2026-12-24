@@ -395,6 +395,8 @@ describe('Eingaben aus der App', () => {
     expect(knoepfe(s).filter((k) => k.ausserReihe)).toMatchObject([
       { id: 'shbomb', text: own(SH_UI.bombIn('2× 9')), symbol: 'bombe', ok: true, rein: true },
     ]);
+    // Wie am Web-Tisch in der Mitte: Rechts bleibt Ausspielen, ein zweiter schneller Tipp dort wirft nichts rein
+    expect(knoepfe(s).map((k) => k.id)).toEqual(['shpickup', 'shbomb', 'shplay']);
     expect(teil(s, 'hand:H9').tap).toBeUndefined();
     command({ t: 'ablegen', von: 'hand:H9', nach: 'pile' });
     command({ t: 'knopf', id: 'shpickup' });
