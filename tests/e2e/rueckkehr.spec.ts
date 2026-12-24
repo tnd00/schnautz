@@ -206,7 +206,8 @@ test('W102: Nach einem Deploy lädt der Gast erst nach der Partie neu, auch wenn
   expect(await same()).toBe(true);
   await guest.unroute(gone);
   await menuConfirm(host, '#menu-lobby');
-  await expect.poll(same, { timeout: 30_000 }).toBeUndefined();
+  // Trifft die Abfrage genau das Neuladen, bricht sie ab: Auch dann ist die alte Seite weg
+  await expect.poll(() => same().catch(() => undefined), { timeout: 30_000 }).toBeUndefined();
   await expect(guest.locator('#scr-lobby')).toBeVisible({ timeout: 30_000 });
   await expect.poll(() => playerCount(host)).toBe(2);
   expect(errors.list.filter((e) => !/404|dynamically imported module/.test(e))).toEqual([]);
