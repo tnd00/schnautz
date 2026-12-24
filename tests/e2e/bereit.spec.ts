@@ -163,6 +163,8 @@ test('Allein mit KI um Coins geht es los: nach dem Countdown, mit „Neue Partie
     autostart: 3,
     stake: 400,
   });
+  // Ohne Ansicht wirft phase, der Tisch muss erst stehen
+  await expect(host.locator('#scr-lobby')).toBeVisible();
   await expect.poll(() => phase(host), { timeout: 20_000 }).toBe('swap');
   const v = await mustView(host);
   expect(v.rules.stake).toBe(400);
