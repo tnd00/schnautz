@@ -25,8 +25,11 @@ export type Result = Msg & {
   ranking: { id: string; place: number; left?: true; acc?: string }[];
 };
 
-/** Fremde Anfragen aller Seiten eines Tests: `seen` alle, die der Browser stellt, `routed` die abgefangenen */
-export type Net = { seen: string[]; routed: string[] };
+/**
+ * Fremde Anfragen aller Seiten eines Tests: `seen` alle, die der Browser stellt, `routed` die abgefangenen. `tisch`:
+ * Anmeldungen am Tisch wie beim Server, eine Zeile je Konto (2.30)
+ */
+export type Net = { seen: string[]; routed: string[]; tisch: Map<string, string> };
 
 /**
  * Uhren um den Einsatz (W100) in einem Zehntel der Zeit: Gäste 2 s, Gastgeber in der Lobby 6 s, danach 1 s offen, das
@@ -38,7 +41,7 @@ export const REAL = '&callms=1';
 
 /**
  * Eine Seite als vorgetäuschte App, ihre fremden Anfragen landen in `net`. Mit `acc` nennt sie nach jedem ready ihr
- * Konto wie die echte. `mute`: Das Verzeichnis antwortet leer statt mit seiner Liste, das gilt nicht als Bestätigung
+ * Konto wie die echte und meldet es auf `beleg` an (konto_platz, Code aus ihrem eigenen Stand). `mute`: Das Verzeichnis antwortet leer statt mit seiner Liste, das gilt nicht als Bestätigung
  */
 export async function appPage(
   browser: Browser,
@@ -58,14 +61,21 @@ export async function appPage(
       isNativePlatform: () => true,
       getPlatform: () => 'ios',
     };
+    let code = '';
     const msgs: unknown[] = ((window as unknown as { __msgs: unknown[] }).__msgs = []);
     (window as unknown as { webkit: unknown }).webkit = {
       messageHandlers: {
         schnautz: {
-          postMessage: (m: { e?: string }) => {
+          postMessage: (m: { e?: string; beleg?: string; state?: { code: string } }) => {
             msgs.push(JSON.parse(JSON.stringify(m)));
             const frame = window as unknown as { schnautzFrame: { send(x: unknown): void } };
             if (id && m.e === 'ready') setTimeout(() => frame.schnautzFrame.send({ t: 'account', id }));
+            code = m.state?.code ?? code;
+            if (m.e === 'beleg')
+              void fetch('https://qmaepdlgaqsdhfbeowih.supabase.co/rest/v1/rpc/konto_platz', {
+                method: 'POST',
+                body: JSON.stringify({ p_code: code, p_beleg: m.beleg }),
+              }).then((r) => frame.schnautzFrame.send({ t: 'beleg', beleg: m.beleg, ok: r.ok }));
           },
         },
         bridge: { postMessage: () => undefined },
@@ -82,6 +92,17 @@ export async function appPage(
       if (req.url().includes('/version.json')) return route.fulfill({ json: {}, headers: CORS });
       if (!mute && req.url().endsWith('/rpc/tisch_melden'))
         return route.fulfill({ json: { gesperrt: [] }, headers: CORS });
+      // Das Konto kennt der echte Server aus der Anmeldung, hier ist es das dieser Seite
+      if (req.url().endsWith('/rpc/konto_platz') && req.method() === 'POST') {
+        const b = req.postDataJSON() as { p_code: string; p_beleg: string };
+        net.tisch.set(acc, `${b.p_code}|${b.p_beleg}`);
+        return route.fulfill({ json: { gemeldet: true, grund: null }, headers: CORS });
+      }
+      if (req.url().endsWith('/rpc/tisch_belege') && req.method() === 'POST') {
+        const b = req.postDataJSON() as { p_code: string; p_konten: string[]; p_belege: string[] };
+        const belegt = b.p_konten.map((k, i) => net.tisch.get(k) === `${b.p_code}|${b.p_belege[i]}`);
+        return route.fulfill({ json: { belegt, gesetzt: null }, headers: CORS });
+      }
       if (new URL(req.url()).hostname.endsWith('supabase.co')) return route.fulfill({ status: 204, headers: CORS });
       return route.abort();
     },
@@ -125,7 +146,7 @@ export const accOf = (v: View, id: string) => v.players.find((p) => p.id === id)
 export async function stakeLobby(browser: Browser, query = '', mute = false) {
   const speed = query === REAL ? '' : FAST;
   const errors = new Errors();
-  const net: Net = { seen: [], routed: [] };
+  const net: Net = { seen: [], routed: [], tisch: new Map() };
   const host = await appPage(browser, errors, 'host', net, { acc: H_ACC, mute });
   const guest = await appPage(browser, errors, 'gast', net, { acc: G_ACC });
   // Aufmachen wie die App: host mit open und Einsatz (lädt den Wächter vorher, sonst open.names)

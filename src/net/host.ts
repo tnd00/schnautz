@@ -578,6 +578,22 @@ export function hostHello(
   hostCommit();
 }
 
+/** Ablehnung an einen Gast: nur Code und Argumente, den Text rendert er selbst */
+export function hostReject(conn: DataConnection, e: Reject, type: string): void {
+  // Typ des Zugs nur, wenn er wie ein Aktionsname aussieht, damit nichts Fremdes zurückgeht
+  const k = rejectAct({ act: type });
+  const r = e.a ? { e: e.e, a: e.a } : { e: e.e };
+  hostSend(conn, k ? { t: 'err', ...r, act: k } : { t: 'err', ...r });
+}
+
+/** Zug eines Gasts ausführen: allen zeigen oder ihm die Ablehnung schicken */
+export function guestAct(conn: DataConnection, st: State, id: string, g: Action): void {
+  const e = act(st, id, g);
+  if (!e) return hostCommit();
+  dlog('game', `${st.players[pIdx(st, id)]?.name ?? id}: ${g.type} abgelehnt, ${rejectLog(e, ctxOfState(st, id))}`);
+  hostReject(conn, e, g.type);
+}
+
 /** Nachricht eines Gasts (exportiert für tests/unit/siegel-hello.test.ts) */
 export function hostMsg(conn: DataConnection, raw: unknown): void {
   const m = asMessage<GuestMessage>(raw);
@@ -641,18 +657,15 @@ export function hostMsg(conn: DataConnection, raw: unknown): void {
       }
       const g = gateAct(st, id, a as Action, now);
       if (!g) return;
-      const e = act(st, id, g);
-      if (e) {
-        dlog(
-          'game',
-          `${st.players[pIdx(st, id)]?.name ?? id}: ${g.type} abgelehnt, ${rejectLog(e, ctxOfState(st, id))}`,
+      // 2.30: Um Coins muss ein Konto erst bewiesen sein (src/net/beleg.ts)
+      if (g.type === 'acc' && st.rules.stake) {
+        void import('./beleg').then(
+          (b) => b.proveAcc(conn, id, g),
+          () => undefined,
         );
-        // Nur Code und Argumente, den Text rendert der Gast selbst. Typ des Zugs nur, wenn er wie ein Aktionsname
-        // aussieht, damit nichts Fremdes zurückgeht
-        const k = rejectAct({ act: g.type });
-        const r = e.a ? { e: e.e, a: e.a } : { e: e.e };
-        hostSend(conn, k ? { t: 'err', ...r, act: k } : { t: 'err', ...r });
-      } else hostCommit();
+        return;
+      }
+      guestAct(conn, st, id, g);
       return;
     }
     case 'bye':

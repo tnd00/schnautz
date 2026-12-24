@@ -144,6 +144,11 @@ describe('Einstiegsstück', () => {
     ]);
   });
 
+  it('lädt den Beweis fürs Konto (2.30, src/net/beleg.ts) nur nach', () => {
+    expect(staticImports(/(?:^|\/)beleg$/)).toEqual([]);
+    expect(readFileSync(join(SRC, 'net/host.ts'), 'utf8')).toContain("import('./beleg')");
+  });
+
   it('lädt das Siegel je Platz (W101, src/net/siegel.ts) nur nach', () => {
     expect(staticImports(/(?:^|\/)siegel$/)).toEqual([]);
     // Ohne den dynamischen Import wäre der Wächter leer

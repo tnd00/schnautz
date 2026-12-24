@@ -141,6 +141,7 @@ exports[`Katalog > zeigt jeden Wortlaut im Schnappschuss, die Sätze für Gäste
   "stake.locked": "Um Coins kannst du gerade nicht spielen.",
   "stake.low": "Dafür reichen deine Coins nicht.",
   "stake.noAcc": "Um Coins spielst du nur mit Konto in der App.",
+  "stake.proof": "Dein Konto ließ sich an diesem Platz nicht bestätigen. Sitzt du gerade noch woanders?",
   "stake.refund": "Bei dir ist noch eine Erstattung offen, so lange geht es nicht um Coins.",
   "stake.soon": "Hier geht es gleich los. Versuch es nach der Partie noch einmal.",
   "stake.wait": "Es geht los, sobald alle bereit sind.",

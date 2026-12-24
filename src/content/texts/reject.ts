@@ -222,6 +222,7 @@ export const REJECT_TEXT: Readonly<Record<RejectCode, Tpl>> = {
   'stake.locked': 'Um Coins kannst du gerade nicht spielen.',
   'stake.refund': 'Bei dir ist noch eine Erstattung offen, so lange geht es nicht um Coins.',
   'stake.dir': 'Der Einsatz lässt sich gerade nicht prüfen, die Partie wartet. Versuch es gleich noch einmal.',
+  'stake.proof': 'Dein Konto ließ sich an diesem Platz nicht bestätigen. Sitzt du gerade noch woanders?',
   'acc.taken': 'Dieses Konto sitzt schon an einem anderen Platz.',
   'acc.locked': 'Das Konto am Platz steht bis zum Ende der Partie fest.',
 };

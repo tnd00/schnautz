@@ -169,7 +169,7 @@ describe('W34 dev an Chatzeilen', () => {
 describe('W35 Brückenversion', () => {
   it('ready trägt die Zahl wie im Beispiel', () => {
     br.initBridge();
-    expect(posted[0]).toMatchObject({ e: 'ready', bridge: 2 });
+    expect(posted[0]).toMatchObject({ e: 'ready', bridge: 3 });
     expect(load('nachricht-ready.json').bridge).toBe(br.BRIDGE_VERSION);
   });
 
@@ -177,7 +177,7 @@ describe('W35 Brückenversion', () => {
     expect(br.bridgeFits()).toBe(true);
     vi.stubGlobal('schnautzNative', {});
     expect(br.bridgeFits()).toBe(true);
-    vi.stubGlobal('schnautzNative', { bridge: [1, 2] });
+    vi.stubGlobal('schnautzNative', { bridge: [1, br.BRIDGE_VERSION] });
     expect(br.bridgeFits()).toBe(true);
     expect(posted).toEqual([]);
   });
@@ -186,7 +186,7 @@ describe('W35 Brückenversion', () => {
     vi.stubGlobal('schnautzNative', { bridge: [1] });
     expect(br.bridgeFits()).toBe(false);
     expect(posted).toEqual([load('nachricht-error-bridge.json')]);
-    vi.stubGlobal('schnautzNative', { bridge: 2 });
+    vi.stubGlobal('schnautzNative', { bridge: br.BRIDGE_VERSION });
     expect(br.bridgeFits()).toBe(false);
   });
 

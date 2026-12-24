@@ -189,6 +189,8 @@ export const REJECT_CODES = [
   'stake.refund',
   // Das Verzeichnis kennt die Konten am Tisch noch nicht, ohne könnte niemand setzen
   'stake.dir',
+  // 2.30: Der Server kennt dieses Konto nicht an diesem Platz (src/net/beleg.ts)
+  'stake.proof',
   // Konto am Tisch mit Einsatz (W37): schon an einem anderen Platz, während der Partie fest
   'acc.taken',
   'acc.locked',

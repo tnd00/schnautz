@@ -38,6 +38,7 @@ import { autoStart, stopAutoStart } from '../net/autostart';
 import { deviceHash } from '../net/device';
 import { report } from '../net/directory';
 import { SETS } from '../net/dispatch';
+import { G } from '../net/guest';
 import { H, hostCommit } from '../net/host';
 import { noLive } from '../net/nolive';
 import { cleanCode } from '../net/ids';
@@ -167,6 +168,8 @@ export type BridgeCommand =
   | { t: 'frame'; open: boolean }
   /** W37: Konto-Kennung aus Supabase Auth (UUID), `null` meldet ab. Nach jedem ready und bei Änderung */
   | { t: 'account'; id: string | null }
+  /** 2.30: Antwort auf die Nachricht `beleg` mit demselben Wert. `ok`: Der Server hat die Anmeldung angenommen */
+  | { t: 'beleg'; beleg: string; ok: boolean }
   /** W100: Warum dieses Konto gerade nicht setzen kann, leer wenn es geht. Nach jedem ready und bei Änderung */
   | { t: 'canStake'; why: typeof App.noStake }
   /** W38: eigene Ausrüstung mit vollen Kennungen (`design.sticker`), `visible` (Premium) zeigt sie auch anderen */
@@ -359,6 +362,12 @@ type Msg =
   | { e: 'knocking'; secs: number }
   /** W51: Die Anfrage ist vorbei: Ja, Nein, Zeit um oder Gast, Partie oder Gastgeber weg */
   | { e: 'knockEnd'; id: string; why: 'yes' | 'no' | 'late' | 'gone' }
+  /**
+   * 2.30: Dieses Gerät sitzt als Gast an einem Tisch um Coins. Die App meldet ihr Konto mit diesem Wert an
+   * (`konto_platz`, Code aus ihrem eigenen Stand) und antwortet mit dem Befehl beleg. Erst danach geht das Konto an den
+   * Platz. Kommt nach jeder neuen Verbindung und mehrmals, wenn die Antwort fehlt oder nein heißt
+   */
+  | { e: 'beleg'; beleg: string }
   /** W68: Der Tisch steht (Lobby oder Partie sichtbar), je Ankunft einmal, auch nach Neuladen und Gastgeberwechsel */
   | { e: 'connected'; code: string; role: 'host' | 'guest' }
   /** W78: Das Web zeichnet diese Partie nicht als Szene */
@@ -745,6 +754,8 @@ export function asCommand(x: unknown): BridgeCommand | null {
       return { t: 'update' };
     case 'account':
       return o.id === null || str('id') ? { t: 'account', id: o.id as string | null } : null;
+    case 'beleg':
+      return str('beleg') && typeof o.ok === 'boolean' ? { t: 'beleg', beleg: o.beleg as string, ok: o.ok } : null;
     case 'canStake':
       return ['', 'stake.low', 'stake.locked', 'stake.refund'].includes(o.why as string)
         ? { t: 'canStake', why: o.why as typeof App.noStake }
@@ -1016,6 +1027,28 @@ const sync: { account: Sync | null; cosmetics: Sync | null } = { account: null, 
 const SYNC_MS = 3000;
 const SYNC_TRIES = 3;
 
+/** 2.30: Anmeldung des eigenen Kontos beim Server, gilt für diese Verbindung (`n`, ihr Einmalwert) und dieses Konto */
+const beleg = { n: '', id: '', ok: false, at: 0, asked: 0, no: 0 };
+/** Ohne Antwort oder bei nein bittet die Brücke die App nach dieser Zeit neu, nach drei Bitten seltener */
+const BELEG_MS = 5000;
+const BELEG_SLOW_MS = 30_000;
+
+/** Darf das Konto an den Platz? Sonst die App bitten, es beim Server anzumelden */
+function belegt(v: View, id: string): boolean {
+  if (App.role !== 'guest' || !v.rules.stake) return true;
+  const n = G.nonce;
+  if (beleg.n !== n || beleg.id !== id) Object.assign(beleg, { n, id, ok: false, at: 0, asked: 0, no: 0 });
+  if (beleg.ok) return true;
+  // Der Wert kommt vom Gastgeber: einen krummen bekommt die App nie. Nach drei Absagen ist Schluss
+  if (!/^[\w-]{8,64}$/.test(n) || beleg.no >= SYNC_TRIES) return false;
+  const now = Date.now();
+  if (now - beleg.at < (beleg.asked < SYNC_TRIES ? BELEG_MS : BELEG_SLOW_MS)) return false;
+  beleg.at = now;
+  beleg.asked++;
+  post({ e: 'beleg', beleg: n });
+  return false;
+}
+
 /**
  * Steht am eigenen Platz nicht, was die App will, schickt die Brücke es nach: nach einem neuen Tisch oder Platz, nach
  * einem Absturz des Gastgebers (lobbyFromView kennt fremde Konten nicht), nach einer Übernahme (takeSeat räumt) und
@@ -1034,7 +1067,10 @@ function seatSync(): void {
     if (!w) continue;
     const has = o === 'account' ? JSON.stringify(me.acc ?? null) : JSON.stringify(me.cosm ?? null);
     if (has === w.want) continue;
-    const sig = `${App.code}|${v.me}|${v.host}|${part}`;
+    if (w.a.type === 'acc' && w.a.id && !belegt(v, w.a.id)) continue;
+    // Um Coins ist auch eine neue Verbindung eine neue Lage, denn dem Gastgeber fehlt dann ein neuer Beweis
+    const coins = o === 'account' && v.rules.stake ? `|${v.rules.stake}|${G.nonce}|${beleg.no}` : '';
+    const sig = `${App.code}|${v.me}|${v.host}|${part}${coins}`;
     const t = w.try;
     if (t?.sig === sig && (t.no || t.n >= SYNC_TRIES || now - t.at < SYNC_MS)) continue;
     w.try = { sig, at: now, n: t?.sig === sig ? t.n + 1 : 1 };
@@ -1473,8 +1509,13 @@ export const frame = {
         // Ein neuer Befehl bekommt neue Versuche, auch mit gleicher Kennung
         sync.account = { a: { type: 'acc', id: c.id }, want: JSON.stringify(c.id?.toLowerCase() ?? null) };
         App.coins = c.id !== null;
+        beleg.no = 0;
         return poke();
       }
+      case 'beleg':
+        // Eine späte Antwort zur vorigen Verbindung zählt nicht
+        if (c.beleg === beleg.n) beleg.ok = c.ok;
+        return poke();
       case 'canStake':
         App.noStake = c.why;
         return poke();
@@ -1534,6 +1575,12 @@ export function initBridge(): void {
   // Die Ablehnung zeigt der Tisch wie immer, Swift bekommt sie nur für den eigenen Zug aus der App
   watch.rej = (code, a, text, args) => {
     if (a && SETS.includes(a)) LS.del(YES_KEY);
+    // 2.30: Kommt erst mit der Antwort des Servers, oft nach ACT_MS. Dann neu anmelden, die App hört es beim letzten Mal
+    if (code === 'stake.proof') {
+      Object.assign(beleg, { ok: false, at: Date.now(), asked: 0, no: beleg.no + 1 });
+      if (beleg.no >= SYNC_TRIES) post({ e: 'error', op: 'account', code, text });
+      return;
+    }
     const mineNow = !!actType && a === actType && Date.now() - actAt <= ACT_MS;
     // W100: Um Coins gehört jede Ablehnung der App, auch die zum Knopf am Ergebnisblatt und die späte aus der Uhr
     if (!mineNow && !code.startsWith('stake.')) return;

@@ -187,7 +187,8 @@ describe('Gastgeber an einem Tisch mit Einsatz', () => {
     const say = (a: Msg) => hostMsg(wire(c), { t: 'act', a });
     say({ type: 'ready' });
     expect(c.sent.at(-1)).toMatchObject({ t: 'err', e: 'stake.noAcc', act: 'ready' });
-    say({ type: 'acc', id: ACC.replace('0a1b', 'ffff') });
+    // Das Konto kommt erst mit dem Beweis an den Platz (tests/unit/beleg.test.ts)
+    seat('p-0000000000ff')!.acc = ACC.replace('0a1b', 'ffff');
     say({ type: 'ready' });
     expect(seat('p-0000000000ff')?.ready).toBe(true);
     say({ type: 'ready', off: true });

@@ -158,6 +158,25 @@ test('Aus dem Browser kommt niemand an einen Tisch mit Einsatz', async ({ browse
   expect(errors.list).toEqual([]);
 });
 
+test('2.30: Ein fremdes Konto kommt nie an den Platz, das eigene nach dem Beweis wieder', async ({ browser }) => {
+  test.setTimeout(2 * 60_000);
+  const { errors, host, guest, gid, net, code } = await stakeLobby(browser, REAL);
+  const acc = () => host.evaluate((i) => window.__schnautz!.H.st!.players.find((p) => p.id === i)?.acc ?? null, gid);
+  // stakeLobby wartet schon auf das Konto am Platz, bewiesen ist es mit der Anmeldung dieser Verbindung
+  expect(net.tisch.get(G_ACC)).toMatch(new RegExp(`^${code}\\|n-[0-9a-f]{12}$`));
+  // Eine umgebaute App nennt ein anderes Konto. Beim Server ist sie weiter nur mit ihrem eigenen angemeldet
+  await frameSend(guest, { t: 'account', id: '5c5c5c5c-aaaa-4bbb-8ccc-dddddddddddd' });
+  await expect.poll(acc).toBeNull();
+  await expect
+    .poll(async () => (await msgs(guest)).filter((m) => m.e === 'error').map((m) => m.code), { timeout: 30_000 })
+    .toEqual(['stake.proof']);
+  expect(await acc()).toBeNull();
+  await frameSend(guest, { t: 'account', id: G_ACC });
+  await expect.poll(acc).toBe(G_ACC);
+  noLeak(net);
+  expect(errors.list).toEqual([]);
+});
+
 test('2.30: Stand die Seite des Gastgebers still, meldet er sich erst neu an und dann den Tisch', async ({
   browser,
 }) => {
