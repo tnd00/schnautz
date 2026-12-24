@@ -70,7 +70,6 @@ export const LOG_UI = {
   fabNew: (n: number): string => `Verlauf und Chat, ${n > 9 ? 'mehr als 9' : n} neu`,
 } as const;
 
-/** Fenster „Tisch“ mit Verbindung */
 /** Fenster „Einladen“ (src/ui/render/invite.ts), steht auch im Fenster „Tisch“. Zahlen kommen als fertiges HTML */
 export const INVITE = {
   title: 'Freunde einladen',
@@ -86,6 +85,7 @@ export const INVITE = {
   bot: (stuff: string): string => `Wer jetzt kommt, übernimmt einen KI-Platz${stuff && ` ${stuff}`}.`,
 } as const;
 
+/** Fenster „Tisch“ mit Verbindung */
 export const NETINFO = {
   state: {
     online: 'Verbunden',
