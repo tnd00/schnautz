@@ -474,7 +474,12 @@ describe('match.own, die Zusage dieses Geräts', () => {
     await see();
     expect(own()).toBe(true);
     expect(ask()).toMatch(/^Tisch verlassen\? .+ übernimmt den Tisch\. Deine 400 Coins Einsatz sind dann weg\.$/);
+    // Ben ist nur offline: Kommt er zurück, wertet er den Abbruch vielleicht noch
     st.players.slice(1).forEach((p) => (p.online = false));
+    await see();
+    expect(ask()).toBe('Tisch auflösen? Dann ist der Tisch für alle zu und deine 400 Coins Einsatz können weg sein.');
+    // Alle anderen gegangen: Es meldet niemand mehr, der Server zahlt zurück
+    st.players.slice(1).forEach((p) => Object.assign(p, { bot: true, left: true, online: true }));
     await see();
     expect(ask()).toBe(
       'Tisch auflösen? Dann ist der Tisch für alle zu. Die Einsätze kommen zurück, das kann einen Tag dauern.',

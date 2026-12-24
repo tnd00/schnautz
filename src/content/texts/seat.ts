@@ -57,6 +57,9 @@ export const SEAT = {
   close: 'Tisch auflösen? Dann ist der Tisch für alle zu.',
   /** Um Coins meldet dann niemand ein Ergebnis, der Server zahlt nach 24 Stunden alles zurück */
   closeStake: 'Tisch auflösen? Dann ist der Tisch für alle zu. Die Einsätze kommen zurück, das kann einen Tag dauern.',
+  /** Sitzt noch jemand offline am Tisch, wertet er die Partie vielleicht später als Abbruch durch den Gastgeber */
+  closeStakeRisk: (n: number) =>
+    `Tisch auflösen? Dann ist der Tisch für alle zu und deine ${n.toLocaleString('de')} Coins Einsatz können weg sein.`,
   /** Platzmenü des Gastgebers */
   handBtn: 'Gastgeber weitergeben',
   handAsk: (name: string) => `Gastgeber an ${name} weitergeben? Dann startet ${name} die Partien.`,

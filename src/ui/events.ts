@@ -237,7 +237,11 @@ export function leaveAsk(): [text: string, ok: string] {
   if (App.role === 'host') {
     // W27: Sitzt noch ein Mensch online am Tisch, übernimmt er, aufgelöst wird nur ohne Nachfolger
     const next = v && pById(v, successorOf(v) ?? '');
-    if (!next) return [mine ? SEAT.closeStake : SEAT.close, A.closeOk];
+    if (!next) {
+      // Wer nur die Verbindung verlor, kann nach dem Auflösen noch übernehmen und den Abbruch werten, der Gastgeber ist dann Letzter
+      const back = v?.players.some((p) => !p.bot && !p.online);
+      return [mine ? (back ? SEAT.closeStakeRisk(mine) : SEAT.closeStake) : SEAT.close, A.closeOk];
+    }
     return [mine ? SEAT.leaveStakeTo(next.name, mine) : SEAT.leaveTo(next.name, v.phase !== 'lobby'), A.leaveOk];
   }
   if (!v || v.phase === 'lobby' || (stake && !running(v))) return [A.leaveSure, A.leaveOk];
