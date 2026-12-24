@@ -639,7 +639,8 @@ export function guestMsg(raw: unknown): void {
   switch (m.t) {
     case 'nonce':
       // Nur wer auf den Einmalwert wartet, antwortet, sonst ist das hello schon raus (oder nimmt ihn gleich mit)
-      if (typeof m.n === 'string') G.nonce = m.n;
+      // 2.30: Einer je Verbindung, sonst ließe der Gastgeber die App im Dauerlauf anmelden (belegt in bridge.ts)
+      if (typeof m.n === 'string') G.nonce ||= m.n;
       if (G.helloTo && typeof m.n === 'string') {
         clearTimeout(G.helloTo);
         G.helloTo = null;

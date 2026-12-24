@@ -144,6 +144,8 @@ export const H = {
   took: null as { pid: string; key: string; name: string } | null,
   /** W27: Verlassen mit Nachfolger läuft (hostLeaving), ab da speichert dieser Tab den Tisch nicht mehr */
   leaving: false,
+  /** 2.30: Tisch übernommen oder fortgesetzt, um Coins sind die Konten der Gäste noch ungeprüft (call.ts) */
+  recheck: false,
   /** W51: Jemand klopft gerade an (src/net/knock.ts hält die Anfrage) */
   knock: false,
 };
@@ -253,6 +255,7 @@ export function hostResume(saved: SavedHost, keep = false): void {
   const [view, seen] = [App.view, App.seenN];
   resetHost();
   if (keep) [App.view, App.seenN] = [view, seen];
+  H.recheck = true;
   awayFrom = keep ? 0 : seenAt(saved.code, saved.ts);
   Object.entries(saved.keys ?? {}).forEach(([k, v]) => {
     H.keys[k] = String(v);
@@ -594,6 +597,8 @@ export function guestAct(conn: DataConnection, st: State, id: string, g: Action)
   hostReject(conn, e, g.type);
 }
 
+let belegMod: Promise<typeof import('./beleg')> | null = null;
+
 /** Nachricht eines Gasts (exportiert für tests/unit/siegel-hello.test.ts) */
 export function hostMsg(conn: DataConnection, raw: unknown): void {
   const m = asMessage<GuestMessage>(raw);
@@ -659,10 +664,8 @@ export function hostMsg(conn: DataConnection, raw: unknown): void {
       if (!g) return;
       // 2.30: Um Coins muss ein Konto erst bewiesen sein (src/net/beleg.ts)
       if (g.type === 'acc' && st.rules.stake) {
-        void import('./beleg').then(
-          (b) => b.proveAcc(conn, id, g),
-          () => undefined,
-        );
+        // Immer dasselbe Versprechen, sonst überholte in Chrome das ältere Konto das neuere (wie handoverMod in guest.ts)
+        (belegMod ??= import('./beleg')).then((b) => b.proveAcc(conn, id, g)).catch(() => (belegMod = null));
         return;
       }
       guestAct(conn, st, id, g);

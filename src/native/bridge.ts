@@ -1580,7 +1580,7 @@ export function initBridge(): void {
     // 2.30: Kommt erst mit der Antwort des Servers, oft nach ACT_MS. Dann neu anmelden, die App hört es beim letzten Mal
     if (code === 'stake.proof') {
       Object.assign(beleg, { ok: false, at: Date.now(), asked: 0, no: beleg.no + 1 });
-      if (beleg.no >= SYNC_TRIES) post({ e: 'error', op: 'account', code, text });
+      if (beleg.no === SYNC_TRIES) post({ e: 'error', op: 'account', code, text });
       return;
     }
     const mineNow = !!actType && a === actType && Date.now() - actAt <= ACT_MS;

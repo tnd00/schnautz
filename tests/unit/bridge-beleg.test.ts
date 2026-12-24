@@ -206,6 +206,10 @@ it('Sagt der Gastgeber nein, auch spät, meldet sich die App neu an, nach drei A
   ]);
   await run(120_000);
   expect(asks()).toHaveLength(3);
+  // Ein Gastgeber, der nicht aufhört, stört die App nicht weiter
+  await refuse();
+  expect(errors()).toHaveLength(1);
+  await run(10_000);
   // Nennt die App ihr Konto noch einmal, geht es von vorn los
   await account(ACC);
   expect(asks()).toHaveLength(4);
@@ -252,6 +256,18 @@ it.each(['VITE_NO_LIVE', 'VITE_UPDATE_BASE'])('Ein Testbau (%s) bittet die App n
   vi.stubEnv(k, '1');
   await account(ACC);
   expect([asks(), accs()]).toEqual([[], [ACC]]);
+});
+
+it('Je Verbindung zählt nur der erste Einmalwert des Gastgebers', async () => {
+  const { guestMsg } = await import('../../src/net/guest');
+  await account(ACC);
+  for (let i = 0; i < 20; i++) guestMsg({ t: 'nonce', n: `n-00000000000${i % 10}` });
+  await run(1000);
+  expect([G.nonce, asks()]).toEqual([N1, [N1]]);
+  // Beim Verbinden ist er leer
+  G.nonce = '';
+  guestMsg({ t: 'nonce', n: N2 });
+  expect(G.nonce).toBe(N2);
 });
 
 it('Einen krummen Einmalwert vom Gastgeber bekommt die App nicht', async () => {

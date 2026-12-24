@@ -393,6 +393,15 @@ describe('2.30 Schlüssel fürs Verzeichnis', () => {
       'schnautz:dirheirs',
       JSON.stringify({ code: 'ABCDE', seats: { 'p-tom': { k: HEIR, of: 'k-tom', ok: true } } }),
     );
+  it('Die späte Bestätigung einer Übergabe lässt die Gastschlüssel eines neuen Tisches in Ruhe', async () => {
+    const { dropKeys } = await import('../../src/net/dirkeys');
+    keepHeirs();
+    dropKeys('ZZZZZ');
+    expect(heirs()).toContain(HEIR);
+    dropKeys('ABCDE');
+    expect(heirs()).toBeNull();
+  });
+
   /** Dieser Tab ist Mia und bekommt den Stand, den Lena ihr geschickt hat */
   async function miaTakes(): Promise<void> {
     localStorage.removeItem('schnautz:dirkey:ABCDE');

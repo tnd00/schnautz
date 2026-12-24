@@ -49,8 +49,11 @@ export function heirsOf(code: string): Record<string, Heir> {
   );
 }
 
-export const setHeirs = (code: string, heirs: Readonly<Record<string, Heir>>): void =>
-  Object.keys(heirs).length ? LS.set('dirheirs', { code, seats: heirs }) : LS.del('dirheirs');
+export function setHeirs(code: string, heirs: Readonly<Record<string, Heir>>): void {
+  if (Object.keys(heirs).length) LS.set('dirheirs', { code, seats: heirs });
+  // Eine späte Bestätigung der Übergabe darf die eines neuen Tisches nicht löschen
+  else if (LS.get<{ code?: unknown } | null>('dirheirs', null)?.code === code) LS.del('dirheirs');
+}
 
 /** Der Tisch gehört jetzt jemand anderem */
 export function dropKeys(code: string): void {
