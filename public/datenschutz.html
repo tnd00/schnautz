@@ -155,13 +155,14 @@
         bei Supabase wie das Spiel-Log. Dazu speichern wir eine Kennung deines Geräts als Hash und einen unkenntlich
         gemachten, gekürzten Wert deiner IP-Adresse, damit niemand die Liste vollmüllt. Auch von den Leuten, die an
         deinem Tisch sitzen, speichern wir diese Geräte-Kennung als Hash. An Tischen um Coins speichern wir dazu die
-        Konto-Kennungen aus der App. Aus der Liste verschwindet ein Tisch sofort, gespeichert bleibt der Eintrag noch
-        eine Stunde, damit Meldungen dazu möglich sind. Zu Partien um Coins bewahren wir Tischcode, Einsatz und
-        Konto-Kennungen länger auf, um sie abzurechnen. Löschst du dein Konto in der App, ersetzen wir deine Kennung
-        dort durch eine zufällige. Die Leute an deinem Tisch sehen die Kennung deines Geräts als Hash, an offenen wie an
-        privaten Tischen, damit sie dich blockieren und melden können. Die Kennung selbst erzeugt dein Gerät einmal
-        zufällig. Machst du einen Tisch offen, schickt es sie an unseren Server, der damit den Hash prüft und sie nicht
-        speichert.
+        Konto-Kennungen aus der App. Aus der Liste verschwindet ein Tisch sofort. Gespeichert bleibt der Eintrag noch
+        mindestens eine Stunde, damit Meldungen dazu möglich sind. Gelöscht wird er, sobald danach wieder jemand einen
+        Tisch offen macht. Zu Partien um Coins bewahren wir Tischcode, Spiel, Einsatz, Startzeit, die von jedem Gerät
+        gemeldete Rangliste, das Ergebnis und Konto-Kennungen länger auf, für die Abrechnung und die Bestenliste.
+        Löschst du dein Konto in der App, ersetzen wir deine Kennung dort durch eine zufällige. Die Leute an deinem
+        Tisch sehen die Kennung deines Geräts als Hash, an offenen wie an privaten Tischen, damit sie dich blockieren
+        und melden können. Die Kennung selbst erzeugt dein Gerät einmal zufällig. Machst du einen Tisch offen, schickt
+        es sie an unseren Server, der damit den Hash prüft und sie nicht speichert.
       </p>
 
       <h2>Meldungen</h2>
