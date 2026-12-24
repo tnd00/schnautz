@@ -157,8 +157,9 @@ test('Werfen und Soundboard zwischen Host und Gast', async ({ browser }) => {
       w.act(w.H.st!, w.App.me, { type: 'sound', s: 'sad' });
       w.hostCommit();
     });
-    const n = (await view(host))?.n;
-    await expect.poll(async () => (await view(guest))?.n, { timeout: 30_000 }).toBe(n);
+    const n = (await view(host))!.n;
+    // Unter Last läuft inzwischen vielleicht die Zugzeit ab und die KI zieht, dann ist sein Stand schon höher
+    await expect.poll(async () => (await view(guest))?.n, { timeout: 30_000 }).toBeGreaterThanOrEqual(n);
     await guest.waitForTimeout(500);
     expect(await sbSeen(guest)).toBe(seen);
   });
