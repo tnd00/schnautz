@@ -10,6 +10,25 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    v: '2.30.0',
+    date: '2026-12-25',
+    title: 'Mit offenen Karten',
+    groups: [
+      {
+        h: 'Tische um Coins',
+        items: [
+          'Der Server prüft jetzt, welches Konto an welchem Platz sitzt. Mit fremden Coins protzen geht nicht mehr.',
+          'Kommt ein Einsatz nicht an, übernimmt die KI den Platz und alle anderen spielen in Ruhe weiter.',
+          'Hakt es beim Server, wartet der Tisch und sagt euch das. Rausgeworfen wird dafür niemand mehr.',
+        ],
+      },
+      {
+        h: 'Englisch',
+        items: ['Wer auf Englisch spielt, liest jetzt auch die Updates und „Melden oder blockieren“ auf Englisch.'],
+      },
+    ],
+  },
+  {
     v: '2.29.5',
     date: '2026-12-24',
     title: 'Kopf frei',

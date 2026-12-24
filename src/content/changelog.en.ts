@@ -8,6 +8,25 @@ export type { Release };
 
 export const CHANGELOG: readonly Release[] = [
   {
+    v: '2.30.0',
+    date: '2026-12-25',
+    title: 'Cards on the table',
+    groups: [
+      {
+        h: 'Coin tables',
+        items: [
+          "The server now checks which account sits in which seat. No more showing off with someone else's coins.",
+          'If a stake does not come through, the AI takes over that seat and everyone else plays on in peace.',
+          'If the server has a hiccup, the table waits and tells you so. Nobody gets kicked out over that anymore.',
+        ],
+      },
+      {
+        h: 'English',
+        items: ['If you play in English, the updates and “Report or block” are now in English too.'],
+      },
+    ],
+  },
+  {
     v: '2.29.5',
     date: '2026-12-24',
     title: 'Clear head',
