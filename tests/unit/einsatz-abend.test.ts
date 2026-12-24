@@ -29,7 +29,7 @@ import { botDecide } from '../../src/bots/index';
 import { APP_VERSION } from '../../src/content/version';
 import { act } from '../../src/game/actions';
 import { setOpenGuard } from '../../src/game/open-guard';
-import { resultOf } from '../../src/game/result';
+import { lastResultOf } from '../../src/game/result';
 import { between } from '../../src/game/seats';
 import type { State, View } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
@@ -68,8 +68,9 @@ function server(name: string, b: Msg): [number, unknown] {
   if (S.key && k !== S.key) return [410, { code: 'PT410' }];
   if (name === 'tisch_melden') {
     S.key = k;
-    // Zu früh nach der letzten übernommenen: still verworfen, trotzdem 200
-    if (Date.now() - S.at >= 5000) Object.assign(S, { at: Date.now(), konten: b.p_konten ?? [] });
+    // Zu schnell nach der letzten übernommenen: verworfen, trotzdem 200
+    if (Date.now() - S.at < 5000) return [200, { gesperrt: [], verworfen: true }];
+    Object.assign(S, { at: Date.now(), konten: b.p_konten ?? [] });
     return [200, { gesperrt: [] }];
   }
   const konten = b.p_konten as string[];
@@ -88,6 +89,15 @@ function setzt(acc: string, since: number, n: number): boolean {
   if (!p.fest.includes(acc) || p.zu.has(acc)) return false;
   p.ja.add(acc);
   return true;
+}
+
+/** Wertung, die dieses Gerät meldet. Nur wer in der Partie saß, bekommt sie, und danach ändert sie sich nie */
+function merke(wertung: Map<number, string>, v: View): void {
+  const r = lastResultOf(v, App.code);
+  if (!r) return;
+  const neu = JSON.stringify(r.ranking);
+  expect(wertung.get(r.n) ?? neu).toBe(neu);
+  wertung.set(r.n, neu);
 }
 
 let rnd: () => number;
@@ -154,8 +164,7 @@ class Gast {
     const [since, , n] = v.eve! as [number, number, number];
     if (l.von('err').some((m) => m.e === 'stake.proof')) this.genannt = false;
     if (between(v)) {
-      const r = resultOf(v, App.code);
-      if (r && r.place) this.wertung.set(r.n, JSON.stringify(r.ranking));
+      merke(this.wertung, v);
       if (!ich.acc) {
         if (!this.genannt) l.hoert({ t: 'act', a: { type: 'acc', id: this.acc } });
         this.genannt = true;
@@ -192,8 +201,7 @@ function lenaSchritt(): void {
   const v = viewFor(s, App.me);
   const [since, , n] = v.eve! as [number, number, number];
   if (between(s)) {
-    const r = resultOf(v, App.code);
-    if (r?.place) lena.wertung.set(r.n, JSON.stringify(r.ranking));
+    merke(lena.wertung, v);
     if (me.ready || s.players.filter((p) => !p.bot).length < 2) return void (lena.tippt = 0);
     lena.tippt ||= sek(1, 8);
     if (Date.now() < lena.tippt) return;

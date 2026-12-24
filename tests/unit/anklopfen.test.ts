@@ -50,7 +50,11 @@ async function klopft(name: string, pid: string, ms = 0): Promise<Leitung> {
 async function eva(ok?: boolean, ms = 1000): Promise<Leitung> {
   const l = await klopft('Eva', EVA);
   expect(l.von('knock')).toHaveLength(1);
-  await wait(ms);
+  // Wie jeder Gast meldet sie sich alle 4 Sekunden
+  for (let t = 0; t < ms; t += 4000) {
+    l.hoert({ t: 'ping' });
+    await wait(Math.min(4000, ms - t));
+  }
   if (ok !== undefined) expect(knockAnswer(knockOpen()!.id, ok)).toBe(true);
   await flush();
   return l;

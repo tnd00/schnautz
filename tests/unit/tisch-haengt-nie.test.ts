@@ -59,7 +59,7 @@ async function partie(game: GameKind, seed: number, ki = 1): Promise<void> {
   Object.assign(H, { memoUntil: 0, showUntil: 0, rate: newRateBook() });
   GAST.forEach((id) => (H.keys[id] = `k-${id}`));
   GAST.forEach(verbinde);
-  expect(act(st, HOST, { type: 'rules', rules: { fill: false, seats: 3 + ki } })).toBeNull();
+  expect(act(st, HOST, { type: 'rules', rules: { fill: false, seats: 3 + ki, sh: { four: true } } })).toBeNull();
   expect(act(st, HOST, { type: 'game', game })).toBeNull();
   for (let i = 0; i < ki; i++) expect(act(st, HOST, { type: 'addbot' })).toBeNull();
   expect(act(st, HOST, { type: 'start' })).toBeNull();
