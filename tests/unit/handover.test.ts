@@ -824,9 +824,12 @@ describe('Schlüssel nach einem Absturz', () => {
   it('der Gast bleibt am Platz, behält die Ansicht und schickt nie den alten Schlüssel', () => {
     const v = viewFor(table(), 'p-tom');
     Object.assign(App, { role: 'guest', me: 'p-tom', code: 'ABCDE', name: 'Tom', key: 'k-alt', view: v });
-    Object.assign(G, { proofSent: true, adopt: false });
+    const dirkey = 'ab'.repeat(12);
+    Object.assign(G, { proofSent: true, adopt: false, dirkey });
     // Ruft intern das echte guestStart
     guestMsg({ t: 'reject', e: 'seat.taken' });
+    // Fällt der neue Gastgeber aus, bevor der Server ihn kennt, gilt dort noch dieser Schlüssel
+    expect(G.dirkey).toBe(dirkey);
     expect(App).toMatchObject({ me: 'p-tom', name: 'Tom', view: v });
     expect(App.key).toMatch(/^k-/);
     expect(App.key).not.toBe('k-alt');

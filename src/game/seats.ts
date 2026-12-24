@@ -239,6 +239,9 @@ export const openSeats = (st: State): number =>
 export const isBanned = (st: State, key: string, name: string): boolean =>
   !!st.ban?.some((x) => x === key || x === name.toLowerCase() || x === nameKey(name));
 
+/** Hier saß in dieser Partie ein Mensch (KIs haben nie ein Konto): Die KI spielt nur, sie spottet und wirft nicht für ihn */
+export const wasHuman = (p: Player): boolean => !!p.left || !!p.acc;
+
 /** KI-Platz, den eine Person mit diesem Namen verlassen hat. */
 export const isOwnLeftSeat = (p: Player, name: string): boolean =>
   !!p.bot && !!p.left && p.name.toLowerCase() === name.toLowerCase();

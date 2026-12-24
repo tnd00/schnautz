@@ -1,5 +1,6 @@
 /* Wirft die KI zurück? Entscheidet nur auf Basis ihrer eigenen Ansicht. */
 import { stdOf } from '../game/cosmetics';
+import { wasHuman } from '../game/seats';
 import type { LogEntry, TossItem, View } from '../game/types';
 
 type TossEntry = Extract<LogEntry, { k: 'toss' }>;
@@ -13,7 +14,7 @@ export function botTossReply(v: View, e: TossEntry, roll: number): { item: TossI
   if (e.to !== v.me || !e.p || e.p === v.me) return null;
   const me = v.players.find((p) => p.id === v.me);
   const from = v.players.find((p) => p.id === e.p);
-  if (!me || me.left || !from || from.bot) return null;
+  if (!me || wasHuman(me) || !from || from.bot) return null;
   if (e.item === 'pokal' || e.item === 'konfetti' || e.item === 'sternschnuppe') return null;
   const item = stdOf('wurf', e.item) as TossItem;
   if (item === 'crown') return roll < 0.15 ? { item, to: e.p } : null;

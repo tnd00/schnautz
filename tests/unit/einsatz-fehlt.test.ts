@@ -36,7 +36,7 @@ import { setOpenGuard } from '../../src/game/open-guard';
 import { abortResultOf, resultOf } from '../../src/game/result';
 import { helloSeat, seatGuest, setHost, takeSeat } from '../../src/game/seats';
 import { APP_VERSION } from '../../src/content/version';
-import { newState } from '../../src/game/state';
+import { addLog, newState } from '../../src/game/state';
 import type { LogEntry, State, View } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
 import { BOTS } from '../../src/net/bots';
@@ -139,6 +139,27 @@ describe('Fragen', () => {
     // Einmal je Partie
     await wait(300_000);
     expect(asked()).toHaveLength(2);
+  });
+
+  it('auf dem Platz spielt die KI nur, sie reagiert nicht im Namen der Person', async () => {
+    const seen = async (): Promise<boolean> => {
+      const from = st.n;
+      vi.spyOn(Math, 'random').mockReturnValue(0);
+      // Nachlegen auf Anna, die schon aufnimmt: Darauf zeigt eine KI mit dem Finger
+      addLog(st, { k: 'dktake', p: ANNA });
+      addLog(st, { k: 'dkattack', p: BEN, cards: ['H6'] });
+      await commit();
+      await wait(3000);
+      vi.mocked(Math.random).mockRestore();
+      return st.log.some((e) => e.n > from && e.p === BEN && (e.k === 'emote' || e.k === 'chat'));
+    };
+    paid(ACC(2));
+    await wait(PAY.ask + PAY.gap);
+    expect([seat(BEN).bot, seat(BEN).left]).toEqual([true, undefined]);
+    expect(await seen()).toBe(false);
+    // Gegenprobe: eine gewöhnliche KI ohne Konto
+    delete seat(BEN).acc;
+    expect(await seen()).toBe(true);
   });
 
   it('haben alle gesetzt, reicht eine Frage', async () => {

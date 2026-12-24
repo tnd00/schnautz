@@ -719,6 +719,8 @@ describe('Der Tisch hängt am Server (2.30)', () => {
     expect(ids()).toEqual(['h']);
     for (const id of [ANNA, BEN]) expect(conns[id].sent.at(-1)).toMatchObject({ t: 'reject', e: 'stake.table' });
     expect([st.ban ?? [], H.call]).toEqual([[], null]);
+    // In der App verdeckt die Lobby den Toast des Verzeichnisses, deshalb hört es der Gastgeber als Absage
+    expect(vi.mocked(showReject).mock.calls).toEqual([[{ e: 'stake.dir' }, 'start']]);
     // Der Gastgeber bleibt sitzen, auch er war nicht zu langsam
     await go('h', { type: 'ready' });
     await wait(120_000);
@@ -735,6 +737,7 @@ describe('Der Tisch hängt am Server (2.30)', () => {
     await wait(60_000);
     expect(st.players.map((p) => !!p.bot)).toEqual([false, true]);
     expect([st.phase, bereit().includes('h')]).toEqual(['lobby', false]);
+    vi.mocked(showReject).mockClear();
     await go('h', { type: 'start' });
     await wait(0);
     expect(running()).toBe(true);

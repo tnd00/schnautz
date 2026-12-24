@@ -78,7 +78,7 @@ describe('Wurfgeschosse', () => {
     expect(st.log.filter((e) => !['toss', 'emote', 'sound', 'chat'].includes(e.k)).length).toBe(moves);
   });
 
-  it('lässt die KI nur auf Treffer von Menschen antworten, nie auf einem verlassenen Platz', () => {
+  it('lässt die KI nur auf Treffer von Menschen antworten, nie auf dem Platz eines Menschen', () => {
     const { st, bot } = table();
     const e = (p: string, item: 'tomato' | 'crown' = 'tomato'): Extract<LogEntry, { k: 'toss' }> => ({
       k: 'toss',
@@ -93,7 +93,12 @@ describe('Wurfgeschosse', () => {
     expect(botTossReply(v, e('h', 'crown'), 0.1)).toEqual({ item: 'crown', to: 'h' });
     expect(botTossReply(v, e('h', 'crown'), 0.2)).toBeNull();
     expect(botTossReply(viewFor(st, 'p1'), e('h'), 0.1)).toBeNull();
-    st.players.find((p) => p.id === bot)!.left = true;
+    const seat = st.players.find((p) => p.id === bot)!;
+    seat.left = true;
+    expect(botTossReply(viewFor(st, bot), e('h'), 0.1)).toBeNull();
+    // 2.30: Der Einsatz kam nicht an, die KI spielt für dieses Konto weiter (unpaidSeat)
+    delete seat.left;
+    seat.acc = '00000001-aaaa-4bbb-8ccc-dddddddddddd';
     expect(botTossReply(viewFor(st, bot), e('h'), 0.1)).toBeNull();
   });
 });

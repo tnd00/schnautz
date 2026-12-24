@@ -8,6 +8,7 @@ import { hasBets, shBetsOn, shCanBet } from '../game/bets';
 import { CB_CLOCK } from '../game/cabo';
 import { PA_BONUS_AT, PA_UPPER } from '../game/constants';
 import { botRematchSeat } from '../game/rematch';
+import { wasHuman } from '../game/seats';
 import { rankOf, suitOf } from '../game/cards';
 import { handValue } from '../game/schnautz';
 import { addLog, pIdx } from '../game/state';
@@ -622,7 +623,7 @@ export function botChatter(): void {
   // Cabo: Die letzte Runde, der Rückfall auf 50 und das Ende kommen zusammen. Wird eine KI König,
   // gehört ihr die Bühne und Sprüche zur Runde bleiben aus
   const cbKing = bot(fresh.find((e) => e.k === 'cbend')?.p);
-  const cbKingTalks = !!cbKing && !cbKing.left;
+  const cbKingTalks = !!cbKing && !wasHuman(cbKing);
   const cbKami = fresh.some((e) => e.k === 'cbround' && !!e.kami);
   // Pasch: Endet die Partie im selben Schub (Uhr, Vorspulen), gehört die Bühne dem Ende. Wer gestochen hat, steht
   // im ersten Stechen des Schubs
@@ -632,7 +633,7 @@ export function botChatter(): void {
   /** Noch dieselbe Partie in derselben Phase? Sonst landet Spott in der nächsten Tauschrunde. */
   const still = (phase?: string) => !!H.st && H.st.games === games && (!phase || H.st.phase === phase);
   const say = (p: Player | null, cat: string, prob: number, extra = 0, force = false) => {
-    if (!p || p.left || Math.random() > prob || (!force && Date.now() < BOTS.chatAt)) return;
+    if (!p || wasHuman(p) || Math.random() > prob || (!force && Date.now() < BOTS.chatAt)) return;
     const said = pickLine(cat);
     if (!said) return;
     BOTS.chatAt = Date.now() + extra + CHAT_PAUSE_MS;
@@ -647,18 +648,18 @@ export function botChatter(): void {
       extra + 900 + Math.random() * 1200,
     );
   };
-  // Plätze, auf denen nach dem Gehen eines Menschen die KI weiterspielt, werfen und tröten nie
+  // Plätze, auf denen nach einem Menschen die KI weiterspielt, werfen und tröten nie
   const realBot = (id: string | null | undefined): Player | null => {
     const p = bot(id);
-    return p && !p.left ? p : null;
+    return p && !wasHuman(p) ? p : null;
   };
   const tossBot = (): Player | null => {
-    const bs = st.players.filter((p) => p.bot && !p.left);
+    const bs = st.players.filter((p) => p.bot && !wasHuman(p));
     return bs.length ? bs[Math.floor(Math.random() * bs.length)] : null;
   };
   /** Wurf einer KI, erst wenn die laufende Animation durch ist */
   const toss = (p: Player | null, item: TossItem, to: string | null | undefined, prob: number) => {
-    if (!p || p.left || !to || to === p.id || Math.random() > prob) return;
+    if (!p || wasHuman(p) || !to || to === p.id || Math.random() > prob) return;
     const now = Date.now();
     if (now < (BOTS.tossAt[p.id] ?? 0) || now < BOTS.tossAll) return;
     BOTS.tossAt[p.id] = now + BOT_TOSS_GAP_MS;
@@ -668,7 +669,7 @@ export function botChatter(): void {
         const s = H.st;
         if (App.role !== 'host' || !s || s.phase === 'lobby') return;
         const me = s.players[pIdx(s, p.id)];
-        if (!me?.bot || me.left || pIdx(s, to) < 0) return;
+        if (!me?.bot || wasHuman(me) || pIdx(s, to) < 0) return;
         const a = gateAct(s, p.id, { type: 'toss', item, to, bot: true });
         if (a && !act(s, p.id, a)) hostCommit();
       },
@@ -677,7 +678,7 @@ export function botChatter(): void {
   };
   /** Klang einer KI: selten, nach der Pointe und nur in die Stille */
   const snd = (p: Player | null, s: string, prob: number) => {
-    if (!p || p.left || Math.random() > prob || Date.now() < BOTS.sndAt) return;
+    if (!p || wasHuman(p) || Math.random() > prob || Date.now() < BOTS.sndAt) return;
     BOTS.sndAt = Date.now() + BOT_SOUND_GAP_MS;
     setTimeout(
       () => {
@@ -685,7 +686,7 @@ export function botChatter(): void {
         const a: Action = { type: 'sound', s, bot: true };
         if (App.role !== 'host' || !t || !soundOk(t, p.id, a) || !tableQuiet(H.rate, Date.now())) return;
         const me = t.players[pIdx(t, p.id)];
-        if (me?.left) return;
+        if (!me || wasHuman(me)) return;
         const g = gateAct(t, p.id, a);
         if (g?.type === 'sound' && !g.quiet && !act(t, p.id, g)) hostCommit();
       },
@@ -693,7 +694,7 @@ export function botChatter(): void {
     );
   };
   const emo = (p: Player | null, ch: string, prob: number, extra = 0) => {
-    if (!p || p.left || Math.random() > prob) return;
+    if (!p || wasHuman(p) || Math.random() > prob) return;
     const phase = extra ? st.phase : undefined;
     setTimeout(
       () => {

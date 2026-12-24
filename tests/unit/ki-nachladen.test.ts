@@ -33,7 +33,7 @@ vi.mock('../../src/ui/shithead/window', () => ({ syncWin: vi.fn() }));
 import { botCabo } from '../../src/bots/cabo';
 import { registerBot } from '../../src/bots/lazy';
 import { act } from '../../src/game/actions';
-import { addBot, newState } from '../../src/game/state';
+import { addBot, addPlayer, newState } from '../../src/game/state';
 import type { State } from '../../src/game/types';
 import { H, hostCommit } from '../../src/net/host';
 import { App } from '../../src/ui/app';
@@ -63,6 +63,33 @@ afterEach(async () => {
   await wait(60_000);
   vi.useRealTimers();
   vi.unstubAllGlobals();
+});
+
+// Als Erstes, danach ist die KI eingetragen und bleibt es
+it('läuft die Uhr beim Ansehen ab, bevor das Stück da ist, wartet die Runde nicht ewig auf die Person', async () => {
+  piece.fails = 99;
+  st.rules.turnSecs = 20;
+  hostCommit();
+  await wait(60_000);
+  expect(piece.there).toBe(false);
+  expect(st.players.find((p) => p.id === 'h')!.ready).toBe(true);
+});
+
+it('beginnt damit die Runde, bleibt der erste Zug dieser Person offen', async () => {
+  piece.fails = 99;
+  st = newState('h', 'Host');
+  addPlayer(st, 'p1', 'Paul');
+  Object.assign(st.rules, { fill: false, turnSecs: 20 });
+  expect(act(st, 'h', { type: 'game', game: 'cabo' })).toBeNull();
+  expect(act(st, 'h', { type: 'start' })).toBeNull();
+  Object.assign(H, { st, commitN: st.n });
+  const first = st.players[st.turn].id;
+  const other = first === 'h' ? 'p1' : 'h';
+  const ids = st.cb!.P[other].slice(0, 2).map((s) => s!.id);
+  expect(act(st, other, { type: 'cblook', ids })).toBeNull();
+  hostCommit();
+  for (let i = 0; i < 90 && st.phase === 'peek'; i++) await wait(1000);
+  expect([st.phase, st.cb!.t, st.players[st.turn].id]).toEqual(['play', 0, first]);
 });
 
 it('scheitert das Stück zweimal, lädt der Tisch weiter und die KI zieht dann von selbst', async () => {

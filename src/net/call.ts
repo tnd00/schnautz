@@ -199,6 +199,8 @@ function step(st: State, now: number): boolean {
     if (now < C.quiet) return false;
     if (!lobby) return (lobbyReady(st), true);
     for (const p of guests) outSeat(st, st.host, pIdx(st, p.id), 'table');
+    // Den Toast aus directory.ts verdeckt in der App die Lobby, die Absage geht über die Brücke
+    showReject(rj('stake.dir'), 'start');
     // Ob er ohne sie weiterspielt, entscheidet der Gastgeber
     C.lone = true;
     return true;

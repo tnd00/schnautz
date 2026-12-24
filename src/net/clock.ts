@@ -126,7 +126,13 @@ function playFor(st: State, id: string, swap: boolean): void {
   for (let i = 0; i < 12; i++) {
     // Mit dem eigenen Wissen der Person, sonst würfe die KI gemerkte gute Karten weg
     const a = botDecide(viewFor(st, id, true), undefined, 'normal');
-    if (!a) break;
+    if (!a) {
+      if (!swap) break;
+      // Fehlt das Stück mit der KI noch, stünde die Tauschrunde sonst ohne Uhr. Beginnt damit die Runde, ist der erste
+      // Zug noch offen
+      fallbackMove(st, id);
+      return;
+    }
     const err = act(st, id, a, undefined, true);
     if (err) {
       fallbackMove(st, id);

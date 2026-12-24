@@ -140,7 +140,7 @@ const D = {
   out: 0,
   /** Letzte Absage */
   no: 0,
-  /** 2.30: Der Server hat diesen Gastgeber schon einmal angenommen oder abgelehnt */
+  /** 2.30: Der Server hat diesen Gastgeber schon einmal angenommen oder seinen Schlüssel verworfen (`lost`) */
   heard: false,
   /** 2.30: Der Schlüssel dieses Gastgebers gilt nicht mehr (PT410), der Eintrag gehört jemand anderem */
   lost: false,
@@ -240,6 +240,8 @@ export function dirTick(st: State, code: string, close?: boolean): void {
   }
   // Ohne Wächter weist der Gastgeber alle Gäste ab, dann gehört der Tisch nicht ins Verzeichnis
   if (!openGuard()) return;
+  // Privat war kein Stillstand, sonst meldete sich der Gastgeber beim Wiederöffnen kurz ab
+  if (!H.dirOn) D.at = 0;
   H.dirOn = true;
   // Übernehmen kann nur, wer noch am Tisch sitzt. Allein bliebe ein versteckter Tab, dessen Uhren der Browser auf eine
   // Runde je Minute drosselt, sonst ständig abgemeldet
@@ -289,7 +291,9 @@ export function dirTick(st: State, code: string, close?: boolean): void {
       if (ok === true && (counts || change)) heirsKnown(code, keys);
       if (D.st !== st) return;
       Object.assign(D, { out: 0, base: Date.now() });
-      if (ok === true || refused) Object.assign(D, { heard: true, lost: ok === 'lost' });
+      // Eine andere Absage (etwa zu viele Tische hinter einer Adresse) kann gleich vorbei sein, und bis dahin kann kein
+      // Gast sein Konto beweisen. Also läuft um Coins auch keine Frist für ihn
+      if (ok === true || ok === 'lost') Object.assign(D, { heard: true, lost: ok === 'lost' });
       if (ok === 'soon') return;
       if (ok !== true) D.no = D.base;
       else if (counts) D.sure = konten;

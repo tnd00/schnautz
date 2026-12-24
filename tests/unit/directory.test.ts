@@ -357,7 +357,8 @@ describe('2.30 Schlüssel des Tisches', () => {
     for (const a of [no(400, '22023'), no(409, 'PT409'), no(503, ''), no(403, '42501')]) {
       answer = a;
       await beat(st, 35_000);
-      expect(lost()).toBe(false);
+      // Und es bleibt „noch nichts gesagt“: Solange kann um Coins kein Gast sein Konto beweisen, also auch keine Frist
+      expect([lost(), dir.dirEarly(st)]).toEqual([false, true]);
     }
     answer = no(410, 'PT410');
     expect(await dir.belege('ABCD', ['x'], { belege: ['n'] })).toBeNull();
@@ -408,6 +409,22 @@ describe('2.30 Schlüssel des Tisches', () => {
     st.rules.open = false;
     await tick(st);
     expect(calls()).toHaveLength(1);
+  });
+
+  it('privat und später wieder offen ist kein Stillstand', async () => {
+    const peer = H.peer as unknown as { on: ReturnType<typeof vi.fn>; disconnect: ReturnType<typeof vi.fn> };
+    const st = table();
+    seat('g1');
+    await tick(st);
+    st.rules.open = false;
+    await tick(st);
+    // Auch nicht, wenn sich der Gastgeber dazwischen neu beim Vermittlungsserver gemeldet hat
+    (peer.on.mock.calls.find((c) => c[0] === 'open')![1] as () => void)();
+    st.rules.open = true;
+    const n = calls().length;
+    await tick(st, 40_000);
+    expect(peer.disconnect).not.toHaveBeenCalled();
+    expect(calls()).toHaveLength(n + 1);
   });
 
   it('nach einem Stillstand erst neu anmelden, dann melden', async () => {

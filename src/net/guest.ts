@@ -755,8 +755,10 @@ export function guestMsg(raw: unknown): void {
         LS.del('guest');
         if (step === 'adopt') {
           dlog('net', 'Schlüssel beim Gastgeber unbekannt, derselbe Platz mit frischem Schlüssel');
+          // Der Schlüssel fürs Verzeichnis gilt beim Server weiter, bis der neue Gastgeber einen besseren schickt
+          const { dirkey } = G;
           guestStart(App.code, App.name, App.me, genId('k'), true, true);
-          Object.assign(G, { adopt: true, note: true });
+          Object.assign(G, { adopt: true, note: true, dirkey });
         } else {
           dlog('net', 'Platz beim Gastgeber weg, neu beitreten');
           guestStart(App.code, App.name, genId('p'), genId('k'), false);
