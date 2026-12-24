@@ -754,6 +754,8 @@ function hostHeartbeat(): void {
     // W31: Wer nach dem Gastgeberwechsel nicht zurückkam, räumt den Platz beim Start wie alle, die offline sind
     if (p.rejoin && now > p.rejoin) {
       delete p.rejoin;
+      // Ab jetzt zählt die Frist der Lobby, sonst bliebe der Platz belegt, bis jemand startet
+      if (!p.online) p.offSince ??= now;
       changed = true;
     }
     if (p.id === App.me || p.bot) return;
@@ -909,6 +911,15 @@ function hostKick(st: State, fresh: LogEntry[]): void {
   }
 }
 
+/** Ein Fehler beim Zeichnen hält den Tisch nicht an: Danach kommen noch Rundenwechsel, Uhren um Coins und die KI */
+function drawOwn(st: State): void {
+  try {
+    applyView(hostOwnView(st));
+  } catch (e) {
+    console.error(e);
+  }
+}
+
 export function hostCommit(): void {
   const st = H.st;
   if (!st || !H.live) return;
@@ -946,11 +957,11 @@ export function hostCommit(): void {
   botChatter();
   hostSave();
   H.conns.forEach((conn, pid) => hostSend(conn, { t: 'state', s: hostView(st, pid) }));
-  applyView(hostOwnView(st));
+  drawOwn(st);
   // Countdown zur nächsten Schnautz-Runde erst, wenn die Meldungen beim Host durch sind, dann allen schicken
   if (hostAutoNext(st, fresh)) {
     H.conns.forEach((conn, pid) => hostSend(conn, { t: 'state', s: hostView(st, pid) }));
-    applyView(hostOwnView(st));
+    drawOwn(st);
   }
   // W100: Uhren zwischen zwei Partien um Coins, dort beginnt auch die nächste. 2.30: In der Partie, wer gesetzt hat
   if (H.call || st.rules.stake) void import('./call').then((m) => m.callSync(fresh)).catch(() => 0);

@@ -467,3 +467,44 @@ describe('Ein anderer Tab schreibt den Tisch', () => {
     expect([App.role, H.live]).toEqual(['host', true]);
   });
 });
+
+it('Lädt der Gastgeber in der Lobby neu und jemand kommt nie zurück, wird der Platz nach der Frist frei', async () => {
+  await kommt('Ben', BEN);
+  const mia = await kommt('Mia', MIA);
+  await bleibt(4000, mia);
+  const s = structuredClone(saved()!);
+  H.live = false;
+  hostResume(s);
+  tisch().auf();
+  await flush();
+  const zurueck = await kommt('Ben', BEN);
+  await bleibt(180_000, zurueck);
+  expect(ids()).toEqual([App.me, BEN]);
+});
+
+it('Wirft das Zeichnen beim Gastgeber einmal, zieht die KI trotzdem weiter', async () => {
+  const { applyView } = await import('../../src/ui/apply');
+  st().rules.turnSecs = 0;
+  for (const a of [
+    { type: 'game', game: 'schnautz' },
+    { type: 'addbot' },
+    { type: 'addbot' },
+    { type: 'start' },
+  ] as const)
+    expect(act(st(), App.me, a)).toBeNull();
+  BOTS.hold = false;
+  // Bis eine KI dran ist
+  for (let i = 0; i < 60; i++) {
+    const am = st().phase === 'choose' ? st().dealer : st().turn;
+    if (st().players[am].bot) break;
+    act(st(), App.me, { type: st().phase === 'choose' ? 'keep' : 'pass' });
+  }
+  vi.mocked(applyView).mockImplementationOnce(() => {
+    throw new Error('Zeichenfehler');
+  });
+  vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  const n = st().n;
+  hostCommit();
+  await wait(30_000);
+  expect(st().n).toBeGreaterThan(n);
+});

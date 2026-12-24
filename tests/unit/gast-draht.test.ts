@@ -278,6 +278,45 @@ describe('Zurück nach dem Neuladen', () => {
   });
 });
 
+describe('Frischer Beitritt an einen Gastgeber mit älterer Version (W115)', () => {
+  /** Tipp, erste Absage nach `ms`, danach findet der Gast den Tisch nicht, bis `bis` Sekunden nach dem Tipp */
+  async function alt(bis: number): Promise<void> {
+    const tipp = Date.now();
+    await beitritt();
+    await verbunden();
+    await wait(2000);
+    weg().hoert({ t: 'reject', e: 'net.hostOld', msg: '' });
+    while (Date.now() < tipp + bis * 1000) {
+      peer().fehler('peer-unavailable');
+      await wait(1000);
+    }
+  }
+
+  it('die App erfährt den Grund nach 70 s, denn nach 80 s gibt sie selbst auf', async () => {
+    vi.stubGlobal('Capacitor', { isNativePlatform: () => true });
+    await alt(68);
+    expect([App.role, vi.mocked(showStartError).mock.calls]).toEqual(['guest', []]);
+    await wait(5000);
+    expect(App.role).toBeNull();
+    expect(vi.mocked(showStartError).mock.calls).toEqual([[expect.any(String), 'net.hostOld']]);
+  });
+
+  it('lädt der Gastgeber in der Zeit nach, kommt der Gast auch in der App von selbst hinein', async () => {
+    vi.stubGlobal('Capacitor', { isNativePlatform: () => true });
+    await alt(60);
+    // Der nächste Versuch trifft den neu geladenen Gastgeber
+    await wait(5000);
+    await amTisch();
+    await pongs(weg(), 60_000);
+    expect([App.net, vi.mocked(showStartError).mock.calls]).toEqual(['online', []]);
+  });
+
+  it('im Browser sucht er wie bisher zweieinhalb Minuten', async () => {
+    await alt(140);
+    expect([App.role, vi.mocked(showStartError).mock.calls]).toEqual(['guest', []]);
+  });
+});
+
 describe('Was der Gastgeber sagt', () => {
   it.each([
     // Der Tisch ist noch da: Einladung und gemerkter Platz bleiben
