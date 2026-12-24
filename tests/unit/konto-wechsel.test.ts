@@ -5,7 +5,7 @@
  * Übergabe, Uhren und Beweis sind echt, Netz und Server nachgebaut.
  */
 import type { DataConnection } from 'peerjs';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 
 vi.mock('../../src/ui/apply', () => ({ applyView: vi.fn() }));
 vi.mock('../../src/ui/screens', () => ({ setNet: vi.fn(), setWait: vi.fn(), showScreen: vi.fn() }));
@@ -54,12 +54,32 @@ import { G, guestStart } from '../../src/net/guest';
 import * as HO from '../../src/net/handover';
 import { H, hostCommit, hostMsg, hostResume } from '../../src/net/host';
 import { proof } from '../../src/net/proof';
+import { provenSeal } from '../../src/net/siegel';
 import { App } from '../../src/ui/app';
 
 const [LENA, MIA, TOM] = ['h-00000000000c', 'p-00000000000a', 'p-00000000000b'];
 const acc = (x: string) => `${x.repeat(8)}-4e5f-4a6b-8c7d-9e0f1a2b3c4d`;
 const [VICTIM, AMIA, ATOM] = [acc('a'), acc('b'), acc('c')];
-const sl = (x: string) => x.repeat(32);
+/** Ein Siegel je Gerät, unterschrieben wie in siegel.ts */
+const CURVE = { name: 'ECDSA', namedCurve: 'P-256' };
+const b64 = (b: ArrayBuffer) => Buffer.from(b).toString('base64url');
+const keys: Record<string, CryptoKeyPair> = {};
+const sl: Record<string, string> = {};
+async function sealed(pid: string, nonce: string): Promise<{ pk: string; sg: string }> {
+  const { x, y } = await crypto.subtle.exportKey('jwk', keys[pid].publicKey);
+  const text = new TextEncoder().encode(`schnautz-platz:ABCDE:${pid}:${nonce}`);
+  return {
+    pk: `${x}.${y}`,
+    sg: b64(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, keys[pid].privateKey, text)),
+  };
+}
+beforeAll(async () => {
+  for (const id of [LENA, MIA, TOM]) {
+    keys[id] = await crypto.subtle.generateKey(CURVE, true, ['sign', 'verify']);
+    const p = await sealed(id, 'n-1');
+    sl[id] = await provenSeal(p.pk, p.sg, 'n-1', 'ABCDE', id);
+  }
+});
 type Msg = Record<string, unknown>;
 /** Beim Server angemeldet, eine Zeile je Konto */
 const reg = new Map<string, string>();
@@ -101,7 +121,7 @@ function lenas(mine = VICTIM, tomAcc?: string): State {
   addPlayer(st, MIA, 'Mia');
   addPlayer(st, TOM, 'Tom');
   Object.assign(st.rules, { open: true, fill: false, stake: 400 });
-  st.players.forEach((p, i) => Object.assign(p, { online: true, ready: true, sl: sl('abc'[i]), dh: 'ab'.repeat(8) }));
+  st.players.forEach((p) => Object.assign(p, { online: true, ready: true, sl: sl[p.id], dh: 'ab'.repeat(8) }));
   [mine, AMIA, tomAcc].forEach((a, i) => a && (st.players[i].acc = a));
   return st;
 }
@@ -130,7 +150,7 @@ async function handToMia(st: State): Promise<string> {
   expect([App.role, H.live, H.st?.host]).toEqual(['host', true, MIA]);
   return key;
 }
-async function join(pid: string, name: string, key: string, nonce: string, s: string): Promise<Conn> {
+async function join(pid: string, name: string, key: string, nonce: string): Promise<Conn> {
   const c = conn(nonce);
   hostMsg(wire(c), {
     t: 'hello',
@@ -141,13 +161,14 @@ async function join(pid: string, name: string, key: string, nonce: string, s: st
     key: '',
     kh: await proof(key, nonce),
     name,
-    sl: sl(s),
+    sl: sl[pid],
+    ...(await sealed(pid, nonce)),
   });
   await pass(50);
   expect(H.conns.get(pid)).toBe(wire(c));
   return c;
 }
-const tomJoins = (nonce = 'n-tom000000001') => join(TOM, 'Tom', 'k-tom', nonce, 'c');
+const tomJoins = (nonce = 'n-tom000000001') => join(TOM, 'Tom', 'k-tom', nonce);
 /** Tom meldet sich ehrlich an, dann nennt er sein Konto */
 async function tomProves(c: Conn, nonce = 'n-tom000000001'): Promise<void> {
   reg.set(ATOM, nonce);
@@ -197,7 +218,7 @@ afterEach(async () => {
 
 it('Übergabe in der Lobby: Das ungeprüfte Konto fällt weg, „Bereit“ allein reicht nicht', async () => {
   const key = await handToMia(lenas());
-  await join(LENA, 'Lena', key, 'n-lena00000001', 'a');
+  await join(LENA, 'Lena', key, 'n-lena00000001');
   await pass(500);
   expect([seat(LENA)!.acc, seat(MIA)!.acc, seat(MIA)!.ready]).toEqual([undefined, AMIA, true]);
   expect(H.st!.phase).toBe('lobby');
@@ -227,7 +248,7 @@ it('Übergabe mitten in der Partie: Bis zum Ende bleibt alles stehen, erst danac
   const st = lenas(VICTIM, ATOM);
   expect(goStake(st)).toBeNull();
   const key = await handToMia(st);
-  const lena = await join(LENA, 'Lena', key, 'n-lena00000001', 'a');
+  const lena = await join(LENA, 'Lena', key, 'n-lena00000001');
   const tom = await tomJoins();
   await pass(3000);
   const s = H.st!;

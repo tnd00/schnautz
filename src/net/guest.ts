@@ -300,7 +300,10 @@ export function sayHello(nonce?: string): void {
   if (App.coins) m.ac = 1;
   const gs = asSavedGuest(LS.get<unknown>('guest', null));
   const known = G.ever || (gs?.code === App.code && gs.pid === App.me && gs.key === App.key);
-  if (!(known || G.adopt) || !globalThis.crypto?.subtle) return void sendToHost(m);
+  // 2.30: Um Coins öffnet nur das bewiesene Siegel einen Platz, den es schon gibt. Ob es hier um Coins geht, weiß erst
+  // der Gastgeber, deshalb schickt den Beweis jedes Gerät mit Konto und jedes, das zurückkommt
+  const seal = G.adopt || (!!G.sl && (known || G.resume || App.coins));
+  if (!(known || seal) || !globalThis.crypto?.subtle) return void sendToHost(m);
   const conn = G.conn;
   nonce ??= G.nonce || undefined;
   if (nonce === undefined) {
@@ -310,16 +313,16 @@ export function sayHello(nonce?: string): void {
     }, 5000);
     return;
   }
-  if (!known) {
-    void import('./siegel')
-      .then((s) => s.sealProof(nonce!, App.code, m.pid))
-      .then((p) => G.conn === conn && sendToHost({ ...m, ...p }))
-      .catch(() => undefined);
-    return;
-  }
-  void import('./proof')
-    .then(({ proof }) => proof(App.key, nonce))
-    .then((kh) => G.conn === conn && sendToHost({ ...m, key: '', kh: kh ?? '' }) && (G.proofSent = true))
+  void Promise.all([
+    known && import('./proof').then(({ proof }) => proof(App.key, nonce)),
+    // Ohne Siegel geht es an Tischen ohne Einsatz trotzdem weiter
+    seal && import('./siegel').then((s) => s.sealProof(nonce, App.code, m.pid)).catch(() => null),
+  ])
+    .then(([kh, p]) => {
+      if (G.conn !== conn) return;
+      const sent = sendToHost({ ...m, ...(known && { key: '', kh: kh || '' }), ...(p || {}) });
+      if (known && sent) G.proofSent = true;
+    })
     .catch(() => undefined);
 }
 
@@ -858,6 +861,7 @@ const KEEP_INVITE: ReadonlySet<RejectCode> = new Set<RejectCode>([
   'seat.full',
   'seat.fullPlaying',
   'seat.slow',
+  'seat.seal',
   'stake.soon',
   'seat.knockLate',
   'seat.knockBusy',

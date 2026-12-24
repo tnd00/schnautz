@@ -140,6 +140,7 @@ export const REJECT_SAMPLES: Readonly<Record<RejectCode, RejectArgs | undefined>
   'seat.taken': undefined,
   'seat.kicked': undefined,
   'seat.slow': undefined,
+  'seat.seal': undefined,
   'seat.knockNo': undefined,
   'seat.knockLate': undefined,
   'seat.knockBusy': undefined,

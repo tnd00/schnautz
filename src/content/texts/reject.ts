@@ -74,6 +74,8 @@ export const REJECT_TEXT: Readonly<Record<RejectCode, Tpl>> = {
   'seat.taken': 'Dieser Platz ist schon besetzt.',
   'seat.kicked': 'Der Gastgeber hat dich rausgeworfen. An diesen Tisch kommst du nicht mehr zurück.',
   'seat.slow': 'Du warst nicht rechtzeitig bereit, dein Platz ist weg. Setz dich gern wieder dazu.',
+  'seat.seal':
+    'Dein Platz ist noch da, aber hier geht es um Coins und dieses Gerät kennt der Tisch nicht. Komm mit dem Gerät zurück, mit dem du dich gesetzt hast.',
   'seat.knockNo': 'Der Gastgeber lässt dich diesmal nicht rein. Nächste Partie vielleicht.',
   'seat.knockLate': 'Keiner hat aufgemacht. Klopf später nochmal an.',
   'seat.knockBusy': 'Da klopft gerade schon jemand. Versuch es gleich nochmal.',

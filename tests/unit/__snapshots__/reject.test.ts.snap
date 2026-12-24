@@ -118,6 +118,7 @@ exports[`Katalog > zeigt jeden Wortlaut im Schnappschuss, die Sätze für Gäste
   "seat.knockBusy": "Da klopft gerade schon jemand. Versuch es gleich nochmal.",
   "seat.knockLate": "Keiner hat aufgemacht. Klopf später nochmal an.",
   "seat.knockNo": "Der Gastgeber lässt dich diesmal nicht rein. Nächste Partie vielleicht.",
+  "seat.seal": "Dein Platz ist noch da, aber hier geht es um Coins und dieses Gerät kennt der Tisch nicht. Komm mit dem Gerät zurück, mit dem du dich gesetzt hast.",
   "seat.slow": "Du warst nicht rechtzeitig bereit, dein Platz ist weg. Setz dich gern wieder dazu.",
   "seat.taken": "Dieser Platz ist schon besetzt.",
   "seat.tooFew": "Ihr braucht mindestens zwei Leute am Tisch.",

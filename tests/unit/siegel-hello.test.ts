@@ -96,10 +96,13 @@ describe('hello des Gasts', () => {
     expect(c.sent[0]).not.toHaveProperty('sg');
     // W100: Nur mit Konto (Befehl account der App) steht `ac` dabei
     expect(c.sent[0]).not.toHaveProperty('ac');
+    // 2.30: Dann wartet es auf den Einmalwert und trägt den Beweis zum Siegel
     App.coins = true;
+    G.nonce = 'n-1';
     sayHello();
     App.coins = false;
-    expect(c.sent[1]).toMatchObject({ t: 'hello', ac: 1 });
+    await vi.waitFor(() => expect(c.sent).toHaveLength(2));
+    expect(c.sent[1]).toMatchObject({ t: 'hello', ac: 1, key: 'k-neu', sg: expect.any(String) as string });
   });
 
   it('wartet nur einmal, ohne Siegel geht es trotzdem hinaus', async () => {

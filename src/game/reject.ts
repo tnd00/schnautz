@@ -37,6 +37,8 @@ export const REJECT_CODES = [
   'seat.kicked',
   // W100: nicht rechtzeitig bereit an einem Tisch mit Einsatz, die Einladung bleibt
   'seat.slow',
+  // 2.30: Der Schlüssel stimmt, das Siegel dieses Geräts nicht (Tisch mit Einsatz). Der Platz bleibt reserviert
+  'seat.seal',
   // W51 Anklopfen mitten in der Partie: Gastgeber sagt nein, keine Antwort (oder er ist weg), schon jemand vor der Tür
   'seat.knockNo',
   'seat.knockLate',

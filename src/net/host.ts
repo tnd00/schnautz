@@ -534,6 +534,10 @@ export function hostHello(
     rejectConn(conn, st, pid, rj('seat.taken'));
     return;
   }
+  // 2.30: Jeder frühere Gastgeber kennt die Platzschlüssel. Um Coins gehört deshalb das bewiesene Siegel dazu, sonst
+  // spielte er mit fremden Karten und fremdem Einsatz. Der Platz bleibt für den, dem er gehört
+  const own = seat.k === 'own' || seat.k === 'reclaim' ? st.players[pIdx(st, pid)]?.sl : undefined;
+  if (st.rules.stake && own && ci.sl !== own) return rejectConn(conn, st, pid, rj('seat.seal'));
   // W51: Mitten in der Partie fragt der Gastgeber erst, bevor jemand einen KI-Platz übernimmt (src/net/knock.ts)
   if (!knocked && mustKnock(st, seat, name, dh)) {
     if (ci.knock) return;
@@ -612,22 +616,22 @@ export function hostMsg(conn: DataConnection, raw: unknown): void {
       void loadGuard().then((ok) => ok && hostMsg(conn, raw));
       return;
     }
-    if (typeof m.sg === 'string') {
-      void import('./siegel')
-        .then((s) => s.provenSeal(m.pk, m.sg, ci.nonce ?? '', App.code, String(m.pid || '')))
-        .then((sl) => {
-          ci.sl = sl;
-          if (H.st) hostHello(conn, H.st, m);
-        })
-        .catch(() => undefined);
-      return;
-    }
-    if (typeof m.kh !== 'string') return hostHello(conn, st, m);
+    // Das Siegel zählt nur um Coins, ohne Einsatz braucht niemand sein Stück (src/net/siegel.ts)
+    const sealed = !!st.rules.stake && typeof m.sg === 'string';
+    const kh = typeof m.kh === 'string';
+    if (!sealed && !kh) return hostHello(conn, st, m);
     // Zurückkehrender Gast: Der Host rechnet den Nachweis mit dem gespeicherten Schlüssel nach
-    const known = H.keys[String(m.pid || '')] ?? '';
-    void import('./proof')
-      .then(({ proof }) => proof(known, ci.nonce ?? ''))
-      .then((kh) => H.st && hostHello(conn, H.st, { ...m, key: known && kh === m.kh ? known : '' }))
+    const pid = String(m.pid || '');
+    const known = H.keys[pid] ?? '';
+    const n = ci.nonce ?? '';
+    void Promise.all([
+      sealed && import('./siegel').then((s) => s.provenSeal(m.pk, m.sg, n, App.code, pid)),
+      kh && import('./proof').then(({ proof }) => proof(known, n)),
+    ])
+      .then(([sl, h]) => {
+        if (sl) ci.sl = sl;
+        if (H.st) hostHello(conn, H.st, kh ? { ...m, key: known && h === m.kh ? known : '' } : m);
+      })
       .catch(() => undefined);
     return;
   }
