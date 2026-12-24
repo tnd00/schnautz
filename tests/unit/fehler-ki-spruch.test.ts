@@ -62,3 +62,14 @@ it.each(['tolobby', 'restart'] as const)('Nach „%s“ kommt kein Spruch zur al
   vi.advanceTimersByTime(5000);
   expect(chats()).toBe(0);
 });
+
+it('Eine KI, die in der Lobby dazukommt, begrüßt die Leute (fehlte seit 98124f9)', () => {
+  zug({ type: 'tolobby' });
+  vi.advanceTimersByTime(5000);
+  botChatter();
+  BOTS.chatAt = 0;
+  zug({ type: 'addbot' });
+  botChatter();
+  vi.advanceTimersByTime(5000);
+  expect(chats()).toBe(1);
+});
