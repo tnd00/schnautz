@@ -802,6 +802,12 @@ export interface State {
   evening?: Evening;
   /** W97: Wertung der zuletzt beendeten Partie, in der Ansicht nur für Leute, die in ihr saßen */
   prev?: LastGame;
+  /**
+   * Nummer der letzten Partie um Coins (`evening.starts`), die mit nur einem Menschen begann (goStake). Dort setzt
+   * niemand, auch nicht, wer später dazukommt. Kämen die Coins allein in den Topf und ginge die Person mittendrin, gäbe
+   * der Server sie erst nach einem Tag zurück
+   */
+  solo?: number;
 }
 
 /** Shithead-Spieler aus Sicht eines Mitspielers: fremde Hand und verdeckte Karten nur als Anzahl. */

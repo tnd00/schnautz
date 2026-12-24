@@ -3,7 +3,7 @@
  * Zehntel der Zeit. Regeln und Fristen im Einzelnen prüfen die Unit-Tests (bereit-einsatz, uhren-einsatz, bridge-w100).
  */
 import { expect, test, type Page } from '@playwright/test';
-import { closeAll, desktop, Errors, mustView, START, startGame, startReady } from './helpers';
+import { closeAll, desktop, Errors, mustView, START, startGame, startReady, view } from './helpers';
 import {
   appPage,
   FAST,
@@ -169,8 +169,8 @@ test('Allein mit KI um Coins geht es los: nach dem Countdown, mit „Neue Partie
   const v = await mustView(host);
   expect(v.rules.stake).toBe(400);
   expect(v.players.filter((p) => !p.bot)).toHaveLength(1);
-  // Der Tipp auf „Gleich spielen“ zählt als Zusage, sonst setzte die App nicht
-  await expect.poll(async () => (await lastMatch(host))?.own).toBe(true);
+  // Allein setzt niemand, obwohl er getippt hat
+  await expect.poll(async () => (await lastMatch(host))?.own).toBe(false);
   const first = (await lastMatch(host))!.n;
 
   await host.evaluate(() => {
@@ -183,7 +183,7 @@ test('Allein mit KI um Coins geht es los: nach dem Countdown, mit „Neue Partie
   await expect.poll(() => phase(host)).toBe('over');
   await frameSend(host, { t: 'act', a: { type: 'ready' } });
   await expect.poll(() => phase(host), { timeout: 20_000 }).toBe('swap');
-  await expect.poll(() => lastMatch(host)).toMatchObject({ n: first + 1, own: true });
+  await expect.poll(() => lastMatch(host)).toMatchObject({ n: first + 1, own: false });
 
   await frameSend(host, { t: 'act', a: { type: 'tolobby' } });
   await expect.poll(() => phase(host)).toBe('lobby');
@@ -194,8 +194,13 @@ test('Allein mit KI um Coins geht es los: nach dem Countdown, mit „Neue Partie
   await expect.poll(lobby).toMatchObject({ canStart: true, startWhy: '' });
   await frameSend(host, { t: 'act', a: { type: 'start' } });
   await expect.poll(() => phase(host), { timeout: 20_000 }).toBe('swap');
-  await expect.poll(() => lastMatch(host)).toMatchObject({ n: first + 2, own: true });
+  await expect.poll(() => lastMatch(host)).toMatchObject({ n: first + 2, own: false });
   expect(await codes(host)).toEqual([]);
+
+  // Neu geladen mitten in der Partie: derselbe Tisch, weiter ohne Einsatz
+  await host.reload();
+  await expect.poll(async () => (await view(host))?.phase, { timeout: 30_000 }).toBe('swap');
+  await expect.poll(() => lastMatch(host)).toMatchObject({ n: first + 2, own: false });
   noLeak(net);
   expect(errors.list).toEqual([]);
 });

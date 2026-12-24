@@ -126,6 +126,7 @@ describe('Alle bereit', () => {
     await go('h', { type: 'start' });
     await wait(0);
     expect(running()).toBe(true);
+    expect(st.solo).toBeUndefined();
     expect(H.call).toBeNull();
     expect(seen(ANNA).call).toBeUndefined();
     expect(dir.ticks).toBeGreaterThan(0);
@@ -138,15 +139,13 @@ describe('Alle bereit', () => {
     expect(addBot(st)).toBeNull();
   };
 
-  it('allein mit KI geht es per Knopf sofort los, sobald das Verzeichnis das Konto kennt', async () => {
+  it('allein mit KI geht es per Knopf sofort los, auch ohne Verzeichnis, denn gesetzt wird nicht', async () => {
     alone();
-    dir.sure = 'wait';
+    dir.sure = 'no';
     await go('h', { type: 'start' });
-    await wait(3000);
-    expect(st.phase).toBe('lobby');
-    dir.sure = 'ok';
-    await wait(600);
+    await wait(0);
     expect(running()).toBe(true);
+    expect(st.solo).toBe(st.evening!.starts);
     expect(st.players.map((p) => !!p.bot)).toEqual([false, true]);
     expect(H.call).toBeNull();
     expect(showReject).not.toHaveBeenCalled();
@@ -185,6 +184,37 @@ describe('Alle bereit', () => {
     expect(bereit()).toEqual(['h']);
     expect(H.call).toBeNull();
     expect(showReject).not.toHaveBeenCalled();
+    // Holt er sich KIs dazu, geht es nicht schon mit der ersten los
+    await go('h', { type: 'addbot' });
+    await wait(60_000);
+    await go('h', { type: 'addbot' });
+    await wait(60_000);
+    expect([st.phase, st.players.length]).toEqual(['lobby', 3]);
+    expect(bereit()).not.toContain('h');
+    await go('h', { type: 'start' });
+    await wait(0);
+    expect(running()).toBe(true);
+  });
+
+  it('nach einer Partie allein geht es mit einem Gast wieder um Coins', async () => {
+    alone();
+    await go('h', { type: 'start' });
+    await wait(0);
+    const solo = st.evening!.starts;
+    expect(st.solo).toBe(solo);
+    await go('h', { type: 'tolobby' });
+    sit('p-00000000000c', 'Cem');
+    await go('p-00000000000c', { type: 'ready' });
+    dir.sure = 'wait';
+    await go('h', { type: 'start' });
+    await wait(600);
+    // Zu zweit zählt die Bestätigung wieder
+    expect(st.phase).toBe('lobby');
+    dir.sure = 'ok';
+    await wait(600);
+    expect(running()).toBe(true);
+    expect(st.evening!.starts).toBeGreaterThan(solo);
+    expect(st.solo).toBe(solo);
   });
 
   it('wartet auf die Bestätigung des Verzeichnisses', async () => {

@@ -420,6 +420,7 @@ function common(t: O, whole: boolean): void {
       ...(p.b != null ? { b: rec(p.b, num) } : {}),
     };
   }
+  if (t.solo != null) t.solo = num(t.solo);
   if (t.votes != null) t.votes = rec(t.votes, (g) => (isGame(g) ? g : bad()));
   if (t.reigns != null) {
     const out: O = {};

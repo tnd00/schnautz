@@ -72,6 +72,8 @@ const C = {
   open: 0,
   /** Seit wann alle bereit sind und nur noch die Bestätigung fehlt */
   ask: 0,
+  /** Der Gastgeber ist bereit, sitzt aber ganz allein da */
+  lone: false,
 };
 
 function clear(): void {
@@ -84,7 +86,7 @@ function clear(): void {
 
 function stop(): void {
   if (C.iv) clearInterval(C.iv);
-  Object.assign(C, { iv: null, st: null, quiet: 0, at: 0, naps: 0 });
+  Object.assign(C, { iv: null, st: null, quiet: 0, at: 0, naps: 0, lone: false });
   clear();
 }
 
@@ -180,6 +182,7 @@ function step(st: State, now: number): boolean {
   C.tap = '';
   if (miss.length) {
     C.ask = 0;
+    C.lone = false;
     if (!C.end) {
       C.end = from + testMs(CALL.guests);
       H.lastIn = [C.end - testMs(CALL.byCode), C.end - testMs(CALL.byList)];
@@ -200,13 +203,19 @@ function step(st: State, now: number): boolean {
   }
   C.due = {};
   H.call = null;
-  // Allein mit KIs geht es los wie ohne Einsatz: Setzt nur eine Person, gibt der Server den Einsatz zurück. Reichen die
-  // Leute nicht, wartet der Tisch auf den Nächsten und das „Bereit“ des Gastgebers bleibt
-  if (startPlan(st).n < MIN_SEATS) return (clear(), false);
+  // Allein mit KIs geht es los wie ohne Einsatz, gesetzt wird dann nicht (`solo`). Reichen die Leute nicht, wartet der
+  // Tisch auf den Nächsten und das „Bereit“ des Gastgebers bleibt. Holt er sich stattdessen KIs, startet er selbst,
+  // sonst ginge es schon mit der ersten los
+  const solo = humans.length === 1;
+  if (startPlan(st).n < MIN_SEATS) return (clear(), (C.lone = true), false);
+  if (C.lone) {
+    C.lone = false;
+    if (solo) return ((humans[0].ready = false), true);
+  }
   if (now < C.open) return false;
   C.ask ||= now;
   dirTick(st, App.code);
-  const err = beginNow(st, now);
+  const err = beginNow(st, now, solo);
   if (err === 'wait') {
     // Bis zu 6 Sekunden (directory.ts): Alle sind bereit, gleich geht es los
     H.call = {};
@@ -220,10 +229,10 @@ function step(st: State, now: number): boolean {
   return true;
 }
 
-/** Partie beginnen, sobald das Verzeichnis die Konten kennt. `wait`: gleich noch einmal */
-function beginNow(st: State, now: number): ActResult | 'wait' {
+/** Partie beginnen, sobald das Verzeichnis die Konten kennt (`solo` setzt nicht). `wait`: gleich noch einmal */
+function beginNow(st: State, now: number, solo: boolean): ActResult | 'wait' {
   const inTime = now - C.ask < testMs(CALL.confirm);
-  const sure = dirSure(st, App.code, C.ask);
+  const sure = solo ? 'ok' : dirSure(st, App.code, C.ask);
   if (sure !== 'ok') return sure === 'wait' && inTime ? 'wait' : rj('stake.dir');
   const err = goStake(st);
   // Pasch lädt nach

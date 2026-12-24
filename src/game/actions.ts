@@ -353,7 +353,9 @@ function startLobby(st: State, rng?: Rng): ActResult {
 export function goStake(st: State, rng?: Rng): ActResult {
   if (st.phase !== 'lobby' && st.phase !== 'over') return rj('any.running');
   if (lacking(st).length) return rj('stake.wait');
-  return st.phase === 'lobby' ? startLobby(st, rng) : beginGame(st, rng);
+  const err = st.phase === 'lobby' ? startLobby(st, rng) : beginGame(st, rng);
+  if (!err && st.players.filter((p) => !p.bot).length === 1) st.solo = st.evening?.starts;
+  return err;
 }
 
 /**

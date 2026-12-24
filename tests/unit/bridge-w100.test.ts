@@ -367,6 +367,61 @@ describe('match.own, die Zusage dieses Geräts', () => {
     expect(own()).toBe(false);
   });
 
+  it('allein mit KIs begonnen setzt niemand, auch nach dem Neuladen, zu zweit zählt der Tipp, auch wenn einer geht', async () => {
+    const { st, see } = await table();
+    const { goStake } = await import('../../src/game/actions');
+    const { toBot } = await import('../../src/game/flow');
+    const { viewFor } = await import('../../src/game/view');
+    const { sanitizeView } = await import('../../src/net/sanitize-view');
+    br.initBridge();
+    const [h, g, k] = st.players;
+    [h, g, k].forEach((p) => (p.online = true));
+    g.bot = k.bot = true;
+    await see();
+    tap({ type: 'start' });
+    expect(h.ready).toBe(true);
+    expect(goStake(st)).toBeNull();
+    scr.now = 'game';
+    await see();
+    expect(own()).toBe(false);
+    // Jemand übernimmt mittendrin eine KI, die Partie bleibt ohne Einsatz
+    delete g.bot;
+    await see();
+    expect(own()).toBe(false);
+    g.bot = true;
+
+    // Neu geladen: Module frisch, die Zusage steht noch im Speicher
+    const v = JSON.parse(JSON.stringify(viewFor(st, 'h')));
+    expect(sanitizeView(v)).toBe(true);
+    vi.resetModules();
+    br = await import('../../src/native/bridge');
+    const { App } = await import('../../src/ui/app');
+    Object.assign(App, { role: 'host', me: 'h', code: 'ABCDE', view: v });
+    expect(own()).toBe(false);
+    App.view = { ...v, solo: undefined };
+    expect(own()).toBe(true);
+    Object.assign(App, { role: null, view: null });
+
+    // Dieselbe Runde, jetzt mit Ben um Coins
+    vi.resetModules();
+    localStorage.clear();
+    br = await import('../../src/native/bridge');
+    const t = await table();
+    br.initBridge();
+    t.st.solo = 7;
+    t.st.players[2].bot = true;
+    Object.assign(t.st.players[1], { online: true, ready: true });
+    await t.see();
+    tap({ type: 'start' });
+    expect((await import('../../src/game/actions')).goStake(t.st)).toBeNull();
+    await t.see();
+    expect(own()).toBe(true);
+    toBot(t.st, 'g');
+    await t.see();
+    expect(t.st.players.filter((p) => !p.bot)).toHaveLength(1);
+    expect(own()).toBe(true);
+  });
+
   it('ohne Tipp ist es false, auch wenn der Gastgeber den Platz als bereit zeigt', async () => {
     const { st, see } = await ben();
     st.players[1].ready = true;

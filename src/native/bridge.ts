@@ -1065,7 +1065,11 @@ const isYes = (v: View, n: number): boolean => {
   const y = yesNow();
   return !!y && y.n === n && sameYes(y, v);
 };
-const ownYes = (v: View): { own?: boolean } => (v.rules.stake ? { own: isYes(v, matchOf(v, App.code).n) } : {});
+/** Begann die Partie mit nur einem Menschen (`solo`), setzt niemand, die App sagt dann „ohne Einsatz“ */
+function ownYes(v: View): { own?: boolean } {
+  const { n } = matchOf(v, App.code);
+  return v.rules.stake ? { own: v.solo !== n && isYes(v, n) } : {};
+}
 
 /** Jeder eigene Tipp, bevor er hinausgeht. „Neu starten“ mitten in der Partie sagt schon für die nächste zu */
 function noteYes(a: Action): void {
