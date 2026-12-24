@@ -144,8 +144,11 @@ describe('Lebenszeichen', () => {
   it('wer in der Lobby rechtzeitig zurück ist, behält den Platz auch nach den 75 Sekunden', async () => {
     (await kommt('Ben', BEN)).close();
     await wait(60_000);
+    // Wie nach einem Gastgeberwechsel, solange er noch auf dem Weg ist
+    seat()!.rejoin = Date.now() + 20_000;
     const neu = await kommt('Ben', BEN);
     expect(neu.von('welcome')).toMatchObject([{ pid: BEN }]);
+    expect(seat()).not.toHaveProperty('rejoin');
     await bleibt(60_000, neu);
     expect(seat()!.online).toBe(true);
     // Die Frist zählt beim nächsten Abriss von vorn

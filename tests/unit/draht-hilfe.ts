@@ -25,6 +25,8 @@ class Melder {
 /** Eine Leitung, von der Seite aus, die der Test prüft */
 export class Leitung extends Melder {
   sent: Msg[] = [];
+  /** Diese Seite hat sie geschlossen, auch wenn sie nie offen war */
+  zu = false;
   constructor(
     public open = true,
     public to = '',
@@ -36,6 +38,7 @@ export class Leitung extends Melder {
     this.sent.push(JSON.parse(JSON.stringify(m)) as Msg);
   }
   close(): void {
+    this.zu = true;
     if (!this.open) return;
     this.open = false;
     this.emit('close');

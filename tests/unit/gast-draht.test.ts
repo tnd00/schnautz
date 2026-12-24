@@ -151,6 +151,8 @@ describe('Der Gastgeber schweigt', () => {
     await wait(3000);
     const neu = weg();
     expect(neu).not.toBe(alt);
+    // Sonst baute der Browser sie im Hintergrund weiter auf
+    expect(alt.zu).toBe(true);
     alt.auf();
     alt.hoert({ t: 'nonce', n: 'n-000000000009' });
     alt.hoert({ t: 'closed' });
@@ -158,7 +160,19 @@ describe('Der Gastgeber schweigt', () => {
     expect(alt.von('hello')).toEqual([]);
     expect(App.role).toBe('guest');
     expect(G.conn).toBe(neu);
-    await amTisch(neu);
+    // Die Frist des neuen Versuchs läuft weiter: Hängt auch er, kommt der nächste
+    await wait(15_000);
+    expect(weg()).not.toBe(neu);
+    await amTisch();
+  });
+
+  it('ging der nächste Versuch verloren, stößt ihn das Lebenszeichen wieder an', async () => {
+    await beitritt();
+    (await amTisch()).close();
+    clearTimeout(G.reTimer!);
+    G.reTimer = null;
+    await wait(10_000);
+    expect(wege().length).toBeGreaterThan(1);
   });
 
   it('der Vermittlungsserver ist weg: Ist er wieder da, geht die Suche von selbst weiter', async () => {
