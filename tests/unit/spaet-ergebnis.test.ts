@@ -322,6 +322,30 @@ describe('W97 Nachreichen über die Brücke', () => {
     expect(results(), 'gegangen').toEqual([]);
   });
 
+  it.each(['zu Ende gespielt', 'abgebrochen'])(
+    '2.30: Wer nicht gesetzt hat und nach der Partie zurückkommt, bekommt das Ergebnis der KI nicht (%s)',
+    async (how) => {
+      const { unpaidSeat } = await import('../../src/game/flow');
+      const t = await tableOf('durak');
+      const show = await open();
+      t.start();
+      Object.assign(t.st.rules, { open: true, stake: 400 });
+      await show(t.viewFor(t.st, 'g'));
+      unpaidSeat(t.st, 'g', t.rng);
+      await show(null);
+      if (how === 'abgebrochen') expect(t.act(t.st, 'h', { type: 'tolobby' }, t.rng)).toBeNull();
+      else t.end();
+      // Kim hat gesetzt, ihr Ergebnis steht in derselben Wertung
+      const rk = how === 'abgebrochen' ? t.st.log.find((e) => e.k === 'abort') : t.st.prev;
+      expect((rk as { rk: unknown[][] }).rk.find(([id]) => id === 'g')![2]).toBe(2);
+      delete t.st.players.find((p) => p.id === 'g')!.acc;
+      t.takeSeat(t.st, 'g', 'Ben');
+      await show(t.viewFor(t.st, 'g'));
+      await show(t.viewFor(t.st, 'g'));
+      expect(results()).toEqual([]);
+    },
+  );
+
   it.each(['{', '7', '{"table":3}', '{"table":"ABCDE-1765289000000","n":"1","id":"g"}'])(
     'kaputter Merker %s zählt wie keiner',
     async (raw) => {

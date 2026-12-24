@@ -957,12 +957,20 @@ function postResult(r: GameResult & { abort?: true; late?: true }): void {
   if (p?.table === r.table && p.n === r.n) setPlaying(null);
 }
 
+/**
+ * Wertung einer abgebrochenen Partie für dieses Gerät. 2.30: Spielte dort am Ende die KI und niemand war gegangen, hatte
+ * die Person nicht gesetzt (unpaid.ts), dann ist es nicht ihr Ergebnis (nach dem Partieende regelt das takeSeat)
+ */
+function abortOf(v: View, e: Extract<LogEntry, { k: 'abort' }>): (GameResult & { abort: true }) | null {
+  return e.rk?.some(([id, , f]) => id === v.me && f === 2) ? null : abortResultOf(v, e, App.code);
+}
+
 /** W97: Wertung der gemerkten Partie, wenn dieses Gerät ihr Ende verpasst hat */
 function lateResult(v: View): (GameResult & { abort?: true }) | null {
   const p = playing();
   if (!p || p.id !== v.me) return null;
   for (const e of v.log) {
-    const r = e.k === 'abort' && abortResultOf(v, e, App.code);
+    const r = e.k === 'abort' && abortOf(v, e);
     if (r && r.table === p.table && r.n === p.n) return r;
   }
   // Nur die letzte Partie steht noch da. Wer ging, bekommt nichts (den Platz hat die KI zu Ende gespielt)
@@ -1000,7 +1008,7 @@ function events(): void {
       // W37 Fall 12: Abbruch einer Partie mit Einsatz, die Wertung steht im Eintrag (Gastgeber oder Nachfolger). Auch
       // wer den Gastgeber blockiert hat, meldet sie, sonst widersprechen sich die Meldungen am Server
       if (e.k === 'abort') {
-        const r = abortResultOf(v, e, App.code);
+        const r = abortOf(v, e);
         if (r) postResult(r);
         continue;
       }
@@ -1010,7 +1018,8 @@ function events(): void {
       // Am Tisch spielt der Web-Teil Emotes und Würfe selbst ab, für Szenen der App läuft es über watch.fx
       else if (screenNow === 'lobby' && (e.k === 'emote' || e.k === 'toss')) postEmote(v, e);
     }
-    if (overSeen && !wasOver) result = resultOf(v, App.code);
+    // Wer zwischendurch weg war, saß nur in der Partie, wenn ihm der Gastgeber ihre Wertung schickt (viewFor)
+    if (overSeen && !wasOver) result = late ? lastResultOf(v, App.code) : resultOf(v, App.code);
   }
   if (v && !result) {
     const r = lateResult(v);
