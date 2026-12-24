@@ -23,6 +23,13 @@ export const CHANGELOG: readonly Release[] = [
         ],
       },
       {
+        h: 'Speicher',
+        items: [
+          'In der App horten die Würfel bei Pasch jetzt viel weniger Speicher. Ganz abgewöhnt haben wir es ihnen noch nicht.',
+          'Am Tisch räumt auch die Musik aus der Lobby ihren Platz. Zurück in der Lobby spielt sie weiter, wo sie war.',
+        ],
+      },
+      {
         h: 'Englisch',
         items: ['Wer auf Englisch spielt, liest jetzt auch die Updates und „Melden oder blockieren“ auf Englisch.'],
       },
@@ -31,18 +38,13 @@ export const CHANGELOG: readonly Release[] = [
   {
     v: '2.29.5',
     date: '2026-12-24',
-    title: 'Kopf frei',
+    title: 'Ohne Kleingedrucktes',
     groups: [
-      {
-        h: 'Pasch',
-        items: [
-          'Auf iPhone, iPad und in Safari füllen die Würfel nicht mehr mit jedem Wurf den Speicher. Ihr dürft also noch eine Partie.',
-        ],
-      },
       {
         h: 'Tische um Coins',
         items: [
           'Willst du mitten in der Partie gehen, steht jetzt dabei, was dich das kostet. Danach kann keiner mehr sagen, er hätte es nicht gewusst.',
+          'Hast du allein am Tisch dein „Bereit“ zurückgenommen, reicht zum Starten danach wieder ein einziger Tipp.',
         ],
       },
     ],
