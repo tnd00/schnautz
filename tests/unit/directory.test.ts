@@ -319,6 +319,36 @@ describe('2.30 Schlüssel des Tisches', () => {
     expect(dir.dirSure(st, 'ABCD', from)).toBe('no');
   });
 
+  it('hat der Server über diesen Gastgeber schon etwas gesagt? Je Stand neu', async () => {
+    const st = table();
+    const early = () => dir.dirEarly(st);
+    expect(early()).toBe('open');
+    answer = no(409, 'PT409');
+    await tick(st);
+    expect(early()).toBe('soon');
+    answer = () => {
+      throw new Error('weg');
+    };
+    await tick(st, 11_000);
+    expect(early()).toBe('open');
+    answer = no(410, 'PT410');
+    await tick(st, 11_000);
+    // Auch nein ist eine Antwort, und eine spätere Lücke ändert daran nichts
+    expect(early()).toBeNull();
+    answer = no(409, 'PT409');
+    const n = calls().length;
+    await beat(st, 40_000);
+    expect(calls().length).toBeGreaterThan(n);
+    expect(early()).toBeNull();
+    expect(dir.dirEarly(table())).toBe('open');
+    // Ohne Verzeichnis gibt es nichts abzuwarten
+    for (const k of ['VITE_NO_LIVE', 'VITE_UPDATE_BASE']) {
+      vi.stubEnv(k, '1');
+      expect(dir.dirEarly(table()), k).toBeNull();
+      vi.unstubAllEnvs();
+    }
+  });
+
   it('eine Übergabe während der Meldung bleibt stehen', async () => {
     keep(K1, K2);
     // Die Kette ändert sich, während die Antwort noch unterwegs ist

@@ -25,6 +25,8 @@ const MIN_MS = 1000;
 
 /** Wartende Konten je Verbindung, `n` ist der Einmalwert */
 const asks = new Map<DataConnection, { pid: string; id: string; n: string }>();
+/** Verbindungen, auf denen die Frage nach dem Konto beantwortet ist, auch mit nein */
+const said = new WeakSet<DataConnection>();
 let timer: ReturnType<typeof setTimeout> | undefined;
 let busy = false;
 let last = 0;
@@ -32,6 +34,12 @@ let last = 0;
 /** Dieses Gerät ist noch Gastgeber und die Person sitzt noch auf dieser Verbindung */
 const live = (conn: DataConnection, pid: string): boolean =>
   App.role === 'host' && conn.open && H.conns.get(pid) === conn;
+
+/** Weiß dieser Gast schon, woran er mit seinem Konto ist? Vorher läuft seine Frist nicht (call.ts) */
+export function accSaid(pid: string): boolean {
+  const c = H.conns.get(pid);
+  return !!c && said.has(c);
+}
 
 /** Ein Gast nennt sein Konto (oder keins) an einem Tisch mit Einsatz */
 export function proveAcc(conn: DataConnection, pid: string, a: Extract<Action, { type: 'acc' }>): void {
@@ -44,6 +52,7 @@ export function proveAcc(conn: DataConnection, pid: string, a: Extract<Action, {
   const free = !st.rules.stake || !dirAllowed() || noLive();
   if (!id || id === has || free || act(structuredClone(st), pid, a)) {
     asks.delete(conn);
+    said.add(conn);
     return guestAct(conn, st, pid, a);
   }
   if (asks.get(conn)?.id === id) return;
@@ -84,6 +93,7 @@ async function ask(): Promise<void> {
       // Inzwischen neu verbunden, gegangen, ein anderes Konto genannt oder keine klare Antwort
       if (ok === null || asks.get(conn) !== q || !live(conn, q.pid)) return;
       asks.delete(conn);
+      said.add(conn);
       if (ok) return guestAct(conn, st, q.pid, { type: 'acc', id: q.id });
       dlog('net', `${st.players[pIdx(st, q.pid)]?.name ?? q.pid}: Konto am Platz nicht bestätigt`);
       hostReject(conn, rj('stake.proof'), 'acc');

@@ -140,6 +140,9 @@ const D = {
   out: 0,
   /** Letzte Absage */
   no: 0,
+  /** 2.30: Der Server hat diesen Gastgeber schon einmal angenommen oder abgelehnt, `soon`: Er hält den vorigen für da */
+  heard: false,
+  soon: false,
   /** Letzter Takt oder letzte Antwort des Vermittlungsservers an `peer` */
   at: 0,
   peer: null as Peer | null,
@@ -153,6 +156,15 @@ export function dirSure(st: State, code: string, from: number): 'ok' | 'wait' | 
   if (!dirAllowed() || noLive()) return 'ok';
   if (D.st === st && D.sure === stakeSig(st, code)) return 'ok';
   return D.no > from || (D.out >= from && Date.now() - D.out > ANSWER_MS) ? 'no' : 'wait';
+}
+
+/**
+ * 2.30: Hat der Server über diesen Gastgeber noch nichts gesagt? Vorher kann kein Gast sein Konto beweisen. `soon`: Er
+ * hält den vorigen noch für da (bis 75 s nach dessen letzter Meldung), `open`: noch keine brauchbare Antwort
+ */
+export function dirEarly(st: State): 'soon' | 'open' | null {
+  if (!dirAllowed() || noLive() || (D.st === st && D.heard)) return null;
+  return D.st === st && D.soon ? 'soon' : 'open';
 }
 
 /**
@@ -250,7 +262,7 @@ export function dirTick(st: State, code: string, close?: boolean): void {
     tableKeys(code).length,
   ]);
   const now = Date.now();
-  if (D.st !== st) Object.assign(D, { st, base: now, sure: '', out: 0, no: 0 });
+  if (D.st !== st) Object.assign(D, { st, base: now, sure: '', out: 0, no: 0, heard: false, soon: false });
   const konten = stakeSig(st, code);
   const gap = testMs(SURE_MS);
   const news = konten
@@ -272,7 +284,8 @@ export function dirTick(st: State, code: string, close?: boolean): void {
       refused = ok === false;
       if (ok === true && (counts || change)) heirsKnown(code, keys);
       if (D.st !== st) return;
-      Object.assign(D, { out: 0, base: Date.now() });
+      Object.assign(D, { out: 0, base: Date.now(), soon: ok === 'soon' });
+      if (typeof ok === 'boolean') D.heard = true;
       if (ok === 'soon') return;
       if (!ok) D.no = D.base;
       else if (counts) D.sure = konten;

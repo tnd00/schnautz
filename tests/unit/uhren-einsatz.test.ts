@@ -5,14 +5,17 @@
 import type { DataConnection } from 'peerjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const dir = vi.hoisted(() => ({ sure: 'ok' as 'ok' | 'wait' | 'no', ticks: 0 }));
+const dir = vi.hoisted(() => ({ sure: 'ok' as 'ok' | 'wait' | 'no', early: null as 'soon' | 'open' | null, ticks: 0 }));
 vi.mock('../../src/ui/apply', () => ({ applyView: vi.fn() }));
 vi.mock('../../src/ui/screens', () => ({ setNet: vi.fn(), setWait: vi.fn(), showScreen: vi.fn() }));
 vi.mock('../../src/ui/events', () => ({ leaveTable: vi.fn() }));
 vi.mock('../../src/ui/feedback', () => ({ showReject: vi.fn(), toast: vi.fn(), annLeft: () => 0 }));
+const said = vi.hoisted(() => new Set<string>());
+vi.mock('../../src/net/beleg', () => ({ accSaid: (id: string) => said.has(id) }));
 vi.mock('../../src/net/directory', () => ({
   dirTick: () => void dir.ticks++,
   dirSure: () => dir.sure,
+  dirEarly: () => dir.early,
   testMs: (ms: number) => ms,
 }));
 
@@ -71,6 +74,8 @@ async function over(): Promise<void> {
 beforeEach(async () => {
   vi.useFakeTimers();
   dir.sure = 'ok';
+  dir.early = null;
+  said.clear();
   dir.ticks = 0;
   conns = {};
   vi.mocked(leaveTable).mockClear();
@@ -204,11 +209,11 @@ describe('Gäste fehlen', () => {
     expect(H.lastIn).toBeNull();
     const t = Date.now();
     await go('h', { type: 'start' });
-    expect(H.lastIn).toEqual([t + 50_000, t + 57_000]);
+    expect(H.lastIn).toEqual([t + 45_000, t + 52_000]);
     // Auch nach dem ersten Rauswurf gilt das feste Ende weiter, die zehn Sekunden zum Nachrücken passen hinein
     await wait(CALL.guest + 600);
     expect(H.goAt).toBeGreaterThan(0);
-    expect(H.lastIn).toEqual([t + 50_000, t + 57_000]);
+    expect(H.lastIn).toEqual([t + 45_000, t + 52_000]);
     await wait(CALL.open + 1200);
     expect(running()).toBe(true);
     expect(H.lastIn).toBeNull();
@@ -254,6 +259,71 @@ describe('Gäste fehlen', () => {
     // Die KI nicht, sonst erbte es, wer sich auf ihren Platz setzt
     expect(st.players[2].bot).toBe(true);
     expect(bereit()).toEqual(['h', ANNA]);
+  });
+});
+
+describe('Das Konto ist noch nicht beantwortet (2.30)', () => {
+  const CEM = 'p-00000000000c';
+  /** Cem kommt dazu, sein Konto steht noch nicht am Platz */
+  async function cem(): Promise<void> {
+    for (const id of [ANNA, BEN]) await go(id, { type: 'ready' });
+    sit(CEM, 'Cem');
+    delete st.players.at(-1)!.acc;
+    await go('h', { type: 'start' });
+  }
+
+  it('Die Frist beginnt mit der Antwort, bis dahin zeigt niemand eine Uhr', async () => {
+    await cem();
+    expect([H.call, seen(ANNA).call]).toEqual([null, undefined]);
+    // Neue Leute kommen trotzdem nur, solange „Bereit“ noch zu schaffen ist
+    expect(H.lastIn).not.toBeNull();
+    await wait(4000);
+    expect(H.call).toBeNull();
+    await go(CEM, { type: 'acc', id: ACC(7) });
+    expect(seen(CEM).call).toEqual({ ms: CALL.guest, wait: [CEM] });
+    await wait(CALL.guest - 600);
+    expect(ids()).toContain(CEM);
+    await wait(700);
+    expect(ids()).not.toContain(CEM);
+  });
+
+  it('Auch ein Nein ist eine Antwort', async () => {
+    await cem();
+    await wait(4000);
+    said.add(CEM);
+    await wait(500);
+    expect(seen(CEM).call!.ms).toBeGreaterThan(CALL.guest - 600);
+    await wait(CALL.guest);
+    expect(ids()).not.toContain(CEM);
+  });
+
+  it('Ohne Antwort beginnt sie nach 15 Sekunden, das Konto danach verlängert nichts', async () => {
+    await cem();
+    await wait(CALL.proof - 600);
+    expect(H.call).toBeNull();
+    await wait(1100);
+    expect(H.call).toEqual({ [CEM]: expect.any(Number) as number });
+    await wait(10_000);
+    const due = H.call![CEM];
+    await go(CEM, { type: 'acc', id: ACC(7) });
+    expect(H.call![CEM]).toBe(due);
+    await wait(CALL.guest - 10_000 + 600);
+    expect(ids()).not.toContain(CEM);
+  });
+
+  it('Die 60 Sekunden für alle gelten weiter', async () => {
+    await cem();
+    st.players.find((p) => p.id === BEN)!.ready = false;
+    await wait(18_000);
+    await go(BEN, { type: 'ready' });
+    await wait(25_000);
+    expect(ids()).not.toContain(CEM);
+    const end = H.lastIn![0] + CALL.byCode;
+    sit('p-00000000000d', 'Dora');
+    delete st.players.at(-1)!.acc;
+    hostCommit();
+    await wait(end - Date.now() + 600);
+    expect(ids()).not.toContain('p-00000000000d');
   });
 });
 
@@ -382,7 +452,8 @@ describe('Nach einem Absturz', () => {
     expect(Object.keys(H.call!)).toEqual(['h', BEN]);
     await wait(19_000);
     await back(BEN);
-    expect(seen(BEN).call!.ms).toBe(CALL.guest);
+    // Sein Konto fehlt noch, bis dahin läuft für ihn nichts (2.30), nur für den alten Gastgeber
+    expect(H.call).toEqual({ h: expect.any(Number) as number });
     await wait(3000);
     // Der alte Gastgeber kam nicht zurück
     expect(ids()).toEqual([ANNA, BEN]);
@@ -390,6 +461,90 @@ describe('Nach einem Absturz', () => {
     expect(bereit()).toEqual([ANNA, BEN]);
     await wait(CALL.open);
     expect(running()).toBe(true);
+  });
+
+  it.each(['soon', 'open'] as const)(
+    'Solange der Server den Nachfolger nicht annimmt (%s), fliegt niemand, der wieder da ist',
+    async (early) => {
+      await go(ANNA, { type: 'ready' });
+      await go(BEN, { type: 'ready' });
+      dir.early = early;
+      await crash();
+      await wait(5000);
+      await back(BEN);
+      // Wer nicht zurückkommt, räumt seinen Platz wie sonst auch
+      await wait(REJOIN_MS);
+      expect(ids()).toEqual([ANNA, BEN]);
+      // Kein Countdown und kein festes Ende, solange nichts beginnen kann
+      expect([H.goAt, H.lastIn]).toEqual([0, null]);
+      await wait(50_000);
+      expect([ids(), bereit(), H.call]).toEqual([[ANNA, BEN], [ANNA, BEN], null]);
+      dir.early = null;
+      // Ab jetzt zählt die Frist: Der Beweis hat 15 Sekunden, danach Ben seine 20
+      await wait(CALL.proof - 1000);
+      expect(H.call).toBeNull();
+      await go(BEN, { type: 'acc', id: ACC(2) });
+      expect(running()).toBe(true);
+      expect(showReject).not.toHaveBeenCalled();
+    },
+  );
+
+  it('Wer nach der Wartezeit erst noch „Bereit“ tippen muss, hat dafür volle 20 Sekunden', async () => {
+    await go(ANNA, { type: 'ready' });
+    dir.early = 'soon';
+    await crash();
+    await back(BEN);
+    await wait(75_000);
+    dir.early = null;
+    await wait(1000);
+    await go(BEN, { type: 'acc', id: ACC(2) });
+    expect(seen(BEN).call).toEqual({ ms: CALL.guest, wait: [BEN] });
+    expect(H.lastIn![0]).toBeGreaterThan(Date.now() + 40_000);
+    await wait(CALL.guest - 600);
+    expect(ids()).toContain(BEN);
+  });
+
+  it('Nimmt der Server ihn gar nicht an, laufen die Uhren nach 90 Sekunden trotzdem', async () => {
+    await go(ANNA, { type: 'ready' });
+    await go(BEN, { type: 'ready' });
+    dir.early = 'soon';
+    await crash();
+    await back(BEN);
+    await wait(CALL.early - 1000);
+    expect(ids()).toContain(BEN);
+    await wait(1000 + CALL.proof + CALL.guest + 1200);
+    expect(ids()).toEqual([ANNA]);
+  });
+
+  it('Alle bereit, nur der Server hält den alten Gastgeber noch für da: warten statt absagen', async () => {
+    for (const id of [ANNA, BEN]) await go(id, { type: 'ready' });
+    dir.sure = 'wait';
+    // Die erste Antwort ist noch unterwegs
+    dir.early = 'open';
+    await go('h', { type: 'start' });
+    await wait(1000);
+    dir.early = 'soon';
+    await wait(60_000);
+    expect(seen(ANNA).call).toEqual({ ms: 0, wait: [] });
+    dir.early = null;
+    await wait(6000);
+    expect(showReject).not.toHaveBeenCalled();
+    dir.sure = 'ok';
+    await wait(600);
+    expect(running()).toBe(true);
+  });
+
+  it('Nach der Übernahme wartet auch auf den neuen Gastgeber noch niemand', async () => {
+    await go(BEN, { type: 'ready' });
+    dir.early = 'soon';
+    await crash();
+    await back(BEN);
+    await go(BEN, { type: 'acc', id: ACC(2) });
+    await wait(70_000);
+    expect(leaveTable).not.toHaveBeenCalled();
+    dir.early = null;
+    await wait(1000);
+    expect(seen(BEN).call?.wait).toContain(ANNA);
   });
 
   it('wer gar nicht zurückkommt, ist nach der Suchfrist raus, nicht erst 20 Sekunden später', async () => {

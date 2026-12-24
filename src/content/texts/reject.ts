@@ -214,7 +214,7 @@ export const REJECT_TEXT: Readonly<Record<RejectCode, Tpl>> = {
   'heart.unknown': 'Die Person war heute Abend nicht am Tisch.',
   'chat.word': 'So ein Wort bleibt hier draußen. Schreib es anders.',
   'stake.fixed': 'Der Einsatz steht seit dem Aufmachen fest.',
-  'stake.noAcc': 'Um Coins spielst du nur mit Konto in der App.',
+  'stake.noAcc': 'Einen Moment, dein Konto setzt sich gerade dazu.',
   'stake.wait': 'Es geht los, sobald alle bereit sind.',
   'stake.app': 'Hier geht es um Coins, das klappt nur in der App.',
   'stake.soon': 'Hier geht es gleich los. Versuch es nach der Partie noch einmal.',

@@ -13,7 +13,7 @@ import { act } from '../../src/game/actions';
 import { setOpenGuard } from '../../src/game/open-guard';
 import { addPlayer, newState } from '../../src/game/state';
 import type { Action } from '../../src/game/types';
-import '../../src/net/beleg';
+import { accSaid } from '../../src/net/beleg';
 import { setChain } from '../../src/net/dirkeys';
 import { H, hostMsg } from '../../src/net/host';
 import { App } from '../../src/ui/app';
@@ -124,8 +124,10 @@ it('Erst mit der Bestätigung steht das Konto am Platz', async () => {
   await name(tom, ACC.toUpperCase());
   expect(S.asked).toEqual([{ p_code: CODE, p_schluessel: S.key, p_konten: [ACC], p_belege: ['n-tom1'] } satisfies Msg]);
   expect(JSON.stringify(H.st)).not.toContain(ACC);
+  expect(accSaid(TOM)).toBe(false);
   held[0]();
   await pass(0);
+  expect(accSaid(TOM)).toBe(true);
   expect(seat().acc).toBe(ACC);
   expect(errs(tom)).toEqual([]);
 });
@@ -140,6 +142,7 @@ it.each([
   await name(tom, ACC);
   expect(seat()).not.toHaveProperty('acc');
   expect(tom.sent).toEqual([{ t: 'err', e: 'stake.proof', act: 'acc' }]);
+  expect(accSaid(TOM)).toBe(true);
   // Gefragt wird danach erst wieder, wenn der Gast es noch einmal nennt
   await pass(60_000);
   expect(S.asked).toHaveLength(1);
@@ -161,7 +164,7 @@ it.each(['down', '500', 'short', 'null'] as const)(
     await pass(200);
     expect(S.asked).toHaveLength(2);
     expect(seat()).not.toHaveProperty('acc');
-    expect(errs(tom)).toEqual([]);
+    expect([errs(tom), accSaid(TOM)]).toEqual([[], false]);
     mode = 'ok';
     await pass(5000);
     expect(seat().acc).toBe(ACC);
@@ -214,6 +217,7 @@ it('Neu verbunden: Die späte Antwort zur alten Verbindung setzt nichts, die neu
   held[0]();
   await pass(0);
   expect(seat()).not.toHaveProperty('acc');
+  expect(accSaid(TOM)).toBe(false);
   await name(again, ACC);
   await pass(1000);
   expect(errs(again)).toEqual(['stake.proof']);
@@ -253,6 +257,8 @@ it('Abgemeldet, während die Frage läuft', async () => {
   mode = 'hold';
   await name(tom, ACC);
   await name(tom, null);
+  // Wer sich abmeldet, wartet auf nichts mehr
+  expect(accSaid(TOM)).toBe(true);
   held[0]();
   await pass(10_000);
   expect([S.asked.length, seat().acc, errs(tom)]).toEqual([1, undefined, []]);

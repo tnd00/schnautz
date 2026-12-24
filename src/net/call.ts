@@ -3,7 +3,9 @@
  * wartet: Wer fehlt (lacking in seats.ts), verliert danach seinen Platz, ohne Sperre. Fehlt der Gastgeber selbst, geht
  * der Tisch geordnet an den ersten Bereiten. Sind alle bereit, beginnt die Partie hier und nur hier (goStake), sobald
  * das Verzeichnis die Konten am Tisch bestätigt hat, denn sonst könnte niemand setzen. Alles steht nur im Speicher,
- * nach einem Wechsel fangen die Uhren neu an. Lädt nach (hostCommit), nie statisch importieren (einstieg.test.ts).
+ * nach einem Wechsel fangen die Uhren neu an. 2.30: Solange der Server noch nicht gesagt hat, ob das Konto eines Gasts
+ * stimmt, läuft für ihn keine Frist, er kann ja nichts tun. Lädt nach (hostCommit), nie statisch importieren
+ * (einstieg.test.ts).
  */
 import { goStake } from '../game/actions';
 import { toLobby } from '../game/flow';
@@ -17,14 +19,19 @@ import { dlog } from '../ui/devlog';
 import { leaveTable } from '../ui/events';
 import { showReject } from '../ui/feedback';
 import { seqMsOf } from '../ui/shithead/sequence';
-import { dirSure, dirTick, testMs } from './directory';
+import { accSaid } from './beleg';
+import { dirEarly, dirSure, dirTick, testMs } from './directory';
 import { H, hostCommit } from './host';
 import { ffwdInLog } from './pace';
 
 /** Fristen in ms (Annahmen von a0, web-wuensche.md W100) */
 export const CALL = {
-  /** Je Gast, ab dem Tipp des Gastgebers oder dem eigenen Beitritt */
+  /** Je Gast, ab dem Tipp des Gastgebers oder der Antwort zu seinem Konto (2.30) */
   guest: 20_000,
+  /** 2.30: So lange wartet die Frist eines Gasts höchstens auf diese Antwort */
+  proof: 15_000,
+  /** 2.30: So lange nimmt der Server einen Nachfolger höchstens nicht an (75 s), bis dahin läuft keine Frist */
+  early: 90_000,
   /** Alle Gäste zusammen, danach geht es mit den Bereiten los */
   guests: 60_000,
   /** Gastgeber nach der Partie und in der Lobby */
@@ -36,9 +43,12 @@ export const CALL = {
   confirm: 20_000,
   /** Neue Leute verlängern die Uhr des Gastgebers höchstens so lange nach seinem letzten Tipp */
   hostMax: 180_000,
-  /** So viel Zeit bis zum Ende für alle Gäste braucht „Bereit“: per Code von Hand, aus der Liste schickt es die App */
-  byCode: 10_000,
-  byList: 3000,
+  /**
+   * So viel Zeit bis zum Ende für alle Gäste braucht „Bereit“ samt Beweis fürs Konto (2.30): per Code von Hand, aus der
+   * Liste schickt es die App
+   */
+  byCode: 15_000,
+  byList: 8000,
 };
 const STEP_MS = 500;
 
@@ -47,8 +57,12 @@ const C = {
   iv: null as ReturnType<typeof setInterval> | null,
   /** Bis dahin läuft die Zeremonie, vorher beginnt keine Uhr */
   quiet: 0,
-  /** Ende je Platz, der fehlt */
+  /** Gastgeber seit, davor kannte der Server ihn nicht */
+  born: 0,
+  /** Ende je Platz, der fehlt. Wer nicht darin steht, dessen Frist läuft noch nicht */
   due: {} as Record<string, number>,
+  /** Bis wann die Frist je Platz höchstens auf die Antwort zum Konto wartet */
+  hold: {} as Record<string, number>,
   /** Nach einem Wechsel noch auf dem Weg zum neuen Gastgeber (`rejoin`) */
   back: new Set<string>(),
   /** Ende für alle Gäste zusammen */
@@ -68,7 +82,7 @@ const C = {
 function clear(): void {
   // Nur den eigenen Countdown anhalten, den von autostart.ts nicht
   if (C.open && H.goAt === C.open) H.goAt = 0;
-  Object.assign(C, { due: {}, back: new Set(), end: 0, tap: '', since: 0, who: null, open: 0, ask: 0 });
+  Object.assign(C, { due: {}, hold: {}, back: new Set(), end: 0, tap: '', since: 0, who: null, open: 0, ask: 0 });
   H.call = null;
   H.lastIn = null;
 }
@@ -84,7 +98,7 @@ export function callSync(fresh: readonly LogEntry[]): void {
   const st = H.st;
   if (st && C.st !== st) {
     stop();
-    C.st = st;
+    Object.assign(C, { st, born: Date.now() });
   }
   if (st?.phase === 'over') {
     const ms = revealDelayOf(st.game, fresh, seqMsOf([...fresh]), { ffwd: ffwdInLog(st.log), result: st.result });
@@ -117,15 +131,19 @@ function lobbyReady(st: State): void {
 
 /**
  * Frist eines Gasts. Wer nach einem Wechsel den neuen Gastgeber noch sucht, war vielleicht längst bereit: Seine Frist
- * beginnt erst mit der Rückkehr. Kommt er nicht, ist mit `rejoin` Schluss (REJOIN_MS in host.ts)
+ * beginnt erst mit der Rückkehr. Kommt er nicht, ist mit `rejoin` Schluss (REJOIN_MS in host.ts). 2.30: null heißt, sie
+ * läuft noch nicht, weil der Server zu seinem Konto (oder nach einem Wechsel zum Tisch, `early`) noch nichts gesagt hat
  */
-function dueOf(p: Player, from: number): number {
+function dueOf(p: Player, from: number, now: number, early: boolean): number | null {
   if (!p.online && p.rejoin) {
     C.back.add(p.id);
     return p.rejoin;
   }
   if (C.back.delete(p.id) && p.online) delete C.due[p.id];
-  return C.due[p.id] ?? Math.min(from + testMs(CALL.guest), C.end);
+  if (early) return null;
+  if (C.due[p.id]) return C.due[p.id];
+  if (!p.acc && !accSaid(p.id) && now < (C.hold[p.id] ??= from + testMs(CALL.proof))) return null;
+  return Math.min(from + testMs(CALL.guest), C.end);
 }
 
 /** Ein Schritt der Uhren. true, wenn sich der Stand geändert hat */
@@ -134,9 +152,11 @@ function step(st: State, now: number): boolean {
   const from = Math.max(now, C.quiet);
   const lobby = st.phase === 'lobby';
   const humans = st.players.filter((p) => !p.bot);
+  // Der Server hält den vorigen Gastgeber noch für da
+  const early = now - C.born < testMs(CALL.early) ? dirEarly(st) : null;
   if (miss.some((p) => p.id === st.host)) {
     // Auf den Gastgeber wartet erst jemand, wenn ein Gast bereit ist
-    if (miss.length === humans.length) return (clear(), false);
+    if (early || miss.length === humans.length) return (clear(), false);
     const tap = lobby ? tapOf(st) : 'over';
     const who = lobby ? idsOf(st, false) : '';
     const kis = lobby ? idsOf(st, true) : '';
@@ -163,11 +183,16 @@ function step(st: State, now: number): boolean {
   C.tap = '';
   if (miss.length) {
     C.ask = 0;
-    if (!C.end) {
+    if (!C.end && !early) {
       C.end = from + testMs(CALL.guests);
       H.lastIn = [C.end - testMs(CALL.byCode), C.end - testMs(CALL.byList)];
     }
-    C.due = Object.fromEntries(miss.map((p) => [p.id, dueOf(p, from)]));
+    C.due = Object.fromEntries(
+      miss.flatMap((p) => {
+        const due = dueOf(p, from, now, !!early);
+        return due === null ? [] : [[p.id, due]];
+      }),
+    );
     show(now);
     const late = miss.filter((p) => now >= C.due[p.id]);
     if (!late.length) return false;
@@ -177,6 +202,8 @@ function step(st: State, now: number): boolean {
       dlog('net', `${p.name} nicht rechtzeitig bereit, Platz frei`);
       outSeat(st, st.host, pIdx(st, p.id), true);
     }
+    // Vorher könnte ohnehin nichts beginnen
+    if (early) return true;
     C.open = Math.max(now, Math.min(now + testMs(CALL.open), C.end));
     H.goAt = C.open;
     return true;
@@ -186,8 +213,10 @@ function step(st: State, now: number): boolean {
   // Allein spielt niemand um Coins, der Tisch wartet auf den Nächsten
   if (humans.length < 2) return (clear(), false);
   if (now < C.open) return false;
-  C.ask ||= now;
+  // Bis zu 75 Sekunden nach einem Absturz: Alle sind bereit, nur der Server noch nicht
+  C.ask = early === 'soon' ? 0 : C.ask || now;
   dirTick(st, App.code);
+  if (early === 'soon') return ((H.call = {}), false);
   const err = beginNow(st, now);
   if (err === 'wait') {
     // Bis zu 6 Sekunden (directory.ts): Alle sind bereit, gleich geht es los
@@ -212,7 +241,7 @@ function beginNow(st: State, now: number): ActResult | 'wait' {
   return err?.e === 'net.loading' && inTime ? 'wait' : err;
 }
 
-/** Die Uhr für alle, erst nach der Zeremonie */
+/** Die Uhr für alle, erst nach der Zeremonie. Läuft noch keine Frist, steht dort nichts, leer hieße „gleich geht es los“ */
 function show(now: number): void {
-  H.call = now >= C.quiet ? C.due : null;
+  H.call = now >= C.quiet && Object.keys(C.due).length ? C.due : null;
 }
