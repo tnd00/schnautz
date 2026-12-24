@@ -130,7 +130,7 @@ function dieHTML(v: View, i: number, inBank: boolean, seed = 0, ring = inBank): 
   const cls = `pdie${held ? ' held' : ''}${n ? '' : ' blank'}${!inBank && PA.air.has(i) ? ' air' : ''}`;
   const sp = inBank ? null : spotsFor(seed)[i];
   const at =
-    (sp ? ` style="--x:${sp.x.toFixed(2)};--y:${sp.y.toFixed(2)};--r:${sp.r}deg"` : '') +
+    (sp ? ` style="--pdx:${sp.x.toFixed(2)};--pdy:${sp.y.toFixed(2)};--pdr:${sp.r}deg"` : '') +
     skinAttr(skinOf(v, rollerOf(v)), n);
   if (!mine(v)) return `<span class="${cls}" data-i="${i}" role="img" aria-label="${name}"${at}>${pipsHTML(n)}</span>`;
   const why = whyText(paWhy(v, { type: 'pahold', i }));
@@ -165,7 +165,7 @@ function restHTML(v: View): string {
   const w = skinOf(v, turnId(v));
   return REST.map(
     (sp, i) =>
-      `<span class="pdie prest${gone}" data-i="${i}" aria-hidden="true" style="--x:${sp.x};--y:${sp.y};--r:${sp.r}deg"${skinAttr(w, faces[i])}>` +
+      `<span class="pdie prest${gone}" data-i="${i}" aria-hidden="true" style="--pdx:${sp.x};--pdy:${sp.y};--pdr:${sp.r}deg"${skinAttr(w, faces[i])}>` +
       `${pipsHTML(faces[i])}</span>`,
   ).join('');
 }
