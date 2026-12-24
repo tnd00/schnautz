@@ -71,6 +71,21 @@ export const LOG_UI = {
 } as const;
 
 /** Fenster „Tisch“ mit Verbindung */
+/** Fenster „Einladen“ (src/ui/render/invite.ts), steht auch im Fenster „Tisch“. Zahlen kommen als fertiges HTML */
+export const INVITE = {
+  title: 'Freunde einladen',
+  lead: 'Schick den Link oder sag den Code an, dann sitzt ihr am selben Tisch.',
+  code: 'Tischcode',
+  link: 'Einladungslink',
+  copy: 'Link kopieren',
+  share: 'Link teilen',
+  full: 'Der Tisch ist gerade voll.',
+  oneFree: 'Noch ein Platz frei.',
+  free: (n: string): string => `Noch ${n} Plätze frei.`,
+  /** `stuff` nennt, was der KI-Platz mitbringt (seatStuff), leer in der Lobby */
+  bot: (stuff: string): string => `Wer jetzt kommt, übernimmt einen KI-Platz${stuff && ` ${stuff}`}.`,
+} as const;
+
 export const NETINFO = {
   state: {
     online: 'Verbunden',

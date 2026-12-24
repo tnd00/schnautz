@@ -56,6 +56,19 @@ export const LOG_UI = {
   fabNew: (n: number): string => `History and chat, ${n > 9 ? 'more than 9' : n} new`,
 } as const;
 
+export const INVITE = {
+  title: 'Invite friends',
+  lead: "Send the link or call out the code, then you're at the same table.",
+  code: 'Table code',
+  link: 'Invite link',
+  copy: 'Copy link',
+  share: 'Share link',
+  full: 'The table is full right now.',
+  oneFree: 'One seat left.',
+  free: (n: string): string => `${n} seats left.`,
+  bot: (stuff: string): string => `Whoever joins now takes over an AI seat${stuff && `, ${stuff}`}.`,
+} as const;
+
 export const NETINFO = {
   state: {
     online: 'Connected',

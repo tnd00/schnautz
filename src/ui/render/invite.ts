@@ -1,6 +1,7 @@
 /* Fenster Einladen (Menü ⋯) und Einladeteil im Fenster Tisch: Code und Einladungslink zum Kopieren oder Teilen. */
 import { seatLimit } from '../../game/state';
 import { seatStuff } from '../../content/texts/seat';
+import { INVITE as T } from '../../content/texts/ui-docs';
 import { App } from '../app';
 import { esc } from '../dom';
 import { sheetHTML } from '../dialog';
@@ -15,13 +16,10 @@ function seatsHTML(): string {
   const bots = v.players.filter((p) => p.bot && !p.left).length;
   const free = Math.max(0, seatLimit(v) - v.players.length);
   const room = free + bots;
-  if (!room) return '<p class="iseats">Der Tisch ist gerade voll.</p>';
-  const lobby = v.phase === 'lobby';
+  if (!room) return `<p class="iseats">${T.full}</p>`;
   return (
-    `<p class="iseats">${room === 1 ? 'Noch ein Platz frei.' : `Noch ${n(room)} Plätze frei.`}</p>` +
-    (bots
-      ? `<p class="ibot">Wer jetzt kommt, übernimmt einen KI-Platz${lobby ? '' : ` ${seatStuff(v.game)}`}.</p>`
-      : '')
+    `<p class="iseats">${room === 1 ? T.oneFree : T.free(n(room))}</p>` +
+    (bots ? `<p class="ibot">${T.bot(v.phase === 'lobby' ? '' : seatStuff(v.game))}</p>` : '')
   );
 }
 
@@ -30,17 +28,17 @@ export function inviteBody(): string {
   const link = shareLink();
   const code = esc(App.code);
   return (
-    '<p class="lead">Schick den Link oder sag den Code an, dann sitzt ihr am selben Tisch.</p>' +
-    `<p class="icode"><span class="sr">Tischcode </span><span class="icodev st-num st-l3">${code}</span></p>` +
-    `<div class="ilink"><input class="st-input" readonly value="${esc(link)}" aria-label="Einladungslink" />` +
-    '<button type="button" class="st-btn st-primary" data-act="copylink">Link kopieren</button></div>' +
+    `<p class="lead">${T.lead}</p>` +
+    `<p class="icode"><span class="sr">${T.code} </span><span class="icodev st-num st-l3">${code}</span></p>` +
+    `<div class="ilink"><input class="st-input" readonly value="${esc(link)}" aria-label="${T.link}" />` +
+    `<button type="button" class="st-btn st-primary" data-act="copylink">${T.copy}</button></div>` +
     (typeof navigator.share === 'function'
-      ? '<button type="button" class="st-btn st-secondary ishare" data-act="share">Link teilen</button>'
+      ? `<button type="button" class="st-btn st-secondary ishare" data-act="share">${T.share}</button>`
       : '') +
     seatsHTML()
   );
 }
 
 export function inviteHTML(): string {
-  return sheetHTML({ kind: 'invite', title: 'Freunde einladen', body: inviteBody() });
+  return sheetHTML({ kind: 'invite', title: T.title, body: inviteBody() });
 }

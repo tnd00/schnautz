@@ -10,7 +10,10 @@ import { describe, expect, it } from 'vitest';
 
 const SRC = join(import.meta.dirname, '../../src');
 
-/** Zeigt die App nie: Startseite, Lobby der Webseite und Liste offener Tische (eingefroren) und das Dev-Menü */
+/**
+ * Startseite, Lobby der Webseite und Liste offener Tische (eingefroren) zeigt die App nie. Das Dev-Menü und seine Effekte
+ * gibt es auch dort, sie bleiben mit Absicht deutsch (nur zum Testen)
+ */
 const NUR_WEB = [
   /^dev\//,
   'frame/preview.ts',
@@ -18,10 +21,10 @@ const NUR_WEB = [
   'open/tables.ts',
   'ui/devfx.ts',
   'ui/lineup.ts',
-  'ui/render/invite.ts',
   'ui/render/lobby.ts',
   'ui/start.ts',
 ];
+
 const DEUTSCH =
   /[äöüÄÖÜß„“]|\b(der|das|und|ist|nicht|keine?|mit|von|zum|zur|auf|für|deine?|eine?|noch|schon|hier|Tisch|Karten?|Spiel|Partie|Runde|Leute|Gastgeber|Melden|Blockier\w+|Verhalten|Danke|Abbrechen|Punkte?|Revanche|Aktuell\w*)\b/;
 
@@ -68,5 +71,34 @@ describe('W108: Kein deutscher Text ohne englischen Zwilling', () => {
         funde.some((x) => passt(x.f, [l])),
         String(l),
       ).toBe(true);
+  });
+
+  it('Hinweise der Startseite gehen auch an die App, stehen also nie fest im Aufruf', () => {
+    const fest = files(SRC).filter((f) =>
+      /\b(startToast|showStartError)\(\s*(['"`])(?!\2)/.test(readFileSync(f, 'utf8')),
+    );
+    expect(fest).toEqual([]);
+  });
+
+  it('index.html: Außer Startseite und Lobby ist jeder Text übersetzt oder heißt in beiden Sprachen gleich', () => {
+    const html = readFileSync(join(SRC, '../index.html'), 'utf8');
+    const map = JSON.parse(readFileSync(join(SRC, '../index.en.json'), 'utf8')) as Record<string, string>;
+    const en = Object.entries(map).reduce((h, [a, b]) => h.split(a).join(b), html);
+    // Startseite und Lobby reichen jeweils bis zum nächsten Bildschirm
+    const ohne = (h: string, von: string, bis: string): string =>
+      h.slice(0, h.indexOf(`id="${von}"`)) + h.slice(h.indexOf(`id="${bis}"`));
+    const texte = (h: string): string[] =>
+      [
+        ...ohne(ohne(h.slice(h.indexOf('<body>')), 'scr-start', 'scr-wait'), 'scr-lobby', 'scr-game')
+          .replace(/<!--.*?-->/gs, '')
+          .matchAll(/(?:aria-label|title|placeholder|alt)="([^"]+)"|>([^<>]+)</g),
+      ]
+        .map((m) => (m[1] ?? m[2]!).trim())
+        .filter((t) => /\p{L}{2}/u.test(t));
+    const de = texte(html);
+    const neu = texte(en);
+    expect(de.length).toBeGreaterThan(20);
+    expect(neu).toHaveLength(de.length);
+    expect([...new Set(de.filter((t, i) => t === neu[i]))].sort()).toEqual(['Design', 'Schnautz', 'Updates']);
   });
 });

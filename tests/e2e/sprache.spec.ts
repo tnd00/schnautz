@@ -17,6 +17,8 @@ import { PHRASES as DE } from '../../src/content/texts/quick';
 import { PHRASES as EN } from '../../src/content/texts/quick.en';
 import { REPORT_TEXT as DE_REPORT } from '../../src/content/texts/report';
 import { REPORT_TEXT as EN_REPORT } from '../../src/content/texts/report.en';
+import { INVITE as DE_INVITE } from '../../src/content/texts/ui-docs';
+import { INVITE as EN_INVITE } from '../../src/content/texts/ui-docs.en';
 import { UPDATES_TEXT as DE_UPDATES } from '../../src/content/texts/updates';
 import { UPDATES_TEXT as EN_UPDATES } from '../../src/content/texts/updates.en';
 import { chooseGame, closeAll, fillWithBots, hostTable, joinTable, presetAt, startGame, view } from './helpers';
@@ -212,7 +214,9 @@ test('offener Tisch: Kurzspruch mit freiem Text im Payload, beim Gast kommt der 
   for (const p of [host, guest]) await expect.soft(p.locator('#log')).not.toContainText('0176');
 });
 
-test('„Melden oder blockieren“ und „Updates“ sind im englischen Bau ganz englisch (W108)', async ({ browser }) => {
+test('„Melden oder blockieren“, „Updates“ und „Einladen“ sind im englischen Bau ganz englisch (W108)', async ({
+  browser,
+}) => {
   const { host, guest } = await mixedTable(browser);
   const sheet = (p: Page) => p.locator('#modal .oreport');
   /** Alles, was im Bogen steht oder vorgelesen wird */
@@ -244,5 +248,14 @@ test('„Melden oder blockieren“ und „Updates“ sind im englischen Bau ganz
   for (const t of ['latest', 'current', 'lead', 'sounds', 'privacy'] as const) {
     await expect.soft(updates).toContainText(EN_UPDATES[t]);
     await expect.soft(updates).not.toContainText(DE_UPDATES[t]);
+  }
+
+  await guest.click('#modal .updates [data-act="closemodal"]');
+  await guest.click('#btn-menu');
+  await guest.click('#menu [data-act="invite"]');
+  const invite = guest.locator('#modal .invite');
+  for (const t of ['title', 'lead', 'copy'] as const) {
+    await expect.soft(invite).toContainText(EN_INVITE[t]);
+    await expect.soft(invite).not.toContainText(DE_INVITE[t]);
   }
 });
