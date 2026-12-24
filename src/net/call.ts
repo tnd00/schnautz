@@ -203,6 +203,7 @@ function step(st: State, now: number): boolean {
     C.lone = true;
     return true;
   }
+  if (miss.length) C.lone = false;
   if (miss.some((p) => p.id === st.host)) {
     // Auf den Gastgeber wartet erst jemand, wenn ein Gast bereit ist
     if (early || miss.length === humans.length) return (clear(), false);
@@ -232,7 +233,6 @@ function step(st: State, now: number): boolean {
   C.tap = '';
   if (miss.length) {
     C.ask = 0;
-    C.lone = false;
     if (!C.end && !early) {
       C.end = from + testMs(CALL.guests);
       H.lastIn = [C.end - testMs(CALL.byCode), C.end - testMs(CALL.byList)];

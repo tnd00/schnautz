@@ -203,6 +203,20 @@ describe('Alle bereit', () => {
     expect(running()).toBe(true);
   });
 
+  it('nimmt er sein „Bereit“ selbst zurück und holt dann eine KI, startet schon der erste Tipp', async () => {
+    alone();
+    st.players.length = 1;
+    await go('h', { type: 'start' });
+    await wait(1000);
+    await go('h', { type: 'ready', off: true });
+    await wait(1000);
+    expect(bereit()).toEqual([]);
+    await go('h', { type: 'addbot' });
+    await go('h', { type: 'start' });
+    await wait(0);
+    expect(running()).toBe(true);
+  });
+
   it('nach einer Partie allein geht es mit einem Gast wieder um Coins', async () => {
     alone();
     await go('h', { type: 'start' });
@@ -711,9 +725,12 @@ describe('Der Tisch hängt am Server (2.30)', () => {
     expect(leaveTable).not.toHaveBeenCalled();
   });
 
-  it('mit KIs am Tisch spielt der Gastgeber danach allein weiter, aber erst, wenn er selbst tippt', async () => {
+  it.each([
+    ['war er schon bereit', true],
+    ['war er es noch nicht', false],
+  ])('mit KIs am Tisch spielt der Gastgeber danach allein weiter, sobald er tippt, %s', async (_, vorher) => {
     expect(addBot(st)).toBeNull();
-    await go('h', { type: 'start' });
+    if (vorher) await go('h', { type: 'start' });
     dir.lost = true;
     await wait(60_000);
     expect(st.players.map((p) => !!p.bot)).toEqual([false, true]);
