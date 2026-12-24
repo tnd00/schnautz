@@ -245,11 +245,12 @@ test('Design: alle neun Kombinationen aus Design und Kartendeck stehen am Tisch'
   const page = errors.watch(await ctx.newPage(), 'host');
   const html = page.locator('html');
   await botTable(page);
+  // In einem Rutsch suchen und lesen: Zeichnet ein KI-Zug dazwischen neu, wäre die Karte sonst weg und ihr Stil leer
   const face = (): Promise<string> =>
-    page
-      .locator('#scr-game .card[data-r]')
-      .first()
-      .evaluate((el) => `${getComputedStyle(el).backgroundColor} ${getComputedStyle(el).backgroundImage}`);
+    page.evaluate(() => {
+      const c = getComputedStyle(document.querySelector('#scr-game .card[data-r]')!);
+      return `${c.backgroundColor} ${c.backgroundImage}`;
+    });
   const faces: Record<string, string> = {};
   for (const design of ['sticker', 'dark', 'legacy'] as const) {
     // vinyl-dark: so steht es noch bei allen, die es früher gewählt haben, es zeigt jetzt Vinyl

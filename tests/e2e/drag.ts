@@ -197,10 +197,22 @@ export async function tapAfterDrag(page: Page, target: Locator): Promise<void> {
   await tap(page, target);
 }
 
-/** Der Motor ist geladen und Ziehen für das Spiel an (html.tb-drag), erst dann zieht ein Test */
+/**
+ * Der Motor ist geladen und Ziehen für das Spiel an (html.tb-drag), erst dann zieht ein Test. Die eigenen Karten liegen
+ * dann auch: Wer sie beim Austeilen greift, misst eine Stelle, von der sie bis zum Finger schon weg sind
+ */
 export async function dragReady(page: Page, on = true): Promise<void> {
   const html = expect(page.locator('html'));
   await (on ? html : html.not).toHaveClass(/\btb-drag\b/, { timeout: 15_000 });
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        [...document.querySelectorAll('#me .card.deal')].some((el) =>
+          el.getAnimations().some((a) => a.playState === 'running'),
+        ),
+      ),
+    )
+    .toBe(false);
 }
 
 /**
