@@ -3,6 +3,7 @@
  * tisch [1], der Message-Handler schreibt jede Nachricht mit Zeit mit.
  */
 import type { Browser, Page } from '@playwright/test';
+import { BRIDGE_VERSION } from '../../src/native/bridge-version';
 import { type Errors, phone } from './helpers';
 
 export const LOCAL = ['127.0.0.1', 'localhost'];
@@ -23,10 +24,10 @@ export type Szene = {
 
 export async function appPage(browser: Browser, errors: Errors): Promise<Page> {
   const ctx = await phone(browser);
-  await ctx.addInitScript(() => {
+  await ctx.addInitScript((bridge) => {
     const w = window as unknown as Record<string, unknown> & { __msgs: Msg[] };
     w.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios' };
-    w.schnautzNative = { bridge: [2], tisch: [1] };
+    w.schnautzNative = { bridge: [bridge], tisch: [1] };
     w.__msgs = [];
     w.webkit = {
       messageHandlers: {
@@ -36,7 +37,7 @@ export async function appPage(browser: Browser, errors: Errors): Promise<Page> {
         bridge: { postMessage: () => undefined },
       },
     };
-  });
+  }, BRIDGE_VERSION);
   // Die App würde Spiel-Log und Verzeichnis schreiben: alles Fremde abfangen (wie kosmetik.spec)
   await ctx.route(
     (u) => !LOCAL.includes(u.hostname),

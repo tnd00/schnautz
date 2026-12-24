@@ -115,7 +115,9 @@ test('W94: Der abgestürzte Gastgeber kommt mit der neu geöffneten App zurück 
     .poll(async () => (await msgs(thief)).filter((m) => m.e === 'error').map((m) => m.code), { timeout: 30_000 })
     .toEqual(['seat.taken']);
   const seatOf = () => guest.evaluate((id) => window.__schnautz?.H.st?.players.find((p) => p.id === id), hid);
-  expect(await seatOf()).toMatchObject({ name: 'Tina', online: false, acc: H_ACC });
+  // 2.30: Ihr Konto hat dieser Gastgeber nie geprüft, es fehlt am Platz, bis sie es selbst neu beweist
+  expect(await seatOf()).toMatchObject({ name: 'Tina', online: false });
+  expect((await seatOf())?.acc).toBeUndefined();
   await thief.close();
 
   const back = errors.watch(await ctx.newPage(), 'zurueck');
@@ -126,6 +128,7 @@ test('W94: Der abgestürzte Gastgeber kommt mit der neu geöffneten App zurück 
   await expect
     .poll(async () => (await msgs(back)).filter((m) => m.e === 'connected').map((m) => m.role), { timeout: 60_000 })
     .toEqual(['guest']);
+  await expect.poll(seatOf, { timeout: 30_000 }).toMatchObject({ name: 'Tina', online: true, acc: H_ACC });
   // Beide Geräte melden dieselbe Rangliste, je genau einmal, der alte Gastgeber steht zuletzt
   const late = await oneAbort(back, guest, 60_000);
   checkAbort(late, match, hid, gid, 2);
