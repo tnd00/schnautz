@@ -226,15 +226,26 @@ test('Kosmetik 2.23: Landungen, Bilder und Menüs bei allen am Tisch', async ({ 
     const t = await visibleOpp(legacy, [hid]);
     expect(t).not.toBe('');
     await toss(host, 'crown', t);
-    await expect(legacy.locator('.tossmark.crown')).toBeAttached({ timeout: 2500 });
-    await legacy.waitForTimeout(900);
-    await expect.poll(() => seen(legacy, '.tossmark.crown'), { timeout: 1500 }).toBe('ok');
-    const cut = await legacy.evaluate(() => {
-      const tb = document.querySelector('#table')!.getBoundingClientRect();
-      const c = document.querySelector('.tossmark.crown')!.getBoundingClientRect();
-      return Math.round(tb.top - c.top);
-    });
-    expect.soft(cut, 'Krone ganz im Tisch').toBeLessThanOrEqual(1);
+    await legacy.waitForSelector('.tossmark.crown', { state: 'attached', timeout: 2500 });
+    // Die Landung selbst auf „sitzt“ stellen und im selben Zug messen: Nach gut zwei Sekunden blendet die Krone aus,
+    // unter Last kam eine Messung nach fester Wartezeit erst dann an
+    let sits = { shown: 0, cut: NaN };
+    const measure = async (): Promise<number> => {
+      sits = await legacy.evaluate(() => {
+        const c = document.querySelector<HTMLImageElement>('.tossmark.crown');
+        const fx = c?.getAnimations()[0];
+        if (!c?.complete || !c.naturalWidth || !fx) return { shown: 0, cut: NaN };
+        fx.currentTime = 900;
+        const top = document.querySelector('#table')!.getBoundingClientRect().top;
+        return {
+          shown: Number(getComputedStyle(c).opacity),
+          cut: Math.round(top - c.getBoundingClientRect().top),
+        };
+      });
+      return sits.shown;
+    };
+    await expect.poll(measure, { timeout: 1500 }).toBeGreaterThan(0.3);
+    expect.soft(sits.cut, 'Krone ganz im Tisch').toBeLessThanOrEqual(1);
     await expect.poll(() => landing(legacy), { timeout: 6000 }).toBe(0);
   });
 
