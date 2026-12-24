@@ -240,9 +240,12 @@ test('„Melden oder blockieren“ und „Updates“ sind im englischen Bau ganz
   await guest.click('#modal .oreport [data-act="closemodal"]');
   await guest.click('#btn-menu');
   await guest.click('#menu-updates');
-  const updates = guest.locator('#modal .updates');
+  // Nur der Rahmen: Einträge vor 2.25 bleiben auch im englischen Bau deutsch (changelog.en.ts)
+  const frame = guest.locator('#modal .updates').locator('.relnow, .dlg-ver, .lead, .relfoot');
+  await expect(frame.first()).toBeVisible();
+  const said = (await frame.allTextContents()).join('\n');
   for (const t of ['latest', 'current', 'lead', 'sounds', 'privacy'] as const) {
-    await expect.soft(updates).toContainText(EN_UPDATES[t]);
-    await expect.soft(updates).not.toContainText(DE_UPDATES[t]);
+    expect.soft(said).toContain(EN_UPDATES[t]);
+    expect.soft(said).not.toContain(DE_UPDATES[t]);
   }
 });
