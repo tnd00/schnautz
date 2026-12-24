@@ -6,8 +6,23 @@ import type { DataConnection } from 'peerjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const dir = vi.hoisted(() => ({ sure: 'ok' as 'ok' | 'wait' | 'no', ticks: 0 }));
+/** Falscher PeerJS: Der Tischcode wird erst frei, wenn der Test es will */
+const net = vi.hoisted(() => ({ open: null as (() => void) | null }));
+vi.mock('../../src/net/peerlib', () => ({
+  loadPeer: () => new Promise(() => undefined),
+  peerLib: () => ({
+    Peer: class {
+      open = true;
+      on(ev: string, fn: () => void) {
+        if (ev === 'open') net.open = fn;
+      }
+      destroy() {}
+    },
+  }),
+}));
 vi.mock('../../src/ui/apply', () => ({ applyView: vi.fn() }));
 vi.mock('../../src/ui/screens', () => ({ setNet: vi.fn(), setWait: vi.fn(), showScreen: vi.fn() }));
+vi.mock('../../src/ui/reset', () => ({ resetTableUI: vi.fn() }));
 vi.mock('../../src/ui/events', () => ({ leaveTable: vi.fn() }));
 vi.mock('../../src/ui/feedback', () => ({ showReject: vi.fn(), toast: vi.fn(), annLeft: () => 0 }));
 vi.mock('../../src/net/directory', () => ({
@@ -23,7 +38,7 @@ import { seatGuest, successorOf, takeSeat } from '../../src/game/seats';
 import { addBot, addLog, newState } from '../../src/game/state';
 import type { Action, State, View } from '../../src/game/types';
 import { CALL } from '../../src/net/call';
-import { H, hostCommit, REJOIN_MS } from '../../src/net/host';
+import { H, hostCommit, hostResume, REJOIN_MS } from '../../src/net/host';
 import { sanitizeView } from '../../src/net/sanitize-view';
 import { App } from '../../src/ui/app';
 import { leaveTable } from '../../src/ui/events';
@@ -400,6 +415,27 @@ describe('Nach einem Absturz', () => {
     await wait(1200);
     expect(ids()).toEqual([ANNA]);
   });
+});
+
+describe('Nach dem Neuladen', () => {
+  it.each(['lobby', 'over'] as const)(
+    'zählt die Suchfrist erst, wenn der Tischcode wieder frei ist (%s)',
+    async (phase) => {
+      st.players.forEach((p) => (p.ready = true));
+      st.phase = phase;
+      hostResume({ code: 'ABCDE', me: 'h', name: 'Host', st, keys: H.keys, ts: Date.now() });
+      await wait(REJOIN_MS + 40_000);
+      expect(H.live).toBe(false);
+      net.open!();
+      await wait(REJOIN_MS - 1000);
+      // Bis hierher hat niemand den Platz oder „Bereit“ verloren
+      expect(bereit()).toEqual(['h', ANNA, BEN]);
+      await wait(2000);
+      expect(ids()).toEqual(['h']);
+      clearInterval(H.hb!);
+      H.hb = null;
+    },
+  );
 });
 
 it('ohne Einsatz läuft keine dieser Uhren', async () => {

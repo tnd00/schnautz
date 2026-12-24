@@ -336,6 +336,8 @@ function hostOpen(resume: boolean): void {
     H.live = true;
     if (first && resume && awayFrom && H.st && Date.now() - awayFrom > hostLostMs(location.search))
       lateReturn(H.st, App.me);
+    // War der Code lange belegt, konnte bis jetzt niemand zurückkommen: Die Suchfrist zählt ab dem Öffnen
+    if (first && resume) H.st?.players.forEach((p) => p.rejoin && (p.rejoin = Date.now() + REJOIN_MS));
     // Die Gäste brauchen einen Moment zum Neuverbinden, bevor die 4er-Sperre endet
     if (first && resume && H.st?.sh?.win?.lock) H.st.sh.win.until = Date.now() + RESUME_WINDOW_MS;
     if (vsBots && H.st) startVsBots(H.st, vsBots);
