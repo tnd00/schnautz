@@ -230,6 +230,12 @@ export function sync(): void {
       : ($('#scr-lobby').hidden && !hall()) || !p.music
         ? ''
         : 'lobby');
+  // Ein Stück belegt entpackt rund 27 MB. Im Speicher bleibt nur, was hierher gehört, auch wenn der Ton gerade aus ist
+  for (const k of BUF.keys()) {
+    if (track && list(track).includes(k)) continue;
+    BUF.delete(k);
+    READY.delete(k);
+  }
   // W77: Pause der App blendet aus, fadeOut merkt die Stelle (POS)
   want = ac && !App.muted && !document.hidden && !MUSIC_PAUSE.on ? track : '';
   // Tisch verlassen: Tischmusik sofort aus
@@ -265,12 +271,6 @@ export function sync(): void {
       at: ac.currentTime,
       from: POS[t],
     };
-    // Ein Stück belegt entpackt rund 28 MB, im Speicher bleibt nur, was zur laufenden Musik gehört
-    for (const k of BUF.keys()) {
-      if (list(t).includes(k)) continue;
-      BUF.delete(k);
-      READY.delete(k);
-    }
     plan(ac);
   });
 }

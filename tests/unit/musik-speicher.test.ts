@@ -10,7 +10,7 @@ const ac = {
   createBufferSource: node,
   decodeAudioData: () => Promise.resolve({}),
 };
-const look = { ingame: false };
+const look = { ingame: false, tischmusik: true };
 
 vi.mock('../../src/ui/sound', () => ({
   audio: () => ac,
@@ -27,7 +27,9 @@ vi.mock('../../src/ui/ceremony', () => ({ ZER: { on: false } }));
 vi.mock('../../src/ui/dom', () => ({ $: () => ({ hidden: false }) }));
 vi.mock('../../src/ui/screens', () => ({ screenNow: 'lobby' }));
 vi.mock('../../src/ui/native', () => ({ isApp: () => true }));
-vi.mock('../../src/ui/prefs', () => ({ prefs: () => ({ music: true, musicTable: true, musicVol: 1, tableVol: 1 }) }));
+vi.mock('../../src/ui/prefs', () => ({
+  prefs: () => ({ music: true, musicTable: look.tischmusik, musicVol: 1, tableVol: 1 }),
+}));
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -45,6 +47,7 @@ afterEach(() => {
 
 it('behält nur die Stücke der laufenden Musik und lädt die anderen beim Zurückkommen neu', async () => {
   const { sync, musicStatus } = await import('../../src/ui/music');
+  const { App } = await import('../../src/ui/app');
   const to = async (ingame: boolean): Promise<string[]> => {
     look.ingame = ingame;
     sync();
@@ -56,4 +59,13 @@ it('behält nur die Stücke der laufenden Musik und lädt die anderen beim Zurü
   expect(musicStatus().cur).toBe('table');
   expect(await to(false)).toEqual(['lobbyA', 'lobbyC']);
   expect(musicStatus().cur).toBe('lobby');
+  // Tischmusik aus: Es startet nichts Neues, die Lobby-Stücke gehen trotzdem
+  look.tischmusik = false;
+  expect(await to(true)).toEqual([]);
+  // Ton aus und wieder an: Das Stück bleibt liegen
+  look.tischmusik = true;
+  expect(await to(true)).toEqual(['pasch']);
+  App.muted = true;
+  expect(await to(true)).toEqual(['pasch']);
+  App.muted = false;
 });
