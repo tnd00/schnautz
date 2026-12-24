@@ -196,6 +196,20 @@ describe('Alle bereit', () => {
     expect(running()).toBe(true);
   });
 
+  it('nimmt er sein „Bereit“ selbst zurück und holt dann eine KI, startet schon der erste Tipp', async () => {
+    alone();
+    st.players.length = 1;
+    await go('h', { type: 'start' });
+    await wait(1000);
+    await go('h', { type: 'ready', off: true });
+    await wait(1000);
+    expect(bereit()).toEqual([]);
+    await go('h', { type: 'addbot' });
+    await go('h', { type: 'start' });
+    await wait(0);
+    expect(running()).toBe(true);
+  });
+
   it('nach einer Partie allein geht es mit einem Gast wieder um Coins', async () => {
     alone();
     await go('h', { type: 'start' });
