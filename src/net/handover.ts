@@ -251,10 +251,8 @@ function stay(o: Out, st: State): void {
   hostCommit();
   // Ging der Vermittlungsserver derweil verloren, hat das niemand gemerkt (cur in hostOpen). Ohne ihn wäre der Tischcode
   // frei, ein Nachfolger könnte ihn öffnen und es gäbe zwei Gastgeber
-  if (o.peer.disconnected) {
-    setNet('reconnecting');
-    keepSignal(o.peer, () => H.peer === o.peer);
-  }
+  if (!o.peer.open) setNet('reconnecting');
+  keepSignal(o.peer, () => H.peer === o.peer);
 }
 
 function failed(o: Out): void {

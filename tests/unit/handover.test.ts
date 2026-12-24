@@ -50,6 +50,7 @@ vi.mock('../../src/net/peerlib', () => ({
 }));
 
 import { App } from '../../src/ui/app';
+import { setNet } from '../../src/ui/screens';
 import { adoptStep, G, guestMsg, hostGone, hostLostMs, HOST_LOST_MS } from '../../src/net/guest';
 import { adoptOk, H } from '../../src/net/host';
 import { sanitizeView } from '../../src/net/sanitize-view';
@@ -412,6 +413,7 @@ describe('Verlassen', () => {
     expect(H.peer).toBe(peer);
     vi.advanceTimersByTime(10_000);
     expect(reconnect).toHaveBeenCalledOnce();
+    expect(vi.mocked(setNet).mock.calls.slice(-2)).toEqual([['reconnecting'], ['online']]);
   });
 
   it('2.30: Geht er währenddessen selbst, ist der Tisch zu wie beim Verlassen', () => {
