@@ -23,13 +23,31 @@ export const CHANGELOG: readonly Release[] = [
       {
         h: 'Memory',
         items: [
-          'In the app, the Pasch dice now hoard a lot less memory. We have not broken them of the habit entirely yet.',
-          'At the table, the lobby music clears its spot too. Back in the lobby it picks up right where it was.',
+          'At the table, the lobby music now clears its spot too. Back in the lobby it picks up right where it was.',
         ],
       },
       {
         h: 'English',
         items: ['If you play in English, the updates and “Report or block” are now in English too.'],
+      },
+    ],
+  },
+  {
+    v: '2.29.7',
+    date: '2026-12-24',
+    title: 'Tidied up',
+    groups: [
+      {
+        h: 'At the table',
+        items: [
+          'Long games now need a lot less memory, Pasch most of all. The dice never used to clean up after themselves.',
+        ],
+      },
+      {
+        h: 'Shithead',
+        items: [
+          'At the end of the game, the pile at the seat now fades out softly. It used to vanish all at once, and nobody tidies up that fast.',
+        ],
       },
     ],
   },

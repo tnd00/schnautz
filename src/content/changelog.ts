@@ -25,13 +25,31 @@ export const CHANGELOG: readonly Release[] = [
       {
         h: 'Speicher',
         items: [
-          'In der App horten die Würfel bei Pasch jetzt viel weniger Speicher. Ganz abgewöhnt haben wir es ihnen noch nicht.',
-          'Am Tisch räumt auch die Musik aus der Lobby ihren Platz. Zurück in der Lobby spielt sie weiter, wo sie war.',
+          'Am Tisch räumt jetzt auch die Musik aus der Lobby ihren Platz. Zurück in der Lobby spielt sie weiter, wo sie war.',
         ],
       },
       {
         h: 'Englisch',
         items: ['Wer auf Englisch spielt, liest jetzt auch die Updates und „Melden oder blockieren“ auf Englisch.'],
+      },
+    ],
+  },
+  {
+    v: '2.29.7',
+    date: '2026-12-24',
+    title: 'Aufgeräumt',
+    groups: [
+      {
+        h: 'Am Tisch',
+        items: [
+          'Lange Partien brauchen jetzt deutlich weniger Speicher, vor allem bei Pasch. Die Würfel haben bisher nie hinter sich aufgeräumt.',
+        ],
+      },
+      {
+        h: 'Shithead',
+        items: [
+          'Am Ende der Partie blendet der Haufen am Platz jetzt weich aus. Bisher war er auf einen Schlag weg, so schnell räumt sonst niemand auf.',
+        ],
       },
     ],
   },
