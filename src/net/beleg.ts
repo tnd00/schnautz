@@ -41,7 +41,7 @@ const live = (conn: DataConnection, pid: string): boolean =>
  * sonst könnte er so jemanden aussperren, der ehrlich am Tisch sitzt
  */
 function freeBot(st: State, id: string): State {
-  if (between(st)) st.players.forEach((p) => p.bot && p.acc === id && H.recheck.has(p.id) && delete p.acc);
+  if (between(st)) st.players.forEach((p) => p.acc === id && H.recheck.has(p.id) && delete p.acc);
   return st;
 }
 

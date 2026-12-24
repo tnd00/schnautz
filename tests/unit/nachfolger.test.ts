@@ -63,7 +63,9 @@ let H: Record<string, unknown>;
 let cur: Dev;
 /** Letzter Schlüssel, den ein Gast bekommen hat */
 let got: Record<string, string> = {};
-let mode: 'ok' | 'lostReq' | 'lostResp' | 'late' = 'ok';
+let mode: 'ok' | 'lostReq' | 'lostResp' | 'late' | 'slowReq' = 'ok';
+/** Meldungen, die noch nicht beim Server sind */
+let slow: (() => void)[] = [];
 let late: { dev: Dev; go: () => void }[] = [];
 
 /** Frische Seite. `from`: dieselbe Person lädt neu und behält Speicher und Platzschlüssel */
@@ -160,6 +162,7 @@ beforeEach(() => {
   got = {};
   mode = 'ok';
   late = [];
+  slow = [];
   vi.stubGlobal('window', {
     localStorage: {
       getItem: (k: string) => cur.mem.get(k) ?? null,
@@ -171,6 +174,7 @@ beforeEach(() => {
   vi.stubGlobal('fetch', async (url: string, init: { body: string }) => {
     const m = mode;
     if (m === 'lostReq') throw new Error('weg');
+    if (m === 'slowReq') await new Promise<void>((go) => slow.push(go));
     const r = server(url.split('/').at(-1)!, JSON.parse(init.body) as Record<string, unknown>);
     S.log.push(r);
     if (m === 'lostResp') throw new Error('weg');
@@ -415,3 +419,19 @@ it('Zufall: Übergaben, verlorene und späte Antworten, Neuladen. Am Ende gilt d
     expect(new Set(S.log), trace.join(', ')).toEqual(new Set([200]));
   }
 }, 120_000);
+
+it('Kommt eine Meldung von vor einem Schlüsselwechsel spät an, gilt der Tisch nicht als verloren', async () => {
+  const a = await table(true);
+  mode = 'slowReq';
+  await run(a, 35_000);
+  expect(slow).toHaveLength(1);
+  mode = 'ok';
+  // Gescheiterte Übergabe (failed in handover.ts): Der Stand samt Schlüssel kann angekommen sein
+  a.keys.renewKey(CODE);
+  await run(a, 10_000);
+  expect(S.row!.key).toBe(a.keys.chainOf(CODE)[0]);
+  S.log = [];
+  slow[0]();
+  await flush();
+  expect([S.log, a.dir.dirLost(a.st)]).toEqual([['PT410'], false]);
+});

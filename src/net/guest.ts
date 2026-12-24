@@ -308,7 +308,7 @@ export function sayHello(nonce?: string): void {
   const known = G.ever || (gs?.code === App.code && gs.pid === App.me && gs.key === App.key);
   // 2.30: Um Coins öffnet nur das bewiesene Siegel einen Platz, den es schon gibt. Ob es hier um Coins geht, weiß erst
   // der Gastgeber, deshalb schickt den Beweis jedes Gerät mit Konto und jedes, das zurückkommt
-  const seal = G.adopt || (!!G.sl && (known || G.resume || App.coins));
+  const seal = !!G.sl && (G.adopt || known || G.resume || App.coins);
   if (!(known || seal) || !globalThis.crypto?.subtle) return void sendToHost(m);
   const conn = G.conn;
   nonce ??= G.nonce || undefined;

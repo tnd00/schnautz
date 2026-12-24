@@ -353,6 +353,9 @@ async function melden(
     // Nachfolger nach einem Absturz: Bis 75 s nach der letzten Meldung gilt nur der alte Schlüssel
     const no = await codeOf(res);
     if (no === 'PT409') return 'soon';
+    // Eine Meldung von vor einem Schlüsselwechsel kann spät ankommen, dann sagt PT410 nichts über den Schlüssel von jetzt
+    const has = chainOf(code);
+    if (no === 'PT410' && (has[0] !== key || has[1] !== neu)) return null;
     // 2.30: Eine Störung ist keine Absage, sonst liefe um Coins eine Frist, in der niemand sein Konto beweisen kann
     if (res.status >= 500 || res.status === 429) return null;
     // Abgelehnt (etwa drei Tische hinter einer Adresse oder Name gesperrt): einmal sagen, nicht bei jedem Versuch

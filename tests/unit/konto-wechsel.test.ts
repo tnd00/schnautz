@@ -104,6 +104,7 @@ function conn(nonce: string) {
 }
 type Conn = ReturnType<typeof conn>;
 const wire = (c: Conn) => c as unknown as DataConnection;
+const realTimeout = globalThis.setTimeout;
 const flush = async () => {
   for (let i = 0; i < 6; i++) await new Promise((r) => setImmediate(r));
 };
@@ -167,6 +168,8 @@ async function join(pid: string, name: string, key: string, nonce: string): Prom
     sl: sl[pid],
     ...(await sealed(pid, nonce)),
   });
+  // Der Beweis rechnet in echter Zeit, die falsche Uhr wartet darauf nicht
+  for (let i = 0; i < 500 && H.conns.get(pid) !== wire(c); i++) await new Promise((r) => realTimeout(r, 10));
   await pass(50);
   expect(H.conns.get(pid)).toBe(wire(c));
   return c;
@@ -331,6 +334,37 @@ it.each(['lobby', 'over'] as const)(
     expect([seat(TOM)!.acc, seat(bot.id)?.acc, errs(tom)]).toEqual([ATOM, undefined, []]);
   },
 );
+
+it('Hat Tom sein Konto hier bewiesen, bleibt es auch am KI-Platz seins, niemand sonst bekommt es', async () => {
+  const key = await handToMia(lenas());
+  const tom = await tomJoins();
+  await tomProves(tom);
+  const s = H.st!;
+  Object.assign(s, { phase: 'over', winner: MIA });
+  toBot(s, TOM);
+  hostCommit();
+  const lena = await join(LENA, 'Lena', key, 'n-lena00000001');
+  reg.set(ATOM, 'n-lena00000001');
+  hostMsg(wire(lena), { t: 'act', a: { type: 'acc', id: ATOM } });
+  await pass(2500);
+  expect([seat(TOM)!.acc, seat(LENA)!.acc, errs(lena)]).toEqual([ATOM, undefined, ['acc.taken']]);
+});
+
+it('Beginnt die Partie, bevor der Server antwortet, bleibt das Konto am KI-Platz für die Wertung stehen', async () => {
+  const st = lenas();
+  expect(addBot(st, rngF(1))).toBeNull();
+  const bot = st.players.at(-1)!;
+  bot.acc = ATOM;
+  await handToMia(st);
+  const tom = await tomJoins();
+  vi.stubGlobal('fetch', async (url: string) => {
+    if (url.endsWith('/tisch_belege')) H.st!.phase = 'play';
+    return new Response('{"gesperrt":[],"belegt":[true]}');
+  });
+  hostMsg(wire(tom), { t: 'act', a: { type: 'acc', id: ATOM } });
+  await pass(2500);
+  expect([seat(bot.id)!.acc, seat(TOM)!.acc, errs(tom)]).toEqual([ATOM, undefined, ['acc.locked']]);
+});
 
 it('Eigenes Neuladen: Auch die Konten aus dem Speicher beweist jeder neu, „Bereit“ bleibt', async () => {
   const st = lenas(acc('d'), ATOM);

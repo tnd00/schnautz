@@ -445,6 +445,26 @@ describe('Ohne Einsatz bleibt alles, wie es war', () => {
     expect(said[0]).not.toHaveProperty('dh');
   });
 
+  it('Hängt das Siegel nach einem Absturz des Gastgebers, meldet sich das Gerät trotzdem', async () => {
+    await table(0);
+    const p = await page(device());
+    vi.doMock('../../src/net/siegel', () => new Promise(() => undefined));
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    p.start('ABCDE', 'Uli', 'p-00000000000d', 'k-uli', false);
+    const said: Msg[] = [];
+    Object.assign(p.g.G, { conn: { open: true, send: (m: Msg) => void said.push(m) }, nonce: '' });
+    use(p.d);
+    p.g.G.adopt = true;
+    p.g.sayHello();
+    p.g.guestMsg({ t: 'nonce', n: 'n-1' });
+    await vi.advanceTimersByTimeAsync(7900);
+    expect(said).toEqual([]);
+    await vi.advanceTimersByTimeAsync(200);
+    vi.useRealTimers();
+    vi.doUnmock('../../src/net/siegel');
+    expect(said).toEqual([expect.objectContaining({ t: 'hello', key: 'k-uli' })]);
+  });
+
   it('Wer ohne Konto neu beitritt, meldet sich sofort und ohne Beweis', async () => {
     await table(0);
     const p = await page(device());
