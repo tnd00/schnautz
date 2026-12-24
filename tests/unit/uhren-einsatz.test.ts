@@ -417,6 +417,41 @@ describe('Nach einem Absturz', () => {
   });
 });
 
+describe('Das Gerät des Gastgebers stand still (gesperrt, Anruf)', () => {
+  it('niemand fliegt beim Aufwachen, die Uhren fangen neu an und gelten dann wieder', async () => {
+    await go(ANNA, { type: 'ready' });
+    await go('h', { type: 'ready' });
+    await wait(18_000);
+    // Kein Zeitgeber läuft, nur die Zeit vergeht
+    vi.setSystemTime(Date.now() + 50_000);
+    await wait(1000);
+    expect(ids()).toEqual(['h', ANNA, BEN]);
+    expect(H.call![BEN] - Date.now()).toBeGreaterThan(CALL.guest - 1500);
+    await wait(CALL.guest);
+    expect(ids()).toEqual(['h', ANNA]);
+  });
+
+  it('Bens „Bereit“ von unterwegs zählt noch, es geht mit allen los', async () => {
+    await go(ANNA, { type: 'ready' });
+    await go('h', { type: 'ready' });
+    vi.setSystemTime(Date.now() + 25_000);
+    await wait(500);
+    await go(BEN, { type: 'ready' });
+    await wait(500);
+    expect(running()).toBe(true);
+    expect(ids()).toHaveLength(3);
+  });
+
+  it('ein kurzer Aussetzer stellt nichts zurück', async () => {
+    await go(ANNA, { type: 'ready' });
+    await go('h', { type: 'ready' });
+    await wait(17_000);
+    vi.setSystemTime(Date.now() + 4000);
+    await wait(500);
+    expect(ids()).toEqual(['h', ANNA]);
+  });
+});
+
 describe('Nach dem Neuladen', () => {
   it.each(['lobby', 'over'] as const)(
     'zählt die Suchfrist erst, wenn der Tischcode wieder frei ist (%s)',

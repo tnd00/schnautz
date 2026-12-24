@@ -41,10 +41,14 @@ export const CALL = {
   byList: 3000,
 };
 const STEP_MS = 500;
+/** Kam so lange kein Schritt, stand das Gerät still (gesperrt, Anruf) */
+const STILL_MS = 5000;
 
 const C = {
   st: null as State | null,
   iv: null as ReturnType<typeof setInterval> | null,
+  /** Letzter Schritt */
+  at: 0,
   /** Bis dahin läuft die Zeremonie, vorher beginnt keine Uhr */
   quiet: 0,
   /** Ende je Platz, der fehlt */
@@ -75,7 +79,7 @@ function clear(): void {
 
 function stop(): void {
   if (C.iv) clearInterval(C.iv);
-  Object.assign(C, { iv: null, st: null, quiet: 0 });
+  Object.assign(C, { iv: null, st: null, quiet: 0, at: 0 });
   clear();
 }
 
@@ -99,7 +103,11 @@ function tick(): void {
     return stop();
   C.iv ??= setInterval(tick, STEP_MS);
   const was = JSON.stringify([H.call, H.goAt]);
-  if (step(st, Date.now()) || JSON.stringify([H.call, H.goAt]) !== was) hostCommit();
+  const now = Date.now();
+  // In der Zeit kam bei niemandem etwas an, auch kein „Bereit“: Die Uhren fangen neu an
+  if (C.at && now - C.at > STILL_MS) clear();
+  C.at = now;
+  if (step(st, now) || JSON.stringify([H.call, H.goAt]) !== was) hostCommit();
 }
 
 const idsOf = (st: State, bot: boolean): string => String(st.players.flatMap((p) => (!!p.bot === bot ? [p.id] : [])));
