@@ -8,6 +8,19 @@ export type { Release };
 
 export const CHANGELOG: readonly Release[] = [
   {
+    v: '2.29.4',
+    date: '2026-12-24',
+    title: 'Alone with the AIs',
+    groups: [
+      {
+        h: 'Coin tables',
+        items: [
+          'If it is just you and the AIs at a coin table, the game starts again. Coins only go in once someone else is playing too.',
+        ],
+      },
+    ],
+  },
+  {
     v: '2.29.2',
     date: '2026-12-24',
     title: 'Play nice',

@@ -38,6 +38,8 @@ function keyNow(): string {
   const st = H.st;
   const ev = st?.evening;
   if (App.role !== 'host' || !st || !ev || !H.live || st.host !== App.me || !st.rules.stake || between(st)) return '';
+  // Begann die Partie mit nur einem Menschen, bezahlt mit Absicht niemand (goStake)
+  if (st.solo === ev.starts) return '';
   return st.paid === ev.starts || !dirAllowed() || noLive() ? '' : `${App.code}-${ev.since}-${ev.starts}`;
 }
 

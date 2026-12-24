@@ -3,8 +3,22 @@
  * Zehntel der Zeit. Regeln und Fristen im Einzelnen prüfen die Unit-Tests (bereit-einsatz, uhren-einsatz, bridge-w100).
  */
 import { expect, test, type Page } from '@playwright/test';
-import { closeAll, desktop, mustView, START, startGame, startReady } from './helpers';
-import { frameSend, G_ACC, lastMatch, msgs, noLeak, REAL, stakeLobby, stakeTable, type Msg } from './stake-table';
+import { closeAll, desktop, Errors, mustView, START, startGame, startReady, view } from './helpers';
+import {
+  appPage,
+  FAST,
+  frameSend,
+  G_ACC,
+  H_ACC,
+  lastMatch,
+  msgs,
+  noLeak,
+  REAL,
+  stakeLobby,
+  stakeTable,
+  type Msg,
+  type Net,
+} from './stake-table';
 
 test.afterEach(closeAll);
 
@@ -139,6 +153,72 @@ test('Nach der Partie: Wer nicht tippt, fliegt über die Lobby raus', async ({ b
   await expect.poll(() => codes(guest), { timeout: 20_000 }).toContain('seat.slow');
   await expect.poll(async () => (await mustView(host)).players.map((p) => [p.id, p.ready])).toEqual([[hid, true]]);
   expect(await phase(host)).toBe('lobby');
+  noLeak(net);
+  expect(errors.list).toEqual([]);
+});
+
+test('Allein mit KI um Coins geht es los: nach dem Countdown, mit „Neue Partie“ und mit „Spiel starten“', async ({
+  browser,
+}) => {
+  test.setTimeout(2 * 60_000);
+  const errors = new Errors();
+  const net: Net = { seen: [], routed: [], tisch: new Map(), ohne: new Set(), gefragt: [] };
+  const host = await appPage(browser, errors, 'host', net, { acc: H_ACC });
+  await host.goto(START + FAST);
+  await startReady(host);
+  await expect.poll(async () => (await msgs(host)).some((m) => m.e === 'ready')).toBe(true);
+  // „Gleich spielen“ ohne passenden Tisch
+  await frameSend(host, {
+    t: 'host',
+    name: 'Tina',
+    game: 'shithead',
+    open: true,
+    bots: true,
+    autostart: 3,
+    stake: 400,
+  });
+  // Ohne Ansicht wirft phase, der Tisch muss erst stehen
+  await expect(host.locator('#scr-lobby')).toBeVisible();
+  await expect.poll(() => phase(host), { timeout: 20_000 }).toBe('swap');
+  const v = await mustView(host);
+  expect(v.rules.stake).toBe(400);
+  expect(v.players.filter((p) => !p.bot)).toHaveLength(1);
+  // Allein setzt niemand, obwohl er getippt hat
+  await expect.poll(async () => (await lastMatch(host))?.own).toBe(false);
+  const first = (await lastMatch(host))!.n;
+
+  await host.evaluate(() => {
+    const s = window.__schnautz!;
+    const st = s.H.st!;
+    st.players.forEach((p) => (p.ready = !!p.bot));
+    Object.assign(st, { phase: 'over', winner: st.players[0].id });
+    s.hostCommit();
+  });
+  await expect.poll(() => phase(host)).toBe('over');
+  await frameSend(host, { t: 'act', a: { type: 'ready' } });
+  await expect.poll(() => phase(host), { timeout: 20_000 }).toBe('swap');
+  await expect.poll(() => lastMatch(host)).toMatchObject({ n: first + 1, own: false });
+
+  await frameSend(host, { t: 'act', a: { type: 'tolobby' } });
+  await expect.poll(() => phase(host)).toBe('lobby');
+  const lobby = async () =>
+    (await msgs(host))
+      .filter((m): m is Msg & { state: { lobby?: { canStart: boolean; startWhy: string } } } => m.e === 'state')
+      .at(-1)?.state.lobby;
+  await expect.poll(lobby).toMatchObject({ canStart: true, startWhy: '' });
+  await frameSend(host, { t: 'act', a: { type: 'start' } });
+  await expect.poll(() => phase(host), { timeout: 20_000 }).toBe('swap');
+  await expect.poll(() => lastMatch(host)).toMatchObject({ n: first + 2, own: false });
+  expect(await codes(host)).toEqual([]);
+
+  // Neu geladen mitten in der Partie: derselbe Tisch, weiter ohne Einsatz
+  await host.reload();
+  await expect.poll(async () => (await view(host))?.phase, { timeout: 30_000 }).toBe('swap');
+  await expect.poll(() => lastMatch(host)).toMatchObject({ n: first + 2, own: false });
+  // Die Frage nach fehlenden Einsätzen (nach 3 s, unpaid.ts) stellt an so einer Partie niemand
+  await host.waitForTimeout(6000);
+  expect(net.gefragt).toEqual([]);
+  expect(await phase(host)).not.toBe('lobby');
   noLeak(net);
   expect(errors.list).toEqual([]);
 });

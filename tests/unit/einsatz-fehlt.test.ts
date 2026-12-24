@@ -224,6 +224,21 @@ describe('Fragen', () => {
     expect(viewFor(st, ANNA)).not.toHaveProperty('paid');
   });
 
+  it('begann die Partie mit nur einem Menschen, fragt niemand, auch wenn später jemand dazukommt', async () => {
+    st.solo = n();
+    paid(ACC(0), ACC(1), ACC(2));
+    await commit();
+    await wait(300_000);
+    expect(asked()).toEqual([]);
+    untouched();
+    // Die nächste zählt wieder
+    toLobby(st);
+    await commit();
+    await start();
+    await wait(PAY.ask);
+    expect(asked()).toHaveLength(1);
+  });
+
   it('ohne Einsatz fragt niemand', async () => {
     toLobby(st);
     delete st.rules.stake;
