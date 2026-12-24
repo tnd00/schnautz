@@ -21,7 +21,7 @@ import { type CueEvent, type Msg, onCue } from '../../ui/feedback';
 import { tableDesign } from '../../ui/look';
 import { applyCalm, calm } from '../../ui/prefs';
 import { render } from '../../ui/render/index';
-import { logLine, shownLog } from '../../ui/render/log';
+import { logLine, renderLog, shownLog } from '../../ui/render/log';
 import { SEQ } from '../../ui/shithead/sequence';
 import { noteInput } from '../../ui/sound';
 import { type Drop, dropKey, type Geste, type Hit, type Kino, plain, symOf, type TischGame, type Tools } from './base';
@@ -229,6 +229,9 @@ function stop(): void {
   watch.scene = undefined;
   watch.fx = undefined;
   hush(false);
+  // Der Verlauf stand still, solange die App den Tisch zeigte (renderLog). Für sich, damit ein Fehler darin die Meldung
+  // an die App (off) nicht aufhält
+  setTimeout(() => App.view && renderLog(App.view));
 }
 
 /** Tabellen der letzten Szene leeren: Ab jetzt trifft keine alte Kennung mehr */
@@ -320,14 +323,16 @@ export function flush(): void {
   S.seq += 1;
   b.szene.seq = S.seq;
   const text = JSON.stringify({ e: 'szene', szene: b.szene });
-  if (new TextEncoder().encode(text).length > MAX_BYTES) {
+  // Ein Zeichen braucht höchstens drei Bytes: Die Kopie zum Zählen lohnt erst nahe der Grenze
+  if (text.length * 3 > MAX_BYTES && new TextEncoder().encode(text).length > MAX_BYTES) {
     stop();
     return off('fehler');
   }
   S.sig = sig;
   S.at = Date.now();
-  S.shown.set(S.seq, v);
-  S.shown.delete(S.seq - SHOWN_MAX);
+  // Nur Spicker fragt nach der gezeigten Ansicht (cabo.ts), sonst lägen hier 30 volle Ansichten umsonst
+  if (v.game === 'cabo') S.shown.set(S.seq, v).delete(S.seq - SHOWN_MAX);
+  else S.shown.clear();
   S.log = logFor(v);
   S.api.post(text);
 }
