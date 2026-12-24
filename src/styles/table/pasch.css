@@ -5,6 +5,23 @@
  * Feld), liest direkt --tb-target-ring und --tb-target-soft: Die stehen an der Spielklasse und kommen hier unter
  * body.g-pasch mit der Spielfarbe an. Maße in --u wie fit.css, damit der Tisch am Handy ohne Scrollen passt.
  */
+/*
+ * Lage und Drehung eines Würfels gelten nur für ihn selbst. Vererbt bekämen seine Augen bei jedem Wurf einen neuen Stil,
+ * und WebKit merkt sich jeden davon (MatchedDeclarationsCache), bis der Speicher knapp wird: rund 5 MB je Minute.
+ */
+@property --pdx {
+  syntax: '*';
+  inherits: false;
+}
+@property --pdy {
+  syntax: '*';
+  inherits: false;
+}
+@property --pdr {
+  syntax: '*';
+  inherits: false;
+}
+
 #table[data-game='pasch'] {
   /* Am PC gibt es --u aus fit.css nicht, dort so groß wie die Obergrenze am Handy */
   @media (min-width: 961px) {
@@ -78,7 +95,7 @@
     justify-content: center;
     gap: calc(var(--u) * 2.5);
   }
-  /* Wurfzone: 6,4 mal 3 Würfel, Würfel liegen verstreut an Plätzen aus src/ui/pasch/dice3d.ts (--x, --y, --r) */
+  /* Wurfzone: 6,4 mal 3 Würfel, Würfel liegen verstreut an Plätzen aus src/ui/pasch/dice3d.ts (--pdx, --pdy, --pdr) */
   & .ptray {
     --s: min(calc(var(--u) * 13), calc((100vw - 60px) / 6.4));
     position: relative;
@@ -91,9 +108,9 @@
   & .ptray .pdie {
     --s: inherit;
     position: absolute;
-    left: calc(50% + var(--x, 0) * var(--s) - var(--s) / 2);
-    top: calc(50% + var(--y, 0) * var(--s) - var(--s) / 2);
-    rotate: var(--r, 0deg);
+    left: calc(50% + var(--pdx, 0) * var(--s) - var(--s) / 2);
+    top: calc(50% + var(--pdy, 0) * var(--s) - var(--s) / 2);
+    rotate: var(--pdr, 0deg);
   }
   & .ptray .pdie.air {
     visibility: hidden;

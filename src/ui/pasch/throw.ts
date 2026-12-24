@@ -346,7 +346,8 @@ export function flyIn(v: View, e: RollLog, done: () => void = NOOP): void {
   if (reduceMotion()) {
     p?.ghosts.forEach((g) => g.remove());
     [...PA.air].forEach(show);
-    els.forEach((el) => el?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 }));
+    // Am nativen Tisch sieht es niemand, und WebKit hielte jede dieser Animationen samt Würfel im Speicher
+    if (!app.scene?.('pasch')) els.forEach((el) => el?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 }));
     const ms = appFlight(e);
     if (!ms) {
       impact(mine, 0);
