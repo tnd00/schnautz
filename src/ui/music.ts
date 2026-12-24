@@ -265,6 +265,12 @@ export function sync(): void {
       at: ac.currentTime,
       from: POS[t],
     };
+    // Ein Stück belegt entpackt rund 28 MB, im Speicher bleibt nur, was zur laufenden Musik gehört
+    for (const k of BUF.keys()) {
+      if (list(t).includes(k)) continue;
+      BUF.delete(k);
+      READY.delete(k);
+    }
     plan(ac);
   });
 }
