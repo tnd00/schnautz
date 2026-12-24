@@ -5,7 +5,7 @@ import { isNewGame } from '../../src/game/games';
 import { rj } from '../../src/game/reject';
 import { ctxOfView, rejectText } from '../../src/content/texts';
 import { helloVerdict } from '../../src/net/host';
-import { hostOldSearch, keepsInvite, RESUME_GIVEUP_MS, searchStep } from '../../src/net/guest';
+import { HOST_OLD_JOIN_MS, hostOldSearch, keepsInvite, RESUME_GIVEUP_MS, searchStep } from '../../src/net/guest';
 import { wireReject } from '../../src/net/protocol';
 
 describe('Versionsvergleich', () => {
@@ -56,6 +56,19 @@ describe('Neulade-Pflicht beim Beitreten', () => {
     expect(searchStep(s, T0 + 5_000).t).toBe('wait');
     expect(searchStep(s, T0 + RESUME_GIVEUP_MS - 1).t).toBe('wait');
     expect(searchStep(s, T0 + RESUME_GIVEUP_MS).t).toBe('end');
+  });
+
+  it('W115: Der frische Beitritt in der App endet 70 s nach dem Tipp mit dem Grund, bevor sie selbst aufgibt', () => {
+    const TAP = 1_000_000;
+    const first = hostOldSearch(0, TAP + 4_000, TAP);
+    expect(first).toEqual({ first: true, since: TAP, resumeMs: HOST_OLD_JOIN_MS });
+    const s = { ...first, resume: true, signal: true, notFound: true, linked: false, tryAt: 0, slowAt: 0 };
+    // Bis dahin sucht er weiter: Oft lädt der Gastgeber gerade nach
+    expect(searchStep(s, TAP + HOST_OLD_JOIN_MS - 1)).toEqual({ t: 'wait', at: TAP + HOST_OLD_JOIN_MS });
+    expect(searchStep(s, TAP + HOST_OLD_JOIN_MS).t).toBe('end');
+    // Die App gibt nach 80 s auf (TischVerbinden.swift), auch die Prüfung einer offenen Verbindung passt noch davor
+    expect(HOST_OLD_JOIN_MS).toBeLessThanOrEqual(75_000);
+    expect(hostOldSearch(TAP, TAP + 30_000, TAP)).toEqual({ first: false, since: TAP });
   });
 
   it('lässt dieselbe Version durch, auch in kurzer Schreibweise', () => {
