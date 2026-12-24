@@ -5,6 +5,19 @@ export type { Release };
 
 export const CHANGELOG: readonly Release[] = [
   {
+    v: '2.29.5',
+    date: '2026-12-24',
+    title: 'Clear head',
+    groups: [
+      {
+        h: 'Pasch',
+        items: [
+          'On iPhone, iPad and in Safari, the dice no longer fill up the memory with every roll. So go ahead, one more game.',
+        ],
+      },
+    ],
+  },
+  {
     v: '2.29.4',
     date: '2026-12-24',
     title: 'Alone with the AIs',
@@ -268,5 +281,5 @@ export const CHANGELOG: readonly Release[] = [
       },
     ],
   },
-  ...DE.slice(12),
+  ...DE.slice(13),
 ];
