@@ -243,7 +243,8 @@ function launch(v: View, fl: PaFling): void {
         { transform: 'rotateX(0deg) rotateY(0deg)' },
         { transform: `rotateX(${k % 2 ? 360 : -360}deg) rotateY(720deg)` },
       ],
-      { duration: 520 + k * 40, iterations: Infinity },
+      // Länger als jedes Warten (rollbackDue), aber mit Ende, sonst gibt freeAnimations sie nie frei
+      { duration: 520 + k * 40, iterations: 10 },
     );
     ghosts.set(i, el);
   });

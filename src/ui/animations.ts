@@ -15,6 +15,30 @@ import { sign } from './sign';
 
 const EASE = 'cubic-bezier(.3,.7,.2,1)';
 
+/**
+ * Einmal beim Start: WebKit hält jede per Skript gestartete Animation samt ihrem Element im Speicher fest, auch wenn sie
+ * zu Ende und das Element längst weg ist, erst cancel() gibt beides frei. Deshalb endet hier jede von selbst. Was mit
+ * `fill` stehen bleibt, wird vorher zum Stil des Elements. Nach dem Ende heißt nach onfinish, dort geht das meiste weg.
+ */
+export function freeAnimations(): void {
+  const animate = Element.prototype.animate;
+  Element.prototype.animate = function (this: Element, frames, o) {
+    const a = animate.call(this, frames, o);
+    const stays = typeof o === 'object' && (o.fill === 'forwards' || o.fill === 'both');
+    a.addEventListener('finish', () =>
+      setTimeout(() => {
+        try {
+          if (stays && this.isConnected) a.commitStyles();
+        } catch {
+          // Ausgeblendet lässt sich nichts übernehmen, dann sieht es auch niemand
+        }
+        a.cancel();
+      }),
+    );
+    return a;
+  };
+}
+
 function elAt(sel: string, i: number): HTMLElement | null {
   return (document.querySelectorAll<HTMLElement>(sel)[i] as HTMLElement | undefined) ?? null;
 }

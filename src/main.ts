@@ -23,6 +23,7 @@ import { loadIce } from './net/ice';
 import { cleanCode } from './net/ids';
 import { isApp } from './ui/native';
 import { App } from './ui/app';
+import { freeAnimations } from './ui/animations';
 import { applyView } from './ui/apply';
 import { $ } from './ui/dom';
 import { initEvents, resumeBack } from './ui/events';
@@ -67,6 +68,7 @@ declare global {
 
 // Zuerst, damit auch Fehler beim Start im Dev-Menü landen
 initDevLog();
+freeAnimations();
 // Look, Thema und Ruhig an html, bevor irgendetwas gezeichnet wird
 applyLook();
 applyCalm();
