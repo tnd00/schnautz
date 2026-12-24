@@ -13,6 +13,7 @@ import { ctxOfState, rejectLog, rejectText } from '../content/texts';
 import { act } from '../game/actions';
 import { AFK_LIMIT } from '../game/clock';
 import { rematchOpen } from '../game/rematch';
+import { wasHuman } from '../game/seats';
 import { addLog } from '../game/state';
 import type { Action, DevFx, State, TossItem } from '../game/types';
 import { ownsCosm } from '../game/cosmetics';
@@ -153,6 +154,12 @@ const hms = (t: number): string => new Date(t).toLocaleTimeString('de-DE', { hou
 
 const host = (): State | null => (App.role === 'host' ? H.st : null);
 
+/** Um Coins verlässt nichts aus dem Dev-Menü das Gerät, auch nicht mit Testkonto: Sonst spulte man sich zum Sieg vor */
+const staked = (): boolean => !!(host() ?? App.view)?.rules.stake;
+const STAKED = 'An diesem Tisch geht es um Coins, hier wirkt das Dev-Menü nur auf diesem Gerät.';
+/** Effekte und Klänge an alle am Tisch? */
+const toAll = (): boolean => !!host() && DEV.toAll && !staked();
+
 const pick = <T>(arr: readonly T[]): T => arr[Math.floor(Math.random() * arr.length)];
 
 /** Jemand anderes am Tisch, am liebsten eine KI. */
@@ -163,7 +170,7 @@ function someoneElse(t: { players: { id: string; bot?: boolean }[] }): string | 
 
 /** Eine zufällige KI am Tisch. */
 function randomBot(): string | null {
-  const bots = host()?.players.filter((p) => p.bot && p.id !== App.me) ?? [];
+  const bots = host()?.players.filter((p) => p.bot && p.id !== App.me && !wasHuman(p)) ?? [];
   return bots.length ? pick(bots).id : null;
 }
 
@@ -176,6 +183,7 @@ function rematchBot(st: State): string | null {
 // ---------- Bereiche ----------
 
 function jumpsHTML(): string {
+  if (staked()) return note(STAKED);
   const st = host();
   const v = App.view;
   const mine = v && v.phase !== 'lobby' ? [btn('botme', 'KI zieht einmal für mich')] : [];
@@ -213,6 +221,7 @@ const cosmHTML = (): string =>
   );
 
 function reactHTML(): string {
+  if (staked()) return note(STAKED);
   const tosses = TOSS_ALL.map((t) => btn('toss', `${TOSS_ICON[t]} auf mich`, ` data-s="${t}"`));
   if (!host())
     return (
@@ -229,6 +238,7 @@ function reactHTML(): string {
 }
 
 function toAllHTML(): string {
+  if (staked()) return note(STAKED);
   if (!host())
     return note('Als Gast laufen Effekte und Klänge nur bei dir, weil nur der Gastgeber allen etwas schicken kann.');
   return `<label class="dall"><input type="checkbox" data-devall${DEV.toAll ? ' checked' : ''}> Bei allen am Tisch abspielen</label>`;
@@ -593,7 +603,8 @@ async function jump(j: Jump): Promise<void> {
       // Kurz Luft holen, damit Hinweis und Seite nicht einfrieren
       await new Promise((ok) => setTimeout(ok, i ? 0 : 60));
       const st = host();
-      if (!st) return;
+      // Während der Suche kann ein anderer Tisch aufgegangen sein
+      if (!st || staked()) return;
       const r = spool(st, App.me, j.goal, j.want, seed + i * 1_000_003, 250);
       if (r) {
         land(r);
@@ -636,11 +647,11 @@ function botMoveForMe(): void {
 /** Effekt oder Klang: beim Host als Logeintrag an alle, sonst nur hier. */
 function fx(e: { fx: DevFx; s?: string; to?: string }): void {
   const st = host();
-  if (st && DEV.toAll) {
+  if (st && toAll()) {
     addLog(st, { k: 'dev', fx: e.fx, ...(e.s ? { s: e.s } : {}), ...(e.to ? { to: e.to } : {}) });
     hostCommit();
   } else playDevFx(e);
-  dlog('dev', `${e.fx}${e.s ? ` ${e.s}` : ''}${st && DEV.toAll ? ', bei allen' : ', nur hier'}`);
+  dlog('dev', `${e.fx}${e.s ? ` ${e.s}` : ''}${toAll() ? ', bei allen' : ', nur hier'}`);
 }
 
 function tossAtMe(item: TossItem): void {
@@ -675,13 +686,13 @@ function stayAct(id: string, s: string): void {
   switch (id) {
     case 'sfx':
       unlockAudio();
-      if (host() && DEV.toAll) fx({ fx: 'sfx', s });
+      if (toAll()) fx({ fx: 'sfx', s });
       else sfx(s as SoundName);
       return;
     case 'sb': {
       unlockAudio();
       const bot = randomBot();
-      if (host() && DEV.toAll && bot) hostDo(bot, { type: 'sound', s, bot: true });
+      if (toAll() && bot) hostDo(bot, { type: 'sound', s, bot: true });
       else if (!boardSfx(s)) toast('Das Soundboard ist stumm oder der Ton ist aus.');
       return;
     }
@@ -712,6 +723,9 @@ function stayAct(id: string, s: string): void {
   }
 }
 
+/** Wirkt nur auf diesem Gerät, also auch um Coins erlaubt. Alles andere ist dort gesperrt, neue Knöpfe von selbst auch */
+const HARMLESS = new Set(['fx', 'boot', 'backhint', 'reload', 'allgames', 'hide']);
+
 /** Knöpfe im Dev-Menü. */
 export function devAct(id: string, t: HTMLElement): void {
   const s = t.dataset.s ?? '';
@@ -721,6 +735,10 @@ export function devAct(id: string, t: HTMLElement): void {
     return;
   }
   closeDev();
+  if (staked() && !HARMLESS.has(id)) {
+    toast(STAKED);
+    return;
+  }
   const st = host();
   const j = st ? JUMPS[st.game].find((x) => x.id === id) : undefined;
   if (j) {

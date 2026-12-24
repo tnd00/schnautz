@@ -36,6 +36,7 @@ import { initLazy, openRules, openUpdates } from './lazy';
 import { noteTap, shakeEl, showReject, skipAnnouncement, toast } from './feedback';
 import { ceremonyOn, ZER } from './ceremony';
 import { myTurn, pById } from './helpers';
+import { isApp } from './native';
 import { renderEmotes } from './render/emotes';
 import { render } from './render/index';
 import { legendOn, renderLegend } from './render/legend';
@@ -184,9 +185,11 @@ function withDev(fn: (m: typeof import('../dev/menu')) => void): void {
   import('../dev/menu').then(fn, () => toast(START_TEXT.devFail));
 }
 
-/** Fünf schnelle Tipps auf die Versionszeile unter Updates schalten das Dev-Menü frei. */
 const DEVTAP = { n: 0, at: 0 };
-function devTap(): void {
+/** Fünf schnelle Tipps auf die Versionszeile unter Updates schalten das Dev-Menü frei. Exportiert für dev-einsatz.test.ts */
+export function devTap(): void {
+  // In der App nur über ihr eigenes Dev-Menü für Testkonten (`sheet dev`), dort geht es um Coins
+  if (isApp()) return;
   const now = Date.now();
   DEVTAP.n = now - DEVTAP.at < 1500 ? DEVTAP.n + 1 : 1;
   DEVTAP.at = now;
