@@ -26,7 +26,7 @@ export const CHANGELOG: readonly Release[] = [
         h: 'Am Tisch',
         items: [
           'Aus der Lobby in die Partie sagt euch die App bei Durak und Spicker jetzt auch groß an, wer anfängt und was Trumpf ist.',
-          'Bei Shithead liegen 4er und Bombe in der App jetzt in der Mitte. Wer rechts zweimal nervös auf „Ausspielen“ tippt, wirft nichts mehr aus Versehen rein.',
+          'Bei Shithead liegen 4er und Bombe in der App jetzt in der Mitte und „Ausspielen“ bleibt rechts, auch für nervöse Daumen.',
         ],
       },
       {

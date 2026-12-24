@@ -9,6 +9,7 @@
  */
 import { goStake } from '../game/actions';
 import { toLobby } from '../game/flow';
+import { forgetRematch } from '../game/rematch';
 import { rj } from '../game/reject';
 import { MIN_SEATS } from '../game/constants';
 import { between, lacking, outSeat, startPlan } from '../game/seats';
@@ -120,7 +121,11 @@ export function callSync(fresh: readonly LogEntry[]): void {
   // gesetzt (unpaid.ts), ist er frei: Die Wertung mit dem Konto hat jeder schon in derselben Ansicht wie das Ende (`prev`)
   if (st && between(st)) {
     const todo = st.players.filter((p) => (p.bot ? !p.left && p.acc : H.recheck.delete(p.id)));
-    todo.forEach((p) => delete p.acc);
+    todo.forEach((p) => {
+      delete p.acc;
+      // Ab jetzt eine gewöhnliche KI, aber Revanche fordert sie nicht für die Person, die hier verloren hat
+      if (p.bot) forgetRematch(st, p.id);
+    });
     if (todo.length) hostCommit();
   }
   if (st?.phase === 'over') {

@@ -24,7 +24,7 @@ export const CHANGELOG: readonly Release[] = [
         h: 'At the table',
         items: [
           'Going from the lobby into a game of Durak or Sneak Peek, the app now also announces who starts and what is trump.',
-          'In Shithead, the buttons for fours and bombs now sit in the middle in the app. A nervous double tap on “Play” on the right no longer throws anything in by accident.',
+          'In Shithead, the buttons for fours and bombs now sit in the middle in the app and “Play” stays on the right, even for nervous thumbs.',
         ],
       },
       {

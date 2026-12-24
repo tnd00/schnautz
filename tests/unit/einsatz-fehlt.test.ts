@@ -162,6 +162,16 @@ describe('Fragen', () => {
     expect(await seen()).toBe(true);
   });
 
+  it('nach der Partie fordert die KI auf dem Platz keine Revanche für die Person', async () => {
+    paid(ACC(2));
+    await wait(PAY.ask + PAY.gap);
+    st.phase = 'over';
+    st.rematch = { can: [ANNA, BEN], by: null } as unknown as State['rematch'];
+    await commit();
+    expect(seat(BEN).acc).toBeUndefined();
+    expect(st.rematch!.can).toEqual([ANNA]);
+  });
+
   it('haben alle gesetzt, reicht eine Frage', async () => {
     await wait(300_000);
     expect(asked()).toHaveLength(1);
