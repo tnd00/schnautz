@@ -153,6 +153,7 @@ function step(st: State, now: number): boolean {
   const from = Math.max(now, C.quiet);
   const lobby = st.phase === 'lobby';
   const humans = st.players.filter((p) => !p.bot);
+  if (miss.length) C.lone = false;
   if (miss.some((p) => p.id === st.host)) {
     // Auf den Gastgeber wartet erst jemand, wenn ein Gast bereit ist
     if (miss.length === humans.length) return (clear(), false);
@@ -182,7 +183,6 @@ function step(st: State, now: number): boolean {
   C.tap = '';
   if (miss.length) {
     C.ask = 0;
-    C.lone = false;
     if (!C.end) {
       C.end = from + testMs(CALL.guests);
       H.lastIn = [C.end - testMs(CALL.byCode), C.end - testMs(CALL.byList)];
