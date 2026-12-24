@@ -188,12 +188,16 @@ describe('Stand', () => {
     expect(ready().join()).not.toContain('callcd');
   });
 
-  it('allein mit KIs lässt sich um Coins nicht starten', async () => {
+  it('allein mit KIs lässt sich auch um Coins starten, ganz allein nur mit Auffüllen', async () => {
     const { st, see } = await table();
+    st.rules.fill = false;
     st.players[1].bot = st.players[2].bot = true;
     await see();
+    expect(br.bridgeState().lobby).toMatchObject({ canStart: true, startWhy: '' });
+    st.players.length = 1;
+    await see();
     expect(br.bridgeState().lobby).toMatchObject({ canStart: false, startWhy: 'seat.tooFew' });
-    delete st.players[1].bot;
+    st.rules.fill = true;
     await see();
     expect(br.bridgeState().lobby).toMatchObject({ canStart: true, startWhy: '' });
   });

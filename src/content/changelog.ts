@@ -10,6 +10,19 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    v: '2.29.3',
+    date: '2026-12-24',
+    title: 'Allein unter KIs',
+    groups: [
+      {
+        h: 'Tische um Coins',
+        items: [
+          'Sitzt du allein mit KIs am Tisch, geht es auch um Coins wieder los. Deinen Einsatz bekommst du dabei immer zurück.',
+        ],
+      },
+    ],
+  },
+  {
     v: '2.29.2',
     date: '2026-12-24',
     title: 'Bitte recht freundlich',

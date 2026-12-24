@@ -24,7 +24,12 @@ vi.mock('../../src/ui/apply', () => ({ applyView: vi.fn() }));
 vi.mock('../../src/ui/screens', () => ({ setNet: vi.fn(), setWait: vi.fn(), showScreen: vi.fn() }));
 vi.mock('../../src/ui/reset', () => ({ resetTableUI: vi.fn() }));
 vi.mock('../../src/ui/events', () => ({ leaveTable: vi.fn() }));
-vi.mock('../../src/ui/feedback', () => ({ showReject: vi.fn(), toast: vi.fn(), annLeft: () => 0 }));
+vi.mock('../../src/ui/feedback', () => ({
+  showReject: vi.fn(),
+  toast: vi.fn(),
+  annLeft: () => 0,
+  ANN: { busy: false },
+}));
 vi.mock('../../src/net/directory', () => ({
   dirTick: () => void dir.ticks++,
   dirSure: () => dir.sure,
@@ -37,6 +42,7 @@ import { setOpenGuard } from '../../src/game/open-guard';
 import { seatGuest, successorOf, takeSeat } from '../../src/game/seats';
 import { addBot, addLog, newState } from '../../src/game/state';
 import type { Action, State, View } from '../../src/game/types';
+import { autoStart } from '../../src/net/autostart';
 import { CALL } from '../../src/net/call';
 import { H, hostCommit, hostResume, REJOIN_MS } from '../../src/net/host';
 import { sanitizeView } from '../../src/net/sanitize-view';
@@ -125,14 +131,60 @@ describe('Alle bereit', () => {
     expect(dir.ticks).toBeGreaterThan(0);
   });
 
-  it('allein oder nur mit KIs beginnt nichts', async () => {
+  /** Alle Gäste weg, dafür eine KI */
+  const alone = (): void => {
+    for (const id of [ANNA, BEN]) H.conns.delete(id);
     st.players = st.players.filter((p) => p.id === 'h');
     expect(addBot(st)).toBeNull();
+  };
+
+  it('allein mit KI geht es per Knopf sofort los, sobald das Verzeichnis das Konto kennt', async () => {
+    alone();
+    dir.sure = 'wait';
+    await go('h', { type: 'start' });
+    await wait(3000);
+    expect(st.phase).toBe('lobby');
+    dir.sure = 'ok';
+    await wait(600);
+    expect(running()).toBe(true);
+    expect(st.players.map((p) => !!p.bot)).toEqual([false, true]);
+    expect(H.call).toBeNull();
+    expect(showReject).not.toHaveBeenCalled();
+    expect(leaveTable).not.toHaveBeenCalled();
+  });
+
+  it('allein mit KI geht es nach dem Countdown von „Gleich spielen“ los', async () => {
+    alone();
+    autoStart(5000);
+    await wait(4900);
+    expect(st.phase).toBe('lobby');
+    await wait(700);
+    expect(running()).toBe(true);
+    expect(showReject).not.toHaveBeenCalled();
+  });
+
+  it('allein mit KI geht es mit „Neue Partie“ weiter, ohne den Tipp läuft nichts gegen den Gastgeber', async () => {
+    alone();
+    await over();
+    st.players.forEach((p) => (p.ready = !!p.bot));
+    hostCommit();
+    await wait(300_000);
+    expect(st.phase).toBe('over');
+    expect(leaveTable).not.toHaveBeenCalled();
+    await go('h', { type: 'ready' });
+    await wait(600);
+    expect(running()).toBe(true);
+  });
+
+  it('ganz allein ohne KI beginnt nichts, er bleibt bereit und bekommt keine Meldung', async () => {
+    alone();
+    st.players.length = 1;
     await go('h', { type: 'start' });
     await wait(120_000);
     expect(st.phase).toBe('lobby');
     expect(bereit()).toEqual(['h']);
-    expect(seen(ANNA).call).toBeUndefined();
+    expect(H.call).toBeNull();
+    expect(showReject).not.toHaveBeenCalled();
   });
 
   it('wartet auf die Bestätigung des Verzeichnisses', async () => {
@@ -249,6 +301,34 @@ describe('Gäste fehlen', () => {
     hostCommit();
     await wait(0);
     expect(seen('p-00000000000c').call).toEqual({ ms: CALL.guest, wait: ['p-00000000000c'] });
+  });
+
+  it('fliegen alle und eine KI sitzt da, ist der Tisch 10 Sekunden offen, dann geht es mit ihr los', async () => {
+    expect(addBot(st)).toBeNull();
+    await go('h', { type: 'start' });
+    await wait(CALL.guest + 600);
+    expect(st.players.map((p) => !!p.bot)).toEqual([false, true]);
+    expect(H.goAt).toBeGreaterThan(Date.now() + CALL.open - 1200);
+    await wait(CALL.open - 1200);
+    expect(st.phase).toBe('lobby');
+    // Kommt in der Zeit jemand, bekommt er seine vollen 20 Sekunden und es wird ohne ihn nichts gestartet
+    sit('p-00000000000c', 'Cem');
+    hostCommit();
+    await wait(0);
+    expect(seen('p-00000000000c').call).toMatchObject({ wait: ['p-00000000000c'] });
+    await wait(5000);
+    expect(st.phase).toBe('lobby');
+    await go('p-00000000000c', { type: 'ready' });
+    await wait(600);
+    expect(running()).toBe(true);
+  });
+
+  it('fliegen alle und niemand kommt nach, geht es nach den 10 Sekunden mit der KI los', async () => {
+    expect(addBot(st)).toBeNull();
+    await go('h', { type: 'start' });
+    await wait(CALL.guest + CALL.open + 1800);
+    expect(running()).toBe(true);
+    expect(st.players.map((p) => !!p.bot)).toEqual([false, true]);
   });
 
   it('nach der Partie erst nach der Zeremonie, dann über die Lobby, wer bereit ist, bleibt es', async () => {

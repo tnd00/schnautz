@@ -8,7 +8,8 @@
 import { goStake } from '../game/actions';
 import { toLobby } from '../game/flow';
 import { rj } from '../game/reject';
-import { between, lacking, outSeat } from '../game/seats';
+import { MIN_SEATS } from '../game/constants';
+import { between, lacking, outSeat, startPlan } from '../game/seats';
 import { pIdx } from '../game/state';
 import type { ActResult, LogEntry, Player, State } from '../game/types';
 import { App } from '../ui/app';
@@ -199,8 +200,9 @@ function step(st: State, now: number): boolean {
   }
   C.due = {};
   H.call = null;
-  // Allein spielt niemand um Coins, der Tisch wartet auf den Nächsten
-  if (humans.length < 2) return (clear(), false);
+  // Allein mit KIs geht es los wie ohne Einsatz: Setzt nur eine Person, gibt der Server den Einsatz zurück. Reichen die
+  // Leute nicht, wartet der Tisch auf den Nächsten und das „Bereit“ des Gastgebers bleibt
+  if (startPlan(st).n < MIN_SEATS) return (clear(), false);
   if (now < C.open) return false;
   C.ask ||= now;
   dirTick(st, App.code);

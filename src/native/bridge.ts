@@ -385,8 +385,6 @@ function startWhy(v: View, host: boolean): string {
   if (!host) return 'any.hostOnly';
   if (v.phase !== 'lobby') return 'any.running';
   if (v.players.length > maxSeats(v.game)) return 'seat.tooMany';
-  // W100: Um Coins spielt niemand allein gegen KIs
-  if (v.rules.stake && v.players.filter((p) => !p.bot).length < 2) return 'seat.tooFew';
   return startPlan(v).n < MIN_SEATS ? 'seat.tooFew' : '';
 }
 

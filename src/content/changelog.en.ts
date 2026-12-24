@@ -5,6 +5,17 @@ export type { Release };
 
 export const CHANGELOG: readonly Release[] = [
   {
+    v: '2.29.3',
+    date: '2026-12-24',
+    title: 'Alone with the AIs',
+    groups: [
+      {
+        h: 'Coin tables',
+        items: ['If it is just you and the AIs, a coin table starts again. You always get your stake back.'],
+      },
+    ],
+  },
+  {
     v: '2.29.2',
     date: '2026-12-24',
     title: 'Play nice',
@@ -255,5 +266,5 @@ export const CHANGELOG: readonly Release[] = [
       },
     ],
   },
-  ...DE.slice(11),
+  ...DE.slice(12),
 ];
