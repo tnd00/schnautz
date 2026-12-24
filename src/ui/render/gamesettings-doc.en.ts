@@ -10,7 +10,7 @@ import { rj } from '../../game/reject';
 import type { GameKind, Rules, View } from '../../game/types';
 import { num } from '../dom';
 import { pById } from '../helpers';
-import { resetRulesFor, ruleDefs, turnLabel, type RuleDef } from './gamesettings';
+import { perTurn, resetRulesFor, ruleDefs, turnLabel, type RuleDef } from './gamesettings';
 
 type Value = boolean | number | string;
 
@@ -62,7 +62,7 @@ export function turnSub(s: number, game: GameKind): string {
   }
 }
 
-export const TIME_TITLE = 'Time per turn';
+export const timeTitle = (g: GameKind): string => `Time ${perTurn(g)}`;
 
 /** Lives limits as in sanitizeRules (src/game/state.ts) */
 const LIVES_MIN = 1;
@@ -149,7 +149,7 @@ function itemsOf(r: Rules, g: GameKind): GameSettingsItem[] {
     })),
     {
       key: 'turnSecs',
-      title: TIME_TITLE,
+      title: timeTitle(g),
       text: turnSub(s, g),
       kind: 'choice',
       value: s,

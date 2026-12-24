@@ -38,7 +38,7 @@
       {
         "key": "cb.kami",
         "title": "Kamikaze",
-        "text": "Zwei Damen und beide schwarzen Könige, alle anderen bekommen 50",
+        "text": "Genau zwei Damen und zwei schwarze Könige, alle anderen bekommen 50",
         "kind": "toggle",
         "value": true,
         "locked": "Das geht nur in der Lobby."
@@ -70,7 +70,7 @@
       {
         "key": "cb.guard",
         "title": "Rufer geschützt",
-        "text": "Aus Cambio, nach dem Ruf sicher vor Tausch",
+        "text": "Aus Cambio, nach dem Ruf sicher vor Tausch und fremdem Schnappen",
         "kind": "toggle",
         "value": false,
         "locked": "Das geht nur in der Lobby."

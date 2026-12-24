@@ -55,7 +55,7 @@
         },
         {
           "label": "100",
-          "text": "**Zurück auf 50** Genau 100 Punkte fallen einmal pro Partie auf 50."
+          "text": "**Zurück auf 50** Wer genau 100 Punkte hat, fällt einmal pro Partie auf 50."
         },
         {
           "label": "💥",
@@ -67,7 +67,7 @@
         },
         {
           "label": "⚡",
-          "text": "**Schnappen** Gleichen Wert jederzeit auf die Ablage werfen, außer der Reihe per Halten. Daneben kostet eine Strafkarte."
+          "text": "**Schnappen** Gleichen Wert auf die Ablage werfen, auch außer der Reihe. Daneben kostet eine Strafkarte."
         },
         {
           "label": "💤",
@@ -103,7 +103,7 @@
         "jump": "Zug",
         "paragraphs": [
           "Du ziehst vom Stapel oder nimmst die oberste Karte der Ablage. Die Karte tauschst du gegen eine deiner Karten ein, die alte kommt offen auf die Ablage. Eine Karte von der Ablage musst du eintauschen, sie liegt danach offen vor dir.",
-          "Du darfst auch mehrere Karten mit gleichem Wert auf einmal gegen die gezogene eintauschen. Dann liegen weniger Karten vor dir. Haben sie nicht alle den gleichen Wert, bleiben sie offen liegen, die gezogene geht auf die Ablage und du bekommst eine Strafkarte.",
+          "Du darfst auch mehrere Karten mit gleichem Wert auf einmal gegen die neue eintauschen. Dann liegen weniger Karten vor dir. Haben sie nicht alle den gleichen Wert, bleiben sie offen liegen, die neue geht auf die Ablage und du bekommst eine Strafkarte.",
           "Eine Karte vom Stapel darfst du auch gleich wieder ablegen. Hat sie eine Fähigkeit, darfst du sie nutzen."
         ]
       },
@@ -121,7 +121,7 @@
         "title": "Spick rufen",
         "paragraphs": [
           "Glaubst du, dass du am wenigsten hast, rufst du statt zu ziehen Spick. Alle anderen sind dann noch genau einmal dran, danach wird aufgedeckt.",
-          "Ist der Stapel leer, endet die Runde auch ohne Spick."
+          "Ist der Stapel vorher leer, ist die Runde sofort vorbei, mit oder ohne Spick."
         ]
       },
       {
@@ -130,7 +130,7 @@
         "paragraphs": [
           "Am Ende zählt die Summe deiner Karten. Wer Spick ruft und am wenigsten hat, bekommt 0 Punkte, eine Summe unter 0 bleibt stehen. Gleichstand reicht dafür. Hat jemand weniger, gibt es die eigene Summe und 10 Strafpunkte obendrauf. Großes Maul, große Strafe.",
           "Liegen bei jemandem genau zwei Damen und zwei schwarze Könige und sonst nichts, ist das Kamikaze. Alle anderen bekommen 50 Punkte, die Person selbst 0. Das schlägt jeden Spick-Ruf.",
-          "Wer genau auf 100 Punkte kommt, fällt auf 50 zurück. Das klappt einmal pro Partie."
+          "Wer genau auf 100 Punkte kommt, fällt auf 50 zurück. Das klappt bei jedem einmal pro Partie."
         ]
       },
       {
@@ -149,8 +149,8 @@
       {
         "title": "Schnappen",
         "paragraphs": [
-          "Liegt oben auf der Ablage eine Karte und du hast eine mit dem gleichen Wert, darfst du sie während der Runde jederzeit draufwerfen, auch wenn du nicht dran bist. Dann liegt eine Karte weniger vor dir.",
-          "Bist du nicht dran, hältst du deine Karte kurz gedrückt, bis der Ring voll ist. Ein kurzer Tipp schnappt nie, so landet nichts aus Versehen auf der Ablage. Am Zug und mit der Tastatur geht es über den Knopf ⚡ Schnappen.",
+          "Liegt oben auf der Ablage eine Karte und du hast eine mit dem gleichen Wert, darfst du sie draufwerfen, auch wenn du nicht dran bist. Dann liegt eine Karte weniger vor dir. Hast du gerade selbst gezogen, beende erst deinen Zug.",
+          "Zieh deine Karte auf die Ablage oder tippe erst auf ⚡ Schnappen und dann auf die Karte. Bist du nicht dran, kannst du sie im Browser auch gedrückt halten, bis der Ring voll ist. Ein kurzer Tipp allein schnappt nie.",
           "Hat jemand die Karte gerade erst überdeckt, zählt dein Schnapp noch eine Sekunde lang. Deine Karte kommt dann direkt auf die gesehene.",
           "Liegst du daneben, bleibt deine Karte offen liegen und du bekommst eine Strafkarte. Also erst denken, dann schnappen."
         ]
@@ -177,7 +177,7 @@
       {
         "title": "Zeitlimit",
         "paragraphs": [
-          "Jeder Zug hat 45 Sekunden, das Ansehen zu Beginn jeder Runde 90. Legst du eine Karte mit Fähigkeit ab, bekommst du 10 Sekunden dazu. Läuft die Zeit ab, spielt die KI einmal für dich, danach spielst du ganz normal weiter. Läuft sie dreimal hintereinander ab, spielt die KI so lange für dich, bis du „Ich bin wieder da“ tippst. Solange Karten fliegen, steht die Uhr."
+          "Jeder Zug hat 45 Sekunden, das Ansehen zu Beginn jeder Runde 90. Legst du eine Karte mit Fähigkeit ab, bekommst du 10 Sekunden dazu. Läuft die Zeit ab, spielt die KI deinen Zug zu Ende, danach spielst du ganz normal weiter. Läuft sie dreimal hintereinander ab, spielt die KI so lange für dich, bis du „Ich bin wieder da“ tippst. Solange Karten fliegen, steht die Uhr."
         ]
       }
     ]

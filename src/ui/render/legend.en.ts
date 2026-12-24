@@ -88,7 +88,7 @@ function legendDurak(rules: Rules): LegendItem[] {
     [
       '+',
       'Pile on',
-      'Everyone except the defender may pile on with ranks already on the table. If you passed, wait for a new rank.',
+      'Everyone except the defender may pile on with ranks already on the table. If you passed, wait for a new rank or a pickup.',
     ],
     [`${DK_MAX_ATTACK}×`, `Max ${DK_MAX_ATTACK}`, 'Never more attack cards than the defender held at the start.', 'e'],
   ];
@@ -103,7 +103,7 @@ function legendDurak(rules: Rules): LegendItem[] {
   it.push([
     '✓',
     'Bito',
-    'All beaten and everyone passed. The cards go on the bito pile, the defender attacks next.',
+    'All beaten and nobody piles on anymore. The cards go on the bito pile, the defender attacks next.',
     'e',
   ]);
   it.push([
@@ -137,7 +137,7 @@ function legendCabo(rules: Rules): LegendItem[] {
     ['7/8', 'Look', 'Draw from the deck, discard it and look at one of your cards.'],
     ['9/10', 'Spy', "Discard it and look at someone else's card."],
     ['J/Q', 'Blind swap', "Discard it and swap one of your cards unseen for someone else's."],
-    ['2×', 'Swap a set', 'Swap in cards of the same rank at once. Get it wrong and you take a penalty card.', 'e'],
+    ['2×', 'Swap a set', 'Swap in cards of the same value at once. Get it wrong and you take a penalty card.', 'e'],
     [
       '📣',
       'Call Peek',
@@ -147,7 +147,7 @@ function legendCabo(rules: Rules): LegendItem[] {
     [
       `${CB_RESET_AT}`,
       `Back to ${CB_RESET_TO}`,
-      `Exactly ${CB_RESET_AT} points drop to ${CB_RESET_TO} once per game.`,
+      `Land on exactly ${CB_RESET_AT} points and you drop to ${CB_RESET_TO}, once per game.`,
       'e',
     ],
   ];
@@ -170,7 +170,7 @@ function legendCabo(rules: Rules): LegendItem[] {
     it.push([
       '⚡',
       'Snap',
-      'Throw the same rank on the discard pile any time, out of turn by holding. Get it wrong and you take a penalty card.',
+      'Throw the same value on the discard pile, even out of turn. Get it wrong and you take a penalty card.',
       'e',
     ]);
   if (R.snap && R.steal)
@@ -189,7 +189,7 @@ function legendPasch(rules: Rules): LegendItem[] {
     it.push(
       ['3×', 'Three of a kind', 'Three the same, counts all dice.'],
       ['4×', 'Four of a kind', 'Four the same, counts all dice.'],
-      ['FH', `Full house ${PA_FIXED.full}`, 'Three the same and two the same.'],
+      ['FH', `Full house ${PA_FIXED.full}`, 'Three the same and two others the same.'],
       ['4↗', `Small straight ${PA_FIXED.small}`, 'Four dice in a row.'],
       ['5↗', `Large straight ${PA_FIXED.large}`, 'Five dice in a row.'],
       ['5×', `Yacht ${PA_FIXED.pasch}`, 'Five of the same.', 'e'],
@@ -199,12 +199,15 @@ function legendPasch(rules: Rules): LegendItem[] {
     it.push([
       '🎲',
       `Extra Yachts +${R.hundred ? PA_EXTRA_BIG : PA_EXTRA}`,
-      R.force
-        ? 'Joker, first into the matching upper box, then down below.'
-        : 'Joker, free choice of the matching upper box or any open lower box.',
+      `Only once Yacht has ${PA_FIXED.pasch}.` +
+        (R.order
+          ? ''
+          : R.force
+            ? ' Then a joker, first into the matching upper box.'
+            : ' Then a joker, matching box up top or any down below.'),
       'e',
     ]);
-  if (R.call) it.push(['📢', 'Call it', 'After the first roll, call a box and only score there.', 'e']);
+  if (R.call) it.push(['📢', 'Call it', 'Before the second roll, call a box and only score there.', 'e']);
   if (R.order) it.push(['↓', 'Top to bottom', 'Always the topmost open box.', 'e']);
   it.push(['🤝', 'Opening roll and roll-off', 'Highest roll starts, a tie at the top rolls again.', 'e']);
   return it;

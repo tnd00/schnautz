@@ -77,7 +77,7 @@ describe('rulesDoc', () => {
     const v = tableView(g);
     const d = rulesDoc(g, v);
     expect(d.atTable).toBe(true);
-    expect(d.sonder.map((n) => n.title)).toContain('45 s pro Zug');
+    expect(d.sonder.map((n) => n.title)).toContain(g === 'pasch' ? '45 s pro Wurf' : '45 s pro Zug');
     expect(d.sonder.length).toBeGreaterThanOrEqual(2);
     expect(d.sections.at(-1)?.paragraphs[0]).toContain('45 Sekunden');
     expect(d).not.toEqual(rulesDoc(g, null));
