@@ -501,6 +501,12 @@ describe('match.own, die Zusage dieses Geräts', () => {
     st.players.slice(1).forEach((p) => (p.online = false));
     await see();
     expect(ask()).toBe('Tisch auflösen? Dann ist der Tisch für alle zu und deine 400 Coins Einsatz können weg sein.');
+    // Verbunden, aber weg (dreimal Zeit um): Er bekommt das Auflösen mit und übernimmt nicht
+    st.players.slice(1).forEach((p) => Object.assign(p, { online: true, away: true }));
+    await see();
+    expect(ask()).toBe(
+      'Tisch auflösen? Dann ist der Tisch für alle zu. Die Einsätze kommen zurück, das kann einen Tag dauern.',
+    );
     // Alle anderen gegangen: Es meldet niemand mehr, der Server zahlt zurück
     st.players.slice(1).forEach((p) => Object.assign(p, { bot: true, left: true, online: true }));
     await see();
