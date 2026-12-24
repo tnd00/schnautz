@@ -191,13 +191,14 @@ it('Wer ein fremdes Konto nennt, fliegt danach, die anderen spielen', async () =
   expect(st.phase).not.toBe('lobby');
 });
 
-it('Antwortet der Server gar nicht, bleibt der Tisch nicht für immer stehen', async () => {
+it('Antwortet der Server lange gar nicht, fliegt trotzdem niemand, und danach geht es los', async () => {
   await crash(30_000);
   S.down = true;
   prove(back(BEN, 'n-ben00001'), ACC(2), 'n-ben00001');
-  await wait(85_000);
-  expect(ids()).toContain(BEN);
-  await wait(50_000);
-  expect(ids()).toEqual([ANNA]);
-  expect(st.phase).toBe('lobby');
+  await wait(240_000);
+  expect([ids(), st.phase]).toEqual([[ANNA, BEN], 'lobby']);
+  S.down = false;
+  await wait(30_000);
+  expect(ids()).toEqual([ANNA, BEN]);
+  expect(st.phase).not.toBe('lobby');
 });

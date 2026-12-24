@@ -30,8 +30,6 @@ export const CALL = {
   guest: 20_000,
   /** 2.30: So lange wartet die Frist eines Gasts höchstens auf diese Antwort */
   proof: 15_000,
-  /** 2.30: So lange nimmt der Server einen Nachfolger höchstens nicht an (75 s), bis dahin läuft keine Frist */
-  early: 90_000,
   /** Alle Gäste zusammen, danach geht es mit den Bereiten los */
   guests: 60_000,
   /** Gastgeber nach der Partie und in der Lobby */
@@ -57,8 +55,6 @@ const C = {
   iv: null as ReturnType<typeof setInterval> | null,
   /** Bis dahin läuft die Zeremonie, vorher beginnt keine Uhr */
   quiet: 0,
-  /** Gastgeber seit, davor kannte der Server ihn nicht */
-  born: 0,
   /** Ende je Platz, der fehlt. Wer nicht darin steht, dessen Frist läuft noch nicht */
   due: {} as Record<string, number>,
   /** Bis wann die Frist je Platz höchstens auf die Antwort zum Konto wartet */
@@ -98,7 +94,7 @@ export function callSync(fresh: readonly LogEntry[]): void {
   const st = H.st;
   if (st && C.st !== st) {
     stop();
-    Object.assign(C, { st, born: Date.now() });
+    C.st = st;
   }
   if (st?.phase === 'over') {
     const ms = revealDelayOf(st.game, fresh, seqMsOf([...fresh]), { ffwd: ffwdInLog(st.log), result: st.result });
@@ -140,9 +136,10 @@ function dueOf(p: Player, from: number, now: number, early: boolean): number | n
     return p.rejoin;
   }
   if (C.back.delete(p.id) && p.online) delete C.due[p.id];
-  if (early) return null;
+  // Wer nach der Suchfrist fehlt, räumt den Platz trotzdem
+  if (early) return p.online ? null : (C.due[p.id] ?? null);
   if (C.due[p.id]) return C.due[p.id];
-  if (!p.acc && !accSaid(p.id) && now < (C.hold[p.id] ??= from + testMs(CALL.proof))) return null;
+  if (!p.acc && !accSaid(p.id) && now < (C.hold[p.id] ??= Math.min(from + testMs(CALL.proof), C.end))) return null;
   return Math.min(from + testMs(CALL.guest), C.end);
 }
 
@@ -152,8 +149,8 @@ function step(st: State, now: number): boolean {
   const from = Math.max(now, C.quiet);
   const lobby = st.phase === 'lobby';
   const humans = st.players.filter((p) => !p.bot);
-  // Der Server hält den vorigen Gastgeber noch für da
-  const early = now - C.born < testMs(CALL.early) ? dirEarly(st) : null;
+  // Hat der Server diesen Gastgeber noch nicht angenommen, kann um Coins nichts beginnen und niemand sein Konto beweisen
+  const early = dirEarly(st);
   if (miss.some((p) => p.id === st.host)) {
     // Auf den Gastgeber wartet erst jemand, wenn ein Gast bereit ist
     if (early || miss.length === humans.length) return (clear(), false);

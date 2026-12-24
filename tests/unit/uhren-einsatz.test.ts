@@ -311,19 +311,27 @@ describe('Das Konto ist noch nicht beantwortet (2.30)', () => {
     expect(ids()).not.toContain(CEM);
   });
 
-  it('Die 60 Sekunden für alle gelten weiter', async () => {
-    await cem();
-    st.players.find((p) => p.id === BEN)!.ready = false;
-    await wait(18_000);
-    await go(BEN, { type: 'ready' });
-    await wait(25_000);
-    expect(ids()).not.toContain(CEM);
-    const end = H.lastIn![0] + CALL.byCode;
+  it('Die 60 Sekunden für alle gelten weiter, auch wer kurz vor Schluss aus der Liste kommt', async () => {
+    const t = Date.now();
+    const at = (ms: number) => wait(t + ms - Date.now());
+    await go(ANNA, { type: 'ready' });
+    await go('h', { type: 'start' });
+    // Immer fehlt noch jemand, sonst ginge es vorher los
+    await at(19_000);
+    sit(CEM, 'Cem');
+    hostCommit();
+    await at(38_000);
     sit('p-00000000000d', 'Dora');
+    hostCommit();
+    await at(CALL.guests - CALL.byList - 500);
+    expect(ids()).toEqual(['h', ANNA, 'p-00000000000d']);
+    sit('p-00000000000e', 'Edda');
     delete st.players.at(-1)!.acc;
     hostCommit();
-    await wait(end - Date.now() + 600);
-    expect(ids()).not.toContain('p-00000000000d');
+    await at(CALL.guests - 600);
+    expect(ids()).toContain('p-00000000000e');
+    await at(CALL.guests + 600);
+    expect(ids()).toEqual(['h', ANNA]);
   });
 });
 
@@ -504,16 +512,17 @@ describe('Nach einem Absturz', () => {
     expect(ids()).toContain(BEN);
   });
 
-  it('Nimmt der Server ihn gar nicht an, laufen die Uhren nach 90 Sekunden trotzdem', async () => {
+  it('Wer nicht zurückkommt, räumt den Platz auch, wenn der Herzschlag die Suchfrist zuerst löscht', async () => {
     await go(ANNA, { type: 'ready' });
     await go(BEN, { type: 'ready' });
     dir.early = 'soon';
     await crash();
     await back(BEN);
-    await wait(CALL.early - 1000);
-    expect(ids()).toContain(BEN);
-    await wait(1000 + CALL.proof + CALL.guest + 1200);
-    expect(ids()).toEqual([ANNA]);
+    await wait(REJOIN_MS - 600);
+    // Wie hostHeartbeat in host.ts
+    delete st.players.find((p) => p.id === 'h')!.rejoin;
+    await wait(1200);
+    expect(ids()).toEqual([ANNA, BEN]);
   });
 
   it('Alle bereit, nur der Server hält den alten Gastgeber noch für da: warten statt absagen', async () => {
