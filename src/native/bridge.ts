@@ -1159,7 +1159,8 @@ function dropYes(): void {
     // Beginnt die zugesagte Partie, räumt der Gastgeber „Bereit“ ebenso, dann steht die nächste Nummer schon weiter
     const open = between(v) && y.n === nextN(v);
     const ready = !!v.players.find((p) => p.id === v.me)?.ready;
-    if (!sameYes(y, v) || (open && y.on && !ready)) LS.del(YES_KEY);
+    // Eine Partie, die ohne Einsatz begann (`solo`), bleibt es, auch wenn ein Gastgeber das später anders sagt
+    if (!sameYes(y, v) || v.solo === y.n || (open && y.on && !ready)) LS.del(YES_KEY);
     else if (open && ready && !y.on) LS.set(YES_KEY, { ...y, on: true } satisfies Yes);
   } else if (sat && !App.role) {
     sat = false;

@@ -421,8 +421,9 @@ describe('match.own, die Zusage dieses Geräts', () => {
     const { App } = await import('../../src/ui/app');
     Object.assign(App, { role: 'host', me: 'h', code: 'ABCDE', view: v });
     expect(own()).toBe(false);
+    // Lässt ein umgebauter Gastgeber `solo` mittendrin weg, setzt trotzdem niemand nachträglich
     App.view = { ...v, solo: undefined };
-    expect(own()).toBe(true);
+    expect(own()).toBe(false);
     Object.assign(App, { role: null, view: null });
 
     // Dieselbe Runde, jetzt mit Ben um Coins
