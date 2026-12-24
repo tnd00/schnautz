@@ -56,6 +56,7 @@ beforeAll(async () => {
 }, 60_000);
 afterAll(() => {
   command({ t: 'tisch', an: false });
+  App.view = null;
   vi.unstubAllGlobals();
 });
 beforeEach(() => {
