@@ -99,6 +99,7 @@ afterEach(() => {
   G.nonce = '';
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
 });
 
 const account = async (id: string | null) => {
@@ -244,6 +245,12 @@ it('Gastgeber und Tische ohne Einsatz brauchen keine Anmeldung', async () => {
   posted.length = 0;
   acts.length = 0;
   await see();
+  expect([asks(), accs()]).toEqual([[], [ACC]]);
+});
+
+it.each(['VITE_NO_LIVE', 'VITE_UPDATE_BASE'])('Ein Testbau (%s) bittet die App nie um eine Anmeldung', async (k) => {
+  vi.stubEnv(k, '1');
+  await account(ACC);
   expect([asks(), accs()]).toEqual([[], [ACC]]);
 });
 

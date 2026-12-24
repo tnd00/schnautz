@@ -1036,6 +1036,8 @@ const BELEG_SLOW_MS = 30_000;
 /** Darf das Konto an den Platz? Sonst die App bitten, es beim Server anzumelden */
 function belegt(v: View, id: string): boolean {
   if (App.role !== 'guest' || !v.rules.stake) return true;
+  // Ein Testbau schreibt nichts Echtes, dort fragt auch der Gastgeber nicht (dirAllowed)
+  if (noLive() || import.meta.env.VITE_UPDATE_BASE) return true;
   const n = G.nonce;
   if (beleg.n !== n || beleg.id !== id) Object.assign(beleg, { n, id, ok: false, at: 0, asked: 0, no: 0 });
   if (beleg.ok) return true;

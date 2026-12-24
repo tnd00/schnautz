@@ -115,6 +115,7 @@ afterEach(() => {
   H.st = null;
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
 });
 
 it('Erst mit der Bestätigung steht das Konto am Platz', async () => {
@@ -328,6 +329,12 @@ it('Ohne Einsatz gilt das Konto wie bisher sofort, mit dem Einsatz fällt es an 
   await name(tom, ACC);
   expect(act(st, 'h', { type: 'rules', rules: { turnSecs: 30 } })).toBeNull();
   expect(seat().acc).toBe(ACC);
+});
+
+it.each(['VITE_NO_LIVE', 'VITE_UPDATE_BASE'])('Ein Testbau (%s) fragt den Server nicht', async (k) => {
+  vi.stubEnv(k, '1');
+  await name(tom, ACC);
+  expect([S.asked.length, seat().acc]).toEqual([0, ACC]);
 });
 
 it('Fällt der Einsatz weg, während die Frage läuft, zählt die Antwort nicht', async () => {
