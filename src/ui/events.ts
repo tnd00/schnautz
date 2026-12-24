@@ -242,7 +242,7 @@ export function leaveAsk(): [text: string, ok: string] {
   return [text, UI_TEXT.ask.leaveOk];
 }
 
-/** `why`: Nicht die Person geht, die Uhr (W100) oder der fehlende Einsatz (2.30) nimmt dem Gastgeber den Platz */
+/** `why`: Nicht die Person geht, die Uhr nimmt dem Gastgeber den Platz (W100) */
 export function leaveTable(why?: 'slow'): void {
   // W27: Der Gastgeber übergibt an den Nachfolger oder löst ohne ihn auf (src/net/handover.ts, lädt nach). Erst
   // danach räumt die Oberfläche ab, die Übergabe braucht den Stand noch

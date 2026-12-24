@@ -398,6 +398,22 @@ describe('Verlassen', () => {
     expect(gone).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['von Hand', () => (act(H.st!, 'h', { type: 'host', id: 'p-mia' }), HO.handOff())],
+    ['ohne Einsatz', () => HO.hostUnpaid(() => undefined)],
+  ])('2.30: Fiel derweil der Vermittlungsserver aus, meldet sich der Gastgeber danach neu an (%s)', (_, give) => {
+    const st = table();
+    expect(act(st, 'h', { type: 'start' }, rngF(1))).toBeNull();
+    asHost(st);
+    const reconnect = vi.fn(() => void Object.assign(peer, { disconnected: false, open: true }));
+    give();
+    Object.assign(peer, { open: false, disconnected: true, reconnect });
+    vi.advanceTimersByTime(HO.ACK_MS * 2);
+    expect(H.peer).toBe(peer);
+    vi.advanceTimersByTime(10_000);
+    expect(reconnect).toHaveBeenCalledOnce();
+  });
+
   it('2.30: Geht er währenddessen selbst, ist der Tisch zu wie beim Verlassen', () => {
     const st = table();
     expect(act(st, 'h', { type: 'start' }, rngF(1))).toBeNull();

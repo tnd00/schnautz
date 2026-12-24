@@ -519,7 +519,7 @@ export function hostHello(
   if (st.rules.stake && !sl) return rejectConn(conn, st, pid, rj(m.ac ? 'open.device' : 'stake.app'));
   // 2.30: Wer weg war, als die KI den Platz ohne Einsatz übernahm, erfährt den Grund hier. Ohne das hieße es nur, alle
   // Plätze seien besetzt, und der gemerkte Tisch wäre weg
-  const was = st.players[pIdx(st, H.alias[pid] ?? pid)];
+  const was = st.players[pIdx(st, pid)] ?? st.players[pIdx(st, H.alias[pid])];
   if (st.rules.stake && !between(st) && st.paid === st.evening?.starts && was?.bot && was.acc && !was.left)
     return rejectConn(conn, st, pid, rj('stake.unpaid'));
   const seat = helloSeat(st, H.keys, H.alias, pid, key, name, () => genId('p'), dh);

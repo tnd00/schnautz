@@ -13,6 +13,7 @@ import type { State, View } from '../game/types';
 import { App } from '../ui/app';
 import { dlog } from '../ui/devlog';
 import { LS } from '../ui/storage';
+import { setNet } from '../ui/screens';
 import { clearBackMark } from '../ui/update';
 import { SEAT } from '../content/texts/seat';
 import { hostNote } from '../ui/effects';
@@ -33,7 +34,7 @@ import { genId, PREFIX, peerOptions } from './ids';
 import { peerLib } from './peerlib';
 import { asMessage, asSavedHost, type HostMessage, type SavedHost } from './protocol';
 import { sanitizeState } from './sanitize-view';
-import { safeDestroy } from './signal';
+import { keepSignal, safeDestroy } from './signal';
 import { releaseHostLock, tryHostLock } from './tablock';
 
 /** Stand für den Nachfolger: wie der Speicher des Gastgebers, dazu die Schlüssel fürs Verzeichnis (src/net/dirkeys.ts) */
@@ -248,6 +249,12 @@ function stay(o: Out, st: State): void {
   });
   Object.assign(H, { st, peer: o.peer, conns: o.conns, keys: o.keys, live: true, leaving: false });
   hostCommit();
+  // Ging der Vermittlungsserver derweil verloren, hat das niemand gemerkt (cur in hostOpen). Ohne ihn wäre der Tischcode
+  // frei, ein Nachfolger könnte ihn öffnen und es gäbe zwei Gastgeber
+  if (o.peer.disconnected) {
+    setNet('reconnecting');
+    keepSignal(o.peer, () => H.peer === o.peer);
+  }
 }
 
 function failed(o: Out): void {
