@@ -150,6 +150,9 @@ export const UI_TEXT = {
     toLobbyOk: 'Yes, to the lobby',
     restartOk: 'Yes, new game',
     leaveGame: 'Leave the table? The AI keeps playing for you, you can take your seat back later.',
+    leaveCoins: 'Leave the table? The AI finishes the game for you.',
+    leaveStake: (n: number) =>
+      `Leave the table? Your ${n.toLocaleString('en')} coin stake is gone then, the AI finishes the game for you.`,
     leaveSure: 'Really leave the table?',
     leaveOk: 'Leave',
     closeOk: 'Close',

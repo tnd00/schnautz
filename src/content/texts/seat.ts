@@ -51,7 +51,12 @@ export const SEAT = {
   /** Rückfrage beim Verlassen: mit Nachfolger, in der Partie spielt die KI weiter, ohne Nachfolger wird aufgelöst */
   leaveTo: (name: string, playing: boolean) =>
     `Tisch verlassen? ${name} übernimmt den Tisch${playing ? ', die KI spielt für dich weiter' : ''}.`,
+  /** Um Coins, mitten in der Partie und selbst gesetzt */
+  leaveStakeTo: (name: string, n: number) =>
+    `Tisch verlassen? ${name} übernimmt den Tisch. Deine ${n.toLocaleString('de')} Coins Einsatz sind dann weg.`,
   close: 'Tisch auflösen? Dann ist der Tisch für alle zu.',
+  /** Um Coins meldet dann niemand ein Ergebnis, der Server zahlt nach 24 Stunden alles zurück */
+  closeStake: 'Tisch auflösen? Dann ist der Tisch für alle zu. Die Einsätze kommen zurück, das kann einen Tag dauern.',
   /** Platzmenü des Gastgebers */
   handBtn: 'Gastgeber weitergeben',
   handAsk: (name: string) => `Gastgeber an ${name} weitergeben? Dann startet ${name} die Partien.`,

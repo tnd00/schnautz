@@ -157,6 +157,10 @@ export const UI_TEXT = {
     toLobbyOk: 'Ja, zur Lobby',
     restartOk: 'Ja, neue Partie',
     leaveGame: 'Tisch verlassen? Die KI spielt für dich weiter, später kannst du an deinen Platz zurück.',
+    /** Um Coins kommt man an den eigenen Platz nicht zurück, der Einsatz ist nur weg, wenn man selbst gesetzt hat */
+    leaveCoins: 'Tisch verlassen? Die KI spielt für dich zu Ende.',
+    leaveStake: (n: number) =>
+      `Tisch verlassen? Deine ${n.toLocaleString('de')} Coins Einsatz sind dann weg, die KI spielt für dich zu Ende.`,
     leaveSure: 'Tisch wirklich verlassen?',
     leaveOk: 'Verlassen',
     closeOk: 'Auflösen',
