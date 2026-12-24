@@ -10,6 +10,19 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    v: '2.29.6',
+    date: '2026-12-24',
+    title: 'Schwarz auf Weiß',
+    groups: [
+      {
+        h: 'Datenschutz',
+        items: [
+          'Die Datenschutzseite sagt jetzt genauer, was wir zu Partien um Coins speichern und wie lange ein offener Tisch gespeichert bleibt.',
+        ],
+      },
+    ],
+  },
+  {
     v: '2.29.5',
     date: '2026-12-24',
     title: 'Ohne Kleingedrucktes',

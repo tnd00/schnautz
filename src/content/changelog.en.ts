@@ -5,6 +5,19 @@ export type { Release };
 
 export const CHANGELOG: readonly Release[] = [
   {
+    v: '2.29.6',
+    date: '2026-12-24',
+    title: 'In black and white',
+    groups: [
+      {
+        h: 'Privacy',
+        items: [
+          'The privacy page now says more clearly what we store about coin games and how long an open table stays stored.',
+        ],
+      },
+    ],
+  },
+  {
     v: '2.29.5',
     date: '2026-12-24',
     title: 'No fine print',
@@ -282,5 +295,5 @@ export const CHANGELOG: readonly Release[] = [
       },
     ],
   },
-  ...DE.slice(13),
+  ...DE.slice(14),
 ];
