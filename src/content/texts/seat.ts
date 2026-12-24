@@ -30,6 +30,8 @@ export const SEAT = {
   kick: (name: string, _me: boolean, out: string) => `${name} wirft ${out} raus. Tschüss!`,
   /** W100: nicht rechtzeitig bereit an einem Tisch mit Einsatz */
   slow: (out: string) => `${out} war nicht rechtzeitig bereit und ist raus.`,
+  /** 2.30: Der Server lehnt den Tisch ab */
+  table: (out: string) => `${out} ist raus, hier kann es gerade nicht um Coins gehen.`,
   /** Fremde Zeit um, klein mit leisem Ton */
   timeout: (name: string) => `⏰ Zeit um, die KI spielt einmal für ${name}.`,
   /** Eigene Zeit um bei Durak, wenn die KI nur gepasst hat */

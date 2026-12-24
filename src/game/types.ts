@@ -633,8 +633,8 @@ export type LogEntry = LogBase &
     | { k: 'join'; bot?: boolean }
     | { k: 'leave' }
     /** Der Gastgeber (`p`) wirft jemanden aus der Lobby, `to` ist dessen Platz, `out` sein Name */
-    /** `slow` (W100): nicht rechtzeitig bereit, ohne Sperre */
-    | { k: 'kick'; to: string; out: string; slow?: true }
+    /** `slow` (W100): nicht rechtzeitig bereit, ohne Sperre, `table` (2.30): Hier geht es gerade nicht um Coins */
+    | { k: 'kick'; to: string; out: string; slow?: true | 'table' }
     /** Ein Mensch übernimmt einen KI-Platz, `from` ist der alte Name. `lobby`: in der Lobby, also ohne Karten */
     | { k: 'takeover'; from: string; lobby?: true }
     /** Jemand geht mitten in der Partie, die KI spielt unter dem Namen weiter */
@@ -835,6 +835,8 @@ export interface View extends Omit<State, 'deck' | 'discard' | 'spare' | 'hands'
    * Leeres `wait`: Alle sind bereit, gleich geht es los
    */
   call?: { ms: number; wait: string[] };
+  /** 2.30: Um Coins wartet der Tisch auf den Server, vorher läuft keine Uhr. `long`: schon über 90 Sekunden */
+  hold?: 'wait' | 'long';
   /** W36: Beginn, Partien und Starts des Abends (`evening.since`, `.games`, `.starts`) in jeder Ansicht, auch ohne `evening` */
   eve?: [since: number, games: number, starts?: number];
 }

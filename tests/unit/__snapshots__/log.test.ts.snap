@@ -989,6 +989,18 @@ exports[`Verlauf aus dem Textkatalog > rendert jede Logart wortgleich zur Fassun
     "sys",
     "<b>Lena</b> wirft <b>Zora &lt;3</b> raus. Tschüss!",
   ],
+  "kick {"k":"kick","p":"b","to":"z","out":"Zora <3","slow":"table"} aus Sicht von a (shithead)": [
+    "sys",
+    "<b>Zora &lt;3</b> ist raus, hier kann es gerade nicht um Coins gehen.",
+  ],
+  "kick {"k":"kick","p":"b","to":"z","out":"Zora <3","slow":"table"} aus Sicht von b (shithead)": [
+    "sys",
+    "<b>Zora &lt;3</b> ist raus, hier kann es gerade nicht um Coins gehen.",
+  ],
+  "kick {"k":"kick","p":"b","to":"z","out":"Zora <3","slow":"table"} aus Sicht von o (shithead)": [
+    "sys",
+    "<b>Zora &lt;3</b> ist raus, hier kann es gerade nicht um Coins gehen.",
+  ],
   "kick {"k":"kick","p":"b","to":"z","out":"Zora <3","slow":true} aus Sicht von a (shithead)": [
     "sys",
     "<b>Zora &lt;3</b> war nicht rechtzeitig bereit und ist raus.",

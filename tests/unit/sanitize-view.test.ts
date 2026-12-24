@@ -384,6 +384,23 @@ describe('sanitizeView: Felder seit 2.19 mit bösen Werten', () => {
     expect(sanitizeView(e)).toBe(false);
   });
 
+  it('2.30: `hold` und der Grund am Rauswurf haben nur bekannte Werte', () => {
+    const kick = (slow: unknown) => ({ n: 1, k: 'kick', p: 'h', to: 'b', out: 'Ben', slow }) as never;
+    for (const [hold, slow] of [
+      ['wait', 'table'],
+      ['long', true],
+      ['<b>', 'tabl'],
+      [true, 1],
+    ]) {
+      const v = viewFor(newState('h', 'Host'), 'h');
+      Object.assign(v, { hold });
+      v.log.push(kick(slow));
+      expect(sanitizeView(v)).toBe(true);
+      const ok = hold === 'wait' || hold === 'long';
+      expect([v.hold, (v.log.at(-1) as { slow?: unknown }).slow]).toEqual(ok ? [hold, slow] : [undefined, undefined]);
+    }
+  });
+
   it('W100: Die Uhr um den Einsatz behält nur Restzeit und Plätze, `slow` ist nur wahr oder fehlt', () => {
     const v = viewFor(newState('h', 'Host'), 'h');
     Object.assign(v, { call: { ms: 9e9, wait: ['h'], who: '<img src=x>' } });

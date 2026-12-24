@@ -193,6 +193,8 @@ export const REJECT_CODES = [
   'stake.dir',
   // 2.30: Der Server kennt dieses Konto nicht an diesem Platz (src/net/beleg.ts)
   'stake.proof',
+  // 2.30: Der Server lehnt den Tisch ab, um Coins geht es dort nicht weiter
+  'stake.table',
   // Konto am Tisch mit Einsatz (W37): schon an einem anderen Platz, während der Partie fest
   'acc.taken',
   'acc.locked',

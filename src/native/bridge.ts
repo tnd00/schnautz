@@ -219,6 +219,11 @@ export interface BridgeLobby {
    * die eigene Frist, sonst ist es die letzte. Immer die Restzeit
    */
   call?: { who: 'guests' | 'host' | 'start'; secs: number; wait: string[] };
+  /**
+   * 2.30: Um Coins wartet der Tisch gerade auf den Server, etwa bis zu 75 s nach einem Absturz. Dann läuft keine Uhr und
+   * es liegt an niemandem am Tisch. `long`: schon über 90 Sekunden. Fehlt sonst
+   */
+  hold?: 'wait' | 'long';
   /** seatLimit: so viele Plätze hat der Tisch gerade */
   limit: number;
   /** Leute von bis für das gewählte Spiel */
@@ -253,6 +258,7 @@ export interface BridgeLobby {
 export interface BridgeParty {
   seats: BridgeLobby['seats'];
   call?: BridgeLobby['call'];
+  hold?: BridgeLobby['hold'];
   limit: number;
   votes: BridgeLobby['votes'];
   myVote: GameKind | null;
@@ -424,11 +430,15 @@ const seatsOf = (v: View, me: string): BridgeLobby['seats'] =>
       : {}),
   }));
 
-/** W100: heruntergezählt wie der Countdown */
-function callOf(v: View): { call?: BridgeLobby['call'] } {
+/** W100: heruntergezählt wie der Countdown, dazu `hold` (2.30) */
+function callOf(v: View): Pick<BridgeLobby, 'call' | 'hold'> {
   const wait = v.call?.wait;
-  if (!wait) return {};
-  return { call: { who: !wait.length ? 'start' : wait.includes(v.host) ? 'host' : 'guests', secs: callSecs(), wait } };
+  const hold = v.hold ? { hold: v.hold } : {};
+  if (!wait) return hold;
+  return {
+    ...hold,
+    call: { who: !wait.length ? 'start' : wait.includes(v.host) ? 'host' : 'guests', secs: callSecs(), wait },
+  };
 }
 
 const votesOf = (v: View): BridgeLobby['votes'] => {

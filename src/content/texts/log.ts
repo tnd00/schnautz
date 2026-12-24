@@ -124,9 +124,11 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
   leave: (t, e) => ['sys', t.wrap(e.name || 'Jemand') + ' ist gegangen.'],
   kick: (t, e) => [
     'sys',
-    e.slow
-      ? t.wrap(e.out) + ' war nicht rechtzeitig bereit und ist raus.'
-      : t.who(e.p, e.name) + t.vb(e.p, ' wirfst ', ' wirft ') + t.wrap(e.out) + ' raus. Tschüss!',
+    e.slow === 'table'
+      ? t.wrap(e.out) + ' ist raus, hier kann es gerade nicht um Coins gehen.'
+      : e.slow
+        ? t.wrap(e.out) + ' war nicht rechtzeitig bereit und ist raus.'
+        : t.who(e.p, e.name) + t.vb(e.p, ' wirfst ', ' wirft ') + t.wrap(e.out) + ' raus. Tschüss!',
   ],
   takeover: (t, e) => [
     'big',

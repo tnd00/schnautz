@@ -147,6 +147,29 @@ describe('Stand', () => {
     expect(br.bridgeState().party!.call).toEqual({ who: 'start', secs: 0, wait: [] });
   });
 
+  it('2.30: Der Tisch wartet auf den Server, in Lobby und Ergebnis ohne Uhr', async () => {
+    const { st, App, see, state } = await table('g');
+    const hold = async (h: 'wait' | 'long') => {
+      const { viewFor } = await import('../../src/game/view');
+      App.view = { ...viewFor(st, 'g'), hold: h };
+      (await import('../../src/ui/app')).watch.fn?.();
+      await flush();
+    };
+    expect(br.bridgeState().lobby).not.toHaveProperty('hold');
+    await hold('wait');
+    expect(br.bridgeState().lobby).toMatchObject({ hold: 'wait' });
+    expect(br.bridgeState().lobby).not.toHaveProperty('call');
+    example('nachricht-state-lobby-hold.json', state());
+    scr.now = 'game';
+    st.phase = 'over';
+    st.winner = 'g';
+    await hold('long');
+    expect(br.bridgeState().party).toMatchObject({ hold: 'long' });
+    example('nachricht-state-over-hold.json', state());
+    await see();
+    expect(br.bridgeState().party).not.toHaveProperty('hold');
+  });
+
   it('Am Knopf steht die Frist in jeder Fassung, auch neben der Revanche und beim Annehmen', async () => {
     const { App, st, see } = await table('g');
     const { peekHTML, renderSheet } = await import('../../src/ui/render/result');

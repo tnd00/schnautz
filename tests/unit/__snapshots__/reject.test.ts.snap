@@ -145,6 +145,7 @@ exports[`Katalog > zeigt jeden Wortlaut im Schnappschuss, die Sätze für Gäste
   "stake.proof": "Dein Konto ließ sich an diesem Platz nicht bestätigen. Sitzt du gerade noch woanders?",
   "stake.refund": "Bei dir ist noch eine Erstattung offen, so lange geht es nicht um Coins.",
   "stake.soon": "Hier geht es gleich los. Versuch es nach der Partie noch einmal.",
+  "stake.table": "An diesem Tisch kann es gerade nicht um Coins gehen. Für die nächste Partie wurde nichts abgebucht.",
   "stake.wait": "Es geht los, sobald alle bereit sind.",
   "sz.choosing": "Erst entscheidet Lena, ob die Karten bleiben.",
   "sz.chosen": "Die Karten sind schon verteilt, gewählt wird jetzt nicht mehr.",

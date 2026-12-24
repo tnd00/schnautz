@@ -2,6 +2,7 @@
  * Brücke zur Swift-Hülle (web-wuensche.md W1 bis W5): Signatur des Stands, Befehle über dieselben Wege wie die Knöpfe
  * der Startseite, Fehler als Ereignis mit Code (W5). Stufe 2 steht in bridge-stufe2.test.ts.
  */
+import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BridgeState } from '../../src/native/bridge';
 
@@ -195,6 +196,15 @@ describe('Ereignisse an Swift', () => {
     expect(posted).toEqual([{ e: 'state', state: br.bridgeState() }]);
     App.role = null;
     App.code = '';
+  });
+
+  it('2.30: Lehnt der Server einen Tisch um Coins ab, kommt der Grund wie im Beispiel', async () => {
+    const { showStartError } = await import('../../src/ui/start');
+    const { REJECT_TEXT } = await import('../../src/content/texts/reject');
+    br.frame.send({ t: 'join', code: 'abcde', name: 'Tina' });
+    showStartError(REJECT_TEXT['stake.table'] as string, 'stake.table');
+    const f = new URL('../fixtures/bridge/nachricht-error-table.json', import.meta.url);
+    expect(errors()).toEqual([JSON.parse(readFileSync(f, 'utf8'))]);
   });
 
   it('schickt Fehler der Startseite mit dem letzten Befehl als op', async () => {

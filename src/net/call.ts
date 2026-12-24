@@ -20,7 +20,7 @@ import { leaveTable } from '../ui/events';
 import { showReject } from '../ui/feedback';
 import { seqMsOf } from '../ui/shithead/sequence';
 import { accSaid } from './beleg';
-import { dirEarly, dirSure, dirTick, testMs } from './directory';
+import { dirEarly, dirLost, dirSure, dirTick, testMs } from './directory';
 import { H, hostCommit } from './host';
 import { ffwdInLog } from './pace';
 
@@ -39,6 +39,9 @@ export const CALL = {
   open: 10_000,
   /** So lange darf das Verzeichnis die Konten höchstens nicht bestätigen */
   confirm: 20_000,
+  /** 2.30: Sagt der Server so lange nichts zu diesem Gastgeber, erfahren es alle (`hold`), danach auch, dass es dauert */
+  hold: 3000,
+  long: 90_000,
   /** Neue Leute verlängern die Uhr des Gastgebers höchstens so lange nach seinem letzten Tipp */
   hostMax: 180_000,
   /**
@@ -61,6 +64,8 @@ const C = {
   at: 0,
   /** Wie oft das Gerät bei laufender Uhr stillstand, seit der letzten Partie */
   naps: 0,
+  /** Seit wann der Tisch auf den Server wartet */
+  mute: 0,
   /** Bis dahin läuft die Zeremonie, vorher beginnt keine Uhr */
   quiet: 0,
   /** Ende je Platz, der fehlt. Wer nicht darin steht, dessen Frist läuft noch nicht */
@@ -93,7 +98,8 @@ function clear(): void {
 
 function stop(): void {
   if (C.iv) clearInterval(C.iv);
-  Object.assign(C, { iv: null, st: null, quiet: 0, at: 0, naps: 0 });
+  Object.assign(C, { iv: null, st: null, quiet: 0, at: 0, naps: 0, mute: 0 });
+  H.hold = null;
   clear();
 }
 
@@ -124,7 +130,7 @@ function tick(): void {
   if (App.role !== 'host' || !st || st !== C.st || !H.live || !st.rules.stake || !between(st) || st.host !== App.me)
     return stop();
   C.iv ??= setInterval(tick, STEP_MS);
-  const was = JSON.stringify([H.call, H.goAt]);
+  const was = JSON.stringify([H.call, H.goAt, H.hold]);
   const now = Date.now();
   // In der Zeit kam bei niemandem etwas an, auch kein „Bereit“: Die Uhren fangen neu an, die Suchfrist rückt mit
   const on = !!C.end || C.who !== null;
@@ -133,7 +139,11 @@ function tick(): void {
     st.players.forEach((p) => p.rejoin && (p.rejoin += now - C.at));
   }
   C.at = now;
-  if (step(st, now) || JSON.stringify([H.call, H.goAt]) !== was) hostCommit();
+  // Allein wartet niemand, gleich nach dem Aufmachen käme sonst kurz der Hinweis
+  C.mute = dirEarly(st) && st.players.some((p) => !p.bot && p.id !== st.host) ? C.mute || now : 0;
+  const mute = C.mute ? now - C.mute : 0;
+  H.hold = mute < testMs(CALL.hold) ? null : mute < testMs(CALL.long) ? 'wait' : 'long';
+  if (step(st, now) || JSON.stringify([H.call, H.goAt, H.hold]) !== was) hostCommit();
 }
 
 const idsOf = (st: State, bot: boolean): string => String(st.players.flatMap((p) => (!!p.bot === bot ? [p.id] : [])));
@@ -175,6 +185,15 @@ function step(st: State, now: number): boolean {
   const humans = st.players.filter((p) => !p.bot);
   // Hat der Server diesen Gastgeber noch nicht angenommen, kann um Coins nichts beginnen und niemand sein Konto beweisen
   const early = dirEarly(st);
+  // Der Server hat den Tisch abgelehnt: Das liegt an niemandem hier, also sofort und mit dem wahren Grund
+  if (dirLost(st)) {
+    clear();
+    const guests = humans.filter((p) => p.id !== st.host);
+    if (!guests.length || now < C.quiet) return false;
+    if (!lobby) return (lobbyReady(st), true);
+    for (const p of guests) outSeat(st, st.host, pIdx(st, p.id), 'table');
+    return true;
+  }
   if (miss.some((p) => p.id === st.host)) {
     // Auf den Gastgeber wartet erst jemand, wenn ein Gast bereit ist
     if (early || miss.length === humans.length) return (clear(), false);

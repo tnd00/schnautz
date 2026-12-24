@@ -263,6 +263,7 @@ export const REJECT_SAMPLES: Readonly<Record<RejectCode, RejectArgs | undefined>
   'stake.refund': undefined,
   'stake.dir': undefined,
   'stake.proof': undefined,
+  'stake.table': undefined,
   'acc.taken': undefined,
   'acc.locked': undefined,
 };

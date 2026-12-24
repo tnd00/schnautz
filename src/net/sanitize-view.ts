@@ -215,7 +215,7 @@ function logEntry(x: unknown): void {
       break;
     case 'kick':
       e.out = cleanViewName(e.out);
-      if (e.slow !== true) delete e.slow;
+      if (e.slow !== true && e.slow !== 'table') delete e.slow;
       break;
     case 'cbswap':
       e.out = cards(e.out);
@@ -467,6 +467,7 @@ export function sanitizeView(v: View): boolean {
       const c = obj(t.call);
       t.call = { ms: clamp(c.ms, NEXT_MAX_MS), wait: ids(c.wait) };
     }
+    if (t.hold !== 'wait' && t.hold !== 'long') delete t.hold;
     if (t.eve != null) t.eve = nums(t.eve).slice(0, 3);
     // W66, W70: Der Merker ist nur wahr oder fehlt, die App liest ihn als `openLocked`
     const r = obj(t.rules);

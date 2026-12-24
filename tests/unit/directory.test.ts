@@ -351,6 +351,28 @@ describe('2.30 Schlüssel des Tisches', () => {
     }
   });
 
+  it('gilt der Schlüssel nicht mehr (PT410), ist der Tisch verloren, sonst nie, auch nicht bei der Frage nach Konten', async () => {
+    const st = table();
+    const lost = () => dir.dirLost(st);
+    for (const a of [no(400, '22023'), no(409, 'PT409'), no(503, ''), no(403, '42501')]) {
+      answer = a;
+      await beat(st, 35_000);
+      expect(lost()).toBe(false);
+    }
+    answer = no(410, 'PT410');
+    expect(await dir.belege('ABCD', ['x'], { belege: ['n'] })).toBeNull();
+    expect(lost()).toBe(false);
+    await beat(st, 35_000);
+    expect(lost()).toBe(true);
+    // Eine Störung danach sagt nichts Neues, ein Ja schon
+    answer = no(503, '');
+    await beat(st, 35_000);
+    expect([lost(), dir.dirLost(table())]).toEqual([true, false]);
+    answer = () => new Response('{"gesperrt":[]}');
+    await beat(st, 35_000);
+    expect(lost()).toBe(false);
+  });
+
   it('eine Übergabe während der Meldung bleibt stehen', async () => {
     keep(K1, K2);
     // Die Kette ändert sich, während die Antwort noch unterwegs ist

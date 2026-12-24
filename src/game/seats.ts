@@ -218,8 +218,11 @@ export function kickSeat(st: State, by: string, id: string): ActResult {
   return null;
 }
 
-/** Platz weg. `slow` (W100): nicht rechtzeitig bereit, ohne Sperre, wer will, setzt sich wieder dazu */
-export function outSeat(st: State, by: string, i: number, slow?: true): void {
+/**
+ * Platz weg. `slow` (W100): nicht rechtzeitig bereit, ohne Sperre, wer will, setzt sich wieder dazu. `table` (2.30): Der
+ * Server lehnt den Tisch ab, niemand hier kann etwas dafür
+ */
+export function outSeat(st: State, by: string, i: number, slow?: true | 'table'): void {
   const [p] = st.players.splice(i, 1);
   dropVote(st, p.id);
   // Weniger Leute verletzen keine Platzgrenze, syncSeats wäre hier ohne Wirkung

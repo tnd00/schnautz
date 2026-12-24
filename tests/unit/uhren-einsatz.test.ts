@@ -5,7 +5,7 @@
 import type { DataConnection } from 'peerjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const dir = vi.hoisted(() => ({ sure: 'ok' as 'ok' | 'wait' | 'no', early: false, ticks: 0 }));
+const dir = vi.hoisted(() => ({ sure: 'ok' as 'ok' | 'wait' | 'no', early: false, lost: false, ticks: 0 }));
 /** Falscher PeerJS: Der Tischcode wird erst frei, wenn der Test es will */
 const net = vi.hoisted(() => ({ open: null as (() => void) | null }));
 vi.mock('../../src/net/peerlib', () => ({
@@ -31,6 +31,7 @@ vi.mock('../../src/net/directory', () => ({
   dirTick: () => void dir.ticks++,
   dirSure: () => dir.sure,
   dirEarly: () => dir.early,
+  dirLost: () => dir.lost,
   testMs: (ms: number) => ms,
 }));
 
@@ -90,6 +91,7 @@ beforeEach(async () => {
   vi.useFakeTimers();
   dir.sure = 'ok';
   dir.early = false;
+  dir.lost = false;
   said.clear();
   dir.ticks = 0;
   conns = {};
@@ -557,6 +559,56 @@ describe('Nach einem Absturz', () => {
     expect(ids()).toHaveLength(3);
     await wait(1200);
     expect(ids()).toEqual([ANNA]);
+  });
+});
+
+describe('Der Tisch hängt am Server (2.30)', () => {
+  it('nach 3 Sekunden ohne Wort vom Server steht es in jeder Ansicht, nach 90 anders, danach ist es weg', async () => {
+    dir.early = true;
+    hostCommit();
+    await wait(2000);
+    expect(seen(ANNA)).not.toHaveProperty('hold');
+    await wait(1600);
+    expect([seen(ANNA).hold, seen(BEN).hold, seen(ANNA).call]).toEqual(['wait', 'wait', undefined]);
+    await wait(80_000);
+    expect(seen(ANNA).hold).toBe('wait');
+    await wait(8000);
+    expect(seen(ANNA).hold).toBe('long');
+    dir.early = false;
+    await wait(600);
+    expect(seen(ANNA)).not.toHaveProperty('hold');
+    expect(ids()).toHaveLength(3);
+  });
+
+  it('allein am Tisch wartet niemand', async () => {
+    dir.early = true;
+    for (const id of [ANNA, BEN]) expect(act(st, 'h', { type: 'kick', id })).toBeNull();
+    hostCommit();
+    await wait(20_000);
+    expect(H.hold).toBeNull();
+  });
+
+  it('lehnt er den Tisch ab, gehen alle Gäste sofort mit dem wahren Grund, auch wer bereit war, ohne Sperre', async () => {
+    await go(ANNA, { type: 'ready' });
+    dir.lost = true;
+    await wait(600);
+    expect(ids()).toEqual(['h']);
+    for (const id of [ANNA, BEN]) expect(conns[id].sent.at(-1)).toMatchObject({ t: 'reject', e: 'stake.table' });
+    expect([st.ban ?? [], H.call]).toEqual([[], null]);
+    // Der Gastgeber bleibt sitzen, auch er war nicht zu langsam
+    await go('h', { type: 'ready' });
+    await wait(120_000);
+    expect(leaveTable).not.toHaveBeenCalled();
+  });
+
+  it('nach der Partie erst, wenn die Zeremonie durch ist', async () => {
+    dir.lost = true;
+    await over();
+    await wait(3000);
+    expect([st.phase, ids().length]).toEqual(['over', 3]);
+    await wait(30_000);
+    expect([st.phase, ids()]).toEqual(['lobby', ['h']]);
+    expect(conns[BEN].sent.at(-1)).toMatchObject({ t: 'reject', e: 'stake.table' });
   });
 });
 

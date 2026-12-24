@@ -142,6 +142,8 @@ const D = {
   no: 0,
   /** 2.30: Der Server hat diesen Gastgeber schon einmal angenommen oder abgelehnt */
   heard: false,
+  /** 2.30: Der Schlüssel dieses Gastgebers gilt nicht mehr (PT410), der Eintrag gehört jemand anderem */
+  lost: false,
   /** Letzter Takt oder letzte Antwort des Vermittlungsservers an `peer` */
   at: 0,
   peer: null as Peer | null,
@@ -162,6 +164,12 @@ export function dirSure(st: State, code: string, from: number): 'ok' | 'wait' | 
  * Absturz bis zu 75 s lang, weil er den vorigen Gastgeber noch für da hält
  */
 export const dirEarly = (st: State): boolean => dirAllowed() && !noLive() && !(D.st === st && D.heard);
+
+/**
+ * 2.30: Hat der Server diesen Tisch abgelehnt? Zählt nur bei der Meldung: Sie schickt nach einem Wechsel alten und neuen
+ * Schlüssel mit, eine verlorene Antwort führt dort also nie zu PT410 (anders bei `belege`)
+ */
+export const dirLost = (st: State): boolean => D.st === st && D.lost;
 
 /**
  * W37 Nachtrag: Konto-Kennungen der Plätze für die Spalte `konten`, nur an Tischen mit Einsatz (sonst leer, dann darf
@@ -258,7 +266,7 @@ export function dirTick(st: State, code: string, close?: boolean): void {
     tableKeys(code).length,
   ]);
   const now = Date.now();
-  if (D.st !== st) Object.assign(D, { st, base: now, sure: '', out: 0, no: 0, heard: false });
+  if (D.st !== st) Object.assign(D, { st, base: now, sure: '', out: 0, no: 0, heard: false, lost: false });
   const konten = stakeSig(st, code);
   const gap = testMs(SURE_MS);
   const news = konten
@@ -277,20 +285,20 @@ export function dirTick(st: State, code: string, close?: boolean): void {
     .then((ok) => {
       // Ohne Antwort oder zu früh: bald noch einmal, eine Absage wartet auf die nächste halbe Minute
       if (ok === null || ok === 'soon') sentSig = '';
-      refused = ok === false;
+      refused = ok === false || ok === 'lost';
       if (ok === true && (counts || change)) heirsKnown(code, keys);
       if (D.st !== st) return;
       Object.assign(D, { out: 0, base: Date.now() });
-      if (typeof ok === 'boolean') D.heard = true;
+      if (ok === true || refused) Object.assign(D, { heard: true, lost: ok === 'lost' });
       if (ok === 'soon') return;
-      if (!ok) D.no = D.base;
+      if (ok !== true) D.no = D.base;
       else if (counts) D.sure = konten;
     });
 }
 
 /**
- * true, wenn der Server die Meldung angenommen hat, `soon`, wenn für ihn der alte Gastgeber noch da sein kann, null bei
- * einer Störung
+ * true, wenn der Server die Meldung angenommen hat, `soon`, wenn für ihn der alte Gastgeber noch da sein kann, `lost`,
+ * wenn der Tisch jemand anderem gehört, null bei einer Störung
  */
 async function melden(
   st: State,
@@ -298,7 +306,7 @@ async function melden(
   frei: number,
   laeuft: boolean,
   keys: readonly string[],
-): Promise<boolean | 'soon' | null> {
+): Promise<boolean | 'soon' | 'lost' | null> {
   const me = st.players.find((p) => p.id === App.me);
   if (me && !me.dh) {
     const dh = await deviceHash();
@@ -352,7 +360,7 @@ async function melden(
       warned = true;
       toast(no === 'PT410' ? NET_TEXT.dirGone : NET_TEXT.dirMissing);
     }
-    return false;
+    return no === 'PT410' ? 'lost' : false;
   }
   warned = false;
   // Einen Wechsel übernimmt der Server auch keine 5 s nach der letzten Meldung, 200 heißt hier also immer: gilt.

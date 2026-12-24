@@ -144,6 +144,8 @@ export const H = {
   took: null as { pid: string; key: string; name: string } | null,
   /** W27: Verlassen mit Nachfolger läuft (hostLeaving), ab da speichert dieser Tab den Tisch nicht mehr */
   leaving: false,
+  /** 2.30: Der Tisch wartet auf den Server (call.ts), geht als `hold` in die Ansichten */
+  hold: null as View['hold'] | null,
   /** 2.30: Tisch übernommen oder fortgesetzt, um Coins sind die Konten dieser Plätze noch ungeprüft (call.ts) */
   recheck: new Set<string>(),
   /** W51: Jemand klopft gerade an (src/net/knock.ts hält die Anfrage) */
@@ -188,6 +190,7 @@ function resetHost(): void {
   H.dirOn = false;
   H.goAt = 0;
   H.call = null;
+  H.hold = null;
   H.coins = new Set();
   H.took = null;
   H.leaving = false;
@@ -783,6 +786,7 @@ function hostView(st: State, pid: string, own = false): View {
     const at = H.call[pid] ?? Math.max(0, ...Object.values(H.call));
     v.call = { ms: Math.max(0, at - Date.now()), wait: Object.keys(H.call) };
   }
+  if (H.hold && st.rules.stake && between(st)) v.hold = H.hold;
   // Was übers Netz geht, muss in eine PeerJS-Nachricht passen
   return own ? v : fitView(v);
 }
@@ -896,7 +900,7 @@ function hostKick(st: State, fresh: LogEntry[]): void {
     const conn = H.conns.get(e.to);
     // Ohne Eintrag in conns ist das Schließen für hostClosed kein Verbindungsabbruch mehr
     H.conns.delete(e.to);
-    if (conn) rejectConn(conn, st, e.to, rj(e.slow ? 'seat.slow' : 'seat.kicked'));
+    if (conn) rejectConn(conn, st, e.to, rj(e.slow === 'table' ? 'stake.table' : e.slow ? 'seat.slow' : 'seat.kicked'));
   }
 }
 

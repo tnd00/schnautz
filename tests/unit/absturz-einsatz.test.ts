@@ -45,6 +45,7 @@ const S = {
   took: 0,
   down: false,
   busy: false,
+  other: false,
 };
 function answer(name: string, b: Msg): [number, unknown] {
   const k = b.p_schluessel as string;
@@ -56,7 +57,7 @@ function answer(name: string, b: Msg): [number, unknown] {
     return [200, { belegt, gesetzt: null }];
   }
   if (name !== 'tisch_melden') return [200, null];
-  if (k === HEIR) {
+  if (k === HEIR && !S.other) {
     if (Date.now() < S.at + 75_000) return [409, { code: 'PT409' }];
     Object.assign(S, { key: b.p_neu, took: Date.now() });
   } else if (k !== S.key) return [410, { code: 'PT410' }];
@@ -131,7 +132,7 @@ beforeEach(() => {
     toFake: ['Date', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'],
     now: (start += 1_000_000),
   });
-  Object.assign(S, { key: OLD, at: 0, konten: [], tisch: new Map(), took: 0, down: false, busy: false });
+  Object.assign(S, { key: OLD, at: 0, konten: [], tisch: new Map(), took: 0, down: false, busy: false, other: false });
   sent = {};
   vi.mocked(leaveTable).mockClear();
   vi.mocked(showReject).mockClear();
@@ -188,6 +189,27 @@ it.each([60_000, 5000])(
     expect([sent[BEN], sent[CEM]].flat().filter((m) => m.t === 'err' || m.t === 'reject')).toEqual([]);
   },
 );
+
+it('Bis dahin sagt die Ansicht, dass der Tisch auf den Server wartet', async () => {
+  await crash(5000);
+  prove(back(BEN, 'n-ben00001'), ACC(2), 'n-ben00001');
+  const hold = () => (sent[BEN].filter((m) => m.t === 'state').at(-1)!.s as View).hold;
+  await wait(5000);
+  expect(hold()).toBe('wait');
+  while (!S.took) await wait(500);
+  await wait(1000);
+  expect(hold()).toBeUndefined();
+});
+
+it('Hat jemand anderes übernommen, erfahren die Gäste den wahren Grund', async () => {
+  await crash(60_000);
+  // Cem war schneller, ab da gilt nur noch sein Schlüssel
+  Object.assign(S, { key: 'c'.repeat(24), other: true });
+  prove(back(BEN, 'n-ben00001'), ACC(2), 'n-ben00001');
+  await wait(40_000);
+  expect(ids()).toEqual([ANNA]);
+  expect(sent[BEN].filter((m) => m.t === 'reject').map((m) => m.e)).toEqual(['stake.table']);
+});
 
 it('Wer ein fremdes Konto nennt, fliegt danach, die anderen spielen', async () => {
   await crash(30_000);
