@@ -5,7 +5,11 @@ import { addBot, newState } from '../../src/game/state';
 import type { State } from '../../src/game/types';
 import { cosmIds } from '../../src/game/cosmetics';
 
-vi.mock('../../src/net/host', () => ({ H: { dirOn: false }, hostCommit: vi.fn() }));
+vi.mock('../../src/net/host', () => ({
+  H: { dirOn: false, conns: new Map(), info: new WeakMap(), peer: { open: true, on: vi.fn(), disconnect: vi.fn() } },
+  hostCommit: vi.fn(),
+  hostSend: vi.fn(),
+}));
 vi.mock('../../src/ui/native', () => ({ isApp: vi.fn(() => true) }));
 vi.mock('../../src/net/device', () => ({ deviceHash: vi.fn(async () => 'ab'.repeat(8)), deviceId: () => 'd-geraet' }));
 vi.mock('../../src/ui/feedback', () => ({ toast: vi.fn() }));
@@ -15,7 +19,7 @@ const guard = { chat: () => true, phrase: () => undefined, names: () => true, he
 
 type Dir = typeof import('../../src/net/directory');
 let dir: Dir;
-let H: { dirOn: boolean };
+let H: typeof import('../../src/net/host').H;
 let hostCommit: ReturnType<typeof vi.fn>;
 let isApp: ReturnType<typeof vi.fn>;
 let fetchMock: ReturnType<typeof vi.fn>;
@@ -29,6 +33,9 @@ async function load(): Promise<void> {
   (await import('../../src/ui/app')).App.me = 'h';
   const host = await import('../../src/net/host');
   H = host.H;
+  // Der Ersatz für host.ts überlebt resetModules, sein Stand gehört dem vorigen Fall
+  const peer = { open: true, on: vi.fn(), disconnect: vi.fn() } as unknown as typeof H.peer;
+  Object.assign(H, { dirOn: false, conns: new Map(), info: new WeakMap(), peer });
   hostCommit = host.hostCommit as unknown as ReturnType<typeof vi.fn>;
   isApp = (await import('../../src/ui/native')).isApp as unknown as ReturnType<typeof vi.fn>;
 }
@@ -86,7 +93,7 @@ describe('dirTick', () => {
     expect(toast).toHaveBeenCalledTimes(1);
   });
 
-  it('erste Meldung schickt genau die elf Argumente an rpc/tisch_melden', async () => {
+  it('erste Meldung schickt genau die zwölf Argumente an rpc/tisch_melden', async () => {
     const st = table();
     dir.dirTick(st, 'ABCD');
     await flush();
@@ -105,6 +112,7 @@ describe('dirTick', () => {
         'p_kennung',
         'p_leute',
         'p_geraet',
+        'p_nachfolger',
       ].sort(),
     );
     expect(c.body).toMatchObject({
@@ -196,6 +204,208 @@ describe('dirTick', () => {
     dir.dirTick(table(), 'ABCD');
     await flush();
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+/** Antwort wie von PostgREST */
+const no = (status: number, code: string) => () => new Response(JSON.stringify({ code, message: 'x' }), { status });
+
+describe('2.30 Schlüssel des Tisches', () => {
+  const [K1, K2, K3] = ['a1', 'b2', 'c3'].map((x) => x.repeat(12));
+  const chain = (): unknown => JSON.parse(mem.get('schnautz:dirkey:ABCD') ?? 'null');
+  const keep = (...k: string[]): void => void mem.set('schnautz:dirkey:ABCD', JSON.stringify(k));
+  /** Verbindung eines Gasts, der am Tisch sitzt */
+  function seat(pid: string, open = true) {
+    const conn = { open } as never;
+    H.conns.set(pid, conn);
+    H.info.set(conn, { seen: 0, chat: 0, replaced: false });
+    return conn as { open: boolean };
+  }
+  const tick = async (st: State, ms = 0): Promise<void> => {
+    advance(ms);
+    dir.dirTick(st, 'ABCD');
+    await flush();
+  };
+
+  it('jede Verbindung bekommt genau einmal einen eigenen, gemeldet wird, wer gerade da ist', async () => {
+    const { hostSend } = (await import('../../src/net/host')) as unknown as { hostSend: ReturnType<typeof vi.fn> };
+    const st = table();
+    const g1 = seat('g1');
+    seat('g2');
+    seat('g3', false);
+    await tick(st);
+    const keys = calls()[0].body.p_nachfolger as string[];
+    expect(keys).toHaveLength(2);
+    expect(new Set([...keys, calls()[0].body.p_schluessel]).size).toBe(3);
+    expect(hostSend.mock.calls.map((c) => c[1])).toEqual(keys.map((k) => ({ t: 'dirkey', k })));
+    // Einer ist weg: Die nächste Meldung kommt vor der halben Minute und nennt ihn nicht mehr
+    g1.open = false;
+    await tick(st, 11_000);
+    expect(calls()[1].body.p_nachfolger).toEqual([keys[1]]);
+    expect(hostSend).toHaveBeenCalledTimes(2);
+    // Eine neue Verbindung an demselben Platz bekommt einen neuen Schlüssel
+    seat('g1');
+    await tick(st, 11_000);
+    expect(calls()[2].body.p_nachfolger).toHaveLength(2);
+    expect(calls()[2].body.p_nachfolger).not.toContain(keys[0]);
+  });
+
+  it('höchstens sieben', async () => {
+    for (let i = 0; i < 9; i++) seat(`g${i}`);
+    await tick(table());
+    expect(calls()[0].body.p_nachfolger).toHaveLength(7);
+  });
+
+  it('der Wechsel gilt erst mit der Antwort, danach meldet nur noch der neue', async () => {
+    keep(K1, K2);
+    const st = table();
+    fetchMock.mockImplementationOnce(async () => Promise.reject(new Error('Netz weg')));
+    await tick(st);
+    expect(calls()[0].body).toMatchObject({ p_schluessel: K1, p_neu: K2 });
+    expect(chain()).toEqual([K1, K2]);
+    // Derselbe Aufruf noch einmal, ohne die halbe Minute abzuwarten
+    await tick(st, 11_000);
+    expect(calls()[1].body).toMatchObject({ p_schluessel: K1, p_neu: K2 });
+    expect(chain()).toEqual([K2]);
+    await tick(st, 31_000);
+    expect(calls()[2].body.p_schluessel).toBe(K2);
+    expect(calls()[2].body).not.toHaveProperty('p_neu');
+  });
+
+  it('zu früh (PT409): still bald noch einmal, eine Absage (PT410) nicht öfter als sonst und mit Hinweis', async () => {
+    const toast = (await import('../../src/ui/feedback')).toast as unknown as ReturnType<typeof vi.fn>;
+    toast.mockClear();
+    keep(K1, K2);
+    const st = table();
+    answer = no(409, 'PT409');
+    await tick(st);
+    await tick(st, 11_000);
+    expect(calls()).toHaveLength(2);
+    expect(toast).not.toHaveBeenCalled();
+    answer = no(410, 'PT410');
+    await tick(st, 11_000);
+    expect(toast).toHaveBeenCalledTimes(1);
+    await tick(st, 11_000);
+    expect(calls()).toHaveLength(3);
+    expect(chain()).toEqual([K1, K2]);
+  });
+
+  it('zu früh heißt um Coins warten statt Absage', async () => {
+    keep(K1, K2);
+    const st = table();
+    st.rules.stake = 400;
+    const from = Date.now();
+    answer = no(409, 'PT409');
+    await tick(st, 10);
+    expect(dir.dirSure(st, 'ABCD', from)).toBe('wait');
+    // Auch lange nach dem Beginn als Gastgeber ist „zu früh“ keine Bestätigung der Konten
+    await tick(st, 11_000);
+    expect(dir.dirSure(st, 'ABCD', from)).toBe('wait');
+    answer = no(410, 'PT410');
+    await tick(st, 11_000);
+    expect(dir.dirSure(st, 'ABCD', from)).toBe('no');
+  });
+
+  it('eine Übergabe während der Meldung bleibt stehen', async () => {
+    keep(K1, K2);
+    // Die Kette ändert sich, während die Antwort noch unterwegs ist
+    fetchMock.mockImplementationOnce(async () => (keep(K3), answer()));
+    await tick(table());
+    expect(calls()[0].body).toMatchObject({ p_schluessel: K1, p_neu: K2 });
+    expect(chain()).toEqual([K3]);
+  });
+
+  it('Zumachen mitten im Wechsel schließt mit beiden', async () => {
+    keep(K1, K2);
+    const st = table();
+    answer = no(409, 'PT409');
+    await tick(st);
+    st.rules.open = false;
+    await tick(st);
+    expect(calls().slice(1)).toEqual(
+      [K1, K2].map((k) => ({
+        url: expect.stringMatching(/tisch_schliessen$/) as string,
+        body: { p_code: 'ABCD', p_schluessel: k },
+      })),
+    );
+  });
+
+  it('ohne Vermittlungsserver keine Meldung, Zumachen geht', async () => {
+    const st = table();
+    (H.peer as { open: boolean }).open = false;
+    await tick(st);
+    expect(calls()).toEqual([]);
+    st.rules.open = false;
+    await tick(st);
+    expect(calls()).toHaveLength(1);
+  });
+
+  it('nach einem Stillstand um Coins erst neu anmelden, dann melden', async () => {
+    const peer = H.peer as unknown as { on: ReturnType<typeof vi.fn>; disconnect: ReturnType<typeof vi.fn> };
+    const st = table();
+    st.rules.stake = 400;
+    for (let i = 0; i < 6; i++) await tick(st, 5000);
+    expect(peer.disconnect).not.toHaveBeenCalled();
+    const n = calls().length;
+    await tick(st, 40_000);
+    expect(peer.disconnect).toHaveBeenCalledTimes(1);
+    expect(calls()).toHaveLength(n);
+    // Lange nicht erreichbar, dann die Antwort: kein zweites Mal
+    (H.peer as { open: boolean }).open = false;
+    await tick(st, 40_000);
+    (H.peer as { open: boolean }).open = true;
+    (peer.on.mock.calls.find((c) => c[0] === 'open')![1] as () => void)();
+    await tick(st, 4000);
+    expect(peer.disconnect).toHaveBeenCalledTimes(1);
+    expect(calls()).toHaveLength(n + 1);
+    // Ohne Einsatz eilt es nicht
+    delete st.rules.stake;
+    await tick(st, 40_000);
+    expect(peer.disconnect).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('2.30 belege', () => {
+  const [A, B] = [1, 2].map((i) => `0000000${i}-aaaa-4bbb-8ccc-dddddddddddd`);
+  const say = (o: unknown) => () => new Response(JSON.stringify(o), { status: 200 });
+
+  it('fragt nach dem Einmalwert oder der Partie, nur die letzte Frage ist endgültig', async () => {
+    answer = say({ belegt: [true, false], gesetzt: [true, null] });
+    expect(await dir.belege('ABCD', [A, B], { belege: ['n1', 'n2'] })).toEqual([true, false]);
+    expect(await dir.belege('ABCD', [A, B], { since: 5, n: 2 })).toEqual([true, null]);
+    await dir.belege('ABCD', [A, B], { since: 5, n: 2, end: true });
+    const [one, two, three] = calls().map((c) => c.body);
+    expect(one).toEqual({ p_code: 'ABCD', p_schluessel: one.p_schluessel, p_konten: [A, B], p_belege: ['n1', 'n2'] });
+    expect(two).toEqual({ p_code: 'ABCD', p_schluessel: one.p_schluessel, p_konten: [A, B], p_since: 5, p_n: 2 });
+    expect(three).toEqual({ ...two, p_endgueltig: true });
+    expect(fetchMock.mock.calls.every(([, i]) => i.method === 'POST')).toBe(true);
+  });
+
+  it('nur ein klares false heißt nein', async () => {
+    const ask = () => dir.belege('ABCD', [A, B], { since: 5, n: 2 });
+    for (const o of [
+      { belegt: null, gesetzt: null },
+      { belegt: [false, false] },
+      { gesetzt: [false] },
+      { gesetzt: [false, false, false] },
+      { gesetzt: 'false' },
+      null,
+    ]) {
+      answer = say(o);
+      expect(await ask(), JSON.stringify(o)).toBeNull();
+    }
+    answer = say({ gesetzt: ['false', 0] });
+    expect(await ask()).toEqual([null, null]);
+    answer = () => new Response('<html>', { status: 200 });
+    expect(await ask()).toBeNull();
+    answer = no(410, 'PT410');
+    expect(await ask()).toBeNull();
+    answer = no(500, 'XX000');
+    expect(await ask()).toBeNull();
+    answer = no(409, 'PT409');
+    expect(await ask()).toBe('soon');
+    fetchMock.mockImplementationOnce(async () => Promise.reject(new Error('Netz weg')));
+    expect(await ask()).toBeNull();
   });
 });
 

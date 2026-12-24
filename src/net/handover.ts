@@ -18,6 +18,7 @@ import { SEAT } from '../content/texts/seat';
 import { hostNote } from '../ui/effects';
 import { G, guestStart, guestStop, hostGone, sendToHost } from './guest';
 import { dropKnock, H, hostClose, hostCommit, hostResume, hostSend, REJOIN_MS, stopHostClocks } from './host';
+import { asChain, chainOf, renewKey, setChain } from './dirkeys';
 import { genId, PREFIX, peerOptions } from './ids';
 import { peerLib } from './peerlib';
 import { asMessage, asSavedHost, type HostMessage, type SavedHost } from './protocol';
@@ -25,9 +26,9 @@ import { sanitizeState } from './sanitize-view';
 import { safeDestroy } from './signal';
 import { releaseHostLock, tryHostLock } from './tablock';
 
-/** Stand für den Nachfolger: wie der Speicher des Gastgebers, dazu der Schlüssel fürs Verzeichnis offener Tische */
+/** Stand für den Nachfolger: wie der Speicher des Gastgebers, dazu die Schlüssel fürs Verzeichnis (src/net/dirkeys.ts) */
 export interface Handover extends SavedHost {
-  dir?: string;
+  dir?: string[];
 }
 
 /**
@@ -45,8 +46,6 @@ const CLOSE_WAIT_MS = 2000;
 const PROBE_MS = 6000;
 /** Nach einem Absturz übernimmt der Zweite nach dieser Zeit, wenn der Erste es nicht getan hat, der Dritte danach usw. */
 export const HEIR_STEP_MS = 30_000;
-
-const DIR_KEY = /^[0-9a-f]{24}$/;
 
 export function partsOf(text: string, size = PART): string[] {
   const out: string[] = [];
@@ -95,7 +94,8 @@ export function asHandover(text: string, code: string, me: string): Handover | n
   if (!seat || seat.bot) return null;
   const keys = s.keys && typeof s.keys === 'object' && !Array.isArray(s.keys) ? s.keys : {};
   const h: Handover = { code, me, name: seat.name, st: s.st, keys, ts: Date.now() };
-  if (typeof s.dir === 'string' && DIR_KEY.test(s.dir)) h.dir = s.dir;
+  const dir = asChain(s.dir);
+  if (dir.length) h.dir = dir;
   return h;
 }
 
@@ -172,8 +172,8 @@ function send(o: Out): void {
   const p = o.st.players[pIdx(o.st, o.to)];
   dlog('net', `Übergabe an ${p?.name ?? o.to}`);
   const h: Handover = { code: o.code, me: o.to, name: p?.name ?? '', st: o.st, keys: o.keys, ts: Date.now() };
-  const dir = LS.get<string>('dirkey:' + o.code, '');
-  if (dir) h.dir = dir;
+  const dir = chainOf(o.code);
+  if (dir.length) h.dir = dir;
   const parts = conn?.open && p ? partsOf(JSON.stringify(h)) : [];
   if (conn && parts.length) {
     // Direkt an der Verbindung: hostMsg sieht abgekoppelt nichts mehr
@@ -193,6 +193,7 @@ function done(o: Out): void {
   if (o.timer) clearTimeout(o.timer);
   o.off?.();
   dlog('net', 'Übergabe bestätigt, der Tisch zieht um');
+  setChain(o.code, []);
   o.conns.forEach((c) => hostSend(c, { t: 'moving', to: o.to }));
   // Kurz warten, damit `moving` noch rausgeht
   safeDestroy(o.peer, 400);
@@ -214,6 +215,8 @@ function failed(o: Out): void {
     delete o.keys[o.me];
     if (e) st.log.splice(st.log.indexOf(e), 1);
     st.host = o.me;
+    // Der Stand samt Schlüssel kann trotzdem angekommen sein
+    renewKey(o.code);
     Object.assign(H, { st, peer: o.peer, conns: o.conns, keys: o.keys, live: true, leaving: false });
     hostCommit();
     hostNote(SEAT.handFailed(st.players[pIdx(st, o.to)]?.name ?? ''));
@@ -356,7 +359,7 @@ export async function hostLost(lost: number, notFound: boolean, ms: number): Pro
     keys: {},
     ts: now,
   };
-  if (G.dirkey) h.dir = G.dirkey;
+  if (G.dirkey) h.dir = [G.dirkey];
   taking = true;
   void becomeHost(h);
 }
@@ -371,7 +374,8 @@ async function becomeHost(h: Handover): Promise<void> {
     if (!here() || !(await tryHostLock())) return dlog('net', 'Übernahme geht nicht, ein anderer Tab hält einen Tisch');
     if (!here()) return releaseHostLock();
     guestStop();
-    if (h.dir) LS.set('dirkey:' + code, h.dir);
+    // Den Schlüssel kannte der alte Gastgeber: Mit der ersten Meldung legt dieser Platz einen eigenen fest
+    renewKey(code, h.dir ?? []);
     hostResume(h, true);
     H.took = back;
   } finally {
@@ -428,6 +432,7 @@ export function hostToGuest(): void {
   safeDestroy(H.peer);
   Object.assign(H, { peer: null, st: null, live: false, conns: new Map(), took: null });
   if (asSavedHost(LS.get<unknown>('host', null))?.code === code) LS.del('host');
+  setChain(code, []);
   releaseHostLock();
   guestStart(code, back.name, back.pid, back.key, true, !!took);
   // Ohne vorige Ansicht meldet die erste, wer den Tisch übernommen hat (guest.ts)

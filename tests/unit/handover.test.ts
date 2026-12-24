@@ -241,8 +241,11 @@ describe('Stand beim Nachfolger', () => {
   });
 
   it('übernimmt den Verzeichnis-Schlüssel nur in der richtigen Form', () => {
-    expect(HO.asHandover(sent({ dir: 'ab'.repeat(12) }), 'ABCDE', 'p-mia')?.dir).toBe('ab'.repeat(12));
-    expect(HO.asHandover(sent({ dir: 'nope' }), 'ABCDE', 'p-mia')?.dir).toBeUndefined();
+    const k = ['a1', 'b2', 'c3', 'd4'].map((x) => x.repeat(12));
+    const got = (dir: unknown) => HO.asHandover(sent({ dir: dir as string[] }), 'ABCDE', 'p-mia')?.dir;
+    expect(got([k[0], 'nope', 7, k[1]])).toEqual([k[0], k[1]]);
+    expect(got(k)).toHaveLength(3);
+    for (const dir of ['nope', ['nope'], {}, null]) expect(got(dir)).toBeUndefined();
   });
 });
 
@@ -377,6 +380,82 @@ describe('Von Hand weitergeben', () => {
   });
 });
 
+describe('2.30 Schlüssel fürs Verzeichnis', () => {
+  const [K1, K2] = ['a1', 'b2'].map((x) => x.repeat(12));
+  const FRESH = expect.stringMatching(/^[0-9a-f]{24}$/) as string;
+  const chain = (): unknown => JSON.parse(localStorage.getItem('schnautz:dirkey:ABCDE') ?? 'null');
+  const keep = (x: unknown): void => localStorage.setItem('schnautz:dirkey:ABCDE', JSON.stringify(x));
+  /** Dieser Tab ist Mia und bekommt den Stand, den Lena ihr geschickt hat */
+  async function miaTakes(): Promise<void> {
+    localStorage.removeItem('schnautz:dirkey:ABCDE');
+    Object.assign(App, { role: 'guest', me: 'p-mia', code: 'ABCDE', name: 'Mia', key: 'k-mia' });
+    for (const m of mia.parts()) await HO.heirPart(m);
+    HO.heirMoving();
+    await vi.advanceTimersByTimeAsync(10);
+  }
+
+  it('geordnet: Die ganze Kette reist mit, der Neue hängt einen eigenen an, der Alte behält keinen', async () => {
+    const st = table();
+    asHost(st);
+    // Die Antwort auf den letzten Wechsel steht noch aus
+    keep([K1, K2]);
+    act(st, 'h', { type: 'host', id: 'p-mia' });
+    HO.handOff();
+    expect(received(mia).dir).toEqual([K1, K2]);
+    expect(chain()).toEqual([K1, K2]);
+    mia.emit('data', { t: 'handover-ok' });
+    expect(chain()).toBeNull();
+    await miaTakes();
+    expect(hostResume).toHaveBeenCalled();
+    expect(chain()).toEqual([K1, K2, FRESH]);
+  });
+
+  it('gescheitert: Der Schlüssel kann draußen sein, der alte Gastgeber nimmt einen neuen', () => {
+    const st = table();
+    asHost(st);
+    // So stand er bis 2.29 im Speicher
+    keep(K1);
+    act(st, 'h', { type: 'host', id: 'p-tom' });
+    HO.handOff();
+    vi.advanceTimersByTime(HO.ACK_MS);
+    expect(chain()).toEqual([K1, FRESH]);
+  });
+
+  it('nach einem Absturz gilt der eigene Gastschlüssel, sofort abgelöst von einem frischen', async () => {
+    keep([K1]);
+    G.dirkey = K2;
+    Object.assign(App, { role: 'guest', me: 'p-mia', code: 'ABCDE', name: 'Mia', key: 'k-mia' });
+    G.last = viewFor(table(), 'p-mia');
+    await HO.hostLost(3000, true, 3000);
+    await vi.advanceTimersByTimeAsync(10);
+    expect(chain()).toEqual([K2, FRESH]);
+  });
+
+  it('ohne Schlüssel und als Gast hinter einem Nachfolger bleibt kein alter liegen', async () => {
+    keep([K1]);
+    Object.assign(App, { role: 'guest', me: 'p-mia', code: 'ABCDE', name: 'Mia', key: 'k-mia' });
+    G.last = viewFor(table(), 'p-mia');
+    await HO.hostLost(3000, true, 3000);
+    await vi.advanceTimersByTimeAsync(10);
+    expect(hostResume).toHaveBeenCalled();
+    expect(chain()).toBeNull();
+    asHost(table());
+    keep([K1]);
+    HO.hostToGuest();
+    expect(chain()).toBeNull();
+  });
+
+  it('die Kette wird nie länger als drei und verliert den gültigen nicht', async () => {
+    const { chainOf, renewKey } = await import('../../src/net/dirkeys');
+    keep([K1, K2]);
+    renewKey('ABCDE');
+    const third = chainOf('ABCDE')[2];
+    renewKey('ABCDE');
+    expect(chain()).toEqual([K1, K2, FRESH]);
+    expect(chainOf('ABCDE')[2]).not.toBe(third);
+  });
+});
+
 describe('Code belegt', () => {
   it('der alte Gastgeber geht mit neuem Schlüssel als Gast an seinen Platz, ohne Fortsetzen', () => {
     asHost(table());
@@ -449,7 +528,7 @@ describe('Nachfolger', () => {
     expect(h.st.phase).toBe('lobby');
     expect(h.st.host).toBe('p-mia');
     expect(h.keys).toEqual({});
-    expect(h.dir).toBe('cd'.repeat(12));
+    expect(h.dir).toEqual(['cd'.repeat(12)]);
     // Alle anderen Menschen sitzen offline, mit Frist zum Abräumen, auch der alte Gastgeber
     for (const id of ['h', 'p-tom']) expect(h.st.players.find((p) => p.id === id)).toMatchObject({ online: false });
     expect(h.st.players.every((p) => p.id === 'p-mia' || typeof p.offSince === 'number')).toBe(true);

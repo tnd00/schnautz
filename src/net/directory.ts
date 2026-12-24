@@ -4,6 +4,7 @@
  * Einträge verfallen nach 90 s ohne Meldung, deshalb gibt es kein Abmelden beim Schließen der Seite. Nachgeladen aus
  * src/net/host.ts und der Startseite, nie statisch importieren.
  */
+import type { Peer } from 'peerjs';
 import { act } from '../game/actions';
 import { GAMES, ruleTags } from '../game/games';
 import { cut } from '../game/names-filter';
@@ -17,9 +18,10 @@ import { App } from '../ui/app';
 import { isApp } from '../ui/native';
 import { LS } from '../ui/storage';
 import { deviceHash, deviceId } from './device';
+import { chainOf, newKey, setChain } from './dirkeys';
 import { noLive } from './nolive';
 import { toast } from '../ui/feedback';
-import { H, hostCommit } from './host';
+import { H, hostCommit, hostSend } from './host';
 
 /** Ort und öffentlicher Schlüssel wie in src/net/stats.ts */
 const BASE = 'https://qmaepdlgaqsdhfbeowih.supabase.co/rest/v1/rpc/';
@@ -35,6 +37,8 @@ const MIN_MS = 10_000;
 const SURE_MS = 6000;
 /** W100: So lange darf eine Antwort brauchen, dann gilt sie als ausgeblieben */
 const ANSWER_MS = 5000;
+/** 2.30: Kam so lange kein Takt (alle 5 s), stand die Seite still, etwa das Handy im Hintergrund */
+const STILL_MS = 20_000;
 
 /** Nur mit dem Testparameter ?peerhost= kürzt ?callms=<Faktor> die Uhren um den Einsatz (E2E) */
 export function testMs(ms: number): number {
@@ -72,12 +76,27 @@ const rpc = (name: string, body: unknown, keepalive = false): Promise<Response> 
   });
 
 /** Schlüssel des Eintrags je Tischcode, gemerkt, damit Neuladen denselben Eintrag weiterführt */
-function tableKey(code: string): string {
-  const old = LS.get<unknown>('dirkey:' + code, '');
-  if (typeof old === 'string' && /^[0-9a-f]{24}$/.test(old)) return old;
-  const k = [...crypto.getRandomValues(new Uint8Array(12))].map((b) => b.toString(16).padStart(2, '0')).join('');
-  LS.set('dirkey:' + code, k);
-  return k;
+function tableKeys(code: string): string[] {
+  const old = chainOf(code);
+  if (old.length) return old;
+  const keys = [newKey()];
+  setChain(code, keys);
+  return keys;
+}
+
+/**
+ * 2.30: Jede Verbindung bekommt einen eigenen Schlüssel, mit dem ihr Gast den Eintrag nach einem Absturz übernehmen
+ * darf (`p_nachfolger`). Er lebt nur so lange wie sie: Wer geht, steht nicht mehr in der nächsten Meldung.
+ */
+function heirKeys(): string[] {
+  const keys: string[] = [];
+  H.conns.forEach((conn) => {
+    const ci = conn.open && H.info.get(conn);
+    if (!ci) return;
+    if (!ci.dirkey) hostSend(conn, { t: 'dirkey', k: (ci.dirkey = newKey()) });
+    keys.push(ci.dirkey);
+  });
+  return keys.slice(0, 7);
 }
 
 /** Zuletzt gemeldeter Stand (Code, frei, läuft, Spiel, Gastgeber) und wann */
@@ -97,6 +116,9 @@ const D = {
   out: 0,
   /** Letzte Absage */
   no: 0,
+  /** Letzter Takt oder letzte Antwort des Vermittlungsservers an `peer` */
+  at: 0,
+  peer: null as Peer | null,
 };
 /** Was beim ersten Setzen für die Partie festgeschrieben wird */
 const stakeSig = (st: State, code: string): string =>
@@ -144,6 +166,22 @@ const codeOf = (res: Response): Promise<unknown> =>
 
 const hostName = (st: State): string => cut(st.players.find((p) => p.id === st.host)?.name ?? '', 16);
 
+/**
+ * 2.30: Nach einem Stillstand hat vielleicht schon ein Nachfolger den Tisch. Eine Meldung mit dem alten Schlüssel hielte
+ * ihn weitere 75 s auf. Deshalb erst neu beim Vermittlungsserver anmelden: Gehört der Code noch hierher, geht es nach dem
+ * `open` weiter (keepSignal), sonst übernimmt checkRival in host.ts. Nur um Coins, sonst eilt der Eintrag nicht.
+ */
+function stoodStill(st: State): boolean {
+  if (D.peer !== H.peer) {
+    D.peer = H.peer;
+    D.at = 0;
+    D.peer?.on('open', () => (D.at = Date.now()));
+  }
+  const was = D.at;
+  D.at = Date.now();
+  return !!st.rules.stake && !!was && D.at - was > STILL_MS;
+}
+
 /** Gastgeber: bei jeder Änderung und alle 5 s, solange der Tisch offen ist oder es eben noch war. */
 export function dirTick(st: State, code: string, close?: boolean): void {
   if (!dirAllowed() || noLive()) return;
@@ -153,15 +191,31 @@ export function dirTick(st: State, code: string, close?: boolean): void {
     sentSig = '';
     sentAt = 0;
     D.st = null;
-    rpc('tisch_schliessen', { p_code: code, p_schluessel: tableKey(code) }, true).catch(() => undefined);
+    // Ist die Antwort auf einen Wechsel noch offen, gilt vielleicht schon der neue
+    for (const k of tableKeys(code).slice(0, 2))
+      rpc('tisch_schliessen', { p_code: code, p_schluessel: k }, true).catch(() => undefined);
     return;
   }
   // Ohne Wächter weist der Gastgeber alle Gäste ab, dann gehört der Tisch nicht ins Verzeichnis
   if (!openGuard()) return;
   H.dirOn = true;
+  // Ohne Vermittlungsserver kommt niemand herein, und vielleicht hat schon ein Nachfolger den Code
+  if (!H.peer?.open) return;
+  if (stoodStill(st)) return H.peer.disconnect();
   const frei = openSeats(st);
   const laeuft = st.phase !== 'lobby';
-  const sig = JSON.stringify([code, frei, laeuft, st.game, hostName(st), kontenOf(st, 8), ruleTags(st.rules, st.game)]);
+  const heirs = heirKeys();
+  const sig = JSON.stringify([
+    code,
+    frei,
+    laeuft,
+    st.game,
+    hostName(st),
+    kontenOf(st, 8),
+    ruleTags(st.rules, st.game),
+    heirs,
+    tableKeys(code).length > 1,
+  ]);
   const now = Date.now();
   if (D.st !== st) Object.assign(D, { st, base: now, sure: '', out: 0, no: 0 });
   const konten = stakeSig(st, code);
@@ -175,18 +229,27 @@ export function dirTick(st: State, code: string, close?: boolean): void {
   sentAt = now;
   if (D.sure !== konten) D.sure = '';
   D.out = now;
-  void melden(st, code, frei, laeuft)
-    .catch(() => false)
+  void melden(st, code, frei, laeuft, heirs)
+    .catch(() => null)
     .then((ok) => {
+      // Ohne Antwort oder zu früh: Ein Wechsel des Schlüssels wartet nicht auf die nächste halbe Minute, eine Absage schon
+      if ((ok === null || ok === 'soon') && tableKeys(code).length > 1) sentSig = '';
       if (D.st !== st) return;
       Object.assign(D, { out: 0, base: Date.now() });
+      if (ok === 'soon') return;
       if (!ok) D.no = D.base;
       else if (counts) D.sure = konten;
     });
 }
 
-/** true, wenn der Server die Meldung angenommen hat */
-async function melden(st: State, code: string, frei: number, laeuft: boolean): Promise<boolean> {
+/** true, wenn der Server die Meldung angenommen hat, `soon`, wenn für ihn der alte Gastgeber noch da sein kann */
+async function melden(
+  st: State,
+  code: string,
+  frei: number,
+  laeuft: boolean,
+  heirs: readonly string[],
+): Promise<boolean | 'soon'> {
   const me = st.players.find((p) => p.id === App.me);
   if (me && !me.dh) {
     const dh = await deviceHash();
@@ -197,9 +260,12 @@ async function melden(st: State, code: string, frei: number, laeuft: boolean): P
     }
   }
   const plaetze = Math.min(8, laeuft ? st.players.length : seatLimit(st));
+  const [key, neu] = tableKeys(code);
   const body = {
     p_code: code,
-    p_schluessel: tableKey(code),
+    p_schluessel: key,
+    ...(neu ? { p_neu: neu } : {}),
+    p_nachfolger: heirs,
     p_spiel: st.game,
     p_frei: frei,
     p_plaetze: plaetze,
@@ -227,6 +293,8 @@ async function melden(st: State, code: string, frei: number, laeuft: boolean): P
     res = await rpc('tisch_melden', rest);
   }
   if (!res.ok) {
+    // Nachfolger nach einem Absturz: Bis 75 s nach der letzten Meldung gilt nur der alte Schlüssel
+    if (res.status === 409 && (await codeOf(res)) === 'PT409') return 'soon';
     // Abgelehnt (etwa drei Tische hinter einer Adresse oder Name gesperrt): einmal sagen, nicht bei jedem Versuch
     if (res.status < 500 && !warned) {
       warned = true;
@@ -235,6 +303,10 @@ async function melden(st: State, code: string, frei: number, laeuft: boolean): P
     return false;
   }
   warned = false;
+  // Einen Wechsel übernimmt der Server auch keine 5 s nach der letzten Meldung, 200 heißt hier also immer: gilt.
+  // Hat eine Übergabe die Kette inzwischen geändert, bleibt sie stehen
+  const now = chainOf(code);
+  if (neu && now[0] === key && now[1] === neu) setChain(code, now.slice(1));
   const out = (await res.json()) as { gesperrt?: unknown };
   const banned = Array.isArray(out?.gesperrt) ? out.gesperrt.filter((x): x is string => typeof x === 'string') : [];
   if (!banned.length) return true;
@@ -245,6 +317,35 @@ async function melden(st: State, code: string, frei: number, laeuft: boolean): P
   for (const p of out2) act(st, App.me, { type: 'kick', id: p.id });
   if (out2.length) hostCommit();
   return true;
+}
+
+/** Je Konto ja oder nein, null heißt unklar. `soon`: Der Server nimmt die Frage noch nicht an, gleich noch einmal */
+export type Belege = (boolean | null)[] | 'soon' | null;
+
+/**
+ * 2.30: Fragt den Server nach Konten an diesem Tisch, die Antworten in derselben Reihenfolge. Mit `belege`, ob sich das
+ * Konto mit genau diesem Einmalwert angemeldet hat, mit `since` und `n`, ob es für die Partie gesetzt hat. `end` ist die
+ * letzte Frage, danach kann es das für diese Partie nicht mehr. Nur false heißt nein: Ein Fehler, eine krumme Antwort
+ * oder ein leerer Eintrag ist nie ein Nein.
+ */
+export async function belege(
+  code: string,
+  konten: readonly string[],
+  q: { belege: readonly string[] } | { since: number; n: number; end?: true },
+): Promise<Belege> {
+  const own = 'belege' in q;
+  const res = await rpc('tisch_belege', {
+    p_code: code,
+    p_schluessel: tableKeys(code)[0],
+    p_konten: konten,
+    ...(own ? { p_belege: q.belege } : { p_since: q.since, p_n: q.n, ...(q.end ? { p_endgueltig: true } : {}) }),
+  }).catch(() => null);
+  if (!res) return null;
+  if (!res.ok) return res.status === 409 && (await codeOf(res)) === 'PT409' ? 'soon' : null;
+  const o = (await res.json().catch(() => null)) as { belegt?: unknown; gesetzt?: unknown } | null;
+  const list = own ? o?.belegt : o?.gesetzt;
+  if (!Array.isArray(list) || list.length !== konten.length) return null;
+  return list.map((x) => (typeof x === 'boolean' ? x : null));
 }
 
 const isRow = (r: unknown): r is OpenRow => {

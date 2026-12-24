@@ -20,7 +20,6 @@ import {
   reclaimSeat,
   seatGuest,
   setHost,
-  successorOf,
   syncSeats,
   markStranger,
   takeSeat,
@@ -99,6 +98,8 @@ interface ConnInfo {
   sl?: string;
   /** W51: klopft gerade an (src/net/knock.ts), die Frist von HELLO_WAIT_MS gilt dann nicht */
   knock?: boolean;
+  /** 2.30: eigener Schlüssel dieses Gasts fürs Verzeichnis (src/net/directory.ts) */
+  dirkey?: string;
 }
 
 export const H = {
@@ -141,8 +142,6 @@ export const H = {
   coins: new Set<string>(),
   /** W27: Als Nachfolger übernommen, noch nicht offen. Wer vorher Gast war, kommt so wieder an seinen Platz */
   took: null as { pid: string; key: string; name: string } | null,
-  /** W27: Wer den Verzeichnis-Schlüssel zuletzt bekam (sendDirKey) */
-  dirTo: '',
   /** W27: Verlassen mit Nachfolger läuft (hostLeaving), ab da speichert dieser Tab den Tisch nicht mehr */
   leaving: false,
   /** W51: Jemand klopft gerade an (src/net/knock.ts hält die Anfrage) */
@@ -189,7 +188,6 @@ function resetHost(): void {
   H.call = null;
   H.coins = new Set();
   H.took = null;
-  H.dirTo = '';
   H.leaving = false;
   App.view = null;
   App.seenN = 0;
@@ -915,7 +913,6 @@ export function hostCommit(): void {
   hostSave();
   H.conns.forEach((conn, pid) => hostSend(conn, { t: 'state', s: hostView(st, pid) }));
   applyView(hostOwnView(st));
-  if (H.dirOn) sendDirKey(st);
   // Countdown zur nächsten Schnautz-Runde erst, wenn die Meldungen beim Host durch sind, dann allen schicken
   if (hostAutoNext(st, fresh)) {
     H.conns.forEach((conn, pid) => hostSend(conn, { t: 'state', s: hostView(st, pid) }));
@@ -925,19 +922,6 @@ export function hostCommit(): void {
   if (H.call || (st.rules.stake && between(st))) void import('./call').then((m) => m.callSync(fresh)).catch(() => 0);
   // Nur Chat, Reaktionen, Würfe oder Klänge: Geplante KI-Züge behalten ihre Denkpause
   if (!cosmeticOnly(fresh)) botTick();
-}
-
-/**
- * W27: Wer nach einem Absturz übernähme, kennt den Schlüssel fürs Verzeichnis schon, sonst fiele der offene Tisch bis
- * zu einer Stunde aus der Liste (der Eintrag hängt am Schlüssel). Nur dieser eine Gast bekommt ihn.
- */
-function sendDirKey(st: State): void {
-  const to = successorOf(st);
-  const k = LS.get<string>('dirkey:' + App.code, '');
-  const conn = to && to !== H.dirTo ? H.conns.get(to) : undefined;
-  if (!conn || !k) return;
-  hostSend(conn, { t: 'dirkey', k });
-  H.dirTo = to!;
 }
 
 /**

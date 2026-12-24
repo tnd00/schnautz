@@ -15,6 +15,26 @@ const calls = async (p: Page): Promise<Call[]> =>
     .filter((m): m is Msg & { state: { lobby?: { call?: Call } } } => m.e === 'state')
     .flatMap((m) => m.state.lobby?.call ?? []);
 const phase = async (p: Page) => (await mustView(p)).phase;
+/**
+ * Wer sich neu setzt, hat mit `callms` nur gut eine Sekunde zum Tippen. Unter Last kam ein Tipp nach mehreren Abfragen
+ * aus dem Test zu spät, deshalb tippt die Seite selbst, sobald ihr Platz ein Konto hat
+ */
+const readyUp = (p: Page) =>
+  p.waitForFunction(
+    () => {
+      const { view: v, me } = window.__schnautz!.App;
+      const seat = v?.players.find((x) => x.id === me);
+      if (!v || !seat?.acc) return false;
+      if (v.phase !== 'lobby' || seat.ready) return true;
+      (window as unknown as { schnautzFrame: { send(x: unknown): void } }).schnautzFrame.send({
+        t: 'act',
+        a: { type: 'ready' },
+      });
+      return false;
+    },
+    null,
+    { polling: 100, timeout: 45_000 },
+  );
 const role = (p: Page) => p.evaluate(() => window.__schnautz?.App.role);
 
 test('Tippt der Gast nicht, ist er raus und darf sich neu setzen, gespielt wird erst mit ihm', async ({ browser }) => {
@@ -28,11 +48,8 @@ test('Tippt der Gast nicht, ist er raus und darf sich neu setzen, gespielt wird 
   expect(await phase(host)).toBe('lobby');
   // Ohne Sperre zurück, diesmal bereit
   await frameSend(guest, { t: 'join', name: 'Kalle', code });
-  await expect.poll(async () => (await mustView(host)).players.length, { timeout: 30_000 }).toBe(2);
-  await expect
-    .poll(() => host.evaluate(() => window.__schnautz?.H.st?.players[1]?.acc), { timeout: 15_000 })
-    .toBe(G_ACC);
-  await frameSend(guest, { t: 'act', a: { type: 'ready' } });
+  await readyUp(guest);
+  expect(await host.evaluate(() => window.__schnautz?.H.st?.players[1]?.acc)).toBe(G_ACC);
   await expect.poll(() => phase(guest), { timeout: 15_000 }).toBe('swap');
   noLeak(net);
   expect(errors.list).toEqual([]);
@@ -54,11 +71,8 @@ test('Tippt der Gastgeber nicht, übernimmt der Gast den Tisch, der alte landet 
   expect(v.log.find((e) => e.k === 'host')).toMatchObject({ why: 'slow', from: hid });
   // Derselbe Tisch steht unter demselben Code wieder offen
   await frameSend(host, { t: 'join', name: 'Tina', code });
-  await expect.poll(async () => (await mustView(guest)).players.length, { timeout: 45_000 }).toBe(2);
-  await expect
-    .poll(() => guest.evaluate(() => !!window.__schnautz?.H.st?.players[1]?.acc), { timeout: 15_000 })
-    .toBe(true);
-  await frameSend(host, { t: 'act', a: { type: 'ready' } });
+  await readyUp(host);
+  expect((await mustView(guest)).players).toHaveLength(2);
   await expect.poll(() => phase(host), { timeout: 20_000 }).toBe('swap');
   noLeak(net);
   expect(errors.list).toEqual([]);
@@ -140,6 +154,46 @@ test('Aus dem Browser kommt niemand an einen Tisch mit Einsatz', async ({ browse
   await web.click('#btn-join');
   await expect(web.locator('#start-err')).toContainText('nur in der App', { timeout: 30_000 });
   expect((await mustView(host)).players).toHaveLength(2);
+  noLeak(net);
+  expect(errors.list).toEqual([]);
+});
+
+test('2.30: Stand die Seite des Gastgebers still, meldet er sich erst neu an und dann den Tisch', async ({
+  browser,
+}) => {
+  test.setTimeout(3 * 60_000);
+  const { errors, host, guest, gid, net } = await stakeLobby(browser);
+  await host.evaluate(() => {
+    const w = window as unknown as { __order: string[] };
+    w.__order = [];
+    const peer = window.__schnautz!.H.peer!;
+    peer.on('disconnected', () => w.__order.push('getrennt'));
+    peer.on('open', () => w.__order.push('angemeldet'));
+    const send = window.fetch;
+    window.fetch = (...a) => {
+      if (String(a[0]).endsWith('/rpc/tisch_melden')) w.__order.push('Tisch');
+      return send(...a);
+    };
+  });
+  const order = () => host.evaluate(() => (window as unknown as { __order: string[] }).__order);
+  // Wie ein Handy im Hintergrund: Der Takt der Seite steht. Angehalten wird nur er, denn Chromium ohne Fenster friert
+  // eine Seite nicht wirklich ein. Danach weckt sie ein Commit, wie nach dem Aufwachen
+  await host.evaluate(() => clearInterval(window.__schnautz!.H.hb!));
+  const before = (await order()).length;
+  await guest.waitForTimeout(22_000);
+  expect((await order()).length).toBe(before);
+  const wake = async () => {
+    await host.evaluate(() => window.__schnautz!.hostCommit());
+    return (await order()).slice(before);
+  };
+  await expect.poll(wake, { timeout: 30_000 }).toEqual(expect.arrayContaining(['angemeldet', 'Tisch']));
+  // Davor ging keine Meldung hinaus, vielleicht hätte den Tisch schon jemand anderes
+  expect((await order()).slice(before, before + 3)).toEqual(['getrennt', 'angemeldet', 'Tisch']);
+  await expect
+    .poll(() => host.evaluate((id) => window.__schnautz?.H.st?.players.find((p) => p.id === id)?.online, gid), {
+      timeout: 45_000,
+    })
+    .toBe(true);
   noLeak(net);
   expect(errors.list).toEqual([]);
 });

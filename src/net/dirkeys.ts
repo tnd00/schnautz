@@ -1,0 +1,29 @@
+/*
+ * 2.30: Schlüssel des Tisches im Verzeichnis (supabase tisch_nachfolger.sql). Der erste der Kette gilt, jeder weitere
+ * löst ihn mit einer Meldung ab (`p_neu`). Erst die Antwort des Servers rückt die Kette weiter, geht sie verloren,
+ * kommt derselbe Wechsel noch einmal. So überlebt sie auch ein Neuladen oder eine Übergabe mitten im Wechsel. Nur aus
+ * nachgeladenen Stücken importieren (directory.ts, handover.ts).
+ */
+import { LS } from '../ui/storage';
+
+/** Der gültige, der vielleicht schon gemeldete und einer danach. Vom Draht zählt nichts darüber */
+const CHAIN_MAX = 3;
+
+export const isKey = (x: unknown): x is string => typeof x === 'string' && /^[0-9a-f]{24}$/.test(x);
+
+export const newKey = (): string =>
+  [...crypto.getRandomValues(new Uint8Array(12))].map((b) => b.toString(16).padStart(2, '0')).join('');
+
+/** Kette aus Speicher oder Übergabe, ungeprüft. Bis 2.29 stand dort ein einzelner Schlüssel */
+export const asChain = (x: unknown): string[] => (Array.isArray(x) ? x : [x]).filter(isKey).slice(0, CHAIN_MAX);
+
+const at = (code: string): string => 'dirkey:' + code;
+
+export const chainOf = (code: string): string[] => asChain(LS.get<unknown>(at(code), ''));
+
+export const setChain = (code: string, keys: readonly string[]): void =>
+  keys.length ? LS.set(at(code), keys) : LS.del(at(code));
+
+/** Den Schlüssel kennt jetzt noch jemand (Übernahme, gescheiterte Übergabe): Die nächste Meldung löst ihn ab */
+export const renewKey = (code: string, keys: readonly string[] = chainOf(code)): void =>
+  setChain(code, keys.length ? [...keys.slice(0, CHAIN_MAX - 1), newKey()] : []);

@@ -137,6 +137,13 @@ describe('Einstiegsstück', () => {
     expect(readFileSync(join(SRC, 'net/host.ts'), 'utf8')).toContain("import('./call')");
   });
 
+  it('lädt die Schlüssel fürs Verzeichnis (2.30, src/net/dirkeys.ts) nur mit Verzeichnis und Übergabe', () => {
+    expect(staticImports(/(?:^|\/)dirkeys$/).map((h) => h.split(':')[0])).toEqual([
+      'net/directory.ts',
+      'net/handover.ts',
+    ]);
+  });
+
   it('lädt das Siegel je Platz (W101, src/net/siegel.ts) nur nach', () => {
     expect(staticImports(/(?:^|\/)siegel$/)).toEqual([]);
     // Ohne den dynamischen Import wäre der Wächter leer

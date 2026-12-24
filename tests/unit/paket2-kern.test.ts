@@ -9,7 +9,11 @@ import { viewFor } from '../../src/game/view';
 import { quitPlayer } from '../../src/game/flow';
 import { PLAYABLE, playOut, rngF } from './helpers';
 
-vi.mock('../../src/net/host', () => ({ H: { dirOn: false }, hostCommit: vi.fn() }));
+vi.mock('../../src/net/host', () => ({
+  H: { dirOn: false, conns: new Map(), info: new WeakMap(), peer: { open: true, on: vi.fn(), disconnect: vi.fn() } },
+  hostCommit: vi.fn(),
+  hostSend: vi.fn(),
+}));
 vi.mock('../../src/ui/native', async (orig) => ({ ...(await orig<object>()), isApp: vi.fn(() => true) }));
 vi.mock('../../src/net/device', () => ({ deviceHash: vi.fn(async () => 'ab'.repeat(8)) }));
 vi.mock('../../src/ui/feedback', () => ({ toast: vi.fn() }));

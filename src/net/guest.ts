@@ -250,7 +250,7 @@ export const G = {
    * W27: Der ganze Stand für die Übergabe samt fremder Handkarten (handover.ts). Gilt bis zur nächsten Ansicht, bis
    * `moving` einen anderen nennt oder die Suche endet (dropHeir). Solange er da ist, hält dieser Tab die Tab-Sperre
    */
-  heir: null as (SavedHost & { dir?: string }) | null,
+  heir: null as (SavedHost & { dir?: string[] }) | null,
   /** W27: Stücke der Übergabe, die noch nicht vollständig sind */
   parts: [] as string[],
   /** W27: Ein Nachweis wurde abgelehnt, dieser Versuch geht mit demselben Platz und frischem Schlüssel (adoptStep) */

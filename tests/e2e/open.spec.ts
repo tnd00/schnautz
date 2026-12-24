@@ -142,7 +142,7 @@ const hostChat = (host: Page, text: string): Promise<void> =>
 const chatsIn = async (page: Page): Promise<string[]> =>
   ((await view(page))?.log ?? []).flatMap((e) => (e.k === 'chat' ? [e.text] : []));
 
-test('Gastgeber schaltet den Tisch offen, der Eintrag kommt mit allen elf Angaben', async ({ browser }) => {
+test('Gastgeber schaltet den Tisch offen, der Eintrag kommt mit allen zwölf Angaben', async ({ browser }) => {
   const errors = new Errors();
   const { host, stub, code } = await openHost(browser, errors);
   await expect(host.locator('#lc-note')).toContainText('Liste');
@@ -161,6 +161,8 @@ test('Gastgeber schaltet den Tisch offen, der Eintrag kommt mit allen elf Angabe
       'p_kennung',
       'p_leute',
       'p_geraet',
+      // 2.30: Schlüssel der Gäste, die nach einem Absturz übernehmen dürften
+      'p_nachfolger',
       // W57: nur mit Abweichungen vom Standard (die Testhilfe schaltet etwa das Zeitlimit aus)
       ...('p_regeln' in body ? ['p_regeln'] : []),
     ].sort(),
@@ -178,6 +180,7 @@ test('Gastgeber schaltet den Tisch offen, der Eintrag kommt mit allen elf Angabe
   expect(body.p_laeuft).toBe(false);
   expect(body.p_gastgeber).toBe('Tahna');
   expect(body.p_leute).toEqual([body.p_kennung]);
+  expect(body.p_nachfolger).toEqual([]);
   expect(errors.list).toEqual([]);
 });
 
@@ -520,6 +523,30 @@ test('Gastgeber lädt am offenen Tisch neu, der Gast sitzt wieder auf seinem Pla
   expect(await myId(guest)).toBe(lena);
   await expect(guest.locator('#scr-lobby')).toBeVisible();
   await expect(guest.locator('#start-err')).toBeHidden();
+});
+
+test('2.30: Nach einem Absturz meldet der Nachfolger mit dem Schlüssel, den der Gastgeber für ihn angemeldet hat', async ({
+  browser,
+}) => {
+  test.setTimeout(2 * 60_000);
+  const { host, stub, code } = await openHost(browser);
+  const { page: guest, stub: heir } = await guestPage(browser);
+  await joinTable(guest, code, 'Lena', '&hostlost=3000');
+  const last = (s: Stub) => named(s, 'tisch_melden').at(-1)?.body;
+  await expect.poll(() => last(stub)?.p_nachfolger, { timeout: 30_000 }).toHaveLength(1);
+  const own = last(stub)!.p_schluessel;
+  const [key] = last(stub)!.p_nachfolger as string[];
+  expect(key).toMatch(/^[0-9a-f]{24}$/);
+  expect(key).not.toBe(own);
+
+  await host.close();
+  await expect.poll(() => named(heir, 'tisch_melden').length, { timeout: 60_000 }).toBeGreaterThan(1);
+  const [first, second] = named(heir, 'tisch_melden').map((c) => c.body);
+  expect(first).toMatchObject({ p_code: code, p_schluessel: key, p_gastgeber: 'Lena', p_nachfolger: [] });
+  // Den Schlüssel kannte der alte Gastgeber, ab der zweiten Meldung gilt nur noch der eigene
+  expect(first.p_neu).toMatch(/^[0-9a-f]{24}$/);
+  expect(second.p_schluessel).toBe(first.p_neu);
+  expect(second).not.toHaveProperty('p_neu');
 });
 
 test('Tisch auflösen meldet den Eintrag ab', async ({ browser }) => {
