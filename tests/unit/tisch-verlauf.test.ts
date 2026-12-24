@@ -3,7 +3,7 @@
  * geschickten Szene, ohne Chat, als Klartext, und verrät bis zur Enthüllung nicht, wer übrig bleibt.
  */
 import { readFileSync } from 'node:fs';
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from '../../src/game/actions';
 import { addPlayer, newState } from '../../src/game/state';
 import type { GameKind, LogEntry, State, View } from '../../src/game/types';
@@ -15,6 +15,7 @@ import { setMuted } from '../../src/ui/blocked';
 import { hideShithead, ZER } from '../../src/ui/ceremony';
 import { planOf } from '../../src/ui/ceremony-plan';
 import { liveFx } from '../../src/ui/livefx';
+import { logLine, renderLog, resetLog, shownLog } from '../../src/ui/render/log';
 import { SEQ } from '../../src/ui/shithead/sequence';
 import { PLAYABLE, playOut, rngF } from './helpers';
 import { DOKUMENT } from './tisch-cabo-hilfe';
@@ -194,6 +195,100 @@ describe('W85 Verlauf zur Szene', () => {
     command({ t: 'tisch', an: false });
     expect(verlauf()).toEqual({ zeilen: [] });
     command({ t: 'tisch', an: true, v: 1 });
+  });
+});
+
+describe('Speicher am nativen Tisch: nichts mitschreiben, was dort niemand liest', () => {
+  const API = { mine: vi.fn(), v: 1, emote: vi.fn(), post: (m: unknown) => void posts.push(m as string | J) };
+  const web = { innerHTML: '', scrollHeight: 0, scrollTop: 0, clientHeight: 0 };
+  const rest = { textContent: '', hidden: false, setAttribute: vi.fn() };
+  const warte = (): Promise<void> => new Promise((r) => setTimeout(r, 5));
+  const zeilen = (): number => web.innerHTML.split('<div class="e ').length - 1;
+  /** Nicht jeder Eintrag hat eine Zeile */
+  const soll = (v: View): number => shownLog(v).filter((e) => logLine(v, e)).length;
+
+  beforeEach(() => {
+    web.innerHTML = '';
+    resetLog();
+    vi.stubGlobal('document', {
+      ...DOKUMENT,
+      hidden: false,
+      querySelector: (q: string) =>
+        q === '#log' ? web : q === '#unread' || q === '#logfab' ? rest : DOKUMENT.querySelector(q),
+    });
+  });
+  afterEach(() => {
+    vi.stubGlobal('document', { ...DOKUMENT, hidden: false });
+    start({ ...API, chat: () => [] });
+    command({ t: 'tisch', an: true, v: 1 });
+  });
+
+  it.each(PLAYABLE)('%s: Der Web-Verlauf ruht unter der Szene und steht nach tisch an:false voll da', async (game) => {
+    const st = table(game);
+    const v = sit(st, 'a');
+    renderLog(v);
+    expect(web.innerHTML).toBe('');
+    // Ohne neuen Eintrag und ohne neue Ansicht, allein durch das Zurückschalten
+    command({ t: 'tisch', an: false });
+    await warte();
+    expect(zeilen()).toBe(soll(v));
+    expect(zeilen()).toBeGreaterThan(0);
+  });
+
+  it('holt nach, was während der Szene dazukam, auch wenn der Verlauf vorher schon gezeichnet war', async () => {
+    const st = table('durak');
+    command({ t: 'tisch', an: false });
+    renderLog(sit(st, 'a'));
+    const vorher = zeilen();
+    command({ t: 'tisch', an: true, v: 1 });
+    playOut(st, rngF(2), (s) => s.log.length > 25);
+    const v = sit(st, 'a');
+    renderLog(v);
+    expect(zeilen()).toBe(vorher);
+    command({ t: 'tisch', an: false });
+    await warte();
+    expect(zeilen()).toBe(soll(v));
+    expect(zeilen()).toBeGreaterThan(vorher);
+  });
+
+  it('zeichnet den Verlauf in der Lobby weiter, dort gibt es keine Szene', () => {
+    const st = table('durak');
+    act(st, 'h', { type: 'tolobby' });
+    renderLog(sit(st, 'a'));
+    expect(zeilen()).toBeGreaterThan(0);
+  });
+
+  it('merkt gezeigte Ansichten nur bei Spicker, höchstens 30, und vergisst sie im nächsten Spiel', () => {
+    const { shown } = TISCH_STATE;
+    const zeige = (game: GameKind): void => {
+      sit(table(game), 'a');
+      TISCH_STATE.sig = '';
+      flush();
+    };
+    for (let i = 0; i < 40; i++) zeige('cabo');
+    expect(shown.size).toBe(30);
+    expect(shown.get(TISCH_STATE.seq)).toBe(App.view);
+    for (const game of PLAYABLE.filter((g) => g !== 'cabo')) {
+      zeige('cabo');
+      expect(shown.size, game).toBeGreaterThan(0);
+      zeige(game);
+      expect(shown.size, game).toBe(0);
+    }
+  });
+
+  it('hält die Grenze einer Szene in Bytes ein, auch wenn sie in Zeichen noch passt', () => {
+    const schicke = (text: string): unknown => {
+      start({ ...API, chat: () => [{ text }] as never });
+      command({ t: 'tisch', an: true, v: 1 });
+      sit(table('durak'), 'a');
+      posts.length = 0;
+      flush();
+      return posts.at(-1);
+    };
+    expect(schicke('a'.repeat(400_000))).toBeTypeOf('string');
+    expect(schicke('ä'.repeat(200_000))).toBeTypeOf('string');
+    // 270.000 Zeichen, aber 540.000 Bytes
+    expect(schicke('ä'.repeat(270_000))).toMatchObject({ e: 'tisch', an: false, grund: 'fehler' });
   });
 });
 

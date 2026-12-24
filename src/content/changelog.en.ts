@@ -8,6 +8,25 @@ export type { Release };
 
 export const CHANGELOG: readonly Release[] = [
   {
+    v: '2.29.5',
+    date: '2026-12-24',
+    title: 'Clear head',
+    groups: [
+      {
+        h: 'Pasch',
+        items: [
+          'On iPhone, iPad and in Safari, the dice no longer fill up the memory with every roll. So go ahead, one more game.',
+        ],
+      },
+      {
+        h: 'Coin tables',
+        items: [
+          'If you want to leave in the middle of a game, it now says what that will cost you. No more claiming you had no idea.',
+        ],
+      },
+    ],
+  },
+  {
     v: '2.29.4',
     date: '2026-12-24',
     title: 'Alone with the AIs',

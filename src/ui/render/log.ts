@@ -1,6 +1,6 @@
 import type { LogEntry, View } from '../../game/types';
 import { LOG_EMPTY, logText, persp, type LogLine } from '../../content/texts/log';
-import { App } from '../app';
+import { App, watch } from '../app';
 import { muted } from '../blocked';
 import { cardChip } from '../cards';
 import { $, esc } from '../dom';
@@ -52,7 +52,8 @@ export function renderLog(v: View): void {
   u.textContent = App.unread > 9 ? '9+' : String(App.unread);
   // Die Zahl am Knopf ist für Vorleser versteckt (aria-hidden) und steht stattdessen im Namen
   $('#logfab').setAttribute('aria-label', App.unread ? LOG_UI.fabNew(App.unread) : LOG_UI.fab);
-  if (key === lastLogKey) return;
+  // Zeigt die App die Partie als Szene, liest den Verlauf hier niemand. Beim Zurückschalten kommt er nach (tisch/index.ts)
+  if (key === lastLogKey || (v.phase !== 'lobby' && watch.scene?.(v.game))) return;
   lastLogKey = key;
   const el = $('#log'),
     near = el.scrollHeight - el.scrollTop - el.clientHeight < 60;

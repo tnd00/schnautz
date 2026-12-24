@@ -10,6 +10,25 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    v: '2.29.5',
+    date: '2026-12-24',
+    title: 'Kopf frei',
+    groups: [
+      {
+        h: 'Pasch',
+        items: [
+          'Auf iPhone, iPad und in Safari füllen die Würfel nicht mehr mit jedem Wurf den Speicher. Ihr dürft also noch eine Partie.',
+        ],
+      },
+      {
+        h: 'Tische um Coins',
+        items: [
+          'Willst du mitten in der Partie gehen, steht jetzt dabei, was dich das kostet. Danach kann keiner mehr sagen, er hätte es nicht gewusst.',
+        ],
+      },
+    ],
+  },
+  {
     v: '2.29.4',
     date: '2026-12-24',
     title: 'Allein unter KIs',

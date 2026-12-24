@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { act } from '../../src/game/actions';
 import { registerLogic } from '../../src/game/lazy-games';
@@ -442,5 +444,27 @@ describe('Pasch am Tisch: Stift', () => {
       /class="prw pick set ink" style="--ink:-?\d+ms"><span>Chance<\/span><b><span class="phand">21/,
     );
     expect(meOf(st, me).rows).not.toContain('ink');
+  });
+});
+
+describe('Speicher in WebKit (24.12.2026)', () => {
+  const css = (readdirSync('src/styles', { recursive: true }) as string[])
+    .filter((f) => f.endsWith('.css'))
+    .map((f) => readFileSync(join('src/styles', f), 'utf8'))
+    .join('\n');
+
+  it('Lage und Drehung eines Würfels vererben sich nicht an seine Augen, und nur er selbst liest sie', () => {
+    const st = table(2);
+    expect(act(st, st.players[st.turn].id, { type: 'paroll' }, rngF(5))).toBeNull();
+    const html = (paSpecBase.center(viewFor(st, 'h')) as unknown as { stage?: string }) ?? {};
+    const vars = new Set(JSON.stringify(html).match(/--[a-z]+(?=:)/g));
+    expect([...vars].sort()).toEqual(['--pdr', '--pdx', '--pdy']);
+    for (const v of vars) {
+      expect(css).toMatch(new RegExp(`@property ${v} \\{\\s*syntax: '\\*';\\s*inherits: false;\\s*\\}`));
+      // Ein Kind bekäme ohne Vererbung nur den Ersatzwert
+      expect(css.split(`var(${v}`)).toHaveLength(2);
+    }
+    const rule = /& \.ptray \.pdie \{([^}]*)\}/.exec(css)![1];
+    for (const v of vars) expect(rule).toContain(`var(${v}, 0`);
   });
 });

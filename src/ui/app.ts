@@ -17,6 +17,8 @@ export const watch: {
   rej?: (code: string, act: string | null, text: string, args?: Record<string, string | number>) => void;
   /** W100: Jemand hat an diesem Gerät etwas getan (doAct, Countdown), bevor es zum Gastgeber geht */
   act?: (a: Action) => void;
+  /** Hat dieses Gerät in der laufenden Partie Coins gesetzt? (`match.own`, src/native/bridge.ts) */
+  own?: (v: View) => boolean;
   /** W91: Dieses Gerät klopft gerade selbst an und wartet auf den Gastgeber (src/net/guest.ts) */
   knocking?: () => void;
   /** W51: Jemand klopft beim Gastgeber an, und die Anfrage endet (src/net/knock.ts) */

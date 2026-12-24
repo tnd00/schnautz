@@ -1122,10 +1122,14 @@ const isYes = (v: View, n: number): boolean => {
   const y = yesNow();
   return !!y && y.n === n && sameYes(y, v);
 };
-/** Begann die Partie mit nur einem Menschen (`solo`), setzt niemand, die App sagt dann „ohne Einsatz“ */
+/**
+ * Begann die Partie `n` mit nur einem Menschen, setzt niemand, die App sagt dann „ohne Einsatz“. Das zählt nur am eigenen
+ * Tisch: Dieser Mensch ist der Gastgeber, einem Gast könnte es ein umgebauter Gastgeber nur vorgaukeln
+ */
+const soloAt = (v: View, n: number): boolean => App.role === 'host' && v.solo === n;
 function ownYes(v: View): { own?: boolean } {
   const { n } = matchOf(v, App.code);
-  return v.rules.stake ? { own: v.solo !== n && isYes(v, n) } : {};
+  return v.rules.stake ? { own: !soloAt(v, n) && isYes(v, n) } : {};
 }
 
 /** Jeder eigene Tipp, bevor er hinausgeht. „Neu starten“ mitten in der Partie sagt schon für die nächste zu */
@@ -1159,8 +1163,8 @@ function dropYes(): void {
     // Beginnt die zugesagte Partie, räumt der Gastgeber „Bereit“ ebenso, dann steht die nächste Nummer schon weiter
     const open = between(v) && y.n === nextN(v);
     const ready = !!v.players.find((p) => p.id === v.me)?.ready;
-    // Eine Partie, die ohne Einsatz begann (`solo`), bleibt es, auch wenn ein Gastgeber das später anders sagt
-    if (!sameYes(y, v) || v.solo === y.n || (open && y.on && !ready)) LS.del(YES_KEY);
+    // Allein begonnen heißt ohne Einsatz, auch wenn er den Tisch später abgibt und als Gast weiterspielt
+    if (!sameYes(y, v) || soloAt(v, y.n) || (open && y.on && !ready)) LS.del(YES_KEY);
     else if (open && ready && !y.on) LS.set(YES_KEY, { ...y, on: true } satisfies Yes);
   } else if (sat && !App.role) {
     sat = false;
@@ -1596,6 +1600,7 @@ export function initBridge(): void {
   }, NOOP_PHR);
   watch.err = (text, code) => fail(op, code ?? 'start.other', text);
   watch.act = noteYes;
+  watch.own = (v) => !!ownYes(v).own;
   // Die Ablehnung zeigt der Tisch wie immer, Swift bekommt sie nur für den eigenen Zug aus der App
   watch.rej = (code, a, text, args) => {
     if (a && SETS.includes(a)) LS.del(YES_KEY);
