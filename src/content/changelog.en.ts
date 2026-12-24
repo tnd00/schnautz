@@ -5,7 +5,7 @@ export type { Release };
 
 export const CHANGELOG: readonly Release[] = [
   {
-    v: '2.29.1',
+    v: '2.29.2',
     date: '2026-12-24',
     title: 'Play nice',
     groups: [
