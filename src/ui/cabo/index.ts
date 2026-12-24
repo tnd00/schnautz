@@ -1,9 +1,11 @@
 /*
- * Stück Spicker-Tisch (Platz im Einstiegsstück, Dezember 2026): lädt nach wie Pasch (src/ui/game-ui.ts), trägt aber nur
- * die Oberfläche ein. Spiellogik (src/game/cabo.ts), KI (src/bots/cabo.ts) und Ansicht bleiben im Einstieg. Der Tisch
- * steht in ../render/cabo.ts, Eingabe in ./input.ts, Flüge in ./flights.ts, Effekte in ./effects.ts, das Kino in
+ * Stück Spicker-Tisch (Platz im Einstiegsstück, Dezember 2026): lädt nach wie Pasch (src/ui/game-ui.ts) und trägt
+ * Oberfläche und KI (src/bots/cabo.ts, seit 2.30) ein. Spiellogik (src/game/cabo.ts) und Ansicht bleiben im Einstieg. Der
+ * Tisch steht in ../render/cabo.ts, Eingabe in ./input.ts, Flüge in ./flights.ts, Effekte in ./effects.ts, das Kino in
  * ./kino.ts (lädt wie bisher erst am ersten Spicker-Tisch). Das Tisch-CSS steht weiter im Haupt-CSS.
  */
+import { botCabo } from '../../bots/cabo';
+import { registerBot } from '../../bots/lazy';
 import { CAR } from '../carousel';
 import { planOf } from '../ceremony-plan';
 import { registerUI } from '../game-ui';
@@ -58,3 +60,4 @@ registerUI('cabo', {
   flights: (prev, v, snap, fresh) => cbFlights(prev, v, snap as NonNullable<ReturnType<typeof cbSnap>>, fresh),
   reset: resetCaboUI,
 });
+registerBot('cabo', botCabo);

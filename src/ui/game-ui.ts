@@ -43,8 +43,8 @@ export interface GameUI {
 }
 
 /**
- * Spiele mit nachgeladener Oberfläche: die nachgeladenen Spiele und Spicker. Bei Spicker bleiben Spiellogik, KI und
- * Ansicht im Einstieg, nur der Tisch (src/ui/cabo/index.ts) lädt nach, damit im Einstiegsstück Platz bleibt.
+ * Spiele mit nachgeladener Oberfläche: die nachgeladenen Spiele und Spicker. Bei Spicker bleiben Spiellogik und Ansicht
+ * im Einstieg, Tisch und KI (src/ui/cabo/index.ts) laden nach, damit im Einstiegsstück Platz bleibt.
  */
 export type UIKind = LazyKind | 'cabo';
 export const hasLazyUI = (g: GameKind): g is UIKind => isLazy(g) || g === 'cabo';

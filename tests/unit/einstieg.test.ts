@@ -144,6 +144,12 @@ describe('Einstiegsstück', () => {
     ]);
   });
 
+  it('lädt die KI von Spicker (2.30, src/bots/cabo.ts) nur mit dem Tisch', () => {
+    expect(staticImports(/(?:^|\/)bots\/cabo$/).map((h) => h.split(':')[0])).toEqual(['ui/cabo/index.ts']);
+    expect(readFileSync(join(SRC, 'bots/index.ts'), 'utf8')).not.toContain("'./cabo'");
+    expect(readFileSync(join(SRC, 'ui/cabo/index.ts'), 'utf8')).toContain("registerBot('cabo', botCabo)");
+  });
+
   it('lädt die Frage nach fehlenden Einsätzen (2.30, src/net/unpaid.ts) nur mit den Uhren', () => {
     expect(staticImports(/(?:^|\/)unpaid$/).map((h) => h.split(':')[0])).toEqual(['net/call.ts']);
   });

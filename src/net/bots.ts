@@ -23,6 +23,7 @@ import { ANN } from '../ui/feedback';
 import { paCalledOf, paDropOf, paPechOf, SAY } from '../ui/levels';
 import { seqLeft, seqMsOf } from '../ui/shithead/sequence';
 import { botDecide } from '../bots/index';
+import { botHook } from '../bots/lazy';
 import { botLines, loadPaLines } from '../bots/lines';
 import { tauntsWanted } from '../content/taunt-pots';
 import { botTossReply } from '../bots/toss';
@@ -33,6 +34,8 @@ import { animFloor, fastDelay, fastOk, ffwdInLog, type PaceIn } from './pace';
 
 // Karenz beim Cabo-Schnappen: Nur der Gastgeber rechnet Züge, er bringt die Uhr mit (src/game/cabo.ts)
 CB_CLOCK.now = () => Date.now();
+// Kommt die KI eines Spiels erst mitten in der Partie dazu, war beim letzten Takt vielleicht sie dran (src/bots/lazy.ts)
+botHook.fn = () => H.live && botTick();
 
 /** Wie oft die KI eine Gelegenheit außer der Reihe bemerkt (in Prozent). */
 const NOTICE_THROW = 88;

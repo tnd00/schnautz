@@ -40,6 +40,8 @@ const SEQ_WATCHDOG_MS = 2500;
 
 /** Ansicht eines nachgeladenen Spiels, die auf ihr Stück wartet (src/ui/game-ui.ts). Nur die neueste zählt. */
 let parked: View | null = null;
+/** Abstand, in dem ein gescheitertes Stück neu lädt */
+const LOAD_AGAIN_MS = 3000;
 
 /**
  * Das Stück des Spiels fehlt noch: laden, solange die letzte Ansicht parken und sie danach anwenden. In der Lobby
@@ -53,15 +55,29 @@ function waitForGame(v: View): void {
     showScreen('wait');
     setWait(CORE_TEXT.loading(GAME_NAME[v.game]));
   }
-  const go = () => {
-    const p = parked;
-    parked = null;
-    if (p) applyView(p);
-  };
-  // Scheitert das Laden, lädt main.ts die Seite neu. Sonst versucht es die nächste Ansicht noch einmal
-  loadGame(v.game).then(go, () => {
-    parked = null;
-  });
+  loadParked(App.code);
+}
+
+/**
+ * Scheitert das Laden, lädt im Browser main.ts die Seite einmal neu. Sonst (App, zweiter Fehler, Gast in der Partie)
+ * versucht es sich hier alle paar Sekunden noch einmal, solange man an diesem Tisch sitzt: Ist gerade eine KI dran, die
+ * mit dem Stück kommt, gäbe es keine neue Ansicht mehr und der Tisch stünde
+ */
+function loadParked(code: string): void {
+  const v = parked;
+  if (!v) return;
+  loadGame(v.game).then(
+    () => {
+      const p = parked;
+      parked = null;
+      if (p) applyView(p);
+    },
+    () =>
+      setTimeout(() => {
+        if (App.role && App.code === code) loadParked(code);
+        else parked = null;
+      }, LOAD_AGAIN_MS),
+  );
 }
 
 export function applyView(v: View): void {
