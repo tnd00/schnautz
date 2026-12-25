@@ -829,6 +829,9 @@ let queued = false;
 let fromApp = false;
 /** Was nach ja auf die Rückfrage weiterläuft */
 let askGo: (() => void) | null = null;
+/** Pause vor der zweiten Rückfrage (askOut), ab 5 ms erschien sie am Gerät (a0, 25.12.2026) */
+const ASK_AGAIN_MS = 700;
+let askWait: ReturnType<typeof setTimeout> | undefined;
 /** Spiel, KI, offen und Countdown, sobald der neue Tisch in der Lobby steht (W13) */
 let setup: HostCmd | null = null;
 /** Tisch, der beim Befehl host noch stand. Er bekommt die Einrichtung nie: Wächter, Rückfrage und Sperre brauchen Zeit */
@@ -1249,6 +1252,25 @@ function resume(code: string): void {
   poke();
 }
 
+/**
+ * Dieselbe Rückfrage wie im Menü, nur nativ (W12). Fragt askLeave nach dem Ja noch einmal (W117), wartet das: iOS zeigt kein
+ * Fenster, solange das erste noch schließt, und App 0.15.0 hielte die Frage dann für immer offen. Danach zählt der neue Stand
+ */
+function askOut(): void {
+  clearTimeout(askWait);
+  const code = App.code;
+  let first = true;
+  askLeave((text, yes, go) => {
+    if (!first) {
+      askWait = setTimeout(() => App.role && App.code === code && askOut(), ASK_AGAIN_MS);
+      return;
+    }
+    first = false;
+    askGo = go;
+    post({ e: 'ask', op: 'leave', text, yes, no: BRIDGE_TEXT.cancel });
+  }, leaveTable);
+}
+
 function host(c: HostCmd): void {
   setup = c;
   setupAt = App.code;
@@ -1464,11 +1486,7 @@ export const frame = {
         }
         if (!App.role) return;
         if (c.why) return leaveTable();
-        // Dieselbe Rückfrage wie im Menü, nur nativ (W12)
-        return askLeave((text, yes, go) => {
-          askGo = go;
-          post({ e: 'ask', op: 'leave', text, yes, no: BRIDGE_TEXT.cancel });
-        }, leaveTable);
+        return askOut();
       }
       case 'open':
         if (c.on === !!App.view?.rules.open) return poke();

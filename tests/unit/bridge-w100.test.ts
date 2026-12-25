@@ -53,6 +53,8 @@ const ACC = (i: number) => `0000000${i}-aaaa-4bbb-8ccc-dddddddddddd`;
 let br: typeof import('../../src/native/bridge');
 let posted: Record<string, unknown>[];
 const errors = () => posted.filter((m) => m.e === 'error');
+const asks = () => posted.filter((m) => m.e === 'ask');
+const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 beforeEach(async () => {
   scr.now = 'lobby';
@@ -496,9 +498,20 @@ describe('match.own, die Zusage dieses Geräts', () => {
     posted = [];
     br.frame.send({ t: 'answer', yes: true });
     expect(leaveTable).not.toHaveBeenCalled();
-    expect(posted.filter((m) => m.e === 'ask')).toMatchObject([
-      { op: 'leave', text: 'Tisch verlassen? Deine 400 Coins Einsatz sind dann weg, die KI spielt für dich zu Ende.' },
-    ]);
+    // Erst nach einer Pause: Im selben Moment zeigt iOS kein zweites Fenster (App 0.15.0). Ein doppeltes Ja zählt nicht mit
+    expect(asks()).toEqual([]);
+    br.frame.send({ t: 'answer', yes: true });
+    await pause(500);
+    expect(asks()).toEqual([]);
+    expect(leaveTable).not.toHaveBeenCalled();
+    await vi.waitFor(() =>
+      expect(asks()).toMatchObject([
+        {
+          op: 'leave',
+          text: 'Tisch verlassen? Deine 400 Coins Einsatz sind dann weg, die KI spielt für dich zu Ende.',
+        },
+      ]),
+    );
     // Das zweite Ja gilt, ein Nein lässt einen sitzen
     br.frame.send({ t: 'answer', yes: false });
     expect(leaveTable).not.toHaveBeenCalled();
@@ -506,6 +519,28 @@ describe('match.own, die Zusage dieses Geräts', () => {
     br.frame.send({ t: 'answer', yes: true });
     expect(leaveTable).toHaveBeenCalledTimes(1);
   });
+
+  it.each(['Der Tisch ist weg', 'Man geht selbst noch einmal'])(
+    'W117, Pause vor der zweiten Frage: %s',
+    async (was) => {
+      const { App } = await import('../../src/ui/app');
+      const { st, see } = await ben();
+      st.players[1].online = true;
+      await see();
+      tap({ type: 'ready' });
+      await see();
+      br.frame.send({ t: 'leave' });
+      play(st);
+      await see();
+      posted = [];
+      br.frame.send({ t: 'answer', yes: true });
+      if (was === 'Der Tisch ist weg') App.role = null;
+      else br.frame.send({ t: 'leave' });
+      await pause(900);
+      expect(asks()).toHaveLength(App.role ? 1 : 0);
+      expect(leaveTable).not.toHaveBeenCalled();
+    },
+  );
 
   it('W118: Kommt „Bereit“ am Rundenende nicht an, bleibt die Zusage für die laufende Partie', async () => {
     const { st, see } = await ben();
