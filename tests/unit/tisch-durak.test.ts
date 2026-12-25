@@ -213,7 +213,9 @@ describe('Szene Durak', () => {
 
   it('plain: Auszeichnung weg, Entities zurück', () => {
     expect(plain('<em>Du greifst</em> <b>Tom &amp; &lt;b&gt;</b> an.')).toBe('Du greifst Tom & <b> an.');
-    expect(plain('A&nbsp;B &#x2192; C')).toBe('A B → C');
+    expect(plain('A&nbsp;B &#39;C&#39; &quot;D&quot;')).toBe('A B \'C\' "D"');
+    // Mehr schreibt esc nicht, alles andere steht so in einem Namen
+    expect(plain('&#x2192;')).toBe('&#x2192;');
   });
 });
 
