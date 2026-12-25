@@ -928,7 +928,8 @@ function dirSync(close?: boolean): void {
 function hostKick(st: State, fresh: LogEntry[]): void {
   for (const e of fresh) {
     if (e.k !== 'kick') continue;
-    if (!e.slow) banKey(st, H.keys[e.to]);
+    // Namen und Schlüssel stehen in einer Liste: Nur was wie ein Schlüssel aussieht, sonst sperrte er einen fremden Namen
+    if (!e.slow && H.keys[e.to]?.startsWith('k-')) banKey(st, H.keys[e.to]);
     const conn = H.conns.get(e.to);
     // Ohne Eintrag in conns ist das Schließen für hostClosed kein Verbindungsabbruch mehr
     H.conns.delete(e.to);

@@ -27,7 +27,11 @@ export const CLOCK = {
   t: null as Timer | null,
 };
 
+/** Uhr eines Zugs, den gerade die KI hat: Wer geht und im selben Zug wiederkommt, bekommt nur die Restzeit */
+let held = { key: '', until: 0, total: 0, extra: 0 };
+
 export function resetClock(): void {
+  held = { key: '', until: 0, total: 0, extra: 0 };
   if (CLOCK.t) clearTimeout(CLOCK.t);
   Object.assign(CLOCK, { key: '', until: 0, total: 0, extra: 0, ids: [], t: null });
 }
@@ -46,7 +50,9 @@ export function noteMemo(st: State, fresh: readonly LogEntry[]): number {
 export function hostClock(st: State, pauseMs: number): void {
   const turn = clockTurn(st);
   if (!turn.ids.length) {
+    const old = CLOCK.key ? { key: CLOCK.key, until: CLOCK.until, total: CLOCK.total, extra: CLOCK.extra } : held;
     resetClock();
+    held = old;
     return;
   }
   if (turn.key !== CLOCK.key) {
@@ -55,6 +61,7 @@ export function hostClock(st: State, pauseMs: number): void {
     CLOCK.total = turn.away ? awayMs(st, turn.ids[0]) : turnSecsOf(st) * 1000 * (turn.swap ? 2 : 1);
     CLOCK.until = Date.now() + Math.max(0, pauseMs) + CLOCK.total;
     CLOCK.extra = 0;
+    if (turn.key === held.key) Object.assign(CLOCK, held);
     const key = turn.key;
     CLOCK.t = setTimeout(() => timeUp(key), CLOCK.until - Date.now());
   }

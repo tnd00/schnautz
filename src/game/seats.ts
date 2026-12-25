@@ -213,7 +213,8 @@ export function kickSeat(st: State, by: string, id: string): ActResult {
   const p = st.players[i];
   if (!p || p.bot || p.id === st.host) return rj('any.noSuchSeat');
   banKey(st, nameKey(p.name));
-  banKey(st, p.dh);
+  // Die Kennung steht in jeder Ansicht. Trägt sie noch jemand am Tisch, ist sie vielleicht abgeschrieben
+  if (!st.players.some((x) => x !== p && x.dh === p.dh)) banKey(st, p.dh);
   outSeat(st, by, i);
   return null;
 }

@@ -278,11 +278,12 @@ export function cbAct(
       return swap(st, pid, a.ids, rng, now);
     case 'cbdiscard': {
       if (!C.hold) return rj('cb.drawFirst');
-      if (C.hold.from === 'pile') return rj('cb.mustSwap');
+      // Wurde die letzte eigene Karte inzwischen geschnappt, bleibt nur Zurücklegen, dann ohne Fähigkeit
+      if (C.hold.from === 'pile' && row.length) return rj('cb.mustSwap');
       const c = C.hold.c;
+      const power = C.hold.from === 'deck' ? cbPower(c, st.rules.cb) : null;
       C.hold = null;
       toPile(C, [c], now);
-      const power = cbPower(c, st.rules.cb);
       addLog(st, power ? { k: 'cbdiscard', p: pid, c, power } : { k: 'cbdiscard', p: pid, c });
       st.last = { k: 'cbdiscard', p: pid, n: st.n, cards: [c] };
       if (power) C.power = { by: pid, kind: power, c };
@@ -574,7 +575,7 @@ export function cbWhyNot(t: Table, pid: string, a: Action): Reject | null {
       return swapIds(row, a.ids) ? null : rj('cb.pickSwap');
     case 'cbdiscard':
       if (!C.hold) return rj('cb.drawFirst');
-      return C.hold.from === 'pile' ? rj('cb.mustSwap') : null;
+      return C.hold.from === 'pile' && row.length ? rj('cb.mustSwap') : null;
     case 'cbpeek':
       if (C.power?.kind !== 'peek') return rj('cb.noPeek');
       return has(row, a.id) ? null : rj('cb.pickOwn');
