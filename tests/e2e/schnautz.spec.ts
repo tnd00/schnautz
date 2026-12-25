@@ -695,6 +695,30 @@ test('Schnautz-Partieende: Aufdecken, Versinken, Krone bei Host und Gast, bis zu
   await expect(guest.locator(`#opps .opp[data-pid="${me}"] .reign .sg`)).toHaveCount(1);
   await expect(guest.locator('#overlay .paper.result')).toBeVisible({ timeout: 15_000 });
   await expect(host.locator('#overlay .paper.result')).toBeVisible({ timeout: 15_000 });
+  // Wurfleiste per Tastatur, am Handy (das Blatt hält Tab bei sich) und am PC
+  for (const [p, to] of [
+    [guest, me],
+    [host, gid],
+  ] as const) {
+    const row = p.locator(`#overlay .row[data-pid="${to}"]`);
+    const items = p.locator('#tosspick button');
+    await row.focus();
+    await p.keyboard.press('Enter');
+    await expect(items.first()).toBeFocused();
+    await p.keyboard.press('Shift+Tab');
+    await expect(items.last()).toBeFocused();
+    await p.keyboard.press('Tab');
+    await expect(items.first()).toBeFocused();
+    await p.keyboard.press('Escape');
+    await expect(p.locator('#tosspick')).toHaveCount(0);
+    await expect(row).toBeFocused();
+    await p.keyboard.press('Space');
+    await expect(items.first()).toBeFocused();
+    await p.keyboard.press('Enter');
+    await expect(p.locator('#tosspick')).toHaveCount(0);
+    await expect(row).toBeFocused();
+  }
+  await expect.poll(async () => (await mustView(host)).log.filter((x) => x.k === 'toss').length).toBe(2);
   expect(errors.list).toEqual([]);
 });
 

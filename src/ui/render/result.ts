@@ -18,6 +18,7 @@ import { AUTO_NEXT_MS } from '../../game/constants';
 import { nextIn, WAIT_GO, WAIT_MARK, waitFor, waitForms } from '../../content/texts/status';
 import { nameOf } from '../helpers';
 import { callSecs, nextSecs } from '../nextround';
+import { closePick } from '../toss';
 import { canChallenge, mustAccept, rematchLine, rematchMark } from './rematch';
 import { BETS, listAnd, RESULT } from '../../content/texts/ui-docs';
 import { UI_TEXT } from '../../content/texts/ui-sheets';
@@ -441,6 +442,8 @@ function closeSheet(): void {
   if (!sheetOpen) return;
   sheetOpen = false;
   $('#table').inert = false;
+  // Die Wurfleiste hing an einer Zeile des Blatts, sonst spränge sie samt Fokus auf die Kachel am Tisch (placePick)
+  closePick();
   const a = document.activeElement;
   const st = $opt('#me');
   if (st && (!a || a === document.body)) {

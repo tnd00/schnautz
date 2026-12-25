@@ -11,12 +11,19 @@ vi.mock('../../src/ui/dom', async (orig) => ({
     q === '#tosspick'
       ? pick.el
       : q.startsWith('#seats .lseat')
-        ? { getClientRects: () => [1], isConnected: false }
+        ? { getClientRects: () => [1], isConnected: false, contains: () => false }
         : null,
 }));
 
 beforeEach(() => {
-  pick.el = { setAttribute: () => {}, classList: { toggle: () => {} }, innerHTML: '', remove: () => {} };
+  pick.el = {
+    setAttribute: () => {},
+    removeAttribute: () => {},
+    classList: { toggle: () => {} },
+    innerHTML: '',
+    remove: () => {},
+    contains: () => false,
+  };
   vi.stubGlobal('document', { body: { classList: { contains: () => false } }, addEventListener: () => {} });
   vi.stubGlobal('addEventListener', () => {});
   vi.stubGlobal('CSS', { escape: (s: string) => s });

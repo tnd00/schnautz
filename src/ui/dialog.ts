@@ -186,15 +186,18 @@ function keepIn(e: KeyboardEvent, root: HTMLElement): void {
 }
 
 /**
- * Tab und Umschalt+Tab bleiben im offenen Fenster. Ist keins offen, kümmert sich menuTab ums Menü ⋯, sonst hält das
- * Ergebnisblatt am Handy (aria-modal, render/result.ts) den Fokus bei sich.
+ * Tab und Umschalt+Tab bleiben im offenen Fenster. Ist keins offen, bleiben sie in der Wurfleiste, solange der Fokus
+ * dort liegt (openPick in toss.ts). Sonst kümmert sich menuTab ums Menü ⋯ oder das Ergebnisblatt am Handy
+ * (aria-modal, render/result.ts) hält den Fokus bei sich.
  */
 function trap(e: KeyboardEvent): void {
   if (e.key !== 'Tab') return;
   const box = $opt('#modal');
   const paper = open && box ? paperOf(box) : null;
   const sheet = $opt('#overlay .paper.result[aria-modal="true"]');
+  const pick = $opt('#tosspick');
   if (paper) keepIn(e, paper);
+  else if (pick?.contains(document.activeElement)) keepIn(e, pick);
   else if (sheet && $opt('#menu')?.hidden !== false) keepIn(e, sheet);
   else menuTab(e);
 }
