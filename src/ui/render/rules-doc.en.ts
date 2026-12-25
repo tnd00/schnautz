@@ -25,11 +25,11 @@ import {
   PA_ROLLS,
   PA_SHORT,
   SH_TWO_DECKS,
-  SH_WIN_MS,
+  shWinMs,
   turnDefault,
 } from '../../game/constants';
 import type { CbRules, DkRules, GameKind, PaRules, Rules, ShRules, View } from '../../game/types';
-import { CB_SNAP_GRACE_MS } from '../../game/cabo';
+import { CB_SNAP_GRACE_MS, CB_SNAP_SLOW_MS } from '../../game/cabo';
 import { CB_POWER_SECS, paFirstSecs } from '../../game/clock';
 import { LOSER_MARK, unreachable } from '../../game/games';
 import { listJoin, num } from '../dom';
@@ -112,6 +112,8 @@ const HOME: Record<string, string[]> = {
   ten: ['Special cards'],
   eight: ['Special cards'],
   four: ['Throw in 4s', 'Special cards'],
+  // “More time” has the same key in Shithead and Sneak Peek
+  slow: ['Throw in 4s', 'Snapping'],
   cut: ['Cutting in', 'Special cards'],
   deck5: ["What it's about"],
   // Durak
@@ -145,7 +147,7 @@ function timeText(g: GameKind, r: Rules): string {
   const s = r.turnSecs;
   // Sneak Peek and Yacht: the AI plays the whole rest of the turn (playFor in src/net/clock.ts)
   const was = g === 'cabo' || g === 'pasch' ? 'finishes your turn' : 'plays once for you';
-  const ki = `When time runs out, the AI ${was}, then you carry on as normal. If it runs out three times in a row, the AI keeps playing for you until you tap “I'm back”.`;
+  const ki = `When time runs out, the AI ${was}, then you carry on as normal. If it runs out three times in a row, the AI keeps playing for you until you play yourself again, tap ready or tap “I'm back”.`;
   switch (g) {
     case 'durak':
     case 'schnautz':
@@ -153,7 +155,7 @@ function timeText(g: GameKind, r: Rules): string {
     case 'pasch':
       return `Every roll has ${s} seconds, in the first round ${paFirstSecs(s)}. The clock restarts after every roll, after the third you get half as long again to score. ${ki}`;
     case 'cabo':
-      return `Every turn has ${s} seconds, the first look in each round ${s * 2}. Discard a card with a power and you get ${CB_POWER_SECS} seconds more. ${ki} While cards are flying, the clock stops.`;
+      return `Every turn has ${s} seconds, the first look in each round ${s * 2}. Discard a card with a power and you get ${CB_POWER_SECS} seconds more. ${ki} The clock only starts once the cards from the turn before have landed.`;
     case 'shithead':
       return `Every turn has ${s} seconds, the swap round ${s * 2}. ${ki} While cards are flying${(r.sh ?? DEFAULT_RULES.sh).four ? ' or 4s are coming in' : ''}, the clock stops.`;
     default:
@@ -228,7 +230,7 @@ function rulesSh(R: ShRules): Secs {
           'Throw in 4s',
           `Whenever a new pile starts, so at the start, ${R.ten ? 'after a 10, ' : ''}after a bomb and after a pickup, everyone may throw in the 4s from their hand by button (with an empty hand, the face-up ones from the table), even whoever is up. The order stays the same.`,
           'Whoever is up waits at most ' +
-            Math.round(SH_WIN_MS / 1000) +
+            Math.round(shWinMs({ sh: R }) / 1000) +
             ' seconds and may throw in during that time too. Then they play as normal, their first card closes the window. Throwing in is optional, you can also just play your 4 on your own turn. Whoever throws in the fourth 4 makes a bomb and is up.',
         )
       : null,
@@ -244,7 +246,7 @@ function rulesSh(R: ShRules): Secs {
     ),
     sec(
       'Rematch',
-      'The Shithead can challenge the winner to a rematch from the result sheet. That counts as ready, the winner has to accept. In the next game, whoever finishes higher wins the duel.',
+      'The Shithead can challenge the winner to a rematch from the result sheet. That counts as ready, the winner gets asked. In the next game, whoever finishes higher wins the duel.',
     ),
   ];
 }
@@ -255,7 +257,7 @@ function rulesDurak(R: DkRules): Secs {
     sec(
       "What it's about",
       `Durak is Russian for fool. Nobody wants that title. Up to ${small} people play with 36 cards from 6 to Ace, ${DK_FULL_DECK} or more with all 52. Ace is high.`,
-      'Get rid of all your cards. Whoever runs out first takes the crown. Whoever is last holding cards is the Durak.',
+      'Get rid of all your cards. Whoever runs out first takes the crown. If two run out first at the same time, there is no crown and the old one is gone too. Whoever is last holding cards is the Durak.',
     ),
     jsec(
       'Setup',
@@ -289,7 +291,7 @@ function rulesDurak(R: DkRules): Secs {
         )
       : sec(
           'Transfer',
-          'Transfer is a switch in the lobby and normally off. When on, the defender may transfer with the same rank before beating any card. Then the next person has to defend it all.',
+          'Transfer is a switch in the settings and normally off. When on, the defender may transfer with the same rank before beating any card. Then the next person has to defend it all.',
         ),
     sec(
       'Who starts',
@@ -309,7 +311,7 @@ function rulesDurak(R: DkRules): Secs {
     ),
     sec(
       'Rematch',
-      'The Durak can challenge the winner to a rematch from the result sheet. That counts as ready, the winner has to accept. In the next game, whoever finishes higher wins the duel.',
+      'The Durak can challenge the winner to a rematch from the result sheet. That counts as ready, the winner gets asked. In the next game, whoever finishes higher wins the duel.',
     ),
   ];
 }
@@ -325,7 +327,9 @@ function cambio(R: CbRules): RulesSection | null {
         ? "You may also snap other people's cards. If it fits, you put one of your own cards in its place. Get it wrong and everyone knows that card and you take a penalty card."
         : 'Snapping others is on, but only works once Snap is on too.'),
     R.guard &&
-      'Once someone has called Peek, nobody swaps or snaps with that person anymore. Looking and spying still work.',
+      'Once someone has called Peek, nobody swaps or snaps with that person anymore.' +
+        (R.snap ? " They don't get to snap anymore either." : '') +
+        ` Spying with a 9 or 10 still works${R.king ? ", the black King doesn't" : ''}.`,
   ].filter((x): x is string => !!x);
   return ps.length ? jsec('Cambio', 'House rules from Cambio', ...ps) : null;
 }
@@ -382,7 +386,11 @@ function rulesCabo(R: CbRules): Secs {
       R.kami
         ? `If someone holds exactly two Queens and two black Kings and nothing else, that's Kamikaze. Everyone else gets ${CB_KAMI} points, that person 0. It beats any Peek call.`
         : 'Kamikaze is off at this table, two Queens and two black Kings count as normal.',
-      `Land on exactly ${CB_RESET_AT} points and you drop back to ${CB_RESET_TO}. That works once per game for each person.`,
+      ...(R.target >= CB_RESET_AT
+        ? [
+            `Land on exactly ${CB_RESET_AT} points and you drop back to ${CB_RESET_TO}. That works once per game for each person.`,
+          ]
+        : []),
     ),
     sec(
       'Next round',
@@ -391,19 +399,21 @@ function rulesCabo(R: CbRules): Secs {
     sec(
       'The end',
       `Once someone goes over ${R.target} points, the game is over. Whoever has the fewest points then wins and becomes Peek King. The crown stays until someone else wins a game of Sneak Peek.`,
-      `On a tie the last round decides. If that's a tie too, there is no winner and the crown stays where it is. The host sets the target points (${targets}) in the lobby.`,
+      `On a tie the last round decides. If that's a tie too, there is no winner and the crown stays where it is. The host sets the target points (${targets}) before the start.`,
     ),
     R.snap
       ? sec(
           'Snapping',
           "If there's a card on top of the discard pile and you have one of the same value, you may throw it on, even when it's not your turn. Then one card less lies in front of you. If you've just drawn, finish your turn first.",
           "Drag your card onto the discard pile or tap ⚡ Snap first and then the card. When it's not your turn, you can also hold it in the browser until the ring is full. A short tap alone never snaps.",
-          `If someone has only just covered the card, your snap still counts for ${CB_SNAP_GRACE_MS === 1000 ? 'one second' : `${CB_SNAP_GRACE_MS / 1000} seconds`}. Your card then lands right on the one you saw.`,
+          R.slow
+            ? `If someone has covered the card, your snap still counts for ${CB_SNAP_SLOW_MS / 1000} seconds. Your card then lands right on the one it matches.`
+            : `If someone has only just covered the card, your snap still counts for ${CB_SNAP_GRACE_MS === 1000 ? 'one second' : `${CB_SNAP_GRACE_MS / 1000} seconds`}. Your card then lands right on the one you saw.`,
           'Get it wrong and your card stays face up and you take a penalty card. So think first, then snap.',
         )
       : sec(
           'Snapping',
-          'Snapping is a switch in the lobby and normally off. When on, anyone may throw a card of the same value as the top discard on it any time, even out of turn. Getting it wrong costs a penalty card.',
+          'Snapping is a switch in the settings and normally off. When on, anyone may throw a card of the same value as the top discard on it any time, even out of turn. Getting it wrong costs a penalty card.',
         ),
     cambio(R),
     sec(
@@ -413,7 +423,7 @@ function rulesCabo(R: CbRules): Secs {
     ),
     sec(
       'Rematch',
-      'Whoever has the most points at the end can challenge the Peek King to a rematch from the result sheet. That counts as ready, the king has to accept. In the next game, whoever scores fewer points wins the duel.',
+      'Whoever has the most points at the end can challenge the Peek King to a rematch from the result sheet. That counts as ready, the king gets asked. In the next game, whoever finishes higher wins the duel.',
     ),
   ];
 }
@@ -453,6 +463,7 @@ function rulesSchnautz(r: Rules): Secs {
     sec(
       'Thirty-One' + (r.feuer ? ' and Fire' : ''),
       'Whoever has 31 in hand reveals at once and the round is over. The game spots it automatically.' +
+        (r.dealerChoice ? ' If the dealer gets a second hand, cards are only revealed after they choose.' : '') +
         (r.feuer ? ' With Fire, everyone else loses a life.' : ''),
     ),
     jsec(
@@ -465,7 +476,7 @@ function rulesSchnautz(r: Rules): Secs {
     ),
     sec(
       'Rematch',
-      'Whoever got knocked out in the last round can challenge the winner to a rematch from the result sheet. That counts as ready, the winner has to accept. In the next game, whoever lasts longer wins the duel.',
+      'Whoever got knocked out in the last round can challenge the winner to a rematch from the result sheet. That counts as ready, the winner gets asked. In the next game, whoever lasts longer wins the duel.',
     ),
   ];
 }
@@ -491,7 +502,8 @@ function rulesPasch(R: PaRules): Secs {
   if (more && R.hundred) house.push(`Every extra Yacht gives ${PA_EXTRA_BIG} instead of ${PA_EXTRA} points on top.`);
   if (more && R.force)
     house.push(
-      'With Forced joker an extra Yacht must go into its matching upper box first. Only once that is full may it go down below.',
+      'With Forced joker an extra Yacht must go into its matching upper box first. Only once that is full may it go down below.' +
+        (R.call ? ' You may also only call what you could score.' : ''),
     );
   return [
     sec(
@@ -545,13 +557,13 @@ function rulesPasch(R: PaRules): Secs {
       ? sec('House rules at this table', ...house)
       : sec(
           'House rules',
-          'The host can switch on house rules in the lobby, like “Call it” or “Top to bottom”. Whatever applies then shows up here.',
+          'The host can switch on house rules before the start, like “Call it” or “Top to bottom”. Whatever applies then shows up here.',
         ),
     sec(
       'Short game',
       R.short
         ? `Only Ones to Sixes and Chance are played, so ${PA_SHORT.length} rounds instead of ${PA_FIELDS.length}. The upper bonus still applies, there are no extra Yachts.`
-        : `For big groups the host can switch on the short game in the lobby. Then there are only Ones to Sixes and Chance, so ${PA_SHORT.length} instead of ${PA_FIELDS.length} rounds.`,
+        : `For big groups the host can switch on the short game before the start. Then there are only Ones to Sixes and Chance, so ${PA_SHORT.length} instead of ${PA_FIELDS.length} rounds.`,
     ),
     R.drop
       ? sec(
@@ -568,7 +580,7 @@ function rulesPasch(R: PaRules): Secs {
     sec('The AI', "The AI doesn't cheat. It sees the same dice and scorecards as you and has no extra luck."),
     sec(
       'Rematch',
-      'Whoever has the fewest points at the end can challenge the winner to a rematch from the result sheet. That counts as ready, the winner has to accept. In the next game, whoever scores more points wins the duel.',
+      'Whoever has the fewest points at the end can challenge the winner to a rematch from the result sheet. That counts as ready, the winner gets asked. In the next game, whoever finishes higher wins the duel.',
     ),
   ];
 }

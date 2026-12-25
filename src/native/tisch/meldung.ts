@@ -20,6 +20,8 @@ export interface Meldung {
   dauerMs?: number;
   /** Muss der Vorleser zu Ende sagen, gleich danach kommt schon „Du bist dran“ oder das Ergebnis */
   wichtig?: true;
+  /** W112: gilt nur bis zum eigenen Zug, danach zeigt ihn die App nicht mehr */
+  nurJetzt?: true;
 }
 
 const WICHTIG: ReadonlySet<string> = new Set(['knock', 'cbcabo', 'result']);
@@ -48,5 +50,6 @@ export function meldungOf(c: CueEvent, m: Msg): Meldung {
     ...(gross && m.tone ? { ton: m.tone } : {}),
     ...(m.ms ? { dauerMs: Math.min(8000, Math.max(500, Math.round(m.ms))) } : {}),
     ...(WICHTIG.has(c.kind) ? { wichtig: true as const } : {}),
+    ...(m.now ? { nurJetzt: true as const } : {}),
   };
 }

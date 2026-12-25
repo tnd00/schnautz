@@ -4,7 +4,7 @@
  * nur, welche Aktion zu Quelle und Ziel gehört. Die gezogene Karte tauscht den Platz, auf dem sie landet, oder alle
  * gewählten, wenn sie auf einem gewählten landet. Ebenso zieht man gewählte Plätze auf die gezogene Karte oder die Ablage.
  */
-import { cbCurrent, cbPower, cbWhyNot } from '../cabo';
+import { cbCurrent, cbPower, cbWhyNot, guarded } from '../cabo';
 import { cbVal } from '../cards';
 import type { DragKey, DropKey, DropResult, DropSay } from '../drop';
 import { unreachable } from '../games';
@@ -30,7 +30,7 @@ export function cbRoleOf(v: View, me: string): 'draw' | 'hold' | 'blind' | 'wait
 /** Schnappen geht: Schalter an, etwas auf der Ablage und ich bin nicht mitten im eigenen Zug */
 const snapOk = (v: View, me: string): boolean => {
   const r = cbRoleOf(v, me);
-  return !!v.rules.cb?.snap && !!v.cb?.pile.length && (r === 'wait' || r === 'draw');
+  return !!v.rules.cb?.snap && !guarded(v, me) && !!v.cb?.pile.length && (r === 'wait' || r === 'draw');
 };
 
 export function cbCanDrag(v: View, me: string, src: CbDragKey): boolean {

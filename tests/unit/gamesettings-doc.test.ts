@@ -92,7 +92,7 @@ describe('gameSettingsDoc', () => {
       for (const me of ['h', 'a']) {
         const doc = gameSettingsDoc(viewFor(st, me));
         expect(doc.items.length).toBe(KEYS[g].length);
-        for (const it of doc.items) expect(it.locked, `${me} ${it.key}`).toBe('Das geht nur in der Lobby.');
+        for (const it of doc.items) expect(it.locked, `${me} ${it.key}`).toBe('Das geht nur vor dem Start.');
       }
     });
   });

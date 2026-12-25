@@ -44,6 +44,8 @@ import type {
 
 /** Karenz beim Schnappen (2.9): So lange nach dem Überdecken zählt ein Schnapp noch auf die gesehene Karte */
 export const CB_SNAP_GRACE_MS = 1000;
+/** „Mehr Zeit“ (`cb.slow`): dieselbe Karenz länger, und dann für jede Karte, die in dieser Zeit oben lag */
+export const CB_SNAP_SLOW_MS = 5000;
 
 /**
  * Uhr des Gastgebers für die Karenz (src/net/bots.ts setzt sie). Ohne Uhr gibt es keine Karenz, so bleiben Spiellogik,
@@ -64,12 +66,12 @@ function toPile(C: CbState, cards: Card[], now: number | undefined): void {
   C.pile.push(...cards);
 }
 
-/** Platz direkt über der gesehenen Karte, wenn sie vor weniger als CB_SNAP_GRACE_MS überdeckt wurde, sonst -1. */
-function graceAt(C: CbState, seen: unknown, now: number | undefined): number {
+/** Platz direkt über der gesehenen Karte, wenn sie vor weniger als `ms` überdeckt wurde, sonst -1. */
+function graceAt(C: CbState, seen: unknown, now: number | undefined, ms = CB_SNAP_GRACE_MS): number {
   if (typeof seen !== 'string' || now === undefined) return -1;
   const t = COVERED.get(C)?.get(seen);
   const i = C.pile.lastIndexOf(seen);
-  return t !== undefined && i >= 0 && now - t < CB_SNAP_GRACE_MS ? i + 1 : -1;
+  return t !== undefined && i >= 0 && now - t < ms ? i + 1 : -1;
 }
 
 /** Ohne „offen liegen“: Alle haben die Karte gesehen, also merken sie sich ihren Platz wie nach dem Ansehen. */
@@ -102,7 +104,7 @@ export const cbValAt = (t: Pick<Table, 'rules'>, c: Card): number => {
 };
 
 /** Hausregel „Rufer geschützt“: Mit dieser Person tauscht und schnappt nach dem Ruf niemand mehr. */
-const guarded = (t: Pick<Table, 'rules'> & { cb?: { cabo: string | null } | null }, to: string): boolean =>
+export const guarded = (t: Pick<Table, 'rules'> & { cb?: { cabo: string | null } | null }, to: string): boolean =>
   !!t.rules.cb?.guard && t.cb?.cabo === to;
 
 /** Kamikaze: genau zwei Zwölfen und zwei Dreizehnen, sonst nichts. */
@@ -479,13 +481,15 @@ function snap(st: State, pid: string, a: Extract<Action, { type: 'cbsnap' }>, no
   const C = cb(st);
   if (!st.rules.cb?.snap) return rj('cb.snapOff');
   if (st.phase !== 'play') return phaseReject(st) ?? rj('any.unknown');
+  if (guarded(st, pid)) return rj('cb.guardSelf');
   // Mitten im eigenen Zug nicht, sonst könnte man die letzte Karte loswerden und die gezogene nicht mehr tauschen
   if (C.hold?.by === pid || C.power?.by === pid) return rj('cb.finishTurn');
   const row = C.P[pid];
   const top = C.pile.at(-1);
   if (!top) return rj('cb.pileEmpty');
   // Wo die Karte hinkommt: oben, oder in der Karenz direkt auf die gesehene
-  const at = a.top === undefined || a.top === top ? C.pile.length : graceAt(C, a.top, now);
+  const slow = st.rules.cb.slow ? CB_SNAP_SLOW_MS : undefined;
+  let at = a.top === undefined || a.top === top ? C.pile.length : graceAt(C, a.top, now, slow);
   if (at < 0) return rj('cb.snapLate');
   // Fremd schnappen (Hausregel): `to` ist die Person, der die Karte gehört. Reihenfolge der Gründe wie cbWhyNot
   const own = a.to === undefined || a.to === pid;
@@ -500,9 +504,15 @@ function snap(st: State, pid: string, a: Extract<Action, { type: 'cbsnap' }>, no
   const g = own ? -1 : slotIdx(row, Number(a.give));
   if (!own && row.length && g < 0) return rj('cb.pickGive');
   const s = from[i];
+  const fits = (k: number): boolean => cbVal(s.c) === cbVal(C.pile[k - 1]);
+  // „Mehr Zeit“: Zwischen „Schnappen“ und der Karte kann schon eine andere obenauf liegen. Dann gilt die, die passt
+  if (slow && !fits(at)) {
+    const near = C.pile.map((c) => graceAt(C, c, now, slow)).filter((k) => k > 0 && fits(k));
+    at = near.at(-1) ?? at;
+  }
   const late = at < C.pile.length;
   const tn = own ? {} : { to, tn: st.players[pIdx(st, to)]?.name };
-  if (cbVal(s.c) === cbVal(C.pile[at - 1])) {
+  if (fits(at)) {
     from.splice(i, 1);
     if (late) C.pile.splice(at, 0, s.c);
     else toPile(C, [s.c], now);
@@ -548,6 +558,7 @@ export function cbWhyNot(t: Table, pid: string, a: Action): Reject | null {
   if (a.type === 'cbsnap') {
     if (!t.rules.cb?.snap) return rj('cb.snapOff');
     if (t.phase !== 'play') return phaseReject(t) ?? rj('any.unknown');
+    if (guarded(t, pid)) return rj('cb.guardSelf');
     if (C.hold?.by === pid || C.power?.by === pid) return rj('cb.finishTurn');
     if (!C.pile.length) return rj('cb.pileEmpty');
     if (a.top !== undefined && a.top !== C.pile.at(-1)) return rj('cb.snapLate');
@@ -649,12 +660,13 @@ function endRound(st: State): void {
       scores[caller] = ok ? Math.min(0, sums[caller]) : sums[caller] + CB_PENALTY;
     }
   }
+  const target = st.rules.cb?.target ?? 100;
   const resets: string[] = [];
   st.players.forEach((p) => {
     if (!(p.id in scores)) return;
     p.cbp = (p.cbp ?? 0) + scores[p.id];
-    // Genau 100 fällt einmal pro Partie auf 50 zurück
-    if (p.cbp === CB_RESET_AT && !C.resets.includes(p.id)) {
+    // Genau 100 fällt einmal pro Partie auf 50 zurück. Bei Zielpunkten 50 ist die Partie dann schon vorbei
+    if (target >= CB_RESET_AT && p.cbp === CB_RESET_AT && !C.resets.includes(p.id)) {
       p.cbp = CB_RESET_TO;
       C.resets.push(p.id);
       resets.push(p.id);
@@ -686,7 +698,6 @@ function endRound(st: State): void {
     }
   }
   C.start = best;
-  const target = st.rules.cb?.target ?? 100;
   if (Object.values(totals).some((x) => x > target)) cbEnd(st, result);
   else {
     st.phase = 'end';

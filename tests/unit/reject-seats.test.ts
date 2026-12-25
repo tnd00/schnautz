@@ -29,7 +29,7 @@ describe('Ablehnungen bei Plätzen und Tipps als Codes', () => {
     expect(codeOf(addPlayer(st, 'x', 'X'))).toBe('any.running');
     expect(msgOf(addPlayer(st, 'x', 'X'))).toBe('Die Partie läuft schon.');
     expect(codeOf(addBot(st, rng))).toBe('any.lobbyOnly');
-    expect(msgOf(addBot(st, rng))).toBe('Das geht nur in der Lobby.');
+    expect(msgOf(addBot(st, rng))).toBe('Das geht nur vor dem Start.');
   });
 
   it('voller Tisch in der Lobby und während der Partie', () => {

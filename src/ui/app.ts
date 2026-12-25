@@ -19,6 +19,8 @@ export const watch: {
   act?: (a: Action) => void;
   /** Hat dieses Gerät in der laufenden Partie Coins gesetzt? (`match.own`, src/native/bridge.ts) */
   own?: (v: View) => boolean;
+  /** Frage 87: Die Person verlässt selbst eine laufende Partie um Coins, die Ansicht steht noch (leaveTable) */
+  left?: (v: View) => void;
   /** W91: Dieses Gerät klopft gerade selbst an und wartet auf den Gastgeber (src/net/guest.ts) */
   knocking?: () => void;
   /** W51: Jemand klopft beim Gastgeber an, und die Anfrage endet (src/net/knock.ts) */

@@ -268,6 +268,8 @@ function leaveAsk(): [text: string, ok: string] {
 
 /** `why`: Nicht die Person geht, die Uhr nimmt dem Gastgeber den Platz (W100) */
 export function leaveTable(why?: 'slow'): void {
+  const v = App.view;
+  if (!why && v?.rules.stake && running(v)) watch.left?.(v);
   // W27: Der Gastgeber übergibt an den Nachfolger oder löst ohne ihn auf (src/net/handover.ts, lädt nach). Erst
   // danach räumt die Oberfläche ab, die Übergabe braucht den Stand noch
   if (App.role === 'host') {

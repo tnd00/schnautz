@@ -9,7 +9,7 @@ import { hostAutoNext, nextFor, stopAutoNext } from './autonext';
 import { botChatter, botTick, fastOn, resetBots } from './bots';
 import { clockFor, hostClock, noteMemo, resetClock } from './clock';
 import { act, soundOk } from '../game/actions';
-import { EMOTE_HOST_WINDOW_MS, REMATCH_ANN_MS, SH_WIN_MS, TOSS_HOST_WINDOW_MS } from '../game/constants';
+import { EMOTE_HOST_WINDOW_MS, REMATCH_ANN_MS, shWinMs, TOSS_HOST_WINDOW_MS } from '../game/constants';
 import { checkReady, lateReturn, quitPlayer } from '../game/flow';
 import {
   awaitReturn,
@@ -54,7 +54,7 @@ import { ctxOfState, rejectLog } from '../content/texts';
 import { NET_TEXT } from '../content/texts/ui-core';
 import { type Reject, rj } from '../game/reject';
 import { allowAct, allowBurst, newRateBook, rateSound } from './rate';
-import { FAST } from './pace';
+import { animFloor, FAST } from './pace';
 import { SEAL_RE } from './sanitize-view';
 import { keepSignal, safeClose, safeDestroy } from './signal';
 import { dlog } from '../ui/devlog';
@@ -841,7 +841,8 @@ function hostWin(st: State, fresh: LogEntry[]): void {
     return;
   }
   if (H.winId === w.id) return;
-  if (!w.until || w.until < Date.now()) w.until = Date.now() + seqMsOf(fresh) + (fastOn(st) ? FAST.win : SH_WIN_MS);
+  if (!w.until || w.until < Date.now())
+    w.until = Date.now() + seqMsOf(fresh) + (fastOn(st) ? FAST.win : shWinMs(st.rules));
   H.winId = w.id;
   if (H.winT) clearTimeout(H.winT);
   H.winT = setTimeout(
@@ -973,13 +974,14 @@ export function hostCommit(): void {
   logStats(false);
   dirSync();
   hostWin(st, fresh);
-  // Die Uhr fürs Zeitlimit steht, solange die Animation oder die 4er-Sperre läuft
+  // Die Uhr fürs Zeitlimit steht, solange Karten fliegen oder die 4er-Sperre läuft (bei Pasch fliegen keine)
   const win = st.game === 'shithead' ? st.sh?.win : null;
   // Startet mit einer Revanche-Forderung gleich die neue Partie, steht die Uhr bis die Ansage durch ist
   const rematchAnn = fresh.some((e) => e.k === 'rematch') ? REMATCH_ANN_MS : 0;
   // Cabo: Nach dem Ansehen eines Menschen steht die Uhr für die Merkpause (src/game/cabo-show.ts)
   const memo = noteMemo(st, fresh);
-  hostClock(st, Math.max(seqMsOf(fresh), win?.lock ? num(win.until) - Date.now() : 0, memo) + rematchAnn);
+  const fly = st.game === 'pasch' ? 0 : animFloor(st.game, fresh, seqMsOf(fresh));
+  hostClock(st, Math.max(fly, win?.lock ? num(win.until) - Date.now() : 0, memo) + rematchAnn);
   botChatter();
   hostSave();
   H.conns.forEach((conn, pid) => hostSend(conn, { t: 'state', s: hostView(st, pid) }));

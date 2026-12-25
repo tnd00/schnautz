@@ -48,8 +48,8 @@ export const SEAT = {
   host: (name: string) => `${name} übernimmt den Tisch.`,
   hostSelf: 'Du übernimmst den Tisch. Starten und Einstellungen liegen jetzt bei dir.',
   /** Nach einem Absturz mitten in der Partie */
-  hostLost: (name: string) => `${name} übernimmt den Tisch, die Partie ist zurück in der Lobby.`,
-  hostLostSelf: 'Du übernimmst den Tisch, die Partie ist zurück in der Lobby.',
+  hostLost: (name: string) => `${name} übernimmt den Tisch, die Partie ist abgebrochen.`,
+  hostLostSelf: 'Du übernimmst den Tisch, die Partie ist abgebrochen.',
   /** Nach einem Absturz ohne vorige Ansicht (Rückkehr des alten Gastgebers, neu geladen) */
   hostBack: (name: string) => `${name} hat den Tisch übernommen, du sitzt wieder mit am Tisch.`,
   /** Von Hand weitergegeben, aber der Nachfolger hat nicht bestätigt */

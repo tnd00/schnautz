@@ -12,7 +12,7 @@ export const PA_SAY = {
   last: 'Letzte Runde!',
   again: 'Wieder gleich! Noch eine Runde Stechen.',
   /** Mit Ansage, einmal je Seitenaufruf nach dem ersten eigenen Wurf */
-  callFirst: 'Erst über „Ansagen“ ein Feld ansagen, dann weiterwürfeln. Oder gleich eintragen.',
+  callFirst: 'Erst ein Feld ansagen, dann weiterwürfeln. Oder gleich eintragen.',
   /** Würfel fällt vom Tisch, die Augen kommen danach vom Nachwerfen */
   drop: { text: 'lässt einen Würfel vom Tisch fallen', mine: 'lässt einen Würfel vom Tisch fallen' },
   /** Erklärung, wenn iOS gleich nach den Bewegungsdaten fragt */

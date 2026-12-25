@@ -199,12 +199,6 @@ export function finishRound(st: State, reason: SchnautzReason, by: string | null
     losers = active.filter((p) => vals[p.id].v === min).map((p) => p.id);
     if (losers.length === active.length) losers = [];
   }
-  // Die nächste Runde fängt an, wer verloren hat. Bei mehreren der Erste nach dem Geber
-  if (losers.length) {
-    const n = st.players.length;
-    const ord = (id: string) => (pIdx(st, id) - st.dealer - 1 + n * 2) % n;
-    st.loser = losers.slice().sort((a, b) => ord(a) - ord(b))[0];
-  } else st.loser = null;
   const changes: Record<string, LifeChange> = {};
   losers.forEach((id) => {
     const p = st.players[pIdx(st, id)];
@@ -224,6 +218,11 @@ export function finishRound(st: State, reason: SchnautzReason, by: string | null
     // Bestenliste: echte Leben plus der Untergang, auch wenn der Klopfer doppelt zahlen müsste
     ps.coasters = (ps.coasters ?? 0) + lost + (p.out ? 1 : 0);
   });
+  // Die nächste Runde fängt an, wer verloren hat. Bei mehreren der Erste nach dem Geber, der noch mitspielt
+  const n = st.players.length;
+  const ord = (id: string) => (pIdx(st, id) - st.dealer - 1 + n * 2) % n;
+  const order = losers.slice().sort((a, b) => ord(a) - ord(b));
+  st.loser = order.find((id) => !st.players[pIdx(st, id)].out) ?? order[0] ?? null;
   // Beim Austeilen können es mehrere sein, dann zählt es für alle
   active.forEach((p) => {
     if (vals[p.id].kind !== reason) return;

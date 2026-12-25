@@ -5,7 +5,7 @@
  */
 import { shBetsOn } from '../../game/bets';
 import { rankOf } from '../../game/cards';
-import { SH_WIN_MS } from '../../game/constants';
+import { shWinMs } from '../../game/constants';
 import { rj, type Reject } from '../../game/reject';
 import { shCanBomb, shCanPlay, shCanThrow, shNeed, shTopRun } from '../../game/shithead';
 import type { Card, Player, Rank, ShitheadResult, ShPlayerView, View } from '../../game/types';
@@ -295,7 +295,7 @@ function shCenter(v: View): CenterModel | null {
   const lock = !ov && v.phase === 'play' && !!S.win?.lock;
   const wl = lock ? winLeft() : 0;
   const ring = lock
-    ? `<span class="wincd" id="wincd" style="--p:${Math.min(1, wl / SH_WIN_MS).toFixed(2)}"><b>${winSecs(wl)}</b></span>`
+    ? `<span class="wincd" id="wincd" style="--p:${Math.min(1, wl / shWinMs(v.rules)).toFixed(2)}"><b>${winSecs(wl)}</b></span>`
     : '';
   const quick = ov ? null : shQuick(v);
   return {

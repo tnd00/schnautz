@@ -353,7 +353,7 @@ export function paTurnHint(v: View): void {
     const first = !HINT.shown;
     HINT.shown = true;
     HINT.text = paRollHint(howRoll(), first, P?.s ? (P.s.k === 'open' ? 'open' : 'stich') : null, orderNow(v));
-    emit(first ? { level: 'mid' } : { level: 'small' }, { text: HINT.text });
+    emit(first ? { level: 'mid' } : { level: 'small' }, { text: HINT.text, now: true });
   }, 1200 + annLeft());
 }
 

@@ -4,6 +4,7 @@
  * gamesettings-sheet.ts, das nachgeladen wird. Die Lobby (render/lobby.ts) ruft syncGameSettings bei jeder neuen
  * Ansicht auf und stößt damit das Laden an, damit der Bogen beim ersten Tipp schon da ist.
  */
+import { CB_SNAP_SLOW_MS } from '../../game/cabo';
 import {
   CB_KAMI,
   CB_TWO_DECKS,
@@ -14,6 +15,8 @@ import {
   PA_FIXED,
   SH_TWO_DECKS,
   SH_WIN_MS,
+  SH_WIN_SLOW_MS,
+  shWinMs,
   turnDefault,
 } from '../../game/constants';
 import type { CbRules, DkRules, GameKind, PaRules, Rules, ShRules, View } from '../../game/types';
@@ -73,8 +76,17 @@ export function ruleDefs(r: Rules, g: GameKind): RuleDef[] {
         t(
           'four',
           '4er reinwerfen',
-          `Bei jedem neuen Stapel dürfen alle, auch wer dran ist. Gespielt wird nach bis zu ${Math.round(SH_WIN_MS / 1000)} Sekunden`,
+          `Bei jedem neuen Stapel dürfen alle, auch wer dran ist. Gespielt wird nach bis zu ${Math.round(shWinMs(r) / 1000)} Sekunden`,
         ),
+        ...(sr.four
+          ? [
+              t(
+                'slow',
+                'Mehr Zeit zum Reinwerfen',
+                `${SH_WIN_SLOW_MS / 1000} statt ${SH_WIN_MS / 1000} Sekunden, gut mit VoiceOver oder Schaltersteuerung`,
+              ),
+            ]
+          : []),
         t(
           'cut',
           'Bombe einwerfen',
@@ -102,7 +114,7 @@ export function ruleDefs(r: Rules, g: GameKind): RuleDef[] {
     }
     case 'cabo': {
       const cr: CbRules = r.cb ?? DEFAULT_RULES.cb;
-      const c = (key: 'minus' | 'king' | 'steal' | 'guard', label: string, sub: string): RuleDef => ({
+      const c = (key: 'minus' | 'king' | 'steal' | 'guard' | 'slow', label: string, sub: string): RuleDef => ({
         attr: 'cbrule',
         key,
         on: cr[key],
@@ -128,6 +140,15 @@ export function ruleDefs(r: Rules, g: GameKind): RuleDef[] {
           label: 'Schnappen',
           sub: 'Gleichen Wert wie oben auf der Ablage jederzeit draufwerfen, daneben kostet eine Strafkarte',
         },
+        ...(cr.snap
+          ? [
+              c(
+                'slow',
+                'Mehr Zeit zum Schnappen',
+                `Überdeckt jemand die Karte, kannst du sie noch ${CB_SNAP_SLOW_MS / 1000} Sekunden lang schnappen statt nur eine`,
+              ),
+            ]
+          : []),
         {
           attr: 'cbrule',
           key: 'kami',
@@ -144,7 +165,11 @@ export function ruleDefs(r: Rules, g: GameKind): RuleDef[] {
           'Fremde Karten schnappen',
           cr.snap ? 'Aus Cambio, dafür gibst du eine eigene ab' : 'Aus Cambio, wirkt nur mit Schnappen',
         ),
-        c('guard', 'Rufer geschützt', 'Aus Cambio, nach dem Ruf sicher vor Tausch und fremdem Schnappen'),
+        c(
+          'guard',
+          'Rufer geschützt',
+          'Aus Cambio, nach dem Ruf sicher vor Tausch und Schnappen, schnappt aber auch selbst nicht mehr',
+        ),
       ];
     }
     case 'schnautz': {

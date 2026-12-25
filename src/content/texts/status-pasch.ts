@@ -17,7 +17,7 @@ export const PA_STATUS = {
   /** Anwürfeln, noch hat in dieser Runde niemand geworfen */
   openSub: 'Wer die meisten Augen wirft, fängt an.',
   /** Mit Ansage nach dem ersten Wurf, noch nichts angesagt */
-  callSub: 'Sag über „Ansagen“ ein Feld an, dann darfst du weiterwürfeln. Oder trag gleich ein.',
+  callSub: 'Sag erst ein Feld an, dann darfst du weiterwürfeln. Oder trag gleich ein.',
   watch: 'Du spielst ab der nächsten Partie mit.',
   overSub: 'Gleich kommt das Ergebnis.',
 } as const;

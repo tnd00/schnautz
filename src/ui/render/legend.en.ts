@@ -1,4 +1,5 @@
 /* English twin of legend.ts: what the cards do. Logic must stay the same as in the original. */
+import { CB_SNAP_SLOW_MS } from '../../game/cabo';
 import {
   CB_KAMI,
   CB_PENALTY,
@@ -12,7 +13,7 @@ import {
   PA_EXTRA,
   PA_EXTRA_BIG,
   PA_FIXED,
-  SH_WIN_MS,
+  shWinMs,
 } from '../../game/constants';
 import type { GameKind, Rules, View } from '../../game/types';
 import { $, esc, isMobile } from '../dom';
@@ -30,7 +31,7 @@ export function legendOn(mobile: boolean): boolean {
 export function legendItems(game: GameKind, rules: Rules): LegendItem[] {
   // AFK (2.9) applies in every game, but only with a time limit
   const afk: LegendItem[] = rules.turnSecs
-    ? [['💤', 'Three timeouts', "Then the AI plays for you until you tap “I'm back”."]]
+    ? [['💤', 'Three timeouts', 'Then the AI plays for you until you play yourself again.']]
     : [];
   return [...gameItems(game, rules), ...afk];
 }
@@ -73,9 +74,10 @@ function legendSh(rules: Rules): LegendItem[] {
     it.push([
       '4',
       'Throw in 4s',
-      `On every new pile, everyone may throw in by button, even whoever's turn it is. They play on after ${Math.round(SH_WIN_MS / 1000)} seconds at most.`,
+      `On every new pile, everyone may throw in by button, even whoever's turn it is. They play on after ${Math.round(shWinMs({ sh: R }) / 1000)} seconds at most.`,
     ]);
   }
+  if (R.four && R.slow) it.push(['⏱️', 'More time', `You have ${shWinMs({ sh: R }) / 1000} seconds to throw in.`, 'e']);
   it.push(['A', 'Order', '2 to 10, then Jack, Queen, King and Ace.']);
   return it;
 }
@@ -144,13 +146,14 @@ function legendCabo(rules: Rules): LegendItem[] {
       `Instead of drawing. Everyone else gets one more turn. If you don't have the least, you get ${CB_PENALTY} penalty points on top.`,
       'e',
     ],
-    [
+  ];
+  if (R.target >= CB_RESET_AT)
+    it.push([
       `${CB_RESET_AT}`,
       `Back to ${CB_RESET_TO}`,
       `Land on exactly ${CB_RESET_AT} points and you drop to ${CB_RESET_TO}, once per game.`,
       'e',
-    ],
-  ];
+    ]);
   if (R.kami) it.push(['💥', 'Kamikaze', `Two Queens and two black Kings give everyone else ${CB_KAMI}, you 0.`, 'e']);
   if (R.king)
     it.push([
@@ -160,7 +163,12 @@ function legendCabo(rules: Rules): LegendItem[] {
       'e',
     ]);
   if (R.guard)
-    it.push(['🛡️', 'Caller protected', 'After the call nobody swaps or snaps with that person. Looking is fine.', 'e']);
+    it.push([
+      '🛡️',
+      'Caller protected',
+      'After the call nobody swaps or snaps with that person. Spying with a 9 or 10 is fine.',
+      'e',
+    ]);
   it.push(
     R.open
       ? ['👀', 'Face up', 'Cards from the discard pile lie face up in front of you, everyone sees them.', 'e']
@@ -173,6 +181,8 @@ function legendCabo(rules: Rules): LegendItem[] {
       'Throw the same value on the discard pile, even out of turn. Get it wrong and you take a penalty card.',
       'e',
     ]);
+  if (R.snap && R.slow)
+    it.push(['⏱️', 'More time', `You can still snap a covered card for ${CB_SNAP_SLOW_MS / 1000} seconds.`, 'e']);
   if (R.snap && R.steal)
     it.push(['🤏', 'Snap others', "Snap other people's cards too, you give one of yours in return.", 'e']);
   return it;

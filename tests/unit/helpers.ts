@@ -217,6 +217,7 @@ export const REJECT_SAMPLES: Readonly<Record<RejectCode, RejectArgs | undefined>
   'cb.noKing': undefined,
   'cb.noTrade': undefined,
   'cb.kingGone': undefined,
+  'cb.guardSelf': undefined,
   'cb.guarded': { p: 'p1' },
   'cb.stealOff': undefined,
   'cb.pickGive': undefined,

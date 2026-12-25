@@ -71,7 +71,7 @@
  *   roll === 0, dann das erlaubte Feld (paWhyNot null) mit den meisten Punkten, bei Gleichstand das erste nach
  *   PA_FIELDS. Nicht dran: any.notYourTurn.
  * waiting(t): in 'play' die ID der Person am Zug, sonst [].   live(t): alle Plätze mit Block in t.pa.P.
- * duel(st, by, vs): mehr Punkte (paTotal) gewinnt, gleich ist 'tie'.   nextRound: nichts (keine Rundenpause).
+ * nextRound: nichts (keine Rundenpause).
  *
  * Hilfen für KI, Tisch und Tests, alle rein, ohne Zufall und auf State wie View nutzbar:
  *   paScore(dice, f, card, rules)  Punkte für f mit diesen Würfeln, Joker eingerechnet, ohne Zusatzbonus
@@ -111,7 +111,7 @@ import type { GameLogic } from './lazy-games';
 import { phaseReject, rj, type Reject } from './reject';
 import { offerRematch, settleDuel } from './rematch';
 import { addLog, countGame, pIdx, startSeats, statsOf } from './state';
-import type { Action, ActResult, PaCard, PaField, PaFling, PaRules, PaState, Player, Rng, State, Table } from './types';
+import type { Action, ActResult, PaCard, PaField, PaFling, PaRules, PaState, Rng, State, Table } from './types';
 
 const rulesOf = (t: Pick<Table, 'rules'>): PaRules => t.rules.pa ?? DEFAULT_RULES.pa;
 const fieldsOf = (r: PaRules): readonly PaField[] => (r.short ? PA_SHORT : PA_FIELDS);
@@ -141,6 +141,14 @@ const isPasch = (dice: readonly number[]): boolean =>
 /** Weiterer Pasch nach „Weitere Pasche“: zählt als Joker und gibt PA_EXTRA */
 const joker = (dice: readonly number[], card: PaCard, r: PaRules): boolean =>
   r.more && !r.short && isPasch(dice) && card.pasch === PA_FIXED.pasch;
+
+/** Joker-Pflicht: Ein weiterer Pasch muss zuerst in sein oberes Feld. Ansagen geht nur, was man auch eintragen dürfte */
+function jokerWhyNot(dice: readonly number[], card: PaCard, f: PaField, r: PaRules): Reject | null {
+  if (!r.force || !joker(dice, card, r)) return null;
+  const up = `n${dice[0]}` as PaField;
+  if (!has(card, up)) return f === up ? null : rj('pa.joker', { n: dice[0] });
+  return PA_UPPER.includes(f) && PA_LOWER.some((x) => !has(card, x)) ? rj('pa.jokerLow') : null;
+}
 
 export function paScore(dice: readonly number[], f: PaField, card: PaCard, rules: PaRules): number {
   const c = counts(dice);
@@ -230,22 +238,15 @@ export function paWhyNot(t: Table, pid: string, a: Action): Reject | null {
       if (P.roll === 0) return rj('pa.noRoll');
       if (P.c) return rj('pa.callDone');
       if (P.roll >= PA_ROLLS) return rj('pa.noRolls');
-      return fieldWhyNot(P.P[pid], a.f, R);
+      return fieldWhyNot(P.P[pid], a.f, R) ?? jokerWhyNot(P.dice, P.P[pid], a.f, R);
     }
     case 'pascore': {
       if (P.roll === 0) return rj('pa.noRoll');
-      const card = P.P[pid];
-      const r = R;
-      const why = fieldWhyNot(card, a.f, r);
+      const why = fieldWhyNot(P.P[pid], a.f, R);
       if (why) return why;
-      if (P.c && a.f !== P.c) return rj('pa.called');
-      // Angesagt ist angesagt: Mit Ansage geht das angesagte Feld der Joker-Pflicht vor, sonst gäbe es kein Feld mehr
-      if (r.force && !P.c && joker(P.dice, card, r)) {
-        const up = `n${P.dice[0]}` as PaField;
-        if (!has(card, up)) return a.f === up ? null : rj('pa.joker', { n: P.dice[0] });
-        if (PA_UPPER.includes(a.f) && PA_LOWER.some((f) => !has(card, f))) return rj('pa.jokerLow');
-      }
-      return null;
+      // Angesagt ist angesagt: Fällt der Pasch erst danach, geht das Feld der Joker-Pflicht vor, sonst gäbe es keins mehr
+      if (P.c) return a.f === P.c ? null : rj('pa.called');
+      return jokerWhyNot(P.dice, P.P[pid], a.f, R);
     }
     default:
       return rj('any.unknown');
@@ -490,14 +491,6 @@ const waiting = (t: Table): string[] => {
   return id ? [id] : [];
 };
 
-function duel(st: State, by: Player, vs: Player): 'won' | 'lost' | 'tie' {
-  const P = st.pa;
-  if (!P?.P[by.id] || !P.P[vs.id]) return 'tie';
-  const b = paTotal(P.P[by.id], P.x[by.id] ?? 0);
-  const v = paTotal(P.P[vs.id], P.x[vs.id] ?? 0);
-  return b > v ? 'won' : b < v ? 'lost' : 'tie';
-}
-
 export const paLogic: GameLogic = {
   begin,
   nextRound: () => {},
@@ -506,6 +499,5 @@ export const paLogic: GameLogic = {
   waiting,
   live: (t) => (t.pa ? t.players.filter((p) => t.pa?.P[p.id]) : []),
   resetRules: () => ({ pa: { ...DEFAULT_RULES.pa } }),
-  duel,
   pts: (t, id) => (t.pa?.P[id] ? paTotal(t.pa.P[id], t.pa.x[id] ?? 0) : 0),
 };

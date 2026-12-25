@@ -4,7 +4,7 @@
  * nicht wieder. Manche Karten merkt sie sich von Anfang an falsch (3 daneben). Das ist gewollt, sonst wäre sie gegen
  * Menschen unschlagbar. Alles hängt nur an KI, Platz und Zeitpunkt des Ansehens, darum entscheidet sie stabil.
  */
-import { cbValAt, cbWhyNot } from '../game/cabo';
+import { cbValAt, cbWhyNot, guarded } from '../game/cabo';
 import type { Action, CbSlotView, CbView, Rng, View } from '../game/types';
 import { BOT_CFG, type BotLevel, botRand } from './config';
 
@@ -129,7 +129,7 @@ export function botCabo(v: View, rng?: Rng, lvl: BotLevel = 'normal'): Action | 
   const top = C.pile[C.pile.length - 1];
   // Schnappen: Eine Karte, die sie für gleich hält, fliegt drauf, auch wenn sie sich irrt. Etwa jedes vierte Mal
   // übersieht sie es wie ein Mensch (SNAP_SEEN)
-  const busy = C.hold?.by === v.me || C.power?.by === v.me;
+  const busy = C.hold?.by === v.me || C.power?.by === v.me || guarded(v, v.me);
   // Werte vergleicht sie nach den Tischregeln, cbValAt ändert nur den roten König, Gleichheit bleibt also gleich
   const tv = top ? cbValAt(v, top) : null;
   if (v.rules.cb?.snap && top && !busy) {

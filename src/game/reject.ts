@@ -132,6 +132,7 @@ export const REJECT_CODES = [
   'cb.noTrade',
   'cb.kingGone',
   'cb.guarded',
+  'cb.guardSelf',
   'cb.stealOff',
   'cb.pickGive',
   // Pasch (Plan Hub)

@@ -198,8 +198,8 @@ test('Absturz: der Nachfolger macht als Lobby wieder auf, der alte Gastgeber kom
   expect(st.log.some((e) => e.k === 'host' && e.p === miaId && e.why === 'lost')).toBe(true);
   await expect(mia.locator('#seats .addseat').first()).toBeVisible();
   // Alle wissen, was passiert ist
-  await expect.poll(() => toasts(mia)).toContain('Du übernimmst den Tisch, die Partie ist zurück in der Lobby.');
-  await expect.poll(() => toasts(tom)).toContain('Mia übernimmt den Tisch, die Partie ist zurück in der Lobby.');
+  await expect.poll(() => toasts(mia)).toContain('Du übernimmst den Tisch, die Partie ist abgebrochen.');
+  await expect.poll(() => toasts(tom)).toContain('Mia übernimmt den Tisch, die Partie ist abgebrochen.');
 
   // Der alte Gastgeber setzt fort. Den Code hat jetzt Mia, also sitzt er als Gast auf seinem alten Platz
   const back = errors.watch(await ctx.newPage(), 'lena2');

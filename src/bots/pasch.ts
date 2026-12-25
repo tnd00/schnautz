@@ -40,6 +40,7 @@ import {
   PA_SHORT,
   PA_UPPER,
 } from '../game/constants';
+import { paWhyNot } from '../game/pasch';
 import type { Action, PaCard, PaField, PaRules, Rng, View } from '../game/types';
 import { BOT_CFG, type BotLevel, botRand } from './config';
 
@@ -350,6 +351,7 @@ export function botPasch(v: View, rng: Rng | undefined, lvl: BotLevel): Action |
       let bestF: PaField | null = null;
       let bestV = -Infinity;
       for (const f of x.allow) {
+        if (paWhyNot(v, v.me, { type: 'pacall', f })) continue;
         const xf = context(card, rules, f);
         const Pf = plan(xf, key(f));
         const ef = left >= 2 && lvl !== 'weak' ? Pf.e1 : Pf.e0;

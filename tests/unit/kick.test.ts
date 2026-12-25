@@ -45,7 +45,7 @@ describe('Rauswerfen', () => {
     expect(codeOf(act(st, 'h', { type: 'kick', id: 'p-weg' }, rngF(3)))).toBe('any.noSuchSeat');
     expect(msgOf(act(st, 'p-kalle', { type: 'kick', id: 'p-lena' }, rngF(3)))).toBe('Nur der Gastgeber kann das.');
     expect(beginGame(st, rngF(4))).toBeNull();
-    expect(msgOf(act(st, 'h', { type: 'kick', id: 'p-kalle' }, rngF(5)))).toBe('Das geht nur in der Lobby.');
+    expect(msgOf(act(st, 'h', { type: 'kick', id: 'p-kalle' }, rngF(5)))).toBe('Das geht nur vor dem Start.');
     expect(st.ban).toBeUndefined();
   });
 

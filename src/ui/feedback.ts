@@ -1052,6 +1052,8 @@ export interface Msg {
   delay?: number;
   /** Klein und mittel als Toast statt am Tisch, etwa solange das Ergebnisblatt offen ist */
   toast?: boolean;
+  /** Hilft nur bis zum eigenen Zug („Zieh vom Stapel“). Die App lässt ihn danach fallen, statt ihn nachzureichen (W112) */
+  now?: true;
 }
 
 /** Merkt sich, ob in diesem Schub schon ein großer Moment lief und ob Kürzen erlaubt ist. */

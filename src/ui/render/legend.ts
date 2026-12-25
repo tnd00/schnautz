@@ -1,5 +1,6 @@
 // Englischer Zwilling: legend.en.ts, Logik dort gleich halten
 /* Übersicht, was die Karten können. Am Desktop an der Seite, außerdem oben im Regelfenster. */
+import { CB_SNAP_SLOW_MS } from '../../game/cabo';
 import {
   CB_KAMI,
   CB_PENALTY,
@@ -13,7 +14,7 @@ import {
   PA_EXTRA,
   PA_EXTRA_BIG,
   PA_FIXED,
-  SH_WIN_MS,
+  shWinMs,
 } from '../../game/constants';
 import type { GameKind, Rules, View } from '../../game/types';
 import { $, esc, isMobile } from '../dom';
@@ -31,7 +32,7 @@ export function legendOn(mobile: boolean): boolean {
 export function legendItems(game: GameKind, rules: Rules): LegendItem[] {
   // AFK (2.9) gilt in allen Spielen, aber nur mit Zeitlimit
   const afk: LegendItem[] = rules.turnSecs
-    ? [['💤', 'Dreimal Zeit um', 'Dann spielt die KI für dich, bis du „Ich bin wieder da“ tippst.']]
+    ? [['💤', 'Dreimal Zeit um', 'Dann spielt die KI für dich, bis du wieder selbst spielst.']]
     : [];
   return [...gameItems(game, rules), ...afk];
 }
@@ -79,9 +80,11 @@ function legendSh(rules: Rules): LegendItem[] {
     it.push([
       '4',
       '4er reinwerfen',
-      `Bei jedem neuen Stapel per Knopf, alle dürfen. Wer dran ist, wirft auch rein und spielt nach bis zu ${Math.round(SH_WIN_MS / 1000)} Sekunden normal.`,
+      `Bei jedem neuen Stapel per Knopf, alle dürfen. Wer dran ist, wirft auch rein und spielt nach bis zu ${Math.round(shWinMs({ sh: R }) / 1000)} Sekunden normal.`,
     ]);
   }
+  if (R.four && R.slow)
+    it.push(['⏱️', 'Mehr Zeit', `Zum Reinwerfen bleiben ${shWinMs({ sh: R }) / 1000} Sekunden.`, 'e']);
   it.push(['A', 'Reihenfolge', '2 bis 10, dann Bube, Dame, König und Ass.']);
   return it;
 }
@@ -160,13 +163,14 @@ function legendCabo(rules: Rules): LegendItem[] {
       `Statt zu ziehen. Alle anderen sind noch einmal dran. Hast du nicht am wenigsten, gibt es ${CB_PENALTY} Strafpunkte obendrauf.`,
       'e',
     ],
-    [
+  ];
+  if (R.target >= CB_RESET_AT)
+    it.push([
       `${CB_RESET_AT}`,
       `Zurück auf ${CB_RESET_TO}`,
       `Wer genau ${CB_RESET_AT} Punkte hat, fällt einmal pro Partie auf ${CB_RESET_TO}.`,
       'e',
-    ],
-  ];
+    ]);
   if (R.kami)
     it.push(['💥', 'Kamikaze', `Zwei Damen und zwei schwarze Könige geben allen anderen ${CB_KAMI}, dir 0.`, 'e']);
   if (R.king)
@@ -180,7 +184,7 @@ function legendCabo(rules: Rules): LegendItem[] {
     it.push([
       '🛡️',
       'Rufer geschützt',
-      'Nach dem Ruf tauscht und schnappt niemand mehr mit der Person. Ansehen geht.',
+      'Nach dem Ruf tauscht und schnappt niemand mehr mit der Person. Spionieren mit 9 oder 10 geht.',
       'e',
     ]);
   it.push(
@@ -193,6 +197,13 @@ function legendCabo(rules: Rules): LegendItem[] {
       '⚡',
       'Schnappen',
       'Gleichen Wert auf die Ablage werfen, auch außer der Reihe. Daneben kostet eine Strafkarte.',
+      'e',
+    ]);
+  if (R.snap && R.slow)
+    it.push([
+      '⏱️',
+      'Mehr Zeit',
+      `Eine überdeckte Karte kannst du noch ${CB_SNAP_SLOW_MS / 1000} Sekunden lang schnappen.`,
       'e',
     ]);
   if (R.snap && R.steal)
