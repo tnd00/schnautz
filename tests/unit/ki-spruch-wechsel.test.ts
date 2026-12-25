@@ -69,7 +69,8 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-it('Zurück als Gastgeber: kein Spruch in der Lobby zur Partie, die ein anderer geleitet hat', async () => {
+// Mit Auffüllen setzt der Start der Partie dazwischen KIs an den Tisch, ihr Gruß käme jetzt viel zu spät
+it.each([false, true])('Zurück als Gastgeber (KI füllt auf: %s): kein Spruch zur Partie dazwischen', async (fill) => {
   hostNew('Lena');
   peers.at(-1)!.auf();
   await flush();
@@ -79,7 +80,7 @@ it('Zurück als Gastgeber: kein Spruch in der Lobby zur Partie, die ein anderer 
   ben.hoert({ t: 'hello', pid: BEN, key: 'k-ben', name: 'Ben', v: APP_VERSION });
   await flush();
   const st = H.st!;
-  Object.assign(st.rules, { turnSecs: 0, fill: false });
+  Object.assign(st.rules, { turnSecs: 0, fill });
   expect(act(st, LENA, { type: 'game', game: 'schnautz' })).toBeNull();
   expect(act(st, LENA, { type: 'addbot' })).toBeNull();
   hostCommit();
