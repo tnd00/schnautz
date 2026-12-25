@@ -11,7 +11,7 @@ import { CB_REVEAL_MS, SH_WIN_MS } from '../../src/game/constants';
 import { addPlayer, newState } from '../../src/game/state';
 import type { View } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
-import { App } from '../../src/ui/app';
+import { App, watch } from '../../src/ui/app';
 import { CLK, resetClockUI, syncClock } from '../../src/ui/clock';
 import { INK, INK_MS, inkOf } from '../../src/ui/pasch/logic';
 import { resetWin, syncWin } from '../../src/ui/shithead/window';
@@ -44,6 +44,15 @@ it('Zuguhr und 4er-Fenster schreiben ihren Rest nur in ganzen Prozent', () => {
   vi.advanceTimersByTime(19_000);
   const uhr = werte.splice(0);
   expect(CLK.ids).toEqual(['a']);
+  // Zeigt die App den Tisch, ruht die Anzeige, danach läuft sie weiter
+  App.view = { game: 'pasch' } as View;
+  watch.scene = () => true;
+  vi.advanceTimersByTime(500);
+  expect(werte).toEqual([]);
+  watch.scene = undefined;
+  vi.advanceTimersByTime(250);
+  expect(werte.splice(0)).toHaveLength(1);
+  App.view = null;
   resetClockUI();
   syncWin({
     game: 'shithead',

@@ -5,7 +5,7 @@
  */
 import type { View } from '../game/types';
 import { say } from './a11y/say';
-import { App } from './app';
+import { App, watch } from './app';
 import { SAY_TEXT } from '../content/texts/a11y';
 import { CORE_TEXT } from '../content/texts/ui-core';
 import { $opt, num } from './dom';
@@ -121,6 +121,8 @@ function tick(): void {
       musicDuck(1.2, true);
     }
   } else CLK.tickS = 0;
+  // Unter dem nativen Tisch sieht die Uhr niemand, die App zeichnet ihre eigene. Ticken und Ansage kommen von hier
+  if (App.view && watch.scene?.(App.view.game)) return;
   document.querySelectorAll<HTMLElement>('.clk').forEach((c) => {
     // Nur am Bogen, der ihn liest: Vererbt bekämen Kinder der Uhr mit jedem Tick neue Stile, die WebKit nie wegräumt
     c.querySelector('i')?.style.setProperty('--p', p.toFixed(2));
