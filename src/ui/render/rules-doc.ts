@@ -312,7 +312,7 @@ function rulesDurak(R: DkRules): Secs {
       'Ende',
       'Ist der Stapel leer, ist fertig, wer keine Karten mehr hat. Wer als Letzter Karten hält, ist der Durak und trägt den ' +
         LOSER_MARK.durak +
-        ', bis die nächste Partie Durak vorbei ist. Nimmt er im letzten Angriff eine ungeschlagene 6 auf, kommt eine Krawatte dazu, bei mehreren Schulterklappen (nur mit 36 Karten).',
+        ', bis die nächste Partie Durak vorbei ist. Nimmt er im letzten Angriff eine ungeschlagene 6 auf, kommt eine Krawatte dazu, bei mehreren gibt es Schulterklappen (nur mit 36 Karten).',
       'Werden die Letzten ihre Karten gleichzeitig los, ist es unentschieden. Dann gibt es keinen Durak und in der nächsten Partie fängt wieder der niedrigste Trumpf an.',
     ),
     sec(

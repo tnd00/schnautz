@@ -300,7 +300,7 @@ function rulesDurak(R: DkRules): Secs {
       'The end',
       'Once the deck is empty, whoever has no cards left is done. Whoever is last holding cards is the Durak and wears the ' +
         LOSER_MARK.durak +
-        ' until the next game of Durak is over. If they pick up an unbeaten 6 in the last attack, a necktie comes with it, for several it is epaulettes (only with 36 cards).',
+        ' until the next game of Durak is over. If they pick up an unbeaten 6 in the last attack, a necktie comes with it, for several, epaulettes (only with 36 cards).',
       "If the last ones run out of cards at the same time, it's a draw. Then there is no Durak and in the next game the lowest trump starts again.",
     ),
     sec(
