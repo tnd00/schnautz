@@ -172,7 +172,7 @@ function endOk(st: State): void {
   const D = st.dk!;
   const n = st.players.length;
   assert.equal(D.finished.length, D.durak ? n - 1 : n);
-  st.players.forEach((p) => assert.ok(p.place >= 1 && p.place <= n, `Platz ${p.place}`));
+  st.players.forEach((p) => assert.ok(p.place && p.place >= 1 && p.place <= n, `Platz ${p.place}`));
   const first = st.players.filter((p) => p.place === 1);
   assert.equal(st.winner, first.length === 1 ? first[0].id : null);
   if (D.durak) assert.equal(seat(st, D.durak).place, n);
@@ -275,7 +275,7 @@ describe('Durak mit Kommen und Gehen', () => {
                 count('geschoben');
                 if (st.dk!.def === st.dk!.att) count('zurück zum Angreifer');
               }
-              if (st.dk!.bout !== was.dk!.bout || st.phase === 'over') nextBoutOk(was, st, a, pid);
+              if (st.dk!.bout !== was.dk!.bout || dkWaiting(st).length === 0) nextBoutOk(was, st, a, pid);
             }
             // Offen lag, was der Verlauf an Karten nennt, solange jede davon wirklich vom Zug kam
             st.log.forEach((e) => {
@@ -296,19 +296,23 @@ describe('Durak mit Kommen und Gehen', () => {
           const lose = st.dk!.durak;
           if (lose && rng() < 0.7) act(st, lose, { type: 'rematch', bot: true }, rng);
           st.players.forEach((p) => (p.online = true));
-          for (let k = 0; k < 2 && st.phase === 'over'; k++) st.players.forEach((p) => act(st, p.id, { type: 'ready' }, rng));
+          for (let k = 0; k < 2 && st.phase === 'over'; k++)
+            st.players.forEach((p) => act(st, p.id, { type: 'ready' }, rng));
           assert.equal(st.phase, 'play', 'nächste Partie beginnt nicht');
           if (lose) assert.equal(st.dk!.def, lose, 'der Durak wird zuerst angegriffen');
           cardsOk(st);
         }
       } catch (e) {
         const D = st.dk as DkState;
-        console.log(`Partie ${g}, n=${n}\n${log.slice(-14).join('\n')}\n${JSON.stringify({ ...D, deck: D.deck.length })}`);
+        console.log(
+          `Partie ${g}, n=${n}\n${log.slice(-14).join('\n')}\n${JSON.stringify({ ...D, deck: D.deck.length })}`,
+        );
         throw e;
       }
     }
     console.log('jagd-durak', JSON.stringify(seen));
     // Die Lagen, um die es geht, kamen wirklich vor
-    for (const k of ['geht def', 'geht wartend', 'kommt wartend', 'Uhr', 'Gastgeber', 'geschoben']) expect(seen[k], k).toBeGreaterThan(0);
+    for (const k of ['geht def', 'geht wartend', 'kommt wartend', 'Uhr', 'Gastgeber', 'geschoben'])
+      expect(seen[k], k).toBeGreaterThan(0);
   }, 90_000);
 });
