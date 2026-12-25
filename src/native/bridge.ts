@@ -857,8 +857,8 @@ const nums = (a?: Record<string, string | number>): { min?: number; max?: number
 });
 
 function fail(o: Op, code: string, text: string, args?: Record<string, string | number>): void {
-  fromApp = false;
-  setup = null;
+  // Nur ein Fehler beim Aufmachen oder Beitreten beendet es, keine gescheiterte Meldung nebenher
+  if (o === 'host' || o === 'join' || o === 'resume') [fromApp, setup] = [false, null];
   post({ e: 'error', op: o, code, text, ...nums(args) });
 }
 
@@ -917,8 +917,12 @@ let logN = -1;
 let logCode = '';
 /** Nach so einer Lücke meldet die Brücke nur Wechsel des Gastgebers und Abbrüche nach, keine alten Emotes */
 let gap = false;
-/** W36: Die zuletzt gesehene Ansicht stand am Partieende, das Ergebnis ging schon raus oder gilt als gesehen */
-let overSeen = false;
+/**
+ * W36: Die zuletzt gesehene Ansicht stand am Partieende, das Ergebnis ging schon raus oder gilt als gesehen. Gemerkt sind die
+ * beendeten Partien des Abends, -1 ohne: So fällt eine ganz verpasste Partie auf, und die Rückkehr des Gastgebers
+ * (lateReturn zählt nur `starts` weiter) ist keine neue
+ */
+let overSeen = -1;
 /** W36: Ergebnis der eben beendeten Partie. Es wartet, bis die Zeremonie den Verlierer enthüllt hat (App.zerHide) */
 let result: (GameResult & { late?: true }) | null = null;
 
@@ -999,7 +1003,7 @@ function events(): void {
   gap = false;
   const wasOver = overSeen;
   logN = top;
-  overSeen = v?.phase === 'over';
+  overSeen = v?.phase === 'over' ? (v.eve?.[1] ?? 0) : -1;
   if (v && from >= 0 && top >= from) {
     for (const e of v.log) {
       if (e.n <= from) continue;
@@ -1007,7 +1011,8 @@ function events(): void {
       // wer den Gastgeber blockiert hat, meldet sie, sonst widersprechen sich die Meldungen am Server
       if (e.k === 'abort') {
         const r = abortOf(v, e);
-        if (r) postResult(r);
+        // Ist der Tisch danach schon privat, nennt der Stand keinen Einsatz mehr. `late` sagt der App, dass es darum ging
+        if (r) postResult(v.rules.stake ? r : { ...r, late: true });
         continue;
       }
       if (muted(v, e)) continue;
@@ -1017,7 +1022,7 @@ function events(): void {
       else if (screenNow === 'lobby' && (e.k === 'emote' || e.k === 'toss')) postEmote(v, e);
     }
     // Wer zwischendurch weg war, saß nur in der Partie, wenn ihm der Gastgeber ihre Wertung schickt (viewFor)
-    if (overSeen && !wasOver) result = late ? lastResultOf(v, App.code) : resultOf(v, App.code);
+    if (overSeen >= 0 && overSeen !== wasOver) result = late ? lastResultOf(v, App.code) : resultOf(v, App.code);
   }
   if (v && !result) {
     const r = lateResult(v);
