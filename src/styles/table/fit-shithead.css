@@ -54,7 +54,7 @@
   #table[data-game='shithead'] :is(.pile, .deck) {
     --mw: calc(var(--u) * 15);
   }
-  #table[data-game='shithead'] .me {
+  #table[data-game='shithead'] .me:has(.many) {
     gap: 3px;
   }
 }
