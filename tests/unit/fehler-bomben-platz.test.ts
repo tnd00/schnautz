@@ -24,7 +24,8 @@ function table(seed: number) {
   let n = st.n;
   const play = (until: (s: State) => boolean): void => {
     const see = (): void => {
-      for (const e of st.log) if (e.n > n && e.k === 'shburn' && e.four && e.p === 'g') fours[isBot() ? 'bot' : 'human']++;
+      for (const e of st.log)
+        if (e.n > n && e.k === 'shburn' && e.four && e.p === 'g') fours[isBot() ? 'bot' : 'human']++;
       n = st.n;
     };
     playOut(st, rng, (s) => (see(), until(s)));
