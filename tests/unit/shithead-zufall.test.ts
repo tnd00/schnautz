@@ -88,8 +88,8 @@ function move(st: State, by: string, a: Action, rng: () => number, auto = false)
 
 function after(st: State, b: Snap, by: string, at: string): void {
   const S = st.sh!;
-  // Ein Tipp ist kein Zug: Fenster und Reihenfolge bleiben
-  const fresh = st.log.filter((e) => e.n > b.n && e.k !== 'shbet');
+  // Ein Tipp oder „wieder da“ ist kein Zug: Fenster und Reihenfolge bleiben
+  const fresh = st.log.filter((e) => e.n > b.n && e.k.startsWith('sh') && e.k !== 'shbet');
   shCardsOk(st);
   for (const id of b.ids) {
     const P = S.P[id];
@@ -122,6 +122,18 @@ function after(st: State, b: Snap, by: string, at: string): void {
     burned += pile.length;
     pile = [];
   }
+  // Was wirklich vorkam, zählt am Ende mit: Ohne die Lage wäre der Test nur zufällig grün
+  const did = (k: LogEntry['k']): boolean => fresh.some((e) => e.k === k);
+  const done = did('shdone');
+  if (did('shthrow') && did('shburn')) tick(by === b.turn ? 'vierte 4 am Zug' : 'vierte 4 außer der Reihe');
+  if (did('shthrow') && done) tick(by === b.turn ? 'letzte Karte im Fenster am Zug' : 'letzte Karte im Fenster');
+  if (did('shbomb') && done) tick('fertig mit Bombe');
+  if (did('shplay') && did('shburn') && done) tick('fertig mit Verbrennen');
+  if (S.decks === 2 && did('shburn')) tick('Verbrennen mit zwei Decks');
+  if (did('shblindfail')) tick('blind daneben');
+  for (const e of fresh)
+    if (e.k === 'shplay' && rankOf(e.cards[0]) === '8' && st.rules.sh.eight)
+      tick(done ? 'fertig mit 8' : e.cards.length > 1 ? 'mehrere 8er' : 'eine 8');
   expect(S.pile, `${at}: Stapel`).toEqual(pile);
   expect(S.burned.length, `${at}: Verbranntes`).toBe(burned);
 
@@ -304,10 +316,8 @@ function game(st: State, rng: () => number, fresh: () => string, at: string): bo
           ? { type: 'shbomb' }
           : null;
       if (!a || rng() < 0.4) continue;
-      const last = S.P[p.id].hand.length + S.P[p.id].up.length + S.P[p.id].down.length;
       move(st, p.id, a, rng);
       tick(a.type);
-      if (S.finished.includes(p.id) && last) tick(`fertig mit ${a.type}`);
     }
     if (st.phase !== 'play') break;
     const done = st.players.find((p) => S.finished.includes(p.id) && !S.bets?.[p.id]);
@@ -340,6 +350,13 @@ function game(st: State, rng: () => number, fresh: () => string, at: string): bo
       after(st, b, tp.id, 'Ersatzzug');
     } else {
       let a = botDecide(viewFor(st, tp.id), rng, 'normal')!;
+      // Wer nur noch die Hand hat, hebt 4er bis zuletzt auf, sonst kommt die letzte Karte im Fenster nie vor
+      const rest = P.up.length || P.down.length ? [] : P.hand.flatMap((c, i) => (rankOf(c) === '4' ? [] : [i]));
+      const keep = rest.filter((i) => shCanPlay(st, rankOf(P.hand[i])));
+      if (rest.length < P.hand.length && keep.length) {
+        const top = rankOf(P.hand[keep[0]]);
+        a = { type: 'shplay', from: 'hand', idx: keep.filter((i) => rankOf(P.hand[i]) === top) };
+      }
       // Menschen spielen auch mal irgendetwas Erlaubtes oder nehmen freiwillig auf
       if (!tp.bot && r > 0.85) {
         const from = P.hand.length ? 'hand' : 'up';
