@@ -297,7 +297,8 @@ export function dirTick(st: State, code: string, close?: boolean): void {
   if (D.st !== st) Object.assign(D, { st, base: now, sure: '', out: 0, no: 0, heard: false, lost: false, n: null });
   const konten = stakeSig(st, code);
   const gap = testMs(SURE_MS);
-  // W114: Eine andere Nummer nimmt der Server immer und ganz an, und auf sie wartet beim Start der ganze Tisch
+  // W114: Eine höhere Nummer nimmt der Server immer und ganz an, darauf wartet beim Start der ganze Tisch. Eine kleinere
+  // verwirft er keine 5 s nach der letzten Meldung und sagt es, dann geht sie wie jede verworfene bald noch einmal hinaus
   const nummer = nummerOf(st);
   const other = nummer.p_n !== undefined && D.n !== null && nummer.p_n !== D.n;
   const news = konten

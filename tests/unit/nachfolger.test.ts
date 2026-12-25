@@ -20,7 +20,7 @@ const flush = async () => {
 };
 const advance = (ms: number) => vi.setSystemTime(Date.now() + ms);
 
-type Row = { key: string; heirs: string[]; at: number; since: unknown; n: unknown };
+type Row = { key: string; heirs: string[]; at: number; since: number | null; n: number | null };
 const S = { row: null as Row | null, log: [] as (number | string)[], skip: false };
 function server(name: string, b: Record<string, unknown>): number | string {
   const now = Date.now();
@@ -31,7 +31,7 @@ function server(name: string, b: Record<string, unknown>): number | string {
   }
   const neu = b.p_neu as string | undefined;
   const heirs = b.p_nachfolger as string[];
-  const { p_since: since = null, p_n: n = null } = b;
+  const { p_since: since = null, p_n: n = null } = b as { p_since?: number; p_n?: number };
   const row = S.row && S.row.at < now - 3_600_000 ? null : S.row;
   if (!row) {
     S.row = { key: neu ?? k, heirs, at: now, since, n };
@@ -44,10 +44,10 @@ function server(name: string, b: Record<string, unknown>): number | string {
     if (!neu || row.heirs.includes(neu)) return '22023';
   }
   const change = heir || (row.key === k && !!neu && neu !== k);
-  // Keine 5 s nach der letzten übernommenen verwirft er eine Meldung, antwortet mit 200 und sagt es dazu. Nur eine andere
+  // Keine 5 s nach der letzten übernommenen verwirft er eine Meldung, antwortet mit 200 und sagt es dazu. Nur eine neuere
   // Nummer nimmt er immer (W114)
-  const other = n !== null && (since !== row.since || n !== row.n);
-  S.skip = !change && !other && row.at >= now - 5000;
+  const newer = n !== null && (row.n === null || since! > row.since! || (since === row.since && n > row.n));
+  S.skip = !change && !newer && row.at >= now - 5000;
   if (!S.skip) S.row = { key: change ? neu! : row.key, heirs, at: now, since, n };
   return 200;
 }

@@ -32,7 +32,7 @@ const SINCE = 1_797_000_000_123;
 
 /** Server. `old`: noch ohne Migration, `down`: Störung, `hold`: Antworten warten auf `free` */
 const S = {
-  row: null as { since: unknown; n: unknown; at: number; konten: unknown } | null,
+  row: null as { since: number | null; n: number | null; at: number; konten: unknown } | null,
   log: [] as Msg[],
   free: [] as (() => void)[],
   old: false,
@@ -43,9 +43,10 @@ function melden(b: Msg): [number, unknown] {
   S.log.push(b);
   if (S.down) return [503, {}];
   if (S.old && ('p_n' in b || 'p_since' in b)) return [404, { code: 'PGRST202' }];
-  const { p_since: since = null, p_n: n = null } = b;
-  const other = n !== null && (since !== S.row?.since || n !== S.row?.n);
-  if (S.row && !other && S.row.at >= Date.now() - 5000) return [200, { gesperrt: [], verworfen: true }];
+  const { p_since: since = null, p_n: n = null } = b as { p_since?: number; p_n?: number };
+  // Eine neuere Nummer gilt sofort, eine kleinere oder dieselbe erst 5 s nach der letzten Meldung
+  const newer = n !== null && (S.row?.n == null || since! > S.row.since! || (since === S.row.since && n > S.row.n));
+  if (S.row && !newer && S.row.at >= Date.now() - 5000) return [200, { gesperrt: [], verworfen: true }];
   S.row = { since, n, at: Date.now(), konten: b.p_konten };
   return [200, { gesperrt: [] }];
 }
@@ -198,19 +199,40 @@ it('Nimmt jemand „Bereit“ zurück, geht sofort die alte Nummer hinaus, danac
   await almost();
   S.hold = true;
   await go('h', { type: 'start' });
-  expect(S.row!.n).toBe(4);
   await go(BEN, { type: 'ready', off: true });
-  expect(S.row!.n).toBe(3);
   await go(BEN, { type: 'ready' });
-  expect([S.row!.n, S.free.length]).toEqual([4, 3]);
-  // Die Antwort auf die erste 4 sagt nichts mehr, inzwischen galt wieder die 3
+  expect([nums().slice(-3), S.free.length]).toEqual([[4, 3, 4], 3]);
+  // Die Antwort auf die erste 4 sagt nichts mehr, inzwischen ging die 3 hinaus
   await free(1);
   await wait(1000);
   expect(st.phase).toBe('lobby');
+  // Die zweite 4 hat der Server verworfen, sie kam zu dicht nach der ersten: noch einmal, dann geht es los
   S.hold = false;
   await free();
-  await wait(500);
-  expect(running()).toBe(true);
+  await wait(1000);
+  expect(st.phase).toBe('lobby');
+  await wait(6000);
+  expect([running(), S.row!.n]).toEqual([true, 4]);
+});
+
+it('Verwirft der Server die Rückkehr zur alten Nummer, geht sie nach 5 Sekunden noch einmal hinaus', async () => {
+  await almost();
+  S.hold = true;
+  await go('h', { type: 'start' });
+  const at = Date.now();
+  await go(BEN, { type: 'ready', off: true });
+  S.hold = false;
+  await free();
+  // Sofort versucht, aber beim Server steht noch die 4 und bestätigt ist nichts
+  expect([nums().slice(-2), S.row!.n]).toEqual([[4, 3], 4]);
+  expect(dir.dirSure(st, CODE, at)).toBe('wait');
+  const before = S.log.length;
+  while (S.row!.n !== 3) await wait(250);
+  expect(nums().slice(before)).toEqual([3]);
+  expect(Date.now() - at).toBeGreaterThan(5000);
+  // 6 s Abstand und höchstens ein Takt des Gastgebers
+  expect(Date.now() - at).toBeLessThanOrEqual(11_500);
+  expect(dir.dirSure(st, CODE, at)).toBe('ok');
 });
 
 it('Sind alle anderen weg, gilt sofort wieder die alte Nummer', async () => {
@@ -219,7 +241,11 @@ it('Sind alle anderen weg, gilt sofort wieder die alte Nummer', async () => {
   await go('h', { type: 'start' });
   expect(S.row!.n).toBe(4);
   expect(act(st, 'h', { type: 'kick', id: BEN })).toBeNull();
+  S.hold = false;
   await go('h', { type: 'kick', id: ANNA });
+  expect(nums().at(-1)).toBe(3);
+  await free();
+  await wait(11_500);
   expect(S.row).toMatchObject({ n: 3, konten: [ACC(0)] });
 });
 
