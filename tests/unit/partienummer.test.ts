@@ -43,7 +43,10 @@ function melden(b: Msg): [number, unknown] {
   S.log.push(b);
   if (S.down) return [503, {}];
   if (S.old && ('p_n' in b || 'p_since' in b)) return [404, { code: 'PGRST202' }];
-  const { p_since: since = null, p_n: n = null } = b as { p_since?: number; p_n?: number };
+  const { p_since = 0, p_n = -1 } = b as { p_since?: number; p_n?: number };
+  // Nur mit Einsatz und nur beides zusammen, sonst zählt es wie nicht geschickt
+  const gilt = b.p_stake != null && p_since > 0 && p_n >= 0 && p_n <= 100_000;
+  const [since, n] = gilt ? [p_since, p_n] : [null, null];
   // Eine neuere Nummer gilt sofort, eine kleinere oder dieselbe erst 5 s nach der letzten Meldung
   const newer = n !== null && (S.row?.n == null || since! > S.row.since! || (since === S.row.since && n > S.row.n));
   if (S.row && !newer && S.row.at >= Date.now() - 5000) return [200, { gesperrt: [], verworfen: true }];

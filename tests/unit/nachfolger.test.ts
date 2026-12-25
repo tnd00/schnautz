@@ -31,7 +31,10 @@ function server(name: string, b: Record<string, unknown>): number | string {
   }
   const neu = b.p_neu as string | undefined;
   const heirs = b.p_nachfolger as string[];
-  const { p_since: since = null, p_n: n = null } = b as { p_since?: number; p_n?: number };
+  const { p_since = 0, p_n = -1 } = b as { p_since?: number; p_n?: number };
+  // Nur mit Einsatz und nur beides zusammen, sonst zählt es wie nicht geschickt
+  const gilt = b.p_stake != null && p_since > 0 && p_n >= 0 && p_n <= 100_000;
+  const [since, n] = gilt ? [p_since, p_n] : [null, null];
   const row = S.row && S.row.at < now - 3_600_000 ? null : S.row;
   if (!row) {
     S.row = { key: neu ?? k, heirs, at: now, since, n };
