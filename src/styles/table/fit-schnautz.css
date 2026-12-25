@@ -71,3 +71,9 @@
     height: 10px;
   }
 }
+@media (max-width: 340px) {
+  /* Anzeigezoom am iPhone (320 px): „30,5 · Drei Gleiche“ reichte bis an die runden Knöpfe, die Zahl genügt */
+  #table[data-game='schnautz'] .mehead .pill .hw {
+    display: none;
+  }
+}
