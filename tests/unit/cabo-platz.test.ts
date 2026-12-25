@@ -64,7 +64,7 @@ it('nennt die Karte beim Tauschen, Ansehen, Ausspionieren, Blindtausch und mit d
   expect(act(st, p, { type: 'cbspy', to: other(p), id: C.P[other(p)][1].id })).toBeNull();
   expect(satz(st, 'cbspy')).toContain('aus (2. Karte).');
 
-  p = draw(st, 'CQ');
+  p = draw(st, 'CB');
   act(st, p, { type: 'cbdiscard' });
   expect(act(st, p, { type: 'cbblind', id: C.P[p][0].id, to: other(p), oid: C.P[other(p)][2].id })).toBeNull();
   expect(satz(st, 'cbblind')).toContain('(1. gegen 3.).');

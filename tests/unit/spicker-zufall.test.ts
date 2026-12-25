@@ -66,16 +66,6 @@ function schnapp(st: State, pid: string, rng: Rng): Action | null {
   return { type: 'cbsnap', id, top, to, give };
 }
 
-/**
- * Bekannt und in eigener Arbeit (web-sicherheit, 25.12.2026): Wer von der Ablage genommen hat und dann die letzte eigene
- * Karte an jemanden ohne Karten verliert, hängt fest. Mit der Korrektur fällt diese Ausnahme weg.
- */
-const bekannt = (st: State, pid: string, a: Action): boolean => {
-  const C = st.cb!;
-  if (a.type !== 'cbsnap' || !a.to || a.to === pid) return false;
-  return C.hold?.from === 'pile' && C.hold.by === a.to && C.P[a.to]?.length === 1 && !C.P[pid].length;
-};
-
 /** Ein Zug der Person am Zug (oder Ansehen), der gehen muss */
 function zug(st: State, pid: string, rng: Rng): Action {
   const C = st.cb!;
@@ -191,7 +181,7 @@ function pruefe(st: State, G: Gesehen): void {
   if (st.phase !== 'play' && st.phase !== 'peek') return;
   // Fremdes bleibt geheim: Jede verdeckte Karte in der Ansicht hat diese Person selbst gesehen
   const zu = [...C.deck, ...slots.filter((s) => !s.up).map((s) => s.c), ...(C.hold ? [C.hold.c] : [])];
-  const seit = st.log.findLast((e) => e.k === 'cbdeal')?.n ?? 0;
+  const seit = st.log.filter((e) => e.k === 'cbdeal').at(-1)?.n ?? 0;
   for (const p of st.players) {
     const v = viewFor(st, p.id);
     if (!p.bot) assert.equal(v.cb!.know, undefined, 'Mensch bekommt Wissen');
@@ -328,14 +318,13 @@ it(`${PARTIEN} Partien mit allen Hausregeln, Gehen, Kommen, Schnappen und Uhr`, 
           stat.laden++;
         } else if (w < 0.17) {
           const a = unsinn(st, rng);
-          if (bekannt(st, wer.id, a)) continue;
           const alt = JSON.stringify(st);
-          const code = cbWhyNot(viewFor(st, wer.id), wer.id, a)?.code;
+          const code = cbWhyNot(viewFor(st, wer.id), wer.id, a)?.e;
           const err = act(st, wer.id, a, rng);
           spur.push(`${wer.id} ${JSON.stringify(a)}`);
           if (err) {
             assert.equal(JSON.stringify(st), alt, 'abgelehnt und doch etwas geändert');
-            assert.equal(code, err.code, 'Grund am Tisch und beim Gastgeber verschieden');
+            assert.equal(code, err.e, 'Grund am Tisch und beim Gastgeber verschieden');
             stat.unsinn++;
           } else if (code) assert.equal(code, 'cb.snapLate', 'Tisch sperrt, was geht');
         } else {
@@ -347,17 +336,16 @@ it(`${PARTIEN} Partien mit allen Hausregeln, Gehen, Kommen, Schnappen und Uhr`, 
             const ki = st.players.find((p) => p.id === id)!.bot && rng() < 0.7;
             a = (ki ? botDecide(viewFor(st, id), rng, 'normal') : null) ?? zug(st, id, rng);
           }
-          if (bekannt(st, id, a)) continue;
           const pile = st.cb!.pile.length;
           const spaet = a.type === 'cbsnap' && a.top !== undefined && a.top !== st.cb!.pile.at(-1);
-          const code = cbWhyNot(viewFor(st, id), id, a)?.code;
+          const code = cbWhyNot(viewFor(st, id), id, a)?.e;
           const err = act(st, id, a, rng);
-          spur.push(`${id} ${JSON.stringify(a)} ${err?.code ?? ''}`);
+          spur.push(`${id} ${JSON.stringify(a)} ${err?.e ?? ''}`);
           if (a.type !== 'cbsnap') assert.equal(err, null, `${a.type} abgelehnt`);
-          if (!spaet || code !== 'cb.snapLate') assert.equal(code, err?.code, 'Tisch und Gastgeber uneins');
+          if (!spaet || code !== 'cb.snapLate') assert.equal(code, err?.e, 'Tisch und Gastgeber uneins');
           if (!err) {
             stat.zuege++;
-            const e = st.log.findLast((x) => x.k === 'cbsnap' && x.n > n);
+            const e = st.log.filter((x) => x.k === 'cbsnap' && x.n > n).at(-1);
             if (e?.k === 'cbsnap') {
               if (e.ok) assert.ok(st.cb!.pile.length > pile);
               stat[e.ok ? 'schnapp' : 'daneben']++;

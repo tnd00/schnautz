@@ -319,3 +319,26 @@ describe('Krumme Nachrichten', () => {
     expect(mia.open).toBe(true);
   });
 });
+
+describe('Wissen über verdeckte Karten', () => {
+  it('Spicker: Wer nach dem Ansehen geht und unter anderem Namen denselben Platz nimmt, sieht nicht alle vier Karten', async () => {
+    registerGuard();
+    tisch(true);
+    const ben = kommt(BEN, 'Ben');
+    kommt(MIA, 'Mia');
+    await partie('cabo');
+    expect(st.phase).toBe('peek');
+    const [a, b, c, d] = st.cb!.P[BEN].map((s) => s.id);
+    zug(ben, { type: 'cblook', ids: [a, b] });
+    ben.hoert({ t: 'bye' });
+    const eva = kommt(BEN, 'Eva', { key: 'k-neu' });
+    expect(eva.von('welcome')).toMatchObject([{ pid: BEN }]);
+    zug(eva, { type: 'cblook', ids: [c, d] });
+    const gesehen = [ben, eva]
+      .flatMap((l) => l.von('state'))
+      .flatMap((m) => (m.s as View).cb?.reveal?.items.map((x) => x.slot) ?? []);
+    // Ohne diese Zeile zählte ein Test, in dem niemand etwas sieht
+    expect(gesehen).toContain(a);
+    expect(new Set(gesehen).size).toBeLessThanOrEqual(2);
+  });
+});

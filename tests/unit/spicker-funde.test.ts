@@ -3,7 +3,7 @@ import { expect, it } from 'vitest';
 import { act } from '../../src/game/actions';
 import { takeSeat } from '../../src/game/seats';
 import { addPlayer, newState } from '../../src/game/state';
-import type { Action, Card, CbRules, State } from '../../src/game/types';
+import type { Action, CbRules, State } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
 import { rngF } from './helpers';
 
