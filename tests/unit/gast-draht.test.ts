@@ -311,6 +311,21 @@ describe('Frischer Beitritt an einen Gastgeber mit älterer Version (W115)', () 
     expect([App.net, vi.mocked(showStartError).mock.calls]).toEqual(['online', []]);
   });
 
+  it('saß er schon am Tisch und kommt später wieder ein älterer Gastgeber, gilt die lange Frist', async () => {
+    vi.stubGlobal('Capacitor', { isNativePlatform: () => true });
+    await alt(20);
+    await wait(5000);
+    (await amTisch()).close();
+    await wait(5000);
+    await verbunden();
+    weg().hoert({ t: 'reject', e: 'net.hostOld', msg: '' });
+    for (let i = 0; i < 100; i++) {
+      await wait(1000);
+      peer().fehler('peer-unavailable');
+    }
+    expect([App.role, vi.mocked(showStartError).mock.calls]).toEqual(['guest', []]);
+  });
+
   it('im Browser sucht er wie bisher zweieinhalb Minuten', async () => {
     await alt(140);
     expect([App.role, vi.mocked(showStartError).mock.calls]).toEqual(['guest', []]);

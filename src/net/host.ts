@@ -6,7 +6,7 @@
 import type { DataConnection, Peer } from 'peerjs';
 import { loadPeer, peerLib } from './peerlib';
 import { hostAutoNext, nextFor, stopAutoNext } from './autonext';
-import { botChatter, botTick, fastOn } from './bots';
+import { botChatter, botTick, fastOn, resetBots } from './bots';
 import { clockFor, hostClock, noteMemo, resetClock } from './clock';
 import { act, soundOk } from '../game/actions';
 import { EMOTE_HOST_WINDOW_MS, REMATCH_ANN_MS, SH_WIN_MS, TOSS_HOST_WINDOW_MS } from '../game/constants';
@@ -267,7 +267,9 @@ export function hostResume(saved: SavedHost, keep = false): void {
   // W31: Wer online war, meldet sich gleich neu an und behält bis dahin den Platz, auch bei einem schnellen Start
   const now = Date.now();
   awaitReturn(st, App.me, now, now + REJOIN_MS);
-  if (!keep) resetTableUI();
+  // Nach einer Übergabe steht der Wasserstand der KI noch beim letzten Mal als Gastgeber, sonst redet sie über alles seither
+  if (keep) resetBots();
+  else resetTableUI();
   migrate(st);
   // Alte Stände kennen keinen Abend: er beginnt jetzt
   st.evening ??= newEvening(now);

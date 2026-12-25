@@ -1085,7 +1085,11 @@ function seatSync(): void {
     const w = sync[o];
     if (!w) continue;
     const has = o === 'account' ? JSON.stringify(me.acc ?? null) : JSON.stringify(me.cosm ?? null);
-    if (has === w.want) continue;
+    if (has === w.want) {
+      // Angekommen: Fehlt es später wieder (Tisch zu und neu um Coins auf), zählen die Versuche von vorn
+      if (w.try) w.try.n = 0;
+      continue;
+    }
     // Das Konto geht nur an einen Tisch um Coins, sonst sähe es der ganze Tisch, ohne dass es jemand braucht
     if (w.a.type === 'acc' && !v.rules.stake) continue;
     if (w.a.type === 'acc' && w.a.id && !belegt(v, w.a.id)) continue;

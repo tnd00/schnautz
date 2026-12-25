@@ -80,6 +80,12 @@ describe('nameOk', () => {
     expect(nameOk('hůře')).toBe(false);
   });
 
+  it('eine Zahl am Wort hebelt ganze Wörter nicht aus, auch nicht die, die als Buchstabe zählt', () => {
+    const an = (w: string) => ['1', '7', '14', '18', '88', '1488'].flatMap((z) => [w + z, z + w]);
+    expect(blocked.words.flatMap(an).filter((x) => nameOk(x) || chatOk(x))).toEqual([]);
+    for (const n of ['Anna1', 'Tom47', '4Real', 'Nazim1', 'Ignazio7', 'Max2004']) expect(nameOk(n), n).toBe(true);
+  });
+
   it('nimmt zusätzliche Stämme', () => {
     expect(nameOk('Xyzzy', ['xyz'])).toBe(false);
   });
