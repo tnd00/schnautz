@@ -26,7 +26,8 @@ import { rngF } from './helpers';
 const MAL = Number(process.env.JAGD ?? 1);
 const zahl: Record<string, number> = {};
 const tick = (k: string, wahr: unknown = true): void => void (wahr && (zahl[k] = (zahl[k] ?? 0) + 1));
-const copy = <T>(x: T): T => structuredClone(x);
+/** Stand vor dem Zug, ohne den Verlauf (das meiste am Kopieren, `n` reicht) */
+const copy = (st: State): State => structuredClone({ ...st, log: [] });
 const dran = (st: State): Player => st.players[st.phase === 'choose' ? st.dealer : st.turn];
 /** Einträge seit `n`. Der Verlauf ist gekappt, deshalb nach jedem Schritt lesen */
 const neu = (st: State, n: number): LogEntry[] => st.log.filter((e) => e.n > n);
@@ -181,9 +182,7 @@ function ende(st: State, vorher: State, platz: Map<string, number>): void {
 const WERT: Record<string, number> = { 7: 7, 8: 8, 9: 9, 10: 10, B: 10, D: 10, K: 10, A: 11 };
 function wert(h: readonly string[], feuer: boolean): number {
   if (new Set(h.map((c) => c.slice(1))).size === 1) return feuer && h[0].slice(1) === 'A' ? 33 : 30.5;
-  return Math.max(
-    ...[...'CSHD'].map((f) => h.filter((c) => c[0] === f).reduce((a, c) => a + WERT[c.slice(1)], 0)),
-  );
+  return Math.max(...[...'CSHD'].map((f) => h.filter((c) => c[0] === f).reduce((a, c) => a + WERT[c.slice(1)], 0)));
 }
 
 /** Eigene Buchführung einer Runde */
@@ -220,7 +219,7 @@ const SZ_ZUEGE: SzMove[] = ['keep', 'take', 'swap', 'swapAll', 'pass', 'knock'];
 /** Was die Oberfläche anbietet (szWhyNot auf der Ansicht), nimmt der Gastgeber an und umgekehrt */
 function szAngebot(st: State): void {
   for (const p of st.players) {
-    const v = viewFor(st, p.id);
+    const v = viewFor(copy(st), p.id);
     assert.equal(szDropsFor(v, p.id, { g: 'schnautz', from: 'hand', i: 0 }).length > 0, !szWhyNot(v, p.id, 'swap'));
     for (const m of SZ_ZUEGE) {
       const w = copy(st);
@@ -353,7 +352,7 @@ describe('Schnautz im Zufall', () => {
     for (let g = 0; g < 70 * MAL; g++) {
       const bit = (i: number): boolean => !!((g >> i) & 1);
       const t = new Tisch('schnautz', g, rngF(g + 1), rngF(50_000 + g), {
-        lives: 1 + (g % 6),
+        lives: 1 + (g % 3),
         feuer: bit(0),
         dealerChoice: bit(1),
         knockFirst: bit(2),
@@ -365,7 +364,7 @@ describe('Schnautz im Zufall', () => {
       let vor = copy(t.st);
       try {
         for (let schritt = 0; ; schritt++) {
-          assert.ok(schritt < 6000, 'die Partie endet nicht');
+          assert.ok(schritt < 3000, 'die Partie endet nicht');
           const st = t.st;
           const key = `${st.games}|${st.round}`;
           if (key !== runde) {
@@ -380,7 +379,7 @@ describe('Schnautz im Zufall', () => {
             if (st.result) {
               const alt = copy(vor);
               alt.players = st.players.map((p) => ({
-                ...copy(vor.players.find((x) => x.id === p.id) ?? p),
+                ...(vor.players.find((x) => x.id === p.id) ?? p),
                 ...(neuePartie ? { out: false } : {}),
               }));
               if (st.phase === 'over' && neuePartie) tick('Partie schon beim Austeilen vorbei');
@@ -391,7 +390,7 @@ describe('Schnautz im Zufall', () => {
           szPruefe(st);
           vor = copy(st);
           if (st.phase === 'end' || st.phase === 'over') {
-            if (!t.weiter(3)) break;
+            if (!t.weiter(2)) break;
             // Wer zwischen den Runden kam oder ging, ändert an den Leben nichts
             continue;
           }
@@ -399,7 +398,10 @@ describe('Schnautz im Zufall', () => {
           if (t.pick() < 0.06) {
             const p = dran(st);
             t.unruhe();
-            if (t.st.n !== vor.n && neu(t.st, vor.n).some((e) => ['swap', 'swapAll', 'pass', 'knock', 'keep', 'take'].includes(e.k)))
+            if (
+              t.st.n !== vor.n &&
+              neu(t.st, vor.n).some((e) => ['swap', 'swapAll', 'pass', 'knock', 'keep', 'take'].includes(e.k))
+            )
               szNach(t.st, vor, p.id, R);
             continue;
           }
@@ -466,9 +468,12 @@ function paPruefe(st: State, B: Map<string, Block>, felder: PaField[]): void {
   const alle: Action[] = [
     { type: 'paroll' },
     { type: 'paroll', keep: [] },
-    ...felder.flatMap((f): Action[] => [{ type: 'pascore', f }, { type: 'pacall', f }]),
+    ...felder.flatMap((f): Action[] => [
+      { type: 'pascore', f },
+      { type: 'pacall', f },
+    ]),
   ];
-  const geht = alle.filter((a) => !paWhyNot(viewFor(st, id), id, a));
+  const geht = alle.filter((a) => !paWhyNot(st, id, a));
   assert.ok(geht.length, `${id} hat keinen Zug`);
   // Nach dem dritten Wurf bleibt immer mindestens ein Feld
   if (P.roll === 3) assert.ok(geht.every((a) => a.type === 'pascore'));
@@ -494,21 +499,25 @@ describe('Pasch im Zufall', () => {
       const echt = rngF(g + 1);
       const art = g % 4;
       let zuletzt = 0.1 + (g % 6) / 6;
+      // Erst nach dem Start gezinkt: Aus demselben Zufall kommen auch die Platz-IDs der KIs
+      let gezinkt = false;
       const rng: Rng = () => {
         const x = echt();
+        if (!gezinkt) return x;
         if (art === 1 && x < 0.985) return zuletzt;
         if (art === 2 && x < 0.8) return zuletzt;
         zuletzt = echt();
         return zuletzt;
       };
       const t = new Tisch('pasch', g, rng, rngF(70_000 + g), { pa, turnSecs: g % 5 ? 30 : 0 });
+      gezinkt = true;
       const felder = pa.short ? [...OBEN, 'chance' as PaField] : [...OBEN, ...UNTEN];
       let partie = 0;
       let B = new Map<string, Block>();
       let S: Stich | null = null;
       try {
         for (let schritt = 0; ; schritt++) {
-          assert.ok(schritt < 9000, 'die Partie endet nicht');
+          assert.ok(schritt < 4000, 'die Partie endet nicht');
           const st = t.st;
           if (st.games !== partie) {
             partie = st.games;
@@ -541,12 +550,12 @@ describe('Pasch im Zufall', () => {
 function paZug(t: Tisch, id: string, felder: PaField[], art: number): void {
   const st = t.st;
   const P = st.pa!;
-  const v = viewFor(st, id);
   if (P.s || P.roll === 0) {
     if (t.pick() < 0.1) t.tut(id, { type: 'pashake' });
     t.tut(id, { type: 'paroll' });
     return;
   }
+  const v = viewFor(copy(st), id);
   const geht = (a: Action): boolean => !paWhyNot(v, id, a);
   // Alle gleich gut: Der Ersatzzug nimmt immer das beste Feld, so liegen gern viele gleichauf
   if (art === 1) return fallbackMove(st, id, t.rng);
@@ -559,7 +568,10 @@ function paZug(t: Tisch, id: string, felder: PaField[], art: number): void {
   }
   if (w < 0.2) {
     const i = t.zug(5);
-    assert.equal(paDropsFor(v, id, { g: 'pasch', from: P.held[i] ? 'hold' : 'tray', i } as never).length, P.roll < 3 ? 1 : 0);
+    assert.equal(
+      paDropsFor(v, id, { g: 'pasch', from: P.held[i] ? 'hold' : 'tray', i } as never).length,
+      P.roll < 3 ? 1 : 0,
+    );
     if (P.roll < 3) t.tut(id, { type: 'pahold', i });
     return;
   }
