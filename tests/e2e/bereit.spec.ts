@@ -296,3 +296,26 @@ test('2.30: Stand die Seite des Gastgebers still, meldet er sich erst neu an und
   noLeak(net);
   expect(errors.list).toEqual([]);
 });
+
+test('W117: Beginnt die Partie um Coins, während die Frage zum Verlassen offen steht, fragt das Ja noch einmal', async ({
+  browser,
+}) => {
+  const { errors, host, guest, gid, net } = await stakeLobby(browser);
+  const fragen = async () => (await msgs(guest)).filter((m) => m.e === 'ask').map((m) => String(m.text));
+  await frameSend(guest, { t: 'leave' });
+  await expect.poll(fragen).toEqual(['Tisch wirklich verlassen?']);
+  await frameSend(guest, { t: 'act', a: { type: 'ready' } });
+  await startGame(host);
+  await expect.poll(() => phase(guest)).toBe('swap');
+  await expect.poll(async () => (await lastMatch(guest))?.own).toBe(true);
+  // Das Ja galt der Lobby. Der Einsatz steht jetzt auf dem Spiel, das sagt erst die zweite Frage
+  await frameSend(guest, { t: 'answer', yes: true });
+  await expect.poll(async () => (await fragen())[1]).toContain('Deine 400 Coins Einsatz sind dann weg');
+  expect(await phase(guest)).toBe('swap');
+  await frameSend(guest, { t: 'answer', yes: true });
+  await expect(guest.locator('#scr-start')).toBeVisible();
+  await expect.poll(async () => (await mustView(host)).players.find((p) => p.id === gid)?.bot).toBe(true);
+  expect(await fragen()).toHaveLength(2);
+  noLeak(net);
+  expect(errors.list).toEqual([]);
+});
