@@ -29,7 +29,7 @@ import { SZ_SINK_MS } from '../../ui/ceremony-plan';
 import { num } from '../../ui/dom';
 import { selCard } from '../../ui/events';
 import { dealerId, myTurn, pById, schnautzResult } from '../../ui/helpers';
-import { plaque, SZK, szSpec } from '../../ui/render/schnautz';
+import { plaque, SZK, szFresh, szSpec } from '../../ui/render/schnautz';
 import { sfx } from '../../ui/sound';
 import type { BarButton, SeatModel, TagModel } from '../../ui/table/types';
 import {
@@ -217,7 +217,8 @@ function middle(v: View, b: Built): J {
   const choose = v.phase === 'choose';
   const teile = choose
     ? [0, 1, 2].map((i): J => ({ id: `mid:${i}`, art: 'karte', bild: null, sag: TABLE.back }))
-    : rowOf(v, 'mid').map((c, i) => pickCard(v, b, 'mid', c, i));
+    : // `neu` geht immer mit, ob der Ring zu sehen ist, entscheidet die App nach ihrem „Ruhig“
+      rowOf(v, 'mid').map((c, i) => ({ ...pickCard(v, b, 'mid', c, i), ...(szFresh(v, i) ? { neu: true } : {}) }));
   const text = m?.stacks.find((s) => s.k === 'middle')?.cnt?.text;
   return {
     titel: m?.cap,
