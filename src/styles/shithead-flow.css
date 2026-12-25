@@ -1010,8 +1010,7 @@ body:not(.intable) .menu .t-only {
   background: color-mix(in srgb, currentColor 25%, transparent);
   pointer-events: none;
 }
-.opp > .clk::before {
-  content: '';
+.opp > .clk i {
   position: absolute;
   inset: 0;
   background: currentColor;
