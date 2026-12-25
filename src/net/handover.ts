@@ -103,7 +103,8 @@ export function asHandover(text: string, code: string, me: string): Handover | n
   if (!s || !sanitizeState(s.st) || s.code !== code || s.me !== me || s.st.host !== me) return null;
   const seat = s.st.players[pIdx(s.st, me)];
   if (!seat || seat.bot) return null;
-  const keys = s.keys && typeof s.keys === 'object' && !Array.isArray(s.keys) ? s.keys : {};
+  const own = s.keys && typeof s.keys === 'object' && !Array.isArray(s.keys) ? s.keys : {};
+  const keys = Object.fromEntries(Object.entries(own).filter(([, k]) => typeof k === 'string'));
   const h: Handover = { code, me, name: seat.name, st: s.st, keys, ts: Date.now() };
   const dir = asChain(s.dir);
   if (dir.length) h.dir = dir;

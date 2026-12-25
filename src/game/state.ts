@@ -326,6 +326,8 @@ export function migrate(st: State): void {
   if (st.ban && !Array.isArray(st.ban)) delete st.ban;
   // W27: Ältere Stände kennen kein `since`, dann gilt die Reihenfolge am Tisch
   if (typeof st.seq !== 'number') st.seq = Math.max(0, ...st.players.map((p) => p.since ?? 0));
+  // Neue Einträge zählen ab `n` weiter, hinter dem Verlauf sähe sie niemand (App.seenN)
+  st.n = Math.max(st.n, ...st.log.map((e) => e.n));
   st.players.forEach((p) => {
     if (typeof p.since !== 'number') stampSeat(st, p);
     // Das Konto steht nur an Tischen mit Einsatz am Platz (bis 2.30 an jedem)

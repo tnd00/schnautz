@@ -6,6 +6,7 @@
  * W40: Jeder Mensch am Tisch hat ein Herz für eine andere Person des Abends (`setHeart`).
  * Die Wertung macht die App, hier stehen nur Zahlen. `p.stats` (Bilanz am Platz) bleibt davon unberührt.
  */
+import { COUNT_MAX } from './constants';
 import type { AbortSeat, ActResult, Evening, EveningCount, EveningRow, GameKind, Player, State, Table } from './types';
 import { isGame, unreachable } from './games';
 import { rj } from './reject';
@@ -220,9 +221,10 @@ export function asEvening(x: unknown): Evening | null {
     for (const [k, c] of Object.entries(g)) if (isGame(k) && isCount(c)) row.g[k] = [...c];
     rows.push(row);
   }
-  const games = Math.max(0, o.games as number);
+  const count = (n: unknown): number => Math.min(COUNT_MAX, Math.max(0, n as number));
+  const games = count(o.games);
   // Alte Stände kennen keine Starts, dann zählen die beendeten Partien
-  const starts = Number.isInteger(o.starts) ? Math.max(0, o.starts as number) : games;
+  const starts = Number.isInteger(o.starts) ? count(o.starts) : games;
   const ev: Evening = { since: o.since as number, games, starts, rows };
   if (o.hearts && typeof o.hearts === 'object') {
     const hearts = Object.entries(o.hearts)

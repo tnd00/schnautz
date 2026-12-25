@@ -217,3 +217,6 @@ export function cloneRules(r: Readonly<Rules> = DEFAULT_RULES): Rules {
 export const CHAT_MAX = 240;
 /** W28: Und so lang in der Lobby */
 export const LOBBY_CHAT_MAX = 120;
+
+/** Größter Zähler oder Zeitpunkt aus dem Netz. Bei 1e308 ändert + 1 nichts mehr, der Nachfolger zählte nie weiter */
+export const COUNT_MAX = 1e15;
