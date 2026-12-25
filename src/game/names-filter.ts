@@ -60,8 +60,12 @@ export const normalizeName = (s: string): string => nameWords(s).join('');
 const FINE =
   /(?:an|ver|ent|lok|zug|reise|spiel|tabellen|geschafts)fuhrer|fuhrerschein|schinken|(?:kon|dis)kreten|ladebild|etwat|twatch|therapist|schlamperei|verschlampe/g;
 
-/** „n!gger“: ! und | mitten im Wort zählen auch als i */
-const bang = (s: string): string => s.replace(/(\S)[!|](?=\S)/g, '$1i');
+/** Lesarten, die alle sauber sein müssen: ! und | mitten im Wort auch als i („n!gger“), Zahl am Wortrand weg („Nazi1“) */
+const forms = (s: string): string[] =>
+  [s, s.replace(/(\S)[!|](?=\S)/g, '$1i')].flatMap((q) => [
+    q,
+    q.replace(/(?<![\p{L}\p{N}_])\d+|\d+(?![\p{L}\p{N}_])/gu, ''),
+  ]);
 
 const rawOk = (s: string): boolean => {
   const t = s.toLowerCase().normalize('NFC');
@@ -74,7 +78,7 @@ const rawOk = (s: string): boolean => {
  */
 export function chatOk(s: string): boolean {
   const t = s.normalize('NFC').replace(/hůře/gi, ' ');
-  return rawOk(t) && [t, bang(t)].every((q) => nameOk(nameWords(q).join(' ').replace(FINE, '')));
+  return rawOk(t) && forms(t).every((q) => nameOk(nameWords(q).join(' ').replace(FINE, '')));
 }
 
 /**
@@ -87,7 +91,7 @@ export function nameOk(s: string, extra: readonly string[] = []): boolean {
     stems.some((x) => t.includes(x)) || names.words.some((x) => ` ${t} `.includes(` ${x} `));
   return (
     rawOk(s) &&
-    [s, bang(s)].every((q) => {
+    forms(s).every((q) => {
       const t = nameWords(q).join(' ');
       return ![t, t.replace(/(.)\1{2,}/g, '$1'), t.replace(/(.)\1{2,}/g, '$1$1')].some(bad);
     })
