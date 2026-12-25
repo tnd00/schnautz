@@ -99,7 +99,7 @@ function legendDurak(rules: Rules): LegendItem[] {
     [
       '+',
       'Nachlegen',
-      'Alle außer dem Verteidiger dürfen Werte nachlegen, die schon auf dem Tisch liegen. Wer gepasst hat, wartet auf einen neuen Wert.',
+      'Alle außer dem Verteidiger dürfen Werte nachlegen, die schon auf dem Tisch liegen. Wer gepasst hat, wartet auf einen neuen Wert oder aufs Aufnehmen.',
     ],
     [
       `${DK_MAX_ATTACK}×`,
@@ -119,7 +119,7 @@ function legendDurak(rules: Rules): LegendItem[] {
   it.push([
     '✓',
     'Bito',
-    'Alles geschlagen und alle haben gepasst. Die Karten gehen auf den Bito-Stapel, der Verteidiger greift als Nächstes an.',
+    'Alles geschlagen und niemand legt mehr nach. Die Karten gehen auf den Bito-Stapel, der Verteidiger greift als Nächstes an.',
     'e',
   ]);
   it.push([
@@ -163,7 +163,7 @@ function legendCabo(rules: Rules): LegendItem[] {
     [
       `${CB_RESET_AT}`,
       `Zurück auf ${CB_RESET_TO}`,
-      `Genau ${CB_RESET_AT} Punkte fallen einmal pro Partie auf ${CB_RESET_TO}.`,
+      `Wer genau ${CB_RESET_AT} Punkte hat, fällt einmal pro Partie auf ${CB_RESET_TO}.`,
       'e',
     ],
   ];
@@ -192,7 +192,7 @@ function legendCabo(rules: Rules): LegendItem[] {
     it.push([
       '⚡',
       'Schnappen',
-      'Gleichen Wert jederzeit auf die Ablage werfen, außer der Reihe per Halten. Daneben kostet eine Strafkarte.',
+      'Gleichen Wert auf die Ablage werfen, auch außer der Reihe. Daneben kostet eine Strafkarte.',
       'e',
     ]);
   if (R.snap && R.steal)
@@ -211,7 +211,7 @@ function legendPasch(rules: Rules): LegendItem[] {
     it.push(
       ['3×', 'Dreierpasch', 'Drei gleiche, zählt alle Augen.'],
       ['4×', 'Viererpasch', 'Vier gleiche, zählt alle Augen.'],
-      ['FH', `Full House ${PA_FIXED.full}`, 'Drei gleiche und zwei gleiche.'],
+      ['FH', `Full House ${PA_FIXED.full}`, 'Drei gleiche und zwei andere gleiche.'],
       ['4↗', `Kleine Straße ${PA_FIXED.small}`, 'Vier Augen in Folge.'],
       ['5↗', `Große Straße ${PA_FIXED.large}`, 'Fünf Augen in Folge.'],
       ['5×', `Pasch ${PA_FIXED.pasch}`, 'Fünf gleiche Augen.', 'e'],
@@ -221,12 +221,15 @@ function legendPasch(rules: Rules): LegendItem[] {
     it.push([
       '🎲',
       `Weitere Pasche +${R.hundred ? PA_EXTRA_BIG : PA_EXTRA}`,
-      R.force
-        ? 'Joker, zuerst ins passende obere Feld, dann nach unten.'
-        : 'Joker, frei ins passende obere oder ein freies unteres Feld.',
+      `Nur wenn bei Pasch schon ${PA_FIXED.pasch} steht.` +
+        (R.order
+          ? ''
+          : R.force
+            ? ' Dann Joker, zuerst ins passende obere Feld.'
+            : ' Dann Joker, oben ins passende oder unten frei.'),
       'e',
     ]);
-  if (R.call) it.push(['📢', 'Mit Ansage', 'Nach dem ersten Wurf Feld ansagen, nur dort eintragen.', 'e']);
+  if (R.call) it.push(['📢', 'Mit Ansage', 'Vor dem zweiten Wurf Feld ansagen, nur dort eintragen.', 'e']);
   if (R.order) it.push(['↓', 'Von oben nach unten', 'Immer das oberste freie Feld.', 'e']);
   it.push(['🤝', 'Anwürfeln und Stechen', 'Die meisten Augen fangen an, bei Gleichstand vorn wird gestochen.', 'e']);
   return it;

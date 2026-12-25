@@ -8,6 +8,7 @@ import { showReject, toast } from '../ui/feedback';
 import { resetTableUI } from '../ui/reset';
 import { setNet, setWait, showScreen } from '../ui/screens';
 import { endInvite, renderResume, showStartError } from '../ui/start';
+import { isApp } from '../ui/native';
 import { beat, LS, SS } from '../ui/storage';
 import { newerThanMe, noteHostVersion, reloadSoon } from '../ui/update';
 import { UPD } from '../content/texts/update';
@@ -74,6 +75,8 @@ export const JOIN_GIVEUP_MS = 9000;
 export const SLOW_GIVEUP_MS = 30_000;
 /** Zurück an den eigenen Tisch: länger als die mindestens 120 Sekunden, die ein Gastgeber zum Wiederaufbau braucht. */
 export const RESUME_GIVEUP_MS = 150_000;
+/** W115: Frischer Beitritt in der App an einen älteren Gastgeber, ab dem Tipp. Sie selbst gibt nach 80 s ohne Grund auf */
+export const HOST_OLD_JOIN_MS = 70_000;
 /** So lange braucht der Vermittlungsserver höchstens für „gibt es nicht“ (Frist 5 Sekunden plus Aufräumtakt). */
 export const EXPIRE_WAIT_MS = 6500;
 /** So lange wartet das hello höchstens auf Gerätekennung und Siegel */
@@ -113,6 +116,8 @@ export interface Search {
   tryAt: number;
   /** Seit wann der WLAN-Rat steht, 0 ohne */
   slowAt: number;
+  /** Frist der Rückkehr */
+  resumeMs?: number;
 }
 
 /** Warum die Suche endet: kein Tisch (frisch), Tisch weg (Rückkehr), kein Server oder keine direkte Verbindung. */
@@ -133,7 +138,7 @@ export type SearchStep =
 export function searchStep(s: Search, now: number): SearchStep {
   if (s.linked) return { t: 'wait', at: now + LINKED_RECHECK_MS };
   if (s.resume) {
-    const end = s.since + RESUME_GIVEUP_MS;
+    const end = s.since + (s.resumeMs ?? RESUME_GIVEUP_MS);
     if (now < end) return { t: 'wait', at: end };
     return { t: 'end', why: s.notFound ? 'gone' : s.signal ? 'slow' : 'server' };
   }
@@ -153,10 +158,16 @@ export function searchStep(s: Search, now: number): SearchStep {
 
 /**
  * Gastgeber mit älterer Version (net.hostOld): Der Gast sucht wie bei der Rückkehr weiter, bis der Gastgeber neu
- * geladen hat. Die Frist läuft ab dem ersten Mal (`oldAt`, 0 ohne), jedes weitere Mal verlängert sie nicht.
+ * geladen hat. Die Frist läuft ab dem ersten Mal (`oldAt`, 0 ohne), jedes weitere Mal verlängert sie nicht. W115:
+ * `tapAt` ist der Tipp eines frischen Beitritts in der App, dann läuft die kürzere Frist ab dort.
  */
-export function hostOldSearch(oldAt: number, now: number): { first: boolean; since: number } {
-  return oldAt ? { first: false, since: oldAt } : { first: true, since: now };
+export function hostOldSearch(
+  oldAt: number,
+  now: number,
+  tapAt = 0,
+): { first: boolean; since: number; resumeMs?: number } {
+  if (oldAt) return { first: false, since: oldAt };
+  return tapAt ? { first: true, since: tapAt, resumeMs: HOST_OLD_JOIN_MS } : { first: true, since: now };
 }
 
 /** Meldung auf der Startseite und ob die Einladung endet. */
@@ -237,6 +248,8 @@ export const G = {
   nonce: '',
   /** Seit wann der Gast auf einen Gastgeber mit älterer Version wartet, 0 ohne (hostOldSearch) */
   oldAt: 0,
+  /** Frist der Rückkehr, kürzer nur nach HOST_OLD_JOIN_MS */
+  resumeMs: RESUME_GIVEUP_MS,
   /** Wartet auf den Einmalwert für den Schlüsselnachweis (sayHello) */
   helloTo: null as Timer | null,
   /** W51: Frist beim Anklopfen, etwas länger als die des Gastgebers */
@@ -380,6 +393,7 @@ export function guestStart(
     slowAt: 0,
     downSince: 0,
     oldAt: 0,
+    resumeMs: RESUME_GIVEUP_MS,
     last: null,
     evening: null,
     dirkey: '',
@@ -414,6 +428,7 @@ function searchCheck(): boolean {
       linked: !!G.conn?.open,
       tryAt: G.tryAt,
       slowAt: G.slowAt,
+      resumeMs: G.resumeMs,
     },
     now,
   );
@@ -825,9 +840,16 @@ function waitHostReload(): void {
   const c = G.conn;
   G.conn = null;
   safeClose(c);
-  const s = hostOldSearch(G.oldAt, Date.now());
-  if (s.first) {
-    Object.assign(G, { oldAt: s.since, since: s.since, resume: true, ever: false, notFound: 0, slowAt: 0, tryAt: 0 });
+  const { first, ...s } = hostOldSearch(G.oldAt, Date.now(), !G.resume && isApp() ? G.since : 0);
+  if (first) {
+    Object.assign(G, { resumeMs: RESUME_GIVEUP_MS }, s, {
+      oldAt: s.since,
+      resume: true,
+      ever: false,
+      notFound: 0,
+      slowAt: 0,
+      tryAt: 0,
+    });
     resetTableUI();
     App.view = null;
     showScreen('wait');

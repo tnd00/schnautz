@@ -9,6 +9,7 @@ import {
   DK_FULL_DECK,
   PA_EXTRA,
   PA_EXTRA_BIG,
+  PA_FIXED,
   SH_TWO_DECKS,
   SH_WIN_MS,
   turnDefault,
@@ -28,8 +29,10 @@ const ICON_CLOCK = svg('<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M
 
 /** Time per turn as a word: "20 s" or "off". */
 export const turnLabel = (s: number): string => (s ? `${s} s` : 'off');
+/** In Yacht the clock runs per roll (src/game/clock.ts) */
+export const perTurn = (g: GameKind): string => (g === 'pasch' ? 'per roll' : 'per turn');
 /** The same, read aloud at the slider */
-export const turnText = (s: number): string => (s ? `${s} seconds per turn` : 'no time limit');
+export const turnText = (s: number, g: GameKind): string => (s ? `${s} seconds ${perTurn(g)}` : 'no time limit');
 
 /** "1 life" or "3 lives" */
 const livesOf = (r: Pick<Rules, 'lives'>): string => `${num(r.lives)} ${num(r.lives) === 1 ? 'life' : 'lives'}`;
@@ -112,7 +115,7 @@ export function ruleDefs(r: Rules, g: GameKind): RuleDef[] {
           on: cr.snap,
           def: DEFAULT_RULES.cb.snap,
           label: 'Snap',
-          sub: 'Throw the same rank as the top discard on it any time, get it wrong and you take a penalty card',
+          sub: 'Throw the same value as the top discard on it any time, get it wrong and you take a penalty card',
         },
         {
           attr: 'cbrule',
@@ -120,8 +123,8 @@ export function ruleDefs(r: Rules, g: GameKind): RuleDef[] {
           on: cr.kami,
           def: DEFAULT_RULES.cb.kami,
           label: 'Kamikaze',
-          sub: `Two Queens and both black Kings, everyone else gets ${CB_KAMI}`,
-          off: 'Two Queens and both black Kings count as normal here.',
+          sub: `Exactly two Queens and two black Kings, everyone else gets ${CB_KAMI}`,
+          off: 'Two Queens and two black Kings count as normal here.',
         },
         c('minus', 'Red King −1', 'From Cambio, call it right and keep the minus'),
         c('king', 'Black King swap', 'From Cambio, look and then swap'),
@@ -130,7 +133,7 @@ export function ruleDefs(r: Rules, g: GameKind): RuleDef[] {
           'Snap others',
           cr.snap ? 'From Cambio, you give one of yours in return' : 'From Cambio, only works with Snap',
         ),
-        c('guard', 'Caller protected', 'From Cambio, safe from swaps after the call'),
+        c('guard', 'Caller protected', 'From Cambio, safe from swaps and snaps after the call'),
       ];
     }
     case 'schnautz': {
@@ -170,7 +173,7 @@ export function ruleDefs(r: Rules, g: GameKind): RuleDef[] {
       const more = t(
         'more',
         'Extra Yachts',
-        `Every extra Yacht gives ${extra} on top and is a joker for its upper box or any open lower box`,
+        `Once Yacht has ${PA_FIXED.pasch}, every extra one gives ${extra} on top and is a joker`,
         'An extra Yacht counts like any other roll, no bonus points and no joker.',
       );
       const joker =
@@ -187,7 +190,7 @@ export function ruleDefs(r: Rules, g: GameKind): RuleDef[] {
       return [
         ...(pr.short ? [] : [more]),
         ...joker,
-        t('call', 'Call it', 'After the first roll you call your box, everyone sees it and you may only score there'),
+        t('call', 'Call it', 'Before the second roll you call your box, everyone sees it and you may only score there'),
         t('order', 'Top to bottom', 'Boxes are filled in order, always the topmost open one'),
         t('short', 'Short game', 'Only Ones to Sixes and Chance, good for big groups'),
         t(
@@ -233,7 +236,7 @@ export function deviations(r: Rules, g: GameKind): string[] {
   if (g === 'cabo' && target !== DEFAULT_RULES.cb.target)
     out.push(`<li class="rc on num">Up to ${num(target)} points</li>`);
   if (s !== turnDefault(g))
-    out.push(`<li class="rc on num">${ICON_CLOCK}${s ? `${num(s)} s per turn` : 'No time limit'}</li>`);
+    out.push(`<li class="rc on num">${ICON_CLOCK}${s ? `${num(s)} s ${perTurn(g)}` : 'No time limit'}</li>`);
   ruleDefs(r, g)
     .filter((d) => d.on !== d.def)
     .forEach((d) =>
@@ -252,7 +255,7 @@ export function deviationWords(r: Rules, g: GameKind): string[] {
   if (g === 'schnautz' && r.lives !== DEFAULT_RULES.lives) out.push(livesOf(r));
   const target = (r.cb ?? DEFAULT_RULES.cb).target;
   if (g === 'cabo' && target !== DEFAULT_RULES.cb.target) out.push(`up to ${num(target)} points`);
-  if (r.turnSecs !== turnDefault(g)) out.push(r.turnSecs ? `${num(r.turnSecs)} s per turn` : 'no time limit');
+  if (r.turnSecs !== turnDefault(g)) out.push(r.turnSecs ? `${num(r.turnSecs)} s ${perTurn(g)}` : 'no time limit');
   ruleDefs(r, g)
     .filter((d) => d.on !== d.def)
     .forEach((d) => out.push(`${d.label} ${d.on ? 'on' : 'off'}`));
@@ -284,7 +287,7 @@ export function deviationNotes(r: Rules, g: GameKind): DeviationNote[] {
     out.push(
       r.turnSecs
         ? {
-            title: `${num(r.turnSecs)} s per turn`,
+            title: `${num(r.turnSecs)} s ${perTurn(g)}`,
             text: 'When time runs out, the AI makes one move for you.',
             rule: 'turnSecs',
           }

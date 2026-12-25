@@ -442,7 +442,11 @@ function cbCenter(v: View): CenterModel | null {
   const top = C.pile[C.pile.length - 1];
   const under = C.pile[C.pile.length - 2];
   const canPile = role === 'draw' && !!top && !!cbMine(v)?.length;
-  const pileAct = canPile ? 'cbpile' : role === 'hold' && C.hold?.from === 'deck' ? 'cbdiscard' : '';
+  const pileAct = canPile
+    ? 'cbpile'
+    : role === 'hold' && (C.hold?.from === 'deck' || !cbMine(v)?.length)
+      ? 'cbdiscard'
+      : '';
   // Stapel und Ablage bleiben während der Runde antippbar und nennen sonst ihren Grund, leuchten aber nur, wenn es geht
   const live = play && !!cbMine(v);
   const pileTap = pileAct || (live ? (role === 'hold' ? 'cbdiscard' : 'cbpile') : '');
@@ -662,7 +666,7 @@ function cbBar(v: View, C: CbView): BarModel {
       // Am Handy reicht das Zeichen der Fähigkeit, sonst bricht „Eintauschen“ daneben um
       const dp = pw ? CB_UI.btn.discardPow(CB_POWER[pw].name, CB_POWER[pw].sign) : null;
       const discard = dp ? twoLabel(dp.long, dp.short) : CB_UI.btn.discard;
-      btns.push(b('cbdiscard', 'alt', 'ghost', discard, fromDeck));
+      btns.push(b('cbdiscard', 'alt', 'ghost', discard, fromDeck || !cbMine(v)?.length));
       btns.push(b('cbswap', 'go', 'primary', `<span class="cbres">${swap}</span>`, n > 0));
       break;
     }

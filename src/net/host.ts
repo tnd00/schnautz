@@ -6,7 +6,7 @@
 import type { DataConnection, Peer } from 'peerjs';
 import { loadPeer, peerLib } from './peerlib';
 import { hostAutoNext, nextFor, stopAutoNext } from './autonext';
-import { botChatter, botTick, fastOn } from './bots';
+import { botChatter, botTick, fastOn, resetBots } from './bots';
 import { clockFor, hostClock, noteMemo, resetClock } from './clock';
 import { act, soundOk } from '../game/actions';
 import { EMOTE_HOST_WINDOW_MS, REMATCH_ANN_MS, SH_WIN_MS, TOSS_HOST_WINDOW_MS } from '../game/constants';
@@ -177,6 +177,7 @@ export function openedVsBots(): boolean {
 }
 
 function resetHost(): void {
+  serverSeen();
   vsBots = null;
   vsBotsOpened = false;
   H.conns = new Map();
@@ -266,7 +267,9 @@ export function hostResume(saved: SavedHost, keep = false): void {
   // W31: Wer online war, meldet sich gleich neu an und behält bis dahin den Platz, auch bei einem schnellen Start
   const now = Date.now();
   awaitReturn(st, App.me, now, now + REJOIN_MS);
-  if (!keep) resetTableUI();
+  // Nach einer Übergabe steht der Wasserstand der KI noch beim letzten Mal als Gastgeber, sonst redet sie über alles seither
+  if (keep) resetBots();
+  else resetTableUI();
   migrate(st);
   // Alte Stände kennen keinen Abend: er beginnt jetzt
   st.evening ??= newEvening(now);
@@ -300,14 +303,33 @@ function hostSave(): void {
   LS.set('host', saved);
 }
 
+/** H3: So lange ohne Antwort vom Vermittlungsserver, dann sagt die Warteseite, woran es liegt (die App liest `net`) */
+const NO_SERVER_MS = 8000;
+let serverTo: ReturnType<typeof setTimeout> | null = null;
+let noServer = false;
+
+/** Der Vermittlungsserver hat geantwortet oder ein neuer Aufbau beginnt */
+function serverSeen(): void {
+  if (serverTo) clearTimeout(serverTo);
+  serverTo = null;
+  noServer = false;
+}
+
 function hostWait(resume: boolean): void {
   if (App.view) return;
   showScreen('wait');
-  setWait(resume ? NET_TEXT.rebuild : NET_TEXT.build);
+  if (noServer) setWait(NET_TEXT.noServer, NET_TEXT.noServerSub);
+  else setWait(resume ? NET_TEXT.rebuild : NET_TEXT.build);
+  serverTo ??= setTimeout(() => {
+    if (App.role !== 'host' || H.live || App.view) return;
+    noServer = true;
+    setNet('reconnecting');
+    setWait(NET_TEXT.noServer, NET_TEXT.noServerSub);
+  }, NO_SERVER_MS);
 }
 
 function hostOpen(resume: boolean): void {
-  setNet('connecting');
+  setNet(noServer ? 'reconnecting' : 'connecting');
   hostWait(resume);
   if (H.peer) {
     const old = H.peer;
@@ -331,6 +353,7 @@ function hostOpen(resume: boolean): void {
   peer.on('open', () => {
     if (!cur()) return;
     opened = true;
+    serverSeen();
     H.retries = 0;
     // W27: Als Nachfolger offen, der Gastplatz an diesem Tisch ist vorbei
     if (H.took && asSavedGuest(LS.get<unknown>('guest', null))?.code === App.code) LS.del('guest');
@@ -373,6 +396,7 @@ function hostOpen(resume: boolean): void {
     const t = err?.type;
     dlog('net', `Peer-Fehler ${t ?? String(err)}`);
     if (t === 'unavailable-id') {
+      serverSeen();
       // Code belegt: neuer Tisch bekommt einfach einen neuen Code
       if (!resume && !opened && H.st?.phase === 'lobby' && H.st.players.length === 1) {
         App.code = genCode();
@@ -410,11 +434,11 @@ function hostOpen(resume: boolean): void {
     // webrtc betrifft nur eine einzelne Verbindung (kaputtes Angebot eines Gasts), der Tisch bleibt erreichbar
     if (t === 'peer-unavailable' || t === 'webrtc') return;
     setNet('reconnecting');
-    if (peer.destroyed) {
-      setTimeout(() => {
-        if (cur()) hostOpen(true);
-      }, 3000);
-    } else if (peer.disconnected) keepSignal(peer, cur);
+    // PeerJS meldet den Fehler, bevor es den Peer zerstört (etwa „zu viele Verbindungen“), deshalb erst später nachsehen
+    setTimeout(() => {
+      if (cur() && peer.destroyed) hostOpen(true);
+    }, 3000);
+    if (peer.disconnected && !peer.destroyed) keepSignal(peer, cur);
   });
   H.hb ??= setInterval(hostHeartbeat, HEARTBEAT_MS);
 }
@@ -430,6 +454,7 @@ function hostFail(msg: string, destroyDelay = 0): void {
   releaseHostLock();
   App.role = null;
   App.view = null;
+  setNet('off');
   showScreen('start');
   renderResume();
   showStartError(msg);
@@ -754,6 +779,8 @@ function hostHeartbeat(): void {
     // W31: Wer nach dem Gastgeberwechsel nicht zurückkam, räumt den Platz beim Start wie alle, die offline sind
     if (p.rejoin && now > p.rejoin) {
       delete p.rejoin;
+      // Ab jetzt zählt die Frist der Lobby, sonst bliebe der Platz belegt, bis jemand startet
+      if (!p.online) p.offSince ??= now;
       changed = true;
     }
     if (p.id === App.me || p.bot) return;
@@ -901,11 +928,21 @@ function dirSync(close?: boolean): void {
 function hostKick(st: State, fresh: LogEntry[]): void {
   for (const e of fresh) {
     if (e.k !== 'kick') continue;
-    if (!e.slow) banKey(st, H.keys[e.to]);
+    // Namen und Schlüssel stehen in einer Liste: Nur was wie ein Schlüssel aussieht, sonst sperrte er einen fremden Namen
+    if (!e.slow && H.keys[e.to]?.startsWith('k-')) banKey(st, H.keys[e.to]);
     const conn = H.conns.get(e.to);
     // Ohne Eintrag in conns ist das Schließen für hostClosed kein Verbindungsabbruch mehr
     H.conns.delete(e.to);
     if (conn) rejectConn(conn, st, e.to, rj(e.slow === 'table' ? 'stake.table' : e.slow ? 'seat.slow' : 'seat.kicked'));
+  }
+}
+
+/** Ein Fehler beim Zeichnen hält den Tisch nicht an: Danach kommen noch Rundenwechsel, Uhren um Coins und die KI */
+function drawOwn(st: State): void {
+  try {
+    applyView(hostOwnView(st));
+  } catch (e) {
+    console.error(e);
   }
 }
 
@@ -946,11 +983,11 @@ export function hostCommit(): void {
   botChatter();
   hostSave();
   H.conns.forEach((conn, pid) => hostSend(conn, { t: 'state', s: hostView(st, pid) }));
-  applyView(hostOwnView(st));
+  drawOwn(st);
   // Countdown zur nächsten Schnautz-Runde erst, wenn die Meldungen beim Host durch sind, dann allen schicken
   if (hostAutoNext(st, fresh)) {
     H.conns.forEach((conn, pid) => hostSend(conn, { t: 'state', s: hostView(st, pid) }));
-    applyView(hostOwnView(st));
+    drawOwn(st);
   }
   // W100: Uhren zwischen zwei Partien um Coins, dort beginnt auch die nächste. 2.30: In der Partie, wer gesetzt hat
   if (H.call || st.rules.stake) void import('./call').then((m) => m.callSync(fresh)).catch(() => 0);

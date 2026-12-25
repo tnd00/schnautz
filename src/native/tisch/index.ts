@@ -279,9 +279,11 @@ export function flush(): void {
     cut();
   }
   if (!v || v.phase === 'lobby') {
-    // Kein `an:false` in der Lobby (v1.md 3f88850), die nächste Partie meldet sich neu
+    // Kein `an:false` in der Lobby (v1.md 3f88850), die nächste Partie meldet sich neu, auch wenn ihre erste Szene
+    // der letzten gleicht (Pasch vor dem ersten Wurf): Die App hat ihr Bild in der Lobby geleert
     hush(false);
     S.off = '';
+    S.sig = '';
     forget();
     return;
   }
@@ -390,6 +392,7 @@ export function command(x: Record<string, unknown>): void {
         S.on = true;
         S.sig = '';
         cut();
+        uncover();
         watch.table = schedule;
         watch.scene = hasScene;
         watch.fx = (v, e) => {
@@ -415,6 +418,16 @@ export function command(x: Record<string, unknown>): void {
     case 'daneben':
       return away();
   }
+}
+
+/**
+ * L2: Ab jetzt liegt der native Tisch über dem Web-Tisch. Ein Bogen, der noch offen ist (etwa „Design“, dort hat gerade
+ * jemand Legacy verlassen), wäre unerreichbar und sperrte jeden Zug (locked). Das Dev-Menü zeigt die App selbst
+ */
+function uncover(): void {
+  const [box, menu] = [$opt('#modal'), $opt('#menu')];
+  if (box && !$opt('#modal .devm')) box.innerHTML = '';
+  if (menu) menu.hidden = true;
 }
 
 function fail(v: View | null, r: Reject | null, code?: string, text?: string): void {

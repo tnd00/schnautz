@@ -1,6 +1,7 @@
 /*
  * W37: Grundeinsatz am offenen Tisch (`rules.stake`) und Konto-Kennung je Platz (`Player.acc`). Der Einsatz kommt
- * mit dem Aufmachen und bleibt fest, fremde Kennungen stehen erst am Partieende in der Ansicht.
+ * mit dem Aufmachen und bleibt fest, fremde Kennungen stehen erst ab dem Start in der Ansicht. Ohne Einsatz nennt
+ * niemand sein Konto.
  */
 import { afterEach, describe, expect, it } from 'vitest';
 import { act } from '../../src/game/actions';
@@ -80,7 +81,7 @@ describe('W37 Einsatz', () => {
 
 describe('W37 Konto-Kennung', () => {
   function table(): State {
-    const st = newState('h', 'Host');
+    const st = openTable(400);
     addPlayer(st, 'a', 'Anna');
     addPlayer(st, 'b', 'Ben');
     return st;
@@ -106,19 +107,42 @@ describe('W37 Konto-Kennung', () => {
     expect(seat(st, 'b').acc).toBeUndefined();
   });
 
-  it('fremde Kennungen erst am Partieende, die eigene immer', () => {
+  it('fremde Kennungen erst ab dem Start, die eigene immer', () => {
     const st = table();
     act(st, 'h', { type: 'acc', id: A });
     act(st, 'a', { type: 'acc', id: B });
     const accs = (v: View) => v.players.map((p) => p.acc ?? null);
     expect(accs(viewFor(st, 'a'))).toEqual([null, B.toLowerCase(), null]);
     expect(accs(viewFor(st, 'h'))).toEqual([A, null, null]);
-    st.phase = 'end';
-    expect(accs(viewFor(st, 'b'))).toEqual([null, null, null]);
+    for (const phase of ['play', 'end', 'over'] as const) {
+      st.phase = phase;
+      expect(accs(viewFor(st, 'b')), phase).toEqual([A, B.toLowerCase(), null]);
+    }
+  });
+
+  it('ohne Einsatz steht an keinem Platz eine, weder im Stand noch in Ansicht und Ergebnis', () => {
+    const st = newState('h', 'Host');
+    addPlayer(st, 'a', 'Anna');
+    expect(act(st, 'a', { type: 'acc', id: B })).toBeNull();
+    expect(seat(st, 'a')).not.toHaveProperty('acc');
+    // Auch ein Stand von früher, in dem noch eine steht, gibt sie nicht weiter und verliert sie beim Laden
+    seat(st, 'a').acc = A;
+    const old = structuredClone(st);
+    migrate(old);
+    expect(seat(old, 'a')).not.toHaveProperty('acc');
     st.phase = 'over';
-    expect(accs(viewFor(st, 'b'))).toEqual([A, B.toLowerCase(), null]);
-    // Der volle Stand behält alle
-    expect(seat(st, 'h').acc).toBe(A);
+    st.winner = 'h';
+    expect(JSON.stringify(viewFor(st, 'h'))).not.toContain(A);
+    expect(resultOf(viewFor(st, 'h'), 'ABCDE')?.ranking.some((r) => r.acc)).toBe(false);
+  });
+
+  it('wird der Tisch privat, geht mit dem Einsatz auch das Konto', () => {
+    const st = table();
+    act(st, 'h', { type: 'acc', id: A });
+    act(st, 'a', { type: 'acc', id: B });
+    expect(act(st, 'h', { type: 'rules', rules: { open: false } })).toBeNull();
+    expect(st.rules.stake).toBeUndefined();
+    expect(st.players.some((p) => p.acc)).toBe(false);
   });
 
   it('bleibt bei KI-Übernahme und Rückkehr, ein neuer Mensch auf dem Platz startet ohne', () => {
@@ -217,13 +241,14 @@ describe('W37 Abnahme: Konto am Tisch mit Einsatz', () => {
     expect(codeOf(act(st, 'h', { type: 'acc', id: A }))).toBe('acc.taken');
   });
 
-  it('ohne Einsatz bleibt alles frei: Duplikate und Wechsel während der Partie', () => {
+  it('ohne Einsatz lehnt der Gastgeber nichts ab, merkt sich aber auch nichts', () => {
     const st = stakeTable(0);
     expect(st.rules.stake).toBeUndefined();
     expect(act(st, 'b', { type: 'acc', id: A })).toBeNull();
     play(st);
     expect(act(st, 'b', { type: 'acc', id: B })).toBeNull();
     expect(act(st, 'b', { type: 'acc', id: null })).toBeNull();
+    expect(st.players.some((p) => p.acc)).toBe(false);
   });
 
   it('vom Start bis zum Ende der Partie fest: Ändern, Löschen und neu Setzen abgelehnt, Gleiches geht', () => {

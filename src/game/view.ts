@@ -67,10 +67,9 @@ export function viewFor(st: State, pid: string, ownKnow = false): View {
   if (!copy.prev?.rk.some(([id, , f = 0]) => id === pid && !(f & 4))) delete copy.prev;
   // W33: Den Abend liest nur die Lobby, in der Partie bleibt die Ansicht ohne ihn klein (Gäste merken ihn, guest.ts)
   if (st.phase !== 'lobby') delete copy.evening;
-  // W37: Fremde Konto-Kennungen erst am Partieende, dann melden alle Geräte dasselbe vollständige Ergebnis. Am Tisch
-  // mit Einsatz während der ganzen Partie (Fall 12, Entscheidung des Users), damit auch ein Nachfolger die Abbruch-Wertung vollständig schreibt
-  if (st.phase !== 'over' && !(st.rules.stake && st.phase !== 'lobby'))
-    copy.players.forEach((p) => p.id !== pid && delete p.acc);
+  // W37: Fremde Konto-Kennungen nur am Tisch mit Einsatz und dort von Start bis Partieende (Fall 12, Entscheidung des
+  // Users): Alle Geräte melden dasselbe Ergebnis, und auch ein Nachfolger schreibt die Abbruch-Wertung vollständig
+  if (!st.rules.stake || st.phase === 'lobby') copy.players.forEach((p) => p.id !== pid && delete p.acc);
   // W59: fremde Kosmetik sehen alle, am Tisch ohne die Listen der Menüs, Würfe, Emotes und Klänge im Verlauf wie geschickt
   copy.players.forEach((p) => cosmView(p, pid, st.phase === 'lobby', st.host));
   // W101: Die Siegel braucht nur ein Nachfolger an Tischen mit Einsatz

@@ -34,6 +34,8 @@ export const NET_TEXT = {
   replaced: "You're now at the table in another tab or on another device.",
   rebuild: 'Rebuilding your table…',
   build: 'Setting up the table…',
+  noServer: 'No connection right now…',
+  noServerSub: "We'll keep trying. Your table opens by itself as soon as you're back online.",
   rebuildSub: 'The old table is being released. That sometimes takes a few seconds.',
   codeBusy: 'That table code is taken right now. Try again in a minute.',
   tabNew: 'You opened a new table in another tab. This one is closed now.',

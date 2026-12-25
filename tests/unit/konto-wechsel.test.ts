@@ -378,10 +378,11 @@ it('Eigenes Neuladen: Auch die Konten aus dem Speicher beweist jeder neu, „Ber
   expect([seat(TOM)!.acc, seat(TOM)!.ready, errs(tom), asked]).toEqual([ATOM, true, [], 1]);
 });
 
-it('Ohne Einsatz behält jeder sein Konto wie bisher', async () => {
+it('Ohne Einsatz kommt beim neuen Gastgeber kein Konto an, auch nicht aus einem Stand von früher', async () => {
   const st = lenas(VICTIM, ATOM);
   delete st.rules.stake;
   await handToMia(st);
   await pass(1000);
-  expect(H.st!.players.map((p) => p.acc)).toEqual([VICTIM, AMIA, ATOM]);
+  expect(H.st!.players).toHaveLength(3);
+  expect(H.st!.players.map((p) => p.acc)).toEqual([undefined, undefined, undefined]);
 });

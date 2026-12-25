@@ -55,7 +55,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-/** Spiellogik frisch nach resetModules, Tisch mit Gastgeber h und den Gästen g und k, alle mit Konto */
+/** Spiellogik frisch nach resetModules, Tisch mit Gastgeber h und den Gästen g und k, mit `coins()` samt Konten */
 async function tableOf(game: GameKind, seed = 5) {
   const { newState, addPlayer, migrate } = await import('../../src/game/state');
   const { act } = await import('../../src/game/actions');
@@ -69,7 +69,10 @@ async function tableOf(game: GameKind, seed = 5) {
   const st: State = newState('h', 'Tina');
   addPlayer(st, 'g', 'Ben');
   addPlayer(st, 'k', 'Kim');
-  st.players.forEach((p, i) => (p.acc = ACC(i)));
+  const coins = (stake = 400) => {
+    Object.assign(st.rules, { open: true, stake });
+    st.players.forEach((p, i) => (p.acc = ACC(i)));
+  };
   st.evening!.since = 1765289000000;
   if (game !== 'schnautz') expect(act(st, 'h', { type: 'game', game }, rng)).toBeNull();
   const start = () => expect(begin(st, rng)).toBeNull();
@@ -86,6 +89,7 @@ async function tableOf(game: GameKind, seed = 5) {
     st,
     rng,
     act,
+    coins,
     start,
     end,
     next,
@@ -108,6 +112,7 @@ describe('W97 Wertung im Stand (prev)', () => {
       for (let seed = 1; seed <= 12; seed++) {
         const t = await tableOf(game, seed);
         t.start();
+        t.coins();
         // In jeder zweiten Partie geht Kim mittendrin, die KI spielt den Platz zu Ende
         if (seed % 2) t.quitPlayer(t.st, 'k', t.rng);
         t.end();
@@ -131,6 +136,7 @@ describe('W97 Wertung im Stand (prev)', () => {
   it('wer erst nach dem Ende geht, steht bei niemandem als Gegangener in der Wertung', async () => {
     const t = await tableOf('durak');
     t.start();
+    t.coins();
     t.end();
     const before = t.resultOf(t.viewFor(t.st, 'g'), 'ABCDE')!;
     t.quitPlayer(t.st, 'k', t.rng);
@@ -144,6 +150,7 @@ describe('W97 Wertung im Stand (prev)', () => {
   it('kommt in die nächste Partie und in die Lobby mit, aber nur zu Leuten, die in ihr saßen', async () => {
     const t = await tableOf('shithead');
     t.start();
+    t.coins();
     t.quitPlayer(t.st, 'k', t.rng);
     t.end();
     const rk = structuredClone(t.st.prev!.rk);
@@ -329,7 +336,7 @@ describe('W97 Nachreichen über die Brücke', () => {
       const t = await tableOf('durak');
       const show = await open();
       t.start();
-      Object.assign(t.st.rules, { open: true, stake: 400 });
+      t.coins();
       await show(t.viewFor(t.st, 'g'));
       unpaidSeat(t.st, 'g', t.rng);
       await show(null);
@@ -377,9 +384,32 @@ describe('W97 Nachreichen über die Brücke', () => {
     expect(results()).toMatchObject([{ n: 2, late: true }]);
   });
 
+  it.each(['derselbe Gastgeber', 'ein Nachfolger nach einem Absturz'])(
+    'eine Partie um Coins nennt spät alle Konten, auch wenn der Tisch danach privat ist (%s)',
+    async (how) => {
+      const t = await tableOf('durak');
+      let show = await open();
+      t.start();
+      t.coins();
+      await show(t.viewFor(t.st, 'g'));
+      t.end();
+      expect(t.act(t.st, 'h', { type: 'tolobby' }, t.rng)).toBeNull();
+      expect(t.act(t.st, 'h', { type: 'rules', rules: { open: false } }, t.rng)).toBeNull();
+      expect([t.st.rules.stake, t.st.players.some((p) => p.acc)]).toEqual([undefined, false]);
+      const st = how === 'derselbe Gastgeber' ? t.st : t.lobbyFromView(structuredClone(t.viewFor(t.st, 'k')), 'k');
+      relaunch();
+      show = await open();
+      await show(t.viewFor(st, 'g'));
+      await show(t.viewFor(st, 'g'));
+      expect(results()).toMatchObject([{ n: 1, late: true }]);
+      const seats = results()[0].ranking as { id: string; acc?: string }[];
+      expect(Object.fromEntries(seats.map((r) => [r.id, r.acc]))).toEqual({ h: ACC(0), g: ACC(1), k: ACC(2) });
+    },
+  );
+
   it('verpasster Abbruch mit Einsatz: aus dem Eintrag mit abort und late, auch wenn danach eine Partie endet', async () => {
     const t = await tableOf('shithead');
-    Object.assign(t.st.rules, { open: true, stake: 100 });
+    t.coins(100);
     let show = await open();
     t.start();
     await show(t.viewFor(t.st, 'g'));

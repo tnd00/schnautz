@@ -12,7 +12,7 @@ const MAX = 200;
 
 let list: string[] | null = null;
 const read = (): string[] =>
-  (list ??= LS.get<unknown[]>('blocked', []).filter((x): x is string => typeof x === 'string'));
+  (list ??= [LS.get<unknown>('blocked', [])].flat().filter((x): x is string => typeof x === 'string'));
 
 let names: Record<string, string> | null = null;
 function readNames(): Record<string, string> {

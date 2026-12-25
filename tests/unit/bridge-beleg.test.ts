@@ -235,12 +235,12 @@ it('Anderes Konto: neue Anmeldung auf derselben Verbindung. Abmelden geht ohne',
   expect([asks().length, accs()]).toEqual([2, [ACC, NEW, null]]);
 });
 
-it('Gastgeber und Tische ohne Einsatz brauchen keine Anmeldung', async () => {
+it('Ohne Einsatz geht das Konto nicht an den Tisch, der Gastgeber braucht keine Anmeldung', async () => {
   delete st.rules.stake;
   await see();
   await account(ACC);
-  expect([asks(), accs()]).toEqual([[], [ACC]]);
-  // Kommt der Einsatz erst später dazu, räumt der Gastgeber das Konto und die App beweist es
+  expect([asks(), accs()]).toEqual([[], []]);
+  // Kommt der Einsatz erst später dazu, beweist die App es
   st.rules.stake = 400;
   await see();
   expect(asks()).toEqual([N1]);

@@ -183,8 +183,8 @@ export function act(st: State, pid: string, a: Action, rng?: Rng, auto = false):
         if (next.open && !st.rules.open) st.log = st.log.filter((e) => e.k !== 'chat' || e.bot);
         // W90: Bereit war man für den alten Einsatz
         if (next.stake !== st.rules.stake) unready(st);
-        // 2.30: Ohne Einsatz hat niemand sein Konto bewiesen, um Coins nennt es jeder Gast noch einmal (beleg.ts)
-        if (next.stake && !st.rules.stake) st.players.forEach((p) => p.id !== st.host && delete p.acc);
+        // Ohne Einsatz steht an keinem Platz ein Konto, um Coins nennt es jeder neu (seatSync) und beweist es (beleg.ts)
+        if (!next.stake) st.players.forEach((p) => delete p.acc);
         st.rules = next;
       }
       st.players.forEach((p) => {
@@ -252,10 +252,10 @@ export function act(st: State, pid: string, a: Action, rng?: Rng, auto = false):
       return null;
     }
     case 'acc': {
-      // W37: Nur Menschen, ohne Logeintrag. Andere sehen die Kennung erst am Partieende (viewFor)
+      // W37: Nur Menschen und nur um Coins, ohne Logeintrag. Andere sehen die Kennung ab dem Start (viewFor)
       if (me.bot) return null;
       if (a.id !== null && !isAcc(a.id)) return rj('any.unknown');
-      const id = a.id?.toLowerCase();
+      const id = st.rules.stake ? a.id?.toLowerCase() : undefined;
       if (id === me.acc) return null;
       if (st.rules.stake) {
         // Mit Einsatz: von Start bis Ende der Partie bleibt am Platz, was beim Start dort stand, auch kein Konto

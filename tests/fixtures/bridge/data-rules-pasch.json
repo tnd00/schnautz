@@ -27,7 +27,7 @@
         },
         {
           "label": "FH",
-          "text": "**Full House 25** Drei gleiche und zwei gleiche."
+          "text": "**Full House 25** Drei gleiche und zwei andere gleiche."
         },
         {
           "label": "4↗",
@@ -47,7 +47,7 @@
         },
         {
           "label": "🎲",
-          "text": "**Weitere Pasche +50** Joker, frei ins passende obere oder ein freies unteres Feld."
+          "text": "**Weitere Pasche +50** Nur wenn bei Pasch schon 50 steht. Dann Joker, oben ins passende oder unten frei."
         },
         {
           "label": "🤝",
@@ -87,7 +87,7 @@
         "jump": "Felder",
         "paragraphs": [
           "Oben stehen Einer bis Sechser. Dort zählt die Summe der passenden Augen, drei Vierer geben also 12.",
-          "Unten zählen Dreierpasch und Viererpasch die Summe aller Augen, wenn mindestens drei oder vier gleich sind. Full House (drei gleiche und zwei gleiche) gibt 25, die kleine Straße (vier in Folge) 30 und die große Straße (fünf in Folge) 40. Fünf Gleiche sind ein Pasch und geben 50. Die Chance zählt immer die Summe aller Augen."
+          "Unten zählen Dreierpasch und Viererpasch die Summe aller Augen, wenn mindestens drei oder vier gleich sind. Full House (drei gleiche und zwei andere gleiche) gibt 25, die kleine Straße (vier in Folge) 30 und die große Straße (fünf in Folge) 40. Fünf Gleiche sind ein Pasch und geben 50. Die Chance zählt immer die Summe aller Augen."
         ]
       },
       {
@@ -106,7 +106,7 @@
       {
         "title": "Hausregeln",
         "paragraphs": [
-          "Der Gastgeber kann in der Lobby Hausregeln einschalten, etwa „Mit Ansage“, „Von oben nach unten“, „Joker-Pflicht“ oder „Weitere Pasche 100“. Was davon gilt, steht dann hier."
+          "Der Gastgeber kann in der Lobby Hausregeln einschalten, etwa „Mit Ansage“ oder „Von oben nach unten“. Was davon gilt, steht dann hier."
         ]
       },
       {
@@ -144,7 +144,7 @@
       {
         "title": "Zeitlimit",
         "paragraphs": [
-          "Jeder Wurf hat 30 Sekunden, in der ersten Runde 20. Nach jedem Wurf beginnt die Uhr von vorn, nach dem dritten bleibt die Hälfte mehr zum Eintragen. Läuft die Zeit ab, spielt die KI einmal für dich, danach spielst du ganz normal weiter. Läuft sie dreimal hintereinander ab, spielt die KI so lange für dich, bis du „Ich bin wieder da“ tippst."
+          "Jeder Wurf hat 30 Sekunden, in der ersten Runde 20. Nach jedem Wurf beginnt die Uhr von vorn, nach dem dritten bleibt die Hälfte mehr zum Eintragen. Läuft die Zeit ab, spielt die KI deinen Zug zu Ende, danach spielst du ganz normal weiter. Läuft sie dreimal hintereinander ab, spielt die KI so lange für dich, bis du „Ich bin wieder da“ tippst."
         ]
       }
     ]
