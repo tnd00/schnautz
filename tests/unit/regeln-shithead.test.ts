@@ -4,11 +4,13 @@
  */
 import { strict as assert } from 'node:assert';
 import { describe, expect, it } from 'vitest';
+import { botDecide } from '../../src/bots/index';
 import { act } from '../../src/game/actions';
 import { clockTurn } from '../../src/game/clock';
 import { quitPlayer } from '../../src/game/flow';
 import { addPlayer, newState } from '../../src/game/state';
 import type { Action, Card, LogEntry, ShPlayerState, ShRules, ShState, State } from '../../src/game/types';
+import { viewFor } from '../../src/game/view';
 import { codeOf, rngF, shCardsOk } from './helpers';
 
 /** Tisch mit `n` Menschen in der Tauschrunde: h ist Gastgeber auf Platz 0, dann p1, p2 und so weiter */
@@ -334,5 +336,109 @@ describe('Shithead: Decks und Uhr', () => {
     expect(after.key).not.toBe(before.key);
     expect(codeOf(act(st, 'p1', hand(0)))).toBe('any.notYourTurn');
     expect(clockTurn(st).key).toBe(after.key);
+  });
+});
+
+/** Diese Karten liegen als Nächste im Nachziehstapel, vorher galten sie als verbrannt */
+function stock(S: ShState, ...cs: Card[]): void {
+  cs.forEach((c) => assert.ok(S.burned.includes(c), `${c} liegt schon woanders`));
+  S.burned = S.burned.filter((c) => !cs.includes(c));
+  S.deck = cs.slice();
+}
+
+describe('Shithead: Nachziehen', () => {
+  const rest = { p1: { hand: ['HK'] as Card[] }, p2: { hand: ['SK'] as Card[] } };
+
+  it('nach dem Legen wieder auf drei Handkarten, wer mehr hat, zieht nicht, ein kurzer Stapel gibt nur seinen Rest', () => {
+    const cases: { own: Card[]; idx: number[]; deck: Card[]; after: Card[]; left: number }[] = [
+      { own: ['C5', 'D5', 'CK'], idx: [0, 1], deck: ['S6', 'S9', 'SB'], after: ['CK', 'S6', 'S9'], left: 1 },
+      { own: ['C5', 'C6', 'C9', 'CB', 'CK'], idx: [0], deck: ['S6'], after: ['C6', 'C9', 'CB', 'CK'], left: 1 },
+      { own: ['C5', 'D5', 'CK'], idx: [0, 1], deck: ['S6'], after: ['CK', 'S6'], left: 0 },
+    ];
+    for (const { own, idx, deck, after, left } of cases) {
+      const st = table(3);
+      const S = cards(st, { h: { hand: own }, ...rest });
+      stock(S, ...deck);
+      play(st, 0);
+      expect(act(st, 'h', hand(...idx))).toBeNull();
+      expect([...S.P.h.hand].sort()).toEqual([...after].sort());
+      expect(S.deck).toHaveLength(left);
+      shCardsOk(st);
+    }
+  });
+
+  it('auch nach dem Einwerfen einer Bombe und nach dem Reinwerfen der 4er', () => {
+    const bomb = table(3);
+    const B = cards(bomb, { h: { hand: ['HD'] }, p1: { hand: ['HK'] }, p2: { hand: ['C9', 'D9', 'CK'] } }, [
+      'H9',
+      'S9',
+    ]);
+    stock(B, 'S6', 'S5', 'SB');
+    play(bomb, 0);
+    expect(act(bomb, 'p2', { type: 'shbomb' })).toBeNull();
+    expect([...B.P.p2.hand].sort()).toEqual(['CK', 'S5', 'S6']);
+
+    const four = table(3, { four: true });
+    const F = cards(four, { h: { hand: ['HD'] }, p1: { hand: ['HK'] }, p2: { hand: ['C4', 'D4', 'CK'] } });
+    stock(F, 'S6', 'S5', 'SB');
+    play(four, 0);
+    expect(act(four, 'p2', { type: 'shthrow' })).toBeNull();
+    expect(F.pile).toEqual(['C4', 'D4']);
+    expect([...F.P.p2.hand].sort()).toEqual(['CK', 'S5', 'S6']);
+  });
+});
+
+describe('Shithead: Legen, Aufnehmen und Weggehen', () => {
+  const four = (h: Card[]) => ({ h: { hand: h }, p1: { hand: ['HK'] }, p2: { hand: ['SK'] }, p3: { hand: ['DK'] } });
+
+  it('zwei 8er mitten in der Partie lassen zwei Leute aussetzen, ohne die Sonderregel niemanden', () => {
+    for (const [eight, next] of [
+      [true, 'p3'],
+      [false, 'p1'],
+    ] as const) {
+      const st = table(4, { eight });
+      cards(st, four(['C8', 'D8', 'CK']) as Record<string, Partial<ShPlayerState>>, ['H5']);
+      play(st, 0);
+      expect(act(st, 'h', hand(0, 1))).toBeNull();
+      expect(turnId(st), `8er ${eight}`).toBe(next);
+    }
+  });
+
+  it('ohne Sonderregel sind 2 und 7 normale Karten: die 2 passt nicht auf den König, auf die 7 geht wieder Höheres', () => {
+    for (const on of [true, false]) {
+      const two = table(3, { two: on });
+      cards(two, { h: { hand: ['C2', 'C5'] }, p1: { hand: ['HK'] }, p2: { hand: ['SK'] } }, ['DK']);
+      play(two, 0);
+      expect(act(two, 'h', hand(0)) === null, `2 auf König, Regel ${on}`).toBe(on);
+      const seven = table(3, { seven: on });
+      cards(seven, { h: { hand: ['CB', 'C5'] }, p1: { hand: ['HK'] }, p2: { hand: ['SK'] } }, ['D7']);
+      play(seven, 0);
+      const i = seven.sh!.P.h.hand.indexOf('CB');
+      expect(act(seven, 'h', hand(i)) === null, `Bube auf 7, Regel ${on}`).toBe(!on);
+    }
+  });
+
+  it('Aufnehmen bringt den ganzen Stapel auf die Hand und der Zug ist vorbei', () => {
+    const st = table(3);
+    const S = cards(st, { h: { hand: ['C5'] }, p1: { hand: ['HK'] }, p2: { hand: ['SK'] } }, ['H6', 'S9', 'D3', 'DB']);
+    play(st, 0);
+    expect(act(st, 'h', { type: 'shpickup' })).toBeNull();
+    expect([...S.P.h.hand].sort()).toEqual(['C5', 'D3', 'DB', 'H6', 'S9']);
+    expect(S.pile).toEqual([]);
+    expect(turnId(st)).toBe('p1');
+  });
+
+  it('geht jemand nach der 10, bevor der zweite Zug kommt, spielt ihn die KI und danach ist die nächste Person dran', () => {
+    const st = table(3);
+    const S = cards(st, { h: { hand: ['HK'] }, p1: { hand: ['C10', 'C5', 'C6'] }, p2: { hand: ['SK'] } }, ['DK']);
+    play(st, 1);
+    expect(act(st, 'p1', hand(S.P.p1.hand.indexOf('C10')))).toBeNull();
+    expect([S.pile, turnId(st)]).toEqual([[], 'p1']);
+    quitPlayer(st, 'p1');
+    expect(turnId(st)).toBe('p1');
+    const a = botDecide(viewFor(st, 'p1', true), rngF(3));
+    expect(act(st, 'p1', a!)).toBeNull();
+    expect(S.pile).toHaveLength(1);
+    expect(turnId(st)).toBe('p2');
   });
 });

@@ -3,11 +3,13 @@
  * beim Geben, wer gibt und wer anfängt, kurzer Stapel. Die Erwartung kommt aus dem Regeltext (rules-doc.ts).
  */
 import { describe, expect, it } from 'vitest';
+import { botDecide } from '../../src/bots/index';
 import { act } from '../../src/game/actions';
 import { quitPlayer } from '../../src/game/flow';
 import { szWhyNot } from '../../src/game/schnautz';
 import { addPlayer, newState, pIdx } from '../../src/game/state';
-import type { Card, Player, Rules, State } from '../../src/game/types';
+import type { Action, Card, Player, Rules, State } from '../../src/game/types';
+import { viewFor } from '../../src/game/view';
 import { codeOf, rngF, schnautzResult } from './helpers';
 
 /** Zweimal 9, dann 17 und 21 */
@@ -287,5 +289,82 @@ describe('Schnautz: Runden und Partien', () => {
       expect(st.rules.lives).toBe(got);
       expect(livesOf(st, ['h', 'p1'])).toEqual([got, got]);
     }
+  });
+});
+
+describe('Schnautz: Ende mitten in der Runde', () => {
+  it('31 oder Feuer durch einen Tausch beendet die Runde sofort, mit einer Karte und mit allen drei', () => {
+    const one = { type: 'swap', h: 2, m: 0 } as const;
+    const all = { type: 'swapAll' } as const;
+    const cases: { a: Action; own: Card[]; middle: Card[]; reason: 'schnautz' | 'feuer' }[] = [
+      { a: one, own: ['HA', 'HK', 'S9'], middle: ['H10', 'CB', 'D7'], reason: 'schnautz' },
+      { a: one, own: ['CA', 'SA', 'S9'], middle: ['DA', 'CB', 'D7'], reason: 'feuer' },
+      { a: all, own: ['S9', 'CB', 'D7'], middle: ['HA', 'HK', 'H10'], reason: 'schnautz' },
+      { a: all, own: ['S9', 'CB', 'D7'], middle: ['CA', 'SA', 'DA'], reason: 'feuer' },
+    ];
+    for (const { a, own, middle, reason } of cases) {
+      const st = table(3, { feuer: true });
+      const [x, y, z] = order(st);
+      st.hands = { [x]: own, [y]: [...LOW], [z]: [...MID] };
+      st.middle = middle;
+      expect(act(st, x, a)).toBeNull();
+      const at = `${a.type} ${reason}`;
+      expect(st.phase, at).toBe('end');
+      // Bei 31 zahlt nur, wer am wenigsten hat, bei Feuer alle anderen
+      expect(schnautzResult(st), at).toMatchObject({ reason, by: x });
+      expect([...schnautzResult(st).losers].sort(), at).toEqual(reason === 'feuer' ? [y, z].sort() : [y]);
+      expect(livesOf(st, [x, y, z]), at).toEqual([3, 2, reason === 'feuer' ? 2 : 3]);
+      expect(codeOf(act(st, y, { type: 'pass' })), at).toBe('any.roundOver');
+    }
+  });
+
+  it('zwei Leben für den Klopfer: aus 3 wird 1, mit 2 schwimmt er, mit einem oder keinem ist er raus', () => {
+    for (const [lives, left, to] of [
+      [3, 1, 'life'],
+      [2, 0, 'swim'],
+      [1, 0, 'out'],
+      [0, 0, 'out'],
+    ] as const) {
+      const st = table(4, { knockFirst: true, knockDouble: true });
+      const [a] = order(st);
+      P(st, a).lives = lives;
+      knockRound(st, { [a]: LOW });
+      expect(schnautzResult(st).changes, `${lives} Leben`).toEqual({ [a]: { n: 2, to } });
+      expect([P(st, a).lives, !!P(st, a).out], `${lives} Leben`).toEqual([left, to === 'out']);
+    }
+    // Ohne die Hausregel kostet es auch den Klopfer nur eins
+    const st = table(4, { knockFirst: true, knockDouble: false });
+    const [a] = order(st);
+    knockRound(st, { [a]: LOW });
+    expect(schnautzResult(st).changes).toEqual({ [a]: { n: 1, to: 'life' } });
+  });
+
+  it('nach dem Klopfen ist jede übrige Person genau einmal dran, wer raus ist, zählt nicht', () => {
+    const st = table(4, { knockFirst: true });
+    const [a, b, c, d] = order(st);
+    Object.assign(P(st, b), { out: true, lives: 0 });
+    st.hands = hands(st, { [a]: MID });
+    expect(act(st, a, { type: 'knock' })).toBeNull();
+    expect(cur(st)).toBe(c);
+    pass(st, c);
+    expect([st.phase, cur(st)]).toEqual(['play', d]);
+    pass(st, d);
+    expect(schnautzResult(st)).toMatchObject({ reason: 'knock', by: a, losers: [a] });
+  });
+
+  it('geht der Geber vor seiner Wahl, wählt die KI für ihn und die Runde geht nach ihm los', () => {
+    const st = table(3, { dealerChoice: true });
+    // Der Gastgeber wird nie zur KI, also gibt ein Gast
+    st.dealer = st.turn = 1;
+    const dealer = 'p1';
+    expect([st.phase, cur(st)]).toEqual(['choose', dealer]);
+    st.hands = hands(st, { [dealer]: LOW });
+    st.spare = [...MID];
+    quitPlayer(st, dealer);
+    expect([st.phase, cur(st)]).toEqual(['choose', dealer]);
+    const a = botDecide(viewFor(st, dealer, true), rngF(3));
+    expect(act(st, dealer, a!)).toBeNull();
+    expect(st.phase).toBe('play');
+    expect(cur(st)).toBe(st.players[(st.dealer + 1) % 3].id);
   });
 });

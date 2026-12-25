@@ -380,3 +380,21 @@ describe('Pasch: Uhr je Wurf', () => {
     expect(CLOCK.total).toBe(20_000);
   });
 });
+
+describe('Pasch: Joker unten', () => {
+  it('ein weiterer Pasch zählt als Full House, kleine und große Straße voll, der erste nicht', () => {
+    for (const [f, pts] of [
+      ['full', 25],
+      ['small', 30],
+      ['large', 40],
+    ] as const)
+      for (const zweiter of [true, false]) {
+        const st = tisch(2);
+        const me = dran(st);
+        pa(st).P[me] = zweiter ? { pasch: 50, n6: 18 } : { n6: 18 };
+        expect(wirf(st, [6, 6, 6, 6, 6])).toBeNull();
+        expect(trag(st, f)).toBeNull();
+        expect(pa(st).P[me]![f], `${f}, weiterer Pasch ${zweiter}`).toBe(zweiter ? pts : 0);
+      }
+  });
+});

@@ -423,3 +423,54 @@ describe('Spicker: gehen und Uhr', () => {
     }
   });
 });
+
+describe('Spicker: mitten im Zug, leerer Stapel und Gleichstand', () => {
+  it('geht jemand mit gezogener Karte oder offener Fähigkeit, macht die KI dort weiter und zieht nicht noch einmal', () => {
+    for (const power of [false, true]) {
+      const { st, C, rng } = table({}, 2);
+      // Der Gastgeber wird nie zur KI, deshalb ist der Gast dran
+      if (cur(st) === 'h') pass(st);
+      hand(C, 'p1', ['H2', 'C3', 'D3', 'S4']);
+      draws(C, 'C7');
+      expect(act(st, 'p1', { type: 'cbdraw', from: 'deck' })).toBeNull();
+      if (power) expect(act(st, 'p1', { type: 'cbdiscard' })).toBeNull();
+      const left = C.deck.length;
+      quitPlayer(st, 'p1');
+      expect(cur(st)).toBe('p1');
+      expect(power ? C.power?.kind : C.hold?.c).toBe(power ? 'peek' : 'C7');
+      for (let i = 0; i < 4 && cur(st) === 'p1'; i++) {
+        const a = botDecide(viewFor(st, 'p1', true), rng);
+        expect(act(st, 'p1', a!, rng)).toBeNull();
+      }
+      expect([cur(st), C.hold, C.power]).toEqual(['h', null, null]);
+      expect(C.deck).toHaveLength(left);
+      cardsOk(C);
+    }
+  });
+
+  it('ist der Stapel nach dem Ruf leer, ist die Runde sofort vorbei, auch wenn noch zwei dran wären, und der Ruf zählt', () => {
+    const { st, C, ids } = table({}, 4);
+    const [a, b, c, d] = ids;
+    hand(C, a, ['HA']);
+    hand(C, b, ['C5']);
+    hand(C, c, ['C6']);
+    hand(C, d, ['D7']);
+    expect(act(st, a, { type: 'cbcabo' })).toBeNull();
+    leave(C, 1);
+    pass(st);
+    expect(st.phase).toBe('end');
+    expect(result(st)).toMatchObject({ caller: a, ok: true, scores: { [a]: 0, [b]: 5, [c]: 6, [d]: 7 } });
+  });
+
+  it('haben alle gleich wenig bekommen, beginnt die nächste Runde reihum die Person nach dem letzten Start', () => {
+    const { st, ids, rng } = table();
+    const tie = (): string => {
+      (['C5', 'D5', 'H5'] as const).forEach((x, i) => hand(st.cb!, ids[i], [x]));
+      finish(st);
+      ids.forEach((id) => expect(act(st, id, { type: 'ready' }, rng)).toBeNull());
+      lookAll(st);
+      return cur(st);
+    };
+    expect([tie(), tie(), tie()]).toEqual([ids[1], ids[2], ids[0]]);
+  });
+});

@@ -4,6 +4,7 @@
  */
 import { strict as assert } from 'node:assert';
 import { describe, expect, it } from 'vitest';
+import { botDecide } from '../../src/bots/index';
 import { act } from '../../src/game/actions';
 import { clockTurn } from '../../src/game/clock';
 import { quitPlayer } from '../../src/game/flow';
@@ -11,6 +12,7 @@ import { reignOf } from '../../src/game/games';
 import { reclaimSeat, seatGuest } from '../../src/game/seats';
 import { addPlayer, newState } from '../../src/game/state';
 import type { Action, Card, DkState, Rng, State } from '../../src/game/types';
+import { viewFor } from '../../src/game/view';
 import { codeOf, playOut, rngF } from './helpers';
 
 /** Durak-Tisch mit `n` Leuten (h, p1, p2 …), gestartet */
@@ -294,5 +296,63 @@ describe('Durak: Jemand ist weg', () => {
     go(st, ['h', put('D8')], ['h', SKIP]);
     expect(D.P.p1).toHaveLength(6);
     expect(D.att).toBe('p2');
+  });
+});
+
+describe('Durak: Grenze zu Beginn jedes Angriffs', () => {
+  it('nach einem abgewehrten Angriff zählen die Karten der Person, die als Nächste verteidigt', () => {
+    const { st, D } = lay({ h: ['C7', 'CK', 'SK'], p1: ['C8', 'S9', 'D9', 'H9'], p2: ['S10', 'D10'] });
+    go(st, ['h', put('C7')], ['p1', beat('C7', 'C8')], ['h', PASS], ['p2', PASS]);
+    expect([D.att, D.def]).toEqual(['p1', 'p2']);
+    expect(act(st, 'p1', put('S9', 'D9', 'H9'))).toEqual({ e: 'dk.room', a: { n: 2 } });
+    go(st, ['p1', put('S9', 'D9')]);
+    expect(codeOf(act(st, 'p1', put('H9')))).toBe('dk.room');
+  });
+
+  it('gezählt wird zu Beginn, geschlagene Karten machen die Grenze nicht kleiner', () => {
+    const { st, D } = lay({ h: ['C7', 'S7', 'D7', 'H7', 'CK'], p1: ['C8', 'S8', 'D8'], p2: ['S10', 'D10'] });
+    go(st, ['h', put('C7')], ['p1', beat('C7', 'C8')]);
+    expect(act(st, 'h', put('S7', 'D7', 'H7'))).toEqual({ e: 'dk.room', a: { n: 2 } });
+    go(st, ['h', put('S7', 'D7')]);
+    expect(D.table).toHaveLength(3);
+  });
+});
+
+describe('Durak: nach dem Unentschieden und mitten im Schlagen', () => {
+  it('nach einem Unentschieden beginnt in der nächsten Partie wieder der niedrigste Trumpf', () => {
+    const { st, D } = lay({ h: ['C7'], p1: ['C8'] });
+    go(st, ['h', put('C7')], ['p1', beat('C7', 'C8')]);
+    expect([st.phase, D.durak]).toEqual(['over', null]);
+    const ranks = ['6', '7', '8', '9', '10', 'B', 'D', 'K', 'A'];
+    const starts = new Set<string>();
+    for (let seed = 1; seed <= 12; seed++) {
+      const t = structuredClone(st);
+      const rng = rngF(seed);
+      t.players.forEach((p) => act(t, p.id, { type: 'ready' }, rng));
+      const N = t.dk!;
+      const low = Object.entries(N.P)
+        .flatMap(([id, cs]) => cs.map((c) => ({ id, s: c[0], r: ranks.indexOf(c.slice(1)) })))
+        .filter((x) => x.s === N.trump[0])
+        .sort((a, b) => a.r - b.r)[0];
+      if (!low) continue;
+      expect(N.att, `Saat ${seed}`).toBe(low.id);
+      starts.add(low.id);
+    }
+    expect(starts).toEqual(new Set(['h', 'p1']));
+  });
+
+  it('geht der Verteidiger mit halb geschlagenem Tisch, schlägt die KI nur noch den Rest', () => {
+    const { st, D } = lay({ h: ['C7', 'S7', 'CK'], p1: ['C8', 'S9', 'D10'], p2: ['HD', 'DB'] });
+    go(st, ['h', put('C7', 'S7')], ['p1', beat('C7', 'C8')]);
+    quitPlayer(st, 'p1');
+    expect(D.def).toBe('p1');
+    const a = botDecide(viewFor(st, 'p1', true), rngF(3));
+    expect(a).not.toBeNull();
+    expect(act(st, 'p1', a!)).toBeNull();
+    expect(D.table).toEqual([
+      { a: 'C7', by: 'h', d: 'C8' },
+      { a: 'S7', by: 'h', d: 'S9' },
+    ]);
+    expect(D.P.p1).toEqual(['D10']);
   });
 });
