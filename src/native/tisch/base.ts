@@ -97,18 +97,21 @@ export const newBuilt = (): Built => ({ szene: {}, hits: new Map(), drops: new M
 
 export const dropKey = (von: string, nach: string): string => `${von}\u0000${nach}`;
 
-/** HTML aus eigenem Code (Status, Blatt) als Klartext: Auszeichnung weg, Entities zurück. Namen kamen maskiert hinein */
+/**
+ * HTML aus eigenem Code (Status, Blatt) als Klartext: Auszeichnung weg, Entities zurück, nur die aus `esc` und nbsp. Namen
+ * kommen nicht überall maskiert herein, einer wie „&#9999999;“ ließe sonst die ganze Szene scheitern
+ */
 export function plain(h: string): string {
   return h
     .replace(/<[^>]*>/g, '')
-    .replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|nbsp);/gi, (_, e: string) => {
+    .replace(/&(#39|amp|lt|gt|quot|nbsp);/gi, (_, e: string) => {
       const k = e.toLowerCase();
       if (k === 'amp') return '&';
       if (k === 'lt') return '<';
       if (k === 'gt') return '>';
       if (k === 'quot') return '"';
       if (k === 'nbsp') return ' ';
-      return String.fromCodePoint(k.startsWith('#x') ? parseInt(k.slice(2), 16) : Number(k.slice(1)));
+      return "'";
     })
     .replace(/\s+/g, ' ')
     .trim();
