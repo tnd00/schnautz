@@ -394,15 +394,19 @@ it('Lehnt der Server klar ab, ist sofort Schluss mit Warten', async () => {
   expect(st.phase).toBe('lobby');
 });
 
-it('Überholt die Meldung mit der alten Nummer die neue im Netz, steht bald wieder die richtige beim Server', async () => {
+it('Überholt die neue Nummer im Netz eine alte Meldung, steht nach höchstens 12 Sekunden wieder die richtige da', async () => {
   await almost();
-  // Die Regelmeldung mit der 3 kommt erst an, wenn die 4 schon 6 Sekunden gilt, dann nimmt er sie an
+  // Die Regelmeldung mit der 3 kommt erst an, wenn die 4 schon über 5 Sekunden gilt, dann nimmt er sie an
   S.late = 7000;
-  const n = S.log.length;
-  while (S.log.length === n && S.late) await wait(250);
+  while (S.late) await wait(250);
   await go('h', { type: 'start' });
   await wait(500);
   expect([running(), S.row!.n]).toEqual([true, 4]);
+  for (let i = 0; S.row!.n === 4 && i < 40; i++) await wait(250);
+  expect(S.row!.n).toBe(3);
+  const wrong = Date.now();
+  while (S.row!.n !== 4 && Date.now() - wrong < 30_000) await wait(250);
+  expect(Date.now() - wrong).toBeLessThanOrEqual(12_000);
   await wait(20_000);
   expect(S.row!.n).toBe(4);
 });
