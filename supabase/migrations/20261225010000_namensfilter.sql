@@ -7,7 +7,8 @@
 -- 3. Andere Schriften so, wie sie dastehen, name_words behält nur a bis z.
 -- 4. ! und | zählen als Trenner und als i („n!gger“), drei und mehr gleiche Buchstaben als einer und als zwei („fuuuck“).
 -- 5. Eine Zahl am Wortrand fällt als weitere Lesart weg („Nazi1“, Fund web-sicherheit 25.12.2026).
--- 6. Unsichtbare Zeichen mitten im Wort zählen nicht mit. Zeichen, die die Schrift umdrehen, sind ganz gesperrt.
+-- 6. Unsichtbare Zeichen mitten im Wort zählen nicht mit: alle mit der Unicode-Eigenschaft Default_Ignorable_Code_Point, wie im Web.
+--    Postgres kennt sie nicht beim Namen, deshalb stehen die Bereiche hier. Zeichen, die die Schrift umdrehen, sind ganz gesperrt.
 -- name_words, die Signatur und die Rechte bleiben. Aufgerufen von tisch_melden und konto_bestenliste_zeigen, schon gespeicherte Namen
 -- prüft niemand nach.
 create or replace function public.name_ok(p text)
@@ -19,7 +20,7 @@ set search_path = ''
 as $$
   select not exists (
     select 1
-    from (select regexp_replace(p, '[\u00AD\u200B-\u200F\u2060-\u2064\uFEFF]', '', 'g') as p) as s,
+    from (select regexp_replace(p, '[\u00AD\u034F\u061C\u115F\u1160\u17B4\u17B5\u180B-\u180F\u200B-\u200F\u202A-\u202E\u2060-\u206F\u3164\uFE00-\uFE0F\uFEFF\uFFA0\uFFF0-\uFFF8\U0001BCA0-\U0001BCA3\U0001D173-\U0001D17A\U000E0000-\U000E0FFF]', '', 'g') as p) as s,
          lateral (values (s.p), (regexp_replace(s.p, '(\S)[!|](?=\S)', '\1i', 'g'))) as b(name),
          lateral (values (b.name), (regexp_replace(b.name, '\m\d+|\d+\M', '', 'g'))) as q(name),
          lateral (select array_to_string(public.name_words(q.name), ' ') as t) as n,
@@ -49,6 +50,6 @@ as $$
     )
   ) and not exists (
     select 1 from unnest(array['блядь', 'блять', 'пизд', 'нахуй', 'хуесос', '傻逼', '操你妈']::text[]) as r(roh)
-    where position(r.roh in normalize(lower(regexp_replace(p, '[\u00AD\u200B-\u200F\u2060-\u2064\uFEFF]', '', 'g')), NFC)) > 0
+    where position(r.roh in normalize(lower(regexp_replace(p, '[\u00AD\u034F\u061C\u115F\u1160\u17B4\u17B5\u180B-\u180F\u200B-\u200F\u202A-\u202E\u2060-\u206F\u3164\uFE00-\uFE0F\uFEFF\uFFA0\uFFF0-\uFFF8\U0001BCA0-\U0001BCA3\U0001D173-\U0001D17A\U000E0000-\U000E0FFF]', '', 'g')), NFC)) > 0
   ) and coalesce(p, '') !~ '[\u202A-\u202E\u2066-\u2069]'
 $$;
