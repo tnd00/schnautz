@@ -50,7 +50,7 @@
         },
         {
           "label": "💤",
-          "text": "**Dreimal Zeit um** Dann spielt die KI für dich, bis du „Ich bin wieder da“ tippst."
+          "text": "**Dreimal Zeit um** Dann spielt die KI für dich, bis du wieder selbst spielst."
         }
       ]
     },
@@ -59,7 +59,7 @@
         "title": "Worum es geht",
         "paragraphs": [
           "Durak ist Russisch für Narr. Den Titel will keiner haben. Bis zu sechst spielt ihr mit 36 Karten von der 6 bis zum Ass, ab 7 Leuten mit allen 52. Das Ass ist am höchsten.",
-          "Werde alle deine Karten los. Wer zuerst keine mehr hat, holt die Krone. Wer am Ende als Letzter noch Karten hat, ist der Durak."
+          "Werde alle deine Karten los. Wer zuerst keine mehr hat, holt die Krone. Werden zwei zugleich als Erste fertig, gibt es keine Krone und auch die alte ist weg. Wer am Ende als Letzter noch Karten hat, ist der Durak."
         ]
       },
       {
@@ -124,13 +124,13 @@
       {
         "title": "Revanche",
         "paragraphs": [
-          "Der Durak kann im Ergebnisfenster Revanche gegen den Sieger fordern. Das zählt als bereit, der Sieger muss annehmen. In der nächsten Partie gewinnt das Duell, wer den besseren Platz holt."
+          "Der Durak kann im Ergebnisfenster Revanche gegen den Sieger fordern. Das zählt als bereit, der Sieger wird gefragt. In der nächsten Partie gewinnt das Duell, wer den besseren Platz holt."
         ]
       },
       {
         "title": "Zeitlimit",
         "paragraphs": [
-          "Jeder Zug hat 45 Sekunden. Läuft die Zeit ab, spielt die KI einmal für dich, danach spielst du ganz normal weiter. Läuft sie dreimal hintereinander ab, spielt die KI so lange für dich, bis du „Ich bin wieder da“ tippst. Solange Karten fliegen, steht die Uhr."
+          "Jeder Zug hat 45 Sekunden. Läuft die Zeit ab, spielt die KI einmal für dich, danach spielst du ganz normal weiter. Läuft sie dreimal hintereinander ab, spielt die KI so lange für dich, bis du wieder selbst spielst, dich bereit meldest oder „Ich bin wieder da“ tippst. Solange Karten fliegen, steht die Uhr."
         ]
       }
     ]

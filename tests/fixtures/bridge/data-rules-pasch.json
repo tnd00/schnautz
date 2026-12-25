@@ -55,7 +55,7 @@
         },
         {
           "label": "💤",
-          "text": "**Dreimal Zeit um** Dann spielt die KI für dich, bis du „Ich bin wieder da“ tippst."
+          "text": "**Dreimal Zeit um** Dann spielt die KI für dich, bis du wieder selbst spielst."
         }
       ]
     },
@@ -106,13 +106,13 @@
       {
         "title": "Hausregeln",
         "paragraphs": [
-          "Der Gastgeber kann in der Lobby Hausregeln einschalten, etwa „Mit Ansage“ oder „Von oben nach unten“. Was davon gilt, steht dann hier."
+          "Der Gastgeber kann vor dem Start Hausregeln einschalten, etwa „Mit Ansage“ oder „Von oben nach unten“. Was davon gilt, steht dann hier."
         ]
       },
       {
         "title": "Kurze Partie",
         "paragraphs": [
-          "Für große Runden kann der Gastgeber in der Lobby die kurze Partie einschalten. Dann gibt es nur Einer bis Sechser und die Chance, also 7 statt 13 Runden."
+          "Für große Runden kann der Gastgeber vor dem Start die kurze Partie einschalten. Dann gibt es nur Einer bis Sechser und die Chance, also 7 statt 13 Runden."
         ]
       },
       {
@@ -138,13 +138,13 @@
       {
         "title": "Revanche",
         "paragraphs": [
-          "Wer am Ende die wenigsten Punkte hat, kann im Ergebnisfenster Revanche gegen den Sieger fordern. Das zählt als bereit, der Sieger muss annehmen. In der nächsten Partie gewinnt das Duell, wer mehr Punkte holt."
+          "Wer am Ende die wenigsten Punkte hat, kann im Ergebnisfenster Revanche gegen den Sieger fordern. Das zählt als bereit, der Sieger wird gefragt. In der nächsten Partie gewinnt das Duell, wer den besseren Platz holt."
         ]
       },
       {
         "title": "Zeitlimit",
         "paragraphs": [
-          "Jeder Wurf hat 30 Sekunden, in der ersten Runde 20. Nach jedem Wurf beginnt die Uhr von vorn, nach dem dritten bleibt die Hälfte mehr zum Eintragen. Läuft die Zeit ab, spielt die KI deinen Zug zu Ende, danach spielst du ganz normal weiter. Läuft sie dreimal hintereinander ab, spielt die KI so lange für dich, bis du „Ich bin wieder da“ tippst."
+          "Jeder Wurf hat 30 Sekunden, in der ersten Runde 20. Nach jedem Wurf beginnt die Uhr von vorn, nach dem dritten bleibt die Hälfte mehr zum Eintragen. Läuft die Zeit ab, spielt die KI deinen Zug zu Ende, danach spielst du ganz normal weiter. Läuft sie dreimal hintereinander ab, spielt die KI so lange für dich, bis du wieder selbst spielst, dich bereit meldest oder „Ich bin wieder da“ tippst."
         ]
       }
     ]

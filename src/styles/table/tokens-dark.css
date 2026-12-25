@@ -168,6 +168,7 @@
   --tb-card-dim: opacity(0.5);
   --tb-slot-line: rgba(255, 255, 255, 0.45);
   --tb-suit-red: #ff7a8e;
+  --tb-lg-red: #d81f3c;
 
   /* Meldungen und Reaktionen */
   --tb-fx-ann-bg: var(--sn-ink);

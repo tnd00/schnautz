@@ -14,8 +14,14 @@
         "kind": "choice",
         "value": 50,
         "options": [
-          { "value": 50, "label": "50" },
-          { "value": 100, "label": "100" }
+          {
+            "value": 50,
+            "label": "50"
+          },
+          {
+            "value": 100,
+            "label": "100"
+          }
         ]
       },
       {
@@ -63,7 +69,7 @@
       {
         "key": "cb.guard",
         "title": "Rufer geschützt",
-        "text": "Aus Cambio, nach dem Ruf sicher vor Tausch und fremdem Schnappen",
+        "text": "Aus Cambio, nach dem Ruf sicher vor Tausch und Schnappen, schnappt aber auch selbst nicht mehr",
         "kind": "toggle",
         "value": false
       },
@@ -74,17 +80,44 @@
         "kind": "choice",
         "value": 30,
         "options": [
-          { "value": 0, "label": "aus" },
-          { "value": 10, "label": "10 s" },
-          { "value": 15, "label": "15 s" },
-          { "value": 20, "label": "20 s" },
-          { "value": 30, "label": "30 s" },
-          { "value": 45, "label": "45 s" },
-          { "value": 60, "label": "60 s" },
-          { "value": 90, "label": "90 s" }
+          {
+            "value": 0,
+            "label": "aus"
+          },
+          {
+            "value": 10,
+            "label": "10 s"
+          },
+          {
+            "value": 15,
+            "label": "15 s"
+          },
+          {
+            "value": 20,
+            "label": "20 s"
+          },
+          {
+            "value": 30,
+            "label": "30 s"
+          },
+          {
+            "value": 45,
+            "label": "45 s"
+          },
+          {
+            "value": 60,
+            "label": "60 s"
+          },
+          {
+            "value": 90,
+            "label": "90 s"
+          }
         ]
       }
     ],
-    "reset": { "turnSecs": 20, "cb.target": 100 }
+    "reset": {
+      "turnSecs": 20,
+      "cb.target": 100
+    }
   }
 }

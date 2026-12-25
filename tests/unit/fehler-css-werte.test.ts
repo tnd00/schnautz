@@ -52,6 +52,7 @@ it('Zuguhr und 4er-Fenster schreiben ihren Rest nur in ganzen Prozent', () => {
     phase: 'play',
     players: [],
     turn: -1,
+    rules: {},
     sh: { win: { id: 1, lock: true, left: SH_WIN_MS - 13 } },
   } as unknown as View);
   vi.advanceTimersByTime(SH_WIN_MS - 100);

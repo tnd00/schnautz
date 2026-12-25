@@ -14,10 +14,16 @@
         "kind": "choice",
         "value": 50,
         "options": [
-          { "value": 50, "label": "50" },
-          { "value": 100, "label": "100" }
+          {
+            "value": 50,
+            "label": "50"
+          },
+          {
+            "value": 100,
+            "label": "100"
+          }
         ],
-        "locked": "Das geht nur in der Lobby."
+        "locked": "Das geht nur vor dem Start."
       },
       {
         "key": "cb.open",
@@ -25,7 +31,7 @@
         "text": "Karten von der Ablage liegen offen vor dir, aus bleiben sie verdeckt und alle müssen sie sich merken",
         "kind": "toggle",
         "value": true,
-        "locked": "Das geht nur in der Lobby."
+        "locked": "Das geht nur vor dem Start."
       },
       {
         "key": "cb.snap",
@@ -33,7 +39,7 @@
         "text": "Gleichen Wert wie oben auf der Ablage jederzeit draufwerfen, daneben kostet eine Strafkarte",
         "kind": "toggle",
         "value": false,
-        "locked": "Das geht nur in der Lobby."
+        "locked": "Das geht nur vor dem Start."
       },
       {
         "key": "cb.kami",
@@ -41,7 +47,7 @@
         "text": "Genau zwei Damen und zwei schwarze Könige, alle anderen bekommen 50",
         "kind": "toggle",
         "value": true,
-        "locked": "Das geht nur in der Lobby."
+        "locked": "Das geht nur vor dem Start."
       },
       {
         "key": "cb.minus",
@@ -49,7 +55,7 @@
         "text": "Aus Cambio, wer richtig ruft, behält das Minus",
         "kind": "toggle",
         "value": false,
-        "locked": "Das geht nur in der Lobby."
+        "locked": "Das geht nur vor dem Start."
       },
       {
         "key": "cb.king",
@@ -57,7 +63,7 @@
         "text": "Aus Cambio, ansehen und dann tauschen",
         "kind": "toggle",
         "value": false,
-        "locked": "Das geht nur in der Lobby."
+        "locked": "Das geht nur vor dem Start."
       },
       {
         "key": "cb.steal",
@@ -65,15 +71,15 @@
         "text": "Aus Cambio, wirkt nur mit Schnappen",
         "kind": "toggle",
         "value": false,
-        "locked": "Das geht nur in der Lobby."
+        "locked": "Das geht nur vor dem Start."
       },
       {
         "key": "cb.guard",
         "title": "Rufer geschützt",
-        "text": "Aus Cambio, nach dem Ruf sicher vor Tausch und fremdem Schnappen",
+        "text": "Aus Cambio, nach dem Ruf sicher vor Tausch und Schnappen, schnappt aber auch selbst nicht mehr",
         "kind": "toggle",
         "value": false,
-        "locked": "Das geht nur in der Lobby."
+        "locked": "Das geht nur vor dem Start."
       },
       {
         "key": "turnSecs",
@@ -82,18 +88,45 @@
         "kind": "choice",
         "value": 30,
         "options": [
-          { "value": 0, "label": "aus" },
-          { "value": 10, "label": "10 s" },
-          { "value": 15, "label": "15 s" },
-          { "value": 20, "label": "20 s" },
-          { "value": 30, "label": "30 s" },
-          { "value": 45, "label": "45 s" },
-          { "value": 60, "label": "60 s" },
-          { "value": 90, "label": "90 s" }
+          {
+            "value": 0,
+            "label": "aus"
+          },
+          {
+            "value": 10,
+            "label": "10 s"
+          },
+          {
+            "value": 15,
+            "label": "15 s"
+          },
+          {
+            "value": 20,
+            "label": "20 s"
+          },
+          {
+            "value": 30,
+            "label": "30 s"
+          },
+          {
+            "value": 45,
+            "label": "45 s"
+          },
+          {
+            "value": 60,
+            "label": "60 s"
+          },
+          {
+            "value": 90,
+            "label": "90 s"
+          }
         ],
-        "locked": "Das geht nur in der Lobby."
+        "locked": "Das geht nur vor dem Start."
       }
     ],
-    "reset": { "turnSecs": 20, "cb.target": 100 }
+    "reset": {
+      "turnSecs": 20,
+      "cb.target": 100
+    }
   }
 }

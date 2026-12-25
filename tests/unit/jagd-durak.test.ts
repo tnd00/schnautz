@@ -167,14 +167,14 @@ function nextBoutOk(was: State, now: State, a: Action, pid: string): void {
   assert.equal(D1.limit, Math.min(6, hands[D1.def].length), 'Grenze');
 }
 
-/** Ende: genau ein Durak oder keiner, Plätze lückenlos, Krone und Bilanz nur für einen alleinigen Ersten */
+/** Ende: genau ein Durak oder keiner, Plätze lückenlos, Krone und Bilanz nur für einen alleinigen Ersten, der selbst fertig wurde (Frage 110) */
 function endOk(st: State): void {
   const D = st.dk!;
   const n = st.players.length;
   assert.equal(D.finished.length, D.durak ? n - 1 : n);
   st.players.forEach((p) => assert.ok(p.place && p.place >= 1 && p.place <= n, `Platz ${p.place}`));
   const first = st.players.filter((p) => p.place === 1);
-  assert.equal(st.winner, first.length === 1 ? first[0].id : null);
+  assert.equal(st.winner, first.length === 1 && !first[0].late ? first[0].id : null);
   if (D.durak) assert.equal(seat(st, D.durak).place, n);
   const ks = st.log.map((e) => e.k);
   assert.ok(ks.lastIndexOf('dkend') > ks.lastIndexOf('dkout'), 'dkend vor dkout');

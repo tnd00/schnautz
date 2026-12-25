@@ -378,7 +378,9 @@ function ending(st: State, before: State['players'], at: string): void {
   expect(S.finished.length, at).toBe(n - 1);
   const loser = st.players.find((p) => !S.finished.includes(p.id))!;
   expect(S.shithead).toBe(loser.id);
-  expect(st.winner).toBe(S.finished[0]);
+  // Frage 110: Wer sich auf den Platz einer fertigen KI setzt, erbt ihren Sieg nicht
+  const erster = st.players.find((p) => p.id === S.finished[0])!;
+  expect(st.winner).toBe(erster.late ? null : erster.id);
   expect(st.result).toMatchObject({ ranking: S.finished, shithead: loser.id });
   expect(st.players.map((p) => p.place).sort((a, b) => a! - b!)).toEqual(st.players.map((_, i) => i + 1));
   expect(st.reigns?.shithead).toMatchObject({ win: st.winner, lose: loser.id });
@@ -386,7 +388,7 @@ function ending(st: State, before: State['players'], at: string): void {
   expect(st.turn).toBe(-1);
   for (const p of st.players) {
     const res = resultOf(viewFor(st, p.id), 'ABCD')!;
-    expect(res.place, at).toBe(p.place);
+    expect(res.place, at).toBe(p.late ? 0 : p.place);
     expect(res.of).toBe(n);
   }
   expect(before.length).toBe(n);
