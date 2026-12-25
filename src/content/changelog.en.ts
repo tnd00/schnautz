@@ -24,6 +24,7 @@ export const CHANGELOG: readonly Release[] = [
           'Sneak Peek now tells you which card someone looks at or swaps. Remembering it is still your job.',
           "If someone in Sneak Peek snaps your last card while you're holding one from the discard pile, the table no longer gets stuck. You just put it back.",
           'Leaving and coming right back no longer resets your clock. Nice try.',
+          'On small iPhones and with a zoomed display, the table now fits the whole screen.',
           'A new AI says hello in the lobby again. For two weeks it thought it was too good for that.',
           'Hit someone with a throw at a full table and their tile shakes where it stands. It used to jump to the edge.',
           "With “Calm” on, it's really calm now, even shiny card backs hold still.",
