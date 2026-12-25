@@ -355,8 +355,6 @@ const OFFEN: string[] = [
   'dunkel: Weiterschieben', // 4.19
   'legacy: Sprechblase, wer spricht', // 4.31
   'legacy: Meldung geklopft Unterzeile', // 3.96
-  'legacy: Spicker Stempel „Daneben“ (cabo)', // 1.15
-  'legacy: Spicker Etikett an der gezeigten Karte (cabo)', // 1.15
   'legacy: Block wählbar, Höchstwert (pasch)', // 3.83
   'legacy: Block frei, Höchstwert (pasch)', // 2.34
   'legacy: Block eingetragen (pasch)', // 3.87

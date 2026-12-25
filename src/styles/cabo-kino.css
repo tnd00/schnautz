@@ -165,6 +165,11 @@
   transform: scaleY(0);
   transition: transform 300ms var(--tb-ease, ease-out);
 }
+/* Auf dunklem Filz sähe man Tinte nicht */
+:root[data-look='legacy'] .cbbars::before,
+:root[data-look='legacy'] .cbbars::after {
+  background: var(--tb-ink);
+}
 .cbbars::before {
   top: 0;
   transform-origin: top;
