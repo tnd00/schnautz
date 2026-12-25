@@ -19,6 +19,7 @@ vi.mock('../../src/net/device', () => ({ deviceHash: () => new Promise(() => {})
 vi.mock('../../src/net/peerlib', () => ({ loadPeer: () => new Promise(() => undefined), peerLib: () => null }));
 
 import { act } from '../../src/game/actions';
+import { COUNT_MAX } from '../../src/game/constants';
 import { cosmFix } from '../../src/game/cosmetics';
 import { lobbyFromView } from '../../src/game/flow';
 import { awaitReturn } from '../../src/game/seats';
@@ -204,11 +205,41 @@ describe('Übergabe und Absturz: Der Nachfolger bekommt einen brauchbaren Tisch'
     expect([...found]).toEqual([]);
   });
 
+  it('Ein echter Stand geht in jeder Phase jedes Spiels durch die Übergabe und bleibt, wie er ist', () => {
+    for (const game of PLAYABLE) {
+      const st = table(game);
+      const phases = new Set<string>();
+      const check = (s: State): boolean => {
+        if (phases.has(s.phase)) return false;
+        phases.add(s.phase);
+        const h = given(structuredClone(s));
+        expect(h, `${game} ${s.phase}`).not.toBeNull();
+        expect(h!.st).toEqual({ ...wire(s), host: 'a' });
+        return false;
+      };
+      check(st);
+      playOut(start(st), rngF(3), check);
+      check(st);
+      expect([...phases], game).toEqual(expect.arrayContaining(['lobby', 'play', 'over']));
+    }
+  });
+
+  it('Ein krummer Zähler aus dem Speicher wird keine NaN', () => {
+    for (const n of [undefined, null, Number.NaN, 'x', {}]) {
+      const st = table('schnautz');
+      const last = st.log.at(-1)!.n;
+      Object.assign(st, { n });
+      st.log.unshift({ k: 'join' } as never, null as never);
+      migrate(st);
+      expect(st.n).toBe(last);
+    }
+  });
+
   it('Riesige Zähler aus der letzten Ansicht halten den Tisch des Nachfolgers nicht an', () => {
-    // 1e15 ist die Grenze selbst, und ein Eintrag kann dem Zähler auch allein vorauseilen
+    // COUNT_MAX ist die Grenze selbst, und ein Eintrag kann dem Zähler auch allein vorauseilen
     for (const [n, last] of [
       [1e308, 1],
-      [1e15, 1e15],
+      [COUNT_MAX, COUNT_MAX],
       [5, 1e308],
     ]) {
       const v = wire(viewFor(table('shithead'), 'a'));
