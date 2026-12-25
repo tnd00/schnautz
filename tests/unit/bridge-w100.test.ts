@@ -482,6 +482,51 @@ describe('match.own, die Zusage dieses Geräts', () => {
     expect(ask()).toBe('Tisch verlassen? Die KI spielt für dich zu Ende.');
   });
 
+  it('W117: Beginnt die Partie, während die Frage offen ist, fragt das Ja noch einmal und nennt den Einsatz', async () => {
+    const { st, see } = await ben();
+    st.players[1].online = true;
+    await see();
+    tap({ type: 'ready' });
+    await see();
+    posted = [];
+    br.frame.send({ t: 'leave' });
+    expect(posted.at(-1)?.text).toBe('Tisch wirklich verlassen?');
+    play(st);
+    await see();
+    posted = [];
+    br.frame.send({ t: 'answer', yes: true });
+    expect(leaveTable).not.toHaveBeenCalled();
+    expect(posted.filter((m) => m.e === 'ask')).toMatchObject([
+      { op: 'leave', text: 'Tisch verlassen? Deine 400 Coins Einsatz sind dann weg, die KI spielt für dich zu Ende.' },
+    ]);
+    // Das zweite Ja gilt, ein Nein lässt einen sitzen
+    br.frame.send({ t: 'answer', yes: false });
+    expect(leaveTable).not.toHaveBeenCalled();
+    br.frame.send({ t: 'leave' });
+    br.frame.send({ t: 'answer', yes: true });
+    expect(leaveTable).toHaveBeenCalledTimes(1);
+  });
+
+  it('W118: Kommt „Bereit“ am Rundenende nicht an, bleibt die Zusage für die laufende Partie', async () => {
+    const { st, see } = await ben();
+    const { watch } = await import('../../src/ui/app');
+    await see();
+    tap({ type: 'ready' });
+    play(st);
+    st.phase = 'end';
+    await see();
+    expect(own()).toBe(true);
+    watch.rej?.('net.noConn', 'ready', 'Text');
+    expect(own()).toBe(true);
+    // In der Lobby gilt das abgelehnte „Bereit“ der nächsten Partie und fällt weiter weg
+    st.phase = 'over';
+    await see();
+    tap({ type: 'ready' });
+    expect(localStorage.getItem('schnautz:zusage')).not.toBeNull();
+    watch.rej?.('net.noConn', 'ready', 'Text');
+    expect(localStorage.getItem('schnautz:zusage')).toBeNull();
+  });
+
   it('der Gastgeber erfährt beim Übergeben und beim Auflösen dasselbe, allein mit KIs bleibt der alte Satz', async () => {
     const ask = () => {
       posted = [];

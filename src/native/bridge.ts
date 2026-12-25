@@ -55,7 +55,7 @@ import { gameMissing, lazyUI, loadGame } from '../ui/game-ui';
 import { pById } from '../ui/helpers';
 import {
   cancelConnect,
-  leaveAsk,
+  askLeave,
   leaveTable,
   resumeGuest,
   resumeHostHere,
@@ -1460,9 +1460,10 @@ export const frame = {
         if (!App.role) return;
         if (c.why) return leaveTable();
         // Dieselbe Rückfrage wie im Menü, nur nativ (W12)
-        const [text, yes] = leaveAsk();
-        askGo = leaveTable;
-        return post({ e: 'ask', op: 'leave', text, yes, no: BRIDGE_TEXT.cancel });
+        return askLeave((text, yes, go) => {
+          askGo = go;
+          post({ e: 'ask', op: 'leave', text, yes, no: BRIDGE_TEXT.cancel });
+        }, leaveTable);
       }
       case 'open':
         if (c.on === !!App.view?.rules.open) return poke();
@@ -1609,7 +1610,8 @@ export function initBridge(): void {
   watch.own = (v) => !!ownYes(v).own;
   // Die Ablehnung zeigt der Tisch wie immer, Swift bekommt sie nur für den eigenen Zug aus der App
   watch.rej = (code, a, text, args) => {
-    if (a && SETS.includes(a)) LS.del(YES_KEY);
+    // W118: Ein „Bereit“ am Rundenende gilt der laufenden Partie, ihre Zusage bleibt. „Neu starten“ galt schon der nächsten
+    if (a && SETS.includes(a) && (a === 'restart' || !App.view || between(App.view))) LS.del(YES_KEY);
     // 2.30: Kommt erst mit der Antwort des Servers, oft nach ACT_MS. Dann neu anmelden, die App hört es beim letzten Mal
     if (code === 'stake.proof') {
       Object.assign(beleg, { ok: false, at: Date.now(), asked: 0, no: beleg.no + 1 });
