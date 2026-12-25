@@ -76,6 +76,9 @@ describe('nameOk', () => {
   it('das tschechische „hůře“ geht im Chat durch, auch zerlegt, „Hure“ daneben nicht', () => {
     for (const t of ['hraješ hůře než já', 'HŮŘE!', 'hůře'.normalize('NFD')]) expect(chatOk(t), t).toBe(true);
     for (const t of ['Hure', 'hůře, du Hure', 'hure']) expect(chatOk(t), t).toBe(false);
+    // „kyš“ (husch) und „špic“ (Spitz) treffen englische Wörter der Liste, ohne Akzent bleiben sie gesperrt
+    for (const t of ['kyš, jdi pryč', 'máme doma špice']) expect(chatOk(t), t).toBe(true);
+    for (const t of ['kys', 'spic', 'raper']) expect(chatOk(t), t).toBe(false);
     // Den Namen prüft der Server genauso, dort gibt es keine Ausnahmen
     expect(nameOk('hůře')).toBe(false);
   });

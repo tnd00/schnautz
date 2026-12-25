@@ -74,10 +74,11 @@ const rawOk = (s: string): boolean => {
 
 /**
  * Chat durch denselben Filter wie Namen (W28, W88), nur ohne die harmlosen Wörter. Der Rest rückt zusammen. Das
- * tschechische „hůře“ (schlechter) sieht ohne Akzente aus wie „Hure“ und fällt deshalb vorher heraus
+ * tschechische „hůře“ (schlechter) sieht ohne Akzente aus wie „Hure“ und fällt deshalb vorher heraus, ebenso „kyš“ (husch)
+ * und „špic“ (Spitz)
  */
 export function chatOk(s: string): boolean {
-  const t = s.normalize('NFC').replace(/hůře/gi, ' ');
+  const t = s.normalize('NFC').replace(/hůře|kyš|špic/gi, ' ');
   return rawOk(t) && forms(t).every((q) => nameOk(nameWords(q).join(' ').replace(FINE, '')));
 }
 
