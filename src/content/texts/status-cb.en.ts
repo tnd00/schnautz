@@ -15,7 +15,8 @@ export const CB_STATUS = {
   holdPile: 'Swap it for one of your cards or several matching ones. It lies face up afterwards.',
   /** Dasselbe mit dem Schalter „offen liegen“ aus */
   holdPileHidden: 'Swap it for one of your cards or several matching ones. It lies face down afterwards.',
-  holdPower: (what: string): string => `Swap it for one of your cards or discard it, then you may ${what.replace(' their ', ' your ')}.`,
+  holdPower: (what: string): string =>
+    `Swap it for one of your cards or discard it, then you may ${what.replace(' their ', ' your ')}.`,
   holdPlain: 'Swap it for one or more matching cards or discard it.',
   ownpeek: 'Look!',
   ownpeekSub: 'Tap one of your cards. Only you see it.',
@@ -141,7 +142,10 @@ export const CB_UI = {
     mine: `throw away ${n} of a kind`,
   }),
   /** Fähigkeit nach dem Ablegen, `may` aus CB_POWER */
-  may: (may: string): { text: string; mine: string } => ({ text: `may ${may}`, mine: `may ${may.replace(' their ', ' your ')}` }),
+  may: (may: string): { text: string; mine: string } => ({
+    text: `may ${may}`,
+    mine: `may ${may.replace(' their ', ' your ')}`,
+  }),
   peeks: 'looks at a card',
   spies: (to: string): string => `spies on ${to}`,
   kingLooks: (to: string): string => `looks at a card of their own and one from ${to}`,
