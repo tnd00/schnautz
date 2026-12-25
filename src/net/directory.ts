@@ -155,12 +155,8 @@ const D = {
   next: false,
 };
 
-/** W114: Nur call.ts, solange der Start auf den Server wartet. true, wenn sich etwas geändert hat */
-export function dirNext(on: boolean): boolean {
-  const neu = D.next !== on;
-  D.next = on;
-  return neu;
-}
+/** W114: Nur call.ts, solange der Start auf den Server wartet */
+export const dirNext = (on: boolean): void => void (D.next = on);
 
 /** W114: Kennt der Server p_since und p_n? Ab dem ersten Nein in dieser Sitzung nie mehr mitschicken */
 let nummerOk = true;

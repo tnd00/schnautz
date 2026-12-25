@@ -204,7 +204,7 @@ it('Nimmt jemand „Bereit“ zurück, geht sofort die alte Nummer hinaus, danac
   await go(BEN, { type: 'ready' });
   expect([S.row!.n, S.free.length]).toEqual([4, 3]);
   // Die Antwort auf die erste 4 sagt nichts mehr, inzwischen galt wieder die 3
-  await free(2);
+  await free(1);
   await wait(1000);
   expect(st.phase).toBe('lobby');
   S.hold = false;

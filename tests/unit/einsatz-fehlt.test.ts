@@ -17,7 +17,7 @@ vi.mock('../../src/ui/feedback', () => ({ showReject: vi.fn(), toast: vi.fn(), a
 vi.mock('../../src/net/beleg', () => ({ accSaid: () => true }));
 vi.mock('../../src/net/directory', () => ({
   dirTick: () => undefined,
-  dirNext: () => false,
+  dirNext: () => undefined,
   dirSure: () => 'wait',
   dirEarly: () => false,
   dirLost: () => false,

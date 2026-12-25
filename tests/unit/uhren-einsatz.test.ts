@@ -34,7 +34,7 @@ const said = vi.hoisted(() => new Set<string>());
 vi.mock('../../src/net/beleg', () => ({ accSaid: (id: string) => said.has(id) }));
 vi.mock('../../src/net/directory', () => ({
   dirTick: () => void dir.ticks++,
-  dirNext: () => false,
+  dirNext: () => undefined,
   dirSure: () => dir.sure,
   dirEarly: () => dir.early,
   dirLost: () => dir.lost,

@@ -668,10 +668,13 @@ describe('W114 Nummer der Partie (p_since, p_n)', () => {
     const done: ((r: Response) => void)[] = [];
     fetchMock.mockImplementation(() => new Promise<Response>((r) => done.push(r)));
     for (const on of [true, false, true]) {
-      expect(dir.dirNext(on)).toBe(true);
+      dir.dirNext(on);
       await tick(st);
     }
     expect(calls().map((c) => c.body.p_n as number)).toEqual([3, 3, 4, 3, 4]);
+    // Die erste 4 ist bestätigt, danach ging aber noch zweimal etwas hinaus
+    done[0](answer());
+    await flush();
     expect(sure()).toBe('wait');
     done[2](answer());
     await flush();
