@@ -111,6 +111,16 @@ async function almost(): Promise<void> {
   await go(ANNA, { type: 'ready' });
   await go(BEN, { type: 'ready' });
 }
+/** Alle bereit, die 4 geht hinaus, Ben nimmt zurück, dann erst kommt die Bestätigung */
+async function zurueck(): Promise<void> {
+  await almost();
+  S.hold = true;
+  await go('h', { type: 'start' });
+  await go(BEN, { type: 'ready', off: true });
+  S.hold = false;
+  await free();
+  expect([st.phase, nums().at(-1), S.row!.n]).toEqual(['lobby', 4, 4]);
+}
 
 beforeEach(async () => {
   vi.useFakeTimers({
@@ -199,21 +209,16 @@ it('Verwirft der Server die Meldung, beginnt noch nichts', async () => {
 });
 
 it('„Bereit“ zurück und gleich wieder: Nichts Neues zu melden, die Bestätigung gilt weiter', async () => {
-  await almost();
+  await zurueck();
   const before = S.log.length;
-  await go('h', { type: 'start' });
-  // Bestätigt ist die 4 schon, begonnen hat bis zum nächsten Schritt der Uhr noch nichts
-  await go(BEN, { type: 'ready', off: true });
   await wait(2000);
-  expect([st.phase, nums().slice(before)]).toEqual(['lobby', [4]]);
+  expect(st.phase).toBe('lobby');
   await go(BEN, { type: 'ready' });
-  expect([running(), nums().slice(before), S.row!.n]).toEqual([true, [4], 4]);
+  expect([running(), nums().slice(before), S.row!.n]).toEqual([true, [], 4]);
 });
 
 it('Hat sich dabei ein Konto geändert, wartet der Start auf die neue Bestätigung', async () => {
-  await almost();
-  await go('h', { type: 'start' });
-  await go(BEN, { type: 'ready', off: true });
+  await zurueck();
   st.players.find((p) => p.id === BEN)!.acc = ACC(7);
   await go(BEN, { type: 'ready' });
   await wait(1000);
@@ -245,20 +250,18 @@ it('Zehnmal „Bereit“ hin und her in 3 Sekunden: höchstens zwei Meldungen, d
 });
 
 it('Bleibt jemand dabei, geht die alte Nummer hinaus, sobald der Server sie annimmt', async () => {
-  await almost();
+  await zurueck();
   const before = S.log.length;
-  await go('h', { type: 'start' });
   const at = Date.now();
-  await go(BEN, { type: 'ready', off: true });
   while (S.row!.n !== 3) await wait(250);
   // Ein einziger Versuch, vorher hätte er ihn verworfen: 6 s Abstand und höchstens ein Takt des Gastgebers
-  expect(nums().slice(before)).toEqual([4, 3]);
+  expect(nums().slice(before)).toEqual([3]);
   expect(Date.now() - at).toBeGreaterThan(5000);
   expect(Date.now() - at).toBeLessThanOrEqual(11_500);
   // Danach zählt wieder nur eine frische Bestätigung
   S.hold = true;
   await go(BEN, { type: 'ready' });
-  expect(nums().slice(before)).toEqual([4, 3, 4]);
+  expect(nums().slice(before)).toEqual([3, 4]);
   await wait(1000);
   expect(st.phase).toBe('lobby');
   S.hold = false;
