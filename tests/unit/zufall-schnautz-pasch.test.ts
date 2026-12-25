@@ -5,6 +5,7 @@
  * Plätze, wer dran ist) und nimmt dafür nichts aus src/game/schnautz.ts oder src/game/pasch.ts.
  */
 import { strict as assert } from 'node:assert';
+import { writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { botDecide } from '../../src/bots/index';
 import { act, fallbackMove } from '../../src/game/actions';
@@ -25,7 +26,12 @@ import { rngF } from './helpers';
 /** Mehr Tische für eine lange Suche: JAGD=10 */
 const MAL = Number(process.env.JAGD ?? 1);
 const zahl: Record<string, number> = {};
-const tick = (k: string, wahr: unknown = true): void => void (wahr && (zahl[k] = (zahl[k] ?? 0) + 1));
+/** Lage getroffen. Mit Bedingung zählt nur, was wahr ist, auch `undefined` heißt nein */
+const tick = (k: string, ...wahr: unknown[]): void => {
+  if (wahr.every(Boolean)) zahl[k] = (zahl[k] ?? 0) + 1;
+};
+/** „Grün“ zählt nur, wenn die Lagen auch vorkamen */
+const kamVor = (...lagen: string[]): void => expect(lagen.filter((k) => !zahl[k])).toEqual([]);
 /** Stand vor dem Zug, ohne den Verlauf (das meiste am Kopieren, `n` reicht) */
 const copy = (st: State): State => structuredClone({ ...st, log: [] });
 const dran = (st: State): Player => st.players[st.phase === 'choose' ? st.dealer : st.turn];
@@ -86,6 +92,7 @@ class Tisch {
         tick(alt ? 'kommt zurück' : 'übernimmt');
         assert.ok(!st.players.find((p) => p.id === r.id)?.bot);
         tick('übernimmt am Zug', amZug?.id === r.id);
+        tick('übernimmt oder kommt zurück beim Stechen', st.pa?.s && !st.pa.s.k && st.pa.s.ids.includes(r.id));
       }
     } else if (w < 0.7) {
       if (gast.id !== st.host && !gast.bot) gast.online = !gast.online;
@@ -229,13 +236,15 @@ function szAngebot(st: State): void {
   }
 }
 
-function szSchritt(t: Tisch, R: Runde): void {
+function szSchritt(t: Tisch, R: Runde, schieber: boolean): void {
   const st = t.st;
   const vorher = copy(st);
   const p = dran(st);
   const w = t.pick();
   let a: Action;
+  // Nur wo fast alle schieben, ist der Stapel je leer
   if (st.phase === 'choose') a = { type: t.pick() < 0.5 ? 'keep' : 'take' };
+  else if (schieber && w < 0.97) a = { type: 'pass' };
   else if (w < 0.3) a = botDecide(viewFor(st, p.id), t.pick, 'normal')!;
   else if (w < 0.55) a = { type: 'swap', h: t.zug(3), m: t.zug(3) };
   else if (w < 0.62) a = { type: 'swapAll' };
@@ -405,14 +414,28 @@ describe('Schnautz im Zufall', () => {
               szNach(t.st, vor, p.id, R);
             continue;
           }
-          szSchritt(t, R);
+          szSchritt(t, R, g % 5 === 4);
         }
       } catch (e) {
         throw new Error(`Tisch ${g}, Partie ${runde}: ${(e as Error).message}`, { cause: e });
       }
     }
-    console.log(zahl);
-    expect(zahl['alle bis auf einen zugleich raus']).toBeGreaterThan(0);
+    if (process.env.JAGD_OUT) writeFileSync(process.env.JAGD_OUT, JSON.stringify(zahl, null, 1));
+    kamVor(
+      'neue Mitte aus der Ablage',
+      'beim Austeilen',
+      'niemand verliert',
+      'Klopfer verliert doppelt',
+      'mehrere zugleich raus',
+      'alle bis auf einen zugleich raus',
+      'Ende durch feuer',
+      'geht am Zug (choose)',
+      'geht am Zug (play)',
+      'übernimmt am Zug',
+      'weg nach drei Abläufen',
+      'Gastgeber zieht für jemanden, der weg ist',
+      'Duell gewertet',
+    );
   });
 });
 
@@ -506,6 +529,9 @@ describe('Pasch im Zufall', () => {
         if (!gezinkt) return x;
         if (art === 1 && x < 0.985) return zuletzt;
         if (art === 2 && x < 0.8) return zuletzt;
+        // Augen fürs erste freie obere Feld, so kommt der Bonus
+        const oben = art === 3 && x < 0.65 && erstes(t.st);
+        if (oben) return (Number(oben[1]) - 0.5) / 6;
         zuletzt = echt();
         return zuletzt;
       };
@@ -532,7 +558,7 @@ describe('Pasch im Zufall', () => {
           }
           const vor = copy(st);
           const id = dran(st).id;
-          if (t.pick() < 0.05) t.unruhe();
+          if (t.pick() < (st.pa?.s ? 0.3 : 0.05)) t.unruhe();
           else if (!dran(st).online && t.pick() < 0.5) t.tut(st.host, { type: 'skip' });
           else paZug(t, id, felder, art);
           // Neuladen ersetzt den Stand
@@ -542,10 +568,25 @@ describe('Pasch im Zufall', () => {
         throw new Error(`Tisch ${g}, Partie ${partie}: ${(e as Error).message}`, { cause: e });
       }
     }
-    console.log(zahl);
-    expect(zahl['Stechen zu dritt oder mehr']).toBeGreaterThan(0);
+    if (process.env.JAGD_OUT) writeFileSync(process.env.JAGD_OUT, JSON.stringify(zahl, null, 1));
+    kamVor(
+      'Anwürfeln zu dritt oder mehr gleich',
+      'geht im Anwürfeln',
+      'Joker',
+      'Joker streicht oben',
+      'Bonus',
+      'Bonus genau 63',
+      'Stechen zu dritt oder mehr',
+      'Stechen zu dritt oder mehr gleich',
+      'Stechen über mehrere Runden',
+      'geht im Stechen',
+      'übernimmt oder kommt zurück beim Stechen',
+    );
   });
 });
+
+/** Erstes freies oberes Feld der Person am Zug */
+const erstes = (st: State): PaField | undefined => OBEN.find((f) => st.pa?.P[dran(st)?.id]?.[f] === undefined);
 
 function paZug(t: Tisch, id: string, felder: PaField[], art: number): void {
   const st = t.st;
@@ -559,6 +600,9 @@ function paZug(t: Tisch, id: string, felder: PaField[], art: number): void {
   const geht = (a: Action): boolean => !paWhyNot(v, id, a);
   // Alle gleich gut: Der Ersatzzug nimmt immer das beste Feld, so liegen gern viele gleichauf
   if (art === 1) return fallbackMove(st, id, t.rng);
+  const oben = art === 3 && erstes(st);
+  if (oben && P.dice.filter((n) => n === Number(oben[1])).length > 2 && geht({ type: 'pascore', f: oben }))
+    return t.tut(id, { type: 'pascore', f: oben });
   const w = t.pick();
   if (w < 0.03) {
     const a = botDecide(v, t.pick, 'normal');
@@ -655,10 +699,9 @@ function paNach(
       const vorn = st.players.map((p) => p.id).filter((p) => summe(B.get(p)!) === hoch);
       tick('Stechen', vorn.length > 1);
       tick('Stechen zu dritt oder mehr', vorn.length > 2);
-      tick(
-        'Bonus',
-        [...B.values()].some((y) => OBEN.reduce((a, f) => a + y.felder.get(f)!, 0) >= 63),
-      );
+      const oben = [...B.values()].map((y) => OBEN.reduce((a, f) => a + y.felder.get(f)!, 0));
+      tick('Bonus', Math.max(...oben) >= 63);
+      tick('Bonus genau 63', oben.includes(63));
       S = { dabei: vorn, wuerfe: new Map(), raus: [] };
     }
   }
