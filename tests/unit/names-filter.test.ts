@@ -64,6 +64,7 @@ describe('nameOk', () => {
   it('trifft alle Beispiele, an denen sich auch der Server prüft, als Name und im Chat', () => {
     expect(beispiele.gesperrt.filter((t) => nameOk(t) || chatOk(t))).toEqual([]);
     expect(beispiele.erlaubt.filter((t) => !nameOk(t) || !chatOk(t))).toEqual([]);
+    expect(beispiele.unsichtbar.filter((t) => nameOk(t) || chatOk(t))).toEqual([]);
   });
 
   it('jeder Eintrag steht einmal und in Normalform in der Liste und sperrt sich selbst', () => {

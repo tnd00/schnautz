@@ -67,6 +67,13 @@ const forms = (s: string): string[] =>
     q.replace(/(?<![\p{L}\p{N}_])\d+|\d+(?![\p{L}\p{N}_])/gu, ''),
   ]);
 
+/**
+ * Was man beim Lesen sieht: Unsichtbare Zeichen mitten im Wort fallen weg („Hit\u200bler“). Dreht eins die Schrift um, ist
+ * der Text gesperrt (null). Wie public.name_ok
+ */
+const seen = (s: string): string | null =>
+  /[\u202a-\u202e\u2066-\u2069]/.test(s) ? null : s.replace(/[\u00ad\u200b-\u200f\u2060-\u2064\ufeff]/g, '');
+
 const rawOk = (s: string): boolean => {
   const t = s.toLowerCase().normalize('NFC');
   return !names.raw.some((x) => t.includes(x));
@@ -77,16 +84,20 @@ const rawOk = (s: string): boolean => {
  * tschechische „hůře“ (schlechter) sieht ohne Akzente aus wie „Hure“ und fällt deshalb vorher heraus, ebenso „kyš“ (husch)
  * und „špic“ (Spitz)
  */
-export function chatOk(s: string): boolean {
-  const t = s.normalize('NFC').replace(/hůře|kyš|špic/gi, ' ');
-  return rawOk(t) && forms(t).every((q) => nameOk(nameWords(q).join(' ').replace(FINE, '')));
+export function chatOk(text: string): boolean {
+  const t = seen(text)
+    ?.normalize('NFC')
+    .replace(/hůře|kyš|špic/gi, ' ');
+  return t !== undefined && rawOk(t) && forms(t).every((q) => nameOk(nameWords(q).join(' ').replace(FINE, '')));
 }
 
 /**
  * Gesperrt nach der Liste, auch mit gedehnten Buchstaben („fuuuck“): drei und mehr gleiche zählen als einer und als
  * zwei. extra für Tests und spätere Zusätze
  */
-export function nameOk(s: string, extra: readonly string[] = []): boolean {
+export function nameOk(name: string, extra: readonly string[] = []): boolean {
+  const s = seen(name);
+  if (s === null) return false;
   const stems = [...names.stems, ...extra];
   const bad = (t: string): boolean =>
     stems.some((x) => t.includes(x)) || names.words.some((x) => ` ${t} `.includes(` ${x} `));
