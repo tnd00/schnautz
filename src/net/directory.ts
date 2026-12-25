@@ -128,6 +128,8 @@ let warned = false;
 /** Letzte Meldung abgelehnt */
 let refused = false;
 let sentAt = 0;
+/** W114: Wievielte Meldung das war, mit einer anderen Nummer können zwei gleichzeitig unterwegs sein */
+let sentNr = 0;
 
 /** W100: Was der Server über die Konten am Tisch weiß, nur an Tischen mit Einsatz gebraucht */
 const D = {
@@ -147,10 +149,38 @@ const D = {
   /** Letzter Takt oder letzte Antwort des Vermittlungsservers an `peer` */
   at: 0,
   peer: null as Peer | null,
+  /** W114: Zuletzt gemeldete Nummer, undefined ohne, null heißt von diesem Gastgeber noch nichts */
+  n: null as number | null | undefined,
+  /** W114: Alle sind bereit, gemeldet wird schon die Nummer der nächsten Partie (dirNext) */
+  next: false,
 };
-/** Was beim ersten Setzen für die Partie festgeschrieben wird */
+
+/** W114: Nur call.ts, solange der Start auf den Server wartet. true, wenn sich etwas geändert hat */
+export function dirNext(on: boolean): boolean {
+  const neu = D.next !== on;
+  D.next = on;
+  return neu;
+}
+
+/** W114: Kennt der Server p_since und p_n? Ab dem ersten Nein in dieser Sitzung nie mehr mitschicken */
+let nummerOk = true;
+/** Darüber nimmt er keine an (tisch_nummer.sql) */
+const N_MAX = 100_000;
+/**
+ * W114: Beginn des Abends und Nummer der Partie, die läuft, zuletzt lief oder gleich beginnt, nur um Coins. Der Server
+ * lässt niemanden für eine spätere bezahlen. Nach einem Wechsel stammt beides vom vorigen Gastgeber, und eine krumme Zahl
+ * kostete den ganzen Eintrag
+ */
+function nummerOf(st: State): { p_since?: number; p_n?: number } {
+  const { since = 0, starts = 0 } = st.evening ?? {};
+  const n = starts + (D.next ? 1 : 0);
+  const ok = Number.isSafeInteger(since) && since > 0 && Number.isInteger(n) && n >= 0 && n <= N_MAX;
+  return nummerOk && st.rules.stake && ok ? { p_since: since, p_n: n } : {};
+}
+
+/** Was beim ersten Setzen für die Partie festgeschrieben wird, dazu ihre Nummer (W114) */
 const stakeSig = (st: State, code: string): string =>
-  st.rules.stake ? JSON.stringify([code, st.game, st.rules.stake, kontenOf(st, 8)]) : '';
+  st.rules.stake ? JSON.stringify([code, st.game, st.rules.stake, kontenOf(st, 8), nummerOf(st)]) : '';
 
 /** W100: Kennt der Server genau diese Konten? `no`: Eine Meldung seit `from` ist abgelehnt oder unbeantwortet */
 export function dirSure(st: State, code: string, from: number): 'ok' | 'wait' | 'no' {
@@ -268,21 +298,26 @@ export function dirTick(st: State, code: string, close?: boolean): void {
     tableKeys(code).length,
   ]);
   const now = Date.now();
-  if (D.st !== st) Object.assign(D, { st, base: now, sure: '', out: 0, no: 0, heard: false, lost: false });
+  if (D.st !== st) Object.assign(D, { st, base: now, sure: '', out: 0, no: 0, heard: false, lost: false, n: null });
   const konten = stakeSig(st, code);
   const gap = testMs(SURE_MS);
+  // W114: Eine andere Nummer nimmt der Server immer und ganz an, und auf sie wartet beim Start der ganze Tisch
+  const nummer = nummerOf(st);
+  const other = nummer.p_n !== undefined && D.n !== null && nummer.p_n !== D.n;
   const news = konten
-    ? (sig !== sentSig || konten !== D.sure || fresh) && now - Math.max(sentAt, D.base) >= gap
+    ? other || ((sig !== sentSig || konten !== D.sure || fresh) && now - Math.max(sentAt, D.base) >= gap)
     : (sig !== sentSig || fresh) && now - sentAt >= MIN_MS;
   if (sentAt && now - sentAt < EVERY_MS && !news) return;
-  const counts = now - D.base >= gap;
+  const counts = other || now - D.base >= gap;
   // Einen Wechsel übernimmt der Server immer, und die Schlüssel der Gäste vom vorigen Gastgeber sind damit wertlos
   const change = tableKeys(code).length > 1;
   sentSig = sig;
   sentAt = now;
   if (D.sure !== konten) D.sure = '';
   D.out = now;
-  void melden(st, code, frei, laeuft, keys)
+  D.n = nummer.p_n;
+  const nr = ++sentNr;
+  void melden(st, code, frei, laeuft, keys, nummer)
     .catch(() => null)
     .then((ok) => {
       // Ohne Antwort oder zu früh: bald noch einmal, eine Absage wartet auf die nächste halbe Minute
@@ -290,10 +325,16 @@ export function dirTick(st: State, code: string, close?: boolean): void {
       refused = ok === false || ok === 'lost';
       if (ok === true && (counts || change)) heirsKnown(code, keys);
       if (D.st !== st) return;
-      Object.assign(D, { out: 0, base: Date.now() });
+      D.base = Date.now();
       // Eine andere Absage (etwa zu viele Tische hinter einer Adresse) kann gleich vorbei sein, und bis dahin kann kein
       // Gast sein Konto beweisen. Also läuft um Coins auch keine Frist für ihn
       if (ok === true || ok === 'lost') Object.assign(D, { heard: true, lost: ok === 'lost' });
+      // W114: Danach ging schon eine andere hinaus, nur deren Antwort zählt. Kam die zuerst, ist offen, welche gilt
+      if (nr !== sentNr) {
+        if (D.sure !== konten) D.sure = '';
+        return;
+      }
+      D.out = 0;
       if (ok === 'soon') return;
       if (ok !== true) D.no = D.base;
       else if (counts) D.sure = konten;
@@ -311,6 +352,7 @@ async function melden(
   frei: number,
   laeuft: boolean,
   keys: readonly string[],
+  nummer: ReturnType<typeof nummerOf>,
 ): Promise<boolean | 'soon' | 'lost' | null> {
   const me = st.players.find((p) => p.id === App.me);
   if (me && !me.dh) {
@@ -344,15 +386,23 @@ async function melden(
     // W57: Sonderregeln für die App, nur wenn es welche gibt (passt so auch zur Datenbank vor 20261210200000)
     ...regelnOf(st),
     ...avatarOf(st),
+    ...nummer,
   };
   let res = await rpc('tisch_melden', body);
-  // W74: Kennt die Datenbank p_avatar noch nicht (vor S6), lehnt PostgREST den ganzen Aufruf ab (PGRST202). Dann
-  // sofort ohne Avatar und in dieser Sitzung nie mehr mit, damit der Tisch in der Liste bleibt
-  if (res.status === 404 && 'p_avatar' in body && (await codeOf(res)) === 'PGRST202') {
+  // Kennt die Datenbank eine Angabe noch nicht, lehnt PostgREST den ganzen Aufruf ab (PGRST202) und sagt nicht, welche.
+  // Dann sofort ohne sie und in dieser Sitzung nie mehr mit, damit der Tisch in der Liste bleibt. Erst ohne Nummer
+  // (W114), denn jede Datenbank, die sie kennt, kennt auch p_avatar (W74)
+  const unknown = async () => res.status === 404 && (await codeOf(res)) === 'PGRST202';
+  if ('p_n' in body && (await unknown())) {
+    nummerOk = false;
+    delete body.p_since;
+    delete body.p_n;
+    res = await rpc('tisch_melden', body);
+  }
+  if ('p_avatar' in body && (await unknown())) {
     avatarOk = false;
-    const rest: Partial<typeof body> = { ...body };
-    delete rest.p_avatar;
-    res = await rpc('tisch_melden', rest);
+    delete body.p_avatar;
+    res = await rpc('tisch_melden', body);
   }
   if (!res.ok) {
     // Nachfolger nach einem Absturz: Bis 75 s nach der letzten Meldung gilt nur der alte Schlüssel

@@ -22,7 +22,7 @@ import { leaveTable } from '../ui/events';
 import { showReject } from '../ui/feedback';
 import { seqMsOf } from '../ui/shithead/sequence';
 import { accSaid } from './beleg';
-import { dirEarly, dirLost, dirSure, dirTick, testMs } from './directory';
+import { dirEarly, dirLost, dirNext, dirSure, dirTick, testMs } from './directory';
 import { H, hostCommit } from './host';
 import { ffwdInLog } from './pace';
 import { paySync } from './unpaid';
@@ -105,6 +105,7 @@ function stop(): void {
   if (C.iv) clearInterval(C.iv);
   Object.assign(C, { iv: null, st: null, quiet: 0, at: 0, naps: 0, mute: 0, lone: false });
   H.hold = null;
+  dirNext(false);
   clear();
 }
 
@@ -154,7 +155,10 @@ function tick(): void {
   C.mute = dirEarly(st) && st.players.some((p) => !p.bot && p.id !== st.host) ? C.mute || now : 0;
   const mute = C.mute ? now - C.mute : 0;
   H.hold = mute < testMs(CALL.hold) ? null : mute < testMs(CALL.long) ? 'wait' : 'long';
-  if (step(st, now) || JSON.stringify([H.call, H.goAt, H.hold]) !== was) hostCommit();
+  const changed = step(st, now);
+  // W114: Beginnt sie doch nicht, gilt sofort wieder die alte Nummer, sonst ließe sich die nächste Partie vorab bezahlen
+  if (!C.ask && dirNext(false)) dirTick(st, App.code);
+  if (changed || JSON.stringify([H.call, H.goAt, H.hold]) !== was) hostCommit();
 }
 
 const idsOf = (st: State, bot: boolean): string => String(st.players.flatMap((p) => (!!p.bot === bot ? [p.id] : [])));
@@ -278,6 +282,7 @@ function step(st: State, now: number): boolean {
   }
   if (now < C.open) return false;
   C.ask ||= now;
+  dirNext(true);
   dirTick(st, App.code);
   const err = beginNow(st, now, solo);
   if (err === 'wait') {
@@ -293,7 +298,7 @@ function step(st: State, now: number): boolean {
   return true;
 }
 
-/** Partie beginnen, sobald das Verzeichnis die Konten kennt (`solo` setzt nicht). `wait`: gleich noch einmal */
+/** Partie beginnen, sobald das Verzeichnis die Konten und die Nummer (W114) kennt (`solo` setzt nicht). `wait`: gleich noch einmal */
 function beginNow(st: State, now: number, solo: boolean): ActResult | 'wait' {
   const inTime = now - C.ask < testMs(CALL.confirm);
   const sure = solo ? 'ok' : dirSure(st, App.code, C.ask);
