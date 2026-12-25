@@ -434,11 +434,11 @@ function hostOpen(resume: boolean): void {
     // webrtc betrifft nur eine einzelne Verbindung (kaputtes Angebot eines Gasts), der Tisch bleibt erreichbar
     if (t === 'peer-unavailable' || t === 'webrtc') return;
     setNet('reconnecting');
-    if (peer.destroyed) {
-      setTimeout(() => {
-        if (cur()) hostOpen(true);
-      }, 3000);
-    } else if (peer.disconnected) keepSignal(peer, cur);
+    // PeerJS meldet den Fehler, bevor es den Peer zerstört (etwa „zu viele Verbindungen“), deshalb erst später nachsehen
+    setTimeout(() => {
+      if (cur() && peer.destroyed) hostOpen(true);
+    }, 3000);
+    if (peer.disconnected && !peer.destroyed) keepSignal(peer, cur);
   });
   H.hb ??= setInterval(hostHeartbeat, HEARTBEAT_MS);
 }
@@ -454,6 +454,7 @@ function hostFail(msg: string, destroyDelay = 0): void {
   releaseHostLock();
   App.role = null;
   App.view = null;
+  setNet('off');
   showScreen('start');
   renderResume();
   showStartError(msg);
