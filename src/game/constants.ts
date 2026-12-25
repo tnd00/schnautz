@@ -217,3 +217,6 @@ export function cloneRules(r: Readonly<Rules> = DEFAULT_RULES): Rules {
 export const CHAT_MAX = 240;
 /** W28: Und so lang in der Lobby */
 export const LOBBY_CHAT_MAX = 120;
+
+/** Größter Zähler aus dem Netz: Bei 1e308 ändert + 1 nichts mehr, und die Nummer der Partie ist beim Server ein integer */
+export const COUNT_MAX = 2e9;

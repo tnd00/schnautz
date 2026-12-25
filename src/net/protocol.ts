@@ -254,7 +254,7 @@ export function asReject(m: unknown): Reject | null {
   if (entries.length > REJECT_MAX_ARGS) return null;
   const out: RejectArgs = {};
   for (const [k, v] of entries) {
-    const ok = REJECT_ARG[k];
+    const ok = Object.hasOwn(REJECT_ARG, k) && REJECT_ARG[k];
     if (!ok || !ok(v)) return null;
     out[k] = v as string | number;
   }

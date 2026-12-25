@@ -8,7 +8,7 @@
  * zusätzlich selbst (num, esc, CSS.escape).
  */
 import { LOG } from '../content/texts/log';
-import { CHAT_MAX, EMOTES_ALL, PA_FIELDS, SOUNDS_ALL, TOSS_ALL } from '../game/constants';
+import { COUNT_MAX, CHAT_MAX, EMOTES_ALL, PA_FIELDS, SOUNDS_ALL, TOSS_ALL } from '../game/constants';
 import { isGame } from '../game/games';
 import { LINE_ID, PHRASE_ID } from '../game/chat-ids';
 import { cosmFix } from '../game/cosmetics';
@@ -41,6 +41,7 @@ const arr = (x: unknown): unknown[] => (Array.isArray(x) && x.length <= MANY ? x
 /** Längster Countdown in ms. Das Ergebnisblatt probiert beim Einpassen jede Sekunde davon durch (fitWait) */
 const NEXT_MAX_MS = 600_000;
 const clamp = (x: unknown, max: number): number => Math.min(max, Math.max(0, num(x)));
+const count = (x: unknown): number => clamp(x, COUNT_MAX);
 
 const id = (x: unknown): string => (typeof x === 'string' && ID_RE.test(x) ? x : bad());
 /** Kennung, die auch fehlen, leer oder null sein darf */
@@ -140,6 +141,8 @@ function player(x: unknown): void {
   const p = obj(x);
   p.id = id(p.id);
   p.name = cleanViewName(p.name);
+  // Die App liest beides als Wahrheitswert, ein anderer Typ verwürfe ihre ganze Lobby
+  for (const k of ['online', 'ready']) if (k in p) p[k] = !!p[k];
   numsIn(p, PLAYER_NUMS);
   if (p.dh != null && !(typeof p.dh === 'string' && ID_RE.test(p.dh))) delete p.dh;
   if (p.sl != null && !(typeof p.sl === 'string' && SEAL_RE.test(p.sl))) delete p.sl;
@@ -174,7 +177,7 @@ const known = (x: unknown): boolean => {
 function logEntry(x: unknown): void {
   const e = obj(x);
   const k = oneOf(e.k, KINDS);
-  e.n = num(e.n);
+  e.n = count(e.n);
   for (const f of ['p', 'to', 'by', 'start', 'first', 'att', 'def', 'caller', 'kami', 'on'])
     if (f in e) e[f] = idOpt(e[f]);
   for (const f of ['name', 'fn', 'tn', 'onName']) if (e[f] != null) e[f] = cleanViewName(e[f]);
@@ -201,7 +204,7 @@ function logEntry(x: unknown): void {
       // Englisch am Tisch: Kennungen von Kurz- und KI-Sprüchen, sonst fallen sie weg (der Text bleibt)
       if ('ph' in e && !(typeof e.ph === 'string' && PHRASE_ID.test(e.ph))) delete e.ph;
       if ('line' in e && !(typeof e.line === 'string' && LINE_ID.test(e.line))) delete e.line;
-      if (typeof e.text === 'string') e.text = cut(e.text, CHAT_MAX);
+      e.text = cut(String(e.text ?? ''), CHAT_MAX);
       break;
     case 'takeover':
       e.from = cleanViewName(e.from);
@@ -344,6 +347,8 @@ function cb(x: unknown, whole: boolean): void {
       return s;
     }),
   );
+  // Zwei Decks haben 104 Karten. Beim Blindtausch wächst die Szene mit dem Quadrat der Karten vor den Leuten
+  if (Object.values(c.P as Record<string, unknown[]>).reduce((n, row) => n + row.length, 0) > MANY) bad();
   if (c.hold != null) {
     const h = obj(c.hold);
     h.by = id(h.by);
@@ -365,8 +370,14 @@ function cb(x: unknown, whole: boolean): void {
   c.left = ids(c.left);
   c.resets = ids(c.resets);
   numsIn(c, ['sid', 't', 'rid', 'decks']);
-  if (c.know != null) c.know = whole ? rec(c.know, (k) => rec(k, KNOW)) : rec(c.know, KNOW);
-  if (c.reveal != null) c.reveal = whole ? rec(c.reveal, REVEAL) : REVEAL(c.reveal);
+  // Im Stand stehen beide immer da, viewFor liest sie ohne nachzusehen
+  if (whole) {
+    c.know = rec(c.know, (k) => rec(k, KNOW));
+    c.reveal = rec(c.reveal, REVEAL);
+    return;
+  }
+  if (c.know != null) c.know = rec(c.know, KNOW);
+  if (c.reveal != null) c.reveal = REVEAL(c.reveal);
 }
 
 function pa(x: unknown): void {
@@ -399,11 +410,14 @@ function common(t: O, whole: boolean): void {
   for (const k of ['knocker', 'winner', 'loser']) t[k] = idOpt(t[k]);
   numsIn(t, ['round', 'dealer', 'turn', 'afterKnock', 'passes', 'turns', 'n', 'games', 'seq']);
   // Im Stand Karten, in der Ansicht nur Anzahlen
-  for (const k of ['deck', 'discard', 'spare']) if (t[k] != null) t[k] = cardsOrN(t[k]);
+  for (const k of ['deck', 'discard', 'spare'])
+    if (whole && k !== 'spare') t[k] = cards(t[k]);
+    else if (t[k] != null) t[k] = cardsOrN(t[k]);
   t.hands = rec(t.hands, cardsOrN);
   t.middle = cards(t.middle);
   t.log = arr(t.log).filter(known);
   (t.log as unknown[]).forEach(logEntry);
+  if (t.n != null) t.n = count(t.n);
   if (t.last != null) {
     const l = obj(t.last);
     oneOf(l.k, KINDS);
@@ -479,7 +493,10 @@ export function sanitizeView(v: View): boolean {
       t.call = { ms: clamp(c.ms, NEXT_MAX_MS), wait: ids(c.wait) };
     }
     if (t.hold !== 'wait' && t.hold !== 'long') delete t.hold;
-    if (t.eve != null) t.eve = nums(t.eve).slice(0, 3);
+    if (t.eve != null)
+      t.eve = nums(t.eve)
+        .slice(0, 3)
+        .map((x, i) => (i ? count(x) : x));
     // W66, W70: Der Merker ist nur wahr oder fehlt, die App liest ihn als `openLocked`
     const r = obj(t.rules);
     if ('locked' in r && (r.locked !== true || r.open !== true)) delete r.locked;
