@@ -16,6 +16,7 @@ import { nameOf } from '../helpers';
 import { renderSh } from '../render/shithead';
 import { dragLanded } from '../table/drag';
 import { renderTable } from '../table/index';
+import { calm } from '../prefs';
 import { sfx } from '../sound';
 import { taunt } from '../taunts';
 import { SH_TABLE } from '../../content/texts/table-sh';
@@ -148,8 +149,9 @@ export function shPlan(prev: View, v: View, fresh: LogEntry[]): Step[] {
   }
   if (!steps.length || steps.length > MAX_STEPS || totalMs(steps) > MAX_TOTAL_MS) return [];
   if (JSON.stringify(pile) !== JSON.stringify(v.sh.pile) || burned !== num(v.sh.burned)) return [];
-  // Der Zug, der den Shithead festlegt, kommt in Zeitlupe. Er zählt nicht gegen die Obergrenze
-  const d = decisivePlay(fresh);
+  // Der Zug, der den Shithead festlegt, kommt in Zeitlupe. Er zählt nicht gegen die Obergrenze. Ruhig fliegt nichts,
+  // also wartet auch niemand (calm statt reduceMotion: am nativen Tisch läuft die Zeitlupe in der App)
+  const d = calm() ? null : decisivePlay(fresh);
   if (d) steps.forEach((s) => s.k === 'play' && s.e === d && (s.slow = true));
   planFresh = fresh;
   SEQ.prev = prev;

@@ -502,12 +502,15 @@ export function emojiFly(pid: string | undefined, ch: string): void {
   $('#fly').appendChild(el);
   const tilt = (Math.random() - 0.5) * 34;
   el.animate(
-    [
-      { transform: 'translateY(20px) scale(.4)', opacity: 0 },
-      { transform: `translateY(-30px) scale(1.55) rotate(${tilt}deg)`, opacity: 1, offset: 0.22 },
-      { transform: `translateY(-90px) scale(1.25) rotate(${-tilt}deg)`, opacity: 1, offset: 0.7 },
-      { transform: 'translateY(-160px) scale(1)', opacity: 0 },
-    ],
+    // Ruhig steht sie nur da, wie das Zeichen im Soundboard (soundFly)
+    reduceMotion()
+      ? [{ opacity: 0 }, { opacity: 1, offset: 0.2 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }]
+      : [
+          { transform: 'translateY(20px) scale(.4)', opacity: 0 },
+          { transform: `translateY(-30px) scale(1.55) rotate(${tilt}deg)`, opacity: 1, offset: 0.22 },
+          { transform: `translateY(-90px) scale(1.25) rotate(${-tilt}deg)`, opacity: 1, offset: 0.7 },
+          { transform: 'translateY(-160px) scale(1)', opacity: 0 },
+        ],
     { duration: 1900, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'forwards' },
   ).onfinish = () => el.remove();
   setTimeout(() => {

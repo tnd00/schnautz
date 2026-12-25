@@ -214,12 +214,12 @@ function rulesSh(R: ShRules): Secs {
       'Whoever holds the lowest card in hand starts. ' +
         (free.length ? `${listJoin(free)} ${free.length > 1 ? "don't" : "doesn't"} count for this. ` : '') +
         'If several hold the same card, priority moves on one seat with every game.',
-      'You play one or more cards of the same rank on the pile. They must be as high as or higher than the top card. Then you draw back up to three cards in hand while the deck lasts.',
+      'You play one or more cards of the same rank on the pile. They must be as high as or higher than the top card. Then you draw back up to three cards in hand while the draw pile lasts.',
       "If you can't or won't play, you pick up the whole pile and your turn is over.",
     ),
     sec(
       'Table cards',
-      "Once deck and hand are empty, you play your face-up table cards. Then come the face-down ones, blind and one at a time. If the flipped card doesn't fit, you pick up the pile along with it.",
+      "Once the draw pile and your hand are empty, you play your face-up table cards. Then come the face-down ones, blind and one at a time. If the flipped card doesn't fit, you pick up the pile along with it.",
     ),
     jsec('Specials', 'Special cards', ...sp),
     R.four
@@ -278,7 +278,7 @@ function rulesDurak(R: DkRules): Secs {
     ),
     sec(
       'Bito and drawing',
-      'Once everything is beaten, the attack is fended off as soon as everyone else passes or no more cards fit in. That is called Bito. The cards go to the bito pile and are out of the game, the defender attacks next. Whoever picked up sits out, then the person after them attacks.',
+      'Once everything is beaten, the attack is fended off as soon as everyone else passes or no more cards fit in. That is called Bito. The cards go to the Bito pile and are out of the game, the defender attacks next. Whoever picked up sits out, then the person after them attacks.',
       `Then everyone draws back up to ${DK_HAND} cards while the deck lasts. Attacker first, then the others in turn, the defender last.`,
     ),
     R.transfer
@@ -289,7 +289,7 @@ function rulesDurak(R: DkRules): Secs {
         )
       : sec(
           'Transfer',
-          'Transfer is a switch in the lobby and normally off. When on, the defender may transfer with the same rank before the first beat. Then the next person has to defend it all.',
+          'Transfer is a switch in the lobby and normally off. When on, the defender may transfer with the same rank before beating any card. Then the next person has to defend it all.',
         ),
     sec(
       'Who starts',

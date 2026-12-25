@@ -110,8 +110,9 @@ export function renderEmotes(): void {
     const mine = el.id === 'emotes';
     el.innerHTML = emotesHTML(mine ? '' : 'o') + (mine ? CLOSE : '');
     if (sel)
+      // Gesperrte Knöpfe nehmen keinen Fokus an, er fiele sonst nach der dritten Reaktion ganz aus dem Fenster
       (
-        el.querySelector<HTMLElement>(sel) ??
+        el.querySelector<HTMLElement>(`${sel}:enabled`) ??
         el.querySelector<HTMLElement>('[aria-selected="true"], [data-act="tosscancel"]')
       )?.focus();
   });

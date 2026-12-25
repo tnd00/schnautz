@@ -3,6 +3,52 @@
   "what": "changelog",
   "data": [
     {
+      "v": "2.31.0",
+      "date": "2026-12-25",
+      "title": "Nachgelesen",
+      "groups": [
+        {
+          "h": "Regeln",
+          "items": [
+            "Die Regeln sind Satz für Satz mit dem Spiel verglichen. An ein paar Stellen stand Unsinn, jetzt streitet ihr euch wieder nur untereinander."
+          ]
+        },
+        {
+          "h": "Am Tisch",
+          "items": [
+            "Spicker sagt jetzt dazu, welche Karte jemand anschaut oder tauscht. Merken musst du sie dir trotzdem selbst.",
+            "Schnappt dir in Spicker jemand die letzte Karte weg, während du eine von der Ablage hältst, hängt der Tisch nicht mehr. Du legst sie einfach zurück.",
+            "Kurz rausgehen und wiederkommen dreht die Uhr nicht mehr zurück. Netter Versuch.",
+            "Eine neue KI sagt in der Lobby wieder Hallo. Zwei Wochen lang war sie dafür zu fein.",
+            "Triffst du bei vollem Tisch jemanden mit einem Wurf, wackelt die Kachel dort, wo sie steht. Vorher hüpfte sie an den Rand.",
+            "Mit „Ruhig“ ist es jetzt wirklich ruhig, auch glänzende Kartenrücken halten still.",
+            "VoiceOver sagt an, wenn die KI für dich gepasst hat und wenn du plötzlich Gastgeber bist."
+          ]
+        },
+        {
+          "h": "Tische um Coins",
+          "items": [
+            "Beginnt die Partie, während du noch überlegst, ob du gehst, fragen wir noch einmal nach. Dein Einsatz verschwindet nicht mehr ohne Warnung.",
+            "Werden bei Durak zwei gleichzeitig fertig, zählt für beide derselbe Platz, auch wenn der Tisch danach abbricht."
+          ]
+        },
+        {
+          "h": "Aufmachen und Beitreten",
+          "items": [
+            "Kein Netz beim Aufmachen? Nach ein paar Sekunden sagt dir die Warteseite, woran es liegt.",
+            "Hat der Tisch noch eine ältere Version, sagt dir die App das jetzt, statt aufs Netz zu schimpfen."
+          ]
+        },
+        {
+          "h": "Namen und Daten",
+          "items": [
+            "Der Filter für Schimpfwörter kennt mehr Wörter und mehr Tricks. Dafür dürfen Nazım und ein tschechisches „snažit“ jetzt durch.",
+            "Spielt ihr ohne Coins, erfährt am Tisch niemand mehr die Kennung deines Kontos, auch nicht am Ende der Partie."
+          ]
+        }
+      ]
+    },
+    {
       "v": "2.30.0",
       "date": "2026-12-25",
       "title": "Mit offenen Karten",
