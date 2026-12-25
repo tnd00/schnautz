@@ -116,7 +116,9 @@ function after(st: State, b: Snap, by: string, at: string): void {
     if (e.k !== 'shburn') continue;
     expect(e.cnt, at).toBe(pile.length);
     const four = pile.slice(-4).map(rankOf);
-    expect(e.four ? four.length === 4 && new Set(four).size === 1 : four.at(-1) === '10', `${at}: Verbrennen`).toBe(true);
+    expect(e.four ? four.length === 4 && new Set(four).size === 1 : four.at(-1) === '10', `${at}: Verbrennen`).toBe(
+      true,
+    );
     burned += pile.length;
     pile = [];
   }
@@ -158,7 +160,10 @@ function look(st: State, pid: string, at: string): void {
   const S = st.sh!;
   const may = new Set([...S.pile, ...Object.values(S.P).flatMap((P) => P.up), ...S.P[pid].hand]);
   const seen = cardsIn({ ...v, log: 0, last: 0 });
-  expect(seen.filter((c) => !may.has(c) || !CARD.test(c)), `${at}: ${pid} sieht zu viel`).toEqual([]);
+  expect(
+    seen.filter((c) => !may.has(c) || !CARD.test(c)),
+    `${at}: ${pid} sieht zu viel`,
+  ).toEqual([]);
   const same = (a: Action): string | null => act(structuredClone(st), pid, a, () => 0.5)?.e ?? null;
   expect(!shCanThrow(v, pid), `${at}: Reinwerfen`).toBe(!!same({ type: 'shthrow' }));
   expect(!shCanBomb(v, pid), `${at}: Bombe`).toBe(!!same({ type: 'shbomb' }));
