@@ -18,6 +18,7 @@ import { App } from '../ui/app';
 import { isApp } from '../ui/native';
 import { LS } from '../ui/storage';
 import { deviceHash, deviceId } from './device';
+import { cleanName } from './ids';
 import { chainOf, heirsOf, newKey, setChain, setHeirs, type Heir } from './dirkeys';
 import { noLive } from './nolive';
 import { toast } from '../ui/feedback';
@@ -493,7 +494,13 @@ export async function listTables(): Promise<OpenRow[]> {
     if (!res.ok) return [];
     const rows: unknown = await res.json();
     // W100: Um Coins geht es nur in der App
-    return Array.isArray(rows) ? rows.filter(isRow).filter((r) => isApp() || !r.stake) : [];
+    // Den Namen schreibt ein Fremder: Richtungszeichen drehten ihn sonst am Filter des Servers vorbei
+    return Array.isArray(rows)
+      ? rows
+          .filter(isRow)
+          .filter((r) => isApp() || !r.stake)
+          .map((r) => ({ ...r, gastgeber: cleanName(r.gastgeber) }))
+      : [];
   } catch {
     return [];
   }

@@ -68,11 +68,11 @@ const forms = (s: string): string[] =>
   ]);
 
 /**
- * Was man beim Lesen sieht: Unsichtbare Zeichen mitten im Wort fallen weg („Hit\u200bler“). Dreht eins die Schrift um, ist
- * der Text gesperrt (null). Wie public.name_ok
+ * Was man beim Lesen sieht: Unsichtbare Zeichen mitten im Wort fallen weg („Hit\u200bler“), alle, die Unicode so führt,
+ * auch Variantenwähler. Dreht eins die Schrift um, ist der Text gesperrt (null). Wie public.name_ok
  */
 const seen = (s: string): string | null =>
-  /[\u202a-\u202e\u2066-\u2069]/.test(s) ? null : s.replace(/[\u00ad\u200b-\u200f\u2060-\u2064\ufeff]/g, '');
+  /[\u202a-\u202e\u2066-\u2069]/.test(s) ? null : s.replace(/\p{Default_Ignorable_Code_Point}/gu, '');
 
 const rawOk = (s: string): boolean => {
   const t = s.toLowerCase().normalize('NFC');
