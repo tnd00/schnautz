@@ -135,7 +135,7 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
   abort: (t, e) => [
     'big',
     t.who(e.p, e.name) +
-      t.vb(e.p, ' called off the game.', ' called off the game.') +
+      t.vb(e.p, ' canceled the game.', ' canceled the game.') +
       (e.bets ? ' All bets are void.' : ''),
   ],
   ffwd: (t, e) => [
@@ -417,7 +417,7 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
     t.who(e.p, e.name) +
       t.vb(e.p, ' discard ', ' discards ') +
       t.card(e.c) +
-      (e.power ? t.vb(e.p, ' and get to ', ' and gets to ') + CB_POWER[e.power].may : '') +
+      (e.power ? t.vb(e.p, ' and get to ', ' and gets to ') + CB_POWER[e.power].may.replace(' their ', t.vb(e.p, ' your ', ' their ')) : '') +
       '.',
   ],
   cbpeek: (t, e) => [

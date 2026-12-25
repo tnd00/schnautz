@@ -22,7 +22,7 @@ export const PA_FIELD_NAME: Readonly<Record<PaField, string>> = {
 
 /** Die Fähigkeiten bei Sneak Peek, Zeichen, Name und was sie erlauben (nach „may“). König nur mit Hausregel */
 export const CB_POWER = {
-  peek: { sign: '👁️', name: 'Look', may: 'look at a card' },
+  peek: { sign: '👁️', name: 'Look', may: 'look at one of their cards' },
   spy: { sign: '🔍', name: 'Spy', may: 'spy' },
   swap: { sign: '🔀', name: 'Blind swap', may: 'swap blind' },
   king: { sign: '👑', name: 'King swap', may: 'look at two cards and swap' },

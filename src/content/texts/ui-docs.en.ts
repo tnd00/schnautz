@@ -12,7 +12,7 @@ export const RESULT = {
   toLobby: 'To lobby',
   toLobbyShort: 'Lobby',
   ffwdOn: '⏩ The AIs are playing it out.',
-  ffwd: '⏩ Fast forward',
+  ffwd: '⏩ Fast-forward',
   peek: 'View table',
   peekShort: 'Table',
   force: "Don't wait",
@@ -21,7 +21,7 @@ export const RESULT = {
   rematch: '⚔️ Rematch',
   rematchAccept: 'Accept rematch',
   botsOnly: (fast: boolean): string =>
-    `Only AIs left in the game. ${fast ? 'The AIs will play it out.' : 'The host can fast forward.'}`,
+    `Only AIs left in the game. ${fast ? 'The AIs will play it out.' : 'The host can fast-forward.'}`,
   me: 'You',
   canBet: (names: string[], _meBets: boolean): string => `${listAnd(names)} can still bet.`,
   rematchTip: (vs: string): string =>

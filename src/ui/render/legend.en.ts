@@ -103,7 +103,7 @@ function legendDurak(rules: Rules): LegendItem[] {
   it.push([
     '✓',
     'Bito',
-    'All beaten and nobody piles on anymore. The cards go on the bito pile, the defender attacks next.',
+    'All beaten and nobody piles on anymore. The cards go on the Bito pile, the defender attacks next.',
     'e',
   ]);
   it.push([
@@ -209,7 +209,7 @@ function legendPasch(rules: Rules): LegendItem[] {
     ]);
   if (R.call) it.push(['📢', 'Call it', 'Before the second roll, call a box and only score there.', 'e']);
   if (R.order) it.push(['↓', 'Top to bottom', 'Always the topmost open box.', 'e']);
-  it.push(['🤝', 'Opening roll and roll-off', 'Highest roll starts, a tie at the top rolls again.', 'e']);
+  it.push(['🤝', 'Opening roll and roll-off', 'Highest roll starts, a tie for the win goes to a roll-off.', 'e']);
   return it;
 }
 
