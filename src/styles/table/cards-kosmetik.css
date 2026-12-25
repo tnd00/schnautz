@@ -202,10 +202,7 @@
       100% 100%;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  @scope ([data-kr='holo']) to ([data-kr]:not([data-kr='holo'])) {
-    :scope .card.back::before {
-      animation: none;
-    }
-  }
+/* Ohne :where, sonst schlägt :scope die Regel. Ruhig im Spiel zählt wie das Gerät, die Klasse deckt beides ab */
+html.calm .card.back::before {
+  animation: none;
 }

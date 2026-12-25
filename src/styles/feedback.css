@@ -907,6 +907,7 @@ body:has(#fly [data-mode='cap']:not(.out, .band)) .center .cap {
 :where(html.calm) .floatlbl,
 :where(html.calm) .tossmark,
 :where(html.calm) .tossfly,
+:where(html.calm) .hitflash,
 :where(html.calm) .emo.snd i::before,
 :where(html.calm) .emo.snd i::after {
   animation: none !important;
