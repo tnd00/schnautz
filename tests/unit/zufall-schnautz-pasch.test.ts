@@ -115,6 +115,9 @@ class Tisch {
         assert.ok(sanitizeView(v), 'Gast verwirft die Ansicht');
         assert.equal(JSON.stringify(v), s, 'Gast bereinigt die Ansicht');
       }
+    } else if (w < 0.92) {
+      this.tut(st.host, { type: 'restart' });
+      tick('mitten in der Partie neu gestartet');
     } else this.uhr();
   }
 
@@ -646,15 +649,17 @@ function paNach(
   for (const x of e) {
     if (TUN.includes(x.k)) assert.equal(x.p, id, 'fremder Zug');
     if (x.k === 'paroll' && (x.o || x.s)) {
-      assert.ok(S?.dabei.includes(id) && !S.wuerfe.has(id));
+      const runde = S;
+      assert.ok(runde);
+      assert.ok(runde.dabei.includes(id) && !runde.wuerfe.has(id));
       assert.ok(x.d.length === 5 && x.d.every((n) => n >= 1 && n <= 6));
-      S.wuerfe.set(id, augen(x.d));
-      if (S.wuerfe.size < S.dabei.length) continue;
-      const hoch = Math.max(...S.wuerfe.values());
-      const vorn = S.dabei.filter((p) => S!.wuerfe.get(p) === hoch);
+      runde.wuerfe.set(id, augen(x.d));
+      if (runde.wuerfe.size < runde.dabei.length) continue;
+      const hoch = Math.max(...runde.wuerfe.values());
+      const vorn = runde.dabei.filter((p) => runde.wuerfe.get(p) === hoch);
       tick(x.o ? 'Anwürfeln zu dritt oder mehr gleich' : 'Stechen zu dritt oder mehr gleich', vorn.length > 2);
-      S.raus.push(S.dabei.filter((p) => !vorn.includes(p)));
-      S = { dabei: vorn, wuerfe: new Map(), raus: S.raus };
+      runde.raus.push(runde.dabei.filter((p) => !vorn.includes(p)));
+      S = { dabei: vorn, wuerfe: new Map(), raus: runde.raus };
       if (x.o && vorn.length === 1) {
         assert.equal(dran(st).id, vorn[0], 'die höchste Summe beginnt');
         S = null;
