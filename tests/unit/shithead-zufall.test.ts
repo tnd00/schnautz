@@ -281,8 +281,9 @@ function swapRound(st: State, rng: () => number, fresh: () => string): void {
     if (rng() < 0.08) people(st, rng, fresh);
     if (st.phase !== 'swap') break;
     if (rng() < 0.05) look(st, st.players[Math.floor(rng() * st.players.length)].id, 'Tauschrunde');
-    if (rng() < 0.02) act(st, st.host, { type: 'force' }, rng);
-    else if (rng() < 0.02) timeUp(st, rng);
+    const r = rng();
+    if (r < 0.02) act(st, st.host, { type: 'force' }, rng);
+    else if (r < 0.04) timeUp(st, rng);
     else {
       const p = st.players[Math.floor(rng() * st.players.length)];
       const a = botDecide(viewFor(st, p.id), rng, 'normal');
@@ -406,7 +407,7 @@ it('Zufallspartien mit Kommen und Gehen: Karten, Reihenfolge, Fenster, Ansicht u
     for (let k = 0; k < 1 + (g % 2); k++) {
       const at = `Tisch ${g}, Partie ${k}`;
       const before = st.players.slice();
-      let ok = false;
+      let ok: boolean;
       try {
         ok = game(st, rng, fresh, at);
         if (ok) ending(st, before, at);
