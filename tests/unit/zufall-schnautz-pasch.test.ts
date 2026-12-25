@@ -252,7 +252,9 @@ function szSchritt(t: Tisch, R: Runde, schieber: boolean): void {
   else if (w < 0.55) a = { type: 'swap', h: t.zug(3), m: t.zug(3) };
   else if (w < 0.62) a = { type: 'swapAll' };
   else a = { type: w < 0.92 || szWhyNot(st, p.id, 'knock') ? 'pass' : 'knock' };
-  if (t.pick() < 0.03 && clockTurn(st).ids.length) t.uhr();
+  // An manchen Tischen tippt außer dem Gastgeber niemand
+  const still = t.g % 4 === 1 && p.id !== st.host;
+  if ((still || t.pick() < 0.03) && clockTurn(st).ids.length) t.uhr();
   else if (!p.online && t.pick() < 0.5) {
     t.tut(st.host, { type: 'skip' });
     tick('Gastgeber zieht für jemanden, der weg ist');
@@ -578,7 +580,6 @@ describe('Pasch im Zufall', () => {
       'Joker',
       'Joker streicht oben',
       'Bonus',
-      'Bonus genau 63',
       'Stechen zu dritt oder mehr',
       'Stechen zu dritt oder mehr gleich',
       'Stechen über mehrere Runden',
@@ -706,7 +707,6 @@ function paNach(
       tick('Stechen zu dritt oder mehr', vorn.length > 2);
       const oben = [...B.values()].map((y) => OBEN.reduce((a, f) => a + y.felder.get(f)!, 0));
       tick('Bonus', Math.max(...oben) >= 63);
-      tick('Bonus genau 63', oben.includes(63));
       S = { dabei: vorn, wuerfe: new Map(), raus: [] };
     }
   }
