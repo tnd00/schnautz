@@ -1,7 +1,7 @@
 /*
  * 2.30: Der Tisch überlebt im Verzeichnis jeden Wechsel des Gastgebers. Echte Schlüssel und Meldungen (directory.ts,
- * dirkeys.ts) gegen einen nachgebauten Server: tisch_melden und tisch_schliessen aus tisch_nachfolger.sql (Swift-Repo),
- * nur Schlüssel, Zeiten und Liste. Aus der Durchsicht von web-sicherheit (24.12.2026), Gastgeber und Peer sind Attrappen.
+ * dirkeys.ts) gegen einen nachgebauten Server: tisch_melden und tisch_schliessen aus tisch_nachfolger.sql und
+ * tisch_nummer.sql (Swift-Repo), nur Schlüssel, Zeiten, Liste und Nummer der Partie. Aus der Durchsicht von web-sicherheit (24.12.2026), Gastgeber und Peer sind Attrappen.
  */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { toBot } from '../../src/game/flow';
@@ -20,7 +20,7 @@ const flush = async () => {
 };
 const advance = (ms: number) => vi.setSystemTime(Date.now() + ms);
 
-type Row = { key: string; heirs: string[]; at: number };
+type Row = { key: string; heirs: string[]; at: number; since: unknown; n: unknown };
 const S = { row: null as Row | null, log: [] as (number | string)[], skip: false };
 function server(name: string, b: Record<string, unknown>): number | string {
   const now = Date.now();
@@ -31,9 +31,10 @@ function server(name: string, b: Record<string, unknown>): number | string {
   }
   const neu = b.p_neu as string | undefined;
   const heirs = b.p_nachfolger as string[];
+  const { p_since: since = null, p_n: n = null } = b;
   const row = S.row && S.row.at < now - 3_600_000 ? null : S.row;
   if (!row) {
-    S.row = { key: neu ?? k, heirs, at: now };
+    S.row = { key: neu ?? k, heirs, at: now, since, n };
     return 200;
   }
   const heir = row.key !== k && row.key !== neu;
@@ -43,9 +44,11 @@ function server(name: string, b: Record<string, unknown>): number | string {
     if (!neu || row.heirs.includes(neu)) return '22023';
   }
   const change = heir || (row.key === k && !!neu && neu !== k);
-  // Keine 5 s nach der letzten übernommenen verwirft er eine Meldung, antwortet mit 200 und sagt es dazu
-  S.skip = !change && row.at >= now - 5000;
-  if (!S.skip) S.row = { key: change ? neu! : row.key, heirs, at: now };
+  // Keine 5 s nach der letzten übernommenen verwirft er eine Meldung, antwortet mit 200 und sagt es dazu. Nur eine andere
+  // Nummer nimmt er immer (W114)
+  const other = n !== null && (since !== row.since || n !== row.n);
+  S.skip = !change && !other && row.at >= now - 5000;
+  if (!S.skip) S.row = { key: change ? neu! : row.key, heirs, at: now, since, n };
   return 200;
 }
 
@@ -82,7 +85,8 @@ async function dev(from?: Dev, stake = false): Promise<Dev> {
   const st = newState('h', 'Host');
   st.rules.open = true;
   st.players[0].dh = 'ab'.repeat(8);
-  if (stake) st.rules.stake = 400;
+  if (stake)
+    Object.assign(st, { rules: { ...st.rules, stake: 400 }, evening: { since: 7, games: 2, starts: 2, rows: [] } });
   seatGuest(st, 'b', 'Bea');
   seatGuest(st, 'c', 'Cem');
   const on: (() => void)[] = [];
@@ -268,6 +272,22 @@ it.each([3000, 6000, 9000])('geordnete Übergabe, der Neue fällt nach %i ms aus
   expect(await take(await dev(), got.c)).not.toBeNull();
 });
 
+it.each([
+  ['geordnet', 5, 5],
+  ['nach einem Absturz mit einer kleineren', 1, 1],
+])('W114: Wer den Tisch %s übernimmt, meldet die Nummer aus seinem Stand', async (how, starts, n) => {
+  const a = await table(true);
+  expect(S.row).toMatchObject({ since: 7, n: 2 });
+  const chain = a.keys.chainOf(CODE);
+  const bea = await dev(undefined, true);
+  bea.st.evening!.starts = starts;
+  if (how === 'geordnet') {
+    bea.keys.renewKey(CODE, chain);
+    await tick(bea, 1000);
+  } else expect(await take(bea, got.b)).not.toBeNull();
+  expect(S.row).toMatchObject({ since: 7, n });
+});
+
 it('Allein am Tisch, der Tab ist versteckt und taktet einmal je Minute: keine Trennung', async () => {
   const a = await dev();
   a.st.players.splice(1);
@@ -344,7 +364,7 @@ it('Stillstand: erst neu anmelden, und um Coins gilt nichts mehr als bestätigt,
 it('Kette aus drei Schlüsseln: Jeder Wechsel kommt nach zehn Sekunden, nicht nach dreißig', async () => {
   const [K1, K2, K3] = ['a1', 'b2', 'c3'].map((x) => x.repeat(12));
   const b = await dev();
-  S.row = { key: K1, heirs: [], at: Date.now() - 20_000 };
+  S.row = { key: K1, heirs: [], at: Date.now() - 20_000, since: null, n: null };
   b.keys.setChain(CODE, [K1, K2, K3]);
   await tick(b);
   expect(S.row.key).toBe(K2);

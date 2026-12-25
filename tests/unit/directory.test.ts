@@ -590,6 +590,102 @@ describe('W74 Figur des Gastgebers (p_avatar)', () => {
   });
 });
 
+describe('W114 Nummer der Partie (p_since, p_n)', () => {
+  const SINCE = 1_797_000_000_123;
+  const FIG = cosmIds('avatar')[0].slice('avatar.'.length);
+  function abend(since = SINCE, starts = 3): State {
+    const st = table();
+    st.rules.stake = 400;
+    st.evening = { since, games: 0, starts, rows: [] };
+    return st;
+  }
+  const tick = async (st: State) => {
+    dir.dirTick(st, 'ABCD');
+    await flush();
+  };
+  /** Server ohne diese Angaben */
+  const kenntNicht = (...weg: string[]) =>
+    fetchMock.mockImplementation(async (_: string, init: { body: string }) =>
+      weg.some((k) => k in (JSON.parse(init.body) as object))
+        ? new Response('{"code":"PGRST202"}', { status: 404 })
+        : new Response('{"gesperrt":[]}'),
+    );
+  const felder = () => calls().map(({ body }) => ['p_since', 'p_n', 'p_avatar'].filter((k) => k in body));
+
+  it('nur um Coins und nur mit bekanntem Beginn, krumme Zahlen kosten nicht den Eintrag', async () => {
+    await tick(abend());
+    expect(calls()[0].body).toMatchObject({ p_since: SINCE, p_n: 3 });
+    const frei = abend();
+    delete frei.rules.stake;
+    const ohne = abend();
+    delete ohne.evening;
+    for (const st of [frei, ohne, abend(0), abend(1.5), abend(-1), abend(SINCE, 1.5), abend(SINCE, 100_001)]) {
+      await load();
+      fetchMock.mockClear();
+      await tick(st);
+      expect(felder(), JSON.stringify(st.evening)).toEqual([[]]);
+    }
+  });
+
+  it('Nummer und Figur fallen unabhängig voneinander weg', async () => {
+    const mitFigur = () => {
+      const st = abend();
+      st.players[0].cosm = { avatar: FIG };
+      return st;
+    };
+    kenntNicht('p_n', 'p_since');
+    const st = mitFigur();
+    await tick(st);
+    await beat(st, 10_000);
+    expect(felder()).toEqual([['p_since', 'p_n', 'p_avatar'], ['p_avatar'], ['p_avatar']]);
+    // Ohne Nummer gilt die Bestätigung wie bisher
+    expect(dir.dirSure(st, 'ABCD', 0)).toBe('ok');
+
+    await load();
+    fetchMock.mockClear();
+    kenntNicht('p_n', 'p_since', 'p_avatar');
+    await tick(mitFigur());
+    expect(felder()).toEqual([['p_since', 'p_n', 'p_avatar'], ['p_avatar'], []]);
+
+    // Fiel ohne Einsatz nur die Figur weg, geht die Nummer später trotzdem mit
+    await load();
+    fetchMock.mockClear();
+    kenntNicht('p_avatar');
+    const lobby = mitFigur();
+    delete lobby.rules.stake;
+    await tick(lobby);
+    lobby.rules.stake = 400;
+    await beat(lobby, 10_000);
+    expect(felder()).toEqual([['p_avatar'], [], ['p_since', 'p_n']]);
+  });
+
+  it('kommt die Antwort auf eine ältere Meldung zuletzt, ist offen, welche Nummer gilt', async () => {
+    const st = abend();
+    await tick(st);
+    await beat(st, 10_000);
+    const sure = () => dir.dirSure(st, 'ABCD', Date.now());
+    expect(sure()).toBe('ok');
+    const done: ((r: Response) => void)[] = [];
+    fetchMock.mockImplementation(() => new Promise<Response>((r) => done.push(r)));
+    for (const on of [true, false, true]) {
+      expect(dir.dirNext(on)).toBe(true);
+      await tick(st);
+    }
+    expect(calls().map((c) => c.body.p_n as number)).toEqual([3, 3, 4, 3, 4]);
+    expect(sure()).toBe('wait');
+    done[2](answer());
+    await flush();
+    expect(sure()).toBe('ok');
+    done[1](answer());
+    await flush();
+    expect(sure()).toBe('wait');
+    // Bald noch einmal, dann ist es klar
+    fetchMock.mockImplementation(async () => answer());
+    await beat(st, 10_000);
+    expect(sure()).toBe('ok');
+  });
+});
+
 describe('Tor, Liste und Meldung', () => {
   it('ohne dirAllowed kein fetch', async () => {
     isApp.mockReturnValue(false);

@@ -213,16 +213,13 @@ it('Nimmt jemand „Bereit“ zurück, geht sofort die alte Nummer hinaus, danac
   expect(running()).toBe(true);
 });
 
-it('Geht jemand, gilt sofort wieder die alte Nummer', async () => {
+it('Sind alle anderen weg, gilt sofort wieder die alte Nummer', async () => {
   await almost();
   S.hold = true;
   await go('h', { type: 'start' });
   expect(S.row!.n).toBe(4);
-  st.players.find((p) => p.id === BEN)!.ready = false;
-  H.conns.delete(BEN);
-  st.players = st.players.filter((p) => p.id !== BEN && p.id !== ANNA);
-  hostCommit();
-  await flush();
+  expect(act(st, 'h', { type: 'kick', id: BEN })).toBeNull();
+  await go('h', { type: 'kick', id: ANNA });
   expect(S.row).toMatchObject({ n: 3, konten: [ACC(0)] });
 });
 
