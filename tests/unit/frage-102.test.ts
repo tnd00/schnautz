@@ -10,6 +10,8 @@ import { finishRound } from '../../src/game/schnautz';
 import { addPlayer, newState, sanitizeRules } from '../../src/game/state';
 import type { Card, GameKind, Rules, State } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
+import { App } from '../../src/ui/app';
+import { cbCanSnap, cbProbe } from '../../src/ui/render/cabo';
 import { legendItems } from '../../src/ui/render/legend';
 import { ruleDefs } from '../../src/ui/render/gamesettings';
 import { codeOf, rngF } from './helpers';
@@ -71,6 +73,12 @@ describe('Spicker', () => {
       const a = { type: 'cbsnap', id: C.P[wer][0].id } as const;
       expect(codeOf(cbWhyNot(viewFor(st, wer), wer, a)), String(guard)).toBe(guard ? 'cb.guardSelf' : null);
       if (guard) for (let i = 0; i < 20; i++) expect(botDecide(viewFor(st, wer, true), rngF(i), 'normal')).toBeNull();
+      // Am Tisch schon vorher: kein Knopf, und die angetippte Karte nennt den Grund
+      App.me = wer;
+      const v = viewFor(st, wer);
+      expect(cbCanSnap(v)).toBe(!guard);
+      expect(codeOf(cbWhyNot(v, wer, cbProbe(v, a.id)!))).toBe(guard ? 'cb.guardSelf' : 'any.notYourTurn');
+      App.me = '';
       expect(codeOf(act(st, wer, a)), String(guard)).toBe(guard ? 'cb.guardSelf' : null);
     }
   });

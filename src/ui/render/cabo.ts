@@ -218,6 +218,8 @@ export function cbProbe(v: View, id: number): Action | null {
   switch (cbRole(v)) {
     case 'draw':
     case 'wait':
+      // Nach dem eigenen Ruf fehlt der Knopf „Schnappen“, die Karte sagt warum
+      if (v.rules.cb?.snap && guarded(v, App.me)) return { type: 'cbsnap', id };
       return { type: 'cbswap', ids: [id] };
     case 'spy':
       return { type: 'cbspy', to: App.me, id };
