@@ -861,23 +861,26 @@ describe('W100 dirSure: kennt der Server die Konten am Tisch?', () => {
     expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 
-  it('abgelehnt oder ohne Antwort heißt nein, aber nur seit der Frage, danach geht es von selbst weiter', async () => {
+  it('abgelehnt heißt nein, aber nur seit der Frage, eine Störung oder keine Antwort heißt warten', async () => {
     const st = stake();
     await tick(st);
     advance(6100);
     const from = Date.now() - 1;
-    answer = () => new Response('{}', { status: 500 });
+    answer = () => new Response('{}', { status: 400 });
     await tick(st);
     expect(sure(st, from)).toBe('no');
     advance(10);
     expect(sure(st)).toBe('wait');
+    answer = () => new Response('{}', { status: 500 });
+    advance(30_000);
+    const broken = Date.now() - 1;
+    await tick(st);
+    expect(sure(st, broken)).toBe('wait');
     fetchMock.mockImplementationOnce(() => new Promise<Response>(() => undefined));
     advance(6100);
     const later = Date.now();
     await tick(st);
     expect(sure(st, later)).toBe('wait');
-    advance(5100);
-    expect(sure(st, later)).toBe('no');
     answer = () => new Response('{"gesperrt":[]}', { status: 200 });
     advance(6100);
     await tick(st);

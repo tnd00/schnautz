@@ -35,8 +35,6 @@ const MIN_MS = 10_000;
  * Für einen Einsatz zählt eine Antwort deshalb nur, wenn die Meldung so lange nach der vorigen hinausging
  */
 const SURE_MS = 6000;
-/** W100: So lange darf eine Antwort brauchen, dann gilt sie als ausgeblieben */
-const ANSWER_MS = 5000;
 /** 2.30: Kam so lange kein Takt (alle 5 s), stand die Seite still, etwa das Handy im Hintergrund */
 const STILL_MS = 20_000;
 
@@ -138,8 +136,9 @@ const D = {
   base: 0,
   /** Bestätigte Konten (stakeSig), leer heißt unklar */
   sure: '',
-  /** Unbeantwortete Meldung seit, 0 ohne */
-  out: 0,
+  /** Zuletzt gemeldet (stakeSig) und mit welcher Meldung zuerst: Ältere bestätigen das nicht mehr */
+  last: '',
+  from: 0,
   /** Letzte Absage */
   no: 0,
   /** 2.30: Der Server hat diesen Gastgeber schon einmal angenommen oder seinen Schlüssel verworfen (`lost`) */
@@ -178,11 +177,15 @@ function nummerOf(st: State): { p_since?: number; p_n?: number } {
 const stakeSig = (st: State, code: string): string =>
   st.rules.stake ? JSON.stringify([code, st.game, st.rules.stake, kontenOf(st, 8), nummerOf(st)]) : '';
 
-/** W100: Kennt der Server genau diese Konten? `no`: Eine Meldung seit `from` ist abgelehnt oder unbeantwortet */
+/**
+ * W100: Kennt der Server genau diese Konten? `no`: Eine Meldung seit `from` ist abgelehnt. Eine Störung oder langsame
+ * Antwort heißt warten (call.ts, höchstens CALL.confirm): Seit W114 hängt jeder Start an einer Antwort, nicht nur einer
+ * mit neuen Konten
+ */
 export function dirSure(st: State, code: string, from: number): 'ok' | 'wait' | 'no' {
   if (!dirAllowed() || noLive()) return 'ok';
   if (D.st === st && D.sure === stakeSig(st, code)) return 'ok';
-  return D.no > from || (D.out >= from && Date.now() - D.out > ANSWER_MS) ? 'no' : 'wait';
+  return D.no > from ? 'no' : 'wait';
 }
 
 /**
@@ -294,7 +297,7 @@ export function dirTick(st: State, code: string, close?: boolean): void {
     tableKeys(code).length,
   ]);
   const now = Date.now();
-  if (D.st !== st) Object.assign(D, { st, base: now, sure: '', out: 0, no: 0, heard: false, lost: false, n: null });
+  if (D.st !== st) Object.assign(D, { st, base: now, sure: '', last: '', no: 0, heard: false, lost: false, n: null });
   const konten = stakeSig(st, code);
   const gap = testMs(SURE_MS);
   // W114: Eine höhere Nummer nimmt der Server immer und ganz an, darauf wartet beim Start der ganze Tisch. Eine kleinere
@@ -312,9 +315,9 @@ export function dirTick(st: State, code: string, close?: boolean): void {
   sentSig = sig;
   sentAt = now;
   if (D.sure !== konten) D.sure = '';
-  D.out = now;
   D.n = nummer.p_n;
   const nr = ++sentNr;
+  if (D.last !== konten) Object.assign(D, { last: konten, from: nr });
   void melden(st, code, frei, laeuft, keys, nummer)
     .catch(() => null)
     .then((ok) => {
@@ -327,13 +330,12 @@ export function dirTick(st: State, code: string, close?: boolean): void {
       // Eine andere Absage (etwa zu viele Tische hinter einer Adresse) kann gleich vorbei sein, und bis dahin kann kein
       // Gast sein Konto beweisen. Also läuft um Coins auch keine Frist für ihn
       if (ok === true || ok === 'lost') Object.assign(D, { heard: true, lost: ok === 'lost' });
-      // W114: Danach ging schon eine andere hinaus, nur deren Antwort zählt. Kam die zuerst, ist offen, welche gilt
-      if (nr !== sentNr) {
+      // W114: Danach ging schon etwas anderes hinaus. Kam das zuerst an, ist offen, was gilt
+      if (nr < D.from) {
         if (D.sure !== konten) D.sure = '';
         return;
       }
-      D.out = 0;
-      if (ok === 'soon') return;
+      if (ok === 'soon' || ok === null) return;
       if (ok !== true) D.no = D.base;
       else if (counts) D.sure = konten;
     });

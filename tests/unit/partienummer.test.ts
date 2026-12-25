@@ -11,7 +11,7 @@ vi.mock('../../src/ui/events', () => ({ leaveTable: vi.fn() }));
 vi.mock('../../src/ui/feedback', () => ({ showReject: vi.fn(), toast: vi.fn(), annLeft: () => 0 }));
 vi.mock('../../src/net/device', () => ({ deviceHash: async () => 'ab'.repeat(8), deviceId: () => 'd-geraet' }));
 
-import { act } from '../../src/game/actions';
+import { act, goStake } from '../../src/game/actions';
 import { lobbyFromView } from '../../src/game/flow';
 import { setOpenGuard } from '../../src/game/open-guard';
 import { seatGuest } from '../../src/game/seats';
@@ -21,6 +21,7 @@ import { viewFor } from '../../src/game/view';
 import { H, hostCommit } from '../../src/net/host';
 import { App } from '../../src/ui/app';
 import { showReject, toast } from '../../src/ui/feedback';
+import { playOut, rngF } from './helpers';
 
 type Msg = Record<string, unknown>;
 type Dir = typeof import('../../src/net/directory');
@@ -38,10 +39,17 @@ const S = {
   old: false,
   down: false,
   hold: false,
+  /** Klare Absage, etwa zu viele Tische */
+  no: false,
+  /** So viele ms braucht jede Antwort */
+  slow: 0,
+  /** So viele ms braucht die nächste Meldung bis zum Server */
+  late: 0,
 };
 function melden(b: Msg): [number, unknown] {
   S.log.push(b);
   if (S.down) return [503, {}];
+  if (S.no) return [400, { code: '42501' }];
   if (S.old && ('p_n' in b || 'p_since' in b)) return [404, { code: 'PGRST202' }];
   const { p_since = 0, p_n = -1 } = b as { p_since?: number; p_n?: number };
   // Nur mit Einsatz und nur beides zusammen, sonst zählt es wie nicht geschickt
@@ -127,7 +135,7 @@ beforeEach(async () => {
     toFake: ['Date', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'],
     now: 1_798_000_000_000,
   });
-  Object.assign(S, { row: null, log: [], free: [], old: false, down: false, hold: false });
+  Object.assign(S, { row: null, log: [], free: [], old: false, down: false, hold: false, no: false, slow: 0, late: 0 });
   vi.mocked(showReject).mockClear();
   vi.mocked(toast).mockClear();
   const kept = new Map<string, string>();
@@ -142,7 +150,12 @@ beforeEach(async () => {
     });
   vi.stubGlobal('fetch', async (url: string, init: { body: string }) => {
     if (!url.endsWith('/tisch_melden')) return new Response('null');
+    const late = S.late;
+    S.late = 0;
+    if (late) await new Promise((r) => setTimeout(r, late));
+    const slow = S.slow;
     const [status, body] = melden(JSON.parse(init.body) as Msg);
+    if (slow) await new Promise((r) => setTimeout(r, slow));
     if (S.hold) await new Promise<void>((r) => S.free.push(r));
     return new Response(JSON.stringify(body), { status });
   });
@@ -288,8 +301,10 @@ it('Klappt der Start nicht, gilt bald wieder die alte Nummer', async () => {
   S.hold = true;
   await go('h', { type: 'start' });
   expect(S.row!.n).toBe(4);
-  // Keine Antwort: Der Gastgeber ist nicht mehr bereit
+  // Auch die Wiederholungen bleiben ohne Antwort: Nach 20 s ist der Gastgeber nicht mehr bereit
+  await wait(21_000);
   S.hold = false;
+  await free();
   await wait(11_500);
   expect(vi.mocked(showReject).mock.calls.map(([r]) => r.e)).toEqual(['stake.dir']);
   expect([st.phase, S.row!.n]).toEqual(['lobby', 3]);
@@ -321,6 +336,94 @@ it('Allein mit KIs wartet der Start auf nichts, die Nummer geht gleichzeitig hin
   const before = S.log.length;
   await go('h', { type: 'start' });
   expect([running(), nums().slice(before)]).toEqual([true, [4]]);
+});
+
+it.each([5500, 7000, 9000])(
+  'Antwortet der Server beim Start erst nach %i ms, beginnt die Partie trotzdem',
+  async (ms) => {
+    await almost();
+    S.slow = ms;
+    await go('h', { type: 'start' });
+    await wait(ms + 1500);
+    expect(vi.mocked(showReject)).not.toHaveBeenCalled();
+    expect([running(), st.evening!.starts]).toEqual([true, 4]);
+  },
+);
+
+it('Geht beim Start genau eine Anfrage schief, versucht er es noch einmal, statt „Bereit“ zurückzunehmen', async () => {
+  await almost();
+  // Mit etwas Laufzeit, sonst käme die Störung in derselben Millisekunde wie die Frage und zählte nicht
+  Object.assign(S, { down: true, slow: 200 });
+  await go('h', { type: 'start' });
+  Object.assign(S, { down: false, slow: 0 });
+  await wait(8000);
+  expect(vi.mocked(showReject)).not.toHaveBeenCalled();
+  expect([running(), S.row!.n]).toEqual([true, 4]);
+});
+
+it.each([
+  ['eine Störung', { down: true, slow: 200 }],
+  ['eine Antwort erst nach 7 s', { slow: 7000 }],
+])('Revanche mit denselben Leuten: %s nimmt niemandem das „Bereit“ weg', async (_, trouble) => {
+  const s = table(ANNA, BEN);
+  s.players.forEach((p) => (p.ready = true));
+  expect(goStake(s)).toBeNull();
+  playOut(s, rngF(5));
+  expect([s.phase, s.evening!.starts]).toEqual(['over', 4]);
+  await host(s, 'h');
+  await wait(20_000);
+  expect(S.row!.n).toBe(4);
+  await go(ANNA, { type: 'ready' });
+  await go(BEN, { type: 'ready' });
+  Object.assign(S, trouble);
+  await go('h', { type: 'ready' });
+  Object.assign(S, { down: false, slow: 0 });
+  await wait(3000);
+  expect([st.phase, st.players.map((p) => p.ready)]).toEqual(['over', [true, true, true]]);
+  await wait(6000);
+  expect(vi.mocked(showReject)).not.toHaveBeenCalled();
+  expect([running(), st.evening!.starts, S.row!.n]).toEqual([true, 5, 5]);
+});
+
+it('Lehnt der Server klar ab, ist sofort Schluss mit Warten', async () => {
+  await almost();
+  Object.assign(S, { no: true, slow: 200 });
+  await go('h', { type: 'start' });
+  await wait(1000);
+  expect(vi.mocked(showReject).mock.calls.map(([r]) => r.e)).toEqual(['stake.dir']);
+  expect(st.phase).toBe('lobby');
+});
+
+it('Überholt die Meldung mit der alten Nummer die neue im Netz, steht bald wieder die richtige beim Server', async () => {
+  await almost();
+  // Die Regelmeldung mit der 3 kommt erst an, wenn die 4 schon 6 Sekunden gilt, dann nimmt er sie an
+  S.late = 7000;
+  const n = S.log.length;
+  while (S.log.length === n && S.late) await wait(250);
+  await go('h', { type: 'start' });
+  await wait(500);
+  expect([running(), S.row!.n]).toEqual([true, 4]);
+  await wait(20_000);
+  expect(S.row!.n).toBe(4);
+});
+
+it('Übergibt der Gastgeber mitten im Warten, beginnt beim Nachfolger genau eine Partie', async () => {
+  await almost();
+  S.hold = true;
+  await go('h', { type: 'start' });
+  expect([st.phase, S.row!.n]).toEqual(['lobby', 4]);
+  const next = structuredClone(st);
+  next.host = ANNA;
+  clearInterval(hb);
+  S.hold = false;
+  await host(next, ANNA);
+  await free();
+  // Die Konten hat ein anderer geprüft, hier beweist sie jeder neu (callSync)
+  await wait(500);
+  next.players.forEach((p, i) => (p.acc = ACC(i)));
+  hostCommit();
+  await wait(20_000);
+  expect([running(), next.evening!.starts, S.row!.n]).toEqual([true, 4, 4]);
 });
 
 it('Ohne Migration bleibt der Tisch in der Liste und der Start klappt', async () => {
