@@ -21,6 +21,8 @@ export interface NewTable {
   /** Kachel eines Gegners, null lässt den Platz weg */
   seat(v: View, p: Player): SeatModel | null;
   center(v: View): CenterModel | null;
+  /** Gleich nach dem Schreiben der Mitte, bevor irgendwer Maße liest */
+  wrote?(center: HTMLElement): void;
   me(v: View): MeModel | MeOut | null;
   /** aus src/ui/status.ts, renderTable liest daraus Vorlesetext (sayStatus) und Knöpfe außer der Reihe (quick) */
   status(v: View): Status;

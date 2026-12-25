@@ -30,16 +30,14 @@ afterEach(() => {
 it('Zuguhr und 4er-Fenster schreiben ihren Rest nur in ganzen Prozent', () => {
   vi.useFakeTimers();
   const werte: string[] = [];
-  const el = {
-    style: { setProperty: (name: string, wert: string) => void (name === '--p' && werte.push(wert)) },
-    classList: { toggle: vi.fn() },
-    querySelector: () => null,
-    remove: vi.fn(),
-  };
+  const style = { setProperty: (name: string, wert: string) => void (name === '--p' && werte.push(wert)) };
+  const el = { style, classList: { toggle: vi.fn() }, querySelector: () => null, remove: vi.fn() };
+  // Nur der Bogen bekommt den Wert: An der Uhr selbst gesetzt (kein style) erbten ihn ihre Kinder (WebKit, 25.12.2026)
+  const uhrEl = { ...el, style: undefined, querySelector: (q: string) => (q === 'i' ? { style } : null) };
   vi.stubGlobal('document', {
     hidden: false,
     querySelector: (q: string) => (q === '#wincd' ? el : null),
-    querySelectorAll: (q: string) => (q === '.clk' ? [el] : []),
+    querySelectorAll: (q: string) => (q === '.clk' ? [uhrEl] : []),
   });
   // 20 Sekunden plus ein krummer Rest, damit kein Schritt von selbst glatt ist
   syncClock({ clock: { ids: ['a'], total: 20_000, left: 19_987 } } as unknown as View);

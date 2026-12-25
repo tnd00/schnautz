@@ -98,6 +98,9 @@
   /* Wurfzone: 6,4 mal 3 Würfel, Würfel liegen verstreut an Plätzen aus src/ui/pasch/dice3d.ts (--pdx, --pdy, --pdr) */
   & .ptray {
     --s: min(calc(var(--u) * 13), calc((100vw - 60px) / 6.4));
+    /* Größe für den Geist beim Ziehen (siehe .pbank unten). Am Würfel selbst bekämen seine Augen bei jedem Wurf neue Stile,
+       die WebKit nie wegräumt */
+    --cw: var(--s);
     position: relative;
     display: grid;
     place-items: center;
@@ -169,7 +172,7 @@
     cursor: default;
   }
   /* Größe für den Geist beim Ziehen: der Motor kopiert --cw an die Kopie in #fly, dort gibt es kein --u */
-  & .pdie[data-drag] {
+  & .pbank .pdie[data-drag] {
     --cw: var(--s);
   }
   & .pbank .pdie,

@@ -93,11 +93,9 @@ export function markClocks(): void {
     c.setAttribute('role', 'timer');
     // Bei Gegnern als Leiste direkt unter dem Namen, nicht mehr in der Pille (User 28.11.2026)
     const meta = id === App.me ? null : el.querySelector(':scope > .ometa');
+    c.innerHTML = id === App.me ? '<i></i><b></b>' : '<i></i>';
     if (meta) meta.after(c);
-    else {
-      if (id === App.me) c.innerHTML = '<i></i><b></b>';
-      el.appendChild(c);
-    }
+    else el.appendChild(c);
   });
   tick();
 }
@@ -124,8 +122,8 @@ function tick(): void {
     }
   } else CLK.tickS = 0;
   document.querySelectorAll<HTMLElement>('.clk').forEach((c) => {
-    // Grob gerundet: WebKit merkt sich jeden Wert einer vererbten Variable samt Stil
-    c.style.setProperty('--p', p.toFixed(2));
+    // Nur am Bogen, der ihn liest: Vererbt bekämen Kinder der Uhr mit jedem Tick neue Stile, die WebKit nie wegräumt
+    c.querySelector('i')?.style.setProperty('--p', p.toFixed(2));
     c.classList.toggle('low', s <= LOW_S);
     const b = c.querySelector('b');
     if (b) b.textContent = `${s} s`;

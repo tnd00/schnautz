@@ -72,6 +72,7 @@ export function renderTable(v: View, o: RenderOpts = {}): void {
     const m = spec.center(v);
     zone(el, 'group', m?.label);
     el.innerHTML = m ? centerHTML(m) : '';
+    spec.wrote?.(el);
   }
   if (parts.includes('me')) {
     // Die Statuszeile gibt es nicht mehr: Ihr Satz geht nur an den Vorleser, ihre Knöpfe in die Knopfleiste

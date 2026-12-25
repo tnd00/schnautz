@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { act } from '../../src/game/actions';
 import { registerLogic } from '../../src/game/lazy-games';
 import { paLogic } from '../../src/game/pasch';
@@ -466,6 +466,25 @@ describe('Speicher in WebKit (24.12.2026)', () => {
     }
     const rule = /& \.ptray \.pdie \{([^}]*)\}/.exec(css)![1];
     for (const v of vars) expect(rule).toContain(`var(${v}, 0`);
+  });
+
+  it('Der Stil gelegter Würfel gilt nach dem Schreiben als veränderlich, dann merkt WebKit ihn sich nicht (25.12.2026)', () => {
+    const gesetzt: string[][] = [];
+    const die = { style: { getPropertyValue: () => '12deg', setProperty: (...a: string[]) => gesetzt.push(a) } };
+    const suche = vi.fn(() => [die, die]);
+    paSpecBase.wrote?.({ querySelectorAll: suche } as unknown as HTMLElement);
+    expect(suche).toHaveBeenCalledWith('.ptray .pdie[style]');
+    expect(gesetzt).toEqual([
+      ['--pdr', '12deg'],
+      ['--pdr', '12deg'],
+    ]);
+    // Vor allem anderen, was Maße liest
+    expect(readFileSync('src/ui/table/index.ts', 'utf8')).toMatch(/centerHTML\(m\) : '';\n\s*spec\.wrote\?\.\(el\);/);
+    // Die Größe für den Geist steht an der Wurfzone, am einzelnen Würfel nur in der Bank (dort ohne style-Attribut)
+    expect(css.match(/[^\n]*\.pdie\[data-drag\] \{\n\s*--cw/g)).toEqual([
+      expect.stringContaining('.pbank .pdie[data-drag]'),
+    ]);
+    expect(/& \.ptray \{([^}]*)\}/.exec(css)![1]).toContain('--cw: var(--s);');
   });
 
   it('Die Größe fliegender Würfel steht an der Ebene, nie am einzelnen Würfel', () => {

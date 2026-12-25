@@ -702,11 +702,22 @@ function inlineFits(tbl: HTMLElement, me: HTMLElement): boolean {
   return !(opps && box && opps.height > 0 && box.top < opps.bottom - 1);
 }
 
+/**
+ * WebKit merkt sich zu jedem neuen style-Attribut den fertigen Stil samt Raster, also fünf je Wurf, und hält ihn lange fest
+ * (MatchedDeclarationsCache). Einmal über `.style` angefasst gilt der Stil als veränderlich und wird nie gemerkt.
+ */
+function unkeep(center: HTMLElement): void {
+  center.querySelectorAll<HTMLElement>('.ptray .pdie[style]').forEach(({ style }) => {
+    style.setProperty('--pdr', style.getPropertyValue('--pdr'));
+  });
+}
+
 export const paSpecBase: Omit<NewTable, 'status' | 'sheet'> = {
   badge: false,
   actor: (v) => (v.phase === 'play' ? turnId(v) : null),
   seat: paSeat,
   center: paCenter,
+  wrote: unkeep,
   me: paMe,
   drag: true,
 };
