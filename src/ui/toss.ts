@@ -557,7 +557,7 @@ export function openPick(pid: string): void {
   if (!el) {
     el = document.createElement('div');
     el.id = 'tosspick';
-    el.setAttribute('role', 'group');
+    el.tabIndex = -1;
     document.body.appendChild(el);
   }
   const name = nameOf(pid);
@@ -576,7 +576,14 @@ export function openPick(pid: string): void {
             `<button type="button" data-act="toss" data-item="${it}" data-to="${esc(pid)}" aria-label="${esc(`${tossText(it).on} ${name}`)}"${App.tossBlock ? ' disabled' : ''}>${tossFace(it)}</button>`,
         )
         .join('') + hostBtn(pid);
+  // Hat der Auslöser den Fokus (Tastatur, Vorleser), geht er mit. Ohne aria-modal läge die Reihe für den Vorleser
+  // hinter dem Ergebnisblatt. Tab bleibt darin (dialog.ts), closePick bringt den Fokus zurück
+  const keys = a.el.contains(document.activeElement);
+  el.setAttribute('role', keys ? 'dialog' : 'group');
+  if (keys) el.setAttribute('aria-modal', 'true');
+  else el.removeAttribute('aria-modal');
   placePick();
+  if (keys) (el.querySelector<HTMLElement>('button:not([disabled])') ?? el).focus({ preventScroll: true });
 }
 
 /**
@@ -625,10 +632,14 @@ export function placePick(): void {
 }
 
 export function closePick(): void {
+  const el = $opt('#tosspick');
+  const back = TOSS.pick && el?.contains(document.activeElement) ? tossAnchor(TOSS.pick)?.el : null;
   TOSS.pick = null;
   cancelAnimationFrame(TOSS.follow);
   TOSS.follow = 0;
-  $opt('#tosspick')?.remove();
+  el?.remove();
+  // Die Ergebniszeile ist selbst der Knopf, in der Lobby der Kreis im Platz
+  (back?.matches('[tabindex]') ? back : back?.querySelector('button'))?.focus({ preventScroll: true });
 }
 
 /** Neuer Tisch oder neu geladen: alles weg. */
