@@ -10,6 +10,42 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    v: '2.32.0',
+    date: '2026-12-25',
+    title: 'Gesagt, getan',
+    groups: [
+      {
+        h: 'Regeln',
+        items: [
+          'An elf Stellen machte das Spiel etwas anderes, als in den Regeln stand. Jetzt halten sich beide dran.',
+          'Setzt du dich in Shithead oder Durak auf den Platz einer KI, die schon fertig ist, gibt es dafür keine Krone mehr. Hinsetzen ist keine Leistung.',
+          'Habt ihr in Schnautz beim Austeilen zu zweit 31 oder Feuer, zählt es für beide.',
+          'Wer in Spicker gerufen hat und geschützt ist, schnappt auch selbst nicht mehr. Fair ist fair.',
+          'Mit „Joker-Pflicht“ kannst du in Pasch nur noch ansagen, was du auch eintragen darfst.',
+          'Das Revanche-Duell gewinnt in jedem Spiel, wer den besseren Platz holt.',
+        ],
+      },
+      {
+        h: 'Am Tisch',
+        items: [
+          'Neue Einstellung für Shithead und Spicker: 5 Sekunden zum Reinwerfen und zum Schnappen. Gut mit VoiceOver oder wenn ihr noch eine Hand am Snack habt.',
+          'Der Knopf „Zur Lobby“ heißt jetzt „Anderes Spiel“. Genau das passiert da nämlich.',
+          'Nach einer Runde Spicker steht oben, wer gerufen hat. Plätze gibt es erst, wenn die Partie vorbei ist.',
+          'Mit „Ruhig“ zeigt in Schnautz ein Ring, welche Karte gerade getauscht wurde.',
+          'In Legacy kannst du in Spicker jetzt auch lesen, dass jemand daneben lag. Vorher stand es weiß auf fast weiß da.',
+          'VoiceOver sagt an, wenn sich in Spicker jemand an deinen Karten vergreift.',
+          'Am Ergebnisblatt wirfst du jetzt auch mit Tastatur und VoiceOver.',
+        ],
+      },
+      {
+        h: 'Tische um Coins',
+        items: [
+          'Bricht eine Partie Spicker ab, zählen die Punkte der ganzen Partie und nicht nur die Karten der letzten Runde.',
+        ],
+      },
+    ],
+  },
+  {
     v: '2.31.0',
     date: '2026-12-25',
     title: 'Nachgelesen',

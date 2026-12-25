@@ -8,6 +8,42 @@ export type { Release };
 
 export const CHANGELOG: readonly Release[] = [
   {
+    v: '2.32.0',
+    date: '2026-12-25',
+    title: 'As promised',
+    groups: [
+      {
+        h: 'Rules',
+        items: [
+          'In eleven spots the game did something other than what the rules said. Now both stick to it.',
+          "Take over an AI's seat in Shithead or Durak after it has already finished and you no longer get its crown. Sitting down is not an achievement.",
+          'If two of you are dealt 31 or Fire in Thirty-One, it counts for both.',
+          "If you've called in Sneak Peek and you're protected, you can't snap any more either. Fair is fair.",
+          'With “Forced joker” on, you can only call what you may also score in Yacht.',
+          'In every game, the rematch duel goes to whoever finishes higher.',
+        ],
+      },
+      {
+        h: 'At the table',
+        items: [
+          'New setting for Shithead and Sneak Peek: 5 seconds to throw in and to snap. Handy with VoiceOver or with one hand still in the snacks.',
+          "The “To lobby” button is now called “Other game”. Because that's what it does.",
+          'After a round of Sneak Peek, whoever called is on top. Places come when the game is over.',
+          'With “Calm” on, a ring in Thirty-One shows which card was just swapped.',
+          'In Legacy you can finally read it when someone in Sneak Peek got it wrong. It used to be white on almost white.',
+          'VoiceOver tells you when someone in Sneak Peek gets their hands on your cards.',
+          'On the result sheet, you can now throw with a keyboard and VoiceOver, too.',
+        ],
+      },
+      {
+        h: 'Coin tables',
+        items: [
+          'If a game of Sneak Peek is called off, the points of the whole game count, not just the cards of the last round.',
+        ],
+      },
+    ],
+  },
+  {
     v: '2.31.0',
     date: '2026-12-25',
     title: 'Read the rules',
