@@ -17,7 +17,7 @@ exports[`Katalog > zeigt jeden Wortlaut im Schnappschuss, die Sätze für Gäste
   "any.notYourTurn": "Du bist gerade nicht dran.",
   "any.over": "Die Partie ist vorbei.",
   "any.pickCard": "Wähle zuerst eine Karte.",
-  "any.ready": "Du hast schon auf Fertig gedrückt.",
+  "any.ready": "Du hast dich schon bereit gemeldet.",
   "any.roundOver": "Die Runde ist vorbei.",
   "any.running": "Die Partie läuft schon.",
   "any.sameRank": "Zusammen geht nur mit gleichem Wert.",
