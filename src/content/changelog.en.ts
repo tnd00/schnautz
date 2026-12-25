@@ -8,6 +8,52 @@ export type { Release };
 
 export const CHANGELOG: readonly Release[] = [
   {
+    v: '2.31.0',
+    date: '2026-12-25',
+    title: 'Read the rules',
+    groups: [
+      {
+        h: 'Rules',
+        items: [
+          'We checked the rules against the game, line by line. A few spots were nonsense, now you only have each other left to argue with.',
+        ],
+      },
+      {
+        h: 'At the table',
+        items: [
+          'Sneak Peek now tells you which card someone looks at or swaps. Remembering it is still your job.',
+          "If someone in Sneak Peek snaps your last card while you're holding one from the discard pile, the table no longer gets stuck. You just put it back.",
+          'Leaving and coming right back no longer resets your clock. Nice try.',
+          'A new AI says hello in the lobby again. For two weeks it thought it was too good for that.',
+          'Hit someone with a throw at a full table and their tile shakes where it stands. It used to jump to the edge.',
+          "With “Calm” on, it's really calm now, even shiny card backs hold still.",
+          'VoiceOver tells you when the AI passed for you and when you suddenly became the host.',
+        ],
+      },
+      {
+        h: 'Coin tables',
+        items: [
+          "If the game starts while you're still deciding whether to leave, we ask again. Your stake no longer vanishes without a warning.",
+          'If two people finish Durak at the same time, both get the same place, even if the table breaks up afterwards.',
+        ],
+      },
+      {
+        h: 'Opening and joining',
+        items: [
+          "No network while opening a table? After a few seconds the waiting screen tells you what's wrong.",
+          'If a table still runs an older version, the app now says so instead of blaming the network.',
+        ],
+      },
+      {
+        h: 'Names and data',
+        items: [
+          'The swear filter knows more words and more tricks. In return, Nazım and a Czech “snažit” now get through.',
+          'If you play without coins, nobody at the table gets your account ID anymore, not even at the end of a game.',
+        ],
+      },
+    ],
+  },
+  {
     v: '2.30.0',
     date: '2026-12-25',
     title: 'Cards on the table',
