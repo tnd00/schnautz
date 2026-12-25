@@ -842,7 +842,14 @@ function waitHostReload(): void {
   safeClose(c);
   const { first, ...s } = hostOldSearch(G.oldAt, Date.now(), !G.resume && isApp() ? G.since : 0);
   if (first) {
-    Object.assign(G, s, { oldAt: s.since, resume: true, ever: false, notFound: 0, slowAt: 0, tryAt: 0 });
+    Object.assign(G, { resumeMs: RESUME_GIVEUP_MS }, s, {
+      oldAt: s.since,
+      resume: true,
+      ever: false,
+      notFound: 0,
+      slowAt: 0,
+      tryAt: 0,
+    });
     resetTableUI();
     App.view = null;
     showScreen('wait');
