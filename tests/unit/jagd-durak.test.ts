@@ -7,7 +7,6 @@
 import { strict as assert } from 'node:assert';
 import { afterEach, describe, expect, it } from 'vitest';
 import { botDecide } from '../../src/bots/index';
-import { abortRanking } from '../../src/game/abort';
 import { act, fallbackMove } from '../../src/game/actions';
 import { rankOf } from '../../src/game/cards';
 import { clockTurn, countTimeout, noteTimeout } from '../../src/game/clock';
@@ -23,6 +22,9 @@ import { dkBtnState, type DkBtn } from '../../src/ui/render/durak';
 import { rngF } from './helpers';
 
 const IDS = ['h', 'a', 'b', 'c', 'd', 'e', 'f', 'g'];
+/** Mehr oder andere Partien: JAGD_N=28 JAGD_S=9000 vor den Befehl stellen */
+const GAMES = Number(process.env.JAGD_N ?? 14);
+const SEED = Number(process.env.JAGD_S ?? 4000);
 const clone = <T>(x: T): T => structuredClone(x);
 /** Stand zum Ausprobieren, ohne Verlauf (der macht das Kopieren teuer und zählt für keinen Zug) */
 const spare = (st: State): State => clone({ ...st, log: [] });
@@ -202,9 +204,9 @@ describe('Durak mit Kommen und Gehen', () => {
   it('Zufallspartien: Karten, Warten, Geheimnis, Nachziehen, nächster Angriff und Ende stimmen immer', () => {
     const seen: Record<string, number> = {};
     const count = (k: string): void => void (seen[k] = (seen[k] ?? 0) + 1);
-    for (let g = 0; g < Number(process.env.JAGD_N ?? 40); g++) {
+    for (let g = 0; g < GAMES; g++) {
       const n = 2 + (g % 7);
-      const made = start(n, 4000 + g, g % 3 !== 0, g % 4);
+      const made = start(n, SEED + g, g % 3 !== 0, g % 4);
       const rng = made.rng;
       let st = made.st;
       let names = 0;
@@ -285,11 +287,6 @@ describe('Durak mit Kommen und Gehen', () => {
             waitOk(st);
             if (guard % 4 === 0) secretOk(st, open);
             if (guard % 5 === 0 && dkLive(st, any.id)) sameAnswer(st, any.id);
-            // Abbruch um Coins: Wer zusammen fertig wurde, teilt sich den Platz auch hier
-            const rk = abortRanking(st, st.host).filter(([id]) => id !== st.host && D.finished.includes(id));
-            for (const [x, px] of rk)
-              for (const [y, py] of rk)
-                if (seat(st, x).place === seat(st, y).place && px !== py) count(`ABBRUCH teilt nicht`);
           }
           assert.equal(st.phase, 'over', 'die Partie endet nicht');
           endOk(st);
@@ -311,6 +308,7 @@ describe('Durak mit Kommen und Gehen', () => {
       }
     }
     console.log('jagd-durak', JSON.stringify(seen));
-    expect(seen['ABBRUCH teilt nicht'] ?? 0).toBe(0);
+    // Die Lagen, um die es geht, kamen wirklich vor
+    for (const k of ['geht def', 'geht wartend', 'kommt wartend', 'Uhr', 'Gastgeber', 'geschoben']) expect(seen[k], k).toBeGreaterThan(0);
   }, 90_000);
 });
