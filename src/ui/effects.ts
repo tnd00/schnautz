@@ -4,7 +4,7 @@ import { phraseTier } from '../game/cosmetics';
 import type { LogEntry, View } from '../game/types';
 import { emojiFly } from './animations';
 import { haptic } from './a11y/haptic';
-import { cosmSay } from './a11y/say';
+import { cosmSay, say } from './a11y/say';
 import { App } from './app';
 import { muted } from './blocked';
 import { $opt, listJoin } from './dom';
@@ -156,6 +156,8 @@ function timeoutEffect(c: LevelCtx, e: Extract<LogEntry, { k: 'timeout' }>): voi
   }
   // Zu lange gebraucht: Damit klar ist, warum plötzlich etwas passiert ist
   haptic('big');
+  // Klein und ohne Namen davor sagt emit nichts vor, groß schon
+  if (cue?.level !== 'big') say(SEAT.timeoutPassSelf, 'mine');
   emit(cue, {
     text: cue?.level === 'big' ? SEAT.timeoutTitle : SEAT.timeoutPassSelf,
     icon: '⏰',
@@ -208,8 +210,12 @@ function seatEffect(c: LevelCtx, e: LogEntry): void {
       const toast = asToast || c.v.phase === 'lobby';
       // Nach einem Absturz mitten in der Partie geht es in der Lobby weiter, das gehört in die Meldung
       const lost = e.why === 'lost' && c.prev.phase !== 'lobby';
-      if (e.p === App.me) emit(cueOf(e, c), { text: lost ? SEAT.hostLostSelf : SEAT.hostSelf, toast });
-      else emit(cueOf(e, c), { text: lost ? SEAT.hostLost(nm()) : SEAT.host(nm()), toast });
+      if (e.p === App.me) {
+        const text = lost ? SEAT.hostLostSelf : SEAT.hostSelf;
+        // Als Toast liest ihn die Region #toasts vor, am Tisch sagt emit Sätze ohne Namen nicht
+        if (!toast) say(text, 'mine');
+        emit(cueOf(e, c), { text, toast });
+      } else emit(cueOf(e, c), { text: lost ? SEAT.hostLost(nm()) : SEAT.host(nm()), toast });
       return;
     }
     default:
