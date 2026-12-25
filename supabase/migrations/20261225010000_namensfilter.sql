@@ -6,6 +6,8 @@
 -- 2. Kurze Wörter und feste Wendungen nur als ganze Wörter. Auch „nazi“, das sperrte bisher den Vornamen Nazım.
 -- 3. Andere Schriften so, wie sie dastehen, name_words behält nur a bis z.
 -- 4. ! und | zählen als Trenner und als i („n!gger“), drei und mehr gleiche Buchstaben als einer und als zwei („fuuuck“).
+-- 5. Eine Zahl am Wortrand fällt als weitere Lesart weg („Nazi1“, Fund web-sicherheit 25.12.2026).
+-- 6. Unsichtbare Zeichen mitten im Wort zählen nicht mit. Zeichen, die die Schrift umdrehen, sind ganz gesperrt.
 -- name_words, die Signatur und die Rechte bleiben. Aufgerufen von tisch_melden und konto_bestenliste_zeigen, schon gespeicherte Namen
 -- prüft niemand nach.
 create or replace function public.name_ok(p text)
@@ -17,7 +19,9 @@ set search_path = ''
 as $$
   select not exists (
     select 1
-    from (values (p), (regexp_replace(p, '(\S)[!|](?=\S)', '\1i', 'g'))) as q(name),
+    from (select regexp_replace(p, '[\u00AD\u200B-\u200F\u2060-\u2064\uFEFF]', '', 'g') as p) as s,
+         lateral (values (s.p), (regexp_replace(s.p, '(\S)[!|](?=\S)', '\1i', 'g'))) as b(name),
+         lateral (values (b.name), (regexp_replace(b.name, '\m\d+|\d+\M', '', 'g'))) as q(name),
          lateral (select array_to_string(public.name_words(q.name), ' ') as t) as n,
          lateral (values (n.t), (regexp_replace(n.t, '(.)\1{2,}', '\1', 'g')), (regexp_replace(n.t, '(.)\1{2,}', '\1\1', 'g'))) as v(t)
     where exists (
@@ -45,6 +49,6 @@ as $$
     )
   ) and not exists (
     select 1 from unnest(array['блядь', 'блять', 'пизд', 'нахуй', 'хуесос', '傻逼', '操你妈']::text[]) as r(roh)
-    where position(r.roh in normalize(lower(p), NFC)) > 0
-  )
+    where position(r.roh in normalize(lower(regexp_replace(p, '[\u00AD\u200B-\u200F\u2060-\u2064\uFEFF]', '', 'g')), NFC)) > 0
+  ) and coalesce(p, '') !~ '[\u202A-\u202E\u2066-\u2069]'
 $$;
