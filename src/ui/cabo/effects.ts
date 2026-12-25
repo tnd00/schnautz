@@ -76,6 +76,7 @@ export function caboEffect(c: LevelCtx, e0: LogEntry): void {
       if (e.to !== App.me) sfx('flip', 0.6);
       emit(cue, {
         pid: e.p,
+        to: e.to,
         text: CB_UI.spies(toWhom(e.to, e.tn), e.at ?? 0),
         sfx: e.to === App.me ? 'knock' : undefined,
         taunt: taunt('cbSpyOnMe', { name: nameOf(v, e.p, e.name) }, e.n),
@@ -86,6 +87,7 @@ export function caboEffect(c: LevelCtx, e0: LogEntry): void {
       if (e.to !== App.me) sfx('flip', 0.6);
       emit(cue, {
         pid: e.p,
+        to: e.to,
         text: CB_UI.kingLooks(toWhom(e.to, e.tn), e.at ?? 0, e.oat ?? 0),
         sfx: e.to === App.me ? 'knock' : undefined,
         taunt: taunt('cbSpyOnMe', { name: nameOf(v, e.p, e.name) }, e.n),
@@ -100,6 +102,7 @@ export function caboEffect(c: LevelCtx, e0: LogEntry): void {
       if (mine) document.querySelector('#fly .cbspy')?.remove();
       emit(cue, {
         pid: e.p,
+        to: e.to,
         ...CB_UI.swaps(!e.king, toWhom(e.to, e.tn), i, j),
         sfx: 'swap',
         // Die Sprüche sagen teils „blind“
@@ -130,7 +133,7 @@ export function caboEffect(c: LevelCtx, e0: LogEntry): void {
       // Fremd geschnappt (Hausregel): bei wem
       const to = e.to ? toWhom(e.to, e.tn) : '';
       if (e.ok) {
-        emit(cue, { pid: e.p, ...CB_UI.snap(to), sfx: 'snap' });
+        emit(cue, { pid: e.p, to: e.to, ...CB_UI.snap(to), sfx: 'snap' });
         if (e.to === App.me && !mine) {
           shakePanel(App.me);
           haptic('mid');

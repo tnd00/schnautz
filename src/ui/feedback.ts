@@ -1032,6 +1032,8 @@ export interface Msg {
   text: string;
   /** Form für einen selbst („nimmst 7 Karten“) */
   mine?: string;
+  /** Wen es trifft. Bin ich das, sagt es auch der Vorleser, sonst sähe es nur, wer den Tisch sieht */
+  to?: string;
   /** Nur groß */
   icon?: string;
   tone?: Announcement['tone'];
@@ -1121,7 +1123,7 @@ export function emit(cue: Cue | null, m: Msg): void {
     if (m.hold !== undefined) holdForAnnouncements(m.hold);
     return;
   }
-  if (m.pid && m.pid === App.me) say(labelText(m.pid, m.text, m.mine), 'mine');
+  if (App.me && (m.pid === App.me || m.to === App.me)) say(labelText(m.pid, m.text, m.mine), 'mine');
   setTimeout(() => smallMsg(m, taunt, !!cue.sound), m.delay ?? 60);
 }
 
