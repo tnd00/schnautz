@@ -172,6 +172,8 @@ export function takeSeat(st: State, seatId: string, name: string): void {
   forgetRematch(st, p.id);
   const bets = betPart(st)?.bets;
   if (bets) delete bets[p.id];
+  // W36: Auch die Bomben im Ergebnis gehören dem, der vorher hier saß
+  if (st.sh?.bombs) delete st.sh.bombs[p.id];
   // Tauschrunde und Ansehen: Wer übernimmt, entscheidet selbst und meldet sich selbst bereit. Was die KI bei Cabo
   // gesehen hat, sieht der Mensch nicht und nutzt auch der Ersatzzug nach Ablauf der Uhr nicht (viewFor mit
   // `ownKnow`), im Ansehen sieht er selbst zwei an
