@@ -55,6 +55,6 @@
     --mw: calc(var(--u) * 15);
   }
   #table[data-game='shithead'] .me {
-    gap: 4px;
+    gap: 3px;
   }
 }

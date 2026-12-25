@@ -299,10 +299,15 @@
     --pw: calc(var(--u) * 11.5);
   }
 }
+@media (max-width: 340px) and (max-height: 580px) {
+  #table[data-game='durak'] .center {
+    --dkpt: 12px;
+  }
+}
 /* Anzeigezoom am iPhone (320 px): Mit der großen Lücke stünden die Paare einzeln untereinander */
 @media (max-width: 340px) {
   .dktable {
-    gap: 6px;
+    gap: 4px 6px;
   }
   #table[data-game='durak'] .center:has(.dkpair:nth-child(5)) {
     --pw: calc(var(--u) * 11);
