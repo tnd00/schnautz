@@ -48,7 +48,8 @@ begin
   if not public.name_ok(p_gastgeber) then
     raise exception 'Name gesperrt' using errcode = '22023';
   end if;
-  if p_version is null or p_version !~ '^\d+\.\d+\.\d+$' then
+  -- 67: höchstens fünf Ziffern je Teil, sonst ließen sich beliebig lange Zeilen ablegen
+  if p_version is null or p_version !~ '^\d{1,5}\.\d{1,5}\.\d{1,5}$' then
     raise exception 'Version ungültig' using errcode = '22023';
   end if;
   if p_kennung is null or p_kennung !~ '^[0-9a-f]{16}$' then
@@ -142,6 +143,7 @@ begin
     -- Wer übernimmt, meldet von seinem eigenen Anschluss (steht auch in Meldungen als tisch_ip), dort gelten dieselben Grenzen
     if v_wechsel or alt.gemeldet < now() - interval '90 seconds' then
       ip := public.ip_hash();
+      perform pg_advisory_xact_lock(hashtext('public.tisch_melden'));
       if (select count(*) from public.offene_tische_daten t
           where t.ip_hash = ip and t.code <> p_code and t.gemeldet > now() - interval '90 seconds') >= 3 then
         raise exception 'Zu viele Tische' using errcode = '42501';
@@ -166,6 +168,12 @@ begin
     end if;
   else
     ip := public.ip_hash();
+    -- 67: Gleichzeitige erste Meldungen zählen nacheinander. Dazu höchstens 30 Zeilen je Anschluss, auch veraltete und geschlossene:
+    -- Sonst füllte einer das Verzeichnis mit melden, schließen, nächster Code
+    perform pg_advisory_xact_lock(hashtext('public.tisch_melden'));
+    if (select count(*) from public.offene_tische_daten t where t.ip_hash = ip) >= 30 then
+      raise exception 'Zu viele Tische' using errcode = '42501';
+    end if;
     if (select count(*) from public.offene_tische_daten t
         where t.ip_hash = ip and t.gemeldet > now() - interval '90 seconds') >= 3 then
       raise exception 'Zu viele Tische' using errcode = '42501';
