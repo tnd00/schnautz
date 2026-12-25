@@ -29,7 +29,7 @@ import { addPlayer, newState } from '../../src/game/state';
 import type { State } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
 import { G, guestLeave, guestStart, guestStop, guestWake, HOST_LOST_MS, RESUME_GIVEUP_MS } from '../../src/net/guest';
-import { App } from '../../src/ui/app';
+import { App, watch } from '../../src/ui/app';
 import { showReject, toast } from '../../src/ui/feedback';
 import { endInvite, showStartError } from '../../src/ui/start';
 
@@ -99,6 +99,22 @@ afterEach(() => {
   vi.clearAllTimers();
   vi.useRealTimers();
   vi.unstubAllGlobals();
+});
+
+it('Frage 87: Geht der Tisch unter einem Gast zu, meldet er der App kein `left`, er ging ja nicht selbst', async () => {
+  // Sonst bekäme, wer den Tisch danach übernimmt, sofort alle Coins
+  const left = vi.fn();
+  watch.left = left;
+  expect(act(st, st.host, { type: 'start' })).toBeNull();
+  Object.assign(st.rules, { open: true, stake: 100 });
+  await beitritt();
+  const l = await amTisch();
+  expect([App.view?.phase !== 'lobby', App.view?.rules.stake]).toEqual([true, 100]);
+  l.hoert({ t: 'closed' });
+  await flush();
+  expect(App.role).toBeNull();
+  expect(left).not.toHaveBeenCalled();
+  delete watch.left;
 });
 
 describe('Der Gastgeber schweigt', () => {

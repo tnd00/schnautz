@@ -31,8 +31,8 @@ export const SEAT = {
   timeoutPeekSub: 'The AI showed you two cards.',
   host: (name: string) => `${name} takes over the table.`,
   hostSelf: 'You take over the table. Starting and settings are up to you now.',
-  hostLost: (name: string) => `${name} takes over the table, the game is back in the lobby.`,
-  hostLostSelf: 'You take over the table, the game is back in the lobby.',
+  hostLost: (name: string) => `${name} takes over the table, the game is called off.`,
+  hostLostSelf: 'You take over the table, the game is called off.',
   hostBack: (name: string) => `${name} took over the table, you are back in.`,
   handFailed: (name: string) => `Handing over to ${name} did not work, you stay host.`,
   leaveTo: (name: string, playing: boolean) =>

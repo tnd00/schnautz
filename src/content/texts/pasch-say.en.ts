@@ -14,7 +14,7 @@ export const PA_SAY = {
   last: 'Last round!',
   again: 'Tied again! One more round of roll-off.',
   /** Mit Ansage, einmal je Seitenaufruf nach dem ersten eigenen Wurf */
-  callFirst: 'Call a box with “Call” first, then keep rolling. Or score right away.',
+  callFirst: 'Call a box first, then keep rolling. Or score right away.',
   /** Würfel fällt vom Tisch, die Augen kommen danach vom Nachwerfen */
   drop: { text: 'drops a die off the table', mine: 'drop a die off the table' },
   /** Erklärung, wenn iOS gleich nach den Bewegungsdaten fragt */

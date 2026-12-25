@@ -173,7 +173,7 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
     'round',
     'Partie ' + num(e.g) + ' beginnt' + (isGame(e.game) && e.game !== 'schnautz' ? ' · ' + GAME_NAME[e.game] : ''),
   ],
-  lobby: () => ['sys', 'Zurück in der Lobby.'],
+  lobby: () => ['sys', 'Zurück zur Spielauswahl.'],
   abort: (t, e) => [
     'big',
     t.who(e.p, e.name) +

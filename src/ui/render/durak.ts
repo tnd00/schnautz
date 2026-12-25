@@ -625,11 +625,12 @@ export function dkSheet(v: View): Sheet | null {
     // Wer im selben Angriff fertig wurde, teilt sich den Platz. Die Krone gibt es nur für einen allein vorn
     const place = num(p?.place) || i + 1;
     const top = first === id;
-    const what = isL ? DK_SHEET.left(left.length) : top ? DK_SHEET.first : place === 1 ? DK_SHEET.tie : DK_SHEET.done;
+    const tie = place === 1 && !p?.late;
+    const what = isL ? DK_SHEET.left(left.length) : top ? DK_SHEET.first : tie ? DK_SHEET.tie : DK_SHEET.done;
     const n = isL && again >= 2 ? 0 : num(p?.dkc);
     const count = n ? DK_SHEET.count(n) : '';
     // Kurzform für lange Namen am Handy: Platz und Krone sagen „fertig“ und „zuerst“ schon, der Zähler wie am Tisch
-    const short = n ? DK_SHEET.countShort(n) : top ? DK_SHEET.firstShort : place === 1 ? DK_SHEET.tieShort : undefined;
+    const short = n ? DK_SHEET.countShort(n) : top ? DK_SHEET.firstShort : tie ? DK_SHEET.tieShort : undefined;
     return {
       id,
       place,

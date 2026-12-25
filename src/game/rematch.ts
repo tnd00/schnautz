@@ -6,7 +6,6 @@
 import { addLog, pIdx } from './state';
 import type { Player, State } from './types';
 import { reignOf, unreachable } from './games';
-import { logicOf } from './lazy-games';
 
 const byId = (st: State, id: string | null | undefined): Player | null =>
   id ? (st.players[pIdx(st, id)] ?? null) : null;
@@ -41,7 +40,7 @@ export function challenge(st: State, pid: string): void {
 }
 
 /**
- * Am Ende der Revanche-Partie: Wer hat das Duell gewonnen? Shithead über den Platz, Schnautz über die Runde
+ * Am Ende der Revanche-Partie: Wer hat das Duell gewonnen? Überall der bessere Platz, bei Schnautz die Runde
  * des Ausscheidens (wer bis zum Schluss drin war, gilt als nie raus). Gleiche Runde heißt unentschieden.
  */
 export function settleDuel(st: State): void {
@@ -56,16 +55,11 @@ export function settleDuel(st: State): void {
   let res: 'won' | 'lost' | 'tie';
   switch (st.game) {
     case 'shithead':
-    case 'durak': {
+    case 'durak':
+    case 'cabo':
+    case 'pasch': {
       const pb = by.place || Infinity;
       const pv = vs.place || Infinity;
-      res = pb < pv ? 'won' : pb > pv ? 'lost' : 'tie';
-      break;
-    }
-    case 'cabo': {
-      // Weniger Punkte gewinnen
-      const pb = by.cbp ?? 0;
-      const pv = vs.cbp ?? 0;
       res = pb < pv ? 'won' : pb > pv ? 'lost' : 'tie';
       break;
     }
@@ -75,9 +69,6 @@ export function settleDuel(st: State): void {
       res = ob > ov ? 'won' : ob < ov ? 'lost' : 'tie';
       break;
     }
-    case 'pasch':
-      res = logicOf(st.game)?.duel(st, by, vs) ?? 'tie';
-      break;
     default:
       return unreachable(st.game);
   }

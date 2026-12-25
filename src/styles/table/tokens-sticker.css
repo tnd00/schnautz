@@ -158,6 +158,7 @@
   --tb-card-dim: opacity(0.5);
   --tb-slot-line: rgba(255, 255, 255, 0.7);
   --tb-suit-red: var(--card-red, #d81f3c);
+  --tb-lg-red: #d81f3c; /* Rot in der Legende, auch dunkel auf weißer Karte */
 
   /* Meldungen und Reaktionen */
   --tb-fx-ann-bg: var(--tb-deep);

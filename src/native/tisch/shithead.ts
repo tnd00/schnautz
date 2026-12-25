@@ -7,7 +7,7 @@
  * und Gründe an Karten fehlen so lange, sie kämen aus dem neuen Stapel und verrieten eine blinde Karte vorab. Die Knöpfe
  * außer der Reihe (4er, Bombe) stehen wie am Web-Tisch sofort da, dort zählt, wer schneller ist.
  */
-import { SH_WIN_MS } from '../../game/constants';
+import { shWinMs } from '../../game/constants';
 import { dropOf, type DragKey, type DropKey } from '../../game/drop';
 import { shSameAs } from '../../game/drop/shithead';
 import { rj } from '../../game/reject';
@@ -343,7 +343,9 @@ function middle(v: View, b: Built): J {
         ...(quick || shNeed({ rules: v.rules, sh: { pile: [...pile] } }).k === 'max' ? { warn: true } : {}),
         ...(pile.length ? {} : { leer: SH_UI.pileEmpty }),
         ...([...b.drops.values()].some((d) => d.dst.z === 'pile') ? { ziel: true } : {}),
-        ...(lock ? { uhr: { restMs: Math.round(Math.min(winLeft(), SH_WIN_MS)), vollMs: SH_WIN_MS } } : {}),
+        ...(lock
+          ? { uhr: { restMs: Math.round(Math.min(winLeft(), shWinMs(v.rules))), vollMs: shWinMs(v.rules) } }
+          : {}),
       },
       {
         id: 'counter',

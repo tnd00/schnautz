@@ -1075,15 +1075,15 @@ exports[`Verlauf aus dem Textkatalog > rendert jede Logart wortgleich zur Fassun
   ],
   "lobby {"k":"lobby"} aus Sicht von a (shithead)": [
     "sys",
-    "Zurück in der Lobby.",
+    "Zurück zur Spielauswahl.",
   ],
   "lobby {"k":"lobby"} aus Sicht von b (shithead)": [
     "sys",
-    "Zurück in der Lobby.",
+    "Zurück zur Spielauswahl.",
   ],
   "lobby {"k":"lobby"} aus Sicht von o (shithead)": [
     "sys",
-    "Zurück in der Lobby.",
+    "Zurück zur Spielauswahl.",
   ],
   "pacall {"k":"pacall","p":"a","f":"full"} aus Sicht von a (shithead)": [
     "",

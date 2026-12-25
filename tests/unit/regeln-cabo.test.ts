@@ -215,7 +215,7 @@ describe('Spicker: leerer Stapel', () => {
 });
 
 describe('Spicker: nach dem Ruf', () => {
-  it('jeder ist genau einmal dran, Schnappen kostet den letzten Zug nicht (A3 offen: der Rufer schnappt mit)', () => {
+  it('jeder ist genau einmal dran, Schnappen kostet den letzten Zug nicht, ohne „Rufer geschützt“ schnappt auch der Rufer', () => {
     const { st, C, ids } = table({ snap: true });
     const [a, b, c] = ids;
     hand(C, a, ['H2', 'C6', 'D6', 'S6']);
@@ -237,7 +237,7 @@ describe('Spicker: nach dem Ruf', () => {
     expect(st.log.filter((e) => e.k === 'cbdraw').map((e) => e.p)).toEqual([b, c]);
   });
 
-  it('Rufer geschützt: fremd schnappen geht nicht, spionieren schon (A3 offen: der Rufer schnappt selbst)', () => {
+  it('Rufer geschützt: schnappen geht in beide Richtungen nicht, spionieren schon', () => {
     const { st, C, ids } = table({ snap: true, steal: true, guard: true });
     const [a, b, c] = ids;
     hand(C, a, ['C5', 'D5', 'C4', 'D4']);
@@ -246,11 +246,11 @@ describe('Spicker: nach dem Ruf', () => {
     expect(act(st, a, { type: 'cbcabo' })).toBeNull();
     const steal: Action = { type: 'cbsnap', id: C.P[a][1].id, to: a, give: C.P[c][0].id };
     expect(codeOf(act(st, c, steal))).toBe('cb.guarded');
-    expect(act(st, a, { type: 'cbsnap', id: C.P[a][0].id })).toBeNull();
-    expect(C.P[a].map((s) => s.c)).toEqual(['D5', 'C4', 'D4']);
+    expect(codeOf(act(st, a, { type: 'cbsnap', id: C.P[a][0].id }))).toBe('cb.guardSelf');
+    expect(C.P[a].map((s) => s.c)).toEqual(['C5', 'D5', 'C4', 'D4']);
     expect(act(st, b, { type: 'cbdraw', from: 'deck' })).toBeNull();
     expect(act(st, b, { type: 'cbdiscard' })).toBeNull();
-    const s = C.P[a][1];
+    const s = C.P[a][2];
     expect(act(st, b, { type: 'cbspy', to: a, id: s.id })).toBeNull();
     expect(C.reveal[b].items).toEqual([{ owner: a, slot: s.id, c: 'C4' }]);
   });

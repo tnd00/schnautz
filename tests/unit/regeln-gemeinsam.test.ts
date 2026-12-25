@@ -236,7 +236,7 @@ describe('Revanche', () => {
     expect(duel(same, 'h', 'p2')).toBe('lost');
   });
 
-  it('sonst zählt bei Shithead und Durak der Platz, bei Spicker und Pasch die Punkte (A10 offen: dort auch der Platz)', () => {
+  it('in allen anderen Spielen zählt der bessere Platz, auch bei gleichen Punkten', () => {
     const at = (game: GameKind, h: Partial<Player>, p1: Partial<Player>): State => {
       const st = lobby(game, 2);
       Object.assign(P(st, 'h'), h);
@@ -245,14 +245,9 @@ describe('Revanche', () => {
     };
     expect(duel(at('shithead', { place: 1 }, { place: 4 }), 'h', 'p1')).toBe('won');
     expect(duel(at('durak', { place: 3 }, { place: 2 }), 'h', 'p1')).toBe('lost');
-    expect(duel(at('cabo', { cbp: 12 }, { cbp: 104 }), 'h', 'p1')).toBe('won');
-    expect(duel(at('cabo', { cbp: 104 }, { cbp: 12 }), 'h', 'p1')).toBe('lost');
-    const st = lobby('pasch', 2);
-    expect(act(st, 'h', { type: 'start' }, rngF(1))).toBeNull();
-    // Die Zusatzpunkte für weitere Pasche zählen mit: 20 + 50 gegen 30
-    st.pa!.P = { h: { chance: 20 }, p1: { n6: 30 } };
-    st.pa!.x = { h: 50 };
-    expect(duel(st, 'h', 'p1')).toBe('won');
-    expect(duel(st, 'p1', 'h')).toBe('lost');
+    expect(duel(at('cabo', { cbp: 40, place: 1 }, { cbp: 40, place: 2 }), 'h', 'p1')).toBe('won');
+    expect(duel(at('cabo', { cbp: 40, place: 2 }, { cbp: 40, place: 2 }), 'h', 'p1')).toBe('tie');
+    // Pasch: Das Stechen entscheidet auch das Duell
+    expect(duel(at('pasch', { place: 2 }, { place: 1 }), 'h', 'p1')).toBe('lost');
   });
 });

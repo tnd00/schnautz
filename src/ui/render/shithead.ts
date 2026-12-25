@@ -5,7 +5,7 @@
  */
 import { shBetsOn } from '../../game/bets';
 import { rankOf } from '../../game/cards';
-import { SH_WIN_MS } from '../../game/constants';
+import { shWinMs } from '../../game/constants';
 import { rj, type Reject } from '../../game/reject';
 import { shCanBomb, shCanPlay, shCanThrow, shNeed, shTopRun } from '../../game/shithead';
 import type { Card, Player, Rank, ShitheadResult, ShPlayerView, View } from '../../game/types';
@@ -295,7 +295,7 @@ function shCenter(v: View): CenterModel | null {
   const lock = !ov && v.phase === 'play' && !!S.win?.lock;
   const wl = lock ? winLeft() : 0;
   const ring = lock
-    ? `<span class="wincd" id="wincd" style="--p:${Math.min(1, wl / SH_WIN_MS).toFixed(2)}"><b>${winSecs(wl)}</b></span>`
+    ? `<span class="wincd" id="wincd" style="--p:${Math.min(1, wl / shWinMs(v.rules)).toFixed(2)}"><b>${winSecs(wl)}</b></span>`
     : '';
   const quick = ov ? null : shQuick(v);
   return {
@@ -726,7 +726,8 @@ export function shSheet(v: View): Sheet | null {
   const names = r.names ?? {};
   const nm = (id: string) => esc(nameOf(v, id, names[id]));
   const title = loser === App.me ? SH_UI.titleMe : loser ? SH_UI.titleOther(nm(loser)) : SH_UI.over;
-  const first = r.ranking[0];
+  // Meist, wer zuerst fertig war. Niemand, wenn sich jemand erst danach auf den Platz gesetzt hat
+  const first = v.winner;
   let tt: Sheet['taunt'] = null;
   if (loser) {
     const seed = `o${v.games}`;
@@ -743,18 +744,18 @@ export function shSheet(v: View): Sheet | null {
       isL && P
         ? [...(Array.isArray(P.hand) ? P.hand : []), ...(P.up ?? []), ...(Array.isArray(P.down) ? P.down : [])]
         : [];
-    const what = isL ? SH_SHEET.left(left.length) : i === 0 ? SH_SHEET.first : SH_SHEET.done;
+    const what = isL ? SH_SHEET.left(left.length) : id === first ? SH_SHEET.first : SH_SHEET.done;
     const n = num(p?.shc);
     return {
       id,
       place: i + 1,
       name: nm(id),
-      hat: isL ? sign(LOSER_MARK.shithead, LOSER_NAME.shithead) : i === 0 ? sign('👑') : undefined,
+      hat: isL ? sign(LOSER_MARK.shithead, LOSER_NAME.shithead) : id === first ? sign('👑') : undefined,
       core: n ? `${what} · ${SH_SHEET.count(n)}` : what,
       // Kurzform für lange Namen am Handy: Platz und Krone sagen „fertig“ und „zuerst“ schon, der Zähler wie am Tisch
-      short: n ? SH_SHEET.countShort(n) : i === 0 ? SH_SHEET.firstShort : undefined,
+      short: n ? SH_SHEET.countShort(n) : id === first ? SH_SHEET.firstShort : undefined,
       cards: isL ? left : undefined,
-      tone: isL ? 'lose' : i === 0 ? 'win' : undefined,
+      tone: isL ? 'lose' : id === first ? 'win' : undefined,
     };
   });
   return {

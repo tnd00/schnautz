@@ -233,6 +233,12 @@
 .middle .card {
   --cw: var(--mw);
 }
+/* „Ruhig“ zeigt keinen Flug: ein stiller Ring, was der letzte Tausch in die Mitte gelegt hat, bis zum nächsten Zug */
+.calm .middle .card.fresh {
+  box-shadow:
+    0 0 0 3px var(--tb-accent),
+    var(--tb-card-shadow);
+}
 .middle .slot {
   position: relative;
 }

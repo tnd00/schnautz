@@ -20,6 +20,6 @@ export const REPORT_TEXT = {
   noDevice: (name: string) => `${name} lässt sich hier nicht blockieren, das Gerät ist unbekannt.`,
   muted: (name: string) => `Von ${name} siehst du keine Sprüche und Reaktionen mehr.`,
   onlyBots: 'Außer dir sitzen hier nur KIs.',
-  kickLater: 'Rauswerfen geht erst wieder in der Lobby.',
+  kickLater: 'Rauswerfen geht erst wieder vor der nächsten Partie.',
   github: 'Problem melden auf GitHub',
 } as const;

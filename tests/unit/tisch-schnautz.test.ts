@@ -405,6 +405,22 @@ describe('Szene Schnautz', () => {
     expect(knoepfe(s.ergebnis as J).map((k) => k.id)).toContain('lobbynow');
   });
 
+  it('Mitte: `neu` an dem, was der letzte Tausch hingelegt hat, auch ohne „Ruhig“ und für alle, bis zum nächsten Zug', () => {
+    const neu = (st: State, me: string, name = ''): boolean[] =>
+      teile(zone(sceneFor(st, me, name), 'middle')).map((t) => t.neu === true);
+    const st = table();
+    const zug = (a: Parameters<typeof act>[2]) => expect(act(st, st.players[st.turn].id, a, rngF(1))).toBeNull();
+    expect(neu(st, 'h')).toEqual([false, false, false]);
+    zug({ type: 'swap', h: 1, m: 2 });
+    for (const me of IDS) expect(neu(st, me, `sz-neu-eine-${me}`), me).toEqual([false, false, true]);
+    zug({ type: 'swapAll' });
+    for (const me of IDS) expect(neu(st, me, `sz-neu-alle-${me}`), me).toEqual([true, true, true]);
+    zug({ type: 'pass' });
+    expect(neu(st, 'h')).toEqual([false, false, false]);
+    // Fehlt das Feld, steht es auch nicht als false da
+    expect(teil(sceneFor(st, 'h'), 'mid:0')).not.toHaveProperty('neu');
+  });
+
   it('Kino: Tauschen fliegt bei allen, das zweite Blatt nur bei dem offen, der es nimmt', () => {
     const go = (st: State, me: string, a: Parameters<typeof act>[2]) => {
       const prev = viewFor(st, me);

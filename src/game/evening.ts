@@ -83,6 +83,7 @@ export function countEvening(st: State, game: GameKind, winner: string | null, l
   for (const p of st.players) {
     const r = rowOf(ev, p);
     r.name = p.name;
+    if (p.late) continue;
     const c = (r.g[game] ??= [0, 0, 0]);
     c[0]++;
     if (p.id === winner) c[1]++;

@@ -238,7 +238,7 @@ const STICKER: Pair[] = [
   ['KI-Schild', '§bot-text', '§bot-bg', 4.5],
   ['Beschriftung Mitte', '§cap-text', '§cap-bg', 4.5],
   ['Trumpf rot in der Beschriftung', '§suit-red', '§cap-bg', 3],
-  ['Rot in der Legende', '§suit-red', '§card-face', 4.5],
+  ['Rot in der Legende', '§lg-red', '§card-face', 4.5],
   ['Zahl unter dem Stapel', '§cnt-text', '§cnt-bg', 4.5],
   ['Zahl am Stapel', '§num-ink-text', '§num-ink-bg', 4.5],
   // Die Pille der großen Hand liegt auf Rücken, der hellste (Punkte) hat Weiß
@@ -351,7 +351,6 @@ const OFFEN: string[] = [
   'sticker: Uhr am Gegner (pasch)', // 1.87
   'dunkel: Block wählbar, Höchstwert (pasch)', // 3.61
   'dunkel: Block frei, Höchstwert (pasch)', // 2.41
-  'dunkel: Rot in der Legende', // 2.49
   'dunkel: Weiterschieben', // 4.19
   'legacy: Sprechblase, wer spricht', // 4.31
   'legacy: Meldung geklopft Unterzeile', // 3.96
@@ -368,8 +367,6 @@ const OFFEN: string[] = [
   'legacy: Blatt leise', // 4.46
   'neon: Block wählbar, Höchstwert (pasch)', // 3.61
   'neon: Block frei, Höchstwert (pasch)', // 2.80
-  'neon: Rot in der Legende', // 2.49
-  'neon: Hauptknopf', // 1.68
   'kreide: Kachel offline', // 3.66
   'kreide: Sprechblase, wer spricht', // 3.82
   'kreide: Block letzter Eintrag (pasch)', // 3.43
@@ -389,7 +386,6 @@ const OFFEN: string[] = [
   'kreide: Uhr am Gegner (shithead)', // 2.29
   'kreide: Uhr am Gegner (pasch)', // 2.89
   'kreide: Etikett passt', // 3.66
-  'kreide: Rot in der Legende', // 2.49
   'kreide: Zahl der Handkarten', // 3.76
   'kreide: Weiterschieben', // 4.45
   'kreide: Blatt Zeile Sieg leise (schnautz)', // 4.43
@@ -397,7 +393,6 @@ const OFFEN: string[] = [
   'kreide: Blatt Zeile Sieg leise (cabo)', // 3.83
   'kreide: Blatt Zeile Sieg leise (pasch)', // 4.17
   'kreide: Blatt schwimmt', // 4.45
-  'strand: Fokus am Hauptknopf', // 1.42
   'strand: Block wählbar, Höchstwert (pasch)', // 3.61
   'strand: Block frei, Höchstwert (pasch)', // 2.09
   'strand: Block eingetragen (pasch)', // 3.87
@@ -411,13 +406,10 @@ const OFFEN: string[] = [
   'weltall: Block wählbar, Höchstwert (pasch)', // 3.61
   'weltall: Block frei, Höchstwert (pasch)', // 2.76
   'weltall: Block eingetragen (pasch)', // 4.17
-  'weltall: Rot in der Legende', // 2.49
   'arcade: Block wählbar, Höchstwert (pasch)', // 3.61
   'arcade: Block frei, Höchstwert (pasch)', // 2.77
-  'arcade: Rot in der Legende', // 2.49
   'gold: Block wählbar, Höchstwert (pasch)', // 3.61
   'gold: Block frei, Höchstwert (pasch)', // 2.79
-  'gold: Rot in der Legende', // 2.49
   'abendstrand: Fokus auf dem Grund', // 2.50
   'abendstrand: Block wählbar, Höchstwert (pasch)', // 3.61
   'abendstrand: Block frei, Höchstwert (pasch)', // 2.50
@@ -436,7 +428,6 @@ const OFFEN: string[] = [
   'abendstrand: Zugrahmen am eigenen Platz (schnautz)', // 2.34
   'abendstrand: Zugrahmen am eigenen Platz (shithead)', // 2.10
   'abendstrand: Zugrahmen am eigenen Platz (pasch)', // 2.65
-  'abendstrand: Rot in der Legende', // 2.49
   'abendstrand: Weiterschieben', // 4.36
 ];
 

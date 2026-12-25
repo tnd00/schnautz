@@ -206,7 +206,7 @@ describe('Statuszeile Pasch', () => {
     const me = cur(st);
     expect(act(st, me, { type: 'paroll' }, rngF(1))).toBeNull();
     expect(statusFor(st, me).text).toBe(
-      'Wurf 1 von 3 | Sag über „Ansagen“ ein Feld an, dann darfst du weiterwürfeln. Oder trag gleich ein.',
+      'Wurf 1 von 3 | Sag erst ein Feld an, dann darfst du weiterwürfeln. Oder trag gleich ein.',
     );
     expect(act(st, me, { type: 'pacall', f: 'chance' })).toBeNull();
     expect(statusFor(st, me).text).toBe(

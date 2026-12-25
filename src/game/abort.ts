@@ -35,11 +35,12 @@ function standOf(t: Table): [Player, number][] {
       });
     }
     case 'cabo':
-      // Punkte der Karten, die man sieht (der Gastgeber alle, der Nachfolger nur offene, Verdecktes zählt für alle 0)
-      return keys(t.cb?.P).map((p) => [
-        p,
-        (t.cb!.P[p.id] as { c?: Card }[]).reduce((a, s) => a + (s.c ? cbValAt(t, s.c) : 0), 0),
-      ]);
+      // Punkte der Partie, dazu die Karten der laufenden Runde, die man sieht (der Gastgeber alle, der Nachfolger nur
+      // offene, Verdecktes zählt für alle 0). Am Rundenende stecken sie schon in den Punkten
+      return keys(t.cb?.P).map((p) => {
+        const cards = t.phase === 'end' ? [] : (t.cb!.P[p.id] as { c?: Card }[]);
+        return [p, (p.cbp ?? 0) + cards.reduce((a, s) => a + (s.c ? cbValAt(t, s.c) : 0), 0)];
+      });
     case 'pasch':
       return keys(t.pa?.P).map((p) => [p, -(logicOf('pasch')?.pts(t, p.id) ?? 0)]);
     default:

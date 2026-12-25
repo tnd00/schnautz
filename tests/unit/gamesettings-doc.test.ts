@@ -3,7 +3,7 @@
  * wie im Bogen „Spiel und Regeln“, Punkt-Pfade in `rules`, Zurücksetzen nur mit abweichenden Standardwerten, gesperrt
  * während der Partie. Das Beispiel tests/fixtures/bridge/data-gamesettings-*.json entsteht aus demselben Aufbau.
  */
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { act } from '../../src/game/actions';
@@ -92,7 +92,7 @@ describe('gameSettingsDoc', () => {
       for (const me of ['h', 'a']) {
         const doc = gameSettingsDoc(viewFor(st, me));
         expect(doc.items.length).toBe(KEYS[g].length);
-        for (const it of doc.items) expect(it.locked, `${me} ${it.key}`).toBe('Das geht nur in der Lobby.');
+        for (const it of doc.items) expect(it.locked, `${me} ${it.key}`).toBe('Das geht nur vor dem Start.');
       }
     });
   });
@@ -153,22 +153,17 @@ describe('gameSettingsDoc', () => {
   });
 
   it('die Beispiele der Brücke entstehen aus demselben Aufbau', () => {
-    const load = (f: string) =>
-      JSON.parse(readFileSync(new URL(`../fixtures/bridge/${f}`, import.meta.url), 'utf8')) as Record<string, unknown>;
+    // Neu schreiben mit `RULES_FIXTURES=1` wie in rules-doc.test.ts
+    const gleich = (f: string, me: string) => {
+      const url = new URL(`../fixtures/bridge/${f}`, import.meta.url);
+      const msg = { e: 'data', what: 'gamesettings', game: 'cabo', data: gameSettingsDoc(viewFor(st, me)) };
+      if (process.env.RULES_FIXTURES) writeFileSync(url, `${JSON.stringify(msg, null, 2)}\n`);
+      expect(JSON.parse(readFileSync(url, 'utf8'))).toEqual(msg);
+    };
     const st = table('cabo', { turnSecs: 30, cb: { target: 50, snap: false } });
-    expect(load('data-gamesettings-host.json')).toEqual({
-      e: 'data',
-      what: 'gamesettings',
-      game: 'cabo',
-      data: gameSettingsDoc(viewFor(st, 'h')),
-    });
+    gleich('data-gamesettings-host.json', 'h');
     expect(act(st, 'h', { type: 'start' }, rngF(3))).toBeNull();
-    expect(load('data-gamesettings-guest.json')).toEqual({
-      e: 'data',
-      what: 'gamesettings',
-      game: 'cabo',
-      data: gameSettingsDoc(viewFor(st, 'a')),
-    });
+    gleich('data-gamesettings-guest.json', 'a');
   });
 });
 

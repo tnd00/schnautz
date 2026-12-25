@@ -16,7 +16,7 @@ export const PA_STATUS = {
   /** Anwürfeln, noch hat in dieser Runde niemand geworfen */
   openSub: 'Highest roll goes first.',
   /** Mit Ansage nach dem ersten Wurf, noch nichts angesagt */
-  callSub: 'Call a box with “Call”, then you may keep rolling. Or score right away.',
+  callSub: 'Call a box first, then you may keep rolling. Or score right away.',
   watch: 'You join from the next game.',
   overSub: 'Results coming up.',
 } as const;

@@ -362,6 +362,11 @@ type Msg =
    * wenn das Gerät das Ende verpasst hat und das Ergebnis nachkommt
    */
   | ({ e: 'result'; abort?: true; late?: true } & GameResult)
+  /**
+   * Frage 87: Die Person ging selbst mitten aus einer Partie um Coins (table und n wie in `result`). Der Server muss
+   * dann nicht mehr auf ihre Meldung warten. Nicht, wenn die Uhr oder ein fehlender Einsatz sie vom Platz nahm
+   */
+  | { e: 'left'; table: string; n: number }
   /** W51: Beim Gastgeber klopft `name` an (mitten in der Partie, privater Tisch), Antwort mit dem Befehl knock */
   | { e: 'knock'; id: string; name: string; secs: number }
   /** W91: Dieses Gerät klopft selbst an und wartet höchstens `secs`. Nach einem Abriss kommt es neu, die Zeit beginnt von vorn */
@@ -1631,6 +1636,7 @@ export function initBridge(): void {
   watch.err = (text, code) => fail(op, code ?? 'start.other', text);
   watch.act = noteYes;
   watch.own = (v) => !!ownYes(v).own;
+  watch.left = (v) => post({ e: 'left', ...matchOf(v, App.code) });
   // Die Ablehnung zeigt der Tisch wie immer, Swift bekommt sie nur für den eigenen Zug aus der App
   watch.rej = (code, a, text, args) => {
     // W118: Ein „Bereit“ am Rundenende gilt der laufenden Partie, ihre Zusage bleibt. „Neu starten“ galt schon der nächsten

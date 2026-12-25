@@ -43,7 +43,7 @@
         },
         {
           "label": "💤",
-          "text": "**Dreimal Zeit um** Dann spielt die KI für dich, bis du „Ich bin wieder da“ tippst."
+          "text": "**Dreimal Zeit um** Dann spielt die KI für dich, bis du wieder selbst spielst."
         }
       ]
     },
@@ -104,13 +104,13 @@
       {
         "title": "Revanche",
         "paragraphs": [
-          "Der Shithead kann im Ergebnisfenster Revanche gegen den Sieger fordern. Das zählt als bereit, der Sieger muss annehmen. In der nächsten Partie gewinnt das Duell, wer den besseren Platz holt."
+          "Der Shithead kann im Ergebnisfenster Revanche gegen den Sieger fordern. Das zählt als bereit, der Sieger wird gefragt. In der nächsten Partie gewinnt das Duell, wer den besseren Platz holt."
         ]
       },
       {
         "title": "Zeitlimit",
         "paragraphs": [
-          "Jeder Zug hat 20 Sekunden, die Tauschrunde 40. Läuft die Zeit ab, spielt die KI einmal für dich, danach spielst du ganz normal weiter. Läuft sie dreimal hintereinander ab, spielt die KI so lange für dich, bis du „Ich bin wieder da“ tippst. Solange Karten fliegen, steht die Uhr."
+          "Jeder Zug hat 20 Sekunden, die Tauschrunde 40. Läuft die Zeit ab, spielt die KI einmal für dich, danach spielst du ganz normal weiter. Läuft sie dreimal hintereinander ab, spielt die KI so lange für dich, bis du wieder selbst spielst, dich bereit meldest oder „Ich bin wieder da“ tippst. Solange Karten fliegen, steht die Uhr."
         ]
       }
     ]

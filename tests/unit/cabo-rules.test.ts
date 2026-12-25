@@ -115,6 +115,37 @@ describe('Cabo-Karenz beim Schnappen', () => {
     cardsOk(C);
   });
 
+  it('mit „Mehr Zeit“ zählt jede Karte, die in den letzten 5 Sekunden oben lag, danach gilt wieder das Übliche', () => {
+    const lage = (slow: boolean) => {
+      const { st, C } = table(5, { snap: true, slow });
+      const b = other(st);
+      const seen = freshTop(C);
+      const twin = giveTwin(C, b, seen);
+      const cover = coverWith(st, C, seen, 10_000);
+      const snap = (top: Card, ms: number) => at(st, b, { type: 'cbsnap', id: C.P[b][0].id, top }, 10_000 + ms);
+      return { st, C, b, seen, twin, cover, snap, len: C.P[b].length };
+    };
+    // Erst „Schnappen“, dann die Karte: Beim zweiten Tipp liegt schon die nächste oben
+    const mit = lage(true);
+    expect(mit.snap(mit.cover, 4900)).toBeNull();
+    expect(mit.C.pile.slice(-3)).toEqual([mit.seen, mit.twin, mit.cover]);
+    expect(mit.C.P[mit.b]).toHaveLength(mit.len - 1);
+    cardsOk(mit.C);
+    // Mit der gesehenen Karte ebenso
+    expect(lage(true).snap(mit.seen, 4900)).toBeNull();
+    // Nach 5 Sekunden: zu spät ohne Strafe, auf die Oberkarte daneben mit Strafkarte
+    const alt = lage(true);
+    expect(codeOf(alt.snap(alt.seen, 5000))).toBe('cb.snapLate');
+    expect(alt.C.P[alt.b]).toHaveLength(alt.len);
+    expect(alt.snap(alt.cover, 5000)).toBeNull();
+    expect(alt.C.P[alt.b]).toHaveLength(alt.len + 1);
+    expect(alt.st.log.at(-1)).toMatchObject({ k: 'cbsnap', ok: false });
+    // Ohne den Schalter ist es sofort daneben
+    const ohne = lage(false);
+    expect(ohne.snap(ohne.cover, 500)).toBeNull();
+    expect(ohne.C.P[ohne.b]).toHaveLength(ohne.len + 1);
+  });
+
   it('falscher Wert in der Karenz ist daneben: Karte offen, Strafkarte, nichts auf die Ablage', () => {
     const { st, C } = table(6, { snap: true });
     const b = other(st);

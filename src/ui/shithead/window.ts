@@ -2,7 +2,7 @@
  * Shithead: Countdown der kurzen Sperre bei einem neuen Stapel als Ring am Stapel. Danach bleibt das 4er-Fenster
  * offen, bis die Person am Zug legt, das sagt eine kleine Meldung allen, die selbst reinwerfen könnten.
  */
-import { SH_WIN_MS } from '../../game/constants';
+import { SH_WIN_MS, shWinMs } from '../../game/constants';
 import { shCanThrow } from '../../game/shithead';
 import type { View } from '../../game/types';
 import { App } from '../app';
@@ -13,6 +13,8 @@ import { shKino } from '../table/hand';
 export const WIN = {
   id: null as number | null,
   until: 0,
+  /** So lange steht das Fenster an diesem Tisch offen (shWinMs) */
+  ms: SH_WIN_MS,
   iv: null as ReturnType<typeof setInterval> | null,
 };
 
@@ -34,7 +36,8 @@ export function syncWin(v: View | null): void {
     stopTicker();
     return;
   }
-  const until = w.at ? num(w.at) : Date.now() + (w.left != null ? num(w.left) : SH_WIN_MS);
+  WIN.ms = shWinMs(v!.rules);
+  const until = w.at ? num(w.at) : Date.now() + (w.left != null ? num(w.left) : WIN.ms);
   if (WIN.id !== w.id || w.at || Math.abs(until - WIN.until) > 600) WIN.until = until;
   WIN.id = w.id;
   WIN.iv ??= setInterval(tickWin, 100);
@@ -43,7 +46,7 @@ export function syncWin(v: View | null): void {
 export const winLeft = (): number => Math.max(0, WIN.until - Date.now());
 
 /** Angezeigte Sekunden: Während die Animation noch läuft, bleibt die Uhr voll stehen. */
-export const winSecs = (left: number): number => Math.ceil(Math.min(left, SH_WIN_MS) / 1000);
+export const winSecs = (left: number): number => Math.ceil(Math.min(left, WIN.ms) / 1000);
 
 export function resetWin(): void {
   WIN.id = null;
@@ -58,7 +61,7 @@ function tickWin(): void {
   const el = $opt('#wincd');
   if (!el) return;
   const left = winLeft();
-  el.style.setProperty('--p', Math.min(1, left / SH_WIN_MS).toFixed(2));
+  el.style.setProperty('--p', Math.min(1, left / WIN.ms).toFixed(2));
   const b = el.querySelector('b');
   if (b) b.textContent = String(winSecs(left));
 }

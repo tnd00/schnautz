@@ -2,6 +2,7 @@
  * English twin of gamesettings.ts: rules, deviations and short lines for the lobby. Logic must stay the same as in
  * the original. The sheet itself lives in gamesettings-sheet.ts and is loaded later.
  */
+import { CB_SNAP_SLOW_MS } from '../../game/cabo';
 import {
   CB_KAMI,
   CB_TWO_DECKS,
@@ -12,6 +13,8 @@ import {
   PA_FIXED,
   SH_TWO_DECKS,
   SH_WIN_MS,
+  SH_WIN_SLOW_MS,
+  shWinMs,
   turnDefault,
 } from '../../game/constants';
 import type { CbRules, DkRules, GameKind, PaRules, Rules, ShRules, View } from '../../game/types';
@@ -70,8 +73,17 @@ export function ruleDefs(r: Rules, g: GameKind): RuleDef[] {
         t(
           'four',
           'Throw in 4s',
-          `On every new pile everyone may, even whoever's turn it is. Play goes on after up to ${Math.round(SH_WIN_MS / 1000)} seconds`,
+          `On every new pile everyone may, even whoever's turn it is. Play goes on after up to ${Math.round(shWinMs(r) / 1000)} seconds`,
         ),
+        ...(sr.four
+          ? [
+              t(
+                'slow',
+                'More time to throw in',
+                `${SH_WIN_SLOW_MS / 1000} seconds instead of ${SH_WIN_MS / 1000}, handy with VoiceOver or Switch Control`,
+              ),
+            ]
+          : []),
         t('cut', 'Cut in a bomb', 'Got the missing cards for four of a kind? Throw them in as a bomb any time'),
         t('deck5', `Two decks from ${SH_TWO_DECKS - 1}`, `With ${SH_TWO_DECKS} or more people it's always two decks`),
       ];
@@ -91,7 +103,7 @@ export function ruleDefs(r: Rules, g: GameKind): RuleDef[] {
     }
     case 'cabo': {
       const cr: CbRules = r.cb ?? DEFAULT_RULES.cb;
-      const c = (key: 'minus' | 'king' | 'steal' | 'guard', label: string, sub: string): RuleDef => ({
+      const c = (key: 'minus' | 'king' | 'steal' | 'guard' | 'slow', label: string, sub: string): RuleDef => ({
         attr: 'cbrule',
         key,
         on: cr[key],
@@ -117,6 +129,15 @@ export function ruleDefs(r: Rules, g: GameKind): RuleDef[] {
           label: 'Snap',
           sub: 'Throw the same value as the top discard on it any time, get it wrong and you take a penalty card',
         },
+        ...(cr.snap
+          ? [
+              c(
+                'slow',
+                'More time to snap',
+                `If someone covers the card, you can still snap it for ${CB_SNAP_SLOW_MS / 1000} seconds instead of just one`,
+              ),
+            ]
+          : []),
         {
           attr: 'cbrule',
           key: 'kami',
@@ -133,7 +154,11 @@ export function ruleDefs(r: Rules, g: GameKind): RuleDef[] {
           'Snap others',
           cr.snap ? 'From Cambio, you give one of yours in return' : 'From Cambio, only works with Snap',
         ),
-        c('guard', 'Caller protected', 'From Cambio, safe from swaps and snaps after the call'),
+        c(
+          'guard',
+          'Caller protected',
+          'From Cambio, safe from swaps and snaps after the call, but no more snapping yourself',
+        ),
       ];
     }
     case 'schnautz': {

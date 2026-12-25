@@ -144,6 +144,10 @@ function szSeat(v: View, p: Player): SeatModel {
 }
 
 /** Stapel mit seiner Zahl und die Mitte: drei offene Karten, beim Wählen des Gebers das zweite Blatt verdeckt */
+/** Hat der letzte Zug diese Karte in die Mitte gelegt? „Ruhig“ zeigt es als Ring, denn dort fliegt nichts (Frage 110) */
+export const szFresh = (v: View, i: number): boolean =>
+  v.phase === 'play' && (v.last?.k === 'swapAll' || (v.last?.k === 'swap' && v.last.m === i));
+
 function szCenter(v: View): CenterModel {
   const playing = myTurn(v);
   const why = whyText(isLive(v) && !playing ? szWhyNot(v, App.me, 'swap') : null);
@@ -166,7 +170,11 @@ function szCenter(v: View): CenterModel {
                 // Ziehen (ziehen.md 4.3): Mittelkarte auf Handkarte oder umgekehrt, nur wer dran ist
                 drag: playing ? 'mid' : undefined,
                 drop: playing ? 'mid' : undefined,
-                cls: cl(playing && 'pick', (deal || App.anim.dealMid) && 'deal'),
+                cls: cl(
+                  playing && 'pick',
+                  (deal || App.anim.dealMid) && 'deal',
+                  szFresh(v, i) && App.sel.m !== i && 'fresh',
+                ),
                 style: `--d:${0.3 + i * 0.08}s`,
               }),
             ),

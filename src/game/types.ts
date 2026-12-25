@@ -26,6 +26,8 @@ export interface ShRules {
   cut: boolean;
   /** Zweites Deck schon ab 5 Leuten (ab 6 immer) */
   deck5: boolean;
+  /** „Mehr Zeit“ (Frage 107): Das 4er-Fenster steht SH_WIN_SLOW_MS offen, nur mit `four` */
+  slow: boolean;
 }
 
 /** Durak: Weiterschieben (Perevodnoy) an oder aus */
@@ -49,6 +51,8 @@ export interface CbRules {
   guard: boolean;
   /** Kamikaze (zwei Damen und beide schwarzen Könige), Standard an */
   kami: boolean;
+  /** „Mehr Zeit“ (Frage 107): Schnappen zählt noch CB_SNAP_SLOW_MS nach dem Überdecken, nur mit `snap` */
+  slow: boolean;
 }
 
 /** Pasch (Plan Hub): Einstellungen in der Lobby */
@@ -137,6 +141,8 @@ export interface Player {
   left?: boolean;
   /** W36: Der Mensch ging mitten in dieser Partie, die KI spielt den Platz zu Ende. Jeder Partiestart räumt es */
   gone?: true;
+  /** Shithead und Durak: Der Platz war schon fertig, als dieser Mensch kam. Die Partie zählt für ihn nicht (Frage 110) */
+  late?: true;
   offSince?: number;
   place?: number;
   /** Schnautz: In dieser Runde ist der Platz rausgeflogen (für Revanche, Duelle und die Rangliste am Ende) */

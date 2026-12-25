@@ -67,7 +67,7 @@ function fromRank(
   const bots = rk.filter(([, , f = 0]) => f & 2).length;
   return {
     ...key,
-    place: ranking.find((r) => r.id === v.me)?.place ?? 0,
+    place: v.players.some((p) => p.id === v.me && p.late) ? 0 : (ranking.find((r) => r.id === v.me)?.place ?? 0),
     of: ranking.length,
     humans: ranking.length - bots,
     bots,

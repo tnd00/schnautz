@@ -19,9 +19,29 @@ export const DEFAULT_RULES: Readonly<Rules> = {
   dealerChoice: true,
   knockFirst: false,
   knockDouble: false,
-  sh: { two: true, three: true, seven: true, ten: true, eight: true, four: false, cut: true, deck5: false },
+  sh: {
+    two: true,
+    three: true,
+    seven: true,
+    ten: true,
+    eight: true,
+    four: false,
+    cut: true,
+    deck5: false,
+    slow: false,
+  },
   dk: { transfer: false },
-  cb: { target: 100, snap: false, open: true, minus: false, king: false, steal: false, guard: false, kami: true },
+  cb: {
+    target: 100,
+    snap: false,
+    open: true,
+    minus: false,
+    king: false,
+    steal: false,
+    guard: false,
+    kami: true,
+    slow: false,
+  },
   pa: { more: true, short: false, force: false, call: false, order: false, hundred: false, drop: true },
 };
 
@@ -110,6 +130,9 @@ export const TOSS_HOST_WINDOW_MS = 1400;
 export const SOUND_HOST_WINDOW_MS = 2100;
 /** So lange wartet die Person am Zug bei einem neuen Stapel, damit alle ihre 4er reinwerfen können. */
 export const SH_WIN_MS = 2000;
+/** Dasselbe mit „Mehr Zeit“ (`sh.slow`) */
+export const SH_WIN_SLOW_MS = 5000;
+export const shWinMs = (r: Pick<Rules, 'sh'>): number => (r.sh?.slow ? SH_WIN_SLOW_MS : SH_WIN_MS);
 /** Höchstzahl am Tisch je Spiel. */
 /** Alle vier Spiele gehen mit 2 bis 8 Leuten (Shithead bis 2.5 mit bis zu 10) */
 /** W51: So lange wartet ein Anklopfen mitten in der Partie auf Ja oder Nein des Gastgebers */

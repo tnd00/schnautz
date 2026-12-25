@@ -153,8 +153,8 @@ export const UI_TEXT = {
     noDurak: 'Partie ohne Durak beenden?',
     noWinner: 'Partie ohne Sieger beenden?',
     noKing: 'Partie ohne Spicker-König beenden?',
-    toLobby: 'Partie beenden und zurück in die Lobby?',
-    toLobbyOk: 'Ja, zur Lobby',
+    toLobby: 'Partie beenden und zurück zur Spielauswahl?',
+    toLobbyOk: 'Ja, beenden',
     restartOk: 'Ja, neue Partie',
     leaveGame: 'Tisch verlassen? Die KI spielt für dich weiter, später kannst du an deinen Platz zurück.',
     /** Um Coins kommt man an den eigenen Platz nicht zurück, der Einsatz ist nur weg, wenn man selbst gesetzt hat */

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { botPasch } from '../../src/bots/pasch';
 import { act, fallbackMove } from '../../src/game/actions';
 import { clockTurn, countTimeout } from '../../src/game/clock';
 import { DEFAULT_RULES, PA_FIELDS, PA_SHORT } from '../../src/game/constants';
@@ -600,6 +601,24 @@ describe('Pasch: Hausregeln zusammen', () => {
     expect(act(st, me, { type: 'pascore', f: 'chance' })).toBeNull();
     expect(pa(st).P[me].chance).toBe(15);
     expect(pa(st).x[me]).toBe(50);
+  });
+
+  it('Joker-Pflicht lässt sich nicht mit einer Ansage umgehen (Frage 102), die KI hält sich daran', () => {
+    const st = table(2, 1, { call: true, force: true });
+    const me = cur(st);
+    pa(st).P[me] = { pasch: 50 };
+    rolled(st, [4, 4, 4, 4, 4]);
+    expect(codeOf(act(st, me, { type: 'pacall', f: 'large' }))).toBe('pa.joker');
+    for (let seed = 1; seed < 9; seed++) {
+      const a = botPasch(viewFor(st, me), rngF(seed), 'normal')!;
+      expect(paWhyNot(st, me, a), a.type).toBeNull();
+    }
+    expect(act(st, me, { type: 'pacall', f: 'n4' })).toBeNull();
+    // Ist das obere Feld voll, geht unten alles, oben erst, wenn unten nichts mehr frei ist
+    pa(st).c = undefined;
+    pa(st).P[me] = { pasch: 50, n4: 12 };
+    expect(codeOf(act(st, me, { type: 'pacall', f: 'n1' }))).toBe('pa.jokerLow');
+    expect(act(st, me, { type: 'pacall', f: 'large' })).toBeNull();
   });
 
   it('Ersatzzug im Anwürfeln: der eine Wurf gilt, auch wenn danach dieselbe Person beginnt', () => {

@@ -51,7 +51,7 @@
         },
         {
           "label": "💤",
-          "text": "**Dreimal Zeit um** Dann spielt die KI für dich, bis du „Ich bin wieder da“ tippst."
+          "text": "**Dreimal Zeit um** Dann spielt die KI für dich, bis du wieder selbst spielst."
         }
       ]
     },
@@ -90,7 +90,7 @@
       {
         "title": "Schnautz",
         "paragraphs": [
-          "Wer 31 auf der Hand hat, deckt sofort auf und die Runde ist vorbei. Das Spiel merkt das automatisch."
+          "Wer 31 auf der Hand hat, deckt sofort auf und die Runde ist vorbei. Das Spiel merkt das automatisch. Bekommt der Geber ein zweites Blatt, wird erst nach seiner Wahl aufgedeckt."
         ]
       },
       {
@@ -104,13 +104,13 @@
       {
         "title": "Revanche",
         "paragraphs": [
-          "Wer in der letzten Runde rausgeflogen ist, kann im Ergebnisfenster Revanche gegen den Sieger fordern. Das zählt als bereit, der Sieger muss annehmen. In der nächsten Partie gewinnt das Duell, wer länger durchhält."
+          "Wer in der letzten Runde rausgeflogen ist, kann im Ergebnisfenster Revanche gegen den Sieger fordern. Das zählt als bereit, der Sieger wird gefragt. In der nächsten Partie gewinnt das Duell, wer länger durchhält."
         ]
       },
       {
         "title": "Zeitlimit",
         "paragraphs": [
-          "Jeder Zug hat 45 Sekunden. Läuft die Zeit ab, spielt die KI einmal für dich, danach spielst du ganz normal weiter. Läuft sie dreimal hintereinander ab, spielt die KI so lange für dich, bis du „Ich bin wieder da“ tippst. Solange Karten fliegen, steht die Uhr."
+          "Jeder Zug hat 45 Sekunden. Läuft die Zeit ab, spielt die KI einmal für dich, danach spielst du ganz normal weiter. Läuft sie dreimal hintereinander ab, spielt die KI so lange für dich, bis du wieder selbst spielst, dich bereit meldest oder „Ich bin wieder da“ tippst. Solange Karten fliegen, steht die Uhr."
         ]
       }
     ]

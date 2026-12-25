@@ -34,6 +34,8 @@ import type { State } from '../../src/game/types';
 import { BOTS, resetBots } from '../../src/net/bots';
 import { G, guestStop } from '../../src/net/guest';
 import { H, hostClose, hostCommit, hostNew, hostResume, initHostTabs } from '../../src/net/host';
+import { CLOCK } from '../../src/net/clock';
+import { FAST } from '../../src/net/pace';
 import type { SavedHost } from '../../src/net/protocol';
 import { App } from '../../src/ui/app';
 import { setNet, setWait } from '../../src/ui/screens';
@@ -144,6 +146,22 @@ describe('Aufmachen ohne Vermittlungsserver (H3)', () => {
     hostNew('Lena');
     expect(satz()).toBe(NET_TEXT.build);
   });
+});
+
+it('Die Uhr beginnt erst, wenn die Karten liegen (Frage 102)', async () => {
+  await kommt('Ben', BEN);
+  await spielt();
+  st().rules.turnSecs = 20;
+  if (st().phase === 'choose') expect(act(st(), st().players[st().turn].id, { type: 'keep' })).toBeNull();
+  hostCommit();
+  await wait(5000);
+  expect(act(st(), st().players[st().turn].id, { type: 'swap', h: 0, m: 0 })).toBeNull();
+  hostCommit();
+  expect(CLOCK.until - Date.now()).toBe(20_000 + FAST.szMove);
+  // Chat hält sie nicht an
+  expect(act(st(), BEN, { type: 'chat', text: 'Na?' })).toBeNull();
+  hostCommit();
+  expect(CLOCK.until - Date.now()).toBe(20_000 + FAST.szMove);
 });
 
 describe('Lebenszeichen', () => {

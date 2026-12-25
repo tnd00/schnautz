@@ -27,11 +27,11 @@ import {
   PA_ROLLS,
   PA_SHORT,
   SH_TWO_DECKS,
-  SH_WIN_MS,
+  shWinMs,
   turnDefault,
 } from '../../game/constants';
 import type { CbRules, DkRules, GameKind, PaRules, Rules, ShRules, View } from '../../game/types';
-import { CB_SNAP_GRACE_MS } from '../../game/cabo';
+import { CB_SNAP_GRACE_MS, CB_SNAP_SLOW_MS } from '../../game/cabo';
 import { CB_POWER_SECS, paFirstSecs } from '../../game/clock';
 import { LOSER_MARK, unreachable } from '../../game/games';
 import { listJoin, num } from '../dom';
@@ -121,6 +121,8 @@ const HOME: Record<string, string[]> = {
   ten: ['Sonderkarten'],
   eight: ['Sonderkarten'],
   four: ['4er reinwerfen', 'Sonderkarten'],
+  // „Mehr Zeit“ heißt in Shithead und Spicker gleich
+  slow: ['4er reinwerfen', 'Schnappen'],
   cut: ['Einwerfen', 'Sonderkarten'],
   deck5: ['Worum es geht'],
   // Durak
@@ -157,7 +159,7 @@ function timeText(g: GameKind, r: Rules): string {
   const s = r.turnSecs;
   // Spicker und Pasch: Die KI spielt den ganzen Rest des Zugs (playFor in src/net/clock.ts)
   const was = g === 'cabo' || g === 'pasch' ? 'deinen Zug zu Ende' : 'einmal für dich';
-  const ki = `Läuft die Zeit ab, spielt die KI ${was}, danach spielst du ganz normal weiter. Läuft sie dreimal hintereinander ab, spielt die KI so lange für dich, bis du „Ich bin wieder da“ tippst.`;
+  const ki = `Läuft die Zeit ab, spielt die KI ${was}, danach spielst du ganz normal weiter. Läuft sie dreimal hintereinander ab, spielt die KI so lange für dich, bis du wieder selbst spielst, dich bereit meldest oder „Ich bin wieder da“ tippst.`;
   switch (g) {
     case 'durak':
     case 'schnautz':
@@ -165,7 +167,7 @@ function timeText(g: GameKind, r: Rules): string {
     case 'pasch':
       return `Jeder Wurf hat ${s} Sekunden, in der ersten Runde ${paFirstSecs(s)}. Nach jedem Wurf beginnt die Uhr von vorn, nach dem dritten bleibt die Hälfte mehr zum Eintragen. ${ki}`;
     case 'cabo':
-      return `Jeder Zug hat ${s} Sekunden, das Ansehen zu Beginn jeder Runde ${s * 2}. Legst du eine Karte mit Fähigkeit ab, bekommst du ${CB_POWER_SECS} Sekunden dazu. ${ki} Solange Karten fliegen, steht die Uhr.`;
+      return `Jeder Zug hat ${s} Sekunden, das Ansehen zu Beginn jeder Runde ${s * 2}. Legst du eine Karte mit Fähigkeit ab, bekommst du ${CB_POWER_SECS} Sekunden dazu. ${ki} Die Uhr beginnt erst, wenn die Karten vom Zug davor liegen.`;
     case 'shithead':
       return `Jeder Zug hat ${s} Sekunden, die Tauschrunde ${s * 2}. ${ki} Solange Karten fliegen${(r.sh ?? DEFAULT_RULES.sh).four ? ' oder 4er reinkommen' : ''}, steht die Uhr.`;
     default:
@@ -240,7 +242,7 @@ function rulesSh(R: ShRules): Secs {
           '4er reinwerfen',
           `Immer wenn ein neuer Stapel beginnt, also am Anfang, ${R.ten ? 'nach einer 10, ' : ''}nach einer Bombe und nach dem Aufnehmen, dürfen alle ihre 4er von der Hand per Knopf reinwerfen (bei leerer Hand die offenen vom Tisch), auch die Person am Zug. An der Reihenfolge ändert das nichts.`,
           'Wer dran ist, wartet höchstens ' +
-            Math.round(SH_WIN_MS / 1000) +
+            Math.round(shWinMs({ sh: R }) / 1000) +
             ' Sekunden und darf in der Zeit selbst schon reinwerfen. Danach spielt sie ganz normal, mit ihrer ersten Karte ist das Fenster zu. Reinwerfen ist freiwillig, du kannst deine 4 auch einfach im eigenen Zug legen. Wer die vierte 4 reinwirft, macht eine Bombe und ist dran.',
         )
       : null,
@@ -256,7 +258,7 @@ function rulesSh(R: ShRules): Secs {
     ),
     sec(
       'Revanche',
-      'Der Shithead kann im Ergebnisfenster Revanche gegen den Sieger fordern. Das zählt als bereit, der Sieger muss annehmen. In der nächsten Partie gewinnt das Duell, wer den besseren Platz holt.',
+      'Der Shithead kann im Ergebnisfenster Revanche gegen den Sieger fordern. Das zählt als bereit, der Sieger wird gefragt. In der nächsten Partie gewinnt das Duell, wer den besseren Platz holt.',
     ),
   ];
 }
@@ -267,7 +269,7 @@ function rulesDurak(R: DkRules): Secs {
     sec(
       'Worum es geht',
       `Durak ist Russisch für Narr. Den Titel will keiner haben. Bis ${zuWord(small)} spielt ihr mit 36 Karten von der 6 bis zum Ass, ab ${DK_FULL_DECK} Leuten mit allen 52. Das Ass ist am höchsten.`,
-      'Werde alle deine Karten los. Wer zuerst keine mehr hat, holt die Krone. Wer am Ende als Letzter noch Karten hat, ist der Durak.',
+      'Werde alle deine Karten los. Wer zuerst keine mehr hat, holt die Krone. Werden zwei zugleich als Erste fertig, gibt es keine Krone und auch die alte ist weg. Wer am Ende als Letzter noch Karten hat, ist der Durak.',
     ),
     jsec(
       'Aufbau',
@@ -301,7 +303,7 @@ function rulesDurak(R: DkRules): Secs {
         )
       : sec(
           'Weiterschieben',
-          'Weiterschieben ist ein Schalter in der Lobby und normalerweise aus. Ist es an, darf der Verteidiger vor dem ersten Schlag den gleichen Wert dazulegen. Dann muss die nächste Person alles abwehren.',
+          'Weiterschieben ist ein Schalter in den Einstellungen und normalerweise aus. Ist es an, darf der Verteidiger vor dem ersten Schlag den gleichen Wert dazulegen. Dann muss die nächste Person alles abwehren.',
         ),
     sec(
       'Wer anfängt',
@@ -321,7 +323,7 @@ function rulesDurak(R: DkRules): Secs {
     ),
     sec(
       'Revanche',
-      'Der Durak kann im Ergebnisfenster Revanche gegen den Sieger fordern. Das zählt als bereit, der Sieger muss annehmen. In der nächsten Partie gewinnt das Duell, wer den besseren Platz holt.',
+      'Der Durak kann im Ergebnisfenster Revanche gegen den Sieger fordern. Das zählt als bereit, der Sieger wird gefragt. In der nächsten Partie gewinnt das Duell, wer den besseren Platz holt.',
     ),
   ];
 }
@@ -337,7 +339,9 @@ function cambio(R: CbRules): RulesSection | null {
         ? 'Du darfst auch fremde Karten schnappen. Passt sie, gibst du dafür eine eigene Karte an ihren Platz. Liegst du daneben, kennen alle die fremde Karte und du bekommst eine Strafkarte.'
         : 'Fremde Karten schnappen ist an, wirkt aber erst, wenn auch Schnappen an ist.'),
     R.guard &&
-      'Hat jemand Spick gerufen, tauscht und schnappt niemand mehr mit dieser Person. Ansehen und spionieren geht weiter.',
+      'Hat jemand Spick gerufen, tauscht und schnappt niemand mehr mit dieser Person.' +
+        (R.snap ? ' Sie selbst schnappt dann auch nicht mehr.' : '') +
+        ` Spionieren mit 9 oder 10 geht weiter${R.king ? ', der schwarze König nicht' : ''}.`,
   ].filter((x): x is string => !!x);
   return ps.length ? jsec('Cambio', 'Hausregeln aus Cambio', ...ps) : null;
 }
@@ -394,7 +398,11 @@ function rulesCabo(R: CbRules): Secs {
       R.kami
         ? `Liegen bei jemandem genau zwei Damen und zwei schwarze Könige und sonst nichts, ist das Kamikaze. Alle anderen bekommen ${CB_KAMI} Punkte, die Person selbst 0. Das schlägt jeden Spick-Ruf.`
         : 'Kamikaze ist an diesem Tisch aus, zwei Damen und zwei schwarze Könige zählen ganz normal.',
-      `Wer genau auf ${CB_RESET_AT} Punkte kommt, fällt auf ${CB_RESET_TO} zurück. Das klappt bei jedem einmal pro Partie.`,
+      ...(R.target >= CB_RESET_AT
+        ? [
+            `Wer genau auf ${CB_RESET_AT} Punkte kommt, fällt auf ${CB_RESET_TO} zurück. Das klappt bei jedem einmal pro Partie.`,
+          ]
+        : []),
     ),
     sec(
       'Nächste Runde',
@@ -403,19 +411,21 @@ function rulesCabo(R: CbRules): Secs {
     sec(
       'Ende',
       `Kommt jemand über ${R.target} Punkte, ist die Partie vorbei. Wer dann die wenigsten Punkte hat, gewinnt und wird Spicker-König. Die Krone bleibt, bis jemand anderes eine Partie Spicker gewinnt.`,
-      `Bei Gleichstand entscheidet die letzte Runde. Ist auch die gleich, gibt es keinen Sieger und die Krone bleibt, wo sie ist. Die Zielpunkte (${targets}) stellt der Gastgeber in der Lobby ein.`,
+      `Bei Gleichstand entscheidet die letzte Runde. Ist auch die gleich, gibt es keinen Sieger und die Krone bleibt, wo sie ist. Die Zielpunkte (${targets}) stellt der Gastgeber vor dem Start ein.`,
     ),
     R.snap
       ? sec(
           'Schnappen',
           'Liegt oben auf der Ablage eine Karte und du hast eine mit dem gleichen Wert, darfst du sie draufwerfen, auch wenn du nicht dran bist. Dann liegt eine Karte weniger vor dir. Hast du gerade selbst gezogen, beende erst deinen Zug.',
           'Zieh deine Karte auf die Ablage oder tippe erst auf ⚡ Schnappen und dann auf die Karte. Bist du nicht dran, kannst du sie im Browser auch gedrückt halten, bis der Ring voll ist. Ein kurzer Tipp allein schnappt nie.',
-          `Hat jemand die Karte gerade erst überdeckt, zählt dein Schnapp noch ${CB_SNAP_GRACE_MS === 1000 ? 'eine Sekunde' : `${CB_SNAP_GRACE_MS / 1000} Sekunden`} lang. Deine Karte kommt dann direkt auf die gesehene.`,
+          R.slow
+            ? `Hat jemand die Karte überdeckt, zählt dein Schnapp noch ${CB_SNAP_SLOW_MS / 1000} Sekunden lang. Deine Karte kommt dann direkt auf die, zu der sie passt.`
+            : `Hat jemand die Karte gerade erst überdeckt, zählt dein Schnapp noch ${CB_SNAP_GRACE_MS === 1000 ? 'eine Sekunde' : `${CB_SNAP_GRACE_MS / 1000} Sekunden`} lang. Deine Karte kommt dann direkt auf die gesehene.`,
           'Liegst du daneben, bleibt deine Karte offen liegen und du bekommst eine Strafkarte. Also erst denken, dann schnappen.',
         )
       : sec(
           'Schnappen',
-          'Schnappen ist ein Schalter in der Lobby und normalerweise aus. Ist es an, darf jeder eine Karte mit dem gleichen Wert wie oben auf der Ablage jederzeit draufwerfen, auch außer der Reihe. Daneben kostet eine Strafkarte.',
+          'Schnappen ist ein Schalter in den Einstellungen und normalerweise aus. Ist es an, darf jeder eine Karte mit dem gleichen Wert wie oben auf der Ablage jederzeit draufwerfen, auch außer der Reihe. Daneben kostet eine Strafkarte.',
         ),
     cambio(R),
     sec(
@@ -425,7 +435,7 @@ function rulesCabo(R: CbRules): Secs {
     ),
     sec(
       'Revanche',
-      'Wer am Ende die meisten Punkte hat, kann im Ergebnisfenster Revanche gegen den Spicker-König fordern. Das zählt als bereit, der König muss annehmen. In der nächsten Partie gewinnt das Duell, wer weniger Punkte holt.',
+      'Wer am Ende die meisten Punkte hat, kann im Ergebnisfenster Revanche gegen den Spicker-König fordern. Das zählt als bereit, der König wird gefragt. In der nächsten Partie gewinnt das Duell, wer den besseren Platz holt.',
     ),
   ];
 }
@@ -465,6 +475,7 @@ function rulesSchnautz(r: Rules): Secs {
     sec(
       'Schnautz' + (r.feuer ? ' und Feuer' : ''),
       'Wer 31 auf der Hand hat, deckt sofort auf und die Runde ist vorbei. Das Spiel merkt das automatisch.' +
+        (r.dealerChoice ? ' Bekommt der Geber ein zweites Blatt, wird erst nach seiner Wahl aufgedeckt.' : '') +
         (r.feuer ? ' Bei Feuer verlieren alle anderen ein Leben.' : ''),
     ),
     jsec(
@@ -477,7 +488,7 @@ function rulesSchnautz(r: Rules): Secs {
     ),
     sec(
       'Revanche',
-      'Wer in der letzten Runde rausgeflogen ist, kann im Ergebnisfenster Revanche gegen den Sieger fordern. Das zählt als bereit, der Sieger muss annehmen. In der nächsten Partie gewinnt das Duell, wer länger durchhält.',
+      'Wer in der letzten Runde rausgeflogen ist, kann im Ergebnisfenster Revanche gegen den Sieger fordern. Das zählt als bereit, der Sieger wird gefragt. In der nächsten Partie gewinnt das Duell, wer länger durchhält.',
     ),
   ];
 }
@@ -503,7 +514,8 @@ function rulesPasch(R: PaRules): Secs {
   if (more && R.hundred) house.push(`Jeder weitere Pasch gibt ${PA_EXTRA_BIG} statt ${PA_EXTRA} Punkte obendrauf.`);
   if (more && R.force)
     house.push(
-      'Mit Joker-Pflicht muss ein weiterer Pasch zuerst in sein passendes oberes Feld. Erst wenn das voll ist, darf er nach unten.',
+      'Mit Joker-Pflicht muss ein weiterer Pasch zuerst in sein passendes oberes Feld. Erst wenn das voll ist, darf er nach unten.' +
+        (R.call ? ' Auch ansagen darfst du dann nur, was du eintragen dürftest.' : ''),
     );
   return [
     sec(
@@ -557,13 +569,13 @@ function rulesPasch(R: PaRules): Secs {
       ? sec('Hausregeln an diesem Tisch', ...house)
       : sec(
           'Hausregeln',
-          'Der Gastgeber kann in der Lobby Hausregeln einschalten, etwa „Mit Ansage“ oder „Von oben nach unten“. Was davon gilt, steht dann hier.',
+          'Der Gastgeber kann vor dem Start Hausregeln einschalten, etwa „Mit Ansage“ oder „Von oben nach unten“. Was davon gilt, steht dann hier.',
         ),
     sec(
       'Kurze Partie',
       R.short
         ? `Gespielt werden nur Einer bis Sechser und die Chance, also ${PA_SHORT.length} Runden statt ${PA_FIELDS.length}. Der Bonus oben gilt trotzdem, weitere Pasche gibt es nicht.`
-        : `Für große Runden kann der Gastgeber in der Lobby die kurze Partie einschalten. Dann gibt es nur Einer bis Sechser und die Chance, also ${PA_SHORT.length} statt ${PA_FIELDS.length} Runden.`,
+        : `Für große Runden kann der Gastgeber vor dem Start die kurze Partie einschalten. Dann gibt es nur Einer bis Sechser und die Chance, also ${PA_SHORT.length} statt ${PA_FIELDS.length} Runden.`,
     ),
     R.drop
       ? sec(
@@ -583,7 +595,7 @@ function rulesPasch(R: PaRules): Secs {
     ),
     sec(
       'Revanche',
-      'Wer am Ende die wenigsten Punkte hat, kann im Ergebnisfenster Revanche gegen den Sieger fordern. Das zählt als bereit, der Sieger muss annehmen. In der nächsten Partie gewinnt das Duell, wer mehr Punkte holt.',
+      'Wer am Ende die wenigsten Punkte hat, kann im Ergebnisfenster Revanche gegen den Sieger fordern. Das zählt als bereit, der Sieger wird gefragt. In der nächsten Partie gewinnt das Duell, wer den besseren Platz holt.',
     ),
   ];
 }

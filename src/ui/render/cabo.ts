@@ -4,7 +4,7 @@
  * Bausteine in src/ui/table. Was man ansieht, blitzt nur kurz auf (App.cbShow), danach muss man es sich merken. Was
  * ich gerade tun kann, steht in `cbRole`. Tipps verarbeitet src/ui/cabo/input.ts.
  */
-import { cbPower, cbValAt, cbWaiting, cbWhyNot } from '../../game/cabo';
+import { cbPower, cbValAt, cbWaiting, cbWhyNot, guarded } from '../../game/cabo';
 import { cbVal, rankOf, suitOf } from '../../game/cards';
 import { CB_KAMI, CB_PENALTY, CB_RESET_AT, CB_RESET_TO, CB_REVEAL_MS, SUIT_SYM } from '../../game/constants';
 import type { Action, CaboResult, Card, CbSlotView, CbView, LogEntry, Player, View } from '../../game/types';
@@ -124,6 +124,7 @@ export function cbCanSnap(v: View): boolean {
   const mine = cbMine(v);
   return (
     !!v.rules.cb?.snap &&
+    !guarded(v, App.me) &&
     !!C?.pile.length &&
     !!mine &&
     (mine.length > 0 || !!v.rules.cb.steal) &&
@@ -876,7 +877,8 @@ export function cbSheet(v: View, verdict = false): Sheet | null {
     const fail = !over && r.caller === id && r.ok === false;
     return {
       id,
-      place: over ? num(pById(v, id)?.place) || i + 1 : i + 1,
+      // Nach der Runde steht oben, wer gerufen hat. Platzzahlen daneben kämen durcheinander, es gibt sie erst am Ende
+      place: over ? num(pById(v, id)?.place) || i + 1 : null,
       name: nm(id),
       hat: win ? sign('👑') : r.kami === id ? '💥' : r.caller === id ? '📣' : undefined,
       core: rowNote(v, r, id, over),
@@ -956,7 +958,7 @@ function cbHint(v: View): void {
   HINT.key = key;
   const text = C && key ? cbHintText(v, C, role, snap) : null;
   // Rahmen der App offen (W11): kein Hinweis, auch nicht nachgeholt
-  if (text && !frameOpen()) emit({ level: 'small' }, { text });
+  if (text && !frameOpen()) emit({ level: 'small' }, { text, now: true });
 }
 
 export const cbSpec: NewTable = {

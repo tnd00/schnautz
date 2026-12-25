@@ -137,6 +137,9 @@ export function takeSeat(st: State, seatId: string, name: string): void {
   // W97: Die letzte Partie hat hier jemand anderes gespielt, ihre Wertung (mit fremden Konten) bekommt der Neue nicht
   const last = st.prev?.rk.find(([id]) => id === p.id);
   if (last) last[2] = (last[2] ?? 0) | 4;
+  // Sieg, Krone und Bilanz hat die KI erspielt, die hier schon fertig war
+  delete p.late;
+  if (st.phase === 'play' && betPart(st)?.finished.includes(p.id)) p.late = true;
   // Cabo: Hat jemand an diesem Platz schon angesehen und ging dann, gibt es kein zweites Ansehen. Sonst sähe man alle vier
   const looked = !!p.left && Object.keys(st.cb?.know[p.id] ?? {}).length > 0;
   delete p.bot;

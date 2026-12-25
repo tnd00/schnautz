@@ -7,6 +7,7 @@
  */
 import lobbyA from '../assets/music/lobby-a.mp3';
 import lobbyC from '../assets/music/lobby-c.mp3';
+import cover from '../assets/cosmetics/avatar/krone.webp';
 import tableCb from '../assets/music/table-cb.mp3';
 import tableDk from '../assets/music/table-dk.mp3';
 import tablePa from '../assets/music/table-pa.mp3';
@@ -271,6 +272,9 @@ export function sync(): void {
       at: ac.currentTime,
       from: POS[t],
     };
+    // W109: Sonst steht im Kontrollzentrum des iPhones die Adresse der Seite
+    if (navigator.mediaSession && typeof MediaMetadata === 'function')
+      navigator.mediaSession.metadata = new MediaMetadata({ title: 'Schnautz', artwork: [{ src: cover }] });
     plan(ac);
   });
 }

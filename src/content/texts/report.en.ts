@@ -18,6 +18,6 @@ export const REPORT_TEXT = {
   noDevice: (name: string) => `${name} can't be blocked here, the device is unknown.`,
   muted: (name: string) => `You won't see phrases and reactions from ${name} anymore.`,
   onlyBots: 'Only AIs are sitting here besides you.',
-  kickLater: 'Kicking someone out only works back in the lobby.',
+  kickLater: 'Kicking someone out only works before the next game.',
   github: 'Report a problem on GitHub',
 } as const;

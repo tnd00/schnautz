@@ -302,7 +302,13 @@ export function act(st: State, pid: string, a: Action, rng?: Rng, auto = false):
         if (st.rules.stake && between(st)) me.ready = false;
         return null;
       }
-      return setReady(st, me) ?? checkReady(st, rng);
+      {
+        const err = setReady(st, me);
+        if (err) return err;
+      }
+      // Wer selbst tippt, ist wieder da. Für Abwesende meldet src/net/bots.ts mit `auto`
+      if (!auto) noteHere(st, pid);
+      return checkReady(st, rng);
     case 'rematch':
       // Fordern zählt als bereit. Ein später oder unberechtigter Tipp ist einfach bereit, er scheitert nie
       if (st.phase !== 'over' || (me.bot && !a.bot)) return null;
@@ -310,6 +316,7 @@ export function act(st: State, pid: string, a: Action, rng?: Rng, auto = false):
         const err = setReady(st, me);
         if (err) return err;
       }
+      if (!auto) noteHere(st, pid);
       if (rematchOpen(st, pid)) challenge(st, pid);
       return checkReady(st, rng);
     case 'here':
