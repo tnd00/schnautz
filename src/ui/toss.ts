@@ -209,6 +209,8 @@ export function playToss(e: TossEntry): void {
   const mine = e.p === App.me;
   const gen = TOSS.gen;
   const start = (): void => {
+    // Während der Wurf aufs Karussell wartete, ging es in die Lobby oder vom Tisch
+    if (gen !== TOSS.gen) return;
     // W96: Ruhig nur, weil die App den nativen Tisch zeigt (hush in src/native/tisch)? Dort fliegt das Ding, der
     // Aufschlag samt Klang wartet so lange
     if (reduceMotion() && !calm()) {
@@ -681,6 +683,7 @@ export function fireworks(pid: string | undefined): void {
       ? clampToOpps(r)
       : { x: r.left + r.width / 2, y: r.top + Math.min(r.height / 2, 70) };
   const still = reduceMotion();
+  const gen = TOSS.gen;
   const make = (url: string): HTMLImageElement => {
     const el = document.createElement('img');
     el.className = 'fw';
@@ -723,6 +726,8 @@ export function fireworks(pid: string | undefined): void {
       .decode()
       .catch(() => undefined)
       .then(() => {
+        // Beim Laden vom Tisch gegangen oder zurück in der Lobby: kein Bild und kein Klang mehr
+        if (gen !== TOSS.gen) return URL.revokeObjectURL(el.src);
         put(el, FW_MS);
         el.animate([{ opacity: 1 }, { opacity: 1, offset: FW_FADE_AT / FW_MS }, { opacity: 0 }], {
           duration: FW_MS,

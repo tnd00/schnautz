@@ -13,7 +13,7 @@ import { $, $opt, esc, reduceMotion } from './dom';
 import { toast } from './feedback';
 import { playSample, wantSample, type SampleName } from './samples';
 import { audio, audioLocked, noise, sbBus, tone } from './sound';
-import { clampToOpps, myMenu, tossAnchor } from './toss';
+import { clampToOpps, myMenu, TOSS, tossAnchor } from './toss';
 import { sym } from './symbols';
 import { SOUND_META, UI_TEXT } from '../content/texts/ui-sheets';
 
@@ -169,9 +169,11 @@ export function boardSfx(s: string): boolean {
     const len = playSample(ac, s as SampleName, sbBus(ac));
     if (len != null) return started(len);
     const t0 = Date.now();
+    const gen = TOSS.gen;
     void wantSample(s as SampleName).then((ok) => {
       const a = audio();
-      if (!a || App.muted || App.sbOff || playing >= 2 || Date.now() - t0 > LATE_MS) return;
+      // Klänge vom Tisch kommen in der Lobby und nach dem Gehen nicht nach
+      if (gen !== TOSS.gen || !a || App.muted || App.sbOff || playing >= 2 || Date.now() - t0 > LATE_MS) return;
       started(
         ok ? playSample(a, s as SampleName, sbBus(a)) : CLIPS[stdOf('klang', s)]?.(a, a.currentTime + 0.02, sbBus(a)),
       );
