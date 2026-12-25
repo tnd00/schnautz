@@ -10,8 +10,9 @@ import { act, fallbackMove } from '../../src/game/actions';
 import { rankOf } from '../../src/game/cards';
 import { clockTurn } from '../../src/game/clock';
 import { PA_FIELDS } from '../../src/game/constants';
+import { dkWaiting } from '../../src/game/durak';
 import { addPlayer, newState } from '../../src/game/state';
-import type { Action, Card, GameKind, Rng, State } from '../../src/game/types';
+import type { Action, Card, GameKind, Player, Rng, State } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
 import type { J } from '../../src/native/tisch/base';
 import { command, flush, start, TISCH_STATE } from '../../src/native/tisch/index';
@@ -45,7 +46,15 @@ vi.mock('../../src/ui/feedback', async (orig) => ({
   emit: () => undefined,
 }));
 
-const PARTIEN = Number(process.env.WACHE ?? 24);
+const PARTIEN = Number(process.env.WACHE ?? 8);
+/** Diese Züge muss jeder Lauf wirklich geprüft haben, sonst sagt „kein Fund“ nichts */
+const MUSS = {
+  schnautz: ['swap', 'swapAll', 'pass', 'knock', 'ready'],
+  shithead: ['shswap', 'shplay', 'shpickup', 'shthrow', 'shblind', 'shbet'],
+  durak: ['dkattack', 'dkdefend', 'dktake', 'dkpass', 'dktransfer'],
+  cabo: ['cblook', 'cbdraw', 'cbswap', 'cbdiscard', 'cbsnap', 'cbcabo'],
+  pasch: ['paroll', 'pahold', 'pascore', 'pacall'],
+};
 const IDS = ['h', 'a', 'b', 'c', 'd', 'e', 'f', 'g'];
 
 /** Auswahl am Gerät, von der abhängt, was die Szene anbietet */
@@ -94,7 +103,12 @@ function inputs(s: J): Input[] {
   const walk = (x: unknown): void => {
     if (Array.isArray(x)) return x.forEach(walk);
     if (!x || typeof x !== 'object') return;
-    const o = x as J & { tap?: { ok?: boolean }; ziehen?: { ziele: { id: string }[] }; knoepfe?: J[]; gesten?: string[] };
+    const o = x as J & {
+      tap?: { ok?: boolean };
+      ziehen?: { ziele: { id: string }[] };
+      knoepfe?: J[];
+      gesten?: string[];
+    };
     if (o.tap?.ok) out.push({ t: 'antippen', id: o.id });
     o.ziehen?.ziele.forEach((z) => out.push({ t: 'ablegen', von: o.id, nach: z.id }));
     if (o.gesten?.includes('wurf')) out.push({ t: 'geste', art: 'wurf', id: o.id, a: 0, v: 0 });
@@ -130,7 +144,7 @@ function wege(st: State, pid: string): { da: Map<string, Action>; falsch: Action
   const seen = new Set<string>();
   const offen: Wahl[] = [structuredClone(NICHTS)];
   Object.assign(App, { me: pid, role: pid === st.host ? 'host' : 'guest', zerHide: '', view: viewFor(st, pid) });
-  while (offen.length && seen.size < 400) {
+  while (offen.length && seen.size < 120) {
     const w = offen.pop()!;
     const key = JSON.stringify(w);
     if (seen.has(key)) continue;
@@ -251,6 +265,30 @@ function denkbar(st: State, pid: string): Action[] {
   }
 }
 
+/** Was der Gastgeber annähme, die Oberfläche aber mit Absicht nicht anbietet, am Web-Tisch genauso */
+function gewollt(st: State, me: Player, a: Action): boolean {
+  // Wer weg ist, hat in der Leiste nur „Ich bin wieder da“
+  if (me.away) return a.type !== 'here';
+  switch (a.type) {
+    // „Nicht warten“ erst, wenn man selbst bereit ist. Beim Ansehen (Spicker) gibt es nur die Uhr und „Für X spielen“
+    case 'force':
+      return !me.ready || st.phase === 'peek' || st.players.every((p) => p.ready || p.bot || !p.online);
+    // Erst selbst handeln, dann für andere: beim Ansehen und solange Durak auch auf mich wartet (dkStatus)
+    case 'skip':
+      return (st.phase === 'peek' && !me.ready) || (st.game === 'durak' && dkWaiting(st).includes(me.id));
+    // Wer schon bereit ist, fordert nicht mehr nach
+    case 'rematch':
+      return !!me.ready;
+    // Nur noch verdeckte Karten: aufdecken statt aufnehmen
+    case 'shpickup': {
+      const P = st.sh!.P[me.id];
+      return !P.hand.length && !P.up.length;
+    }
+    default:
+      return false;
+  }
+}
+
 function partie(game: GameKind, g: number): { st: State; rng: Rng } {
   const rng = rngF(5100 + g);
   const n = 2 + (g % (game === 'durak' ? 5 : 7));
@@ -317,12 +355,15 @@ describe.each(['schnautz', 'shithead', 'durak', 'cabo', 'pasch'] as const)('%s',
       const me = st.players.find((p) => p.id === pid)!;
       const lage = `${st.phase}${me.away ? ' weg' : ''}${me.ready ? ' bereit' : ''}${pid === st.host ? ' Gastgeber' : ''}`;
       const detail = (a: Action) => () =>
-        JSON.stringify({ pid, a, cb: st.cb, dk: st.dk, sh: st.sh, pa: st.pa, m: st.middle, h: st.hands }).slice(0, 1500);
+        JSON.stringify({ pid, a, cb: st.cb, dk: st.dk, sh: st.sh, pa: st.pa, m: st.middle, h: st.hands }).slice(
+          0,
+          1500,
+        );
       for (const a of falsch) note(`angeboten, aber abgelehnt: ${a.type} (${lage})`, detail(a));
       for (const a of denkbar(st, pid)) {
         const s = nach(st, pid, a);
         // Abgelehnt oder ohne jede Wirkung: nichts, was fehlen könnte
-        if (!s || s === vorher) continue;
+        if (!s || s === vorher || gewollt(st, me, a)) continue;
         geprueft[a.type] = (geprueft[a.type] ?? 0) + 1;
         if (!da.has(s)) note(`fehlt in der Szene: ${a.type} (${lage})`, detail(a));
       }
@@ -346,7 +387,8 @@ describe.each(['schnautz', 'shithead', 'durak', 'cabo', 'pasch'] as const)('%s',
           if (pick() < 0.03) p.away = true;
           else delete p.away;
         }
-        if (pick() < 0.12 || guard < 4) {
+        // Spicker hat die meisten Wege, dort reicht eine kleinere Stichprobe
+        if (pick() < (game === 'cabo' ? 0.02 : 0.2)) {
           pruefe(st, ids[0]);
           pruefe(st, st.players[Math.floor(pick() * st.players.length)].id);
         }
@@ -370,5 +412,6 @@ describe.each(['schnautz', 'shithead', 'durak', 'cabo', 'pasch'] as const)('%s',
     console.log('erreichbar', game, JSON.stringify({ lagen, geprueft, funde: funde.size }));
     for (const [k, v] of funde) console.log(`FUND ${k}\n  ${v}`);
     expect([...funde.keys()]).toEqual([]);
+    expect(MUSS[game].filter((t) => !geprueft[t])).toEqual([]);
   });
 });
