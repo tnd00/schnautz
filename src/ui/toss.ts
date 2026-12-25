@@ -217,12 +217,14 @@ export function playToss(e: TossEntry): void {
       setTimeout(() => gen === TOSS.gen && land(e), FLY_MS);
       return;
     }
+    const goal = tossAnchor(e.to);
     if (reduceMotion() || TOSS.flights >= MAX_FLIGHTS) {
+      // Auch ohne Flug: Ist das Ziel nicht im Bild, sagt nur das Schild, wen es traf
+      if (goal?.edge) edgeLabel(centerOf(goal), e);
       land(e);
       return;
     }
     const fromA = e.p ? tossAnchor(e.p) : null;
-    const goal = tossAnchor(e.to);
     if (!goal) return;
     const a = fromA ? centerOf(fromA) : { x: window.innerWidth / 2, y: window.innerHeight };
     const b = centerOf(goal);
