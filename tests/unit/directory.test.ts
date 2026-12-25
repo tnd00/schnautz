@@ -668,6 +668,8 @@ describe('W114 Nummer der Partie (p_since, p_n)', () => {
     const done: ((r: Response) => void)[] = [];
     fetchMock.mockImplementation(() => new Promise<Response>((r) => done.push(r)));
     for (const on of [true, false, true]) {
+      // Die kleinere wartet den Abstand ab, die höhere nicht
+      if (!on) advance(6100);
       dir.dirNext(on);
       await tick(st);
     }

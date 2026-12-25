@@ -198,47 +198,76 @@ it('Verwirft der Server die Meldung, beginnt noch nichts', async () => {
   expect(S.row.konten).toEqual([ACC(0), ACC(1), ACC(2)]);
 });
 
-it('Nimmt jemand „Bereit“ zurück, geht sofort die alte Nummer hinaus, danach zählt nur die neue Antwort', async () => {
+it('„Bereit“ zurück und gleich wieder: Nichts Neues zu melden, die Bestätigung gilt weiter', async () => {
   await almost();
-  S.hold = true;
+  const before = S.log.length;
+  await go('h', { type: 'start' });
+  // Bestätigt ist die 4 schon, begonnen hat bis zum nächsten Schritt der Uhr noch nichts
+  await go(BEN, { type: 'ready', off: true });
+  await wait(2000);
+  expect([st.phase, nums().slice(before)]).toEqual(['lobby', [4]]);
+  await go(BEN, { type: 'ready' });
+  expect([running(), nums().slice(before), S.row!.n]).toEqual([true, [4], 4]);
+});
+
+it('Hat sich dabei ein Konto geändert, wartet der Start auf die neue Bestätigung', async () => {
+  await almost();
   await go('h', { type: 'start' });
   await go(BEN, { type: 'ready', off: true });
+  st.players.find((p) => p.id === BEN)!.acc = ACC(7);
   await go(BEN, { type: 'ready' });
-  expect([nums().slice(-3), S.free.length]).toEqual([[4, 3, 4], 3]);
-  // Die Antwort auf die erste 4 sagt nichts mehr, inzwischen ging die 3 hinaus
-  await free(1);
-  await wait(1000);
-  expect(st.phase).toBe('lobby');
-  // Die zweite 4 hat der Server verworfen, sie kam zu dicht nach der ersten: noch einmal, dann geht es los
-  S.hold = false;
-  await free();
   await wait(1000);
   expect(st.phase).toBe('lobby');
   await wait(6000);
-  expect([running(), S.row!.n]).toEqual([true, 4]);
+  expect([running(), S.row!.konten]).toEqual([true, [ACC(0), ACC(1), ACC(7)]]);
 });
 
-it('Verwirft der Server die Rückkehr zur alten Nummer, geht sie nach 5 Sekunden noch einmal hinaus', async () => {
+it('Zehnmal „Bereit“ hin und her in 3 Sekunden: höchstens zwei Meldungen, danach beginnt genau eine Partie', async () => {
   await almost();
   S.hold = true;
+  const before = S.log.length;
+  await go('h', { type: 'start' });
+  for (let i = 0; i < 10; i++) {
+    await vi.advanceTimersByTimeAsync(150);
+    await go(BEN, { type: 'ready', off: true });
+    await vi.advanceTimersByTimeAsync(150);
+    await go(BEN, { type: 'ready' });
+  }
+  expect(st.phase).toBe('lobby');
+  S.hold = false;
+  await free();
+  await wait(500);
+  expect(running()).toBe(true);
+  await wait(2000);
+  expect(st.evening!.starts).toBe(4);
+  expect(S.log.length - before).toBeLessThanOrEqual(2);
+  expect(vi.mocked(showReject)).not.toHaveBeenCalled();
+});
+
+it('Bleibt jemand dabei, geht die alte Nummer hinaus, sobald der Server sie annimmt', async () => {
+  await almost();
+  const before = S.log.length;
   await go('h', { type: 'start' });
   const at = Date.now();
   await go(BEN, { type: 'ready', off: true });
+  while (S.row!.n !== 3) await wait(250);
+  // Ein einziger Versuch, vorher hätte er ihn verworfen: 6 s Abstand und höchstens ein Takt des Gastgebers
+  expect(nums().slice(before)).toEqual([4, 3]);
+  expect(Date.now() - at).toBeGreaterThan(5000);
+  expect(Date.now() - at).toBeLessThanOrEqual(11_500);
+  // Danach zählt wieder nur eine frische Bestätigung
+  S.hold = true;
+  await go(BEN, { type: 'ready' });
+  expect(nums().slice(before)).toEqual([4, 3, 4]);
+  await wait(1000);
+  expect(st.phase).toBe('lobby');
   S.hold = false;
   await free();
-  // Sofort versucht, aber beim Server steht noch die 4 und bestätigt ist nichts
-  expect([nums().slice(-2), S.row!.n]).toEqual([[4, 3], 4]);
-  expect(dir.dirSure(st, CODE, at)).toBe('wait');
-  const before = S.log.length;
-  while (S.row!.n !== 3) await wait(250);
-  expect(nums().slice(before)).toEqual([3]);
-  expect(Date.now() - at).toBeGreaterThan(5000);
-  // 6 s Abstand und höchstens ein Takt des Gastgebers
-  expect(Date.now() - at).toBeLessThanOrEqual(11_500);
-  expect(dir.dirSure(st, CODE, at)).toBe('ok');
+  await wait(500);
+  expect(running()).toBe(true);
 });
 
-it('Sind alle anderen weg, gilt sofort wieder die alte Nummer', async () => {
+it('Sind alle anderen weg, gilt bald wieder die alte Nummer', async () => {
   await almost();
   S.hold = true;
   await go('h', { type: 'start' });
@@ -246,20 +275,19 @@ it('Sind alle anderen weg, gilt sofort wieder die alte Nummer', async () => {
   expect(act(st, 'h', { type: 'kick', id: BEN })).toBeNull();
   S.hold = false;
   await go('h', { type: 'kick', id: ANNA });
-  expect(nums().at(-1)).toBe(3);
   await free();
   await wait(11_500);
   expect(S.row).toMatchObject({ n: 3, konten: [ACC(0)] });
 });
 
-it('Klappt der Start nicht, gilt sofort wieder die alte Nummer', async () => {
+it('Klappt der Start nicht, gilt bald wieder die alte Nummer', async () => {
   await almost();
   S.hold = true;
   await go('h', { type: 'start' });
   expect(S.row!.n).toBe(4);
   // Keine Antwort: Der Gastgeber ist nicht mehr bereit
   S.hold = false;
-  await wait(6000);
+  await wait(11_500);
   expect(vi.mocked(showReject).mock.calls.map(([r]) => r.e)).toEqual(['stake.dir']);
   expect([st.phase, S.row!.n]).toEqual(['lobby', 3]);
   await go('h', { type: 'start' });

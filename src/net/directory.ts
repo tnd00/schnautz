@@ -128,7 +128,7 @@ let warned = false;
 /** Letzte Meldung abgelehnt */
 let refused = false;
 let sentAt = 0;
-/** W114: Wievielte Meldung das war, mit einer anderen Nummer können zwei gleichzeitig unterwegs sein */
+/** W114: Wievielte Meldung das war, mit einer höheren Nummer können zwei gleichzeitig unterwegs sein */
 let sentNr = 0;
 
 /** W100: Was der Server über die Konten am Tisch weiß, nur an Tischen mit Einsatz gebraucht */
@@ -298,14 +298,15 @@ export function dirTick(st: State, code: string, close?: boolean): void {
   const konten = stakeSig(st, code);
   const gap = testMs(SURE_MS);
   // W114: Eine höhere Nummer nimmt der Server immer und ganz an, darauf wartet beim Start der ganze Tisch. Eine kleinere
-  // verwirft er keine 5 s nach der letzten Meldung und sagt es, dann geht sie wie jede verworfene bald noch einmal hinaus
+  // verwürfe er keine 5 s nach der letzten Meldung, sie wartet also wie jede Änderung. Sind bis dahin wieder alle bereit,
+  // gilt die Bestätigung von eben weiter (`sure`), denn dazwischen hat er nichts anderes gehört
   const nummer = nummerOf(st);
-  const other = nummer.p_n !== undefined && D.n !== null && nummer.p_n !== D.n;
+  const higher = nummer.p_n !== undefined && D.n !== null && nummer.p_n > (D.n ?? -1);
   const news = konten
-    ? other || ((sig !== sentSig || konten !== D.sure || fresh) && now - Math.max(sentAt, D.base) >= gap)
+    ? higher || ((sig !== sentSig || konten !== D.sure || fresh) && now - Math.max(sentAt, D.base) >= gap)
     : (sig !== sentSig || fresh) && now - sentAt >= MIN_MS;
   if (sentAt && now - sentAt < EVERY_MS && !news) return;
-  const counts = other || now - D.base >= gap;
+  const counts = higher || now - D.base >= gap;
   // Einen Wechsel übernimmt der Server immer, und die Schlüssel der Gäste vom vorigen Gastgeber sind damit wertlos
   const change = tableKeys(code).length > 1;
   sentSig = sig;

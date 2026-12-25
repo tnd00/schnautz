@@ -156,8 +156,8 @@ function tick(): void {
   const mute = C.mute ? now - C.mute : 0;
   H.hold = mute < testMs(CALL.hold) ? null : mute < testMs(CALL.long) ? 'wait' : 'long';
   const changed = step(st, now);
-  // W114: Beginnt sie doch nicht, gilt wieder die alte Nummer, sonst ließe sich die nächste Partie vorab bezahlen. Hinaus
-  // geht sie gleich mit hostCommit, denn H.call war beim Warten {} und ist es jetzt nicht mehr
+  // W114: Beginnt sie doch nicht, gilt wieder die alte Nummer, sonst ließe sich die nächste Partie vorab bezahlen.
+  // directory.ts meldet sie, sobald der Server sie annimmt
   if (!C.ask) dirNext(false);
   if (changed || JSON.stringify([H.call, H.goAt, H.hold]) !== was) hostCommit();
 }
