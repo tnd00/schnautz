@@ -153,7 +153,7 @@ export const UI_TEXT = {
     noDurak: 'Partie ohne Durak beenden?',
     noWinner: 'Partie ohne Sieger beenden?',
     noKing: 'Partie ohne Spicker-König beenden?',
-    toLobby: 'Partie abbrechen und zurück in die Lobby?',
+    toLobby: 'Partie beenden und zurück in die Lobby?',
     toLobbyOk: 'Ja, zur Lobby',
     restartOk: 'Ja, neue Partie',
     leaveGame: 'Tisch verlassen? Die KI spielt für dich weiter, später kannst du an deinen Platz zurück.',

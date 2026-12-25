@@ -56,7 +56,7 @@ export const REJECT_TEXT: Readonly<Record<RejectCode, Tpl>> = {
   'any.sameRank': 'Zusammen geht nur mit gleichem Wert.',
   'any.notPlaying': 'Du spielst diese Partie nicht mit.',
   'any.done': 'Du bist schon fertig.',
-  'any.ready': 'Du hast schon auf Fertig gedrückt.',
+  'any.ready': 'Du hast dich schon bereit gemeldet.',
   'any.allHere': (f) => {
     if (!f.has('p')) return 'Alle sind da.';
     if (f.me('p')) return 'Du bist wieder da.';
