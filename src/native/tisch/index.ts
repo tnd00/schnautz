@@ -279,9 +279,11 @@ export function flush(): void {
     cut();
   }
   if (!v || v.phase === 'lobby') {
-    // Kein `an:false` in der Lobby (v1.md 3f88850), die nächste Partie meldet sich neu
+    // Kein `an:false` in der Lobby (v1.md 3f88850), die nächste Partie meldet sich neu, auch wenn ihre erste Szene
+    // der letzten gleicht (Pasch vor dem ersten Wurf): Die App hat ihr Bild in der Lobby geleert
     hush(false);
     S.off = '';
+    S.sig = '';
     forget();
     return;
   }

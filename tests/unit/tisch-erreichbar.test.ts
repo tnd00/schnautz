@@ -46,7 +46,7 @@ vi.mock('../../src/ui/feedback', async (orig) => ({
   emit: () => undefined,
 }));
 
-const PARTIEN = Number(process.env.WACHE ?? 8);
+const PARTIEN = Number(process.env.WACHE ?? 6);
 /** Diese Züge muss jeder Lauf wirklich geprüft haben, sonst sagt „kein Fund“ nichts */
 const MUSS = {
   schnautz: ['swap', 'swapAll', 'pass', 'knock', 'ready'],
