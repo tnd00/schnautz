@@ -68,6 +68,7 @@ export function statsOf(p: Player, game: GameKind): PlayerStats {
  */
 export function countGame(st: State, game: GameKind, winner: string | null, last: readonly string[] = []): void {
   st.players.forEach((p) => {
+    if (p.late) return;
     const s = statsOf(p, game);
     s.games++;
     if (p.id === winner) s.wins++;

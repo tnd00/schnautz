@@ -504,7 +504,7 @@ function dkEnd(st: State, durak: string | null, six?: 1 | 2): void {
   st.result = { reason: 'durak', ranking: D.finished.slice(), durak, names };
   // Sieger nur, wenn jemand allein als Erster fertig war. Geteilter erster Platz heißt keine Krone
   const firsts = st.players.filter((p) => p.place === 1 && D.finished.includes(p.id));
-  st.winner = firsts.length === 1 ? firsts[0].id : null;
+  st.winner = firsts.length === 1 && !firsts[0].late ? firsts[0].id : null;
   setReign(st, 'durak', st.winner, durak);
   if (st.winner) {
     const wp = st.players[pIdx(st, st.winner)];
@@ -512,7 +512,7 @@ function dkEnd(st: State, durak: string | null, six?: 1 | 2): void {
   }
   countGame(st, 'durak', st.winner, durak ? [durak] : []);
   st.players.forEach((p) => {
-    if (!p.place) return;
+    if (!p.place || p.late) return;
     const ps = statsOf(p, 'durak');
     ps.places = (ps.places ?? 0) + p.place;
   });

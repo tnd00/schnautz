@@ -623,7 +623,7 @@
   box-shadow: var(--tb-card-shadow);
 }
 :root[data-look='sticker'] body.ingame .lg .rk.r {
-  color: var(--tb-suit-red);
+  color: var(--tb-lg-red);
 }
 :root[data-look='sticker'] body.ingame .lg .rk.e {
   color: var(--tb-side-soft);

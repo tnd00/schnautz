@@ -166,6 +166,7 @@
     0 14px 24px color-mix(in srgb, var(--tb-shade) 40%, transparent); /* gewählte Karte */
   --tb-card-dim: brightness(0.62); /* Filter für nicht spielbare Karten */
   --tb-slot-line: color-mix(in srgb, var(--cream) 30%, transparent); /* leerer Platz, gestrichelt, geschätzt */
+  --tb-lg-red: var(--red); /* Rot in der Legende */
   --tb-suit-red: var(--red); /* Rot eines Farbzeichens außerhalb einer Karte (Trumpf in der Beschriftung) */
 
   /* Meldungen und Reaktionen */

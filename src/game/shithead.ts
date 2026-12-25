@@ -372,7 +372,8 @@ export function shEnd(st: State, loser: string | null): void {
   st.result = { reason: 'shithead', ranking: S.finished.slice(), shithead: loser, names };
   st.phase = 'over';
   st.turn = -1;
-  st.winner = S.finished[0] ?? null;
+  const first = st.players[pIdx(st, S.finished[0])] as Player | undefined;
+  st.winner = first && !first.late ? first.id : null;
   setReign(st, 'shithead', st.winner, loser);
   if (st.winner) {
     const wp = st.players[pIdx(st, st.winner)];
@@ -380,7 +381,7 @@ export function shEnd(st: State, loser: string | null): void {
   }
   countGame(st, 'shithead', st.winner, loser ? [loser] : []);
   st.players.forEach((p) => {
-    if (!p.place) return;
+    if (!p.place || p.late) return;
     const ps = statsOf(p, 'shithead');
     ps.places = (ps.places ?? 0) + p.place;
   });

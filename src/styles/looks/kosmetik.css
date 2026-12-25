@@ -31,7 +31,7 @@
     inset 0 0 0 1.5px rgba(160, 110, 255, 0.55), inset 0 0 26px rgba(150, 90, 255, 0.25),
     0 0 18px rgba(150, 90, 255, 0.2);
   --tb-btn-go-bg: linear-gradient(160deg, #ff5ce1, #8f5cff);
-  --tb-btn-go-text: #fff;
+  --tb-btn-go-text: var(--sn-ink);
   --tb-gloss: linear-gradient(152deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 30%);
   --tb-die-face: #1f1745;
   --tb-die-pip: #f7f3ff;
@@ -78,6 +78,7 @@
     linear-gradient(180deg, #1f8fb0 0%, #36b3c4 18%, #8fd9d3 27%, #f3e2bf 31%, #efd6a6 70%, #e8c98f 100%);
   --tb-ground-base: #efd6a6;
   --tb-text: #1a1830;
+  --tb-focus-on-dark: var(--tb-text); /* auf Sand, Weiß war kaum zu sehen */
   --tb-deep: #135c78;
   --tb-zone-bg: rgba(255, 255, 255, 0.22);
   --tb-zone-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), inset 0 -10px 24px -18px rgba(150, 100, 30, 0.5);

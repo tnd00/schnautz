@@ -224,15 +224,14 @@ export function finishRound(st: State, reason: SchnautzReason, by: string | null
     // Bestenliste: echte Leben plus der Untergang, auch wenn der Klopfer doppelt zahlen müsste
     ps.coasters = (ps.coasters ?? 0) + lost + (p.out ? 1 : 0);
   });
-  if ((reason === 'schnautz' || reason === 'feuer') && by) {
-    const bp = st.players[pIdx(st, by)];
-    if (bp) {
-      const ps = statsOf(bp, 'schnautz');
-      ps.hot = (ps.hot ?? 0) + 1;
-      if (reason === 'feuer') bp.szFire = (bp.szFire ?? 0) + 1;
-      else bp.sz31 = (bp.sz31 ?? 0) + 1;
-    }
-  }
+  // Beim Austeilen können es mehrere sein, dann zählt es für alle
+  active.forEach((p) => {
+    if (vals[p.id].kind !== reason) return;
+    const ps = statsOf(p, 'schnautz');
+    ps.hot = (ps.hot ?? 0) + 1;
+    if (reason === 'feuer') p.szFire = (p.szFire ?? 0) + 1;
+    else p.sz31 = (p.sz31 ?? 0) + 1;
+  });
   const hands: Record<string, Card[]> = {};
   active.forEach((p) => {
     hands[p.id] = st.hands[p.id].slice();

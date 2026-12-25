@@ -137,6 +137,8 @@ export interface Player {
   left?: boolean;
   /** W36: Der Mensch ging mitten in dieser Partie, die KI spielt den Platz zu Ende. Jeder Partiestart räumt es */
   gone?: true;
+  /** Shithead und Durak: Der Platz war schon fertig, als dieser Mensch kam. Die Partie zählt für ihn nicht (Frage 110) */
+  late?: true;
   offSince?: number;
   place?: number;
   /** Schnautz: In dieser Runde ist der Platz rausgeflogen (für Revanche, Duelle und die Rangliste am Ende) */

@@ -150,6 +150,9 @@ function szCenter(v: View): CenterModel {
   const deal = !!App.anim.deal;
   const n = num(v.deck);
   const slot = (c: string) => `<div class="slot">${c}</div>`;
+  const L = v.last;
+  const fresh = (i: number) =>
+    v.phase === 'play' && App.sel.m !== i && (L?.k === 'swapAll' || (L?.k === 'swap' && L.m === i));
   const mid =
     v.phase === 'choose'
       ? [0, 1, 2].map((j) => slot(back(deal, 0.3 + j * 0.08))).join('')
@@ -166,7 +169,7 @@ function szCenter(v: View): CenterModel {
                 // Ziehen (ziehen.md 4.3): Mittelkarte auf Handkarte oder umgekehrt, nur wer dran ist
                 drag: playing ? 'mid' : undefined,
                 drop: playing ? 'mid' : undefined,
-                cls: cl(playing && 'pick', (deal || App.anim.dealMid) && 'deal'),
+                cls: cl(playing && 'pick', (deal || App.anim.dealMid) && 'deal', fresh(i) && 'fresh'),
                 style: `--d:${0.3 + i * 0.08}s`,
               }),
             ),

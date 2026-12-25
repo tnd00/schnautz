@@ -71,7 +71,10 @@ export function beginGame(st: State, rng?: Rng, keepOffline = false): ActResult 
 }
 
 function beginOf(st: State, rng: Rng | undefined, keepOffline: boolean): ActResult {
-  st.players.forEach((p) => delete p.gone);
+  st.players.forEach((p) => {
+    delete p.gone;
+    delete p.late;
+  });
   switch (st.game) {
     case 'shithead':
       st.dk = null;
