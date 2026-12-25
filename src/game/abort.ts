@@ -27,7 +27,8 @@ function standOf(t: Table): [Player, number][] {
       const S = t.game === 'shithead' ? t.sh : t.dk;
       const done = S?.finished ?? [];
       return keys(S?.P).map((p) => {
-        if (done.includes(p.id)) return [p, done.indexOf(p.id) - 1e6];
+        // Durak: Wer im selben Angriff fertig wird, teilt den Platz (finish), die Reihenfolge in finished ist nur die am Tisch
+        if (done.includes(p.id)) return [p, ((t.game === 'durak' && p.place) || done.indexOf(p.id) + 1) - 1e6];
         if (t.game === 'durak') return [p, cnt(t.dk?.P[p.id])];
         const P = t.sh!.P[p.id];
         return [p, cnt(P.hand) + P.up.length + cnt(P.down)];

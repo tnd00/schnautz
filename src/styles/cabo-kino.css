@@ -210,6 +210,10 @@ body.ingame:has(#table[data-game='cabo']) .cbbars.on::after {
 :where(html.calm) #fly :is(.cbstamp, .cbspy) {
   animation: none;
 }
+/* Ruhig hebt sich die Karte nicht, der Ring aus cbLift zeigt trotzdem, wo gerade jemand hinschaut */
+:where(html.calm) .cbslot.lift > .card {
+  box-shadow: 0 0 0 2px var(--tb-sea);
+}
 :where(html.calm) .cbbars::before,
 :where(html.calm) .cbbars::after {
   transition: none;

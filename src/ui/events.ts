@@ -231,13 +231,27 @@ function toggleMusic(): void {
   musicSync();
 }
 
-/** Rückfrage vor dem Verlassen, im Menü und aus der App (src/native/bridge.ts): Text und Knopf */
-export function leaveAsk(): [text: string, ok: string] {
+/** Mein Einsatz, solange er noch auf dem Spiel steht. Nach der Partie ist er schon abgerechnet */
+function atStake(): number {
+  const v = App.view;
+  return (v && running(v) && watch.own?.(v) && v.rules.stake) || 0;
+}
+
+/**
+ * Vor dem Verlassen fragen, im Menü und aus der App (src/native/bridge.ts). W117: Beginnt eine Partie um Coins, während
+ * die Frage offen steht, fragt das Ja noch einmal, sonst wäre der Einsatz ohne Warnung weg
+ */
+export function askLeave(ask: (text: string, ok: string, yes: () => void) => void, leave: () => void): void {
+  const before = atStake();
+  ask(...leaveAsk(), () => (!before && atStake() ? askLeave(ask, leave) : leave()));
+}
+
+/** Text und Knopf der Rückfrage */
+function leaveAsk(): [text: string, ok: string] {
   const v = App.view;
   const A = UI_TEXT.ask;
   const stake = v?.rules.stake;
-  // Mein Einsatz steht noch auf dem Spiel. Nach der Partie ist er schon abgerechnet
-  const mine = v && stake && running(v) && watch.own?.(v) ? stake : 0;
+  const mine = atStake();
   if (App.role === 'host') {
     // W27: Sitzt noch ein Mensch online am Tisch, übernimmt er, aufgelöst wird nur ohne Nachfolger
     const next = v && pById(v, successorOf(v) ?? '');
@@ -753,7 +767,7 @@ function onAction(a: string, t: HTMLElement, viaCar = false): void {
       break;
     case 'leave':
       $('#menu').hidden = true;
-      confirmBox(...leaveAsk(), leaveTable);
+      askLeave(confirmBox, leaveTable);
       break;
     case 'resumehost': {
       const hs = asSavedHost(LS.get<unknown>('host', null));

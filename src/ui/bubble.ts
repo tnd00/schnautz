@@ -24,7 +24,8 @@ export function chatBubble(pid: string | undefined, text: string, tier?: Rarity)
   WAIT.delete(pid);
   for (const old of document.querySelectorAll<HTMLElement>('#fly .bubble')) if (old.dataset.pid === pid) old.remove();
   const name = App.view?.players.find((p) => p.id === pid)?.name ?? '';
-  say(SAY_TEXT.chat(name, text), 'info');
+  // Die eigene Nachricht hat in der Lobby auch eine Blase, vorgelesen wird sie nicht (wie eigene Reaktionen)
+  if (pid !== App.me) say(SAY_TEXT.chat(name, text), 'info');
   if (el.classList.contains('lseat')) {
     const b = newBubble(pid, text);
     onSeat(el, b, name);

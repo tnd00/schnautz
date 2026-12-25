@@ -197,6 +197,6 @@ body.ingame #table .pill.szv.lo {
   animation: none;
 }
 /* Ruhig: das Leben ist gleich weg, ohne Flug */
-:where(html.calm) .coaster.justlost.szfly::before {
+:where(html.calm) .coaster.justlost::before {
   content: none;
 }

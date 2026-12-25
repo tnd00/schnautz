@@ -85,7 +85,7 @@ export function ruleDefs(r: Rules, g: GameKind): RuleDef[] {
           on: dr.transfer,
           def: DEFAULT_RULES.dk.transfer,
           label: 'Transfer',
-          sub: 'Before the first beat the defender transfers with the same rank, then the next person is up',
+          sub: 'Before beating any card the defender transfers with the same rank, then the next person is up',
         },
       ];
     }
@@ -126,7 +126,7 @@ export function ruleDefs(r: Rules, g: GameKind): RuleDef[] {
           sub: `Exactly two Queens and two black Kings, everyone else gets ${CB_KAMI}`,
           off: 'Two Queens and two black Kings count as normal here.',
         },
-        c('minus', 'Red King −1', 'From Cambio, call it right and keep the minus'),
+        c('minus', 'Red King −1', 'From Cambio, call Peek correctly and keep the minus'),
         c('king', 'Black King swap', 'From Cambio, look and then swap'),
         c(
           'steal',

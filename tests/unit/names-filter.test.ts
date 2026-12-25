@@ -64,6 +64,7 @@ describe('nameOk', () => {
   it('trifft alle Beispiele, an denen sich auch der Server prüft, als Name und im Chat', () => {
     expect(beispiele.gesperrt.filter((t) => nameOk(t) || chatOk(t))).toEqual([]);
     expect(beispiele.erlaubt.filter((t) => !nameOk(t) || !chatOk(t))).toEqual([]);
+    expect(beispiele.unsichtbar.filter((t) => nameOk(t) || chatOk(t))).toEqual([]);
   });
 
   it('jeder Eintrag steht einmal und in Normalform in der Liste und sperrt sich selbst', () => {
@@ -76,8 +77,17 @@ describe('nameOk', () => {
   it('das tschechische „hůře“ geht im Chat durch, auch zerlegt, „Hure“ daneben nicht', () => {
     for (const t of ['hraješ hůře než já', 'HŮŘE!', 'hůře'.normalize('NFD')]) expect(chatOk(t), t).toBe(true);
     for (const t of ['Hure', 'hůře, du Hure', 'hure']) expect(chatOk(t), t).toBe(false);
+    // „kyš“ (husch) und „špic“ (Spitz) treffen englische Wörter der Liste, ohne Akzent bleiben sie gesperrt
+    for (const t of ['kyš, jdi pryč', 'máme doma špice']) expect(chatOk(t), t).toBe(true);
+    for (const t of ['kys', 'spic', 'raper']) expect(chatOk(t), t).toBe(false);
     // Den Namen prüft der Server genauso, dort gibt es keine Ausnahmen
     expect(nameOk('hůře')).toBe(false);
+  });
+
+  it('eine Zahl am Wort hebelt ganze Wörter nicht aus, auch nicht die, die als Buchstabe zählt', () => {
+    const an = (w: string) => ['1', '7', '14', '18', '88', '1488'].flatMap((z) => [w + z, z + w]);
+    expect(blocked.words.flatMap(an).filter((x) => nameOk(x) || chatOk(x))).toEqual([]);
+    for (const n of ['Anna1', 'Tom47', '4Real', 'Nazim1', 'Ignazio7', 'Max2004']) expect(nameOk(n), n).toBe(true);
   });
 
   it('nimmt zusätzliche Stämme', () => {

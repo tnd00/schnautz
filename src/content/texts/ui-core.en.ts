@@ -75,7 +75,7 @@ export const BRIDGE_TEXT = {
   reportMany: "You've already reported a lot. Try again in an hour.",
   shakeNone: "Shaking doesn't work right now.",
   knockGone: 'That request is already over.',
-  accInvalid: "That account ID doesn't fit.",
+  accInvalid: "That account ID isn't valid.",
   cosmUnknown: "The table doesn't know that item.",
   /** W94: Zurück an den Tisch, den es im Speicher nicht mehr gibt */
   resumeGone: 'That table is no longer saved.',

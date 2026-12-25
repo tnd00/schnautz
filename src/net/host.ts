@@ -6,7 +6,7 @@
 import type { DataConnection, Peer } from 'peerjs';
 import { loadPeer, peerLib } from './peerlib';
 import { hostAutoNext, nextFor, stopAutoNext } from './autonext';
-import { botChatter, botTick, fastOn } from './bots';
+import { botChatter, botTick, fastOn, resetBots } from './bots';
 import { clockFor, hostClock, noteMemo, resetClock } from './clock';
 import { act, soundOk } from '../game/actions';
 import { EMOTE_HOST_WINDOW_MS, REMATCH_ANN_MS, SH_WIN_MS, TOSS_HOST_WINDOW_MS } from '../game/constants';
@@ -267,7 +267,9 @@ export function hostResume(saved: SavedHost, keep = false): void {
   // W31: Wer online war, meldet sich gleich neu an und behält bis dahin den Platz, auch bei einem schnellen Start
   const now = Date.now();
   awaitReturn(st, App.me, now, now + REJOIN_MS);
-  if (!keep) resetTableUI();
+  // Nach einer Übergabe steht der Wasserstand der KI noch beim letzten Mal als Gastgeber, sonst redet sie über alles seither
+  if (keep) resetBots();
+  else resetTableUI();
   migrate(st);
   // Alte Stände kennen keinen Abend: er beginnt jetzt
   st.evening ??= newEvening(now);
@@ -432,11 +434,11 @@ function hostOpen(resume: boolean): void {
     // webrtc betrifft nur eine einzelne Verbindung (kaputtes Angebot eines Gasts), der Tisch bleibt erreichbar
     if (t === 'peer-unavailable' || t === 'webrtc') return;
     setNet('reconnecting');
-    if (peer.destroyed) {
-      setTimeout(() => {
-        if (cur()) hostOpen(true);
-      }, 3000);
-    } else if (peer.disconnected) keepSignal(peer, cur);
+    // PeerJS meldet den Fehler, bevor es den Peer zerstört (etwa „zu viele Verbindungen“), deshalb erst später nachsehen
+    setTimeout(() => {
+      if (cur() && peer.destroyed) hostOpen(true);
+    }, 3000);
+    if (peer.disconnected && !peer.destroyed) keepSignal(peer, cur);
   });
   H.hb ??= setInterval(hostHeartbeat, HEARTBEAT_MS);
 }
@@ -452,6 +454,7 @@ function hostFail(msg: string, destroyDelay = 0): void {
   releaseHostLock();
   App.role = null;
   App.view = null;
+  setNet('off');
   showScreen('start');
   renderResume();
   showStartError(msg);
@@ -925,7 +928,8 @@ function dirSync(close?: boolean): void {
 function hostKick(st: State, fresh: LogEntry[]): void {
   for (const e of fresh) {
     if (e.k !== 'kick') continue;
-    if (!e.slow) banKey(st, H.keys[e.to]);
+    // Namen und Schlüssel stehen in einer Liste: Nur was wie ein Schlüssel aussieht, sonst sperrte er einen fremden Namen
+    if (!e.slow && H.keys[e.to]?.startsWith('k-')) banKey(st, H.keys[e.to]);
     const conn = H.conns.get(e.to);
     // Ohne Eintrag in conns ist das Schließen für hostClosed kein Verbindungsabbruch mehr
     H.conns.delete(e.to);

@@ -55,7 +55,7 @@ import { gameMissing, lazyUI, loadGame } from '../ui/game-ui';
 import { pById } from '../ui/helpers';
 import {
   cancelConnect,
-  leaveAsk,
+  askLeave,
   leaveTable,
   resumeGuest,
   resumeHostHere,
@@ -857,8 +857,8 @@ const nums = (a?: Record<string, string | number>): { min?: number; max?: number
 });
 
 function fail(o: Op, code: string, text: string, args?: Record<string, string | number>): void {
-  fromApp = false;
-  setup = null;
+  // Nur ein Fehler beim Aufmachen oder Beitreten beendet es, keine gescheiterte Meldung nebenher
+  if (o === 'host' || o === 'join' || o === 'resume') [fromApp, setup] = [false, null];
   post({ e: 'error', op: o, code, text, ...nums(args) });
 }
 
@@ -917,8 +917,12 @@ let logN = -1;
 let logCode = '';
 /** Nach so einer Lücke meldet die Brücke nur Wechsel des Gastgebers und Abbrüche nach, keine alten Emotes */
 let gap = false;
-/** W36: Die zuletzt gesehene Ansicht stand am Partieende, das Ergebnis ging schon raus oder gilt als gesehen */
-let overSeen = false;
+/**
+ * W36: Die zuletzt gesehene Ansicht stand am Partieende, das Ergebnis ging schon raus oder gilt als gesehen. Gemerkt sind die
+ * beendeten Partien des Abends, -1 ohne: So fällt eine ganz verpasste Partie auf, und die Rückkehr des Gastgebers
+ * (lateReturn zählt nur `starts` weiter) ist keine neue
+ */
+let overSeen = -1;
 /** W36: Ergebnis der eben beendeten Partie. Es wartet, bis die Zeremonie den Verlierer enthüllt hat (App.zerHide) */
 let result: (GameResult & { late?: true }) | null = null;
 
@@ -999,7 +1003,7 @@ function events(): void {
   gap = false;
   const wasOver = overSeen;
   logN = top;
-  overSeen = v?.phase === 'over';
+  overSeen = v?.phase === 'over' ? (v.eve?.[1] ?? 0) : -1;
   if (v && from >= 0 && top >= from) {
     for (const e of v.log) {
       if (e.n <= from) continue;
@@ -1007,7 +1011,8 @@ function events(): void {
       // wer den Gastgeber blockiert hat, meldet sie, sonst widersprechen sich die Meldungen am Server
       if (e.k === 'abort') {
         const r = abortOf(v, e);
-        if (r) postResult(r);
+        // Ist der Tisch danach schon privat, nennt der Stand keinen Einsatz mehr. `late` sagt der App, dass es darum ging
+        if (r) postResult(v.rules.stake ? r : { ...r, late: true });
         continue;
       }
       if (muted(v, e)) continue;
@@ -1017,7 +1022,7 @@ function events(): void {
       else if (screenNow === 'lobby' && (e.k === 'emote' || e.k === 'toss')) postEmote(v, e);
     }
     // Wer zwischendurch weg war, saß nur in der Partie, wenn ihm der Gastgeber ihre Wertung schickt (viewFor)
-    if (overSeen && !wasOver) result = late ? lastResultOf(v, App.code) : resultOf(v, App.code);
+    if (overSeen >= 0 && overSeen !== wasOver) result = late ? lastResultOf(v, App.code) : resultOf(v, App.code);
   }
   if (v && !result) {
     const r = lateResult(v);
@@ -1085,7 +1090,11 @@ function seatSync(): void {
     const w = sync[o];
     if (!w) continue;
     const has = o === 'account' ? JSON.stringify(me.acc ?? null) : JSON.stringify(me.cosm ?? null);
-    if (has === w.want) continue;
+    if (has === w.want) {
+      // Angekommen: Fehlt es später wieder (Tisch zu und neu um Coins auf), zählen die Versuche von vorn
+      if (w.try) w.try.n = 0;
+      continue;
+    }
     // Das Konto geht nur an einen Tisch um Coins, sonst sähe es der ganze Tisch, ohne dass es jemand braucht
     if (w.a.type === 'acc' && !v.rules.stake) continue;
     if (w.a.type === 'acc' && w.a.id && !belegt(v, w.a.id)) continue;
@@ -1456,9 +1465,10 @@ export const frame = {
         if (!App.role) return;
         if (c.why) return leaveTable();
         // Dieselbe Rückfrage wie im Menü, nur nativ (W12)
-        const [text, yes] = leaveAsk();
-        askGo = leaveTable;
-        return post({ e: 'ask', op: 'leave', text, yes, no: BRIDGE_TEXT.cancel });
+        return askLeave((text, yes, go) => {
+          askGo = go;
+          post({ e: 'ask', op: 'leave', text, yes, no: BRIDGE_TEXT.cancel });
+        }, leaveTable);
       }
       case 'open':
         if (c.on === !!App.view?.rules.open) return poke();
@@ -1605,7 +1615,8 @@ export function initBridge(): void {
   watch.own = (v) => !!ownYes(v).own;
   // Die Ablehnung zeigt der Tisch wie immer, Swift bekommt sie nur für den eigenen Zug aus der App
   watch.rej = (code, a, text, args) => {
-    if (a && SETS.includes(a)) LS.del(YES_KEY);
+    // W118: Ein „Bereit“ am Rundenende gilt der laufenden Partie, ihre Zusage bleibt. „Neu starten“ galt schon der nächsten
+    if (a && SETS.includes(a) && (a === 'restart' || !App.view || between(App.view))) LS.del(YES_KEY);
     // 2.30: Kommt erst mit der Antwort des Servers, oft nach ACT_MS. Dann neu anmelden, die App hört es beim letzten Mal
     if (code === 'stake.proof') {
       Object.assign(beleg, { ok: false, at: Date.now(), asked: 0, no: beleg.no + 1 });

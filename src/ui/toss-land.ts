@@ -146,7 +146,10 @@ export function bodyOf(item: TossItem, k: number, quiet: boolean): Body | null {
   return null;
 }
 
-/** Das Ziel wackelt beim Aufschlag (wahl-5.html wackeln, 300 ms) */
+/**
+ * Das Ziel wackelt beim Aufschlag (wahl-5.html wackeln, 300 ms). Mit `add` auf seine Lage obendrauf: Im Karussell steckt
+ * die Position der Kachel im transform, sonst spränge sie so lange an den linken Rand
+ */
 export function wobble(el: Element | null): void {
   el?.animate(
     [
@@ -155,7 +158,7 @@ export function wobble(el: Element | null): void {
       { transform: 'translate(3px,-1px) rotate(2deg)' },
       { transform: 'none' },
     ],
-    { duration: 300 },
+    { duration: 300, composite: 'add' },
   );
 }
 

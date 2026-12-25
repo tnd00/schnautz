@@ -220,7 +220,14 @@ function logEntry(x: unknown): void {
     case 'tobot':
       if (e.pay !== true) delete e.pay;
       break;
+    case 'cbpeek':
+    case 'cbspy':
+    case 'cbking':
+    case 'cbblind':
+      numsIn(e, ['at', 'oat']);
+      break;
     case 'cbswap':
+      numsIn(e, ['at']);
       e.out = cards(e.out);
       break;
     case 'swap':
