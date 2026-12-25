@@ -299,7 +299,10 @@ function step(st: State, now: number): boolean {
   return true;
 }
 
-/** Partie beginnen, sobald das Verzeichnis die Konten und die Nummer (W114) kennt (`solo` setzt nicht). `wait`: gleich noch einmal */
+/**
+ * Partie beginnen, sobald das Verzeichnis die Konten und die Nummer (W114) kennt (`solo` setzt nicht). `wait`: gleich
+ * noch einmal
+ */
 function beginNow(st: State, now: number, solo: boolean): ActResult | 'wait' {
   const inTime = now - C.ask < testMs(CALL.confirm);
   const sure = solo ? 'ok' : dirSure(st, App.code, C.ask);
