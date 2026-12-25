@@ -60,7 +60,7 @@
         "title": "Worum es geht",
         "paragraphs": [
           "Auch bekannt als Schwimmen, 31 oder Knack.",
-          "Jeder hat drei Karten. Gezählt werden nur Karten derselben Farbe. Das Höchste ist 31. Wer am Ende einer Runde am wenigsten hat, verliert ein Leben."
+          "Jeder hat drei Karten. Gezählt werden nur Karten derselben Farbe, in einer Farbe ist 31 das Höchste. Wer am Ende einer Runde am wenigsten hat, verliert ein Leben."
         ]
       },
       {
@@ -76,7 +76,8 @@
         "jump": "Ablauf",
         "paragraphs": [
           "Wer gibt, bekommt ein zweites Blatt. Nach einem Blick auf das erste Blatt entscheidet der Geber, ob er es behält oder blind das zweite nimmt. Das übrige Blatt kommt offen in die Mitte.",
-          "Wer die letzte Runde verloren hat, fängt an. Das gilt auch für die erste Runde der nächsten Partie. Wer dran ist, tauscht eine Karte mit der Mitte, tauscht alle drei, schiebt oder klopft. Schieben alle nacheinander, kommen drei neue Karten in die Mitte."
+          "Wer die letzte Runde verloren hat, fängt an, auch in der nächsten Partie. Ganz am Anfang entscheidet der Zufall. Gegeben wird immer vom Platz davor.",
+          "Wer dran ist, tauscht eine Karte mit der Mitte, tauscht alle drei, schiebt oder klopft. Schieben alle nacheinander, kommen drei neue Karten in die Mitte."
         ]
       },
       {

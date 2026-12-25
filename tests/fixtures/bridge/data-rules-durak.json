@@ -30,7 +30,7 @@
         },
         {
           "label": "+",
-          "text": "**Nachlegen** Alle außer dem Verteidiger dürfen Werte nachlegen, die schon auf dem Tisch liegen. Wer gepasst hat, wartet auf einen neuen Wert."
+          "text": "**Nachlegen** Alle außer dem Verteidiger dürfen Werte nachlegen, die schon auf dem Tisch liegen. Wer gepasst hat, wartet auf einen neuen Wert oder aufs Aufnehmen."
         },
         {
           "label": "6×",
@@ -42,7 +42,7 @@
         },
         {
           "label": "✓",
-          "text": "**Bito** Alles geschlagen und alle haben gepasst. Die Karten gehen auf den Bito-Stapel, der Verteidiger greift als Nächstes an."
+          "text": "**Bito** Alles geschlagen und niemand legt mehr nach. Die Karten gehen auf den Bito-Stapel, der Verteidiger greift als Nächstes an."
         },
         {
           "label": "A",
@@ -75,8 +75,8 @@
         "jump": "Angriff",
         "paragraphs": [
           "Wer angreift, legt eine Karte oder mehrere mit gleichem Wert vor den Verteidiger. Solange der Angriff läuft, dürfen alle außer dem Verteidiger nachlegen. Erlaubt sind nur Werte, die schon auf dem Tisch liegen, egal ob angegriffen oder geschlagen.",
-          "Wer nichts mehr nachlegen will, passt. Wer gepasst hat, darf erst wieder nachlegen, wenn durch Schlagen ein neuer Wert auf den Tisch kommt oder der Verteidiger weiterschiebt oder aufnimmt. Schlägt er mit einem Wert, der schon liegt, bleibt es beim Passen.",
-          "In einen Angriff passen höchstens 6 Karten und nie mehr, als der Verteidiger zu Beginn auf der Hand hatte."
+          "Wer nichts mehr nachlegen will, passt. Wer gepasst hat, darf erst wieder nachlegen, wenn durch Schlagen ein neuer Wert auf den Tisch kommt oder der Verteidiger aufnimmt. Schlägt er mit einem Wert, der schon liegt, bleibt es beim Passen.",
+          "In einen Angriff passen höchstens 6 Karten und nie mehr, als der Verteidiger auf der Hand hatte, als der Angriff bei ihm ankam."
         ]
       },
       {
@@ -90,7 +90,7 @@
       {
         "title": "Bito und nachziehen",
         "paragraphs": [
-          "Ist alles geschlagen und haben alle anderen gepasst, ist der Angriff abgewehrt. Das heißt Bito. Die Karten kommen auf den Bito-Stapel und sind aus dem Spiel, der Verteidiger greift als Nächstes an. Wer aufgenommen hat, setzt aus, dann greift die Person nach ihm an.",
+          "Ist alles geschlagen, ist der Angriff abgewehrt, sobald alle anderen passen oder keine Karte mehr hineinpasst. Das heißt Bito. Die Karten kommen auf den Bito-Stapel und sind aus dem Spiel, der Verteidiger greift als Nächstes an. Wer aufgenommen hat, setzt aus, dann greift die Person nach ihm an.",
           "Danach ziehen alle wieder auf 6 Karten nach, solange der Stapel reicht. Zuerst der Angreifer, dann die anderen reihum, der Verteidiger zuletzt."
         ]
       },
@@ -98,7 +98,7 @@
         "title": "Weiterschieben",
         "paragraphs": [
           "Solange noch nichts geschlagen ist, darf der Verteidiger eine oder mehrere Karten mit demselben Wert dazulegen. Dann muss die nächste Person alles abwehren. Sie braucht dafür mindestens so viele Karten, wie dann auf dem Tisch liegen.",
-          "Auch sie darf wieder weiterschieben. Wer angegriffen hat, zieht trotzdem als Erster nach."
+          "Auch sie darf wieder weiterschieben. Nachgezogen wird wie immer ab dem Angreifer, wer am Ende verteidigt, kommt zuletzt."
         ]
       },
       {
@@ -111,7 +111,7 @@
         "title": "Ende",
         "jump": "Ende",
         "paragraphs": [
-          "Ist der Stapel leer, ist fertig, wer keine Karten mehr hat. Wer als Letzter Karten hält, ist der Durak und trägt den 🤡, bis die nächste Partie Durak vorbei ist.",
+          "Ist der Stapel leer, ist fertig, wer keine Karten mehr hat. Wer als Letzter Karten hält, ist der Durak und trägt den 🤡, bis die nächste Partie Durak vorbei ist. Nimmt er im letzten Angriff eine ungeschlagene 6 auf, kommt eine Krawatte dazu, bei mehreren gibt es Schulterklappen (nur mit 36 Karten).",
           "Werden die Letzten ihre Karten gleichzeitig los, ist es unentschieden. Dann gibt es keinen Durak und in der nächsten Partie fängt wieder der niedrigste Trumpf an."
         ]
       },

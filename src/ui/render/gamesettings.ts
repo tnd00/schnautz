@@ -11,6 +11,7 @@ import {
   DK_FULL_DECK,
   PA_EXTRA,
   PA_EXTRA_BIG,
+  PA_FIXED,
   SH_TWO_DECKS,
   SH_WIN_MS,
   turnDefault,
@@ -34,8 +35,10 @@ const ICON_CLOCK = svg('<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M
 
 /** Zeit pro Zug als Wort: „20 s“ oder „aus“. */
 export const turnLabel = (s: number): string => (s ? `${s} s` : 'aus');
+/** Bei Pasch läuft die Uhr je Wurf (src/game/clock.ts) */
+export const perTurn = (g: GameKind): string => (g === 'pasch' ? 'pro Wurf' : 'pro Zug');
 /** Dasselbe zum Vorlesen am Regler */
-export const turnText = (s: number): string => (s ? `${s} Sekunden pro Zug` : 'ohne Zeitlimit');
+export const turnText = (s: number, g: GameKind): string => (s ? `${s} Sekunden ${perTurn(g)}` : 'ohne Zeitlimit');
 
 /** Eine Regel als Schalter. Gesperrt bei Gästen. */
 export type RuleDef = {
@@ -131,8 +134,8 @@ export function ruleDefs(r: Rules, g: GameKind): RuleDef[] {
           on: cr.kami,
           def: DEFAULT_RULES.cb.kami,
           label: 'Kamikaze',
-          sub: `Zwei Damen und beide schwarzen Könige, alle anderen bekommen ${CB_KAMI}`,
-          off: 'Zwei Damen und beide schwarzen Könige zählen hier ganz normal.',
+          sub: `Genau zwei Damen und zwei schwarze Könige, alle anderen bekommen ${CB_KAMI}`,
+          off: 'Zwei Damen und zwei schwarze Könige zählen hier ganz normal.',
         },
         c('minus', 'Roter König −1', 'Aus Cambio, wer richtig ruft, behält das Minus'),
         c('king', 'Schwarzer König spähen', 'Aus Cambio, ansehen und dann tauschen'),
@@ -141,7 +144,7 @@ export function ruleDefs(r: Rules, g: GameKind): RuleDef[] {
           'Fremde Karten schnappen',
           cr.snap ? 'Aus Cambio, dafür gibst du eine eigene ab' : 'Aus Cambio, wirkt nur mit Schnappen',
         ),
-        c('guard', 'Rufer geschützt', 'Aus Cambio, nach dem Ruf sicher vor Tausch'),
+        c('guard', 'Rufer geschützt', 'Aus Cambio, nach dem Ruf sicher vor Tausch und fremdem Schnappen'),
       ];
     }
     case 'schnautz': {
@@ -181,7 +184,7 @@ export function ruleDefs(r: Rules, g: GameKind): RuleDef[] {
       const more = t(
         'more',
         'Weitere Pasche',
-        `Jeder weitere Pasch gibt ${extra} obendrauf und ist ein Joker für sein oberes oder ein freies unteres Feld`,
+        `Steht bei Pasch schon ${PA_FIXED.pasch}, gibt jeder weitere ${extra} obendrauf und ist ein Joker`,
         'Ein weiterer Pasch zählt wie jeder andere Wurf, ohne Zusatzpunkte und ohne Joker.',
       );
       const joker =
@@ -201,7 +204,7 @@ export function ruleDefs(r: Rules, g: GameKind): RuleDef[] {
         t(
           'call',
           'Mit Ansage',
-          'Nach dem ersten Wurf sagst du dein Feld an, alle sehen es und nur dort darfst du eintragen',
+          'Vor dem zweiten Wurf sagst du dein Feld an, alle sehen es und nur dort darfst du dann eintragen',
         ),
         t('order', 'Von oben nach unten', 'Eingetragen wird der Reihe nach, immer ins oberste freie Feld'),
         t('short', 'Kurze Partie', 'Nur Einer bis Sechser und Chance, gut für große Runden'),
@@ -249,7 +252,7 @@ export function deviations(r: Rules, g: GameKind): string[] {
   if (g === 'cabo' && target !== DEFAULT_RULES.cb.target)
     out.push(`<li class="rc on num">Bis ${num(target)} Punkte</li>`);
   if (s !== turnDefault(g))
-    out.push(`<li class="rc on num">${ICON_CLOCK}${s ? `${num(s)} s pro Zug` : 'Ohne Zeitlimit'}</li>`);
+    out.push(`<li class="rc on num">${ICON_CLOCK}${s ? `${num(s)} s ${perTurn(g)}` : 'Ohne Zeitlimit'}</li>`);
   ruleDefs(r, g)
     .filter((d) => d.on !== d.def)
     .forEach((d) =>
@@ -268,7 +271,7 @@ export function deviationWords(r: Rules, g: GameKind): string[] {
   if (g === 'schnautz' && r.lives !== DEFAULT_RULES.lives) out.push(`${num(r.lives)} Leben`);
   const target = (r.cb ?? DEFAULT_RULES.cb).target;
   if (g === 'cabo' && target !== DEFAULT_RULES.cb.target) out.push(`bis ${num(target)} Punkte`);
-  if (r.turnSecs !== turnDefault(g)) out.push(r.turnSecs ? `${num(r.turnSecs)} s pro Zug` : 'ohne Zeitlimit');
+  if (r.turnSecs !== turnDefault(g)) out.push(r.turnSecs ? `${num(r.turnSecs)} s ${perTurn(g)}` : 'ohne Zeitlimit');
   ruleDefs(r, g)
     .filter((d) => d.on !== d.def)
     .forEach((d) => out.push(`${d.label} ${d.on ? 'an' : 'aus'}`));
@@ -304,7 +307,7 @@ export function deviationNotes(r: Rules, g: GameKind): DeviationNote[] {
     out.push(
       r.turnSecs
         ? {
-            title: `${num(r.turnSecs)} s pro Zug`,
+            title: `${num(r.turnSecs)} s ${perTurn(g)}`,
             text: 'Läuft die Zeit ab, zieht die KI einmal für dich.',
             rule: 'turnSecs',
           }

@@ -24,7 +24,7 @@ import {
   turnText,
   type RuleDef,
 } from './gamesettings';
-import { extraDef, TIME_TITLE, turnSub } from './gamesettings-doc';
+import { extraDef, timeTitle, turnSub } from './gamesettings-doc';
 
 const ICON_LOCK = svg(
   '<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/>',
@@ -75,9 +75,9 @@ function timeRow(r: Rules, g: GameKind, edit: boolean): string {
   const steps = r.open ? openTurnSecs(g) : TURN_SECS;
   const [lo, hi] = [TURN_SECS.indexOf(steps[0]), TURN_SECS.indexOf(steps[steps.length - 1])];
   return (
-    `<div class="rrow rtime${dev ? ' dev' : ''}"><span class="rt">${TIME_TITLE}${dev && !edit ? DEV_TAG : ''}</span>` +
+    `<div class="rrow rtime${dev ? ' dev' : ''}"><span class="rt">${timeTitle(g)}${dev && !edit ? DEV_TAG : ''}</span>` +
     `<input type="range" class="range" min="${lo}" max="${hi}" step="1" value="${i}" data-range="turnSecs" ` +
-    `aria-label="${TIME_TITLE}" aria-valuetext="${turnText(s)}"${dis(edit)}>` +
+    `aria-label="${timeTitle(g)}" aria-valuetext="${turnText(s, g)}"${dis(edit)}>` +
     `<b class="st-num tval" id="tval">${turnLabel(s)}</b><small id="tsub">${turnSub(s, g)}</small></div>`
   );
 }

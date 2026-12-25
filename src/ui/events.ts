@@ -1193,7 +1193,7 @@ export function initEvents(): void {
     const s = TURN_SECS[Number(t.value)] ?? 0;
     const val = document.querySelector('#tval');
     if (val) val.textContent = turnLabel(s);
-    t.setAttribute('aria-valuetext', turnText(s));
+    t.setAttribute('aria-valuetext', turnText(s, App.view?.game ?? 'schnautz'));
   });
   $('#btn-host').onclick = startHost;
   $('#btn-join').onclick = startJoin;
