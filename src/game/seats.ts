@@ -171,10 +171,14 @@ export function takeSeat(st: State, seatId: string, name: string): void {
   const bets = betPart(st)?.bets;
   if (bets) delete bets[p.id];
   // Tauschrunde und Ansehen: Wer übernimmt, entscheidet selbst und meldet sich selbst bereit. Was die KI bei Cabo
-  // gerade gesehen hat, sieht der Mensch nicht, im Ansehen sieht er selbst zwei an
+  // gesehen hat, sieht der Mensch nicht und nutzt auch der Ersatzzug nach Ablauf der Uhr nicht (viewFor mit
+  // `ownKnow`), im Ansehen sieht er selbst zwei an
   if (st.phase === 'swap' || st.phase === 'peek') p.ready = false;
   dropReady(st, p);
-  if (st.cb) delete st.cb.reveal[p.id];
+  if (st.cb) {
+    delete st.cb.reveal[p.id];
+    delete st.cb.know[p.id];
+  }
   // In der Lobby gibt es noch keine Karten, der Verlauf sagt dann nicht „samt Karten“
   addLog(
     st,
