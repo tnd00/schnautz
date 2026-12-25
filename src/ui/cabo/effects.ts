@@ -67,7 +67,7 @@ export function caboEffect(c: LevelCtx, e0: LogEntry): void {
       if (mine) sfx('peek');
       else {
         sfx('flip', 0.6);
-        emit(cue, { pid: e.p, text: CB_UI.peeks });
+        emit(cue, { pid: e.p, text: CB_UI.peeks(e.at ?? 0) });
       }
       return;
     case 'cbspy':
@@ -76,7 +76,7 @@ export function caboEffect(c: LevelCtx, e0: LogEntry): void {
       if (e.to !== App.me) sfx('flip', 0.6);
       emit(cue, {
         pid: e.p,
-        text: CB_UI.spies(toWhom(e.to, e.tn)),
+        text: CB_UI.spies(toWhom(e.to, e.tn), e.at ?? 0),
         sfx: e.to === App.me ? 'knock' : undefined,
         taunt: taunt('cbSpyOnMe', { name: nameOf(v, e.p, e.name) }, e.n),
       });
@@ -86,7 +86,7 @@ export function caboEffect(c: LevelCtx, e0: LogEntry): void {
       if (e.to !== App.me) sfx('flip', 0.6);
       emit(cue, {
         pid: e.p,
-        text: CB_UI.kingLooks(toWhom(e.to, e.tn)),
+        text: CB_UI.kingLooks(toWhom(e.to, e.tn), e.at ?? 0, e.oat ?? 0),
         sfx: e.to === App.me ? 'knock' : undefined,
         taunt: taunt('cbSpyOnMe', { name: nameOf(v, e.p, e.name) }, e.n),
       });

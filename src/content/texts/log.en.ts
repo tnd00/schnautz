@@ -409,7 +409,12 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
       ];
     return [
       '',
-      t.who(e.p, e.name) + t.vb(e.p, ' swap in and discard ', ' swaps in and discards ') + t.cards(e.out) + '.',
+      t.who(e.p, e.name) +
+        (e.at
+          ? t.vb(e.p, ' swap', ' swaps') + ` card #${num(e.at)}` + t.vb(e.p, ' and discard ', ' and discards ')
+          : t.vb(e.p, ' swap in and discard ', ' swaps in and discards ')) +
+        t.cards(e.out) +
+        '.',
     ];
   },
   cbdiscard: (t, e) => [
@@ -425,16 +430,25 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
   ],
   cbpeek: (t, e) => [
     '',
-    t.who(e.p, e.name) + t.vb(e.p, ' look at one of your cards.', ' looks at one of their cards.'),
+    t.who(e.p, e.name) +
+      t.vb(e.p, ' look at one of your cards', ' looks at one of their cards') +
+      (e.at ? ` (#${num(e.at)}).` : '.'),
   ],
-  cbspy: (t, e) => ['', '🔍 ' + t.who(e.p, e.name) + t.vb(e.p, ' spy on ', ' spies on ') + t.whom(e.to, e.tn) + '.'],
+  cbspy: (t, e) => [
+    '',
+    '🔍 ' +
+      t.who(e.p, e.name) +
+      t.vb(e.p, ' spy on ', ' spies on ') +
+      t.whom(e.to, e.tn) +
+      (e.at ? ` (card #${num(e.at)}).` : '.'),
+  ],
   cbking: (t, e) => [
     '',
     '👑 ' +
       t.who(e.p, e.name) +
       t.vb(e.p, ' look at one of your cards and one from ', ' looks at one of their cards and one from ') +
       t.toWhom(e.to, e.tn) +
-      '.',
+      (e.at && e.oat ? ` (#${num(e.at)} and #${num(e.oat)}).` : '.'),
   ],
   cbblind: (t, e) => [
     '',
@@ -443,6 +457,7 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
         ? t.vb(e.p, ' take a look, then swap a card with ', ' takes a look, then swaps a card with ')
         : t.vb(e.p, ' blindly swap a card with ', ' blindly swaps a card with ')) +
       t.toWhom(e.to, e.tn) +
+      (e.at && e.oat ? ` (#${num(e.at)} for #${num(e.oat)})` : '') +
       (t.self(e.to) ? ". Hope it wasn't your red King." : '.'),
   ],
   cbcabo: (t, e) => [

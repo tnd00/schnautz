@@ -295,7 +295,7 @@ export function cbAct(
       const i = slotIdx(row, a.id);
       if (i < 0) return rj('cb.pickOwn');
       learn(st, pid, [{ owner: pid, slot: row[i].id, c: row[i].c }]);
-      addLog(st, { k: 'cbpeek', p: pid, id: row[i].id });
+      addLog(st, { k: 'cbpeek', p: pid, id: row[i].id, at: i + 1 });
       endTurn(st, rng);
       return null;
     }
@@ -307,7 +307,7 @@ export function cbAct(
       const i = slotIdx(other, a.id);
       if (i < 0) return rj('cb.pickOther');
       learn(st, pid, [{ owner: to, slot: other[i].id, c: other[i].c }]);
-      addLog(st, { k: 'cbspy', p: pid, to, tn: st.players[pIdx(st, to)]?.name, id: other[i].id });
+      addLog(st, { k: 'cbspy', p: pid, to, tn: st.players[pIdx(st, to)]?.name, id: other[i].id, at: i + 1 });
       endTurn(st, rng);
       return null;
     }
@@ -338,7 +338,8 @@ export function cbAct(
         { owner: to, slot: other[j].id, c: other[j].c },
       ]);
       C.power.look = { id: row[i].id, to, oid: other[j].id };
-      addLog(st, { k: 'cbking', p: pid, to, tn: st.players[pIdx(st, to)]?.name, id: row[i].id, oid: other[j].id });
+      const tn = st.players[pIdx(st, to)]?.name;
+      addLog(st, { k: 'cbking', p: pid, to, tn, id: row[i].id, oid: other[j].id, at: i + 1, oat: j + 1 });
       return null;
     }
     case 'cbtrade': {
@@ -401,6 +402,8 @@ function trade(st: State, pid: string, to: string, mine: CbSlot, theirs: CbSlot,
     tn: st.players[pIdx(st, to)]?.name,
     id: mine.id,
     oid: theirs.id,
+    at: slotIdx(C.P[pid], mine.id) + 1,
+    oat: slotIdx(C.P[to], theirs.id) + 1,
     ...(king ? { king: true } : {}),
   });
   st.last = { k: 'cbblind', p: pid, n: st.n };
@@ -432,7 +435,8 @@ function swap(st: State, pid: string, raw: unknown, rng: Rng | undefined, now: n
     C.P[pid] = row.filter((s) => s === first || !slots.includes(s));
     (C.know[pid] ??= {})[first.id] = { c: hold.c, t: C.t };
     if (hold.from === 'pile' && !up) seenByAll(C, first);
-    addLog(st, { k: 'cbswap', p: pid, out, ok: true, slots: slots.length, ids, ...(up ? { up: true } : {}) });
+    const at = slots.length === 1 ? { at: row.indexOf(first) + 1 } : {};
+    addLog(st, { k: 'cbswap', p: pid, out, ok: true, slots: slots.length, ids, ...(up ? { up: true } : {}), ...at });
     st.last = { k: 'cbswap', p: pid, n: st.n, cards: out };
   } else {
     // Daneben: Die Karten liegen jetzt offen, die gezogene geht auf die Ablage, dazu eine Strafkarte

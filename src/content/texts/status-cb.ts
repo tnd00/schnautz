@@ -147,9 +147,11 @@ export const CB_UI = {
   }),
   /** Fähigkeit nach dem Ablegen, `may` aus CB_POWER */
   may: (may: string): { text: string; mine: string } => ({ text: `darf ${may}`, mine: `darfst ${may}` }),
-  peeks: 'schaut sich eine Karte an',
-  spies: (to: string): string => `spioniert bei ${to}`,
-  kingLooks: (to: string): string => `sieht sich je eine Karte bei sich und ${to} an`,
+  /** Welche Karte in der Reihe, ab 1, oder 0, wenn unbekannt (W119) */
+  peeks: (i: number): string => (i ? `schaut sich die ${i}. eigene Karte an` : 'schaut sich eine Karte an'),
+  spies: (to: string, i: number): string => `spioniert bei ${to}${i ? ` (${i}. Karte)` : ''}`,
+  kingLooks: (to: string, i: number, j: number): string =>
+    `sieht sich je eine Karte bei sich und ${to} an${i && j ? ` (${i}. und ${j}.)` : ''}`,
   /** Blindtausch oder Königstausch, `i` und `j` ab 1 oder 0, wenn unbekannt */
   swaps: (blind: boolean, to: string, i: number, j: number): { text: string; mine: string } => {
     const how = blind ? ' blind' : '';

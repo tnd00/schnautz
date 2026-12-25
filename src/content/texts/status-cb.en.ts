@@ -146,9 +146,11 @@ export const CB_UI = {
     text: `may ${may}`,
     mine: `may ${may.replace(' their ', ' your ')}`,
   }),
-  peeks: 'looks at a card',
-  spies: (to: string): string => `spies on ${to}`,
-  kingLooks: (to: string): string => `looks at a card of their own and one from ${to}`,
+  /** Welche Karte in der Reihe, ab 1, oder 0, wenn unbekannt (W119) */
+  peeks: (i: number): string => (i ? `looks at their card #${i}` : 'looks at a card'),
+  spies: (to: string, i: number): string => `spies on ${to}${i ? ` (card #${i})` : ''}`,
+  kingLooks: (to: string, i: number, j: number): string =>
+    `looks at a card of their own and one from ${to}${i && j ? ` (#${i} and #${j})` : ''}`,
   /** Blindtausch oder Königstausch, `i` und `j` ab 1 oder 0, wenn unbekannt */
   swaps: (blind: boolean, to: string, i: number, j: number): { text: string; mine: string } => {
     const how = blind ? ' blind' : '';

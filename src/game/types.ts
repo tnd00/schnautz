@@ -721,12 +721,13 @@ export type LogEntry = LogBase &
     | { k: 'cbdeal'; r: number; start: string }
     | { k: 'cblook'; ids?: number[] }
     | { k: 'cbdraw'; from: 'deck' | 'pile'; c?: Card }
-    | { k: 'cbswap'; out: Card[]; ok: boolean; slots: number; ids?: number[]; up?: boolean; pen?: boolean }
+    /** at und oat (W119): welche Karte in der Reihe, ab 1. Ohne diese Angabe wüsste nur Bescheid, wer den Tisch sieht */
+    | { k: 'cbswap'; out: Card[]; ok: boolean; slots: number; ids?: number[]; up?: boolean; pen?: boolean; at?: number }
     | { k: 'cbdiscard'; c: Card; power?: CbPower }
-    | { k: 'cbpeek'; id?: number }
-    | { k: 'cbspy'; to: string; tn?: string; id?: number }
-    | { k: 'cbblind'; to: string; tn?: string; id: number; oid: number; king?: boolean }
-    | { k: 'cbking'; to: string; tn?: string; id: number; oid: number }
+    | { k: 'cbpeek'; id?: number; at?: number }
+    | { k: 'cbspy'; to: string; tn?: string; id?: number; at?: number }
+    | { k: 'cbblind'; to: string; tn?: string; id: number; oid: number; king?: boolean; at?: number; oat?: number }
+    | { k: 'cbking'; to: string; tn?: string; id: number; oid: number; at?: number; oat?: number }
     | { k: 'cbskip' }
     | { k: 'cbcabo' }
     | { k: 'cbsnap'; c: Card; ok: boolean; id?: number; to?: string; tn?: string; give?: number }

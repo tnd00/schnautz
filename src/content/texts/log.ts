@@ -463,7 +463,12 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
       ];
     return [
       '',
-      t.who(e.p, e.name) + t.vb(e.p, ' tauschst ein und wirfst ', ' tauscht ein und wirft ') + t.cards(e.out) + ' ab.',
+      t.who(e.p, e.name) +
+        t.vb(e.p, ' tauschst ', ' tauscht ') +
+        (e.at ? `die ${num(e.at)}. Karte ` : '') +
+        t.vb(e.p, 'ein und wirfst ', 'ein und wirft ') +
+        t.cards(e.out) +
+        ' ab.',
     ];
   },
   cbdiscard: (t, e) => [
@@ -477,11 +482,18 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
   ],
   cbpeek: (t, e) => [
     '',
-    t.who(e.p, e.name) + t.vb(e.p, ' schaust dir eine eigene Karte an.', ' schaut sich eine eigene Karte an.'),
+    t.who(e.p, e.name) +
+      t.vb(e.p, ' schaust dir ', ' schaut sich ') +
+      (e.at ? `die ${num(e.at)}. eigene Karte an.` : 'eine eigene Karte an.'),
   ],
   cbspy: (t, e) => [
     '',
-    '🔍 ' + t.who(e.p, e.name) + t.vb(e.p, ' spionierst ', ' spioniert ') + t.whom(e.to, e.tn) + ' aus.',
+    '🔍 ' +
+      t.who(e.p, e.name) +
+      t.vb(e.p, ' spionierst ', ' spioniert ') +
+      t.whom(e.to, e.tn) +
+      ' aus' +
+      (e.at ? ` (${num(e.at)}. Karte).` : '.'),
   ],
   cbking: (t, e) => [
     '',
@@ -489,7 +501,8 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
       t.who(e.p, e.name) +
       t.vb(e.p, ' schaust dir eine eigene Karte und eine von ', ' schaut sich eine eigene Karte und eine von ') +
       t.toWhom(e.to, e.tn) +
-      ' an.',
+      ' an' +
+      (e.at && e.oat ? ` (${num(e.at)}. und ${num(e.oat)}.).` : '.'),
   ],
   cbblind: (t, e) => [
     '',
@@ -498,6 +511,7 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
         ? t.vb(e.p, ' tauschst nach dem Ansehen eine Karte mit ', ' tauscht nach dem Ansehen eine Karte mit ')
         : t.vb(e.p, ' tauschst blind eine Karte mit ', ' tauscht blind eine Karte mit ')) +
       t.toWhom(e.to, e.tn) +
+      (e.at && e.oat ? ` (${num(e.at)}. gegen ${num(e.oat)}.)` : '') +
       (t.self(e.to) ? '. Hoffentlich war es nicht dein roter König.' : '.'),
   ],
   cbcabo: (t, e) => [
