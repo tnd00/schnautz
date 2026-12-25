@@ -704,6 +704,27 @@ body.pashaking #table[data-game='pasch'] .pacup .pcupi {
   }
 }
 
+/* Anzeigezoom am iPhone (320 px): Kästchen der Gegner ragen sonst an den Rand, „erst ansagen“ braucht den Platz des Bechers */
+@media (max-width: 340px) {
+  #table[data-game='pasch'] {
+    & .pamini {
+      gap: 1px;
+    }
+    & .pacup[aria-disabled='true'] .pcupi {
+      display: none;
+    }
+    & .pthrow small {
+      white-space: nowrap;
+    }
+  }
+}
+/* SE mit Anzeigezoom (320x568): Bis drei Gegner stehen hohe Kacheln da, die Wurfzone gibt die fehlende Höhe her */
+@media (max-width: 340px) and (max-height: 580px) {
+  #table[data-game='pasch'] .ptray {
+    --s: calc(var(--u) * 11);
+  }
+}
+
 /*
  * Kein Platz im eigenen Platz (src/ui/pasch/table.ts misst nach dem Zeichnen, `pasheet`): Der offene Block ist ein
  * Bogen über Gegnern und Mitte, mit den Würfeln klein im Kopf. Die Mitte behält dann ihre volle Größe.

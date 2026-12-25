@@ -109,3 +109,14 @@
     font-size: 18px;
   }
 }
+/* Anzeigezoom am iPhone (320 px): Auch am Tisch reicht das Buch */
+@media (max-width: 340px) {
+  .rulesbtn span {
+    display: none;
+  }
+  body.ingame .iconbtn.rulesbtn {
+    width: 34px;
+    padding: 0;
+    justify-content: center;
+  }
+}
