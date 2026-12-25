@@ -195,7 +195,7 @@ body.peeking #me :is(.actions, .outmsg) {
 .netbar {
   position: fixed;
   left: 50%;
-  top: 62px;
+  top: calc(max(6px, env(safe-area-inset-top)) + 56px);
   transform: translateX(-50%);
   z-index: 70;
   background: var(--tb-net-bg);

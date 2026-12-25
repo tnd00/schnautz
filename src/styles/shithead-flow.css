@@ -701,6 +701,17 @@
 .turnnote .btn {
   width: 100%;
 }
+/* Anzeigezoom am iPhone (320 px): Der Satz bricht um und braucht zwei Zeilen im Knopf */
+@media (max-width: 340px) {
+  .turnnote .btn {
+    padding-inline: 10px;
+    font-size: 13px;
+    line-height: 1.15;
+  }
+  .turnnote .clkn {
+    white-space: nowrap;
+  }
+}
 
 /* Ton-Schalter im Menü gibt es nur auf schmalen Handys */
 
