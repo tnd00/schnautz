@@ -3,6 +3,7 @@
  * Hier stehen die Takte als reine Funktionen ohne DOM, `src/net/bots.ts` setzt sie ein. Die Abläufe am Tisch
  * dürfen nicht abreißen, deshalb wartet jeder Zug mindestens, bis der letzte zu sehen war (Animationsboden).
  */
+import { SC_SHOW } from '../game/constants';
 import { livePlayers, onlyBotsPlaying, unreachable } from '../game/games';
 import type { GameKind, LogEntry, State } from '../game/types';
 import { ffwdAt } from '../game/view';
@@ -31,8 +32,6 @@ export const FAST = {
   szMove: 600,
   /** Cabo: Ziehen, Tauschen, Ablegen */
   cbMove: 700,
-  /** Schocken: Becher hoch und Deckel wandern */
-  scLift: 2000,
   /** Pasch: Die Würfel rollen so lange, Eintragen geht schneller */
   paRoll: 900,
   paMove: 500,
@@ -61,7 +60,7 @@ export function animFloor(game: GameKind, fresh: readonly LogEntry[], seqNew: nu
       if (fresh.some((e) => e.k === 'paroll')) return FAST.paRoll;
       return moved ? FAST.paMove : 0;
     case 'schocken':
-      if (fresh.some((e) => e.k === 'sclift')) return FAST.scLift;
+      if (fresh.some((e) => e.k === 'sclift')) return SC_SHOW.fast;
       if (fresh.some((e) => e.k === 'scthrow')) return FAST.paRoll;
       return moved ? FAST.paMove : 0;
     default:

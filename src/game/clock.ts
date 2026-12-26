@@ -1,5 +1,5 @@
 /* Zeitlimit: Wer hat gerade die Uhr? Die Uhr selbst läuft beim Host (src/net/clock.ts). Dazu AFK (2.9). */
-import { PA_ROLLS, TURN_SECS } from './constants';
+import { PA_ROLLS, SC_SHOW, TURN_SECS } from './constants';
 import { dkWaiting } from './durak';
 import { addLog, pIdx } from './state';
 import type { LogEntry, State, Table } from './types';
@@ -146,4 +146,18 @@ export function noteHere(st: State, pid: string): void {
   if (!p.away) return;
   delete p.away;
   addLog(st, { k: 'here', p: pid });
+}
+
+/** Schocken: Dauer des Lüftens mit `n` Bechern. `cup` je Becher, ab `up` wandern die Deckel, nach `ms` geht es weiter */
+export function scShow(n: number, ffwd = false): { lead: number; cup: number; up: number; ms: number } {
+  const up = SC_SHOW.lead + n * SC_SHOW.cup + SC_SHOW.look;
+  const k = ffwd ? Math.min(1, SC_SHOW.fast / (up + SC_SHOW.caps)) : 1;
+  const r = (x: number): number => Math.round(x * k);
+  return { lead: r(SC_SHOW.lead), cup: r(SC_SHOW.cup), up: r(up), ms: r(up + SC_SHOW.caps) };
+}
+
+/** So lange läuft das Lüften, das dieser Schub auslöst, 0 ohne. KI, Uhr und Sprüche warten es ab */
+export function scShowMs(fresh: readonly LogEntry[], ffwd: boolean): number {
+  const e = fresh.filter((x) => x.k === 'sclift').at(-1);
+  return e?.k === 'sclift' ? scShow(Object.keys(e.w).length, ffwd).ms : 0;
 }

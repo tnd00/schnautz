@@ -46,6 +46,8 @@ const LABEL: Readonly<Record<DropSayCode, (a: Arg) => string>> = {
     a.v != null ? `Tauschen → ${String(a.v).replace('.', ',')}` : a.on ? `Gegen ${a.on} tauschen` : 'Tauschen',
   'pa.hold': () => 'Halten',
   'pa.free': () => 'Zurück auf den Tisch',
+  'sc.out': () => 'Rauslegen',
+  'sc.back': () => 'Zurück in den Becher',
 };
 
 /** Etikett am Geist zum Code */

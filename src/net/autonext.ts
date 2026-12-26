@@ -1,9 +1,10 @@
 /*
- * Schnautz und Cabo: Nach einer Runde startet der Host die nächste von selbst, wenn nach 10 Sekunden noch nicht
+ * Schnautz, Cabo und Schocken: Nach einer Runde oder Hälfte startet der Host die nächste von selbst, wenn nach 10 Sekunden noch nicht
  * alle bereit sind, beim Vorspulen gleich nach den Meldungen. Am Ende der Partie nicht, dann wartet das Ergebnisfenster.
  */
 import { act } from '../game/actions';
 import { cbShowMs } from '../game/cabo-show';
+import { scShowMs } from '../game/clock';
 import { szShowMs } from '../game/schnautz-show';
 import { AUTO_NEXT_MS } from '../game/constants';
 import type { LogEntry, State, View } from '../game/types';
@@ -37,12 +38,12 @@ function pauseOf(st: State, fresh: LogEntry[], show: number): number {
 }
 
 /**
- * Nach jeder Änderung: Steht eine Schnautz- oder Cabo-Runde am Ende, läuft der Countdown zur nächsten. Er beginnt
+ * Nach jeder Änderung: Steht eine Runde Schnautz oder Cabo oder eine Hälfte Schocken am Ende, läuft der Countdown zur nächsten. Er beginnt
  * erst, wenn die Meldungen zur Runde und die Show (Cabo-Zählshow, Schnautz-Aufdecken) durch sind. Gibt true zurück, wenn gerade ein neuer
  * Countdown beginnt.
  */
 export function hostAutoNext(st: State, fresh: LogEntry[]): boolean {
-  if ((st.game !== 'schnautz' && st.game !== 'cabo') || st.phase !== 'end') {
+  if ((st.game !== 'schnautz' && st.game !== 'cabo' && st.game !== 'schocken') || st.phase !== 'end') {
     stopAutoNext();
     return false;
   }
@@ -50,10 +51,10 @@ export function hostAutoNext(st: State, fresh: LogEntry[]): boolean {
   if (key === NEXT.key) return false;
   stopAutoNext();
   NEXT.key = key;
-  // Cabo und Schnautz: Der Countdown beginnt erst nach der Show, Gäste rechnen dieselbe Dauer
-  // (src/game/cabo-show.ts, src/game/schnautz-show.ts). Je Spiel ist höchstens eine davon nicht 0
+  // Der Countdown beginnt erst nach der Show, Gäste rechnen dieselbe Dauer
+  // (src/game/cabo-show.ts, schnautz-show.ts, scShow in clock.ts). Je Spiel ist höchstens eine davon nicht 0
   const ffwd = ffwdInLog(st.log);
-  const show = cbShowMs(fresh, st.result, ffwd) + szShowMs(fresh, st.result, ffwd);
+  const show = cbShowMs(fresh, st.result, ffwd) + szShowMs(fresh, st.result, ffwd) + scShowMs(fresh, ffwd);
   H.showUntil = Date.now() + show;
   // Beim Vorspulen geht es nach den Meldungen gleich weiter, ohne Blatt und ohne Countdown
   NEXT.at = ffwd

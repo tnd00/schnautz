@@ -3,7 +3,7 @@
  * Kennung, der mitgeschickte Text gilt nur, solange die Texte hier noch fehlen. Freitext von Menschen bleibt, wie er ist.
  * Kommen die Texte nach, meldet `onChatTexts` das, damit der Verlauf sich neu zeichnet (Befund F1).
  */
-import { botLineText, loadPaLines } from '../bots/lines';
+import { botLineText, linesGame, loadLines } from '../bots/lines';
 import { loadTaunts } from './taunt-pots';
 import { phraseTier } from '../game/cosmetics';
 import type { LogEntry } from '../game/types';
@@ -14,7 +14,7 @@ type Chat = Pick<Extract<LogEntry, { k: 'chat' }>, 'text' | 'ph' | 'line'>;
 let phr: Readonly<Record<string, string>> | null = null;
 let wait: Promise<void> | null = null;
 let ready: (() => void) | null = null;
-let potsAsked = false;
+const potsAsked = new Set<string>();
 
 /** Rückruf, sobald nachgeladene Chattexte da sind (die Oberfläche zeichnet dann den Verlauf neu) */
 export const onChatTexts = (fn: () => void): void => void (ready = fn);
@@ -40,13 +40,14 @@ export function chatText(e: Chat): string {
     return phr && Object.hasOwn(phr, e.ph) ? phr[e.ph] : e.text;
   }
   const t = botLineText(e.line);
-  if (e.line && t === undefined && !potsAsked) {
-    potsAsked = true;
-    // Töpfe und Pasch-Sprüche laden getrennt nach: gemeldet wird, wenn beide durch sind. Gescheitertes lädt erst beim
+  const g = linesGame(e.line ?? '');
+  if (e.line && t === undefined && !potsAsked.has(g)) {
+    potsAsked.add(g);
+    // Töpfe und Sprüche nachgeladener Spiele laden getrennt nach: gemeldet wird, wenn beide durch sind. Gescheitertes lädt erst beim
     // nächsten Zeichnen neu, deshalb erst melden, dann freigeben (sonst stößt das Neuzeichnen sofort wieder an)
-    void Promise.allSettled([loadTaunts(), loadPaLines()]).then((r) => {
+    void Promise.allSettled([loadTaunts(), loadLines(g)]).then((r) => {
       ready?.();
-      if (r.some((x) => x.status === 'rejected')) potsAsked = false;
+      if (r.some((x) => x.status === 'rejected')) potsAsked.delete(g);
     });
   }
   return t ?? e.text;

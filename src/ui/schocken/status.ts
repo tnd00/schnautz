@@ -5,17 +5,20 @@
 import { scIn, scLimit } from '../../game/schocken';
 import type { View } from '../../game/types';
 import { OFFLINE_WAIT, offline, playFor, STATUS } from '../../content/texts/status';
-import { SC_STATUS, scOther } from '../../content/texts/schocken-say';
+import { SC_STATUS, SC_UI, scOther } from '../../content/texts/schocken-say';
 import { App } from '../app';
 import { ceremonyOn } from '../ceremony';
 import { esc, listJoin } from '../dom';
 import { nameOf, onlyBotsPlaying, turnId } from '../helpers';
 import { botsOnlyHTML } from '../render/result';
+import { SC } from './logic';
 import { endMain, turnMain, waitSub, whoHTML, type Status } from '../status';
 
 export function scStatus(v: View): Status {
   const S = v.sc;
   if (!S) return { main: '', sub: '', tone: 'calm' };
+  // Solange die Becher hochgehen, ist niemand dran und nichts verraten
+  if (SC.show) return { main: SC_UI.lift, sub: '', tone: 'calm' };
   if (v.phase === 'over') {
     const revealing = !!App.zerHide || ceremonyOn();
     return { main: endMain(v, revealing), sub: revealing ? SC_STATUS.overSub : '', tone: 'over' };

@@ -6,7 +6,9 @@
 import { act, fallbackMove, soundOk } from '../game/actions';
 import { hasBets, shBetsOn, shCanBet } from '../game/bets';
 import { CB_CLOCK } from '../game/cabo';
+import { scShowMs } from '../game/clock';
 import { PA_BONUS_AT, PA_UPPER } from '../game/constants';
+import { isLazy } from '../game/lazy-games';
 import { botRematchSeat } from '../game/rematch';
 import { wasHuman } from '../game/seats';
 import { rankOf, suitOf } from '../game/cards';
@@ -25,7 +27,7 @@ import { paCalledOf, paDropOf, paPechOf, SAY } from '../ui/levels';
 import { seqLeft, seqMsOf } from '../ui/shithead/sequence';
 import { botDecide } from '../bots/index';
 import { botHook } from '../bots/lazy';
-import { botLines, loadPaLines } from '../bots/lines';
+import { botLines, loadLines as loadGameLines } from '../bots/lines';
 import { tauntsWanted } from '../content/taunt-pots';
 import { botTossReply } from '../bots/toss';
 import { botBet } from '../bots/bets';
@@ -483,9 +485,9 @@ export function botTick(): void {
         botTick();
         return;
       }
-      // Pasch wie am echten Tisch: erst klappert der Becher, kurz danach fliegen die Würfel (auch im Stechen)
-      if (a.type === 'paroll' && !afk && !paced(s)) {
-        act(s, botId, { type: 'pashake' });
+      // Wie am echten Tisch: erst klappert der Becher, kurz danach fliegen die Würfel (auch im Stechen)
+      if (isThrow(a) && !afk && !paced(s)) {
+        act(s, botId, { type: a.type === 'paroll' ? 'pashake' : 'scshake' });
         BOTS.key = key;
         BOTS.timer = setTimeout(
           () => {
@@ -495,7 +497,7 @@ export function botTick(): void {
             if (BOTS.hold) return;
             if (App.role !== 'host' || !s2 || s2 !== s || !s2.players[pIdx(s2, botId)]?.bot) return botTick();
             const a2 = botDecide(viewFor(s2, botId), undefined, 'normal');
-            if (a2?.type !== 'paroll') return botTick();
+            if (!a2 || !isThrow(a2)) return botTick();
             if (act(s2, botId, { ...a2, fl: botFling() })) fallbackMove(s2, botId);
             hostCommit();
           },
@@ -505,7 +507,7 @@ export function botTick(): void {
         return;
       }
       // Für Abwesende zählt das Bereitmelden nicht als eigener Zug, sie bleiben weg
-      const e = act(s, botId, a.type === 'paroll' ? { ...a, fl: botFling() } : a, undefined, afk);
+      const e = act(s, botId, isThrow(a) ? { ...a, fl: botFling() } : a, undefined, afk);
       if (e) {
         // Sollte nie passieren, aber das Spiel darf nicht hängen
         console.warn('KI-Zug abgelehnt', e, a);
@@ -536,12 +538,16 @@ function passIsObvious(st: State, id: string): boolean {
 
 /** Schaut auf neue Ereignisse und lässt die KI ab und zu etwas sagen oder reagieren. */
 /**
- * Sprüche nachgeladener Spiele (Pasch) laden mit dem ersten Tisch dieses Spiels, sie gehören nicht ins
+ * Sprüche nachgeladener Spiele (Pasch, Schocken) laden mit dem ersten Tisch dieses Spiels, sie gehören nicht ins
  * Einstiegsstück. Bis dahin bleibt die KI zu diesen Anlässen still.
  */
 function loadLines(st: State): void {
-  if (st.game === 'pasch') void loadPaLines().catch(() => {});
+  if (isLazy(st.game)) void loadGameLines(st.game).catch(() => {});
 }
+
+/** Ein Wurf aus dem Becher (Pasch, Schocken) */
+const isThrow = (a: Action): a is Extract<Action, { type: 'paroll' | 'scthrow' }> =>
+  a.type === 'paroll' || a.type === 'scthrow';
 
 /** Pasch: fünf gleiche Augen in einem Wurf */
 const paPasch = (d: readonly number[]): boolean => d.length === 5 && d[0] >= 1 && d.every((x) => x === d[0]);
@@ -615,10 +621,12 @@ export function botChatter(): void {
   // Cabo: erst nach der Zählshow (src/game/cabo-show.ts), am Partieende rechnet revealDelayOf sie samt Anlauf mit.
   // Schnautz: erst nach dem Aufdecken am Rundenende (src/game/schnautz-show.ts), auch in der letzten Runde
   const ffwd = ffwdInLog(st.log);
+  const scShow = scShowMs(fresh, ffwd);
   const endWait = Math.max(
     revealDelayOf(st.game, fresh, seqMsOf(fresh), { ffwd, result: st.result }),
     cbShowMs(fresh, st.result, ffwd),
     szShowMs(fresh, st.result, ffwd),
+    scShow,
   );
   // Durak: Letzter Angriff, Rausgehen und Ende kommen zusammen. Dann gehört die Bühne dem Ende,
   // Sprüche wie "Wer bleibt übrig?" passen nicht mehr, auch nicht bei Unentschieden
@@ -633,6 +641,8 @@ export function botChatter(): void {
   const paOver = fresh.some((e) => e.k === 'paend');
   /** Pasch mit „Wenigste Punkte gewinnen“: Die Null ist das Ziel, Punkte sind das Pech */
   const paLow = st.game === 'pasch' && !!st.rules.pa?.low;
+  // Schocken: Verliert jemand mit dem Lüften die Partie, gehört die Bühne dem Ende
+  const scOver = fresh.some((e) => e.k === 'scend');
   const paStich = Object.keys(fresh.find((e) => e.k === 'pastich')?.d ?? {});
   const games = st.games;
   /** Noch dieselbe Partie in derselben Phase? Sonst landet Spott in der nächsten Tauschrunde. */
@@ -840,6 +850,27 @@ export function botChatter(): void {
       case 'cbsnap':
         if (!e.ok && !bot(e.p)) emo(anyBot(), '😂', 0.25);
         break;
+      case 'sclift':
+        // Schock aus aus Menschenhand beneidet die KI
+        if (e.all && !scOver && !bot(e.hi)) {
+          say(otherBot(e.lo), 'scEnvy', 0.45, endWait);
+          emo(anyBot(), '😭', 0.3, endWait);
+        }
+        break;
+      case 'schalf':
+        if (!scOver && e.p && !bot(e.p)) {
+          say(anyBot(), 'mockScHalf', 0.5, endWait);
+          emo(anyBot(), '😂', 0.3, endWait);
+        }
+        break;
+      case 'scend':
+        if (e.p && !bot(e.p)) {
+          say(anyBot(), 'mockScLose', 0.8, endWait);
+          emo(anyBot(), '😂', 0.35, endWait);
+          toss(tossBot(), 'tomato', e.p, 0.4);
+          snd(tossBot(), 'sad', 0.35);
+        }
+        break;
       case 'cbend':
       case 'paend':
         if (e.p && !bot(e.p)) {
@@ -1004,6 +1035,19 @@ export function botChatter(): void {
           snd(realBot(e.kami), 'horn', 0.3);
         } else if (!cbKingTalks && e.caller && e.ok === false) say(bot(e.caller), 'cbCaboFail', 0.7, endWait);
         else if (!cbKingTalks && e.caller && e.ok) say(bot(e.caller), 'roundWin', 0.3, endWait);
+        break;
+      case 'sclift':
+        if (e.all && !scOver) {
+          say(bot(e.hi), 'scAus', 0.75, endWait);
+          snd(realBot(e.hi), 'horn', 0.3);
+        }
+        break;
+      case 'schalf':
+        if (!scOver) say(bot(e.p), 'scHalf', 0.6, endWait);
+        break;
+      case 'scend':
+        say(bot(e.p), 'scLose', 0.75, endWait);
+        say(bot(e.w), 'scWin', 0.6, endWait);
         break;
       case 'cbend':
         say(bot(e.p), 'cbKing', 0.8, endWait);

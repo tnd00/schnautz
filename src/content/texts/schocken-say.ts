@@ -19,6 +19,53 @@ export const SC_UI = {
   gives: (n: number): string => `Dann hat jeder ${throws(n)}`,
   out: 'Du spielst diese Partie nicht mit.',
   hidden: 'Der Becher bleibt drauf, bis alle fertig sind.',
+  /** W125: Schütteln lässt den Wurf liegen, bis man etwas rauslegt */
+  shakeLock: 'Dein Wurf bleibt liegen. Weiter geht es mit einem Tipp auf den Becher.',
+  /** Mitte: „Hälfte 1, Runde 3“ und die Vorgabe */
+  cap: (half: number, r: number): string => `${half === 3 ? 'Finale' : `Hälfte ${half}`}, Runde ${r}`,
+  limit: (n: number): string => `Jeder hat ${throws(n)}`,
+  pot: (n: number): string => (n ? `${scCaps(n)} in der Mitte` : 'Mitte leer'),
+  /** Würfel für den Vorleser */
+  die: (n: number, out: boolean): string => (n ? `Würfel ${n}${out ? ', rausgelegt' : ''}` : 'verdeckter Würfel'),
+  tray: (dice: readonly number[]): string => (dice.some((d) => d) ? `Würfel ${dice.join(', ')}` : 'Becher'),
+  /** Etiketten am Platz */
+  under: 'unterm Becher',
+  safe: 'fein raus',
+  notIn: 'spielt nicht mit',
+  ai: 'KI',
+  now: (name: string): string => `Da liegt: ${name}`,
+  cupOf: (name: string): string => `Wurf von ${name}`,
+  myCup: 'Dein Wurf',
+  lostHalf: 'eine Hälfte verloren',
+  throws: 'würfelt',
+  cup: (word: string, next: string): string => `Becher, ${word}, ${next}`,
+  meSay: (turn: boolean, caps: string): string => `${turn ? 'Du bist dran, ' : ''}${caps}`,
+  lift: 'Becher hoch!',
+} as const;
+
+/** Meldungen am Tisch, `text` hinter dem Namen, `mine` hinter „Du“ */
+interface Say {
+  text: string;
+  mine: string;
+}
+export const SC_SAY = {
+  open: { text: 'hat den niedrigsten Wurf und fängt an', mine: 'hast den niedrigsten Wurf und fängst an' } as Say,
+  tie: 'Gleichstand unten, nochmal!',
+  turn: (n: number): Say => ({
+    text: n === 2 ? 'dreht drei Sechsen zu zwei Einsen' : 'dreht zwei Sechsen zu einer Eins',
+    mine: n === 2 ? 'drehst drei Sechsen zu zwei Einsen' : 'drehst zwei Sechsen zu einer Eins',
+  }),
+  max: (n: number): Say => ({
+    text: `lässt stehen, jeder hat ${throws(n)}`,
+    mine: `lässt stehen, jeder hat ${throws(n)}`,
+  }),
+  gets: (n: number): Say => ({ text: `bekommt ${scCaps(n)}`, mine: `bekommst ${scCaps(n)}` }),
+  /** Unter dem Titel „Schock aus!“ */
+  all: (name: string, me: boolean): string => `${name} ${me ? 'bekommst' : 'bekommt'} alle Deckel.`,
+  half: (n: number): string => (n === 3 ? 'Finale vorbei!' : `Hälfte ${n} vorbei!`),
+  halfLost: (name: string, me: boolean): string => `${name} ${me ? 'hast' : 'hat'} alle Deckel.`,
+  begins: { text: 'fängt an', mine: 'fängst an' } as Say,
+  final: (names: string): string => `Finale! ${names} machen es unter sich aus.`,
 } as const;
 
 /** Lage, Hauptzeile und Unterzeile */
@@ -60,7 +107,8 @@ export const SC_SHEET = {
   gotShort: (n: number): string => scCaps(n),
   lostHalf: 'verlor eine Hälfte',
   lost: 'verlor die Partie',
-  now: (n: number): string => (n ? scCaps(n) : 'ohne Deckel'),
+  /** Zähler am Platz über alle Partien */
+  count: (n: number): string => `${n}-mal ${LOSER_NAME.schocken}`,
 } as const;
 
 /** Vorleser: ein Wurf mit Namen und Augen, „Schock 4, 4-1-1“ */

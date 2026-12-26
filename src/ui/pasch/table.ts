@@ -27,7 +27,7 @@ import { valueHTML } from '../table/seat';
 import type { NewTable } from '../table/spec';
 import type { BarButton, BarModel, CenterModel, MeModel, MeOut, SeatModel, SeatState, TagModel } from '../table/types';
 import { CUP } from './cup';
-import { rng32, spotsFor } from './dice3d';
+import { pipsHTML, rng32, spotsFor } from './dice3d';
 import {
   bankOrder,
   diceSum,
@@ -75,19 +75,6 @@ export const PA = {
 export const callMode = (v: View): boolean => PA.call && PA.open && paCalling(v, App.me);
 
 export const ptsText = (n: number): string => PA_UI.points(num(n));
-
-/** Augen als Raster 3x3, Felder 1 bis 9 */
-const PIPS: Record<number, number[]> = {
-  1: [5],
-  2: [3, 7],
-  3: [3, 5, 7],
-  4: [1, 3, 7, 9],
-  5: [1, 3, 5, 7, 9],
-  6: [1, 3, 4, 6, 7, 9],
-};
-
-/** Augen eines Würfels, 0 ist ein leerer Würfel vor dem ersten Wurf */
-export const pipsHTML = (n: number): string => (PIPS[n] ?? []).map((p) => `<i class="q${p}"></i>`).join('');
 
 /** Ist dieser Würfel gerade gehalten? Mein eigener Tipp gilt, bis die Ansicht ihn bestätigt */
 export function isHeld(v: View, i: number): boolean {

@@ -8,7 +8,7 @@
 import { botDecide } from '../bots/index';
 import { act, fallbackMove } from '../game/actions';
 import { cbMemoMs } from '../game/cabo-show';
-import { clockTurn, countTimeout, noteTimeout, turnSecsOf } from '../game/clock';
+import { clockTurn, countTimeout, noteTimeout, scShowMs, turnSecsOf } from '../game/clock';
 import { pIdx } from '../game/state';
 import type { LogEntry, State, View } from '../game/types';
 import { viewFor } from '../game/view';
@@ -16,6 +16,7 @@ import { App } from '../ui/app';
 import type { Timer } from '../ui/dom';
 import { awayMs } from './bots';
 import { H, hostCommit } from './host';
+import { ffwdInLog } from './pace';
 
 export const CLOCK = {
   key: '',
@@ -38,10 +39,11 @@ export function resetClock(): void {
 
 /**
  * Cabo-Merkpause (2.10): Nach jeder Änderung beim Host, vor `hostClock`, die Merkpause dieses Schubs vormerken
- * (`cbMemoMs`, `H.memoUntil`). Gibt die Restzeit zurück, die KI-Taktung (src/net/bots.ts) wartet sie ebenso ab.
+ * (`cbMemoMs`, `scShowMs`, `H.memoUntil`). Gibt die Restzeit zurück, die KI-Taktung (src/net/bots.ts) wartet sie ebenso ab.
  */
 export function noteMemo(st: State, fresh: readonly LogEntry[]): number {
-  const ms = cbMemoMs(st, fresh);
+  // Schocken: solange die Becher hochgehen. Beim Vorspulen wartet schon animFloor
+  const ms = Math.max(cbMemoMs(st, fresh), ffwdInLog(st.log) ? 0 : scShowMs(fresh, false));
   if (ms) H.memoUntil = Math.max(H.memoUntil, Date.now() + ms);
   return Math.max(0, H.memoUntil - Date.now());
 }

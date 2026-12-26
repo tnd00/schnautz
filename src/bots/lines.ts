@@ -1,34 +1,40 @@
 import { TAUNTS, tauntsWanted } from '../content/taunt-pots';
 import type { TAUNT_BOT } from '../content/taunts';
 import { LINE_ID } from '../game/chat-ids';
+import type { LazyKind } from '../game/lazy-games';
 
 export type BotLineCategory = keyof typeof TAUNT_BOT;
 
-/** Pasch-Sprüche der KI, nachgeladen mit dem ersten Pasch-Tisch (taunts/pasch.json, nicht im Einstieg) */
-const PA_LINES: { lines: Readonly<Record<string, readonly string[]>>; wait: Promise<void> | null } = {
-  lines: {},
-  wait: null,
-};
-
-/** Lädt die Pasch-Sprüche höchstens einmal, ein Fehler gibt den nächsten Versuch frei */
-export function loadPaLines(): Promise<void> {
+type Lines = Readonly<Record<string, readonly string[]>>;
+/** KI-Sprüche der nachgeladenen Spiele (taunts/<spiel>.json), nachgeladen mit ihrem ersten Tisch, nicht im Einstieg */
+const LAZY: Record<LazyKind, { lines: Lines; wait: Promise<void> | null; load: () => Promise<Lines> }> = {
   // Ohne Importattribut: Der Dev-Server liefert JSON hier als Modul aus JavaScript, mit `type: 'json'` lehnt der
   // Browser das ab (Befund B6). Im Build löst Vite beides gleich auf
-  PA_LINES.wait ??= import('../content/taunts/pasch.json').then(
-    (m) => void (PA_LINES.lines = m.default.bot),
+  pasch: { lines: {}, wait: null, load: () => import('../content/taunts/pasch.json').then((m) => m.default.bot) },
+  schocken: { lines: {}, wait: null, load: () => import('../content/taunts/schocken.json').then((m) => m.default.bot) },
+};
+
+/** Lädt die Sprüche eines Spiels höchstens einmal, ein Fehler gibt den nächsten Versuch frei */
+export function loadLines(g: LazyKind): Promise<void> {
+  const L = LAZY[g];
+  L.wait ??= L.load().then(
+    (lines) => void (L.lines = lines),
     (e: unknown) => {
-      PA_LINES.wait = null;
+      L.wait = null;
       throw e;
     },
   );
-  return PA_LINES.wait;
+  return L.wait;
 }
 
-/** Sprüche zu einem Anlass aus den nachgeladenen Töpfen (TAUNTS.bot), dann die von Pasch */
+/** Zu welchem nachgeladenen Spiel ein Anlass gehört: Die von Schocken heißen sc… oder mockSc…, sonst ist es Pasch */
+export const linesGame = (cat: string): LazyKind => (/^(?:sc|mockSc)[A-Z]/.test(cat) ? 'schocken' : 'pasch');
+
+/** Sprüche zu einem Anlass aus den nachgeladenen Töpfen (TAUNTS.bot), dann die der nachgeladenen Spiele */
 export const botLines = (cat: string): readonly string[] | undefined => {
   const own = (o: Readonly<Record<string, readonly string[]>> | undefined) =>
     o && Object.hasOwn(o, cat) ? o[cat] : undefined;
-  return own(TAUNTS.bot) ?? own(PA_LINES.lines);
+  return own(TAUNTS.bot) ?? own(LAZY[linesGame(cat)].lines);
 };
 
 /** Text zu einer Kennung in der Sprache dieses Baus, undefined, solange der Topf fehlt (dann gilt der mitgeschickte Text) */
@@ -38,7 +44,7 @@ export function botLineText(id: string | undefined): string | undefined {
   const arr = botLines(cat);
   if (!arr) {
     tauntsWanted();
-    void loadPaLines().catch(() => {});
+    void loadLines(linesGame(cat)).catch(() => {});
   }
   return arr?.[Number(i)];
 }

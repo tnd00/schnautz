@@ -210,6 +210,7 @@ export const REJECT_TEXT: Readonly<Record<RejectCode, Tpl>> = {
   'sc.allHeld': 'All three are out. Take one back or stand.',
   'sc.must': 'Turn your sixes and you have to roll again.',
   'sc.noSixes': 'You can only turn two sixes from the same roll.',
+  'sc.lift': 'Cups go up first.',
   'sz.chosen': 'The cards are dealt, no more choosing now.',
   'sz.dealerOnly': 'The dealer decides that.',
   'sz.choosing': (f) => {

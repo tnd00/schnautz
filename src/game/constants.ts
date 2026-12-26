@@ -262,7 +262,13 @@ export const SC_DICE = 3;
 export const SC_ROLLS = 3;
 export const SC_CAPS = 13;
 export const SC_AUTO_ONE = 7;
+/** Schocken: Wahl der Hälften */
 export const SC_HALVES: readonly number[] = [0, 1, 2];
+/**
+ * Schocken, Lüften (ms): Vorlauf, in dem der letzte Becher runtergeht, jeder Becher einzeln, Blick auf alle Würfe, dann
+ * wandern die Deckel. Beim Vorspulen dauert alles zusammen `fast`
+ */
+export const SC_SHOW = { lead: 900, cup: 700, look: 1000, caps: 2200, fast: 2000 } as const;
 /** Schnautz und Cabo: so lange wartet die nächste Runde, wenn nicht alle bereit sind */
 export const AUTO_NEXT_MS = 10_000;
 

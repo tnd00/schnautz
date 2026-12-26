@@ -23,6 +23,7 @@ import {
   flightPath,
   IMPACT,
   paDropOf,
+  pipsHTML,
   rng32,
   rollbackDue,
   spotsFor,
@@ -30,7 +31,7 @@ import {
   type Pt,
 } from './dice3d';
 import { skinAttr, skinOf } from './skin';
-import { heldIdx, PA, paWhy, pipsHTML } from './table';
+import { heldIdx, PA, paWhy } from './table';
 
 export {
   cupAte,

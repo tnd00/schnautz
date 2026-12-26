@@ -39,7 +39,9 @@ export type DragKey =
   /** Schnautz: Handkarte oder Mittelkarte */
   | { g: 'schnautz'; from: 'hand' | 'mid'; i: number }
   /** Pasch: ein Würfel aus der Tischmitte (`tray`) oder der Bank (`bank`), Index wie in `pa.dice` */
-  | { g: 'pasch'; from: 'tray' | 'bank'; i: number };
+  | { g: 'pasch'; from: 'tray' | 'bank'; i: number }
+  /** Schocken: ein Würfel aus der Schale (`tray`) oder ein rausgelegter (`bank`), Index wie in `sc.dice` */
+  | { g: 'schocken'; from: 'tray' | 'bank'; i: number };
 
 /** Wohin ein Abwurf geht. `z` steht als `data-drop` am Ziel. */
 export type DropKey =
@@ -49,13 +51,13 @@ export type DropKey =
   | { z: 'up'; i: number }
   /** Shithead in der Tauschrunde und Schnautz: Handkarte */
   | { z: 'hand'; i: number }
-  /** Durak: freie Tischfläche zum Angreifen und Nachlegen. Pasch: Tischmitte, ein Würfel aus der Bank kommt frei */
+  /** Durak: freie Tischfläche zum Angreifen und Nachlegen. Pasch und Schocken: Tischmitte, ein Würfel aus der Bank kommt frei */
   | { z: 'table' }
   /** Durak: offene Angriffskarte zum Schlagen */
   | { z: 'pair'; i: number }
   /** Durak: Schiebefeld an den Nächsten */
   | { z: 'transfer' }
-  /** Cabo: Feld „gezogen“. Pasch: die Bank, ein Würfel von der Tischmitte wird gehalten */
+  /** Cabo: Feld „gezogen“. Pasch und Schocken: die Bank, ein Würfel von der Tischmitte wird gehalten */
   | { z: 'hold' }
   /** Cabo: eigener oder fremder Platz */
   | { z: 'slot'; owner: string; id: number }
@@ -86,6 +88,9 @@ export const DROP_SAY_CODES = [
   // Pasch
   'pa.hold',
   'pa.free',
+  // Schocken
+  'sc.out',
+  'sc.back',
 ] as const;
 
 export type DropSayCode = (typeof DROP_SAY_CODES)[number];
@@ -127,6 +132,7 @@ export function canDrag(v: View, me: string, src: DragKey): boolean {
     case 'schnautz':
       return szCanDrag(v, me, src);
     case 'pasch':
+    case 'schocken':
       return lazyOf(src)?.canDrag(v, me, src) ?? false;
     default:
       return unreachable(src);
@@ -146,6 +152,7 @@ export function dropOf(v: View, me: string, src: DragKey, dst: DropKey): DropRes
     case 'schnautz':
       return szDropOf(v, me, src, dst);
     case 'pasch':
+    case 'schocken':
       return lazyOf(src)?.dropOf(v, me, src, dst) ?? { ok: false, r: rj('net.loading') };
     default:
       return unreachable(src);
@@ -165,6 +172,7 @@ export function dropsFor(v: View, me: string, src: DragKey): DropKey[] {
     case 'schnautz':
       return szDropsFor(v, me, src);
     case 'pasch':
+    case 'schocken':
       return lazyOf(src)?.dropsFor(v, me, src) ?? [];
     default:
       return unreachable(src);

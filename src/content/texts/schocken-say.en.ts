@@ -19,6 +19,53 @@ export const SC_UI = {
   gives: (n: number): string => `Then everyone gets ${throws(n)}`,
   out: "You're not in this game.",
   hidden: 'The cup stays on until everyone is done.',
+  /** W125: shaking leaves the roll alone until something is set aside */
+  shakeLock: 'Your roll stays put. Tap the cup to roll again.',
+  /** Middle: “Half 1, round 3” and the limit */
+  cap: (half: number, r: number): string => `${half === 3 ? 'Final' : `Half ${half}`}, round ${r}`,
+  limit: (n: number): string => `Everyone gets ${throws(n)}`,
+  pot: (n: number): string => (n ? `${scCaps(n)} in the middle` : 'Middle empty'),
+  /** Dice for the screen reader */
+  die: (n: number, out: boolean): string => (n ? `Die ${n}${out ? ', set aside' : ''}` : 'hidden die'),
+  tray: (dice: readonly number[]): string => (dice.some((d) => d) ? `Dice ${dice.join(', ')}` : 'Cup'),
+  /** Labels at the seat */
+  under: 'under the cup',
+  safe: 'safe',
+  notIn: 'not in this game',
+  ai: 'AI',
+  now: (name: string): string => `On the table: ${name}`,
+  cupOf: (name: string): string => `${name}'s roll`,
+  myCup: 'Your roll',
+  lostHalf: 'lost a half',
+  throws: 'is rolling',
+  cup: (word: string, next: string): string => `Cup, ${word}, ${next}`,
+  meSay: (turn: boolean, caps: string): string => `${turn ? "It's your turn, " : ''}${caps}`,
+  lift: 'Cups up!',
+} as const;
+
+/** Messages at the table, `text` after the name, `mine` after “You” */
+interface Say {
+  text: string;
+  mine: string;
+}
+export const SC_SAY = {
+  open: { text: 'has the lowest roll and starts', mine: 'have the lowest roll and start' } as Say,
+  tie: 'Tied at the bottom, roll again!',
+  turn: (n: number): Say => ({
+    text: n === 2 ? 'flips three sixes into two ones' : 'flips two sixes into a one',
+    mine: n === 2 ? 'flip three sixes into two ones' : 'flip two sixes into a one',
+  }),
+  max: (n: number): Say => ({
+    text: `stands, everyone gets ${throws(n)}`,
+    mine: `stand, everyone gets ${throws(n)}`,
+  }),
+  gets: (n: number): Say => ({ text: `gets ${scCaps(n)}`, mine: `get ${scCaps(n)}` }),
+  /** Below the title for three ones */
+  all: (name: string, me: boolean): string => `${name} ${me ? 'get' : 'gets'} every single lid.`,
+  half: (n: number): string => (n === 3 ? 'Final over!' : `Half ${n} over!`),
+  halfLost: (name: string, me: boolean): string => `${name} ${me ? 'have' : 'has'} all the lids.`,
+  begins: { text: 'starts', mine: 'start' } as Say,
+  final: (names: string): string => `Final! ${names} settle it between them.`,
 } as const;
 
 /** Status, main line and sub line */
@@ -58,7 +105,8 @@ export const SC_SHEET = {
   gotShort: (n: number): string => scCaps(n),
   lostHalf: 'lost a half',
   lost: 'lost the game',
-  now: (n: number): string => (n ? scCaps(n) : 'no lids'),
+  /** Counter at the seat across all games */
+  count: (n: number): string => (n === 1 ? `${LOSER_NAME.schocken} once` : `${LOSER_NAME.schocken} ${n} times`),
 } as const;
 
 /** Screen reader: a roll by name and dice, “Shock 4, 4-1-1” */

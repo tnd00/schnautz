@@ -7,6 +7,7 @@
  * Wartezeit der KI in `revealDelayOf`.
  */
 import { cbShowMs } from '../game/cabo-show';
+import { scShowMs } from '../game/clock';
 import { SZ_SHOW, szShowMs } from '../game/schnautz-show';
 import { LOSER_NAME, unreachable } from '../game/games';
 import { ZER_UI } from '../content/texts/ui-core';
@@ -222,8 +223,7 @@ export function revealDelayOf(game: GameKind, entries: readonly LogEntry[], seqM
       return seqMs + Math.max(late, show) + szSinkMs(entries) + ANN_IN_MS;
     }
     case 'scend':
-      // Das letzte Lüften steckt in leadMs (src/ui/schocken/ceremony.ts)
-      return seqMs + late + plan.leadMs;
+      return seqMs + late + scShowMs(entries, ffwd) + plan.leadMs;
     case 'paend':
       // Das Stechen bei Gleichstand vorn läuft vor der Krönung, beim Vorspulen nicht
       return seqMs + late + (ffwd ? 0 : paStichMs(entries)) + plan.leadMs;

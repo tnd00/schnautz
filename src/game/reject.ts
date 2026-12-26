@@ -178,6 +178,8 @@ export const REJECT_CODES = [
   'sc.allHeld',
   'sc.must',
   'sc.noSixes',
+  // Nur in der Oberfläche (src/ui/schocken/logic.ts), solange die Becher hochgehen
+  'sc.lift',
   // Schnautz
   'sz.chosen',
   'sz.dealerOnly',

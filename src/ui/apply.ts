@@ -147,6 +147,8 @@ export function applyView(v: View): void {
   // Der Ablauf zeigt Verbrennen schon vor effects(): Sein Schub beginnt hier, damit er als das Große des Zugs zählt
   if (prev && steps.length) beginBatch(fresh);
   if (prev && steps.length && startSequence(prev, v, steps)) return;
+  const show = prev && lui?.show?.(prev, v, fresh);
+  if (prev && show) return startShow(prev, v, show);
 
   const lostNow: Record<string, true> = {};
   prev?.players.forEach((q) => {
@@ -234,8 +236,31 @@ function startSequence(prev: View, v: View, steps: Step[]): boolean {
     App.holdUntil = 0;
     return false;
   }
-  const gen = SEQ.gen;
+  SEQ.done = seqDone(prev, v);
+  runSeq(steps, v, () => SEQ.done?.());
+  return true;
+}
+
+/** Ablauf eines nachgeladenen Spiels (GameUI.show): gleiche Sperre und gleiches Ende wie bei Shithead */
+function startShow(prev: View, v: View, show: { ms: number; start(): void; end(): void }): void {
+  App.holdUntil = Math.max(App.holdUntil, Date.now() + show.ms + 250);
+  SEQ.busy = true;
+  SEQ.endAt = Date.now() + show.ms;
+  beginBatch(v.log.filter((e) => e.n > App.seenN));
+  const done = seqDone(prev, v);
   SEQ.done = () => {
+    show.end();
+    done();
+  };
+  render();
+  show.start();
+  SEQ.t = setTimeout(() => SEQ.done?.(), show.ms);
+}
+
+/** Ende eines Ablaufs: neuer Stand, seine Effekte und Zeilen, dann die Ansicht, die so lange gewartet hat */
+function seqDone(prev: View, v: View): () => void {
+  const gen = SEQ.gen;
+  return () => {
     SEQ.done = null;
     if (ZER.slow) zerSlow(false);
     if (gen !== SEQ.gen) return;
@@ -253,6 +278,4 @@ function startSequence(prev: View, v: View, steps: Step[]): boolean {
       applyView(nx);
     }
   };
-  runSeq(steps, v, () => SEQ.done?.());
-  return true;
 }

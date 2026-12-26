@@ -28,6 +28,11 @@ export interface GameUI {
   away?(): void;
   /** Vor dem Zeichnen einer neuen Ansicht (src/ui/apply.ts, wie cbSyncSelection): Auswahl und Einblendungen abgleichen */
   sync?(prev: View | null, v: View, fresh: LogEntry[]): void;
+  /**
+   * Bringt diese Ansicht einen Ablauf, der ihren Ausgang erst am Ende zeigen darf (Schocken: Lüften)? Dann läuft er wie
+   * bei Shithead mit SEQ.busy: `start` nach dem ersten Zeichnen, nach `ms` erst `end`, dann Zeichnen, Meldungen und Verlauf
+   */
+  show?(prev: View, v: View, fresh: LogEntry[]): { ms: number; start(): void; end(): void } | null;
   /** Vor dem Zeichnen: Lage merken, aus der danach `flights` fliegt (wie cbSnap) */
   snap?(prev: View): unknown;
   /** Nach dem Zeichnen: Würfe und Flüge von der gemerkten Lage aus (wie cbFlights), bei allen am Tisch */
@@ -77,6 +82,7 @@ export const gameMissing = (g: GameKind): boolean => hasLazyUI(g) && !UI[g];
 
 const LOADERS: Record<UIKind, () => Promise<unknown>> = {
   pasch: () => import('./pasch/index'),
+  schocken: () => import('./schocken/index'),
   cabo: () => import('./cabo/index'),
 };
 
