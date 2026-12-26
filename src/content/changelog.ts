@@ -10,6 +10,23 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    v: '2.34.0',
+    date: '2026-12-26',
+    title: 'Deckel drauf',
+    groups: [
+      {
+        h: 'Neues Spiel',
+        items: [
+          'Schocken ist da, das Kölner Würfelspiel mit drei Würfeln, einem Becher und 13 Deckeln, die niemand haben will.',
+          'Wer anfängt, gibt vor, wie oft alle werfen dürfen. Der letzte Wurf bleibt unter dem Becher, auch für dich.',
+          'Dann gehen alle Becher reihum hoch. Der niedrigste Wurf bekommt so viele Deckel, wie der höchste wert ist. Bei Schock aus gibt es alle auf einmal.',
+          'Zwei Hälften, dann das Finale. Zu siebt und zu acht reicht eine Hälfte. Wer am Ende verliert, ist der Deckelkopf.',
+          'Dazu sechs Zusatzregeln, von der Jule bis zu den gedrehten Sechsen. Mit eigener Musik, eigenen Klängen und einer KI, die auch mal zu früh stehen lässt.',
+        ],
+      },
+    ],
+  },
+  {
     v: '2.33.0',
     date: '2026-12-26',
     title: 'Eure Hausregeln',

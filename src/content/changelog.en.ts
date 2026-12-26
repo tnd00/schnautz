@@ -8,6 +8,23 @@ export type { Release };
 
 export const CHANGELOG: readonly Release[] = [
   {
+    v: '2.34.0',
+    date: '2026-12-26',
+    title: 'Put a lid on it',
+    groups: [
+      {
+        h: 'New game',
+        items: [
+          'Shock is here, a dice game from Cologne with three dice, a cup and 13 lids that nobody wants.',
+          'Whoever starts sets how many rolls everyone gets. The last roll stays under the cup, even for you.',
+          'Then all the cups go up one by one. The lowest roll takes as many lids as the highest one is worth. Three ones means all of them at once.',
+          'Two halves, then the final. With seven or eight people one half is enough. Whoever loses in the end is the Lidhead.',
+          'Plus six extra rules, from the 1-2-4 to flipped sixes. With its own music, its own sounds and an AI that sometimes stands too early.',
+        ],
+      },
+    ],
+  },
+  {
     v: '2.33.0',
     date: '2026-12-26',
     title: 'House rules',
