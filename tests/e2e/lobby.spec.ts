@@ -163,7 +163,7 @@ test('Spielwahl mit Reitern Karten und Würfel: springt nicht, folgt dem gewähl
   await host.click('[data-act=game][data-g=durak]');
   await expect.poll(async () => (await view(guest))?.game).toBe('durak');
   await expect(tab(guest, 'karten')).toHaveAttribute('aria-selected', 'true');
-  await expect(guest.locator('#rules-form .lgc')).toHaveCount(5);
+  await expect(guest.locator('#rules-form .lgc')).toHaveCount(6);
   expect(errors.list).toEqual([]);
 });
 

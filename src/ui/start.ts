@@ -19,6 +19,7 @@ import { shakeEl, toast } from './feedback';
 import { LS } from './storage';
 import { App, watch } from './app';
 import { AKA, MARK } from './gamestickers';
+import { loadSymbols, sym } from './symbols';
 import { hostLockElsewhere } from '../net/tablock';
 import { clearBackMark, peekBackMark } from './update';
 
@@ -54,7 +55,7 @@ function gameStrip(): string {
           return (
             `<li><button class="st st-lift st-game g-${g}" data-act="rulestab" data-g="${g}" title="${name}" ` +
             `aria-label="${name}${isNew ? ', neu' : ''}. ${AKA[g]}. Regeln ansehen">` +
-            `<span class="st-mark" aria-hidden="true">${MARK[g]}</span>${neu}</button></li>`
+            `<span class="st-mark" aria-hidden="true">${sym(MARK[g])}</span>${neu}</button></li>`
           );
         })
         .join('');
@@ -240,7 +241,10 @@ export function initStart(): void {
   if (code) $<HTMLInputElement>('#joincode').value = code;
   syncCode();
   if (location.protocol === 'file:') $('#filenote').hidden = false;
-  $('#st-games').innerHTML = gameStrip();
+  const strip = (): string => ($('#st-games').innerHTML = gameStrip());
+  strip();
+  // Spielzeichen mit eigenem Bild, bis dahin steht das Emoji
+  loadSymbols().then(strip, () => {});
   renderResume();
   // Einladungslink oder ein Tisch zum Fortsetzen: Das Formular gleich öffnen, darum geht es ja
   document.body.classList.toggle('startform', !!code || !$('#resume').hidden);

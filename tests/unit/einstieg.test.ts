@@ -135,7 +135,10 @@ describe('Einstiegsstück', () => {
 
   it('lädt die Symbole (src/ui/symbols-map.ts mit den Bildern) nur über src/ui/symbols.ts nach', () => {
     expect(staticImports(/(?:^|\/)symbols-map$/)).toEqual([]);
-    expect(staticImports(/assets\/symbole\//)).toEqual([]);
+    // Der Deckelhut hängt am Stück der Zustandszeichen, das selbst nachlädt
+    expect(staticImports(/assets\/symbole\//)).toEqual([
+      "ui/sign-pics.ts: import lidhat from '../assets/symbole/deckelhut.webp'",
+    ]);
   });
 
   it('lädt den Gastgeber-Wechsel (W27, src/net/handover.ts) nur nach', () => {

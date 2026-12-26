@@ -13,6 +13,7 @@ import { sheetHTML } from '../dialog';
 import { $opt, esc, num } from '../dom';
 import { pById } from '../helpers';
 import { MARK } from '../gamestickers';
+import { sym } from '../symbols';
 import {
   deckLabel,
   deviations,
@@ -134,7 +135,7 @@ export function openGameSettings(v: View, g: GameKind): void {
   box.innerHTML = sheetHTML({
     kind: `gset g-${esc(game)}${edit ? '' : ' ro'}`,
     title: GAME_NAME[game],
-    badge: `<span class="gset-mark" aria-hidden="true">${MARK[game]}</span>`,
+    badge: `<span class="gset-mark" aria-hidden="true">${sym(MARK[game])}</span>`,
     tools: resetHTML(v.rules, game, edit),
     head: headHTML(v, edit),
     body: html,

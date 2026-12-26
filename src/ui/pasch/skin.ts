@@ -10,6 +10,7 @@
  * Drehen. Nach dem dritten Wurf wartet das Wandern in die Bank, bis er durch ist (skinLanded gibt die Zeit an ./fx.ts).
  */
 import '../../styles/table/pasch-skin.css';
+import '../../styles/table/cup-skin.css';
 import { rarityOf } from '../../game/cosmetics';
 import type { View } from '../../game/types';
 import { App } from '../app';

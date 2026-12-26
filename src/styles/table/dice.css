@@ -54,15 +54,15 @@
     transform-origin: 50% 85%;
   }
   & .pcupi .pcb {
-    fill: currentColor;
-    fill-opacity: 0.18;
-    stroke: currentColor;
+    fill: var(--cup-body, currentColor);
+    fill-opacity: var(--cup-fill, 0.18);
+    stroke: var(--cup-rim, currentColor);
     stroke-width: 2;
     stroke-linejoin: round;
   }
   & .pcupi .pcl {
     fill: none;
-    stroke: currentColor;
+    stroke: var(--cup-rim, currentColor);
     stroke-width: 1.6;
     stroke-linecap: round;
   }

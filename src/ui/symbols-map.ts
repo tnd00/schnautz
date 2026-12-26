@@ -40,6 +40,8 @@ const NAMES: Readonly<Record<string, string>> = {
   '🔇': 'stumm',
   // Stimmen in der Lobby (render/lobby.ts)
   '🙋': 'melden',
+  // Spielzeichen (start.ts, render/lobby.ts, render/gamesettings-sheet.ts)
+  '🥤': 'schocken',
 };
 
 export const SYMBOLS: Readonly<Record<string, string>> = Object.fromEntries(

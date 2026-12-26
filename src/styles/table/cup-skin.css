@@ -1,0 +1,28 @@
+/* W130: Der Becher passt zu den Würfeln der Person. Körper und Rand aus der Vorlage der Kosmetik (becher/VORLAGE.md) */
+.pcupi[data-w] {
+  --cup-fill: 1;
+}
+.pcupi[data-w='holz'] {
+  --cup-body: #e2ae6c;
+  --cup-rim: #5b3216;
+}
+.pcupi[data-w='marmor'] {
+  --cup-body: #ece9e6;
+  --cup-rim: #a8772a;
+}
+.pcupi[data-w='glas'] {
+  --cup-body: #45bccb;
+  --cup-rim: #0d5566;
+}
+.pcupi[data-w='eis'] {
+  --cup-body: #a9cff2;
+  --cup-rim: #274a86;
+}
+.pcupi[data-w='pastell'] {
+  --cup-body: #fbb0c4;
+  --cup-rim: #7c4a6c;
+}
+.pcupi[data-w='leucht'] {
+  --cup-body: #2b0f5c;
+  --cup-rim: #ff7ae6;
+}

@@ -26,6 +26,7 @@ import { prefs } from '../prefs';
 import { startSample } from '../samples';
 import { audio, master, sfx, unlockAudio } from '../sound';
 import { flingOfSwipe, SWIPE_MIN, TAP_FLING, type Pt } from './dice3d';
+import { skinOf } from './skin';
 import {
   appShakeDue,
   appShakeInit,
@@ -67,10 +68,15 @@ export function registerCup(g: GameKind, c: CupGame): void {
 }
 const cupOf = (v: View | null): CupGame | null => (v && CUPS[v.game]) || null;
 
-/** Würfelbecher als Sticker: Lederbecher mit Rand und zwei Bändern, Farbe aus dem Knopf (currentColor) */
-export const CUP =
-  '<svg class="pcupi" data-cup viewBox="0 0 24 28" aria-hidden="true"><path class="pcb" d="M4.5 5h15l-2.2 20.5H6.7z"/>' +
+/**
+ * Würfelbecher als Sticker mit Rand und zwei Bändern, Farbe aus dem Knopf (currentColor). W130: Mit eigenen Würfeln
+ * (`w` aus skinOf) trägt er deren Farben, sie stehen in cup-skin.css
+ */
+export const cupSvg = (w = ''): string =>
+  `<svg class="pcupi" data-cup${w && ` data-w="${w}"`} viewBox="0 0 24 28" aria-hidden="true"><path class="pcb" d="M4.5 5h15l-2.2 20.5H6.7z"/>` +
   '<path class="pcl" d="M3.5 5h17M5.4 10.5h13.2M6.4 20h11.2"/></svg>';
+
+const cupOfSeat = (pid: string): string => cupSvg(App.view ? skinOf(App.view, pid) : '');
 
 /** Halten ab hier (ms) klappert der Becher */
 const HOLD_MS = 160;
@@ -116,7 +122,7 @@ export function cupWiggle(pid: string | undefined): void {
   if (!r || !r.width || r.right < 0 || r.left > innerWidth) return;
   const el = document.createElement('div');
   el.className = 'pcupfx';
-  el.innerHTML = CUP;
+  el.innerHTML = cupOfSeat(pid);
   el.style.left = `${r.right - 18}px`;
   el.style.top = `${r.bottom - 26}px`;
   layer().append(el);
@@ -167,7 +173,7 @@ export function cupSlide(from: string, to: string): void {
   });
   const el = document.createElement('div');
   el.className = 'pcupfx';
-  el.innerHTML = CUP;
+  el.innerHTML = cupOfSeat(to);
   el.style.left = '0';
   el.style.top = '0';
   layer().append(el);
