@@ -33,6 +33,7 @@ import {
   RO,
   roName,
   shownHand,
+  standsFor,
   tileMove,
 } from '../../ui/romme/logic';
 import { roSheet } from '../../ui/romme/sheet';
@@ -62,6 +63,8 @@ const tile = (id: string, c: Card, more: J = {}, f?: RoFig): J => ({
   art: 'karte',
   bild: bildOf(c),
   sag: roName(c, f),
+  // Die App zeichnet im Feld die ersetzte Karte mit der Narrenkappe darüber
+  ...(f && isJoker(c) ? { fuer: standsFor(c, f) ?? undefined } : {}),
   ...more,
 });
 
@@ -272,7 +275,7 @@ function build(v: View): Built {
   const b = newBuilt();
   const plaetze = seatsOf(v).map((p) => seat(v, p, b));
   const live = v.phase === 'play' && plays(v, App.me);
-  const spec = { ...roSpecBase, center: () => null, status: roStatus, sheet: roSheet };
+  const spec = { ...roSpecBase, status: roStatus, sheet: roSheet };
   const note = roNote(v);
   const sheet = roSheet(v);
   b.szene = sceneOf(v, spec, plaetze, {

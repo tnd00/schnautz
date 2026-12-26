@@ -2,13 +2,13 @@
  * Stück Rommé: lädt nach (src/ui/game-ui.ts) und trägt Spiellogik, KI und Oberfläche in ihre Verzeichnisse ein. Regeln in
  * src/game/romme.ts, KI in src/bots/romme.ts.
  */
+import '../../styles/table/romme.css';
 import { LOG } from '../../content/texts/log';
 import { REJECT_TEXT } from '../../content/texts/reject';
 import { RO_LOG, RO_REJECT } from '../../content/texts/romme';
 import { registerDrop } from '../../game/drop';
 import { roDrop } from '../../game/drop/romme';
 import { registerLogic } from '../../game/lazy-games';
-import { GAME_NAME } from '../../game/games';
 import { roLogic } from '../../game/romme';
 import { registerBot } from '../../bots/lazy';
 import { botRomme } from '../../bots/romme';
@@ -21,6 +21,8 @@ import '../render/legend-romme';
 import { renderLog, resetLog } from '../render/log';
 import type { TableSpec } from '../table/spec';
 import { roPlan } from './ceremony';
+import { roFlights, roSnap, type RoSnap } from './flights';
+import { roAway, roTap } from './input';
 import { roReset } from './logic';
 import { roSays } from './say';
 import { roSheet } from './sheet';
@@ -35,13 +37,7 @@ registerDrop('romme', roDrop);
 registerBot('romme', botRomme);
 void loadLines('romme').catch(() => {});
 
-// shortcut: Mitte und eigene Hand zeichnet der Web-Tisch noch nicht, bis dahin bietet keine Version das Spiel an
-const spec: TableSpec = {
-  ...roSpecBase,
-  center: () => ({ cap: GAME_NAME.romme, label: GAME_NAME.romme, stacks: [] }),
-  status: roStatus,
-  sheet: roSheet,
-};
+const spec: TableSpec = { ...roSpecBase, status: roStatus, sheet: roSheet };
 
 registerUI('romme', {
   spec,
@@ -50,6 +46,10 @@ registerUI('romme', {
     if (e.k === 'roend' && c.prev.phase !== 'over' && c.v.phase === 'over' && e.p) shitheadCeremony(c.v, e);
   },
   plan: roPlan,
+  tap: roTap,
+  away: roAway,
+  snap: roSnap,
+  flights: (prev, v, snap, fresh) => roFlights(prev, v, snap as RoSnap, fresh),
   reset: roReset,
 });
 

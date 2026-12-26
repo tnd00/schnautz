@@ -19,14 +19,14 @@ const myTurn = (v: View, me: string): boolean => v.players[v.turn]?.id === me;
 
 /** Zug zu einem Paar aus Quelle und Ziel, null ohne einen. Ob er geht, sagt erst roWhyNot */
 function actOf(v: View, me: string, src: RoDragKey, dst: DropKey): { a: RoAction; k: DropSayCode } | null {
-  if (src.from === 'deck' || src.from === 'pile') {
+  if (src.from === 'fig')
+    return dst.z === 'hand' && !dst.i ? { a: { type: 'roback', card: src.c }, k: 'ro.back' } : null;
+  if (src.from !== 'hand') {
     if (dst.z !== 'hand' || dst.i) return null;
     if (src.from === 'pile' && !myTurn(v, me))
       return { a: { type: 'roknock', card: v.ro?.pile.at(-1) ?? '' }, k: 'ro.knock' };
     return { a: { type: 'rodraw', from: src.from }, k: src.from === 'deck' ? 'ro.draw' : 'ro.take' };
   }
-  if (src.from === 'fig')
-    return dst.z === 'hand' && !dst.i ? { a: { type: 'roback', card: src.c }, k: 'ro.back' } : null;
   const one = src.cards.length === 1 ? src.cards[0] : null;
   switch (dst.z) {
     case 'table':
