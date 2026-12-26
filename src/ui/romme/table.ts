@@ -195,7 +195,7 @@ function figHTML(v: View, f: RoFig): string {
     ? ` data-act="rofig" role="button" tabindex="0"${m.no ? ` aria-disabled="true" aria-description="${esc(whyText(m.no) ?? '')}"` : ''}`
     : ' role="group"';
   return (
-    `<div class="rofig${neu ? ' neu' : ''}${m && !m.no && picked(v).length ? ' can' : ''}" data-f="${f.id}" data-n="${f.c.length}"` +
+    `<div class="rofig${neu ? ' neu' : ''}${m && !m.no && picked(v).length ? ' can' : ''}" data-f="${f.id}" data-fk="figur:${f.id}" data-n="${f.c.length}"` +
     `${f.k === 'set' && mine ? ` data-drop="fig" data-i="${f.id}"` : ''}${act}` +
     ` aria-label="${esc(m && !picked(v).length ? `${RO_UI.back}: ${say}` : say)}" title="${esc(nameOf(v, f.by))}">` +
     `${cards.join('')}${ends ? end(true) + end(false) : ''}</div>`
