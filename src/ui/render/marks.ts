@@ -30,7 +30,7 @@ export function lateOut(v: View, id: string): boolean {
 }
 
 /** Steht am Partieende im Etikett der Titel samt Zeichen? Verlierer bei Shithead und Durak, König bei Cabo. */
-function labeled(v: View, id: string): boolean {
+export function labeled(v: View, id: string): boolean {
   switch (v.game) {
     case 'shithead':
       return v.sh?.shithead === id;

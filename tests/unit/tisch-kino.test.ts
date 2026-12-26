@@ -217,6 +217,10 @@ describe('Kino am Partieende', () => {
       { art: 'effekt', vorlage: 'schande', ort: 'a' },
       { art: 'effekt', vorlage: 'konfetti', ort: 'a' },
     ]);
+    // W129: Das Plopp kommt, wenn die Kappe in der App sitzt
+    expect(sfx).not.toHaveBeenCalledWith('plop');
+    await wait(790);
+    expect(sfx).toHaveBeenCalledWith('plop');
     // Was danach noch kommt, trägt kein Kino mehr
     await wait(10_000);
     expect(kinos()).toHaveLength(2);

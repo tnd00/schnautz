@@ -12,5 +12,11 @@ export const TISCH = {
   beaten: (card: string, by: string): string => `Attack ${card}, beaten with ${by}`,
   bito: (n: number): string => `Bito, ${n} ${n === 1 ? 'card' : 'cards'}`,
   bitoWord: 'Bito',
+  defend: 'You defend. Beat every card or pick up.',
+  pile: 'All beaten. Pile on or tap Pass.',
+  pileTake: (name: string): string => `${name} picks up. Pile on or tap Pass.`,
+  done: (place: number): string => `Done in place ${place}!`,
+  doneBet: (place: number, loser: string): string => `Done in place ${place}! Bet on who'll be the ${loser}.`,
+  goOn: 'Play on',
   tips: (n: number): string => `${n} ${n === 1 ? 'bet' : 'bets'}`,
 };

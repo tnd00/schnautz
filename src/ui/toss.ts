@@ -713,8 +713,19 @@ export function fireworks(pid: string | undefined): void {
       if (el.src.startsWith('blob:')) URL.revokeObjectURL(el.src);
     }, ms);
   };
+  const load = (): Promise<boolean> =>
+    Promise.race([
+      wantSample('emote_feuerwerk'),
+      new Promise<boolean>((ok) => setTimeout(() => ok(false), FW_SOUND_WAIT_MS)),
+    ]);
+  const play = (heard: boolean): void => {
+    if (heard) sfx('emote_feuerwerk');
+    else sfxCalm('pop', 120);
+  };
   if (still) {
-    sfxCalm('pop', 120);
+    // W129: Ruhig nur, weil die App den nativen Tisch zeigt (wie W96)? Dort bewegt sich das Bild, also auch der ganze Klang
+    if (calm()) play(false);
+    else void load().then((heard) => gen === TOSS.gen && play(heard));
     const el = make(FW_STILL);
     put(el, 1900);
     el.animate([{ opacity: 0 }, { opacity: 1, offset: 0.15 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }], {
@@ -727,11 +738,7 @@ export function fireworks(pid: string | undefined): void {
     .then((res) => (res.ok ? res.blob() : null))
     .catch(() => null);
   const pic = fwBlob;
-  const snd = Promise.race([
-    wantSample('emote_feuerwerk'),
-    new Promise<boolean>((ok) => setTimeout(() => ok(false), FW_SOUND_WAIT_MS)),
-  ]);
-  void Promise.all([pic, snd]).then(([b, heard]) => {
+  void Promise.all([pic, load()]).then(([b, heard]) => {
     if (!b) fwBlob = null;
     // Erst das Bild dekodieren, dann Bild und Klang im selben Augenblick starten
     const el = make(b ? URL.createObjectURL(b) : FW);
@@ -746,8 +753,7 @@ export function fireworks(pid: string | undefined): void {
           duration: FW_MS,
           fill: 'forwards',
         });
-        if (heard) sfx('emote_feuerwerk');
-        else sfxCalm('pop', 120);
+        play(heard);
       });
   });
 }

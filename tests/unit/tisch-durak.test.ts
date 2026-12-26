@@ -11,6 +11,7 @@ import { addPlayer, newState } from '../../src/game/state';
 import type { Card, DkState, GameKind, State, View } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
 import { DK_TABLE } from '../../src/content/texts/table-dk';
+import { TISCH } from '../../src/content/texts/tisch';
 import { App } from '../../src/ui/app';
 import { BAR } from '../../src/ui/table/bar';
 import { dropKey, plain, type J } from '../../src/native/tisch/base';
@@ -166,6 +167,27 @@ describe('Szene Durak', () => {
     expect(((s.leiste as J).knoepfe as J[]).map((k) => k.id)).toEqual(['dktake', 'dktransfer', 'dkbeat']);
   });
 
+  it('W129: Schieben ist ein eigenes Ziel, nur mit einer Karte, die schieben darf', () => {
+    const { st, D } = table(3);
+    D.table = [{ a: 'H8', by: 'h' }];
+    const { v, s } = sceneFor(st, 'a', 'guest');
+    expect(s.hinweis).toEqual({ text: TISCH.defend });
+    const mit = ((zone(s, 'a', 'a:hand').teile as J[]) ?? []).flatMap((t) =>
+      ((t.ziehen as { ziele: { id: string; text?: string }[] } | undefined)?.ziele ?? [])
+        .filter((z) => z.id === 'schieben')
+        .map((z) => [t.id, z.text]),
+    );
+    expect(mit).toEqual([['hand:C8', 'Schieben → Kalle']]);
+    expect(durak.build(v).drops.get(dropKey('hand:C8', 'schieben'))).toEqual({
+      key: { g: 'durak', cards: ['C8'] },
+      dst: { z: 'transfer' },
+    });
+    // Zwei gewählte gehen zusammen
+    D.P.a = ['C8', 'S8', 'HK'];
+    const z = zone(sceneFor(st, 'a', 'guest', [0, 1]).s, 'a', 'a:hand').teile as J[];
+    expect(z[0].ziehen).toMatchObject({ mit: ['hand:S8'] });
+  });
+
   it('Aufnehmen: der Verteidiger nimmt, der Angreifer darf nachlegen oder passen', () => {
     const { st, D } = table(3);
     D.table = [
@@ -181,11 +203,14 @@ describe('Szene Durak', () => {
     expect(passed.text).toBe(DK_TABLE.tag.passed.replace(EMOJI, '').trim());
     expect(passed.text).not.toBe(DK_TABLE.tag.passed);
     save('durak-aufnehmen-host', s);
+    expect(s.hinweis).toEqual({ text: TISCH.pileTake('Lena') });
     expect((s.plaetze as J[]).find((p) => p.id === 'a')!.etikett).toMatchObject({ art: 'nimmt' });
     expect(((s.leiste as J).knoepfe as J[]).map((k) => k.id)).toEqual(['dkgo', 'dkpass']);
     expect(s.richtung).toBeUndefined();
     const g = sceneFor(st, 'b', 'guest').s;
     save('durak-aufnehmen-gast', g);
+    // Wer gepasst hat, auf den wartet niemand
+    expect(g.hinweis).toBeUndefined();
     expect((g.plaetze as J[]).map((p) => p.id)).toEqual(['b', 'h', 'a']);
   });
 
@@ -215,6 +240,13 @@ describe('Szene Durak', () => {
     expect(s.leiste).toBeUndefined();
     expect(zone(s, 'b', 'b:hand').teile).toHaveLength(2);
     save('durak-ende-gast', sceneFor(st, 'c', 'guest').s);
+    // W129: Schulterklappen nennt der Platz des Durak, nur der und erst nach der Enthüllung
+    const wer = (x: J): unknown[] => (x.plaetze as J[]).filter((p) => p.sechsen).map((p) => [p.id, p.sechsen]);
+    expect(wer(s)).toEqual([]);
+    st.log.push({ n: st.log.at(-1)!.n + 1, k: 'dkend', six: 2 } as State['log'][number]);
+    expect(wer(sceneFor(st, 'h', 'host').s)).toEqual([['b', 2]]);
+    App.zerHide = 'b';
+    expect(wer(durak.build(viewFor(st, 'h')).szene)).toEqual([]);
   });
 
   it('Klartext: Namen bleiben wörtlich, kein HTML, nichts doppelt maskiert', () => {

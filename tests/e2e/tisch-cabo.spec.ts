@@ -153,7 +153,9 @@ test('W78: Spicker als Szene, Ansehen, Tauschen, Zählshow, letzte Runde ohne Ve
     expect(x.text).not.toMatch(/"(?:getroffen|vorn|verlierer|koenig)"/);
   }
   expect(schritte(end.slice(0, at), 'zaehlen')).toEqual([]);
-  expect(signs(end[at].s)).toEqual(['krone']);
+  // Am Ende trägt das Etikett die Krone, dann steht kein zweites Zeichen am Namen (wie am Web-Tisch)
+  expect(signs(end[at].s)).toEqual([]);
+  expect(end[at].s.plaetze.map((p) => (p.etikett as { symbol?: string } | undefined)?.symbol)).toContain('krone');
   expect(end[at].text).toContain('"vorlage":"krone"');
   await expect.poll(async () => (await last(app))!.s.sperre ?? false).toBe(false);
   expect(await zerSeen(app)).toBe(false);

@@ -13,7 +13,7 @@ import type { LogEntry, PaField, Player, View } from '../../game/types';
 import { PA_FIELD_NAME } from '../../content/texts/common';
 import { dragLabel } from '../../content/texts/drag';
 import { PA_UI } from '../../content/texts/pasch-say';
-import { PA_STATUS } from '../../content/texts/status-pasch';
+import { PA_STATUS, paCalled } from '../../content/texts/status-pasch';
 import { TISCH_PA } from '../../content/texts/tisch-pa';
 import { App } from '../../ui/app';
 import { cardName } from '../../ui/cards';
@@ -31,9 +31,12 @@ import {
   paPicks,
   paPoints,
   paRules,
+  paSaved,
+  paSpent,
   paStich,
   stichTimes,
 } from '../../ui/pasch/logic';
+import type { CueEvent, Msg } from '../../ui/feedback';
 import { paSheet } from '../../ui/pasch/sheet';
 import { paStatus } from '../../ui/pasch/status';
 import {
@@ -82,7 +85,12 @@ const fliegt = (v: View): string | undefined => (PA.land ? letzter(v)?.p : undef
 function status(v: View): ReturnType<typeof paStatus> {
   const S = v.pa?.s;
   const pid = fliegt(v);
-  if (!S || !pid) return paStatus(v);
+  if (!S || !pid) {
+    const st = paStatus(v);
+    const weg = bonus(v);
+    // „Runde 4 von 13“ steht ohne Punkt
+    return weg ? { ...st, sub: `${st.sub}${/[.!?]$/.test(st.sub) ? '' : '.'} ${weg}` } : st;
+  }
   const d = Object.fromEntries(Object.entries(S.d).filter(([id]) => id !== pid));
   return paStatus({ ...v, pa: { ...v.pa!, s: { ...S, d } } });
 }
@@ -147,10 +155,12 @@ function tray(v: View, b: Built): J {
   // Im Becher lässt sich nichts antippen, dort wirft der Knopf
   const mine = out && !!P.P[App.me];
   const spots = spotsFor(rollSeed(v));
+  const leer = v.phase === 'play' && !S && paSpent(v, turnId(v)) && !PA.land;
   const teile = P.dice.map((n, i): J => {
     const id = `mid:pa${i}`;
     const augen = out ? n : 0;
-    const held = out && !S && isHeld(v, i);
+    // Nach dem letzten Wurf räumen sich alle in die Bank, sobald er liegt (paCenter)
+    const held = out && !S && (leer || isHeld(v, i));
     const r = paWhy(v, { type: 'pahold', i });
     if (mine) b.hits.set(id, tapDie(i));
     const key: PaDragKey = { g: 'pasch', from: held ? 'bank' : 'tray', i };
@@ -163,7 +173,7 @@ function tray(v: View, b: Built): J {
       id,
       art: 'wuerfel',
       augen,
-      sag: PA_UI.die(augen, held),
+      sag: PA_UI.die(augen, held && !leer),
       ...(held ? { gehalten: true } : {}),
       ...(out && !held ? { lage: { x: spots[i].x / TRAY_W + 0.5, y: spots[i].y / TRAY_H + 0.5, r: spots[i].r } } : {}),
       ...(mine ? { tap: { ok: !r, ...(r ? { grund: why(v, r) } : {}) } } : {}),
@@ -356,7 +366,9 @@ function seat(v: View, p: Player, b: Built): J {
   const pts = paPoints(v, p.id);
   const { done, all } = paDone(v, p.id);
   const c = v.phase === 'play' && turnId(v) === p.id ? v.pa?.c : undefined;
-  const last = c ? PA_UI.seatCall(PA_FIELD_NAME[c]) : lastEntry(v, p.id);
+  // W129: Was angesagt ist, steht im Etikett, am eigenen Platz im Hinweis
+  if (c && m?.tag?.kind === 'turn') m.tag = { ...m.tag, text: PA_UI.seatCall(PA_FIELD_NAME[c]) };
+  const last = lastEntry(v, p.id);
   return seatOf(v, p, m, {
     zonen: has ? [block(v, p, b)] : [],
     wert: has && { art: 'punkte', zahl: pts, text: ptsText(pts) },
@@ -383,12 +395,23 @@ function extra(v: View): (k: BarButton) => J {
   };
 }
 
-/** Was unter dem zugeklappten Block steht: Guthaben und Weg zum Bonus (meNote) oder dass man erst ansagen muss */
+/** W128: Was gerade besonders ist: Anwurf, Stechen, Ansage und gesparte Würfe. Im offenen Block steht es schon */
 function lead(v: View): string {
-  if (v.phase !== 'play' || !v.pa?.P[App.me] || PA.open) return '';
+  const P = v.pa;
+  const mine = turnId(v) === App.me;
+  if (v.phase !== 'play' || !P?.P[App.me]) return '';
+  if (P.s) return !mine ? '' : P.s.k === 'open' ? PA_STATUS.openMe : PA_STATUS.stichMe;
+  if (PA.open) return '';
   if (paCalling(v, App.me)) return PA_STATUS.callSub;
-  if (turnId(v) === App.me && !v.pa.s && v.pa.roll > 0) return '';
-  return meNote(v);
+  if (mine && P.c) return paCalled(PA_FIELD_NAME[P.c]);
+  return paSaved(v, App.me) && !(mine && P.roll > 0) ? meNote(v) : '';
+}
+
+/** Weg zum Bonus, solange er nicht im offenen Block steht und ich nicht gerade würfle. Gehört in den Status (W128) */
+function bonus(v: View): string {
+  const P = v.pa;
+  if (v.phase !== 'play' || !P?.P[App.me] || P.s || PA.open || paSaved(v, App.me)) return '';
+  return turnId(v) === App.me && P.roll > 0 ? '' : meNote(v);
 }
 
 function build(v: View): Built {
@@ -450,9 +473,24 @@ function kino(_prev: View, v: View, fresh: readonly LogEntry[]): Kino | undefine
   return { dauerMs, schritte: [{ art: 'wuerfeln', beiMs: 0, dauerMs, zone, platz: e.p, augen, teile, a, v: schwung }] };
 }
 
+/**
+ * Pasch: Konfetti wie am Web-Tisch (rollSay in src/ui/pasch/say.ts), mit der Meldung und so lange wie sie. Mit „Wenigste
+ * Punkte gewinnen“ gibt es nichts zu feiern
+ */
+const KONFETTI_MS = 1800;
+const moment = (c: CueEvent, m: Msg): Kino | undefined => {
+  const v = App.view;
+  if (c.level !== 'big' || m.sfx !== 'jpasch' || v?.phase !== 'play' || paRules(v).low) return undefined;
+  return {
+    dauerMs: KONFETTI_MS,
+    schritte: [{ art: 'effekt', beiMs: 0, dauerMs: KONFETTI_MS, vorlage: 'konfetti', ort: 'schale' }],
+  };
+};
+
 export const pasch: TischGame = {
   build,
   kino,
+  moment,
   // Ein Würfel wechselt sofort die Seite, der Gastgeber bekommt den Zug hinterher
   commit: (v, a) => void (a.type === 'pahold' && paDie(v, a.i)),
   away: () => false,

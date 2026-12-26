@@ -506,6 +506,8 @@ test('Handy schütteln: Becher wird groß und wackelt, der Knopf ruckelt, Würfe
 
   // W125: Wer sich freut, würfelt nichts neu. Erst nach dem Halten eines Würfels wirft Schütteln wieder
   const t0 = await now(guest);
+  // Direkt nach der Landung zählt Schütteln noch nicht (SHAKE.grace)
+  await guest.waitForTimeout(400);
   await motion(guest, 22, 4);
   await expectMsg(guest, t0, /^fieldlbl .*Dein Wurf bleibt liegen/);
   await expect(guest.locator('body.pashaking')).toHaveCount(0);

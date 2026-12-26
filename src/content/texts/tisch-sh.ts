@@ -16,4 +16,9 @@ export const TISCH_SH = {
   /** Ablage, `top` ist die oberste Karte */
   pile: (n: number, top: string): string => (n ? `Stapel, oben ${top}, ${cards(n)}` : `Stapel, ${TABLE.empty}`),
   burned: (n: number): string => `Verbrannt, ${cards(n)}`,
+  /** W128: Hinweise am eigenen Platz, die Kurzformen zu SH_STATUS, eine Zeile am Handy */
+  blind: 'Jetzt blind! Tippe eine verdeckte Karte an.',
+  noFit: 'Keine Karte passt. Nimm den Stapel auf.',
+  noFitTry: 'Keine passt. Probier dein Glück oder nimm auf.',
+  upNow: 'Hand leer. Jetzt sind die offenen Karten dran.',
 };
