@@ -166,6 +166,7 @@ function timeoutEffect(c: LevelCtx, e: Extract<LogEntry, { k: 'timeout' }>): voi
     sub: c.prev.phase === 'peek' ? SEAT.timeoutPeekSub : SEAT.timeoutSub,
     ms: 2000,
     sfx: 'timeout',
+    me: true,
   });
 }
 

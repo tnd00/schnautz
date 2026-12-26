@@ -1054,6 +1054,8 @@ export interface Msg {
   toast?: boolean;
   /** Hilft nur bis zum eigenen Zug („Zieh vom Stapel“). Die App lässt ihn danach fallen, statt ihn nachzureichen (W112) */
   now?: true;
+  /** Es geht um mich, für die App, wenn kein `pid` dabei steht (Uhr abgelaufen) */
+  me?: true;
 }
 
 /** Merkt sich, ob in diesem Schub schon ein großer Moment lief und ob Kürzen erlaubt ist. */

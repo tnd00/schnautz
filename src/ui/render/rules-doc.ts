@@ -33,7 +33,7 @@ import {
 import type { CbRules, DkRules, GameKind, PaRules, Rules, ShRules, View } from '../../game/types';
 import { CB_SNAP_GRACE_MS, CB_SNAP_SLOW_MS } from '../../game/cabo';
 import { CB_POWER_SECS, paFirstSecs } from '../../game/clock';
-import { LOSER_MARK, unreachable } from '../../game/games';
+import { LOSER_MARK, ruleTags, unreachable } from '../../game/games';
 import { listJoin, num } from '../dom';
 import { zuWord } from '../helpers';
 import { legendItems, legendTitle } from './legend';
@@ -48,7 +48,8 @@ export interface RulesDoc {
   /** Regeln kommen vom Tisch (gleiches Spiel), sonst Standardregeln */
   atTable: boolean;
   /** Abweichungen vom Standard am Tisch, leer bei Standard. `section` ist der Titel des Abschnitts, der die Regel erklärt (W30) */
-  sonder: { title: string; text: string; section: string }[];
+  /** `key` ist ihr Kürzel wie im Verzeichnis (ruleTags, `cb.target=50`), daraus wählt die App das Zeichen (W71) */
+  sonder: { title: string; text: string; section: string; key?: string }[];
   glance?: { title: string; rows: { label: string; text: string }[] };
   sections: RulesSection[];
 }
@@ -89,6 +90,8 @@ export function rulesDocOf(g: GameKind, r: Rules, atTable: boolean): RulesDoc {
       ),
     );
   const titles = new Set(sections.map((s) => s.title));
+  // `sh.four=0` → `four`
+  const tags = new Map(ruleTags(r, g).map((t) => [t.replace(/^\w+\.|=.*$/g, ''), t]));
   return {
     game: g,
     atTable,
@@ -96,6 +99,7 @@ export function rulesDocOf(g: GameKind, r: Rules, atTable: boolean): RulesDoc {
       ...n,
       // Rückfall auf den Einstieg nur zur Sicherheit, der Unit-Test verlangt für jede Regel einen eigenen Abschnitt
       section: (HOME[rule] ?? []).find((t) => titles.has(t)) ?? sections[0]!.title,
+      key: tags.get(rule),
     })),
     glance: { title: `${legendTitle(g)} auf einen Blick`, rows: glanceRows(g, r) },
     sections,

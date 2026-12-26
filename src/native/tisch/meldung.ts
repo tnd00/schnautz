@@ -22,6 +22,8 @@ export interface Meldung {
   wichtig?: true;
   /** W112: gilt nur bis zum eigenen Zug, danach zeigt ihn die App nicht mehr */
   nurJetzt?: true;
+  /** Bei `timeout`: Es war meine Uhr. Ohne das Feld die von jemand anderem */
+  ich?: true;
 }
 
 const WICHTIG: ReadonlySet<string> = new Set(['knock', 'cbcabo', 'result']);
@@ -51,5 +53,6 @@ export function meldungOf(c: CueEvent, m: Msg): Meldung {
     ...(m.ms ? { dauerMs: Math.min(8000, Math.max(500, Math.round(m.ms))) } : {}),
     ...(WICHTIG.has(c.kind) ? { wichtig: true as const } : {}),
     ...(m.now ? { nurJetzt: true as const } : {}),
+    ...(m.me ? { ich: true as const } : {}),
   };
 }

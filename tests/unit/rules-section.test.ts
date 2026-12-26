@@ -4,13 +4,16 @@
  */
 import { describe, expect, it } from 'vitest';
 import { CB_TARGETS, DEFAULT_RULES } from '../../src/game/constants';
-import { GAMES } from '../../src/game/games';
+import { GAMES, ruleTags } from '../../src/game/games';
+import { registerLogic } from '../../src/game/lazy-games';
+import { paLogic } from '../../src/game/pasch';
 import type { GameKind, Rules } from '../../src/game/types';
 import { App } from '../../src/ui/app';
 import { ruleDefs, type RuleDef } from '../../src/ui/render/gamesettings';
 import { rulesDocOf } from '../../src/ui/render/rules-doc';
 import { rulesHTML } from '../../src/ui/render/rules';
 
+registerLogic('pasch', paLogic);
 const clone = (r: Rules): Rules => structuredClone(r);
 
 /** Regeln mit umgelegtem Schalter */
@@ -55,8 +58,30 @@ describe('Sonderregeln mit Sprungziel', () => {
         if (s.section === 'Worum es geht') expect(s.title, g).toMatch(/Zwei Decks/);
         n++;
       }
+      // W71: jede mit ihrem Kürzel wie im Verzeichnis, daraus wählt die App das Zeichen
+      // (nicht umgekehrt: „Kurze Partie“ blendet Regeln aus, die dann nichts bewirken)
+      const keys = d.sonder.map((s) => s.key);
+      expect(ruleTags(r, g), g).toEqual(expect.arrayContaining(keys));
+      expect(new Set(keys).size, g).toBe(keys.length);
     }
     expect(n).toBeGreaterThan(2);
+  });
+
+  it('W71: das Kürzel gehört zur Regel daneben', () => {
+    const key = (g: GameKind, r: Partial<Rules>) =>
+      rulesDocOf(g, { ...clone(DEFAULT_RULES), ...r }, true).sonder.map((s) => [s.title, s.key]);
+    expect(key('schnautz', { lives: 5, feuer: false })).toEqual(
+      expect.arrayContaining([
+        ['5 Leben', 'lives=5'],
+        ['Ohne „Drei Asse sind Feuer“', 'feuer=0'],
+      ]),
+    );
+    expect(key('cabo', { cb: { ...DEFAULT_RULES.cb, minus: true, target: 50 } })).toEqual(
+      expect.arrayContaining([
+        ['Bis 50 Punkte', 'cb.target=50'],
+        ['Roter König −1', 'cb.minus'],
+      ]),
+    );
   });
 
   it('zielt auf den Abschnitt, der die Regel erklärt', () => {

@@ -9,17 +9,20 @@
       {
         "title": "45 s pro Zug",
         "text": "Läuft die Zeit ab, zieht die KI einmal für dich.",
-        "section": "Zeitlimit"
+        "section": "Zeitlimit",
+        "key": "turnSecs=45"
       },
       {
         "title": "Schnappen",
         "text": "Gleichen Wert wie oben auf der Ablage jederzeit draufwerfen, daneben kostet eine Strafkarte.",
-        "section": "Schnappen"
+        "section": "Schnappen",
+        "key": "cb.snap"
       },
       {
         "title": "Roter König −1",
         "text": "Aus Cambio, wer richtig ruft, behält das Minus.",
-        "section": "Hausregeln aus Cambio"
+        "section": "Hausregeln aus Cambio",
+        "key": "cb.minus"
       }
     ],
     "glance": {

@@ -296,13 +296,17 @@ describe('Zurück nach dem Neuladen', () => {
 });
 
 describe('Der Tisch ist weg, die App erfährt den Grund (W120)', () => {
+  // Einen aufgelösten Tisch darf die App nicht als „Zurück an den Tisch“ anbieten, den verlegten Platz schon
   it.each([
-    ['closed', 'net.closed'],
-    ['replaced', 'net.replaced'],
-  ])('%s meldet %s', async (t, code) => {
+    ['closed', 'net.closed', false],
+    ['replaced', 'net.replaced', true],
+  ])('%s meldet %s, gespeichert bleibt der Tisch: %s', async (t, code, bleibt) => {
     await beitritt();
-    (await amTisch()).hoert({ t });
+    const l = await amTisch();
+    expect(platz()?.code).toBe(CODE);
+    l.hoert({ t });
     expect(App.role).toBeNull();
+    expect(platz()?.code === CODE).toBe(bleibt);
     expect(vi.mocked(showStartError).mock.calls).toEqual([[expect.any(String), code]]);
   });
 });

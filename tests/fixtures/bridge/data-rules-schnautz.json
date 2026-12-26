@@ -9,17 +9,20 @@
       {
         "title": "5 Leben",
         "text": "Alle starten mit 5 statt 3 Leben.",
-        "section": "Leben und Schwimmen"
+        "section": "Leben und Schwimmen",
+        "key": "lives=5"
       },
       {
         "title": "45 s pro Zug",
         "text": "Läuft die Zeit ab, zieht die KI einmal für dich.",
-        "section": "Zeitlimit"
+        "section": "Zeitlimit",
+        "key": "turnSecs=45"
       },
       {
         "title": "Ohne „Drei Asse sind Feuer“",
         "text": "Gilt an diesem Tisch nicht. Im Standard heißt es „Zählt 33, alle anderen verlieren ein Leben.“",
-        "section": "Schnautz"
+        "section": "Schnautz",
+        "key": "feuer=0"
       }
     ],
     "glance": {

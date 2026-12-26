@@ -15,10 +15,12 @@ import { act } from '../../src/game/actions';
 import { addLog, addPlayer, newState } from '../../src/game/state';
 import type { State } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
+import { meldungOf } from '../../src/native/tisch/meldung';
 import { resetSay } from '../../src/ui/a11y/say';
 import { App } from '../../src/ui/app';
 import { chatBubble } from '../../src/ui/bubble';
 import { effects } from '../../src/ui/effects';
+import { onCue } from '../../src/ui/feedback';
 import { renderEmotes } from '../../src/ui/render/emotes';
 import { rngF } from './helpers';
 
@@ -76,6 +78,24 @@ describe('Eigenes am Tisch', () => {
     addLog(st, { k: 'dkpass', p: 'h' });
     ansicht();
     expect(gesagt).toEqual([SEAT.timeoutPassSelf]);
+  });
+
+  it('die App erfährt, ob es um meine Uhr geht, auch wenn die Meldung klein kommt', () => {
+    const da: unknown[] = [];
+    const weg = onCue((c, m) => void da.push([meldungOf(c, m).stufe, meldungOf(c, m).ich]));
+    addLog(st, { k: 'timeout', p: 'h' });
+    addLog(st, { k: 'dkpass', p: 'h' });
+    ansicht();
+    addLog(st, { k: 'timeout', p: 'h' });
+    ansicht();
+    addLog(st, { k: 'timeout', p: 'a' });
+    ansicht();
+    weg();
+    expect(da).toEqual([
+      ['klein', true],
+      ['gross', true],
+      ['klein', undefined],
+    ]);
   });
 
   it('übernehme ich mitten in der Partie den Tisch, sagt es der Vorleser einmal, bei anderen nicht', () => {
