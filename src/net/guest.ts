@@ -805,10 +805,11 @@ export function guestMsg(raw: unknown): void {
     case 'closed':
       dlog('net', 'Tisch aufgelöst');
       LS.del('guest');
-      guestFail(NET_TEXT.closed, true);
+      // W120: Mit eigenem Code, sonst liest man in der App nur den allgemeinen Satz
+      guestFail(NET_TEXT.closed, true, 'net.closed');
       return;
     case 'replaced':
-      guestFail(NET_TEXT.replaced);
+      guestFail(NET_TEXT.replaced, false, 'net.replaced');
       return;
     // W27: Übergabe an diesen Platz. Wer nicht übernimmt, sucht nach `moving` einfach weiter wie nach einem Neuladen
     case 'handover':

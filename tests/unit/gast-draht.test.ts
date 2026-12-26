@@ -295,6 +295,18 @@ describe('Zurück nach dem Neuladen', () => {
   });
 });
 
+describe('Der Tisch ist weg, die App erfährt den Grund (W120)', () => {
+  it.each([
+    ['closed', 'net.closed'],
+    ['replaced', 'net.replaced'],
+  ])('%s meldet %s', async (t, code) => {
+    await beitritt();
+    (await amTisch()).hoert({ t });
+    expect(App.role).toBeNull();
+    expect(vi.mocked(showStartError).mock.calls).toEqual([[expect.any(String), code]]);
+  });
+});
+
 describe('Frischer Beitritt an einen Gastgeber mit älterer Version (W115)', () => {
   /** Tipp, erste Absage nach `ms`, danach findet der Gast den Tisch nicht, bis `bis` Sekunden nach dem Tipp */
   async function alt(bis: number): Promise<void> {
