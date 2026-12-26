@@ -30,16 +30,19 @@ function callLeft(v: View): string {
   return secs ? ` (<b class="callcd">${secs}</b> s)` : '';
 }
 
+/** Nach der Partie kommt die nächste, in der Spielshow erst die Siegertreppe */
+export const newGame = (v: View): string => (v.eve?.[3] ? RESULT.goOn : RESULT.newGame);
+
 /**
  * „Tisch ansehen“ am Ende einer Runde: unten eine Leiste mit Ergebnis, nächster Runde und für den Host am Ende
  * der Partie „Zur Lobby“. Das Reaktionsfenster am Tisch ist dann weg, reagieren geht in der Übersicht.
  */
 export function peekHTML(v: View, me: Player | null): string {
-  const next = v.phase === 'over' ? RESULT.newGame : RESULT.nextRound;
+  const next = v.phase === 'over' ? newGame(v) : RESULT.nextRound;
   return (
     '<div class="peek">' +
     `<button class="btn ghost" data-act="unpeek"><span class="blong">${RESULT.showResult}</span><span class="bshort">${RESULT.showResultShort}</span></button>` +
-    (App.role === 'host' && v.phase === 'over'
+    (App.role === 'host' && v.phase === 'over' && !v.eve?.[3]
       ? `<button class="btn ghost" data-act="lobbynow"><span class="blong">${RESULT.toLobby}</span><span class="bshort">${RESULT.toLobbyShort}</span></button>`
       : '') +
     (me && !me.ready
@@ -244,12 +247,13 @@ function sheetBtns(v: View, me: Player | null, s: Sheet): string {
   const ready = !!me?.ready;
   const host = App.role === 'host';
   const secs = v.phase === 'end' ? nextSecs() : 0;
-  const next = s.next === 'game' ? RESULT.newGame : RESULT.nextRound;
+  const next = s.next === 'game' ? newGame(v) : RESULT.nextRound;
   const left = secs ? ` (<b class="nextcd">${secs}</b> s)` : callLeft(v);
   const label = next + left;
   let h = '';
   // Mit Frist und Revanche reicht die Reihe bei 360 px nicht für vier Knöpfe. „Zur Lobby“ steht auch im Menü ⋯
-  if (host && v.phase === 'over' && !(callLeft(v) && canChallenge(v)))
+  // In der Spielshow wählt das Rad, dorthin führt schon „Weiter“
+  if (host && v.phase === 'over' && !v.eve?.[3] && !(callLeft(v) && canChallenge(v)))
     h += `<button class="btn ghost" data-act="lobbynow"><span class="blong">${RESULT.toLobby}</span><span class="bshort">${RESULT.toLobbyShort}</span></button>`;
   h += `<button class="btn ghost" data-act="peek"><span class="blong">${RESULT.peek}</span><span class="bshort">${RESULT.peekShort}</span></button>`;
   if (!me) return h;

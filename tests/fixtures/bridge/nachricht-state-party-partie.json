@@ -103,6 +103,17 @@
         "color": "#ff7a66",
         "min": 2,
         "max": 8
+      },
+      {
+        "id": "romme",
+        "name": "Rommé",
+        "aka": "Auch Rummy",
+        "tag": "Reihen legen, Joker klauen",
+        "mark": "🎴",
+        "category": "karten",
+        "color": "#ba99d6",
+        "min": 2,
+        "max": 6
       }
     ],
     "party": {

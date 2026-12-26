@@ -5,6 +5,7 @@
  * Layout und Ergebnisblatt misst fit.spec.ts, ganze Partien spielt tests/unit/tisch-schocken-wache.test.ts.
  */
 import { expect, test, type Page } from '@playwright/test';
+import { drag, dragReady, GUARD_MS } from './drag';
 import { chooseGame, closeAll, Errors, fillWithBots, hostTable, phone, startGame } from './helpers';
 
 test.afterEach(closeAll);
@@ -86,6 +87,11 @@ test('Schocken am Handy: werfen und rauslegen, Becher über den Würfeln, beim L
   await expect(page.locator('#center .pdie.roll')).toHaveCount(0);
   await page.locator('#center [data-act=scdie][data-i="0"]').click();
   await expect.poll(async () => (await sc()).held[0]).toBe(true);
+  // Per Finger: einen zweiten Würfel in die Bank ziehen. Klicks bis GUARD_MS danach gehören noch zur Geste
+  await dragReady(page);
+  await drag(page, page.locator('#center [data-drag=tray][data-i="1"]'), page.locator('#center [data-drop=hold]'));
+  await expect.poll(async () => (await sc()).held).toEqual([true, true, false]);
+  await page.waitForTimeout(GUARD_MS + 50);
   await page.locator('#me [data-act=scstand]:not([aria-disabled=true])').click();
   await expect.poll(async () => (await sc()).max).toBe(1);
 

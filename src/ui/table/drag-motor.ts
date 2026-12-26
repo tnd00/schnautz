@@ -139,10 +139,8 @@ const D = {
   restT: 0 as Timer | 0,
 };
 
-/** Adapter je Spiel, Schlüssel wie '../cabo/drag.ts' */
-const ADAPTERS = import.meta.glob<{ adapter: DragAdapter }>('../{shithead,durak,cabo,schnautz,pasch,romme}/drag.ts', {
-  eager: true,
-});
+/** Adapter jedes Spielordners, Schlüssel wie '../cabo/drag.ts'. Keine feste Liste, darin fehlte Schocken unbemerkt */
+const ADAPTERS = import.meta.glob<{ adapter: DragAdapter }>(['../*/drag.ts', '!../table/drag.ts'], { eager: true });
 
 let pend: Pending | null = null;
 let landed: (Landed & { t: number }) | null = null;

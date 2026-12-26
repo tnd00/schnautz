@@ -35,6 +35,7 @@ Bilder aus ByteDance Seedream 5.5 über ElevenLabs (Creator-Plan), Stil C wie di
 | stumm.webp     | 🔇      | Reiter Klänge, wenn stumm                      | Seedream 5.5 über ElevenLabs, Generation sZTE3dMbcAcYSyZYdrv6                     |
 | melden.webp    | 🙋      | Stimmen in der Lobby                           | Seedream 5.5 über ElevenLabs, Generation qVIWjUYSHzUGlrxpdVIy                     |
 | schocken.webp  | 🥤      | Spielzeichen Schocken, Lederbecher             | Eigene Zeichnung aus Code (schnautz-kosmetik, spielzeichen/lieferung.py)          |
+| romme.webp     | 🎴      | Spielzeichen Rommé, Joker in der Herz-Reihe    | Eigene Zeichnung aus Code (schnautz-kosmetik, spielzeichen/lieferung.py)          |
 | deckelhut.webp | 🎩      | Hut des Deckelkopfs bei Schocken               | Eigene Zeichnung aus Code (schnautz-kosmetik, spielzeichen/deckelhut.py)          |
 
 Offen vor dem Store-Start: Nutzungsbedingungen von ByteDance für Seedream nachsehen (wie bei den Kosmetik-Bildern).

@@ -45,6 +45,7 @@ import {
   faceOf,
   type Hit,
   type J,
+  KANN,
   type Kino,
   newBuilt,
   own,
@@ -318,6 +319,33 @@ function build(v: View): Built {
   return built;
 }
 
+/** So lange fliegt der gezeigte Trumpf wie am Web-Tisch (src/ui/durak/kino.ts) */
+const SHOW_MS = 900;
+
+/**
+ * W132: Der gezeigte Trumpf („Trumpf zeigen“) fliegt zur Tischmitte und verblasst dort, die Karte bleibt auf der Hand.
+ * `zeig:` steht in keiner Szene, daran erkennt es die App. Nur für Apps, die es mit `kann` ansagen
+ */
+function zeigen(fresh: readonly LogEntry[]): Kino | undefined {
+  if (!KANN.has('zeigen') || calm()) return undefined;
+  const schritte = fresh.flatMap((e) =>
+    e.k === 'dktransfer' && e.show && e.p
+      ? [
+          {
+            art: 'bewegen',
+            beiMs: 0,
+            dauerMs: SHOW_MS,
+            teile: [`zeig:${e.show}`],
+            bild: [faceOf(e.show)],
+            von: e.p,
+            nach: 'table',
+          },
+        ]
+      : [],
+  );
+  return schritte.length ? { dauerMs: SHOW_MS, schritte } : undefined;
+}
+
 /**
  * Letzter Angriff der Partie in Zeitlupe (dkFlights am Web-Tisch): Alles vom Tisch fliegt zum Bito oder zu dem, der
  * aufnimmt. Was erst in diesem Schub gelegt wurde, lag nie auf dem Tisch und kommt vom Platz der Person.
@@ -325,7 +353,7 @@ function build(v: View): Built {
 function kino(prev: View, v: View, fresh: readonly LogEntry[]): Kino | undefined {
   const end = fresh.find((e) => e.k === 'dkbito' || e.k === 'dkpickup');
   const dauerMs = App.zerHide && !calm() ? dkSlowMs(fresh, ffwdInLog(v.log)) : 0;
-  if (!dauerMs || !end) return undefined;
+  if (!dauerMs || !end) return zeigen(fresh);
   const nach = end.k === 'dkbito' ? 'counter' : `${end.p}:hand`;
   const lay = (prev.dk?.table ?? []).flatMap((p) => (p.d ? [p.a, p.d] : [p.a]));
   const late = fresh.flatMap((e) =>

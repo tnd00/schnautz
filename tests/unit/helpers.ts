@@ -25,8 +25,12 @@ import '../../src/ui/cabo/index';
 import type { RejectArgs, RejectCode } from '../../src/game/reject';
 import { addPlayer, newState } from '../../src/game/state';
 import type { SeatResult } from '../../src/game/seats';
-import { rejectText, type RejectCtx } from '../../src/content/texts';
+import { REJECT_TEXT, rejectText, type RejectCtx } from '../../src/content/texts';
+import { SHOW_REJECT } from '../../src/content/texts/show';
 import { TABLE } from '../../src/content/texts/table';
+
+// Trägt sonst src/net/show.ts ein, das den ganzen Gastgeber mitbrächte
+Object.assign(REJECT_TEXT, SHOW_REJECT);
 
 /** W101: Jeder Mensch am Tisch hat ein Siegel, sonst beginnt an Tischen mit Einsatz keine Partie */
 export function seal(st: State): State {
@@ -302,6 +306,11 @@ export const REJECT_SAMPLES: Readonly<Record<RejectCode, RejectArgs | undefined>
   'heart.self': undefined,
   'heart.bot': undefined,
   'heart.unknown': undefined,
+  'show.game': undefined,
+  'show.few': undefined,
+  'show.spun': undefined,
+  'show.early': undefined,
+  'show.private': undefined,
   'chat.word': undefined,
   'stake.fixed': undefined,
   'stake.pot': undefined,

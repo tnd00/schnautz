@@ -24,6 +24,8 @@ export interface Meldung {
   nurJetzt?: true;
   /** Bei `timeout` und `away` (das dritte Mal in Folge): Es war meine Uhr. Ohne das Feld die von jemand anderem */
   ich?: true;
+  /** W131: Falsch geschnappt, der Platz wackelt wie am Web-Tisch */
+  daneben?: true;
 }
 
 const WICHTIG: ReadonlySet<string> = new Set(['knock', 'cbcabo', 'result']);
@@ -54,5 +56,6 @@ export function meldungOf(c: CueEvent, m: Msg): Meldung {
     ...(WICHTIG.has(c.kind) ? { wichtig: true as const } : {}),
     ...(m.now ? { nurJetzt: true as const } : {}),
     ...(m.me ? { ich: true as const } : {}),
+    ...(m.miss ? { daneben: true as const } : {}),
   };
 }

@@ -381,6 +381,7 @@ export function guestStart(
   }
   SS.set(`pid:${code}`, pid);
   SS.set(`key:${code}`, App.key);
+  const kept = LS.get<[string, Evening] | null>('evening', null);
   Object.assign(G, {
     stopped: false,
     ever: false,
@@ -395,7 +396,7 @@ export function guestStart(
     oldAt: 0,
     resumeMs: RESUME_GIVEUP_MS,
     last: null,
-    evening: null,
+    evening: kept?.[0] === code ? kept[1] : null,
     dirkey: '',
     adopt: false,
     note: false,
@@ -740,7 +741,8 @@ export function guestMsg(raw: unknown): void {
       // W38: Ausrüstung ebenso, die Menüs lesen sie (menuOf)
       m.s.players.forEach(cosmFix);
       G.last = m.s;
-      if (m.s.evening) G.evening = m.s.evening;
+      // Auch am Gerät: Mitten in der Partie kommt er in keiner Ansicht, wer dann neu lädt und übernimmt, braucht ihn aber
+      if (m.s.evening) LS.set('evening', [App.code, (G.evening = m.s.evening)]);
       // W27: Nach einer gescheiterten Übergabe spielt der alte Gastgeber weiter, der gelieferte Stand gilt nicht mehr
       dropHeir();
       const win = m.s.sh?.win;

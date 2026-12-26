@@ -10,6 +10,7 @@ export const listAnd = (a: string[]): string =>
 /** Ergebnisblatt, Leiste bei „Tisch ansehen“ und Knöpfe, wenn nur noch KIs spielen */
 export const RESULT = {
   newGame: 'Neue Partie',
+  goOn: 'Weiter',
   nextRound: 'Nächste Runde',
   showResult: 'Ergebnis zeigen',
   showResultShort: 'Ergebnis',

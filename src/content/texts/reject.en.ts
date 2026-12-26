@@ -37,7 +37,9 @@ const PA_UPPER_DAT: Readonly<Record<number, string>> = {
 
 /** Gründe von Rommé stehen in romme.ts und kommen mit dem Stück dazu */
 export type RoReject = Extract<RejectCode, `ro.${string}`>;
-export const REJECT_TEXT: Readonly<Record<Exclude<RejectCode, RoReject>, Tpl>> = {
+/** Gründe der Spielshow stehen in show.ts und kommen mit src/net/show.ts dazu */
+export type ShowReject = Extract<RejectCode, `show.${string}`>;
+export const REJECT_TEXT: Readonly<Record<Exclude<RejectCode, RoReject | ShowReject>, Tpl>> = {
   'any.unknown': 'Unknown action.',
   'any.notSeated': "You're not at this table.",
   'any.noSuchSeat': "That person isn't at the table anymore.",

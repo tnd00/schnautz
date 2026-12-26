@@ -25,6 +25,8 @@ vi.mock('../../src/ui/feedback', () => ({ showReject: vi.fn(), toast: vi.fn(), a
 
 import { APP_VERSION } from '../../src/content/version';
 import { act } from '../../src/game/actions';
+import { lobbyFromView } from '../../src/game/flow';
+import '../../src/game/show';
 import { addPlayer, newState } from '../../src/game/state';
 import type { State } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
@@ -119,6 +121,27 @@ it('Frage 87: Geht der Tisch unter einem Gast zu, meldet er der App kein `left`,
 });
 
 describe('Der Gastgeber schweigt', () => {
+  it('der Abend samt Show überlebt einen Neustart mitten in der Partie, am fremden Tisch gilt er nicht', async () => {
+    st.phase = 'lobby';
+    st.evening!.show = { of: 3, at: 'rad', done: [], next: st.game, dreh: 1 };
+    await beitritt();
+    await amTisch();
+    // Mitten in der Partie steht der Abend in keiner Ansicht, die neue Seite kennt ihn nur noch vom Gerät
+    expect(act(st, st.host, { type: 'start' })).toBeNull();
+    guestStop();
+    G.evening = null;
+    peers.length = 0;
+    await beitritt(true);
+    await amTisch();
+    expect(G.last).toMatchObject({ phase: st.phase });
+    expect(G.last!.evening).toBeUndefined();
+    const v = { ...G.last!, evening: G.evening! };
+    expect(lobbyFromView(v, BEN).evening).toMatchObject({ show: { at: 'halt', next: st.game } });
+    guestStop();
+    guestStart('FREMD', 'Ben', BEN, 'k-ben');
+    expect(G.evening).toBeNull();
+  });
+
   it('solange er antwortet, bleibt die Leitung, danach sucht der Gast mit Platz und Ansicht weiter', async () => {
     await beitritt();
     const l = await amTisch();

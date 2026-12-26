@@ -34,6 +34,8 @@ import { genId, PREFIX, peerOptions } from './ids';
 import { peerLib } from './peerlib';
 import { asMessage, asSavedHost, type HostMessage, type SavedHost } from './protocol';
 import { sanitizeState } from './sanitize-view';
+// Trägt die Spielshow ein, bevor hier jemand den Tisch übernimmt (lobbyFromView, hostResume)
+import './show';
 import { keepSignal, safeDestroy } from './signal';
 import { releaseHostLock, tryHostLock } from './tablock';
 

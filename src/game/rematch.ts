@@ -10,8 +10,9 @@ import { reignOf, unreachable } from './games';
 const byId = (st: State, id: string | null | undefined): Player | null =>
   id ? (st.players[pIdx(st, id)] ?? null) : null;
 
-/** Am Partieende: Wer darf fordern? Der Sieger nie. */
+/** Am Partieende: Wer darf fordern? Der Sieger nie. In der Spielshow niemand, dort wählt das Rad das nächste Spiel */
 export function offerRematch(st: State, can: string[]): void {
+  if (st.evening?.show) return;
   st.rematch = { game: st.games, can: can.filter((id) => id !== st.winner && pIdx(st, id) >= 0), by: null };
 }
 

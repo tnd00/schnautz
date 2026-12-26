@@ -147,6 +147,7 @@ export function caboEffect(c: LevelCtx, e0: LogEntry): void {
         emit(cue, {
           pid: e.p,
           ...CB_UI.snapFail(to),
+          miss: true,
           sfx: 'nope',
           taunt: e.to ? undefined : taunt('cbSnapFailSelf', null, e.n),
         });

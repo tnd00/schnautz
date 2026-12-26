@@ -3,6 +3,38 @@
   "what": "changelog",
   "data": [
     {
+      "v": "2.35.0",
+      "date": "2026-12-27",
+      "title": "Die große Show",
+      "groups": [
+        {
+          "h": "Party",
+          "items": [
+            "Eure Party ist jetzt eine Spielshow mit 3, 5 oder 7 Spielen. Welches Spiel drankommt, entscheidet das Glücksrad. Jede Stimme macht das Feld größer.",
+            "Nach jedem Spiel gibt es Sterne für die ersten drei Plätze. Die KI geht leer aus und wer neu dazukommt, fängt bei den wenigsten Sternen am Tisch an.",
+            "Im Finale kommen bis zu drei Bonussterne dazu, zum Beispiel für den Liebling des Abends oder den größten Pechvogel. Da ist auch von hinten noch alles drin.",
+            "Einmal je Show darf der Gastgeber neu drehen. Spicker und Pasch laufen in der Show kürzer.",
+            "Rad und Siegertreppe gibt es in der App. Wer an der Webseite sitzt, spielt mit und sammelt genauso Sterne.",
+            "Wer lieber ohne Rad und Finale spielt, nimmt „Ohne Ende“. Dann ist alles wie bisher."
+          ]
+        },
+        {
+          "h": "Neues Spiel",
+          "items": [
+            "Rommé ist da, mit 110 Karten und sechs Jokern. Leg Reihen und Sätze, leg bei den anderen an und klau ihnen die Joker.",
+            "Beim ersten Auslegen brauchst du 30 Punkte. Bis du eine Karte ablegst, kannst du alles aus deinem Zug zurücknehmen und umbauen.",
+            "Wer am Ende die meisten Punkte auf der Hand hat, ist der Packesel. Dazu gibt es Zusatzregeln, bis zu fünf Runden und eine KI, die genauso ungern schleppt wie du."
+          ]
+        },
+        {
+          "h": "Am Tisch",
+          "items": [
+            "Startest du mitten in einer Partie neu und fällt danach der Gastgeber aus, bleibt die Bilanz des Abends jetzt trotzdem da."
+          ]
+        }
+      ]
+    },
+    {
       "v": "2.34.0",
       "date": "2026-12-26",
       "title": "Deckel drauf",
