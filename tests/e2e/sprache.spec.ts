@@ -40,7 +40,19 @@ test.beforeAll(async () => {
   });
   server = spawn(
     process.execPath,
-    [VITE, 'preview', '--outDir', EN_DIST, '--host', '127.0.0.1', '--port', String(EN_PORT), '--strictPort'],
+    // --bypass-lock: Seit Vite 8.4 startet sonst kein zweiter Server im selben Ordner, der deutsche läuft schon
+    [
+      VITE,
+      'preview',
+      '--outDir',
+      EN_DIST,
+      '--host',
+      '127.0.0.1',
+      '--port',
+      String(EN_PORT),
+      '--strictPort',
+      '--bypass-lock',
+    ],
     // Fehler zeigen, etwa ein belegter Port. Sonst sieht man nur, dass 30 Sekunden lang nichts antwortet
     { stdio: ['ignore', 'ignore', 'inherit'] },
   );

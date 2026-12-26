@@ -89,7 +89,8 @@ export default defineConfig({
       reuseExistingServer: !process.env.CI,
     },
     {
-      command: `${BUILD} && npx vite preview --outDir ${DIST} --host 127.0.0.1 --port ${PORT} --strictPort`,
+      // --bypass-lock: Seit Vite 8.4 ginge sonst nur ein Lauf je Ordner, auch mit eigenen Ports
+      command: `${BUILD} && npx vite preview --outDir ${DIST} --host 127.0.0.1 --port ${PORT} --strictPort --bypass-lock`,
       port: PORT,
       // Immer frisch bauen, sonst testet man womöglich einen alten Stand
       reuseExistingServer: false,
