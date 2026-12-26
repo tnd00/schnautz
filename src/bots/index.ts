@@ -27,6 +27,7 @@ export function botDecide(v: View | null, rng?: Rng, lvl: BotLevel = 'normal'): 
       return botSchnautz(v, rng, lvl);
     case 'cabo':
     case 'pasch':
+    case 'schocken':
       return botOf(v.game)?.(v, rng, lvl) ?? null;
     default:
       return unreachable(v.game);

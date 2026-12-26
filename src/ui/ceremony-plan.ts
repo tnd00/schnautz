@@ -179,6 +179,7 @@ export function planOf(game: GameKind): CeremonyPlan {
         leadMs: SZ_SHOW.banner + 240 + ANN_IN_MS,
       };
     case 'pasch':
+    case 'schocken':
       return needUI(game).plan;
     default:
       return unreachable(game);

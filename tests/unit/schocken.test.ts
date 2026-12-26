@@ -247,7 +247,7 @@ describe('Lüften', () => {
     const st = tisch(3);
     runde(st, [6, 1, 1], [6, 5, 2], [2, 2, 1]);
     expect(S(st)).toMatchObject({ pot: 7, P: { h: 0, p1: 0, p2: 6 }, r: 2, half: 1, max: 0 });
-    expect(S(st).lift).toMatchObject({ hi: 'h', lo: 'p2', k: 6, m: 2, r: 1 });
+    expect(S(st).lift).toMatchObject({ hi: 'h', lo: 'p2', c: 6, m: 2, r: 1 });
     expect(S(st).lift).not.toHaveProperty('from');
     // Wer Deckel bekam, beginnt
     expect(dran(st)).toBe('p2');
@@ -269,14 +269,14 @@ describe('Lüften', () => {
     runde(st, [1, 1, 5], [6, 5, 2], [6, 5, 3]);
     // h gibt nur, was da ist
     expect(S(st)).toMatchObject({ P: { h: 0, p1: 6, p2: 7 }, order: ['p1', 'p2'], got: { h: 1, p1: 6, p2: 7 } });
-    expect(S(st).lift).toMatchObject({ from: 'h', k: 1 });
+    expect(S(st).lift).toMatchObject({ from: 'h', c: 1 });
   });
 
   it('Schock aus gibt dem niedrigsten Wurf sofort alle, auch die verteilten', () => {
     const st = tisch(3);
     Object.assign(S(st), { pot: 4, P: { h: 3, p1: 2, p2: 4 } });
     runde(st, [1, 1, 1], [6, 5, 2], [6, 5, 3]);
-    expect(S(st).lift).toMatchObject({ hi: 'h', lo: 'p1', k: 11, all: true });
+    expect(S(st).lift).toMatchObject({ hi: 'h', lo: 'p1', c: 11, all: true });
     expect(S(st)).toMatchObject({ pot: 0, P: { h: 0, p1: 13, p2: 0 }, lost: ['p1'] });
     expect(st.phase).toBe('end');
     expect(st.log.at(-1)).toMatchObject({ k: 'schalf', p: 'p1', half: 1, z: ['h', 'p2'] });

@@ -137,6 +137,7 @@ function gameEffect(c: LevelCtx, e: LogEntry): void {
       schnautzEffect(c, e);
       return;
     case 'pasch':
+    case 'schocken':
       needUI(c.v.game).effect(c, e);
       return;
     default:

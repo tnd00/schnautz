@@ -673,7 +673,7 @@ export interface ScLift {
   hi: string;
   lo: string;
   /** So viele Deckel wandern zu `lo`, aus der Mitte oder von `from` */
-  k: number;
+  c: number;
   from?: string;
   /** Schock aus: `lo` bekommt alle */
   all?: true;

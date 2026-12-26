@@ -90,6 +90,7 @@ function ownTimeout(e: LogEntry, c: LevelCtx): Cue {
     case 'cabo':
     case 'schnautz':
     case 'pasch':
+    case 'schocken':
       return BEAT;
     default:
       return unreachable(c.v.game);
@@ -108,6 +109,7 @@ function betCue(e: Extract<LogEntry, { k: 'shbet' }>, c: LevelCtx): Cue | null {
     case 'cabo':
     case 'schnautz':
     case 'pasch':
+    case 'schocken':
       return null;
     default:
       return unreachable(c.v.game);

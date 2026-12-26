@@ -63,5 +63,18 @@
     "startTilt": -3,
     "loserMark": "",
     "loserName": ""
+  },
+  "schocken": {
+    "name": "Schocken",
+    "aka": "Auch Jule oder Mörkeln",
+    "tag": "Einsen sammeln, Deckel abwimmeln",
+    "mark": "🥤",
+    "category": "wuerfel",
+    "color": "#ff9d5c",
+    "since": "2.34.0",
+    "tilt": "st-l2",
+    "startTilt": 3,
+    "loserMark": "🎩",
+    "loserName": "Deckelkopf"
   }
 }

@@ -319,23 +319,23 @@ function lift(st: State, S: ScState, rng?: Rng): void {
   const hi = rank[0];
   const lo = rank[rank.length - 1];
   const { k: kind, c } = scValue(S.cups[hi], R);
-  const L: ScLift = { half: S.half, r: S.r, m: S.max, w: S.cups, hi, lo, k: 0 };
+  const L: ScLift = { half: S.half, r: S.r, m: S.max, w: S.cups, hi, lo, c: 0 };
   if (kind === 'aus') {
-    L.k = SC_CAPS - S.P[lo];
+    L.c = SC_CAPS - S.P[lo];
     L.all = true;
     for (const id of Object.keys(S.P)) S.P[id] = 0;
     S.P[lo] = SC_CAPS;
     S.pot = 0;
   } else {
-    L.k = Math.min(c, S.pot || S.P[hi]);
-    if (S.pot) S.pot -= L.k;
+    L.c = Math.min(c, S.pot || S.P[hi]);
+    if (S.pot) S.pot -= L.c;
     else {
-      S.P[hi] -= L.k;
+      S.P[hi] -= L.c;
       L.from = hi;
     }
-    S.P[lo] += L.k;
+    S.P[lo] += L.c;
   }
-  S.got[lo] += L.k;
+  S.got[lo] += L.c;
   S.top[hi]++;
   for (const id of S.order) S.best[id] = Math.max(S.best[id], scValue(S.cups[id], R).v);
   if (!S.had.includes(lo)) S.had.push(lo);

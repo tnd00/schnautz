@@ -61,6 +61,7 @@ function actorOf(v: View): string | null {
     case 'shithead':
     case 'cabo':
     case 'pasch':
+    case 'schocken':
       return v.phase === 'choose' ? dealerId(v) : v.phase === 'play' ? turnId(v) : null;
     default:
       return unreachable(v.game);

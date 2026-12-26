@@ -126,8 +126,9 @@ function autoMove(st: State, id: string, swap: boolean): void {
 }
 
 function playFor(st: State, id: string, swap: boolean): void {
-  // Cabo und Pasch: Die KI spielt den Zug (Zugnummer t) zu Ende, auch wenn die Pasch-Uhr nur für einen Wurf galt
-  const turnNo = () => (st.game === 'cabo' ? st.cb?.t : st.game === 'pasch' ? st.pa?.t : undefined);
+  // Cabo, Pasch und Schocken: Die KI spielt den Zug (Zugnummer t) zu Ende, auch wenn die Uhr nur für einen Wurf galt
+  const turnNo = () =>
+    st.game === 'cabo' ? st.cb?.t : st.game === 'pasch' ? st.pa?.t : st.game === 'schocken' ? st.sc?.t : undefined;
   const t0 = turnNo();
   const sameTurn = () => t0 !== undefined && st.phase === 'play' && turnNo() === t0 && st.players[st.turn]?.id === id;
   for (let i = 0; i < 12; i++) {

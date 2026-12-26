@@ -185,7 +185,7 @@ function logEntry(x: unknown): void {
   numsIn(e, ['r', 'g', 'cnt', 'place', 'q', 'id', 'oid', 'slots', 'at', 'pts', 'x', 'six']);
   for (const f of ['card', 'a', 'trump']) cardIn(e, f);
   if (e.cards != null) e.cards = cards(e.cards);
-  for (const f of ['h', 'ids']) if (e[f] != null) e[f] = nums(e[f]);
+  for (const f of ['h', 'ids']) if (e[f] != null) e[f] = f === 'ids' && k === 'scnew' ? ids(e[f]) : nums(e[f]);
   if (e.down != null) e.down = ids(e.down);
   if (e.names != null) e.names = rec(e.names, cleanViewName);
   if (e.scores != null) e.scores = rec(e.scores, num);
@@ -277,6 +277,30 @@ function logEntry(x: unknown): void {
     case 'paopen':
     case 'pastich':
       e.d = rec(e.d, nums);
+      break;
+    case 'scopen':
+      e.w = rec(e.w, nums);
+      break;
+    case 'scthrow':
+      numsIn(e, ['c']);
+      if (e.d != null) e.d = nums(e.d);
+      if (e.u !== true) delete e.u;
+      break;
+    case 'scstand':
+      if (e.max !== true) delete e.max;
+      break;
+    case 'sclift':
+      scLift(e);
+      break;
+    case 'schalf':
+      numsIn(e, ['half']);
+      e.z = ids(e.z);
+      break;
+    case 'scnew':
+      numsIn(e, ['half']);
+      break;
+    case 'scend':
+      if (e.w != null) e.w = id(e.w);
       break;
   }
 }
@@ -420,6 +444,33 @@ function pa(x: unknown): void {
   if (p.c != null && !PA_FIELDS.includes(p.c as never)) delete p.c;
 }
 
+const scCup = (x: unknown): O => {
+  const c = obj(x);
+  return { d: nums(c.d), n: num(c.n), ...(c.one === true ? { one: true } : {}) };
+};
+function scLift(l: O): void {
+  numsIn(l, ['half', 'r', 'm', 'c']);
+  l.w = rec(l.w, scCup);
+  l.hi = id(l.hi);
+  l.lo = id(l.lo);
+  l.from = idOpt(l.from);
+  if (l.from == null) delete l.from;
+  if (l.all !== true) delete l.all;
+}
+
+function sc(x: unknown): void {
+  const s = obj(x);
+  numsIn(s, ['half', 'r', 't', 'pot', 'max', 'roll']);
+  s.dice = nums(s.dice);
+  s.held = arr(s.held).map(Boolean);
+  s.fix = nums(s.fix);
+  for (const k of ['order', 'lost', 'had']) s[k] = ids(s[k]);
+  for (const k of ['P', 'got', 'top', 'best']) s[k] = rec(s[k], num);
+  s.cups = rec(s.cups, scCup);
+  for (const k of ['must', 'shk']) if (s[k] !== true) delete s[k];
+  if (s.lift != null) scLift(obj(s.lift));
+}
+
 /** Was Ansicht und Stand gemeinsam haben. Wirft BAD, wenn etwas nicht passt */
 function common(t: O, whole: boolean): void {
   if (!isGame(t.game)) bad();
@@ -451,6 +502,7 @@ function common(t: O, whole: boolean): void {
   if (t.dk != null) dk(t.dk);
   if (t.cb != null) cb(t.cb, whole);
   if (t.pa != null) pa(t.pa);
+  if (t.sc != null) sc(t.sc);
   // W97: Wertung der letzten Partie
   if (t.prev != null) {
     const p = obj(t.prev);
