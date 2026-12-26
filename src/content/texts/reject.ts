@@ -97,6 +97,7 @@ export const REJECT_TEXT: Readonly<Record<RejectCode, Tpl>> = {
     f.num('max')
       ? `An offenen Tischen gehen höchstens ${f.num('max')} Sonderregeln.`
       : 'Sonderregeln gibt es an offenen Tischen nur mit Premium in der App.',
+  'open.seats': 'An offenen Tischen sitzen höchstens {max} Leute.',
   'sh.swapOver': 'Tauschen geht nur vor dem Start.',
   'sh.swapping': "Erst wird getauscht. Los geht's, wenn alle fertig getauscht haben.",
   'sh.noFour': 'Du hast keine 4.',

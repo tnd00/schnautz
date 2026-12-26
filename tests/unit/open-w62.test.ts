@@ -11,7 +11,16 @@ import { registerLogic } from '../../src/game/lazy-games';
 import { setOpenGuard } from '../../src/game/open-guard';
 import { paLogic } from '../../src/game/pasch';
 import { markStranger, reclaimSeat, seatGuest, takeSeat } from '../../src/game/seats';
-import { addBot, addPlayer, migrate, newState, removePlayer, sanitizeRules } from '../../src/game/state';
+import {
+  addBot,
+  addPlayer,
+  migrate,
+  newState,
+  removePlayer,
+  sanitizeRules,
+  seatLimit,
+  tableMax,
+} from '../../src/game/state';
 import type { PaState, State } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
 import { gameSettingsDoc } from '../../src/ui/render/gamesettings-doc';
@@ -141,6 +150,61 @@ describe('W62 offene Tische: Zeit und Sonderregeln', () => {
     act(st, 'h', { type: 'rules', rules: { turnSecs: 0 } });
     expect(codeOf(open(st))).toBe('open.turn');
     expect(st.rules.open).toBe(false);
+  });
+});
+
+describe('Offen höchstens 6, Party bis 8 (Entscheidung des Users, 26.12.2026)', () => {
+  /** Tisch mit n Leuten samt Gastgeber */
+  const mit = (n: number) => {
+    const st = lobby();
+    act(st, 'h', { type: 'rules', rules: { seats: 8 } });
+    for (let i = 2; i < n; i++) expect(addPlayer(st, `p${i}`, `Gast ${i}`)).toBeNull();
+    expect(st.players).toHaveLength(n);
+    return st;
+  };
+
+  it('ein offener Tisch hat höchstens 6 Plätze, nach dem Zumachen gelten wieder die eingestellten', () => {
+    const st = mit(5);
+    expect(seatLimit(st)).toBe(8);
+    expect(open(st)).toBeNull();
+    expect([seatLimit(st), tableMax(st)]).toEqual([6, 6]);
+    expect(addPlayer(st, 'p5', 'Sechs')).toBeNull();
+    expect(codeOf(addPlayer(st, 'p6', 'Sieben'))).toBe('seat.full');
+    expect(act(st, 'h', { type: 'rules', rules: { seats: 8 } })).toBeNull();
+    expect(seatLimit(st)).toBe(6);
+    expect(act(st, 'h', { type: 'rules', rules: { open: false } })).toBeNull();
+    expect(seatLimit(st)).toBe(8);
+  });
+
+  it('KIs über der Grenze gehen beim Aufmachen, mit Auffüllen spielen 6', () => {
+    const st = mit(2);
+    for (let i = 0; i < 6; i++) expect(addBot(st)).toBeNull();
+    expect(st.players).toHaveLength(8);
+    expect(open(st, { fill: true })).toBeNull();
+    expect(st.players).toHaveLength(6);
+    expect(act(st, 'h', { type: 'start' }, rngF(1))).toBeNull();
+    expect(st.players).toHaveLength(6);
+  });
+
+  it('mit mehr als 6 Leuten geht das Aufmachen nicht, niemand verliert den Platz', () => {
+    const st = mit(7);
+    expect(open(st)).toEqual({ e: 'open.seats', a: { max: 6 } });
+    expect(st.rules.open).toBe(false);
+    expect(st.players).toHaveLength(7);
+    expect(open(mit(6))).toBeNull();
+  });
+
+  it('ein schon offener Tisch mit 8 Leuten spielt weiter und wird nur kleiner', () => {
+    const st = mit(8);
+    st.rules.open = true;
+    expect([seatLimit(st), tableMax(st)]).toEqual([8, 8]);
+    expect(act(st, 'h', { type: 'rules', rules: { turnSecs: 30 } })).toBeNull();
+    expect(st.players).toHaveLength(8);
+    removePlayer(st, 'p7');
+    expect(seatLimit(st)).toBe(7);
+    expect(codeOf(addPlayer(st, 'neu', 'Neu'))).toBe('seat.full');
+    expect(act(st, 'h', { type: 'start' }, rngF(1))).toBeNull();
+    expect(st.players).toHaveLength(7);
   });
 });
 

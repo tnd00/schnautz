@@ -32,7 +32,7 @@ import { abortable } from '../game/abort';
 import { abortResultOf, lastResultOf, matchOf, resultOf, type GameResult } from '../game/result';
 import { GAME_INFO, isGame } from '../game/games';
 import { between, startPlan } from '../game/seats';
-import { isAcc, maxSeats, seatLimit } from '../game/state';
+import { isAcc, maxSeats, seatLimit, tableMax } from '../game/state';
 import type { Action, CosmIn, GameKind, LogEntry, View } from '../game/types';
 import { autoStart, stopAutoStart } from '../net/autostart';
 import { deviceHash } from '../net/device';
@@ -226,7 +226,7 @@ export interface BridgeLobby {
   hold?: 'wait' | 'long';
   /** seatLimit: so viele Plätze hat der Tisch gerade */
   limit: number;
-  /** Leute von bis für das gewählte Spiel */
+  /** Leute von bis für das gewählte Spiel an diesem Tisch, offen höchstens 6 */
   min: number;
   max: number;
   /** Gastgeber darf jetzt starten, sonst der Grund als Ablehnungscode ('' wenn canStart) */
@@ -497,7 +497,7 @@ function lobbyOf(v: View, me: string, host: boolean): BridgeLobby {
     ...callOf(v),
     limit: seatLimit(v),
     min: MIN_SEATS,
-    max: maxSeats(v.game),
+    max: tableMax(v),
     canStart: !why,
     startWhy: why,
     fill: !!v.rules.fill,

@@ -4,7 +4,7 @@
  * Nichts scrollt: fitLobby rückt die Inhalte stufenweise zusammen, bis sie in die verfügbare Höhe passen.
  */
 import { LOBBY_CHAT_MAX, MIN_SEATS } from '../../game/constants';
-import { maxSeats, seatLimit } from '../../game/state';
+import { maxSeats, seatLimit, tableMax } from '../../game/state';
 import { startPlan } from '../../game/seats';
 import { initial } from '../../game/names-filter';
 import { LOBBY_TALK, seatStuff } from '../../content/texts/seat';
@@ -141,11 +141,11 @@ function emptySeat(host: boolean, fill: boolean, i: number): string {
   return `<li class="${cls}"><span class="freet">${fill ? 'KI beim Start' : 'frei'}</span></li>`;
 }
 
-/** Platzzahl als Zahl-Sticker mit Minus und Plus: nie weniger als die Menschen am Tisch, nie mehr als das Spiel erlaubt. */
+/** Platzzahl als Zahl-Sticker mit Minus und Plus: nie weniger als die Menschen am Tisch, nie mehr als erlaubt (tableMax). */
 function seatControl(v: View, flip: boolean): string {
   const n = seatLimit(v);
   const lo = Math.max(MIN_SEATS, v.players.filter((p) => !p.bot).length);
-  const hi = maxSeats(v.game);
+  const hi = tableMax(v);
   return (
     '<div class="stepper" role="group" aria-label="Plätze am Tisch">' +
     `<button class="stp" data-act="seats" data-d="-1" aria-label="ein Platz weniger"${n <= lo ? ' disabled' : ''}>${ICON_MINUS}</button>` +

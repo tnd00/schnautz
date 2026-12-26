@@ -45,7 +45,7 @@ import { act } from '../../src/game/actions';
 import { lobbyFromView } from '../../src/game/flow';
 import { setOpenGuard } from '../../src/game/open-guard';
 import { seatGuest, successorOf, takeSeat } from '../../src/game/seats';
-import { addBot, addLog, newState } from '../../src/game/state';
+import { addBot, addLog, newState, removePlayer } from '../../src/game/state';
 import type { Action, State, View } from '../../src/game/types';
 import { autoStart } from '../../src/net/autostart';
 import { CALL } from '../../src/net/call';
@@ -530,8 +530,10 @@ describe('Gastgeber fehlt', () => {
   });
 
   it('Setzt sich jemand auf einen KI-Platz, war das kein Tipp des Gastgebers, eine neue KI schon', async () => {
-    await go('h', { type: 'rules', rules: { seats: 8 } });
-    for (let i = 0; i < 4; i++) expect(addBot(st)).toBeNull();
+    // Offen sitzen höchstens 6: Gastgeber, Anna, drei KIs für die Übernahmen und am Ende eine neue
+    removePlayer(st, BEN);
+    await go('h', { type: 'rules', rules: { seats: 6 } });
+    for (let i = 0; i < 3; i++) expect(addBot(st)).toBeNull();
     await go(ANNA, { type: 'ready' });
     const ki = () => st.players.find((p) => p.bot)!.id;
     for (const ms of [CALL.lobby, CALL.lobby, 30_000]) {

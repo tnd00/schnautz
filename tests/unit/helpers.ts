@@ -157,6 +157,7 @@ export const REJECT_SAMPLES: Readonly<Record<RejectCode, RejectArgs | undefined>
   'open.game': { g: 'durak' },
   'open.turn': { min: 15, max: 30 },
   'open.rules': { max: 3 },
+  'open.seats': { max: 6 },
   'sh.swapOver': undefined,
   'sh.swapping': undefined,
   'sh.noFour': undefined,

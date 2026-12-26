@@ -119,7 +119,7 @@
       ],
       "limit": 4,
       "min": 2,
-      "max": 8,
+      "max": 6,
       "canStart": true,
       "startWhy": "",
       "fill": false,

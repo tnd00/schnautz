@@ -1,5 +1,14 @@
 /* Einziger Einstiegspunkt für alle Spielzüge. Der Gastgeber ruft act() für eigene Züge, Gäste und KIs auf. */
-import { CHAT_MAX, EMOTES_ALL, LOBBY_CHAT_MAX, OPEN_RULES_MAX, SOUNDS_ALL, TOSS_ALL, turnDefault } from './constants';
+import {
+  CHAT_MAX,
+  EMOTES_ALL,
+  LOBBY_CHAT_MAX,
+  OPEN_RULES_MAX,
+  OPEN_SEATS_MAX,
+  SOUNDS_ALL,
+  TOSS_ALL,
+  turnDefault,
+} from './constants';
 import { beginGame, checkReady, nextRound, toLobby } from './flow';
 import { checkInstant, endTurn, renewMiddle } from './schnautz';
 import { shAct, shAuto, shBegin } from './shithead';
@@ -171,6 +180,8 @@ export function act(st: State, pid: string, a: Action, rng?: Rng, auto = false):
         // aus der Liste als Mensch am Tisch sitzt
         if (!st.rules.open && !openGuard()?.names(st)) return rj('open.names');
         if (strangerSits(st)) return rj('open.locked');
+        if (!st.rules.open && st.players.filter((p) => !p.bot).length > OPEN_SEATS_MAX)
+          return rj('open.seats', { max: OPEN_SEATS_MAX });
       }
       {
         const next = sanitizeRules(a.rules, st.rules);

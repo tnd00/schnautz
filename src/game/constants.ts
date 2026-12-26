@@ -167,6 +167,8 @@ export const turnDefault = (g: GameKind): number => (g === 'pasch' ? 30 : DEFAUL
 export const openTurnSecs = (g: GameKind): readonly number[] => (g === 'pasch' ? [20, 30, 45] : [15, 20, 30]);
 /** W62: höchstens so viele Sonderregeln an offenen Tischen, nur wenn der Gastgeber Premium (`cosm.vis`) hat */
 export const OPEN_RULES_MAX = 3;
+/** An offenen Tischen sitzen höchstens so viele, in der Party gilt MAX_SEATS (Entscheidung des Users, 26.12.2026) */
+export const OPEN_SEATS_MAX = 6;
 /** W37: Grundeinsätze an offenen Tischen, 100 mal 1 bis 32 (docs/konzept-geld.md der App) */
 export const STAKES: readonly number[] = [100, 200, 400, 800, 1600, 3200];
 

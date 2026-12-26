@@ -91,6 +91,7 @@ export const REJECT_TEXT: Readonly<Record<RejectCode, Tpl>> = {
     f.num('max')
       ? `Open tables allow at most ${f.num('max')} house rules.`
       : 'House rules at open tables need Premium in the app.',
+  'open.seats': 'Open tables seat {max} people at most.',
   'sh.swapOver': 'Swapping only works before the start.',
   'sh.swapping': "Swapping first. We start once everyone's done swapping.",
   'sh.noFour': "You don't have a 4.",

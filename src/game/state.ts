@@ -1,6 +1,16 @@
 import { BOT_NAMES } from '../content/names';
 import { rnd } from './cards';
-import { CB_TARGETS, cloneRules, DEFAULT_RULES, LOG_LIMIT, MAX_SEATS, MIN_SEATS, STAKES, TURN_SECS } from './constants';
+import {
+  CB_TARGETS,
+  cloneRules,
+  DEFAULT_RULES,
+  LOG_LIMIT,
+  MAX_SEATS,
+  MIN_SEATS,
+  OPEN_SEATS_MAX,
+  STAKES,
+  TURN_SECS,
+} from './constants';
 import type { GameKind, LogEntry, LogInput, Player, PlayerStats, Rng, Rules, ShRules, State } from './types';
 import { isGame, setReign } from './games';
 import { rj, type Reject } from './reject';
@@ -138,9 +148,17 @@ export const MAX_SEATS_ALL = Math.max(...Object.values(MAX_SEATS));
 /** Höchstzahl am Tisch für dieses Spiel. */
 export const maxSeats = (game: GameKind): number => MAX_SEATS[game] ?? MIN_SEATS;
 
-/** So viele Plätze hat der Tisch gerade: eingestellt, aber nie mehr als das Spiel erlaubt. */
-export const seatLimit = (st: { rules: Rules; game: GameKind }): number =>
-  Math.max(MIN_SEATS, Math.min(st.rules.seats || MIN_SEATS, maxSeats(st.game)));
+type SeatsAt = { rules: Rules; game: GameKind; players: readonly Player[] };
+
+/** Höchstzahl an diesem Tisch. Wer an einem offenen schon sitzt, bleibt, auch über OPEN_SEATS_MAX (Tische vor 2.33). */
+export const tableMax = (st: SeatsAt): number =>
+  st.rules.open
+    ? Math.max(st.players.filter((p) => !p.bot).length, Math.min(OPEN_SEATS_MAX, maxSeats(st.game)))
+    : maxSeats(st.game);
+
+/** So viele Plätze hat der Tisch gerade: eingestellt, aber nie mehr als Spiel und offener Tisch erlauben. */
+export const seatLimit = (st: SeatsAt): number =>
+  Math.max(MIN_SEATS, Math.min(st.rules.seats || MIN_SEATS, tableMax(st)));
 
 /** Ähnlich aussehende kleine Zeichen auf ein lateinisches (kyrillisch, griechisch) */
 const LOOK: Record<string, string> = {
