@@ -252,7 +252,7 @@ export type AbortSeat = [id: string, place: number, f?: number, acc?: string];
 
 /**
  * W97: Wertung der zuletzt beendeten Partie, festgehalten im Moment des Endes (countEvening). Wer das Ende verpasst
- * hat, bekommt sein Ergebnis daraus nach. Bit 4 in `rk` heißt: Den Platz hat seither ein anderer Mensch übernommen
+ * hat, bekommt sein Ergebnis daraus nach. Bit 4 in `rk` heißt: Den Platz hat jemand anderes erspielt
  */
 export interface LastGame {
   g: GameKind;

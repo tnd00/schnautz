@@ -70,7 +70,8 @@ export function finalRanking(t: Table): AbortSeat[] {
   const place = placesOf(t, seats);
   return seats
     .map((p): AbortSeat => {
-      const f = (p.gone ? 1 : 0) | (p.bot ? 2 : 0);
+      // Bit 4 wie in takeSeat: Den Platz hat die KI erspielt (`late`), wer jetzt dort sitzt, bekommt ihn nie nachgereicht
+      const f = (p.gone ? 1 : 0) | (p.bot ? 2 : 0) | (p.late ? 4 : 0);
       return p.acc ? [p.id, place.get(p.id)!, f, p.acc] : [p.id, place.get(p.id)!, f];
     })
     .sort((a, b) => a[1] - b[1]);

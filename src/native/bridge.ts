@@ -1490,7 +1490,8 @@ export const frame = {
           return poke();
         }
         if (!App.role) return;
-        if (c.why) return leaveTable();
+        // Der Server hat das Setzen abgelehnt, die Person geht nicht von selbst
+        if (c.why) return leaveTable(undefined, false);
         return askOut();
       }
       case 'open':

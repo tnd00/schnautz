@@ -33,11 +33,11 @@ function tisch(stake: boolean): State {
 }
 
 /** Geht als `me`, bis der Tisch weg ist, und nennt, was die App erfährt */
-async function geht(st: State, me: string, why?: 'slow'): Promise<unknown[]> {
+async function geht(st: State, me: string, ...wie: Parameters<typeof leaveTable>): Promise<unknown[]> {
   Object.assign(App, { me, role: me === 'h' ? 'host' : 'guest', code: 'ABCDE', view: viewFor(st, me) });
   const left: unknown[] = [];
   watch.left = (v) => left.push(matchOf(v, App.code));
-  leaveTable(why);
+  leaveTable(...wie);
   await vi.waitFor(() => expect(App.view).toBeNull());
   return left;
 }
@@ -76,6 +76,8 @@ it('Gast und Gastgeber melden die laufende Partie wie in `result`, der Gastgeber
 it('nichts ohne Einsatz, nach dem Ende und wenn die Uhr jemanden vom Platz nimmt', async () => {
   expect(await geht(tisch(false), 'p1')).toEqual([]);
   expect(await geht(tisch(true), 'h', 'slow')).toEqual([]);
+  // Der Server hat das Setzen abgelehnt (`leave` mit why aus der App)
+  expect(await geht(tisch(true), 'p1', undefined, false)).toEqual([]);
   const over = tisch(true);
   over.phase = 'over';
   expect(await geht(over, 'p1')).toEqual([]);

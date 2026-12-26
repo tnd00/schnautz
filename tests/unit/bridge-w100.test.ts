@@ -251,7 +251,8 @@ describe('Befehle', () => {
     expect(posted.at(-1)).toMatchObject({ e: 'ask', op: 'leave' });
     expect(leaveTable).not.toHaveBeenCalled();
     br.frame.send({ t: 'leave', why: 'stake' });
-    expect(leaveTable).toHaveBeenCalledExactlyOnceWith();
+    // Ohne `left`: Der Server hat das Setzen abgelehnt, die Person ging nicht selbst
+    expect(leaveTable).toHaveBeenCalledExactlyOnceWith(undefined, false);
   });
 
   it('account sagt dem hello, dass es ein Konto gibt', async () => {

@@ -67,6 +67,13 @@ describe('Platz einer KI, die schon als Erste fertig war', () => {
     expect(act(st, 'h', { type: 'tolobby' })).toBeNull();
     expect(act(st, 'h', { type: 'start' }, rngF(3))).toBeNull();
     expect(P(st, 'p2').late).toBeUndefined();
+    // Wer das Ende verpasst hat und erst jetzt wiederkommt, bekommt den Sieg der KI auch nicht nachgereicht
+    expect(viewFor(st, 'p2').prev).toBeUndefined();
+    expect(viewFor(st, 'h').prev?.rk.map((x) => x.slice(0, 2))).toEqual([
+      ['p2', 1],
+      ['h', 2],
+      ['p1', 3],
+    ]);
   });
 
   it('Shithead: Die KI selbst und wer noch mitgespielt hat, bekommen Sieg und Krone', () => {
