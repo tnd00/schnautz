@@ -174,8 +174,7 @@ describe('Schocken am nativen Tisch', () => {
      * zeigt und liest sie vor. Namen, die an einem offenen Becher ohnehin stehen, zählen nicht
      */
     const verraet = (s: J, geheim: readonly string[], offen: readonly string[], wo: string): void => {
-      const { kino: _, ...rest } = s;
-      const alle = [...texte(rest), ...texte(net.emit.mock.calls)];
+      const alle = [...texte({ ...s, kino: 0 }), ...texte(net.emit.mock.calls)];
       zaehle('geheim');
       for (const g of geheim)
         if (!offen.includes(g)) for (const t of alle) if (t.includes(g)) note(`${wo} nennt ${g}: ${t}`, geheim);

@@ -97,8 +97,8 @@
         "title": "Lüften und Deckel",
         "jump": "Deckel",
         "paragraphs": [
-          "Haben alle geworfen, gehen die Becher reihum hoch. Der niedrigste Wurf bekommt so viele Deckel, wie der höchste wert ist. Sie kommen aus der Mitte. Ist die leer, gibt der höchste Wurf eigene Deckel ab.",
-          "Sobald die Mitte leer ist, bist du ohne Deckel fein raus und schaust den anderen zu. Die nächste Runde beginnt, wer zuletzt Deckel bekommen hat.",
+          "Haben alle geworfen, gehen die Becher reihum hoch. Der niedrigste Wurf bekommt so viele Deckel, wie der höchste wert ist. Sie kommen aus der Mitte. Reicht es dort nicht, gibt es nur den Rest. Ist die Mitte leer, gibt der höchste Wurf eigene Deckel ab, höchstens alle, die er hat.",
+          "Sobald die Mitte leer ist, bist du ohne Deckel fein raus und schaust den anderen zu. Die nächste Runde beginnt, wer zuletzt Deckel bekommen hat, die nächste Hälfte, wer die letzte verloren hat.",
           "Bei Schock aus bekommt der niedrigste Wurf sofort alle 13 Deckel, auch die schon verteilten. Damit ist die Hälfte vorbei."
         ]
       },
