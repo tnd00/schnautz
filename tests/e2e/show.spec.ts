@@ -32,6 +32,7 @@ test('App führt die Show, das Rad übersteht den Neustart der App, nach einem A
   const app = await appPage(browser, errors);
   const code = await hostTable(app, 'Tina');
   const guest = errors.watch(await (await desktop(browser)).newPage(), 'gast');
+  // Übernimmt der Gast schon beim Neustart der App, wird er danach wieder Gast und behält trotzdem die Show
   await joinTable(guest, code, 'Kalle', '&hostlost=3000');
   await expect.poll(async () => (await view(app))?.players.length).toBe(2);
 
