@@ -341,6 +341,31 @@ describe('W36 result', () => {
     expect(events('result')).toEqual([{ ...load('nachricht-result.json'), place: 1, bombs: 2 }]);
   });
 
+  it('W123: nur die eigenen Momente, wie im Beispiel', async () => {
+    const { App } = await import('../../src/ui/app');
+    const { H } = await import('../../src/net/host');
+    const { viewFor } = await import('../../src/game/view');
+    const st = await table();
+    const rk = (load('nachricht-result.json').ranking as { id: string; place: number }[]).map(
+      (r) => [r.id, r.place, r.id.startsWith('b-') ? (r.place === 3 ? 3 : 2) : 0] as [string, number, number],
+    );
+    st.prev = {
+      g: 'shithead',
+      s: 1765289000000,
+      m: 3,
+      rk,
+      b: { h: 1, g: 2 },
+      mo: { h: { verbrannt: 2, bombe: 1, kein: 1 }, g: { bombe: 2 } },
+    };
+    Object.assign(App, { role: 'host', me: 'h', code: 'ABCDE' });
+    H.st = st;
+    br.initBridge();
+    await show(view(st, 'play', 1));
+    await show({ ...view(st, 'over', 2), prev: viewFor(st, 'h').prev });
+    expect(events('result')).toEqual([load('nachricht-result-momente.json')]);
+    expect(viewFor(st, 'g').prev?.mo).toEqual({ g: { bombe: 2 } });
+  });
+
   it('wartet, bis die Zeremonie den Verlierer enthüllt hat', async () => {
     const { App, watch } = await import('../../src/ui/app');
     const { H } = await import('../../src/net/host');

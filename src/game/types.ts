@@ -276,6 +276,8 @@ export interface EveningRow {
   /** Eine KI. Wer mitten in der Partie geht, behält seine Menschen-Zeile, die KI auf dem Platz bekommt eine eigene */
   bot?: true;
   g: Partial<Record<GameKind, EveningCount>>;
+  /** W123: Momente über den Abend, Zahl je Weg. Bleibt beim Gastgeber (viewFor) */
+  mo?: Record<string, number>;
 }
 
 /** W37 Fall 12: Platz in der Abbruch-Wertung, `f` Bits: 1 ging (Gastgeber, der abbricht, oder Mensch mitten in der Partie), 2 KI */
@@ -294,6 +296,20 @@ export interface LastGame {
   rk: AbortSeat[];
   /** Shithead: Bomben je Platz */
   b?: Record<string, number>;
+  /** W123: Momente je Platz und Weg (src/game/momente.ts), in der Ansicht nur der eigene Platz */
+  mo?: Record<string, Record<string, number>>;
+}
+
+/** W123: Zählwerk der laufenden Partie, steht in keiner Ansicht */
+export interface Momente {
+  /** So weit ist der Verlauf ausgewertet */
+  at: number;
+  /** Zahl je Platz und Weg */
+  n: Record<string, Record<string, number>>;
+  /** Plätze, auf denen in dieser Partie irgendwann die KI saß */
+  ki: string[];
+  /** Merker für Momente, die erst später fertig werden */
+  m: Record<string, string>;
 }
 
 /** W33: Bilanz des Abends, solange der Tisch lebt (Gastgeberwechsel, Spielwechsel, Gehen und Übernehmen) */
@@ -848,6 +864,8 @@ export interface State {
   evening?: Evening;
   /** W97: Wertung der zuletzt beendeten Partie, in der Ansicht nur für Leute, die in ihr saßen */
   prev?: LastGame;
+  /** W123: Momente der laufenden Partie, nur beim Gastgeber */
+  mo?: Momente;
   /**
    * Nummer der letzten Partie um Coins (`evening.starts`), die mit nur einem Menschen begann (goStake). Dort setzt
    * niemand, auch nicht, wer später dazukommt. Kämen die Coins allein in den Topf und ginge die Person mittendrin, gäbe

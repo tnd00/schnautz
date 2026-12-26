@@ -1,0 +1,135 @@
+/*
+ * W123: Momente einer Partie für die Herausforderungen der App (Vertrag docs/plans/2026-12-26-herausforderungen.md im
+ * Swift-Repo). Gezählt wird beim Gastgeber aus dem Verlauf, außen um jeden Zug (actions.ts), nie in den Spielen. Es
+ * zählt nur, was die Person selbst getan hat: `actor` hat den Zug geschickt und die KI hat nicht für sie gezogen. Was
+ * erst später fertig wird (ein Angriff, eine Runde), hängt an Merkern in `m`. Am Partieende wandern die Zahlen in
+ * `st.prev` und in die Zeilen des Abends, vorher steht in keiner Ansicht etwas davon.
+ */
+import { pIdx } from './state';
+import type { LogEntry, Momente, State } from './types';
+
+/** Wege, die am Ergebnis hängen: nur ohne KI auf dem Platz, von Anfang bis Ende */
+const AM_ENDE = ['letztes', 'kein', 'hundert', 'p250', 'ruf'];
+
+/** Merker, wessen Hand bei Schnautz zuletzt die KI getauscht hat */
+const HAND = 'h-';
+/** Merker für ein Pasch-Endergebnis über 250, setzt paEnd (die Summe kennt nur das nachgeladene Spiel) */
+export const P250 = 'p250-';
+
+/** Eine Partie beginnt (beginGame), `at` ist der Stand des Verlaufs davor */
+export const newMomente = (at: number): Momente => ({ at, n: {}, ki: [], m: {} });
+
+const plus = (M: Momente, id: string, weg: string): void => {
+  const n = (M.n[id] ??= {});
+  n[weg] = (n[weg] ?? 0) + 1;
+};
+
+/**
+ * Alles Neue im Verlauf auswerten. `actor` hat gerade gezogen, null heißt, die KI oder die Uhr war es. Läuft nach
+ * jedem Zug und noch einmal davor, falls inzwischen etwas an act() vorbei geschah.
+ */
+export function countMomente(st: State, actor: string | null): void {
+  const M = st.mo;
+  if (!M || st.n <= M.at) return;
+  const me = actor && !st.players[pIdx(st, actor)]?.bot ? actor : null;
+  for (const e of st.log) if (e.n > M.at) note(st, M, e, !!e.p && e.p === me ? e.p : null);
+  M.at = st.n;
+  for (const p of st.players) if (p.bot && !M.ki.includes(p.id)) M.ki.push(p.id);
+  if (st.phase === 'over') finish(st, M);
+}
+
+/** Ein Eintrag, `own` ist die Person dahinter, wenn sie ihn selbst ausgelöst hat */
+function note(st: State, M: Momente, e: LogEntry, own: string | null): void {
+  const m = M.m;
+  switch (e.k) {
+    // Schnautz: Wer die letzte Karte selbst geholt hat, dem gehört die Hand. Beim Austeilen gehört sie allen
+    case 'round':
+      for (const k of Object.keys(m)) if (k.startsWith(HAND)) delete m[k];
+      return;
+    case 'swap':
+    case 'swapAll':
+    case 'take':
+      if (own) delete m[HAND + own];
+      else if (e.p) m[HAND + e.p] = '1';
+      return;
+    case 'result': {
+      const vals = st.result && 'vals' in st.result ? st.result.vals : {};
+      for (const [id, v] of Object.entries(vals))
+        if ((v.kind === 'schnautz' || v.kind === 'feuer') && !m[HAND + id] && !st.players[pIdx(st, id)]?.bot)
+          plus(M, id, v.kind === 'feuer' ? 'feuer' : 's31');
+      return;
+    }
+    // Shithead: Eine 10 zählt nur, wenn vorher etwas lag. Wie viele Karten sie mitbringt, steht im Eintrag davor
+    case 'shplay':
+      m.cnt = String(e.cards.length);
+      return;
+    case 'shburn':
+      if (own && (e.four || e.cnt > Number(m.cnt))) plus(M, own, e.four ? 'bombe' : 'verbrannt');
+      return;
+    // Durak: `lead` hat selbst eröffnet, `ki` heißt, die KI hat in diesem Angriff mitgeschlagen
+    case 'dkattack':
+      if (!e.lead) return;
+      m.lead = own ?? '';
+      delete m.ki;
+      return;
+    case 'dkdefend':
+      if (!own) m.ki = '1';
+      return;
+    case 'dkbito':
+      if (!e.p || m.ki || st.players[pIdx(st, e.p)]?.bot) return;
+      plus(M, e.p, 'abwehr');
+      if (e.cnt >= 12) plus(M, e.p, 'sechs');
+      return;
+    case 'dkpickup':
+      if (m.lead && m.lead !== e.p) plus(M, m.lead, 'druck');
+      return;
+    // Spicker
+    case 'cbcabo':
+      m.ruf = own ?? '';
+      return;
+    case 'cbround':
+      if (e.ok && m.ruf && m.ruf === e.caller) plus(M, m.ruf, 'ruf');
+      delete m.ruf;
+      return;
+    case 'cbspy':
+      if (own) plus(M, own, 'spion');
+      return;
+    case 'cbreset':
+      if (e.p) plus(M, e.p, 'hundert');
+      return;
+    // Pasch: jeder Wurf einmal, nicht noch einmal, wenn schon vorher so ein Wurf lag. Ohne Anwürfeln und Stechen
+    case 'paroll': {
+      if (e.s || e.o) return;
+      const augen = new Set(e.d);
+      const weg = augen.size === 1 ? 'pasch' : augen.size === 5 && !(augen.has(1) && augen.has(6)) ? 'strasse' : '';
+      if (own && weg && (e.r === 1 || m.wurf !== weg)) plus(M, own, weg);
+      m.wurf = weg;
+      return;
+    }
+  }
+}
+
+/** Partie vorbei: was am Ergebnis hängt, dann alles zur Wertung der Partie und in den Abend */
+function finish(st: State, M: Momente): void {
+  delete st.mo;
+  for (const p of st.players) {
+    if (p.bot || p.away || M.ki.includes(p.id)) {
+      for (const weg of AM_ENDE) delete M.n[p.id]?.[weg];
+      continue;
+    }
+    if (st.game === 'schnautz' && st.winner === p.id && p.lives === 0) plus(M, p.id, 'letztes');
+    if (st.game === 'shithead' && st.sh?.finished.includes(p.id)) plus(M, p.id, 'kein');
+    if (M.m[P250 + p.id]) plus(M, p.id, 'p250');
+  }
+  const mo = Object.fromEntries(Object.entries(M.n).filter(([, n]) => Object.keys(n).length));
+  if (!Object.keys(mo).length) return;
+  if (st.prev) st.prev.mo = mo;
+  // Für die Party als Spielshow (a0, 26.12.2026): je Person über den Abend, noch ohne Anzeige
+  for (const [id, n] of Object.entries(mo)) {
+    const r = st.evening?.rows.find((x) => x.id === id);
+    // Spielt die KI den Platz zu Ende, gehört ihr die Zeile, nicht der Person, die ging
+    if (!r || r.bot) continue;
+    const sum = (r.mo ??= {});
+    for (const [weg, x] of Object.entries(n)) sum[weg] = (sum[weg] ?? 0) + x;
+  }
+}

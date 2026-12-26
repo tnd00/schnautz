@@ -2,6 +2,7 @@
 import { startGame, startRound } from './schnautz';
 import { awaitReturn, setHost, syncSeats } from './seats';
 import { countStart, detachEvening, newEvening } from './evening';
+import { newMomente } from './momente';
 import { abortable, abortStake } from './abort';
 import { shBegin, shStart } from './shithead';
 import { addLog, migrate, newState, pIdx, removePlayer, sanitizeRules, seated } from './state';
@@ -65,9 +66,12 @@ export function beginGame(st: State, rng?: Rng, keepOffline = false): ActResult 
         delete p.sl;
         delete p.dh;
       }
+  const at = st.n;
   const err = beginOf(st, rng, keepOffline);
-  if (!err) countStart(st);
-  return err;
+  if (err) return err;
+  countStart(st);
+  st.mo = newMomente(at);
+  return null;
 }
 
 function beginOf(st: State, rng: Rng | undefined, keepOffline: boolean): ActResult {

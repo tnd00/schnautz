@@ -29,6 +29,8 @@ export interface GameResult {
   bots: number;
   /** Shithead: eigene Bomben der Partie, sonst 0 */
   bombs: number;
+  /** W123: eigene Momente der Partie, Zahl je Weg, nur Werte über 0. Fehlt, wenn es keine gab, und bei Abbruch */
+  momente?: Record<string, number>;
   /** Vom ersten zum letzten Platz, Gleiche teilen sich `place` (Reihenfolge nach Spielregel, sonst wie am Tisch) */
   ranking: ResultSeat[];
 }
@@ -79,7 +81,10 @@ function fromRank(
 /** W97: Ergebnis der zuletzt beendeten Partie für `v.me`, null, wer nicht in ihr saß (viewFor schickt sie dann nicht) */
 export function lastResultOf(v: View, code: string): GameResult | null {
   const p = v.prev;
-  return p ? fromRank(v, { game: p.g, table: `${code}-${int(p.s)}`, n: int(p.m) }, p.rk, int(p.b?.[v.me])) : null;
+  if (!p) return null;
+  const r = fromRank(v, { game: p.g, table: `${code}-${int(p.s)}`, n: int(p.m) }, p.rk, int(p.b?.[v.me]));
+  const mo = p.mo?.[v.me];
+  return mo ? { ...r, momente: mo } : r;
 }
 
 /**

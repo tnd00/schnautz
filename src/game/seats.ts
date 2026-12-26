@@ -137,6 +137,7 @@ export function takeSeat(st: State, seatId: string, name: string): void {
   // W97: Die letzte Partie hat hier jemand anderes gespielt, ihre Wertung (mit fremden Konten) bekommt der Neue nicht
   const last = st.prev?.rk.find(([id]) => id === p.id);
   if (last) last[2] = (last[2] ?? 0) | 4;
+  delete st.mo?.n[p.id];
   // Sieg, Krone und Bilanz hat die KI erspielt, die hier schon fertig war
   delete p.late;
   if (st.phase === 'play' && betPart(st)?.finished.includes(p.id)) p.late = true;

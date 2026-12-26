@@ -451,7 +451,13 @@ function common(t: O, whole: boolean): void {
       m: num(p.m),
       rk: arr(p.rk).map(rankSeat),
       ...(p.b != null ? { b: rec(p.b, num) } : {}),
+      ...(p.mo != null ? { mo: rec(p.mo, (x) => rec(x, num)) } : {}),
     };
+  }
+  // W123: nur im Stand bei der Übergabe
+  if (t.mo != null) {
+    const m = obj(t.mo);
+    t.mo = { at: count(m.at), n: rec(m.n, (x) => rec(x, num)), ki: ids(m.ki), m: rec(m.m, idOpt) };
   }
   if (t.solo != null) t.solo = num(t.solo);
   if (t.votes != null) t.votes = rec(t.votes, (g) => (isGame(g) ? g : bad()));

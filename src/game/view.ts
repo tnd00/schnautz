@@ -63,8 +63,12 @@ export function viewFor(st: State, pid: string, ownKnow = false): View {
   // Die Sperrliste (Namen und Schlüssel) verlässt den Gastgeber nie
   delete copy.ban;
   delete copy.paid;
+  // W123: Momente gehen erst nach dem Ende hinaus und jedem nur die eigenen
+  delete copy.mo;
+  copy.evening?.rows.forEach((r) => delete r.mo);
   // W97: Die Wertung der letzten Partie geht nur an Leute, die in ihr saßen
   if (!copy.prev?.rk.some(([id, , f = 0]) => id === pid && !(f & 4))) delete copy.prev;
+  else if (copy.prev?.mo) copy.prev.mo = copy.prev.mo[pid] ? { [pid]: copy.prev.mo[pid] } : undefined;
   // W33: Den Abend liest nur die Lobby, in der Partie bleibt die Ansicht ohne ihn klein (Gäste merken ihn, guest.ts)
   if (st.phase !== 'lobby') delete copy.evening;
   // W37: Fremde Konto-Kennungen nur am Tisch mit Einsatz und dort von Start bis Partieende (Fall 12, Entscheidung des

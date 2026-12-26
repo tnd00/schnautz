@@ -10,6 +10,7 @@ import {
   turnDefault,
 } from './constants';
 import { beginGame, checkReady, nextRound, toLobby } from './flow';
+import { countMomente } from './momente';
 import { checkInstant, endTurn, renewMiddle } from './schnautz';
 import { shAct, shAuto, shBegin } from './shithead';
 import { challenge, rematchOpen } from './rematch';
@@ -97,6 +98,14 @@ const stakeChange = (r: unknown, cur?: number): boolean =>
 const unready = (st: State): void => st.players.forEach((p) => (p.ready = false));
 
 export function act(st: State, pid: string, a: Action, rng?: Rng, auto = false): ActResult {
+  // W123: Momente zählt der Verlauf, was vorher an act() vorbei geschah, war die KI
+  countMomente(st, null);
+  const err = perform(st, pid, a, rng, auto);
+  countMomente(st, auto ? null : pid);
+  return err;
+}
+
+function perform(st: State, pid: string, a: Action, rng: Rng | undefined, auto: boolean): ActResult {
   if (!a || typeof a.type !== 'string') return rj('any.unknown');
   migrate(st);
   const pi = pIdx(st, pid);
@@ -417,6 +426,11 @@ function gameMove(st: State, pid: string, pi: number, a: Action, rng?: Rng): Act
 
 /** Einfacher Ersatzzug, wenn ein Zug der KI abgelehnt wurde. Das Spiel darf nie hängen. */
 export function fallbackMove(st: State, pid: string, rng?: Rng): void {
+  plainMove(st, pid, rng);
+  countMomente(st, null);
+}
+
+function plainMove(st: State, pid: string, rng?: Rng): void {
   switch (st.game) {
     case 'shithead':
       if (st.phase === 'swap') act(st, pid, { type: 'shready' }, rng, true);

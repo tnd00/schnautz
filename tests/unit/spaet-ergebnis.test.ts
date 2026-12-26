@@ -120,7 +120,9 @@ describe('W97 Wertung im Stand (prev)', () => {
         const name = `${game} ${seed}`;
         expect(v.prev, name).toMatchObject({ g: game, m: 1, s: 1765289000000 });
         // Ohne prev rechnet resultOf aus der Ansicht am Partieende wie bis 2.27
-        expect(t.resultOf(v, 'ABCDE'), name).toEqual(t.resultOf({ ...v, prev: undefined }, 'ABCDE'));
+        expect({ ...t.resultOf(v, 'ABCDE'), momente: undefined }, name).toEqual(
+          t.resultOf({ ...v, prev: undefined }, 'ABCDE'),
+        );
         const r = t.resultOf(v, 'ABCDE')!;
         expect(r.ranking.map((x) => x.id).sort(), name).toEqual(['g', 'h', 'k']);
         expect(r.ranking.find((x) => x.id === 'k')!.left, name).toBe(seed % 2 ? true : undefined);
@@ -178,9 +180,14 @@ describe('W97 Wertung im Stand (prev)', () => {
     const clean = structuredClone(v);
     expect(t.sanitizeView(clean)).toBe(true);
     expect(clean.prev).toEqual(v.prev);
-    expect(t.viewFor(t.lobbyFromView(clean, 'g'), 'k').prev).toEqual(v.prev);
+    // W123: Wer nach einem Absturz übernimmt, kennt nur die eigenen Momente, die der anderen sind dann weg
+    const neu = t.lobbyFromView(clean, 'g');
+    expect(v.prev!.mo).toHaveProperty('g');
+    expect(t.viewFor(neu, 'g').prev).toEqual(v.prev);
+    expect(t.viewFor(neu, 'k').prev).toEqual({ ...v.prev, mo: undefined });
     for (const bad of [
       { ...v.prev!, g: 'poker' },
+      { ...v.prev!, mo: { g: { '"><x': 1 } } },
       { ...v.prev!, rk: 7 },
       { ...v.prev!, rk: [['<img>', 1]] },
       { ...v.prev!, rk: [null] },
@@ -435,7 +442,10 @@ describe('W97 Nachreichen über die Brücke', () => {
     await show(t.viewFor(t.st, 'g'));
     const ex = load('nachricht-result-late.json');
     const shape = (o: object) => Object.keys(o).sort();
-    expect(shape(results()[0])).toEqual(shape(ex));
-    expect(results()[0].late).toBe(true);
+    // W123: Momente gibt es nur, wenn der Person etwas gelang, spät gemeldet genauso wie sofort
+    const { momente, ...rest } = results()[0];
+    expect(shape(rest)).toEqual(shape(ex));
+    expect(rest.late).toBe(true);
+    expect(momente).toEqual(t.st.prev!.mo!.g);
   });
 });

@@ -216,11 +216,16 @@ export function asEvening(x: unknown): Evening | null {
   const rows: EveningRow[] = [];
   for (const r of o.rows.slice(0, EVENING_ROWS) as unknown[]) {
     if (!r || typeof r !== 'object') continue;
-    const { id, name, bot, g } = r as Record<string, unknown>;
+    const { id, name, bot, g, mo } = r as Record<string, unknown>;
     if (typeof id !== 'string' || typeof name !== 'string' || !g || typeof g !== 'object') continue;
     const row: EveningRow = { id: id.slice(0, 40), name: cut(name, 40), g: {} };
     if (bot === true) row.bot = true;
     for (const [k, c] of Object.entries(g)) if (isGame(k) && isCount(c)) row.g[k] = [...c];
+    if (mo && typeof mo === 'object')
+      row.mo = Object.fromEntries(Object.entries(mo).filter(([, n]) => Number.isSafeInteger(n))) as Record<
+        string,
+        number
+      >;
     rows.push(row);
   }
   const count = (n: unknown): number => Math.min(COUNT_MAX, Math.max(0, n as number));
