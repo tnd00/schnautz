@@ -258,8 +258,9 @@ export function seatOf(v: View, p: Player, m: SeatModel | null, x: SeatBits): J 
   const hide = App.zerHide === p.id;
   const rg = reignOf(v);
   const zeichen =
-    // Am Partieende trägt das Etikett dasselbe Zeichen, dann kein zweites (wie reignHTML)
-    hide || x.late || lateOut(v, p.id) || (v.phase === 'over' && labeled(v, p.id))
+    // Am Partieende trägt das Etikett dasselbe Zeichen, dann kein zweites (wie reignHTML). Der Stand davor (Schocken
+    // beim Lüften) behält seins, sonst stünde vor dem ersten Becher fest, wer verliert
+    x.late || lateOut(v, p.id) || (v.phase === 'over' && (hide || labeled(v, p.id)))
       ? []
       : [rg?.win === p.id && 'krone', rg?.lose === p.id && x.lose].filter(Boolean);
   const st = new Set((m?.st ?? []).map((s) => STATE[s]).filter(Boolean));
