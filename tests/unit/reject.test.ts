@@ -54,8 +54,8 @@ describe('Codeliste', () => {
   it('hat jeden Code genau einmal, alle in einer der Gruppen', () => {
     expect(new Set(REJECT_CODES).size).toBe(REJECT_CODES.length);
     for (const e of REJECT_CODES)
-      expect(e).toMatch(/^(?:any|seat|net|open|sh|dk|cb|sz|pa|bet|host|vote|chat|heart|stake|acc)\.[a-z][A-Za-z]+$/);
-    expect(REJECT_CODES.length).toBe(165);
+      expect(e).toMatch(/^(?:any|seat|net|open|sh|dk|cb|sz|pa|sc|bet|host|vote|chat|heart|stake|acc)\.[a-z][A-Za-z]+$/);
+    expect(REJECT_CODES.length).toBe(175);
   });
 
   it('erkennt Codes und Ablehnungen', () => {
@@ -166,6 +166,7 @@ describe('Phasengrund', () => {
     swap: 'sh.swapping',
     peek: 'cb.peeking',
     play: null,
+    pot: 'stake.pot',
     end: 'any.roundOver',
     over: 'any.over',
   };
@@ -364,6 +365,8 @@ function ownAction(game: GameKind, type: string): boolean {
     case 'pasch':
       // Nicht startsWith('pa'), sonst zählte das Schnautz-Passen mit
       return ['paroll', 'pahold', 'pascore'].includes(type);
+    case 'schocken':
+      return type.startsWith('sc');
   }
 }
 
@@ -423,6 +426,11 @@ function everyAction(st: State, pid: string, rng: Rng): Action[] {
     { type: 'cbsnap', id: n(4) },
     { type: 'paroll', keep: rng() < 0.5 ? undefined : idx() },
     { type: 'pahold', i: n(5) },
+    { type: 'scshake' },
+    { type: 'scthrow', keep: rng() < 0.5 ? undefined : idx() },
+    { type: 'schold', i: n(4) },
+    { type: 'scturn' },
+    { type: 'scstand' },
     { type: 'pascore', f: PA_FIELDS[n(PA_FIELDS.length)] },
     // Die zerstörerischen zuletzt, sie laufen ohnehin auf einer Kopie
     { type: 'force' },
@@ -455,6 +463,7 @@ describe('Zufallspartien: jede Aktion an jeden Platz in jeder Phase', () => {
       ...['dkattack', 'dkdefend', 'dktake', 'dkpass', 'dktransfer'],
       ...['cblook', 'cbdraw', 'cbcabo', 'cbswap', 'cbdiscard', 'cbpeek', 'cbspy', 'cbblind', 'cbskip', 'cbsnap'],
       ...['paroll', 'pahold', 'pascore'],
+      ...['scshake', 'scthrow', 'schold', 'scturn', 'scstand'],
     ] as ActionType[];
     expect([...new Set(SENT)].sort()).toEqual([...new Set(all)].sort());
   });
@@ -501,6 +510,8 @@ describe('Zufallspartien: jede Aktion an jeden Platz in jeder Phase', () => {
           phases.add(st.phase);
           const ids = st.players.map((p) => p.id);
           if (fresh) ids.forEach(probe);
+          // Zu acht hat jeder bei Schocken nur wenige Züge, dort fragt immer, wer dran ist
+          else if (game === 'schocken') probe(ids[st.turn] ?? 'h');
           else if (step % every === 0) probe(ids[(step / every) % ids.length]);
           if (step % 40 === 0) probe('p-weg');
           if (st.sh?.win?.lock) act(st, st.host, { type: 'shunlock', id: st.sh.win.id }, rng);
@@ -522,10 +533,14 @@ describe('Zufallspartien: jede Aktion an jeden Platz in jeder Phase', () => {
         phases.add(st.phase);
         for (const pid of [...st.players.map((p) => p.id), 'p-weg']) probe(pid);
         expect([...problems]).toEqual([]);
-        // Die Partie ist durch mehrere Phasen gelaufen, sonst prüft der Test zu wenig (Durak und Pasch ohne Rundenende)
-        expect(phases.size).toBeGreaterThanOrEqual(game === 'durak' || game === 'pasch' ? 3 : 4);
+        // Die Partie ist durch mehrere Phasen gelaufen, sonst prüft der Test zu wenig (Durak und Pasch ohne Rundenende,
+        // Schocken zu acht spielt nur eine Hälfte)
+        const kurz = game === 'durak' || game === 'pasch' || (game === 'schocken' && seats > 6);
+        expect(phases.size).toBeGreaterThanOrEqual(kurz ? 3 : 4);
         // Und es wurde wirklich abgelehnt, auch mit Gründen des eigenen Spiels
-        const prefix = { shithead: 'sh.', durak: 'dk.', cabo: 'cb.', schnautz: 'sz.', pasch: 'pa.' }[game];
+        const prefix = { shithead: 'sh.', durak: 'dk.', cabo: 'cb.', schnautz: 'sz.', pasch: 'pa.', schocken: 'sc.' }[
+          game
+        ];
         for (const e of ['any.notSeated', 'any.hostOnly', 'any.unknown', 'any.over']) expect(codes, e).toContain(e);
         expect([...codes].filter((e) => e.startsWith(prefix)).length).toBeGreaterThanOrEqual(3);
       });

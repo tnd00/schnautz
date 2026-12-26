@@ -26,7 +26,7 @@ import { whyText } from '../table/hand';
 import { valueHTML } from '../table/seat';
 import type { NewTable } from '../table/spec';
 import type { BarButton, BarModel, CenterModel, MeModel, MeOut, SeatModel, SeatState, TagModel } from '../table/types';
-import { CUP } from './cup';
+import { cupSvg } from './cup';
 import { pipsHTML, rng32, spotsFor } from './dice3d';
 import {
   bankOrder,
@@ -659,7 +659,7 @@ function paBar(v: View): BarModel {
       intent: 'go',
       cls: 'primary paroll pacup',
       label:
-        `${CUP}<span>${word}<span class="pthrow" aria-hidden="true">` +
+        `${cupSvg(skinOf(v, App.me))}<span>${word}<span class="pthrow" aria-hidden="true">` +
         // Nach dem letzten Wurf sagen die Punkte nichts mehr, „Feld eintragen“ braucht den Platz
         `${stich || other || !more ? '' : dots}${small}</span></span>`,
       ok: !why,

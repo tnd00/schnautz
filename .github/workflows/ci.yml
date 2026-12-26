@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   check:
-    name: Lint, Unit-Tests, Typen und Build
+    name: Typen, Lint, Format, Build und Größe
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -26,13 +26,31 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npm run lint
-      - run: npm run format:check
-      - run: npm test
-      # build prüft auch die Typen
+      # Prüft auch die Typen
       - run: npm run build
       # Größengrenze für Einstiegsstück und CSS (gzip), siehe tests/size.mjs
       - run: node tests/size.mjs dist
+      - run: npm run lint
+        if: ${{ !cancelled() }}
+      - run: npm run format:check
+        if: ${{ !cancelled() }}
+
+  unit:
+    name: Unit-Tests ${{ matrix.teil }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        teil: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm test -- --shard=${{ matrix.teil }}/4
 
   e2e:
     name: Browser-Tests ${{ matrix.teil }}
@@ -51,7 +69,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
+      # Auf main spielen die langen Partien ganz bis zum Schluss, sonst kürzt sie der Zeitraffer (KURZ in helpers.ts)
       - run: npm run test:e2e -- --shard=${{ matrix.teil }}/6
+        env:
+          PW_VOLL: ${{ github.ref == 'refs/heads/main' && '1' || '' }}
       - uses: actions/upload-artifact@v7
         if: failure()
         with:

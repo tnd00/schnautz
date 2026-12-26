@@ -15,7 +15,7 @@ import type { Timer } from '../dom';
 import { render } from '../render/index';
 import { CBK, cbBtnAct, cbCanSnap, cbMine, cbOppProbe, cbProbe, cbRole, cbStealing, type CbBtn } from '../render/cabo';
 import { confirmBox } from '../events';
-import { emit, noteTap, showReject, tauntLabel } from '../feedback';
+import { emit, noteTap, showReject, tellSmall } from '../feedback';
 import { frameOpen } from '../frame-pause';
 import { barGuard } from '../table/bar';
 import { sfx, unlockAudio } from '../sound';
@@ -377,7 +377,7 @@ export function cbSyncReveal(prev: View | null, v: View, fresh: readonly LogEntr
   SEEN.key = round;
   const one = r.items.length === 1 ? r.items[0] : null;
   if (one && one.owner === App.me && SEEN.cards.get(`${one.owner}:${one.slot}`) === one.c)
-    setTimeout(() => tauntLabel(taunt('cbForgotSelf', null, r.id)), 500);
+    setTimeout(() => tellSmall(taunt('cbForgotSelf', null, r.id)), 500);
   r.items.forEach((x) => SEEN.cards.set(`${x.owner}:${x.slot}`, x.c));
   if (CBT.t) clearTimeout(CBT.t);
   CBT.t = setTimeout(() => {

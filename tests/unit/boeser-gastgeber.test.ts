@@ -17,12 +17,14 @@ import { viewFor } from '../../src/game/view';
 import { cabo } from '../../src/native/tisch/cabo';
 import { durak } from '../../src/native/tisch/durak';
 import { pasch } from '../../src/native/tisch/pasch';
+import { schocken } from '../../src/native/tisch/schocken';
 import { schnautz } from '../../src/native/tisch/schnautz';
 import { shithead } from '../../src/native/tisch/shithead';
 import { isView } from '../../src/net/protocol';
 import { sanitizeState, sanitizeView } from '../../src/net/sanitize-view';
 import { App } from '../../src/ui/app';
 import { paSheet } from '../../src/ui/pasch/sheet';
+import { scSheet } from '../../src/ui/schocken/sheet';
 import { boardHTML } from '../../src/ui/render/board';
 import { cbSheet } from '../../src/ui/render/cabo';
 import { dkSheet } from '../../src/ui/render/durak';
@@ -37,13 +39,14 @@ import { centerHTML } from '../../src/ui/table/pile';
 import { specOf } from '../../src/ui/table/spec';
 import { PLAYABLE, playOut, rngF } from './helpers';
 
-const SCENE = { cabo, durak, pasch, schnautz, shithead };
+const SCENE = { cabo, durak, pasch, schnautz, schocken, shithead };
 const SHEET: Record<GameKind, (v: View) => Sheet | null> = {
   schnautz: szSheet,
   shithead: shSheet,
   durak: dkSheet,
   cabo: cbSheet,
   pasch: paSheet,
+  schocken: scSheet,
 };
 const HTML = '<img src=x onerror=alert(1)>';
 /** Groß genug, um aufzufallen, klein genug, dass der Test ohne Schutz rot wird statt abzustürzen */

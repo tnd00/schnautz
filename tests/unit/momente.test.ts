@@ -15,6 +15,8 @@ import { eveningRows } from '../../src/game/evening';
 import { toBot } from '../../src/game/flow';
 import { registerLogic } from '../../src/game/lazy-games';
 import { paLogic } from '../../src/game/pasch';
+import { scLogic } from '../../src/game/schocken';
+import { botSchocken } from '../../src/bots/schocken';
 import { resultOf } from '../../src/game/result';
 import { finishRound } from '../../src/game/schnautz';
 import { reclaimSeat, takeSeat } from '../../src/game/seats';
@@ -26,8 +28,10 @@ import { rngF } from './helpers';
 
 beforeAll(() => {
   registerLogic('pasch', paLogic);
+  registerLogic('schocken', scLogic);
   registerBot('cabo', botCabo);
   registerBot('pasch', botPasch);
+  registerBot('schocken', botSchocken);
 });
 
 const WEGE: Readonly<Record<GameKind, readonly string[]>> = {
@@ -36,6 +40,7 @@ const WEGE: Readonly<Record<GameKind, readonly string[]>> = {
   durak: ['abwehr', 'druck', 'sechs'],
   cabo: ['ruf', 'spion', 'hundert'],
   pasch: ['pasch', 'strasse', 'p250'],
+  schocken: ['aus', 'eins', 'rein'],
 };
 
 function table(game: GameKind, n = 3, rules: Record<string, unknown> = {}): State {

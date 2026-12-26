@@ -117,7 +117,13 @@ async function ask(no: ReadonlyMap<string, string> | null, again: number): Promi
   const out = Array.isArray(res) ? seats.filter((_, i) => res[i] === false) : [];
   if (potHere(st) && !(Array.isArray(res) && res.every((x) => x === true))) {
     const t = Date.now() - C.from;
-    if (Array.isArray(res)) C.out = out;
+    if (Array.isArray(res)) {
+      C.out = out;
+      // Wer schon gesetzt hat, sehen alle am Tisch
+      const da = seats.filter((p, i) => res[i] === true && !p.ready);
+      da.forEach((p) => (p.ready = true));
+      if (da.length) hostCommit();
+    }
     // Die letzte Frage lässt der Server erst 40 Sekunden nach der ersten Zahlung zu, vorher ist sie „zu früh“
     if (t < testMs(PAY.pot) || (no && !Array.isArray(res) && t < testMs(PAY.pot * 2))) return plan(PAY.poll, no);
     if (!no && C.out.length) return plan(0, new Map(C.out.map((p) => [p.id, p.acc!])));

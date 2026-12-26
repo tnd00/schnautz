@@ -166,7 +166,7 @@ function gameCard(v: View, g: GameKind, host: boolean, slap: boolean): string {
   // Offener Tisch (W14, seit W66 jeder): andere Spiele grau, ein Tipp nennt den Grund (open.game)
   const tooMany = humans > maxSeats(g) || (!on && !!v.rules.open);
   const inner =
-    `<span class="lg-mark" aria-hidden="true">${MARK[g]}</span>` +
+    `<span class="lg-mark" aria-hidden="true">${sym(MARK[g])}</span>` +
     `<span class="lg-name">${name}</span><span class="lg-aka">${AKA[g]}</span>`;
   // W28: Gäste stimmen mit einem Tipp auf die Karte ab, gewählt wird weiter beim Gastgeber. Ein offener Tisch kennt
   // keine Abstimmung (vote.fixed, W66)

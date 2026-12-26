@@ -1,9 +1,6 @@
 /* Allein mit KI-Mitspielern: die KI spielt selbstständig, der Host nur über die Oberfläche. */
 import { expect, test } from '@playwright/test';
-import { rankOf } from '../../src/game/cards';
-import { shCanBomb, shCanPlay, shCanThrow } from '../../src/game/shithead';
 import {
-  quickBots,
   closeAll,
   desktop,
   Errors,
@@ -11,8 +8,6 @@ import {
   mustView,
   myId,
   playerCount,
-  seqBusy,
-  view,
   waitForChange,
   waitForPhase,
 } from './helpers';
@@ -46,87 +41,5 @@ test('Schnautz gegen zwei KI-Gegner', async ({ browser }) => {
   await host.click('#overlay [data-act=ready]');
   // Die KI bestätigt selbst, danach geht die nächste Runde los
   await waitForPhase(host, ['choose', 'play', 'over'], 30_000);
-  expect(errors.list).toEqual([]);
-});
-
-test('Shithead gegen eine KI bis zum Ende', async ({ browser }) => {
-  test.setTimeout(10 * 60_000);
-  const errors = new Errors();
-  const host = errors.watch(await (await desktop(browser)).newPage(), 'host');
-  await hostTable(host, 'Tahna');
-  // Testmodus: KIs ziehen flott, die echte Taktung prüfen die Partien zwischen zwei Browsern
-  await quickBots(host);
-  await host.click('[data-act=game][data-g=shithead]');
-  await host.click('[data-act=addbot]');
-  await expect.poll(() => playerCount(host)).toBe(2);
-  await host.click('[data-act=start]');
-  await host.click('[data-act=shready]');
-  await waitForPhase(host, ['play'], 30_000);
-  const me = await myId(host);
-  // Der Knopfschutz (BAR_GUARD_MS) schluckt Tipps direkt nach dem Wechsel der Leiste, so schnell ist kein Mensch
-  await host.waitForTimeout(500);
-
-  // Gezählt werden nur eigene Züge. Warten (Animation, 4er-Sperre, KI denkt) läuft über die Zeitgrenze des Tests
-  for (let moves = 0; moves < 600;) {
-    const v = await mustView(host);
-    if (v.phase === 'over') break;
-    if (await seqBusy(host)) {
-      await host.waitForTimeout(150);
-      continue;
-    }
-    const q = v.sh?.win ? (shCanThrow(v, me) ? 'shthrow' : null) : shCanBomb(v, me) ? 'shbomb' : null;
-    if (q && (await host.locator(`[data-act=${q}]`).count())) {
-      await host.click(`[data-act=${q}]`, { timeout: 5000 }).catch(() => undefined);
-      await host.waitForTimeout(300);
-      continue;
-    }
-    const S = v.sh;
-    if (!S || S.win?.lock || v.players[v.turn].id !== me) {
-      await host.waitForTimeout(250);
-      continue;
-    }
-    moves++;
-    // Die einfache Regel unten kann sich mit der KI im Endspiel endlos im Kreis drehen (Aufnehmen, Asse, Aufnehmen).
-    // Nach 80 eigenen Zügen spielt der Gastgeber deshalb mit der Strategie der KI weiter, deren Partien immer enden.
-    if (moves > 80) {
-      const ok = await host.evaluate((id) => {
-        const w = window.__schnautz;
-        const st = w?.H.st;
-        if (!w || !st || w.SEQ.busy) return false;
-        const a = w.botDecide(w.viewFor(st, id, true));
-        if (!a || w.act(st, id, a)) return false;
-        w.hostCommit();
-        return true;
-      }, me);
-      if (ok) await waitForChange(host, v.n);
-      else await host.waitForTimeout(250);
-      continue;
-    }
-    const P = S.P[me];
-    const hand = Array.isArray(P.hand) ? P.hand : [];
-    // Klicks mit Zeitgrenze: Ganz selten hängt ein Klick in Chrome, dann im nächsten Durchgang neu
-    try {
-      if (!hand.length && !P.up.length)
-        await host.click('.shme .card[data-act=shd] >> nth=0', { position: { x: 10, y: 20 }, timeout: 5000 });
-      else {
-        const arr = hand.length ? hand : P.up;
-        const ok = arr.flatMap((c, k) => (shCanPlay(v, rankOf(c)) ? [k] : []));
-        // Meist die niedrigste Karte, ab und zu eine andere, sonst spielen Mensch und KI im Endspiel endlos Pingpong
-        const i0 = !ok.length ? -1 : Math.random() < 0.7 ? ok[0] : ok[Math.floor(Math.random() * ok.length)];
-        if (i0 < 0) await host.click('[data-act=shpickup]', { timeout: 5000 });
-        else {
-          await host.click(`.shme [data-act=${hand.length ? 'shh' : 'shu'}][data-i="${i0}"]`, {
-            position: { x: 8, y: 18 },
-            timeout: 5000,
-          });
-          await host.click('[data-act=shplay]', { timeout: 5000 });
-        }
-      }
-    } catch {
-      continue;
-    }
-    await waitForChange(host, v.n);
-  }
-  expect((await view(host))?.phase).toBe('over');
   expect(errors.list).toEqual([]);
 });

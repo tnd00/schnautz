@@ -924,7 +924,7 @@ export type LogEntry = LogBase &
     | { k: 'scthrow'; r: number; c: number; d?: number[]; u?: true; h?: number[]; fl?: PaFling }
     | { k: 'scshake' }
     /** Schocken: `p` dreht Sechsen zu `n` Einsen */
-    | { k: 'scturn'; n: number }
+    | { k: 'scturn'; c: number }
     /** Schocken: `p` lässt nach Wurf `r` stehen, `max`: Das ist jetzt die Vorgabe für alle */
     | { k: 'scstand'; r: number; max?: true }
     | ({ k: 'sclift' } & ScLift)

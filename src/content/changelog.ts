@@ -28,8 +28,13 @@ export const CHANGELOG: readonly Release[] = [
         h: 'Einsatz',
         items: [
           'Um Coins gilt jetzt: erst zahlen, dann geben. Karten und Würfel gibt es, sobald alle Einsätze im Topf sind. Meist dauert das nur ein paar Sekunden.',
+          'Ihr seht, wer schon gesetzt hat und auf wen der Tisch noch wartet.',
           'Bricht der Gastgeber ab, bevor etwas gegeben ist, bekommen alle ihren Einsatz zurück.',
         ],
+      },
+      {
+        h: 'Am Tisch',
+        items: ['Der Würfelbecher passt jetzt zu deinen Würfeln, bei Pasch und bei Schocken. Das sehen alle am Tisch.'],
       },
     ],
   },
@@ -42,11 +47,11 @@ export const CHANGELOG: readonly Release[] = [
         h: 'Regeln',
         items: [
           '16 neue Hausregeln für alle fünf Spiele. Sie sind zuerst aus, ihr schaltet nur an, worüber ihr euch später streiten wollt.',
-          'Schnautz: „Nur einer schwimmt“, „Unter 21 zahlt mit“ und „Ohne Schieben“. Für alle, denen es bisher zu nett zuging.',
-          'Shithead: Eine 9 dreht die Richtung. Und wer sich traut, spielt blind die oberste Karte vom Nachziehstapel.',
-          'Durak: 24, 36 oder 52 Karten, nur die Nachbarn legen nach, der erste Angriff hat höchstens 5 Karten. Dazu könnt ihr zum Weiterschieben einen Trumpf nur zeigen und den kleinsten Trumpf tauschen.',
-          'Spicker: Vier Runden statt Zielpunkte. Blind tauschen geht auch zwischen zwei anderen. Wer falsch ruft, startet mit fünf Karten in die nächste Runde.',
-          'Pasch: Übrige Würfe aufsparen und 5 Punkte extra, wenn Full House, Straße, Viererpasch oder Pasch gleich im ersten Wurf sitzt. Oder ihr dreht alles um, dann gewinnen die wenigsten Punkte.',
+          'Bei Schnautz gibt es „Nur einer schwimmt“, „Unter 21 zahlt mit“ und „Ohne Schieben“. Für alle, denen es bisher zu nett zuging.',
+          'Bei Shithead dreht eine 9 die Richtung. Und wer sich traut, spielt blind die oberste Karte vom Nachziehstapel.',
+          'Durak geht mit 24, 36 oder 52 Karten. Auf Wunsch legen nur die Nachbarn nach und der erste Angriff hat höchstens 5 Karten. Dazu könnt ihr zum Weiterschieben einen Trumpf nur zeigen und den kleinsten Trumpf tauschen.',
+          'Bei Spicker sind vier Runden statt Zielpunkten drin. Blind tauschen geht auch zwischen zwei anderen. Wer falsch ruft, startet mit fünf Karten in die nächste Runde.',
+          'Bei Pasch könnt ihr übrige Würfe aufsparen. 5 Punkte extra gibt es, wenn Full House, Straße, Viererpasch oder Pasch gleich im ersten Wurf sitzt. Oder ihr dreht alles um, dann gewinnen die wenigsten Punkte.',
         ],
       },
       {

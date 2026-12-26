@@ -18,7 +18,7 @@ describe('Würfel-Kosmetik am Pasch-Tisch', () => {
         `.pdie[data-w='${w}'] {\n  --pa-skin: url('../../assets/cosmetics/wuerfel/${w}.webp');`,
       );
       // Bild und versteckte Augen erst, wenn skin.ts den Streifen geladen hat, vorher Augen aus CSS
-      expect(css, id).toContain(`:root[data-paw~='${w}'] :is(`);
+      expect(css, id).toMatch(new RegExp(`:root\\[data-paw~='${w}'\\]\\s+:is\\(`));
       expect(css, id).toContain(`.pdie[data-w='${w}'][data-f]`);
     }
   });

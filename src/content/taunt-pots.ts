@@ -14,7 +14,7 @@ let quiet = false;
 
 /** Lädt die Töpfe höchstens einmal, ein Fehler gibt den nächsten Versuch frei */
 export function loadTaunts(): Promise<void> {
-  quiet = true;
+  if (!wait) quiet = true;
   wait ??= import('./taunts')
     .then((m) => {
       // Was andere schon eingetragen haben (Kino-Töpfe von Schnautz), bleibt stehen

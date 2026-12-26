@@ -384,6 +384,7 @@ export function goStake(st: State, rng?: Rng): ActResult {
   if (st.phase !== 'pot' && lacking(st).length) return rj('stake.wait');
   // W124: Nach dem Zahlen gilt das nicht mehr, auch wenn alle anderen inzwischen gegangen sind
   const paid = st.phase === 'pot';
+  if (paid) unready(st);
   const err = st.phase === 'lobby' ? startLobby(st, rng) : beginGame(st, rng);
   if (!err && !paid && st.players.filter((p) => !p.bot).length === 1) st.solo = st.evening?.starts;
   return err;
@@ -421,6 +422,8 @@ function vote(st: State, me: Player, game: unknown): ActResult {
 }
 
 function gameMove(st: State, pid: string, pi: number, a: Action, rng?: Rng): ActResult {
+  // W124: Solange die Einsätze in den Topf gehen, liegt noch kein Spiel auf dem Tisch
+  if (st.phase === 'pot') return rj('stake.pot');
   switch (st.game) {
     case 'shithead':
       return a.type.startsWith('sh') ? shAct(st, pid, pi, a, rng) : rj('any.unknown');

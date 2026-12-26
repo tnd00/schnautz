@@ -39,7 +39,7 @@ import { esc, listJoin, reduceMotion } from '../dom';
 import { annLeft, emit, toast } from '../feedback';
 import { frameOpen } from '../frame-pause';
 import { nameOf, turnId } from '../helpers';
-import { cueOf, paCalledOf, paDropOf, paRollKind, type LevelCtx, type PaPech } from '../levels';
+import { cueOf, paCalledOf, paRollKind, type LevelCtx, type PaPech } from '../levels';
 import { isApp } from '../native';
 import { prefs } from '../prefs';
 import { taunt } from '../taunts';
@@ -47,7 +47,7 @@ import { flightMs } from './dice3d';
 import { paRules, paSpent } from './logic';
 import { PA_DROP_CUE, PA_MOMENT_CUE, PA_PECH_CUE, paMoment, paPech, paPechJingle, type PaLead } from './moments';
 import { askOnFirstTap, motionAvail, motionAsks } from './shake';
-import { appFlight } from './throw';
+import { appFlight, fallsAt, flugMs } from './throw';
 
 type Roll = Extract<LogEntry, { k: 'paroll' }>;
 type Score = Extract<LogEntry, { k: 'pascore' }>;
@@ -56,8 +56,8 @@ type Open = Extract<LogEntry, { k: 'paopen' }>;
 const dsum = (d: readonly number[]): number => d.reduce((a, b) => a + b, 0);
 
 /** Eine Meldung erst, wenn die Würfel liegen: so lange wie der längste Flug, in der App so lange wie ihr Kino */
-const afterLanding = (e: Roll, f: () => void): void => {
-  const ms = reduceMotion() ? appFlight(e) : flightMs(e.fl?.v ?? 50, 4);
+const afterLanding = (e: Roll, f: () => void, app = appFlight(e)): void => {
+  const ms = reduceMotion() ? app : flightMs(e.fl?.v ?? 50, 4);
   if (!ms) return f();
   setTimeout(f, ms);
 };
@@ -87,8 +87,9 @@ function rollSay(c: LevelCtx, e: Roll): void {
     c.v.phase === 'play' &&
     c.fresh.filter((x) => x.k === 'paroll' || x.k === 'pascore').length === 1 &&
     ffwdAt(c.v.log) < 0;
-  if (one && paDropOf(e, c.v.rules.pa) !== null && (!cue || cue.level === 'small'))
-    afterLanding(e, () => emit(PA_DROP_CUE, dropMsg(c, e, cue ? 1300 : 0)));
+  // Der Spruch kommt, wenn er fällt, nicht erst nach dem neuen Wurf
+  if (one && fallsAt(c.v, e) !== null && (!cue || cue.level === 'small'))
+    afterLanding(e, () => emit(PA_DROP_CUE, dropMsg(c, e, cue ? 1300 : 0)), appFlight(e) && flugMs(e));
   if (!cue) return;
   const mine = e.p === App.me;
   const name = nameOf(c.v, e.p);

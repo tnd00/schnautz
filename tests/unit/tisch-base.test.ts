@@ -155,7 +155,7 @@ describe('Gemeinsame Teile der Szenen', () => {
       `<button class="btn ghost small" data-act="skip"${lock}><span class="qlbl">Für Ben &amp; Co spielen</span></button>`;
     const l = barOf(view(), b, [], () => () => {}, { quick: quick('') });
     expect(l?.knoepfe).toEqual([
-      { id: 'skip', text: 'Für Ben & Co spielen', art: 'neben', ok: true, ausserReihe: true },
+      { id: 'skip', text: 'Für Ben & Co spielen', kurz: 'Weiterspielen', art: 'neben', ok: true, ausserReihe: true },
     ]);
     b.hits.get('skip')?.(view(), tools());
     expect(doAct).toHaveBeenCalledWith({ type: 'skip' });

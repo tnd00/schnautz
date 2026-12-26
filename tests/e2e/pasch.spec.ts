@@ -17,10 +17,12 @@ import {
   chooseGame,
   closeAll,
   desktop,
+  devJump,
   Errors,
   fitFindings,
   hostTable,
   joinTable,
+  KURZ,
   mustView,
   phone,
   quickBots,
@@ -29,6 +31,7 @@ import {
   START,
   startGame,
   startReady,
+  unlockDev,
   view,
 } from './helpers';
 
@@ -288,11 +291,12 @@ async function table(
   errors: Errors,
   bots = 0,
   short = false,
-  opt: { pa?: Partial<PaRules>; open?: boolean } = {},
+  opt: { pa?: Partial<PaRules>; open?: boolean; dev?: boolean } = {},
 ) {
   const hctx = await phone(browser);
   const gctx = await phone(browser);
   for (const c of [hctx, gctx]) await record(c);
+  if (opt.dev) await unlockDev(hctx);
   const host = errors.watch(await hctx.newPage(), 'host');
   const guest = errors.watch(await gctx.newPage(), 'gast');
   const code = await hostTable(host, 'Tahna');
@@ -506,6 +510,8 @@ test('Handy schütteln: Becher wird groß und wackelt, der Knopf ruckelt, Würfe
 
   // W125: Wer sich freut, würfelt nichts neu. Erst nach dem Halten eines Würfels wirft Schütteln wieder
   const t0 = await now(guest);
+  // Direkt nach der Landung zählt Schütteln noch nicht (SHAKE.grace)
+  await guest.waitForTimeout(400);
   await motion(guest, 22, 4);
   await expectMsg(guest, t0, /^fieldlbl .*Dein Wurf bleibt liegen/);
   await expect(guest.locator('body.pashaking')).toHaveCount(0);
@@ -630,13 +636,19 @@ test('Gleichstand am Ende: Stechen über zwei Runden, Plätze nach dem Ausscheid
 
 test('kurze Partie mit flotter KI: beide spielen per Becher und Vorschlag bis zum Blatt', async ({ browser }) => {
   const errors = new Errors();
-  const { host, guest, tahna, lena } = await table(browser, errors, 1, true);
+  const { host, guest, tahna, lena } = await table(browser, errors, 1, true, { dev: true });
   await quickBots(host);
   let turns = 0;
+  // Züge je Gerät: Nach zweien pro Gerät spielt der Zeitraffer den Rest
+  const je = new Map<Page, number>();
   const t0 = Date.now();
   while (Date.now() - t0 < 180_000) {
     const v = await mustView(host);
     if (v.phase !== 'play') break;
+    if (KURZ && [host, guest].every((p) => (je.get(p) ?? 0) > 1)) {
+      await devJump(host, 'pa-any', ['over']);
+      break;
+    }
     const who = v.players[v.turn]?.id;
     const page = who === tahna ? host : who === lena ? guest : null;
     if (!page) {
@@ -654,10 +666,12 @@ test('kurze Partie mit flotter KI: beide spielen per Becher und Vorschlag bis zu
     else if (await pick.count()) {
       await pick.tap();
       turns++;
+      je.set(page, (je.get(page) ?? 0) + 1);
     } else {
       await openBlock(page);
       await page.locator('#me .pblock .pf.can').first().tap();
       turns++;
+      je.set(page, (je.get(page) ?? 0) + 1);
     }
     await expect.poll(async () => (await view(host))?.n, { timeout: 20_000 }).not.toBe(v.n);
   }

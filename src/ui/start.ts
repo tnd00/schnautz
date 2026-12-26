@@ -19,6 +19,7 @@ import { shakeEl, toast } from './feedback';
 import { LS } from './storage';
 import { App, watch } from './app';
 import { AKA, MARK } from './gamestickers';
+import { loadSymbols, sym } from './symbols';
 import { hostLockElsewhere } from '../net/tablock';
 import { clearBackMark, peekBackMark } from './update';
 
@@ -40,7 +41,7 @@ export function showStartError(msg: string, code?: string): void {
  * Leiste der Spiele: kleine Sticker mit Zeichen, je Kategorie eine Gruppe. Namen der Kategorien nur, wenn es mehr als
  * eine gibt, sonst sieht die Leiste aus wie zu viert. Antippen öffnet die Regeln dieses Spiels.
  */
-function gameStrip(): string {
+function gameStrip(pic: (e: string) => string): string {
   const games = offeredGames();
   const cats = [...new Set(games.map((g) => GAME_INFO[g].category))];
   return cats
@@ -54,7 +55,7 @@ function gameStrip(): string {
           return (
             `<li><button class="st st-lift st-game g-${g}" data-act="rulestab" data-g="${g}" title="${name}" ` +
             `aria-label="${name}${isNew ? ', neu' : ''}. ${AKA[g]}. Regeln ansehen">` +
-            `<span class="st-mark" aria-hidden="true">${MARK[g]}</span>${neu}</button></li>`
+            `<span class="st-mark" aria-hidden="true">${pic(MARK[g])}</span>${neu}</button></li>`
           );
         })
         .join('');
@@ -240,7 +241,15 @@ export function initStart(): void {
   if (code) $<HTMLInputElement>('#joincode').value = code;
   syncCode();
   if (location.protocol === 'file:') $('#filenote').hidden = false;
-  $('#st-games').innerHTML = gameStrip();
+  $('#st-games').innerHTML = gameStrip((e) => e);
+  // Spielzeichen mit eigenem Bild erst nach dem Laden der Seite, bis dahin steht das Emoji
+  const pics = (): void =>
+    void loadSymbols().then(
+      () => ($('#st-games').innerHTML = gameStrip(sym)),
+      () => {},
+    );
+  if (document.readyState === 'complete') pics();
+  else window.addEventListener('load', pics, { once: true });
   renderResume();
   // Einladungslink oder ein Tisch zum Fortsetzen: Das Formular gleich öffnen, darum geht es ja
   document.body.classList.toggle('startform', !!code || !$('#resume').hidden);

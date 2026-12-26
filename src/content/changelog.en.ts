@@ -26,8 +26,13 @@ export const CHANGELOG: readonly Release[] = [
         h: 'Stakes',
         items: [
           'Playing for coins now means pay first, then deal. Cards and dice come out as soon as every stake is in the pot. That usually takes just a few seconds.',
+          'You can see who has already paid in and who the table is still waiting for.',
           'If the host calls the game off before anything is dealt, everyone gets their stake back.',
         ],
+      },
+      {
+        h: 'At the table',
+        items: ['The dice cup now matches your dice, in Yacht and in Shock. Everyone at the table can see it.'],
       },
     ],
   },
@@ -40,11 +45,11 @@ export const CHANGELOG: readonly Release[] = [
         h: 'Rules',
         items: [
           '16 new house rules across all five games. They start switched off, so you only turn on what you want to argue about later.',
-          'Thirty-One: “Only one swims”, “Under 21 pays too” and “No passing”. For everyone who found it too friendly so far.',
-          'Shithead: A 9 reverses the direction. And if you dare, play the top card of the deck blind.',
-          'Durak: 24, 36 or 52 cards, only neighbors add cards, the first attack is 5 cards at most. You can also just show a trump to transfer and swap the lowest trump.',
-          'Sneak Peek: Four rounds instead of target points. Blind swaps also work between two other people. Call wrong and you start the next round with five cards.',
-          "Yacht: Save the rolls you don't use and get 5 extra points if a Full House, a straight, Four of a Kind or Yacht lands on the very first roll. Or flip it all, then the fewest points win.",
+          'Thirty-One gets “Only one swims”, “Under 21 pays too” and “No passing”. For everyone who found it too friendly so far.',
+          'In Shithead, a 9 reverses the direction. And if you dare, play the top card of the deck blind.',
+          'Durak works with 24, 36 or 52 cards. If you like, only neighbors add cards and the first attack is 5 cards at most. You can also just show a trump to transfer and swap the lowest trump.',
+          'Sneak Peek can run four rounds instead of target points. Blind swaps also work between two other people. Call wrong and you start the next round with five cards.',
+          "In Yacht, you can save the rolls you don't use. You get 5 extra points if a Full House, a straight, Four of a Kind or Yacht lands on the very first roll. Or flip it all, then the fewest points win.",
         ],
       },
       {

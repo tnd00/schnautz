@@ -10,11 +10,15 @@ import { act } from '../../src/game/actions';
 import { addPlayer, newState } from '../../src/game/state';
 import type { Action, PaCard, PaRules, State, View } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
-import type { J } from '../../src/native/tisch/base';
+import { PA_SAY } from '../../src/content/texts/pasch-say';
+import { type J, own } from '../../src/native/tisch/base';
 import { command, flush, start, TISCH_STATE } from '../../src/native/tisch/index';
-import { App } from '../../src/ui/app';
+import { App, watch } from '../../src/ui/app';
 import { PA_STICH_MS } from '../../src/ui/ceremony-plan';
+import { onCue } from '../../src/ui/feedback';
+import { paDropOf } from '../../src/ui/levels';
 import { stichTimes } from '../../src/ui/pasch/logic';
+import { STATUS } from '../../src/content/texts/status';
 import { PA } from '../../src/ui/pasch/table';
 import { setPref } from '../../src/ui/prefs';
 import { rngF, paSkipOpen } from './helpers';
@@ -150,13 +154,14 @@ describe('Szene Pasch je Lage', () => {
     expect(zone(b, 'middle')!.felder!.find((f) => f.marke)).toMatchObject({ platz: first, marke: 'becher' });
   });
 
-  it('Vor dem Wurf: Würfel im Becher, Block zeigt frei mit Grund, Hinweis nennt den Weg zum Bonus', () => {
+  it('Vor dem Wurf: Würfel im Becher, Block zeigt frei mit Grund, der Status nennt den Weg zum Bonus', () => {
     const st = spiel(3);
     st.pa!.t = 3;
     st.pa!.P.h = { n1: 3, k3: 0 };
     sit(st, 'h');
     const s = pruefe('vor-dem-wurf', st);
-    expect(s.hinweis).toEqual({ text: 'Oben 3 von 63 für den Bonus' });
+    expect(s.hinweis).toBeUndefined();
+    expect(s.status).toMatchObject({ unter: 'Wirf die Würfel. Oben 3 von 63 für den Bonus' });
     expect(knoepfe(s)).toMatchObject([
       { id: 'pablock', text: 'Block', unter: '11 frei', an: false },
       { id: 'paroll', text: 'Würfeln', unter: 'Wurf 1 von 3', symbol: 'becher', zaehler: { zahl: 0, max: 3 } },
@@ -254,7 +259,11 @@ describe('Szene Pasch je Lage', () => {
     sit(st, 'h');
     const s = pruefe('dritter-wurf', st);
     expect(wuerfel(s).every((w) => w.tap && !w.tap.ok && !!w.tap.grund && !w.ziehen)).toBe(true);
-    expect(wuerfel(s).map((w) => !!w.lage)).toEqual([false, false, true, true, true]);
+    // Alle räumen sich in die Bank, sobald der letzte Wurf liegt (W129), als gehalten liest sie aber niemand vor
+    expect(wuerfel(s).every((w) => w.gehalten && !w.lage && !w.sag.includes('gehalten'))).toBe(true);
+    PA.land = true;
+    expect(wuerfel(pruefe('dritter-wurf-fliegt', st)).map((w) => !!w.lage)).toEqual([false, false, true, true, true]);
+    PA.land = false;
     expect(knopf(s, 'paroll')).toMatchObject({ ok: false, unter: 'Feld eintragen' });
     posts.length = 0;
     command({ t: 'knopf', id: 'paroll' });
@@ -292,10 +301,12 @@ describe('Szene Pasch je Lage', () => {
     expect(feld(pruefe('serviert-spaeter', st), 'full')).toMatchObject({ moeglich: 25, max: 30 });
   });
 
-  it('Wenigste Punkte: Vorschläge sind die kleinsten, der Hinweis warnt vor dem Bonus', () => {
+  it('Wenigste Punkte: Vorschläge sind die kleinsten, der Status warnt vor dem Bonus', () => {
     const st = spiel(2, { low: true });
     sit(st, 'h');
-    expect(pruefe('wenig-vorher', st).hinweis).toEqual({ text: 'Oben 0, ab 63 droht der Bonus' });
+    expect(pruefe('wenig-vorher', st).status).toMatchObject({
+      unter: 'Wirf die Würfel. Oben 0, ab 63 droht der Bonus',
+    });
     wurf(st, 'h', [6, 6, 6, 5, 5]);
     sit(st, 'h');
     const v = blockfelder(pruefe('wenig', st), 'h').filter((f) => f.vorschlag);
@@ -327,10 +338,15 @@ describe('Szene Pasch je Lage', () => {
     const c = pruefe('angesagt', st);
     expect(feld(c, 'full')).toMatchObject({ angesagt: true, zustand: 'kann' });
     expect(feld(c, 'k3').tap!.ok).toBe(false);
+    expect(c.hinweis).toEqual({ text: 'Angesagt ist Full House.' });
     sit(st, 'a');
     const g = pruefe('angesagt-gast', st);
     expect(blockfelder(g, 'h').find((f) => f.angesagt)!.name).toBe('Full House');
-    expect(plaetze(g).find((p) => p.id === 'h')!.kurz).toContain('Full House');
+    expect(plaetze(g).find((p) => p.id === 'h')).toMatchObject({
+      etikett: { text: 'sagt Full House an', art: 'dran' },
+      kurz: '0/13',
+    });
+    expect(g.hinweis).toEqual({ text: STATUS.soon });
   });
 
   it('Weiterer Pasch mit Pflicht: nur das obere Feld geht, die anderen sind gesperrt, der Zusatz steht am Feld', () => {
@@ -497,6 +513,62 @@ describe('Szene Pasch: Landung', () => {
     ).toEqual(['zone:pa-n6']);
     expect(warte(719).szenen).toEqual([]);
     expect(blockfelder(warte(20).szenen[0], 'h').find((f) => f.id === 'zone:pa-n6')).toMatchObject({ moeglich: 18 });
+  });
+
+  it('W129: Ein Pasch bringt mit der Landung Konfetti über der Schale, nicht bei „Wenigste Punkte“', () => {
+    for (const low of [false, true]) {
+      const st = spiel(2, { low });
+      const s = flug(st, 'a', 'h', [4, 4, 4, 4, 4]);
+      expect(JSON.stringify(s)).not.toContain('konfetti');
+      const spaeter = warte(2000).szenen;
+      const effekte = spaeter.flatMap((x) => (x.kino as { schritte: J[] } | undefined)?.schritte ?? []);
+      expect(effekte).toEqual(
+        low ? [] : [{ art: 'effekt', beiMs: 0, dauerMs: 1800, vorlage: 'konfetti', ort: 'schale' }],
+      );
+    }
+  });
+
+  it('Q4: Fällt ein Würfel vom Tisch, sagt es nur, wer es zeigt', () => {
+    const st = spiel(2);
+    const faellt = (n: number): boolean =>
+      paDropOf({ k: 'paroll', n, d: [1, 2, 3, 5, 6] } as State['log'][number], st.rules.pa) !== null;
+    const n = Array.from({ length: 2000 }, (_, i) => st.n + 1 + i).find(faellt)!;
+    st.n = n - 1;
+    const { scene } = watch;
+    flug(st, 'a', 'h', [1, 2, 3, 5, 6]);
+    expect(st.log.at(-1)).toMatchObject({ k: 'paroll', n });
+    expect(warte(2000).meldungen).toEqual([]);
+    // Gegenprobe: Ohne den Tisch der App kommt der Spruch bei genau diesem Wurf
+    const gesagt: string[] = [];
+    const off = onCue((_c, m) => gesagt.push(own(m.text ?? '')));
+    watch.scene = undefined;
+    wurfKommt({ ...App.view!, log: App.view!.log.filter((e) => e.n < n) });
+    vi.advanceTimersByTime(2000);
+    watch.scene = scene;
+    off();
+    expect(gesagt).toEqual([PA_SAY.drop.text]);
+  });
+
+  it('Q4: Kann die App ihn zeigen, fällt er im Kino, der Wurf dauert länger und der Spruch kommt beim Fallen', () => {
+    const st = spiel(2);
+    const d = [1, 2, 3, 5, 6];
+    const weg = (n: number): number | null => paDropOf({ k: 'paroll', n, d } as State['log'][number], st.rules.pa);
+    const n = Array.from({ length: 2000 }, (_, i) => st.n + 1 + i).find((x) => weg(x) !== null)!;
+    st.n = n - 1;
+    command({ t: 'tisch', an: true, v: 1, kann: ['vomTisch'] });
+    const s = flug(st, 'a', 'h', d);
+    const [schritt] = (s.kino as { schritte: J[] }).schritte;
+    const { flugMs } = schritt as { flugMs: number };
+    expect(schritt).toMatchObject({ art: 'wuerfeln', vomTisch: `mid:pa${weg(n)}` });
+    // Flug über den Rand, 520 ms Fallen, 120 ms Pause und ein neuer Flug
+    const ganz = (s.kino as { dauerMs: number }).dauerMs;
+    expect(ganz).toBeGreaterThan(flugMs + 900);
+    expect(warte(flugMs - 1).meldungen).toEqual([]);
+    expect(warte(100).meldungen).toEqual([`Mia ${PA_SAY.drop.text}`]);
+    expect(PA.land).toBe(true);
+    warte(ganz - flugMs);
+    expect(PA.land).toBe(false);
+    command({ t: 'tisch', an: true, v: 1 });
   });
 
   it('Meldung: kommt mit der Landung, auch bei gehaltenen Würfeln', () => {

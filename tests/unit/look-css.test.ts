@@ -5,7 +5,8 @@
  *   Hilfswerte --st-* und --sn-* zählen nicht mit, --sn-* lebt nur im dunklen Block.
  * - Look-Dateien (Token-Dateien, looks/*.css, später table/sticker-*.css und table/look-sticker.css) setzen keine Maße.
  * - Tisch-CSS schreibt keine Farbwerte direkt, sondern liest Tokens. Ausgenommen ist jede Datei mit der Marke
- *   tb: offen als Kommentar in der ersten Zeile und die Kartenhaut (cards.css, später table/cards-*.css).
+ *   tb: offen als Kommentar in der ersten Zeile und die Kartenhaut (cards.css, später table/cards-*.css)
+ *   samt der Becherhaut (cup-skin.css), deren Farben zum Sammelstück gehören, nicht zum Design.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -317,7 +318,7 @@ describe('Tisch-CSS', () => {
   const files = [
     ...TABLE_CSS,
     ...ALL_CSS.filter(
-      (f) => f.startsWith('table/') && !/^table\/(?:tokens(?:-[\w-]+)?|cards(?:-[\w-]+)?)\.css$/.test(f),
+      (f) => f.startsWith('table/') && !/^table\/(?:tokens(?:-[\w-]+)?|cards(?:-[\w-]+)?|cup-skin)\.css$/.test(f),
     ),
   ];
 

@@ -33,7 +33,7 @@ export const SC_UI = {
   safe: 'fein raus',
   notIn: 'spielt nicht mit',
   ai: 'KI',
-  now: (name: string): string => `Da liegt: ${name}`,
+  now: (name: string): string => `Da liegt ${name}`,
   cupOf: (name: string): string => `Wurf von ${name}`,
   myCup: 'Dein Wurf',
   lostHalf: 'eine Hälfte verloren',
@@ -93,7 +93,7 @@ export const SC_STATUS = {
       : 'Rauslegen und nochmal werfen oder stehen lassen.',
   must: 'Sechsen gedreht. Jetzt musst du nochmal werfen.',
   rollOf: (n: number, of: number): string => `Wurf ${n} von ${of}`,
-  max: (n: number): string => `Vorgabe: ${throws(n)}`,
+  max: (n: number): string => `Alle haben höchstens ${throws(n)}`,
   safe: 'Du hast keine Deckel mehr und bist fein raus.',
   final: (names: string): string => `Finale zwischen ${names}.`,
   watch: 'Du spielst ab der nächsten Partie mit.',
@@ -125,6 +125,8 @@ export const SC_SHEET = {
   count: (n: number): string => `${n}-mal ${LOSER_NAME.schocken}`,
 } as const;
 
-/** Vorleser: ein Wurf mit Namen und Augen, „Schock 4, 4-1-1“ */
-export const scCupSay = (kind: string, dice: readonly number[]): string =>
-  `${kind}, ${[...dice].sort((a, b) => b - a).join('-')}`;
+/** Vorleser: ein Wurf mit Namen und Augen, „Schock 4, 4-1-1“. Ohne Namen stehen die Augen schon im ersten Teil */
+export const scCupSay = (kind: string, dice: readonly number[]): string => {
+  const augen = [...dice].sort((a, b) => b - a).join('-');
+  return kind === augen ? augen : `${kind}, ${augen}`;
+};

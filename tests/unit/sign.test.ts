@@ -9,8 +9,8 @@ import { CB_TABLE as CB_TABLE_EN } from '../../src/content/texts/table-cb.en';
 const PICTO = /\p{Extended_Pictographic}/u;
 
 describe('Zustandszeichen wieder bunt (löst „In Tinte“ aus 2.26.2 ab)', () => {
-  it('genau fünf Emojis haben ein Bild, jedes mit Datei', () => {
-    expect(Object.keys(SIGN_PIC).sort()).toEqual(['👑', '💩', '🤡', '🏆', '🤝'].sort());
+  it('genau sechs Emojis haben ein Bild, jedes mit Datei', () => {
+    expect(Object.keys(SIGN_PIC).sort()).toEqual(['👑', '💩', '🤡', '🏆', '🤝', '🎩'].sort());
     expect(Object.keys(SIGN_PICS).sort()).toEqual(Object.values(SIGN_PIC).sort());
     const src = readFileSync('src/ui/sign-pics.ts', 'utf8');
     for (const m of src.matchAll(/from '\.\.\/(assets\/[^']+)'/g)) expect(existsSync(`src/${m[1]}`), m[1]).toBe(true);
@@ -23,7 +23,7 @@ describe('Zustandszeichen wieder bunt (löst „In Tinte“ aus 2.26.2 ab)', () 
     expect(annIcon('💥')).not.toContain('class="sg"');
   });
 
-  it('die fünf stehen im festen Kasten, erst als Emoji, nach dem Laden als Bild', async () => {
+  it('die sechs stehen im festen Kasten, erst als Emoji, nach dem Laden als Bild', async () => {
     expect(sign('💩', 'Shithead')).toMatch(/^<i class="sg" role="img" aria-label="Shithead">(💩|<img [^>]+>)<\/i>$/);
     await loadSignPics();
     expect(sign('👑')).toMatch(/^<i class="sg" aria-hidden="true"><img src="[^"]+" alt="" draggable="false"><\/i>$/);

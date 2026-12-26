@@ -20,7 +20,7 @@ import { cbShowMs } from '../game/cabo-show';
 import { szShowMs } from '../game/schnautz-show';
 import { gateAct, H, hostCommit } from './host';
 import { tableQuiet } from './rate';
-import { App } from '../ui/app';
+import { App, seesFall } from '../ui/app';
 import { hashStr, num, type Timer } from '../ui/dom';
 import { ANN } from '../ui/feedback';
 import { paCalledOf, paDropOf, paPechOf, SAY } from '../ui/levels';
@@ -887,7 +887,7 @@ export function botChatter(): void {
           say(otherBot(e.p), 'paEnvy', 0.45);
           emo(anyBot(), '😭', 0.3);
         } else if (paPechOf(e, st)) say(anyBot(), 'mockPaPech', 0.3);
-        else if (paDropOf(e, st.rules.pa, ffwd) !== null) say(anyBot(), 'mockPaDrop', 0.45);
+        else if (seesFall() && paDropOf(e, st.rules.pa, ffwd) !== null) say(anyBot(), 'mockPaDrop', 0.45);
         break;
       case 'pascore': {
         if (paOver || bot(e.p)) break;
@@ -1060,7 +1060,7 @@ export function botChatter(): void {
           say(bot(e.p), 'paPasch', 0.7);
           snd(realBot(e.p), 'horn', 0.3);
         } else if (paPechOf(e, st)) say(bot(e.p), 'paPech', 0.35);
-        else if (paDropOf(e, st.rules.pa, ffwd) !== null) say(bot(e.p), 'paDrop', 0.5);
+        else if (seesFall() && paDropOf(e, st.rules.pa, ffwd) !== null) say(bot(e.p), 'paDrop', 0.5);
         break;
       case 'paopen': {
         // Anwürfeln entschieden: Die KI, die anfängt, freut sich. Nur das letzte im Schub zählt (nach dem Laden)

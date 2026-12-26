@@ -736,8 +736,11 @@ function rulesSchocken(r: Rules): Secs {
     ),
     sec(
       'Flip sixes',
-      'You may turn two sixes from one roll into a single one. The other six goes back in the cup and you have to roll again. After your last roll this is no longer possible. ' +
-        (R.three ? 'Three sixes make two ones.' : 'Three sixes also make only a single one, the third may stay.'),
+      'You may flip two sixes from one roll into a single one. The other six goes back in the cup and you have to roll again. After your last roll this is no longer possible. ' +
+        (R.three
+          ? 'Three sixes make two ones.'
+          : 'Three sixes also make only a single one, ' +
+            (R.ones ? 'the others go back in the cup.' : 'the third may stay.')),
     ),
     jsec(
       'Values',
@@ -751,8 +754,9 @@ function rulesSchocken(r: Rules): Secs {
     jsec(
       'Lids',
       'Lifting and lids',
-      'Once everyone has rolled, the cups go up one after another. The lowest roll gets as many lids as the highest is worth. They come from the middle. If the middle is empty, the highest roll hands over its own lids.',
-      'Once the middle is empty, you are safe without lids and get to watch the others. Whoever got lids last starts the next round.',
+      'Once everyone has rolled, the cups go up one after another. The lowest roll gets as many lids as the highest is worth. They come from the middle. If there are not enough, you only get the rest. If the middle is empty, the highest roll hands over its own lids, at most all it has.',
+      'Once the middle is empty, you are safe without lids and get to watch the others. Whoever got lids last starts the next round' +
+        (one ? '.' : ', whoever lost the last half starts the next one.'),
       `With a ${N.aus}, the lowest roll gets ${alle} lids at once, including the ones already dealt. That ends the half.`,
     ),
     jsec(

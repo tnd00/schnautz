@@ -15,7 +15,7 @@ import { shBombWhy, shCanBomb, shCanThrow, shNeed, shR, shThrowWhy, shTryWhy, sh
 import type { Action, Card, LogEntry, Player, View } from '../../game/types';
 import { ctxOfView } from '../../content/texts';
 import { dragLabel } from '../../content/texts/drag';
-import { SH_SHEET } from '../../content/texts/status';
+import { SH_SHEET, SH_STATUS } from '../../content/texts/status';
 import { TABLE } from '../../content/texts/table';
 import { SH_TABLE } from '../../content/texts/table-sh';
 import { TISCH } from '../../content/texts/tisch';
@@ -165,15 +165,22 @@ const press =
 /** Karte mit dem Rücken nach oben */
 const back = (id: string, sag: string, more: J = {}): J => ({ id, art: 'karte', bild: null, sag, ...more });
 
-/** Ziele fürs Ziehen, je Ziel geprüft wie im Web (dropOf), mit demselben Etikett */
-function drag(v: View, b: Built, id: string, key: DragKey, to: readonly (readonly [nach: string, dst: DropKey])[]): J {
+/** Ziele fürs Ziehen, je Ziel geprüft wie im Web (dropOf), mit demselben Etikett. `mit` sind die Karten, die mitgehen */
+function drag(
+  v: View,
+  b: Built,
+  id: string,
+  key: DragKey,
+  to: readonly (readonly [nach: string, dst: DropKey])[],
+  mit: readonly string[] = [],
+): J {
   const ziele = to.flatMap(([nach, dst]) => {
     const r = dropOf(v, App.me, key, dst);
     if (!r.ok) return [];
     b.drops.set(dropKey(id, nach), { key, dst });
     return [{ id: nach, text: dragLabel(r.say, { card: (c) => cardName(c as Card), name: ctxOfView(v).name }) }];
   });
-  return ziele.length ? { ziehen: { ziele } } : {};
+  return ziele.length ? { ziehen: { ziele, ...(mit.length ? { mit } : {}) } } : {};
 }
 
 /** Eigene Hand- oder offene Tischkarte mit Tipp, Grund, Auswahl und Zielen. Kennung wie `data-fk` am Web-Tisch */
@@ -209,7 +216,14 @@ function ownCard(v: View, b: Built, row: Row, c: Card): J {
     tap: r && !lock ? { ok: false, grund: why(v, r) } : { ok: true, ...(lock ? {} : { leuchten: true }) },
     ...(sel ? { wahl: true } : {}),
     ...(r && !lock ? { blass: true } : {}),
-    ...drag(v, b, id, key, [['pile', { z: 'pile' }]]),
+    ...drag(
+      v,
+      b,
+      id,
+      key,
+      [['pile', { z: 'pile' }]],
+      idx.flatMap((k) => (k === i ? [] : [`${row}:${arr[k]}`])),
+    ),
   });
 }
 
@@ -400,8 +414,18 @@ function bar(v: View, b: Built): J | undefined {
   });
 }
 
-/** Anleitung in der Tauschrunde, der Kopf aus dem Modell des eigenen Platzes */
+/** W128: Was am eigenen Zug besonders ist, als kurzer Hinweis */
+const NOTE: Readonly<Record<string, string>> = {
+  [SH_STATUS.blindSub]: TISCH_SH.blind,
+  [SH_STATUS.noFit]: TISCH_SH.noFit,
+  [SH_STATUS.noFitTry]: TISCH_SH.noFitTry,
+  [SH_STATUS.upNow]: TISCH_SH.upNow,
+};
+
+/** Anleitung in der Tauschrunde, der Kopf aus dem Modell des eigenen Platzes, in der Partie das Besondere am Zug */
 function hint(v: View): J | undefined {
+  const note = v.phase === 'play' && NOTE[shSpec.status(shown(v)).sub];
+  if (note) return { text: note };
   const m = v.phase === 'swap' ? shSpec.me(v) : null;
   const [, titel, text] = /<b>(.*?)<\/b><span>(.*)<\/span>/s.exec((m && !('out' in m) && m.lead) || '') ?? [];
   return text ? { titel: plain(titel), text: plain(text) } : undefined;
@@ -495,6 +519,7 @@ const FLUG_MS = 560;
 
 export const shithead: TischGame = {
   build,
+  ort: (_v, nach) => (nach === 'pile' ? { z: 'pile' } : undefined),
   kino,
   moment,
   commit: (_v, a) => send(a),

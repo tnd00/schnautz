@@ -5,7 +5,7 @@
  * lesen dieselbe Logik, deshalb reicht hier je Lage ein Vergleich der Würfel. Mit TISCH_OUT=<ordner> legt er Szenen für
  * `python3 werkzeuge/pruefe.py <ordner>` ab.
  */
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { botDecide } from '../../src/bots/index';
@@ -15,18 +15,18 @@ import { addPlayer, newState } from '../../src/game/state';
 import type { Action, State, View } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
 import type { J } from '../../src/native/tisch/base';
-import { command, flush, start, TISCH_STATE } from '../../src/native/tisch/index';
+import { command, flush, start, TISCH_STATE, verlauf } from '../../src/native/tisch/index';
 import { App } from '../../src/ui/app';
 import '../../src/ui/schocken/index';
 import { scFlights, scShow } from '../../src/ui/schocken/fx';
-import { SC, scReset, scSync, shown } from '../../src/ui/schocken/logic';
+import { cupName, SC, scReset, scSync, shown } from '../../src/ui/schocken/logic';
 import { scSpecBase } from '../../src/ui/schocken/table';
 import { SEQ } from '../../src/ui/shithead/sequence';
 import { rngF } from './helpers';
 import { kennungen, kinoFunde, kinoOf, type Knopf, knoepfe, plaetze, texte, type Zone } from './tisch-cabo-hilfe';
 import { RUHIG } from './tisch-pasch-hilfe';
 
-const net = vi.hoisted(() => ({ doAct: vi.fn() }));
+const net = vi.hoisted(() => ({ doAct: vi.fn(), emit: vi.fn() }));
 vi.mock('../../src/net/dispatch', () => ({ doAct: net.doAct }));
 vi.mock('../../src/ui/render/index', () => ({ render: () => undefined }));
 vi.mock('../../src/ui/sound', async (orig) => ({
@@ -36,7 +36,7 @@ vi.mock('../../src/ui/sound', async (orig) => ({
 }));
 vi.mock('../../src/ui/feedback', async (orig) => ({
   ...(await orig<typeof import('../../src/ui/feedback')>()),
-  emit: () => undefined,
+  emit: net.emit,
 }));
 vi.mock('../../src/ui/animations', async (orig) => ({
   ...(await orig<typeof import('../../src/ui/animations')>()),
@@ -51,13 +51,20 @@ let post: (string | J)[] = [];
 let sent: Action[] = [];
 let gebaut = 0;
 
-function bild(name = ''): J {
-  TISCH_STATE.sig = '';
-  post = [];
-  flush();
+/** Die letzte gesendete Szene */
+const zuletzt = (): J | undefined => {
   const x = post.filter((m) => typeof m === 'string').at(-1) as string | undefined;
-  expect(x, `keine Szene ${name}`).toBeTruthy();
-  const s = (JSON.parse(x!) as { szene: J }).szene;
+  return x ? (JSON.parse(x) as { szene: J }).szene : undefined;
+};
+
+function bild(name = '', da?: J): J {
+  if (!da) {
+    TISCH_STATE.sig = '';
+    post = [];
+    flush();
+  }
+  const s = (da ?? zuletzt())!;
+  expect(s, `keine Szene ${name}`).toBeTruthy();
   if (OUT && (name || gebaut++ % 100 === 0)) {
     mkdirSync(OUT, { recursive: true });
     writeFileSync(join(OUT, `schocken-${name || gebaut}.json`), JSON.stringify({ e: 'szene', szene: s }));
@@ -119,6 +126,7 @@ function inputs(s: J, rng: () => number): Input[] {
 beforeAll(async () => {
   vi.stubGlobal('CSS', { escape: (x: string) => x });
   vi.stubGlobal('document', RUHIG);
+  vi.stubGlobal('window', { innerWidth: 390, innerHeight: 844 });
   vi.stubGlobal('innerWidth', 390);
   vi.stubGlobal('innerHeight', 844);
   net.doAct.mockImplementation((a: Action) => void sent.push(a));
@@ -161,6 +169,18 @@ describe('Schocken am nativen Tisch', () => {
       for (const t of texte(s)) if (/undefined|NaN|<|&[a-z]+;/.test(t)) note(`${wo}: Text ${t}`, '');
     };
 
+    /**
+     * Unterm Becher: Kein Text nennt Augen oder Namen eines Wurfs, den noch niemand sieht. Die App prüft Texte nicht, sie
+     * zeigt und liest sie vor. Namen, die an einem offenen Becher ohnehin stehen, zählen nicht
+     */
+    const verraet = (s: J, geheim: readonly string[], offen: readonly string[], wo: string): void => {
+      const alle = [...texte({ ...s, kino: 0 }), ...texte(net.emit.mock.calls)];
+      zaehle('geheim');
+      for (const g of geheim)
+        if (!offen.includes(g)) for (const t of alle) if (t.includes(g)) note(`${wo} nennt ${g}: ${t}`, geheim);
+    };
+    const augen = (d: readonly number[]): string => [...d].sort((a, b) => b - a).join('-');
+
     /** Kennungen der Szene davor, aus der Kinos auch Teile nennen dürfen */
     let vorher: ReadonlySet<string> = new Set();
     /** Die neue Ansicht kommt an wie in applyView, mit Ablauf fürs Lüften */
@@ -168,6 +188,8 @@ describe('Schocken am nativen Tisch', () => {
       App.view = v;
       App.busy = false;
       const seen = Math.max(0, ...prev.log.map((e) => e.n));
+      App.seenN = seen;
+      net.emit.mockClear();
       const fresh = v.log.filter((e) => e.n > seen);
       scSync(prev, v);
       const sh = scShow(prev, v, fresh);
@@ -187,6 +209,19 @@ describe('Schocken am nativen Tisch', () => {
         )
           note('Der Vorleser nennt fliegende Würfel', schale(s));
         vi.runAllTimers();
+        for (const p of plaetze(s))
+          if (
+            v.sc?.cups[p.id]?.d.includes(0) &&
+            texte(p).some((t) => /[1-6]-[1-6]-[1-6]|Schock|General|Straße|Jule/.test(t))
+          )
+            note('Der Platz nennt einen verdeckten Wurf', p);
+        for (const e of fresh)
+          if (
+            e.k === 'scthrow' &&
+            e.u &&
+            verlauf().zeilen.some((z) => z.id === e.n && /\d/.test(z.text.replace(/P\d/g, '')))
+          )
+            note('Der Verlauf nennt einen verdeckten Wurf', e);
         if (SC.land) note('Der Wurf landet nicht', fresh);
         return;
       }
@@ -203,6 +238,15 @@ describe('Schocken am nativen Tisch', () => {
         if (p.zustaende.some((z) => ['vorn', 'getroffen', 'dran'].includes(z))) note('Lüften 1 verrät Zustand', p);
         if ((p.etikett as { text: string } | undefined)?.text === 'Schock aus') note('Lüften 1 nennt den Wurf', p);
       }
+      // Wer als Letztes stehen ließ, dessen Würfel lagen bis eben offen in der Schale
+      const offen = SC.show!.last ? null : prev.players[prev.turn].id;
+      const war = (id: string): boolean => id === offen || (!!von.cups[id] && !von.cups[id].d.includes(0));
+      const wurf = (id: string): string[] => [cupName(v, L.w[id]), augen(L.w[id].d)];
+      const leute = Object.keys(L.w);
+      const geheim = leute.filter((id) => !war(id)).flatMap(wurf);
+      verraet(eins, geheim, leute.filter(war).flatMap(wurf), 'Lüften 1');
+      // Ältere Zeilen nennen offene Würfe, die zufällig gleich sein können. Neue gibt es erst nach dem Lüften
+      for (const z of verlauf().zeilen) if (z.id > seen) note('Der Verlauf ist dem Lüften voraus', z);
       if (eins.ergebnis) note('Lüften 1 zeigt das Blatt', '');
       if (!eins.sperre) note('Lüften 1 ohne Sperre', '');
       if ((eins.mitte as J).zonen && mitte(eins, 'deckel')?.anzahl !== von.pot) note('Lüften 1 verrät die Mitte', L);
@@ -222,14 +266,19 @@ describe('Schocken am nativen Tisch', () => {
       const up = SC.show!.at.up;
       if ((eins.kino as { dauerMs: number }).dauerMs >= up) note('Kino 1 läuft in Szene 2', up);
       sh.start();
-      vi.advanceTimersByTime(up + 1);
-      const zwei = bild(zahl['gelüftet'] === 1 ? 'lueften-2' : '');
+      vi.advanceTimersByTime(up - 10);
+      if (net.emit.mock.calls.length) note('Eine Meldung kommt vor den Deckeln', net.emit.mock.calls);
+      // Die zweite Szene schickt der Tisch selbst, ihr Kino gibt es nur einmal
+      post = [];
+      vi.advanceTimersByTime(11);
+      const zwei = bild(zahl['gelüftet'] === 1 ? 'lueften-2' : '', zuletzt());
       allgemein(zwei, kennungen(eins), 'Lüften 2');
       const summe = plaetze(zwei).reduce((x, p) => x + (p.wert as { zahl: number }).zahl, 0);
       if (summe + mitte(zwei, 'deckel')!.anzahl! !== SC_CAPS) note('Deckel gehen verloren', { summe, L });
       const st = (id: string): string[] => plaetze(zwei).find((p) => p.id === id)!.zustaende;
       if (!st(L.lo).includes('getroffen') || !st(L.hi).includes('vorn')) note('Vorn und hinten fehlen', L);
-      if (!kinoOf(zwei).some((x) => x.art === 'deckel')) note('Kein Deckel wandert', L);
+      if (!kinoOf(zwei).some((x) => x.art === 'deckel')) note('Kein Deckel wandert', { L, kino: zwei.kino });
+      if (kinoOf(zwei).some((x) => x.vorlage === 'konfetti')) zaehle('konfetti');
       vi.advanceTimersByTime(SC.show!.at.ms);
       sh.end();
       SEQ.busy = false;
@@ -242,10 +291,17 @@ describe('Schocken am nativen Tisch', () => {
       const ich = IDS[g % n];
       let prev: View | null = null;
       let guard = 0;
+      const zeigt = (alt: View | null): void => {
+        if (!alt) return;
+        Object.assign(App, { me: ich, role: ich === 'h' ? 'host' : 'guest', zerHide: '' });
+        kommt(alt, structuredClone(viewFor(st, ich)), st.players.length);
+      };
       scReset();
       while (st.phase !== 'over' && guard++ < 3000) {
         if (st.log.length > 60) st.log = st.log.slice(-30);
         if (st.phase === 'end') {
+          // Das letzte Lüften einer Hälfte, bei Schock aus mit Konfetti
+          zeigt(prev);
           for (const p of st.players) act(st, p.id, { type: 'ready' }, rng);
           prev = null;
           continue;
@@ -300,6 +356,7 @@ describe('Schocken am nativen Tisch', () => {
       }
       expect(guard, `Partie ${g} endet nicht`).toBeLessThan(3000);
       if (st.phase === 'over') {
+        zeigt(prev);
         App.me = ich;
         App.view = viewFor(st, ich);
         const s = bild(g === 0 ? 'ende' : '');
@@ -310,9 +367,30 @@ describe('Schocken am nativen Tisch', () => {
     }
     expect([...funde].map(([k, d]) => `${k} | ${d}`)).toEqual([]);
     // Ohne diese Lagen hätte der Test nichts geprüft
-    for (const k of ['gelüftet', 'scthrow', 'scstand', 'schold', 'scturn', 'kino wuerfeln', 'kino becher'])
+    for (const k of [
+      'gelüftet',
+      'scthrow',
+      'scstand',
+      'schold',
+      'scturn',
+      'kino wuerfeln',
+      'kino becher',
+      'konfetti',
+      'geheim',
+    ])
       expect(zahl[k] ?? 0, k).toBeGreaterThan(0);
   }, 240_000);
+
+  it('Sprüche, Emotes, Klänge und Würfe der KI warten das Lüften ab', () => {
+    const src = readFileSync('src/net/bots.ts', 'utf8');
+    const faelle = [...src.matchAll(/case 'sc(?:lift|half|end)':([^]*?)\n {8}break;/g)].map((m) => m[1]);
+    expect(faelle.length).toBeGreaterThanOrEqual(5);
+    for (const z of faelle.flatMap((f) => f.split('\n')).filter((x) => /\b(?:say|emo)\(/.test(x)))
+      expect(z).toContain('endWait');
+    // Klang und Wurf rechnen die Wartezeit selbst ein
+    for (const f of ['snd', 'toss'])
+      expect(src.split(`const ${f} = `)[1].split('\n  };')[0], f).toContain('+ endWait +');
+  });
 
   it('Der Web-Tisch zeigt dieselben Augen wie die Szene', () => {
     const { st, rng } = partie(3);

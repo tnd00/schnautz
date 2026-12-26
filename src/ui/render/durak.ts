@@ -426,7 +426,7 @@ export function dkBeatPair(v: View): number | null {
 }
 
 /** Warum die aktuelle Auswahl so nicht geht, oder null. */
-function selectionError(v: View, role: DkRole): Reject | null {
+export function selectionError(v: View, role: DkRole): Reject | null {
   const sel = dkSelected(v);
   if (!sel.cards.length) return null;
   if (role === 'lead' || role === 'throw') return dkAttackError(v, App.me, sel.cards);

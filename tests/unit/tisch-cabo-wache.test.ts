@@ -102,13 +102,13 @@ function run(x: Input): { a?: Action; cs?: Cs; fund?: string } {
   return JSON.stringify(App.cs) === before ? { fund: 'tut nichts' } : { cs: structuredClone(App.cs) };
 }
 
-/** Was die Szene am Partieende vor der Enthüllung schon verrät, `punkte` ist der Stand vor der letzten Runde */
+/** Was die Szene am Partieende vor der Enthüllung schon verrät, `punkte` ist der Stand, der dann dasteht */
 function verraten(s: J, punkte: Readonly<Record<string, number>>): string[] {
   const out: string[] = [];
   if (s.ergebnis) out.push('steht das Blatt da');
   for (const p of plaetze(s)) {
     const wert = (p.wert as { zahl: number }).zahl;
-    if (wert !== punkte[p.id]) out.push('stehen neue Punkte da');
+    if (wert !== punkte[p.id]) out.push('stehen falsche Punkte da');
     if (p.zeichen) out.push('trägt jemand ein Zeichen');
     if (p.etikett) out.push('trägt jemand ein Etikett');
     const zu = p.zustaende.filter((z) => !['offline', 'weg', 'zuschauer'].includes(z));
@@ -222,7 +222,6 @@ describe('Szene Spicker: Wer dran ist, hat immer einen Zug, und jeder angebotene
       const { st, rng, n } = partie(g);
       const zufall = g % 2 === 1;
       let guard = 0;
-      let vorher: Record<string, number> = {};
       while (st.phase !== 'over' && guard++ < 4000) {
         if (st.phase === 'peek' && st.log.some((e) => e.k === 'cbdeal' && e.r === st.round && e.five)) fuenf++;
         // Der Verlauf macht nur jede Ansicht teurer, und mit kurzem Stapel enden mehr Runden ohne Ruf
@@ -267,7 +266,6 @@ describe('Szene Spicker: Wer dran ist, hat immer einen Zug, und jeder angebotene
         const wer = rng() < 0.2 ? st.players[Math.floor(rng() * n)].id : '';
         if (wer) sit(st, wer);
         const alt = wer ? kennungen(scene(LEER())) : new Set<string>();
-        vorher = Object.fromEntries(st.players.map((p) => [p.id, p.cbp ?? 0]));
         const r = act(st, pid, a ?? botDecide(viewFor(st, pid, true), rng, 'normal')!, rng);
         if (r) note(`Zug abgelehnt ${JSON.stringify(a)}`, JSON.stringify(r));
         if (r) break;
@@ -287,10 +285,13 @@ describe('Szene Spicker: Wer dran ist, hat immer einen Zug, und jeder angebotene
       for (const p of st.players) {
         sit(st, p.id);
         if (st.winner) {
-          // Bis zur Enthüllung steht der alte Stand da, und niemand ist König (Fund E1)
+          // Nach der Zählshow stehen die neuen Stände da, König ist bis zur Enthüllung niemand (Fund E1, Q6)
           App.zerHide = st.winner;
           const zu = scene(LEER());
-          for (const f of [...verraten(zu, vorher), ...endFindings(zu, st.winner, true, alle)])
+          for (const f of [
+            ...verraten(zu, Object.fromEntries(st.players.map((x) => [x.id, x.cbp ?? 0]))),
+            ...endFindings(zu, st.winner, true, alle),
+          ])
             note(`vor der Enthüllung ${f}`, `Partie ${g}, ${p.id}`);
           App.zerHide = '';
         }

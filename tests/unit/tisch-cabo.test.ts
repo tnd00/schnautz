@@ -38,6 +38,8 @@ import '../../src/ui/cabo/kino';
 
 const net = vi.hoisted(() => ({ doAct: vi.fn(), render: vi.fn() }));
 vi.mock('../../src/net/dispatch', () => ({ doAct: net.doAct }));
+// Die Finger am Web-Tisch hängen sich an window, das gibt es hier nicht
+vi.mock('../../src/ui/cabo/hold', async (orig) => ({ ...(await orig<object>()), initHold: () => undefined }));
 vi.mock('../../src/ui/render/index', async (orig) => ({
   ...(await orig<typeof import('../../src/ui/render/index')>()),
   render: net.render,
@@ -391,6 +393,29 @@ describe('Szene Spicker je Lage', () => {
     expect(net.doAct).toHaveBeenLastCalledWith({ type: 'cbsnap', id: st.cb!.P.b[1].id, to: 'b', top, give: sid });
   });
 
+  it('W127: Halten schnappt eigene Karten, fremde nur mit der Hausregel, und nur, solange es geht', () => {
+    for (const steal of [true, false]) {
+      const { st } = spiel(3, { snap: true, steal });
+      sit(st, 'a');
+      const s = pruefe('halten', st);
+      expect(felder(s, 'a')[0].halten).toBe(true);
+      expect(felder(s, 'b')[1].halten).toBe(steal ? true : undefined);
+      const top = st.cb!.pile.at(-1);
+      // Gehalten trifft nie den Tipp darunter und umgekehrt
+      command({ t: 'antippen', id: felder(s, 'b')[1].id });
+      expect(App.cs.opp).toBeNull();
+      command({ t: 'antippen', id: felder(s, 'b')[1].id, halten: true });
+      expect(App.cs.opp).toEqual(steal ? { to: 'b', id: st.cb!.P.b[1].id } : null);
+      sit(st, 'a');
+      szene();
+      command({ t: 'antippen', id: felder(s, 'a')[0].id, halten: true });
+      expect(net.doAct).toHaveBeenLastCalledWith({ type: 'cbsnap', id: st.cb!.P.a[0].id, top });
+      // Am eigenen Zug schnappt niemand per Halten
+      sit(st, 'h');
+      expect(felder(pruefe('halten-dran', st), 'h')[0].halten).toBeUndefined();
+    }
+  });
+
   it('W92: Der Schnapp gilt der Karte, die die App beim Tipp zeigte, auch wenn schon eine neue oben liegt', () => {
     const { st } = spiel(3, { snap: true, steal: true });
     const v0 = sit(st, 'a', { snap: true });
@@ -608,6 +633,16 @@ describe('Szene Spicker: Kino', () => {
       { art: 'bewegen', beiMs: 0, dauerMs: 640, teile: [`karte:h:${id}`], von: `cb:a:${oid}`, nach: `cb:h:${id}` },
       { art: 'bewegen', beiMs: 0, dauerMs: 640, teile: [`karte:a:${oid}`], von: `cb:h:${id}`, nach: `cb:a:${oid}` },
     ]);
+    // W129: Nach dem Flug tragen beide eine Weile eine Spur, sonst niemand
+    const spur = (): string[] =>
+      plaetze(pruefe('blindtausch-spur', st)).flatMap((p) =>
+        (p.zonen as J[]).flatMap((z) =>
+          ((z.felder as J[]) ?? []).flatMap((f) => (f.teile as J[]).filter((t) => t.spur).map((t) => String(t.id))),
+        ),
+      );
+    expect(spur().sort()).toEqual([`karte:a:${oid}`, `karte:h:${id}`]);
+    vi.advanceTimersByTime(5700);
+    expect(spur()).toEqual([]);
   });
 
   it('Fremde Karten tauschen: die Rücken kreuzen sich zwischen den beiden, nicht bei der Person am Zug', () => {
@@ -762,10 +797,23 @@ describe('Szene Spicker: Zählshow und Ende', () => {
       }
       vi.setSystemTime(t0 + plan.ms);
       if (over) {
-        // Alle Karten liegen, aber der Anlauf zur Krone läuft noch
+        // Q6: Alle Karten liegen, die Stände steigen zugleich auf den neuen, die Krone wartet noch
+        TISCH_STATE.prev = n;
         const s = pruefe('ende-verborgen', st);
-        expect(punkte(s)).toEqual(before);
+        expect(punkte(s)).toEqual(Object.fromEntries(st.players.map((p) => [p.id, p.cbp])));
+        expect(kinoOf(s).filter((k) => k.art === 'zaehlen')).toEqual(
+          st.players.flatMap((p) =>
+            before[p.id] === p.cbp
+              ? []
+              : [{ art: 'zaehlen', beiMs: 0, dauerMs: 900, platz: p.id, von: before[p.id], nach: p.cbp }],
+          ),
+        );
+        // a landet bei 116 und trägt „über 100!“
+        expect(kinoOf(s).filter((k) => k.art === 'markieren')).toMatchObject([{ ziel: 'a', text: 'über 100!' }]);
+        expect(plaetze(s).some((p) => p.zeichen || p.etikett)).toBe(false);
         expect(s.ergebnis).toBeUndefined();
+        // Nur einmal
+        expect(kinoOf(pruefe('ende-verborgen', st))).toEqual([]);
         App.zerHide = '';
       }
       const s2 = pruefe(`${name}-blatt`, st);
@@ -776,7 +824,9 @@ describe('Szene Spicker: Zählshow und Ende', () => {
           ? { symbol: 'krone', weiter: 'partie', schluessel: 'h' }
           : { symbol: 'treffer', titel: 'Spick geschafft!', weiter: 'runde', schluessel: 'h' },
       );
-      if (over) expect(plaetze(s2)[0].zeichen).toEqual(['krone']);
+      // Am Partieende trägt das Etikett die Krone, dann kein zweites Zeichen daneben
+      if (over) expect(plaetze(s2)[0]).toMatchObject({ etikett: { symbol: 'krone' } });
+      if (over) expect(plaetze(s2)[0].zeichen).toBeUndefined();
       else
         expect((blatt.zeilen as J[])[0]).toMatchObject({
           platz: 'h',
@@ -800,7 +850,7 @@ describe('Szene Spicker: Zählshow und Ende', () => {
     command({ t: 'daneben' });
     const s = szene()!;
     expect(endFindings(s, st.winner, false)).toEqual([]);
-    expect(plaetze(s).find((p) => p.id === st.winner)).toMatchObject({ zeichen: ['krone'] });
+    expect(plaetze(s).find((p) => p.id === st.winner)).toMatchObject({ etikett: { symbol: 'krone' } });
   });
 
   it('Tipp daneben überspringt die Zählshow, dann steht das Blatt mit Urteil da', () => {

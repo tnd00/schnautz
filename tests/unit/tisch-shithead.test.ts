@@ -15,8 +15,9 @@ import { viewFor } from '../../src/game/view';
 import { dragLabel } from '../../src/content/texts/drag';
 import { TABLE } from '../../src/content/texts/table';
 import { rejectText } from '../../src/content/texts';
-import { SH_SHEET } from '../../src/content/texts/status';
+import { SH_SHEET, STATUS } from '../../src/content/texts/status';
 import { SH_TABLE } from '../../src/content/texts/table-sh';
+import { TISCH_SH } from '../../src/content/texts/tisch-sh';
 import { SH_UI } from '../../src/content/texts/ui-sz-sh';
 import { type J, own } from '../../src/native/tisch/base';
 import { command, flush, start, TISCH_STATE } from '../../src/native/tisch/index';
@@ -197,11 +198,42 @@ describe('Szene Shithead', () => {
     // Gewählt ist nur eine Neun, also fliegt nur sie. Die andere nähme beide mit
     expect((teil(s, 'hand:H9').ziehen as J).ziele).toEqual([{ id: 'pile', text: legen(1) }]);
     expect((teil(s, 'hand:S9').ziehen as J).ziele).toEqual([{ id: 'pile', text: legen(2) }]);
+    // W129: Wer mitgeht, hängt mit am Finger
+    expect((teil(s, 'hand:H9').ziehen as J).mit).toBeUndefined();
+    expect((teil(s, 'hand:S9').ziehen as J).mit).toEqual(['hand:H9']);
     // Ohne Tischkarten steht am Platz nur die Hand
     expect((platz(s, 'b').zonen as J[]).map((z) => z.id)).toEqual(['b:hand']);
     expect(platz(s, 'b')).toMatchObject({ kurz: TABLE.cards(2) });
     expect(platz(s, 'b').wert).toBeUndefined();
     expect(zone(s, 'a:hand')).toMatchObject({ teile: [], anzahl: 3 });
+  });
+
+  it('W128: Hinweis nur, wenn am Zug etwas besonders ist, sonst keiner', () => {
+    const { st, S } = table();
+    const hinweis = (me = 'h'): unknown => sceneFor(st, me).hinweis;
+    expect(hinweis()).toBeUndefined();
+    S.pile = ['SA'];
+    S.P.h.hand = ['D5'];
+    expect(hinweis()).toEqual({ text: TISCH_SH.noFit });
+    // Q10: Wer als Nächstes dran ist, erfährt es
+    expect(hinweis('a')).toEqual({ text: STATUS.soon });
+    S.pile = ['C5'];
+    S.P.h.hand = [];
+    expect(hinweis()).toEqual({ text: TISCH_SH.upNow });
+    S.P.h.up = [];
+    expect(hinweis()).toEqual({ text: TISCH_SH.blind });
+    // Fertig: erst der Aufruf zum Tippen, nach dem Tipp die Zeile dazu
+    S.P.h.down = [];
+    S.finished = ['h'];
+    st.players[0].place = 1;
+    st.turn = 1;
+    expect(hinweis()).toEqual({ text: 'Fertig auf Platz 1! Tipp jetzt, wer Shithead wird.' });
+    expect(act(st, 'h', { type: 'shbet', on: 'b' })).toBeNull();
+    expect((hinweis() as { text: string }).text).toContain('Kalle');
+    // Offline geht vor, beim Gast wie beim Gastgeber, der dafür den Knopf hat
+    st.players[1].online = false;
+    for (const me of ['h', 'b']) expect(hinweis(me)).toEqual({ text: 'Lena ist gerade offline. Das Spiel wartet.' });
+    expect(knoepfe(sceneFor(st, 'h')).find((k) => k.id === 'skip')).toMatchObject({ kurz: 'Weiterspielen' });
   });
 
   it('nicht dran: jede eigene Karte nennt ihren Grund, ohne grau zu werden', () => {

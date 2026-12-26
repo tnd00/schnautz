@@ -12,7 +12,7 @@ import { TABLE } from '../../content/texts/table';
 import { App } from '../app';
 import { esc, num } from '../dom';
 import { nameOf, pById, turnId } from '../helpers';
-import { CUP } from '../pasch/cup';
+import { cupSvg } from '../pasch/cup';
 import { pipsHTML } from '../pasch/dice3d';
 import { skinAttr, skinOf } from '../pasch/skin';
 import { reignHTML } from '../render/marks';
@@ -60,7 +60,7 @@ function cupHTML(v: View, pid: string): string {
     `<div class="scbox" aria-hidden="true"${k >= 0 && s ? ` style="--d:${s.at.lead + k * s.at.cup}ms"` : ''}>` +
     `<div class="scrow">${row(ALL.filter((i) => !under.includes(i)))}` +
     (under.length
-      ? `<span class="scunder${k >= 0 ? ' up' : ''}">${row(under)}<span class="sclid">${CUP}</span></span>`
+      ? `<span class="scunder${k >= 0 ? ' up' : ''}">${row(under)}<span class="sclid">${cupSvg(w)}</span></span>`
       : '') +
     `</div><small class="sccall${k >= 0 ? ' late' : ''}">${esc(cupName(v, cup)) || SC_UI.under}</small></div>`
   );
@@ -161,7 +161,8 @@ export function centerSay(v: View): string {
     SC_UI.pot(S.pot),
   ]
     .filter(Boolean)
-    .join('. ');
+    .join('. ')
+    .replace('!.', '!');
 }
 
 export function scCenter(v0: View): CenterModel | null {
@@ -176,7 +177,7 @@ export function scCenter(v0: View): CenterModel | null {
         ? ALL.filter((i) => !out.includes(i))
             .map((i) => dieHTML(v, i))
             .join('')
-        : `<span class="sccupbig${S.shk ? ' wig' : ''}" aria-hidden="true">${CUP}</span>`
+        : `<span class="sccupbig${S.shk ? ' wig' : ''}" aria-hidden="true">${cupSvg(skinOf(v, turnId(v)))}</span>`
       : '';
   return {
     cap: centerCap(v),
@@ -233,7 +234,7 @@ export function scBar(v0: View): BarModel {
       act: 'scthrow',
       intent: 'go',
       cls: 'primary paroll pacup',
-      label: `${CUP}<span>${SC_UI.roll}<span class="pthrow" aria-hidden="true">${dots}${small}</span></span>`,
+      label: `${cupSvg(skinOf(v, App.me))}<span>${SC_UI.roll}<span class="pthrow" aria-hidden="true">${dots}${small}</span></span>`,
       ok: !why,
       why,
       aria: SC_UI.cup(SC_UI.roll, next),

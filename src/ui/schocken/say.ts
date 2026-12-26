@@ -58,7 +58,7 @@ export function scSays(c: LevelCtx, e: LogEntry): boolean {
     case 'scopen':
       return say(e.first ? { pid: e.first, ...SC_SAY.open, delay: 700 } : { text: SC_SAY.tie });
     case 'scturn':
-      return say({ pid: e.p, ...SC_SAY.turn(e.n === 1 ? 1 : 2) });
+      return say({ pid: e.p, ...SC_SAY.turn(e.c === 1 ? 1 : 2) });
     case 'scstand':
       return say({ pid: e.p, ...SC_SAY.max(e.r) });
     case 'sclift':

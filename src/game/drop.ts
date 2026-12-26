@@ -110,11 +110,12 @@ export interface DropRules<K extends DragKey = DragKey> {
 
 type LazyDragKey = Extract<DragKey, { g: LazyKind }>;
 
-const LAZY: { [G in LazyKind]?: DropRules<Extract<DragKey, { g: G }>> } = {};
+const LAZY: Partial<Record<LazyKind, DropRules<LazyDragKey>>> = {};
 
 /** Das Stück eines nachgeladenen Spiels trägt seine Regeln ein, vorher ist dort nichts ziehbar */
 export function registerDrop<G extends LazyKind>(g: G, rules: DropRules<Extract<DragKey, { g: G }>>): void {
-  LAZY[g] = rules;
+  // Je Spiel genau die Regeln zu seinem Schlüssel, das hält die Signatur oben fest
+  LAZY[g] = rules as unknown as DropRules<LazyDragKey>;
 }
 
 const lazyOf = (src: LazyDragKey): DropRules<LazyDragKey> | null => LAZY[src.g] ?? null;

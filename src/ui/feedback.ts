@@ -1095,6 +1095,22 @@ export function onCue(fn: CueFn): () => void {
  * Ein zweites großes Ereignis im selben Schub, das kein Takt ist, wird mittel. Den Ton entscheidet die Stufe:
  * klein still (außer `cue.sound` oder eigener Klang), mittel mit Klang, groß mit Meldeton.
  */
+/** Meldung nur an die Hörer (App). Für Sätze, die am Web-Tisch ein eigenes Label haben und nicht über emit laufen */
+export function tellCue(c: CueEvent, m: Msg): void {
+  for (const fn of cueFns)
+    try {
+      fn(c, m);
+    } catch {
+      // Ein Hörer der Brücke darf die Meldung am Tisch nicht verhindern
+    }
+}
+
+/** Kleiner Satz ohne Anlass im Verlauf: Label am Web-Tisch, Meldung in der App */
+export function tellSmall(text: string, label = tauntLabel): void {
+  tellCue({ level: 'small', kind: 'hint' }, { text });
+  label(text);
+}
+
 export function emit(cue: Cue | null, m: Msg): void {
   if (!cue) return;
   // Etwas Eigenes ist passiert (ein Zug hat geklappt, die Uhr hat für mich gezogen): Der Grund einer früheren
@@ -1102,13 +1118,8 @@ export function emit(cue: Cue | null, m: Msg): void {
   if (m.pid && m.pid === App.me) dropReasons();
   const level = levelInBatch(cue, BATCH);
   const taunt = cue.taunt && m.taunt ? m.taunt : '';
-  for (const fn of cueFns)
-    try {
-      // Ohne den Spruch, den diese Stufe nicht zeigt, sonst sagt die App ihn trotzdem (W81)
-      fn({ level, kind: cue.kind ?? 'hint' }, { ...m, taunt });
-    } catch {
-      // Ein Hörer der Brücke darf die Meldung am Tisch nicht verhindern
-    }
+  // Ohne den Spruch, den diese Stufe nicht zeigt, sonst sagt die App ihn trotzdem (W81)
+  tellCue({ level, kind: cue.kind ?? 'hint' }, { ...m, taunt });
   const tone = toneOf(cue, level, m.sfx);
   if (tone.sfx) sfx(tone.sfx);
   else if (tone.calm) sfxCalm('msg', 500, 0.7);

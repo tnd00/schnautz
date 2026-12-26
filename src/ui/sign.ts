@@ -14,6 +14,7 @@ export const SIGN_PIC: Readonly<Record<string, string>> = {
   '🤡': 'cap',
   '🏆': 'trophy',
   '🤝': 'shake',
+  '🎩': 'lidhat',
 };
 
 let URLS: Readonly<Record<string, string>> = {};
@@ -22,7 +23,7 @@ let quiet = false;
 
 /** Lädt die Bilder höchstens einmal, ein Fehler gibt den nächsten Versuch frei */
 export function loadSignPics(): Promise<void> {
-  quiet = true;
+  if (!wait) quiet = true;
   wait ??= import('./sign-pics')
     .then((m) => {
       URLS = m.SIGN_PICS;
@@ -52,5 +53,5 @@ export function sign(ch: string, say?: string): string {
   return `<i class="sg"${a || ' aria-hidden="true"'}>${url ? `<img src="${url}" alt="" draggable="false">` : esc(ch)}</i>`;
 }
 
-/** Zeichen über einer großen Meldung: die fünf als Bild über sign, alle anderen wie bisher über sym */
+/** Zeichen über einer großen Meldung: die sechs als Bild über sign, alle anderen wie bisher über sym */
 export const annIcon = (ch: string): string => (Object.hasOwn(SIGN_PIC, ch) ? sign(ch) : sym(ch));

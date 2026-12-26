@@ -81,6 +81,11 @@ const ANY: Record<string, string[]> = {
   pacall: ['f'],
   pahold: ['i'],
   pascore: ['f'],
+  scshake: [],
+  scthrow: ['keep', 'fl'],
+  schold: ['i'],
+  scturn: [],
+  scstand: [],
   constructor: [],
   __proto__x: ['id'],
 };
@@ -91,6 +96,7 @@ const OWN: Record<GameKind, RegExp> = {
   durak: /^(dk|shbet)/,
   cabo: /^cb/,
   pasch: /^pa/,
+  schocken: /^sc/,
 };
 const GOOD: Record<string, unknown[]> = {
   from: ['hand', 'up', 'deck', 'pile', 'down'],
@@ -172,111 +178,116 @@ function minus(a: string[], b: string[]): string[] {
 
 beforeAll(async () => {
   await import('../../src/ui/pasch/index');
+  await import('../../src/ui/schocken/index');
 });
 
-it.each(['schnautz', 'shithead', 'durak', 'cabo', 'pasch'] as const)('%s hält kaputte Züge aus', (game: GameKind) => {
-  const found = new Map<string, string>();
-  const taken = new Set<string>();
-  for (let g = 0; g < 6; g++) {
-    const rng = rngF(77 + g * 13);
-    const pick = rngF(9 + g);
-    const any = <T>(a: readonly T[]): T => a[Math.floor(pick() * a.length)];
-    let st = newState('h', 'Mia');
-    act(st, 'h', { type: 'game', game }, rng);
-    const bit = (i: number): boolean => !!((g >> i) & 1);
-    const rules = {
-      seats: 8,
-      sh: { four: bit(0), cut: bit(1) },
-      dk: { transfer: bit(0) },
-      cb: { snap: !bit(2), steal: bit(1), king: bit(0), open: bit(1) },
-      pa: { call: bit(0), order: bit(1), short: bit(2) },
-    };
-    act(st, 'h', { type: 'rules', rules } as Action, rng);
-    for (let i = 1; i < 2 + (g % 5); i++) addPlayer(st, IDS[i], `P${i}`);
-    for (let step = 0; step < 110; step++) {
-      for (let k = 0; k < 10; k++) {
-        const guestOnly = pick() < 0.15;
-        const types = Object.keys(guestOnly ? HOST : ANY);
-        const mine = types.filter((t) => OWN[game].test(t));
-        let type = any(mine.length && pick() < 0.75 ? mine : types);
-        const turn = st.players[st.turn]?.id;
-        const by = guestOnly ? any([...IDS.slice(1), 'fremd']) : turn && pick() < 0.6 ? turn : any([...IDS, 'fremd']);
-        let raw: Record<string, unknown> = { type };
-        // Jeder dritte Versuch ist ein echter Zug mit höchstens einem verfälschten Feld
-        const real = !guestOnly && st.players.some((p) => p.id === by) && pick() < 0.35;
-        const want = real ? botDecide(viewFor(st, by, true), rng, 'normal') : null;
-        if (want) raw = { ...want };
-        type = raw.type as string;
-        const fields = (guestOnly ? HOST : ANY)[type] ?? [];
-        const wrong = want ? (pick() < 0.5 ? [any(fields)] : []) : fields;
-        for (const f of wrong.filter(Boolean)) {
-          const own = [...(GOOD[f] ?? []), ...IDS.slice(0, 3), ...pool(st).slice(0, 5)];
-          raw[f] = pick() < 0.5 ? any(JUNK) : any(own);
-          if (pick() < 0.3) raw[f] = Array.from({ length: Math.floor(pick() * 4) }, () => Math.floor(pick() * 9));
-          if (pick() < 0.4) raw[f] = Math.floor(pick() * 12);
-          if (pick() < 0.25) delete raw[f];
+it.each(['schnautz', 'shithead', 'durak', 'cabo', 'pasch', 'schocken'] as const)(
+  '%s hält kaputte Züge aus',
+  (game: GameKind) => {
+    const found = new Map<string, string>();
+    const taken = new Set<string>();
+    for (let g = 0; g < 6; g++) {
+      const rng = rngF(77 + g * 13);
+      const pick = rngF(9 + g);
+      const any = <T>(a: readonly T[]): T => a[Math.floor(pick() * a.length)];
+      let st = newState('h', 'Mia');
+      act(st, 'h', { type: 'game', game }, rng);
+      const bit = (i: number): boolean => !!((g >> i) & 1);
+      const rules = {
+        seats: 8,
+        sh: { four: bit(0), cut: bit(1) },
+        dk: { transfer: bit(0) },
+        cb: { snap: !bit(2), steal: bit(1), king: bit(0), open: bit(1) },
+        pa: { call: bit(0), order: bit(1), short: bit(2) },
+        sc: { ones: bit(0), three: bit(1), doof: bit(2) },
+      };
+      act(st, 'h', { type: 'rules', rules } as Action, rng);
+      for (let i = 1; i < 2 + (g % 5); i++) addPlayer(st, IDS[i], `P${i}`);
+      for (let step = 0; step < 110; step++) {
+        for (let k = 0; k < 10; k++) {
+          const guestOnly = pick() < 0.15;
+          const types = Object.keys(guestOnly ? HOST : ANY);
+          const mine = types.filter((t) => OWN[game].test(t));
+          let type = any(mine.length && pick() < 0.75 ? mine : types);
+          const turn = st.players[st.turn]?.id;
+          const by = guestOnly ? any([...IDS.slice(1), 'fremd']) : turn && pick() < 0.6 ? turn : any([...IDS, 'fremd']);
+          let raw: Record<string, unknown> = { type };
+          // Jeder dritte Versuch ist ein echter Zug mit höchstens einem verfälschten Feld
+          const real = !guestOnly && st.players.some((p) => p.id === by) && pick() < 0.35;
+          const want = real ? botDecide(viewFor(st, by, true), rng, 'normal') : null;
+          if (want) raw = { ...want };
+          type = raw.type as string;
+          const fields = (guestOnly ? HOST : ANY)[type] ?? [];
+          const wrong = want ? (pick() < 0.5 ? [any(fields)] : []) : fields;
+          for (const f of wrong.filter(Boolean)) {
+            const own = [...(GOOD[f] ?? []), ...IDS.slice(0, 3), ...pool(st).slice(0, 5)];
+            raw[f] = pick() < 0.5 ? any(JUNK) : any(own);
+            if (pick() < 0.3) raw[f] = Array.from({ length: Math.floor(pick() * 4) }, () => Math.floor(pick() * 9));
+            if (pick() < 0.4) raw[f] = Math.floor(pick() * 12);
+            if (pick() < 0.25) delete raw[f];
+          }
+          const a = JSON.parse(JSON.stringify(raw)) as Action;
+          const w = structuredClone(st);
+          const before = JSON.stringify(w);
+          const cards = deckOf(w);
+          const at = `${JSON.stringify(a).slice(0, 160)} von ${by}, ${game} ${g}/${step} ${st.phase}`;
+          const note = (what: string): void => void (found.has(`${what} ${type}`) || found.set(`${what} ${type}`, at));
+          let r: ReturnType<typeof act>;
+          try {
+            r = act(w, by, a, rng);
+          } catch (e) {
+            if (!/primitive value/.test((e as Error).message)) note(`wirft „${(e as Error).message.slice(0, 60)}“`);
+            if (JSON.stringify(w) !== before) note('wirft und lässt halben Stand');
+            continue;
+          }
+          const changed = JSON.stringify(w) !== before;
+          if (r && changed) note('abgelehnt, aber Stand geändert');
+          if (guestOnly && !r && changed) note('Gast darf, was nur der Gastgeber darf');
+          if (by === 'fremd' && changed) note('Fremder ändert Stand');
+          const same = w.phase === st.phase && w.round === st.round && w.games === st.games;
+          if (same && st.phase !== 'lobby' && changed) {
+            const now = deckOf(w);
+            // Bei Durak sind geschlagene Karten aus dem Spiel, nur ihre Zahl bleibt. Der letzte Schlag geht gleich mit
+            const beaten = st.dk?.table.flatMap((p) => [p.a, p.d ?? '']) ?? [];
+            const gone = minus(minus(cards, now), beaten);
+            const last = type === 'dkdefend' && gone.length === 1 && st.dk?.P[by]?.includes(gone[0] as Card);
+            if (minus(now, cards).length) note('Karte aus dem Nichts');
+            if (gone.length && !last) note('Karte verschwunden');
+          }
+          if (changed && !r) taken.add(type);
+          if (JSON.stringify(w).length > before.length + 3000) note('Stand wächst stark');
+          try {
+            w.players.forEach((p) => {
+              const sent = JSON.stringify(viewFor(w, p.id));
+              if (!changed) return;
+              // Verwirft die Prüfung beim Gast diese Ansicht, stünde der Tisch bei allen anderen still
+              const v = JSON.parse(sent) as View;
+              if (!sanitizeView(v)) note('Gäste verwerfen die Ansicht');
+              else if (JSON.stringify(v) !== sent) note('Gäste müssen die Ansicht bereinigen');
+            });
+          } catch (e) {
+            note(`Ansicht wirft „${(e as Error).message.slice(0, 60)}“`);
+          }
+          if (changed && !r && pick() < 0.1) st = w;
         }
-        const a = JSON.parse(JSON.stringify(raw)) as Action;
-        const w = structuredClone(st);
-        const before = JSON.stringify(w);
-        const cards = deckOf(w);
-        const at = `${JSON.stringify(a).slice(0, 160)} von ${by}, ${game} ${g}/${step} ${st.phase}`;
-        const note = (what: string): void => void (found.has(`${what} ${type}`) || found.set(`${what} ${type}`, at));
-        let r: ReturnType<typeof act>;
-        try {
-          r = act(w, by, a, rng);
-        } catch (e) {
-          if (!/primitive value/.test((e as Error).message)) note(`wirft „${(e as Error).message.slice(0, 60)}“`);
-          if (JSON.stringify(w) !== before) note('wirft und lässt halben Stand');
-          continue;
-        }
-        const changed = JSON.stringify(w) !== before;
-        if (r && changed) note('abgelehnt, aber Stand geändert');
-        if (guestOnly && !r && changed) note('Gast darf, was nur der Gastgeber darf');
-        if (by === 'fremd' && changed) note('Fremder ändert Stand');
-        const same = w.phase === st.phase && w.round === st.round && w.games === st.games;
-        if (same && st.phase !== 'lobby' && changed) {
-          const now = deckOf(w);
-          // Bei Durak sind geschlagene Karten aus dem Spiel, nur ihre Zahl bleibt. Der letzte Schlag geht gleich mit
-          const beaten = st.dk?.table.flatMap((p) => [p.a, p.d ?? '']) ?? [];
-          const gone = minus(minus(cards, now), beaten);
-          const last = type === 'dkdefend' && gone.length === 1 && st.dk?.P[by]?.includes(gone[0] as Card);
-          if (minus(now, cards).length) note('Karte aus dem Nichts');
-          if (gone.length && !last) note('Karte verschwunden');
-        }
-        if (changed && !r) taken.add(type);
-        if (JSON.stringify(w).length > before.length + 3000) note('Stand wächst stark');
-        try {
-          w.players.forEach((p) => {
-            const sent = JSON.stringify(viewFor(w, p.id));
-            if (!changed) return;
-            // Verwirft die Prüfung beim Gast diese Ansicht, stünde der Tisch bei allen anderen still
-            const v = JSON.parse(sent) as View;
-            if (!sanitizeView(v)) note('Gäste verwerfen die Ansicht');
-            else if (JSON.stringify(v) !== sent) note('Gäste müssen die Ansicht bereinigen');
+        if (st.phase === 'lobby') act(st, 'h', { type: 'start' }, rng);
+        else {
+          const ids = st.players.map((p) => p.id);
+          const from = Math.floor(pick() * ids.length);
+          const done = ids.some((_, i) => {
+            const by = ids[(from + i) % ids.length];
+            const want = botDecide(viewFor(st, by, true), rng, 'normal');
+            return !!want && act(st, by, want, rng) === null;
           });
-        } catch (e) {
-          note(`Ansicht wirft „${(e as Error).message.slice(0, 60)}“`);
+          const win = st.sh?.win;
+          if (!done && win?.lock) act(st, 'h', { type: 'shunlock', id: win.id }, rng);
         }
-        if (changed && !r && pick() < 0.1) st = w;
+        st.log = st.log.slice(-15);
       }
-      if (st.phase === 'lobby') act(st, 'h', { type: 'start' }, rng);
-      else {
-        const ids = st.players.map((p) => p.id);
-        const from = Math.floor(pick() * ids.length);
-        const done = ids.some((_, i) => {
-          const by = ids[(from + i) % ids.length];
-          const want = botDecide(viewFor(st, by, true), rng, 'normal');
-          return !!want && act(st, by, want, rng) === null;
-        });
-        const win = st.sh?.win;
-        if (!done && win?.lock) act(st, 'h', { type: 'shunlock', id: win.id }, rng);
-      }
-      st.log = st.log.slice(-15);
     }
-  }
-  expect([...found].map(([k, d]) => `${k}: ${d}`)).toEqual([]);
-  // Der Test zählt nur, wenn die Züge des Spiels auch durchkamen, sonst prüft er bloß „nicht am Zug“
-  const own = Object.keys(ANY).filter((t) => OWN[game].test(t));
-  expect(own.filter((t) => taken.has(t)).length / own.length).toBeGreaterThan(0.6);
-});
+    expect([...found].map(([k, d]) => `${k}: ${d}`)).toEqual([]);
+    // Der Test zählt nur, wenn die Züge des Spiels auch durchkamen, sonst prüft er bloß „nicht am Zug“
+    const own = Object.keys(ANY).filter((t) => OWN[game].test(t));
+    expect(own.filter((t) => taken.has(t)).length / own.length).toBeGreaterThan(0.6);
+  },
+);

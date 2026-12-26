@@ -10,7 +10,7 @@ let quiet = false;
 
 /** Lädt die Zuordnung höchstens einmal, ein Fehler gibt den nächsten Versuch frei */
 export function loadSymbols(): Promise<void> {
-  quiet = true;
+  if (!wait) quiet = true;
   wait ??= import('./symbols-map')
     .then((m) => {
       MAP = m.SYMBOLS;

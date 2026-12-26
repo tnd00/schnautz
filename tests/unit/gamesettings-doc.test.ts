@@ -95,6 +95,7 @@ const KEYS: Record<GameKind, string[]> = {
     'pa.low',
     'turnSecs',
   ],
+  schocken: ['sc.halves', 'sc.jule', 'sc.doof', 'sc.ones', 'sc.nine', 'sc.three', 'sc.hand', 'turnSecs'],
 };
 
 describe('gameSettingsDoc', () => {

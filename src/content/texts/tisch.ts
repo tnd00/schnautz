@@ -26,6 +26,16 @@ export const TISCH = {
   bito: (n: number): string => `Bito, ${n} ${n === 1 ? 'Karte' : 'Karten'}`,
   /** Durak: Wort unter den abgewehrten Karten */
   bitoWord: 'Bito',
+  /** W128: Hinweise am eigenen Platz, kurz genug für eine Zeile am Handy. Durak: ich verteidige */
+  defend: 'Du verteidigst. Schlag jede Karte oder nimm auf.',
+  /** Durak: Die Partie wartet auf mich, nachlegen oder passen */
+  pile: 'Alles geschlagen. Leg nach oder tippe Passen.',
+  pileTake: (name: string): string => `${name} nimmt auf. Leg nach oder tippe Passen.`,
+  /** Shithead und Durak: fertig, `loser` ist der Titel des Verlierers */
+  done: (place: number): string => `Fertig auf Platz ${place}!`,
+  doneBet: (place: number, loser: string): string => `Fertig auf Platz ${place}! Tipp jetzt, wer ${loser} wird.`,
+  /** Kurzform von „Für Lena spielen“ für schmale Knöpfe */
+  goOn: 'Weiterspielen',
   /** Etikett am Platz: wie viele auf diese Person getippt haben (im Web 🔮 mit Zahl) */
   tips: (n: number): string => `${n} ${n === 1 ? 'Tipp' : 'Tipps'}`,
 };

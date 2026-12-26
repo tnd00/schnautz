@@ -48,6 +48,7 @@ export const TIE_TEXT: Readonly<Record<GameKind, readonly [string, string]>> = {
   durak: ['both finished at the same time', 'finished at the same time'],
   cabo: ['both have the same points', 'have the same points'],
   pasch: ['both have the same points', 'have the same points'],
+  schocken: ['share the same place', 'share the same place'],
 };
 
 export function duelText(t: P, d: { by: string; vs: string; res?: string }, bn?: string, vn?: string): string {
@@ -670,7 +671,7 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
     '🔁 ' +
       t.who(e.p, e.name) +
       t.vb(e.p, ' flip ', ' flips ') +
-      (num(e.n) === 2 ? 'three sixes into two ones.' : 'two sixes into a one.'),
+      (num(e.c) === 2 ? 'three sixes into two ones.' : 'two sixes into a one.'),
   ],
   scstand: (t, e) => [
     '',

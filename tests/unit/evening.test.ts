@@ -263,6 +263,9 @@ describe('W33 Letzte je Spiel', () => {
           expect(last.length).toBeGreaterThan(0);
           break;
         }
+        case 'schocken':
+          expect(last).toEqual([st.reigns!.schocken!.lose]);
+          break;
         case 'cabo':
         case 'pasch':
           expect(last.sort()).toEqual(
@@ -434,4 +437,11 @@ describe('W40 Herz des Abends', () => {
         ?.hearts,
     ).toEqual({ x: 'a' });
   });
+});
+
+it('asEvening begrenzt die Momente je Zeile, sonst bläht ein umgebauter Gastgeber den Stand bei der Übergabe auf', () => {
+  const viele = Object.fromEntries(Array.from({ length: 500 }, (_, i) => [`m${i}`, i]));
+  const row = (mo: object) => asEvening({ since: 1, games: 1, rows: [{ id: 'a', name: 'A', g: {}, mo }] })!.rows[0].mo!;
+  expect(Object.keys(row(viele))).toHaveLength(40);
+  expect(row({ ['x'.repeat(13)]: 1, hundert: 2, krumm: 1.5 })).toEqual({ hundert: 2 });
 });

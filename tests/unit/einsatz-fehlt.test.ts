@@ -49,6 +49,8 @@ import { App } from '../../src/ui/app';
 import { logLine } from '../../src/ui/render/log';
 import { rulesDocOf } from '../../src/ui/render/rules-doc';
 import { leaveDone } from '../../src/ui/events';
+import { potText } from '../../src/ui/table/spec';
+import { TABLE } from '../../src/content/texts/table';
 import { rngF } from './helpers';
 
 type Msg = { t: string; e?: string; s?: View };
@@ -461,6 +463,12 @@ describe('Erst zahlen, dann geben', () => {
     paid(ACC(1));
     await wait(PAY.poll);
     expect(st.phase).toBe('pot');
+    // Alle sehen, wer schon gesetzt hat und auf wen es noch wartet
+    expect(seen(BEN).players.map((p) => p.ready)).toEqual([true, false, true]);
+    const { me } = App;
+    const texte = [ANNA, BEN].map((id) => ((App.me = id), potText(seen(id))));
+    App.me = me;
+    expect(texte).toEqual([TABLE.pot.waitMe, 'Es fehlt noch Anna.']);
     paid();
     await wait(PAY.poll);
     expect([st.phase, n(), st.paid]).toEqual(['play', nr, nr]);
@@ -558,7 +566,7 @@ describe('Erst zahlen, dann geben', () => {
     expect(act(st, ANNA, { type: 'dktake' })?.e).toBe('stake.pot');
     expect(goStake(structuredClone(st))).toBeNull();
     expect(act(st, 'h', { type: 'tolobby' })).toBeNull();
-    const e = st.log.findLast((x) => x.k === 'abort') as Extract<LogEntry, { k: 'abort' }>;
+    const e = st.log.filter((x) => x.k === 'abort').pop() as Extract<LogEntry, { k: 'abort' }>;
     expect(e.m).toBe(nr);
     const r = abortResultOf(viewFor(st, ANNA), e, 'ABCDE')!;
     expect(r.ranking.map((x) => [x.acc, x.left])).toEqual([0, 1, 2].map((i) => [ACC(i), true]));

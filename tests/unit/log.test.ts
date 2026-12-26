@@ -298,6 +298,72 @@ const SAMPLES: { [K in LogKind]: readonly Sample<K>[] } = {
   ],
   pastich: [{ k: 'pastich', d: { a: [6, 6, 5, 1, 2], b: [3, 3, 3, 2, 1] } }],
   paend: [{ k: 'paend', p: 'a' }, { k: 'paend', p: 'a', again: true }, { k: 'paend' }],
+  scopen: [
+    { k: 'scopen', w: { a: [6, 6, 5], b: [3, 2, 1] }, first: 'b' },
+    { k: 'scopen', w: { a: [6, 5, 1], b: [6, 5, 1] } },
+  ],
+  scthrow: [
+    { k: 'scthrow', p: 'a', r: 1, c: 3, d: [6, 6, 2] },
+    { k: 'scthrow', p: 'a', r: 2, c: 2, d: [1, 5, 2], h: [0] },
+    { k: 'scthrow', p: 'a', r: 3, c: 1, u: true, h: [0, 1] },
+  ],
+  scshake: [{ k: 'scshake', p: 'a' }],
+  scturn: [
+    { k: 'scturn', p: 'a', c: 1 },
+    { k: 'scturn', p: 'a', c: 2 },
+  ],
+  scstand: [
+    { k: 'scstand', p: 'a', r: 1 },
+    { k: 'scstand', p: 'a', r: 1, max: true },
+    { k: 'scstand', p: 'a', r: 2, max: true },
+  ],
+  sclift: [
+    {
+      k: 'sclift',
+      half: 1,
+      r: 2,
+      m: 2,
+      w: { a: { d: [4, 1, 1], n: 1 }, b: { d: [6, 5, 2], n: 2 } },
+      hi: 'a',
+      lo: 'b',
+      c: 4,
+    },
+    {
+      k: 'sclift',
+      half: 1,
+      r: 2,
+      m: 2,
+      w: { a: { d: [4, 1, 1], n: 1 }, b: { d: [6, 5, 2], n: 2 } },
+      hi: 'a',
+      lo: 'b',
+      c: 4,
+      from: 'a',
+    },
+    {
+      k: 'sclift',
+      half: 1,
+      r: 2,
+      m: 2,
+      w: { a: { d: [1, 1, 1], n: 1 }, b: { d: [6, 5, 2], n: 2 } },
+      hi: 'a',
+      lo: 'b',
+      c: 13,
+      all: true,
+    },
+  ],
+  schalf: [
+    { k: 'schalf', p: 'a', half: 1, z: [] },
+    { k: 'schalf', p: 'a', half: 2, z: ['b'] },
+  ],
+  scnew: [
+    { k: 'scnew', p: 'a', half: 2, ids: ['a', 'b'] },
+    { k: 'scnew', p: 'a', half: 3, ids: ['a', 'b'] },
+  ],
+  scend: [
+    { k: 'scend', p: 'a', w: 'b' },
+    { k: 'scend', p: 'a', w: 'b', again: true },
+    { k: 'scend', p: 'a' },
+  ],
   dev: [{ k: 'dev', fx: 'confetti' }],
 };
 

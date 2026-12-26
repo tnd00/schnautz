@@ -13,7 +13,7 @@ import { reignOf } from '../../game/games';
 import { rj } from '../../game/reject';
 import { handValue, type SzMove, szWhyNot } from '../../game/schnautz';
 import { SZ_SHOW } from '../../game/schnautz-show';
-import type { Action, Card, LogEntry, Player, SchnautzResult, View } from '../../game/types';
+import type { Action, Card, HandValue, LogEntry, Player, SchnautzResult, Suit, View } from '../../game/types';
 import { ctxOfView } from '../../content/texts';
 import { dragLabel } from '../../content/texts/drag';
 import { STATUS } from '../../content/texts/status';
@@ -31,6 +31,7 @@ import { selCard } from '../../ui/events';
 import { dealerId, myTurn, pById, schnautzResult } from '../../ui/helpers';
 import { plaque, SZK, szFresh, szSpec } from '../../ui/render/schnautz';
 import { sfx } from '../../ui/sound';
+import { whoHTML } from '../../ui/status';
 import type { BarButton, SeatModel, TagModel } from '../../ui/table/types';
 import {
   barOf,
@@ -42,6 +43,7 @@ import {
   type J,
   type Kino,
   newBuilt,
+  plain,
   sceneOf,
   seatOf,
   seatsOf,
@@ -117,6 +119,9 @@ function pickCard(v: View, b: Built, row: Row, c: Card, i: number): J {
   });
 }
 
+/** Q18: In welcher Farbe der Wert liegt, als Buchstabe wie in den Karten. Fehlt bei 30½, 31 und Feuer wie am Web-Tisch */
+const farbe = (x: HandValue): { farbe?: Suit } => (x.kind === 'normal' && x.suit ? { farbe: x.suit } : {});
+
 /** Handwert, bei gewählter Hand- und Mittelkarte mit dem Wert nach dem Tausch */
 function worth(v: View, hand: Card[], mine: boolean): J | undefined {
   const x = handValue(hand, v.rules);
@@ -126,10 +131,17 @@ function worth(v: View, hand: Card[], mine: boolean): J | undefined {
   if (mine && myTurn(v) && h != null && m != null) {
     const after = hand.slice();
     after[h] = v.middle[m];
-    const zahl = handValue(after, v.rules).v;
-    vorschau = { zahl, text: fmtVal(zahl) };
+    const w = handValue(after, v.rules);
+    vorschau = { zahl: w.v, text: fmtVal(w.v), ...farbe(w) };
   }
-  return { art: 'handwert', zahl: x.v, text: fmtVal(x.v), ...(x.v >= 30.5 ? { heiss: true } : {}), vorschau };
+  return {
+    art: 'handwert',
+    zahl: x.v,
+    text: fmtVal(x.v),
+    ...farbe(x),
+    ...(x.v >= 30.5 ? { heiss: true } : {}),
+    vorschau,
+  };
 }
 
 type Stage = ReturnType<NonNullable<typeof SZK.stage>>;
@@ -281,14 +293,24 @@ function result(v: View, b: Built): J | undefined {
   );
 }
 
+/** W128: Ich gebe und wähle das Blatt, oder jemand hat geklopft und das ist mein letzter Zug */
+function note(v: View): J | undefined {
+  if (v.phase === 'choose' && dealerId(v) === App.me) return { text: TISCH_SZ.choose };
+  if (!myTurn(v) || !v.knocker) return undefined;
+  return { text: plain(SZ_STATUS.lastMine(whoHTML(v, v.knocker))) };
+}
+
 function build(v: View): Built {
   const b = newBuilt();
   track(v);
   const show = !!SZK.left?.();
   const m = szSpec.me(v);
   const early = myTurn(v) ? szWhyNot(v, App.me, 'knock') : null;
-  const status: typeof szSpec.status = (x) =>
-    show ? { main: STATUS.reveal, sub: '', tone: 'over' } : szSpec.status(x);
+  const status: typeof szSpec.status = (x) => {
+    if (show) return { main: STATUS.reveal, sub: '', tone: 'over' };
+    const st = szSpec.status(x);
+    return early?.e === 'sz.knockEarly' ? { ...st, sub: `${st.sub} ${why(v, early)}` } : st;
+  };
   b.szene = sceneOf(
     v,
     { ...szSpec, status },
@@ -299,7 +321,7 @@ function build(v: View): Built {
         quick: status(v).quick,
         more: (k) => extra(v, k),
       }),
-      hinweis: early?.e === 'sz.knockEarly' ? { text: why(v, early) } : undefined,
+      hinweis: show ? undefined : note(v),
       ergebnis: show ? undefined : result(v, b),
     },
   );
@@ -403,6 +425,8 @@ function showSteps(v: View): Schritt[] {
   if (!now.on) {
     // Letzte Runde nach der Show: Wer zuletzt unterging, versinkt, dann kommt die Enthüllung aus ./index.ts
     const sink = was.on && v.phase === 'over' ? lost.filter((id) => r.changes[id].to === 'out') : [];
+    // Der Klang hängt im Web an der Zeremonie (sink in src/ui/ceremony-kino.ts), die es unter der Szene nicht gibt
+    if (sink.length) sfx('blub');
     return sink.map((ort) => ({ art: 'effekt', beiMs: 0, dauerMs: SZ_SINK_MS, vorlage: 'versinken', ort }));
   }
   const neu = now.open.filter((id) => !was.open.includes(id));

@@ -28,6 +28,7 @@ const TILT: Record<GameKind, string> = {
   durak: 'st-l2',
   cabo: 'st-r3',
   pasch: 'st-l2',
+  schocken: 'st-r2',
 };
 
 /**

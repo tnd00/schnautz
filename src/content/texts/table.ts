@@ -29,8 +29,12 @@ export const TABLE = {
   pot: {
     cap: 'Einsätze kommen in den Topf',
     sub: 'Gegeben wird, sobald alle gesetzt haben. Das dauert meist nur ein paar Sekunden.',
-    /** Satz an jedem Platz */
+    /** Etikett und Satz am Platz: noch nicht da, schon da */
     seat: 'setzt gerade',
+    done: 'hat gesetzt',
+    /** Es fehlen nur noch ein oder zwei, `n` ist ihre Zahl */
+    wait: (names: string, n: number): string => `Es ${n === 1 ? 'fehlt' : 'fehlen'} noch ${names}.`,
+    waitMe: 'Dein Einsatz ist noch unterwegs.',
   },
   /** Liste der Gegnerkacheln */
   opps: 'Leute am Tisch',

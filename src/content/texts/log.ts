@@ -79,6 +79,7 @@ export const TIE_TEXT: Readonly<Record<GameKind, readonly [string, string]>> = {
   durak: ['seid gleichzeitig fertig geworden', 'sind gleichzeitig fertig geworden'],
   cabo: ['habt gleich viele Punkte', 'haben gleich viele Punkte'],
   pasch: ['habt gleich viele Punkte', 'haben gleich viele Punkte'],
+  schocken: ['teilt euch den Platz', 'teilen sich den Platz'],
 };
 
 /** Ausgang eines Revanche-Duells aus Sicht der jeweiligen Person, Namen ohne Hervorhebung. */
@@ -731,7 +732,7 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
     '🔁 ' +
       t.who(e.p, e.name) +
       t.vb(e.p, ' drehst ', ' dreht ') +
-      (num(e.n) === 2 ? 'drei Sechsen zu zwei Einsen.' : 'zwei Sechsen zu einer Eins.'),
+      (num(e.c) === 2 ? 'drei Sechsen zu zwei Einsen.' : 'zwei Sechsen zu einer Eins.'),
   ],
   scstand: (t, e) => [
     '',
@@ -764,7 +765,7 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
   scnew: (t, e) => [
     '',
     (num(e.half) === 3
-      ? '🏁 Finale! ' + (e.ids ?? []).map((id) => t.who(id)).join(' gegen ') + '. '
+      ? '🏁 Finale! ' + (e.ids ?? []).map((id, i) => (i ? t.whom(id) : t.who(id))).join(' gegen ') + '. '
       : '🥤 Neue Hälfte! ') +
       t.who(e.p, e.name) +
       t.vb(e.p, ' fängst an.', ' fängt an.'),

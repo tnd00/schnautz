@@ -226,10 +226,11 @@ export function asEvening(x: unknown): Evening | null {
     if (bot === true) row.bot = true;
     for (const [k, c] of Object.entries(g)) if (isGame(k) && isCount(c)) row.g[k] = [...c];
     if (mo && typeof mo === 'object')
-      row.mo = Object.fromEntries(Object.entries(mo).filter(([, n]) => Number.isSafeInteger(n))) as Record<
-        string,
-        number
-      >;
+      row.mo = Object.fromEntries(
+        Object.entries(mo)
+          .filter(([k, n]) => k.length <= 12 && Number.isSafeInteger(n))
+          .slice(0, 40),
+      ) as Record<string, number>;
     rows.push(row);
   }
   const count = (n: unknown): number => Math.min(COUNT_MAX, Math.max(0, n as number));

@@ -28,15 +28,18 @@ import {
   chooseGame,
   closeAll,
   desktop,
+  devJump,
   Errors,
   hostTable,
   joinTable,
+  KURZ,
   lobbyTab,
   mustView,
   myId,
   phone,
   playerCount,
   startGame,
+  unlockDev,
   view,
   waitForPhase,
 } from './helpers';
@@ -131,18 +134,23 @@ async function dkMove(page: Page, v: View, me: string): Promise<boolean> {
   }
 }
 
-/** Spielt über die Oberfläche, bis die Partie vorbei ist. */
-async function playToEnd(pages: Page[], check?: (p: Page, v: View, me: string) => Promise<void>): Promise<void> {
+/** Spielt über die Oberfläche, bis die Partie vorbei ist. Gilt `genug`, spielt der Zeitraffer den Rest (KURZ) */
+async function playToEnd(
+  pages: Page[],
+  check: (p: Page, v: View, me: string) => Promise<void>,
+  genug: () => boolean,
+): Promise<void> {
   const ids = await Promise.all(pages.map((p) => myId(p)));
   for (let k = 0; k < 2000; k++) {
     let over = true;
     for (let i = 0; i < pages.length; i++) {
       const v = await mustView(pages[i]);
       if (v.phase !== 'over') over = false;
-      if (check) await check(pages[i], v, ids[i]);
+      await check(pages[i], v, ids[i]);
       if (await dkMove(pages[i], v, ids[i])) await pages[i].waitForTimeout(220);
     }
     if (over) return;
+    if (KURZ && genug()) return devJump(pages[0], 'dk-any', ['over']);
     await pages[0].waitForTimeout(120);
   }
   throw new Error('Durak ist nicht zu Ende gegangen');
@@ -151,7 +159,9 @@ async function playToEnd(pages: Page[], check?: (p: Page, v: View, me: string) =
 test('Durak gegen zwei KIs bis zum Ende', async ({ browser }) => {
   test.setTimeout(6 * 60_000);
   const errors = new Errors();
-  const host = errors.watch(await (await desktop(browser)).newPage(), 'host');
+  const hctx = await desktop(browser);
+  await unlockDev(hctx);
+  const host = errors.watch(await hctx.newPage(), 'host');
   await hostTable(host, 'Tahna');
   // Testmodus: KIs ziehen flott, die echte Taktung prüfen die Partien zwischen zwei Browsern
   await quickBots(host);
@@ -173,70 +183,74 @@ test('Durak gegen zwei KIs bis zum Ende', async ({ browser }) => {
   let whySeen = 0;
   let btnSeen = 0;
   let btnCase = 0;
-  await playToEnd([host], async (p) => {
-    // Wer gepasst hat, kann nichts nachlegen, bis ein neuer Wert liegt oder aufgenommen wird. Ansicht und
-    // Oberfläche in einem Zug lesen, sonst kommt ein KI-Zug dazwischen. Die ausgegrauten Karten bleiben
-    // antippbar und nennen ihren Grund am Tisch, statt still nichts zu tun
-    const passed = await p.evaluate(
-      async ([tap, live]) => {
-        const s = window.__schnautz;
-        const D = s?.App.view?.dk;
-        if (!s || !D || s.App.view?.phase !== 'play' || !D.table.length || !D.done.includes(s.App.me)) return null;
-        const res = {
-          pick: document.querySelectorAll('#me .dkhand .pick[data-act=dkh]').length,
-          go: document.querySelectorAll(`#me [data-act=dkgo]${live}`).length,
-          tag: document.querySelector('#me .mehead .tag')?.textContent ?? '',
-          why: null as string | null,
-        };
-        const dim = document.querySelector<HTMLElement>('#me .dkhand .card.dim[data-act=dkh]');
-        if (tap && dim && !s.App.busy) {
-          dim.click();
-          // Der Grund kommt aus einem nachgeladenen Stück, also einen Augenblick später
-          for (let i = 0; i < 20 && !document.querySelector('#fly .nopelbl'); i++)
-            await new Promise((r) => setTimeout(r, 25));
-          res.why = document.querySelector('#fly .nopelbl')?.textContent ?? '';
+  await playToEnd(
+    [host],
+    async (p) => {
+      // Wer gepasst hat, kann nichts nachlegen, bis ein neuer Wert liegt oder aufgenommen wird. Ansicht und
+      // Oberfläche in einem Zug lesen, sonst kommt ein KI-Zug dazwischen. Die ausgegrauten Karten bleiben
+      // antippbar und nennen ihren Grund am Tisch, statt still nichts zu tun
+      const passed = await p.evaluate(
+        async ([tap, live]) => {
+          const s = window.__schnautz;
+          const D = s?.App.view?.dk;
+          if (!s || !D || s.App.view?.phase !== 'play' || !D.table.length || !D.done.includes(s.App.me)) return null;
+          const res = {
+            pick: document.querySelectorAll('#me .dkhand .pick[data-act=dkh]').length,
+            go: document.querySelectorAll(`#me [data-act=dkgo]${live}`).length,
+            tag: document.querySelector('#me .mehead .tag')?.textContent ?? '',
+            why: null as string | null,
+          };
+          const dim = document.querySelector<HTMLElement>('#me .dkhand .card.dim[data-act=dkh]');
+          if (tap && dim && !s.App.busy) {
+            dim.click();
+            // Der Grund kommt aus einem nachgeladenen Stück, also einen Augenblick später
+            for (let i = 0; i < 20 && !document.querySelector('#fly .nopelbl'); i++)
+              await new Promise((r) => setTimeout(r, 25));
+            res.why = document.querySelector('#fly .nopelbl')?.textContent ?? '';
+          }
+          return res;
+        },
+        [whySeen < 2, LIVE] as const,
+      );
+      if (passed) {
+        passedSeen++;
+        expect(passed).toMatchObject({ pick: 0, go: 0 });
+        // Die Rolle steht als Etikett am eigenen Platz
+        expect(passed.tag).toBe('gepasst ✓');
+        if (passed.why != null) {
+          whySeen++;
+          expect(passed.why).toMatch(/^Du hast gepasst\./);
         }
-        return res;
-      },
-      [whySeen < 2, LIVE] as const,
-    );
-    if (passed) {
-      passedSeen++;
-      expect(passed).toMatchObject({ pick: 0, go: 0 });
-      // Die Rolle steht als Etikett am eigenen Platz
-      expect(passed.tag).toBe('gepasst ✓');
-      if (passed.why != null) {
-        whySeen++;
-        expect(passed.why).toMatch(/^Du hast gepasst\./);
+        // Der gesperrte Knopf „Gepasst ✓“ nennt beim Tipp denselben Grund, ohne einen Zug zu schicken
+        if (!btnSeen && passed.why == null) {
+          btnCase++;
+          let why: string | null = null;
+          try {
+            // force: Playwright hält aria-disabled für nicht klickbar, ein Mensch kann trotzdem tippen
+            await p.locator('#me [data-act=dkpass][aria-disabled=true]').click({ force: true, timeout: 1000 });
+            why = await p.evaluate(() =>
+              document.querySelector('#me [data-act=dkpass].shake')
+                ? (document.querySelector('#fly .nopelbl')?.textContent ?? '')
+                : null,
+            );
+          } catch {
+            // Die Lage hat sich inzwischen geändert, beim nächsten Passen noch einmal
+          }
+          if (why != null) {
+            btnSeen++;
+            expect(why).toMatch(/^Du hast gepasst\./);
+          }
+        }
       }
-      // Der gesperrte Knopf „Gepasst ✓“ nennt beim Tipp denselben Grund, ohne einen Zug zu schicken
-      if (!btnSeen && passed.why == null) {
-        btnCase++;
-        let why: string | null = null;
-        try {
-          // force: Playwright hält aria-disabled für nicht klickbar, ein Mensch kann trotzdem tippen
-          await p.locator('#me [data-act=dkpass][aria-disabled=true]').click({ force: true, timeout: 1000 });
-          why = await p.evaluate(() =>
-            document.querySelector('#me [data-act=dkpass].shake')
-              ? (document.querySelector('#fly .nopelbl')?.textContent ?? '')
-              : null,
-          );
-        } catch {
-          // Die Lage hat sich inzwischen geändert, beim nächsten Passen noch einmal
-        }
-        if (why != null) {
-          btnSeen++;
-          expect(why).toMatch(/^Du hast gepasst\./);
-        }
-      }
-    }
-    // Der Knopf heißt Passen, gedrückt Gepasst ✓, das Etikett am Platz gepasst ✓
-    const labels = await p.locator('[data-act=dkpass]').allTextContents();
-    labels.forEach((t) => expect(['Passen', 'Gepasst ✓']).toContain(t.trim()));
-    passBtn += labels.length;
-    const tags = await p.locator('.tag.done').allTextContents();
-    tags.forEach((t) => expect(t.trim()).toBe('gepasst ✓'));
-  });
+      // Der Knopf heißt Passen, gedrückt Gepasst ✓, das Etikett am Platz gepasst ✓
+      const labels = await p.locator('[data-act=dkpass]').allTextContents();
+      labels.forEach((t) => expect(['Passen', 'Gepasst ✓']).toContain(t.trim()));
+      passBtn += labels.length;
+      const tags = await p.locator('.tag.done').allTextContents();
+      tags.forEach((t) => expect(t.trim()).toBe('gepasst ✓'));
+    },
+    () => passBtn > 0 && whySeen > 1 && btnSeen > 0,
+  );
   expect(passBtn).toBeGreaterThan(0);
   expect(passedSeen).toBeGreaterThan(0);
   expect(whySeen).toBeGreaterThan(0);
@@ -250,7 +264,9 @@ test('Durak gegen zwei KIs bis zum Ende', async ({ browser }) => {
 test('zwei Browser spielen Durak, fremde Karten bleiben geheim', async ({ browser }) => {
   test.setTimeout(6 * 60_000);
   const errors = new Errors();
-  const host = errors.watch(await (await desktop(browser)).newPage(), 'host');
+  const hctx = await desktop(browser);
+  await unlockDev(hctx);
+  const host = errors.watch(await hctx.newPage(), 'host');
   const code = await hostTable(host, 'Tahna');
   await host.click('[data-act=game][data-g=durak]');
   const guest = errors.watch(await (await phone(browser)).newPage(), 'gast');
@@ -269,15 +285,23 @@ test('zwei Browser spielen Durak, fremde Karten bleiben geheim', async ({ browse
   for (const p of pages) await expect.poll(async () => (await mustView(p)).dk?.table.length).toBeGreaterThan(0);
   await axeTable(pages, ids, sizes);
   let checked = 0;
-  await playToEnd([host, guest], async (p, v, me) => {
-    if (p !== guest || v.phase !== 'play' || !v.dk) return;
-    // Die Hand des Hosts ist für den Gast nur eine Zahl, der Stapel auch
-    Object.entries(v.dk.P).forEach(([id, h]) => {
-      if (id !== me) expect(typeof h).toBe('number');
-    });
-    expect(typeof v.dk.deck).toBe('number');
-    if (checked++ % 10 === 0) expect(await fitFindings(guest, ['#me'])).toEqual([]);
-  });
+  // Nach dem ersten Stich zieht jemand nach, dann ist der Stapel kleiner
+  const voll = (await mustView(host)).dk!.deck;
+  let gezogen = false;
+  await playToEnd(
+    [host, guest],
+    async (p, v, me) => {
+      if (p !== guest || v.phase !== 'play' || !v.dk) return;
+      // Die Hand des Hosts ist für den Gast nur eine Zahl, der Stapel auch
+      Object.entries(v.dk.P).forEach(([id, h]) => {
+        if (id !== me) expect(typeof h).toBe('number');
+      });
+      expect(typeof v.dk.deck).toBe('number');
+      if (v.dk.deck < voll) gezogen = true;
+      if (checked++ % 10 === 0) expect(await fitFindings(guest, ['#me'])).toEqual([]);
+    },
+    () => gezogen && checked > 20,
+  );
   await waitForPhase(guest, ['over'], 20_000);
   await expect(guest.locator('#overlay .result h2')).toContainText(/Durak|Unentschieden/, { timeout: 20_000 });
   await expect(host.locator('#overlay .result h2')).toContainText(/Durak|Unentschieden/, { timeout: 20_000 });

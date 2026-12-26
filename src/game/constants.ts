@@ -281,6 +281,7 @@ export function cloneRules(r: Readonly<Rules> = DEFAULT_RULES): Rules {
     dk: { ...(r.dk ?? DEFAULT_RULES.dk) },
     cb: { ...(r.cb ?? DEFAULT_RULES.cb) },
     pa: { ...(r.pa ?? DEFAULT_RULES.pa) },
+    sc: { ...(r.sc ?? DEFAULT_RULES.sc) },
   };
 }
 

@@ -1796,6 +1796,249 @@ exports[`Verlauf aus dem Textkatalog > rendert jede Logart wortgleich zur Fassun
     "round",
     "Runde 2 · Tom &amp; Jo gibt, Lena fängt an",
   ],
+  "scend {"k":"scend","p":"a","w":"b","again":true} aus Sicht von a (shithead)": [
+    "big",
+    "🎩 <b>Du</b> bist der Deckelkopf! 👑 <b>Tom &amp; Jo</b> verteidigt die Krone.",
+  ],
+  "scend {"k":"scend","p":"a","w":"b","again":true} aus Sicht von b (shithead)": [
+    "big",
+    "🎩 <b>Lena</b> ist der Deckelkopf! 👑 <b>Du</b> verteidigst die Krone.",
+  ],
+  "scend {"k":"scend","p":"a","w":"b","again":true} aus Sicht von o (shithead)": [
+    "big",
+    "🎩 <b>Lena</b> ist der Deckelkopf! 👑 <b>Tom &amp; Jo</b> verteidigt die Krone.",
+  ],
+  "scend {"k":"scend","p":"a","w":"b"} aus Sicht von a (shithead)": [
+    "big",
+    "🎩 <b>Du</b> bist der Deckelkopf! 👑 <b>Tom &amp; Jo</b> holt sich die Krone.",
+  ],
+  "scend {"k":"scend","p":"a","w":"b"} aus Sicht von b (shithead)": [
+    "big",
+    "🎩 <b>Lena</b> ist der Deckelkopf! 👑 <b>Du</b> holst dir die Krone.",
+  ],
+  "scend {"k":"scend","p":"a","w":"b"} aus Sicht von o (shithead)": [
+    "big",
+    "🎩 <b>Lena</b> ist der Deckelkopf! 👑 <b>Tom &amp; Jo</b> holt sich die Krone.",
+  ],
+  "scend {"k":"scend","p":"a"} aus Sicht von a (shithead)": [
+    "big",
+    "🎩 <b>Du</b> bist der Deckelkopf! Vorne liegen mehrere gleichauf, die Krone bleibt, wo sie ist.",
+  ],
+  "scend {"k":"scend","p":"a"} aus Sicht von b (shithead)": [
+    "big",
+    "🎩 <b>Lena</b> ist der Deckelkopf! Vorne liegen mehrere gleichauf, die Krone bleibt, wo sie ist.",
+  ],
+  "scend {"k":"scend","p":"a"} aus Sicht von o (shithead)": [
+    "big",
+    "🎩 <b>Lena</b> ist der Deckelkopf! Vorne liegen mehrere gleichauf, die Krone bleibt, wo sie ist.",
+  ],
+  "schalf {"k":"schalf","p":"a","half":1,"z":[]} aus Sicht von a (shithead)": [
+    "big",
+    "🎩 <b>Du</b> hast alle Deckel und verlierst Hälfte 1.",
+  ],
+  "schalf {"k":"schalf","p":"a","half":1,"z":[]} aus Sicht von b (shithead)": [
+    "big",
+    "🎩 <b>Lena</b> hat alle Deckel und verliert Hälfte 1.",
+  ],
+  "schalf {"k":"schalf","p":"a","half":1,"z":[]} aus Sicht von o (shithead)": [
+    "big",
+    "🎩 <b>Lena</b> hat alle Deckel und verliert Hälfte 1.",
+  ],
+  "schalf {"k":"schalf","p":"a","half":2,"z":["b"]} aus Sicht von a (shithead)": [
+    "big",
+    "🎩 <b>Du</b> hast alle Deckel und verlierst Hälfte 2.",
+  ],
+  "schalf {"k":"schalf","p":"a","half":2,"z":["b"]} aus Sicht von b (shithead)": [
+    "big",
+    "🎩 <b>Lena</b> hat alle Deckel und verliert Hälfte 2.",
+  ],
+  "schalf {"k":"schalf","p":"a","half":2,"z":["b"]} aus Sicht von o (shithead)": [
+    "big",
+    "🎩 <b>Lena</b> hat alle Deckel und verliert Hälfte 2.",
+  ],
+  "sclift {"k":"sclift","half":1,"r":2,"m":2,"w":{"a":{"d":[1,1,1],"n":1},"b":{"d":[6,5,2],"n":2}},"hi":"a","lo":"b","c":13,"all":true} aus Sicht von a (shithead)": [
+    "big",
+    "🥤 Becher hoch! <b>Du</b> Schock aus, <b>Tom &amp; Jo</b> 6-5-2. <b>Tom &amp; Jo</b> bekommt alle Deckel auf einmal!",
+  ],
+  "sclift {"k":"sclift","half":1,"r":2,"m":2,"w":{"a":{"d":[1,1,1],"n":1},"b":{"d":[6,5,2],"n":2}},"hi":"a","lo":"b","c":13,"all":true} aus Sicht von b (shithead)": [
+    "big",
+    "🥤 Becher hoch! <b>Lena</b> Schock aus, <b>Du</b> 6-5-2. <b>Du</b> bekommst alle Deckel auf einmal!",
+  ],
+  "sclift {"k":"sclift","half":1,"r":2,"m":2,"w":{"a":{"d":[1,1,1],"n":1},"b":{"d":[6,5,2],"n":2}},"hi":"a","lo":"b","c":13,"all":true} aus Sicht von o (shithead)": [
+    "big",
+    "🥤 Becher hoch! <b>Lena</b> Schock aus, <b>Tom &amp; Jo</b> 6-5-2. <b>Tom &amp; Jo</b> bekommt alle Deckel auf einmal!",
+  ],
+  "sclift {"k":"sclift","half":1,"r":2,"m":2,"w":{"a":{"d":[4,1,1],"n":1},"b":{"d":[6,5,2],"n":2}},"hi":"a","lo":"b","c":4,"from":"a"} aus Sicht von a (shithead)": [
+    "",
+    "🥤 Becher hoch! <b>Du</b> 4-1-1, <b>Tom &amp; Jo</b> 6-5-2. <b>Tom &amp; Jo</b> bekommt 4 Deckel von dir.",
+  ],
+  "sclift {"k":"sclift","half":1,"r":2,"m":2,"w":{"a":{"d":[4,1,1],"n":1},"b":{"d":[6,5,2],"n":2}},"hi":"a","lo":"b","c":4,"from":"a"} aus Sicht von b (shithead)": [
+    "",
+    "🥤 Becher hoch! <b>Lena</b> 4-1-1, <b>Du</b> 6-5-2. <b>Du</b> bekommst 4 Deckel von <b>Lena</b>.",
+  ],
+  "sclift {"k":"sclift","half":1,"r":2,"m":2,"w":{"a":{"d":[4,1,1],"n":1},"b":{"d":[6,5,2],"n":2}},"hi":"a","lo":"b","c":4,"from":"a"} aus Sicht von o (shithead)": [
+    "",
+    "🥤 Becher hoch! <b>Lena</b> 4-1-1, <b>Tom &amp; Jo</b> 6-5-2. <b>Tom &amp; Jo</b> bekommt 4 Deckel von <b>Lena</b>.",
+  ],
+  "sclift {"k":"sclift","half":1,"r":2,"m":2,"w":{"a":{"d":[4,1,1],"n":1},"b":{"d":[6,5,2],"n":2}},"hi":"a","lo":"b","c":4} aus Sicht von a (shithead)": [
+    "",
+    "🥤 Becher hoch! <b>Du</b> 4-1-1, <b>Tom &amp; Jo</b> 6-5-2. <b>Tom &amp; Jo</b> bekommt 4 Deckel aus der Mitte.",
+  ],
+  "sclift {"k":"sclift","half":1,"r":2,"m":2,"w":{"a":{"d":[4,1,1],"n":1},"b":{"d":[6,5,2],"n":2}},"hi":"a","lo":"b","c":4} aus Sicht von b (shithead)": [
+    "",
+    "🥤 Becher hoch! <b>Lena</b> 4-1-1, <b>Du</b> 6-5-2. <b>Du</b> bekommst 4 Deckel aus der Mitte.",
+  ],
+  "sclift {"k":"sclift","half":1,"r":2,"m":2,"w":{"a":{"d":[4,1,1],"n":1},"b":{"d":[6,5,2],"n":2}},"hi":"a","lo":"b","c":4} aus Sicht von o (shithead)": [
+    "",
+    "🥤 Becher hoch! <b>Lena</b> 4-1-1, <b>Tom &amp; Jo</b> 6-5-2. <b>Tom &amp; Jo</b> bekommt 4 Deckel aus der Mitte.",
+  ],
+  "scnew {"k":"scnew","p":"a","half":2,"ids":["a","b"]} aus Sicht von a (shithead)": [
+    "",
+    "🥤 Neue Hälfte! <b>Du</b> fängst an.",
+  ],
+  "scnew {"k":"scnew","p":"a","half":2,"ids":["a","b"]} aus Sicht von b (shithead)": [
+    "",
+    "🥤 Neue Hälfte! <b>Lena</b> fängt an.",
+  ],
+  "scnew {"k":"scnew","p":"a","half":2,"ids":["a","b"]} aus Sicht von o (shithead)": [
+    "",
+    "🥤 Neue Hälfte! <b>Lena</b> fängt an.",
+  ],
+  "scnew {"k":"scnew","p":"a","half":3,"ids":["a","b"]} aus Sicht von a (shithead)": [
+    "",
+    "🏁 Finale! <b>Du</b> gegen <b>Tom &amp; Jo</b>. <b>Du</b> fängst an.",
+  ],
+  "scnew {"k":"scnew","p":"a","half":3,"ids":["a","b"]} aus Sicht von b (shithead)": [
+    "",
+    "🏁 Finale! <b>Lena</b> gegen dich. <b>Lena</b> fängt an.",
+  ],
+  "scnew {"k":"scnew","p":"a","half":3,"ids":["a","b"]} aus Sicht von o (shithead)": [
+    "",
+    "🏁 Finale! <b>Lena</b> gegen <b>Tom &amp; Jo</b>. <b>Lena</b> fängt an.",
+  ],
+  "scopen {"k":"scopen","w":{"a":[6,5,1],"b":[6,5,1]}} aus Sicht von a (shithead)": [
+    "",
+    "🎲 Anwürfeln! <b>Du</b> 6-5-1, <b>Tom &amp; Jo</b> 6-5-1. Gleichstand unten, nochmal!",
+  ],
+  "scopen {"k":"scopen","w":{"a":[6,5,1],"b":[6,5,1]}} aus Sicht von b (shithead)": [
+    "",
+    "🎲 Anwürfeln! <b>Lena</b> 6-5-1, <b>Du</b> 6-5-1. Gleichstand unten, nochmal!",
+  ],
+  "scopen {"k":"scopen","w":{"a":[6,5,1],"b":[6,5,1]}} aus Sicht von o (shithead)": [
+    "",
+    "🎲 Anwürfeln! <b>Lena</b> 6-5-1, <b>Tom &amp; Jo</b> 6-5-1. Gleichstand unten, nochmal!",
+  ],
+  "scopen {"k":"scopen","w":{"a":[6,6,5],"b":[3,2,1]},"first":"b"} aus Sicht von a (shithead)": [
+    "",
+    "🎲 Anwürfeln! <b>Du</b> 6-6-5, <b>Tom &amp; Jo</b> 3-2-1. <b>Tom &amp; Jo</b> fängt an.",
+  ],
+  "scopen {"k":"scopen","w":{"a":[6,6,5],"b":[3,2,1]},"first":"b"} aus Sicht von b (shithead)": [
+    "",
+    "🎲 Anwürfeln! <b>Lena</b> 6-6-5, <b>Du</b> 3-2-1. <b>Du</b> fängst an.",
+  ],
+  "scopen {"k":"scopen","w":{"a":[6,6,5],"b":[3,2,1]},"first":"b"} aus Sicht von o (shithead)": [
+    "",
+    "🎲 Anwürfeln! <b>Lena</b> 6-6-5, <b>Tom &amp; Jo</b> 3-2-1. <b>Tom &amp; Jo</b> fängt an.",
+  ],
+  "scshake {"k":"scshake","p":"a"} aus Sicht von a (shithead)": null,
+  "scshake {"k":"scshake","p":"a"} aus Sicht von b (shithead)": null,
+  "scshake {"k":"scshake","p":"a"} aus Sicht von o (shithead)": null,
+  "scstand {"k":"scstand","p":"a","r":1,"max":true} aus Sicht von a (shithead)": [
+    "",
+    "✋ <b>Du</b> lässt stehen. Damit hat jeder einen Wurf.",
+  ],
+  "scstand {"k":"scstand","p":"a","r":1,"max":true} aus Sicht von b (shithead)": [
+    "",
+    "✋ <b>Lena</b> lässt stehen. Damit hat jeder einen Wurf.",
+  ],
+  "scstand {"k":"scstand","p":"a","r":1,"max":true} aus Sicht von o (shithead)": [
+    "",
+    "✋ <b>Lena</b> lässt stehen. Damit hat jeder einen Wurf.",
+  ],
+  "scstand {"k":"scstand","p":"a","r":1} aus Sicht von a (shithead)": [
+    "",
+    "✋ <b>Du</b> lässt stehen.",
+  ],
+  "scstand {"k":"scstand","p":"a","r":1} aus Sicht von b (shithead)": [
+    "",
+    "✋ <b>Lena</b> lässt stehen.",
+  ],
+  "scstand {"k":"scstand","p":"a","r":1} aus Sicht von o (shithead)": [
+    "",
+    "✋ <b>Lena</b> lässt stehen.",
+  ],
+  "scstand {"k":"scstand","p":"a","r":2,"max":true} aus Sicht von a (shithead)": [
+    "",
+    "✋ <b>Du</b> lässt stehen. Damit hat jeder 2 Würfe.",
+  ],
+  "scstand {"k":"scstand","p":"a","r":2,"max":true} aus Sicht von b (shithead)": [
+    "",
+    "✋ <b>Lena</b> lässt stehen. Damit hat jeder 2 Würfe.",
+  ],
+  "scstand {"k":"scstand","p":"a","r":2,"max":true} aus Sicht von o (shithead)": [
+    "",
+    "✋ <b>Lena</b> lässt stehen. Damit hat jeder 2 Würfe.",
+  ],
+  "scthrow {"k":"scthrow","p":"a","r":1,"c":3,"d":[6,6,2]} aus Sicht von a (shithead)": [
+    "",
+    "🎲 <b>Du</b> würfelst 6-6-2.",
+  ],
+  "scthrow {"k":"scthrow","p":"a","r":1,"c":3,"d":[6,6,2]} aus Sicht von b (shithead)": [
+    "",
+    "🎲 <b>Lena</b> würfelt 6-6-2.",
+  ],
+  "scthrow {"k":"scthrow","p":"a","r":1,"c":3,"d":[6,6,2]} aus Sicht von o (shithead)": [
+    "",
+    "🎲 <b>Lena</b> würfelt 6-6-2.",
+  ],
+  "scthrow {"k":"scthrow","p":"a","r":2,"c":2,"d":[1,5,2],"h":[0]} aus Sicht von a (shithead)": [
+    "",
+    "🎲 <b>Du</b> würfelst 5-2-1.",
+  ],
+  "scthrow {"k":"scthrow","p":"a","r":2,"c":2,"d":[1,5,2],"h":[0]} aus Sicht von b (shithead)": [
+    "",
+    "🎲 <b>Lena</b> würfelt 5-2-1.",
+  ],
+  "scthrow {"k":"scthrow","p":"a","r":2,"c":2,"d":[1,5,2],"h":[0]} aus Sicht von o (shithead)": [
+    "",
+    "🎲 <b>Lena</b> würfelt 5-2-1.",
+  ],
+  "scthrow {"k":"scthrow","p":"a","r":3,"c":1,"u":true,"h":[0,1]} aus Sicht von a (shithead)": [
+    "",
+    "🎲 <b>Du</b> wirfst, der Becher bleibt drauf.",
+  ],
+  "scthrow {"k":"scthrow","p":"a","r":3,"c":1,"u":true,"h":[0,1]} aus Sicht von b (shithead)": [
+    "",
+    "🎲 <b>Lena</b> wirft, der Becher bleibt drauf.",
+  ],
+  "scthrow {"k":"scthrow","p":"a","r":3,"c":1,"u":true,"h":[0,1]} aus Sicht von o (shithead)": [
+    "",
+    "🎲 <b>Lena</b> wirft, der Becher bleibt drauf.",
+  ],
+  "scturn {"k":"scturn","p":"a","c":1} aus Sicht von a (shithead)": [
+    "",
+    "🔁 <b>Du</b> drehst zwei Sechsen zu einer Eins.",
+  ],
+  "scturn {"k":"scturn","p":"a","c":1} aus Sicht von b (shithead)": [
+    "",
+    "🔁 <b>Lena</b> dreht zwei Sechsen zu einer Eins.",
+  ],
+  "scturn {"k":"scturn","p":"a","c":1} aus Sicht von o (shithead)": [
+    "",
+    "🔁 <b>Lena</b> dreht zwei Sechsen zu einer Eins.",
+  ],
+  "scturn {"k":"scturn","p":"a","c":2} aus Sicht von a (shithead)": [
+    "",
+    "🔁 <b>Du</b> drehst drei Sechsen zu zwei Einsen.",
+  ],
+  "scturn {"k":"scturn","p":"a","c":2} aus Sicht von b (shithead)": [
+    "",
+    "🔁 <b>Lena</b> dreht drei Sechsen zu zwei Einsen.",
+  ],
+  "scturn {"k":"scturn","p":"a","c":2} aus Sicht von o (shithead)": [
+    "",
+    "🔁 <b>Lena</b> dreht drei Sechsen zu zwei Einsen.",
+  ],
   "shbet {"k":"shbet","p":"a","on":"b","onName":"Tom & Jo","q":2} aus Sicht von a (shithead)": null,
   "shbet {"k":"shbet","p":"a","on":"b","onName":"Tom & Jo","q":2} aus Sicht von b (shithead)": null,
   "shbet {"k":"shbet","p":"a","on":"b","onName":"Tom & Jo","q":2} aus Sicht von o (shithead)": null,

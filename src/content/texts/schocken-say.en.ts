@@ -33,7 +33,7 @@ export const SC_UI = {
   safe: 'safe',
   notIn: 'not in this game',
   ai: 'AI',
-  now: (name: string): string => `On the table: ${name}`,
+  now: (name: string): string => `On the table, ${name}`,
   cupOf: (name: string): string => `${name}'s roll`,
   myCup: 'Your roll',
   lostHalf: 'lost a half',
@@ -93,7 +93,7 @@ export const SC_STATUS = {
       : 'Set dice aside and roll again, or stand.',
   must: 'Sixes flipped. Now you have to roll again.',
   rollOf: (n: number, of: number): string => `Roll ${n} of ${of}`,
-  max: (n: number): string => `Limit: ${throws(n)}`,
+  max: (n: number): string => `Everyone gets up to ${throws(n)}`,
   safe: 'You have no lids left and are safe.',
   final: (names: string): string => `Final between ${names}.`,
   watch: 'You join from the next game.',
@@ -123,6 +123,8 @@ export const SC_SHEET = {
   count: (n: number): string => (n === 1 ? `${LOSER_NAME.schocken} once` : `${LOSER_NAME.schocken} ${n} times`),
 } as const;
 
-/** Screen reader: a roll by name and dice, “Shock 4, 4-1-1” */
-export const scCupSay = (kind: string, dice: readonly number[]): string =>
-  `${kind}, ${[...dice].sort((a, b) => b - a).join('-')}`;
+/** Screen reader: a roll by name and dice, “Shock 4, 4-1-1”. Without a name the first part already is the dice */
+export const scCupSay = (kind: string, dice: readonly number[]): string => {
+  const pips = [...dice].sort((a, b) => b - a).join('-');
+  return kind === pips ? pips : `${kind}, ${pips}`;
+};

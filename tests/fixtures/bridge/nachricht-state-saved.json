@@ -97,6 +97,17 @@
         "color": "#80c4ff",
         "min": 2,
         "max": 8
+      },
+      {
+        "id": "schocken",
+        "name": "Schocken",
+        "aka": "Auch Jule oder Mörkeln",
+        "tag": "Einsen sammeln, Deckel abwimmeln",
+        "mark": "🥤",
+        "category": "wuerfel",
+        "color": "#ff7a66",
+        "min": 2,
+        "max": 8
       }
     ],
     "saved": {

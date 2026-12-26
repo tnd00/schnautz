@@ -6,6 +6,8 @@
 export const TISCH_SC = {
   /** Drei Felder vor einem Platz ohne Wurf */
   empty: 'noch kein Wurf',
+  /** Etikett am Platz, solange etwas unter dem Becher liegt. Kurz, denn zu acht ist wenig Platz und den Becher sieht man */
+  hidden: 'verdeckt',
   /** Zeile am Platz, wenn für die Würfel kein Platz ist */
   short: (caps: string, cup: string): string => (cup ? `${caps} · ${cup}` : caps),
 };

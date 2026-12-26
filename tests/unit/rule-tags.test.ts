@@ -13,6 +13,9 @@ describe('W57 ruleTags', () => {
     r.lives = DEFAULT_RULES.lives === 5 ? 4 : 5;
     r.turnSecs = 0;
     expect(ruleTags(r, 'schnautz')).toEqual(expect.arrayContaining([`lives=${r.lives}`, 'turnSecs=0']));
+    // Kein Teil bleibt geteilt, sonst änderte ein Tisch die Vorgabe für alle
+    for (const [k, x] of Object.entries(DEFAULT_RULES))
+      if (x && typeof x === 'object') expect(r[k as keyof typeof r], k).not.toBe(x);
     const s = cloneRules(DEFAULT_RULES);
     const key = Object.keys(s.sh)[0] as keyof typeof s.sh;
     (s.sh as unknown as Record<string, unknown>)[key] = !s.sh[key];
