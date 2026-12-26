@@ -197,6 +197,7 @@ function seatEffect(c: LevelCtx, e: LogEntry): void {
           sub: TABLE.away.selfSub,
           ms: 2400,
           sfx: 'timeout',
+          me: true,
         });
       } else emit(cueOf(e, c), { text: TABLE.away.note(nm()), toast: asToast });
       return;

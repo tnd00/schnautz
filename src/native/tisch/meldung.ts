@@ -22,7 +22,7 @@ export interface Meldung {
   wichtig?: true;
   /** W112: gilt nur bis zum eigenen Zug, danach zeigt ihn die App nicht mehr */
   nurJetzt?: true;
-  /** Bei `timeout`: Es war meine Uhr. Ohne das Feld die von jemand anderem */
+  /** Bei `timeout` und `away` (das dritte Mal in Folge): Es war meine Uhr. Ohne das Feld die von jemand anderem */
   ich?: true;
 }
 

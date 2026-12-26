@@ -82,7 +82,10 @@ describe('Eigenes am Tisch', () => {
 
   it('die App erfährt, ob es um meine Uhr geht, auch wenn die Meldung klein kommt', () => {
     const da: unknown[] = [];
-    const weg = onCue((c, m) => void da.push([meldungOf(c, m).stufe, meldungOf(c, m).ich]));
+    const weg = onCue((c, m) => {
+      const { art, stufe, ich } = meldungOf(c, m);
+      da.push([art, stufe, ich]);
+    });
     addLog(st, { k: 'timeout', p: 'h' });
     addLog(st, { k: 'dkpass', p: 'h' });
     ansicht();
@@ -90,11 +93,18 @@ describe('Eigenes am Tisch', () => {
     ansicht();
     addLog(st, { k: 'timeout', p: 'a' });
     ansicht();
+    // Beim dritten Mal heißt die Meldung „weg“ (countTimeout)
+    addLog(st, { k: 'away', p: 'h' });
+    ansicht();
+    addLog(st, { k: 'away', p: 'a' });
+    ansicht();
     weg();
     expect(da).toEqual([
-      ['klein', true],
-      ['gross', true],
-      ['klein', undefined],
+      ['timeout', 'klein', true],
+      ['timeout', 'gross', true],
+      ['timeout', 'klein', undefined],
+      ['away', 'gross', true],
+      ['away', 'klein', undefined],
     ]);
   });
 
