@@ -374,10 +374,15 @@ describe('sanitizeView: Felder seit 2.19 mit bösen Werten', () => {
 
   it('macht Abend, Uhr und Countdown zu Zahlen und verwirft falsche Kennungen der Uhr', () => {
     const v = fresh();
-    Object.assign(v, { eve: [BAD, BAD, BAD, BAD], clock: { ids: ['a'], left: BAD, total: BAD }, next: BAD });
+    Object.assign(v, {
+      eve: [BAD, BAD, BAD, BAD, BAD],
+      clock: { ids: ['a'], left: BAD, total: BAD },
+      next: BAD,
+      show: BAD,
+    });
     expect(sanitizeView(v)).toBe(true);
-    expect(v.eve).toHaveLength(3);
-    for (const x of [...v.eve!, v.clock!.left, v.clock!.total, v.next]) expect(typeof x).toBe('number');
+    expect(v.eve).toHaveLength(4);
+    for (const x of [...v.eve!, v.clock!.left, v.clock!.total, v.next, v.show]) expect(typeof x).toBe('number');
     const w = fresh();
     w.clock = { ids: [BAD], left: 1, total: 1 };
     expect(sanitizeView(w)).toBe(false);

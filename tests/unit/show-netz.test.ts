@@ -1,6 +1,6 @@
 /*
  * Spielshow am echten Gastgeber: Fristen (src/net/show.ts), was bei Gästen ankommt, und was die Brücke der App schickt.
- * Die Beispiele nachricht-state-show-<zustand>.json entstehen hier aus echten Nachrichten, neu schreiben mit
+ * Die Beispiele evening-show-<zustand>.json (nur der Block `lobby.evening`) entstehen hier aus echten Nachrichten, neu schreiben mit
  * SHOW_FIX=1. Die Swift-App prüft an Kopien davon ihr Dekodieren.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -43,6 +43,7 @@ import '../../src/ui/cabo/index';
 import { APP_VERSION } from '../../src/content/version';
 import { GAMES } from '../../src/game/games';
 import { quitPlayer } from '../../src/game/flow';
+import * as lazyGames from '../../src/game/lazy-games';
 import type { Action, Show, State, View } from '../../src/game/types';
 import { asCommand, bridgeState, frame, type BridgeShow } from '../../src/native/bridge';
 import { BOTS } from '../../src/net/bots';
@@ -181,6 +182,12 @@ describe('Fristen der Spielshow', () => {
     const rest = offen.filter((g) => !show().done.includes(g));
     await zug(ben, { type: 'vote', game: rest[0] });
     frame.send({ t: 'vote', game: rest[0] });
+    await flush();
+    expect(letzte(ben).show).toBe(6000);
+    // Eine zurückgenommene Stimme gibt die Zeit zurück
+    await zug(ben, { type: 'vote', game: null });
+    expect(letzte(ben).show).toBe(21_000);
+    await zug(ben, { type: 'vote', game: rest[0] });
     await warte(5000);
     expect(show().at).toBe('wahl');
     await warte(1000);
@@ -228,6 +235,25 @@ describe('Fristen der Spielshow', () => {
     expect(show().at).toBe('halt');
     expect(show().next).toBe(st().game);
     expect(letzte(ben).evening?.show?.at).toBe('halt');
+  });
+
+  it('scheitert das Laden, beginnt nichts mit halbem Stück', async () => {
+    stueck.fehlt = true;
+    frame.send({ t: 'spin' });
+    await flush();
+    const logik = vi.spyOn(lazyGames, 'logicOf').mockReturnValue(null);
+    show().next = st().game = 'pasch';
+    await warte(6000);
+    expect(st().phase).toBe('lobby');
+    expect(show()).toMatchObject({ at: 'halt', next: 'pasch' });
+    expect(letzte(ben).show).toBeUndefined();
+    // Später noch einmal: dasselbe Spiel beginnt
+    logik.mockRestore();
+    stueck.fehlt = false;
+    frame.send({ t: 'act', a: { type: 'start' } });
+    await flush();
+    expect(show().at).toBe('spiel');
+    expect(st().game).toBe('pasch');
   });
 
   it('mit einem Menschen hält die Show an, kein Timer läuft weiter', async () => {

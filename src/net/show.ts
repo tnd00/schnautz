@@ -15,6 +15,7 @@ import { H, hostCommit } from './host';
 /** Millisekunden: Siegertreppe, danach abstimmen, Rad bis zum Start (in der Zeit darf der Gastgeber neu drehen) */
 export const SHOW_MS = { stairs: 6000, vote: 15_000, wheel: 6000 };
 
+/** `stairs`: Ende der Siegertreppe, beim Rad der Start des Spiels */
 const T = { st: null as State | null, key: '', stairs: 0, t: null as Timer | null };
 
 function stop(): void {
@@ -33,22 +34,19 @@ export function showSync(st: State): void {
   const key = `${s.at}|${s.dreh}`;
   if (T.st !== st || T.key !== key) {
     stop();
-    Object.assign(T, { st, key, stairs: now + SHOW_MS.stairs });
-    H.show = s.at === 'rad' ? now + SHOW_MS.wheel : T.stairs + SHOW_MS.vote;
+    Object.assign(T, { st, key, stairs: now + (s.at === 'rad' ? SHOW_MS.wheel : SHOW_MS.stairs) });
     // Das gezogene Spiel gleich holen, bis zum Start ist es meistens da
     if (s.at === 'rad') void loadGame(st.game, true).catch(() => 0);
   }
+  let more = 0;
   if (s.at === 'wahl') {
     const here = st.players.filter((p) => !p.bot && p.online && !p.away);
-    if (now < T.stairs && here.length && here.every((p) => s.ok?.includes(p.id))) {
-      T.stairs = now;
-      H.show = now + SHOW_MS.vote;
-    }
+    if (now < T.stairs && here.length && here.every((p) => s.ok?.includes(p.id))) T.stairs = now;
     // Eine Stimme für ein Spiel, das nicht auf dem Rad steht, zählt nicht. Vor dem Ende der Treppe dreht es nie
     const games: unknown[] = wheelOf(st).map(([g]) => g);
-    if (here.length && here.every((p) => games.includes(st.votes?.[p.id])))
-      H.show = Math.min(H.show, Math.max(now, T.stairs));
+    if (!here.length || !here.every((p) => games.includes(st.votes?.[p.id]))) more = SHOW_MS.vote;
   }
+  H.show = T.stairs + more;
   if (T.t) clearTimeout(T.t);
   T.t = setTimeout(() => void fire(st, key), H.show - now);
 }
