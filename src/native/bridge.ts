@@ -27,13 +27,14 @@ import { frameState, send } from '../core/api';
 import { act } from '../game/actions';
 import { EMOTE_GAP_MS, KNOCK_MS, MIN_SEATS, STAKES, TOSS_GAP_MS } from '../game/constants';
 import { cosmOf, isPhrase, phraseTier } from '../game/cosmetics';
-import { asEvening, eveningRows, myHeart, playedSeats, type EveningOut } from '../game/evening';
+import { asEvening, eveningRows, myHeart, playedSeats, SHOW_OF, type EveningOut } from '../game/evening';
 import { abortable } from '../game/abort';
 import { abortResultOf, lastResultOf, matchOf, resultOf, type GameResult } from '../game/result';
 import { GAME_INFO, isGame } from '../game/games';
 import { between, startPlan } from '../game/seats';
 import { isAcc, maxSeats, seatLimit, tableMax } from '../game/state';
-import type { Action, CosmIn, GameKind, LogEntry, View } from '../game/types';
+import { wheelOf } from '../game/show';
+import type { Action, CosmIn, Evening, GameKind, LogEntry, Show, View } from '../game/types';
 import { autoStart, stopAutoStart } from '../net/autostart';
 import { deviceHash } from '../net/device';
 import { report } from '../net/directory';
@@ -42,6 +43,8 @@ import { G } from '../net/guest';
 import { H, hostCommit } from '../net/host';
 import { noLive } from '../net/nolive';
 import { cleanCode } from '../net/ids';
+// Trägt die Spielshow ein, in der App ist sie damit immer da
+import '../net/show';
 import { asSavedGuest, asSavedHost, GUEST_RESUME_MS, HOST_RESUME_MS } from '../net/protocol';
 import { blockDh, blockedList, unblockDh } from '../open/blocked';
 import { App, watch, type NetState, type Role } from '../ui/app';
@@ -164,6 +167,10 @@ export type BridgeCommand =
   | { t: 'emote'; id: string; to?: string }
   /** W40: Herz des Abends an eine Zeile von `lobby.evening.rows`, `null` nimmt es zurück */
   | { t: 'heart'; to: string | null }
+  /** Spielshow: Gastgeber, `of` 3, 5 oder 7 Spiele, 0 heißt „Ohne Ende“ */
+  | { t: 'show'; of: number }
+  /** Spielshow: Rad drehen und „Jetzt Finale“ (Gastgeber), Siegertreppe überspringen (jeder) */
+  | { t: 'spin' | 'finale' | 'weiter' }
   /** W11: Ein Menü oder Bogen der App liegt über dem Tisch, Gesten und Hinweise pausieren */
   | { t: 'frame'; open: boolean }
   /** W37: Konto-Kennung aus Supabase Auth (UUID), `null` meldet ab. Nach jedem ready und bei Änderung */
@@ -251,7 +258,37 @@ export interface BridgeLobby {
    * je Person (höchstens 16), `me` die eigene, dazu Tipps und Herzen (W40). `myHeart` ist die Zeile, der das eigene
    * Herz gehört, fehlt ohne. Die Wertung macht die App
    */
-  evening: { since: number; games: number; rows: (EveningOut & { me: boolean })[]; myHeart?: string };
+  evening: {
+    since: number;
+    games: number;
+    /** `stars` und `newStars` (aus dem letzten Spiel) nur in einer Show und nur bei Menschen, die dabei sind */
+    rows: (EveningOut & { me: boolean; stars?: number; newStars?: number })[];
+    myHeart?: string;
+    show?: BridgeShow;
+  };
+}
+
+/** Party als Spielshow, ohne ist sie „Ohne Ende“. Kennungen meinen Zeilen des Abends */
+export interface BridgeShow {
+  of: number;
+  /** Beendete Spiele der Reihe nach */
+  played: GameKind[];
+  at: Show['at'];
+  /** Bis es von selbst weitergeht. In `wahl` läuft über 15 noch die Siegertreppe */
+  secs?: number;
+  next?: GameKind;
+  /** Felder des Rads, vor dem Drehen mit den Stimmen von jetzt */
+  wheel: { game: GameKind; weight: number }[];
+  /** Stelle im gezogenen Feld, 0 bis 1 */
+  pos?: number;
+  /** Zählt jede Drehung */
+  spin: number;
+  canRespin: boolean;
+  /** Nur im Finale. `t` ist `liebling`, `pech`, `hellseher` oder ein Weg der Herausforderungen (`durak.abwehr`) */
+  bonus: NonNullable<Show['bonus']>;
+  /** Erste und Letzte im letzten Spiel, in `wahl` und `finale` */
+  result?: { first: string[]; last: string[] };
+  winners?: string[];
 }
 
 /** W41: Plätze und Stimmen, solange eine Partie läuft (die Lobby fehlt dann), für „Wer ist da“ und „Als Nächstes“ */
@@ -334,6 +371,10 @@ type Op =
   | 'vote'
   | 'emote'
   | 'heart'
+  | 'show'
+  | 'spin'
+  | 'finale'
+  | 'weiter'
   | 'account'
   | 'cosmetics'
   | 'knock'
@@ -406,6 +447,9 @@ const gameInfo = (g: GameKind): BridgeGame => {
 function startWhy(v: View, host: boolean): string {
   if (!host) return 'any.hostOnly';
   if (v.phase !== 'lobby') return 'any.running';
+  // In der Show dreht „Spiel starten“ das Rad, das nimmt nur Spiele, die mit so vielen gehen
+  const at = v.evening?.show?.at;
+  if (at && at !== 'finale') return v.players.filter((p) => !p.bot).length < 2 ? 'show.few' : '';
   if (v.players.length > maxSeats(v.game)) return 'seat.tooMany';
   return startPlan(v).n < MIN_SEATS ? 'seat.tooFew' : '';
 }
@@ -520,16 +564,54 @@ function devOf(v: View, e: LogEntry, bot = e.k === 'chat' && !!e.bot): string {
   return !p || bot || p.name !== e.name ? '' : (p.dh ?? '');
 }
 
+/** Ende der Frist der Show auf dieser Uhr, kleine Unterschiede zwischen zwei Ansichten verschieben sie nicht */
+const SHOWN = { v: null as View | null, at: 0 };
+function showSecs(v: View): number {
+  if (SHOWN.v !== v) {
+    const at = v.show == null ? 0 : Date.now() + v.show;
+    if (!at || Math.abs(at - SHOWN.at) > 700) SHOWN.at = at;
+    SHOWN.v = v;
+  }
+  return SHOWN.at ? Math.max(0, Math.ceil((SHOWN.at - Date.now()) / 1000)) : 0;
+}
+
+function showOut(v: View, ev: Evening, s: Show): BridgeShow {
+  const { at, next, res } = s;
+  const free = at === 'start' || at === 'wahl' || at === 'halt';
+  // `ev` ist geprüft, die Ansicht nicht
+  const wheel = free ? wheelOf({ ...v, evening: ev }, next) : (s.w ?? []);
+  return {
+    of: s.of,
+    played: s.done,
+    at,
+    ...(v.show == null ? {} : { secs: showSecs(v) }),
+    ...(next ? { next } : {}),
+    wheel: wheel.map(([game, weight]) => ({ game, weight })),
+    ...(s.pos === undefined ? {} : { pos: s.pos }),
+    spin: s.dreh,
+    canRespin: at === 'halt' || (at === 'rad' && !s.neu),
+    bonus: s.bonus ?? [],
+    ...(res && (at === 'wahl' || at === 'finale') ? { result: { first: res[0], last: res[1] } } : {}),
+    ...(s.win ? { winners: s.win } : {}),
+  };
+}
+
 /** W33: Die Ansicht kommt vom Gastgeber, ungeprüft wie alles aus dem Netz */
 function eveningOf(v: View, me: string): BridgeLobby['evening'] {
   const ev = asEvening(v.evening);
-  const rows = eveningRows(ev, v.players).map(({ id, name, bot, ...r }) => ({ id, name, bot, me: id === me, ...r }));
+  const show = ev?.show;
+  const rows = eveningRows(ev, v.players).map(({ id, name, bot, ...r }) => {
+    const { s, sn = 0 } = (show && ev.rows.find((x) => x.id === id)) || {};
+    const stars = s === undefined ? {} : { stars: s, ...(show?.at === 'start' ? {} : { newStars: sn }) };
+    return { id, name, bot, me: id === me, ...r, ...stars };
+  });
   const heart = myHeart(ev, v.players, me);
   return {
     since: ev?.since ?? 0,
     games: ev?.games ?? 0,
     rows,
     ...(heart && rows.some((r) => r.id === heart) ? { myHeart: heart } : {}),
+    ...(show ? { show: showOut(v, ev, show) } : {}),
   };
 }
 
@@ -765,6 +847,12 @@ export function asCommand(x: unknown): BridgeCommand | null {
       return str('id') ? { t: 'emote', id: o.id as string, ...(str('to') ? { to: o.to as string } : {}) } : null;
     case 'heart':
       return o.to === null || str('to') ? { t: 'heart', to: o.to as string | null } : null;
+    case 'show':
+      return o.of === 0 || SHOW_OF.includes(o.of) ? { t: 'show', of: o.of as number } : null;
+    case 'spin':
+    case 'finale':
+    case 'weiter':
+      return { t: o.t };
     case 'knock':
       return str('id') && typeof o.ok === 'boolean' ? { t: 'knock', id: o.id as string, ok: o.ok } : null;
     case 'update':
@@ -1550,6 +1638,13 @@ export const frame = {
       }
       case 'heart':
         return move('heart', { type: 'heart', to: c.to });
+      case 'show':
+        return move('show', { type: 'show', of: c.of });
+      case 'spin':
+      case 'finale':
+      case 'weiter':
+        noteInput();
+        return move(c.t, { type: c.t });
       case 'tisch': {
         if (tisch) return tisch.command(c.x);
         // Vor `tisch an` gibt es keine Szene, also auch nichts anzutippen

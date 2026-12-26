@@ -29,7 +29,7 @@ import { nextMs } from '../../ui/nextround';
 import { cardsLeft } from '../../ui/render/bets';
 import { labeled, lateOut, loserCount } from '../../ui/render/marks';
 import { canChallenge, mustAccept, rematchLine } from '../../ui/render/rematch';
-import { abortQuestion, sheetWaits, waitsFor, type Sheet, type SheetRow } from '../../ui/render/result';
+import { abortQuestion, newGame, sheetWaits, waitsFor, type Sheet, type SheetRow } from '../../ui/render/result';
 import type { Status, StatusTone } from '../../ui/status';
 import type { NewTable } from '../../ui/table/spec';
 import type { BarButton, SeatModel, TagKind } from '../../ui/table/types';
@@ -528,7 +528,9 @@ export function sheetOf(v: View, b: Built, s: Sheet | null, sign: SheetSigns): J
     b.hits.set(id, actHit(type));
     knoepfe.push({ id, text: own(text), ...(kurz ? { kurz } : {}), art, ok: true });
   };
-  if (host && v.phase === 'over') btn('lobbynow', 'tolobby', RESULT.toLobby, 'neben', RESULT.toLobbyShort);
+  // In der Spielshow wählt das Rad, dorthin führt schon „Weiter“
+  if (host && v.phase === 'over' && !v.eve?.[3])
+    btn('lobbynow', 'tolobby', RESULT.toLobby, 'neben', RESULT.toLobbyShort);
   if (me?.ready) {
     // W100: Um Coins wartet die Uhr
     if (host && !(v.rules.stake && v.phase === 'over') && v.players.some((p) => waitsFor(v, p)))
@@ -538,7 +540,7 @@ export function sheetOf(v: View, b: Built, s: Sheet | null, sign: SheetSigns): J
     else if (canChallenge(v)) {
       btn('ready', 'ready', RESULT.newGame, 'neben', RESULT.again);
       btn('rematch', 'rematch', RESULT.rematch, 'los');
-    } else btn('ready', 'ready', s.next === 'game' ? RESULT.newGame : RESULT.nextRound, 'los');
+    } else btn('ready', 'ready', s.next === 'game' ? newGame(v) : RESULT.nextRound, 'los');
   }
   const wartet = sheetWaits(v).ids;
   // Wer Revanche fordert und wie das Duell ausging, steht im Web an der Stelle des Spruchs (renderSheet)

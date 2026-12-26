@@ -65,7 +65,13 @@ export function viewFor(st: State, pid: string, ownKnow = false): View {
   delete copy.paid;
   // W123: Momente gehen erst nach dem Ende hinaus und jedem nur die eigenen
   delete copy.mo;
-  if (Array.isArray(copy.evening?.rows)) for (const r of copy.evening.rows) delete r.mo;
+  // Ebenso, was im Finale der Spielshow Bonussterne bringt
+  if (Array.isArray(copy.evening?.rows))
+    for (const r of copy.evening.rows) {
+      delete r.mo;
+      delete r.sl;
+      delete r.sh;
+    }
   // W97: Die Wertung der letzten Partie geht nur an Leute, die in ihr saßen
   if (!copy.prev?.rk.some(([id, , f = 0]) => id === pid && !(f & 4))) delete copy.prev;
   else if (copy.prev?.mo) copy.prev.mo = copy.prev.mo[pid] ? { [pid]: copy.prev.mo[pid] } : undefined;
@@ -127,6 +133,7 @@ export function viewFor(st: State, pid: string, ownKnow = false): View {
       ...(shows[pid] && C.t <= shows[pid].t + 1 ? { reveal: shows[pid] } : {}),
     };
   }
+  const ev = st.evening;
   // Pasch kommt mit `...copy` unverändert mit, dort ist nichts verdeckt
   return {
     ...copy,
@@ -150,6 +157,6 @@ export function viewFor(st: State, pid: string, ownKnow = false): View {
     cb,
     log: dropLog(copy.log, copy.log.length - VIEW_LOG_LIMIT),
     me: pid,
-    ...(st.evening ? { eve: [st.evening.since, st.evening.games, st.evening.starts] } : {}),
+    ...(ev ? { eve: ev.show ? [ev.since, ev.games, ev.starts, 1] : [ev.since, ev.games, ev.starts] } : {}),
   };
 }

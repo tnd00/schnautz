@@ -583,6 +583,7 @@ export function sanitizeView(v: View): boolean {
     common(t, false);
     t.me = idOpt(t.me);
     if (t.next != null) t.next = clamp(t.next, NEXT_MAX_MS);
+    if (t.show != null) t.show = clamp(t.show, NEXT_MAX_MS);
     if (t.clock != null) {
       const c = obj(t.clock);
       t.clock = { ...c, ids: ids(c.ids), left: num(c.left), total: num(c.total) };
@@ -594,7 +595,7 @@ export function sanitizeView(v: View): boolean {
     if (t.hold !== 'wait' && t.hold !== 'long') delete t.hold;
     if (t.eve != null)
       t.eve = nums(t.eve)
-        .slice(0, 3)
+        .slice(0, 4)
         .map((x, i) => (i ? count(x) : x));
     // W66, W70: Der Merker ist nur wahr oder fehlt, die App liest ihn als `openLocked`
     const r = obj(t.rules);

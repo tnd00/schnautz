@@ -302,6 +302,52 @@ export interface EveningRow {
   g: Partial<Record<GameKind, EveningCount>>;
   /** W123: Momente über den Abend, Zahl je Weg. Bleibt beim Gastgeber (viewFor) */
   mo?: Record<string, number>;
+  /** Spielshow: Sterne und davon neue aus dem letzten Spiel. Fehlen sie, war die Person in dieser Show noch nie dabei */
+  s?: number;
+  sn?: number;
+  /** Spielshow: letzte Plätze und richtige Tipps für die Bonussterne. Bleiben beim Gastgeber (viewFor) */
+  sl?: number;
+  sh?: number;
+}
+
+/**
+ * Party als Spielshow (2.35): drei, fünf oder sieben Spiele, das Rad wählt, nach jedem gibt es Sterne, am Ende ein
+ * Finale. Steht im Abend und zieht so beim Gastgeberwechsel mit um, ohne ist die Party „Ohne Ende“. Regeln in
+ * src/game/show.ts, Fristen in src/net/show.ts
+ */
+export interface Show {
+  of: number;
+  /**
+   * `start`: noch kein Spiel, der Gastgeber dreht. `wahl`: Siegertreppe, dann abstimmen. `rad`: Es dreht sich, das Spiel
+   * steht fest. `halt`: Partie abgebrochen oder zu wenige Menschen. Die App kennt nur diese, ein neuer braucht ihr Update
+   */
+  at: 'start' | 'wahl' | 'rad' | 'spiel' | 'halt' | 'finale';
+  /** Beendete Spiele der Reihe nach */
+  done: GameKind[];
+  /** Gezogenes Spiel, von `rad` bis zum Ende der Partie */
+  next?: GameKind;
+  /** Felder des Rads mit Gewicht und die Stelle im gezogenen Feld (0 bis 1), nur in `rad` */
+  w?: [GameKind, number][];
+  pos?: number;
+  /** Zählt jede Drehung, damit jedes Gerät sie genau einmal zeigt */
+  dreh: number;
+  /** Das eine Neudrehen dieser Show ist verbraucht */
+  neu?: true;
+  /** Was der Gastgeber vor der kurzen Fassung von `next` eingestellt hatte */
+  keep?: boolean;
+  /** `wahl`: Plätze, die die Treppe übersprungen haben */
+  ok?: string[];
+  /** Zeilen der Ersten und Letzten im letzten Spiel, nur Menschen */
+  res?: [first: string[], last: string[]];
+  /** Nur im Finale: Bonussterne (Titel, seine Zahl, Zeilen) und wer den Abend gewonnen hat */
+  bonus?: ShowBonus[];
+  win?: string[];
+}
+
+export interface ShowBonus {
+  t: string;
+  n: number;
+  ids: string[];
 }
 
 /** W37 Fall 12: Platz in der Abbruch-Wertung, `f` Bits: 1 ging (Gastgeber, der abbricht, oder Mensch mitten in der Partie), 2 KI */
@@ -346,6 +392,7 @@ export interface Evening {
   rows: EveningRow[];
   /** W40: Herzen, Platz-ID des Menschen, der es vergibt, auf die Zeilen-ID. Zählt nur, solange er als Mensch sitzt */
   hearts?: Record<string, string>;
+  show?: Show;
 }
 
 export type HandKind = 'none' | 'feuer' | 'drei' | 'schnautz' | 'normal';
@@ -1035,8 +1082,13 @@ export interface View extends Omit<State, 'deck' | 'discard' | 'spare' | 'hands'
   call?: { ms: number; wait: string[] };
   /** 2.30: Um Coins wartet der Tisch auf den Server, vorher läuft keine Uhr. `long`: schon über 90 Sekunden */
   hold?: 'wait' | 'long';
-  /** W36: Beginn, Partien und Starts des Abends (`evening.since`, `.games`, `.starts`) in jeder Ansicht, auch ohne `evening` */
-  eve?: [since: number, games: number, starts?: number];
+  /** Spielshow: Millisekunden, bis sie von selbst weitergeht (src/net/show.ts), fehlt ohne laufende Frist */
+  show?: number;
+  /**
+   * W36: Beginn, Partien und Starts des Abends (`evening.since`, `.games`, `.starts`) in jeder Ansicht, auch ohne
+   * `evening`. Die vierte Zahl gibt es nur in einer Spielshow
+   */
+  eve?: [since: number, games: number, starts?: number, show?: number];
 }
 
 /** Alles, was sowohl im vollen Zustand als auch in einer Ansicht vorkommt. */
@@ -1073,6 +1125,11 @@ export type Action =
   | { type: 'vote'; game: GameKind | null }
   /** W40: Herz des Abends an eine Zeile des Abends (Mensch, nicht man selbst), `null` nimmt es zurück */
   | { type: 'heart'; to: string | null }
+  /** Spielshow: mit 3, 5 oder 7 Spielen beginnen, 0 heißt „Ohne Ende“. Rad drehen, jetzt Finale, Treppe überspringen */
+  | { type: 'show'; of: number }
+  | { type: 'spin' }
+  | { type: 'finale' }
+  | { type: 'weiter' }
   /** W37: Konto-Kennung des eigenen Platzes (UUID), `null` nimmt sie zurück */
   | { type: 'acc'; id: string | null }
   /** W38: eigene Kosmetik mit vollen Kennungen (`design.sticker`), `vis` macht sie für alle sichtbar */

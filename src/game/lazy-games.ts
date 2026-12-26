@@ -4,7 +4,7 @@
  * im Fall eines solchen Spiels dieses Verzeichnis. Ist das Stück noch nicht da, liefert sie einen neutralen Wert oder
  * lehnt mit `net.loading` ab, die Spiellogik selbst lädt nie etwas.
  */
-import type { ActResult, Action, GameKind, Player, Rng, Rules, State, Table } from './types';
+import type { AbortSeat, ActResult, Action, Evening, GameKind, Player, Rng, Rules, State, Table, View } from './types';
 
 /** Spiele, die nachladen */
 export type LazyKind = Extract<GameKind, 'pasch' | 'schocken'>;
@@ -39,3 +39,33 @@ export function registerLogic(g: LazyKind, m: GameLogic): void {
 
 /** Die Spiellogik, wenn ihr Stück schon geladen ist, sonst null */
 export const logicOf = (g: LazyKind): GameLogic | null => LOGIC[g] ?? null;
+
+/**
+ * Party als Spielshow (src/game/show.ts), lädt nach wie ein Spiel. Der Einstieg kennt nur diese Haken. Der Gastgeber
+ * hat das Stück, bevor eine Show beginnt oder weitergeht (src/net/show.ts, hostResume)
+ */
+export interface ShowLogic {
+  /** show, spin, finale und weiter */
+  act(st: State, me: Player, a: Action, rng?: Rng): ActResult;
+  /** „Spiel starten“ in der Lobby treibt die Show immer weiter, auch ohne Oberfläche für sie */
+  start(st: State, rng?: Rng): ActResult;
+  /** Partie zu Ende: Sterne zählen */
+  count(st: State, rk: readonly AbortSeat[]): void;
+  /** Zurück in die Lobby (toLobby), `st.phase` ist noch die alte */
+  leave(st: State): void;
+  /** Ein Mensch hat sich an diesen Platz gesetzt */
+  join(st: State, p: Player): void;
+  /** Der Gastgeber ist abgestürzt, `v` war die letzte Ansicht (lobbyFromView) */
+  lost(st: State, v: View): void;
+}
+
+let show: ShowLogic | null = null;
+
+export function registerShow(m: ShowLogic): void {
+  show = m;
+}
+
+export const showLogic = (): ShowLogic | null => show;
+
+/** Die Logik, wenn an diesem Tisch eine Show läuft */
+export const showOf = (st: { evening?: Evening }): ShowLogic | null => (st.evening?.show ? show : null);

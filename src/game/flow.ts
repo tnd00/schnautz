@@ -10,7 +10,7 @@ import type { ActResult, Rng, State, View } from './types';
 import { isGame, unreachable } from './games';
 import { dkStart } from './durak';
 import { cbBegin, cbNextRound, cbStart } from './cabo';
-import { logicOf } from './lazy-games';
+import { logicOf, showOf } from './lazy-games';
 import { rj } from './reject';
 
 export function checkReady(st: State, rng?: Rng): ActResult {
@@ -31,8 +31,15 @@ export function checkReady(st: State, rng?: Rng): ActResult {
   if (humans.length) need = humans;
   if (!need.some((p) => p.ready) || need.some((p) => !p.ready)) return null;
   // W100: Um Coins beginnt nur src/net/call.ts (goStake), erst muss der Server die Konten kennen
-  if (st.phase === 'over') return st.rules.stake ? null : beginGame(st, rng);
+  if (st.phase === 'over') return st.rules.stake ? null : afterGame(st, rng);
   nextRound(st, rng);
+  return null;
+}
+
+/** Alle sind nach der Partie bereit: gleich die nächste, in der Spielshow erst Sterne und Rad in der Lobby */
+export function afterGame(st: State, rng?: Rng): ActResult {
+  if (!showOf(st)) return beginGame(st, rng);
+  toLobby(st, true);
   return null;
 }
 
@@ -162,6 +169,7 @@ export function unpaidSeat(st: State, pid: string, rng?: Rng): void {
 }
 
 export function toLobby(st: State, keepOffline = false): void {
+  showOf(st)?.leave(st);
   st.phase = 'lobby';
   if (!keepOffline) st.players = st.players.filter((p) => seated(st, p));
   st.players.forEach((p) => {
@@ -281,5 +289,6 @@ export function lobbyFromView(v: View, me: string, now = 0, until = now): State 
   if (v.rules.stake && (v.phase === 'lobby' || v.phase === 'over'))
     st.players.forEach((p) => (p.ready = !p.bot && !!v.players.find((x) => x.id === p.id)?.ready));
   setHost(st, me, 'lost');
+  showOf(st)?.lost(st, v);
   return st;
 }

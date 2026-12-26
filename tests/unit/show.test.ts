@@ -1,0 +1,716 @@
+/*
+ * Party als Spielshow (src/game/show.ts, Vertrag show-vertrag.md): Rad, Sterne, Übergänge, Finale und was davon in den
+ * Ansichten steht. Der letzte Block spielt 200 zufällige Abende mit Kommen, Gehen, Abbruch und Gastgeberwechsel und
+ * rechnet die Sterne ein zweites Mal.
+ */
+import { describe, expect, it } from 'vitest';
+import { act } from '../../src/game/actions';
+import { asEvening, EVENING_ROWS } from '../../src/game/evening';
+import { lobbyFromView, quitPlayer } from '../../src/game/flow';
+import { GAMES } from '../../src/game/games';
+import { reclaimSeat, seatGuest } from '../../src/game/seats';
+import { checkPeople, halt, wheelOf } from '../../src/game/show';
+import { addBot, addPlayer, countGame, newState, pIdx } from '../../src/game/state';
+import type { Evening, GameKind, Show, State } from '../../src/game/types';
+import { VIEW_MAX_BYTES, viewFor } from '../../src/game/view';
+import { codeOf, paSkipOpen, playOut, rngF } from './helpers';
+import { ende } from './show-hilfe';
+
+/** Party mit n Menschen: Gastgeber `h`, Gäste `a`, `b`, … */
+function party(n = 3, of = 3): State {
+  const st = newState('h', 'Mia');
+  st.rules.seats = 8;
+  for (let i = 1; i < n; i++) expect(addPlayer(st, 'abcdefg'[i - 1], `Gast ${i}`)).toBeNull();
+  expect(act(st, 'h', { type: 'show', of })).toBeNull();
+  return st;
+}
+const show = (st: State): Show => st.evening!.show!;
+const stars = (st: State): Record<string, number | undefined> =>
+  Object.fromEntries(st.evening!.rows.map((r) => [r.id, r.s]));
+
+const alleBereit = (st: State): void => st.players.forEach((p) => act(st, p.id, { type: 'ready' }));
+/** Rad drehen und das gezogene Spiel beginnen */
+function spiele(st: State, rng = rngF(1)): GameKind {
+  if (show(st).at !== 'rad') expect(act(st, st.host, { type: 'start' }, rng)).toBeNull();
+  expect(show(st).at).toBe('rad');
+  expect(act(st, st.host, { type: 'start' }, rng)).toBeNull();
+  expect(show(st).at).toBe('spiel');
+  return st.game;
+}
+
+describe('Spielshow, was im Stand bleibt', () => {
+  const voll = (): Evening => ({
+    since: 5,
+    games: 2,
+    starts: 3,
+    rows: [
+      { id: 'h', name: 'Mia', g: { cabo: [1, 1, 0] }, mo: { spion: 2 }, s: 5, sn: 3, sl: 1, sh: 2 },
+      { id: 'a', name: 'Ben', g: {}, s: 0, sn: 0 },
+    ],
+    show: {
+      of: 5,
+      at: 'finale',
+      done: ['cabo', 'durak'],
+      next: 'pasch',
+      w: [
+        ['pasch', 3],
+        ['schnautz', 1],
+      ],
+      pos: 0.42,
+      dreh: 4,
+      neu: true,
+      keep: false,
+      ok: ['a'],
+      res: [['h'], ['a']],
+      bonus: [{ t: 'cabo.spion', n: 2, ids: ['h'] }],
+      win: ['h'],
+    },
+  });
+
+  it('jedes Feld übersteht Prüfung, Speichern und den nächsten Zug', () => {
+    expect(asEvening(JSON.parse(JSON.stringify(voll())))).toEqual(voll());
+    const st = party(2);
+    st.evening = voll();
+    expect(act(st, 'h', { type: 'emote', e: '😂' })).toBeNull();
+    expect(st.evening).toEqual(voll());
+  });
+
+  it('eine krumme Show kostet nicht den Abend, krumme Felder nicht die Show', () => {
+    const mit = (x: object) => asEvening({ ...voll(), show: { ...voll().show, ...x } })!;
+    for (const x of [{ of: 4 }, { at: 'pause' }, { done: 'cabo' }]) {
+      expect(mit(x).show).toBeUndefined();
+      expect(mit(x).rows).toHaveLength(2);
+    }
+    expect(asEvening({ ...voll(), show: 7 })!.show).toBeUndefined();
+    expect(asEvening({ ...voll(), show: null })!.show).toBeUndefined();
+    const s = mit({
+      done: ['cabo', 'skat', 7],
+      next: 'skat',
+      w: [['pasch', -1], ['skat', 2], 'x', ['durak', 2]],
+      pos: 7,
+      dreh: 'viel',
+      neu: 1,
+      keep: 'ja',
+      ok: 'a',
+      res: ['h'],
+      win: [{}],
+      bonus: [null, { t: 'x'.repeat(99), n: 1, ids: ['y'.repeat(99)] }, { t: 'a', n: -1, ids: [] }],
+    }).show!;
+    expect(s).toEqual({
+      of: 5,
+      at: 'finale',
+      done: ['cabo'],
+      dreh: 0,
+      w: [['durak', 2]],
+      res: [[], []],
+      win: [],
+      bonus: [{ t: 'x'.repeat(24), n: 1, ids: ['y'.repeat(40)] }],
+    });
+  });
+});
+
+describe('Spielshow, Regeln', () => {
+  it('beginnt nur beim Gastgeber, in der Lobby, privat, ohne Coins und mit 3, 5 oder 7 Spielen', () => {
+    const st = party(2);
+    expect(codeOf(act(st, 'a', { type: 'show', of: 5 }))).toBe('any.hostOnly');
+    for (const of of [1, 4, -3, 99, '5' as never])
+      expect(codeOf(act(st, 'h', { type: 'show', of }))).toBe('any.unknown');
+    expect(show(st)).toEqual({ of: 3, at: 'start', done: [], dreh: 0 });
+    expect(codeOf(act(st, 'h', { type: 'rules', rules: { open: true, stake: 100 } }))).toBe('show.private');
+    expect(act(st, 'h', { type: 'show', of: 0 })).toBeNull();
+    expect(st.evening!.show).toBeUndefined();
+    expect(stars(st)).toEqual({ h: undefined, a: undefined });
+    st.rules.open = true;
+    expect(codeOf(act(st, 'h', { type: 'show', of: 5 }))).toBe('show.private');
+  });
+
+  it('dreht erst zu zweit, die KI zählt nicht', () => {
+    const st = party(1);
+    addBot(st, rngF(1));
+    expect(codeOf(act(st, 'h', { type: 'spin' }))).toBe('show.few');
+    expect(codeOf(act(st, 'h', { type: 'start' }))).toBe('show.few');
+    expect(addPlayer(st, 'a', 'Ben')).toBeNull();
+    expect(act(st, 'h', { type: 'spin' }, rngF(1))).toBeNull();
+    expect(show(st).at).toBe('rad');
+  });
+
+  it('das Rad nimmt Stimmen als Gewicht, ohne Gespielte, und hält nie auf der Linie', () => {
+    const st = party(3);
+    act(st, 'a', { type: 'vote', game: 'pasch' });
+    act(st, 'b', { type: 'vote', game: 'pasch' });
+    show(st).done = ['cabo'];
+    const w = Object.fromEntries(wheelOf(st));
+    expect(w).toEqual({ ...Object.fromEntries(GAMES.filter((g) => g !== 'cabo').map((g) => [g, 1])), pasch: 3 });
+    expect(codeOf(act(st, 'h', { type: 'game', game: 'durak' }))).toBe('show.game');
+    // 3 von 7 Teilen gehören Pasch
+    let pasch = 0;
+    const rng = rngF(9);
+    for (let i = 0; i < 700; i++) {
+      show(st).at = 'start';
+      delete show(st).next;
+      expect(act(st, 'h', { type: 'spin' }, rng)).toBeNull();
+      const s = show(st);
+      expect(s.next).not.toBe('cabo');
+      expect(s.pos).toBeGreaterThanOrEqual(0.1);
+      expect(s.pos).toBeLessThanOrEqual(0.9);
+      expect(st.game).toBe(s.next);
+      if (s.next === 'pasch') pasch++;
+    }
+    expect(pasch).toBeGreaterThan(240);
+    expect(pasch).toBeLessThan(360);
+  });
+
+  it('neu drehen geht einmal je Show, nie auf dasselbe Spiel und kostet nach einem Abbruch nichts', () => {
+    for (let seed = 1; seed < 40; seed++) {
+      const st = party(2);
+      const rng = rngF(seed);
+      // Nur noch ein ungespieltes Spiel: Neu drehen nimmt dann lieber ein gespieltes als dasselbe
+      show(st).done = GAMES.slice(1, 1 + (seed % GAMES.length)) as GameKind[];
+      act(st, 'h', { type: 'spin' }, rng);
+      const eins = show(st).next;
+      expect(act(st, 'h', { type: 'spin' }, rng)).toBeNull();
+      expect(show(st).next).not.toBe(eins);
+      expect(show(st)).toMatchObject({ neu: true, dreh: 2 });
+      expect(codeOf(act(st, 'h', { type: 'spin' }, rng))).toBe('show.spun');
+      const zwei = spiele(st, rng);
+      act(st, 'h', { type: 'tolobby' });
+      expect(show(st)).toMatchObject({ at: 'halt', next: zwei });
+      expect(act(st, 'h', { type: 'spin' }, rng)).toBeNull();
+      expect(show(st).next).not.toBe(zwei);
+      // In einer neuen Show wieder, die Drehungen zählen weiter
+      expect(act(st, 'h', { type: 'show', of: 5 })).toBeNull();
+      expect(show(st)).toEqual({ of: 5, at: 'start', done: [], dreh: 3 });
+    }
+  });
+
+  it('kurze Fassungen gelten nur für die gezogene Partie, auch nach Neudrehen, Abbruch und Finale', () => {
+    for (const [g, von] of [
+      ['cabo', false],
+      ['pasch', true],
+    ] as const)
+      for (let seed = 1; seed < 30; seed++) {
+        const st = party(2);
+        st.rules.cb.rounds = von;
+        st.rules.pa.short = von;
+        const lies = () => ({ cabo: st.rules.cb.rounds, pasch: st.rules.pa.short });
+        const rng = rngF(seed);
+        act(st, 'h', { type: 'spin' }, rng);
+        const soll = (n: GameKind | undefined) => ({ cabo: n === 'cabo' || von, pasch: n === 'pasch' || von });
+        expect(lies()).toEqual(soll(show(st).next));
+        act(st, 'h', { type: 'spin' }, rng);
+        expect(lies()).toEqual(soll(show(st).next));
+        spiele(st, rng);
+        expect(lies(), g).toEqual(soll(st.game));
+        if (seed % 3) ende(st, { h: 1, a: 2 });
+        act(st, 'h', { type: 'tolobby' });
+        if (seed % 3) expect(show(st).at).toBe('wahl');
+        else expect(act(st, 'h', { type: 'show', of: 0 })).toBeNull();
+        expect(lies()).toEqual({ cabo: von, pasch: von });
+      }
+  });
+
+  it('Sterne: 3, 2, 1, zu zweit 2 und 0, ohne KI, gleicher Platz gleich viele', () => {
+    const st = party(4);
+    addBot(st, rngF(1));
+    const ki = st.players.at(-1)!.id;
+    spiele(st);
+    ende(st, { [ki]: 1, h: 2, a: 3, b: 3, c: 5 });
+    expect(stars(st)).toEqual({ h: 3, a: 2, b: 2, c: 0, [ki]: undefined });
+    expect(show(st).res).toEqual([['h'], ['c']]);
+    expect(st.evening!.rows.find((r) => r.id === 'c')?.sl).toBe(1);
+    alleBereit(st);
+    spiele(st);
+    ende(st, { h: 4, a: 1, b: 2, c: 3, [ki]: 5 });
+    expect(stars(st)).toMatchObject({ h: 3, a: 5, b: 4, c: 1 });
+    expect(st.evening!.rows.map((r) => r.sn)).toEqual([0, 3, 2, 1, undefined]);
+    const zwei = party(2);
+    spiele(zwei);
+    ende(zwei, { h: 2, a: 1 });
+    expect(stars(zwei)).toEqual({ h: 0, a: 2 });
+    alleBereit(zwei);
+    spiele(zwei);
+    // Beide gleichauf: niemand ist Letzter
+    ende(zwei, { h: 1, a: 1 });
+    expect(stars(zwei)).toEqual({ h: 2, a: 4 });
+    expect(show(zwei).res).toEqual([['h', 'a'], []]);
+  });
+
+  it('Neue beginnen mit den wenigsten Sternen am Tisch, wer zurückkommt, mit den eigenen', () => {
+    const st = party(4);
+    spiele(st);
+    ende(st, { h: 1, a: 2, b: 3, c: 4 });
+    alleBereit(st);
+    // c (0 Sterne) und a (2) gehen, die wenigsten hat jetzt b
+    quitPlayer(st, 'c');
+    quitPlayer(st, 'a');
+    expect(addPlayer(st, 'n', 'Neu')).toBeNull();
+    expect(stars(st)).toMatchObject({ n: 1, a: 2, c: 0 });
+    // Mitten in der Partie gehen: Die KI sammelt nichts, der Platz lässt sich samt Sternen zurückholen
+    spiele(st);
+    quitPlayer(st, 'b');
+    ende(st, { b: 1, h: 2, n: 3 });
+    expect(stars(st)).toMatchObject({ h: 5, n: 1, 'b~2': 1, b: undefined });
+    reclaimSeat(st, 'b');
+    expect(stars(st)).toMatchObject({ b: 1 });
+    // Nach dem Partieende gegangen: Die Ersten und Letzten behalten ihre Zeile
+    expect(show(st).res).toEqual([['h'], ['n']]);
+    quitPlayer(st, 'n');
+    expect(show(st).res).toEqual([['h'], ['n~2']]);
+  });
+
+  it('wer vor der Show ging und wiederkommt, ist in ihr neu', () => {
+    const st = party(3);
+    act(st, 'h', { type: 'show', of: 0 });
+    // Eine Zeile gibt es erst nach einer Partie
+    countGame(st, 'durak', null, []);
+    quitPlayer(st, 'b');
+    act(st, 'h', { type: 'show', of: 3 });
+    spiele(st);
+    ende(st, { h: 1, a: 1 });
+    alleBereit(st);
+    expect(stars(st).b).toBeUndefined();
+    expect(addPlayer(st, 'x', 'Gast 2')).toBeNull();
+    expect(stars(st)).toEqual({ h: 2, a: 2, x: 2 });
+  });
+});
+
+describe('Spielshow, Übergänge', () => {
+  it('jeder Weg aus dem Partieende führt in die Lobby, Revanche gibt es keine', () => {
+    const wege: Record<string, (st: State) => void> = {
+      bereit: alleBereit,
+      force: (st) => act(st, 'h', { type: 'force' }),
+      restart: (st) => act(st, 'h', { type: 'restart' }),
+      tolobby: (st) => act(st, 'h', { type: 'tolobby' }),
+      rematch: (st) => st.players.forEach((p) => act(st, p.id, { type: 'rematch' })),
+      gehen: (st) => {
+        act(st, 'h', { type: 'ready' });
+        act(st, 'a', { type: 'ready' });
+        quitPlayer(st, 'b');
+      },
+    };
+    for (const [name, weg] of Object.entries(wege)) {
+      const st = party(3);
+      const g = spiele(st);
+      ende(st, { h: 1, a: 2, b: 3 });
+      expect(st.rematch ?? null, name).toBeNull();
+      weg(st);
+      expect(st.phase, name).toBe('lobby');
+      expect(show(st), name).toMatchObject({ at: 'wahl', done: [g] });
+      expect(show(st).next, name).toBeUndefined();
+      expect(viewFor(st, 'a').eve?.[3]).toBe(1);
+    }
+  });
+
+  it('echte Partien laufen vom Rad bis zum Finale durch, ohne Oberfläche nur mit „start“ und „bereit“', () => {
+    for (const seed of [3, 4]) {
+      const st = party(3, 7);
+      st.rules.turnSecs = 0;
+      const rng = rngF(seed);
+      for (let i = 0; i < 40 && show(st).at !== 'finale'; i++) {
+        spiele(st, rng);
+        if (st.game === 'pasch') paSkipOpen(st, rng);
+        const vorbei = (): boolean => st.phase === 'over';
+        for (let r = 0; !vorbei() && r < 200; r++) {
+          playOut(st, rng);
+          if (!vorbei()) st.players.forEach((p) => act(st, p.id, { type: 'ready' }, rng));
+        }
+        expect(vorbei()).toBe(true);
+        expect(st.rematch ?? null).toBeNull();
+        alleBereit(st);
+      }
+      const s = show(st);
+      expect(s.at).toBe('finale');
+      expect(s.done).toHaveLength(7);
+      expect(new Set(s.done).size).toBe(Math.min(7, GAMES.length));
+      expect(s.win!.length).toBeGreaterThan(0);
+      // Danach geht die Party ohne Show weiter, das Spiel wählt wieder der Gastgeber
+      expect(act(st, 'h', { type: 'game', game: 'durak' })).toBeNull();
+      expect(act(st, 'h', { type: 'start' }, rng)).toBeNull();
+      expect(st.phase).toBe('play');
+      expect(st.evening!.show).toBeUndefined();
+    }
+  });
+
+  it('Abbruch: Die Partie zählt nicht, „Neue Partie“ beginnt dasselbe Spiel, „Jetzt Finale“ geht mittendrin', () => {
+    const st = party(2);
+    expect(codeOf(act(st, 'h', { type: 'finale' }))).toBe('show.early');
+    const g = spiele(st);
+    expect(codeOf(act(st, 'h', { type: 'finale' }))).toBe('show.early');
+    expect(act(st, 'h', { type: 'restart' }, rngF(2))).toBeNull();
+    expect(show(st)).toMatchObject({ at: 'spiel', done: [], next: g });
+    ende(st, { h: 1, a: 2 });
+    alleBereit(st);
+    spiele(st);
+    st.mo!.n = { a: { bombe: 9 } };
+    expect(codeOf(act(st, 'a', { type: 'finale' }))).toBe('any.hostOnly');
+    expect(act(st, 'h', { type: 'finale' })).toBeNull();
+    expect(st.phase).toBe('lobby');
+    expect(show(st)).toMatchObject({ at: 'finale', done: [g] });
+    expect(show(st).bonus!.map((b) => b.t)).toEqual(['pech']);
+    // 2 Sterne gegen den einen fürs Pech
+    expect(stars(st)).toEqual({ h: 2, a: 1 });
+    expect(show(st).win).toEqual(['h']);
+    expect(st.evening!.games).toBe(1);
+    // Noch eine Runde: alles auf null, der Server behält seine Zählung
+    const { since, starts } = st.evening!;
+    expect(act(st, 'h', { type: 'show', of: 3 })).toBeNull();
+    expect(st.evening).toMatchObject({ since, starts, games: 1 });
+    expect(st.evening!.rows.map(({ s, sn, sl, sh, mo }) => [s, sn, sl, sh, mo])).toEqual([
+      [0, undefined, undefined, undefined, undefined],
+      [0, undefined, undefined, undefined, undefined],
+    ]);
+  });
+
+  it('zu wenige Menschen halten die Show an, zu zweit geht es weiter', () => {
+    const st = party(2);
+    spiele(st);
+    ende(st, { h: 1, a: 2 });
+    alleBereit(st);
+    expect(checkPeople(st)).toBe(false);
+    quitPlayer(st, 'a');
+    expect(checkPeople(st)).toBe(true);
+    expect(checkPeople(st)).toBe(false);
+    expect(show(st).at).toBe('halt');
+    expect(codeOf(act(st, 'h', { type: 'start' }))).toBe('show.few');
+    expect(addPlayer(st, 'b', 'Neu')).toBeNull();
+    // Ohne gezogenes Spiel dreht „start“
+    expect(act(st, 'h', { type: 'start' }, rngF(1))).toBeNull();
+    expect(show(st).at).toBe('rad');
+    // Ging das Spiel nicht los (Stück fehlt), wartet es
+    const g = show(st).next;
+    halt(st);
+    expect(act(st, 'h', { type: 'start' }, rngF(1))).toBeNull();
+    expect(show(st).at).toBe('spiel');
+    expect(st.game).toBe(g);
+  });
+
+  it('wessen Handy beim Start gerade gesperrt ist, der behält den Platz', () => {
+    const st = party(3);
+    act(st, 'h', { type: 'spin' }, rngF(1));
+    st.players[pIdx(st, 'b')].online = false;
+    expect(act(st, 'h', { type: 'start' }, rngF(1))).toBeNull();
+    expect(pIdx(st, 'b')).toBeGreaterThanOrEqual(0);
+  });
+
+  it('Treppe übersprungen merkt sich je Mensch einmal und nur in wahl', () => {
+    const st = party(2);
+    expect(act(st, 'a', { type: 'weiter' })).toBeNull();
+    expect(show(st).ok).toBeUndefined();
+    spiele(st);
+    ende(st, { h: 1, a: 2 });
+    alleBereit(st);
+    act(st, 'a', { type: 'weiter' });
+    act(st, 'a', { type: 'weiter' });
+    expect(show(st).ok).toEqual(['a']);
+    act(st, 'h', { type: 'start' }, rngF(1));
+    expect(show(st).ok).toBeUndefined();
+  });
+});
+
+describe('Spielshow, Absturz des Gastgebers', () => {
+  /** Was der Nachfolger `a` daraus baut: seine letzte Ansicht, den Abend kennt er aus der letzten Lobby */
+  const nach = (st: State, abend: Evening | undefined): State => {
+    const v = structuredClone(viewFor(st, 'a'));
+    return lobbyFromView({ ...v, evening: v.evening ?? abend }, 'a', 1000, 21_000);
+  };
+
+  it('mitten in der Partie wartet dasselbe Spiel, die Regeln des Gastgebers kommen danach zurück', () => {
+    for (let seed = 1; seed < 25; seed++) {
+      const st = party(3);
+      const rng = rngF(seed);
+      act(st, 'h', { type: 'spin' }, rng);
+      const abend = structuredClone(viewFor(st, 'a').evening);
+      const g = spiele(st, rng);
+      const b = nach(st, abend);
+      expect(show(b)).toMatchObject({ at: 'halt', next: g, done: [] });
+      expect(b.host).toBe('a');
+      b.players.forEach((p) => (p.online = true));
+      expect(act(b, 'a', { type: 'start' }, rng)).toBeNull();
+      expect(b.game).toBe(g);
+      ende(b, { h: 1, a: 2, b: 3 });
+      alleBereit(b);
+      expect(b.rules.cb.rounds).toBe(false);
+      expect(b.rules.pa.short).toBe(false);
+      expect(stars(b)).toEqual({ h: 3, a: 2, b: 1 });
+    }
+  });
+
+  it('nach dem Partieende zählt er die Sterne nach, beim letzten Spiel gibt es gleich das Finale', () => {
+    const st = party(3);
+    act(st, 'h', { type: 'spin' }, rngF(1));
+    const abend = structuredClone(viewFor(st, 'a').evening);
+    const g = spiele(st);
+    ende(st, { h: 1, a: 2, b: 3 });
+    const b = nach(st, abend);
+    expect(show(b)).toMatchObject({ at: 'halt', done: [g] });
+    expect(show(b).next).toBeUndefined();
+    expect(stars(b)).toEqual({ h: 3, a: 2, b: 1 });
+    // Wer nicht mitspielte, kennt die Wertung nicht: Dasselbe Spiel noch einmal
+    delete st.prev;
+    expect(show(nach(st, abend))).toMatchObject({ at: 'halt', done: [], next: g });
+    abend!.show!.done = ['durak', 'cabo'];
+    const c = nach(
+      Object.assign(st, {
+        prev: {
+          g,
+          s: 0,
+          m: 1,
+          rk: [
+            ['h', 2],
+            ['a', 1],
+            ['b', 3],
+          ],
+        },
+      }),
+      abend,
+    );
+    expect(show(c)).toMatchObject({ at: 'finale', win: ['a'] });
+  });
+
+  it('aus start und finale bleibt der Zustand, aus wahl und rad wird halt', () => {
+    const st = party(2);
+    expect(show(nach(st, undefined)).at).toBe('start');
+    act(st, 'h', { type: 'spin' }, rngF(1));
+    expect(show(nach(st, undefined)).at).toBe('halt');
+    spiele(st);
+    ende(st, { h: 1, a: 2 });
+    alleBereit(st);
+    expect(show(nach(st, undefined)).at).toBe('halt');
+    act(st, 'h', { type: 'finale' });
+    expect(show(nach(st, undefined))).toEqual(show(st));
+  });
+});
+
+describe('Spielshow, was Ansichten zeigen', () => {
+  it('vor dem Finale verrät keine die Zähler für Bonussterne, mitten in der Partie fehlt der ganze Abend', () => {
+    const st = party(3, 5);
+    st.evening!.rows[0].sh = 4;
+    spiele(st);
+    ende(st, { h: 1, a: 2, b: 3 }, { a: { bombe: 3 }, b: { abwehr: 2 } });
+    const pruefe = (): void => {
+      for (const p of st.players) {
+        const v = viewFor(st, p.id);
+        expect(JSON.stringify(v.evening ?? '')).not.toMatch(/"(?:sl|sh|mo|bonus|win)"/);
+        // Die eigenen Momente der letzten Partie bekam die App schon immer (W123)
+        for (const q of Object.keys(v.prev?.mo ?? {})) expect(q).toBe(p.id);
+      }
+    };
+    pruefe();
+    expect(viewFor(st, 'a').evening).toBeUndefined();
+    alleBereit(st);
+    pruefe();
+    expect(st.evening!.rows.find((r) => r.id === 'b')).toMatchObject({ sl: 1, mo: { abwehr: 2 } });
+    act(st, 'h', { type: 'finale' });
+    const v = viewFor(st, 'a');
+    expect(v.evening!.show!.bonus).toHaveLength(3);
+    expect(JSON.stringify(v.evening!.rows)).not.toMatch(/"(?:sl|sh|mo)"/);
+  });
+
+  it('die vollste Lobby im Finale passt in eine Nachricht', () => {
+    const st = party(8, 7);
+    const ev = st.evening!;
+    st.players.forEach((p, i) => (p.name = `Spielerin ${i} äöüäöü`.slice(0, 16)));
+    ev.rows = Array.from({ length: EVENING_ROWS }, (_, i) => ({
+      id: st.players[i]?.id ?? `g-xxxxxxxxxx${i}~10`,
+      name: st.players[i]?.name ?? `Gegangen ${i} äöü`.slice(0, 16),
+      g: Object.fromEntries(GAMES.map((g) => [g, [100, 100, 100, 100, 100, 100]])) as Evening['rows'][0]['g'],
+      s: 21,
+      sn: 3,
+      sl: 7,
+      sh: 9,
+    }));
+    ev.show!.done = [...GAMES, 'durak'].slice(0, 7) as GameKind[];
+    ev.show!.dreh = 12;
+    expect(act(st, 'h', { type: 'finale' })).toBeNull();
+    expect(show(st).bonus!.length).toBeGreaterThan(1);
+    st.log = [];
+    const n = new TextEncoder().encode(JSON.stringify(viewFor(st, 'a'))).byteLength;
+    // Der Rest gehört Kosmetik, Kennungen und Verlauf
+    expect(n).toBeLessThan(VIEW_MAX_BYTES * 0.6);
+  });
+});
+
+describe('Spielshow, 200 zufällige Abende', () => {
+  it('jede endet, kein Spiel kommt doppelt, solange ein anderes übrig ist, die Sterne stimmen', () => {
+    const zahl = {
+      abbruch: 0,
+      absturz: 0,
+      absturzEnde: 0,
+      gegangen: 0,
+      zurueck: 0,
+      uebernahme: 0,
+      wechsel: 0,
+      neu: 0,
+      bonus: 0,
+    };
+    for (let g = 0; g < 200; g++) {
+      const rng = rngF(9000 + g);
+      const wuerfel = (n: number): number => Math.floor(rng() * n);
+      const of = [3, 5, 7][g % 3];
+      let nr = 0;
+      let st = party(2 + wuerfel(4), of);
+      st.rules.fill = wuerfel(2) === 0;
+      st.rules.seats = Math.max(st.players.length, 3 + wuerfel(6));
+      const regeln = { cabo: wuerfel(2) === 0, pasch: wuerfel(2) === 0 };
+      st.rules.cb.rounds = regeln.cabo;
+      st.rules.pa.short = regeln.pasch;
+      /** Zweite Rechnung: Sterne je Name */
+      let soll = new Map(st.players.map((p) => [p.name, 0]));
+      const da = (): string[] => st.players.filter((p) => !p.bot).map((p) => p.name);
+      const neuer = (name: string): void => {
+        if (soll.has(name)) return void zahl.zurueck++;
+        const andere = da().filter((x) => x !== name && soll.has(x));
+        soll.set(name, Math.min(...andere.map((x) => soll.get(x)!)));
+      };
+      const weg = [...Array.from({ length: 4 }, (_, i) => `Später ${i}`)];
+      const kommt = (): void => {
+        if (!weg.length) return;
+        const name = weg.splice(wuerfel(weg.length), 1)[0];
+        // Mit seinem Schlüssel holt jemand den eigenen Platz von der KI zurück (helloSeat), sonst entscheidet seatGuest
+        const eigen = st.players.find((p) => p.left && p.name === name);
+        const ki = st.players.filter((p) => p.bot).map((p) => p.id);
+        if (eigen) reclaimSeat(st, eigen.id);
+        const r = eigen ? { id: eigen.id } : seatGuest(st, `n${nr++}`, name);
+        if (!('id' in r)) return void weg.push(name);
+        if (ki.includes(r.id)) zahl.uebernahme++;
+        neuer(name);
+      };
+      const geht = (): void => {
+        const l = st.players.filter((p) => !p.bot && p.id !== st.host);
+        if (!l.length) return;
+        const p = l[wuerfel(l.length)];
+        weg.push(p.name);
+        quitPlayer(st, p.id);
+        zahl.gegangen++;
+      };
+      const stimmt = (wo: string): void => {
+        for (const p of st.players.filter((x) => !x.bot))
+          expect(st.evening!.rows.find((r) => r.id === p.id)?.s, `Abend ${g}, ${wo}, ${p.name}`).toBe(soll.get(p.name));
+        expect(asEvening(JSON.parse(JSON.stringify(st.evening))), wo).toEqual(st.evening);
+        for (const r of st.evening!.rows) if (r.bot) expect(r.s, wo).toBeUndefined();
+      };
+      const absturz = (abend: Evening): void => {
+        const erbe = st.players.find((p) => !p.bot && p.id !== st.host);
+        if (!erbe) return;
+        const v = structuredClone(viewFor(st, erbe.id));
+        st = lobbyFromView({ ...v, evening: v.evening ?? abend }, erbe.id, 1000, 21_000);
+        st.players.forEach((p) => (p.online = true));
+        zahl.absturz++;
+      };
+
+      let schritte = 0;
+      while (show(st).at !== 'finale') {
+        expect(++schritte, `Abend ${g} endet nicht`).toBeLessThan(400);
+        for (const p of st.players)
+          if (!p.bot && rng() < 0.5) act(st, p.id, { type: 'vote', game: GAMES[wuerfel(GAMES.length)] });
+        if (rng() < 0.3) kommt();
+        if (rng() < 0.15) geht();
+        while (da().length < 2) kommt();
+        checkPeople(st);
+        if (rng() < 0.05) absturz(st.evening!);
+        if (rng() < 0.1) {
+          const l = st.players.filter((p) => !p.bot && p.id !== st.host);
+          act(st, st.host, { type: 'host', id: l[wuerfel(l.length)].id });
+          zahl.wechsel++;
+        }
+        if (show(st).done.length && rng() < 0.02) {
+          act(st, st.host, { type: 'finale' }, rng);
+          break;
+        }
+        if (show(st).at !== 'halt' || !show(st).next) {
+          const vor = [...show(st).done];
+          expect(act(st, st.host, { type: 'start' }, rng)).toBeNull();
+          if (vor.length < GAMES.length) expect(vor).not.toContain(show(st).next);
+          if (!show(st).neu && rng() < 0.2) {
+            const eins = show(st).next;
+            expect(act(st, st.host, { type: 'spin' }, rng)).toBeNull();
+            expect(show(st).next).not.toBe(eins);
+            if (vor.length < GAMES.length - 1) expect(vor).not.toContain(show(st).next);
+            zahl.neu++;
+          }
+        }
+        stimmt('vor der Partie');
+        const abend = structuredClone(viewFor(st, st.host).evening!);
+        const vorher = new Map(soll);
+        expect(act(st, st.host, { type: 'start' }, rng), `Abend ${g}`).toBeNull();
+        expect(show(st).at).toBe('spiel');
+        if (rng() < 0.3) geht();
+        if (rng() < 0.3) kommt();
+        const x = rng();
+        /** Der Nachfolger kennt nur den Abend vor der Partie, wer seitdem kam, ist für ihn neu */
+        const zurueckgesetzt = (): void => {
+          soll = vorher;
+          da().forEach((n) => soll.has(n) || neuer(n));
+        };
+        if (x < 0.12) {
+          act(st, st.host, { type: 'tolobby' });
+          expect(show(st).at).toBe('halt');
+          zahl.abbruch++;
+          stimmt('nach dem Abbruch');
+          continue;
+        }
+        if (x < 0.18 && da().length > 1) {
+          absturz(abend);
+          zurueckgesetzt();
+          expect(show(st).at).toBe('halt');
+          stimmt('nach dem Absturz');
+          continue;
+        }
+        // Zufällige Plätze mit Gleichstand, Sterne rechnet der Test über die sortierte Liste
+        const n = st.players.length;
+        const platz = Object.fromEntries(st.players.map((p) => [p.id, 1 + wuerfel(n)]));
+        const erster = Math.min(...Object.values(platz));
+        for (const k of Object.keys(platz)) platz[k] -= erster - 1;
+        const punkte = (): void => {
+          const l = st.players.filter((p) => !p.bot).sort((a, b) => platz[a.id] - platz[b.id]);
+          const gibt = l.length > 2 ? [3, 2, 1] : [2, 0];
+          let stern = 0;
+          l.forEach((p, i) => {
+            if (!i || platz[p.id] !== platz[l[i - 1].id]) stern = gibt[i] ?? 0;
+            soll.set(p.name, soll.get(p.name)! + stern);
+          });
+        };
+        const leute = st.players.filter((p) => !p.bot).map((p) => p.id);
+        const vorbei = [...show(st).done, st.game];
+        ende(st, platz, Object.fromEntries(leute.map((id) => [id, { bombe: wuerfel(3), aus: wuerfel(2) }])));
+        if (rng() < 0.08 && leute.length > 1) {
+          absturz(abend);
+          zurueckgesetzt();
+          punkte();
+          zahl.absturzEnde++;
+        } else {
+          punkte();
+          if (rng() < 0.2) geht();
+          act(st, st.host, { type: 'force' }, rng);
+        }
+        expect(st.phase).toBe('lobby');
+        expect(show(st).done, `Abend ${g}`).toEqual(vorbei);
+        if (show(st).at !== 'finale') stimmt('nach der Partie');
+        expect(show(st).at === 'finale').toBe(vorbei.length >= of);
+      }
+      const s = show(st);
+      expect(s.bonus!.length).toBeLessThanOrEqual(3);
+      zahl.bonus += s.bonus!.length;
+      const sitzt = st.players.filter((p) => !p.bot);
+      for (const b of s.bonus!) {
+        expect(b.n).toBeGreaterThan(0);
+        expect(b.ids.length).toBeGreaterThan(0);
+        for (const id of b.ids) {
+          const p = sitzt.find((q) => q.id === id);
+          expect(p, 'Bonusstern für jemanden, der nicht da ist').toBeTruthy();
+          soll.set(p!.name, soll.get(p!.name)! + 1);
+        }
+      }
+      stimmt('im Finale');
+      const top = Math.max(...sitzt.map((p) => soll.get(p.name)!));
+      expect([...s.win!].sort()).toEqual(
+        sitzt
+          .filter((p) => soll.get(p.name) === top)
+          .map((p) => p.id)
+          .sort(),
+      );
+      expect({ cabo: st.rules.cb.rounds, pasch: st.rules.pa.short }).toEqual(regeln);
+    }
+    for (const [was, n] of Object.entries(zahl)) expect(n, was).toBeGreaterThan(20);
+  }, 60_000);
+});

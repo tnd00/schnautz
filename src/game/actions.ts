@@ -9,7 +9,7 @@ import {
   TOSS_ALL,
   turnDefault,
 } from './constants';
-import { beginGame, checkReady, nextRound, openPot, toLobby } from './flow';
+import { afterGame, beginGame, checkReady, nextRound, openPot, toLobby } from './flow';
 import { countMomente } from './momente';
 import { checkInstant, endTurn, renewMiddle, szAuto } from './schnautz';
 import { shAct, shAuto, shBegin } from './shithead';
@@ -28,7 +28,7 @@ import {
   removePlayer,
   sanitizeRules,
 } from './state';
-import type { Action, ActResult, LogEntry, Player, Rng, State } from './types';
+import type { Action, ActResult, LogEntry, Player, Rng, State, GameKind } from './types';
 import { GAME_SINCE, isGame, openRulesReject, unreachable } from './games';
 import { dkAct, dkAuto, dkWaiting } from './durak';
 import { CB_CLOCK, cbAct, cbAuto, cbBegin, cbWaiting } from './cabo';
@@ -40,7 +40,7 @@ import { noteHere } from './clock';
 import { phaseReject, rj } from './reject';
 import { LINE_ID } from './chat-ids';
 import { openGuard, strangerSits } from './open-guard';
-import { isLazy, logicOf } from './lazy-games';
+import { isLazy, logicOf, showLogic, showOf } from './lazy-games';
 import { chatOk, cut } from './names-filter';
 import { APP_VERSION, cmpVersion } from '../content/version';
 
@@ -69,7 +69,7 @@ export function soundOk(st: State, pid: string, a: Action): boolean {
  * (`over`) ist nichts mehr abzubrechen. Tipps rechnet niemand ab, sie verfallen. Mit Einsatz trägt der Eintrag die
  * Abbruch-Wertung, der Gastgeber kennt alle Karten (W37 Fall 12)
  */
-function logAbort(st: State, pid: string): void {
+export function logAbort(st: State, pid: string): void {
   if (!abortable(st)) return;
   const bets = Object.keys(betPart(st)?.bets ?? {}).length > 0;
   addLog(st, {
@@ -182,6 +182,8 @@ function perform(st: State, pid: string, a: Action, rng: Rng | undefined, auto: 
     case 'rules':
       if (!isHost) return HOST_ONLY;
       if (st.phase !== 'lobby') return LOBBY_ONLY;
+      // Damit auch kein Einsatz, den gibt es nur am offenen Tisch
+      if (showOf(st) && openWant(a.rules, false)) return rj('show.private');
       // W37: Der Einsatz kommt mit dem Aufmachen und bleibt, solange der Tisch offen bleibt (zu schalten räumt ihn)
       if (st.rules.open && openWant(a.rules, true) && stakeChange(a.rules, st.rules.stake)) return rj('stake.fixed');
       if (st.rules.open !== openWant(a.rules, st.rules.open)) {
@@ -223,22 +225,26 @@ function perform(st: State, pid: string, a: Action, rng: Rng | undefined, auto: 
       const game = isGame(a.game) ? a.game : 'schnautz';
       // W66: Jeder offene Tisch bleibt bei seinem Spiel, nicht nur der von einer Spiel-Seite der App
       if (st.rules.open && game !== st.game) return rj('open.game', { g: st.game });
+      // Nach dem Finale geht es ohne Rad weiter
+      if (showOf(st) && st.evening?.show?.at !== 'finale') return rj('show.game');
       // Ein nachgeladenes Spiel geht erst, wenn sein Stück beim Gastgeber da ist (der Rahmen lädt es vorher)
       if (isLazy(game) && !logicOf(game)) return rj('net.loading', { g: game });
       const humans = st.players.filter((p) => !p.bot).length;
       if (humans > maxSeats(game)) return rj('seat.tooMany', { max: maxSeats(game), g: game });
-      // W61: Wer die Zeit nicht verstellt hat, bekommt die Standardzeit des neuen Spiels (Pasch 30 s)
-      if (st.rules.turnSecs === turnDefault(st.game)) st.rules.turnSecs = turnDefault(game);
-      // W90: Bereit war man für das alte Spiel
-      if (game !== st.game) unready(st);
-      st.game = game;
-      syncSeats(st);
+      setGame(st, game);
       return null;
     }
     case 'start':
       if (!isHost) return HOST_ONLY;
       if (st.phase !== 'lobby') return rj('any.running');
-      return st.rules.stake ? setReady(st, me) : startLobby(st, rng);
+      return st.rules.stake ? setReady(st, me) : (showOf(st)?.start ?? startLobby)(st, rng);
+    case 'show':
+    case 'spin':
+    case 'finale':
+    case 'weiter': {
+      const S = showLogic();
+      return S ? S.act(st, me, a, rng) : rj('net.loading', { g: st.game });
+    }
     case 'addbot':
       if (!isHost) return HOST_ONLY;
       return addBot(st, rng);
@@ -300,8 +306,14 @@ function perform(st: State, pid: string, a: Action, rng: Rng | undefined, auto: 
       // W100: Um Coins müssen für die neue Partie erst wieder alle bereit sein, nach dem Partieende gilt, wer es schon ist
       if (st.rules.stake && st.phase === 'over') return setReady(st, me);
       logAbort(st, pid);
+      if (showOf(st) && st.phase === 'over') return afterGame(st, rng);
       // Wer gerade kurz offline ist (Handy gesperrt), behält den Platz wie beim Neustart nach dem Partieende
       toLobby(st, true);
+      if (showOf(st)) {
+        // Geht dasselbe Spiel nicht gleich wieder los, wartet die Show in der Lobby
+        showOf(st)?.start(st, rng);
+        return null;
+      }
       if (!st.rules.stake) return beginGame(st, rng, true);
       setReady(st, me);
       return null;
@@ -313,7 +325,7 @@ function perform(st: State, pid: string, a: Action, rng: Rng | undefined, auto: 
       if (st.phase === 'end') nextRound(st, rng);
       else if (st.phase === 'swap') shBegin(st);
       else if (st.phase === 'peek') cbBegin(st);
-      else if (st.phase === 'over') return st.rules.stake ? setReady(st, me) : beginGame(st, rng);
+      else if (st.phase === 'over') return st.rules.stake ? setReady(st, me) : afterGame(st, rng);
       return null;
     case 'ready':
       // W90: In der Lobby nur ein Zeichen für die anderen, gestartet wird weiter vom Gastgeber (checkReady tut dort nichts)
@@ -363,7 +375,17 @@ function setReady(st: State, me: Player): ActResult {
   return null;
 }
 
-function startLobby(st: State, rng?: Rng, pot = false): ActResult {
+/** Das nächste Spiel steht fest, vom Gastgeber gewählt oder vom Rad */
+export function setGame(st: State, game: GameKind): void {
+  // W61: Wer die Zeit nicht verstellt hat, bekommt die Standardzeit des neuen Spiels (Pasch 30 s)
+  if (st.rules.turnSecs === turnDefault(st.game)) st.rules.turnSecs = turnDefault(game);
+  // W90: Bereit war man für das alte Spiel
+  if (game !== st.game) unready(st);
+  st.game = game;
+  syncSeats(st);
+}
+
+export function startLobby(st: State, rng?: Rng, pot = false): ActResult {
   // Alte Tische (Shithead bis 2.5 mit bis zu 10 Plätzen) erst in die heutigen Grenzen bringen
   syncSeats(st);
   if (st.players.length > maxSeats(st.game)) return rj('seat.tooMany', { max: maxSeats(st.game), g: st.game });

@@ -150,6 +150,9 @@ export const H = {
   recheck: new Set<string>(),
   /** W51: Jemand klopft gerade an (src/net/knock.ts hält die Anfrage) */
   knock: false,
+  /** Spielshow (src/net/show.ts, trägt sich beim Laden ein): Ende der laufenden Frist, 0 ohne */
+  show: 0,
+  showSync: null as ((st: State) => void) | null,
 };
 
 function info(conn: DataConnection): ConnInfo {
@@ -276,14 +279,16 @@ export function hostResume(saved: SavedHost, keep = false): void {
   // Offener Tisch: Wächter laden, bevor die Gäste zurückkommen (hostMsg wartet sonst auf ihn)
   if (st.rules.open) void loadGuard();
   // Gespeichert, gezeichnet und gezogen wird erst, wenn der Tischcode wirklich diesem Tab gehört (open in hostOpen)
-  // Läuft ein nachgeladenes Spiel, erst sein Stück holen, damit KI und Uhr nicht ins Leere ziehen
-  if (gameMissing(st.game)) {
+  // Läuft ein nachgeladenes Spiel oder eine Show, erst ihr Stück holen, damit KI und Uhr nicht ins Leere ziehen
+  if (gameMissing(st.game) || (st.evening.show && !H.showSync)) {
     // Wartebildschirm schon jetzt, sonst blitzt beim Neuladen die Startseite auf, bis das Stück da ist
     hostWait(true);
     const go = () => {
       if (App.role === 'host' && App.code === saved.code) hostOpen(true);
     };
-    void loadGame(st.game).then(go, go);
+    // Ohne ihr Stück geht die Party „Ohne Ende“ weiter
+    const show = st.evening.show && import('./show').catch(() => delete st.evening?.show);
+    void Promise.allSettled([loadGame(st.game), show]).then(go);
     return;
   }
   hostOpen(true);
@@ -819,6 +824,7 @@ function hostView(st: State, pid: string, own = false): View {
     v.call = { ms: Math.max(0, at - Date.now()), wait: Object.keys(H.call) };
   }
   if (H.hold && st.rules.stake && between(st)) v.hold = H.hold;
+  if (H.show) v.show = Math.max(0, H.show - Date.now());
   // Was übers Netz geht, muss in eine PeerJS-Nachricht passen
   return own ? v : fitView(v);
 }
@@ -966,6 +972,7 @@ export function hostCommit(): void {
     );
     return;
   }
+  H.showSync?.(st);
   const fresh = st.log.filter((e) => e.n > H.commitN);
   H.commitN = st.n;
   // Vor dem Aufräumen der Schlüssel, sonst wäre der des Rausgeworfenen schon weg

@@ -15,14 +15,15 @@ const files = (d: string): string[] =>
 const SOURCES = files(SRC).map((f) => ({ f: f.slice(SRC.length + 1), text: readFileSync(f, 'utf8') }));
 
 /**
- * Statische Importe und Weiterreichungen (`export { … } from`, `export * from`, ohne `import type` und `export type`)
+ * Statische Importe (auch `import './x'` ohne Namen) und Weiterreichungen (`export { … } from`, `export * from`, ohne
+ * `import type` und `export type`)
  * eines Moduls, als Liste „Datei: Zeile“. Auch ein Weiterreichen zieht das Modul in das Stück der Datei.
  */
 function staticImports(spec: RegExp): string[] {
   const hits: string[] = [];
   for (const { f, text } of SOURCES)
     for (const m of text.matchAll(
-      /^(?:import\s+(?!type\b)[^;]*?|export\s+(?!type\b)(?:\{[^}]*\}|\*(?:\s+as\s+\w+)?)\s*)from\s+'([^']+)'/gms,
+      /^(?:import\s+(?:(?!type\b)[^;']*?from\s+)?|export\s+(?!type\b)(?:\{[^}]*\}|\*(?:\s+as\s+\w+)?)\s*from\s+)'([^']+)'/gms,
     ))
       if (spec.test(m[1]!)) hits.push(`${f}: ${m[0].split('\n')[0]}`);
   return hits;
@@ -48,6 +49,12 @@ describe('Einstiegsstück', () => {
         /^ui\/pasch\/(?:cup|shake|dice3d|skin)\.ts/.test(h),
       ),
     ).toEqual([]);
+  });
+
+  it('lädt die Spielshow nur mit der Brücke, der Übergabe oder beim Fortsetzen nach', () => {
+    const hits = staticImports(/(?:^|\/)show$/).map((h) => h.split(':')[0]!);
+    expect([...new Set(hits)].sort()).toEqual(['native/bridge.ts', 'net/handover.ts', 'net/show.ts']);
+    expect(SOURCES.find((s) => s.f === 'net/host.ts')?.text).toMatch(/import\('\.\/show'\)/);
   });
 
   it('lädt den Spicker-Tisch nur über src/ui/game-ui.ts, Spiellogik und KI bleiben im Einstieg', () => {

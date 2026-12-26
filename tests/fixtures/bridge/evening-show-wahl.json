@@ -1,0 +1,139 @@
+{
+  "since": 1798300000000,
+  "games": 1,
+  "rows": [
+    {
+      "id": "h-lena",
+      "name": "Lena",
+      "bot": false,
+      "me": true,
+      "played": 1,
+      "wins": 0,
+      "last": 0,
+      "bets": 0,
+      "betHits": 0,
+      "betPts": 0,
+      "hearts": 0,
+      "perGame": {
+        "schocken": {
+          "games": 1,
+          "wins": 0,
+          "last": 0,
+          "bets": 0,
+          "betHits": 0,
+          "betPts": 0
+        }
+      },
+      "stars": 3,
+      "newStars": 3
+    },
+    {
+      "id": "p-00000000000b",
+      "name": "Ben",
+      "bot": false,
+      "me": false,
+      "played": 1,
+      "wins": 0,
+      "last": 0,
+      "bets": 0,
+      "betHits": 0,
+      "betPts": 0,
+      "hearts": 0,
+      "perGame": {
+        "schocken": {
+          "games": 1,
+          "wins": 0,
+          "last": 0,
+          "bets": 0,
+          "betHits": 0,
+          "betPts": 0
+        }
+      },
+      "stars": 2,
+      "newStars": 2
+    },
+    {
+      "id": "p-00000000000e",
+      "name": "Eva",
+      "bot": false,
+      "me": false,
+      "played": 1,
+      "wins": 0,
+      "last": 0,
+      "bets": 0,
+      "betHits": 0,
+      "betPts": 0,
+      "hearts": 0,
+      "perGame": {
+        "schocken": {
+          "games": 1,
+          "wins": 0,
+          "last": 0,
+          "bets": 0,
+          "betHits": 0,
+          "betPts": 0
+        }
+      },
+      "stars": 1,
+      "newStars": 1
+    },
+    {
+      "id": "b-00000000002a",
+      "name": "Kalle",
+      "bot": true,
+      "me": false,
+      "played": 1,
+      "wins": 1,
+      "last": 0,
+      "bets": 0,
+      "betHits": 0,
+      "betPts": 0,
+      "hearts": 0,
+      "perGame": {
+        "schocken": {
+          "games": 1,
+          "wins": 1,
+          "last": 0,
+          "bets": 0,
+          "betHits": 0,
+          "betPts": 0
+        }
+      }
+    }
+  ],
+  "show": {
+    "of": 3,
+    "played": ["schocken"],
+    "at": "wahl",
+    "secs": 21,
+    "wheel": [
+      {
+        "game": "schnautz",
+        "weight": 1
+      },
+      {
+        "game": "shithead",
+        "weight": 1
+      },
+      {
+        "game": "durak",
+        "weight": 1
+      },
+      {
+        "game": "cabo",
+        "weight": 1
+      },
+      {
+        "game": "pasch",
+        "weight": 1
+      }
+    ],
+    "spin": 1,
+    "canRespin": false,
+    "bonus": [],
+    "result": {
+      "first": ["h-lena"],
+      "last": ["p-00000000000e"]
+    }
+  }
+}

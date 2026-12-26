@@ -7,8 +7,20 @@
  * Die Wertung macht die App, hier stehen nur Zahlen. `p.stats` (Bilanz am Platz) bleibt davon unberührt.
  */
 import { COUNT_MAX } from './constants';
-import type { AbortSeat, ActResult, Evening, EveningCount, EveningRow, GameKind, Player, State, Table } from './types';
-import { isGame, unreachable } from './games';
+import type {
+  AbortSeat,
+  ActResult,
+  Evening,
+  EveningCount,
+  EveningRow,
+  GameKind,
+  Player,
+  Show,
+  State,
+  Table,
+} from './types';
+import { GAMES, isGame, unreachable } from './games';
+import { showOf } from './lazy-games';
 import { rj } from './reject';
 import { cut } from './names-filter';
 
@@ -25,7 +37,7 @@ export function countStart(st: State): void {
 const seatOf = (players: readonly Player[], id: string): Player | undefined => players.find((p) => p.id === id);
 
 /** Die Zeile eines Platzes, neu angelegt, wenn es sie noch nicht gibt */
-function rowOf(ev: Evening, p: Player): EveningRow {
+export function rowOf(ev: Evening, p: Player): EveningRow {
   let r = ev.rows.find((x) => x.id === p.id);
   if (!r) {
     r = { id: p.id, name: p.name, g: {} };
@@ -98,13 +110,16 @@ export function countEvening(st: State, game: GameKind, winner: string | null, l
   // W97: Jetzt, nicht erst vor der nächsten Partie: Wer nach dem Ende geht, hat trotzdem zu Ende gespielt
   const bombs = game === 'shithead' && st.sh?.bombs;
   st.prev = { g: game, s: ev.since, m: ev.starts, rk: finalRanking(st), ...(bombs ? { b: { ...bombs } } : {}) };
+  showOf(st)?.count(st, st.prev.rk);
 }
 
 /** Tipps am Partieende (shSettleBets): ein Tipp, bei einem Treffer auch die festgeschriebenen Punkte */
 export function countEveningBet(st: State, pid: string, ok: boolean, q: number): void {
   const p = seatOf(st.players, pid);
   if (!p) return;
-  const c = (rowOf((st.evening ??= newEvening()), p).g[st.game] ??= [0, 0, 0]);
+  const r = rowOf((st.evening ??= newEvening()), p);
+  if (ok && st.evening.show) r.sh = (r.sh ?? 0) + 1;
+  const c = (r.g[st.game] ??= [0, 0, 0]);
   c[3] = (c[3] ?? 0) + 1;
   c[4] = (c[4] ?? 0) + (ok ? 1 : 0);
   c[5] = (c[5] ?? 0) + (ok ? q : 0);
@@ -112,9 +127,9 @@ export function countEveningBet(st: State, pid: string, ok: boolean, q: number):
 
 const played = (r: EveningRow): number => Object.values(r.g).reduce((n, c) => n + (c?.[0] ?? 0), 0);
 
-/** Über der Grenze fallen Zeilen ohne Platz weg, zuerst KIs, dann Gegangene mit den wenigsten Partien */
-function trimEvening(ev: Evening, players: readonly Player[]): void {
-  const rank = (r: EveningRow): number => (r.bot ? 0 : 1e6) + played(r);
+/** Über der Grenze fallen Zeilen ohne Platz weg, zuerst KIs, dann Gegangene mit den wenigsten Sternen und Partien */
+export function trimEvening(ev: Evening, players: readonly Player[]): void {
+  const rank = (r: EveningRow): number => (r.bot ? 0 : 1e6) + (r.s ?? 0) * 1e7 + played(r);
   while (ev.rows.length > EVENING_ROWS) {
     const gone = ev.rows.filter((r) => !seatOf(players, r.id));
     if (!gone.length) break;
@@ -137,6 +152,9 @@ function tidyHearts(ev: Evening, players: readonly Player[]): void {
 /** Neue ID für eine Zeile, Herzen für sie wandern mit */
 function reId(ev: Evening, r: EveningRow, id: string): void {
   for (const [from, to] of Object.entries(ev.hearts ?? {})) if (to === r.id) ev.hearts![from] = id;
+  const s = ev.show;
+  for (const l of [...(s?.res ?? []), s?.win, ...(s?.bonus ?? []).map((b) => b.ids)])
+    if (l?.includes(r.id)) l[l.indexOf(r.id)] = id;
   r.id = id;
 }
 
@@ -166,11 +184,13 @@ export function joinEvening(st: State, p: Player): void {
   if (!ev) return;
   delete ev.hearts?.[p.id];
   tidyHearts(ev, st.players);
-  if (ev.rows.some((r) => r.id === p.id)) return;
-  const name = p.name.toLowerCase();
-  const mine = ev.rows.filter((r) => !r.bot && !seatOf(st.players, r.id) && r.name.toLowerCase() === name);
-  const r = mine.find((x) => x.id.startsWith(`${p.id}~`)) ?? mine[0];
-  if (r) reId(ev, r, p.id);
+  if (!ev.rows.some((r) => r.id === p.id)) {
+    const name = p.name.toLowerCase();
+    const mine = ev.rows.filter((r) => !r.bot && !seatOf(st.players, r.id) && r.name.toLowerCase() === name);
+    const r = mine.find((x) => x.id.startsWith(`${p.id}~`)) ?? mine[0];
+    if (r) reId(ev, r, p.id);
+  }
+  showOf(st)?.join(st, p);
 }
 
 /**
@@ -212,6 +232,49 @@ export function myHeart(ev: Evening | null, players: readonly Player[], me: stri
 const isCount = (x: unknown): x is EveningCount =>
   Array.isArray(x) && (x.length === 3 || x.length === 6) && x.every((n) => Number.isInteger(n) && n >= 0);
 
+const isNat = (x: unknown): x is number => Number.isInteger(x) && (x as number) >= 0 && (x as number) <= COUNT_MAX;
+const idList = (x: unknown): string[] =>
+  Array.isArray(x)
+    ? x
+        .filter((s) => typeof s === 'string')
+        .slice(0, EVENING_ROWS)
+        .map((s: string) => s.slice(0, 40))
+    : [];
+
+/** So viele Spiele hat eine Show */
+export const SHOW_OF: readonly unknown[] = [3, 5, 7];
+const SHOW_AT: readonly unknown[] = ['start', 'wahl', 'rad', 'spiel', 'halt', 'finale'] satisfies Show['at'][];
+
+/** Jedes neue Feld von `Show` braucht hier eine Zeile, sonst ist es nach dem nächsten Zug weg (migrate) */
+function asShow(x: unknown): Show | null {
+  const o = x as { [K in keyof Show]: unknown } | null | undefined;
+  if (!o || !SHOW_OF.includes(o.of) || !SHOW_AT.includes(o.at) || !Array.isArray(o.done)) return null;
+  const s: Show = {
+    of: o.of as number,
+    at: o.at as Show['at'],
+    done: o.done.filter(isGame).slice(0, o.of as number),
+    dreh: isNat(o.dreh) ? o.dreh : 0,
+  };
+  if (isGame(o.next)) s.next = o.next;
+  if (Array.isArray(o.w))
+    s.w = o.w
+      .filter((f): f is [GameKind, number] => Array.isArray(f) && isGame(f[0]) && isNat(f[1]) && f[1] > 0)
+      .slice(0, GAMES.length)
+      .map(([g, n]) => [g, n]);
+  if (typeof o.pos === 'number' && o.pos >= 0 && o.pos <= 1) s.pos = o.pos;
+  if (o.neu === true) s.neu = true;
+  if (typeof o.keep === 'boolean') s.keep = o.keep;
+  if (Array.isArray(o.ok)) s.ok = idList(o.ok);
+  if (Array.isArray(o.res)) s.res = [idList(o.res[0]), idList(o.res[1])];
+  if (Array.isArray(o.win)) s.win = idList(o.win);
+  if (Array.isArray(o.bonus))
+    s.bonus = o.bonus
+      .filter((b) => b && typeof b.t === 'string' && isNat(b.n))
+      .slice(0, 3)
+      .map((b) => ({ t: b.t.slice(0, 24), n: b.n, ids: idList(b.ids) }));
+  return s;
+}
+
 /** Aus dem Speicher oder dem Netz: nur Zeilen mit passender Form, sonst null */
 export function asEvening(x: unknown): Evening | null {
   if (!x || typeof x !== 'object') return null;
@@ -220,10 +283,11 @@ export function asEvening(x: unknown): Evening | null {
   const rows: EveningRow[] = [];
   for (const r of o.rows.slice(0, EVENING_ROWS) as unknown[]) {
     if (!r || typeof r !== 'object') continue;
-    const { id, name, bot, g, mo } = r as Record<string, unknown>;
+    const { id, name, bot, g, mo, ...z } = r as Record<string, unknown>;
     if (typeof id !== 'string' || typeof name !== 'string' || !g || typeof g !== 'object') continue;
     const row: EveningRow = { id: id.slice(0, 40), name: cut(name, 40), g: {} };
     if (bot === true) row.bot = true;
+    for (const k of ['s', 'sn', 'sl', 'sh'] as const) if (isNat(z[k])) row[k] = z[k];
     for (const [k, c] of Object.entries(g)) if (isGame(k) && isCount(c)) row.g[k] = [...c];
     if (mo && typeof mo === 'object')
       row.mo = Object.fromEntries(
@@ -244,6 +308,8 @@ export function asEvening(x: unknown): Evening | null {
       .slice(0, EVENING_ROWS);
     if (hearts.length) ev.hearts = Object.fromEntries(hearts) as Record<string, string>;
   }
+  const show = asShow(o.show);
+  if (show) ev.show = show;
   return ev;
 }
 

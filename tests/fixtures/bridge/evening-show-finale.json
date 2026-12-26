@@ -1,0 +1,134 @@
+{
+  "since": 1798300000000,
+  "games": 1,
+  "rows": [
+    {
+      "id": "h-lena",
+      "name": "Lena",
+      "bot": false,
+      "me": true,
+      "played": 1,
+      "wins": 0,
+      "last": 0,
+      "bets": 0,
+      "betHits": 0,
+      "betPts": 0,
+      "hearts": 0,
+      "perGame": {
+        "schocken": {
+          "games": 1,
+          "wins": 0,
+          "last": 0,
+          "bets": 0,
+          "betHits": 0,
+          "betPts": 0
+        }
+      },
+      "stars": 3,
+      "newStars": 3
+    },
+    {
+      "id": "p-00000000000b",
+      "name": "Ben",
+      "bot": false,
+      "me": false,
+      "played": 1,
+      "wins": 0,
+      "last": 0,
+      "bets": 0,
+      "betHits": 0,
+      "betPts": 0,
+      "hearts": 1,
+      "perGame": {
+        "schocken": {
+          "games": 1,
+          "wins": 0,
+          "last": 0,
+          "bets": 0,
+          "betHits": 0,
+          "betPts": 0
+        }
+      },
+      "stars": 3,
+      "newStars": 2
+    },
+    {
+      "id": "p-00000000000e",
+      "name": "Eva",
+      "bot": false,
+      "me": false,
+      "played": 1,
+      "wins": 0,
+      "last": 0,
+      "bets": 0,
+      "betHits": 0,
+      "betPts": 0,
+      "hearts": 0,
+      "perGame": {
+        "schocken": {
+          "games": 1,
+          "wins": 0,
+          "last": 0,
+          "bets": 0,
+          "betHits": 0,
+          "betPts": 0
+        }
+      },
+      "stars": 3,
+      "newStars": 1
+    },
+    {
+      "id": "b-00000000002a",
+      "name": "Kalle",
+      "bot": true,
+      "me": false,
+      "played": 1,
+      "wins": 1,
+      "last": 0,
+      "bets": 0,
+      "betHits": 0,
+      "betPts": 0,
+      "hearts": 0,
+      "perGame": {
+        "schocken": {
+          "games": 1,
+          "wins": 1,
+          "last": 0,
+          "bets": 0,
+          "betHits": 0,
+          "betPts": 0
+        }
+      }
+    }
+  ],
+  "show": {
+    "of": 3,
+    "played": ["schocken"],
+    "at": "finale",
+    "wheel": [],
+    "spin": 1,
+    "canRespin": false,
+    "bonus": [
+      {
+        "t": "pech",
+        "n": 1,
+        "ids": ["p-00000000000e"]
+      },
+      {
+        "t": "shithead.bombe",
+        "n": 2,
+        "ids": ["p-00000000000b"]
+      },
+      {
+        "t": "schnautz.s31",
+        "n": 3,
+        "ids": ["p-00000000000e"]
+      }
+    ],
+    "result": {
+      "first": ["h-lena"],
+      "last": ["p-00000000000e"]
+    },
+    "winners": ["h-lena", "p-00000000000b", "p-00000000000e"]
+  }
+}

@@ -6,6 +6,7 @@ export const listAnd = (a: string[]): string =>
 
 export const RESULT = {
   newGame: 'New game',
+  goOn: 'Continue',
   nextRound: 'Next round',
   showResult: 'Show result',
   showResultShort: 'Result',
