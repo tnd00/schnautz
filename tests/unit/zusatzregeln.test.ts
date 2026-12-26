@@ -39,7 +39,9 @@ function gemischt(game: GameKind, rnd: () => number): NonNullable<Extract<Action
   const mix = (o: object): Record<string, unknown> =>
     Object.fromEntries(Object.entries(o).flatMap(([k, d]) => (typeof d === 'boolean' ? [[k, rnd() < 0.5]] : [])));
   if (game === 'schnautz') {
-    const { fill: _f, open: _o, ...r } = mix(DEFAULT_RULES);
+    const r = mix(DEFAULT_RULES);
+    delete r.fill;
+    delete r.open;
     return r;
   }
   const s = SUB[game];
@@ -101,7 +103,9 @@ describe('Zusatzregeln', () => {
       const alle = (o: object) =>
         Object.fromEntries(Object.entries(o).flatMap(([k, d]) => (typeof d === 'boolean' ? [[k, !d]] : [])));
       const s = game === 'schnautz' ? null : SUB[game];
-      const { fill: _f, open: _o, ...top } = alle(DEFAULT_RULES);
+      const top = alle(DEFAULT_RULES) as Record<string, unknown>;
+      delete top.fill;
+      delete top.open;
       const tags = ruleTags(sanitizeRules(s ? { [s]: alle(DEFAULT_RULES[s]) } : { ...top, lives: 5 }), game);
       expect(tags.length, game).toBeLessThan(RULE_TAGS_MAX);
       expect(new Set(tags.map((t) => t.split('=')[0])).size).toBe(tags.length);

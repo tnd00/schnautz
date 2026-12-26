@@ -92,7 +92,7 @@ describe('Sonderregeln mit Sprungziel', () => {
     expect(sec('schnautz', { feuer: false }, 'Ohne „Drei Asse sind Feuer“')).toBe('Schnautz');
     expect(sec('shithead', { sh: { ...DEFAULT_RULES.sh, four: true } }, '4er reinwerfen')).toBe('4er reinwerfen');
     expect(sec('shithead', { sh: { ...DEFAULT_RULES.sh, cut: false } }, 'Ohne „Bombe einwerfen“')).toBe('Sonderkarten');
-    expect(sec('durak', { dk: { transfer: true } }, 'Weiterschieben')).toBe('Weiterschieben');
+    expect(sec('durak', { dk: { ...DEFAULT_RULES.dk, transfer: true } }, 'Weiterschieben')).toBe('Weiterschieben');
     expect(sec('cabo', { cb: { ...DEFAULT_RULES.cb, minus: true } }, 'Roter König −1')).toBe('Hausregeln aus Cambio');
     expect(sec('cabo', { cb: { ...DEFAULT_RULES.cb, open: false } }, 'Ohne „Offen liegen“')).toBe('Dein Zug');
     expect(sec('pasch', { pa: { ...DEFAULT_RULES.pa, call: true } }, 'Mit Ansage')).toBe('Hausregeln an diesem Tisch');

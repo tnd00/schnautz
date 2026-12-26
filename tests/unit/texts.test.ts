@@ -241,6 +241,7 @@ const SAMPLES: { [K in LogKind]: readonly Omit<Extract<LogEntry, { k: K }>, 'n'>
   dktransfer: [{ k: 'dktransfer', p: 'a', cards: ['S7'], to: 'b', tn: 'Tom & Jo' }],
   dktake: [{ k: 'dktake', p: 'a' }],
   dkpass: [{ k: 'dkpass', p: 'a' }],
+  dksix: [{ k: 'dksix', p: 'a', give: 'H6', got: 'HK' }],
   dkbito: [
     { k: 'dkbito', p: 'a', cnt: 1 },
     { k: 'dkbito', p: 'a', cnt: 6 },

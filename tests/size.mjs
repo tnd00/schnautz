@@ -46,7 +46,8 @@ import { gzipSync } from 'node:zlib';
 // 2.29 (23.12.2026): Regeln und Haken zu „Bereit oder raus“ (W100, +1,1 kB), die Uhren laden nach. Grenze 180 kB
 // 2.31 (25.12.2026): Korrekturen an Plätzen, Uhr, Spicker und Namensfilter (180,1 kB). Grenze 182 kB
 // Vite 8.4 (26.12.2026) packt den Einstieg in ein Stück statt in zehn (175,3 kB), Grenze gesenkt, knapp darüber
-const LIMITS = { js: 177, css: 44, legacy: 4 };
+// 2.33.0 (26.12.2026): 16 Zusatzregeln für alle Spiele, 181,4 kB belegt, Grenze 183 kB (bis 190 kB vom User am 23.12.2026 freigegeben)
+const LIMITS = { js: 183, css: 44, legacy: 4 };
 
 const args = process.argv.slice(2);
 const clean = args.includes('--clean');

@@ -630,7 +630,7 @@ describe('Zusatzregel „Fremde Karten tauschen“', () => {
     C.cabo = c;
     C.left = [a, b];
     const alt = JSON.stringify(st);
-    const nein = (x: Action): string | undefined => {
+    const nein = (x: Action): string | null | undefined => {
       const code = codeOf(act(st, a, x));
       // Der Tisch nennt denselben Grund wie der Gastgeber, und nichts ändert sich
       expect(cbWhyNot(viewFor(st, a), a, x)?.e).toBe(code);

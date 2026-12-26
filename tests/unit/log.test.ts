@@ -210,6 +210,7 @@ const SAMPLES: { [K in LogKind]: readonly Sample<K>[] } = {
   ],
   dktake: [{ k: 'dktake', p: 'a' }],
   dkpass: [{ k: 'dkpass', p: 'a' }],
+  dksix: [{ k: 'dksix', p: 'a', give: 'H6', got: 'HK' }],
   dkbito: [
     { k: 'dkbito', p: 'a', cnt: 1 },
     { k: 'dkbito', p: 'a', cnt: 6 },

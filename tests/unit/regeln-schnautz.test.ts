@@ -387,12 +387,12 @@ describe('Schnautz: Nur einer schwimmt', () => {
     expect(P(next, 'p2')).toMatchObject({ lives: 0, out: true, outRound: 2 });
     expect(schnautzResult(next).changes.p2).toEqual({ n: 1, to: 'out' });
     // Bestenliste: nur das Leben, untergegangen ist hier niemand
-    expect(P(next, 'p2').stats.schnautz?.coasters).toBe(1);
+    expect(P(next, 'p2').stats?.schnautz?.coasters).toBe(1);
     // Wer schwimmt, geht weiter erst mit der nächsten verlorenen Runde unter
     const last = ready(next);
     lose(last, { p1: LOW });
     expect(P(last, 'p1')).toMatchObject({ out: true, outRound: 3 });
-    expect(P(last, 'p1').stats.schnautz?.coasters).toBe(2);
+    expect(P(last, 'p1').stats?.schnautz?.coasters).toBe(2);
   });
 
   it('verlieren mehrere in derselben Runde ihr erstes letztes Leben, schwimmen alle', () => {
@@ -421,13 +421,13 @@ describe('Schnautz: Nur einer schwimmt', () => {
     st.knocker = 'p2';
     lose(st, { p2: LOW });
     expect(P(st, 'p2')).toMatchObject({ lives: 0, out: true });
-    expect(P(st, 'p2').stats.schnautz?.coasters).toBe(2);
+    expect(P(st, 'p2').stats?.schnautz?.coasters).toBe(2);
     // Mit einem Leben kostet ihn das Doppelte auch nur dieses eine
     const one = table(3, { oneSwim: true, lives: 1, knockDouble: true, knockFirst: true });
     P(one, 'p1').lives = 0;
     one.knocker = 'p2';
     lose(one, { p2: LOW });
-    expect(P(one, 'p2').stats.schnautz?.coasters).toBe(1);
+    expect(P(one, 'p2').stats?.schnautz?.coasters).toBe(1);
   });
 
   it('wer nie mitgespielt hat und auf seinem Platz nur zuschaut, zählt nicht als geschwommen', () => {

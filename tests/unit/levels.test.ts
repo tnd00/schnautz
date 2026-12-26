@@ -110,6 +110,7 @@ const SAMPLES: { [K in LogKind]: Omit<Extract<LogEntry, { k: K }>, 'n'> } = {
   dktransfer: { k: 'dktransfer', p: 'a', cards: ['S6'], to: 'b' },
   dktake: { k: 'dktake', p: 'a' },
   dkpass: { k: 'dkpass', p: 'a' },
+  dksix: { k: 'dksix', p: 'a', give: 'H6', got: 'HK' },
   dkbito: { k: 'dkbito', p: 'a', cnt: 4 },
   dkpickup: { k: 'dkpickup', p: 'a', cnt: 3 },
   dkout: { k: 'dkout', p: 'a', place: 2 },

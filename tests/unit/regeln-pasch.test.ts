@@ -607,7 +607,8 @@ describe('Pasch, Wenigste Punkte gewinnen', () => {
     expect(trag(st, 'pasch')).toBeNull();
     return st;
   }
-  const platz = (st: State): Record<string, number> => Object.fromEntries(st.players.map((p) => [p.id, p.place]));
+  const platz = (st: State): Record<string, number | undefined> =>
+    Object.fromEntries(st.players.map((p) => [p.id, p.place]));
 
   it('Plätze, Sieg, Krone, Letzte und Revanche stehen auf dem Kopf', () => {
     const P = { h: 20, p1: 5, p2: 12, p3: 20 };
@@ -772,7 +773,7 @@ describe('Pasch, Zusatzregeln am Tisch', () => {
     const e = eintrag(st);
     expect(e).toMatchObject({ pts: 30, srv: true });
     // Aus Sicht der anderen Person, den eigenen gewöhnlichen Eintrag meldet der Tisch nicht
-    const lage = { prev, v: viewFor(st, 'h'), fresh: [e], me: e.p === 'h' ? 'p1' : 'h' };
+    const lage = { prev, v: viewFor(st, 'h'), fresh: [e], me: e.p === 'h' ? 'p1' : 'h', seqd: false };
     expect(cueOf(e, lage)).toMatchObject({ level: 'mid', taunt: true });
     expect(cueOf({ ...e, srv: undefined }, lage)?.level).toBe('small');
   });
