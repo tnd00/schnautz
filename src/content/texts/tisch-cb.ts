@@ -9,7 +9,7 @@ export const TISCH_CB = {
   /** Kurzform am Platz, wenn die Reihe nicht hinpasst */
   cards: (n: number): string => `${n} ${n === 1 ? 'Karte' : 'Karten'}`,
   /** Grund an der eigenen Karte, solange man schnappen könnte. Halten wie am Web-Tisch gibt es dort nicht */
-  snapHow: 'Zum Schnappen zieh die Karte auf die Ablage oder tippe erst auf Schnappen.',
+  snapHow: 'Zum Schnappen halt die Karte kurz gedrückt oder zieh sie auf die Ablage.',
   /** Mitte: gezogene Karte und Fähigkeit */
   held: (card: string): string => `Deine gezogene Karte, ${card}`,
   heldBy: (name: string): string => `Gezogene Karte von ${name}`,

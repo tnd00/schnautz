@@ -2,7 +2,7 @@
 export const TISCH_CB = {
   row: (name: string): string => `Cards of ${name}`,
   cards: (n: number): string => `${n} ${n === 1 ? 'card' : 'cards'}`,
-  snapHow: 'To snap, drag the card onto the discard pile or tap Snap first.',
+  snapHow: 'To snap, hold the card for a moment or drag it onto the discard pile.',
   held: (card: string): string => `Your drawn card, ${card}`,
   heldBy: (name: string): string => `Card drawn by ${name}`,
   holdEmpty: 'Space for the drawn card',
