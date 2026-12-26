@@ -252,8 +252,14 @@ function startShow(prev: View, v: View, show: { ms: number; start(): void; end()
     show.end();
     done();
   };
-  render();
-  show.start();
+  try {
+    render();
+    show.start();
+  } catch (er) {
+    // Scheitert das Zeichnen, darf die Sperre nicht hängen bleiben
+    console.error(er);
+    return SEQ.done();
+  }
   SEQ.t = setTimeout(() => SEQ.done?.(), show.ms);
 }
 

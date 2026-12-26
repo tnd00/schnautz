@@ -4,6 +4,7 @@
  * wird per CSS (table/schocken.css), hier stehen nur Zeiten und Klänge. Keine 3D-Würfel wie bei Pasch: Die gefallen dem
  * User dort nicht (26.12.2026), und ein verdeckter Wurf hat ohnehin keine Augen zum Zeigen.
  */
+import { SC_CAPS } from '../../game/constants';
 import type { LogEntry, View } from '../../game/types';
 import { haptic } from '../a11y/haptic';
 import { App, watch } from '../app';
@@ -17,7 +18,7 @@ import { calm } from '../prefs';
 import { render } from '../render/index';
 import { sfx } from '../sound';
 import { liftOf, SC, type Show } from './logic';
-import { liftSay } from './say';
+import { liftSay, scTurnHint } from './say';
 
 export type Throw = Extract<LogEntry, { k: 'scthrow' }>;
 
@@ -33,11 +34,25 @@ const redraw = (): void => {
   watch.table?.();
 };
 
+/** Verdeckter Wurf: Der Becher knallt auf den Tisch, darunter klappern die Würfel aus */
+function slam(mine: boolean, live: () => boolean = () => true): void {
+  setTimeout(() => {
+    if (!live()) return;
+    sfx('cupslam', mine ? 0.9 : 0.6);
+    sfx('dicecup', mine ? 0.9 : 0.6);
+    if (mine) haptic('small');
+  }, 200);
+}
+
+/** Deckel wandern: ein Klang je Übergabe, passend zur Menge */
+const lids = (n: number): void => void sfx(n > 3 ? 'lidslide' : n > 1 ? 'lidstack' : 'diceplace');
+
 /** Nach dem Zeichnen (GameUI.flights): Der neueste offene Wurf landet, ein verdeckter klappt auf den Tisch */
 export function scFlights(prev: View, v: View, fresh: readonly LogEntry[]): void {
   const e = fresh.filter((x): x is Throw => x.k === 'scthrow').at(-1);
   const mine = e?.p === App.me;
-  if (e) {
+  if (e?.u) slam(mine);
+  else if (e) {
     const ms = landMs(e);
     const key = `${v.games}:${v.sc?.t}:${v.sc?.roll}`;
     setTimeout(() => {
@@ -74,20 +89,23 @@ export function scShow(prev: View, v: View, fresh: LogEntry[]): { ms: number; st
   return {
     ms: s.at.ms,
     start: () => {
-      if (s.last) setTimeout(() => live() && sfx('land', s.last === App.me ? 0.9 : 0.6), Math.min(450, s.at.lead / 2));
+      if (s.last) slam(s.last.p === App.me, live);
       Object.keys(s.L.w).forEach((_, k) => {
-        setTimeout(() => live() && sfx('cupslide', 0.7), s.at.lead + k * s.at.cup);
+        setTimeout(() => live() && sfx('cuplift'), s.at.lead + k * s.at.cup);
       });
       setTimeout(() => {
         if (!live()) return;
         SC.show = { ...s, step: 2 } satisfies Show;
         redraw();
-        sfx('diceplace', 0.9);
+        lids(s.L.all ? SC_CAPS : s.L.c);
         if (e?.k === 'sclift') liftSay(c, e);
       }, s.at.up);
     },
     end: () => {
-      if (live()) SC.show = null;
+      if (!live()) return;
+      SC.show = null;
+      // Erst jetzt ist sichtbar, wer als Nächstes wirft
+      setTimeout(() => App.view?.game === 'schocken' && scTurnHint(App.view));
     },
   };
 }

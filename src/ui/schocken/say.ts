@@ -3,15 +3,19 @@
  * sobald die Deckel wandern (./fx.ts), alles andere `scSays` mit dem Effekt des Eintrags. Texte in schocken-say.ts, Töpfe
  * in taunts/schocken.json.
  */
-import type { LogEntry } from '../../game/types';
+import type { LogEntry, View } from '../../game/types';
 import { SC_NAME } from '../../content/texts/common';
-import { SC_SAY } from '../../content/texts/schocken-say';
+import { SC_SAY, SC_UI } from '../../content/texts/schocken-say';
 import { confetti } from '../animations';
 import { App } from '../app';
 import { esc, listJoin } from '../dom';
-import { emit, type Msg } from '../feedback';
-import { nameOf } from '../helpers';
+import { annLeft, emit, type Msg, toast } from '../feedback';
+import { frameOpen } from '../frame-pause';
+import { nameOf, turnId } from '../helpers';
 import { cueOf, type LevelCtx } from '../levels';
+import { isApp } from '../native';
+import { askOnFirstTap, motionAsks, motionAvail } from '../pasch/shake';
+import { prefs } from '../prefs';
 import { taunt } from '../taunts';
 
 type Lift = Extract<LogEntry, { k: 'sclift' }>;
@@ -35,7 +39,7 @@ export function liftSay(c: LevelCtx, e: Lift): void {
     title: `${SC_NAME.aus}!`,
     sub: esc(SC_SAY.all(nm(e.lo), e.lo === App.me)),
     ms: 1900,
-    sfx: 'jpasch',
+    sfx: 'jschock',
     taunt: e.hi === App.me ? taunt('scAusSelf', null, e.n) : taunt('scAusOther', { name: nm(e.hi) }, e.n),
   });
   if (cue.level === 'big') confetti({ n: 60, extra: [{ ch: '🎲', n: 6 }] });
@@ -72,7 +76,7 @@ export function scSays(c: LevelCtx, e: LogEntry): boolean {
         title: SC_SAY.half(e.half),
         sub: esc(text),
         ms: 1700,
-        sfx: 'jfail_pa',
+        sfx: 'jfail_sc',
         taunt: me ? taunt('scHalfSelf', null, e.n) : taunt('scHalfOther', { name: nm(e.p) }, e.n),
       });
     }
@@ -87,6 +91,36 @@ export function scSays(c: LevelCtx, e: LogEntry): boolean {
   }
 }
 
+const HINT = { key: '', shown: false };
+
+/** Nach dem Zeichnen am Anfang jedes eigenen Zugs: wie man würfelt, beim ersten Mal ausführlich */
+export function scTurnHint(v: View): void {
+  const S = v.sc;
+  const key = S && v.phase === 'play' && turnId(v) === App.me && !S.roll ? `${v.games}:${S.t}` : '';
+  if (key === HINT.key) return;
+  HINT.key = key;
+  if (!key) return;
+  setTimeout(() => {
+    if (HINT.key !== key || frameOpen()) return;
+    const first = !HINT.shown;
+    HINT.shown = true;
+    const touch = !!window.matchMedia?.('(pointer: coarse)').matches;
+    const how = !touch ? 'mouse' : (isApp() || motionAvail()) && prefs().shake ? 'shake' : 'touch';
+    emit({ level: first ? 'mid' : 'small' }, { text: SC_UI.hint(how, first), now: true });
+  }, 1200 + annLeft());
+}
+
+/** Bewegungsdaten beim ersten Tipp erfragen, sobald Schocken gewählt ist, wie paMotionEarly */
+export function scMotionEarly(): void {
+  askOnFirstTap(
+    () => App.view?.game === 'schocken' && prefs().shake,
+    () => {
+      if (motionAsks()) toast(SC_UI.motion, 3600);
+    },
+  );
+}
+
 export const sayReset = (): void => {
   told = -1;
+  HINT.key = '';
 };

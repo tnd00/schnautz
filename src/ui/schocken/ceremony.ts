@@ -14,8 +14,7 @@ export const scPlan: Stage = {
   what: LOSER_NAME.schocken,
   tone: 'brown',
   palette: 'brown',
-  // shortcut: Jingle von Durak, bis die Klänge aus dem Swift-Repo (Zweig klaenge-spiele) hier sind
-  sfx: 'jlose_dk',
+  sfx: 'jwin_sc',
   taunts: { self: 'scLoserSelf', other: 'scLoserOther', again: 'scLoserAgain' },
   count: (v, id) => num(v.players.find((p) => p.id === id)?.stats?.schocken?.lost),
   // Nach dem Lüften kurz Luft, dann zieht die Bühne an

@@ -41,6 +41,20 @@ export const SC_UI = {
   cup: (word: string, next: string): string => `Becher, ${word}, ${next}`,
   meSay: (turn: boolean, caps: string): string => `${turn ? 'Du bist dran, ' : ''}${caps}`,
   lift: 'Becher hoch!',
+  /** Einmal je Seitenaufruf vor dem ersten eigenen Wurf, danach die kurze Form */
+  hint: (how: 'shake' | 'touch' | 'mouse', first: boolean): string =>
+    how === 'mouse'
+      ? first
+        ? 'Zieh vom Becher zur Mitte oder klick ihn an.'
+        : 'Ziehen oder klicken'
+      : how === 'shake'
+        ? first
+          ? 'Wisch vom Becher zur Mitte oder schüttel das Handy.'
+          : 'Wischen oder schütteln'
+        : first
+          ? 'Wisch vom Becher zur Mitte oder tipp ihn an.'
+          : 'Wischen oder tippen',
+  motion: 'Zum Würfeln per Schütteln fragt dein Handy gleich nach Bewegungsdaten.',
 } as const;
 
 /** Meldungen am Tisch, `text` hinter dem Namen, `mine` hinter „Du“ */

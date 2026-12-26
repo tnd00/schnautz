@@ -207,7 +207,8 @@ export function cosmSamples(v: View): void {
   if (me?.cosm && myMenu('emote', EMOTES, EMOTES_ALL).includes('feuerwerk')) void wantSample('emote_feuerwerk');
   // Animierte Emotes (🤯, 🦄) im eigenen Menü schon laden, damit das erste Aufsteigen läuft
   if (me?.cosm) pics()?.preloadEmotes(myMenu('emote', EMOTES, EMOTES_ALL));
-  if (v.game === 'pasch' && v.players.some((p) => p.cosm?.wuerfel === 'eis')) void wantSample('wuerfel_eis');
+  if ((v.game === 'pasch' || v.game === 'schocken') && v.players.some((p) => p.cosm?.wuerfel === 'eis'))
+    void wantSample('wuerfel_eis');
 }
 
 /** Symbol mit Schallringen steigt über dem Platz auf, darunter der Name. */

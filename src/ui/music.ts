@@ -11,6 +11,7 @@ import cover from '../assets/cosmetics/avatar/krone.webp';
 import tableCb from '../assets/music/table-cb.mp3';
 import tableDk from '../assets/music/table-dk.mp3';
 import tablePa from '../assets/music/table-pa.mp3';
+import tableSc from '../assets/music/table-sc.mp3';
 import tableSh from '../assets/music/table-sh.mp3';
 import tableSz from '../assets/music/table-sz.mp3';
 import type { GameKind } from '../game/types';
@@ -33,6 +34,7 @@ const URL: Record<Piece, string> = {
   durak: tableDk,
   cabo: tableCb,
   pasch: tablePa,
+  schocken: tableSc,
 };
 /** Kennung aus der App (W64, `musik.lobby-a`, `musik.pasch`) auf ein Stück, Unbekanntes und `standard` auf null */
 const FAV: Readonly<Record<string, Piece>> = {
@@ -43,6 +45,7 @@ const FAV: Readonly<Record<string, Piece>> = {
   durak: 'durak',
   cabo: 'cabo',
   pasch: 'pasch',
+  schocken: 'schocken',
 };
 const fav = (): Piece | null => (Object.hasOwn(FAV, MUSIC_FAV.piece) ? FAV[MUSIC_FAV.piece] : null);
 /**
@@ -68,6 +71,7 @@ const LEN: Record<Piece, number> = {
   durak: 60.004989,
   cabo: 60.002721,
   pasch: 38.403265,
+  schocken: 55.394512,
 };
 /** Ein Stück liegt REPEAT Durchgänge lang in der Playlist */
 const span = (p: Piece): number => REPEAT * LEN[p];

@@ -40,13 +40,13 @@ function switchRow(
 
 /**
  * Schütteln gibt es nur mit Bewegungsdaten (Touch-Gerät, sicherer Kontext, wie motionAvail in src/ui/pasch/shake.ts,
- * das Stück darf hier nicht statisch hinein) und wenn Pasch in dieser Version spielbar ist
+ * das Stück darf hier nicht statisch hinein) und wenn ein Würfelspiel in dieser Version spielbar ist
  */
 const canShake = (): boolean =>
   'DeviceMotionEvent' in window &&
   window.isSecureContext &&
   !!window.matchMedia?.('(pointer: coarse)').matches &&
-  offeredGames().includes('pasch');
+  offeredGames().some((g) => g === 'pasch' || g === 'schocken');
 
 /** iOS fragt die Erlaubnis für Bewegungsdaten nur aus einem Tipp heraus, das Umschalten ist einer */
 function askMotion(): void {

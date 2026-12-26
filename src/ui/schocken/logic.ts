@@ -24,8 +24,8 @@ export interface Show {
   prev: View;
   step: 1 | 2;
   at: ReturnType<typeof scShow>;
-  /** Letzter Becher ist verdeckt und kommt erst noch runter: wer ihn geworfen hat */
-  last?: string;
+  /** Letzter Becher ist verdeckt und kommt erst noch runter: wer ihn geworfen hat und was dabei draußen lag */
+  last?: { p: string; h: number[] };
 }
 
 /** Nur auf diesem Gerät, wie PA bei Pasch */
@@ -48,21 +48,14 @@ export function liftOf(prev: View, v: View, fresh: readonly LogEntry[]): Show | 
   const from = prev.sc;
   if (all.length !== 1 || L.k !== 'sclift' || !from || prev.phase !== 'play' || prev.games !== v.games) return null;
   if (from.half !== L.half || from.r !== L.r) return null;
-  const cover = fresh.find((e) => e.k === 'scthrow' && e.u);
+  const cover = fresh.filter((e) => e.k === 'scthrow').at(-1);
   return {
     L,
     prev,
     step: 1,
     at: scShow(Object.keys(L.w).length, ffwdAt(v.log) >= 0),
-    ...(cover?.p ? { last: cover.p } : {}),
+    ...(cover?.k === 'scthrow' && cover.u && cover.p ? { last: { p: cover.p, h: cover.h ?? [] } } : {}),
   };
-}
-
-/** Lag dieser Becher bis eben noch drauf? Wer stehen ließ, dessen Würfel sah man schon */
-export function wasUnder(pid: string): boolean {
-  const s = SC.show;
-  const cup = s?.prev.sc?.cups[pid];
-  return !!s && (cup ? cup.d.some((x) => !x) : s.last === pid);
 }
 
 /** Deckel nach dem Lüften, ohne den Sprung in die nächste Hälfte */
@@ -122,6 +115,20 @@ export function cupAt(v: View, pid: string): ScCup | null {
   if (S.cups[pid]) return S.cups[pid];
   if (S.roll || Object.keys(S.cups).length || turnId(v) === pid) return null;
   return S.lift?.w[pid] ?? null;
+}
+
+/**
+ * Welche Würfel dieses Bechers verdeckt sind oder beim Lüften gerade erst aufgehen. Rausgelegte liegen immer offen, und
+ * wer stehen ließ, dessen Wurf sah man schon
+ */
+export function underAt(v: View, pid: string): number[] {
+  const zero = (d: readonly number[]): number[] => d.flatMap((x, i) => (x ? [] : [i]));
+  const now = zero(cupAt(v, pid)?.d ?? []);
+  const s = SC.show;
+  if (now.length || s?.step !== 1 || !s.L.w[pid]) return now;
+  const from = s.prev.sc?.cups[pid];
+  if (from) return zero(from.d);
+  return s.last?.p === pid ? s.L.w[pid].d.flatMap((_, i) => (s.last?.h.includes(i) ? [] : [i])) : [];
 }
 
 /** Name eines Wurfs, wie man ihn am Tisch ruft: „Schock 4“, „Sechser-General“, sonst die Augen. Verdeckt leer */

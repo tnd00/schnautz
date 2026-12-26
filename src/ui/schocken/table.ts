@@ -34,7 +34,7 @@ import {
   scWhy,
   seatOf,
   shown,
-  wasUnder,
+  underAt,
 } from './logic';
 
 const ALL = Array.from({ length: SC_DICE }, (_, i) => i);
@@ -42,35 +42,36 @@ const ALL = Array.from({ length: SC_DICE }, (_, i) => i);
 /** Deckel einer Person als Klartext */
 export const capsText = (v: View, pid: string): string => scCaps(num(v.sc?.P[pid]));
 
-/** Drei liegende Würfel eines fertigen Bechers, verdeckte liegen unter dem Becher. `k`: der wievielte beim Lüften */
+/** Drei liegende Würfel eines fertigen Bechers mit seinem Namen darunter. Verdeckte liegen unter dem Becher */
 function cupHTML(v: View, pid: string): string {
   const cup = cupAt(v, pid);
   const s = SC.show;
-  if (!cup) return `<div class="scrow none" aria-hidden="true">${'<span class="scslot"></span>'.repeat(SC_DICE)}</div>`;
+  if (!cup)
+    return `<div class="scbox" aria-hidden="true"><div class="scrow">${'<span class="scslot"></span>'.repeat(SC_DICE)}</div><small class="sccall"></small></div>`;
   const w = skinOf(v, pid);
-  const under = cup.d.some((x) => !x);
-  // Beim Lüften geht nur hoch, was noch drunter lag, der Name kommt bei allen erst, wenn sie dran sind
+  // Rausgelegte Würfel liegen offen daneben. Beim Lüften geht nur hoch, was noch drunter lag, der Name kommt bei allen
+  // erst, wenn sie dran sind
+  const under = underAt(v, pid);
   const k = s?.step === 1 ? Object.keys(s.L.w).indexOf(pid) : -1;
-  const lid = under || (k >= 0 && wasUnder(pid)) ? `<span class="sclid">${CUP}</span>` : '';
-  const name = k >= 0 ? `<b class="sccall">${esc(cupName(v, cup))}</b>` : '';
+  const die = (i: number): string =>
+    `<span class="pdie${cup.d[i] ? '' : ' blank'}"${skinAttr(w, cup.d[i])}>${pipsHTML(cup.d[i])}</span>`;
+  const row = (is: number[]): string => is.map(die).join('');
   return (
-    `<div class="scrow${under ? ' under' : ''}${k >= 0 ? ' up' : ''}" aria-hidden="true"` +
-    (k >= 0 && s ? ` style="--d:${s.at.lead + k * s.at.cup}ms"` : '') +
-    `>${cup.d.map((n) => `<span class="pdie${n ? '' : ' blank'}"${skinAttr(w, n)}>${pipsHTML(n)}</span>`).join('')}${lid}${name}</div>`
+    `<div class="scbox" aria-hidden="true"${k >= 0 && s ? ` style="--d:${s.at.lead + k * s.at.cup}ms"` : ''}>` +
+    `<div class="scrow">${row(ALL.filter((i) => !under.includes(i)))}` +
+    (under.length
+      ? `<span class="scunder${k >= 0 ? ' up' : ''}">${row(under)}<span class="sclid">${CUP}</span></span>`
+      : '') +
+    `</div><small class="sccall${k >= 0 ? ' late' : ''}">${esc(cupName(v, cup)) || SC_UI.under}</small></div>`
   );
 }
 
-/** Etikett: wer dran ist, der Name des Wurfs, „unterm Becher“ oder „fein raus“ */
+/** Etikett: wer dran ist, wer fein raus ist, am Ende der Platz. Der Name des Wurfs steht unter seinen Würfeln */
 export function tagOf(v: View, p: Player): TagModel | null {
-  if (v.phase === 'over')
-    return App.zerHide || !p.place ? null : { text: TABLE.tag.place(p.place), kind: 'plain' };
+  if (v.phase === 'over') return App.zerHide || !p.place ? null : { text: TABLE.tag.place(p.place), kind: 'plain' };
   const at = seatOf(v, p.id);
   if (at === 'turn') return { text: TABLE.tag.turn, kind: 'turn', cls: 'turn', think: true };
-  if (at === 'safe') return { text: SC_UI.safe, kind: 'done', cls: 'done' };
-  const cup = SC.show?.step === 1 ? null : cupAt(v, p.id);
-  if (!cup) return null;
-  const name = cupName(v, cup);
-  return { text: name || SC_UI.under, kind: 'plain' };
+  return at === 'safe' ? { text: SC_UI.safe, kind: 'done', cls: 'done' } : null;
 }
 
 /** Satz zu einem Becher für den Vorleser. Beim Lüften nennt erst der zweite Schritt den Wurf */
@@ -127,7 +128,8 @@ function dieHTML(v: View, i: number): string {
   const out = isOut(v, i);
   const cls = `pdie${out ? ' held' : ''}${n ? '' : ' blank'}${SC.land && !S.fix.includes(i) ? ' roll' : ''}`;
   const attr = `class="${cls}" data-i="${i}" style="--i:${i}"${skinAttr(skinOf(v, turnId(v)), n)}`;
-  const name = SC_UI.die(n, out);
+  // Solange der Wurf fliegt, nennt auch der Vorleser seine Augen nicht
+  const name = SC_UI.die(SC.land && !S.fix.includes(i) ? 0 : n, out);
   if (turnId(v) !== App.me || !S.roll) return `<span ${attr} role="img" aria-label="${name}">${pipsHTML(n)}</span>`;
   const why = whyText(scWhy(v, { type: 'schold', i }));
   return (
@@ -216,7 +218,14 @@ export function scBar(v0: View): BarModel {
   // Wer beginnt, gibt mit dem Stehenlassen vor, wie oft alle dürfen
   const gives = mine && nr > 0 && !S.max ? `<small>${SC_UI.gives(nr)}</small>` : '';
   const btns: BarButton[] = [
-    { act: 'scstand', intent: 'alt', cls: 'ghost', label: `<span>${SC_UI.stand}${gives}</span>`, ok: !stand, why: stand },
+    {
+      act: 'scstand',
+      intent: 'alt',
+      cls: 'ghost',
+      label: `<span>${SC_UI.stand}${gives}</span>`,
+      ok: !stand,
+      why: stand,
+    },
     ...(mine && canTurn(v0)
       ? [{ act: 'scturn', intent: 'alt' as const, cls: 'ghost', label: SC_UI.turn, ok: true, pulse: true }]
       : []),

@@ -1,0 +1,224 @@
+/*
+ * Schocken-Tisch, lädt nur mit dem Stück Schocken (src/ui/schocken/index.ts). Nur Labels: Würfel und Becher aus
+ * table/dice.css und table/tokens-dice.css, der Rest aus dem Grundwortschatz. Maße in --u wie fit.css, damit der Tisch am
+ * Handy ohne Scrollen passt. Keine Werte je Wurf als Variable (WebKit merkt sich jeden Stil, siehe table/pasch.css):
+ * `--i` zählt nur bis 12, `--d` steht nur beim Lüften da und hat höchstens acht Werte.
+ */
+#table[data-game='schocken'] {
+  /* Am PC gibt es --u aus fit.css nicht, dort so groß wie die Obergrenze am Handy */
+  @media (min-width: 961px) {
+    --u: 6px;
+  }
+
+  /* ---------- Fertiger Becher an einem Platz: drei kleine Würfel, darunter ihr Name ---------- */
+  & .opp.sc .tb-body,
+  & .scbox {
+    display: grid;
+    justify-items: center;
+    gap: 3px;
+  }
+  & :is(.scrow, .scunder) {
+    display: flex;
+    justify-content: center;
+    gap: calc(var(--u) * 0.8);
+  }
+  & .scrow :is(.pdie, .scslot) {
+    --s: calc(var(--u) * 6);
+  }
+  & .opps.car .scrow :is(.pdie, .scslot) {
+    --s: calc(var(--u) * 5);
+  }
+  & .scslot {
+    flex: none;
+    width: var(--s);
+    height: var(--s);
+    border: 2px dashed var(--tb-slot-line);
+    border-radius: 22%;
+  }
+  & .scrow .scslot {
+    border-width: 1.5px;
+  }
+  & .sccall {
+    min-height: 14px;
+    font-size: 11px;
+    font-weight: 800;
+    line-height: 14px;
+    white-space: nowrap;
+  }
+  /* Der Becher steht deckend über seinen Würfeln, bis er hochgeht */
+  & .scunder {
+    position: relative;
+  }
+  & .sclid {
+    position: absolute;
+    inset: calc(var(--u) * -0.5);
+    display: grid;
+    place-items: center;
+    border-radius: 10px;
+    color: var(--tb-btn-go-text);
+    background: var(--tb-btn-go-bg);
+    box-shadow: var(--tb-die-shadow);
+  }
+  & .sclid .pcupi {
+    width: auto;
+    height: 80%;
+    rotate: 180deg;
+  }
+  & .scunder.up .sclid {
+    animation: sc-lift 0.55s var(--tb-ease) var(--d) both;
+  }
+  & .scunder.up .pdie {
+    animation: sc-show 1ms linear var(--d) both;
+  }
+  & .sccall.late {
+    animation: sc-show 1ms linear calc(var(--d) + 350ms) both;
+  }
+  /* Eine Hälfte ist schon verloren */
+  & .schalf {
+    padding: 0 5px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    line-height: 16px;
+    color: var(--tb-num-ink-text);
+    background: var(--tb-num-ink-bg);
+  }
+
+  /* ---------- Mitte: Wurf, sein Name, rausgelegte Würfel, Deckel ---------- */
+  & .scmid {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: calc(var(--u) * 1.6);
+    width: 100%;
+  }
+  & .sctray {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: calc(var(--u) * 3);
+    min-width: calc(var(--u) * 60);
+    height: calc(var(--u) * 17);
+  }
+  & .sctray .pdie {
+    /* Größe für den Geist beim Ziehen, wie in table/pasch.css */
+    --cw: var(--s);
+  }
+  & .sctray .pdie.roll {
+    animation: sc-tip 0.5s cubic-bezier(0.3, 0.7, 0.4, 1) calc(var(--i) * 70ms) both;
+  }
+  & .sccupbig .pcupi {
+    width: calc(var(--u) * 13);
+    height: calc(var(--u) * 15);
+    color: var(--tb-text);
+  }
+  & .sccupbig.wig .pcupi {
+    animation: pa-wig 0.12s ease-in-out infinite alternate;
+  }
+  & .scname {
+    font-family: var(--tb-display);
+    font-size: calc(var(--u) * 4.4);
+    font-weight: 700;
+    line-height: 1.15;
+    color: var(--tb-text);
+  }
+  & .scbank {
+    display: flex;
+    justify-content: center;
+    gap: calc(var(--u) * 2);
+  }
+  & .scbank :is(.pdie, .scslot) {
+    --s: calc(var(--u) * 10);
+    --cw: var(--s);
+  }
+  & .scpot {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--u) * 1.5);
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--tb-text);
+  }
+  & .sccaps {
+    display: flex;
+  }
+  & .sccaps i {
+    width: calc(var(--u) * 3.6);
+    height: calc(var(--u) * 3.6);
+    border-radius: 50%;
+    background: var(--tb-accent);
+    box-shadow: inset 0 0 0 1.5px var(--tb-on-accent);
+  }
+  & .sccaps i + i {
+    margin-left: calc(var(--u) * -2.2);
+  }
+
+  /* ---------- Eigener Platz ---------- */
+  /* Wort oben, Zusatz darunter, damit bei 360 px nichts umbricht (wie .pame) */
+  & .scme .actions .btn > span:not(.qlbl) {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1px;
+    line-height: 1.1;
+  }
+  & .scme .actions .btn small {
+    font-size: 11px;
+    font-weight: 700;
+    opacity: 0.75;
+  }
+  & .scme .actions:has(.qlbl) .pacup[aria-disabled='true'] {
+    display: none;
+  }
+}
+
+/* Anzeigezoom am iPhone (320 px): „Stehen lassen“ und „Sechsen drehen“ brauchen den Platz des Bechers */
+@media (max-width: 370px) {
+  #table[data-game='schocken'] .scme .actions:has(> :nth-child(3)) .pacup .pcupi {
+    display: none;
+  }
+}
+
+@keyframes sc-lift {
+  to {
+    opacity: 0;
+    transform: translateY(-120%) rotate(-14deg);
+  }
+}
+@keyframes sc-show {
+  from {
+    visibility: hidden;
+  }
+  to {
+    visibility: visible;
+  }
+}
+/* Aus dem Becher gekippt: Der Würfel überschlägt sich, seine Augen sind erst zu lesen, wenn er liegt */
+@keyframes sc-tip {
+  from {
+    opacity: 0;
+    transform: translateY(-90%) rotate(-250deg) scale(0.6);
+  }
+  30% {
+    opacity: 1;
+  }
+  75% {
+    transform: translateY(6%) rotate(14deg) scale(1.04);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #table[data-game='schocken'] :is(.sctray .pdie.roll, .sccupbig .pcupi) {
+    animation: none;
+  }
+  /* Ohne Bewegung geht der Becher im selben Takt weg, nur ohne Flug */
+  #table[data-game='schocken'] .scunder.up .sclid {
+    animation-duration: 1ms;
+  }
+}
+:where(html.calm) #table[data-game='schocken'] :is(.sctray .pdie.roll, .sccupbig .pcupi) {
+  animation: none;
+}

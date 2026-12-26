@@ -144,33 +144,6 @@
     color: var(--tb-text);
     opacity: 0.8;
   }
-  & .pdie {
-    --s: calc(var(--u) * 14);
-    flex: none;
-    width: var(--s);
-    height: var(--s);
-    padding: calc(var(--s) * 0.15);
-    display: grid;
-    grid-template: repeat(3, 1fr) / repeat(3, 1fr);
-    place-items: center;
-    border: 0;
-    border-radius: 22%;
-    background: var(--tb-die-face);
-    box-shadow:
-      inset 0 0 0 calc(var(--tb-cut) * 0.5) var(--tb-die-edge),
-      var(--tb-die-shadow);
-    cursor: pointer;
-    touch-action: manipulation;
-  }
-  & span.pdie {
-    cursor: default;
-  }
-  & .pdie.blank {
-    opacity: 0.55;
-  }
-  & .pdie[aria-disabled='true'] {
-    cursor: default;
-  }
   /* Größe für den Geist beim Ziehen: der Motor kopiert --cw an die Kopie in #fly, dort gibt es kein --u */
   & .pbank .pdie[data-drag] {
     --cw: var(--s);
@@ -178,9 +151,6 @@
   & .pbank .pdie,
   & .pslot {
     --s: calc(var(--u) * 11);
-  }
-  & .pdie.held {
-    box-shadow: var(--tb-target-ring), var(--tb-die-shadow);
   }
   & .pslot {
     flex: none;
@@ -520,144 +490,6 @@
     font-weight: 700;
     opacity: 0.75;
   }
-  /* Becher: Sticker im Knopf, wackelt beim Halten und Schütteln, wirft per Wischen (src/ui/pasch/throw.ts) */
-  & .pacup {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    touch-action: none;
-    user-select: none;
-    -webkit-user-select: none;
-    -webkit-touch-callout: none;
-  }
-  & .pcupi {
-    flex: none;
-    width: 26px;
-    height: 30px;
-    rotate: -8deg;
-    overflow: visible;
-    transform-origin: 50% 85%;
-  }
-  & .pcupi .pcb {
-    fill: currentColor;
-    fill-opacity: 0.18;
-    stroke: currentColor;
-    stroke-width: 2;
-    stroke-linejoin: round;
-  }
-  & .pcupi .pcl {
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.6;
-    stroke-linecap: round;
-  }
-  & .pacup.wig .pcupi {
-    animation: pa-wig 0.18s ease-in-out 5 alternate;
-  }
-  & .pthrow {
-    display: inline-flex;
-    align-items: center;
-    gap: 3px;
-  }
-  & .pthrow i {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    box-shadow: inset 0 0 0 1.5px currentColor;
-  }
-  & .pthrow i.on {
-    background: currentColor;
-  }
-  & .pthrow small {
-    margin-left: 3px;
-  }
-  /* „Lena würfelt“ mit langem Namen: kürzen statt umbrechen */
-  & .pacup > span,
-  & .pthrow {
-    min-width: 0;
-    max-width: 100%;
-  }
-  & .pthrow .pwho {
-    display: flex;
-    gap: 0.3em;
-    min-width: 0;
-    white-space: nowrap;
-  }
-  /* Etwas Luft bis zum Rand des Bechers, sonst klebt „würfelt“ am Rahmen */
-  & .pthrow .pwho {
-    padding-right: 4px;
-  }
-  & .pwho span {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-}
-
-/* Gezogener Würfel als Geist in #fly (src/ui/table/drag-motor.ts setzt Breite und Höhe, --cw kommt vom Tisch) */
-#fly .tb-ghost-c.pdie {
-  --s: var(--cw);
-  padding: calc(var(--s) * 0.15);
-  display: grid;
-  grid-template: repeat(3, 1fr) / repeat(3, 1fr);
-  place-items: center;
-  border-radius: 22%;
-  background: var(--tb-die-face);
-  box-shadow:
-    inset 0 0 0 calc(var(--tb-cut) * 0.5) var(--tb-die-edge),
-    var(--tb-die-shadow);
-}
-
-/* Augen, am Tisch, an fliegenden und gezogenen Würfeln */
-:is(#table[data-game='pasch'], #pafly, #fly .tb-ghost) {
-  & .pdie i {
-    width: 72%;
-    aspect-ratio: 1;
-    border-radius: 50%;
-    background: var(--tb-die-pip);
-  }
-  & .pdie .q1 {
-    grid-area: 1 / 1;
-  }
-  & .pdie .q3 {
-    grid-area: 1 / 3;
-  }
-  & .pdie .q4 {
-    grid-area: 2 / 1;
-  }
-  & .pdie .q5 {
-    grid-area: 2 / 2;
-  }
-  & .pdie .q6 {
-    grid-area: 2 / 3;
-  }
-  & .pdie .q7 {
-    grid-area: 3 / 1;
-  }
-  & .pdie .q9 {
-    grid-area: 3 / 3;
-  }
-}
-
-/* Becher halten oder Handy schütteln (auch aus der App, W26): Der Becher wird größer, wackelt kräftig und geht ein Stück
-   mit dem Finger, der Knopf ruckelt mit, damit man es auch beim Schütteln sieht */
-body.pashaking #table[data-game='pasch'] .pacup {
-  animation: pa-rattle 0.09s linear infinite alternate;
-}
-body.pashaking #table[data-game='pasch'] .pacup .pcupi {
-  translate: var(--pacup-x, 0) var(--pacup-y, 0);
-  scale: 1.25;
-  animation: pa-wig 0.12s ease-in-out infinite alternate;
-}
-
-@keyframes pa-rattle {
-  from {
-    translate: -3px 1px;
-  }
-  to {
-    translate: 3px -1px;
-  }
 }
 
 @keyframes pa-gather {
@@ -668,15 +500,6 @@ body.pashaking #table[data-game='pasch'] .pacup .pcupi {
   to {
     opacity: 0;
     transform: translateY(calc(var(--s) * 1.4 * var(--gy))) scale(0.55);
-  }
-}
-
-@keyframes pa-wig {
-  from {
-    rotate: -18deg;
-  }
-  to {
-    rotate: 6deg;
   }
 }
 
@@ -837,13 +660,6 @@ body.pashaking #table[data-game='pasch'] .pacup .pcupi {
 }
 
 /* ---------- Fliegende Würfel (3D aus CSS) und Becher an fremden Kacheln, Ebene über dem Tisch ---------- */
-#pafly {
-  position: fixed;
-  inset: 0;
-  z-index: 40;
-  overflow: hidden;
-  pointer-events: none;
-}
 #pafly .pfly {
   position: absolute;
   left: 0;
@@ -891,49 +707,11 @@ body.pashaking #table[data-game='pasch'] .pacup .pcupi {
 #pafly .f5 {
   transform: rotateX(-90deg) translateZ(calc(var(--s) / 2));
 }
-#pafly .pcupfx {
-  position: absolute;
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  color: var(--tb-btn-go-text);
-  background: var(--tb-btn-go-bg);
-  box-shadow: var(--tb-btn-shadow);
-  transform-origin: 50% 80%;
-}
-#pafly .pcupfx .pcupi {
-  width: 18px;
-  height: 21px;
-  overflow: visible;
-}
-#pafly .pcupfx .pcb {
-  fill: currentColor;
-  fill-opacity: 0.18;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linejoin: round;
-}
-#pafly .pcupfx .pcl {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.6;
-  stroke-linecap: round;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  body.pashaking #table[data-game='pasch'] .pacup,
-  body.pashaking #table[data-game='pasch'] .pacup .pcupi,
-  #table[data-game='pasch'] .pacup.wig .pcupi,
   #table[data-game='pasch'] .ptray .prest.gone {
     animation: none;
   }
 }
-:where(html.calm)
-  :is(
-    body.pashaking #table[data-game='pasch'] :is(.pacup, .pacup .pcupi),
-    #table[data-game='pasch'] .ptray .prest.gone
-  ) {
+:where(html.calm) #table[data-game='pasch'] .ptray .prest.gone {
   animation: none;
 }

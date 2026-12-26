@@ -5,12 +5,24 @@
  * Streifen bleiben die Augen aus CSS. Effekte nach Seltenheit: Lichtstreif (selten), Nachglühen (Leucht), Reif und
  * Funken (Eis). Bei Ruhe setzt skin.ts weder Streif noch Funken, deshalb braucht es hier keine Ruhe-Regeln.
  */
-:root[data-paw~='holz'] :is(#table[data-game='pasch'], #pafly, #fly .tb-ghost) .pdie[data-w='holz'][data-f],
-:root[data-paw~='glas'] :is(#table[data-game='pasch'], #pafly, #fly .tb-ghost) .pdie[data-w='glas'][data-f],
-:root[data-paw~='pastell'] :is(#table[data-game='pasch'], #pafly, #fly .tb-ghost) .pdie[data-w='pastell'][data-f],
-:root[data-paw~='leucht'] :is(#table[data-game='pasch'], #pafly, #fly .tb-ghost) .pdie[data-w='leucht'][data-f],
-:root[data-paw~='marmor'] :is(#table[data-game='pasch'], #pafly, #fly .tb-ghost) .pdie[data-w='marmor'][data-f],
-:root[data-paw~='eis'] :is(#table[data-game='pasch'], #pafly, #fly .tb-ghost) .pdie[data-w='eis'][data-f] {
+:root[data-paw~='holz']
+  :is(#table:is([data-game='pasch'], [data-game='schocken']), #pafly, #fly .tb-ghost)
+  .pdie[data-w='holz'][data-f],
+:root[data-paw~='glas']
+  :is(#table:is([data-game='pasch'], [data-game='schocken']), #pafly, #fly .tb-ghost)
+  .pdie[data-w='glas'][data-f],
+:root[data-paw~='pastell']
+  :is(#table:is([data-game='pasch'], [data-game='schocken']), #pafly, #fly .tb-ghost)
+  .pdie[data-w='pastell'][data-f],
+:root[data-paw~='leucht']
+  :is(#table:is([data-game='pasch'], [data-game='schocken']), #pafly, #fly .tb-ghost)
+  .pdie[data-w='leucht'][data-f],
+:root[data-paw~='marmor']
+  :is(#table:is([data-game='pasch'], [data-game='schocken']), #pafly, #fly .tb-ghost)
+  .pdie[data-w='marmor'][data-f],
+:root[data-paw~='eis']
+  :is(#table:is([data-game='pasch'], [data-game='schocken']), #pafly, #fly .tb-ghost)
+  .pdie[data-w='eis'][data-f] {
   overflow: hidden;
   background-image: var(--pa-skin);
   background-size: 600% 100%;
@@ -54,14 +66,14 @@
 }
 
 /* Eis: Reif am Würfel, solange das Feld gefroren ist */
-#table[data-game='pasch'] .pdie.reif {
+#table:is([data-game='pasch'], [data-game='schocken']) .pdie.reif {
   box-shadow:
     inset 0 0 0 calc(var(--tb-cut) * 0.5) var(--tb-die-edge),
     inset 0 0 10px 2px color-mix(in srgb, var(--tb-die-frost) 70%, transparent),
     0 0 10px 2px color-mix(in srgb, var(--tb-die-frost) 45%, transparent);
 }
 /* Eis liegt in der Spielfläche (#center), über den Würfeln, mit ihrer Rundung */
-#table[data-game='pasch'] #center:has(> .pafrost) {
+#table:is([data-game='pasch'], [data-game='schocken']) #center:has(> .pafrost) {
   position: relative;
 }
 .pafrost {

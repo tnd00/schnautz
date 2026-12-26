@@ -165,6 +165,7 @@ const SYMBOL: Readonly<Record<string, string>> = {
   '⭐': 'stern',
   '🎯': 'treffer',
   '🙈': 'niete',
+  '🎩': 'zylinder',
 };
 export const symOf = (ch: string | undefined): string | undefined =>
   ch && Object.hasOwn(SYMBOL, ch) ? SYMBOL[ch] : undefined;
@@ -269,7 +270,7 @@ export function seatOf(v: View, p: Player, m: SeatModel | null, x: SeatBits): J 
   const kosmetik = {
     // Vinyl dunkel gibt es seit 2.26.6 nur noch als Alias von Vinyl (folgt dem Thema des Betrachters)
     ...(c?.karten ? { karten: `karten.${c.karten === 'vinyl-dark' ? 'vinyl' : c.karten}` } : {}),
-    ...(c?.wuerfel && v.game === 'pasch' ? { wuerfel: `wuerfel.${c.wuerfel}` } : {}),
+    ...(c?.wuerfel && (v.game === 'pasch' || v.game === 'schocken') ? { wuerfel: `wuerfel.${c.wuerfel}` } : {}),
   };
   return {
     id: p.id,

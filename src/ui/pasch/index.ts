@@ -2,9 +2,10 @@
  * Stück Pasch (Plan Hub): lädt nach (src/ui/game-ui.ts) und trägt Spiellogik, KI und Oberfläche in ihre Verzeichnisse
  * ein. Regeln und KI stehen in src/game/pasch.ts und src/bots/pasch.ts, der Tisch in ./table.ts, Eingabe in
  * ./input.ts, Becher und Würfelflug in ./throw.ts, Würfe und Stechen in ./fx.ts, Lage in ./status.ts, Ergebnisblatt in ./sheet.ts, Zeremonie in
- * ./ceremony.ts, Ziehen in ./drag.ts, fremder Block in ./peek.ts, Ansagen und Hinweise in ./say.ts. Die Würfel-Labels aller Designs (table/tokens-dice.css) und das Tisch-CSS (table/pasch.css) laden mit.
+ * ./ceremony.ts, Ziehen in ./drag.ts, fremder Block in ./peek.ts, Ansagen und Hinweise in ./say.ts. Die Würfel-Labels aller Designs (table/tokens-dice.css), Würfel und Becher (table/dice.css) und das Tisch-CSS (table/pasch.css) laden mit.
  */
 import '../../styles/table/tokens-dice.css';
+import '../../styles/table/dice.css';
 import '../../styles/table/pasch.css';
 import { registerDrop } from '../../game/drop';
 import { paDrop } from '../../game/drop/pasch';

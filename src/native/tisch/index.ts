@@ -6,6 +6,7 @@
  * Was gerade nicht geht, kommt als `error` mit `op: 'tisch'` zurück, nie still.
  */
 import { dropOf } from '../../game/drop';
+import { isLazy } from '../../game/lazy-games';
 import type { Reject } from '../../game/reject';
 import type { GameKind, LogEntry, View } from '../../game/types';
 import { ctxOfView, rejectText } from '../../content/texts';
@@ -13,6 +14,7 @@ import { ZER_TEXT } from '../../content/texts/ceremony';
 import { TISCH } from '../../content/texts/tisch';
 import { ffwdInLog } from '../../net/pace';
 import { App, watch } from '../../ui/app';
+import { offeredGames } from '../../ui/app-games';
 import { muted } from '../../ui/blocked';
 import { ceremonyOn, ZER } from '../../ui/ceremony';
 import { dkSlowMs, planOf, ZER_REVEAL_MS } from '../../ui/ceremony-plan';
@@ -38,11 +40,15 @@ const LOAD: Partial<Record<GameKind, () => Promise<TischGame>>> = {
   schnautz: () => import('./schnautz').then((m) => m.schnautz),
   cabo: () => import('./cabo').then((m) => m.cabo),
   pasch: () => import('./pasch').then((m) => m.pasch),
+  schocken: () => import('./schocken').then((m) => m.schocken),
 };
 const loading = new Set<GameKind>();
 
-/** Zeigt die App dieses Spiel als Szene? */
-const hasScene = (g: GameKind): boolean => !!GAMES[g] || !!LOAD[g];
+/**
+ * Zeigt die App dieses Spiel als Szene? Ein Spiel, das es in ihrer Version noch nicht gibt, bleibt am Web-Tisch: Mit
+ * unbekannten Bausteinen fiele sie sonst bis zum nächsten Tisch zurück statt nur für diese Partie
+ */
+const hasScene = (g: GameKind): boolean => (!!GAMES[g] || !!LOAD[g]) && (!isLazy(g) || offeredGames().includes(g));
 
 function loadGame(g: GameKind): void {
   const load = LOAD[g];

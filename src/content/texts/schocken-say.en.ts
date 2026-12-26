@@ -41,6 +41,20 @@ export const SC_UI = {
   cup: (word: string, next: string): string => `Cup, ${word}, ${next}`,
   meSay: (turn: boolean, caps: string): string => `${turn ? "It's your turn, " : ''}${caps}`,
   lift: 'Cups up!',
+  /** Once per page load before your first roll, the short form after that */
+  hint: (how: 'shake' | 'touch' | 'mouse', first: boolean): string =>
+    how === 'mouse'
+      ? first
+        ? 'Drag from the cup to the middle or click it.'
+        : 'Drag or click'
+      : how === 'shake'
+        ? first
+          ? 'Swipe from the cup to the middle or shake your phone.'
+          : 'Swipe or shake'
+        : first
+          ? 'Swipe from the cup to the middle or tap it.'
+          : 'Swipe or tap',
+  motion: 'To roll by shaking, your phone will ask for motion data in a moment.',
 } as const;
 
 /** Messages at the table, `text` after the name, `mine` after “You” */
