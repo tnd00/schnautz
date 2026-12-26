@@ -58,7 +58,7 @@
 .cbpile.can {
   cursor: pointer;
 }
-.deck:not(.dkdeck).can > .card:last-of-type,
+.deck:where(:not(.dkdeck)).can > .card:last-of-type,
 .cbpile.can > .card:not(.under) {
   box-shadow:
     0 0 0 3px var(--tb-accent),
@@ -434,7 +434,7 @@
   }
 }
 
-:where(html.calm) .deck:not(.dkdeck).can > .card,
+:where(html.calm) .deck:where(:not(.dkdeck)).can > .card,
 :where(html.calm) .cbpile.can > .card,
 :where(html.calm) .cbslot.seen > .card,
 :where(html.calm) .cbslot.lift > .card,

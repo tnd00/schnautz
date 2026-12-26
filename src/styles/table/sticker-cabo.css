@@ -18,7 +18,7 @@
  */
 :root[data-look='sticker']
   body.ingame
-  :is(.deck:not(.dkdeck).can > .card:last-of-type, .cbpile.can > .card:not(.under)),
+  :is(.deck:where(:not(.dkdeck)).can > .card:last-of-type, .cbpile.can > .card:not(.under)),
 :root[data-look='sticker'] body.ingame .cbhold.on .card {
   --cb-ring: 0 0 0 3px var(--tb-accent), var(--tb-shadow-lift-sm);
 }
@@ -43,7 +43,7 @@
 :root[data-look='sticker']
   body.ingame
   :is(
-    .deck:not(.dkdeck).can > .card:last-of-type,
+    .deck:where(:not(.dkdeck)).can > .card:last-of-type,
     .cbpile.can > .card:not(.under),
     .cbhold.on .card,
     .cbslot:is(.pick, .sel, .seen) > .card,
@@ -55,7 +55,7 @@
 :root[data-look='sticker']
   body.ingame
   :is(
-    .deck:not(.dkdeck).can > .card:last-of-type,
+    .deck:where(:not(.dkdeck)).can > .card:last-of-type,
     .cbpile.can > .card:not(.under),
     .cbhold.on .card,
     .cbslot:is(.pick, .sel, .seen) > .card,
