@@ -77,6 +77,9 @@ export interface Kino {
   schritte: ({ art: string; beiMs: number; dauerMs?: number } & J)[];
 }
 
+/** Was die App über v1 hinaus zeigen kann (`kann` in `tisch an`) */
+export const KANN = new Set<unknown>();
+
 /** Ein Spiel der Tischsprache */
 export interface TischGame {
   build(v: View): Built;

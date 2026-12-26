@@ -1056,6 +1056,8 @@ export interface Msg {
   now?: true;
   /** Es geht um mich, für die App, wenn kein `pid` dabei steht (Uhr abgelaufen) */
   me?: true;
+  /** Danebengegriffen, für die App: der Platz wackelt (W131) */
+  miss?: true;
 }
 
 /** Merkt sich, ob in diesem Schub schon ein großer Moment lief und ob Kürzen erlaubt ist. */

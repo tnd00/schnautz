@@ -266,6 +266,8 @@ describe('W81: Meldungen', () => {
       spruch: 'Guten Appetit.',
     });
     expect(meldungOf(cue('small'), { ...m, pid: 'h' }).text).toBe('Du nimmst 7 Karten');
+    // W131: Danebengegriffen, der Platz wackelt
+    expect(meldungOf(cue('small'), { ...m, pid: 'a', miss: true })).toMatchObject({ platz: 'a', daneben: true });
   });
 
   it('gibt nur großen Meldungen Titel, Unterzeile, Zeichen und Farbe, als Klartext und geklemmt', () => {

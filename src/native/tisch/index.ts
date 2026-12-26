@@ -34,6 +34,7 @@ import {
   type Geste,
   type Hit,
   holdKey,
+  KANN,
   type Kino,
   newBuilt,
   plain,
@@ -442,7 +443,9 @@ export function command(x: Record<string, unknown>): void {
         uncover();
         watch.table = schedule;
         watch.scene = hasScene;
-        watch.falls = Array.isArray(x.kann) && x.kann.includes('vomTisch');
+        KANN.clear();
+        if (Array.isArray(x.kann)) x.kann.forEach((k) => KANN.add(k));
+        watch.falls = KANN.has('vomTisch');
         watch.fx = (v, e) => {
           if (!hasScene(v.game)) return;
           // W84: Den Ton spielt der Web-Teil selbst, die App zeigt, von wem er kommt, auch beim eigenen

@@ -14,7 +14,7 @@ import { DK_TABLE } from '../../src/content/texts/table-dk';
 import { TISCH } from '../../src/content/texts/tisch';
 import { App } from '../../src/ui/app';
 import { BAR } from '../../src/ui/table/bar';
-import { dropKey, plain, type J } from '../../src/native/tisch/base';
+import { dropKey, KANN, plain, type J } from '../../src/native/tisch/base';
 import { durak } from '../../src/native/tisch/durak';
 import { command, flush, start, TISCH_STATE } from '../../src/native/tisch/index';
 import { dkButton, dkGuarded, dkTapHand } from '../../src/ui/durak/input';
@@ -126,6 +126,34 @@ describe('Szene Durak', () => {
     expect(knoepfe).toEqual(['dkgo']);
     expect(s.status).toMatchObject({ ton: 'dran' });
     expect(s.richtung).toEqual({ von: 'h', an: 'a' });
+  });
+
+  it('W132: Der gezeigte Trumpf fliegt vom Platz zur Mitte, nur für Apps, die es ansagen', () => {
+    const { st, D } = table(3);
+    Object.assign(st.rules.dk, { transfer: true, show: true });
+    D.P.a = ['C8', 'H10', 'D9'];
+    D.table = [{ a: 'S9', by: 'h' }];
+    D.P.h = ['C9', 'H8'];
+    App.me = 'b';
+    const prev = viewFor(st, 'b');
+    expect(act(st, 'a', { type: 'dkshow' })).toBeNull();
+    const v = viewFor(st, 'b');
+    const fresh = v.log.filter((e) => !prev.log.some((o) => o.n === e.n));
+    expect(durak.kino!(prev, v, fresh)).toBeUndefined();
+    KANN.add('zeigen');
+    try {
+      expect(durak.kino!(prev, v, fresh)).toEqual({
+        dauerMs: 900,
+        schritte: [
+          { art: 'bewegen', beiMs: 0, dauerMs: 900, teile: ['zeig:D9'], bild: ['D9'], von: 'a', nach: 'table' },
+        ],
+      });
+      // Ohne gezeigten Trumpf und nach dem Schub bleibt es bei den Bewegungen der App
+      expect(durak.kino!(v, v, [])).toBeUndefined();
+      expect(JSON.stringify(durak.build(v).szene)).not.toContain('zeig:');
+    } finally {
+      KANN.clear();
+    }
   });
 
   it('Zusatzregeln: Trumpf zeigen als Knopf, kleinster Trumpf als Tipp auf den Stapel', () => {
