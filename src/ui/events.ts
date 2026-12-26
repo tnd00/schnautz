@@ -72,7 +72,6 @@ import {
 } from './start';
 import { LS, SS } from './storage';
 import { closePick, openPick, placePick, sendToss, TOSS } from './toss';
-import { dkButton, dkTapHand, dkTapTable } from './durak/input';
 import { openDesign } from './look';
 import { openPrefs, openSound, prefs, setPref } from './prefs';
 import { openCmd } from './open';
@@ -341,21 +340,6 @@ function onAction(a: string, t: HTMLElement, viaCar = false): void {
       break;
     case 'shh':
       shTap('h', i);
-      break;
-    case 'dkh':
-      dkTapHand(i);
-      break;
-    case 'dkt':
-      dkTapTable(i);
-      break;
-    case 'dkgo':
-    case 'dkbeat':
-    case 'dktransfer':
-    case 'dkshow':
-    case 'dksix':
-    case 'dktake':
-    case 'dkpass':
-      dkButton(a);
       break;
     case 'cbtarget':
       doAct({ type: 'rules', rules: { cb: { target: Number(t.dataset.v) } } });

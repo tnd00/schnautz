@@ -5,7 +5,6 @@
 import { unreachable } from '../../game/games';
 import type { GameKind, Player, View } from '../../game/types';
 import { TABLE } from '../../content/texts/table';
-import { dkSpec } from '../render/durak';
 import type { Sheet } from '../render/result';
 import { szSpec } from '../render/schnautz';
 import { shSpec } from '../render/shithead';
@@ -82,12 +81,10 @@ export function specOf(game: GameKind): TableSpec {
   switch (game) {
     case 'shithead':
       return shSpec;
-    case 'durak':
-      return dkSpec;
-    case 'cabo':
-      return needUI('cabo').spec;
     case 'schnautz':
       return szSpec;
+    case 'durak':
+    case 'cabo':
     case 'pasch':
     case 'schocken':
     case 'romme':

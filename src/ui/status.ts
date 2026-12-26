@@ -11,7 +11,6 @@ import { STATUS, turnOf, waitLine } from '../content/texts/status';
 import { App } from './app';
 import { esc } from './dom';
 import { nameOf, pById } from './helpers';
-import { dkStatus } from './render/durak';
 import { szStatus } from './render/schnautz';
 import { shStatus } from './render/shithead';
 import { needUI } from './game-ui';
@@ -58,12 +57,10 @@ export function statusOf(v: View): Status {
   switch (v.game) {
     case 'shithead':
       return shStatus(v);
-    case 'durak':
-      return dkStatus(v);
-    case 'cabo':
-      return needUI('cabo').spec.status(v);
     case 'schnautz':
       return szStatus(v);
+    case 'durak':
+    case 'cabo':
     case 'pasch':
     case 'schocken':
     case 'romme':

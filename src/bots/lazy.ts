@@ -9,8 +9,8 @@ import type { BotLevel } from './config';
 
 export type BotDecide = (v: View, rng: Rng | undefined, lvl: BotLevel) => Action | null;
 
-/** Auch Spicker (seit 2.30): Die Spiellogik bleibt im Einstieg, die KI kommt mit dem Tisch (src/ui/cabo/index.ts) */
-type BotKind = LazyKind | 'cabo';
+/** Auch Spicker und Durak: Die Spiellogik bleibt im Einstieg, die KI kommt mit dem Tisch (src/ui/<spiel>/index.ts) */
+type BotKind = LazyKind | 'cabo' | 'durak';
 
 const BOTS: Partial<Record<BotKind, BotDecide>> = {};
 

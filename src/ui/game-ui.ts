@@ -48,11 +48,12 @@ export interface GameUI {
 }
 
 /**
- * Spiele mit nachgeladener Oberfläche: die nachgeladenen Spiele und Spicker. Bei Spicker bleiben Spiellogik und Ansicht
- * im Einstieg, Tisch und KI (src/ui/cabo/index.ts) laden nach, damit im Einstiegsstück Platz bleibt.
+ * Spiele mit nachgeladener Oberfläche: die nachgeladenen Spiele, Spicker und Durak. Bei den beiden bleiben Spiellogik
+ * und Ansicht im Einstieg, Tisch und KI (src/ui/cabo/index.ts, src/ui/durak/index.ts) laden nach, damit im
+ * Einstiegsstück Platz bleibt.
  */
-export type UIKind = LazyKind | 'cabo';
-export const hasLazyUI = (g: GameKind): g is UIKind => isLazy(g) || g === 'cabo';
+export type UIKind = LazyKind | 'cabo' | 'durak';
+export const hasLazyUI = (g: GameKind): g is UIKind => isLazy(g) || g === 'cabo' || g === 'durak';
 
 const UI: Partial<Record<UIKind, GameUI>> = {};
 
@@ -77,7 +78,7 @@ export function needUI(g: UIKind): GameUI {
   return m;
 }
 
-/** Fehlt für dieses Spiel noch das Stück? Die Kartenspiele außer Spicker sind immer da. */
+/** Fehlt für dieses Spiel noch das Stück? Schnautz und Shithead sind immer da. */
 export const gameMissing = (g: GameKind): boolean => hasLazyUI(g) && !UI[g];
 
 const LOADERS: Record<UIKind, () => Promise<unknown>> = {
@@ -85,6 +86,7 @@ const LOADERS: Record<UIKind, () => Promise<unknown>> = {
   schocken: () => import('./schocken/index'),
   romme: () => import('./romme/index'),
   cabo: () => import('./cabo/index'),
+  durak: () => import('./durak/index'),
 };
 
 const waits: Partial<Record<UIKind, Promise<void>>> = {};
@@ -93,7 +95,7 @@ let quiet = false;
 /** Läuft gerade nur stilles Vorladen eines Spiels? Dann lädt main.ts bei einem Ladefehler nicht neu. */
 export const gameLoading = (): boolean => quiet;
 
-/** Lädt das Stück eines Spiels (einmal). Kartenspiele sind sofort fertig. */
+/** Lädt das Stück eines Spiels (einmal). Schnautz und Shithead sind sofort fertig. */
 export function loadGame(g: GameKind, silent = false): Promise<void> {
   if (!hasLazyUI(g) || UI[g]) return Promise.resolve();
   quiet = silent && (quiet || !waits[g]);
