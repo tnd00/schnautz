@@ -51,13 +51,20 @@ let post: (string | J)[] = [];
 let sent: Action[] = [];
 let gebaut = 0;
 
-function bild(name = ''): J {
-  TISCH_STATE.sig = '';
-  post = [];
-  flush();
+/** Die letzte gesendete Szene */
+const zuletzt = (): J | undefined => {
   const x = post.filter((m) => typeof m === 'string').at(-1) as string | undefined;
-  expect(x, `keine Szene ${name}`).toBeTruthy();
-  const s = (JSON.parse(x!) as { szene: J }).szene;
+  return x ? (JSON.parse(x) as { szene: J }).szene : undefined;
+};
+
+function bild(name = '', da?: J): J {
+  if (!da) {
+    TISCH_STATE.sig = '';
+    post = [];
+    flush();
+  }
+  const s = (da ?? zuletzt())!;
+  expect(s, `keine Szene ${name}`).toBeTruthy();
   if (OUT && (name || gebaut++ % 100 === 0)) {
     mkdirSync(OUT, { recursive: true });
     writeFileSync(join(OUT, `schocken-${name || gebaut}.json`), JSON.stringify({ e: 'szene', szene: s }));
@@ -119,6 +126,7 @@ function inputs(s: J, rng: () => number): Input[] {
 beforeAll(async () => {
   vi.stubGlobal('CSS', { escape: (x: string) => x });
   vi.stubGlobal('document', RUHIG);
+  vi.stubGlobal('window', { innerWidth: 390, innerHeight: 844 });
   vi.stubGlobal('innerWidth', 390);
   vi.stubGlobal('innerHeight', 844);
   net.doAct.mockImplementation((a: Action) => void sent.push(a));
@@ -222,14 +230,17 @@ describe('Schocken am nativen Tisch', () => {
       const up = SC.show!.at.up;
       if ((eins.kino as { dauerMs: number }).dauerMs >= up) note('Kino 1 läuft in Szene 2', up);
       sh.start();
+      // Die zweite Szene schickt der Tisch selbst, ihr Kino gibt es nur einmal
+      post = [];
       vi.advanceTimersByTime(up + 1);
-      const zwei = bild(zahl['gelüftet'] === 1 ? 'lueften-2' : '');
+      const zwei = bild(zahl['gelüftet'] === 1 ? 'lueften-2' : '', zuletzt());
       allgemein(zwei, kennungen(eins), 'Lüften 2');
       const summe = plaetze(zwei).reduce((x, p) => x + (p.wert as { zahl: number }).zahl, 0);
       if (summe + mitte(zwei, 'deckel')!.anzahl! !== SC_CAPS) note('Deckel gehen verloren', { summe, L });
       const st = (id: string): string[] => plaetze(zwei).find((p) => p.id === id)!.zustaende;
       if (!st(L.lo).includes('getroffen') || !st(L.hi).includes('vorn')) note('Vorn und hinten fehlen', L);
-      if (!kinoOf(zwei).some((x) => x.art === 'deckel')) note('Kein Deckel wandert', L);
+      if (!kinoOf(zwei).some((x) => x.art === 'deckel')) note('Kein Deckel wandert', { L, kino: zwei.kino });
+      if (kinoOf(zwei).some((x) => x.vorlage === 'konfetti')) zaehle('konfetti');
       vi.advanceTimersByTime(SC.show!.at.ms);
       sh.end();
       SEQ.busy = false;
@@ -242,10 +253,17 @@ describe('Schocken am nativen Tisch', () => {
       const ich = IDS[g % n];
       let prev: View | null = null;
       let guard = 0;
+      const zeigt = (alt: View | null): void => {
+        if (!alt) return;
+        Object.assign(App, { me: ich, role: ich === 'h' ? 'host' : 'guest', zerHide: '' });
+        kommt(alt, structuredClone(viewFor(st, ich)), st.players.length);
+      };
       scReset();
       while (st.phase !== 'over' && guard++ < 3000) {
         if (st.log.length > 60) st.log = st.log.slice(-30);
         if (st.phase === 'end') {
+          // Das letzte Lüften einer Hälfte, bei Schock aus mit Konfetti
+          zeigt(prev);
           for (const p of st.players) act(st, p.id, { type: 'ready' }, rng);
           prev = null;
           continue;
@@ -300,6 +318,7 @@ describe('Schocken am nativen Tisch', () => {
       }
       expect(guard, `Partie ${g} endet nicht`).toBeLessThan(3000);
       if (st.phase === 'over') {
+        zeigt(prev);
         App.me = ich;
         App.view = viewFor(st, ich);
         const s = bild(g === 0 ? 'ende' : '');
@@ -310,7 +329,7 @@ describe('Schocken am nativen Tisch', () => {
     }
     expect([...funde].map(([k, d]) => `${k} | ${d}`)).toEqual([]);
     // Ohne diese Lagen hätte der Test nichts geprüft
-    for (const k of ['gelüftet', 'scthrow', 'scstand', 'schold', 'scturn', 'kino wuerfeln', 'kino becher'])
+    for (const k of ['gelüftet', 'scthrow', 'scstand', 'schold', 'scturn', 'kino wuerfeln', 'kino becher', 'konfetti'])
       expect(zahl[k] ?? 0, k).toBeGreaterThan(0);
   }, 240_000);
 

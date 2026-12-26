@@ -41,7 +41,7 @@ function tisch(n: number, sc: Partial<ScRules> = {}): State {
   st.game = 'schocken';
   st.rules = sanitizeRules({ turnSecs: 0, seats: Math.max(n, 4), sc }, st.rules);
   for (let i = 1; i < n; i++) addPlayer(st, `p${i}`, `P${i}`);
-  ok(st, { type: 'start' }, augen(1, 2, 3, ...Array.from({ length: n - 1 }, () => [6, 6, 5]).flat()), 'h');
+  ok(st, { type: 'start' }, augen(1, 2, 5, ...Array.from({ length: n - 1 }, () => [6, 6, 5]).flat()), 'h');
   expect(dran(st)).toBe('h');
   return st;
 }
@@ -173,6 +173,9 @@ describe('Ein Zug', () => {
     for (const i of [0, 1, 2]) ok(st, { type: 'schold', i });
     expect(nein(st, { type: 'scthrow' })).toBe('sc.allHeld');
     expect(nein(st, { type: 'schold', i: 3 })).toBe('sc.noDie');
+    // Namen von Listenmethoden treffen auch etwas, das wahr ist
+    for (const i of ['every', 'length', '0', -1, 0.5, null])
+      expect(nein(st, { type: 'schold', i } as unknown as Action), String(i)).toBe('sc.noDie');
     ok(st, { type: 'schold', i: 1 });
     ok(st, { type: 'schold', i: 2 });
     ok(st, { type: 'scthrow' }, augen(6, 6));
@@ -225,7 +228,7 @@ describe('Ein Zug', () => {
     ok(zwei, { type: 'scthrow' }, augen(6, 6, 6));
     ok(zwei, { type: 'scturn' });
     expect(S(zwei)).toMatchObject({ dice: [1, 1, 0], fix: [0, 1] });
-    expect(zwei.log.at(-1)).toMatchObject({ k: 'scturn', n: 2 });
+    expect(zwei.log.at(-1)).toMatchObject({ k: 'scturn', c: 2 });
   });
 
   it('drehen geht nur mit zwei Sechsen aus demselben Wurf', () => {
@@ -359,7 +362,7 @@ describe('Hälften, Finale und Plätze', () => {
       st.turn = 2;
       ok(st, { type: 'scthrow' }, augen(6, 5, 3));
       ok(st, { type: 'scstand' });
-      ok(st, { type: 'scthrow' }, () => 0.2);
+      ok(st, { type: 'scthrow' }, augen(5, 3, 2));
       expect(st.phase).toBe('over');
       return { platz: st.players.map((p) => p.place), sieger: st.winner, krone: st.reigns?.schocken?.win ?? null };
     };

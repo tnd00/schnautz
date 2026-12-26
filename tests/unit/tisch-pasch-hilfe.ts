@@ -55,7 +55,10 @@ export const blockfelder = (s: J, pid: string): Blockfeld[] =>
 /** Wie im Szenenmodus: ruhig, damit nichts fliegt und jeder Wurf sofort liegt */
 export const RUHIG = {
   ...DOKUMENT,
-  documentElement: { classList: { contains: (c: string) => c === 'calm', add: () => undefined }, dataset: {} },
+  documentElement: {
+    classList: { contains: (c: string) => c === 'calm', add: () => undefined, toggle: () => true },
+    dataset: {},
+  },
   body: { classList: { contains: () => false, remove: () => undefined }, style: { removeProperty: () => undefined } },
 };
 

@@ -48,6 +48,7 @@ export const TIE_TEXT: Readonly<Record<GameKind, readonly [string, string]>> = {
   durak: ['both finished at the same time', 'finished at the same time'],
   cabo: ['both have the same points', 'have the same points'],
   pasch: ['both have the same points', 'have the same points'],
+  schocken: ['share the same place', 'share the same place'],
 };
 
 export function duelText(t: P, d: { by: string; vs: string; res?: string }, bn?: string, vn?: string): string {

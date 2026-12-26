@@ -125,6 +125,8 @@ export const SC_SHEET = {
   count: (n: number): string => `${n}-mal ${LOSER_NAME.schocken}`,
 } as const;
 
-/** Vorleser: ein Wurf mit Namen und Augen, „Schock 4, 4-1-1“ */
-export const scCupSay = (kind: string, dice: readonly number[]): string =>
-  `${kind}, ${[...dice].sort((a, b) => b - a).join('-')}`;
+/** Vorleser: ein Wurf mit Namen und Augen, „Schock 4, 4-1-1“. Ohne Namen stehen die Augen schon im ersten Teil */
+export const scCupSay = (kind: string, dice: readonly number[]): string => {
+  const augen = [...dice].sort((a, b) => b - a).join('-');
+  return kind === augen ? augen : `${kind}, ${augen}`;
+};

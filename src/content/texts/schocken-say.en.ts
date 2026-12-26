@@ -123,6 +123,8 @@ export const SC_SHEET = {
   count: (n: number): string => (n === 1 ? `${LOSER_NAME.schocken} once` : `${LOSER_NAME.schocken} ${n} times`),
 } as const;
 
-/** Screen reader: a roll by name and dice, “Shock 4, 4-1-1” */
-export const scCupSay = (kind: string, dice: readonly number[]): string =>
-  `${kind}, ${[...dice].sort((a, b) => b - a).join('-')}`;
+/** Screen reader: a roll by name and dice, “Shock 4, 4-1-1”. Without a name the first part already is the dice */
+export const scCupSay = (kind: string, dice: readonly number[]): string => {
+  const pips = [...dice].sort((a, b) => b - a).join('-');
+  return kind === pips ? pips : `${kind}, ${pips}`;
+};

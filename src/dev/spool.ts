@@ -78,6 +78,8 @@ function wanted(want: SpoolWant, st: State, me: string): boolean {
       const r = st.result?.reason === 'durak' ? st.result : null;
       return want === 'lose' ? r?.durak === me : st.dk?.finished[0] === me;
     }
+    case 'schocken':
+      return want === 'lose' ? st.reigns?.schocken?.lose === me : st.winner === me;
     case 'schnautz':
     case 'cabo':
     case 'pasch':
