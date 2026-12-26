@@ -277,10 +277,14 @@ describe('Pasch', () => {
   });
 
   it.each([
-    [250, {}],
-    [251, { p250: 1 }],
-  ])('Endstand %i', (summe, soll) => {
+    [250, {}, {}],
+    [251, {}, { p250: 1 }],
+    // Geschenkt oder ein Unglück, beides zählt nicht
+    [300, { save: true }, {}],
+    [300, { low: true }, {}],
+  ])('Endstand %i mit %j', (summe, pa, soll) => {
     const st = lage();
+    Object.assign(st.rules.pa!, pa);
     const P = st.pa!;
     // Alle Felder voll bis auf das letzte von h, das bekommt 0 Punkte (fünf verschiedene Augen sind kein Dreier)
     const leer = Object.fromEntries(PA_FIELDS.map((f) => [f, 0])) as PaCard;

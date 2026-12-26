@@ -237,6 +237,6 @@
 }
 :root[data-look='sticker'][data-kd='strand']
   body.ingame
-  :is(.deck.can > .card:last-of-type, .cbpile.can > .card:not(.under), .cbhold.on .card) {
+  :is(.deck:not(.dkdeck).can > .card:last-of-type, .cbpile.can > .card:not(.under), .cbhold.on .card) {
   --cb-ring: 0 0 0 3px var(--tb-accent), 0 0 0 4.5px var(--tb-turn-line), var(--tb-shadow-lift-sm);
 }

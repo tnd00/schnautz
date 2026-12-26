@@ -496,7 +496,9 @@ function paEnd(st: State, P: PaState, won?: string): void {
     if (top.length > 1 && top.includes(id) && id !== winner)
       p.place += top.filter((x) => x === winner || (o[x] ?? 0) > (o[id] ?? 0)).length;
   });
-  if (st.mo) for (const id of ids) if (tot(id) > 250) st.mo.m[P250 + id] = '1';
+  // Mit „Würfe aufsparen“ wären 250 Punkte geschenkt, mit „Wenigste Punkte gewinnen“ sind sie ein Unglück (a0, 26.12.2026)
+  const { save, low } = rulesOf(st);
+  if (st.mo && !save && !low) for (const id of ids) if (tot(id) > 250) st.mo.m[P250 + id] = '1';
   if (winner) setReign(st, 'pasch', winner);
   if (winner) {
     const wp = st.players[pIdx(st, winner)];

@@ -91,7 +91,7 @@ function legendSh(rules: Rules): LegendItem[] {
     it.push(['⏱️', 'Mehr Zeit', `Zum Reinwerfen bleiben ${shWinMs({ sh: R }) / 1000} Sekunden.`, 'e']);
   if (R.luck)
     it.push([
-      '🍀',
+      '?',
       'Vom Stapel probieren',
       'Blind die oberste Karte vom Nachziehstapel spielen. Passt sie nicht, nimmst du alles auf.',
       'e',
@@ -166,8 +166,8 @@ function legendSchnautz(rules: Rules): LegendItem[] {
   if (rules.oneSwim)
     it.push(['🛟', 'Nur einer schwimmt', 'Wer als Erstes kein Leben mehr hat. Danach ist man sofort raus.', 'e']);
   if (rules.low21)
-    it.push(['20', 'Unter 21 zahlt mit', 'Wer höchstens 20 hat, verliert auch ein Leben. Das beste Blatt nie.', 'e']);
-  if (rules.noPass) it.push(['🚫', 'Ohne Schieben', 'Wer dran ist, tauscht oder klopft.', 'e']);
+    it.push(['<21', 'Unter 21 zahlt mit', 'Wer höchstens 20 hat, verliert auch ein Leben. Das beste Blatt nie.', 'e']);
+  if (rules.noPass) it.push(['✋', 'Ohne Schieben', 'Wer dran ist, tauscht oder klopft.', 'e']);
   return it;
 }
 
@@ -180,13 +180,7 @@ function legendCabo(rules: Rules): LegendItem[] {
       : ['K', 'König 13 oder 0', 'Schwarz zählt 13, Rot zählt 0 und ist Gold wert.', 'r'],
     ['7/8', 'Ansehen', 'Vom Stapel ziehen, ablegen und eine eigene Karte ansehen.'],
     ['9/10', 'Spionieren', 'Ablegen und eine Karte von jemand anderem ansehen.'],
-    [
-      'J/Q',
-      'Blindtausch',
-      R.among
-        ? 'Ablegen und zwei Karten von zwei Leuten ungesehen tauschen, auch ohne deine.'
-        : 'Ablegen und eine eigene Karte ungesehen gegen eine fremde tauschen.',
-    ],
+    ['J/Q', 'Blindtausch', 'Ablegen und eine eigene Karte ungesehen gegen eine fremde tauschen.'],
     ['2×', 'Gleiche eintauschen', 'Gleiche Werte auf einmal eintauschen. Daneben kostet eine Strafkarte.', 'e'],
     [
       '📣',
@@ -195,7 +189,9 @@ function legendCabo(rules: Rules): LegendItem[] {
       'e',
     ],
   ];
-  if (R.fifth) it.push(['+1', 'Falsch gerufen', 'Wer falsch ruft, beginnt die nächste Runde mit fünf Karten.', 'e']);
+  if (R.among)
+    it.push(['⇄', 'Fremde Karten tauschen', 'Blindtausch auch mit zwei Karten von zwei anderen, ohne deine.', 'e']);
+  if (R.fifth) it.push(['5', 'Falsch gerufen', 'Wer falsch ruft, beginnt die nächste Runde mit fünf Karten.', 'e']);
   if (R.rounds)
     it.push([
       `${CB_ROUNDS}×`,
@@ -281,7 +277,7 @@ function legendPasch(rules: Rules): LegendItem[] {
     ]);
   if (R.call) it.push(['📢', 'Mit Ansage', 'Vor dem zweiten Wurf Feld ansagen, nur dort eintragen.', 'e']);
   if (R.order) it.push(['↓', 'Von oben nach unten', 'Immer das oberste freie Feld.', 'e']);
-  if (R.save) it.push(['3+', 'Würfe aufsparen', 'Was du nicht würfelst, hast du beim nächsten Mal mehr.', 'e']);
+  if (R.save) it.push(['📥', 'Würfe aufsparen', 'Was du nicht würfelst, hast du beim nächsten Mal mehr.', 'e']);
   if (R.served && !R.short)
     it.push([`+${PA_SERVED}`, 'Serviert', 'Viererpasch, Full House, Straße oder Pasch im ersten Wurf.', 'e']);
   if (R.low) it.push(['min', 'Wenigste Punkte gewinnen', 'Nullen sind gut, Bonus und weitere Pasche schaden.', 'e']);

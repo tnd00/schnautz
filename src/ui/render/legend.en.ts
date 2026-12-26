@@ -84,7 +84,7 @@ function legendSh(rules: Rules): LegendItem[] {
   if (R.four && R.slow) it.push(['⏱️', 'More time', `You have ${shWinMs({ sh: R }) / 1000} seconds to throw in.`, 'e']);
   if (R.luck)
     it.push([
-      '🍀',
+      '?',
       'Try your luck',
       "Play the top card of the draw pile blind. If it doesn't fit, you pick up everything.",
       'e',
@@ -148,8 +148,8 @@ function legendSchnautz(rules: Rules): LegendItem[] {
   if (rules.oneSwim)
     it.push(['🛟', 'Only one swims', 'The first to run out of lives. After that you are out at once.', 'e']);
   if (rules.low21)
-    it.push(['20', 'Under 21 pays too', 'With 20 or less you lose a life too. The best hand never does.', 'e']);
-  if (rules.noPass) it.push(['🚫', 'No passing', 'On your turn you swap or knock.', 'e']);
+    it.push(['<21', 'Under 21 pays too', 'With 20 or less you lose a life too. The best hand never does.', 'e']);
+  if (rules.noPass) it.push(['✋', 'No passing', 'On your turn you swap or knock.', 'e']);
   return it;
 }
 
@@ -162,13 +162,7 @@ function legendCabo(rules: Rules): LegendItem[] {
       : ['K', 'King 13 or 0', 'Black counts 13, red counts 0 and is pure gold.', 'r'],
     ['7/8', 'Look', 'Draw from the deck, discard it and look at one of your cards.'],
     ['9/10', 'Spy', "Discard it and look at someone else's card."],
-    [
-      'J/Q',
-      'Blind swap',
-      R.among
-        ? 'Discard it and swap two cards of two people unseen, yours can stay out of it.'
-        : "Discard it and swap one of your cards unseen for someone else's.",
-    ],
+    ['J/Q', 'Blind swap', "Discard it and swap one of your cards unseen for someone else's."],
     ['2×', 'Swap a set', 'Swap in cards of the same value at once. Get it wrong and you take a penalty card.', 'e'],
     [
       '📣',
@@ -177,7 +171,14 @@ function legendCabo(rules: Rules): LegendItem[] {
       'e',
     ],
   ];
-  if (R.fifth) it.push(['+1', 'Wrong call', 'Call wrong and you start the next round with five cards.', 'e']);
+  if (R.among)
+    it.push([
+      '⇄',
+      "Swap others' cards",
+      'A blind swap also works with two cards of two other people, without yours.',
+      'e',
+    ]);
+  if (R.fifth) it.push(['5', 'Wrong call', 'Call wrong and you start the next round with five cards.', 'e']);
   if (R.rounds)
     it.push([`${CB_ROUNDS}×`, 'Four rounds', `The game ends after round ${CB_ROUNDS}, the fewest points win.`, 'e']);
   else if (R.target >= CB_RESET_AT)
@@ -252,7 +253,7 @@ function legendPasch(rules: Rules): LegendItem[] {
     ]);
   if (R.call) it.push(['📢', 'Call it', 'Before the second roll, call a box and only score there.', 'e']);
   if (R.order) it.push(['↓', 'Top to bottom', 'Always the topmost open box.', 'e']);
-  if (R.save) it.push(['3+', 'Save rolls', "Rolls you don't use are yours next time.", 'e']);
+  if (R.save) it.push(['📥', 'Save rolls', "Rolls you don't use are yours next time.", 'e']);
   if (R.served && !R.short)
     it.push([`+${PA_SERVED}`, 'Served', 'Four of a kind, full house, straight or Yacht on the first roll.', 'e']);
   if (R.low) it.push(['min', 'Fewest points win', 'Zeros are good, bonus and extra Yachts hurt.', 'e']);
