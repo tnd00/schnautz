@@ -11,7 +11,7 @@ Object.assign(LAZY_SCREEN, roTaunts.screen);
 export const roPlan: Stage = {
   kind: 'shame',
   endKind: 'roend',
-  doneKind: null,
+  doneKind: 'roscore',
   mark: LOSER_MARK.romme,
   what: LOSER_NAME.romme,
   tone: 'brown',

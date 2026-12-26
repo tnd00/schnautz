@@ -45,8 +45,8 @@ type PlayEntry = Extract<LogEntry, { k: 'shplay' | 'shthrow' | 'shbomb' }>;
 export interface Stage {
   kind: 'shame' | 'crown';
   endKind: EndKind;
-  /** Kurze Fertig-Meldung direkt davor, sie steht dann ZER_SHDONE_MS */
-  doneKind: 'shdone' | 'dkout' | null;
+  /** Kurze Fertig-Meldung direkt davor, sie steht dann ZER_SHDONE_MS. Bei Rommé die Punkte der Runde, die verrieten es */
+  doneKind: 'shdone' | 'dkout' | 'roscore' | null;
   /** Was auf den Platz fällt */
   mark: string;
   /** Titel in der Meldung */

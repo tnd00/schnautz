@@ -1,0 +1,63 @@
+/*
+ * Rommé: Ansagen und Sprüche am Tisch über emit, die Stufe sagt cueOf (src/ui/levels.ts). Auslegen, Anlegen, Tauschen und
+ * Zurücknehmen bleiben still, bis der Zug gilt (rodrop). Am Partieende nennt hier nichts Punkte oder den Packesel.
+ */
+import type { LogEntry } from '../../game/types';
+import { RO_LINE, RO_SAY } from '../../content/texts/romme-say';
+import { App } from '../app';
+import { esc } from '../dom';
+import { emit, type Msg } from '../feedback';
+import { nameOf } from '../helpers';
+import { cueOf, type LevelCtx } from '../levels';
+import { taunt } from '../taunts';
+import { handCount } from './logic';
+
+export function roSays(c: LevelCtx, e: LogEntry): void {
+  const cue = cueOf(e, c);
+  const say = (m: Msg): void => {
+    if (cue) emit(cue, m);
+  };
+  const spruch = (pot: string, p: string): string =>
+    p === App.me ? taunt(`${pot}Self`, null, e.n) : taunt(`${pot}Other`, { name: nameOf(c.v, p) }, e.n);
+  switch (e.k) {
+    case 'rodeal':
+      return say({ pid: e.start, ...RO_SAY.begins, delay: 700 });
+    case 'rodrop':
+      if (e.swap) say({ pid: e.p, ...RO_SAY.joker, taunt: spruch('roJoker', e.p) });
+      else if (e.first) say({ pid: e.p, ...RO_SAY.first });
+      if (e.p !== App.me && c.v.phase === 'play' && handCount(c.v, e.p) === 1)
+        emit({ level: 'small' }, { pid: e.p, ...RO_SAY.one });
+      return;
+    case 'roknock':
+      return say({ pid: e.p, ...RO_SAY.knocks, sfx: 'knock' });
+    case 'rotake':
+      return say({ pid: e.p, ...RO_SAY.takes, taunt: spruch('roKnock', e.p) });
+    case 'romix':
+      return say({ text: RO_SAY.mix });
+    case 'roout': {
+      const me = e.p === App.me;
+      const hand = RO_SAY.handSub(nameOf(c.v, e.p), me);
+      return say({
+        pid: e.p,
+        ...(e.hand
+          ? {
+              text: `${RO_SAY.hand} ${hand}`,
+              title: RO_SAY.hand,
+              sub: esc(hand),
+              icon: '🃏',
+              tone: 'gold' as const,
+              ms: 1900,
+            }
+          : RO_SAY.out),
+        taunt: spruch(e.hand ? 'roHand' : 'roOut', e.p),
+      });
+    }
+    case 'roscore': {
+      const stuck = Object.entries(e.pts).sort((a, b) => b[1] - a[1])[0]?.[0];
+      return say({
+        text: e.by ? RO_LINE.roundOver(e.r) : RO_SAY.empty,
+        ...(stuck ? { taunt: spruch('roStuck', stuck) } : {}),
+      });
+    }
+  }
+}

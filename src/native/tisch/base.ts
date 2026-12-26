@@ -174,6 +174,7 @@ const SYMBOL: Readonly<Record<string, string>> = {
   '🎯': 'treffer',
   '🙈': 'niete',
   '🎩': 'zylinder',
+  '🫏': 'esel',
   // Fähigkeiten in Spicker (Q22)
   '👁️': 'auge',
   '🔍': 'lupe',

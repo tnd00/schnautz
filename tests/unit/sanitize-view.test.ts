@@ -27,6 +27,7 @@ import { meHTML } from '../../src/ui/table/me';
 import { opponentsHTML } from '../../src/ui/table/opponents';
 import { centerHTML } from '../../src/ui/table/pile';
 import { loadSignPics } from '../../src/ui/sign';
+import { roSheet } from '../../src/ui/romme/sheet';
 import { specOf } from '../../src/ui/table/spec';
 import { PLAYABLE, playOut, rngF } from './helpers';
 
@@ -42,8 +43,7 @@ const SHEET: Record<GameKind, (v: View) => Sheet | null> = {
   cabo: cbSheet,
   pasch: paSheet,
   schocken: scSheet,
-  // shortcut: Platzhalter-Tisch ohne Blatt, mit dem Tisch hier eintragen
-  romme: () => null,
+  romme: roSheet,
 };
 /** Diese Teile bereinigen andere (sanitizeRules, cosmFix, asEvening) */
 const SKIP = new Set(['rules', 'evening', 'cosm']);

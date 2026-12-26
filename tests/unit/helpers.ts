@@ -478,7 +478,7 @@ export type TapWays = Partial<Record<ActionType, readonly string[]>>;
 const MAX_FINDINGS = 20;
 
 const DROP_ZS_PLAIN = ['pile', 'table', 'transfer', 'hold'] as const;
-const DROP_ZS_INDEX = ['up', 'hand', 'pair', 'mid'] as const;
+const DROP_ZS_INDEX = ['up', 'hand', 'pair', 'mid', 'fig', 'joker'] as const;
 
 /** Jedes denkbare Ziel zu einer Ansicht: alle Arten, Indizes 0 bis 9, Cabo-Plätze aller Leute mit IDs 0 bis 9 */
 export function dropCandidates(v: View): DropKey[] {

@@ -48,6 +48,15 @@ const LABEL: Readonly<Record<DropSayCode, (a: Arg) => string>> = {
   'pa.free': () => 'Zurück auf den Tisch',
   'sc.out': () => 'Rauslegen',
   'sc.back': () => 'Zurück in den Becher',
+  'ro.draw': () => 'Ziehen',
+  'ro.take': () => 'Nehmen',
+  'ro.knock': () => 'Klopfen',
+  'ro.lay': () => 'Auslegen',
+  'ro.add': () => 'Anlegen',
+  'ro.swap': () => 'Joker tauschen',
+  'ro.back': () => 'Zurücknehmen',
+  'ro.drop': () => 'Ablegen',
+  'ro.last': () => 'Ausmachen',
 };
 
 /** Etikett am Geist zum Code */
