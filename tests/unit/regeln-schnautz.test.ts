@@ -4,9 +4,9 @@
  */
 import { describe, expect, it } from 'vitest';
 import { botDecide } from '../../src/bots/index';
-import { act } from '../../src/game/actions';
+import { act, fallbackMove } from '../../src/game/actions';
 import { quitPlayer } from '../../src/game/flow';
-import { szWhyNot } from '../../src/game/schnautz';
+import { finishRound, handValue, szWhyNot } from '../../src/game/schnautz';
 import { addPlayer, newState, pIdx } from '../../src/game/state';
 import type { Action, Card, Player, Rules, State } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
@@ -366,5 +366,207 @@ describe('Schnautz: Ende mitten in der Runde', () => {
     expect(act(st, dealer, a!)).toBeNull();
     expect(st.phase).toBe('play');
     expect(cur(st)).toBe(st.players[(st.dealer + 1) % 3].id);
+  });
+});
+
+/** Beendet die Runde mit genau diesen Händen, ohne Klopfer */
+function lose(st: State, own: Record<string, readonly Card[]>): void {
+  st.hands = hands(st, own);
+  finishRound(st, 'knock', null);
+}
+
+describe('Schnautz: Nur einer schwimmt', () => {
+  const solo = { oneSwim: true, lives: 1 };
+
+  it('wer als Erstes kein Leben mehr hat, schwimmt, danach ist mit dem letzten Leben sofort raus', () => {
+    const st = table(4, solo);
+    lose(st, { p1: LOW });
+    expect(P(st, 'p1')).toMatchObject({ lives: 0, out: false });
+    const next = ready(st);
+    lose(next, { p2: LOW });
+    expect(P(next, 'p2')).toMatchObject({ lives: 0, out: true, outRound: 2 });
+    expect(schnautzResult(next).changes.p2).toEqual({ n: 1, to: 'out' });
+    // Bestenliste: nur das Leben, untergegangen ist hier niemand
+    expect(P(next, 'p2').stats.schnautz?.coasters).toBe(1);
+    // Wer schwimmt, geht weiter erst mit der nächsten verlorenen Runde unter
+    const last = ready(next);
+    lose(last, { p1: LOW });
+    expect(P(last, 'p1')).toMatchObject({ out: true, outRound: 3 });
+    expect(P(last, 'p1').stats.schnautz?.coasters).toBe(2);
+  });
+
+  it('verlieren mehrere in derselben Runde ihr erstes letztes Leben, schwimmen alle', () => {
+    const st = table(4, solo);
+    lose(st, { p1: LOW, p2: LOW });
+    expect(['p1', 'p2'].map((id) => schnautzResult(st).changes[id].to)).toEqual(['swim', 'swim']);
+    const next = ready(st);
+    lose(next, { p3: LOW });
+    expect(P(next, 'p3').out).toBe(true);
+  });
+
+  it('ist die schwimmende Person schon untergegangen, schwimmt trotzdem niemand mehr', () => {
+    const st = table(4, solo);
+    lose(st, { p1: LOW });
+    const gone = ready(st);
+    lose(gone, { p1: LOW });
+    expect(P(gone, 'p1').out).toBe(true);
+    const next = ready(gone);
+    lose(next, { p2: LOW });
+    expect(P(next, 'p2').out).toBe(true);
+  });
+
+  it('ein doppelt zahlender Klopfer verliert mit zwei Leben beide und ist raus, sobald schon jemand schwamm', () => {
+    const st = table(3, { oneSwim: true, lives: 2, knockDouble: true, knockFirst: true });
+    P(st, 'p1').lives = 0;
+    st.knocker = 'p2';
+    lose(st, { p2: LOW });
+    expect(P(st, 'p2')).toMatchObject({ lives: 0, out: true });
+    expect(P(st, 'p2').stats.schnautz?.coasters).toBe(2);
+    // Mit einem Leben kostet ihn das Doppelte auch nur dieses eine
+    const one = table(3, { oneSwim: true, lives: 1, knockDouble: true, knockFirst: true });
+    P(one, 'p1').lives = 0;
+    one.knocker = 'p2';
+    lose(one, { p2: LOW });
+    expect(P(one, 'p2').stats.schnautz?.coasters).toBe(1);
+  });
+
+  it('wer nie mitgespielt hat und auf seinem Platz nur zuschaut, zählt nicht als geschwommen', () => {
+    const st = table(4, solo);
+    Object.assign(P(st, 'p3'), { out: true, lives: 0 });
+    delete P(st, 'p3').outRound;
+    lose(st, { p1: LOW });
+    expect(P(st, 'p1')).toMatchObject({ lives: 0, out: false });
+  });
+
+  it('ohne die Regel schwimmen beide', () => {
+    const st = table(4, { lives: 1 });
+    lose(st, { p1: LOW });
+    const next = ready(st);
+    lose(next, { p2: LOW });
+    expect(P(next, 'p2')).toMatchObject({ lives: 0, out: false });
+  });
+});
+
+describe('Schnautz: Unter 21 zahlt mit', () => {
+  const TWENTY: readonly Card[] = ['SK', 'S10', 'C7'];
+  /** 21 und 26 */
+  const TOP: readonly Card[] = ['DA', 'DK', 'C8'];
+  const TOP26: readonly Card[] = ['CA', 'C7', 'C8'];
+
+  const losersOf = (st: State): string[] => [...schnautzResult(st).losers].sort();
+
+  it('alle bis 20 zahlen, dazu der kleinste Wert darüber', () => {
+    const st = table(4, { low21: true });
+    lose(st, { h: TOP26, p1: LOW, p2: TWENTY, p3: TOP });
+    expect(handValue(TWENTY.slice()).v).toBe(20);
+    expect(losersOf(st)).toEqual(['p1', 'p2', 'p3']);
+    expect(livesOf(st, ['h', 'p1', 'p2', 'p3'])).toEqual([3, 2, 2, 2]);
+    const off = table(4);
+    lose(off, { h: TOP26, p1: LOW, p2: TWENTY, p3: TOP });
+    expect(losersOf(off)).toEqual(['p1']);
+  });
+
+  it('der höchste Wert am Tisch zahlt nie, auch nicht unter 21 oder als einziger darüber', () => {
+    const low = table(3, { low21: true });
+    lose(low, { h: MID, p1: LOW, p2: LOW2 });
+    expect(losersOf(low)).toEqual(['p1', 'p2']);
+    const one = table(3, { low21: true });
+    lose(one, { h: TOP, p1: LOW, p2: TWENTY });
+    expect(losersOf(one)).toEqual(['p1', 'p2']);
+    const two = table(3, { low21: true });
+    lose(two, { h: MID, p1: MID, p2: LOW });
+    expect(losersOf(two)).toEqual(['p2']);
+  });
+
+  it('haben alle gleich viel, verliert niemand, bei Feuer gilt nur Feuer', () => {
+    const tie = table(3, { low21: true });
+    lose(tie, { h: LOW, p1: LOW, p2: LOW2 });
+    expect(losersOf(tie)).toEqual([]);
+    const fire = table(3, { low21: true, feuer: true });
+    fire.hands = hands(fire, { h: ['CA', 'DA', 'HA'], p1: LOW, p2: TOP26 });
+    finishRound(fire, 'feuer', 'h');
+    expect(losersOf(fire)).toEqual(['p1', 'p2']);
+  });
+
+  it('es bleibt immer jemand übrig, auch wenn alle ihr letztes Leben haben', () => {
+    const st = table(3, { low21: true, lives: 1 });
+    st.players.forEach((p) => (p.lives = 0));
+    lose(st, { h: MID, p1: LOW, p2: LOW2 });
+    expect(st.phase).toBe('over');
+    expect(st.winner).toBe('h');
+  });
+});
+
+describe('Schnautz: Ohne Schieben', () => {
+  it('Schieben wird mit Grund abgelehnt, tauschen und klopfen gehen', () => {
+    const st = table(3, { noPass: true, knockFirst: true });
+    const id = cur(st);
+    const before = JSON.stringify(st);
+    expect(codeOf(act(st, id, { type: 'pass' }))).toBe('sz.noPass');
+    expect(JSON.stringify(st)).toBe(before);
+    expect(codeOf(szWhyNot(st, id, 'pass'))).toBe('sz.noPass');
+    // Wer nicht dran ist, hört das zuerst
+    expect(codeOf(szWhyNot(st, order(st)[1], 'pass'))).toBe('any.notYourTurn');
+    expect(szWhyNot(st, id, 'swap')).toBeNull();
+    expect(act(st, id, { type: 'knock' })).toBeNull();
+    expect(szWhyNot(table(3), id, 'pass')).toBeNull();
+  });
+
+  it('der Ersatzzug nimmt den besten Tausch, sonst klopft er', () => {
+    const st = table(3, { noPass: true, knockFirst: true });
+    const id = cur(st);
+    st.hands = hands(st, { [id]: ['H8', 'H9', 'C7'] });
+    st.middle = ['H10', 'S7', 'D7'];
+    fallbackMove(st, id);
+    expect([...st.hands[id]].sort()).toEqual(['H10', 'H8', 'H9']);
+    const now = cur(st);
+    expect(now).not.toBe(id);
+    st.hands[now] = ['SA', 'SK', 'S8'];
+    st.middle = ['C7', 'D7', 'D8'];
+    fallbackMove(st, now);
+    expect(st.knocker).toBe(now);
+  });
+
+  it('darf noch niemand klopfen oder ist schon geklopft, tauscht er mit dem kleinsten Verlust', () => {
+    const early = table(3, { noPass: true });
+    const id = cur(early);
+    early.hands = hands(early, { [id]: ['SA', 'SK', 'C8'] });
+    early.middle = ['C7', 'D7', 'D8'];
+    fallbackMove(early, id);
+    expect(early.knocker).toBeNull();
+    expect(cur(early)).not.toBe(id);
+    expect(handValue(early.hands[id]).v).toBe(21);
+
+    const late = table(3, { noPass: true, knockFirst: true });
+    expect(act(late, cur(late), { type: 'knock' })).toBeNull();
+    for (let i = 0; i < 2; i++) fallbackMove(late, cur(late));
+    expect(late.phase).toBe('end');
+  });
+
+  it('ist jemand offline, spielt der Gastgeber für ihn und die Runde geht weiter', () => {
+    const st = table(3, { noPass: true });
+    const id = order(st).find((x) => x !== 'h') as string;
+    st.turn = pIdx(st, id);
+    P(st, id).online = false;
+    expect(act(st, 'h', { type: 'skip' })).toBeNull();
+    expect(cur(st)).not.toBe(id);
+  });
+
+  it('KIs und Ersatzzüge bringen jede Runde zu Ende, ohne je zu schieben', () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      const rng = rngF(seed);
+      const st = table(2 + (seed % 5), { noPass: true, knockFirst: seed % 2 === 0, low21: seed % 3 === 0 });
+      let n = 0;
+      while (st.phase === 'play') {
+        const id = cur(st);
+        if (seed % 4 === 0) fallbackMove(st, id, rng);
+        else {
+          const a = botDecide(viewFor(st, id), rng) as Action;
+          expect(a.type).not.toBe('pass');
+          expect(act(st, id, a, rng)).toBeNull();
+        }
+        expect(++n, `Saat ${seed} dreht sich im Kreis`).toBeLessThan(st.players.length * 14);
+      }
+    }
   });
 });

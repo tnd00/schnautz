@@ -121,12 +121,17 @@ const HOME: Record<string, string[]> = {
   dealerChoice: ['Ablauf'],
   knockFirst: ['Klopfen'],
   knockDouble: ['Klopfen'],
+  oneSwim: ['Leben und Schwimmen'],
+  low21: ['Leben und Schwimmen'],
+  noPass: ['Ablauf'],
   // Shithead, ohne eigenen Abschnitt erklärt Sonderkarten die Bombe
   two: ['Sonderkarten'],
   three: ['Sonderkarten'],
   seven: ['Sonderkarten'],
   ten: ['Sonderkarten'],
   eight: ['Sonderkarten'],
+  nine: ['Sonderkarten'],
+  luck: ['Ablauf'],
   four: ['4er reinwerfen', 'Sonderkarten'],
   // „Mehr Zeit“ heißt in Shithead und Spicker gleich
   slow: ['4er reinwerfen', 'Schnappen'],
@@ -219,6 +224,10 @@ function rulesSh(R: ShRules): Secs {
   if (R.three) sp.push('Die 3 ist durchsichtig. Sie geht immer und für den Nächsten zählt die Karte darunter.');
   if (R.seven) sp.push('Nach einer 7 muss der Nächste 7 oder niedriger legen.');
   if (R.eight) sp.push('Jede 8 lässt eine andere Person aussetzen, gezählt wird reihum ohne dich.');
+  if (R.nine)
+    sp.push(
+      'Jede 9 dreht die Richtung, danach geht es andersherum weiter. Zwei auf einmal heben sich auf, zu zweit passiert nichts. Verbrennt der Stapel dabei, dreht sich auch nichts.',
+    );
   if (R.ten) sp.push('Die 10 geht immer und verbrennt den Stapel. Wer sie legt, ist gleich nochmal dran.');
   sp.push(
     'Vier gleiche Karten hintereinander sind eine Bombe und verbrennen den Stapel ebenfalls. Wer die vierte legt, ist gleich nochmal dran.' +
@@ -248,6 +257,11 @@ function rulesSh(R: ShRules): Secs {
         'Bei gleicher Karte rückt der Vorrang mit jeder Partie einen Platz weiter.',
       'Du legst eine oder mehrere Karten mit gleichem Wert auf den Stapel. Sie müssen gleich hoch oder höher sein als die oberste Karte. Danach ziehst du wieder auf drei Handkarten nach, solange der Nachziehstapel reicht.',
       'Kannst oder willst du nicht legen, nimmst du den ganzen Stapel auf und dein Zug ist vorbei.',
+      ...(R.luck
+        ? [
+            'Oder du probierst dein Glück. Solange der Nachziehstapel liegt, darfst du statt einer Handkarte blind seine oberste Karte spielen. Passt sie, gilt sie wie gelegt. Passt sie nicht, nimmst du den Stapel samt dieser Karte auf.',
+          ]
+        : []),
     ),
     sec(
       'Tischkarten',
@@ -517,7 +531,9 @@ function rulesSchnautz(r: Rules): Secs {
         ? 'Wer gibt, bekommt ein zweites Blatt. Nach einem Blick auf das erste Blatt entscheidet der Geber, ob er es behält oder blind das zweite nimmt. Das übrige Blatt kommt offen in die Mitte.'
         : 'Jeder bekommt drei Karten, drei weitere liegen offen in der Mitte.',
       'Wer die letzte Runde verloren hat, fängt an, auch in der nächsten Partie. Ganz am Anfang entscheidet der Zufall. Gegeben wird immer vom Platz davor.',
-      'Wer dran ist, tauscht eine Karte mit der Mitte, tauscht alle drei, schiebt oder klopft. Schieben alle nacheinander, kommen drei neue Karten in die Mitte.',
+      r.noPass
+        ? 'Wer dran ist, tauscht eine Karte mit der Mitte, tauscht alle drei oder klopft. Schieben gibt es an diesem Tisch nicht, auch nach dem Klopfen tauscht also jeder noch einmal.'
+        : 'Wer dran ist, tauscht eine Karte mit der Mitte, tauscht alle drei, schiebt oder klopft. Schieben alle nacheinander, kommen drei neue Karten in die Mitte.',
     ),
     jsec(
       'Klopfen',
@@ -525,7 +541,7 @@ function rulesSchnautz(r: Rules): Secs {
       'Wer mit dem eigenen Blatt zufrieden ist, klopft. Alle anderen haben danach noch genau einen Zug. Dann wird aufgedeckt.' +
         (r.knockFirst ? '' : ' Klopfen geht erst, wenn jeder einmal dran war.') +
         (r.knockDouble
-          ? ' Wer klopft und am Ende am wenigsten hat, verliert zwei Leben. Mit nur einem Leben heißt das sofort raus.' +
+          ? ` Wer klopft und ${r.low21 ? 'selbst zahlen muss' : 'am Ende am wenigsten hat'}, verliert zwei Leben. Mit nur einem Leben heißt das sofort raus.` +
             (r.feuer ? ' Bei Feuer ist es nur eins.' : '')
           : ''),
     ),
@@ -540,8 +556,15 @@ function rulesSchnautz(r: Rules): Secs {
       'Leben und Schwimmen',
       'Jeder startet mit ' +
         num(r.lives) +
-        ' Leben. Wer das letzte verliert, schwimmt und darf weiterspielen. Wer schwimmend noch einmal verliert, ist raus. Wer als Letzter übrig bleibt, gewinnt.',
-      'Haben alle gleich viel, verliert niemand. Bei Gleichstand am unteren Ende verlieren alle mit dem niedrigsten Wert.',
+        ' Leben. ' +
+        (r.oneSwim
+          ? 'Nur wer als Erstes keins mehr hat, schwimmt und darf weiterspielen. Trifft es mehrere in derselben Runde, schwimmen alle zusammen. Danach ist mit dem letzten Leben sofort Schluss.'
+          : 'Wer das letzte verliert, schwimmt und darf weiterspielen.') +
+        ' Wer schwimmend noch einmal verliert, ist raus. Wer als Letzter übrig bleibt, gewinnt.',
+      r.low21
+        ? 'Alle mit höchstens 20 verlieren ein Leben, dazu alle mit dem kleinsten Wert darüber. Das beste Blatt am Tisch zahlt nie und haben alle gleich viel, verliert niemand.' +
+            (r.feuer ? ' Bei Feuer zählt nur das Feuer.' : '')
+        : 'Haben alle gleich viel, verliert niemand. Bei Gleichstand am unteren Ende verlieren alle mit dem niedrigsten Wert.',
     ),
     sec(
       'Revanche',

@@ -337,7 +337,7 @@ function cueRaw(e: LogEntry, c: LevelCtx): Cue | null {
     case 'shstart':
       return null;
     case 'shplay':
-      return e.src === 'down' ? SMALL : null;
+      return e.src === 'down' || e.src === 'deck' ? SMALL : null;
     case 'shthrow':
     case 'shbomb':
       return SMALL;
@@ -348,6 +348,8 @@ function cueRaw(e: LogEntry, c: LevelCtx): Cue | null {
       return e.cnt >= SAY.pickupTaunt ? withTaunt(MID, true) : SMALL;
     case 'shblindfail':
       return withTaunt(MID, true);
+    case 'shturn':
+      return MID;
     case 'shdone':
       return doneCue(e, c);
     case 'shend':

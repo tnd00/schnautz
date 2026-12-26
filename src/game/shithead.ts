@@ -269,8 +269,27 @@ export function shNeed(st: PileTable): ShNeed {
 
 /** Welche eigene Karte gemeint ist: Index in Hand, offenen oder verdeckten Tischkarten. */
 export interface ShCardRef {
-  src: ShSource;
+  src: Exclude<ShSource, 'deck'>;
   i: number;
+}
+
+/**
+ * „Vom Stapel probieren“: Warum die oberste Karte vom Nachziehstapel gerade nicht geht, mit demselben Code und denselben
+ * Argumenten wie `shtry` in shAct. `null` heißt: Der Zug ginge. Auch auf der View, dort ist der Stapel nur eine Zahl.
+ */
+export function shTryWhy(t: Table, pid: string): Reject | null {
+  const S = t.sh;
+  if (!S) return rj('any.notStarted');
+  const pi = pIdx(t, pid);
+  if (!S.P[pid] || pi < 0 || t.players[pi].out) return rj('any.notPlaying');
+  if (t.phase !== 'play') return phaseReject(t) ?? rj('any.unknown');
+  if (pi !== t.turn) {
+    const now = t.players[t.turn]?.id;
+    return now ? rj('any.notYourTurn', { p: now }) : rj('any.notYourTurn');
+  }
+  if (S.win?.lock) return rj('sh.winLock');
+  if (!shR(t).luck) return rj('sh.luckOff');
+  return (Array.isArray(S.deck) ? S.deck.length : S.deck) ? null : rj('sh.luckEmpty');
 }
 
 /**
@@ -324,12 +343,13 @@ export function shBurnNow(st: State, pid: string, cut: boolean): void {
   st.last = { k: 'shburn', p: pid, n: st.n };
 }
 
-/** Nächster Spieler, der noch Karten hat. */
-export function shNextIdx(st: State, i: number): number {
+/** Nächster Platz, der noch Karten hat, nach einer gedrehten 9 andersherum. Auch auf der View. */
+export function shNextIdx(st: Table, i: number): number {
   const n = st.players.length;
-  const finished = sh(st).finished;
+  const finished = st.sh?.finished ?? [];
+  const step = st.sh?.rev ? n - 1 : 1;
   for (let k = 1; k <= n; k++) {
-    const j = (i + k) % n;
+    const j = (i + k * step) % n;
     const p = st.players[j];
     if (!p.out && !finished.includes(p.id)) return j;
   }
@@ -442,6 +462,12 @@ export function shAfterPlay(st: State, pid: string, cards: Card[], src: ShSource
     addLog(st, { k: 'shburn', p: pid, four, cut: false, cnt });
     st.last = { k: 'shburn', p: pid, n: st.n };
   }
+  // Jede 9 dreht einmal, zwei heben sich auf. Zu zweit gibt es keine Richtung
+  if (r === '9' && R.nine && !four && cards.length % 2 && stillPlaying(st).length > 2) {
+    if (S.rev) delete S.rev;
+    else S.rev = true;
+    addLog(st, { k: 'shturn', p: pid });
+  }
   const skip = r === '8' && R.eight && !burn && !four ? cards.length : 0;
   if (shFinishCheck(st, pid, skip)) return null;
   if (burn || four) return null;
@@ -473,7 +499,7 @@ export function shAuto(st: State, pid: string, rng?: Rng): ActResult {
       best = i;
     }
   });
-  if (best < 0) return shAct(st, pid, pi, { type: 'shpickup' }, rng);
+  if (best < 0) return shAct(st, pid, pi, { type: shTryWhy(st, pid) ? 'shpickup' : 'shtry' }, rng);
   return shAct(st, pid, pi, { type: 'shplay', from: src, idx: [best] }, rng);
 }
 
@@ -482,6 +508,22 @@ function takeAt(arr: Card[], idx: number[]): Card[] {
   const cards = idx.map((i) => arr[i]);
   [...idx].sort((x, y) => y - x).forEach((i) => arr.splice(i, 1));
   return cards;
+}
+
+/** Eine Karte blind spielen: Passt sie, gilt sie wie gelegt, sonst kommt sie samt Stapel auf die Hand. */
+function shBlindCard(st: State, pid: string, c: Card, src: 'down' | 'deck'): ActResult {
+  const S = sh(st);
+  const P = S.P[pid];
+  S.win = null;
+  if (shCanPlay(st, rankOf(c))) return shAfterPlay(st, pid, [c], src);
+  const cnt = S.pile.length + 1;
+  P.hand.push(...S.pile, c);
+  S.pile = [];
+  shSort(P.hand);
+  addLog(st, { k: 'shblindfail', p: pid, card: c, cnt, ...(src === 'deck' && { src }) });
+  st.last = { k: 'shpickup', p: pid, n: st.n, cnt };
+  shAdvance(st, 0);
+  return null;
 }
 
 export function shAct(st: State, pid: string, pi: number, a: Action, rng?: Rng): ActResult {
@@ -598,17 +640,11 @@ function shPlayAct(st: State, S: ShState, P: ShPlayerState, pid: string, pi: num
       if (P.hand.length || P.up.length) return rj('sh.blindLast');
       const bi = a.i | 0;
       if (bi < 0 || bi >= P.down.length) return rj('any.cardGone');
-      S.win = null;
-      const [c] = P.down.splice(bi, 1);
-      if (shCanPlay(st, rankOf(c))) return shAfterPlay(st, pid, [c], 'down');
-      const cnt = S.pile.length + 1;
-      P.hand.push(...S.pile, c);
-      S.pile = [];
-      shSort(P.hand);
-      addLog(st, { k: 'shblindfail', p: pid, card: c, cnt });
-      st.last = { k: 'shpickup', p: pid, n: st.n, cnt };
-      shAdvance(st, 0);
-      return null;
+      return shBlindCard(st, pid, P.down.splice(bi, 1)[0], 'down');
+    }
+    case 'shtry': {
+      const why = shTryWhy(st, pid);
+      return why ?? shBlindCard(st, pid, S.deck.shift() as Card, 'deck');
     }
   }
   return rj('any.unknown');

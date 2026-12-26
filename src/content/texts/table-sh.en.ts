@@ -25,9 +25,17 @@ export const SH_TABLE = {
       .join(', '),
   reign: 'reigning Shithead',
   tag: { swap: 'swaps', four: '4s in', bets: 'Bets on them' },
-  me: (o: { turn: boolean; place: number; hand: number; up: number; down: number; hide?: boolean }): string =>
+  me: (o: {
+    turn: boolean;
+    place: number;
+    hand: number;
+    up: number;
+    down: number;
+    hide?: boolean;
+    tag?: string;
+  }): string =>
     [
-      o.turn ? 'Your turn' : '',
+      o.turn ? 'Your turn' : (o.tag ?? ''),
       o.place ? `Place ${o.place}` : '',
       o.hide ? '' : TABLE.cards(o.hand),
       !o.hide && o.up ? `${o.up} face-up` : '',

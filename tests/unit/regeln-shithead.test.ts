@@ -5,9 +5,10 @@
 import { strict as assert } from 'node:assert';
 import { describe, expect, it } from 'vitest';
 import { botDecide } from '../../src/bots/index';
-import { act } from '../../src/game/actions';
+import { act, fallbackMove } from '../../src/game/actions';
 import { clockTurn } from '../../src/game/clock';
 import { quitPlayer } from '../../src/game/flow';
+import { shTryWhy } from '../../src/game/shithead';
 import { addPlayer, newState } from '../../src/game/state';
 import type { Action, Card, LogEntry, ShPlayerState, ShRules, ShState, State } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
@@ -440,5 +441,202 @@ describe('Shithead: Legen, Aufnehmen und Weggehen', () => {
     expect(act(st, 'p1', a!)).toBeNull();
     expect(S.pile).toHaveLength(1);
     expect(turnId(st)).toBe('p2');
+  });
+});
+
+describe('Shithead: 9 dreht die Richtung', () => {
+  const four = {
+    h: { hand: ['C9', 'D9', 'CK'] as Card[] },
+    p1: { hand: ['C5', 'HK'] as Card[] },
+    p2: { hand: ['S9', 'SK'] as Card[] },
+    p3: { hand: ['D5', 'DK', 'DA'] as Card[] },
+  };
+
+  it('nach einer 9 geht es andersherum weiter, die nächste 9 dreht zurück', () => {
+    const st = table(4, { nine: true });
+    const S = cards(st, four, ['H5']);
+    play(st, 0);
+    expect(S.rev).toBeUndefined();
+    expect(act(st, 'h', hand(0))).toBeNull();
+    expect(S.rev).toBe(true);
+    expect(lastLog(st, 'shturn')?.p).toBe('h');
+    expect(turnId(st)).toBe('p3');
+    expect(act(st, 'p3', hand(1))).toBeNull();
+    expect(turnId(st)).toBe('p2');
+    expect(act(st, 'p2', { type: 'shpickup' })).toBeNull();
+    // Auch Aufnehmen gibt rückwärts weiter
+    expect(turnId(st)).toBe('p1');
+    expect(act(st, 'p1', hand(0))).toBeNull();
+    expect(turnId(st)).toBe('h');
+    expect(act(st, 'h', hand(0))).toBeNull();
+    // Zurückgedreht ist wie nie gedreht, das Feld ist weg
+    expect('rev' in S).toBe(false);
+    expect(turnId(st)).toBe('p1');
+  });
+
+  it('zwei 9er heben sich auf, drei drehen, ohne die Regel dreht keine', () => {
+    for (const { own, idx, nine, next } of [
+      { own: ['C9', 'D9', 'CK'], idx: [0, 1], nine: true, next: 'p1' },
+      { own: ['C9', 'D9', 'S9', 'CK'], idx: [0, 1, 2], nine: true, next: 'p3' },
+      { own: ['C9', 'CK'], idx: [0], nine: false, next: 'p1' },
+    ] as { own: Card[]; idx: number[]; nine: boolean; next: string }[]) {
+      const st = table(4, { nine });
+      cards(st, { h: { hand: own }, p1: { hand: ['HK'] }, p2: { hand: ['SK'] }, p3: { hand: ['DK'] } }, ['H5']);
+      play(st, 0);
+      expect(act(st, 'h', hand(...idx))).toBeNull();
+      expect(turnId(st)).toBe(next);
+      expect(!!lastLog(st, 'shturn')).toBe(next === 'p3');
+    }
+  });
+
+  it('verbrennt der Stapel dabei, dreht nichts, weder bei der vierten Gleichen noch beim Einwerfen', () => {
+    const st = table(3, { nine: true });
+    const S = cards(st, { h: { hand: ['C9', 'CK'] }, p1: { hand: ['HK'] }, p2: { hand: ['SK'] } }, ['S9', 'H9', 'D9']);
+    play(st, 0);
+    expect(act(st, 'h', hand(0))).toBeNull();
+    expect(lastLog(st, 'shburn')).toMatchObject({ four: true });
+    expect([S.rev, turnId(st)]).toEqual([undefined, 'h']);
+
+    const cut = table(3, { nine: true });
+    const C = cards(cut, { h: { hand: ['CK'] }, p1: { hand: ['HK'] }, p2: { hand: ['C9', 'SK'] } }, ['S9', 'H9', 'D9']);
+    play(cut, 0);
+    expect(act(cut, 'p2', { type: 'shbomb' })).toBeNull();
+    expect([C.rev, turnId(cut)]).toEqual([undefined, 'p2']);
+  });
+
+  it('8 lässt in der neuen Richtung aussetzen, Fertige werden übersprungen', () => {
+    const st = table(5, { nine: true });
+    const S = cards(
+      st,
+      { h: { hand: ['CK'] }, p1: { hand: ['HK'] }, p2: { hand: ['SK'] }, p4: { hand: ['C8', 'C5'] } },
+      ['H5'],
+    );
+    play(st, 4);
+    S.finished.push('p3');
+    S.rev = true;
+    expect(act(st, 'p4', hand(0))).toBeNull();
+    // p3 ist fertig, p2 setzt aus
+    expect(turnId(st)).toBe('p1');
+  });
+
+  it('wer mit einer 9 fertig wird, dreht noch, zu zweit dreht nichts mehr', () => {
+    const st = table(3, { nine: true });
+    const S = cards(st, { h: { hand: ['C9'] }, p1: { hand: ['HK', 'D9'] }, p2: { hand: ['SK', 'S9'] } }, ['H5']);
+    play(st, 0);
+    expect(act(st, 'h', hand(0))).toBeNull();
+    expect(S.finished).toEqual(['h']);
+    expect(turnId(st)).toBe('p2');
+    const n = st.log.filter((e) => e.k === 'shturn').length;
+    expect(act(st, 'p2', hand(1))).toBeNull();
+    expect(st.log.filter((e) => e.k === 'shturn')).toHaveLength(n);
+    expect(turnId(st)).toBe('p1');
+  });
+
+  it('die nächste Partie beginnt wieder im Uhrzeigersinn', () => {
+    const st = table(3, { nine: true });
+    const S = cards(st, { h: { hand: ['C9', 'CK'] }, p1: { hand: ['HK'] }, p2: { hand: ['SK'] } }, ['H5']);
+    play(st, 0);
+    act(st, 'h', hand(0));
+    expect(S.rev).toBe(true);
+    expect(act(st, 'h', { type: 'restart' })).toBeNull();
+    expect(st.sh && 'rev' in st.sh).toBe(false);
+  });
+});
+
+describe('Shithead: Vom Stapel probieren', () => {
+  const seats = {
+    h: { hand: ['C5', 'D5', 'C6'] as Card[] },
+    p1: { hand: ['HK'] as Card[] },
+    p2: { hand: ['SK'] as Card[] },
+  };
+  const TRY: Action = { type: 'shtry' };
+
+  /** h ist dran, auf dem Stapel liegt eine Dame, oben auf dem Nachziehstapel liegen `deck` */
+  function luck(deck: Card[], sh: Partial<ShRules> = {}, pile: Card[] = ['HD']): State {
+    const st = table(3, { luck: true, ...sh });
+    stock(cards(st, seats, pile), ...deck);
+    play(st, 0);
+    return st;
+  }
+
+  it('passt die oberste Karte, gilt sie wie gelegt und der Zug ist vorbei', () => {
+    const st = luck(['DK', 'S6']);
+    expect(act(st, 'h', TRY)).toBeNull();
+    expect(st.sh).toMatchObject({ pile: ['HD', 'DK'], deck: ['S6'] });
+    expect(st.sh?.P.h.hand).toEqual(['C5', 'D5', 'C6']);
+    expect(lastLog(st, 'shplay')).toMatchObject({ p: 'h', cards: ['DK'], src: 'deck' });
+    expect(turnId(st)).toBe('p1');
+    shCardsOk(st);
+  });
+
+  it('passt sie nicht, nimmt man den Stapel samt Karte auf', () => {
+    const st = luck(['D6', 'S6']);
+    expect(act(st, 'h', TRY)).toBeNull();
+    expect(st.sh?.pile).toEqual([]);
+    expect([...(st.sh?.P.h.hand as Card[])].sort()).toEqual(['C5', 'C6', 'D5', 'D6', 'HD']);
+    expect(lastLog(st, 'shblindfail')).toMatchObject({ p: 'h', card: 'D6', cnt: 2, src: 'deck' });
+    expect(turnId(st)).toBe('p1');
+    shCardsOk(st);
+  });
+
+  it('Sonderkarten wirken wie gelegt: 10 verbrennt, 8 lässt aussetzen, 9 dreht, die vierte Gleiche ist eine Bombe', () => {
+    const ten = luck(['D10', 'S6']);
+    expect(act(ten, 'h', TRY)).toBeNull();
+    expect(ten.sh?.pile).toEqual([]);
+    expect(turnId(ten)).toBe('h');
+    const eight = luck(['D8', 'S6'], {}, ['H6']);
+    expect(act(eight, 'h', TRY)).toBeNull();
+    expect(turnId(eight)).toBe('p2');
+    const nine = luck(['D9', 'S6'], { nine: true }, ['H8']);
+    expect(act(nine, 'h', TRY)).toBeNull();
+    expect(turnId(nine)).toBe('p2');
+    const four = luck(['DD', 'S6'], {}, ['HD', 'SD', 'CD']);
+    expect(act(four, 'h', TRY)).toBeNull();
+    expect(lastLog(four, 'shburn')).toMatchObject({ four: true });
+    expect(turnId(four)).toBe('h');
+  });
+
+  it('nennt den Grund: Regel aus, Stapel leer, nicht dran, 4er-Sperre', () => {
+    const off = luck(['DK'], { luck: false });
+    expect(codeOf(act(off, 'h', TRY))).toBe('sh.luckOff');
+    const empty = luck([]);
+    expect(codeOf(act(empty, 'h', TRY))).toBe('sh.luckEmpty');
+    const st = luck(['DK']);
+    expect(codeOf(act(st, 'p1', TRY))).toBe('any.notYourTurn');
+    const lock = luck(['DK'], { four: true }, []);
+    expect(codeOf(act(lock, 'h', TRY))).toBe('sh.winLock');
+    for (const [t, id] of [
+      [off, 'h'],
+      [empty, 'h'],
+      [st, 'p1'],
+      [lock, 'h'],
+    ] as [State, string][]) {
+      const why = shTryWhy(viewFor(t, id), id);
+      expect(why).toEqual(act(t, id, TRY));
+    }
+    expect(shTryWhy(viewFor(st, 'h'), 'h')).toBeNull();
+  });
+
+  it('die Karte kennt vorher niemand, die Ansicht nennt nur die Zahl', () => {
+    const st = luck(['DK', 'S6']);
+    for (const p of st.players) {
+      const v = viewFor(st, p.id);
+      expect(v.sh?.deck).toBe(2);
+      expect(JSON.stringify(v)).not.toContain('"DK"');
+    }
+  });
+
+  it('KI und Ersatzzug probieren statt aufzunehmen, wenn keine Handkarte passt', () => {
+    const st = luck(['DK', 'S6']);
+    expect(botDecide(viewFor(st, 'h'), rngF(3))).toEqual(TRY);
+    fallbackMove(st, 'h');
+    expect(lastLog(st, 'shplay')).toMatchObject({ src: 'deck' });
+    const off = luck(['DK', 'S6'], { luck: false });
+    expect(botDecide(viewFor(off, 'h'), rngF(3))).toEqual({ type: 'shpickup' });
+    fallbackMove(off, 'h');
+    expect(lastLog(off, 'shpickup')).toBeTruthy();
+    // Passt eine Handkarte, wird gelegt
+    const fits = luck(['DK', 'S6'], {}, ['H4']);
+    expect(botDecide(viewFor(fits, 'h'), rngF(3))?.type).toBe('shplay');
   });
 });

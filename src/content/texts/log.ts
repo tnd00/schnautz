@@ -288,7 +288,13 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
     t.who(e.p, e.name) +
       t.vb(e.p, ' legst ', ' legt ') +
       t.cards(e.cards) +
-      (e.src === 'up' ? ' vom Tisch' : e.src === 'down' ? ' blind' : '') +
+      (e.src === 'up'
+        ? ' vom Tisch'
+        : e.src === 'down'
+          ? ' blind'
+          : e.src === 'deck'
+            ? ' blind vom Nachziehstapel'
+            : '') +
       '.',
   ],
   shthrow: (t, e) => [
@@ -325,13 +331,20 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
   shblindfail: (t, e) => [
     '',
     t.who(e.p, e.name) +
-      t.vb(e.p, ' deckst blind ', ' deckt blind ') +
-      t.card(e.card) +
-      ' auf. Die passt nicht. ' +
+      (e.src === 'deck'
+        ? t.vb(e.p, ' ziehst blind ', ' zieht blind ') + t.card(e.card) + '. Die passt nicht. '
+        : t.vb(e.p, ' deckst blind ', ' deckt blind ') + t.card(e.card) + ' auf. Die passt nicht. ') +
       t.nm(e.p, e.name) +
       t.vb(e.p, ' nimmst ', ' nimmt ') +
       num(e.cnt) +
       (num(e.cnt) === 1 ? ' Karte auf.' : ' Karten auf.'),
+  ],
+  shturn: (t, e) => [
+    '',
+    '🔄 ' +
+      t.who(e.p, e.name) +
+      t.vb(e.p, ' drehst die Richtung um.', ' dreht die Richtung um.') +
+      ' Jetzt geht es andersherum.',
   ],
   shdone: (t, e) => [
     'big',

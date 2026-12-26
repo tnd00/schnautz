@@ -45,7 +45,8 @@ export function nextIsMe(v: View): boolean {
   if (v.knocker === App.me || v.cb?.cabo === App.me) return false;
   const n = v.players.length;
   for (let k = 1; k < n; k++) {
-    const p = v.players[(v.turn + k) % n];
+    // Shithead mit „9 dreht die Richtung“ geht gerade andersherum
+    const p = v.players[(v.turn + (v.sh?.rev ? n - k : k)) % n];
     if (!p.out && !v.sh?.finished.includes(p.id) && (!v.cb || p.id in v.cb.P)) return p.id === App.me;
   }
   return false;

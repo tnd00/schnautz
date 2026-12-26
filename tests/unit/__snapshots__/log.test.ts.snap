@@ -1799,6 +1799,18 @@ exports[`Verlauf aus dem Textkatalog > rendert jede Logart wortgleich zur Fassun
     "",
     "<b>Lena</b> deckt blind <span class="cs r">♥K</span> auf. Die passt nicht. Lena nimmt 1 Karte auf.",
   ],
+  "shblindfail {"k":"shblindfail","p":"a","card":"HK","cnt":5,"src":"deck"} aus Sicht von a (shithead)": [
+    "",
+    "<b>Du</b> ziehst blind <span class="cs r">♥K</span>. Die passt nicht. Du nimmst 5 Karten auf.",
+  ],
+  "shblindfail {"k":"shblindfail","p":"a","card":"HK","cnt":5,"src":"deck"} aus Sicht von b (shithead)": [
+    "",
+    "<b>Lena</b> zieht blind <span class="cs r">♥K</span>. Die passt nicht. Lena nimmt 5 Karten auf.",
+  ],
+  "shblindfail {"k":"shblindfail","p":"a","card":"HK","cnt":5,"src":"deck"} aus Sicht von o (shithead)": [
+    "",
+    "<b>Lena</b> zieht blind <span class="cs r">♥K</span>. Die passt nicht. Lena nimmt 5 Karten auf.",
+  ],
   "shblindfail {"k":"shblindfail","p":"a","card":"HK","cnt":5} aus Sicht von a (shithead)": [
     "",
     "<b>Du</b> deckst blind <span class="cs r">♥K</span> auf. Die passt nicht. Du nimmst 5 Karten auf.",
@@ -1967,6 +1979,18 @@ exports[`Verlauf aus dem Textkatalog > rendert jede Logart wortgleich zur Fassun
     "",
     "<b>Lena</b> legt <span class="cs r">♥7</span> <span class="cs">♠7</span>.",
   ],
+  "shplay {"k":"shplay","p":"a","cards":["H7"],"src":"deck"} aus Sicht von a (shithead)": [
+    "",
+    "<b>Du</b> legst <span class="cs r">♥7</span> blind vom Nachziehstapel.",
+  ],
+  "shplay {"k":"shplay","p":"a","cards":["H7"],"src":"deck"} aus Sicht von b (shithead)": [
+    "",
+    "<b>Lena</b> legt <span class="cs r">♥7</span> blind vom Nachziehstapel.",
+  ],
+  "shplay {"k":"shplay","p":"a","cards":["H7"],"src":"deck"} aus Sicht von o (shithead)": [
+    "",
+    "<b>Lena</b> legt <span class="cs r">♥7</span> blind vom Nachziehstapel.",
+  ],
   "shplay {"k":"shplay","p":"a","cards":["H7"],"src":"down"} aus Sicht von a (shithead)": [
     "",
     "<b>Du</b> legst <span class="cs r">♥7</span> blind.",
@@ -2050,6 +2074,18 @@ exports[`Verlauf aus dem Textkatalog > rendert jede Logart wortgleich zur Fassun
   "shthrow {"k":"shthrow","p":"a","cards":["H4"]} aus Sicht von o (shithead)": [
     "",
     "<b>Lena</b> wirft <span class="cs r">♥4</span> rein.",
+  ],
+  "shturn {"k":"shturn","p":"a"} aus Sicht von a (shithead)": [
+    "",
+    "🔄 <b>Du</b> drehst die Richtung um. Jetzt geht es andersherum.",
+  ],
+  "shturn {"k":"shturn","p":"a"} aus Sicht von b (shithead)": [
+    "",
+    "🔄 <b>Lena</b> dreht die Richtung um. Jetzt geht es andersherum.",
+  ],
+  "shturn {"k":"shturn","p":"a"} aus Sicht von o (shithead)": [
+    "",
+    "🔄 <b>Lena</b> dreht die Richtung um. Jetzt geht es andersherum.",
   ],
   "sound {"k":"sound","p":"a","s":"tusch"} aus Sicht von a (shithead)": null,
   "sound {"k":"sound","p":"a","s":"tusch"} aus Sicht von b (shithead)": null,

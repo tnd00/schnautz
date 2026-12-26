@@ -19,7 +19,9 @@ import { rngF } from './helpers';
 const IDS = ['h', 'a', 'b', 'c', 'd', 'e', 'f', 'g'];
 const CARD = /^[SHDC](?:\d+|[ABDK])(?::2)?$/;
 /** Züge, die eine verdeckte Karte offen auf den Tisch legen, das Ergebnis darf also davon abhängen */
-const OPENS = 'shplay shthrow shbomb shblind shready dkattack dkdefend dktransfer cbdiscard cbswap cbsnap'.split(' ');
+const OPENS = 'shplay shthrow shbomb shblind shtry shready dkattack dkdefend dktransfer cbdiscard cbswap cbsnap'.split(
+  ' ',
+);
 /** Einträge, die eine Karte zeigen, die im selben Zug schon wieder weg sein kann (verbrannt, geschlagen, daneben) */
 const SHOWN = 'shstart shplay shthrow shbomb shblindfail dkattack dkdefend dktransfer cbsnap'.split(' ');
 
@@ -82,7 +84,7 @@ function table(game: GameKind, g: number, rng: () => number): State {
   act(st, 'h', { type: 'game', game }, rng);
   const rules = {
     seats: 8,
-    sh: { four: bit(0), cut: bit(1) },
+    sh: { four: bit(0), cut: bit(1), nine: bit(1), luck: !bit(2) },
     dk: { transfer: bit(0) },
     cb: { snap: !bit(0), steal: !bit(1), king: bit(0), guard: bit(1), open: !bit(2), minus: bit(1) },
   };

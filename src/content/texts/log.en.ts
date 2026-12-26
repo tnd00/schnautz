@@ -239,7 +239,13 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
     t.who(e.p, e.name) +
       t.vb(e.p, ' play ', ' plays ') +
       t.cards(e.cards) +
-      (e.src === 'up' ? ' from the table' : e.src === 'down' ? ' blind' : '') +
+      (e.src === 'up'
+        ? ' from the table'
+        : e.src === 'down'
+          ? ' blind'
+          : e.src === 'deck'
+            ? ' blind from the deck'
+            : '') +
       '.',
   ],
   shthrow: (t, e) => [
@@ -276,13 +282,20 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
   shblindfail: (t, e) => [
     '',
     t.who(e.p, e.name) +
-      t.vb(e.p, ' flip ', ' flips ') +
+      (e.src === 'deck' ? t.vb(e.p, ' draw ', ' draws ') : t.vb(e.p, ' flip ', ' flips ')) +
       t.card(e.card) +
       " blind. It doesn't fit. " +
       t.nm(e.p, e.name) +
       t.vb(e.p, ' pick up ', ' picks up ') +
       num(e.cnt) +
       (num(e.cnt) === 1 ? ' card.' : ' cards.'),
+  ],
+  shturn: (t, e) => [
+    '',
+    '🔄 ' +
+      t.who(e.p, e.name) +
+      t.vb(e.p, ' reverse direction.', ' reverses direction.') +
+      ' Now it goes the other way round.',
   ],
   shdone: (t, e) => [
     'big',

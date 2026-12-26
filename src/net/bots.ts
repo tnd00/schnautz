@@ -319,6 +319,7 @@ function thinkTime(st: State, who: Player, a: Action, watch = true): number {
       break;
     case 'shpickup':
     case 'shblind':
+    case 'shtry':
       d = 1100 + r * 700;
       break;
     case 'dkattack':

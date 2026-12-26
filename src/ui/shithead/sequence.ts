@@ -6,7 +6,7 @@
  * Stapel brennt, blinde Karte dreht sich um, Stapel fliegt zur Hand). Solange eine Sequenz
  * läuft, warten neue Ansichten in SEQ.next.
  */
-import type { Card, LogEntry, View } from '../../game/types';
+import type { Card, LogEntry, ShSource, View } from '../../game/types';
 import { flyG, type Rect } from '../animations';
 import { App } from '../app';
 import { $opt, esc, num, reduceMotion, type Timer } from '../dom';
@@ -28,7 +28,7 @@ type Entry<K extends LogEntry['k']> = Extract<LogEntry, { k: K }>;
 type PlayEntry = Entry<'shplay'> | Entry<'shthrow'> | Entry<'shbomb'>;
 
 export type Step =
-  | { k: 'play'; e: PlayEntry; pile: Card[]; src: 'hand' | 'up' | 'down'; slow?: true }
+  | { k: 'play'; e: PlayEntry; pile: Card[]; src: ShSource; slow?: true }
   | { k: 'burn'; e: Entry<'shburn'>; from: Card[]; burned: number }
   | { k: 'pickup'; e: Entry<'shpickup'> | Entry<'shblindfail'>; from: Card[]; fail?: boolean }
   | { k: 'blind'; e: Entry<'shblindfail'>; pile: Card[] };
@@ -108,6 +108,13 @@ export function burnAnn(v: View, e: Entry<'shburn'>): Announcement {
   };
 }
 
+/** Blind gespielt: verdeckte Tischkarte oder oberste Karte vom Nachziehstapel („Vom Stapel probieren“) */
+const isBlind = (src?: ShSource): boolean => src === 'down' || src === 'deck';
+export const blindMsg = (src: ShSource | undefined, ok: boolean): { text: string; mine: string } =>
+  src === 'deck'
+    ? { text: ok ? SH_FX.tryOk : SH_FX.tryFail, mine: ok ? SH_FX.tryOkMine : SH_FX.tryFailMine }
+    : { text: ok ? SH_FX.blindOk : SH_FX.blindFail, mine: ok ? SH_FX.blindOkMine : SH_FX.blindFailMine };
+
 /** Satz zum Verbrennen für mittel und klein, mit Zahl wie die große Meldung */
 export const burnMsg = (e: Entry<'shburn'>): { text: string; mine: string } => {
   const n = typeof e.cnt === 'number' && e.cnt > 0 ? e.cnt : 0;
@@ -164,7 +171,7 @@ let planFresh: readonly LogEntry[] = [];
 export function stepMs(s: Step): number {
   switch (s.k) {
     case 'play':
-      return (s.src === 'down' ? 1350 : s.e.k === 'shthrow' ? 650 : 760) + (s.slow ? slowExtraMs(s.e) : 0);
+      return (isBlind(s.src) ? 1350 : s.e.k === 'shthrow' ? 650 : 760) + (s.slow ? slowExtraMs(s.e) : 0);
     case 'burn':
       return s.e.cut ? 1250 : 1000;
     case 'blind':
@@ -187,7 +194,7 @@ export function seqMsOf(entries: LogEntry[]): number {
   for (const e of entries) {
     if (e.k === 'shplay' || e.k === 'shthrow' || e.k === 'shbomb') {
       n++;
-      ms += e.k === 'shthrow' ? 650 : e.src === 'down' ? 1350 : 760;
+      ms += e.k === 'shthrow' ? 650 : isBlind(e.src) ? 1350 : 760;
     } else if (e.k === 'shburn') {
       n++;
       ms += e.cut ? 1250 : 1000;
@@ -231,21 +238,21 @@ const rotOf = (el: Element): string => getComputedStyle(el).getPropertyValue('--
 const paintCenter = (v: View): void => renderTable(v, { parts: ['center'] });
 
 /** Woher kommen die Karten eines Spielers (Hand oder Tischkarten)? */
-function shSrcEl(pid: string | undefined, src: 'hand' | 'up' | 'down'): HTMLElement | null {
+function shSrcEl(pid: string | undefined, src: ShSource): HTMLElement | null {
   const root = pid === App.me ? $opt('#me') : $opt(`.opp[data-pid="${CSS.escape(pid ?? '')}"]`);
-  if (!root) return $opt('#center .deck');
+  if (!root || src === 'deck') return $opt('#center .deck');
   if (src === 'hand') return $opt(pid === App.me ? '.shhand' : '.ohand', root) ?? root;
   return $opt('.tcards', root) ?? root;
 }
 
 /** Eigene Karten, die gerade per Ziehen abgelegt wurden: Sie gleiten von der Abwurfstelle ohne Bogen (flyG `from`). */
-function glide(pid: string | undefined, src: 'hand' | 'up' | 'down', fr: Rect): { from?: Rect } {
+function glide(pid: string | undefined, src: ShSource, fr: Rect): { from?: Rect } {
   const k = pid === App.me ? dragLanded()?.key : null;
   return k?.g === 'shithead' && k.from === src ? { from: fr } : {};
 }
 
 /** Startpunkte der Flüge. Eigene Karten starten genau dort, wo man sie angeklickt hat. */
-function srcRects(pid: string | undefined, src: 'hand' | 'up' | 'down', n: number): Rect[] {
+function srcRects(pid: string | undefined, src: ShSource, n: number): Rect[] {
   const pr = App.playRects;
   if (pid === App.me && pr && Date.now() - pr.t < 6000 && pr.src === src && pr.rects.length) {
     App.playRects = null;
@@ -303,8 +310,8 @@ function runStep(s: Step, v: View, fresh: readonly LogEntry[]): void {
           rot: rotOf(to),
           hideEl: to,
           delay: k * SEQ_CARD_GAP_MS,
-          dur: s.src === 'down' ? 760 : 560,
-          flip: s.src === 'down',
+          dur: isBlind(s.src) ? 760 : 560,
+          flip: isBlind(s.src),
           spin: -8,
           ...glide(e.p, s.src, fr),
           // Zeitlupe für die entscheidende Karte: über der Abdunklung, Balken erst beim Umdrehen
@@ -328,15 +335,15 @@ function runStep(s: Step, v: View, fresh: readonly LogEntry[]): void {
       }
       if (s.slow) later(() => zerSlow(false), stepMs(s));
       // Verdeckte Karten drehen sich beim Legen um
-      if (!mine || s.src !== 'hand') sfx(s.src === 'down' ? 'flip' : 'card');
+      if (!mine || s.src !== 'hand') sfx(isBlind(s.src) ? 'flip' : 'card');
       if (s.e.k === 'shthrow') emit(cueOf(s.e, lc), { pid: e.p, text: SH_FX.throw, mine: SH_FX.throwMine, delay: 0 });
       if (s.e.k === 'shbomb') {
         emit(cueOf(s.e, lc), { pid: e.p, text: SH_FX.bomb, mine: SH_FX.bombMine, delay: 0 });
       }
-      if (s.src === 'down') {
+      if (isBlind(s.src)) {
         const pe = s.e;
         later(
-          () => emit(cueOf(pe, lc), { pid: e.p, text: SH_FX.blindOk, mine: SH_FX.blindOkMine, delay: 0 }),
+          () => emit(cueOf(pe, lc), { pid: e.p, ...blindMsg(s.src, true), delay: 0 }),
           760 + (s.slow ? ZER_SLOW_FLIGHT_MS : 0),
         );
       }
@@ -379,7 +386,8 @@ function runStep(s: Step, v: View, fresh: readonly LogEntry[]): void {
       ov.pile = s.pile;
       paintCenter(v);
       const bt = pileEls().pop();
-      const br = srcRects(e.p, 'down', calm ? 0 : 1)[0];
+      const from = s.e.src ?? 'down';
+      const br = srcRects(e.p, from, calm ? 0 : 1)[0];
       if (bt && br) {
         flyG(br, bt.getBoundingClientRect(), s.e.card, {
           pid: e.p,
@@ -389,7 +397,7 @@ function runStep(s: Step, v: View, fresh: readonly LogEntry[]): void {
           hideEl: bt,
           dur: 760,
           flip: true,
-          ...glide(e.p, 'down', br),
+          ...glide(e.p, from, br),
         });
       }
       sfx('flip');
@@ -398,8 +406,7 @@ function runStep(s: Step, v: View, fresh: readonly LogEntry[]): void {
         if (p2 && !calm) shakeEl(p2);
         emit(cueOf(s.e, lc), {
           pid: e.p,
-          text: SH_FX.blindFail,
-          mine: SH_FX.blindFailMine,
+          ...blindMsg(s.e.src, false),
           sfx: 'nope',
           taunt: mine ? taunt('blindFailSelf', null, e.n) : taunt('blindFailOther', { name: nm }, e.n),
           delay: 0,

@@ -79,6 +79,18 @@ describe('Banner am Rundenende', () => {
     expect(other.line).toBe('Uschi klopft mit 25 ♦, Hotte und Trudi haben nur 19.');
   });
 
+  it('Unter 21 zahlt mit: Verlieren verschiedene Werte, nennt die Zeile keinen als kleinsten', () => {
+    const r = res({
+      knocker: 'u',
+      vals: { u: hv(29), h: hv(19, 'S'), t: hv(12, 'H') },
+      losers: ['h', 't'],
+      changes: { h: life(), t: life() },
+    });
+    const b = bannerOf(r, nm, 'me');
+    expect(b.line).toBe('Uschi klopft mit 29 ♦.');
+    expect(b.plaques).toEqual(['💔 Hotte und Trudi verlieren je ein Leben']);
+  });
+
   it('Feuer: Zeile ohne festen Satz, Folgen aus changes, Untergang immer genannt', () => {
     const r = res({
       reason: 'feuer',

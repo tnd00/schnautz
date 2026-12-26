@@ -11,7 +11,7 @@ import { shWinMs } from '../../game/constants';
 import { dropOf, type DragKey, type DropKey } from '../../game/drop';
 import { shSameAs } from '../../game/drop/shithead';
 import { rj } from '../../game/reject';
-import { shBombWhy, shCanBomb, shCanThrow, shNeed, shThrowWhy, shWhyNot } from '../../game/shithead';
+import { shBombWhy, shCanBomb, shCanThrow, shNeed, shR, shThrowWhy, shTryWhy, shWhyNot } from '../../game/shithead';
 import type { Action, Card, LogEntry, Player, View } from '../../game/types';
 import { ctxOfView } from '../../content/texts';
 import { dragLabel } from '../../content/texts/drag';
@@ -30,7 +30,7 @@ import { quickLock, shSelectAll, shTap } from '../../ui/events';
 import type { CueEvent, Msg } from '../../ui/feedback';
 import { myTurn, pById } from '../../ui/helpers';
 import { calm, prefs } from '../../ui/prefs';
-import { quickHTML, shBarWhy, shMine, shPileInfo, shQuick, shSpec, shSrc } from '../../ui/render/shithead';
+import { quickHTML, shBarWhy, shMine, shPileInfo, shQuick, shSpec, shSrc, tryGlow } from '../../ui/render/shithead';
 import { SEQ } from '../../ui/shithead/sequence';
 import { winLeft } from '../../ui/shithead/window';
 import { sfx } from '../../ui/sound';
@@ -134,6 +134,12 @@ const press =
         t.mine(act);
         App.busy = true;
         return doAct({ type: 'shpickup' });
+      }
+      case 'shtry': {
+        const r = shBarWhy(v, 'shtry');
+        if (r) return t.fail(v, r);
+        t.mine(act);
+        return send({ type: 'shtry' });
       }
       case 'shselall':
         return shSelectAll();
@@ -322,16 +328,23 @@ function middle(v: View, b: Built): J {
   const dn = num((shown(v).sh ?? S).deck);
   const quick = SEQ.ov ? null : shQuick(v);
   const lock = !SEQ.ov && v.phase === 'play' && !!S.win?.lock;
+  // „Vom Stapel probieren“: Tipp auf den Nachziehstapel, wie bei den Karten nennt er sonst seinen Grund
+  const luck = !SEQ.ov && v.phase === 'play' && dn > 0 && shR(v).luck && !!shMine(v)?.hand.length;
+  const luckWhy = luck ? shTryWhy(v, App.me) : null;
+  if (luck) b.hits.set('deck', press('shtry'));
   return {
     sag: plain(shSpec.center(v)?.label ?? ''),
     zonen: [
       {
         id: 'deck',
         art: 'stapel',
-        sag: TISCH_SH.deck(dn),
+        sag: luck && !luckWhy ? SH_UI.deckTry(dn) : TISCH_SH.deck(dn),
         teile: [],
         anzahl: dn,
         ...(dn ? { verdeckt: true } : { leer: SH_UI.pileEmpty }),
+        ...(luck && {
+          tap: luckWhy ? { ok: false, grund: why(v, luckWhy) } : { ok: true, ...(tryGlow(v) && { leuchten: true }) },
+        }),
       },
       {
         id: 'pile',
@@ -443,7 +456,7 @@ function kino(_prev: View, v: View, fresh: readonly LogEntry[]): Kino | undefine
   const d = SEQ.ov && !calm() ? decisivePlay(fresh) : null;
   const pile = pileOf(v).slice(-5);
   const cards = d?.cards.filter((c) => pile.includes(c)) ?? [];
-  if (!d?.p || !cards.length) return undefined;
+  if (!d?.p || !cards.length) return tried(pile, fresh);
   const dauerMs = FLUG_MS + slowExtraMs(d);
   setTimeout(() => sfx('slowmo'), FLUG_MS / 2);
   return {
@@ -461,6 +474,20 @@ function kino(_prev: View, v: View, fresh: readonly LogEntry[]): Kino | undefine
         zeitlupe: true,
       },
     ],
+  };
+}
+/**
+ * Vom Nachziehstapel probiert: Seine Zahl ändert sich erst nach dem Ablauf, ohne diesen Schritt käme die Karte in der
+ * App aus dem Nichts
+ */
+function tried(pile: readonly Card[], fresh: readonly LogEntry[]): Kino | undefined {
+  const c = fresh.flatMap((e) =>
+    (e.k === 'shplay' || e.k === 'shblindfail') && e.src === 'deck' ? (e.k === 'shplay' ? e.cards : [e.card]) : [],
+  )[0];
+  if (!SEQ.ov || !c || !pile.includes(c)) return undefined;
+  return {
+    dauerMs: FLUG_MS,
+    schritte: [{ art: 'bewegen', beiMs: 0, dauerMs: FLUG_MS, teile: [`pile:${c}`], von: 'deck', nach: 'pile' }],
   };
 }
 /** Flug einer Karte zur Ablage ohne Zeitlupe (runStep, Schritt `play`) */

@@ -314,6 +314,47 @@ describe('Szene Shithead', () => {
     expect(knoepfe(sceneFor(st, 'h', 'shithead-ende-weg')).map((k) => k.id)).toEqual(['here']);
   });
 
+  it('9 dreht die Richtung: „als Nächstes“ steht an dem Platz, zu dem es gerade geht', () => {
+    const { st, S } = table();
+    const wer = (): (string | undefined)[] => {
+      const s = sceneFor(st, 'h');
+      return IDS.slice(0, 3).filter((id) => (platz(s, id).etikett as J | undefined)?.text === TABLE.meTile.next);
+    };
+    expect(wer()).toEqual([]);
+    st.rules.sh.nine = true;
+    expect(wer()).toEqual(['a']);
+    S.rev = true;
+    expect(wer()).toEqual(['b']);
+    // Auch am eigenen Platz, zu zweit gibt es keine Richtung
+    st.turn = 1;
+    expect(wer()).toEqual(['h']);
+    S.finished = ['b'];
+    expect(wer()).toEqual([]);
+  });
+
+  it('Vom Stapel probieren: Nachziehstapel und Knopf, er leuchtet nur ohne passende Handkarte', () => {
+    const { st, S } = table();
+    expect(zone(sceneFor(st, 'h'), 'deck').tap).toBeUndefined();
+    st.rules.sh.luck = true;
+    S.P.h.hand = ['H9', 'D5', 'CK'];
+    let s = sceneFor(st, 'h');
+    expect(zone(s, 'deck').tap).toEqual({ ok: true });
+    expect(knoepfe(s).map((k) => [k.id, k.ok])).toEqual([
+      ['shpickup', true],
+      ['shtry', true],
+      ['shplay', false],
+    ]);
+    S.P.h.hand = ['D5', 'H5', 'C6'];
+    s = sceneFor(st, 'h', 'shithead-probieren');
+    expect(zone(s, 'deck')).toMatchObject({ tap: { ok: true, leuchten: true }, sag: SH_UI.deckTry(S.deck.length) });
+    // Die anderen sehen dort keinen Zug, nur den Grund
+    expect(zone(sceneFor(st, 'a'), 'deck').tap).toEqual({ ok: false, grund: grund('any.notYourTurn', { p: 'h' }) });
+    // Mit leerem Nachziehstapel und beim blinden Spielen gibt es nichts zu probieren
+    S.deck = [];
+    s = sceneFor(st, 'h');
+    expect([zone(s, 'deck').tap, knoepfe(s).some((k) => k.id === 'shtry')]).toEqual([undefined, false]);
+  });
+
   it('Klartext: Namen bleiben wörtlich, kein HTML', () => {
     const { st } = table(3, 'swap', ['Mia', 'Tom & <b>', 'Kalle']);
     st.players[0].ready = true;
@@ -368,6 +409,29 @@ describe('Eingaben aus der App', () => {
     // Bis zur Antwort geht nichts zweites hinaus
     command({ t: 'antippen', id: 'hand:H9' });
     expect(errs()).toEqual(['tisch.busy']);
+  });
+
+  it('probieren: Tipp auf den Nachziehstapel und Knopf schicken denselben Zug, danach fliegt die Karte von dort', async () => {
+    for (const cmd of [{ t: 'antippen', id: 'deck' } as const, { t: 'knopf', id: 'shtry' } as const]) {
+      clean();
+      const { st, S } = table();
+      st.rules.sh.luck = true;
+      S.deck = ['HK', 'S4', ...S.deck.filter((c) => c !== 'HK' && c !== 'S4')];
+      const prev = await open(st, 'h');
+      command(cmd);
+      expect(doAct.mock.calls).toEqual([[{ type: 'shtry' }]]);
+      expect(errs()).toEqual([]);
+      const n = st.n;
+      expect(act(st, 'h', { type: 'shtry' })).toBeNull();
+      App.view = viewFor(st, 'h');
+      Object.assign(SEQ, { busy: true, prev, ov: { pile: ['C5', 'D8', 'HK'], burned: 0, myHand: null } });
+      const kino = shithead.kino!(
+        prev,
+        App.view,
+        st.log.filter((e) => e.n > n),
+      );
+      expect(kino?.schritte).toMatchObject([{ art: 'bewegen', teile: ['pile:HK'], von: 'deck', nach: 'pile' }]);
+    }
   });
 
   it('eine Karte, die nicht mehr da ist, und ein Tipp daneben', async () => {

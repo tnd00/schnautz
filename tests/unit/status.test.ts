@@ -192,6 +192,18 @@ describe('Statuszeile Shithead', () => {
     expect(text).toMatch(/^Du bist dran\. \| (Tippe gleiche Karten an und leg sie ab\.|Keine Karte passt\.)/);
   });
 
+  it('eigener Zug ohne passende Karte: Mit „Vom Stapel probieren“ steht die Wahl da, bis der Nachziehstapel leer ist', () => {
+    const st = play(table());
+    const me = turnOf(st);
+    st.sh!.pile = ['HA'];
+    st.sh!.P[me].hand = ['C5', 'D5', 'C6'];
+    expect(statusFor(st, me).text).toContain('Du musst den Stapel aufnehmen');
+    st.rules.sh.luck = true;
+    expect(statusFor(st, me).text).toContain('Probier dein Glück am Nachziehstapel');
+    st.sh!.deck = [];
+    expect(statusFor(st, me).text).toContain('Du musst den Stapel aufnehmen');
+  });
+
   it('fremder Zug: Name ist dran, nie „Du ist“', () => {
     const st = play(table());
     const other = st.players.find((p) => p.id !== turnOf(st))!.id;

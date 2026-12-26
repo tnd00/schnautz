@@ -401,6 +401,7 @@ function everyAction(st: State, pid: string, rng: Rng): Action[] {
     { type: 'shplay', from: rng() < 0.5 ? 'hand' : 'up', idx: idx() },
     { type: 'shpickup' },
     { type: 'shblind', i: n(3) },
+    { type: 'shtry' },
     { type: 'shthrow' },
     { type: 'shbomb' },
     { type: 'shunlock', id: n(4) },
@@ -450,7 +451,7 @@ describe('Zufallspartien: jede Aktion an jeden Platz in jeder Phase', () => {
     const all: readonly ActionType[] = [
       ...COMMON,
       ...['keep', 'take', 'swap', 'swapAll', 'pass', 'knock'],
-      ...['shswap', 'shready', 'shplay', 'shpickup', 'shblind', 'shthrow', 'shbomb', 'shunlock', 'shbet'],
+      ...['shswap', 'shready', 'shplay', 'shpickup', 'shblind', 'shtry', 'shthrow', 'shbomb', 'shunlock', 'shbet'],
       ...['dkattack', 'dkdefend', 'dktake', 'dkpass', 'dktransfer'],
       ...['cblook', 'cbdraw', 'cbcabo', 'cbswap', 'cbdiscard', 'cbpeek', 'cbspy', 'cbblind', 'cbskip', 'cbsnap'],
       ...['paroll', 'pahold', 'pascore'],
