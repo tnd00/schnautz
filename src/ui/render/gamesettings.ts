@@ -7,12 +7,15 @@
 import { CB_SNAP_SLOW_MS } from '../../game/cabo';
 import {
   CB_KAMI,
+  CB_ROUNDS,
   CB_TWO_DECKS,
   DEFAULT_RULES,
+  DK_FIRST_MAX,
   DK_FULL_DECK,
   PA_EXTRA,
   PA_EXTRA_BIG,
   PA_FIXED,
+  PA_SERVED,
   SH_TWO_DECKS,
   SH_WIN_MS,
   SH_WIN_SLOW_MS,
@@ -36,6 +39,8 @@ export const ICON_CHECK = svg('<path d="m5 12.5 4.5 4.5L19 7.5"/>', 3);
 const ICON_OFF = svg('<circle cx="12" cy="12" r="8"/><path d="M8 12h8"/>', 2.2);
 const ICON_CLOCK = svg('<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9.5 2.5h5"/>', 2);
 
+/** Kartenzahl bei Durak, 0 heißt automatisch */
+export const deckLabel = (n: number): string => (n ? String(n) : 'Auto');
 /** Zeit pro Zug als Wort: „20 s“ oder „aus“. */
 export const turnLabel = (s: number): string => (s ? `${s} s` : 'aus');
 /** Bei Pasch läuft die Uhr je Wurf (src/game/clock.ts) */
@@ -97,10 +102,24 @@ export function ruleDefs(r: Rules, g: GameKind): RuleDef[] {
           `Zwei Decks schon ab ${SH_TWO_DECKS - 1}`,
           `Ab ${SH_TWO_DECKS} Leuten wird immer mit zwei Decks gespielt`,
         ),
+        t('nine', '9 dreht die Richtung', 'Jede 9 dreht um, wer als Nächstes dran ist. Zu zweit passiert nichts'),
+        t(
+          'luck',
+          'Vom Stapel probieren',
+          'Statt einer Handkarte spielst du blind die oberste vom Nachziehstapel. Passt sie nicht, nimmst du alles auf',
+        ),
       ];
     }
     case 'durak': {
       const dr: DkRules = r.dk ?? DEFAULT_RULES.dk;
+      const d = (key: 'near' | 'five' | 'show' | 'six', label: string, sub: string): RuleDef => ({
+        attr: 'dkrule',
+        key,
+        on: dr[key],
+        def: DEFAULT_RULES.dk[key],
+        label,
+        sub,
+      });
       return [
         {
           attr: 'dkrule',
@@ -110,11 +129,35 @@ export function ruleDefs(r: Rules, g: GameKind): RuleDef[] {
           label: 'Weiterschieben',
           sub: 'Vor dem ersten Schlag legt der Verteidiger den gleichen Wert dazu, dann muss der Nächste ran',
         },
+        ...(dr.transfer
+          ? [
+              d(
+                'show',
+                'Trumpf zeigen',
+                'Zum Weiterschieben reicht es, den Trumpf vom gleichen Wert zu zeigen, er bleibt auf der Hand',
+              ),
+            ]
+          : []),
+        d('near', 'Nur Nachbarn legen nach', 'Nachlegen dürfen nur die beiden, die neben dem Verteidiger sitzen'),
+        d(
+          'five',
+          `Erster Angriff höchstens ${DK_FIRST_MAX}`,
+          `Bis der erste Angriff abgewehrt ist, passen nur ${DK_FIRST_MAX} Karten auf den Tisch`,
+        ),
+        d(
+          'six',
+          'Trumpfsechs tauschen',
+          'Wer den kleinsten Trumpf hat, tauscht ihn jederzeit gegen die offene Karte unter dem Stapel',
+        ),
       ];
     }
     case 'cabo': {
       const cr: CbRules = r.cb ?? DEFAULT_RULES.cb;
-      const c = (key: 'minus' | 'king' | 'steal' | 'guard' | 'slow', label: string, sub: string): RuleDef => ({
+      const c = (
+        key: 'minus' | 'king' | 'steal' | 'guard' | 'slow' | 'rounds' | 'among' | 'fifth',
+        label: string,
+        sub: string,
+      ): RuleDef => ({
         attr: 'cbrule',
         key,
         on: cr[key],
@@ -170,11 +213,14 @@ export function ruleDefs(r: Rules, g: GameKind): RuleDef[] {
           'Rufer geschützt',
           'Aus Cambio, nach dem Ruf sicher vor Tausch und Schnappen, schnappt aber auch selbst nicht mehr',
         ),
+        c('rounds', 'Vier Runden', `Nach ${CB_ROUNDS} Runden ist Schluss, Zielpunkte gibt es dann nicht`),
+        c('among', 'Fremde Karten tauschen', 'Beim Blindtausch darfst du auch die Karten von zwei anderen vertauschen'),
+        c('fifth', 'Falsch gerufen, fünf Karten', 'Wer falsch ruft, beginnt die nächste Runde mit einer Karte mehr'),
       ];
     }
     case 'schnautz': {
       const t = (
-        key: 'feuer' | 'dealerChoice' | 'knockFirst' | 'knockDouble',
+        key: 'feuer' | 'dealerChoice' | 'knockFirst' | 'knockDouble' | 'oneSwim' | 'low21' | 'noPass',
         label: string,
         sub: string,
       ): RuleDef => ({
@@ -190,6 +236,17 @@ export function ruleDefs(r: Rules, g: GameKind): RuleDef[] {
         t('dealerChoice', 'Geber bekommt ein zweites Blatt', 'Behalten oder blind tauschen'),
         t('knockFirst', 'Klopfen sofort erlaubt', 'Sonst erst, wenn jeder einmal dran war'),
         t('knockDouble', 'Klopfer verliert doppelt', 'Wer klopft und am wenigsten hat, verliert zwei Leben'),
+        t(
+          'oneSwim',
+          'Nur einer schwimmt',
+          'Nur wer als Erstes kein Leben mehr hat, schwimmt. Alle anderen sind mit dem letzten Leben raus',
+        ),
+        t(
+          'low21',
+          'Unter 21 zahlt mit',
+          'Wer höchstens 20 hat, verliert ein Leben, dazu der Schlechteste darüber. Das beste Blatt zahlt nie',
+        ),
+        t('noPass', 'Ohne Schieben', 'Wer dran ist, tauscht oder klopft'),
       ];
     }
     case 'pasch': {
@@ -239,6 +296,17 @@ export function ruleDefs(r: Rules, g: GameKind): RuleDef[] {
           'Ab und zu kullert ein Würfel über die Kante und wird neu geworfen, nur fürs Auge',
           'Kein Würfel fällt vom Tisch, alle bleiben brav liegen.',
         ),
+        t('save', 'Würfe aufsparen', 'Nicht gebrauchte Würfe bleiben dir für später'),
+        ...(pr.short
+          ? []
+          : [
+              t(
+                'served',
+                'Serviert',
+                `Full House, Straße, Viererpasch oder Pasch gleich im ersten Wurf gibt ${PA_SERVED} Punkte extra`,
+              ),
+            ]),
+        t('low', 'Wenigste Punkte gewinnen', 'Alles verkehrt herum, wer am Ende am wenigsten hat, gewinnt'),
       ];
     }
     default:
@@ -252,7 +320,7 @@ export function ruleNote(g: GameKind): string {
     case 'shithead':
       return 'Vier gleiche Karten hintereinander sind immer eine Bombe und verbrennen den Stapel. Wer die vierte legt, ist gleich nochmal dran.';
     case 'durak':
-      return `Bis ${zuWord(DK_FULL_DECK - 1)} spielt ihr mit 36 Karten von der 6 bis zum Ass, ab ${DK_FULL_DECK} Leuten mit allen 52. Wer als Letzter Karten hat, ist der Durak und trägt den ${LOSER_MARK.durak}.`;
+      return `Ohne feste Kartenzahl spielt ihr bis ${zuWord(DK_FULL_DECK - 1)} mit 36 Karten von der 6 bis zum Ass, ab ${DK_FULL_DECK} Leuten mit allen 52. Wer als Letzter Karten hat, ist der Durak und trägt den ${LOSER_MARK.durak}.`;
     case 'cabo':
       return `Ab ${CB_TWO_DECKS} Leuten wird mit zwei Decks gespielt. Wer am Ende die wenigsten Punkte hat, wird ${CABO_KING_HTML} und behält die Krone, bis jemand anderes gewinnt.`;
     case 'pasch':
@@ -273,6 +341,7 @@ export function deviations(r: Rules, g: GameKind): string[] {
   const s = r.turnSecs;
   if (g === 'schnautz' && r.lives !== DEFAULT_RULES.lives)
     out.push(`<li class="rc on num">${num(r.lives)} Leben pro Person</li>`);
+  if (g === 'durak' && r.dk?.deck) out.push(`<li class="rc on num">${num(r.dk.deck)} Karten</li>`);
   const target = (r.cb ?? DEFAULT_RULES.cb).target;
   if (g === 'cabo' && target !== DEFAULT_RULES.cb.target)
     out.push(`<li class="rc on num">Bis ${num(target)} Punkte</li>`);
@@ -294,6 +363,7 @@ export function deviations(r: Rules, g: GameKind): string[] {
 export function deviationWords(r: Rules, g: GameKind): string[] {
   const out: string[] = [];
   if (g === 'schnautz' && r.lives !== DEFAULT_RULES.lives) out.push(`${num(r.lives)} Leben`);
+  if (g === 'durak' && r.dk?.deck) out.push(`${num(r.dk.deck)} Karten`);
   const target = (r.cb ?? DEFAULT_RULES.cb).target;
   if (g === 'cabo' && target !== DEFAULT_RULES.cb.target) out.push(`bis ${num(target)} Punkte`);
   if (r.turnSecs !== turnDefault(g)) out.push(r.turnSecs ? `${num(r.turnSecs)} s ${perTurn(g)}` : 'ohne Zeitlimit');
@@ -320,6 +390,12 @@ export function deviationNotes(r: Rules, g: GameKind): DeviationNote[] {
       title: `${num(r.lives)} Leben`,
       text: `Alle starten mit ${num(r.lives)} statt ${DEFAULT_RULES.lives} Leben.`,
       rule: 'lives',
+    });
+  if (g === 'durak' && r.dk?.deck)
+    out.push({
+      title: `${num(r.dk.deck)} Karten`,
+      text: `Gespielt wird mit ${num(r.dk.deck)} Karten. Reichen sie nicht für alle, kommt das nächstgrößere Deck.`,
+      rule: 'deck',
     });
   const target = (r.cb ?? DEFAULT_RULES.cb).target;
   if (g === 'cabo' && target !== DEFAULT_RULES.cb.target)

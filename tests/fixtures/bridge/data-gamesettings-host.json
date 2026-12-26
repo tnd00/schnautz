@@ -74,6 +74,27 @@
         "value": false
       },
       {
+        "key": "cb.rounds",
+        "title": "Vier Runden",
+        "text": "Nach 4 Runden ist Schluss, Zielpunkte gibt es dann nicht",
+        "kind": "toggle",
+        "value": false
+      },
+      {
+        "key": "cb.among",
+        "title": "Fremde Karten tauschen",
+        "text": "Beim Blindtausch darfst du auch die Karten von zwei anderen vertauschen",
+        "kind": "toggle",
+        "value": false
+      },
+      {
+        "key": "cb.fifth",
+        "title": "Falsch gerufen, fünf Karten",
+        "text": "Wer falsch ruft, beginnt die nächste Runde mit einer Karte mehr",
+        "kind": "toggle",
+        "value": false
+      },
+      {
         "key": "turnSecs",
         "title": "Zeit pro Zug",
         "text": "Danach zieht die KI einmal für dich, nach drei verpassten Zügen am Stück, bis du wieder da bist. Beim Ansehen nach 60 s, mit Fähigkeit 10 s später",

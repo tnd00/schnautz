@@ -81,6 +81,9 @@ export const REJECT_CODES = [
   'sh.noFit',
   'sh.pileEmpty',
   'sh.blindLast',
+  // Zusatzregel „Vom Stapel probieren“ (2.33)
+  'sh.luckOff',
+  'sh.luckEmpty',
   // Durak
   'dk.defending',
   'dk.notLead',
@@ -106,6 +109,14 @@ export const REJECT_CODES = [
   'dk.oneCard',
   // Ziehen: verteidigen auf die freie Tischfläche, wenn nicht genau ein offener Angriff passt (nur aus dropOf)
   'dk.dropPair',
+  // Zusatzregeln (2.33): Nachbarn, Trumpf zeigen, Trumpfsechs tauschen
+  'dk.notNear',
+  'dk.showOff',
+  'dk.showNone',
+  'dk.shown',
+  'dk.sixOff',
+  'dk.sixNone',
+  'dk.sixGone',
   // Cabo
   'cb.peekOver',
   'cb.pickTwo',
@@ -137,6 +148,8 @@ export const REJECT_CODES = [
   'cb.guardSelf',
   'cb.stealOff',
   'cb.pickGive',
+  // Zusatzregel „Fremde Karten tauschen“ (2.33)
+  'cb.amongOff',
   // Pasch (Plan Hub)
   'pa.noRoll',
   'pa.noRolls',
@@ -161,6 +174,8 @@ export const REJECT_CODES = [
   'sz.choosing',
   'sz.knocked',
   'sz.knockEarly',
+  // Zusatzregel „Ohne Schieben“ (2.33)
+  'sz.noPass',
   // Tipps
   'bet.closed',
   'bet.notDone',

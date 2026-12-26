@@ -53,11 +53,48 @@ function sheetRows(r: Rules, g: GameKind): { titles: string[]; texts: string[] }
 }
 
 const KEYS: Record<GameKind, string[]> = {
-  schnautz: ['lives', 'feuer', 'dealerChoice', 'knockFirst', 'knockDouble', 'turnSecs'],
-  shithead: ['sh.two', 'sh.ten', 'sh.seven', 'sh.three', 'sh.eight', 'sh.four', 'sh.cut', 'sh.deck5', 'turnSecs'],
-  durak: ['dk.transfer', 'turnSecs'],
-  cabo: ['cb.target', 'cb.open', 'cb.snap', 'cb.kami', 'cb.minus', 'cb.king', 'cb.steal', 'cb.guard', 'turnSecs'],
-  pasch: ['pa.more', 'pa.force', 'pa.hundred', 'pa.call', 'pa.order', 'pa.short', 'pa.drop', 'turnSecs'],
+  schnautz: ['lives', 'feuer', 'dealerChoice', 'knockFirst', 'knockDouble', 'oneSwim', 'low21', 'noPass', 'turnSecs'],
+  shithead: [
+    'sh.two',
+    'sh.ten',
+    'sh.seven',
+    'sh.three',
+    'sh.eight',
+    'sh.four',
+    'sh.cut',
+    'sh.deck5',
+    'sh.nine',
+    'sh.luck',
+    'turnSecs',
+  ],
+  durak: ['dk.deck', 'dk.transfer', 'dk.near', 'dk.five', 'dk.six', 'turnSecs'],
+  cabo: [
+    'cb.target',
+    'cb.open',
+    'cb.snap',
+    'cb.kami',
+    'cb.minus',
+    'cb.king',
+    'cb.steal',
+    'cb.guard',
+    'cb.rounds',
+    'cb.among',
+    'cb.fifth',
+    'turnSecs',
+  ],
+  pasch: [
+    'pa.more',
+    'pa.force',
+    'pa.hundred',
+    'pa.call',
+    'pa.order',
+    'pa.short',
+    'pa.drop',
+    'pa.save',
+    'pa.served',
+    'pa.low',
+    'turnSecs',
+  ],
 };
 
 describe('gameSettingsDoc', () => {
@@ -147,7 +184,15 @@ describe('gameSettingsDoc', () => {
   it('Pasch: verdeckte Schalter fehlen wie im Bogen, Zurücksetzen nimmt sie trotzdem mit', () => {
     const st = table('pasch', { pa: { hundred: true, short: true } });
     const doc = gameSettingsDoc(viewFor(st, 'h'));
-    expect(doc.items.map((i) => i.key)).toEqual(['pa.call', 'pa.order', 'pa.short', 'pa.drop', 'turnSecs']);
+    expect(doc.items.map((i) => i.key)).toEqual([
+      'pa.call',
+      'pa.order',
+      'pa.short',
+      'pa.drop',
+      'pa.save',
+      'pa.low',
+      'turnSecs',
+    ]);
     expect(doc.items.map((i) => i.title)).toEqual(sheetRows(st.rules, 'pasch').titles);
     expect(doc.reset).toEqual({ 'pa.hundred': DEFAULT_RULES.pa.hundred, 'pa.short': DEFAULT_RULES.pa.short });
   });

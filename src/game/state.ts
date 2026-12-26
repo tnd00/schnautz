@@ -4,6 +4,7 @@ import {
   CB_TARGETS,
   cloneRules,
   DEFAULT_RULES,
+  DK_DECKS,
   LOG_LIMIT,
   MAX_SEATS,
   MIN_SEATS,
@@ -265,11 +266,35 @@ export function dropVote(st: State, id: string): void {
   if (!Object.keys(st.votes).length) delete st.votes;
 }
 
-const BOOL_RULES = ['feuer', 'dealerChoice', 'knockFirst', 'knockDouble'] as const;
-const SH_BOOL_RULES = ['two', 'three', 'seven', 'ten', 'eight', 'four', 'cut', 'deck5', 'slow'] as const;
-const DK_BOOL_RULES = ['transfer'] as const;
-const CB_BOOL_RULES = ['snap', 'open', 'minus', 'king', 'steal', 'guard', 'kami', 'slow'] as const;
-const PA_BOOL_RULES = ['more', 'short', 'force', 'call', 'order', 'hundred', 'drop'] as const;
+const BOOL_RULES = ['feuer', 'dealerChoice', 'knockFirst', 'knockDouble', 'oneSwim', 'low21', 'noPass'] as const;
+const SH_BOOL_RULES = [
+  'two',
+  'three',
+  'seven',
+  'ten',
+  'eight',
+  'four',
+  'cut',
+  'deck5',
+  'slow',
+  'nine',
+  'luck',
+] as const;
+const DK_BOOL_RULES = ['transfer', 'near', 'five', 'show', 'six'] as const;
+const CB_BOOL_RULES = [
+  'snap',
+  'open',
+  'minus',
+  'king',
+  'steal',
+  'guard',
+  'kami',
+  'slow',
+  'rounds',
+  'among',
+  'fifth',
+] as const;
+const PA_BOOL_RULES = ['more', 'short', 'force', 'call', 'order', 'hundred', 'drop', 'save', 'served', 'low'] as const;
 
 /** Übernimmt nur bekannte Regeln mit gültigen Werten, alles andere bleibt wie vorher. */
 export function sanitizeRules(r: unknown, old?: Rules): Rules {
@@ -322,6 +347,7 @@ export function sanitizeRules(r: unknown, old?: Rules): Rules {
     DK_BOOL_RULES.forEach((k) => {
       if (k in dk) o.dk[k] = !!dk[k];
     });
+    if (DK_DECKS.includes(dk.deck as number)) o.dk.deck = dk.deck as number;
   }
   if (src.pa && typeof src.pa === 'object') {
     const pa = src.pa as Record<string, unknown>;
@@ -329,9 +355,12 @@ export function sanitizeRules(r: unknown, old?: Rules): Rules {
       if (k in pa) o.pa[k] = !!pa[k];
     });
   }
-  // „Mehr Zeit“ hängt an seiner Regel. Ohne sie zählte es unsichtbar als Sonderregel
+  // Was an einer anderen Regel hängt, fällt mit ihr weg. Sonst zählte es unsichtbar als Sonderregel
   if (!o.sh.four) o.sh.slow = false;
   if (!o.cb.snap) o.cb.slow = false;
+  if (!o.dk.transfer) o.dk.show = false;
+  if (o.cb.rounds) o.cb.target = DEFAULT_RULES.cb.target;
+  if (o.pa.short) o.pa.served = false;
   return o;
 }
 
@@ -372,7 +401,13 @@ export function migrate(st: State): void {
   if (typeof st.rules.turnSecs !== 'number') st.rules.turnSecs = DEFAULT_RULES.turnSecs;
   if (!st.rules.sh) st.rules.sh = { ...DEFAULT_RULES.sh };
   if (!st.rules.dk || typeof st.rules.dk !== 'object') st.rules.dk = { ...DEFAULT_RULES.dk };
-  if (typeof st.rules.dk.transfer !== 'boolean') st.rules.dk.transfer = DEFAULT_RULES.dk.transfer;
+  DK_BOOL_RULES.forEach((k) => {
+    if (typeof st.rules.dk[k] !== 'boolean') st.rules.dk[k] = DEFAULT_RULES.dk[k];
+  });
+  if (!DK_DECKS.includes(st.rules.dk.deck)) st.rules.dk.deck = DEFAULT_RULES.dk.deck;
+  BOOL_RULES.forEach((k) => {
+    if (typeof st.rules[k] !== 'boolean') st.rules[k] = DEFAULT_RULES[k];
+  });
   if (!st.rules.cb || typeof st.rules.cb !== 'object') st.rules.cb = { ...DEFAULT_RULES.cb };
   CB_BOOL_RULES.forEach((k) => {
     if (typeof st.rules.cb[k] !== 'boolean') st.rules.cb[k] = DEFAULT_RULES.cb[k];

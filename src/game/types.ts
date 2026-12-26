@@ -28,11 +28,25 @@ export interface ShRules {
   deck5: boolean;
   /** „Mehr Zeit“ (Frage 107): Das 4er-Fenster steht SH_WIN_SLOW_MS offen, nur mit `four` */
   slow: boolean;
+  /** Zusatzregeln (2.33): Jede 9 dreht die Richtung, vier Gleiche und Bombe nicht */
+  nine: boolean;
+  /** Statt einer Handkarte blind die oberste vom Nachziehstapel spielen. Passt sie nicht, nimmt man alles auf */
+  luck: boolean;
 }
 
-/** Durak: Weiterschieben (Perevodnoy) an oder aus */
+/** Durak: Weiterschieben (Perevodnoy) an oder aus, dazu die Zusatzregeln (2.33) */
 export interface DkRules {
   transfer: boolean;
+  /** Kartenzahl aus DK_DECKS, 0 heißt automatisch. Reicht sie nicht für alle, gilt das nächstgrößere Deck */
+  deck: number;
+  /** Nachlegen dürfen nur die Nachbarn des Verteidigers */
+  near: boolean;
+  /** Bis zum ersten abgewehrten Angriff höchstens DK_FIRST_MAX Karten */
+  five: boolean;
+  /** Weiterschieben auch durch Zeigen des Trumpfs vom gleichen Wert, nur mit `transfer` */
+  show: boolean;
+  /** Kleinster Trumpf gegen die offene Karte unter dem Stapel */
+  six: boolean;
 }
 
 /** Cabo: Wer mehr als so viele Punkte hat, beendet die Partie. Schnappen außer der Reihe an oder aus */
@@ -53,6 +67,12 @@ export interface CbRules {
   kami: boolean;
   /** „Mehr Zeit“ (Frage 107): Schnappen zählt noch CB_SNAP_SLOW_MS nach dem Überdecken, nur mit `snap` */
   slow: boolean;
+  /** Zusatzregeln (2.33): Schluss nach CB_ROUNDS Runden, `target` gilt dann nicht */
+  rounds: boolean;
+  /** Der Blindtausch geht auch zwischen zwei anderen */
+  among: boolean;
+  /** Wer falsch ruft, beginnt die nächste Runde mit einer Karte mehr */
+  fifth: boolean;
 }
 
 /** Pasch (Plan Hub): Einstellungen in der Lobby */
@@ -77,6 +97,12 @@ export interface PaRules {
   hundred: boolean;
   /** „Würfel fällt vom Tisch“, Standard an: Ab und zu kullert ein Würfel über den Rand und wird neu geworfen (nur Anzeige) */
   drop: boolean;
+  /** Zusatzregeln (2.33): Nicht gebrauchte Würfe bleiben für später */
+  save: boolean;
+  /** Eine Kombination im ersten Wurf gibt PA_SERVED dazu, nicht in der kurzen Partie */
+  served: boolean;
+  /** Wer am Ende am wenigsten hat, gewinnt */
+  low: boolean;
 }
 
 export interface Rules {
@@ -102,6 +128,12 @@ export interface Rules {
   dealerChoice: boolean;
   knockFirst: boolean;
   knockDouble: boolean;
+  /** Schnautz, Zusatzregeln (2.33): Nur wer als Erstes kein Leben mehr hat, schwimmt */
+  oneSwim: boolean;
+  /** Schnautz: Alle bis 20 verlieren ein Leben, dazu der Schlechteste darüber */
+  low21: boolean;
+  /** Schnautz: Schieben gibt es nicht, nur tauschen oder klopfen */
+  noPass: boolean;
   sh: ShRules;
   dk: DkRules;
   cb: CbRules;

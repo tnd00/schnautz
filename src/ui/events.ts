@@ -357,6 +357,9 @@ function onAction(a: string, t: HTMLElement, viaCar = false): void {
     case 'cbtarget':
       doAct({ type: 'rules', rules: { cb: { target: Number(t.dataset.v) } } });
       break;
+    case 'dkdeck':
+      doAct({ type: 'rules', rules: { dk: { deck: Number(t.dataset.v) } } });
+      break;
     case 'shu':
       shTap('u', i);
       break;

@@ -7,13 +7,13 @@
  */
 import { rejectText, ctxOfView } from '../../content/texts';
 import { CB_POWER_SECS, paFirstSecs } from '../../game/clock';
-import { CB_TARGETS, DEFAULT_RULES, openTurnSecs, TURN_SECS } from '../../game/constants';
+import { CB_TARGETS, DEFAULT_RULES, DK_DECKS, openTurnSecs, TURN_SECS } from '../../game/constants';
 import { unreachable } from '../../game/games';
 import { rj } from '../../game/reject';
 import type { GameKind, Rules, View } from '../../game/types';
 import { num } from '../dom';
 import { pById } from '../helpers';
-import { perTurn, resetRulesFor, ruleDefs, turnLabel, type RuleDef } from './gamesettings';
+import { deckLabel, perTurn, resetRulesFor, ruleDefs, turnLabel, type RuleDef } from './gamesettings';
 
 type Value = boolean | number | string;
 
@@ -77,7 +77,14 @@ const LIVES_MAX = 6;
 /** Zahlen und Auswahl, die es nur in einem Spiel gibt: Leben bei Schnautz, Zielpunkte bei Cabo. */
 export type ExtraDef =
   | { key: 'lives'; title: string; sub: string; value: number; def: number }
-  | { key: 'cb.target'; title: string; sub: string; value: number; def: number; options: readonly number[] };
+  | {
+      key: 'cb.target' | 'dk.deck';
+      title: string;
+      sub: string;
+      value: number;
+      def: number;
+      options: readonly number[];
+    };
 
 export function extraDef(r: Rules, g: GameKind): ExtraDef | null {
   switch (g) {
@@ -89,7 +96,17 @@ export function extraDef(r: Rules, g: GameKind): ExtraDef | null {
         value: r.lives,
         def: DEFAULT_RULES.lives,
       };
+    case 'durak':
+      return {
+        key: 'dk.deck',
+        title: 'Kartenzahl',
+        sub: 'Auto heißt 36, ab 7 Leuten 52. 24 reichen bis 4 Leute, danach kommt das nächstgrößere Deck',
+        value: (r.dk ?? DEFAULT_RULES.dk).deck,
+        def: DEFAULT_RULES.dk.deck,
+        options: DK_DECKS,
+      };
     case 'cabo':
+      if (r.cb?.rounds) return null;
       return {
         key: 'cb.target',
         title: 'Zielpunkte',
@@ -99,7 +116,6 @@ export function extraDef(r: Rules, g: GameKind): ExtraDef | null {
         options: CB_TARGETS,
       };
     case 'shithead':
-    case 'durak':
     case 'pasch':
       return null;
     default:
@@ -140,7 +156,7 @@ function itemsOf(r: Rules, g: GameKind): GameSettingsItem[] {
             text: x.sub,
             kind: 'choice',
             value: x.value,
-            options: x.options.map((n) => ({ value: n, label: String(num(n)) })),
+            options: x.options.map((n) => ({ value: n, label: x.key === 'dk.deck' ? deckLabel(n) : String(num(n)) })),
           },
         ];
   const s = r.turnSecs;

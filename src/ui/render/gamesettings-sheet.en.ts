@@ -14,6 +14,7 @@ import { $opt, esc, num } from '../dom';
 import { pById } from '../helpers';
 import { MARK } from '../gamestickers';
 import {
+  deckLabel,
   deviations,
   ICON_MINUS,
   ICON_PLUS,
@@ -62,8 +63,9 @@ function extraRow(r: Rules, g: GameKind, edit: boolean, flip: boolean): string {
       `<b class="st-num snum${flip ? ' st-flip' : ''}">${num(d.value)}</b>` +
       `<button class="stp" data-act="lives" data-d="1" aria-label="one life more"${dis(edit)}>${ICON_PLUS}</button></div></div>`
     );
+  const deck = d.key === 'dk.deck';
   const btn = (n: number) =>
-    `<button class="st-num seg${d.value === n ? ' on' : ''}" data-act="cbtarget" data-v="${n}" aria-pressed="${d.value === n}"${dis(edit)}>${num(n)}</button>`;
+    `<button class="st-num seg${d.value === n ? ' on' : ''}" data-act="${deck ? 'dkdeck' : 'cbtarget'}" data-v="${n}" aria-pressed="${d.value === n}"${dis(edit)}>${deck ? deckLabel(n) : num(n)}</button>`;
   return head + `<div class="segs" role="group" aria-label="${d.title}">${d.options.map(btn).join('')}</div></div>`;
 }
 

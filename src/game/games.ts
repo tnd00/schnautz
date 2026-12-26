@@ -139,6 +139,9 @@ export function resetRulesFor(g: GameKind): Partial<Rules> {
         dealerChoice: d.dealerChoice,
         knockFirst: d.knockFirst,
         knockDouble: d.knockDouble,
+        oneSwim: d.oneSwim,
+        low21: d.low21,
+        noPass: d.noPass,
       };
     case 'shithead':
       return { ...base, sh: d.sh };

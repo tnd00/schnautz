@@ -19,6 +19,9 @@ export const DEFAULT_RULES: Readonly<Rules> = {
   dealerChoice: true,
   knockFirst: false,
   knockDouble: false,
+  oneSwim: false,
+  low21: false,
+  noPass: false,
   sh: {
     two: true,
     three: true,
@@ -29,8 +32,10 @@ export const DEFAULT_RULES: Readonly<Rules> = {
     cut: true,
     deck5: false,
     slow: false,
+    nine: false,
+    luck: false,
   },
-  dk: { transfer: false },
+  dk: { transfer: false, deck: 0, near: false, five: false, show: false, six: false },
   cb: {
     target: 100,
     snap: false,
@@ -41,8 +46,22 @@ export const DEFAULT_RULES: Readonly<Rules> = {
     guard: false,
     kami: true,
     slow: false,
+    rounds: false,
+    among: false,
+    fifth: false,
   },
-  pa: { more: true, short: false, force: false, call: false, order: false, hundred: false, drop: true },
+  pa: {
+    more: true,
+    short: false,
+    force: false,
+    call: false,
+    order: false,
+    hundred: false,
+    drop: true,
+    save: false,
+    served: false,
+    low: false,
+  },
 };
 
 export const EMOTES: readonly string[] = ['😂', '🫵', '🤡', '💩', '🔥', '😭', '👏', '🙈', '🤝', '🙏'];
@@ -141,6 +160,8 @@ export const MAX_SEATS: Readonly<Record<GameKind, number>> = { schnautz: 8, shit
 /** Cabo: vier Karten je Person, ab so vielen Leuten zwei Decks, wählbare Zielpunkte */
 export const CB_HAND = 4;
 export const CB_TWO_DECKS = 7;
+/** Zusatzregel „Vier Runden“ (2.33) */
+export const CB_ROUNDS = 4;
 export const CB_TARGETS: readonly number[] = [50, 100];
 /** Cabo: falsches Cabo kostet so viel, Kamikaze gibt allen anderen so viel, genau so viele Punkte fallen einmal zurück */
 export const CB_PENALTY = 10;
@@ -157,6 +178,9 @@ export const DK_MAX_ATTACK = 6;
 export const DK_FULL_DECK = 7;
 /** Durak mit 36 Karten spielt von der 6 aufwärts */
 export const DK_RANKS: readonly Rank[] = ['6', '7', '8', '9', '10', 'B', 'D', 'K', 'A'];
+/** Zusatzregeln (2.33): wählbare Kartenzahl (0 automatisch) und Grenze bis zum ersten abgewehrten Angriff */
+export const DK_DECKS: readonly number[] = [0, 24, 36, 52];
+export const DK_FIRST_MAX = 5;
 /** Ab so vielen Leuten spielt Shithead immer mit zwei Decks, eins weniger auf Wunsch. */
 export const SH_TWO_DECKS = 6;
 /** Wählbare Zeiten pro Zug in Sekunden, 0 heißt aus. */
@@ -223,6 +247,8 @@ export const PA_FIXED: Readonly<Partial<Record<PaField, number>>> = { full: 25, 
 export const PA_EXTRA = 50;
 /** Weitere Pasche mit der Hausregel „Weitere Pasche 100“ (Yahtzee) */
 export const PA_EXTRA_BIG = 100;
+/** Zusatzregel „Serviert“ (2.33): so viel mehr gibt eine Kombination im ersten Wurf */
+export const PA_SERVED = 5;
 /** Schnautz und Cabo: so lange wartet die nächste Runde, wenn nicht alle bereit sind */
 export const AUTO_NEXT_MS = 10_000;
 
