@@ -65,9 +65,15 @@ export function botSchnautz(v: View, rng: Rng | undefined, lvl: BotLevel = 'norm
     (cfg.sloppy || opts[0].val - cur.v < 5)
   ) {
     // Menschlicher Fehler: eine knapp schlechtere Option, aber nie ein grober Patzer
-    const close = cfg.sloppy ? opts.slice(1) : opts.slice(1).filter((o) => opts[0].ev - o.ev <= 3 && o.ev > curEv);
+    let close = cfg.sloppy ? opts.slice(1) : opts.slice(1).filter((o) => opts[0].ev - o.ev <= 3 && o.ev > curEv);
+    // „Unter 21 zahlt mit“: Wer über 20 kommen kann, bleibt nicht aus Versehen darunter
+    if (R.low21 && opts[0].val > 20) close = close.filter((o) => o.val > 20);
     if (close.length) best = close[Math.floor(botRand(rng) * close.length)];
   }
   const gain = lastMove ? best.val - cur.v : best.ev - curEv;
-  return gain > 0.01 ? best.a : { type: 'pass' };
+  if (gain > 0.01) return best.a;
+  if (!R.noPass) return { type: 'pass' };
+  // „Ohne Schieben“: Ein schwaches Blatt tauscht noch etwas weiter, geklopft wird spätestens nach der dritten Runde
+  if (canKnock && (cur.v > 20 || v.turns >= active * 3)) return { type: 'knock' };
+  return (lastMove ? opts.reduce((x, y) => (y.val > x.val ? y : x)) : opts[0]).a;
 }

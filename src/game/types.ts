@@ -444,6 +444,8 @@ export interface ShState {
   bets?: Record<string, ShBet>;
   /** W36: Bomben (vier Gleiche verbrannt) je Platz in dieser Partie, fehlt ohne */
   bombs?: Record<string, number>;
+  /** „9 dreht die Richtung“: Es geht gerade gegen den Uhrzeigersinn, fehlt sonst */
+  rev?: true;
 }
 
 /** Krone für den letzten Sieger, Titel für den letzten Verlierer (Shithead), je Spiel */
@@ -633,7 +635,8 @@ export interface LastMove {
   thrown?: boolean;
 }
 
-export type ShSource = 'hand' | 'up' | 'down';
+/** `deck`: blind vom Nachziehstapel gespielt („Vom Stapel probieren“) */
+export type ShSource = 'hand' | 'up' | 'down' | 'deck';
 
 /** Was sich werfen lässt, ab Gummihuhn Kosmetik (W38) als Bild */
 export type TossItem =
@@ -738,7 +741,10 @@ export type LogEntry = LogBase &
     /** cut: außer der Reihe, jemand anderes war dran (nicht zu verwechseln mit rules.sh.cut, der Regel „Bombe einwerfen“) */
     | { k: 'shburn'; four: boolean; cut: boolean; cnt: number }
     | { k: 'shpickup'; cnt: number }
-    | { k: 'shblindfail'; card: Card; cnt: number }
+    /** `src`: vom Nachziehstapel probiert („Vom Stapel probieren“), fehlt bei einer verdeckten Tischkarte */
+    | { k: 'shblindfail'; card: Card; cnt: number; src?: 'deck' }
+    /** „9 dreht die Richtung“: Ab jetzt geht es andersherum */
+    | { k: 'shturn' }
     | { k: 'shdone'; place: number }
     | { k: 'shend'; hits?: Record<string, { q: number; name: string }> }
     | { k: 'shbet'; on: string; onName: string; q: number }
@@ -945,6 +951,8 @@ export type Action =
   | { type: 'shplay'; from: 'hand' | 'up'; idx: number[] }
   | { type: 'shpickup' }
   | { type: 'shblind'; i: number }
+  /** „Vom Stapel probieren“: oberste Karte vom Nachziehstapel blind spielen */
+  | { type: 'shtry' }
   | { type: 'shthrow' }
   | { type: 'shbomb' }
   | { type: 'shunlock'; id: number }

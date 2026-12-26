@@ -8,7 +8,7 @@ import { sfx } from '../sound';
 import { shitheadCeremony } from '../ceremony';
 import { ZER_SHDONE_MS } from '../ceremony-plan';
 import { taunt } from '../taunts';
-import { burnAnn, burnMsg } from './sequence';
+import { blindMsg, burnAnn, burnMsg } from './sequence';
 import { SH_FX } from '../../content/texts/ui-sz-sh';
 
 /**
@@ -24,7 +24,7 @@ export function shitheadEffect(c: LevelCtx, e: LogEntry): void {
   const cue = cueOf(e, c);
   if (!seqd) {
     if ((e.k === 'shplay' || e.k === 'shblindfail' || e.k === 'shthrow') && !mine)
-      sfx(e.k === 'shblindfail' || (e.k === 'shplay' && e.src === 'down') ? 'flip' : 'card');
+      sfx(e.k === 'shblindfail' || (e.k === 'shplay' && (e.src === 'down' || e.src === 'deck')) ? 'flip' : 'card');
     if (e.k === 'shpickup' && !mine) sfx('take');
     switch (e.k) {
       case 'shburn': {
@@ -48,7 +48,7 @@ export function shitheadEffect(c: LevelCtx, e: LogEntry): void {
         emit(cue, { pid: e.p, text: SH_FX.bomb, mine: SH_FX.bombMine });
         break;
       case 'shplay':
-        emit(cue, { pid: e.p, text: SH_FX.blindOk, mine: SH_FX.blindOkMine });
+        emit(cue, { pid: e.p, ...blindMsg(e.src, true) });
         break;
       case 'shpickup': {
         const n = num(e.cnt);
@@ -63,14 +63,15 @@ export function shitheadEffect(c: LevelCtx, e: LogEntry): void {
       case 'shblindfail':
         emit(cue, {
           pid: e.p,
-          text: SH_FX.blindFail,
-          mine: SH_FX.blindFailMine,
+          ...blindMsg(e.src, false),
           sfx: 'nope',
           taunt: mine ? taunt('blindFailSelf', null, e.n) : taunt('blindFailOther', { name: nm }, e.n),
         });
         break;
     }
   }
+  // Nach dem Ablauf, die 9 liegt dann schon
+  if (e.k === 'shturn') emit(cue, { pid: e.p, text: SH_FX.turn, mine: SH_FX.turnMine });
   if (e.k === 'shdone') {
     // Direkt vor der Zeremonie nur kurz, der Spruch für Platz 1 steht dann im Ergebnisfenster
     const toEnd = fresh.some((x) => x.k === 'shend' && x.p);

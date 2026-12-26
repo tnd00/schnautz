@@ -92,7 +92,7 @@ const KINDS = Object.keys(LOG);
 const REASONS = ['feuer', 'schnautz', 'knock', 'shithead', 'durak', 'cabo'];
 const HAND_KINDS = ['none', 'feuer', 'drei', 'schnautz', 'normal'];
 const LIFE_TO = ['out', 'swim', 'life'];
-const SOURCES = ['hand', 'up', 'down'];
+const SOURCES = ['hand', 'up', 'down', 'deck'];
 const POWERS = ['peek', 'spy', 'swap', 'king'];
 const FROM = ['deck', 'pile'];
 // Ein fehlender Grund verwirft die Ansicht bei jedem Gast, deshalb hängt die Liste am Typ
@@ -312,6 +312,7 @@ function sh(x: unknown): void {
   }
   if (s.bets != null) s.bets = rec(s.bets, BET);
   if (s.bombs != null) s.bombs = rec(s.bombs, num);
+  if (s.rev !== true) delete s.rev;
 }
 
 function dk(x: unknown): void {

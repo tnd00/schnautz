@@ -61,6 +61,7 @@ function legendSh(rules: Rules): LegendItem[] {
   if (R.three) it.push(['3', 'Durchsichtig', 'Geht immer. Es zählt die Karte darunter.']);
   if (R.seven) it.push(['7', 'Drunter', 'Der Nächste muss 7 oder niedriger legen.']);
   if (R.eight) it.push(['8', 'Aussetzen', 'Jede 8 lässt eine andere Person aussetzen.']);
+  if (R.nine) it.push(['9', 'Andersherum', 'Jede 9 dreht die Richtung. Zu zweit passiert nichts.']);
   if (R.ten) it.push(['10', 'Verbrennt', 'Geht immer. Der Stapel ist weg und du legst nochmal.']);
   it.push([
     '4×',
@@ -85,6 +86,13 @@ function legendSh(rules: Rules): LegendItem[] {
   }
   if (R.four && R.slow)
     it.push(['⏱️', 'Mehr Zeit', `Zum Reinwerfen bleiben ${shWinMs({ sh: R }) / 1000} Sekunden.`, 'e']);
+  if (R.luck)
+    it.push([
+      '🍀',
+      'Vom Stapel probieren',
+      'Blind die oberste Karte vom Nachziehstapel spielen. Passt sie nicht, nimmst du alles auf.',
+      'e',
+    ]);
   it.push(['A', 'Reihenfolge', '2 bis 10, dann Bube, Dame, König und Ass.']);
   return it;
 }
@@ -143,6 +151,11 @@ function legendSchnautz(rules: Rules): LegendItem[] {
     ['31', 'Schnautz', 'Sofort aufdecken, die Runde ist vorbei.', 'e'],
   ];
   if (rules.feuer) it.push(['🔥', 'Feuer', 'Drei Asse zählen 33. Alle anderen verlieren ein Leben.', 'e']);
+  if (rules.oneSwim)
+    it.push(['🛟', 'Nur einer schwimmt', 'Wer als Erstes kein Leben mehr hat. Danach ist man sofort raus.', 'e']);
+  if (rules.low21)
+    it.push(['20', 'Unter 21 zahlt mit', 'Wer höchstens 20 hat, verliert auch ein Leben. Das beste Blatt nie.', 'e']);
+  if (rules.noPass) it.push(['🚫', 'Ohne Schieben', 'Wer dran ist, tauscht oder klopft.', 'e']);
   return it;
 }
 

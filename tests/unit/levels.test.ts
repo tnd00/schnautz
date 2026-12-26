@@ -98,6 +98,7 @@ const SAMPLES: { [K in LogKind]: Omit<Extract<LogEntry, { k: K }>, 'n'> } = {
   shburn: { k: 'shburn', p: 'a', four: false, cut: false, cnt: 4 },
   shpickup: { k: 'shpickup', p: 'a', cnt: 3 },
   shblindfail: { k: 'shblindfail', p: 'a', card: 'H3', cnt: 4 },
+  shturn: { k: 'shturn', p: 'a' },
   shdone: { k: 'shdone', p: 'a', place: 2 },
   shend: { k: 'shend', p: 'a' },
   shbet: { k: 'shbet', p: 'a', on: 'b', onName: 'Bodo', q: 1 },

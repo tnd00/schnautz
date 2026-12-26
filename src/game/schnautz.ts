@@ -4,6 +4,7 @@ import { MIN_SEATS, RANK_VAL, SUITS } from './constants';
 import { phaseReject, rj, type Reject } from './reject';
 import { activeList, addLog, countGame, nextActive, pIdx, prevActive, startSeats, statsOf } from './state';
 import type {
+  Action,
   ActResult,
   Card,
   HandValue,
@@ -58,10 +59,33 @@ export function szWhyNot(t: Table, pid: string, move: SzMove): Reject | null {
     const now = t.players[t.turn]?.id;
     return now ? rj('any.notYourTurn', { p: now }) : rj('any.notYourTurn');
   }
+  if (move === 'pass' && t.rules.noPass) return rj('sz.noPass');
   if (move !== 'knock') return null;
   if (t.knocker) return rj('sz.knocked', { p: t.knocker });
   if (!t.rules.knockFirst && t.turns < activeList(t).length) return rj('sz.knockEarly');
   return null;
+}
+
+/**
+ * Einfacher Zug für jemanden, der nicht selbst zieht (Uhr, offline, abgelehnter Zug der KI): behalten oder schieben. Mit
+ * „Ohne Schieben“ der beste Tausch und sonst Klopfen, damit die Runde endet. Geht beides nicht, der kleinste Verlust.
+ */
+export function szAuto(st: State, pid: string): Action {
+  if (st.phase === 'choose') return { type: 'keep' };
+  if (!st.rules.noPass || szWhyNot(st, pid, 'swap')) return { type: 'pass' };
+  const hand = st.hands[pid];
+  const val = (cs: Card[]): number => handValue(cs, st.rules).v;
+  let best: Action = { type: 'swapAll' };
+  let top = val(st.middle);
+  for (let h = 0; h < 3; h++)
+    for (let m = 0; m < 3; m++) {
+      const x = val(hand.map((c, i) => (i === h ? st.middle[m] : c)));
+      if (x > top) {
+        top = x;
+        best = { type: 'swap', h, m };
+      }
+    }
+  return top <= val(hand) && !szWhyNot(st, pid, 'knock') ? { type: 'knock' } : best;
 }
 
 export function startGame(st: State, rng?: Rng, keepOffline = false): ActResult {
@@ -195,28 +219,39 @@ export function finishRound(st: State, reason: SchnautzReason, by: string | null
   if (reason === 'feuer') {
     losers = active.filter((p) => vals[p.id].kind !== 'feuer').map((p) => p.id);
   } else {
-    const min = Math.min(...active.map((p) => vals[p.id].v));
-    losers = active.filter((p) => vals[p.id].v === min).map((p) => p.id);
-    if (losers.length === active.length) losers = [];
+    // „Unter 21 zahlt mit“: alle bis 20 und der kleinste Wert darüber. Der höchste am Tisch zahlt nie, so bleibt jemand übrig
+    const low = st.rules.low21 ? 20 : -1;
+    const all = active.map((p) => vals[p.id].v);
+    const max = Math.max(...all);
+    const min = Math.min(...all.filter((v) => v > low));
+    losers = active.filter((p) => vals[p.id].v < max && vals[p.id].v <= Math.max(low, min)).map((p) => p.id);
   }
+  // „Nur einer schwimmt“: Hat vor dieser Runde schon jemand sein letztes Leben verloren? Wer raus ist, ohne dass eine
+  // Runde dabeisteht, hat in dieser Partie nie mitgespielt
+  const swam = st.rules.oneSwim && st.players.some((p) => (p.out ? p.outRound != null : p.lives === 0));
   const changes: Record<string, LifeChange> = {};
   losers.forEach((id) => {
     const p = st.players[pIdx(st, id)];
     const n = reason !== 'feuer' && st.rules.knockDouble && id === st.knocker ? 2 : 1;
     // Gezählt werden nur echte Leben, der Untergang selbst kostet keins
     let lost = 0;
+    let sank = 0;
     for (let i = 0; i < n && !p.out; i++) {
       if (p.lives > 0) {
         p.lives--;
         lost++;
-      } else p.out = true;
+        if (swam && !p.lives) p.out = true;
+      } else {
+        p.out = true;
+        sank = 1;
+      }
     }
     p.szLost = (p.szLost ?? 0) + lost;
     if (p.out) p.outRound = st.round;
     changes[id] = { n, to: p.out ? 'out' : p.lives === 0 ? 'swim' : 'life' };
     const ps = statsOf(p, 'schnautz');
     // Bestenliste: echte Leben plus der Untergang, auch wenn der Klopfer doppelt zahlen müsste
-    ps.coasters = (ps.coasters ?? 0) + lost + (p.out ? 1 : 0);
+    ps.coasters = (ps.coasters ?? 0) + lost + sank;
   });
   // Die nächste Runde fängt an, wer verloren hat. Bei mehreren der Erste nach dem Geber, der noch mitspielt
   const n = st.players.length;

@@ -60,6 +60,7 @@ function legendSh(rules: Rules): LegendItem[] {
   if (R.three) it.push(['3', 'See-through', 'Always playable. The card below it counts.']);
   if (R.seven) it.push(['7', 'Go lower', 'The next person must play 7 or lower.']);
   if (R.eight) it.push(['8', 'Skip', 'Every 8 makes someone else skip a turn.']);
+  if (R.nine) it.push(['9', 'Reverse', 'Every 9 reverses direction. With two people nothing happens.']);
   if (R.ten) it.push(['10', 'Burn', 'Always playable. The pile is gone and you go again.']);
   it.push(['4×', 'Bomb', 'Four of a kind in a row is a bomb and burns the pile. You go again.', 'e']);
   if (R.cut) {
@@ -78,6 +79,13 @@ function legendSh(rules: Rules): LegendItem[] {
     ]);
   }
   if (R.four && R.slow) it.push(['⏱️', 'More time', `You have ${shWinMs({ sh: R }) / 1000} seconds to throw in.`, 'e']);
+  if (R.luck)
+    it.push([
+      '🍀',
+      'Try your luck',
+      "Play the top card of the draw pile blind. If it doesn't fit, you pick up everything.",
+      'e',
+    ]);
   it.push(['A', 'Order', '2 to 10, then Jack, Queen, King and Ace.']);
   return it;
 }
@@ -126,6 +134,11 @@ function legendSchnautz(rules: Rules): LegendItem[] {
     ['31', 'Thirty-One', 'Show your cards at once, the round is over.', 'e'],
   ];
   if (rules.feuer) it.push(['🔥', 'Fire', 'Three Aces count 33. Everyone else loses a life.', 'e']);
+  if (rules.oneSwim)
+    it.push(['🛟', 'Only one swims', 'The first to run out of lives. After that you are out at once.', 'e']);
+  if (rules.low21)
+    it.push(['20', 'Under 21 pays too', 'With 20 or less you lose a life too. The best hand never does.', 'e']);
+  if (rules.noPass) it.push(['🚫', 'No passing', 'On your turn you swap or knock.', 'e']);
   return it;
 }
 

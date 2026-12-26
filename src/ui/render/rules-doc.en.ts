@@ -108,12 +108,17 @@ const HOME: Record<string, string[]> = {
   dealerChoice: ['How it goes'],
   knockFirst: ['Knocking'],
   knockDouble: ['Knocking'],
+  oneSwim: ['Lives and swimming'],
+  low21: ['Lives and swimming'],
+  noPass: ['How it goes'],
   // Shithead, without its own section special cards explain the bomb
   two: ['Special cards'],
   three: ['Special cards'],
   seven: ['Special cards'],
   ten: ['Special cards'],
   eight: ['Special cards'],
+  nine: ['Special cards'],
+  luck: ['How it goes'],
   four: ['Throw in 4s', 'Special cards'],
   // “More time” has the same key in Shithead and Sneak Peek
   slow: ['Throw in 4s', 'Snapping'],
@@ -192,6 +197,10 @@ function rulesSh(R: ShRules): Secs {
   if (R.three) sp.push('The 3 is see-through. It is always playable and for the next person the card below it counts.');
   if (R.seven) sp.push('After a 7 the next person must play 7 or lower.');
   if (R.eight) sp.push('Every 8 makes someone else skip a turn, counted around the table without you.');
+  if (R.nine)
+    sp.push(
+      'Every 9 reverses direction, from then on it goes the other way round. Two at once cancel each other out, with two people nothing happens. If the pile burns, nothing turns either.',
+    );
   if (R.ten) sp.push('The 10 is always playable and burns the pile. Whoever plays it goes again right away.');
   sp.push(
     'Four of a kind in a row is a bomb and burns the pile too. Whoever plays the fourth goes again right away.' +
@@ -221,6 +230,11 @@ function rulesSh(R: ShRules): Secs {
         'If several hold the same card, priority moves on one seat with every game.',
       'You play one or more cards of the same rank on the pile. They must be as high as or higher than the top card. Then you draw back up to three cards in hand while the draw pile lasts.',
       "If you can't or won't play, you pick up the whole pile and your turn is over.",
+      ...(R.luck
+        ? [
+            "Or you try your luck. While the draw pile lasts, you may play its top card blind instead of a card from your hand. If it fits, it counts as played. If it doesn't, you pick up the pile along with it.",
+          ]
+        : []),
     ),
     sec(
       'Table cards',
@@ -451,7 +465,9 @@ function rulesSchnautz(r: Rules): Secs {
         ? 'The dealer gets a second hand. After a look at the first hand, the dealer decides to keep it or take the second one blind. The other hand goes face up in the middle.'
         : 'Everyone gets three cards, three more lie face up in the middle.',
       'Whoever lost the last round starts, in the next game too. At the very beginning it is random. The dealer is always the person sitting before them.',
-      'Whoever is up swaps one card with the middle, swaps all three, passes or knocks. If everyone passes in a row, three new cards come into the middle.',
+      r.noPass
+        ? 'Whoever is up swaps one card with the middle, swaps all three or knocks. There is no passing at this table, so after a knock everyone still has to swap once more.'
+        : 'Whoever is up swaps one card with the middle, swaps all three, passes or knocks. If everyone passes in a row, three new cards come into the middle.',
     ),
     jsec(
       'Knock',
@@ -459,7 +475,7 @@ function rulesSchnautz(r: Rules): Secs {
       'Happy with your hand? Knock. Everyone else gets exactly one more turn. Then cards are revealed.' +
         (r.knockFirst ? '' : " You can't knock until everyone's had a turn.") +
         (r.knockDouble
-          ? ' Knock and end up with the least, and you lose two lives. With only one life left, you are out at once.' +
+          ? ` Knock and ${r.low21 ? 'have to pay yourself' : 'end up with the least'}, and you lose two lives. With only one life left, you are out at once.` +
             (r.feuer ? ' With Fire it is only one.' : '')
           : ''),
     ),
@@ -474,8 +490,15 @@ function rulesSchnautz(r: Rules): Secs {
       'Lives and swimming',
       'Everyone starts with ' +
         (num(r.lives) === 1 ? '1 life' : `${num(r.lives)} lives`) +
-        '. Lose your last one and you swim, but you keep playing. Lose again while swimming and you are out. Last one standing wins.',
-      'If everyone has the same, nobody loses. On a tie at the bottom, everyone with the lowest value loses.',
+        '. ' +
+        (r.oneSwim
+          ? 'Only the first to run out of lives swims and keeps playing. If it hits several in the same round, they all swim together. After that, losing your last life means you are out at once.'
+          : 'Lose your last one and you swim, but you keep playing.') +
+        ' Lose again while swimming and you are out. Last one standing wins.',
+      r.low21
+        ? 'Everyone with 20 or less loses a life, plus everyone with the lowest value above that. The best hand at the table never pays and if everyone has the same, nobody loses.' +
+            (r.feuer ? ' With Fire, only the Fire counts.' : '')
+        : 'If everyone has the same, nobody loses. On a tie at the bottom, everyone with the lowest value loses.',
     ),
     sec(
       'Rematch',

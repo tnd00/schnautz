@@ -190,6 +190,7 @@ const SAMPLES: { [K in LogKind]: readonly Omit<Extract<LogEntry, { k: K }>, 'n'>
     { k: 'shplay', p: 'a', cards: ['H7', 'S7'], src: 'hand' },
     { k: 'shplay', p: 'a', cards: ['H7'], src: 'up' },
     { k: 'shplay', p: 'a', cards: ['H7'], src: 'down' },
+    { k: 'shplay', p: 'a', cards: ['H7'], src: 'deck' },
   ],
   shthrow: [
     { k: 'shthrow', p: 'a', cards: ['H4'], src: 'hand' },
@@ -211,7 +212,9 @@ const SAMPLES: { [K in LogKind]: readonly Omit<Extract<LogEntry, { k: K }>, 'n'>
   shblindfail: [
     { k: 'shblindfail', p: 'a', card: 'HK', cnt: 1 },
     { k: 'shblindfail', p: 'a', card: 'HK', cnt: 5 },
+    { k: 'shblindfail', p: 'a', card: 'HK', cnt: 5, src: 'deck' },
   ],
+  shturn: [{ k: 'shturn', p: 'a' }],
   shdone: [{ k: 'shdone', p: 'a', place: 1 }],
   shend: [{ k: 'shend', p: 'a' }, { k: 'shend' }],
   shbet: [{ k: 'shbet', p: 'a', on: 'b', onName: 'Tom & Jo', q: 2 }],

@@ -21,7 +21,7 @@ import { dropOf, dropsFor, type DragKey } from '../../src/game/drop';
 import { quitPlayer } from '../../src/game/flow';
 import { resultOf } from '../../src/game/result';
 import { openSeats, seatGuest, setHost } from '../../src/game/seats';
-import { shCanBomb, shCanPlay, shCanThrow } from '../../src/game/shithead';
+import { shCanBomb, shCanPlay, shCanThrow, shTryWhy } from '../../src/game/shithead';
 import { addBot, newState } from '../../src/game/state';
 import type { Action, Card, LogEntry, State } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
@@ -44,6 +44,7 @@ interface Snap {
   win: number | null;
   n: number;
   own: Record<string, string>;
+  rev: boolean;
 }
 const own = (st: State, id: string): string => JSON.stringify(st.sh!.P[id]);
 const snap = (st: State): Snap => ({
@@ -55,14 +56,24 @@ const snap = (st: State): Snap => ({
   win: st.sh!.win?.id ?? null,
   n: st.n,
   own: Object.fromEntries(st.players.map((p) => [p.id, own(st, p.id)])),
+  rev: !!st.sh!.rev,
 });
+
+/** „9 dreht die Richtung“: Geht es nach diesen Einträgen rückwärts? Unabhängig von shAfterPlay gerechnet */
+function revAfter(st: State, b: Snap, fresh: LogEntry[]): boolean {
+  const play = fresh.find((e) => e.k === 'shplay') as Extract<LogEntry, { k: 'shplay' }> | undefined;
+  const three = b.ids.length - b.fin.length > 2;
+  const turns = play && st.rules.sh.nine && three && !fresh.some((e) => e.k === 'shburn');
+  return b.rev !== !!(turns && play.cards.filter((c) => rankOf(c) === '9').length % 2);
+}
 
 /** Wer nach diesen Einträgen dran ist, unabhängig von shAdvance gerechnet: ein Ring der Leute mit Karten nach `by` */
 function turnAfter(st: State, b: Snap, by: string, fresh: LogEntry[]): string {
   const fin = st.sh!.finished;
+  const ids = revAfter(st, b, fresh) ? b.ids.slice().reverse() : b.ids;
   const ring = (from: string): string[] => {
-    const i = b.ids.indexOf(from);
-    return [...b.ids.slice(i + 1), ...b.ids.slice(0, i)].filter((id) => !fin.includes(id));
+    const i = ids.indexOf(from);
+    return [...ids.slice(i + 1), ...ids.slice(0, i)].filter((id) => !fin.includes(id));
   };
   const has = (k: LogEntry['k']) => fresh.find((e) => e.k === k);
   const stays = (id: string): string => (fin.includes(id) ? ring(id)[0] : id);
@@ -131,6 +142,15 @@ function after(st: State, b: Snap, by: string, at: string): void {
   if (did('shplay') && did('shburn') && done) tick('fertig mit Verbrennen');
   if (S.decks === 2 && did('shburn')) tick('Verbrennen mit zwei Decks');
   if (did('shblindfail')) tick('blind daneben');
+  const rev = revAfter(st, b, fresh);
+  expect(!!S.rev, `${at}: Richtung`).toBe(rev);
+  expect(did('shturn'), `${at}: Meldung zur Richtung`).toBe(rev !== b.rev);
+  if (did('shturn')) tick(done ? 'fertig mit 9 dreht' : rev ? 'dreht' : 'dreht zurück');
+  if (rev && did('shplay') && fresh.some((e) => e.k === 'shplay' && rankOf(e.cards[0]) === '8')) tick('8 rückwärts');
+  for (const e of fresh) {
+    if (e.k === 'shplay' && e.src === 'deck') tick(did('shburn') ? 'probiert und verbrannt' : 'probiert, passt');
+    if (e.k === 'shblindfail' && e.src) tick('probiert, passt nicht');
+  }
   for (const e of fresh)
     if (e.k === 'shplay' && rankOf(e.cards[0]) === '8' && st.rules.sh.eight)
       tick(done ? 'fertig mit 8' : e.cards.length > 1 ? 'mehrere 8er' : 'eine 8');
@@ -179,6 +199,7 @@ function look(st: State, pid: string, at: string): void {
   const same = (a: Action): string | null => act(structuredClone(st), pid, a, () => 0.5)?.e ?? null;
   expect(!shCanThrow(v, pid), `${at}: Reinwerfen`).toBe(!!same({ type: 'shthrow' }));
   expect(!shCanBomb(v, pid), `${at}: Bombe`).toBe(!!same({ type: 'shbomb' }));
+  expect(shTryWhy(v, pid)?.e ?? null, `${at}: Probieren`).toBe(same({ type: 'shtry' }));
   const P = S.P[pid];
   const srcs: DragKey[] = [];
   for (const from of ['hand', 'up'] as const) {
@@ -234,7 +255,8 @@ function table(g: number, rng: () => number): State {
   act(st, 'h', { type: 'game', game: 'shithead' }, rng);
   const on = (p = 0.5): boolean => rng() < p;
   const sh = { two: on(), three: on(), seven: on(), ten: on(), eight: on(), four: on(0.75), cut: on(0.7), deck5: on() };
-  act(st, 'h', { type: 'rules', rules: { seats: 8, fill: false, turnSecs: 20, sh } }, rng);
+  const neu = { nine: g % 2 === 1, luck: g % 3 === 1 };
+  act(st, 'h', { type: 'rules', rules: { seats: 8, fill: false, turnSecs: 20, sh: { ...sh, ...neu } } }, rng);
   while (st.players.length < n) {
     if (on(0.6)) seatGuest(st, `g${st.players.length}`, names[st.players.length]);
     else addBot(st, rng);
@@ -431,4 +453,6 @@ it('Zufallspartien mit Kommen und Gehen: Karten, Reihenfolge, Fenster, Ansicht u
   }
   console.log('Shithead mit Kommen und Gehen', { games, long, ...count });
   expect(long).toBeLessThan(tables / 10);
+  const neu = ['dreht', 'dreht zurück', '8 rückwärts', 'probiert, passt', 'probiert, passt nicht'];
+  expect(neu.filter((k) => !count[k])).toEqual([]);
 });

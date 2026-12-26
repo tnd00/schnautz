@@ -14,6 +14,10 @@
     display: grid;
     grid-template-columns: 1fr 1fr;
   }
+  /* „Ohne Schieben“: Klopfen ist der letzte von drei Knöpfen und füllt die zweite Reihe */
+  #table[data-game='schnautz'] .me .actions [data-act='knock']:last-of-type {
+    grid-column: 1 / -1;
+  }
   /* Raus: Vorspulen, Neue Partie und Zur Lobby in einer Reihe wie bei Shithead */
   #table[data-game='schnautz'] .me .outmsg + .actions {
     display: flex;

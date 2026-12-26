@@ -252,6 +252,7 @@ function szSchritt(t: Tisch, R: Runde, schieber: boolean): void {
   else if (w < 0.55) a = { type: 'swap', h: t.zug(3), m: t.zug(3) };
   else if (w < 0.62) a = { type: 'swapAll' };
   else a = { type: w < 0.92 || szWhyNot(st, p.id, 'knock') ? 'pass' : 'knock' };
+  if (a.type === 'pass' && st.rules.noPass) a = { type: 'swap', h: t.zug(3), m: t.zug(3) };
   // An manchen Tischen tippt außer dem Gastgeber niemand
   const still = t.g % 4 === 1 && p.id !== st.host;
   if ((still || t.pick() < 0.03) && clockTurn(st).ids.length) t.uhr();
@@ -311,8 +312,13 @@ function szRunde(st: State, vorher: State, R: Runde): void {
     assert.deepEqual([...R.danach].sort(), rest.sort(), 'nach dem Klopfen hat jeder genau einen Zug');
     assert.equal(res.by, R.klopfer);
   } else assert.equal(w.get(res.by!), hoch);
-  const verliert = (id: string): boolean =>
-    grund === 'feuer' ? w.get(id) !== 33 : tief !== hoch && w.get(id) === tief;
+  // „Unter 21 zahlt mit“: alle bis 20 und die Schlechtesten darüber, nie das beste Blatt
+  const drueber = Math.min(...[...w.values()].filter((x) => x > 20));
+  const zahlt = (x: number): boolean => x !== hoch && (x === tief || (st.rules.low21 && (x <= 20 || x === drueber)));
+  const verliert = (id: string): boolean => (grund === 'feuer' ? w.get(id) !== 33 : zahlt(w.get(id)!));
+  tick('verschiedene Werte zahlen', grund !== 'feuer', new Set(res.losers.map((id) => w.get(id))).size > 1);
+  // „Nur einer schwimmt“: Wer schon schwimmt oder untergegangen ist, war vor dieser Runde bei null
+  const besetzt = st.rules.oneSwim && (R.raus.size > 0 || [...R.leben.values()].includes(0));
   let raus = 0;
   for (const p of st.players) {
     const alt = R.leben.get(p.id);
@@ -323,7 +329,9 @@ function szRunde(st: State, vorher: State, R: Runde): void {
     const kostet = !verliert(p.id) ? 0 : grund !== 'feuer' && st.rules.knockDouble && p.id === R.klopfer ? 2 : 1;
     tick('Klopfer verliert doppelt', kostet === 2);
     // Null Leben heißt schwimmen, eins weniger heißt raus
-    const jetzt = alt - kostet;
+    const sofort = !!besetzt && alt > 0 && alt - kostet <= 0;
+    tick('mit dem letzten Leben sofort raus', sofort);
+    const jetzt = sofort ? -1 : alt - kostet;
     assert.equal(p.out, jetzt < 0, `${p.id}: ${alt} minus ${kostet}`);
     assert.equal(p.lives, Math.max(0, jetzt));
     assert.equal(res.losers.includes(p.id), kostet > 0);
@@ -363,14 +371,19 @@ function szNeueRunde(st: State): Runde {
 
 describe('Schnautz im Zufall', () => {
   it('jede Karte genau einmal, Leben und Sieger stimmen, niemand hängt', () => {
-    for (let g = 0; g < 70 * MAL; g++) {
+    // Die zweite Hälfte spielt mit den Zusatzregeln
+    for (let g = 0; g < 140 * MAL; g++) {
       const bit = (i: number): boolean => !!((g >> i) & 1);
+      const zusatz = g >= 70 * MAL;
       const t = new Tisch('schnautz', g, rngF(g + 1), rngF(50_000 + g), {
         lives: 1 + (g % 3),
         feuer: bit(0),
         dealerChoice: bit(1),
         knockFirst: bit(2),
         knockDouble: bit(3),
+        oneSwim: zusatz && g % 3 > 0,
+        low21: zusatz && g % 5 > 1,
+        noPass: zusatz && bit(4),
         turnSecs: g % 5 ? 20 : 0,
       });
       let runde = '';
@@ -440,6 +453,8 @@ describe('Schnautz im Zufall', () => {
       'weg nach drei Abläufen',
       'Gastgeber zieht für jemanden, der weg ist',
       'Duell gewertet',
+      'verschiedene Werte zahlen',
+      'mit dem letzten Leben sofort raus',
     );
   });
 });

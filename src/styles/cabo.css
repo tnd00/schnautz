@@ -54,11 +54,11 @@
   translate: -4px 2px;
   filter: brightness(0.85);
 }
-.cbdeck.can,
+.deck.can,
 .cbpile.can {
   cursor: pointer;
 }
-.cbdeck.can > .card:last-of-type,
+.deck.can > .card:last-of-type,
 .cbpile.can > .card:not(.under) {
   box-shadow:
     0 0 0 3px var(--tb-accent),
@@ -434,7 +434,7 @@
   }
 }
 
-:where(html.calm) .cbdeck.can > .card,
+:where(html.calm) .deck.can > .card,
 :where(html.calm) .cbpile.can > .card,
 :where(html.calm) .cbslot.seen > .card,
 :where(html.calm) .cbslot.lift > .card,

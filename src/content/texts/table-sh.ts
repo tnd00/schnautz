@@ -35,9 +35,17 @@ export const SH_TABLE = {
   /** Etiketten, die es nur bei Shithead gibt */
   tag: { swap: 'tauscht', four: '4er rein', bets: 'So oft getippt' },
   /** Eigener Platz, etwa „Du bist dran, 5 Handkarten, 3 offen, 3 verdeckt“ */
-  me: (o: { turn: boolean; place: number; hand: number; up: number; down: number; hide?: boolean }): string =>
+  me: (o: {
+    turn: boolean;
+    place: number;
+    hand: number;
+    up: number;
+    down: number;
+    hide?: boolean;
+    tag?: string;
+  }): string =>
     [
-      o.turn ? 'Du bist dran' : '',
+      o.turn ? 'Du bist dran' : (o.tag ?? ''),
       o.place ? `Platz ${o.place}` : '',
       o.hide ? '' : TABLE.cards(o.hand),
       !o.hide && o.up ? `${o.up} offen` : '',

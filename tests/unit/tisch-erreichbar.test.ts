@@ -50,7 +50,7 @@ const PARTIEN = Number(process.env.WACHE ?? 6);
 /** Diese Züge muss jeder Lauf wirklich geprüft haben, sonst sagt „kein Fund“ nichts */
 const MUSS = {
   schnautz: ['swap', 'swapAll', 'pass', 'knock', 'ready'],
-  shithead: ['shswap', 'shplay', 'shpickup', 'shthrow', 'shblind', 'shbet'],
+  shithead: ['shswap', 'shplay', 'shpickup', 'shthrow', 'shblind', 'shbet', 'shtry'],
   durak: ['dkattack', 'dkdefend', 'dktake', 'dkpass', 'dktransfer'],
   cabo: ['cblook', 'cbdraw', 'cbswap', 'cbdiscard', 'cbsnap', 'cbcabo'],
   pasch: ['paroll', 'pahold', 'pascore', 'pacall'],
@@ -200,7 +200,7 @@ function denkbar(st: State, pid: string): Action[] {
       return [
         ...immer,
         ...wetten,
-        ...(['shready', 'shpickup', 'shthrow', 'shbomb'] as const).map((type) => ({ type })),
+        ...(['shready', 'shpickup', 'shtry', 'shthrow', 'shbomb'] as const).map((type) => ({ type })),
         ...P.hand.flatMap((_, h) => P.up.map((__, u): Action => ({ type: 'shswap', h, u }))),
         ...(['hand', 'up'] as const).flatMap((from) =>
           gleiche(P[from]).map((idx): Action => ({ type: 'shplay', from, idx })),
@@ -276,7 +276,9 @@ function gewollt(st: State, me: Player, a: Action): boolean {
     // Erst selbst handeln, dann für andere: beim Ansehen und solange Durak auch auf mich wartet (dkStatus)
     case 'skip':
       return (st.phase === 'peek' && !me.ready) || (st.game === 'durak' && dkWaiting(st).includes(me.id));
-    // Wer schon bereit ist, fordert nicht mehr nach
+    // Wer schon bereit ist, meldet oder fordert nicht noch einmal. Geht die letzte Person, auf die alle warten, offline,
+    // beginnt der Gastgeber selbst (src/net/host.ts). Hier wird `online` nur gewürfelt, deshalb wirkte es noch
+    case 'ready':
     case 'rematch':
       return !!me.ready;
     // Nur noch verdeckte Karten: aufdecken statt aufnehmen
@@ -299,7 +301,10 @@ function partie(game: GameKind, g: number): { st: State; rng: Rng } {
     seats: n,
     fill: false,
     knockFirst: bit(0),
-    sh: { four: !bit(0), cut: !bit(1) },
+    oneSwim: bit(1),
+    low21: bit(0),
+    noPass: bit(1),
+    sh: { four: !bit(0), cut: !bit(1), nine: !bit(1), luck: !bit(1) },
     dk: { transfer: !bit(0) },
     cb: { snap: !bit(0), steal: !bit(1), king: !bit(2), guard: bit(1), open: !bit(2), target: 50 },
     pa: { short: bit(1), call: bit(0), order: g % 5 === 1, force: bit(2), more: true },
