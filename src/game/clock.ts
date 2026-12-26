@@ -94,6 +94,12 @@ function baseTurn(st: State): ClockTurn {
       extra,
     };
   }
+  // Schocken: wie Pasch pro Wurf. Nach dem letzten Wurf ist nichts mehr zu entscheiden, also auch nichts dazu
+  if (st.game === 'schocken') {
+    const S = st.sc;
+    const key = `${base}|${i}|t${S?.t ?? 0}|r${S?.roll ?? 0}${S?.must ? '|m' : ''}`;
+    return { ids: [p.id], key, swap: false, away: false, extra: 0 };
+  }
   // Jeder Zug setzt `last` neu, auch wenn dieselbe Person nochmal dran ist (etwa nach einer 10)
   return { ids: [p.id], key: `${base}|${i}|${st.last?.n ?? 0}`, swap: false, away: false, extra: 0 };
 }

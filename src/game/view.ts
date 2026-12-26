@@ -137,6 +137,7 @@ export function viewFor(st: State, pid: string, ownKnow = false): View {
       dk: copy.rules.dk ?? { ...DEFAULT_RULES.dk },
       cb: copy.rules.cb ?? { ...DEFAULT_RULES.cb },
       pa: copy.rules.pa ?? { ...DEFAULT_RULES.pa },
+      sc: copy.rules.sc ?? { ...DEFAULT_RULES.sc },
       // W66, W70: abgeleitet, nie gespeichert (`strangerSits`)
       locked: strangerSits(st) ? true : undefined,
     },

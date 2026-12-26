@@ -168,6 +168,14 @@ export const REJECT_CODES = [
   'pa.callDone',
   'pa.noCall',
   'pa.order',
+  // Schocken. Den Würfel-Index gibt es nur bei krummen Nachrichten, die Oberfläche schickt ihn nie
+  'sc.noRoll',
+  'sc.noDie',
+  'sc.fixed',
+  'sc.onesOnly',
+  'sc.allHeld',
+  'sc.must',
+  'sc.noSixes',
   // Schnautz
   'sz.chosen',
   'sz.dealerOnly',

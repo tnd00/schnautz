@@ -414,7 +414,8 @@ function gameMove(st: State, pid: string, pi: number, a: Action, rng?: Rng): Act
       return a.type.startsWith('cb') ? cbAct(st, pid, pi, a, rng) : rj('any.unknown');
     case 'schnautz':
       return schnautzMove(st, pid, pi, a, rng);
-    case 'pasch': {
+    case 'pasch':
+    case 'schocken': {
       // Nicht mit ??: Ein gelungener Zug liefert null
       const L = logicOf(st.game);
       return L ? L.move(st, pid, pi, a, rng) : rj('net.loading', { g: st.game });
@@ -446,6 +447,7 @@ function plainMove(st: State, pid: string, rng?: Rng): void {
       act(st, pid, szAuto(st, pid), rng, true);
       return;
     case 'pasch':
+    case 'schocken':
       logicOf(st.game)?.auto(st, pid, rng);
       return;
     default:
@@ -490,7 +492,8 @@ function skipOffline(st: State, rng?: Rng): ActResult {
       if (who.online) return rj('any.allHere', { p: who.id });
       return act(st, who.id, szAuto(st, who.id), rng, true);
     }
-    case 'pasch': {
+    case 'pasch':
+    case 'schocken': {
       const L = logicOf(st.game);
       const ids = L?.waiting(st) ?? [];
       const who = st.players.find((p) => ids.includes(p.id) && !p.online && !p.bot);

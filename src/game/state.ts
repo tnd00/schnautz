@@ -9,6 +9,7 @@ import {
   MAX_SEATS,
   MIN_SEATS,
   OPEN_SEATS_MAX,
+  SC_HALVES,
   STAKES,
   TURN_SECS,
 } from './constants';
@@ -295,6 +296,7 @@ const CB_BOOL_RULES = [
   'fifth',
 ] as const;
 const PA_BOOL_RULES = ['more', 'short', 'force', 'call', 'order', 'hundred', 'drop', 'save', 'served', 'low'] as const;
+const SC_BOOL_RULES = ['jule', 'doof', 'ones', 'nine', 'three', 'hand'] as const;
 
 /** Übernimmt nur bekannte Regeln mit gültigen Werten, alles andere bleibt wie vorher. */
 export function sanitizeRules(r: unknown, old?: Rules): Rules {
@@ -355,12 +357,21 @@ export function sanitizeRules(r: unknown, old?: Rules): Rules {
       if (k in pa) o.pa[k] = !!pa[k];
     });
   }
+  if (src.sc && typeof src.sc === 'object') {
+    const sc = src.sc as Record<string, unknown>;
+    SC_BOOL_RULES.forEach((k) => {
+      if (k in sc) o.sc[k] = !!sc[k];
+    });
+    if (SC_HALVES.includes(sc.halves as number)) o.sc.halves = sc.halves as number;
+  }
   // Was an einer anderen Regel hängt, fällt mit ihr weg. Sonst zählte es unsichtbar als Sonderregel
   if (!o.sh.four) o.sh.slow = false;
   if (!o.cb.snap) o.cb.slow = false;
   if (!o.dk.transfer) o.dk.show = false;
   if (o.cb.rounds) o.cb.target = DEFAULT_RULES.cb.target;
   if (o.pa.short) o.pa.served = false;
+  // Um Coins gelten immer zwei Hälften, auch wenn der Einsatz erst danach dazukommt
+  if (o.stake && o.sc.halves === 1) o.sc.halves = 0;
   return o;
 }
 
@@ -417,6 +428,11 @@ export function migrate(st: State): void {
   PA_BOOL_RULES.forEach((k) => {
     if (typeof st.rules.pa[k] !== 'boolean') st.rules.pa[k] = DEFAULT_RULES.pa[k];
   });
+  if (!st.rules.sc || typeof st.rules.sc !== 'object') st.rules.sc = { ...DEFAULT_RULES.sc };
+  SC_BOOL_RULES.forEach((k) => {
+    if (typeof st.rules.sc[k] !== 'boolean') st.rules.sc[k] = DEFAULT_RULES.sc[k];
+  });
+  if (!SC_HALVES.includes(st.rules.sc.halves)) st.rules.sc.halves = DEFAULT_RULES.sc.halves;
   (Object.keys(DEFAULT_RULES.sh) as (keyof ShRules)[]).forEach((k) => {
     if (!(k in st.rules.sh)) st.rules.sh[k] = DEFAULT_RULES.sh[k];
   });

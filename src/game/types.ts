@@ -12,7 +12,7 @@ export type Card = string;
 export type Rank = string;
 export type Rng = () => number;
 
-export type GameKind = 'schnautz' | 'shithead' | 'durak' | 'cabo' | 'pasch';
+export type GameKind = 'schnautz' | 'shithead' | 'durak' | 'cabo' | 'pasch' | 'schocken';
 /** `peek`: Cabo, alle sehen sich zu Beginn der Runde zwei eigene Karten an */
 export type Phase = 'lobby' | 'choose' | 'play' | 'end' | 'over' | 'swap' | 'peek';
 
@@ -105,6 +105,24 @@ export interface PaRules {
   low: boolean;
 }
 
+/** Schocken: Einstellungen in der Lobby */
+export interface ScRules {
+  /** Hälften: 0 automatisch (zwei, ab SC_AUTO_ONE Leuten eine), 1 oder 2. Um Coins immer zwei (scHalves) */
+  halves: number;
+  /** „Jule“, Standard an: 1-2-4 aus einem Wurf ist mehr als jeder Schock außer Schock aus und kostet 7 Deckel */
+  jule: boolean;
+  /** „Schock doof schlägt General“, Standard aus */
+  doof: boolean;
+  /** „Nur Einsen rauslegen“, Standard aus */
+  ones: boolean;
+  /** „Neuner“, Standard aus: 1-2-2 aus einem Wurf ist der zweithöchste Wurf und kostet 9 Deckel */
+  nine: boolean;
+  /** „Drei Sechsen drehen“, Standard aus: Drei Sechsen aus einem Wurf werden zwei Einsen statt einer */
+  three: boolean;
+  /** „Schock aus aus der Hand“, Standard aus: Schock aus in einem Wurf ist mehr als ein gesammelter */
+  hand: boolean;
+}
+
 export interface Rules {
   /** Plätze am Tisch, die Höchstzahl hängt vom Spiel ab (`maxSeats`) */
   seats: number;
@@ -138,6 +156,7 @@ export interface Rules {
   dk: DkRules;
   cb: CbRules;
   pa: PaRules;
+  sc: ScRules;
 }
 
 /** Bilanz in einem Spiel, seit der Tisch offen ist. Wie oft jemand Shithead war, steht in `Player.shc`. */
@@ -635,6 +654,67 @@ export interface PaState {
   shk?: boolean;
 }
 
+/** Schocken: ein fertiger Becher. 0 heißt, der Würfel liegt verdeckt und fällt erst beim Lüften */
+export interface ScCup {
+  d: number[];
+  /** Zahl der Würfe */
+  n: number;
+  /** Alle drei Würfel stammen aus einem Wurf, beim letzten lag nichts fest */
+  one?: true;
+}
+
+/** Schocken: eine gelüftete Runde, im Verlauf und bis zum nächsten Wurf auf dem Tisch */
+export interface ScLift {
+  half: number;
+  r: number;
+  /** Vorgabe der Runde */
+  m: number;
+  w: Record<string, ScCup>;
+  hi: string;
+  lo: string;
+  /** So viele Deckel wandern zu `lo`, aus der Mitte oder von `from` */
+  k: number;
+  from?: string;
+  /** Schock aus: `lo` bekommt alle */
+  all?: true;
+}
+
+/** Schocken: alles offen, die Ansicht trägt den Zustand unverändert. Vertrag oben in src/game/schocken.ts */
+export interface ScState {
+  /** Hälfte 1 oder 2, 3 ist das Finale */
+  half: number;
+  /** Runde dieser Hälfte ab 1 */
+  r: number;
+  /** Zählt die Züge der Partie, Schlüssel der Uhr */
+  t: number;
+  /** Deckel in der Mitte */
+  pot: number;
+  /** Deckel je Platz-ID */
+  P: Record<string, number>;
+  /** Wer in dieser Runde wirft, ab der Person, die beginnt */
+  order: string[];
+  /** Vorgabe: so viele Würfe haben alle, 0 solange die erste Person noch wirft */
+  max: number;
+  dice: number[];
+  /** Rausgelegt, mit dem nächsten Wurf liegen diese Würfel fest (`fix`) */
+  held: boolean[];
+  fix: number[];
+  roll: number;
+  /** Sechsen gedreht: Jetzt muss weitergeworfen werden */
+  must?: true;
+  shk?: true;
+  cups: Record<string, ScCup>;
+  lift?: ScLift;
+  /** Wer Hälfte 1 und 2 verloren hat */
+  lost: string[];
+  /** Wer in dieser Hälfte schon Deckel kassiert hat */
+  had: string[];
+  /** Je Platz-ID über die ganze Partie: kassierte Deckel, höchste Würfe, Wert des besten Wurfs */
+  got: Record<string, number>;
+  top: Record<string, number>;
+  best: Record<string, number>;
+}
+
 export interface Reign {
   win: string | null;
   lose?: string | null;
@@ -833,6 +913,22 @@ export type LogEntry = LogBase &
     | { k: 'pastich'; d: Record<string, number[]> }
     /** Pasch-Partieende wie cbend: `p` gewinnt (bei Gleichstand vorn nach dem Stechen), `again`: Krone verteidigt */
     | { k: 'paend'; again?: boolean }
+    /** Schocken-Anwürfeln: `w` die Würfe je Platz-ID, `first` beginnt (fehlt bei Gleichstand, dann stechen die Gleichen) */
+    | { k: 'scopen'; w: Record<string, number[]>; first?: string }
+    /** Schocken: `p` wirft `c` Würfel, `r` der Wurf im Zug, `d` alle drei danach, `h` die festen. Verdeckt: `u` statt `d` */
+    | { k: 'scthrow'; r: number; c: number; d?: number[]; u?: true; h?: number[]; fl?: PaFling }
+    | { k: 'scshake' }
+    /** Schocken: `p` dreht Sechsen zu `n` Einsen */
+    | { k: 'scturn'; n: number }
+    /** Schocken: `p` lässt nach Wurf `r` stehen, `max`: Das ist jetzt die Vorgabe für alle */
+    | { k: 'scstand'; r: number; max?: true }
+    | ({ k: 'sclift' } & ScLift)
+    /** Schocken: `p` verliert Hälfte `half`, `z` hat darin keinen Deckel kassiert */
+    | { k: 'schalf'; half: number; z: string[] }
+    /** Schocken: Die nächste Hälfte beginnt, `ids` spielen sie, `p` wirft zuerst */
+    | { k: 'scnew'; half: number; ids: string[] }
+    /** Schocken-Partieende: `p` hat verloren, `w` gewinnt (fehlt bei geteiltem ersten Platz), `again`: Krone verteidigt */
+    | { k: 'scend'; w?: string; again?: true }
     // Nur der Host schreibt ihn direkt, es gibt keine Aktion dafür. Der Verlauf zeigt ihn nicht
     | { k: 'dev'; fx: DevFx; s?: string; to?: string }
   );
@@ -870,6 +966,7 @@ export interface State {
   cb?: CbState | null;
   /** Pasch: alles offen, die Ansicht trägt es unverändert */
   pa?: PaState | null;
+  sc?: ScState | null;
   /** Krone und Verlierer-Titel je Spiel, sie bleiben, bis dort jemand Neues gewinnt (src/game/games.ts) */
   reigns?: Partial<Record<GameKind, Reign>>;
   /** Nach der Partie: Revanche anbieten */
@@ -949,11 +1046,12 @@ export type Action =
   | { type: 'sound'; s: string; bot?: boolean; quiet?: boolean }
   | {
       type: 'rules';
-      rules: Partial<Omit<Rules, 'sh' | 'dk' | 'cb' | 'pa'>> & {
+      rules: Partial<Omit<Rules, 'sh' | 'dk' | 'cb' | 'pa' | 'sc'>> & {
         sh?: Partial<ShRules>;
         dk?: Partial<DkRules>;
         cb?: Partial<CbRules>;
         pa?: Partial<PaRules>;
+        sc?: Partial<ScRules>;
       };
     }
   | { type: 'game'; game: GameKind }
@@ -1059,7 +1157,14 @@ export type Action =
   /** Pasch: Würfel `i` halten oder wieder freigeben (umschalten), erst nach dem ersten Wurf */
   | { type: 'pahold'; i: number }
   /** Pasch: Feld eintragen, das beendet den Zug */
-  | { type: 'pascore'; f: PaField };
+  | { type: 'pascore'; f: PaField }
+  /** Schocken: werfen. Mit `keep` (Indizes 0 bis 2) legt der Gastgeber vorher genau diese Würfel raus */
+  | { type: 'scthrow'; keep?: number[]; fl?: PaFling }
+  | { type: 'scshake' }
+  /** Schocken: Würfel `i` rauslegen oder zurücknehmen */
+  | { type: 'schold'; i: number }
+  | { type: 'scstand' }
+  | { type: 'scturn' };
 
 export type ActionType = Action['type'];
 

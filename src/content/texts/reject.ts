@@ -209,6 +209,13 @@ export const REJECT_TEXT: Readonly<Record<RejectCode, Tpl>> = {
   'pa.callDone': 'Du hast schon angesagt.',
   'pa.noCall': 'Ansagen gibt es nur mit der Hausregel „Mit Ansage“.',
   'pa.order': 'Von oben nach unten: erst das oberste freie Feld.',
+  'sc.noRoll': 'Erst würfeln.',
+  'sc.noDie': 'Diesen Würfel gibt es nicht.',
+  'sc.fixed': 'Der liegt fest. Rausgelegt ist rausgelegt.',
+  'sc.onesOnly': 'An diesem Tisch dürfen nur Einsen raus.',
+  'sc.allHeld': 'Alle drei liegen draußen. Nimm einen zurück oder lass stehen.',
+  'sc.must': 'Wer Sechsen dreht, muss weiterwerfen.',
+  'sc.noSixes': 'Drehen geht nur mit zwei Sechsen aus einem Wurf.',
   'sz.chosen': 'Die Karten sind schon verteilt, gewählt wird jetzt nicht mehr.',
   'sz.dealerOnly': 'Das entscheidet, wer gibt.',
   'sz.choosing': (f) => {

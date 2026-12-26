@@ -51,6 +51,7 @@ export function nextRound(st: State, rng?: Rng): void {
     case 'durak':
       return;
     case 'pasch':
+    case 'schocken':
       logicOf(st.game)?.nextRound(st, rng);
       return;
     default:
@@ -96,7 +97,8 @@ function beginOf(st: State, rng: Rng | undefined, keepOffline: boolean): ActResu
       st.dk = null;
       st.cb = null;
       return startGame(st, rng, keepOffline);
-    case 'pasch': {
+    case 'pasch':
+    case 'schocken': {
       const L = logicOf(st.game);
       if (!L) return rj('net.loading', { g: st.game });
       st.sh = null;
@@ -184,6 +186,7 @@ export function toLobby(st: State, keepOffline = false): void {
     dk: null,
     cb: null,
     pa: null,
+    sc: null,
     rematch: null,
     rematchDuel: null,
   } satisfies Partial<State>);

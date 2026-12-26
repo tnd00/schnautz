@@ -62,6 +62,7 @@ export const DEFAULT_RULES: Readonly<Rules> = {
     served: false,
     low: false,
   },
+  sc: { halves: 0, jule: true, doof: false, ones: false, nine: false, three: false, hand: false },
 };
 
 export const EMOTES: readonly string[] = ['😂', '🫵', '🤡', '💩', '🔥', '😭', '👏', '🙈', '🤝', '🙏'];
@@ -156,7 +157,7 @@ export const shWinMs = (r: Pick<Rules, 'sh'>): number => (r.sh?.slow ? SH_WIN_SL
 /** Alle vier Spiele gehen mit 2 bis 8 Leuten (Shithead bis 2.5 mit bis zu 10) */
 /** W51: So lange wartet ein Anklopfen mitten in der Partie auf Ja oder Nein des Gastgebers */
 export const KNOCK_MS = 30_000;
-export const MAX_SEATS: Readonly<Record<GameKind, number>> = { schnautz: 8, shithead: 8, durak: 8, cabo: 8, pasch: 8 };
+export const MAX_SEATS: Readonly<Record<GameKind, number>> = { schnautz: 8, shithead: 8, durak: 8, cabo: 8, pasch: 8, schocken: 8 };
 /** Cabo: vier Karten je Person, ab so vielen Leuten zwei Decks, wählbare Zielpunkte */
 export const CB_HAND = 4;
 export const CB_TWO_DECKS = 7;
@@ -249,6 +250,12 @@ export const PA_EXTRA = 50;
 export const PA_EXTRA_BIG = 100;
 /** Zusatzregel „Serviert“ (2.33): so viel mehr gibt eine Kombination im ersten Wurf */
 export const PA_SERVED = 5;
+/** Schocken: Würfel, Würfe je Zug, Deckel im Spiel, ab so vielen Leuten im Standard nur eine Hälfte */
+export const SC_DICE = 3;
+export const SC_ROLLS = 3;
+export const SC_CAPS = 13;
+export const SC_AUTO_ONE = 7;
+export const SC_HALVES: readonly number[] = [0, 1, 2];
 /** Schnautz und Cabo: so lange wartet die nächste Runde, wenn nicht alle bereit sind */
 export const AUTO_NEXT_MS = 10_000;
 

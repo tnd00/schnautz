@@ -13,6 +13,9 @@ const AM_ENDE = ['letztes', 'kein', 'hundert', 'p250', 'ruf'];
 
 /** Merker, wessen Hand bei Schnautz zuletzt die KI getauscht hat */
 const HAND = 'h-';
+/** Merker bei Schocken: Die KI hat in diesem Zug oder in dieser Hälfte für den Platz geworfen */
+const KI = 'k-';
+const HALB = 'kh-';
 /** Merker für ein Pasch-Endergebnis über 250, setzt paEnd (die Summe kennt nur das nachgeladene Spiel) */
 export const P250 = 'p250-';
 
@@ -108,6 +111,29 @@ function note(st: State, M: Momente, e: LogEntry, own: string | null): void {
       m.wurf = weg;
       return;
     }
+    // Schocken: Warf im Zug auch die KI, gehört der Wurf niemandem (`KI`). `HALB` gilt für die ganze Hälfte
+    case 'scthrow':
+    case 'scturn':
+    case 'scstand':
+      if (!own && e.p) {
+        m[KI + e.p] = '1';
+        m[HALB + e.p] = '1';
+      }
+      return;
+    case 'sclift': {
+      for (const [id, c] of Object.entries(e.w)) {
+        const ki = m[KI + id];
+        delete m[KI + id];
+        if (ki || st.players[pIdx(st, id)]?.bot) continue;
+        if (c.d.every((d) => d === 1)) plus(M, id, 'aus');
+        if (id === e.hi && c.n === 1 && e.m > 1) plus(M, id, 'eins');
+      }
+      return;
+    }
+    case 'schalf':
+      for (const id of e.z) if (!m[HALB + id] && !st.players[pIdx(st, id)]?.bot) plus(M, id, 'rein');
+      for (const k of Object.keys(m)) if (k.startsWith(HALB)) delete m[k];
+      return;
   }
 }
 

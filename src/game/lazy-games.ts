@@ -7,9 +7,9 @@
 import type { ActResult, Action, GameKind, Player, Rng, Rules, State, Table } from './types';
 
 /** Spiele, die nachladen */
-export type LazyKind = Extract<GameKind, 'pasch'>;
+export type LazyKind = Extract<GameKind, 'pasch' | 'schocken'>;
 
-export const isLazy = (g: GameKind): g is LazyKind => g === 'pasch';
+export const isLazy = (g: GameKind): g is LazyKind => g === 'pasch' || g === 'schocken';
 
 /** Was ein nachgeladenes Spiel der Spiellogik liefert */
 export interface GameLogic {

@@ -202,6 +202,13 @@ export const REJECT_TEXT: Readonly<Record<RejectCode, Tpl>> = {
   'pa.callDone': 'You already called.',
   'pa.noCall': 'Calling only works with the “Call it” house rule.',
   'pa.order': 'Top to bottom, so the topmost open box first.',
+  'sc.noRoll': 'Roll first.',
+  'sc.noDie': "That die doesn't exist.",
+  'sc.fixed': 'That one stays out. No take-backs.',
+  'sc.onesOnly': 'Only ones may go out at this table.',
+  'sc.allHeld': 'All three are out. Take one back or stand.',
+  'sc.must': 'Turn your sixes and you have to roll again.',
+  'sc.noSixes': 'You can only turn two sixes from the same roll.',
   'sz.chosen': 'The cards are dealt, no more choosing now.',
   'sz.dealerOnly': 'The dealer decides that.',
   'sz.choosing': (f) => {

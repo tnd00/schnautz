@@ -43,6 +43,8 @@ function standOf(t: Table): [Player, number][] {
       });
     case 'pasch':
       return keys(t.pa?.P).map((p) => [p, -(logicOf('pasch')?.pts(t, p.id) ?? 0)]);
+    case 'schocken':
+      return keys(t.sc?.P).map((p) => [p, -(logicOf('schocken')?.pts(t, p.id) ?? 0)]);
     default:
       return unreachable(t.game);
   }

@@ -57,7 +57,8 @@ export function settleDuel(st: State): void {
     case 'shithead':
     case 'durak':
     case 'cabo':
-    case 'pasch': {
+    case 'pasch':
+    case 'schocken': {
       const pb = by.place || Infinity;
       const pv = vs.place || Infinity;
       res = pb < pv ? 'won' : pb > pv ? 'lost' : 'tie';
