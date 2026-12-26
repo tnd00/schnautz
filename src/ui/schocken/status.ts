@@ -1,0 +1,71 @@
+/*
+ * Schocken: Lage am Tisch als Daten (wie paStatus), ohne DOM. Die Hauptzeile geht an den Vorleser, `quick` in die
+ * Knopfleiste. Texte in src/content/texts/schocken-say.ts.
+ */
+import { scIn, scLimit } from '../../game/schocken';
+import type { View } from '../../game/types';
+import { OFFLINE_WAIT, offline, playFor, STATUS } from '../../content/texts/status';
+import { SC_STATUS, scOther } from '../../content/texts/schocken-say';
+import { App } from '../app';
+import { ceremonyOn } from '../ceremony';
+import { esc, listJoin } from '../dom';
+import { nameOf, onlyBotsPlaying, turnId } from '../helpers';
+import { botsOnlyHTML } from '../render/result';
+import { endMain, turnMain, waitSub, whoHTML, type Status } from '../status';
+
+export function scStatus(v: View): Status {
+  const S = v.sc;
+  if (!S) return { main: '', sub: '', tone: 'calm' };
+  if (v.phase === 'over') {
+    const revealing = !!App.zerHide || ceremonyOn();
+    return { main: endMain(v, revealing), sub: revealing ? SC_STATUS.overSub : '', tone: 'over' };
+  }
+  if (v.phase === 'end')
+    return {
+      main: SC_STATUS.halfOver(S.half),
+      sub: waitSub(
+        v,
+        v.players.filter((p) => !p.ready).map((p) => p.id),
+      ),
+      tone: 'over',
+    };
+  if (v.phase !== 'play') return { main: '', sub: '', tone: 'calm' };
+  const cur = turnId(v);
+  const max = scLimit(S);
+  const final = S.half === 3 ? SC_STATUS.final(listJoin(S.lost.map((id) => whoHTML(v, id)))) : '';
+  let st: Status;
+  let quick = '';
+  if (!(App.me in S.P)) {
+    st = { main: turnMain(v, cur), sub: SC_STATUS.watch, tone: 'calm' };
+    if (onlyBotsPlaying(v)) quick = botsOnlyHTML(v, true);
+  } else if (cur === App.me) {
+    if (S.roll === 0)
+      st = {
+        main: `<em>${STATUS.myTurn}</em>`,
+        sub: S.max === 0 ? SC_STATUS.first : S.max === 1 ? SC_STATUS.only : SC_STATUS.roll(S.max),
+        tone: 'turn',
+      };
+    else
+      st = {
+        main: `<em>${SC_STATUS.rollOf(S.roll, max)}</em>`,
+        sub: S.must ? SC_STATUS.must : SC_STATUS.keep(S.roll + 1 === max),
+        tone: 'turn',
+      };
+  } else {
+    // Fertig mit dem Wurf, im Finale nicht dabei oder ohne Deckel: Was jetzt gilt, steht in der Unterzeile
+    const safe = !scIn(v).includes(App.me);
+    const sub = S.roll ? scOther(esc(nameOf(v, cur)), S.roll, max) : safe ? final || SC_STATUS.safe : '';
+    st = { main: turnMain(v, cur), sub: sub || (S.max ? SC_STATUS.max(S.max) : final), tone: 'calm' };
+    if (safe && onlyBotsPlaying(v)) quick = botsOnlyHTML(v, true);
+  }
+  // Wer gerade aufhält und offline ist: Der Gastgeber kann für die Person spielen
+  const off = v.players.find((p) => p.id === cur && !p.online && !p.bot && p.id !== App.me);
+  if (off) {
+    const nm = esc(off.name);
+    if (App.role === 'host' && !quick) {
+      st = { ...st, main: offline(`<b>${nm}</b>`) };
+      quick = `<button class="btn ghost small" data-act="skip"><span class="qlbl">${playFor(nm)}</span></button>`;
+    } else st = { ...st, sub: `${offline(nm)} ${OFFLINE_WAIT}` };
+  }
+  return quick ? { ...st, quick } : st;
+}
