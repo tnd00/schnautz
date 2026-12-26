@@ -1,6 +1,6 @@
 /* Englischer Zwilling von log.ts (Weg A): gleiche Logarten, Klassen und Logik, nur der Text ist englisch. */
 import { chatHTML } from '../chat-text';
-import { CB_KAMI, CB_PENALTY, CB_RESET_AT, CB_RESET_TO } from '../../game/constants';
+import { CB_KAMI, CB_PENALTY, CB_RESET_AT, CB_RESET_TO, PA_SERVED } from '../../game/constants';
 import { CB_POWER, PA_FIELD_NAME } from './common';
 import { seatStuff } from './seat';
 import { GAME_NAME, LOSER_MARK, isGame } from '../../game/games';
@@ -590,7 +590,12 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
       n > 0
         ? t.who(e.p, e.name) + t.vb(e.p, ' score ', ' scores ') + n + (f ? ' in ' + f : ' points') + '.'
         : '✂️ ' + t.who(e.p, e.name) + t.vb(e.p, ' scratch ', ' scratches ') + (f ?? 'a box') + '.';
-    return ['', head + (num(e.x) > 0 ? ' Another Yacht, ' + num(e.x) + ' on top!' : '')];
+    return [
+      '',
+      head +
+        (num(e.x) > 0 ? ' Another Yacht, ' + num(e.x) + ' on top!' : '') +
+        (e.srv ? ' Served, ' + PA_SERVED + ' extra!' : ''),
+    ];
   },
   pashake: hidden,
   pacall: (t, e) => {

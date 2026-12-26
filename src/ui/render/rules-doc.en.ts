@@ -25,6 +25,7 @@ import {
   PA_FIELDS,
   PA_FIXED,
   PA_ROLLS,
+  PA_SERVED,
   PA_SHORT,
   SH_TWO_DECKS,
   shWinMs,
@@ -148,6 +149,9 @@ const HOME: Record<string, string[]> = {
   order: ['House rules at this table', 'House rules'],
   short: ['Short game'],
   drop: ['Dice off the table'],
+  save: ['House rules at this table', 'House rules'],
+  served: ['House rules at this table', 'House rules'],
+  low: ['House rules at this table', 'House rules'],
 };
 
 /** Overview rows from the legend entries, so their texts only live in legend.ts */
@@ -166,7 +170,7 @@ function timeText(g: GameKind, r: Rules): string {
     case 'schnautz':
       return `Every turn has ${s} seconds. ${ki} While cards are flying, the clock stops.`;
     case 'pasch':
-      return `Every roll has ${s} seconds, in the first round ${paFirstSecs(s)}. The clock restarts after every roll, after the third you get half as long again to score. ${ki}`;
+      return `Every roll has ${s} seconds, in the first round ${paFirstSecs(s)}. The clock restarts after every roll, after the ${(r.pa ?? DEFAULT_RULES.pa).save ? 'last' : 'third'} you get half as long again to score. ${ki}`;
     case 'cabo':
       return `Every turn has ${s} seconds, the first look in each round ${s * 2}. Discard a card with a power and you get ${CB_POWER_SECS} seconds more. ${ki} The clock only starts once the cards from the turn before have landed.`;
     case 'shithead':
@@ -559,11 +563,23 @@ function rulesPasch(R: PaRules): Secs {
       'With Forced joker an extra Yacht must go into its matching upper box first. Only once that is full may it go down below.' +
         (R.call ? ' You may also only call what you could score.' : ''),
     );
+  if (R.save)
+    house.push(
+      `With “Save rolls” every roll you don't need stays yours. Score right after the first one and you have ${PA_ROLLS - 1} more next time. Save as many as you like, whatever is left after the game is gone.`,
+    );
+  if (R.served && !R.short)
+    house.push(
+      `Served means the combination is there right after the first roll. Four of a kind, Full house, the straights and Yacht then give ${PA_SERVED} points more, right in the box. A joker that counts as a full house or straight gets nothing extra.`,
+    );
+  if (R.low)
+    house.push(
+      'Everything is upside down here, the fewest points win. Bonus and extra Yachts count as always and hurt. The lowest sum wins the roll-off too, only the opening roll still goes to the highest.',
+    );
   return [
     sec(
       "What it's about",
       `${word(PA_DICE)[0].toUpperCase()}${word(PA_DICE).slice(1)} dice, ${word(PA_ROLLS)} rolls, one scorecard. Like Yahtzee or Kniffel.`,
-      `Everyone has a scorecard with ${fields} boxes. Whoever is up rolls and then fills exactly one open box. After ${fields} rounds all scorecards are full, then whoever has the most points wins.`,
+      `Everyone has a scorecard with ${fields} boxes. Whoever is up rolls and then fills exactly one open box. After ${fields} rounds all scorecards are full, then whoever has the ${R.low ? 'fewest' : 'most'} points wins.`,
     ),
     jsec(
       'Opening',
@@ -573,8 +589,9 @@ function rulesPasch(R: PaRules): Secs {
     jsec(
       'Turn',
       'Your turn',
-      `You roll ${word(PA_DICE)} dice, up to ${word(PA_ROLLS)} times. After each roll you tap the dice you want to keep. The rest roll again next time. Kept dice can be released again before that.`,
-      "You may score after any roll, you don't have to use all rolls. If the roll fits nowhere, you scratch a box for 0 points. It hurts, but that's the game.",
+      `You roll ${word(PA_DICE)} dice, up to ${word(PA_ROLLS)} times${R.save ? ', more with saved rolls' : ''}. After each roll you tap the dice you want to keep. The rest roll again next time. Kept dice can be released again before that.`,
+      "You may score after any roll, you don't have to use all rolls. If the roll fits nowhere, you scratch a box for 0 points. " +
+        (R.low ? "That's exactly what you want at this table." : "It hurts, but that's the game."),
     ),
     jsec(
       'Boxes',
@@ -586,14 +603,14 @@ function rulesPasch(R: PaRules): Secs {
     ),
     sec(
       'Bonus',
-      `Score at least ${PA_BONUS_AT} points up top and you get a ${PA_BONUS}-point bonus on top. Three of each kind does it.`,
+      `Score at least ${PA_BONUS_AT} points up top and you get a ${PA_BONUS}-point bonus on top. ${R.low ? 'At this table you would rather not.' : 'Three of each kind does it.'}`,
     ),
     R.short
       ? null
       : more
         ? sec(
             'Extra Yachts',
-            `Once Yacht has ${fx('pasch')}, every extra Yacht gives ${extra} points on top. ` +
+            `Once Yacht has ${fx('pasch')}${R.served ? ` or ${fx('pasch') + PA_SERVED}` : ''}, every extra Yacht gives ${extra} points on top. ` +
               // Top to bottom: after the Yacht box only Chance is still open
               (R.order
                 ? 'As you score from top to bottom, only Chance is still open by then, it counts all dice there.'
@@ -628,13 +645,13 @@ function rulesPasch(R: PaRules): Secs {
     jsec(
       'End',
       'The end and roll-off',
-      'Once all scorecards are full, the boxes plus bonus are added up. Whoever has the most points wins the game and gets the crown 👑.',
-      `If several tie for the lead, there's a roll-off. Everyone with the top score rolls ${word(PA_DICE)} dice in turn, the higher sum wins. If that ties too, only those who tie for first again keep rolling. Whoever drops out earlier ranks lower.`,
+      `Once all scorecards are full, the boxes plus bonus are added up. Whoever has the ${R.low ? 'fewest' : 'most'} points wins the game and gets the crown 👑.`,
+      `If several tie for the lead, there's a roll-off. Everyone with the ${R.low ? 'lowest' : 'top'} score rolls ${word(PA_DICE)} dice in turn, the ${R.low ? 'lower' : 'higher'} sum wins. If that ties too, only those who tie for first again keep rolling. Whoever drops out earlier ranks lower.`,
     ),
     sec('The AI', "The AI doesn't cheat. It sees the same dice and scorecards as you and has no extra luck."),
     sec(
       'Rematch',
-      'Whoever has the fewest points at the end can challenge the winner to a rematch from the result sheet. That counts as ready, the winner gets asked. In the next game, whoever finishes higher wins the duel.',
+      `Whoever has the ${R.low ? 'most' : 'fewest'} points at the end can challenge the winner to a rematch from the result sheet. That counts as ready, the winner gets asked. In the next game, whoever finishes higher wins the duel.`,
     ),
   ];
 }

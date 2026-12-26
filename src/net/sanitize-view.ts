@@ -266,6 +266,9 @@ function logEntry(x: unknown): void {
     case 'paroll':
       e.d = nums(e.d);
       break;
+    case 'pascore':
+      if (e.srv !== true) delete e.srv;
+      break;
     case 'abort':
       // W37 Fall 12: Abbruch-Wertung mit Einsatz, je Platz Kennung, Platz und Bits
       numsIn(e, ['m']);
@@ -401,6 +404,7 @@ function pa(x: unknown): void {
   numsIn(p, ['roll', 't', 'r']);
   p.P = rec(p.P, (b) => Object.fromEntries(Object.entries(obj(b)).map(([f, n]) => [f, num(n)])));
   p.x = rec(p.x, num);
+  if (p.sv != null) p.sv = rec(p.sv, count);
   if (p.s != null) {
     const s = obj(p.s);
     if (s.k != null) oneOf(s.k, ['open']);

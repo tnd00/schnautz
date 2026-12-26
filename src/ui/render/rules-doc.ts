@@ -27,6 +27,7 @@ import {
   PA_FIELDS,
   PA_FIXED,
   PA_ROLLS,
+  PA_SERVED,
   PA_SHORT,
   SH_TWO_DECKS,
   shWinMs,
@@ -158,6 +159,9 @@ const HOME: Record<string, string[]> = {
   order: ['Hausregeln an diesem Tisch', 'Hausregeln'],
   short: ['Kurze Partie'],
   drop: ['Würfel vom Tisch'],
+  save: ['Hausregeln an diesem Tisch', 'Hausregeln'],
+  served: ['Hausregeln an diesem Tisch', 'Hausregeln'],
+  low: ['Hausregeln an diesem Tisch', 'Hausregeln'],
 };
 
 /** Zeilen der Übersicht aus den Einträgen der Legende, damit ihre Texte nur in legend.ts stehen */
@@ -179,7 +183,7 @@ function timeText(g: GameKind, r: Rules): string {
     case 'schnautz':
       return `Jeder Zug hat ${s} Sekunden. ${ki} Solange Karten fliegen, steht die Uhr.`;
     case 'pasch':
-      return `Jeder Wurf hat ${s} Sekunden, in der ersten Runde ${paFirstSecs(s)}. Nach jedem Wurf beginnt die Uhr von vorn, nach dem dritten bleibt die Hälfte mehr zum Eintragen. ${ki}`;
+      return `Jeder Wurf hat ${s} Sekunden, in der ersten Runde ${paFirstSecs(s)}. Nach jedem Wurf beginnt die Uhr von vorn, nach dem ${(r.pa ?? DEFAULT_RULES.pa).save ? 'letzten' : 'dritten'} bleibt die Hälfte mehr zum Eintragen. ${ki}`;
     case 'cabo':
       return `Jeder Zug hat ${s} Sekunden, das Ansehen zu Beginn jeder Runde ${s * 2}. Legst du eine Karte mit Fähigkeit ab, bekommst du ${CB_POWER_SECS} Sekunden dazu. ${ki} Die Uhr beginnt erst, wenn die Karten vom Zug davor liegen.`;
     case 'shithead':
@@ -570,11 +574,23 @@ function rulesPasch(R: PaRules): Secs {
       'Mit Joker-Pflicht muss ein weiterer Pasch zuerst in sein passendes oberes Feld. Erst wenn das voll ist, darf er nach unten.' +
         (R.call ? ' Auch ansagen darfst du dann nur, was du eintragen dürftest.' : ''),
     );
+  if (R.save)
+    house.push(
+      `Mit „Würfe aufsparen“ bleibt dir jeder Wurf, den du nicht brauchst. Trägst du gleich nach dem ersten ein, hast du beim nächsten Mal ${PA_ROLLS - 1} mehr. Du darfst sammeln, so viel du willst, nach der Partie verfällt der Rest.`,
+    );
+  if (R.served && !R.short)
+    house.push(
+      `Serviert heißt, die Kombination liegt schon nach dem ersten Wurf da. Viererpasch, Full House, Straßen und Pasch geben dann ${PA_SERVED} Punkte mehr, direkt im Feld. Ein Joker, der als Full House oder Straße zählt, bekommt nichts extra.`,
+    );
+  if (R.low)
+    house.push(
+      'Hier ist alles verkehrt herum, die wenigsten Punkte gewinnen. Bonus und weitere Pasche zählen wie immer und tun dann weh. Auch im Stechen gewinnt die kleinste Summe, nur beim Anwürfeln fangen weiter die meisten Augen an.',
+    );
   return [
     sec(
       'Worum es geht',
       `${word(PA_DICE)[0].toUpperCase()}${word(PA_DICE).slice(1)} Würfel, ${word(PA_ROLLS)} Würfe, ein Block. Wie Kniffel oder Yahtzee.`,
-      `Jeder hat einen Block mit ${fields} Feldern. Wer dran ist, würfelt und trägt danach genau ein freies Feld ein. Nach ${fields} Runden sind alle Blöcke voll, dann gewinnt, wer die meisten Punkte hat.`,
+      `Jeder hat einen Block mit ${fields} Feldern. Wer dran ist, würfelt und trägt danach genau ein freies Feld ein. Nach ${fields} Runden sind alle Blöcke voll, dann gewinnt, wer die ${R.low ? 'wenigsten' : 'meisten'} Punkte hat.`,
     ),
     jsec(
       'Anwürfeln',
@@ -584,8 +600,9 @@ function rulesPasch(R: PaRules): Secs {
     jsec(
       'Zug',
       'Dein Zug',
-      `Du würfelst mit ${word(PA_DICE)} Würfeln, bis zu ${word(PA_ROLLS)}mal. Nach jedem Wurf tippst du die Würfel an, die du behalten willst. Der Rest rollt beim nächsten Wurf neu. Gehaltene Würfel lassen sich vorher wieder freigeben.`,
-      'Eintragen darfst du nach jedem Wurf, du musst nicht alle Würfe nutzen. Passt der Wurf nirgends, streichst du ein Feld mit 0 Punkten. Das tut weh, gehört aber dazu.',
+      `Du würfelst mit ${word(PA_DICE)} Würfeln, bis zu ${word(PA_ROLLS)}mal${R.save ? ', mit gesparten Würfen öfter' : ''}. Nach jedem Wurf tippst du die Würfel an, die du behalten willst. Der Rest rollt beim nächsten Wurf neu. Gehaltene Würfel lassen sich vorher wieder freigeben.`,
+      'Eintragen darfst du nach jedem Wurf, du musst nicht alle Würfe nutzen. Passt der Wurf nirgends, streichst du ein Feld mit 0 Punkten. ' +
+        (R.low ? 'Genau das willst du an diesem Tisch.' : 'Das tut weh, gehört aber dazu.'),
     ),
     jsec(
       'Felder',
@@ -597,14 +614,14 @@ function rulesPasch(R: PaRules): Secs {
     ),
     sec(
       'Bonus',
-      `Kommst du oben auf mindestens ${PA_BONUS_AT} Punkte, gibt es ${PA_BONUS} Bonus obendrauf. Dafür reichen drei von jeder Sorte.`,
+      `Kommst du oben auf mindestens ${PA_BONUS_AT} Punkte, gibt es ${PA_BONUS} Bonus obendrauf. ${R.low ? 'An diesem Tisch willst du ihn lieber nicht.' : 'Dafür reichen drei von jeder Sorte.'}`,
     ),
     R.short
       ? null
       : more
         ? sec(
             'Weitere Pasche',
-            `Steht bei Pasch schon ${fx('pasch')}, gibt jeder weitere Pasch ${extra} Punkte obendrauf. ` +
+            `Steht bei Pasch schon ${fx('pasch')}${R.served ? ` oder ${fx('pasch') + PA_SERVED}` : ''}, gibt jeder weitere Pasch ${extra} Punkte obendrauf. ` +
               // Von oben nach unten: Nach dem Feld Pasch ist nur noch die Chance frei
               (R.order
                 ? 'Weil ihr von oben nach unten eintragt, ist dann nur noch die Chance frei, dort zählt er mit allen Augen.'
@@ -639,8 +656,8 @@ function rulesPasch(R: PaRules): Secs {
     jsec(
       'Ende',
       'Ende und Stechen',
-      'Sind alle Blöcke voll, zählen die Felder samt Bonus. Wer die meisten Punkte hat, gewinnt die Partie und bekommt die Krone 👑.',
-      `Liegen vorn mehrere gleichauf, gibt es ein Stechen. Alle mit der Höchstzahl werfen nacheinander selbst ${word(PA_DICE)} Würfel, die höhere Summe gewinnt. Ist auch die gleich, sticht nur noch, wer wieder vorn gleichauf liegt. Wer früher ausscheidet, steht in der Wertung weiter hinten.`,
+      `Sind alle Blöcke voll, zählen die Felder samt Bonus. Wer die ${R.low ? 'wenigsten' : 'meisten'} Punkte hat, gewinnt die Partie und bekommt die Krone 👑.`,
+      `Liegen vorn mehrere gleichauf, gibt es ein Stechen. Alle mit der ${R.low ? 'kleinsten Zahl' : 'Höchstzahl'} werfen nacheinander selbst ${word(PA_DICE)} Würfel, die ${R.low ? 'kleinere' : 'höhere'} Summe gewinnt. Ist auch die gleich, sticht nur noch, wer wieder vorn gleichauf liegt. Wer früher ausscheidet, steht in der Wertung weiter hinten.`,
     ),
     sec(
       'Die KI',
@@ -648,7 +665,7 @@ function rulesPasch(R: PaRules): Secs {
     ),
     sec(
       'Revanche',
-      'Wer am Ende die wenigsten Punkte hat, kann im Ergebnisfenster Revanche gegen den Sieger fordern. Das zählt als bereit, der Sieger wird gefragt. In der nächsten Partie gewinnt das Duell, wer den besseren Platz holt.',
+      `Wer am Ende die ${R.low ? 'meisten' : 'wenigsten'} Punkte hat, kann im Ergebnisfenster Revanche gegen den Sieger fordern. Das zählt als bereit, der Sieger wird gefragt. In der nächsten Partie gewinnt das Duell, wer den besseren Platz holt.`,
     ),
   ];
 }

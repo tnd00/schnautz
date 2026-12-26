@@ -4,7 +4,7 @@
  * den sich jedes Ziel selbst baut (der Verlauf mit fett gesetzten, maskierten Namen und Kartenchips).
  */
 import { chatHTML } from '../chat-text';
-import { CB_KAMI, CB_PENALTY, CB_RESET_AT, CB_RESET_TO } from '../../game/constants';
+import { CB_KAMI, CB_PENALTY, CB_RESET_AT, CB_RESET_TO, PA_SERVED } from '../../game/constants';
 import { CB_POWER, PA_FIELD_NAME } from './common';
 import { seatStuff } from './seat';
 import { GAME_NAME, LOSER_MARK, isGame } from '../../game/games';
@@ -649,7 +649,12 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
       n > 0
         ? t.who(e.p, e.name) + t.vb(e.p, ' trägst ', ' trägt ') + n + (f ? ' bei ' + f : ' Punkte') + ' ein.'
         : '✂️ ' + t.who(e.p, e.name) + t.vb(e.p, ' streichst ', ' streicht ') + (f ?? 'ein Feld') + '.';
-    return ['', head + (num(e.x) > 0 ? ' Noch ein Pasch, ' + num(e.x) + ' obendrauf!' : '')];
+    return [
+      '',
+      head +
+        (num(e.x) > 0 ? ' Noch ein Pasch, ' + num(e.x) + ' obendrauf!' : '') +
+        (e.srv ? ' Serviert, davon ' + PA_SERVED + ' extra!' : ''),
+    ];
   },
   pashake: hidden,
   pacall: (t, e) => {

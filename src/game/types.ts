@@ -592,7 +592,7 @@ export interface PaState {
   dice: number[];
   /** Gehalten, gleicher Index wie `dice`. Ein neuer Zug beginnt ohne gehaltene Würfel */
   held: boolean[];
-  /** Würfe im laufenden Zug, 0 bis PA_ROLLS */
+  /** Würfe im laufenden Zug, 0 bis PA_ROLLS, mit Guthaben mehr (paRollsOf in clock.ts) */
   roll: number;
   /** Zählt die Züge der Partie, jedes Eintragen zählt weiter. Schlüssel der Uhr (Uhr pro Zug wie cb.t) */
   t: number;
@@ -611,6 +611,8 @@ export interface PaState {
   s?: { top: string[]; ids: string[]; d: Record<string, number[]>; o?: Record<string, number>; k?: 'open' };
   /** Mit Ansage: das angesagte Feld dieses Zugs, fehlt sonst */
   c?: PaField;
+  /** Würfe aufsparen: gesparte Würfe je Platz-ID, ohne die Regel fehlt es */
+  sv?: Record<string, number>;
   /** Seit dem letzten Wurf schon geschüttelt (pashake loggt nur einmal je Wurf), fehlt sonst */
   shk?: boolean;
 }
@@ -792,7 +794,7 @@ export type LogEntry = LogBase &
     | { k: 'cbround'; scores: Record<string, number>; caller: string | null; ok: boolean | null; kami: string | null }
     | { k: 'cbreset' }
     | { k: 'cbend'; again?: boolean }
-    /** Pasch: `p` würfelt, `d` sind alle fünf Würfel danach, `r` der Wurf im Zug (1 bis 3), `h` die gehaltenen Indizes */
+    /** Pasch: `p` würfelt, `d` sind alle fünf Würfel danach, `r` der Wurf im Zug (ab 1), `h` die gehaltenen Indizes */
     | { k: 'paroll'; d: number[]; r: number; h?: number[]; fl?: PaFling; s?: true; o?: true }
     /** Pasch mit Ansage: `p` sagt das Feld `f` an */
     | { k: 'pacall'; f: PaField }
@@ -800,8 +802,11 @@ export type LogEntry = LogBase &
     | { k: 'paopen'; d: Record<string, number[]>; first?: string }
     /** Pasch: `p` schüttelt den Becher, der Wurf folgt gleich (nur Klang und Bild, der Verlauf zeigt ihn nicht) */
     | { k: 'pashake' }
-    /** Pasch: `p` trägt `pts` Punkte bei `f` ein, `x`: Zusatzbonus eines weiteren Paschs (PA_EXTRA) */
-    | { k: 'pascore'; f: PaField; pts: number; x?: number }
+    /**
+     * Pasch: `p` trägt `pts` Punkte bei `f` ein, `x`: Zusatzbonus eines weiteren Paschs (PA_EXTRA), `srv`: serviert,
+     * in `pts` steckt PA_SERVED schon drin
+     */
+    | { k: 'pascore'; f: PaField; pts: number; x?: number; srv?: true }
     /** Pasch-Stechen bei Gleichstand vorn: `d` die fünf Würfel je Platz-ID dieser Runde (der Gastgeber würfelt), vor paend */
     | { k: 'pastich'; d: Record<string, number[]> }
     /** Pasch-Partieende wie cbend: `p` gewinnt (bei Gleichstand vorn nach dem Stechen), `again`: Krone verteidigt */

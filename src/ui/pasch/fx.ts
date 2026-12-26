@@ -6,7 +6,6 @@
  * und Stechen stehen in ./say.ts. Echt wie am Tisch: Stift beim Eintragen (Strich bei 0), Tippen beim Ansagen, Klick
  * beim Legen in die Bank, und der Becher rutscht nach dem Eintragen, Anwürfeln und Stechen zur nächsten Person.
  */
-import { PA_ROLLS } from '../../game/constants';
 import type { LogEntry, View } from '../../game/types';
 import { App, watch } from '../app';
 import { shitheadCeremony } from '../ceremony';
@@ -17,7 +16,7 @@ import type { LevelCtx } from '../levels';
 import { sfx } from '../sound';
 import { paStichMs } from '../ceremony-plan';
 import { turnId } from '../helpers';
-import { stichTimes } from './logic';
+import { paSpent, stichTimes } from './logic';
 import { skinCheck, skinLanded } from './skin';
 import { PA, rollSeed } from './table';
 import { cupSlide, cupWiggle, flyIn, isShaking } from './throw';
@@ -75,11 +74,11 @@ export function paSnap(): Rects {
   return m;
 }
 
-/** Pause zwischen Landung des dritten Wurfs und dem Wandern in die Bank (ms) */
+/** Pause zwischen Landung des letzten Wurfs und dem Wandern in die Bank (ms) */
 export const BANK_PAUSE_MS = 450;
 
 /**
- * Der neueste Wurf liegt: Punkte der Vorschläge zeigen, nach dem dritten Wurf nach einer kurzen Pause alle Würfel in
+ * Der neueste Wurf liegt: Punkte der Vorschläge zeigen, nach dem letzten Wurf nach einer kurzen Pause alle Würfel in
  * die Bank gleiten lassen. Nur Anzeige, bei allen am Tisch gleich (jedes Gerät nach seiner eigenen Landung). Läuft
  * noch ein Effekt der Würfel-Kosmetik (`fxMs`, ./skin.ts), bleiben sie liegen, bis er durch ist.
  */
@@ -90,13 +89,12 @@ function settle(v: View, fxMs = 0): void {
   // Der native Tisch hat keine Klassen: Seine Szene bekommt die Punkte erst durch neues Bauen
   watch.table?.();
   const P = v.pa;
-  if (!P || P.s || P.roll < PA_ROLLS) return;
+  if (!P || P.s || !paSpent(v, turnId(v))) return;
   const key = `${v.games}:${P.t}`;
   setTimeout(
     () => {
       const now = App.view;
-      if (now?.game !== 'pasch' || PA.land || `${now.games}:${now.pa?.t}` !== key || (now.pa?.roll ?? 0) < PA_ROLLS)
-        return;
+      if (now?.game !== 'pasch' || PA.land || `${now.games}:${now.pa?.t}` !== key || !paSpent(now, turnId(now))) return;
       const before = diceRects();
       App.anim = {};
       render();

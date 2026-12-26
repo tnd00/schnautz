@@ -2,7 +2,7 @@
 import { PA_ROLLS, TURN_SECS } from './constants';
 import { dkWaiting } from './durak';
 import { addLog, pIdx } from './state';
-import type { LogEntry, State } from './types';
+import type { LogEntry, State, Table } from './types';
 
 /** AFK: Nach so vielen abgelaufenen Uhren hintereinander spielt die KI für die Person, bis sie wieder da ist */
 export const AFK_LIMIT = 3;
@@ -36,6 +36,13 @@ export function paFirstSecs(s: number): number {
   const i = TURN_SECS.indexOf(s);
   return i > 1 ? TURN_SECS[i - 1] : s;
 }
+
+/**
+ * Pasch: So viele Würfe hat `pid` in einem Zug, mit „Würfe aufsparen“ samt Guthaben. Liegt hier und nicht in pasch.ts,
+ * weil Uhr und Meldestufen im Einstiegsstück sie brauchen und pasch.ts nachlädt.
+ */
+export const paRollsOf = (t: Pick<Table, 'rules' | 'pa'>, pid: string | null | undefined): number =>
+  PA_ROLLS + ((t.rules.pa?.save && t.pa?.sv?.[pid ?? '']) || 0);
 
 /** Wer gerade dran ist und keine KI ist. KIs ziehen von selbst, für sie läuft keine Uhr. */
 export function clockTurn(st: State): ClockTurn {
@@ -75,10 +82,10 @@ function baseTurn(st: State): ClockTurn {
     return { ids: [p.id], key: `${base}|${i}|t${st.cb?.t ?? 0}`, swap: false, away: false, extra };
   }
   // Pasch (Wunsch des Users 9.12.2026): Die Uhr gilt pro Wurf und beginnt nach jedem Wurf neu. Nach dem letzten
-  // Wurf bleibt die halbe Zeit mehr zum Entscheiden (1,5-fach), Schütteln ändert nichts
+  // Wurf (samt gesparten) bleibt die halbe Zeit mehr zum Entscheiden (1,5-fach), Schütteln ändert nichts
   if (st.game === 'pasch') {
     const roll = st.pa?.roll ?? 0;
-    const extra = roll >= PA_ROLLS ? turnSecsOf(st) * 500 : 0;
+    const extra = roll >= paRollsOf(st, p.id) ? turnSecsOf(st) * 500 : 0;
     return {
       ids: [p.id],
       key: `${base}|${i}|t${st.pa?.t ?? 0}|r${roll}${st.pa?.s ? `|${st.pa.s.k ?? 's'}` : ''}`,

@@ -32,6 +32,12 @@ export const paStrike = (f: string): { text: string; mine: string } => ({
   mine: `scratch ${f}`,
 });
 
+/** Serviert: „serves Full house for 30 points!“ */
+export const paServedSay = (pts: number, f: string): { text: string; mine: string } => ({
+  text: `serves ${f} for ${pts} points!`,
+  mine: `serve ${f} for ${pts} points!`,
+});
+
 /** Pech: drei Würfe und nichts Gescheites */
 export const paNothingSay = {
   text: 'has nothing decent after three rolls',
@@ -95,8 +101,8 @@ export const paCallMiss = (f: string): { text: string; mine: string } => ({
 });
 
 /** Unter „Roll-off!“: „You and Lena are tied at 212. Highest roll wins.“ */
-export const paStichGo = (names: string, pts: number, _me: boolean): string =>
-  `${names} are tied at ${pts}. Highest roll wins.`;
+export const paStichGo = (names: string, pts: number, _me: boolean, low: boolean): string =>
+  `${names} are tied at ${pts}. ${low ? 'Lowest' : 'Highest'} roll wins.`;
 
 /**
  * Wer vorn liegt, unter „Last round!“ und bei Halbzeit. `lead` schon maskiert („Lena“ oder „You“), `next` der
@@ -212,6 +218,13 @@ export const PA_UI = {
   best: 'Best open boxes',
   bonusDone: (n: number): string => `Bonus made, ${n} on top`,
   bonusWay: (up: number, at: number): string => `Upper ${up} of ${at} for the bonus`,
+  /** Wenigste Punkte gewinnen: Dort schadet der Bonus */
+  bonusHit: (n: number): string => `Caught the bonus, ${n} on top`,
+  bonusNear: (up: number, at: number): string => `Upper ${up}, the bonus hits at ${at}`,
+  /** Würfe aufsparen, am eigenen Platz und für den Vorleser */
+  saved: (n: number): string => `${n} ${n === 1 ? 'roll' : 'rolls'} saved`,
+  /** Serviert, Zusatz am Feld für den Vorleser */
+  served: (n: number): string => `served, ${n} of it extra`,
   oneRoll: 'one roll, all five',
   callFirst: 'call first',
   enter: 'Score a box',

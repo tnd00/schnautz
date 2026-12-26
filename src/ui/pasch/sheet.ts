@@ -13,6 +13,7 @@ import type { Sheet, SheetRow } from '../render/result';
 import paschTaunts from '../../content/taunts/pasch.json' with { type: 'json' };
 import { LAZY_SCREEN, taunt } from '../taunts';
 import { PA_UI, paStichNote } from '../../content/texts/pasch-say';
+import { paRules } from './logic';
 import { sign } from '../sign';
 
 // Pasch-Töpfe für Blatt, Zeremonie und Effekte: kommen mit dem Pasch-Stück, nicht ins Einstiegsstück
@@ -55,12 +56,16 @@ export function paSheet(v: View): Sheet | null {
   if (v.phase !== 'over' || !P) return null;
   const ids = v.players.map((p) => p.id).filter((id) => P.P[id]);
   const tot = (id: string): number => num(paTotal(P.P[id], num(P.x[id])));
+  // Wenigste Punkte gewinnen: Bonus und weitere Pasche schaden, sie stehen dann rot da
+  const { low } = paRules(v);
+  const ahead = (a: string, b: string): number => (low ? tot(b) - tot(a) : tot(a) - tot(b));
+  const plus = `<span class="conseq${low ? '' : ' good'}">`;
   const win = v.winner && ids.includes(v.winner) ? v.winner : null;
   const stiche = paStiche(v);
   const lostStich = new Set(Object.keys(stiche[0]?.d ?? {}).filter((id) => id !== win));
   const place = (id: string): number =>
-    num(v.players.find((p) => p.id === id)?.place) || 1 + ids.filter((x) => tot(x) > tot(id)).length;
-  const order = [...ids].sort((a, b) => place(a) - place(b) || tot(b) - tot(a));
+    num(v.players.find((p) => p.id === id)?.place) || 1 + ids.filter((x) => ahead(x, id) > 0).length;
+  const order = [...ids].sort((a, b) => place(a) - place(b) || ahead(b, a));
   const rows = order.map((id): SheetRow => {
     const up = num(paUpper(P.P[id]));
     const bonus = up >= PA_BONUS_AT;
@@ -72,8 +77,8 @@ export function paSheet(v: View): Sheet | null {
       name: esc(nameOf(v, id)),
       hat: id === win ? sign('👑') : undefined,
       core: [
-        bonus ? `<span class="conseq good">Bonus +${PA_BONUS}</span>` : PA_UI.upOf(up, PA_BONUS_AT),
-        x ? `<span class="conseq good">${PA_UI.yachts} +${x}</span>` : '',
+        bonus ? `${plus}Bonus +${PA_BONUS}</span>` : PA_UI.upOf(up, PA_BONUS_AT),
+        x ? `${plus}${PA_UI.yachts} +${x}</span>` : '',
         lost ? PA_UI.stichLost : '',
       ]
         .filter(Boolean)

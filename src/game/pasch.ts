@@ -15,7 +15,8 @@
  *   rj('seat.tooFew', { min: MIN_SEATS }), mehr als MAX_SEATS.pasch: rj('seat.tooMany', { max, g: 'pasch' }).
  *   Jeder Platz out=false, ready=false, place=0. st.games++, st.round=0, winner, result und last auf null, Log
  *   { k: 'game', g: st.games, game: 'pasch' }. Dann phase 'play', st.turn zufällig über rnd(rng), und
- *   pa = { dice: fünfmal 0, held: fünfmal false, roll: 0, t: 0, r: 1, P: je Platz {}, x: {} }.
+ *   pa = { dice: fünfmal 0, held: fünfmal false, roll: 0, t: 0, r: 1, P: je Platz {}, x: {} }, mit „Würfe aufsparen“
+ *   dazu sv: {}.
  *
  * move(st, pid, pi, a, rng): act() hat nur den Platz geprüft. move ruft zuerst paWhyNot (derselbe Grund wie für
  *   Knöpfe und KI), dann:
@@ -23,15 +24,17 @@
  *            setzen. Jeden nicht gehaltenen Würfel mit rnd(rng) neu werfen (Augen 1 bis 6), roll++, Log
  *            { k: 'paroll', p, d: alle fünf Würfel, r: roll, h: gehaltene Indizes } (h nur, wenn welche gehalten).
  *   pahold   held[i] umschalten. Kein Logeintrag.
- *   pascore  pts = paScore(dice, f, card, rules), x = paExtra(dice, card, rules). card[f] = pts, x[pid] += x (fehlt
- *            bei 0), Log { k: 'pascore', p, f, pts, x? }. Dann t++, r = 1 + Math.floor(t / Zahl der Plätze), Würfel
+ *   pascore  pts = paScore(dice, f, card, rules, roll), x = paExtra(dice, card, rules). card[f] = pts, x[pid] += x
+ *            (fehlt bei 0), Log { k: 'pascore', p, f, pts, x?, srv? }. Mit „Würfe aufsparen“ wird sv[pid] zu dem, was
+ *            von paRollsOf übrig ist. Dann t++, r = 1 + Math.floor(t / Zahl der Plätze), Würfel
  *            wieder fünfmal 0, held fünfmal false, roll 0, st.turn auf den nächsten Platz. Ist t gleich Plätze mal
  *            Felder dieser Partie (PA_FIELDS oder PA_SHORT), sind alle Blöcke voll: Partieende.
  *   Alles andere, auch das Schnautz-Passen ('pass' beginnt mit „pa“, deshalb nie startsWith('pa')): rj('any.unknown').
  *
  * paWhyNot(t, pid, a) in dieser Reihenfolge, ohne etwas zu ändern, auf State wie View:
  *   phaseReject(t), nicht dran: rj('any.notYourTurn'), dann je Aktion
- *   paroll   roll === PA_ROLLS: pa.noRolls. keep (ab dem zweiten Wurf) kein Array aus ganzen Zahlen 0 bis 4 ohne
+ *   paroll   roll === paRollsOf(t, pid), also PA_ROLLS samt Guthaben: pa.noRolls (mit n, sobald es mehr als PA_ROLLS
+ *            sind). keep (ab dem zweiten Wurf) kein Array aus ganzen Zahlen 0 bis 4 ohne
  *            Doppel: pa.noDie. Wären danach alle fünf gehalten: pa.allHeld.
  *   pahold   roll === 0: pa.noRoll. i keine ganze Zahl 0 bis 4: pa.noDie.
  *   pascore  roll === 0: pa.noRoll. f kein Feld dieser Partie (rules.pa.short: nur PA_SHORT): pa.noField. Schon
@@ -40,9 +43,9 @@
  *   Sonst null. Fremde Aktionsarten: any.unknown.
  *
  * Joker („Weitere Pasche“): gilt, wenn alle fünf Würfel gleich sind, rules.pa.more an ist, die Partie nicht kurz ist
- *   und im Block schon Pasch mit PA_FIXED.pasch (50) steht. Dann gibt es PA_EXTRA dazu (mit rules.pa.hundred
- *   PA_EXTRA_BIG) und der Wurf zählt in jedem freien unteren Feld voll (Full House 25, kleine Straße 30, große 40,
- *   Dreier-, Viererpasch und Chance die Summe) oder im passenden oberen Feld (Augen mal 5), frei wählbar wie bei
+ *   und im Block schon Pasch mit mindestens PA_FIXED.pasch (50, serviert 55) steht. Dann gibt es PA_EXTRA dazu (mit
+ *   rules.pa.hundred PA_EXTRA_BIG) und der Wurf zählt in jedem freien unteren Feld voll (Full House 25, kleine Straße 30,
+ *   große 40, Dreier-, Viererpasch und Chance die Summe) oder im passenden oberen Feld (Augen mal 5), frei wählbar wie bei
  *   Schmidt-Kniffel. Mit rules.pa.force (Yahtzee) muss er zuerst ins passende obere Feld, ist das voll, unten hin
  *   (pa.joker, pa.jokerLow), ist unten nichts frei, 0 in ein freies oberes. Ohne diese Bedingungen zählt ein
  *   Fünferpasch wie jeder andere Wurf. Steht bei Pasch eine 0, gibt es weder Bonus noch Joker.
@@ -51,6 +54,15 @@
  *   angesagt ist (pacall, Log pacall, pa.callFirst), eingetragen wird dann nur dort (pa.called). rules.pa.order („Von
  *   oben nach unten“): Ansagen und Eintragen nur ins oberste freie Feld (pa.order). rules.pa.drop ändert die Regeln
  *   nicht, nur die Anzeige.
+ *
+ * Zusatzregeln (2.33):
+ *   rules.pa.save („Würfe aufsparen“): Was von PA_ROLLS plus Guthaben übrig bleibt, ist das neue Guthaben des Platzes
+ *     (pa.sv), ohne Obergrenze. Wie viele Würfe der Zug hat, sagt überall paRollsOf (src/game/clock.ts).
+ *   rules.pa.served („Serviert“): Full House, kleine oder große Straße, Viererpasch oder Pasch im ersten Wurf geben
+ *     PA_SERVED mehr, direkt im Feld (paServed, im Verlauf `srv`). Es zählt, was die Würfel wirklich zeigen: Ein
+ *     weiterer Pasch bekommt als Full House oder Straße nichts dazu, als Viererpasch schon. Nicht in der kurzen Partie.
+ *   rules.pa.low („Wenigste Punkte gewinnen“): Sieg, Plätze, Krone, Letzte, Revanche und die Abbruch-Wertung (pts)
+ *     umgekehrt, im Stechen gewinnt die kleinste Summe. Bonus und weitere Pasche zählen wie immer, das Anwürfeln bleibt.
  *
  * Anwürfeln (wie bei Kniffel): begin setzt pa.s mit k 'open', alle werfen einmal (paroll mit o), die höchste Summe
  *   beginnt (Log paopen mit first), bei Gleichstand werfen die Besten nochmal (paopen ohne first). Danach t = 0.
@@ -68,21 +80,23 @@
  *   offerRematch(st, Plätze mit den wenigsten Punkten). Tipps gibt es bei Pasch nicht.
  *
  * auto(st, pid, rng) für abgelaufene Uhr, Offline und abgelehnte KI-Züge: beendet den ganzen Zug. Würfelt, falls
- *   roll === 0, dann das erlaubte Feld (paWhyNot null) mit den meisten Punkten, bei Gleichstand das erste nach
- *   PA_FIELDS. Nicht dran: any.notYourTurn.
+ *   roll === 0, dann das erlaubte Feld (paWhyNot null) mit den meisten Punkten (mit pa.low den wenigsten), bei
+ *   Gleichstand das erste nach PA_FIELDS. Nicht dran: any.notYourTurn.
  * waiting(t): in 'play' die ID der Person am Zug, sonst [].   live(t): alle Plätze mit Block in t.pa.P.
  * nextRound: nichts (keine Rundenpause).
  *
  * Hilfen für KI, Tisch und Tests, alle rein, ohne Zufall und auf State wie View nutzbar:
- *   paScore(dice, f, card, rules)  Punkte für f mit diesen Würfeln, Joker eingerechnet, ohne Zusatzbonus
+ *   paScore(dice, f, card, rules, roll)  Punkte für f mit diesen Würfeln, Joker eingerechnet, ohne Zusatzbonus. `roll`
+ *                                  ist der Wurf im Zug, nur im ersten gibt es etwas für „Serviert“
+ *   paServed(dice, f, rules, roll) was davon auf „Serviert“ entfällt, PA_SERVED oder 0
  *   paExtra(dice, card, rules)     PA_EXTRA, wenn dieser Wurf ein weiterer Pasch nach der Joker-Bedingung ist, sonst 0
  *   paOpen(card, rules)            freie Felder dieser Partie in PA_FIELDS-Reihenfolge
  *   paUpper(card)                  Summe der oberen Felder
  *   paTotal(card, extra)           Summe aller Felder plus Bonus oben plus Zusatzbonus `extra` (pa.x[pid] ?? 0)
  *   paWhyNot(t, pid, a)            siehe oben
  *
- * Uhr pro Wurf: src/game/clock.ts nimmt pa.t und pa.roll in den Schlüssel, nach dem letzten Wurf gibt es die halbe
- *   Zeit mehr. Nach Ablauf spielt src/net/clock.ts (playFor) den ganzen restlichen Zug mit der KI zu Ende, notfalls
+ * Uhr pro Wurf: src/game/clock.ts nimmt pa.t und pa.roll in den Schlüssel, nach dem letzten erlaubten Wurf gibt es die
+ *   halbe Zeit mehr. Nach Ablauf spielt src/net/clock.ts (playFor) den ganzen restlichen Zug mit der KI zu Ende, notfalls
  *   über auto(). Im Anwürfeln und Stechen läuft die Uhr je Wurf weiter.
  *
  * Tests: tests/unit/pasch.test.ts (alle Felder, Bonus, Joker, kurze Partie, Partieende, Ablehnungen), dazu
@@ -90,6 +104,7 @@
  *   tests/unit/helpers.ts mit Pasch, sobald die Tests registerLogic aufrufen.
  */
 import { rnd } from './cards';
+import { paRollsOf } from './clock';
 import {
   DEFAULT_RULES,
   MAX_SEATS,
@@ -103,6 +118,7 @@ import {
   PA_FIXED,
   PA_LOWER,
   PA_ROLLS,
+  PA_SERVED,
   PA_SHORT,
   PA_UPPER,
 } from './constants';
@@ -140,7 +156,7 @@ const isPasch = (dice: readonly number[]): boolean =>
   dice.length === PA_DICE && dice[0] >= 1 && dice.every((d) => d === dice[0]);
 /** Weiterer Pasch nach „Weitere Pasche“: zählt als Joker und gibt PA_EXTRA */
 const joker = (dice: readonly number[], card: PaCard, r: PaRules): boolean =>
-  r.more && !r.short && isPasch(dice) && card.pasch === PA_FIXED.pasch;
+  r.more && !r.short && isPasch(dice) && (card.pasch ?? 0) >= (PA_FIXED.pasch ?? 0);
 
 /** Joker-Pflicht: Ein weiterer Pasch muss zuerst in sein oberes Feld. Ansagen geht nur, was man auch eintragen dürfte */
 function jokerWhyNot(dice: readonly number[], card: PaCard, f: PaField, r: PaRules): Reject | null {
@@ -150,11 +166,42 @@ function jokerWhyNot(dice: readonly number[], card: PaCard, f: PaField, r: PaRul
   return PA_UPPER.includes(f) && PA_LOWER.some((x) => !has(card, x)) ? rj('pa.jokerLow') : null;
 }
 
-export function paScore(dice: readonly number[], f: PaField, card: PaCard, rules: PaRules): number {
+/** Zeigen die Würfel wirklich, was `f` verlangt? Ein Joker zählt hier nicht */
+function fits(dice: readonly number[], f: PaField): boolean {
   const c = counts(dice);
+  switch (f) {
+    case 'k3':
+      return Math.max(...c) >= 3;
+    case 'k4':
+      return Math.max(...c) >= 4;
+    case 'full':
+      return c.includes(3) && c.includes(2);
+    case 'small':
+      return run(dice) >= 4;
+    case 'large':
+      return run(dice) >= 5;
+    case 'pasch':
+      return isPasch(dice);
+    default:
+      return true;
+  }
+}
+
+/** Felder, die im ersten Wurf mit „Serviert“ mehr geben */
+export const PA_SERVE: readonly PaField[] = ['k4', 'full', 'small', 'large', 'pasch'];
+
+/** „Serviert“: so viel mehr gibt `f` mit diesem Wurf, 0 ohne die Regel, nach dem ersten Wurf oder wenn er nicht passt */
+export const paServed = (dice: readonly number[], f: PaField, rules: PaRules, roll: number): number =>
+  rules.served && !rules.short && roll === 1 && PA_SERVE.includes(f) && fits(dice, f) ? PA_SERVED : 0;
+
+export function paScore(dice: readonly number[], f: PaField, card: PaCard, rules: PaRules, roll = 0): number {
+  return plain(dice, f, card, rules) + paServed(dice, f, rules, roll);
+}
+
+function plain(dice: readonly number[], f: PaField, card: PaCard, rules: PaRules): number {
   const s = sum(dice);
+  const ok = fits(dice, f);
   const J = joker(dice, card, rules);
-  const most = Math.max(...c);
   switch (f) {
     case 'n1':
     case 'n2':
@@ -163,20 +210,17 @@ export function paScore(dice: readonly number[], f: PaField, card: PaCard, rules
     case 'n5':
     case 'n6': {
       const k = Number(f[1]);
-      return c[k] * k;
+      return counts(dice)[k] * k;
     }
     case 'k3':
-      return most >= 3 ? s : 0;
     case 'k4':
-      return most >= 4 ? s : 0;
+      return ok ? s : 0;
     case 'full':
-      return J || (c.includes(3) && c.includes(2)) ? (PA_FIXED.full ?? 0) : 0;
     case 'small':
-      return J || run(dice) >= 4 ? (PA_FIXED.small ?? 0) : 0;
     case 'large':
-      return J || run(dice) >= 5 ? (PA_FIXED.large ?? 0) : 0;
+      return J || ok ? (PA_FIXED[f] ?? 0) : 0;
     case 'pasch':
-      return isPasch(dice) ? (PA_FIXED.pasch ?? 0) : 0;
+      return ok ? (PA_FIXED.pasch ?? 0) : 0;
     case 'chance':
       return s;
   }
@@ -215,12 +259,14 @@ export function paWhyNot(t: Table, pid: string, a: Action): Reject | null {
   // Stechen: nur ein Wurf mit allen fünf, halten und eintragen gibt es nicht
   if (P.s) return a.type === 'paroll' || a.type === 'pashake' ? null : rj(P.s.k === 'open' ? 'pa.open' : 'pa.stich');
   const R = rulesOf(t);
+  const max = paRollsOf(t, pid);
+  const noRolls = P.roll >= max ? rj('pa.noRolls', max > PA_ROLLS ? { n: max } : undefined) : null;
   switch (a.type) {
     case 'pashake':
-      if (P.roll >= PA_ROLLS) return rj('pa.noRolls');
+      if (noRolls) return noRolls;
       return P.roll > 0 && P.held.every(Boolean) ? rj('pa.allHeld') : null;
     case 'paroll': {
-      if (P.roll >= PA_ROLLS) return rj('pa.noRolls');
+      if (noRolls) return noRolls;
       if (P.roll === 0) return null;
       if (R.call && !P.c) return rj('pa.callFirst');
       if (a.keep !== undefined && !okKeep(a.keep)) return rj('pa.noDie');
@@ -230,14 +276,14 @@ export function paWhyNot(t: Table, pid: string, a: Action): Reject | null {
     }
     case 'pahold':
       if (P.roll === 0) return rj('pa.noRoll');
-      // Nach dem dritten Wurf gibt es nichts mehr zu halten, nur noch einzutragen
-      if (P.roll >= PA_ROLLS) return rj('pa.noRolls');
+      // Nach dem letzten Wurf gibt es nichts mehr zu halten, nur noch einzutragen
+      if (noRolls) return noRolls;
       return Number.isInteger(a.i) && a.i >= 0 && a.i < PA_DICE ? null : rj('pa.noDie');
     case 'pacall': {
       if (!R.call) return rj('pa.noCall');
       if (P.roll === 0) return rj('pa.noRoll');
       if (P.c) return rj('pa.callDone');
-      if (P.roll >= PA_ROLLS) return rj('pa.noRolls');
+      if (noRolls) return noRolls;
       return fieldWhyNot(P.P[pid], a.f, R) ?? jokerWhyNot(P.dice, P.P[pid], a.f, R);
     }
     case 'pascore': {
@@ -271,7 +317,14 @@ function begin(st: State, rng: Rng | undefined, keepOffline: boolean): ActResult
   addLog(st, { k: 'game', g: st.games, game: 'pasch' });
   st.phase = 'play';
   const ids = st.players.map((p) => p.id);
-  st.pa = { ...fresh(), t: 0, r: 1, P: Object.fromEntries(ids.map((id) => [id, {}])), x: {} };
+  st.pa = {
+    ...fresh(),
+    t: 0,
+    r: 1,
+    P: Object.fromEntries(ids.map((id) => [id, {}])),
+    x: {},
+    ...(rulesOf(st).save ? { sv: {} } : {}),
+  };
   // Anwürfeln wie bei Kniffel: alle werfen einmal, die höchste Summe beginnt. Wer zuerst wirft, ist gleich
   const from = Math.floor(rnd(rng) * ids.length);
   const order = [...ids.slice(from), ...ids.slice(0, from)];
@@ -325,12 +378,14 @@ function move(st: State, pid: string, _pi: number, a: Action, rng?: Rng): ActRes
 function score(st: State, P: PaState, pid: string, f: PaField): void {
   const r = rulesOf(st);
   const card = P.P[pid];
-  const pts = paScore(P.dice, f, card, r);
+  const pts = paScore(P.dice, f, card, r, P.roll);
+  const srv = paServed(P.dice, f, r, P.roll) > 0;
   // Vor dem Eintragen rechnen: Wer gerade Pasch einträgt, bekommt dafür noch keinen Zusatzbonus
   const x = paExtra(P.dice, card, r);
   card[f] = pts;
   if (x) P.x[pid] = (P.x[pid] ?? 0) + x;
-  addLog(st, { k: 'pascore', p: pid, f, pts, ...(x ? { x } : {}) });
+  addLog(st, { k: 'pascore', p: pid, f, pts, ...(x ? { x } : {}), ...(srv ? { srv } : {}) });
+  if (r.save) P.sv = { ...P.sv, [pid]: paRollsOf(st, pid) - P.roll };
   Object.assign(P, fresh());
   delete P.shk;
   delete P.c;
@@ -356,18 +411,21 @@ function flingOf(x: unknown): PaFling | undefined {
   return { a: Math.max(-180, Math.min(180, Math.round(a))), v: Math.max(0, Math.min(100, Math.round(v))) };
 }
 
+/** Stand eines Platzes zum Vergleichen, mehr ist besser: mit „Wenigste Punkte gewinnen“ negativ */
+const rankPts = (t: Table, id: string): number =>
+  t.pa?.P[id] ? (rulesOf(t).low ? -1 : 1) * paTotal(t.pa.P[id], t.pa.x[id] ?? 0) : 0;
+
 /** Wer vorn liegt, in Sitzreihenfolge */
 function topOf(st: State, P: PaState): string[] {
   const ids = st.players.map((p) => p.id).filter((id) => P.P[id]);
-  const tot = (id: string): number => paTotal(P.P[id], P.x[id] ?? 0);
-  const high = Math.max(...ids.map(tot));
-  return ids.filter((id) => tot(id) === high);
+  const best = Math.max(...ids.map((id) => rankPts(st, id)));
+  return ids.filter((id) => rankPts(st, id) === best);
 }
 
 /**
  * Stechen (Entscheidung des Users 8.12.2026, jede Person würfelt selbst): Wurf von `pid` mit allen fünf Würfeln, Log
- * paroll mit `s`. Haben alle dieser Runde geworfen, fasst `pastich` die Runde zusammen. Die höchste Summe gewinnt,
- * sonst stechen die Besten noch einmal.
+ * paroll mit `s`. Haben alle dieser Runde geworfen, fasst `pastich` die Runde zusammen. Die höchste Summe gewinnt (mit
+ * „Wenigste Punkte gewinnen“ die kleinste), sonst stechen die Besten noch einmal.
  */
 function stichRoll(st: State, P: PaState, pid: string, fl: PaFling | undefined, rng?: Rng): void {
   const S = P.s!;
@@ -389,7 +447,7 @@ function stichRoll(st: State, P: PaState, pid: string, fl: PaFling | undefined, 
     st.turn = pIdx(st, next);
     return;
   }
-  const sumOf = (id: string): number => sum(S.d[id]);
+  const sumOf = (id: string): number => (rulesOf(st).low && !open ? -1 : 1) * sum(S.d[id]);
   const best = Math.max(...S.ids.map(sumOf));
   const left = S.ids.filter((id) => sumOf(id) === best);
   if (open) {
@@ -418,12 +476,12 @@ function stichRoll(st: State, P: PaState, pid: string, fl: PaFling | undefined, 
   }
 }
 
-/** Partie vorbei: die meisten Punkte gewinnen und bekommen die Krone, bei Gleichstand vorn `won` aus dem Stechen. */
+/** Partie vorbei: Wer vorn liegt (rankPts), gewinnt und bekommt die Krone, bei Gleichstand vorn `won` aus dem Stechen. */
 function paEnd(st: State, P: PaState, won?: string): void {
   st.phase = 'over';
   st.turn = -1;
   const ids = st.players.map((p) => p.id).filter((id) => P.P[id]);
-  const tot = (id: string): number => paTotal(P.P[id], P.x[id] ?? 0);
+  const tot = (id: string): number => rankPts(st, id);
   const top = P.s?.top ?? topOf(st, P);
   const winner = won ?? top[0] ?? null;
   const again = !!winner && st.reigns?.pasch?.win === winner;
@@ -460,7 +518,7 @@ function paEnd(st: State, P: PaState, won?: string): void {
     );
 }
 
-/** Ersatzzug: würfelt, falls noch nicht geschehen, und trägt das erlaubte Feld mit den meisten Punkten ein. */
+/** Ersatzzug: würfelt, falls noch nicht geschehen, und trägt das erlaubte Feld ein, das am meisten bringt. */
 function auto(st: State, pid: string, rng?: Rng): ActResult {
   const P = st.pa;
   if (!P) return rj('any.unknown');
@@ -477,10 +535,11 @@ function auto(st: State, pid: string, rng?: Rng): ActResult {
     return move(st, pid, pi, { type: 'pascore', f: P.c }, rng);
   const card = P.P[pid];
   let best: PaField | null = null;
-  let bestPts = -1;
-  for (const f of fieldsOf(rulesOf(st))) {
+  let bestPts = -Infinity;
+  const R = rulesOf(st);
+  for (const f of fieldsOf(R)) {
     if (paWhyNot(st, pid, { type: 'pascore', f })) continue;
-    const pts = paScore(P.dice, f, card, rulesOf(st));
+    const pts = (R.low ? -1 : 1) * paScore(P.dice, f, card, R, P.roll);
     if (pts > bestPts) [best, bestPts] = [f, pts];
   }
   return best ? move(st, pid, pi, { type: 'pascore', f: best }, rng) : rj('any.unknown');
@@ -499,5 +558,5 @@ export const paLogic: GameLogic = {
   waiting,
   live: (t) => (t.pa ? t.players.filter((p) => t.pa?.P[p.id]) : []),
   resetRules: () => ({ pa: { ...DEFAULT_RULES.pa } }),
-  pts: (t, id) => (t.pa?.P[id] ? paTotal(t.pa.P[id], t.pa.x[id] ?? 0) : 0),
+  pts: rankPts,
 };

@@ -320,7 +320,10 @@ function partie(game: GameKind, g: number): { st: State; rng: Rng } {
       ...{ snap: !bit(0), steal: !bit(1), king: !bit(2), guard: bit(1), open: !bit(2), target: 50 },
       ...{ among: g !== 3, fifth: !bit(0), rounds: bit(2) },
     },
-    pa: { short: bit(1), call: bit(0), order: g % 5 === 1, force: bit(2), more: true },
+    pa: {
+      ...{ short: bit(1), call: bit(0), order: g % 5 === 1, force: bit(2), more: true },
+      ...{ save: g % 3 === 1, served: g % 4 === 1, low: g % 7 > 4 },
+    },
   };
   expect(act(st, 'h', { type: 'rules', rules }, rng)).toBeNull();
   for (let i = 1; i < n; i++) addPlayer(st, IDS[i], `P${i}`);

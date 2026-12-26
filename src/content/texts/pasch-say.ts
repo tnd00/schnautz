@@ -30,6 +30,12 @@ export const paStrike = (f: string): { text: string; mine: string } => ({
   mine: `streichst ${f}`,
 });
 
+/** Serviert, eine Kombination gleich im ersten Wurf: „serviert Full House für 30 Punkte!“ */
+export const paServedSay = (pts: number, f: string): { text: string; mine: string } => ({
+  text: `serviert ${f} für ${pts} Punkte!`,
+  mine: `servierst ${f} für ${pts} Punkte!`,
+});
+
 /** Pech: drei Würfe und nichts Gescheites */
 export const paNothingSay = {
   text: 'hat nach drei Würfen nichts Gescheites',
@@ -92,9 +98,12 @@ export const paCallMiss = (f: string): { text: string; mine: string } => ({
   mine: `sagst ${f} an und musst es streichen`,
 });
 
-/** Unter „Stechen!“: „Du und Lena liegt gleichauf bei 212. Wer die meisten Augen würfelt, gewinnt.“, `me`: Du ist dabei */
-export const paStichGo = (names: string, pts: number, me: boolean): string =>
-  `${names} ${me ? 'liegt' : 'liegen'} gleichauf bei ${pts}. Wer die meisten Augen würfelt, gewinnt.`;
+/**
+ * Unter „Stechen!“: „Du und Lena liegt gleichauf bei 212. Wer die meisten Augen würfelt, gewinnt.“, `me`: Du ist dabei,
+ * `low`: Wenigste Punkte gewinnen
+ */
+export const paStichGo = (names: string, pts: number, me: boolean, low: boolean): string =>
+  `${names} ${me ? 'liegt' : 'liegen'} gleichauf bei ${pts}. Wer die ${low ? 'wenigsten' : 'meisten'} Augen würfelt, gewinnt.`;
 
 /** Bis zu diesem Abstand ist eine Führung knapp */
 export const PA_CLOSE = 10;
@@ -223,6 +232,13 @@ export const PA_UI = {
   best: 'Beste freie Felder',
   bonusDone: (n: number): string => `Bonus geschafft, ${n} obendrauf`,
   bonusWay: (up: number, at: number): string => `Oben ${up} von ${at} für den Bonus`,
+  /** Wenigste Punkte gewinnen: Dort schadet der Bonus */
+  bonusHit: (n: number): string => `Bonus erwischt, ${n} obendrauf`,
+  bonusNear: (up: number, at: number): string => `Oben ${up}, ab ${at} droht der Bonus`,
+  /** Würfe aufsparen, am eigenen Platz und für den Vorleser */
+  saved: (n: number): string => `${n} ${n === 1 ? 'Wurf' : 'Würfe'} gespart`,
+  /** Serviert, Zusatz am Feld für den Vorleser */
+  served: (n: number): string => `serviert, davon ${n} extra`,
   oneRoll: 'ein Wurf, alle fünf',
   callFirst: 'erst ansagen',
   enter: 'Feld eintragen',
