@@ -11,9 +11,9 @@
 import '../../styles/table/pasch-hand.css';
 import { PA_BONUS, PA_BONUS_AT, PA_DICE, PA_LOWER, PA_ROLLS, PA_UPPER } from '../../game/constants';
 import { paRollsOf } from '../../game/clock';
-import { paScore, paServed, paWhyNot } from '../../game/pasch';
+import { paExtra, paOpen, paScore, paServed, paWhyNot } from '../../game/pasch';
 import type { Action, PaField, Player, View } from '../../game/types';
-import type { Reject } from '../../game/reject';
+import { rj, type Reject } from '../../game/reject';
 import { PA_FIELD_NAME } from '../../content/texts/common';
 import { TABLE } from '../../content/texts/table';
 import { PA_UI } from '../../content/texts/pasch-say';
@@ -66,6 +66,8 @@ export const PA = {
   shut: false,
   /** Mit Ansage: Modus „Feld ansagen“ über den Knopf „Ansagen“, nur auf diesem Gerät. Sonst trägt ein Tipp ein */
   call: false,
+  /** W125: Seit der Landung habe ich einen Würfel gehalten oder freigegeben, erst dann wirft Schütteln wieder */
+  grip: false,
 };
 
 /** Sagt ein Tipp auf ein Feld gerade an (Ansage-Modus offen und noch nichts angesagt)? */
@@ -98,8 +100,35 @@ export const heldIdx = (v: View): number[] => Array.from({ length: PA_DICE }, (_
 
 const mine = (v: View): boolean => !!v.pa?.P[App.me];
 
-/** Grund, warum ein Zug gerade nicht geht, mit demselben Code wie beim Gastgeber */
-export const paWhy = (v: View, a: Action): Reject | null => paWhyNot(v, App.me, a);
+/**
+ * W125: Fünf Gleiche, die jetzt als Pasch oder als weiterer Pasch mit Bonus zählen. Besser wird es nicht, also kein Wurf
+ * mehr. Frei bleibt er, wenn sie in keinem erlaubten Feld zählen (anderes Feld angesagt, der Reihe nach, Pasch
+ * gestrichen) und wenn die wenigsten Punkte gewinnen. Nur Oberfläche: Der Gastgeber nimmt den Wurf weiter an.
+ */
+function five(v: View): Reject | null {
+  const P = v.pa;
+  const card = P?.P[App.me];
+  const R = paRules(v);
+  if (!P?.roll || P.s || !card || R.low || P.dice.some((d) => d !== P.dice[0])) return null;
+  const more = paExtra(P.dice, card, R) > 0;
+  const counts = paOpen(card, R).some(
+    (f) =>
+      (more || f === 'pasch') &&
+      paScore(P.dice, f, card, R, P.roll) > 0 &&
+      !paWhyNot(v, App.me, { type: 'pascore', f }),
+  );
+  return counts ? rj('pa.five') : null;
+}
+
+/** Grund, warum ein Zug gerade nicht geht, mit demselben Code wie beim Gastgeber (bis auf `five`) */
+export const paWhy = (v: View, a: Action): Reject | null =>
+  paWhyNot(v, App.me, a) ?? (a.type === 'paroll' ? five(v) : null);
+
+/** Grund am Becher. Solange der Wurf fliegt, verrät er den Pasch nicht, geworfen wird trotzdem nicht (paWhy) */
+export function cupWhy(v: View): Reject | null {
+  const no = paWhy(v, { type: 'paroll', keep: v.pa?.roll ? heldIdx(v) : undefined });
+  return PA.land && no?.e === 'pa.five' ? null : no;
+}
 
 /** Lognummer des Wurfs, der die Würfel gerade gelegt hat. Sie bestimmt, wo sie in der Wurfzone liegen. */
 export function rollSeed(v: View): number {
@@ -601,8 +630,7 @@ function paBar(v: View): BarModel {
   const roll = P?.roll ?? 0;
   const { done, all } = paDone(v, App.me);
   const free = all - done;
-  const keep = roll > 0 ? heldIdx(v) : undefined;
-  const why = paWhy(v, { type: 'paroll', keep });
+  const why = cupWhy(v);
   const stich = !!P?.s && v.phase === 'play';
   const open = stich && P?.s?.k === 'open';
   // Stechen und Anwürfeln: ein Wurf mit allen fünf, nur das Wort ist anders
@@ -613,6 +641,7 @@ function paBar(v: View): BarModel {
   const who = v.phase === 'play' ? turnId(v) : '';
   const other = !!who && who !== App.me;
   const max = paRollsOf(v, App.me);
+  const more = roll < max && why?.e !== 'pa.five';
   // Mit gesparten Würfen reicht der Platz nur für den Text „Wurf 2 von 5“
   const dots =
     max > PA_ROLLS
@@ -624,7 +653,7 @@ function paBar(v: View): BarModel {
       ? PA_UI.oneRoll
       : call
         ? PA_UI.callFirst
-        : roll < max
+        : more
           ? paRollOf(roll + 1, max)
           : PA_UI.enter;
   // Lange Namen kürzen, „würfelt“ bleibt stehen
@@ -649,7 +678,7 @@ function paBar(v: View): BarModel {
       label:
         `${CUP}<span>${word}<span class="pthrow" aria-hidden="true">` +
         // Nach dem letzten Wurf sagen die Punkte nichts mehr, „Feld eintragen“ braucht den Platz
-        `${stich || other || roll >= max ? '' : dots}${small}</span></span>`,
+        `${stich || other || !more ? '' : dots}${small}</span></span>`,
       ok: !why,
       why,
       aria: PA_UI.cup(word, next),

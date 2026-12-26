@@ -17,6 +17,8 @@ export const PA_SAY = {
   drop: { text: 'lässt einen Würfel vom Tisch fallen', mine: 'lässt einen Würfel vom Tisch fallen' },
   /** Erklärung, wenn iOS gleich nach den Bewegungsdaten fragt */
   motion: 'Zum Würfeln per Schütteln fragt dein Handy gleich nach Bewegungsdaten.',
+  /** W125: Geschüttelt, ohne seit der Landung einen Würfel gehalten zu haben. Auch als Fehler an die App */
+  shakeLock: 'Dein Wurf bleibt liegen. Weiter geht es mit einem Tipp auf den Becher.',
 } as const;
 
 /** „trägt 25 bei Full House ein“, `f` der Feldname */

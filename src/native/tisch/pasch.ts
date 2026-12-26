@@ -38,6 +38,7 @@ import { paSheet } from '../../ui/pasch/sheet';
 import { paStatus } from '../../ui/pasch/status';
 import {
   callMode,
+  cupWhy,
   isHeld,
   lastEntry,
   meNote,
@@ -50,7 +51,7 @@ import {
   rollSeed,
   tileOf,
 } from '../../ui/pasch/table';
-import { appFlight, rollAct, rollMs, throwDice } from '../../ui/pasch/throw';
+import { appFlight, rollAct, rollMs, shakeLock, throwDice } from '../../ui/pasch/throw';
 import type { NewTable } from '../../ui/table/spec';
 import type { BarButton } from '../../ui/table/types';
 import {
@@ -169,7 +170,7 @@ function tray(v: View, b: Built): J {
       ...(ziele.length ? { ziehen: { ziele } } : {}),
     };
   });
-  const kann = !!P.P[App.me] && !paWhy(v, rollAct(v));
+  const kann = !!P.P[App.me] && !cupWhy(v);
   if (kann)
     b.gesten.set(
       'schale',
@@ -183,7 +184,7 @@ function tray(v: View, b: Built): J {
     teile,
     wurf: S ? { nr: 0, max: 1 } : wuerfe(v),
     ...(wirft && v.players.some((p) => p.id === wirft) ? { wirft } : {}),
-    ...(kann ? { gesten: ['schuetteln', 'wurf'] } : {}),
+    ...(kann ? { gesten: shakeLock(v) ? ['wurf'] : ['schuetteln', 'wurf'] } : {}),
     ...(P.shk ? { geschuettelt: true } : {}),
     bank: 'hold',
     flaeche: 'table',

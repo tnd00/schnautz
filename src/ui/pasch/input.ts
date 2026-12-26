@@ -121,6 +121,9 @@ export function paSync(prev: View | null, v: View): void {
   if (moved) PA.pend.clear();
   if (moved) PA.call = false;
   else for (const [i, h] of PA.pend) if (!!P.held[i] === h) PA.pend.delete(i);
+  // Erst was nach der Landung gehalten oder freigegeben wurde, zählt (W125), ob getippt oder gezogen
+  if (moved) PA.grip = false;
+  else if (!PA.land && P.held.some((h, i) => h !== Q.held[i])) PA.grip = true;
   // Ein neuer Wurf muss erst landen (./fx.ts settle), nach Laden oder Neuverbinden (prev fehlt) liegt er schon
   if (moved) PA.land = !!P && !!Q && prev?.games === v.games && P.roll > 0 && !P.s;
   if (v.phase !== 'play') PA.open = false;
@@ -155,6 +158,7 @@ export function paReset(): void {
   PA.land = false;
   PA.shut = false;
   PA.call = false;
+  PA.grip = false;
   PA.fit = '';
   INK.at = -Infinity;
   clearTimeout(inkTimer);

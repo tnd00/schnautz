@@ -27,7 +27,10 @@ export const CHANGELOG: readonly Release[] = [
       },
       {
         h: 'Am Tisch',
-        items: ['An offenen Tischen sitzen jetzt höchstens 6 Leute. Mit Freunden bleibt es bei 8.'],
+        items: [
+          'An offenen Tischen sitzen jetzt höchstens 6 Leute. Mit Freunden bleibt es bei 8.',
+          'Freu dich ruhig mit dem Handy in der Hand: In Pasch wirft Schütteln erst wieder, wenn du nach dem Wurf einen Würfel gehalten oder freigegeben hast. Ein Tipp auf den Becher wirft wie immer. Und liegt ein Pasch, der zählt, bleibt er liegen.',
+        ],
       },
     ],
   },

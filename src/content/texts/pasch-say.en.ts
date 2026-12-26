@@ -19,6 +19,8 @@ export const PA_SAY = {
   drop: { text: 'drops a die off the table', mine: 'drop a die off the table' },
   /** Erklärung, wenn iOS gleich nach den Bewegungsdaten fragt */
   motion: 'To roll by shaking, your phone will ask for motion data in a moment.',
+  /** W125: Geschüttelt, ohne seit der Landung einen Würfel gehalten zu haben. Auch als Fehler an die App */
+  shakeLock: 'Your roll stays put. Tap the cup to roll again.',
 } as const;
 
 /** „scores 25 in Full house“, `f` der Feldname */

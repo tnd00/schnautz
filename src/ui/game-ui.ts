@@ -37,9 +37,9 @@ export interface GameUI {
   /**
    * Schütteln aus der App (W26, src/native/bridge.ts): start beginnt, end beendet die Geste mit einem Wurf, stop ohne
    * (W87). `finger` beim start: Ein Finger rührt den Becher, das klappert auch ohne „Schütteln zum Würfeln“. true:
-   * erledigt, bei stop immer.
+   * erledigt, bei stop immer. Ein Text heißt, dass der Wurf gerade liegen bleibt (W125), er sagt, wie es weitergeht.
    */
-  shake?(phase: 'start' | 'end' | 'stop', finger?: boolean): boolean;
+  shake?(phase: 'start' | 'end' | 'stop', finger?: boolean): boolean | string;
 }
 
 /**

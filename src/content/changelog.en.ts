@@ -25,7 +25,10 @@ export const CHANGELOG: readonly Release[] = [
       },
       {
         h: 'At the table',
-        items: ["Open tables now seat 6 at most. With friends it's still 8."],
+        items: [
+          "Open tables now seat 6 at most. With friends it's still 8.",
+          'Go ahead and celebrate with your phone in hand: In Yacht, shaking only rolls again once you have held or released a die after the roll. A tap on the cup rolls as always. And a Yacht that counts stays on the table.',
+        ],
       },
     ],
   },

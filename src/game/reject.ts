@@ -168,6 +168,8 @@ export const REJECT_CODES = [
   'pa.callDone',
   'pa.noCall',
   'pa.order',
+  // Nur in der Oberfläche (paWhy in src/ui/pasch/table.ts), der Gastgeber nimmt den Wurf an
+  'pa.five',
   // Schnautz
   'sz.chosen',
   'sz.dealerOnly',

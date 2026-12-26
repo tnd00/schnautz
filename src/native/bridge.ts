@@ -1523,7 +1523,9 @@ export const frame = {
         // Dieselben Sperren wie die Geste im Browser (paShake in src/ui/pasch/throw.ts), sonst ein Fehler
         const g = App.view?.game;
         // stop ohne laufendes Klappern ist kein Fehler, auch nicht vor dem Laden von Pasch
-        if ((g && lazyUI(g)?.shake?.(c.phase, c.finger)) || c.phase === 'stop') return;
+        const done = g && lazyUI(g)?.shake?.(c.phase, c.finger);
+        if (typeof done === 'string' && done) return post({ e: 'error', op: 'shake', code: 'shake.lock', text: done });
+        if (done || c.phase === 'stop') return;
         return post({ e: 'error', op: 'shake', code: 'shake.none', text: BRIDGE_TEXT.shakeNone });
       }
       case 'chat': {

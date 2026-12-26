@@ -209,6 +209,7 @@ export const REJECT_TEXT: Readonly<Record<RejectCode, Tpl>> = {
   'pa.callDone': 'Du hast schon angesagt.',
   'pa.noCall': 'Ansagen gibt es nur mit der Hausregel „Mit Ansage“.',
   'pa.order': 'Von oben nach unten: erst das oberste freie Feld.',
+  'pa.five': 'Besser wird es nicht. Trag deinen Pasch ein.',
   'sz.chosen': 'Die Karten sind schon verteilt, gewählt wird jetzt nicht mehr.',
   'sz.dealerOnly': 'Das entscheidet, wer gibt.',
   'sz.choosing': (f) => {

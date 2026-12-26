@@ -223,6 +223,29 @@ describe('Szene Pasch je Lage', () => {
     expect(PA.open).toBe(false);
   });
 
+  it('W125: Schütteln steht erst nach dem Halten wieder in der Schale, bei einem Pasch geht gar kein Wurf', () => {
+    const st = spiel(2);
+    wurf(st, 'h', [6, 6, 6, 2, 1]);
+    sit(st, 'h');
+    expect(zone(pruefe('wurf-bleibt', st), 'schale')).toMatchObject({ gesten: ['wurf'] });
+    PA.grip = true;
+    expect(zone(pruefe('wurf-frei', st), 'schale')).toMatchObject({ gesten: ['schuetteln', 'wurf'] });
+    wurf(st, 'h', [6, 6, 6, 6, 6], [0, 1, 2]);
+    sit(st, 'h');
+    PA.land = true;
+    expect(knopf(pruefe('pasch-fliegt', st), 'paroll')).toMatchObject({ ok: true, unter: 'Wurf 3 von 3' });
+    PA.land = false;
+    const s = pruefe('pasch-liegt', st);
+    expect(zone(s, 'schale')!.gesten).toBeUndefined();
+    expect(knopf(s, 'paroll')).toMatchObject({ ok: false, unter: 'Feld eintragen' });
+    posts.length = 0;
+    command({ t: 'knopf', id: 'paroll' });
+    expect(posts).toMatchObject([
+      { e: 'error', code: 'pa.five', text: 'Besser wird es nicht. Trag deinen Pasch ein.' },
+    ]);
+    expect(net.doAct).not.toHaveBeenCalled();
+  });
+
   it('Dritter Wurf: nichts mehr zu halten, der Becher nennt den Grund', () => {
     const st = spiel(2);
     wurf(st, 'h', [1, 1, 2, 3, 5]);

@@ -202,6 +202,7 @@ export const REJECT_TEXT: Readonly<Record<RejectCode, Tpl>> = {
   'pa.callDone': 'You already called.',
   'pa.noCall': 'Calling only works with the “Call it” house rule.',
   'pa.order': 'Top to bottom, so the topmost open box first.',
+  'pa.five': "It doesn't get better than this. Score your Yacht.",
   'sz.chosen': 'The cards are dealt, no more choosing now.',
   'sz.dealerOnly': 'The dealer decides that.',
   'sz.choosing': (f) => {
