@@ -59,6 +59,8 @@ function tapSel(a: Action): string[] {
     case 'cbspy':
       return [a.to === App.me ? mineSel(a.id) : opp(a.to, a.id)];
     case 'cbblind':
+      if (a.from) return [opp(a.from, a.id), opp(a.to, a.oid)];
+      return [mineSel(a.id), ...(a.to ? [opp(a.to, a.oid)] : [])];
     case 'cbking':
       return [mineSel(a.id), ...(a.to ? [opp(a.to, a.oid)] : [])];
     case 'cbtrade':
@@ -153,6 +155,8 @@ export function cbTapMine(id: number, top = App.view?.cb?.pile.at(-1)): void {
     case 'blind':
     case 'king':
       App.cs.ids = cur.includes(id) ? [] : [id];
+      // Mit einer eigenen gilt nur noch die zuletzt gewählte fremde
+      if (App.cs.opp2) App.cs = { ids: App.cs.ids, opp: App.cs.opp2, snap: App.cs.snap };
       break;
     // Nicht wählbar: Die Karte nennt ihren Grund, ein Zug geht dabei nie raus. Nicht am Zug schnappt erst Halten
     default: {
@@ -203,10 +207,14 @@ export function cbTapOpp(owner: string, id: number): void {
   // Wer gerufen hat, ist geschützt (Hausregel): nur den Grund zeigen
   const probe = cbOppProbe(v, owner, id);
   if (probe && explain(v, probe, tapSel(probe))) return;
-  const o = App.cs.opp;
-  if (o && o.to === owner && o.id === id) App.cs.opp = null;
-  else if (steal) return cbStealPick(owner, id, v.cb.pile.at(-1), CBT.viaHold);
-  else App.cs.opp = { to: owner, id };
+  const was = [App.cs.opp, App.cs.opp2].filter((x) => !!x);
+  const off = was.some((x) => x.to === owner && x.id === id);
+  if (steal && !off) return cbStealPick(owner, id, v.cb.pile.at(-1), CBT.viaHold);
+  // „Fremde Karten tauschen“: ohne eigene Karte gelten zwei fremde, je Person eine, eine dritte ersetzt die ältere
+  const max = role === 'blind' && v.rules.cb?.among && !App.cs.ids.length ? 2 : 1;
+  const rest = was.filter((x) => x.to !== owner);
+  const [opp = null, opp2] = off ? rest : [...rest, { to: owner, id }].slice(-max);
+  App.cs = { ids: App.cs.ids, opp, ...(opp2 ? { opp2 } : {}), snap: App.cs.snap };
   redraw();
 }
 
@@ -304,8 +312,8 @@ export function cbSyncSelection(prev: View | null, v: View): void {
   // Inzwischen weggeschnappte Karten sind nicht mehr gewählt, eigene wie fremde
   const mine = new Set((C?.P[App.me] ?? []).map((s) => s.id));
   App.cs.ids = App.cs.ids.filter((id) => mine.has(id));
-  const o = App.cs.opp;
-  if (o && !C?.P[o.to]?.some((s) => s.id === o.id)) App.cs.opp = null;
+  const [opp = null, opp2] = [App.cs.opp, App.cs.opp2].filter((o) => !!o && C?.P[o.to]?.some((s) => s.id === o.id));
+  App.cs = { ids: App.cs.ids, opp, ...(opp2 ? { opp2 } : {}), snap };
 }
 
 /** Plätze, die nach Logeintrag `from` eine andere Karte bekommen haben oder verschwunden sind. */
@@ -316,7 +324,7 @@ function changedSlots(fresh: readonly LogEntry[], from: number): Set<string> {
     const add = (owner: string | undefined, id: number | undefined) => owner && id != null && out.add(`${owner}:${id}`);
     if (e.k === 'cbswap' && e.ok) (e.ids ?? []).forEach((id) => add(e.p, id));
     else if (e.k === 'cbblind') {
-      add(e.p, e.id);
+      add(e.from ?? e.p, e.id);
       add(e.to, e.oid);
     } else if (e.k === 'cbsnap' && e.ok) {
       // Fremd geschnappt (Hausregel): Die abgegebene Karte wechselt die Reihe

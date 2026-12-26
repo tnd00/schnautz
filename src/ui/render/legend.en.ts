@@ -5,6 +5,7 @@ import {
   CB_PENALTY,
   CB_RESET_AT,
   CB_RESET_TO,
+  CB_ROUNDS,
   DEFAULT_RULES,
   DK_FIRST_MAX,
   DK_FULL_DECK,
@@ -147,7 +148,13 @@ function legendCabo(rules: Rules): LegendItem[] {
       : ['K', 'King 13 or 0', 'Black counts 13, red counts 0 and is pure gold.', 'r'],
     ['7/8', 'Look', 'Draw from the deck, discard it and look at one of your cards.'],
     ['9/10', 'Spy', "Discard it and look at someone else's card."],
-    ['J/Q', 'Blind swap', "Discard it and swap one of your cards unseen for someone else's."],
+    [
+      'J/Q',
+      'Blind swap',
+      R.among
+        ? 'Discard it and swap two cards of two people unseen, yours can stay out of it.'
+        : "Discard it and swap one of your cards unseen for someone else's.",
+    ],
     ['2×', 'Swap a set', 'Swap in cards of the same value at once. Get it wrong and you take a penalty card.', 'e'],
     [
       '📣',
@@ -156,7 +163,10 @@ function legendCabo(rules: Rules): LegendItem[] {
       'e',
     ],
   ];
-  if (R.target >= CB_RESET_AT)
+  if (R.fifth) it.push(['+1', 'Wrong call', 'Call wrong and you start the next round with five cards.', 'e']);
+  if (R.rounds)
+    it.push([`${CB_ROUNDS}×`, 'Four rounds', `The game ends after round ${CB_ROUNDS}, the fewest points win.`, 'e']);
+  else if (R.target >= CB_RESET_AT)
     it.push([
       `${CB_RESET_AT}`,
       `Back to ${CB_RESET_TO}`,

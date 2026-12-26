@@ -1,20 +1,22 @@
 /*
  * Spicker (Kennung cabo): Sonderfälle aus dem Abgleich mit den Regeltexten. Könige, offene Karten, leerer Stapel, die
  * letzte Runde nach dem Ruf, zwei Decks, der Rückfall auf 50 über Runden hinweg, Gehen mitten im Zug und die Uhr beim
- * Ansehen.
+ * Ansehen. Am Ende die Zusatzregeln (2.33): vier Runden, fremde Karten tauschen, fünf Karten nach falschem Ruf.
  */
 import { strict as assert } from 'node:assert';
 import { describe, expect, it, vi } from 'vitest';
 import { botDecide } from '../../src/bots/index';
 import { act } from '../../src/game/actions';
-import { cbAct } from '../../src/game/cabo';
+import { cbAct, cbWhyNot } from '../../src/game/cabo';
+import { CB_ROUNDS } from '../../src/game/constants';
 import { quitPlayer } from '../../src/game/flow';
-import { reclaimSeat } from '../../src/game/seats';
+import { reclaimSeat, takeSeat } from '../../src/game/seats';
 import { addPlayer, newState, pIdx } from '../../src/game/state';
 import type { Action, CaboResult, Card, CbRules, CbState, State } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
 import { CLOCK, expireClock, hostClock, resetClock } from '../../src/net/clock';
 import { H } from '../../src/net/host';
+import { sanitizeState, sanitizeView } from '../../src/net/sanitize-view';
 import { App } from '../../src/ui/app';
 import { codeOf, rngF } from './helpers';
 
@@ -472,5 +474,314 @@ describe('Spicker: mitten im Zug, leerer Stapel und Gleichstand', () => {
       return cur(st);
     };
     expect([tie(), tie(), tie()]).toEqual([ids[1], ids[2], ids[0]]);
+  });
+});
+
+/** Alle bereit, die nächste Runde beginnt mit dem Ansehen */
+function weiter(st: State, rng: () => number): void {
+  st.players.forEach((p) => expect(act(st, p.id, { type: 'ready' }, rng)).toBeNull());
+  expect(st.phase).toBe('peek');
+}
+
+/** Ansicht und Stand überstehen das Netz unverändert (die Prüfung ändert an Ort und Stelle) */
+function netz(st: State): void {
+  const raw = (x: unknown) => JSON.parse(JSON.stringify(x));
+  for (const p of st.players) {
+    const v = raw(viewFor(st, p.id));
+    expect(sanitizeView(v)).toBeTruthy();
+    expect(v.cb).toEqual(raw(viewFor(st, p.id).cb));
+    expect(v.log).toEqual(raw(viewFor(st, p.id).log));
+  }
+  const x = raw(st);
+  expect(sanitizeState(x)).toBeTruthy();
+  expect(x.cb).toEqual(raw(st.cb));
+}
+
+describe('Zusatzregel „Vier Runden“', () => {
+  it('Schluss ist genau nach Runde 4, vorher auch mit 300 Punkten nicht, und genau 100 bleibt stehen', () => {
+    for (const rounds of [true, false]) {
+      const { st, rng } = start({ rounds }, 3);
+      for (let r = 1; r <= CB_ROUNDS; r++) {
+        lookAll(st);
+        expect([st.round, st.phase]).toEqual([r, 'play']);
+        const C = st.cb!;
+        // p1 landet in Runde 1 auf genau 100, p2 steht mit der Regel längst über jedem Ziel
+        if (r === 1) {
+          st.players[1].cbp = 95;
+          if (rounds) st.players[2].cbp = 300;
+        }
+        hand(C, 'h', ['CA']);
+        hand(C, 'p1', ['C5']);
+        hand(C, 'p2', ['C6']);
+        const res = finish(st);
+        if (r === 1) {
+          expect(res.resets).toEqual(rounds ? [] : ['p1']);
+          expect(st.players[1].cbp).toBe(rounds ? 100 : 50);
+        }
+        if (r === CB_ROUNDS) break;
+        expect(st.phase).toBe('end');
+        weiter(st, rng);
+      }
+      // Ohne die Regel ist nach vier Runden niemand über 100, die Partie geht weiter
+      expect(st.phase).toBe(rounds ? 'over' : 'end');
+      if (!rounds) continue;
+      expect(st.winner).toBe('h');
+      expect(st.players.map((p) => [p.cbp, p.place])).toEqual([
+        [4, 1],
+        [115, 2],
+        [324, 3],
+      ]);
+    }
+  });
+
+  it('die nächste Partie zählt wieder von Runde 1', () => {
+    const { st, rng } = start({ rounds: true }, 2);
+    for (let r = 1; r <= CB_ROUNDS; r++) {
+      lookAll(st);
+      hand(st.cb!, 'h', ['CA']);
+      finish(st);
+      if (r < CB_ROUNDS) weiter(st, rng);
+    }
+    expect(st.phase).toBe('over');
+    weiter(st, rng);
+    expect(st.round).toBe(1);
+  });
+});
+
+describe('Zusatzregel „Fremde Karten tauschen“', () => {
+  /** Wer dran ist, hat einen Buben abgelegt */
+  function blind(rules: Partial<CbRules> = {}, n = 4) {
+    const t = table({ among: true, ...rules }, n);
+    draws(t.C, 'CB');
+    expect(act(t.st, t.ids[0], { type: 'cbdraw', from: 'deck' })).toBeNull();
+    expect(act(t.st, t.ids[0], { type: 'cbdiscard' })).toBeNull();
+    expect(t.C.power?.kind).toBe('swap');
+    return t;
+  }
+  const paar = (C: CbState, from: string, i: number, to: string, j: number): Action => ({
+    type: 'cbblind',
+    from,
+    id: C.P[from][i].id,
+    to,
+    oid: C.P[to][j].id,
+  });
+
+  it('zwei fremde Karten wechseln den Platz, Wissen, Offen und Einblendung wandern bei allen mit', () => {
+    const { st, C, ids } = blind();
+    const [a, b, c, d] = ids;
+    const [x, y] = [C.P[b][1], C.P[c][3]];
+    const [xc, yc] = [x.c, y.c];
+    y.up = true;
+    C.know = { [a]: { [x.id]: { c: xc, t: 0 } }, [b]: { [y.id]: { c: yc, t: 1 } }, [d]: {} };
+    // Wer gerade noch eine der beiden ansieht, sieht sie danach am neuen Platz, in beide Richtungen
+    const items = [
+      { owner: b, slot: x.id, c: xc },
+      { owner: c, slot: y.id, c: yc },
+    ];
+    C.reveal = { [d]: { id: 9, t: C.t, items } };
+    const mine = JSON.stringify(C.P[a]);
+    expect(act(st, a, paar(C, b, 1, c, 3))).toBeNull();
+    expect([x.c, y.c, !!x.up, !!y.up]).toEqual([yc, xc, true, false]);
+    expect(C.know).toEqual({ [a]: { [y.id]: { c: xc, t: 0 } }, [b]: { [x.id]: { c: yc, t: 1 } }, [d]: {} });
+    expect(C.reveal[d].items).toEqual([
+      { owner: c, slot: y.id, c: xc },
+      { owner: b, slot: x.id, c: yc },
+    ]);
+    // Die eigene Reihe bleibt liegen, der Zug ist vorbei
+    expect(JSON.stringify(C.P[a])).toBe(mine);
+    expect([cur(st), C.power]).toEqual([b, null]);
+    const name = (id: string) => st.players[pIdx(st, id)].name;
+    expect(st.log.at(-1)).toMatchObject({
+      ...{ k: 'cbblind', p: a, from: b, fn: name(b), to: c, tn: name(c), id: x.id, oid: y.id, at: 2, oat: 4 },
+    });
+    cardsOk(C);
+    netz(st);
+  });
+
+  it('ohne „offen liegen“ kommt eine offene Karte verdeckt an, gesehen haben sie alle', () => {
+    const { st, C, ids } = blind({ open: false });
+    const [a, b, c, d] = ids;
+    C.P[b][0].up = true;
+    const card = C.P[b][0].c;
+    expect(act(st, a, paar(C, b, 0, c, 0))).toBeNull();
+    expect([!!C.P[b][0].up, !!C.P[c][0].up]).toEqual([false, false]);
+    for (const id of [a, b, c, d]) expect(C.know[id][C.P[c][0].id].c).toBe(card);
+  });
+
+  it('auch ohne eigene Karten, mit einer eigenen geht es wie immer', () => {
+    const { st, C, ids } = blind();
+    const [a, b, c] = ids;
+    hand(C, a, []);
+    expect(cbWhyNot(viewFor(st, a), a, paar(C, b, 0, c, 0))).toBeNull();
+    expect(act(st, a, paar(C, b, 0, c, 0))).toBeNull();
+    const t = blind();
+    const own: Action = { type: 'cbblind', id: t.C.P[t.ids[0]][0].id, to: t.ids[1], oid: t.C.P[t.ids[1]][0].id };
+    // Sich selbst als erste Person zu nennen heißt dasselbe
+    for (const x of [own, { ...own, from: t.ids[0] }]) {
+      const st2 = structuredClone(t.st);
+      expect(act(st2, t.ids[0], x)).toBeNull();
+      expect(st2.log.at(-1)).not.toHaveProperty('from');
+    }
+  });
+
+  it('nie zwei Karten derselben Person, nie die rufende (beide Seiten), nie Unsinn, und ohne Regel gar nicht', () => {
+    const { st, C, ids } = blind({ guard: true });
+    const [a, b, c, d] = ids;
+    C.cabo = c;
+    C.left = [a, b];
+    const alt = JSON.stringify(st);
+    const nein = (x: Action): string | undefined => {
+      const code = codeOf(act(st, a, x));
+      // Der Tisch nennt denselben Grund wie der Gastgeber, und nichts ändert sich
+      expect(cbWhyNot(viewFor(st, a), a, x)?.e).toBe(code);
+      expect(JSON.stringify(st)).toBe(alt);
+      return code;
+    };
+    expect(nein(paar(C, b, 0, b, 1))).toBe('cb.pickPair');
+    expect(nein(paar(C, b, 0, b, 0))).toBe('cb.pickPair');
+    expect(nein(paar(C, b, 0, c, 0))).toBe('cb.guarded');
+    expect(nein(paar(C, c, 0, b, 0))).toBe('cb.guarded');
+    expect(nein(paar(C, b, 0, a, 0))).toBe('cb.pickOther');
+    expect(nein({ ...paar(C, b, 0, d, 0), oid: C.P[b][1].id } as Action)).toBe('cb.pickPair');
+    for (const from of ['x', '__proto__', null, 3, [b]])
+      expect(nein({ ...paar(C, b, 0, d, 0), from } as unknown as Action)).toBe('cb.pickOther');
+    expect(act(st, a, paar(C, b, 0, d, 0))).toBeNull();
+    const aus = blind({ among: false });
+    expect(codeOf(act(aus.st, aus.ids[0], paar(aus.C, aus.ids[1], 0, aus.ids[2], 0)))).toBe('cb.amongOff');
+  });
+
+  describe('KI', () => {
+    const weiss = (C: CbState, wer: string, s: { id: number; c: Card }) =>
+      ((C.know[wer] ??= {})[s.id] = { c: s.c, t: C.t });
+    /** Eigene Karten bekannt und niedrig, b hält einen bekannten König */
+    function lage(rules: Partial<CbRules> = {}) {
+      const t = blind(rules);
+      const [a, b] = t.ids;
+      t.C.know = {};
+      hand(t.C, a, ['CA', 'C2', 'D2', 'C3']);
+      hand(t.C, b, ['SK', 'S5', 'S6', 'S7']);
+      t.C.P[a].forEach((s) => weiss(t.C, a, s));
+      weiss(t.C, a, t.C.P[b][0]);
+      const ki = () => botDecide(viewFor(t.st, a, true), () => 0.99, 'normal');
+      return { ...t, ki };
+    }
+
+    it('gibt eine bekannte hohe Karte der Person mit den wenigsten Punkten oder der, die gerufen hat', () => {
+      const { st, C, ids, ki } = lage();
+      const [, b, c, d] = ids;
+      st.players[pIdx(st, b)].cbp = 40;
+      st.players[pIdx(st, c)].cbp = 30;
+      st.players[pIdx(st, d)].cbp = 10;
+      expect(ki()).toMatchObject({ type: 'cbblind', from: b, id: C.P[b][0].id, to: d });
+      C.cabo = c;
+      const a = ki()!;
+      expect(a).toMatchObject({ type: 'cbblind', from: b, id: C.P[b][0].id, to: c });
+      expect(act(st, ids[0], a)).toBeNull();
+      expect(C.P[c].map((s) => s.c)).toContain('SK');
+    });
+
+    it('lässt es, wenn sie nichts Hohes kennt, die Karte schon dort liegt, die Person geschützt oder die Regel aus ist', () => {
+      const ohne = lage();
+      ohne.C.know[ohne.ids[0]] = Object.fromEntries(
+        Object.entries(ohne.C.know[ohne.ids[0]]).filter(([id]) => Number(id) !== ohne.C.P[ohne.ids[1]][0].id),
+      );
+      expect(ohne.ki()).toEqual({ type: 'cbskip' });
+      const dort = lage();
+      dort.C.cabo = dort.ids[1];
+      expect(dort.ki()).toEqual({ type: 'cbskip' });
+      const zu = lage({ guard: true });
+      zu.C.cabo = zu.ids[2];
+      expect(zu.ki()).toMatchObject({ type: 'cbblind', from: zu.ids[1], to: zu.ids[3] });
+      expect(lage({ among: false }).ki()).toEqual({ type: 'cbskip' });
+    });
+  });
+});
+
+describe('Zusatzregel „Falsch gerufen, fünf Karten“', () => {
+  /** ids[0] ruft, die anderen haben `low` oder viel, danach ist die Runde vorbei */
+  function ruf(rules: Partial<CbRules>, low: boolean, n = 3) {
+    const t = table({ fifth: true, ...rules }, n);
+    hand(t.C, t.ids[0], ['C5']);
+    hand(t.C, t.ids[1], [low ? 'CA' : 'C9']);
+    expect(act(t.st, t.ids[0], { type: 'cbcabo' })).toBeNull();
+    for (let i = 1; i < n; i++) pass(t.st);
+    expect(t.st.phase).toBe('end');
+    return t;
+  }
+
+  it('wer falsch ruft, bekommt in der nächsten Runde fünf Karten, sieht nur zwei an, danach wieder vier', () => {
+    const { st, ids, rng } = ruf({}, true);
+    const a = ids[0];
+    expect(result(st)).toMatchObject({ ok: false, scores: { [a]: 15 } });
+    expect(st.cb!.five).toBe(a);
+    netz(st);
+    weiter(st, rng);
+    const C = st.cb!;
+    expect(ids.map((id) => C.P[id].length)).toEqual([5, 4, 4]);
+    expect(C).not.toHaveProperty('five');
+    expect(st.log.at(-1)).toMatchObject({ k: 'cbdeal', r: 2, five: a });
+    netz(st);
+    cardsOk(C);
+    expect(codeOf(act(st, a, { type: 'cblook', ids: C.P[a].slice(0, 3).map((s) => s.id) }))).toBe('cb.pickTwo');
+    lookAll(st);
+    expect(Object.keys(C.know[a])).toHaveLength(2);
+    // Runde 2 ohne Ruf, danach wieder vier für alle
+    finish(st);
+    weiter(st, rng);
+    expect(ids.map((id) => st.cb!.P[id].length)).toEqual([4, 4, 4]);
+    expect(st.log.at(-1)).not.toHaveProperty('five');
+  });
+
+  it('nicht nach richtigem Ruf, nicht nach Kamikaze von jemand anderem und nicht ohne die Regel', () => {
+    for (const fall of ['richtig', 'kamikaze', 'aus'] as const) {
+      const t = table({ fifth: fall !== 'aus' });
+      const [a, b] = t.ids;
+      hand(t.C, a, ['C5']);
+      hand(t.C, b, fall === 'kamikaze' ? ['SK', 'CK', 'HD', 'DD'] : [fall === 'aus' ? 'CA' : 'C9']);
+      expect(act(t.st, a, { type: 'cbcabo' })).toBeNull();
+      pass(t.st);
+      pass(t.st);
+      expect(result(t.st).ok).toBe({ richtig: true, kamikaze: null, aus: false }[fall]);
+      expect(t.st.cb).not.toHaveProperty('five');
+      weiter(t.st, t.rng);
+      expect(t.ids.map((id) => t.st.cb!.P[id].length)).toEqual([4, 4, 4]);
+    }
+  });
+
+  it('der Merker hängt am Platz: Er bleibt, wenn die KI übernimmt, jemand zurückkommt oder sich neu hinsetzt', () => {
+    for (const wie of ['ki', 'zurück', 'neu'] as const) {
+      const { st, ids, rng } = ruf({}, true);
+      // Der Gastgeber wird nie zur KI, dann trägt hier ein Gast den Merker
+      const a = ids[0] === 'h' ? 'p1' : ids[0];
+      st.cb!.five = a;
+      quitPlayer(st, a, rng);
+      if (wie === 'zurück') reclaimSeat(st, a);
+      if (wie === 'neu') takeSeat(st, a, 'Uschi');
+      if (st.phase === 'end') act(st, 'h', { type: 'force' }, rng);
+      expect(st.phase, wie).toBe('peek');
+      expect(Object.values(st.cb!.P).map((r) => r.length)).toEqual(st.players.map((p) => (p.id === a ? 5 : 4)));
+    }
+  });
+
+  it('endet die Partie mit dem falschen Ruf, beginnt die nächste mit vier Karten für alle', () => {
+    const t = table({ fifth: true });
+    const [a, b] = t.ids;
+    t.st.players[pIdx(t.st, a)].cbp = 99;
+    hand(t.C, a, ['C5']);
+    hand(t.C, b, ['CA']);
+    expect(act(t.st, a, { type: 'cbcabo' })).toBeNull();
+    pass(t.st);
+    pass(t.st);
+    expect(t.st.phase).toBe('over');
+    expect(t.st.cb).not.toHaveProperty('five');
+    weiter(t.st, t.rng);
+    expect(Object.values(t.st.cb!.P).map((r) => r.length)).toEqual([4, 4, 4]);
+  });
+
+  it('mit fünf Leuten und einem Deck reicht es auch', () => {
+    const { st, ids, rng } = ruf({}, true, 5);
+    weiter(st, rng);
+    expect(ids.map((id) => st.cb!.P[id].length)).toEqual([5, 4, 4, 4, 4]);
+    cardsOk(st.cb!);
   });
 });

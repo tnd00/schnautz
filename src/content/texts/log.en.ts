@@ -389,7 +389,15 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
   ],
 
   // Sneak Peek
-  cbdeal: (t, e) => ['round', 'Round ' + num(e.r) + ' · ' + t.nm(e.start) + t.vb(e.start, ' start', ' starts')],
+  cbdeal: (t, e) => [
+    'round',
+    'Round ' +
+      num(e.r) +
+      ' · ' +
+      t.nm(e.start) +
+      t.vb(e.start, ' start', ' starts') +
+      (e.five ? ', ' + t.du(e.five) + t.vb(e.five, ' get', ' gets') + ' five cards' : ''),
+  ],
   cblook: hidden,
   cbskip: hidden,
   cbdraw: (t, e) =>
@@ -465,10 +473,14 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
     t.who(e.p, e.name) +
       (e.king
         ? t.vb(e.p, ' take a look, then swap a card with ', ' takes a look, then swaps a card with ')
-        : t.vb(e.p, ' blindly swap a card with ', ' blindly swaps a card with ')) +
+        : e.from
+          ? t.vb(e.p, ' blindly swap a card from ', ' blindly swaps a card from ') +
+            t.toWhom(e.from, e.fn) +
+            ' for one from '
+          : t.vb(e.p, ' blindly swap a card with ', ' blindly swaps a card with ')) +
       t.toWhom(e.to, e.tn) +
       (e.at && e.oat ? ` (#${num(e.at)} for #${num(e.oat)})` : '') +
-      (t.self(e.to) ? ". Hope it wasn't your red King." : '.'),
+      (t.self(e.to) || t.self(e.from) ? ". Hope it wasn't your red King." : '.'),
   ],
   cbcabo: (t, e) => [
     'big',

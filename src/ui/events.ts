@@ -1083,7 +1083,7 @@ function unselect(): void {
   if (!any) return;
   App.ss = { src: null, idx: [] };
   App.ds = { idx: [], pair: null };
-  App.cs = { ...App.cs, ids: [], opp: null };
+  App.cs = { ids: [], opp: null, snap: App.cs.snap };
   App.sel = { h: null, m: null };
   App.sw = { h: null, u: null };
   render();

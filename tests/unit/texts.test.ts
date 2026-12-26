@@ -248,7 +248,10 @@ const SAMPLES: { [K in LogKind]: readonly Omit<Extract<LogEntry, { k: K }>, 'n'>
   ],
   dkout: [{ k: 'dkout', p: 'a', place: 2 }],
   dkend: [{ k: 'dkend', p: 'a' }, { k: 'dkend' }],
-  cbdeal: [{ k: 'cbdeal', r: 1, start: 'a' }],
+  cbdeal: [
+    { k: 'cbdeal', r: 1, start: 'a' },
+    { k: 'cbdeal', r: 2, start: 'b', five: 'a' },
+  ],
   cblook: [{ k: 'cblook', p: 'a', ids: [0, 1] }],
   cbdraw: [
     { k: 'cbdraw', p: 'a', from: 'pile', c: 'H5' },
@@ -271,6 +274,7 @@ const SAMPLES: { [K in LogKind]: readonly Omit<Extract<LogEntry, { k: K }>, 'n'>
   cbblind: [
     { k: 'cbblind', p: 'a', to: 'b', tn: 'Tom & Jo', id: 1, oid: 2 },
     { k: 'cbblind', p: 'a', to: 'b', tn: 'Tom & Jo', id: 1, oid: 2, king: true },
+    { k: 'cbblind', p: 'c', from: 'a', fn: 'Mia', to: 'b', tn: 'Tom & Jo', id: 1, oid: 2, at: 1, oat: 4 },
   ],
   cbking: [{ k: 'cbking', p: 'a', to: 'b', tn: 'Tom & Jo', id: 1, oid: 2 }],
   cbskip: [{ k: 'cbskip', p: 'a' }],

@@ -153,6 +153,12 @@ describe('Rückmeldestufen (levels.ts)', () => {
         }
   });
 
+  it('Spicker: Wessen Karte vertauscht wurde, merkt es deutlicher, egal auf welcher Seite', () => {
+    const e = L({ k: 'cbblind', p: 'a', from: ME, to: 'b', id: 1, oid: 2 });
+    const lv = (me: string) => levelOf(e, { ...ctx('cabo', [e]), me });
+    expect([lv(ME), lv('b'), lv('a'), lv('c')]).toEqual(['mid', 'mid', 'small', 'small']);
+  });
+
   it('bleibt bei unbekannten Arten eines neueren Gastgebers still', () => {
     const e = { n: 1, k: 'zukunft', p: 'a' } as unknown as LogEntry;
     expect(cueOf(e, ctx('shithead', [e]))).toBeNull();

@@ -542,6 +542,8 @@ export interface CbState {
   /** Wer diese Runde beginnt */
   start: string;
   decks: number;
+  /** „Falsch gerufen, fünf Karten“ (`cb.fifth`): Dieser Platz bekommt beim nächsten Austeilen eine Karte mehr */
+  five?: string;
 }
 
 /** Ein Platz aus fremder Sicht: Karte nur, wenn sie offen liegt oder die Runde vorbei ist */
@@ -761,7 +763,8 @@ export type LogEntry = LogBase &
     /** six (2.10): Durak mit Krawatte (1) oder Schulterklappen (2), nur mit 36 Karten, unbeantwortete Sechsen beim
      * letzten Aufnehmen */
     | { k: 'dkend'; hits?: Record<string, { q: number; name: string }>; six?: 1 | 2 }
-    | { k: 'cbdeal'; r: number; start: string }
+    /** five (`cb.fifth`): Dieser Platz beginnt mit einer Karte mehr */
+    | { k: 'cbdeal'; r: number; start: string; five?: string }
     | { k: 'cblook'; ids?: number[] }
     | { k: 'cbdraw'; from: 'deck' | 'pile'; c?: Card }
     /** at und oat (W119): welche Karte in der Reihe, ab 1. Ohne diese Angabe wüsste nur Bescheid, wer den Tisch sieht */
@@ -769,7 +772,19 @@ export type LogEntry = LogBase &
     | { k: 'cbdiscard'; c: Card; power?: CbPower }
     | { k: 'cbpeek'; id?: number; at?: number }
     | { k: 'cbspy'; to: string; tn?: string; id?: number; at?: number }
-    | { k: 'cbblind'; to: string; tn?: string; id: number; oid: number; king?: boolean; at?: number; oat?: number }
+    /** from und fn (`cb.among`): `id` und `at` gehören zur Reihe von `from` statt zu der von `p` */
+    | {
+        k: 'cbblind';
+        to: string;
+        tn?: string;
+        id: number;
+        oid: number;
+        king?: boolean;
+        at?: number;
+        oat?: number;
+        from?: string;
+        fn?: string;
+      }
     | { k: 'cbking'; to: string; tn?: string; id: number; oid: number; at?: number; oat?: number }
     | { k: 'cbskip' }
     | { k: 'cbcabo' }
@@ -987,7 +1002,8 @@ export type Action =
   /** Fähigkeit: eigene Karte ansehen, fremde ansehen, blind tauschen oder verzichten */
   | { type: 'cbpeek'; id: number }
   | { type: 'cbspy'; to: string; id: number }
-  | { type: 'cbblind'; id: number; to: string; oid: number }
+  /** Mit `from` (Zusatzregel `cb.among`) gehört `id` jemand anderem als mir und als `to` */
+  | { type: 'cbblind'; id: number; to: string; oid: number; from?: string }
   | { type: 'cbskip' }
   /** Schwarzer König (Hausregel): eine eigene und eine fremde Karte ansehen */
   | { type: 'cbking'; id: number; to: string; oid: number }

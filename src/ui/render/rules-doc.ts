@@ -11,6 +11,7 @@ import {
   CB_PENALTY,
   CB_RESET_AT,
   CB_RESET_TO,
+  CB_ROUNDS,
   CB_TARGETS,
   CB_TWO_DECKS,
   DEFAULT_RULES,
@@ -146,6 +147,9 @@ const HOME: Record<string, string[]> = {
   king: ['Hausregeln aus Cambio', 'Fähigkeiten'],
   steal: ['Hausregeln aus Cambio', 'Schnappen'],
   guard: ['Hausregeln aus Cambio', 'Spick rufen'],
+  rounds: ['Ende'],
+  among: ['Fähigkeiten'],
+  fifth: ['Wertung'],
   // Pasch
   more: ['Weitere Pasche'],
   force: ['Weitere Pasche'],
@@ -420,6 +424,11 @@ function rulesCabo(R: CbRules): Secs {
       'Mit einer 9 oder 10 darfst du 🔍 spionieren. Du schaust dir eine Karte von jemand anderem an.',
       'Mit Bube oder Dame gibt es einen 🔀 Blindtausch. Du tauschst eine deiner Karten gegen eine fremde, angesehen wird dabei keine der beiden. Kanntest du deine Karte, weißt du danach, was jetzt drüben liegt. ' +
         (R.open ? 'Eine offene Karte bleibt dabei offen.' : 'Auch eine offene Karte kommt dabei verdeckt an.'),
+      ...(R.among
+        ? [
+            'An diesem Tisch darfst du beim Blindtausch auch die Karten von zwei anderen vertauschen und deine liegen lassen. Zwei Karten derselben Person tauschst du nie.',
+          ]
+        : []),
       'Das geht nur mit Karten, die du vom Stapel ziehst und gleich ablegst. Du darfst die Fähigkeit auch verfallen lassen.',
     ),
     sec(
@@ -434,7 +443,12 @@ function rulesCabo(R: CbRules): Secs {
       R.kami
         ? `Liegen bei jemandem genau zwei Damen und zwei schwarze Könige und sonst nichts, ist das Kamikaze. Alle anderen bekommen ${CB_KAMI} Punkte, die Person selbst 0. Das schlägt jeden Spick-Ruf.`
         : 'Kamikaze ist an diesem Tisch aus, zwei Damen und zwei schwarze Könige zählen ganz normal.',
-      ...(R.target >= CB_RESET_AT
+      ...(R.fifth
+        ? [
+            `Wer falsch ruft, beginnt die nächste Runde mit ${CB_HAND + 1} statt ${CB_HAND} Karten. Ansehen darf man trotzdem nur zwei. Hat jemand anderes Kamikaze, gibt es keine Karte extra.`,
+          ]
+        : []),
+      ...(R.target >= CB_RESET_AT && !R.rounds
         ? [
             `Wer genau auf ${CB_RESET_AT} Punkte kommt, fällt auf ${CB_RESET_TO} zurück. Das klappt bei jedem einmal pro Partie.`,
           ]
@@ -446,8 +460,11 @@ function rulesCabo(R: CbRules): Secs {
     ),
     sec(
       'Ende',
-      `Kommt jemand über ${R.target} Punkte, ist die Partie vorbei. Wer dann die wenigsten Punkte hat, gewinnt und wird Spicker-König. Die Krone bleibt, bis jemand anderes eine Partie Spicker gewinnt.`,
-      `Bei Gleichstand entscheidet die letzte Runde. Ist auch die gleich, gibt es keinen Sieger und die Krone bleibt, wo sie ist. Die Zielpunkte (${targets}) stellt der Gastgeber vor dem Start ein.`,
+      (R.rounds
+        ? `Nach ${CB_ROUNDS} Runden ist die Partie vorbei, Zielpunkte gibt es an diesem Tisch nicht.`
+        : `Kommt jemand über ${R.target} Punkte, ist die Partie vorbei.`) +
+        ` Wer dann die wenigsten Punkte hat, gewinnt und wird Spicker-König. Die Krone bleibt, bis jemand anderes eine Partie Spicker gewinnt.`,
+      `Bei Gleichstand entscheidet die letzte Runde. Ist auch die gleich, gibt es keinen Sieger und die Krone bleibt, wo sie ist.${R.rounds ? '' : ` Die Zielpunkte (${targets}) stellt der Gastgeber vor dem Start ein.`}`,
     ),
     R.snap
       ? sec(

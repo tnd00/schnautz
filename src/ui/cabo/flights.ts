@@ -260,17 +260,19 @@ export function cbFlights(prev: View, v: View, snap: CbSnap, fresh: LogEntry[]):
         return;
       }
       case 'cbblind': {
-        const a = slotEl(pid, e.id);
+        // Zwei fremde Karten (Zusatzregel): Die erste gehört e.from statt der Person am Zug
+        const von = e.from ?? pid;
+        const a = slotEl(von, e.id);
         const b = slotEl(e.to, e.oid);
-        const ra = snap.slots.get(key(pid, e.id));
+        const ra = snap.slots.get(key(von, e.id));
         const rb = snap.slots.get(key(e.to, e.oid));
         const ca = a?.querySelector<HTMLElement>('.card');
         const cb = b?.querySelector<HTMLElement>('.card');
-        const faceA = C.P[pid]?.find((s) => s.id === e.id);
+        const faceA = C.P[von]?.find((s) => s.id === e.id);
         const faceB = C.P[e.to]?.find((s) => s.id === e.oid);
         if (ca && rb)
           flyG(rb, ca.getBoundingClientRect(), faceA?.up ? (faceA.c ?? null) : null, {
-            pid,
+            pid: von,
             w: ca.offsetWidth,
             hideEl: ca,
             dur: 640,

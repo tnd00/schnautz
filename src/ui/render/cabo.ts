@@ -6,7 +6,7 @@
  */
 import { cbPower, cbValAt, cbWaiting, cbWhyNot, guarded } from '../../game/cabo';
 import { cbVal, rankOf, suitOf } from '../../game/cards';
-import { CB_KAMI, CB_PENALTY, CB_RESET_AT, CB_RESET_TO, CB_REVEAL_MS, SUIT_SYM } from '../../game/constants';
+import { CB_KAMI, CB_PENALTY, CB_RESET_AT, CB_RESET_TO, CB_REVEAL_MS, CB_ROUNDS, SUIT_SYM } from '../../game/constants';
 import type { Action, CaboResult, Card, CbSlotView, CbView, LogEntry, Player, View } from '../../game/types';
 import { App } from '../app';
 import { cardHTML, cardName } from '../cards';
@@ -181,9 +181,16 @@ export function cbSlotsDrag(v: View): boolean {
 export type CbBtn =
   'cbdeck' | 'cbpile' | 'cbcabo' | 'cbswap' | 'cbdiscard' | 'cbblind' | 'cbking' | 'cbtrade' | 'cbskip' | 'cbsnapmode';
 
+/** Beim Blindtausch oder König steht beides fest: eine eigene und eine fremde, mit `cb.among` auch zwei fremde */
+const cbPaired = (): boolean => !!App.cs.opp && (App.cs.ids.length === 1 || !!App.cs.opp2);
+
+/** Vier Runden (Zusatzregel): so viele Runden hat die Partie, sonst undefined */
+const roundsOf = (v: View): number | undefined => (v.rules.cb?.rounds ? CB_ROUNDS : undefined);
+
 /** Zug hinter einem Knopf, Stapel oder der Ablage, für den Tipp und für den Grund am gesperrten Knopf. */
 export function cbBtnAct(kind: CbBtn): Action | null {
   const o = App.cs.opp;
+  const o2 = App.cs.opp2;
   switch (kind) {
     case 'cbdeck':
       return { type: 'cbdraw', from: 'deck' };
@@ -196,6 +203,7 @@ export function cbBtnAct(kind: CbBtn): Action | null {
     case 'cbdiscard':
       return { type: 'cbdiscard' };
     case 'cbblind':
+      if (o && o2) return { type: 'cbblind', from: o.to, id: o.id, to: o2.to, oid: o2.id };
       return { type: 'cbblind', id: App.cs.ids[0] ?? -1, to: o?.to ?? '', oid: o?.id ?? -1 };
     case 'cbking':
       return { type: 'cbking', id: App.cs.ids[0] ?? -1, to: o?.to ?? '', oid: o?.id ?? -1 };
@@ -387,7 +395,9 @@ function cbSeat(v: View, p: Player): SeatModel | null {
             act,
             pick: !!act && !probe,
             probe,
-            sel: (App.cs.opp?.to === p.id && App.cs.opp.id === s.id) || (look?.to === p.id && look.oid === s.id),
+            sel:
+              [App.cs.opp, App.cs.opp2].some((o) => o?.to === p.id && o.id === s.id) ||
+              (look?.to === p.id && look.oid === s.id),
             name: CB_TABLE.theirs(i, p.name),
           });
         })
@@ -406,7 +416,10 @@ function cbSeat(v: View, p: Player): SeatModel | null {
   const marks = reignHTML(v, p.id);
   // Ab 15 Punkten vor dem Ziel ein Tinten-Sticker, kein Rot (gefuehl.md P26)
   const rest = num(v.rules.cb?.target ?? 100) - pts;
-  const near = v.phase !== 'over' && rest > 0 && rest <= 15 ? `<span class="cbrest">${CB_TABLE.rest(rest)}</span>` : '';
+  const near =
+    !roundsOf(v) && v.phase !== 'over' && rest > 0 && rest <= 15
+      ? `<span class="cbrest">${CB_TABLE.rest(rest)}</span>`
+      : '';
   const m: SeatModel = {
     id: p.id,
     name: p.name,
@@ -476,13 +489,14 @@ function cbCenter(v: View): CenterModel | null {
     // Nach dem Ansehen mit dem König liegen beide Karten groß darüber, die Knöpfe sagen den Rest
     if (C.power.by === App.me && !C.power.look) holdCnt = CB_POWER[C.power.kind].name;
   }
-  let cap = CB_UI.capRound(num(v.round), num(v.rules.cb?.target ?? 100));
+  const of = roundsOf(v);
+  let cap = of ? CB_UI.round(num(v.round), of) : CB_UI.capRound(num(v.round), num(v.rules.cb?.target ?? 100));
   if (C.cabo && play) {
     const n = C.left.length;
     // Kurz halten, wer gerufen hat, steht schon an der Kachel
     cap = CB_UI.capCalled(n);
   } else if (play && dn <= 5) cap = CB_UI.capDeck(dn);
-  else if (v.phase === 'peek') cap = CB_UI.capPeek(num(v.round));
+  else if (v.phase === 'peek') cap = CB_UI.capPeek(num(v.round), of);
   return {
     cap,
     label: CB_TABLE.center(cap),
@@ -578,7 +592,7 @@ export function cbStatus(v: View): Status {
     case 'blind':
       st = {
         main: `<em>${CB_STATUS.blind}</em>`,
-        sub: n && App.cs.opp ? CB_STATUS.blindReady : CB_STATUS.blindSub,
+        sub: cbPaired() ? CB_STATUS.blindReady : v.rules.cb?.among ? CB_STATUS.blindAmong : CB_STATUS.blindSub,
         tone: 'turn',
       };
       break;
@@ -680,7 +694,7 @@ function cbBar(v: View, C: CbView): BarModel {
     // Schwarzer König auf denselben Plätzen wie der Blindtausch: links weglassen, rechts weiter
     case 'blind':
     case 'king': {
-      const ok = n === 1 && !!App.cs.opp;
+      const ok = cbPaired();
       btns.push(b('cbskip', 'alt', 'ghost', CB_UI.btn.skip, true));
       btns.push(
         role === 'king'
@@ -854,7 +868,7 @@ export function cbSheet(v: View, verdict = false): Sheet | null {
     lead = w ? '' : CB_UI.tieLead;
   } else if (!verdict && CBK.played?.(v)) {
     // Das Urteil kam schon in der Zählshow, das Blatt zeigt nur noch die Tabelle
-    title = CB_UI.round(num(v.round));
+    title = CB_UI.round(num(v.round), roundsOf(v));
     lead = '';
   } else if (r.kami) {
     icon = '💥';
@@ -937,7 +951,7 @@ export function cbHintText(v: View, C: CbView, role: CbRole, snap: boolean): str
     case 'spy':
       return CB_STATUS.spySub;
     case 'blind':
-      return CB_STATUS.blindSub;
+      return v.rules.cb?.among ? CB_STATUS.blindAmong : CB_STATUS.blindSub;
     case 'king':
       return CB_STATUS.kingSub;
     case 'kingdo':

@@ -9,6 +9,7 @@ import {
   CB_PENALTY,
   CB_RESET_AT,
   CB_RESET_TO,
+  CB_ROUNDS,
   CB_TARGETS,
   CB_TWO_DECKS,
   DEFAULT_RULES,
@@ -136,6 +137,9 @@ const HOME: Record<string, string[]> = {
   king: ['House rules from Cambio', 'Powers'],
   steal: ['House rules from Cambio', 'Snapping'],
   guard: ['House rules from Cambio', 'Calling Peek'],
+  rounds: ['The end'],
+  among: ['Powers'],
+  fifth: ['Scoring'],
   // Yacht
   more: ['Extra Yachts'],
   force: ['Extra Yachts'],
@@ -409,6 +413,11 @@ function rulesCabo(R: CbRules): Secs {
       "With a 9 or 10 you may 🔍 spy. You look at someone else's card.",
       "With a Jack or Queen you get a 🔀 blind swap. You swap one of your cards for someone else's, neither gets looked at. If you knew your card, you now know what lies over there. " +
         (R.open ? 'A face-up card stays face up.' : 'A face-up card arrives face down too.'),
+      ...(R.among
+        ? [
+            'At this table a blind swap may also trade the cards of two other people while yours stay put. You never swap two cards of the same person.',
+          ]
+        : []),
       'This only works with cards you draw from the deck and discard right away. You may also let the power go.',
     ),
     sec(
@@ -423,7 +432,12 @@ function rulesCabo(R: CbRules): Secs {
       R.kami
         ? `If someone holds exactly two Queens and two black Kings and nothing else, that's Kamikaze. Everyone else gets ${CB_KAMI} points, that person 0. It beats any Peek call.`
         : 'Kamikaze is off at this table, two Queens and two black Kings count as normal.',
-      ...(R.target >= CB_RESET_AT
+      ...(R.fifth
+        ? [
+            `Call wrong and you start the next round with ${CB_HAND + 1} cards instead of ${CB_HAND}. You still only look at two. If someone else has Kamikaze, there's no extra card.`,
+          ]
+        : []),
+      ...(R.target >= CB_RESET_AT && !R.rounds
         ? [
             `Land on exactly ${CB_RESET_AT} points and you drop back to ${CB_RESET_TO}. That works once per game for each person.`,
           ]
@@ -435,8 +449,11 @@ function rulesCabo(R: CbRules): Secs {
     ),
     sec(
       'The end',
-      `Once someone goes over ${R.target} points, the game is over. Whoever has the fewest points then wins and becomes Peek King. The crown stays until someone else wins a game of Sneak Peek.`,
-      `On a tie the last round decides. If that's a tie too, there is no winner and the crown stays where it is. The host sets the target points (${targets}) before the start.`,
+      (R.rounds
+        ? `After ${CB_ROUNDS} rounds the game is over, there are no target points at this table.`
+        : `Once someone goes over ${R.target} points, the game is over.`) +
+        ` Whoever has the fewest points then wins and becomes Peek King. The crown stays until someone else wins a game of Sneak Peek.`,
+      `On a tie the last round decides. If that's a tie too, there is no winner and the crown stays where it is.${R.rounds ? '' : ` The host sets the target points (${targets}) before the start.`}`,
     ),
     R.snap
       ? sec(

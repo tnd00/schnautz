@@ -172,7 +172,9 @@ export const REJECT_TEXT: Readonly<Record<RejectCode, Tpl>> = {
   'cb.noSpy': 'Ausspionieren geht nur mit einer 9 oder 10.',
   'cb.pickOther': 'Wähle eine Karte von jemand anderem.',
   'cb.noBlind': 'Blind tauschen geht nur mit Bube oder Dame.',
-  'cb.pickPair': 'Wähle eine eigene und eine fremde Karte.',
+  // `n`: Zusatzregel „Fremde Karten tauschen“, dann müssen es nur zwei verschiedene Leute sein
+  'cb.pickPair': (f) =>
+    f.has('n') ? 'Wähle zwei Karten von zwei verschiedenen Leuten.' : 'Wähle eine eigene und eine fremde Karte.',
   'cb.pickSwap': 'Wähle die Karten, die du tauschen willst.',
   'cb.snapOff': 'Schnappen ist an diesem Tisch aus.',
   'cb.snapLate': 'Zu spät, oben liegt schon eine andere Karte.',

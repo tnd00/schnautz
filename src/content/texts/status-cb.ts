@@ -25,6 +25,8 @@ export const CB_STATUS = {
   spySub: 'Tippe eine Karte von jemand anderem an. Nur du siehst sie.',
   blind: 'Blindtausch!',
   blindSub: 'Wähle eine eigene und eine fremde Karte. Was du bekommst, siehst du nicht.',
+  /** Dasselbe mit der Zusatzregel „Fremde Karten tauschen“ */
+  blindAmong: 'Wähle zwei Karten von zwei Leuten, deine zählen mit. Angesehen wird keine.',
   blindReady: 'Alles gewählt. Tippe auf Blind tauschen.',
   /** Schwarzer König (Hausregel): erst zwei Karten wählen und ansehen, dann tauschen oder behalten */
   king: 'Königstausch!',
@@ -85,7 +87,8 @@ export const CB_UI = {
   capRound: (round: number, target: number): string => `Runde ${round} · bis ${target} Punkte`,
   capCalled: (n: number): string => `📣 Spick gerufen · noch ${n} ${n === 1 ? 'Zug' : 'Züge'}`,
   capDeck: (n: number): string => (n ? `Nur noch ${n} ${n === 1 ? 'Karte' : 'Karten'} im Stapel` : 'Stapel leer'),
-  capPeek: (round: number): string => `Runde ${round} · alle sehen sich zwei Karten an`,
+  capPeek: (round: number, of?: number): string =>
+    of ? `${CB_UI.round(round, of)} · zwei Karten ansehen` : `Runde ${round} · alle sehen sich zwei Karten an`,
   deck: 'Stapel',
   pile: 'Ablage',
   /** Knöpfe, `long` und `short` wie in twoLabel */
@@ -119,7 +122,8 @@ export const CB_UI = {
   tie: 'Unentschieden!',
   tieLead: 'Vorne liegen mehrere gleichauf, diesmal gibt es keinen neuen König.',
   tieSub: 'Vorne liegen mehrere gleichauf. Diesmal gibt es keinen neuen Spicker-König.',
-  round: (n: number): string => `Runde ${n}`,
+  /** `of`: So viele Runden hat die Partie (Zusatzregel „Vier Runden“) */
+  round: (n: number, of?: number): string => (of ? `Runde ${n} von ${of}` : `Runde ${n}`),
   kamiTitle: 'Kamikaze!',
   kamiLead: (n: number): string => `Alle anderen bekommen ${n} Punkte.`,
   kamiSub: (name: string, me: boolean, n: number): string =>
@@ -139,6 +143,8 @@ export const CB_UI = {
     (first ? 'Wenig Punkte gewinnen. ' : '') +
     'Sieh dir zwei deiner Karten an und merk sie dir gut. ' +
     `${name} ${me ? 'fängst' : 'fängt'} an.`,
+  /** Wer nach falschem Ruf eine Karte mehr hat (Zusatzregel „Falsch gerufen, fünf Karten“) */
+  five: (name: string, me: boolean): string => `${name} ${me ? 'startest' : 'startet'} mit fünf Karten.`,
   takesPile: 'nimmt von der Ablage',
   swapFail: { text: 'greift daneben, Strafkarte!', mine: 'greifst daneben, Strafkarte!' },
   swapMany: (n: number): { text: string; mine: string } => ({
@@ -157,6 +163,12 @@ export const CB_UI = {
     const how = blind ? ' blind' : '';
     const pos = i && j ? ` (${i}. gegen ${j}.)` : '';
     return { text: `tauscht${how} mit ${to}${pos}`, mine: `tauschst${how} mit ${to}${pos}` };
+  },
+  /** Blindtausch zwischen zwei anderen (Zusatzregel „Fremde Karten tauschen“), `i` gehört zu `from`, `j` zu `to` */
+  swapsAmong: (from: string, i: number, to: string, j: number): { text: string; mine: string } => {
+    const at = (n: number): string => (n ? ` (${n}.)` : '');
+    const what = `Karten von ${from}${at(i)} und ${to}${at(j)}`;
+    return { text: `vertauscht ${what}`, mine: `vertauschst ${what}` };
   },
   calls: { text: 'ruft Spick!', mine: 'rufst Spick!' },
   callSub: 'Alle anderen haben noch einen Zug.',
