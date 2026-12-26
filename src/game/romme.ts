@@ -609,12 +609,23 @@ function auto(st: State, pid: string, rng?: Rng): ActResult {
   const go = (a: RoAction): ActResult => move(st, pid, 0, a as unknown as Action, rng);
   // Zurück geht nur, was beim Ablegen nicht gälte: Tausche ohne Platz für den Joker, dann zu wenig fürs erste Auslegen
   while (S.owe > 0) {
-    const last = S.ops.map((o) => o.k).lastIndexOf('swap');
+    // Den Tausch, mit dem am wenigsten anderes wegfällt
+    const without = S.ops.flatMap((o) => {
+      if (o.k !== 'swap') return [];
+      const T = { ...S, P: { ...S.P } };
+      replay(
+        T,
+        pid,
+        roRules(st),
+        S.ops.filter((x) => x !== o),
+      );
+      return [T.ops];
+    });
     replay(
       S,
       pid,
       roRules(st),
-      S.ops.filter((_, i) => i !== last),
+      without.reduce((a, b) => (b.length > a.length ? b : a)),
     );
   }
   if (S.ops.length && S.P[pid].length > 1 && !roOpened(S, pid, roRules(st))) go({ type: 'roback' });

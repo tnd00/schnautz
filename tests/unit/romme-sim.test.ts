@@ -145,13 +145,25 @@ describe('Ersatzzüge und Unsinn', () => {
   it('zufällige Schritte: Kern und Ansicht sagen dasselbe, der Tisch bleibt heil', () => {
     const wahl = <T>(a: readonly T[], rng: Rng): T => a[Math.floor(rng() * a.length)];
     const gelungen: Record<string, number> = {};
-    for (let seed = 1; seed <= 24; seed++) {
+    let mitten = 0;
+    let geschuldet = 0;
+    for (let seed = 1; seed <= 80; seed++) {
       const R = { klopfen: true, around: seed % 2 === 0, pure: seed % 3 === 0 };
       const st = tisch(2 + (seed % 3), R, seed);
       const rng = rngF(seed);
       for (let i = 0; i < 400 && st.phase === 'play'; i++) {
         const id = rng() < 0.85 ? dran(st) : wahl(st.players, rng).id;
         const S = ro(st);
+        // Die Uhr läuft irgendwo mitten im Zug ab: Der Ersatzzug findet immer ein Ende
+        if (rng() < 0.03) {
+          mitten += S.ops.length ? 1 : 0;
+          if (S.owe > 0) geschuldet++;
+          const t = S.t;
+          expect(roLogic.auto(st, dran(st), rng)).toBeNull();
+          expect(st.phase !== 'play' || ro(st).t === t + 1).toBe(true);
+          pruef(st, R.around);
+          continue;
+        }
         // Oft ein guter Schritt der KI, sonst irgendetwas, auch mitten in ihren Zug hinein
         const hand = S.P[id];
         const f = wahl(S.figs, rng)?.id ?? 1;
@@ -188,7 +200,9 @@ describe('Ersatzzüge und Unsinn', () => {
         pruef(st, R.around);
       }
     }
-    console.log(JSON.stringify(gelungen));
+    console.log(JSON.stringify({ ...gelungen, mitten, geschuldet }));
+    expect(mitten).toBeGreaterThan(0);
+    expect(geschuldet).toBeGreaterThan(0);
     for (const k of ['rodraw', 'rolay', 'roadd', 'roswap', 'roback', 'rodrop', 'roknock'])
       expect(gelungen[k], k).toBeGreaterThan(0);
   }, 60_000);

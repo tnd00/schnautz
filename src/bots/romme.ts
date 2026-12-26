@@ -1,8 +1,8 @@
 /*
  * KI für Rommé. Sieht nur die Ansicht ihres Platzes. Jeder Aufruf gibt einen Schritt zurück, gemerkt wird nichts: Der
- * nächste Aufruf rechnet mit dem neuen Tisch weiter und findet mindestens den Rest seines alten Plans.
+ * nächste Aufruf rechnet mit dem neuen Tisch weiter und findet den Rest seines alten Plans wieder.
  *
- * `best` sucht die Figuren, die zusammen am meisten von der Hand bringen, exakt über alle Aufteilungen. Vor dem ersten
+ * `best` sucht die Figuren, die zusammen am meisten von der Hand bringen, über alle Aufteilungen. Vor dem ersten
  * Auslegen zählen die Augen der Figuren, danach die Handpunkte. Gezogen wird von der Ablage nur, was eine Figur bringt,
  * sonst nähme eine KI der anderen ewig Karten weg und der Stapel ginge nie zu Ende.
  *
@@ -41,6 +41,9 @@ interface Meld {
 /** Karte ohne Deck: Zwei gleiche Karten sind für den Plan dieselbe, alle Joker auch */
 const kind = (c: Card): string => (isJoker(c) ? 'X' : suitOf(c) + rankOf(c));
 
+/** So viele Resthände prüft `best` höchstens, sonst rechnet eine Hand mit 28 Karten eine Sekunde */
+const SEARCH_MAX = 1500;
+
 /** Alle Figuren, die mit dieser Karte möglich sind, je Kartenmuster einmal */
 function meldsWith(first: Card, hand: readonly Card[], R: RoRules): Card[][] {
   const by = new Map<string, Card>();
@@ -70,24 +73,22 @@ function meldsWith(first: Card, hand: readonly Card[], R: RoRules): Card[][] {
 }
 
 /**
- * Die beste Aufteilung der Hand in Figuren, eine Karte bleibt immer übrig. `use` sagt, was zählt. Exakt mit
- * Zwischenspeicher je Resthand.
+ * Die beste Aufteilung der Hand in Figuren, eine Karte bleibt immer übrig. `use` sagt, was zählt. Exakt, solange
+ * SEARCH_MAX reicht. Nur mit Klopfen werden Hände so groß, dass danach bloß noch eine gute gefunden wird.
  */
 function best(hand: readonly Card[], R: RoRules, use: 'v' | 'hand'): { sum: number; melds: Meld[] } {
   type Best = { sum: number; melds: Meld[] };
   const memo = new Map<string, Best | null>();
+  let seen = 0;
   const go = (rest: readonly Card[], spare: boolean): Best | null => {
     const first = rest.find((c) => !isJoker(c));
     if (!first) return spare || rest.length ? { sum: 0, melds: [] } : null;
     const key = `${rest.map(kind).join('')}${spare}`;
     const old = memo.get(key);
     if (old !== undefined) return old;
-    // Ohne diese Karte weiter, dann mit jeder Figur, in der sie steckt
-    let top = go(
-      rest.filter((c) => c !== first),
-      true,
-    );
-    for (const c of meldsWith(first, rest, R)) {
+    // Mit jeder Figur, in der diese Karte steckt, dann ohne sie
+    let top: Best | null = null;
+    for (const c of ++seen > SEARCH_MAX ? [] : meldsWith(first, rest, R)) {
       const w = roWays(c, R).ways[0];
       if (!w) continue;
       const m: Meld = { c, v: w.v, hand: roHandPts(c) };
@@ -97,6 +98,11 @@ function best(hand: readonly Card[], R: RoRules, use: 'v' | 'hand'): { sum: numb
       );
       if (sub && (!top || sub.sum + m[use] > top.sum)) top = { sum: sub.sum + m[use], melds: [m, ...sub.melds] };
     }
+    const sub = go(
+      rest.filter((c) => c !== first),
+      true,
+    );
+    if (sub && (!top || sub.sum > top.sum)) top = sub;
     memo.set(key, top);
     return top;
   };
@@ -105,6 +111,22 @@ function best(hand: readonly Card[], R: RoRules, use: 'v' | 'hand'): { sum: numb
 }
 
 const lay = (c: Card[]): RoAction => ({ type: 'rolay', cards: c });
+
+/**
+ * Die nächste Figur zum ersten Auslegen, nur wenn die Punkte mit ihr und allem danach auch zusammenkommen. Schritt für
+ * Schritt wie in den nächsten Aufrufen, sonst nähme die KI bei einer großen Hand ewig zurück, was sie eben gelegt hat
+ */
+function opening(L: RoLage, me: string, R: RoRules): RoAction | null {
+  const T = { ...L, figs: [...L.figs] };
+  let one: RoAction | null = null;
+  while (!roOpened(T, me, R)) {
+    // `pure`: Joker dürfen erst mit, wenn die Punkte ohne sie reichen
+    const m = best(R.pure ? T.hand.filter((c) => !isJoker(c)) : T.hand, R, 'v').melds[0];
+    if (!m || roStep(T, me, R, { k: 'lay', f: 0, c: m.c })) return null;
+    one ??= lay(m.c);
+  }
+  return one;
+}
 
 /** Den Joker, der wieder auf den Tisch muss, unterbringen: in einer Figur aus der Hand oder an einer auf dem Tisch */
 function placeOwed(L: RoLage, R: RoRules): RoAction | null {
@@ -198,9 +220,8 @@ function decide(v: View, rng: Rng | undefined, lvl: BotLevel): RoAction | null {
     const a = slip ? null : more(L, v.me, R);
     if (a) return a;
   } else if (neu || !slip) {
-    // `pure`: Joker dürfen erst mit, wenn die Punkte ohne sie reichen
-    const b = best(R.pure ? hand.filter((c) => !isJoker(c)) : hand, R, 'v');
-    if (b.melds.length && b.sum + L.pts >= roNeed(R)) return lay(b.melds[0].c);
+    const a = opening(L, v.me, R);
+    if (a) return a;
     if (neu) return { type: 'roback' };
   }
   return drop(L, v.me, R, roDrops(hand, S.drew), slip && !!BOT_CFG[lvl].sloppy, rng);

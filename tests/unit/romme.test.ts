@@ -471,6 +471,14 @@ describe('Geben und Uhr', () => {
     expect(ro(st)).toMatchObject({ owe: 0, figs: [{ c: k('S5 X1 S7 S8') }] });
     expect(ro(st).pile.at(-1)).toBe('CK');
     expect(ro(st).P.h).toContain('S6');
+    // Von zwei Tauschen geht der zurück, dessen Joker noch keinen Platz hat
+    const st3 = lage({ h: 'S6 H7 D9 D10 CK C4', figs: [reihe('S5 X1 S7', 5), reihe('H5 H6 X2', 5)], open: ['h'] });
+    zieh(st3, 'D3');
+    ok(st3, { type: 'roswap', f: 1, card: 'S6' });
+    ok(st3, { type: 'roswap', f: 2, card: 'H7' });
+    ok(st3, leg('D9 D10 X2'));
+    expect(roLogic.auto(st3, 'h')).toBeNull();
+    expect(ro(st3).figs.map((f) => f.c.join(' '))).toEqual(['S5 X1 S7', 'H5 H6 H7', 'D9 D10 X2']);
     // Erstes Auslegen mit genug Punkten bleibt auch
     const st2 = lage({ h: 'HD HK HA S2 S3' });
     zieh(st2, 'D3');
