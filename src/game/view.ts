@@ -65,7 +65,7 @@ export function viewFor(st: State, pid: string, ownKnow = false): View {
   delete copy.paid;
   // W123: Momente gehen erst nach dem Ende hinaus und jedem nur die eigenen
   delete copy.mo;
-  copy.evening?.rows.forEach((r) => delete r.mo);
+  if (Array.isArray(copy.evening?.rows)) for (const r of copy.evening.rows) delete r.mo;
   // W97: Die Wertung der letzten Partie geht nur an Leute, die in ihr saßen
   if (!copy.prev?.rk.some(([id, , f = 0]) => id === pid && !(f & 4))) delete copy.prev;
   else if (copy.prev?.mo) copy.prev.mo = copy.prev.mo[pid] ? { [pid]: copy.prev.mo[pid] } : undefined;

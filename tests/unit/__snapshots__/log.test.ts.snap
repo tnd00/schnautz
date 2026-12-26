@@ -746,6 +746,18 @@ exports[`Verlauf aus dem Textkatalog > rendert jede Logart wortgleich zur Fassun
     "",
     "<b>Lena</b> nimmt 9 Karten auf. Schöner Fächer.",
   ],
+  "dksix {"k":"dksix","p":"a","give":"H6","got":"HK"} aus Sicht von a (shithead)": [
+    "",
+    "<b>Du</b> tauschst <span class="cs r">♥6</span> gegen <span class="cs r">♥K</span> unter dem Stapel.",
+  ],
+  "dksix {"k":"dksix","p":"a","give":"H6","got":"HK"} aus Sicht von b (shithead)": [
+    "",
+    "<b>Lena</b> tauscht <span class="cs r">♥6</span> gegen <span class="cs r">♥K</span> unter dem Stapel.",
+  ],
+  "dksix {"k":"dksix","p":"a","give":"H6","got":"HK"} aus Sicht von o (shithead)": [
+    "",
+    "<b>Lena</b> tauscht <span class="cs r">♥6</span> gegen <span class="cs r">♥K</span> unter dem Stapel.",
+  ],
   "dktake {"k":"dktake","p":"a"} aus Sicht von a (shithead)": [
     "",
     "<b>Du</b> gibst auf und nimmst alles. Die anderen dürfen dir noch was dazulegen.",

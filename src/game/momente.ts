@@ -25,14 +25,14 @@ const plus = (M: Momente, id: string, weg: string): void => {
 };
 
 /**
- * Alles Neue im Verlauf auswerten. `actor` hat gerade gezogen, null heißt, die KI oder die Uhr war es. Läuft nach
- * jedem Zug und noch einmal davor, falls inzwischen etwas an act() vorbei geschah.
+ * Alles Neue im Verlauf auswerten. `actor` hat gerade gezogen, null heißt, die KI oder die Uhr war es. Was bis `vor`
+ * im Verlauf stand, geschah an act() vorbei und gehört niemandem. Läuft nach jedem Zug und vor jeder neuen Runde.
  */
-export function countMomente(st: State, actor: string | null): void {
+export function countMomente(st: State, actor: string | null, vor = 0): void {
   const M = st.mo;
   if (!M || st.n <= M.at) return;
   const me = actor && !st.players[pIdx(st, actor)]?.bot ? actor : null;
-  for (const e of st.log) if (e.n > M.at) note(st, M, e, !!e.p && e.p === me ? e.p : null);
+  for (const e of st.log) if (e.n > M.at) note(st, M, e, !!e.p && e.p === me && e.n > vor ? e.p : null);
   M.at = st.n;
   for (const p of st.players) if (p.bot && !M.ki.includes(p.id)) M.ki.push(p.id);
   if (st.phase === 'over') finish(st, M);
@@ -102,7 +102,9 @@ function note(st: State, M: Momente, e: LogEntry, own: string | null): void {
       if (e.s || e.o) return;
       const augen = new Set(e.d);
       const weg = augen.size === 1 ? 'pasch' : augen.size === 5 && !(augen.has(1) && augen.has(6)) ? 'strasse' : '';
-      if (own && weg && (e.r === 1 || m.wurf !== weg)) plus(M, own, weg);
+      // Mit „Würfe aufsparen“ fällt der Pasch dreimal so oft, dort zählt er nicht
+      const leicht = weg === 'pasch' && st.rules.pa?.save;
+      if (own && weg && !leicht && (e.r === 1 || m.wurf !== weg)) plus(M, own, weg);
       m.wurf = weg;
       return;
     }

@@ -2,7 +2,7 @@
 import { startGame, startRound } from './schnautz';
 import { awaitReturn, setHost, syncSeats } from './seats';
 import { countStart, detachEvening, newEvening } from './evening';
-import { newMomente } from './momente';
+import { countMomente, newMomente } from './momente';
 import { abortable, abortStake } from './abort';
 import { shBegin, shStart } from './shithead';
 import { addLog, migrate, newState, pIdx, removePlayer, sanitizeRules, seated } from './state';
@@ -38,6 +38,8 @@ export function checkReady(st: State, rng?: Rng): ActResult {
 
 /** Nächste Runde in Spielen mit Runden (Schnautz, Cabo). */
 export function nextRound(st: State, rng?: Rng): void {
+  // W123: Das Austeilen räumt `result`, eine Runde, die an act() vorbei endete, muss vorher gezählt sein
+  countMomente(st, null);
   switch (st.game) {
     case 'schnautz':
       startRound(st, rng, false);

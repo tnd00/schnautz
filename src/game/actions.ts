@@ -98,10 +98,10 @@ const stakeChange = (r: unknown, cur?: number): boolean =>
 const unready = (st: State): void => st.players.forEach((p) => (p.ready = false));
 
 export function act(st: State, pid: string, a: Action, rng?: Rng, auto = false): ActResult {
-  // W123: Momente zählt der Verlauf, was vorher an act() vorbei geschah, war die KI
-  countMomente(st, null);
+  const vor = st.n;
   const err = perform(st, pid, a, rng, auto);
-  countMomente(st, auto ? null : pid);
+  // W123: Momente zählt der Verlauf. Ein abgelehnter Zug ändert auch am Zählwerk nichts
+  if (!err) countMomente(st, auto ? null : pid, vor);
   return err;
 }
 

@@ -33,6 +33,9 @@ const files = (d: string): string[] =>
     e.isDirectory() ? files(join(d, e.name)) : /\.ts$/.test(e.name) ? [join(d, e.name)] : [],
   );
 
+/** Kennungen, die zufällig wie ein deutsches Wort aussehen: `kein` ist ein Weg der Momente (W123) */
+const KENNUNG = new Set(['kein']);
+
 function deutsch(code: string): string[] {
   const sf = ts.createSourceFile('x.ts', code, ts.ScriptTarget.Latest, true);
   const out: string[] = [];
@@ -40,7 +43,8 @@ function deutsch(code: string): string[] {
     if (ts.isImportDeclaration(n) || ts.isExportDeclaration(n) || ts.isTypeNode(n)) return;
     if (ts.isCallExpression(n) && /^(dlog|console\.\w+)$/.test(n.expression.getText(sf))) return;
     if (ts.isNewExpression(n) && /Error$/.test(n.expression.getText(sf))) return;
-    if ((ts.isStringLiteralLike(n) || ts.isTemplateLiteralToken(n)) && DEUTSCH.test(n.text)) out.push(n.text.trim());
+    if ((ts.isStringLiteralLike(n) || ts.isTemplateLiteralToken(n)) && DEUTSCH.test(n.text) && !KENNUNG.has(n.text))
+      out.push(n.text.trim());
     ts.forEachChild(n, visit);
   };
   visit(sf);

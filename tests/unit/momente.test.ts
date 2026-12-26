@@ -10,11 +10,13 @@ import { botCabo } from '../../src/bots/cabo';
 import { registerBot } from '../../src/bots/lazy';
 import { botPasch } from '../../src/bots/pasch';
 import { act, fallbackMove } from '../../src/game/actions';
+import { noteTimeout } from '../../src/game/clock';
 import { eveningRows } from '../../src/game/evening';
 import { toBot } from '../../src/game/flow';
 import { registerLogic } from '../../src/game/lazy-games';
 import { paLogic } from '../../src/game/pasch';
 import { resultOf } from '../../src/game/result';
+import { finishRound } from '../../src/game/schnautz';
 import { reclaimSeat, takeSeat } from '../../src/game/seats';
 import { addPlayer, migrate, newState } from '../../src/game/state';
 import type { Action, Card, GameKind, PaCard, State } from '../../src/game/types';
@@ -71,6 +73,24 @@ describe('Schnautz', () => {
     go(ki, 'h', { type: 'swap', h: 2, m: 0 }, true);
     expect(ki.phase).toBe('end');
     expect(ki.mo?.n).toEqual({});
+  });
+
+  it('zählt auch eine Runde, die an act() vorbei endete, bevor neu gegeben wird', () => {
+    const st = lage();
+    st.hands.h = ['CA', 'CK', 'CD'];
+    finishRound(st, 'schnautz', 'h');
+    st.players.slice(1).forEach((p) => (p.ready = true));
+    go(st, 'h', { type: 'ready' });
+    expect(st.round).toBe(2);
+    expect(zahl(st, 'h').s31).toBeGreaterThanOrEqual(1);
+  });
+
+  it('ein abgelehnter Zug ändert nichts, auch nicht am Zählwerk', () => {
+    const st = lage();
+    noteTimeout(st, 'h');
+    const vorher = JSON.stringify(st);
+    expect(act(st, 'p1', { type: 'swap', h: 0, m: 0 })).not.toBeNull();
+    expect(JSON.stringify(st)).toBe(vorher);
   });
 
   it('drei Asse sind ein Feuer, der Sieg mit 0 Leben zählt am Ende', () => {
@@ -274,6 +294,12 @@ describe('Pasch', () => {
     const ki = lage();
     wurf(ki, [5, 5, 5, 5, 5], undefined, true);
     expect(zahl(ki, 'h')).toEqual({});
+    // Mit gesparten Würfen ist ein Pasch keine Kunst, die Straße schon
+    const viele = lage();
+    viele.rules.pa!.save = true;
+    wurf(viele, [5, 5, 5, 5, 5]);
+    wurf(viele, [2, 3, 4, 5, 6], []);
+    expect(zahl(viele, 'h')).toEqual({ strasse: 1 });
   });
 
   it.each([
