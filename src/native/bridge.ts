@@ -281,6 +281,8 @@ export interface BridgeState {
   role: Role;
   code: string;
   net: NetState;
+  /** W116: nur beim Verbinden (`wait`) als Gast, der Gastgeber hat eine ältere Version und muss erst neu laden */
+  hostOld?: true;
   /** Gemerkter Name, leer wenn keiner */
   name: string;
   version: string;
@@ -603,6 +605,8 @@ export function bridgeState(): BridgeState {
     role: f.role,
     code: f.code,
     net: f.net,
+    // Als Gastgeber nie: Der Merker bleibt nach einem gescheiterten Beitritt stehen
+    ...(screenNow === 'wait' && f.role === 'guest' && G.oldAt ? { hostOld: true as const } : {}),
     name: LS.get<string>('name', ''),
     version: APP_VERSION,
     game: f.view?.game ?? null,

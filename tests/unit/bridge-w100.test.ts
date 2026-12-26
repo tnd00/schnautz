@@ -110,6 +110,28 @@ async function table(me = 'h') {
 }
 
 describe('Stand', () => {
+  it('W116: nennt beim Verbinden einen Gastgeber mit älterer Version, sonst nie', async () => {
+    const { App } = await import('../../src/ui/app');
+    const { G } = await import('../../src/net/guest');
+    const alt = () => br.bridgeState().hostOld;
+    Object.assign(App, { role: 'guest', me: 'g', code: 'ABCDE', net: 'reconnecting' });
+    scr.now = 'wait';
+    expect(br.bridgeState()).not.toHaveProperty('hostOld');
+    G.oldAt = Date.now();
+    expect(alt()).toBe(true);
+    example('nachricht-state-gastgeber-alt.json', {
+      e: 'state',
+      state: { ...br.bridgeState(), name: '', version: 'x' },
+    });
+    // Zurück auf der Startseite, und wer danach selbst einen Tisch aufmacht, wartet auf niemanden
+    scr.now = 'start';
+    expect(alt()).toBeUndefined();
+    scr.now = 'wait';
+    App.role = 'host';
+    expect(alt()).toBeUndefined();
+    G.oldAt = 0;
+  });
+
   it('Lobby beim Gastgeber: eigenes Konto, Kim ohne Konto, die Uhr zählt herunter', async () => {
     const { see, state, H } = await table();
     expect(br.bridgeState().lobby).not.toHaveProperty('call');

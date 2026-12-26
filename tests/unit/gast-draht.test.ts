@@ -31,6 +31,7 @@ import { viewFor } from '../../src/game/view';
 import { G, guestLeave, guestStart, guestStop, guestWake, HOST_LOST_MS, RESUME_GIVEUP_MS } from '../../src/net/guest';
 import { App, watch } from '../../src/ui/app';
 import { showReject, toast } from '../../src/ui/feedback';
+import { showScreen } from '../../src/ui/screens';
 import { endInvite, showStartError } from '../../src/ui/start';
 
 const BEN = 'p-00000000000b';
@@ -319,10 +320,15 @@ describe('Frischer Beitritt an einen Gastgeber mit älterer Version (W115)', () 
 
   it('lädt der Gastgeber in der Zeit nach, kommt der Gast auch in der App von selbst hinein', async () => {
     vi.stubGlobal('Capacitor', { isNativePlatform: () => true });
+    // W116: Der Merker steht schon, wenn der neue Stand an die App geht (showScreen und setNet melden ihn)
+    const merker: boolean[] = [];
+    vi.mocked(showScreen).mockImplementation((s) => void (s === 'wait' && merker.push(!!G.oldAt)));
     await alt(60);
+    expect(merker.at(-1)).toBe(true);
     // Der nächste Versuch trifft den neu geladenen Gastgeber
     await wait(5000);
     await amTisch();
+    expect(G.oldAt).toBe(0);
     await pongs(weg(), 60_000);
     expect([App.net, vi.mocked(showStartError).mock.calls]).toEqual(['online', []]);
   });
