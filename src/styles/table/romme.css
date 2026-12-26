@@ -139,9 +139,6 @@
   & .roshow .card + .card {
     margin-left: calc(var(--tw, 44px) * -0.62);
   }
-  & .rome .actions.slots > .btn {
-    flex: 1 1 22%;
-  }
 
   @media (max-width: 960px) {
     /* Die ganze freie Höhe gehört dem Feld */
@@ -160,6 +157,23 @@
     & .rome .actions.slots {
       display: grid;
       grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  /* Kurze Handys: Zähler neben statt unter den Stapeln, die Zeile bekommt das Feld */
+  @media (max-width: 960px) and (max-height: 680px) {
+    & .center:has(.rofigs:not(.none)) {
+      row-gap: calc(var(--u) * 2);
+      & .cnt {
+        inset: auto auto 50% calc(100% + 8px);
+        transform: translateY(50%);
+      }
+      & .deck[data-k='deck'] .cnt {
+        inset: auto calc(100% + 14px) 50% auto;
+      }
+      & .roknock {
+        left: calc(100% + 46px);
+      }
     }
   }
 }

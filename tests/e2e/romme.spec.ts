@@ -12,7 +12,7 @@ test.describe.configure({ mode: 'parallel' });
 const PHONE = ['390x844', '375x780', '430x740', '393x660', '375x548', '360x640'];
 const PC = ['1280x860', '1280x720', '1024x768'];
 const SHOTS = process.env.ROMME_SHOTS;
-type Fall = 'leer' | 'voll' | 'hand';
+type Fall = 'leer' | 'voll' | 'hand' | 'klopfen';
 
 /** Tisch zu sechst, ich bin dran und habe gezogen. `voll`: 18 Figuren mit 72 Karten, `hand`: 20 Handkarten */
 const stelle = (page: Page, fall: Fall): Promise<void> =>
@@ -35,7 +35,7 @@ const stelle = (page: Page, fall: Fall): Promise<void> =>
             [0, 1, 2, 3].map((i) => f + R[at - 1 + i]),
             at,
           );
-    if (fall === 'voll')
+    if (fall === 'voll' || fall === 'klopfen')
       for (let r = 1; r <= 6; r++)
         lege(
           'set',
@@ -57,6 +57,13 @@ const stelle = (page: Page, fall: Fall): Promise<void> =>
     S.base = { hand: [...S.P[s.App.me]], figs: structuredClone(figs) };
     S.t++;
     st.turn = ids.indexOf(s.App.me);
+    if (fall === 'klopfen') {
+      // Jemand anders ist dran und hat noch nicht gezogen, ich darf die Ablage wollen
+      st.rules.ro = { ...st.rules.ro!, klopfen: true };
+      st.turn = (st.turn + 1) % 6;
+      S.top = ids[(st.turn + 1) % 6];
+      delete S.drew;
+    }
     s.hostCommit();
   }, fall);
 
@@ -86,11 +93,24 @@ const feldFunde = (page: Page): Promise<string[]> =>
     if (hand.some((c) => c.left < M.left - 1 || c.right > M.right + 1)) out.push('Hand ragt aus dem Platz');
     const bar = box(document.querySelector('#me .actions')!);
     if (hand.some((c) => cut(c, bar))) out.push('Hand liegt auf den Knöpfen');
+    const zeilen = [...document.querySelectorAll<HTMLElement>('#me .actions .btn')].filter((b) => {
+      const r = document.createRange();
+      r.selectNodeContents(b);
+      return new Set([...r.getClientRects()].map((x) => Math.round(x.top / 6))).size > 1;
+    });
+    if (zeilen.length) out.push(`Knopf bricht um: ${zeilen.map((b) => b.textContent).join(', ')}`);
+    const klopf = document.querySelector('#center .roknock');
+    if (klopf) {
+      const k = box(klopf);
+      if (k.right > innerWidth - 4) out.push('Klopfen ragt hinaus');
+      const im = [...document.querySelectorAll('#center .rofig, #center .cnt, #center .card')].map(box);
+      if (im.some((x) => cut(k, x))) out.push('Klopfen verdeckt Karten oder Zähler');
+    }
     return out;
   });
 
 async function miss(page: Page, sizes: string[], label: string): Promise<void> {
-  for (const fall of ['leer', 'voll', 'hand'] as const) {
+  for (const fall of ['leer', 'voll', 'hand', 'klopfen'] as const) {
     await stelle(page, fall);
     for (const s of sizes) {
       const [width, height] = s.split('x').map(Number);
@@ -103,6 +123,7 @@ async function miss(page: Page, sizes: string[], label: string): Promise<void> {
         .poll(all, { timeout: 3000 })
         .toEqual([])
         .catch(() => undefined);
+      if (fall === 'klopfen') await expect(page.locator('#center .roknock')).toBeVisible();
       if (SHOTS) await page.screenshot({ path: `${SHOTS}/${label}-${fall}-${s}.png` });
       if (last.length)
         await test.info().attach(`${label}-${fall}-${s}`, { body: await page.screenshot(), contentType: 'image/png' });
