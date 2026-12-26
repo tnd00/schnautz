@@ -111,6 +111,7 @@ exports[`Katalog > zeigt jeden Wortlaut im Schnappschuss, die Sätze für Gäste
   "pa.callDone": "Du hast schon angesagt.",
   "pa.callFirst": "Erst ansagen, dann weiterwürfeln.",
   "pa.called": "Angesagt ist angesagt. Das Feld steht schon fest.",
+  "pa.five": "Besser wird es nicht. Trag deinen Pasch ein.",
   "pa.joker": "Dieser Pasch gehört zuerst zu den Vierern.",
   "pa.jokerLow": "Solange unten ein Feld frei ist, gehört der Pasch nach unten.",
   "pa.noCall": "Ansagen gibt es nur mit der Hausregel „Mit Ansage“.",

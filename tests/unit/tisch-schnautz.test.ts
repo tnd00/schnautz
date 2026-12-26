@@ -239,7 +239,7 @@ describe('Szene Schnautz', () => {
     expect(platz(s, 'h')).toMatchObject({ etikett: { denkt: true, art: 'dran' } });
   });
 
-  it('Klopfen geht erst später: Grund am Knopf und als Hinweis', () => {
+  it('Klopfen geht erst später: Grund am Knopf und im Status', () => {
     const st = table();
     st.rules.knockFirst = false;
     st.turns = 1;
@@ -247,8 +247,21 @@ describe('Szene Schnautz', () => {
     const knock = knoepfe(s).find((k) => k.id === 'knock')!;
     expect(knock.ok).toBe(false);
     expect(knock.grund).toBe(rejectText({ e: 'sz.knockEarly' }, { me: 'h', name: () => undefined }));
-    expect(s.hinweis).toEqual({ text: knock.grund });
+    expect(s.hinweis).toBeUndefined();
+    expect((s.status as { unter: string }).unter).toMatch(
+      /Mitte an\. Klopfen geht erst, wenn jeder einmal dran war\.$/,
+    );
     expect(knoepfe(s).find((k) => k.id === 'swap')).toMatchObject({ ok: false });
+  });
+
+  it('W128: Hinweis beim Geben und im letzten Zug', () => {
+    expect(sceneFor(table(true), 'h').hinweis).toEqual({ text: TISCH_SZ.choose });
+    expect(sceneFor(table(true), 'b').hinweis).toBeUndefined();
+    const st = table();
+    expect(sceneFor(st, 'h').hinweis).toBeUndefined();
+    Object.assign(st, { knocker: 'b', afterKnock: 2 });
+    expect(sceneFor(st, 'h').hinweis).toEqual({ text: `${NAMES[2]} hat geklopft, das ist dein letzter Zug.` });
+    expect(sceneFor(st, 'c').hinweis).toBeUndefined();
   });
 
   it('geklopft: Etikett mit Zeichen und Rest am Klopfer, auch am eigenen Platz', () => {

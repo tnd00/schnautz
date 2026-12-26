@@ -34,7 +34,7 @@ const loserOf = (v: View): string | undefined =>
   v.phase === 'over' ? v.players.find((p) => p.place === Object.keys(v.sc?.P ?? {}).length)?.id : undefined;
 
 /** Steht am Partieende im Etikett der Titel samt Zeichen? Verlierer bei Shithead und Durak, König bei Cabo. */
-function labeled(v: View, id: string): boolean {
+export function labeled(v: View, id: string): boolean {
   switch (v.game) {
     case 'shithead':
       return v.sh?.shithead === id;

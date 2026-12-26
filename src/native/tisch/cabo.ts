@@ -23,7 +23,7 @@ import { TABLE } from '../../content/texts/table';
 import { CB_TABLE } from '../../content/texts/table-cb';
 import { CB_KINO } from '../../content/texts/table-cb-kino';
 import { TISCH_CB } from '../../content/texts/tisch-cb';
-import { App } from '../../ui/app';
+import { App, watch } from '../../ui/app';
 import { cardName } from '../../ui/cards';
 import { cbButton, cbCallNow, cbDragSend, cbTapAway, cbTapMine, cbTapOpp } from '../../ui/cabo/input';
 import { nameOf } from '../../ui/helpers';
@@ -70,6 +70,11 @@ const counting = (): boolean => !!CBK.left?.();
 
 /** Was die letzte Szene der Zählshow noch zuhielt und welche Punkte sie zeigte */
 const SHOW = { key: '', zu: [] as string[], pts: {} as Record<string, number>, stempel: false };
+
+/** W129: Beide Karten des letzten Blindtauschs tragen eine Weile eine Spur, wie am Web-Tisch (TRAIL_MS, ui/cabo/kino.ts) */
+const SPUR_MS = 5000;
+const SPUR = { key: '', ids: [] as string[], bis: 0 };
+const rundeOf = (v: View): string => `${v.games}.${v.round}`;
 
 const slotId = (owner: string, id: number): string => `cb:${owner}:${id}`;
 /** Die Karte auf dem Platz. Die Kennung hängt am Platz und bleibt, wenn die Karte wechselt */
@@ -131,7 +136,7 @@ const press =
   };
 
 /** Ziele fürs Ziehen von `von` aus, dieselben Regeln wie am Web-Tisch */
-function targets(v: View, b: Built, von: string, key: CbDragKey): J {
+function targets(v: View, b: Built, von: string, key: CbDragKey, mit: readonly string[] = []): J {
   const ziele = cbDropsFor(v, App.me, key).flatMap((dst: DropKey) => {
     const nach = dst.z === 'slot' ? slotId(dst.owner, dst.id) : dst.z;
     const r = cbDropOf(v, App.me, key, dst);
@@ -139,7 +144,7 @@ function targets(v: View, b: Built, von: string, key: CbDragKey): J {
     b.drops.set(dropKey(von, nach), { key, dst });
     return [{ id: nach, text: own(dragLabel(r.say, { card: cardName, name: (id) => nameOf(v, id) })) }];
   });
-  return ziele.length ? { ziehen: { ziele } } : {};
+  return ziele.length ? { ziehen: { ziele, ...(mit.length ? { mit } : {}) } } : {};
 }
 
 /** Was der Leser von einem Platz gerade sehen darf, mit der Uhr fürs kurze Ansehen */
@@ -187,14 +192,24 @@ function field(v: View, b: Built, p: Player, s: CbSlotView, i: number): J {
   }
   // Eine gewählte Karte nimmt alle gewählten mit, eine andere zieht allein (src/ui/cabo/drag.ts)
   const ids = App.cs.ids.includes(s.id) ? App.cs.ids.slice() : [s.id];
-  const drag = me && cbSlotsDrag(v) ? targets(v, b, teil, { g: 'cabo', from: 'slot', ids }) : {};
+  const drag =
+    me && cbSlotsDrag(v)
+      ? targets(
+          v,
+          b,
+          teil,
+          { g: 'cabo', from: 'slot', ids },
+          ids.flatMap((x) => (x === s.id ? [] : [cardId(p.id, x)])),
+        )
+      : {};
+  const spur = SPUR.key === rundeOf(v) && Date.now() < SPUR.bis && SPUR.ids.includes(teil) ? { spur: true } : {};
   const name = me ? CB_TABLE.mine(i) : CB_TABLE.theirs(i, p.name);
   return {
     id,
     teile: [
       c
-        ? card(teil, c, false, { wert: cbValAt(v, c), ...(open ? { marke: 'offen' } : seen), ...drag })
-        : { id: teil, art: 'karte', bild: null, sag: TABLE.back, ...drag },
+        ? card(teil, c, false, { wert: cbValAt(v, c), ...(open ? { marke: 'offen' } : seen), ...drag, ...spur })
+        : { id: teil, art: 'karte', bild: null, sag: TABLE.back, ...drag, ...spur },
     ],
     ...(tap ? { tap } : {}),
     ...(v.phase === 'play' ? { ziel: true } : {}),
@@ -427,7 +442,7 @@ type Schritt = Kino['schritte'][number] & { dauerMs: number };
  * allein bewegte die App also nichts, ein Blindtausch bliebe sogar unsichtbar. `bild` steht nie dabei: Was offen
  * fliegen darf, ist in der Szene offen.
  */
-function moves(C: CbView, fresh: readonly LogEntry[]): Schritt[] {
+function moves(v: View, C: CbView, fresh: readonly LogEntry[]): Schritt[] {
   const out: Schritt[] = [];
   const has = (pid: string, id: number | undefined): id is number => !!C.P[pid]?.some((s) => s.id === id);
   const flug = (teil: string, von: string, nach: string, beiMs: number, dauerMs: number): void =>
@@ -496,6 +511,13 @@ function moves(C: CbView, fresh: readonly LogEntry[]): Schritt[] {
         if (!has(e.from ?? pid, e.id) || !has(e.to, e.oid)) break;
         flug(cardId(e.from ?? pid, e.id), slotId(e.to, e.oid), slotId(e.from ?? pid, e.id), 0, 640);
         flug(cardId(e.to, e.oid), slotId(e.from ?? pid, e.id), slotId(e.to, e.oid), 0, 640);
+        Object.assign(SPUR, {
+          key: rundeOf(v),
+          ids: [cardId(e.from ?? pid, e.id), cardId(e.to, e.oid)],
+          bis: Date.now() + 640 + SPUR_MS,
+        });
+        // Eine Szene, wenn beide gelandet sind, und eine, wenn die Spur verblasst
+        for (const ms of [640, 640 + SPUR_MS]) setTimeout(() => watch.table?.(), ms + 20);
         break;
       default:
         break;
@@ -542,7 +564,7 @@ function kino(prev: View, v: View, fresh: readonly LogEntry[]): Kino | undefined
   const C = v.cb;
   if (!C) return undefined;
   const show = v.phase === 'end' || v.phase === 'over' ? counted(v, C) : [];
-  const schritte = [...(prev.round === v.round ? moves(C, fresh) : []), ...show].sort((a, b) => a.beiMs - b.beiMs);
+  const schritte = [...(prev.round === v.round ? moves(v, C, fresh) : []), ...show].sort((a, b) => a.beiMs - b.beiMs);
   return schritte.length ? { dauerMs: Math.max(...schritte.map((s) => s.beiMs + s.dauerMs)), schritte } : undefined;
 }
 

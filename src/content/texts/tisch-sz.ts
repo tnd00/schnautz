@@ -10,6 +10,8 @@ export const TISCH_SZ = {
   middle: 'Drei offene Karten in der Mitte',
   /** Mitte, solange der Geber noch wählt */
   spare: 'Zweites Blatt, verdeckt',
+  /** W128: Hinweis, solange ich als Geber wähle, kurz für eine Zeile am Handy */
+  choose: 'Behalte dein Blatt oder nimm blind das zweite.',
   /** Knopf „Alle drei“ für den Vorleser, mit dem Handwert danach */
   all: (val: string): string => `Alle drei Karten mit der Mitte tauschen, danach Handwert ${val}`,
 };

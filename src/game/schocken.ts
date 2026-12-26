@@ -142,7 +142,9 @@ export function scWhyNot(t: Table, pid: string, a: Action): Reject | null {
       return held.every(Boolean) ? rj('sc.allHeld') : null;
     }
     case 'schold':
-      return none ?? (S.held[a.i] && !S.fix.includes(a.i) ? null : holdWhyNot(S, a.i, R));
+      // Auch zurücknehmen nur mit einer echten Stelle: `i` kommt ungeprüft vom Gast
+      if (none || ![0, 1, 2].includes(a.i)) return none ?? rj('sc.noDie');
+      return S.held[a.i] && !S.fix.includes(a.i) ? null : holdWhyNot(S, a.i, R);
     case 'scstand':
       return none ?? (S.must ? rj('sc.must') : null);
     case 'scturn':
@@ -236,16 +238,16 @@ function move(st: State, pid: string, _pi: number, a: Action, rng?: Rng): ActRes
       return null;
     case 'scturn': {
       const six = sixes(S);
-      const n = rulesOf(st).three && six.length === 3 ? 2 : 1;
-      for (const i of six.slice(0, n)) {
+      const c = rulesOf(st).three && six.length === 3 ? 2 : 1;
+      for (const i of six.slice(0, c)) {
         S.dice[i] = 1;
         S.held[i] = true;
         S.fix.push(i);
       }
-      S.dice[six[n]] = 0;
-      S.held[six[n]] = false;
+      S.dice[six[c]] = 0;
+      S.held[six[c]] = false;
       S.must = true;
-      addLog(st, { k: 'scturn', p: pid, n });
+      addLog(st, { k: 'scturn', p: pid, c });
       return null;
     }
     case 'scstand': {

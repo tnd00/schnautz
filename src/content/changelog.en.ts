@@ -40,11 +40,11 @@ export const CHANGELOG: readonly Release[] = [
         h: 'Rules',
         items: [
           '16 new house rules across all five games. They start switched off, so you only turn on what you want to argue about later.',
-          'Thirty-One: “Only one swims”, “Under 21 pays too” and “No passing”. For everyone who found it too friendly so far.',
-          'Shithead: A 9 reverses the direction. And if you dare, play the top card of the deck blind.',
-          'Durak: 24, 36 or 52 cards, only neighbors add cards, the first attack is 5 cards at most. You can also just show a trump to transfer and swap the lowest trump.',
-          'Sneak Peek: Four rounds instead of target points. Blind swaps also work between two other people. Call wrong and you start the next round with five cards.',
-          "Yacht: Save the rolls you don't use and get 5 extra points if a Full House, a straight, Four of a Kind or Yacht lands on the very first roll. Or flip it all, then the fewest points win.",
+          'Thirty-One gets “Only one swims”, “Under 21 pays too” and “No passing”. For everyone who found it too friendly so far.',
+          'In Shithead, a 9 reverses the direction. And if you dare, play the top card of the deck blind.',
+          'Durak works with 24, 36 or 52 cards. If you like, only neighbors add cards and the first attack is 5 cards at most. You can also just show a trump to transfer and swap the lowest trump.',
+          'Sneak Peek can run four rounds instead of target points. Blind swaps also work between two other people. Call wrong and you start the next round with five cards.',
+          "In Yacht, you can save the rolls you don't use. You get 5 extra points if a Full House, a straight, Four of a Kind or Yacht lands on the very first roll. Or flip it all, then the fewest points win.",
         ],
       },
       {

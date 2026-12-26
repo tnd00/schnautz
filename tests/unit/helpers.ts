@@ -244,6 +244,7 @@ export const REJECT_SAMPLES: Readonly<Record<RejectCode, RejectArgs | undefined>
   'pa.open': undefined,
   'pa.callFirst': undefined,
   'pa.called': undefined,
+  'pa.five': undefined,
   'pa.callDone': undefined,
   'pa.noCall': undefined,
   'pa.order': undefined,

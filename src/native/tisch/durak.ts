@@ -5,10 +5,11 @@
  * HTML ist (Status, Blatt), wird zu Klartext. Dazu die Tabelle, über die Tipps aus der App wieder zu Zügen werden.
  */
 import { suitOf } from '../../game/cards';
-import { dkCount, dkLow, dkRoom, dkTrump, dkWhyNot } from '../../game/durak';
-import { dkDropsFor } from '../../game/drop/durak';
+import { dkCount, dkLow, dkRoom, dkTrump, dkWaiting, dkWhyNot } from '../../game/durak';
+import { dkDropOf, dkDropsFor } from '../../game/drop/durak';
 import { rj } from '../../game/reject';
-import type { Card, LogEntry, Player, View } from '../../game/types';
+import type { Card, DkView, LogEntry, Player, View } from '../../game/types';
+import { dragLabel } from '../../content/texts/drag';
 import { SUIT_NAME, TABLE } from '../../content/texts/table';
 import { DK_TABLE } from '../../content/texts/table-dk';
 import { DK_SHEET } from '../../content/texts/status-dk';
@@ -21,7 +22,7 @@ import { DK_FLY, dkSlowMs, ZER_SLOW_FLIGHT_MS } from '../../ui/ceremony-plan';
 import { num } from '../../ui/dom';
 import { dkButton, dkTapHand, dkTapTable, send } from '../../ui/durak/input';
 import { dkNudgeLit } from '../../ui/durak/nudge';
-import { W } from '../../ui/helpers';
+import { nameOf, W } from '../../ui/helpers';
 import { calm } from '../../ui/prefs';
 import { lateOut } from '../../ui/render/marks';
 import { dkBtnState, dkFrom, dkMine, dkRole, dkSelected, dkSpec, dkTargets, type DkBtn } from '../../ui/render/durak';
@@ -36,6 +37,7 @@ import {
   type J,
   type Kino,
   newBuilt,
+  own,
   plain,
   sceneOf,
   seatOf,
@@ -126,16 +128,20 @@ function seat(v: View, p: Player, built: Built): J {
       zonen.push({ id: `${p.id}:hand`, art: 'hand', sag: TABLE.cards(hn), teile: [], anzahl: hn });
     }
   }
-  return seatOf(v, p, m, {
+  const lost = v.phase === 'over' && D?.durak === p.id && !hide;
+  // Krawatte oder Schulterklappen: so viele Sechsen legt die App an den Platz
+  const six = lost ? num(v.log.filter((e) => e.k === 'dkend').pop()?.six) : 0;
+  const out = seatOf(v, p, m, {
     lose: 'clown',
     wert: mine && plays && !done && { art: 'karten', zahl: hn, text: TABLE.cards(hn) },
     wieOft: DK_SHEET.count,
-    st: [...(plays ? [] : ['zuschauer']), ...(v.phase === 'over' && D?.durak === p.id && !hide ? ['getroffen'] : [])],
+    st: [...(plays ? [] : ['zuschauer']), ...(lost ? ['getroffen'] : [])],
     zonen,
     kurz: !mine && plays && (hn > 0 || !done) && TABLE.cards(hn),
     hinweis: mine && !plays && DK_TABLE.out,
     sag: mine ? meSay(v) : (m?.say ?? ''),
   });
+  return six ? { ...out, sechsen: six } : out;
 }
 
 function meSay(v: View): string {
@@ -161,11 +167,21 @@ function handCards(v: View, hand: readonly Card[], built: Built): J[] {
     const ziele: J[] = [];
     if (acting && !r) {
       for (const dst of dkDropsFor(v, App.me, { g: 'durak', cards })) {
-        // Weiterschieben per Ziehen hat in v1 kein Ziel in der Szene, es bleibt der Knopf
-        const nach = dst.z === 'table' ? 'table' : dst.z === 'pair' ? `pair:${D.table[dst.i]?.a}` : '';
+        // W129: `schieben` steht nirgends sonst in der Szene, die App legt das Ziel beim Ziehen selbst hin. Eine App,
+        // die es nicht kennt, übergeht es (v1.md, Rückfall), dann bleibt der Knopf
+        const nach =
+          dst.z === 'table'
+            ? 'table'
+            : dst.z === 'transfer'
+              ? 'schieben'
+              : dst.z === 'pair'
+                ? `pair:${D.table[dst.i]?.a}`
+                : '';
         if (!nach || nach === 'pair:undefined') continue;
         built.drops.set(dropKey(id, nach), { key: { g: 'durak', cards }, dst });
-        ziele.push({ id: nach, text: dst.z === 'pair' ? DK_UI.btn.beat : undefined });
+        const r = dst.z === 'transfer' ? dkDropOf(v, App.me, { g: 'durak', cards }, dst) : null;
+        const push = r?.ok ? own(dragLabel(r.say, { card: cardName, name: (x) => nameOf(v, x) })) : undefined;
+        ziele.push({ id: nach, text: dst.z === 'pair' ? DK_UI.btn.beat : push });
       }
     }
     return card(id, c, suitOf(c) === ts, {
@@ -174,7 +190,14 @@ function handCards(v: View, hand: readonly Card[], built: Built): J[] {
         : {}),
       ...(sel.has(i) ? { wahl: true } : {}),
       ...(acting && r ? { blass: true } : {}),
-      ...(ziele.length ? { ziehen: { ziele } } : {}),
+      ...(ziele.length
+        ? {
+            ziehen: {
+              ziele,
+              ...(cards.length > 1 ? { mit: cards.filter((x) => x !== c).map((x) => `hand:${x}`) } : {}),
+            },
+          }
+        : {}),
     });
   });
 }
@@ -249,6 +272,14 @@ function middle(v: View, built: Built): J {
   };
 }
 
+/** W128: Ich muss verteidigen, oder die Partie wartet auf mich, ob ich nachlege oder passe */
+function note(v: View, D: DkView): J | undefined {
+  const role = dkRole(v);
+  if (role === 'defend') return { text: TISCH.defend };
+  if (role !== 'throw' || !dkWaiting(v).includes(App.me)) return undefined;
+  return { text: D.take ? TISCH.pileTake(nameOf(v, D.def)) : TISCH.pile };
+}
+
 function build(v: View): Built {
   const built = newBuilt();
   const D = v.dk;
@@ -265,6 +296,7 @@ function build(v: View): Built {
       // W104: Erinnerung ans Passen, am Web-Tisch die Klasse dknudge
       more: (k) => (k.act === 'dkpass' && dkNudgeLit() ? { puls: true } : {}),
     }),
+    hinweis: play ? note(v, D) : undefined,
     ergebnis: sheetOf(v, built, sheet, {
       kopf: sheet?.key === App.me ? 'clown' : sheet?.key ? 'pokal' : 'handschlag',
       zeile: (r) => (r.id === sheet?.key ? 'clown' : r.tone === 'win' ? 'krone' : undefined),

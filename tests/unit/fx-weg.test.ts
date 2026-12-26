@@ -84,6 +84,18 @@ describe('Vom Tisch gegangen, während noch etwas lädt', () => {
     expect(sfx).not.toHaveBeenCalled();
   });
 
+  it('Feuerwerk unter dem nativen Tisch: Standbild im Web, aber der ganze Klang, das Bild bewegt die App', async () => {
+    (document.documentElement.classList as unknown as { contains: () => boolean }).contains = () => true;
+    fireworks('a');
+    await wait(600);
+    expect(sfx).toHaveBeenCalledWith('emote_feuerwerk');
+    sfx.mockClear();
+    fireworks('a');
+    resetToss();
+    await wait(5000);
+    expect(sfx).not.toHaveBeenCalled();
+  });
+
   it('Klang der Kosmetik: spielt, wenn er geladen ist, nach dem Gehen nicht mehr', async () => {
     boardSfx('gong');
     await wait(600);

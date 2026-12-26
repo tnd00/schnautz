@@ -26,7 +26,7 @@ import { applyCalm, calm } from '../../ui/prefs';
 import { render } from '../../ui/render/index';
 import { logLine, renderLog, shownLog } from '../../ui/render/log';
 import { SEQ } from '../../ui/shithead/sequence';
-import { noteInput } from '../../ui/sound';
+import { noteInput, sfx } from '../../ui/sound';
 import { potSpec } from '../../ui/table/spec';
 import {
   type Drop,
@@ -212,6 +212,9 @@ function cut(): void {
   S.kino = undefined;
 }
 
+/** So lange nach Beginn der Enthüllung schlägt das Zeichen in der App auf (`schlaege` in App/Tisch/TischKino.swift) */
+const PLOPP_MS = 790;
+
 /**
  * Enthüllung am Partieende, für jedes Spiel gleich: Das Web hat den Verlierer oder Sieger bis eben verborgen
  * (App.zerHide, sceneEnd in src/ui/ceremony-kino.ts), diese Szene zeigt ihn samt Blatt zum ersten Mal.
@@ -226,6 +229,8 @@ function reveal(v: View, pid: string): Kino | undefined {
   const text = plain(six ? ZER_TEXT.six(six) : look.what);
   // Erst steht der Platz, dann fällt das Zeichen (500 ms wie in reveal, src/ui/ceremony.ts)
   const rest = { beiMs: 500, dauerMs: ZER_REVEAL_MS - 500 };
+  // Das Plopp dazu macht am Web-Tisch dropOn (src/ui/animations.ts), nur ohne „Ruhig“. In der App sitzt das Zeichen dann
+  if (!calm()) setTimeout(() => S.on && same(App.view, v) && App.view?.phase === 'over' && sfx('plop'), PLOPP_MS);
   return {
     dauerMs: ZER_REVEAL_MS,
     schritte: [

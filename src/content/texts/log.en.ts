@@ -670,7 +670,7 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
     '🔁 ' +
       t.who(e.p, e.name) +
       t.vb(e.p, ' flip ', ' flips ') +
-      (num(e.n) === 2 ? 'three sixes into two ones.' : 'two sixes into a one.'),
+      (num(e.c) === 2 ? 'three sixes into two ones.' : 'two sixes into a one.'),
   ],
   scstand: (t, e) => [
     '',

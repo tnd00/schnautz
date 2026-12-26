@@ -8,7 +8,17 @@
  * zusätzlich selbst (num, esc, CSS.escape).
  */
 import { LOG } from '../content/texts/log';
-import { COUNT_MAX, CHAT_MAX, EMOTES_ALL, PA_FIELDS, SOUNDS_ALL, TOSS_ALL } from '../game/constants';
+import {
+  COUNT_MAX,
+  CHAT_MAX,
+  EMOTES_ALL,
+  PA_FIELDS,
+  SC_CAPS,
+  SC_DICE,
+  SC_ROLLS,
+  SOUNDS_ALL,
+  TOSS_ALL,
+} from '../game/constants';
 import { isGame } from '../game/games';
 import { LINE_ID, PHRASE_ID } from '../game/chat-ids';
 import { cosmFix } from '../game/cosmetics';
@@ -279,12 +289,15 @@ function logEntry(x: unknown): void {
       e.d = rec(e.d, nums);
       break;
     case 'scopen':
-      e.w = rec(e.w, nums);
+      e.w = rec(e.w, scDice);
       break;
     case 'scthrow':
       numsIn(e, ['c']);
-      if (e.d != null) e.d = nums(e.d);
+      if (e.d != null) e.d = scDice(e.d);
       if (e.u !== true) delete e.u;
+      break;
+    case 'scturn':
+      numsIn(e, ['c']);
       break;
     case 'scstand':
       if (e.max !== true) delete e.max;
@@ -444,12 +457,16 @@ function pa(x: unknown): void {
   if (p.c != null && !PA_FIELDS.includes(p.c as never)) delete p.c;
 }
 
+/** Schocken: genau drei Würfel (0 heißt noch verdeckt) und nie mehr Deckel, als es gibt, die Anzeige zeichnet sie einzeln */
+const scDice = (x: unknown): number[] => (arr(x).length === SC_DICE ? arr(x).map((d) => clamp(d, 6)) : bad());
+const scCaps = (x: unknown): number => clamp(x, SC_CAPS);
 const scCup = (x: unknown): O => {
   const c = obj(x);
-  return { d: nums(c.d), n: num(c.n), ...(c.one === true ? { one: true } : {}) };
+  return { d: scDice(c.d), n: clamp(c.n, SC_ROLLS), ...(c.one === true ? { one: true } : {}) };
 };
 function scLift(l: O): void {
-  numsIn(l, ['half', 'r', 'm', 'c']);
+  numsIn(l, ['half', 'r', 'm']);
+  l.c = scCaps(l.c);
   l.w = rec(l.w, scCup);
   l.hi = id(l.hi);
   l.lo = id(l.lo);
@@ -460,12 +477,17 @@ function scLift(l: O): void {
 
 function sc(x: unknown): void {
   const s = obj(x);
-  numsIn(s, ['half', 'r', 't', 'pot', 'max', 'roll']);
-  s.dice = nums(s.dice);
-  s.held = arr(s.held).map(Boolean);
-  s.fix = nums(s.fix);
+  numsIn(s, ['half', 'r', 't']);
+  s.pot = scCaps(s.pot);
+  for (const k of ['max', 'roll']) s[k] = clamp(s[k], SC_ROLLS);
+  s.dice = scDice(s.dice);
+  s.held = arr(s.held).length === SC_DICE ? arr(s.held).map(Boolean) : bad();
+  s.fix = arr(s.fix)
+    .slice(0, SC_DICE)
+    .map((i) => clamp(i, SC_DICE - 1));
   for (const k of ['order', 'lost', 'had']) s[k] = ids(s[k]);
-  for (const k of ['P', 'got', 'top', 'best']) s[k] = rec(s[k], num);
+  s.P = rec(s.P, scCaps);
+  for (const k of ['got', 'top', 'best']) s[k] = rec(s[k], num);
   s.cups = rec(s.cups, scCup);
   for (const k of ['must', 'shk']) if (s[k] !== true) delete s[k];
   if (s.lift != null) scLift(obj(s.lift));

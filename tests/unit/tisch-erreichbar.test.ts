@@ -17,7 +17,7 @@ import { viewFor } from '../../src/game/view';
 import type { J } from '../../src/native/tisch/base';
 import { command, flush, start, TISCH_STATE } from '../../src/native/tisch/index';
 import { App } from '../../src/ui/app';
-import { PA } from '../../src/ui/pasch/table';
+import { cupWhy, PA } from '../../src/ui/pasch/table';
 import { rngF } from './helpers';
 import { leer, RUHIG } from './tisch-pasch-hilfe';
 
@@ -296,6 +296,9 @@ function gewollt(st: State, me: Player, a: Action): boolean {
     // Ohne Handkarten wartet niemand auf mich, Passen ändert dann nichts am Angriff
     case 'dkpass':
       return !st.dk!.P[me.id].length;
+    // W125: Liegt mein Pasch und zählt er, sperrt sich der Becher nur in der Oberfläche
+    case 'paroll':
+      return cupWhy(App.view!)?.e === 'pa.five';
     // Nur noch verdeckte Karten: aufdecken statt aufnehmen
     case 'shpickup': {
       const P = st.sh!.P[me.id];

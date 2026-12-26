@@ -34,7 +34,7 @@ import {
 } from '../../content/texts/pasch-say';
 import type { Msg } from '../feedback';
 import { confetti } from '../animations';
-import { App } from '../app';
+import { App, watch } from '../app';
 import { esc, listJoin, reduceMotion } from '../dom';
 import { annLeft, emit, toast } from '../feedback';
 import { frameOpen } from '../frame-pause';
@@ -85,6 +85,8 @@ function rollSay(c: LevelCtx, e: Roll): void {
   // (nie beim Vorspulen oder in Schüben mit mehreren Würfen, etwa nach dem Laden)
   const one =
     c.v.phase === 'play' &&
+    // Am Tisch der App landen alle Würfel normal, dann sagt dazu auch niemand etwas
+    !watch.scene?.('pasch') &&
     c.fresh.filter((x) => x.k === 'paroll' || x.k === 'pascore').length === 1 &&
     ffwdAt(c.v.log) < 0;
   if (one && paDropOf(e, c.v.rules.pa) !== null && (!cue || cue.level === 'small'))
