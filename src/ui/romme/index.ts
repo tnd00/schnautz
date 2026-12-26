@@ -53,6 +53,12 @@ registerUI('romme', {
   reset: roReset,
 });
 
+// Drehen oder die Leisten von Safari ändern die Größe ohne neues Zeichnen
+if (typeof window !== 'undefined')
+  window.addEventListener('resize', () => {
+    if (App.view?.game === 'romme' && App.view.phase !== 'lobby') spec.after?.(App.view);
+  });
+
 // Kam das Stück erst nach dem Tisch (Neuladen, das erste Laden scheiterte): Bis hier ging `ro` an niemanden hinaus
 if (H.st?.game === 'romme') hostCommit();
 // Und in der Lobby nach einer Partie fehlten dem Verlauf die Sätze

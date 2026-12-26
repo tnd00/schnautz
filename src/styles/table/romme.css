@@ -66,13 +66,12 @@
     justify-content: center;
     gap: calc(var(--fw, 40px) * 0.24);
     width: 100%;
-    height: 100%;
-    min-height: calc(var(--u) * 30);
+    /* Feste Höhe, denn fitField rechnet die Karten in das, was da ist */
+    height: clamp(170px, 100vh - 620px, 380px);
     border-radius: 14px;
   }
   & .rofigs.none {
     height: calc(var(--u) * 12);
-    min-height: 0;
   }
   & .rorow {
     display: flex;
@@ -152,6 +151,10 @@
     }
     & > .center {
       flex: 1 1 0;
+      min-height: 0;
+    }
+    & .rofigs:not(.none) {
+      height: 100%;
       min-height: 0;
     }
     & .rome .actions.slots {
