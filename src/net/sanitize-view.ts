@@ -24,6 +24,7 @@ import { LINE_ID, PHRASE_ID } from '../game/chat-ids';
 import { cosmFix } from '../game/cosmetics';
 import { cut } from '../game/names-filter';
 import { isAcc, MAX_SEATS_ALL, sanitizeRules } from '../game/state';
+import type { RoLog } from '../game/romme-typen';
 import type { HostWhy, Player, State, View } from '../game/types';
 import { CARD_RE, JOKER_RE } from '../ui/cards';
 import { num } from '../ui/dom';
@@ -101,7 +102,12 @@ function numsIn(o: O, keys: readonly string[]): void {
 }
 
 /** Erlaubte Werte der Aufzählungen (src/game/types.ts) */
-const KINDS = Object.keys(LOG);
+/** Rommé: Die Sätze dazu laden nach (texts/romme.ts), eine Ansicht kann vorher kommen */
+export const RO_KINDS: readonly RoLog['k'][] = [
+  ...(['rodeal', 'rodraw', 'rolay', 'roadd', 'roswap', 'roback', 'rodrop'] as const),
+  ...(['roknock', 'rotake', 'romix', 'roout', 'roscore', 'roend'] as const),
+];
+const KINDS = [...Object.keys(LOG), ...RO_KINDS];
 const REASONS = ['feuer', 'schnautz', 'knock', 'shithead', 'durak', 'cabo'];
 const HAND_KINDS = ['none', 'feuer', 'drei', 'schnautz', 'normal'];
 const LIFE_TO = ['out', 'swim', 'life'];

@@ -2,6 +2,9 @@
  * Stück Rommé: lädt nach (src/ui/game-ui.ts) und trägt Spiellogik, KI und Oberfläche in ihre Verzeichnisse ein. Regeln in
  * src/game/romme.ts, KI in src/bots/romme.ts.
  */
+import { LOG } from '../../content/texts/log';
+import { REJECT_TEXT } from '../../content/texts/reject';
+import { RO_LOG, RO_REJECT } from '../../content/texts/romme';
 import { registerLogic } from '../../game/lazy-games';
 import { GAME_NAME } from '../../game/games';
 import { roLogic } from '../../game/romme';
@@ -13,10 +16,14 @@ import { App } from '../app';
 import { shitheadCeremony } from '../ceremony';
 import { registerUI } from '../game-ui';
 import { turnId } from '../helpers';
+import '../render/legend-romme';
 import { endMain, turnMain, type Status } from '../status';
 import type { TableSpec } from '../table/spec';
 import { roPlan } from './ceremony';
 
+// Vor registerUI: Danach zeichnet der Tisch schon mit diesen Sätzen
+Object.assign(LOG, RO_LOG);
+Object.assign(REJECT_TEXT, RO_REJECT);
 registerLogic('romme', roLogic);
 registerBot('romme', botRomme);
 void loadLines('romme').catch(() => {});

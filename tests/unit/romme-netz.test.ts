@@ -15,7 +15,8 @@ import { hostAutoNext, stopAutoNext } from '../../src/net/autonext';
 import { BOTS, botTick, resetBots } from '../../src/net/bots';
 import { CLOCK, expireClock, hostClock, resetClock } from '../../src/net/clock';
 import { H } from '../../src/net/host';
-import { sanitizeState, sanitizeView } from '../../src/net/sanitize-view';
+import { RO_LOG } from '../../src/content/texts/romme';
+import { RO_KINDS, sanitizeState, sanitizeView } from '../../src/net/sanitize-view';
 import { App } from '../../src/ui/app';
 import { rngF } from './helpers';
 
@@ -182,6 +183,10 @@ describe('Rommé beim Gast', () => {
       expect(st.phase).toBe('over');
       same();
     }
+  });
+
+  it('kennt jede Logart von Rommé, auch bevor das Stück mit den Sätzen da ist', () => {
+    expect([...RO_KINDS].sort()).toEqual(Object.keys(RO_LOG).sort());
   });
 
   it('verwirft falsche Karten und Figuren, Joker nur bei Rommé', () => {

@@ -43,6 +43,7 @@ import { LOSER_MARK, LOSER_NAME, ruleTags, unreachable } from '../../game/games'
 import { listJoin, num } from '../dom';
 import { zuWord } from '../helpers';
 import { legendItems, legendTitle } from './legend';
+import './legend-romme';
 import { deviationNotes } from './gamesettings';
 
 /**

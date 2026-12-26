@@ -240,6 +240,8 @@ describe('Ansicht bleibt klein', () => {
         st.game = g;
         countEveningBet(st, id, true, 999);
       }
+      // Nicht jedes Spiel hat acht Plätze (Rommé sechs)
+      st.game = 'schnautz';
       expect(setHeart(st, st.players[0], id)).toBeNull();
       if (i < 17) removePlayer(st, id);
     }
@@ -248,7 +250,8 @@ describe('Ansicht bleibt klein', () => {
     const bytes = new TextEncoder().encode(JSON.stringify(st.evening)).length;
     expect(st.evening?.rows).toHaveLength(16);
     expect(Object.keys(st.evening?.hearts ?? {})).toHaveLength(8);
-    expect(bytes).toBeLessThan(VIEW_MAX_BYTES / 4);
+    // Sieben Spiele seit 2.35, die ganze Lobby misst view.test.ts
+    expect(bytes).toBeLessThan(VIEW_MAX_BYTES / 3);
     expect(new TextEncoder().encode(JSON.stringify(fitView(viewFor(st, host)))).length).toBeLessThan(VIEW_MAX_BYTES);
   });
 });

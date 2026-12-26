@@ -40,6 +40,7 @@ import { CB_POWER_SECS, paFirstSecs } from '../../game/clock';
 import { LOSER_MARK, LOSER_NAME, ruleTags, unreachable } from '../../game/games';
 import { listJoin, num } from '../dom';
 import { legendItems, legendTitle } from './legend';
+import './legend-romme';
 import { deviationNotes } from './gamesettings';
 
 /**

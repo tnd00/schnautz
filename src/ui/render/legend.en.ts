@@ -25,9 +25,15 @@ import { $, esc, isMobile } from '../dom';
 import { LS } from '../storage';
 import { unreachable } from '../../game/games';
 
-type LegendItem = [badge: string, title: string, text: string, style?: 'e' | 'r'];
+export type LegendItem = [badge: string, title: string, text: string, style?: 'e' | 'r'];
 
 /** On by default on desktop, closed by default on mobile. */
+/** Legende von Rommé, trägt sich aus legend-romme.ts ein: mit dem Tisch und mit den Regeln */
+let legendRomme: ((rules: Rules) => LegendItem[]) | null = null;
+export function addLegendRomme(f: (rules: Rules) => LegendItem[]): void {
+  legendRomme = f;
+}
+
 export function legendOn(mobile: boolean): boolean {
   const x = LS.get<boolean | null>(mobile ? 'legendM' : 'legend', null);
   return x == null ? !mobile : x;
@@ -56,7 +62,7 @@ function gameItems(game: GameKind, rules: Rules): LegendItem[] {
     case 'schocken':
       return legendSchocken(rules);
     case 'romme':
-      return legendRomme(rules);
+      return legendRomme?.(rules) ?? [];
     default:
       return unreachable(game);
   }
@@ -250,36 +256,6 @@ function legendSchocken(rules: Rules): LegendItem[] {
         : 'Two sixes from one roll become a one. Then you have to roll again.',
       'e',
     ],
-  ];
-}
-
-function legendRomme(rules: Rules): LegendItem[] {
-  const R = rules.ro ?? DEFAULT_RULES.ro;
-  const m = R.first40 ? 40 : 30;
-  return [
-    ['3+', 'Run', 'At least three cards of one suit in a row.'],
-    ['3×', 'Set', 'Three or four of the same rank in different suits.'],
-    [String(m), 'First meld', `At least ${m} points together in one turn.`],
-    ['+', 'Add', "Once you've laid down, you may add to any meld, even other people's."],
-    [
-      '🃏',
-      'Joker',
-      'Stands for any card. If you have the real one, swap it and lay the joker back down right away.',
-      'e',
-    ],
-    ['A', '11 points', 'Before a 2 the Ace is only worth 1.'],
-    ['K', '10 points', 'King, Queen, Jack and Ten are worth 10 each.'],
-    ['20', 'Joker in hand', "If you're stuck with it at the end, it costs 20 points.", 'e'],
-    ...(R.klopfen
-      ? [
-          [
-            '✊',
-            'Knock',
-            "Take the discard out of turn, plus a penalty card. Whoever's turn it is goes first.",
-            'e',
-          ] as LegendItem,
-        ]
-      : []),
   ];
 }
 

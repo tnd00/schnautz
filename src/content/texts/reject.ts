@@ -15,7 +15,7 @@ export interface RejectCtx {
 }
 
 /** Zugriff auf die Argumente beim Rendern. null heißt: fehlt oder passt nicht, dann gilt der Rückfall. */
-interface Fill {
+export interface Fill {
   /** Ist das Argument der eigene Platz? */
   me: (k: string) => boolean;
   /** Steht das Argument überhaupt da? */
@@ -27,7 +27,7 @@ interface Fill {
 }
 
 /** Text mit Platzhaltern ({n}, {min}, {max}, {game} aus `g`, {p}, {on}) oder Funktion für Blickwinkel und Mehrzahl. */
-type Tpl = string | ((f: Fill) => string | null);
+export type Tpl = string | ((f: Fill) => string | null);
 
 const NUM_WORD: Readonly<Record<number, string>> = { 2: 'zwei' };
 /** Pasch: obere Felder im Dativ Plural, „zu den Vierern“ */
@@ -40,7 +40,9 @@ const PA_UPPER_DAT: Readonly<Record<number, string>> = {
   6: 'Sechsern',
 };
 
-export const REJECT_TEXT: Readonly<Record<RejectCode, Tpl>> = {
+/** Gründe von Rommé stehen in romme.ts und kommen mit dem Stück dazu */
+export type RoReject = Extract<RejectCode, `ro.${string}`>;
+export const REJECT_TEXT: Readonly<Record<Exclude<RejectCode, RoReject>, Tpl>> = {
   'any.unknown': 'Unbekannte Aktion.',
   'any.notSeated': 'Du sitzt nicht an diesem Tisch.',
   'any.noSuchSeat': 'Die Person sitzt nicht mehr am Tisch.',
@@ -218,40 +220,6 @@ export const REJECT_TEXT: Readonly<Record<RejectCode, Tpl>> = {
   'sc.must': 'Wer Sechsen dreht, muss weiterwerfen.',
   'sc.noSixes': 'Drehen geht nur mit zwei Sechsen aus einem Wurf.',
   'sc.lift': 'Erst gehen die Becher hoch.',
-  // Rommé
-  'ro.drawFirst': 'Zieh zuerst eine Karte.',
-  'ro.drawn': 'Du hast schon gezogen.',
-  'ro.pileEmpty': 'Die Ablage ist leer.',
-  'ro.pileLocked': 'Die Ablage darfst du erst nehmen, wenn du ausgelegt hast.',
-  'ro.noMeld': 'Das ist weder eine Reihe noch ein Satz.',
-  'ro.tooShort': 'Eine Figur braucht mindestens drei Karten.',
-  'ro.sameSuit': 'In einem Satz kommt jede Farbe nur einmal vor.',
-  'ro.setFull': 'Der Satz hat schon alle vier Farben.',
-  'ro.aceMid': 'Das Ass steht vor der 2 oder nach dem König, nicht dazwischen.',
-  'ro.jokers': 'Joker müssen in der Unterzahl sein.',
-  'ro.jokerPair': 'Zwei Joker dürfen nicht nebeneinander liegen.',
-  'ro.points': (f) => {
-    const n = f.num('n');
-    return n == null
-      ? null
-      : n === 1
-        ? 'Zum ersten Auslegen fehlt noch ein Punkt.'
-        : `Zum ersten Auslegen fehlen noch ${n} Punkte.`;
-  },
-  'ro.pure': 'An diesem Tisch legst du beim ersten Mal ohne Joker aus.',
-  'ro.addLate': 'Anlegen darfst du erst, wenn du selbst ausgelegt hast.',
-  'ro.noFit': 'Die Karte passt nicht an diese Figur.',
-  'ro.jokerCard': 'Für diesen Joker brauchst du genau die Karte, die er ersetzt.',
-  'ro.jokerSet': 'Aus einem Satz geht das nur, wenn danach vier Farben liegen.',
-  'ro.jokerBack': 'Leg erst den getauschten Joker wieder aus.',
-  'ro.keepOne': 'Behalt eine Karte, mit dem Ablegen machst du aus.',
-  'ro.jokerDrop': 'Einen Joker darfst du nur ablegen, wenn es deine letzte Karte ist.',
-  'ro.sameCard': 'Die hast du gerade erst genommen. Leg eine andere ab.',
-  'ro.fixed': 'Was nach dem Ablegen liegt, bleibt liegen.',
-  'ro.knockOff': 'Klopfen ist an diesem Tisch aus.',
-  'ro.knockLate': 'Zu spät, die Karte ist schon weg.',
-  'ro.knockTurn': 'Du bist dran, nimm sie einfach.',
-  'ro.knockOwn': 'Die hast du selbst abgelegt. Weg ist weg.',
   'sz.chosen': 'Die Karten sind schon verteilt, gewählt wird jetzt nicht mehr.',
   'sz.dealerOnly': 'Das entscheidet, wer gibt.',
   'sz.choosing': (f) => {
@@ -326,7 +294,7 @@ function fillOf(a: RejectArgs | undefined, ctx: RejectCtx): Fill {
 }
 
 function render(r: Reject, ctx: RejectCtx): string | null {
-  const tpl = REJECT_TEXT[r.e];
+  const tpl = (REJECT_TEXT as Partial<Record<RejectCode, Tpl>>)[r.e];
   if (tpl == null) return null;
   const f = fillOf(r.a, ctx);
   if (typeof tpl === 'function') return tpl(f);

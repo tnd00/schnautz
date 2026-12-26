@@ -26,7 +26,13 @@ import { $, esc, isMobile } from '../dom';
 import { LS } from '../storage';
 import { unreachable } from '../../game/games';
 
-type LegendItem = [badge: string, title: string, text: string, style?: 'e' | 'r'];
+export type LegendItem = [badge: string, title: string, text: string, style?: 'e' | 'r'];
+
+/** Legende von Rommé, trägt sich aus legend-romme.ts ein: mit dem Tisch und mit den Regeln */
+let legendRomme: ((rules: Rules) => LegendItem[]) | null = null;
+export function addLegendRomme(f: (rules: Rules) => LegendItem[]): void {
+  legendRomme = f;
+}
 
 /** Am Desktop standardmäßig an, mobil standardmäßig zu. */
 export function legendOn(mobile: boolean): boolean {
@@ -57,7 +63,7 @@ function gameItems(game: GameKind, rules: Rules): LegendItem[] {
     case 'schocken':
       return legendSchocken(rules);
     case 'romme':
-      return legendRomme(rules);
+      return legendRomme?.(rules) ?? [];
     default:
       return unreachable(game);
   }
@@ -274,31 +280,6 @@ function legendSchocken(rules: Rules): LegendItem[] {
         : 'Zwei Sechsen aus einem Wurf werden eine Eins. Danach musst du weiterwerfen.',
       'e',
     ],
-  ];
-}
-
-function legendRomme(rules: Rules): LegendItem[] {
-  const R = rules.ro ?? DEFAULT_RULES.ro;
-  const m = R.first40 ? 40 : 30;
-  return [
-    ['3+', 'Reihe', 'Mindestens drei Karten einer Farbe hintereinander.'],
-    ['3×', 'Satz', 'Drei oder vier gleiche Werte in verschiedenen Farben.'],
-    [String(m), 'Zum ersten Mal auslegen', `Zusammen mindestens ${m} Punkte in einem Zug.`],
-    ['+', 'Anlegen', 'Hast du ausgelegt, darfst du an alle Figuren anlegen, auch an fremde.'],
-    ['🃏', 'Joker', 'Steht für jede Karte. Wer die echte hat, tauscht ihn und legt ihn gleich wieder aus.', 'e'],
-    ['A', '11 Punkte', 'Vor der 2 zählt das Ass nur 1.'],
-    ['K', '10 Punkte', 'König, Dame, Bube und Zehn zählen je 10.'],
-    ['20', 'Joker auf der Hand', 'Bleibt er am Ende übrig, kostet er 20 Punkte.', 'e'],
-    ...(R.klopfen
-      ? [
-          [
-            '✊',
-            'Klopfen',
-            'Außer der Reihe die Ablage nehmen, dazu eine Strafkarte. Wer dran ist, hat Vorrang.',
-            'e',
-          ] as LegendItem,
-        ]
-      : []),
   ];
 }
 
