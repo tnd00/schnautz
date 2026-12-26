@@ -512,6 +512,8 @@ body:not(.ingame) #netcode {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-template-rows: repeat(2, minmax(min-content, 1fr));
+  /* Dritte Reihe ab fünf Spielen so hoch wie die anderen */
+  grid-auto-rows: minmax(min-content, 1fr);
   gap: 18px 16px;
   flex: 1 1 auto;
   min-height: 0;
