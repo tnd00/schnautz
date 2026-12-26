@@ -35,9 +35,19 @@ describe('Einstiegsstück', () => {
 
   it('lädt nachgeladene Spiele nur über src/ui/game-ui.ts, nichts aus ihnen steht statisch im Einstieg', () => {
     // Dateien eines nachgeladenen Spiels dürfen sich gegenseitig importieren, alle anderen nur per import()
-    const own = (f: string) => /(?:^|\/)pasch(?:[./-]|$)/.test(f);
-    const hits = staticImports(/(?:^|\/)pasch(?:[./-]|$)/).filter((h) => !own(h.split(':')[0]!));
+    const own = (f: string) => /(?:^|\/)(?:pasch|schocken)(?:[./-]|$)/.test(f);
+    const hits = staticImports(/(?:^|\/)(?:pasch|schocken)(?:[./-]|$)/).filter((h) => !own(h.split(':')[0]!));
     expect(hits).toEqual([]);
+    // Schocken teilt sich mit Pasch nur Becher, Schütteln, Bahnen und Würfel-Kosmetik. Alles andere zöge Pasch mit
+    const mixed = staticImports(/(?:^|\/)pasch(?:[./-]|$)/).filter((h) =>
+      /(?:^|\/)schocken(?:[./-]|$)/.test(h.split(':')[0]!),
+    );
+    expect(mixed.filter((h) => !/pasch\/(?:cup|shake|dice3d|skin)'/.test(h))).toEqual([]);
+    expect(
+      staticImports(/^\.\/(?:table|throw|input|fx|say)$/).filter((h) =>
+        /^ui\/pasch\/(?:cup|shake|dice3d|skin)\.ts/.test(h),
+      ),
+    ).toEqual([]);
   });
 
   it('lädt den Spicker-Tisch nur über src/ui/game-ui.ts, Spiellogik und KI bleiben im Einstieg', () => {

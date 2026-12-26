@@ -26,6 +26,7 @@ import { whyText } from '../table/hand';
 import { valueHTML } from '../table/seat';
 import type { NewTable } from '../table/spec';
 import type { BarButton, BarModel, CenterModel, MeModel, MeOut, SeatModel, SeatState, TagModel } from '../table/types';
+import { CUP } from './cup';
 import { rng32, spotsFor } from './dice3d';
 import {
   bankOrder,
@@ -615,11 +616,6 @@ function picksHTML(v: View): string {
   // Wie viele Felder frei sind, steht schon im Knopf „Block“, hier nur der Weg zum Bonus
   return `<div class="ppicks note"><span>${meNote(v)}</span></div>`;
 }
-
-/** Würfelbecher als Sticker: Lederbecher mit Rand und zwei Bändern, Farbe aus dem Knopf (currentColor) */
-export const CUP =
-  '<svg class="pcupi" data-cup viewBox="0 0 24 28" aria-hidden="true"><path class="pcb" d="M4.5 5h15l-2.2 20.5H6.7z"/>' +
-  '<path class="pcl" d="M3.5 5h17M5.4 10.5h13.2M6.4 20h11.2"/></svg>';
 
 /**
  * Knöpfe: links der Block, rechts der Becher mit den Würfen des Zugs. Antippen wirft, Halten klappert, Wischen zur Mitte
