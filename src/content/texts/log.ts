@@ -433,7 +433,15 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
   ],
 
   // Cabo
-  cbdeal: (t, e) => ['round', 'Runde ' + num(e.r) + ' · ' + t.nm(e.start) + t.vb(e.start, ' fängst an', ' fängt an')],
+  cbdeal: (t, e) => [
+    'round',
+    'Runde ' +
+      num(e.r) +
+      ' · ' +
+      t.nm(e.start) +
+      t.vb(e.start, ' fängst an', ' fängt an') +
+      (e.five ? ', ' + t.du(e.five) + t.vb(e.five, ' startest', ' startet') + ' mit fünf Karten' : ''),
+  ],
   cblook: hidden,
   cbskip: hidden,
   cbdraw: (t, e) =>
@@ -509,10 +517,14 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
     t.who(e.p, e.name) +
       (e.king
         ? t.vb(e.p, ' tauschst nach dem Ansehen eine Karte mit ', ' tauscht nach dem Ansehen eine Karte mit ')
-        : t.vb(e.p, ' tauschst blind eine Karte mit ', ' tauscht blind eine Karte mit ')) +
+        : e.from
+          ? t.vb(e.p, ' tauschst blind eine Karte von ', ' tauscht blind eine Karte von ') +
+            t.toWhom(e.from, e.fn) +
+            ' gegen eine von '
+          : t.vb(e.p, ' tauschst blind eine Karte mit ', ' tauscht blind eine Karte mit ')) +
       t.toWhom(e.to, e.tn) +
       (e.at && e.oat ? ` (${num(e.at)}. gegen ${num(e.oat)}.)` : '') +
-      (t.self(e.to) ? '. Hoffentlich war es nicht dein roter König.' : '.'),
+      (t.self(e.to) || t.self(e.from) ? '. Hoffentlich war es nicht dein roter König.' : '.'),
   ],
   cbcabo: (t, e) => [
     'big',

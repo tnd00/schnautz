@@ -3,6 +3,7 @@
  * sind nur Ziel, nie Quelle. Ob ein Abwurf geht, entscheidet dieselbe Prüfung wie beim Tippen (cbWhyNot), hier steht
  * nur, welche Aktion zu Quelle und Ziel gehört. Die gezogene Karte tauscht den Platz, auf dem sie landet, oder alle
  * gewählten, wenn sie auf einem gewählten landet. Ebenso zieht man gewählte Plätze auf die gezogene Karte oder die Ablage.
+ * Zwei fremde Karten (Zusatzregel `cb.among`) tauscht man nur per Tipp, denn Wischen über den Gegnern dreht das Karussell.
  */
 import { cbCurrent, cbPower, cbWhyNot, guarded } from '../cabo';
 import { cbVal } from '../cards';

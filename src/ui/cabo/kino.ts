@@ -271,7 +271,7 @@ function trail(v: View, e: Extract<LogEntry, { k: 'cbblind' }>): void {
   if (TR.key !== keyOf(v)) TR.at.clear();
   TR.key = keyOf(v);
   const t = Date.now();
-  TR.at.set(`${e.p ?? ''}:${e.id}`, t);
+  TR.at.set(`${e.from ?? e.p ?? ''}:${e.id}`, t);
   TR.at.set(`${e.to}:${e.oid}`, t);
   setTimeout(() => App.view?.game === 'cabo' && paint(), TRAIL_MS + 30);
 }

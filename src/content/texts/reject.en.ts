@@ -166,7 +166,8 @@ export const REJECT_TEXT: Readonly<Record<RejectCode, Tpl>> = {
   'cb.noSpy': 'Spying only works with a 9 or 10.',
   'cb.pickOther': "Pick someone else's card.",
   'cb.noBlind': 'Blind swaps only work with a Jack or Queen.',
-  'cb.pickPair': 'Pick one of your cards and one of theirs.',
+  'cb.pickPair': (f) =>
+    f.has('n') ? 'Pick two cards from two different people.' : 'Pick one of your cards and one of theirs.',
   'cb.pickSwap': 'Pick the cards you want to swap.',
   'cb.snapOff': 'Snapping is off at this table.',
   'cb.snapLate': "Too late, there's a different card on top now.",

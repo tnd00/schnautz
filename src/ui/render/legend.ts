@@ -6,6 +6,7 @@ import {
   CB_PENALTY,
   CB_RESET_AT,
   CB_RESET_TO,
+  CB_ROUNDS,
   DEFAULT_RULES,
   DK_FULL_DECK,
   DK_MAX_ATTACK,
@@ -155,7 +156,13 @@ function legendCabo(rules: Rules): LegendItem[] {
       : ['K', 'König 13 oder 0', 'Schwarz zählt 13, Rot zählt 0 und ist Gold wert.', 'r'],
     ['7/8', 'Ansehen', 'Vom Stapel ziehen, ablegen und eine eigene Karte ansehen.'],
     ['9/10', 'Spionieren', 'Ablegen und eine Karte von jemand anderem ansehen.'],
-    ['J/Q', 'Blindtausch', 'Ablegen und eine eigene Karte ungesehen gegen eine fremde tauschen.'],
+    [
+      'J/Q',
+      'Blindtausch',
+      R.among
+        ? 'Ablegen und zwei Karten von zwei Leuten ungesehen tauschen, auch ohne deine.'
+        : 'Ablegen und eine eigene Karte ungesehen gegen eine fremde tauschen.',
+    ],
     ['2×', 'Gleiche eintauschen', 'Gleiche Werte auf einmal eintauschen. Daneben kostet eine Strafkarte.', 'e'],
     [
       '📣',
@@ -164,7 +171,15 @@ function legendCabo(rules: Rules): LegendItem[] {
       'e',
     ],
   ];
-  if (R.target >= CB_RESET_AT)
+  if (R.fifth) it.push(['+1', 'Falsch gerufen', 'Wer falsch ruft, beginnt die nächste Runde mit fünf Karten.', 'e']);
+  if (R.rounds)
+    it.push([
+      `${CB_ROUNDS}×`,
+      'Vier Runden',
+      `Nach Runde ${CB_ROUNDS} ist Schluss, die wenigsten Punkte gewinnen.`,
+      'e',
+    ]);
+  else if (R.target >= CB_RESET_AT)
     it.push([
       `${CB_RESET_AT}`,
       `Zurück auf ${CB_RESET_TO}`,

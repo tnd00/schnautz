@@ -60,3 +60,12 @@ it.each([
   expect(gesagt('me', e)).toEqual([satz]);
   expect(gesagt('b', e)).toEqual([]);
 });
+
+it('tauscht jemand zwei fremde Karten, hören es beide Betroffenen mit beiden Plätzen, sonst niemand', () => {
+  const e = { k: 'cbblind', p: 'a', from: 'me', id: 2, to: 'b', oid: 5, at: 2, oat: 1 };
+  expect(gesagt('me', e)).toEqual(['Mia vertauscht Karten von dir (2.) und Tom (1.)']);
+  expect(gesagt('b', e)).toEqual(['Mia vertauscht Karten von Tahna (2.) und dir (1.)']);
+  expect(gesagt('a', e)).toEqual(['Du vertauschst Karten von Tahna (2.) und Tom (1.)']);
+  Object.assign(v, { players: [...v.players, { id: 'c', name: 'Lena' }] });
+  expect(gesagt('c', e)).toEqual([]);
+});

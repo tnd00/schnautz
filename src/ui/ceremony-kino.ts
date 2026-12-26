@@ -338,7 +338,8 @@ export const climbAt = (from: number, mid: number | null, to: number, k: number)
 export function climb(v: View, gen: number): void {
   const r = v.result?.reason === 'cabo' ? v.result : null;
   if (!r) return;
-  const target = num(v.rules.cb?.target ?? 100);
+  // Vier Runden (Zusatzregel): kein Ziel, über das jemand geht
+  const target = v.rules.cb?.rounds ? Infinity : num(v.rules.cb?.target ?? 100);
   const rows = v.players
     .filter((p) => p.id in r.scores)
     .map((p) => {

@@ -229,6 +229,10 @@ function logEntry(x: unknown): void {
     case 'cbking':
     case 'cbblind':
       numsIn(e, ['at', 'oat']);
+      if (e.from != null) e.from = id(e.from);
+      break;
+    case 'cbdeal':
+      if (e.five != null) e.five = id(e.five);
       break;
     case 'cbswap':
       numsIn(e, ['at']);
@@ -368,6 +372,7 @@ function cb(x: unknown, whole: boolean): void {
   }
   c.cabo = idOpt(c.cabo);
   c.start = idOpt(c.start);
+  if (c.five != null) c.five = id(c.five);
   c.left = ids(c.left);
   c.resets = ids(c.resets);
   numsIn(c, ['sid', 't', 'rid', 'decks']);

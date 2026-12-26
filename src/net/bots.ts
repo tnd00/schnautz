@@ -975,7 +975,8 @@ export function botChatter(): void {
         if (!cbKingTalks) say(bot(e.p), 'cbSpy', 0.2);
         break;
       case 'cbblind':
-        if (!bot(e.p)) break;
+        // Die Sprüche reden von der eigenen Karte, bei zwei fremden (Zusatzregel) passen sie nicht
+        if (!bot(e.p) || e.from) break;
         if (!cbKingTalks) say(bot(e.p), 'cbBlind', 0.3);
         if (!bot(e.to)) emo(bot(e.p), '🫵', 0.2);
         break;

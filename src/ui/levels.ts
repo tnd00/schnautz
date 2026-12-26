@@ -393,7 +393,7 @@ function cueRaw(e: LogEntry, c: LevelCtx): Cue | null {
       if (mine) return null;
       return e.to === c.me ? withTaunt(MID, e.n % SAY.cbSpyEvery === 0) : SMALL;
     case 'cbblind':
-      return e.to === c.me && !mine ? withTaunt(MID, true) : SMALL;
+      return (e.to === c.me || e.from === c.me) && !mine ? withTaunt(MID, true) : SMALL;
     case 'cbcabo':
       return withTaunt(BIG, true);
     case 'cbsnap':

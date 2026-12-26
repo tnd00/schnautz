@@ -1,6 +1,6 @@
 import { CB_POWER } from '../../content/texts/common';
 import { CB_UI } from '../../content/texts/status-cb';
-import { CB_KAMI, CB_PENALTY, CB_RESET_AT, CB_RESET_TO } from '../../game/constants';
+import { CB_KAMI, CB_PENALTY, CB_RESET_AT, CB_RESET_TO, CB_ROUNDS } from '../../game/constants';
 import type { LogEntry } from '../../game/types';
 import { haptic } from '../a11y/haptic';
 import { App } from '../app';
@@ -34,11 +34,13 @@ export function caboEffect(c: LevelCtx, e0: LogEntry): void {
       // Den Austeilklang spielt schon das Austeilen selbst (src/ui/apply.ts)
       const first = e.r === 1;
       emit(cue, {
-        text: first ? CB_UI.dealTitle : CB_UI.round(num(e.r)),
+        text: first ? CB_UI.dealTitle : CB_UI.round(num(e.r), v.rules.cb?.rounds ? CB_ROUNDS : undefined),
         icon: '🃏',
         tone: 'gold',
-        sub: CB_UI.dealSub(first, N(e.start), e.start === App.me),
-        ms: first ? 2600 : 1800,
+        sub:
+          CB_UI.dealSub(first, N(e.start), e.start === App.me) +
+          (e.five ? ` ${CB_UI.five(N(e.five), e.five === App.me)}` : ''),
+        ms: first || e.five ? 2600 : 1800,
       });
       return;
     }
@@ -96,19 +98,21 @@ export function caboEffect(c: LevelCtx, e0: LogEntry): void {
     case 'cbblind': {
       // Welche Plätze, ist öffentlich (die Rücken fliegen sichtbar), die Karten selbst bleiben verdeckt
       const at = (o: string, id: number) => (v.cb?.P[o]?.findIndex((s) => s.id === id) ?? -1) + 1;
-      const [i, j] = [at(e.p ?? '', e.id), at(e.to, e.oid)];
+      const [i, j] = [at(e.from ?? e.p ?? '', e.id), at(e.to, e.oid)];
       CBK.trail?.(v, e);
       // Mit dem König (Hausregel) nach dem Ansehen, also nicht blind. Die große Einblendung hat ihren Zweck erfüllt
       if (mine) document.querySelector('#fly .cbspy')?.remove();
       emit(cue, {
         pid: e.p,
-        to: e.to,
-        ...CB_UI.swaps(!e.king, toWhom(e.to, e.tn), i, j),
+        to: e.from === App.me ? e.from : e.to,
+        ...(e.from
+          ? CB_UI.swapsAmong(toWhom(e.from, e.fn), i, toWhom(e.to, e.tn), j)
+          : CB_UI.swaps(!e.king, toWhom(e.to, e.tn), i, j)),
         sfx: 'swap',
-        // Die Sprüche sagen teils „blind“
-        taunt: e.king ? undefined : taunt('cbBlindOnMe', { name: nameOf(v, e.p, e.name) }, e.n),
+        // Die Sprüche sagen teils „blind“ und „mit dir getauscht“
+        taunt: e.king || e.from ? undefined : taunt('cbBlindOnMe', { name: nameOf(v, e.p, e.name) }, e.n),
       });
-      if (e.to === App.me && !mine) {
+      if ((e.to === App.me || e.from === App.me) && !mine) {
         shakePanel(App.me);
         haptic('mid');
       }
