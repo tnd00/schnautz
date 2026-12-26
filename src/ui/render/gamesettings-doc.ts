@@ -7,7 +7,7 @@
  */
 import { rejectText, ctxOfView } from '../../content/texts';
 import { CB_POWER_SECS, paFirstSecs } from '../../game/clock';
-import { CB_TARGETS, DEFAULT_RULES, DK_DECKS, openTurnSecs, TURN_SECS } from '../../game/constants';
+import { CB_TARGETS, DEFAULT_RULES, DK_DECKS, openTurnSecs, SC_HALVES, TURN_SECS } from '../../game/constants';
 import { unreachable } from '../../game/games';
 import { rj } from '../../game/reject';
 import type { GameKind, Rules, View } from '../../game/types';
@@ -60,6 +60,8 @@ export function turnSub(s: number, game: GameKind): string {
     case 'pasch':
       // Die Uhr gilt pro Wurf, erste Runde eine Stufe kürzer, nach dem dritten die Hälfte mehr (src/game/clock.ts)
       return `${AFK}. Pro Wurf, erste Runde ${paFirstSecs(s)} s, nach dem dritten die Hälfte mehr`;
+    case 'schocken':
+      return `${AFK}. Gilt pro Wurf`;
     case 'schnautz':
     case 'durak':
       return AFK;
@@ -78,7 +80,7 @@ const LIVES_MAX = 6;
 export type ExtraDef =
   | { key: 'lives'; title: string; sub: string; value: number; def: number }
   | {
-      key: 'cb.target' | 'dk.deck';
+      key: 'cb.target' | 'dk.deck' | 'sc.halves';
       title: string;
       sub: string;
       value: number;
@@ -115,6 +117,16 @@ export function extraDef(r: Rules, g: GameKind): ExtraDef | null {
         def: DEFAULT_RULES.cb.target,
         options: CB_TARGETS,
       };
+    case 'schocken':
+      // Um Coins sind es immer zwei (scHalves in src/game/schocken.ts)
+      return {
+        key: 'sc.halves',
+        title: 'Hälften',
+        sub: 'Auto heißt zwei, ab 7 Leuten eine. Um Coins sind es immer zwei',
+        value: (r.sc ?? DEFAULT_RULES.sc).halves,
+        def: DEFAULT_RULES.sc.halves,
+        options: SC_HALVES,
+      };
     case 'shithead':
     case 'pasch':
       return null;
@@ -129,6 +141,7 @@ const PREFIX: Record<RuleDef['attr'], string> = {
   dkrule: 'dk.',
   cbrule: 'cb.',
   parule: 'pa.',
+  scrule: 'sc.',
 };
 
 /** Die Zeilen des Bogens in seiner Reihenfolge: Zahl oder Auswahl des Spiels, Schalter, Zeit pro Zug */
@@ -156,7 +169,7 @@ function itemsOf(r: Rules, g: GameKind): GameSettingsItem[] {
             text: x.sub,
             kind: 'choice',
             value: x.value,
-            options: x.options.map((n) => ({ value: n, label: x.key === 'dk.deck' ? deckLabel(n) : String(num(n)) })),
+            options: x.options.map((n) => ({ value: n, label: x.key === 'cb.target' ? String(num(n)) : deckLabel(n) })),
           },
         ];
   const s = r.turnSecs;

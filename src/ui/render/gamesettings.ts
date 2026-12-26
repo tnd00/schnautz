@@ -4,6 +4,7 @@
  * gamesettings-sheet.ts, das nachgeladen wird. Die Lobby (render/lobby.ts) ruft syncGameSettings bei jeder neuen
  * Ansicht auf und stößt damit das Laden an, damit der Bogen beim ersten Tipp schon da ist.
  */
+import { SC_NAME } from '../../content/texts/schocken-say';
 import { CB_SNAP_SLOW_MS } from '../../game/cabo';
 import {
   CB_KAMI,
@@ -22,7 +23,7 @@ import {
   shWinMs,
   turnDefault,
 } from '../../game/constants';
-import type { CbRules, DkRules, GameKind, PaRules, Rules, ShRules, View } from '../../game/types';
+import type { CbRules, DkRules, GameKind, PaRules, ScRules, Rules, ShRules, View } from '../../game/types';
 import { LOSER_MARK, unreachable } from '../../game/games';
 export { resetRulesFor } from '../../game/games';
 import { num } from '../dom';
@@ -41,16 +42,18 @@ const ICON_CLOCK = svg('<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M
 
 /** Kartenzahl bei Durak, 0 heißt automatisch */
 export const deckLabel = (n: number): string => (n ? String(n) : 'Auto');
+/** Hälften bei Schocken */
+const halvesText = (n: number): string => `${num(n)} ${n === 1 ? 'Hälfte' : 'Hälften'}`;
 /** Zeit pro Zug als Wort: „20 s“ oder „aus“. */
 export const turnLabel = (s: number): string => (s ? `${s} s` : 'aus');
 /** Bei Pasch läuft die Uhr je Wurf (src/game/clock.ts) */
-export const perTurn = (g: GameKind): string => (g === 'pasch' ? 'pro Wurf' : 'pro Zug');
+export const perTurn = (g: GameKind): string => (g === 'pasch' || g === 'schocken' ? 'pro Wurf' : 'pro Zug');
 /** Dasselbe zum Vorlesen am Regler */
 export const turnText = (s: number, g: GameKind): string => (s ? `${s} Sekunden ${perTurn(g)}` : 'ohne Zeitlimit');
 
 /** Eine Regel als Schalter. Gesperrt bei Gästen. */
 export type RuleDef = {
-  attr: 'rule' | 'shrule' | 'dkrule' | 'cbrule' | 'parule';
+  attr: 'rule' | 'shrule' | 'dkrule' | 'cbrule' | 'parule' | 'scrule';
   key: string;
   on: boolean;
   def: boolean;
@@ -309,6 +312,35 @@ export function ruleDefs(r: Rules, g: GameKind): RuleDef[] {
         t('low', 'Wenigste Punkte gewinnen', 'Alles verkehrt herum, wer am Ende am wenigsten hat, gewinnt'),
       ];
     }
+    case 'schocken': {
+      const sr: ScRules = r.sc ?? DEFAULT_RULES.sc;
+      const t = (key: Exclude<keyof ScRules, 'halves'>, label: string, sub: string, off?: string): RuleDef => ({
+        attr: 'scrule',
+        key,
+        on: sr[key],
+        def: DEFAULT_RULES.sc[key],
+        label,
+        sub,
+        ...(off ? { off } : {}),
+      });
+      return [
+        t(
+          'jule',
+          'Jule',
+          `1-2-4 aus einem Wurf kostet 7 Deckel, nur ${SC_NAME.aus}${sr.nine ? ' und der Neuner sind' : ' ist'} höher`,
+          '1-2-4 zählt wie jeder andere Wurf, also einen Deckel.',
+        ),
+        t('doof', `${SC_NAME.doof} schlägt General`, '1-1-2 ist höher als drei Gleiche von 2-2-2 bis 6-6-6'),
+        t('ones', 'Nur Einsen rauslegen', 'Alles andere muss zurück in den Becher'),
+        t('nine', SC_NAME.nine, `1-2-2 aus einem Wurf kostet 9 Deckel, nur ${SC_NAME.aus} ist höher`),
+        t('three', 'Drei Sechsen drehen', 'Drei Sechsen aus einem Wurf werden zu zwei Einsen statt zu einer'),
+        t(
+          'hand',
+          `${SC_NAME.aus} auf einen Schlag`,
+          'Drei Einsen aus einem Wurf schlagen gesammelte, egal nach wie vielen Versuchen',
+        ),
+      ];
+    }
     default:
       return unreachable(g);
   }
@@ -325,6 +357,8 @@ export function ruleNote(g: GameKind): string {
       return `Ab ${CB_TWO_DECKS} Leuten wird mit zwei Decks gespielt. Wer am Ende die wenigsten Punkte hat, wird ${CABO_KING_HTML} und behält die Krone, bis jemand anderes gewinnt.`;
     case 'pasch':
       return 'Zu Beginn werfen alle einmal mit allen fünf Würfeln an, die meisten Augen fangen an. Liegen am Ende mehrere vorn gleichauf, wird gestochen.';
+    case 'schocken':
+      return 'Zu Beginn werfen alle einmal an, der niedrigste Wurf beginnt. Der letzte erlaubte Wurf bleibt unter dem Becher, bis alle fertig sind.';
     case 'schnautz':
       return '';
     default:
@@ -342,6 +376,7 @@ export function deviations(r: Rules, g: GameKind): string[] {
   if (g === 'schnautz' && r.lives !== DEFAULT_RULES.lives)
     out.push(`<li class="rc on num">${num(r.lives)} Leben pro Person</li>`);
   if (g === 'durak' && r.dk?.deck) out.push(`<li class="rc on num">${num(r.dk.deck)} Karten</li>`);
+  if (g === 'schocken' && r.sc?.halves) out.push(`<li class="rc on num">${halvesText(r.sc.halves)}</li>`);
   const target = (r.cb ?? DEFAULT_RULES.cb).target;
   if (g === 'cabo' && target !== DEFAULT_RULES.cb.target)
     out.push(`<li class="rc on num">Bis ${num(target)} Punkte</li>`);
@@ -364,6 +399,7 @@ export function deviationWords(r: Rules, g: GameKind): string[] {
   const out: string[] = [];
   if (g === 'schnautz' && r.lives !== DEFAULT_RULES.lives) out.push(`${num(r.lives)} Leben`);
   if (g === 'durak' && r.dk?.deck) out.push(`${num(r.dk.deck)} Karten`);
+  if (g === 'schocken' && r.sc?.halves) out.push(halvesText(r.sc.halves));
   const target = (r.cb ?? DEFAULT_RULES.cb).target;
   if (g === 'cabo' && target !== DEFAULT_RULES.cb.target) out.push(`bis ${num(target)} Punkte`);
   if (r.turnSecs !== turnDefault(g)) out.push(r.turnSecs ? `${num(r.turnSecs)} s ${perTurn(g)}` : 'ohne Zeitlimit');
@@ -396,6 +432,15 @@ export function deviationNotes(r: Rules, g: GameKind): DeviationNote[] {
       title: `${num(r.dk.deck)} Karten`,
       text: `Gespielt wird mit ${num(r.dk.deck)} Karten. Reichen sie nicht für alle, kommt das nächstgrößere Deck.`,
       rule: 'deck',
+    });
+  if (g === 'schocken' && r.sc?.halves)
+    out.push({
+      title: halvesText(r.sc.halves),
+      text:
+        r.sc.halves === 1
+          ? 'Gespielt wird nur eine Hälfte. Wer sie verliert, verliert die Partie.'
+          : 'Gespielt werden immer zwei Hälften, egal wie viele ihr seid.',
+      rule: 'halves',
     });
   const target = (r.cb ?? DEFAULT_RULES.cb).target;
   if (g === 'cabo' && target !== DEFAULT_RULES.cb.target)

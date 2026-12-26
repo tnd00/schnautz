@@ -1,0 +1,126 @@
+{
+  "screen": {
+    "scAusSelf": [
+      "Shock Out! Three ones and you act like that's normal 😎",
+      "Three ones. It doesn't get higher, or lower.",
+      "Shock Out! Someone here hates you a tiny bit now.",
+      "All 13 lids are on the move. And not one is coming to you.",
+      "Nothing but ones. Suspiciously good, but we'll allow it.",
+      "Cup up, everyone else's jaw down 🎲"
+    ],
+    "scAusOther": [
+      "Shock Out from {name}! Everybody hold on to your lids.",
+      "{name} lifts the cup and there they are, three ones. The nerve.",
+      "Three ones for {name}. Someone check that cup, please 🧐",
+      "{name} rolls a Shock Out. The middle can go home now.",
+      "Shock Out! {name} looks innocent. Too innocent.",
+      "{name} rolls the best thing three dice can do. Clap first, sulk later."
+    ],
+    "scHalfSelf": [
+      "All 13 lids. A complete set, congratulations.",
+      "The half is gone. Hopefully your good mood isn't.",
+      "13 out of 13. Full marks at last.",
+      "Half lost. You're not out yet, so grab that cup!",
+      "Not one lid missing. You're tidy, we'll give you that 🫠",
+      "You gave it your all and got it all. Sadly, it was lids."
+    ],
+    "scHalfOther": [
+      "{name} has all 13. The collection is complete.",
+      "There goes the half for {name}. The game isn't over yet.",
+      "{name} rattles when walking. That's the lids.",
+      "13 lids for {name}. There's no room for more.",
+      "{name} loses the half. We'll pretend to be sorry for a second.",
+      "All lids to {name}, please. Thanks for tidying up 😇"
+    ],
+    "scLoserSelf": [
+      "You're the Lidhead. Fits perfectly 🎩",
+      "You lost, but at least you're well covered.",
+      "Someone has to take the lids. Thanks for that.",
+      "It was the dice. All three of them, unanimously.",
+      "Lidhead. Almost sounds like a job title.",
+      "There's a lid for every pot. For you there are 13.",
+      "Chin up. But slowly, or it'll clatter.",
+      "Rematch? The lids already know the way to you."
+    ],
+    "scLoserOther": [
+      "{name} is the Lidhead. The hat looks great 🎩",
+      "A round of applause for {name}. Quietly, the lids are rattling.",
+      "{name} takes them all. Such generosity is rare.",
+      "The Lidhead is {name}. We saw it coming.",
+      "13 lids, one name. Thank you, {name}!",
+      "{name} lost. Everyone else enjoyed it very much.",
+      "Be nice to {name}. Starting tomorrow.",
+      "{name} now has a lid for every pot in the world."
+    ],
+    "scLoserAgain": [
+      "{name} is the Lidhead again, {n} times now. The hat is nicely broken in 🎩",
+      "Lidhead number {n} for {name}. That's not bad luck anymore, that's a hobby.",
+      "The lids are asking for {name} again. That makes {n} times.",
+      "Lidhead {n} times already. {name} could open a shop."
+    ],
+    "scWinSelf": [
+      "Won! Lids just don't stick to you 🏆",
+      "Fewest lids, biggest grin.",
+      "Victory! You rolled, the others collected.",
+      "Crown on, lids off. As it should be 👑",
+      "Clean game. The others are still tidying up.",
+      "Luck? Skill? Nobody saw what happened under the cup.",
+      "You win. Please don't blind anyone with that grin 😎",
+      "Hardly took any lids. Suspicious, but it counts."
+    ],
+    "scWinOther": [
+      "{name} wins. Lids are for the rest of us, apparently.",
+      "Crown for {name}. The lids stay here.",
+      "{name} has the fewest lids. And the widest grin.",
+      "Victory for {name}. Did anyone check that cup? 🧐",
+      "{name} wins and barely helped tidy up. Typical.",
+      "Today {name} rolls better. Tomorrow we'll talk again.",
+      "{name} takes the win. Rematch, right now.",
+      "The ones like {name}. They barely know the rest of us 🎲"
+    ]
+  },
+  "bot": {
+    "scAus": [
+      "Shock Out! I was only knocking 😎",
+      "Three ones. I'm quite moved myself.",
+      "Did you hear that? That was three ones.",
+      "Shock Out. Please don't all cry at once."
+    ],
+    "scEnvy": [
+      "Three ones? I want to see that cup 🧐",
+      "Shock Out? Some people practice that in secret.",
+      "I would have liked that roll too.",
+      "Happy for you. Really. A little."
+    ],
+    "scHalf": [
+      "All 13? I thought you could trade them in.",
+      "I only collect them to keep the place tidy.",
+      "That was just one half. My plan is longer.",
+      "Does anyone have a bag for these lids?"
+    ],
+    "mockScHalf": [
+      "All 13! You're a hard worker 😂",
+      "Nice collection. None missing?",
+      "Need help carrying those?",
+      "Half gone. I'm not saying anything. I'm just laughing."
+    ],
+    "scWin": [
+      "Won! Lids? I've only heard of them 👑",
+      "I take the crown, you take the lids. Fair.",
+      "That was close. For you, I mean.",
+      "The ones and I, we get along."
+    ],
+    "scLose": [
+      "Lidhead. At least my head is warm 🎩",
+      "I let you win. Feel free to believe me.",
+      "My dice are on a day trip today.",
+      "13 lids and not a single pot. Sad."
+    ],
+    "mockScLose": [
+      "The hat suits you 😂",
+      "Lidhead! Can I take a picture?",
+      "You're rattling. Oh, right, the lids.",
+      "Don't take it too hard. The lids are heavy enough."
+    ]
+  }
+}

@@ -1,5 +1,6 @@
 /* English twin of legend.ts: what the cards do. Logic must stay the same as in the original. */
 import { CB_SNAP_SLOW_MS } from '../../game/cabo';
+import { SC_NAME } from '../../content/texts/schocken-say';
 import {
   CB_KAMI,
   CB_PENALTY,
@@ -16,6 +17,7 @@ import {
   PA_EXTRA_BIG,
   PA_FIXED,
   PA_SERVED,
+  SC_CAPS,
   shWinMs,
 } from '../../game/constants';
 import type { GameKind, Rules, View } from '../../game/types';
@@ -51,6 +53,8 @@ function gameItems(game: GameKind, rules: Rules): LegendItem[] {
       return legendCabo(rules);
     case 'pasch':
       return legendPasch(rules);
+    case 'schocken':
+      return legendSchocken(rules);
     default:
       return unreachable(game);
   }
@@ -222,6 +226,31 @@ function legendCabo(rules: Rules): LegendItem[] {
   return it;
 }
 
+/** The rolls from top to bottom, lids in front */
+function legendSchocken(rules: Rules): LegendItem[] {
+  const R = rules.sc ?? DEFAULT_RULES.sc;
+  const N = SC_NAME;
+  const general: LegendItem = ['3', N.general, '6-6-6 to 2-2-2, in one roll.'];
+  const doof: LegendItem = ['2', N.doof, '1-1-2.'];
+  return [
+    [String(SC_CAPS), N.aus, '1-1-1, all lids at once.', 'e'],
+    ...(R.nine ? [['9', N.nine, '1-2-2, in one roll.'] as LegendItem] : []),
+    ...(R.jule ? [['7', N.jule, '1-2-4, in one roll.'] as LegendItem] : []),
+    ['6-3', `${N.schock(6)} to ${N.schock(3)}`, 'Two ones, the number next to them is the lids.'],
+    ...(R.doof ? [doof, general] : [general, doof]),
+    ['2', N.street, '4-5-6 to 1-2-3, in one roll.'],
+    ['1', N.plain, 'Highest die counts first.'],
+    [
+      '6 6',
+      'Flip sixes',
+      R.three
+        ? 'Two sixes from one roll become a one, three become two. Then you have to roll again.'
+        : 'Two sixes from one roll become a one. Then you have to roll again.',
+      'e',
+    ],
+  ];
+}
+
 function legendPasch(rules: Rules): LegendItem[] {
   const R = rules.pa ?? DEFAULT_RULES.pa;
   const it: LegendItem[] = [
@@ -289,6 +318,8 @@ export function legendTitle(game: GameKind): string {
       return 'Values and powers';
     case 'pasch':
       return 'The scorecard';
+    case 'schocken':
+      return 'Rolls and lids';
     default:
       return unreachable(game);
   }

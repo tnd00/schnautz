@@ -157,7 +157,14 @@ export const shWinMs = (r: Pick<Rules, 'sh'>): number => (r.sh?.slow ? SH_WIN_SL
 /** Alle vier Spiele gehen mit 2 bis 8 Leuten (Shithead bis 2.5 mit bis zu 10) */
 /** W51: So lange wartet ein Anklopfen mitten in der Partie auf Ja oder Nein des Gastgebers */
 export const KNOCK_MS = 30_000;
-export const MAX_SEATS: Readonly<Record<GameKind, number>> = { schnautz: 8, shithead: 8, durak: 8, cabo: 8, pasch: 8, schocken: 8 };
+export const MAX_SEATS: Readonly<Record<GameKind, number>> = {
+  schnautz: 8,
+  shithead: 8,
+  durak: 8,
+  cabo: 8,
+  pasch: 8,
+  schocken: 8,
+};
 /** Cabo: vier Karten je Person, ab so vielen Leuten zwei Decks, wählbare Zielpunkte */
 export const CB_HAND = 4;
 export const CB_TWO_DECKS = 7;

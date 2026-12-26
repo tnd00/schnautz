@@ -1,6 +1,7 @@
 // Englischer Zwilling: legend.en.ts, Logik dort gleich halten
 /* Übersicht, was die Karten können. Am Desktop an der Seite, außerdem oben im Regelfenster. */
 import { CB_SNAP_SLOW_MS } from '../../game/cabo';
+import { SC_NAME } from '../../content/texts/schocken-say';
 import {
   CB_KAMI,
   CB_PENALTY,
@@ -17,6 +18,7 @@ import {
   PA_EXTRA_BIG,
   PA_FIXED,
   PA_SERVED,
+  SC_CAPS,
   shWinMs,
 } from '../../game/constants';
 import type { GameKind, Rules, View } from '../../game/types';
@@ -52,6 +54,8 @@ function gameItems(game: GameKind, rules: Rules): LegendItem[] {
       return legendCabo(rules);
     case 'pasch':
       return legendPasch(rules);
+    case 'schocken':
+      return legendSchocken(rules);
     default:
       return unreachable(game);
   }
@@ -246,6 +250,31 @@ function legendCabo(rules: Rules): LegendItem[] {
   return it;
 }
 
+/** Die Würfe von oben nach unten, vorn die Deckel */
+function legendSchocken(rules: Rules): LegendItem[] {
+  const R = rules.sc ?? DEFAULT_RULES.sc;
+  const N = SC_NAME;
+  const general: LegendItem = ['3', N.general, '6-6-6 bis 2-2-2, aus einem Wurf.'];
+  const doof: LegendItem = ['2', N.doof, '1-1-2.'];
+  return [
+    [String(SC_CAPS), N.aus, '1-1-1, alle Deckel auf einmal.', 'e'],
+    ...(R.nine ? [['9', N.nine, '1-2-2, aus einem Wurf.'] as LegendItem] : []),
+    ...(R.jule ? [['7', N.jule, '1-2-4, aus einem Wurf.'] as LegendItem] : []),
+    ['6-3', `${N.schock(6)} bis ${N.schock(3)}`, 'Zwei Einsen, die Zahl daneben sind die Deckel.'],
+    ...(R.doof ? [doof, general] : [general, doof]),
+    ['2', N.street, '4-5-6 bis 1-2-3, aus einem Wurf.'],
+    ['1', N.plain, 'Der höchste Würfel zählt zuerst.'],
+    [
+      '6 6',
+      'Sechsen drehen',
+      R.three
+        ? 'Zwei Sechsen aus einem Wurf werden eine Eins, drei werden zwei. Danach musst du weiterwerfen.'
+        : 'Zwei Sechsen aus einem Wurf werden eine Eins. Danach musst du weiterwerfen.',
+      'e',
+    ],
+  ];
+}
+
 function legendPasch(rules: Rules): LegendItem[] {
   const R = rules.pa ?? DEFAULT_RULES.pa;
   const it: LegendItem[] = [
@@ -313,6 +342,8 @@ export function legendTitle(game: GameKind): string {
       return 'Werte und Fähigkeiten';
     case 'pasch':
       return 'Der Block';
+    case 'schocken':
+      return 'Würfe und Deckel';
     default:
       return unreachable(game);
   }

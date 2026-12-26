@@ -1,0 +1,126 @@
+{
+  "screen": {
+    "scAusSelf": [
+      "Schock aus! Drei Einsen und du tust, als wäre das normal 😎",
+      "Drei Einsen. Mehr geht nicht, weniger auch nicht.",
+      "Schock aus! Irgendwer hier hasst dich jetzt ein kleines bisschen.",
+      "Alle 13 Deckel auf Reisen. Und keiner davon zu dir.",
+      "Einser über Einser. In der Schule wäre das aufgefallen.",
+      "Becher hoch, Kinnlade der anderen runter 🎲"
+    ],
+    "scAusOther": [
+      "Schock aus von {name}! Alle mal kurz die Deckel festhalten.",
+      "{name} lüftet und da liegen drei Einsen. Unverschämt.",
+      "Drei Einsen bei {name}. Bitte einmal den Becher kontrollieren 🧐",
+      "{name} macht Schock aus. Die Mitte kann Feierabend machen.",
+      "Schock aus! {name} guckt ganz unschuldig. Zu unschuldig.",
+      "{name} wirft das Beste, was drei Würfel können. Klatschen, dann ärgern."
+    ],
+    "scHalfSelf": [
+      "Alle 13 Deckel. Vollständige Sammlung, Glückwunsch.",
+      "Die Hälfte ist weg. Deine gute Laune hoffentlich nicht.",
+      "13 von 13. Endlich mal volle Punktzahl.",
+      "Hälfte verloren. Noch bist du nicht raus, also Becher her!",
+      "Kein Deckel fehlt. Ordentlich bist du ja 🫠",
+      "Du hast alles gegeben und alles bekommen. Leider Deckel."
+    ],
+    "scHalfOther": [
+      "{name} hat alle 13. Die Sammlung ist komplett.",
+      "Hälfte weg für {name}. Noch ist die Partie nicht vorbei.",
+      "{name} klappert beim Laufen. Das sind die Deckel.",
+      "13 Deckel bei {name}. Da passt nichts mehr drauf.",
+      "{name} verliert die Hälfte. Wir tun kurz so, als täte es uns leid.",
+      "Alle Deckel zu {name}, bitte. Danke fürs Aufräumen 😇"
+    ],
+    "scLoserSelf": [
+      "Du bist der Deckelkopf. Sitzt, passt, wackelt nicht 🎩",
+      "Verloren, aber du bist gut abgedeckt.",
+      "Einer muss die Deckel ja nehmen. Danke dafür.",
+      "Die Würfel waren schuld. Alle drei, einstimmig.",
+      "Deckelkopf. Klingt fast wie ein Beruf.",
+      "Auf jeden Topf passt ein Deckel. Auf dich passen 13.",
+      "Kopf hoch. Aber langsam, sonst scheppert es.",
+      "Revanche? Die Deckel kennen den Weg zu dir jetzt schon."
+    ],
+    "scLoserOther": [
+      "{name} ist der Deckelkopf. Der Hut sitzt ausgezeichnet 🎩",
+      "Applaus für {name}. Bitte leise, die Deckel scheppern.",
+      "{name} nimmt sie alle. So viel Großzügigkeit ist selten.",
+      "Der Deckelkopf heißt {name}. Wir haben es kommen sehen.",
+      "13 Deckel, ein Name. Danke, {name}!",
+      "{name} hat verloren. Alle anderen haben es sehr genossen.",
+      "Seid nett zu {name}. Ab morgen wieder.",
+      "{name} hat jetzt für jeden Topf der Welt etwas Passendes."
+    ],
+    "scLoserAgain": [
+      "{name} ist zum {n}. Mal Deckelkopf. Der Hut ist inzwischen eingelaufen 🎩",
+      "Deckelkopf Nummer {n} für {name}. Das ist kein Pech mehr, das ist ein Hobby.",
+      "Die Deckel fragen schon nach {name}. Zum {n}. Mal.",
+      "Schon {n}-mal Deckelkopf. {name} könnte einen Laden aufmachen."
+    ],
+    "scWinSelf": [
+      "Gewonnen! An dir bleibt einfach kein Deckel hängen 🏆",
+      "Die wenigsten Deckel, die breiteste Brust.",
+      "Sieg! Du hast geworfen, die anderen haben gesammelt.",
+      "Krone auf, Deckel ab. So gehört sich das 👑",
+      "Saubere Partie. Die anderen räumen noch auf.",
+      "Glück? Können? Unter dem Becher hat es keiner gesehen.",
+      "Du gewinnst. Bitte beim Grinsen niemanden blenden 😎",
+      "Kaum Deckel kassiert. Verdächtig, aber gültig."
+    ],
+    "scWinOther": [
+      "{name} gewinnt. Deckel sind wohl nur was für uns andere.",
+      "Krone für {name}. Die Deckel bleiben hier.",
+      "{name} hat die wenigsten Deckel. Und das breiteste Grinsen.",
+      "Sieg für {name}. Wer hat eigentlich den Becher geprüft? 🧐",
+      "{name} gewinnt und hat dabei kaum aufgeräumt. Typisch.",
+      "Heute wirft {name} besser. Morgen reden wir weiter.",
+      "{name} holt den Sieg. Revanche, sofort.",
+      "Die Einsen mögen {name}. Uns kennen sie nur flüchtig 🎲"
+    ]
+  },
+  "bot": {
+    "scAus": [
+      "Schock aus! Ich wollte nur kurz anklopfen 😎",
+      "Drei Einsen. Ich bin selbst ganz gerührt.",
+      "Habt ihr das gehört? Das waren drei Einsen.",
+      "Schock aus. Bitte nicht alle gleichzeitig weinen."
+    ],
+    "scEnvy": [
+      "Drei Einsen? Ich will den Becher sehen 🧐",
+      "Schock aus? Das üben manche heimlich.",
+      "Den Wurf hätte ich auch gern gehabt.",
+      "Schön für dich. Wirklich. Ein bisschen."
+    ],
+    "scHalf": [
+      "Alle 13? Ich dachte, die kann man eintauschen.",
+      "Ich sammle nur, damit ihr es ordentlich habt.",
+      "Das war erst die Hälfte. Mein Plan ist länger.",
+      "Hat jemand eine Tüte für die Deckel?"
+    ],
+    "mockScHalf": [
+      "Alle 13! Du bist ja richtig fleißig 😂",
+      "Schöne Sammlung. Fehlt auch keiner?",
+      "Soll ich dir tragen helfen?",
+      "Hälfte weg. Ich sag nichts. Ich lache nur."
+    ],
+    "scWin": [
+      "Gewonnen! Deckel? Kenne ich nur vom Hörensagen 👑",
+      "Ich nehme die Krone, ihr nehmt die Deckel. Fair.",
+      "Das war knapp. Also für euch.",
+      "Die Einsen und ich, wir verstehen uns."
+    ],
+    "scLose": [
+      "Deckelkopf. Immerhin ist mein Kopf warm 🎩",
+      "Ich hab euch gewinnen lassen. Glaubt mir ruhig.",
+      "Meine Würfel haben heute Betriebsausflug.",
+      "13 Deckel und kein einziger Topf. Traurig."
+    ],
+    "mockScLose": [
+      "Der Hut steht dir 😂",
+      "Deckelkopf! Darf ich ein Foto machen?",
+      "Bei dir klappert es. Ach so, die Deckel.",
+      "Nimm es nicht schwer. Die Deckel sind schwer genug."
+    ]
+  }
+}

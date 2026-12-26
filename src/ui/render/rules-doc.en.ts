@@ -2,6 +2,7 @@
  * English twin of rules-doc.ts: rules as data for the rules sheet (render/rules.ts) and the bridge. Logic must stay
  * the same as in the original. Never import statically into the entry chunk.
  */
+import { SC_NAME } from '../../content/texts/schocken-say';
 import {
   AUTO_NEXT_MS,
   CB_HAND,
@@ -27,6 +28,8 @@ import {
   PA_ROLLS,
   PA_SERVED,
   PA_SHORT,
+  SC_AUTO_ONE,
+  SC_CAPS,
   SH_TWO_DECKS,
   shWinMs,
   turnDefault,
@@ -34,7 +37,7 @@ import {
 import type { CbRules, DkRules, GameKind, PaRules, Rules, ShRules, View } from '../../game/types';
 import { CB_SNAP_GRACE_MS, CB_SNAP_SLOW_MS } from '../../game/cabo';
 import { CB_POWER_SECS, paFirstSecs } from '../../game/clock';
-import { LOSER_MARK, ruleTags, unreachable } from '../../game/games';
+import { LOSER_MARK, LOSER_NAME, ruleTags, unreachable } from '../../game/games';
 import { listJoin, num } from '../dom';
 import { legendItems, legendTitle } from './legend';
 import { deviationNotes } from './gamesettings';
@@ -116,11 +119,11 @@ const HOME: Record<string, string[]> = {
   noPass: ['How it goes'],
   // Shithead, without its own section special cards explain the bomb
   two: ['Special cards'],
-  three: ['Special cards'],
+  three: ['Special cards', 'Flip sixes'],
   seven: ['Special cards'],
   ten: ['Special cards'],
   eight: ['Special cards'],
-  nine: ['Special cards'],
+  nine: ['Special cards', 'What a roll is worth'],
   luck: ['How it goes'],
   four: ['Throw in 4s', 'Special cards'],
   // “More time” has the same key in Shithead and Sneak Peek
@@ -157,6 +160,12 @@ const HOME: Record<string, string[]> = {
   save: ['House rules at this table', 'House rules'],
   served: ['House rules at this table', 'House rules'],
   low: ['House rules at this table', 'House rules'],
+  // Shock, three and nine are listed with Shithead
+  halves: ["What it's about"],
+  jule: ['What a roll is worth'],
+  doof: ['What a roll is worth'],
+  hand: ['What a roll is worth'],
+  ones: ['Your turn'],
 };
 
 /** Overview rows from the legend entries, so their texts only live in legend.ts */
@@ -168,7 +177,7 @@ function glanceRows(g: GameKind, r: Rules): { label: string; text: string }[] {
 function timeText(g: GameKind, r: Rules): string {
   const s = r.turnSecs;
   // Sneak Peek and Yacht: the AI plays the whole rest of the turn (playFor in src/net/clock.ts)
-  const was = g === 'cabo' || g === 'pasch' ? 'finishes your turn' : 'plays once for you';
+  const was = g === 'cabo' || g === 'pasch' || g === 'schocken' ? 'finishes your turn' : 'plays once for you';
   const ki = `When time runs out, the AI ${was}, then you carry on as normal. If it runs out three times in a row, the AI keeps playing for you until you play yourself again, tap ready or tap “I'm back”.`;
   switch (g) {
     case 'durak':
@@ -176,6 +185,8 @@ function timeText(g: GameKind, r: Rules): string {
       return `Every turn has ${s} seconds. ${ki} While cards are flying, the clock stops.`;
     case 'pasch':
       return `Every roll has ${s} seconds, in the first round ${paFirstSecs(s)}. The clock restarts after every roll, after the ${(r.pa ?? DEFAULT_RULES.pa).save ? 'last' : 'third'} you get half as long again to score. ${ki}`;
+    case 'schocken':
+      return `Every roll has ${s} seconds, then the clock starts over. ${ki} After the cups go up it waits until the lids are dealt.`;
     case 'cabo':
       return `Every turn has ${s} seconds, the first look in each round ${s * 2}. Discard a card with a power and you get ${CB_POWER_SECS} seconds more. ${ki} The clock only starts once the cards from the turn before have landed.`;
     case 'shithead':
@@ -200,6 +211,8 @@ function sectionsOf(g: GameKind, r: Rules): Secs {
       return rulesCabo(r.cb ?? DEFAULT_RULES.cb);
     case 'pasch':
       return rulesPasch(r.pa ?? DEFAULT_RULES.pa);
+    case 'schocken':
+      return rulesSchocken(r);
     default:
       return unreachable(g);
   }
@@ -675,6 +688,86 @@ function rulesPasch(R: PaRules): Secs {
     sec(
       'Rematch',
       `Whoever has the ${R.low ? 'most' : 'fewest'} points at the end can challenge the winner to a rematch from the result sheet. That counts as ready, the winner gets asked. In the next game, whoever finishes higher wins the duel.`,
+    ),
+  ];
+}
+
+/** Rolls from top to bottom with their lids, the same rows for the legend are in legend.ts */
+function rulesSchocken(r: Rules): Secs {
+  const R = r.sc ?? DEFAULT_RULES.sc;
+  const N = SC_NAME;
+  const title = LOSER_NAME.schocken;
+  const one = R.halves === 1 && !r.stake;
+  const alle = `all ${SC_CAPS}`;
+  const general = `**${N.general}** 6-6-6 to 2-2-2, in one roll, 3 lids.`;
+  const doof = `**${N.doof}** 1-1-2, 2 lids.`;
+  const werte = [
+    `**${N.aus}** 1-1-1, ${alle} lids.`,
+    R.nine && `**${N.nine}** 1-2-2, in one roll, 9 lids.`,
+    R.jule && `**${N.jule}** 1-2-4, in one roll, 7 lids.`,
+    `**${N.schock(6)} to ${N.schock(3)}**, two ones and that number, 6 to 3 lids.`,
+    ...(R.doof ? [doof, general] : [general, doof]),
+    `**${N.street}** 4-5-6 to 1-2-3, in one roll, 2 lids.`,
+    `**${N.plain}**, highest die counts first, 1 lid.`,
+  ].filter((x): x is string => !!x);
+  return [
+    sec(
+      "What it's about",
+      `Three dice, one cup, ${SC_CAPS} lids. Nobody wants the lids. If you end up with ${alle}, you lose the half.`,
+      one
+        ? 'You play one half. Lose it and you lose the game.'
+        : 'You play two halves, each with everyone. If two different people lose one each, only they play the final. Lose both and you lose the whole game right away.' +
+            (R.halves || r.stake ? '' : ` With ${SC_AUTO_ONE} or more people it is just one half.`),
+    ),
+    jsec(
+      'Opening',
+      'Opening roll',
+      'Everyone rolls once, the lowest roll starts. If several people tie for lowest, only they roll again. No lids for this one yet.',
+    ),
+    jsec(
+      'Turn',
+      'Your turn',
+      'Whoever starts the round rolls one to three times. That is also the limit for everyone else.',
+      (R.ones
+        ? 'After each roll you may set ones aside, everything else goes back in the cup. '
+        : 'After each roll you may set dice aside. ') +
+        'They are locked in with your next roll, until then you can take them back. Happy with your roll? Let it stand.',
+      'Your last allowed roll stays under the cup, even for you. If you stop earlier, your dice are open for all to see.',
+    ),
+    sec(
+      'Flip sixes',
+      'You may turn two sixes from one roll into a single one. The other six goes back in the cup and you have to roll again. After your last roll this is no longer possible. ' +
+        (R.three ? 'Three sixes make two ones.' : 'Three sixes also make only a single one, the third may stay.'),
+    ),
+    jsec(
+      'Values',
+      'What a roll is worth',
+      'From top to bottom, followed by the lids.',
+      ...werte,
+      `“In one roll” means all three dice land together and none is locked in. That still works on your second or third try. Otherwise the same roll only counts as “${N.plain}.”`,
+      'If two rolls are equal, the one with fewer tries ranks higher, then the earlier one.' +
+        (R.hand ? ` A ${N.aus} in one roll always beats a collected one.` : ''),
+    ),
+    jsec(
+      'Lids',
+      'Lifting and lids',
+      'Once everyone has rolled, the cups go up one after another. The lowest roll gets as many lids as the highest is worth. They come from the middle. If the middle is empty, the highest roll hands over its own lids.',
+      'Once the middle is empty, you are safe without lids and get to watch the others. Whoever got lids last starts the next round.',
+      `With a ${N.aus}, the lowest roll gets ${alle} lids at once, including the ones already dealt. That ends the half.`,
+    ),
+    jsec(
+      'End',
+      'The end',
+      `Whoever loses is the ${title}. ` +
+        (one
+          ? 'Among everyone else, whoever took the fewest lids wins. Lids you gave away again still count.'
+          : 'The person who lost the other half comes right before them. Among everyone else, whoever took the fewest lids in the game wins. Lids you gave away again still count.'),
+      "If it's a tie, whoever had the highest roll more often wins, then the best single roll. If that is equal too, they share the place and the crown stays where it is.",
+    ),
+    sec('The AI', "The AI doesn't cheat. It knows as little about what is under a cup as you do."),
+    sec(
+      'Rematch',
+      'Whoever loses can ask the winner for a rematch in the results window. That counts as ready, the winner gets asked. In the next game the duel goes to whoever finishes higher.',
     ),
   ];
 }

@@ -4,6 +4,7 @@
  * die native App holt dieselben Daten über die Brücke (Typ RulesDoc in SchnautzKit/BridgeData.swift). Nie statisch ins
  * Einstiegsstück importieren, die Brücke lädt das Modul per import().
  */
+import { SC_NAME } from '../../content/texts/schocken-say';
 import {
   AUTO_NEXT_MS,
   CB_HAND,
@@ -29,6 +30,8 @@ import {
   PA_ROLLS,
   PA_SERVED,
   PA_SHORT,
+  SC_AUTO_ONE,
+  SC_CAPS,
   SH_TWO_DECKS,
   shWinMs,
   turnDefault,
@@ -36,7 +39,7 @@ import {
 import type { CbRules, DkRules, GameKind, PaRules, Rules, ShRules, View } from '../../game/types';
 import { CB_SNAP_GRACE_MS, CB_SNAP_SLOW_MS } from '../../game/cabo';
 import { CB_POWER_SECS, paFirstSecs } from '../../game/clock';
-import { LOSER_MARK, ruleTags, unreachable } from '../../game/games';
+import { LOSER_MARK, LOSER_NAME, ruleTags, unreachable } from '../../game/games';
 import { listJoin, num } from '../dom';
 import { zuWord } from '../helpers';
 import { legendItems, legendTitle } from './legend';
@@ -126,11 +129,11 @@ const HOME: Record<string, string[]> = {
   noPass: ['Ablauf'],
   // Shithead, ohne eigenen Abschnitt erklärt Sonderkarten die Bombe
   two: ['Sonderkarten'],
-  three: ['Sonderkarten'],
+  three: ['Sonderkarten', 'Sechsen drehen'],
   seven: ['Sonderkarten'],
   ten: ['Sonderkarten'],
   eight: ['Sonderkarten'],
-  nine: ['Sonderkarten'],
+  nine: ['Sonderkarten', 'Was ein Wurf wert ist'],
   luck: ['Ablauf'],
   four: ['4er reinwerfen', 'Sonderkarten'],
   // „Mehr Zeit“ heißt in Shithead und Spicker gleich
@@ -167,6 +170,12 @@ const HOME: Record<string, string[]> = {
   save: ['Hausregeln an diesem Tisch', 'Hausregeln'],
   served: ['Hausregeln an diesem Tisch', 'Hausregeln'],
   low: ['Hausregeln an diesem Tisch', 'Hausregeln'],
+  // Schocken, three und nine stehen bei Shithead
+  halves: ['Worum es geht'],
+  jule: ['Was ein Wurf wert ist'],
+  doof: ['Was ein Wurf wert ist'],
+  hand: ['Was ein Wurf wert ist'],
+  ones: ['Dein Zug'],
 };
 
 /** Zeilen der Übersicht aus den Einträgen der Legende, damit ihre Texte nur in legend.ts stehen */
@@ -181,7 +190,7 @@ function glanceRows(g: GameKind, r: Rules): { label: string; text: string }[] {
 function timeText(g: GameKind, r: Rules): string {
   const s = r.turnSecs;
   // Spicker und Pasch: Die KI spielt den ganzen Rest des Zugs (playFor in src/net/clock.ts)
-  const was = g === 'cabo' || g === 'pasch' ? 'deinen Zug zu Ende' : 'einmal für dich';
+  const was = g === 'cabo' || g === 'pasch' || g === 'schocken' ? 'deinen Zug zu Ende' : 'einmal für dich';
   const ki = `Läuft die Zeit ab, spielt die KI ${was}, danach spielst du ganz normal weiter. Läuft sie dreimal hintereinander ab, spielt die KI so lange für dich, bis du wieder selbst spielst, dich bereit meldest oder „Ich bin wieder da“ tippst.`;
   switch (g) {
     case 'durak':
@@ -189,6 +198,8 @@ function timeText(g: GameKind, r: Rules): string {
       return `Jeder Zug hat ${s} Sekunden. ${ki} Solange Karten fliegen, steht die Uhr.`;
     case 'pasch':
       return `Jeder Wurf hat ${s} Sekunden, in der ersten Runde ${paFirstSecs(s)}. Nach jedem Wurf beginnt die Uhr von vorn, nach dem ${(r.pa ?? DEFAULT_RULES.pa).save ? 'letzten' : 'dritten'} bleibt die Hälfte mehr zum Eintragen. ${ki}`;
+    case 'schocken':
+      return `Jeder Wurf hat ${s} Sekunden, danach beginnt die Uhr von vorn. ${ki} Nach dem Lüften wartet sie, bis die Deckel verteilt sind.`;
     case 'cabo':
       return `Jeder Zug hat ${s} Sekunden, das Ansehen zu Beginn jeder Runde ${s * 2}. Legst du eine Karte mit Fähigkeit ab, bekommst du ${CB_POWER_SECS} Sekunden dazu. ${ki} Die Uhr beginnt erst, wenn die Karten vom Zug davor liegen.`;
     case 'shithead':
@@ -213,6 +224,8 @@ function sectionsOf(g: GameKind, r: Rules): Secs {
       return rulesCabo(r.cb ?? DEFAULT_RULES.cb);
     case 'pasch':
       return rulesPasch(r.pa ?? DEFAULT_RULES.pa);
+    case 'schocken':
+      return rulesSchocken(r);
     default:
       return unreachable(g);
   }
@@ -689,6 +702,88 @@ function rulesPasch(R: PaRules): Secs {
     sec(
       'Revanche',
       `Wer am Ende die ${R.low ? 'meisten' : 'wenigsten'} Punkte hat, kann im Ergebnisfenster Revanche gegen den Sieger fordern. Das zählt als bereit, der Sieger wird gefragt. In der nächsten Partie gewinnt das Duell, wer den besseren Platz holt.`,
+    ),
+  ];
+}
+
+/** Würfe von oben nach unten mit ihren Deckeln, dieselben Zeilen für Regeln und Legende stehen in legend.ts */
+function rulesSchocken(r: Rules): Secs {
+  const R = r.sc ?? DEFAULT_RULES.sc;
+  const N = SC_NAME;
+  const title = LOSER_NAME.schocken;
+  const one = R.halves === 1 && !r.stake;
+  const alle = `alle ${SC_CAPS}`;
+  const general = `**${N.general}** 6-6-6 bis 2-2-2, aus einem Wurf, 3 Deckel.`;
+  const doof = `**${N.doof}** 1-1-2, 2 Deckel.`;
+  const werte = [
+    `**${N.aus}** 1-1-1, ${alle} Deckel.`,
+    R.nine && `**${N.nine}** 1-2-2, aus einem Wurf, 9 Deckel.`,
+    R.jule && `**${N.jule}** 1-2-4, aus einem Wurf, 7 Deckel.`,
+    `**${N.schock(6)} bis ${N.schock(3)}**, zwei Einsen und die Zahl, 6 bis 3 Deckel.`,
+    ...(R.doof ? [doof, general] : [general, doof]),
+    `**${N.street}** 4-5-6 bis 1-2-3, aus einem Wurf, 2 Deckel.`,
+    `**${N.plain}**, der höchste Würfel zählt zuerst, 1 Deckel.`,
+  ].filter((x): x is string => !!x);
+  return [
+    sec(
+      'Worum es geht',
+      `Drei Würfel, ein Becher, ${SC_CAPS} Deckel. Die Deckel will niemand haben. Wer ${alle} hat, verliert die Hälfte.`,
+      one
+        ? 'Gespielt wird eine Hälfte. Wer sie verliert, hat die Partie verloren.'
+        : 'Gespielt werden zwei Hälften, jede wieder mit allen. Verlieren zwei Verschiedene je eine, spielen nur sie das Finale. Wer beide verliert, hat gleich die ganze Partie verloren.' +
+            (R.halves || r.stake ? '' : ` Ab ${SC_AUTO_ONE} Leuten ist es nur eine Hälfte.`),
+    ),
+    jsec(
+      'Anwürfeln',
+      'Anwürfeln',
+      'Alle werfen einmal, der niedrigste Wurf beginnt. Liegen unten mehrere gleichauf, werfen nur sie nochmal. Deckel gibt es dafür noch nicht.',
+    ),
+    jsec(
+      'Zug',
+      'Dein Zug',
+      'Wer die Runde beginnt, wirft ein- bis dreimal. So oft dürfen danach auch alle anderen höchstens werfen.',
+      (R.ones
+        ? 'Nach jedem Wurf darfst du Einsen rauslegen, alles andere kommt zurück in den Becher. '
+        : 'Nach jedem Wurf darfst du Würfel rauslegen. ') +
+        'Mit dem nächsten Wurf liegen sie fest, bis dahin kannst du sie zurücknehmen. Reicht dir dein Wurf, lass ihn stehen.',
+      'Dein letzter erlaubter Wurf bleibt unter dem Becher, auch für dich. Hörst du früher auf, liegen deine Würfel offen.',
+    ),
+    sec(
+      'Sechsen drehen',
+      'Zwei Sechsen aus einem Wurf darfst du zu einer Eins machen. Die andere Sechs kommt zurück in den Becher und du musst weiterwerfen. Nach deinem letzten Wurf geht das nicht mehr. ' +
+        (R.three
+          ? 'Aus drei Sechsen werden zwei Einsen.'
+          : 'Auch aus drei Sechsen wird nur eine Eins, die dritte darf liegen bleiben.'),
+    ),
+    jsec(
+      'Werte',
+      'Was ein Wurf wert ist',
+      'Von oben nach unten, dahinter die Deckel.',
+      ...werte,
+      `„Aus einem Wurf“ heißt, alle drei Würfel fallen zusammen und keiner liegt fest. Das geht auch noch im zweiten oder dritten Versuch. Sonst zählt derselbe Wurf nur als „${N.plain}“.`,
+      'Bei gleichem Wurf ist der mit weniger Versuchen höher, danach der frühere.' +
+        (R.hand ? ` ${N.aus} aus einem Wurf ist immer höher als ein gesammelter.` : ''),
+    ),
+    jsec(
+      'Deckel',
+      'Lüften und Deckel',
+      'Haben alle geworfen, gehen die Becher reihum hoch. Der niedrigste Wurf bekommt so viele Deckel, wie der höchste wert ist. Sie kommen aus der Mitte. Ist die leer, gibt der höchste Wurf eigene Deckel ab.',
+      'Sobald die Mitte leer ist, bist du ohne Deckel fein raus und schaust den anderen zu. Die nächste Runde beginnt, wer zuletzt Deckel bekommen hat.',
+      `Bei ${N.aus} bekommt der niedrigste Wurf sofort ${alle} Deckel, auch die schon verteilten. Damit ist die Hälfte vorbei.`,
+    ),
+    jsec(
+      'Ende',
+      'Ende',
+      `Wer verloren hat, ist der ${title}. ` +
+        (one
+          ? 'Von allen anderen gewinnt, wer die wenigsten Deckel kassiert hat. Wieder abgegebene zählen mit.'
+          : 'Direkt davor landet, wer die andere Hälfte verloren hat. Von allen übrigen gewinnt, wer in der Partie die wenigsten Deckel kassiert hat. Wieder abgegebene zählen mit.'),
+      'Bei Gleichstand zählt, wer öfter den höchsten Wurf hatte, danach der beste einzelne Wurf. Ist auch der gleich, teilen sie sich den Platz und die Krone bleibt, wo sie ist.',
+    ),
+    sec('Die KI', 'Die KI schummelt nicht. Was unter einem Becher liegt, weiß sie genauso wenig wie du.'),
+    sec(
+      'Revanche',
+      'Wer verliert, kann im Ergebnisfenster Revanche gegen den Sieger fordern. Das zählt als bereit, der Sieger wird gefragt. In der nächsten Partie gewinnt das Duell, wer den besseren Platz holt.',
     ),
   ];
 }

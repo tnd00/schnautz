@@ -169,6 +169,8 @@ export interface PlayerStats {
   hot?: number;
   /** Shithead und Durak: Summe der Plätze, für den Schnitt */
   places?: number;
+  /** Schocken: so oft Letzter */
+  lost?: number;
   /** Cabo: gerufen, davon mit den wenigsten Punkten, Kamikaze */
   cabos?: number;
   cabosOk?: number;

@@ -63,9 +63,9 @@ function extraRow(r: Rules, g: GameKind, edit: boolean, flip: boolean): string {
       `<b class="st-num snum${flip ? ' st-flip' : ''}">${num(d.value)}</b>` +
       `<button class="stp" data-act="lives" data-d="1" aria-label="one life more"${dis(edit)}>${ICON_PLUS}</button></div></div>`
     );
-  const deck = d.key === 'dk.deck';
+  const act = { 'dk.deck': 'dkdeck', 'cb.target': 'cbtarget', 'sc.halves': 'schalves' }[d.key];
   const btn = (n: number) =>
-    `<button class="st-num seg${d.value === n ? ' on' : ''}" data-act="${deck ? 'dkdeck' : 'cbtarget'}" data-v="${n}" aria-pressed="${d.value === n}"${dis(edit)}>${deck ? deckLabel(n) : num(n)}</button>`;
+    `<button class="st-num seg${d.value === n ? ' on' : ''}" data-act="${act}" data-v="${n}" aria-pressed="${d.value === n}"${dis(edit)}>${d.key === 'cb.target' ? num(n) : deckLabel(n)}</button>`;
   return head + `<div class="segs" role="group" aria-label="${d.title}">${d.options.map(btn).join('')}</div></div>`;
 }
 
@@ -145,7 +145,7 @@ export function openGameSettings(v: View, g: GameKind): void {
 /** Welches Bedienelement den Fokus hat, als Selektor, damit es nach dem Neuzeichnen wieder gefunden wird. */
 function focusKey(el: Element | null): string {
   if (!(el instanceof HTMLElement)) return '';
-  for (const a of ['shrule', 'dkrule', 'cbrule', 'parule', 'rule', 'range']) {
+  for (const a of ['shrule', 'dkrule', 'cbrule', 'parule', 'scrule', 'rule', 'range']) {
     const val = el.dataset[a];
     if (val) return `[data-${a}="${val}"]`;
   }

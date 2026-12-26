@@ -363,6 +363,9 @@ function onAction(a: string, t: HTMLElement, viaCar = false): void {
     case 'dkdeck':
       doAct({ type: 'rules', rules: { dk: { deck: Number(t.dataset.v) } } });
       break;
+    case 'schalves':
+      doAct({ type: 'rules', rules: { sc: { halves: Number(t.dataset.v) } } });
+      break;
     case 'shu':
       shTap('u', i);
       break;
@@ -1213,6 +1216,10 @@ export function initEvents(): void {
     }
     if (t.dataset?.parule) {
       doAct({ type: 'rules', rules: { pa: { [t.dataset.parule]: t.checked } } });
+      return;
+    }
+    if (t.dataset?.scrule) {
+      doAct({ type: 'rules', rules: { sc: { [t.dataset.scrule]: t.checked } } });
       return;
     }
     if (t.dataset?.rule) doAct({ type: 'rules', rules: { [t.dataset.rule]: t.checked } });

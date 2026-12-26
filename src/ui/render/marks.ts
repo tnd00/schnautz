@@ -29,6 +29,10 @@ export function lateOut(v: View, id: string): boolean {
   return !!App.zerHide && v.phase === 'over' && F.includes(id) && place(id) === place(F.at(-1));
 }
 
+/** Schocken: Wer die Partie verloren hat, steht am Ende allein auf dem letzten Platz */
+const loserOf = (v: View): string | undefined =>
+  v.phase === 'over' ? v.players.find((p) => p.place === Object.keys(v.sc?.P ?? {}).length)?.id : undefined;
+
 /** Steht am Partieende im Etikett der Titel samt Zeichen? Verlierer bei Shithead und Durak, König bei Cabo. */
 function labeled(v: View, id: string): boolean {
   switch (v.game) {
@@ -38,6 +42,8 @@ function labeled(v: View, id: string): boolean {
       return v.dk?.durak === id;
     case 'cabo':
       return v.winner === id;
+    case 'schocken':
+      return loserOf(v) === id;
     case 'schnautz':
     case 'pasch':
       return false;
@@ -55,19 +61,22 @@ export function crownTitle(game: GameKind): string {
     case 'durak':
     case 'schnautz':
     case 'pasch':
+    case 'schocken':
       return MARKS.lastWin;
     default:
       return unreachable(game);
   }
 }
 
-/** Wie oft jemand in diesem Spiel schon Verlierer war (Shithead oder Durak). Schnautz und Cabo kennen keinen Titel. */
-export function loserCount(game: GameKind, p: Pick<Player, 'shc' | 'dkc'>): number {
+/** Wie oft jemand in diesem Spiel schon den Titel fürs Verlieren trug. Schnautz, Cabo und Pasch kennen keinen. */
+export function loserCount(game: GameKind, p: Pick<Player, 'shc' | 'dkc' | 'stats'>): number {
   switch (game) {
     case 'shithead':
       return num(p.shc);
     case 'durak':
       return num(p.dkc);
+    case 'schocken':
+      return num(p.stats?.schocken?.lost);
     case 'schnautz':
     case 'cabo':
     case 'pasch':

@@ -42,15 +42,7 @@
  * pts (Abbruch): weniger verlorene Hälften, dann weniger kassierte Deckel.
  */
 import { rnd } from './cards';
-import {
-  DEFAULT_RULES,
-  MAX_SEATS,
-  MIN_SEATS,
-  SC_AUTO_ONE,
-  SC_CAPS,
-  SC_DICE,
-  SC_ROLLS,
-} from './constants';
+import { DEFAULT_RULES, MAX_SEATS, MIN_SEATS, SC_AUTO_ONE, SC_CAPS, SC_DICE, SC_ROLLS } from './constants';
 import { reignOf, setReign } from './games';
 import type { GameLogic } from './lazy-games';
 import { phaseReject, rj, type Reject } from './reject';
@@ -397,6 +389,7 @@ function scEnd(st: State, S: ScState, loser: string): void {
     if (!p.place || p.late) continue;
     const ps = statsOf(p, 'schocken');
     ps.places = (ps.places ?? 0) + p.place;
+    if (p.id === loser) ps.lost = (ps.lost ?? 0) + 1;
   }
   st.players.forEach((p) => (p.ready = false));
   addLog(st, {
@@ -428,6 +421,5 @@ export const scLogic: GameLogic = {
   // Wer in dieser Hälfte raus ist, spielt die nächste wieder mit. Im Finale sind es nur noch zwei
   live: (t) => t.players.filter((p) => !!t.sc && p.id in t.sc.P && (t.sc.half < 3 || t.sc.lost.includes(p.id))),
   resetRules: () => ({ sc: { ...DEFAULT_RULES.sc } }),
-  pts: (t, id) =>
-    t.sc && id in t.sc.P ? -(1000 * t.sc.lost.filter((x) => x === id).length + (t.sc.got[id] ?? 0)) : 0,
+  pts: (t, id) => (t.sc && id in t.sc.P ? -(1000 * t.sc.lost.filter((x) => x === id).length + (t.sc.got[id] ?? 0)) : 0),
 };

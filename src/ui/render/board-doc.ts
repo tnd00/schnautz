@@ -39,6 +39,7 @@ export function placesGame(g: GameKind): boolean {
     case 'durak':
     case 'cabo':
     case 'pasch':
+    case 'schocken':
       return true;
     case 'schnautz':
       return false;
@@ -107,7 +108,7 @@ export function table(v: View, g: GameKind): { rows: Row[]; cols: Col[] } {
       : b.s.wins - a.s.wins || num(a.s.coasters) - num(b.s.coasters) || num(b.s.hot) - num(a.s.hot),
   );
   // Tipp-Punkte als eigene Spalte, sobald bei Shithead oder Durak jemand getippt hat
-  const tips = sh && g !== 'cabo' && g !== 'pasch' && rows.some((r) => num(r.s.bets) > 0);
+  const tips = sh && (g === 'shithead' || g === 'durak') && rows.some((r) => num(r.s.bets) > 0);
   return { rows, cols: columns(g, tips) };
 }
 
