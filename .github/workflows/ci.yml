@@ -69,7 +69,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
+      # Auf main spielen die langen Partien ganz bis zum Schluss, sonst kürzt sie der Zeitraffer (KURZ in helpers.ts)
       - run: npm run test:e2e -- --shard=${{ matrix.teil }}/6
+        env:
+          PW_VOLL: ${{ github.ref == 'refs/heads/main' && '1' || '' }}
       - uses: actions/upload-artifact@v7
         if: failure()
         with:

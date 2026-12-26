@@ -38,6 +38,8 @@ import '../../src/ui/cabo/kino';
 
 const net = vi.hoisted(() => ({ doAct: vi.fn(), render: vi.fn() }));
 vi.mock('../../src/net/dispatch', () => ({ doAct: net.doAct }));
+// Die Finger am Web-Tisch hängen sich an window, das gibt es hier nicht
+vi.mock('../../src/ui/cabo/hold', async (orig) => ({ ...(await orig<object>()), initHold: () => undefined }));
 vi.mock('../../src/ui/render/index', async (orig) => ({
   ...(await orig<typeof import('../../src/ui/render/index')>()),
   render: net.render,

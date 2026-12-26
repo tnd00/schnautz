@@ -139,7 +139,7 @@ test('W78: Spicker als Szene, Ansehen, Tauschen, Zählshow, letzte Runde ohne Ve
   await send(app, { t: 'daneben' });
   await expect.poll(async () => !!(await last(app))!.s.ergebnis, { timeout: 1_500 }).toBe(true);
 
-  // Letzte Runde: Bis zur Enthüllung steht der alte Stand da und niemand ist König
+  // Letzte Runde: Nach der Zählshow steigen die Stände einmal (Q6), König ist bis zur Enthüllung niemand
   await neu();
   await watchZer(app);
   const m = await rufen(95);
@@ -147,12 +147,16 @@ test('W78: Spicker als Szene, Ansehen, Tauschen, Zählshow, letzte Runde ohne Ve
   const end = (await scenes(app)).slice(m);
   const at = end.findIndex((x) => x.s.ergebnis);
   expect(at).toBeGreaterThan(0);
-  for (const x of end.slice(0, at)) {
+  const neuer = punkte(end[at].s);
+  const stieg = end.findIndex((x) => schritte([x], 'zaehlen').length > 0);
+  expect(stieg).toBeGreaterThan(0);
+  expect(stieg).toBeLessThan(at);
+  for (const [i, x] of end.slice(0, at).entries()) {
     expect(signs(x.s)).toEqual([]);
-    expect(punkte(x.s)).toEqual([95, 95]);
+    expect(punkte(x.s)).toEqual(i < stieg ? [95, 95] : neuer);
     expect(x.text).not.toMatch(/"(?:getroffen|vorn|verlierer|koenig)"/);
   }
-  expect(schritte(end.slice(0, at), 'zaehlen')).toEqual([]);
+  expect(schritte(end.slice(0, at), 'zaehlen')).toMatchObject([{ platz: aid, von: 95, nach: neuer[0] }]);
   // Am Ende trägt das Etikett die Krone, dann steht kein zweites Zeichen am Namen (wie am Web-Tisch)
   expect(signs(end[at].s)).toEqual([]);
   expect(end[at].s.plaetze.map((p) => (p.etikett as { symbol?: string } | undefined)?.symbol)).toContain('krone');

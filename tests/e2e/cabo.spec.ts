@@ -25,15 +25,18 @@ import {
   chooseGame,
   closeAll,
   desktop,
+  devJump,
   Errors,
   hostTable,
   joinTable,
+  KURZ,
   lobbyTab,
   mustView,
   myId,
   phone,
   playerCount,
   startGame,
+  unlockDev,
   view,
   waitForPhase,
   withSettings,
@@ -121,18 +124,23 @@ function lastDeal(v: View): number {
   return 0;
 }
 
-/** Spielt über die Oberfläche, bis die Partie vorbei ist. */
-async function playToEnd(pages: Page[], check?: (p: Page, v: View, me: string) => Promise<void>): Promise<void> {
+/** Spielt über die Oberfläche, bis die Partie vorbei ist. Gilt `genug`, spielt der Zeitraffer den Rest (KURZ) */
+async function playToEnd(
+  pages: Page[],
+  check: (p: Page, v: View, me: string) => Promise<void>,
+  genug: () => boolean,
+): Promise<void> {
   const ids = await Promise.all(pages.map((p) => myId(p)));
   for (let k = 0; k < 3000; k++) {
     let over = true;
     for (let i = 0; i < pages.length; i++) {
       const v = await mustView(pages[i]);
       if (v.phase !== 'over') over = false;
-      if (check) await check(pages[i], v, ids[i]);
+      await check(pages[i], v, ids[i]);
       if (await cbMove(pages[i], v, ids[i], i === 0)) await pages[i].waitForTimeout(250);
     }
     if (over) return;
+    if (KURZ && genug()) return devJump(pages[0], 'cb-win', ['over']);
     await pages[0].waitForTimeout(150);
   }
   throw new Error('Cabo ist nicht zu Ende gegangen');
@@ -152,7 +160,9 @@ async function chooseCabo(host: Page, short = true): Promise<void> {
 test('Cabo gegen drei KIs bis zum Ende', async ({ browser }) => {
   test.setTimeout(6 * 60_000);
   const errors = new Errors();
-  const host = errors.watch(await (await desktop(browser)).newPage(), 'host');
+  const hctx = await desktop(browser);
+  await unlockDev(hctx);
+  const host = errors.watch(await hctx.newPage(), 'host');
   await hostTable(host, 'Tahna');
   // Testmodus: KIs ziehen flott, die echte Taktung prüfen die Partien zwischen zwei Browsern
   await quickBots(host);
@@ -170,7 +180,17 @@ test('Cabo gegen drei KIs bis zum Ende', async ({ browser }) => {
   await cbMove(host, v0, me, true);
   await expect(host.locator('#me .cbslot.seen')).toHaveCount(2);
   await expect(host.locator('#me .cbslot.seen')).toHaveCount(0, { timeout: 6000 });
-  await playToEnd([host]);
+  // Eine ganze Runde samt Zählshow und dem Beginn der nächsten
+  let ended = false;
+  let weiter = false;
+  await playToEnd(
+    [host],
+    async (_p, v) => {
+      if (v.phase === 'end') ended = true;
+      if (ended && v.phase === 'play') weiter = true;
+    },
+    () => weiter,
+  );
   await waitForPhase(host, ['over'], 30_000);
   await expect(host.locator('#overlay .result h2')).toContainText(/Spicker-König|Unentschieden/, { timeout: 30_000 });
   const end = await mustView(host);
@@ -181,7 +201,9 @@ test('Cabo gegen drei KIs bis zum Ende', async ({ browser }) => {
 test('zwei Browser spielen Cabo, fremde Karten bleiben geheim', async ({ browser }) => {
   test.setTimeout(6 * 60_000);
   const errors = new Errors();
-  const host = errors.watch(await (await desktop(browser)).newPage(), 'host');
+  const hctx = await desktop(browser);
+  await unlockDev(hctx);
+  const host = errors.watch(await hctx.newPage(), 'host');
   const code = await hostTable(host, 'Tahna');
   await chooseCabo(host);
   const guest = errors.watch(await (await phone(browser)).newPage(), 'gast');
@@ -196,54 +218,58 @@ test('zwei Browser spielen Cabo, fremde Karten bleiben geheim', async ({ browser
   const axed = new Set<string>();
   const hostId = await myId(host);
   const guestId = await myId(guest);
-  await playToEnd([host, guest], async (p, v, me) => {
-    // Ohne KIs steht der Tisch, bis jemand zieht: Eine Seite ist dran, die andere wartet. Vor dem Zug der Person am
-    // Zug, deshalb bei beiden Seiten
-    if (axed.size < 4 && v.phase === 'play' && v.cb && !v.cb.hold && !v.cb.power) {
-      const turn = v.players[v.turn]?.id;
-      for (const [pg, id, size] of [
-        [host, hostId, '1280x860'],
-        [guest, guestId, '390x844'],
-      ] as const) {
-        const where = `${id === turn ? 'eigener Zug' : 'Warten'} ${size}`;
-        if (axed.has(where)) continue;
-        axed.add(where);
-        await settle(pg);
-        await axeCheck(pg, { include: '#scr-game', exclude: '#fly', disable: AXE_OFF, where: `Cabo ${where}` });
+  await playToEnd(
+    [host, guest],
+    async (p, v, me) => {
+      // Ohne KIs steht der Tisch, bis jemand zieht: Eine Seite ist dran, die andere wartet. Vor dem Zug der Person am
+      // Zug, deshalb bei beiden Seiten
+      if (axed.size < 4 && v.phase === 'play' && v.cb && !v.cb.hold && !v.cb.power) {
+        const turn = v.players[v.turn]?.id;
+        for (const [pg, id, size] of [
+          [host, hostId, '1280x860'],
+          [guest, guestId, '390x844'],
+        ] as const) {
+          const where = `${id === turn ? 'eigener Zug' : 'Warten'} ${size}`;
+          if (axed.has(where)) continue;
+          axed.add(where);
+          await settle(pg);
+          await axeCheck(pg, { include: '#scr-game', exclude: '#fly', disable: AXE_OFF, where: `Cabo ${where}` });
+        }
       }
-    }
-    if (p !== guest || !v.cb || (v.phase !== 'play' && v.phase !== 'peek')) return;
-    const C = v.cb;
-    // Verdeckte Karten sind für den Gast nur Plätze ohne Wert, auch die eigenen
-    Object.values(C.P).forEach((row) => row.forEach((s) => expect(!!s.c).toBe(!!s.up)));
-    expect(typeof C.deck).toBe('number');
-    // Was der Host vom Stapel zieht, sieht der Gast nicht. Wissen bekommen nur KIs
-    if (C.hold && C.hold.by !== me && C.hold.from === 'deck') expect(C.hold.c).toBeUndefined();
-    expect(C.know).toBeUndefined();
-    C.reveal?.items.forEach((x) => expect(typeof x.c).toBe('string'));
-    if (checked++ % 10 === 0) expect(await fitFindings(guest, ['#me'])).toEqual([]);
-    // Einmal beim Gast: Stapel per Finger auf „gezogen“. Der Geist liegt, bis die Antwort des Gastgebers da ist
-    if (!dragged && v.phase === 'play' && v.players[v.turn]?.id === me && !C.hold && !C.power && C.deck > 0) {
-      await dragReady(guest);
-      await dragIdle(guest);
-      await drag(guest, guest.locator(DECK).last(), guest.locator(HOLD_DROP));
-      await expect.poll(async () => (await mustView(guest)).cb?.hold?.by).toBe(me);
-      await expect(guest.locator(GHOST)).toHaveCount(0);
-      dragged = true;
-      return;
-    }
-    // Einmal beim Gast: eigene Karte antippen, während der Gastgeber dran ist. Ohne KIs steht der Tisch dabei still,
-    // der Gastgeber zieht erst im nächsten Durchgang. Der Grund steht am Tisch und es geht kein Zug raus
-    if (told || v.phase !== 'play' || v.players[v.turn]?.id === me || !C.P[me]?.length) return;
-    const hv = await mustView(host);
-    if (hv.phase !== 'play' || hv.cb?.t !== C.t || hv.players[hv.turn]?.id === me) return;
-    await expect(guest.locator('#announce .ann')).toHaveCount(0, { timeout: 20_000 });
-    // Gesperrt mit Grund (aria-disabled): Playwright tippt nur mit force, ein Mensch kann es immer
-    await guest.locator('#me .cbslot[data-act=cbm][aria-disabled=true]').first().click({ force: true });
-    await expect(guest.locator('#fly .nopelbl')).toContainText('Du bist gerade nicht dran.');
-    expect((await mustView(host)).cb?.t).toBe(C.t);
-    told = true;
-  });
+      if (p !== guest || !v.cb || (v.phase !== 'play' && v.phase !== 'peek')) return;
+      const C = v.cb;
+      // Verdeckte Karten sind für den Gast nur Plätze ohne Wert, auch die eigenen
+      Object.values(C.P).forEach((row) => row.forEach((s) => expect(!!s.c).toBe(!!s.up)));
+      expect(typeof C.deck).toBe('number');
+      // Was der Host vom Stapel zieht, sieht der Gast nicht. Wissen bekommen nur KIs
+      if (C.hold && C.hold.by !== me && C.hold.from === 'deck') expect(C.hold.c).toBeUndefined();
+      expect(C.know).toBeUndefined();
+      C.reveal?.items.forEach((x) => expect(typeof x.c).toBe('string'));
+      if (checked++ % 10 === 0) expect(await fitFindings(guest, ['#me'])).toEqual([]);
+      // Einmal beim Gast: Stapel per Finger auf „gezogen“. Der Geist liegt, bis die Antwort des Gastgebers da ist
+      if (!dragged && v.phase === 'play' && v.players[v.turn]?.id === me && !C.hold && !C.power && C.deck > 0) {
+        await dragReady(guest);
+        await dragIdle(guest);
+        await drag(guest, guest.locator(DECK).last(), guest.locator(HOLD_DROP));
+        await expect.poll(async () => (await mustView(guest)).cb?.hold?.by).toBe(me);
+        await expect(guest.locator(GHOST)).toHaveCount(0);
+        dragged = true;
+        return;
+      }
+      // Einmal beim Gast: eigene Karte antippen, während der Gastgeber dran ist. Ohne KIs steht der Tisch dabei still,
+      // der Gastgeber zieht erst im nächsten Durchgang. Der Grund steht am Tisch und es geht kein Zug raus
+      if (told || v.phase !== 'play' || v.players[v.turn]?.id === me || !C.P[me]?.length) return;
+      const hv = await mustView(host);
+      if (hv.phase !== 'play' || hv.cb?.t !== C.t || hv.players[hv.turn]?.id === me) return;
+      await expect(guest.locator('#announce .ann')).toHaveCount(0, { timeout: 20_000 });
+      // Gesperrt mit Grund (aria-disabled): Playwright tippt nur mit force, ein Mensch kann es immer
+      await guest.locator('#me .cbslot[data-act=cbm][aria-disabled=true]').first().click({ force: true });
+      await expect(guest.locator('#fly .nopelbl')).toContainText('Du bist gerade nicht dran.');
+      expect((await mustView(host)).cb?.t).toBe(C.t);
+      told = true;
+    },
+    () => told && dragged && axed.size === 4,
+  );
   expect(told, 'Gast hat eine eigene Karte angetippt, während der Gastgeber dran war').toBe(true);
   expect(dragged, 'Gast hat per Finger vom Stapel gezogen').toBe(true);
   expect([...axed].sort(), 'axe hat eigenen Zug und Warten an PC und Handy geprüft').toHaveLength(4);

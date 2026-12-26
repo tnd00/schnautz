@@ -208,7 +208,7 @@ function seat(v: View, p: Player, b0: View): J {
   const at = placeOf(v, p.id);
   const cup = cupAt(v, p.id);
   // Name des Wurfs als Etikett, beim Lüften erst mit der zweiten Szene (die erste nennt ihn im Kino)
-  const name = cup && SC.show?.step !== 1 ? cupName(v, cup) || SC_UI.under : '';
+  const name = cup && SC.show?.step !== 1 ? cupName(v, cup) || TISCH_SC.hidden : '';
   if (m && !m.tag && name && v.phase !== 'over') m.tag = { text: name, kind: 'plain' };
   const mein = me ? spec.me(b0) : null;
   const lost = v.phase === 'over' ? 0 : lostHalves(v, p.id);

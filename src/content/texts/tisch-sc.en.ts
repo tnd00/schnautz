@@ -6,6 +6,8 @@
 export const TISCH_SC = {
   /** Three slots in front of a seat without a roll */
   empty: 'no roll yet',
+  /** Label at the seat while something is under the cup. Short, there is little room with eight people */
+  hidden: 'hidden',
   /** Line at the seat when there is no room for the dice */
   short: (caps: string, cup: string): string => (cup ? `${caps} · ${cup}` : caps),
 };

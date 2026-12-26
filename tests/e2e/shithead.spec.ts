@@ -29,11 +29,13 @@ import {
   chooseGame,
   closeAll,
   desktop,
+  devJump,
   Errors,
   fillWithBots,
   fitFindings,
   hostTable,
   joinTable,
+  KURZ,
   menuConfirm,
   mustView,
   myId,
@@ -41,6 +43,7 @@ import {
   seqBusy,
   view,
   startGame,
+  unlockDev,
   waitForChange,
   waitForPhase,
   withSettings,
@@ -127,7 +130,9 @@ test('zwei Browser spielen Shithead bis zum Ende', async ({ browser }) => {
   // Zwei einfache Testspieler brauchen manchmal lange, bis einer verliert
   test.setTimeout(15 * 60_000);
   const errors = new Errors();
-  const host = errors.watch(await (await desktop(browser)).newPage(), 'host');
+  const hctx = await desktop(browser);
+  await unlockDev(hctx);
+  const host = errors.watch(await hctx.newPage(), 'host');
   const guest = errors.watch(await (await phone(browser)).newPage(), 'gast');
   const code = await hostTable(host, 'Tahna');
   await joinTable(guest, code, 'Lena');
@@ -184,6 +189,11 @@ test('zwei Browser spielen Shithead bis zum Ende', async ({ browser }) => {
       const v = await mustView(host);
       if (v.phase === 'over') break;
       if (v.sh?.win) wins++;
+      // Bis hierher lief alles, was nur im Browser zu sehen ist, den Rest spielt der Zeitraffer
+      if (KURZ && moves >= 30 && wins + quick.shthrow > 0) {
+        await devJump(host, 'sh-any', ['over']);
+        break;
+      }
       let moved = false;
       for (const p of pages) {
         const q = await quickMove(p);

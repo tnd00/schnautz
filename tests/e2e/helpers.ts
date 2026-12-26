@@ -376,6 +376,12 @@ export async function unlockDev(ctx: BrowserContext): Promise<void> {
 }
 
 /**
+ * Lange Partien brechen ab, sobald alles geprüft ist, und springen mit `devJump` ans Ende. Mit PW_VOLL=1 (in der CI auf
+ * main) spielen sie wie früher bis zum Schluss über die Oberfläche.
+ */
+export const KURZ = !process.env.PW_VOLL;
+
+/**
  * Zeitraffer aus dem Dev-Menü (`src/dev/menu.ts`), etwa sh-any, dk-any, cb-win, sz-win, sz-round oder cb-round.
  * Er sucht höchstens 20 Sekunden und meldet sonst „Keine passende Partie gefunden“. Unter Last (volle E2E-Reihe) reicht
  * das bei Cabo zu acht manchmal nicht, deshalb bis zu fünf Versuche.
