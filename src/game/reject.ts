@@ -168,6 +168,8 @@ export const REJECT_CODES = [
   'pa.callDone',
   'pa.noCall',
   'pa.order',
+  // Nur in der Oberfläche (paWhy in src/ui/pasch/table.ts), der Gastgeber nimmt den Wurf an
+  'pa.five',
   // Schocken. Den Würfel-Index gibt es nur bei krummen Nachrichten, die Oberfläche schickt ihn nie
   'sc.noRoll',
   'sc.noDie',

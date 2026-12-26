@@ -18,7 +18,7 @@ import { paStichMs } from '../ceremony-plan';
 import { turnId } from '../helpers';
 import { paSpent, stichTimes } from './logic';
 import { skinCheck, skinLanded } from './skin';
-import { PA, rollSeed } from './table';
+import { cupWhy, PA, rollSeed } from './table';
 import { cupSlide, cupWiggle, flyIn, isShaking } from './throw';
 
 type Rects = Map<string, DOMRect>;
@@ -89,12 +89,14 @@ function settle(v: View, fxMs = 0): void {
   // Der native Tisch hat keine Klassen: Seine Szene bekommt die Punkte erst durch neues Bauen
   watch.table?.();
   const P = v.pa;
-  if (!P || P.s || !paSpent(v, turnId(v))) return;
+  // Nichts mehr zu werfen: verbraucht, oder es liegt mein Pasch (W125), dann sperrt sich der Becher
+  const done = (w: View): boolean => paSpent(w, turnId(w)) || cupWhy(w)?.e === 'pa.five';
+  if (!P || P.s || !done(v)) return;
   const key = `${v.games}:${P.t}`;
   setTimeout(
     () => {
       const now = App.view;
-      if (now?.game !== 'pasch' || PA.land || `${now.games}:${now.pa?.t}` !== key || !paSpent(now, turnId(now))) return;
+      if (now?.game !== 'pasch' || PA.land || `${now.games}:${now.pa?.t}` !== key || !done(now)) return;
       const before = diceRects();
       App.anim = {};
       render();

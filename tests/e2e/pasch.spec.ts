@@ -504,6 +504,23 @@ test('Handy schütteln: Becher wird groß und wackelt, der Knopf ruckelt, Würfe
   await settled(guest);
   expect(await shownDice(guest)).toEqual([3, 3, 4, 5, 6]);
 
+  // W125: Wer sich freut, würfelt nichts neu. Erst nach dem Halten eines Würfels wirft Schütteln wieder
+  const t0 = await now(guest);
+  await motion(guest, 22, 4);
+  await expectMsg(guest, t0, /^fieldlbl .*Dein Wurf bleibt liegen/);
+  await expect(guest.locator('body.pashaking')).toHaveCount(0);
+  await motion(guest, 0, 6);
+  expect((await lastRoll(host))?.r).toBe(1);
+  await guest.locator('#center .pdie[data-i="0"]').tap();
+  await expect.poll(async () => (await view(host))?.pa?.held[0]).toBe(true);
+  await expect(async () => {
+    await motion(guest, 22, 4);
+    await expect(guest.locator('body.pashaking')).toHaveCount(1, { timeout: 200 });
+  }).toPass();
+  await motion(guest, 0, 6);
+  await expect.poll(async () => (await lastRoll(host))?.r).toBe(2);
+  await settled(guest);
+
   // Nicht dran: Schütteln tut nichts
   await setTurn(host, tahna, 0, [0, 0, 0, 0, 0]);
   await expect.poll(async () => (await view(guest))?.pa?.roll).toBe(0);

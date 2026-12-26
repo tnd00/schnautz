@@ -8,13 +8,14 @@
  * - Kurzer Tipp, Enter oder Leertaste: geradeaus mit mittlerem Schwung (über paTap in ./input.ts).
  * - Handy schütteln (./shake.ts): Klappern ab zwei, drei Schüttlern, Wurf, sobald das Handy ruhig ist. In der App
  *   meldet die Brücke Beginn und Ende (`paShake`), Klappern und Wackeln sind dieselben. Rührt dort ein Finger den
- *   Becher (W87), klappert er genauso und endet ohne Wurf.
+ *   Becher (W87), klappert er genauso und endet ohne Wurf. Ab dem zweiten Wurf erst nach dem Halten (`shakeLock`).
  *
  * Beim Werfer fliegen die Würfel sofort los (`PEND`) und landen, sobald die Ansicht des Gastgebers die Augen bringt,
  * bei einer Ablehnung rollen sie zurück in den Becher. Bei allen anderen kommen sie vom Platz des Werfers mit derselben
  * Bahn aus `fl` und Lognummer (`flyIn`, aufgerufen aus paFlights in ./fx.ts). Fliegende Würfel sind 3D-Würfel aus CSS
  * in der Ebene #pafly, der liegende Würfel am Tisch bleibt bis zur Landung unsichtbar (`PA.air`).
  */
+import { PA_SAY } from '../../content/texts/pasch-say';
 import { PA_DICE } from '../../game/constants';
 import type { Action, LogEntry, PaFling, View } from '../../game/types';
 import { ffwdAt } from '../../game/view';
@@ -22,12 +23,13 @@ import { doAct } from '../../net/dispatch';
 import { haptic } from '../a11y/haptic';
 import { App, watch as app } from '../app';
 import { reduceMotion } from '../dom';
-import { noteTap, showReject } from '../feedback';
+import { emit, noteTap, showReject } from '../feedback';
 import { frameOpen, onFrame } from '../frame-pause';
 import { turnId } from '../helpers';
 import { calm, prefs } from '../prefs';
 import { startSample } from '../samples';
 import { audio, master, sfx, unlockAudio } from '../sound';
+import { whyText } from '../table/hand';
 import {
   cubeTurn,
   flightMs,
@@ -696,18 +698,39 @@ function onCancel(e: PointerEvent): void {
 }
 
 /**
- * Darf gerade geschüttelt werden: mein Zug mit Würfen übrig, Tisch sichtbar, kein Fenster, Menü oder Eingabefeld.
+ * Könnte gerade geschüttelt werden: mein Zug, kein Wurf unterwegs, Tisch sichtbar, kein Fenster, Menü oder Eingabefeld.
  * `finger`: Am nativen Tisch rührt ein Finger den Becher (W87), das geht auch ohne „Schütteln zum Würfeln“
  */
-function shakeOk(finger = false): boolean {
+function shakeView(finger: boolean): View | null {
   const v = App.view;
-  if (!v || v.game !== 'pasch' || v.phase !== 'play' || turnId(v) !== App.me || HOLD.id !== -1) return false;
-  if (document.hidden || frameOpen() || !(finger || prefs().shake) || !cupReady(v)) return false;
-  if (!document.querySelector('#scr-game')?.getClientRects().length) return false;
-  if (document.querySelector('#modal')?.childElementCount) return false;
+  if (!v || v.game !== 'pasch' || v.phase !== 'play' || turnId(v) !== App.me || HOLD.id !== -1) return null;
+  if (document.hidden || frameOpen() || !(finger || prefs().shake) || App.busy || PEND) return null;
+  if (!document.querySelector('#scr-game')?.getClientRects().length) return null;
+  if (document.querySelector('#modal')?.childElementCount) return null;
   const menu = document.getElementById('menu');
-  if ((menu && !menu.hidden) || document.body.classList.contains('emoopen')) return false;
-  return !document.activeElement?.matches('input, textarea, select, [contenteditable="true"]');
+  if ((menu && !menu.hidden) || document.body.classList.contains('emoopen')) return null;
+  return document.activeElement?.matches('input, textarea, select, [contenteditable="true"]') ? null : v;
+}
+
+/**
+ * W125: Warum der Wurf beim Schütteln liegen bleibt, obwohl ich noch Würfe habe. Es ist schon ein Pasch, oder ich habe
+ * seit der Landung keinen Würfel gehalten oder freigegeben: Wer sich freut, soll nichts aus Versehen neu würfeln.
+ * Tippen, Wischen, Rühren sowie Halten und Loslassen fragen hier nicht. '' heißt, dass Schütteln wirft.
+ */
+export function shakeLock(v: View): string {
+  if (!v.pa?.roll || v.pa.s) return '';
+  const no = paWhy(v, rollAct(v));
+  if (no) return no.e === 'pa.five' ? (whyText(no) ?? '') : '';
+  return PA.grip ? '' : PA_SAY.shakeLock;
+}
+const lockNow = (): string => {
+  const v = shakeView(false);
+  return v ? shakeLock(v) : '';
+};
+
+function shakeOk(finger = false): boolean {
+  const v = shakeView(finger);
+  return cupReady(v) && (finger || !shakeLock(v));
 }
 
 /**
@@ -717,8 +740,9 @@ function shakeOk(finger = false): boolean {
  * watchShake, damit der Becher nicht weiterklappert, wenn etwa die Uhr den Zug beendet.
  * stop (W87) beendet das Klappern ohne Wurf und vergisst jedes start, auch ein wartendes. Ohne start tut es nichts und
  * gilt trotzdem als erledigt. Die Sperre nach einem Wurf (`fly`, `grace`) bleibt.
+ * Bleibt der Wurf liegen (`shakeLock`), kommt auf start der Satz dazu zurück, sein end tut dann nichts.
  */
-export function paShake(phase: 'start' | 'end' | 'stop', finger = false): boolean {
+export function paShake(phase: 'start' | 'end' | 'stop', finger = false): boolean | string {
   if (phase === 'stop') {
     clearTimeout(appDue);
     Object.assign(APP_SHAKE, { armed: -1, held: -1, pend: -1 });
@@ -728,6 +752,12 @@ export function paShake(phase: 'start' | 'end' | 'stop', finger = false): boolea
   const v = App.view;
   const run = appShakeStep(APP_SHAKE, phase, shakeOk(finger) && !!v, performance.now());
   if (run === 'hold') return true;
+  if (run === 'stop') stopShake();
+  const lock = phase === 'start' && !finger ? lockNow() : '';
+  if (lock) {
+    Object.assign(APP_SHAKE, { pend: -1, held: performance.now() });
+    return lock;
+  }
   if (run === 'wait') {
     // Kurz nach der Landung: das start gilt erst nach der Nachlaufzeit, falls bis dahin kein end kam
     clearTimeout(appDue);
@@ -741,7 +771,6 @@ export function paShake(phase: 'start' | 'end' | 'stop', finger = false): boolea
     );
     return true;
   }
-  if (run === 'stop') stopShake();
   if (!v || (run !== 'start' && run !== 'throw')) return false;
   if (run === 'throw') {
     throwDice(v, { a: 0, v: 60 });
@@ -790,12 +819,25 @@ export function initThrow(): void {
     clearTimeout(HOLD.timer);
     stopShake();
   });
-  watchShake(shakeOk, (ev) => {
-    const v = App.view;
-    if (ev.ev === 'stop' || !v) return stopShake();
-    if (ev.ev === 'start') return startShake(v);
-    throwDice(v, { a: 0, v: ev.v });
-  });
+  // W125: Begann die Geste, als der Wurf liegen bleiben sollte, wirft auch ihr Ende nicht
+  let dull = false;
+  let told = '';
+  watchShake(
+    () => shakeOk() || !!lockNow(),
+    (ev) => {
+      const v = App.view;
+      if (ev.ev === 'stop' || !v) return stopShake();
+      if (ev.ev === 'throw') return dull ? shakeFree() : throwDice(v, { a: 0, v: ev.v });
+      const why = lockNow();
+      dull = !!why;
+      if (!why) return startShake(v);
+      // Einmal je Wurf, und nie, bevor er liegt
+      const key = `${v.games}:${v.pa?.t}:${v.pa?.roll}`;
+      if (PA.land || told === key) return;
+      told = key;
+      emit({ level: 'small' }, { text: why, now: true });
+    },
+  );
 }
 
 /** Tisch verlassen oder neue Partie: nichts fliegt mehr, nichts klappert */

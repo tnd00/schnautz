@@ -61,7 +61,7 @@ export const RUHIG = {
 
 /** Alles, was nur dieses Gerät weiß, wie nach dem Laden */
 export function leer(): void {
-  Object.assign(PA, { open: false, call: false, land: false, shut: false });
+  Object.assign(PA, { open: false, call: false, land: false, shut: false, grip: false });
   PA.pend.clear();
   PA.air.clear();
 }

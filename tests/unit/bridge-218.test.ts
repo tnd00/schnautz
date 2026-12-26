@@ -350,5 +350,9 @@ describe('Schütteln (shake)', () => {
     br.frame.send(load('befehl-shake-stop.json'));
     expect(shake).toHaveBeenLastCalledWith('stop', undefined);
     expect(errors()).toHaveLength(2);
+    // W125: Der Wurf bleibt liegen, der Haken sagt den Satz dazu
+    registerUI('pasch', { shake: () => 'Bleibt liegen.' } as never);
+    br.frame.send(load('befehl-shake-start.json'));
+    expect(errors().at(-1)).toEqual({ e: 'error', op: 'shake', code: 'shake.lock', text: 'Bleibt liegen.' });
   });
 });
