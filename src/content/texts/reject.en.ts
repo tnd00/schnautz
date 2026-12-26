@@ -10,7 +10,7 @@ export interface RejectCtx {
 }
 
 /** Zugriff auf die Argumente beim Rendern. null heißt: fehlt oder passt nicht, dann gilt der Rückfall. */
-interface Fill {
+export interface Fill {
   /** Ist das Argument der eigene Platz? */
   me: (k: string) => boolean;
   /** Steht das Argument überhaupt da? */
@@ -22,7 +22,7 @@ interface Fill {
 }
 
 /** Text mit Platzhaltern ({n}, {min}, {max}, {game} aus `g`, {p}, {on}) oder Funktion für Blickwinkel und Mehrzahl. */
-type Tpl = string | ((f: Fill) => string | null);
+export type Tpl = string | ((f: Fill) => string | null);
 
 const NUM_WORD: Readonly<Record<number, string>> = { 2: 'two' };
 /** Yacht: upper fields, "to the Fours" */
@@ -35,7 +35,11 @@ const PA_UPPER_DAT: Readonly<Record<number, string>> = {
   6: 'Sixes',
 };
 
-export const REJECT_TEXT: Readonly<Record<RejectCode, Tpl>> = {
+/** Gründe von Rommé stehen in romme.ts und kommen mit dem Stück dazu */
+export type RoReject = Extract<RejectCode, `ro.${string}`>;
+/** Gründe der Spielshow stehen in show.ts und kommen mit src/net/show.ts dazu */
+export type ShowReject = Extract<RejectCode, `show.${string}`>;
+export const REJECT_TEXT: Readonly<Record<Exclude<RejectCode, RoReject | ShowReject>, Tpl>> = {
   'any.unknown': 'Unknown action.',
   'any.notSeated': "You're not at this table.",
   'any.noSuchSeat': "That person isn't at the table anymore.",
@@ -238,11 +242,6 @@ export const REJECT_TEXT: Readonly<Record<RejectCode, Tpl>> = {
   'heart.self': "Giving yourself a heart doesn't count. Who else was funny tonight?",
   'heart.bot': 'The AI never laughs along. Your heart goes to a human.',
   'heart.unknown': "That person wasn't at the table tonight.",
-  'show.game': 'In the show, the wheel picks the game.',
-  'show.few': "The show needs at least two people, the AI doesn't count.",
-  'show.spun': 'You can only spin again once per show.',
-  'show.early': 'Finish at least one game before the finale.',
-  'show.private': 'The show only works at a private table without coins.',
   'chat.word': 'That word stays out. Say it differently.',
   'stake.fixed': 'The stake has been fixed since the table opened.',
   'stake.noAcc': 'One moment, your account is just sitting down.',
@@ -290,7 +289,7 @@ function fillOf(a: RejectArgs | undefined, ctx: RejectCtx): Fill {
 }
 
 function render(r: Reject, ctx: RejectCtx): string | null {
-  const tpl = REJECT_TEXT[r.e];
+  const tpl = (REJECT_TEXT as Partial<Record<RejectCode, Tpl>>)[r.e];
   if (tpl == null) return null;
   const f = fillOf(r.a, ctx);
   if (typeof tpl === 'function') return tpl(f);

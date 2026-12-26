@@ -19,13 +19,18 @@ import { GAMES, szResult } from '../../src/game/games';
 // Das Stück Pasch trägt Logik, KI und Oberfläche ein wie am Tisch, damit alle Unit-Tests Pasch durchspielen können
 import '../../src/ui/pasch/index';
 import '../../src/ui/schocken/index';
+import '../../src/ui/romme/index';
 // Spicker-Tisch lädt nach wie Pasch (src/ui/cabo/index.ts), die Spiellogik steht im Einstieg
 import '../../src/ui/cabo/index';
 import type { RejectArgs, RejectCode } from '../../src/game/reject';
 import { addPlayer, newState } from '../../src/game/state';
 import type { SeatResult } from '../../src/game/seats';
-import { rejectText, type RejectCtx } from '../../src/content/texts';
+import { REJECT_TEXT, rejectText, type RejectCtx } from '../../src/content/texts';
+import { SHOW_REJECT } from '../../src/content/texts/show';
 import { TABLE } from '../../src/content/texts/table';
+
+// Trägt sonst src/net/show.ts ein, das den ganzen Gastgeber mitbrächte
+Object.assign(REJECT_TEXT, SHOW_REJECT);
 
 /** W101: Jeder Mensch am Tisch hat ein Siegel, sonst beginnt an Tischen mit Einsatz keine Partie */
 export function seal(st: State): State {
@@ -257,6 +262,32 @@ export const REJECT_SAMPLES: Readonly<Record<RejectCode, RejectArgs | undefined>
   'sc.must': undefined,
   'sc.noSixes': undefined,
   'sc.lift': undefined,
+  'ro.drawFirst': undefined,
+  'ro.drawn': undefined,
+  'ro.pileEmpty': undefined,
+  'ro.pileLocked': undefined,
+  'ro.noMeld': undefined,
+  'ro.tooShort': undefined,
+  'ro.sameSuit': undefined,
+  'ro.setFull': undefined,
+  'ro.aceMid': undefined,
+  'ro.jokers': undefined,
+  'ro.jokerPair': undefined,
+  'ro.points': { n: 7 },
+  'ro.pure': undefined,
+  'ro.addLate': undefined,
+  'ro.noFit': undefined,
+  'ro.jokerCard': undefined,
+  'ro.jokerSet': undefined,
+  'ro.jokerBack': undefined,
+  'ro.keepOne': undefined,
+  'ro.jokerDrop': undefined,
+  'ro.sameCard': undefined,
+  'ro.fixed': undefined,
+  'ro.knockOff': undefined,
+  'ro.knockLate': undefined,
+  'ro.knockTurn': undefined,
+  'ro.knockOwn': undefined,
   'sz.chosen': undefined,
   'sz.dealerOnly': { p: 'p1' },
   'sz.choosing': { p: 'p1' },
@@ -456,7 +487,7 @@ export type TapWays = Partial<Record<ActionType, readonly string[]>>;
 const MAX_FINDINGS = 20;
 
 const DROP_ZS_PLAIN = ['pile', 'table', 'transfer', 'hold'] as const;
-const DROP_ZS_INDEX = ['up', 'hand', 'pair', 'mid'] as const;
+const DROP_ZS_INDEX = ['up', 'hand', 'pair', 'mid', 'fig', 'joker'] as const;
 
 /** Jedes denkbare Ziel zu einer Ansicht: alle Arten, Indizes 0 bis 9, Cabo-Plätze aller Leute mit IDs 0 bis 9 */
 export function dropCandidates(v: View): DropKey[] {
@@ -464,6 +495,7 @@ export function dropCandidates(v: View): DropKey[] {
   return [
     ...DROP_ZS_PLAIN.map((z) => ({ z })),
     ...DROP_ZS_INDEX.flatMap((z) => ten.map((i) => ({ z, i }))),
+    ...ten.map((i) => ({ z: 'fig' as const, i, lo: true as const })),
     ...v.players.flatMap((p) => ten.map((id) => ({ z: 'slot' as const, owner: p.id, id }))),
   ];
 }

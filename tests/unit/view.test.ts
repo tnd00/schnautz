@@ -10,13 +10,16 @@ import { ffwdInLog } from '../../src/net/pace';
 import { botDecide } from '../../src/bots/index';
 import { PA_FIELDS } from '../../src/game/constants';
 import { registerLogic } from '../../src/game/lazy-games';
+import { roLogic } from '../../src/game/romme';
 import { paLogic } from '../../src/game/pasch';
 import { begin, rngF, paSkipOpen, seal } from './helpers';
+import { MAX_SEATS } from '../../src/game/constants';
 import { COSM_ARTS, cosmIds, cosmOf } from '../../src/game/cosmetics';
 
 /** Grenze von PeerJS für eine Nachricht im JSON-Kanal */
 const PEER_LIMIT = 16_300;
 registerLogic('pasch', paLogic);
+registerLogic('romme', roLogic);
 const bytes = (x: unknown): number => new TextEncoder().encode(JSON.stringify(x)).byteLength;
 
 /** Voller Tisch mit 16 Zeichen langen Namen voller Umlaute und vollem Abend */
@@ -94,8 +97,9 @@ describe('Nachrichtengröße', () => {
       const v = viewFor(st, 'h');
       expect(v.evening?.rows).toHaveLength(EVENING_ROWS);
       expect(Object.keys(v.evening?.hearts ?? {})).toHaveLength(8);
-      // Seit 2.33 stehen 16 Zusatzregeln mehr in den Regeln (rund 200 Bytes), seit 2.34 Regeln und Bilanz von Schocken
-      expect(bytes({ ...v, log: [] })).toBeLessThan(7000);
+      // Seit 2.33 stehen 16 Zusatzregeln mehr in den Regeln (rund 200 Bytes), seit 2.34 Regeln und Bilanz von Schocken,
+      // seit 2.35 die von Rommé (rund 400 Bytes)
+      expect(bytes({ ...v, log: [] })).toBeLessThan(7700);
       act(st, 'h', { type: 'start' }, rngF(1));
       expect(viewFor(st, 'h').evening).toBeUndefined();
     }
@@ -111,8 +115,8 @@ describe('Nachrichtengröße', () => {
   it('kürzt den Verlauf von vorn, bis die Ansicht passt', () => {
     const st = fullTable('schnautz', 4);
     for (let i = 0; i < 80; i++) act(st, 'h', { type: 'chat', text: '🎉'.repeat(120) });
-    const v = fitView(viewFor(st, 'h'), 7000);
-    expect(bytes(v)).toBeLessThanOrEqual(7000);
+    const v = fitView(viewFor(st, 'h'), 8000);
+    expect(bytes(v)).toBeLessThanOrEqual(8000);
     expect(v.log[v.log.length - 1].n).toBe(st.n);
     expect(v.log.length).toBeLessThan(80);
   });
@@ -291,7 +295,8 @@ describe('Kosmetik am vollsten Tisch (W58)', () => {
   };
   /** Verlauf voll mit der längsten erlaubten Emoji-Nachricht, damit fitView wirklich kürzen muss */
   const chatty = (st: State): void => {
-    for (let i = 0; i < LOG_LIMIT; i++) addLog(st, { k: 'chat', p: st.players[i % 8].id, text: '😂'.repeat(120) });
+    for (let i = 0; i < LOG_LIMIT; i++)
+      addLog(st, { k: 'chat', p: st.players[i % st.players.length].id, text: '😂'.repeat(120) });
   };
   const measure = (st: State, where: string): number => {
     let worst = 0;
@@ -317,7 +322,8 @@ describe('Kosmetik am vollsten Tisch (W58)', () => {
   });
 
   it.each(GAMES)('%s: Lobby mit vollem Abend und am Tisch bleiben mit Abstand unter der Grenze', (game) => {
-    const lobby = fullTable(game, 8);
+    const n = MAX_SEATS[game];
+    const lobby = fullTable(game, n);
     dress(lobby);
     chatty(lobby);
     const v = viewFor(lobby, lobby.players[1].id);
@@ -328,7 +334,7 @@ describe('Kosmetik am vollsten Tisch (W58)', () => {
     expect(measure(lobby, `${game} Lobby`)).toBeLessThan(VIEW_MAX_BYTES - 1000);
 
     const rng = rngF(1);
-    const st = fullTable(game, 8);
+    const st = fullTable(game, n);
     dress(st);
     act(st, 'h', { type: 'start' }, rng);
     paSkipOpen(st, rng);

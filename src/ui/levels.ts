@@ -52,6 +52,8 @@ export const SAY = {
   cbSpyEvery: 2,
   /** Durak: eigener Spruch zu Bito ab so vielen Karten */
   bitoTaunt: 6,
+  /** Rommé: Spruch am Rundenende ab so vielen Punkten auf einer Hand */
+  roStuck: 60,
   /** Shithead: Verbrennen ab so vielen Karten ist groß, darunter mittel */
   burnBig: 10,
 } as const;
@@ -91,6 +93,7 @@ function ownTimeout(e: LogEntry, c: LevelCtx): Cue {
     case 'schnautz':
     case 'pasch':
     case 'schocken':
+    case 'romme':
       return BEAT;
     default:
       return unreachable(c.v.game);
@@ -110,6 +113,7 @@ function betCue(e: Extract<LogEntry, { k: 'shbet' }>, c: LevelCtx): Cue | null {
     case 'schnautz':
     case 'pasch':
     case 'schocken':
+    case 'romme':
       return null;
     default:
       return unreachable(c.v.game);
@@ -256,7 +260,10 @@ function paBonusBy(e: Extract<LogEntry, { k: 'pascore' }>, c: LevelCtx): boolean
 }
 
 /** Partieende mit Zeremonie oder Unentschieden, nur beim Wechsel nach „over“. */
-function endCue(e: Extract<LogEntry, { k: 'shend' | 'dkend' | 'cbend' | 'paend' | 'scend' }>, c: LevelCtx): Cue | null {
+function endCue(
+  e: Extract<LogEntry, { k: 'shend' | 'dkend' | 'cbend' | 'paend' | 'scend' | 'roend' }>,
+  c: LevelCtx,
+): Cue | null {
   if (c.prev.phase === 'over' || c.v.phase !== 'over') return null;
   if (e.p) return BIG;
   // Shithead ohne Shithead zeigt heute nichts, Durak und Cabo melden das Unentschieden
@@ -272,7 +279,7 @@ export function cueOf(e: LogEntry, c: LevelCtx): Cue | null {
 function cueRaw(e: LogEntry, c: LevelCtx): Cue | null {
   const mine = e.p === c.me;
   const lobby = c.v.phase === 'lobby';
-  const ending = (k: 'dkend' | 'cbend' | 'paend' | 'scend') => c.fresh.some((x) => x.k === k);
+  const ending = (k: 'dkend' | 'cbend' | 'paend' | 'scend' | 'roend') => c.fresh.some((x) => x.k === k);
   switch (e.k) {
     // Kommen und Gehen: in der Lobby ein Toast (lobbyPeople), am Tisch klein
     case 'join':
@@ -468,7 +475,34 @@ function cueRaw(e: LogEntry, c: LevelCtx): Cue | null {
     case 'scnew':
       return e.half === 3 ? MID : SMALL;
     case 'scend':
+    case 'roend':
       return endCue(e, c);
+    // Rommé: Bis zum Ablegen ist alles vorläufig und nur zu sehen. Ausmachen und Zählen kommen im selben Schub
+    case 'rodeal':
+      return BEAT;
+    case 'rodraw':
+    case 'rolay':
+    case 'roadd':
+    case 'roswap':
+    case 'roback':
+      return null;
+    case 'rodrop':
+      return e.swap ? withTaunt(MID, true) : e.first && !mine ? SMALL : null;
+    case 'roknock':
+      return mine ? null : SMALL;
+    case 'rotake':
+      return withTaunt(mine ? MID : SMALL, true);
+    case 'romix':
+      return SMALL;
+    case 'roout':
+      return ending('roend') ? MID : withTaunt(e.hand ? BIG : MID, true);
+    case 'roscore':
+      return ending('roend')
+        ? null
+        : withTaunt(
+            BEAT,
+            Object.values(e.pts).some((n) => n >= SAY.roStuck),
+          );
     default: {
       // Der Compiler meldet jede fehlende Art. Eine unbekannte Art von einem neueren Gastgeber bleibt still
       const unknown: never = e;

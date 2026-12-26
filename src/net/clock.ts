@@ -128,6 +128,11 @@ function autoMove(st: State, id: string, swap: boolean): void {
 }
 
 function playFor(st: State, id: string, swap: boolean): void {
+  // Rommé: Die KI legt für niemanden aus, sie zieht nur und legt ab (auto in src/game/romme.ts)
+  if (st.game === 'romme') {
+    fallbackMove(st, id);
+    return;
+  }
   // Cabo, Pasch und Schocken: Die KI spielt den Zug (Zugnummer t) zu Ende, auch wenn die Uhr nur für einen Wurf galt
   const turnNo = () =>
     st.game === 'cabo' ? st.cb?.t : st.game === 'pasch' ? st.pa?.t : st.game === 'schocken' ? st.sc?.t : undefined;

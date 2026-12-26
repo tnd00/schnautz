@@ -83,6 +83,7 @@ export const gameMissing = (g: GameKind): boolean => hasLazyUI(g) && !UI[g];
 const LOADERS: Record<UIKind, () => Promise<unknown>> = {
   pasch: () => import('./pasch/index'),
   schocken: () => import('./schocken/index'),
+  romme: () => import('./romme/index'),
   cabo: () => import('./cabo/index'),
 };
 

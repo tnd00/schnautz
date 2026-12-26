@@ -281,6 +281,10 @@ function denkbar(st: State, pid: string): Action[] {
         ...(['scthrow', 'scturn', 'scstand'] as const).map((type) => ({ type })),
         ...drei.map((i): Action => ({ type: 'schold', i })),
       ];
+    case 'romme':
+      // 14 Handkarten ergeben zu viele Auswahlen zum Durchprobieren. tisch-romme-wache.test.ts spielt stattdessen jeden
+      // Zug der KI über die Szene
+      return immer;
   }
 }
 

@@ -17,6 +17,7 @@ import { planOf } from '../../src/ui/ceremony-plan';
 import { liveFx } from '../../src/ui/livefx';
 import { logLine, renderLog, resetLog, shownLog } from '../../src/ui/render/log';
 import { SEQ } from '../../src/ui/shithead/sequence';
+import { LS } from '../../src/ui/storage';
 import { PLAYABLE, playOut, rngF } from './helpers';
 import { DOKUMENT } from './tisch-cabo-hilfe';
 
@@ -31,6 +32,10 @@ const NAMES = ['Mia', 'Lena & Co', 'Kalle'];
 beforeAll(async () => {
   vi.stubGlobal('CSS', { escape: (x: string) => x });
   vi.stubGlobal('document', { ...DOKUMENT, hidden: false });
+  // Auch Spiele im Bau (`since`), wie der Schalter im Dev-Menü
+  const echt = LS.get.bind(LS);
+  vi.spyOn(LS, 'get').mockImplementation(((k: string, d: unknown) =>
+    k === 'allgames' ? true : echt(k, d as never)) as never);
   start({ post: (m) => void posts.push(m as string | J), mine: vi.fn(), v: 1, chat: () => [], emote: vi.fn() });
   command({ t: 'tisch', an: true, v: 1 });
   // Die Stücke der Spiele laden nach, die erste Szene kommt erst danach

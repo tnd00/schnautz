@@ -28,6 +28,7 @@ import type { RejectArgs } from '../../src/game/reject';
 import { addPlayer, newState } from '../../src/game/state';
 import type { GameKind, State, View } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
+import { roDrop } from '../../src/game/drop/romme';
 import {
   argLeaks,
   cardsSeen,
@@ -46,6 +47,7 @@ import {
 
 // Wie das Pasch-Stück beim Laden (src/ui/pasch/index.ts), die Spiellogik trägt helpers.ts schon ein
 registerDrop('pasch', paDrop);
+registerDrop('romme', roDrop);
 
 /** Gestartete Partie zu dritt aus Sicht des Gastgebers */
 function viewOf(game: GameKind): View {
@@ -88,6 +90,12 @@ const SOURCES: Readonly<Record<GameKind, readonly DragKey[]>> = {
     { g: 'schocken', from: 'tray', i } as const,
     { g: 'schocken', from: 'bank', i } as const,
   ]),
+  romme: [
+    ...(['deck', 'pile'] as const).map((from) => ({ g: 'romme', from }) as const),
+    { g: 'romme', from: 'hand', cards: ['H7'] },
+    { g: 'romme', from: 'hand', cards: ['C7', 'S7:2', 'X1'] },
+    { g: 'romme', from: 'fig', c: 'H7' },
+  ],
 };
 
 /** Jedes Ziel einmal */
@@ -102,6 +110,9 @@ const DROPS: readonly DropKey[] = [
   { z: 'slot', owner: 'h', id: 1 },
   { z: 'slot', owner: 'a', id: 3 },
   { z: 'mid', i: 2 },
+  { z: 'fig', i: 1 },
+  { z: 'fig', i: 1, lo: true },
+  { z: 'joker', i: 1 },
 ];
 
 describe('Weiche nach Spiel', () => {

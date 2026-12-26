@@ -43,6 +43,7 @@ import { LOSER_MARK, LOSER_NAME, ruleTags, unreachable } from '../../game/games'
 import { listJoin, num } from '../dom';
 import { zuWord } from '../helpers';
 import { legendItems, legendTitle } from './legend';
+import './legend-romme';
 import { deviationNotes } from './gamesettings';
 
 /**
@@ -156,7 +157,7 @@ const HOME: Record<string, string[]> = {
   king: ['Hausregeln aus Cambio', 'Fähigkeiten'],
   steal: ['Hausregeln aus Cambio', 'Schnappen'],
   guard: ['Hausregeln aus Cambio', 'Spick rufen'],
-  rounds: ['Ende'],
+  rounds: ['Ende', 'Wertung und Ende'],
   among: ['Fähigkeiten'],
   fifth: ['Wertung'],
   // Pasch
@@ -176,6 +177,12 @@ const HOME: Record<string, string[]> = {
   doof: ['Was ein Wurf wert ist'],
   hand: ['Was ein Wurf wert ist'],
   ones: ['Dein Zug'],
+  // Rommé, rounds steht bei Spicker
+  first40: ['Zum ersten Mal auslegen'],
+  pure: ['Zum ersten Mal auslegen'],
+  klopfen: ['Klopfen'],
+  late: ['Dein Zug'],
+  around: ['Reihen und Sätze'],
 };
 
 /** Zeilen der Übersicht aus den Einträgen der Legende, damit ihre Texte nur in legend.ts stehen */
@@ -191,7 +198,9 @@ function timeText(g: GameKind, r: Rules): string {
   const s = r.turnSecs;
   // Spicker und Pasch: Die KI spielt den ganzen Rest des Zugs (playFor in src/net/clock.ts)
   const was = g === 'cabo' || g === 'pasch' || g === 'schocken' ? 'deinen Zug zu Ende' : 'einmal für dich';
-  const ki = `Läuft die Zeit ab, spielt die KI ${was}, danach spielst du ganz normal weiter. Läuft sie dreimal hintereinander ab, spielt die KI so lange für dich, bis du wieder selbst spielst, dich bereit meldest oder „Ich bin wieder da“ tippst.`;
+  const weiter =
+    'danach spielst du ganz normal weiter. Läuft sie dreimal hintereinander ab, spielt die KI so lange für dich, bis du wieder selbst spielst, dich bereit meldest oder „Ich bin wieder da“ tippst.';
+  const ki = `Läuft die Zeit ab, spielt die KI ${was}, ${weiter}`;
   switch (g) {
     case 'durak':
     case 'schnautz':
@@ -200,6 +209,8 @@ function timeText(g: GameKind, r: Rules): string {
       return `Jeder Wurf hat ${s} Sekunden, in der ersten Runde ${paFirstSecs(s)}. Nach jedem Wurf beginnt die Uhr von vorn, nach dem ${(r.pa ?? DEFAULT_RULES.pa).save ? 'letzten' : 'dritten'} bleibt die Hälfte mehr zum Eintragen. ${ki}`;
     case 'schocken':
       return `Jeder Wurf hat ${s} Sekunden, danach beginnt die Uhr von vorn. ${ki} Nach dem Lüften wartet sie, bis die Deckel verteilt sind.`;
+    case 'romme':
+      return `Jeder Zug hat ${s} Sekunden. Läuft die Zeit ab, kommen unfertige Figuren zurück auf deine Hand. Die KI zieht dann für dich und legt eine Karte ab, ${weiter}`;
     case 'cabo':
       return `Jeder Zug hat ${s} Sekunden, das Ansehen zu Beginn jeder Runde ${s * 2}. Legst du eine Karte mit Fähigkeit ab, bekommst du ${CB_POWER_SECS} Sekunden dazu. ${ki} Die Uhr beginnt erst, wenn die Karten vom Zug davor liegen.`;
     case 'shithead':
@@ -226,6 +237,8 @@ function sectionsOf(g: GameKind, r: Rules): Secs {
       return rulesPasch(r.pa ?? DEFAULT_RULES.pa);
     case 'schocken':
       return rulesSchocken(r);
+    case 'romme':
+      return rulesRomme(r);
     default:
       return unreachable(g);
   }
@@ -786,6 +799,85 @@ function rulesSchocken(r: Rules): Secs {
     sec(
       'Revanche',
       'Wer verliert, kann im Ergebnisfenster Revanche gegen den Sieger fordern. Das zählt als bereit, der Sieger wird gefragt. In der nächsten Partie gewinnt das Duell, wer den besseren Platz holt.',
+    ),
+  ];
+}
+
+/** Rommé: Wo eine Einstellung etwas ändert, steht die andere Fassung im selben Absatz */
+function rulesRomme(r: Rules): Secs {
+  const R = r.ro ?? DEFAULT_RULES.ro;
+  const title = LOSER_NAME.romme;
+  const m = R.first40 ? 40 : 30;
+  return [
+    sec(
+      'Worum es geht',
+      'Werd deine Karten los, bevor es jemand anderes schafft. Dafür legst du sie als Reihen und Sätze auf den Tisch. Was am Ende noch auf deiner Hand ist, zählt gegen dich. Die wenigsten Punkte gewinnen.',
+      'Gespielt wird mit zwei Decks und 6 Jokern, zusammen 110 Karten.',
+    ),
+    sec(
+      'Aufbau',
+      'Alle bekommen 13 Karten. Eine Karte liegt offen auf der Ablage, der Rest ist der Stapel.',
+      'Deine Hand ordnest du, wie du magst. Zwei Knöpfe sortieren sie nach Reihen oder nach Sätzen. Davon sieht niemand etwas.',
+    ),
+    jsec(
+      'Zug',
+      'Dein Zug',
+      'Zuerst ziehst du eine Karte, vom Stapel oder die oberste von der Ablage. Danach darfst du auslegen und anlegen, so viel du willst. Am Ende legst du eine Karte ab. Was du gerade von der Ablage genommen hast, darfst du nicht gleich wieder ablegen, außer es ist deine letzte Karte.',
+      ...(R.late ? ['Von der Ablage darfst du erst nehmen, wenn du ausgelegt hast.'] : []),
+      'Bis zum Ablegen kannst du alles aus diesem Zug zurücknehmen und umbauen. Danach bleibt es liegen.',
+    ),
+    jsec(
+      'Figuren',
+      'Reihen und Sätze',
+      'Eine Reihe sind mindestens drei Karten einer Farbe hintereinander, etwa 5, 6 und 7 in Herz. Das Ass steht vor der 2 oder nach dem König. ' +
+        (R.around
+          ? 'An diesem Tisch darf die Reihe über das Ass weitergehen, also auch König, Ass und 2.'
+          : 'König, Ass und 2 in einer Reihe gehen nicht.'),
+      'Ein Satz sind drei oder vier gleiche Werte, jede Farbe höchstens einmal.',
+    ),
+    jsec(
+      'Auslegen',
+      'Zum ersten Mal auslegen',
+      `Deine ersten Figuren müssen zusammen mindestens ${m} Punkte wert sein, alle im selben Zug. Bube, Dame, König und 10 zählen je 10, die anderen Zahlen ihren Wert. Das Ass zählt 11, in einer Reihe vor der 2 nur 1. ` +
+        (R.pure
+          ? 'Joker sind beim ersten Mal nicht erlaubt.'
+          : 'Ein Joker zählt so viel wie die Karte, für die er steht.'),
+    ),
+    sec(
+      'Anlegen',
+      'Sobald du ausgelegt hast, darfst du Karten an alle Figuren auf dem Tisch anlegen, auch an fremde. Das geht schon im selben Zug.',
+    ),
+    jsec(
+      'Joker',
+      'Joker',
+      'Ein Joker steht für jede Karte. In jeder Figur sind Joker in der Unterzahl und liegen nie nebeneinander.',
+      'Hast du ausgelegt und die Karte, für die ein Joker steht, tauschst du sie gegen ihn. Den Joker musst du noch im selben Zug wieder auslegen. Aus einem Satz geht das nur, wenn danach alle vier Farben liegen.',
+    ),
+    sec(
+      'Ausmachen',
+      'Wer alle Karten los ist, macht aus und beendet die Runde. Die letzte Karte wird immer abgelegt. Nur dann darf es auch ein Joker sein.',
+      `Wer vorher nichts ausgelegt hat und alles in einem einzigen Zug loswird, hat ein Hand-Rommé. Dafür brauchst du keine ${m} Punkte. Extra Punkte gibt es auch keine, nur sehr lange Gesichter.`,
+      'Ist der Stapel leer, wird die Ablage einmal neu gemischt. Ist er wieder leer, endet die Runde auch ohne Ausmachen.',
+    ),
+    jsec(
+      'Ende',
+      'Wertung und Ende',
+      'Gezählt wird, was auf der Hand bleibt. Joker kosten 20, Asse 11, Bilder und die 10 je 10, die anderen Zahlen ihren Wert. Wer ausmacht, bekommt 0.',
+      (R.rounds > 1 ? `Nach ${num(R.rounds)} Runden ist die Partie vorbei. Wer zusammen` : 'Wer') +
+        ` die wenigsten Punkte hat, gewinnt und bekommt die Krone 👑. Wer die meisten hat, ist der ${title}.`,
+      'Bei Gleichstand teilen sie sich den Platz. Liegen vorn mehrere gleichauf, bleibt die Krone, wo sie ist.',
+    ),
+    R.klopfen
+      ? jsec(
+          'Klopfen',
+          'Klopfen',
+          'Willst du die oberste Karte der Ablage, obwohl du nicht dran bist, klopf. Wer dran ist, hat Vorrang. Zieht die Person lieber vom Stapel, bekommst du die Karte und dazu eine Strafkarte. Klopfen mehrere, bekommt sie, wer zuerst geklopft hat.',
+        )
+      : null,
+    sec('Die KI', 'Die KI schummelt nicht. Sie sieht nur ihre eigenen Karten und das, was offen auf dem Tisch liegt.'),
+    sec(
+      'Revanche',
+      'Wer am Ende die meisten Punkte hat, kann im Ergebnisfenster Revanche gegen den Sieger fordern. Das zählt als bereit, der Sieger wird gefragt. In der nächsten Partie gewinnt das Duell, wer den besseren Platz holt.',
     ),
   ];
 }

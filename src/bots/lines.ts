@@ -12,6 +12,7 @@ const LAZY: Record<LazyKind, { lines: Lines; wait: Promise<void> | null; load: (
   // Browser das ab (Befund B6). Im Build löst Vite beides gleich auf
   pasch: { lines: {}, wait: null, load: () => import('../content/taunts/pasch.json').then((m) => m.default.bot) },
   schocken: { lines: {}, wait: null, load: () => import('../content/taunts/schocken.json').then((m) => m.default.bot) },
+  romme: { lines: {}, wait: null, load: () => import('../content/taunts/romme.json').then((m) => m.default.bot) },
 };
 
 /** Lädt die Sprüche eines Spiels höchstens einmal, ein Fehler gibt den nächsten Versuch frei */
@@ -27,8 +28,9 @@ export function loadLines(g: LazyKind): Promise<void> {
   return L.wait;
 }
 
-/** Zu welchem nachgeladenen Spiel ein Anlass gehört: Die von Schocken heißen sc… oder mockSc…, sonst ist es Pasch */
-export const linesGame = (cat: string): LazyKind => (/^(?:sc|mockSc)[A-Z]/.test(cat) ? 'schocken' : 'pasch');
+/** Zu welchem nachgeladenen Spiel ein Anlass gehört: Schocken sc… oder mockSc…, Rommé ro… oder mockRo…, sonst Pasch */
+export const linesGame = (cat: string): LazyKind =>
+  /^(?:sc|mockSc)[A-Z]/.test(cat) ? 'schocken' : /^(?:ro|mockRo)[A-Z]/.test(cat) ? 'romme' : 'pasch';
 
 /** Sprüche zu einem Anlass aus den nachgeladenen Töpfen (TAUNTS.bot), dann die der nachgeladenen Spiele */
 export const botLines = (cat: string): readonly string[] | undefined => {

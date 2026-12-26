@@ -1,0 +1,153 @@
+{
+  "screen": {
+    "roOutSelf": [
+      "Hand empty, everyone else staring at their cards. Lovely.",
+      "You're out! Anyone still holding a joker regrets it now 😎",
+      "And there goes the last card. The others get to count.",
+      "Done! Your hands have the rest of the round off.",
+      "Out. That's what tidying up looks like.",
+      "Last card, big grin. They match."
+    ],
+    "roOutOther": [
+      "{name} goes out. Quick, hide the face cards!",
+      "That's it, {name} has nothing left. You do, though.",
+      "{name} is done. Time for counting and sighing.",
+      "{name} goes out. You only needed one more card, sure.",
+      "{name} discards the last card. Rudely early.",
+      "No cards left for {name}. And how about you? 😏"
+    ],
+    "roHandSelf": [
+      "Hand Rummy! Say nothing, then put it all down 🤯",
+      "Everything at once. The others are still picking up their jaws.",
+      "Nothing on the table, then bam, done. Pure cinema.",
+      "Hand Rummy! One for the grandkids."
+    ],
+    "roHandOther": [
+      "Hand Rummy from {name}! And you thought nothing was going on.",
+      "{name} was sitting there so quietly. Now we know why 🤯",
+      "Everything in one turn. {name} must have practiced that.",
+      "{name} just puts it all down. Is that allowed? Sadly, yes."
+    ],
+    "roJokerSelf": [
+      "Joker stolen. Perfectly legal and still lovely.",
+      "One card for one joker. Best deal of the day 🃏",
+      "That joker wanted to be with you anyway.",
+      "Their joker, your run. Thanks for the loan."
+    ],
+    "roJokerOther": [
+      "{name} grabs the joker. It looked so comfy there.",
+      "Joker gone! {name} has quick fingers 🃏",
+      "{name} swaps the joker. You could have done that. In theory.",
+      "The joker moves in with {name}. It didn't even say goodbye."
+    ],
+    "roStuckSelf": [
+      "{n} points in your hand. Nice grip.",
+      "{n} points. You must have been waiting for something huge.",
+      "That makes {n} points. Need a bag for those? 🫠",
+      "{n} points for the collection. Wrong collection."
+    ],
+    "roStuckOther": [
+      "{name} is stuck with {n} points. Doesn't look comfortable.",
+      "{n} points for {name}. That was close, for us anyway.",
+      "{name} had a plan. The plan had {n} points.",
+      "{n} points for {name}. We politely said nothing 🤫"
+    ],
+    "roKnockSelf": [
+      "Knock knock. That card is yours now.",
+      "Wanted one card, got two. Good deal?",
+      "Knocked right in. Manners can wait."
+    ],
+    "roKnockOther": [
+      "{name} knocks. Someone means business.",
+      "Knock knock. {name} takes it, penalty card and all.",
+      "{name} knocks and happily pays extra 👀"
+    ],
+    "roLoserSelf": [
+      "You're the Pack Mule. Heavy load, brave face 🫏",
+      "Most points! Shame that less is better here.",
+      "You kept everything. Letting go is an art too.",
+      "Pack Mule. Then again, nobody goes on vacation without you.",
+      "The cards liked you too much. They didn't want to leave.",
+      "So many cards, so few runs.",
+      "Last place, full hands. At least that's something.",
+      "Rematch? This time, try putting something down."
+    ],
+    "roLoserOther": [
+      "{name} is the Pack Mule. Please don't pet 🫏",
+      "{name} carries the most points. Anyone want to help? No? Good.",
+      "Applause for {name}, whose hands are too full to join in.",
+      "{name} wanted to keep collecting. It worked.",
+      "Pack Mule of the night is {name}. Strong back, weak hand.",
+      "{name} lost and said goodbye to every single card.",
+      "Runs everywhere, just none for {name}.",
+      "Be nice to {name}. That was heavy enough."
+    ],
+    "roLoserAgain": [
+      "{name} is the Pack Mule again, {n} times now. The saddle fits 🫏",
+      "Pack Mule number {n} for {name}. This is turning into a caravan.",
+      "Pack Mule {n} times already. {name} knows every trail by heart.",
+      "{name} carries it with dignity. That makes {n} times."
+    ],
+    "roWinSelf": [
+      "Won! Empty hands, full marks. Well, no points 🏆",
+      "Victory! You delivered, the others kept theirs.",
+      "Crown on. No cards left to get in the way 👑",
+      "Neatly sorted, neatly won.",
+      "You win. The others are still sorting.",
+      "Lucky draws? No, planning. That's our story.",
+      "Run by run to victory. Tidy.",
+      "Won! From now on you discard with style only 😎"
+    ],
+    "roWinOther": [
+      "{name} wins. Those cards must have come pre-sorted.",
+      "Crown for {name}. You may collect the cards.",
+      "{name} has the fewest points and the clearest conscience.",
+      "Victory for {name}. Who shuffled these, anyway? 🧐",
+      "{name} clears the table. You get to clean it.",
+      "Today {name} plays it better. Rematch?",
+      "{name} wins. We call it luck until it's our turn.",
+      "Congrats, {name}. Straight from the heart. The Seven of Hearts 🃏"
+    ]
+  },
+  "bot": {
+    "roOut": [
+      "Out! Happy to help you count 😎",
+      "Bye bye, last card.",
+      "Done. Anyone still got a joker? Pity.",
+      "My hands are empty. Yours aren't. Strange."
+    ],
+    "roHand": [
+      "Hand Rummy! I wanted to keep it exciting 🤯",
+      "I was only sorting. Oh, done.",
+      "All at once. I don't do things by halves."
+    ],
+    "roJoker": [
+      "I'll take that joker. Nobody was watching.",
+      "A swap is a swap 🃏",
+      "Thanks for the joker, whoever that was."
+    ],
+    "mockRoJoker": [
+      "My joker! We'd been together for two rounds.",
+      "I had my eye on that joker. Honestly 👀",
+      "So you can steal, too."
+    ],
+    "roWin": [
+      "The crown, please. Thank you 👑",
+      "It's all about keeping things tidy.",
+      "You collect, I win. Works nicely.",
+      "I'm good at runs. Now you know."
+    ],
+    "roLose": [
+      "Pack Mule. At least I'm in good shape 🫏",
+      "One card. I was missing one single card.",
+      "I'm saving these cards for the next game.",
+      "My plan was great. It just wasn't finished."
+    ],
+    "mockRoLose": [
+      "Need a backpack for those cards? 😂",
+      "Pack Mule! Looks better on you than on me.",
+      "So many cards and not one run. That's art.",
+      "You could have put something down, you know."
+    ]
+  }
+}

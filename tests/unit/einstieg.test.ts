@@ -36,8 +36,8 @@ describe('Einstiegsstück', () => {
 
   it('lädt nachgeladene Spiele nur über src/ui/game-ui.ts, nichts aus ihnen steht statisch im Einstieg', () => {
     // Dateien eines nachgeladenen Spiels dürfen sich gegenseitig importieren, alle anderen nur per import()
-    const own = (f: string) => /(?:^|\/)(?:pasch|schocken)(?:[./-]|$)/.test(f);
-    const hits = staticImports(/(?:^|\/)(?:pasch|schocken)(?:[./-]|$)/).filter((h) => !own(h.split(':')[0]!));
+    const own = (f: string) => /(?:^|\/)(?:pasch|schocken|romme)(?:[./-]|$)/.test(f);
+    const hits = staticImports(/(?:^|\/)(?:pasch|schocken|romme)(?:[./-]|$)/).filter((h) => !own(h.split(':')[0]!));
     expect(hits).toEqual([]);
     // Schocken teilt sich mit Pasch nur Becher, Schütteln, Bahnen und Würfel-Kosmetik. Alles andere zöge Pasch mit
     const mixed = staticImports(/(?:^|\/)pasch(?:[./-]|$)/).filter((h) =>
@@ -65,6 +65,13 @@ describe('Einstiegsstück', () => {
     expect(hits).toEqual([]);
     expect(staticImports(/^\.\/cabo$/).filter((h) => h.startsWith('native/tisch/'))).toEqual([]);
     expect(SOURCES.find((s) => s.f === 'native/tisch/index.ts')?.text).toMatch(/import\('\.\/cabo'\)/);
+  });
+
+  it('lädt die Legende von Rommé nur mit den Regeln und mit dem Stück', () => {
+    // Auch ohne `from`, die Datei trägt sich beim Laden selbst ein
+    const hits = SOURCES.filter((s) => /^import (?:[^;]* from )?'[^']*legend-romme'/m.test(s.text)).map((s) => s.f);
+    expect(hits.sort()).toEqual(['ui/render/rules-doc.en.ts', 'ui/render/rules-doc.ts', 'ui/romme/index.ts']);
+    expect(staticImports(/(?:^|\/)rules-doc$/).filter((h) => !h.startsWith('ui/render/rules'))).toEqual([]);
   });
 
   it('lädt die Ansagen zur Kosmetik anderer (src/ui/a11y/cosm-say.ts) nur nach', () => {

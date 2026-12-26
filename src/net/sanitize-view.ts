@@ -24,8 +24,9 @@ import { LINE_ID, PHRASE_ID } from '../game/chat-ids';
 import { cosmFix } from '../game/cosmetics';
 import { cut } from '../game/names-filter';
 import { isAcc, MAX_SEATS_ALL, sanitizeRules } from '../game/state';
+import type { RoLog } from '../game/romme-typen';
 import type { HostWhy, Player, State, View } from '../game/types';
-import { CARD_RE } from '../ui/cards';
+import { CARD_RE, JOKER_RE } from '../ui/cards';
 import { num } from '../ui/dom';
 import { NAME_BAD, NAME_MAX } from './ids';
 
@@ -63,6 +64,9 @@ const cardIn = (o: O, k: string): void => {
   if (o[k] != null) o[k] = card(o[k]);
 };
 const cards = (x: unknown): string[] => arr(x).map(card);
+/** Rommé: auch Joker */
+const roCard = (x: unknown): string => (typeof x === 'string' && JOKER_RE.test(x) ? x : card(x));
+const roCards = (x: unknown): string[] => arr(x).map(roCard);
 /** Eigene Karten als Liste, fremde nur als Anzahl */
 const cardsOrN = (x: unknown): string[] | number => (Array.isArray(x) ? cards(x) : Math.trunc(clamp(x, MANY)));
 const nums = (x: unknown): number[] => arr(x).map(num);
@@ -98,13 +102,19 @@ function numsIn(o: O, keys: readonly string[]): void {
 }
 
 /** Erlaubte Werte der Aufzählungen (src/game/types.ts) */
-const KINDS = Object.keys(LOG);
+/** Rommé: Die Sätze dazu laden nach (texts/romme.ts), eine Ansicht kann vorher kommen */
+export const RO_KINDS: readonly RoLog['k'][] = [
+  ...(['rodeal', 'rodraw', 'rolay', 'roadd', 'roswap', 'roback', 'rodrop'] as const),
+  ...(['roknock', 'rotake', 'romix', 'roout', 'roscore', 'roend'] as const),
+];
+const KINDS = [...Object.keys(LOG), ...RO_KINDS];
 const REASONS = ['feuer', 'schnautz', 'knock', 'shithead', 'durak', 'cabo'];
 const HAND_KINDS = ['none', 'feuer', 'drei', 'schnautz', 'normal'];
 const LIFE_TO = ['out', 'swim', 'life'];
 const SOURCES = ['hand', 'up', 'down', 'deck'];
 const POWERS = ['peek', 'spy', 'swap', 'king'];
 const FROM = ['deck', 'pile'];
+const FIGS = ['set', 'run'];
 // Ein fehlender Grund verwirft die Ansicht bei jedem Gast, deshalb hängt die Liste am Typ
 const WHY = Object.keys({ hand: 1, leave: 1, lost: 1, slow: 1, unpaid: 1 } satisfies Record<HostWhy, 1>);
 const RES = ['won', 'lost', 'tie'];
@@ -190,9 +200,12 @@ function logEntry(x: unknown): void {
   const k = oneOf(e.k, KINDS);
   e.n = count(e.n);
   for (const f of ['p', 'to', 'by', 'start', 'first', 'att', 'def', 'caller', 'kami', 'on'])
-    if (f in e) e[f] = idOpt(e[f]);
+    // Rommé: `first` sind dort die Augen beim ersten Auslegen
+    if (f in e && !(f === 'first' && k === 'rodrop')) e[f] = idOpt(e[f]);
   for (const f of ['name', 'fn', 'tn', 'onName']) if (e[f] != null) e[f] = cleanViewName(e[f]);
-  numsIn(e, ['r', 'g', 'cnt', 'place', 'q', 'id', 'oid', 'slots', 'at', 'pts', 'x', 'six']);
+  numsIn(e, ['r', 'g', 'cnt', 'place', 'q', 'id', 'oid', 'slots', 'at', 'x', 'six']);
+  // Rommé: Punkte je Platz statt einer Zahl
+  if (k !== 'roscore') numsIn(e, ['pts']);
   for (const f of ['card', 'a', 'trump']) cardIn(e, f);
   if (e.cards != null) e.cards = cards(e.cards);
   for (const f of ['h', 'ids']) if (e[f] != null) e[f] = f === 'ids' && k === 'scnew' ? ids(e[f]) : nums(e[f]);
@@ -207,7 +220,9 @@ function logEntry(x: unknown): void {
   oneOfIn(e, 'reason', REASONS);
   oneOfIn(e, 'why', WHY);
   oneOfIn(e, 'res', RES);
-  oneOfIn(e, 'f', PA_FIELDS);
+  // Rommé: `f` ist dort die Nummer der Figur
+  if (k === 'rolay' || k === 'roadd' || k === 'roswap') e.f = num(e.f);
+  else oneOfIn(e, 'f', PA_FIELDS);
   oneOfIn(e, 'power', POWERS);
   if (e.text != null) e.text = String(e.text);
   switch (k) {
@@ -313,7 +328,42 @@ function logEntry(x: unknown): void {
       numsIn(e, ['half']);
       break;
     case 'scend':
+    case 'roend':
       if (e.w != null) e.w = id(e.w);
+      break;
+    case 'rodeal':
+      e.top = roCard(e.top);
+      break;
+    case 'rodraw':
+      oneOf(e.from, FROM);
+      if (e.c != null) e.c = roCard(e.c);
+      break;
+    case 'rolay':
+    case 'roadd':
+    case 'roback':
+      e.c = roCards(e.c);
+      break;
+    case 'roswap':
+      e.c = roCard(e.c);
+      e.j = roCard(e.j);
+      break;
+    case 'rodrop':
+      e.c = roCard(e.c);
+      if (e.lay != null) e.lay = arr(e.lay).map((f) => ({ k: oneOf(obj(f).k, FIGS), c: roCards(obj(f).c) }));
+      for (const f of ['add', 'swap']) if (e[f] != null) e[f] = roCards(e[f]);
+      numsIn(e, ['first', 'o']);
+      break;
+    case 'roknock':
+    case 'rotake':
+      e.c = roCard(e.c);
+      if (e.pen !== true) delete e.pen;
+      break;
+    case 'roout':
+      if (e.hand !== true) delete e.hand;
+      break;
+    case 'roscore':
+      e.pts = rec(e.pts, num);
+      e.sum = rec(e.sum, num);
       break;
   }
 }
@@ -493,6 +543,52 @@ function sc(x: unknown): void {
   if (s.lift != null) scLift(obj(s.lift));
 }
 
+const roFig = (x: unknown): O => {
+  const f = obj(x);
+  const out: O = { id: num(f.id), by: id(f.by), k: oneOf(f.k, FIGS), c: roCards(f.c) };
+  if (f.at != null) out.at = num(f.at);
+  if (f.neu != null) out.neu = roCards(f.neu);
+  return out;
+};
+const roOp = (x: unknown): O => {
+  const o = obj(x);
+  const f = num(o.f);
+  if (o.k === 'swap') return { k: 'swap', f, c: roCard(o.c) };
+  if (o.k === 'lay') return { k: 'lay', f, c: roCards(o.c), ...(o.at != null ? { at: num(o.at) } : {}) };
+  return { k: oneOf(o.k, ['add']), f, c: roCards(o.c), ...(o.lo === true ? { lo: true } : {}) };
+};
+/** Rommé. `whole`: Stand des Gastgebers mit Stapel, allen Händen und dem laufenden Zug, davon steht in keiner Ansicht etwas */
+function ro(x: unknown, whole: boolean): void {
+  const s = obj(x);
+  s.pile = roCards(s.pile);
+  s.figs = arr(s.figs).map(roFig);
+  numsIn(s, ['fid', 'r', 't', 'pts', 'owe']);
+  s.open = ids(s.open);
+  s.sum = rec(s.sum, num);
+  for (const k of ['start', 'top', 'knock']) if (s[k] != null) s[k] = idOpt(s[k]);
+  if (s.mixed !== true) delete s.mixed;
+  if (s.drew != null) {
+    const d = obj(s.drew);
+    s.drew = { from: oneOf(d.from, FROM), ...(d.c != null ? { c: roCard(d.c) } : {}) };
+  }
+  if (s.res != null) {
+    const r = obj(s.res);
+    s.res = { by: r.by == null ? null : id(r.by), ...(r.hand === true ? { hand: true } : {}), pts: rec(r.pts, num) };
+  }
+  if (whole) {
+    s.deck = roCards(s.deck);
+    s.P = rec(s.P, roCards);
+    s.ops = arr(s.ops).map(roOp);
+    if (s.base != null) s.base = { hand: roCards(obj(s.base).hand), figs: arr(obj(s.base).figs).map(roFig) };
+    return;
+  }
+  s.deck = Array.isArray(s.deck) ? bad() : cardsOrN(s.deck);
+  s.piles = cardsOrN(num(s.piles));
+  s.P = rec(s.P, (h) => (Array.isArray(h) ? roCards(h) : cardsOrN(h)));
+  delete s.base;
+  delete s.ops;
+}
+
 /** Was Ansicht und Stand gemeinsam haben. Wirft BAD, wenn etwas nicht passt */
 function common(t: O, whole: boolean): void {
   if (!isGame(t.game)) bad();
@@ -525,6 +621,7 @@ function common(t: O, whole: boolean): void {
   if (t.cb != null) cb(t.cb, whole);
   if (t.pa != null) pa(t.pa);
   if (t.sc != null) sc(t.sc);
+  if (t.ro != null) ro(t.ro, whole);
   // W97: Wertung der letzten Partie
   if (t.prev != null) {
     const p = obj(t.prev);

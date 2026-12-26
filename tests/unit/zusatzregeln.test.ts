@@ -9,8 +9,10 @@ import { registerBot } from '../../src/bots/lazy';
 import { botCabo } from '../../src/bots/cabo';
 import { botPasch } from '../../src/bots/pasch';
 import { act, fallbackMove } from '../../src/game/actions';
-import { DEFAULT_RULES, DK_DECKS, turnDefault } from '../../src/game/constants';
+import { DEFAULT_RULES, DK_DECKS, MAX_SEATS, turnDefault } from '../../src/game/constants';
 import { RULE_TAGS_MAX, ruleTags } from '../../src/game/games';
+import { roLogic } from '../../src/game/romme';
+import { botRomme } from '../../src/bots/romme';
 import { registerLogic } from '../../src/game/lazy-games';
 import { scLogic } from '../../src/game/schocken';
 import { botSchocken } from '../../src/bots/schocken';
@@ -26,6 +28,8 @@ registerBot('cabo', botCabo);
 registerBot('pasch', botPasch);
 registerLogic('schocken', scLogic);
 registerBot('schocken', botSchocken);
+registerLogic('romme', roLogic);
+registerBot('romme', botRomme);
 
 /** Neue Regeln je Spiel als Punkt-Pfade wie im Verzeichnis */
 const NEU: Readonly<Record<GameKind, readonly string[]>> = {
@@ -35,8 +39,9 @@ const NEU: Readonly<Record<GameKind, readonly string[]>> = {
   cabo: ['cb.rounds', 'cb.among', 'cb.fifth'],
   pasch: ['pa.save', 'pa.served', 'pa.low'],
   schocken: ['sc.doof', 'sc.ones', 'sc.nine', 'sc.three', 'sc.hand', 'sc.halves=1', 'sc.halves=2'],
+  romme: ['ro.first40', 'ro.klopfen', 'ro.late', 'ro.around', 'ro.pure', 'ro.rounds=3', 'ro.rounds=5'],
 };
-const SUB = { shithead: 'sh', durak: 'dk', cabo: 'cb', pasch: 'pa', schocken: 'sc' } as const;
+const SUB = { shithead: 'sh', durak: 'dk', cabo: 'cb', pasch: 'pa', schocken: 'sc', romme: 'ro' } as const;
 const GAMES = Object.keys(NEU) as GameKind[];
 
 /** Alle Schalter eines Spiels zufällig, Zahlen bleiben im Standard */
@@ -65,7 +70,8 @@ describe('Zusatzregeln', () => {
       expect(act(st, 'h', { type: 'game', game }, rng)).toBeNull();
       const rules = { turnSecs: 0, seats: 8, ...gemischt(game, wahl) };
       expect(act(st, 'h', { type: 'rules', rules }, rng)).toBeNull();
-      for (let i = 1; i < 2 + (seed % 7); i++) expect(addPlayer(st, `p${i}`, `Gast ${i}`)).toBeNull();
+      for (let i = 1; i < Math.min(MAX_SEATS[game], 2 + (seed % 7)); i++)
+        expect(addPlayer(st, `p${i}`, `Gast ${i}`)).toBeNull();
       expect(act(st, 'h', { type: 'start' }, rng)).toBeNull();
       const wo = `${game} ${seed} ${st.players.length} Leute ${ruleTags(st.rules, game).join(' ')}`;
       let step = 0;

@@ -49,6 +49,8 @@ const WEGE = [
   'pasch.pasch',
   'schocken.aus',
   'schocken.eins',
+  'romme.joker',
+  'romme.anlegen',
 ];
 
 const people = (t: Table): Player[] => t.players.filter((p) => !p.bot);

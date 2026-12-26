@@ -22,6 +22,8 @@ import {
 } from '../../src/ui/ceremony-plan';
 import { registerUI, uiOf } from '../../src/ui/game-ui';
 import { paPlan } from '../../src/ui/pasch/ceremony';
+import tauntsRomme from '../../src/content/taunts/romme.json' with { type: 'json' };
+import { roPlan } from '../../src/ui/romme/ceremony';
 import { scPlan } from '../../src/ui/schocken/ceremony';
 
 // Das Drehbuch von Pasch steht in src/ui/pasch/ceremony.ts, das Stück trägt es beim Laden ein
@@ -67,6 +69,7 @@ describe('Drehbuch je Spiel (planOf)', () => {
       cabo: 'crown',
       pasch: 'crown',
       schocken: 'shame',
+      romme: 'shame',
     });
   });
 
@@ -81,6 +84,7 @@ describe('Drehbuch je Spiel (planOf)', () => {
     expect(look('schnautz')).toEqual(['👑', 'szend', null, 'jwin_sz', 'Sieger']);
     expect(look('pasch')).toEqual(['👑', 'paend', null, 'jwin_pa', 'Sieger']);
     expect(look('schocken')).toEqual(['🎩', 'scend', null, 'jwin_sc', 'Deckelkopf']);
+    expect(look('romme')).toEqual(['🫏', 'roend', 'roscore', 'jlose_dk', 'Packesel']);
     // Krönung ohne Limette (gehört Cabo), die Sprüche gibt es (Pasch-Töpfe laden mit dem Stück)
     expect(planOf('pasch')).toMatchObject({ tone: 'gold', palette: 'party' });
     const p = planOf('pasch');
@@ -101,9 +105,14 @@ describe('Drehbuch je Spiel (planOf)', () => {
       cabo: 'cbKingAgain',
       pasch: undefined,
       schocken: 'scLoserAgain',
+      romme: 'roLoserAgain',
     });
-    const pots: Record<string, readonly string[]> = { ...TAUNTS.screen, ...tauntsSchocken.screen };
-    for (const k of ['shAgain', 'dkDurakAgain', 'cbKingAgain', 'scLoserAgain']) {
+    const pots: Record<string, readonly string[]> = {
+      ...TAUNTS.screen,
+      ...tauntsSchocken.screen,
+      ...tauntsRomme.screen,
+    };
+    for (const k of ['shAgain', 'dkDurakAgain', 'cbKingAgain', 'scLoserAgain', 'roLoserAgain']) {
       expect(pots[k]?.length, k).toBeGreaterThan(3);
       for (const line of pots[k]!) expect(line, k).toMatch(/\{name\}[^]*\{n\}|\{n\}[^]*\{name\}/);
     }
@@ -149,6 +158,7 @@ describe('Wartezeit bis zur Enthüllung (revealDelayOf)', () => {
         schnautz: SZ_SHOW.banner + 540,
         pasch: 1200,
         schocken: scPlan.leadMs,
+        romme: roPlan.leadMs,
       };
       expect(p.leadMs, g).toBe(eigen[g] ?? ZER_SHDONE_MS + 840);
       expect(revealDelayOf(g, [e({ k: p.endKind, p: 'c' } as Partial<LogEntry> & { k: string }, 1)], 0), g).toBe(

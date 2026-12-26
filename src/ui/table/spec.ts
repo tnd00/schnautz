@@ -90,6 +90,7 @@ export function specOf(game: GameKind): TableSpec {
       return szSpec;
     case 'pasch':
     case 'schocken':
+    case 'romme':
       return needUI(game).spec;
     default:
       return unreachable(game);

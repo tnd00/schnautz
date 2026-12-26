@@ -15,7 +15,7 @@ export interface RejectCtx {
 }
 
 /** Zugriff auf die Argumente beim Rendern. null heißt: fehlt oder passt nicht, dann gilt der Rückfall. */
-interface Fill {
+export interface Fill {
   /** Ist das Argument der eigene Platz? */
   me: (k: string) => boolean;
   /** Steht das Argument überhaupt da? */
@@ -27,7 +27,7 @@ interface Fill {
 }
 
 /** Text mit Platzhaltern ({n}, {min}, {max}, {game} aus `g`, {p}, {on}) oder Funktion für Blickwinkel und Mehrzahl. */
-type Tpl = string | ((f: Fill) => string | null);
+export type Tpl = string | ((f: Fill) => string | null);
 
 const NUM_WORD: Readonly<Record<number, string>> = { 2: 'zwei' };
 /** Pasch: obere Felder im Dativ Plural, „zu den Vierern“ */
@@ -40,7 +40,11 @@ const PA_UPPER_DAT: Readonly<Record<number, string>> = {
   6: 'Sechsern',
 };
 
-export const REJECT_TEXT: Readonly<Record<RejectCode, Tpl>> = {
+/** Gründe von Rommé stehen in romme.ts und kommen mit dem Stück dazu */
+export type RoReject = Extract<RejectCode, `ro.${string}`>;
+/** Gründe der Spielshow stehen in show.ts und kommen mit src/net/show.ts dazu */
+export type ShowReject = Extract<RejectCode, `show.${string}`>;
+export const REJECT_TEXT: Readonly<Record<Exclude<RejectCode, RoReject | ShowReject>, Tpl>> = {
   'any.unknown': 'Unbekannte Aktion.',
   'any.notSeated': 'Du sitzt nicht an diesem Tisch.',
   'any.noSuchSeat': 'Die Person sitzt nicht mehr am Tisch.',
@@ -245,11 +249,6 @@ export const REJECT_TEXT: Readonly<Record<RejectCode, Tpl>> = {
   'heart.self': 'Dir selbst ein Herz geben gilt nicht. Wer war heute sonst noch lustig?',
   'heart.bot': 'Die KI lacht nie mit. Dein Herz geht an einen Menschen.',
   'heart.unknown': 'Die Person war heute Abend nicht am Tisch.',
-  'show.game': 'In der Show wählt das Glücksrad das Spiel.',
-  'show.few': 'Für die Show braucht es mindestens zwei Leute, die KI zählt nicht.',
-  'show.spun': 'Neu drehen geht nur einmal je Show.',
-  'show.early': 'Fürs Finale müsst ihr erst ein Spiel zu Ende spielen.',
-  'show.private': 'Die Show gibt es nur am privaten Tisch und ohne Coins.',
   'chat.word': 'So ein Wort bleibt hier draußen. Schreib es anders.',
   'stake.fixed': 'Der Einsatz steht seit dem Aufmachen fest.',
   'stake.noAcc': 'Einen Moment, dein Konto setzt sich gerade dazu.',
@@ -297,7 +296,7 @@ function fillOf(a: RejectArgs | undefined, ctx: RejectCtx): Fill {
 }
 
 function render(r: Reject, ctx: RejectCtx): string | null {
-  const tpl = REJECT_TEXT[r.e];
+  const tpl = (REJECT_TEXT as Partial<Record<RejectCode, Tpl>>)[r.e];
   if (tpl == null) return null;
   const f = fillOf(r.a, ctx);
   if (typeof tpl === 'function') return tpl(f);

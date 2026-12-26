@@ -4,12 +4,26 @@
  * im Fall eines solchen Spiels dieses Verzeichnis. Ist das Stück noch nicht da, liefert sie einen neutralen Wert oder
  * lehnt mit `net.loading` ab, die Spiellogik selbst lädt nie etwas.
  */
-import type { AbortSeat, ActResult, Action, Evening, GameKind, Player, Rng, Rules, State, Table, View } from './types';
+import type { RoState, RoView } from './romme-typen';
+import type {
+  AbortSeat,
+  ActResult,
+  Action,
+  Evening,
+  GameKind,
+  Phase,
+  Player,
+  Rng,
+  Rules,
+  State,
+  Table,
+  View,
+} from './types';
 
 /** Spiele, die nachladen */
-export type LazyKind = Extract<GameKind, 'pasch' | 'schocken'>;
+export type LazyKind = Extract<GameKind, 'pasch' | 'schocken' | 'romme'>;
 
-export const isLazy = (g: GameKind): g is LazyKind => g === 'pasch' || g === 'schocken';
+export const isLazy = (g: GameKind): g is LazyKind => g === 'pasch' || g === 'schocken' || g === 'romme';
 
 /** Was ein nachgeladenes Spiel der Spiellogik liefert */
 export interface GameLogic {
@@ -29,6 +43,8 @@ export interface GameLogic {
   resetRules(): Partial<Rules>;
   /** W37 Fall 12: Stand eines Platzes für die Abbruch-Wertung, mehr ist besser */
   pts(t: Table, id: string): number;
+  /** Rommé: was Platz `pid` vom Stand sehen darf. `S` ist schon eine Kopie (viewFor) */
+  view?(S: RoState, pid: string, phase: Phase): RoView;
 }
 
 const LOGIC: Partial<Record<LazyKind, GameLogic>> = {};

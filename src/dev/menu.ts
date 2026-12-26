@@ -85,6 +85,11 @@ const JUMPS: Record<State['game'], Jump[]> = {
     { id: 'sc-lose', label: 'Partie beenden, ich werde Deckelkopf', goal: 'end', want: 'lose' },
     { id: 'sc-any', label: 'Partie beenden, egal wer', goal: 'end', want: 'any' },
   ],
+  romme: [
+    { id: 'ro-win', label: 'Partie beenden, ich gewinne', goal: 'end', want: 'win' },
+    { id: 'ro-lose', label: 'Partie beenden, ich werde Packesel', goal: 'end', want: 'lose' },
+    { id: 'ro-any', label: 'Partie beenden, egal wer', goal: 'end', want: 'any' },
+  ],
 };
 
 /** Effekt, Beschriftung und bei der Ansage die Stufe (`s`) */

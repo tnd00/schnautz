@@ -7,7 +7,15 @@
  */
 import { rejectText, ctxOfView } from '../../content/texts';
 import { CB_POWER_SECS, paFirstSecs } from '../../game/clock';
-import { CB_TARGETS, DEFAULT_RULES, DK_DECKS, openTurnSecs, SC_HALVES, TURN_SECS } from '../../game/constants';
+import {
+  CB_TARGETS,
+  DEFAULT_RULES,
+  DK_DECKS,
+  openTurnSecs,
+  RO_ROUNDS,
+  SC_HALVES,
+  TURN_SECS,
+} from '../../game/constants';
 import { unreachable } from '../../game/games';
 import { rj } from '../../game/reject';
 import type { GameKind, Rules, View } from '../../game/types';
@@ -64,6 +72,7 @@ export function turnSub(s: number, game: GameKind): string {
       return `${AFK}. Gilt pro Wurf`;
     case 'schnautz':
     case 'durak':
+    case 'romme':
       return AFK;
     default:
       return unreachable(game);
@@ -80,7 +89,7 @@ const LIVES_MAX = 6;
 export type ExtraDef =
   | { key: 'lives'; title: string; sub: string; value: number; def: number }
   | {
-      key: 'cb.target' | 'dk.deck' | 'sc.halves';
+      key: 'cb.target' | 'dk.deck' | 'sc.halves' | 'ro.rounds';
       title: string;
       sub: string;
       value: number;
@@ -127,6 +136,15 @@ export function extraDef(r: Rules, g: GameKind): ExtraDef | null {
         def: DEFAULT_RULES.sc.halves,
         options: SC_HALVES,
       };
+    case 'romme':
+      return {
+        key: 'ro.rounds',
+        title: 'Runden',
+        sub: 'Die Punkte aller Runden zählen zusammen',
+        value: (r.ro ?? DEFAULT_RULES.ro).rounds,
+        def: DEFAULT_RULES.ro.rounds,
+        options: RO_ROUNDS,
+      };
     case 'shithead':
     case 'pasch':
       return null;
@@ -142,6 +160,7 @@ const PREFIX: Record<RuleDef['attr'], string> = {
   cbrule: 'cb.',
   parule: 'pa.',
   scrule: 'sc.',
+  rorule: 'ro.',
 };
 
 /** Die Zeilen des Bogens in seiner Reihenfolge: Zahl oder Auswahl des Spiels, Schalter, Zeit pro Zug */

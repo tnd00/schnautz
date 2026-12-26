@@ -1760,6 +1760,282 @@ exports[`Verlauf aus dem Textkatalog > rendert jede Logart wortgleich zur Fassun
     "big",
     "Schnautz! <b>Zora</b> hat 31. <b>Zora</b> ist raus.",
   ],
+  "roadd {"k":"roadd","p":"a","f":1,"c":["H8"]} aus Sicht von a (shithead)": null,
+  "roadd {"k":"roadd","p":"a","f":1,"c":["H8"]} aus Sicht von b (shithead)": null,
+  "roadd {"k":"roadd","p":"a","f":1,"c":["H8"]} aus Sicht von o (shithead)": null,
+  "roback {"k":"roback","p":"a","c":["H8"]} aus Sicht von a (shithead)": null,
+  "roback {"k":"roback","p":"a","c":["H8"]} aus Sicht von b (shithead)": null,
+  "roback {"k":"roback","p":"a","c":["H8"]} aus Sicht von o (shithead)": null,
+  "rodeal {"k":"rodeal","r":2,"start":"b","top":"H7"} aus Sicht von a (shithead)": [
+    "round",
+    "Runde 2 · Tom &amp; Jo fängt an",
+  ],
+  "rodeal {"k":"rodeal","r":2,"start":"b","top":"H7"} aus Sicht von b (shithead)": [
+    "round",
+    "Runde 2 · Du fängst an",
+  ],
+  "rodeal {"k":"rodeal","r":2,"start":"b","top":"H7"} aus Sicht von o (shithead)": [
+    "round",
+    "Runde 2 · Tom &amp; Jo fängt an",
+  ],
+  "rodraw {"k":"rodraw","p":"a","from":"deck"} aus Sicht von a (shithead)": [
+    "",
+    "<b>Du</b> ziehst vom Stapel.",
+  ],
+  "rodraw {"k":"rodraw","p":"a","from":"deck"} aus Sicht von b (shithead)": [
+    "",
+    "<b>Lena</b> zieht vom Stapel.",
+  ],
+  "rodraw {"k":"rodraw","p":"a","from":"deck"} aus Sicht von o (shithead)": [
+    "",
+    "<b>Lena</b> zieht vom Stapel.",
+  ],
+  "rodraw {"k":"rodraw","p":"a","from":"pile","c":"X1"} aus Sicht von a (shithead)": [
+    "",
+    "<b>Du</b> nimmst <span class="cs">🃏</span> von der Ablage.",
+  ],
+  "rodraw {"k":"rodraw","p":"a","from":"pile","c":"X1"} aus Sicht von b (shithead)": [
+    "",
+    "<b>Lena</b> nimmt <span class="cs">🃏</span> von der Ablage.",
+  ],
+  "rodraw {"k":"rodraw","p":"a","from":"pile","c":"X1"} aus Sicht von o (shithead)": [
+    "",
+    "<b>Lena</b> nimmt <span class="cs">🃏</span> von der Ablage.",
+  ],
+  "rodrop {"k":"rodrop","p":"a","c":"C2","lay":[{"k":"run","c":["H5","H6","H7"]}]} aus Sicht von a (shithead)": [
+    "",
+    "<b>Du</b> legst eine Reihe aus und legst <span class="cs">♣2</span> ab.",
+  ],
+  "rodrop {"k":"rodrop","p":"a","c":"C2","lay":[{"k":"run","c":["H5","H6","H7"]}]} aus Sicht von b (shithead)": [
+    "",
+    "<b>Lena</b> legt eine Reihe aus und legt <span class="cs">♣2</span> ab.",
+  ],
+  "rodrop {"k":"rodrop","p":"a","c":"C2","lay":[{"k":"run","c":["H5","H6","H7"]}]} aus Sicht von o (shithead)": [
+    "",
+    "<b>Lena</b> legt eine Reihe aus und legt <span class="cs">♣2</span> ab.",
+  ],
+  "rodrop {"k":"rodrop","p":"a","c":"C2","lay":[{"k":"run","c":["H9","H10","HB"]},{"k":"set","c":["C4","S4","X2"]}],"first":41} aus Sicht von a (shithead)": [
+    "",
+    "<b>Du</b> legst zum ersten Mal mit 41 Punkten aus und legst <span class="cs">♣2</span> ab.",
+  ],
+  "rodrop {"k":"rodrop","p":"a","c":"C2","lay":[{"k":"run","c":["H9","H10","HB"]},{"k":"set","c":["C4","S4","X2"]}],"first":41} aus Sicht von b (shithead)": [
+    "",
+    "<b>Lena</b> legt zum ersten Mal mit 41 Punkten aus und legt <span class="cs">♣2</span> ab.",
+  ],
+  "rodrop {"k":"rodrop","p":"a","c":"C2","lay":[{"k":"run","c":["H9","H10","HB"]},{"k":"set","c":["C4","S4","X2"]}],"first":41} aus Sicht von o (shithead)": [
+    "",
+    "<b>Lena</b> legt zum ersten Mal mit 41 Punkten aus und legt <span class="cs">♣2</span> ab.",
+  ],
+  "rodrop {"k":"rodrop","p":"a","c":"C2","lay":[{"k":"set","c":["C4","S4","H4"]},{"k":"set","c":["C5","S5","H5"]}],"add":["H8"],"swap":["H7"],"o":1} aus Sicht von a (shithead)": [
+    "",
+    "<b>Du</b> legst 2 Figuren aus, legst <span class="cs r">♥8</span> an, tauschst einen Joker gegen <span class="cs r">♥7</span> und legst <span class="cs">♣2</span> ab.",
+  ],
+  "rodrop {"k":"rodrop","p":"a","c":"C2","lay":[{"k":"set","c":["C4","S4","H4"]},{"k":"set","c":["C5","S5","H5"]}],"add":["H8"],"swap":["H7"],"o":1} aus Sicht von b (shithead)": [
+    "",
+    "<b>Lena</b> legt 2 Figuren aus, legt <span class="cs r">♥8</span> an, tauscht einen Joker gegen <span class="cs r">♥7</span> und legt <span class="cs">♣2</span> ab.",
+  ],
+  "rodrop {"k":"rodrop","p":"a","c":"C2","lay":[{"k":"set","c":["C4","S4","H4"]},{"k":"set","c":["C5","S5","H5"]}],"add":["H8"],"swap":["H7"],"o":1} aus Sicht von o (shithead)": [
+    "",
+    "<b>Lena</b> legt 2 Figuren aus, legt <span class="cs r">♥8</span> an, tauscht einen Joker gegen <span class="cs r">♥7</span> und legt <span class="cs">♣2</span> ab.",
+  ],
+  "rodrop {"k":"rodrop","p":"a","c":"C2","lay":[{"k":"set","c":["C4","S4","H4"]}],"add":["H8","X1"],"o":1} aus Sicht von a (shithead)": [
+    "",
+    "<b>Du</b> legst einen Satz aus, legst <span class="cs r">♥8</span> <span class="cs">🃏</span> an und legst <span class="cs">♣2</span> ab.",
+  ],
+  "rodrop {"k":"rodrop","p":"a","c":"C2","lay":[{"k":"set","c":["C4","S4","H4"]}],"add":["H8","X1"],"o":1} aus Sicht von b (shithead)": [
+    "",
+    "<b>Lena</b> legt einen Satz aus, legt <span class="cs r">♥8</span> <span class="cs">🃏</span> an und legt <span class="cs">♣2</span> ab.",
+  ],
+  "rodrop {"k":"rodrop","p":"a","c":"C2","lay":[{"k":"set","c":["C4","S4","H4"]}],"add":["H8","X1"],"o":1} aus Sicht von o (shithead)": [
+    "",
+    "<b>Lena</b> legt einen Satz aus, legt <span class="cs r">♥8</span> <span class="cs">🃏</span> an und legt <span class="cs">♣2</span> ab.",
+  ],
+  "rodrop {"k":"rodrop","p":"a","c":"C2","swap":["H7","D9"]} aus Sicht von a (shithead)": [
+    "",
+    "<b>Du</b> tauschst 2 Joker gegen <span class="cs r">♥7</span> <span class="cs r">♦9</span> und legst <span class="cs">♣2</span> ab.",
+  ],
+  "rodrop {"k":"rodrop","p":"a","c":"C2","swap":["H7","D9"]} aus Sicht von b (shithead)": [
+    "",
+    "<b>Lena</b> tauscht 2 Joker gegen <span class="cs r">♥7</span> <span class="cs r">♦9</span> und legt <span class="cs">♣2</span> ab.",
+  ],
+  "rodrop {"k":"rodrop","p":"a","c":"C2","swap":["H7","D9"]} aus Sicht von o (shithead)": [
+    "",
+    "<b>Lena</b> tauscht 2 Joker gegen <span class="cs r">♥7</span> <span class="cs r">♦9</span> und legt <span class="cs">♣2</span> ab.",
+  ],
+  "rodrop {"k":"rodrop","p":"a","c":"C2"} aus Sicht von a (shithead)": [
+    "",
+    "<b>Du</b> legst <span class="cs">♣2</span> ab.",
+  ],
+  "rodrop {"k":"rodrop","p":"a","c":"C2"} aus Sicht von b (shithead)": [
+    "",
+    "<b>Lena</b> legt <span class="cs">♣2</span> ab.",
+  ],
+  "rodrop {"k":"rodrop","p":"a","c":"C2"} aus Sicht von o (shithead)": [
+    "",
+    "<b>Lena</b> legt <span class="cs">♣2</span> ab.",
+  ],
+  "roend {"k":"roend","p":"a","w":"b","again":true} aus Sicht von a (shithead)": [
+    "big",
+    "🫏 <b>Du</b> bist der Packesel! 👑 <b>Tom &amp; Jo</b> verteidigt die Krone.",
+  ],
+  "roend {"k":"roend","p":"a","w":"b","again":true} aus Sicht von b (shithead)": [
+    "big",
+    "🫏 <b>Lena</b> ist der Packesel! 👑 <b>Du</b> verteidigst die Krone.",
+  ],
+  "roend {"k":"roend","p":"a","w":"b","again":true} aus Sicht von o (shithead)": [
+    "big",
+    "🫏 <b>Lena</b> ist der Packesel! 👑 <b>Tom &amp; Jo</b> verteidigt die Krone.",
+  ],
+  "roend {"k":"roend","p":"a","w":"b"} aus Sicht von a (shithead)": [
+    "big",
+    "🫏 <b>Du</b> bist der Packesel! 👑 <b>Tom &amp; Jo</b> holt sich die Krone.",
+  ],
+  "roend {"k":"roend","p":"a","w":"b"} aus Sicht von b (shithead)": [
+    "big",
+    "🫏 <b>Lena</b> ist der Packesel! 👑 <b>Du</b> holst dir die Krone.",
+  ],
+  "roend {"k":"roend","p":"a","w":"b"} aus Sicht von o (shithead)": [
+    "big",
+    "🫏 <b>Lena</b> ist der Packesel! 👑 <b>Tom &amp; Jo</b> holt sich die Krone.",
+  ],
+  "roend {"k":"roend","p":"a"} aus Sicht von a (shithead)": [
+    "big",
+    "🫏 <b>Du</b> bist der Packesel! Vorne liegen mehrere gleichauf, die Krone bleibt, wo sie ist.",
+  ],
+  "roend {"k":"roend","p":"a"} aus Sicht von b (shithead)": [
+    "big",
+    "🫏 <b>Lena</b> ist der Packesel! Vorne liegen mehrere gleichauf, die Krone bleibt, wo sie ist.",
+  ],
+  "roend {"k":"roend","p":"a"} aus Sicht von o (shithead)": [
+    "big",
+    "🫏 <b>Lena</b> ist der Packesel! Vorne liegen mehrere gleichauf, die Krone bleibt, wo sie ist.",
+  ],
+  "roend {"k":"roend","w":"b"} aus Sicht von a (shithead)": [
+    "big",
+    "Hinten liegen mehrere gleichauf, einen Packesel gibt es diesmal nicht. 👑 <b>Tom &amp; Jo</b> holt sich die Krone.",
+  ],
+  "roend {"k":"roend","w":"b"} aus Sicht von b (shithead)": [
+    "big",
+    "Hinten liegen mehrere gleichauf, einen Packesel gibt es diesmal nicht. 👑 <b>Du</b> holst dir die Krone.",
+  ],
+  "roend {"k":"roend","w":"b"} aus Sicht von o (shithead)": [
+    "big",
+    "Hinten liegen mehrere gleichauf, einen Packesel gibt es diesmal nicht. 👑 <b>Tom &amp; Jo</b> holt sich die Krone.",
+  ],
+  "roend {"k":"roend"} aus Sicht von a (shithead)": [
+    "big",
+    "Hinten liegen mehrere gleichauf, einen Packesel gibt es diesmal nicht. Vorne liegen mehrere gleichauf, die Krone bleibt, wo sie ist.",
+  ],
+  "roend {"k":"roend"} aus Sicht von b (shithead)": [
+    "big",
+    "Hinten liegen mehrere gleichauf, einen Packesel gibt es diesmal nicht. Vorne liegen mehrere gleichauf, die Krone bleibt, wo sie ist.",
+  ],
+  "roend {"k":"roend"} aus Sicht von o (shithead)": [
+    "big",
+    "Hinten liegen mehrere gleichauf, einen Packesel gibt es diesmal nicht. Vorne liegen mehrere gleichauf, die Krone bleibt, wo sie ist.",
+  ],
+  "roknock {"k":"roknock","p":"a","c":"H7"} aus Sicht von a (shithead)": [
+    "",
+    "✊ <b>Du</b> klopfst und willst <span class="cs r">♥7</span>.",
+  ],
+  "roknock {"k":"roknock","p":"a","c":"H7"} aus Sicht von b (shithead)": [
+    "",
+    "✊ <b>Lena</b> klopft und will <span class="cs r">♥7</span>.",
+  ],
+  "roknock {"k":"roknock","p":"a","c":"H7"} aus Sicht von o (shithead)": [
+    "",
+    "✊ <b>Lena</b> klopft und will <span class="cs r">♥7</span>.",
+  ],
+  "rolay {"k":"rolay","p":"a","f":1,"c":["H5","H6","X1"]} aus Sicht von a (shithead)": null,
+  "rolay {"k":"rolay","p":"a","f":1,"c":["H5","H6","X1"]} aus Sicht von b (shithead)": null,
+  "rolay {"k":"rolay","p":"a","f":1,"c":["H5","H6","X1"]} aus Sicht von o (shithead)": null,
+  "romix {"k":"romix","cnt":40} aus Sicht von a (shithead)": [
+    "",
+    "Der Stapel ist leer, die Ablage wird gemischt. Das passiert nur einmal.",
+  ],
+  "romix {"k":"romix","cnt":40} aus Sicht von b (shithead)": [
+    "",
+    "Der Stapel ist leer, die Ablage wird gemischt. Das passiert nur einmal.",
+  ],
+  "romix {"k":"romix","cnt":40} aus Sicht von o (shithead)": [
+    "",
+    "Der Stapel ist leer, die Ablage wird gemischt. Das passiert nur einmal.",
+  ],
+  "roout {"k":"roout","p":"a","hand":true} aus Sicht von a (shithead)": [
+    "big",
+    "Hand-Rommé! <b>Du</b> machst in einem Zug aus.",
+  ],
+  "roout {"k":"roout","p":"a","hand":true} aus Sicht von b (shithead)": [
+    "big",
+    "Hand-Rommé! <b>Lena</b> macht in einem Zug aus.",
+  ],
+  "roout {"k":"roout","p":"a","hand":true} aus Sicht von o (shithead)": [
+    "big",
+    "Hand-Rommé! <b>Lena</b> macht in einem Zug aus.",
+  ],
+  "roout {"k":"roout","p":"a"} aus Sicht von a (shithead)": [
+    "big",
+    "<b>Du</b> machst aus!",
+  ],
+  "roout {"k":"roout","p":"a"} aus Sicht von b (shithead)": [
+    "big",
+    "<b>Lena</b> macht aus!",
+  ],
+  "roout {"k":"roout","p":"a"} aus Sicht von o (shithead)": [
+    "big",
+    "<b>Lena</b> macht aus!",
+  ],
+  "roscore {"k":"roscore","r":1,"by":"a","pts":{"a":0,"b":23,"c":61},"sum":{"a":0,"b":23,"c":61}} aus Sicht von a (shithead)": [
+    "",
+    "Du 0, Tom &amp; Jo 23, Elfi 61 Punkte in dieser Runde.",
+  ],
+  "roscore {"k":"roscore","r":1,"by":"a","pts":{"a":0,"b":23,"c":61},"sum":{"a":0,"b":23,"c":61}} aus Sicht von b (shithead)": [
+    "",
+    "Lena 0, Du 23, Elfi 61 Punkte in dieser Runde.",
+  ],
+  "roscore {"k":"roscore","r":1,"by":"a","pts":{"a":0,"b":23,"c":61},"sum":{"a":0,"b":23,"c":61}} aus Sicht von o (shithead)": [
+    "",
+    "Lena 0, Tom &amp; Jo 23, Elfi 61 Punkte in dieser Runde.",
+  ],
+  "roscore {"k":"roscore","r":1,"pts":{"a":5,"b":23,"c":0},"sum":{"a":5,"b":23,"c":0}} aus Sicht von a (shithead)": [
+    "",
+    "Der Stapel ist wieder leer, jetzt wird gezählt. Du 5, Tom &amp; Jo 23, Elfi 0 Punkte in dieser Runde.",
+  ],
+  "roscore {"k":"roscore","r":1,"pts":{"a":5,"b":23,"c":0},"sum":{"a":5,"b":23,"c":0}} aus Sicht von b (shithead)": [
+    "",
+    "Der Stapel ist wieder leer, jetzt wird gezählt. Lena 5, Du 23, Elfi 0 Punkte in dieser Runde.",
+  ],
+  "roscore {"k":"roscore","r":1,"pts":{"a":5,"b":23,"c":0},"sum":{"a":5,"b":23,"c":0}} aus Sicht von o (shithead)": [
+    "",
+    "Der Stapel ist wieder leer, jetzt wird gezählt. Lena 5, Tom &amp; Jo 23, Elfi 0 Punkte in dieser Runde.",
+  ],
+  "roswap {"k":"roswap","p":"a","f":1,"c":"H7","j":"X1"} aus Sicht von a (shithead)": null,
+  "roswap {"k":"roswap","p":"a","f":1,"c":"H7","j":"X1"} aus Sicht von b (shithead)": null,
+  "roswap {"k":"roswap","p":"a","f":1,"c":"H7","j":"X1"} aus Sicht von o (shithead)": null,
+  "rotake {"k":"rotake","p":"a","c":"H7","pen":true} aus Sicht von a (shithead)": [
+    "",
+    "✊ <b>Du</b> bekommst <span class="cs r">♥7</span> mit Strafkarte.",
+  ],
+  "rotake {"k":"rotake","p":"a","c":"H7","pen":true} aus Sicht von b (shithead)": [
+    "",
+    "✊ <b>Lena</b> bekommt <span class="cs r">♥7</span> mit Strafkarte.",
+  ],
+  "rotake {"k":"rotake","p":"a","c":"H7","pen":true} aus Sicht von o (shithead)": [
+    "",
+    "✊ <b>Lena</b> bekommt <span class="cs r">♥7</span> mit Strafkarte.",
+  ],
+  "rotake {"k":"rotake","p":"a","c":"H7"} aus Sicht von a (shithead)": [
+    "",
+    "✊ <b>Du</b> bekommst <span class="cs r">♥7</span>.",
+  ],
+  "rotake {"k":"rotake","p":"a","c":"H7"} aus Sicht von b (shithead)": [
+    "",
+    "✊ <b>Lena</b> bekommt <span class="cs r">♥7</span>.",
+  ],
+  "rotake {"k":"rotake","p":"a","c":"H7"} aus Sicht von o (shithead)": [
+    "",
+    "✊ <b>Lena</b> bekommt <span class="cs r">♥7</span>.",
+  ],
   "round {"k":"round","r":1,"p":"a"} aus Sicht von a (shithead)": [
     "round",
     "Runde 1 · Du gibst",

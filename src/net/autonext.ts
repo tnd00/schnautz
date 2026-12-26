@@ -1,5 +1,5 @@
 /*
- * Schnautz, Cabo und Schocken: Nach einer Runde oder Hälfte startet der Host die nächste von selbst, wenn nach 10 Sekunden noch nicht
+ * Schnautz, Cabo, Schocken und Rommé: Nach einer Runde oder Hälfte startet der Host die nächste von selbst, wenn nach 10 Sekunden noch nicht
  * alle bereit sind, beim Vorspulen gleich nach den Meldungen. Am Ende der Partie nicht, dann wartet das Ergebnisfenster.
  */
 import { act } from '../game/actions';
@@ -38,12 +38,13 @@ function pauseOf(st: State, fresh: LogEntry[], show: number): number {
 }
 
 /**
- * Nach jeder Änderung: Steht eine Runde Schnautz oder Cabo oder eine Hälfte Schocken am Ende, läuft der Countdown zur nächsten. Er beginnt
+ * Nach jeder Änderung: Steht eine Runde oder eine Hälfte Schocken am Ende, läuft der Countdown zur nächsten. Er beginnt
  * erst, wenn die Meldungen zur Runde und die Show (Cabo-Zählshow, Schnautz-Aufdecken) durch sind. Gibt true zurück, wenn gerade ein neuer
  * Countdown beginnt.
  */
 export function hostAutoNext(st: State, fresh: LogEntry[]): boolean {
-  if ((st.game !== 'schnautz' && st.game !== 'cabo' && st.game !== 'schocken') || st.phase !== 'end') {
+  // Alle Spiele mit Runden, nur sie kennen die Phase `end`
+  if (st.phase !== 'end') {
     stopAutoNext();
     return false;
   }

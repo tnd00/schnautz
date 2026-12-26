@@ -1,0 +1,139 @@
+{
+  "e": "data",
+  "what": "rules",
+  "game": "romme",
+  "data": {
+    "game": "romme",
+    "atTable": false,
+    "sonder": [],
+    "glance": {
+      "title": "Figuren und Punkte auf einen Blick",
+      "rows": [
+        {
+          "label": "3+",
+          "text": "**Reihe** Mindestens drei Karten einer Farbe hintereinander."
+        },
+        {
+          "label": "3×",
+          "text": "**Satz** Drei oder vier gleiche Werte in verschiedenen Farben."
+        },
+        {
+          "label": "30",
+          "text": "**Zum ersten Mal auslegen** Zusammen mindestens 30 Punkte in einem Zug."
+        },
+        {
+          "label": "+",
+          "text": "**Anlegen** Hast du ausgelegt, darfst du an alle Figuren anlegen, auch an fremde."
+        },
+        {
+          "label": "🃏",
+          "text": "**Joker** Steht für jede Karte. Wer die echte hat, tauscht ihn und legt ihn gleich wieder aus."
+        },
+        {
+          "label": "A",
+          "text": "**11 Punkte** Vor der 2 zählt das Ass nur 1."
+        },
+        {
+          "label": "K",
+          "text": "**10 Punkte** König, Dame, Bube und Zehn zählen je 10."
+        },
+        {
+          "label": "20",
+          "text": "**Joker auf der Hand** Bleibt er am Ende übrig, kostet er 20 Punkte."
+        },
+        {
+          "label": "💤",
+          "text": "**Dreimal Zeit um** Dann spielt die KI für dich, bis du wieder selbst spielst."
+        }
+      ]
+    },
+    "sections": [
+      {
+        "title": "Worum es geht",
+        "paragraphs": [
+          "Werd deine Karten los, bevor es jemand anderes schafft. Dafür legst du sie als Reihen und Sätze auf den Tisch. Was am Ende noch auf deiner Hand ist, zählt gegen dich. Die wenigsten Punkte gewinnen.",
+          "Gespielt wird mit zwei Decks und 6 Jokern, zusammen 110 Karten."
+        ]
+      },
+      {
+        "title": "Aufbau",
+        "paragraphs": [
+          "Alle bekommen 13 Karten. Eine Karte liegt offen auf der Ablage, der Rest ist der Stapel.",
+          "Deine Hand ordnest du, wie du magst. Zwei Knöpfe sortieren sie nach Reihen oder nach Sätzen. Davon sieht niemand etwas."
+        ]
+      },
+      {
+        "title": "Dein Zug",
+        "jump": "Zug",
+        "paragraphs": [
+          "Zuerst ziehst du eine Karte, vom Stapel oder die oberste von der Ablage. Danach darfst du auslegen und anlegen, so viel du willst. Am Ende legst du eine Karte ab. Was du gerade von der Ablage genommen hast, darfst du nicht gleich wieder ablegen, außer es ist deine letzte Karte.",
+          "Bis zum Ablegen kannst du alles aus diesem Zug zurücknehmen und umbauen. Danach bleibt es liegen."
+        ]
+      },
+      {
+        "title": "Reihen und Sätze",
+        "jump": "Figuren",
+        "paragraphs": [
+          "Eine Reihe sind mindestens drei Karten einer Farbe hintereinander, etwa 5, 6 und 7 in Herz. Das Ass steht vor der 2 oder nach dem König. König, Ass und 2 in einer Reihe gehen nicht.",
+          "Ein Satz sind drei oder vier gleiche Werte, jede Farbe höchstens einmal."
+        ]
+      },
+      {
+        "title": "Zum ersten Mal auslegen",
+        "jump": "Auslegen",
+        "paragraphs": [
+          "Deine ersten Figuren müssen zusammen mindestens 30 Punkte wert sein, alle im selben Zug. Bube, Dame, König und 10 zählen je 10, die anderen Zahlen ihren Wert. Das Ass zählt 11, in einer Reihe vor der 2 nur 1. Ein Joker zählt so viel wie die Karte, für die er steht."
+        ]
+      },
+      {
+        "title": "Anlegen",
+        "paragraphs": [
+          "Sobald du ausgelegt hast, darfst du Karten an alle Figuren auf dem Tisch anlegen, auch an fremde. Das geht schon im selben Zug."
+        ]
+      },
+      {
+        "title": "Joker",
+        "jump": "Joker",
+        "paragraphs": [
+          "Ein Joker steht für jede Karte. In jeder Figur sind Joker in der Unterzahl und liegen nie nebeneinander.",
+          "Hast du ausgelegt und die Karte, für die ein Joker steht, tauschst du sie gegen ihn. Den Joker musst du noch im selben Zug wieder auslegen. Aus einem Satz geht das nur, wenn danach alle vier Farben liegen."
+        ]
+      },
+      {
+        "title": "Ausmachen",
+        "paragraphs": [
+          "Wer alle Karten los ist, macht aus und beendet die Runde. Die letzte Karte wird immer abgelegt. Nur dann darf es auch ein Joker sein.",
+          "Wer vorher nichts ausgelegt hat und alles in einem einzigen Zug loswird, hat ein Hand-Rommé. Dafür brauchst du keine 30 Punkte. Extra Punkte gibt es auch keine, nur sehr lange Gesichter.",
+          "Ist der Stapel leer, wird die Ablage einmal neu gemischt. Ist er wieder leer, endet die Runde auch ohne Ausmachen."
+        ]
+      },
+      {
+        "title": "Wertung und Ende",
+        "jump": "Ende",
+        "paragraphs": [
+          "Gezählt wird, was auf der Hand bleibt. Joker kosten 20, Asse 11, Bilder und die 10 je 10, die anderen Zahlen ihren Wert. Wer ausmacht, bekommt 0.",
+          "Wer die wenigsten Punkte hat, gewinnt und bekommt die Krone 👑. Wer die meisten hat, ist der Packesel.",
+          "Bei Gleichstand teilen sie sich den Platz. Liegen vorn mehrere gleichauf, bleibt die Krone, wo sie ist."
+        ]
+      },
+      {
+        "title": "Die KI",
+        "paragraphs": [
+          "Die KI schummelt nicht. Sie sieht nur ihre eigenen Karten und das, was offen auf dem Tisch liegt."
+        ]
+      },
+      {
+        "title": "Revanche",
+        "paragraphs": [
+          "Wer am Ende die meisten Punkte hat, kann im Ergebnisfenster Revanche gegen den Sieger fordern. Das zählt als bereit, der Sieger wird gefragt. In der nächsten Partie gewinnt das Duell, wer den besseren Platz holt."
+        ]
+      },
+      {
+        "title": "Zeitlimit",
+        "paragraphs": [
+          "Jeder Zug hat 45 Sekunden. Läuft die Zeit ab, kommen unfertige Figuren zurück auf deine Hand. Die KI zieht dann für dich und legt eine Karte ab, danach spielst du ganz normal weiter. Läuft sie dreimal hintereinander ab, spielt die KI so lange für dich, bis du wieder selbst spielst, dich bereit meldest oder „Ich bin wieder da“ tippst."
+        ]
+      }
+    ]
+  }
+}

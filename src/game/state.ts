@@ -9,6 +9,7 @@ import {
   MAX_SEATS,
   MIN_SEATS,
   OPEN_SEATS_MAX,
+  RO_ROUNDS,
   SC_HALVES,
   STAKES,
   TURN_SECS,
@@ -297,6 +298,7 @@ const CB_BOOL_RULES = [
 ] as const;
 const PA_BOOL_RULES = ['more', 'short', 'force', 'call', 'order', 'hundred', 'drop', 'save', 'served', 'low'] as const;
 const SC_BOOL_RULES = ['jule', 'doof', 'ones', 'nine', 'three', 'hand'] as const;
+const RO_BOOL_RULES = ['first40', 'klopfen', 'late', 'around', 'pure'] as const;
 
 /** Übernimmt nur bekannte Regeln mit gültigen Werten, alles andere bleibt wie vorher. */
 export function sanitizeRules(r: unknown, old?: Rules): Rules {
@@ -363,6 +365,13 @@ export function sanitizeRules(r: unknown, old?: Rules): Rules {
       if (k in sc) o.sc[k] = !!sc[k];
     });
     if (SC_HALVES.includes(sc.halves as number)) o.sc.halves = sc.halves as number;
+  }
+  if (src.ro && typeof src.ro === 'object') {
+    const ro = src.ro as Record<string, unknown>;
+    RO_BOOL_RULES.forEach((k) => {
+      if (k in ro) o.ro[k] = !!ro[k];
+    });
+    if (RO_ROUNDS.includes(ro.rounds as number)) o.ro.rounds = ro.rounds as number;
   }
   // Was an einer anderen Regel hängt, fällt mit ihr weg. Sonst zählte es unsichtbar als Sonderregel
   if (!o.sh.four) o.sh.slow = false;
@@ -433,6 +442,11 @@ export function migrate(st: State): void {
     if (typeof st.rules.sc[k] !== 'boolean') st.rules.sc[k] = DEFAULT_RULES.sc[k];
   });
   if (!SC_HALVES.includes(st.rules.sc.halves)) st.rules.sc.halves = DEFAULT_RULES.sc.halves;
+  if (!st.rules.ro || typeof st.rules.ro !== 'object') st.rules.ro = { ...DEFAULT_RULES.ro };
+  RO_BOOL_RULES.forEach((k) => {
+    if (typeof st.rules.ro[k] !== 'boolean') st.rules.ro[k] = DEFAULT_RULES.ro[k];
+  });
+  if (!RO_ROUNDS.includes(st.rules.ro.rounds)) st.rules.ro.rounds = DEFAULT_RULES.ro.rounds;
   (Object.keys(DEFAULT_RULES.sh) as (keyof ShRules)[]).forEach((k) => {
     if (!(k in st.rules.sh)) st.rules.sh[k] = DEFAULT_RULES.sh[k];
   });

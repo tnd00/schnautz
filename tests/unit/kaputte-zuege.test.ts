@@ -17,7 +17,7 @@ import { sanitizeView } from '../../src/net/sanitize-view';
 import { rngF } from './helpers';
 
 const IDS = ['h', 'a', 'b', 'c', 'd', 'e', 'f', 'g'];
-const CARD = /^[SHDC](?:\d+|[ABDK])(?::2)?$/;
+const CARD = /^(?:[SHDC](?:\d+|[ABDK])(?::2)?|X[1-6])$/;
 /** Nur der Gastgeber (GUEST) oder jeder (ANY), mit den Feldern der Aktion */
 const HOST: Record<string, string[]> = {
   rules: ['rules'],
@@ -86,6 +86,13 @@ const ANY: Record<string, string[]> = {
   schold: ['i'],
   scturn: [],
   scstand: [],
+  rodraw: ['from'],
+  rolay: ['cards', 'at'],
+  roadd: ['f', 'cards', 'lo'],
+  roswap: ['f', 'card'],
+  roback: ['f', 'card'],
+  rodrop: ['card'],
+  roknock: ['card'],
   constructor: [],
   __proto__x: ['id'],
 };
@@ -97,6 +104,7 @@ const OWN: Record<GameKind, RegExp> = {
   cabo: /^cb/,
   pasch: /^pa/,
   schocken: /^sc/,
+  romme: /^ro/,
 };
 const GOOD: Record<string, unknown[]> = {
   from: ['hand', 'up', 'deck', 'pile', 'down'],
@@ -164,7 +172,8 @@ const pool = (x: unknown, out: string[] = []): string[] => {
 function deckOf(st: State): string[] {
   const { hands, middle, deck, discard, spare } = st;
   const C = st.cb && { P: st.cb.P, deck: st.cb.deck, pile: st.cb.pile, hold: st.cb.hold };
-  return pool([hands, middle, deck, discard, spare, st.sh, st.dk, C]);
+  const R = st.ro && { deck: st.ro.deck, pile: st.ro.pile, P: st.ro.P, figs: st.ro.figs.map((f) => f.c) };
+  return pool([hands, middle, deck, discard, spare, st.sh, st.dk, C, R]);
 }
 /** Karten, die `a` mehr hat als `b` */
 function minus(a: string[], b: string[]): string[] {
@@ -179,9 +188,10 @@ function minus(a: string[], b: string[]): string[] {
 beforeAll(async () => {
   await import('../../src/ui/pasch/index');
   await import('../../src/ui/schocken/index');
+  await import('../../src/ui/romme/index');
 });
 
-it.each(['schnautz', 'shithead', 'durak', 'cabo', 'pasch', 'schocken'] as const)(
+it.each(['schnautz', 'shithead', 'durak', 'cabo', 'pasch', 'schocken', 'romme'] as const)(
   '%s hält kaputte Züge aus',
   (game: GameKind) => {
     const found = new Map<string, string>();
@@ -200,6 +210,7 @@ it.each(['schnautz', 'shithead', 'durak', 'cabo', 'pasch', 'schocken'] as const)
         cb: { snap: !bit(2), steal: bit(1), king: bit(0), open: bit(1) },
         pa: { call: bit(0), order: bit(1), short: bit(2) },
         sc: { ones: bit(0), three: bit(1), doof: bit(2) },
+        ro: { klopfen: bit(0), around: bit(1), late: bit(2), rounds: 3 },
       };
       act(st, 'h', { type: 'rules', rules } as Action, rng);
       for (let i = 1; i < 2 + (g % 5); i++) addPlayer(st, IDS[i], `P${i}`);

@@ -28,6 +28,7 @@ export function botDecide(v: View | null, rng?: Rng, lvl: BotLevel = 'normal'): 
     case 'cabo':
     case 'pasch':
     case 'schocken':
+    case 'romme':
       return botOf(v.game)?.(v, rng, lvl) ?? null;
     default:
       return unreachable(v.game);

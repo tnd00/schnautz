@@ -365,6 +365,20 @@ function thinkTime(st: State, who: Player, a: Action, watch = true): number {
       // Wie ein Mensch, der erst hinschauen muss (2.9). Wie oft sie es übersieht, steht in src/bots/cabo.ts
       d = 1200 + r * 1400;
       break;
+    case 'rodraw':
+      // Mit „Klopfen“ bekommen die Menschen erst Zeit, die Ablage noch haben zu wollen
+      d = st.rules.ro.klopfen && !st.ro?.knock && st.players.some((p) => !p.bot && !p.away) ? 2600 : 900;
+      d += r * 900;
+      break;
+    case 'roknock':
+      d = 800 + r * 900;
+      break;
+    case 'rolay':
+    case 'roadd':
+    case 'roswap':
+    case 'rodrop':
+      d = 900 + r * 700;
+      break;
     case 'paroll':
       // Anwürfeln: einmal alle fünf, da gibt es nichts zu überlegen. Mit sieben KIs dauerte es sonst zu lange
       d = st.pa?.s?.k === 'open' ? 600 + r * 400 : 1200 + r * 1400;
@@ -418,6 +432,8 @@ export const botFling = (): { a: number; v: number } => ({
 });
 
 /** Der nächste reguläre Zug einer KI, mit Pause, damit es menschlich wirkt. */
+const isTurn = (st: State, p: Player): boolean => st.players[st.turn] === p;
+
 export function botTick(): void {
   const st = H.st;
   if (App.role !== 'host' || !st || BOTS.hold) return;
@@ -443,7 +459,9 @@ export function botTick(): void {
   const humansNeeded = st.players.some((p) => !p.bot && !p.away && p.online && (st.phase === 'over' || !p.out));
   let who: Player | null = null;
   let a0: Action | null = null;
-  for (const p of st.players) {
+  // Rommé: Wer klopfen will, kommt vor der Person am Zug dran, nach ihrem Ziehen wäre es zu spät
+  const order = st.game === 'romme' ? [...st.players].sort((a, b) => +isTurn(st, a) - +isTurn(st, b)) : st.players;
+  for (const p of order) {
     // Wer weg ist, meldet sich am Rundenende wie eine KI bereit (2.9), seine Züge macht die Uhr
     const afk = !p.bot && !!p.away;
     if (!p.bot && !afk) continue;
@@ -643,6 +661,8 @@ export function botChatter(): void {
   const paLow = st.game === 'pasch' && !!st.rules.pa?.low;
   // Schocken: Verliert jemand mit dem Lüften die Partie, gehört die Bühne dem Ende
   const scOver = fresh.some((e) => e.k === 'scend');
+  // Rommé: dasselbe, wenn das Ausmachen die Partie beendet
+  const roOver = fresh.some((e) => e.k === 'roend');
   const paStich = Object.keys(fresh.find((e) => e.k === 'pastich')?.d ?? {});
   const games = st.games;
   /** Noch dieselbe Partie in derselben Phase? Sonst landet Spott in der nächsten Tauschrunde. */
@@ -871,6 +891,17 @@ export function botChatter(): void {
           snd(tossBot(), 'sad', 0.35);
         }
         break;
+      case 'rodrop':
+        if (!roOver && e.swap && !bot(e.p)) say(anyBot(), 'mockRoJoker', 0.4);
+        break;
+      case 'roend':
+        if (e.p && !bot(e.p)) {
+          say(anyBot(), 'mockRoLose', 0.8, endWait);
+          emo(anyBot(), '😂', 0.35, endWait);
+          toss(tossBot(), 'tomato', e.p, 0.4);
+          snd(tossBot(), 'sad', 0.35);
+        }
+        break;
       case 'cbend':
       case 'paend':
         if (e.p && !bot(e.p)) {
@@ -1048,6 +1079,18 @@ export function botChatter(): void {
       case 'scend':
         say(bot(e.p), 'scLose', 0.75, endWait);
         say(bot(e.w), 'scWin', 0.6, endWait);
+        break;
+      case 'rodrop':
+        if (!roOver && e.swap) say(bot(e.p), 'roJoker', 0.5);
+        break;
+      case 'roout':
+        if (roOver) break;
+        say(bot(e.p), e.hand ? 'roHand' : 'roOut', e.hand ? 0.85 : 0.6);
+        if (e.hand) snd(realBot(e.p), 'horn', 0.3);
+        break;
+      case 'roend':
+        say(bot(e.p), 'roLose', 0.75, endWait);
+        say(bot(e.w), 'roWin', 0.6, endWait);
         break;
       case 'cbend':
         say(bot(e.p), 'cbKing', 0.8, endWait);

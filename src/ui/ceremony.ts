@@ -40,10 +40,16 @@ import { musicSync, sfx } from './sound';
 import { taunt } from './taunts';
 import { sign } from './sign';
 
-type EndEntry = Extract<LogEntry, { k: 'shend' | 'dkend' | 'cbend' | 'szend' | 'paend' | 'scend' }>;
+type EndEntry = Extract<LogEntry, { k: 'shend' | 'dkend' | 'cbend' | 'szend' | 'paend' | 'scend' | 'roend' }>;
 
 const isEnd = (e: LogEntry): e is EndEntry =>
-  e.k === 'shend' || e.k === 'dkend' || e.k === 'cbend' || e.k === 'szend' || e.k === 'paend' || e.k === 'scend';
+  e.k === 'shend' ||
+  e.k === 'dkend' ||
+  e.k === 'cbend' ||
+  e.k === 'szend' ||
+  e.k === 'paend' ||
+  e.k === 'scend' ||
+  e.k === 'roend';
 
 export const ZER = {
   /** Enthüllung läuft */
@@ -406,7 +412,8 @@ export function shitheadCeremony(v: View, e: EndEntry): void {
   const gen = ++ZER.gen;
   // Schnautz: Hält das Aufdecken der letzten Runde den Verlauf schon früher an, bleibt es dabei. Das Kino gibt ihn
   // dann nicht frei, solange die Zeremonie wartet (ZER.games, src/ui/schnautz/kino.ts)
-  ZER.logN = e.k === 'szend' && ZER.logN && ZER.logN < e.n ? ZER.logN : e.n;
+  // Rommé: Direkt davor stehen schon alle Punkte (roscore)
+  ZER.logN = e.k === 'szend' && ZER.logN && ZER.logN < e.n ? ZER.logN : e.k === 'roend' ? e.n - 1 : e.n;
   renderLog(v);
   // Cabo: erst die Zählshow der letzten Runde, dann zählen die Gesamtstände hoch, dann fällt die Krone. Schnautz:
   // erst das Aufdecken, dann versinkt, wer zuletzt unterging. Beim Vorspulen gibt es beides nicht. Der Platzhalter

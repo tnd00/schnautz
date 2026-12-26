@@ -68,6 +68,8 @@ export function playedSeats(v: Table): Player[] {
       return keys(v.pa?.P);
     case 'schocken':
       return keys(v.sc?.P);
+    case 'romme':
+      return keys(v.ro?.P);
     default:
       return unreachable(v.game);
   }

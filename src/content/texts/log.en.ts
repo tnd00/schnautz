@@ -4,12 +4,13 @@ import { CB_KAMI, CB_PENALTY, CB_RESET_AT, CB_RESET_TO, PA_SERVED } from '../../
 import { CB_POWER, PA_FIELD_NAME, SC_NAME, scCaps } from './common';
 import { seatStuff } from './seat';
 import { GAME_NAME, LOSER_MARK, LOSER_NAME, isGame } from '../../game/games';
+import type { RoLog } from '../../game/romme-typen';
 import type { GameKind, LogEntry, LogKind } from '../../game/types';
 import type { Fmt, LogLine } from './log';
 
 export type { Fmt, LogLine };
 
-const num = (x: unknown): number => {
+export const num = (x: unknown): number => {
   const n = Number(x);
   return Number.isFinite(n) ? n : 0;
 };
@@ -49,6 +50,7 @@ export const TIE_TEXT: Readonly<Record<GameKind, readonly [string, string]>> = {
   cabo: ['both have the same points', 'have the same points'],
   pasch: ['both have the same points', 'have the same points'],
   schocken: ['share the same place', 'share the same place'],
+  romme: ['both have the same points', 'have the same points'],
 };
 
 export function duelText(t: P, d: { by: string; vs: string; res?: string }, bn?: string, vn?: string): string {
@@ -86,7 +88,11 @@ const cups = (t: P, w: unknown): string =>
     .map(([id, d]) => t.who(id) + ' ' + scDice(d))
     .join(', ');
 
-export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K }>) => LogLine } = {
+/** Sätze je Logart. Rommé trägt seine beim Laden ein (romme.ts, src/ui/romme/index.ts) */
+export type LogTexts<Kind extends LogKind> = {
+  readonly [K in Kind]: (t: P, e: Extract<LogEntry, { k: K }>) => LogLine;
+};
+export const LOG: LogTexts<Exclude<LogKind, RoLog['k']>> = {
   // Seats and table
   join: (t, e) =>
     e.bot

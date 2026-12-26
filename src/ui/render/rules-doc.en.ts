@@ -40,6 +40,7 @@ import { CB_POWER_SECS, paFirstSecs } from '../../game/clock';
 import { LOSER_MARK, LOSER_NAME, ruleTags, unreachable } from '../../game/games';
 import { listJoin, num } from '../dom';
 import { legendItems, legendTitle } from './legend';
+import './legend-romme';
 import { deviationNotes } from './gamesettings';
 
 /**
@@ -146,7 +147,7 @@ const HOME: Record<string, string[]> = {
   king: ['House rules from Cambio', 'Powers'],
   steal: ['House rules from Cambio', 'Snapping'],
   guard: ['House rules from Cambio', 'Calling Peek'],
-  rounds: ['The end'],
+  rounds: ['The end', 'Scoring and the end'],
   among: ['Powers'],
   fifth: ['Scoring'],
   // Yacht
@@ -166,6 +167,12 @@ const HOME: Record<string, string[]> = {
   doof: ['What a roll is worth'],
   hand: ['What a roll is worth'],
   ones: ['Your turn'],
+  // Rummy, rounds is listed with Sneak Peek
+  first40: ['Your first meld'],
+  pure: ['Your first meld'],
+  klopfen: ['Knocking'],
+  late: ['Your turn'],
+  around: ['Runs and sets'],
 };
 
 /** Overview rows from the legend entries, so their texts only live in legend.ts */
@@ -178,7 +185,9 @@ function timeText(g: GameKind, r: Rules): string {
   const s = r.turnSecs;
   // Sneak Peek and Yacht: the AI plays the whole rest of the turn (playFor in src/net/clock.ts)
   const was = g === 'cabo' || g === 'pasch' || g === 'schocken' ? 'finishes your turn' : 'plays once for you';
-  const ki = `When time runs out, the AI ${was}, then you carry on as normal. If it runs out three times in a row, the AI keeps playing for you until you play yourself again, tap ready or tap “I'm back”.`;
+  const weiter =
+    "then you carry on as normal. If it runs out three times in a row, the AI keeps playing for you until you play yourself again, tap ready or tap “I'm back”.";
+  const ki = `When time runs out, the AI ${was}, ${weiter}`;
   switch (g) {
     case 'durak':
     case 'schnautz':
@@ -187,6 +196,8 @@ function timeText(g: GameKind, r: Rules): string {
       return `Every roll has ${s} seconds, in the first round ${paFirstSecs(s)}. The clock restarts after every roll, after the ${(r.pa ?? DEFAULT_RULES.pa).save ? 'last' : 'third'} you get half as long again to score. ${ki}`;
     case 'schocken':
       return `Every roll has ${s} seconds, then the clock starts over. ${ki} After the cups go up it waits until the lids are dealt.`;
+    case 'romme':
+      return `Every turn has ${s} seconds. When time runs out, unfinished melds go back to your hand. The AI then draws for you and discards a card, ${weiter}`;
     case 'cabo':
       return `Every turn has ${s} seconds, the first look in each round ${s * 2}. Discard a card with a power and you get ${CB_POWER_SECS} seconds more. ${ki} The clock only starts once the cards from the turn before have landed.`;
     case 'shithead':
@@ -213,6 +224,8 @@ function sectionsOf(g: GameKind, r: Rules): Secs {
       return rulesPasch(r.pa ?? DEFAULT_RULES.pa);
     case 'schocken':
       return rulesSchocken(r);
+    case 'romme':
+      return rulesRomme(r);
     default:
       return unreachable(g);
   }
@@ -772,6 +785,84 @@ function rulesSchocken(r: Rules): Secs {
     sec(
       'Rematch',
       'Whoever loses can ask the winner for a rematch in the results window. That counts as ready, the winner gets asked. In the next game the duel goes to whoever finishes higher.',
+    ),
+  ];
+}
+
+/** Rummy: where a setting changes something, the other version is in the same paragraph */
+function rulesRomme(r: Rules): Secs {
+  const R = r.ro ?? DEFAULT_RULES.ro;
+  const title = LOSER_NAME.romme;
+  const m = R.first40 ? 40 : 30;
+  return [
+    sec(
+      "What it's about",
+      'Get rid of your cards before anyone else does. You do that by laying them down as runs and sets. Whatever is left in your hand at the end counts against you. Fewest points win.',
+      'You play with two decks and 6 jokers, 110 cards in all.',
+    ),
+    sec(
+      'Setup',
+      'Everyone gets 13 cards. One card lies face up on the discard pile, the rest is the deck.',
+      'Arrange your hand any way you like. Two buttons sort it by runs or by sets. Nobody else sees that.',
+    ),
+    jsec(
+      'Turn',
+      'Your turn',
+      "First you draw a card, from the deck or the top one from the discard pile. Then you may lay down and add as much as you want. At the end you discard one card. You can't discard the card you just took from the discard pile, unless it's your last one.",
+      ...(R.late ? ["You may only take from the discard pile once you've laid down."] : []),
+      'Until you discard, you can take back and rebuild anything from this turn. After that it stays put.',
+    ),
+    jsec(
+      'Melds',
+      'Runs and sets',
+      'A run is at least three cards of one suit in a row, like the 5, 6 and 7 of Hearts. The Ace goes before the 2 or after the King. ' +
+        (R.around
+          ? 'At this table a run may continue past the Ace, so King, Ace and 2 work too.'
+          : "King, Ace and 2 in one run don't work."),
+      'A set is three or four cards of the same rank, each suit at most once.',
+    ),
+    jsec(
+      'First meld',
+      'Your first meld',
+      `Your first melds have to be worth at least ${m} points together, all in the same turn. Jack, Queen, King and 10 are worth 10 each, other numbers their value. The Ace is worth 11, or just 1 in a run before the 2. ` +
+        (R.pure ? 'No jokers allowed the first time.' : 'A joker is worth as much as the card it stands for.'),
+    ),
+    sec(
+      'Adding cards',
+      "Once you've laid down, you may add cards to any meld on the table, even other people's. That already works in the same turn.",
+    ),
+    jsec(
+      'Jokers',
+      'Jokers',
+      'A joker stands for any card. In every meld jokers are outnumbered and never sit next to each other.',
+      "If you've laid down and hold the card a joker stands for, you can swap it in. The joker has to go back down in the same turn. In a set this only works if all four suits are there afterwards.",
+    ),
+    sec(
+      'Going out',
+      "Get rid of all your cards and you go out, which ends the round. The last card is always discarded. That's the only time it may be a joker.",
+      `If you haven't laid anything down before and get rid of everything in a single turn, that's a Hand Rummy. You don't need ${m} points for it. It gives no extra points either, just some very long faces.`,
+      'If the deck is empty, the discard pile is shuffled once. If it runs out again, the round ends even if nobody goes out.',
+    ),
+    jsec(
+      'The end',
+      'Scoring and the end',
+      "What's left in your hand counts. Jokers cost 20, Aces 11, face cards and the 10 are 10 each, other numbers their value. Whoever goes out gets 0.",
+      (R.rounds > 1
+        ? `After ${num(R.rounds)} rounds the game is over. Whoever has the fewest points in total`
+        : 'Whoever has the fewest points') + ` wins and gets the crown 👑. Whoever has the most is the ${title}.`,
+      "If it's a tie, they share the place. If several people tie for first, the crown stays where it is.",
+    ),
+    R.klopfen
+      ? jsec(
+          'Knocking',
+          'Knocking',
+          "Want the top discard even though it's not your turn? Knock. Whoever's turn it is goes first. If they draw from the deck instead, you get the card plus a penalty card. If several people knock, the first one gets it.",
+        )
+      : null,
+    sec('The AI', "The AI doesn't cheat. It only sees its own cards and what's face up on the table."),
+    sec(
+      'Rematch',
+      'Whoever has the most points at the end can challenge the winner to a rematch from the result sheet. That counts as ready, the winner gets asked. In the next game, whoever finishes higher wins the duel.',
     ),
   ];
 }

@@ -3,6 +3,8 @@
  * kommen nur aus dem Stand (`at` und `dreh`), deshalb laufen sie nach Neuladen und Gastgeberwechsel neu an. Lädt mit
  * der Brücke, der Übergabe (handover.ts) oder beim Fortsetzen (hostResume) und trägt sich in `H.showSync` ein.
  */
+import { REJECT_TEXT } from '../content/texts/reject';
+import { SHOW_REJECT } from '../content/texts/show';
 import { act } from '../game/actions';
 import { checkPeople, halt, wheelOf } from '../game/show';
 import type { State } from '../game/types';
@@ -67,4 +69,5 @@ async function fire(st: State, key: string): Promise<void> {
   hostCommit();
 }
 
+Object.assign(REJECT_TEXT, SHOW_REJECT);
 H.showSync = showSync;

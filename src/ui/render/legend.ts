@@ -26,7 +26,13 @@ import { $, esc, isMobile } from '../dom';
 import { LS } from '../storage';
 import { unreachable } from '../../game/games';
 
-type LegendItem = [badge: string, title: string, text: string, style?: 'e' | 'r'];
+export type LegendItem = [badge: string, title: string, text: string, style?: 'e' | 'r'];
+
+/** Legende von Rommé, trägt sich aus legend-romme.ts ein: mit dem Tisch und mit den Regeln */
+let legendRomme: ((rules: Rules) => LegendItem[]) | null = null;
+export function addLegendRomme(f: (rules: Rules) => LegendItem[]): void {
+  legendRomme = f;
+}
 
 /** Am Desktop standardmäßig an, mobil standardmäßig zu. */
 export function legendOn(mobile: boolean): boolean {
@@ -56,6 +62,8 @@ function gameItems(game: GameKind, rules: Rules): LegendItem[] {
       return legendPasch(rules);
     case 'schocken':
       return legendSchocken(rules);
+    case 'romme':
+      return legendRomme?.(rules) ?? [];
     default:
       return unreachable(game);
   }
@@ -344,6 +352,8 @@ export function legendTitle(game: GameKind): string {
       return 'Der Block';
     case 'schocken':
       return 'Würfe und Deckel';
+    case 'romme':
+      return 'Figuren und Punkte';
     default:
       return unreachable(game);
   }

@@ -1,5 +1,6 @@
 import { DEFAULT_RULES } from './constants';
 import { cosmView } from './cosmetics';
+import { logicOf } from './lazy-games';
 import { strangerSits } from './open-guard';
 import type { CbView, DkView, LogEntry, ShView, State, View } from './types';
 
@@ -134,7 +135,7 @@ export function viewFor(st: State, pid: string, ownKnow = false): View {
     };
   }
   const ev = st.evening;
-  // Pasch kommt mit `...copy` unverändert mit, dort ist nichts verdeckt
+  // Pasch und Schocken kommen mit `...copy` unverändert mit, dort ist nichts verdeckt
   return {
     ...copy,
     game: copy.game || 'schnautz',
@@ -145,6 +146,7 @@ export function viewFor(st: State, pid: string, ownKnow = false): View {
       cb: copy.rules.cb ?? { ...DEFAULT_RULES.cb },
       pa: copy.rules.pa ?? { ...DEFAULT_RULES.pa },
       sc: copy.rules.sc ?? { ...DEFAULT_RULES.sc },
+      ro: copy.rules.ro ?? { ...DEFAULT_RULES.ro },
       // W66, W70: abgeleitet, nie gespeichert (`strangerSits`)
       locked: strangerSits(st) ? true : undefined,
     },
@@ -155,6 +157,8 @@ export function viewFor(st: State, pid: string, ownKnow = false): View {
     sh,
     dk,
     cb,
+    // Fehlt das Stück noch, fehlt auch der Stand: `...copy` trüge sonst alle Hände und den Stapel hinaus
+    ro: copy.ro ? logicOf('romme')?.view?.(copy.ro, pid, st.phase) : undefined,
     log: dropLog(copy.log, copy.log.length - VIEW_LOG_LIMIT),
     me: pid,
     ...(ev ? { eve: ev.show ? [ev.since, ev.games, ev.starts, 1] : [ev.since, ev.games, ev.starts] } : {}),
