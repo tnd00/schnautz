@@ -8,6 +8,38 @@ export type { Release };
 
 export const CHANGELOG: readonly Release[] = [
   {
+    v: '2.35.0',
+    date: '2026-12-27',
+    title: 'It’s showtime',
+    groups: [
+      {
+        h: 'Party',
+        items: [
+          'Your party is now a game show with 3, 5 or 7 games. The wheel decides what comes next, and every vote makes a slice bigger.',
+          'After each game the top three places earn stars. The AI gets none, and anyone who joins later starts with the lowest star count at the table.',
+          'The finale adds up to three bonus stars, for example for the crowd favorite or for the unluckiest person of the night. So even last place still has a shot.',
+          'The host can spin again once per show. Sneak Peek and Yacht are shorter in the show.',
+          'The wheel and the podium are in the app. If you’re playing on the website, you still join in and earn stars.',
+          'If you’d rather play without the wheel and the finale, pick “Endless”. Then everything works as before.',
+        ],
+      },
+      {
+        h: 'New game',
+        items: [
+          'Rummy is here, with 110 cards and six jokers. Build runs and sets, add to everyone else’s and swipe their jokers.',
+          'Your first meld needs 30 points. Until you discard, you can take back everything from your turn and rebuild it.',
+          'Whoever is left holding the most points is the Pack Mule. There are extra rules, up to five rounds and an AI that hates carrying cards as much as you do.',
+        ],
+      },
+      {
+        h: 'At the table',
+        items: [
+          'If you restart in the middle of a game and the host drops out after that, tonight’s ranking now survives.',
+        ],
+      },
+    ],
+  },
+  {
     v: '2.34.0',
     date: '2026-12-26',
     title: 'Put a lid on it',

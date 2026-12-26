@@ -69,7 +69,7 @@
     "of": 3,
     "played": [],
     "at": "halt",
-    "next": "schocken",
+    "next": "romme",
     "wheel": [
       {
         "game": "schnautz",
@@ -89,6 +89,10 @@
       },
       {
         "game": "pasch",
+        "weight": 1
+      },
+      {
+        "game": "schocken",
         "weight": 1
       }
     ],

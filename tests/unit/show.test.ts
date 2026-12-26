@@ -10,7 +10,7 @@ import { lobbyFromView, quitPlayer } from '../../src/game/flow';
 import { GAMES } from '../../src/game/games';
 import { reclaimSeat, seatGuest } from '../../src/game/seats';
 import { checkPeople, halt, wheelOf } from '../../src/game/show';
-import { addBot, addPlayer, countGame, newState, pIdx } from '../../src/game/state';
+import { addBot, addPlayer, countGame, maxSeats, newState, pIdx } from '../../src/game/state';
 import type { Evening, GameKind, Show, State } from '../../src/game/types';
 import { VIEW_MAX_BYTES, viewFor } from '../../src/game/view';
 import { codeOf, paSkipOpen, playOut, rngF } from './helpers';
@@ -158,6 +158,20 @@ describe('Spielshow, Regeln', () => {
     }
     expect(pasch).toBeGreaterThan(240);
     expect(pasch).toBeLessThan(360);
+  });
+
+  it('Rommé steht nur bis sechs Menschen auf dem Rad, überzählige KIs machen beim Drehen Platz', () => {
+    const st = party(5, 7);
+    for (let i = 0; i < 3; i++) expect(addBot(st)).toBeNull();
+    // Nur noch Rommé übrig
+    show(st).done = GAMES.filter((g) => g !== 'romme');
+    expect(act(st, 'h', { type: 'spin' })).toBeNull();
+    expect(show(st).next).toBe('romme');
+    expect(st.players.map((p) => !!p.bot)).toEqual([false, false, false, false, false, true]);
+    expect(act(st, 'h', { type: 'start' })).toBeNull();
+    expect(show(st).at).toBe('spiel');
+    expect(wheelOf(party(6)).map(([g]) => g)).toContain('romme');
+    expect(wheelOf(party(7)).map(([g]) => g)).not.toContain('romme');
   });
 
   it('neu drehen geht einmal je Show, nie auf dasselbe Spiel und kostet nach einem Abbruch nichts', () => {
@@ -620,12 +634,14 @@ describe('Spielshow, 200 zufällige Abende', () => {
         if (show(st).at !== 'halt' || !show(st).next) {
           const vor = [...show(st).done];
           expect(act(st, st.host, { type: 'start' }, rng)).toBeNull();
-          if (vor.length < GAMES.length) expect(vor).not.toContain(show(st).next);
+          // Was mit so vielen Menschen geht und noch nicht dran war
+          const offen = GAMES.filter((g) => !vor.includes(g) && st.players.filter((p) => !p.bot).length <= maxSeats(g));
+          if (offen.length) expect(vor).not.toContain(show(st).next);
           if (!show(st).neu && rng() < 0.2) {
             const eins = show(st).next;
             expect(act(st, st.host, { type: 'spin' }, rng)).toBeNull();
             expect(show(st).next).not.toBe(eins);
-            if (vor.length < GAMES.length - 1) expect(vor).not.toContain(show(st).next);
+            if (offen.some((g) => g !== eins)) expect(vor).not.toContain(show(st).next);
             zahl.neu++;
           }
         }

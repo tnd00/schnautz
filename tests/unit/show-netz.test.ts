@@ -39,6 +39,7 @@ vi.mock('../../src/ui/game-ui', async (o) => ({
 
 import '../../src/ui/pasch/index';
 import '../../src/ui/schocken/index';
+import '../../src/ui/romme/index';
 import '../../src/ui/cabo/index';
 import { APP_VERSION } from '../../src/content/version';
 import { GAMES } from '../../src/game/games';

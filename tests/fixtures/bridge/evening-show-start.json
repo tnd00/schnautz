@@ -90,6 +90,10 @@
       {
         "game": "schocken",
         "weight": 1
+      },
+      {
+        "game": "romme",
+        "weight": 1
       }
     ],
     "spin": 0,
