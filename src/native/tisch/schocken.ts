@@ -175,7 +175,7 @@ function cupZone(v: View, pid: string): J {
   const cup = cupAt(v, pid);
   const zu = cup ? underAt(v, pid) : [];
   // Beim Lüften liegen die Augen schon in der Szene, gesagt werden sie erst mit der zweiten
-  const still = SC.show?.step === 1;
+  const still = SC.show?.step === 1 && zu.length > 0;
   const name = cup && !still ? cupName(v, cup) : '';
   return {
     id: `wurf:${pid}`,

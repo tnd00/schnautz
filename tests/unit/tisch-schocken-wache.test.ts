@@ -238,7 +238,9 @@ describe('Schocken am nativen Tisch', () => {
         if (p.zustaende.some((z) => ['vorn', 'getroffen', 'dran'].includes(z))) note('Lüften 1 verrät Zustand', p);
         if ((p.etikett as { text: string } | undefined)?.text === 'Schock aus') note('Lüften 1 nennt den Wurf', p);
       }
-      const war = (id: string): boolean => !!von.cups[id] && !von.cups[id].d.includes(0);
+      // Wer als Letztes stehen ließ, dessen Würfel lagen bis eben offen in der Schale
+      const offen = SC.show!.last ? null : prev.players[prev.turn].id;
+      const war = (id: string): boolean => id === offen || (!!von.cups[id] && !von.cups[id].d.includes(0));
       const wurf = (id: string): string[] => [cupName(v, L.w[id]), augen(L.w[id].d)];
       const leute = Object.keys(L.w);
       const geheim = leute.filter((id) => !war(id)).flatMap(wurf);

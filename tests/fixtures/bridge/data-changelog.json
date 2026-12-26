@@ -21,7 +21,14 @@
           "h": "Einsatz",
           "items": [
             "Um Coins gilt jetzt: erst zahlen, dann geben. Karten und Würfel gibt es, sobald alle Einsätze im Topf sind. Meist dauert das nur ein paar Sekunden.",
+            "Ihr seht, wer schon gesetzt hat und auf wen der Tisch noch wartet.",
             "Bricht der Gastgeber ab, bevor etwas gegeben ist, bekommen alle ihren Einsatz zurück."
+          ]
+        },
+        {
+          "h": "Am Tisch",
+          "items": [
+            "Der Würfelbecher passt jetzt zu deinen Würfeln, bei Pasch und bei Schocken. Das sehen alle am Tisch."
           ]
         }
       ]

@@ -161,7 +161,8 @@ export function centerSay(v: View): string {
     SC_UI.pot(S.pot),
   ]
     .filter(Boolean)
-    .join('. ');
+    .join('. ')
+    .replace('!.', '!');
 }
 
 export function scCenter(v0: View): CenterModel | null {

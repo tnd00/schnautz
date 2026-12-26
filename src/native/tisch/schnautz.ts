@@ -119,7 +119,7 @@ function pickCard(v: View, b: Built, row: Row, c: Card, i: number): J {
   });
 }
 
-/** Q18: In welcher Farbe der Wert liegt, als Buchstabe wie in den Karten. Fehlt bei 30½, 31 aus drei Gleichen und Feuer */
+/** Q18: In welcher Farbe der Wert liegt, als Buchstabe wie in den Karten. Fehlt bei 30½, 31 und Feuer wie am Web-Tisch */
 const farbe = (x: HandValue): { farbe?: Suit } => (x.kind === 'normal' && x.suit ? { farbe: x.suit } : {});
 
 /** Handwert, bei gewählter Hand- und Mittelkarte mit dem Wert nach dem Tausch */
