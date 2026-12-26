@@ -17,30 +17,34 @@
  *   Vorläufig: Bis zum Ablegen gilt nichts. `base` ist der Stand direkt nach dem Ziehen, `ops` sind die Schritte. roback
  *   streicht Schritte und spielt die übrigen von `base` neu ab, was dann nicht mehr geht, fällt mit weg. So ist jede
  *   Figur auf dem Tisch immer gültig, und Anlegen ohne eigene 30 Punkte kann nie übrig bleiben.
- *   Beim Ablegen geprüft: Die neuen eigenen Figuren reichen zum ersten Auslegen und jeder getauschte Joker liegt wieder.
- *   Eine Karte bleibt immer auf der Hand, ausgemacht wird mit dem Ablegen.
+ *   Beim Ablegen geprüft: Die neuen eigenen Figuren reichen zum ersten Auslegen (außer man macht damit aus, Hand-Rommé)
+ *   und für jeden getauschten Joker liegt wieder einer. Eine Karte bleibt immer auf der Hand, ausgemacht wird mit dem
+ *   Ablegen.
  *   Erst rodrop zählt für Verlauf und Momente, die vorläufigen Einträge sind nur für Klang und Flug.
  *
  * Joker: in jeder Figur in der Unterzahl und nie nebeneinander, in einem Satz also höchstens einer. Er zählt wie die
- *   Karte, für die er steht. Ablegen darf man ihn nur als letzte Karte oder wenn man nichts anderes mehr hat, sonst säße
- *   jemand mit zwei Jokern fest. Die erste offene Karte einer Runde ist nie ein Joker.
+ *   Karte, für die er steht. Ablegen darf man ihn nur als letzte Karte oder wenn man nichts anderes ablegen darf (`roDrops`).
+ *   Die erste offene Karte einer Runde ist nie ein Joker.
  *
- * Ablage: Die eben genommene Karte geht nicht im selben Zug zurück, außer es ist die letzte oder einzige mögliche. Sonst
- *   könnte man aussetzen, ohne eine neue Karte zu nehmen.
+ * Ablage: Die eben genommene Karte geht nicht im selben Zug zurück, außer es ist die letzte. Ihr Zwilling aus dem
+ *   anderen Deck darf weg.
  *
- * Klopfen (`klopfen`): Zieht die Person am Zug vom Stapel, ist die oberste Karte der Ablage frei (`free`), bis sie
- *   ablegt. Wer zuerst klopft, bekommt sie und eine Strafkarte. Es gibt kein Wartefenster und keine Phase dafür.
+ * Klopfen (`klopfen`): Solange die Person am Zug nicht gezogen hat, meldet man sich für die oberste Karte der Ablage an
+ *   (`knock`). Nimmt sie die Karte selbst, ist das Klopfen weg. Zieht sie vom Stapel, geht die Karte an die klopfende
+ *   Person, dazu eine Strafkarte. Zuerst gewinnt, im selben Moment (KNOCK_TIE_MS), wer früher an der Reihe wäre.
  *
- * Stapel leer: Nach dem Ablegen (oder vor einer Strafkarte) wird die Ablage bis auf die oberste Karte neu gemischt,
- *   einmal je Runde. Ist er danach wieder leer, endet die Runde. Wer dran ist, kann also immer vom Stapel ziehen.
+ * Stapel leer: Beim Ziehen wird die Ablage bis auf die oberste Karte neu gemischt, einmal je Runde. Wäre jemand dran und
+ *   es gibt weder Stapel noch etwas zu mischen, endet die Runde. Wer dran ist, kann also immer vom Stapel ziehen.
  *
  * Rundenende: roout (falls jemand ausmacht), roscore. Partieende danach wie scEnd: Plätze, setReign, Zähler, roend,
  *   settleDuel, offerRematch. Gleiche Punkte teilen sich den Platz. Bei geteiltem ersten Platz bleibt die Krone, wo sie
  *   ist, bei geteiltem letzten trägt niemand den Titel.
  *
- * auto(): Ersatzzug für Uhr, Offline und abgelehnte KI-Züge: alles zurück, vom Stapel ziehen, teuerste Karte ablegen.
+ * auto(): Ersatzzug für Uhr, Offline und abgelehnte KI-Züge: vom Stapel ziehen, die teuerste Karte ablegen. Was schon
+ *   liegt und gilt, bleibt. Zurück geht nur, was sich beim Ablegen auch nicht halten ließe.
  * pts (Abbruch): weniger Punkte, dann weniger Karten. Geht auch auf einer Ansicht.
  */
+import { CB_CLOCK } from './cabo';
 import { rankOf, rnd, shDeck, shuffle, suitOf } from './cards';
 import { MIN_SEATS, SUIT_ORD } from './constants';
 import { reignOf, setReign } from './games';
@@ -77,6 +81,10 @@ const log = (st: State, e: RoLog): void => addLog(st, e as unknown as LogInput);
 /** Vorläufige Einträge, davon bleiben höchstens SOFT_MAX im Verlauf. Hin- und Herlegen verdrängt sonst alles andere */
 const SOFT: readonly string[] = ['rolay', 'roadd', 'roswap', 'roback'];
 const SOFT_MAX = 12;
+/** So nah beieinander gilt Klopfen als gleichzeitig */
+const KNOCK_TIE_MS = 250;
+/** Wann geklopft wurde, nur beim Gastgeber */
+const KNOCK_AT = new WeakMap<RoState, number>();
 /** So viele Karten der Ablage sind zu sehen */
 const PILE_SHOW = 3;
 
@@ -84,7 +92,6 @@ export const isJoker = (c: Card): boolean => c[0] === 'X';
 
 /** Werte ab der Stelle 1. Nach dem König (13) kommt an Stelle 14 wieder das Ass */
 const SEQ: readonly Rank[] = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'B', 'D', 'K'];
-const RUN_MAX = SEQ.length + 1;
 export const roRankAt = (at: number): Rank => SEQ[(at - 1) % SEQ.length];
 /** Augen einer Stelle in der Reihe: Das Ass zählt vor der 2 nur 1 */
 const atPts = (at: number): number => (at === 1 ? 1 : rankPts(roRankAt(at)));
@@ -113,9 +120,9 @@ const minority = (c: readonly Card[]): boolean => c.filter(isJoker).length * 2 <
 
 /**
  * Alle Reihen aus `cards`, mit `f` um diese Reihe herum. Die beste zuerst, bei gleichen Augen die weiter unten. Die
- * Reihe `f` bleibt, wie sie liegt, neue Karten kommen nur an ihre Enden.
+ * Reihe `f` bleibt, wie sie liegt, neue Karten kommen nur an ihre Enden. Mit `only` zählt nur diese Stelle der ersten Karte.
  */
-function runs(cards: readonly Card[], R: Pick<RoRules, 'around'>, f?: Pick<RoFig, 'c' | 'at'>): Ways {
+function runs(cards: readonly Card[], R: Pick<RoRules, 'around'>, f?: Pick<RoFig, 'c' | 'at'>, only?: number): Ways {
   const real = cards.filter((c) => !isJoker(c));
   const wild = cards.filter(isJoker);
   const all = [...real, ...(f?.c ?? []).filter((c) => !isJoker(c))];
@@ -126,11 +133,12 @@ function runs(cards: readonly Card[], R: Pick<RoRules, 'around'>, f?: Pick<RoFig
   let few = false;
   const starts = f
     ? Array.from({ length: cards.length + 1 }, (_, lo) => f.at! - lo)
-    : Array.from({ length: SEQ.length }, (_, i) => i + 1);
-  for (const s of len > RUN_MAX ? [] : starts) {
+    : Array.from({ length: SEQ.length }, (_, i) => i + 1).filter((s) => only === undefined || s === only);
+  for (const s of len > SEQ.length ? [] : starts) {
     if (s < 1 && !R.around) continue;
     const at = s < 1 ? s + SEQ.length : s;
-    if (!R.around && at + len - 1 > RUN_MAX) continue;
+    // Das Ass nach dem König liegt an Stelle 14, dahinter kommt ohne `around` nichts
+    if (!R.around && at + len - 1 > SEQ.length + 1) continue;
     const lo = f ? f.at! - s : 0;
     const left = [...real];
     const jok = [...wild];
@@ -145,24 +153,23 @@ function runs(cards: readonly Card[], R: Pick<RoRules, 'around'>, f?: Pick<RoFig
     else ways.push(way({ k: 'run', c, at }));
   }
   ways.sort((a, b) => b.v - a.v);
-  const mid = (): boolean =>
-    !R.around && all.some((c) => rankOf(c) === 'A') && runs(cards, { around: true }, f).ways.length > 0;
+  const mid = (): boolean => !f && !R.around && runs(cards, { around: true }, f, only).ways.length > 0;
   const why = few ? 'ro.jokers' : pair ? 'ro.jokerPair' : mid() ? 'ro.aceMid' : f ? 'ro.noFit' : 'ro.noMeld';
   return { ways, why: no(why) };
 }
 
 /**
  * Welche Figuren diese Karten zusammen ergeben, die mit den meisten Augen zuerst. Mehrere gibt es nur mit Joker am Rand
- * (5, 6 und Joker) oder mit dem Ass. Ohne Ergebnis sagt `why`, woran es liegt.
+ * (5, 6 und Joker), mit `at` nur diese eine. Ohne Ergebnis sagt `why`, woran es liegt.
  */
-export function roWays(cards: readonly Card[], R: Pick<RoRules, 'around'>): Ways {
+export function roWays(cards: readonly Card[], R: Pick<RoRules, 'around'>, at?: number): Ways {
   const none = (e: RoCode): Ways => ({ ways: [], why: no(e) });
   if (cards.length < 3) return none('ro.tooShort');
   if (!minority(cards)) return none('ro.jokers');
   const real = cards.filter((c) => !isJoker(c));
-  if (real.some((c) => rankOf(c) !== rankOf(real[0]))) return runs(cards, R);
-  if (new Set(real.map(suitOf)).size < real.length) return none('ro.sameSuit');
+  if (real.some((c) => rankOf(c) !== rankOf(real[0]))) return runs(cards, R, undefined, at);
   if (cards.length > 4) return none('ro.setFull');
+  if (new Set(real.map(suitOf)).size < real.length) return none('ro.sameSuit');
   return { ways: [way({ k: 'set', c: setSort(cards) })], why: no('ro.noMeld') };
 }
 
@@ -215,16 +222,16 @@ export function roStep(L: RoLage, me: string, R: RoRules, op: RoOp): Reject | nu
   if (new Set(cards).size < cards.length || cards.some((c) => !L.hand.includes(c))) return rj('any.cardGone');
   const take = (): void => {
     L.hand = L.hand.filter((c) => !cards.includes(c));
-    L.owe = L.owe.filter((c) => !cards.includes(c));
+    L.owe -= cards.filter(isJoker).length;
     L.pts = L.figs.filter(roNew).reduce((s, f) => s + roFigPts(f), 0);
   };
   const pure = R.pure && cards.some(isJoker) && !roOpened(L, me, R);
   if (op.k === 'lay') {
-    const { ways, why } = roWays(cards, R);
+    const { ways, why } = roWays(cards, R, op.at);
     if (!ways.length) return why;
     if (pure) return no('ro.pure');
     if (cards.length >= L.hand.length) return no('ro.keepOne');
-    const { k, c, at } = ways.find((w) => w.at === op.at) ?? ways[0];
+    const { k, c, at } = ways[0];
     L.figs.push({ id: op.f, by: me, k, c, ...(at ? { at } : {}), neu: [...c] });
     take();
     return null;
@@ -242,7 +249,7 @@ export function roStep(L: RoLage, me: string, R: RoRules, op: RoOp): Reject | nu
     L.figs[i] = { ...f, c: f.k === 'set' ? setSort(c) : c, neu: [...(f.neu ?? []).filter((x) => x !== j), op.c] };
     take();
     L.hand.push(j);
-    L.owe.push(j);
+    L.owe++;
     return null;
   }
   const to = roFit(f, cards, R, op.lo);
@@ -270,7 +277,7 @@ export function roDrops(hand: readonly Card[], drew: RoState['drew']): Card[] {
   if (hand.length === 1) return [...hand];
   const real = hand.filter((c) => !isJoker(c));
   const free = real.filter((c) => c !== drew?.c);
-  return free.length ? free : real.length ? real : [...hand];
+  return free.length ? free : hand.filter(isJoker);
 }
 
 /**
@@ -290,9 +297,9 @@ export function roWhyNot(t: Table, pid: string, action: Action | RoAction): Reje
   const locked = R.late && !S.open.includes(pid);
   if (a.type === 'roknock') {
     if (!R.klopfen) return no('ro.knockOff');
-    if (now === pid) return rj('any.unknown');
-    if (!S.drew && S.pile.at(-1) === a.card) return no('ro.knockWait', now ? { p: now } : undefined);
-    if (!S.free || S.free !== a.card) return no('ro.knockLate');
+    if (now === pid) return no('ro.knockTurn');
+    if (S.drew || S.knock || !S.pile.length || S.pile.at(-1) !== a.card) return no('ro.knockLate');
+    if (S.top === pid) return no('ro.knockOwn');
     return locked ? no('ro.pileLocked') : null;
   }
   if (now !== pid) return now ? rj('any.notYourTurn', { p: now }) : rj('any.notYourTurn');
@@ -312,8 +319,11 @@ export function roWhyNot(t: Table, pid: string, action: Action | RoAction): Reje
   }
   if (a.type !== 'rodrop') return rj('any.unknown');
   if (!hand.includes(a.card)) return rj('any.cardGone');
-  if (S.owe.length) return no('ro.jokerBack');
-  if (S.figs.some((f) => f.neu) && !roOpened(S, pid, R)) return no('ro.points', { n: roNeed(R) - S.pts });
+  // Die letzte Karte macht aus: Der getauschte Joker ist damit auch weg, und bei Hand-Rommé gilt die Grenze nicht
+  if (hand.length > 1) {
+    if (S.owe > 0) return no('ro.jokerBack');
+    if (S.figs.some((f) => f.neu) && !roOpened(S, pid, R)) return no('ro.points', { n: roNeed(R) - S.pts });
+  }
   if (roDrops(hand, S.drew).includes(a.card)) return null;
   return no(isJoker(a.card) ? 'ro.jokerDrop' : 'ro.sameCard');
 }
@@ -352,7 +362,7 @@ function begin(st: State, rng: Rng | undefined, keepOffline: boolean): ActResult
     start: '',
     ops: [],
     pts: 0,
-    owe: [],
+    owe: 0,
     sum: Object.fromEntries(ids.map((id) => [id, 0])),
   };
   setRo(st, S);
@@ -372,6 +382,7 @@ function deal(st: State, S: RoState, start: string, rng?: Rng): void {
   S.t++;
   clearTurn(S);
   delete S.mixed;
+  delete S.top;
   delete S.res;
   st.phase = 'play';
   st.turn = pIdx(st, start);
@@ -379,10 +390,10 @@ function deal(st: State, S: RoState, start: string, rng?: Rng): void {
 }
 
 function clearTurn(S: RoState): void {
-  Object.assign(S, { ops: [], pts: 0, owe: [] });
+  Object.assign(S, { ops: [], pts: 0, owe: 0 });
   delete S.drew;
   delete S.base;
-  delete S.free;
+  delete S.knock;
 }
 
 function nextRound(st: State, rng?: Rng): void {
@@ -393,10 +404,12 @@ function nextRound(st: State, rng?: Rng): void {
   deal(st, S, ids[(ids.indexOf(S.start) + 1) % ids.length], rng);
 }
 
-/** Karte vom Stapel. Ist er leer, wird einmal je Runde die Ablage gemischt, die oberste Karte bleibt liegen */
+const canMix = (S: RoState): boolean => !S.mixed && S.pile.length > 1;
+
+/** Gibt es eine Karte vom Stapel? Ist er leer, wird dafür die Ablage gemischt, die oberste Karte bleibt liegen */
 function refill(st: State, S: RoState, rng?: Rng): boolean {
   if (S.deck.length) return true;
-  if (S.mixed || S.pile.length < 2) return false;
+  if (!canMix(S)) return false;
   S.deck = shuffle(S.pile.splice(0, S.pile.length - 1), rng);
   S.mixed = true;
   log(st, { k: 'romix', cnt: S.deck.length });
@@ -409,31 +422,43 @@ function soft(st: State, e: RoLog): void {
   log(st, e);
 }
 
+/** Im selben Moment geklopft: Wer früher an der Reihe wäre, geht vor */
+function tie(st: State, S: RoState, pid: string): boolean {
+  const now = CB_CLOCK.now?.();
+  if (!S.knock || now === undefined || now - (KNOCK_AT.get(S) ?? 0) > KNOCK_TIE_MS) return false;
+  const n = st.players.length;
+  const wait = (id: string): number => (pIdx(st, id) - st.turn + n) % n;
+  return wait(pid) < wait(S.knock);
+}
+
 function move(st: State, pid: string, _pi: number, action: Action, rng?: Rng): ActResult {
-  const why = roWhyNot(st, pid, action);
-  if (why) return why;
-  const S = roOf(st)!;
   const a = action as unknown as RoAction;
+  const S = roOf(st);
+  const why = roWhyNot(
+    S && a.type === 'roknock' && tie(st, S, pid) ? ({ ...st, ro: { ...S, knock: undefined } } as State) : st,
+    pid,
+    action,
+  );
+  if (why || !S) return why ?? rj('any.unknown');
   switch (a.type) {
     case 'rodraw': {
+      if (a.from === 'deck') refill(st, S, rng);
       const c = (a.from === 'deck' ? S.deck : S.pile).pop()!;
       const open = a.from === 'pile' ? { c } : {};
       S.P[pid].push(c);
       S.drew = { from: a.from, ...open };
       S.base = { hand: [...S.P[pid]], figs: structuredClone(S.figs) };
-      if (a.from === 'deck' && S.pile.length) S.free = S.pile.at(-1);
       log(st, { k: 'rodraw', p: pid, from: a.from, ...open });
+      if (a.from === 'pile') delete S.top;
+      else if (S.knock) take(st, S, S.knock, rng);
+      delete S.knock;
       return null;
     }
-    case 'roknock': {
-      const c = S.pile.pop()!;
-      delete S.free;
-      S.P[pid].push(c);
-      const pen = refill(st, S, rng);
-      if (pen) S.P[pid].push(S.deck.pop()!);
-      log(st, { k: 'roknock', p: pid, c, ...(pen ? { pen } : {}) });
+    case 'roknock':
+      S.knock = pid;
+      KNOCK_AT.set(S, CB_CLOCK.now?.() ?? 0);
+      log(st, { k: 'roknock', p: pid, c: a.card });
       return null;
-    }
     case 'roback': {
       const was = S.P[pid];
       const hit = (o: RoOp): boolean =>
@@ -452,7 +477,7 @@ function move(st: State, pid: string, _pi: number, action: Action, rng?: Rng): A
       return null;
     }
     case 'rodrop':
-      drop(st, S, pid, a.card, rng);
+      drop(st, S, pid, a.card);
       return null;
     default: {
       const op = opOf(S, a)!;
@@ -460,11 +485,21 @@ function move(st: State, pid: string, _pi: number, action: Action, rng?: Rng): A
       if (op.k === 'lay') S.fid++;
       run(S, pid, roRules(st), op);
       S.ops.push(op);
-      if (op.k === 'swap') soft(st, { k: 'roswap', p: pid, f: op.f, c: op.c, j: j.find((x) => S.owe.includes(x))! });
+      if (op.k === 'swap') soft(st, { k: 'roswap', p: pid, f: op.f, c: op.c, j: j.find((x) => S.P[pid].includes(x))! });
       else soft(st, { k: op.k === 'lay' ? 'rolay' : 'roadd', p: pid, f: op.f, c: op.c });
       return null;
     }
   }
+}
+
+/** Klopfen geht auf: die offene Karte und eine Strafkarte */
+function take(st: State, S: RoState, pid: string, rng?: Rng): void {
+  const c = S.pile.pop()!;
+  delete S.top;
+  S.P[pid].push(c);
+  const pen = refill(st, S, rng);
+  if (pen) S.P[pid].push(S.deck.pop()!);
+  log(st, { k: 'rotake', p: pid, c, ...(pen ? { pen } : {}) });
 }
 
 function run(S: RoState, pid: string, R: RoRules, op: RoOp): boolean {
@@ -481,12 +516,12 @@ function replay(S: RoState, pid: string, R: RoRules, ops: RoOp[]): void {
   S.P[pid] = [...S.base!.hand];
   S.figs = structuredClone(S.base!.figs);
   S.pts = 0;
-  S.owe = [];
+  S.owe = 0;
   S.ops = ops.filter((o) => run(S, pid, R, o));
 }
 
 /** Ablegen: Ab jetzt gilt der Zug */
-function drop(st: State, S: RoState, pid: string, card: Card, rng?: Rng): void {
+function drop(st: State, S: RoState, pid: string, card: Card): void {
   const first = !S.open.includes(pid);
   const hand = S.P[pid].filter((c) => c !== card);
   const old = S.figs.filter((f) => f.neu && !roNew(f));
@@ -497,6 +532,7 @@ function drop(st: State, S: RoState, pid: string, card: Card, rng?: Rng): void {
   const o = neu(old.filter((f) => f.by !== pid)).length;
   S.P[pid] = hand;
   S.pile.push(card);
+  S.top = pid;
   log(st, {
     k: 'rodrop',
     p: pid,
@@ -515,7 +551,7 @@ function drop(st: State, S: RoState, pid: string, card: Card, rng?: Rng): void {
     log(st, { k: 'roout', p: pid, ...all });
     return endRound(st, S, { by: pid, ...all });
   }
-  if (!refill(st, S, rng)) return endRound(st, S, { by: null });
+  if (!S.deck.length && !canMix(S)) return endRound(st, S, { by: null });
   S.t++;
   const ids = st.players.map((p) => p.id).filter((id) => id in S.sum);
   st.turn = pIdx(st, ids[(ids.indexOf(pid) + 1) % ids.length]);
@@ -571,7 +607,17 @@ function auto(st: State, pid: string, rng?: Rng): ActResult {
   const S = roOf(st);
   if (!S || st.phase !== 'play' || st.players[st.turn]?.id !== pid) return rj('any.notYourTurn');
   const go = (a: RoAction): ActResult => move(st, pid, 0, a as unknown as Action, rng);
-  if (S.ops.length) go({ type: 'roback' });
+  // Zurück geht nur, was beim Ablegen nicht gälte: Tausche ohne Platz für den Joker, dann zu wenig fürs erste Auslegen
+  while (S.owe > 0) {
+    const last = S.ops.map((o) => o.k).lastIndexOf('swap');
+    replay(
+      S,
+      pid,
+      roRules(st),
+      S.ops.filter((_, i) => i !== last),
+    );
+  }
+  if (S.ops.length && S.P[pid].length > 1 && !roOpened(S, pid, roRules(st))) go({ type: 'roback' });
   if (!S.drew) go({ type: 'rodraw', from: 'deck' });
   const card = roDrops(S.P[pid], S.drew).sort((x, y) => roPts(y) - roPts(x))[0];
   return go({ type: 'rodrop', card });

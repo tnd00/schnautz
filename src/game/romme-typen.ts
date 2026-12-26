@@ -69,10 +69,12 @@ export interface RoState {
   ops: RoOp[];
   /** Augen der neuen eigenen Figuren in diesem Zug („24 von 30“) */
   pts: number;
-  /** Getauschte Joker, die in diesem Zug noch auf den Tisch müssen */
-  owe: Card[];
-  /** Diese Karte der Ablage wollte die Person am Zug nicht, bis zum Ablegen darf man dafür klopfen */
-  free?: Card;
+  /** Getauschte minus ausgelegte Joker dieses Zugs. Über 0 müssen noch so viele auf den Tisch, egal welche */
+  owe: number;
+  /** Wer die oberste Karte der Ablage hingelegt hat. Fehlt bei der ersten einer Runde und wenn darüber etwas wegkam */
+  top?: string;
+  /** Klopfen: Diese Person bekommt die oberste Karte, wenn die Person am Zug vom Stapel zieht */
+  knock?: string;
   /** Die Ablage wurde in dieser Runde schon neu gemischt */
   mixed?: true;
   /** Punkte je Platz-ID über die fertigen Runden, wenig ist gut */
@@ -117,7 +119,7 @@ export type RoAction =
   | { type: 'roback'; f?: number; card?: Card }
   /** Ablegen, das beendet den Zug */
   | { type: 'rodrop'; card: Card }
-  /** Klopfen (Schalter). `card` ist die Karte, die man gesehen hat. Liegt sie nicht mehr da, passiert nichts */
+  /** Klopfen (Schalter): sich für die oberste Karte der Ablage anmelden. `card` ist die Karte, die man gesehen hat */
   | { type: 'roknock'; card: Card };
 
 export type RoLog =
@@ -147,8 +149,10 @@ export type RoLog =
       first?: number;
       o?: number;
     }
-  /** `p` klopft und bekommt `c`, `pen`: dazu eine Strafkarte (fehlt nur, wenn keine Karte mehr da ist) */
-  | { k: 'roknock'; p: string; c: Card; pen?: true }
+  /** `p` klopft und will `c`, noch hat die Person am Zug Vorrang */
+  | { k: 'roknock'; p: string; c: Card }
+  /** `p` bekommt die Karte, `pen`: dazu eine Strafkarte (fehlt nur, wenn keine Karte mehr da ist) */
+  | { k: 'rotake'; p: string; c: Card; pen?: true }
   /** Die Ablage ist jetzt der neue Stapel, `cnt` Karten */
   | { k: 'romix'; cnt: number }
   | { k: 'roout'; p: string; hand?: true }
@@ -182,7 +186,8 @@ export type RoCode =
   | 'ro.fixed'
   | 'ro.knockOff'
   | 'ro.knockLate'
-  /** Neu gegenüber romme-texte.md: Die Person am Zug (`p`) hat noch die erste Wahl */
-  | 'ro.knockWait'
+  | 'ro.knockTurn'
+  /** Neu gegenüber romme-texte.md: Die Karte hat man eben selbst abgelegt */
+  | 'ro.knockOwn'
   /** Neu: Die eben von der Ablage genommene Karte geht nicht im selben Zug zurück */
   | 'ro.sameCard';
