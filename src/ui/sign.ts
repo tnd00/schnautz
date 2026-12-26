@@ -23,7 +23,7 @@ let quiet = false;
 
 /** Lädt die Bilder höchstens einmal, ein Fehler gibt den nächsten Versuch frei */
 export function loadSignPics(): Promise<void> {
-  quiet = true;
+  if (!wait) quiet = true;
   wait ??= import('./sign-pics')
     .then((m) => {
       URLS = m.SIGN_PICS;

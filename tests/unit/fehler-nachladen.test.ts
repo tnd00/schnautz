@@ -14,7 +14,10 @@ vi.mock('../../src/ui/cosm-pics', () => {
 });
 
 import { ready } from '../../src/native/updater';
+import { loadTaunts, tauntsLoading } from '../../src/content/taunt-pots';
 import { loadPics, pics, picsLoading } from '../../src/ui/pics';
+import { loadSignPics, signPicsLoading } from '../../src/ui/sign';
+import { loadSymbols, symbolsLoading } from '../../src/ui/symbols';
 
 afterEach(() => void vi.useRealTimers());
 
@@ -44,4 +47,19 @@ it('Laden die Bilder nicht, versucht es nicht jedes Zeichnen neu, sondern erst n
   await loadPics(neuZeichnen);
   expect(pics()).not.toBeNull();
   expect(neuZeichnen).toHaveBeenCalledOnce();
+});
+
+it('Ein zweiter Aufruf nach dem Laden gilt nicht als stilles Laden, sonst schluckt die Seite jeden späteren Ladefehler', async () => {
+  for (const [laden, laedt] of [
+    [loadSymbols, symbolsLoading],
+    [loadSignPics, signPicsLoading],
+    [loadTaunts, tauntsLoading],
+  ] as const) {
+    const erster = laden();
+    expect(laedt()).toBe(true);
+    await erster;
+    expect(laedt()).toBe(false);
+    await laden();
+    expect(laedt()).toBe(false);
+  }
 });
