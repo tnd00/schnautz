@@ -486,6 +486,7 @@ export function dropCandidates(v: View): DropKey[] {
   return [
     ...DROP_ZS_PLAIN.map((z) => ({ z })),
     ...DROP_ZS_INDEX.flatMap((z) => ten.map((i) => ({ z, i }))),
+    ...ten.map((i) => ({ z: 'fig' as const, i, lo: true as const })),
     ...v.players.flatMap((p) => ten.map((id) => ({ z: 'slot' as const, owner: p.id, id }))),
   ];
 }

@@ -51,6 +51,16 @@ export function roDropOf(v: View, me: string, src: RoDragKey, dst: DropKey): Dro
   const x = actOf(v, me, src, dst);
   if (!x) return { ok: false, r: rj('any.noDrop') };
   const r = roWhyNot(v, me, x.a);
+  // Zwei Joker in einer Figur: Der Kern tauscht den, dessen Karte es ist, abgelegt ist sie vielleicht auf dem anderen
+  if (!r && x.a.type === 'roswap' && dst.z === 'joker') {
+    const { f: id, card } = x.a;
+    const f = v.ro?.figs.find((y) => y.id === id);
+    if (!f || !swaps(v, me, card, f, `X${dst.i}`)) return { ok: false, r: { e: 'ro.jokerCard' } };
+  }
+  // Der Kern nähme bei einer Reihe auch das andere Ende, wer die Karte dort hinlegt, meint aber dieses
+  const f = !r && src.from === 'hand' && dst.z === 'fig' ? v.ro?.figs.find((y) => y.id === dst.i) : undefined;
+  if (f && src.from === 'hand' && dst.z === 'fig' && roEnd(f, src.cards, v, !!dst.lo) !== (dst.lo ? 'lo' : 'hi'))
+    return { ok: false, r: rj('any.noDrop') };
   return r ? { ok: false, r } : { ok: true, a: x.a, say: { k: x.k } };
 }
 
@@ -71,10 +81,8 @@ export function roDropsFor(v: View, me: string, src: RoDragKey): DropKey[] {
     // Erst die billige Frage, ob es passt: Zu sechst liegen über dreißig Figuren
     const hi = roEnd(f, src.cards, v, false);
     const lo = f.k === 'run' ? roEnd(f, src.cards, v, true) : null;
-    if ((hi || lo) && ok({ z: 'fig', i: f.id })) {
-      if (hi === 'hi') out.push({ z: 'fig', i: f.id });
-      if (lo === 'lo') out.push({ z: 'fig', i: f.id, lo: true });
-    }
+    if (hi === 'hi' && ok({ z: 'fig', i: f.id })) out.push({ z: 'fig', i: f.id });
+    if (lo === 'lo' && ok({ z: 'fig', i: f.id, lo: true })) out.push({ z: 'fig', i: f.id, lo: true });
     if (src.cards.length === 1 && !isJoker(src.cards[0]))
       for (const c of f.c.filter(isJoker))
         if (swaps(v, me, src.cards[0], f, c)) out.push({ z: 'joker', i: Number(c[1]) });

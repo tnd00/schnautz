@@ -295,7 +295,7 @@ const FLY_MS = 420;
 function kino(_prev: View, _v: View, fresh: readonly LogEntry[]): Kino | undefined {
   const e = fresh.find((x) => x.k === 'rotake');
   if (e?.k !== 'rotake' || calm()) return undefined;
-  const flug = { art: 'bewegen', beiMs: 0, dauerMs: FLY_MS, teile: [`pile:${e.c}`] };
+  const flug = { art: 'bewegen', beiMs: 0, dauerMs: FLY_MS, teile: [`pile:${e.c}`], bild: [bildOf(e.c)] };
   return { dauerMs: FLY_MS, schritte: [{ ...flug, von: 'pile', nach: `${e.p}:hand` }] };
 }
 

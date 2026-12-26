@@ -25,7 +25,13 @@ export function roSays(c: LevelCtx, e: LogEntry): void {
     case 'rodrop':
       if (e.swap) say({ pid: e.p, ...RO_SAY.joker, taunt: spruch('roJoker', e.p) });
       else if (e.first) say({ pid: e.p, ...RO_SAY.first });
-      if (e.p !== App.me && c.v.phase === 'play' && handCount(c.v, e.p) === 1)
+      // Die Ansicht kennt nur den neuesten Stand, bei mehreren Zügen im Schub gilt er für den letzten dieser Person
+      if (
+        e.p !== App.me &&
+        c.v.phase === 'play' &&
+        handCount(c.v, e.p) === 1 &&
+        !c.fresh.some((x) => x.k === 'rodrop' && x.p === e.p && x.n > e.n)
+      )
         emit({ level: 'small' }, { pid: e.p, ...RO_SAY.one });
       return;
     case 'roknock':

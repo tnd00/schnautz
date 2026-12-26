@@ -19,7 +19,9 @@ import { hideShithead } from '../../src/ui/ceremony';
 import '../../src/ui/romme/index';
 import { handOf, RO, roReset } from '../../src/ui/romme/logic';
 import { roSays } from '../../src/ui/romme/say';
-import { rngF } from './helpers';
+import { roDropOf, roDropsFor } from '../../src/game/drop/romme';
+import { addPlayer } from '../../src/game/state';
+import { dropCandidates, rngF } from './helpers';
 import { act, dran, lage, ro, sicht, tisch, zieh } from './romme-tisch';
 import { kennungen, kinoFunde, knoepfe, plaetze, texte } from './tisch-cabo-hilfe';
 import { RUHIG } from './tisch-pasch-hilfe';
@@ -189,7 +191,8 @@ describe('Rommé am nativen Tisch', () => {
       for (const id of ids)
         if (zu.has(id.replace(/^(?:hand|fig|pile|[a-z0-9]+:hand):/, ''))) note('nennt Geheimes', id);
       for (const t of texte(s)) if (/undefined|NaN|null|<|&[a-z]+;/.test(t)) note(`Text ${t}`, '');
-      if (alt) for (const f of kinoFunde(s, alt)) note(f, s.kino);
+      // Das Bild verbietet nur Spicker (kurz angesehene Karten), hier lag die Karte offen auf der Ablage
+      if (alt) for (const f of kinoFunde(s, alt)) if (f !== 'bewegen nennt ein Bild') note(f, s.kino);
       if (s.kino) zaehle('kino');
       for (const f of figuren(s))
         if (f.platz !== ro(st).figs.find((x) => `fig:${x.id}` === f.id)?.by) note('Figur ohne ihre Person', f);
@@ -275,6 +278,23 @@ describe('Rommé am nativen Tisch', () => {
         const [x] = spiele(a);
         s = bild();
         if (i % 3 === 0) probe();
+        if (i % 5 === 0)
+          for (const c of handOf(App.view!)) {
+            const src = { g: 'romme', from: 'hand', cards: RO.sel.includes(c) ? [...RO.sel] : [c] } as const;
+            const ziele = JSON.stringify(
+              roDropsFor(App.view!, pid, src)
+                .map((d) => JSON.stringify(d))
+                .sort(),
+            );
+            const geht = JSON.stringify(
+              dropCandidates(App.view!)
+                .filter((d) => roDropOf(App.view!, pid, src, d).ok)
+                .map((d) => JSON.stringify(d))
+                .sort(),
+            );
+            // dropCandidates kennt nur die Figuren bis 9
+            if (ro(st).fid < 10 && ziele !== geht) note('Ziele und dropOf sind uneins', { src, ziele, geht });
+          }
         let out = gib(x);
         // Ein Satz kann zwei Joker haben, der Tausch trifft den ersten, der passt
         if (!out.length && a.type === 'roswap') out = spiele(a).flatMap((y) => gib(y));
@@ -418,6 +438,38 @@ describe('Rommé am nativen Tisch', () => {
     expect(sent).toEqual([]);
     expect(karten().slice(-5)).toEqual(['C9', 'S9', 'D9', 'CK', 'X1']);
     expect(knoepfe(bild())[0].text).toBe('Nach Reihen');
+  });
+
+  it('Wer nicht mitspielt, sieht den Tisch ohne Hand und Knöpfe, für Abwesende spielt der Gastgeber', () => {
+    const st = lage({ h: 'H5 C9', p1: 'S2 S3', p2: 'S4 S5' });
+    // Mitten in der Partie setzt sich niemand dazu, die Szene muss einen Platz ohne Karten trotzdem aushalten
+    st.phase = 'lobby';
+    expect(addPlayer(st, 'z', 'Zoe')).toBeNull();
+    st.phase = 'play';
+    zeige(sicht(st, 'z'), 'z');
+    let s = bild('zuschauen');
+    expect(plaetze(s)[0]).toMatchObject({ id: 'z', zustaende: ['zuschauer'], zonen: [] });
+    expect(plaetze(s)[0].hinweis).toBe('Du spielst diese Partie nicht mit.');
+    expect(knoepfe(s)).toEqual([]);
+    expect(zone(s, 'deck').tap ?? zone(s, 'pile').tap).toBeUndefined();
+    st.turn = 1;
+    st.players[1].online = false;
+    zeige(sicht(st, 'h'), 'h');
+    s = bild('offline');
+    expect(knoepfe(s).at(-1)).toMatchObject({ id: 'skip', text: 'Für P1 spielen', ausserReihe: true });
+  });
+
+  it('Doppelt auf die Ablage getippt nimmt nur, die vorher gewählte Karte bleibt auf der Hand', () => {
+    const st = lage({ h: 'H5 C9 D4', pile: 'D2' });
+    zeige(sicht(st, 'h'), 'h');
+    bild();
+    gib({ t: 'antippen', id: 'hand:H5' });
+    bild();
+    expect(gib({ t: 'antippen', id: 'pile' })).toEqual([{ type: 'rodraw', from: 'pile' }]);
+    expect(act(st, 'h', { type: 'rodraw', from: 'pile' })).toBeNull();
+    App.view = sicht(st, 'h');
+    bild();
+    expect(gib({ t: 'antippen', id: 'pile' })).toEqual([]);
   });
 
   it('Tipp auf eine Figur legt mit Auswahl an und nimmt ohne zurück, ein Joker bekommt genau seine Karte', () => {

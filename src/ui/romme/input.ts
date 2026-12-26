@@ -9,11 +9,13 @@ import { App } from '../app';
 import { noteTap, showReject } from '../feedback';
 import { render } from '../render/index';
 import { sfx, unlockAudio } from '../sound';
-import { type Move, reorder, toggle } from './logic';
+import { type Move, reorder, RO, toggle } from './logic';
 
 /** Zug an den Gastgeber. Die Auswahl bleibt stehen, bis die Karten wirklich weg sind */
 export function roSend(a: RoAction): void {
   unlockAudio();
+  // Ein zweiter Tipp auf die Ablage legte sonst die eine gewählte Karte gleich ab und beendete den Zug
+  if (a.type === 'rodraw' && RO.sel.length === 1) RO.sel = [];
   App.busy = true;
   doAct(a);
 }
