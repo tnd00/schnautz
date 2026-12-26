@@ -10,10 +10,13 @@ import { act } from '../../src/game/actions';
 import { addPlayer, newState } from '../../src/game/state';
 import type { Action, PaCard, PaRules, State, View } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
-import type { J } from '../../src/native/tisch/base';
+import { PA_SAY } from '../../src/content/texts/pasch-say';
+import { type J, own } from '../../src/native/tisch/base';
 import { command, flush, start, TISCH_STATE } from '../../src/native/tisch/index';
-import { App } from '../../src/ui/app';
+import { App, watch } from '../../src/ui/app';
 import { PA_STICH_MS } from '../../src/ui/ceremony-plan';
+import { onCue } from '../../src/ui/feedback';
+import { paDropOf } from '../../src/ui/levels';
 import { stichTimes } from '../../src/ui/pasch/logic';
 import { PA } from '../../src/ui/pasch/table';
 import { setPref } from '../../src/ui/prefs';
@@ -522,6 +525,27 @@ describe('Szene Pasch: Landung', () => {
         low ? [] : [{ art: 'effekt', beiMs: 0, dauerMs: 1800, vorlage: 'konfetti', ort: 'schale' }],
       );
     }
+  });
+
+  it('Q4: Fällt ein Würfel vom Tisch, sagt es nur der Web-Tisch, in der App landen alle', () => {
+    const st = spiel(2);
+    const faellt = (n: number): boolean =>
+      paDropOf({ k: 'paroll', n, d: [1, 2, 3, 5, 6] } as State['log'][number], st.rules.pa) !== null;
+    const n = Array.from({ length: 2000 }, (_, i) => st.n + 1 + i).find(faellt)!;
+    st.n = n - 1;
+    const { scene } = watch;
+    flug(st, 'a', 'h', [1, 2, 3, 5, 6]);
+    expect(st.log.at(-1)).toMatchObject({ k: 'paroll', n });
+    expect(warte(2000).meldungen).toEqual([]);
+    // Gegenprobe: Ohne den Tisch der App kommt der Spruch bei genau diesem Wurf
+    const gesagt: string[] = [];
+    const off = onCue((_c, m) => gesagt.push(own(m.text ?? '')));
+    watch.scene = undefined;
+    wurfKommt({ ...App.view!, log: App.view!.log.filter((e) => e.n < n) });
+    vi.advanceTimersByTime(2000);
+    watch.scene = scene;
+    off();
+    expect(gesagt).toEqual([PA_SAY.drop.text]);
   });
 
   it('Meldung: kommt mit der Landung, auch bei gehaltenen Würfeln', () => {
