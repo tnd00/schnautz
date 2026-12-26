@@ -82,7 +82,7 @@ const letzte = (l: Leitung): View => l.von('state').at(-1)!.s as View;
 /** Vom Rad bis in die Lobby danach */
 async function spiel(platz: Record<string, number>, mo?: Record<string, Record<string, number>>): Promise<void> {
   if (show().at !== 'rad') frame.send({ t: 'act', a: { type: 'start' } });
-  await warte(6000);
+  await warte(9000);
   expect(show().at).toBe('spiel');
   ende(st(), platz, mo);
   hostCommit();
@@ -125,7 +125,7 @@ afterEach(() => {
 });
 
 describe('Fristen der Spielshow', () => {
-  it('nach 6 Sekunden Rad beginnt das Spiel von selbst, alle sehen die Zeit', async () => {
+  it('nach 9 Sekunden Rad beginnt das Spiel von selbst, alle sehen die Zeit', async () => {
     await warte(30_000);
     // Das erste Rad dreht der Gastgeber
     expect(show().at).toBe('start');
@@ -133,12 +133,12 @@ describe('Fristen der Spielshow', () => {
     frame.send({ t: 'spin' });
     await flush();
     expect(show().at).toBe('rad');
-    expect(letzte(ben)).toMatchObject({ phase: 'lobby', show: 6000, evening: { show: { at: 'rad', dreh: 1 } } });
-    await warte(5000);
+    expect(letzte(ben)).toMatchObject({ phase: 'lobby', show: 9000, evening: { show: { at: 'rad', dreh: 1 } } });
+    await warte(8000);
     expect(show().at).toBe('rad');
     // Neu gedreht läuft die Zeit neu
     frame.send({ t: 'spin' });
-    await warte(5000);
+    await warte(8000);
     expect(show()).toMatchObject({ at: 'rad', neu: true });
     await warte(1000);
     expect(show().at).toBe('spiel');
@@ -155,7 +155,7 @@ describe('Fristen der Spielshow', () => {
     expect(show().at).toBe('wahl');
     await warte(1000);
     expect(show().at).toBe('rad');
-    await warte(6000);
+    await warte(9000);
     expect(show().at).toBe('spiel');
   });
 
@@ -211,7 +211,7 @@ describe('Fristen der Spielshow', () => {
     await warte(1000);
     expect(show().at).toBe('rad');
     // Ihr Platz bleibt beim Start trotzdem stehen
-    await warte(5000);
+    await warte(8000);
     expect(show().at).toBe('spiel');
     expect(st().players.map((p) => p.id)).toContain(EVA);
   });
@@ -219,9 +219,9 @@ describe('Fristen der Spielshow', () => {
   it('fehlt das Stück beim Start, wartet das Rad darauf, kommt es nicht, hält die Show an', async () => {
     stueck.dauert = 9000;
     frame.send({ t: 'spin' });
-    await warte(8000);
+    await warte(17_000);
     expect(show().at).toBe('rad');
-    await warte(10_000);
+    await warte(1000);
     expect(show().at).toBe('spiel');
     frame.send({ t: 'act', a: { type: 'tolobby' } });
     await flush();
@@ -231,7 +231,7 @@ describe('Fristen der Spielshow', () => {
     await flush();
     st().rules.seats = 8;
     for (let i = 0; i < 7; i++) st().players.push({ ...structuredClone(st().players[1]), id: `x${i}`, name: `X${i}` });
-    await warte(16_000);
+    await warte(19_000);
     expect(show().at).toBe('halt');
     expect(show().next).toBe(st().game);
     expect(letzte(ben).evening?.show?.at).toBe('halt');
@@ -243,7 +243,7 @@ describe('Fristen der Spielshow', () => {
     await flush();
     const logik = vi.spyOn(lazyGames, 'logicOf').mockReturnValue(null);
     show().next = st().game = 'pasch';
-    await warte(6000);
+    await warte(9000);
     expect(st().phase).toBe('lobby');
     expect(show()).toMatchObject({ at: 'halt', next: 'pasch' });
     expect(letzte(ben).show).toBeUndefined();
@@ -275,8 +275,8 @@ describe('Fristen der Spielshow', () => {
     H.st = neu;
     await warte(3000);
     hostCommit();
-    expect(H.show - Date.now()).toBe(6000);
-    await warte(5000);
+    expect(H.show - Date.now()).toBe(9000);
+    await warte(8000);
     expect(alt.evening!.show!.at).toBe('rad');
     expect(neu.evening!.show!.at).toBe('rad');
     await warte(1000);
@@ -288,7 +288,7 @@ describe('Fristen der Spielshow', () => {
     const phasen = (): string[] => ben.von('state').map((m) => (m.s as View).phase);
     for (let i = 0; i < 3; i++) {
       if (!i) frame.send({ t: 'spin' });
-      await warte(27_000);
+      await warte(30_000);
       expect(show().at, `Spiel ${i + 1}`).toBe('spiel');
       expect(phasen().at(-1)).toBe(st().phase);
       ende(st(), { [App.me]: 1, [BEN]: 2 });
@@ -375,10 +375,10 @@ describe('Spielshow in der Brücke', () => {
     frame.send({ t: 'spin' });
     await flush();
     const rad = pruefe('rad');
-    expect(rad).toMatchObject({ secs: 6, next: st().game, spin: 1, canRespin: true });
+    expect(rad).toMatchObject({ secs: 9, next: st().game, spin: 1, canRespin: true });
     expect(rad.wheel).toHaveLength(GAMES.length);
     expect(rad.pos).toBeGreaterThan(0);
-    await warte(6000, wer);
+    await warte(9000, wer);
     // Mitten in der Partie gibt es keinen Lobby-Block, den Zustand sieht nur, wer neu dazukommt
     expect(show().at).toBe('spiel');
     frame.send({ t: 'act', a: { type: 'tolobby' } });

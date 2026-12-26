@@ -12,8 +12,8 @@ import type { Timer } from '../ui/dom';
 import { loadGame } from '../ui/game-ui';
 import { H, hostCommit } from './host';
 
-/** Millisekunden: Siegertreppe, danach abstimmen, Rad bis zum Start (in der Zeit darf der Gastgeber neu drehen) */
-export const SHOW_MS = { stairs: 6000, vote: 15_000, wheel: 6000 };
+/** Millisekunden: Siegertreppe, danach abstimmen, Rad bis zum Start (4 s dreht es, dann darf der Gastgeber neu drehen) */
+export const SHOW_MS = { stairs: 6000, vote: 15_000, wheel: 9000 };
 
 /** `stairs`: Ende der Siegertreppe, beim Rad der Start des Spiels */
 const T = { st: null as State | null, key: '', stairs: 0, t: null as Timer | null };

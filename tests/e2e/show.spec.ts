@@ -43,7 +43,7 @@ test('App führt die Show, das Rad übersteht den Neustart der App, nach einem A
   expect(next).toBeTruthy();
   expect(spin).toBe(1);
 
-  // Die App startet neu, während sich das Rad dreht: Nach dem Fortsetzen laufen die sechs Sekunden neu an
+  // Die App startet neu, während sich das Rad dreht: Nach dem Fortsetzen laufen die neun Sekunden neu an
   const ctx = app.context();
   await app.close();
   const back = errors.watch(await ctx.newPage(), 'app2');
