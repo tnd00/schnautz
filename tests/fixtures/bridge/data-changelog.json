@@ -3,6 +3,28 @@
   "what": "changelog",
   "data": [
     {
+      "v": "2.33.0",
+      "date": "2026-12-26",
+      "title": "Eure Hausregeln",
+      "groups": [
+        {
+          "h": "Regeln",
+          "items": [
+            "16 neue Hausregeln für alle fünf Spiele. Sie sind zuerst aus, ihr schaltet nur an, worüber ihr euch später streiten wollt.",
+            "Schnautz: „Nur einer schwimmt“, „Unter 21 zahlt mit“ und „Ohne Schieben“. Für alle, denen es bisher zu nett zuging.",
+            "Shithead: Eine 9 dreht die Richtung. Und wer sich traut, spielt blind die oberste Karte vom Nachziehstapel.",
+            "Durak: 24, 36 oder 52 Karten, nur die Nachbarn legen nach, der erste Angriff hat höchstens 5 Karten. Dazu könnt ihr zum Weiterschieben einen Trumpf nur zeigen und den kleinsten Trumpf tauschen.",
+            "Spicker: Vier Runden statt Zielpunkte. Blind tauschen geht auch zwischen zwei anderen. Wer falsch ruft, startet mit fünf Karten in die nächste Runde.",
+            "Pasch: Übrige Würfe aufsparen und 5 Punkte extra, wenn Full House, Straße, Viererpasch oder Pasch gleich im ersten Wurf sitzt. Oder ihr dreht alles um, dann gewinnen die wenigsten Punkte."
+          ]
+        },
+        {
+          "h": "Am Tisch",
+          "items": ["An offenen Tischen sitzen jetzt höchstens 6 Leute. Mit Freunden bleibt es bei 8."]
+        }
+      ]
+    },
+    {
       "v": "2.32.0",
       "date": "2026-12-25",
       "title": "Gesagt, getan",
