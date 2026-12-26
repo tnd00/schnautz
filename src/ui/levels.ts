@@ -8,9 +8,10 @@
  * ohne Ablauf, die Stufe hängt nicht daran.
  */
 import { shBetsOn } from '../game/bets';
+import { paRollsOf } from '../game/clock';
 import { DK_MAX_ATTACK, PA_BONUS_AT, PA_ROLLS, PA_UPPER } from '../game/constants';
 import { unreachable } from '../game/games';
-import type { LogEntry, View } from '../game/types';
+import type { LogEntry, Table, View } from '../game/types';
 
 export type Level = 'small' | 'mid' | 'big';
 
@@ -175,11 +176,15 @@ export function paNothing(d: readonly number[]): boolean {
   return !n.some((c, i) => i <= 3 && c && n[i + 1] && n[i + 2]);
 }
 
+/** Pasch mit „Wenigste Punkte gewinnen“: Ab so vielen Punkten in einem Feld ist es ein Unglück */
+export const PA_MUCH = 20;
+
 /**
  * Pasch: Pech-Momente mit Spott (Wunsch des Users). Streichen, Pasch-Feld gestrichen (eigener Spott), mickrige
- * Chance und drei Würfe ohne Gescheites. Ohne Prüfung, wer und wann, das machen Oberfläche und KI selbst.
+ * Chance und drei Würfe ohne Gescheites. Mit „Wenigste Punkte gewinnen“ ist all das Glück, dort sind viele Punkte das
+ * Pech (`much`). Ohne Prüfung, wer und wann, das machen Oberfläche und KI selbst.
  */
-export type PaPech = 'strike' | 'paschgone' | 'tiny' | 'nothing';
+export type PaPech = 'strike' | 'paschgone' | 'tiny' | 'nothing' | 'much';
 
 /** Pasch, Würfel fällt vom Tisch: im Schnitt jeder so vielte Wurf */
 export const PA_DROP_EVERY = 40;
@@ -225,8 +230,11 @@ export function paCalledOf(log: readonly LogEntry[], e: LogEntry): string | null
   return null;
 }
 
-export function paPechOf(e: LogEntry): PaPech | null {
-  if (e.k === 'paroll') return !e.s && e.r === PA_ROLLS && paNothing(e.d) ? 'nothing' : null;
+export function paPechOf(e: LogEntry, t?: Pick<Table, 'rules' | 'pa'>): PaPech | null {
+  if (t?.rules.pa?.low) return e.k === 'pascore' && (e.x || e.pts >= PA_MUCH) ? 'much' : null;
+  // Die Sprüche reden von drei Würfen, mit gesparten Würfen (Würfe aufsparen) schweigen sie
+  if (e.k === 'paroll')
+    return !e.s && e.r === PA_ROLLS && !(t && paRollsOf(t, e.p) > PA_ROLLS) && paNothing(e.d) ? 'nothing' : null;
   if (e.k !== 'pascore' || e.x) return null;
   if (e.pts <= 0) return e.f === 'pasch' ? 'paschgone' : 'strike';
   return e.f === 'chance' && e.pts < PA_TINY ? 'tiny' : null;
@@ -418,9 +426,9 @@ function cueRaw(e: LogEntry, c: LevelCtx): Cue | null {
       return null;
     }
     case 'pascore':
-      // Joker und Bonus oben sind mittel mit Spruch, Streichen klein mit Spruch (bei anderen jedes zweite Mal),
-      // alles andere nur bei anderen klein
-      if (e.x) return withTaunt(MID, true);
+      // Joker, Serviertes und Bonus oben sind mittel mit Spruch, Streichen klein mit Spruch (bei anderen jedes zweite
+      // Mal), alles andere nur bei anderen klein
+      if (e.x || e.srv) return withTaunt(MID, true);
       if (e.pts <= 0) return withTaunt(SMALL, mine || e.n % 2 === 0);
       if (paBonusBy(e, c)) return withTaunt(MID, true);
       return mine ? null : SMALL;

@@ -2,16 +2,16 @@
  * Gemeinsame Prüfungen für die Pasch-Szene (tisch-pasch.test.ts, tisch-pasch-wache.test.ts): Stimmt sie mit dem Tisch
  * überein, den das Web für dieselbe Lage zeichnet, und mit den Punkten aus dem vollen Stand des Gastgebers?
  */
-import { PA_ROLLS } from '../../src/game/constants';
 import { paTotal } from '../../src/game/pasch';
 import type { LogEntry, State, View } from '../../src/game/types';
 import { PA_UI } from '../../src/content/texts/pasch-say';
 import { paStichSum } from '../../src/content/texts/status-pasch';
 import { own, type J } from '../../src/native/tisch/base';
 import { App } from '../../src/ui/app';
-import { nameOf, seatOrder } from '../../src/ui/helpers';
+import { nameOf, seatOrder, turnId } from '../../src/ui/helpers';
 import { paFlights } from '../../src/ui/pasch/fx';
 import { paSync } from '../../src/ui/pasch/input';
+import { paSpent } from '../../src/ui/pasch/logic';
 import { paSays } from '../../src/ui/pasch/say';
 import { PA, paSpecBase } from '../../src/ui/pasch/table';
 import { meClass, meHTML } from '../../src/ui/table/me';
@@ -135,8 +135,8 @@ export function abweichungen(v: View, s: J): string[] {
     tippen(w.id, w.tap, e);
     gleich(`${w.id} Augen`, w.augen, qsa(e, 'i').length);
     gleich(`${w.id} ziehbar`, !!w.ziehen, !!e.attrs['data-drag']);
-    // Nach dem dritten Wurf räumt das Web alle in die Bank, die Szene lässt sie liegen, wo sie gefallen sind
-    if (v.pa!.roll >= PA_ROLLS) continue;
+    // Nach dem letzten Wurf räumt das Web alle in die Bank, die Szene lässt sie liegen, wo sie gefallen sind
+    if (paSpent(v, turnId(v))) continue;
     gleich(`${w.id} Name`, w.sag, unesc(e.attrs['aria-label']));
     gleich(`${w.id} gehalten`, !!w.gehalten, cls(e).includes('held'));
   }
@@ -160,7 +160,8 @@ export function abweichungen(v: View, s: J): string[] {
     if (PA.land) continue;
     gleich(`${f.id} Zustand`, f.zustand, art ? ZUSTAND[art] : cls(e).includes('struck') ? 'gestrichen' : 'eingetragen');
     gleich(`${f.id} möglich`, f.moeglich !== undefined, art === 'can');
-    gleich(`${f.id} null`, f.moeglich === 0, cls(e).includes('zero'));
+    // Mit „Wenigste Punkte gewinnen“ ist die Null das Ziel, das Web zeigt sie dann nicht blass
+    gleich(`${f.id} null`, f.moeglich === 0 && !v.rules.pa.low, cls(e).includes('zero'));
     gleich(`${f.id} mehr`, !!f.extra, unesc(e.attrs['aria-label']).includes('weitere Pasche'));
     tippen(f.id, f.tap, e);
   }

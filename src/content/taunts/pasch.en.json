@@ -119,7 +119,7 @@
       "Crown for {name}. You may hold the cup.",
       "{name} takes the win. Your dice must have been tired.",
       "Today {name} rolls better. Rematch?",
-      "{name} has the fullest scorecard. Congrats, grumble.",
+      "{name} has the best scorecard. Congrats, grumble.",
       "Victory for {name}. You get to clap.",
       "{name} wins the game. Next time shake harder.",
       "The cup belongs to {name}. For now 🙃"
@@ -165,6 +165,40 @@
       "{name} had a plan. The dice had a better one.",
       "{name} called it and missed. We were all listening.",
       "{name} scratches what was called. Still brave though."
+    ],
+    "paServedSelf": [
+      "On the first roll. Show-off 😎",
+      "One roll and it's all there. The others are still practicing.",
+      "Freshly served. The tip is 5 points."
+    ],
+    "paServedOther": [
+      "{name} only needs one roll. Suspicious 🧐",
+      "{name} gets served. You're still waiting for the menu.",
+      "One roll, done. {name} must have plans tonight."
+    ],
+    "paMuchSelf": [
+      "So many points. Shame nobody wants any today 🙃",
+      "Low was the goal. You missed it with elegance.",
+      "Lovely roll, wrong game.",
+      "That one is heavy. Less would have been more."
+    ],
+    "paMuchOther": [
+      "{name} is collecting points. Nobody else is today 😂",
+      "That much at once. {name} means too well.",
+      "{name} is carrying some luggage now.",
+      "Lovely roll by {name}. Just upside down."
+    ],
+    "paZeroSelf": [
+      "A clean zero. That's how you win here 😌",
+      "Scored nothing, did everything right.",
+      "Zero points. Today that's a compliment.",
+      "Came away empty. Fully on purpose."
+    ],
+    "paZeroOther": [
+      "{name} scores a zero. Annoyingly good.",
+      "Nothing for {name}. That's worth a lot here.",
+      "{name} sneaks off with a zero 😏",
+      "Zero points for {name}. Applause, even if it hurts."
     ]
   },
   "bot": {
@@ -286,6 +320,13 @@
       "The die just wanted to see the floor.",
       "My die is going on a little trip. Back in a sec."
     ],
-    "mockPaDrop": ["Rolling, not bowling 😂", "The die ran away from you.", "More feeling in the wrist, please."]
+    "mockPaDrop": ["Rolling, not bowling 😂", "The die ran away from you.", "More feeling in the wrist, please."],
+    "paMuch": [
+      "Too many points. Anyone want them?",
+      "Wrong direction, I know.",
+      "I was in the wrong game for a second."
+    ],
+    "mockPaMuch": ["So many points. Generous of you 😂", "Less is more today.", "Thanks, that helps me a lot."],
+    "paZero": ["Zero. Exactly as planned.", "Nothing is everything today 😌", "Empty is the new full."]
   }
 }

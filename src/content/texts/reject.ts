@@ -186,7 +186,11 @@ export const REJECT_TEXT: Readonly<Record<RejectCode, Tpl>> = {
   'cb.pickGive': 'Wähle die eigene Karte, die du dafür abgibst.',
   'cb.amongOff': 'An diesem Tisch tauschst du nur mit einer eigenen Karte.',
   'pa.noRoll': 'Erst würfeln.',
-  'pa.noRolls': 'Du hast schon dreimal gewürfelt. Trag jetzt ein Feld ein.',
+  // Würfe aufsparen: `n` ist die Zahl aller Würfe in diesem Zug
+  'pa.noRolls': (f) =>
+    f.num('n')
+      ? `Du hast alle ${f.num('n')} Würfe verbraucht. Trag jetzt ein Feld ein.`
+      : 'Du hast schon dreimal gewürfelt. Trag jetzt ein Feld ein.',
   'pa.allHeld': 'Alle Würfel sind gehalten. Gib einen frei oder trag ein Feld ein.',
   'pa.taken': 'Dieses Feld ist schon eingetragen.',
   'pa.noField': 'Dieses Feld gibt es in dieser Partie nicht.',

@@ -1,21 +1,32 @@
 /*
  * Pasch, Sonderfälle der Regeln: weitere Pasche beim Streichen und beim Gleichstand, Hausregeln zusammen, Anwürfeln und
- * Stechen über mehrere Runden, jemand geht dabei, die Uhr je Wurf mit jeder wählbaren Zeit.
+ * Stechen über mehrere Runden, jemand geht dabei, die Uhr je Wurf mit jeder wählbaren Zeit. Am Ende die Zusatzregeln
+ * aus 2.33 (Würfe aufsparen, Serviert, Wenigste Punkte gewinnen).
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { botDecide } from '../../src/bots/index';
+import { paRank } from '../../src/bots/pasch';
+import { ctxOfState, rejectText } from '../../src/content/texts';
+import { abortRanking } from '../../src/game/abort';
 import { act } from '../../src/game/actions';
-import { clockTurn, turnSecsOf } from '../../src/game/clock';
-import { PA_FIELDS, PA_SHORT, TURN_SECS } from '../../src/game/constants';
+import { clockTurn, paRollsOf, turnSecsOf } from '../../src/game/clock';
+import { DEFAULT_RULES, PA_FIELDS, PA_SHORT, TURN_SECS } from '../../src/game/constants';
 import { quitPlayer } from '../../src/game/flow';
-import { paLogic, paOpen } from '../../src/game/pasch';
+import { paLogic, paOpen, paScore, paServed, paTotal, paWhyNot } from '../../src/game/pasch';
 import { reclaimSeat } from '../../src/game/seats';
 import { addPlayer, newState } from '../../src/game/state';
 import type { Action, ActResult, PaCard, PaField, PaRules, PaState, Rng, State } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
 import { CLOCK, expireClock, hostClock, resetClock } from '../../src/net/clock';
 import { H } from '../../src/net/host';
+import { sanitizeView } from '../../src/net/sanitize-view';
 import { App } from '../../src/ui/app';
+import { cueOf, paPechOf } from '../../src/ui/levels';
+import { paMax, paPicks, paSaved } from '../../src/ui/pasch/logic';
+import { paLeadOf, paMoment } from '../../src/ui/pasch/moments';
+import { paSheet } from '../../src/ui/pasch/sheet';
+import { paStatus } from '../../src/ui/pasch/status';
+import { meNote } from '../../src/ui/pasch/table';
 import { codeOf, paSkipOpen, rngF } from './helpers';
 
 vi.mock('../../src/net/host', async (orig) => ({
@@ -396,5 +407,426 @@ describe('Pasch: Joker unten', () => {
         expect(trag(st, f)).toBeNull();
         expect(pa(st).P[me]![f], `${f}, weiterer Pasch ${zweiter}`).toBe(zweiter ? pts : 0);
       }
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// Zusatzregeln 2.33
+
+/** Wer dran ist, wirft einmal Unsinn und trägt sein oberstes freies Feld ein */
+function weiter(st: State): void {
+  expect(wirf(st, [1, 2, 2, 3, 5])).toBeNull();
+  expect(trag(st, paOpen(pa(st).P[dran(st)]!, st.rules.pa)[0]!)).toBeNull();
+}
+
+describe('Pasch, Würfe aufsparen', () => {
+  it('Was übrig bleibt, gibt es im nächsten eigenen Zug dazu, ohne Obergrenze', () => {
+    const st = tisch(2, { save: true });
+    const me = dran(st);
+    expect(paRollsOf(st, me)).toBe(3);
+    for (let r = 1; r <= 5; r++) {
+      weiter(st);
+      expect(paRollsOf(st, me)).toBe(3 + 2 * r);
+      weiter(st);
+    }
+    expect(dran(st)).toBe(me);
+    for (let r = 1; r <= 13; r++) expect(wirf(st, [1, 2, 3, 4, 6]), `Wurf ${r}`).toBeNull();
+    expect(paWhyNot(st, me, { type: 'paroll' })).toEqual({ e: 'pa.noRolls', a: { n: 13 } });
+    expect(rejectText({ e: 'pa.noRolls', a: { n: 13 } }, ctxOfState(st, me))).toContain('13');
+    expect(trag(st, 'chance')).toBeNull();
+    expect(paRollsOf(st, me)).toBe(3);
+  });
+
+  it('Halten, Schütteln und Ansagen gehen bis vor dem letzten erlaubten Wurf, die Uhr gibt erst danach mehr Zeit', () => {
+    const st = tisch(2, { save: true, call: true }, { secs: 30 });
+    const me = dran(st);
+    pa(st).sv = { [me]: 1 };
+    pa(st).r = 2;
+    for (let r = 1; r <= 3; r++) {
+      expect(wirf(st, [1, 2, 3, 4, 6])).toBeNull();
+      if (r === 1) expect(act(st, me, { type: 'pacall', f: 'chance' })).toBeNull();
+      expect(paWhyNot(st, me, { type: 'pahold', i: 0 }), `Wurf ${r}`).toBeNull();
+      expect(paWhyNot(st, me, { type: 'pashake' })).toBeNull();
+      expect(clockTurn(st).extra).toBe(0);
+    }
+    expect(wirf(st, [1, 2, 3, 4, 6])).toBeNull();
+    for (const a of [{ type: 'pahold', i: 0 }, { type: 'pashake' }, { type: 'paroll' }] as Action[])
+      expect(codeOf(paWhyNot(st, me, a)), a.type).toBe('pa.noRolls');
+    expect(clockTurn(st).extra).toBe(15_000);
+  });
+
+  it('Das Guthaben gehört dem Platz, der Ersatzzug spart mit, und ohne die Regel gibt es keins', () => {
+    const st = tisch(2, { save: true });
+    const me = dran(st);
+    expect(paLogic.auto(st, me, rngF(1))).toBeNull();
+    expect(pa(st).sv).toEqual({ [me]: 2 });
+    expect(paRollsOf(st, dran(st))).toBe(3);
+    const ohne = tisch(2);
+    weiter(ohne);
+    expect('sv' in pa(ohne)).toBe(false);
+    for (let i = 0; i < 3; i++) expect(wirf(ohne, [1, 2, 3, 4, 6])).toBeNull();
+    expect(paWhyNot(ohne, dran(ohne), { type: 'paroll' })).toEqual({ e: 'pa.noRolls' });
+  });
+
+  it('Krummes Guthaben eines fremden Gastgebers macht die Ansicht nicht kaputt', () => {
+    const st = tisch(2, { save: true });
+    const v = JSON.parse(JSON.stringify(viewFor(st, 'h')));
+    v.pa.sv = { h: 'viele', p1: -4 };
+    expect(sanitizeView(v)).toBe(true);
+    expect(v.pa.sv).toEqual({ h: 0, p1: 0 });
+    expect(paRollsOf(v, 'h')).toBe(3);
+  });
+
+  it('Die KI sammelt unterwegs und verbraucht im letzten eigenen Zug alles, was noch hilft', () => {
+    const st = tisch(2, { save: true });
+    const me = dran(st);
+    pa(st).sv = { [me]: 6 };
+    pa(st).P[me] = block(['pasch']);
+    pa(st).P[st.players.find((p) => p.id !== me)!.id] = block(['pasch']);
+    let n = 0;
+    while (dran(st) === me && st.phase === 'play' && n++ < 20) {
+      const a = botDecide(viewFor(st, me), rngF(n), 'strong')!;
+      if (a.type === 'pascore') break;
+      // Nie mehr als zwei Gleiche, der Pasch fehlt also bis zuletzt
+      expect(act(st, me, a, augen(1, 2, 3, 4, 5))).toBeNull();
+    }
+    expect(pa(st).roll).toBe(9);
+    // Am Anfang der Partie lässt sie nach einem guten Wurf die übrigen Würfe liegen
+    const früh = tisch(2, { save: true });
+    expect(wirf(früh, [2, 3, 4, 5, 6])).toBeNull();
+    expect(botDecide(viewFor(früh, dran(früh)), rngF(1), 'strong')).toEqual({ type: 'pascore', f: 'large' });
+  });
+
+  it('Die KI trägt früher ein, weil ein gesparter Wurf später mehr bringt', () => {
+    const frueh = (save: boolean): number => {
+      let n = 0;
+      for (let g = 1; g <= 80; g++) {
+        const st = tisch(2, { save });
+        const me = dran(st);
+        const rng = rngF(g);
+        let w = 0;
+        while (dran(st) === me) {
+          const a = botDecide(viewFor(st, me), rng, 'strong')!;
+          if (a.type === 'paroll') w++;
+          expect(act(st, me, a, rng)).toBeNull();
+        }
+        if (w < 3) n++;
+      }
+      return n;
+    };
+    expect(frueh(true)).toBeGreaterThan(frueh(false) + 10);
+  });
+});
+
+describe('Pasch, Serviert', () => {
+  const FELDER: [PaField, number[], number][] = [
+    ['full', [2, 2, 3, 3, 3], 25],
+    ['small', [1, 2, 3, 4, 6], 30],
+    ['large', [2, 3, 4, 5, 6], 40],
+    ['k4', [4, 4, 4, 4, 1], 17],
+    ['pasch', [5, 5, 5, 5, 5], 50],
+  ];
+
+  it('Eine echte Kombination im ersten Wurf gibt 5 mehr, später und ohne die Regel nicht', () => {
+    for (const [f, d, pts] of FELDER)
+      for (const served of [true, false])
+        for (const wurf of [1, 2]) {
+          const st = tisch(2, { served });
+          const me = dran(st);
+          if (wurf === 2) expect(wirf(st, [1, 1, 2, 4, 6])).toBeNull();
+          expect(wirf(st, d, wurf === 2 ? [] : undefined)).toBeNull();
+          expect(trag(st, f)).toBeNull();
+          const extra = served && wurf === 1;
+          expect(pa(st).P[me]![f], `${f} Wurf ${wurf} ${served}`).toBe(pts + (extra ? 5 : 0));
+          const e = st.log.at(-1)!;
+          expect(e.k === 'pascore' && e.srv, f).toBe(extra ? true : undefined);
+        }
+  });
+
+  it('Andere Felder, die kurze Partie und ein Wurf, der nicht passt, bekommen nichts dazu', () => {
+    const R = { ...DEFAULT_RULES.pa, served: true };
+    for (const f of ['n3', 'k3', 'chance'] as const) expect(paServed([3, 3, 3, 3, 3], f, R, 1), f).toBe(0);
+    expect(paScore([1, 1, 2, 4, 6], 'full', {}, R, 1)).toBe(0);
+    expect(paServed([3, 3, 3, 3, 3], 'k4', { ...R, short: true }, 1)).toBe(0);
+  });
+
+  it('Als Joker gibt es nichts extra, ein echter Viererpasch aus fünf Gleichen schon', () => {
+    for (const [f, pts] of [
+      ['full', 25],
+      ['small', 30],
+      ['large', 40],
+      ['k4', 35],
+    ] as const) {
+      const st = tisch(2, { served: true });
+      const me = dran(st);
+      pa(st).P[me] = { pasch: 50 };
+      expect(wirf(st, [6, 6, 6, 6, 6])).toBeNull();
+      expect(trag(st, f)).toBeNull();
+      expect(pa(st).P[me]![f], f).toBe(pts);
+      expect(pa(st).x[me]).toBe(50);
+    }
+  });
+
+  it('Auch ein servierter Pasch (55) macht den nächsten zum weiteren Pasch, für Regeln und KI', () => {
+    const st = tisch(2, { served: true, force: true });
+    const me = dran(st);
+    expect(wirf(st, [4, 4, 4, 4, 4])).toBeNull();
+    expect(trag(st, 'pasch')).toBeNull();
+    expect(pa(st).P[me]!.pasch).toBe(55);
+    weiter(st);
+    expect(wirf(st, [6, 6, 6, 6, 6])).toBeNull();
+    expect(codeOf(trag(st, 'full'))).toBe('pa.joker');
+    expect(botDecide(viewFor(st, me), rngF(1), 'strong')).toEqual({ type: 'pascore', f: 'n6' });
+    expect(trag(st, 'n6')).toBeNull();
+    expect(pa(st).x[me]).toBe(50);
+  });
+
+  it('Die KI bewertet denselben Wurf mit den Extrapunkten', () => {
+    // Oben zu, unten sind kleine Straße und Chance frei: serviert zählt nur die Straße mehr
+    const v = (served: boolean) => paRank(block(['k4', 'chance']), { served }, [5, 5, 5, 5, 6], undefined, 1);
+    expect(v(true)[0]).toBe('k4');
+    expect(paPicks({ ...viewMit([1, 2, 3, 4, 6], { served: true }) }, 'h').find((p) => p.f === 'small')?.pts).toBe(35);
+  });
+});
+
+/** Ansicht von h, h ist dran und hat gerade zum ersten Mal `d` gewürfelt */
+function viewMit(d: number[], r: Partial<PaRules>): ReturnType<typeof viewFor> {
+  const st = tisch(2, r);
+  st.turn = st.players.findIndex((p) => p.id === 'h');
+  expect(wirf(st, d)).toBeNull();
+  return viewFor(st, 'h');
+}
+
+describe('Pasch, Wenigste Punkte gewinnen', () => {
+  /** Vier Leute mit diesen Punkten vor dem letzten Eintrag der Person am Zug, die 0 einträgt */
+  function ende(pts: Record<string, number>, low = true): State {
+    const st = tisch(4, { low });
+    const me = dran(st);
+    for (const [id, n] of Object.entries(pts)) pa(st).P[id] = block(id === me ? ['pasch'] : [], { chance: n });
+    expect(wirf(st, [1, 2, 3, 4, 6])).toBeNull();
+    expect(trag(st, 'pasch')).toBeNull();
+    return st;
+  }
+  const platz = (st: State): Record<string, number> => Object.fromEntries(st.players.map((p) => [p.id, p.place]));
+
+  it('Plätze, Sieg, Krone, Letzte und Revanche stehen auf dem Kopf', () => {
+    const P = { h: 20, p1: 5, p2: 12, p3: 20 };
+    const st = ende(P);
+    expect(st.phase).toBe('over');
+    expect(platz(st)).toEqual({ p1: 1, p2: 2, h: 3, p3: 3 });
+    expect(st.winner).toBe('p1');
+    expect(st.reigns?.pasch?.win).toBe('p1');
+    const letzte = (id: string) => st.evening!.rows.find((r) => r.id === id)!.g.pasch![2];
+    expect([letzte('h'), letzte('p1'), letzte('p2'), letzte('p3')]).toEqual([1, 0, 0, 1]);
+    expect(st.rematch?.can).toEqual(['h', 'p3']);
+    // Gegenprobe ohne die Regel
+    const normal = ende({ h: 20, p1: 5, p2: 12, p3: 19 }, false);
+    expect(normal.winner).toBe('h');
+    expect(normal.rematch?.can).toEqual(['p1']);
+  });
+
+  it('Bonus und weitere Pasche zählen wie immer und schaden', () => {
+    const st = tisch(2, { low: true });
+    const me = dran(st);
+    const du = st.players.find((p) => p.id !== me)!.id;
+    // 63 oben sind mit Bonus 98, die Chance mit 30 und oben 62 nur 92
+    pa(st).P[me] = block(['pasch'], { n6: 30, n5: 25, n4: 8 });
+    pa(st).P[du] = block([], { n6: 30, n5: 25, n4: 7, chance: 30 });
+    expect(wirf(st, [1, 2, 3, 4, 6])).toBeNull();
+    expect(trag(st, 'pasch')).toBeNull();
+    expect(st.winner).toBe(du);
+  });
+
+  it('Das Stechen gewinnt die kleinste Summe, das Anwürfeln weiter die größte', () => {
+    const st = tisch(3, { low: true }, { open: true });
+    runde(st, { h: 2, p1: 6, p2: 3 });
+    expect(dran(st)).toBe('p1');
+    for (const id of ['h', 'p1', 'p2']) pa(st).P[id] = block(id === 'p1' ? ['pasch'] : [], { chance: 9 });
+    expect(wirf(st, [1, 2, 3, 4, 6])).toBeNull();
+    expect(trag(st, 'pasch')).toBeNull();
+    expect(pa(st).s?.ids).toEqual(['h', 'p1', 'p2']);
+    runde(st, { h: 2, p1: 5, p2: 2 });
+    expect(pa(st).s?.ids).toEqual(['h', 'p2']);
+    runde(st, { h: 4, p2: 1 });
+    expect(st.winner).toBe('p2');
+    expect(platz(st)).toEqual({ p2: 1, h: 2, p1: 3 });
+  });
+
+  it('Bricht der Gastgeber ab, liegt vorn, wer am wenigsten hat', () => {
+    const st = tisch(4, { low: true });
+    for (const [id, n] of Object.entries({ h: 1, p1: 30, p2: 5, p3: 12 })) pa(st).P[id] = { chance: n };
+    expect(abortRanking(st, 'h').map(([id, p]) => [id, p])).toEqual([
+      ['p2', 1],
+      ['p3', 2],
+      ['p1', 3],
+      ['h', 4],
+    ]);
+    st.rules.pa.low = false;
+    expect(abortRanking(st, 'h')[0]![0]).toBe('p1');
+  });
+
+  it('Der Ersatzzug und die KI tragen möglichst wenig ein', () => {
+    const st = tisch(2, { low: true });
+    const me = dran(st);
+    expect(paLogic.auto(st, me, augen(6, 6, 5, 5, 6))).toBeNull();
+    expect(Object.values(pa(st).P[me]!)).toEqual([0]);
+    // Fünf Sechser am Ende: Null in die Einser statt 30 in die Chance
+    const v = view6();
+    expect(paPicks(v, 'h')[0]).toEqual({ f: 'n1', pts: 0 });
+    expect(botDecide(v, rngF(1), 'strong')).toEqual({ type: 'pascore', f: 'n1' });
+  });
+
+  /** h hat dreimal gewürfelt, es liegen fünf Sechser, frei sind Einser, Sechser und Chance */
+  function view6(): ReturnType<typeof viewFor> {
+    const st = tisch(2, { low: true });
+    st.turn = st.players.findIndex((p) => p.id === 'h');
+    pa(st).P.h = block(['n1', 'n6', 'chance']);
+    for (let i = 0; i < 3; i++) expect(wirf(st, [6, 6, 6, 6, 6])).toBeNull();
+    return viewFor(st, 'h');
+  }
+
+  it('Die KI holt weit weniger Punkte als zufälliges Eintragen und als die normale Strategie', () => {
+    const schnitt = (wahl: 'ki' | 'zufall' | 'viel'): number => {
+      let sum = 0;
+      const G = 25;
+      for (let g = 0; g < G; g++) {
+        const rng = rngF(g + 400);
+        const st = tisch(2, { low: true });
+        for (let i = 0; st.phase === 'play' && !pa(st).s && i < 500; i++) {
+          const id = dran(st);
+          const v = viewFor(st, id);
+          if (wahl === 'viel') v.rules = { ...v.rules, pa: { ...v.rules.pa, low: false } };
+          let a = botDecide(v, rng, 'normal')!;
+          if (wahl === 'zufall') {
+            const frei = paOpen(pa(st).P[id]!, st.rules.pa);
+            a = pa(st).roll ? { type: 'pascore', f: frei[Math.floor(rng() * frei.length)]! } : { type: 'paroll' };
+          }
+          expect(act(st, id, a, rng)).toBeNull();
+        }
+        for (const p of st.players) sum += paTotal(pa(st).P[p.id]!, pa(st).x[p.id] ?? 0) / 2;
+      }
+      return sum / G;
+    };
+    const [ki, zufall, viel] = [schnitt('ki'), schnitt('zufall'), schnitt('viel')];
+    console.log(
+      `Wenigste Punkte, Schnitt je Block: KI ${ki.toFixed(1)}, Zufall ${zufall.toFixed(1)}, normale KI ${viel.toFixed(1)}`,
+    );
+    expect(ki).toBeLessThan(zufall / 2);
+    expect(zufall).toBeLessThan(viel);
+  });
+});
+
+describe('Pasch, Zusatzregeln am Tisch', () => {
+  /** Ansicht von `me` samt Gerät, wie der Tisch sie zeichnet */
+  function sicht(st: State, me: string): ReturnType<typeof viewFor> {
+    const v = viewFor(st, me);
+    Object.assign(App, { me, role: 'host', view: v });
+    return v;
+  }
+  afterEach(() => void Object.assign(App, { me: '', role: null, view: null }));
+  const nackt = (h: string): string => h.replace(/<[^>]+>/g, '');
+  type Eintrag = Extract<State['log'][number], { k: 'pascore' }>;
+  const eintrag = (st: State): Eintrag => st.log.filter((e): e is Eintrag => e.k === 'pascore').at(-1)!;
+
+  it('Würfe aufsparen: Status und Zeile unter dem Block sagen, was noch da ist, im Zug zählt es herunter', () => {
+    const st = tisch(2, { save: true });
+    const me = dran(st);
+    pa(st).sv = { [me]: 2 };
+    pa(st).P[me] = { n1: 3 };
+    let v = sicht(st, me);
+    expect(meNote(v)).toBe('2 Würfe gespart · Bonus 3/63');
+    expect(nackt(paStatus(v).sub)).toContain('2 gesparte Würfe');
+    const rest: number[] = [];
+    for (let r = 1; r <= 5; r++) {
+      expect(wirf(st, [1, 2, 3, 4, 6])).toBeNull();
+      v = sicht(st, me);
+      rest.push(paSaved(v, me));
+      if (r < 5) expect(nackt(paStatus(v).main)).toContain(`Wurf ${r} von 5`);
+    }
+    expect(rest).toEqual([2, 2, 2, 1, 0]);
+    // Ohne die Regel steht dort weiter nur der Bonus
+    expect(meNote(sicht(tisch(2), 'h'))).toBe('Oben 0 von 63 für den Bonus');
+  });
+
+  it('Würfe aufsparen: „nach drei Würfen nichts“ sagt der Tisch nur, wenn es wirklich nur drei waren', () => {
+    const pech = (sv: number) => {
+      const st = tisch(2, { save: true });
+      pa(st).sv = { [dran(st)]: sv };
+      for (let i = 0; i < 3; i++) expect(wirf(st, [1, 1, 3, 4, 6])).toBeNull();
+      return paPechOf(st.log.filter((e) => e.k === 'paroll').at(-1)!, st);
+    };
+    expect(pech(0)).toBe('nothing');
+    expect(pech(1)).toBeNull();
+  });
+
+  it('Serviert: Höchstwerte im Block und die Meldung kennen die Extrapunkte', () => {
+    const mit = { ...DEFAULT_RULES.pa, served: true };
+    const mehr = PA_FIELDS.filter((f) => paMax(f, mit) === paMax(f) + 5);
+    expect(mehr).toEqual(['k4', 'full', 'small', 'large', 'pasch']);
+    expect(PA_FIELDS.filter((f) => paMax(f, mit) !== paMax(f))).toEqual(mehr);
+    expect(paMax('full', { ...mit, short: true })).toBe(paMax('full'));
+    const st = tisch(2, { served: true });
+    const prev = viewFor(st, 'h');
+    expect(wirf(st, [2, 2, 3, 3, 3])).toBeNull();
+    expect(trag(st, 'full')).toBeNull();
+    const e = eintrag(st);
+    expect(e).toMatchObject({ pts: 30, srv: true });
+    // Aus Sicht der anderen Person, den eigenen gewöhnlichen Eintrag meldet der Tisch nicht
+    const lage = { prev, v: viewFor(st, 'h'), fresh: [e], me: e.p === 'h' ? 'p1' : 'h' };
+    expect(cueOf(e, lage)).toMatchObject({ level: 'mid', taunt: true });
+    expect(cueOf({ ...e, srv: undefined }, lage)?.level).toBe('small');
+  });
+
+  it('Wenigste Punkte: Führung zählt von unten, ein Wechsel wird nicht gemeldet, viel ist das Pech', () => {
+    const lage = (low: boolean) => {
+      const st = tisch(3, { low });
+      for (const p of st.players) pa(st).P[p.id] = block(PA_FIELDS.slice(0, 5));
+      const [a, b, c] = [dran(st), ...st.players.map((p) => p.id).filter((id) => id !== dran(st))] as [
+        string,
+        string,
+        string,
+      ];
+      Object.assign(pa(st).P[a]!, { chance: 9 });
+      Object.assign(pa(st).P[b]!, { chance: 14 });
+      Object.assign(pa(st).P[c]!, { chance: 25 });
+      pa(st).r = 9;
+      pa(st).t = 24;
+      return { st, a, b, c };
+    };
+    const { st, a, b } = lage(true);
+    expect(paLeadOf(viewFor(st, a))).toEqual({ ids: [a], pts: 9, gap: 5, next: b });
+    const n = lage(false);
+    expect(paLeadOf(viewFor(n.st, n.a))).toEqual({ ids: [n.c], pts: 25, gap: 11, next: n.b });
+    // a trägt so viel ein, dass sich die Spitze ändert: mit der Regel verliert a sie, ohne holt a sie sich
+    const moment = (L: ReturnType<typeof lage>) => {
+      const prev = viewFor(L.st, L.a);
+      expect(wirf(L.st, [5, 5, 5, 5, 5])).toBeNull();
+      expect(trag(L.st, 'n5')).toBeNull();
+      const e = eintrag(L.st);
+      return { m: paMoment(prev, viewFor(L.st, L.a), e, [e]), pech: paPechOf(e, L.st) };
+    };
+    expect(moment({ st, a, b, c: '' })).toEqual({ m: null, pech: 'much' });
+    expect(moment(n)).toMatchObject({ m: { k: 'lead' }, pech: null });
+  });
+
+  it('Wenigste Punkte: Das Blatt ordnet von unten, der Bonus ist kein Lob, Nullen sind kein Pech', () => {
+    const st = tisch(3, { low: true });
+    const me = dran(st);
+    const [x, y] = st.players.map((p) => p.id).filter((id) => id !== me) as [string, string];
+    pa(st).P[x] = block([], { n5: 20, n6: 30, n4: 16 });
+    pa(st).P[y] = block([], { chance: 11 });
+    pa(st).P[me] = block(['pasch'], { chance: 6 });
+    expect(wirf(st, [1, 2, 3, 4, 6])).toBeNull();
+    expect(trag(st, 'pasch')).toBeNull();
+    expect(paPechOf(eintrag(st), st)).toBeNull();
+    const s = paSheet(sicht(st, me))!;
+    expect(s.key).toBe(me);
+    expect(s.rows.map((r) => [r.id, r.place])).toEqual([
+      [me, 1],
+      [y, 2],
+      [x, 3],
+    ]);
+    expect(s.rows[2]!.core).toContain('Bonus +35');
+    expect(s.rows[2]!.core).not.toContain('good');
   });
 });

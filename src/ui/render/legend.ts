@@ -14,6 +14,7 @@ import {
   PA_EXTRA,
   PA_EXTRA_BIG,
   PA_FIXED,
+  PA_SERVED,
   shWinMs,
 } from '../../game/constants';
 import type { GameKind, Rules, View } from '../../game/types';
@@ -232,7 +233,7 @@ function legendPasch(rules: Rules): LegendItem[] {
     it.push([
       '🎲',
       `Weitere Pasche +${R.hundred ? PA_EXTRA_BIG : PA_EXTRA}`,
-      `Nur wenn bei Pasch schon ${PA_FIXED.pasch} steht.` +
+      `Nur wenn bei Pasch schon ${PA_FIXED.pasch}${R.served ? ` oder ${PA_FIXED.pasch! + PA_SERVED}` : ''} steht.` +
         (R.order
           ? ''
           : R.force
@@ -242,7 +243,18 @@ function legendPasch(rules: Rules): LegendItem[] {
     ]);
   if (R.call) it.push(['📢', 'Mit Ansage', 'Vor dem zweiten Wurf Feld ansagen, nur dort eintragen.', 'e']);
   if (R.order) it.push(['↓', 'Von oben nach unten', 'Immer das oberste freie Feld.', 'e']);
-  it.push(['🤝', 'Anwürfeln und Stechen', 'Die meisten Augen fangen an, bei Gleichstand vorn wird gestochen.', 'e']);
+  if (R.save) it.push(['3+', 'Würfe aufsparen', 'Was du nicht würfelst, hast du beim nächsten Mal mehr.', 'e']);
+  if (R.served && !R.short)
+    it.push([`+${PA_SERVED}`, 'Serviert', 'Viererpasch, Full House, Straße oder Pasch im ersten Wurf.', 'e']);
+  if (R.low) it.push(['min', 'Wenigste Punkte gewinnen', 'Nullen sind gut, Bonus und weitere Pasche schaden.', 'e']);
+  it.push([
+    '🤝',
+    'Anwürfeln und Stechen',
+    R.low
+      ? 'Die meisten Augen fangen an, bei Gleichstand vorn gewinnen die wenigsten.'
+      : 'Die meisten Augen fangen an, bei Gleichstand vorn wird gestochen.',
+    'e',
+  ]);
   return it;
 }
 

@@ -2,7 +2,8 @@
  * Pasch: Lage am Tisch als Daten (wie cbStatus in src/ui/render/cabo.ts), ohne DOM, damit Vitest die Sätze prüfen
  * kann. Die Hauptzeile geht an den Vorleser, `quick` in die Knopfleiste. Texte in src/content/texts/status-pasch.ts.
  */
-import { PA_FIELDS, PA_ROLLS, PA_SHORT } from '../../game/constants';
+import { paRollsOf } from '../../game/clock';
+import { PA_FIELDS, PA_SHORT } from '../../game/constants';
 import { paTotal } from '../../game/pasch';
 import type { PaField, View } from '../../game/types';
 import { OFFLINE_WAIT, offline, playFor, STATUS, waitWho } from '../../content/texts/status';
@@ -18,6 +19,7 @@ import {
   paOtherRolls,
   paRollOf,
   paRound,
+  paSavedNow,
   paStichOf,
   paStichSoFar,
   paStichSum,
@@ -30,6 +32,7 @@ import { ceremonyOn } from '../ceremony';
 import { esc, listJoin, num } from '../dom';
 import { nameOf, onlyBotsPlaying, turnId } from '../helpers';
 import { botsOnlyHTML } from '../render/result';
+import { paSaved } from './logic';
 import { endMain, turnMain, whoHTML, type Status } from '../status';
 
 /** Wer am Ende dieser Partie gestochen hat (erster `pastich` nach dem letzten Partiestart), sonst leer */
@@ -106,6 +109,7 @@ export function paStatus(v: View): Status {
   const order = R?.order && card ? fname((R.short ? PA_SHORT : PA_FIELDS).find((f) => card[f] === undefined)) : '';
   const called = P.c ? fname(P.c) : '';
   const fields = (v.rules.pa?.short ? PA_SHORT : PA_FIELDS).length;
+  const max = paRollsOf(v, cur);
   let st: Status;
   let quick = '';
   if (!P.P[App.me]) {
@@ -113,10 +117,16 @@ export function paStatus(v: View): Status {
     st = { main: turnMain(v, cur), sub: PA_STATUS.watch, tone: 'calm' };
     if (onlyBotsPlaying(v)) quick = botsOnlyHTML(v, true);
   } else if (cur === App.me) {
-    if (P.roll === 0) st = { main: `<em>${STATUS.myTurn}</em>`, sub: PA_STATUS.roll, tone: 'turn' };
-    else if (P.roll < PA_ROLLS)
+    const saved = paSaved(v, App.me);
+    if (P.roll === 0)
       st = {
-        main: `<em>${paRollOf(P.roll, PA_ROLLS)}</em>`,
+        main: `<em>${STATUS.myTurn}</em>`,
+        sub: saved ? `${PA_STATUS.roll} ${paSavedNow(saved)}` : PA_STATUS.roll,
+        tone: 'turn',
+      };
+    else if (P.roll < max)
+      st = {
+        main: `<em>${paRollOf(P.roll, max)}</em>`,
         sub: called ? `${paCalled(called)} ${PA_STATUS.keep}` : R?.call ? PA_STATUS.callSub : PA_STATUS.keep,
         tone: 'turn',
       };
@@ -129,7 +139,7 @@ export function paStatus(v: View): Status {
     if (order && !called) st = { ...st, sub: `${st.sub} ${paOrderNow(order)}` };
   } else {
     const nm = esc(nameOf(v, cur));
-    let sub = P.roll ? paOtherRolls(nm, P.roll, PA_ROLLS) : paRound(P.r, fields);
+    let sub = P.roll ? paOtherRolls(nm, P.roll, max) : paRound(P.r, fields);
     // „Runde 4 von 13“ steht ohne Punkt
     const and = (a: string, b: string): string => (/[.!?]$/.test(a) ? `${a} ${b}` : `${a}. ${b}`);
     if (called) sub = and(sub, paCalledBy(nm, called));

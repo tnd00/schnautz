@@ -13,6 +13,7 @@ import {
   PA_EXTRA,
   PA_EXTRA_BIG,
   PA_FIXED,
+  PA_SERVED,
   shWinMs,
 } from '../../game/constants';
 import type { GameKind, Rules, View } from '../../game/types';
@@ -209,7 +210,7 @@ function legendPasch(rules: Rules): LegendItem[] {
     it.push([
       '🎲',
       `Extra Yachts +${R.hundred ? PA_EXTRA_BIG : PA_EXTRA}`,
-      `Only once Yacht has ${PA_FIXED.pasch}.` +
+      `Only once Yacht has ${PA_FIXED.pasch}${R.served ? ` or ${PA_FIXED.pasch! + PA_SERVED}` : ''}.` +
         (R.order
           ? ''
           : R.force
@@ -219,7 +220,18 @@ function legendPasch(rules: Rules): LegendItem[] {
     ]);
   if (R.call) it.push(['📢', 'Call it', 'Before the second roll, call a box and only score there.', 'e']);
   if (R.order) it.push(['↓', 'Top to bottom', 'Always the topmost open box.', 'e']);
-  it.push(['🤝', 'Opening roll and roll-off', 'Highest roll starts, a tie for the win goes to a roll-off.', 'e']);
+  if (R.save) it.push(['3+', 'Save rolls', "Rolls you don't use are yours next time.", 'e']);
+  if (R.served && !R.short)
+    it.push([`+${PA_SERVED}`, 'Served', 'Four of a kind, full house, straight or Yacht on the first roll.', 'e']);
+  if (R.low) it.push(['min', 'Fewest points win', 'Zeros are good, bonus and extra Yachts hurt.', 'e']);
+  it.push([
+    '🤝',
+    'Opening roll and roll-off',
+    R.low
+      ? 'Highest roll starts, a tie for the win goes to the lowest roll.'
+      : 'Highest roll starts, a tie for the win goes to a roll-off.',
+    'e',
+  ]);
   return it;
 }
 

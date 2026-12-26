@@ -628,6 +628,8 @@ export function botChatter(): void {
   // Pasch: Endet die Partie im selben Schub (Uhr, Vorspulen), gehört die Bühne dem Ende. Wer gestochen hat, steht
   // im ersten Stechen des Schubs
   const paOver = fresh.some((e) => e.k === 'paend');
+  /** Pasch mit „Wenigste Punkte gewinnen“: Die Null ist das Ziel, Punkte sind das Pech */
+  const paLow = st.game === 'pasch' && !!st.rules.pa?.low;
   const paStich = Object.keys(fresh.find((e) => e.k === 'pastich')?.d ?? {});
   const games = st.games;
   /** Noch dieselbe Partie in derselben Phase? Sonst landet Spott in der nächsten Tauschrunde. */
@@ -846,14 +848,23 @@ export function botChatter(): void {
       case 'paroll':
         if (paOver || bot(e.p)) break;
         if (paPasch(e.d)) {
+          // Wenigste Punkte gewinnen: Einen Pasch beneidet dort niemand
+          if (paLow) break;
           say(otherBot(e.p), 'paEnvy', 0.45);
           emo(anyBot(), '😭', 0.3);
-        } else if (paPechOf(e)) say(anyBot(), 'mockPaPech', 0.3);
+        } else if (paPechOf(e, st)) say(anyBot(), 'mockPaPech', 0.3);
         else if (paDropOf(e, st.rules.pa, ffwd) !== null) say(anyBot(), 'mockPaDrop', 0.45);
         break;
       case 'pascore': {
         if (paOver || bot(e.p)) break;
-        const pech = paPechOf(e);
+        const pech = paPechOf(e, st);
+        if (paLow) {
+          if (pech) {
+            say(anyBot(), 'mockPaMuch', 0.4);
+            emo(anyBot(), '😂', 0.25);
+          }
+          break;
+        }
         if (e.pts <= 0 && paCalledOf(st.log, e) === e.f) say(anyBot(), 'mockPaCallMiss', 0.5);
         else if (pech === 'paschgone') say(anyBot(), 'mockPaPaschGone', 0.5);
         else if (e.pts <= 0) say(anyBot(), 'mockPaStrike', 0.3);
@@ -997,9 +1008,10 @@ export function botChatter(): void {
       case 'paroll':
         if (paOver) break;
         if (paPasch(e.d)) {
+          if (paLow) break;
           say(bot(e.p), 'paPasch', 0.7);
           snd(realBot(e.p), 'horn', 0.3);
-        } else if (paPechOf(e)) say(bot(e.p), 'paPech', 0.35);
+        } else if (paPechOf(e, st)) say(bot(e.p), 'paPech', 0.35);
         else if (paDropOf(e, st.rules.pa, ffwd) !== null) say(bot(e.p), 'paDrop', 0.5);
         break;
       case 'paopen': {
@@ -1015,7 +1027,10 @@ export function botChatter(): void {
         break;
       case 'pascore':
         if (paOver) break;
-        if (e.pts <= 0 && paCalledOf(st.log, e) === e.f) say(bot(e.p), 'paCallMiss', 0.7);
+        if (paLow) {
+          if (paPechOf(e, st)) say(bot(e.p), 'paMuch', 0.4);
+          else if (e.pts <= 0) say(bot(e.p), 'paZero', 0.2);
+        } else if (e.pts <= 0 && paCalledOf(st.log, e) === e.f) say(bot(e.p), 'paCallMiss', 0.7);
         else if (paPechOf(e) === 'paschgone') say(bot(e.p), 'paPaschGone', 0.6);
         else if (e.pts <= 0) say(bot(e.p), 'paStrike', 0.3);
         else if (paPechOf(e) === 'tiny') say(bot(e.p), 'paPech', 0.4);

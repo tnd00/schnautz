@@ -20,7 +20,7 @@ import { esc, num, reduceMotion } from '../dom';
 import { nameOf, turnId } from '../helpers';
 import { render } from '../render/index';
 import { TOSS } from '../toss';
-import { inkOf, paBonusState, paFields, paMax, paPoints, STRIKE } from './logic';
+import { inkOf, paBonusState, paFields, paMax, paPoints, paRules, paSaved, STRIKE } from './logic';
 
 /** Wessen Block gerade offen ist (nur auf diesem Gerät) */
 export const PEEK = { pid: null as string | null, raf: 0 };
@@ -50,7 +50,7 @@ export function peekHTML(v: View): string | null {
       f === called ? `<i class="pcallmk" aria-hidden="true">📣</i><span class="sr">${PA_UI.calledSr} </span>` : '';
     return (
       `<div class="pkrow${cls}"${ink.style}><span>${mark}${PA_FIELD_NAME[f]}${more}</span>` +
-      `<b>${val}<small>/${paMax(f)}</small></b>${x === 0 ? STRIKE : ''}</div>`
+      `<b>${val}<small>/${paMax(f, paRules(v))}</small></b>${x === 0 ? STRIKE : ''}</div>`
     );
   };
   const { up, got } = paBonusState(v, pid);
@@ -95,7 +95,8 @@ export function openPeek(pid: string): void {
   cancelAnimationFrame(PEEK.raf);
   PEEK.pid = pid;
   if (!v || !peekHTML(v)) return closePeek();
-  say(`${PA_UI.blockOf(nameOf(v, pid))}, ${PA_UI.points(paPoints(v, pid))}`);
+  const saved = paSaved(v, pid);
+  say(`${PA_UI.blockOf(nameOf(v, pid))}, ${PA_UI.points(paPoints(v, pid))}${saved ? `, ${PA_UI.saved(saved)}` : ''}`);
   redraw();
   // Hinlegen wie einen Zettel, nur beim Öffnen, nicht bei jedem Neuzeichnen
   if (!reduceMotion())

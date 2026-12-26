@@ -5,7 +5,7 @@
 
 export const PA_STATUS = {
   roll: 'Wirf die Würfel.',
-  /** Nach dem ersten oder zweiten Wurf */
+  /** Nach jedem Wurf, außer nach dem letzten */
   keep: 'Halte, was dir gefällt. Dann wirf nochmal oder trag gleich ein Feld ein.',
   last: 'Keine Würfe mehr.',
   lastSub: 'Trag ein Feld ein. Passt nichts, streichst du eins.',
@@ -21,6 +21,10 @@ export const PA_STATUS = {
   watch: 'Du spielst ab der nächsten Partie mit.',
   overSub: 'Gleich kommt das Ergebnis.',
 } as const;
+
+/** Würfe aufsparen, hinter „Wirf die Würfel.“: „Dazu hast du 2 gesparte Würfe.“ */
+export const paSavedNow = (n: number): string =>
+  n === 1 ? 'Dazu hast du einen gesparten Wurf.' : `Dazu hast du ${n} gesparte Würfe.`;
 
 /** „Wurf 2 von 3“ */
 export const paRollOf = (n: number, of: number): string => `Wurf ${n} von ${of}`;

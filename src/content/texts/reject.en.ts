@@ -180,7 +180,11 @@ export const REJECT_TEXT: Readonly<Record<RejectCode, Tpl>> = {
   'cb.pickGive': 'Pick the card of yours you give away for it.',
   'cb.amongOff': 'At this table you only swap with a card of your own.',
   'pa.noRoll': 'Roll first.',
-  'pa.noRolls': "You've rolled three times already. Score a box now.",
+  // Save rolls: `n` is the number of all rolls in this turn
+  'pa.noRolls': (f) =>
+    f.num('n')
+      ? `You've used all ${f.num('n')} rolls. Score a box now.`
+      : "You've rolled three times already. Score a box now.",
   'pa.allHeld': 'All dice are held. Release one or score a box.',
   'pa.taken': 'That box is already scored.',
   'pa.noField': "That box doesn't exist in this game.",
