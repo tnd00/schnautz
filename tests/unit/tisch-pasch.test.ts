@@ -239,6 +239,46 @@ describe('Szene Pasch je Lage', () => {
     expect(net.doAct).not.toHaveBeenCalled();
   });
 
+  it('Würfe aufsparen: Becher und Hinweis zählen das Guthaben mit, über zehn Würfe bleibt jeder Wurf eine neue Zahl', () => {
+    const st = spiel(2, { save: true });
+    st.pa!.sv = { h: 9 };
+    sit(st, 'h');
+    const s = pruefe('gespart', st);
+    expect(s.hinweis).toEqual({ text: '9 Würfe gespart · Bonus 0/63' });
+    expect(knopf(s, 'paroll')).toMatchObject({ unter: 'Wurf 1 von 12', zaehler: { zahl: 0, max: 10 } });
+    const nrn: unknown[] = [];
+    for (let i = 1; i <= 12; i++) {
+      wurf(st, 'h', [1, 2, 3, 4, 6]);
+      sit(st, 'h');
+      const w = pruefe(`gespart-wurf${i}`, st);
+      nrn.push((zone(w, 'schale') as unknown as { wurf: J }).wurf.nr);
+      expect(knopf(w, 'paroll')!.ok === false, `Wurf ${i}`).toBe(i === 12);
+      expect(wuerfel(w).every((x) => x.tap!.ok === i < 12)).toBe(true);
+    }
+    expect(nrn).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 9, 10]);
+    expect(knopf(pruefe('gespart-leer', st), 'paroll')).toMatchObject({ unter: 'Feld eintragen' });
+  });
+
+  it('Serviert: das Feld nennt im ersten Wurf 5 mehr und einen höheren Höchstwert, danach nicht mehr', () => {
+    const st = spiel(2, { served: true });
+    wurf(st, 'h', [2, 2, 3, 3, 3]);
+    sit(st, 'h');
+    expect(feld(pruefe('serviert', st), 'full')).toMatchObject({ moeglich: 30, max: 30, vorschlag: true });
+    wurf(st, 'h', [2, 2, 3, 3, 3], [0, 1, 2, 3]);
+    sit(st, 'h');
+    expect(feld(pruefe('serviert-spaeter', st), 'full')).toMatchObject({ moeglich: 25, max: 30 });
+  });
+
+  it('Wenigste Punkte: Vorschläge sind die kleinsten, der Hinweis warnt vor dem Bonus', () => {
+    const st = spiel(2, { low: true });
+    sit(st, 'h');
+    expect(pruefe('wenig-vorher', st).hinweis).toEqual({ text: 'Oben 0, ab 63 droht der Bonus' });
+    wurf(st, 'h', [6, 6, 6, 5, 5]);
+    sit(st, 'h');
+    const v = blockfelder(pruefe('wenig', st), 'h').filter((f) => f.vorschlag);
+    expect(v.map((f) => f.moeglich)).toEqual([0, 0, 0]);
+  });
+
   it('Mit Ansage: der Knopf öffnet den Ansage-Modus, „Lieber eintragen“ führt zurück', () => {
     const st = spiel(3, { call: true });
     wurf(st, 'h', [4, 4, 4, 2, 2]);

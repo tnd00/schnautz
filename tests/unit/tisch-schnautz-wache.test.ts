@@ -262,6 +262,9 @@ const count = {
   ziehen: 0,
   raus: 0,
   heiss: 0,
+  ohneSchieben: 0,
+  sofortRaus: 0,
+  mitgezahlt: 0,
 };
 
 /** Einen Tipp der Szene auslösen, zurück der Zug, den er schickt, oder der Grund */
@@ -328,6 +331,10 @@ function tryAll(st: State, pid: string, v: View, pick: () => number): boolean {
       good('Ziehen', sent[0] as Action);
     }
   }
+  if (st.phase === 'play' && st.rules.noPass) {
+    count.ohneSchieben++;
+    if (knoepfeOf(b.szene).some((k) => k.id === 'pass')) note('Schieben steht noch da', lage);
+  }
   for (const k of knoepfeOf(b.szene)) {
     // Vorspulen, Neue Partie und Zur Lobby prüft tisch-base.test.ts
     if (k.id === 'swap' || k.id === 'ffwd' || k.auswahl) continue;
@@ -346,7 +353,8 @@ function table(g: number): { st: State; rng: () => number } {
   const st = newState('h', 'Mia');
   act(st, 'h', { type: 'game', game: 'schnautz' }, rng);
   const rules = { seats: 8, turnSecs: 20, lives: 1 + (g % 3), dealerChoice: g % 2 === 0, knockFirst: g % 3 === 1 };
-  act(st, 'h', { type: 'rules', rules: { ...rules, feuer: g % 4 !== 3, knockDouble: g % 5 === 0 } }, rng);
+  const neu = { oneSwim: g % 4 === 1, low21: g % 5 === 2, noPass: g % 6 === 5 };
+  act(st, 'h', { type: 'rules', rules: { ...rules, ...neu, feuer: g % 4 !== 3, knockDouble: g % 5 === 0 } }, rng);
   for (let i = 1; i < n; i++) addPlayer(st, IDS[i], `P${i}`);
   expect(act(st, 'h', { type: 'start' }, rng)).toBeNull();
   return { st, rng };
@@ -539,6 +547,11 @@ describe('Szene Schnautz', () => {
         const now = st.phase as State['phase'];
         if (near && now !== 'end' && now !== 'over') who.forEach((pid, i) => moved(st, pid, before[i], n0));
         if (now !== 'end' && now !== 'over') continue;
+        const res = st.result as SchnautzResult;
+        if (res.losers.some((id) => res.vals[id].v !== res.vals[res.losers[0]].v)) count.mitgezahlt++;
+        const alt = (id: string): number => before[0].players.find((x) => x.id === id)!.lives;
+        if (res.losers.some((id) => res.changes[id].n === 1 && res.changes[id].to === 'out' && alt(id)))
+          count.sofortRaus++;
         if (now === 'over') count.letzte++;
         // Jede Show hat bis zu 40 Zeitpunkte: dicht über alle Tischgrößen, danach als Stichprobe
         if (g < 35 || pick() < 0.1) who.forEach((pid, i) => show(st, pid, before[i]));

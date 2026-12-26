@@ -92,7 +92,7 @@ const KINDS = Object.keys(LOG);
 const REASONS = ['feuer', 'schnautz', 'knock', 'shithead', 'durak', 'cabo'];
 const HAND_KINDS = ['none', 'feuer', 'drei', 'schnautz', 'normal'];
 const LIFE_TO = ['out', 'swim', 'life'];
-const SOURCES = ['hand', 'up', 'down'];
+const SOURCES = ['hand', 'up', 'down', 'deck'];
 const POWERS = ['peek', 'spy', 'swap', 'king'];
 const FROM = ['deck', 'pile'];
 // Ein fehlender Grund verwirft die Ansicht bei jedem Gast, deshalb hängt die Liste am Typ
@@ -229,6 +229,10 @@ function logEntry(x: unknown): void {
     case 'cbking':
     case 'cbblind':
       numsIn(e, ['at', 'oat']);
+      if (e.from != null) e.from = id(e.from);
+      break;
+    case 'cbdeal':
+      if (e.five != null) e.five = id(e.five);
       break;
     case 'cbswap':
       numsIn(e, ['at']);
@@ -261,6 +265,9 @@ function logEntry(x: unknown): void {
       break;
     case 'paroll':
       e.d = nums(e.d);
+      break;
+    case 'pascore':
+      if (e.srv !== true) delete e.srv;
       break;
     case 'abort':
       // W37 Fall 12: Abbruch-Wertung mit Einsatz, je Platz Kennung, Platz und Bits
@@ -319,6 +326,7 @@ function sh(x: unknown): void {
   }
   if (s.bets != null) s.bets = rec(s.bets, BET);
   if (s.bombs != null) s.bombs = rec(s.bombs, num);
+  if (s.rev !== true) delete s.rev;
 }
 
 function dk(x: unknown): void {
@@ -376,6 +384,7 @@ function cb(x: unknown, whole: boolean): void {
   }
   c.cabo = idOpt(c.cabo);
   c.start = idOpt(c.start);
+  if (c.five != null) c.five = id(c.five);
   c.left = ids(c.left);
   c.resets = ids(c.resets);
   numsIn(c, ['sid', 't', 'rid', 'decks']);
@@ -396,6 +405,7 @@ function pa(x: unknown): void {
   numsIn(p, ['roll', 't', 'r']);
   p.P = rec(p.P, (b) => Object.fromEntries(Object.entries(obj(b)).map(([f, n]) => [f, num(n)])));
   p.x = rec(p.x, num);
+  if (p.sv != null) p.sv = rec(p.sv, count);
   if (p.s != null) {
     const s = obj(p.s);
     if (s.k != null) oneOf(s.k, ['open']);

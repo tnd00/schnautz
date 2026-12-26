@@ -172,7 +172,9 @@ export const REJECT_TEXT: Readonly<Record<RejectCode, Tpl>> = {
   'cb.noSpy': 'Ausspionieren geht nur mit einer 9 oder 10.',
   'cb.pickOther': 'Wähle eine Karte von jemand anderem.',
   'cb.noBlind': 'Blind tauschen geht nur mit Bube oder Dame.',
-  'cb.pickPair': 'Wähle eine eigene und eine fremde Karte.',
+  // `n`: Zusatzregel „Fremde Karten tauschen“, dann müssen es nur zwei verschiedene Leute sein
+  'cb.pickPair': (f) =>
+    f.has('n') ? 'Wähle zwei Karten von zwei verschiedenen Leuten.' : 'Wähle eine eigene und eine fremde Karte.',
   'cb.pickSwap': 'Wähle die Karten, die du tauschen willst.',
   'cb.snapOff': 'Schnappen ist an diesem Tisch aus.',
   'cb.snapLate': 'Zu spät, oben liegt schon eine andere Karte.',
@@ -186,7 +188,11 @@ export const REJECT_TEXT: Readonly<Record<RejectCode, Tpl>> = {
   'cb.pickGive': 'Wähle die eigene Karte, die du dafür abgibst.',
   'cb.amongOff': 'An diesem Tisch tauschst du nur mit einer eigenen Karte.',
   'pa.noRoll': 'Erst würfeln.',
-  'pa.noRolls': 'Du hast schon dreimal gewürfelt. Trag jetzt ein Feld ein.',
+  // Würfe aufsparen: `n` ist die Zahl aller Würfe in diesem Zug
+  'pa.noRolls': (f) =>
+    f.num('n')
+      ? `Du hast alle ${f.num('n')} Würfe verbraucht. Trag jetzt ein Feld ein.`
+      : 'Du hast schon dreimal gewürfelt. Trag jetzt ein Feld ein.',
   'pa.allHeld': 'Alle Würfel sind gehalten. Gib einen frei oder trag ein Feld ein.',
   'pa.taken': 'Dieses Feld ist schon eingetragen.',
   'pa.noField': 'Dieses Feld gibt es in dieser Partie nicht.',

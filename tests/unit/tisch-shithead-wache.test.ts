@@ -49,6 +49,7 @@ type Platz = {
   kurz?: string;
   zustaende: string[];
   zeichen?: string[];
+  etikett?: { text: string };
 };
 type Knopf = {
   id: string;
@@ -210,6 +211,10 @@ function apart(s: J, v: View): string[] {
     }
     const m = shSpec.seat(v, q);
     if (!m) continue;
+    if (m.tag?.kind === 'role') {
+      count.richtung++;
+      eq(`als Nächstes bei ${p.id}`, p.etikett?.text, m.tag.text);
+    }
     eq(`Krone bei ${p.id}`, !!p.zeichen?.includes('krone'), m.marks.includes(MARKS.lastWin));
     const table = p.zonen.filter((z) => z.art === 'auslage').flatMap(partsOf);
     // Offene Karten, die schon zum Stapel fliegen, fehlen in der Szene, am Web-Tisch liegen sie noch bis zum Ende.
@@ -239,6 +244,12 @@ function apart(s: J, v: View): string[] {
   }
   const c = shSpec.center(v)!;
   const [deck, pile, counter] = middleOf(s);
+  // „Vom Stapel probieren“: Geht der Tipp in der Szene, geht er am Web-Tisch, und beide leuchten zugleich
+  const tap = (deck as unknown as Teil).tap as { ok: boolean; leuchten?: boolean } | undefined;
+  const webDeck = c.stacks.find((x) => x.k === 'deck')!;
+  if (tap?.ok) eq('Probieren', 'shtry', webDeck.act?.act);
+  if (webDeck.act && !tap) out.push('Probieren: fehlt in der Szene');
+  eq('Stapel leuchtet', !!tap?.leuchten, !!webDeck.can);
   const stack = (k: string) => c.stacks.find((x) => x.k === k)!;
   eq(
     'Ablage',
@@ -278,7 +289,17 @@ function look(pid: string, v: View): void {
 
 const found = new Map<string, string>();
 const note = (k: string, detail: string): void => void (found.has(k) || found.set(k, detail));
-const count = { lagen: 0, zuege: 0, ablauf: 0, sperre: 0, ausserReihe: 0, tipps: 0 };
+const count = {
+  lagen: 0,
+  zuege: 0,
+  ablauf: 0,
+  sperre: 0,
+  ausserReihe: 0,
+  tipps: 0,
+  richtung: 0,
+  probiert: 0,
+  gedreht: 0,
+};
 
 /** Einen Tipp der Szene auslösen, zurück der Zug, den er schickt, oder der Grund */
 function hit(b: Built, v: View, id: string, wahl?: string): { a: Action | null; r: Reject | null } {
@@ -359,6 +380,15 @@ function tryAll(st: State, pid: string, v: View, pick: () => number): boolean {
     else if (a || !r || !k.grund) note(`Knopf ${k.id} gesperrt ohne Grund`, lage);
     if (k.id === 'shthrow' || k.id === 'shbomb') count.ausserReihe++;
   }
+  // Der Nachziehstapel selbst, wie der Knopf „Probieren“
+  const deck = middleOf(b.szene)[0] as unknown as Teil;
+  if (deck.tap) {
+    const { a, r } = hit(b, v, 'deck');
+    if (deck.tap.ok) {
+      count.probiert++;
+      good('Probieren', a);
+    } else if (a || !r || !deck.tap.grund) note('Nachziehstapel gesperrt ohne Grund', lage);
+  } else if (st.phase === 'play' && !rules(st, pid, { type: 'shtry' })) note('shtry ginge, fehlt aber', lage);
   const bet = knoepfeOf(b.szene).find((k) => k.id === 'betopen');
   for (const o of bet?.auswahl?.optionen ?? []) {
     count.tipps++;
@@ -430,7 +460,7 @@ function table(g: number): { st: State; rng: () => number } {
   const rng = rngF(4200 + g);
   const st = newState('h', 'Mia');
   act(st, 'h', { type: 'game', game: 'shithead' }, rng);
-  const sh = { ...st.rules.sh, four: g % 3 !== 0, cut: g % 4 !== 1 };
+  const sh = { ...st.rules.sh, four: g % 3 !== 0, cut: g % 4 !== 1, nine: g % 2 === 1, luck: g % 5 < 2 };
   act(st, 'h', { type: 'rules', rules: { seats: 8, turnSecs: 20, sh } }, rng);
   for (let i = 1; i < n; i++) addPlayer(st, IDS[i], `P${i}`);
   expect(act(st, 'h', { type: 'start' }, rng)).toBeNull();
@@ -511,6 +541,7 @@ describe('Szene Shithead', () => {
           }
           if (!moved) throw new Error(`Partie ${g} hängt`);
           const fresh = st.log.filter((e) => e.n > n0);
+          if (fresh.some((e) => e.k === 'shturn')) count.gedreht++;
           before.forEach((prev, i) => {
             const v = viewFor(st, who[i]);
             look(who[i], v);

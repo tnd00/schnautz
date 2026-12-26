@@ -1,6 +1,6 @@
 /* Englischer Zwilling von log.ts (Weg A): gleiche Logarten, Klassen und Logik, nur der Text ist englisch. */
 import { chatHTML } from '../chat-text';
-import { CB_KAMI, CB_PENALTY, CB_RESET_AT, CB_RESET_TO } from '../../game/constants';
+import { CB_KAMI, CB_PENALTY, CB_RESET_AT, CB_RESET_TO, PA_SERVED } from '../../game/constants';
 import { CB_POWER, PA_FIELD_NAME } from './common';
 import { seatStuff } from './seat';
 import { GAME_NAME, LOSER_MARK, isGame } from '../../game/games';
@@ -239,7 +239,13 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
     t.who(e.p, e.name) +
       t.vb(e.p, ' play ', ' plays ') +
       t.cards(e.cards) +
-      (e.src === 'up' ? ' from the table' : e.src === 'down' ? ' blind' : '') +
+      (e.src === 'up'
+        ? ' from the table'
+        : e.src === 'down'
+          ? ' blind'
+          : e.src === 'deck'
+            ? ' blind from the deck'
+            : '') +
       '.',
   ],
   shthrow: (t, e) => [
@@ -276,13 +282,20 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
   shblindfail: (t, e) => [
     '',
     t.who(e.p, e.name) +
-      t.vb(e.p, ' flip ', ' flips ') +
+      (e.src === 'deck' ? t.vb(e.p, ' draw ', ' draws ') : t.vb(e.p, ' flip ', ' flips ')) +
       t.card(e.card) +
       " blind. It doesn't fit. " +
       t.nm(e.p, e.name) +
       t.vb(e.p, ' pick up ', ' picks up ') +
       num(e.cnt) +
       (num(e.cnt) === 1 ? ' card.' : ' cards.'),
+  ],
+  shturn: (t, e) => [
+    '',
+    '🔄 ' +
+      t.who(e.p, e.name) +
+      t.vb(e.p, ' reverse direction.', ' reverses direction.') +
+      ' Now it goes the other way round.',
   ],
   shdone: (t, e) => [
     'big',
@@ -389,7 +402,15 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
   ],
 
   // Sneak Peek
-  cbdeal: (t, e) => ['round', 'Round ' + num(e.r) + ' · ' + t.nm(e.start) + t.vb(e.start, ' start', ' starts')],
+  cbdeal: (t, e) => [
+    'round',
+    'Round ' +
+      num(e.r) +
+      ' · ' +
+      t.nm(e.start) +
+      t.vb(e.start, ' start', ' starts') +
+      (e.five ? ', ' + t.du(e.five) + t.vb(e.five, ' get', ' gets') + ' five cards' : ''),
+  ],
   cblook: hidden,
   cbskip: hidden,
   cbdraw: (t, e) =>
@@ -465,10 +486,14 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
     t.who(e.p, e.name) +
       (e.king
         ? t.vb(e.p, ' take a look, then swap a card with ', ' takes a look, then swaps a card with ')
-        : t.vb(e.p, ' blindly swap a card with ', ' blindly swaps a card with ')) +
+        : e.from
+          ? t.vb(e.p, ' blindly swap a card from ', ' blindly swaps a card from ') +
+            t.toWhom(e.from, e.fn) +
+            ' for one from '
+          : t.vb(e.p, ' blindly swap a card with ', ' blindly swaps a card with ')) +
       t.toWhom(e.to, e.tn) +
       (e.at && e.oat ? ` (#${num(e.at)} for #${num(e.oat)})` : '') +
-      (t.self(e.to) ? ". Hope it wasn't your red King." : '.'),
+      (t.self(e.to) || t.self(e.from) ? ". Hope it wasn't your red King." : '.'),
   ],
   cbcabo: (t, e) => [
     'big',
@@ -578,7 +603,12 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
       n > 0
         ? t.who(e.p, e.name) + t.vb(e.p, ' score ', ' scores ') + n + (f ? ' in ' + f : ' points') + '.'
         : '✂️ ' + t.who(e.p, e.name) + t.vb(e.p, ' scratch ', ' scratches ') + (f ?? 'a box') + '.';
-    return ['', head + (num(e.x) > 0 ? ' Another Yacht, ' + num(e.x) + ' on top!' : '')];
+    return [
+      '',
+      head +
+        (num(e.x) > 0 ? ' Another Yacht, ' + num(e.x) + ' on top!' : '') +
+        (e.srv ? ' Served, ' + PA_SERVED + ' extra!' : ''),
+    ];
   },
   pashake: hidden,
   pacall: (t, e) => {

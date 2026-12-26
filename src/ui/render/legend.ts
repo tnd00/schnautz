@@ -6,6 +6,7 @@ import {
   CB_PENALTY,
   CB_RESET_AT,
   CB_RESET_TO,
+  CB_ROUNDS,
   DEFAULT_RULES,
   DK_FIRST_MAX,
   DK_FULL_DECK,
@@ -15,6 +16,7 @@ import {
   PA_EXTRA,
   PA_EXTRA_BIG,
   PA_FIXED,
+  PA_SERVED,
   shWinMs,
 } from '../../game/constants';
 import type { GameKind, Rules, View } from '../../game/types';
@@ -62,6 +64,7 @@ function legendSh(rules: Rules): LegendItem[] {
   if (R.three) it.push(['3', 'Durchsichtig', 'Geht immer. Es zählt die Karte darunter.']);
   if (R.seven) it.push(['7', 'Drunter', 'Der Nächste muss 7 oder niedriger legen.']);
   if (R.eight) it.push(['8', 'Aussetzen', 'Jede 8 lässt eine andere Person aussetzen.']);
+  if (R.nine) it.push(['9', 'Andersherum', 'Jede 9 dreht die Richtung. Zu zweit passiert nichts.']);
   if (R.ten) it.push(['10', 'Verbrennt', 'Geht immer. Der Stapel ist weg und du legst nochmal.']);
   it.push([
     '4×',
@@ -86,6 +89,13 @@ function legendSh(rules: Rules): LegendItem[] {
   }
   if (R.four && R.slow)
     it.push(['⏱️', 'Mehr Zeit', `Zum Reinwerfen bleiben ${shWinMs({ sh: R }) / 1000} Sekunden.`, 'e']);
+  if (R.luck)
+    it.push([
+      '🍀',
+      'Vom Stapel probieren',
+      'Blind die oberste Karte vom Nachziehstapel spielen. Passt sie nicht, nimmst du alles auf.',
+      'e',
+    ]);
   it.push(['A', 'Reihenfolge', '2 bis 10, dann Bube, Dame, König und Ass.']);
   return it;
 }
@@ -153,6 +163,11 @@ function legendSchnautz(rules: Rules): LegendItem[] {
     ['31', 'Schnautz', 'Sofort aufdecken, die Runde ist vorbei.', 'e'],
   ];
   if (rules.feuer) it.push(['🔥', 'Feuer', 'Drei Asse zählen 33. Alle anderen verlieren ein Leben.', 'e']);
+  if (rules.oneSwim)
+    it.push(['🛟', 'Nur einer schwimmt', 'Wer als Erstes kein Leben mehr hat. Danach ist man sofort raus.', 'e']);
+  if (rules.low21)
+    it.push(['20', 'Unter 21 zahlt mit', 'Wer höchstens 20 hat, verliert auch ein Leben. Das beste Blatt nie.', 'e']);
+  if (rules.noPass) it.push(['🚫', 'Ohne Schieben', 'Wer dran ist, tauscht oder klopft.', 'e']);
   return it;
 }
 
@@ -165,7 +180,13 @@ function legendCabo(rules: Rules): LegendItem[] {
       : ['K', 'König 13 oder 0', 'Schwarz zählt 13, Rot zählt 0 und ist Gold wert.', 'r'],
     ['7/8', 'Ansehen', 'Vom Stapel ziehen, ablegen und eine eigene Karte ansehen.'],
     ['9/10', 'Spionieren', 'Ablegen und eine Karte von jemand anderem ansehen.'],
-    ['J/Q', 'Blindtausch', 'Ablegen und eine eigene Karte ungesehen gegen eine fremde tauschen.'],
+    [
+      'J/Q',
+      'Blindtausch',
+      R.among
+        ? 'Ablegen und zwei Karten von zwei Leuten ungesehen tauschen, auch ohne deine.'
+        : 'Ablegen und eine eigene Karte ungesehen gegen eine fremde tauschen.',
+    ],
     ['2×', 'Gleiche eintauschen', 'Gleiche Werte auf einmal eintauschen. Daneben kostet eine Strafkarte.', 'e'],
     [
       '📣',
@@ -174,7 +195,15 @@ function legendCabo(rules: Rules): LegendItem[] {
       'e',
     ],
   ];
-  if (R.target >= CB_RESET_AT)
+  if (R.fifth) it.push(['+1', 'Falsch gerufen', 'Wer falsch ruft, beginnt die nächste Runde mit fünf Karten.', 'e']);
+  if (R.rounds)
+    it.push([
+      `${CB_ROUNDS}×`,
+      'Vier Runden',
+      `Nach Runde ${CB_ROUNDS} ist Schluss, die wenigsten Punkte gewinnen.`,
+      'e',
+    ]);
+  else if (R.target >= CB_RESET_AT)
     it.push([
       `${CB_RESET_AT}`,
       `Zurück auf ${CB_RESET_TO}`,
@@ -242,7 +271,7 @@ function legendPasch(rules: Rules): LegendItem[] {
     it.push([
       '🎲',
       `Weitere Pasche +${R.hundred ? PA_EXTRA_BIG : PA_EXTRA}`,
-      `Nur wenn bei Pasch schon ${PA_FIXED.pasch} steht.` +
+      `Nur wenn bei Pasch schon ${PA_FIXED.pasch}${R.served ? ` oder ${PA_FIXED.pasch! + PA_SERVED}` : ''} steht.` +
         (R.order
           ? ''
           : R.force
@@ -252,7 +281,18 @@ function legendPasch(rules: Rules): LegendItem[] {
     ]);
   if (R.call) it.push(['📢', 'Mit Ansage', 'Vor dem zweiten Wurf Feld ansagen, nur dort eintragen.', 'e']);
   if (R.order) it.push(['↓', 'Von oben nach unten', 'Immer das oberste freie Feld.', 'e']);
-  it.push(['🤝', 'Anwürfeln und Stechen', 'Die meisten Augen fangen an, bei Gleichstand vorn wird gestochen.', 'e']);
+  if (R.save) it.push(['3+', 'Würfe aufsparen', 'Was du nicht würfelst, hast du beim nächsten Mal mehr.', 'e']);
+  if (R.served && !R.short)
+    it.push([`+${PA_SERVED}`, 'Serviert', 'Viererpasch, Full House, Straße oder Pasch im ersten Wurf.', 'e']);
+  if (R.low) it.push(['min', 'Wenigste Punkte gewinnen', 'Nullen sind gut, Bonus und weitere Pasche schaden.', 'e']);
+  it.push([
+    '🤝',
+    'Anwürfeln und Stechen',
+    R.low
+      ? 'Die meisten Augen fangen an, bei Gleichstand vorn gewinnen die wenigsten.'
+      : 'Die meisten Augen fangen an, bei Gleichstand vorn wird gestochen.',
+    'e',
+  ]);
   return it;
 }
 

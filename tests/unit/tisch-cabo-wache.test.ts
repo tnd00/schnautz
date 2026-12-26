@@ -149,7 +149,9 @@ function partie(g: number): { st: State; rng: () => number; n: number } {
   const st = newState('h', 'Mia');
   act(st, 'h', { type: 'game', game: 'cabo' }, rng);
   const bit = (k: number): boolean => ((g >> k) & 1) === 1;
-  const cb = { snap: !bit(0), steal: bit(1), king: !bit(2), guard: bit(3), open: !bit(4), minus: bit(5) };
+  const alt = { snap: !bit(0), steal: bit(1), king: !bit(2), guard: bit(3), open: !bit(4), minus: bit(5) };
+  // Zusatzregeln (2.33) in eigenem Takt, damit sie auf jede Zahl von Leuten und jede alte Regel treffen
+  const cb = { ...alt, among: g % 5 < 3, fifth: g % 11 < 6, rounds: g % 13 < 4 };
   act(st, 'h', { type: 'rules', rules: { seats: 8, cb } }, rng);
   for (let i = 1; i < n; i++) addPlayer(st, IDS[i], `P${i}`);
   // Ein KI-Platz liest mit: Ihre Ansicht trägt Wissen, das in keine Szene darf
@@ -158,6 +160,8 @@ function partie(g: number): { st: State; rng: () => number; n: number } {
   // Kurze Partien, drei von vier schon kurz vor dem Ziel: viele Enden statt langer Runden, die sich gleichen
   st.rules.cb!.target = 15;
   if (g % 4) for (const p of st.players) p.cbp = Math.floor(rng() * 14);
+  // Mit „Vier Runden“ zählt nur die Runde, dann kommen Runde 3 und 4
+  if (cb.rounds) st.round = 3;
   return { st, rng, n };
 }
 
@@ -170,6 +174,7 @@ describe('Szene Spicker: Wer dran ist, hat immer einen Zug, und jeder angebotene
     const kinos: Record<string, number> = {};
     let lagen = 0;
     let genau = 0;
+    let fuenf = 0;
 
     /** Alle Eingaben einer Lage, nach einer Auswahl bis zu zwei weitere Tipps tief */
     const alles = (st: State, pid: string, cs: Cs, rng: () => number, lage: string, tief = 0): void => {
@@ -187,7 +192,8 @@ describe('Szene Spicker: Wer dran ist, hat immer einen Zug, und jeder angebotene
         if (r.a) {
           // Ohne Verlauf kopiert es sich schneller, für die Annahme zählt er nicht
           const no = act({ ...structuredClone({ ...st, log: [] }), log: [] } as State, pid, r.a, rng);
-          const art = `${r.a.type}${'from' in r.a ? `-${String(r.a.from)}` : ''}${'into' in r.a ? '-into' : ''}${'to' in r.a && r.a.type === 'cbsnap' ? '-fremd' : ''}`;
+          let art = `${r.a.type}${'from' in r.a ? `-${String(r.a.from)}` : ''}${'into' in r.a ? '-into' : ''}${'to' in r.a && r.a.type === 'cbsnap' ? '-fremd' : ''}`;
+          if (r.a.type === 'cbblind' && r.a.from) art = 'cbblind-fremd';
           zuege[art] = (zuege[art] ?? 0) + 1;
           if (no) note(`${wer}: abgelehnt ${JSON.stringify(no)}`, JSON.stringify({ pid, a: r.a, cb: st.cb }));
         }
@@ -218,6 +224,7 @@ describe('Szene Spicker: Wer dran ist, hat immer einen Zug, und jeder angebotene
       let guard = 0;
       let vorher: Record<string, number> = {};
       while (st.phase !== 'over' && guard++ < 4000) {
+        if (st.phase === 'peek' && st.log.some((e) => e.k === 'cbdeal' && e.r === st.round && e.five)) fuenf++;
         // Der Verlauf macht nur jede Ansicht teurer, und mit kurzem Stapel enden mehr Runden ohne Ruf
         if (st.log.length > 60) st.log = st.log.slice(-30);
         if (st.phase === 'peek' && g % 3) st.cb!.deck.splice(0, st.cb!.deck.length - 6 - 3 * n);
@@ -295,7 +302,7 @@ describe('Szene Spicker: Wer dran ist, hat immer einen Zug, und jeder angebotene
         if (!inputs(s).some((x) => x.id === 'ready' || x.id === 'rematch')) note('Partieende ohne Weiter', p.id);
       }
     }
-    console.log('tisch-cabo-wache', JSON.stringify({ lagen, genau, rollen, zuege, kinos, funde: funde.size }));
+    console.log('tisch-cabo-wache', JSON.stringify({ lagen, genau, fuenf, rollen, zuege, kinos, funde: funde.size }));
     for (const [k, v] of [...funde].slice(0, 12)) console.log(`FUND ${k}\n  ${v.slice(0, 700)}`);
     expect([...funde.keys()]).toEqual([]);
     // Der Wächter zählt nur, wenn jede Rolle und jede Art von Zug wirklich vorkam
@@ -317,6 +324,7 @@ describe('Szene Spicker: Wer dran ist, hat immer einen Zug, und jeder angebotene
     ])
       expect(da, r).toMatch(new RegExp(`-${r}(?= |$|-)`));
     expect(da).toMatch(/draw(-schnapp)?-leer/);
+    expect(fuenf, 'Ansehen mit fünf Karten').toBeGreaterThan(0);
     for (const a of [
       ...[
         'cblook',
@@ -329,7 +337,7 @@ describe('Szene Spicker: Wer dran ist, hat immer einen Zug, und jeder angebotene
         'cbpeek',
         'cbspy',
       ],
-      ...['cbblind', 'cbking', 'cbtrade', 'cbskip', 'cbsnap', 'cbsnap-fremd', 'ready'],
+      ...['cbblind', 'cbblind-fremd', 'cbking', 'cbtrade', 'cbskip', 'cbsnap', 'cbsnap-fremd', 'ready'],
     ])
       expect(zuege[a] ?? 0, a).toBeGreaterThan(0);
   });

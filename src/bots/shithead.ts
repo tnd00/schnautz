@@ -1,6 +1,6 @@
 import { rankOf } from '../game/cards';
 import { SH_ORD } from '../game/constants';
-import { shAlways, shCanBomb, shCanPlay, shCanThrow, shR, shTopRun } from '../game/shithead';
+import { shAlways, shCanBomb, shCanPlay, shCanThrow, shNextIdx, shR, shTopRun, shTryWhy } from '../game/shithead';
 import { pIdx } from '../game/state';
 import type { Action, Card, Rank, Rng, Rules, ShPlayerView, View } from '../game/types';
 import { BOT_CFG, type BotLevel, botRand } from './config';
@@ -70,7 +70,8 @@ export function botShithead(v: View, rng: Rng | undefined, lvl: BotLevel = 'norm
     if (shCanPlay(v, r)) (groups[r] ??= []).push(i);
   });
   const ranks = Object.keys(groups);
-  if (!ranks.length) return { type: 'shpickup' };
+  // Aufnehmen muss man sonst sowieso, probieren kostet höchstens eine Karte mehr
+  if (!ranks.length) return { type: shTryWhy(v, me) ? 'shpickup' : 'shtry' };
   const R = shR(v);
   const pileN = S.pile.length;
   let minOther = 99;
@@ -81,6 +82,13 @@ export function botShithead(v: View, rng: Rng | undefined, lvl: BotLevel = 'norm
     if (n > 0 && n < minOther) minOther = n;
   });
   const { r: topR, k: topRun } = shTopRun(v);
+  /** „9 dreht die Richtung“: Wie viele Karten hat, wer nach mir käme, so herum und andersherum? */
+  const leftOf = (rev: boolean): number => {
+    const n = v.players[shNextIdx({ ...v, sh: { ...S, rev: rev || undefined } }, pi)];
+    return cardsLeft(S.P[n.id]);
+  };
+  // Weg von jemandem, der fast fertig ist, und nicht zu ihm hin
+  const turnGain = R.nine ? leftOf(!S.rev) - leftOf(!!S.rev) : 0;
   const score = (r: Rank): number => {
     let s = botShStrength(v, r);
     // Vier Gleiche vollmachen verbrennt den Stapel
@@ -89,6 +97,7 @@ export function botShithead(v: View, rng: Rng | undefined, lvl: BotLevel = 'norm
     if (r === '10' && R.ten && (pileN >= 6 || minOther <= 3)) s -= 22;
     // Eine 7 bremst, wenn ein Gegner fast fertig ist
     if (r === '7' && R.seven && minOther <= 4) s -= 3;
+    if (r === '9' && turnGain && minOther <= 4 && groups[r].length % 2) s -= Math.sign(turnGain) * 3;
     return s;
   };
   const jit: Record<Rank, number> = {};

@@ -9,7 +9,10 @@ import type { LogEntry, View } from '../../game/types';
 import { ffwdAt } from '../../game/view';
 import { paPechOf, type Cue, type PaPech } from '../levels';
 
-/** Wer vorn liegt: `ids` (mehrere bei Gleichstand), ihre Punkte, Abstand zum Nächsten und wer das ist */
+/**
+ * Wer vorn liegt: `ids` (mehrere bei Gleichstand), ihre Punkte, Abstand zum Nächsten und wer das ist. Mit „Wenigste
+ * Punkte gewinnen“ liegt vorn, wer am wenigsten hat
+ */
 export interface PaLead {
   ids: string[];
   pts: number;
@@ -48,12 +51,13 @@ const totals = (v: View): Map<string, number> => {
 export function paLeadOf(v: View): PaLead | null {
   const t = totals(v);
   if (!t.size) return null;
-  const pts = Math.max(...t.values());
+  const dir = v.rules.pa?.low ? -1 : 1;
+  const pts = dir * Math.max(...[...t.values()].map((n) => dir * n));
   const ids = [...t.keys()].filter((id) => t.get(id) === pts);
-  const rest = [...t.entries()].filter(([, n]) => n < pts).sort((a, b) => b[1] - a[1]);
+  const rest = [...t.entries()].filter(([, n]) => n !== pts).sort((a, b) => dir * (b[1] - a[1]));
   return ids.length > 1
     ? { ids, pts, gap: 0, next: null }
-    : { ids, pts, gap: rest.length ? pts - rest[0][1] : 0, next: rest[0]?.[0] ?? null };
+    : { ids, pts, gap: rest.length ? Math.abs(pts - rest[0][1]) : 0, next: rest[0]?.[0] ?? null };
 }
 
 /** Moment nach dem Eintrag `e` von `prev` zu `v`, sonst null */
@@ -77,7 +81,10 @@ export function paMoment(
   const fields = (v.rules.pa?.short ? PA_SHORT : PA_FIELDS).length;
   if (B.r === fields && A.r < fields) return { k: 'last', lead };
   const p = e.p ?? '';
+  // Mit „Wenigste Punkte gewinnen“ macht Eintragen nie besser: Die Führung wechselte dann jede Runde hin und her, nur
+  // weil jemand schon eingetragen hat. Wer vorn liegt, sagen Halbzeit und letzte Runde, dort sind alle Blöcke gleich voll
   if (
+    !v.rules.pa?.low &&
     B.r >= PA_LEAD_FROM &&
     lead.ids.length === 1 &&
     lead.ids[0] === p &&
@@ -107,7 +114,7 @@ export function paPech(e: LogEntry, me: string, v: View, fresh: readonly LogEntr
   if (e.p !== me && e.n % 2) return null;
   if (fresh.filter((x) => x.k === 'paroll' || x.k === 'pascore').length > 1) return null;
   if (fresh.some((x) => x.k === 'paend') || ffwdAt(v.log) >= 0) return null;
-  return paPechOf(e);
+  return paPechOf(e, v);
 }
 
 /** Pech-Jingle: höchstens einmal je Zug und je PA_PECH_GAP_MS. `last` der Stand davor, gibt den neuen zurück. */

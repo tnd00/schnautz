@@ -4,7 +4,7 @@
  * den sich jedes Ziel selbst baut (der Verlauf mit fett gesetzten, maskierten Namen und Kartenchips).
  */
 import { chatHTML } from '../chat-text';
-import { CB_KAMI, CB_PENALTY, CB_RESET_AT, CB_RESET_TO } from '../../game/constants';
+import { CB_KAMI, CB_PENALTY, CB_RESET_AT, CB_RESET_TO, PA_SERVED } from '../../game/constants';
 import { CB_POWER, PA_FIELD_NAME } from './common';
 import { seatStuff } from './seat';
 import { GAME_NAME, LOSER_MARK, isGame } from '../../game/games';
@@ -288,7 +288,13 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
     t.who(e.p, e.name) +
       t.vb(e.p, ' legst ', ' legt ') +
       t.cards(e.cards) +
-      (e.src === 'up' ? ' vom Tisch' : e.src === 'down' ? ' blind' : '') +
+      (e.src === 'up'
+        ? ' vom Tisch'
+        : e.src === 'down'
+          ? ' blind'
+          : e.src === 'deck'
+            ? ' blind vom Nachziehstapel'
+            : '') +
       '.',
   ],
   shthrow: (t, e) => [
@@ -325,13 +331,20 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
   shblindfail: (t, e) => [
     '',
     t.who(e.p, e.name) +
-      t.vb(e.p, ' deckst blind ', ' deckt blind ') +
-      t.card(e.card) +
-      ' auf. Die passt nicht. ' +
+      (e.src === 'deck'
+        ? t.vb(e.p, ' ziehst blind ', ' zieht blind ') + t.card(e.card) + '. Die passt nicht. '
+        : t.vb(e.p, ' deckst blind ', ' deckt blind ') + t.card(e.card) + ' auf. Die passt nicht. ') +
       t.nm(e.p, e.name) +
       t.vb(e.p, ' nimmst ', ' nimmt ') +
       num(e.cnt) +
       (num(e.cnt) === 1 ? ' Karte auf.' : ' Karten auf.'),
+  ],
+  shturn: (t, e) => [
+    '',
+    '🔄 ' +
+      t.who(e.p, e.name) +
+      t.vb(e.p, ' drehst die Richtung um.', ' dreht die Richtung um.') +
+      ' Jetzt geht es andersherum.',
   ],
   shdone: (t, e) => [
     'big',
@@ -443,7 +456,15 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
   ],
 
   // Cabo
-  cbdeal: (t, e) => ['round', 'Runde ' + num(e.r) + ' · ' + t.nm(e.start) + t.vb(e.start, ' fängst an', ' fängt an')],
+  cbdeal: (t, e) => [
+    'round',
+    'Runde ' +
+      num(e.r) +
+      ' · ' +
+      t.nm(e.start) +
+      t.vb(e.start, ' fängst an', ' fängt an') +
+      (e.five ? ', ' + t.du(e.five) + t.vb(e.five, ' startest', ' startet') + ' mit fünf Karten' : ''),
+  ],
   cblook: hidden,
   cbskip: hidden,
   cbdraw: (t, e) =>
@@ -519,10 +540,14 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
     t.who(e.p, e.name) +
       (e.king
         ? t.vb(e.p, ' tauschst nach dem Ansehen eine Karte mit ', ' tauscht nach dem Ansehen eine Karte mit ')
-        : t.vb(e.p, ' tauschst blind eine Karte mit ', ' tauscht blind eine Karte mit ')) +
+        : e.from
+          ? t.vb(e.p, ' tauschst blind eine Karte von ', ' tauscht blind eine Karte von ') +
+            t.toWhom(e.from, e.fn) +
+            ' gegen eine von '
+          : t.vb(e.p, ' tauschst blind eine Karte mit ', ' tauscht blind eine Karte mit ')) +
       t.toWhom(e.to, e.tn) +
       (e.at && e.oat ? ` (${num(e.at)}. gegen ${num(e.oat)}.)` : '') +
-      (t.self(e.to) ? '. Hoffentlich war es nicht dein roter König.' : '.'),
+      (t.self(e.to) || t.self(e.from) ? '. Hoffentlich war es nicht dein roter König.' : '.'),
   ],
   cbcabo: (t, e) => [
     'big',
@@ -637,7 +662,12 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
       n > 0
         ? t.who(e.p, e.name) + t.vb(e.p, ' trägst ', ' trägt ') + n + (f ? ' bei ' + f : ' Punkte') + ' ein.'
         : '✂️ ' + t.who(e.p, e.name) + t.vb(e.p, ' streichst ', ' streicht ') + (f ?? 'ein Feld') + '.';
-    return ['', head + (num(e.x) > 0 ? ' Noch ein Pasch, ' + num(e.x) + ' obendrauf!' : '')];
+    return [
+      '',
+      head +
+        (num(e.x) > 0 ? ' Noch ein Pasch, ' + num(e.x) + ' obendrauf!' : '') +
+        (e.srv ? ' Serviert, davon ' + PA_SERVED + ' extra!' : ''),
+    ];
   },
   pashake: hidden,
   pacall: (t, e) => {

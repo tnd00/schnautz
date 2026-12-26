@@ -114,6 +114,27 @@ function botKing(v: View, C: CbView, ms: Mine[], free: View['players'], lvl: Bot
   return { type: 'cbking', id: w.s.id, to: low.id, oid: s.id };
 }
 
+/**
+ * Fremde Karten tauschen (Zusatzregel `among`): Eine Karte, von der sie weiß, dass sie hoch ist, geht an die rufende
+ * Person, sonst an die mit den wenigsten Punkten, gegen deren niedrigste bekannte oder eine unbekannte. `free` sind die
+ * anderen, mit denen man tauschen darf.
+ */
+function botAmong(v: View, C: CbView, free: View['players'], lvl: BotLevel): Action | null {
+  const val = (p: { id: string }, s: CbSlotView): number => est(botCbRecall(v, p.id, s, lvl));
+  const caller = free.filter((p) => p.id === C.cabo);
+  const min = Math.min(...free.map((p) => p.cbp ?? 0));
+  for (const to of caller.length ? caller : free.filter((p) => (p.cbp ?? 0) === min)) {
+    const low = [...C.P[to.id]].sort((a, b) => val(to, a) - val(to, b))[0];
+    const high = free
+      .filter((p) => p !== to)
+      .flatMap((p) => C.P[p.id].map((s) => ({ p, s, x: val(p, s) })))
+      .sort((a, b) => b.x - a.x)[0];
+    if (high && high.x >= 10 && high.x >= val(to, low) + 3)
+      return { type: 'cbblind', from: high.p.id, id: high.s.id, to: to.id, oid: low.id };
+  }
+  return null;
+}
+
 export function botCabo(v: View, rng?: Rng, lvl: BotLevel = 'normal'): Action | null {
   const C: CbView | null | undefined = v.cb;
   if (!C || !C.P[v.me]) return null;
@@ -175,7 +196,8 @@ export function botCabo(v: View, rng?: Rng, lvl: BotLevel = 'normal'): Action | 
     }
     // Blind tauschen: eigene hohe Karte gegen eine bekannte niedrige, sonst manchmal ins Blaue
     const w = worst(ms);
-    if (!w || est(w.v) < 8) return { type: 'cbskip' };
+    const other: Action = (v.rules.cb?.among && botAmong(v, C, free, lvl)) || { type: 'cbskip' };
+    if (!w || est(w.v) < 8) return other;
     let best: { to: string; id: number; val: number } | null = null;
     free.forEach((p) =>
       C.P[p.id].forEach((s) => {
@@ -190,7 +212,7 @@ export function botCabo(v: View, rng?: Rng, lvl: BotLevel = 'normal'): Action | 
       const s = C.P[p.id][Math.floor(botRand(rng) * C.P[p.id].length)];
       return { type: 'cbblind', id: w.s.id, to: p.id, oid: s.id };
     }
-    return { type: 'cbskip' };
+    return other;
   }
   // Gezogene Karte: tauschen, wenn sie besser ist, mehrere gleiche auf einmal loswerden, sonst ablegen
   if (C.hold?.c) {
@@ -216,7 +238,9 @@ export function botCabo(v: View, rng?: Rng, lvl: BotLevel = 'normal'): Action | 
   const known = ms.filter((m) => m.v != null).length;
   const n = v.players.length;
   const tooEarly = C.t < n * 2;
-  const brave = 4 + (cfg.mistake > 0.3 ? 4 : 0) + Math.floor(hash01(`${v.me}|cabo|${v.round}`) * 4);
+  // Kostet ein falscher Ruf auch noch eine fünfte Karte, ruft sie etwas vorsichtiger
+  const brave =
+    4 + (cfg.mistake > 0.3 ? 4 : 0) + Math.floor(hash01(`${v.me}|cabo|${v.round}`) * 4) - (v.rules.cb?.fifth ? 1 : 0);
   const sure = known >= ms.length - 1 && guess <= brave;
   // Gegen Ende der Runde ist ein mutiger Ruf besser als der leere Stapel, der kommt sowieso bald
   const late = C.deck <= n * 1.5 && known >= ms.length - 2 && guess <= brave + 4;

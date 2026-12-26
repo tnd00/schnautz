@@ -3,8 +3,11 @@
  * Hausregeln, vom Anwürfeln bis zum Stechen. Jede Eingabe läuft denselben Weg wie aus der App (command in
  * src/native/tisch/index.ts) durch die echte Bedienung bis zum fertigen Zug, den der Gastgeber annehmen muss. Wer dran
  * ist, hat immer eine Eingabe, und die Szene bietet genau die Felder an, die der Gastgeber annimmt. Kein Wurf steht
- * vor seiner Landung in Block, Zeile, Text oder Meldung, und im Stechen am Ende kommt jede Zeile zu ihrer Zeit.
+ * vor seiner Landung in Block, Zeile, Text oder Meldung, und im Stechen am Ende kommt jede Zeile zu ihrer Zeit. Mit
+ * TISCH_OUT=<ordner> legt er jede fünfhundertste Szene für `python3 werkzeuge/pruefe.py <ordner>` ab.
  */
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { botDecide } from '../../src/bots/index';
 import { act } from '../../src/game/actions';
@@ -88,12 +91,23 @@ const letzte = (): J | undefined => {
   return x ? (JSON.parse(x) as { szene: J }).szene : undefined;
 };
 
+const OUT = process.env.TISCH_OUT;
+let gebaut = 0;
+
 /** Szene zur Ansicht in App.view, so wie das Gerät gerade steht */
 function bild(): J {
   TISCH_STATE.sig = '';
   post = [];
   flush();
-  return letzte()!;
+  const s = letzte()!;
+  if (OUT && gebaut++ % 500 === 0) {
+    mkdirSync(OUT, { recursive: true });
+    writeFileSync(
+      join(OUT, `pasch-wache-${gebaut}.json`),
+      JSON.stringify({ e: 'szene', szene: { ...s, seq: gebaut } }),
+    );
+  }
+  return s;
 }
 
 /** Dieselbe Szene ohne fliegende Würfel, danach stehen ihre Tabellen in TISCH_STATE */
@@ -168,7 +182,10 @@ function partie(g: number): { st: State; rng: () => number; n: number } {
   const st = newState('h', 'Mia');
   act(st, 'h', { type: 'game', game: 'pasch' }, rng);
   const bit = (k: number): boolean => ((g >> k) & 1) === 1;
-  const pa = { short: g % 5 === 4, call: bit(0), order: bit(1), force: bit(2), more: !bit(3), hundred: bit(4) };
+  const pa = {
+    ...{ short: g % 5 === 4, call: bit(0), order: bit(1), force: bit(2), more: !bit(3), hundred: bit(4) },
+    ...{ served: bit(5), save: bit(6), low: g % 11 > 6 },
+  };
   act(st, 'h', { type: 'rules', rules: { seats: 8, pa } }, rng);
   for (let i = 1; i < n; i++) addPlayer(st, IDS[i], `P${i}`);
   if (n > 2) st.players[n - 1].bot = true;
@@ -192,11 +209,13 @@ function fuelle(st: State, rng: () => number, patt: boolean): void {
       alle.filter((f) => !offen.includes(f)).map((f) => [f, paScore(wurf(), f, {}, r)]),
     ) as Partial<Record<PaField, number>>;
     // Ein eingetragener Pasch macht jeden weiteren zum Joker
-    if (card.pasch !== undefined && rng() < 0.7) card.pasch = 50;
+    if (card.pasch !== undefined && rng() < 0.7) card.pasch = r.served ? 55 : 50;
     return card;
   };
   const eine = zufall();
   for (const p of st.players) st.pa!.P[p.id] = patt ? { ...eine } : zufall();
+  // Mit „Würfe aufsparen“ auch über die zehn Würfe hinaus, die die Tischsprache zählen kann
+  if (r.save) st.pa!.sv = Object.fromEntries(st.players.map((p) => [p.id, Math.floor(rng() * 12)]));
   st.pa!.t = (alle.length - frei) * st.players.length;
   st.pa!.r = alle.length - frei + 1;
 }
@@ -420,7 +439,7 @@ describe('Szene Pasch: Wer dran ist, hat immer einen Zug, und jeder angebotene Z
       expect.arrayContaining([
         ...['open', 'open-wartet', 'stich', 'stich-wartet', 'over', 'over-stich'],
         ...Array.from({ length: PA_ROLLS + 1 }, (_, i) => [`wurf${i}`, `wurf${i}-wartet`]).flat(),
-        ...['wurf1-angesagt', 'wurf2-angesagt', 'wurf3-angesagt', 'wurf1-angesagt-wartet'],
+        ...['wurf1-angesagt', 'wurf2-angesagt', 'wurf3-angesagt', 'wurf1-angesagt-wartet', 'wurf11', 'wurf11-wartet'],
       ]),
     );
     expect(Object.keys(zuege).sort()).toEqual([

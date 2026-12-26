@@ -7,7 +7,7 @@ import { shBetsOn } from '../../game/bets';
 import { rankOf } from '../../game/cards';
 import { shWinMs } from '../../game/constants';
 import { rj, type Reject } from '../../game/reject';
-import { shCanBomb, shCanPlay, shCanThrow, shNeed, shTopRun } from '../../game/shithead';
+import { shCanBomb, shCanPlay, shCanThrow, shNeed, shNextIdx, shR, shTopRun, shTryWhy } from '../../game/shithead';
 import type { Card, Player, Rank, ShitheadResult, ShPlayerView, View } from '../../game/types';
 import { LOSER_MARK, LOSER_NAME, reignOf } from '../../game/games';
 import { App } from '../app';
@@ -163,7 +163,26 @@ function shTableHTML(v: View, P: ShPlayerView, mine: boolean, focus = false): st
   return `${h}</div>`;
 }
 
-/** Etikett an der Kachel: gegangen, Platz, Shithead, Tauschrunde, am Zug, 4er rein, sonst die Zahl der Tipps */
+/**
+ * „9 dreht die Richtung“: Wer käme nach der Person am Zug? Sein Etikett „als Nächstes“ zeigt, wie herum es gerade geht.
+ * Zu zweit gibt es keine Richtung, ohne die Regel dreht sie sich nie.
+ */
+function shNextUp(v: View): string | null {
+  const S = v.sh;
+  if (!S || v.phase !== 'play' || v.turn < 0 || !shR(v).nine) return null;
+  if (v.players.filter((p) => !p.out && !S.finished.includes(p.id)).length < 3) return null;
+  return v.players[shNextIdx(v, v.turn)].id;
+}
+
+const handFits = (v: View): boolean => !!shMine(v)?.hand.some((c) => shCanPlay(v, rankOf(c)));
+
+/** „Vom Stapel probieren“ steht zur Wahl: Ich bin mit Handkarten dran und der Nachziehstapel liegt noch */
+export const canTry = (v: View): boolean => shR(v).luck && num(v.sh?.deck) > 0 && myTurn(v) && shSrc(v) === 'hand';
+
+/** Der Nachziehstapel leuchtet nur, wenn keine Handkarte passt, sonst lenkt er in jedem Zug vom Legen ab */
+export const tryGlow = (v: View): boolean => canTry(v) && !shTryWhy(v, App.me) && !handFits(v);
+
+/** Etikett an der Kachel: gegangen, Platz, Shithead, Tauschrunde, am Zug, 4er rein, als Nächstes, sonst die Zahl der Tipps */
 function shTag(v: View, p: Player): TagModel | null {
   const S = v.sh;
   if (!S) return null;
@@ -180,6 +199,7 @@ function shTag(v: View, p: Player): TagModel | null {
       : { text: SH_TABLE.tag.swap, kind: 'turn', cls: 'turn', think: true };
   if (v.phase === 'play' && turnId(v) === p.id) return { text: TABLE.tag.turn, kind: 'turn', cls: 'turn', think: true };
   if (v.phase === 'play' && S.win?.by.includes(p.id)) return { text: SH_TABLE.tag.four, kind: 'four', cls: 'four' };
+  if (shNextUp(v) === p.id) return { text: TABLE.meTile.next, kind: 'role' };
   const n = v.phase === 'play' ? shBetsOn(v, p.id).length : 0;
   return n ? { text: `🔮 ${n}`, kind: 'bet', cls: 'bet', title: SH_TABLE.tag.bets } : null;
 }
@@ -298,6 +318,7 @@ function shCenter(v: View): CenterModel | null {
     ? `<span class="wincd" id="wincd" style="--p:${Math.min(1, wl / shWinMs(v.rules)).toFixed(2)}"><b>${winSecs(wl)}</b></span>`
     : '';
   const quick = ov ? null : shQuick(v);
+  const luck = !ov && canTry(v);
   return {
     cap: SH_UI.cap,
     label: SH_TABLE.center(pile.length, info),
@@ -308,6 +329,7 @@ function shCenter(v: View): CenterModel | null {
         title: SH_UI.deck,
         // Die Zahl am Stapel reicht als Beschriftung, darunter ist Platz für lange Hinweise zum Ablagestapel
         body: deckCards(dn) + (dn ? numHTML(dn, { cls: 'pcount', title: SH_UI.deckCount }) : ''),
+        ...(luck && { act: { act: 'shtry', label: SH_UI.deckTry(dn) }, can: tryGlow(v) }),
       },
       {
         k: 'pile',
@@ -402,7 +424,15 @@ export function shStatus(v: View): Status {
     st = { main: `<em>${STATUS.soon}</em>`, sub: SH_STATUS.winMine, tone: 'alert' };
   } else if (myTurn(v)) {
     const sub =
-      src === 'down' ? SH_STATUS.blindSub : !canAny ? SH_STATUS.noFit : src === 'up' ? SH_STATUS.upNow : SH_STATUS.pick;
+      src === 'down'
+        ? SH_STATUS.blindSub
+        : !canAny
+          ? canTry(v)
+            ? SH_STATUS.noFitTry
+            : SH_STATUS.noFit
+          : src === 'up'
+            ? SH_STATUS.upNow
+            : SH_STATUS.pick;
     st = { main: `<em>${src === 'down' ? SH_STATUS.blind : STATUS.myTurn}</em>`, sub, tone: 'turn' };
   } else if (!meDone) {
     // Mit eigener 4 steht der Knopf statt der Unterzeile (quickHTML), ohne bleibt nur der Tipp-Hinweis
@@ -472,10 +502,11 @@ function swapModel(v: View, me: Player, mine: OwnCards): MeModel {
 }
 
 /**
- * Grund, warum Ausspielen oder Aufnehmen gerade nicht geht, mit demselben Code, den der Gastgeber senden würde.
+ * Grund, warum Ausspielen, Aufnehmen oder Probieren gerade nicht geht, mit demselben Code, den der Gastgeber senden würde.
  * `null` heißt, der Knopf geht. Liest dieselbe Auswahl wie die Knopfleiste, src/ui/events.ts zeigt ihn beim Tipp.
  */
-export function shBarWhy(v: View, act: 'shplay' | 'shpickup'): Reject | null {
+export function shBarWhy(v: View, act: 'shplay' | 'shpickup' | 'shtry'): Reject | null {
+  if (act === 'shtry') return shTryWhy(v, App.me);
   const S = v.sh;
   const mine = shMine(v);
   const src = shSrc(v);
@@ -494,7 +525,11 @@ export function shBarWhy(v: View, act: 'shplay' | 'shpickup'): Reject | null {
  * wohl dem vorigen Knopf (barGuard) oder zeigt der Tisch noch den alten Stand (SEQ.busy), wird nichts begründet,
  * wie bei ausgegrauten Karten (shDimWhy). „Für X spielen“ (`skip`) ist nur während der 4er-Sperre gesperrt.
  */
-export function shBtnTap(v: View | null, act: 'shplay' | 'shpickup' | 'skip', shown: boolean): boolean | Reject {
+export function shBtnTap(
+  v: View | null,
+  act: 'shplay' | 'shpickup' | 'shtry' | 'skip',
+  shown: boolean,
+): boolean | Reject {
   if (act === 'skip') {
     if (!shown) return true;
     return !SEQ.busy && v?.game === 'shithead' && v.sh?.win?.lock ? rj('sh.winLock') : false;
@@ -508,8 +543,8 @@ export function shBtnTap(v: View | null, act: 'shplay' | 'shpickup' | 'skip', sh
 /**
  * Knöpfe am eigenen Platz im Spiel. Feste Plätze: Aufnehmen links und Ausspielen rechts (User 28.11.2026) stehen im ganzen eigenen Zug
  * an derselben Stelle und sind nur gesperrt (aria-disabled mit Grund). „Alle n wählen“ (oder 4er und Bombe) kommt bei
- * Bedarf auf den mittleren Platz, der sonst frei bleibt, damit niemand dort aus Versehen aufnimmt. Wer fertig ist,
- * bekommt den Tipp-Knopf.
+ * Bedarf auf den mittleren Platz, der sonst frei bleibt, damit niemand dort aus Versehen aufnimmt. Mit „Vom Stapel
+ * probieren“ steht dort sonst „Probieren“, der Nachziehstapel selbst geht immer. Wer fertig ist, bekommt den Tipp-Knopf.
  */
 function shBar(v: View, mine: OwnCards, src: Source | null, canAny: boolean): BarModel {
   const S = v.sh;
@@ -524,15 +559,17 @@ function shBar(v: View, mine: OwnCards, src: Source | null, canAny: boolean): Ba
     const playWhy = shBarWhy(v, 'shplay');
     const pickWhy = shBarWhy(v, 'shpickup');
     const calm = canAny || !!pickWhy;
+    const luck = !all && !shQuick(v) && canTry(v);
+    const luckWhy = luck ? shBarWhy(v, 'shtry') : null;
     const btns: BarButton[] = [
       {
         act: 'shpickup',
-        // Die Zahl fällt bei leerem Stapel und neben „Alle n wählen“ weg, sonst bricht die Beschriftung um
-        label: S.pile.length && !all ? SH_UI.pickupN(S.pile.length) : SH_UI.pickup,
+        // Die Zahl fällt bei leerem Stapel und neben einem mittleren Knopf weg, sonst bricht die Beschriftung um
+        label: S.pile.length && !all && !luck ? SH_UI.pickupN(S.pile.length) : SH_UI.pickup,
         intent: 'take',
-        cls: calm ? 'ghost' : 'wood',
+        cls: calm || luck ? 'ghost' : 'wood',
         ok: !pickWhy,
-        pulse: !calm,
+        pulse: !calm && !luck,
         why: pickWhy,
       },
       {
@@ -554,6 +591,18 @@ function shBar(v: View, mine: OwnCards, src: Source | null, canAny: boolean): Ba
         intent: 'alt',
         cls: 'ghost',
         ok: true,
+      });
+    // Passt keine Handkarte, ist Probieren der bessere Versuch und zieht den Blick auf sich
+    if (luck)
+      btns.splice(1, 0, {
+        act: 'shtry',
+        label: SH_UI.tryLuck,
+        title: SH_UI.tryLuckTitle,
+        intent: 'alt',
+        cls: calm ? 'ghost' : 'wood',
+        ok: !luckWhy,
+        pulse: !calm && !luckWhy,
+        why: luckWhy,
       });
     // Der mittlere Platz bleibt frei, bis „Alle n wählen“ kommt, sonst rutschen Aufnehmen und Ausspielen
     return { btns, slots: 3, hole: 1 };
@@ -614,11 +663,14 @@ function shMe(v: View): MeModel | MeOut | null {
     : `${HAND_ICON}${SH_UI.handEmpty}`;
   // Bis zur Enthüllung verrät auch der eigene Wert nicht, wer übrig blieb. Unsichtbar hält er Platz (.hold)
   const hide = v.phase === 'over' && !!App.zerHide;
+  // Während eines Ablaufs wie die Kacheln der anderen noch der Stand davor
+  const next = shNextUp(SEQ.ov && SEQ.prev?.sh ? SEQ.prev : v) === App.me ? TABLE.meTile.next : '';
+  const tag = meDone ? TABLE.tag.place(num(me.place)) : next;
   return {
     head: {
       marks: reignHTML(v, me.id),
       count: shcHTML(me),
-      tags: meDone ? `<span class="tag">${TABLE.tag.place(num(me.place))}</span>` : '',
+      tags: tag && `<span class="tag">${tag}</span>`,
       pill: `<span class="pill${hide ? ' hold' : ''}">${pill}</span>`,
     },
     rows,
@@ -632,6 +684,7 @@ function shMe(v: View): MeModel | MeOut | null {
       up: mine.up.length,
       down: count(mine.down),
       hide,
+      tag: next,
     }),
   };
 }

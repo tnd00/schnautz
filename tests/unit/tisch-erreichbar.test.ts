@@ -52,9 +52,9 @@ const PARTIEN = Number(process.env.WACHE ?? 6);
 /** Diese Züge muss jeder Lauf wirklich geprüft haben, sonst sagt „kein Fund“ nichts */
 const MUSS = {
   schnautz: ['swap', 'swapAll', 'pass', 'knock', 'ready'],
-  shithead: ['shswap', 'shplay', 'shpickup', 'shthrow', 'shblind', 'shbet'],
+  shithead: ['shswap', 'shplay', 'shpickup', 'shthrow', 'shblind', 'shbet', 'shtry'],
   durak: ['dkattack', 'dkdefend', 'dktake', 'dkpass', 'dktransfer', 'dkshow', 'dksix'],
-  cabo: ['cblook', 'cbdraw', 'cbswap', 'cbdiscard', 'cbsnap', 'cbcabo'],
+  cabo: ['cblook', 'cbdraw', 'cbswap', 'cbdiscard', 'cbsnap', 'cbcabo', 'cbblind', 'cbblind-fremd'],
   pasch: ['paroll', 'pahold', 'pascore', 'pacall'],
 };
 const IDS = ['h', 'a', 'b', 'c', 'd', 'e', 'f', 'g'];
@@ -82,6 +82,8 @@ const setze = (w: Wahl): void => {
   leer();
   Object.assign(PA, pa);
 };
+type Opp = NonNullable<typeof App.cs.opp>;
+const paar = (a: Opp, b: Opp): { opp: Opp; opp2: Opp } => (a.id < b.id ? { opp: a, opp2: b } : { opp: b, opp2: a });
 const lies = (): Wahl => {
   const s = (x: number[]): number[] => [...x].sort((a, b) => a - b);
   return structuredClone({
@@ -89,7 +91,10 @@ const lies = (): Wahl => {
     ss: { src: App.ss.idx.length ? App.ss.src : null, idx: s(App.ss.idx) },
     sw: App.sw,
     ds: { idx: s(App.ds.idx), pair: App.ds.pair },
-    cs: { ids: s(App.cs.ids), opp: App.cs.opp, snap: App.cs.snap },
+    // Zwei fremde Karten (cb.among) in fester Reihenfolge, welche zuerst kam, ist für den Tausch gleich
+    cs: App.cs.opp2
+      ? { ...paar(App.cs.opp!, App.cs.opp2), ids: [], snap: false }
+      : { ids: s(App.cs.ids), opp: App.cs.opp, snap: App.cs.snap },
     pa: { open: PA.open, call: PA.call },
   });
 };
@@ -146,7 +151,8 @@ function wege(st: State, pid: string): { da: Map<string, Action>; falsch: Action
   const seen = new Set<string>();
   const offen: Wahl[] = [structuredClone(NICHTS)];
   Object.assign(App, { me: pid, role: pid === st.host ? 'host' : 'guest', zerHide: '', view: viewFor(st, pid) });
-  while (offen.length && seen.size < 120) {
+  // Mit „Fremde Karten tauschen“ gibt es viel mehr Paare, bei acht Leuten knapp 500
+  while (offen.length && seen.size < (App.view?.rules.cb?.among && st.cb?.power?.kind === 'swap' ? 600 : 120)) {
     const w = offen.pop()!;
     const key = JSON.stringify(w);
     if (seen.has(key)) continue;
@@ -202,7 +208,7 @@ function denkbar(st: State, pid: string): Action[] {
       return [
         ...immer,
         ...wetten,
-        ...(['shready', 'shpickup', 'shthrow', 'shbomb'] as const).map((type) => ({ type })),
+        ...(['shready', 'shpickup', 'shtry', 'shthrow', 'shbomb'] as const).map((type) => ({ type })),
         ...P.hand.flatMap((_, h) => P.up.map((__, u): Action => ({ type: 'shswap', h, u }))),
         ...(['hand', 'up'] as const).flatMap((from) =>
           gleiche(P[from]).map((idx): Action => ({ type: 'shplay', from, idx })),
@@ -242,6 +248,11 @@ function denkbar(st: State, pid: string): Action[] {
           { type: 'cbpeek', id },
           { type: 'cbsnap', id, top },
         ]),
+        ...(C.power?.kind === 'swap'
+          ? fremd.flatMap((x, i) =>
+              fremd.slice(i + 1).map((y): Action => ({ type: 'cbblind', from: x.to, id: x.id, to: y.to, oid: y.id })),
+            )
+          : []),
         ...fremd.flatMap(({ to, id }): Action[] => [
           { type: 'cbspy', to, id },
           ...(ids.length ? [] : [{ type: 'cbsnap', to, id, top } as Action]),
@@ -277,7 +288,9 @@ function gewollt(st: State, me: Player, a: Action): boolean {
     // Erst selbst handeln, dann für andere: beim Ansehen und solange Durak auch auf mich wartet (dkStatus)
     case 'skip':
       return (st.phase === 'peek' && !me.ready) || (st.game === 'durak' && dkWaiting(st).includes(me.id));
-    // Wer schon bereit ist, fordert nicht mehr nach
+    // Wer schon bereit ist, meldet oder fordert nicht noch einmal. Geht die letzte Person, auf die alle warten, offline,
+    // beginnt der Gastgeber selbst (src/net/host.ts). Hier wird `online` nur gewürfelt, deshalb wirkte es noch
+    case 'ready':
     case 'rematch':
       return !!me.ready;
     // Ohne Handkarten wartet niemand auf mich, Passen ändert dann nichts am Angriff
@@ -303,10 +316,19 @@ function partie(game: GameKind, g: number): { st: State; rng: Rng } {
     seats: n,
     fill: false,
     knockFirst: bit(0),
-    sh: { four: !bit(0), cut: !bit(1) },
+    oneSwim: bit(1),
+    low21: bit(0),
+    noPass: bit(1),
+    sh: { four: !bit(0), cut: !bit(1), nine: !bit(1), luck: !bit(1) },
     dk: { transfer: !bit(0), show: !bit(1), near: bit(1), five: bit(2), six: !bit(2), deck: DK_DECKS[g % 4] },
-    cb: { snap: !bit(0), steal: !bit(1), king: !bit(2), guard: bit(1), open: !bit(2), target: 50 },
-    pa: { short: bit(1), call: bit(0), order: g % 5 === 1, force: bit(2), more: true },
+    cb: {
+      ...{ snap: !bit(0), steal: !bit(1), king: !bit(2), guard: bit(1), open: !bit(2), target: 50 },
+      ...{ among: g !== 3, fifth: !bit(0), rounds: bit(2) },
+    },
+    pa: {
+      ...{ short: bit(1), call: bit(0), order: g % 5 === 1, force: bit(2), more: true },
+      ...{ save: g % 3 === 1, served: g % 4 === 1, low: g % 7 > 4 },
+    },
   };
   expect(act(st, 'h', { type: 'rules', rules }, rng)).toBeNull();
   for (let i = 1; i < n; i++) addPlayer(st, IDS[i], `P${i}`);
@@ -368,11 +390,22 @@ describe.each(['schnautz', 'shithead', 'durak', 'cabo', 'pasch'] as const)('%s',
         const s = nach(st, pid, a);
         // Abgelehnt oder ohne jede Wirkung: nichts, was fehlen könnte
         if (!s || s === vorher || gewollt(st, me, a)) continue;
-        geprueft[a.type] = (geprueft[a.type] ?? 0) + 1;
+        const art = a.type === 'cbblind' && a.from ? 'cbblind-fremd' : a.type;
+        geprueft[art] = (geprueft[art] ?? 0) + 1;
         if (!da.has(s)) note(`fehlt in der Szene: ${a.type} (${lage})`, detail(a));
       }
     };
 
+    // Der Blindtausch kommt in der Stichprobe zu selten: einmal zu dritt gezielt, mit und ohne eigene Karten
+    for (const ohne of game === 'cabo' ? [false, true] : []) {
+      const { st } = partie(game, 1);
+      for (const p of st.players)
+        act(st, p.id, { type: 'cblook', ids: st.cb!.P[p.id].slice(0, 2).map((s) => s.id) }, rngF(1));
+      const pid = st.players[st.turn].id;
+      if (ohne) st.cb!.P[pid] = [];
+      st.cb!.power = { by: pid, kind: 'swap', c: 'HB' };
+      pruefe(st, pid);
+    }
     for (let g = 0; g < PARTIEN; g++) {
       const { st, rng } = partie(game, g);
       const pick = rngF(900 + g);

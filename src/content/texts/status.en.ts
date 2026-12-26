@@ -61,6 +61,7 @@ export const SH_STATUS = {
   blind: 'Play blind!',
   blindSub: "Tap a face-down card. If it doesn't fit, you pick up the pile.",
   noFit: 'No card fits. You have to pick up the pile.',
+  noFitTry: 'No card fits. Try your luck with the deck or pick up the pile.',
   upNow: 'Your hand is empty. Now play your face-up cards.',
   pick: 'Tap matching cards and play them.',
   winMine: 'New pile, everyone can throw in their 4s now, you too.',

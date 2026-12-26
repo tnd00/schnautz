@@ -17,7 +17,7 @@ import { botsOnlyHTML, type Sheet, type SheetRow } from './result';
 import { taunt } from '../taunts';
 import { ceremonyOn } from '../ceremony';
 import { endMain, turnMain, whoHTML, type Status } from '../status';
-import { OFFLINE_WAIT, offline, STATUS } from '../../content/texts/status';
+import { OFFLINE_WAIT, offline, playFor, STATUS } from '../../content/texts/status';
 import { SZ_SHEET, SZ_STATUS } from '../../content/texts/status-schnautz';
 import { SZ_TABLE } from '../../content/texts/table-sz';
 import { TABLE } from '../../content/texts/table';
@@ -26,7 +26,17 @@ import { renderTable } from '../table/index';
 import { handHTML, whyText } from '../table/hand';
 import { tagHTML, valueHTML } from '../table/seat';
 import type { NewTable } from '../table/spec';
-import type { BarModel, CenterModel, HandCard, MeModel, MeState, SeatModel, SeatState, TagModel } from '../table/types';
+import type {
+  BarButton,
+  BarModel,
+  CenterModel,
+  HandCard,
+  MeModel,
+  MeState,
+  SeatModel,
+  SeatState,
+  TagModel,
+} from '../table/types';
 import type { LevelCtx } from '../levels';
 import { sign } from '../sign';
 
@@ -244,7 +254,9 @@ function szBar(v: View, both: boolean): BarModel {
         why: whyKnock,
         title: kt ?? SZ_UI.knockTitle,
       },
-      { act: 'pass', label: SZ_UI.pass, intent: 'alt', cls: 'ghost', ok: true },
+      ...(v.rules.noPass
+        ? []
+        : [{ act: 'pass', label: SZ_UI.pass, intent: 'alt', cls: 'ghost', ok: true } satisfies BarButton]),
     ],
     extra: whyKnock?.e === 'sz.knockEarly' && kt ? `<div class="hint">${esc(kt)}</div>` : '',
   };
@@ -405,7 +417,8 @@ export function szStatus(v: View): Status {
     const nm = esc(actor.name);
     if (App.role === 'host' && !quick) {
       st = { ...st, main: offline(`<b>${nm}</b>`) };
-      const label = v.phase === 'choose' ? SZ_STATUS.skipKeep(nm) : SZ_STATUS.skipPass(nm);
+      const label =
+        v.phase === 'choose' ? SZ_STATUS.skipKeep(nm) : v.rules.noPass ? playFor(nm) : SZ_STATUS.skipPass(nm);
       quick = `<button class="btn ghost small" data-act="skip"><span class="qlbl">${label}</span></button>`;
     } else st = { ...st, sub: `${offline(nm)} ${OFFLINE_WAIT}` };
   }

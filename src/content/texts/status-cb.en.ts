@@ -24,6 +24,8 @@ export const CB_STATUS = {
   spySub: "Tap someone else's card. Only you see it.",
   blind: 'Blind swap!',
   blindSub: "Pick one of yours and one of theirs. You won't see what you get.",
+  /** Dasselbe mit der Zusatzregel „Fremde Karten tauschen“ */
+  blindAmong: 'Pick two cards from two people, yours count too. Nobody gets a look.',
   blindReady: 'All picked. Tap Swap blind.',
   /** Schwarzer König (Hausregel): erst zwei Karten wählen und ansehen, dann tauschen oder behalten */
   king: 'King swap!',
@@ -81,7 +83,8 @@ export const CB_UI = {
   capRound: (round: number, target: number): string => `Round ${round} · to ${target} points`,
   capCalled: (n: number): string => `📣 Peek called · ${n} ${n === 1 ? 'turn' : 'turns'} left`,
   capDeck: (n: number): string => (n ? `Only ${n} ${n === 1 ? 'card' : 'cards'} left in the deck` : 'Deck empty'),
-  capPeek: (round: number): string => `Round ${round} · everyone looks at two cards`,
+  capPeek: (round: number, of?: number): string =>
+    of ? `${CB_UI.round(round, of)} · look at two cards` : `Round ${round} · everyone looks at two cards`,
   deck: 'Deck',
   pile: 'Discard pile',
   /** Knöpfe, `long` und `short` wie in twoLabel */
@@ -115,7 +118,7 @@ export const CB_UI = {
   tie: 'Tie!',
   tieLead: "The top spot is tied, so there's no new King this time.",
   tieSub: 'The top spot is tied. No new Peek King this time.',
-  round: (n: number): string => `Round ${n}`,
+  round: (n: number, of?: number): string => (of ? `Round ${n} of ${of}` : `Round ${n}`),
   kamiTitle: 'Kamikaze!',
   kamiLead: (n: number): string => `Everyone else gets ${n} points.`,
   kamiSub: (name: string, me: boolean, n: number): string =>
@@ -135,6 +138,7 @@ export const CB_UI = {
     (first ? 'Lowest score wins. ' : '') +
     'Look at two of your cards and remember them well. ' +
     `${name} ${me ? 'go' : 'goes'} first.`,
+  five: (name: string, me: boolean): string => `${name} ${me ? 'start' : 'starts'} with five cards.`,
   takesPile: 'takes from the discard',
   swapFail: { text: 'grabs the wrong one, penalty card!', mine: 'grab the wrong one, penalty card!' },
   swapMany: (n: number): { text: string; mine: string } => ({
@@ -156,6 +160,11 @@ export const CB_UI = {
     const how = blind ? ' blind' : '';
     const pos = i && j ? ` (#${i} for #${j})` : '';
     return { text: `swaps${how} with ${to}${pos}`, mine: `swap${how} with ${to}${pos}` };
+  },
+  swapsAmong: (from: string, i: number, to: string, j: number): { text: string; mine: string } => {
+    const at = (n: number): string => (n ? ` (#${n})` : '');
+    const what = `cards from ${from}${at(i)} and ${to}${at(j)}`;
+    return { text: `swaps ${what}`, mine: `swap ${what}` };
   },
   calls: { text: 'calls Peek!', mine: 'call Peek!' },
   callSub: 'Everyone else gets one more turn.',

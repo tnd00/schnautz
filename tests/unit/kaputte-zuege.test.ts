@@ -71,7 +71,7 @@ const ANY: Record<string, string[]> = {
   cbdiscard: [],
   cbpeek: ['id'],
   cbspy: ['to', 'id'],
-  cbblind: ['id', 'to', 'oid'],
+  cbblind: ['id', 'to', 'oid', 'from'],
   cbskip: [],
   cbking: ['id', 'to', 'oid'],
   cbtrade: [],

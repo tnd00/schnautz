@@ -98,6 +98,7 @@ const SAMPLES: { [K in LogKind]: Omit<Extract<LogEntry, { k: K }>, 'n'> } = {
   shburn: { k: 'shburn', p: 'a', four: false, cut: false, cnt: 4 },
   shpickup: { k: 'shpickup', p: 'a', cnt: 3 },
   shblindfail: { k: 'shblindfail', p: 'a', card: 'H3', cnt: 4 },
+  shturn: { k: 'shturn', p: 'a' },
   shdone: { k: 'shdone', p: 'a', place: 2 },
   shend: { k: 'shend', p: 'a' },
   shbet: { k: 'shbet', p: 'a', on: 'b', onName: 'Bodo', q: 1 },
@@ -151,6 +152,12 @@ describe('Rückmeldestufen (levels.ts)', () => {
             expect(levelOf(e, c)).toBe(r?.level ?? null);
           }
         }
+  });
+
+  it('Spicker: Wessen Karte vertauscht wurde, merkt es deutlicher, egal auf welcher Seite', () => {
+    const e = L({ k: 'cbblind', p: 'a', from: ME, to: 'b', id: 1, oid: 2 });
+    const lv = (me: string) => levelOf(e, { ...ctx('cabo', [e]), me });
+    expect([lv(ME), lv('b'), lv('a'), lv('c')]).toEqual(['mid', 'mid', 'small', 'small']);
   });
 
   it('bleibt bei unbekannten Arten eines neueren Gastgebers still', () => {

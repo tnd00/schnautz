@@ -166,7 +166,8 @@ export const REJECT_TEXT: Readonly<Record<RejectCode, Tpl>> = {
   'cb.noSpy': 'Spying only works with a 9 or 10.',
   'cb.pickOther': "Pick someone else's card.",
   'cb.noBlind': 'Blind swaps only work with a Jack or Queen.',
-  'cb.pickPair': 'Pick one of your cards and one of theirs.',
+  'cb.pickPair': (f) =>
+    f.has('n') ? 'Pick two cards from two different people.' : 'Pick one of your cards and one of theirs.',
   'cb.pickSwap': 'Pick the cards you want to swap.',
   'cb.snapOff': 'Snapping is off at this table.',
   'cb.snapLate': "Too late, there's a different card on top now.",
@@ -180,7 +181,11 @@ export const REJECT_TEXT: Readonly<Record<RejectCode, Tpl>> = {
   'cb.pickGive': 'Pick the card of yours you give away for it.',
   'cb.amongOff': 'At this table you only swap with a card of your own.',
   'pa.noRoll': 'Roll first.',
-  'pa.noRolls': "You've rolled three times already. Score a box now.",
+  // Save rolls: `n` is the number of all rolls in this turn
+  'pa.noRolls': (f) =>
+    f.num('n')
+      ? `You've used all ${f.num('n')} rolls. Score a box now.`
+      : "You've rolled three times already. Score a box now.",
   'pa.allHeld': 'All dice are held. Release one or score a box.',
   'pa.taken': 'That box is already scored.',
   'pa.noField': "That box doesn't exist in this game.",

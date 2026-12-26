@@ -41,7 +41,10 @@ function tisch(g: number, rng: Rng): State {
   const an = (): boolean => rng() < 0.5;
   const snap = rng() < 0.85;
   const cb = { snap, steal: snap && rng() < 0.7, king: an(), guard: an(), open: an(), minus: an(), kami: an() };
-  const rules = { seats: Math.max(4, n), turnSecs: 20, cb: { ...cb, target: an() ? 50 : 100 } };
+  // Zusatzregeln (2.33). Mit „Vier Runden“ gibt es keine Zielpunkte. Eigener Zufall, die alten Regeln fallen wie vorher
+  const eigen = rngF(77_000 + g);
+  const neu = { among: eigen() < 0.5, fifth: eigen() < 0.5, rounds: eigen() < 0.3 };
+  const rules = { seats: Math.max(4, n), turnSecs: 20, cb: { ...cb, ...neu, target: an() ? 50 : 100 } };
   assert.equal(act(st, 'h', { type: 'rules', rules }, rng), null);
   for (let i = 1; i < n; i++) addPlayer(st, `p${i}`, `P${i}`);
   st.players.forEach((p, i) => {
@@ -84,6 +87,11 @@ function zug(st: State, pid: string, rng: Rng): Action {
       return rng() < 0.6 && !cbWhyNot(st, pid, { type: 'cbtrade' }) ? { type: 'cbtrade' } : { type: 'cbskip' };
     if (C.power.kind === 'peek' && row.length) return { type: 'cbpeek', id: eins };
     if (C.power.kind === 'spy' && to) return { type: 'cbspy', to, id: oid };
+    const zwei = andere.filter((p) => p.id !== to);
+    if (C.power.kind === 'swap' && st.rules.cb.among && to && zwei.length && rng() < 0.5) {
+      const from = pick(zwei, rng).id;
+      return { type: 'cbblind', from, id: pick(C.P[from], rng).id, to, oid };
+    }
     if (C.power.kind === 'swap' && to && row.length) return { type: 'cbblind', id: eins, to, oid };
     if (C.power.kind === 'king' && to && row.length) return { type: 'cbking', id: eins, to, oid };
     return { type: 'cbskip' };
@@ -113,7 +121,7 @@ function unsinn(st: State, rng: Rng): Action {
     ids: [pick(ids, rng), pick(ids, rng)],
     to: pick(wer, rng),
     give: pick([...ids, undefined], rng),
-    from: pick(['deck', 'pile'], rng),
+    from: pick(['deck', 'pile', ...wer], rng),
     top: pick([st.cb!.pile.at(-1), 'H2', undefined], rng),
   } as unknown as Action;
 }
@@ -241,10 +249,14 @@ function wertung(st: State, G: Gesehen, vorher: Record<string, number>, resets: 
     const roh = vorher[id] + soll;
     assert.equal(
       st.players.find((p) => p.id === id)!.cbp,
-      roh === 100 && !resets.includes(id) ? 50 : roh,
+      roh === 100 && !resets.includes(id) && !st.rules.cb.rounds ? 50 : roh,
       'Gesamtstand',
     );
   }
+  const schluss = st.rules.cb.rounds ? st.round >= 4 : st.players.some((p) => (p.cbp ?? 0) > st.rules.cb.target);
+  assert.equal(st.phase, schluss ? 'over' : 'end', 'Partieende');
+  const fuenf = st.rules.cb.fifth && !schluss && r.caller && r.ok === false ? r.caller : undefined;
+  assert.equal(C.five, fuenf, 'Merker für fünf Karten');
   // Nach dem Ruf sind alle anderen genau einmal dran, außer der Stapel ist vorher leer
   if (C.cabo && C.deck.length) assert.equal(C.t - G.ruf!, st.players.length, 'Züge nach dem Ruf');
   if (!C.cabo) assert.equal(C.deck.length, 0, 'Runde endet ohne Ruf und mit Stapel');
@@ -265,6 +277,9 @@ it(`${PARTIEN} Partien mit allen Hausregeln, Gehen, Kommen, Schnappen und Uhr`, 
     leer: 0,
     unsinn: 0,
     laden: 0,
+    fremdtausch: 0,
+    fuenf: 0,
+    viererschluss: 0,
   };
   for (let g = 0; g < PARTIEN; g++) {
     const rng = rngF(31_000 + g);
@@ -279,8 +294,11 @@ it(`${PARTIEN} Partien mit allen Hausregeln, Gehen, Kommen, Schnappen und Uhr`, 
         assert.ok(schritte++ < 6000, 'Partie endet nicht');
         zeit += rng() < 0.7 ? Math.floor(rng() * 700) : 3000;
         if (st.phase === 'end') {
+          const five = st.cb!.five;
           st.players.forEach((p) => act(st, p.id, { type: 'ready' }, rng));
           if (st.phase === 'end') act(st, st.host, { type: 'force' }, rng);
+          for (const [id, row] of Object.entries(st.cb!.P)) assert.equal(row.length, id === five ? 5 : 4, 'Austeilen');
+          if (five) stat.fuenf++;
           merken(st, G, st.n);
           continue;
         }
@@ -345,6 +363,7 @@ it(`${PARTIEN} Partien mit allen Hausregeln, Gehen, Kommen, Schnappen und Uhr`, 
           if (!spaet || code !== 'cb.snapLate') assert.equal(code, err?.e, 'Tisch und Gastgeber uneins');
           if (!err) {
             stat.zuege++;
+            if (a.type === 'cbblind' && a.from) stat.fremdtausch++;
             const e = st.log.filter((x) => x.k === 'cbsnap' && x.n > n).at(-1);
             if (e?.k === 'cbsnap') {
               if (e.ok) assert.ok(st.cb!.pile.length > pile);
@@ -360,6 +379,7 @@ it(`${PARTIEN} Partien mit allen Hausregeln, Gehen, Kommen, Schnappen und Uhr`, 
         if (st.phase === 'end' || st.phase === 'over') {
           if (!st.cb!.deck.length) stat.leer++;
           wertung(st, G, vorher, resets);
+          if (st.phase === 'over' && st.rules.cb.rounds) stat.viererschluss++;
         }
       }
     } catch (e) {

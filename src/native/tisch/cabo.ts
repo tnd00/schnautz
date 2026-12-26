@@ -166,10 +166,10 @@ function field(v: View, b: Built, p: Player, s: CbSlotView, i: number): J {
   const live = v.phase === 'play' || v.phase === 'peek';
   const open = !!c && !!s.up && live;
   const look = cbRole(v) === 'kingdo' ? v.cb?.power?.look : undefined;
-  const o = App.cs.opp;
+  const opps = [App.cs.opp, App.cs.opp2];
   const wahl = me
     ? App.cs.ids.includes(s.id) || look?.id === s.id
-    : (o?.to === p.id && o.id === s.id) || (look?.to === p.id && look.oid === s.id);
+    : opps.some((o) => o?.to === p.id && o.id === s.id) || (look?.to === p.id && look.oid === s.id);
   let tap: J | undefined;
   if (me) {
     const { pick, tap: can } = cbMineTap(v);
@@ -217,8 +217,9 @@ function seat(v: View, p: Player, C: CbView, b: Built): J {
   // App.zerHide leer ist. Am Rundenende bleibt der König König
   const late = v.phase === 'over' && counting();
   const pts = CBK.pts?.(v, p) ?? cbShownPoints(v, p);
-  const target = v.rules.cb?.target ?? 100;
-  const rest = target - pts;
+  // Vier Runden (Zusatzregel): Es gibt kein Ziel, also weder „noch 12“ noch `max`
+  const target = v.rules.cb?.rounds ? undefined : (v.rules.cb?.target ?? 100);
+  const rest = target === undefined ? 0 : target - pts;
   const called = C.cabo === p.id && v.phase === 'play';
   const crown = !App.zerHide && !late && reignOf(v)?.win === p.id;
   const zonen: J[] = [];
@@ -247,7 +248,12 @@ function seat(v: View, p: Player, C: CbView, b: Built): J {
   const near = v.phase !== 'over' && rest > 0 && rest <= 15 ? `, ${CB_TABLE.rest(rest)}` : '';
   const out = seatOf(v, p, m, {
     zonen,
-    wert: { art: 'punkte', zahl: pts, text: CB_TABLE.points(pts) + near, max: target },
+    wert: {
+      art: 'punkte',
+      zahl: pts,
+      text: CB_TABLE.points(pts) + near,
+      ...(target === undefined ? {} : { max: target }),
+    },
     st: row ? [] : ['zuschauer'],
     kurz: !!row && TISCH_CB.cards(row.length),
     hinweis: !row && (me ? CB_TABLE.out : CB_TABLE.later),
@@ -486,9 +492,10 @@ function moves(C: CbView, fresh: readonly LogEntry[]): Schritt[] {
         break;
       }
       case 'cbblind':
-        if (!has(pid, e.id) || !has(e.to, e.oid)) break;
-        flug(cardId(pid, e.id), slotId(e.to, e.oid), slotId(pid, e.id), 0, 640);
-        flug(cardId(e.to, e.oid), slotId(pid, e.id), slotId(e.to, e.oid), 0, 640);
+        // Zwei fremde Karten (Zusatzregel): Die erste gehört e.from statt der Person am Zug
+        if (!has(e.from ?? pid, e.id) || !has(e.to, e.oid)) break;
+        flug(cardId(e.from ?? pid, e.id), slotId(e.to, e.oid), slotId(e.from ?? pid, e.id), 0, 640);
+        flug(cardId(e.to, e.oid), slotId(e.from ?? pid, e.id), slotId(e.to, e.oid), 0, 640);
         break;
       default:
         break;

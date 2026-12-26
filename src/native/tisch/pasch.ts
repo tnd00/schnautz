@@ -6,7 +6,8 @@
  * am Partieende kommen die Zeilen nacheinander (STICH). Was nur dieses Gerät betrifft (Block offen, Ansage-Modus, gerade
  * angetippte Würfel), steht wie am Web-Tisch in `PA`.
  */
-import { PA_BONUS, PA_BONUS_AT, PA_LOWER, PA_ROLLS, PA_UPPER } from '../../game/constants';
+import { paRollsOf } from '../../game/clock';
+import { PA_BONUS, PA_BONUS_AT, PA_LOWER, PA_UPPER } from '../../game/constants';
 import { paDropsFor, type PaDragKey } from '../../game/drop/pasch';
 import type { LogEntry, PaField, Player, View } from '../../game/types';
 import { PA_FIELD_NAME } from '../../content/texts/common';
@@ -29,6 +30,7 @@ import {
   paMax,
   paPicks,
   paPoints,
+  paRules,
   paStich,
   stichTimes,
 } from '../../ui/pasch/logic';
@@ -38,6 +40,7 @@ import {
   callMode,
   isHeld,
   lastEntry,
+  meNote,
   openRows,
   PA,
   paSpecBase,
@@ -125,6 +128,15 @@ const press =
     else paCallBack();
   };
 
+/**
+ * Wurf und Zahl der Würfe dieses Zugs, für Schale und Becher. Die Tischsprache kennt höchstens 10. Mit gesparten Würfen
+ * können es mehr sein, dann wechseln sich 9 und 10 ab: Der Vorleser der App erkennt einen neuen Wurf an der neuen Zahl.
+ */
+function wuerfe(v: View): { nr: number; max: number } {
+  const n = v.pa?.roll ?? 0;
+  return { nr: n > 10 ? 10 - (n % 2) : n, max: Math.min(10, paRollsOf(v, turnId(v))) };
+}
+
 /** Fünf Würfel in der Schale. Gehaltene liegen in der Bank, die übrigen, wo der Wurf sie hingelegt hat */
 function tray(v: View, b: Built): J {
   const P = v.pa!;
@@ -169,7 +181,7 @@ function tray(v: View, b: Built): J {
     art: 'schale',
     sag: out ? TISCH_PA.dice(P.dice) : PA_UI.die(0, false),
     teile,
-    wurf: S ? { nr: 0, max: 1 } : { nr: P.roll, max: PA_ROLLS },
+    wurf: S ? { nr: 0, max: 1 } : wuerfe(v),
     ...(wirft && v.players.some((p) => p.id === wirft) ? { wirft } : {}),
     ...(kann ? { gesten: ['schuetteln', 'wurf'] } : {}),
     ...(P.shk ? { geschuettelt: true } : {}),
@@ -282,7 +294,7 @@ function block(v: View, p: Player, b: Built): J {
   const field = (f: PaField): J => {
     const n = card[f];
     const x = f === 'pasch' ? P.x[p.id] : 0;
-    const base = { name: PA_FIELD_NAME[f], max: paMax(f), ...(x ? { extra: `+${x}` } : {}) };
+    const base = { name: PA_FIELD_NAME[f], max: paMax(f, paRules(v)), ...(x ? { extra: `+${x}` } : {}) };
     const zu = n === undefined ? {} : { zahl: n, zustand: n ? 'eingetragen' : 'gestrichen' };
     const called = play && !call && turnId(v) === p.id && P.c === f;
     if (!me) {
@@ -358,25 +370,24 @@ function seat(v: View, p: Player, b: Built): J {
 function extra(v: View): (k: BarButton) => J {
   return (k) => {
     const [klein] = /<small.*?<\/small>/s.exec(k.label) ?? [''];
-    const roll = v.pa?.roll ?? 0;
+    const { nr, max } = wuerfe(v);
     const becher = k.act === 'paroll';
     return {
       ...(klein ? { text: own(k.label.replace(klein, '')), unter: own(klein) } : {}),
       ...(k.act === 'pablock' ? { an: PA.open } : {}),
       ...(becher ? { symbol: 'becher' } : {}),
       // Wer nicht dran ist, sieht statt des Wurfstands, wer gerade würfelt
-      ...(becher && turnId(v) === App.me && !v.pa?.s ? { zaehler: { zahl: roll, max: PA_ROLLS } } : {}),
+      ...(becher && turnId(v) === App.me && !v.pa?.s ? { zaehler: { zahl: nr, max } } : {}),
     };
   };
 }
 
-/** Was unter dem zugeklappten Block steht: der Weg zum Bonus oder dass man erst ansagen muss */
+/** Was unter dem zugeklappten Block steht: Guthaben und Weg zum Bonus (meNote) oder dass man erst ansagen muss */
 function lead(v: View): string {
   if (v.phase !== 'play' || !v.pa?.P[App.me] || PA.open) return '';
   if (paCalling(v, App.me)) return PA_STATUS.callSub;
   if (turnId(v) === App.me && !v.pa.s && v.pa.roll > 0) return '';
-  const { up, got } = paBonusState(v, App.me);
-  return got ? PA_UI.bonusDone(PA_BONUS) : PA_UI.bonusWay(up, PA_BONUS_AT);
+  return meNote(v);
 }
 
 function build(v: View): Built {

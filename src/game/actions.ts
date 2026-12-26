@@ -11,7 +11,7 @@ import {
 } from './constants';
 import { beginGame, checkReady, nextRound, toLobby } from './flow';
 import { countMomente } from './momente';
-import { checkInstant, endTurn, renewMiddle } from './schnautz';
+import { checkInstant, endTurn, renewMiddle, szAuto } from './schnautz';
 import { shAct, shAuto, shBegin } from './shithead';
 import { challenge, rematchOpen } from './rematch';
 import { between, fillForStart, handHost, kickSeat, lacking, syncSeats } from './seats';
@@ -443,7 +443,7 @@ function plainMove(st: State, pid: string, rng?: Rng): void {
       cbAuto(st, pid, rng);
       return;
     case 'schnautz':
-      act(st, pid, st.phase === 'choose' ? { type: 'keep' } : { type: 'pass' }, rng, true);
+      act(st, pid, szAuto(st, pid), rng, true);
       return;
     case 'pasch':
       logicOf(st.game)?.auto(st, pid, rng);
@@ -488,7 +488,7 @@ function skipOffline(st: State, rng?: Rng): ActResult {
       const who = st.phase === 'choose' ? st.players[st.dealer] : st.phase === 'play' ? st.players[st.turn] : null;
       if (!who) return null;
       if (who.online) return rj('any.allHere', { p: who.id });
-      return act(st, who.id, { type: st.phase === 'choose' ? 'keep' : 'pass' }, rng, true);
+      return act(st, who.id, szAuto(st, who.id), rng, true);
     }
     case 'pasch': {
       const L = logicOf(st.game);
@@ -564,6 +564,7 @@ function schnautzMove(st: State, pid: string, pi: number, a: Action, rng?: Rng):
       return endTurn(st, pid);
     }
     case 'pass':
+      if (st.rules.noPass) return rj('sz.noPass');
       st.passes++;
       addLog(st, { k: 'pass', p: pid });
       st.last = { k: 'pass', p: pid, n: st.n };

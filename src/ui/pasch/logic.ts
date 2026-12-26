@@ -2,23 +2,39 @@
  * Pasch am Tisch, reine Hilfen ohne DOM (Hub Stufe 3): welche Felder groß als Vorschlag stehen, Stand des Blocks und
  * das Stechen aus dem Verlauf. Getestet in tests/unit/pasch-ui.test.ts.
  */
-import { DEFAULT_RULES, PA_BONUS_AT, PA_DICE, PA_FIELDS, PA_FIXED, PA_ROLLS, PA_SHORT } from '../../game/constants';
+import { DEFAULT_RULES, PA_BONUS_AT, PA_DICE, PA_FIELDS, PA_FIXED, PA_SERVED, PA_SHORT } from '../../game/constants';
 import { paRank } from '../../bots/pasch';
-import { paScore, paTotal, paUpper, paWhyNot } from '../../game/pasch';
+import { paRollsOf } from '../../game/clock';
+import { PA_SERVE, paScore, paTotal, paUpper, paWhyNot } from '../../game/pasch';
 import type { LogEntry, PaField, PaRules, Table } from '../../game/types';
 
 export const paRules = (t: Pick<Table, 'rules'>): PaRules => t.rules.pa ?? DEFAULT_RULES.pa;
 /** Felder dieser Partie in Blockreihenfolge */
 export const paFields = (t: Pick<Table, 'rules'>): readonly PaField[] => (paRules(t).short ? PA_SHORT : PA_FIELDS);
 
-/** Höchstwert eines Feldes für „20/30“: oben fünfmal die Augenzahl, Festwerte wie Straßen, sonst fünf Sechsen */
-export const paMax = (f: PaField): number => (/^n\d$/.test(f) ? PA_DICE * Number(f[1]) : (PA_FIXED[f] ?? PA_DICE * 6));
+/** Höchstwert eines Feldes für „20/30“: oben fünfmal die Augenzahl, Festwerte, sonst fünf Sechsen, dazu „Serviert“ */
+export const paMax = (f: PaField, rules: PaRules = DEFAULT_RULES.pa): number =>
+  (/^n\d$/.test(f) ? PA_DICE * Number(f[1]) : (PA_FIXED[f] ?? PA_DICE * 6)) +
+  (rules.served && !rules.short && PA_SERVE.includes(f) ? PA_SERVED : 0);
 
 /** Punkte einer Person samt Bonus oben und Zusatzbonus */
 export function paPoints(t: Table, pid: string): number {
   const card = t.pa?.P[pid];
   return card ? paTotal(card, t.pa?.x[pid] ?? 0) : 0;
 }
+
+/**
+ * „Würfe aufsparen“: gesparte Würfe einer Person, im eigenen Zug nur, was davon noch da ist. 0 ohne die Regel, im
+ * Stechen und nach der Partie
+ */
+export function paSaved(t: Table, pid: string): number {
+  const P = t.pa;
+  const n = (t.phase === 'play' && paRules(t).save && !P?.s && P?.sv?.[pid]) || 0;
+  return P && t.players[t.turn]?.id === pid ? Math.min(n, paRollsOf(t, pid) - P.roll) : n;
+}
+
+/** Hat `pid` in diesem Zug alle Würfe verbraucht? */
+export const paSpent = (t: Table, pid: string | null | undefined): boolean => !!t.pa && t.pa.roll >= paRollsOf(t, pid);
 
 /** Eingetragene und alle Felder einer Person, für „6/13“ */
 export function paDone(t: Table, pid: string): { done: number; all: number } {
@@ -42,11 +58,11 @@ export function paPicks(t: Table, pid: string, n = 3): { f: PaField; pts: number
   const card = P?.P[pid];
   if (!P || !card || P.roll === 0) return [];
   // Was am wenigsten verschenkt zuerst (paRank), Felder ohne Bewertung hinten in Blockreihenfolge
-  const order = paRank(card, t.rules.pa, P.dice, P.c);
+  const order = paRank(card, t.rules.pa, P.dice, P.c, P.roll);
   const rank = (f: PaField): number => (order.includes(f) ? order.indexOf(f) : 99);
   return paFields(t)
     .filter((f) => !paWhyNot(t, pid, { type: 'pascore', f }))
-    .map((f) => ({ f, pts: paScore(P.dice, f, card, paRules(t)) }))
+    .map((f) => ({ f, pts: paScore(P.dice, f, card, paRules(t), P.roll) }))
     .sort((a, b) => rank(a.f) - rank(b.f))
     .slice(0, n);
 }
@@ -72,9 +88,9 @@ export const paStich = (log: readonly LogEntry[]): Stich[] => since(log, 'pastic
 export const paOpens = (log: readonly LogEntry[]): Open[] => since(log, 'paopen');
 
 /**
- * Muss `pid` vor dem nächsten Wurf ein Feld ansagen (Hausregel „Mit Ansage“)? In ihrem Zug nach dem ersten oder
- * zweiten Wurf, solange nichts angesagt ist. Dann heißt der Knopf „Ansagen“ (Ansage-Modus im Block) und der Becher
- * wartet, eintragen geht trotzdem.
+ * Muss `pid` vor dem nächsten Wurf ein Feld ansagen (Hausregel „Mit Ansage“)? In ihrem Zug nach dem ersten Wurf,
+ * solange nichts angesagt ist und noch Würfe da sind. Dann heißt der Knopf „Ansagen“ (Ansage-Modus im Block) und der
+ * Becher wartet, eintragen geht trotzdem.
  */
 export function paCalling(t: Table, pid: string): boolean {
   const P = t.pa;
@@ -86,7 +102,7 @@ export function paCalling(t: Table, pid: string): boolean {
     paRules(t).call &&
     t.players[t.turn]?.id === pid &&
     P.roll > 0 &&
-    P.roll < PA_ROLLS
+    !paSpent(t, pid)
   );
 }
 

@@ -126,10 +126,11 @@ export function shTap(kind: 'h' | 'u', i: number): void {
  * Shithead: Knopf vor der Aktion (shBtnTap). Ein gesperrter Knopf nennt seinen Grund aus der Spiellogik, ohne einen
  * Zug als Probe zu schicken. true heißt: weiter mit der Aktion.
  */
-function shBtnOk(v: View | null, act: 'shplay' | 'shpickup' | 'skip', t: HTMLElement): boolean {
-  const r = shBtnTap(v, act, t.getAttribute('aria-disabled') === 'true');
+function shBtnOk(v: View | null, act: 'shplay' | 'shpickup' | 'shtry' | 'skip', t: HTMLElement): boolean {
+  // Auch der Nachziehstapel selbst nennt den Grund, er ist nie ausgegraut
+  const r = shBtnTap(v, act, act === 'shtry' || t.getAttribute('aria-disabled') === 'true');
   if (typeof r === 'boolean') return r;
-  noteTap(act, [`#me [data-act="${act}"]`]);
+  noteTap(act, [act === 'shtry' ? '#center .deck' : `#me [data-act="${act}"]`]);
   showReject(r, act);
   return false;
 }
@@ -411,6 +412,13 @@ function onAction(a: string, t: HTMLElement, viaCar = false): void {
       if (!shBtnOk(v, 'shpickup', t)) break;
       App.busy = true;
       doAct({ type: 'shpickup' });
+      break;
+    case 'shtry':
+      if (!shBtnOk(v, 'shtry', t)) break;
+      App.busy = true;
+      sfx('card');
+      noteTap('shtry', ['#center .deck']);
+      doAct({ type: 'shtry' });
       break;
     case 'shready':
       sfx('ready');
@@ -1083,7 +1091,7 @@ function unselect(): void {
   if (!any) return;
   App.ss = { src: null, idx: [] };
   App.ds = { idx: [], pair: null };
-  App.cs = { ...App.cs, ids: [], opp: null };
+  App.cs = { ids: [], opp: null, snap: App.cs.snap };
   App.sel = { h: null, m: null };
   App.sw = { h: null, u: null };
   render();

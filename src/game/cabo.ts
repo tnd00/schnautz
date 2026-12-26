@@ -12,6 +12,8 @@
  * Karten von der Ablage und per Blindtausch verdeckt, Strafen liegen weiter offen.
  * Hausregeln aus Cambio (2.13), jede ein eigener Schalter: roter König −1, schwarzer König zum Ansehen und Tauschen,
  * fremde Karten schnappen (dafür eine eigene abgeben), Rufer geschützt. Kamikaze lässt sich abschalten.
+ * Zusatzregeln (2.33): Schluss nach vier Runden statt bei den Zielpunkten (`rounds`), Blindtausch zwischen zwei anderen
+ * (`among`), nach falschem Ruf eine Karte mehr in der nächsten Runde (`fifth`).
  */
 import { cbVal, rnd, shDeck } from './cards';
 import {
@@ -20,6 +22,7 @@ import {
   CB_PENALTY,
   CB_RESET_AT,
   CB_RESET_TO,
+  CB_ROUNDS,
   CB_TWO_DECKS,
   MAX_SEATS,
   MIN_SEATS,
@@ -173,9 +176,12 @@ export function cbDeal(st: State, rng: Rng | undefined, start: string, resets?: 
   const deck = shDeck(rng, decks);
   let sid = 1;
   const P: Record<string, CbSlot[]> = {};
+  // „Falsch gerufen, fünf Karten“: gilt nur für dieses Austeilen, der neue Stand unten trägt den Merker nicht mehr
+  const five = st.cb?.five;
   st.players.forEach((p) => {
     P[p.id] = [];
-    for (let i = 0; i < CB_HAND; i++) P[p.id].push({ id: sid++, c: deck.pop() as Card });
+    const n = p.id === five ? CB_HAND + 1 : CB_HAND;
+    for (let i = 0; i < n; i++) P[p.id].push({ id: sid++, c: deck.pop() as Card });
     p.ready = false;
   });
   const pile = [deck.pop() as Card];
@@ -200,7 +206,7 @@ export function cbDeal(st: State, rng: Rng | undefined, start: string, resets?: 
   st.phase = 'peek';
   st.turn = Math.max(0, pIdx(st, start));
   st.result = null;
-  addLog(st, { k: 'cbdeal', r: st.round, start });
+  addLog(st, { k: 'cbdeal', r: st.round, start, ...(five ? { five } : {}) });
 }
 
 /** Alle haben sich ihre zwei Karten angesehen: Los geht's. */
@@ -314,15 +320,12 @@ export function cbAct(
       return null;
     }
     case 'cbblind': {
-      if (C.power?.kind !== 'swap') return rj('cb.noBlind');
-      const to = otherId(C, pid, a.to);
-      const other = to ? C.P[to] : null;
-      if (!to || !other) return rj('cb.pickOther');
-      if (guarded(st, to)) return rj('cb.guarded', { p: to });
-      const i = slotIdx(row, a.id);
-      const j = slotIdx(other, a.oid);
-      if (i < 0 || j < 0) return rj('cb.pickPair');
-      trade(st, pid, to, row[i], other[j], false);
+      // Erst cbWhyNot, danach sind beide Personen und beide Plätze geprüft
+      const no = cbWhyNot(st, pid, a);
+      if (no) return no;
+      const from = a.from ?? pid;
+      const [mine, theirs] = [C.P[from], C.P[a.to]];
+      trade(st, pid, from, a.to, mine[slotIdx(mine, a.id)], theirs[slotIdx(theirs, a.oid)], false);
       endTurn(st, rng);
       return null;
     }
@@ -353,7 +356,7 @@ export function cbAct(
       const j = other ? slotIdx(other, look.oid) : -1;
       if (i < 0 || j < 0) return rj('cb.kingGone');
       if (guarded(st, look.to)) return rj('cb.guarded', { p: look.to });
-      trade(st, pid, look.to, row[i], other[j], true);
+      trade(st, pid, pid, look.to, row[i], other[j], true);
       endTurn(st, rng);
       return null;
     }
@@ -367,8 +370,11 @@ export function cbAct(
   return rj('any.unknown');
 }
 
-/** Zwei Karten zwischen `pid` und `to` tauschen (Blindtausch oder König). Wissen und Offen wandern mit der Karte. */
-function trade(st: State, pid: string, to: string, mine: CbSlot, theirs: CbSlot, king: boolean): void {
+/**
+ * `pid` tauscht eine Karte von `from` (meist von sich selbst) gegen eine von `to` (Blindtausch oder König). Wissen und
+ * Offen wandern mit der Karte.
+ */
+function trade(st: State, pid: string, from: string, to: string, mine: CbSlot, theirs: CbSlot, king: boolean): void {
   const C = cb(st);
   [mine.c, theirs.c] = [theirs.c, mine.c];
   // Offen wandert mit der Karte. Ohne „offen liegen“ kommt sie verdeckt an (unten)
@@ -388,7 +394,7 @@ function trade(st: State, pid: string, to: string, mine: CbSlot, theirs: CbSlot,
   Object.values(C.reveal).forEach((r) =>
     r.items.forEach((x) => {
       if (x.slot === mine.id) Object.assign(x, { owner: to, slot: theirs.id });
-      else if (x.slot === theirs.id) Object.assign(x, { owner: pid, slot: mine.id });
+      else if (x.slot === theirs.id) Object.assign(x, { owner: from, slot: mine.id });
     }),
   );
   if (st.rules.cb?.open === false)
@@ -404,9 +410,10 @@ function trade(st: State, pid: string, to: string, mine: CbSlot, theirs: CbSlot,
     tn: st.players[pIdx(st, to)]?.name,
     id: mine.id,
     oid: theirs.id,
-    at: slotIdx(C.P[pid], mine.id) + 1,
+    at: slotIdx(C.P[from], mine.id) + 1,
     oat: slotIdx(C.P[to], theirs.id) + 1,
     ...(king ? { king: true } : {}),
+    ...(from !== pid ? { from, fn: st.players[pIdx(st, from)]?.name } : {}),
   });
   st.last = { k: 'cbblind', p: pid, n: st.n };
 }
@@ -599,10 +606,22 @@ export function cbWhyNot(t: Table, pid: string, a: Action): Reject | null {
       const o = other(a.to);
       return o && has(o, a.id) ? null : rj('cb.pickOther');
     }
-    case 'cbblind':
+    case 'cbblind': {
+      if (C.power?.kind !== 'swap') return rj('cb.noBlind');
+      // Fremde Karten tauschen (`among`): `from` ist die Person, der `id` gehört
+      const own = a.from === undefined || a.from === pid;
+      const among = !!t.rules.cb?.among;
+      if (!own && !among) return rj('cb.amongOff');
+      const [mine, theirs] = [own ? row : other(a.from), other(a.to)];
+      if (!mine || !theirs) return rj('cb.pickOther');
+      const shut = [a.from, a.to].find((id) => id !== undefined && guarded(t, id));
+      if (shut !== undefined) return rj('cb.guarded', { p: shut });
+      // Zwei Karten derselben Person bleiben liegen
+      const ok = a.from !== a.to && has(mine, a.id) && has(theirs, a.oid);
+      return ok ? null : among ? rj('cb.pickPair', { n: 2 }) : rj('cb.pickPair');
+    }
     case 'cbking': {
-      if (a.type === 'cbblind' ? C.power?.kind !== 'swap' : C.power?.kind !== 'king' || C.power.look)
-        return rj(a.type === 'cbblind' ? 'cb.noBlind' : 'cb.noKing');
+      if (C.power?.kind !== 'king' || C.power.look) return rj('cb.noKing');
       const o = other(a.to);
       if (!o) return rj('cb.pickOther');
       if (guarded(t, a.to)) return rj('cb.guarded', { p: a.to });
@@ -661,12 +680,14 @@ function endRound(st: State): void {
     }
   }
   const target = st.rules.cb?.target ?? 100;
+  // Vier Runden (`rounds`): Zielpunkte und Rückfall gelten nicht
+  const rounds = !!st.rules.cb?.rounds;
   const resets: string[] = [];
   st.players.forEach((p) => {
     if (!(p.id in scores)) return;
     p.cbp = (p.cbp ?? 0) + scores[p.id];
     // Genau 100 fällt einmal pro Partie auf 50 zurück. Bei Zielpunkten 50 ist die Partie dann schon vorbei
-    if (target >= CB_RESET_AT && p.cbp === CB_RESET_AT && !C.resets.includes(p.id)) {
+    if (!rounds && target >= CB_RESET_AT && p.cbp === CB_RESET_AT && !C.resets.includes(p.id)) {
       p.cbp = CB_RESET_TO;
       C.resets.push(p.id);
       resets.push(p.id);
@@ -698,10 +719,11 @@ function endRound(st: State): void {
     }
   }
   C.start = best;
-  if (Object.values(totals).some((x) => x > target)) cbEnd(st, result);
+  if (rounds ? st.round >= CB_ROUNDS : Object.values(totals).some((x) => x > target)) cbEnd(st, result);
   else {
     st.phase = 'end';
     st.turn = -1;
+    if (st.rules.cb?.fifth && caller && ok === false) C.five = caller;
   }
 }
 

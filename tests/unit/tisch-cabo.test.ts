@@ -13,6 +13,7 @@ import { CB_REVEAL_MS } from '../../src/game/constants';
 import { addPlayer, newState } from '../../src/game/state';
 import type { Action, CaboResult, Card, CbRules, State, View } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
+import { CB_STATUS } from '../../src/content/texts/status-cb';
 import { TISCH_CB } from '../../src/content/texts/tisch-cb';
 import type { J } from '../../src/native/tisch/base';
 import { command, flush, start, TISCH_STATE } from '../../src/native/tisch/index';
@@ -276,6 +277,93 @@ describe('Szene Spicker je Lage', () => {
     }
   });
 
+  it('Fremde Karten tauschen: zwei Tipps bei zwei Leuten, eine eigene geht wie bisher, der Rufer bleibt zu', () => {
+    const { st } = spiel(5, { among: true, guard: true });
+    st.cb!.cabo = 'd';
+    st.cb!.left = ['h', 'a', 'b', 'c'];
+    oben(st, 'SB');
+    zug(st, 'h', { type: 'cbdraw', from: 'deck' });
+    zug(st, 'h', { type: 'cbdiscard' });
+    sit(st, 'h');
+    const an = (s: J): string[] =>
+      plaetze(s)
+        .flatMap((p) => felder(s, p.id))
+        .filter((f) => f.wahl)
+        .map((f) => f.id);
+    const tipp = (pid: string, i: number, name = 'tausch'): J => {
+      command({ t: 'antippen', id: `cb:${pid}:${st.cb!.P[pid][i].id}` });
+      return pruefe(`fremde-${name}`, st);
+    };
+    const id = (pid: string, i: number): string => `cb:${pid}:${st.cb!.P[pid][i].id}`;
+    const s = pruefe('fremde-wahl', st);
+    expect(s.hinweis).toMatchObject({ text: CB_STATUS.blindAmong });
+    expect(felder(s, 'd')[0].tap).toMatchObject({ ok: false });
+    expect(knoepfe(tipp('a', 0, 'eine'))[1]).toMatchObject({ ok: false });
+    // Eine zweite derselben Person ersetzt die erste, die dritte Person ersetzt die ältere Wahl
+    expect(an(tipp('a', 2))).toEqual([id('a', 2)]);
+    expect(an(tipp('b', 1, 'zwei')).sort()).toEqual([id('a', 2), id('b', 1)].sort());
+    expect(an(tipp('c', 3)).sort()).toEqual([id('b', 1), id('c', 3)].sort());
+    // Noch einmal tippen nimmt zurück, eine eigene dazu lässt nur eine fremde stehen
+    expect(an(tipp('b', 1))).toEqual([id('c', 3)]);
+    tipp('b', 0);
+    expect(an(tipp('h', 1)).sort()).toEqual([id('b', 0), id('h', 1)].sort());
+    expect(an(tipp('a', 3)).sort()).toEqual([id('a', 3), id('h', 1)].sort());
+    tipp('h', 1);
+    const g = tipp('b', 1, 'fertig');
+    expect(an(g).sort()).toEqual([id('a', 3), id('b', 1)].sort());
+    expect(knoepfe(g)[1]).toMatchObject({ ok: true });
+    command({ t: 'knopf', id: knoepfe(g)[1].id });
+    const a = net.doAct.mock.lastCall![0] as Action;
+    expect(a).toEqual({ type: 'cbblind', from: 'a', id: st.cb!.P.a[3].id, to: 'b', oid: st.cb!.P.b[1].id });
+    // Danach bleibt nichts gewählt stehen
+    const v = App.view;
+    zug(st, 'h', a);
+    next(st, v);
+    expect(App.cs).toEqual({ ids: [], opp: null, snap: false });
+    // Ohne die Regel ersetzt die zweite fremde die erste
+    const aus = spiel(4).st;
+    aus.cb!.power = { by: 'h', kind: 'swap', c: 'SB' };
+    sit(aus, 'h');
+    szene();
+    for (const pid of ['a', 'b']) {
+      command({ t: 'antippen', id: `cb:${pid}:${aus.cb!.P[pid][0].id}` });
+      szene();
+    }
+    expect(App.cs).toEqual({ ids: [], opp: { to: 'b', id: aus.cb!.P.b[0].id }, snap: false });
+  });
+
+  it('Vier Runden: „Runde 2 von 4“ statt Zielpunkten, kein `max` und kein „noch 5“', () => {
+    for (const rounds of [false, true]) {
+      const { st } = spiel(8, { rounds });
+      st.round = 2;
+      st.players[1].cbp = 95;
+      sit(st, 'h');
+      const s = pruefe(`runden-${rounds}`, st);
+      const wert = plaetze(s).find((p) => p.id === 'a')!.wert as { text: string; max?: number };
+      expect(wert.max).toBe(rounds ? undefined : 100);
+      expect(/noch/.test(wert.text)).toBe(!rounds);
+      expect((s.mitte as J).titel).toBe(rounds ? 'Runde 2 von 4' : 'Runde 2 · bis 100 Punkte');
+      st.phase = 'peek';
+      st.players.forEach((p) => (p.ready = false));
+      sit(st, 'h');
+      const titel = (pruefe(`runden-ansehen-${rounds}`, st).mitte as J).titel;
+      expect(titel).toBe(rounds ? 'Runde 2 von 4 · zwei Karten ansehen' : 'Runde 2 · alle sehen sich zwei Karten an');
+    }
+  });
+
+  it('Falsch gerufen: Fünf Karten liegen bei allen in der Reihe, auch an acht Plätzen', () => {
+    const { st } = spiel(8, { fifth: true });
+    st.cb!.five = 'c';
+    st.phase = 'end';
+    for (const p of st.players) act(st, p.id, { type: 'ready' }, rngF(9));
+    expect(st.phase).toBe('peek');
+    for (const p of st.players) {
+      sit(st, p.id);
+      const s = pruefe(`fuenf-${p.id}`, st);
+      expect(st.players.map((x) => felder(s, x.id).length)).toEqual([4, 4, 4, 5, 4, 4, 4, 4]);
+    }
+  });
+
   it('Schnappen: Schalter, eigene Karte auf die Ablage ziehen, fremde erst mit eigener Gegenkarte', () => {
     const { st } = spiel(3, { snap: true, steal: true });
     sit(st, 'a');
@@ -520,6 +608,21 @@ describe('Szene Spicker: Kino', () => {
       { art: 'bewegen', beiMs: 0, dauerMs: 640, teile: [`karte:h:${id}`], von: `cb:a:${oid}`, nach: `cb:h:${id}` },
       { art: 'bewegen', beiMs: 0, dauerMs: 640, teile: [`karte:a:${oid}`], von: `cb:h:${id}`, nach: `cb:a:${oid}` },
     ]);
+  });
+
+  it('Fremde Karten tauschen: die Rücken kreuzen sich zwischen den beiden, nicht bei der Person am Zug', () => {
+    for (const me of ['h', 'a', 'c']) {
+      const { st } = spiel(4, { among: true });
+      oben(st, 'SB');
+      zug(st, 'h', { type: 'cbdraw', from: 'deck' });
+      zug(st, 'h', { type: 'cbdiscard' });
+      const id = st.cb!.P.a[0].id;
+      const oid = st.cb!.P.b[1].id;
+      expect(sicht(st, me, 'h', { type: 'cbblind', from: 'a', id, to: 'b', oid })).toEqual([
+        { art: 'bewegen', beiMs: 0, dauerMs: 640, teile: [`karte:a:${id}`], von: `cb:b:${oid}`, nach: `cb:a:${id}` },
+        { art: 'bewegen', beiMs: 0, dauerMs: 640, teile: [`karte:b:${oid}`], von: `cb:a:${id}`, nach: `cb:b:${oid}` },
+      ]);
+    }
   });
 
   it('Ansehen: Alle anderen sehen, welche Karte es ist, wer schaut, bekommt das Blinken nicht', () => {

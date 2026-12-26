@@ -2,7 +2,7 @@
  * Pasch-Tisch als `NewTable` (Hub Stufe 3, Entwurf hub-varianten/tisch): Gegner als Kachel mit Mini-Block und
  * Punkten, in der Mitte die Wurfzone, in der geworfene Würfel verstreut liegen bleiben (Lage aus Lognummer und Index,
  * ./dice3d.ts), vor dem ersten Wurf liegen sie dort ruhig beieinander. Darunter die Bank mit fünf festen Plätzen für
- * gehaltene, nach Augen sortiert (hohe links), nach dem dritten Wurf liegen dort alle. Unten der eigene Platz mit den
+ * gehaltene, nach Augen sortiert (hohe links), nach dem letzten Wurf liegen dort alle. Unten der eigene Platz mit den
  * drei besten freien Feldern, dem offenen Block oder dem Block eines Gegners (./peek.ts), dem Knopf „Block“ und dem
  * Becher, der den Knopf „Würfeln“ ersetzt. Der Hinweis zum Würfeln ist eine Meldung (./say.ts). Tipps
  * verarbeitet ./input.ts, Gesten am Becher ./throw.ts, Flüge und Stechen ./fx.ts. Was nur dieses Gerät betrifft (Block
@@ -10,7 +10,8 @@
  */
 import '../../styles/table/pasch-hand.css';
 import { PA_BONUS, PA_BONUS_AT, PA_DICE, PA_LOWER, PA_ROLLS, PA_UPPER } from '../../game/constants';
-import { paScore, paWhyNot } from '../../game/pasch';
+import { paRollsOf } from '../../game/clock';
+import { paScore, paServed, paWhyNot } from '../../game/pasch';
 import type { Action, PaField, Player, View } from '../../game/types';
 import type { Reject } from '../../game/reject';
 import { PA_FIELD_NAME } from '../../content/texts/common';
@@ -40,6 +41,8 @@ import {
   paPicks,
   paPoints,
   paRules,
+  paSaved,
+  paSpent,
   paStich,
   STRIKE,
 } from './logic';
@@ -49,7 +52,7 @@ import { skinAttr, skinOf } from './skin';
 /**
  * Nur auf diesem Gerät: Block offen, Würfel, die ich gerade umgeschaltet habe, bis die Ansicht sie bestätigt, Würfel,
  * die gerade fliegen (der liegende Würfel bleibt bis zur Landung unsichtbar, auch wenn neu gezeichnet wird), und ob
- * der neueste Wurf noch landet (`land`: bis dahin keine Punkte in den Vorschlägen, nach Wurf 3 noch nicht in die Bank).
+ * der neueste Wurf noch landet (`land`: bis dahin keine Punkte in den Vorschlägen und nichts in die Bank).
  * `sheet`: Der offene Block liegt als Bogen über Gegnern und Mitte, weil er im Platz keinen Raum hat (fitSheet),
  * `fit` merkt, für welche Lage das gemessen ist. `shut`: nach dem Eintragen zuklappen, sobald die Zahl dasteht.
  */
@@ -120,7 +123,7 @@ export function rollerOf(v: View): string | null | undefined {
 
 /**
  * Ein Würfel. Antippbar nur für Leute mit Block, gesperrt mit Grund (aria-disabled). In der Wurfzone an seinem Platz,
- * in der Bank (`inBank`) in einer Reihe. Nach dem dritten Wurf liegen alle in der Bank, dann ohne Ring (`ring`).
+ * in der Bank (`inBank`) in einer Reihe. Nach dem letzten Wurf liegen alle in der Bank, dann ohne Ring (`ring`).
  */
 function dieHTML(v: View, i: number, inBank: boolean, seed = 0, ring = inBank): string {
   const P = v.pa;
@@ -255,8 +258,8 @@ function paCenter(v: View): CenterModel | null {
   const begun = openDone(v);
   // Vor dem ersten Wurf liegen die Würfel im Becher, im Stechen erst, wenn diese Runde jemand geworfen hat
   const out = S ? Object.keys(S.d).length > 0 : P.roll > 0;
-  // Nach dem dritten Wurf wandern alle Würfel in die Bank, sobald sie gelandet sind (./fx.ts), nur zur Anzeige
-  const done = !S && v.phase === 'play' && P.roll >= PA_ROLLS && !PA.land;
+  // Nach dem letzten Wurf wandern alle Würfel in die Bank, sobald sie gelandet sind (./fx.ts), nur zur Anzeige
+  const done = !S && v.phase === 'play' && paSpent(v, turnId(v)) && !PA.land;
   const held = all.filter((i) => done || (P.roll > 0 && isHeld(v, i)));
   const seed = rollSeed(v);
   const tray = out
@@ -292,7 +295,7 @@ function paCenter(v: View): CenterModel | null {
     : begun
       ? PA_UI.sayOpen(cap, begun.say)
       : P.roll > 0
-        ? `${cap}. ${nameOf(v, who)}, ${paRollOf(P.roll, PA_ROLLS)}: ${dice}`
+        ? `${cap}. ${nameOf(v, who)}, ${paRollOf(P.roll, paRollsOf(v, who))}: ${dice}`
         : cap;
   // Nach dem Anwürfeln stehen die Summen, bis der erste Zug würfelt, die Bank ist da ohnehin leer
   const below = S
@@ -357,6 +360,7 @@ function paSeat(v: View, p: Player): SeatModel | null {
   // Mit Ansage: Das angesagte Feld steht an der Kachel, solange der Zug läuft, statt des letzten Eintrags
   const call = has && v.phase === 'play' && turnId(v) === p.id && v.pa.c ? PA_FIELD_NAME[v.pa.c] : '';
   const last = has ? lastEntry(v, p.id) : '';
+  const saved = paSaved(v, p.id);
   const st: SeatState[] = [];
   if (v.phase === 'play' && turnId(v) === p.id) st.push('turn');
   if (!p.online) st.push('offline');
@@ -385,6 +389,8 @@ function paSeat(v: View, p: Player): SeatModel | null {
         p.bot ? PA_UI.ai : '',
         marks ? TABLE.crown : '',
         has ? PA_UI.seatPts(ptsText(pts), done, all) : '',
+        // Nur für den Vorleser, an der Kachel ist kein Platz dafür
+        saved ? PA_UI.saved(saved) : '',
         tag?.text ?? '',
       ]
         .filter(Boolean)
@@ -395,6 +401,15 @@ function paSeat(v: View, p: Player): SeatModel | null {
 /** Gründe, die ein Feld nur ruhig stellen (frei, mit Grund beim Tipp) statt es zu sperren: Ansage und Reihenfolge */
 const calm = (why: Reject | null): boolean => !!why && !why.e.startsWith('pa.joker');
 
+/** Zusatz für den Vorleser, wenn `f` mit diesem Wurf serviert wäre („, serviert, 5 extra“), sonst leer */
+const servedSay = (v: View, f: PaField): string => {
+  const n = v.pa ? paServed(v.pa.dice, f, paRules(v), v.pa.roll) : 0;
+  return n ? `, ${PA_UI.served(n)}` : '';
+};
+
+/** Null Punkte sind blass, außer sie sind das Ziel (Wenigste Punkte gewinnen) */
+const pale = (v: View, pts: number | null): boolean => pts === 0 && !paRules(v).low;
+
 /**
  * Ein Feld als großer Vorschlag (Block zu). Antippbar trägt es ein, gesperrt nennt es seinen Grund. Das angesagte Feld
  * trägt das Zeichen 📣. Angesagt wird nur im Block über den Knopf „Ansagen“.
@@ -404,11 +419,13 @@ function fieldHTML(v: View, f: PaField): string {
   const card = P?.P[App.me] ?? {};
   const name = PA_FIELD_NAME[f];
   const why = paWhy(v, { type: 'pascore', f });
-  const pts = P && P.roll > 0 && card[f] === undefined ? paScore(P.dice, f, card, paRules(v)) : null;
+  const pts = P && P.roll > 0 && card[f] === undefined ? paScore(P.dice, f, card, paRules(v), P.roll) : null;
   const called = P?.c === f;
-  const cls = ['prw', 'pick', 'free', !why && 'can', pts === 0 && 'zero', called && 'called'].filter(Boolean).join(' ');
+  const cls = ['prw', 'pick', 'free', !why && 'can', pale(v, pts) && 'zero', called && 'called']
+    .filter(Boolean)
+    .join(' ');
   const w = whyText(why);
-  const say = PA_UI.fieldSay(name, called, pts);
+  const say = PA_UI.fieldSay(name, called, pts) + (pts == null ? '' : servedSay(v, f));
   return (
     `<button type="button" class="${cls}" data-act="pafield" data-f="${f}" data-fk="zone:pa-${f}"` +
     ` aria-label="${esc(say)}"${w ? ` aria-disabled="true" aria-description="${esc(w)}"` : ''}>` +
@@ -445,7 +462,7 @@ export function tileOf(
   const set = card[f];
   const live = blockLive(v);
   const why = paWhy(v, call ? { type: 'pacall', f } : { type: 'pascore', f });
-  const pts = live && P && set === undefined ? paScore(P.dice, f, card, paRules(v)) : null;
+  const pts = live && P && set === undefined ? paScore(P.dice, f, card, paRules(v), P.roll) : null;
   return {
     st: set !== undefined ? 'set' : pts == null || calm(why) ? 'free' : why ? 'lock' : 'can',
     set,
@@ -466,10 +483,10 @@ export function tileOf(
  */
 function tileHTML(v: View, f: PaField, call: boolean): string {
   const name = PA_FIELD_NAME[f];
-  const max = paMax(f);
+  const max = paMax(f, paRules(v));
   const { st, set, pts, why, called, x } = tileOf(v, f, call);
   const ink = set !== undefined ? inkOf(App.me, f) : { cls: '', style: '' };
-  const cls = ['pf', st, st === 'can' && pts === 0 && 'zero', called && 'called', set === 0 && 'struck']
+  const cls = ['pf', st, st === 'can' && pale(v, pts) && 'zero', called && 'called', set === 0 && 'struck']
     .filter(Boolean)
     .join(' ');
   const say =
@@ -479,8 +496,8 @@ function tileHTML(v: View, f: PaField, call: boolean): string {
         : PA_UI.tile.struck(name)
       : st === 'can'
         ? call
-          ? PA_UI.tile.call(name, pts ?? 0, max)
-          : PA_UI.tile.can(name, called, pts ?? 0, max)
+          ? PA_UI.tile.call(name, pts ?? 0, max) + servedSay(v, f)
+          : PA_UI.tile.can(name, called, pts ?? 0, max) + servedSay(v, f)
         : st === 'lock'
           ? PA_UI.tile.lock(name)
           : PA_UI.tile.free(name, max);
@@ -534,6 +551,18 @@ function blockHTML(v: View): string {
 }
 
 /**
+ * Zeile unter dem zugeklappten Block, am Web-Tisch und in der Szene: der Weg zum Bonus, mit gesparten Würfen (Würfe
+ * aufsparen) beides kurz. Mit „Wenigste Punkte gewinnen“ ist der Bonus eine Gefahr und so steht er auch da.
+ */
+export function meNote(v: View): string {
+  const { up, got } = paBonusState(v, App.me);
+  const saved = paSaved(v, App.me);
+  if (saved) return `${PA_UI.saved(saved)} · ${got ? `Bonus +${PA_BONUS}` : `Bonus ${num(up)}/${PA_BONUS_AT}`}`;
+  if (paRules(v).low) return got ? PA_UI.bonusHit(PA_BONUS) : PA_UI.bonusNear(num(up), PA_BONUS_AT);
+  return got ? PA_UI.bonusDone(PA_BONUS) : PA_UI.bonusWay(num(up), PA_BONUS_AT);
+}
+
+/**
  * Zu: die drei besten freien Felder groß zum Eintragen, sonst eine ruhige Zeile mit dem Weg
  * zum Bonus. Gerade eingetragen: das Feld, in das sich die Zahl schreibt.
  */
@@ -555,9 +584,7 @@ function picksHTML(v: View): string {
       ` aria-label="${PA_UI.best}">${picks.map((p) => fieldHTML(v, p.f)).join('')}</div>`
     );
   // Wie viele Felder frei sind, steht schon im Knopf „Block“, hier nur der Weg zum Bonus
-  const { up, got } = paBonusState(v, App.me);
-  const note = got ? PA_UI.bonusDone(PA_BONUS) : PA_UI.bonusWay(num(up), PA_BONUS_AT);
-  return `<div class="ppicks note"><span>${note}</span></div>`;
+  return `<div class="ppicks note"><span>${meNote(v)}</span></div>`;
 }
 
 /** Würfelbecher als Sticker: Lederbecher mit Rand und zwei Bändern, Farbe aus dem Knopf (currentColor) */
@@ -566,7 +593,7 @@ export const CUP =
   '<path class="pcl" d="M3.5 5h17M5.4 10.5h13.2M6.4 20h11.2"/></svg>';
 
 /**
- * Knöpfe: links der Block, rechts der Becher mit den drei Würfen. Antippen wirft, Halten klappert, Wischen zur Mitte
+ * Knöpfe: links der Block, rechts der Becher mit den Würfen des Zugs. Antippen wirft, Halten klappert, Wischen zur Mitte
  * wirft in die Richtung (./throw.ts). Feste Plätze, gesperrt mit Grund.
  */
 function paBar(v: View): BarModel {
@@ -585,15 +612,20 @@ function paBar(v: View): BarModel {
   // Wer nicht dran ist, sieht nicht den Wurfstand der anderen, sondern wer gerade würfelt
   const who = v.phase === 'play' ? turnId(v) : '';
   const other = !!who && who !== App.me;
-  const dots = Array.from({ length: PA_ROLLS }, (_, i) => `<i${i < roll ? ' class="on"' : ''}></i>`).join('');
+  const max = paRollsOf(v, App.me);
+  // Mit gesparten Würfen reicht der Platz nur für den Text „Wurf 2 von 5“
+  const dots =
+    max > PA_ROLLS
+      ? ''
+      : Array.from({ length: PA_ROLLS }, (_, i) => `<i${i < roll ? ' class="on"' : ''}></i>`).join('');
   const next: string = other
     ? `${nameOf(v, who)} ${verb}`
     : stich
       ? PA_UI.oneRoll
       : call
         ? PA_UI.callFirst
-        : roll < PA_ROLLS
-          ? paRollOf(roll + 1, PA_ROLLS)
+        : roll < max
+          ? paRollOf(roll + 1, max)
           : PA_UI.enter;
   // Lange Namen kürzen, „würfelt“ bleibt stehen
   const small = other
@@ -616,8 +648,8 @@ function paBar(v: View): BarModel {
       cls: 'primary paroll pacup',
       label:
         `${CUP}<span>${word}<span class="pthrow" aria-hidden="true">` +
-        // Nach dem dritten Wurf sagen die Punkte nichts mehr, „Feld eintragen“ braucht den Platz
-        `${stich || other || roll >= PA_ROLLS ? '' : dots}${small}</span></span>`,
+        // Nach dem letzten Wurf sagen die Punkte nichts mehr, „Feld eintragen“ braucht den Platz
+        `${stich || other || roll >= max ? '' : dots}${small}</span></span>`,
       ok: !why,
       why,
       aria: PA_UI.cup(word, next),
@@ -633,6 +665,7 @@ function paMe(v: View): MeModel | MeOut | null {
   const me = pById(v, App.me);
   if (!me || !P.P[App.me]) return { out: PA_UI.out, cls: ['shme', 'pame'] };
   const pts = paPoints(v, App.me);
+  const saved = paSaved(v, App.me);
   const turn = v.phase === 'play' && turnId(v) === App.me;
   const over = v.phase === 'over';
   // Block eines Gegners (./peek.ts) liegt genau dort, wo mein offener Block läge, und verdrängt ihn so lange
@@ -652,7 +685,7 @@ function paMe(v: View): MeModel | MeOut | null {
       ...(open && PA.sheet ? ['pasheet'] : []),
       ...(peek ? ['papeeking'] : []),
     ],
-    say: PA_UI.meSay(turn, ptsText(pts)),
+    say: PA_UI.meSay(turn, ptsText(pts)) + (saved ? `, ${PA_UI.saved(saved)}` : ''),
   };
 }
 

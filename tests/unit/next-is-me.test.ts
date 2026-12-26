@@ -45,6 +45,14 @@ describe('nextIsMe', () => {
     expect(at(sz, 'p3', 1)).toBe(true);
   });
 
+  it('geht es bei Shithead andersherum, kommt der Platz davor', () => {
+    const st = table('shithead');
+    st.sh!.rev = true;
+    expect(at(st, 'p2', 3)).toBe(true);
+    expect(at(st, 'p2', 1)).toBe(false);
+    expect(at(st, 'p4', 0)).toBe(true);
+  });
+
   it('wer gerufen oder geklopft hat, kommt nicht mehr dran', () => {
     const st = table('cabo');
     st.cb!.cabo = 'p2';

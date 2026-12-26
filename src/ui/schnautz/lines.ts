@@ -67,6 +67,8 @@ export function bannerOf(r: SchnautzResult, nm: (id: string) => string, me: stri
   else {
     const head = r.reason === 'knock' ? K.knockWith(who, mine, val(by)) : K.has31(who, mine);
     if (!lo.length) line = `${head}. ${K.tie}`;
+    // „Unter 21 zahlt mit“: Verschiedene Werte verlieren, wer was hat, steht am Platz und die Folgen in den Plaketten
+    else if (lo.some((id) => r.vals[id]?.v !== r.vals[lo[0]]?.v)) line = `${head}.`;
     else if (by && lo.includes(by)) {
       const rest = lo.filter((id) => id !== by);
       line = `${head}${K.lowSelf(mine)}${rest.length ? `, ${K.same(names(rest), rest.length > 1, rest.includes(me))}` : ''}.`;

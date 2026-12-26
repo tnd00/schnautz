@@ -5,6 +5,7 @@ import {
   CB_PENALTY,
   CB_RESET_AT,
   CB_RESET_TO,
+  CB_ROUNDS,
   DEFAULT_RULES,
   DK_FIRST_MAX,
   DK_FULL_DECK,
@@ -14,6 +15,7 @@ import {
   PA_EXTRA,
   PA_EXTRA_BIG,
   PA_FIXED,
+  PA_SERVED,
   shWinMs,
 } from '../../game/constants';
 import type { GameKind, Rules, View } from '../../game/types';
@@ -61,6 +63,7 @@ function legendSh(rules: Rules): LegendItem[] {
   if (R.three) it.push(['3', 'See-through', 'Always playable. The card below it counts.']);
   if (R.seven) it.push(['7', 'Go lower', 'The next person must play 7 or lower.']);
   if (R.eight) it.push(['8', 'Skip', 'Every 8 makes someone else skip a turn.']);
+  if (R.nine) it.push(['9', 'Reverse', 'Every 9 reverses direction. With two people nothing happens.']);
   if (R.ten) it.push(['10', 'Burn', 'Always playable. The pile is gone and you go again.']);
   it.push(['4×', 'Bomb', 'Four of a kind in a row is a bomb and burns the pile. You go again.', 'e']);
   if (R.cut) {
@@ -79,6 +82,13 @@ function legendSh(rules: Rules): LegendItem[] {
     ]);
   }
   if (R.four && R.slow) it.push(['⏱️', 'More time', `You have ${shWinMs({ sh: R }) / 1000} seconds to throw in.`, 'e']);
+  if (R.luck)
+    it.push([
+      '🍀',
+      'Try your luck',
+      "Play the top card of the draw pile blind. If it doesn't fit, you pick up everything.",
+      'e',
+    ]);
   it.push(['A', 'Order', '2 to 10, then Jack, Queen, King and Ace.']);
   return it;
 }
@@ -135,6 +145,11 @@ function legendSchnautz(rules: Rules): LegendItem[] {
     ['31', 'Thirty-One', 'Show your cards at once, the round is over.', 'e'],
   ];
   if (rules.feuer) it.push(['🔥', 'Fire', 'Three Aces count 33. Everyone else loses a life.', 'e']);
+  if (rules.oneSwim)
+    it.push(['🛟', 'Only one swims', 'The first to run out of lives. After that you are out at once.', 'e']);
+  if (rules.low21)
+    it.push(['20', 'Under 21 pays too', 'With 20 or less you lose a life too. The best hand never does.', 'e']);
+  if (rules.noPass) it.push(['🚫', 'No passing', 'On your turn you swap or knock.', 'e']);
   return it;
 }
 
@@ -147,7 +162,13 @@ function legendCabo(rules: Rules): LegendItem[] {
       : ['K', 'King 13 or 0', 'Black counts 13, red counts 0 and is pure gold.', 'r'],
     ['7/8', 'Look', 'Draw from the deck, discard it and look at one of your cards.'],
     ['9/10', 'Spy', "Discard it and look at someone else's card."],
-    ['J/Q', 'Blind swap', "Discard it and swap one of your cards unseen for someone else's."],
+    [
+      'J/Q',
+      'Blind swap',
+      R.among
+        ? 'Discard it and swap two cards of two people unseen, yours can stay out of it.'
+        : "Discard it and swap one of your cards unseen for someone else's.",
+    ],
     ['2×', 'Swap a set', 'Swap in cards of the same value at once. Get it wrong and you take a penalty card.', 'e'],
     [
       '📣',
@@ -156,7 +177,10 @@ function legendCabo(rules: Rules): LegendItem[] {
       'e',
     ],
   ];
-  if (R.target >= CB_RESET_AT)
+  if (R.fifth) it.push(['+1', 'Wrong call', 'Call wrong and you start the next round with five cards.', 'e']);
+  if (R.rounds)
+    it.push([`${CB_ROUNDS}×`, 'Four rounds', `The game ends after round ${CB_ROUNDS}, the fewest points win.`, 'e']);
+  else if (R.target >= CB_RESET_AT)
     it.push([
       `${CB_RESET_AT}`,
       `Back to ${CB_RESET_TO}`,
@@ -218,7 +242,7 @@ function legendPasch(rules: Rules): LegendItem[] {
     it.push([
       '🎲',
       `Extra Yachts +${R.hundred ? PA_EXTRA_BIG : PA_EXTRA}`,
-      `Only once Yacht has ${PA_FIXED.pasch}.` +
+      `Only once Yacht has ${PA_FIXED.pasch}${R.served ? ` or ${PA_FIXED.pasch! + PA_SERVED}` : ''}.` +
         (R.order
           ? ''
           : R.force
@@ -228,7 +252,18 @@ function legendPasch(rules: Rules): LegendItem[] {
     ]);
   if (R.call) it.push(['📢', 'Call it', 'Before the second roll, call a box and only score there.', 'e']);
   if (R.order) it.push(['↓', 'Top to bottom', 'Always the topmost open box.', 'e']);
-  it.push(['🤝', 'Opening roll and roll-off', 'Highest roll starts, a tie for the win goes to a roll-off.', 'e']);
+  if (R.save) it.push(['3+', 'Save rolls', "Rolls you don't use are yours next time.", 'e']);
+  if (R.served && !R.short)
+    it.push([`+${PA_SERVED}`, 'Served', 'Four of a kind, full house, straight or Yacht on the first roll.', 'e']);
+  if (R.low) it.push(['min', 'Fewest points win', 'Zeros are good, bonus and extra Yachts hurt.', 'e']);
+  it.push([
+    '🤝',
+    'Opening roll and roll-off',
+    R.low
+      ? 'Highest roll starts, a tie for the win goes to the lowest roll.'
+      : 'Highest roll starts, a tie for the win goes to a roll-off.',
+    'e',
+  ]);
   return it;
 }
 

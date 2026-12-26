@@ -190,6 +190,7 @@ const SAMPLES: { [K in LogKind]: readonly Omit<Extract<LogEntry, { k: K }>, 'n'>
     { k: 'shplay', p: 'a', cards: ['H7', 'S7'], src: 'hand' },
     { k: 'shplay', p: 'a', cards: ['H7'], src: 'up' },
     { k: 'shplay', p: 'a', cards: ['H7'], src: 'down' },
+    { k: 'shplay', p: 'a', cards: ['H7'], src: 'deck' },
   ],
   shthrow: [
     { k: 'shthrow', p: 'a', cards: ['H4'], src: 'hand' },
@@ -211,7 +212,9 @@ const SAMPLES: { [K in LogKind]: readonly Omit<Extract<LogEntry, { k: K }>, 'n'>
   shblindfail: [
     { k: 'shblindfail', p: 'a', card: 'HK', cnt: 1 },
     { k: 'shblindfail', p: 'a', card: 'HK', cnt: 5 },
+    { k: 'shblindfail', p: 'a', card: 'HK', cnt: 5, src: 'deck' },
   ],
+  shturn: [{ k: 'shturn', p: 'a' }],
   shdone: [{ k: 'shdone', p: 'a', place: 1 }],
   shend: [{ k: 'shend', p: 'a' }, { k: 'shend' }],
   shbet: [{ k: 'shbet', p: 'a', on: 'b', onName: 'Tom & Jo', q: 2 }],
@@ -248,7 +251,10 @@ const SAMPLES: { [K in LogKind]: readonly Omit<Extract<LogEntry, { k: K }>, 'n'>
   ],
   dkout: [{ k: 'dkout', p: 'a', place: 2 }],
   dkend: [{ k: 'dkend', p: 'a' }, { k: 'dkend' }],
-  cbdeal: [{ k: 'cbdeal', r: 1, start: 'a' }],
+  cbdeal: [
+    { k: 'cbdeal', r: 1, start: 'a' },
+    { k: 'cbdeal', r: 2, start: 'b', five: 'a' },
+  ],
   cblook: [{ k: 'cblook', p: 'a', ids: [0, 1] }],
   cbdraw: [
     { k: 'cbdraw', p: 'a', from: 'pile', c: 'H5' },
@@ -271,6 +277,7 @@ const SAMPLES: { [K in LogKind]: readonly Omit<Extract<LogEntry, { k: K }>, 'n'>
   cbblind: [
     { k: 'cbblind', p: 'a', to: 'b', tn: 'Tom & Jo', id: 1, oid: 2 },
     { k: 'cbblind', p: 'a', to: 'b', tn: 'Tom & Jo', id: 1, oid: 2, king: true },
+    { k: 'cbblind', p: 'c', from: 'a', fn: 'Mia', to: 'b', tn: 'Tom & Jo', id: 1, oid: 2, at: 1, oat: 4 },
   ],
   cbking: [{ k: 'cbking', p: 'a', to: 'b', tn: 'Tom & Jo', id: 1, oid: 2 }],
   cbskip: [{ k: 'cbskip', p: 'a' }],

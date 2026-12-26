@@ -11,6 +11,7 @@ import {
   CB_PENALTY,
   CB_RESET_AT,
   CB_RESET_TO,
+  CB_ROUNDS,
   CB_TARGETS,
   CB_TWO_DECKS,
   DEFAULT_RULES,
@@ -26,6 +27,7 @@ import {
   PA_FIELDS,
   PA_FIXED,
   PA_ROLLS,
+  PA_SERVED,
   PA_SHORT,
   SH_TWO_DECKS,
   shWinMs,
@@ -119,12 +121,17 @@ const HOME: Record<string, string[]> = {
   dealerChoice: ['Ablauf'],
   knockFirst: ['Klopfen'],
   knockDouble: ['Klopfen'],
+  oneSwim: ['Leben und Schwimmen'],
+  low21: ['Leben und Schwimmen'],
+  noPass: ['Ablauf'],
   // Shithead, ohne eigenen Abschnitt erklärt Sonderkarten die Bombe
   two: ['Sonderkarten'],
   three: ['Sonderkarten'],
   seven: ['Sonderkarten'],
   ten: ['Sonderkarten'],
   eight: ['Sonderkarten'],
+  nine: ['Sonderkarten'],
+  luck: ['Ablauf'],
   four: ['4er reinwerfen', 'Sonderkarten'],
   // „Mehr Zeit“ heißt in Shithead und Spicker gleich
   slow: ['4er reinwerfen', 'Schnappen'],
@@ -146,6 +153,9 @@ const HOME: Record<string, string[]> = {
   king: ['Hausregeln aus Cambio', 'Fähigkeiten'],
   steal: ['Hausregeln aus Cambio', 'Schnappen'],
   guard: ['Hausregeln aus Cambio', 'Spick rufen'],
+  rounds: ['Ende'],
+  among: ['Fähigkeiten'],
+  fifth: ['Wertung'],
   // Pasch
   more: ['Weitere Pasche'],
   force: ['Weitere Pasche'],
@@ -154,6 +164,9 @@ const HOME: Record<string, string[]> = {
   order: ['Hausregeln an diesem Tisch', 'Hausregeln'],
   short: ['Kurze Partie'],
   drop: ['Würfel vom Tisch'],
+  save: ['Hausregeln an diesem Tisch', 'Hausregeln'],
+  served: ['Hausregeln an diesem Tisch', 'Hausregeln'],
+  low: ['Hausregeln an diesem Tisch', 'Hausregeln'],
 };
 
 /** Zeilen der Übersicht aus den Einträgen der Legende, damit ihre Texte nur in legend.ts stehen */
@@ -175,7 +188,7 @@ function timeText(g: GameKind, r: Rules): string {
     case 'schnautz':
       return `Jeder Zug hat ${s} Sekunden. ${ki} Solange Karten fliegen, steht die Uhr.`;
     case 'pasch':
-      return `Jeder Wurf hat ${s} Sekunden, in der ersten Runde ${paFirstSecs(s)}. Nach jedem Wurf beginnt die Uhr von vorn, nach dem dritten bleibt die Hälfte mehr zum Eintragen. ${ki}`;
+      return `Jeder Wurf hat ${s} Sekunden, in der ersten Runde ${paFirstSecs(s)}. Nach jedem Wurf beginnt die Uhr von vorn, nach dem ${(r.pa ?? DEFAULT_RULES.pa).save ? 'letzten' : 'dritten'} bleibt die Hälfte mehr zum Eintragen. ${ki}`;
     case 'cabo':
       return `Jeder Zug hat ${s} Sekunden, das Ansehen zu Beginn jeder Runde ${s * 2}. Legst du eine Karte mit Fähigkeit ab, bekommst du ${CB_POWER_SECS} Sekunden dazu. ${ki} Die Uhr beginnt erst, wenn die Karten vom Zug davor liegen.`;
     case 'shithead':
@@ -211,6 +224,10 @@ function rulesSh(R: ShRules): Secs {
   if (R.three) sp.push('Die 3 ist durchsichtig. Sie geht immer und für den Nächsten zählt die Karte darunter.');
   if (R.seven) sp.push('Nach einer 7 muss der Nächste 7 oder niedriger legen.');
   if (R.eight) sp.push('Jede 8 lässt eine andere Person aussetzen, gezählt wird reihum ohne dich.');
+  if (R.nine)
+    sp.push(
+      'Jede 9 dreht die Richtung, danach geht es andersherum weiter. Zwei auf einmal heben sich auf, zu zweit passiert nichts. Verbrennt der Stapel dabei, dreht sich auch nichts.',
+    );
   if (R.ten) sp.push('Die 10 geht immer und verbrennt den Stapel. Wer sie legt, ist gleich nochmal dran.');
   sp.push(
     'Vier gleiche Karten hintereinander sind eine Bombe und verbrennen den Stapel ebenfalls. Wer die vierte legt, ist gleich nochmal dran.' +
@@ -240,6 +257,11 @@ function rulesSh(R: ShRules): Secs {
         'Bei gleicher Karte rückt der Vorrang mit jeder Partie einen Platz weiter.',
       'Du legst eine oder mehrere Karten mit gleichem Wert auf den Stapel. Sie müssen gleich hoch oder höher sein als die oberste Karte. Danach ziehst du wieder auf drei Handkarten nach, solange der Nachziehstapel reicht.',
       'Kannst oder willst du nicht legen, nimmst du den ganzen Stapel auf und dein Zug ist vorbei.',
+      ...(R.luck
+        ? [
+            'Oder du probierst dein Glück. Solange der Nachziehstapel liegt, darfst du statt einer Handkarte blind seine oberste Karte spielen. Passt sie, gilt sie wie gelegt. Passt sie nicht, nimmst du den Stapel samt dieser Karte auf.',
+          ]
+        : []),
     ),
     sec(
       'Tischkarten',
@@ -420,6 +442,11 @@ function rulesCabo(R: CbRules): Secs {
       'Mit einer 9 oder 10 darfst du 🔍 spionieren. Du schaust dir eine Karte von jemand anderem an.',
       'Mit Bube oder Dame gibt es einen 🔀 Blindtausch. Du tauschst eine deiner Karten gegen eine fremde, angesehen wird dabei keine der beiden. Kanntest du deine Karte, weißt du danach, was jetzt drüben liegt. ' +
         (R.open ? 'Eine offene Karte bleibt dabei offen.' : 'Auch eine offene Karte kommt dabei verdeckt an.'),
+      ...(R.among
+        ? [
+            'An diesem Tisch darfst du beim Blindtausch auch die Karten von zwei anderen vertauschen und deine liegen lassen. Zwei Karten derselben Person tauschst du nie.',
+          ]
+        : []),
       'Das geht nur mit Karten, die du vom Stapel ziehst und gleich ablegst. Du darfst die Fähigkeit auch verfallen lassen.',
     ),
     sec(
@@ -434,7 +461,12 @@ function rulesCabo(R: CbRules): Secs {
       R.kami
         ? `Liegen bei jemandem genau zwei Damen und zwei schwarze Könige und sonst nichts, ist das Kamikaze. Alle anderen bekommen ${CB_KAMI} Punkte, die Person selbst 0. Das schlägt jeden Spick-Ruf.`
         : 'Kamikaze ist an diesem Tisch aus, zwei Damen und zwei schwarze Könige zählen ganz normal.',
-      ...(R.target >= CB_RESET_AT
+      ...(R.fifth
+        ? [
+            `Wer falsch ruft, beginnt die nächste Runde mit ${CB_HAND + 1} statt ${CB_HAND} Karten. Ansehen darf man trotzdem nur zwei. Hat jemand anderes Kamikaze, gibt es keine Karte extra.`,
+          ]
+        : []),
+      ...(R.target >= CB_RESET_AT && !R.rounds
         ? [
             `Wer genau auf ${CB_RESET_AT} Punkte kommt, fällt auf ${CB_RESET_TO} zurück. Das klappt bei jedem einmal pro Partie.`,
           ]
@@ -446,8 +478,11 @@ function rulesCabo(R: CbRules): Secs {
     ),
     sec(
       'Ende',
-      `Kommt jemand über ${R.target} Punkte, ist die Partie vorbei. Wer dann die wenigsten Punkte hat, gewinnt und wird Spicker-König. Die Krone bleibt, bis jemand anderes eine Partie Spicker gewinnt.`,
-      `Bei Gleichstand entscheidet die letzte Runde. Ist auch die gleich, gibt es keinen Sieger und die Krone bleibt, wo sie ist. Die Zielpunkte (${targets}) stellt der Gastgeber vor dem Start ein.`,
+      (R.rounds
+        ? `Nach ${CB_ROUNDS} Runden ist die Partie vorbei, Zielpunkte gibt es an diesem Tisch nicht.`
+        : `Kommt jemand über ${R.target} Punkte, ist die Partie vorbei.`) +
+        ` Wer dann die wenigsten Punkte hat, gewinnt und wird Spicker-König. Die Krone bleibt, bis jemand anderes eine Partie Spicker gewinnt.`,
+      `Bei Gleichstand entscheidet die letzte Runde. Ist auch die gleich, gibt es keinen Sieger und die Krone bleibt, wo sie ist.${R.rounds ? '' : ` Die Zielpunkte (${targets}) stellt der Gastgeber vor dem Start ein.`}`,
     ),
     R.snap
       ? sec(
@@ -496,7 +531,9 @@ function rulesSchnautz(r: Rules): Secs {
         ? 'Wer gibt, bekommt ein zweites Blatt. Nach einem Blick auf das erste Blatt entscheidet der Geber, ob er es behält oder blind das zweite nimmt. Das übrige Blatt kommt offen in die Mitte.'
         : 'Jeder bekommt drei Karten, drei weitere liegen offen in der Mitte.',
       'Wer die letzte Runde verloren hat, fängt an, auch in der nächsten Partie. Ganz am Anfang entscheidet der Zufall. Gegeben wird immer vom Platz davor.',
-      'Wer dran ist, tauscht eine Karte mit der Mitte, tauscht alle drei, schiebt oder klopft. Schieben alle nacheinander, kommen drei neue Karten in die Mitte.',
+      r.noPass
+        ? 'Wer dran ist, tauscht eine Karte mit der Mitte, tauscht alle drei oder klopft. Schieben gibt es an diesem Tisch nicht, auch nach dem Klopfen tauscht also jeder noch einmal.'
+        : 'Wer dran ist, tauscht eine Karte mit der Mitte, tauscht alle drei, schiebt oder klopft. Schieben alle nacheinander, kommen drei neue Karten in die Mitte.',
     ),
     jsec(
       'Klopfen',
@@ -504,7 +541,7 @@ function rulesSchnautz(r: Rules): Secs {
       'Wer mit dem eigenen Blatt zufrieden ist, klopft. Alle anderen haben danach noch genau einen Zug. Dann wird aufgedeckt.' +
         (r.knockFirst ? '' : ' Klopfen geht erst, wenn jeder einmal dran war.') +
         (r.knockDouble
-          ? ' Wer klopft und am Ende am wenigsten hat, verliert zwei Leben. Mit nur einem Leben heißt das sofort raus.' +
+          ? ` Wer klopft und ${r.low21 ? 'selbst zahlen muss' : 'am Ende am wenigsten hat'}, verliert zwei Leben. Mit nur einem Leben heißt das sofort raus.` +
             (r.feuer ? ' Bei Feuer ist es nur eins.' : '')
           : ''),
     ),
@@ -519,8 +556,15 @@ function rulesSchnautz(r: Rules): Secs {
       'Leben und Schwimmen',
       'Jeder startet mit ' +
         num(r.lives) +
-        ' Leben. Wer das letzte verliert, schwimmt und darf weiterspielen. Wer schwimmend noch einmal verliert, ist raus. Wer als Letzter übrig bleibt, gewinnt.',
-      'Haben alle gleich viel, verliert niemand. Bei Gleichstand am unteren Ende verlieren alle mit dem niedrigsten Wert.',
+        ' Leben. ' +
+        (r.oneSwim
+          ? 'Nur wer als Erstes keins mehr hat, schwimmt und darf weiterspielen. Trifft es mehrere in derselben Runde, schwimmen alle zusammen. Danach ist mit dem letzten Leben sofort Schluss.'
+          : 'Wer das letzte verliert, schwimmt und darf weiterspielen.') +
+        ' Wer schwimmend noch einmal verliert, ist raus. Wer als Letzter übrig bleibt, gewinnt.',
+      r.low21
+        ? 'Alle mit höchstens 20 verlieren ein Leben, dazu alle mit dem kleinsten Wert darüber. Das beste Blatt am Tisch zahlt nie und haben alle gleich viel, verliert niemand.' +
+            (r.feuer ? ' Bei Feuer zählt nur das Feuer.' : '')
+        : 'Haben alle gleich viel, verliert niemand. Bei Gleichstand am unteren Ende verlieren alle mit dem niedrigsten Wert.',
     ),
     sec(
       'Revanche',
@@ -553,11 +597,23 @@ function rulesPasch(R: PaRules): Secs {
       'Mit Joker-Pflicht muss ein weiterer Pasch zuerst in sein passendes oberes Feld. Erst wenn das voll ist, darf er nach unten.' +
         (R.call ? ' Auch ansagen darfst du dann nur, was du eintragen dürftest.' : ''),
     );
+  if (R.save)
+    house.push(
+      `Mit „Würfe aufsparen“ bleibt dir jeder Wurf, den du nicht brauchst. Trägst du gleich nach dem ersten ein, hast du beim nächsten Mal ${PA_ROLLS - 1} mehr. Du darfst sammeln, so viel du willst, nach der Partie verfällt der Rest.`,
+    );
+  if (R.served && !R.short)
+    house.push(
+      `Serviert heißt, die Kombination liegt schon nach dem ersten Wurf da. Viererpasch, Full House, Straßen und Pasch geben dann ${PA_SERVED} Punkte mehr, direkt im Feld. Ein Joker, der als Full House oder Straße zählt, bekommt nichts extra.`,
+    );
+  if (R.low)
+    house.push(
+      'Hier ist alles verkehrt herum, die wenigsten Punkte gewinnen. Bonus und weitere Pasche zählen wie immer und tun dann weh. Auch im Stechen gewinnt die kleinste Summe, nur beim Anwürfeln fangen weiter die meisten Augen an.',
+    );
   return [
     sec(
       'Worum es geht',
       `${word(PA_DICE)[0].toUpperCase()}${word(PA_DICE).slice(1)} Würfel, ${word(PA_ROLLS)} Würfe, ein Block. Wie Kniffel oder Yahtzee.`,
-      `Jeder hat einen Block mit ${fields} Feldern. Wer dran ist, würfelt und trägt danach genau ein freies Feld ein. Nach ${fields} Runden sind alle Blöcke voll, dann gewinnt, wer die meisten Punkte hat.`,
+      `Jeder hat einen Block mit ${fields} Feldern. Wer dran ist, würfelt und trägt danach genau ein freies Feld ein. Nach ${fields} Runden sind alle Blöcke voll, dann gewinnt, wer die ${R.low ? 'wenigsten' : 'meisten'} Punkte hat.`,
     ),
     jsec(
       'Anwürfeln',
@@ -567,8 +623,9 @@ function rulesPasch(R: PaRules): Secs {
     jsec(
       'Zug',
       'Dein Zug',
-      `Du würfelst mit ${word(PA_DICE)} Würfeln, bis zu ${word(PA_ROLLS)}mal. Nach jedem Wurf tippst du die Würfel an, die du behalten willst. Der Rest rollt beim nächsten Wurf neu. Gehaltene Würfel lassen sich vorher wieder freigeben.`,
-      'Eintragen darfst du nach jedem Wurf, du musst nicht alle Würfe nutzen. Passt der Wurf nirgends, streichst du ein Feld mit 0 Punkten. Das tut weh, gehört aber dazu.',
+      `Du würfelst mit ${word(PA_DICE)} Würfeln, bis zu ${word(PA_ROLLS)}mal${R.save ? ', mit gesparten Würfen öfter' : ''}. Nach jedem Wurf tippst du die Würfel an, die du behalten willst. Der Rest rollt beim nächsten Wurf neu. Gehaltene Würfel lassen sich vorher wieder freigeben.`,
+      'Eintragen darfst du nach jedem Wurf, du musst nicht alle Würfe nutzen. Passt der Wurf nirgends, streichst du ein Feld mit 0 Punkten. ' +
+        (R.low ? 'Genau das willst du an diesem Tisch.' : 'Das tut weh, gehört aber dazu.'),
     ),
     jsec(
       'Felder',
@@ -580,14 +637,14 @@ function rulesPasch(R: PaRules): Secs {
     ),
     sec(
       'Bonus',
-      `Kommst du oben auf mindestens ${PA_BONUS_AT} Punkte, gibt es ${PA_BONUS} Bonus obendrauf. Dafür reichen drei von jeder Sorte.`,
+      `Kommst du oben auf mindestens ${PA_BONUS_AT} Punkte, gibt es ${PA_BONUS} Bonus obendrauf. ${R.low ? 'An diesem Tisch willst du ihn lieber nicht.' : 'Dafür reichen drei von jeder Sorte.'}`,
     ),
     R.short
       ? null
       : more
         ? sec(
             'Weitere Pasche',
-            `Steht bei Pasch schon ${fx('pasch')}, gibt jeder weitere Pasch ${extra} Punkte obendrauf. ` +
+            `Steht bei Pasch schon ${fx('pasch')}${R.served ? ` oder ${fx('pasch') + PA_SERVED}` : ''}, gibt jeder weitere Pasch ${extra} Punkte obendrauf. ` +
               // Von oben nach unten: Nach dem Feld Pasch ist nur noch die Chance frei
               (R.order
                 ? 'Weil ihr von oben nach unten eintragt, ist dann nur noch die Chance frei, dort zählt er mit allen Augen.'
@@ -622,8 +679,8 @@ function rulesPasch(R: PaRules): Secs {
     jsec(
       'Ende',
       'Ende und Stechen',
-      'Sind alle Blöcke voll, zählen die Felder samt Bonus. Wer die meisten Punkte hat, gewinnt die Partie und bekommt die Krone 👑.',
-      `Liegen vorn mehrere gleichauf, gibt es ein Stechen. Alle mit der Höchstzahl werfen nacheinander selbst ${word(PA_DICE)} Würfel, die höhere Summe gewinnt. Ist auch die gleich, sticht nur noch, wer wieder vorn gleichauf liegt. Wer früher ausscheidet, steht in der Wertung weiter hinten.`,
+      `Sind alle Blöcke voll, zählen die Felder samt Bonus. Wer die ${R.low ? 'wenigsten' : 'meisten'} Punkte hat, gewinnt die Partie und bekommt die Krone 👑.`,
+      `Liegen vorn mehrere gleichauf, gibt es ein Stechen. Alle mit der ${R.low ? 'kleinsten Zahl' : 'Höchstzahl'} werfen nacheinander selbst ${word(PA_DICE)} Würfel, die ${R.low ? 'kleinere' : 'höhere'} Summe gewinnt. Ist auch die gleich, sticht nur noch, wer wieder vorn gleichauf liegt. Wer früher ausscheidet, steht in der Wertung weiter hinten.`,
     ),
     sec(
       'Die KI',
@@ -631,7 +688,7 @@ function rulesPasch(R: PaRules): Secs {
     ),
     sec(
       'Revanche',
-      'Wer am Ende die wenigsten Punkte hat, kann im Ergebnisfenster Revanche gegen den Sieger fordern. Das zählt als bereit, der Sieger wird gefragt. In der nächsten Partie gewinnt das Duell, wer den besseren Platz holt.',
+      `Wer am Ende die ${R.low ? 'meisten' : 'wenigsten'} Punkte hat, kann im Ergebnisfenster Revanche gegen den Sieger fordern. Das zählt als bereit, der Sieger wird gefragt. In der nächsten Partie gewinnt das Duell, wer den besseren Platz holt.`,
     ),
   ];
 }

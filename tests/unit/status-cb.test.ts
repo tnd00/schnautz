@@ -10,7 +10,7 @@ import { addPlayer, newState } from '../../src/game/state';
 import type { Action, CaboResult, Card, State, View } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
 import { App } from '../../src/ui/app';
-import { cbHintText, cbRole, cbSheet, cbStatus } from '../../src/ui/render/cabo';
+import { CBK, cbBtnAct, cbHintText, cbRole, cbSheet, cbStatus } from '../../src/ui/render/cabo';
 import { CB_TABLE } from '../../src/content/texts/table-cb';
 import type { Sheet } from '../../src/ui/render/result';
 import type { Status } from '../../src/ui/status';
@@ -158,6 +158,24 @@ describe('Statuszeile Cabo', () => {
     expect(statusFor(st, me).text).toBe('Blindtausch! | Alles gewählt. Tippe auf Blind tauschen.');
     // Fremde Fähigkeit, ohne KI-Zeichen im Nebensatz
     expect(statusFor(st, other(st)).text).toMatch(/ ist dran\. \| \w+ darf blind tauschen\.$/);
+  });
+
+  it('Fremde Karten tauschen: zwei Karten von zwei Leuten, die eigene ist nicht nötig', () => {
+    const st = play();
+    st.rules.cb.among = true;
+    const me = turnOf(st);
+    const [x, y] = st.players.map((p) => p.id).filter((id) => id !== me);
+    st.cb!.power = { by: me, kind: 'swap', c: 'HB' };
+    const wahl = 'Blindtausch! | Wähle zwei Karten von zwei Leuten, deine zählen mit. Angesehen wird keine.';
+    expect(statusFor(st, me).text).toBe(wahl);
+    App.cs.opp = { to: x, id: st.cb!.P[x][0].id };
+    expect(statusFor(st, me).text).toBe(wahl);
+    expect(cbBtnAct('cbblind')).toMatchObject({ id: -1, to: x });
+    App.cs.opp2 = { to: y, id: st.cb!.P[y][3].id };
+    expect(statusFor(st, me).text).toBe('Blindtausch! | Alles gewählt. Tippe auf Blind tauschen.');
+    const a = cbBtnAct('cbblind')!;
+    expect(a).toEqual({ type: 'cbblind', from: x, id: st.cb!.P[x][0].id, to: y, oid: st.cb!.P[y][3].id });
+    expect(cbWhyNot(viewFor(st, me), me, a)).toBeNull();
   });
 
   it('fremde gezogene Karte: von der Ablage mit Karte, vom Stapel ohne', () => {
@@ -447,6 +465,21 @@ describe('Ergebnisblatt Cabo', () => {
     expect(them.s.key).toBe('h');
     // Für alle anderen gibt es bei geschafftem Cabo keinen Spruch, dann fällt er weg statt leer Platz zu kosten
     expect(them.s.taunt).toBeNull();
+  });
+
+  it('Vier Runden: Nach der Zählshow heißt das Blatt „Runde 2 von 4“, sonst nur nach der Runde', () => {
+    const { played } = CBK;
+    CBK.played = () => true;
+    try {
+      for (const rounds of [false, true]) {
+        const st = finish({ h: LOW, a: MID, b: HIGH }, 'h');
+        st.round = 2;
+        st.rules.cb.rounds = rounds;
+        expect(sheetFor(st, 'h').s.title).toBe(rounds ? 'Runde 2 von 4' : 'Runde 2');
+      }
+    } finally {
+      CBK.played = played;
+    }
   });
 
   it('Cabo daneben: Strafpunkte in der Kernzahl, Satz für Rufer und andere', () => {

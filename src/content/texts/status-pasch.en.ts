@@ -4,7 +4,7 @@
 
 export const PA_STATUS = {
   roll: 'Roll the dice.',
-  /** Nach dem ersten oder zweiten Wurf */
+  /** Nach jedem Wurf, außer nach dem letzten */
   keep: 'Hold what you like. Then roll again or score a box right away.',
   last: 'No rolls left.',
   lastSub: 'Score a box. If nothing fits, scratch one.',
@@ -20,6 +20,10 @@ export const PA_STATUS = {
   watch: 'You join from the next game.',
   overSub: 'Results coming up.',
 } as const;
+
+/** Würfe aufsparen, hinter „Roll the dice.“: „You also have 2 saved rolls.“ */
+export const paSavedNow = (n: number): string =>
+  n === 1 ? 'You also have one saved roll.' : `You also have ${n} saved rolls.`;
 
 /** „Roll 2 of 3“ */
 export const paRollOf = (n: number, of: number): string => `Roll ${n} of ${of}`;

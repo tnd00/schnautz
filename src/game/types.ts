@@ -460,6 +460,8 @@ export interface ShState {
   bets?: Record<string, ShBet>;
   /** W36: Bomben (vier Gleiche verbrannt) je Platz in dieser Partie, fehlt ohne */
   bombs?: Record<string, number>;
+  /** „9 dreht die Richtung“: Es geht gerade gegen den Uhrzeigersinn, fehlt sonst */
+  rev?: true;
 }
 
 /** Krone für den letzten Sieger, Titel für den letzten Verlierer (Shithead), je Spiel */
@@ -558,6 +560,8 @@ export interface CbState {
   /** Wer diese Runde beginnt */
   start: string;
   decks: number;
+  /** „Falsch gerufen, fünf Karten“ (`cb.fifth`): Dieser Platz bekommt beim nächsten Austeilen eine Karte mehr */
+  five?: string;
 }
 
 /** Ein Platz aus fremder Sicht: Karte nur, wenn sie offen liegt oder die Runde vorbei ist */
@@ -606,7 +610,7 @@ export interface PaState {
   dice: number[];
   /** Gehalten, gleicher Index wie `dice`. Ein neuer Zug beginnt ohne gehaltene Würfel */
   held: boolean[];
-  /** Würfe im laufenden Zug, 0 bis PA_ROLLS */
+  /** Würfe im laufenden Zug, 0 bis PA_ROLLS, mit Guthaben mehr (paRollsOf in clock.ts) */
   roll: number;
   /** Zählt die Züge der Partie, jedes Eintragen zählt weiter. Schlüssel der Uhr (Uhr pro Zug wie cb.t) */
   t: number;
@@ -625,6 +629,8 @@ export interface PaState {
   s?: { top: string[]; ids: string[]; d: Record<string, number[]>; o?: Record<string, number>; k?: 'open' };
   /** Mit Ansage: das angesagte Feld dieses Zugs, fehlt sonst */
   c?: PaField;
+  /** Würfe aufsparen: gesparte Würfe je Platz-ID, ohne die Regel fehlt es */
+  sv?: Record<string, number>;
   /** Seit dem letzten Wurf schon geschüttelt (pashake loggt nur einmal je Wurf), fehlt sonst */
   shk?: boolean;
 }
@@ -651,7 +657,8 @@ export interface LastMove {
   thrown?: boolean;
 }
 
-export type ShSource = 'hand' | 'up' | 'down';
+/** `deck`: blind vom Nachziehstapel gespielt („Vom Stapel probieren“) */
+export type ShSource = 'hand' | 'up' | 'down' | 'deck';
 
 /** Was sich werfen lässt, ab Gummihuhn Kosmetik (W38) als Bild */
 export type TossItem =
@@ -756,7 +763,10 @@ export type LogEntry = LogBase &
     /** cut: außer der Reihe, jemand anderes war dran (nicht zu verwechseln mit rules.sh.cut, der Regel „Bombe einwerfen“) */
     | { k: 'shburn'; four: boolean; cut: boolean; cnt: number }
     | { k: 'shpickup'; cnt: number }
-    | { k: 'shblindfail'; card: Card; cnt: number }
+    /** `src`: vom Nachziehstapel probiert („Vom Stapel probieren“), fehlt bei einer verdeckten Tischkarte */
+    | { k: 'shblindfail'; card: Card; cnt: number; src?: 'deck' }
+    /** „9 dreht die Richtung“: Ab jetzt geht es andersherum */
+    | { k: 'shturn' }
     | { k: 'shdone'; place: number }
     | { k: 'shend'; hits?: Record<string, { q: number; name: string }> }
     | { k: 'shbet'; on: string; onName: string; q: number }
@@ -777,7 +787,8 @@ export type LogEntry = LogBase &
     /** six (2.10): Durak mit Krawatte (1) oder Schulterklappen (2), nur mit 36 Karten, unbeantwortete Sechsen beim
      * letzten Aufnehmen */
     | { k: 'dkend'; hits?: Record<string, { q: number; name: string }>; six?: 1 | 2 }
-    | { k: 'cbdeal'; r: number; start: string }
+    /** five (`cb.fifth`): Dieser Platz beginnt mit einer Karte mehr */
+    | { k: 'cbdeal'; r: number; start: string; five?: string }
     | { k: 'cblook'; ids?: number[] }
     | { k: 'cbdraw'; from: 'deck' | 'pile'; c?: Card }
     /** at und oat (W119): welche Karte in der Reihe, ab 1. Ohne diese Angabe wüsste nur Bescheid, wer den Tisch sieht */
@@ -785,7 +796,19 @@ export type LogEntry = LogBase &
     | { k: 'cbdiscard'; c: Card; power?: CbPower }
     | { k: 'cbpeek'; id?: number; at?: number }
     | { k: 'cbspy'; to: string; tn?: string; id?: number; at?: number }
-    | { k: 'cbblind'; to: string; tn?: string; id: number; oid: number; king?: boolean; at?: number; oat?: number }
+    /** from und fn (`cb.among`): `id` und `at` gehören zur Reihe von `from` statt zu der von `p` */
+    | {
+        k: 'cbblind';
+        to: string;
+        tn?: string;
+        id: number;
+        oid: number;
+        king?: boolean;
+        at?: number;
+        oat?: number;
+        from?: string;
+        fn?: string;
+      }
     | { k: 'cbking'; to: string; tn?: string; id: number; oid: number; at?: number; oat?: number }
     | { k: 'cbskip' }
     | { k: 'cbcabo' }
@@ -793,7 +816,7 @@ export type LogEntry = LogBase &
     | { k: 'cbround'; scores: Record<string, number>; caller: string | null; ok: boolean | null; kami: string | null }
     | { k: 'cbreset' }
     | { k: 'cbend'; again?: boolean }
-    /** Pasch: `p` würfelt, `d` sind alle fünf Würfel danach, `r` der Wurf im Zug (1 bis 3), `h` die gehaltenen Indizes */
+    /** Pasch: `p` würfelt, `d` sind alle fünf Würfel danach, `r` der Wurf im Zug (ab 1), `h` die gehaltenen Indizes */
     | { k: 'paroll'; d: number[]; r: number; h?: number[]; fl?: PaFling; s?: true; o?: true }
     /** Pasch mit Ansage: `p` sagt das Feld `f` an */
     | { k: 'pacall'; f: PaField }
@@ -801,8 +824,11 @@ export type LogEntry = LogBase &
     | { k: 'paopen'; d: Record<string, number[]>; first?: string }
     /** Pasch: `p` schüttelt den Becher, der Wurf folgt gleich (nur Klang und Bild, der Verlauf zeigt ihn nicht) */
     | { k: 'pashake' }
-    /** Pasch: `p` trägt `pts` Punkte bei `f` ein, `x`: Zusatzbonus eines weiteren Paschs (PA_EXTRA) */
-    | { k: 'pascore'; f: PaField; pts: number; x?: number }
+    /**
+     * Pasch: `p` trägt `pts` Punkte bei `f` ein, `x`: Zusatzbonus eines weiteren Paschs (PA_EXTRA), `srv`: serviert,
+     * in `pts` steckt PA_SERVED schon drin
+     */
+    | { k: 'pascore'; f: PaField; pts: number; x?: number; srv?: true }
     /** Pasch-Stechen bei Gleichstand vorn: `d` die fünf Würfel je Platz-ID dieser Runde (der Gastgeber würfelt), vor paend */
     | { k: 'pastich'; d: Record<string, number[]> }
     /** Pasch-Partieende wie cbend: `p` gewinnt (bei Gleichstand vorn nach dem Stechen), `again`: Krone verteidigt */
@@ -968,6 +994,8 @@ export type Action =
   | { type: 'shplay'; from: 'hand' | 'up'; idx: number[] }
   | { type: 'shpickup' }
   | { type: 'shblind'; i: number }
+  /** „Vom Stapel probieren“: oberste Karte vom Nachziehstapel blind spielen */
+  | { type: 'shtry' }
   | { type: 'shthrow' }
   | { type: 'shbomb' }
   | { type: 'shunlock'; id: number }
@@ -1005,7 +1033,8 @@ export type Action =
   /** Fähigkeit: eigene Karte ansehen, fremde ansehen, blind tauschen oder verzichten */
   | { type: 'cbpeek'; id: number }
   | { type: 'cbspy'; to: string; id: number }
-  | { type: 'cbblind'; id: number; to: string; oid: number }
+  /** Mit `from` (Zusatzregel `cb.among`) gehört `id` jemand anderem als mir und als `to` */
+  | { type: 'cbblind'; id: number; to: string; oid: number; from?: string }
   | { type: 'cbskip' }
   /** Schwarzer König (Hausregel): eine eigene und eine fremde Karte ansehen */
   | { type: 'cbking'; id: number; to: string; oid: number }
