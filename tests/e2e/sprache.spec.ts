@@ -41,7 +41,8 @@ test.beforeAll(async () => {
   server = spawn(
     process.execPath,
     [VITE, 'preview', '--outDir', EN_DIST, '--host', '127.0.0.1', '--port', String(EN_PORT), '--strictPort'],
-    { stdio: 'ignore' },
+    // Fehler zeigen, etwa ein belegter Port. Sonst sieht man nur, dass 30 Sekunden lang nichts antwortet
+    { stdio: ['ignore', 'ignore', 'inherit'] },
   );
   await expect
     .poll(

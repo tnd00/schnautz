@@ -82,6 +82,10 @@ test('Lädt das Stück von Spicker zweimal nicht, geht die Partie danach von sel
       isNativePlatform: () => true,
       getPlatform: () => 'ios',
     };
+    // Daran erkennt @capacitor/core die App, sobald es geladen ist (wie in stake-table.ts), sonst lädt die Seite doch neu
+    (window as unknown as { webkit: unknown }).webkit = {
+      messageHandlers: { bridge: { postMessage: () => undefined } },
+    };
   });
   // Fünf Sekunden ohne Netz ab dem ersten Versuch, der zweite nach drei Sekunden scheitert also auch
   let ab = 0;
