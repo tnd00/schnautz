@@ -26,13 +26,14 @@ import { applyCalm, calm } from '../../ui/prefs';
 import { render } from '../../ui/render/index';
 import { logLine, renderLog, shownLog } from '../../ui/render/log';
 import { SEQ } from '../../ui/shithead/sequence';
-import { noteInput, sfx } from '../../ui/sound';
+import { noteInput, sfx, sfxCalm, sfxCount } from '../../ui/sound';
 import { potSpec } from '../../ui/table/spec';
 import {
   type Drop,
   dropKey,
   type Geste,
   type Hit,
+  holdKey,
   type Kino,
   newBuilt,
   plain,
@@ -280,6 +281,7 @@ function stop(): void {
   watch.table = undefined;
   watch.scene = undefined;
   watch.fx = undefined;
+  watch.falls = undefined;
   hush(false);
   // Der Verlauf stand still, solange die App den Tisch zeigte (renderLog). Für sich, damit ein Fehler darin die Meldung
   // an die App (off) nicht aufhält
@@ -425,6 +427,11 @@ const str = (x: unknown): x is string => typeof x === 'string' && x.length > 0 &
 export function command(x: Record<string, unknown>): void {
   // W103: Der Zug-Ton „Wenn weg“ zählt auch, was in der App getippt wird
   if (x.t !== 'tisch') noteInput();
+  // Q26: Ein Tipp klingt leise, außer die Aktion spielt im selben Moment selbst etwas (wie im Browser, ui/music.ts)
+  if (x.t === 'antippen' || x.t === 'knopf') {
+    const n = sfxCount();
+    setTimeout(() => sfxCount() === n && sfx('tap', 0.6));
+  }
   switch (x.t) {
     case 'tisch':
       if (x.an === true) {
@@ -435,6 +442,7 @@ export function command(x: Record<string, unknown>): void {
         uncover();
         watch.table = schedule;
         watch.scene = hasScene;
+        watch.falls = Array.isArray(x.kann) && x.kann.includes('vomTisch');
         watch.fx = (v, e) => {
           if (!hasScene(v.game)) return;
           // W84: Den Ton spielt der Web-Teil selbst, die App zeigt, von wem er kommt, auch beim eigenen
@@ -448,11 +456,17 @@ export function command(x: Record<string, unknown>): void {
       }
       return;
     case 'antippen':
-      return str(x.id) ? tap(x.id, undefined, x.seq) : undefined;
+      // W127: Gehalten trifft nur, was `halten` trägt, nie den Tipp darunter
+      return str(x.id) ? tap(x.halten === true ? holdKey(x.id) : x.id, undefined, x.seq) : undefined;
     case 'knopf':
       return str(x.id) ? tap(x.id, str(x.wahl) ? x.wahl : undefined) : undefined;
     case 'geste':
-      return x.art === 'wurf' && str(x.id) ? swipe(x.id, x.a, x.v) : undefined;
+      if (!str(x.id)) return;
+      if (x.art === 'wurf') return swipe(x.id, x.a, x.v);
+      // Q27: Eine Karte hebt sich vom Tisch, ein Knopf wird gehalten oder losgelassen. Beides klingt nur
+      if (x.art === 'heben') sfx('lift', 0.8);
+      else if (x.art === 'halten' && S.on && App.view) GAMES[App.view.game]?.halten?.(App.view, x.id, x.an === true);
+      return;
     case 'ablegen':
       return str(x.von) && str(x.nach) ? drop(x.von, x.nach, x.seq) : undefined;
     case 'daneben':
@@ -471,6 +485,8 @@ function uncover(): void {
 }
 
 function fail(v: View | null, r: Reject | null, code?: string, text?: string): void {
+  // Wie am Web-Tisch (showReject). Während `sperre` bleibt es still, dort schluckt der Tisch den Tipp auch im Browser
+  if (r) sfxCalm('nope', 400);
   S.api?.post({
     e: 'error',
     op: 'tisch',
@@ -524,12 +540,27 @@ function swipe(id: string, a: unknown, schwung: unknown): void {
 /** Ablegen nur als Paar aus der Tabelle, geprüft gegen die aktuelle Ansicht wie beim Ziehen */
 function drop(von: string, nach: string, seq: unknown): void {
   const d = S.on ? S.drops.get(dropKey(von, nach)) : undefined;
-  const v = d && ready();
+  if (!d) return miss(von, nach);
+  const v = ready();
   if (!v) return;
   const r = dropOf(v, App.me, d.key, d.dst);
   if (!r.ok) return fail(v, r.r);
   S.api?.mine('tisch', r.a.type);
   GAMES[v.game]?.commit(v, r.a, S.shown.get(seq as number));
+}
+
+/**
+ * Q15: Die Karte landete auf etwas, das nicht in ihren Zielen steht. Gespielt wird dabei nie, die App bekommt nur den
+ * Grund, den am Web-Tisch das Etikett am Finger nennt. Kennt die Regel keinen eigenen, bleibt es still.
+ */
+function miss(von: string, nach: string): void {
+  const v = App.view;
+  if (!S.on || !v || locked()) return;
+  const key = [...S.drops].find(([k]) => k.startsWith(dropKey(von, '')))?.[1].key;
+  const dst = key && GAMES[v.game]?.ort?.(v, nach);
+  if (!dst) return;
+  const r = dropOf(v, App.me, key, dst);
+  if (!r.ok && !/^any\./.test(r.r.e)) fail(v, r.r);
 }
 
 /** Tipp daneben: Auswahl loslassen wie Escape am Tisch */

@@ -44,7 +44,7 @@ import { nameOf, schnautzResult } from './helpers';
 import { calm as calmPref } from './prefs';
 import { CBK } from './render/cabo';
 import { SZK } from './render/schnautz';
-import { sfx } from './sound';
+import { musicDuck, sfx } from './sound';
 import { annIcon } from './sign';
 
 /** Unsichtbarer Platzhalter, solange er dran ist, und die Partie, deren Durak-Zeitlupe schon wartet */
@@ -169,6 +169,8 @@ export function sceneEnd(v: View, fresh: readonly LogEntry[], gen: number): void
     releaseLog();
     unhide();
     ZER.stop = sfx(look.sfx);
+    // Am Web-Tisch schweigt die Musik während der ganzen Zeremonie (ZER.on), hier läuft keine
+    musicDuck(ZER_REVEAL_MS / 1000);
   };
   go();
 }

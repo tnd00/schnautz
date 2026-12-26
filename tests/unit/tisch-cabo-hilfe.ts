@@ -24,7 +24,15 @@ export type Teil = {
   uhr?: { restMs: number; vollMs: number };
   ziehen?: { ziele: { id: string; text: string }[] };
 };
-export type Feld = { id: string; teile: Teil[]; tap?: Tap; wahl?: boolean; ziel?: boolean; sag?: string };
+export type Feld = {
+  id: string;
+  teile: Teil[];
+  tap?: Tap;
+  wahl?: boolean;
+  ziel?: boolean;
+  halten?: true;
+  sag?: string;
+};
 export type Zone = {
   id: string;
   art: string;

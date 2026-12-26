@@ -9,7 +9,7 @@ import { App } from './app';
 import { muted } from './blocked';
 import { $opt, listJoin } from './dom';
 import { REMATCH_ANN_MS } from '../game/constants';
-import { beginBatch, chatBubble, emit, fixedLabel, noteBig, tauntLabel, toast } from './feedback';
+import { beginBatch, chatBubble, emit, fixedLabel, noteBig, tellSmall, toast } from './feedback';
 import { cueOf, type LevelCtx } from './levels';
 import { seatVia } from './band';
 import { SEAT } from '../content/texts/seat';
@@ -103,13 +103,13 @@ export function effects(prev: View, v: View, seqd = false): void {
   const duel = started ? duelRunning(v) : '';
   if (duel) {
     const wait = fresh.some((e) => e.k === 'rematch') ? REMATCH_ANN_MS + 300 : 600;
-    setTimeout(() => fixedLabel('duellbl', duel, $opt('#center'), 3200), wait);
+    setTimeout(() => tellSmall(duel, (t) => fixedLabel('duellbl', t, $opt('#center'), 3200)), wait);
   }
   // Ein Spruch zum ersten Tipp auf mich wartet, bis ich nicht mehr dran bin
   if (BETUI.pend && (BETUI.pend.games !== v.games || v.phase !== 'play')) BETUI.pend = null;
   if (BETUI.pend && !myTurn(v)) {
     sfxCalm('msg', 500, 0.7);
-    tauntLabel(BETUI.pend.text);
+    tellSmall(BETUI.pend.text);
     BETUI.pend = null;
   }
   const was = myMoveNow(prev) && !prev.sh?.win?.lock;

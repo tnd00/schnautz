@@ -18,6 +18,7 @@ import { PA_STICH_MS } from '../../src/ui/ceremony-plan';
 import { onCue } from '../../src/ui/feedback';
 import { paDropOf } from '../../src/ui/levels';
 import { stichTimes } from '../../src/ui/pasch/logic';
+import { STATUS } from '../../src/content/texts/status';
 import { PA } from '../../src/ui/pasch/table';
 import { setPref } from '../../src/ui/prefs';
 import { rngF, paSkipOpen } from './helpers';
@@ -345,7 +346,7 @@ describe('Szene Pasch je Lage', () => {
       etikett: { text: 'sagt Full House an', art: 'dran' },
       kurz: '0/13',
     });
-    expect(g.hinweis).toBeUndefined();
+    expect(g.hinweis).toEqual({ text: STATUS.soon });
   });
 
   it('Weiterer Pasch mit Pflicht: nur das obere Feld geht, die anderen sind gesperrt, der Zusatz steht am Feld', () => {
@@ -527,7 +528,7 @@ describe('Szene Pasch: Landung', () => {
     }
   });
 
-  it('Q4: Fällt ein Würfel vom Tisch, sagt es nur der Web-Tisch, in der App landen alle', () => {
+  it('Q4: Fällt ein Würfel vom Tisch, sagt es nur, wer es zeigt', () => {
     const st = spiel(2);
     const faellt = (n: number): boolean =>
       paDropOf({ k: 'paroll', n, d: [1, 2, 3, 5, 6] } as State['log'][number], st.rules.pa) !== null;
@@ -546,6 +547,28 @@ describe('Szene Pasch: Landung', () => {
     watch.scene = scene;
     off();
     expect(gesagt).toEqual([PA_SAY.drop.text]);
+  });
+
+  it('Q4: Kann die App ihn zeigen, fällt er im Kino, der Wurf dauert länger und der Spruch kommt beim Fallen', () => {
+    const st = spiel(2);
+    const d = [1, 2, 3, 5, 6];
+    const weg = (n: number): number | null => paDropOf({ k: 'paroll', n, d } as State['log'][number], st.rules.pa);
+    const n = Array.from({ length: 2000 }, (_, i) => st.n + 1 + i).find((x) => weg(x) !== null)!;
+    st.n = n - 1;
+    command({ t: 'tisch', an: true, v: 1, kann: ['vomTisch'] });
+    const s = flug(st, 'a', 'h', d);
+    const [schritt] = (s.kino as { schritte: J[] }).schritte;
+    const { flugMs } = schritt as { flugMs: number };
+    expect(schritt).toMatchObject({ art: 'wuerfeln', vomTisch: `mid:pa${weg(n)}` });
+    // Flug über den Rand, 520 ms Fallen, 120 ms Pause und ein neuer Flug
+    const ganz = (s.kino as { dauerMs: number }).dauerMs;
+    expect(ganz).toBeGreaterThan(flugMs + 900);
+    expect(warte(flugMs - 1).meldungen).toEqual([]);
+    expect(warte(100).meldungen).toEqual([`Mia ${PA_SAY.drop.text}`]);
+    expect(PA.land).toBe(true);
+    warte(ganz - flugMs);
+    expect(PA.land).toBe(false);
+    command({ t: 'tisch', an: true, v: 1 });
   });
 
   it('Meldung: kommt mit der Landung, auch bei gehaltenen Würfeln', () => {

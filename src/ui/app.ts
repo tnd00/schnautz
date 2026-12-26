@@ -30,11 +30,16 @@ export const watch: {
   table?: () => void;
   /** W78: Zeigt die App dieses Spiel gerade als Szene? Dann sieht niemand den Web-Tisch darunter, auch keine Show */
   scene?: (g: GameKind) => boolean;
+  /** Q4: Die App zeichnet den Würfel, der bei Pasch vom Tisch fällt (`kann` in `tisch an`) */
+  falls?: boolean;
   /** W81, W84: Emote, Wurf oder Klang am Tisch, sobald er ankommt (liveFx), auch während ein Ablauf die Ansicht zurückhält */
   fx?: (v: View, e: Extract<LogEntry, { k: 'emote' | 'toss' | 'sound' }>) => void;
   /** W102: In der App liegt der Stand `build` geladen bereit, `null`: Das Umschalten klappte nicht (src/ui/update.ts) */
   update?: (build: string | null) => void;
 } = {};
+
+/** Sieht man hier einen Würfel vom Tisch fallen? Sonst sagt dazu auch niemand etwas, weder Meldung noch KI */
+export const seesFall = (): boolean => !watch.scene?.('pasch') || !!watch.falls;
 
 /** Einmalige Animationen für das nächste Rendern. */
 export interface AnimFlags {

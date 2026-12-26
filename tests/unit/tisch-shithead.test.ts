@@ -15,7 +15,7 @@ import { viewFor } from '../../src/game/view';
 import { dragLabel } from '../../src/content/texts/drag';
 import { TABLE } from '../../src/content/texts/table';
 import { rejectText } from '../../src/content/texts';
-import { SH_SHEET } from '../../src/content/texts/status';
+import { SH_SHEET, STATUS } from '../../src/content/texts/status';
 import { SH_TABLE } from '../../src/content/texts/table-sh';
 import { TISCH_SH } from '../../src/content/texts/tisch-sh';
 import { SH_UI } from '../../src/content/texts/ui-sz-sh';
@@ -215,7 +215,8 @@ describe('Szene Shithead', () => {
     S.pile = ['SA'];
     S.P.h.hand = ['D5'];
     expect(hinweis()).toEqual({ text: TISCH_SH.noFit });
-    expect(hinweis('a')).toBeUndefined();
+    // Q10: Wer als Nächstes dran ist, erfährt es
+    expect(hinweis('a')).toEqual({ text: STATUS.soon });
     S.pile = ['C5'];
     S.P.h.hand = [];
     expect(hinweis()).toEqual({ text: TISCH_SH.upNow });

@@ -54,7 +54,7 @@ import {
   rollSeed,
   tileOf,
 } from '../../ui/pasch/table';
-import { appFlight, rollAct, rollMs, shakeLock, throwDice } from '../../ui/pasch/throw';
+import { appFlight, fallsAt, flugMs, rollAct, rollMs, shakeLock, throwDice } from '../../ui/pasch/throw';
 import type { NewTable } from '../../ui/table/spec';
 import type { BarButton } from '../../ui/table/types';
 import {
@@ -470,7 +470,13 @@ function kino(_prev: View, v: View, fresh: readonly LogEntry[]): Kino | undefine
   const k = zeilen?.lastIndexOf(e.p) ?? -1;
   const [zone, vor] = k < 0 ? ['schale', 'mid:pa'] : ['middle', `middle:${k}:`];
   const teile = los.map((i) => `${vor}${i}`);
-  return { dauerMs, schritte: [{ art: 'wuerfeln', beiMs: 0, dauerMs, zone, platz: e.p, augen, teile, a, v: schwung }] };
+  // Q4: `vomTisch` fliegt bis `flugMs` über den Rand, fällt und fliegt dann neu, bis der Schritt endet
+  const weg = k < 0 ? fallsAt(v, e) : null;
+  const fall = weg === null ? {} : { vomTisch: `${vor}${weg}`, flugMs: flugMs(e) };
+  return {
+    dauerMs,
+    schritte: [{ art: 'wuerfeln', beiMs: 0, dauerMs, zone, platz: e.p, augen, teile, a, v: schwung, ...fall }],
+  };
 }
 
 /**

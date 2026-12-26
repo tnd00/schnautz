@@ -13,7 +13,7 @@ import { reignOf } from '../../game/games';
 import { rj } from '../../game/reject';
 import { handValue, type SzMove, szWhyNot } from '../../game/schnautz';
 import { SZ_SHOW } from '../../game/schnautz-show';
-import type { Action, Card, LogEntry, Player, SchnautzResult, View } from '../../game/types';
+import type { Action, Card, HandValue, LogEntry, Player, SchnautzResult, Suit, View } from '../../game/types';
 import { ctxOfView } from '../../content/texts';
 import { dragLabel } from '../../content/texts/drag';
 import { STATUS } from '../../content/texts/status';
@@ -119,6 +119,9 @@ function pickCard(v: View, b: Built, row: Row, c: Card, i: number): J {
   });
 }
 
+/** Q18: In welcher Farbe der Wert liegt, als Buchstabe wie in den Karten. Fehlt bei 30½, 31 aus drei Gleichen und Feuer */
+const farbe = (x: HandValue): { farbe?: Suit } => (x.kind === 'normal' && x.suit ? { farbe: x.suit } : {});
+
 /** Handwert, bei gewählter Hand- und Mittelkarte mit dem Wert nach dem Tausch */
 function worth(v: View, hand: Card[], mine: boolean): J | undefined {
   const x = handValue(hand, v.rules);
@@ -128,10 +131,17 @@ function worth(v: View, hand: Card[], mine: boolean): J | undefined {
   if (mine && myTurn(v) && h != null && m != null) {
     const after = hand.slice();
     after[h] = v.middle[m];
-    const zahl = handValue(after, v.rules).v;
-    vorschau = { zahl, text: fmtVal(zahl) };
+    const w = handValue(after, v.rules);
+    vorschau = { zahl: w.v, text: fmtVal(w.v), ...farbe(w) };
   }
-  return { art: 'handwert', zahl: x.v, text: fmtVal(x.v), ...(x.v >= 30.5 ? { heiss: true } : {}), vorschau };
+  return {
+    art: 'handwert',
+    zahl: x.v,
+    text: fmtVal(x.v),
+    ...farbe(x),
+    ...(x.v >= 30.5 ? { heiss: true } : {}),
+    vorschau,
+  };
 }
 
 type Stage = ReturnType<NonNullable<typeof SZK.stage>>;

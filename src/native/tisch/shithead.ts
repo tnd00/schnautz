@@ -519,6 +519,7 @@ const FLUG_MS = 560;
 
 export const shithead: TischGame = {
   build,
+  ort: (_v, nach) => (nach === 'pile' ? { z: 'pile' } : undefined),
   kino,
   moment,
   commit: (_v, a) => send(a),

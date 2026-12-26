@@ -391,6 +391,29 @@ describe('Szene Spicker je Lage', () => {
     expect(net.doAct).toHaveBeenLastCalledWith({ type: 'cbsnap', id: st.cb!.P.b[1].id, to: 'b', top, give: sid });
   });
 
+  it('W127: Halten schnappt eigene Karten, fremde nur mit der Hausregel, und nur, solange es geht', () => {
+    for (const steal of [true, false]) {
+      const { st } = spiel(3, { snap: true, steal });
+      sit(st, 'a');
+      const s = pruefe('halten', st);
+      expect(felder(s, 'a')[0].halten).toBe(true);
+      expect(felder(s, 'b')[1].halten).toBe(steal ? true : undefined);
+      const top = st.cb!.pile.at(-1);
+      // Gehalten trifft nie den Tipp darunter und umgekehrt
+      command({ t: 'antippen', id: felder(s, 'b')[1].id });
+      expect(App.cs.opp).toBeNull();
+      command({ t: 'antippen', id: felder(s, 'b')[1].id, halten: true });
+      expect(App.cs.opp).toEqual(steal ? { to: 'b', id: st.cb!.P.b[1].id } : null);
+      sit(st, 'a');
+      szene();
+      command({ t: 'antippen', id: felder(s, 'a')[0].id, halten: true });
+      expect(net.doAct).toHaveBeenLastCalledWith({ type: 'cbsnap', id: st.cb!.P.a[0].id, top });
+      // Am eigenen Zug schnappt niemand per Halten
+      sit(st, 'h');
+      expect(felder(pruefe('halten-dran', st), 'h')[0].halten).toBeUndefined();
+    }
+  });
+
   it('W92: Der Schnapp gilt der Karte, die die App beim Tipp zeigte, auch wenn schon eine neue oben liegt', () => {
     const { st } = spiel(3, { snap: true, steal: true });
     const v0 = sit(st, 'a', { snap: true });
@@ -772,10 +795,23 @@ describe('Szene Spicker: Zählshow und Ende', () => {
       }
       vi.setSystemTime(t0 + plan.ms);
       if (over) {
-        // Alle Karten liegen, aber der Anlauf zur Krone läuft noch
+        // Q6: Alle Karten liegen, die Stände steigen zugleich auf den neuen, die Krone wartet noch
+        TISCH_STATE.prev = n;
         const s = pruefe('ende-verborgen', st);
-        expect(punkte(s)).toEqual(before);
+        expect(punkte(s)).toEqual(Object.fromEntries(st.players.map((p) => [p.id, p.cbp])));
+        expect(kinoOf(s).filter((k) => k.art === 'zaehlen')).toEqual(
+          st.players.flatMap((p) =>
+            before[p.id] === p.cbp
+              ? []
+              : [{ art: 'zaehlen', beiMs: 0, dauerMs: 900, platz: p.id, von: before[p.id], nach: p.cbp }],
+          ),
+        );
+        // a landet bei 116 und trägt „über 100!“
+        expect(kinoOf(s).filter((k) => k.art === 'markieren')).toMatchObject([{ ziel: 'a', text: 'über 100!' }]);
+        expect(plaetze(s).some((p) => p.zeichen || p.etikett)).toBe(false);
         expect(s.ergebnis).toBeUndefined();
+        // Nur einmal
+        expect(kinoOf(pruefe('ende-verborgen', st))).toEqual([]);
         App.zerHide = '';
       }
       const s2 = pruefe(`${name}-blatt`, st);

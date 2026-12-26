@@ -25,7 +25,17 @@ import { dkNudgeLit } from '../../ui/durak/nudge';
 import { nameOf, W } from '../../ui/helpers';
 import { calm } from '../../ui/prefs';
 import { lateOut } from '../../ui/render/marks';
-import { dkBtnState, dkFrom, dkMine, dkRole, dkSelected, dkSpec, dkTargets, type DkBtn } from '../../ui/render/durak';
+import {
+  dkBtnState,
+  dkFrom,
+  dkMine,
+  dkRole,
+  dkSelected,
+  dkSpec,
+  dkTargets,
+  selectionError,
+  type DkBtn,
+} from '../../ui/render/durak';
 import {
   barOf,
   type Built,
@@ -275,6 +285,9 @@ function middle(v: View, built: Built): J {
 /** W128: Ich muss verteidigen, oder die Partie wartet auf mich, ob ich nachlege oder passe */
 function note(v: View, D: DkView): J | undefined {
   const role = dkRole(v);
+  // Eine Auswahl, die so nicht geht, nennt erst ihren Grund
+  const err = selectionError(v, role);
+  if (err) return { text: why(v, err) };
   if (role === 'defend') return { text: TISCH.defend };
   if (role !== 'throw' || !dkWaiting(v).includes(App.me)) return undefined;
   return { text: D.take ? TISCH.pileTake(nameOf(v, D.def)) : TISCH.pile };
@@ -353,6 +366,11 @@ export const durak: TischGame = {
   commit(_v, a) {
     if (a.type === 'dkdefend') send(a, [a.i]);
     else if (a.type === 'dkattack' || a.type === 'dktransfer') send(a, a.idx);
+  },
+  ort(v, nach) {
+    if (nach === 'table') return { z: 'table' };
+    const i = v.dk?.table.findIndex((p) => `pair:${p.a}` === nach) ?? -1;
+    return i < 0 ? undefined : { z: 'pair', i };
   },
   away() {
     if (!App.ds.idx.length && App.ds.pair == null) return false;

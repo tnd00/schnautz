@@ -11,7 +11,7 @@ import { PA_DICE } from '../../game/constants';
 import type { Action, LogEntry, PaFling, View } from '../../game/types';
 import { ffwdAt } from '../../game/view';
 import { haptic } from '../a11y/haptic';
-import { App, watch as app } from '../app';
+import { App, seesFall, watch as app } from '../app';
 import { reduceMotion } from '../dom';
 import { calm } from '../prefs';
 import { sfx } from '../sound';
@@ -31,7 +31,7 @@ import {
   type Pt,
 } from './dice3d';
 import { skinAttr, skinOf } from './skin';
-import { heldIdx, PA, paWhy } from './table';
+import { heldIdx, openRows, PA, paWhy } from './table';
 
 export {
   cupAte,
@@ -48,9 +48,25 @@ type RollLog = Extract<LogEntry, { k: 'paroll' }>;
 const NOOP = (): void => undefined;
 const ALL = Array.from({ length: PA_DICE }, (_, i) => i);
 
-/** So lange fliegt dieser Wurf, bis der letzte geworfene Würfel liegt */
-export const rollMs = (e: RollLog): number =>
-  flightMs(e.fl?.v ?? TAP_FLING.v, PA_DICE - 1 - (e.s || e.o ? 0 : (e.h?.length ?? 0)));
+/** Ein Würfel fällt vom Tisch: so lange kullert er hinunter, und nach dieser Pause fliegt er neu */
+const FALL_MS = 520;
+const AGAIN_MS = 120;
+/** Würfel, die in diesem Wurf geflogen sind */
+const flown = (e: RollLog): number[] => (e.s || e.o ? ALL : ALL.filter((i) => !e.h?.includes(i)));
+
+/** Welcher Würfel dieses Wurfs vom Tisch fällt, null ohne. Nur aus der Schale, nicht in die Zeilen des Anwürfelns */
+export const fallsAt = (v: View | null, e: RollLog): number | null =>
+  v?.phase === 'play' && seesFall() && !openRows(v) ? paDropOf(e, v.rules.pa, ffwdAt(v.log) >= 0) : null;
+
+/** So lange fliegt der Wurf ohne den Würfel, der vom Tisch fällt */
+export const flugMs = (e: RollLog): number => flightMs(e.fl?.v ?? TAP_FLING.v, flown(e).length - 1);
+/** So lange fliegt dieser Wurf, bis der letzte geworfene Würfel liegt, auch der vom Tisch gefallene */
+export function rollMs(e: RollLog): number {
+  const i = fallsAt(App.view, e);
+  const v = e.fl?.v ?? TAP_FLING.v;
+  if (i === null) return flugMs(e);
+  return Math.max(flugMs(e), flightMs(v, flown(e).indexOf(i)) + FALL_MS + AGAIN_MS + flightMs(v, 0));
+}
 /**
  * So lange fliegt der Wurf als Kino in der App (W78). Der Web-Tisch darunter ist ruhig und ließe ihn sofort landen,
  * Punkte und Meldung kämen dann vor den Würfeln. 0 im Browser und mit „Ruhig“.
@@ -281,7 +297,7 @@ function fallOff(at: Pt, dir: Pt, n: number, z: number, size: number, mine: bool
       { transform: turn },
       { transform: `${turn} rotateX(${dir.y > 0 ? -160 : 160}deg) rotateY(${dir.x > 0 ? 120 : -120}deg)` },
     ],
-    { duration: 520, easing: 'ease-in', fill: 'forwards' },
+    { duration: FALL_MS, easing: 'ease-in', fill: 'forwards' },
   );
   const fall = el.animate(
     [
@@ -291,11 +307,11 @@ function fallOff(at: Pt, dir: Pt, n: number, z: number, size: number, mine: bool
         opacity: 0,
       },
     ],
-    { duration: 520, easing: 'cubic-bezier(.5,0,.9,.6)', fill: 'forwards' },
+    { duration: FALL_MS, easing: 'cubic-bezier(.5,0,.9,.6)', fill: 'forwards' },
   );
   fall.onfinish = () => el.remove();
   sfx('dieoff', mine ? 0.9 : 0.7);
-  return 520;
+  return FALL_MS;
 }
 
 /**
@@ -304,8 +320,7 @@ function fallOff(at: Pt, dir: Pt, n: number, z: number, size: number, mine: bool
  * Tisch (paDropOf) und wird gleich neu geworfen, bei allen gleich.
  */
 export function flyIn(v: View, e: RollLog, done: () => void = NOOP): void {
-  const kept = new Set(e.s || e.o ? [] : (e.h ?? []));
-  const idx = ALL.filter((i) => !kept.has(i));
+  const idx = flown(e);
   const mine = e.p === App.me;
   const w = skinOf(v, e.p);
   const els = idx.map((i) => document.querySelector<HTMLElement>(`#center .ptray .pdie[data-i="${i}"]`));
@@ -326,8 +341,17 @@ export function flyIn(v: View, e: RollLog, done: () => void = NOOP): void {
     }
     // Auch beim Anwürfeln und Stechen, dort wartet die Summe
     PA.land = true;
-    setTimeout(() => impact(mine, 0), ms * IMPACT);
-    setTimeout(fin, ms);
+    // Jeder Würfel schlägt für sich auf, der vom Tisch gefallene am Ende noch einmal
+    const at = (i: number, f: () => void): unknown => setTimeout(f, i);
+    const s = e.fl?.v ?? TAP_FLING.v;
+    const fall = fallsAt(v, e);
+    idx.forEach((i, k) => {
+      at(flightMs(s, k) * IMPACT, () => impact(mine, k));
+      if (i !== fall) return;
+      at(flightMs(s, k), () => sfx('dieoff', mine ? 0.9 : 0.7));
+      at(ms - flightMs(s, 0) * (1 - IMPACT), () => impact(mine, 0));
+    });
+    at(ms, fin);
     return;
   }
   const fl = e.fl ?? p?.fl ?? TAP_FLING;
@@ -342,7 +366,7 @@ export function flyIn(v: View, e: RollLog, done: () => void = NOOP): void {
     e.s || e.o ? document.querySelector(`#center .pstichs .pstich[data-pid="${CSS.escape(e.p ?? '')}"] b`) : null;
   const sum = chip?.textContent ?? '';
   if (chip) chip.textContent = '…';
-  const drop = v.phase === 'play' ? paDropOf(e, v.rules.pa, ffwdAt(v.log) >= 0) : null;
+  const drop = fallsAt(v, e);
   let left = idx.length;
   if (!left) fin();
   const landed = (i: number): void => {
@@ -414,7 +438,7 @@ export function flyIn(v: View, e: RollLog, done: () => void = NOOP): void {
             () => impact(mine, 0),
             () => landed(i),
           );
-        }, wait + 120);
+        }, wait + AGAIN_MS);
       },
     );
   });

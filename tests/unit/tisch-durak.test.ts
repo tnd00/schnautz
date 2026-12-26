@@ -395,6 +395,34 @@ describe('Kennungstabelle', () => {
     expect(mine).not.toHaveBeenCalled();
   });
 
+  it('Q15: Auf dem falschen Angriff nennt die Antwort den Grund der Regel, gespielt wird nie', () => {
+    const D = st.dk!;
+    Object.assign(D, {
+      att: 'a',
+      def: 'h',
+      table: [
+        { a: 'C8', by: 'a' },
+        { a: 'HK', by: 'a' },
+      ],
+      done: [],
+    });
+    D.P.h = ['C9', 'H8'];
+    App.view = viewFor(st, 'h');
+    flush();
+    expect(TISCH_STATE.drops.has(dropKey('hand:C9', 'pair:C8'))).toBe(true);
+    post.mockReset();
+    command({ t: 'ablegen', von: 'hand:C9', nach: 'pair:HK' });
+    expect(post.mock.calls.map((c) => c[0])).toEqual([
+      { e: 'error', op: 'tisch', code: expect.stringMatching(/^dk\./), text: 'Die Karte schlägt das nicht.' },
+    ]);
+    // Ein Ort ohne Regel und eine Karte, die es nicht gibt, bleiben still
+    post.mockReset();
+    command({ t: 'ablegen', von: 'hand:C9', nach: 'counter' });
+    command({ t: 'ablegen', von: 'hand:XX', nach: 'pair:HK' });
+    expect(post).not.toHaveBeenCalled();
+    expect(mine).not.toHaveBeenCalled();
+  });
+
   it('anderes Spiel: an:false mit grund spiel einmal je Partie, in der Lobby nichts', () => {
     // Ein Spiel, das diese Fassung noch nicht als Szene kennt
     App.view = { ...viewFor(st, 'h'), game: 'neu' as GameKind };

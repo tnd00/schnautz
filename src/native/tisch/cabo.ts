@@ -10,12 +10,13 @@
  */
 import { cbPower, cbValAt, cbWhyNot } from '../../game/cabo';
 import { CB_SHOW } from '../../game/cabo-show';
-import { CB_PENALTY, CB_REVEAL_MS } from '../../game/constants';
+import { CB_PENALTY, CB_RESET_AT, CB_REVEAL_MS } from '../../game/constants';
 import { cbDropOf, cbDropsFor, type CbDragKey } from '../../game/drop/cabo';
 import type { DropKey } from '../../game/drop';
 import { reignOf } from '../../game/games';
 import { rj } from '../../game/reject';
 import type { Action, Card, CbSlotView, CbView, LogEntry, Player, View } from '../../game/types';
+import { ZER_TEXT } from '../../content/texts/ceremony';
 import { CB_POWER } from '../../content/texts/common';
 import { dragLabel } from '../../content/texts/drag';
 import { CB_UI } from '../../content/texts/status-cb';
@@ -25,7 +26,20 @@ import { CB_KINO } from '../../content/texts/table-cb-kino';
 import { TISCH_CB } from '../../content/texts/tisch-cb';
 import { App, watch } from '../../ui/app';
 import { cardName } from '../../ui/cards';
-import { cbButton, cbCallNow, cbDragSend, cbTapAway, cbTapMine, cbTapOpp } from '../../ui/cabo/input';
+import { CALL_MS } from '../../ui/cabo/hold';
+import {
+  cbButton,
+  cbCallNow,
+  cbDragSend,
+  cbHoldSnap,
+  cbStealPick,
+  cbTapAway,
+  cbTapMine,
+  cbTapOpp,
+} from '../../ui/cabo/input';
+import { drum } from '../../ui/cabo/kino';
+import { CB_CLIMB_MS, CB_RUN_MS } from '../../ui/ceremony-plan';
+import { num } from '../../ui/dom';
 import { nameOf } from '../../ui/helpers';
 import {
   CBK,
@@ -53,6 +67,7 @@ import {
   card,
   dropKey,
   type Hit,
+  holdKey,
   type J,
   type Kino,
   newBuilt,
@@ -61,6 +76,7 @@ import {
   seatOf,
   seatsOf,
   sheetOf,
+  symOf,
   type TischGame,
   why,
 } from './base';
@@ -75,6 +91,17 @@ const SHOW = { key: '', zu: [] as string[], pts: {} as Record<string, number>, s
 const SPUR_MS = 5000;
 const SPUR = { key: '', ids: [] as string[], bis: 0 };
 const rundeOf = (v: View): string => `${v.games}.${v.round}`;
+
+/**
+ * Q6: Vor der Krönung steigen alle Gesamtstände zugleich vom Stand vor der letzten Runde auf den neuen, wie climb in
+ * src/ui/ceremony-kino.ts. `neu`, solange das Kino dazu noch aussteht. Danach zeigen die Plätze den neuen Stand, die
+ * Krone wartet weiter auf die Enthüllung.
+ */
+const STIEG = { key: '', neu: false };
+const gestiegen = (v: View): boolean => v.phase === 'over' && STIEG.key === `${App.code}.${rundeOf(v)}`;
+
+/** Q27: laufender Trommelwirbel, solange die App „Spick!“ hält */
+let still: (() => void) | null = null;
 
 const slotId = (owner: string, id: number): string => `cb:${owner}:${id}`;
 /** Die Karte auf dem Platz. Die Kennung hängt am Platz und bleibt, wenn die Karte wechselt */
@@ -190,6 +217,8 @@ function field(v: View, b: Built, p: Player, s: CbSlotView, i: number): J {
     tap = r ? { ok: false, grund: why(v, r) } : { ok: true, leuchten: true };
     b.hits.set(id, tapOpp(p.id, s.id));
   }
+  const halten = kannHalten(v, p.id);
+  if (halten) b.hits.set(holdKey(id), haltIt(p.id, s.id));
   // Eine gewählte Karte nimmt alle gewählten mit, eine andere zieht allein (src/ui/cabo/drag.ts)
   const ids = App.cs.ids.includes(s.id) ? App.cs.ids.slice() : [s.id];
   const drag =
@@ -212,6 +241,7 @@ function field(v: View, b: Built, p: Player, s: CbSlotView, i: number): J {
         : { id: teil, art: 'karte', bild: null, sag: TABLE.back, ...drag, ...spur },
     ],
     ...(tap ? { tap } : {}),
+    ...(halten ? { halten: true } : {}),
     ...(v.phase === 'play' ? { ziel: true } : {}),
     ...(wahl ? { wahl: true } : {}),
     sag: name + (c ? `: ${say(v, c)}` : CB_TABLE.hidden) + (open ? CB_TABLE.openSay : ''),
@@ -231,7 +261,7 @@ function seat(v: View, p: Player, C: CbView, b: Built): J {
   // Die Zählshow der letzten Runde läuft noch: Krone und `vorn` warten, auch wenn die Zeremonie nicht geladen hat und
   // App.zerHide leer ist. Am Rundenende bleibt der König König
   const late = v.phase === 'over' && counting();
-  const pts = CBK.pts?.(v, p) ?? cbShownPoints(v, p);
+  const pts = gestiegen(v) ? num(p.cbp) : (CBK.pts?.(v, p) ?? cbShownPoints(v, p));
   // Vier Runden (Zusatzregel): Es gibt kein Ziel, also weder „noch 12“ noch `max`
   const target = v.rules.cb?.rounds ? undefined : (v.rules.cb?.target ?? 100);
   const rest = target === undefined ? 0 : target - pts;
@@ -316,6 +346,7 @@ function middle(v: View, C: CbView, b: Built): J {
     : C.power
       ? CB_POWER[C.power.kind].name
       : '';
+  const kraft = pw ?? C.power?.kind;
   return {
     titel: own(m?.cap ?? ''),
     sag: own(m?.label ?? ''),
@@ -335,6 +366,8 @@ function middle(v: View, C: CbView, b: Built): J {
         sag: h?.c ? TISCH_CB.held(say(v, h.c)) : C.power ? TISCH_CB.power(text) : TISCH_CB.holdEmpty,
         felder: text ? [{ id: 'hold:feld', teile }] : [],
         ...(text ? { text } : { leer: CB_UI.drawn }),
+        // Q22: Zeichen der Fähigkeit
+        ...(kraft ? { symbol: symOf(CB_POWER[kraft].sign) } : {}),
         ...ziel,
       },
       {
@@ -360,6 +393,26 @@ function middle(v: View, C: CbView, b: Built): J {
     ],
   };
 }
+
+/** W127: Schnappen per Halten, eigene Karten immer, fremde nur mit der Hausregel (canHold in src/ui/cabo/hold.ts) */
+const kannHalten = (v: View, owner: string): boolean =>
+  cbRole(v) === 'wait' && cbCanSnap(v) && !App.cs.snap && (owner === App.me || !!v.rules.cb?.steal);
+const haltIt =
+  (owner: string, id: number): Hit =>
+  (v, t) => {
+    if (!v.cb?.P[owner]?.some((s) => s.id === id)) return t.fail(v, rj('any.cardGone'));
+    if (!kannHalten(v, owner)) return;
+    const top = topSeen(v, t.seen);
+    if (owner === App.me) {
+      t.mine('cbsnap');
+      return cbHoldSnap(id, top);
+    }
+    const no = cbWhyNot(v, App.me, { type: 'cbsnap', id, to: owner, top });
+    // Welche eigene Karte ich dafür abgebe, wähle ich danach
+    if (no && no.e !== 'cb.pickGive') return t.fail(v, no);
+    if (!cbMine(v)?.length) t.mine('cbsnap');
+    cbStealPick(owner, id, top, true);
+  };
 
 /** Knopf-Felder, die nur Spicker braucht */
 function extra(k: BarButton): J {
@@ -411,6 +464,8 @@ function build(v: View): Built {
   if (!C) throw new Error('Spicker ohne Stand');
   // Neue Runde oder neuer Tisch: Die letzte Zählshow zählt nicht mehr
   if (v.phase === 'peek' || v.phase === 'play') SHOW.key = '';
+  if (App.zerHide && v.phase === 'over' && !counting() && !gestiegen(v))
+    Object.assign(STIEG, { key: `${App.code}.${rundeOf(v)}`, neu: true });
   const show = counting();
   const status: typeof cbSpec.status = (x) => (show ? { main: CB_KINO.show, sub: '', tone: 'over' } : cbSpec.status(x));
   const st = status(v);
@@ -560,10 +615,45 @@ function counted(v: View, C: CbView): Schritt[] {
   );
 }
 
+/** Anlauf vor der Krönung. Wer genau auf dem Ziel landet und zurückfällt, zählt erst bis dorthin und dann hinunter */
+function steigen(v: View): Schritt[] {
+  const los = STIEG.neu && !!App.zerHide;
+  STIEG.neu = false;
+  const r = v.result?.reason === 'cabo' ? v.result : null;
+  if (!los || !r) return [];
+  const ziel = v.rules.cb?.rounds ? Infinity : num(v.rules.cb?.target ?? 100);
+  return v.players.flatMap((p): Schritt[] => {
+    if (!(p.id in r.scores)) return [];
+    const reset = r.resets.includes(p.id);
+    const oben = reset ? CB_RESET_AT : num(r.totals[p.id]);
+    const von = Math.max(0, oben - num(r.scores[p.id]));
+    const nach = num(p.cbp);
+    const zahl = (beiMs: number, dauerMs: number, a: number, z: number): Schritt[] =>
+      a === z ? [] : [{ art: 'zaehlen', beiMs, dauerMs, platz: p.id, von: a, nach: z }];
+    const halb = CB_CLIMB_MS / 2;
+    const drueber: Schritt[] =
+      nach > ziel
+        ? [
+            {
+              art: 'markieren',
+              beiMs: CB_CLIMB_MS,
+              dauerMs: CB_RUN_MS - CB_CLIMB_MS,
+              ziel: p.id,
+              text: ZER_TEXT.over(ziel),
+              ton: 'schlecht',
+            },
+          ]
+        : [];
+    return reset
+      ? [...zahl(0, halb, von, oben), ...zahl(halb, halb, oben, nach)]
+      : [...zahl(0, CB_CLIMB_MS, von, nach), ...drueber];
+  });
+}
+
 function kino(prev: View, v: View, fresh: readonly LogEntry[]): Kino | undefined {
   const C = v.cb;
   if (!C) return undefined;
-  const show = v.phase === 'end' || v.phase === 'over' ? counted(v, C) : [];
+  const show = v.phase === 'end' || v.phase === 'over' ? [...counted(v, C), ...steigen(v)] : [];
   const schritte = [...(prev.round === v.round ? moves(v, C, fresh) : []), ...show].sort((a, b) => a.beiMs - b.beiMs);
   return schritte.length ? { dauerMs: Math.max(...schritte.map((s) => s.beiMs + s.dauerMs)), schritte } : undefined;
 }
@@ -571,6 +661,17 @@ function kino(prev: View, v: View, fresh: readonly LogEntry[]): Kino | undefined
 export const cabo: TischGame = {
   build,
   kino,
+  ort(v, nach) {
+    if (nach === 'pile' || nach === 'hold') return { z: nach };
+    for (const [owner, row] of Object.entries(v.cb?.P ?? {}))
+      for (const s of row) if (slotId(owner, s.id) === nach) return { z: 'slot', owner, id: s.id };
+    return undefined;
+  },
+  halten(v, id, an) {
+    still?.();
+    still =
+      an && id === 'cbcabo' && cbRole(v) === 'draw' && !cbWhyNot(v, App.me, { type: 'cbcabo' }) ? drum(CALL_MS) : null;
+  },
   commit: (v, a, seen) => cbDragSend(a.type === 'cbsnap' ? { ...a, top: topSeen(v, seen) } : a),
   away() {
     // Wie am Web-Tisch: Während der Zählshow überspringt der Tipp sie. Beides zeichnet schon selbst neu

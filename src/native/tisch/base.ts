@@ -6,7 +6,7 @@
  */
 import type { DragKey, DropKey } from '../../game/drop';
 import { rankOf, suitOf } from '../../game/cards';
-import { betPart, shBetCandidates, shCanBet } from '../../game/bets';
+import { betPart, shBetCandidates, shBetQuote, shBetsOn, shCanBet } from '../../game/bets';
 import { LOSER_NAME, reignOf } from '../../game/games';
 import type { Reject } from '../../game/reject';
 import type { Action, Card, GameKind, LogEntry, Player, View } from '../../game/types';
@@ -24,7 +24,7 @@ import { App } from '../../ui/app';
 import { cardName } from '../../ui/cards';
 import { esc, num } from '../../ui/dom';
 import type { CueEvent, Msg } from '../../ui/feedback';
-import { nameOf, pById, seatOrder } from '../../ui/helpers';
+import { nameOf, nextIsMe, pById, seatOrder } from '../../ui/helpers';
 import { nextMs } from '../../ui/nextround';
 import { cardsLeft } from '../../ui/render/bets';
 import { labeled, lateOut, loserCount } from '../../ui/render/marks';
@@ -90,6 +90,10 @@ export interface TischGame {
   moment?(c: CueEvent, m: Msg): Kino | undefined;
   /** Gültiger Abwurf, schon geprüft mit dropOf: über die send() des Spiels schicken */
   commit(v: View, a: Action, seen?: View): void;
+  /** Q15: Ziel zu einer Kennung der Szene, auch wenn die gezogene Karte dort nicht hindarf. Nur für den Grund */
+  ort?(v: View, nach: string): DropKey | undefined;
+  /** Q27: Ein Knopf wird gehalten (`an`) oder losgelassen, nur für den Klang dazu */
+  halten?(v: View, id: string, an: boolean): void;
   /** Tipp daneben: Auswahl loslassen. true, wenn es eine gab, dann zeichnet ./index.ts neu */
   away(): boolean;
 }
@@ -97,6 +101,9 @@ export interface TischGame {
 export const newBuilt = (): Built => ({ szene: {}, hits: new Map(), drops: new Map(), gesten: new Map() });
 
 export const dropKey = (von: string, nach: string): string => `${von}\u0000${nach}`;
+
+/** W127: Eintrag in `hits` für ein Feld mit `halten` */
+export const holdKey = (id: string): string => dropKey(id, 'halten');
 
 /**
  * HTML aus eigenem Code (Status, Blatt) als Klartext: Auszeichnung weg, Entities zurück, nur die aus `esc` und nbsp. Namen
@@ -167,6 +174,10 @@ const SYMBOL: Readonly<Record<string, string>> = {
   '🎯': 'treffer',
   '🙈': 'niete',
   '🎩': 'zylinder',
+  // Fähigkeiten in Spicker (Q22)
+  '👁️': 'auge',
+  '🔍': 'lupe',
+  '🔀': 'tausch',
 };
 export const symOf = (ch: string | undefined): string | undefined =>
   ch && Object.hasOwn(SYMBOL, ch) ? SYMBOL[ch] : undefined;
@@ -372,11 +383,19 @@ function quickNote(quick = ''): J | undefined {
 function offNote(v: View, st: Status): J | undefined {
   const say = plain(`${st.main} ${st.sub}`);
   const skip = st.quick?.includes('data-act="skip"') ? plain(st.quick) : '';
-  const p = v.players.find((q) => {
+  // Der längste Name zuerst: „Jo“ steckt auch in „Jonas“
+  const lang = v.players.slice().sort((a, b) => b.name.length - a.name.length);
+  const p = lang.find((q) => {
     const name = esc(q.name);
     return !q.online && !q.bot && q.id !== App.me && (say.includes(plain(offline(name))) || skip.includes(plain(name)));
   });
   return p && { text: `${offline(p.name)} ${OFFLINE_WAIT}` };
+}
+
+/** Q10: Ich bin als Nächstes dran. Zu zweit ist das immer so, dann sagt es nichts */
+function soonNote(v: View): J | undefined {
+  const da = v.players.filter((p) => !p.out && !v.sh?.finished.includes(p.id));
+  return da.length > 2 && nextIsMe(v) ? { text: STATUS.soon } : undefined;
 }
 
 /** Shithead und Durak: Ich bin fertig und kann noch tippen, wer verliert */
@@ -397,8 +416,16 @@ function betOf(v: View, b: Built): J[] {
   const cands = new Set(shBetCandidates(v).map((p) => p.id));
   const optionen = seatOrder(v)
     .filter((p) => cands.has(p.id))
-    .map((p) => ({ id: p.id, text: p.name, zusatz: BET_UI.cards(cardsLeft(v, p.id)) }));
-  const auswahl = { titel: plain(BET_UI.head(LOSER_NAME[v.game])), optionen };
+    .map((p) => ({
+      id: p.id,
+      text: p.name,
+      zusatz: BET_UI.cards(cardsLeft(v, p.id)),
+      tipps: shBetsOn(v, p.id).length,
+    }));
+  // Q17: Was ein Treffer jetzt bringt, wie im Fenster am Web-Tisch
+  const q = shBetQuote(v);
+  const unter = `${BET_UI.quote(q)} ${q > 1 ? BET_UI.more : BET_UI.moreLast}`;
+  const auswahl = { titel: plain(BET_UI.head(LOSER_NAME[v.game])), unter, optionen };
   return [
     { id: 'betopen', text: own(BET_UI.btn(LOSER_NAME[v.game])), art: 'los', ok: true, ausserReihe: true, auswahl },
   ];
@@ -567,7 +594,7 @@ export function sceneOf(v: View, spec: NewTable, plaetze: J[], x: SceneBits): J 
   const uhr = x.uhr === false ? undefined : clockOf(v, ids);
   const hinweis = amAway(v)
     ? { text: TABLE.away.me }
-    : (offNote(v, st) ?? x.hinweis ?? betNote(v) ?? quickNote(st.quick) ?? doneNote(v, st));
+    : (offNote(v, st) ?? x.hinweis ?? betNote(v) ?? quickNote(st.quick) ?? doneNote(v, st) ?? soonNote(v));
   return {
     v: 1,
     seq: 0,

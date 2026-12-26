@@ -196,7 +196,8 @@ describe('Szene Schnautz', () => {
       art: 'handwert',
       zahl: 10,
       text: '10',
-      vorschau: { zahl: 17, text: '17' },
+      farbe: 'H',
+      vorschau: { zahl: 17, text: '17', farbe: 'H' },
     });
     expect(knoepfe(s).map((k) => [k.id, k.ok])).toEqual([
       ['swapAll', true],
