@@ -1,5 +1,6 @@
 /* Rommé: Zeile am eigenen Platz und Lage für den Vorleser, je Fall eine (src/ui/romme/status.ts) */
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { RO_SHEET } from '../../src/content/texts/romme-say';
 import type { State } from '../../src/game/types';
 import { App } from '../../src/ui/app';
 import { roReset } from '../../src/ui/romme/logic';
@@ -81,5 +82,13 @@ describe('roStatus', () => {
     const s = roStatus(App.view!);
     expect(s.sub).toBe('Gleich steht fest, wer der Packesel ist.');
     expect(`${s.main} ${s.sub}`).not.toContain('P1');
+  });
+
+  it('Gewinner im Blatt mit richtigem Fall', () => {
+    expect([0, 1, 12].map((n) => RO_SHEET.wins('Paul', false, n))).toEqual([
+      'Paul gewinnt mit 0 Punkten.',
+      'Paul gewinnt mit 1 Punkt.',
+      'Paul gewinnt mit 12 Punkten.',
+    ]);
   });
 });
