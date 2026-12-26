@@ -45,7 +45,8 @@ import { gzipSync } from 'node:zlib';
 // 2.28 (23.12.2026): KI-Sprüche laden mit den Spruchtöpfen nach (176,5 kB), Grenze gesenkt, knapp darüber
 // 2.29 (23.12.2026): Regeln und Haken zu „Bereit oder raus“ (W100, +1,1 kB), die Uhren laden nach. Grenze 180 kB
 // 2.31 (25.12.2026): Korrekturen an Plätzen, Uhr, Spicker und Namensfilter (180,1 kB). Grenze 182 kB
-const LIMITS = { js: 182, css: 44, legacy: 4 };
+// Vite 8.4 (26.12.2026) packt den Einstieg in ein Stück statt in zehn (175,3 kB), Grenze gesenkt, knapp darüber
+const LIMITS = { js: 177, css: 44, legacy: 4 };
 
 const args = process.argv.slice(2);
 const clean = args.includes('--clean');
