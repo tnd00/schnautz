@@ -49,8 +49,9 @@ import { gzipSync } from 'node:zlib';
 // 2.33.0 (26.12.2026): 16 Zusatzregeln für alle Spiele, 181,4 kB belegt, Grenze 183 kB (bis 190 kB vom User am 23.12.2026 freigegeben)
 // 2.34.0 (26.12.2026): Schocken mit Weichen, Zählregeln, KI-Sprüchen und Topf (W124), 185,7 kB belegt, Grenze 187 kB
 // 2.35.0 (26.12.2026): Rommé, vor allem die Prüfung beim Gast, Regelschalter und KI-Takt, 188,4 kB belegt. Sätze, Gründe
-// und Legende laden mit dem Stück. Grenze 189 kB (bis 190 kB vom User am 23.12.2026 freigegeben)
-const LIMITS = { js: 189, css: 44, legacy: 4 };
+// und Legende laden mit dem Stück. Mit der Spielshow (+0,9) sind 189,3 kB belegt. Grenze 190 kB, damit ist die
+// Freigabe des Users vom 23.12.2026 ausgeschöpft
+const LIMITS = { js: 190, css: 44, legacy: 4 };
 
 const args = process.argv.slice(2);
 const clean = args.includes('--clean');

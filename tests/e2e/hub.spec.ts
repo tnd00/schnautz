@@ -15,7 +15,7 @@ test('Pasch und Schocken sind ohne Dev-Schalter zu sehen', async ({ browser }) =
   const page = await (await desktop(browser)).newPage();
   await page.goto(START);
   await startReady(page);
-  expect(await shown(page)).toEqual(['schnautz', 'shithead', 'durak', 'cabo', 'pasch', 'schocken']);
+  expect(await shown(page)).toEqual(['schnautz', 'shithead', 'durak', 'cabo', 'pasch', 'schocken', 'romme']);
 });
 
 test('mit Dev-Schalter: Gastgeber wählt Pasch, ein Gast ohne Schalter lädt es mit, Neuladen holt es zurück', async ({
