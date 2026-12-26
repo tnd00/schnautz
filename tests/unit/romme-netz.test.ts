@@ -8,6 +8,7 @@ import { registerBot } from '../../src/bots/lazy';
 import { botRomme } from '../../src/bots/romme';
 import { act, fallbackMove } from '../../src/game/actions';
 import { clockTurn } from '../../src/game/clock';
+import { matchOf } from '../../src/game/result';
 import { addBot, addPlayer, newState } from '../../src/game/state';
 import type { Card, State, View } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
@@ -142,12 +143,15 @@ describe('Rommé beim Gastgeber', () => {
   it('nach dem Rundenende läuft der Countdown zur nächsten Runde', () => {
     const st = table(2, { rounds: 3 });
     const rng = rngF(2);
+    const key = matchOf(viewFor(st, 'h'), 'TEST1');
     for (let i = 0; st.phase === 'play' && i < 400; i++) fallbackMove(st, st.players[st.turn].id, rng);
     expect(st.phase).toBe('end');
     expect(hostAutoNext(st, [])).toBe(true);
     vi.advanceTimersByTime(60_000);
     expect(st.phase).toBe('play');
     expect(st.ro!.r).toBe(2);
+    // Um Coins gilt ein Einsatz für alle Runden, der Schlüssel der Partie bleibt also gleich
+    expect(matchOf(viewFor(st, 'h'), 'TEST1')).toEqual(key);
   });
 });
 
@@ -204,6 +208,15 @@ describe('Rommé beim Gast', () => {
     for (const c of ['X7', 'X0', '<b>', 'HX']) expect(mit((v) => (v.ro!.figs[0].c[1] = c as Card))).toBe(false);
     expect(mit((v) => (v.ro!.figs[0].k = 'x' as never))).toBe(false);
     expect(mit((v) => (v.ro!.figs[0].by = '<b>'))).toBe(false);
+    // Der Stapel ist in einer Ansicht nur eine Zahl
+    expect(mit((v) => (v.ro!.deck = ['H5'] as never))).toBe(false);
+    expect(mit((v) => (v.ro!.pile = Array<Card>(5000).fill('H5')))).toBe(false);
+    expect(mit((v) => (v.ro!.figs = Array(5000).fill(v.ro!.figs[0])))).toBe(false);
+    // Was nie in eine Ansicht gehört, fällt weg
+    const viel = fresh();
+    Object.assign(viel.ro!, { base: { hand: ['H5'], figs: [] }, ops: [{ k: 'lay', f: 1, c: ['H5'] }] });
+    expect(sanitizeView(viel)).toBe(true);
+    expect(viel).toEqual(fresh());
     const st = newState('h', 'Hanna');
     act(st, 'h', { type: 'game', game: 'durak' });
     addPlayer(st, 'a', 'Lena');

@@ -12,11 +12,13 @@ import type { View } from '../../game/types';
 import { registerBot } from '../../bots/lazy';
 import { botRomme } from '../../bots/romme';
 import { loadLines } from '../../bots/lines';
+import { H, hostCommit } from '../../net/host';
 import { App } from '../app';
 import { shitheadCeremony } from '../ceremony';
 import { registerUI } from '../game-ui';
 import { turnId } from '../helpers';
 import '../render/legend-romme';
+import { renderLog, resetLog } from '../render/log';
 import { endMain, turnMain, type Status } from '../status';
 import type { TableSpec } from '../table/spec';
 import { roPlan } from './ceremony';
@@ -60,3 +62,11 @@ registerUI('romme', {
   },
   plan: roPlan,
 });
+
+// Kam das Stück erst nach dem Tisch (Neuladen, das erste Laden scheiterte): Bis hier ging `ro` an niemanden hinaus
+if (H.st?.game === 'romme') hostCommit();
+// Und in der Lobby nach einer Partie fehlten dem Verlauf die Sätze
+if (App.view?.phase === 'lobby') {
+  resetLog();
+  renderLog(App.view);
+}
