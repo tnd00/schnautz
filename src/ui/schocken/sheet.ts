@@ -11,6 +11,7 @@ import { App } from '../app';
 import { esc, listJoin, num } from '../dom';
 import { nameOf } from '../helpers';
 import type { Sheet, SheetRow } from '../render/result';
+import { SC } from './logic';
 import { sign } from '../sign';
 import { LAZY_SCREEN, taunt } from '../taunts';
 
@@ -21,7 +22,8 @@ const hat = (): string => sign(LOSER_MARK.schocken, LOSER_NAME.schocken);
 
 export function scSheet(v: View): Sheet | null {
   const S = v.sc;
-  if (!S || (v.phase !== 'over' && v.phase !== 'end')) return null;
+  // Erst gehen die Becher hoch, dann steht da, wer verloren hat
+  if (!S || SC.show || (v.phase !== 'over' && v.phase !== 'end')) return null;
   const nm = (id: string): string => esc(nameOf(v, id));
   const ids = v.players.map((p) => p.id).filter((id) => id in S.P);
   const over = v.phase === 'over';

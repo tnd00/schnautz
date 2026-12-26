@@ -38,7 +38,12 @@
   & .scrow .scslot {
     border-width: 1.5px;
   }
+  /* Auf der Kachel statt auf dem Tisch: Weiß auf Papier sähe man nicht */
+  & .opp .scslot {
+    border-color: color-mix(in srgb, var(--tb-seat-text) 35%, transparent);
+  }
   & .sccall {
+    position: relative;
     min-height: 14px;
     font-size: 11px;
     font-weight: 800;
@@ -52,17 +57,19 @@
   & .sclid {
     position: absolute;
     inset: calc(var(--u) * -0.5);
-    display: grid;
-    place-items: center;
     border-radius: 10px;
     color: var(--tb-btn-go-text);
     background: var(--tb-btn-go-bg);
     box-shadow: var(--tb-die-shadow);
   }
   & .sclid .pcupi {
+    position: absolute;
+    inset: 0;
+    margin: auto;
     width: auto;
-    height: 80%;
+    height: 88%;
     rotate: 180deg;
+    transform-origin: 50% 50%;
   }
   & .scunder.up .sclid {
     animation: sc-lift 0.55s var(--tb-ease) var(--d) both;
@@ -169,6 +176,13 @@
   }
   & .scme .actions:has(.qlbl) .pacup[aria-disabled='true'] {
     display: none;
+  }
+}
+
+/* Am PC feste Breite wie die Knopfplätze bei Pasch, sonst fehlt dem Zusatz im Knopf der Platz */
+@media (min-width: 961px) {
+  #table[data-game='schocken'] .scme .actions .btn {
+    flex: 0 0 170px;
   }
 }
 

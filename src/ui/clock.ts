@@ -76,10 +76,10 @@ export function resetClockUI(): void {
 
 const left = (): number => Math.max(0, CLK.end - Date.now());
 
-/** Nach jedem Zeichnen: Uhren an die Plätze hängen, die gerade dran sind. */
-export function markClocks(): void {
+/** Nach jedem Zeichnen: Uhren an die Plätze hängen, die gerade dran sind, mit `on` falsch nur abnehmen. */
+export function markClocks(on = true): void {
   document.querySelectorAll('.clk').forEach((e) => e.remove());
-  if (!CLK.ids.length || App.view?.phase === 'lobby') {
+  if (!on || !CLK.ids.length || App.view?.phase === 'lobby') {
     setUrgency(null);
     return;
   }

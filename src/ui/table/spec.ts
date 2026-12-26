@@ -21,6 +21,11 @@ export interface NewTable {
   badge: boolean;
   /** Wer ins Karussell geholt wird. layoutOpps liest das statt actorOf, Kino P7 setzt bei Durak den Verteidiger */
   actor(v: View): string | null;
+  /**
+   * Hält das Spiel die Anzeige gerade zurück (Schocken beim Lüften), dann die Ansicht, die zu sehen ist. Sonst nichts.
+   * Uhr, Kachel „Du“ und Hinweis im Chat verrieten sonst vorher, wer als Nächstes dran ist
+   */
+  held?(v: View): View | null;
   /** Kachel eines Gegners, null lässt den Platz weg */
   seat(v: View, p: Player): SeatModel | null;
   center(v: View): CenterModel | null;

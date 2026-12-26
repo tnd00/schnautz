@@ -60,7 +60,8 @@ export function renderTable(v: View, o: RenderOpts = {}): void {
   const me = $('#me');
   CAR.who = spec.actor;
   const parts = o.parts ?? ALL;
-  const hv = o.hold ?? v;
+  const held = o.hold ?? spec.held?.(v);
+  const hv = held ?? v;
   const fm = holdFocus();
   if (parts.includes('opps')) {
     const el = $('#opps');
@@ -89,7 +90,7 @@ export function renderTable(v: View, o: RenderOpts = {}): void {
   if (parts.includes('opps') || parts.includes('me')) {
     spec.after?.(v);
     layoutOpps(hv);
-    markClocks();
+    markClocks(!held || !!held.clock);
     markTosses();
   }
   restoreFocus(fm);

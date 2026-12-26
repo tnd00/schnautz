@@ -20,6 +20,7 @@ import { App } from '../../src/ui/app';
 import '../../src/ui/schocken/index';
 import { scFlights, scShow } from '../../src/ui/schocken/fx';
 import { cupName, SC, scReset, scSync, shown } from '../../src/ui/schocken/logic';
+import { scSheet } from '../../src/ui/schocken/sheet';
 import { scSpecBase } from '../../src/ui/schocken/table';
 import { SEQ } from '../../src/ui/shithead/sequence';
 import { rngF } from './helpers';
@@ -248,6 +249,9 @@ describe('Schocken am nativen Tisch', () => {
       // Ältere Zeilen nennen offene Würfe, die zufällig gleich sein können. Neue gibt es erst nach dem Lüften
       for (const z of verlauf().zeilen) if (z.id > seen) note('Der Verlauf ist dem Lüften voraus', z);
       if (eins.ergebnis) note('Lüften 1 zeigt das Blatt', '');
+      if (scSheet(v)) note('Lüften 1 zeigt das Blatt im Web', '');
+      const web = scSpecBase.held!(v)!;
+      if (web.turn >= 0 || web.clock || scSpecBase.actor(v)) note('Lüften 1 verrät, wer als Nächstes beginnt', '');
       if (!eins.sperre) note('Lüften 1 ohne Sperre', '');
       if ((eins.mitte as J).zonen && mitte(eins, 'deckel')?.anzahl !== von.pot) note('Lüften 1 verrät die Mitte', L);
       if (inputs(eins, () => 0.5).length)
