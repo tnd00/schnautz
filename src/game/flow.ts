@@ -203,7 +203,10 @@ function clearTable(st: State): void {
   } satisfies Partial<State>);
 }
 
-/** W124: Die nächste Partie um Coins bekommt ihre Nummer, alle setzen. Gegeben wird danach mit goStake (actions.ts) */
+/**
+ * W124: Die nächste Partie um Coins bekommt ihre Nummer, alle setzen. Gegeben wird danach mit goStake (actions.ts). Im
+ * Topf heißt `ready`, dass der Einsatz da ist (src/net/unpaid.ts), damit alle sehen, auf wen es wartet
+ */
 export function openPot(st: State): void {
   freshSeats(st);
   st.players.forEach((p) => (p.ready = false));

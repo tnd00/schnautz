@@ -27,7 +27,7 @@ import { render } from '../../ui/render/index';
 import { logLine, renderLog, shownLog } from '../../ui/render/log';
 import { SEQ } from '../../ui/shithead/sequence';
 import { noteInput, sfx, sfxCalm, sfxCount } from '../../ui/sound';
-import { potSpec } from '../../ui/table/spec';
+import { potSay, potSpec, potText } from '../../ui/table/spec';
 import {
   type Drop,
   dropKey,
@@ -65,9 +65,9 @@ const loading = new Set<GameKind>();
 const pot: TischGame = {
   build(v) {
     const b = newBuilt();
-    const plaetze = seatsOf(v).map((p) => seatOf(v, p, potSpec.seat(v, p), { zonen: [], sag: TABLE.pot.seat }));
+    const plaetze = seatsOf(v).map((p) => seatOf(v, p, potSpec.seat(v, p), { zonen: [], sag: p.bot ? '' : potSay(p) }));
     const mitte = { titel: TABLE.pot.cap, sag: TABLE.pot.cap, zonen: [] };
-    b.szene = sceneOf(v, potSpec, plaetze, { mitte, hinweis: { text: TABLE.pot.sub } });
+    b.szene = sceneOf(v, potSpec, plaetze, { mitte, hinweis: { text: potText(v) } });
     return b;
   },
   commit: () => undefined,

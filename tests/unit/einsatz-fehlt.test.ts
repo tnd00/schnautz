@@ -49,6 +49,8 @@ import { App } from '../../src/ui/app';
 import { logLine } from '../../src/ui/render/log';
 import { rulesDocOf } from '../../src/ui/render/rules-doc';
 import { leaveDone } from '../../src/ui/events';
+import { potText } from '../../src/ui/table/spec';
+import { TABLE } from '../../src/content/texts/table';
 import { rngF } from './helpers';
 
 type Msg = { t: string; e?: string; s?: View };
@@ -461,6 +463,12 @@ describe('Erst zahlen, dann geben', () => {
     paid(ACC(1));
     await wait(PAY.poll);
     expect(st.phase).toBe('pot');
+    // Alle sehen, wer schon gesetzt hat und auf wen es noch wartet
+    expect(seen(BEN).players.map((p) => p.ready)).toEqual([true, false, true]);
+    const { me } = App;
+    const texte = [ANNA, BEN].map((id) => ((App.me = id), potText(seen(id))));
+    App.me = me;
+    expect(texte).toEqual([TABLE.pot.waitMe, 'Es fehlt noch Anna.']);
     paid();
     await wait(PAY.poll);
     expect([st.phase, n(), st.paid]).toEqual(['play', nr, nr]);

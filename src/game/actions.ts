@@ -384,6 +384,7 @@ export function goStake(st: State, rng?: Rng): ActResult {
   if (st.phase !== 'pot' && lacking(st).length) return rj('stake.wait');
   // W124: Nach dem Zahlen gilt das nicht mehr, auch wenn alle anderen inzwischen gegangen sind
   const paid = st.phase === 'pot';
+  if (paid) unready(st);
   const err = st.phase === 'lobby' ? startLobby(st, rng) : beginGame(st, rng);
   if (!err && !paid && st.players.filter((p) => !p.bot).length === 1) st.solo = st.evening?.starts;
   return err;
