@@ -24,6 +24,7 @@ const CHANGED: Record<GameKind, Partial<Rules>> = {
   durak: { dk: { ...DEFAULT_RULES.dk, transfer: !DEFAULT_RULES.dk.transfer } },
   cabo: { cb: { ...DEFAULT_RULES.cb, snap: !DEFAULT_RULES.cb.snap, minus: !DEFAULT_RULES.cb.minus } },
   pasch: { pa: { ...DEFAULT_RULES.pa, call: !DEFAULT_RULES.pa.call } },
+  schocken: { sc: { ...DEFAULT_RULES.sc, doof: !DEFAULT_RULES.sc.doof } },
 };
 
 /** Ansicht des Gastgebers an einem Tisch mit Spiel `g` und den Regeln aus `CHANGED` */
@@ -77,7 +78,9 @@ describe('rulesDoc', () => {
     const v = tableView(g);
     const d = rulesDoc(g, v);
     expect(d.atTable).toBe(true);
-    expect(d.sonder.map((n) => n.title)).toContain(g === 'pasch' ? '45 s pro Wurf' : '45 s pro Zug');
+    expect(d.sonder.map((n) => n.title)).toContain(
+      g === 'pasch' || g === 'schocken' ? '45 s pro Wurf' : '45 s pro Zug',
+    );
     expect(d.sonder.length).toBeGreaterThanOrEqual(2);
     expect(d.sections.at(-1)?.paragraphs[0]).toContain('45 Sekunden');
     expect(d).not.toEqual(rulesDoc(g, null));

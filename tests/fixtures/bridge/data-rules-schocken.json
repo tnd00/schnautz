@@ -1,0 +1,133 @@
+{
+  "e": "data",
+  "what": "rules",
+  "game": "schocken",
+  "data": {
+    "game": "schocken",
+    "atTable": false,
+    "sonder": [],
+    "glance": {
+      "title": "Würfe und Deckel auf einen Blick",
+      "rows": [
+        {
+          "label": "13",
+          "text": "**Schock aus** 1-1-1, alle Deckel auf einmal."
+        },
+        {
+          "label": "7",
+          "text": "**Jule** 1-2-4, aus einem Wurf."
+        },
+        {
+          "label": "6-3",
+          "text": "**Schock 6 bis Schock 3** Zwei Einsen, die Zahl daneben sind die Deckel."
+        },
+        {
+          "label": "3",
+          "text": "**General** 6-6-6 bis 2-2-2, aus einem Wurf."
+        },
+        {
+          "label": "2",
+          "text": "**Schock doof** 1-1-2."
+        },
+        {
+          "label": "2",
+          "text": "**Straße** 4-5-6 bis 1-2-3, aus einem Wurf."
+        },
+        {
+          "label": "1",
+          "text": "**Alles andere** Der höchste Würfel zählt zuerst."
+        },
+        {
+          "label": "6 6",
+          "text": "**Sechsen drehen** Zwei Sechsen aus einem Wurf werden eine Eins. Danach musst du weiterwerfen."
+        },
+        {
+          "label": "💤",
+          "text": "**Dreimal Zeit um** Dann spielt die KI für dich, bis du wieder selbst spielst."
+        }
+      ]
+    },
+    "sections": [
+      {
+        "title": "Worum es geht",
+        "paragraphs": [
+          "Drei Würfel, ein Becher, 13 Deckel. Die Deckel will niemand haben. Wer alle 13 hat, verliert die Hälfte.",
+          "Gespielt werden zwei Hälften, jede wieder mit allen. Verlieren zwei Verschiedene je eine, spielen nur sie das Finale. Wer beide verliert, hat gleich die ganze Partie verloren. Ab 7 Leuten ist es nur eine Hälfte."
+        ]
+      },
+      {
+        "title": "Anwürfeln",
+        "jump": "Anwürfeln",
+        "paragraphs": [
+          "Alle werfen einmal, der niedrigste Wurf beginnt. Liegen unten mehrere gleichauf, werfen nur sie nochmal. Deckel gibt es dafür noch nicht."
+        ]
+      },
+      {
+        "title": "Dein Zug",
+        "jump": "Zug",
+        "paragraphs": [
+          "Wer die Runde beginnt, wirft ein- bis dreimal. So oft dürfen danach auch alle anderen höchstens werfen.",
+          "Nach jedem Wurf darfst du Würfel rauslegen. Mit dem nächsten Wurf liegen sie fest, bis dahin kannst du sie zurücknehmen. Reicht dir dein Wurf, lass ihn stehen.",
+          "Dein letzter erlaubter Wurf bleibt unter dem Becher, auch für dich. Hörst du früher auf, liegen deine Würfel offen."
+        ]
+      },
+      {
+        "title": "Sechsen drehen",
+        "paragraphs": [
+          "Zwei Sechsen aus einem Wurf darfst du zu einer Eins machen. Die andere Sechs kommt zurück in den Becher und du musst weiterwerfen. Nach deinem letzten Wurf geht das nicht mehr. Auch aus drei Sechsen wird nur eine Eins, die dritte darf liegen bleiben."
+        ]
+      },
+      {
+        "title": "Was ein Wurf wert ist",
+        "jump": "Werte",
+        "paragraphs": [
+          "Von oben nach unten, dahinter die Deckel.",
+          "**Schock aus** 1-1-1, alle 13 Deckel.",
+          "**Jule** 1-2-4, aus einem Wurf, 7 Deckel.",
+          "**Schock 6 bis Schock 3**, zwei Einsen und die Zahl, 6 bis 3 Deckel.",
+          "**General** 6-6-6 bis 2-2-2, aus einem Wurf, 3 Deckel.",
+          "**Schock doof** 1-1-2, 2 Deckel.",
+          "**Straße** 4-5-6 bis 1-2-3, aus einem Wurf, 2 Deckel.",
+          "**Alles andere**, der höchste Würfel zählt zuerst, 1 Deckel.",
+          "„Aus einem Wurf“ heißt, alle drei Würfel fallen zusammen und keiner liegt fest. Das geht auch noch im zweiten oder dritten Versuch. Sonst zählt derselbe Wurf nur als „Alles andere“.",
+          "Bei gleichem Wurf ist der mit weniger Versuchen höher, danach der frühere."
+        ]
+      },
+      {
+        "title": "Lüften und Deckel",
+        "jump": "Deckel",
+        "paragraphs": [
+          "Haben alle geworfen, gehen die Becher reihum hoch. Der niedrigste Wurf bekommt so viele Deckel, wie der höchste wert ist. Sie kommen aus der Mitte. Ist die leer, gibt der höchste Wurf eigene Deckel ab.",
+          "Sobald die Mitte leer ist, bist du ohne Deckel fein raus und schaust den anderen zu. Die nächste Runde beginnt, wer zuletzt Deckel bekommen hat.",
+          "Bei Schock aus bekommt der niedrigste Wurf sofort alle 13 Deckel, auch die schon verteilten. Damit ist die Hälfte vorbei."
+        ]
+      },
+      {
+        "title": "Ende",
+        "jump": "Ende",
+        "paragraphs": [
+          "Wer verloren hat, ist der Deckelkopf. Direkt davor landet, wer die andere Hälfte verloren hat. Von allen übrigen gewinnt, wer in der Partie die wenigsten Deckel kassiert hat. Wieder abgegebene zählen mit.",
+          "Bei Gleichstand zählt, wer öfter den höchsten Wurf hatte, danach der beste einzelne Wurf. Ist auch der gleich, teilen sie sich den Platz und die Krone bleibt, wo sie ist."
+        ]
+      },
+      {
+        "title": "Die KI",
+        "paragraphs": [
+          "Die KI schummelt nicht. Was unter einem Becher liegt, weiß sie genauso wenig wie du."
+        ]
+      },
+      {
+        "title": "Revanche",
+        "paragraphs": [
+          "Wer verliert, kann im Ergebnisfenster Revanche gegen den Sieger fordern. Das zählt als bereit, der Sieger wird gefragt. In der nächsten Partie gewinnt das Duell, wer den besseren Platz holt."
+        ]
+      },
+      {
+        "title": "Zeitlimit",
+        "paragraphs": [
+          "Jeder Wurf hat 20 Sekunden, danach beginnt die Uhr von vorn. Läuft die Zeit ab, spielt die KI deinen Zug zu Ende, danach spielst du ganz normal weiter. Läuft sie dreimal hintereinander ab, spielt die KI so lange für dich, bis du wieder selbst spielst, dich bereit meldest oder „Ich bin wieder da“ tippst. Nach dem Lüften wartet sie, bis die Deckel verteilt sind."
+        ]
+      }
+    ]
+  }
+}

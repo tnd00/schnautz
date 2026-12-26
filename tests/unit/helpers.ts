@@ -18,6 +18,7 @@ import { viewFor } from '../../src/game/view';
 import { GAMES, szResult } from '../../src/game/games';
 // Das Stück Pasch trägt Logik, KI und Oberfläche ein wie am Tisch, damit alle Unit-Tests Pasch durchspielen können
 import '../../src/ui/pasch/index';
+import '../../src/ui/schocken/index';
 // Spicker-Tisch lädt nach wie Pasch (src/ui/cabo/index.ts), die Spiellogik steht im Einstieg
 import '../../src/ui/cabo/index';
 import type { RejectArgs, RejectCode } from '../../src/game/reject';
@@ -248,6 +249,14 @@ export const REJECT_SAMPLES: Readonly<Record<RejectCode, RejectArgs | undefined>
   'pa.callDone': undefined,
   'pa.noCall': undefined,
   'pa.order': undefined,
+  'sc.noRoll': undefined,
+  'sc.noDie': undefined,
+  'sc.fixed': undefined,
+  'sc.onesOnly': undefined,
+  'sc.allHeld': undefined,
+  'sc.must': undefined,
+  'sc.noSixes': undefined,
+  'sc.lift': undefined,
   'sz.chosen': undefined,
   'sz.dealerOnly': { p: 'p1' },
   'sz.choosing': { p: 'p1' },
@@ -268,6 +277,7 @@ export const REJECT_SAMPLES: Readonly<Record<RejectCode, RejectArgs | undefined>
   'heart.unknown': undefined,
   'chat.word': undefined,
   'stake.fixed': undefined,
+  'stake.pot': undefined,
   'stake.noAcc': undefined,
   'stake.wait': undefined,
   'stake.app': undefined,

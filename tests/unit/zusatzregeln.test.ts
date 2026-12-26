@@ -12,6 +12,8 @@ import { act, fallbackMove } from '../../src/game/actions';
 import { DEFAULT_RULES, DK_DECKS, turnDefault } from '../../src/game/constants';
 import { RULE_TAGS_MAX, ruleTags } from '../../src/game/games';
 import { registerLogic } from '../../src/game/lazy-games';
+import { scLogic } from '../../src/game/schocken';
+import { botSchocken } from '../../src/bots/schocken';
 import { paLogic } from '../../src/game/pasch';
 import { addPlayer, migrate, newState, sanitizeRules } from '../../src/game/state';
 import type { Action, GameKind, State } from '../../src/game/types';
@@ -22,6 +24,8 @@ import { rngF } from './helpers';
 registerLogic('pasch', paLogic);
 registerBot('cabo', botCabo);
 registerBot('pasch', botPasch);
+registerLogic('schocken', scLogic);
+registerBot('schocken', botSchocken);
 
 /** Neue Regeln je Spiel als Punkt-Pfade wie im Verzeichnis */
 const NEU: Readonly<Record<GameKind, readonly string[]>> = {
@@ -30,8 +34,9 @@ const NEU: Readonly<Record<GameKind, readonly string[]>> = {
   durak: ['dk.deck=24', 'dk.deck=36', 'dk.deck=52', 'dk.near', 'dk.five', 'dk.show', 'dk.six'],
   cabo: ['cb.rounds', 'cb.among', 'cb.fifth'],
   pasch: ['pa.save', 'pa.served', 'pa.low'],
+  schocken: ['sc.doof', 'sc.ones', 'sc.nine', 'sc.three', 'sc.hand', 'sc.halves=1', 'sc.halves=2'],
 };
-const SUB = { shithead: 'sh', durak: 'dk', cabo: 'cb', pasch: 'pa' } as const;
+const SUB = { shithead: 'sh', durak: 'dk', cabo: 'cb', pasch: 'pa', schocken: 'sc' } as const;
 const GAMES = Object.keys(NEU) as GameKind[];
 
 /** Alle Schalter eines Spiels zufällig, Zahlen bleiben im Standard */

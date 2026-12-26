@@ -20,6 +20,7 @@ import tauntsDurak from '../../src/content/taunts/durak.json' with { type: 'json
 import tauntsCabo from '../../src/content/taunts/cabo.json' with { type: 'json' };
 import tauntsSchnautz from '../../src/content/taunts/schnautz.json' with { type: 'json' };
 import tauntsPasch from '../../src/content/taunts/pasch.json' with { type: 'json' };
+import tauntsSchocken from '../../src/content/taunts/schocken.json' with { type: 'json' };
 import { TAUNTS as tauntsJson } from '../../src/content/taunts';
 import { cmpVersion } from '../../src/content/version';
 import { ctxOfState, REJECT_TEXT, rejectText } from '../../src/content/texts';
@@ -46,9 +47,10 @@ const TAUNT_FILES: readonly (readonly [string, { screen: Pots; bot: Pots }])[] =
   ['cabo', tauntsCabo],
   ['schnautz', tauntsSchnautz],
   ['pasch', tauntsPasch],
+  ['schocken', tauntsSchocken],
 ];
 /** Töpfe nachgeladener Spiele: nicht in TAUNTS (Einstiegsstück), ihr Stück lädt sie selbst */
-const LAZY_POTS = new Set(['pasch']);
+const LAZY_POTS = new Set(['pasch', 'schocken']);
 
 /** Regeln aus CLAUDE.md und dem Glossar, sie gelten für jeden sichtbaren Text */
 const RULES: readonly (readonly [string, RegExp])[] = [
@@ -85,8 +87,13 @@ const ENTITIES: Readonly<Record<string, string>> = { amp: '&', lt: '<', gt: '>',
 const decode = (s: string): string => s.replace(/&(amp|lt|gt|quot|#39|nbsp);/g, (_, k: string) => ENTITIES[k]);
 const plain = (html: string): string => decode(html.replace(/<[^>]*>/g, ''));
 
-function check(text: string, rules: readonly (readonly [string, RegExp])[]): string[] {
-  return rules.filter(([, re]) => re.test(text)).map(([name]) => name);
+/** Bei Schocken sind Deckel die Punkte, dort und in den gemeinsamen Dateien darf das Wort stehen, nie bei Schnautz */
+const DECKEL_OK =
+  /schocken|^(?:sclift|schalf|scnew|scend) |(?:rules-doc|gamesettings|legend|common|log|seat|changelog)\.ts/;
+function check(text: string, rules: readonly (readonly [string, RegExp])[], at: string): string[] {
+  return rules
+    .filter(([name, re]) => re.test(text) && !(name.startsWith('„Deckel“') && DECKEL_OK.test(at)))
+    .map(([name]) => name);
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -315,6 +322,72 @@ const SAMPLES: { [K in LogKind]: readonly Omit<Extract<LogEntry, { k: K }>, 'n'>
   ],
   pastich: [{ k: 'pastich', d: { a: [6, 6, 5, 1, 2], b: [3, 3, 3, 2, 1] } }],
   paend: [{ k: 'paend', p: 'a' }, { k: 'paend', p: 'a', again: true }, { k: 'paend' }],
+  scopen: [
+    { k: 'scopen', w: { a: [6, 6, 5], b: [3, 2, 1] }, first: 'b' },
+    { k: 'scopen', w: { a: [6, 5, 1], b: [6, 5, 1] } },
+  ],
+  scthrow: [
+    { k: 'scthrow', p: 'a', r: 1, c: 3, d: [6, 6, 2] },
+    { k: 'scthrow', p: 'a', r: 2, c: 2, d: [1, 5, 2], h: [0] },
+    { k: 'scthrow', p: 'a', r: 3, c: 1, u: true, h: [0, 1] },
+  ],
+  scshake: [{ k: 'scshake', p: 'a' }],
+  scturn: [
+    { k: 'scturn', p: 'a', c: 1 },
+    { k: 'scturn', p: 'a', c: 2 },
+  ],
+  scstand: [
+    { k: 'scstand', p: 'a', r: 1 },
+    { k: 'scstand', p: 'a', r: 1, max: true },
+    { k: 'scstand', p: 'a', r: 2, max: true },
+  ],
+  sclift: [
+    {
+      k: 'sclift',
+      half: 1,
+      r: 2,
+      m: 2,
+      w: { a: { d: [4, 1, 1], n: 1 }, b: { d: [6, 5, 2], n: 2 } },
+      hi: 'a',
+      lo: 'b',
+      c: 4,
+    },
+    {
+      k: 'sclift',
+      half: 1,
+      r: 2,
+      m: 2,
+      w: { a: { d: [4, 1, 1], n: 1 }, b: { d: [6, 5, 2], n: 2 } },
+      hi: 'a',
+      lo: 'b',
+      c: 4,
+      from: 'a',
+    },
+    {
+      k: 'sclift',
+      half: 1,
+      r: 2,
+      m: 2,
+      w: { a: { d: [1, 1, 1], n: 1 }, b: { d: [6, 5, 2], n: 2 } },
+      hi: 'a',
+      lo: 'b',
+      c: 13,
+      all: true,
+    },
+  ],
+  schalf: [
+    { k: 'schalf', p: 'a', half: 1, z: [] },
+    { k: 'schalf', p: 'a', half: 2, z: ['b'] },
+  ],
+  scnew: [
+    { k: 'scnew', p: 'a', half: 2, ids: ['a', 'b'] },
+    { k: 'scnew', p: 'a', half: 3, ids: ['a', 'b'] },
+  ],
+  scend: [
+    { k: 'scend', p: 'a', w: 'b' },
+    { k: 'scend', p: 'a', w: 'b', again: true },
+    { k: 'scend', p: 'a' },
+  ],
   dev: [{ k: 'dev', fx: 'confetti' }],
 };
 
@@ -350,7 +423,7 @@ describe('Teil A: gerenderte Sätze im Verlauf', () => {
     const hits: string[] = [];
     for (const { where, html } of lines) {
       const t = plain(html);
-      for (const r of check(t, [...RENDER_RULES, ...RULES])) hits.push(`${r}: „${t}“ bei ${where}`);
+      for (const r of check(t, [...RENDER_RULES, ...RULES], where)) hits.push(`${r}: „${t}“ bei ${where}`);
     }
     expect(hits).toEqual([]);
   });
@@ -375,7 +448,7 @@ describe('Teil A: gerenderte Sätze im Verlauf', () => {
             const a = burnAnn(view('shithead'), { ...e, n });
             const t = plain(`${a.title} ${a.sub ?? ''}`);
             const where = `burnAnn ${JSON.stringify(e)} n=${n} aus Sicht von ${me}`;
-            for (const r of check(t, [...RENDER_RULES, ...RULES])) hits.push(`${r}: „${t}“ bei ${where}`);
+            for (const r of check(t, [...RENDER_RULES, ...RULES], where)) hits.push(`${r}: „${t}“ bei ${where}`);
             if (e.four && !t.includes('Bombe')) hits.push(`ohne Bombe: „${t}“ bei ${where}`);
             if (!e.cut && /außer der Reihe|nicht dran|dazwischen|drängel/i.test(t))
               hits.push(`außer der Reihe ohne cut: „${t}“ bei ${where}`);
@@ -601,7 +674,7 @@ describe('Teil B: sichtbare Texte im Quelltext', () => {
 
   it('hält CLAUDE.md und das Glossar ein', () => {
     const hits: string[] = [];
-    for (const u of units) for (const r of check(u.text, RULES)) hits.push(`${u.at} ${r}: „${u.text}“`);
+    for (const u of units) for (const r of check(u.text, RULES, u.at)) hits.push(`${u.at} ${r}: „${u.text}“`);
     expect(hits).toEqual([]);
   });
 
@@ -626,7 +699,8 @@ describe('Teil B: sichtbare Texte im Quelltext', () => {
       for (const me of ['a', 'b', 'o']) {
         const t = rejectText(r, ctxOfState(st, me), '');
         if (!t) hits.push(`${e} aus Sicht von ${me}: leer`);
-        for (const rule of check(t, [...RENDER_RULES, ...RULES])) hits.push(`${e} aus Sicht von ${me} ${rule}: „${t}“`);
+        for (const rule of check(t, [...RENDER_RULES, ...RULES], e))
+          hits.push(`${e} aus Sicht von ${me} ${rule}: „${t}“`);
       }
     }
     expect(Object.keys(REJECT_TEXT).length).toBe(REJECT_CODES.length);
@@ -643,7 +717,7 @@ describe('Teil B: sichtbare Texte im Quelltext', () => {
         const t = v.replace(/\{\w+\}/g, 'Lena');
         if (!looksVisible(t)) return;
         seen++;
-        for (const r of check(t, [...TEMPLATE_RULES, ...RULES])) hits.push(`${where} ${r}: „${v}“`);
+        for (const r of check(t, [...TEMPLATE_RULES, ...RULES], where)) hits.push(`${where} ${r}: „${v}“`);
       } else if (v && typeof v === 'object' && depth < 4)
         for (const [k, x] of Object.entries(v)) visitValue(`${where}.${k}`, x, depth + 1);
     };
@@ -717,6 +791,7 @@ const POT_GAME: readonly (readonly [GameKind, RegExp])[] = [
   ['shithead', /^(?:mock)?[Ss]h[A-Z]|[Ss]hithead/],
   ['durak', /^(?:mock)?[Dd]k[A-Z]|[Dd]urak/],
   ['cabo', /^(?:mock)?[Cc]b[A-Z]|[Cc]abo/],
+  ['schocken', /^(?:mock)?[Ss]c(?:Aus|Envy|Half|Loser|Win|Lose$)/],
   ['schnautz', /^(?:mock)?[Ss]c[A-Z]|[Ss]chnautz/],
   ['pasch', /^(?:mock)?[Pp]a[A-Z]|[Pp]asch/],
 ];
@@ -813,7 +888,8 @@ describe('Teil C: Spruchtöpfe', () => {
       for (const d of data)
         for (let seed = 0; seed < 60; seed++) {
           const t = taunt(key, d, seed);
-          for (const r of check(t, [...TAUNT_RULES, ...RULES])) hits.push(`${key} ${JSON.stringify(d)}: ${r}: „${t}“`);
+          for (const r of check(t, [...TAUNT_RULES, ...RULES], key))
+            hits.push(`${key} ${JSON.stringify(d)}: ${r}: „${t}“`);
         }
     expect([...new Set(hits)]).toEqual([]);
   });

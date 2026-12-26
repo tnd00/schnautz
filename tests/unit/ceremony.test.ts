@@ -5,6 +5,7 @@ import { SZ_SHOW, szShowPlan } from '../../src/game/schnautz-show';
 import type { CaboResult, Card, GameKind, LogEntry, SchnautzResult } from '../../src/game/types';
 import { TAUNTS } from '../../src/content/taunts';
 import tauntsPasch from '../../src/content/taunts/pasch.json' with { type: 'json' };
+import tauntsSchocken from '../../src/content/taunts/schocken.json' with { type: 'json' };
 import {
   CB_RUN_MS,
   decisivePlay,
@@ -21,6 +22,7 @@ import {
 } from '../../src/ui/ceremony-plan';
 import { registerUI, uiOf } from '../../src/ui/game-ui';
 import { paPlan } from '../../src/ui/pasch/ceremony';
+import { scPlan } from '../../src/ui/schocken/ceremony';
 
 // Das Drehbuch von Pasch steht in src/ui/pasch/ceremony.ts, das Stück trägt es beim Laden ein
 registerUI('pasch', { ...uiOf('pasch')!, plan: paPlan });
@@ -64,6 +66,7 @@ describe('Drehbuch je Spiel (planOf)', () => {
       durak: 'shame',
       cabo: 'crown',
       pasch: 'crown',
+      schocken: 'shame',
     });
   });
 
@@ -77,6 +80,7 @@ describe('Drehbuch je Spiel (planOf)', () => {
     expect(look('cabo')).toEqual(['👑', 'cbend', null, 'jwin_cb', 'Spicker-König']);
     expect(look('schnautz')).toEqual(['👑', 'szend', null, 'jwin_sz', 'Sieger']);
     expect(look('pasch')).toEqual(['👑', 'paend', null, 'jwin_pa', 'Sieger']);
+    expect(look('schocken')).toEqual(['🎩', 'scend', null, 'jwin_sc', 'Deckelkopf']);
     // Krönung ohne Limette (gehört Cabo), die Sprüche gibt es (Pasch-Töpfe laden mit dem Stück)
     expect(planOf('pasch')).toMatchObject({ tone: 'gold', palette: 'party' });
     const p = planOf('pasch');
@@ -96,10 +100,12 @@ describe('Drehbuch je Spiel (planOf)', () => {
       durak: 'dkDurakAgain',
       cabo: 'cbKingAgain',
       pasch: undefined,
+      schocken: 'scLoserAgain',
     });
-    for (const k of ['shAgain', 'dkDurakAgain', 'cbKingAgain']) {
-      expect(TAUNTS.screen[k]?.length, k).toBeGreaterThan(3);
-      for (const line of TAUNTS.screen[k]) expect(line, k).toMatch(/\{name\}[^]*\{n\}|\{n\}[^]*\{name\}/);
+    const pots: Record<string, readonly string[]> = { ...TAUNTS.screen, ...tauntsSchocken.screen };
+    for (const k of ['shAgain', 'dkDurakAgain', 'cbKingAgain', 'scLoserAgain']) {
+      expect(pots[k]?.length, k).toBeGreaterThan(3);
+      for (const line of pots[k]!) expect(line, k).toMatch(/\{name\}[^]*\{n\}|\{n\}[^]*\{name\}/);
     }
   });
 });
@@ -139,7 +145,12 @@ describe('Wartezeit bis zur Enthüllung (revealDelayOf)', () => {
       const p = planOf(g);
       if (p.kind === 'none') continue;
       // Schnautz: Ohne Aufdecken (Vorspulen) steht vorher das Banner der letzten Runde
-      expect(p.leadMs, g).toBe(g === 'schnautz' ? SZ_SHOW.banner + 540 : g === 'pasch' ? 1200 : ZER_SHDONE_MS + 840);
+      const eigen: Partial<Record<GameKind, number>> = {
+        schnautz: SZ_SHOW.banner + 540,
+        pasch: 1200,
+        schocken: scPlan.leadMs,
+      };
+      expect(p.leadMs, g).toBe(eigen[g] ?? ZER_SHDONE_MS + 840);
       expect(revealDelayOf(g, [e({ k: p.endKind, p: 'c' } as Partial<LogEntry> & { k: string }, 1)], 0), g).toBe(
         p.leadMs,
       );

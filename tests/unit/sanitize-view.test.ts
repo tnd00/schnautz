@@ -14,6 +14,7 @@ import { viewFor } from '../../src/game/view';
 import { sanitizeState, sanitizeView } from '../../src/net/sanitize-view';
 import { App } from '../../src/ui/app';
 import { paSheet } from '../../src/ui/pasch/sheet';
+import { scSheet } from '../../src/ui/schocken/sheet';
 import { PEEK, peekHTML } from '../../src/ui/pasch/peek';
 import { boardHTML } from '../../src/ui/render/board';
 import { cbSheet } from '../../src/ui/render/cabo';
@@ -40,6 +41,7 @@ const SHEET: Record<GameKind, (v: View) => Sheet | null> = {
   durak: dkSheet,
   cabo: cbSheet,
   pasch: paSheet,
+  schocken: scSheet,
 };
 /** Diese Teile bereinigen andere (sanitizeRules, cosmFix, asEvening) */
 const SKIP = new Set(['rules', 'evening', 'cosm']);

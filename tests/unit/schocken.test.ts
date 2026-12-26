@@ -441,7 +441,7 @@ describe('Zufallspartien', () => {
         expect(act(st, id, a, rng)).toEqual(why);
         if (why && rng() < 0.2) fallbackMove(st, id, rng);
       }
-      const plaetze = st.players.map((p) => p.place).sort((a, b) => a - b);
+      const plaetze = st.players.map((p) => p.place ?? 0).sort((a, b) => a - b);
       expect(plaetze[0]).toBe(1);
       expect(plaetze.at(-1)).toBe(n);
       expect(plaetze.at(-2)).toBeLessThan(n);

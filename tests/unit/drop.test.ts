@@ -84,6 +84,10 @@ const SOURCES: Readonly<Record<GameKind, readonly DragKey[]>> = {
     { g: 'pasch', from: 'tray', i } as const,
     { g: 'pasch', from: 'bank', i } as const,
   ]),
+  schocken: [0, 1, 2].flatMap((i) => [
+    { g: 'schocken', from: 'tray', i } as const,
+    { g: 'schocken', from: 'bank', i } as const,
+  ]),
 };
 
 /** Jedes Ziel einmal */

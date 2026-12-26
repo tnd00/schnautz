@@ -263,6 +263,9 @@ describe('W33 Letzte je Spiel', () => {
           expect(last.length).toBeGreaterThan(0);
           break;
         }
+        case 'schocken':
+          expect(last).toEqual([st.reigns!.schocken!.lose]);
+          break;
         case 'cabo':
         case 'pasch':
           expect(last.sort()).toEqual(

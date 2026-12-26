@@ -56,6 +56,7 @@ const MUSS = {
   durak: ['dkattack', 'dkdefend', 'dktake', 'dkpass', 'dktransfer', 'dkshow', 'dksix'],
   cabo: ['cblook', 'cbdraw', 'cbswap', 'cbdiscard', 'cbsnap', 'cbcabo', 'cbblind', 'cbblind-fremd'],
   pasch: ['paroll', 'pahold', 'pascore', 'pacall'],
+  schocken: ['scthrow', 'schold', 'scturn', 'scstand'],
 };
 const IDS = ['h', 'a', 'b', 'c', 'd', 'e', 'f', 'g'];
 
@@ -274,6 +275,12 @@ function denkbar(st: State, pid: string): Action[] {
           { type: 'pacall', f },
         ]),
       ];
+    case 'schocken':
+      return [
+        ...immer,
+        ...(['scthrow', 'scturn', 'scstand'] as const).map((type) => ({ type })),
+        ...drei.map((i): Action => ({ type: 'schold', i })),
+      ];
   }
 }
 
@@ -332,6 +339,7 @@ function partie(game: GameKind, g: number): { st: State; rng: Rng } {
       ...{ short: bit(1), call: bit(0), order: g % 5 === 1, force: bit(2), more: true },
       ...{ save: g % 3 === 1, served: g % 4 === 1, low: g % 7 > 4 },
     },
+    sc: { jule: !bit(0), doof: bit(1), ones: bit(2), nine: bit(0), three: !bit(1), hand: bit(2), halves: g % 3 },
   };
   expect(act(st, 'h', { type: 'rules', rules }, rng)).toBeNull();
   for (let i = 1; i < n; i++) addPlayer(st, IDS[i], `P${i}`);
@@ -356,7 +364,7 @@ beforeAll(async () => {
   });
   command({ t: 'tisch', an: true, v: 1 });
   App.code = 'WEGE1';
-  for (const g of ['shithead', 'schnautz', 'cabo', 'pasch'] as const) {
+  for (const g of ['shithead', 'schnautz', 'cabo', 'pasch', 'schocken'] as const) {
     Object.assign(App, { me: 'h', role: 'host', view: viewFor(partie(g, 0).st, 'h') });
     post = [];
     flush();
@@ -370,7 +378,7 @@ afterAll(() => {
   vi.unstubAllGlobals();
 });
 
-describe.each(['schnautz', 'shithead', 'durak', 'cabo', 'pasch'] as const)('%s', (game) => {
+describe.each(['schnautz', 'shithead', 'durak', 'cabo', 'pasch', 'schocken'] as const)('%s', (game) => {
   it('was der Gastgeber annähme, geht auch über die Szene', () => {
     const funde = new Map<string, string>();
     const geprueft: Record<string, number> = {};

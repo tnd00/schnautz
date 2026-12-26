@@ -765,7 +765,7 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
   scnew: (t, e) => [
     '',
     (num(e.half) === 3
-      ? '🏁 Finale! ' + (e.ids ?? []).map((id) => t.who(id)).join(' gegen ') + '. '
+      ? '🏁 Finale! ' + (e.ids ?? []).map((id, i) => (i ? t.whom(id) : t.who(id))).join(' gegen ') + '. '
       : '🥤 Neue Hälfte! ') +
       t.who(e.p, e.name) +
       t.vb(e.p, ' fängst an.', ' fängt an.'),

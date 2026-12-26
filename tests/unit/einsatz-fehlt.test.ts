@@ -558,7 +558,7 @@ describe('Erst zahlen, dann geben', () => {
     expect(act(st, ANNA, { type: 'dktake' })?.e).toBe('stake.pot');
     expect(goStake(structuredClone(st))).toBeNull();
     expect(act(st, 'h', { type: 'tolobby' })).toBeNull();
-    const e = st.log.findLast((x) => x.k === 'abort') as Extract<LogEntry, { k: 'abort' }>;
+    const e = st.log.filter((x) => x.k === 'abort').pop() as Extract<LogEntry, { k: 'abort' }>;
     expect(e.m).toBe(nr);
     const r = abortResultOf(viewFor(st, ANNA), e, 'ABCDE')!;
     expect(r.ranking.map((x) => [x.acc, x.left])).toEqual([0, 1, 2].map((i) => [ACC(i), true]));
