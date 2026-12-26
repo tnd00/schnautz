@@ -76,5 +76,18 @@
     "startTilt": 3,
     "loserMark": "🎩",
     "loserName": "Deckelkopf"
+  },
+  "romme": {
+    "name": "Rommé",
+    "aka": "Auch Rummy",
+    "tag": "Reihen legen, Joker klauen",
+    "mark": "🃏",
+    "category": "karten",
+    "color": "#ba99d6",
+    "since": "2.35.0",
+    "tilt": "st-r1",
+    "startTilt": -2,
+    "loserMark": "🫏",
+    "loserName": "Packesel"
   }
 }

@@ -46,37 +46,20 @@
  */
 import { CB_CLOCK } from './cabo';
 import { rankOf, rnd, shDeck, shuffle, suitOf } from './cards';
-import { MIN_SEATS, SUIT_ORD } from './constants';
+import { DEFAULT_RULES, MAX_SEATS, MIN_SEATS, SUIT_ORD } from './constants';
 import { reignOf, setReign } from './games';
 import type { GameLogic } from './lazy-games';
-import { phaseReject, rj, type Reject, type RejectArgs, type RejectCode } from './reject';
+import { phaseReject, rj, type Reject, type RejectArgs } from './reject';
 import { offerRematch, settleDuel } from './rematch';
 import type { RoAction, RoCode, RoFig, RoLog, RoOp, RoResult, RoRules, RoState, RoView } from './romme-typen';
 import { addLog, countGame, pIdx, startSeats, statsOf } from './state';
-import type { Action, ActResult, Card, GameKind, LogInput, Phase, Rank, Rng, Rules, State, Table } from './types';
+import type { Action, ActResult, Card, Phase, Rank, Rng, State, Table } from './types';
 
-/*
- * ANSCHLUSS: Bis types.ts, constants.ts und reject.ts Rommé kennen, stehen alle Umwege nur hier.
- * shortcut: Casts statt echter Typen, beim Einhängen durch st.ro, DEFAULT_RULES.ro, 'romme' und RejectCode ersetzen
- */
-const GAME = 'romme' as string as GameKind;
-export const RO_RULES: Readonly<RoRules> = {
-  rounds: 1,
-  first40: false,
-  klopfen: false,
-  late: false,
-  around: false,
-  pure: false,
-};
-export const RO_ROUNDS: readonly number[] = [1, 3, 5];
-export const RO_SEATS = 6;
 export const RO_HAND = 13;
 export const RO_JOKERS = 6;
-export const roRules = (t: Pick<Table, 'rules'>): RoRules => (t.rules as Rules & { ro?: RoRules }).ro ?? RO_RULES;
-export const roOf = <T extends State | Table>(t: T): RoState | null => (t as { ro?: RoState | null }).ro ?? null;
-const setRo = (st: State, S: RoState): void => void ((st as { ro?: RoState | null }).ro = S);
-const no = (e: RoCode, a?: RejectArgs): Reject => rj(e as string as RejectCode, a);
-const log = (st: State, e: RoLog): void => addLog(st, e as unknown as LogInput);
+export const roRules = (t: Pick<Table, 'rules'>): RoRules => t.rules.ro ?? DEFAULT_RULES.ro;
+/** Wie `rj`, aber nur mit den Gründen dieses Spiels */
+const no = (e: RoCode, a?: RejectArgs): Reject => rj(e, a);
 
 /** Vorläufige Einträge, davon bleiben höchstens SOFT_MAX im Verlauf. Hin- und Herlegen verdrängt sonst alles andere */
 const SOFT: readonly string[] = ['rolay', 'roadd', 'roswap', 'roback'];
@@ -284,11 +267,11 @@ export function roDrops(hand: readonly Card[], drew: RoState['drew']): Card[] {
  * Warum diese Aktion gerade nicht geht, `null` heißt, sie ginge. Geht auch auf der eigenen Ansicht, mit demselben
  * Ergebnis wie beim Gastgeber.
  */
-export function roWhyNot(t: Table, pid: string, action: Action | RoAction): Reject | null {
+export function roWhyNot(t: Table, pid: string, action: Action): Reject | null {
   const ph = phaseReject(t);
   if (ph) return ph;
   // In der Ansicht sind Stapel und fremde Hände Zahlen, gebraucht wird davon nur die eigene Hand
-  const S = roOf(t) as unknown as (Omit<RoState, 'P'> & Pick<RoView, 'P'>) | null;
+  const S = t.ro;
   const hand = S?.P[pid];
   if (!S || !Array.isArray(hand)) return rj('any.unknown');
   const a = action as RoAction;
@@ -336,7 +319,7 @@ export function roDeck(rng?: Rng): Card[] {
 function begin(st: State, rng: Rng | undefined, keepOffline: boolean): ActResult {
   const keep = startSeats(st, keepOffline);
   if (keep.length < MIN_SEATS) return rj('seat.tooFew', { min: MIN_SEATS });
-  if (keep.length > RO_SEATS) return rj('seat.tooMany', { max: RO_SEATS, g: GAME });
+  if (keep.length > MAX_SEATS.romme) return rj('seat.tooMany', { max: MAX_SEATS.romme, g: 'romme' });
   st.players = keep;
   st.players.forEach((p) => {
     p.out = false;
@@ -348,7 +331,7 @@ function begin(st: State, rng: Rng | undefined, keepOffline: boolean): ActResult
   st.winner = null;
   st.result = null;
   st.last = null;
-  addLog(st, { k: 'game', g: st.games, game: GAME });
+  addLog(st, { k: 'game', g: st.games, game: 'romme' });
   const ids = keep.map((p) => p.id);
   const S: RoState = {
     deck: [],
@@ -365,7 +348,7 @@ function begin(st: State, rng: Rng | undefined, keepOffline: boolean): ActResult
     owe: 0,
     sum: Object.fromEntries(ids.map((id) => [id, 0])),
   };
-  setRo(st, S);
+  st.ro = S;
   deal(st, S, ids[Math.floor(rnd(rng) * ids.length)], rng);
   return null;
 }
@@ -386,7 +369,7 @@ function deal(st: State, S: RoState, start: string, rng?: Rng): void {
   delete S.res;
   st.phase = 'play';
   st.turn = pIdx(st, start);
-  log(st, { k: 'rodeal', r: S.r, start, top: S.pile[0] });
+  addLog(st, { k: 'rodeal', r: S.r, start, top: S.pile[0] });
 }
 
 function clearTurn(S: RoState): void {
@@ -397,7 +380,7 @@ function clearTurn(S: RoState): void {
 }
 
 function nextRound(st: State, rng?: Rng): void {
-  const S = roOf(st);
+  const S = st.ro;
   if (!S || st.phase !== 'end') return;
   st.players.forEach((p) => (p.ready = false));
   const ids = st.players.map((p) => p.id).filter((id) => id in S.sum);
@@ -412,14 +395,14 @@ function refill(st: State, S: RoState, rng?: Rng): boolean {
   if (!canMix(S)) return false;
   S.deck = shuffle(S.pile.splice(0, S.pile.length - 1), rng);
   S.mixed = true;
-  log(st, { k: 'romix', cnt: S.deck.length });
+  addLog(st, { k: 'romix', cnt: S.deck.length });
   return true;
 }
 
 function soft(st: State, e: RoLog): void {
   const old = st.log.filter((x) => SOFT.includes(x.k));
   for (const x of old.slice(0, Math.max(0, old.length - SOFT_MAX + 1))) st.log.splice(st.log.indexOf(x), 1);
-  log(st, e);
+  addLog(st, e);
 }
 
 /** Im selben Moment geklopft: Wer früher an der Reihe wäre, geht vor */
@@ -432,10 +415,10 @@ function tie(st: State, S: RoState, pid: string): boolean {
 }
 
 function move(st: State, pid: string, _pi: number, action: Action, rng?: Rng): ActResult {
-  const a = action as unknown as RoAction;
-  const S = roOf(st);
+  const a = action as RoAction;
+  const S = st.ro;
   const why = roWhyNot(
-    S && a.type === 'roknock' && tie(st, S, pid) ? ({ ...st, ro: { ...S, knock: undefined } } as State) : st,
+    S && a.type === 'roknock' && tie(st, S, pid) ? { ...st, ro: { ...S, knock: undefined } } : st,
     pid,
     action,
   );
@@ -448,7 +431,7 @@ function move(st: State, pid: string, _pi: number, action: Action, rng?: Rng): A
       S.P[pid].push(c);
       S.drew = { from: a.from, ...open };
       S.base = { hand: [...S.P[pid]], figs: structuredClone(S.figs) };
-      log(st, { k: 'rodraw', p: pid, from: a.from, ...open });
+      addLog(st, { k: 'rodraw', p: pid, from: a.from, ...open });
       if (a.from === 'pile') delete S.top;
       else if (S.knock) take(st, S, S.knock, rng);
       delete S.knock;
@@ -457,7 +440,7 @@ function move(st: State, pid: string, _pi: number, action: Action, rng?: Rng): A
     case 'roknock':
       S.knock = pid;
       KNOCK_AT.set(S, CB_CLOCK.now?.() ?? 0);
-      log(st, { k: 'roknock', p: pid, c: a.card });
+      addLog(st, { k: 'roknock', p: pid, c: a.card });
       return null;
     case 'roback': {
       const was = S.P[pid];
@@ -499,7 +482,7 @@ function take(st: State, S: RoState, pid: string, rng?: Rng): void {
   S.P[pid].push(c);
   const pen = refill(st, S, rng);
   if (pen) S.P[pid].push(S.deck.pop()!);
-  log(st, { k: 'rotake', p: pid, c, ...(pen ? { pen } : {}) });
+  addLog(st, { k: 'rotake', p: pid, c, ...(pen ? { pen } : {}) });
 }
 
 function run(S: RoState, pid: string, R: RoRules, op: RoOp): boolean {
@@ -533,7 +516,7 @@ function drop(st: State, S: RoState, pid: string, card: Card): void {
   S.P[pid] = hand;
   S.pile.push(card);
   S.top = pid;
-  log(st, {
+  addLog(st, {
     k: 'rodrop',
     p: pid,
     c: card,
@@ -548,7 +531,7 @@ function drop(st: State, S: RoState, pid: string, card: Card): void {
   clearTurn(S);
   if (!hand.length) {
     const all = first ? { hand: true as const } : {};
-    log(st, { k: 'roout', p: pid, ...all });
+    addLog(st, { k: 'roout', p: pid, ...all });
     return endRound(st, S, { by: pid, ...all });
   }
   if (!S.deck.length && !canMix(S)) return endRound(st, S, { by: null });
@@ -561,7 +544,7 @@ function endRound(st: State, S: RoState, how: Omit<RoResult, 'pts'>): void {
   const pts = Object.fromEntries(Object.entries(S.P).map(([id, h]) => [id, roHandPts(h)]));
   for (const id of Object.keys(pts)) S.sum[id] += pts[id];
   S.res = { ...how, pts };
-  log(st, { k: 'roscore', r: S.r, ...(how.by ? { by: how.by } : {}), pts, sum: { ...S.sum } });
+  addLog(st, { k: 'roscore', r: S.r, ...(how.by ? { by: how.by } : {}), pts, sum: { ...S.sum } });
   st.turn = -1;
   st.players.forEach((p) => (p.ready = false));
   if (S.r < roRules(st).rounds) st.phase = 'end';
@@ -578,35 +561,34 @@ function roEnd(st: State, S: RoState): void {
   const last = best.length === ids.length ? [] : with_(Math.max(...all));
   const winner = best.length === 1 ? best[0] : null;
   const loser = last.length === 1 ? last[0] : null;
-  const old = reignOf(st, GAME)?.win ?? null;
+  const old = reignOf(st, 'romme')?.win ?? null;
   st.winner = winner;
   for (const p of st.players) {
     if (!(p.id in S.sum)) continue;
     p.place = 1 + all.filter((n) => n < S.sum[p.id]).length;
     if (p.id === winner) p.wins = (p.wins || 0) + 1;
   }
-  setReign(st, GAME, winner ?? (old && last.includes(old) ? null : old), loser);
-  countGame(st, GAME, winner, loser ? [loser] : []);
+  setReign(st, 'romme', winner ?? (old && last.includes(old) ? null : old), loser);
+  countGame(st, 'romme', winner, loser ? [loser] : []);
   for (const p of st.players) {
     if (!p.place || p.late) continue;
-    const ps = statsOf(p, GAME);
+    const ps = statsOf(p, 'romme');
     ps.places = (ps.places ?? 0) + p.place;
     if (p.id === loser) ps.lost = (ps.lost ?? 0) + 1;
   }
-  const ln = loser ? st.players[pIdx(st, loser)].name : '';
-  log(st, {
+  addLog(st, {
     k: 'roend',
-    ...(winner ? { p: winner, ...(old === winner ? { again: true as const } : {}) } : {}),
-    ...(loser ? { lo: loser, ln } : {}),
+    ...(loser ? { p: loser } : {}),
+    ...(winner ? { w: winner, ...(old === winner ? { again: true as const } : {}) } : {}),
   });
   settleDuel(st);
   offerRematch(st, last);
 }
 
 function auto(st: State, pid: string, rng?: Rng): ActResult {
-  const S = roOf(st);
+  const S = st.ro;
   if (!S || st.phase !== 'play' || st.players[st.turn]?.id !== pid) return rj('any.notYourTurn');
-  const go = (a: RoAction): ActResult => move(st, pid, 0, a as unknown as Action, rng);
+  const go = (a: RoAction): ActResult => move(st, pid, 0, a, rng);
   // Zurück geht nur, was beim Ablegen nicht gälte: Tausche ohne Platz für den Joker, dann zu wenig fürs erste Auslegen
   while (S.owe > 0) {
     // Den Tausch, mit dem am wenigsten anderes wegfällt
@@ -655,14 +637,15 @@ export const roLogic: GameLogic = {
   nextRound,
   move,
   auto,
-  waiting: (t) => (t.phase === 'play' && roOf(t) && t.players[t.turn] ? [t.players[t.turn].id] : []),
-  live: (t) => t.players.filter((p) => p.id in (roOf(t)?.sum ?? {})),
-  resetRules: () => ({ ro: { ...RO_RULES } }) as Partial<Rules>,
+  waiting: (t) => (t.phase === 'play' && t.ro && t.players[t.turn] ? [t.players[t.turn].id] : []),
+  live: (t) => t.players.filter((p) => p.id in (t.ro?.sum ?? {})),
+  resetRules: () => ({ ro: { ...DEFAULT_RULES.ro } }),
   pts: (t, id) => {
-    const S = roOf(t);
+    const S = t.ro;
     if (!S || !(id in S.sum)) return 0;
-    const h = S.P[id] as Card[] | number;
+    const h = S.P[id];
     // Am Rundenende stecken die Karten schon in den Punkten
     return -(1000 * S.sum[id] + (t.phase === 'end' ? 0 : Array.isArray(h) ? h.length : h));
   },
+  view: roView,
 };

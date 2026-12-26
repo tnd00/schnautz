@@ -211,6 +211,40 @@ export const REJECT_TEXT: Readonly<Record<RejectCode, Tpl>> = {
   'sc.must': 'Flip your sixes and you have to roll again.',
   'sc.noSixes': 'You can only flip two sixes from the same roll.',
   'sc.lift': 'Cups go up first.',
+  // Rommé
+  'ro.drawFirst': 'Draw a card first.',
+  'ro.drawn': 'You already drew.',
+  'ro.pileEmpty': 'The discard pile is empty.',
+  'ro.pileLocked': "You can only take from the discard pile once you've laid down.",
+  'ro.noMeld': "That's neither a run nor a set.",
+  'ro.tooShort': 'A meld needs at least three cards.',
+  'ro.sameSuit': 'Each suit only goes into a set once.',
+  'ro.setFull': 'That set already has all four suits.',
+  'ro.aceMid': 'The Ace goes before the 2 or after the King, not in between.',
+  'ro.jokers': 'Jokers have to be outnumbered.',
+  'ro.jokerPair': "Two jokers can't sit next to each other.",
+  'ro.points': (f) => {
+    const n = f.num('n');
+    return n == null
+      ? null
+      : n === 1
+        ? 'You need 1 more point for your first meld.'
+        : `You need ${n} more points for your first meld.`;
+  },
+  'ro.pure': "At this table your first meld can't include jokers.",
+  'ro.addLate': "You can only add cards once you've laid down yourself.",
+  'ro.noFit': "That card doesn't fit this meld.",
+  'ro.jokerCard': 'You need the exact card this joker stands for.',
+  'ro.jokerSet': 'In a set that only works if all four suits are there afterwards.',
+  'ro.jokerBack': 'Lay the swapped joker back down first.',
+  'ro.keepOne': 'Keep one card, you go out by discarding it.',
+  'ro.jokerDrop': 'You can only discard a joker as your last card.',
+  'ro.sameCard': 'You only just took that one. Discard another.',
+  'ro.fixed': "Once you've discarded, melds stay put.",
+  'ro.knockOff': 'Knocking is off at this table.',
+  'ro.knockLate': 'Too late, that card is gone.',
+  'ro.knockTurn': "It's your turn, just take it.",
+  'ro.knockOwn': 'You discarded that one yourself. Gone is gone.',
   'sz.chosen': 'The cards are dealt, no more choosing now.',
   'sz.dealerOnly': 'The dealer decides that.',
   'sz.choosing': (f) => {

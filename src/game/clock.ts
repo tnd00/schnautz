@@ -100,6 +100,9 @@ function baseTurn(st: State): ClockTurn {
     const key = `${base}|${i}|t${S?.t ?? 0}|r${S?.roll ?? 0}${S?.must ? '|m' : ''}`;
     return { ids: [p.id], key, swap: false, away: false, extra: 0 };
   }
+  // Rommé: ein Zug, eine Uhr. Ziehen, Auslegen und Zurücknehmen ändern nichts daran
+  if (st.game === 'romme')
+    return { ids: [p.id], key: `${base}|${i}|t${st.ro?.t ?? 0}`, swap: false, away: false, extra: 0 };
   // Jeder Zug setzt `last` neu, auch wenn dieselbe Person nochmal dran ist (etwa nach einer 10)
   return { ids: [p.id], key: `${base}|${i}|${st.last?.n ?? 0}`, swap: false, away: false, extra: 0 };
 }

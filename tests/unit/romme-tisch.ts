@@ -1,24 +1,19 @@
 /* Hilfen für die Rommé-Tests: Tisch bauen, ziehen, Ansicht, Kartenzählung */
 import { expect } from 'vitest';
-import { roDeck, roLogic, RO_RULES, roOf, roView, roWhyNot } from '../../src/game/romme';
+import { act as echt } from '../../src/game/actions';
+import { DEFAULT_RULES } from '../../src/game/constants';
+import { roDeck, roLogic, roWhyNot } from '../../src/game/romme';
 import type { RoAction, RoFig, RoRules, RoState } from '../../src/game/romme-typen';
 import { addPlayer, newState, pIdx } from '../../src/game/state';
-import type { Action, Card, GameKind, Rng, State, View } from '../../src/game/types';
+import type { Card, Rng, State, View } from '../../src/game/types';
+import { viewFor } from '../../src/game/view';
 import { rngF } from './helpers';
 
-export const ro = (st: State): RoState => roOf(st)!;
+export const ro = (st: State): RoState => st.ro!;
 export const dran = (st: State): string => st.players[st.turn].id;
 
-/**
- * shortcut: Solange act() und viewFor() Rommé nicht kennen, gehen die Tests direkt an roLogic und roView. Beim Einhängen
- * durch act() und viewFor() ersetzen
- */
-export const act = (st: State, pid: string, a: RoAction, rng?: Rng) =>
-  roLogic.move(st, pid, pIdx(st, pid), a as unknown as Action, rng);
-export function sicht(st: State, pid: string): View {
-  const v = structuredClone(st);
-  return { ...v, me: pid, ro: roView(ro(v), pid, v.phase) } as unknown as View;
-}
+export const act = (st: State, pid: string, a: RoAction, rng?: Rng) => echt(st, pid, a, rng);
+export const sicht = (st: State, pid: string): View => viewFor(st, pid);
 
 export const ok = (st: State, a: RoAction, pid = dran(st), rng?: Rng): void => expect(act(st, pid, a, rng)).toBeNull();
 /** Abgelehnt, mit demselben Grund in der Ansicht und ohne Spuren im Stand */
@@ -32,10 +27,9 @@ export function nein(st: State, a: RoAction, pid = dran(st)): string | undefined
 
 export function tisch(n: number, regeln: Partial<RoRules> = {}, seed = 1): State {
   const st = newState('h', 'Mia');
-  Object.assign(st.rules, { seats: 8, turnSecs: 0, ro: { ...RO_RULES, ...regeln } });
+  st.game = 'romme';
+  Object.assign(st.rules, { seats: 8, turnSecs: 0, ro: { ...DEFAULT_RULES.ro, ...regeln } });
   for (let i = 1; i < n; i++) addPlayer(st, `p${i}`, `P${i}`);
-  // Erst jetzt, addPlayer kennt für Rommé noch keine Höchstzahl
-  st.game = 'romme' as string as GameKind;
   expect(roLogic.begin(st, rngF(seed), true)).toBeNull();
   return st;
 }

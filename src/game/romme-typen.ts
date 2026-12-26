@@ -158,8 +158,8 @@ export type RoLog =
   | { k: 'roout'; p: string; hand?: true }
   /** Runde gezählt, `by` fehlt, wenn der Stapel leer war */
   | { k: 'roscore'; r: number; by?: string; pts: Record<string, number>; sum: Record<string, number> }
-  /** Partieende: `p` gewinnt, `lo` (Name `ln`) hat die meisten Punkte. Beide fehlen bei geteiltem Platz */
-  | { k: 'roend'; p?: string; lo?: string; ln?: string; again?: true };
+  /** Partieende wie `scend`: `p` hat die meisten Punkte, `w` gewinnt, `again`: Krone verteidigt. Bei geteiltem Platz fehlen sie */
+  | { k: 'roend'; p?: string; w?: string; again?: true };
 
 export type RoCode =
   | 'ro.drawFirst'

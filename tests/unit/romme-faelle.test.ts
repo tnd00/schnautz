@@ -2,20 +2,18 @@
  * Rommé: die Fälle aus docs/spiele/romme-faelle.md im Swift-Repo (Stand 9c3361e5), mit ihren Nummern. `*` ist ein Joker,
  * Karten stehen in der Reihenfolge, in der sie liegen sollen.
  */
-import { describe, expect, it, vi } from 'vitest';
-import { isJoker, roFigPts, roFit, roHandPts, roLogic, RO_RULES, roSwapAt, roWays } from '../../src/game/romme';
+import { describe, expect, it } from 'vitest';
+import { isJoker, roFigPts, roFit, roHandPts, roLogic, roSwapAt, roWays } from '../../src/game/romme';
+import { DEFAULT_RULES } from '../../src/game/constants';
 import type { RoAction, RoFig, RoLog, RoRules } from '../../src/game/romme-typen';
 import { rankOf } from '../../src/game/cards';
 import type { Card, State } from '../../src/game/types';
 import { k, lage, nein, ok, ro, zieh } from './romme-tisch';
 
-// shortcut: playedSeats kennt Rommé erst nach dem Einhängen, dann diesen Block löschen
-vi.mock('../../src/game/evening', async (orig) => ({ ...(await orig<object>()), countEvening: () => {} }));
-
 /** Sterne werden der Reihe nach X1, X2 … ab `n` */
 const karten = (s: string, n = 1): Card[] => k(s).map((c) => (c === '*' ? `X${n++}` : c));
 const zeig = (c: readonly Card[]): string => c.map((x) => (isJoker(x) ? '*' : x)).join(' ');
-const regeln = (s = ''): RoRules => ({ ...RO_RULES, ...Object.fromEntries(k(s).map((x) => [x, true])) });
+const regeln = (s = ''): RoRules => ({ ...DEFAULT_RULES.ro, ...Object.fromEntries(k(s).map((x) => [x, true])) });
 const WERTE = 'A 2 3 4 5 6 7 8 9 10 B D K'.split(' ');
 /** Stelle der ersten Karte, so wie die Karten daliegen. Ein Ass an erster Stelle ist die 1 */
 function stelle(c: Card[]): number {

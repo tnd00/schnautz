@@ -42,6 +42,8 @@ const SHEET: Record<GameKind, (v: View) => Sheet | null> = {
   cabo: cbSheet,
   pasch: paSheet,
   schocken: scSheet,
+  // shortcut: Platzhalter-Tisch ohne Blatt, mit dem Tisch hier eintragen
+  romme: () => null,
 };
 /** Diese Teile bereinigen andere (sanitizeRules, cosmFix, asEvening) */
 const SKIP = new Set(['rules', 'evening', 'cosm']);

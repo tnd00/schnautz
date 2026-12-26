@@ -37,7 +37,7 @@ export const DK_FLY = { lead: 80, dur: 520, gap: 40, pack: 6 } as const;
 export const PA_STICH_MS = 1800;
 
 /** Logart, mit der eine Partie samt Zeremonie endet */
-export type EndKind = 'shend' | 'dkend' | 'cbend' | 'szend' | 'paend' | 'scend';
+export type EndKind = 'shend' | 'dkend' | 'cbend' | 'szend' | 'paend' | 'scend' | 'roend';
 
 type PlayEntry = Extract<LogEntry, { k: 'shplay' | 'shthrow' | 'shbomb' }>;
 
@@ -181,6 +181,7 @@ export function planOf(game: GameKind): CeremonyPlan {
       };
     case 'pasch':
     case 'schocken':
+    case 'romme':
       return needUI(game).plan;
     default:
       return unreachable(game);
@@ -224,6 +225,8 @@ export function revealDelayOf(game: GameKind, entries: readonly LogEntry[], seqM
     }
     case 'scend':
       return seqMs + late + scShowMs(entries, ffwd) + plan.leadMs;
+    case 'roend':
+      return seqMs + late + plan.leadMs;
     case 'paend':
       // Das Stechen bei Gleichstand vorn läuft vor der Krönung, beim Vorspulen nicht
       return seqMs + late + (ffwd ? 0 : paStichMs(entries)) + plan.leadMs;

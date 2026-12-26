@@ -49,6 +49,7 @@ export const TIE_TEXT: Readonly<Record<GameKind, readonly [string, string]>> = {
   cabo: ['both have the same points', 'have the same points'],
   pasch: ['both have the same points', 'have the same points'],
   schocken: ['share the same place', 'share the same place'],
+  romme: ['both have the same points', 'have the same points'],
 };
 
 export function duelText(t: P, d: { by: string; vs: string; res?: string }, bn?: string, vn?: string): string {
@@ -706,6 +707,73 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
     (num(e.half) === 3 ? '🏁 Final! ' + (e.ids ?? []).map((id) => t.who(id)).join(' vs. ') + '. ' : '🥤 New half! ') +
       t.who(e.p, e.name) +
       t.vb(e.p, ' start.', ' starts.'),
+  ],
+  rodeal: (t, e) => ['round', 'Round ' + num(e.r) + ' · ' + t.nm(e.start) + t.vb(e.start, ' start', ' starts')],
+  rodraw: (t, e) => [
+    '',
+    t.who(e.p, e.name) +
+      (e.c
+        ? t.vb(e.p, ' take ', ' takes ') + t.card(e.c) + ' from the discard pile.'
+        : t.vb(e.p, ' draw from the deck.', ' draws from the deck.')),
+  ],
+  rolay: hidden,
+  roadd: hidden,
+  roswap: hidden,
+  roback: hidden,
+  rodrop: (t, e) => {
+    const lay = e.lay ?? [];
+    const did = [
+      lay.length &&
+        (e.first
+          ? t.vb(e.p, 'make', 'makes') + ` a first meld of ${num(e.first)} points`
+          : t.vb(e.p, 'lay down ', 'lays down ') +
+            (lay.length > 1 ? `${lay.length} melds` : lay[0]?.k === 'run' ? 'a run' : 'a set')),
+      e.add?.length && t.vb(e.p, 'add ', 'adds ') + t.cards(e.add),
+      e.swap?.length &&
+        t.vb(e.p, 'swap ', 'swaps ') +
+          (e.swap.length > 1 ? `${e.swap.length} jokers for ` : 'a joker for ') +
+          t.cards(e.swap),
+    ].filter(Boolean);
+    return [
+      '',
+      `${t.who(e.p, e.name)} ${did.length ? did.join(', ') + ' and ' : ''}${t.vb(e.p, 'discard', 'discards')} ${t.card(e.c)}.`,
+    ];
+  },
+  roknock: (t, e) => [
+    '',
+    '✊ ' + t.who(e.p, e.name) + t.vb(e.p, ' knock and want ', ' knocks and wants ') + t.card(e.c) + '.',
+  ],
+  rotake: (t, e) => [
+    '',
+    '✊ ' + t.who(e.p, e.name) + t.vb(e.p, ' get ', ' gets ') + t.card(e.c) + (e.pen ? ' plus a penalty card.' : '.'),
+  ],
+  romix: () => ['', 'The deck is empty, so the discard pile gets shuffled. That only happens once.'],
+  roout: (t, e) => [
+    'big',
+    e.hand
+      ? 'Hand Rummy! ' + t.who(e.p, e.name) + t.vb(e.p, ' go out in a single turn.', ' goes out in a single turn.')
+      : t.who(e.p, e.name) + t.vb(e.p, ' go out!', ' goes out!'),
+  ],
+  roscore: (t, e) => [
+    '',
+    (e.by ? '' : 'The deck is empty again, time to count. ') +
+      Object.entries(e.pts ?? {})
+        .map(([id, n]) => `${t.nm(id)} ${num(n)}`)
+        .join(', ') +
+      ' points this round.',
+  ],
+  roend: (t, e) => [
+    'big',
+    (e.p
+      ? `${LOSER_MARK.romme} ${t.who(e.p, e.name)}${t.vb(e.p, ' are the ', ' is the ')}${LOSER_NAME.romme}! `
+      : `Last place is tied, so there is no ${LOSER_NAME.romme} this time. `) +
+      (e.w
+        ? '👑 ' +
+          t.who(e.w) +
+          (e.again
+            ? t.vb(e.w, ' defend the crown.', ' defends the crown.')
+            : t.vb(e.w, ' take the crown.', ' takes the crown.'))
+        : 'The top spot is tied, the crown stays where it is.'),
   ],
   scend: (t, e) => [
     'big',

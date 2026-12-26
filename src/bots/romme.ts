@@ -16,7 +16,6 @@ import {
   roFit,
   roHandPts,
   roNeed,
-  roOf,
   roOpened,
   roPts,
   roRankAt,
@@ -198,7 +197,7 @@ function wants(c: Card, L: RoLage, me: string, R: RoRules, cost: number): boolea
 }
 
 function decide(v: View, rng: Rng | undefined, lvl: BotLevel): RoAction | null {
-  const S = roOf(v);
+  const S = v.ro;
   const hand = S?.P[v.me];
   if (!S || v.phase !== 'play' || !Array.isArray(hand)) return null;
   const R = roRules(v);
@@ -227,5 +226,4 @@ function decide(v: View, rng: Rng | undefined, lvl: BotLevel): RoAction | null {
   return drop(L, v.me, R, roDrops(hand, S.drew), slip && !!BOT_CFG[lvl].sloppy, rng);
 }
 
-export const botRomme = (v: View, rng?: Rng, lvl: BotLevel = 'normal'): Action | null =>
-  decide(v, rng, lvl) as unknown as Action | null;
+export const botRomme = (v: View, rng?: Rng, lvl: BotLevel = 'normal'): Action | null => decide(v, rng, lvl);

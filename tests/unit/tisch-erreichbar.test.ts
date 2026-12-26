@@ -281,6 +281,9 @@ function denkbar(st: State, pid: string): Action[] {
         ...(['scthrow', 'scturn', 'scstand'] as const).map((type) => ({ type })),
         ...drei.map((i): Action => ({ type: 'schold', i })),
       ];
+    case 'romme':
+      // Kommt mit der Szene, die Läufe unten nehmen Rommé noch nicht
+      return immer;
   }
 }
 

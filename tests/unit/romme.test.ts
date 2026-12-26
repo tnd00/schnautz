@@ -2,16 +2,15 @@
  * Rommé (src/game/romme.ts): Figuren und Joker, der Zug mit Zurücknehmen, Ablage, Klopfen, Stapelende, Wertung.
  * Die Simulation mit den KIs steht in romme-sim.test.ts.
  */
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { roLogic, roHandPts, roOf, RO_RULES, roWays } from '../../src/game/romme';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { roLogic, roHandPts, roWays } from '../../src/game/romme';
+import { DEFAULT_RULES } from '../../src/game/constants';
 import type { RoAction, RoLog, RoRules } from '../../src/game/romme-typen';
 import { CB_CLOCK } from '../../src/game/cabo';
 import { reignOf } from '../../src/game/games';
 import type { Card, State } from '../../src/game/types';
 import { act, alleKarten, dran, k, lage, nein, ok, ro, sicht, tisch, zieh } from './romme-tisch';
 
-// shortcut: playedSeats kennt Rommé erst nach dem Einhängen, dann diesen Block löschen
-vi.mock('../../src/game/evening', async (orig) => ({ ...(await orig<object>()), countEvening: () => {} }));
 // Ohne Uhr gibt es kein „im selben Moment“ beim Klopfen
 beforeEach(() => void (CB_CLOCK.now = null));
 
@@ -25,7 +24,7 @@ const letzter = <K extends RoLog['k']>(st: State, kind: K) =>
     .filter((x): x is Extract<RoLog, { k: K }> => x.k === kind)
     .at(-1);
 const lagen = (s: string, R: Partial<RoRules> = {}) => {
-  const { ways, why } = roWays(k(s), { ...RO_RULES, ...R });
+  const { ways, why } = roWays(k(s), { ...DEFAULT_RULES.ro, ...R });
   return ways.length ? ways.map((w) => `${w.c.join(' ')} = ${w.v}`) : why.e;
 };
 const reihe = (s: string, at: number, by = 'p1') => ({ by, k: 'run' as const, c: k(s), at });
@@ -402,7 +401,7 @@ describe('Wertung', () => {
     expect(platz(st)).toEqual([1, 3, 2]);
     expect(st.winner).toBe('h');
     expect(reignOf(st)).toMatchObject({ win: 'h', lose: 'p1' });
-    expect(letzter(st, 'roend')).toMatchObject({ p: 'h', lo: 'p1', ln: 'P1' });
+    expect(letzter(st, 'roend')).toMatchObject({ p: 'p1', w: 'h' });
     expect(sicht(st, 'h')).toHaveProperty('ro.P.p1', ['HA:2', 'X1']);
   });
 
@@ -446,7 +445,7 @@ describe('Geben und Uhr', () => {
     }
     // Gegenprobe: Joker lagen wirklich oben, die Regel hatte etwas zu tun
     expect(joker).toBeGreaterThan(0);
-    expect(() => tisch(7)).toThrow();
+    expect(tisch(7).players).toHaveLength(6);
   });
 
   it('Ersatzzug: Unfertiges zurück, ziehen, teuerste Karte ablegen', () => {
@@ -528,7 +527,7 @@ describe('Unsinn aus dem Netz', () => {
       { type: 'rodraw', from: 'hand' },
       { type: 'scthrow' },
     ];
-    for (const a of kaputt) expect(nein(st, a as unknown as RoAction), JSON.stringify(a)).toBeTruthy();
-    expect(roOf(st)!.P.h).toHaveLength(6);
+    for (const a of kaputt) expect(nein(st, a as RoAction), JSON.stringify(a)).toBeTruthy();
+    expect(ro(st)!.P.h).toHaveLength(6);
   });
 });

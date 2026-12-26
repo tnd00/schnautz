@@ -95,6 +95,7 @@ const KEYS: Record<GameKind, string[]> = {
     'pa.low',
     'turnSecs',
   ],
+  romme: ['ro.rounds', 'ro.first40', 'ro.klopfen', 'ro.late', 'ro.around', 'ro.pure', 'turnSecs'],
   schocken: ['sc.halves', 'sc.jule', 'sc.doof', 'sc.ones', 'sc.nine', 'sc.three', 'sc.hand', 'turnSecs'],
 };
 

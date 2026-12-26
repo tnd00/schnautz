@@ -19,6 +19,7 @@ import { GAMES, szResult } from '../../src/game/games';
 // Das Stück Pasch trägt Logik, KI und Oberfläche ein wie am Tisch, damit alle Unit-Tests Pasch durchspielen können
 import '../../src/ui/pasch/index';
 import '../../src/ui/schocken/index';
+import '../../src/ui/romme/index';
 // Spicker-Tisch lädt nach wie Pasch (src/ui/cabo/index.ts), die Spiellogik steht im Einstieg
 import '../../src/ui/cabo/index';
 import type { RejectArgs, RejectCode } from '../../src/game/reject';
@@ -257,6 +258,32 @@ export const REJECT_SAMPLES: Readonly<Record<RejectCode, RejectArgs | undefined>
   'sc.must': undefined,
   'sc.noSixes': undefined,
   'sc.lift': undefined,
+  'ro.drawFirst': undefined,
+  'ro.drawn': undefined,
+  'ro.pileEmpty': undefined,
+  'ro.pileLocked': undefined,
+  'ro.noMeld': undefined,
+  'ro.tooShort': undefined,
+  'ro.sameSuit': undefined,
+  'ro.setFull': undefined,
+  'ro.aceMid': undefined,
+  'ro.jokers': undefined,
+  'ro.jokerPair': undefined,
+  'ro.points': { n: 7 },
+  'ro.pure': undefined,
+  'ro.addLate': undefined,
+  'ro.noFit': undefined,
+  'ro.jokerCard': undefined,
+  'ro.jokerSet': undefined,
+  'ro.jokerBack': undefined,
+  'ro.keepOne': undefined,
+  'ro.jokerDrop': undefined,
+  'ro.sameCard': undefined,
+  'ro.fixed': undefined,
+  'ro.knockOff': undefined,
+  'ro.knockLate': undefined,
+  'ro.knockTurn': undefined,
+  'ro.knockOwn': undefined,
   'sz.chosen': undefined,
   'sz.dealerOnly': { p: 'p1' },
   'sz.choosing': { p: 'p1' },

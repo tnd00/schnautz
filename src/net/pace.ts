@@ -35,6 +35,8 @@ export const FAST = {
   /** Pasch: Die Würfel rollen so lange, Eintragen geht schneller */
   paRoll: 900,
   paMove: 500,
+  /** Rommé: Ziehen, Legen und Ablegen, je Schritt */
+  roMove: 500,
 } as const;
 
 /** Nur Chat, Reaktionen, Würfe, Klänge und Einträge drumherum: daran läuft keine Spielanimation. */
@@ -63,6 +65,8 @@ export function animFloor(game: GameKind, fresh: readonly LogEntry[], seqNew: nu
       if (fresh.some((e) => e.k === 'sclift')) return SC_SHOW.fast;
       if (fresh.some((e) => e.k === 'scthrow')) return FAST.paRoll;
       return moved ? FAST.paMove : 0;
+    case 'romme':
+      return moved ? FAST.roMove : 0;
     default:
       return unreachable(game);
   }

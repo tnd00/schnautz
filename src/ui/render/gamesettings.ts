@@ -24,7 +24,7 @@ import {
   turnDefault,
 } from '../../game/constants';
 import type { CbRules, DkRules, GameKind, PaRules, ScRules, Rules, ShRules, View } from '../../game/types';
-import { LOSER_MARK, unreachable } from '../../game/games';
+import { LOSER_MARK, LOSER_NAME, unreachable } from '../../game/games';
 export { resetRulesFor } from '../../game/games';
 import { num } from '../dom';
 // Nicht aus helpers.ts: Das zöge den Textkatalog in das Stück dieses Moduls und machte den Einstieg größer
@@ -44,6 +44,8 @@ const ICON_CLOCK = svg('<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M
 export const deckLabel = (n: number): string => (n ? String(n) : 'Auto');
 /** Hälften bei Schocken */
 const halvesText = (n: number): string => `${num(n)} ${n === 1 ? 'Hälfte' : 'Hälften'}`;
+/** Runden bei Rommé */
+const roundsText = (n: number): string => `${num(n)} ${n === 1 ? 'Runde' : 'Runden'}`;
 /** Zeit pro Zug als Wort: „20 s“ oder „aus“. */
 export const turnLabel = (s: number): string => (s ? `${s} s` : 'aus');
 /** Bei Pasch läuft die Uhr je Wurf (src/game/clock.ts) */
@@ -53,7 +55,7 @@ export const turnText = (s: number, g: GameKind): string => (s ? `${s} Sekunden 
 
 /** Eine Regel als Schalter. Gesperrt bei Gästen. */
 export type RuleDef = {
-  attr: 'rule' | 'shrule' | 'dkrule' | 'cbrule' | 'parule' | 'scrule';
+  attr: 'rule' | 'shrule' | 'dkrule' | 'cbrule' | 'parule' | 'scrule' | 'rorule';
   key: string;
   on: boolean;
   def: boolean;
@@ -341,6 +343,24 @@ export function ruleDefs(r: Rules, g: GameKind): RuleDef[] {
         ),
       ];
     }
+    case 'romme': {
+      const R = r.ro ?? DEFAULT_RULES.ro;
+      const t = (key: Exclude<keyof typeof R, 'rounds'>, label: string, sub: string): RuleDef => ({
+        attr: 'rorule',
+        key,
+        on: R[key],
+        def: DEFAULT_RULES.ro[key],
+        label,
+        sub,
+      });
+      return [
+        t('first40', '40 zum ersten Auslegen', 'Die ersten Figuren brauchen zusammen 40 statt 30 Punkte'),
+        t('klopfen', 'Klopfen', 'Auch außer der Reihe darfst du die Ablage nehmen, das kostet eine Strafkarte'),
+        t('late', 'Ablage erst nach dem Auslegen', 'Vorher ziehst du nur vom Stapel'),
+        t('around', 'Reihe über das Ass', 'König, Ass und 2 dürfen in einer Reihe liegen'),
+        t('pure', 'Ohne Joker auslegen', 'Beim ersten Mal zählen nur echte Karten, danach sind Joker erlaubt'),
+      ];
+    }
     default:
       return unreachable(g);
   }
@@ -359,6 +379,8 @@ export function ruleNote(g: GameKind): string {
       return 'Zu Beginn werfen alle einmal mit allen fünf Würfeln an, die meisten Augen fangen an. Liegen am Ende mehrere vorn gleichauf, wird gestochen.';
     case 'schocken':
       return 'Zu Beginn werfen alle einmal an, der niedrigste Wurf beginnt. Der letzte erlaubte Wurf bleibt unter dem Becher, bis alle fertig sind.';
+    case 'romme':
+      return `Gespielt wird mit zwei Decks und sechs Jokern, alle bekommen 13 Karten. Wer am Ende die meisten Punkte hat, ist der ${LOSER_NAME.romme} und trägt den ${LOSER_MARK.romme}.`;
     case 'schnautz':
       return '';
     default:
@@ -377,6 +399,8 @@ export function deviations(r: Rules, g: GameKind): string[] {
     out.push(`<li class="rc on num">${num(r.lives)} Leben pro Person</li>`);
   if (g === 'durak' && r.dk?.deck) out.push(`<li class="rc on num">${num(r.dk.deck)} Karten</li>`);
   if (g === 'schocken' && r.sc?.halves) out.push(`<li class="rc on num">${halvesText(r.sc.halves)}</li>`);
+  const rounds = (r.ro ?? DEFAULT_RULES.ro).rounds;
+  if (g === 'romme' && rounds !== DEFAULT_RULES.ro.rounds) out.push(`<li class="rc on num">${roundsText(rounds)}</li>`);
   const target = (r.cb ?? DEFAULT_RULES.cb).target;
   if (g === 'cabo' && target !== DEFAULT_RULES.cb.target)
     out.push(`<li class="rc on num">Bis ${num(target)} Punkte</li>`);
@@ -400,6 +424,8 @@ export function deviationWords(r: Rules, g: GameKind): string[] {
   if (g === 'schnautz' && r.lives !== DEFAULT_RULES.lives) out.push(`${num(r.lives)} Leben`);
   if (g === 'durak' && r.dk?.deck) out.push(`${num(r.dk.deck)} Karten`);
   if (g === 'schocken' && r.sc?.halves) out.push(halvesText(r.sc.halves));
+  const rounds = (r.ro ?? DEFAULT_RULES.ro).rounds;
+  if (g === 'romme' && rounds !== DEFAULT_RULES.ro.rounds) out.push(roundsText(rounds));
   const target = (r.cb ?? DEFAULT_RULES.cb).target;
   if (g === 'cabo' && target !== DEFAULT_RULES.cb.target) out.push(`bis ${num(target)} Punkte`);
   if (r.turnSecs !== turnDefault(g)) out.push(r.turnSecs ? `${num(r.turnSecs)} s ${perTurn(g)}` : 'ohne Zeitlimit');
@@ -441,6 +467,13 @@ export function deviationNotes(r: Rules, g: GameKind): DeviationNote[] {
           ? 'Gespielt wird nur eine Hälfte. Wer sie verliert, verliert die Partie.'
           : 'Gespielt werden immer zwei Hälften, egal wie viele ihr seid.',
       rule: 'halves',
+    });
+  const rounds = (r.ro ?? DEFAULT_RULES.ro).rounds;
+  if (g === 'romme' && rounds !== DEFAULT_RULES.ro.rounds)
+    out.push({
+      title: roundsText(rounds),
+      text: `Gespielt werden ${num(rounds)} Runden, die Punkte zählen zusammen.`,
+      rule: 'rounds',
     });
   const target = (r.cb ?? DEFAULT_RULES.cb).target;
   if (g === 'cabo' && target !== DEFAULT_RULES.cb.target)

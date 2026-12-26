@@ -86,6 +86,8 @@ const PIPS: Readonly<Record<string, readonly Pip[]>> = {
 
 /** Zweites Deck trägt hinten `:2` (siehe DECK2 in game/cards). */
 export const CARD_RE = /^[CSHD](2|3|4|5|6|7|8|9|10|B|D|K|A)(:2)?$/;
+/** Die sechs Joker bei Rommé. Nicht in CARD_RE: In den anderen Spielen gibt es sie nicht, dort fehlen ihnen Farbe und Wert */
+export const JOKER_RE = /^X[1-6]$/;
 
 const isRed = (s: Suit | null) => s === 'H' || s === 'D';
 /** Wert in der Ecke: Bube und Dame zeigen J und Q (Entscheidung des Users zu 2.8), die Codes B und D bleiben intern */
@@ -167,6 +169,7 @@ function optsHTML(c: Card | null, o: CardOpts): string {
 
 /** Kleine Karte im Fließtext (Verlauf). */
 export function cardChip(c: unknown): string {
+  if (typeof c === 'string' && JOKER_RE.test(c)) return '<span class="cs">🃏</span>';
   if (typeof c !== 'string' || !CARD_RE.test(c)) return '?';
   const s = suitOf(c);
   return `<span class="cs${isRed(s) ? ' r' : ''}">${SUIT_SYM[s]}${cornerOf(c)}</span>`;

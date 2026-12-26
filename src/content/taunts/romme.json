@@ -1,0 +1,153 @@
+{
+  "screen": {
+    "roOutSelf": [
+      "Hand leer, alle anderen gucken in ihre Karten. Herrlich.",
+      "Ausgemacht! Wer jetzt noch Joker hat, bereut es 😎",
+      "Und weg war die letzte Karte. Zählen dürfen die anderen.",
+      "Fertig! Deine Hände haben jetzt frei.",
+      "Ausgemacht. So sieht Aufräumen aus.",
+      "Letzte Karte, breites Grinsen. Passt."
+    ],
+    "roOutOther": [
+      "{name} macht aus. Schnell noch die Bilder verstecken!",
+      "Schluss, {name} hat nichts mehr auf der Hand. Du schon.",
+      "{name} ist fertig. Jetzt wird gezählt und geseufzt.",
+      "Ausgemacht von {name}. Du wolltest nur noch eine Karte, klar.",
+      "{name} legt die letzte Karte ab. Unhöflich früh.",
+      "Alle Karten weg bei {name}. Und bei dir so? 😏"
+    ],
+    "roHandSelf": [
+      "Hand-Rommé! Erst nichts sagen und dann alles hinlegen 🤯",
+      "Alles auf einmal. Die anderen suchen noch ihren Mund.",
+      "Null auf dem Tisch, zack, fertig. Das war Kino.",
+      "Hand-Rommé! Das erzählst du noch deinen Enkeln."
+    ],
+    "roHandOther": [
+      "Hand-Rommé von {name}! Und du dachtest, da passiert nichts.",
+      "{name} saß ganz still da. Jetzt wissen wir, warum 🤯",
+      "Alles in einem Zug. {name} hat das bestimmt geübt.",
+      "{name} legt einfach alles hin. Darf man das? Leider ja."
+    ],
+    "roJokerSelf": [
+      "Joker geklaut. Völlig legal, trotzdem schön.",
+      "Tausche Karte gegen Joker. Bestes Geschäft des Tages 🃏",
+      "Der Joker wollte sowieso lieber zu dir.",
+      "Fremder Joker, deine Reihe. Danke für die Leihgabe."
+    ],
+    "roJokerOther": [
+      "{name} holt sich den Joker. Der lag da so schön.",
+      "Joker weg! {name} hat flinke Finger 🃏",
+      "{name} tauscht den Joker. Hättest du auch gekonnt. Theoretisch.",
+      "Der Joker zieht um zu {name}. Er hat nicht mal Tschüss gesagt."
+    ],
+    "roStuckSelf": [
+      "{n} Punkte auf der Hand. Schön festgehalten.",
+      "{n} Punkte. Du hast wohl auf etwas ganz Großes gewartet.",
+      "Das macht {n} Punkte. Tragetasche gefällig? 🫠",
+      "{n} Punkte für die Sammlung. Falsche Sammlung."
+    ],
+    "roStuckOther": [
+      "{name} bleibt auf {n} Punkten sitzen. Bequem sieht anders aus.",
+      "{n} Punkte bei {name}. Das war knapp, also für uns.",
+      "{name} hatte einen Plan. Der Plan hatte {n} Punkte.",
+      "{n} Punkte für {name}. Wir haben brav nichts gesagt 🤫"
+    ],
+    "roKnockSelf": [
+      "Klopf, klopf. Die Karte gehört jetzt dir.",
+      "Eine Karte gewollt, zwei bekommen. Guter Deal?",
+      "Dazwischengeklopft. Manieren sind für später."
+    ],
+    "roKnockOther": [
+      "{name} klopft. Da will es jemand wissen.",
+      "Klopf, klopf. {name} nimmt sie, samt Strafkarte.",
+      "{name} klopft dazwischen und zahlt gern drauf 👀"
+    ],
+    "roLoserSelf": [
+      "Du bist der Packesel. Schwer beladen, aber tapfer 🫏",
+      "Die meisten Punkte! Schade, dass hier wenig besser ist.",
+      "Du hast alles behalten. Loslassen ist auch eine Kunst.",
+      "Packesel. Immerhin kommt ohne dich keiner in den Urlaub.",
+      "Die Karten mochten dich zu sehr. Sie wollten nicht gehen.",
+      "So viele Karten, so wenig Reihen.",
+      "Letzter Platz, volle Hände. Wenigstens etwas.",
+      "Revanche? Diesmal legst du auch mal was hin."
+    ],
+    "roLoserOther": [
+      "{name} ist der Packesel. Bitte nicht streicheln 🫏",
+      "{name} schleppt die meisten Punkte. Hilft wer? Nein? Gut.",
+      "Applaus für {name}. Mit den Händen geht es gerade nicht.",
+      "{name} wollte noch sammeln. Hat geklappt.",
+      "Packesel des Abends ist {name}. Starker Rücken, schwaches Blatt.",
+      "{name} hat verloren und jede Karte einzeln verabschiedet.",
+      "Alle Reihen voll, nur {name} hatte keine.",
+      "Seid lieb zu {name}. Das war schwer genug."
+    ],
+    "roLoserAgain": [
+      "{name} ist zum {n}. Mal Packesel. Der Sattel sitzt schon 🫏",
+      "Packesel Nummer {n} für {name}. Das wird langsam eine Karawane.",
+      "Schon {n}-mal Packesel. {name} kennt jeden Weg auswendig.",
+      "{name} trägt es mit Fassung. Zum {n}. Mal."
+    ],
+    "roWinSelf": [
+      "Gewonnen! Leere Hände, volle Punktzahl. Also keine 🏆",
+      "Sieg! Du hast geliefert, die anderen haben behalten.",
+      "Krone auf. Karten hast du ja keine mehr, die stören könnten 👑",
+      "Sauber sortiert, sauber gewonnen.",
+      "Du gewinnst. Die anderen sortieren noch.",
+      "Glück beim Ziehen? Nein, Planung. Sagen wir zumindest.",
+      "Reihe für Reihe zum Sieg. Ordentlich.",
+      "Gewonnen! Ab jetzt nur noch lässig abwerfen 😎"
+    ],
+    "roWinOther": [
+      "{name} gewinnt. Die Karten kamen wohl schon sortiert an.",
+      "Krone für {name}. Du darfst die Karten einsammeln.",
+      "{name} hat die wenigsten Punkte und das beste Gewissen.",
+      "Sieg für {name}. Wer hat da eigentlich gemischt? 🧐",
+      "{name} räumt den Tisch ab. Du räumst ihn auf.",
+      "Heute legt {name} besser. Revanche?",
+      "{name} gewinnt. Wir nennen es Glück, bis wir dran sind.",
+      "Glückwunsch, {name}. Es kam von Herzen. Von Herz-Sieben 🃏"
+    ]
+  },
+  "bot": {
+    "roOut": [
+      "Ausgemacht! Ich helfe gern beim Zählen 😎",
+      "Und tschüss, letzte Karte.",
+      "Fertig. Hat noch jemand Joker? Schade.",
+      "Meine Hände sind leer. Eure nicht. Komisch."
+    ],
+    "roHand": [
+      "Hand-Rommé! Ich wollte es spannend machen 🤯",
+      "Ich hab nur kurz sortiert. Oh, fertig.",
+      "Alles auf einmal. Ich mag keine halben Sachen."
+    ],
+    "roJoker": [
+      "Den Joker nehme ich. Hat ja keiner aufgepasst.",
+      "Tausch ist Tausch 🃏",
+      "Danke für den Joker, wer auch immer das war."
+    ],
+    "mockRoJoker": [
+      "Mein Joker! Ich kannte ihn seit zwei Runden.",
+      "Den Joker hatte ich im Auge. Ehrlich 👀",
+      "Klauen kannst du also auch."
+    ],
+    "roWin": [
+      "Die Krone, bitte. Danke 👑",
+      "Alles eine Frage der Ordnung.",
+      "Ihr sammelt, ich gewinne. Klappt doch gut.",
+      "Reihen kann ich. Jetzt wisst ihr es auch."
+    ],
+    "roLose": [
+      "Packesel. Immerhin gut trainiert 🫏",
+      "Eine Karte. Mir fehlte nur eine einzige Karte.",
+      "Ich hebe die Karten für die nächste Partie auf.",
+      "Mein Plan war super. Er war nur nicht fertig."
+    ],
+    "mockRoLose": [
+      "Brauchst du einen Rucksack für die Karten? 😂",
+      "Packesel! Steht dir besser als mir.",
+      "So viele Karten und keine Reihe. Kunst.",
+      "Du hättest ruhig mal was hinlegen dürfen."
+    ]
+  }
+}

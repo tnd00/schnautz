@@ -5,6 +5,7 @@
  * gefilterte `View`, in der fremde Handkarten und verdeckte Karten durch Anzahlen ersetzt sind.
  */
 import type { Reject } from './reject';
+import type { RoAction, RoLog, RoRules, RoState, RoView } from './romme-typen';
 
 export type Suit = 'C' | 'S' | 'H' | 'D';
 /** Karte als Kürzel aus Farbe und Wert, zum Beispiel `H10` oder `SA`. */
@@ -12,7 +13,7 @@ export type Card = string;
 export type Rank = string;
 export type Rng = () => number;
 
-export type GameKind = 'schnautz' | 'shithead' | 'durak' | 'cabo' | 'pasch' | 'schocken';
+export type GameKind = 'schnautz' | 'shithead' | 'durak' | 'cabo' | 'pasch' | 'schocken' | 'romme';
 /** `peek`: Cabo, alle sehen sich zu Beginn der Runde zwei eigene Karten an */
 /**
  * `pot` (W124): nur um Coins. Die Partie hat ihre Nummer, alle setzen, gegeben ist noch nichts, kein Spiel hat einen Stand
@@ -160,6 +161,7 @@ export interface Rules {
   cb: CbRules;
   pa: PaRules;
   sc: ScRules;
+  ro: RoRules;
 }
 
 /** Bilanz in einem Spiel, seit der Tisch offen ist. Wie oft jemand Shithead war, steht in `Player.shc`. */
@@ -934,6 +936,8 @@ export type LogEntry = LogBase &
     | { k: 'scnew'; half: number; ids: string[] }
     /** Schocken-Partieende: `p` hat verloren, `w` gewinnt (fehlt bei geteiltem ersten Platz), `again`: Krone verteidigt */
     | { k: 'scend'; w?: string; again?: true }
+    /** Rommé, alle in romme-typen.ts */
+    | RoLog
     // Nur der Host schreibt ihn direkt, es gibt keine Aktion dafür. Der Verlauf zeigt ihn nicht
     | { k: 'dev'; fx: DevFx; s?: string; to?: string }
   );
@@ -972,6 +976,8 @@ export interface State {
   /** Pasch: alles offen, die Ansicht trägt es unverändert */
   pa?: PaState | null;
   sc?: ScState | null;
+  /** Rommé: Hände, Stapel und der laufende Zug. In die Ansicht kommt davon nur `RoView` */
+  ro?: RoState | null;
   /** Krone und Verlierer-Titel je Spiel, sie bleiben, bis dort jemand Neues gewinnt (src/game/games.ts) */
   reigns?: Partial<Record<GameKind, Reign>>;
   /** Nach der Partie: Revanche anbieten */
@@ -1015,7 +1021,7 @@ export interface ShView extends Omit<ShState, 'deck' | 'burned' | 'P'> {
   P: Record<string, ShPlayerView>;
 }
 
-export interface View extends Omit<State, 'deck' | 'discard' | 'spare' | 'hands' | 'sh' | 'dk' | 'cb' | 'ban'> {
+export interface View extends Omit<State, 'deck' | 'discard' | 'spare' | 'hands' | 'sh' | 'dk' | 'cb' | 'ro' | 'ban'> {
   deck: number;
   discard: number;
   spare: number;
@@ -1023,6 +1029,7 @@ export interface View extends Omit<State, 'deck' | 'discard' | 'spare' | 'hands'
   sh: ShView | null;
   dk?: DkView | null;
   cb?: CbView | null;
+  ro?: RoView | null;
   me: string;
   /** Zeitlimit: wer gerade die Uhr hat, Restzeit und volle Zeit in ms (beim Host auch das Ende als `at`) */
   clock?: { ids: string[]; left: number; total: number; at?: number } | null;
@@ -1051,12 +1058,13 @@ export type Action =
   | { type: 'sound'; s: string; bot?: boolean; quiet?: boolean }
   | {
       type: 'rules';
-      rules: Partial<Omit<Rules, 'sh' | 'dk' | 'cb' | 'pa' | 'sc'>> & {
+      rules: Partial<Omit<Rules, 'sh' | 'dk' | 'cb' | 'pa' | 'sc' | 'ro'>> & {
         sh?: Partial<ShRules>;
         dk?: Partial<DkRules>;
         cb?: Partial<CbRules>;
         pa?: Partial<PaRules>;
         sc?: Partial<ScRules>;
+        ro?: Partial<RoRules>;
       };
     }
   | { type: 'game'; game: GameKind }
@@ -1169,7 +1177,8 @@ export type Action =
   /** Schocken: Würfel `i` rauslegen oder zurücknehmen */
   | { type: 'schold'; i: number }
   | { type: 'scstand' }
-  | { type: 'scturn' };
+  | { type: 'scturn' }
+  | RoAction;
 
 export type ActionType = Action['type'];
 

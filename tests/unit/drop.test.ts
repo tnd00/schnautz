@@ -88,6 +88,8 @@ const SOURCES: Readonly<Record<GameKind, readonly DragKey[]>> = {
     { g: 'schocken', from: 'tray', i } as const,
     { g: 'schocken', from: 'bank', i } as const,
   ]),
+  // Kommt mit dem Tisch
+  romme: [],
 };
 
 /** Jedes Ziel einmal */

@@ -65,6 +65,7 @@ export function abortQuestion(v: View): string {
       return `${A.noDurak}${bets}`;
     case 'schnautz':
     case 'schocken':
+    case 'romme':
     case 'pasch':
       return A.noWinner;
     case 'cabo':

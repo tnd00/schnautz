@@ -2,7 +2,7 @@
  * Rommé: viele Partien mit KIs und mit Unsinn. Nach jedem Schritt stimmen die 110 Karten, jede Figur auf dem Tisch ist
  * gültig (hier unabhängig nachgerechnet), und jede Partie endet. Läufe je Schalter mit festem Zufall.
  */
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { botRomme } from '../../src/bots/romme';
 import type { BotLevel } from '../../src/bots/config';
 import { rankOf, suitOf } from '../../src/game/cards';
@@ -11,9 +11,6 @@ import type { RoAction, RoFig, RoRules } from '../../src/game/romme-typen';
 import type { Card, Rng, State } from '../../src/game/types';
 import { rngF } from './helpers';
 import { act, alleKarten, dran, ro, sicht, tisch } from './romme-tisch';
-
-// shortcut: playedSeats kennt Rommé erst nach dem Einhängen, dann diesen Block löschen
-vi.mock('../../src/game/evening', async (orig) => ({ ...(await orig<object>()), countEvening: () => {} }));
 
 const RANG = 'A 2 3 4 5 6 7 8 9 10 B D K'.split(' ');
 /** Unabhängig vom Kern: Ist das eine Figur? */
@@ -71,7 +68,7 @@ function partie(n: number, R: Partial<RoRules>, seed: number, lvl: (id: string) 
       }
     const id = dran(st);
     const t = performance.now();
-    const a = botRomme(sicht(st, id), rng, lvl(id)) as unknown as RoAction;
+    const a = botRomme(sicht(st, id), rng, lvl(id)) as RoAction;
     b.ms = Math.max(b.ms, performance.now() - t);
     if (!a) throw new Error('KI hat keinen Zug');
     if (a.type === 'roback') throw new Error(`KI nimmt zurück (Seed ${seed})`);
@@ -214,7 +211,7 @@ describe('Ansicht', () => {
       const st = tisch(4, { klopfen: true }, seed);
       const rng = rngF(seed);
       for (let i = 0; i < 120 && st.phase === 'play'; i++) {
-        act(st, dran(st), botRomme(sicht(st, dran(st)), rng) as unknown as RoAction, rng);
+        act(st, dran(st), botRomme(sicht(st, dran(st)), rng) as RoAction, rng);
         if (st.phase !== 'play') break;
         const S = ro(st);
         for (const p of st.players) {
@@ -243,9 +240,8 @@ describe('Ansicht', () => {
       const rng = rngF(seed);
       for (let i = 0; i < 1500 && st.phase !== 'over'; i++) {
         if (st.phase === 'end') roLogic.nextRound(st, rng);
-        act(st, dran(st), botRomme(sicht(st, dran(st)), rng) as unknown as RoAction, rng);
-        if (i % 5 === 0 || st.phase !== 'play')
-          max = Math.max(max, JSON.stringify((sicht(st, 'h') as unknown as { ro: unknown }).ro).length);
+        act(st, dran(st), botRomme(sicht(st, dran(st)), rng) as RoAction, rng);
+        if (i % 5 === 0 || st.phase !== 'play') max = Math.max(max, JSON.stringify(sicht(st, 'h').ro).length);
       }
     }
     console.log(`größtes ro in der Ansicht: ${max} Bytes`);

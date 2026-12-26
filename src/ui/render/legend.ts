@@ -56,6 +56,8 @@ function gameItems(game: GameKind, rules: Rules): LegendItem[] {
       return legendPasch(rules);
     case 'schocken':
       return legendSchocken(rules);
+    case 'romme':
+      return legendRomme(rules);
     default:
       return unreachable(game);
   }
@@ -275,6 +277,31 @@ function legendSchocken(rules: Rules): LegendItem[] {
   ];
 }
 
+function legendRomme(rules: Rules): LegendItem[] {
+  const R = rules.ro ?? DEFAULT_RULES.ro;
+  const m = R.first40 ? 40 : 30;
+  return [
+    ['3+', 'Reihe', 'Mindestens drei Karten einer Farbe hintereinander.'],
+    ['3×', 'Satz', 'Drei oder vier gleiche Werte in verschiedenen Farben.'],
+    [String(m), 'Zum ersten Mal auslegen', `Zusammen mindestens ${m} Punkte in einem Zug.`],
+    ['+', 'Anlegen', 'Hast du ausgelegt, darfst du an alle Figuren anlegen, auch an fremde.'],
+    ['🃏', 'Joker', 'Steht für jede Karte. Wer die echte hat, tauscht ihn und legt ihn gleich wieder aus.', 'e'],
+    ['A', '11 Punkte', 'Vor der 2 zählt das Ass nur 1.'],
+    ['K', '10 Punkte', 'König, Dame, Bube und Zehn zählen je 10.'],
+    ['20', 'Joker auf der Hand', 'Bleibt er am Ende übrig, kostet er 20 Punkte.', 'e'],
+    ...(R.klopfen
+      ? [
+          [
+            '✊',
+            'Klopfen',
+            'Außer der Reihe die Ablage nehmen, dazu eine Strafkarte. Wer dran ist, hat Vorrang.',
+            'e',
+          ] as LegendItem,
+        ]
+      : []),
+  ];
+}
+
 function legendPasch(rules: Rules): LegendItem[] {
   const R = rules.pa ?? DEFAULT_RULES.pa;
   const it: LegendItem[] = [
@@ -344,6 +371,8 @@ export function legendTitle(game: GameKind): string {
       return 'Der Block';
     case 'schocken':
       return 'Würfe und Deckel';
+    case 'romme':
+      return 'Figuren und Punkte';
     default:
       return unreachable(game);
   }

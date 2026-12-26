@@ -364,6 +364,64 @@ const SAMPLES: { [K in LogKind]: readonly Sample<K>[] } = {
     { k: 'scend', p: 'a', w: 'b', again: true },
     { k: 'scend', p: 'a' },
   ],
+  rodeal: [{ k: 'rodeal', r: 2, start: 'b', top: 'H7' }],
+  rodraw: [
+    { k: 'rodraw', p: 'a', from: 'deck' },
+    { k: 'rodraw', p: 'a', from: 'pile', c: 'X1' },
+  ],
+  rolay: [{ k: 'rolay', p: 'a', f: 1, c: ['H5', 'H6', 'X1'] }],
+  roadd: [{ k: 'roadd', p: 'a', f: 1, c: ['H8'] }],
+  roswap: [{ k: 'roswap', p: 'a', f: 1, c: 'H7', j: 'X1' }],
+  roback: [{ k: 'roback', p: 'a', c: ['H8'] }],
+  rodrop: [
+    { k: 'rodrop', p: 'a', c: 'C2' },
+    {
+      k: 'rodrop',
+      p: 'a',
+      c: 'C2',
+      lay: [
+        { k: 'run', c: ['H9', 'H10', 'HB'] },
+        { k: 'set', c: ['C4', 'S4', 'X2'] },
+      ],
+      first: 41,
+    },
+    { k: 'rodrop', p: 'a', c: 'C2', lay: [{ k: 'run', c: ['H5', 'H6', 'H7'] }] },
+    { k: 'rodrop', p: 'a', c: 'C2', lay: [{ k: 'set', c: ['C4', 'S4', 'H4'] }], add: ['H8', 'X1'], o: 1 },
+    {
+      k: 'rodrop',
+      p: 'a',
+      c: 'C2',
+      lay: [
+        { k: 'set', c: ['C4', 'S4', 'H4'] },
+        { k: 'set', c: ['C5', 'S5', 'H5'] },
+      ],
+      add: ['H8'],
+      swap: ['H7'],
+      o: 1,
+    },
+    { k: 'rodrop', p: 'a', c: 'C2', swap: ['H7', 'D9'] },
+  ],
+  roknock: [{ k: 'roknock', p: 'a', c: 'H7' }],
+  rotake: [
+    { k: 'rotake', p: 'a', c: 'H7', pen: true },
+    { k: 'rotake', p: 'a', c: 'H7' },
+  ],
+  romix: [{ k: 'romix', cnt: 40 }],
+  roout: [
+    { k: 'roout', p: 'a' },
+    { k: 'roout', p: 'a', hand: true },
+  ],
+  roscore: [
+    { k: 'roscore', r: 1, by: 'a', pts: { a: 0, b: 23, c: 61 }, sum: { a: 0, b: 23, c: 61 } },
+    { k: 'roscore', r: 1, pts: { a: 5, b: 23, c: 0 }, sum: { a: 5, b: 23, c: 0 } },
+  ],
+  roend: [
+    { k: 'roend', p: 'a', w: 'b' },
+    { k: 'roend', p: 'a', w: 'b', again: true },
+    { k: 'roend', w: 'b' },
+    { k: 'roend', p: 'a' },
+    { k: 'roend' },
+  ],
   dev: [{ k: 'dev', fx: 'confetti' }],
 };
 

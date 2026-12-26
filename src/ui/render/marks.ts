@@ -29,9 +29,11 @@ export function lateOut(v: View, id: string): boolean {
   return !!App.zerHide && v.phase === 'over' && F.includes(id) && place(id) === place(F.at(-1));
 }
 
-/** Schocken: Wer die Partie verloren hat, steht am Ende allein auf dem letzten Platz */
+/** Schocken und Rommé: Wer die Partie verloren hat, steht am Ende allein auf dem letzten Platz */
 const loserOf = (v: View): string | undefined =>
-  v.phase === 'over' ? v.players.find((p) => p.place === Object.keys(v.sc?.P ?? {}).length)?.id : undefined;
+  v.phase === 'over'
+    ? v.players.find((p) => p.place === Object.keys((v.game === 'romme' ? v.ro : v.sc)?.P ?? {}).length)?.id
+    : undefined;
 
 /** Steht am Partieende im Etikett der Titel samt Zeichen? Verlierer bei Shithead und Durak, König bei Cabo. */
 export function labeled(v: View, id: string): boolean {
@@ -43,6 +45,7 @@ export function labeled(v: View, id: string): boolean {
     case 'cabo':
       return v.winner === id;
     case 'schocken':
+    case 'romme':
       return loserOf(v) === id;
     case 'schnautz':
     case 'pasch':
@@ -62,6 +65,7 @@ export function crownTitle(game: GameKind): string {
     case 'schnautz':
     case 'pasch':
     case 'schocken':
+    case 'romme':
       return MARKS.lastWin;
     default:
       return unreachable(game);
@@ -77,6 +81,8 @@ export function loserCount(game: GameKind, p: Pick<Player, 'shc' | 'dkc' | 'stat
       return num(p.dkc);
     case 'schocken':
       return num(p.stats?.schocken?.lost);
+    case 'romme':
+      return num(p.stats?.romme?.lost);
     case 'schnautz':
     case 'cabo':
     case 'pasch':

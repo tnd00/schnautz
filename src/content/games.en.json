@@ -76,5 +76,18 @@
     "startTilt": 3,
     "loserMark": "🎩",
     "loserName": "Lidhead"
+  },
+  "romme": {
+    "name": "Rummy",
+    "aka": "Also German Rummy or Rommé",
+    "tag": "Build runs, swipe jokers",
+    "mark": "🃏",
+    "category": "karten",
+    "color": "#ba99d6",
+    "since": "2.35.0",
+    "tilt": "st-r1",
+    "startTilt": -2,
+    "loserMark": "🫏",
+    "loserName": "Pack Mule"
   }
 }

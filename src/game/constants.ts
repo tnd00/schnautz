@@ -63,6 +63,7 @@ export const DEFAULT_RULES: Readonly<Rules> = {
     low: false,
   },
   sc: { halves: 0, jule: true, doof: false, ones: false, nine: false, three: false, hand: false },
+  ro: { rounds: 1, first40: false, klopfen: false, late: false, around: false, pure: false },
 };
 
 export const EMOTES: readonly string[] = ['😂', '🫵', '🤡', '💩', '🔥', '😭', '👏', '🙈', '🤝', '🙏'];
@@ -164,6 +165,7 @@ export const MAX_SEATS: Readonly<Record<GameKind, number>> = {
   cabo: 8,
   pasch: 8,
   schocken: 8,
+  romme: 6,
 };
 /** Cabo: vier Karten je Person, ab so vielen Leuten zwei Decks, wählbare Zielpunkte */
 export const CB_HAND = 4;
@@ -193,10 +195,11 @@ export const DK_FIRST_MAX = 5;
 export const SH_TWO_DECKS = 6;
 /** Wählbare Zeiten pro Zug in Sekunden, 0 heißt aus. */
 export const TURN_SECS: readonly number[] = [0, 10, 15, 20, 30, 45, 60, 90];
-/** W61: Standardzeit pro Zug je Spiel. Pasch hat 30 s (pro Wurf), alle anderen DEFAULT_RULES.turnSecs */
-export const turnDefault = (g: GameKind): number => (g === 'pasch' ? 30 : DEFAULT_RULES.turnSecs);
+/** W61: Standardzeit pro Zug je Spiel. Pasch hat 30 s (pro Wurf), Rommé 45 s, alle anderen DEFAULT_RULES.turnSecs */
+export const turnDefault = (g: GameKind): number => (g === 'pasch' ? 30 : g === 'romme' ? 45 : DEFAULT_RULES.turnSecs);
 /** W62: An offenen Tischen gibt es nur diese drei Zeiten, ohne Zeitlimit geht dort nicht (konto.regeln_ok des Servers) */
-export const openTurnSecs = (g: GameKind): readonly number[] => (g === 'pasch' ? [20, 30, 45] : [15, 20, 30]);
+export const openTurnSecs = (g: GameKind): readonly number[] =>
+  g === 'pasch' ? [20, 30, 45] : g === 'romme' ? [30, 45, 60] : [15, 20, 30];
 /** W62: höchstens so viele Sonderregeln an offenen Tischen, nur wenn der Gastgeber Premium (`cosm.vis`) hat */
 export const OPEN_RULES_MAX = 3;
 /** An offenen Tischen sitzen höchstens so viele, in der Party gilt MAX_SEATS (Entscheidung des Users, 26.12.2026) */
@@ -269,6 +272,8 @@ export const SC_HALVES: readonly number[] = [0, 1, 2];
  * wandern die Deckel. Beim Vorspulen dauert alles zusammen `fast`
  */
 export const SC_SHOW = { lead: 900, cup: 700, look: 1000, caps: 2200, fast: 2000 } as const;
+/** Rommé: Wahl der Runden */
+export const RO_ROUNDS: readonly number[] = [1, 3, 5];
 /** Schnautz und Cabo: so lange wartet die nächste Runde, wenn nicht alle bereit sind */
 export const AUTO_NEXT_MS = 10_000;
 
@@ -282,6 +287,7 @@ export function cloneRules(r: Readonly<Rules> = DEFAULT_RULES): Rules {
     cb: { ...(r.cb ?? DEFAULT_RULES.cb) },
     pa: { ...(r.pa ?? DEFAULT_RULES.pa) },
     sc: { ...(r.sc ?? DEFAULT_RULES.sc) },
+    ro: { ...(r.ro ?? DEFAULT_RULES.ro) },
   };
 }
 

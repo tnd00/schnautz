@@ -13,7 +13,7 @@ const AM_ENDE = ['letztes', 'kein', 'hundert', 'p250', 'ruf'];
 
 /** Merker, wessen Hand bei Schnautz zuletzt die KI getauscht hat */
 const HAND = 'h-';
-/** Merker bei Schocken: Die KI hat in diesem Zug oder in dieser Hälfte für den Platz geworfen */
+/** Merker bei Schocken und Rommé: Die KI hat in diesem Zug oder in dieser Hälfte für den Platz gespielt */
 const KI = 'k-';
 const HALB = 'kh-';
 /** Merker für ein Pasch-Endergebnis über 250, setzt paEnd (die Summe kennt nur das nachgeladene Spiel) */
@@ -22,9 +22,10 @@ export const P250 = 'p250-';
 /** Eine Partie beginnt (beginGame), `at` ist der Stand des Verlaufs davor */
 export const newMomente = (at: number): Momente => ({ at, n: {}, ki: [], m: {} });
 
-const plus = (M: Momente, id: string, weg: string): void => {
+const plus = (M: Momente, id: string, weg: string, by = 1): void => {
+  if (!by) return;
   const n = (M.n[id] ??= {});
-  n[weg] = (n[weg] ?? 0) + 1;
+  n[weg] = (n[weg] ?? 0) + by;
 };
 
 /**
@@ -133,6 +134,24 @@ function note(st: State, M: Momente, e: LogEntry, own: string | null): void {
     case 'schalf':
       for (const id of e.z) if (!m[HALB + id] && !st.players[pIdx(st, id)]?.bot) plus(M, id, 'rein');
       for (const k of Object.keys(m)) if (k.startsWith(HALB)) delete m[k];
+      return;
+    // Rommé: Erst das Ablegen gilt. Wer selbst gelegt hat, dem gehört es auch, wenn die Uhr das Ablegen erledigt
+    case 'rodraw':
+      delete m[KI + e.p];
+      return;
+    case 'rolay':
+    case 'roadd':
+    case 'roswap':
+      if (!own) m[KI + e.p] = '1';
+      return;
+    case 'rodrop':
+    case 'roout':
+      if (m[KI + e.p] || st.players[pIdx(st, e.p)]?.bot) return;
+      if (e.k === 'roout') plus(M, e.p, 'hand', e.hand ? 1 : 0);
+      else {
+        plus(M, e.p, 'joker', e.swap?.length ?? 0);
+        plus(M, e.p, 'anlegen', e.o ?? 0);
+      }
       return;
   }
 }

@@ -155,6 +155,19 @@ const SAMPLES: { [K in LogKind]: Omit<Extract<LogEntry, { k: K }>, 'n'> } = {
   schalf: { k: 'schalf', p: 'a', half: 1, z: [] },
   scnew: { k: 'scnew', p: 'a', half: 2, ids: ['a', 'b'] },
   scend: { k: 'scend', p: 'a', w: 'b' },
+  rodeal: { k: 'rodeal', r: 2, start: 'b', top: 'H7' },
+  rodraw: { k: 'rodraw', p: 'a', from: 'deck' },
+  rolay: { k: 'rolay', p: 'a', f: 1, c: ['H5', 'H6', 'X1'] },
+  roadd: { k: 'roadd', p: 'a', f: 1, c: ['H8'] },
+  roswap: { k: 'roswap', p: 'a', f: 1, c: 'H7', j: 'X1' },
+  roback: { k: 'roback', p: 'a', c: ['H8'] },
+  rodrop: { k: 'rodrop', p: 'a', c: 'C2' },
+  roknock: { k: 'roknock', p: 'a', c: 'H7' },
+  rotake: { k: 'rotake', p: 'a', c: 'H7', pen: true },
+  romix: { k: 'romix', cnt: 40 },
+  roout: { k: 'roout', p: 'a' },
+  roscore: { k: 'roscore', r: 1, by: 'a', pts: { a: 0, b: 23, c: 61 }, sum: { a: 0, b: 23, c: 61 } },
+  roend: { k: 'roend', p: 'a', w: 'b' },
   dev: { k: 'dev', fx: 'confetti' },
 };
 
@@ -593,6 +606,7 @@ describe('Rückmeldestufen (levels.ts)', () => {
       dkTakeEvery: 3,
       cbSpyEvery: 2,
       bitoTaunt: 6,
+      roStuck: 60,
       burnBig: 10,
     });
   });

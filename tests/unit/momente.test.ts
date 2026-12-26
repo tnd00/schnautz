@@ -15,6 +15,8 @@ import { eveningRows } from '../../src/game/evening';
 import { toBot } from '../../src/game/flow';
 import { registerLogic } from '../../src/game/lazy-games';
 import { paLogic } from '../../src/game/pasch';
+import { roLogic } from '../../src/game/romme';
+import { botRomme } from '../../src/bots/romme';
 import { scLogic } from '../../src/game/schocken';
 import { botSchocken } from '../../src/bots/schocken';
 import { resultOf } from '../../src/game/result';
@@ -32,6 +34,8 @@ beforeAll(() => {
   registerBot('cabo', botCabo);
   registerBot('pasch', botPasch);
   registerBot('schocken', botSchocken);
+  registerLogic('romme', roLogic);
+  registerBot('romme', botRomme);
 });
 
 const WEGE: Readonly<Record<GameKind, readonly string[]>> = {
@@ -41,6 +45,7 @@ const WEGE: Readonly<Record<GameKind, readonly string[]>> = {
   cabo: ['ruf', 'spion', 'hundert'],
   pasch: ['pasch', 'strasse', 'p250'],
   schocken: ['aus', 'eins', 'rein'],
+  romme: ['joker', 'anlegen', 'hand'],
 };
 
 function table(game: GameKind, n = 3, rules: Record<string, unknown> = {}): State {
@@ -326,6 +331,69 @@ describe('Pasch', () => {
     go(st, 'h', { type: 'pascore', f: 'k3' });
     expect(st.phase).toBe('over');
     expect(zahl(st, 'h')).toEqual(soll);
+  });
+});
+
+describe('Rommé', () => {
+  /** h ist dran, alle haben ausgelegt, von p1 liegt eine Reihe mit Joker */
+  const lage = (hand: Card[], open = ['h', 'p1', 'p2']): State => {
+    const st = table('romme');
+    const S = st.ro!;
+    const figs = [{ id: 1, by: 'p1', k: 'run' as const, c: ['H5', 'X1', 'H7'] as Card[], at: 5 }];
+    Object.assign(S, { P: { h: hand, p1: ['C2', 'C3'], p2: ['S2', 'S3'] }, figs, fid: 1, open, pile: ['D2'] });
+    S.deck = ['C9', 'S9', 'C10', 'D9:2'];
+    st.turn = 0;
+    return st;
+  };
+  const zieh: Action = { type: 'rodraw', from: 'deck' };
+  const tausch: Action = { type: 'roswap', f: 1, card: 'H6' };
+  const joker: Action = { type: 'roadd', f: 1, cards: ['X1'] };
+  const an: Action = { type: 'roadd', f: 1, cards: ['H8'] };
+  const ab: Action = { type: 'rodrop', card: 'C4' };
+
+  it('zählt erst beim Ablegen, Zurückgenommenes nie', () => {
+    const st = lage(['H6', 'H8', 'C4', 'S5']);
+    for (const a of [zieh, an, tausch, joker]) go(st, 'h', a);
+    expect(zahl(st, 'h')).toEqual({});
+    const mit = structuredClone(st);
+    go(mit, 'h', ab);
+    // Der Joker geht wieder an dieselbe fremde Reihe
+    expect(zahl(mit, 'h')).toEqual({ joker: 1, anlegen: 2 });
+    go(st, 'h', { type: 'roback' });
+    go(st, 'h', ab);
+    expect(zahl(st, 'h')).toEqual({});
+  });
+
+  it('läuft nur die Uhr ab, bleibt das Eigene, was die KI gelegt hat, zählt nicht', () => {
+    const uhr = lage(['H6', 'H8', 'C4', 'S5']);
+    for (const a of [zieh, an]) go(uhr, 'h', a);
+    fallbackMove(uhr, 'h', rngF(1));
+    expect(zahl(uhr, 'h')).toEqual({ anlegen: 1 });
+    const ki = lage(['H6', 'H8', 'C4', 'S5']);
+    go(ki, 'h', zieh);
+    go(ki, 'h', an, true);
+    go(ki, 'h', ab);
+    expect(zahl(ki, 'h')).toEqual({});
+    // Der nächste eigene Zug zählt wieder
+    for (const id of ['p1', 'p2']) fallbackMove(ki, id, rngF(1));
+    for (const a of [zieh, tausch, joker, { type: 'rodrop', card: 'S5' } as Action]) go(ki, 'h', a);
+    expect(zahl(ki, 'h')).toEqual({ joker: 1, anlegen: 1 });
+  });
+
+  it('Hand-Rommé nur aus eigener Hand und nur in einem Zug', () => {
+    const drei: Action = { type: 'rolay', cards: ['C5', 'C6', 'C7'] };
+    const aus: Action = { type: 'rodrop', card: 'D9:2' };
+    const st = lage(['C5', 'C6', 'C7'], ['p1']);
+    for (const a of [zieh, drei, aus]) go(st, 'h', a);
+    expect(zahl(st, 'h')).toEqual({ hand: 1 });
+    const vorher = lage(['C5', 'C6', 'C7']);
+    for (const a of [zieh, drei, aus]) go(vorher, 'h', a);
+    expect(zahl(vorher, 'h')).toEqual({});
+    const ki = lage(['C5', 'C6', 'C7'], ['p1']);
+    go(ki, 'h', zieh);
+    go(ki, 'h', drei, true);
+    go(ki, 'h', aus);
+    expect(zahl(ki, 'h')).toEqual({});
   });
 });
 

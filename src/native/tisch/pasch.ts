@@ -121,8 +121,9 @@ const tapDie =
 const tapField =
   (f: PaField): Hit =>
   (v, t) => {
-    const type = callMode(v) ? 'pacall' : 'pascore';
-    const r = paWhy(imBlock(v), { type, f });
+    const call = callMode(v);
+    const type = call ? 'pacall' : 'pascore';
+    const r = paWhy(imBlock(v), call ? { type: 'pacall', f } : { type: 'pascore', f });
     if (r) return t.fail(v, r);
     t.mine(type);
     (type === 'pacall' ? paCall : paEnter)(v, f);

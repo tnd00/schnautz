@@ -13,6 +13,8 @@
   --st-pasch: #80c4ff;
   /* Vorläufig, die Farbe wählt der User (Frage 133) */
   --st-schocken: #ff7a66;
+  /* Veilchen, vom User gewählt (26.12.2026) */
+  --st-romme: #ba99d6;
 }
 
 /* Schnautz */
@@ -91,4 +93,17 @@ body.inlobby:has(#scr-lobby.g-schocken) .top .brand {
 /* Auf der Startseite dürfen die Spiel-Sticker kräftiger schief kleben als im übrigen Rahmen (der User wollte es so) */
 #scr-start .st-game.g-schocken {
   --tilt: 3deg;
+}
+
+/* Rommé */
+.g-romme {
+  --g: var(--st-romme);
+}
+/* Spielfarbe am Logo in der Lobby */
+body.inlobby:has(#scr-lobby.g-romme) .top .brand {
+  --g: var(--st-romme);
+}
+/* Auf der Startseite dürfen die Spiel-Sticker kräftiger schief kleben als im übrigen Rahmen (der User wollte es so) */
+#scr-start .st-game.g-romme {
+  --tilt: -2deg;
 }

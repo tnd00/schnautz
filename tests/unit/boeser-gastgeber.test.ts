@@ -18,6 +18,7 @@ import { cabo } from '../../src/native/tisch/cabo';
 import { durak } from '../../src/native/tisch/durak';
 import { pasch } from '../../src/native/tisch/pasch';
 import { schocken } from '../../src/native/tisch/schocken';
+import type { TischGame } from '../../src/native/tisch/base';
 import { schnautz } from '../../src/native/tisch/schnautz';
 import { shithead } from '../../src/native/tisch/shithead';
 import { isView } from '../../src/net/protocol';
@@ -39,7 +40,7 @@ import { centerHTML } from '../../src/ui/table/pile';
 import { specOf } from '../../src/ui/table/spec';
 import { PLAYABLE, playOut, rngF } from './helpers';
 
-const SCENE = { cabo, durak, pasch, schnautz, schocken, shithead };
+const SCENE: Partial<Record<GameKind, TischGame>> = { cabo, durak, pasch, schnautz, schocken, shithead };
 const SHEET: Record<GameKind, (v: View) => Sheet | null> = {
   schnautz: szSheet,
   shithead: shSheet,
@@ -47,6 +48,8 @@ const SHEET: Record<GameKind, (v: View) => Sheet | null> = {
   cabo: cbSheet,
   pasch: paSheet,
   schocken: scSheet,
+  // shortcut: Platzhalter-Tisch ohne Blatt und ohne Szene, mit dem Tisch hier eintragen
+  romme: () => null,
 };
 const HTML = '<img src=x onerror=alert(1)>';
 /** Groß genug, um aufzufallen, klein genug, dass der Test ohne Schutz rot wird statt abzustürzen */
@@ -126,7 +129,7 @@ const PARTS: ((v: View) => string)[] = [
     const s = SHEET[v.game](v);
     return s ? renderSheet(v, s) : '';
   },
-  (v) => JSON.stringify(SCENE[v.game].build(v).szene),
+  (v) => JSON.stringify(SCENE[v.game]?.build(v).szene ?? null),
 ];
 const SCENE_AT = PARTS.length - 1;
 

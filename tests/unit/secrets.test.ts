@@ -12,6 +12,8 @@ import { botDecide } from '../../src/bots/index';
 import { act } from '../../src/game/actions';
 import { toBot } from '../../src/game/flow';
 import { reclaimSeat, seatGuest } from '../../src/game/seats';
+import { logicOf, registerLogic } from '../../src/game/lazy-games';
+import { roLogic } from '../../src/game/romme';
 import { addBot, newState } from '../../src/game/state';
 import type { Card, GameKind, Phase, Rng, State, View } from '../../src/game/types';
 import { fitView, viewFor } from '../../src/game/view';
@@ -45,7 +47,8 @@ function keyFindings(x: unknown, keys: string[], where: string): string[] {
   return out;
 }
 
-const revealed = (phase: Phase, game: GameKind): boolean => phase === 'over' || (game === 'cabo' && phase === 'end');
+const revealed = (phase: Phase, game: GameKind): boolean =>
+  phase === 'over' || ((game === 'cabo' || game === 'romme') && phase === 'end');
 
 /** Felder der Ansicht: Fremdes und Verdecktes nur als Anzahl. */
 function fieldFindings(v: View, st: State, pid: string, human: boolean): string[] {
@@ -85,6 +88,16 @@ function fieldFindings(v: View, st: State, pid: string, human: boolean): string[
     const own = st.cb?.reveal[pid];
     if (v.cb.reveal && JSON.stringify(v.cb.reveal) !== JSON.stringify(own)) out.push('cb.reveal ist nicht die eigene');
   }
+  if (v.ro) {
+    // Stapel und Ablage unter den obersten drei bleiben auch nach dem Aufdecken der Hände verdeckt
+    if (typeof v.ro.deck !== 'number') out.push('ro: Stapel nicht verdeckt');
+    if (v.ro.pile.length > 3) out.push('ro: Ablage zeigt mehr als die obersten drei');
+    for (const k of ['base', 'ops']) if (k in v.ro) out.push(`ro.${k} gehört nur in den Stand`);
+    if (!open)
+      Object.entries(v.ro.P).forEach(([id, h]) => {
+        if (id !== pid && typeof h !== 'number') out.push(`ro.P.${id} zeigt fremde Karten`);
+      });
+  }
   return out;
 }
 
@@ -123,6 +136,14 @@ function hiddenRefs(st: State, pid: string): Ref[] {
     );
     const h = st.cb.hold;
     if (h && h.by !== pid && h.from !== 'pile') refs.push({ o: h as unknown as Ref['o'], k: 'c' });
+  }
+  if (st.ro) {
+    arr(st.ro.deck);
+    const under = st.ro.pile.length - 3;
+    st.ro.pile.forEach((_, i) => i < under && refs.push({ o: st.ro!.pile as unknown as Ref['o'], k: i }));
+    if (!open) Object.entries(st.ro.P).forEach(([id, h]) => id !== pid && arr(h));
+    // Die Hand vom Beginn des Zugs kennt nur, wer dran ist
+    if (st.players[st.turn]?.id !== pid) arr(st.ro.base?.hand);
   }
   return refs;
 }
@@ -200,6 +221,7 @@ function playChecked(game: GameKind, n: number, seed: number) {
   const rng = rngF(seed);
   const { st, keys } = table(game, n, rng);
   if (game === 'schnautz') act(st, 'h', { type: 'rules', rules: { dealerChoice: true, lives: 2 } }, rng);
+  if (game === 'romme') act(st, 'h', { type: 'rules', rules: { ro: { rounds: 3, klopfen: true } } }, rng);
   const seen = new Set<Phase>();
   // Der Spielstand kürzt seinen Verlauf, deshalb hier mitschreiben, welche Einträge es gab
   const kinds = new Set<string>();
@@ -257,6 +279,7 @@ describe('Geheimnis der Karten', () => {
     ['shithead', 6, ['swap', 'play', 'over']],
     ['durak', 6, ['play', 'over']],
     ['cabo', 6, ['peek', 'play', 'end', 'over']],
+    ['romme', 6, ['play', 'end', 'over']],
   ] as const)('%s zu %i: Gäste sehen nichts Verdecktes und keinen Schlüssel', (game, n, phases) => {
     const { st, seen, kinds, found, late } = playChecked(game, n, 11);
     expect(found).toEqual([]);
@@ -265,6 +288,23 @@ describe('Geheimnis der Karten', () => {
     // Die Wege über die Plätze sind wirklich gelaufen
     for (const k of ['tobot', 'back', 'takeover'] as const) expect(kinds, `Verlauf ${k}`).toContain(k);
     expect(late).not.toBeNull();
+  });
+
+  it('Rommé: Ohne das Stück bleibt der ganze Stand beim Gastgeber', () => {
+    const rng = rngF(7);
+    const { st } = table('romme', 4, rng);
+    expect(act(st, 'h', { type: 'start' }, rng)).toBeNull();
+    expect(viewFor(st, GUESTS[0].id).ro?.P[GUESTS[0].id]).toHaveLength(13);
+    // Nach dem Fortsetzen hat der Gastgeber den Stand schon, bevor das Stück geladen ist
+    registerLogic('romme', undefined as never);
+    try {
+      expect(logicOf('romme')).toBeNull();
+      const v = viewFor(st, GUESTS[0].id);
+      expect(v.ro).toBeUndefined();
+      expect(dealtFindings({ ...v, log: [] }, st, GUESTS[0].id)).toEqual([]);
+    } finally {
+      registerLogic('romme', roLogic);
+    }
   });
 
   it('Cabo: Eingeblendet wird nur die eigene Karte und nur in der eigenen Ansicht', () => {

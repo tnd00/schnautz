@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { botDecide } from '../../src/bots/index';
 import { act, fallbackMove } from '../../src/game/actions';
-import { EMOTES, PA_FIELDS, TOSS_ITEMS } from '../../src/game/constants';
+import { EMOTES, MAX_SEATS, PA_FIELDS, TOSS_ITEMS } from '../../src/game/constants';
 import { GAME_NAME, GAMES } from '../../src/game/games';
 import { isReject, isRejectCode, phaseReject, REJECT_CODES, rj, type RejectCode } from '../../src/game/reject';
 import { addPlayer, newState } from '../../src/game/state';
@@ -54,8 +54,8 @@ describe('Codeliste', () => {
   it('hat jeden Code genau einmal, alle in einer der Gruppen', () => {
     expect(new Set(REJECT_CODES).size).toBe(REJECT_CODES.length);
     for (const e of REJECT_CODES)
-      expect(e).toMatch(/^(?:any|seat|net|open|sh|dk|cb|sz|pa|sc|bet|host|vote|chat|heart|stake|acc)\.[a-z][A-Za-z]+$/);
-    expect(REJECT_CODES.length).toBe(175);
+      expect(e).toMatch(/^(?:any|seat|net|open|sh|dk|cb|sz|pa|sc|ro|bet|host|vote|chat|heart|stake|acc)\.[a-z][A-Za-z]+$/);
+    expect(REJECT_CODES.length).toBe(201);
   });
 
   it('erkennt Codes und Ablehnungen', () => {
@@ -367,6 +367,8 @@ function ownAction(game: GameKind, type: string): boolean {
       return ['paroll', 'pahold', 'pascore'].includes(type);
     case 'schocken':
       return type.startsWith('sc');
+    case 'romme':
+      return type.startsWith('ro');
   }
 }
 
@@ -374,7 +376,12 @@ function ownAction(game: GameKind, type: string): boolean {
 function everyAction(st: State, pid: string, rng: Rng): Action[] {
   const n = (max: number) => Math.floor(rng() * max);
   const someone = () => st.players[n(st.players.length)]?.id ?? 'h';
-  const own: Card[] = [...(st.dk?.P[pid] ?? []), ...(st.sh?.P[pid]?.hand ?? []), ...(st.hands[pid] ?? [])];
+  const own: Card[] = [
+    ...(st.dk?.P[pid] ?? []),
+    ...(st.sh?.P[pid]?.hand ?? []),
+    ...(st.hands[pid] ?? []),
+    ...(st.ro?.P[pid] ?? []),
+  ];
   const card = (): Card => own[n(own.length)] ?? 'HA';
   const idx = () => (rng() < 0.3 ? [n(6), n(6)] : [n(6)]);
   const cards = () => (rng() < 0.5 ? undefined : [card()]);
@@ -431,6 +438,13 @@ function everyAction(st: State, pid: string, rng: Rng): Action[] {
     { type: 'schold', i: n(4) },
     { type: 'scturn' },
     { type: 'scstand' },
+    { type: 'rodraw', from: rng() < 0.5 ? 'deck' : 'pile' },
+    { type: 'rolay', cards: [card(), card(), card()] },
+    { type: 'roadd', f: n(3), cards: [card()] },
+    { type: 'roswap', f: n(3), card: card() },
+    { type: 'roback' },
+    { type: 'rodrop', card: card() },
+    { type: 'roknock', card: st.ro?.pile.at(-1) ?? 'HA' },
     { type: 'pascore', f: PA_FIELDS[n(PA_FIELDS.length)] },
     // Die zerstörerischen zuletzt, sie laufen ohnehin auf einer Kopie
     { type: 'force' },
@@ -464,19 +478,22 @@ describe('Zufallspartien: jede Aktion an jeden Platz in jeder Phase', () => {
       ...['cblook', 'cbdraw', 'cbcabo', 'cbswap', 'cbdiscard', 'cbpeek', 'cbspy', 'cbblind', 'cbskip', 'cbsnap'],
       ...['paroll', 'pahold', 'pascore'],
       ...['scshake', 'scthrow', 'schold', 'scturn', 'scstand'],
+      ...['rodraw', 'rolay', 'roadd', 'roswap', 'roback', 'rodrop', 'roknock'],
     ] as ActionType[];
     expect([...new Set(SENT)].sort()).toEqual([...new Set(all)].sort());
   });
 
   for (const game of PLAYABLE)
-    for (const humans of [2, 5, 8]) {
+    for (const humans of [2, 5, MAX_SEATS[game]]) {
       it(`${GAME_NAME[game]} mit ${humans} Leuten`, () => {
         const rng = rngF(10 + humans);
         const st = newState('h', 'Hanna');
         expect(act(st, 'h', { type: 'game', game }, rng)).toBeNull();
         // Ein Platz mehr als Menschen, den füllt beim Start eine KI (bei acht bleibt es bei acht)
-        const seats = Math.min(8, humans + 1);
-        expect(act(st, 'h', { type: 'rules', rules: { turnSecs: 0, seats, fill: true } }, rng)).toBeNull();
+        const seats = Math.min(MAX_SEATS[game], humans + 1);
+        expect(
+          act(st, 'h', { type: 'rules', rules: { turnSecs: 0, seats, fill: true, ro: { rounds: 3 } } }, rng),
+        ).toBeNull();
         for (let i = 1; i < humans; i++) expect(addPlayer(st, `p${i}`, `Gast ${i}`)).toBeNull();
         const problems = new Set<string>();
         const phases = new Set<string>();
@@ -538,9 +555,15 @@ describe('Zufallspartien: jede Aktion an jeden Platz in jeder Phase', () => {
         const kurz = game === 'durak' || game === 'pasch' || (game === 'schocken' && seats > 6);
         expect(phases.size).toBeGreaterThanOrEqual(kurz ? 3 : 4);
         // Und es wurde wirklich abgelehnt, auch mit Gründen des eigenen Spiels
-        const prefix = { shithead: 'sh.', durak: 'dk.', cabo: 'cb.', schnautz: 'sz.', pasch: 'pa.', schocken: 'sc.' }[
-          game
-        ];
+        const prefix = {
+          shithead: 'sh.',
+          durak: 'dk.',
+          cabo: 'cb.',
+          schnautz: 'sz.',
+          pasch: 'pa.',
+          schocken: 'sc.',
+          romme: 'ro.',
+        }[game];
         for (const e of ['any.notSeated', 'any.hostOnly', 'any.unknown', 'any.over']) expect(codes, e).toContain(e);
         expect([...codes].filter((e) => e.startsWith(prefix)).length).toBeGreaterThanOrEqual(3);
       });

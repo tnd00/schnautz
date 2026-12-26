@@ -218,6 +218,40 @@ export const REJECT_TEXT: Readonly<Record<RejectCode, Tpl>> = {
   'sc.must': 'Wer Sechsen dreht, muss weiterwerfen.',
   'sc.noSixes': 'Drehen geht nur mit zwei Sechsen aus einem Wurf.',
   'sc.lift': 'Erst gehen die Becher hoch.',
+  // Rommé
+  'ro.drawFirst': 'Zieh zuerst eine Karte.',
+  'ro.drawn': 'Du hast schon gezogen.',
+  'ro.pileEmpty': 'Die Ablage ist leer.',
+  'ro.pileLocked': 'Die Ablage darfst du erst nehmen, wenn du ausgelegt hast.',
+  'ro.noMeld': 'Das ist weder eine Reihe noch ein Satz.',
+  'ro.tooShort': 'Eine Figur braucht mindestens drei Karten.',
+  'ro.sameSuit': 'In einem Satz kommt jede Farbe nur einmal vor.',
+  'ro.setFull': 'Der Satz hat schon alle vier Farben.',
+  'ro.aceMid': 'Das Ass steht vor der 2 oder nach dem König, nicht dazwischen.',
+  'ro.jokers': 'Joker müssen in der Unterzahl sein.',
+  'ro.jokerPair': 'Zwei Joker dürfen nicht nebeneinander liegen.',
+  'ro.points': (f) => {
+    const n = f.num('n');
+    return n == null
+      ? null
+      : n === 1
+        ? 'Zum ersten Auslegen fehlt noch ein Punkt.'
+        : `Zum ersten Auslegen fehlen noch ${n} Punkte.`;
+  },
+  'ro.pure': 'An diesem Tisch legst du beim ersten Mal ohne Joker aus.',
+  'ro.addLate': 'Anlegen darfst du erst, wenn du selbst ausgelegt hast.',
+  'ro.noFit': 'Die Karte passt nicht an diese Figur.',
+  'ro.jokerCard': 'Für diesen Joker brauchst du genau die Karte, die er ersetzt.',
+  'ro.jokerSet': 'Aus einem Satz geht das nur, wenn danach vier Farben liegen.',
+  'ro.jokerBack': 'Leg erst den getauschten Joker wieder aus.',
+  'ro.keepOne': 'Behalt eine Karte, mit dem Ablegen machst du aus.',
+  'ro.jokerDrop': 'Einen Joker darfst du nur ablegen, wenn es deine letzte Karte ist.',
+  'ro.sameCard': 'Die hast du gerade erst genommen. Leg eine andere ab.',
+  'ro.fixed': 'Was nach dem Ablegen liegt, bleibt liegen.',
+  'ro.knockOff': 'Klopfen ist an diesem Tisch aus.',
+  'ro.knockLate': 'Zu spät, die Karte ist schon weg.',
+  'ro.knockTurn': 'Du bist dran, nimm sie einfach.',
+  'ro.knockOwn': 'Die hast du selbst abgelegt. Weg ist weg.',
   'sz.chosen': 'Die Karten sind schon verteilt, gewählt wird jetzt nicht mehr.',
   'sz.dealerOnly': 'Das entscheidet, wer gibt.',
   'sz.choosing': (f) => {
