@@ -385,6 +385,85 @@ describe('Schocken am nativen Tisch', () => {
       expect(zahl[k] ?? 0, k).toBeGreaterThan(0);
   }, 240_000);
 
+  it('Solange kein Becher hoch ist, nennt kein Platz seinen Wurf, Krone, Zylinder und Zähler stehen wie davor', () => {
+    vi.useFakeTimers();
+    const funde = new Set<string>();
+    const zahl = { verdeckt: 0, ende: 0, zeichen: 0 };
+    /** Was die App an einem Platz zeigt und vorliest */
+    const sagt = (p: J): string[] => [p.sag, p.kurz, (p.etikett as J | undefined)?.text].map(String);
+    for (let g = 0; g < PARTIEN; g++) {
+      const { st, rng, n } = partie(g);
+      const ids = IDS.slice(0, n);
+      let k = g;
+      for (let i = 0; i < 3000 && st.phase !== 'over'; i++) {
+        if (st.phase === 'end') {
+          for (const p of st.players) act(st, p.id, { type: 'ready' }, rng);
+          continue;
+        }
+        if (st.log.length > 60) st.log = st.log.slice(-30);
+        const vor = structuredClone(st);
+        const am = st.players[st.turn].id;
+        expect(act(st, am, botDecide(viewFor(st, am), rng, 'normal')!, rng)).toBeNull();
+        const fresh = st.log.filter((e) => e.n > vor.n);
+        if (!fresh.some((e) => e.k === 'sclift')) continue;
+        const verliert = fresh.find((e) => e.k === 'scend')?.p;
+        // Am Partieende sehen alle zu, einmal trägt die Person die Krone und einmal den Zylinder
+        for (const ich of verliert ? ids : [ids[k++ % n]])
+          for (const traegt of verliert ? (['win', 'lose'] as const) : [null]) {
+            const prev = structuredClone(viewFor(vor, ich));
+            const v = structuredClone(viewFor(st, ich));
+            if (verliert && traegt) {
+              const andere = ids.find((id) => id !== verliert)!;
+              prev.reigns = { schocken: { game: 'schocken', win: andere, lose: andere, [traegt]: verliert } };
+            }
+            scReset();
+            Object.assign(App, {
+              me: ich,
+              role: ich === 'h' ? 'host' : 'guest',
+              view: prev,
+              seenN: vor.n,
+              zerHide: '',
+            });
+            scSync(null, prev);
+            const davor = plaetze(bild());
+            // Wie applyView: hideShithead merkt sich den Verlierer, bevor die erste Szene hinausgeht
+            Object.assign(App, { view: v, zerHide: verliert ?? '' });
+            scSync(prev, v);
+            expect(scShow(prev, v, fresh)).toBeTruthy();
+            SEQ.busy = true;
+            Object.assign(TISCH_STATE, { prev, logN: vor.n });
+            const eins = plaetze(bild());
+            const L = SC.show!.L;
+            // Wer eben ohne Verdeckte stehen blieb, dessen Würfel lagen schon offen in der Schale
+            const lag = SC.show!.last ? '' : am;
+            for (const p of eins) {
+              const alt = davor.find((x) => x.id === p.id)!;
+              const cup = vor.sc!.cups[p.id];
+              if (L.w[p.id] && p.id !== lag && !(cup && cup.d.every(Boolean))) {
+                zahl.verdeckt++;
+                const w = L.w[p.id];
+                const geheim = [cupName(v, w), [...w.d].sort((a, b) => b - a).join('-')];
+                for (const t of [...sagt(alt), ...sagt(p)])
+                  if (geheim.some((x) => t.includes(x)))
+                    funde.add(`${p.id === ich ? 'eigener' : 'fremder'} Platz: ${t}`);
+              }
+              for (const f of ['zeichen', 'marken'])
+                if (JSON.stringify(p[f]) !== JSON.stringify(alt[f]))
+                  funde.add(`${f} ${p.id === verliert ? 'beim Verlierer' : ''}: ${JSON.stringify([alt[f], p[f]])}`);
+              if (p.id === verliert && p.zeichen) zahl.zeichen++;
+            }
+            if (verliert) zahl.ende++;
+            SEQ.busy = false;
+            App.zerHide = '';
+          }
+      }
+      expect(st.phase).toBe('over');
+    }
+    scReset();
+    expect([...funde].slice(0, 12)).toEqual([]);
+    for (const [was, x] of Object.entries(zahl)) expect(x, was).toBeGreaterThan(PARTIEN);
+  }, 240_000);
+
   it('Sprüche, Emotes, Klänge und Würfe der KI warten das Lüften ab', () => {
     const src = readFileSync('src/net/bots.ts', 'utf8');
     const faelle = [...src.matchAll(/case 'sc(?:lift|half|end)':([^]*?)\n {8}break;/g)].map((m) => m[1]);
