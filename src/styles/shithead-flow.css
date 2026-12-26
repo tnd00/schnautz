@@ -711,6 +711,11 @@
   .turnnote .clkn {
     white-space: nowrap;
   }
+  /* Sonst sind die drei Reiter breiter als das Ergebnisblatt und schieben auch die Reaktionen hinaus */
+  .paper .emotes .etab {
+    gap: 3px;
+    padding-inline: 5px;
+  }
 }
 
 /* Ton-Schalter im Menü gibt es nur auf schmalen Handys */

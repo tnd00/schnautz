@@ -8,6 +8,20 @@
  * @scope von table/cards-vinyl.css. Lädt mit looks/kosmetik.css.
  */
 
+/* Innenrahmen aller Rücken hier, winzig ohne. Der Standard (Rauten in cards-vinyl.css) hat keinen */
+@scope ([data-kr]:not([data-kr=''])) to ([data-kr='']) {
+  .card.back::before {
+    box-shadow:
+      inset 0 0 0 calc(var(--cw) * 0.03) var(--card-back-bg),
+      inset 0 0 0 calc(var(--cw) * 0.03 + 1px) var(--card-back-inner);
+  }
+  @container card (width < 40px) {
+    .card.back::before {
+      box-shadow: none;
+    }
+  }
+}
+
 /* ---------- Streifen „Zuckerstange“: breite Diagonalen Koralle und Creme ---------- */
 @scope ([data-kr='streifen']) to ([data-kr]:not([data-kr='streifen'])) {
   :scope .card.back {

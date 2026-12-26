@@ -33,9 +33,9 @@
     --card-drop-far: rgba(26, 24, 48, 0.4);
     --card-face-drop: rgba(26, 24, 48, 0.34);
     --card-gloss: rgba(255, 255, 255, 0.34);
-    /* Rückseite: tiefes Periwinkle, feine Diagonalen ton in ton, weißer Stanzrand */
-    --card-back-bg: #4a47cc;
-    --card-back-line: rgba(255, 255, 255, 0.11);
+    /* Rückseite: helle Rauten, weißer Stanzrand, Werte wie in der App (Frage 99.4). -inner lesen nur die Rücken der App */
+    --card-back-bg: #b4b1ff;
+    --card-back-line: rgba(86, 82, 222, 0.6);
     --card-back-inner: rgba(255, 255, 255, 0.3);
     --card-back-rim: #fff;
     --card-back-edge: rgba(26, 24, 48, 0.2);
@@ -57,8 +57,8 @@
     --card-drop: rgba(4, 3, 22, 0.45);
     --card-drop-far: rgba(4, 3, 22, 0.7);
     --card-face-drop: rgba(4, 3, 22, 0.4);
-    --card-back-bg: #4440bf;
-    --card-back-line: rgba(255, 255, 255, 0.1);
+    --card-back-bg: #928ef0;
+    --card-back-line: rgba(68, 64, 191, 0.6);
     --card-back-inner: rgba(226, 224, 240, 0.28);
     --card-back-rim: #cfcce8;
     --card-back-edge: rgba(4, 3, 22, 0.5);
@@ -206,14 +206,12 @@
     inset: calc(var(--cw) * 0.05);
     border: 0;
     border-radius: calc(var(--cw) * 0.055);
-    background: repeating-linear-gradient(
-      135deg,
-      var(--card-back-line) 0 1.5px,
-      transparent 1.5px calc(var(--cw) * 0.075)
-    );
-    box-shadow:
-      inset 0 0 0 calc(var(--cw) * 0.03) var(--card-back-bg),
-      inset 0 0 0 calc(var(--cw) * 0.03 + 1px) var(--card-back-inner);
+    /* Zwei Linienscharen, waagerecht alle 15 % der Breite (quer dazu mal 0,707) */
+    --l: max(0.75px, calc(var(--cw) * 0.022));
+    --s: calc(max(4px, var(--cw) * 0.15) * 0.707);
+    background:
+      repeating-linear-gradient(45deg, var(--card-back-line) 0 var(--l), transparent var(--l) var(--s)),
+      repeating-linear-gradient(135deg, var(--card-back-line) 0 var(--l), transparent var(--l) var(--s));
   }
 
   /* Zustände */
@@ -241,7 +239,7 @@
     --ty: 8px;
   }
 
-  /* Winzig (Gegner, offene Tischkarten, Ergebnisblatt): nur Rang und Farbe groß, Rückseite ohne Innenlinie */
+  /* Winzig (Gegner, offene Tischkarten, Ergebnisblatt): nur Rang und Farbe groß */
   @container card (width < 40px) {
     .card :is(.pip, .face, .ace) {
       display: none;
@@ -268,9 +266,6 @@
     .card .ix.br i {
       width: calc(var(--cw) * 0.5);
       height: calc(var(--cw) * 0.5);
-    }
-    .card.back::before {
-      box-shadow: none;
     }
   }
 

@@ -29,10 +29,11 @@ export const CHANGELOG: readonly Release[] = [
           'New setting for Shithead and Sneak Peek: 5 seconds to throw in and to snap. Handy with VoiceOver or with one hand still in the snacks.',
           "The “To lobby” button is now called “Other game”. Because that's what it does.",
           'After a round of Sneak Peek, whoever called is on top. Places come when the game is over.',
+          'The card back without a design of its own is brighter, with a bold diamond pattern. It no longer gets lost on the table. Designs you picked stay as they are.',
           'With “Calm” on, a ring in Thirty-One shows which card was just swapped.',
           'In Legacy you can finally read it when someone in Sneak Peek got it wrong. It used to be white on almost white.',
           'VoiceOver tells you when someone in Sneak Peek gets their hands on your cards.',
-          'On the result sheet, you can now throw with a keyboard and VoiceOver, too.',
+          'On the result sheet, you can now throw with a keyboard and VoiceOver, too. With a zoomed display, all reactions fit there.',
         ],
       },
       {
