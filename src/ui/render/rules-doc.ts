@@ -753,7 +753,8 @@ function rulesSchocken(r: Rules): Secs {
       'Zwei Sechsen aus einem Wurf darfst du zu einer Eins machen. Die andere Sechs kommt zurück in den Becher und du musst weiterwerfen. Nach deinem letzten Wurf geht das nicht mehr. ' +
         (R.three
           ? 'Aus drei Sechsen werden zwei Einsen.'
-          : 'Auch aus drei Sechsen wird nur eine Eins, die dritte darf liegen bleiben.'),
+          : 'Auch aus drei Sechsen wird nur eine Eins, ' +
+            (R.ones ? 'die anderen kommen zurück in den Becher.' : 'die dritte darf liegen bleiben.')),
     ),
     jsec(
       'Werte',
@@ -767,8 +768,9 @@ function rulesSchocken(r: Rules): Secs {
     jsec(
       'Deckel',
       'Lüften und Deckel',
-      'Haben alle geworfen, gehen die Becher reihum hoch. Der niedrigste Wurf bekommt so viele Deckel, wie der höchste wert ist. Sie kommen aus der Mitte. Ist die leer, gibt der höchste Wurf eigene Deckel ab.',
-      'Sobald die Mitte leer ist, bist du ohne Deckel fein raus und schaust den anderen zu. Die nächste Runde beginnt, wer zuletzt Deckel bekommen hat.',
+      'Haben alle geworfen, gehen die Becher reihum hoch. Der niedrigste Wurf bekommt so viele Deckel, wie der höchste wert ist. Sie kommen aus der Mitte. Reicht es dort nicht, gibt es nur den Rest. Ist die Mitte leer, gibt der höchste Wurf eigene Deckel ab, höchstens alle, die er hat.',
+      'Sobald die Mitte leer ist, bist du ohne Deckel fein raus und schaust den anderen zu. Die nächste Runde beginnt, wer zuletzt Deckel bekommen hat' +
+        (one ? '.' : ', die nächste Hälfte, wer die letzte verloren hat.'),
       `Bei ${N.aus} bekommt der niedrigste Wurf sofort ${alle} Deckel, auch die schon verteilten. Damit ist die Hälfte vorbei.`,
     ),
     jsec(

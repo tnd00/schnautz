@@ -94,8 +94,8 @@ describe('Nachrichtengröße', () => {
       const v = viewFor(st, 'h');
       expect(v.evening?.rows).toHaveLength(EVENING_ROWS);
       expect(Object.keys(v.evening?.hearts ?? {})).toHaveLength(8);
-      // Seit 2.33 stehen 16 Zusatzregeln mehr in den Regeln, rund 200 Bytes
-      expect(bytes({ ...v, log: [] })).toBeLessThan(6200);
+      // Seit 2.33 stehen 16 Zusatzregeln mehr in den Regeln (rund 200 Bytes), seit 2.34 Regeln und Bilanz von Schocken
+      expect(bytes({ ...v, log: [] })).toBeLessThan(7000);
       act(st, 'h', { type: 'start' }, rngF(1));
       expect(viewFor(st, 'h').evening).toBeUndefined();
     }
@@ -111,8 +111,8 @@ describe('Nachrichtengröße', () => {
   it('kürzt den Verlauf von vorn, bis die Ansicht passt', () => {
     const st = fullTable('schnautz', 4);
     for (let i = 0; i < 80; i++) act(st, 'h', { type: 'chat', text: '🎉'.repeat(120) });
-    const v = fitView(viewFor(st, 'h'), 6000);
-    expect(bytes(v)).toBeLessThanOrEqual(6000);
+    const v = fitView(viewFor(st, 'h'), 7000);
+    expect(bytes(v)).toBeLessThanOrEqual(7000);
     expect(v.log[v.log.length - 1].n).toBe(st.n);
     expect(v.log.length).toBeLessThan(80);
   });

@@ -60,18 +60,18 @@
     ],
     "scWinSelf": [
       "Gewonnen! An dir bleibt einfach kein Deckel hängen 🏆",
-      "Die wenigsten Deckel, die breiteste Brust.",
+      "Alle Deckel los, Brust ganz breit.",
       "Sieg! Du hast geworfen, die anderen haben gesammelt.",
       "Krone auf, Deckel ab. So gehört sich das 👑",
       "Saubere Partie. Die anderen räumen noch auf.",
       "Glück? Können? Unter dem Becher hat es keiner gesehen.",
       "Du gewinnst. Bitte beim Grinsen niemanden blenden 😎",
-      "Kaum Deckel kassiert. Verdächtig, aber gültig."
+      "Kein Deckel mehr da. Verdächtig, aber gültig."
     ],
     "scWinOther": [
       "{name} gewinnt. Deckel sind wohl nur was für uns andere.",
       "Krone für {name}. Die Deckel bleiben hier.",
-      "{name} hat die wenigsten Deckel. Und das breiteste Grinsen.",
+      "{name} hat keinen Deckel mehr. Dafür das breiteste Grinsen.",
       "Sieg für {name}. Wer hat eigentlich den Becher geprüft? 🧐",
       "{name} gewinnt und hat dabei kaum aufgeräumt. Typisch.",
       "Heute wirft {name} besser. Morgen reden wir weiter.",

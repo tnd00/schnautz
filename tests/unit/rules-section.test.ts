@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { CB_TARGETS, DEFAULT_RULES, DK_DECKS } from '../../src/game/constants';
 import { GAMES, ruleTags } from '../../src/game/games';
 import { registerLogic } from '../../src/game/lazy-games';
+import { scLogic } from '../../src/game/schocken';
 import { paLogic } from '../../src/game/pasch';
 import type { GameKind, Rules } from '../../src/game/types';
 import { App } from '../../src/ui/app';
@@ -14,6 +15,7 @@ import { rulesDocOf } from '../../src/ui/render/rules-doc';
 import { rulesHTML } from '../../src/ui/render/rules';
 
 registerLogic('pasch', paLogic);
+registerLogic('schocken', scLogic);
 const clone = (r: Rules): Rules => structuredClone(r);
 
 /** Regeln mit umgelegtem Schalter */
@@ -27,7 +29,9 @@ function flip(r: Rules, d: RuleDef): Rules {
         ? n.dk
         : d.attr === 'cbrule'
           ? n.cb
-          : n.pa) as unknown as Record<string, boolean>;
+          : d.attr === 'scrule'
+            ? n.sc
+            : n.pa) as unknown as Record<string, boolean>;
   box[d.key] = !d.on;
   return n;
 }
@@ -41,6 +45,7 @@ function tables(g: GameKind): Rules[] {
   out.push({ ...clone(base), turnSecs: 0 }, { ...clone(base), turnSecs: 45 });
   if (g === 'durak') out.push(...DK_DECKS.map((deck) => ({ ...clone(base), dk: { ...base.dk, deck } })));
   if (g === 'schnautz') out.push({ ...clone(base), lives: base.lives + 2 });
+  if (g === 'schocken') out.push({ ...clone(base), sc: { ...base.sc, halves: 1 } });
   if (g === 'cabo')
     out.push({ ...clone(base), cb: { ...base.cb, target: CB_TARGETS.find((t) => t !== base.cb.target)! } });
   return out;
@@ -55,8 +60,8 @@ describe('Sonderregeln mit Sprungziel', () => {
       expect(new Set(titles).size, `${g}: Titel doppelt`).toBe(titles.length);
       for (const s of d.sonder) {
         expect(titles, `${g}: ${s.title}`).toContain(s.section);
-        // Der Einstieg ist nur für die Decks ein Ziel, sonst wäre der Rückfall gegriffen
-        if (s.section === 'Worum es geht') expect(s.title, g).toMatch(/Zwei Decks/);
+        // Der Einstieg ist nur für die Decks und die Hälften ein Ziel, sonst wäre der Rückfall gegriffen
+        if (s.section === 'Worum es geht') expect(s.title, g).toMatch(/Zwei Decks|Hälfte/);
         n++;
       }
       // W71: jede mit ihrem Kürzel wie im Verzeichnis, daraus wählt die App das Zeichen

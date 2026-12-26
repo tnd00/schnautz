@@ -3,6 +3,30 @@
   "what": "changelog",
   "data": [
     {
+      "v": "2.34.0",
+      "date": "2026-12-26",
+      "title": "Deckel drauf",
+      "groups": [
+        {
+          "h": "Neues Spiel",
+          "items": [
+            "Schocken ist da, das Kölner Würfelspiel mit drei Würfeln, einem Becher und 13 Deckeln, die niemand haben will.",
+            "Wer anfängt, gibt vor, wie oft alle werfen dürfen. Der letzte Wurf bleibt unter dem Becher, auch für dich.",
+            "Dann gehen alle Becher reihum hoch. Der niedrigste Wurf bekommt so viele Deckel, wie der höchste wert ist. Bei Schock aus gibt es alle auf einmal.",
+            "Zwei Hälften, dann das Finale. Zu siebt und zu acht reicht eine Hälfte. Wer am Ende verliert, ist der Deckelkopf.",
+            "Dazu sechs Zusatzregeln, von der Jule bis zu den gedrehten Sechsen. Mit eigener Musik, eigenen Klängen und einer KI, die auch mal zu früh stehen lässt."
+          ]
+        },
+        {
+          "h": "Einsatz",
+          "items": [
+            "Um Coins gilt jetzt: erst zahlen, dann geben. Karten und Würfel gibt es, sobald alle Einsätze im Topf sind. Meist dauert das nur ein paar Sekunden.",
+            "Bricht der Gastgeber ab, bevor etwas gegeben ist, bekommen alle ihren Einsatz zurück."
+          ]
+        }
+      ]
+    },
+    {
       "v": "2.33.0",
       "date": "2026-12-26",
       "title": "Eure Hausregeln",
