@@ -152,6 +152,10 @@ it('Die Uhr beginnt erst, wenn die Karten liegen (Frage 102)', async () => {
   await kommt('Ben', BEN);
   await spielt();
   st().rules.turnSecs = 20;
+  // Mit 31 oder Feuer auf der Hand wäre die Runde sofort vorbei und niemand am Zug
+  st().hands = { [App.me]: ['H7', 'C8', 'S9'], [BEN]: ['D7', 'H8', 'C9'] };
+  st().middle = ['S7', 'D8', 'H9'];
+  st().spare &&= ['S7', 'D8', 'H9'];
   if (st().phase === 'choose') expect(act(st(), st().players[st().turn].id, { type: 'keep' })).toBeNull();
   hostCommit();
   await wait(5000);
