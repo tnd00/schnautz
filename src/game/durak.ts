@@ -5,11 +5,13 @@
  * Beginn Karten hatte. Danach ziehen alle auf sechs nach, der Angreifer zuerst und der Verteidiger zuletzt.
  * Wer zuletzt Karten hat, ist der Durak. Werden die Letzten gleichzeitig fertig, ist es unentschieden.
  * Weiterschieben (Perevodnoy) ist ein Schalter: Der Verteidiger legt gleiche Werte dazu und gibt weiter.
+ * Zusatzregeln (2.33, alle zuerst aus): Kartenzahl, nur Nachbarn legen nach (dkNear), erster Angriff mit höchstens
+ * fünf Karten (dkMax), Trumpf zeigen (dkshow) und kleinster Trumpf unter den Stapel (dksix).
  * Alle Abfragen nehmen auch eine Ansicht, damit KI und Oberfläche dieselben Regeln nutzen.
  */
 import { shPlaceBet, shSettleBets } from './bets';
 import { dkBeats, dkDeck, dkSort, rankOf, rnd, suitOf } from './cards';
-import { DK_HAND, DK_MAX_ATTACK, MAX_SEATS, MIN_SEATS, SH_ORD } from './constants';
+import { DK_FIRST_MAX, DK_HAND, DK_MAX_ATTACK, MAX_SEATS, MIN_SEATS, SH_ORD, SH_RANKS } from './constants';
 import { reignOf, setReign } from './games';
 import { phaseReject, rj, type Reject } from './reject';
 import { offerRematch, settleDuel } from './rematch';
@@ -90,6 +92,15 @@ export const dkOpen = (D: Pick<DkAny, 'table'>): DkPair[] => D.table.filter((p) 
 /** So viele Karten passen noch in diesen Angriff. */
 export const dkRoom = (D: Pick<DkAny, 'table' | 'limit'>): number => Math.max(0, D.limit - D.table.length);
 
+/** So viele Angriffskarten sind höchstens erlaubt, auf Wunsch weniger, bis der erste Angriff abgewehrt ist. */
+const dkMax = (t: Table): number => (t.rules.dk?.five && !t.dk?.discard ? DK_FIRST_MAX : DK_MAX_ATTACK);
+
+/** Sitzt `id` neben dem Verteidiger? Ohne die Regel „Nur Nachbarn legen nach“ gilt das für alle. */
+function dkNear(t: Table, id: string): boolean {
+  const D = t.dk;
+  return !!D && (!t.rules.dk?.near || id === dkPrev(t, D.def) || id === dkNext(t, D.def));
+}
+
 /**
  * Auf wen die Partie gerade wartet: leerer Tisch heißt der Angreifer, offene Karten der Verteidiger, sonst alle,
  * die noch nachlegen könnten und nicht gepasst haben. Passen gilt, bis durch Schlagen ein neuer Wert auf dem Tisch
@@ -104,11 +115,11 @@ export function dkWaiting(t: Table): string[] {
   return dkAttackers(t).filter((id) => !D.done.includes(id));
 }
 
-/** Wer gerade nachlegen darf: alle außer dem Verteidiger, die noch Karten haben. */
+/** Wer gerade nachlegen darf: alle außer dem Verteidiger, die noch Karten haben, auf Wunsch nur seine Nachbarn. */
 export function dkAttackers(t: Table): string[] {
   const D = t.dk;
   if (!D) return [];
-  return dkLiveIds(t).filter((id) => id !== D.def && dkCount(t, id) > 0);
+  return dkLiveIds(t).filter((id) => id !== D.def && dkCount(t, id) > 0 && dkNear(t, id));
 }
 
 /** Darf `pid` diese Karten (Indizes seiner Hand) jetzt angreifen oder nachlegen? Sonst die Erklärung. */
@@ -123,6 +134,7 @@ export function dkAttackError(t: Table, pid: string, cards: Card[]): Reject | nu
     const r = rankOf(cards[0]);
     if (!cards.every((c) => rankOf(c) === r)) return rj('any.sameRank');
   } else {
+    if (!dkNear(t, pid)) return rj('dk.notNear', { p: D.def });
     // Passen gilt, bis ein neuer Wert liegt oder aufgenommen wird. Das hängt nur am offenen Tisch, nie an Handkarten
     if (D.done.includes(pid)) return rj(D.take ? 'dk.passedTake' : 'dk.passed');
     const ranks = dkTableRanks(D);
@@ -147,11 +159,49 @@ export function dkTransferError(t: Table, pid: string, cards: Card[]): Reject | 
   const r = rankOf(D.table[0].a);
   if (!cards.every((c) => rankOf(c) === r)) return rj('dk.transferRank', { c: D.table[0].a });
   const total = D.table.length + cards.length;
-  if (total > DK_MAX_ATTACK) return rj('dk.room', { n: Math.max(0, DK_MAX_ATTACK - D.table.length) });
+  const max = dkMax(t);
+  if (total > max) return rj('dk.room', { n: Math.max(0, max - D.table.length) });
   const nd = dkNextTarget(t, pid);
   // Wie viele Karten der Nächste hat, ist öffentlich (Fächer an der Kachel), der Text nennt Namen und Zahl
   if (nd === pid || dkCount(t, nd) < total) return rj('dk.nextShort', { p: nd, n: dkCount(t, nd) });
   return null;
+}
+
+/** Kann der Verteidiger durch Zeigen weitergeben? Sonst die Erklärung. Die Karte bleibt, auf den Tisch kommt nichts. */
+export function dkShowError(t: Table, pid: string): Reject | null {
+  const D = t.dk;
+  if (!D) return phaseReject(t) ?? rj('any.notStarted');
+  if (t.phase !== 'play') return phaseReject(t);
+  if (!t.rules.dk?.show) return rj('dk.showOff');
+  if (pid !== D.def) return rj('dk.notDefender', { p: D.def });
+  if (D.take) return rj('dk.taking');
+  if (!D.table.length) return rj('dk.tableEmpty', { p: D.att });
+  if (D.table.some((p) => p.d)) return rj('dk.transferLate');
+  const c = dkShowCard(D);
+  const hand = D.P[pid];
+  if (!Array.isArray(hand) || !hand.includes(c)) return rj('dk.showNone');
+  if (D.shown === c) return rj('dk.shown');
+  const nd = dkNextTarget(t, pid);
+  if (nd === pid || dkCount(t, nd) < D.table.length) return rj('dk.nextShort', { p: nd, n: dkCount(t, nd) });
+  return null;
+}
+
+/** Der Trumpf vom Wert des Angriffs, vor dem ersten Schlag haben alle Angriffskarten denselben Wert */
+export const dkShowCard = (D: Pick<DkAny, 'table' | 'trump'>): Card => `${dkTrump(D)}${rankOf(D.table[0].a)}` as Card;
+
+/** Kleinster Trumpf des Decks: 9, 6 oder 2 */
+export const dkLow = (D: Pick<DkAny, 'trump' | 'size'>): Card =>
+  `${dkTrump(D)}${SH_RANKS[SH_RANKS.length - D.size / 4]}` as Card;
+
+/** Kann `pid` den kleinsten Trumpf gegen die offene Karte unter dem Stapel tauschen? Sonst die Erklärung. */
+export function dkSixError(t: Table, pid: string): Reject | null {
+  const D = t.dk;
+  if (!D) return phaseReject(t) ?? rj('any.notStarted');
+  if (t.phase !== 'play') return phaseReject(t);
+  if (!t.rules.dk?.six) return rj('dk.sixOff');
+  if (!count(D.deck)) return rj('dk.sixGone');
+  const hand = D.P[pid];
+  return Array.isArray(hand) && hand.includes(dkLow(D)) ? null : rj('dk.sixNone');
 }
 
 /**
@@ -206,7 +256,8 @@ function beginBout(st: State, att: string, def?: string): void {
   D.take = false;
   D.done = [];
   D.bout++;
-  D.limit = Math.min(DK_MAX_ATTACK, D.P[D.def].length);
+  delete D.shown;
+  D.limit = Math.min(dkMax(st), D.P[D.def].length);
   syncTurn(st);
 }
 
@@ -228,7 +279,7 @@ export function dkStart(st: State, rng?: Rng, keepOffline = false): ActResult {
   st.turn = -1;
   st.last = null;
   st.sh = null;
-  const deck = dkDeck(st.players.length, rng);
+  const deck = dkDeck(st.players.length, rng, st.rules.dk?.deck);
   const size = deck.length;
   const P: Record<string, Card[]> = {};
   st.players.forEach((p) => (P[p.id] = []));
@@ -372,6 +423,7 @@ export function dkAct(st: State, pid: string, _pi: number, a: Action, rng?: Rng)
     case 'dkpass': {
       if (pid === D.def) return rj('dk.defending');
       if (!D.table.length) return pid === D.att ? rj('dk.leadFirst') : rj('dk.tableEmpty', { p: D.att });
+      if (!dkNear(st, pid)) return rj('dk.notNear', { p: D.def });
       if (!D.take && dkOpen(D).length) return rj('dk.openCards', { p: D.def });
       if (D.done.includes(pid)) return null;
       D.done.push(pid);
@@ -389,18 +441,43 @@ export function dkAct(st: State, pid: string, _pi: number, a: Action, rng?: Rng)
       const nd = dkNextTarget(st, pid);
       takeAt(hand, idx);
       D.table.push(...cards.map((c) => ({ a: c, by: pid })));
-      // Der ursprüngliche Angreifer bleibt, er zieht weiter zuerst nach
-      D.def = nd;
-      D.limit = Math.min(DK_MAX_ATTACK, D.P[nd].length);
-      D.done = [];
-      const tn = st.players[pIdx(st, nd)]?.name;
-      addLog(st, { k: 'dktransfer', p: pid, cards, to: nd, tn });
-      st.last = { k: 'dktransfer', p: pid, n: st.n, cards };
-      syncTurn(st);
+      passOn(st, pid, nd, cards);
+      return null;
+    }
+    case 'dkshow': {
+      const err = dkShowError(st, pid);
+      if (err) return err;
+      D.shown = dkShowCard(D);
+      passOn(st, pid, dkNextTarget(st, pid), [], D.shown);
+      return null;
+    }
+    case 'dksix': {
+      const err = dkSixError(st, pid);
+      if (err) return err;
+      const give = dkLow(D);
+      const got = D.trump;
+      hand[hand.indexOf(give)] = got;
+      dkSort(hand, dkTrump(D));
+      D.deck[0] = give;
+      D.trump = give;
+      // Ohne `last` und syncTurn: Zug und Uhr laufen weiter wie vorher
+      addLog(st, { k: 'dksix', p: pid, give, got });
       return null;
     }
   }
   return rj('any.unknown');
+}
+
+/** Angriff an `nd` weitergeben. Der ursprüngliche Angreifer bleibt, er zieht weiter zuerst nach. */
+function passOn(st: State, pid: string, nd: string, cards: Card[], show?: Card): void {
+  const D = dk(st);
+  D.def = nd;
+  D.limit = Math.min(dkMax(st), D.P[nd].length);
+  D.done = [];
+  const tn = st.players[pIdx(st, nd)]?.name;
+  addLog(st, { k: 'dktransfer', p: pid, cards, to: nd, tn, ...(show ? { show } : {}) });
+  st.last = { k: 'dktransfer', p: pid, n: st.n, cards };
+  syncTurn(st);
 }
 
 /** Nach jedem Zug: Ist der Angriff vorbei? */
@@ -568,6 +645,6 @@ export function dkAuto(st: State, pid: string, rng?: Rng): ActResult {
     // Die kleinste Karte, Trumpf nur, wenn nichts anderes da ist (die Hand ist so sortiert)
     return dkAct(st, pid, pi, { type: 'dkattack', idx: [0] }, rng);
   }
-  if (!D.take && dkOpen(D).length) return null;
+  if ((!D.take && dkOpen(D).length) || !dkNear(st, pid)) return null;
   return dkAct(st, pid, pi, { type: 'dkpass' }, rng);
 }

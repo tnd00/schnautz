@@ -476,8 +476,10 @@ export interface DkState {
   discard: number;
   finished: string[];
   durak: string | null;
-  /** 36 oder 52 Karten */
+  /** 24, 36 oder 52 Karten */
   size: number;
+  /** Trumpf, der in diesem Angriff schon zum Weiterschieben gezeigt wurde (nur mit `rules.dk.show`) */
+  shown?: Card;
   /** Tipps der Fertigen wie bei Shithead */
   bets?: Record<string, ShBet>;
 }
@@ -747,7 +749,10 @@ export type LogEntry = LogBase &
     | { k: 'dkdeal'; trump: Card; att: string; def: string; prev?: boolean; rnd?: boolean }
     | { k: 'dkattack'; cards: Card[]; lead?: boolean }
     | { k: 'dkdefend'; a: Card; d: Card }
-    | { k: 'dktransfer'; cards: Card[]; to: string; tn?: string }
+    /** show: weitergegeben durch Zeigen dieses Trumpfs, `cards` ist dann leer */
+    | { k: 'dktransfer'; cards: Card[]; to: string; tn?: string; show?: Card }
+    /** Kleinster Trumpf `give` gegen die offene Karte `got` unter dem Stapel */
+    | { k: 'dksix'; give: Card; got: Card }
     | { k: 'dktake' }
     | { k: 'dkpass' }
     | { k: 'dkbito'; cnt: number }
@@ -962,6 +967,10 @@ export type Action =
   | { type: 'dkpass' }
   /** Durak mit Weiterschieben: gleiche Werte dazulegen und an den Nächsten geben */
   | { type: 'dktransfer'; idx: number[]; cards?: Card[] }
+  /** Durak: den Trumpf vom Wert des Angriffs zeigen und weitergeben, die Karte bleibt */
+  | { type: 'dkshow' }
+  /** Durak: kleinster Trumpf gegen die offene Karte unter dem Stapel, jederzeit */
+  | { type: 'dksix' }
   /** Cabo: zu Beginn zwei eigene Plätze ansehen */
   | { type: 'cblook'; ids: number[] }
   | { type: 'cbdraw'; from: 'deck' }

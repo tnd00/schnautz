@@ -6,6 +6,7 @@ import {
   CB_RESET_AT,
   CB_RESET_TO,
   DEFAULT_RULES,
+  DK_FIRST_MAX,
   DK_FULL_DECK,
   DK_MAX_ATTACK,
   PA_BONUS,
@@ -90,7 +91,8 @@ function legendDurak(rules: Rules): LegendItem[] {
     [
       '+',
       'Pile on',
-      'Everyone except the defender may pile on with ranks already on the table. If you passed, wait for a new rank or a pickup.',
+      (R.near ? 'The neighbors of the defender' : 'Everyone except the defender') +
+        ' may pile on with ranks already on the table. If you passed, wait for a new rank or a pickup.',
     ],
     [`${DK_MAX_ATTACK}×`, `Max ${DK_MAX_ATTACK}`, 'Never more attack cards than the defender held at the start.', 'e'],
   ];
@@ -102,6 +104,12 @@ function legendDurak(rules: Rules): LegendItem[] {
       'e',
     ]);
   }
+  if (R.transfer && R.show)
+    it.push(['👀', 'Show a trump', 'Just show the trump of the same rank and keep it, once per attack.', 'e']);
+  if (R.near) it.push(['↔', 'Neighbors only', 'Only the two people next to the defender may pile on.', 'e']);
+  if (R.five)
+    it.push([`≤${DK_FIRST_MAX}`, 'First attack', `Until the first Bito, ${DK_FIRST_MAX} cards at most.`, 'e']);
+  if (R.six) it.push(['⇅', 'Swap the trump', 'Swap the lowest trump for the card under the deck any time.', 'e']);
   it.push([
     '✓',
     'Bito',
@@ -111,7 +119,8 @@ function legendDurak(rules: Rules): LegendItem[] {
   it.push([
     'A',
     'Order',
-    `6 to 10, then Jack, Queen, King and Ace. With ${DK_FULL_DECK} people or more it starts at 2.`,
+    `${R.deck === 24 ? '9 and 10' : R.deck === 52 ? '2 to 10' : '6 to 10'}, then Jack, Queen, King and Ace.` +
+      (R.deck ? '' : ` With ${DK_FULL_DECK} people or more it starts at 2.`),
   ]);
   return it;
 }

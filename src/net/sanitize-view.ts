@@ -252,6 +252,13 @@ function logEntry(x: unknown): void {
     case 'dkdefend':
       e.d = card(e.d);
       break;
+    case 'dktransfer':
+      cardIn(e, 'show');
+      break;
+    case 'dksix':
+      e.give = card(e.give);
+      e.got = card(e.got);
+      break;
     case 'paroll':
       e.d = nums(e.d);
       break;
@@ -331,6 +338,7 @@ function dk(x: unknown): void {
   d.done = ids(d.done);
   d.finished = ids(d.finished);
   d.durak = idOpt(d.durak);
+  cardIn(d, 'shown');
   numsIn(d, ['limit', 'bout', 'discard', 'size']);
   if (d.bets != null) d.bets = rec(d.bets, BET);
 }

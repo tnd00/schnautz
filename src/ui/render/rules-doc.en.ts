@@ -12,6 +12,7 @@ import {
   CB_TARGETS,
   CB_TWO_DECKS,
   DEFAULT_RULES,
+  DK_FIRST_MAX,
   DK_FULL_DECK,
   DK_HAND,
   DK_MAX_ATTACK,
@@ -121,6 +122,11 @@ const HOME: Record<string, string[]> = {
   deck5: ["What it's about"],
   // Durak
   transfer: ['Transfer'],
+  show: ['Transfer'],
+  near: ['Attacking and piling on'],
+  five: ['Attacking and piling on'],
+  deck: ['Dealing and trump'],
+  six: ['Dealing and trump'],
   // Sneak Peek
   target: ['The end'],
   open: ['Your turn'],
@@ -254,26 +260,49 @@ function rulesSh(R: ShRules): Secs {
   ];
 }
 
+/** Lowest card per Durak deck */
+const DK_FROM: Readonly<Record<number, number>> = { 24: 9, 36: 6, 52: 2 };
+
 function rulesDurak(R: DkRules): Secs {
   const small = DK_FULL_DECK - 1;
   return [
     sec(
       "What it's about",
-      `Durak is Russian for fool. Nobody wants that title. Up to ${small} people play with 36 cards from 6 to Ace, ${DK_FULL_DECK} or more with all 52. Ace is high.`,
+      'Durak is Russian for fool. Nobody wants that title. ' +
+        (R.deck
+          ? ''
+          : `Up to ${small} people play with 36 cards from 6 to Ace, ${DK_FULL_DECK} or more with all 52. `) +
+        'Ace is high.',
       'Get rid of all your cards. Whoever runs out first takes the crown. If two run out first at the same time, there is no crown and the old one is gone too. Whoever is last holding cards is the Durak.',
     ),
     jsec(
       'Setup',
       'Dealing and trump',
       `Everyone gets ${DK_HAND} cards. The bottom card of the deck lies face up underneath. Its suit is trump for the whole game, it gets drawn last.`,
-      `If ${small} people play with 36 cards, no deck is left. Then the last card dealt shows trump and stays in hand.`,
+      `If ${R.deck === 24 ? 4 : small} people play with ${R.deck === 24 ? 24 : 36} cards, no deck is left. Then the last card dealt shows trump and stays in hand.`,
+      ...(R.deck
+        ? [
+            `This table uses the deck with ${R.deck} cards from ${DK_FROM[R.deck]} to Ace. If that's not enough for ${DK_HAND} cards each, you take the next bigger one.`,
+          ]
+        : []),
+      ...(R.six
+        ? [
+            "Whoever holds the lowest trump of the deck may swap it for the face-up card under the deck any time, even when it's not their turn. Just tap the deck. Once the deck is empty, that's over.",
+          ]
+        : []),
     ),
     jsec(
       'Attack',
       'Attacking and piling on',
-      'The attacker plays one card or several of the same rank in front of the defender. While the attack is on, everyone except the defender may pile on. Only ranks already on the table are allowed, attacked or beaten.',
+      'The attacker plays one card or several of the same rank in front of the defender. While the attack is on, ' +
+        (R.near ? 'only the two people next to the defender' : 'everyone except the defender') +
+        ' may pile on. Only ranks already on the table are allowed, attacked or beaten.',
       "If you don't want to pile on anymore, you pass. Once you've passed, you can only pile on again when a defense brings a new rank to the table or the defender picks up. If they beat with a rank already there, the pass stands.",
       `An attack holds at most ${DK_MAX_ATTACK} cards and never more than the defender held ${R.transfer ? 'when the attack reached them' : 'at the start'}.`,
+      ...(R.five ? [`Until the first Bito of the game, only ${DK_FIRST_MAX} cards fit in.`] : []),
+      ...(R.near && R.transfer
+        ? ['After a transfer, the neighbors of whoever defends then are the ones who count.']
+        : []),
     ),
     jsec(
       'Defend',
@@ -291,6 +320,11 @@ function rulesDurak(R: DkRules): Secs {
           'Transfer',
           'While nothing is beaten yet, the defender may transfer by laying down one or more cards of the same rank. Then the next person has to defend it all. They need at least as many cards as are then on the table.',
           'They may transfer again too. Drawing starts with the attacker as always, whoever defends in the end draws last.',
+          ...(R.show
+            ? [
+                'If you hold the trump of the same rank, showing it is enough. It stays in your hand and the attack moves on. Each trump can do that only once per attack. You may still lay it down, for example to go out.',
+              ]
+            : []),
         )
       : sec(
           'Transfer',

@@ -335,7 +335,17 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
   ],
   dktransfer: (t, e) => [
     '',
-    t.who(e.p, e.name) + t.vb(e.p, ' transfer ', ' transfers ') + t.cards(e.cards) + ' to ' + t.whom(e.to, e.tn) + '.',
+    t.who(e.p, e.name) +
+      (e.show
+        ? t.vb(e.p, ' show ', ' shows ') + t.card(e.show) + t.vb(e.p, ' and transfer', ' and transfers')
+        : t.vb(e.p, ' transfer ', ' transfers ') + t.cards(e.cards)) +
+      ' to ' +
+      t.whom(e.to, e.tn) +
+      '.',
+  ],
+  dksix: (t, e) => [
+    '',
+    t.who(e.p, e.name) + t.vb(e.p, ' swap ', ' swaps ') + t.card(e.give) + ' for ' + t.card(e.got) + ' under the deck.',
   ],
   dktake: (t, e) => [
     '',

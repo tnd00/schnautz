@@ -13,6 +13,9 @@
 :root[data-look='sticker'] body.ingame .dktrump .card {
   box-shadow: var(--tb-card-shadow);
 }
+:root[data-look='sticker'] body.ingame .dkdeck.can .dktrump .card {
+  box-shadow: var(--tb-target-ring), var(--tb-card-shadow);
+}
 
 /* Angriffe: offene mit feinem Tintenumriss, schlagbare mit dem Zielring, die gewählte wie eine gewählte Karte */
 :root[data-look='sticker'] body.ingame .dkpair.open .dka {

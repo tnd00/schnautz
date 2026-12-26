@@ -45,6 +45,13 @@
 .dkdeck .emptyslot {
   z-index: 2;
 }
+/* Kleinster Trumpf: Ein Tipp auf den Stapel tauscht ihn gegen die offene Karte */
+.dkdeck.can {
+  cursor: pointer;
+}
+.dkdeck.can .dktrump .card {
+  box-shadow: 0 0 0 3px var(--tb-accent);
+}
 /* Stempel nach Bito (src/ui/durak/flights.ts) */
 .dkbito[data-stamp]::after {
   content: attr(data-stamp);

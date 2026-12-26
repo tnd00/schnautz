@@ -102,6 +102,8 @@ export const cardName = (c: Card): string => {
   const word = Number.isNaN(Number(r)) ? `, ${RANK_NAME[r]}` : '';
   return `${SUIT_NAME[suitOf(c)]} ${cornerOf(c)}${word}`;
 };
+/** Name einer Karte mitten im Satz, „Herz Sechs“, „Herz König“ */
+export const cardWord = (c: Card): string => `${SUIT_NAME[suitOf(c)]} ${RANK_NAME[rankOf(c)]}`;
 
 /**
  * Vorderseite ohne Hülle: Ecken und Augen. `--x`/`--y` tragen die Augenlage im Raster 0 bis 100 (Kartenset Vinyl).

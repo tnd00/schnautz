@@ -7,7 +7,7 @@
 import { dkBeats } from '../cards';
 import { DK_MAX_ATTACK } from '../constants';
 import type { DragKey, DropKey, DropResult } from '../drop';
-import { dkAttackError, dkCount, dkLive, dkNextTarget, dkOpen, dkTransferError, dkTrump, dkWhyNot } from '../durak';
+import { dkAttackError, dkAttackers, dkLive, dkNextTarget, dkOpen, dkTransferError, dkTrump, dkWhyNot } from '../durak';
 import { rj, type Reject } from '../reject';
 import type { Card, View } from '../types';
 
@@ -23,7 +23,7 @@ export function dkRoleOf(v: View, me: string): 'lead' | 'throw' | 'defend' | 'ta
   if (!dkLive(v, me)) return 'done';
   if (me === D.def) return D.take ? 'taking' : dkOpen(D).length ? 'defend' : 'wait';
   if (!D.table.length) return me === D.att ? 'lead' : 'wait';
-  return dkCount(v, me) ? 'throw' : 'wait';
+  return dkAttackers(v).includes(me) ? 'throw' : 'wait';
 }
 
 /** Indizes der Karten in der eigenen Hand, jede Karte einmal. Fehlt eine, null. */

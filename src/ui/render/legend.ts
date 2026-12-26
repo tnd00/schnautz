@@ -7,6 +7,7 @@ import {
   CB_RESET_AT,
   CB_RESET_TO,
   DEFAULT_RULES,
+  DK_FIRST_MAX,
   DK_FULL_DECK,
   DK_MAX_ATTACK,
   PA_BONUS,
@@ -102,7 +103,8 @@ function legendDurak(rules: Rules): LegendItem[] {
     [
       '+',
       'Nachlegen',
-      'Alle außer dem Verteidiger dürfen Werte nachlegen, die schon auf dem Tisch liegen. Wer gepasst hat, wartet auf einen neuen Wert oder aufs Aufnehmen.',
+      (R.near ? 'Die Nachbarn des Verteidigers' : 'Alle außer dem Verteidiger') +
+        ' dürfen Werte nachlegen, die schon auf dem Tisch liegen. Wer gepasst hat, wartet auf einen neuen Wert oder aufs Aufnehmen.',
     ],
     [
       `${DK_MAX_ATTACK}×`,
@@ -119,6 +121,13 @@ function legendDurak(rules: Rules): LegendItem[] {
       'e',
     ]);
   }
+  if (R.transfer && R.show)
+    it.push(['👀', 'Trumpf zeigen', 'Den Trumpf vom gleichen Wert nur zeigen und behalten, einmal pro Angriff.', 'e']);
+  if (R.near) it.push(['↔', 'Nur Nachbarn', 'Nachlegen dürfen nur die beiden neben dem Verteidiger.', 'e']);
+  if (R.five)
+    it.push([`≤${DK_FIRST_MAX}`, 'Erster Angriff', `Bis zum ersten Bito höchstens ${DK_FIRST_MAX} Karten.`, 'e']);
+  if (R.six)
+    it.push(['⇅', 'Trumpf tauschen', 'Den kleinsten Trumpf jederzeit gegen die Karte unter dem Stapel tauschen.', 'e']);
   it.push([
     '✓',
     'Bito',
@@ -128,7 +137,8 @@ function legendDurak(rules: Rules): LegendItem[] {
   it.push([
     'A',
     'Reihenfolge',
-    `6 bis 10, dann Bube, Dame, König und Ass. Ab ${DK_FULL_DECK} Leuten geht es schon bei der 2 los.`,
+    `${R.deck === 24 ? '9 und 10' : R.deck === 52 ? '2 bis 10' : '6 bis 10'}, dann Bube, Dame, König und Ass.` +
+      (R.deck ? '' : ` Ab ${DK_FULL_DECK} Leuten geht es schon bei der 2 los.`),
   ]);
   return it;
 }

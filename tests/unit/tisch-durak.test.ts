@@ -127,6 +127,24 @@ describe('Szene Durak', () => {
     expect(s.richtung).toEqual({ von: 'h', an: 'a' });
   });
 
+  it('Zusatzregeln: Trumpf zeigen als Knopf, kleinster Trumpf als Tipp auf den Stapel', () => {
+    const { st, D } = table(3);
+    Object.assign(st.rules.dk, { transfer: true, show: true, six: true });
+    D.P.a = ['D9', 'C10', 'S7'];
+    D.table = [{ a: 'S9', by: 'h' }];
+    const { s } = sceneFor(st, 'a', 'guest');
+    save('durak-zeigen', s);
+    expect(((s.leiste as J).knoepfe as J[]).map((k) => k.id)).toEqual(['dktake', 'dkshow', 'dkbeat']);
+    expect(mitte(s, 'deck').tap).toBeUndefined();
+    D.trump = 'DK';
+    D.deck[0] = 'DK';
+    D.P.b = ['D6', 'C7'];
+    const { s: t } = sceneFor(st, 'b', 'guest');
+    save('durak-trumpfsechs', t);
+    expect(mitte(t, 'deck')).toMatchObject({ tap: { ok: true, leuchten: true }, text: 'Tauschen' });
+    expect(mitte(t, 'deck').sag).toContain('Karo Sechs gegen Karo König tauschen');
+  });
+
   it('Abwehr beim Gast: Paare als Felder, Ziele zum Schlagen, Trumpf am Stapel', () => {
     const { st, D } = table(2);
     D.table = [

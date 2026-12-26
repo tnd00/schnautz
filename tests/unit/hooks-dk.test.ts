@@ -212,6 +212,38 @@ describe('Durak auf den Bausteinen', () => {
     expect(draw(st, 'h').sel('#me .actions .bslot')).toEqual([]);
   });
 
+  it('Trumpf zeigen steht auf dem Platz des Weiterschiebens, bis eine Karte zum Legen gewählt ist', () => {
+    const { st, D } = table(3, true);
+    st.rules.dk.show = true;
+    D.P.a = ['H7', 'S7', 'D6'];
+    expect(act(st, 'h', { type: 'dkattack', idx: [0] })).toBeNull();
+    const acts = (idx: number[]) =>
+      draw(st, 'a', idx)
+        .sel('#me .actions [data-act]')
+        .map((b) => b.attrs['data-act']);
+    expect(acts([])).toEqual(['dktake', 'dkshow', 'dkbeat']);
+    expect(draw(st, 'a').sel('#me [data-act=dkshow]')[0]?.attrs['aria-label']).toBe(
+      'Herz Sieben zeigen und an Tom schieben',
+    );
+    expect(acts([1])).toEqual(['dktake', 'dktransfer', 'dkbeat']);
+    // Schon gezeigt: wieder der gesperrte Knopf zum Legen
+    D.shown = 'H7';
+    expect(acts([])).toEqual(['dktake', 'dktransfer', 'dkbeat']);
+  });
+
+  it('kleinster Trumpf: Der Stapel wird zum Knopf, nur bei dem, der ihn hat', () => {
+    const { st, D } = table(3);
+    st.rules.dk.six = true;
+    D.trump = 'HK';
+    D.deck = ['HK', 'S6'];
+    D.P.b = ['H6', 'S10'];
+    expect(draw(st, 'h').sel('#center .dkdeck[data-act]')).toHaveLength(0);
+    const deck = draw(st, 'b').sel('#center .dkdeck.can[data-act=dksix][role=button]')[0];
+    expect(deck?.attrs['aria-label']).toBe('Herz Sechs gegen Herz König tauschen');
+    expect(act(st, 'b', { type: 'dksix' })).toBeNull();
+    expect(draw(st, 'b').sel('#center .dkdeck[data-act]')).toHaveLength(0);
+  });
+
   it('wer nicht mitspielt, behält die Breite von #me', () => {
     const { st } = table();
     addPlayer(st, 'z', 'Zoe');

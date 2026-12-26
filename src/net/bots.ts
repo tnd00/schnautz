@@ -327,6 +327,8 @@ function thinkTime(st: State, who: Player, a: Action, watch = true): number {
       break;
     case 'dkdefend':
     case 'dktransfer':
+    case 'dkshow':
+    case 'dksix':
       d = 900 + r * 900;
       break;
     case 'dktake':

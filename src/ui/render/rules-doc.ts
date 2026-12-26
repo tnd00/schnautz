@@ -14,6 +14,7 @@ import {
   CB_TARGETS,
   CB_TWO_DECKS,
   DEFAULT_RULES,
+  DK_FIRST_MAX,
   DK_FULL_DECK,
   DK_HAND,
   DK_MAX_ATTACK,
@@ -131,6 +132,11 @@ const HOME: Record<string, string[]> = {
   deck5: ['Worum es geht'],
   // Durak
   transfer: ['Weiterschieben'],
+  show: ['Weiterschieben'],
+  near: ['Angreifen und nachlegen'],
+  five: ['Angreifen und nachlegen'],
+  deck: ['Geben und Trumpf'],
+  six: ['Geben und Trumpf'],
   // Spicker
   target: ['Ende'],
   open: ['Dein Zug'],
@@ -267,26 +273,47 @@ function rulesSh(R: ShRules): Secs {
   ];
 }
 
+/** Kleinste Karte je Deck bei Durak */
+const DK_FROM: Readonly<Record<number, number>> = { 24: 9, 36: 6, 52: 2 };
+
 function rulesDurak(R: DkRules): Secs {
   const small = DK_FULL_DECK - 1;
   return [
     sec(
       'Worum es geht',
-      `Durak ist Russisch für Narr. Den Titel will keiner haben. Bis ${zuWord(small)} spielt ihr mit 36 Karten von der 6 bis zum Ass, ab ${DK_FULL_DECK} Leuten mit allen 52. Das Ass ist am höchsten.`,
+      'Durak ist Russisch für Narr. Den Titel will keiner haben. ' +
+        (R.deck
+          ? ''
+          : `Bis ${zuWord(small)} spielt ihr mit 36 Karten von der 6 bis zum Ass, ab ${DK_FULL_DECK} Leuten mit allen 52. `) +
+        'Das Ass ist am höchsten.',
       'Werde alle deine Karten los. Wer zuerst keine mehr hat, holt die Krone. Werden zwei zugleich als Erste fertig, gibt es keine Krone und auch die alte ist weg. Wer am Ende als Letzter noch Karten hat, ist der Durak.',
     ),
     jsec(
       'Aufbau',
       'Geben und Trumpf',
       `Jeder bekommt ${DK_HAND} Karten. Die unterste Karte des Stapels liegt offen darunter. Ihre Farbe ist Trumpf für die ganze Partie, gezogen wird sie als letzte.`,
-      `Spielen ${small} Leute mit 36 Karten, bleibt kein Stapel übrig. Dann zeigt die zuletzt gegebene Karte den Trumpf und bleibt auf der Hand.`,
+      `Spielen ${R.deck === 24 ? 4 : small} Leute mit ${R.deck === 24 ? 24 : 36} Karten, bleibt kein Stapel übrig. Dann zeigt die zuletzt gegebene Karte den Trumpf und bleibt auf der Hand.`,
+      ...(R.deck
+        ? [
+            `An diesem Tisch gilt das Deck mit ${R.deck} Karten von der ${DK_FROM[R.deck]} bis zum Ass. Reicht es nicht für ${DK_HAND} Karten je Person, nehmt ihr das nächstgrößere.`,
+          ]
+        : []),
+      ...(R.six
+        ? [
+            'Wer den kleinsten Trumpf des Decks hat, darf ihn jederzeit gegen die offene Karte unter dem Stapel tauschen, auch wenn gerade andere dran sind. Tippe dafür auf den Stapel. Ist er leer, geht das nicht mehr.',
+          ]
+        : []),
     ),
     jsec(
       'Angriff',
       'Angreifen und nachlegen',
-      'Wer angreift, legt eine Karte oder mehrere mit gleichem Wert vor den Verteidiger. Solange der Angriff läuft, dürfen alle außer dem Verteidiger nachlegen. Erlaubt sind nur Werte, die schon auf dem Tisch liegen, egal ob angegriffen oder geschlagen.',
+      'Wer angreift, legt eine Karte oder mehrere mit gleichem Wert vor den Verteidiger. Solange der Angriff läuft, dürfen ' +
+        (R.near ? 'die beiden Nachbarn des Verteidigers' : 'alle außer dem Verteidiger') +
+        ' nachlegen. Erlaubt sind nur Werte, die schon auf dem Tisch liegen, egal ob angegriffen oder geschlagen.',
       'Wer nichts mehr nachlegen will, passt. Wer gepasst hat, darf erst wieder nachlegen, wenn durch Schlagen ein neuer Wert auf den Tisch kommt oder der Verteidiger aufnimmt. Schlägt er mit einem Wert, der schon liegt, bleibt es beim Passen.',
       `In einen Angriff passen höchstens ${DK_MAX_ATTACK} Karten und nie mehr, als der Verteidiger ${R.transfer ? 'auf der Hand hatte, als der Angriff bei ihm ankam' : 'zu Beginn auf der Hand hatte'}.`,
+      ...(R.five ? [`Bis zum ersten Bito der Partie passen sogar nur ${DK_FIRST_MAX} Karten hinein.`] : []),
+      ...(R.near && R.transfer ? ['Wird weitergeschoben, zählen die Nachbarn der Person, die dann verteidigt.'] : []),
     ),
     jsec(
       'Abwehr',
@@ -304,6 +331,11 @@ function rulesDurak(R: DkRules): Secs {
           'Weiterschieben',
           'Solange noch nichts geschlagen ist, darf der Verteidiger eine oder mehrere Karten mit demselben Wert dazulegen. Dann muss die nächste Person alles abwehren. Sie braucht dafür mindestens so viele Karten, wie dann auf dem Tisch liegen.',
           'Auch sie darf wieder weiterschieben. Nachgezogen wird wie immer ab dem Angreifer, wer am Ende verteidigt, kommt zuletzt.',
+          ...(R.show
+            ? [
+                'Hast du den Trumpf vom gleichen Wert, reicht es, ihn zu zeigen. Er bleibt auf deiner Hand und der Angriff wandert weiter. Jeder Trumpf darf das nur einmal pro Angriff. Legen darfst du ihn trotzdem, etwa um fertig zu werden.',
+              ]
+            : []),
         )
       : sec(
           'Weiterschieben',

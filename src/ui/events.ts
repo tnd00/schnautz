@@ -350,6 +350,8 @@ function onAction(a: string, t: HTMLElement, viaCar = false): void {
     case 'dkgo':
     case 'dkbeat':
     case 'dktransfer':
+    case 'dkshow':
+    case 'dksix':
     case 'dktake':
     case 'dkpass':
       dkButton(a);
@@ -1180,7 +1182,7 @@ export function initEvents(): void {
     if (
       (e.key === 'Enter' || e.key === ' ') &&
       t.matches?.(
-        '.card[data-act], [data-act="aim"][role="button"], .dkpair[data-act], .cbslot[data-act], .cbdeck[data-act], .cbpile[data-act]',
+        '.card[data-act], [data-act="aim"][role="button"], .dkpair[data-act], .cbslot[data-act], .deck[data-act], .cbpile[data-act]',
       )
     ) {
       e.preventDefault();

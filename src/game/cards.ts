@@ -1,4 +1,4 @@
-import { DK_FULL_DECK, DK_RANKS, RANKS, SH_ORD, SH_RANKS, SUIT_ORD, SUITS } from './constants';
+import { DK_DECKS, DK_FULL_DECK, DK_HAND, DK_RANKS, RANKS, SH_ORD, SH_RANKS, SUIT_ORD, SUITS } from './constants';
 import type { Card, Rank, Rng, Suit } from './types';
 
 /** Karten aus dem zweiten Deck tragen hinten `:2`, damit jede Karte eindeutig bleibt. */
@@ -40,9 +40,15 @@ export function shSort(a: Card[]): Card[] {
   return a.sort((x, y) => SH_ORD[rankOf(x)] - SH_ORD[rankOf(y)] || SUIT_ORD[suitOf(x)] - SUIT_ORD[suitOf(y)]);
 }
 
-/** Durak: 36 Karten von der 6 bis zum Ass, ab sieben Leuten das volle Deck. */
-export const dkDeck = (players: number, rng?: Rng): Card[] =>
-  shuffle(buildDeck(players >= DK_FULL_DECK ? SH_RANKS : DK_RANKS), rng);
+/** Kartenzahl bei Durak: die gewählte (`deck`), reicht sie nicht für alle, die nächstgrößere. Ohne Wahl 36 oder 52 */
+export const dkSize = (players: number, deck = 0): number =>
+  deck
+    ? (DK_DECKS.find((n) => n >= deck && n >= players * DK_HAND) ?? SH_RANKS.length * 4)
+    : (players >= DK_FULL_DECK ? SH_RANKS : DK_RANKS).length * 4;
+
+/** Durak: 36 Karten von der 6 bis zum Ass, ab sieben Leuten das volle Deck, mit Wahl auch 24 ab der 9. */
+export const dkDeck = (players: number, rng?: Rng, deck = 0): Card[] =>
+  shuffle(buildDeck(SH_RANKS.slice(-dkSize(players, deck) / 4)), rng);
 
 /** Schlägt `d` die Angriffskarte `a`? Höher in derselben Farbe oder Trumpf gegen Nicht-Trumpf. */
 export function dkBeats(d: Card, a: Card, trump: Suit): boolean {

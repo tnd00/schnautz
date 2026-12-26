@@ -9,7 +9,7 @@ import { botDecide } from '../../src/bots/index';
 import { act, fallbackMove } from '../../src/game/actions';
 import { rankOf } from '../../src/game/cards';
 import { clockTurn } from '../../src/game/clock';
-import { PA_FIELDS } from '../../src/game/constants';
+import { DK_DECKS, PA_FIELDS } from '../../src/game/constants';
 import { dkWaiting } from '../../src/game/durak';
 import { addPlayer, newState } from '../../src/game/state';
 import type { Action, Card, GameKind, Player, Rng, State } from '../../src/game/types';
@@ -45,13 +45,15 @@ vi.mock('../../src/ui/feedback', async (orig) => ({
   ...(await orig<typeof import('../../src/ui/feedback')>()),
   emit: () => undefined,
 }));
+// Den Grund zu zwei Karten, die zusammen zu viel wären, zeigt ein nachgeladenes Stück
+vi.mock('../../src/ui/reject-show', () => ({ showReject: () => undefined }));
 
 const PARTIEN = Number(process.env.WACHE ?? 6);
 /** Diese Züge muss jeder Lauf wirklich geprüft haben, sonst sagt „kein Fund“ nichts */
 const MUSS = {
   schnautz: ['swap', 'swapAll', 'pass', 'knock', 'ready'],
   shithead: ['shswap', 'shplay', 'shpickup', 'shthrow', 'shblind', 'shbet'],
-  durak: ['dkattack', 'dkdefend', 'dktake', 'dkpass', 'dktransfer'],
+  durak: ['dkattack', 'dkdefend', 'dktake', 'dkpass', 'dktransfer', 'dkshow', 'dksix'],
   cabo: ['cblook', 'cbdraw', 'cbswap', 'cbdiscard', 'cbsnap', 'cbcabo'],
   pasch: ['paroll', 'pahold', 'pascore', 'pacall'],
 };
@@ -215,8 +217,7 @@ function denkbar(st: State, pid: string): Action[] {
       return [
         ...immer,
         ...wetten,
-        { type: 'dktake' },
-        { type: 'dkpass' },
+        ...(['dktake', 'dkpass', 'dkshow', 'dksix'] as const).map((type) => ({ type })),
         ...gleiche(hand).flatMap((idx): Action[] => [
           { type: 'dkattack', idx },
           { type: 'dktransfer', idx },
@@ -279,6 +280,9 @@ function gewollt(st: State, me: Player, a: Action): boolean {
     // Wer schon bereit ist, fordert nicht mehr nach
     case 'rematch':
       return !!me.ready;
+    // Ohne Handkarten wartet niemand auf mich, Passen ändert dann nichts am Angriff
+    case 'dkpass':
+      return !st.dk!.P[me.id].length;
     // Nur noch verdeckte Karten: aufdecken statt aufnehmen
     case 'shpickup': {
       const P = st.sh!.P[me.id];
@@ -300,7 +304,7 @@ function partie(game: GameKind, g: number): { st: State; rng: Rng } {
     fill: false,
     knockFirst: bit(0),
     sh: { four: !bit(0), cut: !bit(1) },
-    dk: { transfer: !bit(0) },
+    dk: { transfer: !bit(0), show: !bit(1), near: bit(1), five: bit(2), six: !bit(2), deck: DK_DECKS[g % 4] },
     cb: { snap: !bit(0), steal: !bit(1), king: !bit(2), guard: bit(1), open: !bit(2), target: 50 },
     pa: { short: bit(1), call: bit(0), order: g % 5 === 1, force: bit(2), more: true },
   };
@@ -387,6 +391,8 @@ describe.each(['schnautz', 'shithead', 'durak', 'cabo', 'pasch'] as const)('%s',
           if (pick() < 0.03) p.away = true;
           else delete p.away;
         }
+        // Den kleinsten Trumpf tauscht die KI im ersten Zug, danach käme er nie mehr vor
+        if (game === 'durak' && guard === 1) for (const p of st.players) pruefe(st, p.id);
         // Spicker hat die meisten Wege, dort reicht eine kleinere Stichprobe
         if (pick() < (game === 'cabo' ? 0.02 : 0.2)) {
           pruefe(st, ids[0]);

@@ -42,13 +42,22 @@ export const DK_TABLE = {
   dirMe: { att: 'Du', def: 'dich' },
   /** Knopf Weiterschieben mit Ziel, lang und am Handy kurz */
   push: (name: string): { long: string; short: string } => ({ long: `Schieben an ${name}`, short: `→ ${name}` }),
+  /** Derselbe Knopf, wenn der Trumpf nur gezeigt wird */
+  show: (card: string, name: string): { say: string; long: string; short: string } => ({
+    say: `${card} zeigen und an ${name} schieben`,
+    long: `Zeigen → ${name}`,
+    short: 'Zeigen',
+  }),
+  /** Tipp auf den Stapel: kleinster Trumpf gegen die offene Karte */
+  swap: (give: string, got: string): string => `${give} gegen ${got} tauschen`,
   /** Stempel auf dem Bito-Stapel */
   bito: 'Bito!',
   /** Einmal pro Partie, wenn der Stapel leer ist (mittel) */
   deckEmpty: 'Stapel leer! Ab jetzt ist fertig, wer keine Karten mehr hat.',
   /** Große Meldung an den, den das Weiterschieben trifft, Unterzeile mit Namen (HTML, maskiert) */
   pushedTitle: 'Weitergeschoben!',
-  pushedSub: (name: string): string => `${name} schiebt an dich weiter.`,
+  pushedSub: (name: string, shown?: string): string =>
+    shown ? `${name} zeigt ${shown} und schiebt an dich weiter.` : `${name} schiebt an dich weiter.`,
   /** Unentschieden in einer Meldung. `names` ist schon verbunden („Du und Rudi“), `me` heißt: ich bin dabei */
   tie: {
     title: 'Unentschieden!',

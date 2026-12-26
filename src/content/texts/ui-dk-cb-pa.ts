@@ -31,6 +31,8 @@ export const DK_UI = {
     passed: 'Gepasst ✓',
     beat: 'Schlagen',
     take: 'Aufnehmen',
+    /** Unter dem Stapel, wenn ich den kleinsten Trumpf tauschen kann */
+    swap: 'Tauschen',
   },
   /** Titel des Ergebnisblatts mit dem Durak, `name` als HTML */
   sheetTitle: (name: string, me: boolean): string =>
@@ -54,9 +56,15 @@ export const DK_UI = {
     `Niemand hat Trumpf, das Los entscheidet: ${att} ${me ? 'greifst' : 'greift'} ${def} an.`,
   dealLow: (att: string, me: boolean, def: string): string =>
     `${att} ${me ? 'hast' : 'hat'} den kleinsten Trumpf und ${me ? 'greifst' : 'greift'} ${def} an.`,
-  pushes: (to: string): { text: string; mine: string } => ({
-    text: `schiebt weiter an ${to}`,
-    mine: `schiebst weiter an ${to}`,
+  /** `shown` ist der Trumpf, der zum Weiterschieben nur gezeigt wurde */
+  pushes: (to: string, shown?: string): { text: string; mine: string } => ({
+    text: shown ? `zeigt ${shown} und schiebt an ${to}` : `schiebt weiter an ${to}`,
+    mine: shown ? `zeigst ${shown} und schiebst an ${to}` : `schiebst weiter an ${to}`,
+  }),
+  /** Kleinster Trumpf gegen die Karte unter dem Stapel */
+  swapped: (give: string, got: string): { text: string; mine: string } => ({
+    text: `tauscht ${give} gegen ${got}`,
+    mine: `tauschst ${give} gegen ${got}`,
   }),
   pickup: (n: number): { text: string; mine: string } => {
     const c = `${n} ${n === 1 ? 'Karte' : 'Karten'}`;

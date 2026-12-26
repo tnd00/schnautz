@@ -2,6 +2,7 @@ import { suitOf } from '../../game/cards';
 import { SUIT_SYM } from '../../game/constants';
 import type { LogEntry } from '../../game/types';
 import { App } from '../app';
+import { cardWord } from '../cards';
 import { DK_TABLE } from '../../content/texts/table-dk';
 import { DK_UI } from '../../content/texts/ui-dk-cb-pa';
 import { esc, listJoin, num } from '../dom';
@@ -49,17 +50,20 @@ export function durakEffect(c: LevelCtx, e0: LogEntry): void {
       const to = whomText(e.to, e.tn ?? DK_UI.nextOne);
       emit(cue, {
         pid: e.p,
-        ...DK_UI.pushes(to),
+        ...DK_UI.pushes(to, e.show && cardWord(e.show)),
         icon: '↪️',
         tone: 'red',
         title: DK_TABLE.pushedTitle,
-        sub: DK_TABLE.pushedSub(N(e.p, e.name)),
+        sub: DK_TABLE.pushedSub(N(e.p, e.name), e.show && cardWord(e.show)),
         sfx: 'transfer',
         taunt: taunt('dkTransferOnMe', { name: nameOf(v, e.p, e.name) }, e.n),
         ms: 1800,
       });
       return;
     }
+    case 'dksix':
+      emit(cue, { pid: e.p, ...DK_UI.swapped(cardWord(e.give), cardWord(e.got)), sfx: 'trump' });
+      return;
     case 'dktake':
       // Ist der Tisch schon voll, folgt das Aufnehmen sofort, dann sprechen Hinweis und Spruch dort
       emit(cue, {

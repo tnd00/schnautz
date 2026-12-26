@@ -5,7 +5,7 @@
  * HTML ist (Status, Blatt), wird zu Klartext. Dazu die Tabelle, über die Tipps aus der App wieder zu Zügen werden.
  */
 import { suitOf } from '../../game/cards';
-import { dkCount, dkRoom, dkTrump, dkWhyNot } from '../../game/durak';
+import { dkCount, dkLow, dkRoom, dkTrump, dkWhyNot } from '../../game/durak';
 import { dkDropsFor } from '../../game/drop/durak';
 import { rj } from '../../game/reject';
 import type { Card, LogEntry, Player, View } from '../../game/types';
@@ -16,7 +16,7 @@ import { DK_UI } from '../../content/texts/ui-dk-cb-pa';
 import { TISCH } from '../../content/texts/tisch';
 import { ffwdInLog } from '../../net/pace';
 import { App } from '../../ui/app';
-import { cardName } from '../../ui/cards';
+import { cardName, cardWord } from '../../ui/cards';
 import { DK_FLY, dkSlowMs, ZER_SLOW_FLIGHT_MS } from '../../ui/ceremony-plan';
 import { num } from '../../ui/dom';
 import { dkButton, dkTapHand, dkTapTable, send } from '../../ui/durak/input';
@@ -50,6 +50,8 @@ const TYPE: Readonly<Record<DkBtn, string>> = {
   dkgo: 'dkattack',
   dkbeat: 'dkdefend',
   dktransfer: 'dktransfer',
+  dkshow: 'dkshow',
+  dksix: 'dksix',
   dktake: 'dktake',
   dkpass: 'dkpass',
 };
@@ -188,6 +190,8 @@ function middle(v: View, built: Built): J {
   const over = v.phase !== 'play';
   const dn = D.deck;
   const trump = DK_UI.trumpOf(SUIT_NAME[ts]);
+  const swap = dkBtnState(v, 'dksix').ok;
+  if (swap) built.hits.set('deck', press('dksix'));
   const felder = D.table.map((p, i) => {
     const pick = role === 'defend' && !p.d;
     const id = `pair:${p.a}`;
@@ -220,10 +224,15 @@ function middle(v: View, built: Built): J {
       {
         id: 'deck',
         art: 'stapel',
-        sag: dn ? TISCH.deck(dn, cardName(D.trump)) : TISCH.deckEmpty(trump),
+        sag: swap
+          ? `${TISCH.deck(dn, cardName(D.trump))}, ${DK_TABLE.swap(cardWord(dkLow(D)), cardWord(D.trump))}`
+          : dn
+            ? TISCH.deck(dn, cardName(D.trump))
+            : TISCH.deckEmpty(trump),
         teile: [],
         anzahl: dn,
         ...(dn > 1 ? { verdeckt: true } : {}),
+        ...(swap ? { tap: { ok: true, leuchten: true }, text: DK_UI.btn.swap } : {}),
         ...(dn ? { unten: card(`trumpf:${D.trump}`, D.trump, true) } : { leer: trump }),
       },
       {

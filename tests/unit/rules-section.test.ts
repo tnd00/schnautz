@@ -3,7 +3,7 @@
  * Dokuments, der die Regel erklärt. Das Regelfenster springt per Tipp dorthin.
  */
 import { describe, expect, it } from 'vitest';
-import { CB_TARGETS, DEFAULT_RULES } from '../../src/game/constants';
+import { CB_TARGETS, DEFAULT_RULES, DK_DECKS } from '../../src/game/constants';
 import { GAMES, ruleTags } from '../../src/game/games';
 import { registerLogic } from '../../src/game/lazy-games';
 import { paLogic } from '../../src/game/pasch';
@@ -39,6 +39,7 @@ function tables(g: GameKind): Rules[] {
   const out = defs.map((d) => flip(base, d));
   out.push(defs.reduce((r, d) => flip(r, d), base));
   out.push({ ...clone(base), turnSecs: 0 }, { ...clone(base), turnSecs: 45 });
+  if (g === 'durak') out.push(...DK_DECKS.map((deck) => ({ ...clone(base), dk: { ...base.dk, deck } })));
   if (g === 'schnautz') out.push({ ...clone(base), lives: base.lives + 2 });
   if (g === 'cabo')
     out.push({ ...clone(base), cb: { ...base.cb, target: CB_TARGETS.find((t) => t !== base.cb.target)! } });

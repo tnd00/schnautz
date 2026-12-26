@@ -94,7 +94,8 @@ describe('Nachrichtengröße', () => {
       const v = viewFor(st, 'h');
       expect(v.evening?.rows).toHaveLength(EVENING_ROWS);
       expect(Object.keys(v.evening?.hearts ?? {})).toHaveLength(8);
-      expect(bytes({ ...v, log: [] })).toBeLessThan(6000);
+      // Seit 2.33 stehen 16 Zusatzregeln mehr in den Regeln, rund 200 Bytes
+      expect(bytes({ ...v, log: [] })).toBeLessThan(6200);
       act(st, 'h', { type: 'start' }, rngF(1));
       expect(viewFor(st, 'h').evening).toBeUndefined();
     }

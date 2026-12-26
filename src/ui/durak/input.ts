@@ -134,7 +134,7 @@ export function dkTapTable(pair: number): void {
  * Hat sich die Knopfzeile gerade geändert, galt ein Fingertipp vermutlich dem Knopf, der vorher dort stand. Die App
  * tippt über die Kennung aus ihrer letzten Szene, sie trifft nie den falschen Knopf (a0, offen.md 12)
  */
-export const dkGuarded = (kind: DkBtn, app: boolean): boolean => !app && barGuard(kind);
+export const dkGuarded = (kind: DkBtn, app: boolean): boolean => !app && kind !== 'dksix' && barGuard(kind);
 
 /** Knopf der Leiste, `app` für Tipps aus der App (src/native/tisch) */
 export function dkButton(kind: DkBtn, app = false): void {
@@ -163,10 +163,10 @@ export function dkButton(kind: DkBtn, app = false): void {
       send({ type: 'dktransfer', idx: sel.idx, cards: sel.cards }, sel.idx);
       return;
     case 'dktake':
-      send({ type: 'dktake' });
-      return;
     case 'dkpass':
-      send({ type: 'dkpass' });
+    case 'dkshow':
+    case 'dksix':
+      send({ type: kind });
       return;
   }
 }

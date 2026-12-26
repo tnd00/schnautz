@@ -5,7 +5,19 @@
  */
 import { dkBeats, rankOf, suitOf } from '../game/cards';
 import { SH_ORD } from '../game/constants';
-import { dkCount, dkLive, dkOpen, dkRoom, dkTableRanks, dkTransferError, dkTrump } from '../game/durak';
+import {
+  dkAttackers,
+  dkCount,
+  dkLive,
+  dkOpen,
+  dkRoom,
+  dkShowCard,
+  dkShowError,
+  dkSixError,
+  dkTableRanks,
+  dkTransferError,
+  dkTrump,
+} from '../game/durak';
 import type { Action, Card, DkPair, Rng, Suit, View } from '../game/types';
 import { BOT_CFG, type BotLevel, botRand } from './config';
 
@@ -62,10 +74,19 @@ export function botDurak(v: View, rng?: Rng, lvl: BotLevel = 'normal'): Action |
   const ts = dkTrump(D);
   const cfg = BOT_CFG[lvl];
   const late = D.deck === 0;
+  // Zusatzregel: Der kleinste Trumpf gegen die offene Karte lohnt immer
+  if (!dkSixError(v, me)) return { type: 'dksix' };
 
   // Verteidigen
   if (me === D.def) {
     if (D.take || !dkOpen(D).length) return null;
+    // Zusatzregel: Zeigen kostet nichts. Nur wer mit dem Trumpf fertig wird, legt ihn
+    if (!dkShowError(v, me)) {
+      const c = dkShowCard(D);
+      return late && hand.length === 1 && !dkTransferError(v, me, [c])
+        ? { type: 'dktransfer', idx: [0] }
+        : { type: 'dkshow' };
+    }
     const plan = botDkPlan(hand, D.table, ts);
     // Weiterschieben, wenn es billig geht und noch nichts geschlagen ist
     if (v.rules.dk?.transfer && !D.table.some((p) => p.d)) {
@@ -93,7 +114,7 @@ export function botDurak(v: View, rng?: Rng, lvl: BotLevel = 'normal'): Action |
   // Nachlegen erst, wenn alles geschlagen ist oder der Verteidiger aufnimmt
   if (!D.take && dkOpen(D).length) return null;
   // Wer gepasst hat, bleibt dabei, bis ein neuer Wert liegt oder jemand aufnimmt (dann leert der Tisch die Liste)
-  if (D.done.includes(me)) return null;
+  if (D.done.includes(me) || !dkAttackers(v).includes(me)) return null;
   const room = dkRoom(D);
   const ranks = dkTableRanks(D);
   if (room > 0) {

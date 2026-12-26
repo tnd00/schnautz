@@ -12,9 +12,13 @@ import {
   dkAttackers,
   dkCount,
   dkLive,
+  dkLow,
   dkNextTarget,
   dkOpen,
   dkRoom,
+  dkShowCard,
+  dkShowError,
+  dkSixError,
   dkTransferError,
   dkTrump,
   dkWaiting,
@@ -31,7 +35,7 @@ import { DK_UI } from '../../content/texts/ui-dk-cb-pa';
 import { SH_TABLE } from '../../content/texts/table-sh';
 import type { Card, DkView, DurakResult, Player, Suit, View } from '../../game/types';
 import { App } from '../app';
-import { cardHTML, HAND_ICON } from '../cards';
+import { cardHTML, cardWord, HAND_ICON } from '../cards';
 import { ceremonyOn } from '../ceremony';
 import { esc, listJoin, num } from '../dom';
 import { nameOf, onlyBotsPlaying, pById, turnId, W } from '../helpers';
@@ -76,7 +80,7 @@ export function dkRole(v: View): DkRole {
   if (!dkLive(v, App.me)) return 'done';
   if (App.me === D.def) return D.take ? 'taking' : dkOpen(D).length ? 'defend' : 'wait';
   if (!D.table.length) return App.me === D.att ? 'lead' : 'wait';
-  return dkCount(v, App.me) ? 'throw' : 'wait';
+  return dkAttackers(v).includes(App.me) ? 'throw' : 'wait';
 }
 
 /** Gültige Auswahl: nur Indizes, die es in der Hand noch gibt. */
@@ -227,6 +231,8 @@ function dkCenter(v: View): CenterModel | null {
         : room
           ? DK_UI.room(room)
           : DK_UI.full;
+  // Zusatzregel: Wer den kleinsten Trumpf hat, tauscht ihn mit einem Tipp auf den Stapel
+  const swap = !dkSixError(v, App.me);
   const none = `<div class="emptyslot">${over ? DK_UI.over : DK_UI.attackHere}</div>`;
   // Wer greift wen an, beim Aufnehmen nennt die Zeile den Namen schon
   const dir = over || D.take ? '' : `${dirHTML(v, D)} · `;
@@ -234,7 +240,19 @@ function dkCenter(v: View): CenterModel | null {
     cap: DK_UI.cap(suitHTML(ts), SUIT_NAME[ts]),
     label: DK_TABLE.center(SUIT_NAME[ts]),
     stacks: [
-      { k: 'deck', cls: 'deck dkdeck', title: DK_UI.deck, body: deck },
+      {
+        k: 'deck',
+        cls: 'deck dkdeck',
+        title: DK_UI.deck,
+        body: deck,
+        ...(swap
+          ? {
+              act: { act: 'dksix', label: DK_TABLE.swap(cardWord(dkLow(D)), cardWord(D.trump)) },
+              can: true,
+              cnt: { text: DK_UI.btn.swap },
+            }
+          : {}),
+      },
       {
         k: 'table',
         cls: `dktable${D.table.length ? '' : ' empty'}`,
@@ -333,7 +351,7 @@ export function dkStatus(v: View): Status {
       st = { main: `<em>${DK_STATUS.lead}</em>`, sub: DK_STATUS.leadSub(defN), tone: 'turn' };
       break;
     case 'defend': {
-      const canTransfer = (dkMine(v) ?? []).some((c) => !dkTransferError(v, App.me, [c]));
+      const canTransfer = !dkShowError(v, App.me) || (dkMine(v) ?? []).some((c) => !dkTransferError(v, App.me, [c]));
       st = {
         main: `<em>${DK_STATUS.defend}</em>`,
         sub: canTransfer ? DK_STATUS.defendSubTransfer : DK_STATUS.defendSub,
@@ -419,7 +437,7 @@ function selectionError(v: View, role: DkRole): Reject | null {
 }
 
 /** Knöpfe der Durak-Knopfleiste */
-export type DkBtn = 'dkgo' | 'dkpass' | 'dkbeat' | 'dktransfer' | 'dktake';
+export type DkBtn = 'dkgo' | 'dkpass' | 'dkbeat' | 'dktransfer' | 'dkshow' | 'dktake' | 'dksix';
 
 const OK = { ok: true, why: null } as const;
 const passedWhy = (D: DkView): Reject => rj(D.take ? 'dk.passedTake' : 'dk.passed');
@@ -441,6 +459,10 @@ export function dkBtnState(v: View, act: DkBtn): { ok: boolean; why: Reject | nu
       return no(dkAttackError(v, App.me, sel));
     case 'dktransfer':
       return no(dkTransferError(v, App.me, sel));
+    case 'dkshow':
+      return no(dkShowError(v, App.me));
+    case 'dksix':
+      return no(dkSixError(v, App.me));
     case 'dkpass': {
       if (dkCanPass(v)) return OK;
       // Wie dkAct beim Gastgeber, nur steht „schon gepasst“ vorn: der Knopf heißt dann „Gepasst ✓“, also passt nur das
@@ -510,9 +532,17 @@ function dkBar(v: View): BarModel {
     if (v.rules.dk?.transfer && !D.table.some((p) => p.d)) {
       // Mit Ziel „→ Kalle“ (vorgelesen „Schieben an Kalle“), in eigener Farbe statt wie Aufnehmen. Die lange Form
       // schnitt schon am PC kurze Namen ab, die Zahl fällt nur am Handy weg.
-      const to = DK_TABLE.push(nameOf(v, dkNextTarget(v, App.me)));
-      const label = twoLabel(`${esc(to.short)}${many}`, esc(to.short));
-      btns.push({ ...btn('dktransfer', 'ghost dkpush', label, 'alt'), aria: `${to.long}${many}`, title: to.long });
+      const name = nameOf(v, dkNextTarget(v, App.me));
+      // Zusatzregel: Solange die Auswahl nicht zum Legen taugt, zeigt derselbe Platz den Trumpf
+      if (!dkShowError(v, App.me) && dkTransferError(v, App.me, dkSelected(v).cards)) {
+        const to = DK_TABLE.show(cardWord(dkShowCard(D)), name);
+        const label = twoLabel(esc(to.long), to.short);
+        btns.push({ ...btn('dkshow', 'ghost dkpush', label, 'alt'), aria: to.say, title: to.say });
+      } else {
+        const to = DK_TABLE.push(name);
+        const label = twoLabel(`${esc(to.short)}${many}`, esc(to.short));
+        btns.push({ ...btn('dktransfer', 'ghost dkpush', label, 'alt'), aria: `${to.long}${many}`, title: to.long });
+      }
     }
     btns.push(beat);
     if (slots === 3) return { btns, extra: betActionHTML(v), slots, hole: 1 };

@@ -2,6 +2,7 @@
  * Durak-Momente, die nachladen (Plan 2.10, Einstiegsstück): Stempel auf dem Bito-Stapel, der Richtungschip springt
  * beim Weiterschieben, die Kachel schwillt beim Aufnehmen ab sechs Karten an, und die letzte Karte vom Stapel, der
  * offene Trumpf, fliegt offen zu dem, der sie gezogen hat. Die eigene Hand deckt ihn selbst auf (flights.ts).
+ * Zusatzregeln: Ein gezeigter Trumpf fliegt kurz zum Tisch, der kleinste Trumpf tauscht mit der Karte am Stapel.
  * Ruhig gibt es nur den Stempel, ohne Bewegung (durak.css).
  */
 import { DK_TABLE } from '../../content/texts/table-dk';
@@ -39,11 +40,21 @@ export function dkKino(prev: View, v: View, snap: DkSnap, fresh: readonly LogEnt
       duration: 320,
       delay: 80 + num(end.cnt) * 6 + 480,
     });
+  const w = cardW();
+  const deck = $opt('#center .dkdeck')?.getBoundingClientRect();
+  for (const e of fresh) {
+    if (e.k !== 'dksix' && !(e.k === 'dktransfer' && e.show)) continue;
+    const seat = seatRect(e.p, w);
+    const o = { pid: e.p, w, fade: true };
+    if (e.k === 'dksix') {
+      flyG(seat, snap.trump ?? deck, e.give, { ...o, dur: 520 });
+      flyG(snap.trump ?? deck, seat, e.got, { ...o, dur: 520, delay: 160 });
+    } else if (e.show) flyG(seat, $opt('#center .dktable')?.getBoundingClientRect(), e.show, { ...o, dur: 900 });
+  }
   if (num(D.deck) || !num(prev.dk?.deck)) return;
   const owner = trumpOwner(prev, v, fresh);
   if (!owner || owner === App.me) return;
-  const w = cardW();
-  flyG(snap.trump ?? $opt('#center .dkdeck')?.getBoundingClientRect(), seatRect(owner, w), D.trump, {
+  flyG(snap.trump ?? deck, seatRect(owner, w), D.trump, {
     pid: owner,
     w,
     fade: true,
