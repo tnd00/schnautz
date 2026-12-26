@@ -140,7 +140,7 @@ const D = {
 };
 
 /** Adapter je Spiel, Schlüssel wie '../cabo/drag.ts' */
-const ADAPTERS = import.meta.glob<{ adapter: DragAdapter }>('../{shithead,durak,cabo,schnautz,pasch}/drag.ts', {
+const ADAPTERS = import.meta.glob<{ adapter: DragAdapter }>('../{shithead,durak,cabo,schnautz,pasch,romme}/drag.ts', {
   eager: true,
 });
 

@@ -18,7 +18,7 @@ vi.mock('../../src/net/host', async (orig) => ({
   ...host,
 }));
 
-const fmt = persp({ me: 'h', game: 'romme', name: (id) => id, wrap: (s) => s, esc: (s) => s, card: (c) => c });
+const fmt = persp({ me: 'h', game: 'romme', name: String, wrap: String, esc: String, card: String });
 const wire = (v: View): View => JSON.parse(JSON.stringify(v)) as View;
 
 it('ohne Stück geht nichts Geheimes hinaus, mit Stück kommt der ganze Stand nach', async () => {

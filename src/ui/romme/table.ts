@@ -2,18 +2,40 @@
  * Rommé am Tisch: Kachel der anderen, eigener Platz und die vier festen Knöpfe als Modelle für das Gerüst. Die Szene der
  * App (src/native/tisch/romme.ts) liest davon nur Klartext.
  */
-import { LOSER_MARK, LOSER_NAME, reignOf } from '../../game/games';
+import { GAME_NAME, LOSER_MARK, LOSER_NAME, reignOf } from '../../game/games';
+import { roNeed, roRules } from '../../game/romme';
+import type { RoFig } from '../../game/romme-typen';
 import type { Player, View } from '../../game/types';
 import type { Reject } from '../../game/reject';
 import { RO_UI } from '../../content/texts/romme-say';
 import { TABLE } from '../../content/texts/table';
 import { App } from '../app';
 import { esc, num } from '../dom';
-import { pById, turnId } from '../helpers';
+import { nameOf, pById, turnId } from '../helpers';
 import { reignHTML } from '../render/marks';
+import { fitHand, whyText } from '../table/hand';
+import { deckCards } from '../table/pile';
+import { valueHTML } from '../table/seat';
 import type { NewTable } from '../table/spec';
-import type { BarButton, BarModel, MeModel, MeOut, SeatModel, SeatState, TagModel } from '../table/types';
-import { backMove, dropMove, handCount, knockMove, late, layMove, otherOrder, plays } from './logic';
+import type { BarButton, BarModel, CenterModel, MeModel, MeOut, SeatModel, SeatState, TagModel } from '../table/types';
+import { fitField, roCard } from './cards';
+import {
+  backMove,
+  deckMove,
+  dropMove,
+  figMove,
+  handCount,
+  handOf,
+  knockMove,
+  late,
+  layMove,
+  otherOrder,
+  picked,
+  plays,
+  roName,
+  shownHand,
+  tileMove,
+} from './logic';
 
 /** Etikett: am Ende der Packesel oder der Platz, nach einer Runde, wer ausgemacht hat, sonst wer dran ist oder klopft */
 export function roTag(v: View, p: Player): TagModel | null {
@@ -38,6 +60,12 @@ export function roBrief(v: View, id: string): string {
   return RO_UI.brief(handCount(v, id), points);
 }
 
+/** In der Kachel ist wenig Platz: „7 · 45“, den ganzen Satz sagen Hinweis und Vorleser */
+function valueText(v: View, id: string): string {
+  const points = !late(v) && (v.ro!.r > 1 || v.phase !== 'play') ? ` · ${num(v.ro!.sum[id])}` : '';
+  return `${handCount(v, id)}${points}`;
+}
+
 export function roSeatSay(v: View, p: Player): string {
   if (!plays(v, p.id)) return RO_UI.notIn;
   return [
@@ -57,15 +85,20 @@ export function roSeat(v: View, p: Player): SeatModel | null {
   if (v.phase === 'play' && turnId(v) === p.id) st.push('turn');
   if (!p.online) st.push('offline');
   const has = plays(v, p.id);
+  const open = has ? shownHand(v, p.id) : null;
   return {
     id: p.id,
     name: p.name,
     marks: late(v) ? '' : reignHTML(v, p.id),
     bot: !!p.bot,
-    value: has ? esc(roBrief(v, p.id)) : '',
+    value: has ? valueHTML({ k: 'cards', html: valueText(v, p.id), title: roBrief(v, p.id) }) : '',
     count: '',
     tag: roTag(v, p),
-    body: has ? '' : `<div class="tnone">${RO_UI.notIn}</div>`,
+    body: !has
+      ? `<div class="tnone">${RO_UI.notIn}</div>`
+      : open
+        ? `<div class="dkshow roshow">${open.map((c) => roCard(c, { key: '' })).join('')}</div>`
+        : '',
     st,
     aim: v.players.some((q) => q.id === App.me),
     cls: ['sh', 'ro'],
@@ -95,7 +128,8 @@ export function roBtns(v: View): BarButton[] {
 }
 
 export function roBar(v: View): BarModel | null {
-  return v.phase === 'play' ? { btns: roBtns(v), slots: 4 } : null;
+  // Klopfen steht am Web-Tisch bei der Ablage, damit die Leiste ihre vier Plätze behält
+  return v.phase === 'play' ? { btns: roBtns(v).filter((b) => b.act !== 'roknock'), slots: 4 } : null;
 }
 
 export function roMe(v: View): MeModel | MeOut | null {
@@ -105,7 +139,7 @@ export function roMe(v: View): MeModel | MeOut | null {
   const mine = v.phase === 'play' && turnId(v) === App.me;
   return {
     head: { marks: late(v) ? '' : reignHTML(v, me.id), pill: `<span class="pill">${esc(roBrief(v, me.id))}</span>` },
-    rows: '',
+    rows: handHTML(v),
     bar: roBar(v),
     st: mine ? ['turn'] : [],
     cls: ['shme', 'rome'],
@@ -113,10 +147,110 @@ export function roMe(v: View): MeModel | MeOut | null {
   };
 }
 
-export const roSpecBase: Omit<NewTable, 'status' | 'sheet' | 'center'> = {
+/** Meine Karten in meiner Ordnung, jede einzeln. Wählen geht auch außer der Reihe, zum Planen */
+function handHTML(v: View): string {
+  const hand = handOf(v);
+  const sel = picked(v);
+  const play = v.phase === 'play';
+  const stop = sel[0] ?? hand[0];
+  const cards = hand.map((c, i) =>
+    roCard(c, {
+      key: `hand:${c}`,
+      i,
+      sel: sel.includes(c),
+      ...(play ? { act: 'rocard', drag: 'hand', tab: c === stop ? 0 : -1 } : {}),
+    }),
+  );
+  return (
+    `<div class="shrow"${v.ro!.figs.some((f) => f.neu) ? ' data-drop="hand" data-i="0"' : ''}>` +
+    `<div class="shhand rohand tb-hand" data-kind="row" data-fit role="group" aria-label="${RO_UI.hand(hand.length)}">` +
+    `${cards.join('')}</div></div>`
+  );
+}
+
+function figHTML(v: View, f: RoFig): string {
+  const mine = v.phase === 'play' && turnId(v) === App.me;
+  const neu = f.neu?.length === f.c.length;
+  const m = figMove(v, f.id);
+  const say = RO_UI.fig(f.k === 'run', f.by === App.me ? null : nameOf(v, f.by), f.c.length, neu);
+  const cards = f.c.map((c) => {
+    const fresh = !!f.neu?.includes(c);
+    const t = tileMove(v, f, c);
+    return roCard(
+      c,
+      {
+        key: `fig:${c}`,
+        cls: fresh ? 'neu' : '',
+        ...(t ? { act: 'rotile', i: f.id } : {}),
+        ...(mine && fresh ? { drag: 'up' } : {}),
+      },
+      f,
+    );
+  });
+  // Eine Reihe hat zwei Enden, jedes nimmt beim Ziehen seine Hälfte
+  const ends = f.k === 'run' && mine;
+  const end = (lo: boolean): string =>
+    `<i class="roend ${lo ? 'lo' : 'hi'}" data-drop="fig" data-i="${f.id}"${lo ? ' data-o="lo"' : ''}></i>`;
+  const act = m
+    ? ` data-act="rofig" role="button" tabindex="0"${m.no ? ` aria-disabled="true" aria-description="${esc(whyText(m.no) ?? '')}"` : ''}`
+    : ' role="group"';
+  return (
+    `<div class="rofig${neu ? ' neu' : ''}${m && !m.no && picked(v).length ? ' can' : ''}" data-f="${f.id}" data-n="${f.c.length}"` +
+    `${f.k === 'set' && mine ? ` data-drop="fig" data-i="${f.id}"` : ''}${act}` +
+    ` aria-label="${esc(m && !picked(v).length ? `${RO_UI.back}: ${say}` : say)}" title="${esc(nameOf(v, f.by))}">` +
+    `${cards.join('')}${ends ? end(true) + end(false) : ''}</div>`
+  );
+}
+
+export function roCenter(v: View): CenterModel | null {
+  const S = v.ro;
+  if (!S) return null;
+  const R = roRules(v);
+  const live = v.phase === 'play' && plays(v, App.me);
+  const mine = live && turnId(v) === App.me;
+  const knock = live && !mine && !knockMove(v).no;
+  const top = S.pile.at(-1);
+  const round = R.rounds > 1 ? RO_UI.round(S.r, R.rounds) : '';
+  const points = mine && S.pts && !S.open.includes(App.me) ? RO_UI.progress(S.pts, roNeed(R)) : '';
+  const deckSay = RO_UI.deck(S.deck);
+  const pileSay = RO_UI.pile(top ? roName(top) : '', S.piles);
+  return {
+    cap: points || round || GAME_NAME.romme,
+    label: [round, RO_UI.figs(S.figs.length), points].filter(Boolean).join('. '),
+    stacks: [
+      {
+        ...{ k: 'deck', cls: 'deck', title: deckSay, body: deckCards(S.deck), cnt: { text: String(S.deck) } },
+        ...(mine ? { act: { act: 'rodeck', label: `${RO_UI.draw}: ${deckSay}` }, can: !deckMove(v).no } : {}),
+      },
+      {
+        ...{ k: 'pile', cls: 'deck ropile', title: pileSay, drop: 'pile' },
+        body:
+          (top
+            ? roCard(top, { key: `pile:${top}`, ...((mine && !S.drew) || knock ? { drag: 'pile' as const } : {}) })
+            : `<div class="emptyslot">${TABLE.empty}</div>`) +
+          (knock ? `<button class="btn primary small roknock" data-act="roknock">${RO_UI.knock}</button>` : ''),
+        ...(S.piles ? { cnt: { text: String(S.piles) } } : {}),
+        ...(mine
+          ? { act: { act: 'ropile', label: `${S.drew ? RO_UI.drop : RO_UI.take}: ${pileSay}` }, can: !S.drew }
+          : {}),
+      },
+      {
+        ...{ k: 'table', cls: `rofigs${S.figs.length ? '' : ' none'}`, title: '', drop: 'table' },
+        body: S.figs.map((f) => figHTML(v, f)).join(''),
+      },
+    ],
+  };
+}
+
+export const roSpecBase: Omit<NewTable, 'status' | 'sheet'> = {
   badge: false,
   actor: (v) => (v.phase === 'play' ? turnId(v) : null),
   seat: roSeat,
+  center: roCenter,
   me: roMe,
-  drag: null,
+  drag: true,
+  after: () => {
+    fitHand();
+    fitField();
+  },
 };

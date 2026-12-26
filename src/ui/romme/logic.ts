@@ -4,7 +4,7 @@
  * hier. Gründe kommen aus roWhyNot, dem auch der Gastgeber folgt.
  */
 import { rankOf, suitOf } from '../../game/cards';
-import { SH_ORD, SUIT_ORD } from '../../game/constants';
+import { SH_ORD, SUIT_ORD, SUITS } from '../../game/constants';
 import { swaps } from '../../game/drop/romme';
 import { rj, type Reject } from '../../game/reject';
 import { isJoker, roRankAt, roWhyNot } from '../../game/romme';
@@ -79,12 +79,20 @@ export function shownHand(v: View, id: string): Card[] | null {
 
 export const roWhy = (v: View, a: RoAction): Reject | null => roWhyNot(v, App.me, a);
 
-/** Name einer Karte, in einer Figur auch, wofür ein Joker steht */
+/** Die Karte, für die ein Joker in einer Figur steht. In einem Satz die erste Farbe, die dort noch fehlt */
+export function standsFor(c: Card, f: RoFig): Card | null {
+  const real = f.c.filter((x) => !isJoker(x));
+  if (!real.length) return null;
+  if (f.k === 'run') return suitOf(real[0]) + roRankAt(f.at! + f.c.indexOf(c));
+  const s = SUITS.find((x) => !real.some((y) => suitOf(y) === x));
+  return s ? s + rankOf(real[0]) : null;
+}
+
+/** Name einer Karte, in einer Reihe auch, wofür ein Joker steht */
 export function roName(c: Card, f?: RoFig): string {
   if (!isJoker(c)) return cardName(c);
-  const real = f?.c.find((x) => !isJoker(x));
-  if (!f || f.k !== 'run' || !real) return RO_UI.joker;
-  return RO_UI.jokerAs(cardName(suitOf(real) + roRankAt(f.at! + f.c.indexOf(c))));
+  const x = f?.k === 'run' ? standsFor(c, f) : null;
+  return x ? RO_UI.jokerAs(cardName(x)) : RO_UI.joker;
 }
 
 /** Ein Zug mit dem Grund, falls er gerade nicht geht */

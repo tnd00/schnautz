@@ -10,7 +10,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import { botRomme } from '../../src/bots/romme';
 import { isJoker } from '../../src/game/romme';
 import type { RoAction, RoRules } from '../../src/game/romme-typen';
-import type { Action, Card, LogEntry, State, View } from '../../src/game/types';
+import type { Card, LogEntry, State, View } from '../../src/game/types';
 import type { J } from '../../src/native/tisch/base';
 import { command, flush, start, TISCH_STATE, verlauf } from '../../src/native/tisch/index';
 import { App } from '../../src/ui/app';
@@ -372,7 +372,7 @@ describe('Rommé am nativen Tisch', () => {
         const lose = wer((v.log.find((e) => e.k === 'roend') as LogEntry & { p: string }).p);
         for (const p of w.players) {
           p.place = platz[next(p.id)];
-          p.stats.romme = { ...p.stats.romme!, lost: alt[p.id] + (p.id === lose ? 1 : 0) };
+          p.stats = { ...p.stats, romme: { ...p.stats!.romme!, lost: alt[p.id] + (p.id === lose ? 1 : 0) } };
         }
         if (w.winner) w.winner = wer(w.winner);
         w.reigns = { romme: { game: 'romme', win: w.winner ?? undefined, lose } } as View['reigns'];
@@ -459,6 +459,64 @@ describe('Rommé am nativen Tisch', () => {
     expect(knoepfe(s).at(-1)).toMatchObject({ id: 'skip', text: 'Für P1 spielen', ausserReihe: true });
   });
 
+  /** Muster für die App (docs/tischsprache/beispiele), mit TISCH_OUT stehen sie als romme-muster-*.json da */
+  it('Muster: leer, erstes Auslegen, Anlegen mit Joker, sechs Leute, Klopfen, Ende', () => {
+    const muster = (name: string, st: State, ich = 'h', alt?: View): J => {
+      zeige(structuredClone(sicht(st, ich)), ich);
+      if (alt) Object.assign(TISCH_STATE, { prev: alt, logN: alt.log.at(-1)?.n ?? 0 });
+      return bild(`muster-${name}`);
+    };
+    const HAND = 'C4 C10 S6 S9 H4 H5 H6 HK D3 D9 CK SK DK';
+    const zwei = { p1: 'C2 C3 C5 S2 S3 D7 D8', p2: 'S4 S8 D4 HB' };
+    const leer = lage({ h: HAND, ...zwei });
+    zieh(leer, 'X2');
+    expect(figuren(muster('leer', leer))).toEqual([]);
+    expect(act(leer, 'h', { type: 'rolay', cards: ['H4', 'H5', 'H6'] })).toBeNull();
+    expect(zone(muster('erstes-auslegen', leer), 'figuren').wert).toMatchObject({ zahl: 15, max: 30 });
+
+    const figs = [
+      { by: 'p1', k: 'run' as const, c: ['S5', 'X1', 'S7'], at: 5 },
+      { by: 'p2', k: 'set' as const, c: ['S9:2', 'H9', 'X3'] },
+    ];
+    const an = lage({ h: HAND, ...zwei, figs, open: ['h', 'p1', 'p2'] });
+    zieh(an, 'X2');
+    expect(act(an, 'h', { type: 'rolay', cards: ['CK', 'SK', 'DK'] })).toBeNull();
+    zeige(sicht(an, 'h'), 'h');
+    bild();
+    gib({ t: 'antippen', id: 'hand:S6' });
+    const s = bild('muster-anlegen');
+    expect(gib({ t: 'antippen', id: 'fig:X1' })).toEqual([{ type: 'roswap', f: 1, card: 'S6' }]);
+    expect(figuren(s).map((f) => f.platz)).toEqual(['p1', 'p2', 'h']);
+    // Im Satz die erste Farbe, die noch fehlt, vorgelesen wird sie nicht
+    expect(figuren(s)[1].teile.at(-1)).toMatchObject({ id: 'fig:X3', fuer: 'C9', sag: 'Joker' });
+
+    roReset();
+    const klopf = lage({ h: HAND, ...zwei, figs, open: ['h', 'p1', 'p2'] }, { klopfen: true });
+    klopf.turn = 1;
+    expect(knoepfe(muster('klopfen', klopf)).at(-1)).toMatchObject({ id: 'roknock', ausserReihe: true });
+    expect(act(klopf, 'h', { type: 'roknock', card: 'D2' })).toBeNull();
+    const alt = structuredClone(sicht(klopf, 'h'));
+    expect(act(klopf, 'p1', { type: 'rodraw', from: 'deck' })).toBeNull();
+    expect(muster('klopfen-bekommt', klopf, 'h', alt).kino).toBeTruthy();
+
+    // Sechs Leute mit vielen Figuren, danach dieselbe Partie bis zum Ende
+    roReset();
+    const st = tisch(6, { rounds: 1 }, 4);
+    const rng = rngF(4);
+    let voll = 0;
+    let dabei = st;
+    while (st.phase === 'play') {
+      if (st.log.length > 60) st.log = st.log.slice(-30);
+      if (ro(st).drew && dran(st) === 'h' && ro(st).figs.length > voll) {
+        voll = ro(st).figs.length;
+        dabei = structuredClone(st);
+      }
+      expect(act(st, dran(st), botRomme(sicht(st, dran(st)), rng, 'normal') as RoAction, rng)).toBeNull();
+    }
+    expect(figuren(muster('sechs', dabei)).length).toBeGreaterThan(8);
+    expect(muster('ende', st).ergebnis).toBeTruthy();
+  });
+
   it('Doppelt auf die Ablage getippt nimmt nur, die vorher gewählte Karte bleibt auf der Hand', () => {
     const st = lage({ h: 'H5 C9 D4', pile: 'D2' });
     zeige(sicht(st, 'h'), 'h');
@@ -487,7 +545,8 @@ describe('Rommé am nativen Tisch', () => {
     gib({ t: 'antippen', id: 'hand:S9' });
     s = bild('anlegen');
     expect(figuren(s)[0]).toMatchObject({ platz: 'p1', form: 'reihe', tap: { ok: true } });
-    expect(figuren(s)[0].teile[1]).toMatchObject({ bild: 'X', sag: 'Joker als Pik 6', ziel: true });
+    expect(figuren(s)[0].teile[1]).toMatchObject({ bild: 'X', sag: 'Joker als Pik 6', fuer: 'S6', ziel: true });
+    expect(hand(s, 'h').teile!.every((t) => t.fuer === undefined)).toBe(true);
     expect(gib({ t: 'antippen', id: 'fig:1' })).toEqual([{ type: 'roadd', f: 1, cards: ['S9'] }]);
     expect(act(st, 'h', sent[0])).toBeNull();
     App.view = sicht(st, 'h');

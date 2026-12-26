@@ -1,0 +1,162 @@
+/*
+ * Rommé-Tisch, lädt nur mit dem Stück Rommé (src/ui/romme/index.ts). Oben Stapel und Ablage, darunter das Feld mit allen
+ * Figuren. Ihre Kartenbreite --fw setzt fitField (src/ui/romme/cards.ts) am Feld, damit auch dreißig Figuren ohne Scrollen
+ * passen. Liegt noch nichts, stehen Stapel und Ablage groß in der Mitte.
+ */
+#table[data-game='romme'] {
+  @media (min-width: 961px) {
+    --u: 6px;
+  }
+
+  /* ---------- Mitte ---------- */
+  & .center {
+    display: grid;
+    grid-template: auto minmax(0, 1fr) / 1fr 1fr;
+    justify-items: center;
+    align-items: start;
+    gap: calc(var(--u) * 5) calc(var(--u) * 6);
+    width: min(900px, 100%);
+    padding: 18px 10px 10px;
+  }
+  & .center.rofly {
+    z-index: 5;
+  }
+  & .center .deck {
+    --mw: calc(var(--u) * 13);
+  }
+  & .center .deck[data-k='deck'] {
+    justify-self: end;
+  }
+  & .center .ropile {
+    justify-self: start;
+  }
+  & .center:has(.rofigs.none) {
+    align-content: center;
+    grid-template-rows: auto auto;
+    & .deck {
+      --mw: calc(var(--u) * 24);
+    }
+    & .ropile {
+      --mw: calc(var(--u) * 29);
+    }
+    & .deck[data-k='deck'] {
+      align-self: center;
+    }
+  }
+  & .center .cnt {
+    bottom: -19px;
+  }
+  & .deck .emptyslot {
+    width: calc(var(--mw) * 0.8);
+    height: calc(var(--mw) * 1.12);
+  }
+  & .roknock {
+    position: absolute;
+    left: calc(100% + 10px);
+    top: 50%;
+    translate: 0 -50%;
+    min-height: 44px;
+  }
+
+  /* ---------- Feld mit den Figuren ---------- */
+  & .rofigs {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: calc(var(--fw, 40px) * 0.24);
+    width: 100%;
+    height: 100%;
+    min-height: calc(var(--u) * 30);
+    border-radius: 14px;
+  }
+  & .rofigs.none {
+    height: calc(var(--u) * 12);
+    min-height: 0;
+  }
+  & .rorow {
+    display: flex;
+    justify-content: center;
+    gap: calc(var(--fw) * 0.4);
+  }
+  & .rofig {
+    position: relative;
+    display: flex;
+    border-radius: calc(var(--fw) * 0.12);
+    & .card {
+      --cw: var(--fw);
+    }
+    & .card + .card {
+      margin-left: calc(var(--fw) * -0.38);
+    }
+  }
+  /* Bis zum Ablegen vorläufig: gestrichelt wie ein freier Platz */
+  & .rofig .card.neu::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: 2px dashed var(--tb-accent);
+    border-radius: inherit;
+    pointer-events: none;
+  }
+  & .rofig.can {
+    box-shadow: var(--tb-target-soft);
+  }
+  & .rofig[data-act] {
+    cursor: pointer;
+  }
+  & .roend {
+    position: absolute;
+    top: -3px;
+    bottom: -3px;
+    width: 50%;
+    border-radius: inherit;
+    pointer-events: none;
+  }
+  & .roend.lo {
+    left: calc(var(--fw) * -0.2);
+  }
+  & .roend.hi {
+    right: calc(var(--fw) * -0.2);
+  }
+
+  /* ---------- Joker ---------- */
+  & .card.joker {
+    color: var(--ink);
+  }
+  & .rojok {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-size: calc(var(--cw) * 0.62);
+  }
+  & .rofig .joker :is(.ix),
+  & .rofig .joker .ix.br {
+    display: none;
+  }
+
+  /* ---------- Eigene Hand und Plätze ---------- */
+  & .roshow .card + .card {
+    margin-left: calc(var(--tw, 44px) * -0.62);
+  }
+  & .rome .actions.slots > .btn {
+    flex: 1 1 22%;
+  }
+
+  @media (max-width: 960px) {
+    /* Die ganze freie Höhe gehört dem Feld */
+    &:not(.swap)::before,
+    &:not(.swap)::after {
+      flex: 0 0 6px;
+    }
+    & > .center {
+      flex: 1 1 0;
+      min-height: 0;
+    }
+    & .rome .actions.slots {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+}
