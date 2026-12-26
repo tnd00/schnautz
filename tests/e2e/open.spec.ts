@@ -492,7 +492,9 @@ test('Gastgeber blockiert einen Gast mitten in der Partie, der Gast spielt weite
 
   await host.click('#btn-menu');
   await host.click('#menu-report');
-  await expect(host.locator('#modal .oreport .onote')).toHaveText('Rauswerfen geht erst wieder in der Lobby.');
+  await expect(host.locator('#modal .oreport .onote')).toHaveText(
+    'Rauswerfen geht erst wieder vor der nächsten Partie.',
+  );
   const row = host.locator('#modal .oreport .orow', { hasText: 'Lena' });
   await row.locator('[data-o=block]').click();
   await expect(row.locator('[data-o=block]')).toHaveText('Blockiert');
