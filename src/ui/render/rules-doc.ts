@@ -4,7 +4,7 @@
  * die native App holt dieselben Daten über die Brücke (Typ RulesDoc in SchnautzKit/BridgeData.swift). Nie statisch ins
  * Einstiegsstück importieren, die Brücke lädt das Modul per import().
  */
-import { SC_NAME } from '../../content/texts/schocken-say';
+import { SC_NAME } from '../../content/texts/common';
 import {
   AUTO_NEXT_MS,
   CB_HAND,

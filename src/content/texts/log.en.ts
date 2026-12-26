@@ -1,9 +1,9 @@
 /* Englischer Zwilling von log.ts (Weg A): gleiche Logarten, Klassen und Logik, nur der Text ist englisch. */
 import { chatHTML } from '../chat-text';
 import { CB_KAMI, CB_PENALTY, CB_RESET_AT, CB_RESET_TO, PA_SERVED } from '../../game/constants';
-import { CB_POWER, PA_FIELD_NAME } from './common';
+import { CB_POWER, PA_FIELD_NAME, SC_NAME, scCaps } from './common';
 import { seatStuff } from './seat';
-import { GAME_NAME, LOSER_MARK, isGame } from '../../game/games';
+import { GAME_NAME, LOSER_MARK, LOSER_NAME, isGame } from '../../game/games';
 import type { GameKind, LogEntry, LogKind } from '../../game/types';
 import type { Fmt, LogLine } from './log';
 
@@ -73,6 +73,17 @@ export function duelText(t: P, d: { by: string; vs: string; res?: string }, bn?:
 export const LOG_EMPTY = 'Everything that happens at the table shows up here. You can chat too.';
 
 const hidden = (): LogLine => null;
+
+/** Schocken: Augen eines Wurfs, der höchste zuerst („6-5-3“). Drei Einsen haben einen Namen */
+const scDice = (d: unknown): string => {
+  const x = (Array.isArray(d) ? d : []).map(num).sort((a, b) => b - a);
+  return x.length && x.every((n) => n === 1) ? SC_NAME.aus : x.join('-');
+};
+/** Schocken: jeder Becher der Runde, durch Komma */
+const cups = (t: P, w: unknown): string =>
+  Object.entries(w && typeof w === 'object' ? w : {})
+    .map(([id, d]) => t.who(id) + ' ' + scDice(d))
+    .join(', ');
 
 export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K }>) => LogLine } = {
   // Seats and table
@@ -638,6 +649,78 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
         ? '👑 ' + t.who(e.p, e.name) + t.vb(e.p, ' defend the crown at Yacht!', ' defends the crown at Yacht!')
         : '👑 ' + t.who(e.p, e.name) + t.vb(e.p, ' win Yacht!', ' wins Yacht!')
       : '🤝 Draw! The top spot is tied.',
+  ],
+  scopen: (t, e) => [
+    '',
+    '🎲 Opening roll! ' +
+      cups(t, e.w) +
+      (e.first ? '. ' + t.who(e.first) + t.vb(e.first, ' start.', ' starts.') : '. Tied at the bottom, roll again!'),
+  ],
+  scthrow: (t, e) => [
+    '',
+    '🎲 ' +
+      t.who(e.p, e.name) +
+      (Array.isArray(e.d)
+        ? t.vb(e.p, ' roll ', ' rolls ') + scDice(e.d) + '.'
+        : t.vb(e.p, ' roll, the cup stays on.', ' rolls, the cup stays on.')),
+  ],
+  scshake: hidden,
+  scturn: (t, e) => [
+    '',
+    '🔁 ' +
+      t.who(e.p, e.name) +
+      t.vb(e.p, ' flip ', ' flips ') +
+      (num(e.n) === 2 ? 'three sixes into two ones.' : 'two sixes into a one.'),
+  ],
+  scstand: (t, e) => [
+    '',
+    '✋ ' +
+      t.who(e.p, e.name) +
+      t.vb(e.p, ' stand.', ' stands.') +
+      (e.max ? (num(e.r) === 1 ? ' Everyone gets 1 roll.' : ` Everyone gets ${num(e.r)} rolls.`) : ''),
+  ],
+  sclift: (t, e) => [
+    e.all ? 'big' : '',
+    '🥤 Cups up! ' +
+      cups(t, Object.fromEntries(Object.entries(e.w ?? {}).map(([id, c]) => [id, c.d]))) +
+      '. ' +
+      t.who(e.lo) +
+      t.vb(e.lo, ' get ', ' gets ') +
+      (e.all
+        ? 'every single lid!'
+        : scCaps(num(e.c)) + (e.from ? ' from ' + t.toWhom(e.from) : ' from the middle') + '.'),
+  ],
+  schalf: (t, e) => [
+    'big',
+    LOSER_MARK.schocken +
+      ' ' +
+      t.who(e.p, e.name) +
+      t.vb(e.p, ' have', ' has') +
+      ' all the lids and' +
+      t.vb(e.p, ' lose ', ' loses ') +
+      (num(e.half) === 3 ? 'the final.' : `half ${num(e.half)}.`),
+  ],
+  scnew: (t, e) => [
+    '',
+    (num(e.half) === 3 ? '🏁 Final! ' + (e.ids ?? []).map((id) => t.who(id)).join(' vs. ') + '. ' : '🥤 New half! ') +
+      t.who(e.p, e.name) +
+      t.vb(e.p, ' start.', ' starts.'),
+  ],
+  scend: (t, e) => [
+    'big',
+    LOSER_MARK.schocken +
+      ' ' +
+      t.who(e.p, e.name) +
+      t.vb(e.p, ' are the ', ' is the ') +
+      LOSER_NAME.schocken +
+      '! ' +
+      (e.w
+        ? '👑 ' +
+          t.who(e.w) +
+          (e.again
+            ? t.vb(e.w, ' defend the crown.', ' defends the crown.')
+            : t.vb(e.w, ' take the crown.', ' takes the crown.'))
+        : 'The top spot is tied, the crown stays where it is.'),
   ],
 };
 

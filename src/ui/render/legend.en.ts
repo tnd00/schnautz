@@ -1,6 +1,6 @@
 /* English twin of legend.ts: what the cards do. Logic must stay the same as in the original. */
 import { CB_SNAP_SLOW_MS } from '../../game/cabo';
-import { SC_NAME } from '../../content/texts/schocken-say';
+import { SC_NAME } from '../../content/texts/common';
 import {
   CB_KAMI,
   CB_PENALTY,

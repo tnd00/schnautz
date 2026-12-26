@@ -874,7 +874,7 @@ export function stopHostClocks(): void {
 
 /** Nach jeder Änderung: speichern, an alle senden, selbst anzeigen, KI anstoßen. */
 /** Was im Spiel-Log landet: Start, Ende und Abbruch einer Partie */
-const STAT_KINDS = new Set(['game', 'shend', 'dkend', 'cbend', 'szend', 'paend', 'abort']);
+const STAT_KINDS = new Set(['game', 'shend', 'dkend', 'cbend', 'szend', 'paend', 'scend', 'abort']);
 /** Lädt das Stück fürs Spiel-Log gerade? Dann ist ein Ladefehler still (vite:preloadError in main.ts lädt nicht neu) */
 let statLoads = 0;
 export const statsLoading = (): boolean => statLoads > 0;

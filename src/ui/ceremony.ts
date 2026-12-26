@@ -40,10 +40,10 @@ import { musicSync, sfx } from './sound';
 import { taunt } from './taunts';
 import { sign } from './sign';
 
-type EndEntry = Extract<LogEntry, { k: 'shend' | 'dkend' | 'cbend' | 'szend' | 'paend' }>;
+type EndEntry = Extract<LogEntry, { k: 'shend' | 'dkend' | 'cbend' | 'szend' | 'paend' | 'scend' }>;
 
 const isEnd = (e: LogEntry): e is EndEntry =>
-  e.k === 'shend' || e.k === 'dkend' || e.k === 'cbend' || e.k === 'szend' || e.k === 'paend';
+  e.k === 'shend' || e.k === 'dkend' || e.k === 'cbend' || e.k === 'szend' || e.k === 'paend' || e.k === 'scend';
 
 export const ZER = {
   /** Enthüllung läuft */

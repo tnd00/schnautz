@@ -4,7 +4,7 @@
  * gamesettings-sheet.ts, das nachgeladen wird. Die Lobby (render/lobby.ts) ruft syncGameSettings bei jeder neuen
  * Ansicht auf und stößt damit das Laden an, damit der Bogen beim ersten Tipp schon da ist.
  */
-import { SC_NAME } from '../../content/texts/schocken-say';
+import { SC_NAME } from '../../content/texts/common';
 import { CB_SNAP_SLOW_MS } from '../../game/cabo';
 import {
   CB_KAMI,

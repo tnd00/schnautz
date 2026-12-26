@@ -2,7 +2,7 @@
  * English twin of gamesettings.ts: rules, deviations and short lines for the lobby. Logic must stay the same as in
  * the original. The sheet itself lives in gamesettings-sheet.ts and is loaded later.
  */
-import { SC_NAME } from '../../content/texts/schocken-say';
+import { SC_NAME } from '../../content/texts/common';
 import { CB_SNAP_SLOW_MS } from '../../game/cabo';
 import {
   CB_KAMI,

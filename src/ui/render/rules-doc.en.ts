@@ -2,7 +2,7 @@
  * English twin of rules-doc.ts: rules as data for the rules sheet (render/rules.ts) and the bridge. Logic must stay
  * the same as in the original. Never import statically into the entry chunk.
  */
-import { SC_NAME } from '../../content/texts/schocken-say';
+import { SC_NAME } from '../../content/texts/common';
 import {
   AUTO_NEXT_MS,
   CB_HAND,

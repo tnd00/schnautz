@@ -5,9 +5,9 @@
  */
 import { chatHTML } from '../chat-text';
 import { CB_KAMI, CB_PENALTY, CB_RESET_AT, CB_RESET_TO, PA_SERVED } from '../../game/constants';
-import { CB_POWER, PA_FIELD_NAME } from './common';
+import { CB_POWER, PA_FIELD_NAME, SC_NAME, scCaps } from './common';
 import { seatStuff } from './seat';
-import { GAME_NAME, LOSER_MARK, isGame } from '../../game/games';
+import { GAME_NAME, LOSER_MARK, LOSER_NAME, isGame } from '../../game/games';
 import type { GameKind, LogEntry, LogKind } from '../../game/types';
 
 /** Wie ein Ziel Namen, Texte und Karten darstellt. HTML-Ziele maskieren in wrap und esc, Text-Ziele nicht. */
@@ -107,6 +107,17 @@ export const LOG_EMPTY = 'Hier erscheint, was am Tisch passiert. Ihr könnt auch
 
 /** Nur für den Ablauf, im Verlauf nicht zu sehen */
 const hidden = (): LogLine => null;
+
+/** Schocken: Augen eines Wurfs, der höchste zuerst („6-5-3“). Drei Einsen haben einen Namen */
+const scDice = (d: unknown): string => {
+  const x = (Array.isArray(d) ? d : []).map(num).sort((a, b) => b - a);
+  return x.length && x.every((n) => n === 1) ? SC_NAME.aus : x.join('-');
+};
+/** Schocken: jeder Becher der Runde, durch Komma */
+const cups = (t: P, w: unknown): string =>
+  Object.entries(w && typeof w === 'object' ? w : {})
+    .map(([id, d]) => t.who(id) + ' ' + scDice(d))
+    .join(', ');
 
 /** Jede Logart braucht einen Eintrag, sonst meldet der Compiler die fehlende Art. */
 export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K }>) => LogLine } = {
@@ -699,6 +710,80 @@ export const LOG: { readonly [K in LogKind]: (t: P, e: Extract<LogEntry, { k: K 
           t.vb(e.p, ' verteidigst die Krone bei Pasch!', ' verteidigt die Krone bei Pasch!')
         : '👑 ' + t.who(e.p, e.name) + t.vb(e.p, ' gewinnst Pasch!', ' gewinnt Pasch!')
       : '🤝 Unentschieden! Vorne liegen mehrere gleichauf.',
+  ],
+  scopen: (t, e) => [
+    '',
+    '🎲 Anwürfeln! ' +
+      cups(t, e.w) +
+      (e.first ? '. ' + t.who(e.first) + t.vb(e.first, ' fängst an.', ' fängt an.') : '. Gleichstand unten, nochmal!'),
+  ],
+  scthrow: (t, e) => [
+    '',
+    '🎲 ' +
+      t.who(e.p, e.name) +
+      (Array.isArray(e.d)
+        ? t.vb(e.p, ' würfelst ', ' würfelt ') + scDice(e.d) + '.'
+        : t.vb(e.p, ' wirfst, der Becher bleibt drauf.', ' wirft, der Becher bleibt drauf.')),
+  ],
+  scshake: hidden,
+  scturn: (t, e) => [
+    '',
+    '🔁 ' +
+      t.who(e.p, e.name) +
+      t.vb(e.p, ' drehst ', ' dreht ') +
+      (num(e.n) === 2 ? 'drei Sechsen zu zwei Einsen.' : 'zwei Sechsen zu einer Eins.'),
+  ],
+  scstand: (t, e) => [
+    '',
+    '✋ ' +
+      t.who(e.p, e.name) +
+      t.vb(e.p, ' lässt stehen.', ' lässt stehen.') +
+      (e.max ? (num(e.r) === 1 ? ' Damit hat jeder einen Wurf.' : ` Damit hat jeder ${num(e.r)} Würfe.`) : ''),
+  ],
+  sclift: (t, e) => [
+    e.all ? 'big' : '',
+    '🥤 Becher hoch! ' +
+      cups(t, Object.fromEntries(Object.entries(e.w ?? {}).map(([id, c]) => [id, c.d]))) +
+      '. ' +
+      t.who(e.lo) +
+      t.vb(e.lo, ' bekommst ', ' bekommt ') +
+      (e.all
+        ? 'alle Deckel auf einmal!'
+        : scCaps(num(e.c)) + (e.from ? ' von ' + t.toWhom(e.from) : ' aus der Mitte') + '.'),
+  ],
+  schalf: (t, e) => [
+    'big',
+    LOSER_MARK.schocken +
+      ' ' +
+      t.who(e.p, e.name) +
+      t.vb(e.p, ' hast', ' hat') +
+      ' alle Deckel und' +
+      t.vb(e.p, ' verlierst ', ' verliert ') +
+      (num(e.half) === 3 ? 'das Finale.' : `Hälfte ${num(e.half)}.`),
+  ],
+  scnew: (t, e) => [
+    '',
+    (num(e.half) === 3
+      ? '🏁 Finale! ' + (e.ids ?? []).map((id) => t.who(id)).join(' gegen ') + '. '
+      : '🥤 Neue Hälfte! ') +
+      t.who(e.p, e.name) +
+      t.vb(e.p, ' fängst an.', ' fängt an.'),
+  ],
+  scend: (t, e) => [
+    'big',
+    LOSER_MARK.schocken +
+      ' ' +
+      t.who(e.p, e.name) +
+      t.vb(e.p, ' bist der ', ' ist der ') +
+      LOSER_NAME.schocken +
+      '! ' +
+      (e.w
+        ? '👑 ' +
+          t.who(e.w) +
+          (e.again
+            ? t.vb(e.w, ' verteidigst die Krone.', ' verteidigt die Krone.')
+            : t.vb(e.w, ' holst dir die Krone.', ' holt sich die Krone.'))
+        : 'Vorne liegen mehrere gleichauf, die Krone bleibt, wo sie ist.'),
   ],
 };
 

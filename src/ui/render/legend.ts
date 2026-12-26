@@ -1,7 +1,7 @@
 // Englischer Zwilling: legend.en.ts, Logik dort gleich halten
 /* Übersicht, was die Karten können. Am Desktop an der Seite, außerdem oben im Regelfenster. */
 import { CB_SNAP_SLOW_MS } from '../../game/cabo';
-import { SC_NAME } from '../../content/texts/schocken-say';
+import { SC_NAME } from '../../content/texts/common';
 import {
   CB_KAMI,
   CB_PENALTY,

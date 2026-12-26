@@ -256,7 +256,7 @@ function paBonusBy(e: Extract<LogEntry, { k: 'pascore' }>, c: LevelCtx): boolean
 }
 
 /** Partieende mit Zeremonie oder Unentschieden, nur beim Wechsel nach „over“. */
-function endCue(e: Extract<LogEntry, { k: 'shend' | 'dkend' | 'cbend' | 'paend' }>, c: LevelCtx): Cue | null {
+function endCue(e: Extract<LogEntry, { k: 'shend' | 'dkend' | 'cbend' | 'paend' | 'scend' }>, c: LevelCtx): Cue | null {
   if (c.prev.phase === 'over' || c.v.phase !== 'over') return null;
   if (e.p) return BIG;
   // Shithead ohne Shithead zeigt heute nichts, Durak und Cabo melden das Unentschieden
@@ -272,7 +272,7 @@ export function cueOf(e: LogEntry, c: LevelCtx): Cue | null {
 function cueRaw(e: LogEntry, c: LevelCtx): Cue | null {
   const mine = e.p === c.me;
   const lobby = c.v.phase === 'lobby';
-  const ending = (k: 'dkend' | 'cbend' | 'paend') => c.fresh.some((x) => x.k === k);
+  const ending = (k: 'dkend' | 'cbend' | 'paend' | 'scend') => c.fresh.some((x) => x.k === k);
   switch (e.k) {
     // Kommen und Gehen: in der Lobby ein Toast (lobbyPeople), am Tisch klein
     case 'join':
@@ -449,6 +449,25 @@ function cueRaw(e: LogEntry, c: LevelCtx): Cue | null {
       // Wieder gleich: noch eine Runde Stechen. Sonst sagt die Krönung, wer gewonnen hat
       return c.v.phase === 'play' && c.v.pa?.s ? MID : null;
     case 'paend':
+      return endCue(e, c);
+    // Schocken: Bis zum Lüften ist jeder Wurf nur zu sehen. Das Lüften ist der Moment, Schock aus gehört allen
+    case 'scopen':
+      return e.first ? MID : SMALL;
+    case 'scthrow':
+    case 'scshake':
+      return null;
+    case 'scturn':
+      return mine ? null : SMALL;
+    case 'scstand':
+      return e.max && !mine ? SMALL : null;
+    case 'sclift':
+      if (e.all) return ending('scend') ? MID : withTaunt(BIG, true);
+      return e.lo === c.me ? MID : SMALL;
+    case 'schalf':
+      return ending('scend') ? null : withTaunt(BEAT, true);
+    case 'scnew':
+      return e.half === 3 ? MID : SMALL;
+    case 'scend':
       return endCue(e, c);
     default: {
       // Der Compiler meldet jede fehlende Art. Eine unbekannte Art von einem neueren Gastgeber bleibt still

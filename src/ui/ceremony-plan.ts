@@ -36,7 +36,7 @@ export const DK_FLY = { lead: 80, dur: 520, gap: 40, pack: 6 } as const;
 export const PA_STICH_MS = 1800;
 
 /** Logart, mit der eine Partie samt Zeremonie endet */
-export type EndKind = 'shend' | 'dkend' | 'cbend' | 'szend' | 'paend';
+export type EndKind = 'shend' | 'dkend' | 'cbend' | 'szend' | 'paend' | 'scend';
 
 type PlayEntry = Extract<LogEntry, { k: 'shplay' | 'shthrow' | 'shbomb' }>;
 
@@ -221,6 +221,9 @@ export function revealDelayOf(game: GameKind, entries: readonly LogEntry[], seqM
       if (!show) return seqMs + late + plan.leadMs;
       return seqMs + Math.max(late, show) + szSinkMs(entries) + ANN_IN_MS;
     }
+    case 'scend':
+      // Das letzte Lüften steckt in leadMs (src/ui/schocken/ceremony.ts)
+      return seqMs + late + plan.leadMs;
     case 'paend':
       // Das Stechen bei Gleichstand vorn läuft vor der Krönung, beim Vorspulen nicht
       return seqMs + late + (ffwd ? 0 : paStichMs(entries)) + plan.leadMs;

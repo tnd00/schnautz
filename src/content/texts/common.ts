@@ -28,3 +28,19 @@ export const CB_POWER = {
   swap: { sign: '🔀', name: 'Blindtausch', may: 'blind tauschen' },
   king: { sign: '👑', name: 'Königstausch', may: 'zwei Karten ansehen und tauschen' },
 } as const;
+
+/** Schocken: Namen der Würfe, nur hier. `n` ist die Zahl neben zwei Einsen oder die Augenzahl des Generals */
+export const SC_NAME = {
+  aus: 'Schock aus',
+  nine: 'Neuner',
+  jule: 'Jule',
+  schock: (n: number): string => `Schock ${n}`,
+  general: 'General',
+  generalOf: (n: number): string => `${['', '', 'Zweier', 'Dreier', 'Vierer', 'Fünfer', 'Sechser'][n] ?? n}-General`,
+  doof: 'Schock doof',
+  street: 'Straße',
+  plain: 'Alles andere',
+} as const;
+
+/** Schocken: „1 Deckel“, „5 Deckel“ */
+export const scCaps = (n: number): string => `${n} Deckel`;

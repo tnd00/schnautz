@@ -27,3 +27,19 @@ export const CB_POWER = {
   swap: { sign: '🔀', name: 'Blind swap', may: 'swap blind' },
   king: { sign: '👑', name: 'King swap', may: 'look at two cards and swap' },
 } as const;
+
+/** Shock (Schocken): names of the rolls, only here. `n` is the number next to two ones or the number of the general */
+export const SC_NAME = {
+  aus: 'Shock Out',
+  nine: 'Niner',
+  jule: 'Jule',
+  schock: (n: number): string => `Shock ${n}`,
+  general: 'General',
+  generalOf: (n: number): string => `General of ${['', '', 'twos', 'threes', 'fours', 'fives', 'sixes'][n] ?? n}`,
+  doof: 'Silly Shock',
+  street: 'Straight',
+  plain: 'Anything else',
+} as const;
+
+/** “1 lid”, “5 lids” */
+export const scCaps = (n: number): string => `${n} ${n === 1 ? 'lid' : 'lids'}`;
