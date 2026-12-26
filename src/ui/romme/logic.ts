@@ -88,10 +88,10 @@ export function standsFor(c: Card, f: RoFig): Card | null {
   return s ? s + rankOf(real[0]) : null;
 }
 
-/** Name einer Karte, in einer Reihe auch, wofür ein Joker steht */
+/** Name einer Karte, in einer Figur auch, wofür ein Joker steht */
 export function roName(c: Card, f?: RoFig): string {
   if (!isJoker(c)) return cardName(c);
-  const x = f?.k === 'run' ? standsFor(c, f) : null;
+  const x = f ? standsFor(c, f) : null;
   return x ? RO_UI.jokerAs(cardName(x)) : RO_UI.joker;
 }
 
