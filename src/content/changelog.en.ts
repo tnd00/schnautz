@@ -22,6 +22,13 @@ export const CHANGELOG: readonly Release[] = [
           'Plus six extra rules, from the 1-2-4 to flipped sixes. With its own music, its own sounds and an AI that sometimes stands too early.',
         ],
       },
+      {
+        h: 'Stakes',
+        items: [
+          'Playing for coins now means pay first, then deal. Cards and dice come out as soon as every stake is in the pot. That usually takes just a few seconds.',
+          'If the host calls the game off before anything is dealt, everyone gets their stake back.',
+        ],
+      },
     ],
   },
   {

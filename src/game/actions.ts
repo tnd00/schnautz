@@ -9,7 +9,7 @@ import {
   TOSS_ALL,
   turnDefault,
 } from './constants';
-import { beginGame, checkReady, nextRound, toLobby } from './flow';
+import { beginGame, checkReady, nextRound, openPot, toLobby } from './flow';
 import { countMomente } from './momente';
 import { checkInstant, endTurn, renewMiddle, szAuto } from './schnautz';
 import { shAct, shAuto, shBegin } from './shithead';
@@ -363,13 +363,13 @@ function setReady(st: State, me: Player): ActResult {
   return null;
 }
 
-function startLobby(st: State, rng?: Rng): ActResult {
+function startLobby(st: State, rng?: Rng, pot = false): ActResult {
   // Alte Tische (Shithead bis 2.5 mit bis zu 10 Plätzen) erst in die heutigen Grenzen bringen
   syncSeats(st);
   if (st.players.length > maxSeats(st.game)) return rj('seat.tooMany', { max: maxSeats(st.game), g: st.game });
   // Mit Auffüllen bekommen erst jetzt alle freien Plätze eine KI. Danach sind es mindestens zwei und nie mehr,
   // als das Spiel erlaubt, die Startfunktion lehnt also nichts mehr ab
-  const err = fillForStart(st, rng) ?? beginGame(st, rng);
+  const err = fillForStart(st, rng) ?? (pot ? null : beginGame(st, rng));
   // Abgestimmt ist, die Stimmen gelten nur bis zum Start (W28)
   if (!err) delete st.votes;
   return err;
@@ -380,10 +380,26 @@ function startLobby(st: State, rng?: Rng): ActResult {
  * nur den Gastgeber bereit. Ruft src/net/call.ts auf, sobald niemand mehr fehlt und der Server die Konten kennt.
  */
 export function goStake(st: State, rng?: Rng): ActResult {
-  if (st.phase !== 'lobby' && st.phase !== 'over') return rj('any.running');
-  if (lacking(st).length) return rj('stake.wait');
+  if (st.phase !== 'lobby' && st.phase !== 'over' && st.phase !== 'pot') return rj('any.running');
+  if (st.phase !== 'pot' && lacking(st).length) return rj('stake.wait');
+  // W124: Nach dem Zahlen gilt das nicht mehr, auch wenn alle anderen inzwischen gegangen sind
+  const paid = st.phase === 'pot';
   const err = st.phase === 'lobby' ? startLobby(st, rng) : beginGame(st, rng);
-  if (!err && st.players.filter((p) => !p.bot).length === 1) st.solo = st.evening?.starts;
+  if (!err && !paid && st.players.filter((p) => !p.bot).length === 1) st.solo = st.evening?.starts;
+  return err;
+}
+
+/**
+ * W124: Erst zahlen, dann geben. Die Nummer der Partie steht fest und die Apps setzen, Karten und Würfel gibt es noch
+ * nicht. Sonst könnte eine veränderte App ihre Hand ansehen und nur bei guten Karten zahlen. Danach gibt goStake
+ */
+export function potStake(st: State, rng?: Rng): ActResult {
+  if (!between(st)) return rj('any.running');
+  if (lacking(st).length) return rj('stake.wait');
+  // Nachgeladene Spiele: Ohne Stück ließe sich später nichts geben
+  if (isLazy(st.game) && !logicOf(st.game)) return rj('net.loading', { g: st.game });
+  const err = st.phase === 'lobby' ? startLobby(st, rng, true) : null;
+  if (!err) openPot(st);
   return err;
 }
 

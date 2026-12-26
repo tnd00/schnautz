@@ -422,7 +422,7 @@ export function botTick(): void {
   const st = H.st;
   if (App.role !== 'host' || !st || BOTS.hold) return;
   paceTick(st);
-  if (st.phase === 'lobby') {
+  if (st.phase === 'lobby' || st.phase === 'pot') {
     clearTurnTimer();
     clearBets();
     clearRematch();

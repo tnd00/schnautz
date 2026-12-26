@@ -259,6 +259,7 @@ export const REJECT_TEXT: Readonly<Record<RejectCode, Tpl>> = {
   'stake.table': 'An diesem Tisch kann es gerade nicht um Coins gehen. Für die nächste Partie wurde nichts abgebucht.',
   'stake.unpaid':
     'Dein Einsatz ist nicht angekommen, abgebucht wurde nichts. Die KI spielt für dich zu Ende, zur nächsten Partie bist du wieder willkommen.',
+  'stake.pot': 'Erst kommen die Einsätze in den Topf.',
   'acc.taken': 'Dieses Konto sitzt schon an einem anderen Platz.',
   'acc.locked': 'Das Konto am Platz steht bis zum Ende der Partie fest.',
 };

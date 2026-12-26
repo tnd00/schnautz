@@ -38,6 +38,8 @@ vi.mock('../../src/net/directory', () => ({
   dirSure: () => dir.sure,
   dirEarly: () => dir.early,
   dirLost: () => dir.lost,
+  // Ohne Server fragt niemand nach den Einsätzen, gegeben wird sofort (W124 prüfen einsatz-fehlt und einsatz-abend)
+  dirAllowed: () => false,
   testMs: (ms: number) => ms,
 }));
 

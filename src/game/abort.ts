@@ -59,6 +59,9 @@ const seat = (p: Player | undefined, id: string, place: number, f: number): Abor
  * der alte) und wird Letzter mit `left`, die anderen nach Stand, Gleiche teilen den Platz wie in placesOf
  */
 export function abortRanking(t: Table, by: string): AbortSeat[] {
+  // W124: Vor dem Geben gibt es nichts zu werten. Sind alle gegangen, zahlt der Server jeden Einsatz voll zurück, bei
+  // lauter ersten Plätzen behielte er das Tischgeld
+  if (t.phase === 'pot') return t.players.map((p) => seat(p, p.id, 1, p.bot ? 3 : 1));
   const rest = standOf(t).filter(([p]) => p.id !== by);
   const place = (k: number): number => 1 + rest.filter(([, x]) => x < k).length;
   const flags = (p: Player | undefined, left: boolean): number => (left || p?.gone ? 1 : 0) | (p?.bot ? 2 : 0);
@@ -69,7 +72,12 @@ export function abortRanking(t: Table, by: string): AbortSeat[] {
 
 /** Läuft eine Partie, die man abbrechen kann? Nach dem Ende (`over`) ist nichts mehr abzubrechen */
 export const abortable = (t: Pick<Table, 'phase'>): boolean =>
-  t.phase === 'play' || t.phase === 'choose' || t.phase === 'swap' || t.phase === 'peek' || t.phase === 'end';
+  t.phase === 'play' ||
+  t.phase === 'choose' ||
+  t.phase === 'swap' ||
+  t.phase === 'peek' ||
+  t.phase === 'end' ||
+  t.phase === 'pot';
 
 /** W37 Fall 12: Nummer `m` der Partie und Wertung für den abort-Eintrag, nur an Tischen mit Einsatz */
 export const abortStake = (t: Table, by: string, m: number): { m?: number; rk?: AbortSeat[] } =>

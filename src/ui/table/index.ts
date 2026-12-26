@@ -21,7 +21,7 @@ import { dragRefresh, initDrag } from './drag';
 import { meClass, meHTML, meLabel } from './me';
 import { opponentsHTML } from './opponents';
 import { centerHTML } from './pile';
-import { specOf } from './spec';
+import { specFor } from './spec';
 
 /** Teile des Tisches, die einzeln neu gezeichnet werden können */
 export type Part = 'opps' | 'center' | 'me';
@@ -48,7 +48,7 @@ function zone(el: HTMLElement, role: string | null, label = ''): void {
 
 /** Ziehen gilt nur für ein umgestelltes Spiel mit Adapter und wenn es in „Bedienung“ an ist */
 export function dragOn(v: View): boolean {
-  const s = specOf(v.game);
+  const s = specFor(v);
   return !!s.drag && prefs().drag;
 }
 
@@ -56,7 +56,7 @@ let dragInit = false;
 
 /** Zeichnet den Tisch aus den Modellen des Spiels. */
 export function renderTable(v: View, o: RenderOpts = {}): void {
-  const spec = specOf(v.game);
+  const spec = specFor(v);
   const me = $('#me');
   CAR.who = spec.actor;
   const parts = o.parts ?? ALL;

@@ -1,13 +1,14 @@
 /*
  * W100: „Bereit oder raus“ an Tischen mit Einsatz. Zwischen zwei Partien läuft beim Gastgeber eine Uhr, sobald jemand
  * wartet: Wer fehlt (lacking in seats.ts), verliert danach seinen Platz, ohne Sperre. Fehlt der Gastgeber selbst, geht
- * der Tisch geordnet an den ersten Bereiten. Sind alle bereit, beginnt die Partie hier und nur hier (goStake), sobald
+ * der Tisch geordnet an den ersten Bereiten. Sind alle bereit, beginnt die Partie hier und nur hier (potStake, gegeben
+ * wird dann in unpaid.ts), sobald
  * das Verzeichnis die Konten am Tisch bestätigt hat, denn sonst könnte niemand setzen. Alles steht nur im Speicher,
  * nach einem Wechsel fangen die Uhren neu an. 2.30: Solange der Server noch nicht gesagt hat, ob das Konto eines Gasts
  * stimmt, läuft für ihn keine Frist, er kann ja nichts tun. Lädt nach (hostCommit), nie statisch importieren
  * (einstieg.test.ts).
  */
-import { goStake } from '../game/actions';
+import { goStake, potStake } from '../game/actions';
 import { toLobby } from '../game/flow';
 import { forgetRematch } from '../game/rematch';
 import { rj } from '../game/reject';
@@ -22,8 +23,9 @@ import { leaveTable } from '../ui/events';
 import { showReject } from '../ui/feedback';
 import { seqMsOf } from '../ui/shithead/sequence';
 import { accSaid } from './beleg';
-import { dirEarly, dirLost, dirNext, dirSure, dirTick, testMs } from './directory';
+import { dirAllowed, dirEarly, dirLost, dirNext, dirSure, dirTick, testMs } from './directory';
 import { H, hostCommit } from './host';
+import { noLive } from './nolive';
 import { ffwdInLog } from './pace';
 import { paySync } from './unpaid';
 
@@ -307,7 +309,8 @@ function beginNow(st: State, now: number, solo: boolean): ActResult | 'wait' {
   const inTime = now - C.ask < testMs(CALL.confirm);
   const sure = solo ? 'ok' : dirSure(st, App.code, C.ask);
   if (sure !== 'ok') return sure === 'wait' && inTime ? 'wait' : rj('stake.dir');
-  const err = goStake(st);
+  // W124: Fragt niemand den Server nach den Einsätzen, geht es sofort los
+  const err = solo || !dirAllowed() || noLive() ? goStake(st) : potStake(st);
   // Pasch lädt nach
   return err?.e === 'net.loading' && inTime ? 'wait' : err;
 }

@@ -4,8 +4,13 @@
  * endgültig. Nur wer beide Male ein klares Nein bekommt, verliert den Platz an die KI, ohne Sperre und ohne Abzug. Ein
  * Fehler, keine Antwort oder eine unklare ist nie ein Nein. Je Partie läuft das einmal zu Ende (`st.paid`), auch über
  * einen Gastgeberwechsel. Ja des Users vom 23. und 24.12.2026, die einzige Ausnahme davon, dass in einer Partie niemand
- * hinausgeworfen wird. Lädt mit call.ts nach, nie statisch ins Einstiegsstück (einstieg.test.ts).
+ * hinausgeworfen wird.
+ * W124: Gegeben wird erst, wenn alle gesetzt haben (Phase `pot`, potStake in actions.ts). So lange fragt der Gastgeber
+ * alle anderthalb Sekunden. Nach 45 Sekunden kommt die endgültige Frage, dann ist raus, wer ein klares Nein hat, und es
+ * geht los. Ohne klare Antwort beginnt die Partie trotzdem und es bleibt bei den Fragen danach.
+ * Lädt mit call.ts nach, nie statisch ins Einstiegsstück (einstieg.test.ts).
  */
+import { act, goStake } from '../game/actions';
 import { unpaidSeat } from '../game/flow';
 import { rj } from '../game/reject';
 import { between } from '../game/seats';
@@ -27,12 +32,28 @@ export const PAY = {
   /** Ohne klare Antwort neu fragen, jedes Mal nach doppelt so langer Zeit, höchstens so selten */
   again: 5000,
   max: 60_000,
+  /** W124: Vor dem Geben so oft fragen und so lange höchstens warten */
+  poll: 1500,
+  pot: 45_000,
   /** So lange darf eine Antwort dauern */
   wait: 8000,
 };
 
-/** Partie, deren Einsätze gerade geprüft werden, leer heißt keine */
-const C = { key: '', timer: undefined as ReturnType<typeof setTimeout> | undefined };
+/**
+ * Partie, deren Einsätze gerade geprüft werden, leer heißt keine, und seit wann. `leaving`: Der Gastgeber hat selbst nicht
+ * gesetzt und gibt den Tisch gerade ab, vorher gibt niemand. `out`: Wer beim letzten klaren Wort des Servers noch fehlte
+ */
+const C = {
+  key: '',
+  from: 0,
+  leaving: false,
+  out: [] as Player[],
+  timer: undefined as ReturnType<typeof setTimeout> | undefined,
+};
+
+/** W124: Wartet hier eine Partie auf ihre Einsätze? */
+const potHere = (st: State | null): st is State =>
+  App.role === 'host' && !!st && !!H.live && st.host === App.me && st.phase === 'pot';
 
 function keyNow(): string {
   const st = H.st;
@@ -46,10 +67,23 @@ function keyNow(): string {
 /** Nach jedem hostCommit an einem Tisch mit Einsatz (call.ts) */
 export function paySync(): void {
   const key = keyNow();
-  if (key === C.key) return;
-  clearTimeout(C.timer);
-  C.key = key;
-  if (key) plan(PAY.ask, null);
+  if (key !== C.key) {
+    clearTimeout(C.timer);
+    Object.assign(C, { key, from: Date.now(), out: [] });
+    if (key) plan(potHere(H.st) ? PAY.poll : PAY.ask, null);
+  }
+  // Nichts mehr zu fragen: alle haben gesetzt, oder der Gastgeber davor hat es schon geklärt
+  if (!key && potHere(H.st) && !C.leaving) deal(H.st);
+}
+
+/** W124: Jetzt wird gegeben. Scheitert das, endet die Partie mit einer Wertung, sonst hinge jeder Einsatz fest */
+function deal(st: State): void {
+  const err = goStake(st);
+  if (err) {
+    dlog('net', `Geben geht nicht: ${err.e}`);
+    act(st, st.host, { type: 'tolobby' });
+  }
+  hostCommit();
 }
 
 /** `no`: Plätze mit ihrem Konto, für die der Server schon einmal nein gesagt hat, dann ist es die endgültige Frage */
@@ -81,6 +115,15 @@ async function ask(no: ReadonlyMap<string, string> | null, again: number): Promi
     return paySync();
   }
   const out = Array.isArray(res) ? seats.filter((_, i) => res[i] === false) : [];
+  if (potHere(st) && !(Array.isArray(res) && res.every((x) => x === true))) {
+    const t = Date.now() - C.from;
+    if (Array.isArray(res)) C.out = out;
+    // Die letzte Frage lässt der Server erst 40 Sekunden nach der ersten Zahlung zu, vorher ist sie „zu früh“
+    if (t < testMs(PAY.pot) || (no && !Array.isArray(res) && t < testMs(PAY.pot * 2))) return plan(PAY.poll, no);
+    if (!no && C.out.length) return plan(0, new Map(C.out.map((p) => [p.id, p.acc!])));
+    // Ein Fehler ist nie ein Nein: Es geht los wie ohne W124, gefragt wird weiter
+    if (!out.length) deal(st);
+  }
   if (!Array.isArray(res) || (!out.length && res.includes(null))) return plan(again, no, Math.min(again * 2, PAY.max));
   if (!no && out.length) return plan(PAY.gap, new Map(out.map((p) => [p.id, p.acc!])));
   st.paid = n;
@@ -99,13 +142,22 @@ function takeOver(st: State, out: readonly Player[]): void {
     H.conns.delete(p.id);
     if (conn) rejectConn(conn, st, p.id, rj('stake.unpaid'));
   }
+  C.leaving = out.some((p) => p.id === st.host);
   hostCommit();
-  if (!out.some((p) => p.id === st.host)) return;
+  if (!C.leaving) return;
   dlog('net', 'Der Gastgeber hat nicht gesetzt');
   const n = st.paid;
   void import('./handover').then(
     // Bis das Stück da ist, kann die Partie vorbei sein
-    (m) => H.st === st && !between(st) && st.evening?.starts === n && m.hostUnpaid(() => leaveDone('unpaid')),
-    () => undefined,
+    (m) => {
+      if (H.st === st && !between(st) && st.evening?.starts === n) m.hostUnpaid(() => leaveDone('unpaid'));
+      C.leaving = false;
+      // Niemand kann übernehmen: Er bleibt und gibt
+      if (H.st === st) paySync();
+    },
+    () => {
+      C.leaving = false;
+      paySync();
+    },
   );
 }

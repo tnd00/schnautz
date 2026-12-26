@@ -227,6 +227,8 @@ export const REJECT_CODES = [
   'stake.table',
   // 2.30: Der Einsatz kam nicht an, die KI hat den Platz (src/net/unpaid.ts)
   'stake.unpaid',
+  /** W124: Noch ist nichts gegeben, erst kommen die Einsätze */
+  'stake.pot',
   // Konto am Tisch mit Einsatz (W37): schon an einem anderen Platz, während der Partie fest
   'acc.taken',
   'acc.locked',
@@ -265,6 +267,8 @@ export function phaseReject(t: Table): Reject | null {
       return rj('sh.swapping');
     case 'peek':
       return rj('cb.peeking');
+    case 'pot':
+      return rj('stake.pot');
     case 'end':
       return rj('any.roundOver');
     case 'over':

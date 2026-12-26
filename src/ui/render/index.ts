@@ -19,7 +19,7 @@ import { successorOf } from '../../game/seats';
 import { renderResult } from './result';
 import { renderTable } from '../table/index';
 import { UI_TEXT } from '../../content/texts/ui-sheets';
-import { specOf } from '../table/spec';
+import { specFor } from '../table/spec';
 import { peelChosen } from '../peel';
 
 /** Zeichnet alles neu, was zur aktuellen Ansicht gehört. */
@@ -40,7 +40,7 @@ export function render(): void {
   $('#chatquick').hidden = !open;
   // Filter für Blockierte und Kurzsprüche kommen mit dem Stück
   if (open) void loadGuard();
-  const spec = specOf(v.game);
+  const spec = specFor(v);
   if (v.phase === 'lobby') {
     showScreen('lobby');
     renderLobby(v);

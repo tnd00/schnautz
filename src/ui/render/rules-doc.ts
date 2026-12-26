@@ -92,7 +92,7 @@ export function rulesDocOf(g: GameKind, r: Rules, atTable: boolean): RulesDoc {
     sections.push(
       sec(
         'Einsatz',
-        'Hier geht es um Coins, gesetzt wird beim Start jeder Partie. Kommt dein Einsatz nicht an, etwa weil dein Netz weg war, spielt nach rund 45 Sekunden die KI für dich zu Ende. Abgebucht wird dann nichts und zur nächsten Partie bist du wieder willkommen. Aus einem anderen Grund fliegt aus einer laufenden Partie niemand raus.',
+        'Hier geht es um Coins, gesetzt wird beim Start jeder Partie. Losgelegt wird erst, wenn alle Einsätze im Topf sind. Kommt deiner nicht an, etwa weil dein Netz weg war, spielt nach rund 45 Sekunden die KI für dich. Abgebucht wird dann nichts und zur nächsten Partie bist du wieder willkommen. Aus einem anderen Grund fliegt aus einer laufenden Partie niemand raus.',
       ),
     );
   const titles = new Set(sections.map((s) => s.title));

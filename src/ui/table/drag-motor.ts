@@ -55,7 +55,7 @@ import {
   type Target,
 } from './dragmath';
 import { tableBusy } from './index';
-import { specOf } from './spec';
+import { specFor } from './spec';
 
 /** Zeiten aus ziehen.md 5.3 bis 5.5 */
 const GLIDE_MS = 160;
@@ -152,7 +152,7 @@ const table = (): HTMLElement | null => document.getElementById('table');
 
 /** Adapter des Spiels, wenn seine Spec Ziehen einschaltet (drag: true) */
 function adapterOf(v: View | null): DragAdapter | null {
-  if (!v || !specOf(v.game).drag) return null;
+  if (!v || !specFor(v).drag) return null;
   return ADAPTERS[`../${v.game}/drag.ts`]?.adapter ?? null;
 }
 

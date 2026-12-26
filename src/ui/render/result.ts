@@ -50,8 +50,7 @@ export function peekHTML(v: View, me: Player | null): string {
 }
 
 /** Läuft gerade eine Partie, die ein Abbruch ohne Ergebnis beenden würde? */
-export const running = (v: View): boolean =>
-  v.phase === 'play' || v.phase === 'choose' || v.phase === 'swap' || v.phase === 'peek' || v.phase === 'end';
+export const running = (v: View): boolean => v.phase !== 'lobby' && v.phase !== 'over';
 
 /** Rückfrage vor „Neue Partie“ oder „Zur Lobby“ mitten in der Partie. Tipps erwähnt sie nur, wenn welche liegen, mit Einsatz den Verlust */
 export function abortQuestion(v: View): string {

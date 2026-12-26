@@ -60,28 +60,32 @@ export function nextRound(st: State, rng?: Rng): void {
 }
 
 export function beginGame(st: State, rng?: Rng, keepOffline = false): ActResult {
-  // W100: Wer in der letzten Partie ging, hat in dieser nicht gesetzt. Sein Platz ist ab jetzt eine gewöhnliche KI
-  if (st.rules.stake)
-    for (const p of st.players)
-      if (p.bot) {
-        delete p.left;
-        delete p.acc;
-        delete p.sl;
-        delete p.dh;
-      }
   const at = st.n;
+  // W124: Um Coins steht die Nummer schon seit openPot fest, und wer seitdem ging, hat für diese Partie gesetzt
+  const pot = st.phase === 'pot';
+  if (!pot) freshSeats(st);
   const err = beginOf(st, rng, keepOffline);
   if (err) return err;
-  countStart(st);
+  if (!pot) countStart(st);
   st.mo = newMomente(at);
   return null;
 }
 
-function beginOf(st: State, rng: Rng | undefined, keepOffline: boolean): ActResult {
-  st.players.forEach((p) => {
+/** Was an den Plätzen noch zur letzten Partie gehört */
+function freshSeats(st: State): void {
+  for (const p of st.players) {
     delete p.gone;
     delete p.late;
-  });
+    // W100: Wer in der letzten Partie ging, hat in dieser nicht gesetzt. Sein Platz ist ab jetzt eine gewöhnliche KI
+    if (!st.rules.stake || !p.bot) continue;
+    delete p.left;
+    delete p.acc;
+    delete p.sl;
+    delete p.dh;
+  }
+}
+
+function beginOf(st: State, rng: Rng | undefined, keepOffline: boolean): ActResult {
   switch (st.game) {
     case 'shithead':
       st.dk = null;
@@ -167,6 +171,13 @@ export function toLobby(st: State, keepOffline = false): void {
     p.place = 0;
     delete p.outRound;
   });
+  clearTable(st);
+  addLog(st, { k: 'lobby' });
+  syncSeats(st);
+}
+
+/** Nichts liegt mehr auf dem Tisch, von keinem Spiel */
+function clearTable(st: State): void {
   Object.assign(st, {
     hands: {},
     middle: [],
@@ -190,8 +201,18 @@ export function toLobby(st: State, keepOffline = false): void {
     rematch: null,
     rematchDuel: null,
   } satisfies Partial<State>);
-  addLog(st, { k: 'lobby' });
-  syncSeats(st);
+}
+
+/** W124: Die nächste Partie um Coins bekommt ihre Nummer, alle setzen. Gegeben wird danach mit goStake (actions.ts) */
+export function openPot(st: State): void {
+  freshSeats(st);
+  st.players.forEach((p) => (p.ready = false));
+  // Eine geforderte Revanche gilt für diese Partie
+  const { rematchDuel } = st;
+  clearTable(st);
+  st.rematchDuel = rematchDuel;
+  countStart(st);
+  st.phase = 'pot';
 }
 
 /** W94: So weit springt die Zählung der Partien, weil ein Nachfolger Nummern vergeben haben kann, die `st` nicht kennt */

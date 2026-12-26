@@ -200,13 +200,14 @@ export async function stakeLobby(browser: Browser, query = '', mute = false) {
 
 /**
  * Derselbe Tisch, beide sind bereit und Shithead läuft (Tauschrunde). Zurück kommt erst, wenn beide Brücken einen Stand
- * mit `match` geschickt haben, sonst gliche der erste Stand nur ab
+ * mit `match` geschickt haben, sonst gliche der erste Stand nur ab. W124: Fehlen Einsätze (`ohne`), ist noch nichts gegeben
  */
-export async function stakeTable(browser: Browser, query = '') {
+export async function stakeTable(browser: Browser, query = '', ohne: string[] = []) {
   const { errors, host, guest, hid, gid, net } = await stakeLobby(browser, query);
+  ohne.forEach((a) => net.ohne.add(a));
   await frameSend(guest, { t: 'act', a: { type: 'ready' } });
   await startGame(host);
-  await expect.poll(async () => (await mustView(guest)).phase).not.toBe('lobby');
+  await expect.poll(async () => (await mustView(guest)).phase).toBe(ohne.length ? 'pot' : 'swap');
   // Mit Einsatz stehen die Konten aller Plätze während der Partie in der Ansicht des Gasts
   await expect.poll(async () => accOf(await mustView(guest), hid)).toBe(H_ACC);
   expect(accOf(await mustView(guest), gid)).toBe(G_ACC);

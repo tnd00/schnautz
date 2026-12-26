@@ -4,6 +4,7 @@
  */
 import { unreachable } from '../../game/games';
 import type { GameKind, Player, View } from '../../game/types';
+import { TABLE } from '../../content/texts/table';
 import { dkSpec } from '../render/durak';
 import type { Sheet } from '../render/result';
 import { szSpec } from '../render/schnautz';
@@ -38,6 +39,23 @@ export interface NewTable {
 }
 
 export type TableSpec = NewTable;
+
+/** W124: Tisch um Coins, bevor gegeben ist. Kein Spiel hat einen Stand, alle Plätze stehen leer da */
+export const potSpec: NewTable = {
+  badge: false,
+  actor: () => null,
+  seat: (_v, p) => ({
+    ...{ id: p.id, name: p.name, marks: '', bot: !!p.bot, value: '', count: '', tag: null, body: '' },
+    ...{ st: p.online ? [] : ['offline'], aim: true, cls: ['sh'], say: TABLE.pot.seat },
+  }),
+  center: () => ({ cap: TABLE.pot.cap, label: TABLE.pot.cap, stacks: [] }),
+  me: () => ({ out: TABLE.pot.sub, cls: ['shme'] }),
+  status: () => ({ main: TABLE.pot.cap, sub: TABLE.pot.sub, tone: 'calm' }),
+  sheet: () => null,
+  drag: null,
+};
+
+export const specFor = (v: Pick<View, 'game' | 'phase'>): TableSpec => (v.phase === 'pot' ? potSpec : specOf(v.game));
 
 /** Spec je Spiel, liefert shSpec, dkSpec, cbSpec und szSpec aus den Render-Dateien. */
 export function specOf(game: GameKind): TableSpec {

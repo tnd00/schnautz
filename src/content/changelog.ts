@@ -24,6 +24,13 @@ export const CHANGELOG: readonly Release[] = [
           'Dazu sechs Zusatzregeln, von der Jule bis zu den gedrehten Sechsen. Mit eigener Musik, eigenen Klängen und einer KI, die auch mal zu früh stehen lässt.',
         ],
       },
+      {
+        h: 'Einsatz',
+        items: [
+          'Um Coins gilt jetzt: erst zahlen, dann geben. Karten und Würfel gibt es, sobald alle Einsätze im Topf sind. Meist dauert das nur ein paar Sekunden.',
+          'Bricht der Gastgeber ab, bevor etwas gegeben ist, bekommen alle ihren Einsatz zurück.',
+        ],
+      },
     ],
   },
   {

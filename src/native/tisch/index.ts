@@ -11,6 +11,7 @@ import type { Reject } from '../../game/reject';
 import type { GameKind, LogEntry, View } from '../../game/types';
 import { ctxOfView, rejectText } from '../../content/texts';
 import { ZER_TEXT } from '../../content/texts/ceremony';
+import { TABLE } from '../../content/texts/table';
 import { TISCH } from '../../content/texts/tisch';
 import { ffwdInLog } from '../../net/pace';
 import { App, watch } from '../../ui/app';
@@ -26,7 +27,22 @@ import { render } from '../../ui/render/index';
 import { logLine, renderLog, shownLog } from '../../ui/render/log';
 import { SEQ } from '../../ui/shithead/sequence';
 import { noteInput } from '../../ui/sound';
-import { type Drop, dropKey, type Geste, type Hit, type Kino, plain, symOf, type TischGame, type Tools } from './base';
+import { potSpec } from '../../ui/table/spec';
+import {
+  type Drop,
+  dropKey,
+  type Geste,
+  type Hit,
+  type Kino,
+  newBuilt,
+  plain,
+  sceneOf,
+  seatOf,
+  seatsOf,
+  symOf,
+  type TischGame,
+  type Tools,
+} from './base';
 import { durak } from './durak';
 import { type Meldung, meldungOf } from './meldung';
 
@@ -43,6 +59,19 @@ const LOAD: Partial<Record<GameKind, () => Promise<TischGame>>> = {
   schocken: () => import('./schocken').then((m) => m.schocken),
 };
 const loading = new Set<GameKind>();
+
+/** W124: Alle setzen, gegeben ist noch nichts. Für jedes Spiel dieselbe leere Szene, nur mit den Leuten */
+const pot: TischGame = {
+  build(v) {
+    const b = newBuilt();
+    const plaetze = seatsOf(v).map((p) => seatOf(v, p, potSpec.seat(v, p), { zonen: [], sag: TABLE.pot.seat }));
+    const mitte = { titel: TABLE.pot.cap, sag: TABLE.pot.cap, zonen: [] };
+    b.szene = sceneOf(v, potSpec, plaetze, { mitte, hinweis: { text: TABLE.pot.sub } });
+    return b;
+  },
+  commit: () => undefined,
+  away: () => false,
+};
 
 /**
  * Zeigt die App dieses Spiel als Szene? Ein Spiel, das es in ihrer Version noch nicht gibt, bleibt am Web-Tisch: Mit
@@ -304,7 +333,7 @@ export function flush(): void {
     return;
   }
   S.off = '';
-  const g = GAMES[v.game];
+  const g = v.phase === 'pot' ? pot : GAMES[v.game];
   if (!g) return loadGame(v.game);
   let b;
   try {

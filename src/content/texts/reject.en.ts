@@ -252,6 +252,7 @@ export const REJECT_TEXT: Readonly<Record<RejectCode, Tpl>> = {
   'stake.table': "This table can't play for coins right now. Nothing was taken for the next game.",
   'stake.unpaid':
     "Your stake didn't arrive, so nothing was taken. The AI finishes the game for you, and you're welcome back for the next one.",
+  'stake.pot': 'The stakes go into the pot first.',
   'acc.taken': 'This account is already in another seat.',
   'acc.locked': 'The account in this seat is fixed until the game ends.',
 };

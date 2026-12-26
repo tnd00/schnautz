@@ -25,6 +25,13 @@ export const RANK_NAME: Readonly<Record<Rank, string>> = {
 const handWord = (n: number): string => (n === 1 ? 'Handkarte' : 'Handkarten');
 
 export const TABLE = {
+  /** W124, um Coins vor dem Geben: Kopf der Mitte, was gerade läuft, am eigenen Platz */
+  pot: {
+    cap: 'Einsätze kommen in den Topf',
+    sub: 'Gegeben wird, sobald alle gesetzt haben. Das dauert meist nur ein paar Sekunden.',
+    /** Satz an jedem Platz */
+    seat: 'setzt gerade',
+  },
   /** Liste der Gegnerkacheln */
   opps: 'Leute am Tisch',
   /** Eigene Kachel im Gegner-Karussell (User 02.12.2026): wer ich bin und ob ich dran oder als Nächstes dran bin */

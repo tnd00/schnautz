@@ -14,7 +14,10 @@ export type Rng = () => number;
 
 export type GameKind = 'schnautz' | 'shithead' | 'durak' | 'cabo' | 'pasch' | 'schocken';
 /** `peek`: Cabo, alle sehen sich zu Beginn der Runde zwei eigene Karten an */
-export type Phase = 'lobby' | 'choose' | 'play' | 'end' | 'over' | 'swap' | 'peek';
+/**
+ * `pot` (W124): nur um Coins. Die Partie hat ihre Nummer, alle setzen, gegeben ist noch nichts, kein Spiel hat einen Stand
+ */
+export type Phase = 'lobby' | 'choose' | 'play' | 'end' | 'over' | 'swap' | 'peek' | 'pot';
 
 export interface ShRules {
   two: boolean;

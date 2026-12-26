@@ -82,7 +82,7 @@ export function rulesDocOf(g: GameKind, r: Rules, atTable: boolean): RulesDoc {
     sections.push(
       sec(
         'Stake',
-        "This table plays for coins, and stakes are placed at the start of every game. If yours doesn't arrive, maybe because your connection dropped, the AI finishes the game for you after about 45 seconds. Nothing is taken then, and you're welcome back for the next game. Nobody gets thrown out of a running game for any other reason.",
+        "This table plays for coins, and stakes are placed at the start of every game. We only start once every stake is in the pot. If yours doesn't arrive, maybe because your connection dropped, the AI plays for you after about 45 seconds. Nothing is taken then, and you're welcome back for the next game. Nobody gets thrown out of a running game for any other reason.",
       ),
     );
   const titles = new Set(sections.map((s) => s.title));

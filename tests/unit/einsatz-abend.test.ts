@@ -50,14 +50,14 @@ const S = {
   konten: [] as string[],
   tisch: new Map<string, string>(),
   /** Je Partie: Konten beim ersten Einsatz, wer gesetzt hat, wer nicht mehr darf */
-  partien: new Map<string, { fest: string[]; ja: Set<string>; zu: Set<string> }>(),
+  partien: new Map<string, { fest: string[]; ab: number; ja: Set<string>; zu: Set<string> }>(),
   /** Anteil der Anfragen, die schiefgehen */
   stoert: 0,
   /** Bis dahin nimmt er den Tisch nicht an (zu viele hinter einer Adresse) */
   voll: 0,
 };
 const partie = (key: string) => {
-  if (!S.partien.has(key)) S.partien.set(key, { fest: [], ja: new Set(), zu: new Set() });
+  if (!S.partien.has(key)) S.partien.set(key, { fest: [], ab: 0, ja: new Set(), zu: new Set() });
   return S.partien.get(key)!;
 };
 function server(name: string, b: Msg): [number, unknown] {
@@ -79,13 +79,16 @@ function server(name: string, b: Msg): [number, unknown] {
     return [200, { belegt: konten.map((a, i) => S.tisch.get(a) === n[i]), gesetzt: null }];
   }
   const p = partie(`${b.p_since as number}|${b.p_n as number}`);
+  // Vor der ersten Zahlung weiß er nichts, die letzte Frage nimmt er erst 40 Sekunden danach an
+  if (!p.ja.size) return [200, { belegt: null, gesetzt: null }];
+  if (b.p_endgueltig && Date.now() < p.ab + 40_000) return [409, { code: 'PT409' }];
   if (b.p_endgueltig) konten.forEach((a) => p.ja.has(a) || p.zu.add(a));
-  return [200, { belegt: null, gesetzt: konten.map((a) => p.ja.has(a)) }];
+  return [200, { belegt: null, gesetzt: konten.map((a) => p.ja.has(a) || (p.fest.includes(a) ? false : null)) }];
 }
 /** Die App eines Kontos setzt. false: Der Server nimmt es nicht (mehr) an, dann bleiben die Coins da */
 function setzt(acc: string, since: number, n: number): boolean {
   const p = partie(`${since}|${n}`);
-  if (!p.fest.length) p.fest = [...S.konten];
+  if (!p.fest.length) Object.assign(p, { fest: [...S.konten], ab: Date.now() });
   if (!p.fest.includes(acc) || p.zu.has(acc)) return false;
   p.ja.add(acc);
   return true;
@@ -221,6 +224,8 @@ interface Abend {
   gaeste: Gast[];
   /** Je begonnener Partie: Plätze der Menschen mit Konto und was der Server da kannte */
   starts: Map<number, { konten: string[]; server: string[] }>;
+  /** W124: Je Partie, wer beim Geben mitspielte, ohne gesetzt zu haben, und nach wie vielen Sekunden gegeben wurde */
+  gegeben: Map<number, { ohne: string[]; sek: number }>;
   /** Hinweise zum Warten auf den Server in Bens Ansicht, in dieser Reihenfolge */
   gehalten: string[];
 }
@@ -244,6 +249,8 @@ async function abend(seed: number, n: number, stoert: number, pech: number, voll
   S.stoert = stoert;
   const gaeste = [new Gast('Ben', 2, pech), new Gast('Mia', 3)];
   const starts: Abend['starts'] = new Map();
+  const gegeben: Abend['gegeben'] = new Map();
+  let topf = 0;
   const gehalten: string[] = [];
   let phase = st().phase;
   let zuletzt = Date.now();
@@ -264,6 +271,17 @@ async function abend(seed: number, n: number, stoert: number, pech: number, voll
           konten: st().players.flatMap((p) => (p.bot ? [] : [p.acc ?? 'fehlt'])),
           server: [...S.konten],
         });
+      const v = viewFor(st(), gaeste[0].pid);
+      if (st().phase === 'pot') {
+        topf ||= Date.now();
+        // Niemand hat etwas auf der Hand, auch der Gastgeber nicht
+        expect([st().hands, st().deck, v.hands]).toEqual([{}, [], {}]);
+      } else if (topf) {
+        const { ja } = partie(`${st().evening!.since}|${k}`);
+        const ohne = st().players.flatMap((p) => (p.bot || ja.has(p.acc!) ? [] : [p.name]));
+        gegeben.set(k, { ohne, sek: (Date.now() - topf) / 1000 });
+        topf = 0;
+      }
     }
     if (st().phase !== phase) [phase, zuletzt] = [st().phase, Date.now()];
     if (st().phase === 'over') fertig = st().games;
@@ -277,7 +295,7 @@ async function abend(seed: number, n: number, stoert: number, pech: number, voll
     lenaSchritt();
     gaeste.forEach((g) => g.schritt());
   }
-  return { gaeste, starts, gehalten };
+  return { gaeste, starts, gegeben, gehalten };
 }
 
 beforeEach(async () => {
@@ -326,7 +344,13 @@ afterEach(async () => {
 });
 
 /** Was in jedem Abend gelten muss */
-function pruefe({ gaeste, starts }: Abend, stoert: number): void {
+function pruefe({ gaeste, starts, gegeben }: Abend, stoert: number): void {
+  // W124: Jede Partie kam über den Topf, und ohne Störung sieht niemand Karten, der nicht gesetzt hat
+  expect([...gegeben.keys()]).toEqual([...starts.keys()]);
+  for (const [n, g] of gegeben) {
+    if (!stoert) expect([n, g.ohne]).toEqual([n, []]);
+    expect(g.sek).toBeLessThan(110);
+  }
   for (const [n, s] of starts) {
     // Beim ersten Einsatz schreibt der Server die Konten fest, wer fehlt, könnte nicht setzen
     if (s.konten.length > 1) expect([n, s.server]).toEqual([n, expect.arrayContaining(s.konten)]);

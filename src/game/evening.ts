@@ -38,6 +38,8 @@ function rowOf(ev: Evening, p: Player): EveningRow {
 /** Wer mitgespielt hat, in der Reihenfolge, die bei gleichem Platz gilt (Shithead und Durak: wer zuerst fertig war) */
 export function playedSeats(v: Table): Player[] {
   const keys = (o: object | null | undefined): Player[] => v.players.filter((p) => !!o && p.id in o);
+  // W124: Noch nichts gegeben, aber alle setzen gerade für diese Partie
+  if (v.phase === 'pot') return v.players;
   switch (v.game) {
     case 'schnautz':
       return v.players;

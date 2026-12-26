@@ -22,6 +22,11 @@ export const RANK_NAME: Readonly<Record<Rank, string>> = {
 const handWord = (n: number): string => (n === 1 ? 'card in hand' : 'cards in hand');
 
 export const TABLE = {
+  pot: {
+    cap: 'Stakes go into the pot',
+    sub: 'We start as soon as everyone has paid in. That usually takes just a few seconds.',
+    seat: 'paying in',
+  },
   opps: 'People at the table',
   meTile: { me: 'You', next: 'up next' },
   bar: 'Actions',

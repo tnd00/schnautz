@@ -30,7 +30,7 @@ vi.mock('../../src/net/directory', () => ({
   },
 }));
 
-import { act } from '../../src/game/actions';
+import { act, goStake, potStake } from '../../src/game/actions';
 import { DEFAULT_RULES } from '../../src/game/constants';
 import { beginGame, lobbyFromView, toBot, toLobby, unpaidSeat } from '../../src/game/flow';
 import { setOpenGuard } from '../../src/game/open-guard';
@@ -435,6 +435,144 @@ describe('Texte', () => {
     const titles = (stake?: number) =>
       rulesDocOf('durak', { ...DEFAULT_RULES, ...(stake && { stake }) }, true).sections.map((s) => s.title);
     expect(titles(400)).toEqual([...titles(), 'Einsatz']);
+  });
+});
+
+/* W124: Um Coins kommt nach „alle bereit“ erst der Topf, dann das Geben */
+describe('Erst zahlen, dann geben', () => {
+  /** Alle bereit, die Nummer steht fest, die Apps setzen */
+  async function topf(): Promise<void> {
+    toLobby(st);
+    st.players.forEach((p) => (p.ready = true));
+    srv.asked = [];
+    expect(potStake(st, rngF(3))).toBeNull();
+    await commit();
+  }
+  /** Der Server kennt noch keine Zahlung oder antwortet nicht */
+  const stumm = () => void (srv.say = () => null);
+
+  it('gegeben wird, sobald alle gesetzt haben, mit derselben Nummer', async () => {
+    stumm();
+    await topf();
+    const nr = n();
+    await wait(12_000);
+    expect([st.phase, st.dk, seen(BEN).phase, seen(BEN).dk]).toEqual(['pot', null, 'pot', null]);
+    expect(seen(BEN).players.map((p) => p.acc)).toEqual([ACC(0), ACC(1), ACC(2)]);
+    paid(ACC(1));
+    await wait(PAY.poll);
+    expect(st.phase).toBe('pot');
+    paid();
+    await wait(PAY.poll);
+    expect([st.phase, n(), st.paid]).toEqual(['play', nr, nr]);
+    expect(asked().every((q) => q.n === nr && !q.end)).toBe(true);
+    const zahl = asked().length;
+    await wait(300_000);
+    expect(asked()).toHaveLength(zahl);
+    untouched();
+  });
+
+  it('wer nach 45 Sekunden klar nicht gesetzt hat, ist vor dem Geben raus', async () => {
+    paid(ACC(2));
+    await topf();
+    await wait(PAY.pot - 1);
+    expect([st.phase, seat(BEN).bot]).toEqual(['pot', undefined]);
+    await wait(PAY.poll + 1);
+    expect([st.phase, seat(BEN).bot, seat(BEN).acc]).toEqual(['play', true, ACC(2)]);
+    expect(asked().at(-1)).toMatchObject({ konten: [ACC(2)], end: true });
+    // Karten hat Ben nie gesehen
+    expect(conns[BEN].sent.filter((m) => m.t === 'state' && m.s!.phase === 'play' && m.s!.eve?.[2] === n())).toEqual(
+      [],
+    );
+  });
+
+  it('ist die letzte Frage zu früh, wartet der Tisch, statt trotzdem zu geben', async () => {
+    srv.say = (q: Q) => (q.end ? 'soon' : q.konten.map((k) => k !== ACC(2)));
+    await topf();
+    await wait(PAY.pot + 20_000);
+    expect(st.phase).toBe('pot');
+    paid(ACC(2));
+    await wait(PAY.poll);
+    expect([st.phase, seat(BEN).bot]).toEqual(['play', true]);
+  });
+
+  it('eine Störung nach einem klaren Nein bringt niemandem Karten', async () => {
+    paid(ACC(2));
+    await topf();
+    await wait(PAY.pot - PAY.poll);
+    stumm();
+    await wait(PAY.poll * 4);
+    expect(st.phase).toBe('pot');
+    paid(ACC(2));
+    await wait(PAY.poll);
+    expect([st.phase, seat(BEN).bot]).toEqual(['play', true]);
+  });
+
+  it('ohne klare Antwort beginnt die Partie nach 45 Sekunden wie bisher, gefragt wird weiter', async () => {
+    stumm();
+    await topf();
+    await wait(PAY.pot - 1);
+    expect(st.phase).toBe('pot');
+    await wait(PAY.poll + 1);
+    expect(st.phase).toBe('play');
+    untouched();
+    paid(ACC(2));
+    await wait(PAY.again * 2 + PAY.gap);
+    expect(seat(BEN).bot).toBe(true);
+  });
+
+  it('hat der Gastgeber nicht gesetzt, gibt erst der Nachfolger', async () => {
+    paid(ACC(0));
+    await topf();
+    hostUnpaid.mockImplementation(() => void expect(st.phase).toBe('pot'));
+    await wait(PAY.pot + PAY.poll);
+    await vi.waitFor(() => expect(hostUnpaid).toHaveBeenCalledOnce());
+    expect(st.paid).toBe(n());
+  });
+
+  it('wer im Topf geht, bleibt mit Konto in der Wertung und gilt als gegangen', async () => {
+    stumm();
+    await topf();
+    toBot(st, BEN);
+    await commit();
+    paid();
+    await wait(PAY.poll * 2);
+    expect(st.phase).toBe('play');
+    expect(seat(BEN)).toMatchObject({ bot: true, gone: true, left: true, acc: ACC(2) });
+  });
+
+  it('gehen alle anderen, zählt der Einsatz trotzdem', async () => {
+    stumm();
+    await topf();
+    toBot(st, ANNA);
+    toBot(st, BEN);
+    await commit();
+    paid();
+    await wait(PAY.poll * 2);
+    expect([st.phase, st.solo]).toEqual(['play', undefined]);
+  });
+
+  it('im Topf spielt niemand, und ein Abbruch gibt allen alles zurück', async () => {
+    stumm();
+    await topf();
+    const nr = n();
+    expect(act(st, ANNA, { type: 'dktake' })?.e).toBe('stake.pot');
+    expect(goStake(structuredClone(st))).toBeNull();
+    expect(act(st, 'h', { type: 'tolobby' })).toBeNull();
+    const e = st.log.findLast((x) => x.k === 'abort') as Extract<LogEntry, { k: 'abort' }>;
+    expect(e.m).toBe(nr);
+    const r = abortResultOf(viewFor(st, ANNA), e, 'ABCDE')!;
+    expect(r.ranking.map((x) => [x.acc, x.left])).toEqual([0, 1, 2].map((i) => [ACC(i), true]));
+  });
+
+  it('eine geforderte Revanche übersteht den Topf', async () => {
+    stumm();
+    toLobby(st);
+    st.phase = 'over';
+    st.players.forEach((p) => (p.ready = true));
+    st.rematchDuel = { by: BEN, vs: ANNA, game: st.games + 1, n: 1 };
+    expect(potStake(st, rngF(3))).toBeNull();
+    expect(goStake(st, rngF(3))).toBeNull();
+    expect(st.rematchDuel).toMatchObject({ by: BEN, vs: ANNA, game: st.games });
   });
 });
 

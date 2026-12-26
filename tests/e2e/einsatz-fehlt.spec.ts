@@ -17,8 +17,9 @@ test('Der Einsatz des Gasts fehlt: Die KI spielt seinen Platz, er landet mit Gru
   browser,
 }) => {
   test.setTimeout(2 * 60_000);
-  const { errors, host, guest, gid, match, net } = await stakeTable(browser);
-  net.ohne.add(G_ACC);
+  const { errors, host, guest, gid, match, net } = await stakeTable(browser, '', [G_ACC]);
+  // W124: Vorher hat niemand Karten gesehen
+  expect((await mustView(guest)).sh).toBeNull();
   await expect.poll(() => codes(guest), { timeout: 20_000 }).toEqual(['stake.unpaid']);
   await expect(guest.locator('#scr-start')).toBeVisible();
   // Zweimal gefragt, das zweite Mal endgültig und nur noch nach ihm
@@ -27,8 +28,8 @@ test('Der Einsatz des Gasts fehlt: Die KI spielt seinen Platz, er landet mit Gru
     { n: match.n, konten: [G_ACC], end: true },
   ]);
   await expect.poll(async () => (await seat(host, gid))?.bot).toBe(true);
+  await expect.poll(async () => (await mustView(host)).phase).toBe('swap');
   const v = await mustView(host);
-  expect(v.phase).not.toBe('lobby');
   expect(accOf(v, gid)).toBe(G_ACC);
   expect(v.log.find((e) => e.k === 'tobot')).toMatchObject({ p: gid, pay: true });
   // In dieser Partie nicht mehr, in der nächsten Lobby ohne Sperre
@@ -50,14 +51,13 @@ test('Der Einsatz des Gastgebers fehlt: Der Gast führt dieselbe Partie weiter, 
   browser,
 }) => {
   test.setTimeout(2 * 60_000);
-  const { errors, host, guest, hid, match, net } = await stakeTable(browser);
-  net.ohne.add(H_ACC);
+  const { errors, host, guest, hid, match, net } = await stakeTable(browser, '', [H_ACC]);
   await expect.poll(() => codes(host), { timeout: 20_000 }).toEqual(['stake.unpaid']);
   await expect(host.locator('#scr-start')).toBeVisible();
   await expect.poll(() => role(guest), { timeout: 30_000 }).toBe('host');
   await expect.poll(async () => (await seat(guest, hid))?.bot).toBe(true);
+  await expect.poll(async () => (await mustView(guest)).phase).toBe('swap');
   const v = await mustView(guest);
-  expect(v.phase).not.toBe('lobby');
   expect(accOf(v, hid)).toBe(H_ACC);
   // Der Neue prüft dieselbe Partie nicht noch einmal
   const asked = net.gefragt.length;
