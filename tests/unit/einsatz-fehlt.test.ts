@@ -515,6 +515,21 @@ describe('Erst zahlen, dann geben', () => {
     expect([st.phase, seat(BEN).bot]).toEqual(['play', true]);
   });
 
+  it('lässt sich nichts geben, endet die Partie und in der Lobby fragt niemand weiter', async () => {
+    stumm();
+    await topf();
+    // Kommt im Spiel nicht vor, potStake prüft vorher: mehr Leute, als Durak erlaubt
+    for (let i = 0; i < 6; i++)
+      st.players.push({ ...structuredClone(st.players[0]), id: `b${i}`, bot: true, acc: undefined });
+    await wait(PAY.pot + PAY.poll);
+    expect(st.phase).toBe('lobby');
+    const zahl = asked().length;
+    paid(ACC(2));
+    await wait(300_000);
+    expect(asked()).toHaveLength(zahl);
+    expect(seat(BEN).bot).toBeFalsy();
+  });
+
   it('ohne klare Antwort beginnt die Partie nach 45 Sekunden wie bisher, gefragt wird weiter', async () => {
     stumm();
     await topf();

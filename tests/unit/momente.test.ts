@@ -22,7 +22,7 @@ import { botSchocken } from '../../src/bots/schocken';
 import { resultOf } from '../../src/game/result';
 import { finishRound } from '../../src/game/schnautz';
 import { reclaimSeat, takeSeat } from '../../src/game/seats';
-import { addPlayer, migrate, newState } from '../../src/game/state';
+import { addLog, addPlayer, migrate, newState } from '../../src/game/state';
 import type { Action, Card, GameKind, PaCard, State } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
 import { sanitizeState, sanitizeView } from '../../src/net/sanitize-view';
@@ -101,6 +101,14 @@ describe('Schnautz', () => {
     const vorher = JSON.stringify(st);
     expect(act(st, 'p1', { type: 'swap', h: 0, m: 0 })).not.toBeNull();
     expect(JSON.stringify(st)).toBe(vorher);
+  });
+
+  it('was vor dem eigenen Zug an act() vorbei im Verlauf stand, gehört niemandem', () => {
+    const st = table('shithead');
+    addLog(st, { k: 'shplay', p: 'h', cards: ['H4'] } as never);
+    addLog(st, { k: 'shburn', p: 'h', four: true, cnt: 4 } as never);
+    go(st, 'h', { type: 'here' });
+    expect(zahl(st, 'h')).toEqual({});
   });
 
   it('drei Asse sind ein Feuer, der Sieg mit 0 Leben zählt am Ende', () => {
@@ -394,6 +402,63 @@ describe('Rommé', () => {
     go(ki, 'h', drei, true);
     go(ki, 'h', aus);
     expect(zahl(ki, 'h')).toEqual({});
+  });
+});
+
+describe('Schocken', () => {
+  const augen = (d: number[]): (() => number) => {
+    let i = 0;
+    return () => ((d[i++] ?? 1) - 0.5) / 6;
+  };
+  /** Drei Leute, h beginnt */
+  const lage = (): State => {
+    const st = table('schocken');
+    st.sc!.order = ['h', 'p1', 'p2'];
+    st.turn = 0;
+    return st;
+  };
+  const wurf = (st: State, id: string, d: number[], ki = false): void =>
+    assert.equal(act(st, id, { type: 'scthrow' }, augen(d), ki), null);
+  /** h wirft zweimal und liegt hinten, p1 und p2 bleiben beim ersten Wurf. `ki` zieht für p1 */
+  const runde = (st: State, p1: number[], ki: { wurf?: boolean; steht?: boolean } = {}): void => {
+    wurf(st, 'h', [2, 3, 5]);
+    wurf(st, 'h', [2, 2, 1]);
+    go(st, 'h', { type: 'scstand' });
+    wurf(st, 'p1', p1, ki.wurf);
+    go(st, 'p1', { type: 'scstand' }, ki.steht);
+    wurf(st, 'p2', [6, 6, 4]);
+    go(st, 'p2', { type: 'scstand' });
+  };
+
+  it('Schock aus im ersten Wurf zählt dreifach, nicht wenn die KI warf oder stehen ließ', () => {
+    const st = lage();
+    runde(st, [1, 1, 1]);
+    expect(st.phase).toBe('end');
+    expect(['h', 'p1', 'p2'].map((id) => zahl(st, id))).toEqual([{}, { aus: 1, eins: 1, rein: 1 }, { rein: 1 }]);
+    for (const ki of [{ wurf: true }, { steht: true }]) {
+      const st = lage();
+      runde(st, [1, 1, 1], ki);
+      expect(['h', 'p1', 'p2'].map((id) => zahl(st, id))).toEqual([{}, {}, { rein: 1 }]);
+    }
+  });
+
+  it('half die KI nur in einer früheren Runde, fällt allein die saubere Hälfte weg', () => {
+    const st = lage();
+    runde(st, [6, 6, 5], { wurf: true });
+    expect(st.phase).toBe('play');
+    runde(st, [1, 1, 1]);
+    expect(['h', 'p1', 'p2'].map((id) => zahl(st, id))).toEqual([{}, { aus: 1, eins: 1 }, { rein: 1 }]);
+  });
+
+  it('gibt es nur einen Wurf, ist Stehenlassen keine Kunst', () => {
+    const st = lage();
+    wurf(st, 'h', [2, 2, 1]);
+    go(st, 'h', { type: 'scstand' });
+    wurf(st, 'p1', []);
+    // Mit dem letzten Wurf gehen die Becher hoch, erst da fallen die verdeckten Würfel
+    wurf(st, 'p2', [1, 1, 1, 6, 6, 4]);
+    expect(st.phase).toBe('end');
+    expect(zahl(st, 'p1')).toEqual({ aus: 1, rein: 1 });
   });
 });
 

@@ -275,6 +275,7 @@ export function scMe(v0: View): MeModel | MeOut | null {
 export const scSpecBase: Omit<NewTable, 'status' | 'sheet'> = {
   badge: false,
   actor: (v) => (SC.show || v.phase !== 'play' ? null : turnId(v)),
+  held: (v) => (SC.show ? shown(v) : null),
   seat: scSeat,
   center: scCenter,
   me: scMe,

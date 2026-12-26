@@ -4,6 +4,7 @@ import { $ } from '../dom';
 import { dealerId, myMoveNow } from '../helpers';
 import { quickHTML } from './shithead';
 import { CLK } from '../clock';
+import { specFor } from '../table/spec';
 import { shCanBet } from '../../game/bets';
 import { LOSER_NAME } from '../../game/games';
 import { CORE_TEXT } from '../../content/texts/ui-core';
@@ -11,9 +12,11 @@ import { BET_UI } from '../../content/texts/ui-sz-sh';
 
 export function renderTurnNote(): void {
   const el = $('#turnnote');
-  const v = App.view;
+  const now = App.view;
+  // In der Lobby muss das Stück des Spiels noch nicht da sein
+  const v = now && now.phase !== 'lobby' ? (specFor(now).held?.(now) ?? now) : null;
   let html = '';
-  if (v && v.phase !== 'lobby' && document.body.classList.contains('logopen')) {
+  if (v && document.body.classList.contains('logopen')) {
     // 4er und Bombe gehen nur kurz, deshalb liegt der Knopf direkt hier
     const quick = quickHTML(v);
     // Bei Durak ist dran, auf wen die Partie wartet, auch wer nur noch fertig sagen soll

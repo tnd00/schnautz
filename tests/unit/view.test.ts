@@ -295,7 +295,8 @@ describe('Kosmetik am vollsten Tisch (W58)', () => {
   };
   /** Verlauf voll mit der längsten erlaubten Emoji-Nachricht, damit fitView wirklich kürzen muss */
   const chatty = (st: State): void => {
-    for (let i = 0; i < LOG_LIMIT; i++) addLog(st, { k: 'chat', p: st.players[i % st.players.length].id, text: '😂'.repeat(120) });
+    for (let i = 0; i < LOG_LIMIT; i++)
+      addLog(st, { k: 'chat', p: st.players[i % st.players.length].id, text: '😂'.repeat(120) });
   };
   const measure = (st: State, where: string): number => {
     let worst = 0;

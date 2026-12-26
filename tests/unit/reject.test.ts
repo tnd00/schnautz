@@ -54,7 +54,9 @@ describe('Codeliste', () => {
   it('hat jeden Code genau einmal, alle in einer der Gruppen', () => {
     expect(new Set(REJECT_CODES).size).toBe(REJECT_CODES.length);
     for (const e of REJECT_CODES)
-      expect(e).toMatch(/^(?:any|seat|net|open|sh|dk|cb|sz|pa|sc|ro|bet|host|vote|chat|heart|stake|acc)\.[a-z][A-Za-z]+$/);
+      expect(e).toMatch(
+        /^(?:any|seat|net|open|sh|dk|cb|sz|pa|sc|ro|bet|host|vote|chat|heart|stake|acc)\.[a-z][A-Za-z]+$/,
+      );
     expect(REJECT_CODES.length).toBe(201);
   });
 
