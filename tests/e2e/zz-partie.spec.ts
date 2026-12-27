@@ -22,6 +22,8 @@ test.afterEach(closeAll);
 test.describe.configure({ mode: 'parallel' });
 
 const SHOTS = process.env.MAUMAU_SHOTS;
+/** In einer vollen Hand liegt auf der Mitte schon die nächste Karte, zu sehen ist der linke Rand */
+const RAND = { x: 9, y: 22 };
 
 interface Lage {
   phase: string;
@@ -120,11 +122,15 @@ for (const game of ['maumau', 'gier'] as const)
         const k = karten.find((c) => /B(:2)?$/.test(c)) ?? karten[0];
         if (k) {
           const karte = page.locator(`#me .mmhand .card[data-fk="${k}"]`);
-          if (i % 2) return mach('zieh Karte', () => drag(page, karte, page.locator('#center .mmpile')));
+          if (i % 2)
+            return mach('zieh Karte', async () => {
+              const b = (await karte.boundingBox())!;
+              await drag(page, { x: b.x + RAND.x, y: b.y + RAND.y }, page.locator('#center .mmpile'));
+            });
           return mach('tipp Karte, legen', async () => {
             // Eine eben gezogene Karte ist schon gewählt, ein Tipp legt sie dann
             if (!(await karte.evaluate((e) => e.classList.contains('sel')))) {
-              await tap(page, karte);
+              await tap(page, karte, RAND);
               await expect(karte).toHaveClass(/\bsel\b/, { timeout: 3000 });
               await page.waitForTimeout(GUARD_MS + 50);
             }
