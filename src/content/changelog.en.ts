@@ -28,7 +28,17 @@ export const CHANGELOG: readonly Release[] = [
         items: [
           'Rummy is here, with 110 cards and six jokers. Build runs and sets, add to everyone else’s and swipe their jokers.',
           'Your first meld needs 30 points. Until you discard, you can take back everything from your turn and rebuild it.',
+          'If you play several rounds, whoever loses one gets a donkey dropping at their seat. Right where everyone can see it.',
           'Whoever is left holding the most points is the Pack Mule. There are extra rules, up to five rounds and an AI that hates carrying cards as much as you do.',
+        ],
+      },
+      {
+        h: 'New to throw and show',
+        items: [
+          'Three new things to throw, a bomb, a leather dice cup and a donkey hat that goes straight on the head.',
+          'Two new reactions with burning aces and a joker, plus two new jester avatars.',
+          'Dice from outer space and the “Sneak Peek” card back, a magnifying glass on graph paper.',
+          'The drum roll is now a whoopee cushion. And ice dice finally sound like ice.',
         ],
       },
       {
@@ -36,6 +46,9 @@ export const CHANGELOG: readonly Release[] = [
         items: [
           'Durak has a new extra rule, cheating. Play what doesn’t fit and hope nobody notices. If someone taps the fishy card, you’re busted. Never when coins are at stake.',
           'If you restart in the middle of a game and the host drops out after that, tonight’s ranking now survives.',
+          'If someone loses their connection during a game for coins, what everyone else saw now counts. Before, stakes often just came back even though somebody had won.',
+          'If the host closes the table in the middle of a game for coins, their stake is gone and everyone else gets ranked. Before the deal, everyone gets their stake back.',
+          'When only AIs are left in Durak or Shithead, they no longer go round in circles forever.',
         ],
       },
     ],
@@ -71,7 +84,7 @@ export const CHANGELOG: readonly Release[] = [
   },
   {
     v: '2.33.0',
-    date: '2026-12-26',
+    date: '2026-12-27',
     title: 'House rules',
     groups: [
       {

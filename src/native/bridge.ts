@@ -18,6 +18,7 @@
  * 2.28 (W94): gespeicherter Tisch als `saved` auf dem Startbildschirm, zurück mit resume.
  * Konto und Ausrüstung merkt die Brücke und schickt sie an jedem Tisch einmal an den eigenen Platz.
  */
+import type { Klemmt } from './klemmt';
 import type { Meldung } from './tisch/meldung';
 import { chatText } from '../content/chat-text';
 import { APP_VERSION } from '../content/version';
@@ -382,6 +383,7 @@ type Op =
   | 'update'
   | 'tisch';
 type Msg =
+  | Klemmt
   | { e: 'ready'; state: BridgeState; bridge: number; tisch?: number }
   | { e: 'state'; state: BridgeState }
   /** W102: Der neue Stand `build` ist geladen, umgeschaltet wird erst mit dem Befehl update. Kommt mehrmals, auch nach jedem ready */
@@ -410,6 +412,8 @@ type Msg =
    * dann nicht mehr auf ihre Meldung warten. Nicht, wenn die Uhr oder ein fehlender Einsatz sie vom Platz nahm
    */
   | { e: 'left'; table: string; n: number }
+  /** Frage 106: Für diese Partie um Coins kommt von diesem Gerät sicher kein Ergebnis mehr, es zählt, was die anderen melden */
+  | { e: 'ohne'; table: string; n: number }
   /** W51: Beim Gastgeber klopft `name` an (mitten in der Partie, privater Tisch), Antwort mit dem Befehl knock */
   | { e: 'knock'; id: string; name: string; secs: number }
   /** W91: Dieses Gerät klopft selbst an und wartet höchstens `secs`. Nach einem Abriss kommt es neu, die Zeit beginnt von vorn */
@@ -1024,7 +1028,12 @@ let gap = false;
  */
 let overSeen = -1;
 /** W36: Ergebnis der eben beendeten Partie. Es wartet, bis die Zeremonie den Verlierer enthüllt hat (App.zerHide) */
-let result: (GameResult & { late?: true }) | null = null;
+type Ended = GameResult & { late?: true };
+let result: Ended | null = null;
+/** Frage 106: Dieses Ergebnis wartet noch darauf, ob der Tisch wirklich diesem Gastgeber gehört (outage.ts) */
+let unsure: Ended | null = null;
+/** Jemand anderes hat den Tisch, seine Wertung zu dieser Partie steht noch aus. Kommt sie nicht mehr, geht `ohne` hinaus */
+let turned: Ended | null = null;
 
 /**
  * W97: Die Partie, die dieses Gerät gerade mitspielt, bis ihr Ergebnis gemeldet ist (Schlüssel wie matchOf, eigener
@@ -1035,6 +1044,8 @@ interface Played {
   table: string;
   n: number;
   id: string;
+  /** Der Gastgeber ist gegangen und wartet auf einen Nachfolger (watch.leaving). Endet die App vorher, gilt es als `left` */
+  left?: true;
 }
 let played: Played | null | undefined;
 
@@ -1052,19 +1063,37 @@ function setPlaying(p: Played | null): void {
   else LS.del('played');
 }
 
+function postLeft(key: { table: string; n: number }): void {
+  post({ e: 'left', ...key });
+  setPlaying(null);
+}
+
 /** Jede Wertung geht hier hinaus, danach ist die Partie für das Gerät erledigt */
 function postResult(r: GameResult & { abort?: true; late?: true }): void {
+  const no = LS.get<{ table?: string; n?: number } | null>('ohne', null);
+  if (no?.table === r.table && no.n === r.n) return;
   post({ e: 'result', ...r });
   const p = playing();
   if (p?.table === r.table && p.n === r.n) setPlaying(null);
+}
+
+/** Das letzte Wort zu dieser Partie, auch nach einem Neustart der App */
+function postNone({ table, n }: { table: string; n: number }): void {
+  LS.set('ohne', { table, n });
+  setPlaying(null);
+  post({ e: 'ohne', table, n });
 }
 
 /**
  * Wertung einer abgebrochenen Partie für dieses Gerät. 2.30: Spielte dort am Ende die KI und niemand war gegangen, hatte
  * die Person nicht gesetzt (unpaid.ts), dann ist es nicht ihr Ergebnis (nach dem Partieende regelt das takeSeat)
  */
-function abortOf(v: View, e: Extract<LogEntry, { k: 'abort' }>): (GameResult & { abort: true }) | null {
-  return e.rk?.some(([id, , f]) => id === v.me && f === 2) ? null : abortResultOf(v, e, App.code);
+function abortOf(
+  v: View,
+  e: Extract<LogEntry, { k: 'abort' }>,
+  code = App.code,
+): (GameResult & { abort: true }) | null {
+  return e.rk?.some(([id, , f]) => id === v.me && f === 2) ? null : abortResultOf(v, e, code);
 }
 
 /** W97: Wertung der gemerkten Partie, wenn dieses Gerät ihr Ende verpasst hat */
@@ -1088,8 +1117,7 @@ function postEmote(v: View, e: Extract<LogEntry, { k: 'emote' | 'toss' }>): void
 }
 
 /** Neues aus dem Verlauf als Ereignis (W27, W28, W36). Nach Laden, Beitritt oder neuem Tisch wird nichts nachgespielt */
-function events(): void {
-  const v = App.view;
+function events(v = App.view): void {
   // W37 Fall 12: Beim Absturz des Gastgebers ist die Ansicht leer, bis der Nachfolger da ist. Sein abort-Eintrag
   // muss trotzdem als result raus, deshalb zählt der Wasserstand je Tisch weiter
   if (!v && logN >= 0 && App.code === logCode) {
@@ -1128,15 +1156,54 @@ function events(): void {
     const r = lateResult(v);
     if (r) result = { ...r, late: true };
   }
+  holdResult();
   sendResult();
+  // Wer selbst ohne Netz war, hat den Abbruch ohne Wertung geschrieben (lateReturn, lobbyFromView)
+  const open = v && !result && playing();
+  if (
+    open &&
+    open.table === matchOf(v, App.code).table &&
+    v.log.some((e) => e.k === 'abort' && !e.rk && e.m === open.n)
+  )
+    postNone(open);
   // Erst danach merken: Läuft schon die nächste Partie, gälte sonst sie
-  if (v && abortable(v) && playedSeats(v).some((p) => p.id === v.me)) setPlaying({ ...matchOf(v, App.code), id: v.me });
+  if (!v || !abortable(v) || !playedSeats(v).some((p) => p.id === v.me)) return;
+  const key = matchOf(v, App.code);
+  const p = playing();
+  if (!p?.left || p.table !== key.table || p.n !== key.n) setPlaying({ ...key, id: v.me });
 }
 
 function sendResult(): void {
-  if (!result || App.zerHide) return;
+  if (!result || result === unsure || App.zerHide) return;
   postResult(result);
-  result = null;
+  result = unsure = null;
+}
+
+/**
+ * Frage 106: War der Gastgeber selbst lange ohne Netz, hat vielleicht jemand den Tisch übernommen und die Partie anders
+ * gewertet. Sein Ergebnis geht erst hinaus, wenn das geklärt ist, sonst widersprächen sich die Meldungen und alle
+ * bekämen nur ihren Einsatz zurück. Mit Netz dauert das einen Augenblick.
+ */
+function holdResult(): void {
+  const r = result;
+  if (!r || r === unsure || App.role !== 'host' || !H.live || !H.st?.rules.stake) return;
+  unsure = r;
+  // Jetzt festhalten: Wer im Schlussablauf geht, hat den Tisch schon geschlossen, bis das Stück da ist
+  const { st, conns } = H;
+  void import('../net/handover')
+    .then((h) => h.resultSure(st, conns))
+    .catch(() => 'yes' as const)
+    .then((sure) => {
+      if (result !== r) return;
+      // `guest`: Der andere Gastgeber hat die Wertung, sie kommt über lateResult
+      if (sure !== 'yes') result = null;
+      if (sure === 'guest') turned = r;
+      unsure = null;
+      if (sure === 'no') postNone(r);
+      // Inzwischen in der Halle, der Stand nennt der App keinen Einsatz mehr
+      if (result && !App.view) result = { ...r, late: true };
+      sendResult();
+    });
 }
 
 /**
@@ -1307,6 +1374,11 @@ function check(): void {
   if (H.goAt && H.st?.phase !== 'lobby') stopAutoStart();
   // Wer noch vor der Enthüllung geht: das Ergebnis vor dem Stand ohne Tisch, denn der nimmt der App den Einsatz weg
   if (!App.view) sendResult();
+  if (turned && App.role !== 'guest') {
+    const p = playing();
+    if (p?.table === turned.table && p.n === turned.n) postNone(turned);
+    turned = null;
+  }
   const s = fresh();
   if (s) post({ e: 'state', state: s });
   arrive();
@@ -1741,7 +1813,22 @@ export function initBridge(): void {
   watch.err = (text, code) => fail(op, code ?? 'start.other', text);
   watch.act = noteYes;
   watch.own = (v) => !!ownYes(v).own;
-  watch.left = (v) => post({ e: 'left', ...matchOf(v, App.code) });
+  watch.last = events;
+  watch.left = (v) => postLeft(matchOf(v, App.code));
+  watch.leaving = (v) => {
+    const code = App.code;
+    const key = matchOf(v, code);
+    setPlaying({ ...key, id: v.me, left: true });
+    return (end) => {
+      const e = end?.log.filter((x) => x.k === 'abort').at(-1);
+      const r = end && e && abortOf(end, e, code);
+      // Die Person ist längst in der Halle, der Stand nennt der App keinen Einsatz mehr
+      if (r) postResult({ ...r, late: true });
+      else postLeft(key);
+    };
+  };
+  const p = playing();
+  if (p?.left) postLeft({ table: p.table, n: p.n });
   // Die Ablehnung zeigt der Tisch wie immer, Swift bekommt sie nur für den eigenen Zug aus der App
   watch.rej = (code, a, text, args) => {
     // W118: Ein „Bereit“ am Rundenende gilt der laufenden Partie, ihre Zusage bleibt. „Neu starten“ galt schon der nächsten
@@ -1803,4 +1890,7 @@ export function initBridge(): void {
     poke();
   });
   setInterval(check, TICK_MS);
+  // Frage 90: Klemmt der Tisch, erfährt es die App, wenn sie es ansagt
+  if ((globalThis as { schnautzNative?: { klemmt?: unknown } }).schnautzNative?.klemmt === true)
+    void import('./klemmt').then((k) => k.wache(post)).catch(() => undefined);
 }

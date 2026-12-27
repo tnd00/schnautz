@@ -6,10 +6,12 @@
  * (lobbyFromView). Nachgeladen aus host.ts, guest.ts und events.ts, nie statisch importieren (einstieg.test.ts).
  */
 import type { DataConnection, Peer } from 'peerjs';
-import { lobbyFromView, quitPlayer, unpaidSeat } from '../game/flow';
+import { abortable, abortStake } from '../game/abort';
+import { lobbyFromView, quitPlayer, toLobby, unpaidSeat } from '../game/flow';
 import { setHost, successorOf } from '../game/seats';
-import { pIdx } from '../game/state';
-import type { State, View } from '../game/types';
+import { addLog, pIdx } from '../game/state';
+import type { LogInput, State, View } from '../game/types';
+import { fitView, viewFor } from '../game/view';
 import { App } from '../ui/app';
 import { dlog } from '../ui/devlog';
 import { LS } from '../ui/storage';
@@ -36,8 +38,12 @@ import { asMessage, asSavedHost, type HostMessage, type SavedHost } from './prot
 import { sanitizeState } from './sanitize-view';
 // Trägt die Spielshow ein, bevor hier jemand den Tisch übernimmt (lobbyFromView, hostResume)
 import './show';
+import { guestNet } from './outage';
 import { keepSignal, safeDestroy } from './signal';
 import { releaseHostLock, tryHostLock } from './tablock';
+
+// Gehört zu diesem Stück, nachgeladen über handover.ts
+export { guestPulse, hostPulse, resultSure } from './outage';
 
 /** Stand für den Nachfolger: wie der Speicher des Gastgebers, dazu die Schlüssel fürs Verzeichnis (src/net/dirkeys.ts) */
 export interface Handover extends SavedHost {
@@ -131,6 +137,8 @@ interface Out {
   off: (() => void) | null;
   /** 2.30: Der Stand ohne den Wechsel, falls ihn niemand annimmt, und was nach der Übergabe kommt (hostUnpaid) */
   unpaid?: { st: State; gone: () => void };
+  /** Frage 89: Der Gastgeber geht selbst aus einer Partie um Coins, mit der Wertung vom Stand beim Gehen */
+  leave?: { gone: (end?: View) => void; abort: LogInput };
 }
 
 let out: Out | null = null;
@@ -138,17 +146,24 @@ let out: Out | null = null;
 /**
  * „Tisch verlassen“ und „Tisch auflösen“ des Gastgebers (src/ui/events.ts): Sitzt noch ein Mensch online am Tisch,
  * übernimmt der, der am längsten da ist. Sonst ist der Tisch für alle zu wie bisher. `slow` (W100): Die Uhr hat den
- * Gastgeber vom Platz genommen (src/net/call.ts).
+ * Gastgeber vom Platz genommen (src/net/call.ts). `gone` (watch.leaving) erfährt, ob jemand übernommen hat, `quit` wie
+ * bei hostClose.
  */
-export function hostLeave(why: 'leave' | 'slow' = 'leave'): void {
+export function hostLeave(why: 'leave' | 'slow' = 'leave', gone?: (end?: View) => void, quit = false): void {
   const st = H.st;
   const to = st && H.live && H.peer && !out ? successorOf(st) : null;
-  if (!st || !to) return hostClose();
+  if (!st || !to) return hostClose(quit);
+  const abort: LogInput = {
+    k: 'abort',
+    p: App.me,
+    game: st.game,
+    ...abortStake(st, App.me, st.evening?.starts ?? 0),
+  };
   setHost(st, to, why);
   // Wie bei einem Gast, der geht: in der Lobby weg, in der Partie spielt die KI. toBot lässt den Gastgeber aus
   quitPlayer(st, App.me);
   LS.del('host');
-  handOff();
+  handOff(undefined, gone && { gone, abort });
 }
 
 /**
@@ -172,7 +187,7 @@ export function hostUnpaid(gone: () => void): void {
  * Der Stand nennt einen anderen als Gastgeber (hostCommit oder hostLeave). Abkoppeln, damit keine KI zieht, keine Uhr
  * läuft, nichts gespeichert wird und ein neuer Tisch in diesem Tab nichts stört, dann den Stand an den Nachfolger.
  */
-export function handOff(unpaid?: Out['unpaid']): void {
+export function handOff(unpaid?: Out['unpaid'], leave?: Out['leave']): void {
   const st = H.st;
   const peer = H.peer;
   if (!st || !peer || st.host === App.me || out) return;
@@ -193,6 +208,7 @@ export function handOff(unpaid?: Out['unpaid']): void {
     timer: null,
     off: null,
     unpaid,
+    leave,
   };
   stopHostClocks();
   dropKnock();
@@ -227,6 +243,7 @@ function done(o: Out): void {
   if (o.timer) clearTimeout(o.timer);
   o.off?.();
   dlog('net', 'Übergabe bestätigt, der Tisch zieht um');
+  o.leave?.gone();
   dropKeys(o.code);
   o.conns.forEach((c) => hostSend(c, { t: 'moving', to: o.to }));
   // Kurz warten, damit `moving` noch rausgeht
@@ -292,6 +309,13 @@ function failed(o: Out): void {
   }
   if (o.unpaid && stillHere(o)) return stay(o, o.unpaid.st);
   out = null;
+  if (o.leave) {
+    // Niemand hat übernommen, also war es doch ein Auflösen: Wer noch verbunden ist, meldet dieselbe Wertung (hostClose)
+    addLog(st, o.leave.abort);
+    toLobby(st, true);
+    o.conns.forEach((c, id) => hostSend(c, { t: 'state', s: fitView(viewFor(st, id)) }));
+    o.leave.gone(viewFor(st, o.me));
+  }
   o.conns.forEach((c) => hostSend(c, { t: 'closed' }));
   safeDestroy(o.peer, 400);
   forget(o.code);
@@ -354,21 +378,32 @@ export function heirMoving(): void {
   heirTake();
 }
 
-/** Rang beim Rückfall nach einem Absturz: 0 der Nachfolger, 1 der danach usw., -1 gar nicht (KI, offline, weg) */
-export function heirRank(v: View, me: string): number {
-  const skip = new Set([v.host]);
-  for (let r = 0; ; r++) {
-    const s = successorOf({ ...v, players: v.players.filter((p) => !skip.has(p.id)) });
-    if (!s) return -1;
-    if (s === me) return r;
-    skip.add(s);
+/** Wer nach einem Absturz übernehmen kann, der Nachfolger zuerst */
+function heirsOf(v: View): string[] {
+  const out: string[] = [];
+  for (;;) {
+    const s = successorOf({ ...v, players: v.players.filter((p) => p.id !== v.host && !out.includes(p.id)) });
+    if (!s) return out;
+    out.push(s);
   }
 }
+
+/** Rang beim Rückfall nach einem Absturz: 0 der Nachfolger, 1 der danach usw., -1 gar nicht (KI, offline, weg) */
+export const heirRank = (v: View, me: string): number => heirsOf(v).indexOf(me);
+
+/** Läuft in dieser Ansicht eine Partie um Coins? */
+const forCoins = (v: View): boolean => !!v.rules.stake && abortable(v);
+
+/**
+ * Darf die Partie mit dem ganzen Stand weitergehen? Um Coins nur mit `moving`: Kam die Bestätigung nicht an, hat der
+ * alte Gastgeber sie nach ACK_MS abgebrochen und so gemeldet. Ein anderes Ende widerspräche dem.
+ */
+const mayGoOn = (): boolean => !!G.heir && (moving || !G.last || !forCoins(G.last));
 
 /** Übernehmen, sobald der alte Gastgeber seinen Peer zu hat (dann ist der Code frei), höchstens nach CLOSE_WAIT_MS. */
 export function heirTake(): void {
   const h = G.heir;
-  if (!h || taking || App.role !== 'guest') return;
+  if (!h || taking || App.role !== 'guest' || !mayGoOn()) return;
   G.heir = null;
   moving = false;
   taking = true;
@@ -386,13 +421,24 @@ export function heirTake(): void {
  * Nachfolger in der Zeit neu oder geht er, kennt er keine Ansicht mehr: Dann kommt nach HEIR_STEP_MS der Nächste dran,
  * aber nur, wenn unter dem Code noch niemand antwortet. Mit dem ganzen Stand aus einer abgebrochenen Übergabe geht
  * sogar die Partie weiter.
+ * Frage 106: Wer in einer Partie um Coins selbst ohne Netz war (outage.ts), kennt ihren Ausgang vielleicht nicht. Er
+ * stellt sich hinter alle anderen und wertet nicht. Ohne Netz übernimmt dort niemand.
  */
 export async function hostLost(lost: number, notFound: boolean, ms: number): Promise<void> {
   const v = G.last;
   if (!v || App.role !== 'guest' || taking || G.stopped) return;
-  if (G.heir) return heirTake();
-  const rank = heirRank(v, App.me);
-  if (rank < 0 || !hostGone(lost - rank * HEIR_STEP_MS, notFound, ms)) return;
+  if (mayGoOn()) return heirTake();
+  G.heir = null;
+  const heirs = heirsOf(v);
+  let rank = heirs.indexOf(App.me);
+  const net = forCoins(v) ? guestNet() : null;
+  if (rank < 0 || net?.off) return;
+  if (net?.away && heirs.length > 1) {
+    // Ab der Rückkehr gerechnet, sonst machte gerade die Lücke ihn zum Schnellsten
+    rank += heirs.length;
+    lost = net.since;
+  }
+  if (!hostGone(lost - rank * HEIR_STEP_MS, notFound, ms)) return;
   if (rank > 0) {
     taking = true;
     const live = await probeHost(App.code).finally(() => (taking = false));
@@ -401,10 +447,11 @@ export async function hostLost(lost: number, notFound: boolean, ms: number): Pro
   }
   const now = Date.now();
   // W31: Wer eben noch online war, behält den Platz, bis er sich beim neuen Gastgeber meldet
-  const st = lobbyFromView({ ...v, evening: v.evening ?? G.evening ?? undefined }, App.me, now, now + REJOIN_MS);
+  const seen = { ...v, evening: v.evening ?? G.evening ?? undefined };
+  const st = lobbyFromView(seen, App.me, now, now + REJOIN_MS, net?.away);
   // Wer sich nicht wieder meldet, geht nach der üblichen Frist aus der Lobby (hostHeartbeat)
   for (const p of st.players) if (!p.bot && p.id !== App.me) p.offSince = now;
-  dlog('net', 'Gastgeber weg, dieser Platz übernimmt den Tisch');
+  dlog('net', `Gastgeber weg, dieser Platz übernimmt den Tisch${net?.away ? ' ohne Wertung, er war selbst weg' : ''}`);
   const h: Handover = {
     code: App.code,
     me: App.me,

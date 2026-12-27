@@ -33,6 +33,11 @@ function pruef(st: State, around: boolean): void {
   const alle = alleKarten(st);
   if (alle.length !== 110 || new Set(alle).size !== 110) throw new Error(`Karten: ${alle.length}`);
   for (const f of ro(st).figs) if (!gueltig(f, around)) throw new Error(`Figur: ${JSON.stringify(f)}`);
+  // Bricht jemand ab, zählt im laufenden Zug die Hand nach dem Ziehen, auch mitten im Auslegen und Tauschen
+  const S = ro(st);
+  const id = st.players[st.turn]?.id;
+  if (S.base && -roLogic.pts(st, id) !== 1000 * S.sum[id] + S.base.hand.length)
+    throw new Error(`Abbruch: ${roLogic.pts(st, id)} statt ${S.base.hand.length} Karten`);
 }
 
 interface Bilanz {

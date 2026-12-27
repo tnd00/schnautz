@@ -21,6 +21,13 @@ export const watch: {
   own?: (v: View) => boolean;
   /** Frage 87: Die Person verlässt selbst eine laufende Partie um Coins, die Ansicht steht noch (leaveTable) */
   left?: (v: View) => void;
+  /**
+   * Dasselbe beim Gastgeber mit Nachfolger. Ob es Gehen oder Auflösen war, zeigt erst die Übergabe: ohne `end` hat
+   * jemand übernommen, sonst steht darin der Abbruch (src/net/handover.ts)
+   */
+  leaving?: (v: View) => (end?: View) => void;
+  /** Letzter Stand, bevor der Tisch hier weg ist. Ein Ablauf kann ihn noch zurückhalten, dann stünde er nie in App.view */
+  last?: (v: View) => void;
   /** W91: Dieses Gerät klopft gerade selbst an und wartet auf den Gastgeber (src/net/guest.ts) */
   knocking?: () => void;
   /** W51: Jemand klopft beim Gastgeber an, und die Anfrage endet (src/net/knock.ts) */

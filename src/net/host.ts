@@ -8,6 +8,7 @@ import { loadPeer, peerLib } from './peerlib';
 import { hostAutoNext, nextFor, stopAutoNext } from './autonext';
 import { botChatter, botTick, fastOn, resetBots } from './bots';
 import { clockFor, hostClock, noteMemo, resetClock } from './clock';
+import { abortable } from '../game/abort';
 import { act, soundOk } from '../game/actions';
 import { DK_LOOK_MS, EMOTE_HOST_WINDOW_MS, REMATCH_ANN_MS, shWinMs, TOSS_HOST_WINDOW_MS } from '../game/constants';
 import { checkReady, lateReturn, quitPlayer } from '../game/flow';
@@ -28,7 +29,7 @@ import { newEvening } from '../game/evening';
 import { cosmeticOnly, migrate, newState, pIdx, removePlayer } from '../game/state';
 import type { Action, GameKind, LogEntry, State, View } from '../game/types';
 import { fitView, viewFor } from '../game/view';
-import { App } from '../ui/app';
+import { App, watch } from '../ui/app';
 import { applyView } from '../ui/apply';
 import { num, type Timer } from '../ui/dom';
 import { resetTableUI } from '../ui/reset';
@@ -778,6 +779,8 @@ function hostHeartbeat(): void {
   if (App.role !== 'host' || !st || !H.live) return;
   beat(App.code);
   dirSync();
+  // Frage 106: War dieses Gerät um Coins selbst zu lange ohne Netz? (outage.ts)
+  if (st.rules.stake && st.phase !== 'lobby') void import('./handover').then((m) => m.hostPulse()).catch(() => 0);
   const now = Date.now();
   let changed = false;
   st.players.slice().forEach((p) => {
@@ -829,7 +832,7 @@ function hostView(st: State, pid: string, own = false): View {
   return own ? v : fitView(v);
 }
 
-function hostOwnView(st: State): View {
+export function hostOwnView(st: State): View {
   const v = hostView(st, App.me, true);
   if (v.sh?.win) v.sh.win.at = num(st.sh?.win?.until);
   return v;
@@ -1027,7 +1030,18 @@ export function dropKnock(): void {
   if (H.knock) void import('./knock').then((k) => k.knockDrop());
 }
 
-export function hostClose(): void {
+/**
+ * `quit`: Die Person löst den Tisch selbst auf (Frage 89). Mitten in einer Partie um Coins zählt das wie „Zur Lobby“:
+ * Alle bekommen erst den Abbruch mit der Wertung, dann `closed`, auch das eigene Gerät liest sie dort.
+ */
+export function hostClose(quit = false): void {
+  const st = H.st;
+  if (quit && st?.rules.stake && abortable(st)) {
+    act(st, App.me, { type: 'tolobby' });
+    logStats(false);
+    H.conns.forEach((conn, pid) => hostSend(conn, { t: 'state', s: hostView(st, pid) }));
+    watch.last?.(hostOwnView(st));
+  }
   dropKnock();
   dirSync(true);
   H.conns.forEach((conn) => hostSend(conn, { t: 'closed' }));

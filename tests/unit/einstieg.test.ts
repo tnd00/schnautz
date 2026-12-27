@@ -109,6 +109,11 @@ describe('Einstiegsstück', () => {
     expect(SOURCES.find((s) => s.f === 'native/bridge.ts')?.text).toMatch(/import\('\.\/tisch\/index'\)/);
   });
 
+  it('lädt die Wache für klemmende Tische (klemmt.ts) nie statisch', () => {
+    expect(staticImports(/(?:^|\/)klemmt$/)).toEqual([]);
+    expect(SOURCES.find((s) => s.f === 'native/bridge.ts')?.text).toMatch(/import\('\.\/klemmt'\)/);
+  });
+
   it('lädt die Bilder der Zustandszeichen (sign-pics.ts) nur per import() aus sign.ts nach', () => {
     expect(staticImports(/(?:^|\/)sign-pics$/)).toEqual([]);
     // Sonst prüfte der Fall nichts mehr, wenn das Stück umbenannt würde
@@ -168,6 +173,8 @@ describe('Einstiegsstück', () => {
 
   it('lädt den Gastgeber-Wechsel (W27, src/net/handover.ts) nur nach', () => {
     expect(staticImports(/(?:^|\/)handover$/)).toEqual([]);
+    // Die Messung zu Frage 106 gehört zum selben Stück
+    expect([...new Set(staticImports(/(?:^|\/)outage$/).map((h) => h.split(':')[0]))]).toEqual(['net/handover.ts']);
   });
 
   it('lädt die Uhren um den Einsatz (W100, src/net/call.ts) nur nach', () => {

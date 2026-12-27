@@ -26,7 +26,10 @@ const PC = ['1280x860', '1280x720', '1024x768'];
 const SHOTS = process.env.ROMME_SHOTS;
 type Fall = 'leer' | 'voll' | 'hand' | 'klopfen';
 
-/** Tisch zu sechst, ich bin dran und habe gezogen. `leer`: alle anderen mit einer Karte, also Etikett an jeder Kachel. `voll`: 18 Figuren mit 72 Karten, `hand`: 20 Handkarten */
+/**
+ * Tisch zu sechst, ich bin dran und habe gezogen. `leer`: alle anderen mit einer Karte, also Etikett an jeder Kachel. `voll`: 18
+ * Figuren mit 72 Karten, `hand`: 20 Handkarten. Diese beiden in Runde 5 von 5 mit dreistelligen Punkten und Bollen bei allen
+ */
 const stelle = (page: Page, fall: Fall): Promise<void> =>
   page.evaluate((fall) => {
     const s = window.__schnautz!;
@@ -67,6 +70,10 @@ const stelle = (page: Page, fall: Fall): Promise<void> =>
     S.ops = [];
     S.pts = 0;
     S.owe = 0;
+    const spaet = fall === 'voll' || fall === 'hand';
+    const je = (n: number): Record<string, number> => Object.fromEntries(ids.map((id) => [id, n]));
+    st.rules.ro = { ...st.rules.ro!, rounds: spaet ? 5 : 1 };
+    Object.assign(S, { r: spaet ? 5 : 1, sum: je(spaet ? 345 : 0), bollen: je(spaet ? 4 : 0) });
     S.drew = { from: 'deck' };
     S.base = { hand: [...S.P[s.App.me]], figs: structuredClone(figs) };
     S.t++;
@@ -80,6 +87,25 @@ const stelle = (page: Page, fall: Fall): Promise<void> =>
     }
     s.hostCommit();
   }, fall);
+
+/** Karten, Punkte und Bollen in einer Zeile: an der Kachel nicht breiter als sie, am eigenen Platz nicht abgeschnitten */
+const pillenFunde = (page: Page): Promise<string[]> =>
+  page.evaluate(() => {
+    const out: string[] = [];
+    const { App } = window.__schnautz!;
+    const mit = !!App.view?.ro?.bollen?.[App.me];
+    for (const x of document.querySelectorAll<HTMLElement>('#opps > .opp .val, #me .mehead .pill')) {
+      const o = x.closest<HTMLElement>('.opp, .mehead')!;
+      if (mit && !/🟤\d/.test(x.textContent!)) out.push(`Bollen fehlen: „${x.textContent}“`);
+      if (x.offsetWidth > o.clientWidth || x.scrollWidth > x.clientWidth + 1)
+        out.push(`„${x.textContent}“ ${x.offsetWidth} px breit, Platz ist ${o.clientWidth}`);
+      const r = document.createRange();
+      r.selectNodeContents(x);
+      if (new Set([...r.getClientRects()].map((y) => Math.round(y.bottom / 6))).size > 1)
+        out.push(`„${x.textContent}“ bricht um`);
+    }
+    return out;
+  });
 
 /** Was fitFindings nicht sieht: Figuren außerhalb des Felds oder übereinander, Karten zu klein oder auf Stapel und Knopf */
 const feldFunde = (page: Page): Promise<string[]> =>
@@ -142,7 +168,11 @@ async function miss(page: Page, sizes: string[], label: string): Promise<void> {
       await page.waitForTimeout(450);
       let last: string[] = [];
       const all = async (): Promise<string[]> =>
-        (last = [...(await fitFindings(page, ['#me .actions', '#me .rohand', '#center'])), ...(await feldFunde(page))]);
+        (last = [
+          ...(await fitFindings(page, ['#me .actions', '#me .rohand', '#center'])),
+          ...(await feldFunde(page)),
+          ...(await pillenFunde(page)),
+        ]);
       await expect
         .poll(all, { timeout: 3000 })
         .toEqual([])
@@ -165,29 +195,34 @@ async function tischZuSechst(page: Page): Promise<void> {
   await expect(page.locator('#table[data-game=romme] .rohand .card').first()).toBeVisible({ timeout: 15_000 });
 }
 
-/** Ich mache aus, die anderen sitzen auf vollen Händen und tragen lange Namen. Eine Runde heißt Partieende */
-const machAus = (page: Page, rounds: number): Promise<void> =>
-  page.evaluate((rounds) => {
-    const s = window.__schnautz!;
-    const st = s.H.st!;
-    const S = st.ro!;
-    const me = s.App.me;
-    st.rules.ro = { ...st.rules.ro!, rounds };
-    st.players.forEach((p, i) => {
-      if (p.id !== me) p.name = `Maximiliane-Ros${i}`;
-    });
-    const alle = [...Object.values(S.P).flat(), ...S.pile, ...S.deck, ...S.figs.flatMap((f) => f.c)];
-    const hand = alle.splice(alle.indexOf('H4'), 1);
-    S.P = Object.fromEntries(st.players.map((p) => [p.id, p.id === me ? hand : alle.splice(0, 19)]));
-    S.pile = alle.splice(0, 1);
-    Object.assign(S, { deck: alle, figs: [], ops: [], owe: 0, pts: 0, open: st.players.map((p) => p.id) });
-    S.drew = { from: 'deck' };
-    S.base = { hand: [...hand], figs: [] };
-    st.turn = st.players.findIndex((p) => p.id === me);
-    const e = s.act(st, me, { type: 'rodrop', card: 'H4' });
-    if (e) throw new Error(JSON.stringify(e));
-    s.hostCommit();
-  }, rounds);
+/** Ich mache in Runde `r` aus, die anderen sitzen auf vollen Händen und tragen lange Namen, bei mehreren Runden alle auch Bollen */
+const machAus = (page: Page, rounds: number, r: number): Promise<void> =>
+  page.evaluate(
+    ([rounds, r]) => {
+      const s = window.__schnautz!;
+      const st = s.H.st!;
+      const S = st.ro!;
+      const me = s.App.me;
+      st.rules.ro = { ...st.rules.ro!, rounds };
+      st.players.forEach((p, i) => {
+        if (p.id !== me) p.name = `Maximiliane-Ros${i}`;
+      });
+      const alle = [...Object.values(S.P).flat(), ...S.pile, ...S.deck, ...S.figs.flatMap((f) => f.c)];
+      const hand = alle.splice(alle.indexOf('H4'), 1);
+      S.P = Object.fromEntries(st.players.map((p) => [p.id, p.id === me ? hand : alle.splice(0, 19)]));
+      S.pile = alle.splice(0, 1);
+      const je = (n: number): Record<string, number> => Object.fromEntries(st.players.map((p) => [p.id, n]));
+      if (rounds > 1) Object.assign(S, { r, sum: je(123), bollen: je(2) });
+      Object.assign(S, { deck: alle, figs: [], ops: [], owe: 0, pts: 0, open: st.players.map((p) => p.id) });
+      S.drew = { from: 'deck' };
+      S.base = { hand: [...hand], figs: [] };
+      st.turn = st.players.findIndex((p) => p.id === me);
+      const e = s.act(st, me, { type: 'rodrop', card: 'H4' });
+      if (e) throw new Error(JSON.stringify(e));
+      s.hostCommit();
+    },
+    [rounds, r] as const,
+  );
 
 async function missBlatt(page: Page, sizes: string[], label: string): Promise<void> {
   const blatt = page.locator('#overlay .paper.result');
@@ -207,7 +242,7 @@ async function missBlatt(page: Page, sizes: string[], label: string): Promise<vo
 }
 
 /** Hinter dem Blatt liegen die Resthände offen in den Kacheln, bei 19 Karten sechs und eine Zahl, nichts davon abgeschnitten */
-async function missReste(page: Page, sizes: string[]): Promise<void> {
+async function missReste(page: Page, sizes: string[], label: string): Promise<void> {
   await page.locator('#overlay [data-act=peek]').click();
   await expect(page.locator('#opps .roshow').first()).toBeVisible();
   for (const s of sizes) {
@@ -216,6 +251,7 @@ async function missReste(page: Page, sizes: string[]): Promise<void> {
     await page.waitForTimeout(500);
     const last = [
       ...(await fitFindings(page, ['#center'])),
+      ...(await pillenFunde(page)),
       ...(await page.evaluate(() => {
         const out: string[] = [];
         for (const o of document.querySelectorAll<HTMLElement>('#opps > .opp')) {
@@ -245,9 +281,9 @@ async function missReste(page: Page, sizes: string[]): Promise<void> {
         return out;
       })),
     ];
-    const body = await page.screenshot(SHOTS ? { path: `${SHOTS}/reste-${s}.png` } : {});
-    if (last.length) await test.info().attach(`reste-${s}`, { body, contentType: 'image/png' });
-    expect.soft(last, `Reste ${s}`).toEqual([]);
+    const body = await page.screenshot(SHOTS ? { path: `${SHOTS}/${label}-${s}.png` } : {});
+    if (last.length) await test.info().attach(`${label}-${s}`, { body, contentType: 'image/png' });
+    expect.soft(last, `${label} ${s}`).toEqual([]);
   }
 }
 
@@ -277,18 +313,23 @@ test('Rommé passt am PC ohne Scrollen, leer, voll und mit großer Hand', async 
   expect(errors.list).toEqual([]);
 });
 
-for (const rounds of [3, 1]) {
-  test(`Rommé: Blatt am ${rounds > 1 ? 'Rundenende' : 'Partieende'} mit vollen Händen und langen Namen`, async ({
+for (const [rounds, r] of [
+  [3, 1],
+  [1, 1],
+  [3, 3],
+]) {
+  const ende = r === rounds;
+  test(`Rommé: Blatt am ${ende ? 'Partieende' : 'Rundenende'} mit vollen Händen und langen Namen, Runde ${r} von ${rounds}`, async ({
     browser,
   }) => {
     test.setTimeout(2 * 60_000);
     const errors = new Errors();
     const page = errors.watch(await (await phone(browser)).newPage(), 'handy');
     await tischZuSechst(page);
-    await machAus(page, rounds);
-    await missBlatt(page, ['390x844', '375x548', '360x640'], `blatt-${rounds}`);
+    await machAus(page, rounds, r);
+    await missBlatt(page, ['390x844', '375x548', '360x640'], `blatt-${rounds}-${r}`);
     // Nach einer Runde liefe hier schon die Uhr zur nächsten
-    if (rounds === 1) await missReste(page, ['360x640', '375x548', '390x844', '1280x860']);
+    if (ende) await missReste(page, ['360x640', '375x548', '390x844', '1280x860'], `reste-${rounds}`);
     expect(errors.list).toEqual([]);
   });
 }
@@ -387,3 +428,100 @@ test('Rommé per Tippen: ziehen, wählen, anlegen, zurücknehmen, ablegen', asyn
   await expect.poll(async () => (await ro()).pile.at(-1)).toBe('S8:2');
   expect(errors.list).toEqual([]);
 });
+
+/**
+ * Führt einen Zug aus und hält jeden Flug aus `soll` an fünf Stellen an: Über der Mitte der Karte darf dort keine andere Karte
+ * und keine Fläche der Mitte liegen. Karten in #fly heißen „flug:offen“ oder „flug:Rücken“
+ */
+const flugFunde = (page: Page, wer: 'ich' | 'andere', a: Record<string, unknown>, soll: string[]): Promise<string[]> =>
+  page.evaluate(
+    async ({ wer, a, soll }) => {
+      const s = window.__schnautz!;
+      const out: string[] = [];
+      const offen = new Set(soll);
+      const fluege: { k: string; el: HTMLElement; an: Animation }[] = [];
+      const alt = Element.prototype.animate;
+      Element.prototype.animate = function (...x) {
+        const an = alt.apply(this, x);
+        const el = this as HTMLElement;
+        const flug = !!el.closest('#fly');
+        const k = flug ? `flug:${el.classList.contains('back') ? 'Rücken' : 'offen'}` : (el.dataset.fk ?? '');
+        if (offen.delete(k) && !flug && fluege.push({ k, el, an }) === 1)
+          // Erst wenn alle Flüge dieses Zugs stehen, dann alle zur selben Zeit. Kreuzen sich zwei, darf eine oben liegen
+          queueMicrotask(() => {
+            for (const f of fluege) f.an.pause();
+            for (const t of [10, 40, 80, 140, 220]) {
+              for (const f of fluege) f.an.currentTime = t;
+              for (const f of fluege) {
+                const r = f.el.getBoundingClientRect();
+                const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+                if (!top || fluege.some((x) => x.el.contains(top)) || !top.closest('#center, #me .card')) continue;
+                out.push(
+                  `${f.k} nach ${t} ms unter ${top.closest('[data-fk]')?.getAttribute('data-fk') ?? top.className}`,
+                );
+              }
+            }
+            for (const f of fluege) f.an.finish();
+          });
+        return an;
+      };
+      const st = s.H.st!;
+      const id = wer === 'ich' ? s.App.me : st.players[st.turn].id;
+      const why = s.act(st, id, a as never);
+      if (why) out.push(`abgelehnt: ${JSON.stringify(why)}`);
+      s.hostCommit();
+      for (let i = 0; i < 50 && offen.size; i++) await new Promise((r) => setTimeout(r, 100));
+      await new Promise((r) => setTimeout(r, 600));
+      Element.prototype.animate = alt;
+      return [...out, ...[...offen].map((k) => `${k} flog nicht`)];
+    },
+    { wer, a, soll },
+  );
+
+for (const [width, height] of [
+  [390, 844],
+  [1280, 860],
+]) {
+  test(`Rommé: Karten fliegen über Figuren und Mitte, nicht darunter durch, ${width}x${height}`, async ({
+    browser,
+  }) => {
+    const errors = new Errors();
+    const page = errors.watch(await (await phone(browser)).newPage(), 'handy');
+    await tischZuSechst(page);
+    await page.setViewportSize({ width, height });
+    await stelle(page, 'voll');
+    // In der ersten Reihe liegt ein Joker, die Karte dafür habe ich
+    const ab = await page.evaluate(() => {
+      const s = window.__schnautz!;
+      const S = s.H.st!.ro!;
+      const h = S.P[s.App.me];
+      S.figs[0].c[1] = h.find((c) => c.startsWith('X')) ?? 'X1';
+      S.P[s.App.me] = ['C3', ...h.filter((c) => !c.startsWith('X'))];
+      S.base = { hand: [...S.P[s.App.me]], figs: structuredClone(S.figs) };
+      s.hostCommit();
+      return { joker: S.figs[0].c[1], weg: S.P[s.App.me].at(-1)! };
+    });
+    await page.waitForTimeout(600);
+    const flug = async (...x: [wer: 'ich' | 'andere', a: Record<string, unknown>, soll: string[]]): Promise<void> =>
+      expect.soft(await flugFunde(page, ...x), JSON.stringify(x[1])).toEqual([]);
+    await flug('ich', { type: 'roswap', f: 1, card: 'C3' }, ['fig:C3', `hand:${ab.joker}`]);
+    await flug('ich', { type: 'roback' }, ['hand:C3', `fig:${ab.joker}`]);
+    await flug('ich', { type: 'rodrop', card: ab.weg }, [`pile:${ab.weg}`]);
+    await flug('andere', { type: 'rodraw', from: 'pile' }, ['flug:offen']);
+    // Und ich ziehe vom Stapel
+    const zieh = await page.evaluate(() => {
+      const s = window.__schnautz!;
+      const st = s.H.st!;
+      const S = st.ro!;
+      st.turn = st.players.findIndex((p) => p.id === s.App.me);
+      delete S.drew;
+      delete S.base;
+      S.t++;
+      s.hostCommit();
+      return S.deck.at(-1)!;
+    });
+    await page.waitForTimeout(600);
+    await flug('ich', { type: 'rodraw', from: 'deck' }, [`hand:${zieh}`]);
+    expect(errors.list).toEqual([]);
+  });
+}

@@ -239,9 +239,12 @@ const LATE_STARTS = 1000;
  */
 export function lateReturn(st: State, me: string): void {
   if (!st.players.some((p) => !p.bot && p.id !== me)) return;
-  (st.evening ??= newEvening()).starts += LATE_STARTS;
+  const ev = (st.evening ??= newEvening());
+  const m = ev.starts;
+  ev.starts += LATE_STARTS;
   if (!st.rules.stake || !abortable(st)) return;
-  addLog(st, { k: 'abort', p: me, game: st.game });
+  // Mit Nummer, aber ohne Wertung: Für diese Partie kommt hier kein Ergebnis mehr (`ohne` in bridge.ts)
+  addLog(st, { k: 'abort', p: me, game: st.game, m });
   toLobby(st, true);
 }
 
@@ -250,8 +253,9 @@ export function lateReturn(st: State, me: string): void {
  * ihre IDs, Namen, KIs, Bilanz, Krone, Regeln und Spiel bleiben, die Partie ist weg (die Ansicht kannte fremde Karten
  * nicht). Alle Menschen außer `me` sitzen offline, bis sie sich neu melden, auch der alte Gastgeber auf seinem Platz.
  * Wer in der Ansicht online war, behält den Platz bis `until` (W31, `awaitReturn`, Zeit `now` beim neuen Gastgeber).
+ * `away`: `me` war selbst ohne Netz, eine Partie um Coins endet dann ohne Wertung (Frage 106).
  */
-export function lobbyFromView(v: View, me: string, now = 0, until = now): State {
+export function lobbyFromView(v: View, me: string, now = 0, until = now, away = false): State {
   const players = structuredClone(v.players).map((p) => ({ ...p, ready: false }));
   players.forEach((p) => delete p.offSince);
   const st: State = {
@@ -283,8 +287,10 @@ export function lobbyFromView(v: View, me: string, now = 0, until = now): State 
     ev.starts = Math.max(ev.starts, starts ?? games + (v.phase === 'over' ? 0 : 1));
   }
   // Nur der Nachfolger wertet die abgebrochene Partie mit Einsatz, aus seiner Ansicht, der alte Gastgeber zuletzt
-  if (abortable(v) && v.rules.stake)
-    addLog(st, { k: 'abort', p: v.host, game: st.game, ...abortStake(v, v.host, st.evening?.starts ?? 0) });
+  if (abortable(v) && v.rules.stake) {
+    const m = st.evening?.starts ?? 0;
+    addLog(st, { k: 'abort', p: v.host, game: st.game, ...(away ? { m } : abortStake(v, v.host, m)) });
+  }
   awaitReturn(st, me, now, until);
   st.players.forEach((p) => (p.online = !!p.bot || p.id === me));
   toLobby(st, true);

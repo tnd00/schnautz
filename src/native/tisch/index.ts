@@ -469,6 +469,8 @@ export function command(x: Record<string, unknown>): void {
       if (x.art === 'wurf') return swipe(x.id, x.a, x.v);
       // Q27: Eine Karte hebt sich vom Tisch, ein Knopf wird gehalten oder losgelassen. Beides klingt nur
       if (x.art === 'heben') sfx('lift', 0.8);
+      // Q26: Die App lehnt den Tipp schon selbst ab und zeigt den Grund, hier klingt es nur
+      else if (x.art === 'nein') sfxCalm('nope', 400);
       else if (x.art === 'halten' && S.on && App.view) GAMES[App.view.game]?.halten?.(App.view, x.id, x.an === true);
       return;
     case 'ablegen':

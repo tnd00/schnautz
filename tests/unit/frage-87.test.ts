@@ -37,6 +37,8 @@ async function geht(st: State, me: string, ...wie: Parameters<typeof leaveTable>
   Object.assign(App, { me, role: me === 'h' ? 'host' : 'guest', code: 'ABCDE', view: viewFor(st, me) });
   const left: unknown[] = [];
   watch.left = (v) => left.push(matchOf(v, App.code));
+  // Der Gastgeber meldet es erst nach der Übergabe (Frage 89, funkloch.test.ts), hier zählt nur, dass sie davon weiß
+  watch.leaving = (v) => (left.push(matchOf(v, App.code)), () => undefined);
   leaveTable(...wie);
   await vi.waitFor(() => expect(App.view).toBeNull());
   return left;
@@ -49,22 +51,20 @@ beforeEach(() => {
 });
 afterEach(() => {
   delete watch.left;
+  delete watch.leaving;
   Object.assign(App, { me: '', role: null, code: '', view: null });
   vi.unstubAllGlobals();
 });
 
-it('Gast und Gastgeber melden die laufende Partie wie in `result`, der Gastgeber mit und ohne Nachfolger', async () => {
-  for (const [me, online] of [
-    ['p1', true],
-    ['h', true],
-    ['h', false],
-  ] as const) {
+it('Gast und Gastgeber mit Nachfolger melden die laufende Partie wie in `result`', async () => {
+  for (const me of ['p1', 'h']) {
     const st = tisch(true);
-    st.players.forEach((p) => (p.online = p.id === 'h' || online));
+    st.players.forEach((p) => (p.online = true));
     hostLeave.mockClear();
     const [m, ...mehr] = (await geht(st, me)) as { table: string; n: number }[];
     expect(mehr).toEqual([]);
-    expect(hostLeave).toHaveBeenCalledTimes(me === 'h' && online ? 1 : 0);
+    if (me === 'h') expect(hostLeave).toHaveBeenCalledExactlyOnceWith(undefined, expect.any(Function), true);
+    else expect(hostLeave).not.toHaveBeenCalled();
     expect(m, me).toEqual(matchOf(viewFor(st, me), 'ABCDE'));
     expect(m.table).toMatch(/^ABCDE-\d+$/);
     // Das Beispiel für die App hat dieselben Felder

@@ -13,13 +13,14 @@ export function botReady(v: View): Action | null {
 }
 
 /** Nächster Zug der KI auf Basis ihrer eigenen Ansicht. `null` heißt: gerade nichts zu tun. */
-export function botDecide(v: View | null, rng?: Rng, lvl: BotLevel = 'normal'): Action | null {
+/** `loose`: Das Endspiel dreht sich im Kreis (`isLoop` in net/pace.ts), die Karte fällt per Los */
+export function botDecide(v: View | null, rng?: Rng, lvl: BotLevel = 'normal', loose = false): Action | null {
   if (!v || v.phase === 'lobby') return null;
   const ready = botReady(v);
   if (ready) return ready;
   switch (v.game) {
     case 'shithead':
-      return botShithead(v, rng, lvl);
+      return botShithead(v, rng, lvl, loose);
     case 'schnautz':
       return botSchnautz(v, rng, lvl);
     case 'durak':
@@ -27,7 +28,7 @@ export function botDecide(v: View | null, rng?: Rng, lvl: BotLevel = 'normal'): 
     case 'pasch':
     case 'schocken':
     case 'romme':
-      return botOf(v.game)?.(v, rng, lvl) ?? null;
+      return botOf(v.game)?.(v, rng, lvl, loose) ?? null;
     default:
       return unreachable(v.game);
   }

@@ -3,6 +3,7 @@
  * danach bewegt sich das echte Element (auch der Joker, und Figuren, die im Feld rücken). Was von anderen kommt, startet
  * an ihrem Platz, Verdecktes fliegt als Rücken vom Stapel.
  */
+import { isJoker } from '../../game/romme';
 import type { LogEntry, View } from '../../game/types';
 import { flyG } from '../animations';
 import { App } from '../app';
@@ -21,7 +22,9 @@ const codeOf = (el: HTMLElement): string => el.dataset.fk!.replace(/^\w+:/, '');
 
 export function roSnap(prev: View): RoSnap {
   const m: RoSnap = new Map();
-  if (prev.game === 'romme') for (const el of cards()) m.set(codeOf(el), el.getBoundingClientRect());
+  // Unter dem ganzen Schlüssel („hand:HA“) steht sie noch einmal, daran sieht man, ob sie den Bereich wechselt
+  if (prev.game === 'romme')
+    for (const el of cards()) for (const k of [codeOf(el), el.dataset.fk!]) m.set(k, el.getBoundingClientRect());
   return m;
 }
 
@@ -58,10 +61,12 @@ export function roFlights(prev: View, v: View, snap: RoSnap | null, fresh: reado
     const dy = a.top + a.height / 2 - b.top - b.height / 2;
     const s = Math.min(3, Math.max(0.3, (snap.has(c) ? a.width : b.width * 0.8) / b.width));
     moved = true;
+    // Was von weiter her kommt, fliegt über allen Figuren und über der angehobenen Mitte (5), was im Feld nur rückt, nicht
+    const up = snap.has(el.dataset.fk!) ? {} : { zIndex: 6 };
     el.animate(
       [
-        { translate: `${dx}px ${dy}px`, scale: s },
-        { translate: '0 0', scale: 1 },
+        { translate: `${dx}px ${dy}px`, scale: s, ...up },
+        { translate: '0 0', scale: 1, ...up },
       ],
       {
         duration: MS,
@@ -75,11 +80,13 @@ export function roFlights(prev: View, v: View, snap: RoSnap | null, fresh: reado
     center.classList.add('rofly');
     setTimeout(() => center.classList.remove('rofly'), MS);
   }
-  // Was andere vom Stapel oder der Ablage nehmen, verschwindet auf ihrer Hand
+  // Was andere vom Stapel oder der Ablage nehmen, verschwindet auf ihrer Hand. Von der Ablage haben es alle gesehen, einen
+  // Joker kennt flyG aber nicht, er fliegt als Rücken
   const w = deck?.width ?? 50;
   for (const e of fresh) {
     if ((e.k !== 'rodraw' && e.k !== 'rotake') || e.p === App.me) continue;
     const start = e.k === 'rodraw' && e.from === 'deck' ? deck : e.c ? snap.get(e.c) : undefined;
-    if (start && handCount(v, e.p) >= 0) flyG(start, rectOf(e.p), null, { pid: e.p, w, fade: true, dur: 460 });
+    const face = e.c && !isJoker(e.c) ? e.c : null;
+    if (start && handCount(v, e.p) >= 0) flyG(start, rectOf(e.p), face, { pid: e.p, w, fade: true, dur: 460 });
   }
 }

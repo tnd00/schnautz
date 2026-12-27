@@ -34,7 +34,7 @@ import { botTossReply } from '../bots/toss';
 import { botBet } from '../bots/bets';
 import { revealDelayOf } from '../ui/ceremony-plan';
 import { onlyBotsPlaying, szResult } from '../game/games';
-import { animFloor, fastDelay, fastOk, ffwdInLog, type PaceIn } from './pace';
+import { animFloor, fastDelay, fastOk, ffwdInLog, isLoop, type PaceIn } from './pace';
 
 // Karenz beim Cabo-Schnappen: Nur der Gastgeber rechnet Züge, er bringt die Uhr mit (src/game/cabo.ts)
 CB_CLOCK.now = () => Date.now();
@@ -512,7 +512,7 @@ export function botTick(): void {
         botTick();
         return;
       }
-      const a = botDecide(viewFor(s, botId), undefined, 'normal');
+      const a = botDecide(viewFor(s, botId), undefined, 'normal', isLoop(s));
       if (!a || isReaction(a) || (afk && a.type !== 'ready')) {
         botTick();
         return;

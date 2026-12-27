@@ -241,7 +241,8 @@ it('Absturz mitten in der Partie: Konten aus der Ansicht zählen nicht, die Wert
   const st = lenas(VICTIM, ATOM);
   expect(goStake(st)).toBeNull();
   Object.assign(App, { role: 'guest', me: MIA, code: 'ABCDE', name: 'Mia', key: 'k-mia' });
-  Object.assign(G, { last: viewFor(st, MIA), dirkey: 'd4'.repeat(12) });
+  // Eben kam noch etwas an, Mia hat also selbst Netz (outage.ts)
+  Object.assign(G, { last: viewFor(st, MIA), dirkey: 'd4'.repeat(12), lastPong: Date.now() });
   await HO.hostLost(200_000, true, 60_000);
   await pass(500);
   expect([App.role, H.st!.phase]).toEqual(['host', 'lobby']);

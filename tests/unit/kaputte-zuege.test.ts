@@ -32,6 +32,7 @@ const HOST: Record<string, string[]> = {
   skip: [],
   force: [],
   shunlock: ['id'],
+  dkunlock: ['id'],
 };
 const ANY: Record<string, string[]> = {
   chat: ['text', 'phrase', 'line', 'bot'],
@@ -39,6 +40,7 @@ const ANY: Record<string, string[]> = {
   toss: ['item', 'to', 'bot'],
   sound: ['s', 'quiet', 'bot'],
   here: [],
+  weiter: [],
   vote: ['game'],
   heart: ['to'],
   acc: ['id'],
@@ -59,11 +61,14 @@ const ANY: Record<string, string[]> = {
   shthrow: [],
   shbomb: [],
   shbet: ['on'],
-  dkattack: ['idx', 'cards'],
-  dkdefend: ['a', 'i', 'ac', 'c'],
+  dkattack: ['idx', 'cards', 'f'],
+  dkdefend: ['a', 'i', 'ac', 'c', 'f'],
   dktake: [],
   dkpass: [],
   dktransfer: ['idx', 'cards'],
+  dkshow: [],
+  dksix: [],
+  dkcatch: ['c'],
   cblook: ['ids'],
   cbdraw: ['from', 'into'],
   cbcabo: [],
@@ -173,7 +178,9 @@ function deckOf(st: State): string[] {
   const { hands, middle, deck, discard, spare } = st;
   const C = st.cb && { P: st.cb.P, deck: st.cb.deck, pile: st.cb.pile, hold: st.cb.hold };
   const R = st.ro && { deck: st.ro.deck, pile: st.ro.pile, P: st.ro.P, figs: st.ro.figs.map((f) => f.c) };
-  return pool([hands, middle, deck, discard, spare, st.sh, st.dk, C, R]);
+  // `trump` und `shown` nennen nur eine Karte, die im Stapel oder auf einer Hand liegt
+  const D = st.dk && { deck: st.dk.deck, P: st.dk.P, table: st.dk.table };
+  return pool([hands, middle, deck, discard, spare, st.sh, D, C, R]);
 }
 /** Karten, die `a` mehr hat als `b` */
 function minus(a: string[], b: string[]): string[] {
@@ -189,6 +196,9 @@ beforeAll(async () => {
   await import('../../src/ui/pasch/index');
   await import('../../src/ui/schocken/index');
   await import('../../src/ui/romme/index');
+  // Auch die KI von Spicker und Durak lädt nach. Ohne sie gäbe es keinen echten Zug und kein Weiterkommen
+  await import('../../src/ui/cabo/index');
+  await import('../../src/ui/durak/index');
 });
 
 it.each(['schnautz', 'shithead', 'durak', 'cabo', 'pasch', 'schocken', 'romme'] as const)(
@@ -206,7 +216,7 @@ it.each(['schnautz', 'shithead', 'durak', 'cabo', 'pasch', 'schocken', 'romme'] 
       const rules = {
         seats: 8,
         sh: { four: bit(0), cut: bit(1) },
-        dk: { transfer: bit(0) },
+        dk: { transfer: bit(0), cheat: bit(1), show: bit(2), six: bit(2) },
         cb: { snap: !bit(2), steal: bit(1), king: bit(0), open: bit(1) },
         pa: { call: bit(0), order: bit(1), short: bit(2) },
         sc: { ones: bit(0), three: bit(1), doof: bit(2) },
@@ -290,6 +300,7 @@ it.each(['schnautz', 'shithead', 'durak', 'cabo', 'pasch', 'schocken', 'romme'] 
             const want = botDecide(viewFor(st, by, true), rng, 'normal');
             return !!want && act(st, by, want, rng) === null;
           });
+          if (st.dk?.end) act(st, 'h', { type: 'dkunlock', id: st.dk.end.id }, rng);
           const win = st.sh?.win;
           if (!done && win?.lock) act(st, 'h', { type: 'shunlock', id: win.id }, rng);
         }

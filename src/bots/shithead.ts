@@ -44,7 +44,7 @@ function botSwap(v: View, hand: Card[], up: Card[], rng?: Rng): Action {
   return { type: 'shready' };
 }
 
-export function botShithead(v: View, rng: Rng | undefined, lvl: BotLevel = 'normal'): Action | null {
+export function botShithead(v: View, rng: Rng | undefined, lvl: BotLevel = 'normal', loose = false): Action | null {
   const cfg = BOT_CFG[lvl];
   const me = v.me;
   const S = v.sh;
@@ -107,6 +107,12 @@ export function botShithead(v: View, rng: Rng | undefined, lvl: BotLevel = 'norm
   ranks.sort((a, b) => score(a) + jit[a] - (score(b) + jit[b]));
   let pick = ranks[0];
   if (cfg.mistake && ranks.length > 1 && botRand(rng) < cfg.mistake * 0.6 && !shAlways(v, ranks[1])) pick = ranks[1];
+  if (loose) {
+    // Manchmal passt reihum immer nur eine Karte, dann hilft nur, den Stapel freiwillig zu nehmen
+    const i = Math.floor(botRand(rng) * (ranks.length + (pileN ? 1 : 0)));
+    if (i === ranks.length) return { type: 'shpickup' };
+    pick = ranks[i];
+  }
   let idx = groups[pick];
   // Normalerweise alle gleichen Karten zusammen, manchmal nur eine
   if (idx.length > 1 && cfg.mistake && botRand(rng) < cfg.mistake * 0.5) idx = [idx[0]];

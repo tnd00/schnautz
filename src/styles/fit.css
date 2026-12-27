@@ -729,6 +729,12 @@ body.ingame .toast {
   /* Ergebnis-Knopf sitzt über dem eigenen Platz */
   .peek {
     bottom: max(14px, env(safe-area-inset-bottom));
+    gap: 6px;
+  }
+  /* Drei Knöpfe, um Coins mit Restzeit: Sie passen auch auf 320 px nebeneinander */
+  .peek .btn {
+    padding: 0 clamp(8px, 2.6vw, 20px);
+    font-size: clamp(13px, 3.9vw, 15px);
   }
 }
 

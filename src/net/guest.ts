@@ -30,6 +30,7 @@ import {
   type SavedHost,
 } from './protocol';
 import { ctxOfView, rejectText } from '../content/texts';
+import { abortable } from '../game/abort';
 import { rj, type RejectCode } from '../game/reject';
 import { KNOCK_MS } from '../game/constants';
 import { sanitizeRules } from '../game/state';
@@ -653,7 +654,13 @@ function guestHeartbeat(): void {
   // W27: Gastgeber zu lange weg, die eigene Leitung zum Server steht: Wer nachfolgt, übernimmt (handover.ts)
   const lost = Date.now() - G.lastPong;
   const [nf, ms] = [G.notFound > 0, hostLostMs(location.search)];
-  if (G.ever && G.last && !G.conn?.open && G.peer?.open && hostGone(lost, nf, ms))
+  const v = G.last;
+  // Frage 106: Liegt es an diesem Gerät oder am Gastgeber? (outage.ts)
+  if (lost > HEARTBEAT_MS + 1000 && v?.rules.stake && abortable(v))
+    void handover()
+      .then((h) => h.guestPulse())
+      .catch(() => 0);
+  if (G.ever && v && !G.conn?.open && G.peer?.open && hostGone(lost, nf, ms))
     void handover().then((h) => h.hostLost(lost, nf, ms));
   if (App.view && App.net !== 'online') {
     $('#netbar').textContent = G.downSince && Date.now() - G.downSince > 20000 ? NET_TEXT.hostAway : NET_TEXT.connLost;
@@ -921,6 +928,7 @@ export function keepsInvite(msg: string | undefined, code?: RejectCode | null): 
 
 /** Zurück zur Startseite mit Fehler. `endInv`: Der Tisch ist nicht zu erreichen, die Einladung endet. */
 function guestFail(msg: string, endInv = false, code?: string | null): void {
+  if (G.last) watch.last?.(G.last);
   resetTableUI();
   guestStop();
   App.role = null;

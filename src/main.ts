@@ -141,5 +141,7 @@ void cssReady().then(() => {
   // Zugang für die Ende-zu-Ende-Tests, nur beim Entwickeln oder mit lokalem PeerServer (Testparameter)
   if (import.meta.env.DEV || new URLSearchParams(location.search).has('peerhost')) {
     window.__schnautz = { App, H, G, SEQ, applyView, hostCommit, act, BOTS, botDecide, viewFor };
+    // In den Tests läuft die Wache an jedem Tisch mit (closeAll in helpers.ts), in der App startet sie die Brücke
+    void import('./native/klemmt').then((k) => k.wache(() => undefined));
   }
 });

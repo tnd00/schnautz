@@ -13,6 +13,7 @@ import {
   CHAT_MAX,
   EMOTES_ALL,
   PA_FIELDS,
+  RO_ROUNDS,
   SC_CAPS,
   SC_DICE,
   SC_ROLLS,
@@ -574,6 +575,7 @@ function ro(x: unknown, whole: boolean): void {
   numsIn(s, ['fid', 'r', 't', 'pts', 'owe']);
   s.open = ids(s.open);
   s.sum = rec(s.sum, num);
+  if (s.bollen != null) s.bollen = rec(s.bollen, (n) => Math.trunc(clamp(n, Math.max(...RO_ROUNDS))));
   for (const k of ['start', 'top', 'knock']) if (s[k] != null) s[k] = idOpt(s[k]);
   if (s.mixed !== true) delete s.mixed;
   if (s.drew != null) {

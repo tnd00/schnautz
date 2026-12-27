@@ -203,6 +203,22 @@ describe('W35 Brückenversion', () => {
   });
 });
 
+describe('Frage 90 klemmt', () => {
+  it('Die Wache läuft nur, wenn die App es ansagt, und meldet wie im Beispiel', async () => {
+    const want = load('nachricht-klemmt.json');
+    const wache = vi.fn((melde: (k: unknown) => void) => melde(want));
+    vi.doMock('../../src/native/klemmt', () => ({ wache }));
+    br.initBridge();
+    await flush();
+    expect(wache).not.toHaveBeenCalled();
+    vi.stubGlobal('schnautzNative', { klemmt: true });
+    br.initBridge();
+    await flush();
+    expect(events('klemmt')).toEqual([want]);
+    vi.doUnmock('../../src/native/klemmt');
+  });
+});
+
 describe('W10 cue', () => {
   it('jede Meldung am Tisch geht wie im Beispiel an Swift', () => {
     br.initBridge();
