@@ -279,10 +279,31 @@ for (const ende of [false, true]) {
   });
 }
 
-/** Nur mit GIER_SHOTS: Bilder zum Ansehen, mit 2, 5 und 8 Leuten in drei Designs */
+for (const leute of [2, 3, 4])
+  test(`Gier mit wenigen (${leute}) nutzt den Platz und passt überall`, async ({ browser }) => {
+    test.setTimeout(4 * 60_000);
+    const errors = new Errors();
+    for (const [art, sizes] of [
+      ['handy', [...PHONE, '320x568', '430x932']],
+      ['pc', PC],
+    ] as const) {
+      const ctx = await imBau(await (art === 'pc' ? desktop : phone)(browser));
+      const page = errors.watch(await ctx.newPage(), art);
+      await tischZuAcht(page, leute);
+      await missLagen(page, [...sizes], `wenige-${leute}-${art}`);
+      await page.setViewportSize(art === 'pc' ? { width: 1280, height: 860 } : { width: 390, height: 844 });
+      await stelle(page, { reihe: ['z5', 'z9', 'z12'], andere: 3 });
+      const breit = await page.evaluate(() => document.querySelector('#opps .opp .gic')!.getBoundingClientRect().width);
+      expect(breit, `${art}: Karten der anderen`).toBeGreaterThan(50);
+      await ctx.close();
+    }
+    expect(errors.list).toEqual([]);
+  });
+
+/** Nur mit GIER_SHOTS: Bilder zum Ansehen, mit 2 bis 8 Leuten in drei Designs */
 if (SHOTS)
   for (const look of ['sticker', 'dunkel', 'kreide'])
-    for (const leute of [2, 5, 8])
+    for (const leute of [2, 3, 4, 5, 8])
       test(`Gier: Bilder zu ${leute} [${look}]`, async ({ browser }) => {
         test.setTimeout(3 * 60_000);
         const ctx = await imBau(await phone(browser));
