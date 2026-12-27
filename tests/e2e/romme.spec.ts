@@ -214,11 +214,20 @@ async function missReste(page: Page, sizes: string[]): Promise<void> {
         for (const o of document.querySelectorAll<HTMLElement>('#opps > .opp')) {
           const a = o.getBoundingClientRect();
           if (a.left < 0 || a.right > innerWidth) continue;
-          const teile = [...o.querySelectorAll('.roshow > *')].map((x) => x.getBoundingClientRect());
+          const teile = [...o.querySelectorAll<HTMLElement>('.roshow > *')];
           if (teile.length !== 7) out.push(`${o.dataset.pid}: ${teile.length} Teile`);
-          if (teile.some((x) => x.left < a.left - 1 || x.right > a.right + 1))
-            out.push(`${o.dataset.pid}: ragt heraus`);
+          // Abgeschnitten wird am Kasten selbst, nicht erst an der Kachel. Mit offsetLeft, die Kachel ist leicht gedreht
+          for (const x of teile) {
+            const k = x.parentElement!;
+            const l = x.offsetLeft - (x.offsetParent === k ? 0 : k.offsetLeft);
+            const r = l + x.offsetWidth;
+            if (l < -0.5 || r > k.clientWidth + 0.5)
+              out.push(`${o.dataset.pid}: „${x.textContent}“ bei ${l} bis ${r} von ${k.clientWidth}`);
+          }
         }
+        const zeile = document.querySelector('#me .mehead')!.getBoundingClientRect();
+        const leiste = document.querySelector('.peek')!.getBoundingClientRect();
+        if (zeile.bottom > leiste.top) out.push(`Leiste ab ${leiste.top} auf der eigenen Zeile bis ${zeile.bottom}`);
         return out;
       })),
     ];

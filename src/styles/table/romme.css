@@ -136,8 +136,23 @@
   }
 
   /* ---------- Eigene Hand und Plätze ---------- */
+  /* Offene Resthand: Der Kasten schneidet ab, also rechnen Breite und Versatz mit dem Platz, den er hat. --gaps und --rest
+   * stehen für höchstens sieben Karten oder sechs mit Zahl (restHTML) */
+  & .roshow {
+    --gaps: 6;
+    --rest: 2px;
+    width: 100%;
+    container-type: inline-size;
+  }
+  & .roshow:has(.more) {
+    --gaps: 5;
+    --rest: 32px;
+  }
+  & .roshow .card {
+    --cw: min(var(--tw, 44px), 25cqi);
+  }
   & .roshow .card + .card {
-    margin-left: calc(var(--tw, 44px) * -0.62);
+    margin-left: calc(min(var(--cw) * 0.38, (100cqi - var(--cw) - var(--rest)) / var(--gaps)) - var(--cw));
   }
 
   @media (max-width: 960px) {
@@ -153,6 +168,10 @@
     & .rofigs:not(.none) {
       height: 100%;
       min-height: 0;
+    }
+    /* Nach dem Blatt liegt unten seine Knopfleiste, die eigene Zeile bleibt darüber */
+    body.peeking & .me {
+      margin-bottom: 64px;
     }
     & .rome .actions.slots {
       display: grid;
