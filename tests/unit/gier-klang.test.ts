@@ -305,7 +305,7 @@ describe.each([
   }
 
   it.each([
-    ['Futsch', 'z5', 'jfail_gi', 3500],
+    ['Futsch', 'z5', 'jfail_gi', 850],
     ['sieben Verschiedene', 'z8', 'jout_gi', 2300],
   ] as const)(
     'Partieende nach %s: Der Sieg wartet auf den Klang davor, die Enthüllung nicht',
@@ -315,9 +315,10 @@ describe.each([
       const hoert = k === 'z8' || me === 'h';
       expect(Object.keys(j)).toEqual(hoert ? [vor, 'jwin_gi'] : ['jwin_gi']);
       if (hoert) {
+        // Mit der Enthüllung, aber nie in den Klang davor hinein
         expect(j.jwin_gi).toBeGreaterThanOrEqual(j[vor] + ms);
-        expect(j.jwin_gi).toBeLessThanOrEqual(j[vor] + ms + 20);
-        expect(auf).toBeLessThan(j.jwin_gi - 100);
+        expect(Math.abs(j.jwin_gi - Math.max(j[vor] + ms, auf))).toBeLessThanOrEqual(20);
+        if (k === 'z8') expect(auf).toBeLessThan(j.jwin_gi - 100);
       } else expect(Math.abs(auf - j.jwin_gi)).toBeLessThanOrEqual(10);
     },
   );

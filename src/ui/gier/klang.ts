@@ -32,7 +32,7 @@ export const KLANG: {
 };
 
 /** So lange sind die beiden Jingles am Ende einer Runde zu hören, in ms (gemessen bis -45 dB) */
-const HOERBAR = { futsch: 3500, alle: 2300 } as const;
+const HOERBAR = { futsch: 850, alle: 2300 } as const;
 let bis = 0;
 /** Jingle vom Ende einer Runde. Ist damit die Partie vorbei, wartet der Sieg auf ihn (giPlan.rest) */
 export function giEnde(k: keyof typeof HOERBAR): SoundName {
