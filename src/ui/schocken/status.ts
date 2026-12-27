@@ -14,6 +14,22 @@ import { botsOnlyHTML } from '../render/result';
 import { SC } from './logic';
 import { endMain, turnMain, waitSub, whoHTML, type Status } from '../status';
 
+const finale = (v: View, who: (id: string) => string): string =>
+  v.sc?.half === 3 ? SC_STATUS.final(listJoin(v.sc.lost.map(who))) : '';
+
+/**
+ * Nur was gerade besonders ist, als HTML: gedrehte Sechsen, ein einziger Wurf, das Finale, schon fein raus. Die App
+ * zeigt es immer an meinem Platz, die übliche Erklärung zum Zug (`sub`) nur in den ersten Partien (Wahl des Users
+ * 26.12.2026)
+ */
+export function scSpecial(v: View): string {
+  const S = v.sc;
+  if (!S || SC.show || v.phase !== 'play' || !(App.me in S.P)) return '';
+  if (turnId(v) === App.me) return S.roll ? (S.must ? SC_STATUS.must : '') : S.max === 1 ? SC_STATUS.only : '';
+  const who = (id: string): string => (id === App.me ? SC_STATUS.finalMe : whoHTML(v, id));
+  return finale(v, who) || (scIn(v).includes(App.me) ? '' : SC_STATUS.safe);
+}
+
 export function scStatus(v: View): Status {
   const S = v.sc;
   if (!S) return { main: '', sub: '', tone: 'calm' };
@@ -35,7 +51,7 @@ export function scStatus(v: View): Status {
   if (v.phase !== 'play') return { main: '', sub: '', tone: 'calm' };
   const cur = turnId(v);
   const max = scLimit(S);
-  const final = S.half === 3 ? SC_STATUS.final(listJoin(S.lost.map((id) => whoHTML(v, id)))) : '';
+  const final = finale(v, (id) => whoHTML(v, id));
   let st: Status;
   let quick = '';
   if (!(App.me in S.P)) {

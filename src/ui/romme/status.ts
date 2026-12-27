@@ -14,8 +14,11 @@ import { botsOnlyHTML } from '../render/result';
 import { endMain, turnMain, waitSub, type Status } from '../status';
 import { handOf, knockMove, plays } from './logic';
 
-/** Was ich gerade tun kann oder worauf ich achten muss. Klartext, Namen unmaskiert */
-export function roNote(v: View): string {
+/**
+ * Nur was gerade besonders ist: Klopfen, ein getauschter Joker, die letzte Karte. Die App zeigt es immer über der Hand,
+ * die übliche Erklärung zum Zug (roNote) nur in den ersten Partien (Wahl des Users 26.12.2026)
+ */
+export function roSpecial(v: View): string {
   const S = v.ro;
   if (!S || v.phase !== 'play' || !plays(v, App.me)) return '';
   const cur = turnId(v);
@@ -23,10 +26,18 @@ export function roNote(v: View): string {
     if (S.knock === App.me) return RO_LINE.knocked(nameOf(v, cur));
     return knockMove(v).no ? '' : RO_LINE.mayKnock;
   }
+  if (!S.drew) return '';
+  if (handOf(v).length === 1) return RO_LINE.last;
+  return S.owe > 0 ? RO_LINE.joker : '';
+}
+
+/** Was ich gerade tun kann oder worauf ich achten muss. Klartext, Namen unmaskiert */
+export function roNote(v: View): string {
+  const S = v.ro;
+  const special = roSpecial(v);
+  if (special || !S || v.phase !== 'play' || turnId(v) !== App.me || !plays(v, App.me)) return special;
   const R = roRules(v);
   if (!S.drew) return R.late && !S.open.includes(App.me) ? RO_LINE.drawLate : RO_LINE.draw;
-  if (handOf(v).length === 1) return RO_LINE.last;
-  if (S.owe > 0) return RO_LINE.joker;
   if (S.open.includes(App.me)) return RO_LINE.add;
   if (!S.pts) return RO_LINE.lay;
   return roOpened(S, App.me, R) ? RO_LINE.enough(S.pts) : RO_UI.progress(S.pts, roNeed(R));
