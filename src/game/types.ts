@@ -136,7 +136,7 @@ export interface Rules {
   fill: boolean;
   /** Offener Tisch (2.16): steht in der Liste, Chat nur mit Kurzsprüchen, Namen gefiltert. Nur in der Lobby änderbar */
   open: boolean;
-  /** Offener Tisch von einer Spiel-Seite der App (W14): bleibt bei seinem Spiel, solange er offen ist */
+  /** Bleibt bei seinem Spiel: offener Tisch von einer Spiel-Seite der App (W14), am privaten Tisch „Nur ein Spiel“ */
   fixed?: boolean;
   /**
    * W66, W70: Nur in der Ansicht, abgeleitet von `strangerSits` (src/game/open-guard.ts): Gerade sitzt ein Fremder am
