@@ -29,6 +29,8 @@ export const EMOTE_NAME: Readonly<Record<string, string>> = {
   '🐐': 'GOAT',
   '🫢': 'Oops',
   feuerwerk: 'Fireworks',
+  asse: 'burning aces',
+  joker: 'a joker',
 };
 
 /** "throws a tomato at you" becomes "throws a tomato at Kalle". Name as a function so $& in it stays literal */

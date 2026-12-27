@@ -99,6 +99,9 @@ import wurf_krone from '../assets/sfx/wurf-krone.mp3';
 import wurf_melone from '../assets/sfx/wurf-melone.mp3';
 import wurf_sternschnuppe from '../assets/sfx/wurf-sternschnuppe.mp3';
 import wurf_kuerbis from '../assets/sfx/wurf-kuerbis.mp3';
+import wurf_bombe from '../assets/sfx/wurf-bombe.mp3';
+import wurf_eselsmuetze from '../assets/sfx/wurf-eselsmuetze.mp3';
+import wurf_becher from '../assets/sfx/wurf-becher.mp3';
 import type { SampleName } from './samples';
 
 export const URLS: Readonly<Record<SampleName, string>> = {
@@ -202,6 +205,9 @@ export const URLS: Readonly<Record<SampleName, string>> = {
   wurf_melone,
   wurf_sternschnuppe,
   wurf_kuerbis,
+  wurf_bombe,
+  wurf_eselsmuetze,
+  wurf_becher,
 };
 
 /** Lautstärke je Aufnahme, damit alle ungefähr gleich laut wirken */
@@ -311,11 +317,12 @@ export const GAIN: Readonly<Record<SampleName, number>> = {
   // AW3 Runde 3: Gong (episch) 4,2 s, die Landeklänge beginnen mit dem Aufprall, alle auf -22 dB wie die übrigen
   gong: 1,
   kuhglocke: 1,
+  // Kennung bleibt, seit 27.12.2026 klingt hier das Furzkissen (die Listen der App hängen an der Stelle)
   trommelwirbel: 1,
   trompete: 1,
   tusch: 1,
   // Pasch: epischer Würfel Eis, Kristalle wachsen über das Feld und tauen (Kosmetik)
-  wuerfel_eis: 0.9,
+  wuerfel_eis: 1,
   // Emote Feuerwerk (Kosmetik, 15.12.): je Plopp ein Knall, startet mit dem Bild. -25,6 LUFS, Spitze -0,8 dBFS: 1 hebt
   // es knapp 1 dB an die alte Fassung (-24,1) heran, mehr würde übersteuern
   emote_feuerwerk: 1,
@@ -330,4 +337,7 @@ export const GAIN: Readonly<Record<SampleName, number>> = {
   wurf_melone: 1,
   wurf_sternschnuppe: 1,
   wurf_kuerbis: 1,
+  wurf_bombe: 1,
+  wurf_eselsmuetze: 1,
+  wurf_becher: 1,
 };

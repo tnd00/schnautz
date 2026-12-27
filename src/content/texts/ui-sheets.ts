@@ -98,7 +98,7 @@ export const SOUND_META: Readonly<Record<string, { icon: string; label: string; 
   crick: { icon: '🦗', label: 'Grillen' },
   tusch: { icon: '🎉', label: 'Tusch' },
   kuhglocke: { icon: '🐮', label: 'Kuhglocke' },
-  trommelwirbel: { icon: '🪘', label: 'Trommelwirbel', short: 'Trommel' },
+  trommelwirbel: { icon: '💨', label: 'Furzkissen', short: 'Furz' },
   trompete: { icon: '🎺', label: 'Trompete' },
   buh: { icon: '👎', label: 'Buh' },
   chor: { icon: '😇', label: 'Chor' },
@@ -111,7 +111,8 @@ export const UI_TEXT = {
     me: 'Du',
     /** „Tomate von dir“, nie „von Du“ */
     byMe: 'dir',
-    firework: 'Feuerwerk',
+    /** Emotes ohne eigenes Zeichen, auf ihrem Knopf vorgelesen */
+    pic: { feuerwerk: 'Feuerwerk', asse: 'Brennende Asse', joker: 'Joker' } as Readonly<Record<string, string>>,
     own: 'Reaktion senden',
     at: (name: string) => `Auf ${name} werfen`,
     emote: (what: string) => `Reaktion ${what}`,

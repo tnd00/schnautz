@@ -32,6 +32,9 @@ export const ART: Readonly<Record<TossItem, Art>> = {
   melone: 'klecks',
   sternschnuppe: 'klecks',
   kuerbis: 'klecks',
+  bombe: 'klecks',
+  eselsmuetze: 'aufsetzen',
+  becher: 'klecks',
 };
 
 /** Klecks: Dauer, Rutschen nach unten, Ende (1 zerläuft, sonst Wachsen beim Versickern oder Zerstäuben). wahl-5.html KLECKS */
@@ -46,6 +49,9 @@ const KLECKS: Partial<Record<TossItem, readonly [dur: number, rutsch: number, en
   melone: [3600, 14, 1],
   sternschnuppe: [4200, 0, 1.18],
   kuerbis: [2600, 10, 1],
+  // Meister-Items (27.12.2026), Werte aus docs/meister-items.md der App: Bombe und Becher liegen so lange wie ihr Klang
+  bombe: [3400, 0, 1.2],
+  becher: [3200, 0, 1.1],
 };
 /** Farben der Spritzer und Funken. wahl-5.html TEILCHEN (krone und pokal sind die Funken) */
 const TEILCHEN: Partial<Record<TossItem, readonly string[]>> = {
@@ -60,6 +66,9 @@ const TEILCHEN: Partial<Record<TossItem, readonly string[]>> = {
   melone: ['#e8433a', '#ff7a8a', '#2fa84f'],
   sternschnuppe: ['#ffd27a', '#fff1c4', '#8f6bff'],
   kuerbis: ['#f67b20', '#ffb347', '#f6d36b'],
+  bombe: ['#ff7a28', '#ffbe5a', '#4a4a55'],
+  eselsmuetze: ['#9a9aa8', '#ffb3c7'],
+  becher: ['#9a4a22', '#ffffff', '#f3d9b0'],
 };
 /** wahl-5.html KONFETTI */
 const KONFETTI = ['#ff5a78', '#3ec7c2', '#7c5cff', '#ff9a3c', '#ffffff'];
@@ -84,6 +93,9 @@ export const LAND_MS: Readonly<Record<TossItem, number>> = {
   melone: 3600,
   sternschnuppe: 4200,
   kuerbis: 2600,
+  bombe: 3400,
+  eselsmuetze: 2800,
+  becher: 3200,
 };
 
 /** wahl-5.html tf(dx, dy, s, r), Wege mal k */
@@ -250,7 +262,15 @@ export function burst(
   if (art === 'klecks') {
     const c = TEILCHEN[item];
     if (c && !quiet)
-      splash(fly, x, y, k, c, ['wasserbombe', 'schneeball', 'melone', 'sternschnuppe'].includes(item) ? 14 : 7, 70);
+      splash(
+        fly,
+        x,
+        y,
+        k,
+        c,
+        ['wasserbombe', 'schneeball', 'melone', 'sternschnuppe', 'bombe', 'becher'].includes(item) ? 14 : 7,
+        70,
+      );
     return;
   }
   if (art === 'aufsetzen') {

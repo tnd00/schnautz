@@ -75,6 +75,10 @@
       {
         "id": "karten.folie",
         "r": "selten"
+      },
+      {
+        "id": "karten.spicker",
+        "r": "episch"
       }
     ]
   },
@@ -103,6 +107,10 @@
       },
       {
         "id": "wuerfel.eis",
+        "r": "episch"
+      },
+      {
+        "id": "wuerfel.weltall",
         "r": "episch"
       }
     ]
@@ -162,6 +170,18 @@
       {
         "id": "wurf.kuerbis",
         "r": "selten"
+      },
+      {
+        "id": "wurf.bombe",
+        "r": "episch"
+      },
+      {
+        "id": "wurf.eselsmuetze",
+        "r": "selten"
+      },
+      {
+        "id": "wurf.becher",
+        "r": "episch"
       }
     ]
   },
@@ -227,6 +247,14 @@
       {
         "id": "emote.🫢",
         "r": "selten"
+      },
+      {
+        "id": "emote.asse",
+        "r": "episch"
+      },
+      {
+        "id": "emote.joker",
+        "r": "episch"
       }
     ]
   },
@@ -431,6 +459,14 @@
       {
         "id": "avatar.🦁",
         "r": "legendaer"
+      },
+      {
+        "id": "avatar.narr",
+        "r": "episch"
+      },
+      {
+        "id": "avatar.naerrin",
+        "r": "episch"
       }
     ]
   },

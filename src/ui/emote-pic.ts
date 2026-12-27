@@ -34,12 +34,15 @@ const FILE: Readonly<Record<string, string>> = {
   '😈': 'teufelchen',
   '🐐': 'ziege',
   '🫢': 'ups',
+  // Meister-Items Schnautz und Rommé (27.12.2026), ohne eigenes Zeichen wie das Feuerwerk
+  asse: 'asse',
+  joker: 'joker',
 };
 /**
  * Animiert nur ab episch (Entscheidung des Users G2-8, 14.12.2026, KW1). 🤯 und 🦄 sind selten und bleiben still,
- * ihre Fassungen -anim liegen für später bereit. Heute ist kein Emote episch.
+ * ihre Fassungen -anim liegen für später bereit. Die Asse lodern 2 s, der Joker hüpft 2,4 s.
  */
-const ANIM = new Set<string>();
+const ANIM = new Set<string>(['asse', 'joker']);
 
 const url = (name: string | undefined): string | undefined =>
   name ? PIC[`../assets/cosmetics/emote/${name}.webp`] : undefined;

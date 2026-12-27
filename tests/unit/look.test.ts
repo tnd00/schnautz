@@ -177,7 +177,19 @@ describe('look', () => {
     // Hell im Gerät dunkel: strand bringt sein helles Thema mit, Sticker behält das Thema des Geräts
     expect(cosmLookOf(dark, 'design.strand', undefined).design).toBe('sticker');
     expect(cosmLookOf(dark, 'design.sticker', undefined).design).toBe('dark');
-    const R = ['streifen', 'punkte', 'wellen', 'raster', 'picknick', 'glitzer', 'rosegold', 'karo', 'folie', 'holo'];
+    const R = [
+      'streifen',
+      'punkte',
+      'wellen',
+      'raster',
+      'picknick',
+      'glitzer',
+      'rosegold',
+      'karo',
+      'folie',
+      'holo',
+      'spicker',
+    ];
     for (const r of R) expect(cosmLookOf(light, undefined, `karten.${r}`)).toMatchObject({ deck: 'vinyl', kr: r });
     expect(cosmLookOf(light, undefined, 'karten.classic')).toMatchObject({ deck: 'classic', kr: null });
     // vinyl-ein-deck: karten.vinyl-dark bleibt im Katalog nur als andere Kennung für Vinyl

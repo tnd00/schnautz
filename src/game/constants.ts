@@ -82,6 +82,8 @@ export const EMOTES_ALL: readonly string[] = [
   '😈',
   '🐐',
   '🫢',
+  'asse',
+  'joker',
 ];
 
 /** Wurfgeschosse: Zeichen und wie lange sie am Ziel kleben */
@@ -97,6 +99,9 @@ export const TOSS_ALL: readonly TossItem[] = [
   'melone',
   'sternschnuppe',
   'kuerbis',
+  'bombe',
+  'eselsmuetze',
+  'becher',
 ];
 /** Kosmetik fliegt als Bild (src/ui/toss.ts), das Zeichen steht nur noch in Textzeilen (Dev-Menü) */
 export const TOSS_ICON: Readonly<Record<TossItem, string>> = {
@@ -115,6 +120,9 @@ export const TOSS_ICON: Readonly<Record<TossItem, string>> = {
   melone: '🍉',
   sternschnuppe: '🌠',
   kuerbis: '🎃',
+  bombe: '💣',
+  eselsmuetze: '🫏',
+  becher: '🥤',
 };
 /** Soundboard in fester Reihenfolge */
 export const SOUNDS: readonly string[] = ['horn', 'roll', 'ooh', 'clap', 'sad', 'crick'];

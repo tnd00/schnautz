@@ -16,7 +16,7 @@ const NAMES: Readonly<Record<string, string>> = {
   '🦗': 'grillen',
   '🎉': 'knaller',
   '🐮': 'kuhglocke',
-  '🪘': 'trommel',
+  '💨': 'furzkissen',
   '🎺': 'trompete',
   '👎': 'buh',
   '😇': 'chor',

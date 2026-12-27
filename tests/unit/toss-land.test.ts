@@ -7,7 +7,7 @@ import { TOSS_ALL } from '../../src/game/constants';
 import { ART, bodyOf, LAND_MS } from '../../src/ui/toss-land';
 
 describe('Landung der Wurfdinge', () => {
-  it('jedes Wurfding hat eine Art und eine Dauer, Krone und Pokal setzen auf, neun sind Kleckse', () => {
+  it('jedes Wurfding hat eine Art und eine Dauer, Krone, Pokal und Eselsmütze setzen auf, elf sind Kleckse', () => {
     for (const it of TOSS_ALL) {
       expect(ART[it], it).toBeTruthy();
       expect(LAND_MS[it], it).toBeGreaterThanOrEqual(1500);
@@ -15,10 +15,23 @@ describe('Landung der Wurfdinge', () => {
       expect(LAND_MS[it], it).toBeLessThanOrEqual(4200);
     }
     expect(TOSS_ALL.filter((it) => ART[it] === 'klecks').sort()).toEqual(
-      ['egg', 'poo', 'schneeball', 'tomato', 'torte', 'wasserbombe', 'melone', 'sternschnuppe', 'kuerbis'].sort(),
+      [
+        'egg',
+        'poo',
+        'schneeball',
+        'tomato',
+        'torte',
+        'wasserbombe',
+        'melone',
+        'sternschnuppe',
+        'kuerbis',
+        'bombe',
+        'becher',
+      ].sort(),
     );
     expect(ART.crown).toBe('aufsetzen');
     expect(ART.pokal).toBe('aufsetzen');
+    expect(ART.eselsmuetze).toBe('aufsetzen');
   });
 
   it('Kleckse liegen mit Aufschlagbild und Zeiten der Vorlage im Ziel, Krone 2,8 s schräg darüber', () => {
@@ -33,6 +46,8 @@ describe('Landung der Wurfdinge', () => {
       melone: 3600,
       sternschnuppe: 4200,
       kuerbis: 2600,
+      bombe: 3400,
+      becher: 3200,
     };
     for (const [it, ms] of Object.entries(dur)) {
       const b = bodyOf(it as never, 1, false)!;
