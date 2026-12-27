@@ -127,6 +127,7 @@ test(`AFK: dreimal Zeit um (${SECS} s), die KI spielt für den Gast, bis er wied
   await test.step('„Ich bin wieder da“ holt den Platz zurück, alle sehen es', async () => {
     // Die KI zieht im Sekundentakt für den Gast und #me wird bei jeder Ansicht neu geschrieben. Fällt der Tipp genau
     // in so einen Wechsel, geht er verloren, ein Mensch tippt dann nochmal (noteHere loggt trotzdem nur einmal)
+    // Am Rundenende liegt das Ergebnisblatt bis zu 10 s über dem Knopf, bei einem Schnautz beim Austeilen gleich zweimal
     await expect
       .poll(
         async () => {
@@ -134,7 +135,7 @@ test(`AFK: dreimal Zeit um (${SECS} s), die KI spielt für den Gast, bis er wied
           if (away) await guest.click('#me [data-act=here]', { timeout: 2000 }).catch(() => {});
           return away;
         },
-        { timeout: 20_000, intervals: [1500] },
+        { timeout: 60_000, intervals: [1500] },
       )
       .toBe(false);
     expect((await view(host))?.log.filter((e) => e.k === 'here' && e.p === gid)).toHaveLength(1);
