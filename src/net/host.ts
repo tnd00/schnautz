@@ -857,9 +857,7 @@ function hostWin(st: State, fresh: LogEntry[]): void {
   if (H.winId === w.id) return;
   if (!w.until || w.until < Date.now())
     w.until =
-      Date.now() +
-      animFloor(st.game, fresh, seqMsOf(fresh)) +
-      (fastOn(st) ? FAST.win : st.game === 'durak' ? DK_LOOK_MS : shWinMs(st.rules));
+      Date.now() + seqMsOf(fresh) + (fastOn(st) ? FAST.win : st.game === 'durak' ? DK_LOOK_MS : shWinMs(st.rules));
   H.winId = w.id;
   if (H.winT) clearTimeout(H.winT);
   H.winT = setTimeout(

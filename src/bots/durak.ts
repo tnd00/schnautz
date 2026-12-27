@@ -111,7 +111,8 @@ export const CATCH_SEEN = 0.6;
 function suspect(v: View): Card | null {
   const D = v.dk;
   for (const c of dkWrong(v)) {
-    const key = `${v.games}|${D?.bout}|${c}`;
+    // Mit dem Tisch im Los, sonst fiele dieselbe Karte im selben Angriff überall gleich auf
+    const key = `${v.host}|${v.games}|${D?.bout}|${c}`;
     if (hash01(key) >= CATCH_SEEN) continue;
     const bots = v.players.filter((p) => p.bot && !dkCatchError(v, p.id, c));
     if (bots[Math.floor(hash01(`${key}|w`) * bots.length)]?.id === v.me) return c;
