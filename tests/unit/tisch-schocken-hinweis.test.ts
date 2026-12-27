@@ -29,7 +29,10 @@ function lage(more: Partial<ScState> = {}, turn = 0): State {
   st.rules = sanitizeRules({ turnSecs: 0, seats: 4 }, st.rules);
   for (let i = 1; i < 4; i++) addPlayer(st, `p${i}`, `P${i}`);
   expect(act(st, 'h', { type: 'start' }, rngF(2))).toBeNull();
-  Object.assign(st.sc!, more);
+  const S = st.sc!;
+  // Wer vor der Person am Zug sitzt, hat schon gewürfelt
+  for (const id of S.order.slice(0, S.order.indexOf(st.players[turn].id))) S.cups[id] = { d: [1, 2, 4], n: 1 };
+  Object.assign(S, more);
   st.turn = turn;
   return st;
 }
