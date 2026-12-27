@@ -22,11 +22,10 @@ jobs:
       max-parallel: 12
       matrix:
         include:
-          - { n: blatt-webkit, p: webkit, os: ubuntu-latest, g: '', alt: '', a: 'maumau.spec.ts -g "Rundenende"' }
-          - { n: blatt-chromium, p: chromium, os: ubuntu-latest, g: '', alt: '', a: 'maumau.spec.ts -g "Rundenende"' }
-          - { n: blatt-webkit-alt, p: webkit, os: ubuntu-latest, g: '', alt: '32358b87835d502f1d385b1f161d54cc13a7462d', a: 'maumau.spec.ts -g "Rundenende"' }
-          - { n: blatt-chromium-alt, p: chromium, os: ubuntu-latest, g: '', alt: '32358b87835d502f1d385b1f161d54cc13a7462d', a: 'maumau.spec.ts -g "Rundenende"' }
-          - { n: partie-mm, p: webkit, os: ubuntu-latest, g: '', alt: '', a: 'zz-partie.spec.ts -g "maumau"' }
+          - { n: mm-webkit, p: webkit, os: ubuntu-latest, g: 'host', alt: '', a: 'maumau.spec.ts' }
+          - { n: mm-webkit-wirt, p: webkit, os: ubuntu-latest, g: 'gast', alt: '', a: 'maumau.spec.ts -g "mit Gast|als Gast"' }
+          - { n: mm-chromium, p: chromium, os: ubuntu-latest, g: '', alt: '', a: 'maumau.spec.ts' }
+          - { n: vorspulen, p: chromium, os: ubuntu-latest, g: '', alt: '', a: 'bots.spec.ts' }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
