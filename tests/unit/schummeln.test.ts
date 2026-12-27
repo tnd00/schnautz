@@ -43,6 +43,22 @@ const go = (st: State, ...moves: [string, Action][]): void => {
 };
 const no = (st: State, pid: string, a: Action): string | null => codeOf(act(st, pid, a));
 
+describe('Kaputte Nachrichten', () => {
+  it('ein Zug ohne Karte oder mit Unsinn ändert nichts, und jede Ansicht bleibt lesbar', () => {
+    const { st } = lay();
+    const n = st.log.length;
+    for (const c of [undefined, null, '', 0, {}, ['C7'], 'XX']) {
+      for (const pid of ['h', 'p1', 'p2']) {
+        expect(no(st, pid, { type: 'dkcatch', c } as unknown as Action), `${pid}: ${JSON.stringify(c)}`).toBe(
+          'any.cardGone',
+        );
+      }
+    }
+    expect(st.log).toHaveLength(n);
+    for (const pid of ['p1', 'p2']) expect(sanitizeView(viewFor(st, pid))).not.toBeNull();
+  });
+});
+
 describe('Legen', () => {
   it('ohne die Regel und ohne das Zeichen im Zug bleibt alles wie immer', () => {
     const ehrlich = lay({}).st;

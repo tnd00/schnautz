@@ -167,7 +167,8 @@ export function dkCheatable(t: Table, pid: string, c: Card): boolean {
 
 /** Schummeln: Wem gehört diese Karte auf dem Tisch? Geschlagen hat immer der Verteidiger, vorher geht nichts weiter. */
 export function dkOwner(D: Pick<DkAny, 'table' | 'def'>, c: Card): string | null {
-  const p = D.table.find((x) => x.a === c || x.d === c);
+  // Ohne Karte (kaputte Nachricht) träfe `d` sonst jedes ungeschlagene Paar
+  const p = c ? D.table.find((x) => x.a === c || x.d === c) : null;
   return p ? (p.a === c ? p.by : D.def) : null;
 }
 
