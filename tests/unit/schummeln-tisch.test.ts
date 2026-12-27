@@ -244,8 +244,18 @@ describe('Szene der App', () => {
     expect((felder(b.szene)[0].teile as J[])[0].tap).toBeUndefined();
   });
 
+  it('nach einem Irrtum trägt keine Karte am Tisch mehr ein tap', () => {
+    const { st, D } = lage();
+    D.table[0].d = 'C8';
+    expect(act(st, 'b', { type: 'dkcatch', c: 'C8' })).toBeNull();
+    const b = baue('durak-schummeln-nichts', sicht(st, 'b'));
+    expect((felder(b.szene)[0].teile as J[]).map((t) => t.tap)).toEqual([undefined, undefined]);
+    expect(JSON.stringify(b.szene)).not.toContain('beschuldigt');
+  });
+
   it('eine ertappte Karte fliegt vom Tisch auf die Hand, die geschlagene Karte mit', () => {
     const { st, D } = lage();
+    Object.assign(D.P, { a: ['C8', 'S9'], b: ['S10', 'DD'] });
     D.table.push({ a: 'D8', by: 'b', d: 'DA' });
     D.fake = ['D8'];
     const prev = sicht(st, 'h');
@@ -258,11 +268,15 @@ describe('Szene der App', () => {
     ]);
     const b = baue('durak-schummeln-ertappt', v);
     expect(JSON.stringify(b.szene)).toContain('"text":"gesperrt"');
+    // Dieselbe Lage aus der Sicht von Tom, dem Ertappten
+    const tom = JSON.stringify(baue('durak-schummeln-beschuldigt', sicht(st, 'b')).szene);
+    expect(tom).toContain('"text":"gesperrt"');
   });
 
   it('wer eine ertappte Karte zurückbekommt, gilt nicht als der mit dem letzten Trumpf vom Stapel', () => {
     const { st, D } = lage();
     D.deck = ['H6'];
+    D.P.b = ['S10', 'DD'];
     D.table.push({ a: 'D8', by: 'b' });
     D.fake = ['D8'];
     const prev = sicht(st, 'a');
