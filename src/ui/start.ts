@@ -44,6 +44,11 @@ export function showStartError(msg: string, code?: string): void {
 function gameStrip(pic: (e: string) => string): string {
   const games = offeredGames();
   const cats = [...new Set(games.map((g) => GAME_INFO[g].category))];
+  // Zahl aller Spiele und der längsten Gruppe, danach richtet sich die Größe der Sticker (start.css)
+  const longest = Math.max(...cats.map((c) => games.filter((g) => GAME_INFO[g].category === c).length));
+  const css = $('#st-games').style;
+  css.setProperty('--n', String(games.length));
+  css.setProperty('--k', String(longest));
   return cats
     .map((c) => {
       const items = games
