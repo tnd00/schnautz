@@ -15,6 +15,7 @@ import { botRomme } from '../../bots/romme';
 import { loadLines } from '../../bots/lines';
 import { H, hostCommit } from '../../net/host';
 import { App } from '../app';
+import { isMobile } from '../dom';
 import { shitheadCeremony } from '../ceremony';
 import { registerUI } from '../game-ui';
 import '../render/legend-romme';
@@ -52,6 +53,14 @@ registerUI('romme', {
   flights: (prev, v, snap, fresh) => roFlights(prev, v, snap as RoSnap, fresh),
   reset: roReset,
 });
+
+// Drehen oder die Leisten von Safari ändern die Größe ohne neues Zeichnen
+if (typeof window !== 'undefined')
+  window.addEventListener('resize', () => {
+    // Wie in events.ts: Die Tastatur ändert am Handy beim Tippen ständig die Höhe
+    if (isMobile() && document.activeElement?.matches('input, textarea')) return;
+    if (App.view?.game === 'romme' && App.view.phase !== 'lobby') spec.after?.(App.view);
+  });
 
 // Kam das Stück erst nach dem Tisch (Neuladen, das erste Laden scheiterte): Bis hier ging `ro` an niemanden hinaus
 if (H.st?.game === 'romme') hostCommit();

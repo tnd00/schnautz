@@ -51,11 +51,15 @@ export function fitFigs(ns: readonly number[], W: number, H: number, max: number
 export function fitField(): void {
   const el = document.querySelector<HTMLElement>('#center .rofigs');
   if (!el) return;
-  const figs = Array.from(el.querySelectorAll<HTMLElement>('.rofig'));
+  // Nach der Kennung, denn beim zweiten Einpassen stehen sie schon in Zeilen
+  const figs = Array.from(el.querySelectorAll<HTMLElement>('.rofig')).sort(
+    (a, b) => Number(a.dataset.f) - Number(b.dataset.f),
+  );
   if (!figs.length) return;
   const ns = figs.map((f) => Number(f.dataset.n));
   const { w, rows } = fitFigs(ns, el.clientWidth, el.clientHeight, el.clientWidth > 600 ? 64 : 46);
   el.style.setProperty('--fw', `${w}px`);
+  const focus = document.activeElement;
   el.replaceChildren(
     ...rows.map((r) => {
       const row = document.createElement('div');
@@ -64,4 +68,6 @@ export function fitField(): void {
       return row;
     }),
   );
+  // Umhängen nimmt den Fokus weg
+  if (focus instanceof HTMLElement && el.contains(focus)) focus.focus({ preventScroll: true });
 }
