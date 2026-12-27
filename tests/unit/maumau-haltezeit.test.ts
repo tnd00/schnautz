@@ -14,7 +14,12 @@ import { mmSays } from '../../src/ui/maumau/say';
 import { lage, leg, sicht } from './maumau-tisch';
 
 /** h legt die letzte Karte in Runde `r` von `rounds`, danach laufen alle neuen Einträge durch die Meldungen */
-function ende(card: string, r: number, rounds: number, ffwd = false): { hold: number; gross: unknown[] } {
+function ende(
+  card: string,
+  r: number,
+  rounds: number,
+  ffwd = false,
+): { hold: number; spaet: number; gross: unknown[] } {
   const st = lage([card, 'C10 S7', 'D8 SA'], { pile: `${card[0]}9`, r }, { rounds });
   if (ffwd) addLog(st, { k: 'ffwd', p: 'h' });
   const prev = sicht(st, 'h');
@@ -24,7 +29,15 @@ function ende(card: string, r: number, rounds: number, ffwd = false): { hold: nu
   expect(v.phase).toBe(r === rounds ? 'over' : 'end');
   const fresh = st.log.slice(n);
   for (const e of fresh) mmSays({ prev, v, fresh, me: 'h', seqd: false }, e);
-  return { hold: App.holdUntil - Date.now(), gross: emit.mock.calls.map(([, m]) => (m as { hold?: number }).hold) };
+  const hold = App.holdUntil - Date.now();
+  // Das Zeichnen dauert 850 ms, erst danach kommen die kleinen Meldungen und mit ihnen der zweite Anstoß
+  vi.setSystemTime(Date.now() + 850);
+  vi.advanceTimersByTime(60);
+  return {
+    hold,
+    spaet: Math.max(0, App.holdUntil - Date.now()),
+    gross: emit.mock.calls.map(([, m]) => (m as { hold?: number }).hold),
+  };
 }
 
 beforeEach(() => {
@@ -35,8 +48,9 @@ beforeEach(() => {
 });
 
 it('Rundenende: Das Blatt wartet auf die kleine und die große Meldung', () => {
-  const { hold, gross } = ende('HK', 1, 3);
+  const { hold, spaet, gross } = ende('HK', 1, 3);
   expect(hold).toBe(1900);
+  expect(spaet, 'gezählt ab dem Erscheinen').toBe(1900);
   const [fertig, vorbei] = emit.mock.calls.map(([c, m]) => ({ ...(c as object), ...(m as object) }));
   // Der Spruch steht auf dem Blatt, in der kleinen Meldung hielte er es fast drei Sekunden auf
   expect(fertig).toMatchObject({ level: 'mid', taunt: '' });
@@ -57,8 +71,8 @@ for (const [name, card, r, ffwd] of [
   ['Partieende mit dem Buben', 'HB', 3, false],
 ] as const)
   it(`${name}: Mau-Mau hält nichts auf`, () => {
-    const { hold, gross } = ende(card, r, 3, ffwd);
-    expect(hold).toBe(0);
+    const { hold, spaet, gross } = ende(card, r, 3, ffwd);
+    expect([hold, spaet]).toEqual([0, 0]);
     expect(emit).toHaveBeenCalled();
     expect(gross.every((h) => h === undefined)).toBe(true);
   });
