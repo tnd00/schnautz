@@ -13,6 +13,7 @@ import { rj } from '../../game/reject';
 import { dragLabel } from '../../content/texts/drag';
 import { RO_SHEET, RO_UI } from '../../content/texts/romme-say';
 import { App } from '../../ui/app';
+import { num } from '../../ui/dom';
 import { nameOf, turnId } from '../../ui/helpers';
 import { calm } from '../../ui/prefs';
 import { roGo, roPick, roSend, roSort } from '../../ui/romme/input';
@@ -39,7 +40,7 @@ import {
 } from '../../ui/romme/logic';
 import { roSheet } from '../../ui/romme/sheet';
 import { roSpecial, roStatus } from '../../ui/romme/status';
-import { roBrief, roBtns, roSeatSay, roSpecBase } from '../../ui/romme/table';
+import { roBrief, roBtns, roSeatSay, roSpecBase, withPoints } from '../../ui/romme/table';
 import {
   barOf,
   type Built,
@@ -155,7 +156,12 @@ function seat(v: View, p: Player, b: Built): J {
   else if (has) zonen.push({ id, art: 'hand', sag: RO_UI.handOf(n), teile: [], anzahl: n });
   const s = seatOf(v, p, roSpecBase.seat(v, p), {
     lose: 'esel',
-    wert: has && { art: 'karten', zahl: n, text: RO_UI.cards(n) },
+    // Wie bei Mau-Mau: Meine Kartenzahl steht schon an der Hand. Bei den anderen zählt sie, ihre Punkte stehen in `kurz`
+    wert:
+      has &&
+      (mine && withPoints(v)
+        ? { art: 'punkte', zahl: num(v.ro!.sum[p.id]), text: RO_UI.points(num(v.ro!.sum[p.id])) }
+        : { art: 'karten', zahl: n, text: RO_UI.cards(n) }),
     wieOft: RO_SHEET.count,
     st: has ? [] : ['zuschauer'],
     zonen,

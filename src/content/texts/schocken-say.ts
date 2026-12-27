@@ -79,7 +79,9 @@ export const SC_SAY = {
   half: (n: number): string => (n === 3 ? 'Finale vorbei!' : `Hälfte ${n} vorbei!`),
   halfLost: (name: string, me: boolean): string => `${name} ${me ? 'hast' : 'hat'} alle Deckel.`,
   begins: { text: 'fängt an', mine: 'fängst an' } as Say,
-  final: (names: string): string => `Finale! ${names} machen es unter sich aus.`,
+  /** `other`: gegen wen ich selbst spiele */
+  final: (names: string, other?: string): string =>
+    other ? `Finale! Du gegen ${other}.` : `Finale! ${names} machen es unter sich aus.`,
 } as const;
 
 /** Lage, Hauptzeile und Unterzeile */
@@ -115,7 +117,8 @@ export const SC_SHEET = {
       ? `${name} ${me ? 'verlierst' : 'verliert'} das Finale`
       : `${name} ${me ? 'verlierst' : 'verliert'} Hälfte ${n}`,
   nextHalf: 'Alle Deckel zurück in die Mitte, gleich geht es weiter.',
-  toFinal: (names: string): string => `Das Finale spielen ${names}, alle anderen schauen zu.`,
+  toFinal: (names: string, other?: string): string =>
+    `Das Finale ${other ? `spielst du gegen ${other}` : `spielen ${names}`}, alle anderen schauen zu.`,
   wins: (name: string, me: boolean, n: number): string =>
     `👑 ${name} ${me ? 'gewinnst' : 'gewinnt'} ${n === 0 ? 'ohne einen Deckel' : n === 1 ? 'mit einem Deckel' : `mit ${n} Deckeln`}`,
   tie: `Vorne liegen mehrere gleichauf, die Krone bleibt, wo sie ist.`,

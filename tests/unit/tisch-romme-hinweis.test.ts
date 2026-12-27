@@ -7,6 +7,7 @@ import type { RoAction } from '../../src/game/romme-typen';
 import type { State } from '../../src/game/types';
 import type { J } from '../../src/native/tisch/base';
 import { romme } from '../../src/native/tisch/romme';
+import { RO_UI } from '../../src/content/texts/romme-say';
 import { App } from '../../src/ui/app';
 import { roReset } from '../../src/ui/romme/logic';
 import { act, lage, ok, sicht, zieh } from './romme-tisch';
@@ -100,6 +101,27 @@ describe('Rommé: Zeile über der Hand in der App', () => {
     const s = szene(f);
     expect(s.hinweis).toEqual(passt(f.text));
     expect(s.unter).toEqual(passt(f.text));
+  });
+
+  it('Ab Runde 2 stehen meine Punkte am Platz, die der anderen neben ihrer Kartenzahl', () => {
+    const stand = (r: number): unknown[] => {
+      const st = lage({ h: HAND });
+      Object.assign(st.ro!, { r, sum: { h: 45, p1: 12 } });
+      const v = sicht(st, 'h');
+      Object.assign(App, { me: 'h', role: 'host', view: v, zerHide: '' });
+      const p = (romme.build(v).szene.plaetze as J[]).map((x) => [(x.wert as J).text, x.kurz]);
+      return [p[0], p[1]];
+    };
+    const st = lage({ h: HAND });
+    const [ich, p1] = ['h', 'p1'].map((id) => RO_UI.cards(st.ro!.P[id].length));
+    expect(stand(1)).toEqual([
+      [ich, undefined],
+      [p1, p1],
+    ]);
+    expect(stand(2)).toEqual([
+      ['45 Punkte', undefined],
+      [p1, `${p1}, 12 Punkte`],
+    ]);
   });
 
   it('Punkte an den Figuren: Die App zeigt sie vor status.unter, also sagen sie selbst, ob es reicht (RH1)', () => {

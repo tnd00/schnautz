@@ -14,8 +14,10 @@ import { botsOnlyHTML } from '../render/result';
 import { SC } from './logic';
 import { endMain, turnMain, waitSub, whoHTML, type Status } from '../status';
 
-const finale = (v: View, who: (id: string) => string): string =>
-  v.sc?.half === 3 ? SC_STATUS.final(listJoin(v.sc.lost.map(who))) : '';
+const finale = (v: View): string =>
+  v.sc?.half === 3
+    ? SC_STATUS.final(listJoin(v.sc.lost.map((id) => (id === App.me ? SC_STATUS.finalMe : whoHTML(v, id)))))
+    : '';
 
 /**
  * Nur was gerade besonders ist, als HTML: gedrehte Sechsen, ein einziger Wurf, das Finale, schon fein raus. Die App
@@ -26,8 +28,9 @@ export function scSpecial(v: View): string {
   const S = v.sc;
   if (!S || SC.show || v.phase !== 'play' || !(App.me in S.P)) return '';
   if (turnId(v) === App.me) return S.roll ? (S.must ? SC_STATUS.must : '') : S.max === 1 ? SC_STATUS.only : '';
-  const who = (id: string): string => (id === App.me ? SC_STATUS.finalMe : whoHTML(v, id));
-  return finale(v, who) || (scIn(v).includes(App.me) ? '' : SC_STATUS.safe);
+  // Spielen nur noch KIs, zeigt die App dort, dass der Gastgeber vorspulen kann (RH2)
+  if (onlyBotsPlaying(v)) return '';
+  return finale(v) || (scIn(v).includes(App.me) ? '' : SC_STATUS.safe);
 }
 
 export function scStatus(v: View): Status {
@@ -51,7 +54,7 @@ export function scStatus(v: View): Status {
   if (v.phase !== 'play') return { main: '', sub: '', tone: 'calm' };
   const cur = turnId(v);
   const max = scLimit(S);
-  const final = finale(v, (id) => whoHTML(v, id));
+  const final = finale(v);
   let st: Status;
   let quick = '';
   if (!(App.me in S.P)) {
