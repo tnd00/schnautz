@@ -25,8 +25,16 @@ export function giSays(c: LevelCtx, e: LogEntry): void {
   const cue = cueOf(e, c);
   if (!cue) return;
   const last = c.v.phase === 'end';
-  // Am Rundenende kleine Meldungen ohne Spruch, mit ihm stünden sie fast drei Sekunden
-  const say = (m: Msg): void => emit(cue, last && cue.level !== 'big' ? { ...m, taunt: '' } : { ...m, hold: 250 });
+  const wait = (): void => void (App.holdUntil = Math.max(App.holdUntil, Date.now() + SMALL_MS));
+  const say = (m: Msg): void => {
+    if (!last || cue.level === 'big') return emit(cue, { ...m, hold: 250 });
+    // Am Rundenende kleine Meldungen ohne Spruch, mit ihm stünden sie fast drei Sekunden
+    emit(cue, { ...m, taunt: '' });
+    if (ffwdInLog(c.v.log)) return;
+    wait();
+    // Sie erscheinen erst nach dem Zeichnen, das dauert auf langsamen Geräten. Ab da zählt die Zeit
+    setTimeout(wait, 60);
+  };
   const spruch = (pot: string, p: string, n?: number): string =>
     p === App.me ? taunt(`${pot}Self`, { n }, e.n) : taunt(`${pot}Other`, { name: nameOf(c.v, p), n }, e.n);
   switch (e.k) {
@@ -78,7 +86,6 @@ export function giSays(c: LevelCtx, e: LogEntry): void {
         ...{ icon: '🏆', tone: 'gold' as const, ms: 1900, taunt: spruch('giSieben', e.p), sfx: 'jout_rm' as const },
       });
     case 'giscore':
-      if (last && !ffwdInLog(c.v.log)) App.holdUntil = Math.max(App.holdUntil, Date.now() + SMALL_MS);
       return say({ text: e.all ? GI_LINE.roundOver(e.r) : GI_SAY.nobody });
   }
 }
