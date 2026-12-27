@@ -425,7 +425,7 @@ export function ruleNote(g: GameKind): string {
     case 'romme':
       return `You play with two decks and six jokers, everyone gets 13 cards. Whoever has the most points at the end is the ${LOSER_NAME.romme} and wears the ${LOSER_MARK.romme}.`;
     case 'maumau':
-      return `With up to ${num(MM_TWO_DECKS - 1)} people you play with 32 cards from 7 to Ace, with ${num(MM_TWO_DECKS)} or more with twice as many. Whoever has the most points at the end is the ${LOSER_NAME.maumau} and wears the ${LOSER_MARK.maumau}.`;
+      return `With up to ${num(MM_TWO_DECKS - 1)} people you play with 32 cards from 7 to Ace, with ${num(MM_TWO_DECKS)} or more it's twice as many. Whoever has the most points at the end is the ${LOSER_NAME.maumau} and wears the ${LOSER_MARK.maumau}.`;
     case 'gier':
       return `If the top spot is tied you keep playing, for ${num(GI_BRAKE)} rounds at most. Whoever has the fewest points at the end is the ${LOSER_NAME.gier} and wears the ${LOSER_MARK.gier}.`;
     case 'schnautz':

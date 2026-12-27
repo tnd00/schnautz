@@ -919,7 +919,7 @@ function rulesMaumau(r: Rules): Secs {
     sec(
       "What it's about",
       "Get rid of your cards before anyone else does. You play one card after another onto the discard pile, always matching the top one. And when you're down to one, call “Last card”!",
-      `With up to ${num(MM_TWO_DECKS - 1)} people you play with 32 cards, from 7 to Ace. With ${num(MM_TWO_DECKS)} or more there are twice as many, so every card exists twice.`,
+      `With up to ${num(MM_TWO_DECKS - 1)} people you play with 32 cards, from 7 to Ace. With ${num(MM_TWO_DECKS)} or more there are twice as many, so you'll meet every card twice.`,
     ),
     sec(
       'Setup',
@@ -932,7 +932,7 @@ function rulesMaumau(r: Rules): Secs {
     jsec(
       'Turn',
       'Your turn',
-      'Play a card that matches the top one in suit or rank. So any Heart and any 9 goes on the 9 of Hearts.',
+      'Play a card that matches the top one in suit or rank. So any Heart or any 9 goes on the 9 of Hearts.',
       "If you can't or don't want to, draw a card from the deck. " +
         (R.noplay
           ? 'That ends your turn, even if it fits.'
@@ -961,7 +961,7 @@ function rulesMaumau(r: Rules): Secs {
       'Jack',
       'The Jack',
       (R.jack ? 'A Jack fits on anything, even another Jack.' : 'A Jack fits on anything except another Jack.') +
-        ' You call a suit, and the old one is allowed too. It stays in force until someone matches it.',
+        ' You call a suit, and sticking with the old one is fine. It counts until someone matches it.',
     ),
     R.nine ? sec('The 9', 'A 9 turns the direction around. With two people nothing happens.') : null,
     R.ace
@@ -988,13 +988,13 @@ function rulesMaumau(r: Rules): Secs {
         (R.noend
           ? "7s, 8s and Jacks can't be the last card."
           : `Any card${R.ace ? ' except an Ace' : ''} may be the last one, whatever it does is ignored.`),
-      "For everyone else, what's left in the hand counts. A Jack costs 20 points, an Ace 11, King, Queen and 10 are 10 each, other numbers their value.",
+      "For everyone else, what's left in the hand counts. A Jack costs 20 points, an Ace 11, King, Queen and 10 are 10 each, the other numbers count as printed.",
       R.rounds > 1
         ? `After ${num(R.rounds)} rounds the game is over. Whoever has the fewest points in total wins and gets the crown 👑. Whoever has the most is the ${title}.`
         : `The winner gets the crown 👑. Behind that it goes by points, the fewer the better. Whoever has the most is the ${title}.`,
       (R.rounds > 1
         ? 'If points are tied, they share the place. If several people tie for first, the crown stays where it is.'
-        : 'If points are tied, fewer cards are better. If those are tied too, they share the place.') +
+        : 'If points are tied, fewer cards win. If those are tied too, they share the place.') +
         ` If several people share last place, there's no ${title}.`,
     ),
     sec(

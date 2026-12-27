@@ -4,9 +4,10 @@
  */
 import type { LogEntry } from '../../game/types';
 import { RO_LINE, RO_SAY } from '../../content/texts/romme-say';
+import { ffwdInLog } from '../../net/pace';
 import { App } from '../app';
 import { esc } from '../dom';
-import { emit, type Msg } from '../feedback';
+import { emit, type Msg, tellCue } from '../feedback';
 import { nameOf } from '../helpers';
 import { cueOf, type LevelCtx } from '../levels';
 import { sfx } from '../sound';
@@ -14,13 +15,19 @@ import { taunt } from '../taunts';
 import { RO_OUT_MS } from './ceremony';
 import { handCount } from './logic';
 
+/** So lange steht eine kleine Meldung ohne und mit Spruch (feedback.ts), am Rundenende wartet das Blatt sie ab */
+const SMALL_MS = 1900;
+const TAUNT_MS = 3200;
+
 export function roSays(c: LevelCtx, e: LogEntry): void {
   const cue = cueOf(e, c);
+  // Beim Vorspulen wartet das Blatt auf nichts
+  const last = c.v.phase === 'end' && !ffwdInLog(c.v.log);
   const say = (m: Msg): void => {
-    if (cue) emit(cue, m);
+    if (cue) emit(cue, last ? { ...m, hold: 250 } : m);
   };
-  const spruch = (pot: string, p: string): string =>
-    p === App.me ? taunt(`${pot}Self`, null, e.n) : taunt(`${pot}Other`, { name: nameOf(c.v, p) }, e.n);
+  const spruch = (pot: string, p: string, n?: number): string =>
+    p === App.me ? taunt(`${pot}Self`, { n }, e.n) : taunt(`${pot}Other`, { name: nameOf(c.v, p), n }, e.n);
   switch (e.k) {
     case 'rodeal':
       return say({ pid: e.start, ...RO_SAY.begins, delay: 700 });
@@ -57,7 +64,8 @@ export function roSays(c: LevelCtx, e: LogEntry): void {
               ms: 1900,
             }
           : RO_SAY.out),
-        taunt: spruch(e.hand ? 'roHand' : 'roOut', e.p),
+        // „ausgemacht“ am Rundenende ohne Spruch, er steht gleich auf dem Blatt
+        taunt: last && !e.hand ? '' : spruch(e.hand ? 'roHand' : 'roOut', e.p),
         sfx: 'jout_rm',
       });
     }
@@ -68,9 +76,14 @@ export function roSays(c: LevelCtx, e: LogEntry): void {
         const here = (): boolean => App.view?.phase === 'end' && App.view.games === c.v.games && App.view.ro?.r === e.r;
         setTimeout(() => here() && sfx('jfail_rm'), e.by ? RO_OUT_MS : 0);
       }
+      const text = e.by ? RO_LINE.roundOver(e.r) : RO_SAY.empty;
+      // Nach Hand-Rommé steht schon die große Meldung da. Der Satz käme erst nach ihr und läge auf dem Blatt
+      if (last && c.v.ro?.res?.hand) return tellCue({ level: 'small', kind: e.k }, { text });
+      const mock = !!stuck && !!cue?.taunt;
+      if (last) App.holdUntil = Math.max(App.holdUntil, Date.now() + (mock ? TAUNT_MS : SMALL_MS));
       return say({
-        text: e.by ? RO_LINE.roundOver(e.r) : RO_SAY.empty,
-        ...(stuck ? { taunt: spruch('roStuck', stuck) } : {}),
+        text,
+        ...(mock ? { taunt: spruch('roStuck', stuck, e.pts[stuck]) } : {}),
       });
     }
   }
