@@ -163,6 +163,15 @@
     transform: none;
     rotate: none;
   }
+  /* „randvoll“ ist eine Gefahr, „pappsatt“ ein Erfolg, beides sieht anders aus als „satt“ */
+  & .tag.knock {
+    background: var(--tb-risk-bg);
+    color: var(--tb-risk-text);
+  }
+  & .tag.king {
+    background: var(--tb-feat-bg);
+    color: var(--tb-feat-text);
+  }
   /* Wer dran ist, zeigt schon der Rahmen, die Punkte dahinter liefen auf die Karten */
   & .opp .tag .thinking {
     display: none;
@@ -201,6 +210,7 @@
   & .giown {
     display: grid;
     grid-template-columns: 40px minmax(0, 1fr) 40px;
+    column-gap: 6px;
     align-items: center;
     width: min(560px, 100%);
     height: var(--own);
@@ -259,7 +269,9 @@
     border: 0;
     border-radius: 12px;
     background: none;
-    box-shadow: inset 0 0 0 2.5px var(--tb-accent);
+    box-shadow:
+      inset 0 0 0 2.5px var(--tb-accent),
+      inset 0 0 0 4px var(--tb-pick-line);
     cursor: pointer;
   }
   & .gipick[aria-disabled='true'] {

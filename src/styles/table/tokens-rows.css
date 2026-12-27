@@ -1,0 +1,27 @@
+/*
+ * Rollen-Stück Zeilen: Labels für den Tisch mit einer Zeile je Person in allen drei Designs, lädt mit dem Spiel nach.
+ * Regeln wie in tokens-dice.css. Farben von design (27.12.2026): Gefahr in Tomate, geschafft in Lila.
+ */
+:root {
+  --tb-risk-bg: #ff7860; /* Schild „randvoll“ */
+  --tb-risk-text: var(--st-ink);
+  --tb-feat-bg: #b58bff; /* Schild „pappsatt“ */
+  --tb-feat-text: var(--st-ink);
+  --tb-pick-line: var(--st-ink); /* Linie innen am Umriss der Zielwahl, auf Weiß trägt die Spielfarbe allein nicht */
+}
+
+:root[data-look='legacy'] {
+  --tb-risk-bg: #8a4b2a;
+  --tb-risk-text: #fff3dc;
+  --tb-feat-bg: #b58bff;
+  --tb-feat-text: #1a1830;
+  --tb-pick-line: transparent;
+}
+
+:root[data-look='sticker'][data-theme='dark'] {
+  --tb-risk-bg: #ff7860;
+  --tb-risk-text: #1a1830;
+  --tb-feat-bg: #b58bff;
+  --tb-feat-text: #1a1830;
+  --tb-pick-line: transparent;
+}
