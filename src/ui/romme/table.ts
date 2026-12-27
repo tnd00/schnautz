@@ -71,11 +71,16 @@ const fullBrief = (v: View, id: string): string => {
   return roBrief(v, id) + (n ? `, ${RO_UI.bollen(n)}` : '');
 };
 
-/** In der Kachel ist wenig Platz: „7 · 45 · 🟤2“, den ganzen Satz sagen Hinweis und Vorleser */
+/** An Kachel und eigenem Platz ist wenig Platz, dort steht nur das Zeichen. Den ganzen Satz sagen Hinweis und Vorleser */
+const dung = (v: View, id: string, sep: string): string => {
+  const n = bollen(v, id);
+  return n ? `${sep}🟤${n}` : '';
+};
+
+/** „7 · 45 · 🟤2“ */
 function valueText(v: View, id: string): string {
   const points = !late(v) && (v.ro!.r > 1 || v.phase !== 'play') ? ` · ${num(v.ro!.sum[id])}` : '';
-  const n = bollen(v, id);
-  return `${handCount(v, id)}${points}${n ? ` · 🟤${n}` : ''}`;
+  return `${handCount(v, id)}${points}${dung(v, id, ' · ')}`;
 }
 
 /** Offene Resthand in der Kachel. Mit Klopfen sind es auch über zwanzig Karten, dann stehen die ersten da und eine Zahl */
@@ -162,7 +167,10 @@ export function roMe(v: View): MeModel | MeOut | null {
   if (!me || !plays(v, App.me)) return { out: RO_UI.out, cls: ['shme', 'rome'] };
   const mine = v.phase === 'play' && turnId(v) === App.me;
   return {
-    head: { marks: late(v) ? '' : reignHTML(v, me.id), pill: `<span class="pill">${esc(fullBrief(v, me.id))}</span>` },
+    head: {
+      marks: late(v) ? '' : reignHTML(v, me.id),
+      pill: `<span class="pill" title="${esc(fullBrief(v, me.id))}">${esc(roBrief(v, me.id) + dung(v, me.id, ', '))}</span>`,
+    },
     rows: handHTML(v),
     bar: roBar(v),
     st: mine ? ['turn'] : [],

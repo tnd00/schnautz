@@ -88,6 +88,25 @@ const stelle = (page: Page, fall: Fall): Promise<void> =>
     s.hostCommit();
   }, fall);
 
+/** Karten, Punkte und Bollen in einer Zeile: an der Kachel nicht breiter als sie, am eigenen Platz nicht abgeschnitten */
+const pillenFunde = (page: Page): Promise<string[]> =>
+  page.evaluate(() => {
+    const out: string[] = [];
+    const { App } = window.__schnautz!;
+    const mit = !!App.view?.ro?.bollen?.[App.me];
+    for (const x of document.querySelectorAll<HTMLElement>('#opps > .opp .val, #me .mehead .pill')) {
+      const o = x.closest<HTMLElement>('.opp, .mehead')!;
+      if (mit && !/🟤\d/.test(x.textContent!)) out.push(`Bollen fehlen: „${x.textContent}“`);
+      if (x.offsetWidth > o.clientWidth || x.scrollWidth > x.clientWidth + 1)
+        out.push(`„${x.textContent}“ ${x.offsetWidth} px breit, Platz ist ${o.clientWidth}`);
+      const r = document.createRange();
+      r.selectNodeContents(x);
+      if (new Set([...r.getClientRects()].map((y) => Math.round(y.bottom / 6))).size > 1)
+        out.push(`„${x.textContent}“ bricht um`);
+    }
+    return out;
+  });
+
 /** Was fitFindings nicht sieht: Figuren außerhalb des Felds oder übereinander, Karten zu klein oder auf Stapel und Knopf */
 const feldFunde = (page: Page): Promise<string[]> =>
   page.evaluate(() => {
@@ -124,18 +143,6 @@ const feldFunde = (page: Page): Promise<string[]> =>
     if (hand.some((c) => c.left < M.left - 1 || c.right > M.right + 1)) out.push('Hand ragt aus dem Platz');
     const bar = box(document.querySelector('#me .actions')!);
     if (hand.some((c) => cut(c, bar))) out.push('Hand liegt auf den Knöpfen');
-    // Karten, Punkte und Bollen in einer Zeile: an der Kachel nicht breiter als sie, am eigenen Platz nicht abgeschnitten
-    const spaet = !!window.__schnautz!.App.view?.ro?.bollen?.[window.__schnautz!.App.me];
-    for (const x of document.querySelectorAll<HTMLElement>('#opps > .opp .val, #me .mehead .pill')) {
-      const o = x.closest<HTMLElement>('.opp, .mehead')!;
-      if (spaet && !/🟤4|4 Bollen/.test(x.textContent!)) out.push(`Bollen fehlen: „${x.textContent}“`);
-      if (x.offsetWidth > o.clientWidth || x.scrollWidth > x.clientWidth + 1)
-        out.push(`„${x.textContent}“ ${x.offsetWidth} px breit, Platz ist ${o.clientWidth}`);
-      const r = document.createRange();
-      r.selectNodeContents(x);
-      if (new Set([...r.getClientRects()].map((y) => Math.round(y.bottom / 6))).size > 1)
-        out.push(`„${x.textContent}“ bricht um`);
-    }
     const zeilen = [...document.querySelectorAll<HTMLElement>('#me .actions .btn')].filter((b) => {
       const r = document.createRange();
       r.selectNodeContents(b);
@@ -161,7 +168,11 @@ async function miss(page: Page, sizes: string[], label: string): Promise<void> {
       await page.waitForTimeout(450);
       let last: string[] = [];
       const all = async (): Promise<string[]> =>
-        (last = [...(await fitFindings(page, ['#me .actions', '#me .rohand', '#center'])), ...(await feldFunde(page))]);
+        (last = [
+          ...(await fitFindings(page, ['#me .actions', '#me .rohand', '#center'])),
+          ...(await feldFunde(page)),
+          ...(await pillenFunde(page)),
+        ]);
       await expect
         .poll(all, { timeout: 3000 })
         .toEqual([])
@@ -240,6 +251,7 @@ async function missReste(page: Page, sizes: string[], label: string): Promise<vo
     await page.waitForTimeout(500);
     const last = [
       ...(await fitFindings(page, ['#center'])),
+      ...(await pillenFunde(page)),
       ...(await page.evaluate(() => {
         const out: string[] = [];
         for (const o of document.querySelectorAll<HTMLElement>('#opps > .opp')) {
@@ -427,26 +439,29 @@ const flugFunde = (page: Page, wer: 'ich' | 'andere', a: Record<string, unknown>
       const s = window.__schnautz!;
       const out: string[] = [];
       const offen = new Set(soll);
+      const fluege: { k: string; el: HTMLElement; an: Animation }[] = [];
       const alt = Element.prototype.animate;
       Element.prototype.animate = function (...x) {
         const an = alt.apply(this, x);
         const el = this as HTMLElement;
         const flug = !!el.closest('#fly');
         const k = flug ? `flug:${el.classList.contains('back') ? 'Rücken' : 'offen'}` : (el.dataset.fk ?? '');
-        if (offen.delete(k) && !flug)
-          // Erst wenn alle Flüge dieses Zugs stehen
+        if (offen.delete(k) && !flug && fluege.push({ k, el, an }) === 1)
+          // Erst wenn alle Flüge dieses Zugs stehen, dann alle zur selben Zeit. Kreuzen sich zwei, darf eine oben liegen
           queueMicrotask(() => {
-            an.pause();
+            for (const f of fluege) f.an.pause();
             for (const t of [10, 40, 80, 140, 220]) {
-              an.currentTime = t;
-              const r = el.getBoundingClientRect();
-              const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-              if (top && !el.contains(top) && top.closest('#center, #me .card'))
+              for (const f of fluege) f.an.currentTime = t;
+              for (const f of fluege) {
+                const r = f.el.getBoundingClientRect();
+                const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+                if (!top || fluege.some((x) => x.el.contains(top)) || !top.closest('#center, #me .card')) continue;
                 out.push(
-                  `${k} nach ${t} ms unter ${top.closest('[data-fk]')?.getAttribute('data-fk') ?? top.className}`,
+                  `${f.k} nach ${t} ms unter ${top.closest('[data-fk]')?.getAttribute('data-fk') ?? top.className}`,
                 );
+              }
             }
-            an.finish();
+            for (const f of fluege) f.an.finish();
           });
         return an;
       };
