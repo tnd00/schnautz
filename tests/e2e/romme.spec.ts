@@ -416,3 +416,97 @@ test('Rommé per Tippen: ziehen, wählen, anlegen, zurücknehmen, ablegen', asyn
   await expect.poll(async () => (await ro()).pile.at(-1)).toBe('S8:2');
   expect(errors.list).toEqual([]);
 });
+
+/**
+ * Führt einen Zug aus und hält jeden Flug aus `soll` an fünf Stellen an: Über der Mitte der Karte darf dort keine andere Karte
+ * und keine Fläche der Mitte liegen. Karten in #fly heißen „flug:offen“ oder „flug:Rücken“
+ */
+const flugFunde = (page: Page, wer: 'ich' | 'andere', a: Record<string, unknown>, soll: string[]): Promise<string[]> =>
+  page.evaluate(
+    async ({ wer, a, soll }) => {
+      const s = window.__schnautz!;
+      const out: string[] = [];
+      const offen = new Set(soll);
+      const alt = Element.prototype.animate;
+      Element.prototype.animate = function (...x) {
+        const an = alt.apply(this, x);
+        const el = this as HTMLElement;
+        const flug = !!el.closest('#fly');
+        const k = flug ? `flug:${el.classList.contains('back') ? 'Rücken' : 'offen'}` : (el.dataset.fk ?? '');
+        if (offen.delete(k) && !flug)
+          // Erst wenn alle Flüge dieses Zugs stehen
+          queueMicrotask(() => {
+            an.pause();
+            for (const t of [10, 40, 80, 140, 220]) {
+              an.currentTime = t;
+              const r = el.getBoundingClientRect();
+              const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+              if (top && !el.contains(top) && top.closest('#center, #me .card'))
+                out.push(
+                  `${k} nach ${t} ms unter ${top.closest('[data-fk]')?.getAttribute('data-fk') ?? top.className}`,
+                );
+            }
+            an.finish();
+          });
+        return an;
+      };
+      const st = s.H.st!;
+      const id = wer === 'ich' ? s.App.me : st.players[st.turn].id;
+      const why = s.act(st, id, a as never);
+      if (why) out.push(`abgelehnt: ${JSON.stringify(why)}`);
+      s.hostCommit();
+      for (let i = 0; i < 50 && offen.size; i++) await new Promise((r) => setTimeout(r, 100));
+      await new Promise((r) => setTimeout(r, 600));
+      Element.prototype.animate = alt;
+      return [...out, ...[...offen].map((k) => `${k} flog nicht`)];
+    },
+    { wer, a, soll },
+  );
+
+for (const [width, height] of [
+  [390, 844],
+  [1280, 860],
+]) {
+  test(`Rommé: Karten fliegen über Figuren und Mitte, nicht darunter durch, ${width}x${height}`, async ({
+    browser,
+  }) => {
+    const errors = new Errors();
+    const page = errors.watch(await (await phone(browser)).newPage(), 'handy');
+    await tischZuSechst(page);
+    await page.setViewportSize({ width, height });
+    await stelle(page, 'voll');
+    // In der ersten Reihe liegt ein Joker, die Karte dafür habe ich
+    const ab = await page.evaluate(() => {
+      const s = window.__schnautz!;
+      const S = s.H.st!.ro!;
+      const h = S.P[s.App.me];
+      S.figs[0].c[1] = h.find((c) => c.startsWith('X')) ?? 'X1';
+      S.P[s.App.me] = ['C3', ...h.filter((c) => !c.startsWith('X'))];
+      S.base = { hand: [...S.P[s.App.me]], figs: structuredClone(S.figs) };
+      s.hostCommit();
+      return { joker: S.figs[0].c[1], weg: S.P[s.App.me].at(-1)! };
+    });
+    await page.waitForTimeout(600);
+    const flug = async (...x: [wer: 'ich' | 'andere', a: Record<string, unknown>, soll: string[]]): Promise<void> =>
+      expect.soft(await flugFunde(page, ...x), JSON.stringify(x[1])).toEqual([]);
+    await flug('ich', { type: 'roswap', f: 1, card: 'C3' }, ['fig:C3', `hand:${ab.joker}`]);
+    await flug('ich', { type: 'roback' }, ['hand:C3', `fig:${ab.joker}`]);
+    await flug('ich', { type: 'rodrop', card: ab.weg }, [`pile:${ab.weg}`]);
+    await flug('andere', { type: 'rodraw', from: 'pile' }, ['flug:offen']);
+    // Und ich ziehe vom Stapel
+    const zieh = await page.evaluate(() => {
+      const s = window.__schnautz!;
+      const st = s.H.st!;
+      const S = st.ro!;
+      st.turn = st.players.findIndex((p) => p.id === s.App.me);
+      delete S.drew;
+      delete S.base;
+      S.t++;
+      s.hostCommit();
+      return S.deck.at(-1)!;
+    });
+    await page.waitForTimeout(600);
+    await flug('ich', { type: 'rodraw', from: 'deck' }, [`hand:${zieh}`]);
+    expect(errors.list).toEqual([]);
+  });
+}
