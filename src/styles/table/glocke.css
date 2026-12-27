@@ -36,7 +36,7 @@
     min-width: 0;
     max-width: 190px;
     gap: 4px;
-    padding: 12px 4px 13px;
+    padding: 16px 4px 13px;
     rotate: none;
   }
   /* Zeichen und Gesicht stehen in den Ecken neben der Karte, so bleibt dem Namen die ganze Breite */
@@ -200,6 +200,16 @@
     }
     & > .seat {
       margin-top: 0;
+    }
+    & .opp {
+      padding-top: 12px;
+    }
+    /* „letzte Chance“ bleibt auf der eigenen Kachel */
+    &:has(.opp:nth-child(4)) .opp > .tag {
+      padding: 2px 4px;
+      font-size: 11px;
+      letter-spacing: 0;
+      text-transform: none;
     }
     & .opp .ometa {
       & > .botb {

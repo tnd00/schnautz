@@ -174,6 +174,13 @@ describe('Falsch gehauen', () => {
     expect(glCheck(S, 'b', { bild: 10 })).toBe('late');
   });
 
+  it('kostet nichts, solange nichts offen liegt: Der Haufen ist gerade weg', () => {
+    const S = tisch({ a: ['a11'], b: [], c: [] });
+    expect(glCheck(S, 'b', { bild: 10 })).toBe('false');
+    S.P.a.o = [];
+    expect(glCheck(S, 'b', { bild: 10 })).toBe('late');
+  });
+
   it('mit zu wenigen Karten bekommen nur die Nächsten eine', () => {
     const S = tisch({ a: ['a11'], b: ['b11'], c: ['c11'] }, { b: 1 });
     expect(glFalse(S, R, 'b')[0]).toEqual({ k: 'glfalse', p: 'b', who: ['c'] });

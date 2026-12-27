@@ -114,6 +114,7 @@ const tischFunde = (page: Page): Promise<string[]> =>
     auf('#opps > .opp', '#opps > .opp, #center .glbell, #me');
     auf('#opps .glopen', '#opps :is(.nm, .tag, .val, .marks, .botb, .avi)');
     auf('#opps .val', '#opps .tag');
+    auf('#opps .tag', '#opps .tag');
     auf('#center .glbell', '#center .cap, #center .cnt, #me, .fab');
     auf('#me .glopen', '#me .gldeck, #me .actions .btn, #me .mehead');
     auf('#me .gldeck', '#me .actions .btn, #me .mehead');

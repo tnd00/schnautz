@@ -1162,7 +1162,7 @@ function rulesGlocke(r: Rules): Secs {
       'Falsch',
       'Falsch geklingelt',
       'Waren es keine fünf, bekommen alle anderen eine Karte von dir. Bei derselben Karte zahlst du nur einmal, auch wenn der Finger nervös ist.',
-      'Klingelst du kurz nach dem Zudecken einer Fünf, war das nur Pech und kostet nichts.',
+      'Klingelst du kurz nach dem Zudecken einer Fünf oder solange nichts offen liegt, kostet das nichts.',
     ),
     jsec(
       'Raus',
