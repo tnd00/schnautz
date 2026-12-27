@@ -6,6 +6,7 @@
  */
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import type { MmRules, MmState } from '../../src/game/maumau-typen';
+import { closeGegen, gegen } from './gegen';
 import { drag, dragIdle, dragReady, GUARD_MS } from './drag';
 import {
   chooseGame,
@@ -22,6 +23,7 @@ import {
 } from './helpers';
 
 test.afterEach(closeAll);
+test.afterEach(closeGegen);
 test.describe.configure({ mode: 'parallel' });
 
 const PHONE = ['390x844', '375x780', '430x740', '393x660', '375x548', '360x640', '320x568'];
@@ -301,7 +303,7 @@ for (const [rounds, r] of [
     }, r);
     expect((await view(page))?.phase).toBe(ende ? 'over' : 'end');
     await aufBlatt(page);
-    await miss(page, ['390x844', '375x548', '360x640', '320x568'], `blatt-${rounds}-${r}`, ['#overlay .paper.result']);
+    await miss(page, ['320x568', '390x844', '375x548', '360x640'], `blatt-${rounds}-${r}`, ['#overlay .paper.result']);
     // Nach einer Runde liefe hier schon die Uhr zur nächsten
     if (ende) {
       await page.locator('#overlay [data-act=peek]').click();
@@ -315,11 +317,11 @@ for (const [rounds, r] of [
 
 /** Gastgeber am PC, Gast am Handy, dazu eine KI, die stillhält */
 async function tischMitGast(browser: Browser, errors: Errors): Promise<{ host: Page; gast: Page; ich: string }> {
-  const host = errors.watch(await (await imBau(await desktop(browser))).newPage(), 'host');
+  const host = errors.watch(await (await imBau(await desktop(await gegen(browser, 'host')))).newPage(), 'host');
   const code = await hostTable(host, 'Tahna');
   await chooseGame(host, 'maumau');
   await fillWithBots(host, 3);
-  const gast = errors.watch(await (await imBau(await phone(browser))).newPage(), 'gast');
+  const gast = errors.watch(await (await imBau(await phone(await gegen(browser, 'gast')))).newPage(), 'gast');
   await joinTable(gast, code, 'Lena');
   await expect.poll(async () => (await view(host))?.players.filter((p) => !p.bot).length).toBe(2);
   await host.evaluate(() => void (window.__schnautz!.BOTS.hold = true));

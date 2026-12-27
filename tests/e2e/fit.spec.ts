@@ -11,6 +11,7 @@
  * zusätzlich in Legacy und der Shithead-Tisch einmal mit dem Deck Klassisch.
  */
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
+import { closeGegen, gegen } from './gegen';
 import {
   chooseGame,
   closeAll,
@@ -29,6 +30,7 @@ import {
 } from './helpers';
 
 test.afterEach(closeAll);
+test.afterEach(closeGegen);
 // Die Tests teilen keinen Zustand. Mit --workers=4 laufen sie gleichzeitig (playwright.config.ts hat fullyParallel: false)
 test.describe.configure({ mode: 'parallel' });
 
@@ -293,8 +295,8 @@ async function badgeAll(host: Page): Promise<void> {
 }
 
 async function tableOfEight(browser: Browser, errors: Errors, game: (typeof GAMES)[number], v: Variant = ENV) {
-  const hctx = await pcCtx(browser, v);
-  const gctx = await phoneCtx(browser, 'no-preference', v);
+  const hctx = await pcCtx(await gegen(browser, 'host'), v);
+  const gctx = await phoneCtx(await gegen(browser, 'gast'), 'no-preference', v);
   // Bis zu seiner Version nur mit dem Dev-Schalter. Nicht für alle, sonst stünde in den anderen Lobbys ein Spiel mehr
   if (game === 'maumau' || game === 'gier')
     for (const ctx of [hctx, gctx]) await ctx.addInitScript(() => localStorage.setItem('schnautz:allgames', 'true'));

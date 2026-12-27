@@ -3,6 +3,8 @@
  * und Ziehen wechseln sich ab. Jede Eingabe muss den Stand ändern, sonst zählt sie als verloren und macht den Test rot.
  */
 import { expect, test, type Page } from '@playwright/test';
+import { giAll } from '../../src/game/gier-karten';
+import { stelleLage, type Lage as GiLage } from './gier-lage';
 import { drag, dragIdle, dragReady, GUARD_MS, tap } from './drag';
 import {
   chooseGame,
@@ -97,7 +99,13 @@ for (const game of ['maumau', 'gier'] as const)
         if (verloren.length > 8) throw new Error(`Zu viele verlorene Eingaben:\n${verloren.join('\n')}`);
       };
       const knopf = (act: string) => page.locator(`#me [data-act=${act}]:not([aria-disabled=true])`);
-      const druck = (act: string): Promise<void> => mach(`tipp ${act}`, () => tap(page, knopf(act).first()));
+      const druck = (act: string): Promise<void> =>
+        mach(`tipp ${act}`, async () => {
+          // Nach einem Wechsel der Leiste schluckt sie Tipps gewollt 400 ms lang
+          await expect(knopf(act).first()).toBeVisible();
+          await page.waitForTimeout(GUARD_MS + 50);
+          await tap(page, knopf(act).first());
+        });
 
       const maumau = async (l: Lage, i: number): Promise<void> => {
         if (l.pick) {
@@ -220,3 +228,32 @@ for (const game of ['maumau', 'gier'] as const)
       expect.soft(errors.list).toEqual([]);
     });
   }
+
+test('Gier: Person wählen zu acht, tippen und ziehen', async ({ browser }) => {
+  test.setTimeout(3 * 60_000);
+  const errors = new Errors();
+  const page = errors.watch(await (await phone(browser)).newPage(), 'handy');
+  await hostTable(page, 'Tahna');
+  await chooseGame(page, 'gier');
+  await fillWithBots(page, 8);
+  await page.evaluate(() => void (window.__schnautz!.BOTS.hold = true));
+  await startGame(page);
+  await dragReady(page);
+  const ids = await page.evaluate(() => window.__schnautz!.H.st!.players.map((p) => p.id));
+  const stand = (id: string) => page.evaluate((id) => window.__schnautz!.H.st!.gi!.P[id].s, id);
+  for (const s of ['390x844', '320x568']) {
+    const [width, height] = s.split('x').map(Number);
+    await page.setViewportSize({ width, height });
+    for (const k of [1, 4, 7])
+      for (const wie of ['tippen', 'ziehen']) {
+        await page.evaluate(stelleLage, [{ reihe: ['z5'], ask: 'heim', andere: 2 } as GiLage, giAll(false)] as const);
+        await dragIdle(page);
+        await page.waitForTimeout(GUARD_MS + 150);
+        expect(await stand(ids[k])).toBe('in');
+        if (wie === 'tippen') await tap(page, page.locator(`#opps .gipick[data-to="${ids[k]}"]`));
+        else await drag(page, page.locator('#center .giopen .gic'), page.locator(`#opps .opp[data-pid="${ids[k]}"]`));
+        await expect.poll(() => stand(ids[k]), { message: `${s} ${wie} Platz ${k}` }).toBe('done');
+      }
+  }
+  expect(errors.list).toEqual([]);
+});

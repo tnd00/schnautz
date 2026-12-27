@@ -8,6 +8,7 @@ import { expect, test, type Browser, type BrowserContext, type Page } from '@pla
 import { giAll } from '../../src/game/gier-karten';
 import type { GiState } from '../../src/game/gier-typen';
 import { ALLES, LAGEN, stelleLage, type Lage, type Stand } from './gier-lage';
+import { closeGegen, gegen } from './gegen';
 import { drag, dragIdle, dragReady, GUARD_MS } from './drag';
 import {
   chooseGame,
@@ -24,6 +25,7 @@ import {
 } from './helpers';
 
 test.afterEach(closeAll);
+test.afterEach(closeGegen);
 test.describe.configure({ mode: 'parallel' });
 
 const PHONE = ['390x844', '375x780', '430x740', '393x660', '375x548', '360x640', '320x568'];
@@ -272,7 +274,7 @@ for (const ende of [false, true]) {
       await expect(page.locator('#fly .mid:not(.out), #announce .ann:not(.out)')).toHaveCount(0);
     }
     await aufBlatt(page);
-    await miss(page, ['390x844', '375x548', '360x640', '320x568'], ende ? 'blatt-partie' : 'blatt-runde', [
+    await miss(page, ['320x568', '390x844', '375x548', '360x640'], ende ? 'blatt-partie' : 'blatt-runde', [
       '#overlay .paper.result',
     ]);
     expect(errors.list).toEqual([]);
@@ -366,11 +368,11 @@ if (SHOTS)
 
 /** Gastgeber am PC, Gast am Handy, dazu eine KI, die stillhält */
 async function tischMitGast(browser: Browser, errors: Errors): Promise<{ host: Page; gast: Page; ich: string }> {
-  const host = errors.watch(await (await imBau(await desktop(browser))).newPage(), 'host');
+  const host = errors.watch(await (await imBau(await desktop(await gegen(browser, 'host')))).newPage(), 'host');
   const code = await hostTable(host, 'Tahna');
   await chooseGame(host, 'gier');
   await fillWithBots(host, 3);
-  const gast = errors.watch(await (await imBau(await phone(browser))).newPage(), 'gast');
+  const gast = errors.watch(await (await imBau(await phone(await gegen(browser, 'gast')))).newPage(), 'gast');
   await joinTable(gast, code, 'Lena');
   await expect.poll(async () => (await view(host))?.players.filter((p) => !p.bot).length).toBe(2);
   await host.evaluate(() => void (window.__schnautz!.BOTS.hold = true));

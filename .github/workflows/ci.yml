@@ -3,7 +3,7 @@ name: CI
 
 on:
   push:
-    branches: ['pruef/webkit']
+    branches: ['pruef/webkit*']
 
 permissions:
   contents: read
@@ -19,21 +19,51 @@ jobs:
     timeout-minutes: 75
     strategy:
       fail-fast: false
-      max-parallel: 10
+      max-parallel: 12
       matrix:
         include:
-          - { n: mm-linux, p: webkit, os: ubuntu-latest, a: 'maumau.spec.ts' }
-          - { n: gi-linux, p: webkit, os: ubuntu-latest, a: 'gier.spec.ts' }
-          - { n: partie-linux, p: webkit, os: ubuntu-latest, a: 'zz-partie.spec.ts' }
-          - { n: fit-neu-linux, p: webkit, os: ubuntu-latest, a: 'fit.spec.ts -g "maumau zu|gier zu"' }
-          - { n: fit-alt-linux, p: webkit, os: ubuntu-latest, a: 'fit.spec.ts -g "romme zu|cabo zu"' }
-          - { n: romme-linux, p: webkit, os: ubuntu-latest, a: 'romme.spec.ts' }
-          - { n: mm-mac, p: webkit, os: macos-latest, a: 'maumau.spec.ts' }
-          - { n: gi-mac, p: webkit, os: macos-latest, a: 'gier.spec.ts' }
-          - { n: partie-mac, p: webkit, os: macos-latest, a: 'zz-partie.spec.ts' }
-          - { n: romme-mac, p: webkit, os: macos-latest, a: 'romme.spec.ts' }
-          - { n: chromium-neu, p: chromium, os: ubuntu-latest, a: 'maumau.spec.ts gier.spec.ts' }
-          - { n: chromium-partie, p: chromium, os: ubuntu-latest, a: 'zz-partie.spec.ts' }
+          - {
+              n: gast-mac,
+              p: webkit,
+              os: macos-latest,
+              g: 'host',
+              a: 'maumau.spec.ts gier.spec.ts -g "mit Gast|als Gast"',
+            }
+          - {
+              n: wirt-mac,
+              p: webkit,
+              os: macos-latest,
+              g: 'gast',
+              a: 'maumau.spec.ts gier.spec.ts -g "mit Gast|als Gast"',
+            }
+          - {
+              n: gast-linux,
+              p: webkit,
+              os: ubuntu-latest,
+              g: 'host',
+              a: 'maumau.spec.ts gier.spec.ts -g "mit Gast|als Gast"',
+            }
+          - {
+              n: wirt-linux,
+              p: webkit,
+              os: ubuntu-latest,
+              g: 'gast',
+              a: 'maumau.spec.ts gier.spec.ts -g "mit Gast|als Gast"',
+            }
+          - { n: fit-neu-mac, p: webkit, os: macos-latest, g: 'host', a: 'fit.spec.ts -g "maumau zu|gier zu"' }
+          - { n: fit-neu-linux, p: webkit, os: ubuntu-latest, g: 'host', a: 'fit.spec.ts -g "maumau zu|gier zu"' }
+          - { n: fit-alt-linux, p: webkit, os: ubuntu-latest, g: 'host', a: 'fit.spec.ts -g "romme zu|cabo zu"' }
+          - {
+              n: gi-linux,
+              p: webkit,
+              os: ubuntu-latest,
+              g: '',
+              a: 'gier.spec.ts -g "Gier zu acht|Blatt|Bilder|wenigen"',
+            }
+          - { n: partie-mm-linux, p: webkit, os: ubuntu-latest, g: '', a: 'zz-partie.spec.ts -g "maumau"' }
+          - { n: partie-gi-linux, p: webkit, os: ubuntu-latest, g: '', a: 'zz-partie.spec.ts -g "gier|Gier"' }
+          - { n: partie-gi-mac, p: webkit, os: macos-latest, g: '', a: 'zz-partie.spec.ts -g "gier|Gier"' }
+          - { n: chromium-neu, p: chromium, os: ubuntu-latest, g: '', a: 'gier.spec.ts zz-partie.spec.ts' }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -41,17 +71,20 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps ${{ matrix.p }}
+      - run: npx playwright install --with-deps chromium ${{ matrix.p }}
       - name: Messen
         run: |
           set -o pipefail
           mkdir -p bilder
-          export MAUMAU_SHOTS=$PWD/bilder GIER_SHOTS=$PWD/bilder ROMME_SHOTS=$PWD/bilder
+          export MAUMAU_SHOTS=$PWD/bilder GIER_SHOTS=$PWD/bilder PW_GEGEN=${{ matrix.g }}
           if [ "${{ matrix.p }}" = webkit ]; then export PW_WEBKIT=voll; fi
-          PW_FAST=1 PW_PORT=4199 PEER_PORT=9296 PW_OUT=$PWD/bilder/out npx playwright test ${{ matrix.a }} --project=${{ matrix.p }} --retries=0 --workers=2 --reporter=list 2>&1 | tee bilder/ausgabe.txt
+          PW_FAST=1 PW_PORT=4199 PEER_PORT=9296 PW_OUT=$RUNNER_TEMP/out npx playwright test ${{ matrix.a }} --project=${{ matrix.p }} --retries=0 --workers=2 --reporter=list 2>&1 | tee bilder/ausgabe.txt
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
           name: ${{ matrix.n }}
-          path: bilder/
+          path: |
+            bilder/
+            ${{ runner.temp }}/out/**/*.png
+            ${{ runner.temp }}/out/**/error-context.md
           retention-days: 3
