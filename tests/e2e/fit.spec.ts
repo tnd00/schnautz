@@ -37,7 +37,7 @@ const PC = ['1280x860', '1280x720', '1024x768'];
 /** Ergebnisblatt: die kurzen Handys reichen, am PC das niedrigste Fenster */
 const SHEET_PHONE = ['390x844', '375x548', '360x640'];
 const SHEET_PC = ['1280x720'];
-const GAMES = ['shithead', 'durak', 'cabo', 'schnautz', 'pasch', 'schocken'] as const;
+const GAMES = ['shithead', 'durak', 'cabo', 'schnautz', 'pasch', 'schocken', 'maumau'] as const;
 
 const LOOK = process.env.PW_LOOK || null;
 const DECK = process.env.PW_DECK || null;
@@ -289,11 +289,16 @@ async function badgeAll(host: Page): Promise<void> {
 }
 
 async function tableOfEight(browser: Browser, errors: Errors, game: (typeof GAMES)[number], v: Variant = ENV) {
-  const host = errors.watch(await (await pcCtx(browser, v)).newPage(), 'host');
+  const hctx = await pcCtx(browser, v);
+  const gctx = await phoneCtx(browser, 'no-preference', v);
+  // Bis zu seiner Version nur mit dem Dev-Schalter. Nicht für alle, sonst stünde in den anderen Lobbys ein Spiel mehr
+  if (game === 'maumau')
+    for (const ctx of [hctx, gctx]) await ctx.addInitScript(() => localStorage.setItem('schnautz:allgames', 'true'));
+  const host = errors.watch(await hctx.newPage(), 'host');
   const code = await hostTable(host, 'Tahna');
   await chooseGame(host, game);
   await fillWithBots(host, 8);
-  const guest = errors.watch(await (await phoneCtx(browser, 'no-preference', v)).newPage(), 'gast');
+  const guest = errors.watch(await gctx.newPage(), 'gast');
   await joinTable(guest, code, 'Lena');
   // Der Gast übernimmt einen KI-Platz, es bleiben acht
   await expect.poll(async () => (await view(host))?.players.filter((p) => !p.bot).length).toBe(2);
@@ -693,11 +698,12 @@ const SHEET_JUMP = {
   schnautz: 'sz-round',
   pasch: 'pa-any',
   schocken: 'sc-any',
+  maumau: 'mm-lose',
 } as const;
 
 for (const v of LOOKS)
   for (const game of GAMES) {
-    // Alle sechs Spiele zeichnen das gemeinsame Blatt (src/ui/render/result.ts): bis acht Leute scrollt am Handy nichts,
+    // Alle Spiele zeichnen das gemeinsame Blatt (src/ui/render/result.ts): bis acht Leute scrollt am Handy nichts,
     // auch nicht nach dem Bereitmelden, wenn der Wartetext in der Knopfreihe steht
     test(named(`${game} zu acht: Ergebnisblatt zeigt eigene Zeile und Verlierer`, v), async ({ browser }) => {
       test.setTimeout(3 * 60_000);
