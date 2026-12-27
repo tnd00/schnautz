@@ -277,6 +277,7 @@
     }
   }
   & .mehead .pill {
+    gap: 0.3em;
     white-space: nowrap;
   }
 
@@ -421,9 +422,8 @@
   @media (max-width: 340px) {
     --face: 36px;
     --nmw: 62px;
-    & .mehead .pill {
-      padding-inline: 7px;
-      font-size: 11.5px;
+    & .mehead .giwort {
+      display: none;
     }
   }
   /* Kleine Handys zu acht: ohne Gesicht, dafür bleiben die Zahlen lesbar */
