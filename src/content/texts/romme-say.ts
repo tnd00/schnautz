@@ -33,6 +33,10 @@ export const RO_UI = {
   opened: 'hat ausgelegt',
   points: pts,
   cards,
+  /** Eselsbollen am Platz, einer je verlorener Runde */
+  bollen: (n: number): string => `${n} Bollen`,
+  /** An der Marke in der App, dort steht sonst nichts dazu */
+  bollenWhy: (n: number): string => `${n} Bollen, ${n === 1 ? 'Runde' : 'Runden'} verloren`,
   /** Eine Zeile am Platz: „7 Karten, 45 Punkte“ */
   brief: (n: number, sum: number | null): string => (sum === null ? cards(n) : `${cards(n)}, ${pts(sum)}`),
   /** Kopf der Mitte, nur bei mehreren Runden */

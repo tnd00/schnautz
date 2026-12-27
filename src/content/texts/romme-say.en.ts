@@ -27,6 +27,8 @@ export const RO_UI = {
   opened: 'has laid down',
   points: pts,
   cards,
+  bollen: (n: number): string => `${n} ${n === 1 ? 'dropping' : 'droppings'}`,
+  bollenWhy: (n: number): string => (n === 1 ? '1 dropping, round lost' : `${n} droppings, rounds lost`),
   brief: (n: number, sum: number | null): string => (sum === null ? cards(n) : `${cards(n)}, ${pts(sum)}`),
   round: (r: number, of: number): string => `Round ${r} of ${of}`,
   one: 'One round',

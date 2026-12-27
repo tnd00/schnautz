@@ -863,6 +863,11 @@ function rulesRomme(r: Rules): Secs {
       (R.rounds > 1
         ? `After ${num(R.rounds)} rounds the game is over. Whoever has the fewest points in total`
         : 'Whoever has the fewest points') + ` wins and gets the crown 👑. Whoever has the most is the ${title}.`,
+      ...(R.rounds > 1
+        ? [
+            "Whoever has the most points in a round gets a mule dropping 🟤 at their seat, and in a tie everyone who has the most does. If everyone has the same, nobody gets one. It doesn't cost any points, just dignity.",
+          ]
+        : []),
       "If it's a tie, they share the place. If several people tie for first, the crown stays where it is.",
     ),
     R.klopfen

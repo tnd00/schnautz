@@ -540,10 +540,19 @@ function drop(st: State, S: RoState, pid: string, card: Card): void {
   st.turn = pIdx(st, ids[(ids.indexOf(pid) + 1) % ids.length]);
 }
 
+/** Wer für diese Runde einen Eselsbollen bekommt: alle mit den meisten Punkten. Haben alle gleich viel, niemand */
+export function roBollen(pts: Record<string, number>): string[] {
+  const max = Math.max(...Object.values(pts));
+  const last = Object.keys(pts).filter((id) => pts[id] === max);
+  return last.length === Object.keys(pts).length ? [] : last;
+}
+
 function endRound(st: State, S: RoState, how: Omit<RoResult, 'pts'>): void {
   const pts = Object.fromEntries(Object.entries(S.P).map(([id, h]) => [id, roHandPts(h)]));
   for (const id of Object.keys(pts)) S.sum[id] += pts[id];
   S.res = { ...how, pts };
+  // Bei einer einzigen Runde sagt der Packesel schon alles
+  if (roRules(st).rounds > 1) for (const id of roBollen(pts)) (S.bollen ??= {})[id] = (S.bollen[id] ?? 0) + 1;
   addLog(st, { k: 'roscore', r: S.r, ...(how.by ? { by: how.by } : {}), pts, sum: { ...S.sum } });
   st.turn = -1;
   st.players.forEach((p) => (p.ready = false));
@@ -643,9 +652,13 @@ export const roLogic: GameLogic = {
   pts: (t, id) => {
     const S = t.ro;
     if (!S || !(id in S.sum)) return 0;
-    const h = S.P[id];
     // Am Rundenende stecken die Karten schon in den Punkten
-    return -(1000 * S.sum[id] + (t.phase === 'end' ? 0 : Array.isArray(h) ? h.length : h));
+    if (t.phase === 'end') return -1000 * S.sum[id];
+    const h = S.P[id];
+    // Bis zum Ablegen zählt, was vorläufig liegt, als Hand. Ein getauschter Joker liegt schon dort, darum ohne `owe`
+    const neu = t.players[t.turn]?.id === id ? S.figs.flatMap((f) => f.neu ?? []) : [];
+    const lies = neu.length ? neu.filter((c) => !isJoker(c)).length - S.owe : 0;
+    return -(1000 * S.sum[id] + (Array.isArray(h) ? h.length : h) + lies);
   },
   view: roView,
 };

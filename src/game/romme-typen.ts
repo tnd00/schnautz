@@ -79,6 +79,8 @@ export interface RoState {
   mixed?: true;
   /** Punkte je Platz-ID über die fertigen Runden, wenig ist gut */
   sum: Record<string, number>;
+  /** Eselsbollen je Platz-ID: so viele Runden dieser Partie verloren. Nur Schmuck, fehlt, solange es keine gibt */
+  bollen?: Record<string, number>;
   /** Ergebnis der letzten Runde, bis die nächste gegeben wird */
   res?: RoResult;
 }

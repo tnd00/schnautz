@@ -5,13 +5,14 @@
  */
 import { LOSER_MARK, LOSER_NAME } from '../../game/games';
 import type { View } from '../../game/types';
-import { RO_SHEET } from '../../content/texts/romme-say';
+import { RO_SHEET, RO_UI } from '../../content/texts/romme-say';
 import { App } from '../app';
 import { esc, num } from '../dom';
 import { nameOf } from '../helpers';
 import type { Sheet, SheetRow } from '../render/result';
 import { sign } from '../sign';
 import { taunt } from '../taunts';
+import { bollen } from './logic';
 
 const mark = (): string => sign(LOSER_MARK.romme, LOSER_NAME.romme);
 
@@ -29,6 +30,8 @@ export function roSheet(v: View): Sheet | null {
   const win = over && v.winner && v.winner in sum ? v.winner : null;
   const place = (id: string): number => 1 + ids.filter((x) => num(sum[x]) < num(sum[id])).length;
   const by = res.by && res.by in sum ? res.by : null;
+  /** Eselsbollen stehen auch in der Kurzform, sonst fehlten sie bei langen Namen */
+  const dung = (id: string): string => (bollen(v, id) ? ` · ${RO_UI.bollen(bollen(v, id))}` : '');
   const rows = [...ids]
     .sort((a, b) => num(sum[a]) - num(sum[b]))
     .map((id): SheetRow => ({
@@ -36,8 +39,8 @@ export function roSheet(v: View): Sheet | null {
       place: over || many ? place(id) : null,
       name: nm(id),
       hat: id === lose ? mark() : id === win ? sign('👑') : undefined,
-      core: RO_SHEET.core(num(res.pts[id]), num(sum[id]), many),
-      short: RO_SHEET.short(num(sum[id])),
+      core: RO_SHEET.core(num(res.pts[id]), num(sum[id]), many) + dung(id),
+      short: RO_SHEET.short(num(sum[id])) + dung(id),
       tone: id === lose ? 'lose' : id === win || (!over && id === by) ? 'win' : undefined,
     }));
   const seed = `ro${v.games}|${S.r}`;

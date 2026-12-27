@@ -15,6 +15,16 @@ export function legendRomme(rules: Rules): LegendItem[] {
     ['A', '11 Punkte', 'Vor der 2 zählt das Ass nur 1.'],
     ['K', '10 Punkte', 'König, Dame, Bube und Zehn zählen je 10.'],
     ['20', 'Joker auf der Hand', 'Bleibt er am Ende übrig, kostet er 20 Punkte.', 'e'],
+    ...(R.rounds > 1
+      ? [
+          [
+            '🟤',
+            'Eselsbollen',
+            'Einer für jede Runde, in der du die meisten Punkte hattest. Nur Schmuck.',
+            'e',
+          ] as LegendItem,
+        ]
+      : []),
     ...(R.klopfen
       ? [
           [
