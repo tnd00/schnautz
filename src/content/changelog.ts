@@ -11,7 +11,7 @@ export interface Release {
 export const CHANGELOG: readonly Release[] = [
   {
     v: '2.33.0',
-    date: '2026-12-26',
+    date: '2026-12-27',
     title: 'Eure Hausregeln',
     groups: [
       {
