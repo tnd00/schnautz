@@ -18,7 +18,7 @@
           "text": "**Null** Zählt null, füllt aber einen der sieben Plätze."
         },
         {
-          "label": "2×",
+          "label": "9 9",
           "text": "**Doppelte Zahl** Kommt eine Zahl zum zweiten Mal, bist du futsch und bekommst in dieser Runde nichts."
         },
         {
@@ -71,8 +71,8 @@
         "title": "Eine Runde",
         "jump": "Runde",
         "paragraphs": [
-          "Am Anfang bekommen alle reihum eine Karte. Wer dabei eine Sonderkarte verteilt, steht erst mal ohne da und muss im ersten Zug zugreifen. Danach geht es im Kreis: Bist du dran, nimmst du eine Karte oder du bist satt.",
-          "Bist du satt, sind deine Punkte sicher und du schaust den anderen zu. Mit leerem Teller geht das nicht und vom Schwein allein wirst du auch nicht satt.",
+          "Wer die erste Runde beginnt, entscheidet der Zufall, danach geht es reihum. Zum Start bekommen alle eine Karte. Wer dabei eine Sonderkarte verteilt, steht erst mal ohne da und muss im ersten Zug zugreifen. Danach geht es im Kreis: Bist du dran, nimmst du eine Karte oder du bist satt.",
+          "Bist du satt, sind deine Punkte sicher und du schaust den anderen zu. Mit leerem Teller geht das nicht und vom Schwein allein wirst du auch nicht satt. Eine Beilage allein reicht dafür schon.",
           "Kommt eine Zahl, die du schon hast, bist du futsch. Dann gibt es für diese Runde null Punkte, auch für die Beilagen.",
           "Während du wartest, darfst du schon tippen, was du als Nächstes tun willst. Ändert sich bis dahin etwas vor dir, gilt der Tipp nicht mehr."
         ]
@@ -96,7 +96,7 @@
         "jump": "Sonderkarten",
         "paragraphs": [
           "Mehr als ein **Schwein gehabt** hat niemand. Es wartet vor dir, bis eine Zahl doppelt kommt. Dann opfert es sich, nimmt die Zahl mit und du bleibst drin. Für diesen Zug bist du damit durch, nur ein angefangener Nachschlag geht weiter und die doppelte Zahl zählt dabei mit. Ziehst du noch ein Schwein, verschenk es sofort. Findest du niemanden ohne, läuft es weg. Aufheben für die nächste Runde geht nicht.",
-          "Ziehst du Feierabend oder Nachschlag, such dir ein Opfer unter allen, die noch nehmen. Du zählst mit. Ist sonst keiner da, bleibt die Karte an dir hängen.",
+          "Ziehst du Feierabend oder Nachschlag, such dir ein Opfer unter allen, die noch nehmen. Du zählst mit. Ist sonst niemand da, bleibt die Karte an dir hängen.",
           "**Feierabend** heißt ab nach Hause, mit allen Punkten im Gepäck. Dagegen hilft auch kein Schwein. Wer noch keine Punkte hat, geht mit null.",
           "Bei **Nachschlag** kommen drei Karten auf den Teller und aufhören gilt nicht. Vorzeitig Schluss ist nur, wenn das Opfer futsch ist oder die siebte neue Zahl findet. Liegt dabei noch ein Feierabend oder Nachschlag, wird er zurückgelegt und erst nach der dritten Karte verteilt. Ist das Opfer futsch, verfällt er. Danach geht es bei der Person weiter, die nach dir dran ist."
         ]
@@ -106,14 +106,14 @@
         "jump": "Zählen",
         "paragraphs": [
           "Zuerst kommen deine Zahlen zusammen. Mit Doppelt gemoppelt zählen sie zweimal. Dann kommen die Sahnehäubchen dazu und ganz am Schluss die 15 für sieben verschiedene.",
-          "12, 6 und ×2 sind zum Beispiel 36 Punkte. Mit einem +4 wären es 40."
+          "10, 3 und ×2 sind zum Beispiel 26 Punkte. Mit einem +8 wären es 34."
         ]
       },
       {
         "title": "Wer gewinnt",
         "jump": "Ende",
         "paragraphs": [
-          "Ist am Rundenende die 200 geknackt, gewinnt, wer am meisten hat. Dafür gibt es die Krone 👑. Wer am wenigsten abbekommen hat, ist der Krümel.",
+          "Ist am Rundenende die 200 geknackt, gewinnt, wer am meisten hat. Dafür gibt es die Krone 👑. Wer am wenigsten abbekommen hat, ist der Krümel. Teilen sich mehrere den letzten Platz, gibt es keinen.",
           "Liegen vorn mehrere gleichauf, spielen alle weiter, bis eine Person allein vorn ist. Nach 25 Runden ist auf jeden Fall Schluss. Dann gewinnt, wer am meisten hat. Bei Gleichstand teilt ihr euch den Platz."
         ]
       },

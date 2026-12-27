@@ -113,7 +113,7 @@ export const GI_SAY = {
       : `Die ${n} doppelt, aber ${name} hat Schwein gehabt.`,
   all: 'Sieben auf einen Streich!',
   allSub: 'Die Runde ist vorbei.',
-  nobody: 'Keiner ist mehr drin, jetzt wird gezählt.',
+  nobody: 'Niemand ist mehr drin, jetzt wird gezählt.',
   mix: 'Der Stapel ist leer, die gespielten Karten werden gemischt.',
   dry: 'Keine Karten mehr da. Alle sind satt.',
   tied: 'Gleichstand vorn! Alle spielen eine Runde weiter.',
