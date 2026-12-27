@@ -22,15 +22,20 @@ jobs:
       max-parallel: 12
       matrix:
         include:
-          - { n: partie-gi-linux, p: webkit, os: ubuntu-latest, g: '', a: 'zz-partie.spec.ts -g "gier|Gier"' }
-          - { n: partie-gi-linux-2, p: webkit, os: ubuntu-latest, g: '', a: 'zz-partie.spec.ts -g "gier|Gier"' }
-          - { n: partie-gi-chromium, p: chromium, os: ubuntu-latest, g: '', a: 'zz-partie.spec.ts -g "gier|Gier"' }
+          - { n: blatt-webkit, p: webkit, os: ubuntu-latest, g: '', alt: '', a: 'maumau.spec.ts -g "Rundenende"' }
+          - { n: blatt-chromium, p: chromium, os: ubuntu-latest, g: '', alt: '', a: 'maumau.spec.ts -g "Rundenende"' }
+          - { n: blatt-webkit-alt, p: webkit, os: ubuntu-latest, g: '', alt: '32358b87835d502f1d385b1f161d54cc13a7462d', a: 'maumau.spec.ts -g "Rundenende"' }
+          - { n: blatt-chromium-alt, p: chromium, os: ubuntu-latest, g: '', alt: '32358b87835d502f1d385b1f161d54cc13a7462d', a: 'maumau.spec.ts -g "Rundenende"' }
+          - { n: partie-mm, p: webkit, os: ubuntu-latest, g: '', alt: '', a: 'zz-partie.spec.ts -g "maumau"' }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
+      # Gegenprobe: Spielcode von vorher, Tests von jetzt. Muss rot sein
+      - if: ${{ matrix.alt }}
+        run: git fetch --depth=1 origin ${{ matrix.alt }} && git checkout FETCH_HEAD -- src
       - run: npm ci
       - run: npx playwright install --with-deps chromium ${{ matrix.p }}
       - name: Messen
