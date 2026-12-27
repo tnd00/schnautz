@@ -235,6 +235,15 @@ async function offen(page: Page, c: string): Promise<void> {
   await page.waitForTimeout(GL_GRACE_MS + 100);
 }
 
+/** Trifft ein Finger auf der Klingel auch wirklich die Klingel? Playwright wartet sonst still, bis nichts mehr darüber liegt */
+const klingelFrei = (page: Page): Promise<boolean> =>
+  page.evaluate(() => {
+    const r = document.querySelector('#glbell')!.getBoundingClientRect();
+    return [0.25, 0.5, 0.75].every(
+      (y) => !!document.elementFromPoint(r.left + r.width / 2, r.top + r.height * y)?.closest('#glbell'),
+    );
+  });
+
 test('Klingelstreich mit Gast: umdrehen, Rennen, falsch geklingelt', async ({ browser }) => {
   test.setTimeout(2 * 60_000);
   const errors = new Errors();
@@ -272,6 +281,13 @@ test('Klingelstreich mit Gast: umdrehen, Rennen, falsch geklingelt', async ({ br
     .toBe(true);
   const win = await host.evaluate(() => window.__schnautz!.H.st!.log.filter((e) => e.k === 'glwin').at(-1));
   expect(win, JSON.stringify(win)).toMatchObject({ p: ich, cnt: 3 });
+  // Meldung und Spruch liegen jetzt über der Klingel und fangen keinen Schlag ab
+  await expect(gast.locator(':is(.fieldlbl, .tauntlbl, .fxboom, #announce .ann)').first()).toBeVisible();
+  for (const p of [gast, host])
+    for (let i = 0; i < 4; i++) {
+      expect(await klingelFrei(p)).toBe(true);
+      await p.waitForTimeout(150);
+    }
   // Der zweite Schlag kam zu spät, er kostet nichts
   expect(await host.evaluate(() => window.__schnautz!.H.st!.log.some((e) => e.k === 'glfalse'))).toBe(false);
 
@@ -281,5 +297,32 @@ test('Klingelstreich mit Gast: umdrehen, Rennen, falsch geklingelt', async ({ br
   await gast.locator('#glbell').tap();
   await expect.poll(async () => (await S(host)).P[ich].n).toBe(8);
   expect((await S(host)).P[wirt].n).toBe(11);
+  // Neue Fünf, während eine große Meldung über der Klingel liegt: Der Schlag kommt trotzdem an
+  await stelle(host, { offen: await fuer(host, ids, [['c21'], ['c31'], ['d11']]), neu: reihe.indexOf(wirt) });
+  await offen(gast, 'c21');
+  await host.evaluate(
+    (ps) => {
+      const st = window.__schnautz!.H.st!;
+      st.log.push({ k: 'gltie', ps, cnt: 3, ms: 700, n: ++st.n } as never);
+      window.__schnautz!.hostCommit();
+    },
+    ids.slice(0, 2),
+  );
+  const gross = gast.locator('#announce .ann');
+  await expect(gross).toBeVisible();
+  const mitte = await gast.evaluate(() => {
+    const r = document.querySelector('#glbell')!.getBoundingClientRect();
+    const px = (n: number): string => `${n}px`;
+    const s = { position: 'fixed', transform: 'none', animation: 'none', minWidth: '0', zIndex: '99' };
+    const lage = { left: px(r.left), top: px(r.top), width: px(r.width), height: px(r.height) };
+    Object.assign(document.querySelector<HTMLElement>('#announce .ann')!.style, s, lage);
+    return [r.left + r.width / 2, r.top + r.height / 2] as const;
+  });
+  // Der Finger wartet nicht, bis die Klingel frei ist, `locator.tap` täte das
+  await gast.touchscreen.tap(...mitte);
+  expect(await gross.isVisible()).toBe(true);
+  await expect
+    .poll(async () => host.evaluate(() => window.__schnautz!.H.st!.log.filter((e) => e.k === 'glwin').length))
+    .toBe(2);
   expect(errors.list).toEqual([]);
 });

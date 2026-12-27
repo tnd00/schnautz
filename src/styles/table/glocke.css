@@ -210,6 +210,10 @@
       font-size: 11px;
       letter-spacing: 0;
       text-transform: none;
+      @media (max-width: 340px) {
+        padding-inline: 2px;
+        font-size: 10px;
+      }
     }
     & .opp .ometa {
       & > .botb {
@@ -289,6 +293,11 @@
       }
     }
   }
+}
+
+/* Große Meldungen liegen über der Klingel, ein Schlag geht durch sie hindurch */
+body:has(#table[data-game='glocke']) #announce .ann {
+  pointer-events: none;
 }
 
 .glc {
