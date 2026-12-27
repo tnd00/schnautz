@@ -3,6 +3,7 @@
  * (Fehlerwege), Lobby-Musik in der Spielhalle, Punkt-Pfade aus nativen Einstellungen, Inhalte über get.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { APP_VERSION } from '../../src/content/version';
 
 const toggleSound = vi.hoisted(() => vi.fn());
 const toggleSb = vi.hoisted(() => vi.fn());
@@ -201,7 +202,8 @@ describe('W25: Punkt-Pfade und Inhalte', () => {
     const got = () => posted.find((p) => p.e === 'data' && p.what === 'changelog');
     await vi.waitFor(() => expect(got()).toBeTruthy(), { timeout: 10_000 });
     const data = got()!.data as { v: string; date: string; title: string; groups: { h: string }[] }[];
-    expect(data[0]).toMatchObject({ v: '2.36.0' });
+    // Der oberste Eintrag gehört immer zur Version aus package.json
+    expect(data[0]).toMatchObject({ v: APP_VERSION });
     expect(Object.keys(data[0]).sort()).toEqual(['date', 'groups', 'title', 'v']);
     // Die Beispieldatei für Swift bleibt beim echten Changelog
     const { readFileSync } = await import('node:fs');
