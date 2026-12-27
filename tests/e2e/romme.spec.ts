@@ -207,10 +207,14 @@ async function tischZuSechst(page: Page): Promise<void> {
   await expect(page.locator('#table[data-game=romme] .rohand .card').first()).toBeVisible({ timeout: 15_000 });
 }
 
-/** Ich mache in Runde `r` aus, die anderen sitzen auf vollen Händen und tragen lange Namen, bei mehreren Runden alle auch Bollen */
-const machAus = (page: Page, rounds: number, r: number): Promise<void> =>
+type Ende = 'aus' | 'hand' | 'leer';
+/**
+ * Ich beende Runde `r`: ausgemacht, mit Hand-Rommé oder weil der Stapel leer ist. Die anderen sitzen auf vollen Händen und
+ * tragen lange Namen, bei mehreren Runden alle auch Bollen
+ */
+const machAus = (page: Page, rounds: number, r: number, wie: Ende = 'aus'): Promise<void> =>
   page.evaluate(
-    ([rounds, r]) => {
+    ([rounds, r, wie]) => {
       const s = window.__schnautz!;
       const st = s.H.st!;
       const S = st.ro!;
@@ -227,13 +231,19 @@ const machAus = (page: Page, rounds: number, r: number): Promise<void> =>
       if (rounds > 1) Object.assign(S, { r, sum: je(123), bollen: je(2) });
       Object.assign(S, { deck: alle, figs: [], ops: [], owe: 0, pts: 0, open: st.players.map((p) => p.id) });
       S.drew = { from: 'deck' };
+      // Hand-Rommé: Vor diesem Zug lag von mir noch nichts
+      if (wie === 'hand') S.open = S.open.filter((id) => id !== me);
+      if (wie === 'leer') {
+        hand.push(S.deck[0]);
+        Object.assign(S, { deck: [], mixed: true });
+      }
       S.base = { hand: [...hand], figs: [] };
       st.turn = st.players.findIndex((p) => p.id === me);
       const e = s.act(st, me, { type: 'rodrop', card: 'H4' });
       if (e) throw new Error(JSON.stringify(e));
       s.hostCommit();
     },
-    [rounds, r] as const,
+    [rounds, r, wie] as const,
   );
 
 async function missBlatt(page: Page, sizes: string[], label: string): Promise<void> {
@@ -357,6 +367,86 @@ for (const [rounds, r] of [
     expect(errors.list).toEqual([]);
   });
 }
+
+for (const [width, height] of [
+  [390, 844],
+  [1280, 860],
+])
+  for (const wie of ['aus', 'hand', 'leer'] as const)
+    test(`Rommé: Das Rundenblatt wartet auf die letzte Meldung, ${wie}, ${width}x${height}`, async ({ browser }) => {
+      const errors = new Errors();
+      const page = errors.watch(await (await phone(browser)).newPage(), 'handy');
+      await tischZuSechst(page);
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(500);
+      // Merkt sich jede Meldung und jede, die zugleich mit dem Blatt dasteht
+      await page.evaluate(() => {
+        const M = ((window as unknown as { __m: object }).__m = { alle: [] as string[], beides: [] as string[] });
+        new MutationObserver(() => {
+          const da = [...document.querySelectorAll('#fly .mid:not(.out), #announce .ann:not(.out)')];
+          for (const m of da) {
+            const t = m.textContent ?? '';
+            if (!M.alle.includes(t)) M.alle.push(t);
+            if (document.querySelector('#overlay .paper.result') && !M.beides.includes(t)) M.beides.push(t);
+          }
+        }).observe(document.body, { childList: true, subtree: true });
+      });
+      await machAus(page, 3, 1, wie);
+      expect((await view(page))?.phase).toBe('end');
+      await expect(page.locator('#overlay .paper.result')).toBeVisible({ timeout: 8000 });
+      await page.waitForTimeout(500);
+      const m = await page.evaluate(() => (window as unknown as { __m: { alle: string[]; beides: string[] } }).__m);
+      // Ohne Meldung hätte der Test nichts geprüft
+      expect(m.alle.length, 'keine Meldung gesehen').toBeGreaterThan(0);
+      if (wie === 'aus') expect(m.alle.join(' | '), 'Spruch ohne Zahl').toMatch(/\d+ Punkte/);
+      expect(m.beides, `gesehen: ${m.alle.join(' | ')}`).toEqual([]);
+      expect(errors.list).toEqual([]);
+    });
+
+test('Rommé: Ein Tipp auf Hand-Rommé holt das Rundenblatt sofort, ohne Meldung darüber', async ({ browser }) => {
+  const errors = new Errors();
+  const page = errors.watch(await (await phone(browser)).newPage(), 'handy');
+  await tischZuSechst(page);
+  await machAus(page, 3, 1, 'hand');
+  await page.locator('#announce .ann').click();
+  const blatt = page.locator('#overlay .paper.result');
+  // Ohne Tipp stünde die Meldung fast zwei Sekunden
+  await expect(blatt).toBeVisible({ timeout: 1000 });
+  for (let i = 0; i < 10; i++) {
+    await expect(page.locator('#fly .mid:not(.out), #announce .ann:not(.out)')).toHaveCount(0, { timeout: 1 });
+    await page.waitForTimeout(200);
+  }
+  await expect(blatt).toBeVisible();
+  expect(errors.list).toEqual([]);
+});
+
+test('Rommé: Beim Vorspulen wartet das Rundenblatt auf nichts', async ({ browser }) => {
+  const errors = new Errors();
+  const page = errors.watch(await (await phone(browser)).newPage(), 'handy');
+  await tischZuSechst(page);
+  const wartet = async (wie: Ende): Promise<number> => {
+    await machAus(page, 5, 1, wie);
+    return page.evaluate(() => window.__schnautz!.App.holdUntil - Date.now());
+  };
+  expect(await wartet('hand')).toBeGreaterThan(1500);
+  await page.evaluate(() => {
+    const s = window.__schnautz!;
+    const st = s.H.st!;
+    st.phase = 'play';
+    st.log.push({ n: ++st.n, k: 'ffwd', p: s.App.me } as (typeof st.log)[number]);
+    s.hostCommit();
+    s.App.holdUntil = 0;
+  });
+  for (const wie of ['hand', 'aus'] as const) {
+    expect(await wartet(wie), wie).toBeLessThanOrEqual(0);
+    await page.evaluate(() => {
+      const s = window.__schnautz!;
+      s.H.st!.phase = 'play';
+      s.hostCommit();
+    });
+  }
+  expect(errors.list).toEqual([]);
+});
 
 test('Rommé per Ziehen als Gast: Ablage nehmen, an beide Enden anlegen, Joker tauschen, ablegen', async ({
   browser,
