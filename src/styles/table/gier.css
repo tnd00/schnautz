@@ -202,8 +202,10 @@
     grid-area: 1 / 3 / 3 / 5;
     place-self: center start;
   }
+  /* Ziffern haben keine Unterlängen, der Kasten darf so hoch sein wie sie */
   &:has(.opp:nth-child(5)) .opp .gipts {
     font-size: 20px;
+    line-height: 0.75;
   }
 
   /* ---------- Eigene Reihe, Punkte rechts daneben ---------- */
@@ -289,6 +291,21 @@
     width: min(460px, 100%);
     margin-inline: auto;
   }
+  & .actions:has(> .hint) {
+    grid-template-columns: 2fr 3fr;
+  }
+  & .actions .hint {
+    align-self: center;
+    margin: 0;
+    color: inherit;
+    font-size: 13px;
+    font-weight: 650;
+    line-height: 1.2;
+    text-wrap: balance;
+    &:only-child {
+      grid-column: 1 / -1;
+    }
+  }
   & .actions .btn {
     display: flex;
     flex-direction: column;
@@ -354,28 +371,21 @@
         font-size: 10px;
         line-height: 1.25;
       }
-      /* Ziffern haben keine Unterlängen, der Kasten darf so hoch sein wie sie */
       & .gipts {
         font-size: 15px;
-        line-height: 0.75;
       }
       & > .val {
         margin-top: 1px;
         font-size: 10px;
         line-height: 0.95;
       }
+      /* Rückt nach außen, sonst schneidet er oben in die Punkte */
+      & .gipick {
+        inset: -1.5px;
+        box-shadow:
+          inset 0 0 0 2.5px var(--tb-accent),
+          inset 0 0 0 3.5px var(--tb-pick-line);
+      }
     }
-  }
-}
-
-/* „Gierschlund“ ist länger als die anderen Namen, das Schild stieß an den grünen Punkt */
-@media (max-width: 430px) {
-  body.ingame:has(#table[data-game='gier']) .top .brand {
-    font-size: 17px;
-  }
-}
-@media (max-width: 370px) {
-  body.ingame:has(#table[data-game='gier']) .top .brand {
-    font-size: 15px;
   }
 }

@@ -14,7 +14,7 @@ import { uiOf } from '../../src/ui/game-ui';
 import { giAuto } from '../../src/ui/gier/input';
 import { GI, giReset } from '../../src/ui/gier/logic';
 import { giStatus } from '../../src/ui/gier/status';
-import { giBtns, giCenter, giMe, giSeat } from '../../src/ui/gier/table';
+import { giBar, giBtns, giCenter, giMe, giSeat } from '../../src/ui/gier/table';
 import type { Cue } from '../../src/ui/levels';
 import { dropCandidates, dropHostProblems, dropSecretProblems, dropSetProblems, dropStates } from './helpers';
 import { dropOf, dropsFor } from '../../src/game/drop';
@@ -227,6 +227,17 @@ describe('Ablauf mit der doppelten Karte (GameUI.show)', () => {
     giAuto();
     expect(net.doAct.mock.calls).toEqual([[{ type: 'gidraw', t: gi(st).t }]]);
     vi.useRealTimers();
+  });
+});
+
+describe('Zielwahl', () => {
+  it('steht in der Knopfzeile, solange ich wähle, sonst nie', () => {
+    const st = tisch(3, 'z5 z6 z7');
+    expect(giBar(seh(st))?.extra).toBeUndefined();
+    nimm(st, 'heim');
+    expect(gi(st).ask).toBeTruthy();
+    expect(giBar(seh(st))?.extra).toContain('Tipp auf jemanden');
+    expect(giBar(seh(st, st.players[1].id))?.extra).toBeUndefined();
   });
 });
 

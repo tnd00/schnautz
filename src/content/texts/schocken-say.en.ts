@@ -114,8 +114,9 @@ export const SC_SHEET = {
   half: (name: string, me: boolean, n: number): string =>
     n === 3 ? `${name} ${me ? 'lose' : 'loses'} the final` : `${name} ${me ? 'lose' : 'loses'} half ${n}`,
   nextHalf: 'All lids back to the middle, the next half is coming up.',
-  toFinal: (names: string, other?: string): string =>
-    `${other ? `You play the final against ${other}` : `${names} play the final`}, everyone else watches.`,
+  /** `more`: Es sitzen noch andere am Tisch */
+  toFinal: (names: string, other: string | undefined, more: boolean): string =>
+    `${other ? `You play the final against ${other}` : `${names} play the final`}${more ? ', everyone else watches' : ''}.`,
   wins: (name: string, me: boolean, n: number): string =>
     `👑 ${name} ${me ? 'win' : 'wins'} ${n === 0 ? 'without a single lid' : n === 1 ? 'with 1 lid' : `with ${n} lids`}`,
   tie: `The top spot is tied, the crown stays where it is.`,

@@ -134,6 +134,8 @@ describe('Schocken: Zeile am eigenen Platz in der App', () => {
     };
     expect(lead('h')).toBe('Das Finale spielst du gegen P2, alle anderen schauen zu.');
     expect(lead('p1')).toBe('Das Finale spielen Mia und P2, alle anderen schauen zu.');
+    st.sc!.P = { h: 0, p2: 13 };
+    expect(lead('h')).toBe('Das Finale spielst du gegen P2.');
   });
 
   it('beim Lüften und nach der Hälfte steht nichts da', () => {

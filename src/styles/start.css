@@ -1,6 +1,6 @@
 /*
  * Startbildschirm, Warten und die Kopfzeile außerhalb des Tisches im Sticker-Pack.
- * Die Lobby steht in lobby.css. Bausteine aus sticker.css: .st, .st-btn, .st-num, .st-chip.
+ * Die Lobby steht in lobby.css. Bausteine aus sticker.css: .st, .st-btn, .st-num.
  */
 
 /* ---------- Allgemeine Bausteine ---------- */
@@ -154,7 +154,7 @@ body:not(.ingame) #netchip {
     padding: 5px 8px 6px;
     border-width: 3px;
     border-radius: 12px;
-    font-size: 17px;
+    font-size: min(17px, (100vw - 246px) / (var(--nl, 8) * 0.56));
   }
 }
 

@@ -105,8 +105,9 @@ async function tableOf(game: GameKind, seed = 5) {
 }
 
 describe('W97 Wertung im Stand (prev)', () => {
-  it('ist in allen fünf Spielen die Wertung des Partieendes, mit Gegangenen und Gleichstand', async () => {
+  it('ist in allen Spielen die Wertung des Partieendes, mit Gegangenen und Gleichstand', async () => {
     const { PLAYABLE } = await import('./helpers');
+    const { forCoins } = await import('../../src/game/games');
     let ties = 0;
     for (const game of PLAYABLE)
       for (let seed = 1; seed <= 12; seed++) {
@@ -129,9 +130,9 @@ describe('W97 Wertung im Stand (prev)', () => {
         expect(
           r.ranking.map((x) => x.acc),
           name,
-          // Konten stehen nur an Tischen mit Einsatz, Gier geht nie um Coins
+          // Konten stehen nur an Tischen mit Einsatz
         ).toEqual(r.ranking.map((x) => (v.rules.stake ? ACC(['h', 'g', 'k'].indexOf(x.id)) : undefined)));
-        expect(!!v.rules.stake, name).toBe(game !== 'gier');
+        expect(!!v.rules.stake, name).toBe(forCoins(game));
         if (new Set(r.ranking.map((x) => x.place)).size < 3) ties++;
       }
     expect(ties).toBeGreaterThan(0);

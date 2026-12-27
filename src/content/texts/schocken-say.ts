@@ -117,8 +117,9 @@ export const SC_SHEET = {
       ? `${name} ${me ? 'verlierst' : 'verliert'} das Finale`
       : `${name} ${me ? 'verlierst' : 'verliert'} Hälfte ${n}`,
   nextHalf: 'Alle Deckel zurück in die Mitte, gleich geht es weiter.',
-  toFinal: (names: string, other?: string): string =>
-    `Das Finale ${other ? `spielst du gegen ${other}` : `spielen ${names}`}, alle anderen schauen zu.`,
+  /** `more`: Es sitzen noch andere am Tisch */
+  toFinal: (names: string, other: string | undefined, more: boolean): string =>
+    `Das Finale ${other ? `spielst du gegen ${other}` : `spielen ${names}`}${more ? ', alle anderen schauen zu' : ''}.`,
   wins: (name: string, me: boolean, n: number): string =>
     `👑 ${name} ${me ? 'gewinnst' : 'gewinnt'} ${n === 0 ? 'ohne einen Deckel' : n === 1 ? 'mit einem Deckel' : `mit ${n} Deckeln`}`,
   tie: `Vorne liegen mehrere gleichauf, die Krone bleibt, wo sie ist.`,

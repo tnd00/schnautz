@@ -191,7 +191,7 @@ function gameCard(v: View, g: GameKind, host: boolean, slap: boolean): string {
     `<span class="lgc-l">${label}</span>${dot ? '<span class="lgc-dot" aria-hidden="true"></span>' : ''}</button>`;
   return (
     `<article class="lgc st g-${g} ${TILT[g]}${on ? ' on' : ''}${mine ? ' voted' : ''}${on && slap ? ' st-stick' : ''}${tooMany ? ' off' : ''}" ` +
-    `aria-label="${name}${on ? ', gewählt' : ''}">${face}${tally}` +
+    `style="--nl:${name.length}" aria-label="${name}${on ? ', gewählt' : ''}">${face}${tally}` +
     (on ? `<span class="lg-check" aria-hidden="true">${ICON_CHECK}</span>` : '') +
     `<div class="lgc-acts${host || on ? '' : ' one'}">` +
     btn('rulestab', ICON_BOOK, 'Regeln', '', changed ? ', anders als Standard' : '', changed) +

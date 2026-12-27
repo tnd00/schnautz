@@ -334,6 +334,55 @@ for (const motion of ['no-preference', 'reduce'] as const) {
   );
 }
 
+/** Spielname gekürzt, auf dem Schild unter dem ersten Knopf, oder ein Knopf oben aus dem Bild geschoben */
+const cutGame = (page: Page): Promise<string[]> =>
+  page.evaluate(() => {
+    const out: string[] = [];
+    for (const n of document.querySelectorAll<HTMLElement>('.lgames:not([data-off]) .lg-name'))
+      if (n.scrollWidth > n.clientWidth) out.push(`Karte „${n.textContent}“ gekürzt`);
+    const check = document.querySelector('.lgames:not([data-off]) .lg-check')?.getBoundingClientRect();
+    const text = document.createRange();
+    if (check) {
+      text.selectNodeContents(document.querySelector('.lgames:not([data-off]) .lgc.on .lg-name')!);
+      const n = text.getBoundingClientRect();
+      // Über den Buchstaben ist im Textkasten rund ein Viertel leer
+      const over = Math.round(check.bottom - n.top - n.height / 4);
+      if (check.left < n.right && over > 0) out.push(`Haken deckt den Namen um ${over} px`);
+    }
+    text.selectNodeContents(document.querySelector('#brand-name')!);
+    const end = text.getBoundingClientRect().right;
+    const btns = [...document.querySelectorAll<HTMLElement>('.top :is(button, .chip)')]
+      .map((b) => b.getBoundingClientRect())
+      .filter((r) => r.width);
+    if (btns.some((r) => r.left < end + 6)) out.push('Schild ragt unter einen Knopf');
+    if (btns.some((r) => r.right > innerWidth)) out.push('Knopf oben ragt aus dem Bild');
+    return out;
+  });
+
+test(named('Spielnamen stehen ganz da, auf Karte und Schild, in Lobby und am Tisch'), async ({ browser }) => {
+  const errors = new Errors();
+  const ctx = await phoneCtx(browser);
+  await ctx.addInitScript(() => localStorage.setItem('schnautz:allgames', 'true'));
+  const host = errors.watch(await ctx.newPage(), 'host');
+  await hostTable(host, 'Tahna');
+  await fillWithBots(host, 4);
+  // Der längste Name am Tisch, die anderen stehen auf ihren Karten daneben
+  await chooseGame(host, 'gier');
+  await lobbyTab(host, 'game');
+  for (const s of ['320x568', '360x640', '375x548', '390x740', '430x932']) {
+    await resize(host, s);
+    await host.waitForTimeout(200);
+    expect.soft(await cutGame(host), `Lobby ${s}`).toEqual([]);
+  }
+  await host.click('[data-act=start]');
+  await waitForPhase(host, ['play']);
+  for (const s of ['320x568', '360x640', '375x548', '390x740', '430x932']) {
+    await resize(host, s);
+    expect.soft(await cutGame(host), `Tisch ${s}`).toEqual([]);
+  }
+  expect(errors.list).toEqual([]);
+});
+
 test(named('Lobby zu acht am PC: Partie starten liegt im Bild'), async ({ browser }) => {
   const errors = new Errors();
   const host = errors.watch(await (await pcCtx(browser)).newPage(), 'host');
