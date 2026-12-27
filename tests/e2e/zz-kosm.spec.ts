@@ -115,6 +115,10 @@ async function kontrast(page: Page): Promise<Mess[]> {
       // Verdeckt von einer anderen Karte oder einem Fenster zählt nicht
       const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
       if (top && !top.contains(el) && !el.contains(top)) continue;
+      // Karten liegen übereinander: Nur was ganz auf der eigenen Karte liegt, zählt
+      const karte = el.closest('.card');
+      const ecken = [r.left + 1, r.right - 1].flatMap((x) => [r.top + 1, r.bottom - 1].map((y) => [x, y] as const));
+      if (karte && ecken.some(([x, y]) => document.elementFromPoint(x, y)?.closest('.card') !== karte)) continue;
       let op = 1;
       for (let e: Element | null = el; e; e = e.parentElement) op *= Number(getComputedStyle(e).opacity);
       if (op < 0.05) continue;
@@ -398,6 +402,19 @@ for (const [i, [name, l]] of Object.entries(LOOKS).entries()) {
     expect(await page.locator('#center .rofig').count()).toBe(18);
     expect(await page.locator('#center .joker').count()).toBe(4);
     for (const s of [...PHONE, PC]) await bild(page, l, `${name}-romme-voll`, s, B);
+    // Befund 6: die Pik 10 rechts oben bei 375x548, Kasten des Zeichens und das Bild in vierfacher Größe
+    await page.setViewportSize({ width: 375, height: 548 });
+    await page.waitForTimeout(500);
+    const zehn = await page.evaluate(() =>
+      ['S10', 'SB', 'D10', 'C10'].map((c) => {
+        const k = document.querySelector(`#center .card[data-fk="fig:${c}"]`)!;
+        const i = k.querySelector('.ix i')!;
+        const [a, b] = [k.getBoundingClientRect(), i.getBoundingClientRect()];
+        const g = getComputedStyle(i);
+        return `${c} Karte ${a.x} ${a.y} ${a.width} Zeichen ${b.x - a.x} ${b.y - a.y} ${b.width} ${b.height} ${g.maskSize} ${g.maskImage.length}`;
+      }),
+    );
+    writeFileSync(`bilder/${name}-zehn.txt`, zehn.join('\n'));
     await page.setViewportSize({ width: 390, height: 844 });
     await romme(page, 'hand');
     await page.waitForTimeout(900);
@@ -455,7 +472,7 @@ for (const [i, [name, l]] of Object.entries(LOOKS).entries()) {
     await page.setViewportSize({ width: 390, height: 844 });
     await durak(page, false);
     await page.waitForTimeout(1200);
-    await page.locator('#center [data-act=dkcatch][data-i="4"]').click({ timeout: 10_000 });
+    await page.locator('#center [data-act=dkcatch][data-i="4"]').click({ timeout: 10_000, position: { x: 5, y: 6 } });
     for (let k = 0; k < 6; k++) {
       await page.waitForTimeout(k ? 380 : 120);
       await page.screenshot({ path: `bilder/${name}-durak-ertappt${k}-390x844.png` });
@@ -475,7 +492,8 @@ for (const [i, [name, l]] of Object.entries(LOOKS).entries()) {
     for (const fall of ['leer', 'wurf', 'sechsen'] as const) {
       await schocken(page, fall, mein);
       await page.waitForTimeout(1600);
-      for (const s of fall === 'wurf' ? [...PHONE, PC] : PHONE) await bild(page, l, `${name}-schocken-${fall}`, s, B);
+      for (const s of fall === 'wurf' ? ['360x640', ...PHONE, PC] : PHONE)
+        await bild(page, l, `${name}-schocken-${fall}`, s, B);
       await page.setViewportSize({ width: 390, height: 844 });
     }
     // Lüften: Ich lasse stehen, der letzte Platz wirft, dann gehen die Becher reihum hoch
@@ -617,3 +635,27 @@ for (const [name, size] of [
     writeFileSync(`bilder/flug-${name}.txt`, L.join('\n'));
     expect(errors.list).toEqual([]);
   });
+
+/* Leere Plätze auf Sand, das Token gilt für alle Spiele */
+test('sand', async ({ browser }) => {
+  test.setTimeout(3 * 60_000);
+  const errors = new Errors();
+  const l = LOOKS.strand;
+  const page = await seite(browser, l, errors, 'no-preference');
+  await hostTable(page, 'Tahna');
+  await fillWithBots(page, 4);
+  await page.evaluate(() => (window.__schnautz!.BOTS.hold = true));
+  for (const g of ['pasch', 'shithead', 'cabo'] as const) {
+    await chooseGame(page, g);
+    await startGame(page);
+    await page.waitForTimeout(5000);
+    await page.screenshot({ path: `bilder/sand-${g}.png` });
+    await page.evaluate(() => {
+      const s = window.__schnautz!;
+      const e = s.act(s.H.st!, s.App.me, { type: 'tolobby' } as Parameters<typeof s.act>[2]);
+      if (e) throw new Error(JSON.stringify(e));
+      s.hostCommit();
+    });
+    await page.waitForTimeout(800);
+  }
+});

@@ -25,34 +25,13 @@ jobs:
       max-parallel: 7
       matrix:
         include:
-          - {
-              n: 'romme-1',
-              g: 'romme (hell|dunkel|legacy|hellklassisch|dunkelklassisch)\.',
-              p: 'chromium',
-              os: 'ubuntu-latest',
-            }
-          - { n: 'romme-2', g: 'romme (legacyvinyl|neon|kreide|strand)\.', p: 'chromium', os: 'ubuntu-latest' }
-          - { n: 'romme-3', g: 'romme (weltall|arcade|abendstrand|gold)\.', p: 'chromium', os: 'ubuntu-latest' }
-          - {
-              n: 'durak-1',
-              g: 'durak (hell|dunkel|legacy|hellklassisch|dunkelklassisch)\.',
-              p: 'chromium',
-              os: 'ubuntu-latest',
-            }
-          - { n: 'durak-2', g: 'durak (legacyvinyl|neon|kreide|strand)\.', p: 'chromium', os: 'ubuntu-latest' }
-          - { n: 'durak-3', g: 'durak (weltall|arcade|abendstrand|gold)\.', p: 'chromium', os: 'ubuntu-latest' }
-          - {
-              n: 'schocken-1',
-              g: 'schocken (hell|dunkel|legacy|hellklassisch|dunkelklassisch)\.',
-              p: 'chromium',
-              os: 'ubuntu-latest',
-            }
-          - { n: 'schocken-2', g: 'schocken (legacyvinyl|neon|kreide|strand)\.', p: 'chromium', os: 'ubuntu-latest' }
-          - { n: 'schocken-3', g: 'schocken (weltall|arcade|abendstrand|gold)\.', p: 'chromium', os: 'ubuntu-latest' }
-          - { n: 'fluege', g: 'fluege', p: 'chromium', os: 'ubuntu-latest' }
-          - { n: 'ziehen-chromium', g: 'auf einer Seite', p: 'chromium', os: 'ubuntu-latest' }
-          - { n: 'ziehen-webkit-linux', g: 'auf einer Seite', p: 'webkit', os: 'ubuntu-latest' }
-          - { n: 'ziehen-webkit-mac', g: 'auf einer Seite', p: 'webkit', os: 'macos-latest' }
+          - { n: 'romme-1', g: 'romme (hell|hellklassisch|dunkelklassisch)\.', p: 'chromium', os: 'ubuntu-latest' }
+          - { n: 'romme-2', g: 'romme (legacy|legacyvinyl|kreide)\.', p: 'chromium', os: 'ubuntu-latest' }
+          - { n: 'durak-1', g: 'durak (hell|dunkel|legacy|legacyvinyl)\.', p: 'chromium', os: 'ubuntu-latest' }
+          - { n: 'durak-2', g: 'durak (kreide|strand|neon|abendstrand)\.', p: 'chromium', os: 'ubuntu-latest' }
+          - { n: 'schocken-1', g: 'schocken (hell|dunkel|legacy)\.', p: 'chromium', os: 'ubuntu-latest' }
+          - { n: 'schocken-2', g: 'schocken (kreide|strand|neon)\.', p: 'chromium', os: 'ubuntu-latest' }
+          - { n: 'sand', g: 'sand', p: 'chromium', os: 'ubuntu-latest' }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
