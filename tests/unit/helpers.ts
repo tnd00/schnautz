@@ -22,6 +22,7 @@ import '../../src/ui/schocken/index';
 import '../../src/ui/romme/index';
 // Spicker-Tisch lädt nach wie Pasch (src/ui/cabo/index.ts), die Spiellogik steht im Einstieg
 import '../../src/ui/cabo/index';
+import '../../src/ui/durak/index';
 import type { RejectArgs, RejectCode } from '../../src/game/reject';
 import { addPlayer, newState } from '../../src/game/state';
 import type { SeatResult } from '../../src/game/seats';
@@ -615,9 +616,9 @@ export function dropSecretProblems(cases: readonly DropCase[]): string[] {
 
 let tapNames: Set<string> | null = null;
 
-/** Alle `data-act`-Namen, die onAction in src/ui/events.ts kennt, dazu die Tipps des Spicker-Stücks (GameUI.tap) */
+/** Alle `data-act`-Namen, die onAction in src/ui/events.ts kennt, dazu die Tipps der Stücke Spicker und Durak (GameUI.tap) */
 export function tapActs(): Set<string> {
-  const src = ['../../src/ui/events.ts', '../../src/ui/cabo/index.ts']
+  const src = ['../../src/ui/events.ts', '../../src/ui/cabo/index.ts', '../../src/ui/durak/index.ts']
     .map((f) => readFileSync(new URL(f, import.meta.url), 'utf8'))
     .join('\n');
   tapNames ??= new Set([...src.matchAll(/case '([\w-]+)':/g)].map((m) => m[1]));

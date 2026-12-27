@@ -57,6 +57,15 @@ describe('Einstiegsstück', () => {
     expect(SOURCES.find((s) => s.f === 'net/host.ts')?.text).toMatch(/import\('\.\/show'\)/);
   });
 
+  it('lädt Durak-Tisch und Durak-KI (2.35) nur über src/ui/game-ui.ts und mit der Tischsprache', () => {
+    const own = (f: string) => /^(ui\/(durak\/|render\/durak\.ts)|native\/tisch\/durak\.ts)/.test(f);
+    const hits = staticImports(/(?:^|\/)(?:render\/durak|(?:ui|\.)\/durak\/[a-z-]+)$/);
+    expect(hits.filter((h) => !own(h.split(':')[0]!))).toEqual([]);
+    expect(staticImports(/(?:^|\/)bots\/durak$/).map((h) => h.split(':')[0])).toEqual(['ui/durak/index.ts']);
+    expect(readFileSync(join(SRC, 'bots/index.ts'), 'utf8')).not.toContain("'./durak'");
+    expect(readFileSync(join(SRC, 'ui/game-ui.ts'), 'utf8')).toContain("import('./durak/index')");
+  });
+
   it('lädt den Spicker-Tisch nur über src/ui/game-ui.ts, Spiellogik und KI bleiben im Einstieg', () => {
     // render/cabo.ts und ui/cabo/* dürfen sich gegenseitig importieren (und ceremony-kino.ts, das selbst nachlädt, und
     // die Szene native/tisch/cabo.ts, die nur per import() aus native/tisch/index.ts kommt)
