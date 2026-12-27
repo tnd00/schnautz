@@ -15,6 +15,7 @@ import { ctxOfState, ctxOfView, REJECT_TEXT, rejectLog, rejectText, type RejectC
 import { asReject, readReject, rejectAct, wireReject } from '../../src/net/protocol';
 import { keepsInvite } from '../../src/net/guest';
 import { viewFor } from '../../src/game/view';
+import { TABLE_ACT } from '../../src/ui/reject-show';
 import { PLAYABLE, REJECT_SAMPLES, rngF } from './helpers';
 
 /** Hanna schaut zu, Lena ist p1. */
@@ -189,6 +190,12 @@ describe('Phasengrund', () => {
     expect(phaseReject(st)).toEqual({ e: 'sz.choosing', a: { p: 'p1' } });
     expect(phaseReject(viewFor(st, 'h'))).toEqual({ e: 'sz.choosing', a: { p: 'p1' } });
   });
+});
+
+it('der Grund steht in jedem Spiel am Tisch, was in Fenstern und der Lobby passiert, bleibt ein Toast', () => {
+  for (const a of ['swap', 'shplay', 'dkattack', 'cbdraw', 'paroll', 'schold', 'rolay'])
+    expect(TABLE_ACT.test(a), a).toBe(true);
+  for (const a of ['shbet', 'ready', 'rules', 'chat', 'toss']) expect(TABLE_ACT.test(a), a).toBe(false);
 });
 
 describe('Einladung nach Abweisung', () => {
