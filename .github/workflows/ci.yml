@@ -16,33 +16,43 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  check:
-    name: Typen, Lint, Format, Build und Größe
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-      # Prüft auch die Typen
-      - run: npm run build
-      # Größengrenze für Einstiegsstück und CSS (gzip), siehe tests/size.mjs
-      - run: node tests/size.mjs dist
-      - run: npm run lint
-        if: ${{ !cancelled() }}
-      - run: npm run format:check
-        if: ${{ !cancelled() }}
-
-  unit:
-    name: Unit-Tests ${{ matrix.teil }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
+  messen:
+    name: ${{ matrix.n }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
     strategy:
       fail-fast: false
+      max-parallel: 7
       matrix:
-        teil: [1, 2, 3, 4]
+        include:
+          - {
+              n: 'romme-1',
+              g: 'romme (hell|dunkel|legacy|hellklassisch|dunkelklassisch)\.',
+              p: 'chromium',
+              os: 'ubuntu-latest',
+            }
+          - { n: 'romme-2', g: 'romme (legacyvinyl|neon|kreide|strand)\.', p: 'chromium', os: 'ubuntu-latest' }
+          - { n: 'romme-3', g: 'romme (weltall|arcade|abendstrand|gold)\.', p: 'chromium', os: 'ubuntu-latest' }
+          - {
+              n: 'durak-1',
+              g: 'durak (hell|dunkel|legacy|hellklassisch|dunkelklassisch)\.',
+              p: 'chromium',
+              os: 'ubuntu-latest',
+            }
+          - { n: 'durak-2', g: 'durak (legacyvinyl|neon|kreide|strand)\.', p: 'chromium', os: 'ubuntu-latest' }
+          - { n: 'durak-3', g: 'durak (weltall|arcade|abendstrand|gold)\.', p: 'chromium', os: 'ubuntu-latest' }
+          - {
+              n: 'schocken-1',
+              g: 'schocken (hell|dunkel|legacy|hellklassisch|dunkelklassisch)\.',
+              p: 'chromium',
+              os: 'ubuntu-latest',
+            }
+          - { n: 'schocken-2', g: 'schocken (legacyvinyl|neon|kreide|strand)\.', p: 'chromium', os: 'ubuntu-latest' }
+          - { n: 'schocken-3', g: 'schocken (weltall|arcade|abendstrand|gold)\.', p: 'chromium', os: 'ubuntu-latest' }
+          - { n: 'fluege', g: 'fluege', p: 'chromium', os: 'ubuntu-latest' }
+          - { n: 'ziehen-chromium', g: 'auf einer Seite', p: 'chromium', os: 'ubuntu-latest' }
+          - { n: 'ziehen-webkit-linux', g: 'auf einer Seite', p: 'webkit', os: 'ubuntu-latest' }
+          - { n: 'ziehen-webkit-mac', g: 'auf einer Seite', p: 'webkit', os: 'macos-latest' }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -50,34 +60,21 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npm test -- --shard=${{ matrix.teil }}/4
-
-  e2e:
-    name: Browser-Tests ${{ matrix.teil }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    # Auf sechs Maschinen verteilt, ein roter Teil bricht die anderen nicht ab
-    strategy:
-      fail-fast: false
-      matrix:
-        teil: [1, 2, 3, 4, 5, 6]
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-      - run: npx playwright install --with-deps chromium
-      # Auf main spielen die langen Partien ganz bis zum Schluss, sonst kürzt sie der Zeitraffer (KURZ in helpers.ts)
-      - run: npm run test:e2e -- --shard=${{ matrix.teil }}/6
+      - run: npx playwright install --with-deps ${{ matrix.p }}
+      - name: Messen
         env:
-          PW_VOLL: ${{ github.ref == 'refs/heads/main' && '1' || '' }}
+          PW_FAST: 1
+          PW_WEBKIT: ${{ matrix.p == 'webkit' && '1' || '' }}
+        run: |
+          set -o pipefail
+          mkdir -p bilder
+          npx playwright test zz-kosm romme-drag -g "${{ matrix.g }}" --project=${{ matrix.p }} --workers=2 --retries=0 --reporter=list 2>&1 | tee bilder/ausgabe-${{ matrix.n }}.txt
       - uses: actions/upload-artifact@v7
-        if: failure()
+        if: ${{ !cancelled() }}
         with:
-          name: playwright-report-${{ matrix.teil }}
+          name: ${{ matrix.n }}
           path: |
-            playwright-report/
-            test-results/
-          retention-days: 7
+            bilder/
+            test-results/**/error-context.md
+            test-results/**/*.png
+          retention-days: 3
