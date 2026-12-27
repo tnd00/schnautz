@@ -13,7 +13,7 @@ import { checkPeople, halt, wheelOf } from '../../src/game/show';
 import { addBot, addPlayer, countGame, maxSeats, newState, pIdx } from '../../src/game/state';
 import type { Evening, GameKind, Show, State } from '../../src/game/types';
 import { VIEW_MAX_BYTES, viewFor } from '../../src/game/view';
-import { codeOf, paSkipOpen, playOut, rngF } from './helpers';
+import { codeOf, LIVE, paSkipOpen, playOut, rngF } from './helpers';
 import { ende } from './show-hilfe';
 
 /** Party mit n Menschen: Gastgeber `h`, Gäste `a`, `b`, … */
@@ -140,9 +140,9 @@ describe('Spielshow, Regeln', () => {
     act(st, 'b', { type: 'vote', game: 'pasch' });
     show(st).done = ['cabo'];
     const w = Object.fromEntries(wheelOf(st));
-    expect(w).toEqual({ ...Object.fromEntries(GAMES.filter((g) => g !== 'cabo').map((g) => [g, 1])), pasch: 3 });
+    expect(w).toEqual({ ...Object.fromEntries(LIVE.filter((g) => g !== 'cabo').map((g) => [g, 1])), pasch: 3 });
     expect(codeOf(act(st, 'h', { type: 'game', game: 'durak' }))).toBe('show.game');
-    // 3 von 7 Teilen gehören Pasch
+    // 3 von 8 Teilen gehören Pasch, mit jedem neuen Spiel etwas weniger
     let pasch = 0;
     const rng = rngF(9);
     for (let i = 0; i < 700; i++) {
@@ -156,7 +156,7 @@ describe('Spielshow, Regeln', () => {
       expect(st.game).toBe(s.next);
       if (s.next === 'pasch') pasch++;
     }
-    expect(pasch).toBeGreaterThan(240);
+    expect(pasch).toBeGreaterThan(200);
     expect(pasch).toBeLessThan(360);
   });
 
@@ -164,7 +164,7 @@ describe('Spielshow, Regeln', () => {
     const st = party(5, 7);
     for (let i = 0; i < 3; i++) expect(addBot(st)).toBeNull();
     // Nur noch Rommé übrig
-    show(st).done = GAMES.filter((g) => g !== 'romme');
+    show(st).done = LIVE.filter((g) => g !== 'romme');
     expect(act(st, 'h', { type: 'spin' })).toBeNull();
     expect(show(st).next).toBe('romme');
     expect(st.players.map((p) => !!p.bot)).toEqual([false, false, false, false, false, true]);
@@ -179,7 +179,7 @@ describe('Spielshow, Regeln', () => {
       const st = party(2);
       const rng = rngF(seed);
       // Nur noch ein ungespieltes Spiel: Neu drehen nimmt dann lieber ein gespieltes als dasselbe
-      show(st).done = GAMES.slice(1, 1 + (seed % GAMES.length)) as GameKind[];
+      show(st).done = LIVE.slice(1, 1 + (seed % LIVE.length)) as GameKind[];
       act(st, 'h', { type: 'spin' }, rng);
       const eins = show(st).next;
       expect(act(st, 'h', { type: 'spin' }, rng)).toBeNull();
@@ -335,7 +335,7 @@ describe('Spielshow, Übergänge', () => {
       const s = show(st);
       expect(s.at).toBe('finale');
       expect(s.done).toHaveLength(7);
-      expect(new Set(s.done).size).toBe(Math.min(7, GAMES.length));
+      expect(new Set(s.done).size).toBe(Math.min(7, LIVE.length));
       expect(s.win!.length).toBeGreaterThan(0);
       // Danach geht die Party ohne Show weiter, das Spiel wählt wieder der Gastgeber
       expect(act(st, 'h', { type: 'game', game: 'durak' })).toBeNull();
@@ -616,7 +616,7 @@ describe('Spielshow, 200 zufällige Abende', () => {
       while (show(st).at !== 'finale') {
         expect(++schritte, `Abend ${g} endet nicht`).toBeLessThan(400);
         for (const p of st.players)
-          if (!p.bot && rng() < 0.5) act(st, p.id, { type: 'vote', game: GAMES[wuerfel(GAMES.length)] });
+          if (!p.bot && rng() < 0.5) act(st, p.id, { type: 'vote', game: LIVE[wuerfel(LIVE.length)] });
         if (rng() < 0.3) kommt();
         if (rng() < 0.15) geht();
         while (da().length < 2) kommt();
@@ -635,7 +635,7 @@ describe('Spielshow, 200 zufällige Abende', () => {
           const vor = [...show(st).done];
           expect(act(st, st.host, { type: 'start' }, rng)).toBeNull();
           // Was mit so vielen Menschen geht und noch nicht dran war
-          const offen = GAMES.filter((g) => !vor.includes(g) && st.players.filter((p) => !p.bot).length <= maxSeats(g));
+          const offen = LIVE.filter((g) => !vor.includes(g) && st.players.filter((p) => !p.bot).length <= maxSeats(g));
           if (offen.length) expect(vor).not.toContain(show(st).next);
           if (!show(st).neu && rng() < 0.2) {
             const eins = show(st).next;

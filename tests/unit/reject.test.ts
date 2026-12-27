@@ -56,9 +56,9 @@ describe('Codeliste', () => {
     expect(new Set(REJECT_CODES).size).toBe(REJECT_CODES.length);
     for (const e of REJECT_CODES)
       expect(e).toMatch(
-        /^(?:any|seat|net|open|sh|dk|cb|sz|pa|sc|ro|bet|host|vote|chat|heart|stake|acc|show)\.[a-z][A-Za-z]+$/,
+        /^(?:any|seat|net|open|sh|dk|cb|sz|pa|sc|ro|mm|bet|host|vote|chat|heart|stake|acc|show)\.[a-z][A-Za-z]+$/,
       );
-    expect(REJECT_CODES.length).toBe(213);
+    expect(REJECT_CODES.length).toBe(231);
   });
 
   it('erkennt Codes und Ablehnungen', () => {
@@ -106,7 +106,7 @@ describe('Katalog', () => {
       const a = REJECT_SAMPLES[e] ?? {};
       for (const [k, v] of Object.entries(a)) {
         expect(k).not.toMatch(/key|secret|token/i);
-        expect(['p', 'on', 'g', 'n', 'min', 'max', 'c', 'a', 'top']).toContain(k);
+        expect(['p', 'on', 'g', 'n', 'min', 'max', 'c', 'a', 'top', 's']).toContain(k);
         if (typeof v === 'string') expect(v.length).toBeLessThanOrEqual(40);
       }
     }
@@ -193,7 +193,7 @@ describe('Phasengrund', () => {
 });
 
 it('der Grund steht in jedem Spiel am Tisch, was in Fenstern und der Lobby passiert, bleibt ein Toast', () => {
-  for (const a of ['swap', 'shplay', 'dkattack', 'cbdraw', 'paroll', 'schold', 'rolay'])
+  for (const a of ['swap', 'shplay', 'dkattack', 'cbdraw', 'paroll', 'schold', 'rolay', 'mmplay'])
     expect(TABLE_ACT.test(a), a).toBe(true);
   for (const a of ['shbet', 'ready', 'rules', 'chat', 'toss']) expect(TABLE_ACT.test(a), a).toBe(false);
 });
@@ -378,6 +378,8 @@ function ownAction(game: GameKind, type: string): boolean {
       return type.startsWith('sc');
     case 'romme':
       return type.startsWith('ro');
+    case 'maumau':
+      return type.startsWith('mm');
   }
 }
 
@@ -388,6 +390,7 @@ function everyAction(st: State, pid: string, rng: Rng): Action[] {
   const own: Card[] = [
     ...(st.dk?.P[pid] ?? []),
     ...(st.sh?.P[pid]?.hand ?? []),
+    ...(st.mm?.P[pid] ?? []),
     ...(st.hands[pid] ?? []),
     ...(st.ro?.P[pid] ?? []),
   ];
@@ -454,6 +457,13 @@ function everyAction(st: State, pid: string, rng: Rng): Action[] {
     { type: 'roback' },
     { type: 'rodrop', card: card() },
     { type: 'roknock', card: st.ro?.pile.at(-1) ?? 'HA' },
+    { type: 'mmplay', card: card() },
+    { type: 'mmdraw' },
+    { type: 'mmkeep' },
+    { type: 'mmsit' },
+    { type: 'mmwish', s: (['C', 'S', 'H', 'D'] as const)[n(4)] },
+    { type: 'mmmau' },
+    { type: 'mmlate', p: someone() },
     { type: 'pascore', f: PA_FIELDS[n(PA_FIELDS.length)] },
     // Die zerstörerischen zuletzt, sie laufen ohnehin auf einer Kopie
     { type: 'force' },
@@ -488,6 +498,7 @@ describe('Zufallspartien: jede Aktion an jeden Platz in jeder Phase', () => {
       ...['paroll', 'pahold', 'pascore'],
       ...['scshake', 'scthrow', 'schold', 'scturn', 'scstand'],
       ...['rodraw', 'rolay', 'roadd', 'roswap', 'roback', 'rodrop', 'roknock'],
+      ...['mmplay', 'mmdraw', 'mmkeep', 'mmsit', 'mmwish', 'mmmau', 'mmlate'],
     ] as ActionType[];
     expect([...new Set(SENT)].sort()).toEqual([...new Set(all)].sort());
   });
@@ -572,6 +583,7 @@ describe('Zufallspartien: jede Aktion an jeden Platz in jeder Phase', () => {
           pasch: 'pa.',
           schocken: 'sc.',
           romme: 'ro.',
+          maumau: 'mm.',
         }[game];
         for (const e of ['any.notSeated', 'any.hostOnly', 'any.unknown', 'any.over']) expect(codes, e).toContain(e);
         expect([...codes].filter((e) => e.startsWith(prefix)).length).toBeGreaterThanOrEqual(3);

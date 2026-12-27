@@ -35,17 +35,17 @@
       "Kommt die Acht, wird {name} sacht auf die Wartebank gebracht."
     ],
     "mmJackSelf": [
-      "Der Bube kommt aus seiner Stube und wünscht sich heute {farbe}.",
-      "Bube raus und Wunsch dabei, {farbe} bitte, eins, zwei, drei.",
-      "Einmal {farbe}, bitte gleich, so ein Bube macht dich reich."
+      "Der Bube kommt aus seiner Stube und wünscht sich heute {what}.",
+      "Bube raus und Wunsch dabei, {what} bitte, eins, zwei, drei.",
+      "Einmal {what}, bitte gleich, so ein Bube macht dich reich."
     ],
     "mmJackOther": [
-      "Der Bube kommt aus seiner Stube und {name} will jetzt {farbe}.",
-      "Bube raus und Wunsch dabei, {farbe} für {name}, eins, zwei, drei.",
-      "{name} wünscht sich {farbe}. Du dir vermutlich etwas anderes."
+      "Der Bube kommt aus seiner Stube und {name} will jetzt {what}.",
+      "Bube raus und Wunsch dabei, {what} für {name}, eins, zwei, drei.",
+      "{name} wünscht sich {what}. Du dir vermutlich etwas anderes."
     ],
     "mmPullSelf": [
-      "Schon wieder ziehen. Der Stapel kennt dich inzwischen beim Namen.",
+      "Ziehen, ziehen, ziehen. Der Stapel kennt dich inzwischen beim Namen.",
       "Drei Karten später und immer noch nichts. Bleib dran!",
       "Du sammelst. Schade, dass es dafür nichts gibt."
     ],

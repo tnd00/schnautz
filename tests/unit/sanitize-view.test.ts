@@ -44,6 +44,8 @@ const SHEET: Record<GameKind, (v: View) => Sheet | null> = {
   pasch: paSheet,
   schocken: scSheet,
   romme: roSheet,
+  // Mit dem Tisch kommt mmSheet dazu (web-maumau)
+  maumau: () => null,
 };
 /** Diese Teile bereinigen andere (sanitizeRules, cosmFix, asEvening) */
 const SKIP = new Set(['rules', 'evening', 'cosm']);

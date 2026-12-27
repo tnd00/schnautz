@@ -226,6 +226,8 @@ export const REJECT_CODES = [
   'mm.eightOnly',
   'mm.drawnOnly',
   'mm.drawn',
+  'mm.noKeep',
+  'mm.noSit',
   'mm.pickSuit',
   'mm.noWish',
   'mm.lastSpecial',

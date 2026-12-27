@@ -98,6 +98,13 @@ const ANY: Record<string, string[]> = {
   roback: ['f', 'card'],
   rodrop: ['card'],
   roknock: ['card'],
+  mmplay: ['card'],
+  mmdraw: [],
+  mmkeep: [],
+  mmsit: [],
+  mmwish: ['s'],
+  mmmau: [],
+  mmlate: ['p'],
   constructor: [],
   __proto__x: ['id'],
 };
@@ -110,6 +117,7 @@ const OWN: Record<GameKind, RegExp> = {
   pasch: /^pa/,
   schocken: /^sc/,
   romme: /^ro/,
+  maumau: /^mm/,
 };
 const GOOD: Record<string, unknown[]> = {
   from: ['hand', 'up', 'deck', 'pile', 'down'],
@@ -178,9 +186,11 @@ function deckOf(st: State): string[] {
   const { hands, middle, deck, discard, spare } = st;
   const C = st.cb && { P: st.cb.P, deck: st.cb.deck, pile: st.cb.pile, hold: st.cb.hold };
   const R = st.ro && { deck: st.ro.deck, pile: st.ro.pile, P: st.ro.P, figs: st.ro.figs.map((f) => f.c) };
+  // `drew` nennt nur eine Karte, die schon auf einer Hand liegt
+  const M = st.mm && { deck: st.mm.deck, pile: st.mm.pile, P: st.mm.P };
   // `trump` und `shown` nennen nur eine Karte, die im Stapel oder auf einer Hand liegt
   const D = st.dk && { deck: st.dk.deck, P: st.dk.P, table: st.dk.table };
-  return pool([hands, middle, deck, discard, spare, st.sh, D, C, R]);
+  return pool([hands, middle, deck, discard, spare, st.sh, D, C, R, M]);
 }
 /** Karten, die `a` mehr hat als `b` */
 function minus(a: string[], b: string[]): string[] {
@@ -196,12 +206,13 @@ beforeAll(async () => {
   await import('../../src/ui/pasch/index');
   await import('../../src/ui/schocken/index');
   await import('../../src/ui/romme/index');
+  await import('../../src/ui/maumau/index');
   // Auch die KI von Spicker und Durak lädt nach. Ohne sie gäbe es keinen echten Zug und kein Weiterkommen
   await import('../../src/ui/cabo/index');
   await import('../../src/ui/durak/index');
 });
 
-it.each(['schnautz', 'shithead', 'durak', 'cabo', 'pasch', 'schocken', 'romme'] as const)(
+it.each(['schnautz', 'shithead', 'durak', 'cabo', 'pasch', 'schocken', 'romme', 'maumau'] as const)(
   '%s hält kaputte Züge aus',
   (game: GameKind) => {
     const found = new Map<string, string>();

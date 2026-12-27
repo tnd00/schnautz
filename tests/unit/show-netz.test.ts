@@ -40,9 +40,10 @@ vi.mock('../../src/ui/game-ui', async (o) => ({
 import '../../src/ui/pasch/index';
 import '../../src/ui/schocken/index';
 import '../../src/ui/romme/index';
+import { LIVE } from './helpers';
+import '../../src/ui/maumau/index';
 import '../../src/ui/cabo/index';
 import { APP_VERSION } from '../../src/content/version';
-import { GAMES } from '../../src/game/games';
 import { quitPlayer } from '../../src/game/flow';
 import * as lazyGames from '../../src/game/lazy-games';
 import type { Action, Show, State, View } from '../../src/game/types';
@@ -181,7 +182,7 @@ describe('Fristen der Spielshow', () => {
     frame.send({ t: 'weiter' });
     await flush();
     expect(letzte(ben).show).toBe(15_000);
-    const offen = GAMES.filter((g) => !show().done.includes(g));
+    const offen = LIVE.filter((g) => !show().done.includes(g));
     // Eine Stimme für das eben gespielte Spiel steht auf keinem Feld und zählt nicht als gestimmt
     await zug(ben, { type: 'vote', game: show().done[0] });
     frame.send({ t: 'vote', game: offen[0] });
@@ -221,7 +222,7 @@ describe('Fristen der Spielshow', () => {
     await flush();
     expect(letzte(ben).show).toBe(15_000);
     st().players.find((p) => p.id === BEN)!.away = true;
-    frame.send({ t: 'vote', game: GAMES.find((g) => !show().done.includes(g))! });
+    frame.send({ t: 'vote', game: LIVE.find((g) => !show().done.includes(g))! });
     await warte(1000);
     expect(show().at).toBe('rad');
     // Ihr Platz bleibt beim Start trotzdem stehen
@@ -453,7 +454,7 @@ describe('Spielshow in der Brücke', () => {
       of: 3,
       played: [],
       at: 'start',
-      wheel: GAMES.map((game) => ({ game, weight: game === 'pasch' ? 2 : 1 })),
+      wheel: LIVE.map((game) => ({ game, weight: game === 'pasch' ? 2 : 1 })),
       spin: 0,
       canRespin: false,
       bonus: [],
@@ -470,7 +471,7 @@ describe('Spielshow in der Brücke', () => {
     await flush();
     const rad = pruefe('rad');
     expect(rad).toMatchObject({ secs: 9, next: st().game, spin: 1, canRespin: true });
-    expect(rad.wheel).toHaveLength(GAMES.length);
+    expect(rad.wheel).toHaveLength(LIVE.length);
     expect(rad.pos).toBeGreaterThan(0);
     await warte(9000, wer);
     // Mitten in der Partie gibt es keinen Lobby-Block, den Zustand sieht nur, wer neu dazukommt
@@ -489,7 +490,7 @@ describe('Spielshow in der Brücke', () => {
     const wahl = pruefe('wahl');
     expect(wahl).toMatchObject({ secs: 21, result: { first: [App.me], last: [EVA] }, bonus: [], canRespin: false });
     expect(wahl.next).toBeUndefined();
-    expect(wahl.wheel.map((w) => w.game)).toEqual(GAMES.filter((g) => g !== wahl.played[0]));
+    expect(wahl.wheel.map((w) => w.game)).toEqual(LIVE.filter((g) => g !== wahl.played[0]));
     expect(zeilen().map((r) => [r.stars, r.newStars])).toEqual([
       [3, 3],
       [2, 2],

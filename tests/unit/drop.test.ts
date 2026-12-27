@@ -96,6 +96,11 @@ const SOURCES: Readonly<Record<GameKind, readonly DragKey[]>> = {
     { g: 'romme', from: 'hand', cards: ['C7', 'S7:2', 'X1'] },
     { g: 'romme', from: 'fig', c: 'H7' },
   ],
+  maumau: [
+    { g: 'maumau', from: 'deck' },
+    { g: 'maumau', from: 'hand', card: 'H7' },
+    { g: 'maumau', from: 'hand', card: 'HB:2' },
+  ],
 };
 
 /** Jedes Ziel einmal */

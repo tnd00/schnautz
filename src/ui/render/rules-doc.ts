@@ -21,6 +21,7 @@ import {
   DK_HAND,
   DK_MAX_ATTACK,
   MM_BRAKE,
+  MM_BRAKE_FEW,
   MM_BRAKE_TWO,
   MM_HAND,
   MM_MAU_MS,
@@ -1004,7 +1005,7 @@ function rulesMaumau(r: Rules): Secs {
     sec(
       'Wenn der Stapel leer ist',
       'Die oberste Karte der Ablage bleibt liegen, der Rest wird neu gemischt. Das geht beliebig oft.',
-      `Kann niemand mehr legen oder ziehen, endet die Runde und es wird gezählt. Dasselbe passiert nach ${num(MM_BRAKE)} Zügen für jeden, zu zweit nach ${num(MM_BRAKE_TWO)}, damit niemand bis zum Frühstück zieht.`,
+      `Kann niemand mehr legen oder ziehen, endet die Runde und es wird gezählt. Dasselbe passiert nach ${num(MM_BRAKE)} Zügen für jeden, bis ${zuWord(MM_TWO_DECKS - 1)} nach ${num(MM_BRAKE_FEW)} und zu zweit nach ${num(MM_BRAKE_TWO)}. Damit zieht niemand bis zum Frühstück.`,
     ),
     sec(
       'Die KI',

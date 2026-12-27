@@ -122,9 +122,9 @@ export function mmWhyNot(t: Table, pid: string, action: Action): Reject | null {
       if (S.drew) return no('mm.drawn');
       return mmCanDraw(S) ? null : no('mm.empty');
     case 'mmkeep':
-      return S.drew ? null : rj('any.unknown');
+      return S.drew ? null : no('mm.noKeep');
     case 'mmsit':
-      return S.skip ? null : rj('any.unknown');
+      return S.skip ? null : no('mm.noSit');
     default:
       return rj('any.unknown');
   }

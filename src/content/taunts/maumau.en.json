@@ -35,14 +35,14 @@
       "Such a sweet and simple Eight, {name} sits there, looking great."
     ],
     "mmJackSelf": [
-      "Jack is back and in the mood, {farbe} now, and don't be rude.",
-      "Jack jumps in and you decide, {farbe} it is, now watch them slide.",
-      "Hit the road, Jack. But first, {farbe}."
+      "Jack is back and in the mood, {what} now, and don't be rude.",
+      "Jack jumps in and you decide, {what} it is, now watch them slide.",
+      "Hit the road, Jack. But first, {what}."
     ],
     "mmJackOther": [
-      "Jack is back and in the mood, {name} wants {farbe}, don't be rude.",
-      "Jack jumps in and who's to blame? {name} says {farbe}, that's the game.",
-      "{name} calls {farbe}. You were probably hoping for something else."
+      "Jack is back and in the mood, {name} wants {what}, don't be rude.",
+      "Jack jumps in and who's to blame? {name} says {what}, that's the game.",
+      "{name} calls {what}. You were probably hoping for something else."
     ],
     "mmPullSelf": [
       "Drawing again. The deck knows you by name now.",

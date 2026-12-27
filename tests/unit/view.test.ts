@@ -10,6 +10,7 @@ import { ffwdInLog } from '../../src/net/pace';
 import { botDecide } from '../../src/bots/index';
 import { PA_FIELDS } from '../../src/game/constants';
 import { registerLogic } from '../../src/game/lazy-games';
+import { mmLogic } from '../../src/game/maumau';
 import { roLogic } from '../../src/game/romme';
 import { paLogic } from '../../src/game/pasch';
 import { begin, rngF, paSkipOpen, seal } from './helpers';
@@ -20,6 +21,7 @@ import { COSM_ARTS, cosmIds, cosmOf } from '../../src/game/cosmetics';
 const PEER_LIMIT = 16_300;
 registerLogic('pasch', paLogic);
 registerLogic('romme', roLogic);
+registerLogic('maumau', mmLogic);
 const bytes = (x: unknown): number => new TextEncoder().encode(JSON.stringify(x)).byteLength;
 
 /** Voller Tisch mit 16 Zeichen langen Namen voller Umlaute und vollem Abend */
@@ -98,8 +100,8 @@ describe('Nachrichtengröße', () => {
       expect(v.evening?.rows).toHaveLength(EVENING_ROWS);
       expect(Object.keys(v.evening?.hearts ?? {})).toHaveLength(8);
       // Seit 2.33 stehen 16 Zusatzregeln mehr in den Regeln (rund 200 Bytes), seit 2.34 Regeln und Bilanz von Schocken,
-      // seit 2.35 die von Rommé (rund 400 Bytes)
-      expect(bytes({ ...v, log: [] })).toBeLessThan(7700);
+      // seit 2.35 die von Rommé, danach die von Mau-Mau (je rund 400 Bytes). Der Platz für den Verlauf bleibt fast halb
+      expect(bytes({ ...v, log: [] })).toBeLessThan(8200);
       act(st, 'h', { type: 'start' }, rngF(1));
       expect(viewFor(st, 'h').evening).toBeUndefined();
     }
@@ -183,8 +185,8 @@ describe('Nachrichtengröße', () => {
     expect(raw).toBeGreaterThan(PEER_LIMIT);
     expect(sent).toBeLessThanOrEqual(VIEW_MAX_BYTES + 20);
     expect(sent).toBeLessThan(PEER_LIMIT);
-    // Ohne Verlauf bleibt die Ansicht klein, damit für den Verlauf immer genug Platz ist
-    expect(rest).toBeLessThan(6000);
+    // Ohne Verlauf bleibt die Ansicht klein, damit für den Verlauf immer genug Platz ist (Mau-Mau: 100 Bytes Regeln)
+    expect(rest).toBeLessThan(6100);
   });
 });
 

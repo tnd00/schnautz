@@ -120,7 +120,7 @@ describe('Legen und Ziehen', () => {
     oben(st, 'SA');
     ok(st, zieh);
     expect(dran(st)).toBe('p1');
-    expect(nein(st, { type: 'mmkeep' })).toBe('any.unknown');
+    expect(nein(st, { type: 'mmkeep' })).toBe('mm.noKeep');
   });
 
   it('mm.noplay: Ziehen beendet den Zug, auch wenn die Karte passt', () => {

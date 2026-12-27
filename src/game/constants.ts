@@ -294,9 +294,10 @@ export const MM_TWO_DECKS = 5;
 /** Mau-Mau: so lange nach der vorletzten Karte darf man noch „Mau“ rufen, sonst kostet es so viele Karten */
 export const MM_MAU_MS = 4000;
 export const MM_FORGOT = 2;
-/** Mau-Mau, Notbremse: nach so vielen Zügen je Person wird gezählt, zu zweit später */
+/** Mau-Mau, Notbremse: nach so vielen Zügen je Person wird gezählt, mit einem Blatt (bis vier) und zu zweit später */
 export const MM_BRAKE = 30;
-export const MM_BRAKE_TWO = 45;
+export const MM_BRAKE_FEW = 45;
+export const MM_BRAKE_TWO = 60;
 /** Mau-Mau: so viele Sekunden mehr fürs Aussuchen der Farbe */
 export const MM_WISH_SECS = 10;
 /** Schnautz und Cabo: so lange wartet die nächste Runde, wenn nicht alle bereit sind */
