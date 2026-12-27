@@ -161,10 +161,11 @@ describe('W37 Fall 12: Abbruch-Wertung mit Einsatz', () => {
     ]);
   });
 
-  it('Spicker: weniger Punkte besser, der Gastgeber kennt alle Karten', () => {
+  it('Spicker: weniger Punkte besser, es zählt nur, was offen liegt (Frage 89)', () => {
     const e = abortWith('cabo', (st) => {
-      const row = (...cs: string[]) => cs.map((c, i) => ({ id: 90 + i, c }));
+      const row = (...cs: string[]) => cs.map((c, i) => ({ id: 90 + i, c, up: true }));
       Object.assign(st.cb!.P, { p1: row('C9', 'C9'), p2: row('CA', 'HK'), p3: row('C5', 'C5', 'C3') });
+      st.cb!.P.p3.push({ id: 99, c: 'C9' });
     });
     expect(e.rk).toEqual([
       ['p2', 1],

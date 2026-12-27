@@ -6,7 +6,7 @@
  * (lobbyFromView). Nachgeladen aus host.ts, guest.ts und events.ts, nie statisch importieren (einstieg.test.ts).
  */
 import type { DataConnection, Peer } from 'peerjs';
-import { abortStake } from '../game/abort';
+import { abortable, abortStake } from '../game/abort';
 import { lobbyFromView, quitPlayer, toLobby, unpaidSeat } from '../game/flow';
 import { setHost, successorOf } from '../game/seats';
 import { addLog, pIdx } from '../game/state';
@@ -38,8 +38,12 @@ import { asMessage, asSavedHost, type HostMessage, type SavedHost } from './prot
 import { sanitizeState } from './sanitize-view';
 // Trägt die Spielshow ein, bevor hier jemand den Tisch übernimmt (lobbyFromView, hostResume)
 import './show';
+import { guestNet } from './outage';
 import { keepSignal, safeDestroy } from './signal';
 import { releaseHostLock, tryHostLock } from './tablock';
+
+// Gehört zu diesem Stück, nachgeladen über handover.ts
+export { guestPulse, hostPulse, resultSure } from './outage';
 
 /** Stand für den Nachfolger: wie der Speicher des Gastgebers, dazu die Schlüssel fürs Verzeichnis (src/net/dirkeys.ts) */
 export interface Handover extends SavedHost {
@@ -374,16 +378,18 @@ export function heirMoving(): void {
   heirTake();
 }
 
-/** Rang beim Rückfall nach einem Absturz: 0 der Nachfolger, 1 der danach usw., -1 gar nicht (KI, offline, weg) */
-export function heirRank(v: View, me: string): number {
-  const skip = new Set([v.host]);
-  for (let r = 0; ; r++) {
-    const s = successorOf({ ...v, players: v.players.filter((p) => !skip.has(p.id)) });
-    if (!s) return -1;
-    if (s === me) return r;
-    skip.add(s);
+/** Wer nach einem Absturz übernehmen kann, der Nachfolger zuerst */
+function heirsOf(v: View): string[] {
+  const out: string[] = [];
+  for (;;) {
+    const s = successorOf({ ...v, players: v.players.filter((p) => p.id !== v.host && !out.includes(p.id)) });
+    if (!s) return out;
+    out.push(s);
   }
 }
+
+/** Rang beim Rückfall nach einem Absturz: 0 der Nachfolger, 1 der danach usw., -1 gar nicht (KI, offline, weg) */
+export const heirRank = (v: View, me: string): number => heirsOf(v).indexOf(me);
 
 /** Übernehmen, sobald der alte Gastgeber seinen Peer zu hat (dann ist der Code frei), höchstens nach CLOSE_WAIT_MS. */
 export function heirTake(): void {
@@ -406,13 +412,23 @@ export function heirTake(): void {
  * Nachfolger in der Zeit neu oder geht er, kennt er keine Ansicht mehr: Dann kommt nach HEIR_STEP_MS der Nächste dran,
  * aber nur, wenn unter dem Code noch niemand antwortet. Mit dem ganzen Stand aus einer abgebrochenen Übergabe geht
  * sogar die Partie weiter.
+ * Frage 106: Wer in einer Partie um Coins selbst ohne Netz war (outage.ts), kennt ihren Ausgang vielleicht nicht. Er
+ * stellt sich hinter alle anderen und wertet nicht. Ohne Netz übernimmt dort niemand.
  */
 export async function hostLost(lost: number, notFound: boolean, ms: number): Promise<void> {
   const v = G.last;
   if (!v || App.role !== 'guest' || taking || G.stopped) return;
   if (G.heir) return heirTake();
-  const rank = heirRank(v, App.me);
-  if (rank < 0 || !hostGone(lost - rank * HEIR_STEP_MS, notFound, ms)) return;
+  const heirs = heirsOf(v);
+  let rank = heirs.indexOf(App.me);
+  const net = v.rules.stake && abortable(v) ? guestNet() : null;
+  if (rank < 0 || net?.off) return;
+  if (net?.away && heirs.length > 1) {
+    // Ab der Rückkehr gerechnet, sonst machte gerade die Lücke ihn zum Schnellsten
+    rank += heirs.length;
+    lost = net.since;
+  }
+  if (!hostGone(lost - rank * HEIR_STEP_MS, notFound, ms)) return;
   if (rank > 0) {
     taking = true;
     const live = await probeHost(App.code).finally(() => (taking = false));
@@ -421,10 +437,11 @@ export async function hostLost(lost: number, notFound: boolean, ms: number): Pro
   }
   const now = Date.now();
   // W31: Wer eben noch online war, behält den Platz, bis er sich beim neuen Gastgeber meldet
-  const st = lobbyFromView({ ...v, evening: v.evening ?? G.evening ?? undefined }, App.me, now, now + REJOIN_MS);
+  const seen = { ...v, evening: v.evening ?? G.evening ?? undefined };
+  const st = lobbyFromView(seen, App.me, now, now + REJOIN_MS, net?.away);
   // Wer sich nicht wieder meldet, geht nach der üblichen Frist aus der Lobby (hostHeartbeat)
   for (const p of st.players) if (!p.bot && p.id !== App.me) p.offSince = now;
-  dlog('net', 'Gastgeber weg, dieser Platz übernimmt den Tisch');
+  dlog('net', `Gastgeber weg, dieser Platz übernimmt den Tisch${net?.away ? ' ohne Wertung, er war selbst weg' : ''}`);
   const h: Handover = {
     code: App.code,
     me: App.me,

@@ -410,6 +410,8 @@ type Msg =
    * dann nicht mehr auf ihre Meldung warten. Nicht, wenn die Uhr oder ein fehlender Einsatz sie vom Platz nahm
    */
   | { e: 'left'; table: string; n: number }
+  /** Frage 106: Für diese Partie um Coins kommt von diesem Gerät sicher kein Ergebnis mehr, es zählt, was die anderen melden */
+  | { e: 'ohne'; table: string; n: number }
   /** W51: Beim Gastgeber klopft `name` an (mitten in der Partie, privater Tisch), Antwort mit dem Befehl knock */
   | { e: 'knock'; id: string; name: string; secs: number }
   /** W91: Dieses Gerät klopft selbst an und wartet höchstens `secs`. Nach einem Abriss kommt es neu, die Zeit beginnt von vorn */
@@ -1024,7 +1026,10 @@ let gap = false;
  */
 let overSeen = -1;
 /** W36: Ergebnis der eben beendeten Partie. Es wartet, bis die Zeremonie den Verlierer enthüllt hat (App.zerHide) */
-let result: (GameResult & { late?: true }) | null = null;
+type Ended = GameResult & { late?: true };
+let result: Ended | null = null;
+/** Frage 106: Dieses Ergebnis wartet noch darauf, ob der Tisch wirklich diesem Gastgeber gehört (outage.ts) */
+let unsure: Ended | null = null;
 
 /**
  * W97: Die Partie, die dieses Gerät gerade mitspielt, bis ihr Ergebnis gemeldet ist (Schlüssel wie matchOf, eigener
@@ -1061,9 +1066,18 @@ function postLeft(key: { table: string; n: number }): void {
 
 /** Jede Wertung geht hier hinaus, danach ist die Partie für das Gerät erledigt */
 function postResult(r: GameResult & { abort?: true; late?: true }): void {
+  const no = LS.get<{ table?: string; n?: number } | null>('ohne', null);
+  if (no?.table === r.table && no.n === r.n) return;
   post({ e: 'result', ...r });
   const p = playing();
   if (p?.table === r.table && p.n === r.n) setPlaying(null);
+}
+
+/** Das letzte Wort zu dieser Partie, auch nach einem Neustart der App */
+function postNone({ table, n }: { table: string; n: number }): void {
+  LS.set('ohne', { table, n });
+  setPlaying(null);
+  post({ e: 'ohne', table, n });
 }
 
 /**
@@ -1138,7 +1152,16 @@ function events(v = App.view): void {
     const r = lateResult(v);
     if (r) result = { ...r, late: true };
   }
+  holdResult();
   sendResult();
+  // Wer selbst ohne Netz war, hat den Abbruch ohne Wertung geschrieben (lateReturn, lobbyFromView)
+  const open = v && !result && playing();
+  if (
+    open &&
+    open.table === matchOf(v, App.code).table &&
+    v.log.some((e) => e.k === 'abort' && !e.rk && e.m === open.n)
+  )
+    postNone(open);
   // Erst danach merken: Läuft schon die nächste Partie, gälte sonst sie
   if (!v || !abortable(v) || !playedSeats(v).some((p) => p.id === v.me)) return;
   const key = matchOf(v, App.code);
@@ -1147,9 +1170,35 @@ function events(v = App.view): void {
 }
 
 function sendResult(): void {
-  if (!result || App.zerHide) return;
+  if (!result || result === unsure || App.zerHide) return;
   postResult(result);
-  result = null;
+  result = unsure = null;
+}
+
+/**
+ * Frage 106: War der Gastgeber selbst lange ohne Netz, hat vielleicht jemand den Tisch übernommen und die Partie anders
+ * gewertet. Sein Ergebnis geht erst hinaus, wenn das geklärt ist, sonst widersprächen sich die Meldungen und alle
+ * bekämen nur ihren Einsatz zurück. Mit Netz dauert das einen Augenblick.
+ */
+function holdResult(): void {
+  const r = result;
+  if (!r || r === unsure || App.role !== 'host' || !H.live || !H.st?.rules.stake) return;
+  unsure = r;
+  void import('../net/handover')
+    .then(
+      (h) => h.resultSure(),
+      () => 'yes' as const,
+    )
+    .then((sure) => {
+      if (result !== r) return;
+      // `guest`: Der andere Gastgeber hat die Wertung, sie kommt über lateResult
+      if (sure !== 'yes') result = null;
+      unsure = null;
+      if (sure === 'no') postNone(r);
+      // Inzwischen in der Halle, der Stand nennt der App keinen Einsatz mehr
+      if (result && !App.view) result = { ...r, late: true };
+      sendResult();
+    });
 }
 
 /**
