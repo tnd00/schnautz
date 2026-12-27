@@ -7,7 +7,7 @@
  */
 import { rankOf, suitOf } from '../game/cards';
 import { mmBestSuit, mmPlayable, mmPts, mmRules } from '../game/maumau';
-import type { MmAction, MmRules, MmView } from '../game/maumau-typen';
+import type { MmAction, MmRules } from '../game/maumau-typen';
 import type { Action, Card, Rng, View } from '../game/types';
 import { BOT_CFG, type BotLevel, hash01 } from './config';
 
@@ -18,7 +18,7 @@ const special = (c: Card): boolean => ['7', '8', 'B'].includes(rankOf(c));
 const CLOSE = 2;
 
 /** Wie gern sie diese Karte jetzt legt */
-function worth(c: Card, S: MmView, R: MmRules, hand: readonly Card[], next: number, least: number): number {
+function worth(c: Card, R: MmRules, hand: readonly Card[], next: number, least: number): number {
   const r = rankOf(c);
   const rest = hand.filter((x) => x !== c);
   // Hohe Karten zuerst los, und lieber eine Farbe, von der noch mehr da ist
@@ -35,11 +35,11 @@ function worth(c: Card, S: MmView, R: MmRules, hand: readonly Card[], next: numb
 }
 
 export function botMaumau(v: View, _rng: Rng | undefined, lvl: BotLevel): Action | null {
-  const S = v.mm as MmView | undefined;
+  const S = v.mm;
   const me = v.me;
   const hand = S?.P[me];
   if (!S || v.phase !== 'play' || v.players[v.turn]?.id !== me || !Array.isArray(hand)) return null;
-  const say = (a: MmAction): Action => a as Action;
+  const say = (a: MmAction): Action => a;
   const luck = (what: string): number => hash01([what, me, S.r, S.t, S.pile.at(-1), S.piles].join('/'));
   const slip = BOT_CFG[lvl].mistake;
 
@@ -56,7 +56,7 @@ export function botMaumau(v: View, _rng: Rng | undefined, lvl: BotLevel): Action
   const at = ids.indexOf(me) + (S.rev ? -1 : 1);
   const next = cnt(S.P[ids[(at + ids.length) % ids.length]]);
   const least = Math.min(...ids.filter((id) => id !== me).map((id) => cnt(S.P[id])));
-  const val = (c: Card): number => worth(c, S, R, hand, next, least);
+  const val = (c: Card): number => worth(c, R, hand, next, least);
   const card =
     luck('card') < slip ? can[Math.floor(luck('which') * can.length)] : can.reduce((a, b) => (val(b) > val(a) ? b : a));
 
