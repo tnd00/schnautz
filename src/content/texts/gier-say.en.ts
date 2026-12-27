@@ -70,7 +70,11 @@ export const GI_LINE = {
 type Tut = 'heim' | 'drei' | 'schwein';
 
 function gives(from: string | null, to: string | null, self: boolean, tut: Tut): string {
-  const what = { heim: 'home time', drei: 'an extra helping', schwein: 'a pig' }[tut];
+  if (tut === 'heim') {
+    if (self) return from === null ? 'You call it a day.' : `${from} calls it a day.`;
+    return `${from === null ? 'You send' : `${from} sends`} ${to ?? 'you'} home.`;
+  }
+  const what = { drei: 'an extra helping', schwein: 'a pig' }[tut];
   if (self) return from === null ? `You give yourself ${what}.` : `${from} takes ${what}.`;
   return `${from === null ? 'You give' : `${from} gives`} ${to ?? 'you'} ${what}.`;
 }
@@ -80,8 +84,8 @@ export const GI_SAY = {
   fulls: { text: 'is brimming', mine: 'are brimming' },
   gives,
   stops: (n: number): { text: string; mine: string } => ({
-    text: `is full with ${pts(n)}`,
-    mine: `are full with ${pts(n)}`,
+    text: `is full at ${pts(n)}`,
+    mine: `are full at ${pts(n)}`,
   }),
   alls: { text: 'has seven at one blow', mine: 'have seven at one blow' },
   lostCard: "There's nobody left for this card.",
