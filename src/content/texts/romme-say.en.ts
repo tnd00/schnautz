@@ -21,7 +21,7 @@ export const RO_UI = {
   layHere: 'Lay down here',
   out: "You're not playing this game.",
   notIn: 'not playing',
-  ai: 'Bot',
+  ai: 'AI',
   tag: { knock: 'knocks', out: 'went out', one: 'one card left' },
   meTag: { knock: 'knocked', out: 'went out', one: 'one card left' },
   opened: 'has laid down',
@@ -53,7 +53,7 @@ export const RO_LINE = {
   knocked: (name: string): string => `You knocked. If ${name} draws from the deck, it's yours.`,
   knocks: (name: string): string => `${name} knocks and wants that card.`,
   mayKnock: 'Want the discard? Then knock.',
-  over: "We're about to find out who's the pack mule.",
+  over: "We're about to find out who's the Pack Mule.",
   roundOver: (r: number): string => `Round ${r} is over.`,
 };
 

@@ -104,6 +104,6 @@ export const RO_SHEET = {
   /** Kernzahl: Punkte dieser Runde und zusammen */
   core: (round: number, sum: number, many: boolean): string => (many ? `+${round} · ${pts(sum)}` : pts(sum)),
   short: (sum: number): string => `${sum} P`,
-  count: (n: number): string => `${n}-mal ${LOSER_NAME.romme}`,
+  count: (n: number): string => `${n === 1 ? 'einmal' : `${n}-mal`} ${LOSER_NAME.romme}`,
   countShort: (n: number): string => `🫏 ${n}`,
 };

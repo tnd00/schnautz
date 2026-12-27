@@ -397,6 +397,7 @@ function rulesDurak(R: DkRules): Secs {
             'Beim Nachlegen und beim Schlagen geht auch eine Karte, die nicht passt. Tippe sie zweimal an oder zieh sie auf den Tisch. Beim Eröffnen und Weiterschieben bleibt ihr ehrlich.',
             'Kommt dir eine Karte faul vor, tippe sie auf dem Tisch an. Stimmt es, geht sie zurück auf die Hand. Wer sie nachgelegt hat, legt in diesem Angriff nichts mehr nach. Wer damit geschlagen hat, nimmt auf.',
             'Liegst du daneben, glaubt dir in diesem Angriff niemand mehr und nachlegen darfst du auch nicht mehr. Bevor ein Angriff vom Tisch geht, bleibt er immer kurz liegen, damit alle noch einmal hinsehen können.',
+            'Die KI schummelt nie, aber sie passt auf.',
             'Um Coins wird nie geschummelt.',
           ),
         ]
@@ -539,7 +540,7 @@ function rulesCabo(R: CbRules): Secs {
     cambio(R),
     sec(
       'Die KI',
-      'Die KI schummelt nicht und vergisst auch mal was. Je länger sie eine Karte nicht gesehen hat, desto eher ist die Karte vergessen. Manchmal merkt sie sich sogar einen falschen Wert. Genau wie ihr nach dem dritten Bier.' +
+      'Die KI schummelt nicht und vergisst auch mal was. Je länger sie eine Karte nicht gesehen hat, desto eher ist die Karte vergessen. Manchmal merkt sie sich sogar einen falschen Wert. Genau wie ihr nach Mitternacht.' +
         (R.snap ? ' Beim Schnappen braucht sie einen Moment und übersieht auch mal eine Karte.' : ''),
     ),
     sec(

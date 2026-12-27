@@ -122,7 +122,7 @@ export const SC_SHEET = {
   lostHalf: 'verlor eine Hälfte',
   lost: 'verlor die Partie',
   /** Zähler am Platz über alle Partien */
-  count: (n: number): string => `${n}-mal ${LOSER_NAME.schocken}`,
+  count: (n: number): string => `${n === 1 ? 'einmal' : `${n}-mal`} ${LOSER_NAME.schocken}`,
 } as const;
 
 /** Vorleser: ein Wurf mit Namen und Augen, „Schock 4, 4-1-1“. Ohne Namen stehen die Augen schon im ersten Teil */

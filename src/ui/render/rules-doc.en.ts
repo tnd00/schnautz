@@ -384,8 +384,9 @@ function rulesDurak(R: DkRules): Secs {
           sec(
             'Cheating',
             "When piling on and when beating, you may also play a card that doesn't fit. Tap it twice or drag it onto the table. Opening an attack and transferring stay honest.",
-            "If a card looks dodgy, tap it on the table. If you're right, it goes back to the hand it came from. Whoever piled it on can't add any more cards in this attack. Whoever beat a card with it has to pick up.",
+            "If a card looks fishy, tap it on the table. If you're right, it goes back to the hand it came from. Whoever piled it on can't add any more cards in this attack. Whoever beat a card with it has to pick up.",
             "If you're wrong, nobody believes you for the rest of this attack and you can't pile on anymore either. Before an attack leaves the table it always stays for a moment, so everyone gets one last look.",
+            "The AI never cheats, but it's watching.",
             'No cheating when coins are at stake.',
           ),
         ]
@@ -528,7 +529,7 @@ function rulesCabo(R: CbRules): Secs {
     cambio(R),
     sec(
       'The AI',
-      "The AI doesn't cheat and forgets things too. The longer it hasn't seen a card, the likelier it forgets it. Sometimes it even remembers the wrong value. Just like you after the third beer." +
+      "The AI doesn't cheat and forgets things too. The longer it hasn't seen a card, the likelier it forgets it. Sometimes it even remembers the wrong value. Just like you after midnight." +
         (R.snap ? ' When snapping it needs a moment and misses a card now and then.' : ''),
     ),
     sec(
@@ -796,7 +797,7 @@ function rulesSchocken(r: Rules): Secs {
     sec('The AI', "The AI doesn't cheat. It knows as little about what is under a cup as you do."),
     sec(
       'Rematch',
-      'Whoever loses can ask the winner for a rematch in the results window. That counts as ready, the winner gets asked. In the next game the duel goes to whoever finishes higher.',
+      'Whoever loses can challenge the winner to a rematch from the result sheet. That counts as ready, the winner gets asked. In the next game the duel goes to whoever finishes higher.',
     ),
   ];
 }

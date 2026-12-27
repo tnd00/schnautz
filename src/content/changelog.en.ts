@@ -17,7 +17,7 @@ export const CHANGELOG: readonly Release[] = [
         items: [
           'Your party is now a game show with 3, 5 or 7 games. The wheel decides what comes next, and every vote makes a slice bigger.',
           'After each game the top three places earn stars. The AI gets none, and anyone who joins later starts with the lowest star count at the table.',
-          'The finale adds up to three bonus stars, for example for the crowd favorite or for the unluckiest person of the night. So even last place still has a shot.',
+          'The finale adds up to three extra stars, for example for the crowd favorite or for the unluckiest person of the night. So even last place still has a shot.',
           'The host can spin again once per show. Sneak Peek and Yacht are shorter in the show.',
           'The wheel and the podium are in the app. If you’re playing on the website, you still join in and earn stars.',
           'If you’d rather play without the wheel and the finale, pick “Endless”. Then everything works as before.',
@@ -34,7 +34,7 @@ export const CHANGELOG: readonly Release[] = [
       {
         h: 'At the table',
         items: [
-          'Durak has a new extra rule, cheating. Play what doesn’t fit and hope nobody notices. If someone taps the dodgy card, you’re busted. Never when coins are at stake.',
+          'Durak has a new extra rule, cheating. Play what doesn’t fit and hope nobody notices. If someone taps the fishy card, you’re busted. Never when coins are at stake.',
           'If you restart in the middle of a game and the host drops out after that, tonight’s ranking now survives.',
         ],
       },
