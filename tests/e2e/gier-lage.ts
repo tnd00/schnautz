@@ -91,7 +91,11 @@ export const LAGEN: [name: string, lage: Lage, da: string][] = [
   ['zug', { reihe: ['z5', 'z9'], andere: 3, stand: ['in', 'done', 'bust'] }, '#me [data-act=gidraw]'],
   ['voll', { reihe: ALLES, andere: 6, stand: ['in', 'done'] }, '#me .gimine.tight .gistk'],
   ['vorwahl', { reihe: ALLES, andere: 6, dran: false }, '#me [data-act=gipredraw]'],
-  ['wahl', { reihe: ['z5', 'z9', 'schwein'], andere: 4, ask: 'heim' }, '#me .actions .btn + .hint'],
+  [
+    'wahl',
+    { reihe: ['z5', 'z9', 'schwein'], andere: 4, stand: ['in', 'done'], ask: 'heim' },
+    '#me .actions .btn + .hint',
+  ],
   ['wahl-schwein', { reihe: ['z5', 'z9', 'schwein'], andere: 5, ask: 'schwein' }, '#me .actions .hint:only-child'],
   ['nachschlag', { reihe: ALLES, andere: 5, held: ['heim', 'drei'] }, '#center .gilater .gic'],
   ['futsch', { reihe: ['z1', 'z2', 'z3', 'z4', 'z5', 'z8', 'z8'], s: 'bust', andere: 4, dran: false }, '#me .gic.bad'],

@@ -285,6 +285,11 @@
   & .opp:has(.gipick[aria-disabled='true']) {
     opacity: 0.5;
   }
+  /* Karten bleiben innerhalb der Linie */
+  & .opp:has(.gipick) .girow {
+    align-self: center;
+    height: calc(100% - 5px);
+  }
 
   /* ---------- Knöpfe ---------- */
   & .actions.slots {
@@ -389,7 +394,7 @@
         line-height: 0.95;
       }
       /* Rückt nach außen, sonst schneidet er oben in die Punkte */
-      & .gipick {
+      & .gipick:not([aria-disabled='true']) {
         inset: -1.5px;
         box-shadow:
           inset 0 0 0 2.5px var(--tb-accent),

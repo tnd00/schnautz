@@ -93,6 +93,17 @@ const tischFunde = (page: Page): Promise<string[]> =>
         out.push(`${heisst(c)} ragt aus der Mitte`);
       if (c.offsetWidth < (c.closest('.gilater') ? 20 : 28)) out.push(`${heisst(c)} nur ${c.offsetWidth} px breit`);
     }
+    // Zielwahl: umrandet ist nur, wen man wählen kann, und die Karten liegen innerhalb der Linie
+    for (const e of alle('#opps .gipick')) {
+      const zeile = e.closest('.opp')!;
+      const wer = zeile.querySelector('.nm')?.textContent;
+      const s = getComputedStyle(e).boxShadow;
+      if ((s === 'none') !== (e.getAttribute('aria-disabled') === 'true')) out.push(`Umriss falsch bei ${wer}`);
+      const dick = Math.max(0, ...[...s.matchAll(/0px 0px 0px ([\d.]+)px/g)].map((m) => Number(m[1])));
+      const p = box(e);
+      for (const c of alle('.girow .gic', zeile))
+        if (box(c).top < p.top + dick || box(c).bottom > p.bottom - dick) out.push(`Umriss schneidet Karte bei ${wer}`);
+    }
     // Eine Zeile je Person, alle zugleich zu sehen
     const T = box(document.querySelector('#opps')!);
     const zeilen = document.querySelectorAll('#opps > .opp').length;
