@@ -659,3 +659,151 @@ test('sand', async ({ browser }) => {
     await page.waitForTimeout(800);
   }
 });
+
+/* ---------- Neue Teile vom 27.12. ---------- */
+
+const ITEMS: Record<string, Look> = {
+  hell: { ...LOOKS.hell, kr: 'spicker' },
+  legacy: LOOKS.legacy,
+  neon: { ...LOOKS.neon, kr: 'spicker' },
+};
+for (const [name, l] of Object.entries(ITEMS)) {
+  test(`items ${name}.`, async ({ browser }) => {
+    test.setTimeout(6 * 60_000);
+    const errors = new Errors();
+    const page = await seite(browser, l, errors, 'no-preference');
+    const B: Bericht = {};
+    await tisch(page, 'durak', 4);
+    const ids = await page.evaluate(() => {
+      const s = window.__schnautz!;
+      const st = s.H.st!;
+      const e = s.act(st, s.App.me, {
+        type: 'cosm',
+        c: {
+          avatar: 'avatar.narr',
+          karten: 'karten.spicker',
+          wuerfel: 'wuerfel.weltall',
+          wurf: ['wurf.tomato', 'wurf.bombe', 'wurf.eselsmuetze', 'wurf.becher'],
+          emote: ['emote.😂', 'emote.asse', 'emote.joker'],
+          klang: ['klang.horn', 'klang.trommelwirbel', 'klang.gong'],
+        },
+        vis: true,
+      } as Parameters<typeof s.act>[2]);
+      if (e) throw new Error(JSON.stringify(e));
+      const an = st.players.filter((p) => p.id !== s.App.me);
+      // Als Menschen, denn eine KI zeigt immer ihren Roboter
+      an.forEach((p, i) => {
+        p.bot = undefined;
+        p.cosm = { vis: true, karten: 'spicker', avatar: i % 2 ? 'narr' : 'naerrin', wurf: 'fgh', emote: 'mn' };
+      });
+      s.hostCommit();
+      return an.map((p) => p.id);
+    });
+    await expect(page.locator('#opps [data-kr=spicker]').first()).toBeAttached();
+    await page.waitForTimeout(1500);
+    for (const s of [...PHONE, PC]) await bild(page, l, `${name}-items-durak`, s, B);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(500);
+    const serie = async (n: string, zeiten: number[]): Promise<void> => {
+      const t0 = Date.now();
+      for (const t of zeiten) {
+        await page.waitForTimeout(Math.max(0, t - (Date.now() - t0)));
+        await page.screenshot({ path: `bilder/${name}-${n}-${String(t).padStart(4, '0')}.png` });
+      }
+    };
+    const da: string[] = [];
+    for (const item of ['bombe', 'eselsmuetze', 'becher']) {
+      // Ich werfe auf den Gegner und bekomme gleichzeitig einen zurück
+      await page.evaluate(
+        ([item, to]) => {
+          const s = window.__schnautz!;
+          for (const [von, an] of [
+            [s.App.me, to],
+            [to, s.App.me],
+          ]) {
+            const e = s.act(s.H.st!, von, { type: 'toss', item: item as never, to: an });
+            if (e) throw new Error(JSON.stringify(e));
+          }
+          s.hostCommit();
+        },
+        [item, ids[0]] as const,
+      );
+      const marke = page.locator(`.tossmark.${item}`).first();
+      const [, ok] = await Promise.all([
+        serie(`wurf-${item}`, [300, 750, 1100, 1900, 2900]),
+        marke.waitFor({ state: 'attached', timeout: 3000 }).then(
+          () => true,
+          () => false,
+        ),
+      ]);
+      da.push(`${item} Marke ${ok}`);
+      await page.waitForTimeout(3500);
+    }
+    for (const e of ['asse', 'joker'])
+      for (const k of [1, 2]) {
+        await page.evaluate((e) => {
+          const s = window.__schnautz!;
+          const r = s.act(s.H.st!, s.App.me, { type: 'emote', e });
+          if (r) throw new Error(JSON.stringify(r));
+          s.hostCommit();
+        }, e);
+        await page.waitForTimeout(250);
+        da.push(`${e} ${k} ${(await page.locator('.emo img').first().getAttribute('src'))?.slice(0, 5)}`);
+        if (k === 2) await serie(`emote-${e}`, [100, 500, 900, 1300, 1700, 2100]);
+        await page.waitForTimeout(3000);
+      }
+    writeFileSync(`bilder/${name}-items.txt`, da.join('\n'));
+    // Menü mit allen drei Reitern
+    await page.locator('#me [data-act=emotes], [data-act=emotes]').first().click();
+    for (const t of ['emo', 'snd', 'toss']) {
+      await page.locator(`#emotes [data-act=etab][data-t=${t}]`).click();
+      await page.waitForTimeout(400);
+      await page.screenshot({ path: `bilder/${name}-menue-${t}.png` });
+    }
+    writeFileSync(`bilder/${name}-items.json`, JSON.stringify(B, null, 1));
+    expect(da.join(' ')).not.toContain('false');
+    expect(da.filter((x) => / 2 /.test(x)).every((x) => x.endsWith('blob:'))).toBe(true);
+    expect(errors.list).toEqual([]);
+  });
+
+  test(`weltall ${name}.`, async ({ browser }) => {
+    test.setTimeout(4 * 60_000);
+    const errors = new Errors();
+    const page = await seite(browser, l, errors, 'no-preference');
+    const B: Bericht = {};
+    await tisch(page, 'schocken', 5);
+    await plaetze(page, 'wuerfel', ['weltall', 'eis']);
+    await schocken(page, 'wurf', 'weltall');
+    await page.waitForTimeout(1600);
+    await expect(page.locator('html[data-paw~=weltall]')).toBeAttached();
+    for (const s of [...PHONE, PC]) await bild(page, l, `${name}-weltall-schocken`, s, B);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.evaluate(() => {
+      const s = window.__schnautz!;
+      const e = s.act(s.H.st!, s.App.me, { type: 'tolobby' } as Parameters<typeof s.act>[2]);
+      if (e) throw new Error(JSON.stringify(e));
+      s.hostCommit();
+    });
+    await page.waitForTimeout(800);
+    await chooseGame(page, 'pasch');
+    await startGame(page);
+    await page.waitForTimeout(5000);
+    const nichtIch = await page.evaluate(() => {
+      const s = window.__schnautz!;
+      const st = s.H.st!;
+      st.turn = st.players.findIndex((p) => p.id === s.App.me);
+      delete (st.pa as unknown as { open?: unknown }).open;
+      s.hostCommit();
+      return st.pa ? JSON.stringify(Object.keys(st.pa)) : 'kein Pasch';
+    });
+    writeFileSync(`bilder/${name}-pasch.txt`, nichtIch);
+    await page.waitForTimeout(800);
+    const wurf = page.locator('#me [data-act=paroll], [data-act=paroll]').first();
+    if (await wurf.isVisible()) {
+      await wurf.click();
+      await page.waitForTimeout(2600);
+    }
+    await page.screenshot({ path: `bilder/${name}-weltall-pasch.png` });
+    expect(errors.list).toEqual([]);
+  });
+}

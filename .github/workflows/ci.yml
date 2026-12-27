@@ -25,13 +25,10 @@ jobs:
       max-parallel: 7
       matrix:
         include:
-          - { n: 'romme-1', g: 'romme (hell|hellklassisch|dunkelklassisch)\.', p: 'chromium', os: 'ubuntu-latest' }
-          - { n: 'romme-2', g: 'romme (legacy|legacyvinyl|kreide)\.', p: 'chromium', os: 'ubuntu-latest' }
-          - { n: 'durak-1', g: 'durak (hell|dunkel|legacy|legacyvinyl)\.', p: 'chromium', os: 'ubuntu-latest' }
-          - { n: 'durak-2', g: 'durak (kreide|strand|neon|abendstrand)\.', p: 'chromium', os: 'ubuntu-latest' }
-          - { n: 'schocken-1', g: 'schocken (hell|dunkel|legacy)\.', p: 'chromium', os: 'ubuntu-latest' }
-          - { n: 'schocken-2', g: 'schocken (kreide|strand|neon)\.', p: 'chromium', os: 'ubuntu-latest' }
-          - { n: 'sand', g: 'sand', p: 'chromium', os: 'ubuntu-latest' }
+          - { n: 'items-hell', g: '(items|weltall) hell\.', p: 'chromium', os: 'ubuntu-latest' }
+          - { n: 'items-legacy', g: '(items|weltall) legacy\.', p: 'chromium', os: 'ubuntu-latest' }
+          - { n: 'items-neon', g: '(items|weltall) neon\.', p: 'chromium', os: 'ubuntu-latest' }
+          - { n: 'joker', g: 'romme (hell|legacy)\.', p: 'chromium', os: 'ubuntu-latest' }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
