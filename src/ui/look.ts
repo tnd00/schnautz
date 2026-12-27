@@ -72,7 +72,19 @@ export const KD_BAR: Record<string, string> = {
   abendstrand: '#261d45',
   gold: '#15110b',
 };
-const KR = ['streifen', 'punkte', 'wellen', 'raster', 'picknick', 'glitzer', 'rosegold', 'karo', 'folie', 'holo'];
+const KR = [
+  'streifen',
+  'punkte',
+  'wellen',
+  'raster',
+  'picknick',
+  'glitzer',
+  'rosegold',
+  'karo',
+  'folie',
+  'holo',
+  'spicker',
+];
 /** Name des Kosmetik-Designs zu einer Kennung (`design.neon` gibt `neon`), sonst null */
 export const kdOf = (id: unknown): string | null =>
   typeof id === 'string' && id.startsWith('design.') && Object.hasOwn(KD, id.slice(7)) ? id.slice(7) : null;

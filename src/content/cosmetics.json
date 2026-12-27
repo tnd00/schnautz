@@ -75,6 +75,10 @@
       {
         "id": "karten.folie",
         "r": "selten"
+      },
+      {
+        "id": "karten.spicker",
+        "r": "episch"
       }
     ]
   },

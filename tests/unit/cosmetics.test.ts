@@ -107,6 +107,7 @@ describe('Katalog der Kosmetik (W38)', () => {
       'avatar.narr': [56, 'episch'],
       'avatar.naerrin': [57, 'episch'],
       'wuerfel.weltall': [7, 'episch'],
+      'karten.spicker': [13, 'episch'],
     } as const;
     for (const [id, [at, r]] of Object.entries(NEU)) {
       expect(cosmIds(id.split('.')[0] as CosmArt)[at]).toBe(id);
@@ -137,7 +138,7 @@ describe('Seltenheit (r wie im Katalog der App)', () => {
     // Teufelchen episch, Ziege legendär. Klänge: dazu der Gong episch
     const extra: Partial<Record<CosmArt, number[]>> = {
       design: [3, 3, 1, 0],
-      karten: [5, 4, 1, 0],
+      karten: [5, 4, 2, 0],
       // Meister und Laden (27.12.2026): Bombe, Becher, Asse, Joker, Narr, Närrin, Weltall episch, Eselsmütze selten
       wuerfel: [3, 2, 2, 0],
       wurf: [4, 5, 5, 2],
