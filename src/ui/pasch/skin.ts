@@ -19,7 +19,7 @@ import { pById } from '../helpers';
 import { sfx } from '../sound';
 
 /** Würfel mit eigenem Bild, alles andere (auch `standard`) zeichnet der Standard */
-const SKINS: readonly string[] = ['holz', 'glas', 'pastell', 'leucht', 'marmor', 'eis'];
+const SKINS: readonly string[] = ['holz', 'glas', 'pastell', 'leucht', 'marmor', 'eis', 'weltall'];
 
 /** Die Streifen, dieselben Adressen wie in pasch-skin.css (Vite legt beide auf dieselbe Datei) */
 const PIC = import.meta.glob<string>('../../assets/cosmetics/wuerfel/*.webp', {

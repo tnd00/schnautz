@@ -4,7 +4,7 @@
  */
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { EMOTES_ALL } from '../../src/game/constants';
 import { emoteFlyPic, emoteStill } from '../../src/ui/emote-pic';
 
@@ -37,6 +37,8 @@ describe('Emotes als Bilder', () => {
       'teufelchen',
       'ziege',
       'ups',
+      'asse',
+      'joker',
     ])
       expect(statSync(join(DIR, `${f}.webp`)).size, f).toBeLessThan(21_000);
   });
@@ -45,6 +47,17 @@ describe('Emotes als Bilder', () => {
     for (const f of ['explodieren-anim', 'einhorn-anim']) expect(existsSync(join(DIR, `${f}.webp`)), f).toBe(true);
     expect(emoteFlyPic('😂', false)?.src).toBe(emoteStill('😂'));
     for (const e of ['🤯', '🦄']) for (let i = 0; i < 2; i++) expect(emoteFlyPic(e, false)?.src, e).toBe(emoteStill(e));
+  });
+
+  it('Die Asse lodern: erst das Standbild, nach dem Laden eine eigene Blob-Adresse, ruhig immer das Standbild', async () => {
+    const load = vi.fn(() => Promise.resolve(new Response(new Blob(['x']))));
+    vi.stubGlobal('fetch', load);
+    expect(emoteFlyPic('asse', true)?.src).toBe(emoteStill('asse'));
+    expect(load).not.toHaveBeenCalled();
+    expect(emoteFlyPic('asse', false)?.src).toBe(emoteStill('asse'));
+    expect(String(load.mock.calls[0])).toContain('asse-anim');
+    await vi.waitFor(() => expect(emoteFlyPic('asse', false)?.src).toMatch(/^blob:/));
+    vi.unstubAllGlobals();
   });
 
   it('jedes Bild hat eine Zeile in den Quellen', () => {
@@ -67,12 +80,16 @@ describe('Emotes als Bilder', () => {
       'einhorn',
       'explodieren-anim',
       'einhorn-anim',
+      'asse-anim',
+      'joker-anim',
       'schrei',
       'gespenst',
       'popcorn',
       'teufelchen',
       'ziege',
       'ups',
+      'asse',
+      'joker',
     ])
       expect(q, f).toContain(`| emote/${f}.webp`);
   });

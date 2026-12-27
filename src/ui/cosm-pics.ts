@@ -16,6 +16,9 @@ export const HIT_APP: Readonly<Record<TossApp, readonly string[]>> = {
   melone: ['#e8433a', '#ff7a8a', '#2fa84f'],
   sternschnuppe: ['#ffd27a', '#fff1c4', '#8f6bff'],
   kuerbis: ['#f67b20', '#ffb347', '#f6d36b'],
+  bombe: ['#ff7a28', '#ffbe5a', '#4a4a55'],
+  eselsmuetze: ['#9a9aa8', '#ffb3c7'],
+  becher: ['#9a4a22', '#ffffff', '#f3d9b0'],
 };
 
 const WURF = import.meta.glob<string>('../assets/cosmetics/wurf/*.webp', {

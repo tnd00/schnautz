@@ -3,7 +3,7 @@ import { EMOTES_ALL } from '../game/constants';
 import type { Card, LastMove, View } from '../game/types';
 import { App } from './app';
 import { cardHTML } from './cards';
-import { pics } from './pics';
+import { pics, signOf } from './pics';
 import { $, $opt, reduceMotion } from './dom';
 import { haptic } from './a11y/haptic';
 import { panelFor, shakeEl } from './feedback';
@@ -494,7 +494,10 @@ export function emojiFly(pid: string | undefined, ch: string): void {
     i.alt = '';
     i.src = pic.src;
     el.appendChild(i);
-  } else el.textContent = ch;
+  } else el.textContent = signOf(ch);
+  // Animiert (Blob-Adresse, bis 2,4 s) steigt sie gleichmäßig und langsamer auf, sonst ist sie mitten in der Bewegung weg
+  const live = !!pic?.src.startsWith('blob:');
+  const ms = live ? 2800 : 1900;
   const x = r.left + r.width / 2 + (Math.random() - 0.5) * 70;
   const y = r.top + Math.min(r.height / 2, 90);
   el.style.left = `${x - 33}px`;
@@ -507,16 +510,16 @@ export function emojiFly(pid: string | undefined, ch: string): void {
       ? [{ opacity: 0 }, { opacity: 1, offset: 0.2 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }]
       : [
           { transform: 'translateY(20px) scale(.4)', opacity: 0 },
-          { transform: `translateY(-30px) scale(1.55) rotate(${tilt}deg)`, opacity: 1, offset: 0.22 },
-          { transform: `translateY(-90px) scale(1.25) rotate(${-tilt}deg)`, opacity: 1, offset: 0.7 },
+          { transform: `translateY(-30px) scale(1.55) rotate(${tilt}deg)`, opacity: 1, offset: live ? 0.1 : 0.22 },
+          { transform: `translateY(-90px) scale(1.25) rotate(${-tilt}deg)`, opacity: 1, offset: live ? 0.88 : 0.7 },
           { transform: 'translateY(-160px) scale(1)', opacity: 0 },
         ],
-    { duration: 1900, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'forwards' },
+    { duration: ms, easing: live ? 'linear' : 'cubic-bezier(.2,.8,.3,1)', fill: 'forwards' },
   ).onfinish = () => el.remove();
   setTimeout(() => {
     el.remove();
     pic?.revoke();
-  }, 2400);
+  }, ms + 500);
   // Ein gemeinsamer Ton für alle Reaktionen, damit man hört, dass etwas passiert ist
   sfxCalm('pop', 120);
 }

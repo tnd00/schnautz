@@ -72,6 +72,9 @@ const FILE: Readonly<Record<string, string>> = {
   '🏄': 'surferin',
   '🧑‍🔬': 'forscher',
   '🦁': 'loewe',
+  // Meister Durak und Laden (27.12.2026), Wortkennung, episch
+  narr: 'narr',
+  naerrin: 'naerrin',
 };
 
 /** Bildadresse eines Avatars (Zeichen ohne Präfix), sonst undefined */

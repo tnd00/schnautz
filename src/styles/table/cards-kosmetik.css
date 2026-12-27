@@ -175,6 +175,22 @@
   }
 }
 
+/* ---------- Spicker „Lupe“ (Meister Spicker, 27.12.2026): Rechenkaro auf Tinte, die Lupe vergrößert es. Ohne Limette ---------- */
+@scope ([data-kr='spicker']) to ([data-kr]:not([data-kr='spicker'])) {
+  :scope .card.back {
+    --card-back-bg: #1a1830;
+    --card-back-inner: rgba(255, 255, 255, 0.5);
+  }
+  :scope .card.back::before {
+    --k: calc(var(--cw) * 0.11);
+    background:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke='%23fff' stroke-linecap='round'%3E%3Cpath d='M64 64L87 87' stroke-width='12'/%3E%3Ccircle cx='41' cy='41' r='29' fill='%233a3568' stroke='none'/%3E%3Cpath d='M32 14V68M54 16V66M16 32H66M15 54H67' stroke='%23817bb8' stroke-width='2.5'/%3E%3Ccircle cx='41' cy='41' r='29' stroke-width='7'/%3E%3Cpath d='M24 37A18 18 0 0 1 35 24' stroke-width='4.5'/%3E%3C/svg%3E")
+        center / calc(var(--cw) * 0.62) no-repeat,
+      linear-gradient(rgba(255, 255, 255, 0.2) 1px, transparent 1px) 50% 50% / var(--k) var(--k),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.2) 1px, transparent 1px) 50% 50% / var(--k) var(--k);
+  }
+}
+
 /* ---------- Holo „Folie“: schillernde Regenbogenfolie mit Glanzstreif ---------- */
 @scope ([data-kr='folie']) to ([data-kr]:not([data-kr='folie'])) {
   :scope .card.back {

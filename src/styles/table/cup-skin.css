@@ -26,3 +26,7 @@
   --cup-body: #2b0f5c;
   --cup-rim: #ff7ae6;
 }
+.pcupi[data-w='weltall'] {
+  --cup-body: #241c66;
+  --cup-rim: #c9b8ff;
+}

@@ -12,6 +12,8 @@ let failedAt = 0;
 const RETRY_MS = 30_000;
 
 export const pics = (): Pics | null => P;
+/** Zeichen eines Emotes, solange sein Bild fehlt. Asse und Joker haben kein eigenes */
+export const signOf = (e: string): string => (e === 'asse' ? '🔥' : e === 'joker' ? '🃏' : e);
 /** Lädt das Stück gerade still? Dann lädt ein Fehler die Seite nicht neu (vite:preloadError in main.ts) */
 export const picsLoading = (): boolean => !!loading && !P;
 

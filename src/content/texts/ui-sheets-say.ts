@@ -33,6 +33,8 @@ export const EMOTE_NAME: Readonly<Record<string, string>> = {
   '🐐': 'Ziege',
   '🫢': 'Ups',
   feuerwerk: 'Feuerwerk',
+  asse: 'brennenden Assen',
+  joker: 'einem Joker',
 };
 
 /** Treffer-Satz für jemand anderen: „wirft eine Tomate auf dich“ wird „wirft eine Tomate auf Kalle“. Der Name als
