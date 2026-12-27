@@ -7,6 +7,9 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 const param = () => ({ value: 1, setTargetAtTime: vi.fn(), setValueAtTime: vi.fn() });
 type Gain = { gain: ReturnType<typeof param>; connect: ReturnType<typeof vi.fn> };
 const gains: Gain[] = [];
+type Quelle = { start: ReturnType<typeof vi.fn>; stop: ReturnType<typeof vi.fn>; loopStart: number; loopEnd: number };
+/** Laufende Schleifen in der Reihenfolge ihres Starts, zuerst die Tischmusik, danach je Trommel eine */
+const quellen: Quelle[] = [];
 const ac = {
   state: 'running',
   currentTime: 0,
@@ -15,20 +18,25 @@ const ac = {
     gains.push(g);
     return g;
   },
-  createBufferSource: () => ({ connect: vi.fn(), disconnect: vi.fn(), start: vi.fn(), stop: vi.fn() }),
+  createBufferSource: () => {
+    const q = { connect: vi.fn(), disconnect: vi.fn(), start: vi.fn(), stop: vi.fn(), loopStart: 0, loopEnd: 0 };
+    quellen.push(q);
+    return q;
+  },
   decodeAudioData: () => Promise.resolve({}),
 };
-type Wunsch = { still: boolean; drum?: { name: string; gain: number; who: string } };
+type Wunsch = { still: boolean; drum?: { gain: number; who: string } };
 const look = { ingame: true, tischmusik: true, wunsch: undefined as Wunsch | undefined };
-const stop = vi.fn();
-const startSample = vi.fn((..._a: unknown[]) => ({ dur: 8, stop }));
 const App = { muted: false, view: { game: 'gier' } as { game: string } | null };
 const MUSIC_PAUSE = { on: false };
+const MUSIC_FAV = { piece: '' };
 
 vi.mock('../../src/ui/sound', () => ({
   audio: () => ac,
   master: () => ({}),
-  MUSIC_FAV: { piece: '' },
+  get MUSIC_FAV() {
+    return MUSIC_FAV;
+  },
   MUSIC_HALL: { on: false },
   get MUSIC_PAUSE() {
     return MUSIC_PAUSE;
@@ -37,7 +45,6 @@ vi.mock('../../src/ui/sound', () => ({
   sfxCount: () => 0,
   unlockAudio: vi.fn(),
 }));
-vi.mock('../../src/ui/samples', () => ({ startSample: (...a: unknown[]) => startSample(...a) }));
 vi.mock('../../src/ui/game-ui', () => ({
   lazyUI: (g: string) => (g === 'gier' ? { music: () => look.wunsch } : null),
 }));
@@ -54,7 +61,7 @@ vi.mock('../../src/ui/prefs', () => ({
   prefs: () => ({ music: true, musicTable: look.tischmusik, musicVol: 1, tableVol: 0.6 }),
 }));
 
-const trommel = (gain: number, who = 'p1'): Wunsch => ({ still: false, drum: { name: 'cup', gain, who } });
+const trommel = (gain: number, who = 'p1'): Wunsch => ({ still: false, drum: { gain, who } });
 /** Musik abgleichen und sagen, wie laut die Tischmusik danach werden soll */
 async function laut(): Promise<number | undefined> {
   const { sync } = await import('../../src/ui/music');
@@ -68,11 +75,12 @@ beforeEach(() => {
   vi.resetModules();
   vi.useFakeTimers();
   gains.length = 0;
-  stop.mockClear();
-  startSample.mockClear();
+  quellen.length = 0;
+  ac.currentTime = 0;
   Object.assign(look, { ingame: true, tischmusik: true, wunsch: undefined });
   Object.assign(App, { muted: false, view: { game: 'gier' } });
   MUSIC_PAUSE.on = false;
+  MUSIC_FAV.piece = '';
   vi.stubGlobal('document', {
     hidden: false,
     addEventListener: () => undefined,
@@ -118,23 +126,66 @@ it('Spielwechsel oder kein Tisch mehr: die Stille bleibt nicht hängen', async (
 it('die Trommel wird mit jeder Karte lauter, ohne neu zu beginnen, und hängt an der Tischmusik', async () => {
   look.wunsch = trommel(0.15);
   await laut();
-  expect(startSample).toHaveBeenCalledTimes(1);
-  expect(startSample.mock.calls[0].slice(1)).toEqual(['cup', gains.at(-1), 1, 0, true]);
-  const g = gains.at(-1)!;
+  expect(quellen).toHaveLength(2);
+  // Ausgang der Musik, Quelle der Musik, Ausgang der Trommel, Quelle der Trommel
+  const g = gains[2];
   expect(g.connect).toHaveBeenCalledWith(gains[0]);
   expect(g.gain.setTargetAtTime.mock.lastCall![0]).toBeCloseTo(2);
   look.wunsch = trommel(0.3);
   await laut();
-  expect(startSample).toHaveBeenCalledTimes(1);
+  expect(quellen).toHaveLength(2);
   expect(g.gain.setTargetAtTime.mock.lastCall![0]).toBeCloseTo(4);
   // Jemand anderes ist dran: aus und neu
   look.wunsch = trommel(0.15, 'h');
   await laut();
-  expect(stop).toHaveBeenCalledTimes(1);
-  expect(startSample).toHaveBeenCalledTimes(2);
+  expect(quellen[1].stop).toHaveBeenCalledTimes(1);
+  expect(quellen).toHaveLength(3);
   look.wunsch = { still: false };
   await laut();
-  expect(stop).toHaveBeenCalledTimes(2);
+  expect(quellen[2].stop).toHaveBeenCalledTimes(1);
+  expect(quellen[0].stop).not.toHaveBeenCalled();
+});
+
+it('die Trommel setzt an der Stelle im Takt ein, an der die Musik gerade steht, und bleibt auf ihr', async () => {
+  await laut();
+  const musik = quellen[0].loopEnd - quellen[0].loopStart;
+  ac.currentTime = 2 * musik + 20;
+  look.wunsch = trommel(0.15);
+  await laut();
+  const { loopStart, loopEnd, start } = quellen[1];
+  const lang = loopEnd - loopStart;
+  // Vier Trommelschleifen sind genau eine Musikschleife
+  expect(lang * 4).toBeCloseTo(musik, 6);
+  expect(start.mock.lastCall![1] - loopStart).toBeCloseTo(20 % lang, 6);
+  expect(20 % lang).toBeGreaterThan(1);
+});
+
+it('bei einem Lieblingsstück aus der App bleibt die Trommel stumm', async () => {
+  MUSIC_FAV.piece = 'pasch';
+  look.wunsch = trommel(0.3);
+  await laut();
+  expect(quellen).toHaveLength(1);
+});
+
+it('nach „Futsch“ gehen Musik und Trommel im selben Abgleich aus', async () => {
+  look.wunsch = trommel(0.3);
+  await laut();
+  look.wunsch = { still: true };
+  const { sync } = await import('../../src/ui/music');
+  sync();
+  expect(gains[0].gain.setTargetAtTime.mock.lastCall![0]).toBe(0);
+  expect(quellen[1].stop).toHaveBeenCalledTimes(1);
+});
+
+it('ist die Trommel erst geladen, wenn schon jemand anderes dran ist, beginnt sie nicht doppelt', async () => {
+  await laut();
+  const { sync } = await import('../../src/ui/music');
+  look.wunsch = trommel(0.15, 'p1');
+  sync();
+  look.wunsch = trommel(0.15, 'h');
+  sync();
+  await vi.advanceTimersByTimeAsync(50);
+  expect(quellen).toHaveLength(2);
 });
 
 it.each([
@@ -145,9 +196,9 @@ it.each([
 ])('%s: die Trommel geht mit der Tischmusik aus', async (_n, aus) => {
   look.wunsch = trommel(0.15);
   await laut();
-  expect(startSample).toHaveBeenCalledTimes(1);
+  expect(quellen).toHaveLength(2);
   aus();
   await laut();
-  expect(stop).toHaveBeenCalledTimes(1);
-  expect(startSample).toHaveBeenCalledTimes(1);
+  expect(quellen[1].stop).toHaveBeenCalledTimes(1);
+  expect(quellen.filter((q) => q.loopEnd - q.loopStart < 10)).toHaveLength(1);
 });

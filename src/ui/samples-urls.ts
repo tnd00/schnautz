@@ -26,14 +26,22 @@ import egg from '../assets/sfx/egg.mp3';
 import emote from '../assets/sfx/emote.mp3';
 import fire from '../assets/sfx/fire.mp3';
 import flip from '../assets/sfx/flip.mp3';
+import gi_bonus from '../assets/sfx/gi_bonus.mp3';
+import gi_drei from '../assets/sfx/gi_drei.mp3';
+import gi_heim from '../assets/sfx/gi_heim.mp3';
+import gi_karte from '../assets/sfx/gi_karte.mp3';
+import gi_satt from '../assets/sfx/gi_satt.mp3';
+import gi_schwein from '../assets/sfx/gi_schwein.mp3';
 import heart from '../assets/sfx/heart.mp3';
 import horn from '../assets/sfx/horn.mp3';
 import jduel from '../assets/sfx/jduel.mp3';
+import jfail_gi from '../assets/sfx/jfail_gi.mp3';
 import jfail_pa from '../assets/sfx/jfail_pa.mp3';
 import jfail_rm from '../assets/sfx/jfail_rm.mp3';
 import jfail_sc from '../assets/sfx/jfail_sc.mp3';
 import jlose_dk from '../assets/sfx/jlose_dk.mp3';
 import jlose_sh from '../assets/sfx/jlose_sh.mp3';
+import jout_gi from '../assets/sfx/jout_gi.mp3';
 import jout_rm from '../assets/sfx/jout_rm.mp3';
 import jpasch from '../assets/sfx/jpasch.mp3';
 import jround_l from '../assets/sfx/jround_l.mp3';
@@ -43,6 +51,7 @@ import jstart from '../assets/sfx/jstart.mp3';
 import jtie from '../assets/sfx/jtie.mp3';
 import jwin_cb from '../assets/sfx/jwin_cb.mp3';
 import jwin_dk from '../assets/sfx/jwin_dk.mp3';
+import jwin_gi from '../assets/sfx/jwin_gi.mp3';
 import jwin_pa from '../assets/sfx/jwin_pa.mp3';
 import jwin_rm from '../assets/sfx/jwin_rm.mp3';
 import jwin_sc from '../assets/sfx/jwin_sc.mp3';
@@ -138,14 +147,22 @@ export const URLS: Readonly<Record<SampleName, string>> = {
   emote,
   fire,
   flip,
+  gi_bonus,
+  gi_drei,
+  gi_heim,
+  gi_karte,
+  gi_satt,
+  gi_schwein,
   heart,
   horn,
   jduel,
+  jfail_gi,
   jfail_pa,
   jfail_rm,
   jfail_sc,
   jlose_dk,
   jlose_sh,
+  jout_gi,
   jout_rm,
   jpasch,
   jround_l,
@@ -155,6 +172,7 @@ export const URLS: Readonly<Record<SampleName, string>> = {
   jtie,
   jwin_cb,
   jwin_dk,
+  jwin_gi,
   jwin_pa,
   jwin_rm,
   jwin_sc,
@@ -258,9 +276,23 @@ export const GAIN: Readonly<Record<SampleName, number>> = {
   emote: 0.73,
   fire: 0.68,
   flip: 0.45,
+  // Gier: Bonuskarte
+  gi_bonus: 0.36,
+  // Gier: Nachschlag
+  gi_drei: 0.91,
+  // Gier: Feierabend
+  gi_heim: 1.05,
+  // Gier: neue Zahl, in sieben festen Tonstufen, deshalb nicht in JITTER
+  gi_karte: 0.13,
+  // Gier: rechtzeitig aufgehört. Kurz und oft, die Musik läuft weiter, deshalb kein j am Anfang
+  gi_satt: 0.35,
+  // Gier: Schwein bekommen, bei der Rettung vier Halbtöne höher
+  gi_schwein: 0.42,
   heart: 0.6,
   horn: 0.98,
   jduel: 0.91,
+  // Gier: Futsch, beginnt mit der ausleiernden Tischmusik
+  jfail_gi: 0.42,
   // Pasch: Pech (Streichen, nichts Gescheites), so laut wie jlose_*
   jfail_pa: 1.1,
   // Rommé: Pech, mit vielen Punkten auf der Hand erwischt
@@ -269,6 +301,8 @@ export const GAIN: Readonly<Record<SampleName, number>> = {
   jfail_sc: 1.1,
   jlose_dk: 1.1,
   jlose_sh: 1.1,
+  // Gier: sieben verschiedene Zahlen
+  jout_gi: 0.42,
   // Rommé: ausgemacht, so laut wie jpasch
   jout_rm: 0.5,
   // Pasch: fünf Gleiche geworfen, gemessen so laut wie jwin_pa
@@ -281,6 +315,8 @@ export const GAIN: Readonly<Record<SampleName, number>> = {
   jtie: 0.7,
   jwin_cb: 1.1,
   jwin_dk: 0.92,
+  // Gier: Krönung
+  jwin_gi: 0.48,
   // Pasch: Krönung wie jwin_sz
   jwin_pa: 0.88,
   jwin_rm: 0.88,

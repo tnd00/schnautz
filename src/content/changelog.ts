@@ -28,6 +28,12 @@ export const CHANGELOG: readonly Release[] = [
         ],
       },
       {
+        h: 'Klänge',
+        items: [
+          'Gierschlund hat jetzt eigene Musik und eigene Klänge. Jede neue Zahl klingt einen Schritt höher, ab der dritten schlägt eine Trommel mit und bei „Futsch“ ist es plötzlich still.',
+        ],
+      },
+      {
         h: 'Aufgeräumt',
         items: [
           'In den Regeln von Gierschlund steht jetzt gleich am Anfang, welches Spiel du dafür kennen könntest.',

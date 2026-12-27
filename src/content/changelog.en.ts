@@ -26,6 +26,12 @@ export const CHANGELOG: readonly Release[] = [
         ],
       },
       {
+        h: 'Sounds',
+        items: [
+          'Greedy Guts now has its own music and its own sounds. Every new number rings one step higher, from the third on a drum joins in, and when you are toast, everything suddenly goes quiet.',
+        ],
+      },
+      {
         h: 'Tidied up',
         items: [
           'The rules of Greedy Guts now start by telling you which game you might know it from.',

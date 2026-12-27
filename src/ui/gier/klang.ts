@@ -6,28 +6,29 @@ import { giNums, giSeen } from '../../game/gier';
 import { giKind } from '../../game/gier-karten';
 import type { GiState } from '../../game/gier-typen';
 import type { Stage } from '../ceremony-plan';
-import type { SampleName } from '../samples';
 import type { SoundName } from '../sound';
 
-/** Alles, was nach der Wahl des Users zu tauschen ist. shortcut: bis dahin geliehen, meist von Rommé */
+/** Wahl des Users vom 27.12.2026, Pegel in samples-urls.ts */
 export const KLANG: {
   readonly [k in 'karte' | 'doppelt' | 'bonus' | 'heim' | 'drei' | 'schwein' | 'futsch' | 'alle']: SoundName;
 } & {
   readonly sieg: Stage['sfx'];
-  /** Rechtzeitig aufgehört, Rommé hat dafür nichts */
-  readonly satt?: SoundName;
-  /** Schleife und Lautstärke bei drei, vier, fünf und sechs Zahlen (`gain_ab_karte_3` aus spannung.json) */
-  trommel?: { name: SampleName; gain: readonly number[] };
+  /** Rechtzeitig aufgehört */
+  readonly satt: SoundName;
+  /** Lautstärke der Trommel bei drei, vier, fünf und sechs Zahlen */
+  readonly trommel: readonly number[];
 } = {
-  karte: 'card',
+  karte: 'gi_karte',
   doppelt: 'card',
-  bonus: 'layoff',
-  heim: 'rojoker',
-  drei: 'rojoker',
-  schwein: 'rojoker',
-  futsch: 'jfail_rm',
-  alle: 'jout_rm',
-  sieg: 'jwin_rm',
+  bonus: 'gi_bonus',
+  heim: 'gi_heim',
+  drei: 'gi_drei',
+  schwein: 'gi_schwein',
+  futsch: 'jfail_gi',
+  alle: 'jout_gi',
+  sieg: 'jwin_gi',
+  satt: 'gi_satt',
+  trommel: [0.068, 0.092, 0.125, 0.17],
 };
 
 /** Die erste bis siebte Zahl einer Reihe in Halbtönen, C-Moll wie die Tischmusik */
