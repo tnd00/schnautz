@@ -749,7 +749,7 @@ for (const [name, l] of Object.entries(ITEMS)) {
         }, e);
         await page.waitForTimeout(250);
         da.push(`${e} ${k} ${(await page.locator('.emo img').first().getAttribute('src'))?.slice(0, 5)}`);
-        if (k === 2) await serie(`emote-${e}`, [100, 500, 900, 1300, 1700, 2100]);
+        if (k === 2) await serie(`emote-${e}`, [100, 600, 1100, 1600, 2000, 2400]);
         await page.waitForTimeout(3000);
       }
     writeFileSync(`bilder/${name}-items.txt`, da.join('\n'));
