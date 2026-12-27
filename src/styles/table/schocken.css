@@ -90,6 +90,14 @@
     color: var(--tb-num-ink-text);
     background: var(--tb-num-ink-bg);
   }
+  /* An der Ecke statt in der Namenszeile, dort blieb vom Namen auf kleinen Handys ein Buchstabe */
+  & .opp .schalf {
+    position: absolute;
+    top: -7px;
+    right: 1px;
+    z-index: 2;
+    box-shadow: var(--tb-num-shadow);
+  }
 
   /* ---------- Mitte: Wurf, sein Name, rausgelegte Würfel, Deckel ---------- */
   & .scmid {
@@ -142,9 +150,12 @@
     display: flex;
     align-items: center;
     gap: calc(var(--u) * 1.5);
+    padding: 1px 8px;
+    border-radius: 999px;
     font-size: 13px;
     font-weight: 800;
-    color: var(--tb-text);
+    color: var(--tb-cnt-text);
+    background: var(--tb-cnt-bg);
   }
   & .sccaps {
     display: flex;
