@@ -27,12 +27,12 @@
       "{name} schielt auf den Stapel. Der Stapel schielt zurück."
     ],
     "giSiebenSelf": [
-      "Sieben auf einen Streich! Runde vorbei, Teller leer 🏆",
+      "Alles aufgegessen. Der Teller ist blitzblank 🏆",
       "Sieben verschiedene! Die anderen wollten eigentlich auch noch.",
       "Alles rein und nichts doppelt. Das macht dir so schnell keiner nach."
     ],
     "giSiebenOther": [
-      "Sieben auf einen Streich! {name} beendet die Runde für alle.",
+      "{name} räumt ab. Alle anderen bitte den Löffel weglegen.",
       "{name} hat sieben verschiedene. Und du hattest noch Pläne.",
       "Sieben bei {name}! Applaus, auch wenn es wehtut."
     ],

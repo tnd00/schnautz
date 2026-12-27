@@ -6,6 +6,7 @@ import { giOf } from '../../game/gier';
 import { giKey, giKind } from '../../game/gier-karten';
 import type { LogEntry, View } from '../../game/types';
 import { GI_LINE, GI_SAY } from '../../content/texts/gier-say';
+import { ffwdInLog } from '../../net/pace';
 import { App } from '../app';
 import { esc } from '../dom';
 import { emit, type Msg } from '../feedback';
@@ -17,10 +18,15 @@ import { isFull } from './logic';
 const no = (c: string): number => Number(giKey(c).slice(1));
 const who = (v: View, id: string): string | null => (id === App.me ? null : nameOf(v, id));
 
+/** So lange steht eine kleine Meldung (feedback.ts), am Rundenende wartet das Blatt sie ab */
+const SMALL_MS = 1900;
+
 export function giSays(c: LevelCtx, e: LogEntry): void {
   const cue = cueOf(e, c);
   if (!cue) return;
-  const say = (m: Msg): void => emit(cue, m);
+  const last = c.v.phase === 'end';
+  // Am Rundenende kleine Meldungen ohne Spruch, mit ihm stünden sie fast drei Sekunden
+  const say = (m: Msg): void => emit(cue, last && cue.level !== 'big' ? { ...m, taunt: '' } : { ...m, hold: 250 });
   const spruch = (pot: string, p: string, n?: number): string =>
     p === App.me ? taunt(`${pot}Self`, { n }, e.n) : taunt(`${pot}Other`, { name: nameOf(c.v, p), n }, e.n);
   switch (e.k) {
@@ -72,6 +78,7 @@ export function giSays(c: LevelCtx, e: LogEntry): void {
         ...{ icon: '🏆', tone: 'gold' as const, ms: 1900, taunt: spruch('giSieben', e.p), sfx: 'jout_rm' as const },
       });
     case 'giscore':
+      if (last && !ffwdInLog(c.v.log)) App.holdUntil = Math.max(App.holdUntil, Date.now() + SMALL_MS);
       return say({ text: e.all ? GI_LINE.roundOver(e.r) : GI_SAY.nobody });
   }
 }

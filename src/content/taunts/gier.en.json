@@ -27,12 +27,12 @@
       "{name} is eyeing the deck. The deck is eyeing back."
     ],
     "giSiebenSelf": [
-      "Seven at one blow! Round over, plate empty 🏆",
+      "All eaten up. The plate is spotless 🏆",
       "Seven different ones! The others had plans, too.",
       "All in and nothing twice. Hard act to follow."
     ],
     "giSiebenOther": [
-      "Seven at one blow! {name} ends the round for everyone.",
+      "{name} cleans up. Everyone else, please put your spoons down.",
       "{name} has seven different ones. And you still had plans.",
       "Seven for {name}! Applause, even if it hurts."
     ],

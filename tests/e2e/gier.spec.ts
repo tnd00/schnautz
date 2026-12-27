@@ -176,6 +176,11 @@ async function missLagen(page: Page, sizes: string[], label: string): Promise<vo
     await expect(page.locator('#opps > .opp .girow .gic')).not.toHaveCount(0);
     await miss(page, sizes, `${label}-${name}`, ['#me .actions', '#me .gimine', '#center']);
   }
+  // „pappsatt“ steht nur, bis das Blatt kommt. Im Kern ist die Runde dann schon vorbei, deshalb nicht in LAGEN
+  const ich = await page.evaluate(() => window.__schnautz!.H.st!.players[1].id);
+  await stelle(page, { ich, reihe: ['z4', 'z5', 'z6', 'z7', 'z8', 'z9', 'z12', 'p4', 'mal2'], andere: 4, hart: true });
+  await expect(page.locator('#opps .opp .tag.king')).toHaveCount(1);
+  await miss(page, sizes, `${label}-pappsatt`, ['#me .gimine', '#center']);
 }
 
 for (const look of ['sticker', 'legacy', 'dunkel']) {
@@ -227,6 +232,11 @@ for (const ende of [false, true]) {
       s.hostCommit();
     });
     expect((await view(page))?.phase).toBe(ende ? 'over' : 'end');
+    if (!ende) {
+      // Erst die Meldung, dann das Blatt, nie beides
+      await expect(blatt(page)).toBeVisible({ timeout: 8000 });
+      await expect(page.locator('#fly .mid:not(.out), #announce .ann:not(.out)')).toHaveCount(0);
+    }
     await aufBlatt(page);
     await miss(page, ['390x844', '375x548', '360x640'], ende ? 'blatt-partie' : 'blatt-runde', [
       '#overlay .paper.result',
@@ -287,6 +297,11 @@ if (SHOTS)
                 .map((a) => a.textContent),
             );
             expect.soft(ab, `${name} ${s}: Meldung abgeschnitten`).toEqual([]);
+            // Das Ergebnisblatt wartet, bis die Meldung weg ist
+            if (name === 'sieben') {
+              await expect.soft(page.locator('#announce .ann:not(.out)'), `${s}: Meldung steht noch`).toHaveCount(1);
+              await expect.soft(blatt(page), `${s}: Blatt unter der Meldung`).toHaveCount(0);
+            }
           }
           await aufBlatt(page);
           await page.waitForTimeout(500);
