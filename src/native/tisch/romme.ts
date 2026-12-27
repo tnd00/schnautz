@@ -4,7 +4,7 @@
  * `figuren` (jede Figur mit `platz`, `form` und ihren zwei Enden), Joker als `bild: 'X'` und `frei` an der Hand (jede Karte
  * steht einzeln, man sortiert frei um). Bis zur Enthüllung nennt nichts Punkte, Plätze oder die Karten der anderen.
  */
-import { isJoker, roNeed, roOpened, roRules } from '../../game/romme';
+import { isJoker, roNeed, roRules } from '../../game/romme';
 import { roDropOf, roDropsFor, type RoDragKey, swaps } from '../../game/drop/romme';
 import type { DropKey } from '../../game/drop';
 import type { RoAction, RoFig } from '../../game/romme-typen';
@@ -261,7 +261,7 @@ function middle(v: View, b: Built): J {
           ? {
               wert: {
                 ...{ art: 'punkte', zahl: S.pts, max: roNeed(R) },
-                text: roOpened(S, App.me, R) ? RO_UI.points(S.pts) : RO_UI.progress(S.pts, roNeed(R)),
+                text: RO_UI.progress(S.pts, roNeed(R)),
               },
             }
           : {}),

@@ -41,7 +41,7 @@ import {
   underAt,
 } from '../../ui/schocken/logic';
 import { scSheet } from '../../ui/schocken/sheet';
-import { scStatus } from '../../ui/schocken/status';
+import { scSpecial, scStatus } from '../../ui/schocken/status';
 import { capsText, centerCap, centerSay, scSpecBase } from '../../ui/schocken/table';
 import type { NewTable } from '../../ui/table/spec';
 import type { BarButton } from '../../ui/table/types';
@@ -55,6 +55,7 @@ import {
   type Kino,
   newBuilt,
   own,
+  plain,
   sceneOf,
   seatOf,
   seatsOf,
@@ -248,6 +249,7 @@ function build(v0: View): Built {
   if (!v.sc) throw new Error('Schocken ohne Stand');
   const m = spec.me(v0);
   const s = scSheet(v0);
+  const note = plain(scSpecial(v0));
   b.szene = sceneOf(
     v,
     spec,
@@ -258,6 +260,7 @@ function build(v0: View): Built {
         quick: scStatus(v0).quick,
         more: extra(v),
       }),
+      hinweis: note ? { text: note } : undefined,
       ergebnis: SC.show
         ? undefined
         : sheetOf(v0, b, s, {

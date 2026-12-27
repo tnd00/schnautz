@@ -76,11 +76,16 @@ const besonders: Fall[] = [
   },
 ];
 
-function szene({ st, ich = 'h' }: Fall): { hinweis?: string; unter?: string } {
+function szene({ st, ich = 'h' }: Pick<Fall, 'st' | 'ich'>): { hinweis?: string; unter?: string; punkte?: string } {
   const v = sicht(st(), ich);
   Object.assign(App, { me: ich, role: ich === 'h' ? 'host' : 'guest', view: v, zerHide: '' });
   const s = romme.build(v).szene;
-  return { hinweis: (s.hinweis as J | undefined)?.text as string, unter: (s.status as J).unter as string };
+  const figuren = ((s.mitte as J).zonen as J[]).find((z) => z.id === 'figuren')!;
+  return {
+    hinweis: (s.hinweis as J | undefined)?.text as string,
+    unter: (s.status as J).unter as string,
+    punkte: (figuren.wert as J | undefined)?.text as string,
+  };
 }
 const passt = (text: string | RegExp) => (typeof text === 'string' ? text : expect.stringMatching(text));
 
@@ -95,5 +100,16 @@ describe('Rommé: Zeile über der Hand in der App', () => {
     const s = szene(f);
     expect(s.hinweis).toEqual(passt(f.text));
     expect(s.unter).toEqual(passt(f.text));
+  });
+
+  it('Punkte an den Figuren: Die App zeigt sie vor status.unter, also sagen sie selbst, ob es reicht (RH1)', () => {
+    const neun: RoAction = { type: 'rolay', cards: ['S9', 'D9', 'C9'] };
+    expect(szene({ st: () => zug(lage({ h: HAND })) }).punkte).toBeUndefined();
+    expect(szene({ st: () => zug(lage({ h: HAND }), drei) }).punkte).toBe('15 von 30 Punkten');
+    expect(szene({ st: () => zug(lage({ h: HAND }), drei, neun) }).punkte).toBe('42 Punkte, das reicht.');
+    // Nach dem ersten Auslegen zählt die Grenze nicht mehr, auch wenn wieder etwas Neues liegt
+    const st = zug(lage({ h: HAND, open: ['h'] }), drei);
+    expect(st.ro!.pts).toBe(15);
+    expect(szene({ st: () => st }).punkte).toBeUndefined();
   });
 });
