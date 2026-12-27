@@ -326,6 +326,13 @@ export async function fitFindings(page: Page, keys: string[] = []): Promise<stri
       });
       if (max > H + 1) out.push(`Tisch reicht bis ${Math.round(max)} (${who})`);
     }
+    // Die Leiste unter „Tisch ansehen“ steht fest, die Seite wird davon nicht breiter
+    const bar = document.querySelector('.peek');
+    if (shown(bar)) {
+      const r = bar.getBoundingClientRect();
+      if (r.left < 0 || r.right > W)
+        out.push(`Knopfleiste reicht von ${Math.round(r.left)} bis ${Math.round(r.right)}`);
+    }
     // Eckaufkleber und Etiketten ragen über die Gegnerkachel: oben oder unten nicht abgeschnitten, nicht übereinander
     document.querySelectorAll<HTMLElement>('.opp .ometa .marks, .opp > .tag').forEach((el) => {
       if (!shown(el) || getComputedStyle(el).visibility === 'hidden') return;

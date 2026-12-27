@@ -704,6 +704,17 @@ for (const v of LOOKS)
         await resize(host, s);
         expect.soft(await sheetFindings(host, true), `Ergebnis PC ${s}`).toEqual([]);
       }
+      // „Tisch ansehen“ am Partieende: drei Knöpfe, um Coins steht am letzten noch die Restzeit
+      if ((await view(host))?.phase === 'over') {
+        await host.click('#overlay [data-act=peek]');
+        await host.locator('.peek [data-act=ready]').evaluate((b) => b.append(' (28 s)'));
+        for (const s of [...SHEET_PHONE, '320x693']) {
+          await resize(host, s);
+          const bar = (await fitFindings(host)).filter((f) => f.startsWith('Knopfleiste'));
+          expect.soft(bar, `Tisch ansehen ${s}`).toEqual([]);
+        }
+        await host.click('.peek [data-act=unpeek]');
+      }
       // Der Gast meldet sich bereit, der Gastgeber noch nicht: Wartetext statt Knopf. Beim Rundenende läuft der
       // Countdown, deshalb nur messen, solange das Blatt noch steht
       const ready = guest.locator('#overlay .paper.result [data-act=ready]').first();
