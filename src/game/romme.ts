@@ -652,9 +652,13 @@ export const roLogic: GameLogic = {
   pts: (t, id) => {
     const S = t.ro;
     if (!S || !(id in S.sum)) return 0;
-    const h = S.P[id];
     // Am Rundenende stecken die Karten schon in den Punkten
-    return -(1000 * S.sum[id] + (t.phase === 'end' ? 0 : Array.isArray(h) ? h.length : h));
+    if (t.phase === 'end') return -1000 * S.sum[id];
+    const h = S.P[id];
+    // Bis zum Ablegen zählt, was vorläufig liegt, als Hand. Ein getauschter Joker liegt schon dort, darum ohne `owe`
+    const neu = t.players[t.turn]?.id === id ? S.figs.flatMap((f) => f.neu ?? []) : [];
+    const lies = neu.length ? neu.filter((c) => !isJoker(c)).length - S.owe : 0;
+    return -(1000 * S.sum[id] + (Array.isArray(h) ? h.length : h) + lies);
   },
   view: roView,
 };

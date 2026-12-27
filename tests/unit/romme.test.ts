@@ -3,6 +3,7 @@
  * Die Simulation mit den KIs steht in romme-sim.test.ts.
  */
 import { beforeEach, describe, expect, it } from 'vitest';
+import { abortRanking } from '../../src/game/abort';
 import { roLogic, roHandPts, roWays } from '../../src/game/romme';
 import { DEFAULT_RULES } from '../../src/game/constants';
 import type { RoAction, RoLog, RoRules } from '../../src/game/romme-typen';
@@ -431,6 +432,26 @@ describe('Wertung', () => {
     expect(ordnung(sicht(st, 'p2'))).toEqual(['p1', 'h', 'p2']);
     ro(st).sum.p1 = 5;
     expect(ordnung(st)).toEqual(['h', 'p2', 'p1']);
+  });
+
+  it('Abbruch: Was nur vorläufig liegt, zählt als Handkarte, beim Gastgeber und beim Nachfolger', () => {
+    const platz = (st: State): Record<string, number>[] =>
+      [st, sicht(st, 'p2')].map((t) => Object.fromEntries(abortRanking(t, 'p1').map(([id, p]) => [id, p])));
+    const beide = (h: number, p2: number): Record<string, number>[] => Array(2).fill({ h, p2, p1: 3 });
+    const st = lage({ h: 'H5 H6 H7 X1 S9 C4', p1: 'S4', p2: 'S5 S6 S7 S8', figs: [reihe('D5 X2 D7', 5)], open: ['h'] });
+    zieh(st, 'D6');
+    expect(platz(st)).toEqual(beide(2, 1));
+    ok(st, leg('H5 H6 H7 X1'));
+    // Drei auf der Hand, aber noch nichts davon ist fest
+    expect(ro(st).P.h).toHaveLength(3);
+    expect(platz(st)).toEqual(beide(2, 1));
+    ok(st, { type: 'roswap', f: 1, card: 'D6' });
+    expect(platz(st)).toEqual(beide(2, 1));
+    ok(st, zurueck);
+    ok(st, leg('H5 H6 H7 X1'));
+    // Nach dem Ablegen liegen sie fest
+    ok(st, ab('S9'));
+    expect(platz(st)).toEqual(beide(1, 2));
   });
 });
 
