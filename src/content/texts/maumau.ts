@@ -33,7 +33,10 @@ export const MM_LOG: LogTexts<MmLog['k']> = {
         : t.vb(e.p, ' hast Glück', ' hat Glück') + ', es gibt keine Karten mehr zum Ziehen.'),
   ],
   mmsit: (t, e) => ['', t.who(e.p, e.name) + t.vb(e.p, ' setzt aus.', ' setzt aus.')],
-  mmpass: (t, e) => ['', t.who(e.p, e.name) + t.vb(e.p, ' kannst', ' kann') + ' weder legen noch ziehen.'],
+  mmpass: (t, e) => [
+    '',
+    t.who(e.p, e.name) + t.vb(e.p, ' legst nichts und ziehst nichts.', ' legt nichts und zieht nichts.'),
+  ],
   mmmix: () => ['', 'Der Stapel ist leer, die Ablage wird gemischt.'],
   mmmau: (t, e) => ['', t.who(e.p, e.name) + t.vb(e.p, ' rufst „Mau“.', ' ruft „Mau“.')],
   mmforgot: (t, e) => [

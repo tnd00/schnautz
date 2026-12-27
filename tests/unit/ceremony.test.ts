@@ -23,6 +23,7 @@ import {
 import { registerUI, uiOf } from '../../src/ui/game-ui';
 import { paPlan } from '../../src/ui/pasch/ceremony';
 import tauntsRomme from '../../src/content/taunts/romme.json' with { type: 'json' };
+import tauntsMaumau from '../../src/content/taunts/maumau.json' with { type: 'json' };
 import { roPlan } from '../../src/ui/romme/ceremony';
 import { mmPlan } from '../../src/ui/maumau/ceremony';
 import { scPlan } from '../../src/ui/schocken/ceremony';
@@ -115,8 +116,9 @@ describe('Drehbuch je Spiel (planOf)', () => {
       ...TAUNTS.screen,
       ...tauntsSchocken.screen,
       ...tauntsRomme.screen,
+      ...tauntsMaumau.screen,
     };
-    for (const k of ['shAgain', 'dkDurakAgain', 'cbKingAgain', 'scLoserAgain', 'roLoserAgain']) {
+    for (const k of ['shAgain', 'dkDurakAgain', 'cbKingAgain', 'scLoserAgain', 'roLoserAgain', 'mmLoserAgain']) {
       expect(pots[k]?.length, k).toBeGreaterThan(3);
       for (const line of pots[k]!) expect(line, k).toMatch(/\{name\}[^]*\{n\}|\{n\}[^]*\{name\}/);
     }

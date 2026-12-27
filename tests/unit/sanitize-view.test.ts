@@ -27,8 +27,8 @@ import { meHTML } from '../../src/ui/table/me';
 import { opponentsHTML } from '../../src/ui/table/opponents';
 import { centerHTML } from '../../src/ui/table/pile';
 import { loadSignPics } from '../../src/ui/sign';
-import { roSheet } from '../../src/ui/romme/sheet';
 import { mmSheet } from '../../src/ui/maumau/sheet';
+import { roSheet } from '../../src/ui/romme/sheet';
 import { specOf } from '../../src/ui/table/spec';
 import { PLAYABLE, playOut, rngF } from './helpers';
 
@@ -45,7 +45,6 @@ const SHEET: Record<GameKind, (v: View) => Sheet | null> = {
   pasch: paSheet,
   schocken: scSheet,
   romme: roSheet,
-  // Mit dem Tisch kommt mmSheet dazu (web-maumau)
   maumau: mmSheet,
 };
 /** Diese Teile bereinigen andere (sanitizeRules, cosmFix, asEvening) */
