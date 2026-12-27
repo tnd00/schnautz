@@ -45,6 +45,7 @@ const NAMES: Readonly<Record<string, string>> = {
   '🎴': 'romme',
   '🐱': 'maumau',
   '🏃': 'klingelstreich',
+  '👾': 'gier',
 };
 
 export const SYMBOLS: Readonly<Record<string, string>> = Object.fromEntries(
