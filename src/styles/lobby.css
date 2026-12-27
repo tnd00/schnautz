@@ -1991,7 +1991,7 @@ body:not(.ingame) #netcode {
     min-height: 32px;
   }
   & .lgc-b::before {
-    inset: -6px 0;
+    inset: -8px 0 -4px;
   }
 }
 
