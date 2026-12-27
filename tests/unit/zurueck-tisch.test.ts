@@ -120,6 +120,8 @@ afterEach(() => {
 async function table(play = true, stake = 100): Promise<State> {
   const { addPlayer, newState } = await import('../../src/game/state');
   const { newEvening } = await import('../../src/game/evening');
+  // Der Durak-Tisch lädt nach, hier ist er wie am offenen Tisch schon da
+  await (await import('../../src/ui/game-ui')).loadGame('durak');
   const st = newState('h', 'Lena');
   addPlayer(st, 'p-mia', 'Mia');
   addPlayer(st, 'p-tom', 'Tom');

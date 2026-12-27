@@ -491,7 +491,9 @@ export function botTick(): void {
     return;
   }
   const readyCount = st.players.filter((p) => p.ready).length;
-  const key = [who.id, st.phase, st.turn, st.round, st.games, st.last?.n ?? 0, a0.type, readyCount].join('|');
+  // Ohne die Zugart: Manche Wahl fällt mit Zufall (Geber bei Schnautz). Kippte sie im Schlüssel, finge die Denkpause bei
+  // jeder Nachricht neu an, und ein Gast hielte mit Dauerfeuer den Tisch an
+  const key = [who.id, st.phase, st.turn, st.round, st.games, st.last?.n ?? 0, readyCount].join('|');
   if (BOTS.timer && BOTS.key === key) return;
   clearTurnTimer();
   BOTS.key = key;

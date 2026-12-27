@@ -196,6 +196,8 @@ describe('JSON-Beispiele der Brücke', () => {
 
   it('error zum Zug aus der App kommt so, wie das Beispiel es zeigt', async () => {
     const { watch } = await import('../../src/ui/app');
+    // Fehlt das Stück des Spiels noch, lädt die Brücke es erst (bridge-218.test.ts)
+    (await import('../../src/ui/game-ui')).registerUI('durak', {} as never);
     const err = load('nachricht-error-act.json');
     br.frame.send(load('befehl-act-game.json'));
     // Wie showReject in src/ui/reject-show.ts (der Weg selbst steht in bridge-stufe2.test.ts)

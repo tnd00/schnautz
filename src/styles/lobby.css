@@ -512,6 +512,8 @@ body:not(.ingame) #netcode {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-template-rows: repeat(2, minmax(min-content, 1fr));
+  /* Dritte Reihe ab fünf Spielen so hoch wie die anderen */
+  grid-auto-rows: minmax(min-content, 1fr);
   gap: 18px 16px;
   flex: 1 1 auto;
   min-height: 0;
@@ -1928,6 +1930,42 @@ body:not(.ingame) #netcode {
 }
 #scr-lobby .lp-game.f8 .lcats button::before {
   inset: -5px 0;
+}
+/* Ab fünf Spielen in einem Reiter (Rommé, 2.35) zuletzt drei Spalten: Zeichen über dem Namen, ohne die anderen Namen */
+#scr-lobby .lp-game.f9 .lgames:has(> :nth-child(5)) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 10px;
+}
+#scr-lobby .lp-game.f9 .lgames:has(> :nth-child(5)) .lgc-face {
+  grid-template: 'mark' 'name' / minmax(0, 1fr);
+  justify-items: center;
+  row-gap: 0;
+  padding: 5px 4px 3px;
+}
+#scr-lobby .lp-game.f9 .lgames:has(> :nth-child(5)) .lg-name {
+  font-size: min(19px, 16cqi);
+}
+#scr-lobby .lp-game.f9 .lgames:has(> :nth-child(5)) .lg-aka {
+  display: none;
+}
+#scr-lobby .lp-game.f9 .lgames:has(> :nth-child(5)) .lgc-acts {
+  gap: 4px;
+  padding: 0 5px 5px;
+}
+#scr-lobby .lp-game.f9 .lgames:has(> :nth-child(5)) .lgc-acts.one .lgc-b {
+  flex: 1 1 0;
+}
+/* Zeichen und Punkt teilen sich 30 bis 40 px */
+#scr-lobby .lp-game.f9 .lgames:has(> :nth-child(5)) .lgc-b svg {
+  width: 16px;
+}
+/* Neben dem Buch ist hier kein Platz, der Punkt sitzt an der Ecke */
+#scr-lobby .lp-game.f9 .lgames:has(> :nth-child(5)) .lgc-dot {
+  top: 3px;
+  right: 3px;
+  width: 7px;
+  height: 7px;
+  translate: none;
 }
 
 /* ---------- Menü ⋯: Gruppen mit Trennlinien, Zeichen, Schalter mit sichtbarem Zustand ---------- */
