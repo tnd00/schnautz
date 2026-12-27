@@ -209,6 +209,7 @@
   }
   #modal .rtabs:has(> :nth-child(5)) > .rtab {
     flex: 1 1 28%;
+    font-size: min(clamp(14px, 3.85vw, 17px), (100vw - 116px) / (var(--nl) * 1.71));
   }
   #modal .rjump {
     margin: 6px -16px 0 -20px;

@@ -34,6 +34,9 @@ const TILT: Record<GameKind, string> = {
   gier: 'st-l3',
 };
 
+/** Längstes Wort im Spielnamen, danach richtet sich die Schrift am Handy (rules.css). Mehrere Wörter brechen um */
+const longest = (name: string): number => Math.max(...name.split(/[ -]/).map((w) => w.length));
+
 /**
  * Regelfenster: Reiter für alle Spiele (auch am Tisch), oben die Kurzübersicht der Karten.
  * Ohne Angabe zeigt es das Spiel am Tisch. Am Tisch gelten für jedes Spiel die Regeln aus der Lobby.
@@ -48,7 +51,8 @@ export function rulesHTML(game?: GameKind): string {
     `<div class="rtabs" role="group" aria-label="${RULES_UI.tabs}">` +
     GAMES.map(
       (x) =>
-        `<button type="button" class="rtab g-${x} ${TILT[x]}" data-act="rulestab" data-g="${x}" aria-pressed="${g === x}">` +
+        `<button type="button" class="rtab g-${x} ${TILT[x]}" data-act="rulestab" data-g="${x}" aria-pressed="${g === x}" ` +
+        `style="--nl:${longest(GAME_NAME[x])}">` +
         `<span class="rtn">${GAME_NAME[x]}</span>${v?.game === x ? `<span class="rtag">${RULES_UI.here}</span>` : ''}</button>`,
     ).join('') +
     '</div>';
