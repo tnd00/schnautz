@@ -109,6 +109,10 @@ describe('Einstiegsstück', () => {
     expect(SOURCES.find((s) => s.f === 'native/bridge.ts')?.text).toMatch(/import\('\.\/tisch\/index'\)/);
   });
 
+  it('lädt die Wache für klemmende Tische (klemmt.ts) nie statisch', () => {
+    expect(staticImports(/(?:^|\/)klemmt$/)).toEqual([]);
+  });
+
   it('lädt die Bilder der Zustandszeichen (sign-pics.ts) nur per import() aus sign.ts nach', () => {
     expect(staticImports(/(?:^|\/)sign-pics$/)).toEqual([]);
     // Sonst prüfte der Fall nichts mehr, wenn das Stück umbenannt würde
