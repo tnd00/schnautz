@@ -493,6 +493,10 @@ describe('Mau-Mau am nativen Tisch', () => {
       expect((s.status as J).unter, name).toBe(unter);
       expect((s.hinweis as J | undefined)?.text, name).toBe(hinweis);
     }
+    const offen = lage([drei, 'CA', 'DA'], { pile: 'H7', pen: 2 }, { stack: false });
+    expect(blick(offen, 'h').hinweis).toEqual({ text: 'Zwei Karten für dich, da hilft nichts.' });
+    const leer = lage([drei, 'CA', 'DA'], { pile: 'HA', deck: '' });
+    expect(blick(leer, 'h').hinweis).toEqual({ text: 'Keine Karten mehr zum Ziehen. Leg eine.' });
     const bube = lage(['CB SK DA H8', 'HB CD D8', 'D10 H10'], {}, { jack: true });
     leg(bube, 'CB');
     ok(bube, { type: 'mmwish', s: 'H' });
@@ -508,6 +512,7 @@ describe('Mau-Mau am nativen Tisch', () => {
     const s = blick(st, 'h', 'gezogen');
     expect(hand(s, 'h').teile.find((t) => t.id === 'hand:HA')).toMatchObject({ wahl: true, tap: { ok: true } });
     expect(knoepfe(s)).toMatchObject([{ id: 'mmkeep' }, { id: 'mmplay', ok: true }]);
+    expect(s.hinweis).toEqual({ text: 'Die passt. Legen oder behalten?' });
     expect(gib({ t: 'antippen', id: 'pile' })).toEqual([{ type: 'mmplay', card: 'HA' }]);
     // Andere sehen nur, dass jemand gezogen hat
     expect(JSON.stringify(blick(st, 'p1'))).not.toContain('HA');
