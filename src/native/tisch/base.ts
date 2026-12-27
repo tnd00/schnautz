@@ -33,6 +33,7 @@ import { abortQuestion, newGame, sheetWaits, waitsFor, type Sheet, type SheetRow
 import type { Status, StatusTone } from '../../ui/status';
 import type { NewTable } from '../../ui/table/spec';
 import type { BarButton, SeatModel, TagKind } from '../../ui/table/types';
+import type { Meldung } from './meldung';
 
 /** Ein Objekt der Szene. Felder mit undefined fallen beim JSON-Text weg (fehlt heißt null, v1.md Schema) */
 export type J = { [k: string]: unknown };
@@ -543,12 +544,30 @@ export interface SheetSigns {
 }
 
 /**
+ * Die App zeigt Meldungen nacheinander: eine große ganz, jede andere macht nach 0,9 s Platz, wenn die nächste wartet
+ * (zeige und bleibt in App/Tisch/TischEreignisse.swift). `ab` dann ist Platz, `bis` dann ist die letzte weg, `blatt` dann
+ * darf das Rundenblatt kommen
+ */
+const REIHE = { ab: 0, bis: 0, blatt: 0 };
+export function reihe(m: Meldung): void {
+  const an = Math.max(Date.now(), REIHE.ab);
+  const ms = m.dauerMs ?? 1800;
+  REIHE.ab = an + (m.stufe === 'gross' ? ms : Math.min(ms, m.art === 'timeout' ? 1800 : 900));
+  REIHE.bis = an + ms;
+}
+export const reiheLeer = (): void => void Object.assign(REIHE, { ab: 0, bis: 0, blatt: 0 });
+
+/**
  * So lange wartet das Blatt nach der Runde noch auf die Meldungen (App.holdUntil, say.ts), wie am Web-Tisch in
  * holdOverlay. Danach schickt flush die Szene noch einmal. Die anderen Spiele haben dafür eigene Abläufe.
  */
 export function sheetWaitMs(v: View): number {
   const waits = v.game === 'romme' || v.game === 'maumau' || v.game === 'gier';
-  return waits && v.phase === 'end' && !ffwdInLog(v.log) ? Math.max(0, App.holdUntil - Date.now()) : 0;
+  if (!waits || v.phase !== 'end' || ffwdInLog(v.log)) return 0;
+  // Nur solange es ohnehin wartet, sonst nähme jede spätere Meldung („ist bereit“) es wieder weg. Höchstens 4 s mehr
+  const hold = App.holdUntil;
+  if (hold > Date.now()) REIHE.blatt = Math.max(hold, Math.min(REIHE.bis + 150, hold + 4000));
+  return Math.max(0, REIHE.blatt - Date.now());
 }
 
 /**
