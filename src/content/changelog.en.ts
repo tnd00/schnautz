@@ -33,6 +33,15 @@ export const CHANGELOG: readonly Release[] = [
         ],
       },
       {
+        h: 'New to throw and show',
+        items: [
+          'Three new things to throw, a bomb, a leather dice cup and a donkey hat that goes straight on the head.',
+          'Two new reactions with burning aces and a joker, plus two new jester avatars.',
+          'Dice from outer space and the “Sneak Peek” card back, a magnifying glass on graph paper.',
+          'The drum roll is now a whoopee cushion. And ice dice finally sound like ice.',
+        ],
+      },
+      {
         h: 'At the table',
         items: [
           'Durak has a new extra rule, cheating. Play what doesn’t fit and hope nobody notices. If someone taps the fishy card, you’re busted. Never when coins are at stake.',
