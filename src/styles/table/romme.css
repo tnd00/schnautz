@@ -256,6 +256,19 @@
     }
   }
 
+  /* Eigene Zeile: Mit Krone, Avatar und Bollen brach sie bei 360 px um, dort reichen die Zahlen wie an der Kachel */
+  & .roshort {
+    display: none;
+  }
+  @media (max-width: 380px) {
+    & .rolong {
+      display: none;
+    }
+    & .roshort {
+      display: inline;
+    }
+  }
+
   /* Auf ganz kurzen Handys lag „noch eine Karte“ auf KI-Zeichen und Name. Flacher statt höher, sonst schneidet der
    * Tisch es oben an */
   @media (max-width: 960px) and (max-height: 600px) {

@@ -73,16 +73,21 @@ const fullBrief = (v: View, id: string): string => {
 };
 
 /** HTML. An Kachel und eigenem Platz ist wenig Platz, dort steht nur das Zeichen. Den ganzen Satz sagen Hinweis und Vorleser */
-const dung = (v: View, id: string, sep: string): string => {
+const dung = (v: View, id: string): string => {
   const n = bollen(v, id);
-  return n ? `${sep}${sign('🟤')}${num(n)}` : '';
+  return n ? ` · ${sign('🟤')}${num(n)}` : '';
 };
 
+/** „7 · 45“ */
+const shortBrief = (v: View, id: string): string =>
+  `${handCount(v, id)}${!late(v) && (v.ro!.r > 1 || v.phase !== 'play') ? ` · ${num(v.ro!.sum[id])}` : ''}`;
+
 /** „7 · 45 · 🟤2“ */
-function valueText(v: View, id: string): string {
-  const points = !late(v) && (v.ro!.r > 1 || v.phase !== 'play') ? ` · ${num(v.ro!.sum[id])}` : '';
-  return `${handCount(v, id)}${points}${dung(v, id, ' · ')}`;
-}
+const valueText = (v: View, id: string): string => shortBrief(v, id) + dung(v, id);
+
+/** Am eigenen Platz mit Wörtern, auf schmalen Handys kurz wie an der Kachel (romme.css). Ein Kasten, sonst staucht Flex das Bild */
+const myPill = (v: View, id: string): string =>
+  `<span><span class="rolong">${esc(roBrief(v, id))}</span><span class="roshort">${shortBrief(v, id)}</span>${dung(v, id)}</span>`;
 
 /** Offene Resthand in der Kachel. Mit Klopfen sind es auch über zwanzig Karten, dann stehen die ersten da und eine Zahl */
 function restHTML(hand: readonly Card[]): string {
@@ -170,7 +175,7 @@ export function roMe(v: View): MeModel | MeOut | null {
   return {
     head: {
       marks: late(v) ? '' : reignHTML(v, me.id),
-      pill: `<span class="pill" title="${esc(fullBrief(v, me.id))}">${esc(roBrief(v, me.id))}${dung(v, me.id, ', ')}</span>`,
+      pill: `<span class="pill" title="${esc(fullBrief(v, me.id))}">${myPill(v, me.id)}</span>`,
     },
     rows: handHTML(v),
     bar: roBar(v),
