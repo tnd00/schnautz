@@ -316,7 +316,7 @@ export const GAIN: Readonly<Record<SampleName, number>> = {
   // Gier: neue Zahl, in sieben festen Tonstufen, deshalb nicht in JITTER
   gi_karte: 0.13,
   // Gier: rechtzeitig aufgehört. Kurz und oft, die Musik läuft weiter, deshalb kein j am Anfang
-  gi_satt: 0.35,
+  gi_satt: 0.39,
   // Gier: Schwein bekommen, bei der Rettung vier Halbtöne höher
   gi_schwein: 0.42,
   // Klingelstreich: das Urteil, 0,55 s nach der Klingel
@@ -330,7 +330,7 @@ export const GAIN: Readonly<Record<SampleName, number>> = {
   horn: 0.98,
   jduel: 0.91,
   // Gier: Futsch, beginnt mit der ausleiernden Tischmusik
-  jfail_gi: 0.42,
+  jfail_gi: 0.85,
   // Mau-Mau: einen Haufen Karten ziehen
   jfail_mm: 0.85,
   // Pasch: Pech (Streichen, nichts Gescheites), so laut wie jlose_*

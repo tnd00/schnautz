@@ -56,6 +56,8 @@ export interface Stage {
   palette: PaletteName;
   /** Jingle der Zeremonie je Spiel: Band mit Posaune beim Verlierer, Krönung beim Sieger (klingt ins Blatt aus) */
   sfx: 'jlose_sh' | 'jlose_dk' | 'jwin_cb' | 'jwin_sz' | 'jwin_pa' | 'jwin_sc' | 'jwin_rm' | 'jwin_gi' | 'jwin_mm';
+  /** So viele ms klingt noch der Jingle davor. Der hier wartet so lange, die Enthüllung selbst nicht (Gier) */
+  rest?: () => number;
   /**
    * Spruchtöpfe, `stays` wenn der Cabo-König die Krone verteidigt, `again` ab dem zweiten Titel an diesem Tisch (mit
    * {name} und {n}, ersetzt dann die Zählerzeile)

@@ -25,7 +25,7 @@ import { ffwdInLog } from '../net/pace';
 import { plain, say, sentences } from './a11y/say';
 import { flyG, type FlyGOptions } from './animations';
 import { App } from './app';
-import { releaseLog, shitheadCeremony, unhide, ZER, zerSlow } from './ceremony';
+import { jingle, releaseLog, shitheadCeremony, unhide, ZER, zerSlow } from './ceremony';
 import { focusOpp } from './carousel';
 import {
   CB_CLIMB_MS,
@@ -171,7 +171,7 @@ export function sceneEnd(v: View, fresh: readonly LogEntry[], gen: number): void
     // Das Aufdecken der letzten Schnautz-Runde hält den Verlauf an und gibt ihn der Zeremonie ab
     releaseLog();
     unhide();
-    ZER.stop = sfx(look.sfx);
+    ZER.stop = jingle(look);
     // Am Web-Tisch schweigt die Musik während der ganzen Zeremonie (ZER.on), hier läuft keine
     musicDuck(ZER_REVEAL_MS / 1000);
   };

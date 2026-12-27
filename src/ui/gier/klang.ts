@@ -31,6 +31,16 @@ export const KLANG: {
   trommel: [0.068, 0.092, 0.125, 0.17],
 };
 
+/** So lange sind die beiden Jingles am Ende einer Runde zu hören, in ms (gemessen bis -45 dB) */
+const HOERBAR = { futsch: 850, alle: 2300 } as const;
+let bis = 0;
+/** Jingle vom Ende einer Runde. Ist damit die Partie vorbei, wartet der Sieg auf ihn (giPlan.rest) */
+export function giEnde(k: keyof typeof HOERBAR): SoundName {
+  bis = Date.now() + HOERBAR[k];
+  return KLANG[k];
+}
+export const giRest = (): number => bis - Date.now();
+
 /** Die erste bis siebte Zahl einer Reihe in Halbtönen, C-Moll wie die Tischmusik */
 const STEPS = [0, 2, 3, 5, 7, 10, 12];
 /** Das Schwein rettet: derselbe Klang, so viele Halbtöne höher */
