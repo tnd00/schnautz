@@ -7,6 +7,7 @@ import { flyG } from '../animations';
 import { App } from '../app';
 import { $opt, reduceMotion } from '../dom';
 import { panelFor } from '../feedback';
+import { SAY } from '../levels';
 import { sfxCalm } from '../sound';
 import { dragLanded } from '../table/drag';
 
@@ -29,9 +30,15 @@ export function mmFlights(prev: View, v: View, snap: MmSnap | null, fresh: reado
   if (!prev.mm || !v.mm || prev.games !== v.games || prev.mm.r !== v.mm.r) return;
   const took = fresh.flatMap((e) => ((e.k === 'mmdraw' || e.k === 'mmforgot') && e.cnt ? [e] : []));
   const laid = fresh.flatMap((e) => (e.k === 'mmplay' ? [e] : []));
+  const pile = took.some((e) => e.k === 'mmdraw' && e.cnt >= SAY.mmChain);
   if (fresh.some((e) => e.k === 'mmmix')) sfxCalm('deal', 600);
-  else if (laid.length) sfxCalm('card', 200);
-  else if (took.length) sfxCalm('draw', 600);
+  // Muss im selben Schub jemand den Haufen ziehen, klingt nur das Pech (say.ts)
+  else if (laid.length) sfxCalm(laid.at(-1)?.pen && !pile ? 'mm_sieben' : 'card', 200);
+  // Bei „Mau“ vergessen sind die Karten schon im Klang
+  else if (took.some((e) => e.k === 'mmdraw')) sfxCalm('draw', 600);
+  if (laid.some((e) => e.rev)) sfxCalm('mm_richtung', 600);
+  if (fresh.some((e) => e.k === 'mmsit')) sfxCalm('mm_aussetzen', 600);
+  if (fresh.some((e) => e.k === 'mmwish')) sfxCalm('mm_wunsch', 600);
   if (!snap || reduceMotion()) return;
   // Losgelassene Karten starten dort, wo der Finger sie ließ
   const land = dragLanded();

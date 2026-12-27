@@ -12,6 +12,7 @@ import cover from '../assets/cosmetics/avatar/krone.webp';
 import tableCb from '../assets/music/table-cb.mp3';
 import tableDk from '../assets/music/table-dk.mp3';
 import tableGi from '../assets/music/table-gi.mp3';
+import tableMm from '../assets/music/table-mm.mp3';
 import tablePa from '../assets/music/table-pa.mp3';
 import tableRm from '../assets/music/table-rm.mp3';
 import tableSc from '../assets/music/table-sc.mp3';
@@ -41,8 +42,7 @@ const URL: Record<Piece, string> = {
   pasch: tablePa,
   schocken: tableSc,
   romme: tableRm,
-  // shortcut: Rommé leiht seine Musik, bis assets ein eigenes Stück liefert (dann auch in FAV und LEN)
-  maumau: tableRm,
+  maumau: tableMm,
   gier: tableGi,
   trommel,
 };
@@ -57,7 +57,7 @@ const FAV: Readonly<Record<string, Piece>> = {
   pasch: 'pasch',
   schocken: 'schocken',
   romme: 'romme',
-  // Gier folgt, sobald die App das Stück anbietet (ab 0.24.0)
+  // Mau-Mau und Gier folgen, sobald die App ihre Stücke anbietet (ab 0.24.0)
 };
 const fav = (): Piece | null => (Object.hasOwn(FAV, MUSIC_FAV.piece) ? FAV[MUSIC_FAV.piece] : null);
 /**
@@ -85,7 +85,7 @@ const LEN: Record<Piece, number> = {
   pasch: 38.403265,
   schocken: 55.394512,
   romme: 58.774762,
-  maumau: 58.774762,
+  maumau: 56.47161,
   gier: 34.287891,
   trommel: 34.287891 / 4,
 };

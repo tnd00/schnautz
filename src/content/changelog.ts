@@ -31,6 +31,7 @@ export const CHANGELOG: readonly Release[] = [
         h: 'Klänge',
         items: [
           'Gierschlund hat jetzt eigene Musik und eigene Klänge. Jede neue Zahl klingt einen Schritt höher, ab der dritten schlägt eine Trommel mit und bei „Futsch“ ist es plötzlich still.',
+          'Mau-Mau hat auch eigene Musik und eigene Klänge. Bei der letzten Karte miaut es. Muss jemand einen ganzen Haufen ziehen, hört das der ganze Tisch.',
         ],
       },
       {

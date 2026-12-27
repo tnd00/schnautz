@@ -36,6 +36,7 @@ import heart from '../assets/sfx/heart.mp3';
 import horn from '../assets/sfx/horn.mp3';
 import jduel from '../assets/sfx/jduel.mp3';
 import jfail_gi from '../assets/sfx/jfail_gi.mp3';
+import jfail_mm from '../assets/sfx/jfail_mm.mp3';
 import jfail_pa from '../assets/sfx/jfail_pa.mp3';
 import jfail_rm from '../assets/sfx/jfail_rm.mp3';
 import jfail_sc from '../assets/sfx/jfail_sc.mp3';
@@ -52,6 +53,7 @@ import jtie from '../assets/sfx/jtie.mp3';
 import jwin_cb from '../assets/sfx/jwin_cb.mp3';
 import jwin_dk from '../assets/sfx/jwin_dk.mp3';
 import jwin_gi from '../assets/sfx/jwin_gi.mp3';
+import jwin_mm from '../assets/sfx/jwin_mm.mp3';
 import jwin_pa from '../assets/sfx/jwin_pa.mp3';
 import jwin_rm from '../assets/sfx/jwin_rm.mp3';
 import jwin_sc from '../assets/sfx/jwin_sc.mp3';
@@ -65,6 +67,14 @@ import lidslide from '../assets/sfx/lidslide.mp3';
 import lidstack from '../assets/sfx/lidstack.mp3';
 import lift from '../assets/sfx/lift.mp3';
 import meld from '../assets/sfx/meld.mp3';
+import mm_aussetzen from '../assets/sfx/mm_aussetzen.mp3';
+import mm_letzte from '../assets/sfx/mm_letzte.mp3';
+import mm_mau from '../assets/sfx/mm_mau.mp3';
+import mm_maumau from '../assets/sfx/mm_maumau.mp3';
+import mm_richtung from '../assets/sfx/mm_richtung.mp3';
+import mm_sieben from '../assets/sfx/mm_sieben.mp3';
+import mm_vergessen from '../assets/sfx/mm_vergessen.mp3';
+import mm_wunsch from '../assets/sfx/mm_wunsch.mp3';
 import msg from '../assets/sfx/msg.mp3';
 import nope from '../assets/sfx/nope.mp3';
 import ooh from '../assets/sfx/ooh.mp3';
@@ -157,6 +167,7 @@ export const URLS: Readonly<Record<SampleName, string>> = {
   horn,
   jduel,
   jfail_gi,
+  jfail_mm,
   jfail_pa,
   jfail_rm,
   jfail_sc,
@@ -173,6 +184,7 @@ export const URLS: Readonly<Record<SampleName, string>> = {
   jwin_cb,
   jwin_dk,
   jwin_gi,
+  jwin_mm,
   jwin_pa,
   jwin_rm,
   jwin_sc,
@@ -186,6 +198,14 @@ export const URLS: Readonly<Record<SampleName, string>> = {
   lidstack,
   lift,
   meld,
+  mm_aussetzen,
+  mm_letzte,
+  mm_mau,
+  mm_maumau,
+  mm_richtung,
+  mm_sieben,
+  mm_vergessen,
+  mm_wunsch,
   msg,
   nope,
   ooh,
@@ -293,6 +313,8 @@ export const GAIN: Readonly<Record<SampleName, number>> = {
   jduel: 0.91,
   // Gier: Futsch, beginnt mit der ausleiernden Tischmusik
   jfail_gi: 0.42,
+  // Mau-Mau: einen Haufen Karten ziehen
+  jfail_mm: 0.85,
   // Pasch: Pech (Streichen, nichts Gescheites), so laut wie jlose_*
   jfail_pa: 1.1,
   // Rommé: Pech, mit vielen Punkten auf der Hand erwischt
@@ -317,6 +339,8 @@ export const GAIN: Readonly<Record<SampleName, number>> = {
   jwin_dk: 0.92,
   // Gier: Krönung
   jwin_gi: 0.48,
+  // Mau-Mau: Krönung
+  jwin_mm: 0.54,
   // Pasch: Krönung wie jwin_sz
   jwin_pa: 0.88,
   jwin_rm: 0.88,
@@ -335,6 +359,22 @@ export const GAIN: Readonly<Record<SampleName, number>> = {
   lift: 0.25,
   // Rommé: Figur ausgelegt
   meld: 0.8,
+  // Mau-Mau: aussetzen, klingt zur Karte dazu
+  mm_aussetzen: 0.86,
+  // Mau-Mau: letzte Karte, nur auf Englisch
+  mm_letzte: 0.5,
+  // Mau-Mau: Ruf „Mau“
+  mm_mau: 0.28,
+  // Mau-Mau: alles los
+  mm_maumau: 0.29,
+  // Mau-Mau: andersrum, klingt zur Karte dazu
+  mm_richtung: 0.41,
+  // Mau-Mau: Sieben gelegt, der Kartenschlag ist schon darin
+  mm_sieben: 0.88,
+  // Mau-Mau: „Mau“ vergessen, der Kartenschlag ist schon darin
+  mm_vergessen: 0.32,
+  // Mau-Mau: Farbe gewünscht
+  mm_wunsch: 0.26,
   msg: 0.3,
   nope: 0.4,
   ooh: 1.1,
