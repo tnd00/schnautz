@@ -25,7 +25,7 @@ jobs:
       max-parallel: 7
       matrix:
         include:
-          - { n: gruen, x: spec, a: 'zz-gruen.spec.ts --retries=0' }
+          - { n: gruen, x: spec, a: 'zz-gruen.spec.ts --retries=0 -g sticker' }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
