@@ -104,6 +104,18 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+it('Mit einer neuen Verbindung gilt die Uhr des vorigen Gastgebers nicht mehr', async () => {
+  await beitritt();
+  const l = await amTisch();
+  await wait(4000);
+  l.hoert({ t: 'pong', at: Date.now() + 7000 });
+  expect(G.pings).toHaveLength(1);
+  l.close();
+  await wait(5000);
+  expect(wege()).toHaveLength(2);
+  expect(G.pings).toEqual([]);
+});
+
 it('Frage 87: Geht der Tisch unter einem Gast zu, meldet er der App kein `left`, er ging ja nicht selbst', async () => {
   // Sonst bekäme, wer den Tisch danach übernimmt, sofort alle Coins
   const left = vi.fn();

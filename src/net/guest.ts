@@ -569,6 +569,8 @@ function guestConnect(): void {
   }
   G.conn = conn;
   G.nonce = '';
+  // Ein anderer Gastgeber hat eine andere Uhr
+  G.pings = [];
   G.pending = true;
   G.tryAt = Date.now();
   clearConnTo();
