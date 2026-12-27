@@ -23,7 +23,11 @@ vi.mock('../../src/ui/taunts', async (orig) => ({
   },
 }));
 vi.mock('../../src/ui/sound', async (orig) => ({ ...(await orig<object>()), sfx: () => () => undefined }));
-vi.mock('../../src/ui/feedback', async (orig) => ({ ...(await orig<object>()), emit: () => undefined }));
+const gesagt = vi.hoisted(() => [] as (string | undefined)[]);
+vi.mock('../../src/ui/feedback', async (orig) => ({
+  ...(await orig<object>()),
+  emit: (_c: unknown, m: { taunt?: string }) => void gesagt.push(m.taunt),
+}));
 afterEach(() => void Object.assign(App, { me: '', view: null, holdUntil: 0 }));
 
 it('kein Platzhalter bleibt leer', () => {
@@ -81,4 +85,20 @@ it('kein Platzhalter bleibt leer', () => {
   expect(leer).toEqual([]);
   // Alle anderen Töpfe kamen vor, sonst prüfte der Test sie nicht. roWinOther holt bisher niemand
   expect(Object.keys(de.screen).filter((t) => !holt.has(t))).toEqual(['roWinOther']);
+});
+
+it('der Joker im letzten Zug der Runde kommt ohne Spruch, sonst läge er auf dem Blatt', () => {
+  const st = lage({ h: 'S8', p1: 'CK' }, { rounds: 3 });
+  const e = { n: 7, k: 'rodrop', p: 'p1', c: 'S8', swap: ['X1'] } as LogEntry;
+  const spruch = (phase: 'play' | 'end'): string | undefined => {
+    st.phase = phase;
+    const v = (App.view = sicht(st, (App.me = 'h')));
+    gesagt.length = 0;
+    roSays({ prev: v, v, fresh: [e], me: 'h', seqd: false }, e);
+    return gesagt[0];
+  };
+  expect(spruch('play')).toBe('roJokerOther');
+  expect(App.holdUntil).toBe(0);
+  expect(spruch('end')).toBe('');
+  expect(App.holdUntil).toBeGreaterThan(Date.now());
 });

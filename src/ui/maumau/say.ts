@@ -9,7 +9,7 @@ import { SUIT_NAME } from '../../content/texts/table';
 import { ffwdInLog } from '../../net/pace';
 import { App } from '../app';
 import { esc } from '../dom';
-import { emit, type Msg } from '../feedback';
+import { emit, holdForSmall, type Msg } from '../feedback';
 import { nameOf } from '../helpers';
 import { cueOf, type LevelCtx } from '../levels';
 import { sfx } from '../sound';
@@ -21,22 +21,16 @@ import { handCount, plays } from './logic';
 const whole = (v: View, pid: string, m: { text: string; mine: string }): string =>
   esc(`${nameOf(v, pid)} ${pid === App.me ? m.mine : m.text}`);
 
-/** So lange steht eine kleine Meldung (feedback.ts), am Rundenende wartet das Blatt sie ab */
-const SMALL_MS = 1900;
-
 export function mmSays(c: LevelCtx, e: LogEntry): void {
   const cue = cueOf(e, c);
   // Nach der Runde wartet das Blatt auf die Meldungen. Beim Vorspulen kommt keins, am Partieende wartet die Zeremonie
   const last = c.v.phase === 'end' && !ffwdInLog(c.v.log);
-  const wait = (): void => void (App.holdUntil = Math.max(App.holdUntil, Date.now() + SMALL_MS));
   const say = (m: Msg): void => {
     if (!cue) return;
     if (!last) return emit(cue, m);
     // Kleine dann ohne Spruch: Mit ihm stünden sie fast drei Sekunden, und er steht auf dem Blatt
     emit(cue, cue.level === 'big' ? { ...m, hold: 250 } : { ...m, taunt: '' });
-    wait();
-    // Kleine erscheinen erst nach dem Zeichnen, das dauert auf langsamen Geräten. Ab da zählt die Zeit
-    setTimeout(wait, 60);
+    holdForSmall();
   };
   const spruch = (pot: string, p: string, d: { n?: number; what?: string } = {}, self = 'Self'): string =>
     p === App.me ? taunt(pot + self, d, e.n) : taunt(`${pot}Other`, { name: nameOf(c.v, p), ...d }, e.n);

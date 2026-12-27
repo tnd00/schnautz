@@ -52,6 +52,7 @@ export interface GameSettingsDoc {
 
 /** AFK (2.9): after three timeouts in a row the AI keeps playing until you are back */
 const AFK = "Then the AI moves once for you, after three missed turns in a row it plays until you're back";
+const AFK3 = "after three missed turns in a row the AI plays until you're back";
 
 /** Subtitle for time per turn (src/game/clock.ts). */
 export function turnSub(s: number, game: GameKind): string {
@@ -69,9 +70,12 @@ export function turnSub(s: number, game: GameKind): string {
     case 'schnautz':
     case 'durak':
     case 'romme':
-    case 'maumau':
-    case 'gier':
       return AFK;
+    // As in the chapter "Time limit" (rules-doc.en.ts)
+    case 'maumau':
+      return `Then you draw automatically, ${AFK3}`;
+    case 'gier':
+      return `Then you're full, ${AFK3}`;
     default:
       return unreachable(game);
   }

@@ -560,7 +560,12 @@ export function deviationNotes(r: Rules, g: GameKind): DeviationNote[] {
       r.turnSecs
         ? {
             title: `${num(r.turnSecs)} s ${perTurn(g)}`,
-            text: 'Läuft die Zeit ab, zieht die KI einmal für dich.',
+            text:
+              g === 'maumau'
+                ? 'Läuft die Zeit ab, ziehst du von selbst.'
+                : g === 'gier'
+                  ? 'Läuft die Zeit ab, bist du satt.'
+                  : 'Läuft die Zeit ab, zieht die KI einmal für dich.',
             rule: 'turnSecs',
           }
         : { title: 'Ohne Zeitlimit', text: 'Niemand wird gehetzt, es läuft keine Uhr.', rule: 'turnSecs' },

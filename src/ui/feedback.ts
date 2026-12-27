@@ -786,6 +786,16 @@ export function holdForAnnouncements(extra = 250): void {
   App.holdUntil = Math.max(App.holdUntil, Date.now() + annLeft() + extra);
 }
 
+/**
+ * Nach einer kleinen Meldung am Rundenende: Das Blatt wartet, bis sie weg ist (ohne Spruch 1,7 s). Sie erscheint erst
+ * nach dem Zeichnen (emit), das dauert auf langsamen Geräten, deshalb zählt die Zeit ab da noch einmal.
+ */
+export function holdForSmall(): void {
+  const wait = (): void => void (App.holdUntil = Math.max(App.holdUntil, Date.now() + 1900));
+  wait();
+  setTimeout(wait, 60);
+}
+
 function annNext(): void {
   const o = ANN.q.shift();
   if (!o) {

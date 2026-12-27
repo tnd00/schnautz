@@ -7,7 +7,7 @@ import { RO_LINE, RO_SAY } from '../../content/texts/romme-say';
 import { ffwdInLog } from '../../net/pace';
 import { App } from '../app';
 import { esc } from '../dom';
-import { emit, type Msg, tellCue } from '../feedback';
+import { emit, holdForSmall, type Msg, tellCue } from '../feedback';
 import { nameOf } from '../helpers';
 import { cueOf, type LevelCtx } from '../levels';
 import { sfx } from '../sound';
@@ -15,21 +15,17 @@ import { taunt } from '../taunts';
 import { RO_OUT_MS } from './ceremony';
 import { handCount } from './logic';
 
-/** So lange steht eine kleine Meldung (feedback.ts), am Rundenende wartet das Blatt sie ab */
-const SMALL_MS = 1900;
-
 export function roSays(c: LevelCtx, e: LogEntry): void {
   const cue = cueOf(e, c);
   // Beim Vorspulen wartet das Blatt auf nichts
   const last = c.v.phase === 'end' && !ffwdInLog(c.v.log);
-  const wait = (): void => void (App.holdUntil = Math.max(App.holdUntil, Date.now() + SMALL_MS));
   const say = (m: Msg): void => {
     if (!cue) return;
-    emit(cue, last ? { ...m, hold: 250 } : m);
-    if (!last || cue.level === 'big') return;
-    wait();
-    // Kleine Meldungen erscheinen erst nach dem Zeichnen, das dauert auf langsamen Geräten. Ab da zählt die Zeit
-    setTimeout(wait, 60);
+    if (!last) return emit(cue, m);
+    if (cue.level === 'big') return emit(cue, { ...m, hold: 250 });
+    // Kleine dann ohne Spruch: Mit ihm stünden sie fast drei Sekunden und lägen auf dem Blatt
+    emit(cue, { ...m, taunt: '' });
+    holdForSmall();
   };
   const spruch = (pot: string, p: string, n?: number): string =>
     p === App.me ? taunt(`${pot}Self`, { n }, e.n) : taunt(`${pot}Other`, { name: nameOf(c.v, p), n }, e.n);
@@ -69,8 +65,7 @@ export function roSays(c: LevelCtx, e: LogEntry): void {
               ms: 1900,
             }
           : RO_SAY.out),
-        // „ausgemacht“ am Rundenende ohne Spruch, er steht gleich auf dem Blatt
-        taunt: last && !e.hand ? '' : spruch(e.hand ? 'roHand' : 'roOut', e.p),
+        taunt: spruch(e.hand ? 'roHand' : 'roOut', e.p),
         sfx: 'jout_rm',
       });
     }

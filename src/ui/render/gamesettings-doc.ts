@@ -55,6 +55,7 @@ export interface GameSettingsDoc {
 
 /** AFK (2.9): nach drei abgelaufenen Uhren hintereinander spielt die KI weiter, bis man wieder da ist */
 const AFK = 'Danach zieht die KI einmal für dich, nach drei verpassten Zügen am Stück, bis du wieder da bist';
+const AFK3 = 'nach drei verpassten Zügen am Stück spielt die KI, bis du wieder da bist';
 
 /**
  * Untertitel zur Zeit pro Zug. Doppelte Zeit gibt es nur in der Shithead-Tauschrunde und beim Ansehen zu Beginn jeder
@@ -75,9 +76,12 @@ export function turnSub(s: number, game: GameKind): string {
     case 'schnautz':
     case 'durak':
     case 'romme':
-    case 'maumau':
-    case 'gier':
       return AFK;
+    // Wie im Kapitel „Zeitlimit“ (rules-doc.ts)
+    case 'maumau':
+      return `Danach ziehst du von selbst, ${AFK3}`;
+    case 'gier':
+      return `Danach bist du satt, ${AFK3}`;
     default:
       return unreachable(game);
   }

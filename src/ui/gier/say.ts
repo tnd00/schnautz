@@ -9,7 +9,7 @@ import { GI_LINE, GI_SAY } from '../../content/texts/gier-say';
 import { ffwdInLog } from '../../net/pace';
 import { App } from '../app';
 import { esc } from '../dom';
-import { emit, type Msg } from '../feedback';
+import { emit, holdForSmall, type Msg } from '../feedback';
 import { nameOf } from '../helpers';
 import { cueOf, type LevelCtx, SAY } from '../levels';
 import { taunt } from '../taunts';
@@ -18,22 +18,15 @@ import { isFull } from './logic';
 const no = (c: string): number => Number(giKey(c).slice(1));
 const who = (v: View, id: string): string | null => (id === App.me ? null : nameOf(v, id));
 
-/** So lange steht eine kleine Meldung (feedback.ts), am Rundenende wartet das Blatt sie ab */
-const SMALL_MS = 1900;
-
 export function giSays(c: LevelCtx, e: LogEntry): void {
   const cue = cueOf(e, c);
   if (!cue) return;
   const last = c.v.phase === 'end';
-  const wait = (): void => void (App.holdUntil = Math.max(App.holdUntil, Date.now() + SMALL_MS));
   const say = (m: Msg): void => {
     if (!last || cue.level === 'big') return emit(cue, { ...m, hold: 250 });
     // Am Rundenende kleine Meldungen ohne Spruch, mit ihm stünden sie fast drei Sekunden
     emit(cue, { ...m, taunt: '' });
-    if (ffwdInLog(c.v.log)) return;
-    wait();
-    // Sie erscheinen erst nach dem Zeichnen, das dauert auf langsamen Geräten. Ab da zählt die Zeit
-    setTimeout(wait, 60);
+    if (!ffwdInLog(c.v.log)) holdForSmall();
   };
   const spruch = (pot: string, p: string, n?: number): string =>
     p === App.me ? taunt(`${pot}Self`, { n }, e.n) : taunt(`${pot}Other`, { name: nameOf(c.v, p), n }, e.n);

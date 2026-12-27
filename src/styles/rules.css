@@ -40,7 +40,6 @@
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
 }
 @media (hover: hover) {
   #modal .rtab:hover {
