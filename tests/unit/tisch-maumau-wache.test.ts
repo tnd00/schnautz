@@ -445,6 +445,17 @@ describe('Mau-Mau am nativen Tisch', () => {
     ok(voll, { type: 'mmdraw' });
     expect(sagt(voll, 'p1', 'mmdraw')).toBe('zieht 2 Karten');
     expect(spruch).toBeTruthy();
+    // „Mau“ vergessen: Auch die Strafe kann kleiner ausfallen, dann passt kein Spruch mit „zwei Karten“
+    for (const [deck, rest, spruchDa] of [
+      ['', ', aber es gibt keine Karten mehr', false],
+      ['C7', ' und zieht 1 Karte', false],
+      ['C7 C8', ' und zieht 2 Karten', true],
+    ] as const) {
+      const st = lage(['HK C10', 'H10', 'D9 DA'], { deck, late: ['p1'] });
+      ok(st, { type: 'mmlate', p: 'p1' }, 'h');
+      expect(sagt(st, 'h', 'mmforgot')).toBe(`hat „Mau“ vergessen${rest}`);
+      expect(!!spruch, `Spruch bei „${deck}“`).toBe(spruchDa);
+    }
     const zwei = lage(['H8 CK CA', 'S7 CD']);
     zwei.phase = 'lobby';
     expect(addPlayer(zwei, 'z', 'Zoe')).toBeNull();
