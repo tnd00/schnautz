@@ -124,6 +124,13 @@ const tischFunde = (page: Page): Promise<string[]> =>
         for (const d of k.slice(i + 1)) if (cut(r, box(d))) out.push(`${heisst(c)} bei ${wo} liegt auf ${heisst(d)}`);
       });
     }
+    // Was bei der Zielwahl zu tun ist, steht ganz in der Knopfzeile
+    for (const h of alle('#me .actions .hint')) {
+      const r = box(h);
+      const a = box(h.parentElement!);
+      if (r.top < a.top - 1 || r.bottom > a.bottom + 1 || r.right > a.right + 1) out.push('Satz zur Wahl ragt hinaus');
+      if (a.height > 60) out.push(`Satz zur Wahl macht die Knopfzeile ${a.height.toFixed(0)} px hoch`);
+    }
     // Jeder Text in Knopf und Pille für sich: Unter dem Ruf steht gewollt eine zweite Zeile
     for (const b of alle('#me .actions .btn, #me .mehead .pill')) {
       const w = document.createTreeWalker(b, NodeFilter.SHOW_TEXT);

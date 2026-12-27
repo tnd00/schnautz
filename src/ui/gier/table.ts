@@ -24,6 +24,7 @@ import {
   deckCount,
   drawMove,
   GI,
+  giSpecial,
   isFull,
   late,
   mine,
@@ -220,7 +221,11 @@ export function giBtns(v: View): BarButton[] {
 
 export function giBar(v: View): BarModel | null {
   const btns = giBtns(v);
-  return v.phase === 'play' ? { btns, slots: 2, cls: 'gibar' } : null;
+  if (v.phase !== 'play') return null;
+  // Bei der Zielwahl steht auf den freien Plätzen, was zu tun ist. Der Vorleser hat den Satz schon aus dem Status
+  if (!GI.show && picking(v))
+    return { btns, cls: 'gibar slots', extra: `<p class="hint" aria-hidden="true">${esc(giSpecial(v))}</p>` };
+  return { btns, slots: 2, cls: 'gibar' };
 }
 
 export function giMe(v0: View): MeModel | MeOut | null {

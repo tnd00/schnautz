@@ -289,6 +289,21 @@
     width: min(460px, 100%);
     margin-inline: auto;
   }
+  & .actions:has(> .hint) {
+    grid-template-columns: 2fr 3fr;
+  }
+  & .actions .hint {
+    align-self: center;
+    margin: 0;
+    color: inherit;
+    font-size: 13px;
+    font-weight: 650;
+    line-height: 1.2;
+    text-wrap: balance;
+    &:only-child {
+      grid-column: 1 / -1;
+    }
+  }
   & .actions .btn {
     display: flex;
     flex-direction: column;
