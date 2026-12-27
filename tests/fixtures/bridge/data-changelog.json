@@ -278,9 +278,7 @@
         },
         {
           "h": "Englisch",
-          "items": [
-            "Wer auf Englisch spielt, liest jetzt auch die Updates und „Melden oder blockieren“ auf Englisch."
-          ]
+          "items": ["Wer auf Englisch spielt, liest jetzt auch die Updates und „Melden oder blockieren“ auf Englisch."]
         }
       ]
     },
@@ -558,9 +556,7 @@
         },
         {
           "h": "App",
-          "items": [
-            "In der App steht in der Liste offener Tische die Figur des Gastgebers."
-          ]
+          "items": ["In der App steht in der Liste offener Tische die Figur des Gastgebers."]
         },
         {
           "h": "Klänge",
@@ -592,15 +588,11 @@
         },
         {
           "h": "Kosmetik",
-          "items": [
-            "Wer Premium hat, trägt am Tisch und im Ergebnis eine kleine Krone neben dem Namen."
-          ]
+          "items": ["Wer Premium hat, trägt am Tisch und im Ergebnis eine kleine Krone neben dem Namen."]
         },
         {
           "h": "App",
-          "items": [
-            "Beim Beitreten zeigt die App ihren eigenen Wartebildschirm, hell oder dunkel."
-          ]
+          "items": ["Beim Beitreten zeigt die App ihren eigenen Wartebildschirm, hell oder dunkel."]
         }
       ]
     },
@@ -629,9 +621,7 @@
         },
         {
           "h": "Pasch",
-          "items": [
-            "Für jeden Wurf gibt es 30 Sekunden, in der ersten Runde 20."
-          ]
+          "items": ["Für jeden Wurf gibt es 30 Sekunden, in der ersten Runde 20."]
         }
       ]
     },
@@ -679,9 +669,7 @@
         },
         {
           "h": "Schneller",
-          "items": [
-            "Die Seite startet wieder ein Stück schneller, die Sprüche laden erst, wenn Zeit dafür ist."
-          ]
+          "items": ["Die Seite startet wieder ein Stück schneller, die Sprüche laden erst, wenn Zeit dafür ist."]
         }
       ]
     },
@@ -880,9 +868,7 @@
       "groups": [
         {
           "h": "Besser",
-          "items": [
-            "Auch ältere Einträge hier unter Updates nutzen jetzt dieselben Begriffe wie das Spiel."
-          ]
+          "items": ["Auch ältere Einträge hier unter Updates nutzen jetzt dieselben Begriffe wie das Spiel."]
         }
       ]
     },
@@ -903,9 +889,7 @@
         },
         {
           "h": "Besser",
-          "items": [
-            "Die Datenschutzseite erklärt offene Tische und Meldungen."
-          ]
+          "items": ["Die Datenschutzseite erklärt offene Tische und Meldungen."]
         }
       ]
     },
@@ -916,9 +900,7 @@
       "groups": [
         {
           "h": "Neu",
-          "items": [
-            "Ganz unten unter Updates steht jetzt, welche Daten Schnautz speichert und wofür."
-          ]
+          "items": ["Ganz unten unter Updates steht jetzt, welche Daten Schnautz speichert und wofür."]
         },
         {
           "h": "Besser",
@@ -999,9 +981,7 @@
       "groups": [
         {
           "h": "Neu",
-          "items": [
-            "Zwei neue Reaktionen, 🤝 und 🙏."
-          ]
+          "items": ["Zwei neue Reaktionen, 🤝 und 🙏."]
         },
         {
           "h": "Besser",
@@ -1609,9 +1589,7 @@
         },
         {
           "h": "Schnautz",
-          "items": [
-            "Wer die letzte Runde verloren hat, fängt an."
-          ]
+          "items": ["Wer die letzte Runde verloren hat, fängt an."]
         },
         {
           "h": "Besser",
