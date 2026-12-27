@@ -28,7 +28,7 @@ export const dran = (st: State): string => st.players[st.turn].id;
 export const act = (st: State, pid: string, a: MmAction, rng: Rng = rngF(9)): ActResult => spiel(st, pid, a, rng);
 export const sicht = (st: State, pid: string): View => viewFor(st, pid);
 /** Nur der Kern, ohne Zähler und Momente drumherum: für sehr viele Schritte */
-export const direkt = (st: State, pid: string, a: MmAction, rng: Rng): ActResult =>
+export const direkt = (st: State, pid: string, a: MmAction, rng?: Rng): ActResult =>
   mmLogic.move(st, pid, pIdx(st, pid), a, rng);
 /** Nur der Teil von Mau-Mau, für viele Schritte: `viewFor` kopiert jedes Mal den ganzen Verlauf */
 export const leicht = (st: State, pid: string): View =>
