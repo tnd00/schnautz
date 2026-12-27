@@ -6,7 +6,7 @@ import { labelNet, showScreen } from '../screens';
 import { rememberGame } from '../start';
 import { renderBetModal } from './bets';
 import { renderEmotes } from './emotes';
-import { renderLegend } from './legend';
+import { renderLegend } from '../legend';
 import { renderLobby } from './lobby';
 import { renderLog } from './log';
 import { clearSwapGrid } from './shithead';

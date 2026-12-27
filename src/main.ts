@@ -19,6 +19,7 @@ import { picsLoading } from './ui/pics';
 import { landLoading } from './ui/toss';
 import { symbolsLoading } from './ui/symbols';
 import { signPicsLoading } from './ui/sign';
+import { legendLoading } from './ui/legend';
 import { loadIce } from './net/ice';
 import { cleanCode } from './net/ids';
 import { isApp } from './ui/native';
@@ -97,6 +98,7 @@ window.addEventListener('vite:preloadError', (e) => {
     tauntsLoading() ||
     symbolsLoading() ||
     signPicsLoading() ||
+    legendLoading() ||
     picsLoading() ||
     landLoading()
   )

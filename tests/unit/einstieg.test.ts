@@ -76,6 +76,16 @@ describe('Einstiegsstück', () => {
     expect(SOURCES.find((s) => s.f === 'native/tisch/index.ts')?.text).toMatch(/import\('\.\/cabo'\)/);
   });
 
+  it('lädt den Text der Legende nur nach, für den Tisch über src/ui/legend.ts und mit den Regeln', () => {
+    const hits = staticImports(/(?:^|\/)(?:render|\.)\/legend$/).map((h) => h.split(':')[0]!);
+    // ./legend meint außerhalb von render/ den Halter im Einstieg
+    expect(
+      hits.filter((f) => f.startsWith('ui/render/') && !/\/(?:rules|rules-doc|legend-romme)(?:\.en)?\.ts$/.test(f)),
+    ).toEqual([]);
+    expect(staticImports(/render\/legend$/)).toEqual([]);
+    expect(SOURCES.find((s) => s.f === 'ui/legend.ts')?.text).toContain("import('./render/legend')");
+  });
+
   it('lädt die Legende von Rommé nur mit den Regeln und mit dem Stück', () => {
     // Auch ohne `from`, die Datei trägt sich beim Laden selbst ein
     const hits = SOURCES.filter((s) => /^import (?:[^;]* from )?'[^']*legend-romme'/m.test(s.text)).map((s) => s.f);

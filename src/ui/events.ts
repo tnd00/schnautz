@@ -49,7 +49,7 @@ import { myTurn, pById } from './helpers';
 import { isApp } from './native';
 import { renderEmotes } from './render/emotes';
 import { render } from './render/index';
-import { legendOn, renderLegend } from './render/legend';
+import { legendOn, renderLegend } from './legend';
 import { fitLobby, renderLobby, turnLabel, turnText } from './render/lobby';
 import { openGameSettings, resetRulesFor } from './render/gamesettings';
 import { renderLog } from './render/log';

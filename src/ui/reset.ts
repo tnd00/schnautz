@@ -2,7 +2,7 @@ import { resetBots } from '../net/bots';
 import { stopHostClocks } from '../net/host';
 import { App } from './app';
 import { resetAnnouncements } from './feedback';
-import { resetLegend } from './render/legend';
+import { resetLegend } from './legend';
 import { resetLog } from './render/log';
 import { resetSeq } from './shithead/sequence';
 import { resetWin } from './shithead/window';

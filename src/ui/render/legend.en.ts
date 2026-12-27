@@ -21,22 +21,15 @@ import {
   shWinMs,
 } from '../../game/constants';
 import type { GameKind, Rules, View } from '../../game/types';
-import { $, esc, isMobile } from '../dom';
-import { LS } from '../storage';
+import { esc } from '../dom';
 import { unreachable } from '../../game/games';
 
 export type LegendItem = [badge: string, title: string, text: string, style?: 'e' | 'r'];
 
-/** On by default on desktop, closed by default on mobile. */
 /** Legende von Rommé, trägt sich aus legend-romme.ts ein: mit dem Tisch und mit den Regeln */
 let legendRomme: ((rules: Rules) => LegendItem[]) | null = null;
 export function addLegendRomme(f: (rules: Rules) => LegendItem[]): void {
   legendRomme = f;
-}
-
-export function legendOn(mobile: boolean): boolean {
-  const x = LS.get<boolean | null>(mobile ? 'legendM' : 'legend', null);
-  return x == null ? !mobile : x;
 }
 
 export function legendItems(game: GameKind, rules: Rules): LegendItem[] {
@@ -336,27 +329,10 @@ export function legendTitle(game: GameKind): string {
   }
 }
 
-function legendHTML(v: View, mobile: boolean): string {
-  const on = legendOn(mobile);
+export function legendHTML(v: View, mobile: boolean, on: boolean): string {
   let h =
     `<div class="legend-h"><span>${legendTitle(v.game)}</span>` +
     `<button type="button" data-act="legend" data-m="${mobile ? 1 : 0}">${on ? 'hide' : 'show'}</button></div>`;
   if (on) h += legendGrid(v.game, v.rules);
   return h;
-}
-
-let lastKey: string | null = null;
-
-/** Redraws the legend only when game, rules, toggle or screen width changed. */
-export function renderLegend(v: View, force = false): void {
-  const mobile = isMobile();
-  // The legend only depends on the game and its rules
-  const key = v.game + JSON.stringify(v.rules) + legendOn(mobile) + mobile;
-  if (!force && lastKey === key) return;
-  lastKey = key;
-  $('#legend').innerHTML = legendHTML(v, mobile);
-}
-
-export function resetLegend(): void {
-  lastKey = null;
 }

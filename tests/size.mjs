@@ -51,6 +51,7 @@ import { gzipSync } from 'node:zlib';
 // 2.35.0 (26.12.2026): Rommé, vor allem die Prüfung beim Gast, Regelschalter und KI-Takt, 188,4 kB belegt. Sätze, Gründe
 // und Legende laden mit dem Stück. Mit der Spielshow (+0,9) sind 189,3 kB belegt. Grenze 190 kB, damit ist die
 // Freigabe des Users vom 23.12.2026 ausgeschöpft
+// 27.12.2026: Seit Tisch und KI von Durak nachladen, sind 183,1 kB belegt, mit der nachgeladenen Legende 179 kB
 const LIMITS = { js: 190, css: 44, legacy: 4 };
 
 const args = process.argv.slice(2);
