@@ -125,7 +125,9 @@ describe('Am Tisch', () => {
     expect(roSeat(v, p1)).toMatchObject({ say: expect.stringContaining('2 Karten, 20 Punkte, 2 Bollen') as string });
     expect(roSeat(v, p1)!.value).toMatch(/ · <i class="sg"[^>]*>.+<\/i>2/);
     expect(roMe(v)).toMatchObject({
-      head: { pill: expect.stringMatching(/title="[^"]*2 Bollen">[^<]*, <i class="sg"[^>]*>.+<\/i>2</) as string },
+      head: {
+        pill: expect.stringMatching(/title="[^"]*2 Bollen"><span>.+ · <i class="sg"[^>]*>.+<\/i>2<\/span></) as string,
+      },
     });
     expect(roSheet(v)!.rows.map((r) => [r.id, /\d Bollen/.exec(r.core)?.[0]])).toEqual([
       ['h', '2 Bollen'],

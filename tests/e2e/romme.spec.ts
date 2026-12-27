@@ -28,7 +28,8 @@ type Fall = 'leer' | 'voll' | 'hand' | 'klopfen';
 
 /**
  * Tisch zu sechst, ich bin dran und habe gezogen. `leer`: alle anderen mit einer Karte, also Etikett an jeder Kachel. `voll`: 18
- * Figuren mit 72 Karten, `hand`: 20 Handkarten. Diese beiden in Runde 5 von 5 mit dreistelligen Punkten und Bollen bei allen
+ * Figuren mit 72 Karten, `hand`: 20 Handkarten. Diese beiden in Runde 5 von 5 mit dreistelligen Punkten und Bollen bei
+ * allen, ich trage dazu Krone und Avatar
  */
 const stelle = (page: Page, fall: Fall): Promise<void> =>
   page.evaluate((fall) => {
@@ -74,6 +75,10 @@ const stelle = (page: Page, fall: Fall): Promise<void> =>
     const je = (n: number): Record<string, number> => Object.fromEntries(ids.map((id) => [id, n]));
     st.rules.ro = { ...st.rules.ro!, rounds: spaet ? 5 : 1 };
     Object.assign(S, { r: spaet ? 5 : 1, sum: je(spaet ? 345 : 0), bollen: je(spaet ? 4 : 0) });
+    st.reigns = spaet ? { romme: { win: s.App.me, lose: null, game: 'romme' } } : {};
+    const ich = st.players.find((p) => p.id === s.App.me)!;
+    if (spaet) ich.cosm = { vis: true, avatar: 'narr' };
+    else delete ich.cosm;
     S.drew = { from: 'deck' };
     S.base = { hand: [...S.P[s.App.me]], figs: structuredClone(figs) };
     S.t++;
@@ -96,12 +101,19 @@ const pillenFunde = (page: Page): Promise<string[]> =>
     const mit = !!App.view?.ro?.bollen?.[App.me];
     for (const x of document.querySelectorAll<HTMLElement>('#opps > .opp .val, #me .mehead .pill')) {
       const o = x.closest<HTMLElement>('.opp, .mehead')!;
-      if (mit && !/🟤\d/.test(x.textContent!)) out.push(`Bollen fehlen: „${x.textContent}“`);
+      // Das Zeichen ist ein Bild, bis es geladen ist ein Emoji, beides im selben Kasten
+      if (mit && !/class="sg".*<\/i>\d/.test(x.innerHTML)) out.push(`Bollen fehlen: „${x.textContent}“`);
       if (x.offsetWidth > o.clientWidth || x.scrollWidth > x.clientWidth + 1)
         out.push(`„${x.textContent}“ ${x.offsetWidth} px breit, Platz ist ${o.clientWidth}`);
+      const bild = x.querySelector<HTMLElement>('.sg');
+      if (bild && Math.abs(bild.offsetWidth - bild.offsetHeight) > 1)
+        out.push(`Bild gestaucht, ${bild.offsetWidth} mal ${bild.offsetHeight}`);
       const r = document.createRange();
       r.selectNodeContents(x);
-      if (new Set([...r.getClientRects()].map((y) => Math.round(y.bottom / 6))).size > 1)
+      // Nach der Mitte: Bild und Text enden in derselben Zeile verschieden tief
+      const zeilen = [...r.getClientRects()].filter((y) => y.height);
+      const mitten = zeilen.map((y) => y.top + y.height / 2);
+      if (Math.max(...mitten) - Math.min(...mitten) > Math.min(...zeilen.map((y) => y.height)) / 2)
         out.push(`„${x.textContent}“ bricht um`);
     }
     return out;
@@ -299,6 +311,11 @@ for (const look of ['sticker', 'legacy', 'dunkel']) {
     const page = errors.watch(await ctx.newPage(), 'handy');
     await tischZuSechst(page);
     await miss(page, PHONE, `handy-${look}`);
+    // Anzeigezoom am iPhone: nur die Zeilen mit Karten, Punkten und Bollen
+    await stelle(page, 'hand');
+    await page.setViewportSize({ width: 320, height: 568 });
+    await expect(page.locator('#me .mehead :is(.reign, .avi)')).toHaveCount(2);
+    await expect.poll(() => pillenFunde(page), { timeout: 3000 }).toEqual([]);
     expect(errors.list).toEqual([]);
   });
 }

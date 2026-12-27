@@ -19,7 +19,7 @@ import { setNet } from '../ui/screens';
 import { clearBackMark } from '../ui/update';
 import { SEAT } from '../content/texts/seat';
 import { hostNote } from '../ui/effects';
-import { G, guestStart, guestStop, hostGone, sendToHost } from './guest';
+import { dropHeir, G, guestStart, guestStop, hostGone, sendToHost } from './guest';
 import {
   dropKnock,
   H,
@@ -428,7 +428,7 @@ export async function hostLost(lost: number, notFound: boolean, ms: number): Pro
   const v = G.last;
   if (!v || App.role !== 'guest' || taking || G.stopped) return;
   if (mayGoOn()) return heirTake();
-  G.heir = null;
+  dropHeir();
   const heirs = heirsOf(v);
   let rank = heirs.indexOf(App.me);
   const net = forCoins(v) ? guestNet() : null;

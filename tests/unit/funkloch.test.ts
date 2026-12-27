@@ -1148,4 +1148,29 @@ describe('Frage 106: Fälle aus der Durchsicht vom 27.12.', () => {
     await warte(3000);
     expect([alles(lena), meldungen(ben)]).toEqual([OHNE, [ABBRUCH]]);
   });
+
+  it.each([true, false])(
+    'Ohne Netz gleich die nächste Partie mit KIs (um Coins: %s): Das alte Ergebnis geht nicht gegen den Abbruch hinaus',
+    async (einsatz) => {
+      const [lena, ben] = await tisch('Lena', 'Ben');
+      funkloch(lena);
+      await warte(20_000);
+      zuEnde(lena, lena, ben);
+      await warte(3000);
+      act(lena, { type: 'tolobby' });
+      await hatCode(ben);
+      await warte(100_000);
+      const { rules } = lena.H.st!;
+      rules.open = false;
+      delete rules.locked;
+      const { act: tu } = await import('../../src/game/actions');
+      if (!einsatz) rules.stake = 0;
+      for (const type of ['addbot', 'start'] as const)
+        expect(bei(lena, () => tu(lena.H.st!, lena.id, { type }))).toBeNull();
+      bei(lena, lena.commit);
+      await warte(15_000);
+      expect(lena.H.st!.evening!.starts).toBe(2);
+      expect([alles(lena), meldungen(ben)]).toEqual([OHNE, [ABBRUCH]]);
+    },
+  );
 });

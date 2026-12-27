@@ -169,8 +169,8 @@ function gameCard(v: View, g: GameKind, host: boolean, slap: boolean): string {
     `<span class="lg-mark" aria-hidden="true">${sym(MARK[g])}</span>` +
     `<span class="lg-name">${name}</span><span class="lg-aka">${AKA[g]}</span>`;
   // W28: Gäste stimmen mit einem Tipp auf die Karte ab, gewählt wird weiter beim Gastgeber. Ein offener Tisch kennt
-  // keine Abstimmung (vote.fixed, W66)
-  const fixed = !!v.rules.open;
+  // keine Abstimmung (vote.fixed, W66). `fixed` am privaten Tisch heißt in der App „Nur ein Spiel“
+  const fixed = !!v.rules.open || !!v.rules.fixed;
   const votes = fixed ? 0 : Object.values(v.votes ?? {}).filter((x) => x === g).length;
   const mine = !fixed && v.votes?.[App.me] === g;
   const face = host

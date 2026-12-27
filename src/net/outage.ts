@@ -148,7 +148,8 @@ export async function resultSure(st: State, conns: typeof H.conns): Promise<'yes
     const here = H.st === st;
     if (!here && App.role === 'guest' && App.code === code) return 'guest';
     if (here) look(st, H.conns);
-    if (N.seen >= from && !N.proof && N.gap < RIVAL_MS) return 'yes';
+    // Mit der nächsten Partie misst look() neu, das sagt nichts mehr über diese
+    if (N.n === n && N.seen >= from && !N.proof && N.gap < RIVAL_MS) return 'yes';
     const now = Date.now();
     if (!here && (N.proof || N.gap >= RIVAL_MS || now - from > ASK_MS)) return 'no';
     if (now - asked >= ASK_GAP_MS) {

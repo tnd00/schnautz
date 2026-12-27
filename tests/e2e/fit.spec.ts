@@ -377,6 +377,16 @@ test(named('Lobby mit Chat, Stimmen und langen Namen passt am Handy und am PC'),
     await resize(host, s);
     await check(host, `Gastgeber ${s}`, ['.lfoot', '.lgo-start', '.lchat', '.lgc.g-durak .lgc-votes']);
   }
+  // „Nur ein Spiel“ aus der App: Der Gast kann nicht mehr abstimmen, die Stimme von vorher ist nicht zu sehen
+  await lobbyTab(guest, 'game');
+  await host.evaluate(() => {
+    const s = window.__schnautz!;
+    const e = s.act(s.H.st!, s.App.me, { type: 'rules', rules: { fixed: true } });
+    if (e) throw new Error(JSON.stringify(e));
+    s.hostCommit();
+  });
+  await expect(guest.locator('[data-act=vote], .lgc-votes')).toHaveCount(0);
+  await expect(guest.locator('.lgc.g-durak')).toBeVisible();
   expect(errors.list).toEqual([]);
 });
 
