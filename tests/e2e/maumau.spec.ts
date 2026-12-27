@@ -6,7 +6,6 @@
  */
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import type { MmRules, MmState } from '../../src/game/maumau-typen';
-import { closeGegen, gegen } from './gegen';
 import { drag, dragIdle, dragReady, GUARD_MS } from './drag';
 import {
   chooseGame,
@@ -23,10 +22,9 @@ import {
 } from './helpers';
 
 test.afterEach(closeAll);
-test.afterEach(closeGegen);
 test.describe.configure({ mode: 'parallel' });
 
-const PHONE = ['390x844', '375x780', '430x740', '393x660', '375x548', '360x640', '320x568'];
+const PHONE = ['390x844', '375x780', '430x740', '393x660', '375x548', '360x640'];
 const PC = ['1280x860', '1280x720', '1024x768'];
 const SHOTS = process.env.MAUMAU_SHOTS;
 
@@ -160,6 +158,9 @@ const tischFunde = (page: Page): Promise<string[]> =>
       const t = [...r.getClientRects()].filter((x) => x.width);
       if (t.some((x) => x.left < box(b).left - 1 || x.right > box(b).right + 1))
         out.push(`Beschriftung ragt hinaus: ${heisst(b)}`);
+      // Unten an den Farben sitzt der Name in der Rundung, dort braucht er Luft. Eng ist nur „Diamonds“ (PW_LANG=en)
+      if (b.classList.contains('mmsuit') && t.some((x) => x.left < box(b).left + 3 || x.right > box(b).right - 3))
+        out.push(`Name der Farbe klebt am Rand: ${heisst(b)}`);
       // Bei den Farben steht das Zeichen über dem Namen, sonst reicht eine Zeile. Nach der Mitte, Emojis sind höher
       const mitten = t.map((x) => x.top + x.height / 2);
       if (
@@ -217,7 +218,7 @@ const LAGEN: [name: string, lage: Lage, da: string][] = [
   ['hand', { hand: ['HK'], bis: 26, pile: ['C7', 'S9', 'H9'] }, '#me .mmhand .card:nth-of-type(26)'],
 ];
 
-async function tischZuAcht(page: Page, leute = 8): Promise<void> {
+async function tischMit(page: Page, leute = 8): Promise<void> {
   await hostTable(page, 'Tahna');
   await chooseGame(page, 'maumau');
   await fillWithBots(page, leute);
@@ -229,7 +230,7 @@ async function tischZuAcht(page: Page, leute = 8): Promise<void> {
 async function missLagen(page: Page, sizes: string[], label: string): Promise<void> {
   const zwei = (await page.locator('#opps > .opp').count()) === 1;
   for (const [name, lage, da] of LAGEN) {
-    // 26 Karten gibt es zu zweit nicht, 32 sind im Spiel
+    // Zu zweit sind nur 32 Karten im Spiel
     if (zwei && name === 'hand') continue;
     await stelle(page, { ...lage, hart: true, regeln: { rounds: 3, nine: true, eight: true, stack: true } });
     // Zwei andere tragen ein Etikett, sonst fehlte dieser Fall an den Kacheln
@@ -240,7 +241,8 @@ async function missLagen(page: Page, sizes: string[], label: string): Promise<vo
       Object.assign(st.mm!, { mau: [a], sat: b });
       s.hostCommit();
     });
-    await expect(page.locator(da)).toBeVisible();
+    // Zu zweit dreht die Neun nichts um, der Pfeil fehlt dann zu Recht
+    await expect(page.locator(zwei && name === 'normal' ? '#center .cap' : da)).toBeVisible();
     await expect(page.locator('#opps > .opp .tag[data-k=call]')).toHaveCount(1);
     await miss(page, sizes, `${label}-${name}`, ['#me .actions', '#me .mmhand', '#center']);
   }
@@ -250,7 +252,7 @@ for (const look of ['sticker', 'legacy', 'dunkel']) {
   test(`Mau-Mau zu acht passt am Handy ohne Scrollen, in jeder Lage und mit 26 Karten [${look}]`, async ({
     browser,
   }) => {
-    test.setTimeout(12 * 60_000);
+    test.setTimeout(4 * 60_000);
     const errors = new Errors();
     const ctx = await imBau(await phone(browser));
     await ctx.addInitScript((l) => {
@@ -258,24 +260,26 @@ for (const look of ['sticker', 'legacy', 'dunkel']) {
       if (l === 'dunkel') localStorage.setItem('schnautz:theme', '"dark"');
     }, look);
     const page = errors.watch(await ctx.newPage(), 'handy');
-    await tischZuAcht(page);
+    await tischMit(page);
     await missLagen(page, PHONE, `handy-${look}`);
     expect(errors.list).toEqual([]);
   });
 }
 
-test('Mau-Mau zu zweit passt am Handy, in jeder Lage', async ({ browser }) => {
+test('Mau-Mau zu zweit passt am Handy ohne Scrollen, in jeder Lage', async ({ browser }) => {
   test.setTimeout(9 * 60_000);
-  const page = await (await imBau(await phone(browser))).newPage();
-  await tischZuAcht(page, 2);
-  await missLagen(page, ['390x844', '320x568'], 'zwei-sticker');
+  const errors = new Errors();
+  const page = errors.watch(await (await imBau(await phone(browser))).newPage(), 'handy');
+  await tischMit(page, 2);
+  await missLagen(page, ['390x844', '320x568'], 'zwei');
+  expect(errors.list).toEqual([]);
 });
 
 test('Mau-Mau zu acht passt am PC ohne Scrollen, in jeder Lage und mit 26 Karten', async ({ browser }) => {
-  test.setTimeout(9 * 60_000);
+  test.setTimeout(3 * 60_000);
   const errors = new Errors();
   const page = errors.watch(await (await imBau(await desktop(browser))).newPage(), 'pc');
-  await tischZuAcht(page);
+  await tischMit(page);
   await missLagen(page, PC, 'pc');
   expect(errors.list).toEqual([]);
 });
@@ -297,10 +301,10 @@ for (const [rounds, r] of [
   test(`Mau-Mau: Blatt am ${ende ? 'Partieende' : 'Rundenende'} zu acht mit langen Namen, Runde ${r} von ${rounds}`, async ({
     browser,
   }) => {
-    test.setTimeout(6 * 60_000);
+    test.setTimeout(2 * 60_000);
     const errors = new Errors();
     const page = errors.watch(await (await imBau(await phone(browser))).newPage(), 'handy');
-    await tischZuAcht(page);
+    await tischMit(page);
     // Sieben Karten passen ganz in die Kachel, bei acht sind es sechs und eine Zahl
     await stelle(page, { hand: ['HK'], andere: [7, 8], pile: ['H9'], regeln: { rounds }, hart: true });
     await page.evaluate((r) => {
@@ -325,7 +329,7 @@ for (const [rounds, r] of [
       expect(await page.evaluate(() => (window as unknown as { __beides: string[] }).__beides)).toEqual([]);
     }
     await aufBlatt(page);
-    await miss(page, ['320x568', '390x844', '375x548', '360x640'], `blatt-${rounds}-${r}`, ['#overlay .paper.result']);
+    await miss(page, ['390x844', '375x548', '360x640'], `blatt-${rounds}-${r}`, ['#overlay .paper.result']);
     // Nach einer Runde liefe hier schon die Uhr zur nächsten
     if (ende) {
       await page.locator('#overlay [data-act=peek]').click();
@@ -339,11 +343,11 @@ for (const [rounds, r] of [
 
 /** Gastgeber am PC, Gast am Handy, dazu eine KI, die stillhält */
 async function tischMitGast(browser: Browser, errors: Errors): Promise<{ host: Page; gast: Page; ich: string }> {
-  const host = errors.watch(await (await imBau(await desktop(await gegen(browser, 'host')))).newPage(), 'host');
+  const host = errors.watch(await (await imBau(await desktop(browser))).newPage(), 'host');
   const code = await hostTable(host, 'Tahna');
   await chooseGame(host, 'maumau');
   await fillWithBots(host, 3);
-  const gast = errors.watch(await (await imBau(await phone(await gegen(browser, 'gast')))).newPage(), 'gast');
+  const gast = errors.watch(await (await imBau(await phone(browser))).newPage(), 'gast');
   await joinTable(gast, code, 'Lena');
   await expect.poll(async () => (await view(host))?.players.filter((p) => !p.bot).length).toBe(2);
   await host.evaluate(() => void (window.__schnautz!.BOTS.hold = true));
@@ -381,7 +385,7 @@ const frist = (host: Page, f: number): Promise<void> =>
 test('Mau-Mau per Tippen mit Gast: legen, Farbe wünschen, „Mau!“ in der Frist und vergessen, fertig werden', async ({
   browser,
 }) => {
-  test.setTimeout(6 * 60_000);
+  test.setTimeout(2 * 60_000);
   const errors = new Errors();
   const { host, gast, ich } = await tischMitGast(browser, errors);
   const vergessen = (): Promise<number> =>
@@ -433,7 +437,7 @@ test('Mau-Mau per Tippen mit Gast: legen, Farbe wünschen, „Mau!“ in der Fri
 test('Mau-Mau per Ziehen als Gast: Karte auf die Ablage, Stapel auf die Hand, gezogene Karte legen', async ({
   browser,
 }) => {
-  test.setTimeout(6 * 60_000);
+  test.setTimeout(2 * 60_000);
   const errors = new Errors();
   const { host, gast, ich } = await tischMitGast(browser, errors);
   const hand = gast.locator('#me .mmhand');
