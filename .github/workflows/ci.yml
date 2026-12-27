@@ -25,6 +25,7 @@ jobs:
       max-parallel: 7
       matrix:
         include:
+          - { n: 'bollen', g: 'bollen', p: 'chromium', os: 'ubuntu-latest' }
           - { n: 'ruecken', g: 'ruecken', p: 'chromium', os: 'ubuntu-latest' }
           - { n: 'ziehen-chromium', g: 'per Ziehen auf einer Seite', p: 'chromium', os: 'ubuntu-latest' }
           - { n: 'ziehen-webkit', g: 'per Ziehen auf einer Seite', p: 'webkit', os: 'ubuntu-latest' }

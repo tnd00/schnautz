@@ -668,7 +668,7 @@ const ITEMS: Record<string, Look> = {
   neon: { ...LOOKS.neon, kr: 'spicker' },
 };
 for (const [name, l] of Object.entries(ITEMS)) {
-  test(`items ${name}.`, async ({ browser }) => {
+  test(`items ${name}. @drag`, async ({ browser }) => {
     test.setTimeout(6 * 60_000);
     const errors = new Errors();
     const page = await seite(browser, l, errors, 'no-preference');
@@ -766,7 +766,7 @@ for (const [name, l] of Object.entries(ITEMS)) {
     expect(errors.list).toEqual([]);
   });
 
-  test(`weltall ${name}.`, async ({ browser }) => {
+  test(`weltall ${name}. @drag`, async ({ browser }) => {
     test.setTimeout(4 * 60_000);
     const errors = new Errors();
     const page = await seite(browser, l, errors, 'no-preference');
@@ -835,5 +835,77 @@ for (const [name, l] of Object.entries({ hell: ITEMS.hell, dunkel: { ...LOOKS.du
       await page.waitForTimeout(800);
     }
     writeFileSync(`bilder/${name}-ruecken.json`, JSON.stringify(B, null, 1));
+    expect(errors.list).toEqual([]);
+  });
+
+/* Eselsbollen an Kachel und eigenem Platz, dann die Knopfleiste unter „Tisch ansehen“ */
+for (const name of ['hell', 'dunkel', 'legacy'])
+  test(`bollen ${name}.`, async ({ browser }) => {
+    test.setTimeout(5 * 60_000);
+    const errors = new Errors();
+    const l = LOOKS[name];
+    const page = await seite(browser, l, errors, 'no-preference');
+    const B: Bericht = {};
+    const L: string[] = [];
+    await tisch(page, 'romme', 6);
+    await romme(page, 'hand');
+    await page.evaluate(() => {
+      const s = window.__schnautz!;
+      const st = s.H.st!;
+      const S = st.ro!;
+      st.rules.ro = { ...st.rules.ro!, rounds: 5 };
+      S.r = 5;
+      st.players.forEach((p, i) => {
+        S.sum[p.id] = 254 - i;
+        (S.bollen ??= {})[p.id] = (i % 4) + 1;
+        if (p.id === s.App.me) p.cosm = { vis: true, avatar: 'narr' };
+      });
+      s.hostCommit();
+    });
+    await page.waitForTimeout(1200);
+    for (const s of ['360x640', '390x844', '375x548', PC]) {
+      await bild(page, l, `${name}-bollen`, s, B);
+      L.push(
+        `${s} ` +
+          (await page.evaluate(() => {
+            const kopf = document.querySelector('#me .mehead')!;
+            const teile = [...kopf.children].map((e) => e.getBoundingClientRect()).filter((r) => r.width);
+            const bilder = [...document.querySelectorAll('#me .mehead .sg img, #opps .sg img')].map((i) => {
+              const r = i.getBoundingClientRect();
+              return `${Math.round(r.width)}x${Math.round(r.height)}`;
+            });
+            const zeilen = new Set(teile.map((r) => Math.round((r.top + r.bottom) / 12))).size;
+            return `Bilder ${bilder.length} (${[...new Set(bilder)].join(' ')}), Kopf ${Math.round(kopf.getBoundingClientRect().height)} hoch, Mitten ${zeilen}: ${kopf.textContent}`;
+          })),
+      );
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    await rommeEnde(page);
+    const blatt = page.locator('#overlay .paper.result');
+    await expect(async () => {
+      if (!(await blatt.isVisible())) await page.mouse.click(5, 5);
+      await expect(blatt).toBeVisible({ timeout: 3000 });
+    }).toPass({ timeout: 60_000 });
+    await page.waitForTimeout(700);
+    await page.locator('#overlay [data-act=peek]').click();
+    for (const s of ['320x568', '360x640', '390x844', '375x548']) {
+      await bild(page, l, `${name}-leiste`, s, B);
+      const m = await page.evaluate(() =>
+        [...document.querySelectorAll('button')]
+          .filter((b) => /Ergebnis|Wechseln|Neue Partie|Nächste/.test(b.textContent ?? '') && b.getClientRects().length)
+          .map((b) => {
+            const r = b.getBoundingClientRect();
+            const g = document.createRange();
+            g.selectNodeContents(b);
+            const t = g.getBoundingClientRect();
+            const luft = Math.min(t.left - r.left, r.right - t.right);
+            const raus = r.left < 0 || r.right > innerWidth || luft < 0 || b.scrollWidth > b.clientWidth;
+            return `${b.textContent?.trim()} ${Math.round(r.left)} bis ${Math.round(r.right)}, Luft ${luft.toFixed(1)}, hoch ${Math.round(r.height)}${raus ? ' RAUS' : ''}`;
+          }),
+      );
+      L.push(`Leiste ${s}: ${m.join(' | ')}`);
+    }
+    writeFileSync(`bilder/${name}-bollen.txt`, L.join('\n'));
+    writeFileSync(`bilder/${name}-bollen.json`, JSON.stringify(B, null, 1));
     expect(errors.list).toEqual([]);
   });
