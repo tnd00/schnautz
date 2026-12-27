@@ -11,6 +11,9 @@ import type { Timer } from '../ui/dom';
 import { testMs } from './directory';
 import { H, hostCommit } from './host';
 
+/** So viel länger wartet der Gastgeber: Bei Gästen steht der Knopf einen Weg später da, und ihr Ruf braucht noch einen */
+export const MM_GRACE_MS = 1000;
+
 let of: State | null = null;
 const open = new Map<string, Timer>();
 
@@ -27,11 +30,14 @@ export function mauSync(st: State): void {
     if (!open.has(id))
       open.set(
         id,
-        setTimeout(() => {
-          open.delete(id);
-          if (App.role !== 'host' || H.st !== st || !H.live) return;
-          if (!act(st, st.host, { type: 'mmlate', p: id }, undefined, true)) hostCommit();
-        }, testMs(MM_MAU_MS)),
+        setTimeout(
+          () => {
+            open.delete(id);
+            if (App.role !== 'host' || H.st !== st || !H.live) return;
+            if (!act(st, st.host, { type: 'mmlate', p: id }, undefined, true)) hostCommit();
+          },
+          testMs(MM_MAU_MS + MM_GRACE_MS),
+        ),
       );
 }
 
