@@ -13,6 +13,7 @@ import { App } from '../app';
 import { esc, num } from '../dom';
 import { nameOf, pById, turnId } from '../helpers';
 import { reignHTML } from '../render/marks';
+import { sign } from '../sign';
 import { fitHand, whyText } from '../table/hand';
 import { deckCards } from '../table/pile';
 import { valueHTML } from '../table/seat';
@@ -71,10 +72,10 @@ const fullBrief = (v: View, id: string): string => {
   return roBrief(v, id) + (n ? `, ${RO_UI.bollen(n)}` : '');
 };
 
-/** An Kachel und eigenem Platz ist wenig Platz, dort steht nur das Zeichen. Den ganzen Satz sagen Hinweis und Vorleser */
+/** HTML. An Kachel und eigenem Platz ist wenig Platz, dort steht nur das Zeichen. Den ganzen Satz sagen Hinweis und Vorleser */
 const dung = (v: View, id: string, sep: string): string => {
   const n = bollen(v, id);
-  return n ? `${sep}🟤${n}` : '';
+  return n ? `${sep}${sign('🟤')}${num(n)}` : '';
 };
 
 /** „7 · 45 · 🟤2“ */
@@ -169,7 +170,7 @@ export function roMe(v: View): MeModel | MeOut | null {
   return {
     head: {
       marks: late(v) ? '' : reignHTML(v, me.id),
-      pill: `<span class="pill" title="${esc(fullBrief(v, me.id))}">${esc(roBrief(v, me.id) + dung(v, me.id, ', '))}</span>`,
+      pill: `<span class="pill" title="${esc(fullBrief(v, me.id))}">${esc(roBrief(v, me.id))}${dung(v, me.id, ', ')}</span>`,
     },
     rows: handHTML(v),
     bar: roBar(v),

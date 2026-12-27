@@ -123,9 +123,9 @@ describe('Am Tisch', () => {
     const v = zeige(sicht(st, 'h'));
     const p1 = v.players.find((p) => p.id === 'p1')!;
     expect(roSeat(v, p1)).toMatchObject({ say: expect.stringContaining('2 Karten, 20 Punkte, 2 Bollen') as string });
-    expect(roSeat(v, p1)!.value).toContain('🟤2');
+    expect(roSeat(v, p1)!.value).toMatch(/ · <i class="sg"[^>]*>.+<\/i>2/);
     expect(roMe(v)).toMatchObject({
-      head: { pill: expect.stringMatching(/title="[^"]*2 Bollen">[^<]*, 🟤2</) as string },
+      head: { pill: expect.stringMatching(/title="[^"]*2 Bollen">[^<]*, <i class="sg"[^>]*>.+<\/i>2</) as string },
     });
     expect(roSheet(v)!.rows.map((r) => [r.id, /\d Bollen/.exec(r.core)?.[0]])).toEqual([
       ['h', '2 Bollen'],
@@ -170,9 +170,9 @@ describe('Am Tisch', () => {
     const v = sicht(st, 'h');
     // Das Blatt kommt im Web erst nach der Zeremonie, die Szene lässt es selbst weg
     const vorher = JSON.stringify([v.players.map((p) => roSeat(zeige(v, 'p1'), p)), roMe(v), romme.build(v).szene]);
-    expect(vorher).not.toMatch(/ollen|🟤/);
+    expect(vorher).not.toMatch(/ollen|🟤|class=..sg/);
     zeige(v);
-    expect(alles(v)).toMatch(/🟤2.*2 Bollen/);
+    expect(alles(v)).toMatch(/<\/i>2.*2 Bollen/);
     // Auch der Verlauf nennt sie nie
     expect(JSON.stringify(st.log)).not.toMatch(/ollen/);
   });
