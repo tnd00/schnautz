@@ -7,13 +7,65 @@
   /* Bis vier andere: hohe Zeilen und große Mitte. Ab fünf geben Mitte und eigene Reihe den Zeilen Höhe ab */
   --rh: 74px;
   --rg: 8px;
+  /* Breiten von Gesicht, Name und Punkten, den Rest bekommen die Karten */
   --face: 42px;
+  --nmw: 66px;
+  --ptw: 40px;
   --mid: clamp(58px, 13dvh, 112px);
   --own: clamp(56px, 12dvh, 100px);
   &:has(.opp:nth-child(5)) {
     --rg: clamp(3px, 0.7dvh, 5px);
     --mid: clamp(42px, 9dvh, 84px);
     --own: clamp(46px, 10dvh, 84px);
+  }
+  /* Bis drei andere und genug Höhe: Zeilen, Karten und Stapel nehmen sich den freien Platz (a0, 27.12.2026) */
+  @media (min-height: 700px) {
+    &:not(:has(.opp:nth-child(4))) {
+      --rh: clamp(74px, 12.5dvh, 112px);
+      --rg: 10px;
+      --face: 48px;
+      --ptw: 48px;
+      --mid: clamp(90px, 15dvh, 136px);
+      --own: clamp(84px, 13dvh, 112px);
+      & .opp {
+        --max: 72px;
+        & .nm {
+          font-size: 13px;
+        }
+        & .gipts {
+          font-size: 30px;
+        }
+        & > .val {
+          font-size: 14px;
+        }
+        /* In der hohen Zeile bleiben die Zeichen am Gesicht statt in den Ecken */
+        & > .ometa > :is(.marks, .botb, .zz) {
+          align-self: center;
+          translate: 0 calc(var(--face) / 2 - 50%);
+        }
+        & .prem {
+          align-self: center;
+          translate: 0 calc(50% - var(--face) / 2);
+        }
+        /* Volle Reihe: Platz für die Karten, dreistellige Punkte passen trotzdem */
+        &:has(.girow.tight) {
+          --face: 42px;
+          --ptw: 40px;
+          & .gipts {
+            font-size: 24px;
+          }
+        }
+      }
+      & .giown {
+        --max: 76px;
+      }
+    }
+    &:not(:has(.opp:nth-child(3))) {
+      --mid: clamp(90px, min(19dvh, 40vw), 172px);
+    }
+    &:not(:has(.opp:nth-child(2))) {
+      --mid: clamp(90px, min(23dvh, 40vw), 206px);
+    }
   }
 
   & .gic {
@@ -46,7 +98,7 @@
   /* ---------- Reihe: so breit wie Platz ist, nie übereinander ---------- */
   & .girow {
     --gap: 3px;
-    --gw: min(var(--max), 100cqh / 1.4, (100cqi - var(--g) * var(--gap)) / var(--n));
+    --gw: min(var(--max, 42px), 100cqh / 1.4, (100cqi - var(--g) * var(--gap)) / var(--n));
     container-type: size;
     display: flex;
     align-items: center;
@@ -103,7 +155,7 @@
   & .opp {
     flex: 0 1 var(--rh);
     display: grid;
-    grid-template: minmax(0, 1fr) minmax(0, 1fr) / var(--face) 66px minmax(0, 1fr) 40px;
+    grid-template: minmax(0, 1fr) minmax(0, 1fr) / var(--face) var(--nmw) minmax(0, 1fr) var(--ptw);
     column-gap: 4px;
     width: 100%;
     min-width: 0;
@@ -180,7 +232,6 @@
     display: none;
   }
   & .opp .girow {
-    --max: 42px;
     grid-area: 1 / 3 / 3 / 4;
   }
   & .opp .gipts {
@@ -219,13 +270,14 @@
     align-items: center;
     width: min(560px, 100%);
     height: var(--own);
+    --max: 62px;
     & .girow {
-      --max: 62px;
       grid-column: 2;
       justify-content: center;
     }
   }
   & .mehead .pill {
+    gap: 0.3em;
     white-space: nowrap;
   }
 
@@ -242,6 +294,7 @@
   }
   /* „noch 3“ und „danach“ sind breiter als ihre Karten */
   & > .center:has(.gilater) {
+    --gw: min(var(--mid) / 1.4, 14.5vw);
     gap: 22px;
   }
   & .center .cap {
@@ -332,6 +385,10 @@
   /* Am PC zwei Spalten, sonst wären sieben Zeilen zu flach und jede zu lang */
   @media (min-width: 961px) {
     --rh: clamp(44px, 7.4dvh, 66px);
+    --nmw: 108px;
+    &:not(:has(.opp:nth-child(4))) {
+      --nmw: clamp(108px, 9.5vw, 122px);
+    }
     & > .opps {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -339,19 +396,16 @@
       gap: 6px 10px;
       max-width: 900px;
     }
-    & .opp {
-      grid-template-columns: var(--face) 108px minmax(0, 1fr) 40px;
-    }
     /* Sieben Zahlen samt Bonus brauchen im schmalen Fenster den Platz des Namens */
     @media (max-width: 1150px) {
       & .opp:has(> .tag.king) {
-        grid-template-columns: var(--face) 80px minmax(0, 1fr) 40px;
+        --nmw: 80px;
       }
     }
     & .opp:only-child {
       grid-column: 1 / 3;
       justify-self: center;
-      max-width: 450px;
+      max-width: 520px;
     }
   }
   @media (max-width: 960px) {
@@ -364,11 +418,20 @@
       margin-top: 0;
     }
   }
+  /* Anzeigezoom am iPhone (320 px) */
+  @media (max-width: 340px) {
+    --face: 36px;
+    --nmw: 62px;
+    & .mehead .giwort {
+      display: none;
+    }
+  }
   /* Kleine Handys zu acht: ohne Gesicht, dafür bleiben die Zahlen lesbar */
   @media (max-width: 960px) and (max-height: 660px) {
     &:has(.opp:nth-child(5)) .opp {
       --face: 16px;
-      grid-template-columns: var(--face) 62px minmax(0, 1fr) 34px;
+      --nmw: 62px;
+      --ptw: 34px;
       padding-block: 2px;
       & .avi {
         display: none;

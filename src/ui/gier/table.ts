@@ -238,7 +238,8 @@ export function giMe(v0: View): MeModel | MeOut | null {
   return {
     head: {
       marks: late(v) ? '' : reignHTML(v, me.id),
-      pill: `<span class="pill">${esc(totalText(v, me.id))}</span>`,
+      // „Punkten“ fällt bei 320 px weg (gier.css)
+      pill: `<span class="pill">${esc(totalText(v, me.id)).replace(/ (\S+)$/, ' <span class="giwort">$1</span>')}</span>`,
     },
     rows:
       `<div class="giown">${rowHTML(P, ' gimine', ` role="group" aria-label="${esc(GI_UI.row(''))}"`)}` +
