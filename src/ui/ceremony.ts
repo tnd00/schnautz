@@ -210,6 +210,18 @@ function track(): void {
   ZER.raf = requestAnimationFrame(track);
 }
 
+/** Jingle der Enthüllung. Klingt davor noch einer, kommt er danach. Abbrechen geht auch, solange er wartet */
+export function jingle(look: Stage): () => void {
+  const ms = look.rest?.() ?? 0;
+  if (ms <= 0) return sfx(look.sfx);
+  let stop: (() => void) | undefined;
+  const t = setTimeout(() => (stop = sfx(look.sfx)), ms);
+  return () => {
+    clearTimeout(t);
+    stop?.();
+  };
+}
+
 /** Bühne an: Abdunkeln, Spotlicht, Posaune, Haufen und Konfetti. */
 function reveal(v: View, pid: string, gen: number, six: number): void {
   const cur = App.view;
@@ -235,7 +247,7 @@ function reveal(v: View, pid: string, gen: number, six: number): void {
   if (zring) zring.innerHTML = sign(look.mark);
   z.classList.add('reveal');
   track();
-  ZER.stop = sfx(look.sfx);
+  ZER.stop = jingle(look);
   const calm = reduceMotion();
   const ring = $opt('#zer .zer-ring');
   setTimeout(

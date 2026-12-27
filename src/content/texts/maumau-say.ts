@@ -103,6 +103,9 @@ export const MM_SAY = {
   brake: (n: number): string => `${n} Züge pro Kopf, das reicht. Jetzt wird gezählt.`,
 };
 
+/** Klang zum Ruf bei der letzten Karte und zu „Mau-Mau“ */
+export const MM_RUF = { mau: 'mm_mau', out: 'mm_maumau' } as const;
+
 export const MM_SHEET = {
   /** Titel nach einer Runde, `name` null: Niemand wurde fertig */
   out: (name: string | null, me: boolean): string =>

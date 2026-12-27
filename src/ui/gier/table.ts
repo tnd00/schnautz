@@ -3,6 +3,7 @@
  * Modelle für das Gerüst. Die Szene der App (src/native/tisch/gier.ts) liest davon nur Klartext. Alles liest `shown(v)`,
  * also auch die Zwischenbilder.
  */
+import schwein from '../../assets/symbole/schwein.webp';
 import { giOf, giRules, giMust, giNums } from '../../game/gier';
 import { giKey, giKind } from '../../game/gier-karten';
 import { reignOf } from '../../game/games';
@@ -49,7 +50,8 @@ const face = (c: string): string => {
   const x = giKind(c);
   if (x.art === 'zahl') return String(x.v);
   if (x.art === 'bonus') return x.mal ? `×${x.mal}` : `+${x.v}`;
-  return { heim: '🪑', drei: '🍿', schwein: '🐷' }[x.tut!];
+  // Als Bild steht 🐷 nicht in symbols-map.ts, denn dort hinge auch das Spielzeichen daran
+  return { heim: '🪑', drei: '🍿', schwein: `<img src="${schwein}" alt="" draggable="false">` }[x.tut!];
 };
 
 export function giCardHTML(c: string, o: { bad?: boolean; twin?: boolean; drag?: boolean } = {}): string {

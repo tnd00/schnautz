@@ -8,9 +8,9 @@ export type { Release };
 
 export const CHANGELOG: readonly Release[] = [
   {
-    v: '2.37.0',
+    v: '2.38.0',
     date: '2026-12-27',
-    title: 'Ding Dong Ditch and the show',
+    title: 'Ding Dong Ditch',
     groups: [
       {
         h: 'New game',
@@ -20,6 +20,30 @@ export const CHANGELOG: readonly Release[] = [
           'Rang at the wrong time? Everyone else gets a card from you. Whoever has the fewest at the end is the Doormat.',
         ],
       },
+      {
+        h: 'Coins',
+        items: ['Ding Dong Ditch works for coins too, with at least 10 piles.'],
+      },
+      {
+        h: 'Cosmetics',
+        items: [
+          'There is a new thing to throw, a ball of yarn. It does not fly, it rolls right across the table and trails a thread behind it.',
+        ],
+      },
+      {
+        h: 'Tidied up',
+        items: [
+          'At the end of a round of Rummy, Last Card or Greedy Guts, the app now waits with the result until you have had time to read the last message.',
+          'The lucky pig card now has a proper lucky pig on it.',
+        ],
+      },
+    ],
+  },
+  {
+    v: '2.37.0',
+    date: '2026-12-27',
+    title: 'Alone against the AI',
+    groups: [
       {
         h: 'Game show',
         items: [
@@ -31,7 +55,13 @@ export const CHANGELOG: readonly Release[] = [
         h: 'Coins',
         items: [
           'You can now play Greedy Guts for coins. Only games to 100 points stay just for fun, they would be over too quickly.',
-          'Ding Dong Ditch works for coins too, with at least 10 piles.',
+        ],
+      },
+      {
+        h: 'Sounds',
+        items: [
+          'Greedy Guts now has its own music and its own sounds. Every card you flip gets a loud munch, one step higher with each new number. From the third on a drum joins in, and when you are toast, you get a burp.',
+          'Last Card has its own music and its own sounds, too. The last card comes with a knock, and if you have to draw a whole pile, you will hear it.',
         ],
       },
       {

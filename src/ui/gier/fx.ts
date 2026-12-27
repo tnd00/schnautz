@@ -48,11 +48,10 @@ export const giMusic: NonNullable<GameUI['music']> = (v0) => {
   // Solange die entscheidende Karte liegt, schlägt sie weiter für die Person, die sie bekam
   const who = GI.show ? turnId(GI.show.prev) : v.phase === 'play' ? turnId(v) : '';
   const S = who ? P?.[who] : undefined;
-  const { trommel } = KLANG;
-  const gain = S?.s === 'in' ? trommel?.gain[Math.min(giNums(S).length, 6) - 3] : undefined;
+  const gain = S?.s === 'in' ? KLANG.trommel[Math.min(giNums(S).length, 6) - 3] : undefined;
   return {
     still: P?.[App.me]?.s === 'bust' && (v.phase === 'play' || v.phase === 'end' || late(v)),
-    ...(who && trommel && gain ? { drum: { name: trommel.name, gain, who } } : {}),
+    ...(who && gain ? { drum: { gain, who } } : {}),
   };
 };
 

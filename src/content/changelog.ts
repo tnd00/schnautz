@@ -10,9 +10,9 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
-    v: '2.37.0',
+    v: '2.38.0',
     date: '2026-12-27',
-    title: 'Klingelstreich und Show',
+    title: 'Klingelstreich',
     groups: [
       {
         h: 'Neues Spiel',
@@ -22,6 +22,30 @@ export const CHANGELOG: readonly Release[] = [
           'Falsch geklingelt? Dann bekommen alle anderen eine Karte von dir. Wer am Ende die wenigsten hat, ist der Fußabtreter.',
         ],
       },
+      {
+        h: 'Coins',
+        items: ['Klingelstreich geht auch um Coins, dann mit mindestens 10 Haufen.'],
+      },
+      {
+        h: 'Kosmetik',
+        items: [
+          'Neu zum Werfen gibt es ein Wollknäuel. Es fliegt nicht, es rollt quer über den Tisch und zieht einen Faden hinter sich her.',
+        ],
+      },
+      {
+        h: 'Aufgeräumt',
+        items: [
+          'Am Rundenende von Rommé, Mau-Mau und Gierschlund kommt das Ergebnis in der App erst, wenn du die letzte Meldung zu Ende lesen konntest.',
+          'Auf der Karte „Schwein gehabt“ sitzt jetzt ein eigenes Glücksschwein.',
+        ],
+      },
+    ],
+  },
+  {
+    v: '2.37.0',
+    date: '2026-12-27',
+    title: 'Allein gegen die KI',
+    groups: [
       {
         h: 'Spielshow',
         items: [
@@ -33,7 +57,13 @@ export const CHANGELOG: readonly Release[] = [
         h: 'Coins',
         items: [
           'Gierschlund geht jetzt auch um Coins. Nur mit 100 Punkten als Ziel bleibt es beim Spaß, das wäre zu schnell vorbei.',
-          'Klingelstreich geht auch um Coins, dann mit mindestens 10 Haufen.',
+        ],
+      },
+      {
+        h: 'Klänge',
+        items: [
+          'Gierschlund hat jetzt eigene Musik und eigene Klänge. Beim Aufdecken schmatzt es, mit jeder neuen Zahl ein Stück höher. Ab der dritten schlägt eine Trommel mit und bei „Futsch“ gibt es einen Rülpser.',
+          'Mau-Mau hat auch eigene Musik und eigene Klänge. Bei der letzten Karte miaut es. Musst du einen ganzen Haufen ziehen, hörst du das auch.',
         ],
       },
       {

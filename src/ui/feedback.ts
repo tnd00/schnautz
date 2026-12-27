@@ -5,7 +5,7 @@
  * wartet). Hier wird gemessen und gesetzt.
  */
 import { plain, resetSay, say, sayBatch, sentences } from './a11y/say';
-import { App } from './app';
+import { App, watch } from './app';
 import { $, $opt, esc, type Timer } from './dom';
 import { render } from './render/index';
 import type { Cue, Level } from './levels';
@@ -783,7 +783,7 @@ export function annLeft(): number {
 
 /** Ergebnisfenster erst zeigen, wenn alle Meldungen durch sind. */
 export function holdForAnnouncements(extra = 250): void {
-  App.holdUntil = Math.max(App.holdUntil, Date.now() + annLeft() + extra);
+  App.holdUntil = Math.max(App.holdUntil, Date.now() + annLeft() + extra, watch.msgs?.() ?? 0);
 }
 
 /**
@@ -791,7 +791,7 @@ export function holdForAnnouncements(extra = 250): void {
  * nach dem Zeichnen (emit), das dauert auf langsamen Geräten, deshalb zählt die Zeit ab da noch einmal.
  */
 export function holdForSmall(): void {
-  const wait = (): void => void (App.holdUntil = Math.max(App.holdUntil, Date.now() + 1900));
+  const wait = (): void => void (App.holdUntil = Math.max(App.holdUntil, Date.now() + 1900, watch.msgs?.() ?? 0));
   wait();
   setTimeout(wait, 60);
 }
@@ -1060,6 +1060,8 @@ export interface Msg {
   taunt?: string;
   /** Klang des Ereignisses. Er ersetzt bei klein und mittel den leisen Meldeton */
   sfx?: SoundName;
+  /** So viele ms später klingt er, etwa das Urteil nach der Klingel */
+  sfxIn?: number;
   /** Nur groß: Ergebnisfenster zurückhalten, bis die Meldungen durch sind (Zusatz in ms) */
   hold?: number;
   /** Kleine und mittlere Meldungen erscheinen nach dem Zeichnen (Standard 60 ms) */
@@ -1137,7 +1139,8 @@ export function emit(cue: Cue | null, m: Msg): void {
   // Ohne den Spruch, den diese Stufe nicht zeigt, sonst sagt die App ihn trotzdem (W81)
   tellCue({ level, kind: cue.kind ?? 'hint' }, { ...m, taunt });
   const tone = toneOf(cue, level, m.sfx);
-  if (tone.sfx) sfx(tone.sfx);
+  if (tone.sfx && m.sfxIn) setTimeout(sfx, m.sfxIn, tone.sfx);
+  else if (tone.sfx) sfx(tone.sfx);
   else if (tone.calm) sfxCalm('msg', 500, 0.7);
   if (level === 'big') {
     const sub = (m.sub ?? '') + (taunt ? `<span class="tt">${esc(taunt)}</span>` : '');

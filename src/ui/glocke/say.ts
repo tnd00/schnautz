@@ -7,6 +7,7 @@ import { emit, type Msg } from '../feedback';
 import { nameOf } from '../helpers';
 import { cueOf, type LevelCtx } from '../levels';
 import { taunt } from '../taunts';
+import { verdictIn } from './input';
 
 /** „Du und Lena“ */
 const names = (v: View, ps: readonly string[]): string =>
@@ -20,7 +21,10 @@ export function glSays(c: LevelCtx, e: LogEntry): void {
     p === App.me ? taunt(`${pot}Self`, { n }, e.n) : taunt(`${pot}Other`, { name: nameOf(c.v, p), n }, e.n);
   switch (e.k) {
     case 'glwin':
-      return say({ pid: e.p, ...GL_SAY.wins(e.cnt), taunt: spruch(e.pot ? 'glPot' : 'glHaul', e.p, e.cnt) });
+      return say({
+        ...{ pid: e.p, ...GL_SAY.wins(e.cnt), sfx: 'gl_richtig', sfxIn: verdictIn() },
+        taunt: spruch(e.pot ? 'glPot' : 'glHaul', e.p, e.cnt),
+      });
     case 'gltie': {
       const text = GL_SAY.ties(names(c.v, e.ps), e.cnt);
       return say({
@@ -29,7 +33,10 @@ export function glSays(c: LevelCtx, e: LogEntry): void {
       });
     }
     case 'glfalse':
-      return say({ pid: e.p, ...GL_SAY.wrong, sfx: 'nope', taunt: spruch('glFalse', e.p) });
+      return say({
+        ...{ pid: e.p, ...GL_SAY.wrong, sfx: 'gl_falsch', sfxIn: verdictIn() },
+        taunt: spruch('glFalse', e.p),
+      });
     case 'glout':
       return say({
         ...{ pid: e.p, ...GL_SAY.out, title: GL_SAY.outTitle, sub: esc(GL_UI.out), icon: '🚪', ms: 1500 },

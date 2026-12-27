@@ -45,4 +45,11 @@ export const TOSS_APP_TEXT: Readonly<Record<TossApp, TossText>> = {
     btn: 'Throw dice cup',
     on: 'Dice cup at',
   },
+  wolle: {
+    hit: 'rolls a ball of yarn at you',
+    title: 'Ball of yarn from',
+    ask: 'Ball of yarn at who?',
+    btn: 'Roll ball of yarn',
+    on: 'Ball of yarn at',
+  },
 };

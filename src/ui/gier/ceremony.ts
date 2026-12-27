@@ -4,7 +4,7 @@ import { num } from '../dom';
 import type { Stage } from '../ceremony-plan';
 import giTaunts from '../../content/taunts/gier.json' with { type: 'json' };
 import { LAZY_SCREEN } from '../taunts';
-import { KLANG } from './klang';
+import { giRest, KLANG } from './klang';
 
 // Töpfe für Zeremonie und Meldungen: kommen mit diesem Stück, nicht ins Einstiegsstück
 Object.assign(LAZY_SCREEN, giTaunts.screen);
@@ -18,6 +18,7 @@ export const giPlan: Stage = {
   tone: 'brown',
   palette: 'brown',
   sfx: KLANG.sieg,
+  rest: giRest,
   taunts: { self: 'giLoserSelf', other: 'giLoserOther', again: 'giLoserAgain' },
   // Erst liegt die letzte Karte da (giShowMs), dann kurz Luft, dann zieht die Bühne an
   leadMs: 900,

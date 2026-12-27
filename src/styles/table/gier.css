@@ -90,6 +90,10 @@
     color: var(--tb-on-accent);
     font-size: calc(var(--gw) * 0.48);
   }
+  & .gic img {
+    width: 1.25em;
+    height: 1.25em;
+  }
   & .gic[data-art='aktion'],
   & .gic.back {
     background: var(--tb-deep);

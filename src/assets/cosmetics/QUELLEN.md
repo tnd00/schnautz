@@ -139,6 +139,9 @@ AW3 Runde 3 (15.12.2026, Wahl des Users auf wahl-20 und wahl-21, lieferung/aw3/H
 | wurf/eselsmuetze.webp        | Seedream 5.5 über ElevenLabs, Generation 97DFrlKSo4jcVgOLDqac, Wahl des Users 27.12.2026 (quellen.md, Meister-Items)                                   | felt cap with donkey ears (selten, Laden und Packs)                  |
 | wurf/becher.webp             | Seedream 5.5 über ElevenLabs, Generation Yd9NuEZkI89h3enakfSC, Wahl des Users 27.12.2026 (quellen.md, Meister-Items)                                   | leather dice cup in flight (episch, Meister Schocken)                |
 | aufschlag/becher.webp        | Seedream 5.5 über ElevenLabs, Generation ri0o2xNQiAV1kNYqUy04, vierter Würfel per Code entfernt, Wahl des Users 27.12.2026 (quellen.md, Meister-Items) | leather dice cup lying down with three dice                          |
+| wurf/wolle.webp              | Seedream 5.5 über ElevenLabs, Generation MS0Iz5SrTsFIyewc2K7X, Wahl des Users 27.12.2026                                                               | ball of yarn with a loose end (episch, Meister Mau-Mau)              |
+| rolle/wolle.webp             | aus wurf/wolle.webp ausgeschnitten, ohne Fadenende, damit es beim Rollen nicht eiert                                                                   | ball of yarn, rolling                                                |
+| aufschlag/wolle.webp         | Seedream 5.5 über ElevenLabs, Generation IPEOH5jvxS33hUMBlxTj, Wahl des Users 27.12.2026                                                               | ball of yarn, landed                                                 |
 
 Kreisfarben der Figuren neu (14.12.2026, 14:26, lieferung/avatare/LIEFERUNG.md): 31 Avatare per Skript aus den Rohbildern umgefärbt, Figuren und Dateinamen unverändert, im Repo getauscht am 15.12.
 

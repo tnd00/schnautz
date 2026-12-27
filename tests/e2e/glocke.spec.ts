@@ -207,6 +207,35 @@ test('Klingelstreich zu acht passt am PC', async ({ browser }) => {
 });
 
 /** Gastgeber am PC, Gast am Handy, dazu eine KI, die stillhält */
+for (const leute of [2, 4, 8])
+  test(`Klingelstreich zu ${leute}: Die offene Wurfleiste verdeckt die Klingel nie`, async ({ browser }) => {
+    test.setTimeout(3 * 60_000);
+    const errors = new Errors();
+    const page = errors.watch(await (await phone(browser)).newPage(), 'handy');
+    await tischMitKi(page, leute);
+    await stelle(page, { offen: ACHT.slice(0, leute), mitte: 5 });
+    for (const s of [...PHONE, ...PC]) {
+      const [width, height] = s.split('x').map(Number);
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(450);
+      for (const opp of await page.locator('#opps > .opp').all()) {
+        await opp.click({ position: { x: 12, y: 12 } });
+        await expect(page.locator('#tosspick')).toBeVisible();
+        const zu = await page.evaluate(() => {
+          const k = document.querySelector('#glbell')!.getBoundingClientRect();
+          const w = document.querySelector('#tosspick')!.getBoundingClientRect();
+          const frei = w.left >= k.right || w.right <= k.left || w.top >= k.bottom || w.bottom <= k.top;
+          const drin = w.left >= 0 && w.top >= 0 && w.right <= innerWidth && w.bottom <= innerHeight;
+          return [frei ? '' : 'auf der Klingel', drin ? '' : 'aus dem Bild'].filter(Boolean).join(', ');
+        });
+        expect.soft(zu, `${s}, ${await opp.getAttribute('data-pid')}`).toBe('');
+        await page.keyboard.press('Escape');
+        await expect(page.locator('#tosspick')).toHaveCount(0);
+      }
+    }
+    expect(errors.list).toEqual([]);
+  });
+
 async function tischMitGast(browser: Browser, errors: Errors): Promise<{ host: Page; gast: Page; ids: string[] }> {
   const host = errors.watch(await (await desktop(browser)).newPage(), 'host');
   const code = await hostTable(host, 'Tahna');

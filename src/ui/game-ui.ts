@@ -9,7 +9,6 @@ import { isLazy, type LazyKind } from '../game/lazy-games';
 import type { GameKind, LogEntry, View } from '../game/types';
 import type { CeremonyPlan } from './ceremony-plan';
 import type { LevelCtx } from './levels';
-import type { SampleName } from './samples';
 import type { TableSpec } from './table/spec';
 
 /** Was ein nachgeladenes Spiel der Oberfläche liefert */
@@ -40,9 +39,9 @@ export interface GameUI {
   flights?(prev: View, v: View, snap: unknown, fresh: LogEntry[]): void;
   /**
    * Was das Spiel gerade von der Tischmusik will (src/ui/music.ts fragt bei jedem musicSync): `still` schweigt sie,
-   * `drum` läuft als Schleife mit ihr mit, `who` wechselt mit der Person, für die sie schlägt
+   * `drum` ist die Lautstärke der Trommel, die im Takt mitläuft, `who` wechselt mit der Person, für die sie schlägt
    */
-  music?(v: View): { still: boolean; drum?: { name: SampleName; gain: number; who: string } };
+  music?(v: View): { still: boolean; drum?: { gain: number; who: string } };
   /** Tisch verlassen, neuer Tisch oder Zeremonie vorbei: Einblendungen und Auswahl weg (wie resetCaboUI) */
   reset?(): void;
   /**

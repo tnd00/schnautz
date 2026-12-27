@@ -48,4 +48,11 @@ export const TOSS_APP_TEXT: Readonly<Record<TossApp, TossText>> = {
     btn: 'Würfelbecher werfen',
     on: 'Würfelbecher auf',
   },
+  wolle: {
+    hit: 'rollt dir ein Wollknäuel hin',
+    title: 'Wollknäuel von',
+    ask: 'Wollknäuel zu wem?',
+    btn: 'Wollknäuel rollen',
+    on: 'Wollknäuel zu',
+  },
 };

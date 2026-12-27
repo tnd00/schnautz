@@ -132,6 +132,7 @@ const SFX_OF: Readonly<Record<TossItem, SoundName>> = {
   bombe: 'wurf_bombe',
   eselsmuetze: 'wurf_eselsmuetze',
   becher: 'wurf_becher',
+  wolle: 'wurf_wolle',
 };
 /** Bis die eigene Aufnahme geladen ist (erster Wurf, weniger Bewegung ohne Flug), spielt der Klang von früher */
 const SFX_FALLBACK: Readonly<Partial<Record<TossItem, SoundName>>> = {
@@ -149,6 +150,7 @@ const SFX_FALLBACK: Readonly<Partial<Record<TossItem, SoundName>>> = {
   bombe: 'splat',
   eselsmuetze: 'plop',
   becher: 'plop',
+  wolle: 'plop',
 };
 const sfxOf = (item: TossItem): SoundName => {
   const s = SFX_OF[item];
@@ -241,6 +243,8 @@ export function playToss(e: TossEntry): void {
   };
   const wait = mine ? TOSS.waitUntil - Date.now() : 0;
   if (wait > 0) setTimeout(start, wait);
+  // Das Rollen steht im Stück der Landungen, beim allerersten Wurf ist es noch unterwegs
+  else if (e.item === 'wolle' && !LAND) void landing().then(start, start);
   else start();
 }
 
@@ -299,7 +303,10 @@ function fly(
     el.remove();
     if (gen === TOSS.gen) onLand();
   };
-  const an = el.animate(frames, { duration: FLY_MS, easing: 'cubic-bezier(.3,.1,.5,1)', fill: 'forwards' });
+  const an =
+    item === 'wolle' && LAND
+      ? LAND.roll(el, dx, dy, fade, FLY_MS)
+      : el.animate(frames, { duration: FLY_MS, easing: 'cubic-bezier(.3,.1,.5,1)', fill: 'forwards' });
   an.onfinish = finish;
   setTimeout(finish, FLY_MS + 400);
 }
@@ -633,6 +640,9 @@ export function placePick(): void {
   const foot = inGame() ? null : $opt('#scr-lobby .lfoot')?.getBoundingClientRect();
   const floor = Math.min(window.innerHeight, foot?.height ? foot.top : Infinity) - 8;
   if (y + h > floor) y = Math.max(8, r.top - h - 6);
+  // Klingelstreich: Die Klingel bleibt frei, dort zählt jeder Moment
+  const k = $opt('#glbell')?.getBoundingClientRect();
+  if (k && x < k.right && x + w > k.left && y < k.bottom && y + h > k.top) y = Math.max(8, r.top - h - 6);
   el.style.left = `${x}px`;
   el.style.top = `${y}px`;
   // Im Karussell gleitet die Kachel beim Zugwechsel oder Wischen weg, die Reihe folgt ihr bis zum Schließen

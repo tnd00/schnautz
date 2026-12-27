@@ -5,11 +5,14 @@
  * weich ein und macht dort weiter, wo sie aufgehört hat. Während Jingles und Zeremonie schweigt sie (duck, ZER.on).
  * Lädt nach, musicSync in sound.ts stößt an. Jedes Stück (rund 0,5 MB) holt erst der erste Wunsch danach.
  */
+import trommel from '../assets/music/drum-gi.mp3';
 import lobbyA from '../assets/music/lobby-a.mp3';
 import lobbyC from '../assets/music/lobby-c.mp3';
 import cover from '../assets/cosmetics/avatar/krone.webp';
 import tableCb from '../assets/music/table-cb.mp3';
 import tableDk from '../assets/music/table-dk.mp3';
+import tableGi from '../assets/music/table-gi.mp3';
+import tableMm from '../assets/music/table-mm.mp3';
 import tablePa from '../assets/music/table-pa.mp3';
 import tableRm from '../assets/music/table-rm.mp3';
 import tableSc from '../assets/music/table-sc.mp3';
@@ -21,14 +24,14 @@ import { ZER } from './ceremony';
 import { $ } from './dom';
 import { prefs } from './prefs';
 import { type GameUI, lazyUI } from './game-ui';
-import { startSample } from './samples';
 import { nextSwitch, where as at } from './playlist';
 import { audio, master, MUSIC_FAV, MUSIC_HALL, MUSIC_PAUSE, sfx, sfxCount, unlockAudio } from './sound';
 import { isApp } from './native';
 import { screenNow } from './screens';
 
 export type Track = 'lobby' | 'table';
-type Piece = 'lobbyA' | 'lobbyC' | GameKind;
+/** `trommel` läuft nur über der Tischmusik von Gier (drumSync) */
+type Piece = 'lobbyA' | 'lobbyC' | 'trommel' | GameKind;
 const URL: Record<Piece, string> = {
   lobbyA,
   lobbyC,
@@ -39,12 +42,11 @@ const URL: Record<Piece, string> = {
   pasch: tablePa,
   schocken: tableSc,
   romme: tableRm,
-  // shortcut: Rommé leiht seine Musik, bis assets ein eigenes Stück liefert (dann auch in FAV und LEN)
-  maumau: tableRm,
-  // shortcut: Pasch leiht seine Musik, bis assets ein eigenes Stück liefert (dann auch in FAV und LEN)
-  gier: tablePa,
-  // shortcut: Schnautz leiht seine Musik, bis der User gewählt hat und assets ein eigenes Stück liefert (dann auch in FAV)
+  maumau: tableMm,
+  gier: tableGi,
+  // shortcut: Schnautz leiht seine Musik, für Klingelstreich gab es noch keine Auswahl (dann auch in FAV)
   glocke: tableSz,
+  trommel,
 };
 /** Kennung aus der App (W64, `musik.lobby-a`, `musik.pasch`) auf ein Stück, Unbekanntes und `standard` auf null */
 const FAV: Readonly<Record<string, Piece>> = {
@@ -57,6 +59,8 @@ const FAV: Readonly<Record<string, Piece>> = {
   pasch: 'pasch',
   schocken: 'schocken',
   romme: 'romme',
+  maumau: 'maumau',
+  gier: 'gier',
 };
 const fav = (): Piece | null => (Object.hasOwn(FAV, MUSIC_FAV.piece) ? FAV[MUSIC_FAV.piece] : null);
 /**
@@ -84,9 +88,10 @@ const LEN: Record<Piece, number> = {
   pasch: 38.403265,
   schocken: 55.394512,
   romme: 58.774762,
-  maumau: 58.774762,
-  gier: 38.403265,
+  maumau: 56.47161,
+  gier: 34.287891,
   glocke: 76.809206,
+  trommel: 34.287891 / 4,
 };
 /** Ein Stück liegt REPEAT Durchgänge lang in der Playlist */
 const span = (p: Piece): number => REPEAT * LEN[p];
@@ -130,28 +135,41 @@ const wish = (): ReturnType<NonNullable<GameUI['music']>> | undefined =>
 
 /**
  * Trommel über der Tischmusik. Sie hängt an deren Ausgang, folgt also Regler, Jingles und Zeremonie. Ihre Lautstärken
- * hat assets gegen die Musik bei Standardeinstellung gemessen (VOL.table mal 60 %)
- * shortcut: setzt nicht im Takt ein und wiederholt die ganze Datei, prüfen, sobald es eine gibt
+ * hat assets gegen die Musik bei Standardeinstellung gemessen (VOL.table mal 60 %). Ihre Schleife ist genau ein Viertel
+ * der Musikschleife und beginnt an derselben Stelle im Takt, deshalb setzt sie dort ein, wo die Musik gerade steht.
+ * Bei einem Lieblingsstück aus der App bleibt sie stumm, neben dem Takt klänge sie wie ein Fehler
  */
-let drum: { key: string; g: GainNode; stop(): void } | null = null;
+let drum: { who: string; g: GainNode; src?: AudioBufferSourceNode } | null = null;
 function drumOff(): void {
-  drum?.stop();
+  const d = drum;
   drum = null;
+  if (!d?.src) return;
+  try {
+    const t = d.g.context.currentTime;
+    d.g.gain.setTargetAtTime(0, t, 0.015);
+    d.src.stop(t + 0.1);
+  } catch {
+    /* Kontext schon zu */
+  }
 }
 function drumSync(ac: AudioContext): void {
-  const d = cur?.track === 'table' ? wish()?.drum : undefined;
-  if (!cur || !d) return drumOff();
-  const key = `${d.name} ${d.who}`;
-  if (drum?.key !== key) {
+  const c = cur;
+  const d = c?.key === 'gier' ? wish()?.drum : undefined;
+  if (!c || !d) return drumOff();
+  if (drum?.who !== d.who) {
     drumOff();
     const g = ac.createGain();
     g.gain.value = 0;
-    g.connect(cur.g);
-    const run = startSample(ac, d.name, g, 1, 0, true);
-    if (!run) return;
-    drum = { key, g, stop: run.stop };
-  }
-  drum!.g.gain.setTargetAtTime(d.gain / (VOL.table * 0.6), ac.currentTime, 0.1);
+    g.connect(c.g);
+    const mine: NonNullable<typeof drum> = { who: d.who, g };
+    drum = mine;
+    void load(ac, 'trommel').then((b) => {
+      // Inzwischen ist jemand anderes dran, oder die Musik ist aus
+      if (!b || drum !== mine) return;
+      mine.src = source(ac, b, 'trommel', g, 0, c.from + ac.currentTime - c.at).src;
+      drumSync(ac);
+    });
+  } else if (drum.src) drum.g.gain.setTargetAtTime(d.gain / (VOL.table * 0.6), ac.currentTime, 0.1);
 }
 
 /** Welches Stück der Playlist an Stelle `pos` läuft und wie weit es darin ist */
@@ -283,7 +301,7 @@ export function sync(): void {
         : 'lobby');
   // Ein Stück belegt entpackt rund 27 MB. Im Speicher bleibt nur, was hierher gehört, auch wenn der Ton gerade aus ist
   for (const k of BUF.keys()) {
-    if (track && list(track).includes(k)) continue;
+    if (track && (list(track).includes(k) || (track === 'table' && k === 'trommel'))) continue;
     BUF.delete(k);
     READY.delete(k);
   }

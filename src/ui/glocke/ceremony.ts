@@ -17,7 +17,7 @@ export const glPlan: Stage = {
   what: LOSER_NAME.glocke,
   tone: 'brown',
   palette: 'brown',
-  // shortcut: geliehen von Rommé, bis der User die Klänge gewählt hat
+  // shortcut: geliehen von Rommé, für den Sieg gab es noch keine Auswahl
   sfx: 'jwin_rm',
   taunts: { self: 'glLoserSelf', other: 'glLoserOther', again: 'glLoserAgain' },
   leadMs: 1400,
