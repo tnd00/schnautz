@@ -1,0 +1,204 @@
+/*
+ * Rundenende am nativen Tisch (Rommé, Mau-Mau, Gier): Das Blatt kommt erst, wenn die letzte Meldung weg ist, und es kommt
+ * auch wirklich von selbst. Der Zug geht durch applyView wie am echten Tisch. Gezeichnet wird hier nur so weit, wie das
+ * Tischstück davon erfährt, der Web-Tisch weckt es also nicht.
+ */
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { addLog } from '../../src/game/state';
+import type { State } from '../../src/game/types';
+import { viewFor } from '../../src/game/view';
+import type { J } from '../../src/native/tisch/base';
+import { command, start, TISCH_STATE } from '../../src/native/tisch/index';
+import { App, watch } from '../../src/ui/app';
+import { applyView } from '../../src/ui/apply';
+import { ANN, skipAnnouncement } from '../../src/ui/feedback';
+import '../../src/ui/gier/index';
+import '../../src/ui/maumau/index';
+import '../../src/ui/romme/index';
+import './helpers';
+import * as gier from './gier-tisch';
+import * as maumau from './maumau-tisch';
+import * as romme from './romme-tisch';
+
+vi.mock('../../src/ui/render/index', () => ({ render: () => watch.table?.() }));
+vi.mock('../../src/ui/render/log', async (orig) => ({ ...(await orig<object>()), renderLog: vi.fn() }));
+vi.mock('../../src/ui/sound', async (orig) => ({ ...(await orig<object>()), sfx: vi.fn(() => vi.fn()) }));
+
+const classes = () => {
+  const set = new Set(['ingame']);
+  return {
+    add: (c: string) => void set.add(c),
+    remove: (c: string) => void set.delete(c),
+    toggle: (c: string, on?: boolean) => void ((on ?? !set.has(c)) ? set.add(c) : set.delete(c)),
+    contains: (c: string) => set.has(c),
+  };
+};
+/** Element, das alles schluckt */
+const element = (): object => ({
+  style: { setProperty: vi.fn(), removeProperty: vi.fn() },
+  dataset: {},
+  classList: classes(),
+  append: vi.fn(),
+  appendChild: vi.fn(),
+  remove: vi.fn(),
+  setAttribute: vi.fn(),
+  addEventListener: vi.fn(),
+  querySelector: () => null,
+  querySelectorAll: () => [],
+  getBoundingClientRect: () => ({ left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 }),
+});
+
+type Post = { t: number; m: unknown };
+let sent: Post[] = [];
+let codes = 0;
+const scenes = (): (J & { t: number })[] =>
+  sent.flatMap(({ t, m }) => (typeof m === 'string' ? [{ ...(JSON.parse(m) as { szene: J }).szene, t }] : []));
+type Say = { t: number; text: string; stufe: string; dauerMs?: number };
+const says = (): Say[] => sent.flatMap(({ t, m }) => ((m as J)?.e === 'meldung' ? [{ ...(m as Say), t }] : []));
+/** Zeit vergeht, dazwischen laufen auch die Versprechen der nachgeladenen Stücke */
+const wait = (ms: number): Promise<unknown> => vi.advanceTimersByTimeAsync(ms);
+
+/** Letzter Zug der Runde 1, danach steht das Blatt aus */
+const FAELLE: Record<string, { lage(): State; zug(st: State): void }> = {
+  romme: {
+    lage: () => {
+      const st = romme.lage({ h: 'S8', p1: 'C2 C3', p2: 'D3 D4', open: ['h'] }, { rounds: 3 });
+      romme.zieh(st, 'S9');
+      romme.ro(st).P.h = ['S8'];
+      return st;
+    },
+    zug: (st) => romme.ok(st, { type: 'rodrop', card: 'S8' }, 'h'),
+  },
+  maumau: {
+    lage: () => maumau.lage(['HK', 'C10 S7', 'D8 SA'], { pile: 'H9', r: 1 }, { rounds: 3 }),
+    zug: (st) => maumau.leg(st, 'HK'),
+  },
+  gier: {
+    lage: () => {
+      const st = gier.tisch(2, 'z5 z6');
+      gier.stopp(st);
+      return st;
+    },
+    zug: (st) => gier.stopp(st),
+  },
+};
+
+let st: State;
+let ich = '';
+async function auf(name: string, wer: string): Promise<void> {
+  ich = wer;
+  // Die Uhr des vorigen Falls lief weit vor, und sein letzter Zeitgeber läuft nie ab
+  Object.assign(TISCH_STATE, { at: 0, queued: false });
+  st = FAELLE[name].lage();
+  st.players.forEach((p) => (p.online = true));
+  Object.assign(App, { me: ich, role: 'guest', code: `RB${++codes}` });
+  start({ post: (m) => void sent.push({ t: Date.now(), m }), mine: vi.fn(), v: 1, chat: () => [], emote: vi.fn() });
+  command({ t: 'tisch', an: true, v: 1 });
+  applyView(viewFor(st, ich));
+  await vi.waitFor(() => expect(scenes().length).toBeGreaterThan(0));
+  await wait(3000);
+  expect(scenes().at(-1), 'der Tisch steht').toMatchObject({ spiel: name });
+  expect(scenes().every((s) => !s.ergebnis)).toBe(true);
+  sent = [];
+}
+function letzterZug(): number {
+  FAELLE[st.game].zug(st);
+  expect(st.phase).toBe('end');
+  const t = Date.now();
+  applyView(viewFor(st, ich));
+  return t;
+}
+const blatt = () => scenes().find((s) => s.ergebnis);
+
+// Die Stücke der App laden sonst erst mit der ersten Szene, und dann steht die Uhr des Tests schon still
+beforeAll(async () => {
+  for (const g of ['romme', 'maumau', 'gier']) await import(`../../src/native/tisch/${g}.ts`);
+});
+beforeEach(() => {
+  const ann = element();
+  vi.stubGlobal('document', {
+    hidden: false,
+    querySelector: (q: string) => (q === '#announce' ? ann : null),
+    querySelectorAll: () => [],
+    getElementById: () => null,
+    documentElement: element(),
+    body: element(),
+    head: element(),
+    createElement: element,
+  });
+  vi.stubGlobal('window', {
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    matchMedia: () => ({ matches: false, addEventListener: vi.fn() }),
+  });
+  vi.stubGlobal('cancelAnimationFrame', vi.fn());
+  vi.stubGlobal('CSS', { escape: (x: string) => x });
+  vi.useFakeTimers();
+  sent = [];
+  Object.assign(App, { zerHide: '', busy: false, holdUntil: 0, view: null, lastSig: null, seenN: 0 });
+});
+afterEach(async () => {
+  await wait(20_000);
+  command({ t: 'tisch', an: false });
+  Object.assign(App, { me: '', role: null, view: null, code: '', holdUntil: 0 });
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+const WER = Object.keys(FAELLE).flatMap((g) => ['h', 'p1'].map((p) => [g, p] as const));
+describe.each(WER)('%s aus Sicht von %s', (name, wer) => {
+  it('das Blatt kommt erst nach der letzten Meldung und dann von selbst', async () => {
+    await auf(name, wer);
+    const t = letzterZug();
+    await wait(1700);
+    expect(scenes().at(-1), 'die Szene selbst geht sofort hinaus').toBeDefined();
+    expect(says().length, 'eine Meldung am Rundenende').toBeGreaterThan(0);
+    expect(blatt(), 'noch kein Blatt').toBeUndefined();
+    await wait(6000);
+    const b = blatt()!;
+    expect(b, 'das Blatt kommt').toBeDefined();
+    expect(b.t - Math.max(...says().map((m) => m.t))).toBeGreaterThanOrEqual(1700);
+    expect(b.t - t, 'und lässt nicht länger warten als nötig').toBeLessThan(5000);
+  });
+
+  it('es wartet auch auf „Zeit um!“, wenn die KI den letzten Zug macht', async () => {
+    await auf(name, wer);
+    const dran = st.players[st.turn].id;
+    addLog(st, { k: 'timeout', p: dran });
+    letzterZug();
+    await wait(10_000);
+    const b = blatt()!;
+    expect(b, 'das Blatt kommt').toBeDefined();
+    if (wer === dran) expect(says().find((m) => m.stufe === 'gross')?.text).toMatch(/^Zeit um/);
+    // Große stehen nacheinander, „Zeit um!“ zwei Sekunden, sonst 1,7 s wie die kleinen
+    const gross = says().filter((m) => m.stufe === 'gross');
+    expect(b.t - says()[0].t).toBeGreaterThanOrEqual(gross.reduce((t, m) => t + (m.dauerMs ?? 1700), 0));
+    expect(b.t - says().at(-1)!.t).toBeGreaterThanOrEqual(1700);
+  });
+
+  it('nach einem Tipp auf die Meldung kommt es auch', async () => {
+    await auf(name, wer);
+    letzterZug();
+    await wait(300);
+    if (ANN.busy) skipAnnouncement();
+    await wait(2500);
+    expect(blatt()).toBeDefined();
+  });
+
+  it('beim Vorspulen gibt es keins, und nichts weckt den Tisch dafür', async () => {
+    await auf(name, wer);
+    addLog(st, { k: 'ffwd', p: 'h' });
+    letzterZug();
+    await wait(6000);
+    expect(blatt()).toBeUndefined();
+  });
+
+  it('wer die Runde beendet vorfindet, sieht es sofort', async () => {
+    await auf(name, wer);
+    FAELLE[name].zug(st);
+    Object.assign(App, { view: null, lastSig: null, holdUntil: 0 });
+    applyView(viewFor(st, ich));
+    await wait(100);
+    expect(blatt()).toBeDefined();
+  });
+});

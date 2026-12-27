@@ -37,17 +37,29 @@ export const dealerId = (v: View): string | null => (v.dealer >= 0 ? (v.players[
 export const myTurn = (v: View): boolean => v.phase === 'play' && turnId(v) === App.me;
 /**
  * Bin ich nach der Person am Zug dran (Kachel „Du“ im Karussell)? Wer raus oder bei Shithead fertig ist und wer bei
- * Cabo erst später dazukam, wird übersprungen. Wer gerufen oder geklopft hat, kommt nicht mehr dran. Durak hat keine
- * feste Reihe.
+ * Cabo, Rommé oder Mau-Mau erst später dazukam, wird übersprungen, bei Gier auch, wer satt oder futsch ist. Wer gerufen
+ * oder geklopft hat, kommt nicht mehr dran. Durak hat keine feste Reihe.
  */
 export function nextIsMe(v: View): boolean {
   if (v.game === 'durak' || v.phase !== 'play' || v.turn < 0) return false;
   if (v.knocker === App.me || v.cb?.cabo === App.me) return false;
+  // Nach einem Spielwechsel liegt der alte Stand noch da, es zählt nur der des laufenden Spiels
+  const sc = v.game === 'schocken' ? v.sc : null;
+  const gi = v.game === 'gier' ? v.gi : null;
+  const mm = v.game === 'maumau' ? v.mm : null;
+  const ro = v.game === 'romme' ? v.ro : null;
+  // Schocken: Wer in dieser Runde schon gewürfelt hat, ist durch
+  if (sc) return sc.order.find((id) => id !== turnId(v) && !sc.cups[id]) === App.me;
+  // Gier: Beim Austeilen, bei einem Nachschlag und bei einer Wahl steht noch nicht fest, wer drin bleibt
+  if (gi && (gi.ask || gi.todo.length || gi.deal.length)) return false;
+  const seats = v.cb?.P ?? (mm ?? ro)?.sum;
   const n = v.players.length;
   for (let k = 1; k < n; k++) {
-    // Shithead mit „9 dreht die Richtung“ geht gerade andersherum
-    const p = v.players[(v.turn + (v.sh?.rev ? n - k : k)) % n];
-    if (!p.out && !v.sh?.finished.includes(p.id) && (!v.cb || p.id in v.cb.P)) return p.id === App.me;
+    // Shithead mit „9 dreht die Richtung“ und Mau-Mau mit Richtungswechsel gehen gerade andersherum
+    const p = v.players[(v.turn + (v.sh?.rev || mm?.rev ? n - k : k)) % n];
+    if (p.out || v.sh?.finished.includes(p.id) || (seats && !(p.id in seats)) || (gi && gi.P[p.id]?.s !== 'in'))
+      continue;
+    return p.id === App.me;
   }
   return false;
 }

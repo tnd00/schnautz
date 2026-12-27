@@ -532,12 +532,21 @@ export interface SheetSigns {
 }
 
 /**
+ * So lange wartet das Blatt nach der Runde noch auf die Meldungen (App.holdUntil, say.ts), wie am Web-Tisch in
+ * holdOverlay. Danach schickt flush die Szene noch einmal. Die anderen Spiele haben dafür eigene Abläufe.
+ */
+export function sheetWaitMs(v: View): number {
+  const waits = v.game === 'romme' || v.game === 'maumau' || v.game === 'gier';
+  return waits && v.phase === 'end' && !ffwdInLog(v.log) ? Math.max(0, App.holdUntil - Date.now()) : 0;
+}
+
+/**
  * Ergebnisblatt aus dem Sheet der Spec, Knöpfe wie sheetBtns ohne „Tisch ansehen“ (den Tisch zeigt die App selbst).
  * Bis zur Enthüllung gibt es keins, beim Vorspulen wie am Web-Tisch keins zwischen den Runden (renderResult). Wer es
  * länger zurückhält (Zählshow), ruft es bis dahin nicht auf.
  */
 export function sheetOf(v: View, b: Built, s: Sheet | null, sign: SheetSigns): J | undefined {
-  if (!s || App.zerHide || (v.phase === 'end' && ffwdInLog(v.log))) return undefined;
+  if (!s || App.zerHide || (v.phase === 'end' && ffwdInLog(v.log)) || sheetWaitMs(v)) return undefined;
   const me = pById(v, App.me);
   const host = App.role === 'host';
   const knoepfe: J[] = [];
