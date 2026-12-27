@@ -340,7 +340,13 @@ const cutGame = (page: Page): Promise<string[]> =>
     const out: string[] = [];
     for (const n of document.querySelectorAll<HTMLElement>('.lgames:not([data-off]) .lg-name'))
       if (n.scrollWidth > n.clientWidth) out.push(`Karte „${n.textContent}“ gekürzt`);
+    const check = document.querySelector('.lgames:not([data-off]) .lg-check')?.getBoundingClientRect();
     const text = document.createRange();
+    if (check) {
+      text.selectNodeContents(document.querySelector('.lgames:not([data-off]) .lgc.on .lg-name')!);
+      const n = text.getBoundingClientRect();
+      if (check.left < n.right && check.bottom > n.top + 2) out.push('Haken deckt den Namen');
+    }
     text.selectNodeContents(document.querySelector('#brand-name')!);
     const end = text.getBoundingClientRect().right;
     const btns = [...document.querySelectorAll<HTMLElement>('.top :is(button, .chip)')]
