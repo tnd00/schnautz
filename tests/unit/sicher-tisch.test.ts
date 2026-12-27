@@ -265,7 +265,8 @@ describe('Dauerfeuer', () => {
 
   it('hält eine KI nicht auf, die als Geberin ihr erstes Blatt ansieht (ihre Wahl fällt mit Zufall)', async () => {
     let geber = 0;
-    for (let saat = 1000; saat < 1040; saat++) {
+    // Wie viele Saaten die KI zur Geberin machen, schwankt: weitersuchen, bis es genug sind
+    for (let saat = 1000; geber < 6 && saat < 1200; saat++) {
       tisch(false, saat);
       const ben = kommt(BEN, 'Ben');
       expect(act(st, HOST, { type: 'addbot' })).toBeNull();
@@ -278,7 +279,7 @@ describe('Dauerfeuer', () => {
       }
       expect(st.phase, `Saat ${saat}`).not.toBe('choose');
     }
-    expect(geber).toBeGreaterThan(5);
+    expect(geber).toBe(6);
   });
 });
 
