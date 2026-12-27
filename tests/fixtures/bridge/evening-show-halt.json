@@ -106,6 +106,8 @@
     ],
     "spin": 1,
     "canRespin": true,
+    "few": false,
+    "ki": false,
     "bonus": []
   }
 }

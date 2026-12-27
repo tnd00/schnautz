@@ -142,6 +142,8 @@
     ],
     "spin": 1,
     "canRespin": false,
+    "few": false,
+    "ki": false,
     "bonus": [],
     "result": {
       "first": ["h-lena"],

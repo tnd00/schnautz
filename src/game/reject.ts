@@ -272,7 +272,7 @@ export const REJECT_CODES = [
   'heart.self',
   'heart.bot',
   'heart.unknown',
-  // Spielshow: Das Rad wählt, es braucht zwei Menschen, neu drehen einmal je Show, kein Finale vor dem ersten Spiel,
+  // Spielshow: Das Rad wählt, allein braucht es eine KI, neu drehen einmal je Show, kein Finale vor dem ersten Spiel,
   // nur privat und ohne Einsatz (in beide Richtungen)
   'show.game',
   'show.few',

@@ -135,7 +135,8 @@ const played = (r: EveningRow): number => Object.values(r.g).reduce((n, c) => n 
 
 /** Über der Grenze fallen Zeilen ohne Platz weg, zuerst KIs, dann Gegangene mit den wenigsten Sternen und Partien */
 export function trimEvening(ev: Evening, players: readonly Player[]): void {
-  const rank = (r: EveningRow): number => (r.bot ? 0 : 1e6) + (r.s ?? 0) * 1e7 + played(r);
+  // Eine KI, die nicht mehr da ist, kommt nie wieder, ihre Sterne halten die Zeile nicht
+  const rank = (r: EveningRow): number => (r.bot ? 0 : 1e6 + (r.s ?? 0) * 1e7) + played(r);
   while (ev.rows.length > EVENING_ROWS) {
     const gone = ev.rows.filter((r) => !seatOf(players, r.id));
     if (!gone.length) break;
@@ -269,6 +270,7 @@ function asShow(x: unknown): Show | null {
       .map(([g, n]) => [g, n]);
   if (typeof o.pos === 'number' && o.pos >= 0 && o.pos <= 1) s.pos = o.pos;
   if (o.neu === true) s.neu = true;
+  if (o.ki === true) s.ki = true;
   if (typeof o.keep === 'boolean') s.keep = o.keep;
   if (Array.isArray(o.ok)) s.ok = idList(o.ok);
   if (Array.isArray(o.res)) s.res = [idList(o.res[0]), idList(o.res[1])];

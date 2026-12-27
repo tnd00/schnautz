@@ -9,10 +9,11 @@ import { asEvening, EVENING_ROWS } from '../../src/game/evening';
 import { lobbyFromView, quitPlayer } from '../../src/game/flow';
 import { GAMES } from '../../src/game/games';
 import { reclaimSeat, seatGuest } from '../../src/game/seats';
-import { checkPeople, halt, wheelOf } from '../../src/game/show';
+import { checkPeople, halt, showFew, wheelOf } from '../../src/game/show';
 import { addBot, addPlayer, countGame, maxSeats, newState, pIdx } from '../../src/game/state';
 import type { Evening, GameKind, Show, State } from '../../src/game/types';
 import { VIEW_MAX_BYTES, viewFor } from '../../src/game/view';
+import { sanitizeView } from '../../src/net/sanitize-view';
 import { codeOf, LIVE, paSkipOpen, playOut, rngF } from './helpers';
 import { ende } from './show-hilfe';
 
@@ -59,6 +60,7 @@ describe('Spielshow, was im Stand bleibt', () => {
       pos: 0.42,
       dreh: 4,
       neu: true,
+      ki: true,
       keep: false,
       ok: ['a'],
       res: [['h'], ['a']],
@@ -90,6 +92,7 @@ describe('Spielshow, was im Stand bleibt', () => {
       pos: 7,
       dreh: 'viel',
       neu: 1,
+      ki: 'ja',
       keep: 'ja',
       ok: 'a',
       res: ['h'],
@@ -124,9 +127,9 @@ describe('Spielshow, Regeln', () => {
     expect(codeOf(act(st, 'h', { type: 'show', of: 5 }))).toBe('show.private');
   });
 
-  it('dreht erst zu zweit, die KI zählt nicht', () => {
+  it('ganz allein dreht nichts, erst mit einem zweiten Menschen oder einer KI', () => {
     const st = party(1);
-    addBot(st, rngF(1));
+    expect(showFew(st)).toBe(true);
     expect(codeOf(act(st, 'h', { type: 'spin' }))).toBe('show.few');
     expect(codeOf(act(st, 'h', { type: 'start' }))).toBe('show.few');
     expect(addPlayer(st, 'a', 'Ben')).toBeNull();
@@ -421,6 +424,257 @@ describe('Spielshow, Übergänge', () => {
   });
 });
 
+describe('Spielshow, allein gegen die KI', () => {
+  /** Gastgeber `h` und n KIs */
+  function allein(n = 3, of = 3): State {
+    const st = party(1, of);
+    for (let i = 0; i < n; i++) expect(addBot(st, rngF(i + 1))).toBeNull();
+    return st;
+  }
+  const kis = (st: State): string[] => st.players.filter((p) => p.bot).map((p) => p.id);
+
+  it('die KI sammelt Sterne wie ein Mensch, bekommt Bonussterne und kann den Abend gewinnen', () => {
+    const st = allein(3);
+    const [x, y, z] = kis(st);
+    for (let i = 0; i < 3; i++) {
+      spiele(st, rngF(i + 1));
+      expect(show(st).ki).toBe(true);
+      ende(st, { [x]: 1, h: 2, [y]: 3, [z]: 4 }, { [x]: { bombe: 2 }, h: { bombe: 1 } });
+      if (i < 2) expect(stars(st)).toEqual({ [x]: 3 * (i + 1), h: 2 * (i + 1), [y]: i + 1, [z]: 0 });
+      expect(show(st).res).toEqual([[x], [z]]);
+      alleBereit(st);
+    }
+    const s = show(st);
+    expect(s.at).toBe('finale');
+    expect(s.win).toEqual([x]);
+    // Pechvogel ist die KI, die dreimal Letzte war, die Bombe geht an die mit den meisten
+    expect(s.bonus!.map((b) => [b.t.split('.').at(-1), b.n, b.ids])).toEqual(
+      expect.arrayContaining([
+        ['pech', 3, [z]],
+        ['bombe', 6, [x]],
+      ]),
+    );
+    expect(stars(st)[x]).toBe(9 + s.bonus!.filter((b) => b.ids.includes(x)).length);
+  });
+
+  it('mit „Freie Plätze mit KI füllen“ geht es auch ohne KI am Tisch los, der Start bringt sie mit', () => {
+    const st = party(1);
+    Object.assign(st.rules, { fill: true, seats: 4 });
+    expect(showFew(st)).toBe(false);
+    spiele(st);
+    expect(kis(st)).toHaveLength(3);
+    for (const id of kis(st)) expect(stars(st)[id]).toBe(0);
+  });
+
+  it('am üblichen Tisch (nur „Freie Plätze mit KI füllen“) bleiben dieselben KIs die ganze Show und können gewinnen', () => {
+    const st = party(1);
+    Object.assign(st.rules, { fill: true, seats: 4 });
+    spiele(st);
+    const da = kis(st);
+    const [x, y, z] = da;
+    for (let i = 0; i < 3; i++) {
+      if (i) spiele(st, rngF(i + 1));
+      ende(st, { [x]: 1, h: 2, [y]: 3, [z]: 4 });
+      alleBereit(st);
+      expect(st.phase).toBe('lobby');
+      expect(kis(st)).toEqual(da);
+      if (i < 2) expect(stars(st)).toEqual({ [x]: 3 * (i + 1), h: 2 * (i + 1), [y]: i + 1, [z]: 0 });
+      // Ein gespeicherter Tisch bringt nach dem Neuladen alles wieder mit
+      expect(asEvening(JSON.parse(JSON.stringify(st.evening)))).toEqual(st.evening);
+    }
+    expect(show(st)).toMatchObject({ at: 'finale', win: [x] });
+    // Wer das Finale erst jetzt zu sehen bekommt, nimmt die Ansicht an, auch mit der KI als Siegerin
+    const id = seatGuest(st, 'b', 'Ben');
+    expect('id' in id).toBe(true);
+    const v = JSON.parse(JSON.stringify(viewFor(st, 'id' in id ? id.id : '')));
+    expect(sanitizeView(v)).toBeTruthy();
+    expect(asEvening(v.evening)!.show).toMatchObject({ ki: true, win: [expect.stringContaining(x)] });
+  });
+
+  it('das Rad passt für alle am Tisch, auch für die KI', () => {
+    expect(wheelOf(allein(5)).map(([g]) => g)).toContain('romme');
+    expect(wheelOf(allein(6)).map(([g]) => g)).not.toContain('romme');
+    const st = party(1);
+    Object.assign(st.rules, { fill: true, seats: 8 });
+    expect(wheelOf(st).map(([g]) => g)).not.toContain('romme');
+  });
+
+  it('kommt ein zweiter Mensch dazu, sind die Sterne der KI weg, geht er wieder, beginnt sie bei null', () => {
+    const st = allein(3, 7);
+    const [x, y, z] = kis(st);
+    spiele(st);
+    ende(st, { [x]: 1, h: 2, [y]: 3, [z]: 4 }, { [x]: { bombe: 2 } });
+    alleBereit(st);
+    // Auch der Platz auf der Treppe gehört ihr dann nicht mehr
+    expect('id' in seatGuest(st, 'b', 'Ben')).toBe(true);
+    const ben = st.players.find((p) => p.name === 'Ben')!.id;
+    expect(show(st).ki).toBeUndefined();
+    expect(show(st).res).toEqual([[], []]);
+    for (const r of st.evening!.rows)
+      if (r.bot) expect([r.s, r.sn, r.sl, r.mo]).toEqual([undefined, undefined, undefined, undefined]);
+    expect(stars(st)[ben]).toBe(2);
+    // Er geht mitten im Spiel: Das zählt die KI noch nicht mit, erst das nächste
+    spiele(st);
+    quitPlayer(st, ben);
+    ende(st, { [y]: 1, h: 2 });
+    expect(show(st).ki).toBeUndefined();
+    expect(kis(st).map((id) => stars(st)[id])).toEqual(kis(st).map(() => undefined));
+    alleBereit(st);
+    expect(checkPeople(st)).toBe(false);
+    spiele(st);
+    expect(show(st).ki).toBe(true);
+    const drei = kis(st).slice(0, 2);
+    for (const id of kis(st)) expect(stars(st)[id]).toBe(0);
+    ende(st, { [drei[0]]: 1, [drei[1]]: 2, h: 3 });
+    expect(stars(st)).toMatchObject({ [drei[0]]: 3, [drei[1]]: 2 });
+  });
+
+  it('kommt der zweite Mensch mitten im Spiel, zählt schon dieses ohne die KI', () => {
+    const st = allein(3);
+    const [x] = kis(st);
+    spiele(st);
+    expect('id' in seatGuest(st, 'b', 'Ben')).toBe(true);
+    expect(show(st).ki).toBeUndefined();
+    ende(st, { [x]: 1, h: 2 });
+    expect(stars(st)[x]).toBeUndefined();
+    expect(show(st).res![0]).toEqual(['h']);
+  });
+
+  it('wer mitten im Spiel den Platz einer KI übernimmt, bekommt keinen ihrer Momente', () => {
+    const st = allein(1);
+    const [x] = kis(st);
+    spiele(st);
+    st.mo!.k!.n[x] = { feuer: 2 };
+    expect(st.mo!.n[x]).toBeUndefined();
+    st.rules.seats = 2;
+    expect(seatGuest(st, 'b', 'Ben')).toMatchObject({ id: x });
+    expect(st.mo!.k).toBeUndefined();
+    ende(st, { [x]: 1, h: 2 });
+    expect(st.prev!.mo?.[x]).toBeUndefined();
+    expect(st.evening!.rows.find((r) => r.id === x)?.mo).toBeUndefined();
+  });
+
+  it('kommt jemand erst im Finale dazu, bleibt die KI Siegerin des Abends', () => {
+    const st = allein(1);
+    const [x] = kis(st);
+    spiele(st);
+    ende(st, { [x]: 1, h: 2 }, { [x]: { bombe: 1 } });
+    // In der Wertung für die Herausforderungen steht nichts von ihr
+    expect(st.prev!.mo).toBeUndefined();
+    alleBereit(st);
+    expect(act(st, 'h', { type: 'finale' }, rngF(1))).toBeNull();
+    expect(show(st).win).toEqual([x]);
+    const vorher = stars(st)[x];
+    st.rules.seats = 2;
+    expect(seatGuest(st, 'b', 'Ben')).toMatchObject({ id: x });
+    expect(show(st).win).toEqual([`${x}~2`]);
+    expect(stars(st)[`${x}~2`]).toBe(vorher);
+    // Die nächste Show beginnt zu zweit und ohne sie
+    expect(act(st, 'h', { type: 'show', of: 3 })).toBeNull();
+    expect(show(st).ki).toBeUndefined();
+    expect(stars(st)).toEqual({ h: 0, [x]: 0, [`${x}~2`]: undefined });
+  });
+
+  it('echte Partien: Die KI sammelt dabei Momente, zu zweit nie', () => {
+    const momente = (menschen: number, seed: number): number => {
+      const st = party(menschen, 7);
+      for (let i = menschen; i < 4; i++) addBot(st, rngF(i));
+      st.rules.turnSecs = 0;
+      const rng = rngF(seed);
+      let n = 0;
+      for (let i = 0; i < 40 && show(st).at !== 'finale'; i++) {
+        spiele(st, rng);
+        if (st.game === 'pasch') paSkipOpen(st, rng);
+        const vorbei = (): boolean => st.phase === 'over';
+        for (let r = 0; !vorbei() && r < 200; r++) {
+          playOut(st, rng);
+          if (!vorbei()) st.players.forEach((p) => act(st, p.id, { type: 'ready' }, rng));
+        }
+        for (const id of Object.keys(st.prev!.mo ?? {})) expect(kis(st)).not.toContain(id);
+        n = Math.max(
+          n,
+          ...st.evening!.rows.map((r) => (r.bot ? Object.values(r.mo ?? {}).reduce((a, b) => a + b, 0) : 0)),
+        );
+        alleBereit(st);
+      }
+      expect(show(st).at).toBe('finale');
+      return n;
+    };
+    expect(momente(1, 5)).toBeGreaterThan(0);
+    expect(momente(2, 5)).toBe(0);
+  });
+
+  it('100 zufällige Abende mit Kommen und Gehen: Die Sterne der KI stimmen mit einer zweiten Rechnung überein', () => {
+    const zahl = { allein: 0, zuZweit: 0, gekommen: 0, gegangen: 0, mittendrin: 0, neuBeiNull: 0 };
+    for (let g = 0; g < 100; g++) {
+      const rng = rngF(400 + g);
+      const wuerfel = (n: number): number => Math.floor(rng() * n);
+      const st = allein(2 + wuerfel(4), 7);
+      let nr = 0;
+      /** Zweite Rechnung: Sterne je KI-Platz, null heißt, sie zählt gerade nicht */
+      let soll: Map<string, number> | null = null;
+      const leute = (): string[] => st.players.filter((p) => !p.bot).map((p) => p.id);
+      const kommt = (): void => {
+        if (leute().length < 3 && 'id' in seatGuest(st, `g${nr}`, `Gast ${nr++}`)) {
+          soll = null;
+          zahl.gekommen++;
+        }
+      };
+      const geht = (): void => {
+        const l = leute().filter((id) => id !== 'h');
+        if (!l.length) return;
+        quitPlayer(st, l[wuerfel(l.length)]);
+        zahl.gegangen++;
+      };
+      const stimmt = (wo: string): void => {
+        for (const id of kis(st)) expect(stars(st)[id], `Abend ${g}, ${wo}`).toBe(soll?.get(id));
+        expect(!!show(st).ki, `Abend ${g}, ${wo}`).toBe(!!soll);
+        expect(asEvening(JSON.parse(JSON.stringify(st.evening)))).toEqual(st.evening);
+      };
+      for (let i = 0; i < 7; i++) {
+        if (rng() < 0.3) kommt();
+        if (rng() < 0.4) geht();
+        while (kis(st).length < 2) addBot(st, rng);
+        expect(checkPeople(st)).toBe(false);
+        spiele(st, rng);
+        if (leute().length === 1) {
+          if (!soll && i) zahl.neuBeiNull++;
+          soll ??= new Map();
+          for (const id of kis(st)) if (!soll.has(id)) soll.set(id, 0);
+          zahl.allein++;
+        } else zahl.zuZweit++;
+        stimmt('beim Start');
+        const vor = leute().length;
+        if (rng() < 0.2) kommt();
+        if (rng() < 0.2) geht();
+        if (leute().length !== vor) zahl.mittendrin++;
+        const platz = Object.fromEntries(st.players.map((p) => [p.id, 1 + wuerfel(st.players.length)]));
+        const dabei = st.players.filter((p) => (soll ? true : !p.bot) && !p.late).map((p) => p.id);
+        ende(st, platz);
+        if (soll)
+          for (const id of dabei) {
+            const davor = dabei.filter((x) => platz[x] < platz[id]).length;
+            if (soll.has(id)) soll.set(id, soll.get(id)! + ([3, 2, 1][davor] ?? 0));
+          }
+        stimmt('nach dem Spiel');
+        act(st, 'h', { type: 'force' }, rng);
+      }
+      expect(show(st).at).toBe('finale');
+      const sitzt = st.players.filter((p) => soll || !p.bot);
+      for (const id of [...show(st).win!, ...show(st).bonus!.flatMap((b) => b.ids)])
+        expect(sitzt.some((p) => p.id === id)).toBe(true);
+      const top = Math.max(...sitzt.map((p) => stars(st)[p.id]!));
+      expect([...show(st).win!].sort()).toEqual(
+        sitzt
+          .filter((p) => stars(st)[p.id] === top)
+          .map((p) => p.id)
+          .sort(),
+      );
+    }
+    for (const [was, n] of Object.entries(zahl)) expect(n, was).toBeGreaterThan(20);
+  });
+});
+
 describe('Spielshow, Absturz des Gastgebers', () => {
   /** Was der Nachfolger `a` daraus baut: seine letzte Ansicht, den Abend kennt er aus der letzten Lobby */
   const nach = (st: State, abend: Evening | undefined): State => {
@@ -479,6 +733,27 @@ describe('Spielshow, Absturz des Gastgebers', () => {
       abend,
     );
     expect(show(c)).toMatchObject({ at: 'finale', win: ['a'] });
+  });
+
+  it('sitzt der Nachfolger danach allein mit der KI, zählt sie erst ab dem nächsten Spiel', () => {
+    const st = party(2);
+    addBot(st, rngF(1));
+    const ki = st.players.at(-1)!.id;
+    act(st, 'h', { type: 'spin' }, rngF(1));
+    const abend = structuredClone(viewFor(st, 'a').evening);
+    spiele(st);
+    ende(st, { [ki]: 1, h: 2, a: 3 });
+    // Der Platz des alten Gastgebers ist schon weg, und wer auf `a` sitzt, kam erst während der Partie
+    const v = structuredClone(viewFor(st, 'a'));
+    v.players = v.players.filter((p) => p.id !== 'h');
+    v.players.find((p) => p.id === 'a')!.name = 'Neu';
+    const b = lobbyFromView({ ...v, evening: v.evening ?? abend }, 'a', 1000, 21_000);
+    expect(show(b).ki).toBeUndefined();
+    expect(stars(b)).toEqual({ h: 2, a: 0, 'a~2': 0, [ki]: undefined });
+    expect(show(b).res).toEqual([['h'], ['a']]);
+    b.players.forEach((p) => (p.online = true));
+    spiele(b);
+    expect(stars(b)[ki]).toBe(0);
   });
 
   it('aus start und finale bleibt der Zustand, aus wahl und rad wird halt', () => {

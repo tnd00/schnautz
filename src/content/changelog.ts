@@ -12,8 +12,15 @@ export const CHANGELOG: readonly Release[] = [
   {
     v: '2.37.0',
     date: '2026-12-27',
-    title: 'Kleiner Hausputz',
+    title: 'Allein gegen die KI',
     groups: [
+      {
+        h: 'Spielshow',
+        items: [
+          'Die Party als Spielshow geht jetzt auch, wenn nur du am Tisch sitzt. Dann sammelt die KI Sterne wie ein Mensch, bekommt Bonussterne und schnappt dir im Finale vielleicht den Abend weg.',
+          'Setzt sich ein zweiter Mensch dazu, spielt die KI wie bisher außer Konkurrenz.',
+        ],
+      },
       {
         h: 'Aufgeräumt',
         items: [

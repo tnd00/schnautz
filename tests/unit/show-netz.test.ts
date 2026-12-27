@@ -51,6 +51,7 @@ import type { Action, Show, State, View } from '../../src/game/types';
 import { asCommand, bridgeState, frame, type BridgeShow } from '../../src/native/bridge';
 import { BOTS } from '../../src/net/bots';
 import { H, hostCommit, hostNew } from '../../src/net/host';
+import { asSavedHost } from '../../src/net/protocol';
 import { App } from '../../src/ui/app';
 import { ende } from './show-hilfe';
 
@@ -363,6 +364,27 @@ describe('Fristen der Spielshow', () => {
     expect(show().at).toBe('halt');
   });
 
+  it('füllt der Start mit KI auf, geht die Show nach dem Gehen des Zweiten von selbst allein weiter', async () => {
+    Object.assign(st().rules, { fill: true, seats: 3 });
+    await spiel({ [App.me]: 1, [BEN]: 2 });
+    expect(st().players.filter((p) => p.bot)).toHaveLength(1);
+    quitPlayer(st(), BEN);
+    hostCommit();
+    await flush();
+    expect(show().at).toBe('wahl');
+    await warte(21_000);
+    expect(show()).toMatchObject({ at: 'rad', ki: true });
+    await warte(9000);
+    expect(show().at).toBe('spiel');
+    // Der Start hat den Platz wieder aufgefüllt, alle KIs beginnen bei null
+    const kis = st().players.filter((p) => p.bot);
+    expect(kis).toHaveLength(2);
+    for (const k of kis) expect(st().evening!.rows.find((r) => r.id === k.id)?.s).toBe(0);
+    // Neuladen mitten im Spiel: Das Zählwerk der KI ist gespeichert
+    const saved = asSavedHost(JSON.parse(JSON.stringify({ code: App.code, me: App.me, st: st(), ts: Date.now() })));
+    expect(saved?.st.mo?.k?.alle).toBe(true);
+  });
+
   it('nach dem Fortsetzen läuft die Frist neu an, ein alter Timer trifft den neuen Tisch nie', async () => {
     frame.send({ t: 'spin' });
     await flush();
@@ -435,9 +457,9 @@ describe('Spielshow in der Brücke', () => {
       return JSON.parse(text) as Record<string, unknown>;
     };
     const DIR = new URL('../fixtures/bridge/', import.meta.url);
-    const pruefe = (zustand: Show['at']): BridgeShow => {
+    const pruefe = (zustand: Show['at'], name: string = zustand): BridgeShow => {
       const ist = beispiel(zustand);
-      const datei = new URL(`evening-show-${zustand}.json`, DIR);
+      const datei = new URL(`evening-show-${name}.json`, DIR);
       if (process.env.SHOW_FIX) writeFileSync(datei, `${JSON.stringify(ist, null, 2)}\n`);
       expect(ist, zustand).toEqual(JSON.parse(readFileSync(datei, 'utf8')));
       return brueck();
@@ -458,6 +480,8 @@ describe('Spielshow in der Brücke', () => {
       wheel: LIVE.map((game) => ({ game, weight: game === 'pasch' ? 2 : 1 })),
       spin: 0,
       canRespin: false,
+      few: false,
+      ki: false,
       bonus: [],
     });
     const zeilen = () => bridgeState().lobby!.evening.rows;
@@ -511,5 +535,42 @@ describe('Spielshow in der Brücke', () => {
     // Die Bonussterne sind in `stars` schon drin
     const bonus = (id: string): number => finale.bonus.filter((b) => b.ids.includes(id)).length;
     expect(zeilen().map((r) => (r.stars ?? 0) - bonus(r.id))).toEqual([3, 2, 1, 0]);
+
+    // Allein gegen die KI: Sie steht auf der Treppe, zählt als Erste und gewinnt
+    quitPlayer(st(), BEN);
+    quitPlayer(st(), EVA);
+    frame.send({ t: 'show', of: 3 });
+    frame.send({ t: 'spin' });
+    await flush();
+    await warte(9000);
+    ende(st(), { [ki.id]: 1, [App.me]: 2 });
+    frame.send({ t: 'act', a: { type: 'ready' } });
+    await flush();
+    const solo = pruefe('wahl', 'allein-wahl');
+    expect(solo).toMatchObject({ few: false, ki: true, result: { first: [ki.id], last: [App.me] } });
+    const dran = zeilen().filter((r) => r.stars !== undefined);
+    expect(dran.map((r) => [r.bot, r.stars, r.newStars])).toEqual([
+      [false, 0, 0],
+      [true, 2, 2],
+    ]);
+    frame.send({ t: 'finale' });
+    await flush();
+    expect(pruefe('finale', 'allein-finale')).toMatchObject({ ki: true, winners: [ki.id] });
+  });
+
+  it('allein mit KI bleibt die Show nicht stehen, ganz allein schon', async () => {
+    await spiel({ [App.me]: 1, [BEN]: 2 });
+    frame.send({ t: 'act', a: { type: 'addbot' } });
+    quitPlayer(st(), BEN);
+    hostCommit();
+    await flush();
+    expect(brueck()).toMatchObject({ at: 'wahl', few: false, ki: false });
+    await warte(21_000);
+    expect(show()).toMatchObject({ at: 'rad', ki: true });
+    // Die KI geht beim Rad: Es hält an und sagt, warum
+    frame.send({ t: 'act', a: { type: 'rmbot', id: st().players.find((p) => p.bot)!.id } });
+    await flush();
+    expect(brueck()).toMatchObject({ at: 'halt', few: true });
+    expect(bridgeState().lobby).toMatchObject({ canStart: false, startWhy: 'show.few' });
   });
 });

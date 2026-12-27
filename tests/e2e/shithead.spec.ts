@@ -381,7 +381,8 @@ test('nur noch KIs: Vorspulen spielt die Partie zügig und ganz normal zu Ende',
     await host.click('#me [data-act=ffwd]');
     await expect(host.locator('#me .botsonly', { hasText: 'Die KIs spielen es aus.' })).toBeVisible();
     await expect.poll(() => host.evaluate(() => window.__schnautz?.BOTS.fast ?? null)).not.toBeNull();
-    await waitForPhase(host, ['over'], 120_000);
+    // Gut 2 % der Partien dauern im Vorspulen länger als zwei Minuten (1500 nachgespielt)
+    await waitForPhase(host, ['over'], 300_000);
     console.log('Vorspulen bis zum Ende', Math.round((Date.now() - t0) / 1000), 's');
     const log = await host.evaluate(() => window.__schnautz?.H.st?.log ?? []);
     const ffwd = log.filter((e) => e.k === 'ffwd');

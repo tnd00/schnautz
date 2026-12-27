@@ -112,6 +112,8 @@
     "pos": 0.708,
     "spin": 1,
     "canRespin": true,
+    "few": false,
+    "ki": false,
     "bonus": []
   }
 }
