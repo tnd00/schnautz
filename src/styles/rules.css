@@ -38,6 +38,8 @@
 }
 #modal .rtab .rtn {
   display: block;
+  /* Platz für Unterlängen (Rummy), sonst schneidet overflow sie an */
+  padding-block: 2px;
   overflow: hidden;
   text-overflow: ellipsis;
 }
