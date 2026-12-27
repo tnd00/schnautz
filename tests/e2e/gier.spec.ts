@@ -252,6 +252,56 @@ const aufBlatt = (page: Page): Promise<void> =>
     await expect(blatt(page)).toBeVisible({ timeout: 3000 });
   }).toPass({ timeout: 40_000 });
 
+type Gesehen = { alle: string[]; beides: string[] };
+/** Merkt sich ab jetzt jede Meldung und jede, die zugleich mit dem Blatt dasteht, auch wenn es nur kurz war */
+const merkMeldungen = (page: Page): Promise<void> =>
+  page.evaluate(() => {
+    const M: Gesehen = ((window as unknown as { __m: Gesehen }).__m = { alle: [], beides: [] });
+    new MutationObserver(() => {
+      for (const m of document.querySelectorAll('#fly .mid:not(.out), #announce .ann:not(.out)')) {
+        const t = m.textContent ?? '';
+        if (!M.alle.includes(t)) M.alle.push(t);
+        if (document.querySelector('#overlay .paper.result') && !M.beides.includes(t)) M.beides.push(t);
+      }
+    }).observe(document.body, { childList: true, subtree: true });
+  });
+/** Erst die Meldung, dann das Blatt, nie beides. Auch danach kommt nichts mehr nach */
+async function nieBeides(page: Page): Promise<void> {
+  await expect(blatt(page)).toBeVisible({ timeout: 8000 });
+  await page.waitForTimeout(2000);
+  const m = await page.evaluate(() => (window as unknown as { __m: Gesehen }).__m);
+  expect(m.alle.length, 'keine Meldung gesehen').toBeGreaterThan(0);
+  expect(m.beides, `gesehen: ${m.alle.join(' | ')}`).toEqual([]);
+}
+
+for (const [width, height] of [
+  [390, 844],
+  [1280, 860],
+])
+  for (const [wie, act, reihe, stapel] of [
+    ['satt', 'gistop', ['z5', 'z9'], []],
+    ['futsch', 'gidraw', ['z5', 'z9'], ['z9']],
+    ['sieben', 'gidraw', ['z1', 'z3', 'z5', 'z8', 'z9', 'z12'], ['z11']],
+  ] as const)
+    test(`Gier: Das Rundenblatt wartet auf die letzte Meldung, ${wie}, ${width}x${height}`, async ({ browser }) => {
+      const errors = new Errors();
+      const page = errors.watch(await (await imBau(await phone(browser))).newPage(), 'handy');
+      await tischZuAcht(page, 4);
+      await page.setViewportSize({ width, height });
+      await stelle(page, {
+        reihe: [...reihe],
+        andere: 3,
+        stand: ['done'],
+        ...(stapel.length ? { stapel: [...stapel] } : {}),
+      });
+      await page.waitForTimeout(500);
+      await merkMeldungen(page);
+      await druck(page, act);
+      await expect.poll(async () => (await view(page))?.phase).toBe('end');
+      await nieBeides(page);
+      expect(errors.list).toEqual([]);
+    });
+
 for (const ende of [false, true]) {
   test(`Gier: Blatt am ${ende ? 'Partieende' : 'Rundenende'} zu acht mit langen Namen`, async ({ browser }) => {
     test.setTimeout(2 * 60_000);
@@ -259,6 +309,7 @@ for (const ende of [false, true]) {
     const page = errors.watch(await (await imBau(await phone(browser))).newPage(), 'handy');
     await tischZuAcht(page);
     await stelle(page, { reihe: ALLES, andere: 6, stand: ['done', 'bust'], hart: true, sum: ende ? 188 : 50 });
+    await merkMeldungen(page);
     await page.evaluate(() => {
       const s = window.__schnautz!;
       const e = s.act(s.H.st!, s.App.me, { type: 'gistop' });
@@ -267,9 +318,9 @@ for (const ende of [false, true]) {
     });
     expect((await view(page))?.phase).toBe(ende ? 'over' : 'end');
     if (!ende) {
-      // Erst die Meldung, dann das Blatt, nie beides
-      await expect(blatt(page)).toBeVisible({ timeout: 8000 });
-      await expect(page.locator('#fly .mid:not(.out), #announce .ann:not(.out)')).toHaveCount(0);
+      await nieBeides(page);
+      // Sonst beginnt beim Messen auf einem langsamen Rechner schon die nächste Runde
+      await page.evaluate(() => void (window.__schnautz!.H.st!.phase = 'over'));
     }
     await aufBlatt(page);
     await miss(page, ['390x844', '375x548', '360x640'], ende ? 'blatt-partie' : 'blatt-runde', [
