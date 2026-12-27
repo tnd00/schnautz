@@ -96,6 +96,7 @@ export const SC_STATUS = {
   max: (n: number): string => `Everyone gets up to ${throws(n)}`,
   safe: 'You have no lids left and are safe.',
   final: (names: string): string => `Final between ${names}.`,
+  finalMe: 'you',
   watch: 'You join from the next game.',
   halfOver: (n: number): string => `Half ${n} is over.`,
   overSub: 'The result is coming up.',
