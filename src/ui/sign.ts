@@ -17,6 +17,7 @@ export const SIGN_PIC: Readonly<Record<string, string>> = {
   '🎩': 'lidhat',
   '🫏': 'mule',
   '🟤': 'dung',
+  '🐹': 'hamster',
 };
 
 let URLS: Readonly<Record<string, string>> = {};

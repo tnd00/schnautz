@@ -1313,6 +1313,189 @@ exports[`Verlauf aus dem Textkatalog > rendert jede Logart wortgleich zur Fassun
     "",
     "<b>Lena</b> ist satt, ein Punkt.",
   ],
+  "glcard {"k":"glcard","p":"a","c":"a31","t":4} aus Sicht von a (shithead)": null,
+  "glcard {"k":"glcard","p":"a","c":"a31","t":4} aus Sicht von b (shithead)": null,
+  "glcard {"k":"glcard","p":"a","c":"a31","t":4} aus Sicht von o (shithead)": null,
+  "glend {"k":"glend","p":"a","w":"b","again":true} aus Sicht von a (shithead)": [
+    "big",
+    "🚪 <b>Du</b> bist der Fußabtreter! 👑 <b>Tom &amp; Jo</b> verteidigt die Krone.",
+  ],
+  "glend {"k":"glend","p":"a","w":"b","again":true} aus Sicht von b (shithead)": [
+    "big",
+    "🚪 <b>Lena</b> ist der Fußabtreter! 👑 <b>Du</b> verteidigst die Krone.",
+  ],
+  "glend {"k":"glend","p":"a","w":"b","again":true} aus Sicht von o (shithead)": [
+    "big",
+    "🚪 <b>Lena</b> ist der Fußabtreter! 👑 <b>Tom &amp; Jo</b> verteidigt die Krone.",
+  ],
+  "glend {"k":"glend","p":"a","w":"b"} aus Sicht von a (shithead)": [
+    "big",
+    "🚪 <b>Du</b> bist der Fußabtreter! 👑 <b>Tom &amp; Jo</b> holt sich die Krone.",
+  ],
+  "glend {"k":"glend","p":"a","w":"b"} aus Sicht von b (shithead)": [
+    "big",
+    "🚪 <b>Lena</b> ist der Fußabtreter! 👑 <b>Du</b> holst dir die Krone.",
+  ],
+  "glend {"k":"glend","p":"a","w":"b"} aus Sicht von o (shithead)": [
+    "big",
+    "🚪 <b>Lena</b> ist der Fußabtreter! 👑 <b>Tom &amp; Jo</b> holt sich die Krone.",
+  ],
+  "glend {"k":"glend","p":"a"} aus Sicht von a (shithead)": [
+    "big",
+    "🚪 <b>Du</b> bist der Fußabtreter! Vorne liegen mehrere gleichauf, die Krone bleibt, wo sie ist.",
+  ],
+  "glend {"k":"glend","p":"a"} aus Sicht von b (shithead)": [
+    "big",
+    "🚪 <b>Lena</b> ist der Fußabtreter! Vorne liegen mehrere gleichauf, die Krone bleibt, wo sie ist.",
+  ],
+  "glend {"k":"glend","p":"a"} aus Sicht von o (shithead)": [
+    "big",
+    "🚪 <b>Lena</b> ist der Fußabtreter! Vorne liegen mehrere gleichauf, die Krone bleibt, wo sie ist.",
+  ],
+  "glend {"k":"glend","w":"b"} aus Sicht von a (shithead)": [
+    "big",
+    "Hinten liegen mehrere gleichauf, einen Fußabtreter gibt es diesmal nicht. 👑 <b>Tom &amp; Jo</b> holt sich die Krone.",
+  ],
+  "glend {"k":"glend","w":"b"} aus Sicht von b (shithead)": [
+    "big",
+    "Hinten liegen mehrere gleichauf, einen Fußabtreter gibt es diesmal nicht. 👑 <b>Du</b> holst dir die Krone.",
+  ],
+  "glend {"k":"glend","w":"b"} aus Sicht von o (shithead)": [
+    "big",
+    "Hinten liegen mehrere gleichauf, einen Fußabtreter gibt es diesmal nicht. 👑 <b>Tom &amp; Jo</b> holt sich die Krone.",
+  ],
+  "glend {"k":"glend"} aus Sicht von a (shithead)": [
+    "big",
+    "Hinten liegen mehrere gleichauf, einen Fußabtreter gibt es diesmal nicht. Vorne liegen mehrere gleichauf, die Krone bleibt, wo sie ist.",
+  ],
+  "glend {"k":"glend"} aus Sicht von b (shithead)": [
+    "big",
+    "Hinten liegen mehrere gleichauf, einen Fußabtreter gibt es diesmal nicht. Vorne liegen mehrere gleichauf, die Krone bleibt, wo sie ist.",
+  ],
+  "glend {"k":"glend"} aus Sicht von o (shithead)": [
+    "big",
+    "Hinten liegen mehrere gleichauf, einen Fußabtreter gibt es diesmal nicht. Vorne liegen mehrere gleichauf, die Krone bleibt, wo sie ist.",
+  ],
+  "glfalse {"k":"glfalse","p":"a","who":["b","c"]} aus Sicht von a (shithead)": [
+    "",
+    "<b>Du</b> klingelst falsch und zahlst 2 Karten.",
+  ],
+  "glfalse {"k":"glfalse","p":"a","who":["b","c"]} aus Sicht von b (shithead)": [
+    "",
+    "<b>Lena</b> klingelt falsch und zahlt 2 Karten.",
+  ],
+  "glfalse {"k":"glfalse","p":"a","who":["b","c"]} aus Sicht von o (shithead)": [
+    "",
+    "<b>Lena</b> klingelt falsch und zahlt 2 Karten.",
+  ],
+  "glfalse {"k":"glfalse","p":"a","who":["b"],"cnt":14} aus Sicht von a (shithead)": [
+    "",
+    "<b>Du</b> klingelst falsch. Tom &amp; Jo bekommt den ganzen Haufen.",
+  ],
+  "glfalse {"k":"glfalse","p":"a","who":["b"],"cnt":14} aus Sicht von b (shithead)": [
+    "",
+    "<b>Lena</b> klingelt falsch. Du bekommst den ganzen Haufen.",
+  ],
+  "glfalse {"k":"glfalse","p":"a","who":["b"],"cnt":14} aus Sicht von o (shithead)": [
+    "",
+    "<b>Lena</b> klingelt falsch. Tom &amp; Jo bekommt den ganzen Haufen.",
+  ],
+  "glfalse {"k":"glfalse","p":"a","who":["b"]} aus Sicht von a (shithead)": [
+    "",
+    "<b>Du</b> klingelst falsch und zahlst eine Karte.",
+  ],
+  "glfalse {"k":"glfalse","p":"a","who":["b"]} aus Sicht von b (shithead)": [
+    "",
+    "<b>Lena</b> klingelt falsch und zahlt eine Karte.",
+  ],
+  "glfalse {"k":"glfalse","p":"a","who":["b"]} aus Sicht von o (shithead)": [
+    "",
+    "<b>Lena</b> klingelt falsch und zahlt eine Karte.",
+  ],
+  "glfalse {"k":"glfalse","p":"a","who":[]} aus Sicht von a (shithead)": [
+    "",
+    "<b>Du</b> klingelst falsch.",
+  ],
+  "glfalse {"k":"glfalse","p":"a","who":[]} aus Sicht von b (shithead)": [
+    "",
+    "<b>Lena</b> klingelt falsch.",
+  ],
+  "glfalse {"k":"glfalse","p":"a","who":[]} aus Sicht von o (shithead)": [
+    "",
+    "<b>Lena</b> klingelt falsch.",
+  ],
+  "gllast {"k":"gllast"} aus Sicht von a (shithead)": [
+    "",
+    "Jetzt kommt der letzte Haufen.",
+  ],
+  "gllast {"k":"gllast"} aus Sicht von b (shithead)": [
+    "",
+    "Jetzt kommt der letzte Haufen.",
+  ],
+  "gllast {"k":"gllast"} aus Sicht von o (shithead)": [
+    "",
+    "Jetzt kommt der letzte Haufen.",
+  ],
+  "glout {"k":"glout","p":"a"} aus Sicht von a (shithead)": [
+    "",
+    "<b>Du</b> hast keine Karten mehr und bist raus.",
+  ],
+  "glout {"k":"glout","p":"a"} aus Sicht von b (shithead)": [
+    "",
+    "<b>Lena</b> hat keine Karten mehr und ist raus.",
+  ],
+  "glout {"k":"glout","p":"a"} aus Sicht von o (shithead)": [
+    "",
+    "<b>Lena</b> hat keine Karten mehr und ist raus.",
+  ],
+  "glre {"k":"glre"} aus Sicht von a (shithead)": [
+    "",
+    "Niemand hat mehr verdeckte Karten. Alle drehen ihren Stapel um.",
+  ],
+  "glre {"k":"glre"} aus Sicht von b (shithead)": [
+    "",
+    "Niemand hat mehr verdeckte Karten. Alle drehen ihren Stapel um.",
+  ],
+  "glre {"k":"glre"} aus Sicht von o (shithead)": [
+    "",
+    "Niemand hat mehr verdeckte Karten. Alle drehen ihren Stapel um.",
+  ],
+  "gltie {"k":"gltie","ps":["a","b"],"cnt":9,"ms":812} aus Sicht von a (shithead)": [
+    "big",
+    "<b>Du</b> und <b>Tom &amp; Jo</b> klingeln gleichzeitig. In der Mitte liegen 9 Karten.",
+  ],
+  "gltie {"k":"gltie","ps":["a","b"],"cnt":9,"ms":812} aus Sicht von b (shithead)": [
+    "big",
+    "<b>Du</b> und <b>Lena</b> klingeln gleichzeitig. In der Mitte liegen 9 Karten.",
+  ],
+  "gltie {"k":"gltie","ps":["a","b"],"cnt":9,"ms":812} aus Sicht von o (shithead)": [
+    "big",
+    "<b>Lena</b> und <b>Tom &amp; Jo</b> klingeln gleichzeitig. In der Mitte liegen 9 Karten.",
+  ],
+  "glwin {"k":"glwin","p":"a","cnt":1,"ms":455,"pot":12,"bare":true} aus Sicht von a (shithead)": [
+    "big",
+    "<b>Du</b> klingelst nach 0,46 s und holst dir eine Karte, auch die aus der Mitte.",
+  ],
+  "glwin {"k":"glwin","p":"a","cnt":1,"ms":455,"pot":12,"bare":true} aus Sicht von b (shithead)": [
+    "big",
+    "<b>Lena</b> klingelt nach 0,46 s und holt sich eine Karte, auch die aus der Mitte.",
+  ],
+  "glwin {"k":"glwin","p":"a","cnt":1,"ms":455,"pot":12,"bare":true} aus Sicht von o (shithead)": [
+    "big",
+    "<b>Lena</b> klingelt nach 0,46 s und holt sich eine Karte, auch die aus der Mitte.",
+  ],
+  "glwin {"k":"glwin","p":"a","cnt":9,"ms":812,"lead":140} aus Sicht von a (shithead)": [
+    "big",
+    "<b>Du</b> klingelst nach 0,81 s und holst dir 9 Karten.",
+  ],
+  "glwin {"k":"glwin","p":"a","cnt":9,"ms":812,"lead":140} aus Sicht von b (shithead)": [
+    "big",
+    "<b>Lena</b> klingelt nach 0,81 s und holt sich 9 Karten.",
+  ],
+  "glwin {"k":"glwin","p":"a","cnt":9,"ms":812,"lead":140} aus Sicht von o (shithead)": [
+    "big",
+    "<b>Lena</b> klingelt nach 0,81 s und holt sich 9 Karten.",
+  ],
   "here {"k":"here","p":"a"} aus Sicht von a (shithead)": [
     "big",
     "<b>Du</b> bist wieder da und spielst selbst.",

@@ -12,8 +12,16 @@ export const CHANGELOG: readonly Release[] = [
   {
     v: '2.37.0',
     date: '2026-12-27',
-    title: 'Allein gegen die KI',
+    title: 'Klingelstreich und Show',
     groups: [
+      {
+        h: 'Neues Spiel',
+        items: [
+          'Klingelstreich ist da. Reihum dreht ihr Karten mit Pizzen, Paketen, Katzen und Stiefeln um. Liegen genau fünf Gleiche, haut ihr auf die Klingel. Wer am schnellsten ist, räumt alles ab, was offen liegt.',
+          'Gemessen wird ab dem Moment, in dem die Karte bei dir zu sehen ist. Eine lahme Leitung kostet dich also nichts.',
+          'Falsch geklingelt? Dann bekommen alle anderen eine Karte von dir. Wer am Ende die wenigsten hat, ist der Fußabtreter.',
+        ],
+      },
       {
         h: 'Spielshow',
         items: [
@@ -22,9 +30,18 @@ export const CHANGELOG: readonly Release[] = [
         ],
       },
       {
+        h: 'Coins',
+        items: [
+          'Gierschlund geht jetzt auch um Coins. Nur mit 100 Punkten als Ziel bleibt es beim Spaß, das wäre zu schnell vorbei.',
+          'Klingelstreich geht auch um Coins, dann mit mindestens 10 Haufen.',
+        ],
+      },
+      {
         h: 'Aufgeräumt',
         items: [
           'In den Regeln von Gierschlund steht jetzt gleich am Anfang, welches Spiel du dafür kennen könntest.',
+          'Legst du bei Rommé die Karte ab, die du gerade erst genommen hast, sagt dir der Tisch in der App jetzt, warum das nicht geht.',
+          'Der Hamster bei Mau-Mau hat ein eigenes Bild.',
           'Bei Mau-Mau und Gierschlund steht in den Einstellungen jetzt, was passiert, wenn deine Zeit abläuft.',
           'Lange Spielnamen sind in den Regeln auch auf kleinen Handys ganz zu lesen.',
           'Bei Rommé steht am Rundenende kein Spruch mehr im Weg, wenn jemand mit einem geklauten Joker ausmacht.',

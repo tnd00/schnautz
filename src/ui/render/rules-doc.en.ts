@@ -195,6 +195,11 @@ const HOME: Record<string, string[]> = {
   ace: ['The Ace'],
   noplay: ['Your turn'],
   noend: ['The end and scoring'],
+  // Greedy Guts
+  goal: ['Who wins'],
+  plain: ['The cards'],
+  // Ding Dong Ditch
+  hauls: ['Who wins'],
 };
 
 /** Overview rows from the legend entries, so their texts only live in legend.ts */

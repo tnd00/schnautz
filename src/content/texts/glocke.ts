@@ -78,4 +78,5 @@ export const GL_REJECT: Readonly<Record<GlReject, Tpl>> = {
   'gl.out': 'Du hast keine Karten mehr. In der nächsten Partie wieder.',
   // Steht nur im Protokoll (showReject zeigt es nicht)
   'gl.stale': 'Da war das Rennen schon vorbei.',
+  'gl.wait': 'Moment, da ist noch eine Karte unterwegs.',
 };

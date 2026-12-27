@@ -167,19 +167,21 @@ export function extraDef(r: Rules, g: GameKind): ExtraDef | null {
         options: MM_ROUNDS,
       };
     case 'gier':
+      // Um Coins nie 100 (sanitizeRules)
       return {
         key: 'gi.goal',
         title: 'Ziel',
-        sub: 'Mit 100 Punkten seid ihr in ein paar Minuten durch',
+        sub: 'Mit 100 Punkten seid ihr in ein paar Minuten durch. Um Coins mindestens 200',
         value: (r.gi ?? DEFAULT_RULES.gi).goal,
         def: DEFAULT_RULES.gi.goal,
         options: GI_GOALS,
       };
     case 'glocke':
+      // Um Coins nie 5 (sanitizeRules)
       return {
         key: 'gl.hauls',
         title: 'Haufen',
-        sub: 'Nach so vielen gewonnenen Haufen ist Schluss',
+        sub: 'Nach so vielen gewonnenen Haufen ist Schluss. Um Coins mindestens 10',
         value: (r.gl ?? DEFAULT_RULES.gl).hauls,
         def: DEFAULT_RULES.gl.hauls,
         options: GL_HAULS,

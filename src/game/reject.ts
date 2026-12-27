@@ -251,6 +251,7 @@ export const REJECT_CODES = [
   // Klingelstreich: ausgeschieden, und zu spät geklingelt (zeigt die Oberfläche nicht)
   'gl.out',
   'gl.stale',
+  'gl.wait',
   // Schnautz
   'sz.chosen',
   'sz.dealerOnly',

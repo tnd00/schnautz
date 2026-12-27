@@ -65,6 +65,11 @@ const targetDev = (r: Rules, g: GameKind): number => {
         : [0, 0];
   return n === def ? 0 : n;
 };
+/** Klingelstreich: gewählte Haufen, 0 bei der Vorgabe und in anderen Spielen */
+const haulsDev = (r: Rules, g: GameKind): number => {
+  const n = g === 'glocke' ? (r.gl ?? DEFAULT_RULES.gl).hauls : 0;
+  return n === DEFAULT_RULES.gl.hauls ? 0 : n;
+};
 /** Zeit pro Zug als Wort: „20 s“ oder „aus“. */
 export const turnLabel = (s: number): string => (s ? `${s} s` : 'aus');
 /** Bei Pasch läuft die Uhr je Wurf (src/game/clock.ts) */
@@ -473,6 +478,8 @@ export function deviations(r: Rules, g: GameKind): string[] {
   if (g === 'schocken' && r.sc?.halves) out.push(`<li class="rc on num">${halvesText(r.sc.halves)}</li>`);
   const rounds = roundsDev(r, g);
   if (rounds) out.push(`<li class="rc on num">${roundsText(rounds)}</li>`);
+  const hauls = haulsDev(r, g);
+  if (hauls) out.push(`<li class="rc on num">${num(hauls)} Haufen</li>`);
   const target = targetDev(r, g);
   if (target) out.push(`<li class="rc on num">Bis ${num(target)} Punkte</li>`);
   if (s !== turnDefault(g))
@@ -497,6 +504,8 @@ export function deviationWords(r: Rules, g: GameKind): string[] {
   if (g === 'schocken' && r.sc?.halves) out.push(halvesText(r.sc.halves));
   const rounds = roundsDev(r, g);
   if (rounds) out.push(roundsText(rounds));
+  const hauls = haulsDev(r, g);
+  if (hauls) out.push(`${num(hauls)} Haufen`);
   const target = targetDev(r, g);
   if (target) out.push(`bis ${num(target)} Punkte`);
   if (r.turnSecs !== turnDefault(g)) out.push(r.turnSecs ? `${num(r.turnSecs)} s ${perTurn(g)}` : 'ohne Zeitlimit');
@@ -548,6 +557,13 @@ export function deviationNotes(r: Rules, g: GameKind): DeviationNote[] {
           ? 'Gespielt wird nur eine Runde.'
           : `Gespielt werden ${num(rounds)} Runden, die Punkte zählen zusammen.`,
       rule: 'rounds',
+    });
+  const hauls = haulsDev(r, g);
+  if (hauls)
+    out.push({
+      title: `${num(hauls)} Haufen`,
+      text: `Schluss ist, wenn ${num(hauls)} Haufen gewonnen sind.`,
+      rule: 'hauls',
     });
   const target = targetDev(r, g);
   if (target)

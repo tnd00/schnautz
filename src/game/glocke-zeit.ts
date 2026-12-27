@@ -16,7 +16,7 @@
  *
  * Gelogene Zeiten: Wer „bis 900 nichts“ gemeldet hat, kann nicht 800 behaupten, und älter als GL_WAIT_MS ist kein Schlag.
  *   Strenger nach dem Ping geprüft träfe es ehrliche Leute, deren Paket verloren ging (nachgespielt). Gegen ein Programm,
- *   das selbst haut, hilft beides nicht, deshalb geht es hier nie um Coins.
+ *   das selbst haut, hilft beides nicht. Um Coins geht es trotzdem (User, 27.12.2026), `coins: false` in games.json schaltet ab.
  */
 import type { GlClaim, GlVerdict } from './glocke-typen';
 

@@ -208,6 +208,8 @@ const HOME: Record<string, string[]> = {
   // Gier
   goal: ['Wer gewinnt'],
   plain: ['Die Karten'],
+  // Klingelstreich
+  hauls: ['Wer gewinnt'],
 };
 
 /** Zeilen der Übersicht aus den Einträgen der Legende, damit ihre Texte nur in legend.ts stehen */

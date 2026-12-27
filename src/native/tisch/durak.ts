@@ -199,6 +199,7 @@ function handCards(v: View, hand: readonly Card[], built: Built): J[] {
     if (tappable) built.hits.set(id, tapHand(c));
     // Wie der Adapter beim Ziehen: eine gewählte Karte nimmt alle gewählten mit
     const cards = sel.has(i) ? [...sel].map((j) => hand[j]) : [c];
+    if (acting) built.quellen.set(id, { g: 'durak', cards });
     const ziele: J[] = [];
     if (acting && (!r || cheat)) {
       for (const dst of dkDropsFor(v, App.me, { g: 'durak', cards })) {

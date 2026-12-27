@@ -5,7 +5,7 @@
  * Kennungen der zuletzt gesendeten Szene, nie über einen Selektor, und nehmen danach denselben Weg wie ein Finger.
  * Was gerade nicht geht, kommt als `error` mit `op: 'tisch'` zurück, nie still.
  */
-import { dropOf } from '../../game/drop';
+import { dropOf, type DragKey } from '../../game/drop';
 import { isLazy } from '../../game/lazy-games';
 import type { Reject } from '../../game/reject';
 import type { GameKind, LogEntry, View } from '../../game/types';
@@ -148,6 +148,7 @@ const S = {
   off: '',
   hits: new Map<string, Hit>(),
   drops: new Map<string, Drop>(),
+  quellen: new Map<string, DragKey>(),
   gesten: new Map<string, Geste>(),
   /** Knöpfe außer der Reihe (4er, Bombe, Für X spielen): Sie gehen auch während `sperre` (v1.md, a0 offen.md 17) */
   free: new Set<string>(),
@@ -306,6 +307,7 @@ function forget(): void {
   cut();
   S.hits.clear();
   S.drops.clear();
+  S.quellen.clear();
   S.gesten.clear();
   S.free.clear();
   S.late = [];
@@ -381,6 +383,7 @@ export function flush(): void {
   const sig = JSON.stringify(b.szene, (k, x: unknown) => (k === 'restMs' || k === 'weiterMs' ? 0 : x));
   S.hits = b.hits;
   S.drops = b.drops;
+  S.quellen = b.quellen;
   S.gesten = b.gesten;
   const { knoepfe = [] } = (b.szene.leiste ?? {}) as { knoepfe?: { id: string; ausserReihe?: boolean }[] };
   S.free = new Set(knoepfe.filter((k) => k.ausserReihe).map((k) => k.id));
@@ -584,7 +587,7 @@ function drop(von: string, nach: string, seq: unknown): void {
 function miss(von: string, nach: string): void {
   const v = App.view;
   if (!S.on || !v || locked()) return;
-  const key = [...S.drops].find(([k]) => k.startsWith(dropKey(von, '')))?.[1].key;
+  const key = S.quellen.get(von);
   const dst = key && GAMES[v.game]?.ort?.(v, nach);
   if (!dst) return;
   const r = dropOf(v, App.me, key, dst);

@@ -174,6 +174,7 @@ function drag(
   to: readonly (readonly [nach: string, dst: DropKey])[],
   mit: readonly string[] = [],
 ): J {
+  b.quellen.set(id, key);
   const ziele = to.flatMap(([nach, dst]) => {
     const r = dropOf(v, App.me, key, dst);
     if (!r.ok) return [];

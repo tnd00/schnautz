@@ -59,6 +59,11 @@ const roundsDev = (r: Rules, g: GameKind): number => {
   const n = (r[k] ?? DEFAULT_RULES[k]).rounds;
   return n === DEFAULT_RULES[k].rounds ? 0 : n;
 };
+/** Klingelstreich: gewählte Haufen, 0 bei der Vorgabe und in anderen Spielen */
+const haulsDev = (r: Rules, g: GameKind): number => {
+  const n = g === 'glocke' ? (r.gl ?? DEFAULT_RULES.gl).hauls : 0;
+  return n === DEFAULT_RULES.gl.hauls ? 0 : n;
+};
 /** Time per turn as a word: "20 s" or "off". */
 export const turnLabel = (s: number): string => (s ? `${s} s` : 'off');
 /** In Yacht the clock runs per roll (src/game/clock.ts) */
@@ -451,6 +456,8 @@ export function deviations(r: Rules, g: GameKind): string[] {
   if (g === 'schocken' && r.sc?.halves) out.push(`<li class="rc on num">${halvesText(r.sc.halves)}</li>`);
   const rounds = roundsDev(r, g);
   if (rounds) out.push(`<li class="rc on num">${roundsText(rounds)}</li>`);
+  const hauls = haulsDev(r, g);
+  if (hauls) out.push(`<li class="rc on num">${num(hauls)} piles</li>`);
   const target = targetDev(r, g);
   if (target) out.push(`<li class="rc on num">Up to ${num(target)} points</li>`);
   if (s !== turnDefault(g))
@@ -475,6 +482,8 @@ export function deviationWords(r: Rules, g: GameKind): string[] {
   if (g === 'schocken' && r.sc?.halves) out.push(halvesText(r.sc.halves));
   const rounds = roundsDev(r, g);
   if (rounds) out.push(roundsText(rounds));
+  const hauls = haulsDev(r, g);
+  if (hauls) out.push(`${num(hauls)} piles`);
   const target = targetDev(r, g);
   if (target) out.push(`up to ${num(target)} points`);
   if (r.turnSecs !== turnDefault(g)) out.push(r.turnSecs ? `${num(r.turnSecs)} s ${perTurn(g)}` : 'no time limit');
@@ -519,6 +528,13 @@ export function deviationNotes(r: Rules, g: GameKind): DeviationNote[] {
       title: roundsText(rounds),
       text: rounds === 1 ? 'You play just one round.' : `You play ${num(rounds)} rounds and the points are added up.`,
       rule: 'rounds',
+    });
+  const hauls = haulsDev(r, g);
+  if (hauls)
+    out.push({
+      title: `${num(hauls)} piles`,
+      text: `The game ends once ${num(hauls)} piles have been won.`,
+      rule: 'hauls',
     });
   const target = targetDev(r, g);
   if (target)

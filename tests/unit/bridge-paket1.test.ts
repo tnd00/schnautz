@@ -250,8 +250,8 @@ describe('Ansicht bleibt klein', () => {
     const bytes = new TextEncoder().encode(JSON.stringify(st.evening)).length;
     expect(st.evening?.rows).toHaveLength(16);
     expect(Object.keys(st.evening?.hearts ?? {})).toHaveLength(8);
-    // Sieben Spiele seit 2.35, die ganze Lobby misst view.test.ts
-    expect(bytes).toBeLessThan(VIEW_MAX_BYTES / 3);
+    // Zehn Spiele seit 2.37, die ganze Lobby misst view.test.ts
+    expect(bytes).toBeLessThan(VIEW_MAX_BYTES / 2.5);
     expect(new TextEncoder().encode(JSON.stringify(fitView(viewFor(st, host)))).length).toBeLessThan(VIEW_MAX_BYTES);
   });
 });

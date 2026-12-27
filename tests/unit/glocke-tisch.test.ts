@@ -5,6 +5,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { abortRanking } from '../../src/game/abort';
 import { act } from '../../src/game/actions';
 import { GL_ALL, glFive } from '../../src/game/glocke';
 import type { GlState } from '../../src/game/glocke-typen';
@@ -279,6 +280,23 @@ describe('Klingeln über das Netz', () => {
       zeit('klingeln', T0 + GL_FLIP_MS + 2400);
       expect(st.log.find((e) => e.k === 'glwin')).toMatchObject({ p: 'h', ms: 1300 });
     });
+  });
+});
+
+describe('Um Coins', () => {
+  it('Abbruch: Wer mehr Karten hat, liegt vorn, wer raus ist, hinten, der Gastgeber wird Letzter', () => {
+    tisch(4);
+    leg({ h: ['a21'], p1: ['b31'], p2: ['c41'], p3: ['d11'] });
+    gl().P.p1.n = 5;
+    gl().P.p2.n = 20;
+    Object.assign(gl().P.p3, { n: 0, o: [], out: 1 });
+    st.rules = { ...st.rules, open: true, stake: 100 };
+    expect(abortRanking(st, 'h').map(([id, place]) => [id, place])).toEqual([
+      ['p2', 1],
+      ['p1', 2],
+      ['p3', 3],
+      ['h', 4],
+    ]);
   });
 });
 

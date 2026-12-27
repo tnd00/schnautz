@@ -294,8 +294,8 @@ function move(st: State, pid: string, _pi: number, a: Action, rng?: Rng): ActRes
   const R = glRules(st);
   switch (a.type) {
     case 'gljudge':
-      if (pid !== st.host || (S.five ?? S.was) === undefined) return rj('any.unknown');
-      return okVerdict(S, a.v) ? done(st, S, glJudge(S, R, a.v)) : rj('any.unknown');
+      if (pid !== st.host) return rj('any.hostOnly');
+      return (S.five ?? S.was) !== undefined && okVerdict(S, a.v) ? done(st, S, glJudge(S, R, a.v)) : rj('gl.stale');
     case 'glhit':
       if (S.P[pid].out) return rj('gl.out');
       return glCheck(S, pid, a) === 'false' ? done(st, S, glFalse(S, R, pid)) : rj('gl.stale');

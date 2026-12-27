@@ -114,8 +114,7 @@
     "tilt": "st-r1",
     "startTilt": -3,
     "loserMark": "🍪",
-    "loserName": "Crumb",
-    "coins": false
+    "loserName": "Crumb"
   },
   "glocke": {
     "name": "Ding Dong Ditch",
@@ -128,7 +127,6 @@
     "tilt": "st-l1",
     "startTilt": 4,
     "loserMark": "🚪",
-    "loserName": "Doormat",
-    "coins": false
+    "loserName": "Doormat"
   }
 }

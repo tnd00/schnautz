@@ -10,8 +10,16 @@ export const CHANGELOG: readonly Release[] = [
   {
     v: '2.37.0',
     date: '2026-12-27',
-    title: 'Alone against the AI',
+    title: 'Ding Dong Ditch and the show',
     groups: [
+      {
+        h: 'New game',
+        items: [
+          'Ding Dong Ditch is here. You take turns flipping cards with pizzas, parcels, cats and boots. When there are exactly five of a kind, hit the bell. The fastest finger takes everything that is face up.',
+          'Your time starts when the card shows up on your own device, so a slow connection costs you nothing.',
+          'Rang at the wrong time? Everyone else gets a card from you. Whoever has the fewest at the end is the Doormat.',
+        ],
+      },
       {
         h: 'Game show',
         items: [
@@ -20,9 +28,18 @@ export const CHANGELOG: readonly Release[] = [
         ],
       },
       {
+        h: 'Coins',
+        items: [
+          'You can now play Greedy Guts for coins. Only games to 100 points stay just for fun, they would be over too quickly.',
+          'Ding Dong Ditch works for coins too, with at least 10 piles.',
+        ],
+      },
+      {
         h: 'Tidied up',
         items: [
           'The rules of Greedy Guts now start by telling you which game you might know it from.',
+          'If you try to discard the card you just picked up in Rummy, the table in the app now tells you why that does not work.',
+          'The Hamster in Last Card has its own picture.',
           'In Last Card and Greedy Guts, the settings now say what happens when your time runs out.',
           'Long game names in the rules now fit on small phones too.',
           'In Rummy, no quip gets in the way of the round sheet any more when someone goes out with a stolen joker.',

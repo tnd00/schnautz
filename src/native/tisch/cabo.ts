@@ -164,6 +164,7 @@ const press =
 
 /** Ziele fürs Ziehen von `von` aus, dieselben Regeln wie am Web-Tisch */
 function targets(v: View, b: Built, von: string, key: CbDragKey, mit: readonly string[] = []): J {
+  b.quellen.set(von, key);
   const ziele = cbDropsFor(v, App.me, key).flatMap((dst: DropKey) => {
     const nach = dst.z === 'slot' ? slotId(dst.owner, dst.id) : dst.z;
     const r = cbDropOf(v, App.me, key, dst);

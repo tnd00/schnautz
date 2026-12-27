@@ -114,8 +114,7 @@
     "tilt": "st-r1",
     "startTilt": -3,
     "loserMark": "🍪",
-    "loserName": "Krümel",
-    "coins": false
+    "loserName": "Krümel"
   },
   "glocke": {
     "name": "Klingelstreich",
@@ -128,7 +127,6 @@
     "tilt": "st-l1",
     "startTilt": 4,
     "loserMark": "🚪",
-    "loserName": "Fußabtreter",
-    "coins": false
+    "loserName": "Fußabtreter"
   }
 }

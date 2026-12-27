@@ -1,0 +1,114 @@
+{
+  "e": "data",
+  "what": "rules",
+  "game": "glocke",
+  "data": {
+    "game": "glocke",
+    "atTable": false,
+    "sonder": [],
+    "glance": {
+      "title": "Wann klingeln? auf einen Blick",
+      "rows": [
+        {
+          "label": "🔔",
+          "text": "**Genau fünf** Liegen offen genau fünf gleiche Motive, klingle. Auf einer Karte oder auf mehreren zusammen."
+        },
+        {
+          "label": "6",
+          "text": "**Sechs sind zu viel** Dann ist es wieder falsch. Es zählt immer nur die oberste Karte vor jedem."
+        },
+        {
+          "label": "⚡",
+          "text": "**Zu zweit zugleich** Der Haufen wandert in die Mitte. Wer als Nächstes gewinnt, bekommt ihn dazu."
+        },
+        {
+          "label": "✋",
+          "text": "**Falsch geklingelt** Alle anderen bekommen eine Karte von dir."
+        },
+        {
+          "label": "💤",
+          "text": "**Dreimal Zeit um** Dann spielt die KI für dich, bis du wieder selbst spielst."
+        }
+      ]
+    },
+    "sections": [
+      {
+        "title": "Worum es geht",
+        "paragraphs": [
+          "Wer Halli Galli kennt, ist sofort drin.",
+          "Vor jedem liegt ein Stapel, in der Mitte steht eine Klingel. Liegen irgendwo genau fünf gleiche Motive offen, klingelst du so schnell du kannst. Die schnellste Person räumt alle offenen Karten ab.",
+          "Gespielt wird mit 2 bis 8 Leuten, an offenen Tischen mit höchstens 6."
+        ]
+      },
+      {
+        "title": "Die Karten",
+        "jump": "Karten",
+        "paragraphs": [
+          "Auf jeder der 56 Karten sind ein bis fünf Pizzen, Pakete, Katzen oder Stiefel. Alle Karten werden gleichmäßig verteilt und liegen verdeckt vor euch."
+        ]
+      },
+      {
+        "title": "Eine Karte umdrehen",
+        "jump": "Zug",
+        "paragraphs": [
+          "Bist du dran, drehst du deine oberste Karte um. Sie deckt deine vorige zu. Es zählt also immer nur, was bei jedem ganz oben liegt.",
+          "Hat niemand mehr verdeckte Karten, drehen alle ihren offenen Stapel um und es geht weiter."
+        ]
+      },
+      {
+        "title": "Klingeln",
+        "jump": "Klingeln",
+        "paragraphs": [
+          "Zwei Pizzen bei dir und drei bei Lena sind fünf. Klingeln! Fünf auf einer einzigen Karte gelten auch. Sechs sind zu viel, vier zu wenig.",
+          "Klingeln darf jeder, egal wer dran ist. Gemessen wird ab dem Moment, in dem die Karte auf deinem Gerät zu sehen ist. Eine lahme Leitung kostet dich also nichts.",
+          "Wer den Haufen bekommt, legt ihn unter seine verdeckten Karten und dreht als Nächstes um."
+        ]
+      },
+      {
+        "title": "Gleichzeitig",
+        "paragraphs": [
+          "Liegen zwei Leute höchstens 20 Tausendstel auseinander, bekommt den Haufen erst mal niemand. Er wandert in die Mitte und gehört dem, der die nächste Fünf holt."
+        ]
+      },
+      {
+        "title": "Falsch geklingelt",
+        "jump": "Falsch",
+        "paragraphs": [
+          "Waren es keine fünf, bekommen alle anderen eine Karte von dir. Bei derselben Karte zahlst du nur einmal, auch wenn der Finger nervös ist.",
+          "Klingelst du kurz nach dem Zudecken einer Fünf, war das nur Pech und kostet nichts."
+        ]
+      },
+      {
+        "title": "Wer keine Karten mehr hat",
+        "jump": "Raus",
+        "paragraphs": [
+          "Mit leerem Stapel bist du noch dabei, solange offene Karten vor dir liegen. Mit einer schnellen Klingel holst du dir alles zurück. Holt den Haufen jemand anders, bist du raus. Klingelst du ohne verdeckte Karte falsch, auch."
+        ]
+      },
+      {
+        "title": "Wer gewinnt",
+        "jump": "Ende",
+        "paragraphs": [
+          "Nach 10 Haufen ist Schluss. Sind vorher nur noch zwei übrig, spielen sie um einen letzten Haufen. Wer dabei falsch klingelt, schenkt ihn der anderen Person.",
+          "Es gewinnt, wer die meisten Karten hat. Dafür gibt es die Krone 👑. Wer am wenigsten hat, ist der Fußabtreter. Teilen sich mehrere den letzten Platz, gibt es keinen."
+        ]
+      },
+      {
+        "title": "Die KI",
+        "paragraphs": ["Die KI schummelt nicht. Auch sie muss erst zählen und verzählt sich dabei mal."]
+      },
+      {
+        "title": "Revanche",
+        "paragraphs": [
+          "Wer am Ende die wenigsten Karten hat, kann im Ergebnisfenster Revanche gegen den Sieger fordern. Das zählt als bereit, der Sieger wird gefragt. In der nächsten Partie gewinnt das Duell, wer den besseren Platz holt."
+        ]
+      },
+      {
+        "title": "Zeitlimit",
+        "paragraphs": [
+          "Jeder Zug hat 15 Sekunden. Läuft die Zeit ab, dreht sich deine Karte von selbst um. Geklingelt wird nie für dich. Danach spielst du ganz normal weiter. Läuft sie dreimal hintereinander ab, spielt die KI so lange für dich, bis du wieder selbst spielst, dich bereit meldest oder „Ich bin wieder da“ tippst. Um eine Klingel läuft keine Uhr."
+        ]
+      }
+    ]
+  }
+}

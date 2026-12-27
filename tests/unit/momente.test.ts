@@ -30,7 +30,7 @@ import { addLog, addPlayer, migrate, newState } from '../../src/game/state';
 import type { Action, Card, GameKind, PaCard, State } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
 import { sanitizeState, sanitizeView } from '../../src/net/sanitize-view';
-import { rngF } from './helpers';
+import { rngF, glRace } from './helpers';
 
 beforeAll(() => {
   registerLogic('pasch', paLogic);
@@ -478,6 +478,7 @@ describe('Wem es gehört und wer es sieht', () => {
     const rng = rngF(seed);
     for (let i = 0; i < 6000 && st.phase !== 'over'; i++) {
       if (st.sh?.win?.lock) act(st, st.host, { type: 'shunlock', id: st.sh.win.id }, rng);
+      if (glRace(st, rng)) continue;
       let moved = false;
       for (const p of st.players) {
         const a = botDecide(viewFor(st, p.id), rng, 'normal');

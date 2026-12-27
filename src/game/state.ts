@@ -404,6 +404,9 @@ export function sanitizeRules(r: unknown, old?: Rules, game?: unknown): Rules {
   if (o.pa.short) o.pa.served = false;
   // Um Coins gelten immer zwei Hälften, auch wenn der Einsatz erst danach dazukommt
   if (o.stake && o.sc.halves === 1) o.sc.halves = 0;
+  // Die kurze Partie bei Gierschlund und Klingelstreich gibt es nie um Coins (a0, 27.12.2026)
+  if (o.stake && o.gi.goal === 100) o.gi.goal = DEFAULT_RULES.gi.goal;
+  if (o.stake && o.gl.hauls === 5) o.gl.hauls = DEFAULT_RULES.gl.hauls;
   // Mau-Mau nie mit fünf Runden: Zwei Leute mit Absprache hätten dann fast kein Risiko mehr (server, 27.12.2026)
   if (o.stake && o.mm.rounds === 5) o.mm.rounds = DEFAULT_RULES.mm.rounds;
   return o;

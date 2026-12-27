@@ -140,8 +140,18 @@
         "category": "karten",
         "color": "#ffc4b8",
         "min": 2,
-        "max": 8,
-        "coins": false
+        "max": 8
+      },
+      {
+        "id": "glocke",
+        "name": "Klingelstreich",
+        "aka": "",
+        "tag": "Fünf Gleiche? Klingeln und weg!",
+        "mark": "🔔",
+        "category": "karten",
+        "color": "#6f8cff",
+        "min": 2,
+        "max": 8
       }
     ]
   }

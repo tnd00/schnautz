@@ -93,6 +93,17 @@ export function shCardsOk(st: State): void {
 
 export const action = (a: Action): Action => a;
 
+/** Klingelstreich: Liegt eine Fünf, gewinnt der Zufall. Das Rennen führt sonst src/net/glocke.ts */
+export function glRace(st: State, rng: Rng): boolean {
+  if (st.phase !== 'play' || st.gl?.five === undefined) return false;
+  const da = glIn(st.gl);
+  const i = Math.floor(rng() * da.length);
+  const ms = 500 + Math.floor(rng() * 900);
+  const tie = da.length > 1 && rng() < 0.1;
+  const v = tie ? { tie: [da[i], da[(i + 1) % da.length]], ms } : { win: da[i], ms };
+  return !act(st, st.host, { type: 'gljudge', v }, rng);
+}
+
 /** Alle spielen wie die KI, bis die Partie vorbei ist. `stop` bricht vorher ab. */
 export function playOut(st: State, rng: Rng, stop?: (st: State) => boolean): void {
   for (let guard = 0; st.phase !== 'over' && guard < 20000; guard++) {
@@ -103,13 +114,7 @@ export function playOut(st: State, rng: Rng, stop?: (st: State) => boolean): voi
       act(st, st.host, { type: 'dkunlock', id: st.dk.end.id }, rng);
       continue;
     }
-    // Klingelstreich: Das Rennen führt sonst src/net/glocke.ts, hier gewinnt der Zufall
-    if (st.phase === 'play' && st.gl?.five !== undefined) {
-      const da = glIn(st.gl);
-      const win = da[Math.floor(rng() * da.length)];
-      act(st, st.host, { type: 'gljudge', v: { win, ms: 600 + Math.floor(rng() * 900) } }, rng);
-      continue;
-    }
+    if (glRace(st, rng)) continue;
     let moved = false;
     for (const p of st.players) {
       const a = botDecide(viewFor(st, p.id), rng, 'normal');
@@ -321,6 +326,7 @@ export const REJECT_SAMPLES: Readonly<Record<RejectCode, RejectArgs | undefined>
   'gi.stale': undefined,
   'gl.out': undefined,
   'gl.stale': undefined,
+  'gl.wait': undefined,
   'ro.drawFirst': undefined,
   'ro.drawn': undefined,
   'ro.pileEmpty': undefined,

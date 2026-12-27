@@ -161,19 +161,21 @@ export function extraDef(r: Rules, g: GameKind): ExtraDef | null {
         options: MM_ROUNDS,
       };
     case 'gier':
+      // Never 100 for coins (sanitizeRules)
       return {
         key: 'gi.goal',
         title: 'Goal',
-        sub: "With 100 points you're done in a few minutes",
+        sub: "With 100 points you're done in a few minutes. With coins at stake, at least 200",
         value: (r.gi ?? DEFAULT_RULES.gi).goal,
         def: DEFAULT_RULES.gi.goal,
         options: GI_GOALS,
       };
     case 'glocke':
+      // Never 5 for coins (sanitizeRules)
       return {
         key: 'gl.hauls',
         title: 'Piles',
-        sub: 'The game ends after this many piles have been won',
+        sub: 'The game ends after this many piles have been won. With coins at stake, at least 10',
         value: (r.gl ?? DEFAULT_RULES.gl).hauls,
         def: DEFAULT_RULES.gl.hauls,
         options: GL_HAULS,

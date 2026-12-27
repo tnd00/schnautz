@@ -16,7 +16,7 @@ import { asReject, readReject, rejectAct, wireReject } from '../../src/net/proto
 import { keepsInvite } from '../../src/net/guest';
 import { viewFor } from '../../src/game/view';
 import { TABLE_ACT } from '../../src/ui/reject-show';
-import { PLAYABLE, REJECT_SAMPLES, rngF } from './helpers';
+import { PLAYABLE, REJECT_SAMPLES, rngF, glRace } from './helpers';
 
 /** Hanna schaut zu, Lena ist p1. */
 const NAMES: Readonly<Record<string, string>> = { h: 'Hanna', p1: 'Lena' };
@@ -58,7 +58,7 @@ describe('Codeliste', () => {
       expect(e).toMatch(
         /^(?:any|seat|net|open|sh|dk|cb|sz|pa|sc|ro|mm|gi|gl|bet|host|vote|chat|heart|stake|acc|show)\.[a-z][A-Za-z]+$/,
       );
-    expect(REJECT_CODES.length).toBe(242);
+    expect(REJECT_CODES.length).toBe(245);
   });
 
   it('erkennt Codes und Ablehnungen', () => {
@@ -193,7 +193,7 @@ describe('Phasengrund', () => {
 });
 
 it('der Grund steht in jedem Spiel am Tisch, was in Fenstern und der Lobby passiert, bleibt ein Toast', () => {
-  for (const a of ['swap', 'shplay', 'dkattack', 'cbdraw', 'paroll', 'schold', 'rolay', 'mmplay', 'gidraw'])
+  for (const a of ['swap', 'shplay', 'dkattack', 'cbdraw', 'paroll', 'schold', 'rolay', 'mmplay', 'gidraw', 'glflip'])
     expect(TABLE_ACT.test(a), a).toBe(true);
   for (const a of ['shbet', 'ready', 'rules', 'chat', 'toss']) expect(TABLE_ACT.test(a), a).toBe(false);
 });
@@ -471,6 +471,10 @@ function everyAction(st: State, pid: string, rng: Rng): Action[] {
     { type: 'gidraw', t: rng() < 0.8 ? st.gi?.t : 0 },
     { type: 'gistop' },
     { type: 'gipick', to: someone() },
+    { type: 'glflip' },
+    { type: 'glhit', bild: st.gl?.t ?? 0 },
+    { type: 'glhit', bild: 0 },
+    { type: 'gljudge' } as unknown as Action,
     { type: 'pascore', f: PA_FIELDS[n(PA_FIELDS.length)] },
     // Die zerstörerischen zuletzt, sie laufen ohnehin auf einer Kopie
     { type: 'force' },
@@ -507,6 +511,7 @@ describe('Zufallspartien: jede Aktion an jeden Platz in jeder Phase', () => {
       ...['rodraw', 'rolay', 'roadd', 'roswap', 'roback', 'rodrop', 'roknock'],
       ...['mmplay', 'mmdraw', 'mmkeep', 'mmsit', 'mmwish', 'mmmau', 'mmlate'],
       ...['gidraw', 'gistop', 'gipick'],
+      ...['glflip', 'glhit', 'gljudge'],
     ] as ActionType[];
     expect([...new Set(SENT)].sort()).toEqual([...new Set(all)].sort());
   });
@@ -560,6 +565,7 @@ describe('Zufallspartien: jede Aktion an jeden Platz in jeder Phase', () => {
           else if (step % every === 0) probe(ids[(step / every) % ids.length]);
           if (step % 40 === 0) probe('p-weg');
           if (st.sh?.win?.lock) act(st, st.host, { type: 'shunlock', id: st.sh.win.id }, rng);
+          if (glRace(st, rng)) continue;
           let moved = false;
           for (const p of st.players) {
             const a = botDecide(viewFor(st, p.id), rng, 'normal');
@@ -596,7 +602,9 @@ describe('Zufallspartien: jede Aktion an jeden Platz in jeder Phase', () => {
           glocke: 'gl.',
         }[game];
         for (const e of ['any.notSeated', 'any.hostOnly', 'any.unknown', 'any.over']) expect(codes, e).toContain(e);
-        expect([...codes].filter((e) => e.startsWith(prefix)).length).toBeGreaterThanOrEqual(3);
+        // Bei Klingelstreich gibt es beim Gastgeber nur zwei Gründe (raus, zu spät)
+        const own = game === 'glocke' ? 2 : 3;
+        expect([...codes].filter((e) => e.startsWith(prefix)).length).toBeGreaterThanOrEqual(own);
       });
     }
 });

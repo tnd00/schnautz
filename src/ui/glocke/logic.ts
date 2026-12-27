@@ -87,7 +87,7 @@ export const glBtnWhy = (v: View): Reject | null =>
     : !myTurn(v)
       ? { e: 'any.notYourTurn', a: { p: turnId(v) ?? '' } }
       : flying()
-        ? { e: 'gl.stale' }
+        ? { e: 'gl.wait' }
         : null;
 /** Darf ich klingeln? */
 export const canRing = (v: View): boolean => v.phase === 'play' && plays(v, App.me) && !isOut(v, App.me);

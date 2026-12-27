@@ -72,4 +72,5 @@ export const GL_LOG: LogTexts<GlLog['k']> = {
 export const GL_REJECT: Readonly<Record<GlReject, Tpl>> = {
   'gl.out': 'You have no cards left. Back in the next game.',
   'gl.stale': 'That race was already over.',
+  'gl.wait': 'Hold on, a card is still on its way.',
 };

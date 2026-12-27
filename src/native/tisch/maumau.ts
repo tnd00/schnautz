@@ -72,6 +72,7 @@ const hit =
 const tapOf = (v: View, m: Move): J => ({ ok: !m.no, ...(m.no ? { grund: why(v, m.no) } : { leuchten: true }) });
 
 function ziehen(v: View, b: Built, id: string, key: MmDragKey, nach: string): J {
+  b.quellen.set(id, key);
   const dst = key.from === 'hand' ? { z: 'pile' as const } : { z: 'hand' as const, i: 0 };
   const r = mmDropOf(v, App.me, key, dst);
   if (!r.ok) return {};
