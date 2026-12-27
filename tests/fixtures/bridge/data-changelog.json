@@ -23,6 +23,7 @@
           "items": [
             "Rommé ist da, mit 110 Karten und sechs Jokern. Leg Reihen und Sätze, leg bei den anderen an und klau ihnen die Joker.",
             "Beim ersten Auslegen brauchst du 30 Punkte. Bis du eine Karte ablegst, kannst du alles aus deinem Zug zurücknehmen und umbauen.",
+            "Spielt ihr mehrere Runden, bekommt der Verlierer jeder Runde einen Eselsbollen an den Platz. Gut sichtbar für alle.",
             "Wer am Ende die meisten Punkte auf der Hand hat, ist der Packesel. Dazu gibt es Zusatzregeln, bis zu fünf Runden und eine KI, die genauso ungern schleppt wie du."
           ]
         },
@@ -30,7 +31,10 @@
           "h": "Am Tisch",
           "items": [
             "Durak hat eine neue Zusatzregel, das Schummeln. Leg etwas Unpassendes und hoff, dass es niemand merkt. Tippt jemand die faule Karte an, bist du ertappt. Um Coins geht das nie.",
-            "Startest du mitten in einer Partie neu und fällt danach der Gastgeber aus, bleibt die Bilanz des Abends jetzt trotzdem da."
+            "Startest du mitten in einer Partie neu und fällt danach der Gastgeber aus, bleibt die Bilanz des Abends jetzt trotzdem da.",
+            "Hatte jemand bei einer Partie um Coins kein Netz, zählt jetzt, was die anderen gesehen haben. Vorher kam dabei oft nur der Einsatz zurück, obwohl jemand gewonnen hatte.",
+            "Löst der Gastgeber mitten in einer Partie um Coins den Tisch auf, verliert er seinen Einsatz und die anderen werden gewertet. Vor dem Geben bekommen alle ihren Einsatz zurück.",
+            "Sind bei Durak oder Shithead nur noch KIs übrig, drehen sie sich nicht mehr endlos im Kreis."
           ]
         }
       ]
