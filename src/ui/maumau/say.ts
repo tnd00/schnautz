@@ -26,10 +26,11 @@ const SMALL_MS = 1900;
 
 export function mmSays(c: LevelCtx, e: LogEntry): void {
   const cue = cueOf(e, c);
-  const last = c.v.phase === 'end';
-  // Am Rundenende kleine Meldungen ohne Spruch: Mit ihm stünden sie fast drei Sekunden, und er steht auf dem Blatt
+  // Nach der Runde wartet das Blatt auf die Meldungen. Beim Vorspulen kommt keins, am Partieende wartet die Zeremonie
+  const last = c.v.phase === 'end' && !ffwdInLog(c.v.log);
+  // Kleine dann ohne Spruch: Mit ihm stünden sie fast drei Sekunden, und er steht auf dem Blatt
   const say = (m: Msg): void => {
-    if (cue) emit(cue, last && cue.level !== 'big' ? { ...m, taunt: '' } : { ...m, hold: 250 });
+    if (cue) emit(cue, !last ? m : cue.level === 'big' ? { ...m, hold: 250 } : { ...m, taunt: '' });
   };
   const spruch = (pot: string, p: string, d: { n?: number; what?: string } = {}, self = 'Self'): string =>
     p === App.me ? taunt(pot + self, d, e.n) : taunt(`${pot}Other`, { name: nameOf(c.v, p), ...d }, e.n);
@@ -112,7 +113,7 @@ export function mmSays(c: LevelCtx, e: LogEntry): void {
         text: e.how === 'brake' ? MM_SAY.brake(mmBrake(Object.keys(c.v.mm?.sum ?? {}).length)) : MM_SAY.stuck,
       });
     case 'mmscore': {
-      if (last && !ffwdInLog(c.v.log)) App.holdUntil = Math.max(App.holdUntil, Date.now() + SMALL_MS);
+      if (last) App.holdUntil = Math.max(App.holdUntil, Date.now() + SMALL_MS);
       // Pech klingt nur, wo ich hinten liege, erst nach „Mau-Mau“ und am Partieende nie (Enthüllung)
       const most = Math.max(...Object.values(e.pts));
       if (cue && most > 0 && e.pts[App.me] === most) {
