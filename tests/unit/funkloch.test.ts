@@ -25,6 +25,8 @@ interface Geraet {
   tot: boolean;
   /** Ein Ablauf hält neue Ansichten zurück (SEQ.next), App.view bleibt stehen */
   haelt: boolean;
+  /** Hält die Tab-Sperre des Gastgebers */
+  sperre: boolean;
   peers: NetzPeer[];
   posted: Msg[];
   App: (typeof import('../../src/ui/app'))['App'];
@@ -74,8 +76,8 @@ vi.mock('../../src/net/tablock', async (orig) => ({
   ...(await orig<object>()),
   browserLocks: () => null,
   browserBus: () => null,
-  tryHostLock: async () => true,
-  releaseHostLock: () => undefined,
+  tryHostLock: async () => (hier().sperre = true),
+  releaseHostLock: () => void (hier().sperre = false),
 }));
 vi.mock('../../src/ui/apply', () => ({
   applyView: (v: never) => {
@@ -246,7 +248,17 @@ const IDS = ['h-00000000000a', 'p-00000000000b', 'p-00000000000c'];
 const konto = (i: number): string => `3f2b8c1e-6a4d-4e2b-9c1a-7d5e8f0a1b2${i}`;
 
 async function geraet(name: string, i: number, mem = new Map<string, string>()): Promise<Geraet> {
-  const d = { name, id: IDS[i], mem, netz: true, tot: false, haelt: false, peers: [], posted: [] } as unknown as Geraet;
+  const d = {
+    name,
+    id: IDS[i],
+    mem,
+    netz: true,
+    tot: false,
+    haelt: false,
+    sperre: false,
+    peers: [],
+    posted: [],
+  } as unknown as Geraet;
   await ort.run(d, async () => {
     // Erst allein: Gleichzeitig geladen liefe show.ts, bevor host.ts sein `H` hat
     await import('../../src/net/host');
@@ -1131,6 +1143,24 @@ describe('Frage 106: Fälle aus der Durchsicht vom 27.12.', () => {
     for (const d of mia ? [lena, mia] : [lena]) expect(meldungen(d), d.name).toEqual(abbruch);
     if (weg) expect(alles(ben)).toEqual(OHNE);
     else expect(meldungen(ben)).toEqual(abbruch);
+  });
+
+  it('Ben verwirft den ganzen Stand, weil er selbst ohne Netz ist: Die Tab-Sperre ist gleich wieder frei', async () => {
+    const [lena, ben] = await tisch('Lena', 'Ben');
+    const c = ben.G.conn as unknown as { send: (m: Msg) => void };
+    const echt = c.send.bind(c);
+    c.send = (m) => void (m.t === 'handover-ok' || echt(m));
+    bei(lena, () => lena.leave());
+    for (let i = 0; i < 100 && !ben.G.heir; i++) {
+      await vi.advanceTimersByTimeAsync(5);
+      await flush(2);
+    }
+    expect([!!ben.G.heir, ben.sperre]).toEqual([true, true]);
+    funkloch(ben);
+    await warte(20_000);
+    const { hostLost } = await ort.run(ben, () => import('../../src/net/handover'));
+    await ort.run(ben, () => hostLost(20_000, false, 10_000));
+    expect([ben.App.role, ben.G.heir, ben.sperre]).toEqual(['guest', null, false]);
   });
 
   it('Der neue Gastgeber geht, bevor der alte als Gast angekommen ist: Der meldet `ohne` statt gar nichts', async () => {
