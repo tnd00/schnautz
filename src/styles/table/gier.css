@@ -379,18 +379,13 @@
         font-size: 10px;
         line-height: 0.95;
       }
+      /* Rückt nach außen, sonst schneidet er oben in die Punkte */
+      & .gipick {
+        inset: -1.5px;
+        box-shadow:
+          inset 0 0 0 2.5px var(--tb-accent),
+          inset 0 0 0 3.5px var(--tb-pick-line);
+      }
     }
-  }
-}
-
-/* „Gierschlund“ ist länger als die anderen Namen, das Schild stieß an den grünen Punkt */
-@media (max-width: 430px) {
-  body.ingame:has(#table[data-game='gier']) .top .brand {
-    font-size: 17px;
-  }
-}
-@media (max-width: 370px) {
-  body.ingame:has(#table[data-game='gier']) .top .brand {
-    font-size: 15px;
   }
 }

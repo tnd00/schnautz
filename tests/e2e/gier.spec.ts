@@ -110,6 +110,19 @@ const tischFunde = (page: Page): Promise<string[]> =>
         for (const y of teile.slice(i + 1)) if (cut(q, box(y))) out.push(`${heisst(x)} liegt auf ${heisst(y)}`);
       });
     }
+    // Der Umriss der Zielwahl schneidet nicht in die Punkte
+    for (const p of alle('#opps .gipick:not([aria-disabled])')) {
+      const ring = Math.max(
+        ...[...getComputedStyle(p).boxShadow.matchAll(/([\d.]+)px inset/g)].map((m) => Number(m[1])),
+      );
+      const o = p.closest('.opp')!;
+      const oben = box(o.querySelector('.gipts')!).top - box(p).top - ring;
+      const unten = box(p).bottom - ring - box(o.querySelector('.val')!).bottom;
+      if (oben < -0.5 || unten < -1.5)
+        out.push(
+          `Umriss liegt auf den Punkten von ${o.querySelector('.nm')?.textContent}: ${oben} oben, ${unten} unten`,
+        );
+    }
     // Karten überdecken sich nie und bleiben lesbar
     for (const reihe of alle('.girow')) {
       const k = alle('.gic', reihe);
