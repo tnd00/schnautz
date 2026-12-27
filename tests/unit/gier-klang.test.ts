@@ -10,7 +10,7 @@ import type { State, View } from '../../src/game/types';
 import { command, start } from '../../src/native/tisch/index';
 import { App, watch } from '../../src/ui/app';
 import { applyView } from '../../src/ui/apply';
-import { resetCeremony } from '../../src/ui/ceremony';
+import { resetCeremony, stopCeremony } from '../../src/ui/ceremony';
 import '../../src/ui/ceremony-kino';
 import { resetAnnouncements } from '../../src/ui/feedback';
 import { giMusic } from '../../src/ui/gier/fx';
@@ -18,6 +18,9 @@ import { giTones, KLANG } from '../../src/ui/gier/klang';
 import { giReset } from '../../src/ui/gier/logic';
 import './helpers';
 import { gi, gib, kommt, nimm, stopp, tisch } from './gier-tisch';
+
+/** Die Testuhr finge sonst in jedem Fall wieder bei jetzt an, also vor dem Klang aus dem Fall davor */
+let uhr = Date.now();
 
 const { sfx, musicSync } = vi.hoisted(() => ({
   sfx: vi.fn((_n: string, _v?: number, _r?: number) => () => undefined),
@@ -266,6 +269,62 @@ describe.each([
     expect(still - da).toBeGreaterThanOrEqual(GI_SHOW.hold);
     if (me === 'h') expect(Math.abs(klang - still)).toBeLessThanOrEqual(20);
     else expect(klang).toBe(0);
+  });
+
+  /** Letzte Karte der Partie, danach die Zeiten der Jingles und der Enthüllung, gezählt ab dieser Karte */
+  async function ende(letzte: string, weiter?: () => void) {
+    vi.setSystemTime((uhr += 3_600_000));
+    await setze('z5 z6');
+    st.rules.gi.goal = 200;
+    gi(st).sum.h = 250;
+    gi(st).sum.p1 = 205;
+    nimm(st, 'z1');
+    stopp(st, 'p1');
+    for (const k of ['z2', 'z3', 'z4', 'z7']) nimm(st, k);
+    zeig();
+    await wait(4000);
+    const los = Date.now();
+    const j: Record<string, number> = {};
+    sfx.mockImplementation((n) => {
+      if (n[0] === 'j') j[n] = Date.now() - los;
+      return () => undefined;
+    });
+    nimm(st, letzte);
+    zeig();
+    expect(st.phase).toBe('over');
+    let auf = 0;
+    for (let i = 0; i < 1000; i++) {
+      await wait(10);
+      if (!auf && !App.zerHide) {
+        auf = Date.now() - los;
+        weiter?.();
+      }
+    }
+    sfx.mockReset();
+    return { j, auf };
+  }
+
+  it.each([
+    ['Futsch', 'z5', 'jfail_gi', 3500],
+    ['sieben Verschiedene', 'z8', 'jout_gi', 2300],
+  ] as const)(
+    'Partieende nach %s: Der Sieg wartet auf den Klang davor, die Enthüllung nicht',
+    async (_n, k, vor, ms) => {
+      const { j, auf } = await ende(k);
+      // Futsch hört nur, wen es trifft. Für die anderen kommt der Sieg gleich mit der Enthüllung
+      const hoert = k === 'z8' || me === 'h';
+      expect(Object.keys(j)).toEqual(hoert ? [vor, 'jwin_gi'] : ['jwin_gi']);
+      if (hoert) {
+        expect(j.jwin_gi).toBeGreaterThanOrEqual(j[vor] + ms);
+        expect(j.jwin_gi).toBeLessThanOrEqual(j[vor] + ms + 20);
+        expect(auf).toBeLessThan(j.jwin_gi - 100);
+      } else expect(Math.abs(auf - j.jwin_gi)).toBeLessThanOrEqual(10);
+    },
+  );
+
+  it('Partieende übersprungen, während der Sieg noch wartet: Er kommt nicht nach', async () => {
+    const { j } = await ende('z8', () => stopCeremony(true));
+    expect(Object.keys(j)).toEqual(['jout_gi']);
   });
 
   it('das Schwein rettet: derselbe Klang, vier Halbtöne höher', async () => {
