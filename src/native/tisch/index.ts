@@ -41,6 +41,7 @@ import {
   sceneOf,
   seatOf,
   seatsOf,
+  sheetWaitMs,
   symOf,
   type TischGame,
   type Tools,
@@ -361,11 +362,13 @@ export function flush(): void {
   if (chat.length) b.szene.chat = chat;
   b.szene.design = tableDesign();
   // Sperre (v1.md a86655a): Die Szene geht trotzdem hinaus, ihr Ende bringt eine neue Szene ohne sperre
-  if (locked()) {
-    b.szene.sperre = true;
+  const lock = locked();
+  if (lock) b.szene.sperre = true;
+  const wait = lock ? LOCK_POLL_MS : sheetWaitMs(v);
+  if (wait) {
     // Ein Zeitgeber reicht, weitere Auslöser während der Sperre stellen ihn nur neu
     if (S.poll) clearTimeout(S.poll);
-    S.poll = setTimeout(schedule, LOCK_POLL_MS);
+    S.poll = setTimeout(schedule, wait);
   }
   // Der Vergleich übergeht seq und jede Restzeit (Zuguhr, 4er-Fenster, angesehene Karte), Swift zählt selbst herunter
   const sig = JSON.stringify(b.szene, (k, x: unknown) => (k === 'restMs' || k === 'weiterMs' ? 0 : x));
