@@ -227,7 +227,7 @@ body:not(.ingame) #netchip {
 }
 #scr-start .st-game {
   --st-cut: 4px;
-  --st-radius: 16px;
+  --st-radius: calc(var(--sz) * 0.28);
   --sz: 58px;
   display: grid;
   place-items: center;
@@ -243,11 +243,12 @@ body:not(.ingame) #netchip {
   filter: drop-shadow(0.046em 0 0 #fff) drop-shadow(-0.046em 0 0 #fff) drop-shadow(0 0.046em 0 #fff)
     drop-shadow(0 -0.046em 0 #fff) drop-shadow(0 0.09em 0.09em rgba(26, 24, 48, 0.3));
 }
-/* „Neu“ klebt auf der eigenen Ecke, rechts davon steht kein Nachbar */
+/* „Neu“ klebt mittig unter dem eigenen Sticker, daneben stehen Nachbarn */
 #scr-start .st-game .st-tag {
   position: absolute;
-  bottom: -9px;
-  right: -20px;
+  bottom: -12px;
+  right: 50%;
+  translate: 50%;
   padding: 3px 7px 4px;
   border-width: 2px;
   border-radius: 8px;
@@ -601,6 +602,17 @@ body.invited #scr-start .st-own {
     font-size: clamp(16px, min(5.4vw, 2.6dvh), 21px);
     max-width: 14.5em;
   }
+  /* Karten und Würfel in zwei Zeilen, die längere (--k Spiele, start.ts) füllt die Breite */
+  #scr-start .st-strip {
+    flex-wrap: wrap;
+    row-gap: 14px;
+  }
+  #scr-start .st-cat ul {
+    gap: 6px;
+  }
+  #scr-start .st-game {
+    --sz: min(58px, (100vw - 26px) / var(--k) - 6px);
+  }
   /* Was die Sticker an Höhe übrig lassen, teilen sich die Lücken über der Leiste und über den Wegen */
   #scr-start :is(.st-strip, .wg-open) {
     margin-top: auto;
@@ -609,6 +621,24 @@ body.invited #scr-start .st-own {
   @media (max-height: 759px) {
     #scr-start .wg-rows {
       --rows: 2;
+    }
+  }
+  /* Für zwei Zeilen fehlt die Höhe: alle Spiele (--n) in einer, dafür kleiner */
+  @media (max-height: 719px) {
+    #scr-start .st-strip {
+      flex-wrap: nowrap;
+      gap: 12px;
+    }
+    #scr-start .st-cat ul {
+      gap: 4px;
+    }
+    #scr-start .st-game {
+      --st-cut: 3px;
+      --sz: min(46px, (100vw - 36px) / var(--n) - 4px);
+    }
+    #scr-start .st-game .st-tag {
+      padding: 2px 4px;
+      font-size: 10px;
     }
   }
   @media (max-height: 659px) {
@@ -620,9 +650,6 @@ body.invited #scr-start .st-own {
     }
     #scr-start .st-cat-l {
       display: none;
-    }
-    #scr-start .st-game {
-      --sz: 46px;
     }
   }
   @media (max-height: 600px) {
@@ -838,13 +865,16 @@ body.invited #scr-start .st-own {
   #scr-start .st-strip {
     grid-area: strip;
     justify-content: flex-start;
-    gap: 30px;
+    gap: 26px;
     margin: 4px 0 6px;
+    &,
+    & ul {
+      flex-wrap: wrap;
+    }
   }
+  /* Neben dem Formular (400 px) bleibt so viel für alle Spiele in einer Zeile */
   #scr-start .st-game {
-    --sz: 72px;
-    --st-cut: 5px;
-    --st-radius: 20px;
+    --sz: clamp(44px, (min(100vw, 1200px) - 530px) / var(--n) - 10px, 72px);
   }
   #scr-start .wg-open {
     grid-area: open;

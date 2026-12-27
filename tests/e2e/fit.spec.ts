@@ -11,6 +11,7 @@
  * zusätzlich in Legacy und der Shithead-Tisch einmal mit dem Deck Klassisch.
  */
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
+import { GAMES as ALL } from '../../src/game/games';
 import {
   chooseGame,
   closeAll,
@@ -22,6 +23,7 @@ import {
   joinTable,
   lobbyTab,
   sheetFindings,
+  START,
   unlockDev,
   view,
   waitForPhase,
@@ -325,6 +327,39 @@ for (const motion of ['no-preference', 'reduce'] as const) {
     },
   );
 }
+
+test(named('Startseite passt mit allen Spielen am Handy und am PC ohne Scrollen'), async ({ browser }) => {
+  const errors = new Errors();
+  const phone = await phoneCtx(browser);
+  for (const [ctx, sizes] of [
+    [phone, ['320x568', ...PHONE]],
+    [await pcCtx(browser), PC],
+    // iPad hochkant
+    [await pcCtx(browser), ['834x1194']],
+  ] as const) {
+    const page = errors.watch(await ctx.newPage(), 'start');
+    await page.goto(START);
+    await expect(page.locator('#st-games [data-act=rulestab]')).toHaveCount(ALL.length);
+    for (const s of sizes) {
+      await resize(page, s);
+      await page.waitForTimeout(250);
+      if (process.env.START_SHOTS) await page.screenshot({ path: `${process.env.START_SHOTS}/start-${s}.png` });
+      await check(page, s, ['#joincode', ctx === phone ? '.playbtn' : '#btn-host']);
+      const cut = await page.evaluate(() =>
+        [...document.querySelectorAll<HTMLElement>('#st-games [data-act=rulestab]')]
+          .filter((b) => {
+            const r = b.getBoundingClientRect();
+            const out = r.left < 0 || r.right > innerWidth || r.top < 0 || r.bottom > innerHeight || r.width < 27;
+            // Am PC lag ein Sticker unter dem Formular
+            return out || !b.contains(document.elementFromPoint(r.right - 6, r.top + r.height / 2));
+          })
+          .map((b) => b.dataset.g),
+      );
+      expect.soft(cut, `${s}: Sticker nicht ganz zu sehen oder unter 27 px`).toEqual([]);
+    }
+  }
+  expect(errors.list).toEqual([]);
+});
 
 test(named('Lobby zu acht am PC: Partie starten liegt im Bild'), async ({ browser }) => {
   const errors = new Errors();
