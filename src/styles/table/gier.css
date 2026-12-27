@@ -334,6 +334,12 @@
     & .opp {
       grid-template-columns: var(--face) 108px minmax(0, 1fr) 40px;
     }
+    /* Sieben Zahlen samt Bonus brauchen im schmalen Fenster den Platz des Namens */
+    @media (max-width: 1150px) {
+      & .opp:has(> .tag.king) {
+        grid-template-columns: var(--face) 80px minmax(0, 1fr) 40px;
+      }
+    }
     & .opp:only-child {
       grid-column: 1 / 3;
       justify-self: center;
