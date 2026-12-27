@@ -36,7 +36,7 @@ export const CHANGELOG: readonly Release[] = [
         h: 'Aufgeräumt',
         items: [
           'Am Rundenende von Rommé, Mau-Mau und Gierschlund kommt das Ergebnis in der App erst, wenn du die letzte Meldung zu Ende lesen konntest.',
-          'Auf der Karte „Schwein gehabt“ sitzt jetzt ein eigenes Glücksschwein.',
+          'Gierschlund ist jetzt grün und hat ein kleines Monster als Zeichen. Auf der Karte „Schwein gehabt“ sitzt ein eigenes Glücksschwein.',
         ],
       },
     ],

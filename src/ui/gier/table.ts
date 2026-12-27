@@ -50,7 +50,6 @@ const face = (c: string): string => {
   const x = giKind(c);
   if (x.art === 'zahl') return String(x.v);
   if (x.art === 'bonus') return x.mal ? `×${x.mal}` : `+${x.v}`;
-  // Als Bild steht 🐷 nicht in symbols-map.ts, denn dort hinge auch das Spielzeichen daran
   return { heim: '🪑', drei: '🍿', schwein: `<img src="${schwein}" alt="" draggable="false">` }[x.tut!];
 };
 
