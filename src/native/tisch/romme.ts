@@ -18,6 +18,7 @@ import { calm } from '../../ui/prefs';
 import { roGo, roPick, roSend, roSort } from '../../ui/romme/input';
 import {
   backMove,
+  bollen,
   deckMove,
   dropMove,
   figMove,
@@ -152,7 +153,7 @@ function seat(v: View, p: Player, b: Built): J {
       ...{ teile: open.map((c) => tile(`${p.id}:hand:${c}`, c)), anzahl: n },
     });
   else if (has) zonen.push({ id, art: 'hand', sag: RO_UI.handOf(n), teile: [], anzahl: n });
-  return seatOf(v, p, roSpecBase.seat(v, p), {
+  const s = seatOf(v, p, roSpecBase.seat(v, p), {
     lose: 'esel',
     wert: has && { art: 'karten', zahl: n, text: RO_UI.cards(n) },
     wieOft: RO_SHEET.count,
@@ -163,6 +164,10 @@ function seat(v: View, p: Player, b: Built): J {
     late: late(v),
     sag: roSeatSay(v, p),
   });
+  const dung = bollen(v, p.id);
+  if (dung)
+    s.marken = [{ symbol: 'bollen', zahl: dung, text: RO_UI.bollen(dung) }, ...((s.marken as J[] | undefined) ?? [])];
+  return s;
 }
 
 function figure(v: View, b: Built, f: RoFig): J {

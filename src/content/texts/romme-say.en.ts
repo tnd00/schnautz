@@ -27,6 +27,7 @@ export const RO_UI = {
   opened: 'has laid down',
   points: pts,
   cards,
+  bollen: (n: number): string => `${n} ${n === 1 ? 'road apple' : 'road apples'}`,
   brief: (n: number, sum: number | null): string => (sum === null ? cards(n) : `${cards(n)}, ${pts(sum)}`),
   round: (r: number, of: number): string => `Round ${r} of ${of}`,
   one: 'One round',

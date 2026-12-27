@@ -26,7 +26,10 @@ const PC = ['1280x860', '1280x720', '1024x768'];
 const SHOTS = process.env.ROMME_SHOTS;
 type Fall = 'leer' | 'voll' | 'hand' | 'klopfen';
 
-/** Tisch zu sechst, ich bin dran und habe gezogen. `leer`: alle anderen mit einer Karte, also Etikett an jeder Kachel. `voll`: 18 Figuren mit 72 Karten, `hand`: 20 Handkarten */
+/**
+ * Tisch zu sechst, ich bin dran und habe gezogen. `leer`: alle anderen mit einer Karte, also Etikett an jeder Kachel. `voll`: 18
+ * Figuren mit 72 Karten, `hand`: 20 Handkarten. Diese beiden in Runde 5 von 5 mit dreistelligen Punkten und Bollen bei allen
+ */
 const stelle = (page: Page, fall: Fall): Promise<void> =>
   page.evaluate((fall) => {
     const s = window.__schnautz!;
@@ -67,6 +70,10 @@ const stelle = (page: Page, fall: Fall): Promise<void> =>
     S.ops = [];
     S.pts = 0;
     S.owe = 0;
+    const spaet = fall === 'voll' || fall === 'hand';
+    const je = (n: number): Record<string, number> => Object.fromEntries(ids.map((id) => [id, n]));
+    st.rules.ro = { ...st.rules.ro!, rounds: spaet ? 5 : 1 };
+    Object.assign(S, { r: spaet ? 5 : 1, sum: je(spaet ? 345 : 0), bollen: je(spaet ? 4 : 0) });
     S.drew = { from: 'deck' };
     S.base = { hand: [...S.P[s.App.me]], figs: structuredClone(figs) };
     S.t++;
@@ -117,6 +124,18 @@ const feldFunde = (page: Page): Promise<string[]> =>
     if (hand.some((c) => c.left < M.left - 1 || c.right > M.right + 1)) out.push('Hand ragt aus dem Platz');
     const bar = box(document.querySelector('#me .actions')!);
     if (hand.some((c) => cut(c, bar))) out.push('Hand liegt auf den Knöpfen');
+    // Karten, Punkte und Bollen in einer Zeile: an der Kachel nicht breiter als sie, am eigenen Platz nicht abgeschnitten
+    const spaet = !!window.__schnautz!.App.view?.ro?.bollen?.[window.__schnautz!.App.me];
+    for (const x of document.querySelectorAll<HTMLElement>('#opps > .opp .val, #me .mehead .pill')) {
+      const o = x.closest<HTMLElement>('.opp, .mehead')!;
+      if (spaet && !/🟤4|4 Bollen/.test(x.textContent!)) out.push(`Bollen fehlen: „${x.textContent}“`);
+      if (x.offsetWidth > o.clientWidth || x.scrollWidth > x.clientWidth + 1)
+        out.push(`„${x.textContent}“ ${x.offsetWidth} px breit, Platz ist ${o.clientWidth}`);
+      const r = document.createRange();
+      r.selectNodeContents(x);
+      if (new Set([...r.getClientRects()].map((y) => Math.round(y.bottom / 6))).size > 1)
+        out.push(`„${x.textContent}“ bricht um`);
+    }
     const zeilen = [...document.querySelectorAll<HTMLElement>('#me .actions .btn')].filter((b) => {
       const r = document.createRange();
       r.selectNodeContents(b);
@@ -165,29 +184,34 @@ async function tischZuSechst(page: Page): Promise<void> {
   await expect(page.locator('#table[data-game=romme] .rohand .card').first()).toBeVisible({ timeout: 15_000 });
 }
 
-/** Ich mache aus, die anderen sitzen auf vollen Händen und tragen lange Namen. Eine Runde heißt Partieende */
-const machAus = (page: Page, rounds: number): Promise<void> =>
-  page.evaluate((rounds) => {
-    const s = window.__schnautz!;
-    const st = s.H.st!;
-    const S = st.ro!;
-    const me = s.App.me;
-    st.rules.ro = { ...st.rules.ro!, rounds };
-    st.players.forEach((p, i) => {
-      if (p.id !== me) p.name = `Maximiliane-Ros${i}`;
-    });
-    const alle = [...Object.values(S.P).flat(), ...S.pile, ...S.deck, ...S.figs.flatMap((f) => f.c)];
-    const hand = alle.splice(alle.indexOf('H4'), 1);
-    S.P = Object.fromEntries(st.players.map((p) => [p.id, p.id === me ? hand : alle.splice(0, 19)]));
-    S.pile = alle.splice(0, 1);
-    Object.assign(S, { deck: alle, figs: [], ops: [], owe: 0, pts: 0, open: st.players.map((p) => p.id) });
-    S.drew = { from: 'deck' };
-    S.base = { hand: [...hand], figs: [] };
-    st.turn = st.players.findIndex((p) => p.id === me);
-    const e = s.act(st, me, { type: 'rodrop', card: 'H4' });
-    if (e) throw new Error(JSON.stringify(e));
-    s.hostCommit();
-  }, rounds);
+/** Ich mache in Runde `r` aus, die anderen sitzen auf vollen Händen und tragen lange Namen, bei mehreren Runden alle auch Bollen */
+const machAus = (page: Page, rounds: number, r: number): Promise<void> =>
+  page.evaluate(
+    ([rounds, r]) => {
+      const s = window.__schnautz!;
+      const st = s.H.st!;
+      const S = st.ro!;
+      const me = s.App.me;
+      st.rules.ro = { ...st.rules.ro!, rounds };
+      st.players.forEach((p, i) => {
+        if (p.id !== me) p.name = `Maximiliane-Ros${i}`;
+      });
+      const alle = [...Object.values(S.P).flat(), ...S.pile, ...S.deck, ...S.figs.flatMap((f) => f.c)];
+      const hand = alle.splice(alle.indexOf('H4'), 1);
+      S.P = Object.fromEntries(st.players.map((p) => [p.id, p.id === me ? hand : alle.splice(0, 19)]));
+      S.pile = alle.splice(0, 1);
+      const je = (n: number): Record<string, number> => Object.fromEntries(st.players.map((p) => [p.id, n]));
+      if (rounds > 1) Object.assign(S, { r, sum: je(123), bollen: je(2) });
+      Object.assign(S, { deck: alle, figs: [], ops: [], owe: 0, pts: 0, open: st.players.map((p) => p.id) });
+      S.drew = { from: 'deck' };
+      S.base = { hand: [...hand], figs: [] };
+      st.turn = st.players.findIndex((p) => p.id === me);
+      const e = s.act(st, me, { type: 'rodrop', card: 'H4' });
+      if (e) throw new Error(JSON.stringify(e));
+      s.hostCommit();
+    },
+    [rounds, r] as const,
+  );
 
 async function missBlatt(page: Page, sizes: string[], label: string): Promise<void> {
   const blatt = page.locator('#overlay .paper.result');
@@ -207,7 +231,7 @@ async function missBlatt(page: Page, sizes: string[], label: string): Promise<vo
 }
 
 /** Hinter dem Blatt liegen die Resthände offen in den Kacheln, bei 19 Karten sechs und eine Zahl, nichts davon abgeschnitten */
-async function missReste(page: Page, sizes: string[]): Promise<void> {
+async function missReste(page: Page, sizes: string[], label: string): Promise<void> {
   await page.locator('#overlay [data-act=peek]').click();
   await expect(page.locator('#opps .roshow').first()).toBeVisible();
   for (const s of sizes) {
@@ -245,9 +269,9 @@ async function missReste(page: Page, sizes: string[]): Promise<void> {
         return out;
       })),
     ];
-    const body = await page.screenshot(SHOTS ? { path: `${SHOTS}/reste-${s}.png` } : {});
-    if (last.length) await test.info().attach(`reste-${s}`, { body, contentType: 'image/png' });
-    expect.soft(last, `Reste ${s}`).toEqual([]);
+    const body = await page.screenshot(SHOTS ? { path: `${SHOTS}/${label}-${s}.png` } : {});
+    if (last.length) await test.info().attach(`${label}-${s}`, { body, contentType: 'image/png' });
+    expect.soft(last, `${label} ${s}`).toEqual([]);
   }
 }
 
@@ -277,18 +301,23 @@ test('Rommé passt am PC ohne Scrollen, leer, voll und mit großer Hand', async 
   expect(errors.list).toEqual([]);
 });
 
-for (const rounds of [3, 1]) {
-  test(`Rommé: Blatt am ${rounds > 1 ? 'Rundenende' : 'Partieende'} mit vollen Händen und langen Namen`, async ({
+for (const [rounds, r] of [
+  [3, 1],
+  [1, 1],
+  [3, 3],
+]) {
+  const ende = r === rounds;
+  test(`Rommé: Blatt am ${ende ? 'Partieende' : 'Rundenende'} mit vollen Händen und langen Namen, Runde ${r} von ${rounds}`, async ({
     browser,
   }) => {
     test.setTimeout(2 * 60_000);
     const errors = new Errors();
     const page = errors.watch(await (await phone(browser)).newPage(), 'handy');
     await tischZuSechst(page);
-    await machAus(page, rounds);
-    await missBlatt(page, ['390x844', '375x548', '360x640'], `blatt-${rounds}`);
+    await machAus(page, rounds, r);
+    await missBlatt(page, ['390x844', '375x548', '360x640'], `blatt-${rounds}-${r}`);
     // Nach einer Runde liefe hier schon die Uhr zur nächsten
-    if (rounds === 1) await missReste(page, ['360x640', '375x548', '390x844', '1280x860']);
+    if (ende) await missReste(page, ['360x640', '375x548', '390x844', '1280x860'], `reste-${rounds}`);
     expect(errors.list).toEqual([]);
   });
 }

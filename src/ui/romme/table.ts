@@ -22,6 +22,7 @@ import type { Card } from '../../game/types';
 import { fitField, roCard } from './cards';
 import {
   backMove,
+  bollen,
   deckMove,
   dropMove,
   figMove,
@@ -64,10 +65,17 @@ export function roBrief(v: View, id: string): string {
   return RO_UI.brief(handCount(v, id), points);
 }
 
-/** In der Kachel ist wenig Platz: „7 · 45“, den ganzen Satz sagen Hinweis und Vorleser */
+/** Dieselbe Zeile mit den Eselsbollen dahinter */
+const fullBrief = (v: View, id: string): string => {
+  const n = bollen(v, id);
+  return roBrief(v, id) + (n ? `, ${RO_UI.bollen(n)}` : '');
+};
+
+/** In der Kachel ist wenig Platz: „7 · 45 · 🟤2“, den ganzen Satz sagen Hinweis und Vorleser */
 function valueText(v: View, id: string): string {
   const points = !late(v) && (v.ro!.r > 1 || v.phase !== 'play') ? ` · ${num(v.ro!.sum[id])}` : '';
-  return `${handCount(v, id)}${points}`;
+  const n = bollen(v, id);
+  return `${handCount(v, id)}${points}${n ? ` · 🟤${n}` : ''}`;
 }
 
 /** Offene Resthand in der Kachel. Mit Klopfen sind es auch über zwanzig Karten, dann stehen die ersten da und eine Zahl */
@@ -87,7 +95,7 @@ export function roSeatSay(v: View, p: Player): string {
   return [
     p.bot && p.id !== App.me ? RO_UI.ai : '',
     !late(v) && reignOf(v)?.win === p.id ? TABLE.crown : '',
-    roBrief(v, p.id),
+    fullBrief(v, p.id),
     v.phase === 'play' && v.ro!.open.includes(p.id) ? RO_UI.opened : '',
     roTag(v, p)?.text ?? '',
   ]
@@ -107,7 +115,7 @@ export function roSeat(v: View, p: Player): SeatModel | null {
     name: p.name,
     marks: late(v) ? '' : reignHTML(v, p.id),
     bot: !!p.bot,
-    value: has ? valueHTML({ k: 'cards', html: valueText(v, p.id), title: roBrief(v, p.id) }) : '',
+    value: has ? valueHTML({ k: 'cards', html: valueText(v, p.id), title: fullBrief(v, p.id) }) : '',
     count: '',
     tag: roTag(v, p),
     body: !has
@@ -154,7 +162,7 @@ export function roMe(v: View): MeModel | MeOut | null {
   if (!me || !plays(v, App.me)) return { out: RO_UI.out, cls: ['shme', 'rome'] };
   const mine = v.phase === 'play' && turnId(v) === App.me;
   return {
-    head: { marks: late(v) ? '' : reignHTML(v, me.id), pill: `<span class="pill">${esc(roBrief(v, me.id))}</span>` },
+    head: { marks: late(v) ? '' : reignHTML(v, me.id), pill: `<span class="pill">${esc(fullBrief(v, me.id))}</span>` },
     rows: handHTML(v),
     bar: roBar(v),
     st: mine ? ['turn'] : [],

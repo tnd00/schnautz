@@ -13,6 +13,7 @@ import type { Card, View } from '../../game/types';
 import { RO_UI } from '../../content/texts/romme-say';
 import { App } from '../app';
 import { cardName } from '../cards';
+import { num } from '../dom';
 import { turnId } from '../helpers';
 
 type Order = 'run' | 'set';
@@ -71,6 +72,8 @@ export const handCount = (v: View, id: string): number => {
   const h = v.ro?.P[id];
   return Array.isArray(h) ? h.length : (h ?? 0);
 };
+/** Eselsbollen an einem Platz, bis zur Enthüllung bei allen keine */
+export const bollen = (v: View, id: string): number => (late(v) ? 0 : num(v.ro?.bollen?.[id]));
 /** Offene Hand einer anderen Person nach der Runde */
 export function shownHand(v: View, id: string): Card[] | null {
   const h = v.ro?.P[id];

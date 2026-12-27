@@ -367,6 +367,7 @@ describe('Rommé am nativen Tisch', () => {
         const w = structuredClone(v);
         w.ro!.sum = rot(w.ro!.sum);
         w.ro!.res!.pts = rot(w.ro!.res!.pts);
+        if (w.ro!.bollen) w.ro!.bollen = rot(w.ro!.bollen);
         const platz = Object.fromEntries(v.players.map((p) => [p.id, p.place]));
         const alt = Object.fromEntries(prev.players.map((p) => [p.id, p.stats?.romme?.lost ?? 0]));
         const lose = wer((v.log.find((e) => e.k === 'roend') as LogEntry & { p: string }).p);
@@ -515,6 +516,41 @@ describe('Rommé am nativen Tisch', () => {
     }
     expect(figuren(muster('sechs', dabei)).length).toBeGreaterThan(8);
     expect(muster('ende', st).ergebnis).toBeTruthy();
+  });
+
+  it('Muster: Eselsbollen in der dritten Runde und am Ende einer Runde', () => {
+    const runde = lage({ h: 'S9', p1: 'HK HD', p2: 'C5', open: ['h'] }, { rounds: 5 });
+    Object.assign(ro(runde), { r: 3, sum: { h: 12, p1: 64, p2: 31 }, bollen: { h: 1, p1: 1 } });
+    runde.players[1].stats = { romme: { lost: 2 } } as never;
+    const zeig = (name: string): J => {
+      zeige(structuredClone(sicht(runde, 'h')), 'h');
+      return bild(`muster-${name}`);
+    };
+    const marken = (s: J): unknown[] =>
+      plaetze(s).map((p) =>
+        (p as unknown as { marken?: { symbol: string; zahl: number }[] }).marken?.map((m) => [m.symbol, m.zahl]),
+      );
+    zieh(runde, 'D3');
+    expect(marken(zeig('bollen'))).toEqual([
+      [['bollen', 1]],
+      [
+        ['bollen', 1],
+        ['esel', 2],
+      ],
+      undefined,
+    ]);
+    ro(runde).P.h = ['S9'];
+    expect(act(runde, 'h', { type: 'rodrop', card: 'S9' })).toBeNull();
+    const s = zeig('rundenende');
+    expect(marken(s)).toEqual([
+      [['bollen', 1]],
+      [
+        ['bollen', 2],
+        ['esel', 2],
+      ],
+      undefined,
+    ]);
+    expect(s.ergebnis).toMatchObject({ weiter: 'runde' });
   });
 
   it('Doppelt auf die Ablage getippt nimmt nur, die vorher gewählte Karte bleibt auf der Hand', () => {
