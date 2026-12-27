@@ -1,5 +1,5 @@
 /*
- * Schnautz, Cabo, Schocken und Rommé: Nach einer Runde oder Hälfte startet der Host die nächste von selbst, wenn nach 10 Sekunden noch nicht
+ * Alle Spiele mit Runden: Nach einer Runde oder Hälfte startet der Host die nächste von selbst, wenn nach 10 Sekunden noch nicht
  * alle bereit sind, beim Vorspulen gleich nach den Meldungen. Am Ende der Partie nicht, dann wartet das Ergebnisfenster.
  */
 import { act } from '../game/actions';

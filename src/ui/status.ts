@@ -64,6 +64,7 @@ export function statusOf(v: View): Status {
     case 'pasch':
     case 'schocken':
     case 'romme':
+    case 'maumau':
       return needUI(v.game).spec.status(v);
     default:
       return unreachable(v.game);

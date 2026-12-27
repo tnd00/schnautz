@@ -38,6 +38,8 @@ export const FAST = {
   paMove: 500,
   /** Rommé: Ziehen, Legen und Ablegen, je Schritt */
   roMove: 500,
+  /** Mau-Mau: Legen und Ziehen */
+  mmMove: 450,
 } as const;
 
 /** Nur Chat, Reaktionen, Würfe, Klänge und Einträge drumherum: daran läuft keine Spielanimation. */
@@ -68,6 +70,8 @@ export function animFloor(game: GameKind, fresh: readonly LogEntry[], seqNew: nu
       return moved ? FAST.paMove : 0;
     case 'romme':
       return moved ? FAST.roMove : 0;
+    case 'maumau':
+      return moved ? FAST.mmMove : 0;
     default:
       return unreachable(game);
   }

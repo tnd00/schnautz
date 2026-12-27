@@ -56,6 +56,8 @@ function gameItems(game: GameKind, rules: Rules): LegendItem[] {
       return legendSchocken(rules);
     case 'romme':
       return legendRomme?.(rules) ?? [];
+    case 'maumau':
+      return legendMaumau(rules);
     default:
       return unreachable(game);
   }
@@ -308,6 +310,36 @@ export function legendGrid(game: GameKind, rules: Rules): string {
   return `<div class="lg">${rows.join('')}</div>`;
 }
 
+function legendMaumau(rules: Rules): LegendItem[] {
+  const R = rules.mm ?? DEFAULT_RULES.mm;
+  const it: LegendItem[] = [
+    [
+      '7',
+      'Draw two',
+      R.stack
+        ? "The next person draws two cards or plays a 7 on top. Then it's four, six and so on."
+        : 'The next person draws two cards.',
+    ],
+    [
+      '8',
+      'Sit out',
+      R.eight ? 'The next person sits out or passes it on with an 8.' : 'The next person sits out once.',
+    ],
+    [
+      'J',
+      'Call a suit',
+      R.jack ? 'Fits on anything, even a Jack. You call a suit.' : 'Fits on anything except a Jack. You call a suit.',
+    ],
+  ];
+  if (R.nine) it.push(['9', 'Turn around', 'Play goes the other way. With two people nothing happens.']);
+  if (R.ace) it.push(['A', 'Go again', 'Play another card right away. If none fits, draw one.']);
+  it.push(
+    ['!', 'Last card', "Call “Last card” when you're down to one. Forgetting costs two cards."],
+    ['20', 'Jack in hand', "If you're stuck with it at the end, it costs 20 points."],
+  );
+  return it;
+}
+
 export function legendTitle(game: GameKind): string {
   switch (game) {
     case 'shithead':
@@ -324,6 +356,8 @@ export function legendTitle(game: GameKind): string {
       return 'Rolls and lids';
     case 'romme':
       return 'Melds and points';
+    case 'maumau':
+      return 'Special cards';
     default:
       return unreachable(game);
   }

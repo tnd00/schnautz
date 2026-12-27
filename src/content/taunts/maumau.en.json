@@ -1,0 +1,192 @@
+{
+  "screen": {
+    "mmSevenOther": [
+      "Seven, seven, look who's blue, {name} gets a card or two. It's two.",
+      "A Seven lands, oh what a view, {name} picks up not one but two.",
+      "Lucky Seven? Not for you, {name}, it's a gift of two."
+    ],
+    "mmSevenMe": [
+      "Roses are red, this Seven is too, or black, who cares, you still draw two.",
+      "Seven, seven, coming through, open up, you're drawing two.",
+      "A little Seven just for you, it didn't come alone, it's two."
+    ],
+    "mmChainSelf": [
+      "{n} cards at once. Do you need a bigger hand?",
+      "Everyone passed it on. You just said yes 📦",
+      "{n} cards! Your hand could use a hand.",
+      "Delivery for you, {n} items. No signature needed.",
+      "One Seven would have done it. Now it's {n} cards 🫠"
+    ],
+    "mmChainOther": [
+      "{n} cards for {name}. Take your time sorting those.",
+      "Full load! {name} needs both hands for that fan 📦",
+      "{name} draws {n} cards and smiles. Almost convincing.",
+      "{n} in one go. {name} was fresh out of Sevens.",
+      "That's {n} cards for {name}. We all pitched in 😇"
+    ],
+    "mmEightSelf": [
+      "Eight, eight, you'll have to wait.",
+      "Here's an Eight, your turn is late.",
+      "An Eight, how great, you get to wait."
+    ],
+    "mmEightOther": [
+      "Eight, eight, {name} has to wait.",
+      "Close the gate, it's an Eight, {name} will be running late.",
+      "Such a sweet and simple Eight, {name} sits there, looking great."
+    ],
+    "mmJackSelf": [
+      "Jack is back and in the mood, {farbe} now, and don't be rude.",
+      "Jack jumps in and you decide, {farbe} it is, now watch them slide.",
+      "Hit the road, Jack. But first, {farbe}."
+    ],
+    "mmJackOther": [
+      "Jack is back and in the mood, {name} wants {farbe}, don't be rude.",
+      "Jack jumps in and who's to blame? {name} says {farbe}, that's the game.",
+      "{name} calls {farbe}. You were probably hoping for something else."
+    ],
+    "mmPullSelf": [
+      "Drawing again. The deck knows you by name now.",
+      "Three cards later and still nothing. Hang in there!",
+      "You're collecting. Shame there's no prize for it."
+    ],
+    "mmPullOther": [
+      "{name} draws and draws. Something has to fit eventually.",
+      "Another card for {name}. That fan is coming along nicely.",
+      "{name} and the deck, a love story."
+    ],
+    "mmMauSelf": [
+      "Last card! Now everyone's staring at it.",
+      "One to go. Stay calm, they can smell it 👀",
+      "Called it, chin up. Now please, no Seven."
+    ],
+    "mmMauOther": [
+      "Last card for {name}. Anyone still got a Seven?",
+      "{name} is down to one! Now is not the time to be nice.",
+      "One card left for {name}. Somebody do something!"
+    ],
+    "mmForgotSelf": [
+      "You forgot to call! Two cards for keeping quiet 🙀",
+      "Two little words. Two!",
+      "All you had to say was \"Last card\". The cat is disappointed.",
+      "So close, and then you lost your voice."
+    ],
+    "mmForgotOther": [
+      "{name} forgot to call. We all heard it. Nothing, that is 🙀",
+      "Two cards for {name}. Silence isn't golden here.",
+      "{name} was already busy celebrating.",
+      "Psst, {name}! Oh well, too late."
+    ],
+    "mmOutSelf": [
+      "All gone! Empty hand, big grin.",
+      "There goes the last one. The others get to count.",
+      "All gone! Too soon for everyone but you 😎",
+      "Done! Your cards live somewhere else now."
+    ],
+    "mmOutOther": [
+      "All gone for {name}! And you were just getting started.",
+      "{name} is done. Quick, who's still holding Jacks?",
+      "No cards left for {name}. You've got a few more than that.",
+      "{name} says \"All gone\" and you'd better say nothing 😏"
+    ],
+    "mmOutJackSelf": [
+      "Out with a Jack! Now you can call anything you like 🤴",
+      "A Jack to finish. Showing off, but nicely.",
+      "Save the Jack until the end and nobody will be your friend."
+    ],
+    "mmOutJackOther": [
+      "{name} goes out with a Jack. That was so planned 🤴",
+      "A Jack to finish! {name} had it all along.",
+      "{name} has nothing left to call for. Got it all."
+    ],
+    "mmLoserSelf": [
+      "You're the Hamster. Full cheeks, full hands 🐹",
+      "Most points! Sadly, wrong game for that.",
+      "Everyone wanted to get rid of cards. You took them in.",
+      "Hamster. At least you're set for the winter.",
+      "Saving that Jack for later, sure. Until the very end.",
+      "Last place, but the prettiest fan at the table.",
+      "So many cards and none of them wanted to leave.",
+      "Rematch? The wheel is still spinning."
+    ],
+    "mmLoserOther": [
+      "{name} is the Hamster. Please don't feed 🐹",
+      "{name} got attached to the most cards.",
+      "Hamster of the night is {name}. Stocked up until spring.",
+      "{name} wanted to play. The cards wanted to stay.",
+      "Applause for {name}! Quietly, though, hamsters startle easily.",
+      "{name} didn't throw anything away. Very sustainable.",
+      "Everyone ran low, only {name} was fully stocked.",
+      "Be nice to {name}. You were only one Seven away yourself."
+    ],
+    "mmLoserAgain": [
+      "{name} is the Hamster again, {n} times now. The wheel is well oiled 🐹",
+      "Hamster number {n} for {name}. The burrow is getting crowded.",
+      "Hamster {n} times already. {name} has snacks for everyone.",
+      "{name} collects titles as well as cards. That makes {n}."
+    ],
+    "mmWinSelf": [
+      "Won! And you even remembered to call it 🏆",
+      "Victory! You delivered, always to the others.",
+      "Crown on. Your hands are free anyway 👑",
+      "Played it empty, called it loud, won it.",
+      "You win. The others are still sorting their Jacks.",
+      "You did everything right. Even the shouting.",
+      "Seven, Eight, Jack, crown. In that order.",
+      "Won! The cat is proud of you 😺"
+    ],
+    "mmWinOther": [
+      "{name} wins. And even remembered to call it.",
+      "Crown for {name}. Your Seven was one round late.",
+      "{name} has empty hands and plenty of confidence.",
+      "Victory for {name}. Who didn't stop them? It was your turn 🧐",
+      "{name} wins and you get to shuffle.",
+      "Congrats, {name}. We're calling a rematch. And Hearts.",
+      "{name} was faster. We call it luck until it's our turn.",
+      "Tonight the cat purrs for {name} 😺"
+    ]
+  },
+  "bot": {
+    "mmSeven": ["Two for you, you're welcome.", "A Seven. I couldn't help it 😇", "Got one too? No? Pity."],
+    "mmEight": ["Quick break for you. Coffee?", "Stay seated, I've got this.", "You look tired. Here, have an Eight."],
+    "mmJack": [
+      "I'd like a suit. And world peace.",
+      "This suit, please. I'm asking nicely.",
+      "Let's see who doesn't have it 👀"
+    ],
+    "mmMau": ["Last card! Just saying.", "Last card. No need to panic.", "Last card! Everybody stay relaxed 😼"],
+    "mmForgot": [
+      "Last card! Oh. Does that still count?",
+      "I thought it. Very loudly.",
+      "Artificial intelligence, they said. Oh well 🙀"
+    ],
+    "mmOut": ["All gone! Who's cleaning up?", "Bye bye, last card.", "Done. Anyone still got Jacks? Oh, you."],
+    "mmWin": [
+      "The crown, please. Thank you 👑",
+      "I only played what fit.",
+      "You draw, I win. Great teamwork.",
+      "Purr. I mean, hooray."
+    ],
+    "mmLose": [
+      "Hamster. At least they're cute 🐹",
+      "I was only looking after those cards for you.",
+      "The deck and I just get along.",
+      "Next time I'm calling fewer cards."
+    ],
+    "mockMmChain": [
+      "Want me to take a few? No, wait. No.",
+      "Nice fan. Is there a breeze, too? 😂",
+      "You could build a house with that many cards."
+    ],
+    "mockMmForgot": [
+      "Two words. Just saying.",
+      "Did you say something? Exactly.",
+      "I would have reminded you. Would have 😇"
+    ],
+    "mockMmLose": [
+      "Hello there, little hamster 🐹",
+      "You simply have too much room in your hand.",
+      "You could have let that Jack out, you know.",
+      "Hamster looks better on you than on me."
+    ]
+  }
+}

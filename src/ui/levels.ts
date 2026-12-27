@@ -54,6 +54,10 @@ export const SAY = {
   bitoTaunt: 6,
   /** Rommé: Spruch am Rundenende ab so vielen Punkten auf einer Hand */
   roStuck: 60,
+  /** Mau-Mau: ab so vielen Karten auf einmal Spruch und höhere Stufe */
+  mmChain: 4,
+  /** Mau-Mau: Reime zu 7, 8 und Bube bei jeder so vielten Lognummer, sie sind mehr als ein Drittel aller Karten */
+  mmRhyme: 5,
   /** Shithead: Verbrennen ab so vielen Karten ist groß, darunter mittel */
   burnBig: 10,
 } as const;
@@ -94,6 +98,7 @@ function ownTimeout(e: LogEntry, c: LevelCtx): Cue {
     case 'pasch':
     case 'schocken':
     case 'romme':
+    case 'maumau':
       return BEAT;
     default:
       return unreachable(c.v.game);
@@ -114,6 +119,7 @@ function betCue(e: Extract<LogEntry, { k: 'shbet' }>, c: LevelCtx): Cue | null {
     case 'pasch':
     case 'schocken':
     case 'romme':
+    case 'maumau':
       return null;
     default:
       return unreachable(c.v.game);
@@ -261,7 +267,7 @@ function paBonusBy(e: Extract<LogEntry, { k: 'pascore' }>, c: LevelCtx): boolean
 
 /** Partieende mit Zeremonie oder Unentschieden, nur beim Wechsel nach „over“. */
 function endCue(
-  e: Extract<LogEntry, { k: 'shend' | 'dkend' | 'cbend' | 'paend' | 'scend' | 'roend' }>,
+  e: Extract<LogEntry, { k: 'shend' | 'dkend' | 'cbend' | 'paend' | 'scend' | 'roend' | 'mmend' }>,
   c: LevelCtx,
 ): Cue | null {
   if (c.prev.phase === 'over' || c.v.phase !== 'over') return null;
@@ -279,7 +285,8 @@ export function cueOf(e: LogEntry, c: LevelCtx): Cue | null {
 function cueRaw(e: LogEntry, c: LevelCtx): Cue | null {
   const mine = e.p === c.me;
   const lobby = c.v.phase === 'lobby';
-  const ending = (k: 'dkend' | 'cbend' | 'paend' | 'scend' | 'roend') => c.fresh.some((x) => x.k === k);
+  const ending = (k: 'dkend' | 'cbend' | 'paend' | 'scend' | 'roend' | 'mmend') => c.fresh.some((x) => x.k === k);
+  const rhyme = e.n % SAY.mmRhyme === 0;
   switch (e.k) {
     // Kommen und Gehen: in der Lobby ein Toast (lobbyPeople), am Tisch klein
     case 'join':
@@ -479,6 +486,7 @@ function cueRaw(e: LogEntry, c: LevelCtx): Cue | null {
       return e.half === 3 ? MID : SMALL;
     case 'scend':
     case 'roend':
+    case 'mmend':
       return endCue(e, c);
     // Rommé: Bis zum Ablegen ist alles vorläufig und nur zu sehen. Ausmachen und Zählen kommen im selben Schub
     case 'rodeal':
@@ -506,6 +514,32 @@ function cueRaw(e: LogEntry, c: LevelCtx): Cue | null {
             BEAT,
             Object.values(e.pts).some((n) => n >= SAY.roStuck),
           );
+    // Mau-Mau: Karten sieht man fliegen. Gemeldet wird, was jemanden trifft
+    case 'mmdeal':
+      return BEAT;
+    case 'mmplay':
+      return e.rev ? SMALL : null;
+    case 'mmwish':
+      return rhyme ? withTaunt(MID, true) : mine ? (e.auto ? MID : null) : SMALL;
+    case 'mmdraw':
+      if (!e.must) return null;
+      if (e.cnt >= SAY.mmChain) return withTaunt(mine ? BIG : MID, true);
+      return rhyme ? withTaunt(MID, true) : mine ? MID : SMALL;
+    case 'mmsit':
+      return rhyme ? withTaunt(MID, true) : mine ? MID : SMALL;
+    case 'mmpass':
+    case 'mmmix':
+      return SMALL;
+    case 'mmmau':
+      return withTaunt(MID, true);
+    case 'mmforgot':
+      return withTaunt(mine ? BIG : MID, true);
+    case 'mmout':
+      return ending('mmend') ? MID : withTaunt(e.jack ? BIG : MID, true);
+    case 'mmstop':
+      return BEAT;
+    case 'mmscore':
+      return ending('mmend') ? null : BEAT;
     default: {
       // Der Compiler meldet jede fehlende Art. Eine unbekannte Art von einem neueren Gastgeber bleibt still
       const unknown: never = e;

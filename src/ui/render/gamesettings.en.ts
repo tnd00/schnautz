@@ -11,6 +11,7 @@ import {
   DEFAULT_RULES,
   DK_FIRST_MAX,
   DK_FULL_DECK,
+  MM_TWO_DECKS,
   PA_EXTRA,
   PA_EXTRA_BIG,
   PA_FIXED,
@@ -40,6 +41,13 @@ export const deckLabel = (n: number): string => (n ? String(n) : 'Auto');
 const halvesText = (n: number): string => `${num(n)} ${n === 1 ? 'half' : 'halves'}`;
 /** Rounds in Rummy */
 const roundsText = (n: number): string => `${num(n)} ${n === 1 ? 'round' : 'rounds'}`;
+/** Rommé und Mau-Mau: gewählte Runden, 0 bei der Vorgabe und in Spielen ohne Runden */
+const roundsDev = (r: Rules, g: GameKind): number => {
+  const k = g === 'romme' ? 'ro' : g === 'maumau' ? 'mm' : null;
+  if (!k) return 0;
+  const n = (r[k] ?? DEFAULT_RULES[k]).rounds;
+  return n === DEFAULT_RULES[k].rounds ? 0 : n;
+};
 /** Time per turn as a word: "20 s" or "off". */
 export const turnLabel = (s: number): string => (s ? `${s} s` : 'off');
 /** In Yacht the clock runs per roll (src/game/clock.ts) */
@@ -52,7 +60,7 @@ const livesOf = (r: Pick<Rules, 'lives'>): string => `${num(r.lives)} ${num(r.li
 
 /** One rule as a switch. Locked for guests. */
 export type RuleDef = {
-  attr: 'rule' | 'shrule' | 'dkrule' | 'cbrule' | 'parule' | 'scrule' | 'rorule';
+  attr: 'rule' | 'shrule' | 'dkrule' | 'cbrule' | 'parule' | 'scrule' | 'rorule' | 'mmrule';
   key: string;
   on: boolean;
   def: boolean;
@@ -348,6 +356,32 @@ export function ruleDefs(r: Rules, g: GameKind): RuleDef[] {
         t('pure', 'First meld without jokers', 'Only real cards count the first time, jokers are fine after that'),
       ];
     }
+    case 'maumau': {
+      const R = r.mm ?? DEFAULT_RULES.mm;
+      const t = (key: Exclude<keyof typeof R, 'rounds'>, label: string, sub: string, off?: string): RuleDef => ({
+        attr: 'mmrule',
+        key,
+        on: R[key],
+        def: DEFAULT_RULES.mm[key],
+        label,
+        sub,
+        ...(off ? { off } : {}),
+      });
+      return [
+        t(
+          'stack',
+          'Pass on the 7',
+          'Play your own 7 and the penalty moves on, two cards bigger. Off means the next person always draws two',
+          'After a 7 the next person always draws two cards, no passing it on',
+        ),
+        t('jack', 'Jack on Jack', 'A Jack may go on a Jack and calls a new suit'),
+        t('ace', 'Go again after an Ace', 'After an Ace you play another card right away. If none fits, you draw one'),
+        t('nine', '9 turns it around', 'After a 9, play goes the other way. With two people nothing happens'),
+        t('eight', 'Pass on the 8', 'Play your own 8 and the person after you sits out instead'),
+        t('noplay', 'Drawing ends your turn', 'Whatever you draw stays in your hand for now, even if it fits'),
+        t('noend', 'No special card to finish', "7s, 8s and Jacks can't be your last card"),
+      ];
+    }
     default:
       return unreachable(g);
   }
@@ -368,6 +402,8 @@ export function ruleNote(g: GameKind): string {
       return 'Everyone rolls once to start, the lowest roll goes first. The last allowed roll stays under the cup until everyone is done.';
     case 'romme':
       return `You play with two decks and six jokers, everyone gets 13 cards. Whoever has the most points at the end is the ${LOSER_NAME.romme} and wears the ${LOSER_MARK.romme}.`;
+    case 'maumau':
+      return `With up to ${num(MM_TWO_DECKS - 1)} people you play with 32 cards from 7 to Ace, with ${num(MM_TWO_DECKS)} or more with twice as many. Whoever has the most points at the end is the ${LOSER_NAME.maumau} and wears the ${LOSER_MARK.maumau}.`;
     case 'schnautz':
       return '';
     default:
@@ -385,8 +421,8 @@ export function deviations(r: Rules, g: GameKind): string[] {
   if (g === 'schnautz' && r.lives !== DEFAULT_RULES.lives) out.push(`<li class="rc on num">${livesOf(r)} each</li>`);
   if (g === 'durak' && r.dk?.deck) out.push(`<li class="rc on num">${num(r.dk.deck)} cards</li>`);
   if (g === 'schocken' && r.sc?.halves) out.push(`<li class="rc on num">${halvesText(r.sc.halves)}</li>`);
-  const rounds = (r.ro ?? DEFAULT_RULES.ro).rounds;
-  if (g === 'romme' && rounds !== DEFAULT_RULES.ro.rounds) out.push(`<li class="rc on num">${roundsText(rounds)}</li>`);
+  const rounds = roundsDev(r, g);
+  if (rounds) out.push(`<li class="rc on num">${roundsText(rounds)}</li>`);
   const target = (r.cb ?? DEFAULT_RULES.cb).target;
   if (g === 'cabo' && target !== DEFAULT_RULES.cb.target)
     out.push(`<li class="rc on num">Up to ${num(target)} points</li>`);
@@ -410,8 +446,8 @@ export function deviationWords(r: Rules, g: GameKind): string[] {
   if (g === 'schnautz' && r.lives !== DEFAULT_RULES.lives) out.push(livesOf(r));
   if (g === 'durak' && r.dk?.deck) out.push(`${num(r.dk.deck)} cards`);
   if (g === 'schocken' && r.sc?.halves) out.push(halvesText(r.sc.halves));
-  const rounds = (r.ro ?? DEFAULT_RULES.ro).rounds;
-  if (g === 'romme' && rounds !== DEFAULT_RULES.ro.rounds) out.push(roundsText(rounds));
+  const rounds = roundsDev(r, g);
+  if (rounds) out.push(roundsText(rounds));
   const target = (r.cb ?? DEFAULT_RULES.cb).target;
   if (g === 'cabo' && target !== DEFAULT_RULES.cb.target) out.push(`up to ${num(target)} points`);
   if (r.turnSecs !== turnDefault(g)) out.push(r.turnSecs ? `${num(r.turnSecs)} s ${perTurn(g)}` : 'no time limit');
@@ -450,11 +486,11 @@ export function deviationNotes(r: Rules, g: GameKind): DeviationNote[] {
           : 'You always play two halves, no matter how many you are.',
       rule: 'halves',
     });
-  const rounds = (r.ro ?? DEFAULT_RULES.ro).rounds;
-  if (g === 'romme' && rounds !== DEFAULT_RULES.ro.rounds)
+  const rounds = roundsDev(r, g);
+  if (rounds)
     out.push({
       title: roundsText(rounds),
-      text: `You play ${num(rounds)} rounds and the points are added up.`,
+      text: rounds === 1 ? 'You play just one round.' : `You play ${num(rounds)} rounds and the points are added up.`,
       rule: 'rounds',
     });
   const target = (r.cb ?? DEFAULT_RULES.cb).target;

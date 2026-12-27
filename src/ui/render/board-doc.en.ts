@@ -41,6 +41,7 @@ export function placesGame(g: GameKind): boolean {
     case 'pasch':
     case 'schocken':
     case 'romme':
+    case 'maumau':
       return true;
     case 'schnautz':
       return false;

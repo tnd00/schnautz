@@ -156,6 +156,8 @@ export const H = {
   /** Spielshow (src/net/show.ts, trägt sich beim Laden ein): Ende der laufenden Frist, 0 ohne */
   show: 0,
   showSync: null as ((st: State) => void) | null,
+  /** Mau-Mau (src/net/mau.ts, trägt sich mit dem Spiel ein): Fristen zum Rufen, vor jedem Versand */
+  mauSync: null as ((st: State) => void) | null,
 };
 
 function info(conn: DataConnection): ConnInfo {
@@ -895,7 +897,7 @@ export function stopHostClocks(): void {
 
 /** Nach jeder Änderung: speichern, an alle senden, selbst anzeigen, KI anstoßen. */
 /** Was im Spiel-Log landet: Start, Ende und Abbruch einer Partie */
-const STAT_KINDS = new Set(['game', 'shend', 'dkend', 'cbend', 'szend', 'paend', 'scend', 'roend', 'abort']);
+const STAT_KINDS = new Set(['game', 'shend', 'dkend', 'cbend', 'szend', 'paend', 'scend', 'roend', 'mmend', 'abort']);
 /** Lädt das Stück fürs Spiel-Log gerade? Dann ist ein Ladefehler still (vite:preloadError in main.ts lädt nicht neu) */
 let statLoads = 0;
 export const statsLoading = (): boolean => statLoads > 0;
@@ -988,6 +990,7 @@ export function hostCommit(): void {
     return;
   }
   H.showSync?.(st);
+  H.mauSync?.(st);
   const fresh = st.log.filter((e) => e.n > H.commitN);
   H.commitN = st.n;
   // Vor dem Aufräumen der Schlüssel, sonst wäre der des Rausgeworfenen schon weg

@@ -458,7 +458,8 @@ function gameMove(st: State, pid: string, pi: number, a: Action, rng?: Rng): Act
       return schnautzMove(st, pid, pi, a, rng);
     case 'pasch':
     case 'schocken':
-    case 'romme': {
+    case 'romme':
+    case 'maumau': {
       // Nicht mit ??: Ein gelungener Zug liefert null
       const L = logicOf(st.game);
       return L ? L.move(st, pid, pi, a, rng) : rj('net.loading', { g: st.game });
@@ -492,6 +493,7 @@ function plainMove(st: State, pid: string, rng?: Rng): void {
     case 'pasch':
     case 'schocken':
     case 'romme':
+    case 'maumau':
       logicOf(st.game)?.auto(st, pid, rng);
       return;
     default:
@@ -538,7 +540,8 @@ function skipOffline(st: State, rng?: Rng): ActResult {
     }
     case 'pasch':
     case 'schocken':
-    case 'romme': {
+    case 'romme':
+    case 'maumau': {
       const L = logicOf(st.game);
       const ids = L?.waiting(st) ?? [];
       const who = st.players.find((p) => ids.includes(p.id) && !p.online && !p.bot);

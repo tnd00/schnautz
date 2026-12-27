@@ -4,6 +4,7 @@ import { CB_KAMI, CB_PENALTY, CB_RESET_AT, CB_RESET_TO, PA_SERVED } from '../../
 import { CB_POWER, PA_FIELD_NAME, SC_NAME, scCaps } from './common';
 import { seatStuff } from './seat';
 import { GAME_NAME, LOSER_MARK, LOSER_NAME, isGame } from '../../game/games';
+import type { MmLog } from '../../game/maumau-typen';
 import type { RoLog } from '../../game/romme-typen';
 import type { GameKind, LogEntry, LogKind } from '../../game/types';
 import type { Fmt, LogLine } from './log';
@@ -51,6 +52,7 @@ export const TIE_TEXT: Readonly<Record<GameKind, readonly [string, string]>> = {
   pasch: ['both have the same points', 'have the same points'],
   schocken: ['share the same place', 'share the same place'],
   romme: ['both have the same points', 'have the same points'],
+  maumau: ['both have the same points', 'have the same points'],
 };
 
 export function duelText(t: P, d: { by: string; vs: string; res?: string }, bn?: string, vn?: string): string {
@@ -88,11 +90,11 @@ const cups = (t: P, w: unknown): string =>
     .map(([id, d]) => t.who(id) + ' ' + scDice(d))
     .join(', ');
 
-/** Sätze je Logart. Rommé trägt seine beim Laden ein (romme.ts, src/ui/romme/index.ts) */
+/** Sätze je Logart. Rommé und Mau-Mau tragen ihre beim Laden ein (romme.ts, maumau.ts) */
 export type LogTexts<Kind extends LogKind> = {
   readonly [K in Kind]: (t: P, e: Extract<LogEntry, { k: K }>) => LogLine;
 };
-export const LOG: LogTexts<Exclude<LogKind, RoLog['k']>> = {
+export const LOG: LogTexts<Exclude<LogKind, RoLog['k'] | MmLog['k']>> = {
   // Seats and table
   join: (t, e) =>
     e.bot

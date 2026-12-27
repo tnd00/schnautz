@@ -383,6 +383,16 @@ function thinkTime(st: State, who: Player, a: Action, watch = true): number {
     case 'rodrop':
       d = 900 + r * 700;
       break;
+    case 'mmplay':
+    case 'mmdraw':
+    case 'mmkeep':
+    case 'mmsit':
+    case 'mmwish':
+      d = 900 + r * 900;
+      break;
+    case 'mmmau':
+      d = 500 + r * 500;
+      break;
     case 'paroll':
       // Anwürfeln: einmal alle fünf, da gibt es nichts zu überlegen. Mit sieben KIs dauerte es sonst zu lange
       d = st.pa?.s?.k === 'open' ? 600 + r * 400 : 1200 + r * 1400;
@@ -677,6 +687,8 @@ export function botChatter(): void {
   const scOver = fresh.some((e) => e.k === 'scend');
   // Rommé: dasselbe, wenn das Ausmachen die Partie beendet
   const roOver = fresh.some((e) => e.k === 'roend');
+  // Mau-Mau: dasselbe mit der letzten Karte
+  const mmOver = fresh.some((e) => e.k === 'mmend');
   const paStich = Object.keys(fresh.find((e) => e.k === 'pastich')?.d ?? {});
   const games = st.games;
   /** Noch dieselbe Partie in derselben Phase? Sonst landet Spott in der nächsten Tauschrunde. */
@@ -916,6 +928,20 @@ export function botChatter(): void {
           snd(tossBot(), 'sad', 0.35);
         }
         break;
+      case 'mmdraw':
+        if (e.must && e.cnt >= 4 && !bot(e.p)) say(anyBot(), 'mockMmChain', 0.5);
+        break;
+      case 'mmforgot':
+        if (!bot(e.p)) say(anyBot(), 'mockMmForgot', 0.5);
+        break;
+      case 'mmend':
+        if (e.p && !bot(e.p)) {
+          say(anyBot(), 'mockMmLose', 0.8, endWait);
+          emo(anyBot(), '😂', 0.35, endWait);
+          toss(tossBot(), 'tomato', e.p, 0.4);
+          snd(tossBot(), 'sad', 0.35);
+        }
+        break;
       case 'cbend':
       case 'paend':
         if (e.p && !bot(e.p)) {
@@ -1105,6 +1131,27 @@ export function botChatter(): void {
       case 'roend':
         say(bot(e.p), 'roLose', 0.75, endWait);
         say(bot(e.w), 'roWin', 0.6, endWait);
+        break;
+      // Sonderkarten sind mehr als ein Drittel aller Karten, deshalb selten
+      case 'mmplay':
+        if (!e.last && rankOf(e.c) === '7') say(bot(e.p), 'mmSeven', 0.15);
+        else if (!e.last && rankOf(e.c) === '8') say(bot(e.p), 'mmEight', 0.15);
+        break;
+      case 'mmwish':
+        say(bot(e.p), 'mmJack', 0.15);
+        break;
+      case 'mmmau':
+        say(bot(e.p), 'mmMau', 0.25);
+        break;
+      case 'mmforgot':
+        say(bot(e.p), 'mmForgot', 0.7);
+        break;
+      case 'mmout':
+        if (!mmOver) say(bot(e.p), 'mmOut', 0.6);
+        break;
+      case 'mmend':
+        say(bot(e.p), 'mmLose', 0.75, endWait);
+        say(bot(e.w), 'mmWin', 0.6, endWait);
         break;
       case 'cbend':
         say(bot(e.p), 'cbKing', 0.8, endWait);

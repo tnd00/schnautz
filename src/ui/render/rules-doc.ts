@@ -20,6 +20,12 @@ import {
   DK_FULL_DECK,
   DK_HAND,
   DK_MAX_ATTACK,
+  MM_BRAKE,
+  MM_BRAKE_TWO,
+  MM_HAND,
+  MM_MAU_MS,
+  MM_TWO_DECKS,
+  MM_WISH_SECS,
   PA_BONUS,
   PA_BONUS_AT,
   PA_DICE,
@@ -133,8 +139,8 @@ const HOME: Record<string, string[]> = {
   three: ['Sonderkarten', 'Sechsen drehen'],
   seven: ['Sonderkarten'],
   ten: ['Sonderkarten'],
-  eight: ['Sonderkarten'],
-  nine: ['Sonderkarten', 'Was ein Wurf wert ist'],
+  eight: ['Sonderkarten', 'Die 8'],
+  nine: ['Sonderkarten', 'Was ein Wurf wert ist', 'Die 9'],
   luck: ['Ablauf'],
   four: ['4er reinwerfen', 'Sonderkarten'],
   // „Mehr Zeit“ heißt in Shithead und Spicker gleich
@@ -158,7 +164,7 @@ const HOME: Record<string, string[]> = {
   king: ['Hausregeln aus Cambio', 'Fähigkeiten'],
   steal: ['Hausregeln aus Cambio', 'Schnappen'],
   guard: ['Hausregeln aus Cambio', 'Spick rufen'],
-  rounds: ['Ende', 'Wertung und Ende'],
+  rounds: ['Ende', 'Wertung und Ende', 'Ende und Wertung'],
   among: ['Fähigkeiten'],
   fifth: ['Wertung'],
   // Pasch
@@ -184,6 +190,12 @@ const HOME: Record<string, string[]> = {
   klopfen: ['Klopfen'],
   late: ['Dein Zug'],
   around: ['Reihen und Sätze'],
+  // Mau-Mau, eight und nine stehen bei Shithead, rounds bei Spicker
+  stack: ['Die 7'],
+  jack: ['Der Bube'],
+  ace: ['Das Ass'],
+  noplay: ['Dein Zug'],
+  noend: ['Ende und Wertung'],
 };
 
 /** Zeilen der Übersicht aus den Einträgen der Legende, damit ihre Texte nur in legend.ts stehen */
@@ -212,6 +224,8 @@ function timeText(g: GameKind, r: Rules): string {
       return `Jeder Wurf hat ${s} Sekunden, danach beginnt die Uhr von vorn. ${ki} Nach dem Lüften wartet sie, bis die Deckel verteilt sind.`;
     case 'romme':
       return `Jeder Zug hat ${s} Sekunden. Läuft die Zeit ab, kommen unfertige Figuren zurück auf deine Hand. Die KI zieht dann für dich und legt eine Karte ab, ${weiter}`;
+    case 'maumau':
+      return `Jeder Zug hat ${s} Sekunden, fürs Aussuchen einer Farbe gibt es ${MM_WISH_SECS} dazu. Läuft die Zeit ab, ziehst du von selbst eine Karte oder die ganze Strafe. Gelegt wird nie für dich. Hast du nach einem Buben keine Farbe gewählt, gilt die, von der du am meisten hast. ${weiter[0].toUpperCase()}${weiter.slice(1)}`;
     case 'cabo':
       return `Jeder Zug hat ${s} Sekunden, das Ansehen zu Beginn jeder Runde ${s * 2}. Legst du eine Karte mit Fähigkeit ab, bekommst du ${CB_POWER_SECS} Sekunden dazu. ${ki} Die Uhr beginnt erst, wenn die Karten vom Zug davor liegen.`;
     case 'shithead':
@@ -240,6 +254,8 @@ function sectionsOf(g: GameKind, r: Rules): Secs {
       return rulesSchocken(r);
     case 'romme':
       return rulesRomme(r);
+    case 'maumau':
+      return rulesMaumau(r);
     default:
       return unreachable(g);
   }
@@ -893,6 +909,107 @@ function rulesRomme(r: Rules): Secs {
         )
       : null,
     sec('Die KI', 'Die KI schummelt nicht. Sie sieht nur ihre eigenen Karten und das, was offen auf dem Tisch liegt.'),
+    sec(
+      'Revanche',
+      'Wer am Ende die meisten Punkte hat, kann im Ergebnisfenster Revanche gegen den Sieger fordern. Das zählt als bereit, der Sieger wird gefragt. In der nächsten Partie gewinnt das Duell, wer den besseren Platz holt.',
+    ),
+  ];
+}
+
+/** Mau-Mau: Wo eine Einstellung etwas ändert, steht die andere Fassung im selben Absatz */
+function rulesMaumau(r: Rules): Secs {
+  const R = r.mm ?? DEFAULT_RULES.mm;
+  const title = LOSER_NAME.maumau;
+  return [
+    sec(
+      'Worum es geht',
+      'Werd deine Karten los, bevor es jemand anderes schafft. Du legst eine Karte nach der anderen auf die Ablage, immer passend zur obersten. Und wenn nur noch eine übrig ist, ruf „Mau“!',
+      `Bis ${zuWord(MM_TWO_DECKS - 1)} wird mit 32 Karten gespielt, von der 7 bis zum Ass. Ab ${num(MM_TWO_DECKS)} Leuten sind es doppelt so viele, dann gibt es jede Karte zweimal.`,
+    ),
+    sec(
+      'Aufbau',
+      `Alle bekommen ${num(MM_HAND)} Karten. Eine Karte liegt offen auf der Ablage, der Rest ist der Stapel. ` +
+        (R.nine || R.ace
+          ? 'Zum Start liegt dort nie eine Karte, die etwas auslöst.'
+          : 'Zum Start liegt dort nie eine 7, eine 8 oder ein Bube.'),
+      'Wer anfängt, entscheidet der Zufall' + (R.rounds > 1 ? ', in den Runden danach geht es reihum.' : '.'),
+    ),
+    jsec(
+      'Zug',
+      'Dein Zug',
+      'Leg eine Karte, die in Farbe oder Wert zur obersten passt. Auf die Herz-9 geht also jedes Herz und jede 9.',
+      'Kannst oder willst du nicht, zieh eine Karte vom Stapel. ' +
+        (R.noplay
+          ? 'Damit ist dein Zug vorbei, auch wenn sie passt.'
+          : 'Passt sie, darfst du sie sofort legen. Sonst ist dein Zug vorbei.'),
+    ),
+    jsec(
+      '7',
+      'Die 7',
+      ...(R.stack
+        ? [
+            'Nach einer 7 zieht die nächste Person zwei Karten. Hat sie selbst eine 7, legt sie die drauf und die Strafe wandert weiter, dann sind es vier, sechs oder noch mehr. Etwas anderes geht nicht, auch kein Bube.',
+            'Wer zieht, legt in diesem Zug nichts mehr. Danach ist die Strafe weg.',
+          ]
+        : [
+            'Nach einer 7 zieht die nächste Person zwei Karten und legt in diesem Zug nichts mehr. Weitergeben geht an diesem Tisch nicht.',
+          ]),
+    ),
+    jsec(
+      '8',
+      'Die 8',
+      R.eight
+        ? 'Nach einer 8 setzt die nächste Person einmal aus. Wer selbst eine 8 hat, legt sie drauf. Dann setzt die Person danach aus.'
+        : 'Nach einer 8 setzt die nächste Person einmal aus. Zu zweit bist du gleich noch mal dran.',
+    ),
+    jsec(
+      'Bube',
+      'Der Bube',
+      (R.jack
+        ? 'Ein Bube passt auf alles, auch auf einen anderen Buben.'
+        : 'Ein Bube passt auf alles außer auf einen Buben.') +
+        ' Du wünschst dir eine Farbe, auch die alte ist erlaubt. Der Wunsch gilt, bis ihn jemand bedient.',
+    ),
+    R.nine ? sec('Die 9', 'Eine 9 dreht die Richtung um. Zu zweit passiert nichts.') : null,
+    R.ace
+      ? sec(
+          'Das Ass',
+          'Nach einem Ass legst du gleich noch eine Karte. ' +
+            (R.noplay
+              ? 'Passt keine, ziehst du eine und dein Zug ist vorbei.'
+              : 'Passt keine, ziehst du eine und darfst sie legen, wenn sie passt.') +
+            ' Ist das Ass deine letzte Karte, ziehst du eine nach. So einfach kommst du nicht davon.',
+        )
+      : null,
+    jsec(
+      'Mau',
+      '„Mau“ rufen',
+      `Legst du deine vorletzte Karte, ruf „Mau“. Das geht in deinem Zug schon vorher, sobald du nur noch zwei Karten hast. Danach bleiben dir noch ${num(MM_MAU_MS / 1000)} Sekunden.`,
+      'Wer es vergisst, bekommt zwei Strafkarten. Legst du deine letzte Karte, ohne vorher gerufen zu haben, gilt das auch als vergessen. Dann geht die Runde weiter, leider mit dir.',
+      'Das „Mau-Mau“ mit der letzten Karte ruft das Spiel für dich.',
+    ),
+    jsec(
+      'Ende',
+      'Ende und Wertung',
+      'Wer keine Karte mehr hat, gewinnt die Runde sofort. ' +
+        (R.noend
+          ? '7, 8 und Bube dürfen nicht die letzte Karte sein.'
+          : 'Jede Karte darf die letzte sein, ihre Wirkung verfällt.'),
+      'Bei allen anderen zählt, was auf der Hand bleibt. Ein Bube kostet 20 Punkte, ein Ass 11, König, Dame und 10 je 10, die anderen Zahlen ihren Wert.',
+      R.rounds > 1
+        ? `Nach ${num(R.rounds)} Runden ist die Partie vorbei. Wer zusammen die wenigsten Punkte hat, gewinnt und bekommt die Krone 👑. Wer die meisten hat, ist der ${title}.`
+        : `Wer gewinnt, bekommt die Krone 👑. Dahinter geht es nach Punkten, je weniger, desto besser. Wer die meisten hat, ist der ${title}.`,
+      'Bei gleich vielen Punkten ist besser dran, wer weniger Karten hat. Ist auch das gleich, teilen sie sich den Platz.',
+    ),
+    sec(
+      'Wenn der Stapel leer ist',
+      'Die oberste Karte der Ablage bleibt liegen, der Rest wird neu gemischt. Das geht beliebig oft.',
+      `Kann niemand mehr legen oder ziehen, endet die Runde und es wird gezählt. Dasselbe passiert nach ${num(MM_BRAKE)} Zügen für jeden, zu zweit nach ${num(MM_BRAKE_TWO)}, damit niemand bis zum Frühstück zieht.`,
+    ),
+    sec(
+      'Die KI',
+      'Die KI schummelt nicht. Sie sieht nur ihre eigenen Karten und das, was offen auf dem Tisch liegt. Und ja, auch sie verpennt manchmal ihr „Mau“.',
+    ),
     sec(
       'Revanche',
       'Wer am Ende die meisten Punkte hat, kann im Ergebnisfenster Revanche gegen den Sieger fordern. Das zählt als bereit, der Sieger wird gefragt. In der nächsten Partie gewinnt das Duell, wer den besseren Platz holt.',

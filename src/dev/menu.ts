@@ -90,6 +90,11 @@ const JUMPS: Record<State['game'], Jump[]> = {
     { id: 'ro-lose', label: 'Partie beenden, ich werde Packesel', goal: 'end', want: 'lose' },
     { id: 'ro-any', label: 'Partie beenden, egal wer', goal: 'end', want: 'any' },
   ],
+  maumau: [
+    { id: 'mm-round', label: 'Runde beenden', goal: 'round', want: 'any' },
+    { id: 'mm-win', label: 'Partie beenden, ich gewinne', goal: 'end', want: 'win' },
+    { id: 'mm-lose', label: 'Partie beenden, ich werde Hamster', goal: 'end', want: 'lose' },
+  ],
 };
 
 /** Effekt, Beschriftung und bei der Ansage die Stufe (`s`) */

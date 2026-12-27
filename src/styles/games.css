@@ -15,6 +15,8 @@
   --st-schocken: #ff7a66;
   /* Veilchen, vom User gewählt (26.12.2026) */
   --st-romme: #ba99d6;
+  /* Petrol, vom User gewählt (27.12.2026). Kleine Schrift darauf nie unter 78 % Tinte */
+  --st-maumau: #43b3b6;
 }
 
 /* Schnautz */
@@ -106,4 +108,17 @@ body.inlobby:has(#scr-lobby.g-romme) .top .brand {
 /* Auf der Startseite dürfen die Spiel-Sticker kräftiger schief kleben als im übrigen Rahmen (der User wollte es so) */
 #scr-start .st-game.g-romme {
   --tilt: -2deg;
+}
+
+/* Mau-Mau */
+.g-maumau {
+  --g: var(--st-maumau);
+}
+/* Spielfarbe am Logo in der Lobby */
+body.inlobby:has(#scr-lobby.g-maumau) .top .brand {
+  --g: var(--st-maumau);
+}
+/* Auf der Startseite dürfen die Spiel-Sticker kräftiger schief kleben als im übrigen Rahmen (der User wollte es so) */
+#scr-start .st-game.g-maumau {
+  --tilt: 3deg;
 }

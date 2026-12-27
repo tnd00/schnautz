@@ -9,6 +9,7 @@ import {
   DEFAULT_RULES,
   DK_DECKS,
   openTurnSecs,
+  MM_ROUNDS,
   RO_ROUNDS,
   SC_HALVES,
   TURN_SECS,
@@ -67,6 +68,7 @@ export function turnSub(s: number, game: GameKind): string {
     case 'schnautz':
     case 'durak':
     case 'romme':
+    case 'maumau':
       return AFK;
     default:
       return unreachable(game);
@@ -83,7 +85,7 @@ const LIVES_MAX = 6;
 export type ExtraDef =
   | { key: 'lives'; title: string; sub: string; value: number; def: number }
   | {
-      key: 'cb.target' | 'dk.deck' | 'sc.halves' | 'ro.rounds';
+      key: 'cb.target' | 'dk.deck' | 'sc.halves' | 'ro.rounds' | 'mm.rounds';
       title: string;
       sub: string;
       value: number;
@@ -139,6 +141,16 @@ export function extraDef(r: Rules, g: GameKind): ExtraDef | null {
         def: DEFAULT_RULES.ro.rounds,
         options: RO_ROUNDS,
       };
+    case 'maumau':
+      // Um Coins nie fünf (sanitizeRules in src/game/state.ts)
+      return {
+        key: 'mm.rounds',
+        title: 'Rounds',
+        sub: 'Points from all rounds are added up. For coins 3 at most',
+        value: (r.mm ?? DEFAULT_RULES.mm).rounds,
+        def: DEFAULT_RULES.mm.rounds,
+        options: MM_ROUNDS,
+      };
     case 'shithead':
     case 'pasch':
       return null;
@@ -155,6 +167,7 @@ const PREFIX: Record<RuleDef['attr'], string> = {
   parule: 'pa.',
   scrule: 'sc.',
   rorule: 'ro.',
+  mmrule: 'mm.',
 };
 
 /** The sheet rows in order: number or choice of the game, switches, time per turn */

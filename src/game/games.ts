@@ -107,6 +107,7 @@ export function livePlayers(t: Table): Player[] {
     case 'pasch':
     case 'schocken':
     case 'romme':
+    case 'maumau':
       return logicOf(t.game)?.live(t) ?? [];
     default:
       return unreachable(t.game);
@@ -157,6 +158,8 @@ export function resetRulesFor(g: GameKind): Partial<Rules> {
       return { ...base, sc: d.sc };
     case 'romme':
       return { ...base, ro: d.ro };
+    case 'maumau':
+      return { ...base, mm: d.mm };
     default:
       return unreachable(g);
   }

@@ -64,6 +64,7 @@ export function myMoveNow(v: View): boolean {
     case 'pasch':
     case 'schocken':
     case 'romme':
+    case 'maumau':
       return myTurn(v);
     default:
       return unreachable(v.game);

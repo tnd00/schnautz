@@ -37,7 +37,7 @@ export const DK_FLY = { lead: 80, dur: 520, gap: 40, pack: 6 } as const;
 export const PA_STICH_MS = 1800;
 
 /** Logart, mit der eine Partie samt Zeremonie endet */
-export type EndKind = 'shend' | 'dkend' | 'cbend' | 'szend' | 'paend' | 'scend' | 'roend';
+export type EndKind = 'shend' | 'dkend' | 'cbend' | 'szend' | 'paend' | 'scend' | 'roend' | 'mmend';
 
 type PlayEntry = Extract<LogEntry, { k: 'shplay' | 'shthrow' | 'shbomb' }>;
 
@@ -45,8 +45,8 @@ type PlayEntry = Extract<LogEntry, { k: 'shplay' | 'shthrow' | 'shbomb' }>;
 export interface Stage {
   kind: 'shame' | 'crown';
   endKind: EndKind;
-  /** Kurze Fertig-Meldung direkt davor, sie steht dann ZER_SHDONE_MS. Bei Rommé die Punkte der Runde, die verrieten es */
-  doneKind: 'shdone' | 'dkout' | 'roscore' | null;
+  /** Kurze Fertig-Meldung direkt davor, sie steht dann ZER_SHDONE_MS. Bei Rommé und Mau-Mau die Punkte der Runde, die verrieten es */
+  doneKind: 'shdone' | 'dkout' | 'roscore' | 'mmscore' | null;
   /** Was auf den Platz fällt */
   mark: string;
   /** Titel in der Meldung */
@@ -182,6 +182,7 @@ export function planOf(game: GameKind): CeremonyPlan {
     case 'pasch':
     case 'schocken':
     case 'romme':
+    case 'maumau':
       return needUI(game).plan;
     default:
       return unreachable(game);
@@ -226,6 +227,7 @@ export function revealDelayOf(game: GameKind, entries: readonly LogEntry[], seqM
     case 'scend':
       return seqMs + late + scShowMs(entries, ffwd) + plan.leadMs;
     case 'roend':
+    case 'mmend':
       return seqMs + late + plan.leadMs;
     case 'paend':
       // Das Stechen bei Gleichstand vorn läuft vor der Krönung, beim Vorspulen nicht

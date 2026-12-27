@@ -373,6 +373,9 @@ function onAction(a: string, t: HTMLElement, viaCar = false): void {
     case 'rorounds':
       doAct({ type: 'rules', rules: { ro: { rounds: Number(t.dataset.v) } } });
       break;
+    case 'mmrounds':
+      doAct({ type: 'rules', rules: { mm: { rounds: Number(t.dataset.v) } } });
+      break;
     case 'shu':
       shTap('u', i);
       break;
@@ -1231,6 +1234,10 @@ export function initEvents(): void {
     }
     if (t.dataset?.rorule) {
       doAct({ type: 'rules', rules: { ro: { [t.dataset.rorule]: t.checked } } });
+      return;
+    }
+    if (t.dataset?.mmrule) {
+      doAct({ type: 'rules', rules: { mm: { [t.dataset.mmrule]: t.checked } } });
       return;
     }
     if (t.dataset?.rule) doAct({ type: 'rules', rules: { [t.dataset.rule]: t.checked } });

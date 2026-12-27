@@ -18,6 +18,12 @@ import {
   DK_FULL_DECK,
   DK_HAND,
   DK_MAX_ATTACK,
+  MM_BRAKE,
+  MM_BRAKE_TWO,
+  MM_HAND,
+  MM_MAU_MS,
+  MM_TWO_DECKS,
+  MM_WISH_SECS,
   PA_BONUS,
   PA_BONUS_AT,
   PA_DICE,
@@ -123,8 +129,8 @@ const HOME: Record<string, string[]> = {
   three: ['Special cards', 'Flip sixes'],
   seven: ['Special cards'],
   ten: ['Special cards'],
-  eight: ['Special cards'],
-  nine: ['Special cards', 'What a roll is worth'],
+  eight: ['Special cards', 'The 8'],
+  nine: ['Special cards', 'What a roll is worth', 'The 9'],
   luck: ['How it goes'],
   four: ['Throw in 4s', 'Special cards'],
   // “More time” has the same key in Shithead and Sneak Peek
@@ -148,7 +154,7 @@ const HOME: Record<string, string[]> = {
   king: ['House rules from Cambio', 'Powers'],
   steal: ['House rules from Cambio', 'Snapping'],
   guard: ['House rules from Cambio', 'Calling Peek'],
-  rounds: ['The end', 'Scoring and the end'],
+  rounds: ['The end', 'Scoring and the end', 'The end and scoring'],
   among: ['Powers'],
   fifth: ['Scoring'],
   // Yacht
@@ -174,6 +180,12 @@ const HOME: Record<string, string[]> = {
   klopfen: ['Knocking'],
   late: ['Your turn'],
   around: ['Runs and sets'],
+  // Last Card, eight and nine are listed with Shithead, rounds with Sneak Peek
+  stack: ['The 7'],
+  jack: ['The Jack'],
+  ace: ['The Ace'],
+  noplay: ['Your turn'],
+  noend: ['The end and scoring'],
 };
 
 /** Overview rows from the legend entries, so their texts only live in legend.ts */
@@ -199,6 +211,8 @@ function timeText(g: GameKind, r: Rules): string {
       return `Every roll has ${s} seconds, then the clock starts over. ${ki} After the cups go up it waits until the lids are dealt.`;
     case 'romme':
       return `Every turn has ${s} seconds. When time runs out, unfinished melds go back to your hand. The AI then draws for you and discards a card, ${weiter}`;
+    case 'maumau':
+      return `Every turn has ${s} seconds, and you get ${MM_WISH_SECS} more to pick a suit. When time runs out, you automatically draw a card or the whole penalty. Cards are never played for you. If you didn't pick a suit after a Jack, it's the one you have the most of. ${weiter[0].toUpperCase()}${weiter.slice(1)}`;
     case 'cabo':
       return `Every turn has ${s} seconds, the first look in each round ${s * 2}. Discard a card with a power and you get ${CB_POWER_SECS} seconds more. ${ki} The clock only starts once the cards from the turn before have landed.`;
     case 'shithead':
@@ -227,6 +241,8 @@ function sectionsOf(g: GameKind, r: Rules): Secs {
       return rulesSchocken(r);
     case 'romme':
       return rulesRomme(r);
+    case 'maumau':
+      return rulesMaumau(r);
     default:
       return unreachable(g);
   }
@@ -878,6 +894,105 @@ function rulesRomme(r: Rules): Secs {
         )
       : null,
     sec('The AI', "The AI doesn't cheat. It only sees its own cards and what's face up on the table."),
+    sec(
+      'Rematch',
+      'Whoever has the most points at the end can challenge the winner to a rematch from the result sheet. That counts as ready, the winner gets asked. In the next game, whoever finishes higher wins the duel.',
+    ),
+  ];
+}
+
+/** Last Card: where a setting changes something, the other version is in the same paragraph */
+function rulesMaumau(r: Rules): Secs {
+  const R = r.mm ?? DEFAULT_RULES.mm;
+  const title = LOSER_NAME.maumau;
+  return [
+    sec(
+      "What it's about",
+      "Get rid of your cards before anyone else does. You play one card after another onto the discard pile, always matching the top one. And when you're down to one, call “Last card”!",
+      `With up to ${num(MM_TWO_DECKS - 1)} people you play with 32 cards, from 7 to Ace. With ${num(MM_TWO_DECKS)} or more there are twice as many, so every card exists twice.`,
+    ),
+    sec(
+      'Setup',
+      `Everyone gets ${num(MM_HAND)} cards. One card lies face up on the discard pile, the rest is the deck. ` +
+        (R.nine || R.ace
+          ? 'The first card is never one that does something.'
+          : 'The first card is never a 7, an 8 or a Jack.'),
+      'Chance decides who starts' + (R.rounds > 1 ? ', after that everyone takes a turn at starting.' : '.'),
+    ),
+    jsec(
+      'Turn',
+      'Your turn',
+      'Play a card that matches the top one in suit or rank. So any Heart and any 9 goes on the 9 of Hearts.',
+      "If you can't or don't want to, draw a card from the deck. " +
+        (R.noplay
+          ? 'That ends your turn, even if it fits.'
+          : 'If it fits, you may play it right away. Otherwise your turn is over.'),
+    ),
+    jsec(
+      '7',
+      'The 7',
+      ...(R.stack
+        ? [
+            "After a 7, the next person draws two cards. If they have a 7 themselves, they play it on top and the penalty moves on, so it's four, six or even more. Nothing else works, not even a Jack.",
+            "Whoever draws doesn't play anything that turn. After that the penalty is gone.",
+          ]
+        : [
+            "After a 7, the next person draws two cards and doesn't play anything that turn. There's no passing it on at this table.",
+          ]),
+    ),
+    jsec(
+      '8',
+      'The 8',
+      R.eight
+        ? 'After an 8, the next person sits out once. If you have an 8 yourself, play it on top. Then the person after you sits out.'
+        : "After an 8, the next person sits out once. With two people it's your turn again right away.",
+    ),
+    jsec(
+      'Jack',
+      'The Jack',
+      (R.jack ? 'A Jack fits on anything, even another Jack.' : 'A Jack fits on anything except another Jack.') +
+        ' You call a suit, and the old one is allowed too. It stays in force until someone matches it.',
+    ),
+    R.nine ? sec('The 9', 'A 9 turns the direction around. With two people nothing happens.') : null,
+    R.ace
+      ? sec(
+          'The Ace',
+          'After an Ace you play another card right away. ' +
+            (R.noplay
+              ? 'If none fits, you draw one and your turn is over.'
+              : 'If none fits, you draw one and may play it if it fits.') +
+            " If the Ace is your last card, you draw another. You don't get away that easily.",
+        )
+      : null,
+    jsec(
+      'Last card',
+      'Calling “Last card”',
+      `When you play your second to last card, call “Last card”. On your turn you can do it in advance, as soon as you're down to two cards. Afterwards you have ${num(MM_MAU_MS / 1000)} more seconds.`,
+      'Forget it and you get two penalty cards. Playing your last card without having called counts as forgetting too. The round then goes on, sadly with you in it.',
+      'The “All gone!” with your very last card is called for you.',
+    ),
+    jsec(
+      'The end',
+      'The end and scoring',
+      'Whoever runs out of cards wins the round on the spot. ' +
+        (R.noend
+          ? "7s, 8s and Jacks can't be the last card."
+          : 'Any card may be the last one, whatever it does is ignored.'),
+      "For everyone else, what's left in the hand counts. A Jack costs 20 points, an Ace 11, King, Queen and 10 are 10 each, other numbers their value.",
+      R.rounds > 1
+        ? `After ${num(R.rounds)} rounds the game is over. Whoever has the fewest points in total wins and gets the crown 👑. Whoever has the most is the ${title}.`
+        : `The winner gets the crown 👑. Behind that it goes by points, the fewer the better. Whoever has the most is the ${title}.`,
+      'If points are tied, fewer cards are better. If those are tied too, they share the place.',
+    ),
+    sec(
+      'When the deck runs out',
+      'The top card of the discard pile stays, the rest gets shuffled. That can happen any number of times.',
+      `If nobody can play or draw any more, the round ends and you count. The same happens after ${num(MM_BRAKE)} turns each, or ${num(MM_BRAKE_TWO)} with two people, so nobody keeps drawing until breakfast.`,
+    ),
+    sec(
+      'The AI',
+      "The AI doesn't cheat. It only sees its own cards and what's face up on the table. And yes, it sometimes forgets to call, too.",
+    ),
     sec(
       'Rematch',
       'Whoever has the most points at the end can challenge the winner to a rematch from the result sheet. That counts as ready, the winner gets asked. In the next game, whoever finishes higher wins the duel.',

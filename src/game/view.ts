@@ -1,6 +1,6 @@
 import { DEFAULT_RULES } from './constants';
 import { cosmView } from './cosmetics';
-import { logicOf } from './lazy-games';
+import { isLazy, logicOf } from './lazy-games';
 import { strangerSits } from './open-guard';
 import type { CbView, DkView, LogEntry, ShView, State, View } from './types';
 
@@ -150,6 +150,7 @@ export function viewFor(st: State, pid: string, ownKnow = false): View {
       pa: copy.rules.pa ?? { ...DEFAULT_RULES.pa },
       sc: copy.rules.sc ?? { ...DEFAULT_RULES.sc },
       ro: copy.rules.ro ?? { ...DEFAULT_RULES.ro },
+      mm: copy.rules.mm ?? { ...DEFAULT_RULES.mm },
       // W66, W70: abgeleitet, nie gespeichert (`strangerSits`)
       locked: strangerSits(st) ? true : undefined,
     },
@@ -161,7 +162,9 @@ export function viewFor(st: State, pid: string, ownKnow = false): View {
     dk,
     cb,
     // Fehlt das Stück noch, fehlt auch der Stand: `...copy` trüge sonst alle Hände und den Stapel hinaus
-    ro: copy.ro ? logicOf('romme')?.view?.(copy.ro, pid, st.phase) : undefined,
+    ro: undefined,
+    mm: undefined,
+    ...(isLazy(copy.game) ? logicOf(copy.game)?.view?.(copy, pid) : {}),
     log: dropLog(copy.log, copy.log.length - VIEW_LOG_LIMIT),
     me: pid,
     ...(ev ? { eve: ev.show ? [ev.since, ev.games, ev.starts, 1] : [ev.since, ev.games, ev.starts] } : {}),

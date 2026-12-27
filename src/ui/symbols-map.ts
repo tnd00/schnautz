@@ -43,6 +43,7 @@ const NAMES: Readonly<Record<string, string>> = {
   // Spielzeichen (start.ts, render/lobby.ts, render/gamesettings-sheet.ts)
   '🥤': 'schocken',
   '🎴': 'romme',
+  '🐱': 'maumau',
 };
 
 export const SYMBOLS: Readonly<Record<string, string>> = Object.fromEntries(

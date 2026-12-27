@@ -16,6 +16,8 @@ const HAND = 'h-';
 /** Merker bei Schocken und Rommé: Die KI hat in diesem Zug oder in dieser Hälfte für den Platz gespielt */
 const KI = 'k-';
 const HALB = 'kh-';
+/** Mau-Mau: Diese Person hat in der Runde schon eine Karte gezogen */
+const ZOG = 'zog-';
 /** Merker für ein Pasch-Endergebnis über 250, setzt paEnd (die Summe kennt nur das nachgeladene Spiel) */
 export const P250 = 'p250-';
 
@@ -153,6 +155,31 @@ function note(st: State, M: Momente, e: LogEntry, own: string | null): void {
         plus(M, e.p, 'joker', e.swap?.length ?? 0);
         plus(M, e.p, 'anlegen', e.o ?? 0);
       }
+      return;
+    // Mau-Mau: `lead` hat die letzte 7 selbst gelegt, `pen` ist die Ziehpflicht danach
+    case 'mmdeal':
+      for (const k of Object.keys(m)) delete m[k];
+      return;
+    case 'mmplay':
+      if (!own) m[KI + e.p] = '1';
+      if (!e.pen) return;
+      m.lead = own ?? '';
+      m.pen = String(e.pen);
+      return;
+    case 'mmdraw':
+      // Es zählt die Pflicht, auch wenn der Stapel nicht für alle Karten reicht
+      if (e.must && m.lead && Number(m.pen) >= 6) plus(M, m.lead, 'ladung');
+      if (e.must) delete m.lead;
+      if (!own) m[KI + e.p] = '1';
+      if (e.cnt) m[ZOG + e.p] = '1';
+      return;
+    case 'mmforgot':
+      if (e.cnt) m[ZOG + e.p] = '1';
+      return;
+    case 'mmout':
+      if (!own) return;
+      if (e.jack) plus(M, own, 'bube');
+      if (!m[ZOG + own] && !m[KI + own]) plus(M, own, 'trocken');
       return;
   }
 }

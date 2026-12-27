@@ -64,6 +64,7 @@ export const DEFAULT_RULES: Readonly<Rules> = {
   },
   sc: { halves: 0, jule: true, doof: false, ones: false, nine: false, three: false, hand: false },
   ro: { rounds: 1, first40: false, klopfen: false, late: false, around: false, pure: false },
+  mm: { rounds: 3, stack: true, jack: false, ace: false, nine: false, eight: false, noplay: false, noend: false },
 };
 
 export const EMOTES: readonly string[] = ['😂', '🫵', '🤡', '💩', '🔥', '😭', '👏', '🙈', '🤝', '🙏'];
@@ -176,6 +177,7 @@ export const MAX_SEATS: Readonly<Record<GameKind, number>> = {
   pasch: 8,
   schocken: 8,
   romme: 6,
+  maumau: 8,
 };
 /** Cabo: vier Karten je Person, ab so vielen Leuten zwei Decks, wählbare Zielpunkte */
 export const CB_HAND = 4;
@@ -284,6 +286,19 @@ export const SC_HALVES: readonly number[] = [0, 1, 2];
 export const SC_SHOW = { lead: 900, cup: 700, look: 1000, caps: 2200, fast: 2000 } as const;
 /** Rommé: Wahl der Runden */
 export const RO_ROUNDS: readonly number[] = [1, 3, 5];
+/** Mau-Mau: Wahl der Runden. Fünf nie um Coins und nie als Vorgabe, der Server sieht nur Abweichungen (sanitizeRules) */
+export const MM_ROUNDS: readonly number[] = [1, 3, 5];
+/** Mau-Mau: fünf Handkarten, ab so vielen Leuten zwei Blätter */
+export const MM_HAND = 5;
+export const MM_TWO_DECKS = 5;
+/** Mau-Mau: so lange nach der vorletzten Karte darf man noch „Mau“ rufen, sonst kostet es so viele Karten */
+export const MM_MAU_MS = 4000;
+export const MM_FORGOT = 2;
+/** Mau-Mau, Notbremse: nach so vielen Zügen je Person wird gezählt, zu zweit später */
+export const MM_BRAKE = 30;
+export const MM_BRAKE_TWO = 45;
+/** Mau-Mau: so viele Sekunden mehr fürs Aussuchen der Farbe */
+export const MM_WISH_SECS = 10;
 /** Schnautz und Cabo: so lange wartet die nächste Runde, wenn nicht alle bereit sind */
 export const AUTO_NEXT_MS = 10_000;
 
@@ -298,6 +313,7 @@ export function cloneRules(r: Readonly<Rules> = DEFAULT_RULES): Rules {
     pa: { ...(r.pa ?? DEFAULT_RULES.pa) },
     sc: { ...(r.sc ?? DEFAULT_RULES.sc) },
     ro: { ...(r.ro ?? DEFAULT_RULES.ro) },
+    mm: { ...(r.mm ?? DEFAULT_RULES.mm) },
   };
 }
 

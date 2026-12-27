@@ -57,6 +57,8 @@ function gameItems(game: GameKind, rules: Rules): LegendItem[] {
       return legendSchocken(rules);
     case 'romme':
       return legendRomme?.(rules) ?? [];
+    case 'maumau':
+      return legendMaumau(rules);
     default:
       return unreachable(game);
   }
@@ -333,6 +335,40 @@ export function legendGrid(game: GameKind, rules: Rules): string {
   return `<div class="lg">${rows.join('')}</div>`;
 }
 
+function legendMaumau(rules: Rules): LegendItem[] {
+  const R = rules.mm ?? DEFAULT_RULES.mm;
+  const it: LegendItem[] = [
+    [
+      '7',
+      'Zwei ziehen',
+      R.stack
+        ? 'Die nächste Person zieht zwei Karten oder legt selbst eine 7 drauf. Dann werden es vier, sechs und mehr.'
+        : 'Die nächste Person zieht zwei Karten.',
+    ],
+    [
+      '8',
+      'Aussetzen',
+      R.eight
+        ? 'Die nächste Person setzt aus oder gibt es mit einer eigenen 8 weiter.'
+        : 'Die nächste Person setzt einmal aus.',
+    ],
+    [
+      'J',
+      'Farbe wünschen',
+      R.jack
+        ? 'Passt auf alles, auch auf einen Buben. Du wünschst dir eine Farbe.'
+        : 'Passt auf alles außer auf einen Buben. Du wünschst dir eine Farbe.',
+    ],
+  ];
+  if (R.nine) it.push(['9', 'Richtung drehen', 'Ab jetzt geht es andersherum. Zu zweit passiert nichts.']);
+  if (R.ace) it.push(['A', 'Noch mal', 'Leg gleich noch eine Karte. Passt keine, zieh eine.']);
+  it.push(
+    ['!', 'Mau', 'Vor deiner letzten Karte rufst du „Mau“. Vergessen kostet zwei Karten.'],
+    ['20', 'Bube auf der Hand', 'Bleibt er am Ende übrig, kostet er 20 Punkte.'],
+  );
+  return it;
+}
+
 export function legendTitle(game: GameKind): string {
   switch (game) {
     case 'shithead':
@@ -349,6 +385,8 @@ export function legendTitle(game: GameKind): string {
       return 'Würfe und Deckel';
     case 'romme':
       return 'Figuren und Punkte';
+    case 'maumau':
+      return 'Sonderkarten';
     default:
       return unreachable(game);
   }
