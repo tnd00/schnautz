@@ -19,10 +19,11 @@ import { sceneEnd } from '../../src/ui/ceremony-kino';
 import { SEQ } from '../../src/ui/shithead/sequence';
 import { App, watch } from '../../src/ui/app';
 import { applyView } from '../../src/ui/apply';
-import { resetCeremony, stopTableFx, ZER } from '../../src/ui/ceremony';
+import { boardView, resetCeremony, stopTableFx, ZER } from '../../src/ui/ceremony';
 import { dkSlowMs, revealDelayOf, ZER_REVEAL_MS } from '../../src/ui/ceremony-plan';
 import { emit } from '../../src/ui/feedback';
 import { setPref } from '../../src/ui/prefs';
+import { boardDoc } from '../../src/ui/render/board-doc';
 import { CBK } from '../../src/ui/render/cabo';
 import { endFindings, rngF } from './helpers';
 
@@ -241,6 +242,17 @@ describe('Kino am Partieende', () => {
     await wait(10_000);
     expect(duel()).toHaveLength(1);
     expect(duel()[0].t).toBeGreaterThanOrEqual(kinos()[1].t);
+  });
+
+  it('V5: Die Bestenliste zählt die Partie erst mit der Enthüllung', async () => {
+    const gespielt = (): number => boardDoc(boardView()!).played;
+    defend();
+    await wait(revealDelayOf('durak', freshOf(), 0) - 100);
+    expect(App.view?.phase).toBe('over');
+    expect(gespielt()).toBe(0);
+    await wait(400);
+    expect(gespielt()).toBe(1);
+    expect(ZER.before).toBeNull();
   });
 
   it('P22: Geht es vorher in die Lobby, fällt es weg', async () => {

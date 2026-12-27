@@ -52,6 +52,7 @@ import { App, watch, type NetState, type Role } from '../ui/app';
 import { offeredGames } from '../ui/app-games';
 import { muted } from '../ui/blocked';
 import { burst } from '../ui/burst';
+import { boardView } from '../ui/ceremony';
 import { $ } from '../ui/dom';
 import { onCue, type CueEvent } from '../ui/feedback';
 import { setFrameOpen } from '../ui/frame-pause';
@@ -1575,7 +1576,7 @@ function get(c: GetCmd): void {
     }
     case 'board':
       if (!v) return fail('get', 'get.noTable', BRIDGE_TEXT.noTable);
-      return void import('../ui/render/board-doc').then((m) => done(m.boardDoc(v), v.game), broken);
+      return void import('../ui/render/board-doc').then((m) => done(m.boardDoc(boardView() ?? v), v.game), broken);
     case 'verlauf':
       // W85: nur zur Szene am nativen Tisch, ohne sie leer
       return done(tisch?.verlauf() ?? { zeilen: [] });

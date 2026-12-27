@@ -42,7 +42,7 @@ export const deckLabel = (n: number): string => (n ? String(n) : 'Auto');
 const halvesText = (n: number): string => `${num(n)} ${n === 1 ? 'half' : 'halves'}`;
 /** Rounds in Rummy */
 const roundsText = (n: number): string => `${num(n)} ${n === 1 ? 'round' : 'rounds'}`;
-/** Rommé und Mau-Mau: gewählte Runden, 0 bei der Vorgabe und in Spielen ohne Runden */
+/** Spicker und Gier: gewählte Zielpunkte, 0 bei der Vorgabe und in Spielen ohne Ziel */
 const targetDev = (r: Rules, g: GameKind): number => {
   const [n, def] =
     g === 'cabo'
@@ -52,6 +52,7 @@ const targetDev = (r: Rules, g: GameKind): number => {
         : [0, 0];
   return n === def ? 0 : n;
 };
+/** Rommé und Mau-Mau: gewählte Runden, 0 bei der Vorgabe und in Spielen ohne Runden */
 const roundsDev = (r: Rules, g: GameKind): number => {
   const k = g === 'romme' ? 'ro' : g === 'maumau' ? 'mm' : null;
   if (!k) return 0;

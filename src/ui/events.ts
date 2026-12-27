@@ -44,7 +44,7 @@ import { FX_WAKE_MS } from './livefx';
 import { $, $opt, esc, isMobile } from './dom';
 import { initLazy, openRules, openUpdates } from './lazy';
 import { noteTap, shakeEl, showReject, skipAnnouncement, toast } from './feedback';
-import { ceremonyOn, ZER } from './ceremony';
+import { boardView, ceremonyOn, ZER } from './ceremony';
 import { myTurn, pById } from './helpers';
 import { isApp } from './native';
 import { renderEmotes } from './render/emotes';
@@ -978,7 +978,8 @@ function startBots(): void {
 /** Bestenliste, lädt nach wie die Bögen „Ton“ und „Bedienung“ (2.16, Platz im Einstiegsstück) */
 function openBoard(): void {
   void import('./render/board').then((m) => {
-    if (App.view) $('#modal').innerHTML = m.boardHTML(App.view);
+    const v = boardView();
+    if (v) $('#modal').innerHTML = m.boardHTML(v);
   });
 }
 
