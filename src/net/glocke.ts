@@ -199,7 +199,6 @@ GL_GATE.shut = () => hot() || (!!playing() && Date.now() < Math.max(S.free, (S.o
 // --- Gerät ---
 
 const D = {
-  code: '',
   seen: [] as GlSeen[],
   /** Bild, für das dieses Gerät schon geklingelt hat */
   rang: 0,
@@ -214,12 +213,13 @@ export function glLocal(at: number): number {
   return off === null ? 0 : at - off;
 }
 
+/** Neue Partie oder neuer Tisch: Die Bilder zählen von vorn (glReset in src/ui/glocke/logic.ts) */
+export const glForget = (): void => void Object.assign(D, { seen: [], rang: 0, read: false });
+
 /** Dieses Bild ist seit `at` zu sehen. Eine Fünf heißt wie ihr erstes Bild, auch wenn dieses Gerät es verpasst hat */
 export function glSeen(g: Pick<GlState, 't' | 'five'>, at: number, read = false): void {
   const bild = g.five ?? g.t;
   D.read = read;
-  // Neue Partie oder neuer Tisch: Die Zählung beginnt von vorn
-  if (D.code !== App.code || bild < (D.seen.at(-1)?.bild ?? 0)) Object.assign(D, { code: App.code, seen: [], rang: 0 });
   if (D.seen.at(-1)?.bild !== bild)
     D.seen = [...D.seen.slice(-6), { bild, five: g.five !== undefined, at, ...(read ? { read: Infinity } : {}) }];
 }

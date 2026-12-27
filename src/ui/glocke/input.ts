@@ -24,10 +24,6 @@ export const bell = (vol = 1): void => void sfx('thirtyone', vol);
 export function ringAt(v: View, at: number): void {
   if (!canRing(v)) return;
   bell();
-  const el = $opt('#glbell');
-  el?.classList.add('an');
-  clearTimeout(up);
-  up = setTimeout(() => $opt('#glbell')?.classList.remove('an'), PRESS_MS);
   glRing(at);
 }
 
@@ -36,7 +32,13 @@ function ring(at: number): void {
   if (!v || !glOf(v) || v.phase !== 'play') return;
   last = performance.now();
   unlockAudio();
-  if (canRing(v)) return ringAt(v, at);
+  if (canRing(v)) {
+    ringAt(v, at);
+    $opt('#glbell')?.classList.add('an');
+    clearTimeout(up);
+    up = setTimeout(() => $opt('#glbell')?.classList.remove('an'), PRESS_MS);
+    return;
+  }
   if (!isOut(v, App.me)) return;
   noteTap('glring', ['#glbell']);
   showReject({ e: 'gl.out' }, 'glring');

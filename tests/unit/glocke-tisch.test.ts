@@ -1,0 +1,299 @@
+/*
+ * Klingelstreich als Szene für die App (src/native/tisch/glocke.ts) samt dem Weg eines Klingelns vom Gerät bis zum Urteil
+ * beim Gastgeber (src/net/glocke.ts). Mit TISCH_OUT=<ordner> legt er Beispielszenen ab.
+ */
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act } from '../../src/game/actions';
+import { GL_ALL, glFive } from '../../src/game/glocke';
+import type { GlState } from '../../src/game/glocke-typen';
+import { GL_FLIP_MS, GL_READ_MS, GL_WAIT_MS } from '../../src/game/glocke-zeit';
+import { addPlayer, newState } from '../../src/game/state';
+import type { State, View } from '../../src/game/types';
+import { viewFor } from '../../src/game/view';
+import type { J } from '../../src/native/tisch/base';
+import { glocke } from '../../src/native/tisch/glocke';
+import { GL_FLY_MS } from '../../src/net/glocke';
+import { newRateBook } from '../../src/net/rate';
+import { App } from '../../src/ui/app';
+import { GL, glLook, glReset } from '../../src/ui/glocke/logic';
+import './helpers';
+
+const host = vi.hoisted(() => ({
+  H: { st: null as unknown, live: true, memoUntil: 0, rate: {} as unknown, gl: null as unknown },
+  commit: vi.fn(),
+}));
+vi.mock('../../src/net/host', () => ({ H: host.H, hostCommit: host.commit }));
+vi.mock('../../src/net/dispatch', () => ({ doAct: vi.fn() }));
+vi.mock('../../src/ui/render/index', () => ({ render: () => undefined }));
+vi.mock('../../src/ui/sound', async (orig) => ({
+  ...(await orig<object>()),
+  unlockAudio: () => undefined,
+  sfx: () => () => undefined,
+}));
+
+type Gl = { sync(st: State): void; msg(id: string, m: object): void; hot(): boolean };
+const net = (): Gl => host.H.gl as Gl;
+const OUT = process.env.TISCH_OUT;
+const NAMES = ['Mia', 'Kofi', 'Ida', 'Tom', 'Lena', 'Ben', 'Aylin', 'Jo'];
+const T0 = 1_798_390_000_000;
+
+let st: State;
+const gl = (): GlState => st.gl!;
+const arten = (): string[] => st.log.map((e) => e.k).filter((k) => k.startsWith('gl'));
+
+/** Tisch mit `n` Menschen, `h` ist Gastgeber */
+function tisch(n: number): void {
+  st = newState('h', NAMES[0]);
+  const rng = (): number => 0;
+  act(st, 'h', { type: 'game', game: 'glocke' }, rng);
+  act(st, 'h', { type: 'rules', rules: { seats: 8, turnSecs: 0 } }, rng);
+  for (let i = 1; i < n; i++) addPlayer(st, `p${i}`, NAMES[i]);
+  expect(act(st, 'h', { type: 'start' }, rng)).toBeNull();
+  st.players.forEach((p) => (p.online = true));
+  host.H.st = st;
+  Object.assign(App, { me: 'h', role: 'host', code: 'TEST1', zerHide: '', busy: false });
+  zeig();
+}
+
+/** Wie hostCommit: Rennen abgleichen, eigene Ansicht zeigen */
+function zeig(): void {
+  net().sync(st);
+  App.view = JSON.parse(JSON.stringify(viewFor(st, App.me))) as View;
+  glLook(App.view);
+}
+
+/** Offene Karten festlegen, der Rest bleibt verdeckt verteilt. `neu` dreht sich gerade um */
+function leg(o: Record<string, string[]>, neu?: string): void {
+  const S = gl();
+  const alle = Object.values(o).flat();
+  const rest = GL_ALL.length - alle.length;
+  S.ids.forEach((id, i) => {
+    S.P[id].o = [...(o[id] ?? [])];
+    S.P[id].n = Math.floor(rest / S.ids.length) + (i < rest % S.ids.length ? 1 : 0);
+  });
+  S.t++;
+  delete S.was;
+  if (glFive(S)) S.five ??= S.t;
+  else if (S.five) {
+    S.was = S.five;
+    delete S.five;
+  }
+  if (neu) {
+    st.log.push({ k: 'glcard', p: neu, c: S.P[neu].o.at(-1)!, t: S.t, n: ++st.n } as never);
+    S.turn = S.ids[(S.ids.indexOf(neu) + 1) % S.ids.length];
+    st.turn = st.players.findIndex((p) => p.id === S.turn);
+  }
+  zeig();
+}
+
+function bild(ich = App.me, name = ''): J & { klingel: J; plaetze: (J & { id: string; zonen: J[] })[] } {
+  const v = JSON.parse(JSON.stringify(viewFor(st, ich))) as View;
+  const { me, view } = App;
+  Object.assign(App, { me: ich, view: v });
+  const s = JSON.parse(JSON.stringify(glocke.build(v).szene)) as J;
+  Object.assign(App, { me, view });
+  if (OUT && name) {
+    mkdirSync(OUT, { recursive: true });
+    writeFileSync(
+      join(OUT, `glocke-${name}.json`),
+      JSON.stringify({ e: 'szene', szene: { v: 1, seq: 1, ...s } }, null, 2),
+    );
+  }
+  return s as never;
+}
+
+beforeEach(() => {
+  vi.useFakeTimers({ now: T0 });
+  glReset();
+  Object.assign(host.H, { st: null, live: true, memoUntil: 0, rate: newRateBook() });
+  host.commit.mockReset();
+  host.commit.mockImplementation(() => zeig());
+});
+afterEach(() => {
+  // Rennen und Pläne des Tisches vergessen
+  if (host.H.st) net().sync({ ...(host.H.st as State), game: 'pasch' });
+  vi.useRealTimers();
+  Object.assign(App, { me: '', role: null, view: null });
+});
+
+describe('Szene', () => {
+  const FUENF = { h: ['a21'], p1: ['b31', 'a31'], p2: ['c41'], p3: ['d11'] };
+
+  it('verrät die neue Karte erst, wenn sie liegt, und die Fünf nur der App', () => {
+    tisch(4);
+    leg({ h: ['a21'], p1: ['b31'], p2: ['c41'], p3: ['d11'] }, 'p3');
+    const vor = bild('h', '1-karte-dreht-sich');
+    expect(vor.klingel).toMatchObject({ neu: 'gl:d11', aufUm: T0 + GL_FLIP_MS, still: false, offen: true, haufen: 0 });
+    leg(FUENF, 'p1');
+    const s = bild('h', '2-fuenf-liegt');
+    const zone = s.plaetze.find((p) => p.id === 'p1')!.zonen[0];
+    expect(s.klingel).toMatchObject({ neu: 'gl:a31', still: true, sag: 'drei Pizzen' });
+    expect(zone).toMatchObject({ id: 'offen:p1', anzahl: 2 });
+    expect((zone.teile as J[]).map((t) => t.bild)).toEqual(['b3', 'a3']);
+    const ohne = JSON.stringify({ ...s, klingel: undefined });
+    expect(ohne).not.toContain('Pizzen“');
+    expect(zone.sag as string).toContain('drei Pakete');
+    expect(JSON.stringify(s.status)).not.toMatch(/fünf|Fünf liegt/);
+    GL.open = true;
+    expect(bild().plaetze.find((p) => p.id === 'p1')!.zonen[0].sag as string).toContain('drei Pizzen');
+  });
+
+  it('nennt Urteil, Haufen in der Mitte und den eigenen Stapel mit Tipp', () => {
+    tisch(4);
+    leg(FUENF, 'p1');
+    vi.advanceTimersByTime(GL_FLIP_MS + 700);
+    act(st, 'h', { type: 'gljudge', v: { win: 'p2', ms: 684, lead: 120 } }, undefined, true);
+    zeig();
+    const s = bild('h', '3-geholt');
+    expect(s.klingel).toMatchObject({ urteil: { art: 'geholt', ids: ['p2'], karten: 5, ms: 684 }, still: false });
+    expect(s.klingel).not.toHaveProperty('neu');
+    leg(FUENF, 'p1');
+    act(st, 'h', { type: 'gljudge', v: { tie: ['h', 'p3'], ms: 702 } }, undefined, true);
+    zeig();
+    expect(bild('h', '5-gleichzeitig').klingel).toMatchObject({
+      haufen: 5,
+      urteil: { art: 'gleich', ids: ['h', 'p3'], karten: 5 },
+    });
+    leg({ h: ['a21'], p1: ['b31'], p2: ['c41'], p3: ['d11'] }, 'p3');
+    act(st, 'p1', { type: 'glhit', bild: gl().t });
+    zeig();
+    const f = bild('h', '4-falsch');
+    expect(f.klingel).toMatchObject({
+      neu: 'gl:d11',
+      urteil: { art: 'falsch', ids: ['p1'], an: ['p2', 'p3', 'h'], karten: 3 },
+    });
+    vi.advanceTimersByTime(GL_FLY_MS + 50);
+    const deck = bild().plaetze[0].zonen[1];
+    expect(deck).toMatchObject({ id: 'deck:h', verdeckt: true, tap: { ok: true } });
+  });
+
+  it('acht Leute, jemand ist raus', () => {
+    tisch(8);
+    leg({ h: ['a21'], p1: ['b31'], p2: ['c41'], p3: ['d11'], p4: ['a12'], p5: ['b12'], p7: ['c12'] }, 'p7');
+    Object.assign(gl().P.p6, { n: 0, o: [], out: 1 });
+    zeig();
+    const s = bild('p6', '6-acht-einer-raus');
+    expect(s.klingel).toMatchObject({ offen: false });
+    expect(s.klingel.grund).toBeTruthy();
+    expect(s.plaetze[0].zonen).toEqual([]);
+  });
+});
+
+describe('Klingeln über das Netz', () => {
+  const start = (): void => {
+    tisch(3);
+    leg({ h: ['a21'], p1: ['a31'], p2: ['c41'] }, 'p1');
+  };
+  /** Gerät `h` misst wie die App, die anderen melden fertige Abstände */
+  const zeit = (t: string, um: number, mehr: object = {}): void =>
+    glocke.zeit!(App.view!, { t, um, bild: gl().t, ...mehr });
+
+  it('die kürzere Zeit gewinnt, auch wenn sie später ankommt', () => {
+    start();
+    const b = gl().t;
+    zeit('gesehen', T0 + GL_FLIP_MS);
+    vi.advanceTimersByTime(GL_FLIP_MS + 900);
+    zeit('klingeln', T0 + GL_FLIP_MS + 900);
+    expect(net().hot()).toBe(true);
+    // Wer noch schneller gewesen sein kann, hält das Urteil auf, umdrehen geht solange nicht
+    expect(arten()).not.toContain('glwin');
+    expect(act(st, st.gl!.turn, { type: 'glflip' })).toMatchObject({ e: 'gl.stale' });
+    net().msg('p1', { b, ms: 1200, s: 1 });
+    expect(arten()).not.toContain('glwin');
+    net().msg('p2', { b, ms: 640 });
+    expect(st.log.find((e) => e.k === 'glwin')).toMatchObject({ p: 'p2', ms: 640, lead: 260 });
+    expect(net().hot()).toBe(false);
+  });
+
+  it('ein stummes Gerät hält das Urteil nur bis zur Frist auf', () => {
+    start();
+    const b = gl().t;
+    vi.advanceTimersByTime(GL_FLIP_MS + 700);
+    net().msg('p1', { b, ms: 700 });
+    vi.advanceTimersByTime(GL_WAIT_MS - 10);
+    expect(arten()).not.toContain('glwin');
+    vi.advanceTimersByTime(20);
+    expect(st.log.find((e) => e.k === 'glwin')).toMatchObject({ p: 'p1', ms: 700 });
+  });
+
+  it('falsch geklingelt kostet eine Karte je Person, ein zweites Mal nichts mehr', () => {
+    tisch(3);
+    leg({ h: ['a21'], p1: ['a11'], p2: ['c41'] }, 'p1');
+    const n = gl().P.p1.n;
+    vi.advanceTimersByTime(GL_FLIP_MS + 500);
+    net().msg('p1', { b: gl().t, ms: 500 });
+    net().msg('p1', { b: gl().t, ms: 620 });
+    expect(gl().P.p1.n).toBe(n - 2);
+    expect(arten().filter((k) => k === 'glfalse')).toHaveLength(1);
+  });
+
+  it('nimmt Unsinn aus dem Netz nicht an', () => {
+    start();
+    const vor = JSON.stringify(st);
+    for (const m of [
+      {},
+      { b: 'x', ms: 1 },
+      { b: gl().t, ms: -5 },
+      { b: gl().t, ms: NaN },
+      { b: 1.5, ms: 3 },
+      { b: 1e9 },
+    ])
+      net().msg('p1', m);
+    net().msg('fremd', { b: gl().t, ms: 400 });
+    expect(JSON.stringify(st)).toBe(vor);
+    expect(net().hot()).toBe(false);
+  });
+
+  it('dreht erst um, wenn die Karten nach dem Urteil liegen', () => {
+    start();
+    vi.advanceTimersByTime(GL_FLIP_MS + 700);
+    const b = gl().t;
+    for (const id of ['h', 'p2']) net().msg(id, { b, ms: 2000, s: 1 });
+    net().msg('p1', { b, ms: 700 });
+    expect(gl().turn).toBe('p1');
+    expect(act(st, 'p1', { type: 'glflip' })).toMatchObject({ e: 'gl.stale' });
+    vi.advanceTimersByTime(GL_FLY_MS + 10);
+    expect(act(st, 'p1', { type: 'glflip' })).toBeNull();
+  });
+
+  describe('vorgelesene Karten', () => {
+    it('vor dem Satzende geklingelt gilt der neuen Karte und nie unter der Untergrenze', () => {
+      start();
+      zeit('gesehen', T0 + GL_FLIP_MS, { vorgelesen: true });
+      vi.advanceTimersByTime(GL_FLIP_MS + 120);
+      for (const id of ['p1', 'p2']) net().msg(id, { b: gl().t, ms: 3000, s: 1 });
+      zeit('klingeln', T0 + GL_FLIP_MS + 120);
+      expect(st.log.find((e) => e.k === 'glwin')).toMatchObject({ p: 'h', ms: GL_READ_MS });
+      expect(arten()).not.toContain('glfalse');
+    });
+
+    it('nach dem Satzende zählt die Zeit ab dort', () => {
+      start();
+      zeit('gesehen', T0 + GL_FLIP_MS, { vorgelesen: true });
+      vi.advanceTimersByTime(GL_FLIP_MS + 1100);
+      zeit('gelesen', T0 + GL_FLIP_MS + 1100);
+      vi.advanceTimersByTime(1300);
+      for (const id of ['p1', 'p2']) net().msg(id, { b: gl().t, ms: 3000, s: 1 });
+      zeit('klingeln', T0 + GL_FLIP_MS + 2400);
+      expect(st.log.find((e) => e.k === 'glwin')).toMatchObject({ p: 'h', ms: 1300 });
+    });
+  });
+});
+
+describe('KI', () => {
+  it('spielt allein eine ganze Partie bis zum Ende', () => {
+    tisch(1 + 3);
+    for (const p of st.players) p.bot = true;
+    zeig();
+    let n = 0;
+    while (st.phase === 'play' && n++ < 5000) {
+      vi.advanceTimersByTime(1500);
+      if (st.phase === 'play' && !act(st, gl().turn, { type: 'glflip' })) zeig();
+    }
+    expect(st.phase).toBe('over');
+    expect(arten()).toContain('glwin');
+    expect(arten().at(-1)).toBe('glend');
+  });
+});

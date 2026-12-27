@@ -8,7 +8,7 @@ import { GL_FLIP_MS, GL_GRACE_MS } from '../../game/glocke-zeit';
 import type { Reject } from '../../game/reject';
 import type { View } from '../../game/types';
 import { glCardName } from '../../content/texts/glocke';
-import { GL_FLY_MS, glLocal } from '../../net/glocke';
+import { GL_FLY_MS, glForget, glLocal } from '../../net/glocke';
 import { App } from '../app';
 import { turnId } from '../helpers';
 
@@ -34,6 +34,7 @@ const logs = (v: View): GlLog[] => v.log as unknown as GlLog[];
 export function glReset(): void {
   Object.assign(GL, { key: '', bild: 0, at: 0, open: false, free: 0, neu: null });
   GL.five.clear();
+  glForget();
 }
 
 /** Neue Ansicht: Liegt ein neues Bild da? true: ja */

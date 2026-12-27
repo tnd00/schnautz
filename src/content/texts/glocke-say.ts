@@ -14,7 +14,7 @@ export const GL_UI = {
   cards: (n: number): string => karten(n),
   down: (n: number): string => (n ? `${karten(n)} verdeckt` : 'nichts mehr verdeckt'),
   deck: (n: number): string => (n ? `Dein Stapel, ${karten(n)}` : 'Dein Stapel ist leer'),
-  open: (card: string): string => (card ? `Offen: ${card}` : 'Nichts offen'),
+  open: (card: string): string => (card ? `${card} offen` : 'nichts offen'),
   middle: (n: number): string => (n ? `${karten(n)} in der Mitte` : 'Mitte leer'),
   tag: { out: 'raus', bare: 'letzte Chance' },
   out: 'Du hast keine Karten mehr. Zuschauen geht noch.',

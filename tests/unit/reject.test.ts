@@ -56,7 +56,7 @@ describe('Codeliste', () => {
     expect(new Set(REJECT_CODES).size).toBe(REJECT_CODES.length);
     for (const e of REJECT_CODES)
       expect(e).toMatch(
-        /^(?:any|seat|net|open|sh|dk|cb|sz|pa|sc|ro|mm|gi|bet|host|vote|chat|heart|stake|acc|show)\.[a-z][A-Za-z]+$/,
+        /^(?:any|seat|net|open|sh|dk|cb|sz|pa|sc|ro|mm|gi|gl|bet|host|vote|chat|heart|stake|acc|show)\.[a-z][A-Za-z]+$/,
       );
     expect(REJECT_CODES.length).toBe(242);
   });
@@ -578,9 +578,9 @@ describe('Zufallspartien: jede Aktion an jeden Platz in jeder Phase', () => {
         phases.add(st.phase);
         for (const pid of [...st.players.map((p) => p.id), 'p-weg']) probe(pid);
         expect([...problems]).toEqual([]);
-        // Die Partie ist durch mehrere Phasen gelaufen, sonst prüft der Test zu wenig (Durak und Pasch ohne Rundenende,
+        // Die Partie ist durch mehrere Phasen gelaufen, sonst prüft der Test zu wenig (Durak, Pasch und Klingelstreich ohne Rundenende,
         // Schocken zu acht spielt nur eine Hälfte)
-        const kurz = game === 'durak' || game === 'pasch' || (game === 'schocken' && seats > 6);
+        const kurz = game === 'durak' || game === 'pasch' || game === 'glocke' || (game === 'schocken' && seats > 6);
         expect(phases.size).toBeGreaterThanOrEqual(kurz ? 3 : 4);
         // Und es wurde wirklich abgelehnt, auch mit Gründen des eigenen Spiels
         const prefix = {

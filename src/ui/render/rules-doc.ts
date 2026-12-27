@@ -1173,10 +1173,7 @@ function rulesGlocke(r: Rules): Secs {
       `Nach ${num(R.hauls)} Haufen ist Schluss. Sind vorher nur noch zwei übrig, spielen sie um einen letzten Haufen. Wer dabei falsch klingelt, schenkt ihn der anderen Person.`,
       `Es gewinnt, wer die meisten Karten hat. Dafür gibt es die Krone 👑. Wer am wenigsten hat, ist der ${LOSER_NAME.glocke}. Teilen sich mehrere den letzten Platz, gibt es keinen.`,
     ),
-    sec(
-      'Die KI',
-      'Die KI schummelt nicht. Sie braucht wie du einen Moment, bis sie die fünf sieht, und verzählt sich auch mal.',
-    ),
+    sec('Die KI', 'Die KI schummelt nicht. Auch sie muss erst zählen und verzählt sich dabei mal.'),
     sec(
       'Revanche',
       'Wer am Ende die wenigsten Karten hat, kann im Ergebnisfenster Revanche gegen den Sieger fordern. Das zählt als bereit, der Sieger wird gefragt. In der nächsten Partie gewinnt das Duell, wer den besseren Platz holt.',
