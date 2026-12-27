@@ -1,7 +1,7 @@
 /*
- * Spiele-Hub Stufe 0: Ein nachgeladenes Spiel (Pasch) bleibt versteckt, bis seine Version erscheint. Mit dem
- * Dev-Schalter lässt es sich wählen, sein Stück lädt beim Gastgeber vor der Wahl und beim Gast mit der ersten Ansicht,
- * und nach dem Neuladen holt der Gastgeber es selbst wieder.
+ * Spiele-Hub: Alle Spiele dieser Version stehen in der Leiste der Startseite. Ein nachgeladenes Spiel (Pasch) lädt
+ * beim Gastgeber vor der Wahl und beim Gast mit der ersten Ansicht, und nach dem Neuladen holt der Gastgeber es selbst
+ * wieder.
  */
 import { expect, test, type Page } from '@playwright/test';
 import { chooseGame, closeAll, desktop, Errors, hostTable, joinTable, START, startReady, view } from './helpers';
@@ -11,11 +11,21 @@ test.afterEach(closeAll);
 const shown = (page: Page) =>
   page.evaluate(() => [...document.querySelectorAll('#st-games [data-g]')].map((e) => (e as HTMLElement).dataset.g));
 
-test('Pasch und Schocken sind ohne Dev-Schalter zu sehen', async ({ browser }) => {
+test('Alle neun Spiele sind ohne Dev-Schalter zu sehen', async ({ browser }) => {
   const page = await (await desktop(browser)).newPage();
   await page.goto(START);
   await startReady(page);
-  expect(await shown(page)).toEqual(['schnautz', 'shithead', 'durak', 'cabo', 'romme', 'pasch', 'schocken']);
+  expect(await shown(page)).toEqual([
+    'schnautz',
+    'shithead',
+    'durak',
+    'cabo',
+    'romme',
+    'maumau',
+    'gier',
+    'pasch',
+    'schocken',
+  ]);
 });
 
 test('mit Dev-Schalter: Gastgeber wählt Pasch, ein Gast ohne Schalter lädt es mit, Neuladen holt es zurück', async ({

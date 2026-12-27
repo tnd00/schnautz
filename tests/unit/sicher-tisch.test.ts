@@ -155,7 +155,7 @@ describe('Partie festfahren', () => {
     expect(C.t).toBeGreaterThan(t);
   });
 
-  it.each(['schnautz', 'cabo', 'pasch'] as const)(
+  it.each(['schnautz', 'cabo', 'pasch', 'maumau', 'gier'] as const)(
     '%s: Gehen und Wiederkommen mitten im eigenen Zug gibt keine neue volle Zeit',
     async (game) => {
       tisch();
@@ -163,7 +163,8 @@ describe('Partie festfahren', () => {
       kommt(MIA, 'Mia');
       await partie(game);
       bisDran(BEN);
-      const lage = () => [st.phase, st.turn, st.round, st.last?.n, st.cb?.t, st.pa?.t, st.pa?.roll].join('|');
+      const lage = () =>
+        [st.phase, st.turn, st.round, st.last?.n, st.cb?.t, st.pa?.t, st.pa?.roll, st.mm?.t, st.gi?.t].join('|');
       const vorher = lage();
       // Neun Zeitlimits lang: kurz vor Ablauf gehen und auf einer neuen Leitung mit dem eigenen Schlüssel zurückkommen
       for (let i = 0; i < 12 && lage() === vorher; i++) {
@@ -264,7 +265,8 @@ describe('Dauerfeuer', () => {
 
   it('hält eine KI nicht auf, die als Geberin ihr erstes Blatt ansieht (ihre Wahl fällt mit Zufall)', async () => {
     let geber = 0;
-    for (let saat = 1000; saat < 1040; saat++) {
+    // Wie viele Saaten die KI zur Geberin machen, schwankt: weitersuchen, bis es genug sind
+    for (let saat = 1000; geber < 6 && saat < 1200; saat++) {
       tisch(false, saat);
       const ben = kommt(BEN, 'Ben');
       expect(act(st, HOST, { type: 'addbot' })).toBeNull();
@@ -277,7 +279,7 @@ describe('Dauerfeuer', () => {
       }
       expect(st.phase, `Saat ${saat}`).not.toBe('choose');
     }
-    expect(geber).toBeGreaterThan(5);
+    expect(geber).toBe(6);
   });
 });
 

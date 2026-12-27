@@ -1,6 +1,6 @@
 # Schnautz Online
 
-Schnautz (Schwimmen, 31), Shithead, Durak und Spicker (wie Cabo) sowie das Würfelspiel Pasch im Browser, alle fünf mit bis zu acht Leuten. Einer eröffnet einen Tisch und schickt den Link, die anderen sitzen sofort mit am Tisch. Freie Plätze lassen sich mit KI-Mitspielern füllen, wer später kommt, übernimmt einen KI-Platz.
+Neun Spiele im Browser: Schnautz (Schwimmen, 31), Shithead, Durak, Spicker (wie Cabo), Rommé, Mau-Mau und das Partyspiel Gierschlund mit Karten, Pasch und Schocken mit Würfeln. Rommé geht bis sechs Leute, alle anderen bis acht. Einer eröffnet einen Tisch und schickt den Link, die anderen sitzen sofort mit am Tisch. Freie Plätze lassen sich mit KI-Mitspielern füllen, wer später kommt, übernimmt einen KI-Platz.
 
 Live unter <https://tnd00.github.io/schnautz/>.
 
