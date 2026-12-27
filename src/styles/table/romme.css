@@ -89,11 +89,12 @@
       margin-left: calc(var(--fw) * -0.38);
     }
   }
-  /* Bis zum Ablegen vorläufig: gestrichelt wie ein freier Platz */
+  /* Bis zum Ablegen vorläufig: gestrichelt wie ein freier Platz. Halb neben der Karte, sonst deckt er auf kleinen den
+   * Wert zu */
   & .rofig .card.neu::after {
     content: '';
     position: absolute;
-    inset: 0;
+    inset: -1px;
     border: 2px dashed var(--tb-accent);
     border-radius: inherit;
     pointer-events: none;
@@ -134,6 +135,58 @@
   & .rofig .joker .ix.br {
     display: none;
   }
+  /* In der Figur steht der Stern auf dem Streifen, den die nächste Karte frei lässt (STEP in cards.ts) */
+  & .rofig .joker:has(+ .card) .rojok {
+    right: 38%;
+    font-size: calc(var(--cw) * 0.54);
+  }
+
+  /* ---------- Kleine Karten ---------- */
+  /* Vinyl misst seine Karten schon selbst (cards-vinyl.css), Klassisch hier in den Figuren und der Resthand */
+  & :is(.rofig, .roshow) .card {
+    container: card / inline-size;
+  }
+  /* Klein sitzt der Joker wie die anderen: Zeichen oben links und unten rechts, sonst kleben zwei Sterne zusammen */
+  @container card (width < 40px) {
+    & .joker .ix.br {
+      display: none;
+    }
+    & .roshow .joker .ix {
+      top: calc(var(--cw) * 0.06);
+      left: calc(var(--cw) * 0.08);
+      font-size: calc(var(--cw) * 0.44);
+    }
+    & .joker:not(.rofig .card) .rojok {
+      place-items: end;
+      padding: 0 calc(var(--cw) * 0.06) calc(var(--cw) * 0.04) 0;
+      font-size: calc(var(--cw) * 0.52);
+    }
+  }
+  /* Klassisch hatte hier Werte von 4 px: nur Rang und Farbe, groß wie bei Vinyl. Bis 54 px, denn seine Ecke ist kleiner */
+  @container card (width < 54px) {
+    :is(:root[data-deck='classic'] .rofigs, .opp[data-deck='classic']) .card:not(.joker) {
+      & :is(.pip, .face, .ace),
+      & .ix.br > span {
+        display: none;
+      }
+      & .ix {
+        top: calc(var(--cw) * 0.06);
+        left: calc(var(--cw) * 0.08);
+        align-items: flex-start;
+        font-size: calc(var(--cw) * 0.44);
+      }
+      & .ix i {
+        font-size: calc(var(--cw) * 0.36);
+      }
+      & .ix.br {
+        inset: auto calc(var(--cw) * 0.07) calc(var(--cw) * 0.04) auto;
+        transform: none;
+      }
+      & .ix.br i {
+        font-size: calc(var(--cw) * 0.6);
+      }
+    }
+  }
 
   /* ---------- Eigene Hand und Plätze ---------- */
   /* Offene Resthand: Der Kasten schneidet ab, also rechnen Breite und Versatz mit dem Platz, den er hat. --gaps und --rest
@@ -153,6 +206,13 @@
   }
   & .roshow .card + .card {
     margin-left: calc(min(var(--cw) * 0.38, (100cqi - var(--cw) - var(--rest)) / var(--gaps)) - var(--cw));
+  }
+
+  /* Legacy schreibt Etiketten groß, „noch eine Karte“ stieß damit an das des Nachbarn */
+  @media (max-width: 400px) {
+    :root[data-look='legacy'] & .opp .tag {
+      text-transform: none;
+    }
   }
 
   @media (max-width: 960px) {

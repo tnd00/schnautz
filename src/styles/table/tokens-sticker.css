@@ -280,6 +280,7 @@
   --tb-lose-soft: var(--st-ink); /* Verlust auf dunklem Tuch, Uhr knapp */
   --tb-lose-text: var(--st-ink-soft); /* Spruch und Folge auf dem Blatt */
   --tb-tag-def-text: var(--st-ink); /* Etikett „verteidigt“ bei Durak, Schrift auf dem hellen Sticker */
+  --tb-tag-paper: var(--tb-seat-bg); /* helle Etiketten (verteidigt, gesperrt, noch eine Karte) */
   --tb-fx-burn: rgba(255, 120, 30, 0.8); /* Glut beim Verbrennen, wie Legacy */
   --tb-fx-flame: #ffb35c; /* Zahl neben der Flamme, wie Legacy */
   --tb-btn-bomb-bg: var(--st-ink); /* Knopf Bombe (Schrift --tb-light) */

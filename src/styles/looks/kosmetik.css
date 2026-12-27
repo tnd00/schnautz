@@ -57,6 +57,7 @@
     radial-gradient(50% 26% at 80% 70%, rgba(242, 240, 230, 0.07), rgba(242, 240, 230, 0) 70%),
     linear-gradient(180deg, #2f5143, #24413a);
   --tb-seat-bg: rgba(242, 240, 230, 0.05);
+  --tb-tag-paper: var(--sn-ground); /* deckend, sonst läuft der Rand der Kachel durch die Schrift */
   --tb-seat-shadow: inset 0 0 0 2px rgba(242, 240, 230, 0.75), 0 0 0 1px rgba(242, 240, 230, 0.12);
   --tb-edge: none;
   --tb-gloss: none;
@@ -82,7 +83,7 @@
   --tb-deep: #135c78;
   --tb-zone-bg: rgba(255, 255, 255, 0.22);
   --tb-zone-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), inset 0 -10px 24px -18px rgba(150, 100, 30, 0.5);
-  --tb-slot-line: rgba(255, 255, 255, 0.85);
+  --tb-slot-line: rgba(26, 24, 48, 0.42); /* auf Sand, Weiß war kaum zu sehen */
   --tb-av-bot-bg: #fbf3e2;
   --tb-fx-emotes-bg: #fdf7ec;
   --tb-fx-emotes-well: #f7ecd6;
