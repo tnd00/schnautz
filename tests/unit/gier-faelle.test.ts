@@ -1,7 +1,7 @@
 /* Gier: Härtefälle aus docs/spiele/gier-faelle.md im Swift-Repo, soweit sie den Kern betreffen. Nummern wie dort */
 import { describe, expect, it, vi } from 'vitest';
 import { botGier } from '../../src/bots/gier';
-import { giAll } from '../../src/game/gier-karten';
+import { GI_BRAKE, giAll } from '../../src/game/gier-karten';
 import { giLogic } from '../../src/game/gier';
 import type { State, View } from '../../src/game/types';
 import { rngF } from './helpers';
@@ -215,6 +215,14 @@ describe('Ende und Geheimes', () => {
     // h und p1 teilen sich den letzten Platz, den Titel bekommt also niemand
     expect(log(st).at(-1)).toMatchObject({ k: 'giend', w: 'p2' });
     expect(log(st).at(-1)).not.toHaveProperty('p');
+  });
+
+  it('O12: nach 25 Runden gewinnt die höchste Summe, auch wenn niemand das Ziel hat', () => {
+    const st = tisch(3, 'z5 z6 z7', { goal: 300 });
+    gi(st).r = GI_BRAKE;
+    for (let i = 0; i < 3; i++) stopp(st);
+    expect(st.phase).toBe('over');
+    expect(log(st).at(-1)).toMatchObject({ k: 'giend', p: 'h', w: 'p2' });
   });
 
   it('die nächste Karte steht nirgends: Derselbe Stand gibt mit anderem Zufall eine andere Karte', () => {
