@@ -71,7 +71,15 @@ const clock = Number(arg('clock', '60'));
 const defend = flag('defend');
 
 const ROUND = { cabo: 'cb-round', schnautz: 'sz-round' };
-const OVER = { shithead: 'sh-any', durak: 'dk-any', cabo: 'cb-win', schnautz: 'sz-win', pasch: 'pa-win' };
+const OVER = {
+  shithead: 'sh-any',
+  durak: 'dk-any',
+  cabo: 'cb-win',
+  schnautz: 'sz-win',
+  pasch: 'pa-win',
+  schocken: 'sc-lose',
+  romme: 'ro-any',
+};
 
 /** Warten, bis die gemessene Seite selbst am Zug ist. Die KIs spielen von allein. */
 async function waitMyMove(page, host) {
@@ -257,7 +265,8 @@ async function run(browser, game, role, group, vari) {
     if (clock) await setRules(host, { turnSecs: clock });
     await chooseGame(host, game);
     // Ein Gast übernimmt beim Beitreten einen KI-Platz, also erst alle Plätze füllen
-    await fillSeats(host, seats);
+    const full = game === 'romme' ? Math.min(seats, 6) : seats;
+    await fillSeats(host, full);
     if (long) await longNames(host);
     let page = host;
     if (role === 'guest') {
@@ -274,7 +283,7 @@ async function run(browser, game, role, group, vari) {
       role,
       state,
       size,
-      seats,
+      seats: full,
       long,
       tab,
       ...(vari.tag ? { variant: vari.tag, look: vari.look, theme: vari.theme } : {}),
