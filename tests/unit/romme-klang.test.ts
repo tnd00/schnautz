@@ -133,7 +133,7 @@ describe.each([
     expect(klaenge()).toEqual(['layoff']);
     sfx.mockClear();
     zug({ type: 'roswap', f: 2, card: 'H4' });
-    expect(klaenge()).toEqual(['joker']);
+    expect(klaenge()).toEqual(['rojoker']);
     sfx.mockClear();
     zug({ type: 'roback' });
     expect(klaenge()).toEqual(['card']);
