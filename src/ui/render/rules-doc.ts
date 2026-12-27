@@ -878,6 +878,11 @@ function rulesRomme(r: Rules): Secs {
       'Gezählt wird, was auf der Hand bleibt. Joker kosten 20, Asse 11, Bilder und die 10 je 10, die anderen Zahlen ihren Wert. Wer ausmacht, bekommt 0.',
       (R.rounds > 1 ? `Nach ${num(R.rounds)} Runden ist die Partie vorbei. Wer zusammen` : 'Wer') +
         ` die wenigsten Punkte hat, gewinnt und bekommt die Krone 👑. Wer die meisten hat, ist der ${title}.`,
+      ...(R.rounds > 1
+        ? [
+            'Wer in einer Runde die meisten Punkte hat, bekommt einen Eselsbollen 🟤 an den Platz, bei Gleichstand alle davon. Haben alle gleich viele, gibt es keinen. Das kostet keine Punkte, nur Würde.',
+          ]
+        : []),
       'Bei Gleichstand teilen sie sich den Platz. Liegen vorn mehrere gleichauf, bleibt die Krone, wo sie ist.',
     ),
     R.klopfen

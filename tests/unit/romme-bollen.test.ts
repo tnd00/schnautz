@@ -3,12 +3,16 @@
  * steht nirgends etwas davon.
  */
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { RO_UI } from '../../src/content/texts/romme-say';
+import { RO_UI as EN } from '../../src/content/texts/romme-say.en';
+import { DEFAULT_RULES } from '../../src/game/constants';
 import { roBollen, roLogic } from '../../src/game/romme';
 import type { RoRules } from '../../src/game/romme-typen';
 import type { State, View } from '../../src/game/types';
 import { sanitizeState, sanitizeView } from '../../src/net/sanitize-view';
 import { romme } from '../../src/native/tisch/romme';
 import { App } from '../../src/ui/app';
+import { rulesDocOf } from '../../src/ui/render/rules-doc';
 import { roReset } from '../../src/ui/romme/logic';
 import { roSheet } from '../../src/ui/romme/sheet';
 import { roMe, roSeat } from '../../src/ui/romme/table';
@@ -128,17 +132,31 @@ describe('Am Tisch', () => {
     ]);
     const plaetze = romme.build(v).szene.plaetze as { id: string; marken?: unknown; sag: string }[];
     expect(plaetze.map((p) => [p.id, p.marken])).toEqual([
-      ['h', [{ symbol: 'bollen', zahl: 2, text: '2 Bollen' }]],
+      ['h', [{ symbol: 'bollen', zahl: 2, text: '2 Bollen, Runden verloren' }]],
       [
         'p1',
         [
-          { symbol: 'bollen', zahl: 2, text: '2 Bollen' },
+          { symbol: 'bollen', zahl: 2, text: '2 Bollen, Runden verloren' },
           { symbol: 'esel', zahl: 4, text: '4-mal Packesel' },
         ],
       ],
       ['p2', undefined],
     ]);
     expect(plaetze[1].sag).toContain('2 Bollen');
+  });
+
+  it('Regeln und Legende erklären sie nur bei mehreren Runden', () => {
+    const texte = (rounds: number): string => {
+      const rules = { ...DEFAULT_RULES, ro: { ...DEFAULT_RULES.ro, rounds } };
+      return JSON.stringify(rulesDocOf('romme', rules, true));
+    };
+    expect(texte(3).match(/Eselsbollen/g)).toHaveLength(2);
+    expect(texte(1)).not.toMatch(/ollen/);
+  });
+
+  it('die Marke in der App sagt, wofür sie steht, in beiden Sprachen', () => {
+    expect([1, 2].map(RO_UI.bollenWhy)).toEqual(['1 Bollen, Runde verloren', '2 Bollen, Runden verloren']);
+    expect([1, 2].map(EN.bollenWhy)).toEqual(['1 dropping, round lost', '2 droppings, rounds lost']);
   });
 
   it('bis zur Enthüllung steht nirgends etwas davon, danach schon', () => {

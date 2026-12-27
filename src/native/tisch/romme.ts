@@ -166,7 +166,10 @@ function seat(v: View, p: Player, b: Built): J {
   });
   const dung = bollen(v, p.id);
   if (dung)
-    s.marken = [{ symbol: 'bollen', zahl: dung, text: RO_UI.bollen(dung) }, ...((s.marken as J[] | undefined) ?? [])];
+    s.marken = [
+      { symbol: 'bollen', zahl: dung, text: RO_UI.bollenWhy(dung) },
+      ...((s.marken as J[] | undefined) ?? []),
+    ];
   return s;
 }
 
