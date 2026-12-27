@@ -1140,7 +1140,7 @@ function rulesGlocke(r: Rules): Secs {
       'Wrong',
       'Ringing at the wrong time',
       "If it wasn't five, everyone else gets a card from you. You only pay once for the same card, however twitchy your finger is.",
-      'If you ring right after a five got covered, that was just bad luck and costs nothing.',
+      'If you ring right after a five got covered, or while no card is face up, it costs nothing.',
     ),
     jsec(
       'Out',
