@@ -358,13 +358,13 @@ test('W78: Der Tisch im Web zeichnet mit und ohne Stück dasselbe HTML', async (
     return app.evaluate(() => ['#opps', '#center', '#me'].map((q) => document.querySelector(q)!.innerHTML).join('\n'));
   };
   // Die Liste fasst sonst nur 250 Einträge, Klänge und Bilder füllen sie schon vorher
-  await app.evaluate(() => performance.setResourceTimingBufferSize(2000));
   const loaded = () =>
     app.evaluate(() => performance.getEntriesByType('resource').some((e) => /\/tisch-[^/]*\.js$/.test(e.name)));
   const before = await redraw();
   expect(await loaded()).toBe(false);
   await send(app, { t: 'tisch', an: true, v: 1 });
   await expect.poll(async () => (await scenes(app)).length).toBeGreaterThan(0);
+  console.log('LADELISTE', await app.evaluate(() => performance.getEntriesByType('resource').length));
   expect(await loaded()).toBe(true);
   const after = await redraw();
   expect(after).toBe(before);
