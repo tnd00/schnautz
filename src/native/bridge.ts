@@ -34,7 +34,7 @@ import { abortResultOf, lastResultOf, matchOf, resultOf, type GameResult } from 
 import { forCoins, GAME_INFO, isGame } from '../game/games';
 import { between, startPlan } from '../game/seats';
 import { isAcc, maxSeats, seatLimit, tableMax } from '../game/state';
-import { wheelOf } from '../game/show';
+import { showFew, wheelOf } from '../game/show';
 import type { Action, CosmIn, Evening, GameKind, LogEntry, Show, View } from '../game/types';
 import { autoStart, stopAutoStart } from '../net/autostart';
 import { deviceHash } from '../net/device';
@@ -265,7 +265,7 @@ export interface BridgeLobby {
   evening: {
     since: number;
     games: number;
-    /** `stars` und `newStars` (aus dem letzten Spiel) nur in einer Show und nur bei Menschen, die dabei sind */
+    /** `stars` und `newStars` (aus dem letzten Spiel) nur in einer Show und nur bei denen, die um Sterne spielen */
     rows: (EveningOut & { me: boolean; stars?: number; newStars?: number })[];
     myHeart?: string;
     show?: BridgeShow;
@@ -288,6 +288,10 @@ export interface BridgeShow {
   /** Zählt jede Drehung */
   spin: number;
   canRespin: boolean;
+  /** Zu wenige am Tisch, es geht erst weiter, wenn jemand dazukommt */
+  few: boolean;
+  /** Allein gegen die KI: Sie spielt um Sterne mit, steht auf der Treppe und kann den Abend gewinnen */
+  ki: boolean;
   /** Nur im Finale. `t` ist `liebling`, `pech`, `hellseher` oder ein Weg der Herausforderungen (`durak.abwehr`) */
   bonus: NonNullable<Show['bonus']>;
   /** Erste und Letzte im letzten Spiel, in `wahl` und `finale` */
@@ -458,7 +462,7 @@ function startWhy(v: View, host: boolean): string {
   if (v.phase !== 'lobby') return 'any.running';
   // In der Show dreht „Spiel starten“ das Rad, das nimmt nur Spiele, die mit so vielen gehen
   const at = v.evening?.show?.at;
-  if (at && at !== 'finale') return v.players.filter((p) => !p.bot).length < 2 ? 'show.few' : '';
+  if (at && at !== 'finale') return showFew(v) ? 'show.few' : '';
   if (v.players.length > maxSeats(v.game)) return 'seat.tooMany';
   return startPlan(v).n < MIN_SEATS ? 'seat.tooFew' : '';
 }
@@ -599,6 +603,8 @@ function showOut(v: View, ev: Evening, s: Show): BridgeShow {
     ...(s.pos === undefined ? {} : { pos: s.pos }),
     spin: s.dreh,
     canRespin: at === 'halt' || (at === 'rad' && !s.neu),
+    few: at !== 'finale' && showFew(v),
+    ki: !!s.ki,
     bonus: s.bonus ?? [],
     ...(res && (at === 'wahl' || at === 'finale') ? { result: { first: res[0], last: res[1] } } : {}),
     ...(s.win ? { winners: s.win } : {}),

@@ -345,7 +345,9 @@ export interface Show {
   keep?: boolean;
   /** `wahl`: Plätze, die die Treppe übersprungen haben */
   ok?: string[];
-  /** Zeilen der Ersten und Letzten im letzten Spiel, nur Menschen */
+  /** Allein gegen die KI: Auch sie sammelt Sterne und Bonussterne und kann gewinnen. Fällt weg, sobald ein zweiter Mensch da ist */
+  ki?: true;
+  /** Zeilen der Ersten und Letzten im letzten Spiel, nur wer um Sterne spielt */
   res?: [first: string[], last: string[]];
   /** Nur im Finale: Bonussterne (Titel, seine Zahl, Zeilen) und wer den Abend gewonnen hat */
   bonus?: ShowBonus[];
@@ -388,6 +390,10 @@ export interface Momente {
   ki: string[];
   /** Merker für Momente, die erst später fertig werden */
   m: Record<string, string>;
+  /** Spielshow allein gegen die KI: eigenes Zählwerk für ihre Bonussterne, damit niemand mit dem Platz ihre Momente übernimmt */
+  k?: Momente;
+  /** Dieses Zählwerk zählt auch die KI */
+  alle?: true;
 }
 
 /** W33: Bilanz des Abends, solange der Tisch lebt (Gastgeberwechsel, Spielwechsel, Gehen und Übernehmen) */

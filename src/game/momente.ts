@@ -27,6 +27,9 @@ export const P250 = 'p250-';
 /** Eine Partie beginnt (beginGame), `at` ist der Stand des Verlaufs davor */
 export const newMomente = (at: number): Momente => ({ at, n: {}, ki: [], m: {} });
 
+/** Wessen Momente hier nicht zählen. Das Zählwerk der KI (`M.k`) kennt keinen Unterschied */
+const istKi = (st: State, M: Momente, id: string): boolean => !M.alle && !!st.players[pIdx(st, id)]?.bot;
+
 const plus = (M: Momente, id: string, weg: string, by = 1): void => {
   if (!by) return;
   const n = (M.n[id] ??= {});
@@ -38,12 +41,17 @@ const plus = (M: Momente, id: string, weg: string, by = 1): void => {
  * im Verlauf stand, geschah an act() vorbei und gehört niemandem. Läuft nach jedem Zug und vor jeder neuen Runde.
  */
 export function countMomente(st: State, actor: string | null, vor = 0): void {
-  const M = st.mo;
-  if (!M || st.n <= M.at) return;
-  const me = actor && !st.players[pIdx(st, actor)]?.bot ? actor : null;
+  // Das Zählwerk der KI zuerst, am Partieende verschwindet `st.mo`
+  if (st.mo?.k) zaehle(st, st.mo.k, actor, vor);
+  if (st.mo) zaehle(st, st.mo, actor, vor);
+}
+
+function zaehle(st: State, M: Momente, actor: string | null, vor: number): void {
+  if (st.n <= M.at) return;
+  const me = actor && !istKi(st, M, actor) ? actor : null;
   for (const e of st.log) if (e.n > M.at) note(st, M, e, !!e.p && e.p === me && e.n > vor ? e.p : null);
   M.at = st.n;
-  for (const p of st.players) if (p.bot && !M.ki.includes(p.id)) M.ki.push(p.id);
+  for (const p of st.players) if (istKi(st, M, p.id) && !M.ki.includes(p.id)) M.ki.push(p.id);
   if (st.phase === 'over') finish(st, M);
 }
 
@@ -64,7 +72,7 @@ function note(st: State, M: Momente, e: LogEntry, own: string | null): void {
     case 'result': {
       const vals = st.result && 'vals' in st.result ? st.result.vals : {};
       for (const [id, v] of Object.entries(vals))
-        if ((v.kind === 'schnautz' || v.kind === 'feuer') && !m[HAND + id] && !st.players[pIdx(st, id)]?.bot)
+        if ((v.kind === 'schnautz' || v.kind === 'feuer') && !m[HAND + id] && !istKi(st, M, id))
           plus(M, id, v.kind === 'feuer' ? 'feuer' : 's31');
       return;
     }
@@ -86,7 +94,7 @@ function note(st: State, M: Momente, e: LogEntry, own: string | null): void {
       return;
     case 'dkbito':
       // Mit „Schummeln“ zählt beides nicht, sonst ließe es sich erschummeln
-      if (st.rules.dk?.cheat || !e.p || m.ki || st.players[pIdx(st, e.p)]?.bot) return;
+      if (st.rules.dk?.cheat || !e.p || m.ki || istKi(st, M, e.p)) return;
       plus(M, e.p, 'abwehr');
       if (e.cnt >= 12) plus(M, e.p, 'sechs');
       return;
@@ -131,14 +139,14 @@ function note(st: State, M: Momente, e: LogEntry, own: string | null): void {
       for (const [id, c] of Object.entries(e.w)) {
         const ki = m[KI + id];
         delete m[KI + id];
-        if (ki || st.players[pIdx(st, id)]?.bot) continue;
+        if (ki || istKi(st, M, id)) continue;
         if (c.d.every((d) => d === 1)) plus(M, id, 'aus');
         if (id === e.hi && c.n === 1 && e.m > 1) plus(M, id, 'eins');
       }
       return;
     }
     case 'schalf':
-      for (const id of e.z) if (!m[HALB + id] && !st.players[pIdx(st, id)]?.bot) plus(M, id, 'rein');
+      for (const id of e.z) if (!m[HALB + id] && !istKi(st, M, id)) plus(M, id, 'rein');
       for (const k of Object.keys(m)) if (k.startsWith(HALB)) delete m[k];
       return;
     // Rommé: Erst das Ablegen gilt. Wer selbst gelegt hat, dem gehört es auch, wenn die Uhr das Ablegen erledigt
@@ -152,7 +160,7 @@ function note(st: State, M: Momente, e: LogEntry, own: string | null): void {
       return;
     case 'rodrop':
     case 'roout':
-      if (m[KI + e.p] || st.players[pIdx(st, e.p)]?.bot) return;
+      if (m[KI + e.p] || istKi(st, M, e.p)) return;
       if (e.k === 'roout') plus(M, e.p, 'hand', e.hand ? 1 : 0);
       else {
         plus(M, e.p, 'joker', e.swap?.length ?? 0);
@@ -195,7 +203,7 @@ function note(st: State, M: Momente, e: LogEntry, own: string | null): void {
       if (!own) m[KI + e.p] = '1';
       return;
     case 'gigive': {
-      const mine = own ?? (e.only && !st.players[pIdx(st, e.p)]?.bot ? e.p : null);
+      const mine = own ?? (e.only && !istKi(st, M, e.p) ? e.p : null);
       if (!mine) m[KI + e.p] = '1';
       if (!e.c.startsWith('drei')) return;
       if (mine && e.to !== e.p) m[GAB + e.to] = mine;
@@ -215,9 +223,9 @@ function note(st: State, M: Momente, e: LogEntry, own: string | null): void {
 
 /** Partie vorbei: was am Ergebnis hängt, dann alles zur Wertung der Partie und in den Abend */
 function finish(st: State, M: Momente): void {
-  delete st.mo;
+  if (!M.alle) delete st.mo;
   for (const p of st.players) {
-    if (p.bot || p.away || M.ki.includes(p.id)) {
+    if (istKi(st, M, p.id) || p.away || M.ki.includes(p.id)) {
       for (const weg of AM_ENDE) delete M.n[p.id]?.[weg];
       continue;
     }
@@ -230,12 +238,12 @@ function finish(st: State, M: Momente): void {
   }
   const mo = Object.fromEntries(Object.entries(M.n).filter(([, n]) => Object.keys(n).length));
   if (!Object.keys(mo).length) return;
-  if (st.prev) st.prev.mo = mo;
+  if (st.prev && !M.alle) st.prev.mo = mo;
   // Für die Party als Spielshow (a0, 26.12.2026): je Person über den Abend, noch ohne Anzeige
   for (const [id, n] of Object.entries(mo)) {
     const r = st.evening?.rows.find((x) => x.id === id);
-    // Spielt die KI den Platz zu Ende, gehört ihr die Zeile, nicht der Person, die ging
-    if (!r || r.bot) continue;
+    // Spielt die KI den Platz zu Ende, gehört ihr die Zeile, nicht der Person, die ging. Ihr eigenes Zählwerk gilt nur ihr
+    if (!r || !!r.bot !== !!M.alle) continue;
     const sum = (r.mo ??= {});
     for (const [weg, x] of Object.entries(n)) sum[weg] = (sum[weg] ?? 0) + x;
   }

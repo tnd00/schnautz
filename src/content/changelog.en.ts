@@ -10,8 +10,15 @@ export const CHANGELOG: readonly Release[] = [
   {
     v: '2.37.0',
     date: '2026-12-27',
-    title: 'Spring cleaning',
+    title: 'Alone against the AI',
     groups: [
+      {
+        h: 'Game show',
+        items: [
+          'The party as a game show now works even if you are the only person at the table. The AI then collects stars like a person, gets bonus stars and might just snatch the evening from you in the finale.',
+          'As soon as a second person sits down, the AI plays just for fun again, as before.',
+        ],
+      },
       {
         h: 'Tidied up',
         items: [

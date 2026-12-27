@@ -435,9 +435,9 @@ describe('Spielshow in der Brücke', () => {
       return JSON.parse(text) as Record<string, unknown>;
     };
     const DIR = new URL('../fixtures/bridge/', import.meta.url);
-    const pruefe = (zustand: Show['at']): BridgeShow => {
+    const pruefe = (zustand: Show['at'], name: string = zustand): BridgeShow => {
       const ist = beispiel(zustand);
-      const datei = new URL(`evening-show-${zustand}.json`, DIR);
+      const datei = new URL(`evening-show-${name}.json`, DIR);
       if (process.env.SHOW_FIX) writeFileSync(datei, `${JSON.stringify(ist, null, 2)}\n`);
       expect(ist, zustand).toEqual(JSON.parse(readFileSync(datei, 'utf8')));
       return brueck();
@@ -458,6 +458,8 @@ describe('Spielshow in der Brücke', () => {
       wheel: LIVE.map((game) => ({ game, weight: game === 'pasch' ? 2 : 1 })),
       spin: 0,
       canRespin: false,
+      few: false,
+      ki: false,
       bonus: [],
     });
     const zeilen = () => bridgeState().lobby!.evening.rows;
@@ -511,5 +513,42 @@ describe('Spielshow in der Brücke', () => {
     // Die Bonussterne sind in `stars` schon drin
     const bonus = (id: string): number => finale.bonus.filter((b) => b.ids.includes(id)).length;
     expect(zeilen().map((r) => (r.stars ?? 0) - bonus(r.id))).toEqual([3, 2, 1, 0]);
+
+    // Allein gegen die KI: Sie steht auf der Treppe, zählt als Erste und gewinnt
+    quitPlayer(st(), BEN);
+    quitPlayer(st(), EVA);
+    frame.send({ t: 'show', of: 3 });
+    frame.send({ t: 'spin' });
+    await flush();
+    await warte(9000);
+    ende(st(), { [ki.id]: 1, [App.me]: 2 });
+    frame.send({ t: 'act', a: { type: 'ready' } });
+    await flush();
+    const solo = pruefe('wahl', 'allein-wahl');
+    expect(solo).toMatchObject({ few: false, ki: true, result: { first: [ki.id], last: [App.me] } });
+    const dran = zeilen().filter((r) => r.stars !== undefined);
+    expect(dran.map((r) => [r.bot, r.stars, r.newStars])).toEqual([
+      [false, 0, 0],
+      [true, 2, 2],
+    ]);
+    frame.send({ t: 'finale' });
+    await flush();
+    expect(pruefe('finale', 'allein-finale')).toMatchObject({ ki: true, winners: [ki.id] });
+  });
+
+  it('allein mit KI bleibt die Show nicht stehen, ganz allein schon', async () => {
+    await spiel({ [App.me]: 1, [BEN]: 2 });
+    frame.send({ t: 'act', a: { type: 'addbot' } });
+    quitPlayer(st(), BEN);
+    hostCommit();
+    await flush();
+    expect(brueck()).toMatchObject({ at: 'wahl', few: false, ki: false });
+    await warte(21_000);
+    expect(show()).toMatchObject({ at: 'rad', ki: true });
+    // Die KI geht beim Rad: Es hält an und sagt, warum
+    frame.send({ t: 'act', a: { type: 'rmbot', id: st().players.find((p) => p.bot)!.id } });
+    await flush();
+    expect(brueck()).toMatchObject({ at: 'halt', few: true });
+    expect(bridgeState().lobby).toMatchObject({ canStart: false, startWhy: 'show.few' });
   });
 });

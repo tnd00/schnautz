@@ -498,7 +498,8 @@ function paEnd(st: State, P: PaState, won?: string): void {
   });
   // Mit „Würfe aufsparen“ wären 250 Punkte geschenkt, mit „Wenigste Punkte gewinnen“ sind sie ein Unglück (a0, 26.12.2026)
   const R = rulesOf(st);
-  if (st.mo && !R.save && !R.low) for (const id of ids) if (tot(id) > 250) st.mo.m[P250 + id] = '1';
+  if (st.mo && !R.save && !R.low)
+    for (const id of ids) if (tot(id) > 250) for (const M of [st.mo, st.mo.k]) if (M) M.m[P250 + id] = '1';
   if (winner) setReign(st, 'pasch', winner);
   if (winner) {
     const wp = st.players[pIdx(st, winner)];

@@ -12,7 +12,7 @@ import { detachEvening, joinEvening, newEvening, rowOf, SHOW_OF, trimEvening } f
 import { toLobby } from './flow';
 import { GAME_SINCE, GAMES } from './games';
 import { registerShow, type ShowLogic } from './lazy-games';
-import { countMomente } from './momente';
+import { countMomente, newMomente } from './momente';
 import { rj } from './reject';
 import { maxSeats } from './state';
 import type {
@@ -30,7 +30,7 @@ import type {
   View,
 } from './types';
 
-/** So viele Menschen braucht eine Show, um weiterzugehen */
+/** So viele Menschen braucht eine Show, um weiterzugehen, außer jemand spielt allein gegen die KI (`solo`) */
 const SHOW_MIN = 2;
 
 /**
@@ -59,17 +59,60 @@ const WEGE = [
 
 const people = (t: Table): Player[] => t.players.filter((p) => !p.bot);
 
+/** Genau ein Mensch und mindestens eine KI, auch eine, die erst der Start dazusetzt (Wahl des Users, 27.12.2026) */
+const solo = (t: Table): boolean => people(t).length === 1 && (t.rules.fill || t.players.some((p) => !!p.bot));
+
+/** Zu wenige am Tisch, die Show wartet */
+export const showFew = (t: Table): boolean => people(t).length < SHOW_MIN && !solo(t);
+
+/** So viele Plätze muss ein Spiel haben. Allein gegen die KI soll auch von ihr niemand zusehen */
+const heads = (t: Table): number =>
+  solo(t) ? Math.max(t.players.length, t.rules.fill ? t.rules.seats : 0) : people(t).length;
+
+/** Zeilen aller, die um Sterne spielen */
 const rowsOf = (st: State): EveningRow[] =>
-  people(st).flatMap((p) => st.evening!.rows.find((r) => r.id === p.id) ?? []);
+  (st.evening!.show!.ki ? st.players : people(st)).flatMap((p) => st.evening!.rows.find((r) => r.id === p.id) ?? []);
 
 /**
- * Felder des Rads: jedes Spiel dieser Version, das mit so vielen Menschen geht, Gewicht 1 plus die Stimmen. Gespielte
+ * Vor jedem Spiel: Zählt die KI mit? Sie beginnt immer bei null. Setzt sich ein zweiter Mensch dazu (`join`), sind ihre
+ * Sterne weg, geht er mitten im Spiel, zählt sie erst ab dem nächsten
+ */
+function syncKi(st: State): void {
+  const ev = st.evening!;
+  const s = ev.show!;
+  if (solo(st)) {
+    // Aus der Zeit außer Konkurrenz bringt sie nichts mit, auch keine richtigen Tipps
+    if (!s.ki) for (const r of ev.rows) if (r.bot) forget(r);
+    s.ki = true;
+    for (const p of st.players) if (p.bot) rowOf(ev, p).s ??= 0;
+    trimEvening(ev, st.players);
+    if (st.mo) st.mo.k ??= { ...newMomente(st.mo.at), alle: true };
+  } else if (s.ki) {
+    delete s.ki;
+    delete st.mo?.k;
+    const weg = ev.rows.filter((r) => r.bot);
+    weg.forEach(forget);
+    if (s.res) s.res = [0, 1].map((i) => s.res![i].filter((id) => !weg.some((r) => r.id === id))) as typeof s.res;
+  }
+}
+
+/** Eine Zeile verliert alles, was sie in der Show gesammelt hat */
+function forget(r: EveningRow): void {
+  delete r.s;
+  delete r.sn;
+  delete r.sl;
+  delete r.sh;
+  if (r.bot) delete r.mo;
+}
+
+/**
+ * Felder des Rads: jedes Spiel dieser Version, das mit so vielen geht (`heads`), Gewicht 1 plus die Stimmen. Gespielte
  * fehlen, solange noch ein anderes übrig ist. `no` fehlt, wenn es sonst eins gibt (neu drehen)
  */
 export function wheelOf(t: Table, no?: GameKind): [GameKind, number][] {
   const done = t.evening?.show?.done ?? [];
   const votes = Object.values(t.votes ?? {});
-  const all = GAMES.filter((g) => cmpVersion(GAME_SINCE[g], APP_VERSION) <= 0 && people(t).length <= maxSeats(g));
+  const all = GAMES.filter((g) => cmpVersion(GAME_SINCE[g], APP_VERSION) <= 0 && heads(t) <= maxSeats(g));
   const pool = all.length > 1 ? all.filter((g) => g !== no) : all;
   const neu = pool.filter((g) => !done.includes(g));
   return (neu.length ? neu : pool).map((g) => [g, 1 + votes.filter((x) => x === g).length]);
@@ -99,17 +142,13 @@ function clearShow(st: State): void {
   const ev = st.evening!;
   if (ev.show) clearWheel(st, ev.show);
   delete ev.show;
-  for (const r of ev.rows) {
-    delete r.s;
-    delete r.sn;
-    delete r.sl;
-    delete r.sh;
-  }
+  ev.rows.forEach(forget);
 }
 
 function spin(st: State, rng: Rng = Math.random): ActResult {
   const s = st.evening!.show!;
-  if (people(st).length < SHOW_MIN) return rj('show.few');
+  if (showFew(st)) return rj('show.few');
+  syncKi(st);
   const old = s.next;
   clearWheel(st, s);
   const w = wheelOf(st, old);
@@ -130,26 +169,28 @@ function start(st: State, rng?: Rng): ActResult {
     return startLobby(st, rng);
   }
   if ((s.at !== 'rad' && s.at !== 'halt') || !s.next) return spin(st, rng);
-  if (people(st).length < SHOW_MIN) return rj('show.few');
+  if (showFew(st)) return rj('show.few');
   // Der Start kommt von selbst. Wessen Handy gerade gesperrt ist, der behält den Platz wie zwischen zwei Partien
   // (der Merker gilt als abgelaufen und fällt mit dem nächsten Herzschlag weg)
   for (const p of people(st)) if (!p.online) p.rejoin ??= 1;
   const err = startLobby(st, rng);
   if (err) return err;
+  // Erst jetzt sind auch die KIs da, mit denen der Start aufgefüllt hat
+  syncKi(st);
   s.at = 'spiel';
   delete s.w;
   delete s.pos;
   return null;
 }
 
-/** Sterne: 3, 2 und 1, bis zwei Menschen 2 und 0. Die KI zählt nicht mit, gleicher Platz heißt gleiche Sterne */
+/** Sterne: 3, 2 und 1, bis zwei Leute 2 und 0. Die KI zählt nur mit `ki` mit, gleicher Platz heißt gleiche Sterne */
 function count(st: State, rk: readonly AbortSeat[]): void {
   const ev = st.evening!;
   const s = ev.show!;
   s.done.push(st.game);
   for (const r of ev.rows) if (r.s !== undefined) r.sn = 0;
   // Bit 2 ist die KI, Bit 4 ein Platz, den die KI erspielt hat
-  const seats = rk.filter(([, , f = 0]) => !(f & 6));
+  const seats = rk.filter(([, , f = 0]) => !(f & (s.ki ? 4 : 6)));
   const place = (x: AbortSeat): number => 1 + seats.filter((y) => y[1] < x[1]).length;
   const last = Math.max(0, ...seats.map(place));
   const ids = (n: number): string[] => seats.filter((x) => place(x) === n).map(([id]) => id);
@@ -169,7 +210,7 @@ function pick<T>(from: readonly T[], n: number, rng: Rng): T[] {
   return Array.from({ length: Math.min(n, l.length) }, () => l.splice(Math.floor(rng() * l.length), 1)[0]);
 }
 
-/** Bonussterne nur für Menschen, die noch da sind: einer für Liebling oder Pechvogel, zwei aus den übrigen Titeln */
+/** Bonussterne nur für Leute, die noch da sind und um Sterne spielen: einer für Liebling oder Pechvogel, zwei aus den übrigen Titeln */
 function finale(st: State, rng: Rng = Math.random): void {
   const ev = st.evening!;
   const s = ev.show!;
@@ -215,10 +256,10 @@ export function halt(st: State): void {
   delete s.ok;
 }
 
-/** Zwischen zwei Spielen ging jemand, mit einem Menschen geht es nicht weiter. true, wenn sich etwas geändert hat */
+/** Zwischen zwei Spielen ging jemand und es sind zu wenige. true, wenn sich etwas geändert hat */
 export function checkPeople(st: State): boolean {
   const at = st.evening!.show!.at;
-  if ((at !== 'wahl' && at !== 'rad') || people(st).length >= SHOW_MIN) return false;
+  if ((at !== 'wahl' && at !== 'rad') || !showFew(st)) return false;
   halt(st);
   return true;
 }
@@ -226,6 +267,9 @@ export function checkPeople(st: State): boolean {
 /** Wer neu ist, beginnt mit den wenigsten Sternen am Tisch, wer schon dabei war, hat seine noch */
 function join(st: State, p: Player): void {
   const ev = st.evening!;
+  // Nur ausschalten: Nach einem Absturz sitzt der Nachfolger allein, das Spiel davor lief aber noch zu zweit (`lost`).
+  // Im Finale steht fest, wer gewonnen hat, auch wenn es die KI war
+  if (!solo(st) && ev.show!.at !== 'finale') syncKi(st);
   const r = rowOf(ev, p);
   const others = rowsOf(st).filter((x) => x !== r && x.s !== undefined);
   r.s ??= others.length ? Math.min(...others.map((x) => x.s!)) : 0;
@@ -266,6 +310,7 @@ function begin(st: State, of: number): ActResult {
   for (const r of ev.rows) delete r.mo;
   ev.show = { of, at: 'start', done: [], dreh };
   for (const p of people(st)) rowOf(ev, p).s = 0;
+  syncKi(st);
   trimEvening(ev, st.players);
   return null;
 }
