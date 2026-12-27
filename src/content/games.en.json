@@ -105,8 +105,8 @@
   },
   "gier": {
     "name": "Greedy Guts",
-    "aka": "",
-    "tag": "Get greedy, just don't get doubles",
+    "aka": "Like Flip 7 or Blackjack",
+    "tag": "Gobble cards, just no doubles",
     "mark": "🐷",
     "category": "karten",
     "color": "#ffc4b8",
@@ -118,7 +118,7 @@
   },
   "glocke": {
     "name": "Ding Dong Ditch",
-    "aka": "",
+    "aka": "Like Halli Galli",
     "tag": "Five of a kind? Ring and run!",
     "mark": "🔔",
     "category": "karten",

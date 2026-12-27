@@ -134,8 +134,8 @@
       {
         "id": "gier",
         "name": "Gierschlund",
-        "aka": "",
-        "tag": "Gierig sein, bis es doppelt kommt",
+        "aka": "Wie Flip 7 oder 17 und 4",
+        "tag": "Karten schlingen, bloß keine doppelt",
         "mark": "🐷",
         "category": "karten",
         "color": "#ffc4b8",
@@ -145,7 +145,7 @@
       {
         "id": "glocke",
         "name": "Klingelstreich",
-        "aka": "",
+        "aka": "Wie Halli Galli",
         "tag": "Fünf Gleiche? Klingeln und weg!",
         "mark": "🔔",
         "category": "karten",
