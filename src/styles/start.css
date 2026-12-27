@@ -611,7 +611,7 @@ body.invited #scr-start .st-own {
     gap: 6px;
   }
   #scr-start .st-game {
-    --sz: min(58px, (100vw - 26px) / var(--k) - 6px);
+    --sz: min(58px, 7dvh, (100vw - 26px) / var(--k) - 6px);
   }
   /* Was die Sticker an Höhe übrig lassen, teilen sich die Lücken über der Leiste und über den Wegen */
   #scr-start :is(.st-strip, .wg-open) {
