@@ -602,8 +602,8 @@ describe('Zufallspartien: jede Aktion an jeden Platz in jeder Phase', () => {
           glocke: 'gl.',
         }[game];
         for (const e of ['any.notSeated', 'any.hostOnly', 'any.unknown', 'any.over']) expect(codes, e).toContain(e);
-        // Bei Klingelstreich gibt es beim Gastgeber nur zwei Gründe (raus, zu spät)
-        const own = game === 'glocke' ? 2 : 3;
+        // Bei Klingelstreich gibt es beim Gastgeber nur zwei Gründe (raus, zu spät), zu zweit ist nie jemand nur raus
+        const own = game === 'glocke' ? Math.min(2, humans - 1) : 3;
         expect([...codes].filter((e) => e.startsWith(prefix)).length).toBeGreaterThanOrEqual(own);
       });
     }
