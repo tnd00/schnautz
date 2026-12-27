@@ -89,7 +89,7 @@ export const ALLES = ['z0', 'z1', 'z2', 'z3', 'z4', 'z5', 'p2', 'p4', 'p6', 'p8'
 /** Die Lagen zum Messen und woran man sieht, dass sie wirklich da sind */
 export const LAGEN: [name: string, lage: Lage, da: string][] = [
   ['zug', { reihe: ['z5', 'z9'], andere: 3, stand: ['in', 'done', 'bust'] }, '#me [data-act=gidraw]'],
-  ['voll', { reihe: ALLES, andere: 6, stand: ['in', 'done'] }, '#me .gimine .gic:nth-child(13)'],
+  ['voll', { reihe: ALLES, andere: 6, stand: ['in', 'done'] }, '#me .gimine.tight .gistk'],
   ['vorwahl', { reihe: ALLES, andere: 6, dran: false }, '#me [data-act=gipredraw]'],
   ['wahl', { reihe: ['z5', 'z9', 'schwein'], andere: 4, ask: 'heim' }, '#opps .gipick'],
   ['wahl-schwein', { reihe: ['z5', 'z9', 'schwein'], andere: 5, ask: 'schwein' }, '#center .giopen .gic'],
