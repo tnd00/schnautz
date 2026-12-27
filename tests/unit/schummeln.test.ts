@@ -55,7 +55,7 @@ describe('Kaputte Nachrichten', () => {
       }
     }
     expect(st.log).toHaveLength(n);
-    for (const pid of ['p1', 'p2']) expect(sanitizeView(viewFor(st, pid))).not.toBeNull();
+    for (const pid of ['p1', 'p2']) expect(sanitizeView(viewFor(st, pid))).toBe(true);
   });
 });
 
