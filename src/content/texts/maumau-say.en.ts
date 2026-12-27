@@ -42,7 +42,7 @@ export const MM_LINE = {
   match: (suit: string, rank: string): string => `${suit} or ${rank}, otherwise draw a card.`,
   suit: (suit: string): string => `${suit}, otherwise draw a card.`,
   wish: (suit: string): string => `${suit} was called. Play ${suit} or draw.`,
-  wishJack: (suit: string): string => `${suit} was called. A Jack works too.`,
+  wishJack: 'A Jack works too.',
   seven: (n: number): string => `Play a 7 on top or draw ${cards(n)}.`,
   sevenOff: 'Two cards for you, no way around it.',
   eight: 'Play an 8 on top or sit out.',
@@ -67,7 +67,10 @@ export const MM_SAY = {
   wish: (suit: string) => ({ text: `calls ${suit}`, mine: `call ${suit}` }),
   wishLate: (suit: string): string => `Time’s up. The suit is ${suit}.`,
   turn: 'Turn around! Play goes the other way now.',
-  draws: (n: number) => ({ text: `draws ${cards(n)}`, mine: `draw ${cards(n)}` }),
+  draws: (n: number) =>
+    n
+      ? { text: `draws ${cards(n)}`, mine: `draw ${cards(n)}` }
+      : { text: 'gets lucky, there are no cards left to draw', mine: 'get lucky, there are no cards left to draw' },
   chain: (n: number): string => `+${n}`,
   sits: { text: 'sits out', mine: 'sit out' },
   pass: { text: 'doesn’t play or draw', mine: 'don’t play or draw' },
@@ -76,8 +79,8 @@ export const MM_SAY = {
   one: { text: 'has one card left!', mine: 'have one card left!' },
   forgot: 'Forgot to call!',
   forgets: (n: number) => ({
-    text: `forgot to call and draws ${cards(n)}`,
-    mine: `forgot to call and draw ${cards(n)}`,
+    text: `forgot to call${n ? ` and draws ${cards(n)}` : ', but there are no cards left'}`,
+    mine: `forgot to call${n ? ` and draw ${cards(n)}` : ', but there are no cards left'}`,
   }),
   out: 'All gone!',
   outs: { text: 'is out of cards', mine: 'are out of cards' },

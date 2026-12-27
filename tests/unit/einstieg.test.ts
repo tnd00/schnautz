@@ -36,8 +36,10 @@ describe('Einstiegsstück', () => {
 
   it('lädt nachgeladene Spiele nur über src/ui/game-ui.ts, nichts aus ihnen steht statisch im Einstieg', () => {
     // Dateien eines nachgeladenen Spiels dürfen sich gegenseitig importieren, alle anderen nur per import()
-    const own = (f: string) => /(?:^|\/)(?:pasch|schocken|romme)(?:[./-]|$)/.test(f);
-    const hits = staticImports(/(?:^|\/)(?:pasch|schocken|romme)(?:[./-]|$)/).filter((h) => !own(h.split(':')[0]!));
+    const own = (f: string) => /(?:^|\/)(?:pasch|schocken|romme|maumau)(?:[./-]|$)/.test(f);
+    const hits = staticImports(/(?:^|\/)(?:pasch|schocken|romme|maumau)(?:[./-]|$)/).filter(
+      (h) => !own(h.split(':')[0]!),
+    );
     expect(hits).toEqual([]);
     // Schocken teilt sich mit Pasch nur Becher, Schütteln, Bahnen und Würfel-Kosmetik. Alles andere zöge Pasch mit
     const mixed = staticImports(/(?:^|\/)pasch(?:[./-]|$)/).filter((h) =>

@@ -165,6 +165,8 @@ export type MmCode =
   | 'mm.eightOnly'
   | 'mm.drawnOnly'
   | 'mm.drawn'
+  | 'mm.noKeep'
+  | 'mm.noSit'
   | 'mm.pickSuit'
   | 'mm.noWish'
   | 'mm.lastSpecial'

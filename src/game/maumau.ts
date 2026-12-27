@@ -20,6 +20,7 @@ import {
   MAX_SEATS,
   MIN_SEATS,
   MM_BRAKE,
+  MM_BRAKE_FEW,
   MM_BRAKE_TWO,
   MM_FORGOT,
   MM_HAND,
@@ -42,7 +43,8 @@ export const mmRules = (t: Pick<Table, 'rules'>): MmRules => t.rules.mm ?? DEFAU
 const no = (e: MmCode, a?: RejectArgs): Reject => rj(e, a);
 
 /** Notbremse: so viele Züge je Person, dann wird gezählt (R11) */
-export const mmBrake = (people: number): number => (people === 2 ? MM_BRAKE_TWO : MM_BRAKE);
+export const mmBrake = (people: number): number =>
+  people === 2 ? MM_BRAKE_TWO : people < MM_TWO_DECKS ? MM_BRAKE_FEW : MM_BRAKE;
 
 /** Punkte einer Karte auf der Hand (R9) */
 export function mmPts(c: Card): number {
@@ -125,9 +127,9 @@ export function mmWhyNot(t: Table, pid: string, action: Action): Reject | null {
       if (S.drew) return no('mm.drawn');
       return mmCanDraw(S) ? null : no('mm.empty');
     case 'mmkeep':
-      return S.drew ? null : rj('any.unknown');
+      return S.drew ? null : no('mm.noKeep');
     case 'mmsit':
-      return S.skip ? null : rj('any.unknown');
+      return S.skip ? null : no('mm.noSit');
     default:
       return rj('any.unknown');
   }

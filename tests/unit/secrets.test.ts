@@ -48,7 +48,7 @@ function keyFindings(x: unknown, keys: string[], where: string): string[] {
 }
 
 const revealed = (phase: Phase, game: GameKind): boolean =>
-  phase === 'over' || ((game === 'cabo' || game === 'romme') && phase === 'end');
+  phase === 'over' || ((game === 'cabo' || game === 'romme' || game === 'maumau') && phase === 'end');
 
 /** Felder der Ansicht: Fremdes und Verdecktes nur als Anzahl. */
 function fieldFindings(v: View, st: State, pid: string, human: boolean): string[] {
@@ -98,6 +98,17 @@ function fieldFindings(v: View, st: State, pid: string, human: boolean): string[
         if (id !== pid && typeof h !== 'number') out.push(`ro.P.${id} zeigt fremde Karten`);
       });
   }
+  if (v.mm) {
+    // Stapel und Ablage unter den obersten drei bleiben auch nach dem Aufdecken der Hände verdeckt
+    if (typeof v.mm.deck !== 'number') out.push('mm: Stapel nicht verdeckt');
+    if (v.mm.pile.length > 3) out.push('mm: Ablage zeigt mehr als die obersten drei');
+    if (v.mm.drew && v.mm.drew !== true && st.players[st.turn]?.id !== pid)
+      out.push('mm.drew zeigt die gezogene Karte eines anderen');
+    if (!open)
+      Object.entries(v.mm.P).forEach(([id, h]) => {
+        if (id !== pid && typeof h !== 'number') out.push(`mm.P.${id} zeigt fremde Karten`);
+      });
+  }
   return out;
 }
 
@@ -144,6 +155,12 @@ function hiddenRefs(st: State, pid: string): Ref[] {
     if (!open) Object.entries(st.ro.P).forEach(([id, h]) => id !== pid && arr(h));
     // Die Hand vom Beginn des Zugs kennt nur, wer dran ist
     if (st.players[st.turn]?.id !== pid) arr(st.ro.base?.hand);
+  }
+  if (st.mm) {
+    arr(st.mm.deck);
+    const under = st.mm.pile.length - 3;
+    st.mm.pile.forEach((_, i) => i < under && refs.push({ o: st.mm!.pile as unknown as Ref['o'], k: i }));
+    if (!open) Object.entries(st.mm.P).forEach(([id, h]) => id !== pid && arr(h));
   }
   return refs;
 }
@@ -280,6 +297,7 @@ describe('Geheimnis der Karten', () => {
     ['durak', 6, ['play', 'over']],
     ['cabo', 6, ['peek', 'play', 'end', 'over']],
     ['romme', 6, ['play', 'end', 'over']],
+    ['maumau', 6, ['play', 'end', 'over']],
   ] as const)('%s zu %i: Gäste sehen nichts Verdecktes und keinen Schlüssel', (game, n, phases) => {
     const { st, seen, kinds, found, late } = playChecked(game, n, 11);
     expect(found).toEqual([]);

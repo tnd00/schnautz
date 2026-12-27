@@ -24,6 +24,8 @@ export interface Fill {
   name: (k: string) => string | null;
   num: (k: string) => number | null;
   game: (k: string) => string | null;
+  /** Karte oder Farbe, wie sie im Spiel heißt (`H7`, `H`) */
+  raw: (k: string) => string | null;
 }
 
 /** Text mit Platzhaltern ({n}, {min}, {max}, {game} aus `g`, {p}, {on}) oder Funktion für Blickwinkel und Mehrzahl. */
@@ -297,6 +299,7 @@ function fillOf(a: RejectArgs | undefined, ctx: RejectCtx): Fill {
       const v = a?.[k];
       return typeof v === 'number' && Number.isFinite(v) ? v : null;
     },
+    raw: (k) => (typeof a?.[k] === 'string' ? a[k] : null),
     game: (k) => {
       const v = a?.[k];
       return isGame(v) ? GAME_NAME[v] : null;

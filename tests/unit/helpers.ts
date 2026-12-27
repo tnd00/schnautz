@@ -15,11 +15,13 @@ import type {
   View,
 } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
-import { GAMES, szResult } from '../../src/game/games';
+import { APP_VERSION, cmpVersion } from '../../src/content/version';
+import { GAME_SINCE, GAMES, szResult } from '../../src/game/games';
 // Das Stück Pasch trägt Logik, KI und Oberfläche ein wie am Tisch, damit alle Unit-Tests Pasch durchspielen können
 import '../../src/ui/pasch/index';
 import '../../src/ui/schocken/index';
 import '../../src/ui/romme/index';
+import '../../src/ui/maumau/index';
 // Spicker-Tisch lädt nach wie Pasch (src/ui/cabo/index.ts), die Spiellogik steht im Einstieg
 import '../../src/ui/cabo/index';
 import '../../src/ui/durak/index';
@@ -56,6 +58,9 @@ export function begin(st: State, rng?: Rng): ActResult {
 
 /** Spiele, die sich durchspielen lassen: alle, seit Pasch Logik und KI hat (Hub-Plan Stufe 1) */
 export const PLAYABLE: readonly GameKind[] = GAMES;
+
+/** Was es in dieser Version schon gibt, ohne Spiele im Bau */
+export const LIVE: readonly GameKind[] = GAMES.filter((g) => cmpVersion(GAME_SINCE[g], APP_VERSION) <= 0);
 
 /** Reproduzierbarer Zufall (LCG), damit fehlschlagende Partien nachspielbar sind. */
 export function rngF(seed: number): Rng {
@@ -275,6 +280,24 @@ export const REJECT_SAMPLES: Readonly<Record<RejectCode, RejectArgs | undefined>
   'sc.must': undefined,
   'sc.noSixes': undefined,
   'sc.lift': undefined,
+  'mm.noMatch': { top: 'HB:2' },
+  'mm.wish': { s: 'H' },
+  'mm.jackJack': undefined,
+  'mm.sevenOnly': undefined,
+  'mm.sevenJack': undefined,
+  'mm.sevenOff': undefined,
+  'mm.eightOnly': undefined,
+  'mm.drawnOnly': undefined,
+  'mm.drawn': undefined,
+  'mm.noKeep': undefined,
+  'mm.noSit': undefined,
+  'mm.pickSuit': undefined,
+  'mm.noWish': undefined,
+  'mm.lastSpecial': undefined,
+  'mm.mauEarly': undefined,
+  'mm.mauDone': undefined,
+  'mm.mauLate': undefined,
+  'mm.empty': undefined,
   'ro.drawFirst': undefined,
   'ro.drawn': undefined,
   'ro.pileEmpty': undefined,

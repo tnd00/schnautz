@@ -117,7 +117,7 @@ describe('Legen und Ziehen', () => {
     oben(st, 'SA');
     ok(st, zieh);
     expect(dran(st)).toBe('p1');
-    expect(nein(st, { type: 'mmkeep' })).toBe('any.unknown');
+    expect(nein(st, { type: 'mmkeep' })).toBe('mm.noKeep');
   });
 
   it('mm.noplay: Ziehen beendet den Zug, auch wenn die Karte passt', () => {
@@ -700,8 +700,8 @@ describe('Ende und Wertung', () => {
   });
 
   it('R11, E10: Die Notbremse zählt, niemand ist „raus“', () => {
-    expect([mmBrake(2), mmBrake(3), mmBrake(8)]).toEqual([45, 30, 30]);
-    const st = lage(['HK C10', 'C9 CA', 'D9 DA'], { n: 88 });
+    expect([2, 3, 4, 5, 8].map(mmBrake)).toEqual([60, 45, 45, 30, 30]);
+    const st = lage(['HK C10', 'C9 CA', 'D9 DA'], { n: 3 * 45 - 2 });
     leg(st, 'HK');
     expect(st.phase).toBe('play');
     oben(st, 'S10');

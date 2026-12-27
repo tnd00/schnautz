@@ -169,6 +169,19 @@ const SAMPLES: { [K in LogKind]: Omit<Extract<LogEntry, { k: K }>, 'n'> } = {
   roout: { k: 'roout', p: 'a' },
   roscore: { k: 'roscore', r: 1, by: 'a', pts: { a: 0, b: 23, c: 61 }, sum: { a: 0, b: 23, c: 61 } },
   roend: { k: 'roend', p: 'a', w: 'b' },
+  mmdeal: { k: 'mmdeal', r: 2, start: 'b', top: 'H9' },
+  mmplay: { k: 'mmplay', p: 'a', c: 'H9' },
+  mmwish: { k: 'mmwish', p: 'a', s: 'H' },
+  mmdraw: { k: 'mmdraw', p: 'a', cnt: 1 },
+  mmsit: { k: 'mmsit', p: 'a' },
+  mmpass: { k: 'mmpass', p: 'a' },
+  mmmix: { k: 'mmmix', cnt: 20 },
+  mmmau: { k: 'mmmau', p: 'a' },
+  mmforgot: { k: 'mmforgot', p: 'a', cnt: 2 },
+  mmout: { k: 'mmout', p: 'a' },
+  mmstop: { k: 'mmstop', how: 'brake' },
+  mmscore: { k: 'mmscore', r: 1, by: 'a', pts: { a: 0, b: 23, c: 61 }, sum: { a: 0, b: 23, c: 61 } },
+  mmend: { k: 'mmend', p: 'a', w: 'b' },
   dev: { k: 'dev', fx: 'confetti' },
 };
 
@@ -608,6 +621,8 @@ describe('Rückmeldestufen (levels.ts)', () => {
       cbSpyEvery: 2,
       bitoTaunt: 6,
       roStuck: 60,
+      mmChain: 4,
+      mmRhyme: 5,
       burnBig: 10,
     });
   });

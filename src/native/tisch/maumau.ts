@@ -24,6 +24,7 @@ import {
   handOf,
   late,
   MM,
+  mmHint,
   mmNews,
   mmNote,
   type Move,
@@ -47,7 +48,6 @@ import {
   type J,
   newBuilt,
   own,
-  plain,
   sceneOf,
   seatOf,
   seatsOf,
@@ -205,23 +205,24 @@ function build(v: View): Built {
   const b = newBuilt();
   const plaetze = seatsOf(v).map((p) => seat(v, p, b));
   const spec = { ...mmSpecBase, status: mmStatus, sheet: mmSheet };
-  const note = mmNote(v);
-  const news = mmNews(v);
+  const hint = mmHint(v);
   const sheet = mmSheet(v);
   b.szene = sceneOf(v, spec, plaetze, {
     mitte: middle(v, b),
     leiste: bar(v, b),
-    hinweis: note ? { text: note } : undefined,
+    hinweis: hint ? { text: hint } : undefined,
     ergebnis: sheetOf(v, b, sheet, {
       kopf: v.phase === 'end' ? 'karten' : sheet?.key === App.me ? 'hamster' : sheet?.key ? 'pokal' : 'handschlag',
       zeile: (r) => (r.tone === 'lose' ? 'hamster' : v.phase === 'over' && r.tone === 'win' ? 'krone' : undefined),
     }),
   });
   if (turns(v)) b.szene.drehung = v.mm!.rev ? -1 : 1;
-  // Unter dem Farbschild steht, wer sich was wünscht. Was ich tun kann, steht dann in der Zeile darüber
+  // Unter dem Farbschild steht, wer sich was wünscht, sonst im gewöhnlichen Zug, was passt. Besonderes steht im Hinweis
   if (v.phase === 'play' && myTurn(v)) {
-    const st = b.szene.status as J;
-    b.szene.status = { text: note || plain(mmStatus(v).main), ...(news ? { unter: news } : {}), ton: st.ton };
+    const st = { ...(b.szene.status as J) };
+    delete st.unter;
+    const unter = mmNews(v) || (hint ? '' : mmNote(v));
+    b.szene.status = unter ? { ...st, unter } : st;
   }
   return b;
 }

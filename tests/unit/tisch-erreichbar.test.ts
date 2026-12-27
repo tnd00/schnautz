@@ -285,6 +285,13 @@ function denkbar(st: State, pid: string): Action[] {
       // 14 Handkarten ergeben zu viele Auswahlen zum Durchprobieren. tisch-romme-wache.test.ts spielt stattdessen jeden
       // Zug der KI über die Szene
       return immer;
+    case 'maumau':
+      return [
+        ...immer,
+        ...(st.mm?.P[pid] ?? []).map((card): Action => ({ type: 'mmplay', card })),
+        ...(['mmdraw', 'mmkeep', 'mmsit', 'mmmau'] as const).map((type) => ({ type })),
+        ...(['C', 'S', 'H', 'D'] as const).map((s): Action => ({ type: 'mmwish', s })),
+      ];
   }
 }
 

@@ -51,7 +51,8 @@ export const MM_LINE = {
   /** Ein Bube liegt ohne Wunsch, auf den darf keiner */
   suit: (suit: string): string => `${suit}, sonst zieh eine Karte.`,
   wish: (suit: string): string => `${suit} ist gewünscht. Leg ${suit} oder zieh.`,
-  wishJack: (suit: string): string => `${suit} ist gewünscht. Ein Bube geht auch.`,
+  /** Die Farbe steht schon am Schild und darunter */
+  wishJack: 'Ein Bube geht auch.',
   seven: (n: number): string => `Leg eine 7 drauf oder zieh ${cards(n)}.`,
   sevenOff: 'Zwei Karten für dich, da hilft nichts.',
   eight: 'Leg eine 8 drauf oder setz aus.',
@@ -78,7 +79,13 @@ export const MM_SAY = {
   wish: (suit: string) => ({ text: `wünscht sich ${suit}`, mine: `wünschst dir ${suit}` }),
   wishLate: (suit: string): string => `Zeit um. Gewünscht ist ${suit}.`,
   turn: 'Andersrum! Jetzt geht es in die andere Richtung.',
-  draws: (n: number) => ({ text: `zieht ${cards(n)}`, mine: `ziehst ${cards(n)}` }),
+  draws: (n: number) =>
+    n
+      ? { text: `zieht ${cards(n)}`, mine: `ziehst ${cards(n)}` }
+      : {
+          text: 'hat Glück, es gibt keine Karten mehr zum Ziehen',
+          mine: 'hast Glück, es gibt keine Karten mehr zum Ziehen',
+        },
   chain: (n: number): string => `+${n}`,
   sits: { text: 'setzt aus', mine: 'setzt aus' },
   pass: { text: 'legt nichts und zieht nichts', mine: 'legst nichts und ziehst nichts' },
@@ -87,8 +94,8 @@ export const MM_SAY = {
   one: { text: 'hat noch eine Karte!', mine: 'hast noch eine Karte!' },
   forgot: 'Mau verpennt!',
   forgets: (n: number) => ({
-    text: `hat „Mau“ vergessen und zieht ${cards(n)}`,
-    mine: `hast „Mau“ vergessen und ziehst ${cards(n)}`,
+    text: `hat „Mau“ vergessen${n ? ` und zieht ${cards(n)}` : ', aber es gibt keine Karten mehr'}`,
+    mine: `hast „Mau“ vergessen${n ? ` und ziehst ${cards(n)}` : ', aber es gibt keine Karten mehr'}`,
   }),
   out: 'Mau-Mau!',
   outs: { text: 'hat keine Karten mehr', mine: 'hast keine Karten mehr' },

@@ -13,6 +13,8 @@ import { DEFAULT_RULES, DK_DECKS, MAX_SEATS, turnDefault } from '../../src/game/
 import { RULE_TAGS_MAX, ruleTags } from '../../src/game/games';
 import { roLogic } from '../../src/game/romme';
 import { botRomme } from '../../src/bots/romme';
+import { mmLogic } from '../../src/game/maumau';
+import { botMaumau } from '../../src/bots/maumau';
 import { registerLogic } from '../../src/game/lazy-games';
 import { scLogic } from '../../src/game/schocken';
 import { botSchocken } from '../../src/bots/schocken';
@@ -30,6 +32,8 @@ registerLogic('schocken', scLogic);
 registerBot('schocken', botSchocken);
 registerLogic('romme', roLogic);
 registerBot('romme', botRomme);
+registerLogic('maumau', mmLogic);
+registerBot('maumau', botMaumau);
 
 /** Neue Regeln je Spiel als Punkt-Pfade wie im Verzeichnis */
 const NEU: Readonly<Record<GameKind, readonly string[]>> = {
@@ -40,8 +44,17 @@ const NEU: Readonly<Record<GameKind, readonly string[]>> = {
   pasch: ['pa.save', 'pa.served', 'pa.low'],
   schocken: ['sc.doof', 'sc.ones', 'sc.nine', 'sc.three', 'sc.hand', 'sc.halves=1', 'sc.halves=2'],
   romme: ['ro.first40', 'ro.klopfen', 'ro.late', 'ro.around', 'ro.pure', 'ro.rounds=3', 'ro.rounds=5'],
+  maumau: ['mm.jack', 'mm.ace', 'mm.nine', 'mm.eight', 'mm.noplay', 'mm.noend', 'mm.rounds=1', 'mm.rounds=5'],
 };
-const SUB = { shithead: 'sh', durak: 'dk', cabo: 'cb', pasch: 'pa', schocken: 'sc', romme: 'ro' } as const;
+const SUB = {
+  shithead: 'sh',
+  durak: 'dk',
+  cabo: 'cb',
+  pasch: 'pa',
+  schocken: 'sc',
+  romme: 'ro',
+  maumau: 'mm',
+} as const;
 const GAMES = Object.keys(NEU) as GameKind[];
 
 /** Alle Schalter eines Spiels zufällig, Zahlen bleiben im Standard */

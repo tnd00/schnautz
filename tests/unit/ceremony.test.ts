@@ -24,6 +24,7 @@ import { registerUI, uiOf } from '../../src/ui/game-ui';
 import { paPlan } from '../../src/ui/pasch/ceremony';
 import tauntsRomme from '../../src/content/taunts/romme.json' with { type: 'json' };
 import { roPlan } from '../../src/ui/romme/ceremony';
+import { mmPlan } from '../../src/ui/maumau/ceremony';
 import { scPlan } from '../../src/ui/schocken/ceremony';
 
 // Das Drehbuch von Pasch steht in src/ui/pasch/ceremony.ts, das Stück trägt es beim Laden ein
@@ -70,6 +71,7 @@ describe('Drehbuch je Spiel (planOf)', () => {
       pasch: 'crown',
       schocken: 'shame',
       romme: 'shame',
+      maumau: 'shame',
     });
   });
 
@@ -85,6 +87,7 @@ describe('Drehbuch je Spiel (planOf)', () => {
     expect(look('pasch')).toEqual(['👑', 'paend', null, 'jwin_pa', 'Sieger']);
     expect(look('schocken')).toEqual(['🎩', 'scend', null, 'jwin_sc', 'Deckelkopf']);
     expect(look('romme')).toEqual(['🫏', 'roend', 'roscore', 'jwin_rm', 'Packesel']);
+    expect(look('maumau')).toEqual(['🐹', 'mmend', 'mmscore', 'jwin_rm', 'Hamster']);
     // Krönung ohne Limette (gehört Cabo), die Sprüche gibt es (Pasch-Töpfe laden mit dem Stück)
     expect(planOf('pasch')).toMatchObject({ tone: 'gold', palette: 'party' });
     const p = planOf('pasch');
@@ -106,6 +109,7 @@ describe('Drehbuch je Spiel (planOf)', () => {
       pasch: undefined,
       schocken: 'scLoserAgain',
       romme: 'roLoserAgain',
+      maumau: 'mmLoserAgain',
     });
     const pots: Record<string, readonly string[]> = {
       ...TAUNTS.screen,
@@ -159,6 +163,7 @@ describe('Wartezeit bis zur Enthüllung (revealDelayOf)', () => {
         pasch: 1200,
         schocken: scPlan.leadMs,
         romme: roPlan.leadMs,
+        maumau: mmPlan.leadMs,
       };
       expect(p.leadMs, g).toBe(eigen[g] ?? ZER_SHDONE_MS + 840);
       expect(revealDelayOf(g, [e({ k: p.endKind, p: 'c' } as Partial<LogEntry> & { k: string }, 1)], 0), g).toBe(

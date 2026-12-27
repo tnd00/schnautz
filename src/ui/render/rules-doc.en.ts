@@ -19,6 +19,7 @@ import {
   DK_HAND,
   DK_MAX_ATTACK,
   MM_BRAKE,
+  MM_BRAKE_FEW,
   MM_BRAKE_TWO,
   MM_HAND,
   MM_MAU_MS,
@@ -987,7 +988,7 @@ function rulesMaumau(r: Rules): Secs {
     sec(
       'When the deck runs out',
       'The top card of the discard pile stays, the rest gets shuffled. That can happen any number of times.',
-      `If nobody can play or draw any more, the round ends and you count. The same happens after ${num(MM_BRAKE)} turns each, or ${num(MM_BRAKE_TWO)} with two people, so nobody keeps drawing until breakfast.`,
+      `If nobody can play or draw any more, the round ends and you count. The same happens after ${num(MM_BRAKE)} turns each, ${num(MM_BRAKE_FEW)} with up to ${num(MM_TWO_DECKS - 1)} people and ${num(MM_BRAKE_TWO)} with two. That way nobody keeps drawing until breakfast.`,
     ),
     sec(
       'The AI',

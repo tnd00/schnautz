@@ -64,7 +64,11 @@ export const mmBar: Readonly<Record<string, (v: View) => Move>> = {
 export function mmTap(act: string, t: HTMLElement): boolean {
   const v = App.view;
   if (!v?.mm || v.game !== 'maumau' || !act.startsWith('mm')) return false;
-  // Der letzte Zug ist noch unterwegs
+  // „Mau!“ hat seinen eigenen Platz und vier Sekunden: Es wartet nicht auf den Zug, der noch unterwegs ist
+  if (act === 'mmmau') {
+    mmGo(mauMove(v), ['#table [data-act="mmmau"]']);
+    return true;
+  }
   if (App.busy) return true;
   if (act === 'mmcard') {
     const c = (t.dataset.fk ?? '').replace(/^hand:/, '');
@@ -74,8 +78,7 @@ export function mmTap(act: string, t: HTMLElement): boolean {
   } else if (act === 'mmdeck') mmGo(drawMove(v), ['#center .deck[data-k="deck"]']);
   else if (act === 'mmpile') mmGo(playMove(v), ['#center .mmpile']);
   else if (Object.hasOwn(mmBar, act)) {
-    // „Mau!“ hat seinen eigenen Platz und vier Sekunden, dort hält nichts auf
-    if (act === 'mmmau' || !barGuard(act)) mmGo(mmBar[act](v), [`#table [data-act="${act}"]`]);
+    if (!barGuard(act)) mmGo(mmBar[act](v), [`#table [data-act="${act}"]`]);
   } else return false;
   return true;
 }

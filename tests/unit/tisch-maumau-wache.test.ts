@@ -17,6 +17,7 @@ import { App } from '../../src/ui/app';
 import { LS } from '../../src/ui/storage';
 import { hideShithead } from '../../src/ui/ceremony';
 import '../../src/ui/maumau/index';
+import { mmTap } from '../../src/ui/maumau/input';
 import { mmReset } from '../../src/ui/maumau/logic';
 import { mmSays } from '../../src/ui/maumau/say';
 import { rngF } from './helpers';
@@ -347,7 +348,7 @@ describe('Mau-Mau am nativen Tisch', () => {
   }, 120_000);
 
   it('Wunsch: erst „?“ und vier Farben mit ihrer Zahl, dann Schild und Satz, nach dem Bedienen nichts mehr', () => {
-    const st = lage(['CB SK DA H8', 'HK CD D8', 'D10 H10']);
+    const st = lage(['CB SK DA H8', 'HK CD D8', 'D10 H10 S9']);
     leg(st, 'CB');
     let s = blick(st, 'h', 'farbe');
     expect(zone(s, 'pile')).toMatchObject({ text: '?' });
@@ -361,9 +362,11 @@ describe('Mau-Mau am nativen Tisch', () => {
     ok(st, { type: 'mmwish', s: 'H' });
     s = blick(st, 'p1', 'wunsch');
     expect(zone(s, 'pile')).toMatchObject({ text: 'Herz', symbol: 'herz' });
-    expect(s.status).toMatchObject({ unter: 'Mia wünscht sich Herz', ton: 'dran' });
+    expect(s.status).toMatchObject({ text: 'Du bist dran.', unter: 'Mia wünscht sich Herz', ton: 'dran' });
+    expect(s.hinweis).toBeUndefined();
     leg(st, 'HK');
-    s = blick(st, 'p1');
+    s = blick(st, 'p2');
+    expect(s.status).toMatchObject({ unter: 'Herz oder König, sonst zieh eine Karte.' });
     expect(zone(s, 'pile').symbol ?? zone(s, 'pile').text).toBeUndefined();
   });
 
@@ -401,6 +404,76 @@ describe('Mau-Mau am nativen Tisch', () => {
     s = blick(st, 'h');
     expect(knoepfe(s)).toEqual([]);
     expect((plaetze(s)[0] as unknown as J).etikett).toMatchObject({ text: 'Mau!', art: 'ruft' });
+  });
+
+  it('„Mau!“ wartet am Web-Tisch nicht auf den Zug, der noch unterwegs ist, andere Tipps schon', () => {
+    const st = lage(['HK C10', 'C9 CA D8', 'D9 DA']);
+    leg(st, 'HK');
+    zeige(structuredClone(sicht(st, 'h')), 'h');
+    sent = [];
+    App.busy = true;
+    expect(mmTap('mmdraw', {} as HTMLElement)).toBe(true);
+    expect(sent).toEqual([]);
+    expect(mmTap('mmmau', {} as HTMLElement)).toBe(true);
+    expect(sent).toEqual([{ type: 'mmmau' }]);
+  });
+
+  it('Meldungen: keine „0 Karten“, und „gleich noch mal dran“ liest nur, wer mitspielt', () => {
+    const sagt = (st: State, ich: string, k: string): string => {
+      zeige(structuredClone(sicht(st, ich)), ich);
+      net.emit.mockClear();
+      const v = App.view!;
+      const e = v.log.filter((x) => x.k === k).pop()!;
+      // Die Stufe kann ein Spruch heben, gemeldet wird in jedem Fall
+      mmSays({ v, prev: v, fresh: [e], me: ich } as never, e);
+      const m = net.emit.mock.calls.at(-1)?.[1] as { text: string } | undefined;
+      return m?.text ?? '';
+    };
+    const leer = lage(['HK C10', 'H10 SD', 'D9 DA'], { pile: 'H7', deck: '', pen: 2 });
+    ok(leer, { type: 'mmdraw' });
+    expect(sagt(leer, 'p1', 'mmdraw')).toBe('hat Glück, es gibt keine Karten mehr zum Ziehen');
+    const zwei = lage(['H8 CK CA', 'S7 CD']);
+    zwei.phase = 'lobby';
+    expect(addPlayer(zwei, 'z', 'Zoe')).toBeNull();
+    zwei.phase = 'play';
+    leg(zwei, 'H8');
+    expect(sagt(zwei, 'h', 'mmsit')).toBe('P1 setzt aus, du bist gleich noch mal dran.');
+    expect(sagt(zwei, 'z', 'mmsit')).toBe('setzt aus');
+  });
+
+  it('Zeile über der Hand: Übliches steht nur unter dem Status, Besonderes nur im Hinweis, der Status bleibt', () => {
+    const drei = 'H9 C9 C10';
+    const faelle: [string, ReturnType<typeof lage>, string | undefined, string | undefined][] = [
+      ['gewöhnlich', lage([drei, 'CA', 'DA'], { pile: 'HA' }), 'Herz oder Ass, sonst zieh eine Karte.', undefined],
+      ['Bube ohne Wunsch', lage([drei, 'CA', 'DA'], { pile: 'HB' }), 'Herz, sonst zieh eine Karte.', undefined],
+      ['Farbe wählen', lage([drei, 'CA', 'DA'], { pile: 'HB', pick: true }), undefined, 'Such dir eine Farbe aus.'],
+      [
+        'Ziehpflicht',
+        lage([drei, 'CA', 'DA'], { pile: 'H7', pen: 2 }),
+        undefined,
+        'Leg eine 7 drauf oder zieh 2 Karten.',
+      ],
+      ['Aussetzen', lage([drei, 'CA', 'DA'], { pile: 'H8', skip: true }), undefined, 'Leg eine 8 drauf oder setz aus.'],
+      [
+        'nach dem Ass',
+        lage([drei, 'CK', 'DA'], { pile: 'HA', more: true }),
+        undefined,
+        'Noch eine Karte, das Ass will Gesellschaft.',
+      ],
+      ['Mau', lage(['H9 C9', 'CA', 'DA'], { pile: 'HA' }), undefined, 'Denk an „Mau“!'],
+    ];
+    for (const [name, st, unter, hinweis] of faelle) {
+      const s = blick(st, 'h');
+      expect((s.status as J).text, name).toBe('Du bist dran.');
+      expect((s.status as J).unter, name).toBe(unter);
+      expect((s.hinweis as J | undefined)?.text, name).toBe(hinweis);
+    }
+    const bube = lage(['CB SK DA H8', 'HB CD D8', 'D10 H10'], {}, { jack: true });
+    leg(bube, 'CB');
+    ok(bube, { type: 'mmwish', s: 'H' });
+    const s = blick(bube, 'p1');
+    expect(s.hinweis).toEqual({ text: 'Ein Bube geht auch.' });
+    expect(s.status).toMatchObject({ text: 'Du bist dran.', unter: 'Mia wünscht sich Herz' });
   });
 
   it('Gezogen und passt: Sie ist gewählt, ein Tipp auf die Ablage legt sie', () => {
