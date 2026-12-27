@@ -210,6 +210,7 @@ export const COSM_STD: Readonly<Record<CosmListArt, Readonly<Record<string, stri
     bombe: 'tomato',
     eselsmuetze: 'tomato',
     becher: 'tomato',
+    wolle: 'tomato',
   },
   emote: {
     '🥳': '👏',

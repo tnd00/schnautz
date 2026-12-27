@@ -132,6 +132,7 @@ import wurf_kuerbis from '../assets/sfx/wurf-kuerbis.mp3';
 import wurf_bombe from '../assets/sfx/wurf-bombe.mp3';
 import wurf_eselsmuetze from '../assets/sfx/wurf-eselsmuetze.mp3';
 import wurf_becher from '../assets/sfx/wurf-becher.mp3';
+import wurf_wolle from '../assets/sfx/wurf-wolle.mp3';
 import type { SampleName } from './samples';
 
 export const URLS: Readonly<Record<SampleName, string>> = {
@@ -267,6 +268,7 @@ export const URLS: Readonly<Record<SampleName, string>> = {
   wurf_bombe,
   wurf_eselsmuetze,
   wurf_becher,
+  wurf_wolle,
 };
 
 /** Lautstärke je Aufnahme, damit alle ungefähr gleich laut wirken */
@@ -455,4 +457,5 @@ export const GAIN: Readonly<Record<SampleName, number>> = {
   wurf_bombe: 1,
   wurf_eselsmuetze: 1,
   wurf_becher: 1,
+  wurf_wolle: 1,
 };

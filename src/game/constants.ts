@@ -105,6 +105,7 @@ export const TOSS_ALL: readonly TossItem[] = [
   'bombe',
   'eselsmuetze',
   'becher',
+  'wolle',
 ];
 /** Kosmetik fliegt als Bild (src/ui/toss.ts), das Zeichen steht nur noch in Textzeilen (Dev-Menü) */
 export const TOSS_ICON: Readonly<Record<TossItem, string>> = {
@@ -126,6 +127,7 @@ export const TOSS_ICON: Readonly<Record<TossItem, string>> = {
   bombe: '💣',
   eselsmuetze: '🫏',
   becher: '🥤',
+  wolle: '🧶',
 };
 /** Soundboard in fester Reihenfolge */
 export const SOUNDS: readonly string[] = ['horn', 'roll', 'ooh', 'clap', 'sad', 'crick'];

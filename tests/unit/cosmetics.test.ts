@@ -74,7 +74,7 @@ describe('Katalog der Kosmetik (W38)', () => {
     // Die Stelle in cosmIds ist die Kennung in den Listen am Platz und in der App. Neue Items nur hinten anhängen, nie
     // umstellen, nie etwas vom Standard nach vorn ziehen. Das gilt für alle Arten (Test darüber für die übrigen)
     expect(cosmIds('wurf')).toEqual(
-      'tomato egg poo crown heart bunny gummihuhn konfetti wasserbombe torte schneeball pokal melone sternschnuppe kuerbis bombe eselsmuetze becher'
+      'tomato egg poo crown heart bunny gummihuhn konfetti wasserbombe torte schneeball pokal melone sternschnuppe kuerbis bombe eselsmuetze becher wolle'
         .split(' ')
         .map((n) => `wurf.${n}`),
     );
@@ -102,6 +102,7 @@ describe('Katalog der Kosmetik (W38)', () => {
       'wurf.bombe': [15, 'episch'],
       'wurf.eselsmuetze': [16, 'selten'],
       'wurf.becher': [17, 'episch'],
+      'wurf.wolle': [18, 'episch'],
       'emote.asse': [22, 'episch'],
       'emote.joker': [23, 'episch'],
       'avatar.narr': [56, 'episch'],
@@ -139,9 +140,9 @@ describe('Seltenheit (r wie im Katalog der App)', () => {
     const extra: Partial<Record<CosmArt, number[]>> = {
       design: [3, 3, 1, 0],
       karten: [5, 4, 2, 0],
-      // Meister und Laden (27.12.2026): Bombe, Becher, Asse, Joker, Narr, Närrin, Weltall episch, Eselsmütze selten
+      // Meister und Laden (27.12.2026): Bombe, Becher, Wollknäuel, Asse, Joker, Narr, Närrin, Weltall episch, Eselsmütze selten
       wuerfel: [3, 2, 2, 0],
-      wurf: [4, 5, 5, 2],
+      wurf: [4, 5, 6, 2],
       avatar: [6, 16, 11, 5],
       emote: [3, 4, 6, 1],
       klang: [3, 2, 2, 0],
@@ -265,7 +266,7 @@ describe('Aktion cosm und Ansicht', () => {
       avatar: '🌶️',
     });
     // Der Zustand beim Gastgeber bleibt unberührt
-    expect(st.players[1].cosm?.wurf).toBe('0123456789abcdefgh');
+    expect(st.players[1].cosm?.wurf).toBe('0123456789abcdefghi');
   });
 
   it('8 Plätze mit voller Ausrüstung passen in die Ansicht, in der Lobby die eigene und fremde Avatare', () => {

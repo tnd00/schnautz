@@ -136,7 +136,8 @@ export type SampleName =
   | 'wurf_kuerbis'
   | 'wurf_bombe'
   | 'wurf_eselsmuetze'
-  | 'wurf_becher';
+  | 'wurf_becher'
+  | 'wurf_wolle';
 
 /**
  * Kosmetik (W38): Diese Aufnahmen laden nicht beim ersten Tipp, sondern erst, wenn jemand am Tisch sie besitzt
@@ -166,6 +167,7 @@ const LAZY: ReadonlySet<SampleName> = new Set([
   'wurf_bombe',
   'wurf_eselsmuetze',
   'wurf_becher',
+  'wurf_wolle',
 ]);
 
 /** Klänge, die oft hintereinander kommen, bekommen leicht wechselnde Tonhöhe, damit sie nicht maschinell wirken */

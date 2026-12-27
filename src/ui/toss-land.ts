@@ -7,12 +7,13 @@
  */
 import type { TossItem } from '../game/types';
 
-const PIC = import.meta.glob<string>('../assets/cosmetics/{wurf,aufschlag}/*.webp', {
+const PIC = import.meta.glob<string>('../assets/cosmetics/{wurf,aufschlag,rolle}/*.webp', {
   eager: true,
   query: '?url',
   import: 'default',
 });
-const pic = (dir: 'wurf' | 'aufschlag', item: TossItem): string => PIC[`../assets/cosmetics/${dir}/${item}.webp`] ?? '';
+const pic = (dir: 'wurf' | 'aufschlag' | 'rolle', item: TossItem): string =>
+  PIC[`../assets/cosmetics/${dir}/${item}.webp`] ?? '';
 
 /** Art der Landung je Ding (wahl-5.html, DINGE Spalte 7) */
 type Art = 'klecks' | 'aufsetzen' | 'herz' | 'hase' | 'huhn' | 'konfetti';
@@ -35,6 +36,7 @@ export const ART: Readonly<Record<TossItem, Art>> = {
   bombe: 'klecks',
   eselsmuetze: 'aufsetzen',
   becher: 'klecks',
+  wolle: 'klecks',
 };
 
 /** Klecks: Dauer, Rutschen nach unten, Ende (1 zerläuft, sonst Wachsen beim Versickern oder Zerstäuben). wahl-5.html KLECKS */
@@ -52,6 +54,8 @@ const KLECKS: Partial<Record<TossItem, readonly [dur: number, rutsch: number, en
   // Meister-Items (27.12.2026), Werte aus docs/meister-items.md der App: Bombe und Becher liegen so lange wie ihr Klang
   bombe: [3400, 0, 1.2],
   becher: [3200, 0, 1.1],
+  // Meister Mau-Mau (27.12.2026), Werte aus lieferung/wolle/EINBAU.md, in der App gleich
+  wolle: [3000, 0, 1.06],
 };
 /** Farben der Spritzer und Funken. wahl-5.html TEILCHEN (krone und pokal sind die Funken) */
 const TEILCHEN: Partial<Record<TossItem, readonly string[]>> = {
@@ -69,6 +73,7 @@ const TEILCHEN: Partial<Record<TossItem, readonly string[]>> = {
   bombe: ['#ff7a28', '#ffbe5a', '#4a4a55'],
   eselsmuetze: ['#9a9aa8', '#ffb3c7'],
   becher: ['#9a4a22', '#ffffff', '#f3d9b0'],
+  wolle: ['#1c9a98', '#4cc4bd', '#0f6f70'],
 };
 /** wahl-5.html KONFETTI */
 const KONFETTI = ['#ff5a78', '#3ec7c2', '#7c5cff', '#ff9a3c', '#ffffff'];
@@ -96,6 +101,7 @@ export const LAND_MS: Readonly<Record<TossItem, number>> = {
   bombe: 3400,
   eselsmuetze: 2800,
   becher: 3200,
+  wolle: 3000,
 };
 
 /** wahl-5.html tf(dx, dy, s, r), Wege mal k */
@@ -171,6 +177,47 @@ export function wobble(el: Element | null): void {
       { transform: 'none' },
     ],
     { duration: 300, composite: 'add' },
+  );
+}
+
+/**
+ * Das Wollknäuel rollt auf gerader Linie zum Ziel, statt zu fliegen, und zieht einen Faden hinter sich her (Zahlen aus
+ * lieferung/wolle/EINBAU.md, in der App gleich). Das Bild dreht sich allein, der Schatten bleibt darunter liegen.
+ */
+export function roll(el: HTMLElement, dx: number, dy: number, fade: boolean, ms: number): Animation {
+  const weg = Math.hypot(dx, dy);
+  const t: KeyframeAnimationOptions = { duration: ms, easing: 'cubic-bezier(.25,.1,.7,.9)', fill: 'forwards' };
+  const teil = (tag: 'i' | 'img', css: string, von: Keyframe, bis: Keyframe): HTMLElement => {
+    const x = document.createElement(tag);
+    x.style.cssText = `position:absolute;left:50%;top:50%;${css}`;
+    el.append(x);
+    x.animate([von, bis], t);
+    return x;
+  };
+  el.replaceChildren();
+  // Der Faden hängt am Knäuel, wächst also rückwärts bis zu seinem Anfang
+  teil(
+    'i',
+    `width:${weg}px;height:3px;margin-top:14.5px;border-radius:2px;background:#1c9a98;transform-origin:0 50%;rotate:${Math.atan2(-dy, -dx)}rad`,
+    { scale: '0 1' },
+    { scale: '1 1' },
+  );
+  const da: Keyframe = { opacity: 1 };
+  teil('i', 'width:36px;height:12px;margin:14px 0 0 -18px;border-radius:50%;background:rgb(0 0 0/.4)', da, da);
+  const bild = teil(
+    'img',
+    'width:44px;height:44px;margin:-22px 0 0 -22px',
+    { rotate: '0deg' },
+    { rotate: `${(dx < 0 ? -1 : 1) * Math.min(weg * 2.65, 1080)}deg` },
+  ) as HTMLImageElement;
+  bild.src = pic('rolle', 'wolle');
+  bild.alt = '';
+  return el.animate(
+    [
+      { transform: 'translate(0, 0)', opacity: 1 },
+      { transform: `translate(${dx}px, ${dy}px)`, opacity: fade ? 0 : 1 },
+    ],
+    t,
   );
 }
 

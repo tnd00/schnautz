@@ -2,12 +2,12 @@
  * Landung der Wurfdinge (src/ui/toss-land.ts) nach der Vorlage wahl-5.html: jedes Ding hat Art, Dauer und Bild, Kleckse
  * ihr Aufschlagbild, Körper nur Klecks und Aufsetzen. Zeiten aus der Vorlage, k skaliert nur Größen und Wege.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { TOSS_ALL } from '../../src/game/constants';
-import { ART, bodyOf, LAND_MS } from '../../src/ui/toss-land';
+import { ART, bodyOf, LAND_MS, roll } from '../../src/ui/toss-land';
 
 describe('Landung der Wurfdinge', () => {
-  it('jedes Wurfding hat eine Art und eine Dauer, Krone, Pokal und Eselsmütze setzen auf, elf sind Kleckse', () => {
+  it('jedes Wurfding hat eine Art und eine Dauer, Krone, Pokal und Eselsmütze setzen auf, zwölf sind Kleckse', () => {
     for (const it of TOSS_ALL) {
       expect(ART[it], it).toBeTruthy();
       expect(LAND_MS[it], it).toBeGreaterThanOrEqual(1500);
@@ -27,6 +27,7 @@ describe('Landung der Wurfdinge', () => {
         'kuerbis',
         'bombe',
         'becher',
+        'wolle',
       ].sort(),
     );
     expect(ART.crown).toBe('aufsetzen');
@@ -48,6 +49,7 @@ describe('Landung der Wurfdinge', () => {
       kuerbis: 2600,
       bombe: 3400,
       becher: 3200,
+      wolle: 3000,
     };
     for (const [it, ms] of Object.entries(dur)) {
       const b = bodyOf(it as never, 1, false)!;
@@ -72,5 +74,36 @@ describe('Landung der Wurfdinge', () => {
     expect(JSON.stringify(a.frames)).toContain('calc(-50% + 28px)');
     const q = bodyOf('crown', 1, true)!;
     expect(q.frames.every((f) => !('transform' in f))).toBe(true);
+  });
+
+  it('Das Wollknäuel rollt geradeaus: Der Faden reicht bis zum Start, nur das Bild dreht sich, höchstens dreimal', () => {
+    const fn = vi.fn((_f: Keyframe[], _o: KeyframeAnimationOptions) => ({}) as Animation);
+    const el = (): HTMLElement => {
+      const kinder: HTMLElement[] = [];
+      const x = { style: { cssText: '' }, kinder, animate: fn, append: (k: HTMLElement) => kinder.push(k) };
+      return Object.assign(x, { replaceChildren: () => (kinder.length = 0) }) as unknown as HTMLElement;
+    };
+    vi.stubGlobal('document', { createElement: el });
+    for (const [dx, dy, grad] of [
+      [30, 40, 132.5],
+      [-30, 40, -132.5],
+      [600, 800, 1080],
+    ]) {
+      fn.mockClear();
+      const k = el();
+      roll(k, dx, dy, false, 650);
+      const [faden, , bild] = (k as unknown as { kinder: HTMLElement[] }).kinder;
+      expect(faden.style.cssText).toContain(`width:${Math.hypot(dx, dy)}px`);
+      // Vom Ziel zurück zum Start
+      expect(faden.style.cssText).toContain(`rotate:${Math.atan2(-dy, -dx)}rad`);
+      expect((bild as HTMLImageElement).src).toMatch(/rolle\/wolle/);
+      const drehung = fn.mock.calls.map(([f]) => f[1].rotate).filter(Boolean);
+      expect(drehung).toEqual([`${grad}deg`]);
+      const weg = fn.mock.calls.at(-1)![0];
+      expect(weg.map((f) => f.transform)).toEqual(['translate(0, 0)', `translate(${dx}px, ${dy}px)`]);
+      for (const [, o] of fn.mock.calls)
+        expect(o).toMatchObject({ duration: 650, easing: 'cubic-bezier(.25,.1,.7,.9)' });
+    }
+    vi.unstubAllGlobals();
   });
 });

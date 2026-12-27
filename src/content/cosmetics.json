@@ -182,6 +182,10 @@
       {
         "id": "wurf.becher",
         "r": "episch"
+      },
+      {
+        "id": "wurf.wolle",
+        "r": "episch"
       }
     ]
   },
