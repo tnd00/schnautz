@@ -212,7 +212,13 @@ describe('Zwischenbilder in der Szene', () => {
     GI.show = null;
     const nach = bild(st, 'h', 'futsch').s;
     expect(platz(nach, 'h').zustaende).toContain('raus');
-    expect(JSON.stringify(platz(nach, 'h').zonen).match(/"blass":true/g)).toHaveLength(3);
+    // Das Paar bleibt kräftig (GZ2)
+    const teile = platz(nach, 'h').zonen[0].felder!.map((f) => f.teile[0] as Teil & { blass?: true });
+    expect(teile.map((x) => [x.bild, !!x.blass])).toEqual([
+      ['z5', true],
+      ['z8', false],
+      ['z8', false],
+    ]);
     expect(platz(nach, 'h').etikett).toMatchObject({ text: 'futsch' });
   });
 
@@ -269,6 +275,36 @@ describe('Zielwahl', () => {
   });
 });
 
+describe('Zurückgelegte Sonderkarten (GZ3)', () => {
+  it('liegen sichtbar in der Mitte, bis sie verteilt sind, auch während die doppelte Karte liegt', () => {
+    const st = tisch(3, 'z5 z6 z7');
+    nimm(st, 'drei');
+    gib(st, 'p1');
+    nimm(st, 'heim');
+    const danach = (s: J): Zone | undefined => ((s.mitte as J).zonen as Zone[]).find((z) => z.id === 'danach');
+    let s = bild(st, 'h', 'danach').s;
+    expect(danach(s)!.teile!.map((x) => x.bild)).toEqual(['heim']);
+    expect((s.mitte as J).sag).toContain('danach: Feierabend');
+    nimm(st, 'z2');
+    const prev = sicht(st);
+    nimm(st, 'z6');
+    const v = sicht(st);
+    GI.show = {
+      frames: giFrames(
+        prev,
+        v,
+        v.log.filter((e) => e.n > prev.n),
+      ),
+      i: 0,
+      prev,
+    };
+    expect(danach(bild(st, 'h').s)!.teile!.map((x) => x.bild)).toEqual(['heim']);
+    GI.show = null;
+    s = bild(st, 'h').s;
+    expect(danach(s)).toBeUndefined();
+  });
+});
+
 describe('Vorwahl', () => {
   const warte = (): State => tisch(3, 'z5 z6 z7');
   const seh = (st: State, ich = 'p1') => bild(st, ich);
@@ -321,6 +357,11 @@ describe('Vorwahl', () => {
     preStep(seh(zwei, 'p2').v);
     expect(GI.pre).toBeNull();
     expect(text(seh(zwei, 'p2').s)).toBe(GI_LINE.cleared);
+    // GZ4: Schickt mich danach jemand heim, gibt es nichts mehr zu wählen
+    nimm(zwei, 'heim');
+    gib(zwei, 'p2');
+    preStep(seh(zwei, 'p2').v);
+    expect(text(seh(zwei, 'p2').s)).not.toBe(GI_LINE.cleared);
 
     const drei = warte();
     tipp(seh(drei, 'p2'), 'gipredraw');

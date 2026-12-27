@@ -55,7 +55,7 @@
   & .girow:has(.gic:nth-child(11)) {
     --n: 15;
   }
-  & .girow[data-s='bust'] .gic {
+  & .girow[data-s='bust'] .gic:not(.bad, .twin) {
     filter: var(--tb-card-dim);
   }
   & .opp .girow {

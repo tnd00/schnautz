@@ -35,6 +35,7 @@ export const GI_UI = {
   keep: (n: number): string => (n === 1 ? 'Einen Punkt sichern' : `${n} Punkte sichern`),
   queued: 'vorgemerkt',
   left: (n: number): string => `noch ${n}`,
+  later: 'danach',
   who: 'Wer bekommt sie?',
   whoHeim: 'Wer hat Feierabend?',
   whoDrei: 'Wer bekommt Nachschlag?',

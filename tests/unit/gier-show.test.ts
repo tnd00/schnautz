@@ -1,7 +1,7 @@
 /* Zwischenbilder für den Tisch (src/game/gier-show.ts) */
 import { describe, expect, it, vi } from 'vitest';
 import { botGier } from '../../src/bots/gier';
-import { giLogic, giPts } from '../../src/game/gier';
+import { giDeck, giHeld, giLogic, giPts, giRules } from '../../src/game/gier';
 import { GI_CARD_MS, GI_GONE_MS, GI_HOLD_MS, giFrames, giShowMs, type GiFrame } from '../../src/game/gier-show';
 import type { State, View } from '../../src/game/types';
 import './helpers';
@@ -115,6 +115,13 @@ describe('Zwischenbilder', () => {
         expect(giShowMs(st.log.filter((e) => e.n > vor.n))).toBeGreaterThanOrEqual(
           all.reduce((ms, b) => ms + (b.ms === GI_GONE_MS && vor.phase !== 'end' ? 0 : b.ms), 0),
         );
+        // Karten kommen nur aus dem Stapel heraus, zurück geht es allein beim Mischen (GZ1)
+        const stapel = [gi(vor), ...all.map((b) => b.gi), gi(st)].map((S) => giDeck(S, giRules(st)).length);
+        if (!log(st, vor.n).some((e) => e.k === 'gimix'))
+          stapel.slice(1).forEach((x, i) => expect(x, `Seed ${seed}`).toBeLessThanOrEqual(stapel[i]));
+        // Wartende Sonderkarten bleiben auch im ersten Zwischenbild liegen (GZ3)
+        if (all[0]?.ms === GI_HOLD_MS && vor.phase === 'play')
+          expect(all[0].gi.todo.flatMap(giHeld)).toEqual(expect.arrayContaining(gi(vor).todo.flatMap(giHeld)));
         const reihen = [gi(vor), ...all.map((b) => b.gi), gi(st)].map((S) =>
           Object.entries(S.P).flatMap(([id, P]) =>
             [...P.c, ...(P.pig ? [P.pig] : []), ...(P.bad ? [P.bad] : [])].map((c) => ({ id, c })),

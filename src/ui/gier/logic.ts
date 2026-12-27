@@ -3,7 +3,7 @@
  * Vorwahl und die Zeile am eigenen Platz. Web-Tisch und Szene der App (src/native/tisch/gier.ts) lesen beide von hier.
  * Gründe kommen aus giWhyNot, dem auch der Gastgeber folgt.
  */
-import { giDeck, giMust, giNums, giOf, giPts, giRules, giWhyNot } from '../../game/gier';
+import { giDeck, giHeld, giMust, giNums, giOf, giPts, giRules, giWhyNot } from '../../game/gier';
 import { GI_ALL, giKey, giKind } from '../../game/gier-karten';
 import type { GiFrame } from '../../game/gier-show';
 import type { GiAction, GiSeat, GiState } from '../../game/gier-typen';
@@ -88,6 +88,8 @@ export function openCard(v: View): { c: string; left?: number; to?: string } | n
   // Welche der drei Karten es war, steht nicht im Stand, für das Bild ist es gleich
   return must ? { c: 'drei:0', left: must.left, to: must.p } : null;
 }
+/** Sonderkarten, die erst nach dem Nachschlag an die Reihe kommen */
+export const waiting = (v: View): string[] => (v.phase === 'play' ? (giOf(v)?.todo ?? []).flatMap(giHeld) : []);
 /** Muss ich gerade ein Ziel wählen? */
 export const picking = (v: View): boolean => myTurn(v) && !!giOf(v)?.ask;
 export const canPick = (v: View, id: string): Reject | null => why(v, { type: 'gipick', to: id });
@@ -159,7 +161,7 @@ export function giSpecial(v: View): string {
   const S = giOf(v);
   const P = mine(v);
   if (!S || !P || v.phase !== 'play') return '';
-  if (!myTurn(v)) return GI.gone ? GI_LINE.cleared : '';
+  if (!myTurn(v)) return GI.gone && canPre(v) ? GI_LINE.cleared : '';
   if (S.ask) return GI_LINE[giKind(S.ask.c).tut ?? 'heim'];
   const must = giMust(S);
   if (must) return GI_LINE.must(null, must.left);

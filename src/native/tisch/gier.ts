@@ -35,6 +35,7 @@ import {
   shown,
   stopMove,
   sumOf,
+  waiting,
 } from '../../ui/gier/logic';
 import { giSheet } from '../../ui/gier/sheet';
 import { giStatus } from '../../ui/gier/status';
@@ -81,6 +82,8 @@ function row(v: View, id: string): J {
   if (!P) return { id: `${id}:reihe`, art: 'auslage', zeile: true, sag: GI_UI.notIn, felder: [] };
   const n = roundPts(v, id);
   const cards = rowOf(P);
+  // Wer futsch ist: Nur das doppelte Paar bleibt kräftig, daran lag es
+  const pale = (c: string): boolean => P.s === 'bust' && (!P.bad || giKey(c) !== giKey(P.bad));
   return {
     id: `${id}:reihe`,
     art: 'auslage',
@@ -89,7 +92,7 @@ function row(v: View, id: string): J {
     wert: { art: 'punkte', zahl: n, text: GI_UI.roundPts(n) },
     felder: cards.map((c) => ({
       id: `${id}:${c}`,
-      teile: [{ ...giTeil(c), ...(P.s === 'bust' ? { blass: true } : {}) }],
+      teile: [{ ...giTeil(c), ...(pale(c) ? { blass: true } : {}) }],
     })),
   };
 }
@@ -125,6 +128,7 @@ function middle(v: View, b: Built): J {
   if (!S) return { sag: '', zonen: [] };
   const say = giSays(v);
   const o = openCard(v);
+  const w = waiting(v);
   const n = deckCount(v);
   const draw = myTurn(v) && !S.ask;
   if (draw)
@@ -135,7 +139,7 @@ function middle(v: View, b: Built): J {
   const titel = GI_UI.round(S.r);
   return {
     titel,
-    sag: [titel, say.deck, say.card].filter(Boolean).join('. '),
+    sag: [titel, say.deck, say.card, say.later].filter(Boolean).join('. '),
     zonen: [
       {
         ...{ id: 'deck', art: 'stapel', sag: say.deck, teile: [], anzahl: n },
@@ -147,6 +151,14 @@ function middle(v: View, b: Built): J {
             {
               ...{ id: 'offen', art: 'stapel', sag: say.card, teile: [giTeil(o.c, `offen:${o.c}`)], anzahl: 1 },
               ...(o.left === undefined ? {} : { text: GI_UI.left(o.left) }),
+            },
+          ]
+        : []),
+      ...(w.length
+        ? [
+            {
+              ...{ id: 'danach', art: 'stapel', sag: say.later, text: GI_UI.later, anzahl: w.length },
+              teile: w.map((c) => giTeil(c, `danach:${c}`)),
             },
           ]
         : []),

@@ -28,6 +28,7 @@ export const GI_UI = {
   keep: (n: number): string => `Keep ${pts(n)}`,
   queued: 'queued',
   left: (n: number): string => `${n} to go`,
+  later: 'up next',
   who: 'Who gets it?',
   whoHeim: "Who's going home?",
   whoDrei: 'Who gets an extra helping?',

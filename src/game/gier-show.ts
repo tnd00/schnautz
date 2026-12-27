@@ -6,7 +6,7 @@
  * Alle drei Ausgänge halten gleich lange, sonst verriete die Pause das Ergebnis. Gehen Karten weg und kommen im selben
  * Schub neue, liegt ein Bild dazwischen: Die App paart Karten über ihr Bild, eine flöge sonst von Reihe zu Reihe.
  */
-import { giOf } from './gier';
+import { giHeld, giOf, giSeen } from './gier';
 import type { GiLog, GiSeat, GiState } from './gier-typen';
 import type { LogEntry, Table } from './types';
 
@@ -30,6 +30,8 @@ const copy = (S: GiState): GiState => ({
   ...S,
   P: Object.fromEntries(Object.entries(S.P).map(([id, P]) => [id, { ...P, c: [...P.c] }])),
   sum: { ...S.sum },
+  used: [...S.used],
+  todo: S.todo.map((d) => (d.k === 'take' ? { ...d, held: [...d.held] } : d)),
 });
 
 /** Was der nächste Eintrag nach einer Karte daraus macht */
@@ -41,6 +43,15 @@ function lay(P: GiSeat, c: string, double: boolean): void {
   else P.c.push(c);
 }
 
+/** Eine der Pflichtkarten ist genommen, `c` wartet, wenn es eine Sonderkarte ist. Danach wie im Kern: verteilen */
+function took(S: GiState, p: string, c: string): void {
+  const d = S.todo[0];
+  if (d?.k !== 'take' || d.p !== p) return;
+  d.left--;
+  if (/^[hd]/.test(c)) d.held.push(c);
+  if (d.left < 1) S.todo.splice(0, 1, ...d.held.map((x) => ({ k: 'give' as const, p, c: x })));
+}
+
 /** Die Karte liegt offen in der Mitte, zu wählen gibt es nichts */
 function flash(S: GiState, c: string, see: (ms: number) => void): void {
   S.ask = { c, to: [] };
@@ -50,6 +61,10 @@ function flash(S: GiState, c: string, see: (ms: number) => void): void {
 
 /** Spielt die Einträge auf `S` nach und meldet jedes Zwischenbild. Nur was vor jemandem liegt, der Rest bleibt alt */
 function replay(S: GiState, all: readonly GiLog[], see: (ms: number) => void): void {
+  // Wer einmal aus dem Stapel ist, kommt erst mit dem Mischen zurück, sonst spränge die Zahl am Stapel hoch
+  const open = [...S.todo.flatMap(giHeld), ...(S.ask ? [S.ask.c] : [])];
+  S.used.push(...giSeen(S));
+  delete S.ask;
   all.forEach((e, i) => {
     const P = 'p' in e && e.p ? S.P[e.p] : undefined;
     const next = all[i + 1];
@@ -60,12 +75,18 @@ function replay(S: GiState, all: readonly GiLog[], see: (ms: number) => void): v
         S.P = Object.fromEntries(Object.keys(S.P).map((id) => [id, { c: [], s: 'in' }]));
         S.r = e.r;
         S.start = e.start;
+        S.todo = [];
         delete S.res;
         if (lag) see(GI_GONE_MS);
         return;
       }
+      case 'gimix':
+        S.used = [...open];
+        return;
       case 'gicard':
+        S.used.push(e.c);
         if (!P) return;
+        took(S, e.p, e.c);
         // Sonderkarten liegen nicht in der Reihe, das erste Schwein behält man ohne eigenen Eintrag
         if (/^[zpm]/.test(e.c)) lay(P, e.c, next?.k === 'gibust' || next?.k === 'gisave');
         else if (e.c.startsWith('schwein') && !P.pig) P.pig = e.c;
@@ -73,6 +94,7 @@ function replay(S: GiState, all: readonly GiLog[], see: (ms: number) => void): v
         return;
       case 'gibust':
         if (P) P.s = 'bust';
+        S.todo = S.todo.filter((d) => d.p !== e.p);
         return;
       case 'gisave':
         if (!P) return;
@@ -108,8 +130,6 @@ export function giFrames(prev: Table, v: Table, fresh: readonly LogEntry[]): GiF
   const to = giOf(v);
   if (!from || !to || prev.games !== v.games || (prev.phase !== 'play' && prev.phase !== 'end')) return [];
   const S = copy(from);
-  delete S.ask;
-  S.todo = [];
   S.deal = [];
   const out: GiFrame[] = [];
   replay(S, giLog(fresh), (ms) => out.push({ gi: copy(S), ms }));

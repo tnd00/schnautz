@@ -38,6 +38,7 @@ import {
   shown,
   stopMove,
   sumOf,
+  waiting,
   type Move,
 } from './logic';
 import { endOf } from './sheet';
@@ -217,11 +218,13 @@ export function giMe(v0: View): MeModel | MeOut | null {
 }
 
 /** Vorlesesätze der Mitte */
-export function giSays(v: View): { deck: string; card: string } {
+export function giSays(v: View): { deck: string; card: string; later: string } {
   const o = openCard(v);
+  const w = waiting(v);
   const who = o?.to ? (o.to === App.me ? '' : nameOf(v, o.to)) : '';
   return {
     deck: GI_UI.deck(deckCount(v)),
+    later: w.length ? `${GI_UI.later}: ${w.map(cardSay).join(', ')}` : '',
     card: o ? [cardSay(o.c), who, o.left === undefined ? '' : GI_UI.left(o.left)].filter(Boolean).join(', ') : '',
   };
 }
@@ -236,7 +239,7 @@ export function giCenter(v0: View): CenterModel | null {
   const n = deckCount(v);
   return {
     cap: GI_UI.round(S.r),
-    label: [GI_UI.round(S.r), say.deck, say.card].filter(Boolean).join('. '),
+    label: [GI_UI.round(S.r), say.deck, say.card, say.later].filter(Boolean).join('. '),
     stacks: [
       {
         ...{ k: 'deck', cls: 'deck gideck', title: say.deck, cnt: { text: String(n) } },
@@ -248,6 +251,16 @@ export function giCenter(v0: View): CenterModel | null {
             {
               ...{ k: 'pile' as const, cls: 'deck giopen', title: say.card, body: giCardHTML(o.c) },
               ...(o.left === undefined ? {} : { cnt: { text: GI_UI.left(o.left) } }),
+            },
+          ]
+        : []),
+      ...(say.later
+        ? [
+            {
+              ...{ k: 'pile' as const, cls: 'deck gilater', title: say.later, cnt: { text: GI_UI.later } },
+              body: waiting(v)
+                .map((c) => giCardHTML(c))
+                .join(''),
             },
           ]
         : []),
