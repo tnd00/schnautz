@@ -163,6 +163,16 @@ describe('Am Tisch', () => {
     expect([1, 2].map(EN.bollenWhy)).toEqual(['1 dropping, round lost', '2 droppings, rounds lost']);
   });
 
+  it('in der ersten Runde steht am eigenen Platz auch am Handy „Karten“ dabei, die Kurzform gibt es erst mit Punkten', () => {
+    const pille = (runde: number): unknown => {
+      const st = lage({ h: 'HK HD' }, { rounds: 3 });
+      ro(st).r = runde;
+      return (roMe(zeige(sicht(st, 'h'))) as { head: { pill: string } }).head.pill;
+    };
+    expect(pille(1)).toMatch(/">2 Karten<\/span>$/);
+    expect(pille(2)).toMatch(/class="rolong">2 Karten, 0 Punkte<.*class="roshort">2 · 0</);
+  });
+
   it('bis zur Enthüllung steht nirgends etwas davon, danach schon', () => {
     const st = ende('HK HD', 'C5', undefined, (s) => {
       letzte(s);

@@ -59,11 +59,12 @@ export function roTag(v: View, p: Player): TagModel | null {
 /** So viele offene Karten passen am schmalsten Handy in eine Kachel */
 const REST_MAX = 7;
 
-/** Karten und Punkte in einer Zeile. Punkte erst ab der zweiten Runde und nie vor der Enthüllung */
+/** Punkte erst ab der zweiten Runde und nie vor der Enthüllung */
+const withPoints = (v: View): boolean => !late(v) && (v.ro!.r > 1 || v.phase !== 'play');
+
+/** Karten und Punkte in einer Zeile */
 export function roBrief(v: View, id: string): string {
-  const S = v.ro!;
-  const points = !late(v) && (S.r > 1 || v.phase !== 'play') ? num(S.sum[id]) : null;
-  return RO_UI.brief(handCount(v, id), points);
+  return RO_UI.brief(handCount(v, id), withPoints(v) ? num(v.ro!.sum[id]) : null);
 }
 
 /** Dieselbe Zeile mit den Eselsbollen dahinter */
@@ -80,14 +81,17 @@ const dung = (v: View, id: string): string => {
 
 /** „7 · 45“ */
 const shortBrief = (v: View, id: string): string =>
-  `${handCount(v, id)}${!late(v) && (v.ro!.r > 1 || v.phase !== 'play') ? ` · ${num(v.ro!.sum[id])}` : ''}`;
+  `${handCount(v, id)}${withPoints(v) ? ` · ${num(v.ro!.sum[id])}` : ''}`;
 
 /** „7 · 45 · 🟤2“ */
 const valueText = (v: View, id: string): string => shortBrief(v, id) + dung(v, id);
 
-/** Am eigenen Platz mit Wörtern, auf schmalen Handys kurz wie an der Kachel (romme.css). Ein Kasten, sonst staucht Flex das Bild */
-const myPill = (v: View, id: string): string =>
-  `<span><span class="rolong">${esc(roBrief(v, id))}</span><span class="roshort">${shortBrief(v, id)}</span>${dung(v, id)}</span>`;
+/** Am eigenen Platz mit Wörtern, mit Punkten am Handy kurz wie an der Kachel (romme.css). Ein Kasten, sonst staucht Flex das Bild */
+function myPill(v: View, id: string): string {
+  const long = esc(roBrief(v, id));
+  if (!withPoints(v)) return long;
+  return `<span><span class="rolong">${long}</span><span class="roshort">${shortBrief(v, id)}</span>${dung(v, id)}</span>`;
+}
 
 /** Offene Resthand in der Kachel. Mit Klopfen sind es auch über zwanzig Karten, dann stehen die ersten da und eine Zahl */
 function restHTML(hand: readonly Card[]): string {

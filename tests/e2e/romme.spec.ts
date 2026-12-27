@@ -29,7 +29,7 @@ type Fall = 'leer' | 'voll' | 'hand' | 'klopfen';
 /**
  * Tisch zu sechst, ich bin dran und habe gezogen. `leer`: alle anderen mit einer Karte, also Etikett an jeder Kachel. `voll`: 18
  * Figuren mit 72 Karten, `hand`: 20 Handkarten. Diese beiden in Runde 5 von 5 mit dreistelligen Punkten und Bollen bei
- * allen, ich trage dazu Krone und Avatar
+ * allen, ich trage dazu Krone, Avatar und Premium-Zeichen
  */
 const stelle = (page: Page, fall: Fall): Promise<void> =>
   page.evaluate((fall) => {
@@ -77,7 +77,7 @@ const stelle = (page: Page, fall: Fall): Promise<void> =>
     Object.assign(S, { r: spaet ? 5 : 1, sum: je(spaet ? 345 : 0), bollen: je(spaet ? 4 : 0) });
     st.reigns = spaet ? { romme: { win: s.App.me, lose: null, game: 'romme' } } : {};
     const ich = st.players.find((p) => p.id === s.App.me)!;
-    if (spaet) ich.cosm = { vis: true, avatar: 'narr' };
+    if (spaet) ich.cosm = { vis: true, avatar: 'narr', badge: true };
     else delete ich.cosm;
     S.drew = { from: 'deck' };
     S.base = { hand: [...S.P[s.App.me]], figs: structuredClone(figs) };
@@ -311,11 +311,18 @@ for (const look of ['sticker', 'legacy', 'dunkel']) {
     const page = errors.watch(await ctx.newPage(), 'handy');
     await tischZuSechst(page);
     await miss(page, PHONE, `handy-${look}`);
-    // Anzeigezoom am iPhone: nur die Zeilen mit Karten, Punkten und Bollen
+    // Nur die Zeilen mit Karten, Punkten und Bollen: Anzeigezoom am iPhone, dazwischen und das breiteste mit Wörtern
     await stelle(page, 'hand');
-    await page.setViewportSize({ width: 320, height: 568 });
-    await expect(page.locator('#me .mehead :is(.reign, .avi)')).toHaveCount(2);
-    await expect.poll(() => pillenFunde(page), { timeout: 3000 }).toEqual([]);
+    for (const [width, height, worte] of [
+      [320, 568, false],
+      [384, 700, false],
+      [440, 956, true],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await expect(page.locator('#me .mehead :is(.reign, .avi, .prem)')).toHaveCount(3);
+      await expect(page.locator('#me .rolong')).toBeVisible({ visible: worte });
+      await expect.poll(() => pillenFunde(page), { message: `Zeilen bei ${width}`, timeout: 3000 }).toEqual([]);
+    }
     expect(errors.list).toEqual([]);
   });
 }

@@ -256,11 +256,14 @@
     }
   }
 
-  /* Eigene Zeile: Mit Krone, Avatar und Bollen brach sie bei 360 px um, dort reichen die Zahlen wie an der Kachel */
+  /* Eigene Zeile: Mit Krone, Avatar und Bollen brach sie am Handy um, dort reichen die Zahlen wie an der Kachel */
+  & .mehead .pill .sg {
+    margin-inline-end: 2px;
+  }
   & .roshort {
     display: none;
   }
-  @media (max-width: 380px) {
+  @media (max-width: 430px) {
     & .rolong {
       display: none;
     }
