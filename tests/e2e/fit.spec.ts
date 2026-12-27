@@ -37,7 +37,10 @@ const PC = ['1280x860', '1280x720', '1024x768'];
 /** Ergebnisblatt: die kurzen Handys reichen, am PC das niedrigste Fenster */
 const SHEET_PHONE = ['390x844', '375x548', '360x640'];
 const SHEET_PC = ['1280x720'];
-const GAMES = ['shithead', 'durak', 'cabo', 'schnautz', 'pasch', 'schocken', 'maumau'] as const;
+const GAMES = ['shithead', 'durak', 'cabo', 'schnautz', 'pasch', 'schocken', 'romme', 'maumau'] as const;
+/** So viele, wie in das Spiel passen */
+const seats = (game: (typeof GAMES)[number]): number => (game === 'romme' ? 6 : 8);
+const wie = (game: (typeof GAMES)[number]): string => `${game} zu ${seats(game) === 6 ? 'sechst' : 'acht'}`;
 
 const LOOK = process.env.PW_LOOK || null;
 const DECK = process.env.PW_DECK || null;
@@ -297,12 +300,12 @@ async function tableOfEight(browser: Browser, errors: Errors, game: (typeof GAME
   const host = errors.watch(await hctx.newPage(), 'host');
   const code = await hostTable(host, 'Tahna');
   await chooseGame(host, game);
-  await fillWithBots(host, 8);
+  await fillWithBots(host, seats(game));
   const guest = errors.watch(await gctx.newPage(), 'gast');
   await joinTable(guest, code, 'Lena');
-  // Der Gast übernimmt einen KI-Platz, es bleiben acht
+  // Der Gast übernimmt einen KI-Platz, die Zahl bleibt
   await expect.poll(async () => (await view(host))?.players.filter((p) => !p.bot).length).toBe(2);
-  expect((await view(host))?.players).toHaveLength(8);
+  expect((await view(host))?.players).toHaveLength(seats(game));
   await badgeAll(host);
   await host.click('[data-act=start]');
   return { host, guest };
@@ -466,7 +469,7 @@ const TABLE_RUNS = [
 
 for (const { game, v } of TABLE_RUNS) {
   test(
-    named(`${game} zu acht: Tauschrunde, Tisch und Menü passen, Gast am Handy und Gastgeber am PC`, v),
+    named(`${wie(game)}: Tauschrunde, Tisch und Menü passen, Gast am Handy und Gastgeber am PC`, v),
     async ({ browser }) => {
       test.setTimeout(3 * 60_000);
       const errors = new Errors();
@@ -698,6 +701,7 @@ const SHEET_JUMP = {
   schnautz: 'sz-round',
   pasch: 'pa-any',
   schocken: 'sc-any',
+  romme: 'ro-any',
   maumau: 'mm-lose',
 } as const;
 
@@ -705,7 +709,7 @@ for (const v of LOOKS)
   for (const game of GAMES) {
     // Alle Spiele zeichnen das gemeinsame Blatt (src/ui/render/result.ts): bis acht Leute scrollt am Handy nichts,
     // auch nicht nach dem Bereitmelden, wenn der Wartetext in der Knopfreihe steht
-    test(named(`${game} zu acht: Ergebnisblatt zeigt eigene Zeile und Verlierer`, v), async ({ browser }) => {
+    test(named(`${wie(game)}: Ergebnisblatt zeigt eigene Zeile und Verlierer`, v), async ({ browser }) => {
       test.setTimeout(3 * 60_000);
       const errors = new Errors();
       const { host, guest } = await tableOfEight(browser, errors, game, v);

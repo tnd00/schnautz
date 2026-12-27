@@ -152,6 +152,8 @@ const S = {
   kino: undefined as Kino | undefined,
   /** Meldungen vom Start aus der Lobby: Ohne gezeigte Szene verwirft die App sie, also gehen sie nach der ersten hinaus */
   late: [] as Meldung[],
+  /** Ergebnis der Revanche, wartet auf die Enthüllung */
+  duel: [] as Meldung[],
   /** W92: Ansichten der letzten Szenen nach `seq`, die App zeigt eine Szene oft erst nach ihrem Kino */
   shown: new Map<number, View>(),
   /** W85: Zeilen im Verlauf, die zu dieser Szene gehören */
@@ -185,6 +187,8 @@ function meldung(c: CueEvent, m: Msg): void {
   S.kino = GAMES[v.game]?.moment?.(c, m) ?? S.kino;
   if (S.kino) schedule();
   const msg = meldungOf(c, m);
+  // P22: Das Ergebnis der Revanche sagt, wer von beiden vorn liegt. Es kommt erst mit der Enthüllung (sayLate)
+  if (c.kind === 'rematchend' && App.zerHide) return void S.duel.push(msg);
   // „Kalle ist fertig!“ und „nimmt 1 Karte“ warten, bis der letzte Angriff in Zeitlupe gelandet ist. Später im selben
   // Warten kommt nichts Neues dazu, dann ist der Schub gesehen (App.seenN)
   const fresh = !calm() ? v.log.filter((e) => e.n > App.seenN) : [];
@@ -204,6 +208,7 @@ function say(m: Meldung): void {
 
 function sayLate(): void {
   for (const m of S.late.splice(0)) S.api?.post(m);
+  if (!App.zerHide) for (const m of S.duel.splice(0)) S.api?.post(m);
 }
 
 /** Dieselbe Partie? */
@@ -299,6 +304,7 @@ function forget(): void {
   S.gesten.clear();
   S.free.clear();
   S.late = [];
+  S.duel = [];
   S.log = [];
 }
 

@@ -64,10 +64,12 @@ describe('Zeitraffer im Dev-Menü', () => {
   });
 
   it('Schnautz: Runde und Partie', () => {
-    const round = ok(spool(table('schnautz', 2), 'h', 'round', 'any', 8));
-    expect(['choose', 'play']).toContain(round.st.phase);
-    act(round.st, round.last!.pid, round.last!.a);
-    expect(['end', 'over']).toContain(round.st.phase);
+    for (const game of ['schnautz', 'cabo', 'romme', 'maumau', 'gier'] as const) {
+      const round = ok(spool(table(game, 2), 'h', 'round', 'any', 8));
+      expect(['choose', 'play'], game).toContain(round.st.phase);
+      act(round.st, round.last!.pid, round.last!.a);
+      expect(['end', 'over'], game).toContain(round.st.phase);
+    }
     const end = ok(spool(table('schnautz', 2), 'h', 'end', 'win', 9));
     act(end.st, end.last!.pid, end.last!.a);
     expect(end.st.phase).toBe('over');
@@ -76,7 +78,7 @@ describe('Zeitraffer im Dev-Menü', () => {
 
   it('sagt, wenn etwas nicht geht', () => {
     expect(spoolCheck(table('schnautz', 2), 'done', 'h')).toMatch(/nur bei Shithead/);
-    expect(spoolCheck(table('shithead', 2), 'round', 'h')).toMatch(/nur bei Schnautz/);
+    expect(spoolCheck(table('shithead', 2), 'round', 'h')).toMatch(/in diesem Spiel nicht/);
     expect(spoolCheck(table('shithead', 1), 'done', 'h')).toMatch(/drei Plätzen/);
     expect(spoolCheck(table('shithead', 0), 'end', 'h')).toMatch(/zwei Plätze/);
     expect(spoolCheck(table('shithead', 2), 'end', 'h')).toBeNull();
@@ -95,6 +97,6 @@ describe('Zeitraffer bei Durak', () => {
     expect(win.st.dk!.finished[0]).toBe('h');
     const done = ok(spool(table('durak', 4), 'h', 'done', 'any', 43));
     expect(shCanBet(done.st, 'h')).toBe(true);
-    expect(spoolCheck(table('durak', 2), 'round', 'h')).toMatch(/nur bei Schnautz/);
+    expect(spoolCheck(table('durak', 2), 'round', 'h')).toMatch(/in diesem Spiel nicht/);
   });
 });

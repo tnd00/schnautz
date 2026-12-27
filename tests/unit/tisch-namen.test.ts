@@ -13,7 +13,10 @@ import { SEAT } from '../../src/content/texts/seat';
 import { cabo } from '../../src/native/tisch/cabo';
 import { durak } from '../../src/native/tisch/durak';
 import { meldungOf } from '../../src/native/tisch/meldung';
+import { maumau } from '../../src/native/tisch/maumau';
 import { pasch } from '../../src/native/tisch/pasch';
+import { romme } from '../../src/native/tisch/romme';
+import { schocken } from '../../src/native/tisch/schocken';
 import { schnautz } from '../../src/native/tisch/schnautz';
 import { shithead } from '../../src/native/tisch/shithead';
 import { cleanName } from '../../src/net/ids';
@@ -22,7 +25,7 @@ import { sanitizeView } from '../../src/net/sanitize-view';
 import { App } from '../../src/ui/app';
 import { playOut, rngF } from './helpers';
 
-const SCENE = { cabo, durak, pasch, schnautz, shithead };
+const SCENE = { cabo, durak, maumau, pasch, romme, schnautz, schocken, shithead };
 
 function memStore(): Storage {
   const m = new Map<string, string>();
@@ -80,7 +83,7 @@ describe('Namen, die wie ein HTML-Zeichen aussehen', () => {
   const NO_CHAR = '&#9999999;';
   const HALF = '&#55357;';
 
-  for (const game of ['schnautz', 'shithead', 'durak', 'cabo', 'pasch'] as const)
+  for (const game of Object.keys(SCENE) as (keyof typeof SCENE)[])
     it(`${game}: Die Szene der App entsteht für alle am Tisch`, () => {
       expect([NO_CHAR, HALF].map(cleanName)).toEqual([NO_CHAR, HALF]);
       const st = start(table(game, [NO_CHAR, HALF, 'Leo c']));

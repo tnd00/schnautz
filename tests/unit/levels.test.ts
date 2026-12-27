@@ -626,6 +626,16 @@ describe('Rückmeldestufen (levels.ts)', () => {
     expect(cue(bots, ctx('shithead', [bots]))).toBeNull();
   });
 
+  it('Mau-Mau: Der Spruch zur Sieben hebt die Stufe nur bei genau zwei Karten', () => {
+    const zieht = (cnt: number) => {
+      const e = { ...L({ k: 'mmdraw', p: 'b', cnt, must: true }), n: SAY.mmRhyme * 20 };
+      return cue(e, ctx('maumau', [e]));
+    };
+    expect(zieht(2)?.level).toBe('mid');
+    expect(zieht(1)?.level).toBe('small');
+    expect(zieht(0)?.level).toBe('small');
+  });
+
   it('hält die Schwellen an einer Stelle', () => {
     expect(SAY).toEqual({
       pickupTaunt: 6,

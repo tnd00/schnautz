@@ -161,11 +161,17 @@ const SYMBOL: Readonly<Record<string, string>> = {
   '🤝': 'handschlag',
   '👋': 'winken',
   '🏅': 'medaille',
-  '🥇': 'medaille',
+  // Große Meldungen (Wahl des Users 27.12.2026)
+  '🥇': 'gold',
+  '✅': 'fertig',
+  '🏁': 'flagge',
+  '⚔️': 'schwerter',
+  '🛡️': 'schild',
+  '💤': 'schlaf',
   '💔': 'herzbruch',
   '🛟': 'boje',
   '🫧': 'blasen',
-  '💥': 'bombe',
+  '💥': 'knall',
   '💣': 'bombe',
   '🔥': 'flamme',
   '📣': 'megafon',
@@ -188,8 +194,10 @@ const SYMBOL: Readonly<Record<string, string>> = {
   '🔍': 'lupe',
   '🔀': 'tausch',
 };
+/** Was eine App ohne `knall` in `kann` hier zeigt (bis 0.21), sie ließe das neue Zeichen weg */
+const ALT: Readonly<Record<string, string>> = { '🥇': 'medaille', '💥': 'bombe' };
 export const symOf = (ch: string | undefined): string | undefined =>
-  ch && Object.hasOwn(SYMBOL, ch) ? SYMBOL[ch] : undefined;
+  ch && Object.hasOwn(SYMBOL, ch) ? (!KANN.has('knall') && ALT[ch]) || SYMBOL[ch] : undefined;
 const TONE: Readonly<Record<StatusTone, string>> = {
   calm: 'ruhig',
   turn: 'dran',

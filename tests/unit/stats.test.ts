@@ -5,7 +5,7 @@ import { setReign } from '../../src/game/games';
 import { addBot, addPlayer, newState } from '../../src/game/state';
 import type { GameKind, State } from '../../src/game/types';
 import { statRows, tischRow } from '../../src/net/stats';
-import { rngF } from './helpers';
+import { PLAYABLE, rngF } from './helpers';
 
 function table(game: GameKind): State {
   const rng = rngF(5);
@@ -26,7 +26,7 @@ describe('statRows', () => {
   });
 
   it('meldet den Start jeder Partie mit Menschen und KIs, sonst nichts', () => {
-    for (const game of ['schnautz', 'shithead', 'durak', 'cabo', 'pasch'] as const) {
+    for (const game of PLAYABLE) {
       const st = table(game);
       const from = st.n;
       expect(act(st, 'h', { type: 'start' }, rngF(1))).toBeNull();

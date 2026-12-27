@@ -11,6 +11,7 @@ import { rankOf } from '../../src/game/cards';
 import { clockTurn } from '../../src/game/clock';
 import { DK_DECKS, PA_FIELDS } from '../../src/game/constants';
 import { dkWaiting } from '../../src/game/durak';
+import { GAMES } from '../../src/game/games';
 import { addPlayer, newState } from '../../src/game/state';
 import type { Action, Card, GameKind, Player, Rng, State } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
@@ -45,6 +46,11 @@ vi.mock('../../src/ui/feedback', async (orig) => ({
   ...(await orig<typeof import('../../src/ui/feedback')>()),
   emit: () => undefined,
 }));
+// Auch Spiele im Bau zeichnen, die bietet die App erst ab ihrer Version an
+vi.mock('../../src/ui/app-games', async (orig) => ({
+  ...(await orig<typeof import('../../src/ui/app-games')>()),
+  offeredGames: () => GAMES,
+}));
 // Den Grund zu zwei Karten, die zusammen zu viel wären, zeigt ein nachgeladenes Stück
 vi.mock('../../src/ui/reject-show', () => ({ showReject: () => undefined }));
 
@@ -57,6 +63,7 @@ const MUSS = {
   cabo: ['cblook', 'cbdraw', 'cbswap', 'cbdiscard', 'cbsnap', 'cbcabo', 'cbblind', 'cbblind-fremd'],
   pasch: ['paroll', 'pahold', 'pascore', 'pacall'],
   schocken: ['scthrow', 'schold', 'scturn', 'scstand'],
+  maumau: ['mmplay', 'mmdraw', 'mmkeep', 'mmmau', 'mmwish'],
 };
 const IDS = ['h', 'a', 'b', 'c', 'd', 'e', 'f', 'g'];
 
@@ -381,7 +388,7 @@ beforeAll(async () => {
   });
   command({ t: 'tisch', an: true, v: 1 });
   App.code = 'WEGE1';
-  for (const g of ['shithead', 'schnautz', 'cabo', 'pasch', 'schocken'] as const) {
+  for (const g of ['shithead', 'schnautz', 'cabo', 'pasch', 'schocken', 'maumau'] as const) {
     Object.assign(App, { me: 'h', role: 'host', view: viewFor(partie(g, 0).st, 'h') });
     post = [];
     flush();
@@ -395,7 +402,7 @@ afterAll(() => {
   vi.unstubAllGlobals();
 });
 
-describe.each(['schnautz', 'shithead', 'durak', 'cabo', 'pasch', 'schocken'] as const)('%s', (game) => {
+describe.each(['schnautz', 'shithead', 'durak', 'cabo', 'pasch', 'schocken', 'maumau'] as const)('%s', (game) => {
   it('was der Gastgeber annähme, geht auch über die Szene', () => {
     const funde = new Map<string, string>();
     const geprueft: Record<string, number> = {};
