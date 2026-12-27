@@ -10,7 +10,7 @@ const PICTO = /\p{Extended_Pictographic}/u;
 
 describe('Zustandszeichen wieder bunt (löst „In Tinte“ aus 2.26.2 ab)', () => {
   it('genau acht Emojis haben ein Bild, jedes mit Datei', () => {
-    expect(Object.keys(SIGN_PIC).sort()).toEqual(['👑', '💩', '🤡', '🏆', '🤝', '🎩', '🫏', '🟤'].sort());
+    expect(Object.keys(SIGN_PIC).sort()).toEqual(['👑', '💩', '🤡', '🏆', '🤝', '🎩', '🫏', '🟤', '🐹'].sort());
     expect(Object.keys(SIGN_PICS).sort()).toEqual(Object.values(SIGN_PIC).sort());
     const src = readFileSync('src/ui/sign-pics.ts', 'utf8');
     for (const m of src.matchAll(/from '\.\.\/(assets\/[^']+)'/g)) expect(existsSync(`src/${m[1]}`), m[1]).toBe(true);

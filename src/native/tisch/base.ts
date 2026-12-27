@@ -68,6 +68,8 @@ export interface Built {
   hits: Map<string, Hit>;
   /** Schlüssel aus dropKey */
   drops: Map<string, Drop>;
+  /** Was in meiner Hand liegt, auch ohne ein Ziel, damit ein Fehlwurf seinen Grund bekommt (`miss`) */
+  quellen: Map<string, DragKey>;
   gesten: Map<string, Geste>;
 }
 
@@ -101,7 +103,13 @@ export interface TischGame {
   away(): boolean;
 }
 
-export const newBuilt = (): Built => ({ szene: {}, hits: new Map(), drops: new Map(), gesten: new Map() });
+export const newBuilt = (): Built => ({
+  szene: {},
+  hits: new Map(),
+  drops: new Map(),
+  quellen: new Map(),
+  gesten: new Map(),
+});
 
 export const dropKey = (von: string, nach: string): string => `${von}\u0000${nach}`;
 

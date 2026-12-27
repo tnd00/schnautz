@@ -175,11 +175,12 @@ describe('Einstiegsstück', () => {
 
   it('lädt die Symbole (src/ui/symbols-map.ts mit den Bildern) nur über src/ui/symbols.ts nach', () => {
     expect(staticImports(/(?:^|\/)symbols-map$/)).toEqual([]);
-    // Deckelhut, Packesel und Bollen hängen am Stück der Zustandszeichen, das selbst nachlädt
+    // Deckelhut, Packesel, Bollen und Hamster hängen am Stück der Zustandszeichen, das selbst nachlädt
     expect(staticImports(/assets\/symbole\//)).toEqual([
       "ui/sign-pics.ts: import lidhat from '../assets/symbole/deckelhut.webp'",
       "ui/sign-pics.ts: import mule from '../assets/symbole/packesel.webp'",
       "ui/sign-pics.ts: import dung from '../assets/symbole/bollen.webp'",
+      "ui/sign-pics.ts: import hamster from '../assets/symbole/hamster.webp'",
     ]);
   });
 

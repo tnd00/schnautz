@@ -10,5 +10,16 @@ import shake from '../assets/cosmetics/emote/handschlag.webp';
 import lidhat from '../assets/symbole/deckelhut.webp';
 import mule from '../assets/symbole/packesel.webp';
 import dung from '../assets/symbole/bollen.webp';
+import hamster from '../assets/symbole/hamster.webp';
 
-export const SIGN_PICS: Readonly<Record<string, string>> = { crown, heap, cap, trophy, shake, lidhat, mule, dung };
+export const SIGN_PICS: Readonly<Record<string, string>> = {
+  crown,
+  heap,
+  cap,
+  trophy,
+  shake,
+  lidhat,
+  mule,
+  dung,
+  hamster,
+};

@@ -163,7 +163,7 @@ export const SOUND_HOST_WINDOW_MS = 2100;
 export const SH_WIN_MS = 2000;
 /** Dasselbe mit „Mehr Zeit“ (`sh.slow`) */
 export const SH_WIN_SLOW_MS = 5000;
-/** Gier: Wahl der Zielpunkte */
+/** Gierschlund: Wahl der Punkte zum Sieg. 100 nie um Coins und nie als Vorgabe (sanitizeRules) */
 export const GI_GOALS: readonly number[] = [100, 200, 300];
 /** Gier: so viel sind sieben verschiedene Zahlen extra wert, und nach so vielen Runden ist Schluss, auch ohne Ziel */
 export const GI_ALL_PTS = 15;

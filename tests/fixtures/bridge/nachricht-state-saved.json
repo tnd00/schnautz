@@ -140,8 +140,7 @@
         "category": "karten",
         "color": "#ffc4b8",
         "min": 2,
-        "max": 8,
-        "coins": false
+        "max": 8
       }
     ],
     "saved": {

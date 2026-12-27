@@ -166,6 +166,19 @@ afterAll(() => {
 });
 
 describe('Rommé am nativen Tisch', () => {
+  it('die gerade genommene Karte zurück auf die Ablage geworfen: Der Tisch sagt, warum nicht', () => {
+    const st = lage({ h: 'H4 S9 C2', p1: 'D3 D8', pile: 'HK' });
+    expect(act(st, 'h', { type: 'rodraw', from: 'pile' })).toBeNull();
+    zeige(sicht(st, 'h'), 'h');
+    flush();
+    expect([...TISCH_STATE.drops.keys()].filter((k) => k.startsWith('hand:HK'))).toEqual([]);
+    post.length = 0;
+    expect(gib({ t: 'ablegen', von: 'hand:HK', nach: 'pile' })).toEqual([]);
+    expect(post.filter((m) => typeof m !== 'string' && m.e === 'error')).toMatchObject([
+      { op: 'tisch', code: 'ro.sameCard', text: 'Die hast du gerade erst genommen. Leg eine andere ab.' },
+    ]);
+  });
+
   it(`${PARTIEN} Partien: Jede Eingabe gilt, jeder Zug geht, keine Szene nennt Geheimes`, () => {
     const funde = new Map<string, string>();
     const note = (k: string, d: unknown): void => void (funde.has(k) || funde.set(k, JSON.stringify(d).slice(0, 500)));

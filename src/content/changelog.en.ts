@@ -20,9 +20,17 @@ export const CHANGELOG: readonly Release[] = [
         ],
       },
       {
+        h: 'Coins',
+        items: [
+          'You can now play Greedy Guts for coins. Only games to 100 points stay just for fun, they would be over too quickly.',
+        ],
+      },
+      {
         h: 'Tidied up',
         items: [
           'The rules of Greedy Guts now start by telling you which game you might know it from.',
+          'If you try to discard the card you just picked up in Rummy, the table in the app now tells you why that does not work.',
+          'The Hamster in Last Card has its own picture.',
           'In Last Card and Greedy Guts, the settings now say what happens when your time runs out.',
           'Long game names in the rules now fit on small phones too.',
           'In Rummy, no quip gets in the way of the round sheet any more when someone goes out with a stolen joker.',

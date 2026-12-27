@@ -103,6 +103,7 @@ function idOf(v: View, dst: DropKey): string {
 
 /** Ziele einer Quelle samt ihren Worten, dazu die Paare für `ablegen` */
 function ziehen(v: View, b: Built, id: string, key: RoDragKey): J {
+  b.quellen.set(id, key);
   const ziele = roDropsFor(v, App.me, key).flatMap((dst) => {
     const r = roDropOf(v, App.me, key, dst);
     if (!r.ok) return [];

@@ -22,9 +22,17 @@ export const CHANGELOG: readonly Release[] = [
         ],
       },
       {
+        h: 'Coins',
+        items: [
+          'Gierschlund geht jetzt auch um Coins. Nur mit 100 Punkten als Ziel bleibt es beim Spaß, das wäre zu schnell vorbei.',
+        ],
+      },
+      {
         h: 'Aufgeräumt',
         items: [
           'In den Regeln von Gierschlund steht jetzt gleich am Anfang, welches Spiel du dafür kennen könntest.',
+          'Legst du bei Rommé die Karte ab, die du gerade erst genommen hast, sagt dir der Tisch in der App jetzt, warum das nicht geht.',
+          'Der Hamster bei Mau-Mau hat ein eigenes Bild.',
           'Bei Mau-Mau und Gierschlund steht in den Einstellungen jetzt, was passiert, wenn deine Zeit abläuft.',
           'Lange Spielnamen sind in den Regeln auch auf kleinen Handys ganz zu lesen.',
           'Bei Rommé steht am Rundenende kein Spruch mehr im Weg, wenn jemand mit einem geklauten Joker ausmacht.',

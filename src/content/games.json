@@ -114,7 +114,6 @@
     "tilt": "st-r1",
     "startTilt": -3,
     "loserMark": "🍪",
-    "loserName": "Krümel",
-    "coins": false
+    "loserName": "Krümel"
   }
 }

@@ -164,10 +164,11 @@ export function extraDef(r: Rules, g: GameKind): ExtraDef | null {
         options: MM_ROUNDS,
       };
     case 'gier':
+      // Um Coins nie 100 (sanitizeRules)
       return {
         key: 'gi.goal',
         title: 'Ziel',
-        sub: 'Mit 100 Punkten seid ihr in ein paar Minuten durch',
+        sub: 'Mit 100 Punkten seid ihr in ein paar Minuten durch. Um Coins mindestens 200',
         value: (r.gi ?? DEFAULT_RULES.gi).goal,
         def: DEFAULT_RULES.gi.goal,
         options: GI_GOALS,

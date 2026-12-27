@@ -1,17 +1,18 @@
 /*
- * Gier beim Gastgeber und beim Gast: eine Uhr je Entscheidung, ein Ablauf nimmt offene Wahl und Pflichtkarten mit. Nie um
- * Coins, auch nicht mit einer Ansicht von einem fremden Gastgeber. Jede Ansicht und jeder Stand kommt unverändert durch
+ * Gier beim Gastgeber und beim Gast: eine Uhr je Entscheidung, ein Ablauf nimmt offene Wahl und Pflichtkarten mit. Um
+ * Coins samt Abbruch und Gleichstand. Jede Ansicht und jeder Stand kommt unverändert durch
  * die Prüfung. Die Momente für die Herausforderungen zählen nur, was jemand selbst getan hat.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GI_LOG } from '../../src/content/texts/gier';
 import { botDecide } from '../../src/bots/index';
 import { linesGame } from '../../src/bots/lines';
+import { abortRanking } from '../../src/game/abort';
 import { act } from '../../src/game/actions';
 import { clockTurn, giShowMs } from '../../src/game/clock';
-import { autoNextMs, DEFAULT_RULES, GI_SHOW } from '../../src/game/constants';
+import { autoNextMs, DEFAULT_RULES, GI_BRAKE, GI_SHOW } from '../../src/game/constants';
 import { lobbyFromView } from '../../src/game/flow';
-import { forCoins, GAMES, ruleTags } from '../../src/game/games';
+import { forCoins, GAME_INFO, GAMES, ruleTags } from '../../src/game/games';
 import { giAll } from '../../src/game/gier-karten';
 import type { GiSeat } from '../../src/game/gier-typen';
 import { newState, migrate, sanitizeRules } from '../../src/game/state';
@@ -161,15 +162,56 @@ describe('Uhr', () => {
   });
 });
 
-describe('Nie um Coins (GI2, GS1)', () => {
+describe('Um Coins', () => {
   const COINS = { open: true, stake: 100 } as const;
-  it('nur Gier spielt nie um Coins, die App erfährt es im Steckbrief', () => {
-    expect(GAMES.filter((g) => !forCoins(g))).toEqual(['gier']);
-    expect(gameInfo('gier')).toHaveProperty('coins', false);
-    expect(gameInfo('maumau')).not.toHaveProperty('coins');
+  it('jedes Spiel geht um Coins, die kurze Partie fällt dann auf die Vorgabe zurück', () => {
+    expect(GAMES.filter((g) => !forCoins(g))).toEqual([]);
+    expect(sanitizeRules({ ...COINS, gi: { goal: 100 } }, undefined, 'gier')).toMatchObject({
+      stake: 100,
+      gi: { goal: 200 },
+    });
+    expect(sanitizeRules({ ...COINS, gi: { goal: 300 } }, undefined, 'gier').gi.goal).toBe(300);
+    // Auch wenn der Einsatz erst danach dazukommt
+    expect(sanitizeRules(COINS, sanitizeRules({ gi: { goal: 100 } }), 'gier').gi.goal).toBe(200);
+    expect(sanitizeRules({ gi: { goal: 100 } }, undefined, 'gier').gi.goal).toBe(100);
   });
 
-  it('der Einsatz fällt aus den Regeln, in anderen Spielen bleibt er', () => {
+  it('Abbruch: Wer mehr Punkte hat, liegt vorn, Gleiche teilen, der Gastgeber wird Letzter', () => {
+    const st = lage({ h: 'z12 z11', p1: 'z3', p2: 'z9', p3: 'z3' });
+    st.rules = { ...st.rules, ...COINS };
+    Object.assign(st.gi!.sum, { h: 150, p1: 40, p2: 90, p3: 40 });
+    expect(abortRanking(st, 'h').map(([id, place]) => [id, place])).toEqual([
+      ['p2', 1],
+      ['p1', 2],
+      ['p3', 2],
+      ['h', 4],
+    ]);
+  });
+
+  it('Gleichstand ganz vorn spielt weiter, erst die Notbremse teilt den ersten Platz', () => {
+    const ende = (r: number): State => {
+      const st = lage({ h: 'z5', p1: 'z5', p2: 'z4' }, 'h', r);
+      Object.assign(st.gi!.sum, { h: 200, p1: 200, p2: 20 });
+      for (let i = 0; i < 3; i++) expect(act(st, st.players[st.turn].id, { type: 'gistop', t: st.gi!.t })).toBeNull();
+      return st;
+    };
+    expect(ende(3).phase).toBe('end');
+    const st = ende(GI_BRAKE);
+    expect(st.phase).toBe('over');
+    expect(st.winner).toBeNull();
+    expect(st.players.map((p) => p.place)).toEqual([1, 1, 3]);
+  });
+});
+
+describe('Schalter `coins: false` im Steckbrief (GS1)', () => {
+  const COINS = { open: true, stake: 100 } as const;
+  const info = GAME_INFO.gier as { coins?: false };
+  beforeEach(() => void (info.coins = false));
+  afterEach(() => void delete info.coins);
+
+  it('nimmt den Einsatz aus den Regeln, die App erfährt es im Steckbrief', () => {
+    expect(gameInfo('gier')).toHaveProperty('coins', false);
+    expect(gameInfo('maumau')).not.toHaveProperty('coins');
     expect(sanitizeRules(COINS, undefined, 'gier').stake).toBeUndefined();
     expect(sanitizeRules(COINS, undefined, 'gier').open).toBe(true);
     expect(sanitizeRules(COINS, undefined, 'maumau').stake).toBe(100);

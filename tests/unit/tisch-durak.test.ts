@@ -423,6 +423,21 @@ describe('Kennungstabelle', () => {
     expect(mine).not.toHaveBeenCalled();
   });
 
+  it('auch eine Karte, die nirgends hindarf, bekommt ihren Grund', () => {
+    const D = st.dk!;
+    Object.assign(D, { att: 'a', def: 'h', table: [{ a: 'HK', by: 'a' }], done: [] });
+    D.P.h = ['C9', 'H8'];
+    App.view = viewFor(st, 'h');
+    flush();
+    expect([...TISCH_STATE.drops.keys()].filter((k) => k.startsWith('hand:C9'))).toEqual([]);
+    post.mockReset();
+    command({ t: 'ablegen', von: 'hand:C9', nach: 'pair:HK' });
+    expect(post.mock.calls.map((c) => c[0])).toEqual([
+      { e: 'error', op: 'tisch', code: expect.stringMatching(/^dk\./), text: 'Die Karte schlägt das nicht.' },
+    ]);
+    expect(mine).not.toHaveBeenCalled();
+  });
+
   it('Q15: Auf dem falschen Angriff nennt die Antwort den Grund der Regel, gespielt wird nie', () => {
     const D = st.dk!;
     Object.assign(D, {
