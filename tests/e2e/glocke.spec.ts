@@ -222,8 +222,11 @@ for (const leute of [2, 4, 8])
         await opp.click({ position: { x: 12, y: 12 } });
         await expect(page.locator('#tosspick')).toBeVisible();
         const zu = await page.evaluate(() => {
+          const leiste = document.querySelector('#tosspick')!;
+          // Sie steigt beim Einblenden von unten auf
+          for (const a of leiste.getAnimations()) a.finish();
           const k = document.querySelector('#glbell')!.getBoundingClientRect();
-          const w = document.querySelector('#tosspick')!.getBoundingClientRect();
+          const w = leiste.getBoundingClientRect();
           const frei = w.left >= k.right || w.right <= k.left || w.top >= k.bottom || w.bottom <= k.top;
           const drin = w.left >= 0 && w.top >= 0 && w.right <= innerWidth && w.bottom <= innerHeight;
           return [frei ? '' : 'auf der Klingel', drin ? '' : 'aus dem Bild'].filter(Boolean).join(', ');

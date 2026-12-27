@@ -7,7 +7,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { addLog } from '../../src/game/state';
 import type { State } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
-import type { J } from '../../src/native/tisch/base';
+import { type J, sheetWaitMs } from '../../src/native/tisch/base';
 import { command, flush, start, TISCH_STATE } from '../../src/native/tisch/index';
 import { App, watch } from '../../src/ui/app';
 import { applyView } from '../../src/ui/apply';
@@ -192,6 +192,29 @@ describe.each(WER)('%s aus Sicht von %s', (name, wer) => {
     expect(b.t - gezeigtBis(), 'und niemand wartet auf nichts').toBeLessThan(700);
   });
 
+  it('Meldungen nach dem Blatt nehmen es nicht wieder weg', async () => {
+    await auf(name, wer);
+    letzterZug();
+    await wait(6000);
+    expect(scenes().at(-1)?.ergebnis).toBeDefined();
+    for (let i = 0; i < 5; i++) emit({ level: 'small' }, { text: `Nachher ${i}` });
+    applyView({ ...viewFor(st, ich), phase: 'end' });
+    flush();
+    await wait(300);
+    expect(scenes().at(-1)?.ergebnis).toBeDefined();
+  });
+
+  it('dreißig Meldungen dicht hintereinander halten es höchstens 4 s länger auf und die KI gar nicht', async () => {
+    await auf(name, wer);
+    for (let i = 0; i < 30; i++) emit({ level: 'small' }, { text: `Vorher ${i}` });
+    const t = letzterZug();
+    await wait(100);
+    // Danach richtet sich die Taktung der KI (src/net/bots.ts)
+    expect(App.holdUntil - t).toBeLessThan(5000);
+    await wait(20_000);
+    expect(blatt()!.t - t).toBeLessThan(9100);
+  });
+
   it('es wartet auch auf „Zeit um!“, wenn die KI den letzten Zug macht', async () => {
     await auf(name, wer);
     const dran = st.players[st.turn].id;
@@ -213,7 +236,7 @@ describe.each(WER)('%s aus Sicht von %s', (name, wer) => {
       await auf(name, wer);
       letzterZug();
       await wait(1000);
-      const ende = App.holdUntil;
+      const ende = Date.now() + sheetWaitMs(App.view!);
       await wait(ende - Date.now() - 1);
       expect(blatt()).toBeUndefined();
       clearTimeout(TISCH_STATE.poll as ReturnType<typeof setTimeout>);
@@ -234,7 +257,8 @@ describe.each(WER)('%s aus Sicht von %s', (name, wer) => {
     letzterZug();
     await wait(300);
     if (ANN.busy) skipAnnouncement();
-    await wait(2500);
+    // Die App zeigt danach vielleicht noch eine kleine
+    await wait(4000);
     expect(blatt()).toBeDefined();
   });
 

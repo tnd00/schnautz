@@ -175,8 +175,10 @@ export async function tap(page: Page, target: Locator, at?: Point): Promise<void
   const kind = await kindOf(page);
   // Ausgegraute Karten tragen aria-disabled, Playwright hielte sie für gesperrt, antippen nennt aber ihren Grund
   if (kind === 'synth') return target.tap({ force: true, ...(at ? { position: at } : {}) });
-  const b = await target.boundingBox();
-  if (!b) throw new Error('Ziel nicht sichtbar');
+  // Zeichnet der Tisch die Leiste gerade neu, hat das alte Element keinen Kasten mehr
+  let b: Awaited<ReturnType<Locator['boundingBox']>> = null;
+  await expect.poll(async () => (b = await target.boundingBox()), 'Ziel nicht sichtbar').not.toBeNull();
+  b = b!;
   const p = at ? { x: b.x + at.x, y: b.y + at.y } : { x: b.x + b.width / 2, y: b.y + b.height / 2 };
   if (kind === 'mouse') return page.mouse.click(p.x, p.y);
   const cdp = await page.context().newCDPSession(page);
