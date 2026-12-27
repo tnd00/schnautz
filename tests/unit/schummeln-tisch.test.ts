@@ -14,6 +14,7 @@ import { viewFor } from '../../src/game/view';
 import type { J, Tools } from '../../src/native/tisch/base';
 import { durak } from '../../src/native/tisch/durak';
 import { App } from '../../src/ui/app';
+import { trumpOwner } from '../../src/ui/durak/kino';
 import { dkSyncSelection, dkTapCatch, dkTapHand, dkTapTable } from '../../src/ui/durak/input';
 import { dkSpec } from '../../src/ui/render/durak';
 import { centerHTML } from '../../src/ui/table/pile';
@@ -255,6 +256,23 @@ describe('Szene der App', () => {
       { art: 'bewegen', teile: ['tisch:D8'], von: 'table', nach: 'b:hand' },
       { art: 'bewegen', teile: ['tisch:DA'], von: 'table', nach: 'a:hand' },
     ]);
-    baue('durak-schummeln-ertappt', v);
+    const b = baue('durak-schummeln-ertappt', v);
+    expect(JSON.stringify(b.szene)).toContain('"text":"gesperrt"');
+  });
+
+  it('wer eine ertappte Karte zurückbekommt, gilt nicht als der mit dem letzten Trumpf vom Stapel', () => {
+    const { st, D } = lage();
+    D.deck = ['H6'];
+    D.table.push({ a: 'D8', by: 'b' });
+    D.fake = ['D8'];
+    const prev = sicht(st, 'a');
+    expect(act(st, 'a', { type: 'dkcatch', c: 'D8' })).toBeNull();
+    expect(act(st, 'a', { type: 'dkdefend', a: 0, i: D.P.a.indexOf('C8') })).toBeNull();
+    expect(act(st, 'h', { type: 'dkpass' })).toBeNull();
+    expect(act(st, 'h', { type: 'dkunlock', id: D.end!.id })).toBeNull();
+    const v = sicht(st, 'a');
+    expect(v.dk?.deck).toBe(0);
+    const fresh = v.log.filter((e) => !prev.log.some((o) => o.n === e.n));
+    expect(trumpOwner(prev, v, fresh)).toBe('h');
   });
 });

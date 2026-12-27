@@ -109,6 +109,48 @@ test('der Gast schummelt per Doppelschritt, der Gastgeber ertappt ihn mit einem 
   expect(errors.list).toEqual([]);
 });
 
+test('der Gast ertappt den Gastgeber, und nach dem Neuladen mitten im letzten Blick geht es weiter', async ({
+  browser,
+}) => {
+  test.setTimeout(2 * 60_000);
+  const errors = new Errors();
+  const host = errors.watch(await (await desktop(browser)).newPage(), 'host');
+  const gast = errors.watch(await (await phone(browser)).newPage(), 'gast');
+  const code = await hostTable(host, 'Tahna');
+  await chooseGame(host, 'durak');
+  await schalter(host);
+  await joinTable(gast, code, 'Lena');
+  await expect.poll(() => playerCount(host)).toBe(2);
+  await startGame(host);
+  await waitForPhase(gast, ['play']);
+  await lege(host, ['SK'], ['S9', 'DA', 'C10']);
+  const wer = await myId(host);
+  await host.evaluate((id) => {
+    const s = window.__schnautz!;
+    const D = s.H.st!.dk!;
+    D.table.push({ a: 'DD', by: id });
+    D.fake = ['DD'];
+    s.hostCommit();
+  }, wer);
+  const falsch = gast.locator('#center [data-act=dkcatch]').nth(1);
+  await expect(falsch).toHaveAttribute('aria-label', /ein Tipp beschuldigt Tahna$/);
+  await gast.waitForTimeout(600);
+  await falsch.click();
+  await expect(host.locator('#announce')).toContainText('Ertappt!');
+  await expect.poll(async () => (await mustView(host)).dk?.P[wer]).toContain('DD');
+
+  // Wer ertappt ist, legt nicht nach: Nimmt der Gast auf, bleibt nur noch der letzte Blick
+  await gast.locator('#me [data-act=dktake]').click();
+  await expect.poll(() => host.evaluate(() => !!window.__schnautz!.H.st!.dk!.end)).toBe(true);
+  const runde = (await mustView(gast)).dk!.bout;
+  await host.reload();
+  await expect.poll(async () => (await mustView(gast)).dk?.bout, { timeout: 30_000 }).toBe(runde + 1);
+  await expect
+    .poll(() => host.evaluate(() => window.__schnautz?.H.st?.dk?.end ?? null), { timeout: 10_000 })
+    .toBeNull();
+  expect(errors.list).toEqual([]);
+});
+
 test('wer falsch liegt, darf in diesem Angriff niemanden mehr beschuldigen', async ({ browser }) => {
   const errors = new Errors();
   const host = errors.watch(await (await phone(browser)).newPage(), 'host');
