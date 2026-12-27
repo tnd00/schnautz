@@ -10,6 +10,22 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    v: '2.37.0',
+    date: '2026-12-27',
+    title: 'Kleiner Hausputz',
+    groups: [
+      {
+        h: 'Aufgeräumt',
+        items: [
+          'Bei Mau-Mau und Gierschlund steht in den Einstellungen jetzt, was passiert, wenn deine Zeit abläuft.',
+          'Lange Spielnamen sind in den Regeln auch auf kleinen Handys ganz zu lesen.',
+          'Bei Rommé steht am Rundenende kein Spruch mehr im Weg, wenn jemand mit einem geklauten Joker ausmacht.',
+          'Auf Englisch lesen sich Mau-Mau und Gierschlund jetzt runder.',
+        ],
+      },
+    ],
+  },
+  {
     v: '2.36.0',
     date: '2026-12-27',
     title: 'Mau vergessen?',

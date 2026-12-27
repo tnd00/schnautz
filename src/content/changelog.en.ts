@@ -8,6 +8,22 @@ export type { Release };
 
 export const CHANGELOG: readonly Release[] = [
   {
+    v: '2.37.0',
+    date: '2026-12-27',
+    title: 'Spring cleaning',
+    groups: [
+      {
+        h: 'Tidied up',
+        items: [
+          'In Last Card and Greedy Guts, the settings now say what happens when your time runs out.',
+          'Long game names in the rules now fit on small phones too.',
+          'In Rummy, no quip gets in the way of the round sheet any more when someone goes out with a stolen joker.',
+          'The English texts of Last Card and Greedy Guts read better now.',
+        ],
+      },
+    ],
+  },
+  {
     v: '2.36.0',
     date: '2026-12-27',
     title: 'Forgot something?',
