@@ -440,14 +440,20 @@ const OFFEN: string[] = [
   'strand: Uhr am Gegner (maumau)', // 2.51
   'abendstrand: Zugrahmen gegen Grund (maumau)', // 1.10
   'abendstrand: Zugrahmen am eigenen Platz (maumau)', // 1.97
-  // Gier: Die Spielfarbe #ffc4b8 ist vorläufig (27.12.2026), nach der Wahl des Users neu messen
-  'sticker: Zugrahmen gegen Grund (gier)', // 1.80
-  'sticker: Zugrahmen gegen Kachel (gier)', // 1.52
-  'sticker: Zugrahmen am eigenen Platz (gier)', // 2.72
-  'sticker: Uhr am Gegner (gier)', // 1.52
-  'kreide: Blatt Zeile Sieg leise (gier)', // 4.03
-  'strand: Uhr am Gegner (gier)', // 1.52
-  'abendstrand: Zugrahmen gegen Grund (gier)', // 1.82
+  // Gier: Grün #2fb563, Wahl des Users vom 27.12.2026. Nur Rahmen und Uhr, jede Schrift hält ihre Schwelle
+  'sticker: Zugrahmen gegen Grund (gier)', // 1.03
+  'sticker: Zugrahmen gegen Kachel (gier)', // 2.65
+  'sticker: Zugrahmen am eigenen Platz (gier)', // 1.56
+  'sticker: Uhr am Gegner (gier)', // 2.65
+  'dunkel: Uhr am Gegner (gier)', // 2.85
+  'kreide: Zugrahmen gegen Grund (gier)', // 2.25
+  'kreide: Zugrahmen gegen Kachel (gier)', // 2.03
+  'kreide: Zugrahmen am eigenen Platz (gier)', // 2.25
+  'kreide: Uhr am Gegner (gier)', // 2.03
+  'strand: Uhr am Gegner (gier)', // 2.65
+  'abendstrand: Zugrahmen gegen Grund (gier)', // 1.04
+  'abendstrand: Zugrahmen am eigenen Platz (gier)', // 1.86
+  'abendstrand: Uhr am Gegner (gier)', // 2.96
 ];
 
 const DESIGNS = ['sticker', 'dunkel', 'legacy', ...KD];

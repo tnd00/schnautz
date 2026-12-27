@@ -34,7 +34,7 @@ export const CHANGELOG: readonly Release[] = [
         h: 'Tidied up',
         items: [
           'At the end of a round of Rummy, Last Card or Greedy Guts, the app now waits with the result until you have had time to read the last message.',
-          'The lucky pig card now has a proper lucky pig on it.',
+          'Greedy Guts is green now and has a little monster as its sign. The lucky pig card has a proper lucky pig on it.',
         ],
       },
     ],
