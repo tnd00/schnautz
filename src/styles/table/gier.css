@@ -15,6 +15,38 @@
     --mid: clamp(42px, 9dvh, 84px);
     --own: clamp(46px, 10dvh, 84px);
   }
+  /* Bis drei andere und genug Höhe: Zeilen, Karten und Stapel nehmen sich den freien Platz (a0, 27.12.2026) */
+  @media (min-height: 700px) {
+    &:not(:has(.opp:nth-child(4))) {
+      --rh: clamp(74px, 12.5dvh, 112px);
+      --rg: 10px;
+      --face: 48px;
+      --mid: clamp(90px, 15dvh, 136px);
+      --own: clamp(84px, 13dvh, 112px);
+      & .opp {
+        --max: 72px;
+        grid-template-columns: var(--face) 66px minmax(0, 1fr) 48px;
+        & .nm {
+          font-size: 13px;
+        }
+        & .gipts {
+          font-size: 30px;
+        }
+        & > .val {
+          font-size: 14px;
+        }
+      }
+      & .giown {
+        --max: 76px;
+      }
+    }
+    &:not(:has(.opp:nth-child(3))) {
+      --mid: clamp(90px, 19dvh, 172px);
+    }
+    &:not(:has(.opp:nth-child(2))) {
+      --mid: clamp(90px, 23dvh, 206px);
+    }
+  }
 
   & .gic {
     flex: none;
@@ -46,7 +78,7 @@
   /* ---------- Reihe: so breit wie Platz ist, nie übereinander ---------- */
   & .girow {
     --gap: 3px;
-    --gw: min(var(--max), 100cqh / 1.4, (100cqi - var(--g) * var(--gap)) / var(--n));
+    --gw: min(var(--max, 42px), 100cqh / 1.4, (100cqi - var(--g) * var(--gap)) / var(--n));
     container-type: size;
     display: flex;
     align-items: center;
@@ -180,7 +212,6 @@
     display: none;
   }
   & .opp .girow {
-    --max: 42px;
     grid-area: 1 / 3 / 3 / 4;
   }
   & .opp .gipts {
@@ -219,8 +250,8 @@
     align-items: center;
     width: min(560px, 100%);
     height: var(--own);
+    --max: 62px;
     & .girow {
-      --max: 62px;
       grid-column: 2;
       justify-content: center;
     }
@@ -339,8 +370,9 @@
       gap: 6px 10px;
       max-width: 900px;
     }
-    & .opp {
-      grid-template-columns: var(--face) 108px minmax(0, 1fr) 40px;
+    & .opp,
+    &:not(:has(.opp:nth-child(4))) .opp {
+      grid-template-columns: var(--face) 108px minmax(0, 1fr) 48px;
     }
     /* Sieben Zahlen samt Bonus brauchen im schmalen Fenster den Platz des Namens */
     @media (max-width: 1150px) {
@@ -351,7 +383,7 @@
     & .opp:only-child {
       grid-column: 1 / 3;
       justify-self: center;
-      max-width: 450px;
+      max-width: 520px;
     }
   }
   @media (max-width: 960px) {
