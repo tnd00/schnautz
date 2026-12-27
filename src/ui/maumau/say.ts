@@ -6,6 +6,7 @@ import { mmBrake } from '../../game/maumau';
 import type { LogEntry, View } from '../../game/types';
 import { MM_LINE, MM_SAY } from '../../content/texts/maumau-say';
 import { SUIT_NAME } from '../../content/texts/table';
+import { ffwdInLog } from '../../net/pace';
 import { App } from '../app';
 import { esc } from '../dom';
 import { emit, type Msg } from '../feedback';
@@ -20,10 +21,15 @@ import { handCount, plays } from './logic';
 const whole = (v: View, pid: string, m: { text: string; mine: string }): string =>
   esc(`${nameOf(v, pid)} ${pid === App.me ? m.mine : m.text}`);
 
+/** So lange steht eine kleine Meldung (feedback.ts), am Rundenende wartet das Blatt sie ab */
+const SMALL_MS = 1900;
+
 export function mmSays(c: LevelCtx, e: LogEntry): void {
   const cue = cueOf(e, c);
+  const last = c.v.phase === 'end';
+  // Am Rundenende kleine Meldungen ohne Spruch: Mit ihm stünden sie fast drei Sekunden, und er steht auf dem Blatt
   const say = (m: Msg): void => {
-    if (cue) emit(cue, m);
+    if (cue) emit(cue, last && cue.level !== 'big' ? { ...m, taunt: '' } : { ...m, hold: 250 });
   };
   const spruch = (pot: string, p: string, d: { n?: number; what?: string } = {}, self = 'Self'): string =>
     p === App.me ? taunt(pot + self, d, e.n) : taunt(`${pot}Other`, { name: nameOf(c.v, p), ...d }, e.n);
@@ -106,6 +112,7 @@ export function mmSays(c: LevelCtx, e: LogEntry): void {
         text: e.how === 'brake' ? MM_SAY.brake(mmBrake(Object.keys(c.v.mm?.sum ?? {}).length)) : MM_SAY.stuck,
       });
     case 'mmscore': {
+      if (last && !ffwdInLog(c.v.log)) App.holdUntil = Math.max(App.holdUntil, Date.now() + SMALL_MS);
       // Pech klingt nur, wo ich hinten liege, erst nach „Mau-Mau“ und am Partieende nie (Enthüllung)
       const most = Math.max(...Object.values(e.pts));
       if (cue && most > 0 && e.pts[App.me] === most) {

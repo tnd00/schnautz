@@ -294,6 +294,12 @@ for (const [rounds, r] of [
     // Sieben Karten passen ganz in die Kachel, bei acht sind es sechs und eine Zahl
     await stelle(page, { hand: ['HK'], andere: [7, 8], pile: ['H9'], regeln: { rounds }, hart: true });
     await page.evaluate((r) => {
+      // Merkt sich jede Meldung, die zugleich mit dem Blatt dasteht
+      const beides: string[] = ((window as unknown as { __beides: string[] }).__beides = []);
+      new MutationObserver(() => {
+        const m = document.querySelector('#fly .mid:not(.out), #announce .ann:not(.out)');
+        if (m && document.querySelector('#overlay .paper.result')) beides.push(m.textContent ?? '');
+      }).observe(document.body, { childList: true, subtree: true });
       const s = window.__schnautz!;
       const st = s.H.st!;
       st.mm!.r = r;
@@ -302,6 +308,12 @@ for (const [rounds, r] of [
       s.hostCommit();
     }, r);
     expect((await view(page))?.phase).toBe(ende ? 'over' : 'end');
+    if (!ende) {
+      // Erst die Meldung, dann das Blatt, nie beides
+      await expect(blatt(page)).toBeVisible({ timeout: 8000 });
+      await page.waitForTimeout(500);
+      expect(await page.evaluate(() => (window as unknown as { __beides: string[] }).__beides)).toEqual([]);
+    }
     await aufBlatt(page);
     await miss(page, ['320x568', '390x844', '375x548', '360x640'], `blatt-${rounds}-${r}`, ['#overlay .paper.result']);
     // Nach einer Runde liefe hier schon die Uhr zur nächsten
