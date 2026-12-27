@@ -96,7 +96,7 @@ export const GI_REJECT: Readonly<Record<GiReject, Tpl>> = {
   'gi.serving': 'The extra helping comes first.',
   'gi.pickFirst': 'First pick who gets the card.',
   'gi.noPick': "There's nothing to hand out right now.",
-  'gi.notIn': (f: Fill) => (f.me('p') ? "You aren't in anymore." : `${f.name('p') ?? 'Someone'} isn't in anymore.`),
+  'gi.notIn': (f: Fill) => (f.me('p') ? "You're already out." : `${f.name('p') ?? 'Someone'} is already out.`),
   'gi.hasPig': (f: Fill) => `${f.name('p') ?? 'Someone'} already has a pig.`,
   'gi.selfPig': 'You already have one. Give it to someone else.',
   'gi.stale': 'That already happened.',

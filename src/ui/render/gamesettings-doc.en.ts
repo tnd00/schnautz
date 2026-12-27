@@ -148,7 +148,7 @@ export function extraDef(r: Rules, g: GameKind): ExtraDef | null {
       return {
         key: 'mm.rounds',
         title: 'Rounds',
-        sub: 'Points from all rounds are added up. For coins 3 at most',
+        sub: 'Points from all rounds are added up. With coins at stake, 3 at most',
         value: (r.mm ?? DEFAULT_RULES.mm).rounds,
         def: DEFAULT_RULES.mm.rounds,
         options: MM_ROUNDS,
