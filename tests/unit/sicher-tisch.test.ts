@@ -60,8 +60,8 @@ const kommt = (id: string, name: string, m: Msg = {}): Leitung =>
 const zug = (l: Leitung, a: unknown): void => l.hoert({ t: 'act', a } as Msg);
 const absagen = (l: Leitung) => [...l.von('reject'), ...l.von('err')].map((m) => m.e);
 
-function tisch(open = false): void {
-  vi.spyOn(Math, 'random').mockImplementation(rngF(4242));
+function tisch(open = false, saat = 4242): void {
+  vi.spyOn(Math, 'random').mockImplementation(rngF(saat));
   st = newState(HOST, 'Lena');
   st.players[0].online = true;
   st.rules.open = open;
@@ -247,7 +247,8 @@ describe('Dauerfeuer', () => {
     const zuege = new Set<unknown>();
     const flut = [{ type: 'here' }, { type: 'vote', game: 'durak' }, { type: 'cosm', c: { avatar: 'x' } }, { type: 'heart', to: HOST }]; // prettier-ignore
     let meiste = 0;
-    for (let s = 0; s < 90; s++) {
+    // Drei Leute mit 20 Sekunden: In 90 kämen auch ohne Flut manchmal nur fünf Stände zusammen
+    for (let s = 0; s < 120; s++) {
       mia.sent.length = 0;
       for (let k = 0; k < 60; k++) {
         zug(ben, flut[k % flut.length]);
@@ -259,6 +260,24 @@ describe('Dauerfeuer', () => {
     expect(zuege.size).toBeGreaterThan(5);
     // 20 aus der Bremse, dazu was Uhr und KI selbst auslösen
     expect(meiste).toBeLessThanOrEqual(26);
+  });
+
+  it('hält eine KI nicht auf, die als Geberin ihr erstes Blatt ansieht (ihre Wahl fällt mit Zufall)', async () => {
+    let geber = 0;
+    for (let saat = 1000; saat < 1040; saat++) {
+      tisch(false, saat);
+      const ben = kommt(BEN, 'Ben');
+      expect(act(st, HOST, { type: 'addbot' })).toBeNull();
+      await partie('schnautz');
+      if (st.phase !== 'choose' || !seat(dran())?.bot) continue;
+      geber++;
+      for (let k = 0; k < 100 && st.phase === 'choose'; k++) {
+        for (let i = 0; i < 6; i++) zug(ben, { type: 'heart', to: HOST });
+        await vi.advanceTimersByTimeAsync(100);
+      }
+      expect(st.phase, `Saat ${saat}`).not.toBe('choose');
+    }
+    expect(geber).toBeGreaterThan(5);
   });
 });
 

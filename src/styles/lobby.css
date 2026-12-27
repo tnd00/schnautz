@@ -1959,10 +1959,13 @@ body:not(.ingame) #netcode {
 #scr-lobby .lp-game.f9 .lgames:has(> :nth-child(5)) .lgc-b svg {
   width: 16px;
 }
+/* Neben dem Buch ist hier kein Platz, der Punkt sitzt an der Ecke */
 #scr-lobby .lp-game.f9 .lgames:has(> :nth-child(5)) .lgc-dot {
-  right: 2px;
+  top: 3px;
+  right: 3px;
   width: 7px;
   height: 7px;
+  translate: none;
 }
 
 /* ---------- Menü ⋯: Gruppen mit Trennlinien, Zeichen, Schalter mit sichtbarem Zustand ---------- */
