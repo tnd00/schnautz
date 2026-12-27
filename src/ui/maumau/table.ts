@@ -77,6 +77,13 @@ function restHTML(hand: readonly Card[]): string {
   return cards.join('') + more;
 }
 
+/** Am eigenen Platz mit Wörtern, mit Punkten am schmalsten Handy nur „7 · 45“ (maumau.css) */
+function myPill(v: View, id: string): string {
+  const long = esc(mmBrief(v, id));
+  if (!withPoints(v, id)) return long;
+  return `<span class="mmlong">${long}</span><span class="mmshort">${handCount(v, id)} · ${num(v.mm!.sum[id])}</span>`;
+}
+
 export function mmSeatSay(v: View, p: Player): string {
   if (!plays(v, p.id)) return MM_UI.notIn;
   return [
@@ -193,7 +200,7 @@ export function mmMe(v: View): MeModel | MeOut | null {
   return {
     head: {
       marks: late(v) ? '' : reignHTML(v, me.id),
-      pill: `<span class="pill">${esc(mmBrief(v, me.id))}</span>`,
+      pill: `<span class="pill" title="${esc(mmBrief(v, me.id))}">${myPill(v, me.id)}</span>`,
     },
     rows: hand(v),
     bar: mmBar(v),
