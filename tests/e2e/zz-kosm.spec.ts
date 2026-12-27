@@ -305,28 +305,35 @@ const rommeEnde = (page: Page): Promise<void> =>
 
 /* ---------- Durak ---------- */
 
-const durak = (page: Page, ende: boolean): Promise<void> =>
-  page.evaluate((ende) => {
-    const s = window.__schnautz!;
-    const st = s.H.st!;
-    const D = st.dk!;
-    const [h, ...rest] = st.players.map((p) => p.id);
-    D.trump = 'H6';
-    D.deck = ['C6', 'S6', 'D6', 'H6'];
-    D.P = { [h]: ['SK', 'DD', 'C9', 'D9', 'S10'], ...Object.fromEntries(rest.map((id) => [id, ['DA', 'C10', 'S9']])) };
-    Object.assign(D, { att: h, def: rest[0], take: false, done: [], limit: 6 });
-    D.table = (['7', '8', 'B'] as const).flatMap((r) => [
-      { a: `C${r}` as const, by: rest[1], d: `H${r}` as const },
-      { a: `S${r}` as const, by: rest[1], d: `H${r === '7' ? '10' : r === '8' ? 'D' : 'K'}` as const },
-    ]);
-    if (!ende) D.table[5] = { a: 'SB', by: rest[1] };
-    D.fake = ['C8'];
-    // Wer sich vertan hat, ist für diesen Angriff gesperrt
-    D.off = [rest[2]];
-    if (ende) D.end = { id: -1, until: Date.now() + 120_000 };
-    else delete D.end;
-    s.hostCommit();
-  }, ende);
+const durak = (page: Page, ende: boolean, paare = 6): Promise<void> =>
+  page.evaluate(
+    ([ende, paare]) => {
+      const s = window.__schnautz!;
+      const st = s.H.st!;
+      const D = st.dk!;
+      const [h, ...rest] = st.players.map((p) => p.id);
+      D.trump = 'H6';
+      D.deck = ['C6', 'S6', 'D6', 'H6'];
+      D.P = {
+        [h]: ['SK', 'DD', 'C9', 'D9', 'S10'],
+        ...Object.fromEntries(rest.map((id) => [id, ['DA', 'C10', 'S9']])),
+      };
+      Object.assign(D, { att: h, def: rest[0], take: false, done: [], limit: 6 });
+      D.table = (['7', '8', 'B'] as const).flatMap((r) => [
+        { a: `C${r}` as const, by: rest[1], d: `H${r}` as const },
+        { a: `S${r}` as const, by: rest[1], d: `H${r === '7' ? '10' : r === '8' ? 'D' : 'K'}` as const },
+      ]);
+      if (!ende) D.table[5] = { a: 'SB', by: rest[1] };
+      D.table.length = paare;
+      D.fake = ['C8'];
+      // Wer sich vertan hat, ist für diesen Angriff gesperrt
+      D.off = [rest[2]];
+      if (ende) D.end = { id: -1, until: Date.now() + 120_000 };
+      else delete D.end;
+      s.hostCommit();
+    },
+    [ende, paare] as const,
+  );
 
 /* ---------- Schocken ---------- */
 
@@ -425,13 +432,19 @@ for (const [i, [name, l]] of Object.entries(LOOKS).entries()) {
     await page.waitForTimeout(1200);
     await expect(page.locator('#opps .tag', { hasText: 'gesperrt' })).toBeAttached();
     await expect(page.locator('#opps [data-kr=punkte]')).toBeAttached();
-    for (const s of [...PHONE, PC]) {
-      await bild(page, l, `${name}-durak-voll`, s, B);
-      // Erster Tipp auf eine Karte, die nicht passt: Warnung. Nach 1,2 s nimmt sie niemand mehr als zweiten Tipp
-      await page.locator('#me .card.dim').first().click({ force: true });
-      await page.waitForTimeout(250);
-      await bild(page, l, `${name}-durak-warnung`, s, B);
+    for (const s of [...PHONE, PC]) await bild(page, l, `${name}-durak-voll`, s, B);
+    // Erster Tipp auf eine Karte, die nicht passt: Warnung. Mit sechs Paaren wäre das Limit erreicht, also nur vier
+    for (const s of PHONE) {
+      const [width, height] = s.split('x').map(Number);
+      await page.setViewportSize({ width, height });
+      await durak(page, false, 4);
       await page.waitForTimeout(3500);
+      await page
+        .locator('#me .card.dim')
+        .first()
+        .click({ force: true, timeout: 10_000, position: { x: 7, y: 16 } });
+      await page.waitForTimeout(250);
+      await bild(page, l, `${name}-durak-warnung`, s, B, false);
     }
     await page.setViewportSize({ width: 390, height: 844 });
     await plaetze(page, 'karten', ['glitzer', 'rosegold', 'karo', 'folie', 'holo']);
@@ -442,7 +455,7 @@ for (const [i, [name, l]] of Object.entries(LOOKS).entries()) {
     await page.setViewportSize({ width: 390, height: 844 });
     await durak(page, false);
     await page.waitForTimeout(1200);
-    await page.locator('#center [data-act=dkcatch][data-i="4"]').click();
+    await page.locator('#center [data-act=dkcatch][data-i="4"]').click({ timeout: 10_000 });
     for (let k = 0; k < 6; k++) {
       await page.waitForTimeout(k ? 380 : 120);
       await page.screenshot({ path: `bilder/${name}-durak-ertappt${k}-390x844.png` });
