@@ -421,6 +421,7 @@ export function shitheadCeremony(v: View, e: EndEntry): void {
   const ff = ffwdInLog(v.log);
   if (e.k === 'cbend' && !ff) KINO?.crownWait(v, gen);
   if (e.k === 'szend' && !ff) KINO?.sinkWait(v, e.down ?? [], gen);
+  if (e.k === 'roend') KINO?.outWait(look.leadMs);
   const m = message(v, e, look);
   announce({
     icon: look.mark,

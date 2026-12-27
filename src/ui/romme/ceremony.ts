@@ -8,6 +8,9 @@ import { LAZY_SCREEN } from '../taunts';
 // Töpfe für Zeremonie und Meldungen: kommen mit diesem Stück, nicht ins Einstiegsstück
 Object.assign(LAZY_SCREEN, roTaunts.screen);
 
+/** So lange klingt „ausgemacht“ (jout_rm), erst danach kommen Pech oder Enthüllung */
+export const RO_OUT_MS = 2240;
+
 export const roPlan: Stage = {
   kind: 'shame',
   endKind: 'roend',
@@ -16,9 +19,8 @@ export const roPlan: Stage = {
   what: LOSER_NAME.romme,
   tone: 'brown',
   palette: 'brown',
-  // shortcut: Jingle von Durak, bis Rommé einen eigenen hat
-  sfx: 'jlose_dk',
+  sfx: 'jwin_rm',
   taunts: { self: 'roLoserSelf', other: 'roLoserOther', again: 'roLoserAgain' },
   count: (v, id) => num(v.players.find((p) => p.id === id)?.stats?.romme?.lost),
-  leadMs: 900,
+  leadMs: RO_OUT_MS,
 };
