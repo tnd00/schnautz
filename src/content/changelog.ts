@@ -47,6 +47,7 @@ export const CHANGELOG: readonly Release[] = [
         items: [
           'Die Bestenliste zeigt das Ergebnis einer Partie jetzt erst, wenn es auch am Tisch enthüllt ist.',
           'Machen es bei Schocken nur noch KIs unter sich aus, steht jetzt auch dort, dass der Gastgeber vorspulen kann.',
+          '„Gleich bist du dran“ steht bei Schocken nur noch da, wenn du in dieser Runde wirklich noch würfelst.',
           'Bei Rommé über mehrere Runden siehst du in der App deine Punkte jetzt schon während der Runde.',
           'Habt ihr in der App „Nur ein Spiel“ gewählt, stimmt in der Lobby niemand mehr über das Spiel ab.',
           'Große Meldungen in der App haben mehr eigene Zeichen, zum Beispiel für den ersten Platz und für die Revanche.',

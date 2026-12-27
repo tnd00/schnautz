@@ -8,7 +8,7 @@ import { addLog } from '../../src/game/state';
 import type { State } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
 import type { J } from '../../src/native/tisch/base';
-import { command, start, TISCH_STATE } from '../../src/native/tisch/index';
+import { command, flush, start, TISCH_STATE } from '../../src/native/tisch/index';
 import { App, watch } from '../../src/ui/app';
 import { applyView } from '../../src/ui/apply';
 import { ANN, skipAnnouncement } from '../../src/ui/feedback';
@@ -174,6 +174,28 @@ describe.each(WER)('%s aus Sicht von %s', (name, wer) => {
     const gross = says().filter((m) => m.stufe === 'gross');
     expect(b.t - says()[0].t).toBeGreaterThanOrEqual(gross.reduce((t, m) => t + (m.dauerMs ?? 1700), 0));
     expect(b.t - says().at(-1)!.t).toBeGreaterThanOrEqual(1700);
+  });
+
+  it('läuft die Zeit ab, während die Szene entsteht, kommt es trotzdem', async () => {
+    // Der Wecker klingelt eine Millisekunde zu früh, und bei der n-ten Frage nach der Uhr ist die Zeit um
+    for (let n = 0; n < 12; n++) {
+      await auf(name, wer);
+      letzterZug();
+      await wait(1000);
+      const ende = App.holdUntil;
+      await wait(ende - Date.now() - 1);
+      expect(blatt()).toBeUndefined();
+      clearTimeout(TISCH_STATE.poll as ReturnType<typeof setTimeout>);
+      let fragen = 0;
+      const uhr = vi.spyOn(Date, 'now').mockImplementation(() => (fragen++ < n ? ende - 1 : ende));
+      flush();
+      uhr.mockRestore();
+      await wait(200);
+      expect(blatt(), `Frage ${n}`).toBeDefined();
+      await wait(20_000);
+      sent = [];
+      Object.assign(App, { view: null, lastSig: null, seenN: 0, holdUntil: 0 });
+    }
   });
 
   it('nach einem Tipp auf die Meldung kommt es auch', async () => {

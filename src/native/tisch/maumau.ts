@@ -217,8 +217,8 @@ function build(v: View): Built {
   });
   if (turns(v)) b.szene.drehung = v.mm!.rev ? -1 : 1;
   // Unter dem Farbschild steht, wer sich was wünscht, sonst im gewöhnlichen Zug, was passt. Besonderes steht im Hinweis,
-  // und wer aussetzt, sagt schon das Etikett am Platz
-  if (v.phase === 'play' && myTurn(v)) {
+  // auch im Zug der anderen, und wer aussetzt, sagt schon das Etikett am Platz
+  if (v.phase === 'play' && (myTurn(v) || hint)) {
     const st = { ...(b.szene.status as J) };
     delete st.unter;
     const unter = v.mm!.wish ? mmNews(v) : hint ? '' : mmNote(v);

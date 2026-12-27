@@ -45,6 +45,7 @@ export const CHANGELOG: readonly Release[] = [
         items: [
           'The leaderboard now only shows the result of a game once it has been revealed at the table.',
           'When only AIs are left in the final of Shock, you now see there too that the host can fast-forward.',
+          'In Shock, “You’re up next” only shows when you really still have to roll this round.',
           'In Rummy over several rounds, the app now shows your points during the round.',
           'If you picked “One game” in the app, nobody votes on the game in the lobby any more.',
           'Big messages in the app have more symbols of their own, for example for first place and for the rematch.',

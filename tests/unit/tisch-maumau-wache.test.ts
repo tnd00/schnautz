@@ -359,6 +359,10 @@ describe('Mau-Mau am nativen Tisch', () => {
       { id: 'mmwishh', text: 'Herz', symbol: 'herz', unter: '1 Karte' },
       { id: 'mmwishd', text: 'Karo', symbol: 'karo', unter: '1 Karte' },
     ]);
+    // Den anderen sagt es nur die Zeile über der Hand, nicht noch einmal das Feld
+    s = blick(st, 'p1');
+    expect(s.hinweis).toEqual({ text: 'Mia überlegt sich eine Farbe.' });
+    expect((s.status as J).unter).toBeUndefined();
     ok(st, { type: 'mmwish', s: 'H' });
     s = blick(st, 'p1', 'wunsch');
     expect(zone(s, 'pile')).toMatchObject({ text: 'Herz', symbol: 'herz' });

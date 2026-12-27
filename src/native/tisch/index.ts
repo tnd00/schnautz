@@ -350,6 +350,8 @@ export function flush(): void {
   S.off = '';
   const g = v.phase === 'pot' ? pot : GAMES[v.game];
   if (!g) return loadGame(v.game);
+  // Einmal vor dem Bauen gefragt: Läuft die Zeit dazwischen ab, fehlte sonst das Blatt und auch der Wecker
+  const rest = sheetWaitMs(v);
   let b;
   try {
     b = g.build(v);
@@ -364,7 +366,7 @@ export function flush(): void {
   // Sperre (v1.md a86655a): Die Szene geht trotzdem hinaus, ihr Ende bringt eine neue Szene ohne sperre
   const lock = locked();
   if (lock) b.szene.sperre = true;
-  const wait = lock ? LOCK_POLL_MS : sheetWaitMs(v);
+  const wait = lock ? LOCK_POLL_MS : rest;
   if (wait) {
     // Ein Zeitgeber reicht, weitere Auslöser während der Sperre stellen ihn nur neu
     if (S.poll) clearTimeout(S.poll);
