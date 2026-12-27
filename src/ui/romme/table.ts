@@ -2,7 +2,7 @@
  * Rommé am Tisch: Kachel der anderen, eigener Platz und die vier festen Knöpfe als Modelle für das Gerüst. Die Szene der
  * App (src/native/tisch/romme.ts) liest davon nur Klartext.
  */
-import { GAME_NAME, LOSER_MARK, LOSER_NAME, reignOf } from '../../game/games';
+import { LOSER_MARK, LOSER_NAME, reignOf } from '../../game/games';
 import { roNeed, roRules } from '../../game/romme';
 import type { RoFig } from '../../game/romme-typen';
 import type { Player, View } from '../../game/types';
@@ -18,6 +18,7 @@ import { deckCards } from '../table/pile';
 import { valueHTML } from '../table/seat';
 import type { NewTable } from '../table/spec';
 import type { BarButton, BarModel, CenterModel, MeModel, MeOut, SeatModel, SeatState, TagModel } from '../table/types';
+import type { Card } from '../../game/types';
 import { fitField, roCard } from './cards';
 import {
   backMove,
@@ -53,6 +54,9 @@ export function roTag(v: View, p: Player): TagModel | null {
   return handCount(v, p.id) === 1 ? { text: T.one, kind: 'role', cls: 'def' } : null;
 }
 
+/** So viele offene Karten passen am schmalsten Handy in eine Kachel */
+const REST_MAX = 7;
+
 /** Karten und Punkte in einer Zeile. Punkte erst ab der zweiten Runde und nie vor der Enthüllung */
 export function roBrief(v: View, id: string): string {
   const S = v.ro!;
@@ -64,6 +68,18 @@ export function roBrief(v: View, id: string): string {
 function valueText(v: View, id: string): string {
   const points = !late(v) && (v.ro!.r > 1 || v.phase !== 'play') ? ` · ${num(v.ro!.sum[id])}` : '';
   return `${handCount(v, id)}${points}`;
+}
+
+/** Offene Resthand in der Kachel. Mit Klopfen sind es auch über zwanzig Karten, dann stehen die ersten da und eine Zahl */
+function restHTML(hand: readonly Card[]): string {
+  const n = hand.length > REST_MAX ? REST_MAX - 1 : hand.length;
+  const more = hand.length > n ? `<span class="more">+${hand.length - n}</span>` : '';
+  return (
+    hand
+      .slice(0, n)
+      .map((c) => roCard(c, { key: '' }))
+      .join('') + more
+  );
 }
 
 export function roSeatSay(v: View, p: Player): string {
@@ -97,7 +113,7 @@ export function roSeat(v: View, p: Player): SeatModel | null {
     body: !has
       ? `<div class="tnone">${RO_UI.notIn}</div>`
       : open
-        ? `<div class="dkshow roshow">${open.map((c) => roCard(c, { key: '' })).join('')}</div>`
+        ? `<div class="dkshow roshow">${restHTML(open)}</div>`
         : '',
     st,
     aim: v.players.some((q) => q.id === App.me),
@@ -215,7 +231,8 @@ export function roCenter(v: View): CenterModel | null {
   const deckSay = RO_UI.deck(S.deck);
   const pileSay = RO_UI.pile(top ? roName(top) : '', S.piles);
   return {
-    cap: points || round || GAME_NAME.romme,
+    // Bei nur einer Runde sagt das Logo schon alles
+    cap: points || round,
     label: [round, RO_UI.figs(S.figs.length), points].filter(Boolean).join('. '),
     stacks: [
       {

@@ -100,6 +100,16 @@ const feldFunde = (page: Page): Promise<string[]> =>
     });
     const w = document.querySelector<HTMLElement>('#center .rofig .card')?.offsetWidth;
     if (w && w < 16) out.push(`Karten im Feld nur ${w} px breit`);
+    // Nur am Handy schneidet der Tisch ab
+    const T = document.querySelector('#table')!;
+    const tisch = getComputedStyle(T).overflowY === 'visible' ? -Infinity : box(T).top;
+    for (const t of document.querySelectorAll('#opps > .opp .tag')) {
+      if (getComputedStyle(t).visibility === 'hidden') continue;
+      const o = t.closest('.opp')!;
+      const im = [...o.querySelectorAll('.botb, .ometa .avi')].map(box);
+      if (im.some((x) => cut(box(t), x))) out.push(`Etikett „${t.textContent}“ liegt auf dem Zeichen`);
+      if (box(t).top < tisch) out.push(`Etikett „${t.textContent}“ oben ${tisch - box(t).top} px abgeschnitten`);
+    }
     const M = box(document.querySelector('#me')!);
     const hand = [...document.querySelectorAll('#me .rohand .card')].map(box);
     if (hand.some((c) => c.left < M.left - 1 || c.right > M.right + 1)) out.push('Hand ragt aus dem Platz');
@@ -194,6 +204,51 @@ async function missBlatt(page: Page, sizes: string[], label: string): Promise<vo
   }
 }
 
+/** Hinter dem Blatt liegen die Resthände offen in den Kacheln, bei 19 Karten sechs und eine Zahl, nichts davon abgeschnitten */
+async function missReste(page: Page, sizes: string[]): Promise<void> {
+  await page.locator('#overlay [data-act=peek]').click();
+  await expect(page.locator('#opps .roshow').first()).toBeVisible();
+  for (const s of sizes) {
+    const [width, height] = s.split('x').map(Number);
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(500);
+    const last = [
+      ...(await fitFindings(page, ['#center'])),
+      ...(await page.evaluate(() => {
+        const out: string[] = [];
+        for (const o of document.querySelectorAll<HTMLElement>('#opps > .opp')) {
+          const a = o.getBoundingClientRect();
+          if (a.left < 0 || a.right > innerWidth) continue;
+          const teile = [...o.querySelectorAll<HTMLElement>('.roshow > *')];
+          if (teile.length !== 7) out.push(`${o.dataset.pid}: ${teile.length} Teile`);
+          // Abgeschnitten wird am Kasten selbst, nicht erst an der Kachel. Mit offsetLeft, die Kachel ist leicht gedreht
+          for (const x of teile) {
+            const k = x.parentElement!;
+            const l = x.offsetLeft - (x.offsetParent === k ? 0 : k.offsetLeft);
+            const r = l + x.offsetWidth;
+            if (l < -0.5 || r > k.clientWidth + 0.5)
+              out.push(`${o.dataset.pid}: „${x.textContent}“ bei ${l} bis ${r} von ${k.clientWidth}`);
+          }
+        }
+        // Nur am Handy schneidet der Tisch ab
+        const T = document.querySelector('#table')!;
+        const tisch = getComputedStyle(T).overflowY === 'visible' ? -Infinity : T.getBoundingClientRect().top;
+        for (const t of document.querySelectorAll('#opps > .opp .tag')) {
+          const fehlt = tisch - t.getBoundingClientRect().top;
+          if (fehlt > 0) out.push(`Etikett „${t.textContent}“ oben ${fehlt} px abgeschnitten`);
+        }
+        const zeile = document.querySelector('#me .mehead')!.getBoundingClientRect();
+        const leiste = document.querySelector('.peek')!.getBoundingClientRect();
+        if (zeile.bottom > leiste.top) out.push(`Leiste ab ${leiste.top} auf der eigenen Zeile bis ${zeile.bottom}`);
+        return out;
+      })),
+    ];
+    const body = await page.screenshot(SHOTS ? { path: `${SHOTS}/reste-${s}.png` } : {});
+    if (last.length) await test.info().attach(`reste-${s}`, { body, contentType: 'image/png' });
+    expect.soft(last, `Reste ${s}`).toEqual([]);
+  }
+}
+
 for (const look of ['sticker', 'legacy', 'dunkel']) {
   test(`Rommé passt am Handy ohne Scrollen, leer, voll und mit großer Hand [${look}]`, async ({ browser }) => {
     test.setTimeout(3 * 60_000);
@@ -230,6 +285,8 @@ for (const rounds of [3, 1]) {
     await tischZuSechst(page);
     await machAus(page, rounds);
     await missBlatt(page, ['390x844', '375x548', '360x640'], `blatt-${rounds}`);
+    // Nach einer Runde liefe hier schon die Uhr zur nächsten
+    if (rounds === 1) await missReste(page, ['360x640', '375x548', '390x844', '1280x860']);
     expect(errors.list).toEqual([]);
   });
 }
