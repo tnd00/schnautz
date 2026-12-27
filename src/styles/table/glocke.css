@@ -9,8 +9,12 @@
   --own: clamp(50px, min(21vw, 11dvh), 104px);
   /* Kacheln je Reihe: bis vier andere eine, fünf und sechs zu dritt, sieben zu viert */
   --w: 190px;
+  /* Vier Kacheln nebeneinander: links und rechts der Karte bleibt je ein Streifen für Zeichen und Gesicht */
+  &:has(.opp:nth-child(4)) {
+    --cw: clamp(32px, min(25vw - 46px, 9dvh), 92px);
+  }
   &:has(.opp:nth-child(5)) {
-    --cw: clamp(32px, min(11.5vw, 6.4dvh), 72px);
+    --cw: clamp(32px, min(25vw - 46px, 6.4dvh), 72px);
     --bell: 170px;
     --own: clamp(46px, min(20vw, 9dvh), 96px);
     --w: calc(33.33% - 4px);
@@ -32,7 +36,7 @@
     min-width: 0;
     max-width: 190px;
     gap: 4px;
-    padding: 9px 4px 13px;
+    padding: 12px 4px 13px;
     rotate: none;
   }
   /* Zeichen und Gesicht stehen in den Ecken neben der Karte, so bleibt dem Namen die ganze Breite */
@@ -40,7 +44,7 @@
     width: 100%;
     & > :is(.marks, .botb, .zz, .avi, .prem) {
       position: absolute;
-      top: 10px;
+      top: 14px;
       margin: 0;
     }
     & > :is(.marks, .botb) {
@@ -52,11 +56,11 @@
       height: 18px;
     }
     & > .zz {
-      top: 32px;
+      top: 34px;
       left: 5px;
     }
     & > .prem {
-      top: 32px;
+      top: 34px;
       right: 5px;
     }
   }
@@ -179,26 +183,71 @@
       justify-content: center;
       width: 100%;
       min-height: 0;
-      padding: 16px 0 12px;
+      padding: 16px 0;
       border: 0;
       background: none;
       box-shadow: none;
       container-type: size;
     }
     & .glmid {
-      --bell: min(100cqh, 52cqw, 260px);
+      --bell: min(100cqh - 20px, 50cqw, 260px);
     }
     & > .center .cap {
       top: -6px;
     }
     & .glmid .cnt {
-      bottom: -8px;
+      bottom: -24px;
     }
     & > .seat {
       margin-top: 0;
     }
-    /* Wenig Höhe: „Umdrehen“ steht neben den Karten statt darunter */
-    @media (max-height: 700px) {
+    & .opp .ometa {
+      & > .botb {
+        display: grid;
+        place-items: center;
+        width: 16px;
+        height: 16px;
+        padding: 0;
+        border-radius: 4px;
+        font-size: 11px;
+        letter-spacing: 0;
+      }
+      & > :is(.marks, .botb, .zz) {
+        left: 1px;
+      }
+      & > .avi {
+        right: 1px;
+        width: 16px;
+        height: 16px;
+      }
+    }
+    /* Wenig Höhe: „Umdrehen“ steht neben den Karten, Haufen und Kartenzahl neben der Klingel statt darüber und darunter */
+    @media (max-height: 800px) {
+      & > .center {
+        padding: 4px 0;
+      }
+      & .glmid {
+        --bell: min(100cqh, 50cqw, 260px);
+      }
+      & > .center .cap {
+        top: 50%;
+        right: 0;
+        left: auto;
+        max-width: 68px;
+        padding: 4px 8px;
+        border-radius: 12px;
+        letter-spacing: 0.02em;
+        line-height: 1.25;
+        text-align: center;
+        white-space: normal;
+        transform: translateY(-50%);
+      }
+      & .glmid .cnt {
+        right: 100%;
+        bottom: 0;
+        left: auto;
+        transform: none;
+      }
       & .me:has(.glown) {
         display: grid;
         grid-template:

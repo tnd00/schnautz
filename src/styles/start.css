@@ -627,19 +627,19 @@ body.invited #scr-start .st-own {
   @media (max-height: 719px) {
     #scr-start .st-strip {
       flex-wrap: nowrap;
-      gap: 12px;
+      gap: 8px;
     }
     #scr-start .st-cat ul {
-      gap: 4px;
+      gap: 2px;
     }
     #scr-start .st-game {
       --st-cut: 3px;
-      --sz: min(46px, (100vw - 36px) / var(--n) - 4px);
+      --sz: min(46px, (100vw - 36px) / var(--n) - 2px);
       /* Klein zu sehen, aber gut zu treffen */
       &::before {
         content: '';
         position: absolute;
-        inset: -9px -2px;
+        inset: -9px -1px;
       }
     }
     #scr-start .st-game .st-tag {

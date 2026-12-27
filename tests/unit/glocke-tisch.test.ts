@@ -16,6 +16,7 @@ import { viewFor } from '../../src/game/view';
 import type { J } from '../../src/native/tisch/base';
 import { glocke } from '../../src/native/tisch/glocke';
 import { GL_FLY_MS } from '../../src/net/glocke';
+import { G } from '../../src/net/guest';
 import { newRateBook } from '../../src/net/rate';
 import { App } from '../../src/ui/app';
 import { GL, glLook, glReset } from '../../src/ui/glocke/logic';
@@ -190,6 +191,26 @@ describe('Klingeln über das Netz', () => {
   /** Gerät `h` misst wie die App, die anderen melden fertige Abstände */
   const zeit = (t: string, um: number, mehr: object = {}): void =>
     glocke.zeit!(App.view!, { t, um, bild: gl().t, ...mehr });
+
+  it('wer gerade beigetreten ist und die Uhr des Gastgebers nicht kennt, sieht die Karte nicht vor allen anderen', () => {
+    tisch(3);
+    const da = Date.now();
+    App.role = 'guest';
+    // Beide Male steht im Stand, wann die Karte beim Gastgeber aufgedeckt ist, 7 s nach der eigenen Uhr
+    const kommt = (): number => {
+      const S = gl();
+      S.t++;
+      S.at = da + 7000 + 250;
+      st.log.push({ k: 'glcard', p: 'p1', c: 'a11', t: S.t, n: ++st.n } as never);
+      glLook((App.view = JSON.parse(JSON.stringify(viewFor(st, 'h'))) as View));
+      return GL.at - da;
+    };
+    G.pings = [];
+    expect(kommt()).toBe(GL_FLIP_MS);
+    G.pings = [{ sent: da - 40, host: da + 7000 - 20, back: da }];
+    expect(kommt()).toBe(250);
+    G.pings = [];
+  });
 
   it('die kürzere Zeit gewinnt, auch wenn sie später ankommt', () => {
     start();
