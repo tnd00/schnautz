@@ -18,7 +18,7 @@ export type RoSnap = Map<string, DOMRect>;
 const MS = 380;
 /** Klang je Eintrag, bei allen am Tisch. Kommen mehrere im Schub, klingt nur der erste aus dieser Liste */
 const KLANG = [
-  ['roswap', 'joker'],
+  ['roswap', 'rojoker'],
   ['rolay', 'meld'],
   ['roadd', 'layoff'],
   ['roback', 'card'],

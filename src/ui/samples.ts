@@ -39,7 +39,6 @@ export type SampleName =
   | 'jfail_sc'
   | 'jlose_dk'
   | 'jlose_sh'
-  | 'joker'
   | 'jout_rm'
   | 'jpasch'
   | 'jround_l'
@@ -71,6 +70,7 @@ export type SampleName =
   | 'poo'
   | 'ready'
   | 'reset'
+  | 'rojoker'
   | 'roll'
   | 'sad'
   | 'shuffle'
@@ -146,7 +146,7 @@ const LAZY: ReadonlySet<SampleName> = new Set([
 ]);
 
 /** Klänge, die oft hintereinander kommen, bekommen leicht wechselnde Tonhöhe, damit sie nicht maschinell wirken */
-const JITTER: ReadonlySet<SampleName> = new Set(['card', 'deal', 'diceplace', 'land', 'layoff', 'meld', 'pen', 'take']);
+const JITTER: ReadonlySet<SampleName> = new Set(['card', 'deal', 'diceplace', 'land', 'pen', 'take']);
 
 /** Geladene Aufnahmen samt Lautstärke (GAIN kommt mit den Adressen aus samples-urls.ts, das spart Platz im Einstiegsstück) */
 const BUF = new Map<SampleName, { b: AudioBuffer; g: number }>();

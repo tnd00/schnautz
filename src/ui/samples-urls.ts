@@ -34,7 +34,6 @@ import jfail_rm from '../assets/sfx/jfail_rm.mp3';
 import jfail_sc from '../assets/sfx/jfail_sc.mp3';
 import jlose_dk from '../assets/sfx/jlose_dk.mp3';
 import jlose_sh from '../assets/sfx/jlose_sh.mp3';
-import joker from '../assets/sfx/joker.mp3';
 import jout_rm from '../assets/sfx/jout_rm.mp3';
 import jpasch from '../assets/sfx/jpasch.mp3';
 import jround_l from '../assets/sfx/jround_l.mp3';
@@ -66,6 +65,7 @@ import pencall from '../assets/sfx/pencall.mp3';
 import poo from '../assets/sfx/poo.mp3';
 import ready from '../assets/sfx/ready.mp3';
 import reset from '../assets/sfx/reset.mp3';
+import rojoker from '../assets/sfx/joker.mp3';
 import roll from '../assets/sfx/roll.mp3';
 import sad from '../assets/sfx/sad.mp3';
 import shuffle from '../assets/sfx/shuffle.mp3';
@@ -146,7 +146,6 @@ export const URLS: Readonly<Record<SampleName, string>> = {
   jfail_sc,
   jlose_dk,
   jlose_sh,
-  joker,
   jout_rm,
   jpasch,
   jround_l,
@@ -178,6 +177,7 @@ export const URLS: Readonly<Record<SampleName, string>> = {
   poo,
   ready,
   reset,
+  rojoker,
   roll,
   sad,
   shuffle,
@@ -269,8 +269,6 @@ export const GAIN: Readonly<Record<SampleName, number>> = {
   jfail_sc: 1.1,
   jlose_dk: 1.1,
   jlose_sh: 1.1,
-  // Rommé: Joker getauscht
-  joker: 0.6,
   // Rommé: ausgemacht, so laut wie jpasch
   jout_rm: 0.5,
   // Pasch: fünf Gleiche geworfen, gemessen so laut wie jwin_pa
@@ -312,6 +310,8 @@ export const GAIN: Readonly<Record<SampleName, number>> = {
   poo: 1.1,
   ready: 0.4,
   reset: 0.6,
+  // Rommé: Joker getauscht. Kein j am Anfang, sonst hält sfx ihn für einen Jingle und die Musik schweigt
+  rojoker: 0.6,
   roll: 1.1,
   sad: 1.1,
   shuffle: 0.6,
