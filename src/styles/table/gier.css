@@ -98,7 +98,7 @@
     gap: var(--rg);
     min-height: 0;
     margin-bottom: 0;
-    padding-top: 6px;
+    padding-block: 6px 4px;
   }
   & .opp {
     flex: 0 1 var(--rh);
@@ -143,6 +143,13 @@
     max-width: 100%;
     font-size: 12px;
     line-height: 1.25;
+    white-space: nowrap;
+    overflow-wrap: normal;
+  }
+  /* Ohne Schild steht der Name in der Mitte */
+  & .opp:has(> .tag[aria-hidden]) .nm {
+    grid-row: 1 / 3;
+    place-self: center start;
   }
   & .opp .tag {
     position: static;
@@ -155,6 +162,10 @@
     letter-spacing: 0;
     transform: none;
     rotate: none;
+  }
+  /* Wer dran ist, zeigt schon der Rahmen, die Punkte dahinter liefen auf die Karten */
+  & .opp .tag .thinking {
+    display: none;
   }
   & .opp .girow {
     --max: 42px;
@@ -214,6 +225,10 @@
     padding: 8px 16px 14px;
     border-radius: 20px;
   }
+  /* „noch 3“ und „danach“ sind breiter als ihre Karten */
+  & > .center:has(.gilater) {
+    gap: 22px;
+  }
   & .center .cap {
     position: static;
     transform: none;
@@ -232,7 +247,7 @@
     height: calc(var(--gw) * 0.98);
     font-size: calc(var(--gw) * 0.4);
     & + .gic {
-      margin-left: calc(var(--gw) * -0.38);
+      margin-left: calc(var(--gw) * -0.25);
     }
   }
 
@@ -242,7 +257,7 @@
     inset: 0;
     z-index: 3;
     border: 0;
-    border-radius: inherit;
+    border-radius: 12px;
     background: none;
     box-shadow: inset 0 0 0 2.5px var(--tb-accent);
     cursor: pointer;
@@ -267,9 +282,10 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
+    gap: 0;
     min-width: 0;
-    padding-block: 2px;
-    line-height: 1.2;
+    padding-block: 0;
+    line-height: 1.15;
     & small {
       font-size: 12px;
       font-weight: 600;
@@ -285,6 +301,9 @@
       grid-auto-rows: var(--rh);
       gap: 6px 10px;
       max-width: 900px;
+    }
+    & .opp {
+      grid-template-columns: var(--face) 108px minmax(0, 1fr) 40px;
     }
     & .opp:only-child {
       grid-column: 1 / 3;
@@ -323,12 +342,14 @@
         font-size: 10px;
         line-height: 1.25;
       }
+      /* Ziffern haben keine Unterlängen, der Kasten darf so hoch sein wie sie */
       & .gipts {
-        font-size: 17px;
+        font-size: 16px;
+        line-height: 0.75;
       }
       & > .val {
         font-size: 10px;
-        line-height: 1.1;
+        line-height: 0.95;
       }
     }
   }
@@ -337,11 +358,11 @@
 /* „Gierschlund“ ist länger als die anderen Namen, das Schild stieß an den grünen Punkt */
 @media (max-width: 430px) {
   body.ingame:has(#table[data-game='gier']) .top .brand {
-    font-size: 19px;
+    font-size: 17px;
   }
 }
 @media (max-width: 370px) {
   body.ingame:has(#table[data-game='gier']) .top .brand {
-    font-size: 17px;
+    font-size: 15px;
   }
 }

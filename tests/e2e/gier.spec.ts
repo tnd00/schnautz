@@ -78,6 +78,14 @@ const tischFunde = (page: Page): Promise<string[]> =>
     auf('#me .gic', '#me :is(.actions .btn, .mehead .pill, .gipts)');
     auf('#me .mehead .pill', '.fab');
     auf('#opps > .opp', '#center, #me');
+    const schilder = alle('#center .cnt');
+    schilder.forEach((a, i) =>
+      schilder.slice(i + 1).forEach((b) => cut(box(a), box(b)) && out.push(`${heisst(a)} liegt auf ${heisst(b)}`)),
+    );
+    // Das Schild ist im Sticker-Look links und rechts 7 px breiter als der Name (base.css)
+    const schild = box(document.querySelector('.top .brand')!);
+    if (schild.right + 7 > box(document.querySelector('#netchip')!).left + 1)
+      out.push('Titelschild liegt auf dem Punkt');
     const C = box(document.querySelector('#center')!);
     for (const c of alle('#center .gic')) {
       const r = box(c);
@@ -125,7 +133,7 @@ const tischFunde = (page: Page): Promise<string[]> =>
         const t = [...r.getClientRects()].filter((x) => x.width);
         if (t.some((x) => x.left < box(b).left - 1 || x.right > box(b).right + 1))
           out.push(`Beschriftung ragt hinaus: ${heisst(b)}`);
-        if (t.some((x) => x.top < box(b).top - 1 || x.bottom > box(b).bottom + 1))
+        if (t.some((x) => x.top < box(b).top + 1 || x.bottom > box(b).bottom - 1))
           out.push(`Beschriftung höher als: ${heisst(b)}`);
         if (new Set(t.map((x) => Math.round(x.top))).size > 1) out.push(`Beschriftung bricht um: ${heisst(b)}`);
       }
@@ -241,6 +249,8 @@ if (SHOTS)
         }, look);
         const page = await ctx.newPage();
         await tischZuAcht(page, leute);
+        // Der Aufkleber vom Start fliegt noch weg
+        await page.waitForTimeout(1500);
         const sizes = leute === 8 ? ['390x844', '320x568', '360x640', '375x548'] : ['390x844'];
         const fuer = { andere: 3, stand: ['in', 'done', 'in'] as Stand[], sum: [88, 41, 120, 63, 17] };
         const bild = (name: string, s: string) =>
@@ -270,6 +280,13 @@ if (SHOTS)
             await bild(name, s);
             await page.waitForTimeout(1200);
             await bild(`${name}-danach`, s);
+            // Große Meldungen: ganz zu lesen, nichts abgeschnitten
+            const ab = await page.evaluate(() =>
+              [...document.querySelectorAll<HTMLElement>('#announce .ann:not(.out)')]
+                .filter((a) => a.scrollHeight > a.clientHeight + 2 || a.getBoundingClientRect().bottom > innerHeight)
+                .map((a) => a.textContent),
+            );
+            expect.soft(ab, `${name} ${s}: Meldung abgeschnitten`).toEqual([]);
           }
           await aufBlatt(page);
           await page.waitForTimeout(500);

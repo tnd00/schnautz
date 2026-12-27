@@ -129,7 +129,9 @@ describe('W97 Wertung im Stand (prev)', () => {
         expect(
           r.ranking.map((x) => x.acc),
           name,
-        ).toEqual(r.ranking.map((x) => ACC(['h', 'g', 'k'].indexOf(x.id))));
+          // Konten stehen nur an Tischen mit Einsatz, Gier geht nie um Coins
+        ).toEqual(r.ranking.map((x) => (v.rules.stake ? ACC(['h', 'g', 'k'].indexOf(x.id)) : undefined)));
+        expect(!!v.rules.stake, name).toBe(game !== 'gier');
         if (new Set(r.ranking.map((x) => x.place)).size < 3) ties++;
       }
     expect(ties).toBeGreaterThan(0);
