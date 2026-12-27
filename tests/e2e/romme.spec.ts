@@ -100,6 +100,11 @@ const feldFunde = (page: Page): Promise<string[]> =>
     });
     const w = document.querySelector<HTMLElement>('#center .rofig .card')?.offsetWidth;
     if (w && w < 16) out.push(`Karten im Feld nur ${w} px breit`);
+    for (const t of document.querySelectorAll('#opps > .opp > .tag, #opps > .opp .tag')) {
+      const o = t.closest('.opp')!;
+      const im = [...o.querySelectorAll('.botb, .ometa .avi')].map(box);
+      if (im.some((x) => cut(box(t), x))) out.push(`Etikett „${t.textContent}“ liegt auf dem Zeichen`);
+    }
     const M = box(document.querySelector('#me')!);
     const hand = [...document.querySelectorAll('#me .rohand .card')].map(box);
     if (hand.some((c) => c.left < M.left - 1 || c.right > M.right + 1)) out.push('Hand ragt aus dem Platz');
@@ -194,6 +199,35 @@ async function missBlatt(page: Page, sizes: string[], label: string): Promise<vo
   }
 }
 
+/** Hinter dem Blatt liegen die Resthände offen in den Kacheln, bei 19 Karten sechs und eine Zahl, nichts davon abgeschnitten */
+async function missReste(page: Page, sizes: string[]): Promise<void> {
+  await page.locator('#overlay [data-act=peek]').click();
+  await expect(page.locator('#opps .roshow').first()).toBeVisible();
+  for (const s of sizes) {
+    const [width, height] = s.split('x').map(Number);
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(500);
+    const last = [
+      ...(await fitFindings(page, ['#center'])),
+      ...(await page.evaluate(() => {
+        const out: string[] = [];
+        for (const o of document.querySelectorAll<HTMLElement>('#opps > .opp')) {
+          const a = o.getBoundingClientRect();
+          if (a.left < 0 || a.right > innerWidth) continue;
+          const teile = [...o.querySelectorAll('.roshow > *')].map((x) => x.getBoundingClientRect());
+          if (teile.length !== 7) out.push(`${o.dataset.pid}: ${teile.length} Teile`);
+          if (teile.some((x) => x.left < a.left - 1 || x.right > a.right + 1))
+            out.push(`${o.dataset.pid}: ragt heraus`);
+        }
+        return out;
+      })),
+    ];
+    const body = await page.screenshot(SHOTS ? { path: `${SHOTS}/reste-${s}.png` } : {});
+    if (last.length) await test.info().attach(`reste-${s}`, { body, contentType: 'image/png' });
+    expect.soft(last, `Reste ${s}`).toEqual([]);
+  }
+}
+
 for (const look of ['sticker', 'legacy', 'dunkel']) {
   test(`Rommé passt am Handy ohne Scrollen, leer, voll und mit großer Hand [${look}]`, async ({ browser }) => {
     test.setTimeout(3 * 60_000);
@@ -230,6 +264,8 @@ for (const rounds of [3, 1]) {
     await tischZuSechst(page);
     await machAus(page, rounds);
     await missBlatt(page, ['390x844', '375x548', '360x640'], `blatt-${rounds}`);
+    // Nach einer Runde liefe hier schon die Uhr zur nächsten
+    if (rounds === 1) await missReste(page, ['360x640', '375x548', '390x844', '1280x860']);
     expect(errors.list).toEqual([]);
   });
 }

@@ -151,6 +151,30 @@ describe('Web-Tisch', () => {
     );
   });
 
+  it('offene Resthände: bis sieben Karten ganz, darüber sechs und eine Zahl', () => {
+    const sieben = 'C2 C3 C4 C5 C6 C7 C8';
+    const zwoelf = 'D3 D4 D5 D6 D7 D8 D9 D10 DB DD DK DA';
+    const st = lage({ h: 'S9', p1: sieben, p2: zwoelf, open: ['h'] }, { rounds: 1 });
+    zieh(st, 'H3');
+    st.ro!.P.h = ['S9'];
+    expect(act(st, 'h', { type: 'rodrop', card: 'S9' })).toBeNull();
+    setze(st);
+    const t = parseHTML(opponentsHTML(App.view!, { ...roSpecBase, status: roStatus, sheet: roSheet }));
+    expect(qsa(t, '.roshow').map((e) => [qsa(e, '.card').length, qsa(e, '.more').length])).toEqual([
+      [7, 0],
+      [6, 1],
+    ]);
+  });
+
+  it('Kopf am Feld: bei einer Runde nichts, sonst die Runde', () => {
+    const kopf = (rounds: number): string => {
+      const st = lage({ h: 'S9 S6' }, { rounds });
+      setze(st);
+      return roCenter(App.view!)!.cap;
+    };
+    expect([kopf(1), kopf(3)]).toEqual(['', 'Runde 1 von 3']);
+  });
+
   it('Klopfen steht bei der Ablage und nur, wenn es geht', () => {
     const st = lage({ h: 'S9 S6', p1: 'C3 C4', p2: 'D3 D4' }, { klopfen: true });
     setze(st);
