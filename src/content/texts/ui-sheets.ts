@@ -149,6 +149,9 @@ export const UI_TEXT = {
     cancel: 'Abbrechen',
     bets: 'Tipps verfallen.',
     stake: 'Hinschmeißen kostet dich deinen Einsatz, du landest ganz hinten. Trotzdem?',
+    /** Solange noch alle setzen (Phase pot) */
+    stakeBack:
+      'Die Partie hat noch nicht begonnen. Die Einsätze kommen zurück, das kann bis zu zwei Stunden dauern. Trotzdem abbrechen?',
     noShithead: 'Partie ohne Shithead beenden?',
     noDurak: 'Partie ohne Durak beenden?',
     noWinner: 'Partie ohne Sieger beenden?',

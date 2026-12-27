@@ -921,6 +921,7 @@ export function keepsInvite(msg: string | undefined, code?: RejectCode | null): 
 
 /** Zurück zur Startseite mit Fehler. `endInv`: Der Tisch ist nicht zu erreichen, die Einladung endet. */
 function guestFail(msg: string, endInv = false, code?: string | null): void {
+  if (G.last) watch.last?.(G.last);
   resetTableUI();
   guestStop();
   App.role = null;

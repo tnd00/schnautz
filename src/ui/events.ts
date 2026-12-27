@@ -13,8 +13,18 @@ import { EMOTE_GAP_MS, SOUND_GAP_MS, SOUNDS_ALL, TOSS_ALL, TURN_SECS } from '../
 import type { Action, GameKind, TossItem, View } from '../game/types';
 import { fastForward } from '../net/bots';
 import { doAct } from '../net/dispatch';
-import { guestLeave, guestStart, guestStop, guestWake } from '../net/guest';
-import { hostCancel, hostClose, hostLeaving, hostNew, hostNewVsBots, hostResume, sendHostClaim } from '../net/host';
+import { G, guestLeave, guestStart, guestStop, guestWake } from '../net/guest';
+import {
+  H,
+  hostCancel,
+  hostClose,
+  hostLeaving,
+  hostNew,
+  hostNewVsBots,
+  hostOwnView,
+  hostResume,
+  sendHostClaim,
+} from '../net/host';
 import { cleanCode, genId } from '../net/ids';
 import { asSavedGuest, asSavedHost, GUEST_RESUME_MS, HOST_RESUME_MS, type SavedHost } from '../net/protocol';
 import {
@@ -242,9 +252,13 @@ function atStake(): number {
  * die Frage offen steht, fragt das Ja noch einmal, sonst wäre der Einsatz ohne Warnung weg
  */
 export function askLeave(ask: (text: string, ok: string, yes: () => void) => void, leave: () => void): void {
-  const before = atStake();
-  ask(...leaveAsk(), () => (!before && atStake() ? askLeave(ask, leave) : leave()));
+  const loses = (): number => (closesPot() ? 0 : atStake());
+  const before = loses();
+  ask(...leaveAsk(), () => (!before && loses() ? askLeave(ask, leave) : leave()));
 }
+
+/** Löst der Gastgeber auf, während noch alle setzen, bekommt jeder seinen Einsatz zurück (W124) */
+const closesPot = (v = App.view): boolean => App.role === 'host' && v?.phase === 'pot' && !successorOf(v);
 
 /** Text und Knopf der Rückfrage */
 function leaveAsk(): [text: string, ok: string] {
@@ -256,9 +270,10 @@ function leaveAsk(): [text: string, ok: string] {
     // W27: Sitzt noch ein Mensch online am Tisch, übernimmt er, aufgelöst wird nur ohne Nachfolger
     const next = v && pById(v, successorOf(v) ?? '');
     if (!next) {
-      // Wer nur die Verbindung verlor, kann nach dem Auflösen noch übernehmen und den Abbruch werten, der Gastgeber ist dann Letzter
-      const back = v?.players.some((p) => !p.bot && !p.online);
-      return [mine ? (back ? SEAT.closeStakeRisk(mine) : SEAT.closeStake) : SEAT.close, A.closeOk];
+      if (!mine || !v) return [SEAT.close, A.closeOk];
+      const rest = v.players.filter((p) => p.id !== App.me);
+      const alone = rest.every((p) => p.bot) && rest.some((p) => p.gone);
+      return [closesPot() ? SEAT.closeStake : alone ? SEAT.closeStakeGone(mine) : SEAT.closeStakeLost(mine), A.closeOk];
     }
     return [mine ? SEAT.leaveStakeTo(next.name, mine) : SEAT.leaveTo(next.name, v.phase !== 'lobby'), A.leaveOk];
   }
@@ -271,25 +286,30 @@ function leaveAsk(): [text: string, ok: string] {
  * die App (Frage 87)
  */
 export function leaveTable(why?: 'slow', self = !why): void {
-  const v = App.view;
-  if (self && v?.rules.stake && running(v)) watch.left?.(v);
+  // Was ein Ablauf noch zurückhält, zählt schon: Aus einer Partie, die eben zu Ende ging, geht niemand mehr
+  const now = App.role === 'host' ? H.st && hostOwnView(H.st) : G.last;
+  if (now) watch.last?.(now);
+  const v = now ?? App.view;
+  const quits = self && !!v?.rules.stake && running(v);
   // W27: Der Gastgeber übergibt an den Nachfolger oder löst ohne ihn auf (src/net/handover.ts, lädt nach). Erst
   // danach räumt die Oberfläche ab, die Übergabe braucht den Stand noch
   if (App.role === 'host') {
     // Ohne Nachfolger sofort auflösen wie bisher, sonst bliebe der Tisch gespeichert, bis das Stück geladen ist,
     // und wer gleich neu lädt, landet über autoresume wieder am alten Tisch
-    if (!App.view || !successorOf(App.view)) {
-      hostClose();
+    if (!v || !successorOf(v)) {
+      hostClose(self);
       leaveDone();
       return;
     }
     hostLeaving();
+    const gone = quits ? watch.leaving?.(v) : undefined;
     void import('../net/handover').then(
-      (m) => (m.hostLeave(why), leaveDone(why)),
-      () => (hostClose(), leaveDone()),
+      (m) => (m.hostLeave(why, gone, self), leaveDone(why)),
+      () => (hostClose(self), leaveDone()),
     );
     return;
   }
+  if (quits) watch.left?.(v);
   guestLeave();
   leaveDone();
 }

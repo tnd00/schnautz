@@ -59,8 +59,8 @@ export const running = (v: View): boolean => v.phase !== 'lobby' && v.phase !== 
 export function abortQuestion(v: View): string {
   const A = UI_TEXT.ask;
   const bets = hasBets(v.game) && Object.keys(betPart(v)?.bets ?? {}).length > 0 ? ` ${A.bets}` : '';
-  // W37 Fall 12: Mit Einsatz wird der Gastgeber Letzter der Abbruch-Wertung
-  if (v.rules.stake) return `${A.stake}${bets}`;
+  // W37 Fall 12: Mit Einsatz wird der Gastgeber Letzter der Abbruch-Wertung, vor dem Geben bekommen alle zurück (W124)
+  if (v.rules.stake) return v.phase === 'pot' ? A.stakeBack : `${A.stake}${bets}`;
   switch (v.game) {
     case 'shithead':
       return `${A.noShithead}${bets}`;

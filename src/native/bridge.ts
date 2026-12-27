@@ -1035,6 +1035,8 @@ interface Played {
   table: string;
   n: number;
   id: string;
+  /** Der Gastgeber ist gegangen und wartet auf einen Nachfolger (watch.leaving). Endet die App vorher, gilt es als `left` */
+  left?: true;
 }
 let played: Played | null | undefined;
 
@@ -1052,6 +1054,11 @@ function setPlaying(p: Played | null): void {
   else LS.del('played');
 }
 
+function postLeft(key: { table: string; n: number }): void {
+  post({ e: 'left', ...key });
+  setPlaying(null);
+}
+
 /** Jede Wertung geht hier hinaus, danach ist die Partie für das Gerät erledigt */
 function postResult(r: GameResult & { abort?: true; late?: true }): void {
   post({ e: 'result', ...r });
@@ -1063,8 +1070,12 @@ function postResult(r: GameResult & { abort?: true; late?: true }): void {
  * Wertung einer abgebrochenen Partie für dieses Gerät. 2.30: Spielte dort am Ende die KI und niemand war gegangen, hatte
  * die Person nicht gesetzt (unpaid.ts), dann ist es nicht ihr Ergebnis (nach dem Partieende regelt das takeSeat)
  */
-function abortOf(v: View, e: Extract<LogEntry, { k: 'abort' }>): (GameResult & { abort: true }) | null {
-  return e.rk?.some(([id, , f]) => id === v.me && f === 2) ? null : abortResultOf(v, e, App.code);
+function abortOf(
+  v: View,
+  e: Extract<LogEntry, { k: 'abort' }>,
+  code = App.code,
+): (GameResult & { abort: true }) | null {
+  return e.rk?.some(([id, , f]) => id === v.me && f === 2) ? null : abortResultOf(v, e, code);
 }
 
 /** W97: Wertung der gemerkten Partie, wenn dieses Gerät ihr Ende verpasst hat */
@@ -1088,8 +1099,7 @@ function postEmote(v: View, e: Extract<LogEntry, { k: 'emote' | 'toss' }>): void
 }
 
 /** Neues aus dem Verlauf als Ereignis (W27, W28, W36). Nach Laden, Beitritt oder neuem Tisch wird nichts nachgespielt */
-function events(): void {
-  const v = App.view;
+function events(v = App.view): void {
   // W37 Fall 12: Beim Absturz des Gastgebers ist die Ansicht leer, bis der Nachfolger da ist. Sein abort-Eintrag
   // muss trotzdem als result raus, deshalb zählt der Wasserstand je Tisch weiter
   if (!v && logN >= 0 && App.code === logCode) {
@@ -1130,7 +1140,10 @@ function events(): void {
   }
   sendResult();
   // Erst danach merken: Läuft schon die nächste Partie, gälte sonst sie
-  if (v && abortable(v) && playedSeats(v).some((p) => p.id === v.me)) setPlaying({ ...matchOf(v, App.code), id: v.me });
+  if (!v || !abortable(v) || !playedSeats(v).some((p) => p.id === v.me)) return;
+  const key = matchOf(v, App.code);
+  const p = playing();
+  if (!p?.left || p.table !== key.table || p.n !== key.n) setPlaying({ ...key, id: v.me });
 }
 
 function sendResult(): void {
@@ -1741,7 +1754,22 @@ export function initBridge(): void {
   watch.err = (text, code) => fail(op, code ?? 'start.other', text);
   watch.act = noteYes;
   watch.own = (v) => !!ownYes(v).own;
-  watch.left = (v) => post({ e: 'left', ...matchOf(v, App.code) });
+  watch.last = events;
+  watch.left = (v) => postLeft(matchOf(v, App.code));
+  watch.leaving = (v) => {
+    const code = App.code;
+    const key = matchOf(v, code);
+    setPlaying({ ...key, id: v.me, left: true });
+    return (end) => {
+      const e = end?.log.filter((x) => x.k === 'abort').at(-1);
+      const r = end && e && abortOf(end, e, code);
+      // Die Person ist längst in der Halle, der Stand nennt der App keinen Einsatz mehr
+      if (r) postResult({ ...r, late: true });
+      else postLeft(key);
+    };
+  };
+  const p = playing();
+  if (p?.left) postLeft({ table: p.table, n: p.n });
   // Die Ablehnung zeigt der Tisch wie immer, Swift bekommt sie nur für den eigenen Zug aus der App
   watch.rej = (code, a, text, args) => {
     // W118: Ein „Bereit“ am Rundenende gilt der laufenden Partie, ihre Zusage bleibt. „Neu starten“ galt schon der nächsten

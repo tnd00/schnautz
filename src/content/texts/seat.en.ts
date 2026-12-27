@@ -41,9 +41,11 @@ export const SEAT = {
   leaveStakeTo: (name: string, n: number) =>
     `Leave the table? ${name} takes over. Your ${n.toLocaleString('en')} coin stake is gone then.`,
   close: 'Close the table? It closes for everyone.',
-  closeStake: 'Close the table? It closes for everyone. All stakes come back, that can take a day.',
-  closeStakeRisk: (n: number) =>
-    `Close the table? It closes for everyone, and your ${n.toLocaleString('en')} coin stake may be gone.`,
+  closeStake: 'Close the table? It closes for everyone. All stakes come back, that can take up to two hours.',
+  closeStakeLost: (n: number) =>
+    `Close the table? Your ${n.toLocaleString('en')} coin stake is gone then, and the table closes for everyone.`,
+  closeStakeGone: (n: number) =>
+    `Close the table? Your ${n.toLocaleString('en')} coin stake is gone then. Play to the end and you win.`,
   handBtn: 'Make host',
   handAsk: (name: string) => `Make ${name} the host? Then ${name} starts the games.`,
   handOk: 'Hand over',

@@ -62,11 +62,15 @@ export const SEAT = {
   leaveStakeTo: (name: string, n: number) =>
     `Tisch verlassen? ${name} übernimmt den Tisch. Deine ${n.toLocaleString('de')} Coins Einsatz sind dann weg.`,
   close: 'Tisch auflösen? Dann ist der Tisch für alle zu.',
-  /** Um Coins meldet dann niemand ein Ergebnis, der Server zahlt nach 24 Stunden alles zurück */
-  closeStake: 'Tisch auflösen? Dann ist der Tisch für alle zu. Die Einsätze kommen zurück, das kann einen Tag dauern.',
-  /** Sitzt noch jemand offline am Tisch, wertet er die Partie vielleicht später als Abbruch durch den Gastgeber */
-  closeStakeRisk: (n: number) =>
-    `Tisch auflösen? Dann ist der Tisch für alle zu und deine ${n.toLocaleString('de')} Coins Einsatz können weg sein.`,
+  /** Um Coins, solange noch alle setzen: Der Server zahlt jeden Einsatz zurück */
+  closeStake:
+    'Tisch auflösen? Dann ist der Tisch für alle zu. Die Einsätze kommen zurück, das kann bis zu zwei Stunden dauern.',
+  /** Um Coins, vom Geben bis zum Ergebnis: Auflösen zählt wie „Zur Lobby“ (Frage 89) */
+  closeStakeLost: (n: number) =>
+    `Tisch auflösen? Deine ${n.toLocaleString('de')} Coins Einsatz sind dann weg und der Tisch ist für alle zu.`,
+  /** Dasselbe, wenn alle anderen selbst gegangen sind */
+  closeStakeGone: (n: number) =>
+    `Tisch auflösen? Deine ${n.toLocaleString('de')} Coins Einsatz sind dann weg. Spielst du zu Ende, gewinnst du.`,
   /** Platzmenü des Gastgebers */
   handBtn: 'Gastgeber weitergeben',
   handAsk: (name: string) => `Gastgeber an ${name} weitergeben? Dann startet ${name} die Partien.`,

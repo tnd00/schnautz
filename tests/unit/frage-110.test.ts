@@ -108,16 +108,16 @@ describe('Platz einer KI, die schon als Erste fertig war', () => {
 describe('Spicker, Abbruch um Coins', () => {
   const plaetze = (st: State) => Object.fromEntries(abortRanking(st, 'h').map(([id, place]) => [id, place]));
 
-  it('Punkte der Partie und Karten der laufenden Runde zählen zusammen', () => {
+  it('Punkte der Partie und offene Karten der laufenden Runde zählen zusammen', () => {
     const st = table('cabo', false);
     st.phase = 'play';
-    const karten = (...c: Card[]) => c.map((x, i) => ({ id: i, c: x })) as never;
+    const karten = (...c: Card[]) => c.map((x, i) => ({ id: i, c: x, up: true })) as never;
     Object.assign(st.cb!.P, { h: karten('S7'), p1: karten('S8', 'S9'), p2: karten('S7') });
-    // p2 hat weniger auf der Hand, p1 liegt über die ganze Partie vorn
+    // p2 liegt mit weniger offen da, p1 liegt über die ganze Partie vorn
     P(st, 'p1').cbp = 10;
     P(st, 'p2').cbp = 60;
     expect(plaetze(st)).toMatchObject({ p1: 1, p2: 2, h: 3 });
-    // Ohne Punkte entscheidet die Hand
+    // Ohne Punkte entscheidet, was offen liegt
     P(st, 'p1').cbp = P(st, 'p2').cbp = 0;
     expect(plaetze(st)).toMatchObject({ p2: 1, p1: 2 });
     // Am Rundenende stecken die Karten schon in den Punkten
