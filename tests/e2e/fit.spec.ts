@@ -419,6 +419,29 @@ test(named('Startseite passt mit allen Spielen am Handy und am PC ohne Scrollen'
   expect(errors.list).toEqual([]);
 });
 
+test(named('Regeln: Alle Spielnamen auf den Reitern sind ganz zu lesen'), async ({ browser }) => {
+  const errors = new Errors();
+  const page = errors.watch(await (await phoneCtx(browser)).newPage(), 'regeln');
+  await page.goto(START);
+  await page.click('#st-games [data-act=rulestab]');
+  await expect(page.locator('#modal .rtab')).toHaveCount(GAMES.length);
+  for (const s of ['320x568', ...PHONE]) {
+    await resize(page, s);
+    if (process.env.START_SHOTS) await page.screenshot({ path: `${process.env.START_SHOTS}/regeln-${s}.png` });
+    const cut = await page
+      .locator('#modal .rtab .rtn')
+      .evaluateAll((els) =>
+        els
+          .filter(
+            (e) => e.scrollWidth > e.clientWidth || e.getBoundingClientRect().height > e.parentElement!.clientHeight,
+          )
+          .map((e) => e.textContent),
+      );
+    expect.soft(cut, `${s}: Name abgeschnitten`).toEqual([]);
+  }
+  expect(errors.list).toEqual([]);
+});
+
 test(named('Lobby zu acht am PC: Partie starten liegt im Bild'), async ({ browser }) => {
   const errors = new Errors();
   const host = errors.watch(await (await pcCtx(browser)).newPage(), 'host');
