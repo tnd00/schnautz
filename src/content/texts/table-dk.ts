@@ -66,6 +66,8 @@ export const DK_TABLE = {
   swap: (give: string, got: string): string => `${give} gegen ${got} tauschen`,
   /** Schummeln: hinter dem Namen einer Karte auf dem Tisch, `name` hat sie gelegt */
   accuse: (name: string): string => `ein Tipp beschuldigt ${name}`,
+  /** Dieselbe Stelle, solange eine Handkarte zum Nachlegen gewählt ist */
+  letGo: 'ein Tipp lässt die gewählte Karte los',
   /** Schummeln: Der Angriff ist fertig und bleibt noch kurz liegen */
   look: 'Letzter Blick. War da was faul?',
   /** Stempel auf dem Bito-Stapel */

@@ -44,7 +44,7 @@ import { H, hostCommit } from '../net/host';
 import { noLive } from '../net/nolive';
 import { cleanCode } from '../net/ids';
 // Trägt die Spielshow ein, in der App ist sie damit immer da
-import '../net/show';
+import { SHOW_MS } from '../net/show';
 import { asSavedGuest, asSavedHost, GUEST_RESUME_MS, HOST_RESUME_MS } from '../net/protocol';
 import { blockDh, blockedList, unblockDh } from '../open/blocked';
 import { App, watch, type NetState, type Role } from '../ui/app';
@@ -1643,6 +1643,9 @@ export const frame = {
       case 'spin':
       case 'finale':
       case 'weiter':
+        // Ein Doppeltipp verbrauchte sonst das Neudrehen, solange sich das Rad noch dreht
+        if (c.t === 'spin' && H.st?.evening?.show?.at === 'rad' && H.show - Date.now() > SHOW_MS.wheel - SHOW_MS.spin)
+          return;
         noteInput();
         return move(c.t, { type: c.t });
       case 'tisch': {

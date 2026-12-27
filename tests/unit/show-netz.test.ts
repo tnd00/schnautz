@@ -148,6 +148,19 @@ describe('Fristen der Spielshow', () => {
     expect(letzte(ben).show).toBeUndefined();
   });
 
+  it('S4: Solange sich das Rad dreht, verbraucht ein zweiter Tipp das Neudrehen nicht', async () => {
+    frame.send({ t: 'spin' });
+    await warte(3000);
+    frame.send({ t: 'spin' });
+    await flush();
+    expect(show()).toMatchObject({ at: 'rad', dreh: 1 });
+    expect(show().neu).toBeUndefined();
+    await warte(1000);
+    frame.send({ t: 'spin' });
+    await flush();
+    expect(show()).toMatchObject({ at: 'rad', dreh: 2, neu: true });
+  });
+
   it('nach dem Spiel 6 Sekunden Treppe und 15 zum Abstimmen, dann dreht es', async () => {
     await spiel({ [App.me]: 1, [BEN]: 2 });
     expect(show().at).toBe('wahl');

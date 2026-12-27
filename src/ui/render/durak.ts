@@ -120,6 +120,15 @@ export function dkAccused(v: View, c: Card): string | null {
   return dkOwner(D, c);
 }
 
+/** Karte zum Nachlegen gewählt: Der Tipp auf den Tisch lässt sie erst los, er gilt nicht als Beschuldigen (M1) */
+export const dkHolds = (v: View): boolean => dkRole(v) === 'throw' && dkSelected(v).idx.length > 0;
+
+/** Was ein Tipp auf diese Tischkarte tut, als Satz hinter ihrem Namen */
+export function dkTapSay(v: View, c: Card): string | null {
+  const of = dkAccused(v, c);
+  return of && (dkHolds(v) ? DK_TABLE.letGo : DK_TABLE.accuse(nameOf(v, of)));
+}
+
 /** Offene Angriffe, die diese Karte schlagen kann (Tischindizes). */
 export function dkTargets(v: View, c: Card): number[] {
   const D = v.dk;
@@ -225,14 +234,9 @@ function dkCenter(v: View): CenterModel | null {
   const pairs = D.table
     .map((p, i) => {
       const cardOf = (c: Card, k: 0 | 1): string => {
-        const of = dkAccused(v, c);
+        const say = dkTapSay(v, c);
         const cls = k ? 'dkd' : 'dka';
-        return cardHTML(
-          c,
-          of
-            ? { key: `mid:${c}`, cls, act: 'dkcatch', i: i * 2 + k, say: DK_TABLE.accuse(nameOf(v, of)) }
-            : { key: '', cls },
-        );
+        return cardHTML(c, say ? { key: `mid:${c}`, cls, act: 'dkcatch', i: i * 2 + k, say } : { key: '', cls });
       };
       // Wo ein Tipp beschuldigt, sind die Karten die Knöpfe, sonst das Paar. Ziehen geht weiter aufs Paar
       const pick = role === 'defend' && !p.d;

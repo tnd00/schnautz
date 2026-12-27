@@ -18,6 +18,7 @@ import {
   dkBeatPair,
   dkBtnState,
   dkHandWhy,
+  dkHolds,
   dkMine,
   dkRole,
   dkSelected,
@@ -98,12 +99,18 @@ export function dkTapCatch(k: number, app = false): void {
   // Kurz nach einer Änderung am Tisch galt der Tipp vermutlich der Karte, die vorher dort lag
   if (!v || !c || App.busy || !dkAccused(v, c) || (!app && Date.now() - tableAt < SURE_MS[0])) return;
   unlockAudio();
+  if (dkHolds(v)) return dkLetGo();
   noteTap('dkcatch', [`#center .dkpair [data-act="dkcatch"][data-i="${k}"]`]);
   App.ds = { idx: [], pair: null };
   App.busy = true;
   doAct({ type: 'dkcatch', c });
 }
 let tableAt = 0;
+
+export function dkLetGo(): void {
+  App.ds = { idx: [], pair: null };
+  redraw();
+}
 
 /** Handkarte angetippt. */
 export function dkTapHand(i: number): void {
@@ -239,7 +246,9 @@ export function dkButton(kind: DkBtn, app = false): void {
  * gilt nicht mehr.
  */
 export function dkSyncSelection(prev: View | null, v: View): void {
-  if (JSON.stringify(prev?.dk?.table) !== JSON.stringify(v.dk?.table)) {
+  // Auch der letzte Blick zählt: Mit ihm beschuldigt derselbe Tipp, der eben noch die Auswahl losließ
+  const lage = (x: View | null): string => JSON.stringify([x?.dk?.table, x?.dk?.end]);
+  if (lage(prev) !== lage(v)) {
     tableAt = Date.now();
     warned.key = '';
   }

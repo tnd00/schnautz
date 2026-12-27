@@ -20,20 +20,21 @@ import { App } from '../../ui/app';
 import { cardName, cardWord } from '../../ui/cards';
 import { DK_FLY, dkSlowMs, ZER_SLOW_FLIGHT_MS } from '../../ui/ceremony-plan';
 import { num } from '../../ui/dom';
-import { dkButton, dkCheat, dkSure, dkTapCatch, dkTapHand, dkTapTable, send } from '../../ui/durak/input';
+import { dkButton, dkCheat, dkLetGo, dkSure, dkTapCatch, dkTapHand, dkTapTable, send } from '../../ui/durak/input';
 import { dkNudgeLit } from '../../ui/durak/nudge';
 import { nameOf, W } from '../../ui/helpers';
 import { calm } from '../../ui/prefs';
 import { lateOut } from '../../ui/render/marks';
 import {
-  dkAccused,
   dkBtnState,
   dkFrom,
   dkHandWhy,
+  dkHolds,
   dkMine,
   dkRole,
   dkSelected,
   dkSpec,
+  dkTapSay,
   dkTargets,
   selectionError,
   type DkBtn,
@@ -260,14 +261,15 @@ function middle(v: View, built: Built): J {
     const id = `pair:${p.a}`;
     // Schummeln: Wo ein Tipp beschuldigt, trägt jede Karte ihr eigenes `tap` und das Feld keins
     const teil = (c: Card): J => {
-      const of = dkAccused(v, c);
-      if (of) built.hits.set(`tisch:${c}`, tapCatch(c));
-      const sag = of && `${cardName(c)}, ${DK_TABLE.accuse(nameOf(v, of))}`;
-      return card(`tisch:${c}`, c, suitOf(c) === ts, sag ? { sag, tap: { ok: true } } : {});
+      const say = dkTapSay(v, c);
+      if (say) built.hits.set(`tisch:${c}`, dkHolds(v) ? dkLetGo : tapCatch(c));
+      return card(`tisch:${c}`, c, suitOf(c) === ts, say ? { sag: `${cardName(c)}, ${say}`, tap: { ok: true } } : {});
     };
-    const blame = p.d ? null : dkAccused(v, p.a);
+    // Ist nur eine Karte antippbar, sagt es auch das Feld
+    const says = [p.a, ...(p.d ? [p.d] : [])].flatMap((c) => dkTapSay(v, c) ?? []);
+    const say = says.length === 1 ? says[0] : null;
     const pick = role === 'defend' && !p.d;
-    const tap = pick && !blame;
+    const tap = pick && !say;
     if (tap) built.hits.set(id, tapPair(p.a));
     return {
       id,
@@ -275,9 +277,7 @@ function middle(v: View, built: Built): J {
       ...(tap ? { tap: { ok: true, ...(targets.includes(i) ? { leuchten: true } : {}) } } : {}),
       ...(pick ? { ziel: true } : {}),
       ...(App.ds.pair === i ? { wahl: true } : {}),
-      sag:
-        (p.d ? TISCH.beaten(cardName(p.a), cardName(p.d)) : TISCH.open(cardName(p.a))) +
-        (blame ? `, ${DK_TABLE.accuse(nameOf(v, blame))}` : ''),
+      sag: (p.d ? TISCH.beaten(cardName(p.a), cardName(p.d)) : TISCH.open(cardName(p.a))) + (say ? `, ${say}` : ''),
     };
   });
   const info = over

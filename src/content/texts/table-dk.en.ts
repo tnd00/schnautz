@@ -48,6 +48,8 @@ export const DK_TABLE = {
   swap: (give: string, got: string): string => `Swap ${give} for ${got}`,
   /** Schummeln: hinter dem Namen einer Karte auf dem Tisch, `name` hat sie gelegt */
   accuse: (name: string): string => `one tap accuses ${name}`,
+  /** Dieselbe Stelle, solange eine Handkarte zum Nachlegen gewählt ist */
+  letGo: 'one tap lets go of the selected card',
   /** Schummeln: Der Angriff ist fertig und bleibt noch kurz liegen */
   look: 'Last look. Anything fishy?',
   /** Stempel auf dem Bito-Stapel */

@@ -174,6 +174,35 @@ describe('Beschuldigen', () => {
     expect(zuege).toEqual([]);
   });
 
+  it('M1: Wer nachlegen darf und eine Karte gewählt hat, lässt sie mit dem Tipp erst los, der nächste beschuldigt', () => {
+    const { st, D } = lage();
+    D.table[0].d = 'C8';
+    D.P.b = ['S8', 'D8'];
+    const $ = mitte(sicht(st, 'b', [0]));
+    expect($('[data-act=dkcatch]').map((e) => e.attrs['aria-label'])).toEqual([
+      'Kreuz 7, ein Tipp lässt die gewählte Karte los',
+      'Kreuz 8, ein Tipp lässt die gewählte Karte los',
+    ]);
+    warte(1000);
+    dkTapCatch(1);
+    expect([zuege, App.ds.idx]).toEqual([[], []]);
+    dkTapCatch(1);
+    expect(zuege).toEqual([{ type: 'dkcatch', c: 'C8' }]);
+  });
+
+  it('M1: Beginnt gerade der letzte Blick, galt der Tipp noch dem Loslassen', () => {
+    const { st, D } = lage();
+    D.table[0].d = 'C8';
+    const v = sicht(st, 'b', [0]);
+    D.end = { id: 1, until: 5 };
+    dkSyncSelection(v, sicht(st, 'b', [0]));
+    dkTapCatch(1);
+    expect(zuege).toEqual([]);
+    warte(500);
+    dkTapCatch(1);
+    expect(zuege).toHaveLength(1);
+  });
+
   it('kurz nach einer Änderung am Tisch zählt der Tipp nicht, er galt der Karte davor', () => {
     const { st, D } = lage();
     const v = sicht(st, 'b');
@@ -242,6 +271,29 @@ describe('Szene der App', () => {
     b = baue('durak-schummeln-gewaehlt', v);
     expect(felder(b.szene)[0]).toMatchObject({ tap: { ok: true, leuchten: true } });
     expect((felder(b.szene)[0].teile as J[])[0].tap).toBeUndefined();
+  });
+
+  it('M1: Wer nachlegen darf und eine Karte gewählt hat, lässt sie los, auch wenn inzwischen der letzte Blick läuft', () => {
+    const { st, D } = lage();
+    D.table[0].d = 'C8';
+    const b = baue('durak-schummeln-loslassen', sicht(st, 'b', [0]));
+    expect((felder(b.szene)[0].teile as J[])[1]).toMatchObject({
+      tap: { ok: true },
+      sag: 'Kreuz 8, ein Tipp lässt die gewählte Karte los',
+    });
+    D.end = { id: 1, until: 5 };
+    b.hits.get('tisch:C8')!(sicht(st, 'b', [0]), t);
+    expect([zuege, App.ds.idx]).toEqual([[], []]);
+  });
+
+  it('D4: Ist im geschlagenen Paar nur eine Karte antippbar, sagt das Feld, wen der Tipp trifft', () => {
+    const { st, D } = lage();
+    D.table[0].d = 'C8';
+    const sag = (me: string): unknown => felder(baue('durak-schummeln-paar', sicht(st, me)).szene)[0].sag;
+    expect(sag('h')).toMatch(/, ein Tipp beschuldigt Lena$/);
+    expect(sag('a')).toMatch(/, ein Tipp beschuldigt Tina$/);
+    // Hier sind es zwei verschiedene, das sagt jede Karte für sich
+    expect(sag('b')).not.toContain('beschuldigt');
   });
 
   it('nach einem Irrtum trägt keine Karte am Tisch mehr ein tap', () => {
