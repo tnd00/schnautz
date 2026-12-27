@@ -22,10 +22,8 @@ export const dran = (st: State): string => st.players[st.turn].id;
 
 export const act = (st: State, pid: string, a: MmAction, rng: Rng = rngF(9)): ActResult =>
   mmLogic.move(st, pid, pIdx(st, pid), a, rng);
-export function sicht(st: State, pid: string): View {
-  const c = structuredClone(st);
-  return { ...c, mm: mmView(c.mm!, pid, c.phase), me: pid } as unknown as View;
-}
+export const sicht = (st: State, pid: string): View =>
+  ({ ...st, mm: mmView(structuredClone(mm(st)), pid, st.phase), me: pid }) as unknown as View;
 
 export const ok = (st: State, a: MmAction, pid = dran(st), rng?: Rng): void => expect(act(st, pid, a, rng)).toBeNull();
 export const leg = (st: State, card: Card, pid = dran(st)): void => ok(st, { type: 'mmplay', card }, pid);
