@@ -1315,15 +1315,15 @@ exports[`Verlauf aus dem Textkatalog > rendert jede Logart wortgleich zur Fassun
   ],
   "mmpass {"k":"mmpass","p":"a"} aus Sicht von a (shithead)": [
     "",
-    "<b>Du</b> kannst weder legen noch ziehen.",
+    "<b>Du</b> legst nichts und ziehst nichts.",
   ],
   "mmpass {"k":"mmpass","p":"a"} aus Sicht von b (shithead)": [
     "",
-    "<b>Lena</b> kann weder legen noch ziehen.",
+    "<b>Lena</b> legt nichts und zieht nichts.",
   ],
   "mmpass {"k":"mmpass","p":"a"} aus Sicht von o (shithead)": [
     "",
-    "<b>Lena</b> kann weder legen noch ziehen.",
+    "<b>Lena</b> legt nichts und zieht nichts.",
   ],
   "mmplay {"k":"mmplay","p":"a","c":"H9","rev":true} aus Sicht von a (shithead)": [
     "",

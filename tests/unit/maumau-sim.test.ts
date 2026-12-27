@@ -3,17 +3,14 @@
  * Person am Zug hat etwas zu tun und jede Partie endet. Den Ablauf der Fristen spielt die Simulation selbst, hier läuft
  * keine Uhr. Fester Zufall, auch beim Geben.
  */
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { botMaumau } from '../../src/bots/maumau';
 import type { BotLevel } from '../../src/bots/config';
 import { mmBrake, mmDeck, mmLogic, mmWhyNot } from '../../src/game/maumau';
 import type { MmAction, MmRules } from '../../src/game/maumau-typen';
 import type { Card, LogEntry, State, Suit } from '../../src/game/types';
 import { rngF } from './helpers';
-import { act, alleKarten, dran, mm, sicht, tisch } from './maumau-tisch';
-
-// GERUEST: weg, sobald evening.ts Mau-Mau kennt
-vi.mock('../../src/game/evening', async (o) => ({ ...(await o<object>()), countEvening: () => undefined }));
+import { act, alleKarten, direkt, dran, mm, leicht, tisch } from './maumau-tisch';
 
 const SCHALTER = ['stack', 'jack', 'ace', 'nine', 'eight', 'noplay', 'noend'] as const;
 const FARBEN: Suit[] = ['C', 'S', 'H', 'D'];
@@ -35,7 +32,7 @@ function pruef(st: State, n: number): void {
     { type: 'mmwish', s: 'H' },
     ...S.P[id].map((card): MmAction => ({ type: 'mmplay', card })),
   ];
-  const v = sicht(st, id);
+  const v = leicht(st, id);
   let geht = 0;
   for (const a of zuege) {
     const why = mmWhyNot(st, id, a);
@@ -49,8 +46,8 @@ function pruef(st: State, n: number): void {
 /** Was in den Läufen vorkam. Null heißt: nicht geprüft */
 const kam: Record<string, number> = {};
 const merk = (st: State, ab: number): number => {
-  const i = st.log.findLastIndex((x) => x.n <= ab);
-  for (const e of st.log.slice(i + 1)) {
+  for (let i = st.log.length - 1; i >= 0 && st.log[i].n > ab; i--) {
+    const e = st.log[i];
     const x = e as LogEntry & { how?: string; pen?: number };
     const k = e.k === 'mmstop' ? `mmstop ${x.how}` : (x.pen ?? 0) >= 6 ? 'kette ab 6' : e.k;
     kam[k] = (kam[k] ?? 0) + 1;
@@ -59,7 +56,7 @@ const merk = (st: State, ab: number): number => {
 };
 
 type Wahl = (st: State, id: string) => MmAction | 'auto';
-function partie(n: number, R: Partial<MmRules>, seed: number, wahl: Wahl): State {
+function partie(n: number, R: Partial<MmRules>, seed: number, wahl: Wahl, zug = act): State {
   const st = tisch(n, R, seed);
   const rng = rngF(seed + 1000);
   let ab = 0;
@@ -73,13 +70,13 @@ function partie(n: number, R: Partial<MmRules>, seed: number, wahl: Wahl): State
     // Eine offene Frist läuft irgendwann ab, meist erst während jemand anderes überlegt
     const spaet = mm(st).late[0];
     if (spaet && rng() < 0.4) {
-      const why = act(st, st.host, { type: 'mmlate', p: spaet }, rng);
+      const why = zug(st, st.host, { type: 'mmlate', p: spaet }, rng);
       if (why) throw new Error(`Frist abgelehnt: ${why.e}`);
     } else {
       const id = dran(st);
       const a = wahl(st, id);
       const t = mm(st).t;
-      const why = a === 'auto' ? mmLogic.auto(st, id, rng) : act(st, id, a, rng);
+      const why = a === 'auto' ? mmLogic.auto(st, id, rng) : zug(st, id, a, rng);
       if (why) throw new Error(`${JSON.stringify(a)} abgelehnt: ${why.e} (Seed ${seed})`);
       // Die Uhr läuft je `t` nur einmal ab, ein Ersatzzug muss den Zug also beenden
       if (a === 'auto' && st.phase === 'play' && mm(st).t <= t) throw new Error('auto lässt den Zug offen');
@@ -94,10 +91,10 @@ function partie(n: number, R: Partial<MmRules>, seed: number, wahl: Wahl): State
 const ki =
   (lvl: (id: string) => BotLevel): Wahl =>
   (st, id) => {
-    const a = botMaumau(sicht(st, id), undefined, lvl(id));
+    const a = botMaumau(leicht(st, id), undefined, lvl(id));
     if (!a) throw new Error('KI hat keinen Zug');
     // Dieselbe Ansicht, dieselbe Antwort: Sonst kippte der geplante Zug bei jeder Nachricht
-    if (JSON.stringify(botMaumau(sicht(st, id), undefined, lvl(id))) !== JSON.stringify(a))
+    if (JSON.stringify(botMaumau(leicht(st, id), undefined, lvl(id))) !== JSON.stringify(a))
       throw new Error('KI schwankt');
     return a as MmAction;
   };
@@ -130,8 +127,9 @@ describe('Simulation', () => {
           { ...R, rounds: 1 + 2 * (i % 2) },
           i + 1,
           ki(() => (i % 3 ? 'normal' : 'weak')),
+          direkt,
         );
-        partie(n, R, i + 500, wild(i));
+        partie(n, R, i + 500, wild(i), direkt);
       }
     });
   });
@@ -173,7 +171,7 @@ describe('Simulation', () => {
       for (let i = 0; i < 25 && st.phase === 'play'; i++) act(st, dran(st), w(st, dran(st)) as MmAction, rngF(i));
       if (st.phase !== 'play' || mm(st).drew) continue;
       const ich = st.players[s % st.players.length].id;
-      const vorher = JSON.stringify(sicht(st, ich));
+      const vorher = JSON.stringify(leicht(st, ich));
       // Alles Verdeckte im Kreis tauschen: fremde Hände und Stapel, jede Hand behält ihre Größe
       const S = mm(st);
       const zu: Card[] = [
@@ -185,7 +183,7 @@ describe('Simulation', () => {
       zu.push(zu.shift()!);
       S.deck = zu.splice(0, S.deck.length);
       for (const p of Object.keys(S.P)) if (p !== ich) S.P[p] = zu.splice(0, S.P[p].length);
-      expect(JSON.stringify(sicht(st, ich))).toBe(vorher);
+      expect(JSON.stringify(leicht(st, ich))).toBe(vorher);
     }
   });
 

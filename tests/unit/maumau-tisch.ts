@@ -1,10 +1,15 @@
 /* Hilfen für die Mau-Mau-Tests: Tisch bauen, Lage setzen, Ansicht, Kartenzählung */
 import { expect } from 'vitest';
+import { act as spiel } from '../../src/game/actions';
+import { registerLogic } from '../../src/game/lazy-games';
+import { viewFor } from '../../src/game/view';
 import { mmDeck, mmLogic, mmView, mmWhyNot } from '../../src/game/maumau';
 import type { MmAction, MmRules, MmState } from '../../src/game/maumau-typen';
 import type { ActResult, Card, LogEntry, Rng, State, View } from '../../src/game/types';
 import { addPlayer, newState, pIdx } from '../../src/game/state';
 import { rngF } from './helpers';
+
+registerLogic('maumau', mmLogic);
 
 export const REGELN: MmRules = {
   rounds: 1,
@@ -20,9 +25,13 @@ export const REGELN: MmRules = {
 export const mm = (st: State): MmState => st.mm!;
 export const dran = (st: State): string => st.players[st.turn].id;
 
-export const act = (st: State, pid: string, a: MmAction, rng: Rng = rngF(9)): ActResult =>
+export const act = (st: State, pid: string, a: MmAction, rng: Rng = rngF(9)): ActResult => spiel(st, pid, a, rng);
+export const sicht = (st: State, pid: string): View => viewFor(st, pid);
+/** Nur der Kern, ohne Zähler und Momente drumherum: für sehr viele Schritte */
+export const direkt = (st: State, pid: string, a: MmAction, rng?: Rng): ActResult =>
   mmLogic.move(st, pid, pIdx(st, pid), a, rng);
-export const sicht = (st: State, pid: string): View =>
+/** Nur der Teil von Mau-Mau, für viele Schritte: `viewFor` kopiert jedes Mal den ganzen Verlauf */
+export const leicht = (st: State, pid: string): View =>
   ({ ...st, mm: mmView(structuredClone(mm(st)), pid, st.phase), me: pid }) as unknown as View;
 
 export const ok = (st: State, a: MmAction, pid = dran(st), rng?: Rng): void => expect(act(st, pid, a, rng)).toBeNull();
@@ -40,10 +49,9 @@ export function nein(st: State, a: MmAction, pid = dran(st)): string | undefined
 /** h, p1, p2 sitzen in dieser Reihenfolge */
 export function tisch(n: number, regeln: Partial<MmRules> = {}, seed = 1): State {
   const st = newState('h', 'Mia');
-  st.game = 'shithead'; // GERUEST: mit MAX_SEATS.maumau gleich maumau
+  st.game = 'maumau';
   Object.assign(st.rules, { seats: 8, turnSecs: 0, mm: { ...REGELN, ...regeln } });
   for (let i = 1; i < n; i++) addPlayer(st, `p${i}`, `P${i}`);
-  st.game = 'maumau';
   expect(mmLogic.begin(st, rngF(seed), true)).toBeNull();
   return st;
 }
@@ -79,4 +87,4 @@ export function oben(st: State, c: Card): void {
 
 export const alleKarten = (st: State): Card[] => [...mm(st).deck, ...mm(st).pile, ...Object.values(mm(st).P).flat()];
 export const arten = (st: State): string[] => st.log.map((e) => e.k);
-export const eintrag = (st: State, art: string): LogEntry | undefined => st.log.findLast((e) => e.k === art);
+export const eintrag = (st: State, art: string): LogEntry | undefined => st.log.filter((e) => e.k === art).at(-1);

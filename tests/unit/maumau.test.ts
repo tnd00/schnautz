@@ -2,15 +2,12 @@
  * Mau-Mau: Regeln und Härtefälle. Die Nummern stehen in docs/spiele/mau-mau-faelle.md (O, S, L, K, B, Z, M, E) und
  * docs/pruefung/mau-mau-vorab.md (MM) im Swift-Repo. Zu dritt sitzen h, p1, p2 in dieser Reihenfolge, h ist dran.
  */
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { mmBestSuit, mmBrake, mmHandPts, mmLogic, mmWhyNot } from '../../src/game/maumau';
 import type { MmAction } from '../../src/game/maumau-typen';
 import type { State, Suit } from '../../src/game/types';
 import { rngF } from './helpers';
 import { act, alleKarten, arten, dran, eintrag, k, lage, leg, mm, nein, oben, ok, sicht, tisch } from './maumau-tisch';
-
-// GERUEST: weg, sobald evening.ts Mau-Mau kennt
-vi.mock('../../src/game/evening', async (o) => ({ ...(await o<object>()), countEvening: () => undefined }));
 
 const zieh: MmAction = { type: 'mmdraw' };
 const mau: MmAction = { type: 'mmmau' };
@@ -703,8 +700,8 @@ describe('Ende und Wertung', () => {
   });
 
   it('R11, E10: Die Notbremse zählt, niemand ist „raus“', () => {
-    expect([mmBrake(2), mmBrake(3), mmBrake(8)]).toEqual([45, 30, 30]);
-    const st = lage(['HK C10', 'C9 CA', 'D9 DA'], { n: 88 });
+    expect([mmBrake(2), mmBrake(3), mmBrake(8)]).toEqual([60, 45, 30]);
+    const st = lage(['HK C10', 'C9 CA', 'D9 DA'], { n: 3 * 45 - 2 });
     leg(st, 'HK');
     expect(st.phase).toBe('play');
     oben(st, 'S10');

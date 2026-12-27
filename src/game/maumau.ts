@@ -15,7 +15,18 @@
  * pts (Abbruch): weniger Punkte der fertigen Runden, dann weniger Karten (MM4). Geht auch auf einer Ansicht.
  */
 import { DECK2, newDeck, rankOf, rnd, shuffle, suitOf } from './cards';
-import { DEFAULT_RULES, MAX_SEATS, MIN_SEATS, SUITS } from './constants';
+import {
+  DEFAULT_RULES,
+  MAX_SEATS,
+  MIN_SEATS,
+  MM_BRAKE,
+  MM_BRAKE_FEW,
+  MM_BRAKE_TWO,
+  MM_FORGOT,
+  MM_HAND,
+  MM_TWO_DECKS,
+  SUITS,
+} from './constants';
 import { reignOf, setReign } from './games';
 import type { GameLogic } from './lazy-games';
 import type { MmAction, MmCode, MmRules, MmState, MmView } from './maumau-typen';
@@ -24,13 +35,6 @@ import { offerRematch, settleDuel } from './rematch';
 import { addLog, countGame, pIdx, startSeats, statsOf } from './state';
 import type { Action, ActResult, Card, Phase, Rng, State, Suit, Table } from './types';
 
-export const MM_HAND = 5;
-/** So lange darf man nach der vorletzten Karte noch „Mau“ rufen. Gemessen wird in src/net/mau.ts */
-export const MAU_MS = 4000;
-/** Strafkarten für ein vergessenes „Mau“ */
-export const MM_FORGOT = 2;
-/** Ab so vielen Leuten zwei Blätter */
-const TWO_DECKS = 5;
 /** So viele Karten der Ablage sind zu sehen */
 const PILE_SHOW = 3;
 
@@ -39,7 +43,8 @@ export const mmRules = (t: Pick<Table, 'rules'>): MmRules => t.rules.mm ?? DEFAU
 const no = (e: MmCode, a?: RejectArgs): Reject => rj(e, a);
 
 /** Notbremse: so viele Züge je Person, dann wird gezählt (R11) */
-export const mmBrake = (people: number): number => (people === 2 ? 45 : 30);
+export const mmBrake = (people: number): number =>
+  people === 2 ? MM_BRAKE_TWO : people < MM_TWO_DECKS ? MM_BRAKE_FEW : MM_BRAKE;
 
 /** Punkte einer Karte auf der Hand (R9) */
 export function mmPts(c: Card): number {
@@ -133,7 +138,7 @@ export function mmWhyNot(t: Table, pid: string, action: Action): Reject | null {
 /** Alle Karten: 32, ab fünf Leuten zwei Blätter */
 export function mmDeck(people: number, rng?: Rng): Card[] {
   const one = newDeck(rng);
-  return people < TWO_DECKS ? one : shuffle([...one, ...one.map((c) => c + DECK2)], rng);
+  return people < MM_TWO_DECKS ? one : shuffle([...one, ...one.map((c) => c + DECK2)], rng);
 }
 
 function begin(st: State, rng: Rng | undefined, keepOffline: boolean): ActResult {

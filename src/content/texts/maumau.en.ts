@@ -32,7 +32,7 @@ export const MM_LOG: LogTexts<MmLog['k']> = {
         : t.vb(e.p, ' get lucky', ' gets lucky') + ', there are no cards left to draw.'),
   ],
   mmsit: (t, e) => ['', t.who(e.p, e.name) + t.vb(e.p, ' sit out.', ' sits out.')],
-  mmpass: (t, e) => ['', t.who(e.p, e.name) + t.vb(e.p, " can't", " can't") + ' play or draw.'],
+  mmpass: (t, e) => ['', t.who(e.p, e.name) + t.vb(e.p, " don't play or draw.", " doesn't play or draw.")],
   mmmix: () => ['', 'The deck is empty, so the discard pile gets shuffled.'],
   mmmau: (t, e) => ['', t.who(e.p, e.name) + t.vb(e.p, ' call “Last card”.', ' calls “Last card”.')],
   mmforgot: (t, e) => [
