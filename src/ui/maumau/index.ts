@@ -17,8 +17,10 @@ import { H, hostCommit } from '../../net/host';
 import '../../net/mau';
 import { App } from '../app';
 import { shitheadCeremony } from '../ceremony';
+import { isMobile } from '../dom';
 import { registerUI } from '../game-ui';
 import { renderLog, resetLog } from '../render/log';
+import { fitHand } from '../table/hand';
 import type { TableSpec } from '../table/spec';
 import { mmPlan } from './ceremony';
 import { mmFlights, mmSnap, type MmSnap } from './flights';
@@ -52,6 +54,14 @@ registerUI('maumau', {
   flights: (prev, v, snap, fresh) => mmFlights(prev, v, snap as MmSnap, fresh),
   reset: mmReset,
 });
+
+// Drehen oder die Leisten von Safari ändern die Größe ohne neues Zeichnen
+if (typeof window !== 'undefined')
+  window.addEventListener('resize', () => {
+    // Wie in events.ts: Die Tastatur ändert am Handy beim Tippen ständig die Höhe
+    if (isMobile() && document.activeElement?.matches('input, textarea')) return;
+    if (App.view?.game === 'maumau' && App.view.phase !== 'lobby') fitHand();
+  });
 
 // Kam das Stück erst nach dem Tisch (Neuladen, das erste Laden scheiterte): Bis hier ging `mm` an niemanden hinaus
 if (H.st?.game === 'maumau') hostCommit();
