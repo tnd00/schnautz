@@ -334,12 +334,12 @@ const SAMPLE_OF: Partial<Record<SoundName, SampleName>> = {
 
 const NOOP = (): void => undefined;
 
-/** Spielton. `vol` unter 1 dämpft, etwa für fremde Würfe. Gibt eine Funktion zurück, die den Ton abbricht. */
+/** Spielton. `vol` unter 1 dämpft, etwa für fremde Würfe, `rate` legt die Tonhöhe einer Aufnahme fest. Gibt eine Funktion zurück, die den Ton abbricht. */
 let LAST = 0;
 /** Zähler aller gespielten Töne, der Tipp-Ton (music.ts) sieht daran, ob eine Aktion schon selbst klang */
 export const sfxCount = (): number => LAST;
 
-export function sfx(name: SoundName, vol = 1): () => void {
+export function sfx(name: SoundName, vol = 1, rate?: number): () => void {
   const ac = audio();
   if (App.muted || !ac || ((name === 'turn' || name === 'turnsoft') && !turnToneNow())) return NOOP;
   LAST++;
@@ -347,7 +347,7 @@ export function sfx(name: SoundName, vol = 1): () => void {
     const gen = SFX[name as keyof typeof SFX] as Sfx | undefined;
     const sample = gen ? SAMPLE_OF[name as keyof typeof SFX] : (name as SampleName);
     const out = master(ac);
-    const played = sample ? startSample(ac, sample, out, Math.max(0, vol)) : null;
+    const played = sample ? startSample(ac, sample, out, Math.max(0, vol), 0, false, rate) : null;
     if (played) {
       // Jingles (jstart, jround_*, jwin_*, jlose_*, jduel, jtie): Musik schweigt so lange
       if (sample?.[0] === 'j') musicDuck(played.dur);

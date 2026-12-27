@@ -20,6 +20,8 @@ import { App } from './app';
 import { ZER } from './ceremony';
 import { $ } from './dom';
 import { prefs } from './prefs';
+import { type GameUI, lazyUI } from './game-ui';
+import { startSample } from './samples';
 import { nextSwitch, where as at } from './playlist';
 import { audio, master, MUSIC_FAV, MUSIC_HALL, MUSIC_PAUSE, sfx, sfxCount, unlockAudio } from './sound';
 import { isApp } from './native';
@@ -119,6 +121,36 @@ let duckUntil = 0;
 let dimUntil = 0;
 const DIM = 0.3;
 
+/** Was das nachgeladene Spiel am Tisch gerade will, etwa Stille nach „Futsch“ (GameUI.music) */
+const wish = (): ReturnType<NonNullable<GameUI['music']>> | undefined =>
+  App.view ? lazyUI(App.view.game)?.music?.(App.view) : undefined;
+
+/**
+ * Trommel über der Tischmusik. Sie hängt an deren Ausgang, folgt also Regler, Jingles und Zeremonie. Ihre Lautstärken
+ * hat assets gegen die Musik bei Standardeinstellung gemessen (VOL.table mal 60 %)
+ * shortcut: setzt nicht im Takt ein und wiederholt die ganze Datei, prüfen, sobald es eine gibt
+ */
+let drum: { key: string; g: GainNode; stop(): void } | null = null;
+function drumOff(): void {
+  drum?.stop();
+  drum = null;
+}
+function drumSync(ac: AudioContext): void {
+  const d = cur?.track === 'table' ? wish()?.drum : undefined;
+  if (!cur || !d) return drumOff();
+  const key = `${d.name} ${d.who}`;
+  if (drum?.key !== key) {
+    drumOff();
+    const g = ac.createGain();
+    g.gain.value = 0;
+    g.connect(cur.g);
+    const run = startSample(ac, d.name, g, 1, 0, true);
+    if (!run) return;
+    drum = { key, g, stop: run.stop };
+  }
+  drum!.g.gain.setTargetAtTime(d.gain / (VOL.table * 0.6), ac.currentTime, 0.1);
+}
+
 /** Welches Stück der Playlist an Stelle `pos` läuft und wie weit es darin ist */
 const where = (t: Track, pos: number): { i: number; off: number } => at(list(t).map(span), pos);
 
@@ -130,6 +162,7 @@ const where = (t: Track, pos: number): { i: number; off: number } => at(list(t).
 function fadeOut(now = false): void {
   if (nextT) clearTimeout(nextT);
   nextT = null;
+  drumOff();
   if (!cur) return;
   const { track, src, g, at, from } = cur;
   cur = null;
@@ -220,9 +253,9 @@ function plan(ac: AudioContext): void {
   );
 }
 
-/** Ziel-Lautstärke jetzt: still während Jingle und Zeremonie, sonst Stück mal Musiklautstärke */
+/** Ziel-Lautstärke jetzt: still während Jingle, Zeremonie und wenn das Spiel es will, sonst Stück mal Musiklautstärke */
 const level = (t: Track): number =>
-  ZER.on || Date.now() < duckUntil
+  ZER.on || Date.now() < duckUntil || (t === 'table' && wish()?.still)
     ? 0
     : VOL[t] * (t === 'table' ? prefs().tableVol : prefs().musicVol) * (Date.now() < dimUntil ? DIM : 1);
 
@@ -262,7 +295,7 @@ export function sync(): void {
     const lv = level(want);
     cur.g.gain.setTargetAtTime(lv, ac.currentTime, lv < cur.lv ? 0.08 : 0.8);
     cur.lv = lv;
-    return;
+    return drumSync(ac);
   }
   fadeOut(leave);
   const t = want;
@@ -290,6 +323,7 @@ export function sync(): void {
     if (navigator.mediaSession && typeof MediaMetadata === 'function')
       navigator.mediaSession.metadata = new MediaMetadata({ title: 'Schnautz', artwork: [{ src: cover }] });
     plan(ac);
+    drumSync(ac);
   });
 }
 

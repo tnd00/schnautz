@@ -232,7 +232,10 @@ export function playSample(ac: AudioContext, name: SampleName, out: AudioNode, v
   return startSample(ac, name, out, vol, at)?.dur ?? null;
 }
 
-/** Wie playSample, mit Möglichkeit zum Abbrechen (sanft in 40 ms). `loop` wiederholt, bis jemand abbricht (Becher). */
+/**
+ * Wie playSample, mit Möglichkeit zum Abbrechen (sanft in 40 ms). `loop` wiederholt, bis jemand abbricht (Becher). `rate`
+ * legt Tempo und Tonhöhe fest, dann ohne die zufällige Streuung.
+ */
 export function startSample(
   ac: AudioContext,
   name: SampleName,
@@ -240,6 +243,7 @@ export function startSample(
   vol = 1,
   at = 0,
   loop = false,
+  rate?: number,
 ): { dur: number; stop: () => void } | null {
   const e = BUF.get(name);
   if (!e) return null;
@@ -248,7 +252,7 @@ export function startSample(
   const g = ac.createGain();
   s.buffer = b;
   s.loop = loop;
-  s.playbackRate.value = JITTER.has(name) ? 0.96 + Math.random() * 0.08 : 1;
+  s.playbackRate.value = rate ?? (JITTER.has(name) ? 0.96 + Math.random() * 0.08 : 1);
   g.gain.value = vol * e.g;
   s.connect(g);
   g.connect(out);
