@@ -783,6 +783,9 @@ function hostHeartbeat(): void {
   if (st.rules.stake && st.phase !== 'lobby') void import('./handover').then((m) => m.hostPulse()).catch(() => 0);
   const now = Date.now();
   let changed = false;
+  // P17: Zwischen zwei Spielen einer Show geht es von selbst weiter, wer gerade weg ist, behält den Platz
+  const show = st.evening?.show?.at;
+  const keep = show === 'wahl' || show === 'rad';
   st.players.slice().forEach((p) => {
     // W31: Wer nach dem Gastgeberwechsel nicht zurückkam, räumt den Platz beim Start wie alle, die offline sind
     if (p.rejoin && now > p.rejoin) {
@@ -803,7 +806,7 @@ function hostHeartbeat(): void {
       }
       hostDrop(p.id, true);
     }
-    if (!p.online && st.phase === 'lobby' && p.offSince && now - p.offSince > LOBBY_DROP_MS) {
+    if (!p.online && st.phase === 'lobby' && !keep && p.offSince && now - p.offSince > LOBBY_DROP_MS) {
       changed = true;
       removePlayer(st, p.id);
       syncSeats(st);

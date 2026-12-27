@@ -230,6 +230,53 @@ describe('Fristen der Spielshow', () => {
     expect(st().players.map((p) => p.id)).toContain(EVA);
   });
 
+  it('P17: Wer bis nach dem Partieende über 75 Sekunden weg ist, sitzt mit seinen Sternen noch da, frei wird der Platz im Finale', async () => {
+    const eva = await kommt('Eva', EVA);
+    const platz = { [EVA]: 1, [BEN]: 2, [App.me]: 3 };
+    const da = (): boolean => st().players.some((p) => p.id === EVA && !p.bot);
+    const sterne = (): number | undefined => st().evening!.rows.find((r) => r.id === EVA)?.s;
+    await spiel(platz);
+    await zug(eva, { type: 'ready' });
+    eva.close();
+    await warte(30_000);
+    expect([show().at, sterne()]).toEqual(['spiel', 3]);
+    await warte(80_000);
+    ende(st(), platz);
+    hostCommit();
+    await zug(ben, { type: 'ready' });
+    frame.send({ t: 'act', a: { type: 'ready' } });
+    // Treppe, Abstimmen und Rad, der Herzschlag schlägt in jedem Teil mehrmals
+    await warte(20_000);
+    expect([show().at, sterne(), da()]).toEqual(['wahl', 6, true]);
+    await warte(8000);
+    expect([show().at, da()]).toEqual(['rad', true]);
+    await warte(5000);
+    expect([show().at, da()]).toEqual(['spiel', true]);
+    const neu = await kommt('Eva', EVA);
+    expect(neu.von('welcome')).toMatchObject([{ pid: EVA }]);
+    expect(st().players.find((p) => p.id === EVA)).toMatchObject({ name: 'Eva', online: true });
+    expect([da(), sterne(), st().players.length]).toEqual([true, 6, 3]);
+    // Am Ende des Abends gilt wieder die Frist der Lobby
+    neu.close();
+    await warte(80_000);
+    ende(st(), platz);
+    hostCommit();
+    await zug(ben, { type: 'ready' });
+    frame.send({ t: 'act', a: { type: 'ready' } });
+    await flush();
+    expect([show().at, sterne()! >= 9, da()]).toEqual(['finale', true, true]);
+    await warte(6000);
+    expect([show().at, sterne()! >= 9, da()]).toEqual(['finale', true, false]);
+  });
+
+  it('P17: Vor dem ersten Rad wird ein verlassener Platz wie sonst nach 75 Sekunden frei', async () => {
+    const eva = await kommt('Eva', EVA);
+    eva.close();
+    await warte(81_000);
+    expect(show().at).toBe('start');
+    expect(st().players.map((p) => p.id)).not.toContain(EVA);
+  });
+
   it('fehlt das Stück beim Start, wartet das Rad darauf, kommt es nicht, hält die Show an', async () => {
     stueck.dauert = 9000;
     frame.send({ t: 'spin' });
