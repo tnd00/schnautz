@@ -60,7 +60,7 @@ export function roTag(v: View, p: Player): TagModel | null {
 const REST_MAX = 7;
 
 /** Punkte erst ab der zweiten Runde und nie vor der Enthüllung */
-const withPoints = (v: View): boolean => !late(v) && (v.ro!.r > 1 || v.phase !== 'play');
+export const withPoints = (v: View): boolean => !late(v) && (v.ro!.r > 1 || v.phase !== 'play');
 
 /** Karten und Punkte in einer Zeile */
 export function roBrief(v: View, id: string): string {

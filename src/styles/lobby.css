@@ -1967,6 +1967,21 @@ body:not(.ingame) #netcode {
   height: 7px;
   translate: none;
 }
+/* Ab sieben Spielen drei Reihen: Das Spiel erkennt man an Farbe und Namen, tippbar bleiben 44 px */
+#scr-lobby .lp-game.f10 .lgames:has(> :nth-child(7)) {
+  & .lg-mark {
+    display: none;
+  }
+  & .lgc-face {
+    grid-template-areas: 'name';
+  }
+  & .lgc-b {
+    min-height: 34px;
+  }
+  & .lgc-b::before {
+    inset: -6px 0;
+  }
+}
 
 /* ---------- Menü ⋯: Gruppen mit Trennlinien, Zeichen, Schalter mit sichtbarem Zustand ---------- */
 /* Zeichen als SVG-Maske, damit Texte wie „Tisch auflösen“ per textContent wechseln dürfen */

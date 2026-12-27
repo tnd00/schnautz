@@ -72,7 +72,12 @@ export const ZER = {
   stop: null as (() => void) | null,
   raf: 0,
   t: null as Timer | null,
+  /** Ansicht vor dem Partieende, für alles, was bis zur Enthüllung den alten Stand zeigt */
+  before: null as View | null,
 };
+
+/** V5: Ansicht für die Bestenliste. Bis zur Enthüllung zählt die Partie dort noch nicht, sonst verriete sie den Ausgang */
+export const boardView = (): View | null => (App.zerHide && ZER.before) || App.view;
 
 type Kino = typeof import('./ceremony-kino');
 /** Narrenschellen, Krawatte, Anlauf und Versinken laden außer bei Shithead nach, damit das Einstiegsstück klein bleibt */
@@ -121,6 +126,7 @@ export function hideShithead(v: View, fresh: readonly LogEntry[]): void {
   const e = fresh.filter(isEnd).pop();
   if (!e?.p) return;
   App.zerHide = e.p;
+  ZER.before = App.view;
   ZER.games = v.games;
   ZER.game = v.game;
   loadKino();
@@ -131,6 +137,7 @@ export function hideShithead(v: View, fresh: readonly LogEntry[]): void {
 export function unhide(): void {
   if (!App.zerHide) return;
   App.zerHide = '';
+  ZER.before = null;
   mark();
   if (App.view && App.role) render();
   // Die Brücke hält das Ergebnis der Partie bis hierher zurück (W36)
@@ -303,6 +310,7 @@ export function stopCeremony(skipped: boolean): void {
 export function resetCeremony(): void {
   ZER.gen++;
   App.zerHide = '';
+  ZER.before = null;
   stopCeremony(true);
   watch.fn?.();
 }

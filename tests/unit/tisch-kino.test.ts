@@ -19,10 +19,11 @@ import { sceneEnd } from '../../src/ui/ceremony-kino';
 import { SEQ } from '../../src/ui/shithead/sequence';
 import { App, watch } from '../../src/ui/app';
 import { applyView } from '../../src/ui/apply';
-import { resetCeremony, stopTableFx, ZER } from '../../src/ui/ceremony';
+import { boardView, resetCeremony, stopTableFx, ZER } from '../../src/ui/ceremony';
 import { dkSlowMs, revealDelayOf, ZER_REVEAL_MS } from '../../src/ui/ceremony-plan';
 import { emit } from '../../src/ui/feedback';
 import { setPref } from '../../src/ui/prefs';
+import { boardDoc } from '../../src/ui/render/board-doc';
 import { CBK } from '../../src/ui/render/cabo';
 import { endFindings, rngF } from './helpers';
 
@@ -227,6 +228,41 @@ describe('Kino am Partieende', () => {
     // Die KIs warten wie nach der ganzen Enthüllung am Web-Tisch
     expect(App.holdUntil).toBeGreaterThanOrEqual(t0 + lead + ZER_REVEAL_MS);
     save('durak-kino');
+  });
+
+  it('P22: Das Ergebnis der Revanche kommt erst mit der Enthüllung, genau einmal', async () => {
+    const duel = (): Msg[] => sent.filter(({ m }) => (m as { art?: string }).art === 'rematchend');
+    st.rematchDuel = { by: 'a', vs: 'h', game: st.games, n: 1 };
+    defend();
+    expect(st.log.some((e) => e.k === 'rematchend')).toBe(true);
+    const lead = revealDelayOf('durak', freshOf(), 0);
+    await wait(lead - 100);
+    expect(App.zerHide).toBe('a');
+    expect(duel()).toEqual([]);
+    await wait(10_000);
+    expect(duel()).toHaveLength(1);
+    expect(duel()[0].t).toBeGreaterThanOrEqual(kinos()[1].t);
+  });
+
+  it('V5: Die Bestenliste zählt die Partie erst mit der Enthüllung', async () => {
+    const gespielt = (): number => boardDoc(boardView()!).played;
+    defend();
+    await wait(revealDelayOf('durak', freshOf(), 0) - 100);
+    expect(App.view?.phase).toBe('over');
+    expect(gespielt()).toBe(0);
+    await wait(400);
+    expect(gespielt()).toBe(1);
+    expect(ZER.before).toBeNull();
+  });
+
+  it('P22: Geht es vorher in die Lobby, fällt es weg', async () => {
+    st.rematchDuel = { by: 'a', vs: 'h', game: st.games, n: 1 };
+    defend();
+    await wait(100);
+    expect(act(st, 'h', { type: 'tolobby' }, rngF(1))).toBeNull();
+    applyView(viewFor(st, 'h'));
+    await wait(10_000);
+    expect(sent.some(({ m }) => (m as { art?: string }).art === 'rematchend')).toBe(false);
   });
 
   it('„… ist fertig!“ kommt erst nach der Zeitlupe', async () => {

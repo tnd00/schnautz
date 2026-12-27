@@ -11,7 +11,7 @@ import type { Card, State, View } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
 import { TISCH } from '../../src/content/texts/tisch';
 import { RESULT } from '../../src/content/texts/ui-docs';
-import { barOf, card, type Geste, type J, newBuilt, own, seatOf } from '../../src/native/tisch/base';
+import { barOf, card, type Geste, type J, KANN, newBuilt, own, seatOf, symOf } from '../../src/native/tisch/base';
 import { durak } from '../../src/native/tisch/durak';
 import { command, flush, start, TISCH_STATE } from '../../src/native/tisch/index';
 import { meldungOf } from '../../src/native/tisch/meldung';
@@ -25,6 +25,33 @@ import { setPref } from '../../src/ui/prefs';
 import { turnToneNow } from '../../src/ui/sound';
 import { twoLabel } from '../../src/ui/table/bar';
 import { rngF } from './helpers';
+
+/** Name eines Zeichens, wie ihn eine App mit diesen Fähigkeiten bekommt */
+const mitKann = (kann: string[], ch: string): string | undefined => {
+  KANN.clear();
+  kann.forEach((k) => KANN.add(k));
+  const name = symOf(ch);
+  KANN.clear();
+  return name;
+};
+
+it('Zeichen großer Meldungen: neue Namen, ältere Apps behalten Medaille und Bombe', () => {
+  const neu = {
+    '🥇': 'gold',
+    '💥': 'knall',
+    '✅': 'fertig',
+    '🏁': 'flagge',
+    '⚔️': 'schwerter',
+    '🛡️': 'schild',
+    '💤': 'schlaf',
+  };
+  for (const [ch, name] of Object.entries(neu)) expect(mitKann(['vomTisch', 'knall'], ch), ch).toBe(name);
+  expect(mitKann(['vomTisch'], '🥇')).toBe('medaille');
+  expect(mitKann(['vomTisch'], '💥')).toBe('bombe');
+  // Die beste Hand bei Schnautz und die Bombe bleiben, was sie sind
+  expect(mitKann(['knall'], '🏅')).toBe('medaille');
+  expect(mitKann(['knall'], '💣')).toBe('bombe');
+});
 
 const doAct = vi.hoisted(() => vi.fn());
 vi.mock('../../src/net/dispatch', () => ({ doAct }));

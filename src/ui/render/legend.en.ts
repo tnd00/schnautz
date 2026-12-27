@@ -347,7 +347,7 @@ function legendGier(rules: Rules): LegendItem[] {
   const it: LegendItem[] = [
     ['9', 'Numbers', 'The number is both score and count. A 9 scores nine and is in the deck nine times.'],
     ['0', 'Zero', 'Counts zero, but fills one of the seven spots.'],
-    ['2×', 'Doubles', "If a number shows up twice, you're toast and get nothing this round."],
+    ['9 9', 'Doubles', "If a number shows up twice, you're toast and get nothing this round."],
     ['7', 'Seven different ones', `That cleans up. Everyone stops and you pocket ${GI_ALL_PTS} points on top.`],
     ['+4', 'Cherry on top', 'Extra points, from 2 to 10. They never come up twice.'],
     ['×2', 'Double dip', 'Doubles your numbers, but not the cherries on top.'],

@@ -433,8 +433,6 @@ function extra(k: BarButton): J {
   }
 }
 
-const ICON: Readonly<Record<string, string>> = { '🃏': 'karten', '💥': 'bombe', '🎯': 'treffer', '🙈': 'niete' };
-
 /** Blatt mit Urteil und ohne Kartenzeichen in der Wertzeile, die Karten stehen daneben */
 function result(v: View, b: Built): J | undefined {
   const s: Sheet | null = counting() ? null : cbSheet(v, true);
@@ -445,15 +443,8 @@ function result(v: View, b: Built): J | undefined {
     b,
     { ...s, rows },
     {
-      kopf: v.phase === 'over' ? (s.key ? 'krone' : 'handschlag') : ICON[s.icon],
-      zeile: (r) =>
-        v.phase === 'over' && r.id === s.key
-          ? 'krone'
-          : r.hat === '💥'
-            ? 'bombe'
-            : r.hat === '📣'
-              ? 'megafon'
-              : undefined,
+      kopf: v.phase === 'over' ? (s.key ? 'krone' : 'handschlag') : symOf(s.icon),
+      zeile: (r) => (v.phase === 'over' && r.id === s.key ? 'krone' : symOf(r.hat)),
     },
   );
 }

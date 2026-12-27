@@ -17,6 +17,10 @@ import { SC_UI } from '../../content/texts/schocken-say';
 import { App } from '../app';
 import { turnId } from '../helpers';
 
+/** Spiele ich selbst im Finale: gegen wen */
+export const rival = (ids: readonly string[], nm: (id: string) => string): string | undefined =>
+  ids.includes(App.me) ? ids.filter((id) => id !== App.me).map(nm)[0] : undefined;
+
 /** Ein laufendes Lüften */
 export interface Show {
   L: ScLift;

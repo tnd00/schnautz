@@ -533,7 +533,8 @@ function cueRaw(e: LogEntry, c: LevelCtx): Cue | null {
     case 'mmdraw':
       if (!e.must) return null;
       if (e.cnt >= SAY.mmChain) return withTaunt(mine ? BIG : MID, true);
-      return rhyme ? withTaunt(MID, true) : mine ? MID : SMALL;
+      // Der Spruch sagt „zwei“, mit weniger Karten kommt keiner (src/ui/maumau/say.ts)
+      return rhyme && e.cnt === 2 ? withTaunt(MID, true) : mine ? MID : SMALL;
     case 'mmsit':
       return rhyme ? withTaunt(MID, true) : mine ? MID : SMALL;
     case 'mmpass':

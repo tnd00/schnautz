@@ -11,7 +11,7 @@ import { App } from '../app';
 import { esc, listJoin, num } from '../dom';
 import { nameOf } from '../helpers';
 import type { Sheet, SheetRow } from '../render/result';
-import { SC } from './logic';
+import { rival, SC } from './logic';
 import { sign } from '../sign';
 import { LAZY_SCREEN, taunt } from '../taunts';
 
@@ -46,7 +46,7 @@ export function scSheet(v: View): Sheet | null {
     return {
       icon: hat(),
       title: lo ? SC_SHEET.half(nm(lo), mine, S.half) : '',
-      lead: same ? SC_SHEET.toFinal(listJoin(S.lost.map(nm))) : SC_SHEET.nextHalf,
+      lead: same ? SC_SHEET.toFinal(listJoin(S.lost.map(nm)), rival(S.lost, nm)) : SC_SHEET.nextHalf,
       key: lo,
       taunt: lo
         ? {

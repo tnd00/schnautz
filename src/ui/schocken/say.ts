@@ -17,6 +17,7 @@ import { isApp } from '../native';
 import { askOnFirstTap, motionAsks, motionAvail } from '../pasch/shake';
 import { prefs } from '../prefs';
 import { taunt } from '../taunts';
+import { rival } from './logic';
 
 type Lift = Extract<LogEntry, { k: 'sclift' }>;
 
@@ -83,7 +84,7 @@ export function scSays(c: LevelCtx, e: LogEntry): boolean {
     case 'scnew':
       return say(
         e.half === 3
-          ? { text: SC_SAY.final(listJoin(e.ids.map((id) => nm(id)))) }
+          ? { text: SC_SAY.final(listJoin(e.ids.map((id) => nm(id))), rival(e.ids, nm)) }
           : { pid: e.p, ...SC_SAY.begins, delay: 500 },
       );
     default:

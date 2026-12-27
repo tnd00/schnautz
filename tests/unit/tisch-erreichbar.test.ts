@@ -58,6 +58,7 @@ const MUSS = {
   cabo: ['cblook', 'cbdraw', 'cbswap', 'cbdiscard', 'cbsnap', 'cbcabo', 'cbblind', 'cbblind-fremd'],
   pasch: ['paroll', 'pahold', 'pascore', 'pacall'],
   schocken: ['scthrow', 'schold', 'scturn', 'scstand'],
+  maumau: ['mmplay', 'mmdraw', 'mmkeep', 'mmmau', 'mmwish'],
   gier: ['gidraw', 'gistop', 'gipick'],
 };
 const IDS = ['h', 'a', 'b', 'c', 'd', 'e', 'f', 'g'];
@@ -387,7 +388,7 @@ beforeAll(async () => {
   });
   command({ t: 'tisch', an: true, v: 1 });
   App.code = 'WEGE1';
-  for (const g of ['shithead', 'schnautz', 'cabo', 'pasch', 'schocken', 'gier'] as const) {
+  for (const g of ['shithead', 'schnautz', 'cabo', 'pasch', 'schocken', 'maumau', 'gier'] as const) {
     Object.assign(App, { me: 'h', role: 'host', view: viewFor(partie(g, 0).st, 'h') });
     post = [];
     flush();
@@ -401,90 +402,94 @@ afterAll(() => {
   vi.unstubAllGlobals();
 });
 
-describe.each(['schnautz', 'shithead', 'durak', 'cabo', 'pasch', 'schocken', 'gier'] as const)('%s', (game) => {
-  it('was der Gastgeber annähme, geht auch über die Szene', () => {
-    const funde = new Map<string, string>();
-    const geprueft: Record<string, number> = {};
-    let lagen = 0;
-    const note = (k: string, d: () => string): void => void (funde.has(k) || funde.set(k, d()));
+describe.each(['schnautz', 'shithead', 'durak', 'cabo', 'pasch', 'schocken', 'maumau', 'gier'] as const)(
+  '%s',
+  (game) => {
+    it('was der Gastgeber annähme, geht auch über die Szene', () => {
+      const funde = new Map<string, string>();
+      const geprueft: Record<string, number> = {};
+      let lagen = 0;
+      const note = (k: string, d: () => string): void => void (funde.has(k) || funde.set(k, d()));
 
-    const pruefe = (st: State, pid: string): void => {
-      lagen++;
-      const vorher = JSON.stringify({ ...structuredClone(st), log: 0, n: 0, last: 0 });
-      const { da, falsch } = wege(st, pid);
-      const me = st.players.find((p) => p.id === pid)!;
-      const lage = `${st.phase}${me.away ? ' weg' : ''}${me.ready ? ' bereit' : ''}${pid === st.host ? ' Gastgeber' : ''}`;
-      const detail = (a: Action) => () =>
-        JSON.stringify({ pid, a, cb: st.cb, dk: st.dk, sh: st.sh, pa: st.pa, m: st.middle, h: st.hands }).slice(
-          0,
-          1500,
-        );
-      for (const a of falsch) note(`angeboten, aber abgelehnt: ${a.type} (${lage})`, detail(a));
-      for (const a of denkbar(st, pid)) {
-        const s = nach(st, pid, a);
-        // Abgelehnt oder ohne jede Wirkung: nichts, was fehlen könnte
-        if (!s || s === vorher || gewollt(st, me, a)) continue;
-        const art = a.type === 'cbblind' && a.from ? 'cbblind-fremd' : a.type;
-        geprueft[art] = (geprueft[art] ?? 0) + 1;
-        if (!da.has(s)) note(`fehlt in der Szene: ${a.type} (${lage})`, detail(a));
-      }
-    };
+      const pruefe = (st: State, pid: string): void => {
+        lagen++;
+        const vorher = JSON.stringify({ ...structuredClone(st), log: 0, n: 0, last: 0 });
+        const { da, falsch } = wege(st, pid);
+        const me = st.players.find((p) => p.id === pid)!;
+        const lage = `${st.phase}${me.away ? ' weg' : ''}${me.ready ? ' bereit' : ''}${pid === st.host ? ' Gastgeber' : ''}`;
+        const detail = (a: Action) => () =>
+          JSON.stringify({ pid, a, cb: st.cb, dk: st.dk, sh: st.sh, pa: st.pa, m: st.middle, h: st.hands }).slice(
+            0,
+            1500,
+          );
+        for (const a of falsch) note(`angeboten, aber abgelehnt: ${a.type} (${lage})`, detail(a));
+        for (const a of denkbar(st, pid)) {
+          const s = nach(st, pid, a);
+          // Abgelehnt oder ohne jede Wirkung: nichts, was fehlen könnte
+          if (!s || s === vorher || gewollt(st, me, a)) continue;
+          const art = a.type === 'cbblind' && a.from ? 'cbblind-fremd' : a.type;
+          geprueft[art] = (geprueft[art] ?? 0) + 1;
+          if (!da.has(s)) note(`fehlt in der Szene: ${a.type} (${lage})`, detail(a));
+        }
+      };
 
-    // Der Blindtausch kommt in der Stichprobe zu selten: einmal zu dritt gezielt, mit und ohne eigene Karten
-    for (const ohne of game === 'cabo' ? [false, true] : []) {
-      const { st } = partie(game, 1);
-      for (const p of st.players)
-        act(st, p.id, { type: 'cblook', ids: st.cb!.P[p.id].slice(0, 2).map((s) => s.id) }, rngF(1));
-      const pid = st.players[st.turn].id;
-      if (ohne) st.cb!.P[pid] = [];
-      st.cb!.power = { by: pid, kind: 'swap', c: 'HB' };
-      pruefe(st, pid);
-    }
-    for (let g = 0; g < PARTIEN; g++) {
-      const { st, rng } = partie(game, g);
-      const pick = rngF(900 + g);
-      let guard = 0;
-      while (st.phase !== 'over' && guard++ < 1500) {
-        if (st.log.length > 60) st.log = st.log.slice(-30);
-        if (st.sh?.win?.lock) {
-          if (pick() < 0.3) pruefe(st, st.players[Math.floor(pick() * st.players.length)].id);
-          act(st, st.host, { type: 'shunlock', id: st.sh.win.id }, rng);
-          continue;
-        }
-        const ids = st.phase === 'end' ? st.players.filter((p) => !p.ready).map((p) => p.id) : clockTurn(st).ids;
-        // Selten ist jemand offline oder dreimal nicht gekommen
-        for (const p of st.players) {
-          p.online = p.id === 'h' || pick() > 0.05;
-          if (pick() < 0.03) p.away = true;
-          else delete p.away;
-        }
-        // Den kleinsten Trumpf tauscht die KI im ersten Zug, danach käme er nie mehr vor
-        if (game === 'durak' && guard === 1) for (const p of st.players) pruefe(st, p.id);
-        // Spicker hat die meisten Wege, dort reicht eine kleinere Stichprobe
-        if (pick() < (game === 'cabo' ? 0.02 : 0.2)) {
-          pruefe(st, ids[0]);
-          pruefe(st, st.players[Math.floor(pick() * st.players.length)].id);
-        }
-        const pid = ids[Math.floor(pick() * ids.length)];
-        const alle = st.players.map((p) => p.id);
-        let ok = false;
-        for (const id of pick() < 0.3 ? [...alle, pid] : [pid, ...alle]) {
-          const a = st.phase === 'end' ? ({ type: 'ready' } as const) : botDecide(viewFor(st, id, true), rng, 'normal');
-          if (!a || act(st, id, a, rng)) continue;
-          ok = true;
-          break;
-        }
-        if (!ok) fallbackMove(st, pid, rng);
+      // Der Blindtausch kommt in der Stichprobe zu selten: einmal zu dritt gezielt, mit und ohne eigene Karten
+      for (const ohne of game === 'cabo' ? [false, true] : []) {
+        const { st } = partie(game, 1);
+        for (const p of st.players)
+          act(st, p.id, { type: 'cblook', ids: st.cb!.P[p.id].slice(0, 2).map((s) => s.id) }, rngF(1));
+        const pid = st.players[st.turn].id;
+        if (ohne) st.cb!.P[pid] = [];
+        st.cb!.power = { by: pid, kind: 'swap', c: 'HB' };
+        pruefe(st, pid);
       }
-      if (st.phase === 'over') for (const p of st.players) pruefe(st, p.id);
-      if (st.phase === 'over') {
-        act(st, 'h', { type: 'ready' }, rng);
-        if ((st.phase as string) === 'over') for (const p of st.players) pruefe(st, p.id);
+      for (let g = 0; g < PARTIEN; g++) {
+        const { st, rng } = partie(game, g);
+        const pick = rngF(900 + g);
+        let guard = 0;
+        while (st.phase !== 'over' && guard++ < 1500) {
+          if (st.log.length > 60) st.log = st.log.slice(-30);
+          if (st.sh?.win?.lock) {
+            if (pick() < 0.3) pruefe(st, st.players[Math.floor(pick() * st.players.length)].id);
+            act(st, st.host, { type: 'shunlock', id: st.sh.win.id }, rng);
+            continue;
+          }
+          const ids = st.phase === 'end' ? st.players.filter((p) => !p.ready).map((p) => p.id) : clockTurn(st).ids;
+          // Selten ist jemand offline oder dreimal nicht gekommen
+          for (const p of st.players) {
+            p.online = p.id === 'h' || pick() > 0.05;
+            if (pick() < 0.03) p.away = true;
+            else delete p.away;
+          }
+          // Den kleinsten Trumpf tauscht die KI im ersten Zug, danach käme er nie mehr vor
+          if (game === 'durak' && guard === 1) for (const p of st.players) pruefe(st, p.id);
+          // Spicker hat die meisten Wege, dort reicht eine kleinere Stichprobe
+          if (pick() < (game === 'cabo' ? 0.02 : 0.2)) {
+            pruefe(st, ids[0]);
+            pruefe(st, st.players[Math.floor(pick() * st.players.length)].id);
+          }
+          const pid = ids[Math.floor(pick() * ids.length)];
+          const alle = st.players.map((p) => p.id);
+          let ok = false;
+          for (const id of pick() < 0.3 ? [...alle, pid] : [pid, ...alle]) {
+            const a =
+              st.phase === 'end' ? ({ type: 'ready' } as const) : botDecide(viewFor(st, id, true), rng, 'normal');
+            if (!a || act(st, id, a, rng)) continue;
+            ok = true;
+            break;
+          }
+          if (!ok) fallbackMove(st, pid, rng);
+        }
+        if (st.phase === 'over') for (const p of st.players) pruefe(st, p.id);
+        if (st.phase === 'over') {
+          act(st, 'h', { type: 'ready' }, rng);
+          if ((st.phase as string) === 'over') for (const p of st.players) pruefe(st, p.id);
+        }
       }
-    }
-    console.log('erreichbar', game, JSON.stringify({ lagen, geprueft, funde: funde.size }));
-    for (const [k, v] of funde) console.log(`FUND ${k}\n  ${v}`);
-    expect([...funde.keys()]).toEqual([]);
-    expect(MUSS[game].filter((t) => !geprueft[t])).toEqual([]);
-  });
-});
+      console.log('erreichbar', game, JSON.stringify({ lagen, geprueft, funde: funde.size }));
+      for (const [k, v] of funde) console.log(`FUND ${k}\n  ${v}`);
+      expect([...funde.keys()]).toEqual([]);
+      expect(MUSS[game].filter((t) => !geprueft[t])).toEqual([]);
+    });
+  },
+);

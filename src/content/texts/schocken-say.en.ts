@@ -79,7 +79,9 @@ export const SC_SAY = {
   half: (n: number): string => (n === 3 ? 'Final over!' : `Half ${n} over!`),
   halfLost: (name: string, me: boolean): string => `${name} ${me ? 'have' : 'has'} all the lids.`,
   begins: { text: 'starts', mine: 'start' } as Say,
-  final: (names: string): string => `Final! ${names} settle it between them.`,
+  /** `other`: gegen wen ich selbst spiele */
+  final: (names: string, other?: string): string =>
+    other ? `Final! You against ${other}.` : `Final! ${names} settle it between them.`,
 } as const;
 
 /** Status, main line and sub line */
@@ -112,7 +114,8 @@ export const SC_SHEET = {
   half: (name: string, me: boolean, n: number): string =>
     n === 3 ? `${name} ${me ? 'lose' : 'loses'} the final` : `${name} ${me ? 'lose' : 'loses'} half ${n}`,
   nextHalf: 'All lids back to the middle, the next half is coming up.',
-  toFinal: (names: string): string => `${names} play the final, everyone else watches.`,
+  toFinal: (names: string, other?: string): string =>
+    `${other ? `You play the final against ${other}` : `${names} play the final`}, everyone else watches.`,
   wins: (name: string, me: boolean, n: number): string =>
     `👑 ${name} ${me ? 'win' : 'wins'} ${n === 0 ? 'without a single lid' : n === 1 ? 'with 1 lid' : `with ${n} lids`}`,
   tie: `The top spot is tied, the crown stays where it is.`,

@@ -9,9 +9,11 @@ import type { ScState, State } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
 import type { J } from '../../src/native/tisch/base';
 import { schocken } from '../../src/native/tisch/schocken';
+import { RESULT } from '../../src/content/texts/ui-docs';
 import { App } from '../../src/ui/app';
 import '../../src/ui/schocken/index';
 import { SC, scReset } from '../../src/ui/schocken/logic';
+import { scSheet } from '../../src/ui/schocken/sheet';
 import { rngF } from './helpers';
 
 beforeEach(scReset);
@@ -64,8 +66,6 @@ const besonders: (Fall & { unter?: string })[] = [
     name: 'Finale, ich spiele mit',
     st: () => lage({ half: 3, lost: ['h', 'p2'] }, 2),
     text: FINALE,
-    // Wie am Web-Tisch, der bleibt, wie er ist
-    unter: 'Finale zwischen Du und P2.',
   },
   {
     name: 'Finale, ich schaue zu',
@@ -109,6 +109,31 @@ describe('Schocken: Zeile am eigenen Platz in der App', () => {
     const s = szene(st());
     expect(s.hinweis).toBe(text);
     expect(s.unter).toBe(unter ?? text);
+  });
+
+  it('RH2: Machen es nur noch KIs unter sich aus, steht da, dass vorgespult werden kann', () => {
+    const st = lage({ half: 3, lost: ['p1', 'p2'] }, 2);
+    for (const p of st.players) if (p.id !== 'h') p.bot = true;
+    const v = viewFor(st, 'h');
+    Object.assign(App, { me: 'h', role: 'guest', view: v, zerHide: '' });
+    const s = schocken.build(v).szene;
+    expect((s.hinweis as J).text).toBe(RESULT.botsOnly(false));
+    expect((s.status as J).unter).toBe('Finale zwischen KI P1 und KI P2.');
+    // Spiele ich selbst im Finale, bleibt es bei dem Satz dazu
+    st.sc!.lost = ['h', 'p2'];
+    expect(szene(st).hinweis).toBe('Finale zwischen dir und KI P2.');
+  });
+
+  it('Blatt vor dem Finale: Wer selbst spielt, liest „du gegen“', () => {
+    const st = lage({ half: 2, lost: ['h', 'p2'] });
+    st.phase = 'end';
+    const lead = (me: string): string | undefined => {
+      const v = viewFor(st, me);
+      Object.assign(App, { me, role: me === 'h' ? 'host' : 'guest', view: v, zerHide: '' });
+      return scSheet(v)?.lead;
+    };
+    expect(lead('h')).toBe('Das Finale spielst du gegen P2, alle anderen schauen zu.');
+    expect(lead('p1')).toBe('Das Finale spielen Mia und P2, alle anderen schauen zu.');
   });
 
   it('beim Lüften und nach der Hälfte steht nichts da', () => {

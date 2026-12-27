@@ -376,7 +376,7 @@ function legendGier(rules: Rules): LegendItem[] {
   const it: LegendItem[] = [
     ['9', 'Zahlen', 'Die Zahl ist Punktwert und Stückzahl zugleich. Die 9 bringt neun und steckt neunmal drin.'],
     ['0', 'Null', 'Zählt null, füllt aber einen der sieben Plätze.'],
-    ['2×', 'Doppelte Zahl', 'Kommt eine Zahl zum zweiten Mal, bist du futsch und bekommst in dieser Runde nichts.'],
+    ['9 9', 'Doppelte Zahl', 'Kommt eine Zahl zum zweiten Mal, bist du futsch und bekommst in dieser Runde nichts.'],
     ['7', 'Sieben verschiedene', `Damit räumst du ab. Alle hören auf und du kassierst ${GI_ALL_PTS} Punkte Zugabe.`],
     ['+4', 'Sahnehäubchen', 'Punkte obendrauf, von 2 bis 10. Doppelt kommen sie nie.'],
     ['×2', 'Doppelt gemoppelt', 'Verdoppelt deine Zahlen, die Sahnehäubchen nicht.'],

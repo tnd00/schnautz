@@ -3,6 +3,18 @@
  * Ablage größer. Auf der Ablage steht der Wunsch, auf dem Stapel, wie viele Karten gerade weitergereicht werden.
  */
 #table[data-game='maumau'] {
+  /* Am PC gibt es --u aus fit.css nicht. Auf niedrigen Fenstern und unter einer Hand in zwei Reihen wird die Mitte
+   * kleiner, sonst ragt die Ablage in den eigenen Platz: Höhe ohne alles andere, geteilt durch 28 * 0,8 * 1,4 */
+  @media (min-width: 961px) {
+    --u: clamp(2.4px, (100vh - 605px) / 31.4, 6px);
+    &:has(.mmhand .hbr) {
+      --u: clamp(2.4px, (100vh - 650px) / 31.4, 6px);
+    }
+    & .mmhand .card.r2 {
+      margin-top: calc(var(--hw) * -0.95);
+    }
+  }
+
   /* ---------- Mitte ---------- */
   & .center {
     display: grid;
@@ -10,10 +22,9 @@
     align-items: center;
     justify-items: center;
     align-content: center;
-    gap: calc(var(--u) * 4) calc(var(--u) * 7);
-  }
-  & .center .cap {
-    grid-column: 1 / -1;
+    gap: calc(var(--u) * 7);
+    /* Oben Platz für die Runde und darunter das Schild mit dem Wunsch, das über die Ablage ragt */
+    padding-block: 28px 26px;
   }
   & .center.mmfly {
     z-index: 5;
@@ -48,6 +59,13 @@
     font-weight: 800;
     white-space: nowrap;
     pointer-events: none;
+  }
+  & .suit.red {
+    color: var(--tb-suit-red);
+  }
+  /* In Legacy sind die Farbknöpfe dunkel, das Rot der Karten wäre dort kaum zu sehen */
+  :root[data-look='legacy'] & .mmsuit .suit.red {
+    color: var(--tb-lose);
   }
   & .mmwish {
     top: -14px;
@@ -115,10 +133,40 @@
     margin-left: calc(min(var(--cw) * 0.38, (100cqi - var(--cw) - var(--rest)) / var(--gaps)) - var(--cw));
   }
 
+  /* ---------- Eigene Zeile ---------- */
+  & .mehead .pill {
+    white-space: nowrap;
+  }
+  /* Mit Krone, Avatar und Punkten passen die Wörter hier nicht mehr */
+  & .mmshort {
+    display: none;
+  }
+  @media (max-width: 374px) {
+    & .mmlong {
+      display: none;
+    }
+    & .mmshort {
+      display: inline;
+    }
+  }
+
   @media (max-width: 960px) {
-    & > .center {
-      flex: 1 1 0;
-      min-height: 0;
+    /* Ohne „Mau!“ zwei Knöpfe je halb breit, mit ihm drei und dann die kurze Beschriftung */
+    & .actions.mmbar {
+      grid-template-columns: 1fr 1fr;
+      &:not(:has(> .bslot)) {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        & .blong {
+          display: none;
+        }
+        & .bshort {
+          display: inline;
+        }
+      }
+    }
+    /* Nach dem Blatt liegt unten seine Knopfleiste, die eigene Zeile bleibt darüber */
+    body.peeking & .me {
+      margin-bottom: 64px;
     }
   }
 }

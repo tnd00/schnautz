@@ -218,7 +218,7 @@ function timeText(g: GameKind, r: Rules): string {
     case 'romme':
       return `Every turn has ${s} seconds. When time runs out, unfinished melds go back to your hand. The AI then draws for you and discards a card, ${weiter}`;
     case 'maumau':
-      return `Every turn has ${s} seconds, and you get ${MM_WISH_SECS} more to pick a suit. When time runs out, you automatically draw a card or the whole penalty. Cards are never played for you. If you didn't pick a suit after a Jack, it's the one you have the most of. ${weiter[0].toUpperCase()}${weiter.slice(1)}`;
+      return `Every turn has ${s} seconds, and you get ${MM_WISH_SECS} more to pick a suit. When time runs out, you automatically draw a card or the whole penalty. ${(r.mm ?? DEFAULT_RULES.mm).noplay ? '' : "If you've already drawn, you keep the card. "}Cards are never played for you. If you didn't pick a suit after a Jack, it's the one you have the most of. ${weiter[0].toUpperCase()}${weiter.slice(1)}`;
     case 'gier':
       return `Every turn has ${s} seconds. When time runs out, you're full. If there's no number in front of you yet, you get a card instead. ${(r.gi ?? DEFAULT_RULES.gi).plain ? '' : "A started extra helping finishes by itself. If you didn't pick a victim, chance decides. "}${weiter[0].toUpperCase()}${weiter.slice(1)}`;
     case 'cabo':
@@ -943,7 +943,7 @@ function rulesMaumau(r: Rules): Secs {
       'The 7',
       ...(R.stack
         ? [
-            "After a 7, the next person draws two cards. If they have a 7 themselves, they play it on top and the penalty moves on, so it's four, six or even more. Nothing else works, not even a Jack.",
+            "After a 7, the next person draws two cards. If they have a 7 themselves, they may play it on top and the penalty moves on, so it's four, six or even more. Nothing else works, not even a Jack.",
             "Whoever draws doesn't play anything that turn. After that the penalty is gone.",
           ]
         : [
@@ -954,7 +954,7 @@ function rulesMaumau(r: Rules): Secs {
       '8',
       'The 8',
       R.eight
-        ? 'After an 8, the next person sits out once. If you have an 8 yourself, play it on top. Then the person after you sits out.'
+        ? 'After an 8, the next person sits out once. If you have an 8 yourself, you may play it on top. Then the person after you sits out.'
         : "After an 8, the next person sits out once. With two people it's your turn again right away.",
     ),
     jsec(
@@ -987,12 +987,15 @@ function rulesMaumau(r: Rules): Secs {
       'Whoever runs out of cards wins the round on the spot. ' +
         (R.noend
           ? "7s, 8s and Jacks can't be the last card."
-          : 'Any card may be the last one, whatever it does is ignored.'),
+          : `Any card${R.ace ? ' except an Ace' : ''} may be the last one, whatever it does is ignored.`),
       "For everyone else, what's left in the hand counts. A Jack costs 20 points, an Ace 11, King, Queen and 10 are 10 each, other numbers their value.",
       R.rounds > 1
         ? `After ${num(R.rounds)} rounds the game is over. Whoever has the fewest points in total wins and gets the crown 👑. Whoever has the most is the ${title}.`
         : `The winner gets the crown 👑. Behind that it goes by points, the fewer the better. Whoever has the most is the ${title}.`,
-      'If points are tied, fewer cards are better. If those are tied too, they share the place.',
+      (R.rounds > 1
+        ? 'If points are tied, they share the place. If several people tie for first, the crown stays where it is.'
+        : 'If points are tied, fewer cards are better. If those are tied too, they share the place.') +
+        ` If several people share last place, there's no ${title}.`,
     ),
     sec(
       'When the deck runs out',
@@ -1028,13 +1031,14 @@ function rulesGier(r: Rules): Secs {
     jsec(
       'Round',
       'A round',
-      'At the start everyone gets a card in turn. ' +
+      'Chance decides who starts the first round, after that everyone takes a turn at starting. First everyone gets a card. ' +
         (R.plain
           ? ''
           : 'If yours is a special card you hand out, you start with nothing and have to take one on your first turn. ') +
         "After that you go around the table: on your turn you take a card, or you're full.",
       "Once you're full, your points are safe and you watch the others. You can't do that with an empty plate" +
-        (R.plain ? '.' : ", and a pig alone won't fill you up either."),
+        (R.plain ? '.' : ", and a pig alone won't fill you up either.") +
+        ' A side dish on its own is enough, though.',
       "If you get a number you already have, you're toast. That means zero points for this round, side dishes included.",
       'While you wait, you can already tap what you want to do next. If anything in front of you changes before then, your tap no longer counts.',
     ),
@@ -1062,12 +1066,12 @@ function rulesGier(r: Rules): Secs {
       'Counting',
       'Counting',
       `Your numbers get added up first. With double dip they count twice. Then come the cherries on top, and last of all the ${GI_ALL_PTS} for seven different numbers.`,
-      'For example, 12, 6 and ×2 make 36 points. With a +4 it would be 40.',
+      'For example, 10, 3 and ×2 make 26 points. With a +8 it would be 34.',
     ),
     jsec(
       'End',
       'Who wins',
-      `Once ${goal} is cracked at the end of a round, the biggest pile wins and takes the crown 👑. Whoever got the least is the ${LOSER_NAME.gier}.`,
+      `Once ${goal} is cracked at the end of a round, the biggest pile wins and takes the crown 👑. Whoever got the least is the ${LOSER_NAME.gier}. If several people share last place, there isn't one.`,
       `If several people are tied for the lead, everyone keeps playing until one person is ahead. After ${num(GI_BRAKE)} rounds it's over no matter what. Whoever has the most wins, and if it's still a tie, you share the place.`,
     ),
     sec(
