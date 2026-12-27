@@ -19,8 +19,8 @@ export function roSays(c: LevelCtx, e: LogEntry): void {
   const say = (m: Msg): void => {
     if (cue) emit(cue, m);
   };
-  const spruch = (pot: string, p: string): string =>
-    p === App.me ? taunt(`${pot}Self`, null, e.n) : taunt(`${pot}Other`, { name: nameOf(c.v, p) }, e.n);
+  const spruch = (pot: string, p: string, n?: number): string =>
+    p === App.me ? taunt(`${pot}Self`, { n }, e.n) : taunt(`${pot}Other`, { name: nameOf(c.v, p), n }, e.n);
   switch (e.k) {
     case 'rodeal':
       return say({ pid: e.start, ...RO_SAY.begins, delay: 700 });
@@ -70,7 +70,7 @@ export function roSays(c: LevelCtx, e: LogEntry): void {
       }
       return say({
         text: e.by ? RO_LINE.roundOver(e.r) : RO_SAY.empty,
-        ...(stuck ? { taunt: spruch('roStuck', stuck) } : {}),
+        ...(stuck ? { taunt: spruch('roStuck', stuck, e.pts[stuck]) } : {}),
       });
     }
   }
