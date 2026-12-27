@@ -354,7 +354,9 @@ const cutGame = (page: Page): Promise<string[]> =>
     const btns = [...document.querySelectorAll<HTMLElement>('.top :is(button, .chip)')]
       .map((b) => b.getBoundingClientRect())
       .filter((r) => r.width);
-    if (btns.some((r) => r.left < end + 6)) out.push('Schild ragt unter einen Knopf');
+    // Neben dem Text hat das Schild noch 11 bis 12 px Rand, dazu etwas Luft
+    const free = Math.round(Math.min(...btns.map((r) => r.left)) - end);
+    if (free < 15) out.push(`Schild klebt am ersten Knopf: ${free} px neben dem Text`);
     if (btns.some((r) => r.right > innerWidth)) out.push('Knopf oben ragt aus dem Bild');
     return out;
   });

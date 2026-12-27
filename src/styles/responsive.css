@@ -104,7 +104,7 @@
 @media (max-width: 420px) {
   body.ingame .top .brand {
     --bs: 21px;
-    --bx: 270px;
+    --bx: 277px;
     font-size: min(var(--bs), (100vw - var(--bx)) / (var(--nl, 8) * 0.56));
   }
 }
@@ -116,7 +116,7 @@
 /* Anzeigezoom am iPhone (320 px): Auch am Tisch reicht das Buch */
 @media (max-width: 340px) {
   body.ingame .top .brand {
-    --bx: 208px;
+    --bx: 211px;
   }
   .rulesbtn span {
     display: none;
