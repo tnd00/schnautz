@@ -52,8 +52,9 @@ function took(S: GiState, p: string, c: string): void {
   if (d.left < 1) S.todo.splice(0, 1, ...d.held.map((x) => ({ k: 'give' as const, p, c: x })));
 }
 
-/** Die Karte liegt offen in der Mitte, zu wählen gibt es nichts */
+/** Die Karte liegt offen in der Mitte, zu wählen gibt es nichts. Sie wartet damit nicht mehr (GZ5) */
 function flash(S: GiState, c: string, see: (ms: number) => void): void {
+  S.todo = S.todo.filter((d) => d.k !== 'give' || d.c !== c);
   S.ask = { c, to: [] };
   see(GI_CARD_MS);
   delete S.ask;

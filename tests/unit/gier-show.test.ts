@@ -97,6 +97,20 @@ describe('Zwischenbilder', () => {
     expect(giShowMs(st.log.filter((e) => e.n > vor.n))).toBe(GI_CARD_MS);
   });
 
+  it('eine zurückgelegte Karte ohne Wahl liegt nur offen da und wartet nicht zugleich (GZ5)', () => {
+    const st = tisch(2, 'z5 z6');
+    stopp(st);
+    nimm(st, 'drei');
+    nimm(st, 'heim');
+    nimm(st, 'z7');
+    const vor = kopie(st);
+    nimm(st, 'z8');
+    const [b, ...rest] = bilder(vor, st);
+    expect(rest).toEqual([]);
+    expect(b.gi.ask?.c).toMatch(/^heim/);
+    expect(b.gi.todo.flatMap(giHeld)).toEqual([]);
+  });
+
   it('ganze Partien: Der Verlauf ergibt immer den neuen Stand, und keine Karte tauscht die Reihe', () => {
     let gezeigt = 0;
     for (let seed = 1; seed <= 40; seed++) {
@@ -122,6 +136,7 @@ describe('Zwischenbilder', () => {
         // Wartende Sonderkarten bleiben auch im ersten Zwischenbild liegen (GZ3)
         if (all[0]?.ms === GI_HOLD_MS && vor.phase === 'play')
           expect(all[0].gi.todo.flatMap(giHeld)).toEqual(expect.arrayContaining(gi(vor).todo.flatMap(giHeld)));
+        for (const { gi: B } of all) if (B.ask) expect(B.todo.flatMap(giHeld)).not.toContain(B.ask.c);
         const reihen = [gi(vor), ...all.map((b) => b.gi), gi(st)].map((S) =>
           Object.entries(S.P).flatMap(([id, P]) =>
             [...P.c, ...(P.pig ? [P.pig] : []), ...(P.bad ? [P.bad] : [])].map((c) => ({ id, c })),
