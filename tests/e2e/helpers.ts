@@ -450,3 +450,10 @@ export async function fillWithBots(host: Page, n: number): Promise<void> {
   }, n);
   await expect.poll(async () => (await view(host))?.players.length).toBe(n);
 }
+
+/** Lage eines Elements. Zeichnet der Tisch gerade neu, hat das alte keinen Kasten mehr, also fragt es noch einmal */
+export async function boxOf(l: Locator): Promise<{ x: number; y: number; width: number; height: number }> {
+  let b: Awaited<ReturnType<Locator['boundingBox']>> = null;
+  await expect.poll(async () => (b = await l.boundingBox()), `${l.toString()} nicht sichtbar`).not.toBeNull();
+  return b!;
+}

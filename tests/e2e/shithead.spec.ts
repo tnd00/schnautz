@@ -26,6 +26,7 @@ import {
   type Point,
 } from './drag';
 import {
+  boxOf,
   chooseGame,
   closeAll,
   desktop,
@@ -738,8 +739,7 @@ test('nur Tastatur: Tauschrunde, Ausspielen, Aufnehmen und blinde Karte, der Fok
 
 /** Stelle nahe der linken oberen Ecke, die kein Nachbar in einer überlappenden Hand verdeckt */
 async function corner(loc: Locator): Promise<Point> {
-  const b = await loc.boundingBox();
-  if (!b) throw new Error('Karte nicht sichtbar');
+  const b = await boxOf(loc);
   return { x: b.x + 8, y: b.y + 18 };
 }
 

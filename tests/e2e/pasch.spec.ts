@@ -14,6 +14,7 @@ import { expect, test, type Browser, type BrowserContext, type Page } from '@pla
 import type { LogEntry, PaField, PaRules, PaState, State } from '../../src/game/types';
 import { paDropOf } from '../../src/ui/levels';
 import {
+  boxOf,
   chooseGame,
   closeAll,
   desktop,
@@ -248,8 +249,7 @@ async function finger(
 }
 
 async function mid(page: Page, sel: string): Promise<{ x: number; y: number }> {
-  const b = await page.locator(sel).first().boundingBox();
-  if (!b) throw new Error(`${sel} nicht sichtbar`);
+  const b = await boxOf(page.locator(sel).first());
   return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
 }
 

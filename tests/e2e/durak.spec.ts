@@ -23,6 +23,7 @@ import {
   tapAfterDrag,
 } from './drag';
 import {
+  boxOf,
   quickBots,
   fitFindings,
   chooseGame,
@@ -563,8 +564,8 @@ test('Durak: Schiebefeld am PC und Schalter „Karten ziehen“ aus', async ({ b
   const field = page.locator('#center .dkxfer');
   const held = await grab(page, hand(page, 'S6'), page.locator('#center .dktable'), { kind: 'mouse' });
   await expect(field).toBeVisible();
-  const [f, p] = await Promise.all([field.boundingBox(), pairAt(page, 0).boundingBox()]);
-  expect(f && p && f.x >= p.x + p.width).toBe(true);
+  const [f, p] = await Promise.all([boxOf(field), boxOf(pairAt(page, 0))]);
+  expect(f.x).toBeGreaterThanOrEqual(p.x + p.width);
   expect(await fitFindings(page, ['#me'])).toEqual([]);
   await held.move(field);
   await held.release();

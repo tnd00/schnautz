@@ -20,7 +20,7 @@
  */
 import { expect, type Locator, type Page } from '@playwright/test';
 import type { GameKind } from '../../src/game/types';
-import { hostTable, playerCount, START, startGame } from './helpers';
+import { boxOf, hostTable, playerCount, START, startGame } from './helpers';
 
 /** Tag für Tests, die auch im WebKit-Projekt laufen */
 export const DRAG_TAG = '@drag';
@@ -67,8 +67,7 @@ async function kindOf(page: Page, want?: 'touch' | 'mouse'): Promise<Kind> {
 
 async function pointOf(t: Locator | Point, at: Point = { x: 0.5, y: 0.5 }): Promise<Point> {
   if (!('boundingBox' in t)) return t;
-  const b = await t.boundingBox();
-  if (!b) throw new Error('Quelle oder Ziel nicht sichtbar');
+  const b = await boxOf(t);
   return { x: b.x + b.width * at.x, y: b.y + b.height * at.y };
 }
 
@@ -175,10 +174,7 @@ export async function tap(page: Page, target: Locator, at?: Point): Promise<void
   const kind = await kindOf(page);
   // Ausgegraute Karten tragen aria-disabled, Playwright hielte sie für gesperrt, antippen nennt aber ihren Grund
   if (kind === 'synth') return target.tap({ force: true, ...(at ? { position: at } : {}) });
-  // Zeichnet der Tisch die Leiste gerade neu, hat das alte Element keinen Kasten mehr
-  let b: Awaited<ReturnType<Locator['boundingBox']>> = null;
-  await expect.poll(async () => (b = await target.boundingBox()), 'Ziel nicht sichtbar').not.toBeNull();
-  b = b!;
+  const b = await boxOf(target);
   const p = at ? { x: b.x + at.x, y: b.y + at.y } : { x: b.x + b.width / 2, y: b.y + b.height / 2 };
   if (kind === 'mouse') return page.mouse.click(p.x, p.y);
   const cdp = await page.context().newCDPSession(page);

@@ -8,6 +8,7 @@ import { expect, test, type Browser, type Page } from '@playwright/test';
 import { TURN_SECS } from '../../src/game/constants';
 import type { GameKind } from '../../src/game/types';
 import {
+  boxOf,
   chooseGame,
   closeAll,
   desktop,
@@ -202,7 +203,7 @@ for (const [end, act, at, next, width, height] of [
     const games = (await view(host))!.games;
     const btn = host.locator(`.rbtns [data-act=${act}]`);
     await expect(btn).toBeVisible({ timeout: 30_000 });
-    const b = (await btn.boundingBox())!;
+    const b = await boxOf(btn);
     const [x, y] = [b.x + b.width * at, b.y + b.height / 2];
     // Beide Tipps in der Seite: Unter Last kam der zweite von außen erst nach der Sperre (BAR_GUARD_MS, 400 ms) an, dann
     // gilt er zu Recht. Nur dann ist es der Fehlerfall: Unter dem Finger liegt jetzt der andere Knopf

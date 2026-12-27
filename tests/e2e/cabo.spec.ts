@@ -20,6 +20,7 @@ import {
   tapAfterDrag,
 } from './drag';
 import {
+  boxOf,
   quickBots,
   fitFindings,
   chooseGame,
@@ -742,7 +743,7 @@ test('Cabo ziehen: Blindtausch ins Karussell, Halten am Rand dreht weiter, Wisch
   const pidAt = (s: number) => host.locator(`#opps .opp[data-slot="${s}"]`).getAttribute('data-pid');
   const mid0 = await pidAt(0);
   const id = (await myRow(host))[0].id;
-  const box = (await host.locator('#opps').boundingBox())!;
+  const box = await boxOf(host.locator('#opps'));
   // Halten im rechten Drittel: das Karussell dreht um einen Platz
   const held = await grab(host, host.locator(SLOT(id)), { x: box.x + box.width - 30, y: box.y + box.height / 2 });
   await expect.poll(() => pidAt(0), { timeout: 3000 }).not.toBe(mid0);
@@ -774,8 +775,7 @@ test('Cabo ziehen: Blindtausch ins Karussell, Halten am Rand dreht weiter, Wisch
 
 /** Finger aufsetzen, `ms` halten und loslassen (Chromium über CDP). `during` läuft, solange der Finger liegt. */
 async function hold(page: Page, target: string, ms: number, during?: () => Promise<void>): Promise<void> {
-  const b = await page.locator(target).boundingBox();
-  if (!b) throw new Error('Ziel nicht sichtbar');
+  const b = await boxOf(page.locator(target));
   const p = { x: b.x + b.width / 2, y: b.y + b.height / 2, id: 1 };
   const cdp = await page.context().newCDPSession(page);
   try {
@@ -1059,7 +1059,7 @@ test('Cabo rufen: Halten ruft sofort, kurzer Tipp und kurzes Enter fragen nach',
   await setCb(host, 'me', again);
   n = await lastN(host);
   await host.waitForTimeout(450);
-  const box = (await host.locator(CALL).boundingBox())!;
+  const box = await boxOf(host.locator(CALL));
   await host.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await host.mouse.down();
   await expect(host.locator('.cbhold-ring')).toHaveCount(1);
