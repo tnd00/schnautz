@@ -82,6 +82,8 @@ function partie(game: GameKind, seed: number): void {
   const rng = rngF(seed);
   const st: State = newState('h', 'Tina');
   act(st, 'h', { type: 'game', game }, rng);
+  // Volle Hände verspottet Rommé nur zwischen zwei Runden
+  act(st, 'h', { type: 'rules', rules: { ro: { rounds: 5 } } }, rng);
   IDS.slice(1, 2 + (seed % 3)).forEach((id, i) => addPlayer(st, id, ['Ben', 'Mia', 'Eva'][i]));
   expect(act(st, 'h', { type: 'start' }, rng), game).toBeNull();
   const ids = st.players.map((p) => p.id);
