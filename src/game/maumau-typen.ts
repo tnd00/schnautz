@@ -6,9 +6,9 @@
  *
  * Phasen: 'play', zwischen den Runden 'end' (Bereit), dann 'over'. Niemand scheidet aus, wer geht, spielt als KI weiter.
  *
- * Geheim: Stapel, fremde Hände, die gezogene Karte (`drew`) und die Merker für die Herausforderungen (`dry`, `seven`)
- * stehen in keiner fremden Ansicht. Im Verlauf steht nur, wie viele Karten jemand zieht, nie welche. Nach der Runde
- * liegen alle Hände offen.
+ * Geheim: Stapel, fremde Hände und die gezogene Karte (`drew`) stehen in keiner fremden Ansicht. Im Verlauf steht nur,
+ * wie viele Karten jemand zieht, nie welche. Nach der Runde liegen alle Hände offen. Die Momente für die
+ * Herausforderungen zählt src/game/momente.ts allein aus dem Verlauf.
  *
  * Wer dran ist (st.turn), steht vor genau einer dieser Lagen, in dieser Reihenfolge geprüft:
  *   pick    Der Bube liegt, die Farbe fehlt: nur mmwish
@@ -82,10 +82,6 @@ export interface MmState {
   mau: string[];
   /** Offene Fristen: vorletzte Karte gelegt und nicht gerufen */
   late: string[];
-  /** Wer die letzte 7 gelegt hat, für den Moment `ladung` */
-  seven?: string;
-  /** Wer in dieser Runde noch keine Karte gezogen hat, für den Moment `trocken` */
-  dry: string[];
   /** Punkte je Platz-ID über die fertigen Runden, wenig ist gut */
   sum: Record<string, number>;
   /** Ergebnis der letzten Runde, bis die nächste gegeben wird */
@@ -100,7 +96,7 @@ export interface MmResult {
 }
 
 /** Ansicht eines Platzes: fremde Hände und Stapel nur als Anzahl, von der Ablage nur die obersten Karten */
-export interface MmView extends Omit<MmState, 'deck' | 'pile' | 'P' | 'drew' | 'dry' | 'seven'> {
+export interface MmView extends Omit<MmState, 'deck' | 'pile' | 'P' | 'drew'> {
   deck: number;
   pile: Card[];
   /** Alle Karten der Ablage */
@@ -131,8 +127,8 @@ export type MmLog =
   | { k: 'mmplay'; p: string; c: Card; pen?: number; rev?: true; last?: true }
   /** `auto`: Die Zeit war um */
   | { k: 'mmwish'; p: string; s: Suit; auto?: true }
-  /** `cnt` wirklich gezogene Karten (0, wenn keine mehr da ist), `pen` aus einer Ziehpflicht, dann `by` die letzte 7 */
-  | { k: 'mmdraw'; p: string; cnt: number; pen?: true; by?: string }
+  /** `cnt` wirklich gezogene Karten (0, wenn keine mehr da ist), `pen` aus einer Ziehpflicht */
+  | { k: 'mmdraw'; p: string; cnt: number; pen?: true }
   /** `p` setzt aus */
   | { k: 'mmsit'; p: string }
   /** `p` kann weder legen noch ziehen */
@@ -142,8 +138,8 @@ export type MmLog =
   | { k: 'mmmau'; p: string }
   /** „Mau“ vergessen, `cnt` Strafkarten */
   | { k: 'mmforgot'; p: string; cnt: number }
-  /** `p` hat keine Karte mehr. `jack`: mit einem Buben, `dry`: ohne eine Karte zu ziehen (erst jetzt darf es dastehen) */
-  | { k: 'mmout'; p: string; jack?: true; dry?: true }
+  /** `p` hat keine Karte mehr, `jack`: mit einem Buben */
+  | { k: 'mmout'; p: string; jack?: true }
   /** Runde ohne Sieger vorbei: Notbremse oder niemand kann mehr */
   | { k: 'mmstop'; why: 'brake' | 'stuck' }
   /** Runde gezählt, `by` fehlt nach mmstop */
