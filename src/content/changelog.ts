@@ -10,6 +10,35 @@ export interface Release {
 
 export const CHANGELOG: readonly Release[] = [
   {
+    v: '2.36.0',
+    date: '2026-12-27',
+    title: 'Mau vergessen?',
+    groups: [
+      {
+        h: 'Zwei neue Spiele',
+        items: [
+          'Mau-Mau ist da. Bis zu viert spielt ihr mit 32 Karten, ab fünf Leuten mit doppelt so vielen.',
+          'Bei der Sieben zieht die nächste Person zwei Karten, außer sie legt selbst eine Sieben. Dann wandert die Strafe weiter und wächst. Die Acht lässt aussetzen, der Bube wünscht sich eine Farbe.',
+          'Ruf „Mau“, bevor du nur noch eine Karte hast oder kurz danach. Wer es verpennt, zieht zwei. Wer am Ende die meisten Punkte hat, ist der Hamster.',
+          'Dazu sieben Zusatzregeln und Partien über mehrere Runden.',
+          'Gierschlund ist da, ein Kartenspiel für alle, die nicht aufhören können. Nimm Karte um Karte, jede neue Zahl bringt Punkte. Kommt eine doppelt, ist die ganze Runde futsch.',
+          'Mit sieben verschiedenen Zahlen räumst du ab. Dazwischen stecken Sonderkarten, mit denen du andere nach Hause schickst oder ihnen Nachschlag gibst.',
+          'Wer am wenigsten abbekommt, ist der Krümel. Um Coins geht es in Gierschlund nie.',
+        ],
+      },
+      {
+        h: 'Am Tisch',
+        items: [
+          'Die Bestenliste zeigt das Ergebnis einer Partie jetzt erst, wenn es auch am Tisch enthüllt ist.',
+          'Machen es bei Schocken nur noch KIs unter sich aus, steht jetzt auch dort, dass der Gastgeber vorspulen kann.',
+          'Bei Rommé über mehrere Runden siehst du in der App deine Punkte jetzt schon während der Runde.',
+          'Habt ihr in der App „Nur ein Spiel“ gewählt, stimmt in der Lobby niemand mehr über das Spiel ab.',
+          'Große Meldungen in der App haben mehr eigene Zeichen, zum Beispiel für den ersten Platz und für die Revanche.',
+        ],
+      },
+    ],
+  },
+  {
     v: '2.35.0',
     date: '2026-12-27',
     title: 'Die große Show',

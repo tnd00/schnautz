@@ -114,6 +114,29 @@
         "color": "#ba99d6",
         "min": 2,
         "max": 6
+      },
+      {
+        "id": "maumau",
+        "name": "Mau-Mau",
+        "aka": "In der Schweiz Tschau Sepp",
+        "tag": "Siebenen stapeln, Mau nicht verpennen",
+        "mark": "🐱",
+        "category": "karten",
+        "color": "#43b3b6",
+        "min": 2,
+        "max": 8
+      },
+      {
+        "id": "gier",
+        "name": "Gierschlund",
+        "aka": "",
+        "tag": "Gierig sein, bis es doppelt kommt",
+        "mark": "🐷",
+        "category": "karten",
+        "color": "#ffc4b8",
+        "min": 2,
+        "max": 8,
+        "coins": false
       }
     ],
     "lobby": {
@@ -139,7 +162,8 @@
           "online": true,
           "ready": false,
           "dh": "",
-          "badge": true
+          "badge": true,
+          "coins": false
         }
       ],
       "limit": 4,

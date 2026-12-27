@@ -94,6 +94,14 @@
       {
         "game": "romme",
         "weight": 1
+      },
+      {
+        "game": "maumau",
+        "weight": 1
+      },
+      {
+        "game": "gier",
+        "weight": 1
       }
     ],
     "spin": 0,

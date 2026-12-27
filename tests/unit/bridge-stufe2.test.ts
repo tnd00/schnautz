@@ -95,7 +95,17 @@ describe('Stand Stufe 2', () => {
     expect(s).toMatchObject({ open: false, fixedGame: false, blocked: [], lastGame: 'shithead' });
     expect(s.device).toBe('ab'.repeat(8));
     expect(s.prefs).toMatchObject({ look: 'sticker', sound: true, haptic: true, soundboard: true });
-    expect(s.games.map((g) => g.id)).toEqual(['schnautz', 'shithead', 'durak', 'cabo', 'pasch', 'schocken', 'romme']);
+    expect(s.games.map((g) => g.id)).toEqual([
+      'schnautz',
+      'shithead',
+      'durak',
+      'cabo',
+      'pasch',
+      'schocken',
+      'romme',
+      'maumau',
+      'gier',
+    ]);
     expect(s.games[4]).toMatchObject({ id: 'pasch', category: 'wuerfel', mark: '🎲', min: 2, max: 8 });
     expect(s.games[1]).toEqual({
       id: 'shithead',
@@ -164,7 +174,8 @@ describe('Aufmachen mit Spiel, offen, KI und Countdown (W13, W14, W16)', () => {
     await flush();
     expect(startHost).toHaveBeenCalledTimes(1);
     const { st, H } = await live();
-    expect(st.game).toBe('durak');
+    // Der Durak-Tisch lädt nach, danach richtet die Brücke von selbst ein
+    await vi.waitFor(() => expect(st.game).toBe('durak'), 20_000);
     expect(st.players.filter((p) => p.bot)).toHaveLength(3);
     expect(st.rules).toMatchObject({ open: true, fixed: true, fill: true, seats: 4 });
     expect(H.goAt).toBeGreaterThan(Date.now() + 9000);

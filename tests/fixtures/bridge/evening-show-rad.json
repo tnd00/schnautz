@@ -70,7 +70,7 @@
     "played": [],
     "at": "rad",
     "secs": 9,
-    "next": "romme",
+    "next": "gier",
     "wheel": [
       {
         "game": "schnautz",
@@ -98,6 +98,14 @@
       },
       {
         "game": "romme",
+        "weight": 1
+      },
+      {
+        "game": "maumau",
+        "weight": 1
+      },
+      {
+        "game": "gier",
         "weight": 1
       }
     ],

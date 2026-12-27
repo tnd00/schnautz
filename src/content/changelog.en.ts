@@ -8,6 +8,35 @@ export type { Release };
 
 export const CHANGELOG: readonly Release[] = [
   {
+    v: '2.36.0',
+    date: '2026-12-27',
+    title: 'Forgot something?',
+    groups: [
+      {
+        h: 'Two new games',
+        items: [
+          'Last Card is here. With up to four people you play with 32 cards, from five on with twice as many.',
+          'On a 7, the next person draws two cards, unless they play a 7 themselves. Then the penalty moves on and grows. An 8 makes someone sit out, a Jack calls a suit.',
+          'Call “Last card” before you’re down to one card, or right after. Sleep through it and you draw two. Whoever has the most points at the end is the Hamster.',
+          'There are seven extra rules and games over several rounds.',
+          'Greedy Guts is here, a card game for everyone who can’t stop. Take card after card, every new number scores. If one shows up twice, your whole round is gone.',
+          'Seven different numbers clean up. Hidden in between are special cards that send others home or give them an extra helping.',
+          'Whoever gets the least is the Crumb. Greedy Guts is never played for coins.',
+        ],
+      },
+      {
+        h: 'At the table',
+        items: [
+          'The leaderboard now only shows the result of a game once it has been revealed at the table.',
+          'When only AIs are left in the final of Shock, you now see there too that the host can fast-forward.',
+          'In Rummy over several rounds, the app now shows your points during the round.',
+          'If you picked “One game” in the app, nobody votes on the game in the lobby any more.',
+          'Big messages in the app have more symbols of their own, for example for first place and for the rematch.',
+        ],
+      },
+    ],
+  },
+  {
     v: '2.35.0',
     date: '2026-12-27',
     title: 'It’s showtime',
