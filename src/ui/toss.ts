@@ -640,6 +640,9 @@ export function placePick(): void {
   const foot = inGame() ? null : $opt('#scr-lobby .lfoot')?.getBoundingClientRect();
   const floor = Math.min(window.innerHeight, foot?.height ? foot.top : Infinity) - 8;
   if (y + h > floor) y = Math.max(8, r.top - h - 6);
+  // Klingelstreich: Die Klingel bleibt frei, dort zählt jeder Moment
+  const k = $opt('#glbell')?.getBoundingClientRect();
+  if (k && x < k.right && x + w > k.left && y < k.bottom && y + h > k.top) y = Math.max(8, r.top - h - 6);
   el.style.left = `${x}px`;
   el.style.top = `${y}px`;
   // Im Karussell gleitet die Kachel beim Zugwechsel oder Wischen weg, die Reihe folgt ihr bis zum Schließen
