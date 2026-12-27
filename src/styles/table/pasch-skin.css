@@ -22,7 +22,10 @@
   .pdie[data-w='marmor'][data-f],
 :root[data-paw~='eis']
   :is(#table:is([data-game='pasch'], [data-game='schocken']), #pafly, #fly .tb-ghost)
-  .pdie[data-w='eis'][data-f] {
+  .pdie[data-w='eis'][data-f],
+:root[data-paw~='weltall']
+  :is(#table:is([data-game='pasch'], [data-game='schocken']), #pafly, #fly .tb-ghost)
+  .pdie[data-w='weltall'][data-f] {
   overflow: hidden;
   background-image: var(--pa-skin);
   background-size: 600% 100%;
@@ -48,6 +51,9 @@
 }
 .pdie[data-w='eis'] {
   --pa-skin: url('../../assets/cosmetics/wuerfel/eis.webp');
+}
+.pdie[data-w='weltall'] {
+  --pa-skin: url('../../assets/cosmetics/wuerfel/weltall.webp');
 }
 .pdie[data-w][data-f='2'] {
   --pa-f: 1;

@@ -74,7 +74,7 @@ describe('Katalog der Kosmetik (W38)', () => {
     // Die Stelle in cosmIds ist die Kennung in den Listen am Platz und in der App. Neue Items nur hinten anhängen, nie
     // umstellen, nie etwas vom Standard nach vorn ziehen. Das gilt für alle Arten (Test darüber für die übrigen)
     expect(cosmIds('wurf')).toEqual(
-      'tomato egg poo crown heart bunny gummihuhn konfetti wasserbombe torte schneeball pokal melone sternschnuppe kuerbis'
+      'tomato egg poo crown heart bunny gummihuhn konfetti wasserbombe torte schneeball pokal melone sternschnuppe kuerbis bombe eselsmuetze becher'
         .split(' ')
         .map((n) => `wurf.${n}`),
     );
@@ -83,8 +83,8 @@ describe('Katalog der Kosmetik (W38)', () => {
   it('AW3 Runde 3: die Kennungen hinten, Byte für Byte wie in Migration 41 und 46 des Servers', () => {
     // Die App und konto.items hängen an diesen Bytes. emote.🫢 ist genau U+1FAE2, ohne Variantenwähler
     const hex = (id: string): string => [...id].map((c) => c.codePointAt(0)!.toString(16)).join(' ');
-    expect(hex(cosmIds('emote').at(-1)!)).toBe('65 6d 6f 74 65 2e 1fae2');
-    expect(cosmIds('wurf').slice(-3)).toEqual(['wurf.melone', 'wurf.sternschnuppe', 'wurf.kuerbis']);
+    expect(hex(cosmIds('emote')[21])).toBe('65 6d 6f 74 65 2e 1fae2');
+    expect(cosmIds('wurf').slice(12, 15)).toEqual(['wurf.melone', 'wurf.sternschnuppe', 'wurf.kuerbis']);
     expect(cosmIds('klang').at(-1)).toBe('klang.gong');
     expect(['wurf.melone', 'wurf.sternschnuppe', 'wurf.kuerbis', 'emote.🫢', 'klang.gong'].map(rarityOf)).toEqual([
       'episch',
@@ -95,6 +95,23 @@ describe('Katalog der Kosmetik (W38)', () => {
     ]);
     // Migration 47: Thron ist legendär (Wahl des Users 15.12.2026), die Stelle bleibt
     expect(rarityOf('avatar.thron')).toBe('legendaer');
+  });
+
+  it('Meister-Items und Laden (27.12.2026): Kennung, Stelle und Seltenheit', () => {
+    const NEU = {
+      'wurf.bombe': [15, 'episch'],
+      'wurf.eselsmuetze': [16, 'selten'],
+      'wurf.becher': [17, 'episch'],
+      'emote.asse': [22, 'episch'],
+      'emote.joker': [23, 'episch'],
+      'avatar.narr': [56, 'episch'],
+      'avatar.naerrin': [57, 'episch'],
+      'wuerfel.weltall': [7, 'episch'],
+    } as const;
+    for (const [id, [at, r]] of Object.entries(NEU)) {
+      expect(cosmIds(id.split('.')[0] as CosmArt)[at]).toBe(id);
+      expect(rarityOf(id), id).toBe(r);
+    }
   });
 
   it('der Standard ist, was es heute gibt', () => {
@@ -121,9 +138,11 @@ describe('Seltenheit (r wie im Katalog der App)', () => {
     const extra: Partial<Record<CosmArt, number[]>> = {
       design: [3, 3, 1, 0],
       karten: [5, 4, 1, 0],
-      wurf: [4, 4, 3, 2],
-      avatar: [6, 16, 9, 5],
-      emote: [3, 4, 4, 1],
+      // Meister und Laden (27.12.2026): Bombe, Becher, Asse, Joker, Narr, Närrin, Weltall episch, Eselsmütze selten
+      wuerfel: [3, 2, 2, 0],
+      wurf: [4, 5, 5, 2],
+      avatar: [6, 16, 11, 5],
+      emote: [3, 4, 6, 1],
       klang: [3, 2, 2, 0],
       // Phrasen (W63, wirtschaft-0-9.md): 8 frei, 14 gewöhnlich, 8 selten, 4 episch, 2 legendär
       phrase: [14, 8, 4, 2],
@@ -245,7 +264,7 @@ describe('Aktion cosm und Ansicht', () => {
       avatar: '🌶️',
     });
     // Der Zustand beim Gastgeber bleibt unberührt
-    expect(st.players[1].cosm?.wurf).toBe('0123456789abcde');
+    expect(st.players[1].cosm?.wurf).toBe('0123456789abcdefgh');
   });
 
   it('8 Plätze mit voller Ausrüstung passen in die Ansicht, in der Lobby die eigene und fremde Avatare', () => {

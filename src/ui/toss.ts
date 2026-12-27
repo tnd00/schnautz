@@ -10,7 +10,7 @@ import FW from '../assets/cosmetics/emote/feuerwerk.webp';
 import FW_STILL from '../assets/cosmetics/emote/feuerwerk-still.webp';
 import type { Cosm, LogEntry, Player, TossApp, TossItem, View } from '../game/types';
 import { App } from './app';
-import { pics } from './pics';
+import { pics, signOf } from './pics';
 import { isApp } from './native';
 import { burst } from './burst';
 import { carouselRelease, carouselShow, offscreen } from './carousel';
@@ -110,7 +110,7 @@ export const tossFace = (item: TossItem): string => {
 /** Inhalt eines Emotes als HTML, das Feuerwerk ruht im Menü als Standbild */
 export const emoteFace = (e: string): string => {
   const u = pics()?.emoteStill(e) ?? (e === 'feuerwerk' ? FW_STILL : undefined);
-  return u ? img(u) : e;
+  return u ? img(u) : signOf(e);
 };
 /** Klang beim Aufschlag: Tomate, Ei, Herz und Hase wie bisher, die anderen ihre eigene Aufnahme (lädt beim Abwurf) */
 const SFX_OF: Readonly<Record<TossItem, SoundName>> = {
@@ -129,6 +129,9 @@ const SFX_OF: Readonly<Record<TossItem, SoundName>> = {
   melone: 'wurf_melone',
   sternschnuppe: 'wurf_sternschnuppe',
   kuerbis: 'wurf_kuerbis',
+  bombe: 'wurf_bombe',
+  eselsmuetze: 'wurf_eselsmuetze',
+  becher: 'wurf_becher',
 };
 /** Bis die eigene Aufnahme geladen ist (erster Wurf, weniger Bewegung ohne Flug), spielt der Klang von früher */
 const SFX_FALLBACK: Readonly<Partial<Record<TossItem, SoundName>>> = {
@@ -143,6 +146,9 @@ const SFX_FALLBACK: Readonly<Partial<Record<TossItem, SoundName>>> = {
   melone: 'splat',
   sternschnuppe: 'crown',
   kuerbis: 'splat',
+  bombe: 'splat',
+  eselsmuetze: 'plop',
+  becher: 'plop',
 };
 const sfxOf = (item: TossItem): SoundName => {
   const s = SFX_OF[item];
@@ -257,15 +263,21 @@ function fly(
   const dx = b.x - a.x;
   const dy = b.y - a.y;
   const arc =
-    item === 'poo' || item === 'bunny' ? 150 : item === 'crown' || item === 'heart' || item === 'pokal' ? 40 : 70;
+    item === 'poo' || item === 'bunny' || item === 'bombe'
+      ? 150
+      : item === 'crown' || item === 'heart' || item === 'pokal'
+        ? 40
+        : 70;
   const spin =
     item === 'tomato' || item === 'egg'
       ? 540
-      : item === 'gummihuhn' || item === 'schneeball'
+      : item === 'gummihuhn' || item === 'schneeball' || item === 'becher'
         ? 360
         : item === 'poo' || item === 'wasserbombe'
           ? 200
-          : 0;
+          : item === 'bombe'
+            ? 270
+            : 0;
   const frames: Keyframe[] = [
     { transform: 'translate(-50%, -50%) scale(.7) rotate(0deg)', opacity: 0.9 },
     {
@@ -668,8 +680,8 @@ export function clearTossMarks(): void {
   markTosses();
 }
 
-/** Vorgelesener Name eines Emotes auf seinem Knopf: Emojis liest VoiceOver selbst, das Feuerwerk ist ein Bild */
-export const emoteName = (e: string): string => (e === 'feuerwerk' ? UI_TEXT.toss.firework : e);
+/** Vorgelesener Name eines Emotes auf seinem Knopf: Emojis liest VoiceOver selbst, Feuerwerk, Asse und Joker sind Bilder */
+export const emoteName = (e: string): string => UI_TEXT.toss.pic[e] ?? e;
 
 /** Feuerwerk, einmal geladen. Jede Vorführung bekommt eine eigene Blob-Adresse, sonst zeigt der Browser die schon
  * abgelaufene Animation weiter (ein neues img mit derselben Adresse teilt sie) */

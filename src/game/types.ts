@@ -820,7 +820,7 @@ export type TossItem =
   | 'pokal'
   | TossApp;
 /** Würfe nur aus der App (AW3 Runde 3): Texte und Farben laden mit cosm-pics nach */
-export type TossApp = 'melone' | 'sternschnuppe' | 'kuerbis';
+export type TossApp = 'melone' | 'sternschnuppe' | 'kuerbis' | 'bombe' | 'eselsmuetze' | 'becher';
 
 /** W27: Warum der Gastgeber wechselt: von Hand weitergegeben, gegangen oder Verbindung abgerissen */
 /** `slow` (W100): nicht rechtzeitig bereit an einem Tisch mit Einsatz */

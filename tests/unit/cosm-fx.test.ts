@@ -52,9 +52,12 @@ describe('Kosmetik am Tisch', () => {
     for (const f of [...TOSS_ALL.slice(6).map((x) => `wurf/${x}.webp`), 'emote/feuerwerk.webp', 'wuerfel/eis.webp'])
       expect(bilder, f).toContain(`| ${f}`);
     // AW3 Runde 3: Aufschlag-Bild und Landeklang je Wurf, mit Quelle
-    for (const it of ['melone', 'sternschnuppe', 'kuerbis']) {
-      expect(existsSync(join(ROOT, `src/assets/cosmetics/aufschlag/${it}.webp`)), it).toBe(true);
-      expect(bilder, it).toContain(`| aufschlag/${it}.webp`);
+    for (const it of ['melone', 'sternschnuppe', 'kuerbis', 'bombe', 'eselsmuetze', 'becher']) {
+      // Die Mütze setzt sich auf, sie hat keinen Aufschlag
+      if (it !== 'eselsmuetze') {
+        expect(existsSync(join(ROOT, `src/assets/cosmetics/aufschlag/${it}.webp`)), it).toBe(true);
+        expect(bilder, it).toContain(`| aufschlag/${it}.webp`);
+      }
       expect(existsSync(join(ROOT, `src/assets/sfx/wurf-${it}.mp3`)), it).toBe(true);
       expect(quellen, it).toContain(`| wurf-${it}.mp3`);
       expect(urls, it).toContain(`import wurf_${it} from '../assets/sfx/wurf-${it}.mp3';`);

@@ -27,4 +27,25 @@ export const TOSS_APP_TEXT: Readonly<Record<TossApp, TossText>> = {
     btn: 'Kürbis werfen',
     on: 'Kürbis auf',
   },
+  bombe: {
+    hit: 'wirft eine Bombe auf dich',
+    title: 'Bombe von',
+    ask: 'Bombe auf wen?',
+    btn: 'Bombe werfen',
+    on: 'Bombe auf',
+  },
+  eselsmuetze: {
+    hit: 'setzt dir eine Eselsmütze auf',
+    title: 'Eselsmütze von',
+    ask: 'Wer bekommt die Eselsmütze?',
+    btn: 'Eselsmütze aufsetzen',
+    on: 'Eselsmütze für',
+  },
+  becher: {
+    hit: 'wirft einen Würfelbecher auf dich',
+    title: 'Würfelbecher von',
+    ask: 'Würfelbecher auf wen?',
+    btn: 'Würfelbecher werfen',
+    on: 'Würfelbecher auf',
+  },
 };

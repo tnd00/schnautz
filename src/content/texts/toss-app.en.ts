@@ -24,4 +24,25 @@ export const TOSS_APP_TEXT: Readonly<Record<TossApp, TossText>> = {
     btn: 'Throw pumpkin',
     on: 'Pumpkin at',
   },
+  bombe: {
+    hit: 'throws a bomb at you',
+    title: 'Bomb from',
+    ask: 'Bomb at who?',
+    btn: 'Throw bomb',
+    on: 'Bomb at',
+  },
+  eselsmuetze: {
+    hit: 'puts a donkey hat on you',
+    title: 'Donkey hat from',
+    ask: 'Who gets the donkey hat?',
+    btn: 'Give donkey hat',
+    on: 'Donkey hat for',
+  },
+  becher: {
+    hit: 'throws a dice cup at you',
+    title: 'Dice cup from',
+    ask: 'Dice cup at who?',
+    btn: 'Throw dice cup',
+    on: 'Dice cup at',
+  },
 };
