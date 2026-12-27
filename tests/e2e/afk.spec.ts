@@ -66,9 +66,10 @@ test(`AFK: dreimal Zeit um (${SECS} s), die KI spielt für den Gast, bis er wied
   test.setTimeout(4 * 60_000);
   const errors = new Errors();
   const { host, guest, gid } = await table(browser, errors, 'schnautz', 2);
+  // Fünf Leben, damit die Partie nicht mitten im letzten Schritt endet
   await host.evaluate((secs) => {
     const w = window.__schnautz!;
-    w.act(w.H.st!, w.App.me, { type: 'rules', rules: { turnSecs: secs, dealerChoice: false } });
+    w.act(w.H.st!, w.App.me, { type: 'rules', rules: { turnSecs: secs, dealerChoice: false, lives: 5 } });
     w.hostCommit();
   }, SECS);
   await expect.poll(async () => (await view(guest))?.rules.turnSecs).toBe(SECS);
