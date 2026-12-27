@@ -345,7 +345,9 @@ const cutGame = (page: Page): Promise<string[]> =>
     if (check) {
       text.selectNodeContents(document.querySelector('.lgames:not([data-off]) .lgc.on .lg-name')!);
       const n = text.getBoundingClientRect();
-      if (check.left < n.right && check.bottom > n.top + 2) out.push('Haken deckt den Namen');
+      // Über den Buchstaben ist im Textkasten rund ein Viertel leer
+      const over = Math.round(check.bottom - n.top - n.height / 4);
+      if (check.left < n.right && over > 0) out.push(`Haken deckt den Namen um ${over} px`);
     }
     text.selectNodeContents(document.querySelector('#brand-name')!);
     const end = text.getBoundingClientRect().right;
