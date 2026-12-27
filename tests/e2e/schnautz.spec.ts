@@ -718,7 +718,10 @@ test('Schnautz-Partieende: Aufdecken, Versinken, Krone bei Host und Gast, bis zu
     await expect(p.locator('#tosspick')).toHaveCount(0);
     await expect(row).toBeFocused();
   }
-  await expect.poll(async () => (await mustView(host)).log.filter((x) => x.k === 'toss').length).toBe(2);
+  // Nur unsere beiden: Gewinnt ein Mensch, wirft auch die KI ab und zu eine Krone
+  await expect
+    .poll(async () => (await mustView(host)).log.filter((x) => x.k === 'toss' && [me, gid].includes(x.p ?? '')).length)
+    .toBe(2);
   expect(errors.list).toEqual([]);
 });
 
