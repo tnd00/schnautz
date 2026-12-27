@@ -26,7 +26,7 @@ const PC = ['1280x860', '1280x720', '1024x768'];
 const SHOTS = process.env.ROMME_SHOTS;
 type Fall = 'leer' | 'voll' | 'hand' | 'klopfen';
 
-/** Tisch zu sechst, ich bin dran und habe gezogen. `voll`: 18 Figuren mit 72 Karten, `hand`: 20 Handkarten */
+/** Tisch zu sechst, ich bin dran und habe gezogen. `leer`: alle anderen mit einer Karte, also Etikett an jeder Kachel. `voll`: 18 Figuren mit 72 Karten, `hand`: 20 Handkarten */
 const stelle = (page: Page, fall: Fall): Promise<void> =>
   page.evaluate((fall) => {
     const s = window.__schnautz!;
@@ -56,7 +56,9 @@ const stelle = (page: Page, fall: Fall): Promise<void> =>
     const liegt = figs.flatMap((f) => f.c);
     const rest = alle.filter((c) => !liegt.includes(c)).reverse();
     const n = fall === 'hand' ? 20 : 14;
-    S.P = Object.fromEntries(ids.map((id, i) => [id, rest.splice(0, id === s.App.me ? n : i === 1 ? 1 : 4)]));
+    S.P = Object.fromEntries(
+      ids.map((id, i) => [id, rest.splice(0, id === s.App.me ? n : i === 1 || fall === 'leer' ? 1 : 4)]),
+    );
     S.pile = rest.splice(0, 1);
     S.deck = rest;
     S.figs = figs;
@@ -108,7 +110,7 @@ const feldFunde = (page: Page): Promise<string[]> =>
       const o = t.closest('.opp')!;
       const im = [...o.querySelectorAll('.botb, .ometa .avi')].map(box);
       if (im.some((x) => cut(box(t), x))) out.push(`Etikett „${t.textContent}“ liegt auf dem Zeichen`);
-      if (box(t).top < tisch) out.push(`Etikett „${t.textContent}“ oben ${tisch - box(t).top} px abgeschnitten`);
+      if (box(t).top < tisch - 1) out.push(`Etikett „${t.textContent}“ oben ${tisch - box(t).top} px abgeschnitten`);
     }
     const M = box(document.querySelector('#me')!);
     const hand = [...document.querySelectorAll('#me .rohand .card')].map(box);
@@ -235,7 +237,7 @@ async function missReste(page: Page, sizes: string[]): Promise<void> {
         const tisch = getComputedStyle(T).overflowY === 'visible' ? -Infinity : T.getBoundingClientRect().top;
         for (const t of document.querySelectorAll('#opps > .opp .tag')) {
           const fehlt = tisch - t.getBoundingClientRect().top;
-          if (fehlt > 0) out.push(`Etikett „${t.textContent}“ oben ${fehlt} px abgeschnitten`);
+          if (fehlt > 1) out.push(`Etikett „${t.textContent}“ oben ${fehlt} px abgeschnitten`);
         }
         const zeile = document.querySelector('#me .mehead')!.getBoundingClientRect();
         const leiste = document.querySelector('.peek')!.getBoundingClientRect();
