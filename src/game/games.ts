@@ -38,6 +38,8 @@ export interface GameInfo {
   /** Zeichen und Name des Verlierers, wo es einen gibt (Shithead, Durak) */
   loserMark: string;
   loserName: string;
+  /** `false`: Hier geht es nie um Coins, ein Einsatz fällt still weg (sanitizeRules) */
+  coins?: false;
 }
 
 export const GAME_INFO: Readonly<Record<GameKind, GameInfo>> = info as Record<GameKind, GameInfo>;
@@ -54,6 +56,9 @@ const pick = <K extends keyof GameInfo>(k: K): Readonly<Record<GameKind, GameInf
   Object.fromEntries(GAMES.map((g) => [g, GAME_INFO[g][k]])) as Record<GameKind, GameInfo[K]>;
 
 export const GAME_NAME = pick('name');
+
+/** Kann es in diesem Spiel um Coins gehen? */
+export const forCoins = (g: GameKind): boolean => GAME_INFO[g].coins !== false;
 
 /** Zeichen für den Verlierer der letzten Partie, wo es einen gibt: Shithead und Durak */
 export const LOSER_MARK = pick('loserMark');
@@ -108,6 +113,7 @@ export function livePlayers(t: Table): Player[] {
     case 'schocken':
     case 'romme':
     case 'maumau':
+    case 'gier':
       return logicOf(t.game)?.live(t) ?? [];
     default:
       return unreachable(t.game);
@@ -160,6 +166,8 @@ export function resetRulesFor(g: GameKind): Partial<Rules> {
       return { ...base, ro: d.ro };
     case 'maumau':
       return { ...base, mm: d.mm };
+    case 'gier':
+      return { ...base, gi: d.gi };
     default:
       return unreachable(g);
   }

@@ -58,6 +58,11 @@ export const SAY = {
   mmChain: 4,
   /** Mau-Mau: Reime zu 7, 8 und Bube bei jeder so vielten Lognummer, sie sind mehr als ein Drittel aller Karten */
   mmRhyme: 5,
+  /** Gier: Spruch zum Aufhören anderer ab so vielen und unter so vielen Punkten */
+  giSatt: 25,
+  giFrueh: 10,
+  /** Gier: Rund ein Drittel ist je Runde futsch, bei anderen gibt es nur zu jeder so vielten Lognummer einen Spruch */
+  giEvery: 2,
   /** Shithead: Verbrennen ab so vielen Karten ist groß, darunter mittel */
   burnBig: 10,
 } as const;
@@ -99,6 +104,7 @@ function ownTimeout(e: LogEntry, c: LevelCtx): Cue {
     case 'schocken':
     case 'romme':
     case 'maumau':
+    case 'gier':
       return BEAT;
     default:
       return unreachable(c.v.game);
@@ -120,6 +126,7 @@ function betCue(e: Extract<LogEntry, { k: 'shbet' }>, c: LevelCtx): Cue | null {
     case 'schocken':
     case 'romme':
     case 'maumau':
+    case 'gier':
       return null;
     default:
       return unreachable(c.v.game);
@@ -267,7 +274,7 @@ function paBonusBy(e: Extract<LogEntry, { k: 'pascore' }>, c: LevelCtx): boolean
 
 /** Partieende mit Zeremonie oder Unentschieden, nur beim Wechsel nach „over“. */
 function endCue(
-  e: Extract<LogEntry, { k: 'shend' | 'dkend' | 'cbend' | 'paend' | 'scend' | 'roend' | 'mmend' }>,
+  e: Extract<LogEntry, { k: 'shend' | 'dkend' | 'cbend' | 'paend' | 'scend' | 'roend' | 'mmend' | 'giend' }>,
   c: LevelCtx,
 ): Cue | null {
   if (c.prev.phase === 'over' || c.v.phase !== 'over') return null;
@@ -285,7 +292,8 @@ export function cueOf(e: LogEntry, c: LevelCtx): Cue | null {
 function cueRaw(e: LogEntry, c: LevelCtx): Cue | null {
   const mine = e.p === c.me;
   const lobby = c.v.phase === 'lobby';
-  const ending = (k: 'dkend' | 'cbend' | 'paend' | 'scend' | 'roend' | 'mmend') => c.fresh.some((x) => x.k === k);
+  const ending = (k: 'dkend' | 'cbend' | 'paend' | 'scend' | 'roend' | 'mmend' | 'giend') =>
+    c.fresh.some((x) => x.k === k);
   const rhyme = e.n % SAY.mmRhyme === 0;
   switch (e.k) {
     // Kommen und Gehen: in der Lobby ein Toast (lobbyPeople), am Tisch klein
@@ -487,6 +495,7 @@ function cueRaw(e: LogEntry, c: LevelCtx): Cue | null {
     case 'scend':
     case 'roend':
     case 'mmend':
+    case 'giend':
       return endCue(e, c);
     // Rommé: Bis zum Ablegen ist alles vorläufig und nur zu sehen. Ausmachen und Zählen kommen im selben Schub
     case 'rodeal':
@@ -540,6 +549,34 @@ function cueRaw(e: LogEntry, c: LevelCtx): Cue | null {
       return BEAT;
     case 'mmscore':
       return ending('mmend') ? null : BEAT;
+    // Gier: Karten sieht man fliegen. Gemeldet wird, wen es trifft und was die Runde beendet
+    case 'giround':
+      return BEAT;
+    case 'gicard': {
+      // Randvoll: Es fehlt nur noch eine Zahl
+      const c6 = c.v.gi?.P[e.p]?.c.filter((x) => x.startsWith('z')) ?? [];
+      return c6.length === 6 && c6[5] === e.c ? withTaunt(MID, true) : null;
+    }
+    case 'gibust':
+      return withTaunt(mine ? BIG : MID, mine || e.n % SAY.giEvery === 0);
+    case 'gisave':
+      return withTaunt(mine ? MID : SMALL, mine || e.n % SAY.giEvery === 0);
+    case 'gigive':
+      if (e.p === c.me || e.c.startsWith('schwein')) return SMALL;
+      return e.to === c.me ? withTaunt(MID, e.to !== e.p) : withTaunt(SMALL, e.to !== e.p && e.n % SAY.giEvery === 0);
+    case 'gistop': {
+      const said = e.pts >= SAY.giSatt || (!mine && e.pts < SAY.giFrueh);
+      return mine ? (said ? withTaunt(SMALL, true) : null) : withTaunt(SMALL, said && e.n % SAY.giEvery === 0);
+    }
+    case 'gilost':
+    case 'gimix':
+      return SMALL;
+    case 'gidry':
+      return BEAT;
+    case 'giall':
+      return ending('giend') ? MID : withTaunt(BIG, true);
+    case 'giscore':
+      return ending('giend') ? null : BEAT;
     default: {
       // Der Compiler meldet jede fehlende Art. Eine unbekannte Art von einem neueren Gastgeber bleibt still
       const unknown: never = e;

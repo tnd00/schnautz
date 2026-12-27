@@ -56,9 +56,9 @@ describe('Codeliste', () => {
     expect(new Set(REJECT_CODES).size).toBe(REJECT_CODES.length);
     for (const e of REJECT_CODES)
       expect(e).toMatch(
-        /^(?:any|seat|net|open|sh|dk|cb|sz|pa|sc|ro|mm|bet|host|vote|chat|heart|stake|acc|show)\.[a-z][A-Za-z]+$/,
+        /^(?:any|seat|net|open|sh|dk|cb|sz|pa|sc|ro|mm|gi|bet|host|vote|chat|heart|stake|acc|show)\.[a-z][A-Za-z]+$/,
       );
-    expect(REJECT_CODES.length).toBe(231);
+    expect(REJECT_CODES.length).toBe(242);
   });
 
   it('erkennt Codes und Ablehnungen', () => {
@@ -193,7 +193,7 @@ describe('Phasengrund', () => {
 });
 
 it('der Grund steht in jedem Spiel am Tisch, was in Fenstern und der Lobby passiert, bleibt ein Toast', () => {
-  for (const a of ['swap', 'shplay', 'dkattack', 'cbdraw', 'paroll', 'schold', 'rolay', 'mmplay'])
+  for (const a of ['swap', 'shplay', 'dkattack', 'cbdraw', 'paroll', 'schold', 'rolay', 'mmplay', 'gidraw'])
     expect(TABLE_ACT.test(a), a).toBe(true);
   for (const a of ['shbet', 'ready', 'rules', 'chat', 'toss']) expect(TABLE_ACT.test(a), a).toBe(false);
 });
@@ -380,6 +380,8 @@ function ownAction(game: GameKind, type: string): boolean {
       return type.startsWith('ro');
     case 'maumau':
       return type.startsWith('mm');
+    case 'gier':
+      return type.startsWith('gi');
   }
 }
 
@@ -464,6 +466,9 @@ function everyAction(st: State, pid: string, rng: Rng): Action[] {
     { type: 'mmwish', s: (['C', 'S', 'H', 'D'] as const)[n(4)] },
     { type: 'mmmau' },
     { type: 'mmlate', p: someone() },
+    { type: 'gidraw', t: rng() < 0.8 ? st.gi?.t : 0 },
+    { type: 'gistop' },
+    { type: 'gipick', to: someone() },
     { type: 'pascore', f: PA_FIELDS[n(PA_FIELDS.length)] },
     // Die zerstörerischen zuletzt, sie laufen ohnehin auf einer Kopie
     { type: 'force' },
@@ -499,6 +504,7 @@ describe('Zufallspartien: jede Aktion an jeden Platz in jeder Phase', () => {
       ...['scshake', 'scthrow', 'schold', 'scturn', 'scstand'],
       ...['rodraw', 'rolay', 'roadd', 'roswap', 'roback', 'rodrop', 'roknock'],
       ...['mmplay', 'mmdraw', 'mmkeep', 'mmsit', 'mmwish', 'mmmau', 'mmlate'],
+      ...['gidraw', 'gistop', 'gipick'],
     ] as ActionType[];
     expect([...new Set(SENT)].sort()).toEqual([...new Set(all)].sort());
   });
@@ -584,6 +590,7 @@ describe('Zufallspartien: jede Aktion an jeden Platz in jeder Phase', () => {
           schocken: 'sc.',
           romme: 'ro.',
           maumau: 'mm.',
+          gier: 'gi.',
         }[game];
         for (const e of ['any.notSeated', 'any.hostOnly', 'any.unknown', 'any.over']) expect(codes, e).toContain(e);
         expect([...codes].filter((e) => e.startsWith(prefix)).length).toBeGreaterThanOrEqual(3);

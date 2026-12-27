@@ -23,6 +23,7 @@ import tauntsPasch from '../../src/content/taunts/pasch.json' with { type: 'json
 import tauntsSchocken from '../../src/content/taunts/schocken.json' with { type: 'json' };
 import tauntsRomme from '../../src/content/taunts/romme.json' with { type: 'json' };
 import tauntsMaumau from '../../src/content/taunts/maumau.json' with { type: 'json' };
+import tauntsGier from '../../src/content/taunts/gier.json' with { type: 'json' };
 import { TAUNTS as tauntsJson } from '../../src/content/taunts';
 import { cmpVersion } from '../../src/content/version';
 import { ctxOfState, REJECT_TEXT, rejectText } from '../../src/content/texts';
@@ -52,9 +53,10 @@ const TAUNT_FILES: readonly (readonly [string, { screen: Pots; bot: Pots }])[] =
   ['schocken', tauntsSchocken],
   ['romme', tauntsRomme],
   ['maumau', tauntsMaumau],
+  ['gier', tauntsGier],
 ];
 /** Töpfe nachgeladener Spiele: nicht in TAUNTS (Einstiegsstück), ihr Stück lädt sie selbst */
-const LAZY_POTS = new Set(['pasch', 'schocken', 'romme', 'maumau']);
+const LAZY_POTS = new Set(['pasch', 'schocken', 'romme', 'maumau', 'gier']);
 
 /** Regeln aus CLAUDE.md und dem Glossar, sie gelten für jeden sichtbaren Text */
 const RULES: readonly (readonly [string, RegExp])[] = [
@@ -439,6 +441,43 @@ const SAMPLES: { [K in LogKind]: readonly Omit<Extract<LogEntry, { k: K }>, 'n'>
     { k: 'mmend', w: 'b' },
     { k: 'mmend', p: 'a' },
     { k: 'mmend' },
+  ],
+  giround: [{ k: 'giround', r: 2, start: 'b' }],
+  gicard: [
+    ...['z0:1', 'z7:3', 'z12:12', 'p10:1', 'mal2:1', 'heim:1', 'drei:2', 'schwein:3'].map(
+      (c) => ({ k: 'gicard', p: 'a', c }) as const,
+    ),
+    { k: 'gicard', p: 'a', c: 'z7:3', deal: true },
+    { k: 'gicard', p: 'a', c: 'z7:3', by: 'b' },
+  ],
+  gibust: [{ k: 'gibust', p: 'a', c: 'z12:12' }],
+  gisave: [{ k: 'gisave', p: 'a', c: 'z7:4', pig: 'schwein:1' }],
+  gigive: (['heim:1', 'drei:1', 'schwein:1'] as const).flatMap((c) => [
+    { k: 'gigive', p: 'a', c, to: 'b' } as const,
+    { k: 'gigive', p: 'b', c, to: 'a' } as const,
+    { k: 'gigive', p: 'a', c, to: 'a', only: true } as const,
+  ]),
+  gilost: [
+    { k: 'gilost', p: 'a', c: 'schwein:2' },
+    { k: 'gilost', p: 'a', c: 'drei:2' },
+  ],
+  gistop: [
+    { k: 'gistop', p: 'a', pts: 19 },
+    { k: 'gistop', p: 'a', pts: 1 },
+  ],
+  giall: [{ k: 'giall', p: 'a' }],
+  gimix: [{ k: 'gimix', cnt: 40 }],
+  gidry: [{ k: 'gidry' }],
+  giscore: [
+    { k: 'giscore', r: 1, all: 'b', pts: { a: 0, b: 63, c: 21 }, sum: { a: 0, b: 63, c: 21 } },
+    { k: 'giscore', r: 2, pts: { a: 5, b: 23, c: 0 }, sum: { a: 5, b: 86, c: 21 } },
+  ],
+  giend: [
+    { k: 'giend', p: 'a', w: 'b' },
+    { k: 'giend', p: 'a', w: 'b', again: true },
+    { k: 'giend', w: 'b' },
+    { k: 'giend', p: 'a' },
+    { k: 'giend' },
   ],
   rodeal: [{ k: 'rodeal', r: 2, start: 'b', top: 'H7' }],
   rodraw: [
@@ -906,6 +945,7 @@ const POT_GAME: readonly (readonly [GameKind, RegExp])[] = [
   ['pasch', /^(?:mock)?[Pp]a[A-Z]|[Pp]asch/],
   ['romme', /^(?:mock)?[Rr]o[A-Z]/],
   ['maumau', /^(?:mock)?[Mm]m[A-Z]/],
+  ['gier', /^(?:mock)?[Gg]i[A-Z]/],
 ];
 const potGame = (key: string): GameKind | null => POT_GAME.find(([, re]) => re.test(key))?.[0] ?? null;
 
@@ -953,7 +993,7 @@ describe('Teil C: Spruchtöpfe', () => {
   });
 
   it('sagt „schon wieder“ nur in Töpfen, die genau dafür gedacht sind', () => {
-    const hits = POTS.filter((p) => !/Again|Stays|Forgot/.test(p.key)).flatMap((p) =>
+    const hits = POTS.filter((p) => !/Again|Stays|Forgot|Futsch/.test(p.key)).flatMap((p) =>
       p.lines.filter((s) => /schon wieder/i.test(s)).map((s) => `${p.src} ${p.key}: „${s}“`),
     );
     expect(hits).toEqual([]);

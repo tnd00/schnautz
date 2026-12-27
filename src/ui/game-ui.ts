@@ -86,6 +86,7 @@ const LOADERS: Record<UIKind, () => Promise<unknown>> = {
   schocken: () => import('./schocken/index'),
   romme: () => import('./romme/index'),
   maumau: () => import('./maumau/index'),
+  gier: () => import('./gier/index'),
   cabo: () => import('./cabo/index'),
   durak: () => import('./durak/index'),
 };

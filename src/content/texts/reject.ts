@@ -46,9 +46,11 @@ const PA_UPPER_DAT: Readonly<Record<number, string>> = {
 export type RoReject = Extract<RejectCode, `ro.${string}`>;
 /** Gründe von Mau-Mau, ebenso (maumau.ts) */
 export type MmReject = Extract<RejectCode, `mm.${string}`>;
+/** Gründe von Gier, ebenso (gier.ts) */
+export type GiReject = Extract<RejectCode, `gi.${string}`>;
 /** Gründe der Spielshow stehen in show.ts und kommen mit src/net/show.ts dazu */
 export type ShowReject = Extract<RejectCode, `show.${string}`>;
-export const REJECT_TEXT: Readonly<Record<Exclude<RejectCode, RoReject | MmReject | ShowReject>, Tpl>> = {
+export const REJECT_TEXT: Readonly<Record<Exclude<RejectCode, RoReject | MmReject | GiReject | ShowReject>, Tpl>> = {
   'any.unknown': 'Unbekannte Aktion.',
   'any.notSeated': 'Du sitzt nicht an diesem Tisch.',
   'any.noSuchSeat': 'Die Person sitzt nicht mehr am Tisch.',

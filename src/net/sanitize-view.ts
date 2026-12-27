@@ -26,6 +26,7 @@ import { LINE_ID, PHRASE_ID } from '../game/chat-ids';
 import { cosmFix } from '../game/cosmetics';
 import { cut } from '../game/names-filter';
 import { isAcc, MAX_SEATS_ALL, sanitizeRules } from '../game/state';
+import type { GiLog } from '../game/gier-typen';
 import type { MmLog } from '../game/maumau-typen';
 import type { RoLog } from '../game/romme-typen';
 import type { HostWhy, Player, State, View } from '../game/types';
@@ -115,7 +116,12 @@ export const MM_KINDS: readonly MmLog['k'][] = [
   ...(['mmdeal', 'mmplay', 'mmwish', 'mmdraw', 'mmsit', 'mmpass', 'mmmix'] as const),
   ...(['mmmau', 'mmforgot', 'mmout', 'mmstop', 'mmscore', 'mmend'] as const),
 ];
-const KINDS = [...Object.keys(LOG), ...RO_KINDS, ...MM_KINDS];
+/** Gier: ebenso (texts/gier.ts) */
+export const GI_KINDS: readonly GiLog['k'][] = [
+  ...(['giround', 'gicard', 'gibust', 'gisave', 'gigive', 'gilost'] as const),
+  ...(['gistop', 'giall', 'gimix', 'gidry', 'giscore', 'giend'] as const),
+];
+const KINDS = [...Object.keys(LOG), ...RO_KINDS, ...MM_KINDS, ...GI_KINDS];
 const REASONS = ['feuer', 'schnautz', 'knock', 'shithead', 'durak', 'cabo'];
 const HAND_KINDS = ['none', 'feuer', 'drei', 'schnautz', 'normal'];
 const LIFE_TO = ['out', 'swim', 'life'];
@@ -124,6 +130,7 @@ const POWERS = ['peek', 'spy', 'swap', 'king'];
 const FROM = ['deck', 'pile'];
 const FIGS = ['set', 'run'];
 const STOPS = ['brake', 'stuck'];
+const SEAT = ['in', 'done', 'bust'];
 // Ein fehlender Grund verwirft die Ansicht bei jedem Gast, deshalb hängt die Liste am Typ
 const WHY = Object.keys({ hand: 1, leave: 1, lost: 1, slow: 1, unpaid: 1 } satisfies Record<HostWhy, 1>);
 const RES = ['won', 'lost', 'tie'];
@@ -213,8 +220,8 @@ function logEntry(x: unknown): void {
     if (f in e && !(f === 'first' && k === 'rodrop')) e[f] = idOpt(e[f]);
   for (const f of ['name', 'fn', 'tn', 'onName']) if (e[f] != null) e[f] = cleanViewName(e[f]);
   numsIn(e, ['r', 'g', 'cnt', 'place', 'q', 'id', 'oid', 'slots', 'at', 'x', 'six']);
-  // Rommé und Mau-Mau: Punkte je Platz statt einer Zahl
-  if (k !== 'roscore' && k !== 'mmscore') numsIn(e, ['pts']);
+  // Rommé, Mau-Mau und Gier: Punkte je Platz statt einer Zahl
+  if (k !== 'roscore' && k !== 'mmscore' && k !== 'giscore') numsIn(e, ['pts']);
   for (const f of ['card', 'a', 'trump']) cardIn(e, f);
   if (e.cards != null) e.cards = cards(e.cards);
   for (const f of ['h', 'ids']) if (e[f] != null) e[f] = f === 'ids' && k === 'scnew' ? ids(e[f]) : nums(e[f]);
@@ -344,6 +351,7 @@ function logEntry(x: unknown): void {
     case 'scend':
     case 'roend':
     case 'mmend':
+    case 'giend':
       if (e.w != null) e.w = id(e.w);
       break;
     case 'rodeal':
@@ -376,10 +384,21 @@ function logEntry(x: unknown): void {
     case 'roout':
       if (e.hand !== true) delete e.hand;
       break;
+    case 'giscore':
     case 'roscore':
     case 'mmscore':
+      if (e.all != null) e.all = id(e.all);
       e.pts = rec(e.pts, num);
       e.sum = rec(e.sum, num);
+      break;
+    case 'gicard':
+    case 'gibust':
+    case 'gisave':
+    case 'gigive':
+    case 'gilost':
+      e.c = giCard(e.c);
+      if ('pig' in e) e.pig = giCard(e.pig);
+      for (const f of ['deal', 'only']) if (e[f] !== true) delete e[f];
       break;
     case 'mmdeal':
       e.top = card(e.top);
@@ -659,6 +678,41 @@ function mm(x: unknown, whole: boolean): void {
   if (s.drew !== true) cardIn(s, 'drew');
 }
 
+const GI_CARD = /^(?:z(?:\d|1[0-2])|p(?:2|4|6|8|10)|mal2|heim|drei|schwein):(?:[1-9]|1[0-2])$/;
+/** Gier: eine Karte wie in gier-karten.ts (lädt nach). Eine Nummer zu viel (`z1:5`) schadet nicht, gerechnet wird mit der Art */
+const giCard = (x: unknown): string => (typeof x === 'string' && GI_CARD.test(x) ? x : bad());
+const giCards = (x: unknown): string[] => arr(x).map(giCard);
+/** Gier: Der Stand liegt ganz offen, Ansicht und Stand sind gleich */
+function gi(x: unknown): void {
+  const s = obj(x);
+  numsIn(s, ['r', 't']);
+  s.start = id(s.start);
+  s.after = id(s.after);
+  s.used = giCards(s.used);
+  s.deal = ids(s.deal);
+  s.sum = rec(s.sum, num);
+  s.P = rec(s.P, (y) => {
+    const p = obj(y);
+    oneOf(p.s, SEAT);
+    return {
+      c: giCards(p.c),
+      s: p.s,
+      ...(p.pig != null ? { pig: giCard(p.pig) } : {}),
+      ...(p.bad != null ? { bad: giCard(p.bad) } : {}),
+    };
+  });
+  s.todo = arr(s.todo).map((y) => {
+    const d = obj(y);
+    if (d.k === 'give') return { k: 'give', p: id(d.p), c: giCard(d.c) };
+    return { k: oneOf(d.k, ['take']), p: id(d.p), by: id(d.by), left: num(d.left), held: giCards(d.held) };
+  });
+  if (s.ask != null) s.ask = { c: giCard(obj(s.ask).c), to: ids(obj(s.ask).to) };
+  if (s.res != null) {
+    const r = obj(s.res);
+    s.res = { pts: rec(r.pts, num), ...(r.all != null ? { all: id(r.all) } : {}) };
+  }
+}
+
 /** Was Ansicht und Stand gemeinsam haben. Wirft BAD, wenn etwas nicht passt */
 function common(t: O, whole: boolean): void {
   if (!isGame(t.game)) bad();
@@ -693,6 +747,7 @@ function common(t: O, whole: boolean): void {
   if (t.sc != null) sc(t.sc);
   if (t.ro != null) ro(t.ro, whole);
   if (t.mm != null) mm(t.mm, whole);
+  if (t.gi != null) gi(t.gi);
   // W97: Wertung der letzten Partie
   if (t.prev != null) {
     const p = obj(t.prev);
@@ -778,7 +833,7 @@ export function sanitizeView(v: View): boolean {
 export function sanitizeState(st: State): boolean {
   return guard(() => {
     common(st as unknown as O, true);
-    st.rules = sanitizeRules(st.rules);
+    st.rules = sanitizeRules(st.rules, undefined, st.game);
     if (typeof st.paid !== 'number') delete st.paid;
   });
 }

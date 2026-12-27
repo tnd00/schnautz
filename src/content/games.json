@@ -102,5 +102,19 @@
     "startTilt": 3,
     "loserMark": "🐹",
     "loserName": "Hamster"
+  },
+  "gier": {
+    "name": "Gierschlund",
+    "aka": "",
+    "tag": "Gierig sein, bis es doppelt kommt",
+    "mark": "🐷",
+    "category": "karten",
+    "color": "#d9a066",
+    "since": "2.36.0",
+    "tilt": "st-r1",
+    "startTilt": -3,
+    "loserMark": "🍪",
+    "loserName": "Krümel",
+    "coins": false
   }
 }

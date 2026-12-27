@@ -492,6 +492,7 @@ function uncover(): void {
 }
 
 function fail(v: View | null, r: Reject | null, code?: string, text?: string): void {
+  if (r?.e === 'gi.stale') return;
   // Wie am Web-Tisch (showReject). Während `sperre` bleibt es still, dort schluckt der Tisch den Tipp auch im Browser
   if (r) sfxCalm('nope', 400);
   S.api?.post({

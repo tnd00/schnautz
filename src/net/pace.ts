@@ -4,6 +4,7 @@
  * dürfen nicht abreißen, deshalb wartet jeder Zug mindestens, bis der letzte zu sehen war (Animationsboden).
  * Dazu der Wächter, damit so eine Partie auch endet (`isLoop`).
  */
+import { giShowMs } from '../game/clock';
 import { SC_SHOW } from '../game/constants';
 import { livePlayers, onlyBotsPlaying, unreachable } from '../game/games';
 import type { GameKind, LogEntry, State } from '../game/types';
@@ -40,6 +41,8 @@ export const FAST = {
   roMove: 500,
   /** Mau-Mau: Legen und Ziehen */
   mmMove: 450,
+  /** Gier: eine Karte */
+  giMove: 450,
 } as const;
 
 /** Nur Chat, Reaktionen, Würfe, Klänge und Einträge drumherum: daran läuft keine Spielanimation. */
@@ -72,6 +75,8 @@ export function animFloor(game: GameKind, fresh: readonly LogEntry[], seqNew: nu
       return moved ? FAST.roMove : 0;
     case 'maumau':
       return moved ? FAST.mmMove : 0;
+    case 'gier':
+      return moved ? FAST.giMove + giShowMs(fresh) : 0;
     default:
       return unreachable(game);
   }

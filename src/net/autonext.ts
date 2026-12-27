@@ -1,12 +1,12 @@
 /*
- * Alle Spiele mit Runden: Nach einer Runde oder Hälfte startet der Host die nächste von selbst, wenn nach 10 Sekunden noch nicht
+ * Alle Spiele mit Runden: Nach einer Runde oder Hälfte startet der Host die nächste von selbst, wenn nach 10 Sekunden (Gier 5) noch nicht
  * alle bereit sind, beim Vorspulen gleich nach den Meldungen. Am Ende der Partie nicht, dann wartet das Ergebnisfenster.
  */
 import { act } from '../game/actions';
 import { cbShowMs } from '../game/cabo-show';
-import { scShowMs } from '../game/clock';
+import { giShowMs, scShowMs } from '../game/clock';
 import { szShowMs } from '../game/schnautz-show';
-import { AUTO_NEXT_MS } from '../game/constants';
+import { autoNextMs } from '../game/constants';
 import type { LogEntry, State, View } from '../game/types';
 import { App } from '../ui/app';
 import { revealDelayOf } from '../ui/ceremony-plan';
@@ -53,14 +53,15 @@ export function hostAutoNext(st: State, fresh: LogEntry[]): boolean {
   stopAutoNext();
   NEXT.key = key;
   // Der Countdown beginnt erst nach der Show, Gäste rechnen dieselbe Dauer
-  // (src/game/cabo-show.ts, schnautz-show.ts, scShow in clock.ts). Je Spiel ist höchstens eine davon nicht 0
+  // (src/game/cabo-show.ts, schnautz-show.ts, scShow und giShowMs in clock.ts). Je Spiel ist höchstens eine davon nicht 0
   const ffwd = ffwdInLog(st.log);
-  const show = cbShowMs(fresh, st.result, ffwd) + szShowMs(fresh, st.result, ffwd) + scShowMs(fresh, ffwd);
+  const show =
+    cbShowMs(fresh, st.result, ffwd) + szShowMs(fresh, st.result, ffwd) + scShowMs(fresh, ffwd) + giShowMs(fresh);
   H.showUntil = Date.now() + show;
   // Beim Vorspulen geht es nach den Meldungen gleich weiter, ohne Blatt und ohne Countdown
   NEXT.at = ffwd
     ? Date.now() + pauseOf(st, fresh, show)
-    : Date.now() + Math.max(LEAD_MS, pauseOf(st, fresh, show)) + AUTO_NEXT_MS;
+    : Date.now() + Math.max(LEAD_MS, pauseOf(st, fresh, show)) + autoNextMs(st.game);
   NEXT.t = setTimeout(() => {
     NEXT.t = null;
     const s = H.st;

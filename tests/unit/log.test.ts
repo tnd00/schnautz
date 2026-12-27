@@ -412,6 +412,43 @@ const SAMPLES: { [K in LogKind]: readonly Sample<K>[] } = {
     { k: 'mmend', p: 'a' },
     { k: 'mmend' },
   ],
+  giround: [{ k: 'giround', r: 2, start: 'b' }],
+  gicard: [
+    ...['z0:1', 'z7:3', 'z12:12', 'p10:1', 'mal2:1', 'heim:1', 'drei:2', 'schwein:3'].map(
+      (c) => ({ k: 'gicard', p: 'a', c }) as const,
+    ),
+    { k: 'gicard', p: 'a', c: 'z7:3', deal: true },
+    { k: 'gicard', p: 'a', c: 'z7:3', by: 'b' },
+  ],
+  gibust: [{ k: 'gibust', p: 'a', c: 'z12:12' }],
+  gisave: [{ k: 'gisave', p: 'a', c: 'z7:4', pig: 'schwein:1' }],
+  gigive: (['heim:1', 'drei:1', 'schwein:1'] as const).flatMap((c) => [
+    { k: 'gigive', p: 'a', c, to: 'b' } as const,
+    { k: 'gigive', p: 'b', c, to: 'a' } as const,
+    { k: 'gigive', p: 'a', c, to: 'a', only: true } as const,
+  ]),
+  gilost: [
+    { k: 'gilost', p: 'a', c: 'schwein:2' },
+    { k: 'gilost', p: 'a', c: 'drei:2' },
+  ],
+  gistop: [
+    { k: 'gistop', p: 'a', pts: 19 },
+    { k: 'gistop', p: 'a', pts: 1 },
+  ],
+  giall: [{ k: 'giall', p: 'a' }],
+  gimix: [{ k: 'gimix', cnt: 40 }],
+  gidry: [{ k: 'gidry' }],
+  giscore: [
+    { k: 'giscore', r: 1, all: 'b', pts: { a: 0, b: 63, c: 21 }, sum: { a: 0, b: 63, c: 21 } },
+    { k: 'giscore', r: 2, pts: { a: 5, b: 23, c: 0 }, sum: { a: 5, b: 86, c: 21 } },
+  ],
+  giend: [
+    { k: 'giend', p: 'a', w: 'b' },
+    { k: 'giend', p: 'a', w: 'b', again: true },
+    { k: 'giend', w: 'b' },
+    { k: 'giend', p: 'a' },
+    { k: 'giend' },
+  ],
   rodeal: [{ k: 'rodeal', r: 2, start: 'b', top: 'H7' }],
   rodraw: [
     { k: 'rodraw', p: 'a', from: 'deck' },

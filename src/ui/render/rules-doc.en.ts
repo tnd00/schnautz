@@ -18,6 +18,10 @@ import {
   DK_FULL_DECK,
   DK_HAND,
   DK_MAX_ATTACK,
+  GI_ALL_PTS,
+  GI_BRAKE,
+  MAX_SEATS,
+  MIN_SEATS,
   MM_BRAKE,
   MM_BRAKE_FEW,
   MM_BRAKE_TWO,
@@ -25,6 +29,7 @@ import {
   MM_MAU_MS,
   MM_TWO_DECKS,
   MM_WISH_SECS,
+  OPEN_SEATS_MAX,
   PA_BONUS,
   PA_BONUS_AT,
   PA_DICE,
@@ -214,6 +219,8 @@ function timeText(g: GameKind, r: Rules): string {
       return `Every turn has ${s} seconds. When time runs out, unfinished melds go back to your hand. The AI then draws for you and discards a card, ${weiter}`;
     case 'maumau':
       return `Every turn has ${s} seconds, and you get ${MM_WISH_SECS} more to pick a suit. When time runs out, you automatically draw a card or the whole penalty. Cards are never played for you. If you didn't pick a suit after a Jack, it's the one you have the most of. ${weiter[0].toUpperCase()}${weiter.slice(1)}`;
+    case 'gier':
+      return `Every turn has ${s} seconds. When time runs out, you're full. If there's no number in front of you yet, you get a card instead. ${(r.gi ?? DEFAULT_RULES.gi).plain ? '' : "A started extra helping finishes by itself. If you didn't pick a victim, chance decides. "}${weiter[0].toUpperCase()}${weiter.slice(1)}`;
     case 'cabo':
       return `Every turn has ${s} seconds, the first look in each round ${s * 2}. Discard a card with a power and you get ${CB_POWER_SECS} seconds more. ${ki} The clock only starts once the cards from the turn before have landed.`;
     case 'shithead':
@@ -244,6 +251,8 @@ function sectionsOf(g: GameKind, r: Rules): Secs {
       return rulesRomme(r);
     case 'maumau':
       return rulesMaumau(r);
+    case 'gier':
+      return rulesGier(r);
     default:
       return unreachable(g);
   }
@@ -997,6 +1006,81 @@ function rulesMaumau(r: Rules): Secs {
     sec(
       'Rematch',
       'Whoever has the most points at the end can challenge the winner to a rematch from the result sheet. That counts as ready, the winner gets asked. In the next game, whoever finishes higher wins the duel.',
+    ),
+  ];
+}
+
+function rulesGier(r: Rules): Secs {
+  const R = r.gi ?? DEFAULT_RULES.gi;
+  const goal = num(R.goal);
+  return [
+    sec(
+      "What it's about",
+      "A row of cards grows in front of you, and your loot grows with every new number. Just don't let one show up twice, or it's all gone. Quit while it still tastes good, or risk another bite.",
+      `Get to ${goal} points first and you're close to winning. Everyone draws from the same deck, with ${MIN_SEATS} to ${MAX_SEATS.gier} people, or up to ${OPEN_SEATS_MAX} at open tables.`,
+    ),
+    jsec(
+      'Cards',
+      'The cards',
+      'Every number tells you how often to expect it: the 9 is in the deck nine times, the 3 three times, the 1 just once. So the fattest loot is also the riskiest. The 0 is one of a kind.',
+      `Hidden in between are six side dishes${R.plain ? '' : ' and nine special cards'}. They're harmless, only a double number turns you into toast.`,
+    ),
+    jsec(
+      'Round',
+      'A round',
+      'At the start everyone gets a card in turn. ' +
+        (R.plain
+          ? ''
+          : 'If yours is a special card you hand out, you start with nothing and have to take one on your first turn. ') +
+        "After that you go around the table: on your turn you take a card, or you're full.",
+      "Once you're full, your points are safe and you watch the others. You can't do that with an empty plate" +
+        (R.plain ? '.' : ", and a pig alone won't fill you up either."),
+      "If you get a number you already have, you're toast. That means zero points for this round, side dishes included.",
+      'While you wait, you can already tap what you want to do next. If anything in front of you changes before then, your tap no longer counts.',
+    ),
+    jsec(
+      'Seven',
+      'Seven at one blow',
+      `Your seventh new number cleans up. Everyone stops and you pocket ${GI_ALL_PTS} points on top. Even the 0 helps you get there. The others don't go home empty-handed: whatever they have by then counts, unless they're toast.`,
+    ),
+    sec(
+      'Side dishes',
+      'Cherries on top give you 2, 4, 6, 8 or 10 extra points.',
+      `Double dip doubles your numbers. Cherries on top and the ${GI_ALL_PTS} extra points stay as they are.`,
+    ),
+    R.plain
+      ? null
+      : jsec(
+          'Specials',
+          'Special cards',
+          "Nobody has more than one **lucky pig**. It waits in front of you until a number shows up twice. Then it takes the fall, takes the number along and you stay in. That's it for your turn, only a started extra helping keeps going, and the double counts as one of its cards. Draw another pig and you give it away on the spot. If you can't find anyone without one, it runs off. You can't save it for the next round.",
+          "Draw home time or extra helping and you get to pick a victim from everyone who's still eating. That includes you. If nobody else is left, you're stuck with it.",
+          '**Home time** means off you go, with all your points in the bag. Not even a pig can stop it. If you have no points yet, you leave with zero.',
+          "With an **extra helping**, three cards land on the plate, and quitting is not an option. It only ends early if the victim is toast or finds a seventh new number. Any home time or extra helping that turns up is set aside and handed out after the third card. If the victim is toast, it's lost. Then play goes on with the person after you.",
+        ),
+    jsec(
+      'Counting',
+      'Counting',
+      `Your numbers get added up first. With double dip they count twice. Then come the cherries on top, and last of all the ${GI_ALL_PTS} for seven different numbers.`,
+      'For example, 12, 6 and ×2 make 36 points. With a +4 it would be 40.',
+    ),
+    jsec(
+      'End',
+      'Who wins',
+      `Once ${goal} is cracked at the end of a round, the biggest pile wins and takes the crown 👑. Whoever got the least is the ${LOSER_NAME.gier}.`,
+      `If several people are tied for the lead, everyone keeps playing until one person is ahead. After ${num(GI_BRAKE)} rounds it's over no matter what. Whoever has the most wins, and if it's still a tie, you share the place.`,
+    ),
+    sec(
+      'When the deck runs out',
+      "The deck lasts for several rounds. When it's empty, the used cards get shuffled. Whatever is still in front of someone stays there. So it pays to remember what's already gone.",
+    ),
+    sec(
+      'The AI',
+      "The AI doesn't cheat. It doesn't know which card comes next. It's just good at remembering what's already gone.",
+    ),
+    sec(
+      'Rematch',
+      'Whoever has the fewest points at the end can challenge the winner to a rematch from the result sheet. That counts as ready, the winner gets asked. In the next game, whoever finishes higher wins the duel.',
     ),
   ];
 }

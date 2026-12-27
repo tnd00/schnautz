@@ -9,6 +9,7 @@ import {
   CB_RESET_TO,
   CB_ROUNDS,
   DEFAULT_RULES,
+  GI_ALL_PTS,
   DK_FIRST_MAX,
   DK_FULL_DECK,
   DK_MAX_ATTACK,
@@ -59,6 +60,8 @@ function gameItems(game: GameKind, rules: Rules): LegendItem[] {
       return legendRomme?.(rules) ?? [];
     case 'maumau':
       return legendMaumau(rules);
+    case 'gier':
+      return legendGier(rules);
     default:
       return unreachable(game);
   }
@@ -369,6 +372,24 @@ function legendMaumau(rules: Rules): LegendItem[] {
   return it;
 }
 
+function legendGier(rules: Rules): LegendItem[] {
+  const it: LegendItem[] = [
+    ['9', 'Zahlen', 'Die Zahl ist Punktwert und Stückzahl zugleich. Die 9 bringt neun und steckt neunmal drin.'],
+    ['0', 'Null', 'Zählt null, füllt aber einen der sieben Plätze.'],
+    ['2×', 'Doppelte Zahl', 'Kommt eine Zahl zum zweiten Mal, bist du futsch und bekommst in dieser Runde nichts.'],
+    ['7', 'Sieben verschiedene', `Damit räumst du ab. Alle hören auf und du kassierst ${GI_ALL_PTS} Punkte Zugabe.`],
+    ['+4', 'Sahnehäubchen', 'Punkte obendrauf, von 2 bis 10. Doppelt kommen sie nie.'],
+    ['×2', 'Doppelt gemoppelt', 'Verdoppelt deine Zahlen, die Sahnehäubchen nicht.'],
+  ];
+  if (!(rules.gi ?? DEFAULT_RULES.gi).plain)
+    it.push(
+      ['🐷', 'Schwein gehabt', 'Rettet dich einmal vor der doppelten Zahl. Mehr als ein Schwein passt nicht vor dich.'],
+      ['🪑', 'Feierabend', 'Schickt jemanden mit allen Punkten heim. Du darfst auch selbst gehen.'],
+      ['🍿', 'Nachschlag', 'Jemand muss drei Karten nehmen.'],
+    );
+  return it;
+}
+
 export function legendTitle(game: GameKind): string {
   switch (game) {
     case 'shithead':
@@ -387,6 +408,8 @@ export function legendTitle(game: GameKind): string {
       return 'Figuren und Punkte';
     case 'maumau':
       return 'Sonderkarten';
+    case 'gier':
+      return 'Die Karten';
     default:
       return unreachable(game);
   }

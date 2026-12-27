@@ -11,6 +11,7 @@ import {
   CB_TARGETS,
   DEFAULT_RULES,
   DK_DECKS,
+  GI_GOALS,
   openTurnSecs,
   MM_ROUNDS,
   RO_ROUNDS,
@@ -75,6 +76,7 @@ export function turnSub(s: number, game: GameKind): string {
     case 'durak':
     case 'romme':
     case 'maumau':
+    case 'gier':
       return AFK;
     default:
       return unreachable(game);
@@ -91,7 +93,7 @@ const LIVES_MAX = 6;
 export type ExtraDef =
   | { key: 'lives'; title: string; sub: string; value: number; def: number }
   | {
-      key: 'cb.target' | 'dk.deck' | 'sc.halves' | 'ro.rounds' | 'mm.rounds';
+      key: 'cb.target' | 'dk.deck' | 'sc.halves' | 'ro.rounds' | 'mm.rounds' | 'gi.goal';
       title: string;
       sub: string;
       value: number;
@@ -157,6 +159,15 @@ export function extraDef(r: Rules, g: GameKind): ExtraDef | null {
         def: DEFAULT_RULES.mm.rounds,
         options: MM_ROUNDS,
       };
+    case 'gier':
+      return {
+        key: 'gi.goal',
+        title: 'Ziel',
+        sub: 'Mit 100 Punkten seid ihr in ein paar Minuten durch',
+        value: (r.gi ?? DEFAULT_RULES.gi).goal,
+        def: DEFAULT_RULES.gi.goal,
+        options: GI_GOALS,
+      };
     case 'shithead':
     case 'pasch':
       return null;
@@ -174,6 +185,7 @@ const PREFIX: Record<RuleDef['attr'], string> = {
   scrule: 'sc.',
   rorule: 'ro.',
   mmrule: 'mm.',
+  girule: 'gi.',
 };
 
 /** Die Zeilen des Bogens in seiner Reihenfolge: Zahl oder Auswahl des Spiels, Schalter, Zeit pro Zug */

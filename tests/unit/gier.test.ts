@@ -2,7 +2,7 @@
  * Gier (src/game/gier.ts): die Regeln 1 bis 14 aus docs/plans/2026-12-27-gier.md im Swift-Repo, der Reihe nach, dazu
  * die Härtefälle aus dem Entwurf. Die nächsten Karten legt `kommt` fest.
  */
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { GI_BRAKE, giAll } from '../../src/game/gier-karten';
 import { giLogic, giPts } from '../../src/game/gier';
 import type { State } from '../../src/game/types';
@@ -25,9 +25,6 @@ import {
   tisch,
   zug,
 } from './gier-tisch';
-
-// Der Abend kennt das Spiel erst mit dem Gerüst, dann fällt das hier weg
-vi.mock('../../src/game/evening', async (orig) => ({ ...(await orig<object>()), countEvening: vi.fn() }));
 
 const punkte = (c: string, s: 'in' | 'bust' = 'in'): number =>
   giPts({

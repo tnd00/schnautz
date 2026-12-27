@@ -49,6 +49,7 @@ function wartetAuf(st: State): string[] {
     case 'schocken':
     case 'romme':
     case 'maumau':
+    case 'gier':
       return logicOf(game)?.waiting(st) ?? [];
     default:
       return unreachable(game);
@@ -62,8 +63,8 @@ function wartetAuf(st: State): string[] {
 export function kiLage(st: State): string | null {
   const ids = wartetAuf(st);
   if (!ids.length || !ids.every((id) => st.players.find((p) => p.id === id)?.bot)) return null;
-  const { phase, turn, round, games, passes, hands, middle, sh, dk, cb, pa, sc, ro, mm } = st;
-  return JSON.stringify([ids, phase, turn, round, games, passes, hands, middle, sh, dk, cb, pa, sc, ro, mm]);
+  const { phase, turn, round, games, passes, hands, middle, sh, dk, cb, pa, sc, ro, mm, gi } = st;
+  return JSON.stringify([ids, phase, turn, round, games, passes, hands, middle, sh, dk, cb, pa, sc, ro, mm, gi]);
 }
 
 /** Zählt, wie lange eine Lage unverändert steht. Meldet sie einmal, dann erst wieder nach einer Änderung */

@@ -61,6 +61,7 @@ export function nextRound(st: State, rng?: Rng): void {
     case 'schocken':
     case 'romme':
     case 'maumau':
+    case 'gier':
       logicOf(st.game)?.nextRound(st, rng);
       return;
     default:
@@ -113,7 +114,8 @@ function beginOf(st: State, rng: Rng | undefined, keepOffline: boolean): ActResu
     case 'pasch':
     case 'schocken':
     case 'romme':
-    case 'maumau': {
+    case 'maumau':
+    case 'gier': {
       const L = logicOf(st.game);
       if (!L) return rj('net.loading', { g: st.game });
       st.sh = null;
@@ -212,6 +214,7 @@ function clearTable(st: State): void {
     sc: null,
     ro: null,
     mm: null,
+    gi: null,
     rematch: null,
     rematchDuel: null,
   } satisfies Partial<State>);
@@ -265,7 +268,7 @@ export function lobbyFromView(v: View, me: string, now = 0, until = now, away = 
     ...newState(me, ''),
     host: v.host,
     players,
-    rules: sanitizeRules(v.rules),
+    rules: sanitizeRules(v.rules, undefined, v.game),
     game: isGame(v.game) ? v.game : 'schnautz',
     log: structuredClone(v.log),
     n: typeof v.n === 'number' ? v.n : 0,

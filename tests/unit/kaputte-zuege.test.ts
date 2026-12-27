@@ -105,6 +105,9 @@ const ANY: Record<string, string[]> = {
   mmwish: ['s'],
   mmmau: [],
   mmlate: ['p'],
+  gidraw: ['t'],
+  gistop: ['t'],
+  gipick: ['to', 't'],
   constructor: [],
   __proto__x: ['id'],
 };
@@ -118,6 +121,7 @@ const OWN: Record<GameKind, RegExp> = {
   schocken: /^sc/,
   romme: /^ro/,
   maumau: /^mm/,
+  gier: /^gi/,
 };
 const GOOD: Record<string, unknown[]> = {
   from: ['hand', 'up', 'deck', 'pile', 'down'],
@@ -207,12 +211,13 @@ beforeAll(async () => {
   await import('../../src/ui/schocken/index');
   await import('../../src/ui/romme/index');
   await import('../../src/ui/maumau/index');
+  await import('../../src/ui/gier/index');
   // Auch die KI von Spicker und Durak lädt nach. Ohne sie gäbe es keinen echten Zug und kein Weiterkommen
   await import('../../src/ui/cabo/index');
   await import('../../src/ui/durak/index');
 });
 
-it.each(['schnautz', 'shithead', 'durak', 'cabo', 'pasch', 'schocken', 'romme', 'maumau'] as const)(
+it.each(['schnautz', 'shithead', 'durak', 'cabo', 'pasch', 'schocken', 'romme', 'maumau', 'gier'] as const)(
   '%s hält kaputte Züge aus',
   (game: GameKind) => {
     const found = new Map<string, string>();

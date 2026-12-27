@@ -266,9 +266,10 @@ describe('W33 Letzte je Spiel', () => {
         case 'schocken':
           expect(last).toEqual([st.reigns!.schocken!.lose]);
           break;
-        case 'maumau': {
-          // Ein Gleichstand hinten hat keinen Hamster
-          const lose = st.reigns!.maumau!.lose;
+        case 'maumau':
+        case 'gier': {
+          // Ein Gleichstand hinten hat keinen Hamster und keinen Krümel
+          const lose = st.reigns![game]!.lose;
           expect(last).toEqual(lose ? [lose] : []);
           break;
         }

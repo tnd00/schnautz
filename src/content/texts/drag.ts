@@ -59,6 +59,8 @@ const LABEL: Readonly<Record<DropSayCode, (a: Arg) => string>> = {
   'ro.last': () => 'Ausmachen',
   'mm.play': () => 'Legen',
   'mm.draw': () => 'Ziehen',
+  'gi.take': () => 'Gib her!',
+  'gi.give': () => 'Geben',
 };
 
 /** Etikett am Geist zum Code */

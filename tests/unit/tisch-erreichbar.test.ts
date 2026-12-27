@@ -292,6 +292,12 @@ function denkbar(st: State, pid: string): Action[] {
         ...(['mmdraw', 'mmkeep', 'mmsit', 'mmmau'] as const).map((type) => ({ type })),
         ...(['C', 'S', 'H', 'D'] as const).map((s): Action => ({ type: 'mmwish', s })),
       ];
+    case 'gier':
+      return [
+        ...immer,
+        ...(['gidraw', 'gistop'] as const).map((type) => ({ type, t: st.gi?.t })),
+        ...st.players.map((p): Action => ({ type: 'gipick', to: p.id, t: st.gi?.t })),
+      ];
   }
 }
 

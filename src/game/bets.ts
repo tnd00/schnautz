@@ -29,6 +29,7 @@ export function hasBets(game: GameKind): boolean {
     case 'schocken':
     case 'romme':
     case 'maumau':
+    case 'gier':
       return false;
     default:
       return unreachable(game);
@@ -47,6 +48,7 @@ export function betPart(t: Table): BetPart | null {
     case 'schocken':
     case 'romme':
     case 'maumau':
+    case 'gier':
       return null;
     default:
       return unreachable(t.game);

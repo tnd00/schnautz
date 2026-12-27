@@ -31,29 +31,18 @@
  *   man nicht scheitern. Bei einer Wahl trifft es irgendwen Erlaubtes.
  */
 import { rnd } from './cards';
-import { MIN_SEATS } from './constants';
+import { DEFAULT_RULES, MAX_SEATS, MIN_SEATS } from './constants';
 import { setReign } from './games';
 import { GI_ALL, GI_ALL_PTS, GI_BRAKE, GI_THREE, giAll, giKey, giKind } from './gier-karten';
-import type { GiAction, GiCode, GiLog, GiResult, GiRules, GiSeat, GiState, GiTodo } from './gier-typen';
+import type { GiAction, GiResult, GiRules, GiSeat, GiState, GiTodo } from './gier-typen';
 import type { GameLogic } from './lazy-games';
-import { phaseReject, type Reject, type RejectArgs, rj } from './reject';
+import { phaseReject, type Reject, rj } from './reject';
 import { offerRematch, settleDuel } from './rematch';
 import { addLog, countGame, pIdx, startSeats, statsOf } from './state';
-import type { ActResult, GameKind, LogInput, Rng, State, Table } from './types';
+import type { ActResult, Rng, State, Table } from './types';
 
-// --- Anschlüsse, bis das Gerüst steht. Dann kommen Typen, Gründe und Regeln aus den gemeinsamen Dateien ---
-const GAME = 'gier' as GameKind;
-export const GI_SEATS = 8;
-export const GI_RULES: GiRules = { goal: 200, plain: false };
-type Mit = { gi?: GiState };
-export const giOf = (t: object): GiState | undefined => (t as Mit).gi;
-export const giRules = (t: Pick<Table, 'rules'>): GiRules => ({
-  ...GI_RULES,
-  ...(t.rules as { gi?: Partial<GiRules> }).gi,
-});
-const no = (e: GiCode, a?: RejectArgs): Reject => rj(e as Reject['e'], a);
-const log = (st: State, e: GiLog): void => addLog(st, e as unknown as LogInput);
-// ---
+export const giOf = (t: { gi?: GiState | null }): GiState | undefined => t.gi ?? undefined;
+export const giRules = (t: Pick<Table, 'rules'>): GiRules => t.rules.gi ?? DEFAULT_RULES.gi;
 
 /** Zahlen vor einer Person, jede steht nur einmal da */
 export const giNums = (P: Pick<GiSeat, 'c'>): string[] => P.c.filter((c) => giKind(c).art === 'zahl');
@@ -109,24 +98,24 @@ export function giWhyNot(t: Table, pid: string, a: GiAction): Reject | null {
   if (ph) return ph;
   const S = giOf(t);
   if (!S) return rj('any.unknown');
-  if (a.t !== undefined && a.t !== S.t) return no('gi.stale');
+  if (a.t !== undefined && a.t !== S.t) return rj('gi.stale');
   const now = t.players[t.turn]?.id;
   const P = S.P[pid];
   // Wer fertig ist und noch verteilt, ist trotzdem dran
-  if (now !== pid && P && P.s !== 'in') return no(P.s === 'bust' ? 'gi.toast' : 'gi.full');
+  if (now !== pid && P && P.s !== 'in') return rj(P.s === 'bust' ? 'gi.toast' : 'gi.full');
   if (now !== pid) return now ? rj('any.notYourTurn', { p: now }) : rj('any.notYourTurn');
   switch (a.type) {
     case 'gipick':
-      if (!S.ask) return no('gi.noPick');
+      if (!S.ask) return rj('gi.noPick');
       if (S.ask.to.includes(a.to)) return null;
-      if (S.P[a.to]?.s !== 'in') return no('gi.notIn', { p: a.to });
-      return a.to === pid ? no('gi.selfPig') : no('gi.hasPig', { p: a.to });
+      if (S.P[a.to]?.s !== 'in') return rj('gi.notIn', { p: a.to });
+      return a.to === pid ? rj('gi.selfPig') : rj('gi.hasPig', { p: a.to });
     case 'gidraw':
-      return S.ask ? no('gi.pickFirst') : null;
+      return S.ask ? rj('gi.pickFirst') : null;
     case 'gistop':
-      if (S.ask) return no('gi.pickFirst');
-      if (giMust(S)) return no('gi.serving');
-      return P.c.length ? null : no(P.pig ? 'gi.onlyPig' : 'gi.empty');
+      if (S.ask) return rj('gi.pickFirst');
+      if (giMust(S)) return rj('gi.serving');
+      return P.c.length ? null : rj(P.pig ? 'gi.onlyPig' : 'gi.empty');
     default:
       return rj('any.unknown');
   }
@@ -135,7 +124,7 @@ export function giWhyNot(t: Table, pid: string, a: GiAction): Reject | null {
 function begin(st: State, rng: Rng | undefined, keepOffline: boolean): ActResult {
   const keep = startSeats(st, keepOffline);
   if (keep.length < MIN_SEATS) return rj('seat.tooFew', { min: MIN_SEATS });
-  if (keep.length > GI_SEATS) return rj('seat.tooMany', { max: GI_SEATS, g: GAME });
+  if (keep.length > MAX_SEATS.gier) return rj('seat.tooMany', { max: MAX_SEATS.gier, g: 'gier' });
   st.players = keep;
   st.players.forEach((p) => {
     p.out = false;
@@ -147,11 +136,11 @@ function begin(st: State, rng: Rng | undefined, keepOffline: boolean): ActResult
   st.winner = null;
   st.result = null;
   st.last = null;
-  addLog(st, { k: 'game', g: st.games, game: GAME });
+  addLog(st, { k: 'game', g: st.games, game: 'gier' });
   const ids = keep.map((p) => p.id);
   const sum = Object.fromEntries(ids.map((id) => [id, 0]));
   const S: GiState = { r: 0, t: 0, start: '', P: {}, used: [], deal: [], todo: [], after: '', sum };
-  (st as Mit).gi = S;
+  st.gi = S;
   round(st, S, ids[Math.floor(rnd(rng) * ids.length)], rng);
   return null;
 }
@@ -181,7 +170,7 @@ function round(st: State, S: GiState, start: string, rng?: Rng): void {
   delete S.res;
   st.phase = 'play';
   st.round = S.r;
-  log(st, { k: 'giround', r: S.r, start });
+  addLog(st, { k: 'giround', r: S.r, start });
   run(st, S, rng);
 }
 
@@ -218,11 +207,11 @@ function give(st: State, S: GiState, p: string, c: string): void {
   }
   if (to.length) return effect(st, S, p, c, to[0], true);
   S.used.push(c);
-  log(st, { k: 'gilost', p, c });
+  addLog(st, { k: 'gilost', p, c });
 }
 
 function effect(st: State, S: GiState, p: string, c: string, to: string, only = false): void {
-  log(st, { k: 'gigive', p, c, to, ...(only ? { only: true as const } : {}) });
+  addLog(st, { k: 'gigive', p, c, to, ...(only ? { only: true as const } : {}) });
   const tut = giKind(c).tut!;
   if (tut === 'schwein') {
     S.P[to].pig = c;
@@ -238,7 +227,7 @@ function next(st: State, S: GiState, rng?: Rng): string | null {
   const R = giRules(st);
   let deck = giDeck(S, R);
   if (!deck.length && S.used.length) {
-    log(st, { k: 'gimix', cnt: S.used.length });
+    addLog(st, { k: 'gimix', cnt: S.used.length });
     S.used = [];
     deck = giDeck(S, R);
   }
@@ -249,11 +238,11 @@ function next(st: State, S: GiState, rng?: Rng): string | null {
 function take(st: State, S: GiState, p: string, how: { deal?: true; by?: string }, rng?: Rng): void {
   const c = next(st, S, rng);
   if (!c) {
-    log(st, { k: 'gidry' });
+    addLog(st, { k: 'gidry' });
     for (const id of inIds(st, S)) S.P[id].s = 'done';
     return clear(S);
   }
-  log(st, { k: 'gicard', p, c, ...how });
+  addLog(st, { k: 'gicard', p, c, ...how });
   come(st, S, p, c, how.by);
 }
 
@@ -269,19 +258,19 @@ function come(st: State, S: GiState, p: string, c: string, by?: string): void {
       if (!P.c.some((y) => giKey(y) === x.k)) {
         P.c.push(c);
         if (giNums(P).length < GI_ALL) return;
-        log(st, { k: 'giall', p });
+        addLog(st, { k: 'giall', p });
         clear(S);
         return score(st, S, p);
       }
       if (P.pig) {
-        log(st, { k: 'gisave', p, c, pig: P.pig });
+        addLog(st, { k: 'gisave', p, c, pig: P.pig });
         S.used.push(c, P.pig);
         delete P.pig;
         return;
       }
       P.s = 'bust';
       P.bad = c;
-      log(st, { k: 'gibust', p, c, ...(by ? { by } : {}) });
+      addLog(st, { k: 'gibust', p, c, ...(by ? { by } : {}) });
       // Raus heißt: Auch was die Person schon vorher zurückgelegt hatte, verfällt. Was anderen gehört, bleibt
       S.used.push(...S.todo.filter((d) => d.p === p).flatMap(held));
       S.todo = S.todo.filter((d) => d.p !== p);
@@ -318,7 +307,7 @@ function move(st: State, pid: string, _pi: number, act: unknown, rng?: Rng): Act
     case 'gistop':
       S.P[pid].s = 'done';
       S.after = pid;
-      log(st, { k: 'gistop', p: pid, pts: giPts(S.P[pid]) });
+      addLog(st, { k: 'gistop', p: pid, pts: giPts(S.P[pid]) });
       break;
     case 'gidraw': {
       const must = giMust(S);
@@ -336,7 +325,7 @@ function score(st: State, S: GiState, all?: string): void {
   for (const id of Object.keys(pts)) S.sum[id] += pts[id];
   const res: GiResult = { pts, ...(all ? { all } : {}) };
   S.res = res;
-  log(st, { k: 'giscore', r: S.r, ...res, sum: { ...S.sum } });
+  addLog(st, { k: 'giscore', r: S.r, ...res, sum: { ...S.sum } });
   st.turn = -1;
   st.players.forEach((p) => (p.ready = false));
   const max = Math.max(...Object.values(S.sum));
@@ -355,22 +344,22 @@ function end(st: State, S: GiState): void {
   // Den Titel für den letzten Platz gibt es nur allein. Haben alle gleich viel, ist niemand hinten
   const last = first.length === ids.length ? [] : mit(Math.min(...all));
   const loser = last.length === 1 ? last[0] : null;
-  const old = st.reigns?.[GAME]?.win ?? null;
+  const old = st.reigns?.gier?.win ?? null;
   st.winner = winner;
   for (const p of st.players) {
     if (!(p.id in S.sum)) continue;
     p.place = 1 + all.filter((n) => n > S.sum[p.id]).length;
     if (p.id === winner) p.wins = (p.wins || 0) + 1;
   }
-  setReign(st, GAME, winner ?? (old && last.includes(old) ? null : old), loser);
-  countGame(st, GAME, winner, loser ? [loser] : []);
+  setReign(st, 'gier', winner ?? (old && last.includes(old) ? null : old), loser);
+  countGame(st, 'gier', winner, loser ? [loser] : []);
   for (const p of st.players) {
     if (!p.place || p.late) continue;
-    const ps = statsOf(p, GAME);
+    const ps = statsOf(p, 'gier');
     ps.places = (ps.places ?? 0) + p.place;
     if (p.id === loser) ps.lost = (ps.lost ?? 0) + 1;
   }
-  log(st, {
+  addLog(st, {
     k: 'giend',
     ...(loser ? { p: loser } : {}),
     ...(winner ? { w: winner, ...(old === winner ? { again: true as const } : {}) } : {}),
@@ -394,7 +383,7 @@ export const giLogic: GameLogic = {
   auto,
   waiting: (t) => (t.phase === 'play' && giOf(t) && t.players[t.turn] ? [t.players[t.turn].id] : []),
   live: (t) => t.players.filter((p) => p.id in (giOf(t)?.sum ?? {})),
-  resetRules: () => ({ gi: { ...GI_RULES } }) as object,
+  resetRules: () => ({ gi: { ...DEFAULT_RULES.gi } }),
   pts: (t, id) => {
     const S = giOf(t);
     if (!S || !(id in S.sum)) return 0;

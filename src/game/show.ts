@@ -53,6 +53,8 @@ const WEGE = [
   'romme.anlegen',
   'maumau.ladung',
   'maumau.bube',
+  'gier.sieben',
+  'gier.nachschlag',
 ];
 
 const people = (t: Table): Player[] => t.players.filter((p) => !p.bot);

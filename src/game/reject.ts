@@ -235,6 +235,19 @@ export const REJECT_CODES = [
   'mm.mauDone',
   'mm.mauLate',
   'mm.empty',
+  // Gier, `p` ist die gewählte Person
+  'gi.empty',
+  'gi.onlyPig',
+  'gi.full',
+  'gi.toast',
+  'gi.serving',
+  'gi.pickFirst',
+  'gi.noPick',
+  'gi.notIn',
+  'gi.hasPig',
+  'gi.selfPig',
+  // Doppeltipp oder alte Vorwahl, die Oberfläche zeigt dazu nichts (showReject)
+  'gi.stale',
   // Schnautz
   'sz.chosen',
   'sz.dealerOnly',

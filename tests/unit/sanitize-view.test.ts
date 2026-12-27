@@ -46,6 +46,7 @@ const SHEET: Record<GameKind, (v: View) => Sheet | null> = {
   schocken: scSheet,
   romme: roSheet,
   maumau: mmSheet,
+  gier: () => null,
 };
 /** Diese Teile bereinigen andere (sanitizeRules, cosmFix, asEvening) */
 const SKIP = new Set(['rules', 'evening', 'cosm']);

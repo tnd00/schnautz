@@ -1,5 +1,5 @@
 /* Gier: Härtefälle aus docs/spiele/gier-faelle.md im Swift-Repo, soweit sie den Kern betreffen. Nummern wie dort */
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { botGier } from '../../src/bots/gier';
 import { GI_BRAKE, giAll } from '../../src/game/gier-karten';
 import { giLogic } from '../../src/game/gier';
@@ -23,9 +23,6 @@ import {
   wuerfel,
   zug,
 } from './gier-tisch';
-
-// Der Abend kennt das Spiel erst mit dem Gerüst, dann fällt das hier weg
-vi.mock('../../src/game/evening', async (orig) => ({ ...(await orig<object>()), countEvening: vi.fn() }));
 
 const nimmAlle = (st: State, karten: string): void => karten.split(' ').forEach((k) => nimm(st, k));
 

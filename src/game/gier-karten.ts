@@ -26,13 +26,11 @@ export const GI_CARDS: readonly GiKind[] = [
   { k: 'schwein', art: 'aktion', n: 3, tut: 'schwein' },
 ];
 
-/** So viele verschiedene Zahlen beenden die Runde, und so viel sind sie extra wert */
+/** So viele verschiedene Zahlen beenden die Runde. Was sie extra wert sind, steht in constants.ts (auch für die Regeln) */
 export const GI_ALL = 7;
-export const GI_ALL_PTS = 15;
 /** So viele Karten nimmt, wen „drei“ trifft */
 export const GI_THREE = 3;
-/** Nach so vielen Runden ist Schluss, auch ohne Ziel */
-export const GI_BRAKE = 25;
+export { GI_ALL_PTS, GI_BRAKE } from './constants';
 
 const KINDS: ReadonlyMap<string, GiKind> = new Map(GI_CARDS.map((x) => [x.k, x]));
 const ids = (list: readonly GiKind[]): string[] =>

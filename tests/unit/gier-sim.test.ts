@@ -3,7 +3,7 @@
  * Partie endet. Mit GIER_ZAHLEN=<Partien> kommen dazu die Häufigkeiten und Dauern für server und a0 heraus (Ausgabe
  * nur mit --silent=false).
  */
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type { BotLevel } from '../../src/bots/config';
 import { botGier } from '../../src/bots/gier';
 import { GI_BRAKE } from '../../src/game/gier-karten';
@@ -13,10 +13,7 @@ import type { State, View } from '../../src/game/types';
 import './helpers';
 import { dran, frisch, gi, log, pruef, wuerfel, zug } from './gier-tisch';
 
-// Der Abend kennt das Spiel erst mit dem Gerüst, dann fällt das hier weg
-vi.mock('../../src/game/evening', async (orig) => ({ ...(await orig<object>()), countEvening: vi.fn() }));
-
-/** Alles liegt offen, bis zum Gerüst ist die Ansicht also der Stand mit `me` */
+/** Alles liegt offen, die Ansicht ist also der Stand mit `me`. `viewFor` kopiert alles und wäre für so viele Partien zu langsam */
 const sicht = (st: State, me: string): View => ({ ...st, me }) as unknown as View;
 
 interface Bilanz {

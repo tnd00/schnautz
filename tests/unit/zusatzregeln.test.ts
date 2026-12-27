@@ -15,6 +15,8 @@ import { roLogic } from '../../src/game/romme';
 import { botRomme } from '../../src/bots/romme';
 import { mmLogic } from '../../src/game/maumau';
 import { botMaumau } from '../../src/bots/maumau';
+import { giLogic } from '../../src/game/gier';
+import { botGier } from '../../src/bots/gier';
 import { registerLogic } from '../../src/game/lazy-games';
 import { scLogic } from '../../src/game/schocken';
 import { botSchocken } from '../../src/bots/schocken';
@@ -34,6 +36,8 @@ registerLogic('romme', roLogic);
 registerBot('romme', botRomme);
 registerLogic('maumau', mmLogic);
 registerBot('maumau', botMaumau);
+registerLogic('gier', giLogic);
+registerBot('gier', botGier);
 
 /** Neue Regeln je Spiel als Punkt-Pfade wie im Verzeichnis */
 const NEU: Readonly<Record<GameKind, readonly string[]>> = {
@@ -45,6 +49,7 @@ const NEU: Readonly<Record<GameKind, readonly string[]>> = {
   schocken: ['sc.doof', 'sc.ones', 'sc.nine', 'sc.three', 'sc.hand', 'sc.halves=1', 'sc.halves=2'],
   romme: ['ro.first40', 'ro.klopfen', 'ro.late', 'ro.around', 'ro.pure', 'ro.rounds=3', 'ro.rounds=5'],
   maumau: ['mm.jack', 'mm.ace', 'mm.nine', 'mm.eight', 'mm.noplay', 'mm.noend', 'mm.rounds=1', 'mm.rounds=5'],
+  gier: ['gi.plain', 'gi.goal=100', 'gi.goal=300'],
 };
 const SUB = {
   shithead: 'sh',
@@ -54,6 +59,7 @@ const SUB = {
   schocken: 'sc',
   romme: 'ro',
   maumau: 'mm',
+  gier: 'gi',
 } as const;
 const GAMES = Object.keys(NEU) as GameKind[];
 

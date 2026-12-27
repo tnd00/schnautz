@@ -31,7 +31,7 @@ import { cosmOf, isPhrase, phraseTier } from '../game/cosmetics';
 import { asEvening, eveningRows, myHeart, playedSeats, SHOW_OF, type EveningOut } from '../game/evening';
 import { abortable } from '../game/abort';
 import { abortResultOf, lastResultOf, matchOf, resultOf, type GameResult } from '../game/result';
-import { GAME_INFO, isGame } from '../game/games';
+import { forCoins, GAME_INFO, isGame } from '../game/games';
 import { between, startPlan } from '../game/seats';
 import { isAcc, maxSeats, seatLimit, tableMax } from '../game/state';
 import { wheelOf } from '../game/show';
@@ -193,6 +193,8 @@ export interface BridgeGame {
   id: string;
   name: string;
   aka: string;
+  /** `false`: Um Coins geht es hier nie. Fehlt sonst */
+  coins?: false;
   tag: string;
   mark: string;
   category: string;
@@ -442,9 +444,11 @@ const AGAIN = BRIDGE_TEXT.again;
 const ACT_MS = 5000;
 
 /** Steckbrief aus src/content/games.json (seit Hub Stufe 0), dieselben Felder wie auf Startseite und in der Lobby */
-const gameInfo = (g: GameKind): BridgeGame => {
+export const gameInfo = (g: GameKind): BridgeGame => {
   const { name, aka, tag, mark, category, color } = GAME_INFO[g];
-  return { id: g, name, aka, tag, mark, category, color, min: MIN_SEATS, max: maxSeats(g) };
+  // Ohne `coins` geht es um Coins, so brauchen ältere Spiele kein Feld
+  const coins = forCoins(g) ? {} : { coins: false as const };
+  return { id: g, name, aka, tag, mark, category, color, min: MIN_SEATS, max: maxSeats(g), ...coins };
 };
 
 /** Warum der Startknopf der Lobby nicht geht, wie startBar in src/ui/render/lobby.ts und case 'start' in act() */

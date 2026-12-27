@@ -88,6 +88,8 @@ function wanted(want: SpoolWant, st: State, me: string): boolean {
       return want === 'lose' ? st.reigns?.romme?.lose === me : st.winner === me;
     case 'maumau':
       return want === 'lose' ? st.reigns?.maumau?.lose === me : st.winner === me;
+    case 'gier':
+      return want === 'lose' ? st.reigns?.gier?.lose === me : st.winner === me;
     case 'schnautz':
     case 'cabo':
     case 'pasch':

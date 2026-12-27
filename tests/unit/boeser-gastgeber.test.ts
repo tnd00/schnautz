@@ -53,6 +53,8 @@ const SHEET: Record<GameKind, (v: View) => Sheet | null> = {
   schocken: scSheet,
   romme: roSheet,
   maumau: mmSheet,
+  // Mit dem Tisch kommt giSheet dazu (web-romme)
+  gier: () => null,
 };
 const HTML = '<img src=x onerror=alert(1)>';
 /** Groß genug, um aufzufallen, klein genug, dass der Test ohne Schutz rot wird statt abzustürzen */

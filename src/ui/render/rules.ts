@@ -31,6 +31,7 @@ const TILT: Record<GameKind, string> = {
   schocken: 'st-r2',
   romme: 'st-l3',
   maumau: 'st-r2',
+  gier: 'st-l3',
 };
 
 /**

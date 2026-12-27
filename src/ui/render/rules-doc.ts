@@ -20,6 +20,10 @@ import {
   DK_FULL_DECK,
   DK_HAND,
   DK_MAX_ATTACK,
+  GI_ALL_PTS,
+  GI_BRAKE,
+  MAX_SEATS,
+  MIN_SEATS,
   MM_BRAKE,
   MM_BRAKE_FEW,
   MM_BRAKE_TWO,
@@ -27,6 +31,7 @@ import {
   MM_MAU_MS,
   MM_TWO_DECKS,
   MM_WISH_SECS,
+  OPEN_SEATS_MAX,
   PA_BONUS,
   PA_BONUS_AT,
   PA_DICE,
@@ -197,6 +202,9 @@ const HOME: Record<string, string[]> = {
   ace: ['Das Ass'],
   noplay: ['Dein Zug'],
   noend: ['Ende und Wertung'],
+  // Gier
+  goal: ['Wer gewinnt'],
+  plain: ['Die Karten'],
 };
 
 /** Zeilen der Übersicht aus den Einträgen der Legende, damit ihre Texte nur in legend.ts stehen */
@@ -227,6 +235,8 @@ function timeText(g: GameKind, r: Rules): string {
       return `Jeder Zug hat ${s} Sekunden. Läuft die Zeit ab, kommen unfertige Figuren zurück auf deine Hand. Die KI zieht dann für dich und legt eine Karte ab, ${weiter}`;
     case 'maumau':
       return `Jeder Zug hat ${s} Sekunden, fürs Aussuchen einer Farbe gibt es ${MM_WISH_SECS} dazu. Läuft die Zeit ab, ziehst du von selbst eine Karte oder die ganze Strafe. Gelegt wird nie für dich. Hast du nach einem Buben keine Farbe gewählt, gilt die, von der du am meisten hast. ${weiter[0].toUpperCase()}${weiter.slice(1)}`;
+    case 'gier':
+      return `Jeder Zug hat ${s} Sekunden. Läuft die Zeit ab, bist du satt. Liegt noch keine Zahl vor dir, bekommst du stattdessen eine Karte. ${(r.gi ?? DEFAULT_RULES.gi).plain ? '' : 'Ein angefangener Nachschlag läuft von selbst zu Ende. Hast du kein Opfer gewählt, entscheidet der Zufall. '}${weiter[0].toUpperCase()}${weiter.slice(1)}`;
     case 'cabo':
       return `Jeder Zug hat ${s} Sekunden, das Ansehen zu Beginn jeder Runde ${s * 2}. Legst du eine Karte mit Fähigkeit ab, bekommst du ${CB_POWER_SECS} Sekunden dazu. ${ki} Die Uhr beginnt erst, wenn die Karten vom Zug davor liegen.`;
     case 'shithead':
@@ -257,6 +267,8 @@ function sectionsOf(g: GameKind, r: Rules): Secs {
       return rulesRomme(r);
     case 'maumau':
       return rulesMaumau(r);
+    case 'gier':
+      return rulesGier(r);
     default:
       return unreachable(g);
   }
@@ -1014,6 +1026,82 @@ function rulesMaumau(r: Rules): Secs {
     sec(
       'Revanche',
       'Wer am Ende die meisten Punkte hat, kann im Ergebnisfenster Revanche gegen den Sieger fordern. Das zählt als bereit, der Sieger wird gefragt. In der nächsten Partie gewinnt das Duell, wer den besseren Platz holt.',
+    ),
+  ];
+}
+
+/** Gier: Wo eine Einstellung etwas ändert, steht die andere Fassung im selben Absatz */
+function rulesGier(r: Rules): Secs {
+  const R = r.gi ?? DEFAULT_RULES.gi;
+  const goal = num(R.goal);
+  return [
+    sec(
+      'Worum es geht',
+      'Vor dir wächst eine Reihe aus Karten und mit jeder neuen Zahl wächst deine Beute. Nur doppelt darf keine kommen, sonst ist alles futsch. Hör auf, solange es noch schmeckt, oder riskier einen Happen mehr.',
+      `Wer zuerst ${goal} Punkte zusammenhat, ist nah am Sieg. Alle ziehen vom selben Stapel, mit ${MIN_SEATS} bis ${MAX_SEATS.gier} Leuten, an offenen Tischen mit höchstens ${OPEN_SEATS_MAX}.`,
+    ),
+    jsec(
+      'Karten',
+      'Die Karten',
+      'Jede Zahl sagt dir, wie oft du mit ihr rechnen musst: Die 9 steckt neunmal im Stapel, die 3 dreimal, die 1 einmal. Fette Beute ist also auch die gefährlichste. Die 0 ist ein Einzelstück.',
+      `Dazwischen stecken sechs Beilagen${R.plain ? '' : ' und neun Sonderkarten'}. Die sind harmlos, futsch macht dich nur eine doppelte Zahl.`,
+    ),
+    jsec(
+      'Runde',
+      'Eine Runde',
+      'Am Anfang bekommen alle reihum eine Karte. ' +
+        (R.plain
+          ? ''
+          : 'Wer dabei eine Sonderkarte verteilt, steht erst mal ohne da und muss im ersten Zug zugreifen. ') +
+        'Danach geht es im Kreis: Bist du dran, nimmst du eine Karte oder du bist satt.',
+      'Bist du satt, sind deine Punkte sicher und du schaust den anderen zu. Mit leerem Teller geht das nicht' +
+        (R.plain ? '.' : ' und vom Schwein allein wirst du auch nicht satt.'),
+      'Kommt eine Zahl, die du schon hast, bist du futsch. Dann gibt es für diese Runde null Punkte, auch für die Beilagen.',
+      'Während du wartest, darfst du schon tippen, was du als Nächstes tun willst. Ändert sich bis dahin etwas vor dir, gilt der Tipp nicht mehr.',
+    ),
+    jsec(
+      'Sieben',
+      'Sieben auf einen Streich',
+      `Mit der siebten neuen Zahl räumst du ab. Alle hören auf und du kassierst ${GI_ALL_PTS} Punkte Zugabe. Sogar die 0 hilft dir dabei. Die anderen gehen nicht leer aus: Was sie bis dahin haben, wird gezählt, außer sie sind futsch.`,
+    ),
+    sec(
+      'Beilagen',
+      'Sahnehäubchen bringen dir 2, 4, 6, 8 oder 10 Punkte obendrauf.',
+      `Doppelt gemoppelt verdoppelt deine Zahlen. Die Sahnehäubchen und die ${GI_ALL_PTS} Extrapunkte bleiben, wie sie sind.`,
+    ),
+    R.plain
+      ? null
+      : jsec(
+          'Sonderkarten',
+          'Sonderkarten',
+          'Mehr als ein **Schwein gehabt** hat niemand. Es wartet vor dir, bis eine Zahl doppelt kommt. Dann opfert es sich, nimmt die Zahl mit und du bleibst drin. Für diesen Zug bist du damit durch, nur ein angefangener Nachschlag geht weiter und die doppelte Zahl zählt dabei mit. Ziehst du noch ein Schwein, verschenk es sofort. Findest du niemanden ohne, läuft es weg. Aufheben für die nächste Runde geht nicht.',
+          'Ziehst du Feierabend oder Nachschlag, such dir ein Opfer unter allen, die noch nehmen. Du zählst mit. Ist sonst keiner da, bleibt die Karte an dir hängen.',
+          '**Feierabend** heißt ab nach Hause, mit allen Punkten im Gepäck. Dagegen hilft auch kein Schwein. Wer noch keine Punkte hat, geht mit null.',
+          'Bei **Nachschlag** kommen drei Karten auf den Teller und aufhören gilt nicht. Vorzeitig Schluss ist nur, wenn das Opfer futsch ist oder die siebte neue Zahl findet. Liegt dabei noch ein Feierabend oder Nachschlag, wird er zurückgelegt und erst nach der dritten Karte verteilt. Ist das Opfer futsch, verfällt er. Danach geht es bei der Person weiter, die nach dir dran ist.',
+        ),
+    jsec(
+      'Zählen',
+      'Zählen',
+      `Zuerst kommen deine Zahlen zusammen. Mit Doppelt gemoppelt zählen sie zweimal. Dann kommen die Sahnehäubchen dazu und ganz am Schluss die ${GI_ALL_PTS} für sieben verschiedene.`,
+      '12, 6 und ×2 sind zum Beispiel 36 Punkte. Mit einem +4 wären es 40.',
+    ),
+    jsec(
+      'Ende',
+      'Wer gewinnt',
+      `Ist am Rundenende die ${goal} geknackt, gewinnt, wer am meisten hat. Dafür gibt es die Krone 👑. Wer am wenigsten abbekommen hat, ist der ${LOSER_NAME.gier}.`,
+      `Liegen vorn mehrere gleichauf, spielen alle weiter, bis eine Person allein vorn ist. Nach ${num(GI_BRAKE)} Runden ist auf jeden Fall Schluss. Dann gewinnt, wer am meisten hat. Bei Gleichstand teilt ihr euch den Platz.`,
+    ),
+    sec(
+      'Wenn der Stapel leer ist',
+      'Der Stapel reicht über mehrere Runden. Ist er leer, werden die gespielten Karten gemischt. Was noch vor jemandem liegt, bleibt dort. Wer sich merkt, was schon weg ist, hat also etwas davon.',
+    ),
+    sec(
+      'Die KI',
+      'Die KI schummelt nicht. Welche Karte als Nächstes kommt, weiß sie nicht. Sie merkt sich nur gut, was schon weg ist.',
+    ),
+    sec(
+      'Revanche',
+      'Wer am Ende die wenigsten Punkte hat, kann im Ergebnisfenster Revanche gegen den Sieger fordern. Das zählt als bereit, der Sieger wird gefragt. In der nächsten Partie gewinnt das Duell, wer den besseren Platz holt.',
     ),
   ];
 }

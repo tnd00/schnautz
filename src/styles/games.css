@@ -17,6 +17,8 @@
   --st-romme: #ba99d6;
   /* Petrol, vom User gewählt (27.12.2026). Kleine Schrift darauf nie unter 78 % Tinte */
   --st-maumau: #43b3b6;
+  /* Karamell, vorläufig: Name, Zeichen und Farbe wählt der User noch */
+  --st-gier: #d9a066;
 }
 
 /* Schnautz */
@@ -121,4 +123,17 @@ body.inlobby:has(#scr-lobby.g-maumau) .top .brand {
 /* Auf der Startseite dürfen die Spiel-Sticker kräftiger schief kleben als im übrigen Rahmen (der User wollte es so) */
 #scr-start .st-game.g-maumau {
   --tilt: 3deg;
+}
+
+/* Gier */
+.g-gier {
+  --g: var(--st-gier);
+}
+/* Spielfarbe am Logo in der Lobby */
+body.inlobby:has(#scr-lobby.g-gier) .top .brand {
+  --g: var(--st-gier);
+}
+/* Auf der Startseite dürfen die Spiel-Sticker kräftiger schief kleben als im übrigen Rahmen (der User wollte es so) */
+#scr-start .st-game.g-gier {
+  --tilt: -3deg;
 }

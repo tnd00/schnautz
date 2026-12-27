@@ -11,6 +11,7 @@ import { botDecide } from '../../src/bots/index';
 import { PA_FIELDS } from '../../src/game/constants';
 import { registerLogic } from '../../src/game/lazy-games';
 import { mmLogic } from '../../src/game/maumau';
+import { giLogic } from '../../src/game/gier';
 import { roLogic } from '../../src/game/romme';
 import { paLogic } from '../../src/game/pasch';
 import { begin, rngF, paSkipOpen, seal } from './helpers';
@@ -22,6 +23,7 @@ const PEER_LIMIT = 16_300;
 registerLogic('pasch', paLogic);
 registerLogic('romme', roLogic);
 registerLogic('maumau', mmLogic);
+registerLogic('gier', giLogic);
 const bytes = (x: unknown): number => new TextEncoder().encode(JSON.stringify(x)).byteLength;
 
 /** Voller Tisch mit 16 Zeichen langen Namen voller Umlaute und vollem Abend */
@@ -100,8 +102,8 @@ describe('Nachrichtengröße', () => {
       expect(v.evening?.rows).toHaveLength(EVENING_ROWS);
       expect(Object.keys(v.evening?.hearts ?? {})).toHaveLength(8);
       // Seit 2.33 stehen 16 Zusatzregeln mehr in den Regeln (rund 200 Bytes), seit 2.34 Regeln und Bilanz von Schocken,
-      // seit 2.35 die von Rommé, danach die von Mau-Mau (je rund 400 Bytes). Der Platz für den Verlauf bleibt fast halb
-      expect(bytes({ ...v, log: [] })).toBeLessThan(8200);
+      // seit 2.35 die von Rommé, danach die von Mau-Mau und Gier (je rund 400 Bytes). Für den Verlauf bleibt fast die Hälfte
+      expect(bytes({ ...v, log: [] })).toBeLessThan(8700);
       act(st, 'h', { type: 'start' }, rngF(1));
       expect(viewFor(st, 'h').evening).toBeUndefined();
     }
@@ -117,8 +119,8 @@ describe('Nachrichtengröße', () => {
   it('kürzt den Verlauf von vorn, bis die Ansicht passt', () => {
     const st = fullTable('schnautz', 4);
     for (let i = 0; i < 80; i++) act(st, 'h', { type: 'chat', text: '🎉'.repeat(120) });
-    const v = fitView(viewFor(st, 'h'), 8000);
-    expect(bytes(v)).toBeLessThanOrEqual(8000);
+    const v = fitView(viewFor(st, 'h'), 9000);
+    expect(bytes(v)).toBeLessThanOrEqual(9000);
     expect(v.log[v.log.length - 1].n).toBe(st.n);
     expect(v.log.length).toBeLessThan(80);
   });

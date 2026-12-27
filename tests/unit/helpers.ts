@@ -22,6 +22,7 @@ import '../../src/ui/pasch/index';
 import '../../src/ui/schocken/index';
 import '../../src/ui/romme/index';
 import '../../src/ui/maumau/index';
+import '../../src/ui/gier/index';
 // Spicker-Tisch lädt nach wie Pasch (src/ui/cabo/index.ts), die Spiellogik steht im Einstieg
 import '../../src/ui/cabo/index';
 import '../../src/ui/durak/index';
@@ -298,6 +299,17 @@ export const REJECT_SAMPLES: Readonly<Record<RejectCode, RejectArgs | undefined>
   'mm.mauDone': undefined,
   'mm.mauLate': undefined,
   'mm.empty': undefined,
+  'gi.empty': undefined,
+  'gi.onlyPig': undefined,
+  'gi.full': undefined,
+  'gi.toast': undefined,
+  'gi.serving': undefined,
+  'gi.pickFirst': undefined,
+  'gi.noPick': undefined,
+  'gi.notIn': { p: 'b' },
+  'gi.hasPig': { p: 'b' },
+  'gi.selfPig': undefined,
+  'gi.stale': undefined,
   'ro.drawFirst': undefined,
   'ro.drawn': undefined,
   'ro.pileEmpty': undefined,

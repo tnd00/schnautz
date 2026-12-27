@@ -182,6 +182,18 @@ const SAMPLES: { [K in LogKind]: Omit<Extract<LogEntry, { k: K }>, 'n'> } = {
   mmstop: { k: 'mmstop', how: 'brake' },
   mmscore: { k: 'mmscore', r: 1, by: 'a', pts: { a: 0, b: 23, c: 61 }, sum: { a: 0, b: 23, c: 61 } },
   mmend: { k: 'mmend', p: 'a', w: 'b' },
+  giround: { k: 'giround', r: 2, start: 'b' },
+  gicard: { k: 'gicard', p: 'a', c: 'z7:3' },
+  gibust: { k: 'gibust', p: 'a', c: 'z7:4' },
+  gisave: { k: 'gisave', p: 'a', c: 'z7:4', pig: 'schwein:1' },
+  gigive: { k: 'gigive', p: 'a', c: 'drei:1', to: 'b' },
+  gilost: { k: 'gilost', p: 'a', c: 'schwein:2' },
+  gistop: { k: 'gistop', p: 'a', pts: 19 },
+  giall: { k: 'giall', p: 'a' },
+  gimix: { k: 'gimix', cnt: 40 },
+  gidry: { k: 'gidry' },
+  giscore: { k: 'giscore', r: 1, pts: { a: 0, b: 23, c: 61 }, sum: { a: 0, b: 23, c: 61 } },
+  giend: { k: 'giend', p: 'a', w: 'b' },
   dev: { k: 'dev', fx: 'confetti' },
 };
 
@@ -623,6 +635,9 @@ describe('Rückmeldestufen (levels.ts)', () => {
       roStuck: 60,
       mmChain: 4,
       mmRhyme: 5,
+      giSatt: 25,
+      giFrueh: 10,
+      giEvery: 2,
       burnBig: 10,
     });
   });

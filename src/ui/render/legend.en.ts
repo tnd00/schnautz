@@ -8,6 +8,7 @@ import {
   CB_RESET_TO,
   CB_ROUNDS,
   DEFAULT_RULES,
+  GI_ALL_PTS,
   DK_FIRST_MAX,
   DK_FULL_DECK,
   DK_MAX_ATTACK,
@@ -58,6 +59,8 @@ function gameItems(game: GameKind, rules: Rules): LegendItem[] {
       return legendRomme?.(rules) ?? [];
     case 'maumau':
       return legendMaumau(rules);
+    case 'gier':
+      return legendGier(rules);
     default:
       return unreachable(game);
   }
@@ -340,6 +343,24 @@ function legendMaumau(rules: Rules): LegendItem[] {
   return it;
 }
 
+function legendGier(rules: Rules): LegendItem[] {
+  const it: LegendItem[] = [
+    ['9', 'Numbers', 'The number is both score and count. A 9 scores nine and is in the deck nine times.'],
+    ['0', 'Zero', 'Counts zero, but fills one of the seven spots.'],
+    ['2×', 'Doubles', "If a number shows up twice, you're toast and get nothing this round."],
+    ['7', 'Seven different ones', `That cleans up. Everyone stops and you pocket ${GI_ALL_PTS} points on top.`],
+    ['+4', 'Cherry on top', 'Extra points, from 2 to 10. They never come up twice.'],
+    ['×2', 'Double dip', 'Doubles your numbers, but not the cherries on top.'],
+  ];
+  if (!(rules.gi ?? DEFAULT_RULES.gi).plain)
+    it.push(
+      ['🐷', 'Lucky pig', 'Saves you from doubles once. You can only keep one pig.'],
+      ['🪑', 'Home time', 'Sends someone home with all their points. You can pick yourself, too.'],
+      ['🍿', 'Extra helping', 'Someone has to take three cards.'],
+    );
+  return it;
+}
+
 export function legendTitle(game: GameKind): string {
   switch (game) {
     case 'shithead':
@@ -358,6 +379,8 @@ export function legendTitle(game: GameKind): string {
       return 'Melds and points';
     case 'maumau':
       return 'Special cards';
+    case 'gier':
+      return 'The cards';
     default:
       return unreachable(game);
   }
