@@ -22,6 +22,7 @@ import {
   joinTable,
   lobbyTab,
   sheetFindings,
+  START,
   unlockDev,
   view,
   waitForPhase,
@@ -381,6 +382,34 @@ test(named('Spielnamen stehen ganz da, auf Karte und Schild, in Lobby und am Tis
   for (const s of ['320x568', '360x640', '375x548', '390x740', '430x932']) {
     await resize(host, s);
     expect.soft(await cutGame(host), `Tisch ${s}`).toEqual([]);
+  }
+  expect(errors.list).toEqual([]);
+});
+
+test(named('Startseite passt mit allen Spielen am Handy und am PC ohne Scrollen'), async ({ browser }) => {
+  const errors = new Errors();
+  for (const [ctx, sizes] of [
+    [await phoneCtx(browser), ['320x568', ...PHONE]],
+    [await pcCtx(browser), PC],
+  ] as const) {
+    const page = errors.watch(await ctx.newPage(), 'start');
+    await page.goto(START);
+    await expect(page.locator('#st-games [data-act=rulestab]')).toHaveCount(GAMES.length);
+    for (const s of sizes) {
+      await resize(page, s);
+      await page.waitForTimeout(250);
+      if (process.env.START_SHOTS) await page.screenshot({ path: `${process.env.START_SHOTS}/start-${s}.png` });
+      await check(page, s, ['.playbtn', '#joincode']);
+      const cut = await page.evaluate(() =>
+        [...document.querySelectorAll<HTMLElement>('#st-games [data-act=rulestab]')]
+          .filter((b) => {
+            const r = b.getBoundingClientRect();
+            return r.left < 0 || r.right > innerWidth || r.top < 0 || r.bottom > innerHeight || r.width < 32;
+          })
+          .map((b) => b.dataset.g),
+      );
+      expect.soft(cut, `${s}: Sticker nicht ganz im Bild oder unter 32 px`).toEqual([]);
+    }
   }
   expect(errors.list).toEqual([]);
 });
