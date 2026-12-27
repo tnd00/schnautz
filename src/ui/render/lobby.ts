@@ -487,8 +487,8 @@ function chatBar(open: boolean): void {
   f.classList.toggle('open', open);
 }
 
-/** Stufen fürs Zusammenrücken, f1 bis f9. Jede Stufe behält die vorigen. */
-const FIT_MAX = 9;
+/** Stufen fürs Zusammenrücken, f1 bis f10. Jede Stufe behält die vorigen. */
+const FIT_MAX = 10;
 
 /** Spalten der Plätze je Stufe: wenige Plätze untereinander, viele nebeneinander. */
 function seatCols(level: number, n: number, wide: boolean): number {
