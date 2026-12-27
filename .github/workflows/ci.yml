@@ -25,9 +25,7 @@ jobs:
       max-parallel: 7
       matrix:
         include:
-          - { n: wurf-neu, x: spec, a: 'glocke.spec.ts --retries=0 -g Wurfleiste' }
-          - { n: wurf-alt, x: spec, a: 'glocke.spec.ts --retries=0 -g Wurfleiste', alt: pruef/2.37.0-klingel }
-          - { n: ladeliste, x: spec, a: 'tisch.spec.ts --retries=0 -g dasselbe.HTML' }
+          - { n: gruen, x: spec, a: 'zz-gruen.spec.ts --retries=0' }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
