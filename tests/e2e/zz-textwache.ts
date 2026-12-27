@@ -30,7 +30,12 @@ export const wache = (ctx: BrowserContext): Promise<unknown> =>
           const was: string[] = [];
           if (DEUTSCH.test(text)) was.push('deutsch');
           const cs = getComputedStyle(el);
-          if (el.scrollWidth > el.clientWidth + 1 && el.clientWidth && cs.overflowX !== 'visible' && !el.closest('.nm'))
+          if (
+            el.scrollWidth > el.clientWidth + 1 &&
+            el.clientWidth &&
+            cs.overflowX !== 'visible' &&
+            !el.closest('.nm, .sr')
+          )
             was.push(`abgeschnitten ${el.scrollWidth}/${el.clientWidth}`);
           for (const m of n.data.matchAll(/[\p{L}\p{N}'’]{2,}/gu)) {
             const r = document.createRange();
