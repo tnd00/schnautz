@@ -354,7 +354,7 @@ function guard(v: View): void {
 }
 
 /** Meldung für den Verlierer, mit Spruch, Zähler und Ergebnis des eigenen Tipps, dazu derselbe Text für den Vorleser. */
-function message(v: View, e: EndEntry, look: Stage): { title: string; sub: string; say: string } {
+export function message(v: View, e: EndEntry, look: Stage): { title: string; sub: string; say: string } {
   const pid = e.p ?? '';
   const mine = pid === App.me;
   const name = nameOf(v, pid, e.name);

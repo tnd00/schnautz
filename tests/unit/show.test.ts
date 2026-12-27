@@ -163,9 +163,9 @@ describe('Spielshow, Regeln', () => {
   it('Rommé steht nur bis sechs Menschen auf dem Rad, überzählige KIs machen beim Drehen Platz', () => {
     const st = party(5, 7);
     for (let i = 0; i < 3; i++) expect(addBot(st)).toBeNull();
-    // Nur noch Rommé übrig
-    show(st).done = LIVE.filter((g) => g !== 'romme');
-    expect(act(st, 'h', { type: 'spin' })).toBeNull();
+    // Mehr als sieben gespielte gibt es in keiner Show. Übrig sind Rommé und eins dahinter, der Zufall nimmt das erste
+    show(st).done = LIVE.filter((g) => g !== 'romme').slice(0, 7);
+    expect(act(st, 'h', { type: 'spin' }, () => 0)).toBeNull();
     expect(show(st).next).toBe('romme');
     expect(st.players.map((p) => !!p.bot)).toEqual([false, false, false, false, false, true]);
     expect(act(st, 'h', { type: 'start' })).toBeNull();
