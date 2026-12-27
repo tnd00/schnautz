@@ -100,10 +100,15 @@ const feldFunde = (page: Page): Promise<string[]> =>
     });
     const w = document.querySelector<HTMLElement>('#center .rofig .card')?.offsetWidth;
     if (w && w < 16) out.push(`Karten im Feld nur ${w} px breit`);
-    for (const t of document.querySelectorAll('#opps > .opp > .tag, #opps > .opp .tag')) {
+    // Nur am Handy schneidet der Tisch ab
+    const T = document.querySelector('#table')!;
+    const tisch = getComputedStyle(T).overflowY === 'visible' ? -Infinity : box(T).top;
+    for (const t of document.querySelectorAll('#opps > .opp .tag')) {
+      if (getComputedStyle(t).visibility === 'hidden') continue;
       const o = t.closest('.opp')!;
       const im = [...o.querySelectorAll('.botb, .ometa .avi')].map(box);
       if (im.some((x) => cut(box(t), x))) out.push(`Etikett „${t.textContent}“ liegt auf dem Zeichen`);
+      if (box(t).top < tisch) out.push(`Etikett „${t.textContent}“ oben ${tisch - box(t).top} px abgeschnitten`);
     }
     const M = box(document.querySelector('#me')!);
     const hand = [...document.querySelectorAll('#me .rohand .card')].map(box);
@@ -224,6 +229,13 @@ async function missReste(page: Page, sizes: string[]): Promise<void> {
             if (l < -0.5 || r > k.clientWidth + 0.5)
               out.push(`${o.dataset.pid}: „${x.textContent}“ bei ${l} bis ${r} von ${k.clientWidth}`);
           }
+        }
+        // Nur am Handy schneidet der Tisch ab
+        const T = document.querySelector('#table')!;
+        const tisch = getComputedStyle(T).overflowY === 'visible' ? -Infinity : T.getBoundingClientRect().top;
+        for (const t of document.querySelectorAll('#opps > .opp .tag')) {
+          const fehlt = tisch - t.getBoundingClientRect().top;
+          if (fehlt > 0) out.push(`Etikett „${t.textContent}“ oben ${fehlt} px abgeschnitten`);
         }
         const zeile = document.querySelector('#me .mehead')!.getBoundingClientRect();
         const leiste = document.querySelector('.peek')!.getBoundingClientRect();

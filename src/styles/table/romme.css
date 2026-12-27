@@ -196,10 +196,12 @@
     }
   }
 
-  /* Auf ganz kurzen Handys lag „noch eine Karte“ auf KI-Zeichen und Name */
+  /* Auf ganz kurzen Handys lag „noch eine Karte“ auf KI-Zeichen und Name. Flacher statt nur höher, sonst schneidet
+   * der Tisch es oben an */
   @media (max-width: 960px) and (max-height: 600px) {
     & .opp .tag {
-      top: -13px;
+      top: -11px;
+      padding-block: 1px;
     }
   }
 }
