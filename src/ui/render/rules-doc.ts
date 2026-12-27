@@ -148,6 +148,7 @@ const HOME: Record<string, string[]> = {
   five: ['Angreifen und nachlegen'],
   deck: ['Geben und Trumpf'],
   six: ['Geben und Trumpf'],
+  cheat: ['Schummeln'],
   // Spicker
   target: ['Ende'],
   open: ['Dein Zug'],
@@ -389,6 +390,17 @@ function rulesDurak(R: DkRules): Secs {
           'Weiterschieben',
           'Weiterschieben ist ein Schalter in den Einstellungen und normalerweise aus. Ist es an, darf der Verteidiger vor dem ersten Schlag den gleichen Wert dazulegen. Dann muss die nächste Person alles abwehren.',
         ),
+    ...(R.cheat
+      ? [
+          sec(
+            'Schummeln',
+            'Beim Nachlegen und beim Schlagen geht auch eine Karte, die nicht passt. Tippe sie zweimal an oder zieh sie auf den Tisch. Beim Eröffnen und Weiterschieben bleibt ihr ehrlich.',
+            'Kommt dir eine Karte faul vor, tippe sie auf dem Tisch an. Stimmt es, geht sie zurück auf die Hand. Wer sie nachgelegt hat, legt in diesem Angriff nichts mehr nach. Wer damit geschlagen hat, nimmt auf.',
+            'Liegst du daneben, glaubt dir in diesem Angriff niemand mehr und nachlegen darfst du auch nicht mehr. Bevor ein Angriff vom Tisch geht, bleibt er immer kurz liegen, damit alle noch einmal hinsehen können.',
+            'Um Coins wird nie geschummelt.',
+          ),
+        ]
+      : []),
     sec(
       'Wer anfängt',
       'In der ersten Partie greift an, wer den niedrigsten Trumpf hat. Hat niemand einen, entscheidet der Zufall. Danach wird der Durak der letzten Partie zuerst angegriffen, von der Person rechts von ihm. Strafe muss sein.',

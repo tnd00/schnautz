@@ -32,3 +32,19 @@ export const botRand = (rng?: Rng): number => (rng ? rng() : Math.random());
 
 /** Ganzzahliges Rauschen im Bereich [-n, n]. */
 export const botNoise = (rng: Rng | undefined, n: number): number => (n ? Math.round((botRand(rng) * 2 - 1) * n) : 0);
+
+/** Stabiler Zufall aus einem Text, damit dieselbe Frage im selben Zug dieselbe Antwort gibt. */
+export function hash01(s: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  // Endmischung (murmur3), sonst ändert ein anderes letztes Zeichen das Ergebnis kaum
+  h ^= h >>> 16;
+  h = Math.imul(h, 0x85ebca6b);
+  h ^= h >>> 13;
+  h = Math.imul(h, 0xc2b2ae35);
+  h ^= h >>> 16;
+  return (h >>> 0) / 4294967296;
+}

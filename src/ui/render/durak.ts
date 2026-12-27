@@ -10,11 +10,14 @@ import { SUIT_SYM } from '../../game/constants';
 import {
   dkAttackError,
   dkAttackers,
+  dkCatchError,
+  dkCheatable,
   dkCount,
   dkLive,
   dkLow,
   dkNextTarget,
   dkOpen,
+  dkOwner,
   dkRoom,
   dkShowCard,
   dkShowError,
@@ -78,6 +81,7 @@ export function dkRole(v: View): DkRole {
   if (!D || v.phase !== 'play') return 'none';
   if (!(App.me in D.P)) return 'none';
   if (!dkLive(v, App.me)) return 'done';
+  if (D.end) return 'wait';
   if (App.me === D.def) return D.take ? 'taking' : dkOpen(D).length ? 'defend' : 'wait';
   if (!D.table.length) return App.me === D.att ? 'lead' : 'wait';
   return dkAttackers(v).includes(App.me) ? 'throw' : 'wait';
@@ -101,6 +105,19 @@ export function dkCanPass(v: View): boolean {
 export function dkMustPass(v: View): boolean {
   const hand = dkMine(v);
   return !!hand?.length && dkCanPass(v) && hand.every((c) => dkAttackError(v, App.me, [c]));
+}
+
+/** Warum diese Handkarte gerade nicht geht, als Satz an der Karte. Mit „Schummeln“ sagt er, was der zweite Tipp tut. */
+export function dkHandWhy(v: View, c: Card): { why: Reject | null; cheat: boolean } {
+  const cheat = dkCheatable(v, App.me, c);
+  return { why: cheat ? rj('dk.cheat') : dkWhyNot(v, App.me, c), cheat };
+}
+
+/** Schummeln: Wen ein Tipp auf diese Tischkarte beschuldigt, sonst null. Mit gewählter Handkarte heißt er Schlagen. */
+export function dkAccused(v: View, c: Card): string | null {
+  const D = v.dk;
+  if (!D || dkCatchError(v, App.me, c) || (dkRole(v) === 'defend' && dkSelected(v).idx.length)) return null;
+  return dkOwner(D, c);
 }
 
 /** Offene Angriffe, die diese Karte schlagen kann (Tischindizes). */
@@ -205,37 +222,46 @@ function dkCenter(v: View): CenterModel | null {
     trumpCard;
   const pairs = D.table
     .map((p, i) => {
+      const cardOf = (c: Card, k: 0 | 1): string => {
+        const of = dkAccused(v, c);
+        const cls = k ? 'dkd' : 'dka';
+        return cardHTML(
+          c,
+          of
+            ? { key: `mid:${c}`, cls, act: 'dkcatch', i: i * 2 + k, say: DK_TABLE.accuse(nameOf(v, of)) }
+            : { key: '', cls },
+        );
+      };
+      // Wo ein Tipp beschuldigt, sind die Karten die Knöpfe, sonst das Paar. Ziehen geht weiter aufs Paar
       const pick = role === 'defend' && !p.d;
       const cls = ['dkpair', p.d ? 'beaten' : 'open', targets.includes(i) && 'target', App.ds.pair === i && 'chosen']
         .filter(Boolean)
         .join(' ');
-      const attrs = pick
-        ? ` data-act="dkt" role="button" tabindex="0" data-fk="pair:${esc(p.a)}" data-drop="pair"`
-        : '';
-      return (
-        `<div class="${cls}" data-i="${i}"${attrs}>` +
-        cardHTML(p.a, { key: '', cls: 'dka' }) +
-        (p.d ? cardHTML(p.d, { key: '', cls: 'dkd' }) : '') +
-        '</div>'
-      );
+      const attrs = !pick
+        ? ''
+        : ` data-drop="pair"` +
+          (dkAccused(v, p.a) ? '' : ` data-act="dkt" role="button" tabindex="0" data-fk="pair:${esc(p.a)}"`);
+      return `<div class="${cls}" data-i="${i}"${attrs}>` + cardOf(p.a, 0) + (p.d ? cardOf(p.d, 1) : '') + '</div>';
     })
     .join('');
   const room = dkRoom(D);
   const over = v.phase !== 'play';
   const info = over
     ? ''
-    : !D.table.length
-      ? DK_UI.upTo(num(D.limit))
-      : D.take
-        ? DK_UI.takeInfo(W(v, D.def), D.def === App.me, room)
-        : room
-          ? DK_UI.room(room)
-          : DK_UI.full;
+    : D.end
+      ? DK_TABLE.look
+      : !D.table.length
+        ? DK_UI.upTo(num(D.limit))
+        : D.take
+          ? DK_UI.takeInfo(W(v, D.def), D.def === App.me, room)
+          : room
+            ? DK_UI.room(room)
+            : DK_UI.full;
   // Zusatzregel: Wer den kleinsten Trumpf hat, tauscht ihn mit einem Tipp auf den Stapel
   const swap = !dkSixError(v, App.me);
   const none = `<div class="emptyslot">${over ? DK_UI.over : DK_UI.attackHere}</div>`;
   // Wer greift wen an, beim Aufnehmen nennt die Zeile den Namen schon
-  const dir = over || D.take ? '' : `${dirHTML(v, D)} · `;
+  const dir = over || D.take || D.end ? '' : `${dirHTML(v, D)} · `;
   return {
     cap: DK_UI.cap(suitHTML(ts), SUIT_NAME[ts]),
     label: DK_TABLE.center(SUIT_NAME[ts]),
@@ -384,6 +410,10 @@ export function dkStatus(v: View): Status {
       break;
     case 'wait':
     case 'none': {
+      if (D.end) {
+        st = { main: DK_TABLE.look, sub: '', tone: 'calm' };
+        break;
+      }
       // Ich verteidige und habe alles geschlagen: Jetzt dürfen die anderen noch nachlegen oder passen
       if (D.def === App.me && D.table.length && !dkOpen(D).length) {
         st = { main: DK_STATUS.beatenMine, sub: waitSub(v, waiting), tone: 'calm' };
@@ -568,7 +598,7 @@ function dkMe(v: View): MeModel | MeOut | null {
   const tappable = acting || role === 'wait' || role === 'taking';
   const cards: HandCard[] = hand.map((c, i) => {
     // Dieselbe Prüfung wie beim Host: Nachlegen nach dkAttackError, Verteidigen mit Schlagen oder Weiterschieben
-    const why = tappable ? dkWhyNot(v, App.me, c) : null;
+    const why = tappable ? dkHandWhy(v, c).why : null;
     const trump = suitOf(c) === ts;
     return {
       c,

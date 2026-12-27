@@ -587,6 +587,30 @@ exports[`Verlauf aus dem Textkatalog > rendert jede Logart wortgleich zur Fassun
     "",
     "Bito! <b>Lena</b> wehrt alles ab, 6 Karten gehen auf den Bito-Stapel.",
   ],
+  "dkcatch {"k":"dkcatch","p":"a","c":"H6","to":"b","tn":"Tom & Jo","ok":false} aus Sicht von a (shithead)": [
+    "",
+    "<b>Du</b> beschuldigst <b>Tom &amp; Jo</b>, aber <span class="cs r">♥6</span> lag zu Recht da.",
+  ],
+  "dkcatch {"k":"dkcatch","p":"a","c":"H6","to":"b","tn":"Tom & Jo","ok":false} aus Sicht von b (shithead)": [
+    "",
+    "<b>Lena</b> beschuldigt dich, aber <span class="cs r">♥6</span> lag zu Recht da.",
+  ],
+  "dkcatch {"k":"dkcatch","p":"a","c":"H6","to":"b","tn":"Tom & Jo","ok":false} aus Sicht von o (shithead)": [
+    "",
+    "<b>Lena</b> beschuldigt <b>Tom &amp; Jo</b>, aber <span class="cs r">♥6</span> lag zu Recht da.",
+  ],
+  "dkcatch {"k":"dkcatch","p":"a","c":"H6","to":"b","tn":"Tom & Jo","ok":true,"back":"HK"} aus Sicht von a (shithead)": [
+    "",
+    "<b>Du</b> erwischst <b>Tom &amp; Jo</b> beim Schummeln. <span class="cs r">♥6</span> geht zurück.",
+  ],
+  "dkcatch {"k":"dkcatch","p":"a","c":"H6","to":"b","tn":"Tom & Jo","ok":true,"back":"HK"} aus Sicht von b (shithead)": [
+    "",
+    "<b>Lena</b> erwischt dich beim Schummeln. <span class="cs r">♥6</span> geht zurück.",
+  ],
+  "dkcatch {"k":"dkcatch","p":"a","c":"H6","to":"b","tn":"Tom & Jo","ok":true,"back":"HK"} aus Sicht von o (shithead)": [
+    "",
+    "<b>Lena</b> erwischt <b>Tom &amp; Jo</b> beim Schummeln. <span class="cs r">♥6</span> geht zurück.",
+  ],
   "dkdeal {"k":"dkdeal","trump":"H6","att":"a","def":"b","prev":true} aus Sicht von a (shithead)": [
     "big",
     "Trumpf ist <span class="cs r">♥6</span>. 🤡 <b>Tom &amp; Jo</b> war letztes Mal der Durak und kriegt als Erstes eins drauf. <b>Du</b> greifst an.",

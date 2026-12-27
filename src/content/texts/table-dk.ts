@@ -50,6 +50,10 @@ export const DK_TABLE = {
   }),
   /** Tipp auf den Stapel: kleinster Trumpf gegen die offene Karte */
   swap: (give: string, got: string): string => `${give} gegen ${got} tauschen`,
+  /** Schummeln: hinter dem Namen einer Karte auf dem Tisch, `name` hat sie gelegt */
+  accuse: (name: string): string => `ein Tipp beschuldigt ${name}`,
+  /** Schummeln: Der Angriff ist fertig und bleibt noch kurz liegen */
+  look: 'Letzter Blick. War da was faul?',
   /** Stempel auf dem Bito-Stapel */
   bito: 'Bito!',
   /** Einmal pro Partie, wenn der Stapel leer ist (mittel) */

@@ -73,6 +73,19 @@ export const DK_UI = {
   bito: { text: 'wehrt alles ab', mine: 'wehrst alles ab' },
   bitoBig: (name: string, me: boolean): string => `Bito! ${name} ${me ? 'wehrst' : 'wehrt'} alles ab.`,
   bitoSub: (n: number): string => `${n} Karten gehen auf den Bito-Stapel.`,
+  /** Schummeln: beim Schummeln erwischt, `to` ist der Name oder „dich“ */
+  caughtTitle: 'Ertappt!',
+  caught: (to: string, card: string): { text: string; mine: string } => ({
+    text: `erwischt ${to} mit ${card}`,
+    mine: `erwischst ${to} mit ${card}`,
+  }),
+  caughtSub: (by: string, byMe: boolean, to: string, card: string): string =>
+    `${by} ${byMe ? 'hast' : 'hat'} ${to} mit ${card} erwischt.`,
+  /** Schummeln: Die Karte lag zu Recht da */
+  accused: (to: string): { text: string; mine: string } => ({
+    text: `beschuldigt ${to}. Alles sauber`,
+    mine: `beschuldigst ${to}. Alles sauber`,
+  }),
   out: (place: number): { text: string; mine: string } => ({
     text: `ist fertig auf Platz ${place}`,
     mine: `bist fertig auf Platz ${place}`,

@@ -201,6 +201,7 @@ function perform(st: State, pid: string, a: Action, rng: Rng | undefined, auto: 
         const bad =
           next.open && openRulesReject(next, st.game, vis ? OPEN_RULES_MAX : 0, st.rules.open ? st.rules : undefined);
         if (bad) return bad;
+        if (next.stake && next.dk.cheat && st.game === 'durak') return rj('dk.cheatStake');
         // Freier Chat von vorher bleibt nicht für Fremde stehen
         if (next.open && !st.rules.open) st.log = st.log.filter((e) => e.k !== 'chat' || e.bot);
         // W90: Bereit war man für den alten Einsatz

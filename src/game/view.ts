@@ -110,6 +110,9 @@ export function viewFor(st: State, pid: string, ownKnow = false): View {
       P[id] = reveal || id === pid ? h : h.length;
     });
     dk = { ...D, deck: D.deck.length, P };
+    // Schummeln: Was falsch liegt, weiß nur der Gastgeber. Auch er sieht es an seinem Tisch nicht
+    delete (dk as { fake?: unknown }).fake;
+    if (D.end) dk.end = { id: D.end.id };
   }
   let cb: CbView | null = null;
   if (copy.cb) {

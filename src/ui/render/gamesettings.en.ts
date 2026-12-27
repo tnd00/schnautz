@@ -106,7 +106,7 @@ export function ruleDefs(r: Rules, g: GameKind): RuleDef[] {
     }
     case 'durak': {
       const dr: DkRules = r.dk ?? DEFAULT_RULES.dk;
-      const d = (key: 'near' | 'five' | 'show' | 'six', label: string, sub: string): RuleDef => ({
+      const d = (key: 'near' | 'five' | 'show' | 'six' | 'cheat', label: string, sub: string): RuleDef => ({
         attr: 'dkrule',
         key,
         on: dr[key],
@@ -143,6 +143,8 @@ export function ruleDefs(r: Rules, g: GameKind): RuleDef[] {
           'Swap the lowest trump',
           'Whoever has the lowest trump swaps it any time for the face-up card under the deck',
         ),
+        // Um Coins wird nicht geschummelt (dkCheats)
+        ...(r.stake ? [] : [d('cheat', 'Cheating', "Play what doesn't fit. If someone catches you, you take it back")]),
       ];
     }
     case 'cabo': {

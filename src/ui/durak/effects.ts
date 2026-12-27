@@ -6,7 +6,7 @@ import { cardWord } from '../cards';
 import { DK_TABLE } from '../../content/texts/table-dk';
 import { DK_UI } from '../../content/texts/ui-dk-cb-pa';
 import { esc, listJoin, num } from '../dom';
-import { boomFx, emit, panelFor } from '../feedback';
+import { boomFx, emit, panelFor, shakePanel } from '../feedback';
 import { cueOf, type Cue, type LevelCtx } from '../levels';
 import { nameOf } from '../helpers';
 import { sfx } from '../sound';
@@ -57,6 +57,23 @@ export function durakEffect(c: LevelCtx, e0: LogEntry): void {
         sub: DK_TABLE.pushedSub(N(e.p, e.name), e.show && cardWord(e.show)),
         sfx: 'transfer',
         taunt: taunt('dkTransferOnMe', { name: nameOf(v, e.p, e.name) }, e.n),
+        ms: 1800,
+      });
+      return;
+    }
+    case 'dkcatch': {
+      const to = whomText(e.to, e.tn);
+      shakePanel(e.ok ? e.to : e.p);
+      emit(cue, {
+        pid: e.p,
+        to: e.to,
+        ...(e.ok ? DK_UI.caught(to, cardWord(e.c)) : DK_UI.accused(to)),
+        icon: '🤥',
+        tone: 'red',
+        title: DK_UI.caughtTitle,
+        sub: DK_UI.caughtSub(N(e.p, e.name), mine, whom(e.to, e.tn), cardWord(e.c)),
+        ...(e.ok ? {} : { miss: true }),
+        sfx: e.ok ? 'snap' : 'nope',
         ms: 1800,
       });
       return;

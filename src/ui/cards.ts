@@ -150,7 +150,10 @@ export function cardHTML(c?: Card | null, o: CardOpts | string = '', attrs = '')
 function optsHTML(c: Card | null, o: CardOpts): string {
   const cls = `card${c ? (isRed(suitOf(c)) ? ' red' : '') : ' back'}${o.cls ? ` ${o.cls}` : ''}${o.sel ? ' sel' : ''}${o.dim ? ' dim' : ''}`;
   const name = c
-    ? cardName(c) + (o.trump ? TABLE.trump : '') + (o.value != null ? TABLE.points(o.value) : '')
+    ? cardName(c) +
+      (o.trump ? TABLE.trump : '') +
+      (o.value != null ? TABLE.points(o.value) : '') +
+      (o.say ? `, ${o.say}` : '')
     : (o.backName ?? (o.act ? TABLE.back : ''));
   let a = o.key ? ` data-fk="${esc(o.key)}"` : '';
   if (o.act) a += ` data-act="${o.act}" role="button" tabindex="${o.tab ?? 0}" aria-pressed="${!!o.sel}"`;

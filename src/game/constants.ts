@@ -35,7 +35,7 @@ export const DEFAULT_RULES: Readonly<Rules> = {
     nine: false,
     luck: false,
   },
-  dk: { transfer: false, deck: 0, near: false, five: false, show: false, six: false },
+  dk: { transfer: false, deck: 0, near: false, five: false, show: false, six: false, cheat: false },
   cb: {
     target: 100,
     snap: false,
@@ -153,6 +153,8 @@ export const SOUND_HOST_WINDOW_MS = 2100;
 export const SH_WIN_MS = 2000;
 /** Dasselbe mit „Mehr Zeit“ (`sh.slow`) */
 export const SH_WIN_SLOW_MS = 5000;
+/** Durak mit „Schummeln“: so lange liegt ein fertiger Angriff noch zum Hinsehen, immer, sonst verriete es den Betrug */
+export const DK_LOOK_MS = 2500;
 export const shWinMs = (r: Pick<Rules, 'sh'>): number => (r.sh?.slow ? SH_WIN_SLOW_MS : SH_WIN_MS);
 /** Höchstzahl am Tisch je Spiel. */
 /** Alle vier Spiele gehen mit 2 bis 8 Leuten (Shithead bis 2.5 mit bis zu 10) */

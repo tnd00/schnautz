@@ -282,7 +282,7 @@ const SH_BOOL_RULES = [
   'nine',
   'luck',
 ] as const;
-const DK_BOOL_RULES = ['transfer', 'near', 'five', 'show', 'six'] as const;
+const DK_BOOL_RULES = ['transfer', 'near', 'five', 'show', 'six', 'cheat'] as const;
 const CB_BOOL_RULES = [
   'snap',
   'open',

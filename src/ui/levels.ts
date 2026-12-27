@@ -372,6 +372,9 @@ function cueRaw(e: LogEntry, c: LevelCtx): Cue | null {
       return null;
     case 'dksix':
       return MID;
+    case 'dkcatch':
+      // Endet die Partie im selben Schub, gehört die Bühne der Enthüllung
+      return e.ok && !ending('dkend') ? BIG : MID;
     case 'dktransfer':
       // Endet die Partie im selben Schub, bleibt es mittel: Ein neues Großes verschöbe die Enthüllung
       return e.to === c.me && !mine && !ending('dkend') ? withTaunt(BIG, true) : MID;

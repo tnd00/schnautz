@@ -50,6 +50,10 @@ function step(st: State, rng: Rng): Move | null {
     const m: Move = { pid: st.host, a: { type: 'shunlock', id: st.sh.win.id } };
     return act(st, m.pid, m.a, rng) ? null : m;
   }
+  if (st.dk?.end) {
+    const m: Move = { pid: st.host, a: { type: 'dkunlock', id: st.dk.end.id } };
+    return act(st, m.pid, m.a, rng) ? null : m;
+  }
   for (const p of st.players) {
     // Auch für Menschen mit ihrem eigenen Wissen, die Kopie verlässt den Host nie
     const a = botDecide(viewFor(st, p.id, true), rng, 'normal');

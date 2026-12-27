@@ -90,6 +90,7 @@ export function playOut(st: State, rng: Rng, stop?: (st: State) => boolean): voi
   for (let guard = 0; st.phase !== 'over' && guard < 20000; guard++) {
     if (stop?.(st)) return;
     if (st.sh?.win?.lock) act(st, st.host, { type: 'shunlock', id: st.sh.win.id }, rng);
+    if (st.dk?.end) act(st, st.host, { type: 'dkunlock', id: st.dk.end.id }, rng);
     let moved = false;
     for (const p of st.players) {
       const a = botDecide(viewFor(st, p.id), rng, 'normal');
@@ -210,6 +211,13 @@ export const REJECT_SAMPLES: Readonly<Record<RejectCode, RejectArgs | undefined>
   'dk.sixOff': undefined,
   'dk.sixNone': undefined,
   'dk.sixGone': undefined,
+  'dk.cheat': undefined,
+  'dk.cheatOff': undefined,
+  'dk.cheatStake': undefined,
+  'dk.look': undefined,
+  'dk.off': undefined,
+  'dk.hush': undefined,
+  'dk.ownCard': undefined,
   'cb.peekOver': undefined,
   'cb.pickTwo': { n: 2 },
   'cb.peeking': undefined,
@@ -519,6 +527,7 @@ export function dropStates(
   for (let step = 0; st.phase !== 'over' && out.length < max && step < 5000; step++) {
     if (step % every === 0) for (const p of st.players) out.push({ st: structuredClone(st), me: p.id });
     if (st.sh?.win?.lock) act(st, st.host, { type: 'shunlock', id: st.sh.win.id }, rng);
+    if (st.dk?.end) act(st, st.host, { type: 'dkunlock', id: st.dk.end.id }, rng);
     let moved = false;
     for (const p of st.players) {
       const a = botDecide(viewFor(st, p.id), rng, 'normal');

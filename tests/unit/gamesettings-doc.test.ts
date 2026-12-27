@@ -67,7 +67,7 @@ const KEYS: Record<GameKind, string[]> = {
     'sh.luck',
     'turnSecs',
   ],
-  durak: ['dk.deck', 'dk.transfer', 'dk.near', 'dk.five', 'dk.six', 'turnSecs'],
+  durak: ['dk.deck', 'dk.transfer', 'dk.near', 'dk.five', 'dk.six', 'dk.cheat', 'turnSecs'],
   cabo: [
     'cb.target',
     'cb.open',

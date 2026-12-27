@@ -93,6 +93,18 @@ export function dkFlights(prev: View, v: View, snap: DkSnap | null, fresh: LogEn
     if (p.d) fly(p.d, D.def, '.dkd');
   });
   if (mine && own) App.playRects = null;
+  // Schummeln: Ertappte Karten gehen zurück, dahin fliegen sie auch, wenn der Angriff damit endet
+  const home = new Map<Card, string>();
+  fresh.forEach((e) => {
+    if (e.k !== 'dkcatch' || !e.ok) return;
+    home.set(e.c, e.to);
+    if (e.back) home.set(e.back, P.def);
+  });
+  home.forEach((id, c) => {
+    const r = snap.cards.get(c);
+    const to = id === App.me ? rectOf($opt('#me .dkhand') ?? panelFor(id)) : seatRect(id, w);
+    if (r) flyG(r, to, c, { pid: id, w: r.width, fade: true, dur: 480, spin: -10 });
+  });
   // Angriff vorbei: alles weg oder zu dem, der aufnimmt. Ab sechs Karten fliegt das Aufnehmen als ein Packen
   if (end && !D.table.length) {
     const pack = end.k === 'dkpickup' && num(end.cnt) >= 6;
@@ -105,6 +117,7 @@ export function dkFlights(prev: View, v: View, snap: DkSnap | null, fresh: LogEn
         : rectOf(end.p === App.me ? ($opt('#me .dkhand') ?? panelFor(App.me)) : panelFor(end.p));
     let k = 0;
     snap.cards.forEach((r, c) => {
+      if (home.has(c)) return;
       flyG(r, target, c, {
         ...slow?.(k === 0),
         pid: end.k === 'dkpickup' ? end.p : undefined,

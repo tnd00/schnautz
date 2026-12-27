@@ -9,7 +9,7 @@ import { hostAutoNext, nextFor, stopAutoNext } from './autonext';
 import { botChatter, botTick, fastOn, resetBots } from './bots';
 import { clockFor, hostClock, noteMemo, resetClock } from './clock';
 import { act, soundOk } from '../game/actions';
-import { EMOTE_HOST_WINDOW_MS, REMATCH_ANN_MS, shWinMs, TOSS_HOST_WINDOW_MS } from '../game/constants';
+import { DK_LOOK_MS, EMOTE_HOST_WINDOW_MS, REMATCH_ANN_MS, shWinMs, TOSS_HOST_WINDOW_MS } from '../game/constants';
 import { checkReady, lateReturn, quitPlayer } from '../game/flow';
 import {
   awaitReturn,
@@ -835,30 +835,40 @@ function hostOwnView(st: State): View {
   return v;
 }
 
+/** Was gerade für alle wartet: 4er-Sperre bei Shithead, Hinsehen bei Durak */
+function winOf(st: State): { id: number; until?: number } | null {
+  if (st.phase !== 'play') return null;
+  if (st.game === 'durak') return st.dk?.end ?? null;
+  return st.game === 'shithead' && st.sh?.win?.lock ? st.sh.win : null;
+}
+
 /**
  * Neuer Stapel: Die Person am Zug wartet kurz, damit alle ihre 4er reinwerfen können.
  * Die Sperre beginnt erst nach der Animation, die alle gerade sehen. Beim Vorspulen (nur noch KIs, Fertige dürfen
  * nicht reinwerfen) ist sie kurz. hostWin läuft vor botTick, deshalb fastOn statt des rohen Felds.
+ * Durak mit „Schummeln“ nimmt denselben Zeitgeber fürs Hinsehen am Ende eines Angriffs (`dk.end`).
  */
 function hostWin(st: State, fresh: LogEntry[]): void {
-  const w = st.game === 'shithead' && st.phase === 'play' ? st.sh?.win : null;
-  if (!w?.lock) {
+  const w = winOf(st);
+  if (!w) {
     resetHostTimers();
     return;
   }
   if (H.winId === w.id) return;
   if (!w.until || w.until < Date.now())
-    w.until = Date.now() + seqMsOf(fresh) + (fastOn(st) ? FAST.win : shWinMs(st.rules));
+    w.until =
+      Date.now() +
+      animFloor(st.game, fresh, seqMsOf(fresh)) +
+      (fastOn(st) ? FAST.win : st.game === 'durak' ? DK_LOOK_MS : shWinMs(st.rules));
   H.winId = w.id;
   if (H.winT) clearTimeout(H.winT);
   H.winT = setTimeout(
     () => {
       H.winT = null;
       const s2 = H.st;
-      const win = s2?.sh?.win;
-      if (!s2 || !win?.lock || win.id !== w.id) return;
+      if (!s2 || winOf(s2)?.id !== w.id) return;
       // Das Fenster schließt der Gastgeber für alle, kein eigener Zug (AFK)
-      act(s2, App.me, { type: 'shunlock', id: w.id }, undefined, true);
+      act(s2, App.me, { type: s2.game === 'durak' ? 'dkunlock' : 'shunlock', id: w.id }, undefined, true);
       hostCommit();
     },
     Math.max(0, w.until - Date.now()),

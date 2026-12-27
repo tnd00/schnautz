@@ -5,7 +5,7 @@
  * HTML ist (Status, Blatt), wird zu Klartext. Dazu die Tabelle, über die Tipps aus der App wieder zu Zügen werden.
  */
 import { suitOf } from '../../game/cards';
-import { dkCount, dkLow, dkRoom, dkTrump, dkWaiting, dkWhyNot } from '../../game/durak';
+import { dkCheats, dkCount, dkLow, dkRoom, dkTrump, dkWaiting } from '../../game/durak';
 import { dkDropOf, dkDropsFor } from '../../game/drop/durak';
 import { rj } from '../../game/reject';
 import type { Card, DkView, LogEntry, Player, View } from '../../game/types';
@@ -20,14 +20,16 @@ import { App } from '../../ui/app';
 import { cardName, cardWord } from '../../ui/cards';
 import { DK_FLY, dkSlowMs, ZER_SLOW_FLIGHT_MS } from '../../ui/ceremony-plan';
 import { num } from '../../ui/dom';
-import { dkButton, dkTapHand, dkTapTable, send } from '../../ui/durak/input';
+import { dkButton, dkCheat, dkSure, dkTapCatch, dkTapHand, dkTapTable, send } from '../../ui/durak/input';
 import { dkNudgeLit } from '../../ui/durak/nudge';
 import { nameOf, W } from '../../ui/helpers';
 import { calm } from '../../ui/prefs';
 import { lateOut } from '../../ui/render/marks';
 import {
+  dkAccused,
   dkBtnState,
   dkFrom,
+  dkHandWhy,
   dkMine,
   dkRole,
   dkSelected,
@@ -74,7 +76,12 @@ const tapHand =
   (v, t) => {
     const i = (dkMine(v) ?? []).indexOf(c);
     if (i < 0) return t.fail(v, rj('any.cardGone'));
-    const r = dkWhyNot(v, App.me, c);
+    const { why: r, cheat } = dkHandWhy(v, c);
+    // Die Warnung stand schon an der Karte (`trotzdem`), die App schickt nur den zweiten Tipp
+    if (cheat) {
+      t.mine(v.dk?.def === App.me ? 'dkdefend' : 'dkattack');
+      return dkCheat(v, i);
+    }
     if (r) return t.fail(v, r);
     t.mine('dkdefend');
     dkTapHand(i);
@@ -88,8 +95,24 @@ const tapPair =
     if (!D || i < 0) return t.fail(v, rj('any.cardGone'));
     if (D.table[i].d) return t.fail(v, rj('dk.beaten'));
     if (dkRole(v) !== 'defend') return t.fail(v, rj('dk.notDefender', { p: D.def }));
+    const sel = dkSelected(v);
+    if (sel.idx.length === 1 && dkCheats(v) && !dkTargets(v, sel.cards[0]).includes(i)) {
+      if (!dkSure(`${sel.cards[0]}>${i}`, () => t.fail(v, rj('dk.cheat')))) return;
+      t.mine('dkdefend');
+      return dkCheat(v, sel.idx[0], i);
+    }
     t.mine('dkdefend');
     dkTapTable(i);
+  };
+
+/** Schummeln: Ein Tipp auf eine Karte am Tisch beschuldigt, wer sie gelegt hat */
+const tapCatch =
+  (c: Card): Hit =>
+  (v, t) => {
+    const i = v.dk?.table.findIndex((p) => p.a === c || p.d === c) ?? -1;
+    if (i < 0) return t.fail(v, rj('any.cardGone'));
+    t.mine('dkcatch');
+    dkTapCatch(i * 2 + (v.dk?.table[i].d === c ? 1 : 0), true);
   };
 
 const press =
@@ -171,12 +194,12 @@ function handCards(v: View, hand: readonly Card[], built: Built): J[] {
   const ts = dkTrump(D);
   return hand.map((c, i) => {
     const id = `hand:${c}`;
-    const r = tappable ? dkWhyNot(v, App.me, c) : null;
+    const { why: r, cheat } = tappable ? dkHandWhy(v, c) : { why: null, cheat: false };
     if (tappable) built.hits.set(id, tapHand(c));
     // Wie der Adapter beim Ziehen: eine gewählte Karte nimmt alle gewählten mit
     const cards = sel.has(i) ? [...sel].map((j) => hand[j]) : [c];
     const ziele: J[] = [];
-    if (acting && !r) {
+    if (acting && (!r || cheat)) {
       for (const dst of dkDropsFor(v, App.me, { g: 'durak', cards })) {
         // W129: `schieben` steht nirgends sonst in der Szene, die App legt das Ziel beim Ziehen selbst hin. Eine App,
         // die es nicht kennt, übergeht es (v1.md, Rückfall), dann bleibt der Knopf
@@ -197,7 +220,14 @@ function handCards(v: View, hand: readonly Card[], built: Built): J[] {
     }
     return card(id, c, suitOf(c) === ts, {
       ...(tappable
-        ? { tap: { ok: !r, ...(r ? { grund: why(v, r) } : {}), ...(acting && !r ? { leuchten: true } : {}) } }
+        ? {
+            tap: {
+              ok: !r,
+              ...(r ? { grund: why(v, r) } : {}),
+              ...(cheat ? { trotzdem: true } : {}),
+              ...(acting && !r ? { leuchten: true } : {}),
+            },
+          }
         : {}),
       ...(sel.has(i) ? { wahl: true } : {}),
       ...(acting && r ? { blass: true } : {}),
@@ -227,29 +257,40 @@ function middle(v: View, built: Built): J {
   const swap = dkBtnState(v, 'dksix').ok;
   if (swap) built.hits.set('deck', press('dksix'));
   const felder = D.table.map((p, i) => {
-    const pick = role === 'defend' && !p.d;
     const id = `pair:${p.a}`;
-    if (pick) built.hits.set(id, tapPair(p.a));
+    // Schummeln: Wo ein Tipp beschuldigt, trägt jede Karte ihr eigenes `tap` und das Feld keins
+    const teil = (c: Card): J => {
+      const of = dkAccused(v, c);
+      if (of) built.hits.set(`tisch:${c}`, tapCatch(c));
+      const sag = of && `${cardName(c)}, ${DK_TABLE.accuse(nameOf(v, of))}`;
+      return card(`tisch:${c}`, c, suitOf(c) === ts, sag ? { sag, tap: { ok: true } } : {});
+    };
+    const blame = p.d ? null : dkAccused(v, p.a);
+    const pick = role === 'defend' && !p.d;
+    const tap = pick && !blame;
+    if (tap) built.hits.set(id, tapPair(p.a));
     return {
       id,
-      teile: [
-        card(`tisch:${p.a}`, p.a, suitOf(p.a) === ts),
-        ...(p.d ? [card(`tisch:${p.d}`, p.d, suitOf(p.d) === ts)] : []),
-      ],
-      ...(pick ? { tap: { ok: true, ...(targets.includes(i) ? { leuchten: true } : {}) }, ziel: true } : {}),
+      teile: [teil(p.a), ...(p.d ? [teil(p.d)] : [])],
+      ...(tap ? { tap: { ok: true, ...(targets.includes(i) ? { leuchten: true } : {}) } } : {}),
+      ...(pick ? { ziel: true } : {}),
       ...(App.ds.pair === i ? { wahl: true } : {}),
-      sag: p.d ? TISCH.beaten(cardName(p.a), cardName(p.d)) : TISCH.open(cardName(p.a)),
+      sag:
+        (p.d ? TISCH.beaten(cardName(p.a), cardName(p.d)) : TISCH.open(cardName(p.a))) +
+        (blame ? `, ${DK_TABLE.accuse(nameOf(v, blame))}` : ''),
     };
   });
   const info = over
     ? ''
-    : !D.table.length
-      ? DK_UI.upTo(D.limit)
-      : D.take
-        ? DK_UI.takeInfo(W(v, D.def), D.def === App.me, dkRoom(D))
-        : dkRoom(D)
-          ? DK_UI.room(dkRoom(D))
-          : DK_UI.full;
+    : D.end
+      ? DK_TABLE.look
+      : !D.table.length
+        ? DK_UI.upTo(D.limit)
+        : D.take
+          ? DK_UI.takeInfo(W(v, D.def), D.def === App.me, dkRoom(D))
+          : dkRoom(D)
+            ? DK_UI.room(dkRoom(D))
+            : DK_UI.full;
   return {
     titel: trump,
     trumpf: ts,
@@ -346,6 +387,29 @@ function zeigen(fresh: readonly LogEntry[]): Kino | undefined {
   return schritte.length ? { dauerMs: SHOW_MS, schritte } : undefined;
 }
 
+/** Schummeln: Ertappte Karten gehen sichtbar zurück, fremde Hände stehen in der Szene nur als Zahl */
+const BACK_MS = 480;
+function zurueck(prev: View, fresh: readonly LogEntry[]): Kino | undefined {
+  if (calm()) return undefined;
+  const def = prev.dk?.def;
+  const schritte = fresh.flatMap((e) =>
+    e.k === 'dkcatch' && e.ok ? [{ c: e.c, to: e.to }, ...(e.back && def ? [{ c: e.back, to: def }] : [])] : [],
+  );
+  if (!schritte.length) return undefined;
+  return {
+    dauerMs: BACK_MS,
+    schritte: schritte.map(({ c, to }) => ({
+      art: 'bewegen',
+      beiMs: 0,
+      dauerMs: BACK_MS,
+      teile: [`tisch:${c}`],
+      bild: [faceOf(c)],
+      von: 'table',
+      nach: `${to}:hand`,
+    })),
+  };
+}
+
 /**
  * Letzter Angriff der Partie in Zeitlupe (dkFlights am Web-Tisch): Alles vom Tisch fliegt zum Bito oder zu dem, der
  * aufnimmt. Was erst in diesem Schub gelegt wurde, lag nie auf dem Tisch und kommt vom Platz der Person.
@@ -353,7 +417,7 @@ function zeigen(fresh: readonly LogEntry[]): Kino | undefined {
 function kino(prev: View, v: View, fresh: readonly LogEntry[]): Kino | undefined {
   const end = fresh.find((e) => e.k === 'dkbito' || e.k === 'dkpickup');
   const dauerMs = App.zerHide && !calm() ? dkSlowMs(fresh, ffwdInLog(v.log)) : 0;
-  if (!dauerMs || !end) return zeigen(fresh);
+  if (!dauerMs || !end) return zurueck(prev, fresh) ?? zeigen(fresh);
   const nach = end.k === 'dkbito' ? 'counter' : `${end.p}:hand`;
   const lay = (prev.dk?.table ?? []).flatMap((p) => (p.d ? [p.a, p.d] : [p.a]));
   const late = fresh.flatMap((e) =>

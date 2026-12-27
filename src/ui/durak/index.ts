@@ -10,7 +10,7 @@ import { registerUI } from '../game-ui';
 import { dkSpec, type DkBtn } from '../render/durak';
 import { durakEffect } from './effects';
 import { dkFlights, dkSnap } from './flights';
-import { dkButton, dkSyncSelection, dkTapHand, dkTapTable } from './input';
+import { dkButton, dkSyncSelection, dkTapCatch, dkTapHand, dkTapTable } from './input';
 
 /** Tipps am Durak-Tisch, wie bisher in src/ui/events.ts onAction */
 function dkTap(a: string, t: HTMLElement): boolean {
@@ -20,6 +20,9 @@ function dkTap(a: string, t: HTMLElement): boolean {
       return true;
     case 'dkt':
       dkTapTable(Number(t.dataset.i));
+      return true;
+    case 'dkcatch':
+      dkTapCatch(Number(t.dataset.i));
       return true;
     case 'dkgo':
     case 'dkbeat':

@@ -35,7 +35,7 @@ registerBot('romme', botRomme);
 const NEU: Readonly<Record<GameKind, readonly string[]>> = {
   schnautz: ['oneSwim', 'low21', 'noPass'],
   shithead: ['sh.nine', 'sh.luck'],
-  durak: ['dk.deck=24', 'dk.deck=36', 'dk.deck=52', 'dk.near', 'dk.five', 'dk.show', 'dk.six'],
+  durak: ['dk.deck=24', 'dk.deck=36', 'dk.deck=52', 'dk.near', 'dk.five', 'dk.show', 'dk.six', 'dk.cheat'],
   cabo: ['cb.rounds', 'cb.among', 'cb.fifth'],
   pasch: ['pa.save', 'pa.served', 'pa.low'],
   schocken: ['sc.doof', 'sc.ones', 'sc.nine', 'sc.three', 'sc.hand', 'sc.halves=1', 'sc.halves=2'],

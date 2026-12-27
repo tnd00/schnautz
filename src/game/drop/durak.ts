@@ -7,7 +7,17 @@
 import { dkBeats } from '../cards';
 import { DK_MAX_ATTACK } from '../constants';
 import type { DragKey, DropKey, DropResult } from '../drop';
-import { dkAttackError, dkAttackers, dkLive, dkNextTarget, dkOpen, dkTransferError, dkTrump, dkWhyNot } from '../durak';
+import {
+  dkAttackError,
+  dkAttackers,
+  dkCheatable,
+  dkLive,
+  dkNextTarget,
+  dkOpen,
+  dkTransferError,
+  dkTrump,
+  dkWhyNot,
+} from '../durak';
 import { rj, type Reject } from '../reject';
 import type { Card, View } from '../types';
 
@@ -21,6 +31,7 @@ export function dkRoleOf(v: View, me: string): 'lead' | 'throw' | 'defend' | 'ta
   const D = v.dk;
   if (!D || v.phase !== 'play' || !(me in D.P)) return 'none';
   if (!dkLive(v, me)) return 'done';
+  if (D.end) return 'wait';
   if (me === D.def) return D.take ? 'taking' : dkOpen(D).length ? 'defend' : 'wait';
   if (!D.table.length) return me === D.att ? 'lead' : 'wait';
   return dkAttackers(v).includes(me) ? 'throw' : 'wait';
@@ -41,9 +52,17 @@ function idxOf(v: View, me: string, cards: readonly Card[]): number[] | null {
 
 const ACTING = new Set(['lead', 'throw', 'defend']);
 
+/** Schummeln geht beim Ziehen direkt, aber nur mit einer Karte, die gerade nirgends passt. */
+const cheat = (v: View, me: string, cards: readonly Card[]): { f: true } | null =>
+  cards.length === 1 && dkCheatable(v, me, cards[0]) ? { f: true } : null;
+
 /** Ziehbar, wer handeln kann, mit eigenen Karten, die nicht ausgegraut sind. Ausgegraute bleiben ein Tipp mit Grund. */
 export function dkCanDrag(v: View, me: string, src: DkDragKey): boolean {
-  return ACTING.has(dkRoleOf(v, me)) && !!idxOf(v, me, src.cards) && src.cards.every((c) => !dkWhyNot(v, me, c));
+  return (
+    ACTING.has(dkRoleOf(v, me)) &&
+    !!idxOf(v, me, src.cards) &&
+    (src.cards.every((c) => !dkWhyNot(v, me, c)) || !!cheat(v, me, src.cards))
+  );
 }
 
 const no = (r: Reject): DropResult => ({ ok: false, r });
@@ -55,13 +74,14 @@ export function dkDropOf(v: View, me: string, src: DkDragKey, dst: DropKey): Dro
   const cards = [...src.cards];
   const n = cards.length;
   const role = dkRoleOf(v, me);
+  const f = cheat(v, me, cards);
   if (role === 'lead' || role === 'throw') {
     if (dst.z !== 'table') return no(rj('any.noDrop'));
     const err = dkAttackError(v, me, cards);
-    if (err) return no(err);
+    if (err && !f) return no(err);
     return {
       ok: true,
-      a: { type: 'dkattack', idx, cards },
+      a: { type: 'dkattack', idx, cards, ...f },
       say: { k: role === 'lead' ? 'dk.attack' : 'dk.throw', a: { n } },
     };
   }
@@ -71,10 +91,10 @@ export function dkDropOf(v: View, me: string, src: DkDragKey, dst: DropKey): Dro
     if (!p) return no(rj('any.noDrop'));
     if (n > 1) return no(rj('dk.oneCard'));
     if (p.d) return no(rj('dk.beaten'));
-    if (!dkBeats(cards[0], p.a, dkTrump(D))) return no(rj('dk.noBeat'));
+    if (!f && !dkBeats(cards[0], p.a, dkTrump(D))) return no(rj('dk.noBeat'));
     return {
       ok: true,
-      a: { type: 'dkdefend', a: i, i: idx[0], ac: p.a, c: cards[0] },
+      a: { type: 'dkdefend', a: i, i: idx[0], ac: p.a, c: cards[0], ...f },
       say: { k: 'dk.beat', a: { on: p.a } },
     };
   };

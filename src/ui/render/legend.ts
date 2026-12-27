@@ -150,6 +150,8 @@ function legendDurak(rules: Rules): LegendItem[] {
     it.push([`≤${DK_FIRST_MAX}`, 'Erster Angriff', `Bis zum ersten Bito höchstens ${DK_FIRST_MAX} Karten.`, 'e']);
   if (R.six)
     it.push(['⇅', 'Trumpf tauschen', 'Den kleinsten Trumpf jederzeit gegen die Karte unter dem Stapel tauschen.', 'e']);
+  if (R.cheat)
+    it.push(['🤥', 'Schummeln', 'Legen, was nicht passt. Wer eine faule Karte antippt, schickt sie zurück.', 'e']);
   it.push([
     '✓',
     'Bito',

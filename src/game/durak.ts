@@ -7,6 +7,8 @@
  * Weiterschieben (Perevodnoy) ist ein Schalter: Der Verteidiger legt gleiche Werte dazu und gibt weiter.
  * Zusatzregeln (2.33, alle zuerst aus): Kartenzahl, nur Nachbarn legen nach (dkNear), erster Angriff mit höchstens
  * fünf Karten (dkMax), Trumpf zeigen (dkshow) und kleinster Trumpf unter den Stapel (dksix).
+ * Schummeln (2.35, zuerst aus, nie um Coins): Mit `f` geht beim Nachlegen und Schlagen auch Unpassendes. Ob eine Karte
+ * falsch liegt, steht nur in `fake` beim Gastgeber. Jeder Angriff bleibt am Ende kurz liegen (`end`), auch ohne Betrug.
  * Alle Abfragen nehmen auch eine Ansicht, damit KI und Oberfläche dieselben Regeln nutzen.
  */
 import { shPlaceBet, shSettleBets } from './bets';
@@ -95,6 +97,9 @@ export const dkRoom = (D: Pick<DkAny, 'table' | 'limit'>): number => Math.max(0,
 /** So viele Angriffskarten sind höchstens erlaubt, auf Wunsch weniger, bis der erste Angriff abgewehrt ist. */
 const dkMax = (t: Table): number => (t.rules.dk?.five && !t.dk?.discard ? DK_FIRST_MAX : DK_MAX_ATTACK);
 
+/** Gilt „Schummeln“ an diesem Tisch? Um Coins nie, auch wenn der Schalter an ist. */
+export const dkCheats = (t: Table): boolean => !!t.rules.dk?.cheat && !t.rules.stake;
+
 /** Sitzt `id` neben dem Verteidiger? Ohne die Regel „Nur Nachbarn legen nach“ gilt das für alle. */
 function dkNear(t: Table, id: string): boolean {
   const D = t.dk;
@@ -109,24 +114,28 @@ function dkNear(t: Table, id: string): boolean {
  */
 export function dkWaiting(t: Table): string[] {
   const D = t.dk;
-  if (!D || t.phase !== 'play') return [];
+  if (!D || t.phase !== 'play' || D.end) return [];
   if (!D.table.length) return [D.att];
   if (!D.take && dkOpen(D).length) return [D.def];
   return dkAttackers(t).filter((id) => !D.done.includes(id));
 }
 
-/** Wer gerade nachlegen darf: alle außer dem Verteidiger, die noch Karten haben, auf Wunsch nur seine Nachbarn. */
+/** Wer gerade nachlegen darf: alle außer dem Verteidiger mit Karten, auf Wunsch nur seine Nachbarn, niemand aus `off`. */
 export function dkAttackers(t: Table): string[] {
   const D = t.dk;
   if (!D) return [];
-  return dkLiveIds(t).filter((id) => id !== D.def && dkCount(t, id) > 0 && dkNear(t, id));
+  return dkLiveIds(t).filter((id) => id !== D.def && dkCount(t, id) > 0 && dkNear(t, id) && !D.off?.includes(id));
 }
 
-/** Darf `pid` diese Karten (Indizes seiner Hand) jetzt angreifen oder nachlegen? Sonst die Erklärung. */
-export function dkAttackError(t: Table, pid: string, cards: Card[]): Reject | null {
+/**
+ * Darf `pid` diese Karten (Indizes seiner Hand) jetzt angreifen oder nachlegen? Sonst die Erklärung. Mit `cheat` zählt
+ * der Wert nicht (Schummeln), alle anderen Grenzen schon.
+ */
+export function dkAttackError(t: Table, pid: string, cards: Card[], cheat = false): Reject | null {
   const D = t.dk;
   if (!D) return phaseReject(t) ?? rj('any.notStarted');
   if (t.phase !== 'play') return phaseReject(t);
+  if (D.end) return rj('dk.look');
   if (pid === D.def) return rj('dk.defending');
   if (!cards.length) return rj('any.pickCard');
   if (!D.table.length) {
@@ -135,14 +144,45 @@ export function dkAttackError(t: Table, pid: string, cards: Card[]): Reject | nu
     if (!cards.every((c) => rankOf(c) === r)) return rj('any.sameRank');
   } else {
     if (!dkNear(t, pid)) return rj('dk.notNear', { p: D.def });
+    if (D.off?.includes(pid)) return rj('dk.off');
     // Passen gilt, bis ein neuer Wert liegt oder aufgenommen wird. Das hängt nur am offenen Tisch, nie an Handkarten
     if (D.done.includes(pid)) return rj(D.take ? 'dk.passedTake' : 'dk.passed');
     const ranks = dkTableRanks(D);
-    if (!cards.every((c) => ranks.has(rankOf(c)))) return rj('dk.rankNotOnTable');
+    if (!cheat && !cards.every((c) => ranks.has(rankOf(c)))) return rj('dk.rankNotOnTable');
   }
   const room = dkRoom(D);
   if (cards.length > room) return rj('dk.room', { n: room });
   return null;
+}
+
+/**
+ * Schummeln: Passt diese Handkarte nicht, dürfte aber trotzdem auf den Tisch? Beim Nachlegen und beim Schlagen eines
+ * offenen Angriffs, nie beim Eröffnen oder Weiterschieben.
+ */
+export function dkCheatable(t: Table, pid: string, c: Card): boolean {
+  const D = t.dk;
+  if (!D?.table.length || !dkCheats(t) || !dkLive(t, pid) || !dkWhyNot(t, pid, c)) return false;
+  return pid === D.def ? !D.end && !D.take && dkOpen(D).length > 0 : !dkAttackError(t, pid, [c], true);
+}
+
+/** Schummeln: Wem gehört diese Karte auf dem Tisch? Geschlagen hat immer der Verteidiger, vorher geht nichts weiter. */
+export function dkOwner(D: Pick<DkAny, 'table' | 'def'>, c: Card): string | null {
+  const p = D.table.find((x) => x.a === c || x.d === c);
+  return p ? (p.a === c ? p.by : D.def) : null;
+}
+
+/** Schummeln: Darf `pid` diese Karte auf dem Tisch beschuldigen? Sonst die Erklärung. Ob sie falsch ist, sagt es nie. */
+export function dkCatchError(t: Table, pid: string, c: Card): Reject | null {
+  const D = t.dk;
+  if (!D) return phaseReject(t) ?? rj('any.notStarted');
+  if (t.phase !== 'play') return phaseReject(t);
+  if (!dkCheats(t)) return rj('dk.cheatOff');
+  if (!(pid in D.P)) return rj('any.notPlaying');
+  if (!dkLive(t, pid)) return rj('any.done');
+  const of = dkOwner(D, c);
+  if (!of) return rj('any.cardGone');
+  if (of === pid) return rj('dk.ownCard');
+  return D.hush?.includes(pid) ? rj('dk.hush') : null;
 }
 
 /** Kann der Verteidiger mit diesen Karten weiterschieben? Sonst die Erklärung. */
@@ -151,6 +191,7 @@ export function dkTransferError(t: Table, pid: string, cards: Card[]): Reject | 
   if (!D) return phaseReject(t) ?? rj('any.notStarted');
   if (t.phase !== 'play') return phaseReject(t);
   if (!t.rules.dk?.transfer) return rj('dk.transferOff');
+  if (D.end) return rj('dk.look');
   if (pid !== D.def) return rj('dk.notDefender', { p: D.def });
   if (D.take) return rj('dk.taking');
   if (!D.table.length) return rj('dk.tableEmpty', { p: D.att });
@@ -173,6 +214,7 @@ export function dkShowError(t: Table, pid: string): Reject | null {
   if (!D) return phaseReject(t) ?? rj('any.notStarted');
   if (t.phase !== 'play') return phaseReject(t);
   if (!t.rules.dk?.show) return rj('dk.showOff');
+  if (D.end) return rj('dk.look');
   if (pid !== D.def) return rj('dk.notDefender', { p: D.def });
   if (D.take) return rj('dk.taking');
   if (!D.table.length) return rj('dk.tableEmpty', { p: D.att });
@@ -215,6 +257,7 @@ export function dkWhyNot(t: Table, pid: string, c: Card): Reject | null {
   if (t.phase !== 'play') return phaseReject(t);
   if (!(pid in D.P)) return rj('any.notPlaying');
   if (!dkLive(t, pid)) return rj('any.done');
+  if (D.end) return rj('dk.look');
   if (pid !== D.def) return dkAttackError(t, pid, [c]);
   if (D.take) return rj('dk.taking');
   if (!D.table.length) return rj('dk.notLead', { p: D.att });
@@ -257,6 +300,9 @@ function beginBout(st: State, att: string, def?: string): void {
   D.done = [];
   D.bout++;
   delete D.shown;
+  delete D.fake;
+  delete D.off;
+  delete D.hush;
   D.limit = Math.min(dkMax(st), D.P[D.def].length);
   syncTurn(st);
 }
@@ -367,6 +413,13 @@ export function dkAct(st: State, pid: string, _pi: number, a: Action, rng?: Rng)
   if (!D) return rj('any.notStarted');
   if (a.type === 'shbet') return shPlaceBet(st, pid, a.on);
   if (st.phase !== 'play') return phaseReject(st);
+  if (a.type === 'dkunlock') {
+    // Schickt der Gastgeber, wenn die Zeit zum Hinsehen um ist (src/net/host.ts), auch wenn er selbst nicht mitspielt
+    if (pid !== st.host || !D.end || a.id !== D.end.id) return null;
+    delete D.end;
+    resolve(st, !D.take, rng);
+    return null;
+  }
   if (!(pid in D.P)) return rj('any.notPlaying');
   if (!dkLive(st, pid)) return rj('any.done');
   const hand = D.P[pid];
@@ -375,9 +428,12 @@ export function dkAct(st: State, pid: string, _pi: number, a: Action, rng?: Rng)
       const idx = pick(hand, a.idx, a.cards);
       if (!idx) return GONE;
       const cards = idx.map((i) => hand[i]);
-      const err = dkAttackError(st, pid, cards);
+      const err = dkAttackError(st, pid, cards, a.f === true && dkCheats(st));
       if (err) return err;
       const lead = !D.table.length;
+      const ranks = dkTableRanks(D);
+      const odd = lead ? [] : cards.filter((c) => !ranks.has(rankOf(c)));
+      noteFake(D, odd);
       takeAt(hand, idx);
       D.table.push(...cards.map((c) => ({ a: c, by: pid })));
       // Wer gepasst hat, kommt nicht bis hier (dkAttackError). Das Passen der anderen bleibt stehen
@@ -387,6 +443,7 @@ export function dkAct(st: State, pid: string, _pi: number, a: Action, rng?: Rng)
       return null;
     }
     case 'dkdefend': {
+      if (D.end) return rj('dk.look');
       if (pid !== D.def) return rj('dk.notDefender', { p: D.def });
       if (D.take) return rj('dk.taking');
       // Mit Karten statt Indizes: gemeint ist genau dieser Angriff und genau diese Karte
@@ -397,7 +454,10 @@ export function dkAct(st: State, pid: string, _pi: number, a: Action, rng?: Rng)
       if (a.c && hi < 0) return GONE;
       const c = hand[hi];
       if (!c || hi < 0) return rj('any.pickCard');
-      if (!dkBeats(c, pair.a, dkTrump(D))) return rj('dk.noBeat', { c, a: pair.a });
+      if (!dkBeats(c, pair.a, dkTrump(D))) {
+        if (a.f !== true || !dkCheats(st)) return rj('dk.noBeat', { c, a: pair.a });
+        noteFake(D, [c]);
+      }
       // Nur ein neuer Wert auf dem Tisch bringt neue Möglichkeiten zum Nachlegen. Das hängt nur vom Tisch ab,
       // nie von Handkarten, sonst verriete das Etikett „passt ✓“, wer den Wert hat
       const fresh = !dkTableRanks(D).has(rankOf(c));
@@ -412,6 +472,7 @@ export function dkAct(st: State, pid: string, _pi: number, a: Action, rng?: Rng)
     case 'dktake': {
       if (pid !== D.def) return rj('dk.notDefender', { p: D.def });
       if (D.take) return null;
+      if (D.end) return rj('dk.look');
       if (!dkOpen(D).length) return rj('dk.allBeaten');
       D.take = true;
       D.done = [];
@@ -423,7 +484,9 @@ export function dkAct(st: State, pid: string, _pi: number, a: Action, rng?: Rng)
     case 'dkpass': {
       if (pid === D.def) return rj('dk.defending');
       if (!D.table.length) return pid === D.att ? rj('dk.leadFirst') : rj('dk.tableEmpty', { p: D.att });
+      if (D.end) return rj('dk.look');
       if (!dkNear(st, pid)) return rj('dk.notNear', { p: D.def });
+      if (D.off?.includes(pid)) return rj('dk.off');
       if (!D.take && dkOpen(D).length) return rj('dk.openCards', { p: D.def });
       if (D.done.includes(pid)) return null;
       D.done.push(pid);
@@ -464,8 +527,65 @@ export function dkAct(st: State, pid: string, _pi: number, a: Action, rng?: Rng)
       addLog(st, { k: 'dksix', p: pid, give, got });
       return null;
     }
+    case 'dkcatch': {
+      const err = dkCatchError(st, pid, a.c);
+      if (err) return err;
+      caught(st, pid, a.c, rng);
+      return null;
+    }
   }
   return rj('any.unknown');
+}
+
+/** Schummeln: falsche Karten merken, beim Legen und nicht beim Ertappen. Was darauf aufbaut, ist später nicht falsch. */
+function noteFake(D: DkState, cards: Card[]): void {
+  if (cards.length) D.fake = [...(D.fake ?? []), ...cards];
+}
+
+/**
+ * Schummeln: `pid` beschuldigt die Karte `c`. Stimmt es, geht sie zurück auf die Hand: Eine Angriffskarte nimmt die Karte
+ * mit, die sie schlug, und ihr Besitzer legt nichts mehr nach. Wer falsch geschlagen hat, nimmt auf. Stimmt es nicht,
+ * beschuldigt `pid` in diesem Angriff niemanden mehr und legt nichts mehr nach.
+ */
+function caught(st: State, pid: string, c: Card, rng?: Rng): void {
+  const D = dk(st);
+  const to = dkOwner(D, c) as string;
+  const tn = st.players[pIdx(st, to)]?.name;
+  const add = (l: string[] | undefined, id: string): string[] => [...new Set([...(l ?? []), id])];
+  if (!D.fake?.includes(c)) {
+    D.hush = add(D.hush, pid);
+    if (pid !== D.def) D.off = add(D.off, pid);
+    addLog(st, { k: 'dkcatch', p: pid, c, to, tn, ok: false });
+    // Ohne `pid` kann der Angriff zu Ende sein. Das Hinsehen läuft weiter, es beginnt nicht neu
+    if (!D.end) check(st, rng);
+    return;
+  }
+  delete D.end;
+  const i = D.table.findIndex((p) => p.a === c || p.d === c);
+  const pair = D.table[i];
+  const give = (id: string, x: Card): void => {
+    D.P[id].push(x);
+    dkSort(D.P[id], dkTrump(D));
+    D.fake = D.fake?.filter((y) => y !== x);
+  };
+  give(to, c);
+  if (pair.a === c) {
+    D.table.splice(i, 1);
+    if (pair.d) give(D.def, pair.d);
+    D.off = add(D.off, to);
+    addLog(st, { k: 'dkcatch', p: pid, c, to, tn, ok: true, ...(pair.d ? { back: pair.d } : {}) });
+    st.last = { k: 'dkcatch', p: pid, n: st.n, cards: [c] };
+  } else {
+    delete pair.d;
+    addLog(st, { k: 'dkcatch', p: pid, c, to, tn, ok: true });
+    st.last = { k: 'dkcatch', p: pid, n: st.n, cards: [c] };
+    if (!D.take) {
+      D.take = true;
+      D.done = [];
+      addLog(st, { k: 'dktake', p: to });
+    }
+  }
+  check(st, rng);
 }
 
 /** Angriff an `nd` weitergeben. Der ursprüngliche Angreifer bleibt, er zieht weiter zuerst nach. */
@@ -487,12 +607,11 @@ function check(st: State, rng?: Rng): void {
   if (!D.table.length) return;
   const allDone = dkAttackers(st).every((id) => D.done.includes(id));
   const full = D.table.length >= D.limit;
-  if (D.take) {
-    if (full || allDone) resolve(st, false, rng);
-    return;
-  }
-  if (dkOpen(D).length) return;
-  if (full || !D.P[D.def].length || allDone) resolve(st, true, rng);
+  if (D.take ? !full && !allDone : dkOpen(D).length || (!full && D.P[D.def].length && !allDone)) return;
+  if (!dkCheats(st)) return resolve(st, !D.take, rng);
+  // Schummeln: erst kurz hinsehen, dann schließt der Gastgeber den Angriff (`dkunlock`)
+  D.end = { id: st.n };
+  syncTurn(st);
 }
 
 /** Angriff vorbei: geschlagen heißt alles weg, sonst nimmt der Verteidiger. Dann nachziehen und weiter. */
@@ -630,7 +749,7 @@ export function dkCheapest(hand: Card[], a: Card, trump: Suit): number {
  */
 export function dkAuto(st: State, pid: string, rng?: Rng): ActResult {
   const D = st.dk;
-  if (!D || st.phase !== 'play' || !dkLive(st, pid)) return null;
+  if (!D || st.phase !== 'play' || D.end || !dkLive(st, pid)) return null;
   const hand = D.P[pid];
   const pi = pIdx(st, pid);
   if (pid === D.def) {
@@ -645,6 +764,6 @@ export function dkAuto(st: State, pid: string, rng?: Rng): ActResult {
     // Die kleinste Karte, Trumpf nur, wenn nichts anderes da ist (die Hand ist so sortiert)
     return dkAct(st, pid, pi, { type: 'dkattack', idx: [0] }, rng);
   }
-  if ((!D.take && dkOpen(D).length) || !dkNear(st, pid)) return null;
+  if ((!D.take && dkOpen(D).length) || !dkNear(st, pid) || D.off?.includes(pid)) return null;
   return dkAct(st, pid, pi, { type: 'dkpass' }, rng);
 }

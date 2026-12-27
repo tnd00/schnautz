@@ -132,6 +132,7 @@ function legendDurak(rules: Rules): LegendItem[] {
   if (R.five)
     it.push([`≤${DK_FIRST_MAX}`, 'First attack', `Until the first Bito, ${DK_FIRST_MAX} cards at most.`, 'e']);
   if (R.six) it.push(['⇅', 'Swap the trump', 'Swap the lowest trump for the card under the deck any time.', 'e']);
+  if (R.cheat) it.push(['🤥', 'Cheating', "Play what doesn't fit. Whoever taps a dodgy card sends it back.", 'e']);
   it.push([
     '✓',
     'Bito',

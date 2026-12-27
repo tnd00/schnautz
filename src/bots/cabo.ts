@@ -6,26 +6,10 @@
  */
 import { cbValAt, cbWhyNot, guarded } from '../game/cabo';
 import type { Action, CbSlotView, CbView, Rng, View } from '../game/types';
-import { BOT_CFG, type BotLevel, botRand } from './config';
+import { BOT_CFG, type BotLevel, botRand, hash01 } from './config';
 
 /** Schätzwert für eine Karte, die man nicht kennt (Mittel aller Werte 0 bis 13 mit doppelter 13 und 0) */
 const UNKNOWN = 6.5;
-
-/** Stabiler Zufall aus einem Text, damit dieselbe Frage im selben Zug dieselbe Antwort gibt. */
-function hash01(s: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < s.length; i++) {
-    h ^= s.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  // Endmischung (murmur3), sonst ändert ein anderes letztes Zeichen das Ergebnis kaum
-  h ^= h >>> 16;
-  h = Math.imul(h, 0x85ebca6b);
-  h ^= h >>> 13;
-  h = Math.imul(h, 0xc2b2ae35);
-  h ^= h >>> 16;
-  return (h >>> 0) / 4294967296;
-}
 
 /** So leicht vergisst die KI: je eigenem Zug seit dem Ansehen etwas mehr, höchstens `max`. */
 const FORGET: Readonly<Record<BotLevel, { per: number; max: number; wrong: number }>> = {

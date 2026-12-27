@@ -316,6 +316,8 @@ export interface CardOpts {
   value?: number;
   /** Name, wenn die Karte verdeckt ist („Deine 2. Karte, verdeckt“), sonst ist der Rücken aria-hidden */
   backName?: string;
+  /** Zusatz am Namen einer offenen Karte, etwa was ein Tipp tut */
+  say?: string;
   /** data-drag */
   drag?: DragSrcKind;
   /** data-drop, mit `i` als data-i */

@@ -432,6 +432,22 @@ export const LOG: LogTexts<Exclude<LogKind, RoLog['k']>> = {
       t.card(e.got) +
       ' unter dem Stapel.',
   ],
+  dkcatch: (t, e) => [
+    '',
+    e.ok
+      ? t.who(e.p, e.name) +
+        t.vb(e.p, ' erwischst ', ' erwischt ') +
+        t.whom(e.to, e.tn) +
+        ' beim Schummeln. ' +
+        t.card(e.c) +
+        ' geht zurück.'
+      : t.who(e.p, e.name) +
+        t.vb(e.p, ' beschuldigst ', ' beschuldigt ') +
+        t.whom(e.to, e.tn) +
+        ', aber ' +
+        t.card(e.c) +
+        ' lag zu Recht da.',
+  ],
   dktake: (t, e) => [
     '',
     t.who(e.p, e.name) +

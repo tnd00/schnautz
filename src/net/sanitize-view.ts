@@ -284,6 +284,11 @@ function logEntry(x: unknown): void {
     case 'dktransfer':
       cardIn(e, 'show');
       break;
+    case 'dkcatch':
+      e.c = card(e.c);
+      e.ok = e.ok === true;
+      cardIn(e, 'back');
+      break;
     case 'dksix':
       e.give = card(e.give);
       e.got = card(e.got);
@@ -434,6 +439,10 @@ function dk(x: unknown): void {
   d.finished = ids(d.finished);
   d.durak = idOpt(d.durak);
   cardIn(d, 'shown');
+  if (d.fake != null) d.fake = cards(d.fake);
+  if (d.end != null) d.end = { id: num(obj(d.end).id) };
+  if (d.off != null) d.off = ids(d.off);
+  if (d.hush != null) d.hush = ids(d.hush);
   numsIn(d, ['limit', 'bout', 'discard', 'size']);
   if (d.bets != null) d.bets = rec(d.bets, BET);
 }

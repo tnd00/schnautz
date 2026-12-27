@@ -117,7 +117,7 @@ export function ruleDefs(r: Rules, g: GameKind): RuleDef[] {
     }
     case 'durak': {
       const dr: DkRules = r.dk ?? DEFAULT_RULES.dk;
-      const d = (key: 'near' | 'five' | 'show' | 'six', label: string, sub: string): RuleDef => ({
+      const d = (key: 'near' | 'five' | 'show' | 'six' | 'cheat', label: string, sub: string): RuleDef => ({
         attr: 'dkrule',
         key,
         on: dr[key],
@@ -154,6 +154,10 @@ export function ruleDefs(r: Rules, g: GameKind): RuleDef[] {
           'Trumpfsechs tauschen',
           'Wer den kleinsten Trumpf hat, tauscht ihn jederzeit gegen die offene Karte unter dem Stapel',
         ),
+        // Um Coins wird nicht geschummelt (dkCheats)
+        ...(r.stake
+          ? []
+          : [d('cheat', 'Schummeln', 'Leg, was nicht passt. Erwischt dich jemand, nimmst du die Karte zurück')]),
       ];
     }
     case 'cabo': {

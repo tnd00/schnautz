@@ -51,6 +51,8 @@ export interface DkRules {
   show: boolean;
   /** Kleinster Trumpf gegen die offene Karte unter dem Stapel */
   six: boolean;
+  /** Schummeln: mit Unpassendem nachlegen oder schlagen, bis jemand es merkt. Wirkt nie um Coins (`dkCheats`) */
+  cheat: boolean;
 }
 
 /** Cabo: Wer mehr als so viele Punkte hat, beendet die Partie. Schnappen außer der Reihe an oder aus */
@@ -573,9 +575,17 @@ export interface DkState {
   shown?: Card;
   /** Tipps der Fertigen wie bei Shithead */
   bets?: Record<string, ShBet>;
+  /** Schummeln: falsch gelegte Karten auf dem Tisch. Weiß nur der Gastgeber, `viewFor` nimmt sie heraus */
+  fake?: Card[];
+  /** Schummeln: Der Angriff ist vorbei, alle dürfen noch hinsehen (`DK_LOOK_MS`). `until` nur beim Gastgeber */
+  end?: { id: number; until?: number };
+  /** Schummeln: ertappt oder falsch beschuldigt, legt in diesem Angriff nichts mehr nach */
+  off?: string[];
+  /** Schummeln: falsch beschuldigt, darf in diesem Angriff niemanden mehr beschuldigen */
+  hush?: string[];
 }
 
-export interface DkView extends Omit<DkState, 'deck' | 'P'> {
+export interface DkView extends Omit<DkState, 'deck' | 'P' | 'fake'> {
   deck: number;
   P: Record<string, Card[] | number>;
 }
@@ -914,6 +924,8 @@ export type LogEntry = LogBase &
     /** Kleinster Trumpf `give` gegen die offene Karte `got` unter dem Stapel */
     | { k: 'dksix'; give: Card; got: Card }
     | { k: 'dktake' }
+    /** Schummeln: `p` beschuldigt `to`. `ok`: `c` war falsch und geht zurück, `back` ist die Karte, die sie schlug */
+    | { k: 'dkcatch'; c: Card; to: string; tn?: string; ok: boolean; back?: Card }
     | { k: 'dkpass' }
     | { k: 'dkbito'; cnt: number }
     | { k: 'dkpickup'; cnt: number }
@@ -1173,9 +1185,12 @@ export type Action =
    * Durak: angreifen oder passende Karten nachlegen. Die Oberfläche schickt die gemeinten Karten mit,
    * dann zählen sie statt der Indizes, falls sich die Hand inzwischen verschoben hat.
    */
-  | { type: 'dkattack'; idx: number[]; cards?: Card[] }
+  | { type: 'dkattack'; idx: number[]; cards?: Card[]; f?: true }
   /** Durak: Angriffskarte `a` mit der Handkarte `i` schlagen, mit Karten wie oben */
-  | { type: 'dkdefend'; a: number; i: number; ac?: Card; c?: Card }
+  | { type: 'dkdefend'; a: number; i: number; ac?: Card; c?: Card; f?: true }
+  /** Schummeln: `f` legt absichtlich Unpassendes, `dkcatch` beschuldigt, `dkunlock` schließt das Hinsehen (Gastgeber) */
+  | { type: 'dkcatch'; c: Card }
+  | { type: 'dkunlock'; id: number }
   | { type: 'dktake' }
   /** Durak: nichts mehr nachlegen */
   | { type: 'dkpass' }

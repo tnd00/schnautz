@@ -138,6 +138,7 @@ const HOME: Record<string, string[]> = {
   five: ['Attacking and piling on'],
   deck: ['Dealing and trump'],
   six: ['Dealing and trump'],
+  cheat: ['Cheating'],
   // Sneak Peek
   target: ['The end'],
   open: ['Your turn'],
@@ -378,6 +379,17 @@ function rulesDurak(R: DkRules): Secs {
           'Transfer',
           'Transfer is a switch in the settings and normally off. When on, the defender may transfer with the same rank before beating any card. Then the next person has to defend it all.',
         ),
+    ...(R.cheat
+      ? [
+          sec(
+            'Cheating',
+            "When piling on and when beating, you may also play a card that doesn't fit. Tap it twice or drag it onto the table. Opening an attack and transferring stay honest.",
+            "If a card looks dodgy, tap it on the table. If you're right, it goes back to the hand it came from. Whoever piled it on can't add any more cards in this attack. Whoever beat a card with it has to pick up.",
+            "If you're wrong, nobody believes you for the rest of this attack and you can't pile on anymore either. Before an attack leaves the table it always stays for a moment, so everyone gets one last look.",
+            'No cheating when coins are at stake.',
+          ),
+        ]
+      : []),
     sec(
       'Who starts',
       "In the first game, whoever holds the lowest trump attacks. If nobody has one, it's random. After that the Durak of the last game gets attacked first, by the person to their right. Serves them right.",

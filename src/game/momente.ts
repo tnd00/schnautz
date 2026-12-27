@@ -80,12 +80,13 @@ function note(st: State, M: Momente, e: LogEntry, own: string | null): void {
       if (!own) m.ki = '1';
       return;
     case 'dkbito':
-      if (!e.p || m.ki || st.players[pIdx(st, e.p)]?.bot) return;
+      // Mit „Schummeln“ zählt beides nicht, sonst ließe es sich erschummeln
+      if (st.rules.dk?.cheat || !e.p || m.ki || st.players[pIdx(st, e.p)]?.bot) return;
       plus(M, e.p, 'abwehr');
       if (e.cnt >= 12) plus(M, e.p, 'sechs');
       return;
     case 'dkpickup':
-      if (m.lead && m.lead !== e.p) plus(M, m.lead, 'druck');
+      if (m.lead && m.lead !== e.p && !st.rules.dk?.cheat) plus(M, m.lead, 'druck');
       return;
     // Spicker
     case 'cbcabo':

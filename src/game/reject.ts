@@ -117,6 +117,14 @@ export const REJECT_CODES = [
   'dk.sixOff',
   'dk.sixNone',
   'dk.sixGone',
+  // Schummeln (2.35): `dk.cheat` sagt beim ersten Tipp, was der zweite tut
+  'dk.cheat',
+  'dk.cheatOff',
+  'dk.cheatStake',
+  'dk.look',
+  'dk.off',
+  'dk.hush',
+  'dk.ownCard',
   // Cabo
   'cb.peekOver',
   'cb.pickTwo',

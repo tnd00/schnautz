@@ -378,6 +378,22 @@ export const LOG: LogTexts<Exclude<LogKind, RoLog['k']>> = {
     '',
     t.who(e.p, e.name) + t.vb(e.p, ' swap ', ' swaps ') + t.card(e.give) + ' for ' + t.card(e.got) + ' under the deck.',
   ],
+  dkcatch: (t, e) => [
+    '',
+    e.ok
+      ? t.who(e.p, e.name) +
+        t.vb(e.p, ' catch ', ' catches ') +
+        t.whom(e.to, e.tn) +
+        ' cheating. ' +
+        t.card(e.c) +
+        ' goes back.'
+      : t.who(e.p, e.name) +
+        t.vb(e.p, ' accuse ', ' accuses ') +
+        t.whom(e.to, e.tn) +
+        ', but ' +
+        t.card(e.c) +
+        ' was fine.',
+  ],
   dktake: (t, e) => [
     '',
     t.who(e.p, e.name) +

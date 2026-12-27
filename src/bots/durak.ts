@@ -1,15 +1,19 @@
 /*
  * Durak-KI: entscheidet nur aus ihrer Ansicht. Sie greift mit kleinen Karten an, hebt sich Trümpfe auf,
  * schlägt so billig wie möglich und nimmt lieber auf, als früh einen hohen Trumpf zu opfern. Nimmt jemand auf,
- * legt sie gern noch Kleinkram obendrauf. Ab und zu macht sie Fehler wie ein Mensch.
+ * legt sie gern noch Kleinkram obendrauf. Ab und zu macht sie Fehler wie ein Mensch. Schummeln tut sie nie, ertappt
+ * aber andere (`dkWrong`), nur aus dem, was alle am Tisch gesehen haben.
  */
 import { dkBeats, rankOf, suitOf } from '../game/cards';
 import { SH_ORD } from '../game/constants';
 import {
   dkAttackers,
+  dkCatchError,
+  dkCheats,
   dkCount,
   dkLive,
   dkOpen,
+  dkOwner,
   dkRoom,
   dkShowCard,
   dkShowError,
@@ -19,7 +23,7 @@ import {
   dkTrump,
 } from '../game/durak';
 import type { Action, Card, DkPair, Rng, Suit, View } from '../game/types';
-import { BOT_CFG, type BotLevel, botRand } from './config';
+import { BOT_CFG, type BotLevel, botRand, hash01 } from './config';
 
 /** Wert einer Karte für die KI: Trümpfe sind viel mehr wert als alles andere. */
 const val = (c: Card, ts: Suit): number => (suitOf(c) === ts ? 20 : 0) + SH_ORD[rankOf(c)];
@@ -65,9 +69,62 @@ function lowestLead(hand: Card[], ts: Suit, room: number): number[] {
   return [first.i];
 }
 
+/**
+ * Karten auf dem Tisch, die falsch liegen. Nachgerechnet aus dem offenen Verlauf dieses Angriffs, wie es jeder Mensch
+ * könnte, der hinsieht. Reicht der Verlauf nicht bis zum Anfang zurück, bleibt der Verdacht aus.
+ */
+export function dkWrong(v: View): Card[] {
+  const D = v.dk;
+  if (!D?.table.length || !dkCheats(v)) return [];
+  let i = v.log.length - 1;
+  while (i >= 0) {
+    const e = v.log[i];
+    if (e.k === 'dkattack' && e.lead) break;
+    i--;
+  }
+  if (i < 0) return [];
+  const ts = dkTrump(D);
+  let lay: Card[] = [];
+  const wrong = new Set<Card>();
+  for (const e of v.log.slice(i)) {
+    if (e.k === 'dkattack') {
+      const ranks = new Set(lay.map(rankOf));
+      if (!e.lead) e.cards.filter((c) => !ranks.has(rankOf(c))).forEach((c) => wrong.add(c));
+      lay.push(...e.cards);
+    } else if (e.k === 'dktransfer') lay.push(...e.cards);
+    else if (e.k === 'dkdefend') {
+      if (!dkBeats(e.d, e.a, ts)) wrong.add(e.d);
+      lay.push(e.d);
+    } else if (e.k === 'dkcatch' && e.ok) {
+      lay = lay.filter((c) => c !== e.c && c !== e.back);
+      wrong.delete(e.c);
+      if (e.back) wrong.delete(e.back);
+    }
+  }
+  return [...wrong].filter((c) => dkOwner(D, c));
+}
+
+/** So oft fällt einer falschen Karte überhaupt eine KI ins Wort */
+export const CATCH_SEEN = 0.6;
+
+/** Welche falsche Karte diese KI beschuldigt. Je Karte fällt ein Los für den ganzen Tisch, nicht eins je KI */
+function suspect(v: View): Card | null {
+  const D = v.dk;
+  for (const c of dkWrong(v)) {
+    const key = `${v.games}|${D?.bout}|${c}`;
+    if (hash01(key) >= CATCH_SEEN) continue;
+    const bots = v.players.filter((p) => p.bot && !dkCatchError(v, p.id, c));
+    if (bots[Math.floor(hash01(`${key}|w`) * bots.length)]?.id === v.me) return c;
+  }
+  return null;
+}
+
 export function botDurak(v: View, rng?: Rng, lvl: BotLevel = 'normal'): Action | null {
   const D = v.dk;
   if (!D || v.phase !== 'play' || !dkLive(v, v.me)) return null;
+  const c = suspect(v);
+  if (c) return { type: 'dkcatch', c };
+  if (D.end) return null;
   const hand = D.P[v.me];
   if (!Array.isArray(hand) || !hand.length) return null;
   const me = v.me;

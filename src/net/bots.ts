@@ -6,6 +6,7 @@
 import { act, fallbackMove, soundOk } from '../game/actions';
 import { hasBets, shBetsOn, shCanBet } from '../game/bets';
 import { CB_CLOCK } from '../game/cabo';
+import { dkCheats } from '../game/durak';
 import { scShowMs } from '../game/clock';
 import { PA_BONUS_AT, PA_UPPER } from '../game/constants';
 import { isLazy } from '../game/lazy-games';
@@ -342,6 +343,9 @@ function thinkTime(st: State, who: Player, a: Action, watch = true): number {
       break;
     case 'cblook':
       return 900 + r * 900 + (ANN.busy ? 700 : 0);
+    case 'dkcatch':
+      // Ohne Zuschläge, das Hinsehen dauert nur DK_LOOK_MS
+      return 1000 + r * 1300;
     case 'cbdraw':
       d = 900 + r * 900;
       break;
@@ -459,8 +463,16 @@ export function botTick(): void {
   const humansNeeded = st.players.some((p) => !p.bot && !p.away && p.online && (st.phase === 'over' || !p.out));
   let who: Player | null = null;
   let a0: Action | null = null;
-  // Rommé: Wer klopfen will, kommt vor der Person am Zug dran, nach ihrem Ziehen wäre es zu spät
-  const order = st.game === 'romme' ? [...st.players].sort((a, b) => +isTurn(st, a) - +isTurn(st, b)) : st.players;
+  // Rommé: Wer klopfen will, kommt vor der Person am Zug dran, nach ihrem Ziehen wäre es zu spät. Durak: Wer jemanden
+  // ertappt, kommt vor dem nächsten Zug
+  const spots = (p: Player): boolean =>
+    !!p.bot && botDecide(viewFor(st, p.id), undefined, 'normal')?.type === 'dkcatch';
+  const seer = st.dk?.table.length && dkCheats(st) ? st.players.find(spots) : undefined;
+  const order = seer
+    ? [seer]
+    : st.game === 'romme'
+      ? [...st.players].sort((a, b) => +isTurn(st, a) - +isTurn(st, b))
+      : st.players;
   for (const p of order) {
     // Wer weg ist, meldet sich am Rundenende wie eine KI bereit (2.9), seine Züge macht die Uhr
     const afk = !p.bot && !!p.away;
