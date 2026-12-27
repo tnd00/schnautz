@@ -9,7 +9,8 @@ import { DEFAULT_RULES } from '../../src/game/constants';
 import type { RoAction, RoLog, RoRules } from '../../src/game/romme-typen';
 import { CB_CLOCK } from '../../src/game/cabo';
 import { reignOf } from '../../src/game/games';
-import type { Card, State } from '../../src/game/types';
+import type { Card, State, View } from '../../src/game/types';
+import { sanitizeView } from '../../src/net/sanitize-view';
 import { act, alleKarten, dran, k, lage, nein, ok, ro, sicht, tisch, zieh } from './romme-tisch';
 
 // Ohne Uhr gibt es kein „im selben Moment“ beim Klopfen
@@ -438,6 +439,12 @@ describe('Wertung', () => {
     const platz = (st: State): Record<string, number>[] =>
       [st, sicht(st, 'p2')].map((t) => Object.fromEntries(abortRanking(t, 'p1').map(([id, p]) => [id, p])));
     const beide = (h: number, p2: number): Record<string, number>[] => Array(2).fill({ h, p2, p1: 3 });
+    // Der Nachfolger rechnet mit der geprüften Ansicht, auch bei negativer Jokerbilanz auf die Karte genau
+    const genau = (st: State, karten: number): void => {
+      const v = JSON.parse(JSON.stringify(sicht(st, 'p2'))) as View;
+      expect(sanitizeView(v)).toBe(true);
+      expect([st, v].map((t) => -roLogic.pts(t, 'h'))).toEqual([karten, karten]);
+    };
     const st = lage({ h: 'H5 H6 H7 X1 S9 C4', p1: 'S4', p2: 'S5 S6 S7 S8', figs: [reihe('D5 X2 D7', 5)], open: ['h'] });
     zieh(st, 'D6');
     expect(platz(st)).toEqual(beide(2, 1));
@@ -445,12 +452,16 @@ describe('Wertung', () => {
     // Drei auf der Hand, aber noch nichts davon ist fest
     expect(ro(st).P.h).toHaveLength(3);
     expect(platz(st)).toEqual(beide(2, 1));
+    expect(ro(st).owe).toBe(-1);
+    genau(st, 7);
     ok(st, { type: 'roswap', f: 1, card: 'D6' });
     expect(platz(st)).toEqual(beide(2, 1));
+    genau(st, 7);
     ok(st, zurueck);
     ok(st, leg('H5 H6 H7 X1'));
     // Nach dem Ablegen liegen sie fest
     ok(st, ab('S9'));
+    genau(st, 2);
     expect(platz(st)).toEqual(beide(1, 2));
   });
 });
