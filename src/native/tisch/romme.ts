@@ -38,7 +38,7 @@ import {
   tileMove,
 } from '../../ui/romme/logic';
 import { roSheet } from '../../ui/romme/sheet';
-import { roNote, roStatus } from '../../ui/romme/status';
+import { roSpecial, roStatus } from '../../ui/romme/status';
 import { roBrief, roBtns, roSeatSay, roSpecBase } from '../../ui/romme/table';
 import {
   barOf,
@@ -284,7 +284,7 @@ function build(v: View): Built {
   const plaetze = seatsOf(v).map((p) => seat(v, p, b));
   const live = v.phase === 'play' && plays(v, App.me);
   const spec = { ...roSpecBase, status: roStatus, sheet: roSheet };
-  const note = roNote(v);
+  const note = roSpecial(v);
   const sheet = roSheet(v);
   b.szene = sceneOf(v, spec, plaetze, {
     mitte: middle(v, b),
