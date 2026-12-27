@@ -65,12 +65,13 @@ export function giPts(P: Pick<GiSeat, 'c' | 's'>): number {
 }
 
 const laid = (P: GiSeat): string[] => [...P.c, ...(P.pig ? [P.pig] : []), ...(P.bad ? [P.bad] : [])];
-const held = (d: GiTodo): string[] => (d.k === 'take' ? d.held : [d.c]);
+/** Sonderkarten, die noch warten, bis sie jemand bekommt */
+export const giHeld = (d: GiTodo): string[] => (d.k === 'take' ? d.held : [d.c]);
 
 /** Alle Karten, die gerade zu sehen sind, also weder gespielt noch im Stapel */
 export const giSeen = (S: GiState): string[] => [
   ...Object.values(S.P).flatMap(laid),
-  ...S.todo.flatMap(held),
+  ...S.todo.flatMap(giHeld),
   ...(S.ask ? [S.ask.c] : []),
 ];
 
@@ -272,7 +273,7 @@ function come(st: State, S: GiState, p: string, c: string, by?: string): void {
       P.bad = c;
       addLog(st, { k: 'gibust', p, c, ...(by ? { by } : {}) });
       // Raus heißt: Auch was die Person schon vorher zurückgelegt hatte, verfällt. Was anderen gehört, bleibt
-      S.used.push(...S.todo.filter((d) => d.p === p).flatMap(held));
+      S.used.push(...S.todo.filter((d) => d.p === p).flatMap(giHeld));
       S.todo = S.todo.filter((d) => d.p !== p);
       return;
     case 'aktion':
@@ -285,7 +286,7 @@ function come(st: State, S: GiState, p: string, c: string, by?: string): void {
 
 /** Alles Offene verfällt */
 function clear(S: GiState): void {
-  S.used.push(...S.todo.flatMap(held), ...(S.ask ? [S.ask.c] : []));
+  S.used.push(...S.todo.flatMap(giHeld), ...(S.ask ? [S.ask.c] : []));
   S.todo = [];
   S.deal = [];
   delete S.ask;

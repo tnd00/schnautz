@@ -39,6 +39,7 @@ import { meHTML } from '../../src/ui/table/me';
 import { opponentsHTML } from '../../src/ui/table/opponents';
 import { centerHTML } from '../../src/ui/table/pile';
 import { mmSheet } from '../../src/ui/maumau/sheet';
+import { giSheet } from '../../src/ui/gier/sheet';
 import { roSheet } from '../../src/ui/romme/sheet';
 import { specOf } from '../../src/ui/table/spec';
 import { PLAYABLE, playOut, rngF } from './helpers';
@@ -54,7 +55,7 @@ const SHEET: Record<GameKind, (v: View) => Sheet | null> = {
   romme: roSheet,
   maumau: mmSheet,
   // Mit dem Tisch kommt giSheet dazu (web-romme)
-  gier: () => null,
+  gier: giSheet,
 };
 const HTML = '<img src=x onerror=alert(1)>';
 /** Groß genug, um aufzufallen, klein genug, dass der Test ohne Schutz rot wird statt abzustürzen */

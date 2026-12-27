@@ -12,6 +12,7 @@ import { viewFor } from '../../src/game/view';
 import { SEAT } from '../../src/content/texts/seat';
 import { cabo } from '../../src/native/tisch/cabo';
 import { durak } from '../../src/native/tisch/durak';
+import { gier } from '../../src/native/tisch/gier';
 import { meldungOf } from '../../src/native/tisch/meldung';
 import { maumau } from '../../src/native/tisch/maumau';
 import { pasch } from '../../src/native/tisch/pasch';
@@ -25,7 +26,7 @@ import { sanitizeView } from '../../src/net/sanitize-view';
 import { App } from '../../src/ui/app';
 import { playOut, rngF } from './helpers';
 
-const SCENE = { cabo, durak, maumau, pasch, romme, schnautz, schocken, shithead };
+const SCENE = { cabo, durak, gier, maumau, pasch, romme, schnautz, schocken, shithead };
 
 function memStore(): Storage {
   const m = new Map<string, string>();

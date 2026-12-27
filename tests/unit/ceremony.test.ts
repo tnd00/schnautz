@@ -24,6 +24,8 @@ import { registerUI, uiOf } from '../../src/ui/game-ui';
 import { paPlan } from '../../src/ui/pasch/ceremony';
 import tauntsRomme from '../../src/content/taunts/romme.json' with { type: 'json' };
 import tauntsMaumau from '../../src/content/taunts/maumau.json' with { type: 'json' };
+import tauntsGier from '../../src/content/taunts/gier.json' with { type: 'json' };
+import { giPlan } from '../../src/ui/gier/ceremony';
 import { roPlan } from '../../src/ui/romme/ceremony';
 import { mmPlan } from '../../src/ui/maumau/ceremony';
 import { scPlan } from '../../src/ui/schocken/ceremony';
@@ -73,6 +75,7 @@ describe('Drehbuch je Spiel (planOf)', () => {
       schocken: 'shame',
       romme: 'shame',
       maumau: 'shame',
+      gier: 'shame',
     });
   });
 
@@ -89,6 +92,7 @@ describe('Drehbuch je Spiel (planOf)', () => {
     expect(look('schocken')).toEqual(['🎩', 'scend', null, 'jwin_sc', 'Deckelkopf']);
     expect(look('romme')).toEqual(['🫏', 'roend', 'roscore', 'jwin_rm', 'Packesel']);
     expect(look('maumau')).toEqual(['🐹', 'mmend', 'mmscore', 'jwin_rm', 'Hamster']);
+    expect(look('gier')).toEqual(['🍪', 'giend', 'giscore', 'jwin_rm', 'Krümel']);
     // Krönung ohne Limette (gehört Cabo), die Sprüche gibt es (Pasch-Töpfe laden mit dem Stück)
     expect(planOf('pasch')).toMatchObject({ tone: 'gold', palette: 'party' });
     const p = planOf('pasch');
@@ -111,14 +115,24 @@ describe('Drehbuch je Spiel (planOf)', () => {
       schocken: 'scLoserAgain',
       romme: 'roLoserAgain',
       maumau: 'mmLoserAgain',
+      gier: 'giLoserAgain',
     });
     const pots: Record<string, readonly string[]> = {
       ...TAUNTS.screen,
       ...tauntsSchocken.screen,
       ...tauntsRomme.screen,
       ...tauntsMaumau.screen,
+      ...tauntsGier.screen,
     };
-    for (const k of ['shAgain', 'dkDurakAgain', 'cbKingAgain', 'scLoserAgain', 'roLoserAgain', 'mmLoserAgain']) {
+    for (const k of [
+      'shAgain',
+      'dkDurakAgain',
+      'cbKingAgain',
+      'scLoserAgain',
+      'roLoserAgain',
+      'mmLoserAgain',
+      'giLoserAgain',
+    ]) {
       expect(pots[k]?.length, k).toBeGreaterThan(3);
       for (const line of pots[k]!) expect(line, k).toMatch(/\{name\}[^]*\{n\}|\{n\}[^]*\{name\}/);
     }
@@ -166,6 +180,7 @@ describe('Wartezeit bis zur Enthüllung (revealDelayOf)', () => {
         schocken: scPlan.leadMs,
         romme: roPlan.leadMs,
         maumau: mmPlan.leadMs,
+        gier: giPlan.leadMs,
       };
       expect(p.leadMs, g).toBe(eigen[g] ?? ZER_SHDONE_MS + 840);
       expect(revealDelayOf(g, [e({ k: p.endKind, p: 'c' } as Partial<LogEntry> & { k: string }, 1)], 0), g).toBe(

@@ -28,6 +28,7 @@ import { opponentsHTML } from '../../src/ui/table/opponents';
 import { centerHTML } from '../../src/ui/table/pile';
 import { loadSignPics } from '../../src/ui/sign';
 import { mmSheet } from '../../src/ui/maumau/sheet';
+import { giSheet } from '../../src/ui/gier/sheet';
 import { roSheet } from '../../src/ui/romme/sheet';
 import { specOf } from '../../src/ui/table/spec';
 import { PLAYABLE, playOut, rngF } from './helpers';
@@ -46,7 +47,7 @@ const SHEET: Record<GameKind, (v: View) => Sheet | null> = {
   schocken: scSheet,
   romme: roSheet,
   maumau: mmSheet,
-  gier: () => null,
+  gier: giSheet,
 };
 /** Diese Teile bereinigen andere (sanitizeRules, cosmFix, asEvening) */
 const SKIP = new Set(['rules', 'evening', 'cosm']);

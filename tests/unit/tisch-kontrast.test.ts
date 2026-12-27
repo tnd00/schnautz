@@ -35,7 +35,7 @@ const GAME_IS = ":is([class^='g-'], [class*=' g-'])";
 const LEGACY = ":root[data-look='legacy']";
 const DARK = ":root[data-look='sticker'][data-theme='dark']";
 const KD = CATALOG.design.items.map((x) => x.id.slice('design.'.length));
-const GAMES = ['schnautz', 'shithead', 'durak', 'cabo', 'pasch'];
+const GAMES = ['schnautz', 'shithead', 'durak', 'cabo', 'pasch', 'gier'];
 /** Helle Designs aus der App. Alle anderen bauen auf Sticker dunkel auf (KD in src/ui/look.ts) */
 const KD_LIGHT = ['strand'];
 
@@ -428,6 +428,19 @@ const OFFEN: string[] = [
   'abendstrand: Zugrahmen am eigenen Platz (shithead)', // 2.10
   'abendstrand: Zugrahmen am eigenen Platz (pasch)', // 2.65
   'abendstrand: Weiterschieben', // 4.36
+  // Gier: Die Spielfarbe ist noch nicht gewählt (Plan 27.12.2026), danach neu messen
+  'sticker: Zugrahmen gegen Grund (gier)', // 1.19
+  'sticker: Zugrahmen gegen Kachel (gier)', // 2.29
+  'sticker: Zugrahmen am eigenen Platz (gier)', // 1.81
+  'sticker: Uhr am Gegner (gier)', // 2.29
+  'kreide: Zugrahmen gegen Grund (gier)', // 2.61
+  'kreide: Zugrahmen gegen Kachel (gier)', // 2.36
+  'kreide: Zugrahmen am eigenen Platz (gier)', // 2.61
+  'kreide: Uhr am Gegner (gier)', // 2.36
+  'kreide: Blatt Zeile Sieg leise (gier)', // 4.43
+  'strand: Uhr am Gegner (gier)', // 2.29
+  'abendstrand: Zugrahmen gegen Grund (gier)', // 1.20
+  'abendstrand: Zugrahmen am eigenen Platz (gier)', // 2.16
 ];
 
 const DESIGNS = ['sticker', 'dunkel', 'legacy', ...KD];
