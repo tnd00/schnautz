@@ -1060,6 +1060,8 @@ export interface Msg {
   taunt?: string;
   /** Klang des Ereignisses. Er ersetzt bei klein und mittel den leisen Meldeton */
   sfx?: SoundName;
+  /** So viele ms später klingt er, etwa das Urteil nach der Klingel */
+  sfxIn?: number;
   /** Nur groß: Ergebnisfenster zurückhalten, bis die Meldungen durch sind (Zusatz in ms) */
   hold?: number;
   /** Kleine und mittlere Meldungen erscheinen nach dem Zeichnen (Standard 60 ms) */
@@ -1137,7 +1139,8 @@ export function emit(cue: Cue | null, m: Msg): void {
   // Ohne den Spruch, den diese Stufe nicht zeigt, sonst sagt die App ihn trotzdem (W81)
   tellCue({ level, kind: cue.kind ?? 'hint' }, { ...m, taunt });
   const tone = toneOf(cue, level, m.sfx);
-  if (tone.sfx) sfx(tone.sfx);
+  if (tone.sfx && m.sfxIn) setTimeout(sfx, m.sfxIn, tone.sfx);
+  else if (tone.sfx) sfx(tone.sfx);
   else if (tone.calm) sfxCalm('msg', 500, 0.7);
   if (level === 'big') {
     const sub = (m.sub ?? '') + (taunt ? `<span class="tt">${esc(taunt)}</span>` : '');

@@ -123,7 +123,7 @@
     "mark": "🔔",
     "category": "karten",
     "color": "#6f8cff",
-    "since": "2.37.0",
+    "since": "2.38.0",
     "tilt": "st-l1",
     "startTilt": 4,
     "loserMark": "🚪",

@@ -88,6 +88,9 @@ export const MM_SAY = {
   brake: (n: number): string => `${n} turns each is plenty. Time to count.`,
 };
 
+/** Auf Englisch ruft niemand „Mau“, deshalb klopft es statt zu miauen (Wahl des Users) */
+export const MM_RUF = { mau: 'mm_letzte', out: 'jout_rm' } as const;
+
 export const MM_SHEET = {
   out: (name: string | null, me: boolean): string =>
     name === null

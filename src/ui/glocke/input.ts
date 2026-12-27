@@ -17,8 +17,16 @@ const PRESS_MS = 450;
 let last = -Infinity;
 let up: ReturnType<typeof setTimeout> | undefined;
 
-/** shortcut: geliehener Ton, bis der User die Klingel gewählt hat (~/Music/Claude/schnautz-sfx/klingel) */
-export const bell = (vol = 1): void => void sfx('thirtyone', vol);
+/** So lange nach dem Klingeln klingt das Urteil, so hat der User beides zusammen gehört und gewählt */
+export const VERDICT_MS = 550;
+let rang = -Infinity;
+
+export function bell(vol = 1): void {
+  sfx('gl_klingel', vol);
+  rang = performance.now();
+}
+/** Wie lange das Urteil noch warten muss. Ein Rennen dauert mal kürzer und mal länger als sein Klang */
+export const verdictIn = (): number => Math.max(0, Math.round(rang + VERDICT_MS - performance.now()));
 
 /** `at` in der Uhr, in der auch glSeen gemeldet wird. Erst der Ton, dann die Rechnung */
 export function ringAt(v: View, at: number): void {

@@ -94,7 +94,6 @@ beforeEach(() => {
   vi.stubGlobal('cancelAnimationFrame', vi.fn());
   vi.stubGlobal('CSS', { escape: (x: string) => x });
   vi.useFakeTimers();
-  delete KLANG.trommel;
 });
 afterEach(() => {
   command({ t: 'tisch', an: false });
@@ -172,7 +171,8 @@ describe('Musik', () => {
   });
 
   it('die Trommel wird ab der dritten Zahl lauter und gilt der Person am Zug', () => {
-    KLANG.trommel = { name: 'cup', gain: [0.1, 0.2, 0.3, 0.4] };
+    const [drei, vier, fuenf, sechs] = KLANG.trommel;
+    expect([...KLANG.trommel].sort((a, b) => a - b)).toEqual(KLANG.trommel);
     const st = tisch(2, 'z5 z6');
     stopp(st, 'h');
     const laut: (number | undefined)[] = [];
@@ -180,10 +180,10 @@ describe('Musik', () => {
       nimm(st, k);
       laut.push(musik(st, 'h').drum?.gain);
     }
-    expect(laut).toEqual([undefined, 0.1, 0.2, 0.3]);
-    expect(musik(st, 'h').drum).toMatchObject({ who: 'p1', name: 'cup' });
+    expect(laut).toEqual([undefined, drei, vier, fuenf]);
+    expect(musik(st, 'h').drum).toMatchObject({ who: 'p1' });
     nimm(st, 'z8');
-    expect(musik(st, 'h').drum?.gain).toBe(0.4);
+    expect(musik(st, 'h').drum?.gain).toBe(sechs);
     stopp(st, 'p1');
     expect(musik(st, 'h').drum).toBeUndefined();
   });
@@ -234,6 +234,38 @@ describe.each([
     expect(giMusic(App.view!).still).toBe(me === 'h');
     expect(musicSync).toHaveBeenCalled();
     expect(toene().map(([n]) => n)).toEqual(me === 'h' ? [KLANG.doppelt, KLANG.futsch] : [KLANG.doppelt]);
+  });
+
+  it('Futsch: Musik und Trommel sind weg, wenn der Klang beginnt, und keinen Moment früher', async () => {
+    await setze('z5 z6');
+    for (const k of ['z1', '', 'z2']) {
+      if (k) nimm(st, k);
+      else stopp(st, 'p1');
+      zeig();
+      await wait(3000);
+    }
+    expect(giMusic(App.view!)).toMatchObject({ still: false, drum: { who: 'h', gain: KLANG.trommel[0] } });
+    let still = 0;
+    let klang = 0;
+    musicSync.mockImplementation(() => {
+      const m = giMusic(App.view!);
+      if (!m.drum && !still) still = Date.now();
+      if (me === 'h' && !m.drum) expect(m.still).toBe(true);
+    });
+    sfx.mockImplementation((n) => {
+      if (n === KLANG.futsch) klang = Date.now();
+      return () => undefined;
+    });
+    nimm(st, 'z5');
+    zeig();
+    const da = Date.now();
+    await wait(3000);
+    musicSync.mockReset();
+    sfx.mockReset();
+    // Die doppelte Karte liegt erst da, so lange schlägt die Trommel weiter
+    expect(still - da).toBeGreaterThanOrEqual(GI_SHOW.hold);
+    if (me === 'h') expect(Math.abs(klang - still)).toBeLessThanOrEqual(20);
+    else expect(klang).toBe(0);
   });
 
   it('das Schwein rettet: derselbe Klang, vier Halbtöne höher', async () => {

@@ -181,6 +181,7 @@ describe('Einstiegsstück', () => {
       "ui/sign-pics.ts: import mule from '../assets/symbole/packesel.webp'",
       "ui/sign-pics.ts: import dung from '../assets/symbole/bollen.webp'",
       "ui/sign-pics.ts: import hamster from '../assets/symbole/hamster.webp'",
+      "ui/sign-pics.ts: import doormat from '../assets/symbole/fussmatte.webp'",
     ]);
   });
 

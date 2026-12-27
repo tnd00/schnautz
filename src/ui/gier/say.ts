@@ -63,7 +63,7 @@ export function giSays(c: LevelCtx, e: LogEntry): void {
     case 'gistop':
       return say({
         ...{ pid: e.p, ...GI_SAY.stops(e.pts) },
-        ...(KLANG.satt ? { sfx: KLANG.satt } : {}),
+        sfx: KLANG.satt,
         taunt:
           e.p !== App.me && e.pts < SAY.giFrueh
             ? taunt('giFrueh', { name: nameOf(c.v, e.p), n: e.pts }, e.n)

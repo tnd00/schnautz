@@ -8,8 +8,7 @@ import { LAZY_SCREEN } from '../taunts';
 // Töpfe für Zeremonie und Meldungen: kommen mit diesem Stück, nicht ins Einstiegsstück
 Object.assign(LAZY_SCREEN, mmTaunts.screen);
 
-// shortcut: Klänge sind bei Rommé geliehen, bis assets eigene liefert. Dann auch diese Länge anpassen
-/** So lange klingt „Mau-Mau“ (jout_rm), erst danach kommen Pech oder Enthüllung */
+/** So lange klingt „Mau-Mau“ höchstens (auf Englisch jout_rm), erst danach kommen Pech oder Enthüllung */
 export const MM_OUT_MS = 2240;
 
 export const mmPlan: Stage = {
@@ -20,7 +19,7 @@ export const mmPlan: Stage = {
   what: LOSER_NAME.maumau,
   tone: 'brown',
   palette: 'brown',
-  sfx: 'jwin_rm',
+  sfx: 'jwin_mm',
   taunts: { self: 'mmLoserSelf', other: 'mmLoserOther', again: 'mmLoserAgain' },
   count: (v, id) => num(v.players.find((p) => p.id === id)?.stats?.maumau?.lost),
   leadMs: MM_OUT_MS,

@@ -41,5 +41,6 @@ Bilder aus ByteDance Seedream 5.5 über ElevenLabs (Creator-Plan), Stil C wie di
 | packesel.webp   | 🫏      | Packesel bei Rommé (src/ui/sign.ts)                 | Seedream 5.5 über ElevenLabs, Generation EbSmfGDVrWYPzLhekRDF                                    |
 | bollen.webp     | 🟤      | Eselsbollen bei Rommé (src/ui/sign.ts)              | Seedream 5.5 über ElevenLabs, Generation idpwdPyltRiASGGGtDjQ                                    |
 | hamster.webp    | 🐹      | Hamster bei Mau-Mau (src/ui/sign.ts)                | Seedream 5.5 über ElevenLabs, Generation 4aFeuB17Nv6ARwS4RuA9, die Karte per Code petrol gefärbt |
+| fussmatte.webp  | 🚪      | Fußabtreter bei Klingelstreich (src/ui/sign.ts)     | Seedream 5.5 über ElevenLabs, Generation Ob1ozstMIfifFAmGfjCU                                    |
 
 Offen vor dem Store-Start: Nutzungsbedingungen von ByteDance für Seedream nachsehen (wie bei den Kosmetik-Bildern).

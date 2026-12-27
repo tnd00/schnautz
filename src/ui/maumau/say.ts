@@ -4,7 +4,7 @@
  */
 import { mmBrake } from '../../game/maumau';
 import type { LogEntry, View } from '../../game/types';
-import { MM_LINE, MM_SAY } from '../../content/texts/maumau-say';
+import { MM_LINE, MM_RUF, MM_SAY } from '../../content/texts/maumau-say';
 import { SUIT_NAME } from '../../content/texts/table';
 import { ffwdInLog } from '../../net/pace';
 import { App } from '../app';
@@ -66,8 +66,16 @@ export function mmSays(c: LevelCtx, e: LogEntry): void {
         pid: e.p,
         ...m,
         ...(chain
-          ? { title: MM_SAY.chain(e.cnt), sub: whole(c.v, e.p, m), icon: '🃏', tone: 'red' as const, ms: 1700 }
+          ? {
+              title: MM_SAY.chain(e.cnt),
+              sub: whole(c.v, e.p, m),
+              icon: '🃏',
+              tone: 'red' as const,
+              ms: 1700,
+            }
           : {}),
+        // Nur wer selbst zieht, hört Pech. Zu acht setzte sonst ständig die Musik aus
+        ...(chain && e.p === App.me ? { sfx: 'jfail_mm' as const } : {}),
         // Die Sprüche zur Sieben sagen „zwei“, bei leerem Stapel können es weniger sein
         taunt: chain
           ? spruch('mmChain', e.p, { n: e.cnt })
@@ -89,7 +97,7 @@ export function mmSays(c: LevelCtx, e: LogEntry): void {
     case 'mmmix':
       return say({ text: MM_SAY.mix });
     case 'mmmau':
-      return say({ pid: e.p, ...MM_SAY.mau, taunt: spruch('mmMau', e.p), sfx: 'knock' });
+      return say({ pid: e.p, ...MM_SAY.mau, taunt: spruch('mmMau', e.p), sfx: MM_RUF.mau });
     case 'mmforgot': {
       const m = MM_SAY.forgets(e.cnt);
       return say({
@@ -98,6 +106,7 @@ export function mmSays(c: LevelCtx, e: LogEntry): void {
         ...{ title: MM_SAY.forgot, sub: whole(c.v, e.p, m), icon: '🙀', tone: 'red' as const, ms: 1700 },
         // Wie bei der Sieben: Manche Sprüche sagen „zwei“
         taunt: e.cnt === 2 ? spruch('mmForgot', e.p) : undefined,
+        sfx: 'mm_vergessen',
       });
     }
     case 'mmout':
@@ -106,7 +115,7 @@ export function mmSays(c: LevelCtx, e: LogEntry): void {
         ...MM_SAY.outs,
         ...{ title: MM_SAY.out, sub: whole(c.v, e.p, MM_SAY.outs), icon: '🐱', tone: 'gold' as const, ms: 1900 },
         taunt: spruch(e.jack ? 'mmOutJack' : 'mmOut', e.p),
-        sfx: 'jout_rm',
+        sfx: MM_RUF.out,
       });
     case 'mmstop':
       return say({

@@ -43,7 +43,7 @@ function reveal(bild: number): void {
     delete el.dataset.say;
     el.querySelector('.zu')?.classList.remove('zu');
   }
-  if (GL.neu) sfx('card');
+  if (GL.neu) sfx('gl_karte');
   watch.table?.();
   if (native()) return;
   requestAnimationFrame((ts) => glSeen(S, ts));

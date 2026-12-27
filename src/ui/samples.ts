@@ -31,14 +31,27 @@ export type SampleName =
   | 'emote'
   | 'fire'
   | 'flip'
+  | 'gi_bonus'
+  | 'gi_drei'
+  | 'gi_heim'
+  | 'gi_karte'
+  | 'gi_satt'
+  | 'gi_schwein'
+  | 'gl_falsch'
+  | 'gl_karte'
+  | 'gl_klingel'
+  | 'gl_richtig'
   | 'heart'
   | 'horn'
   | 'jduel'
+  | 'jfail_gi'
+  | 'jfail_mm'
   | 'jfail_pa'
   | 'jfail_rm'
   | 'jfail_sc'
   | 'jlose_dk'
   | 'jlose_sh'
+  | 'jout_gi'
   | 'jout_rm'
   | 'jpasch'
   | 'jround_l'
@@ -48,6 +61,8 @@ export type SampleName =
   | 'jtie'
   | 'jwin_cb'
   | 'jwin_dk'
+  | 'jwin_gi'
+  | 'jwin_mm'
   | 'jwin_pa'
   | 'jwin_rm'
   | 'jwin_sc'
@@ -61,6 +76,14 @@ export type SampleName =
   | 'lidstack'
   | 'lift'
   | 'meld'
+  | 'mm_aussetzen'
+  | 'mm_letzte'
+  | 'mm_mau'
+  | 'mm_maumau'
+  | 'mm_richtung'
+  | 'mm_sieben'
+  | 'mm_vergessen'
+  | 'mm_wunsch'
   | 'msg'
   | 'nope'
   | 'ooh'
@@ -146,7 +169,7 @@ const LAZY: ReadonlySet<SampleName> = new Set([
 ]);
 
 /** Klänge, die oft hintereinander kommen, bekommen leicht wechselnde Tonhöhe, damit sie nicht maschinell wirken */
-const JITTER: ReadonlySet<SampleName> = new Set(['card', 'deal', 'diceplace', 'land', 'pen', 'take']);
+const JITTER: ReadonlySet<SampleName> = new Set(['card', 'deal', 'diceplace', 'gl_karte', 'land', 'pen', 'take']);
 
 /** Geladene Aufnahmen samt Lautstärke (GAIN kommt mit den Adressen aus samples-urls.ts, das spart Platz im Einstiegsstück) */
 const BUF = new Map<SampleName, { b: AudioBuffer; g: number }>();
