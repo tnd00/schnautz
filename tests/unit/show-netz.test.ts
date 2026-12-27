@@ -269,6 +269,39 @@ describe('Fristen der Spielshow', () => {
     expect([show().at, sterne()! >= 9, da()]).toEqual(['finale', true, false]);
   });
 
+  it('P17: Nach 10 Minuten ist auch in der Show Schluss, der Platz wird auf der nächsten Treppe frei, zu zweit hält sie an', async () => {
+    const eva = await kommt('Eva', EVA);
+    const da = (pid: string): boolean => st().players.some((p) => p.id === pid);
+    /** Ein Spiel dauert `ms`, dann melden sich alle bereit, die noch da sind */
+    const runde = async (ms: number, wer: Leitung[]): Promise<void> => {
+      expect(show().at).toBe('spiel');
+      await warte(ms, wer);
+      ende(st(), { [EVA]: 1, [BEN]: 2, [App.me]: 3 });
+      hostCommit();
+      for (const l of wer) await zug(l, { type: 'ready' });
+      frame.send({ t: 'act', a: { type: 'ready' } });
+      await warte(6000, wer);
+    };
+    frame.send({ t: 'show', of: 7 });
+    frame.send({ t: 'spin' });
+    await warte(9000);
+    eva.close();
+    // Nach 9 Minuten sitzt sie noch da, und der Start des nächsten Spiels beginnt die Frist nicht neu
+    await runde(540_000, [ben]);
+    expect([show().at, da(EVA)]).toEqual(['wahl', true]);
+    await warte(24_000);
+    await runde(60_000, [ben]);
+    expect([show().at, da(EVA), da(BEN)]).toEqual(['wahl', false, true]);
+    // Kommt sie doch noch, hat sie ihre Sterne
+    const neu = await kommt('Eva', EVA);
+    expect(st().evening!.rows.find((r) => r.id === EVA)).toMatchObject({ name: 'Eva', s: 6 });
+    neu.close();
+    ben.close();
+    await warte(24_000, []);
+    await runde(660_000, []);
+    expect([show().at, da(EVA), da(BEN)]).toEqual(['halt', false, false]);
+  });
+
   it('P17: Vor dem ersten Rad wird ein verlassener Platz wie sonst nach 75 Sekunden frei', async () => {
     const eva = await kommt('Eva', EVA);
     eva.close();
