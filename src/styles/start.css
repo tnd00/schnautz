@@ -227,7 +227,7 @@ body:not(.ingame) #netchip {
 }
 #scr-start .st-game {
   --st-cut: 4px;
-  --st-radius: 16px;
+  --st-radius: calc(var(--sz) * 0.28);
   --sz: 58px;
   display: grid;
   place-items: center;
@@ -634,7 +634,6 @@ body.invited #scr-start .st-own {
     }
     #scr-start .st-game {
       --st-cut: 3px;
-      --st-radius: 11px;
       --sz: min(46px, (100vw - 36px) / var(--n) - 4px);
     }
     #scr-start .st-game .st-tag {
@@ -876,8 +875,6 @@ body.invited #scr-start .st-own {
   /* Neben dem Formular (400 px) bleibt so viel für alle Spiele in einer Zeile */
   #scr-start .st-game {
     --sz: clamp(44px, (min(100vw, 1200px) - 530px) / var(--n) - 10px, 72px);
-    --st-cut: 5px;
-    --st-radius: 20px;
   }
   #scr-start .wg-open {
     grid-area: open;

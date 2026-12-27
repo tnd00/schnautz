@@ -15,7 +15,8 @@ import { App, watch } from '../../src/ui/app';
 import { PLAYABLE, rngF } from './helpers';
 
 beforeAll(async () => {
-  for (const g of ['pasch', 'schocken', 'romme', 'cabo', 'durak'] as const) await import(`../../src/ui/${g}/index.ts`);
+  for (const g of ['pasch', 'schocken', 'romme', 'maumau', 'gier', 'cabo', 'durak'] as const)
+    await import(`../../src/ui/${g}/index.ts`);
 });
 
 function tisch(game: (typeof PLAYABLE)[number], seed: number, leute = 4): State {

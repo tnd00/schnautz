@@ -35,7 +35,7 @@ const GAME_IS = ":is([class^='g-'], [class*=' g-'])";
 const LEGACY = ":root[data-look='legacy']";
 const DARK = ":root[data-look='sticker'][data-theme='dark']";
 const KD = CATALOG.design.items.map((x) => x.id.slice('design.'.length));
-const GAMES = ['schnautz', 'shithead', 'durak', 'cabo', 'pasch', 'gier'];
+const GAMES = ['schnautz', 'shithead', 'durak', 'cabo', 'pasch', 'maumau', 'gier'];
 /** Helle Designs aus der App. Alle anderen bauen auf Sticker dunkel auf (KD in src/ui/look.ts) */
 const KD_LIGHT = ['strand'];
 
@@ -428,6 +428,18 @@ const OFFEN: string[] = [
   'abendstrand: Zugrahmen am eigenen Platz (shithead)', // 2.10
   'abendstrand: Zugrahmen am eigenen Platz (pasch)', // 2.65
   'abendstrand: Weiterschieben', // 4.36
+  'sticker: Zugrahmen gegen Grund (maumau)', // 1.09
+  'sticker: Zugrahmen gegen Kachel (maumau)', // 2.51
+  'sticker: Zugrahmen am eigenen Platz (maumau)', // 1.65
+  'sticker: Uhr am Gegner (maumau)', // 2.51
+  'kreide: Zugrahmen gegen Grund (maumau)', // 2.38
+  'kreide: Zugrahmen gegen Kachel (maumau)', // 2.15
+  'kreide: Zugrahmen am eigenen Platz (maumau)', // 2.38
+  'kreide: Uhr am Gegner (maumau)', // 2.15
+  'kreide: Blatt Zeile Sieg leise (maumau)', // 4.45
+  'strand: Uhr am Gegner (maumau)', // 2.51
+  'abendstrand: Zugrahmen gegen Grund (maumau)', // 1.10
+  'abendstrand: Zugrahmen am eigenen Platz (maumau)', // 1.97
   // Gier: Die Spielfarbe #ffc4b8 ist vorläufig (27.12.2026), nach der Wahl des Users neu messen
   'sticker: Zugrahmen gegen Grund (gier)', // 1.80
   'sticker: Zugrahmen gegen Kachel (gier)', // 1.52
