@@ -126,7 +126,7 @@ export function giWhyNot(t: Table, pid: string, a: GiAction): Reject | null {
     case 'gistop':
       if (S.ask) return no('gi.pickFirst');
       if (giMust(S)) return no('gi.serving');
-      return P.c.length ? null : no('gi.empty');
+      return P.c.length ? null : no(P.pig ? 'gi.onlyPig' : 'gi.empty');
     default:
       return rj('any.unknown');
   }

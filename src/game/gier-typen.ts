@@ -93,6 +93,8 @@ export type GiLog =
 export type GiCode =
   /** Aufhören ohne Karte */
   | 'gi.empty'
+  /** Aufhören nur mit einem Schwein */
+  | 'gi.onlyPig'
   | 'gi.full'
   | 'gi.toast'
   /** Erst die Pflichtkarten nehmen */

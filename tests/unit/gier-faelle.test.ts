@@ -195,6 +195,41 @@ it('O10: die KI schickt niemanden ohne Karte heim, solange es ein anderes Ziel g
   expect(botGier({ ...leer, me: 'h' } as unknown as View, wuerfel(1), 'normal')).toMatchObject({ type: 'gipick' });
 });
 
+describe('KI kurz vor dem Ziel', () => {
+  const lage3 = (sum: Record<string, number>): State => {
+    const st = tisch(3, 'z9 z10 z11');
+    Object.assign(gi(st).sum, sum);
+    return st;
+  };
+  const ki = (st: State, seed: number) => botGier({ ...st, me: dran(st) } as unknown as View, wuerfel(seed), 'strong');
+
+  it('GK1: Feierabend schenkt niemandem den Sieg, sich selbst schon', () => {
+    const st = lage3({ h: 20, p1: 195, p2: 90 });
+    nimm(st, 'heim');
+    for (let seed = 1; seed <= 20; seed++) expect(ki(st, seed)).not.toMatchObject({ to: 'p1' });
+    const ich = lage3({ h: 195, p1: 20, p2: 90 });
+    nimm(ich, 'heim');
+    for (let seed = 1; seed <= 20; seed++) expect(ki(ich, seed)).toMatchObject({ to: 'h' });
+    // Zu zweit bleibt nur man selbst
+    const zwei = tisch(2, 'z9 z10');
+    Object.assign(gi(zwei).sum, { p1: 195 });
+    nimm(zwei, 'heim');
+    for (let seed = 1; seed <= 20; seed++) expect(ki(zwei, seed)).toMatchObject({ to: 'h' });
+  });
+
+  it('GK2: gleichauf über dem Ziel hört die KI bei hohem Risiko auf, dahinter nie', () => {
+    const st = tisch(2, 'z9 z10');
+    nimmAlle(st, 'z12');
+    stopp(st);
+    nimmAlle(st, 'z11 z8 z7');
+    // h hat 47 vor sich, p1 ist fertig
+    Object.assign(gi(st).sum, { h: 163, p1: 200 });
+    expect(ki(st, 1)).toMatchObject({ type: 'gistop' });
+    Object.assign(gi(st).sum, { h: 162 });
+    expect(ki(st, 1)).toMatchObject({ type: 'gidraw' });
+  });
+});
+
 describe('Ende und Geheimes', () => {
   it('E1: Wer über dem Ziel gleichauf liegt, kann in der Zusatzrunde noch überholt werden', () => {
     const st = tisch(3, 'z5 z5 z1');

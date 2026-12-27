@@ -178,6 +178,7 @@ it.runIf(ZAHLEN > 0)('Zahlen für server und a0', { timeout: 230_000 }, () => {
           pz(proPlatz((b, id) => b.nachschlag.includes(id))),
           pz(m((b) => +(b.runden >= 5))),
           pz(proPlatz((b, id) => b.runden >= 5 && !b.raus[id])),
+          pz(proPlatz((b, id) => b.runden >= 5 && !b.raus[id] && b.sieger === id)),
           pz(m((b) => Object.values(b.raus).reduce((s, x) => s + x, 0) / (b.runden * n))),
           pz(m((b) => +b.bremse)),
           pz(m((b) => +!!b.gleich)),
@@ -189,7 +190,7 @@ it.runIf(ZAHLEN > 0)('Zahlen für server und a0', { timeout: 230_000 }, () => {
   console.log(
     [
       `Partien je Zeile: ${ZAHLEN}`,
-      'Ziel | Leute | Runden | freie Entscheidungen | Pflichtkarten | Zielwahlen | Karten | sieben je Partie | sieben je Person | nachschlag je Partie | nachschlag je Person | ab 5 Runden | sauber je Person | raus je Person und Runde | Notbremse | Gleichstand über dem Ziel | gemischt | Minuten ohne Vorwahl | Minuten mit',
+      'Ziel | Leute | Runden | freie Entscheidungen | Pflichtkarten | Zielwahlen | Karten | sieben je Partie | sieben je Person | nachschlag je Partie | nachschlag je Person | ab 5 Runden | ohne einmal raus je Person | sauber (dazu gewonnen) je Person | raus je Person und Runde | Notbremse | Gleichstand über dem Ziel | gemischt | Minuten ohne Vorwahl | Minuten mit',
       ...zeilen,
     ].join('\n'),
   );

@@ -67,24 +67,30 @@ function forced(D: readonly string[], P: GiSeat, n: number): number {
   return q * gain;
 }
 
+/** Summe samt den Karten, die gerade daliegen */
+const total = (S: GiState, id: string): number => S.sum[id] + giPts(S.P[id]);
+
+/** Hätte `id` mit dem Aufhören die Partie sicher? Wer noch drin ist, holt selten mehr als 12 Punkte mit einer Karte */
+function wins(v: View, S: GiState, id: string): boolean {
+  const mine = total(S, id);
+  const rest = Object.keys(S.sum).filter((x) => x !== id);
+  return mine >= giRules(v).goal && rest.every((x) => mine >= total(S, x) + (S.P[x].s === 'in' ? 12 : 1));
+}
+
 function goOn(v: View, S: GiState, rng: Rng | undefined, lvl: BotLevel): boolean {
   const me = v.me;
   const P = S.P[me];
   const D = pool(v, S);
   const now = giPts(P);
-  const { goal } = giRules(v);
-  const total = S.sum[me] + now;
-  const rest = Object.keys(S.sum).filter((id) => id !== me);
-  // Was die anderen sicher haben: Wer noch drin ist, kann alles verlieren, hört aber eher auf
-  const sure = Math.max(...rest.map((id) => S.sum[id] + (S.P[id].s === 'done' ? giPts(S.P[id]) : 0)));
-  const open = Math.max(0, ...rest.filter((id) => S.P[id].s === 'in').map((id) => S.sum[id] + giPts(S.P[id])));
-  // Jemand hat die Partie sicher und ich liege nicht davor: Aufhören hieße verlieren
-  if (sure >= goal && total <= sure) return true;
-  if (total >= goal && total > sure) {
-    // Ich gewinne, wenn mich niemand mehr überholt. Allein übrig ist das sicher
-    if (!rest.some((id) => S.P[id].s === 'in')) return false;
-    if (total >= open + 12) return false;
-  }
+  // Was die anderen sicher haben: Wer noch drin ist, kann alles verlieren
+  const sure = Math.max(
+    ...Object.keys(S.sum)
+      .filter((id) => id !== me)
+      .map((id) => (S.P[id].s === 'in' ? S.sum[id] : total(S, id))),
+  );
+  // Jemand hat die Partie sicher und ich liege dahinter: Aufhören hieße verlieren. Gleichauf gäbe es noch eine Runde
+  if (sure >= giRules(v).goal && total(S, me) < sure) return true;
+  if (wins(v, S, me)) return false;
   const off = (botRand(rng) * 2 - 1) * OFF[lvl];
   return nextPts(D, P) + off > now;
 }
@@ -93,22 +99,30 @@ function pick(v: View, S: GiState, rng: Rng | undefined, lvl: BotLevel): string 
   const { c } = S.ask!;
   const D = pool(v, S);
   const me = v.me;
-  const lead = Math.max(1, ...Object.keys(S.sum).map((id) => S.sum[id] + giPts(S.P[id])));
+  const lead = Math.max(1, ...Object.keys(S.sum).map((id) => total(S, id)));
   const tut = giKind(c).tut;
-  // Wer noch gar nichts hat, wird nicht nach Hause geschickt, solange es anders geht (O10)
-  const satt = S.ask!.to.filter((id) => S.P[id].c.length);
-  const to = tut === 'heim' && satt.length ? satt : S.ask!.to;
+  let { to } = S.ask!;
+  if (tut === 'heim') {
+    if (to.includes(me) && wins(v, S, me)) return me;
+    // Solange es anders geht: niemandem den Sieg schenken (GK1), niemanden ohne Karte heimschicken (O10)
+    const { goal } = giRules(v);
+    const vorn = (id: string): boolean => total(S, id) >= goal && total(S, id) === lead;
+    for (const ok of [(id: string) => !vorn(id) || id === me, (id: string) => S.P[id].c.length > 0]) {
+      const rest = to.filter(ok);
+      if (rest.length) to = rest;
+    }
+  }
   /** Je höher, desto lieber */
   const wert = (id: string): number => {
     const P = S.P[id];
     const now = giPts(P);
     // Wer vorn liegt, wird eher getroffen
-    const front = 0.6 + (0.8 * (S.sum[id] + now)) / lead;
+    const front = 0.6 + (0.8 * total(S, id)) / lead;
     const mine = id === me;
     switch (tut) {
       case 'schwein':
         // Ein Geschenk geht an die Person, die am wenigsten damit anfängt
-        return -(S.sum[id] + now);
+        return -total(S, id);
       case 'heim': {
         // Heimschicken nimmt allen, die noch wenig haben, die Runde. Selbst nur, wenn ich ohnehin genug habe
         const lost = Math.max(0, USUAL - now);

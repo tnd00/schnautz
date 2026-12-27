@@ -496,7 +496,7 @@ describe('Regel 12: Ende der Partie', () => {
 describe('Regel 13 und 14: Zeit um, wer geht, Abbruch', () => {
   it('ein Schwein allein ist keine Karte: Aufhören geht nicht, auto nimmt, bis eine Zahl daliegt', () => {
     const st = tisch(2, 'schwein z6');
-    expect(nein(st, { type: 'gistop' })).toBe('gi.empty');
+    expect(nein(st, { type: 'gistop' })).toBe('gi.onlyPig');
     expect(giLogic.auto(st, 'h', kommt(st, 'mal2'))).toBeNull();
     stopp(st);
     // Nur eine Bonuskarte: Aufhören ginge, auto nimmt trotzdem
