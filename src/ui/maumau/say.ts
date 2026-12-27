@@ -72,9 +72,10 @@ export function mmSays(c: LevelCtx, e: LogEntry): void {
               icon: '🃏',
               tone: 'red' as const,
               ms: 1700,
-              sfx: 'jfail_mm' as const,
             }
           : {}),
+        // Nur wer selbst zieht, hört Pech. Zu acht setzte sonst ständig die Musik aus
+        ...(chain && e.p === App.me ? { sfx: 'jfail_mm' as const } : {}),
         // Die Sprüche zur Sieben sagen „zwei“, bei leerem Stapel können es weniger sein
         taunt: chain
           ? spruch('mmChain', e.p, { n: e.cnt })

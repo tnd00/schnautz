@@ -29,7 +29,7 @@ export const CHANGELOG: readonly Release[] = [
         h: 'Sounds',
         items: [
           'Greedy Guts now has its own music and its own sounds. Every new number rings one step higher, from the third on a drum joins in, and when you are toast, everything suddenly goes quiet.',
-          'Last Card has its own music and its own sounds, too. The last card comes with a knock, and when someone has to draw a whole pile, the whole table hears it.',
+          'Last Card has its own music and its own sounds, too. The last card comes with a knock, and if you have to draw a whole pile, you will hear it.',
         ],
       },
       {

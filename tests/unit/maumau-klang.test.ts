@@ -1,6 +1,6 @@
 /*
  * Mau-Mau klingt: Jeder Zug geht durch applyView wie am echten Tisch, auf der Webseite und unter dem Tisch der App, beim
- * Gastgeber und beim Gast. Alle am Tisch hören dasselbe, je Ereignis genau die gewählten Klänge.
+ * Gastgeber und beim Gast. Alle am Tisch hören dasselbe, nur Pech gehört der Person, die es trifft.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { State } from '../../src/game/types';
@@ -147,12 +147,13 @@ describe.each([
     expect(await hoer(() => ok(st, { type: 'mmwish', s: 'C' }))).toEqual(['mm_wunsch']);
   });
 
-  it('ein Haufen Karten: Pech für alle am Tisch, und es geht der Sieben vor', async () => {
-    const haende = ['H7 HK HA', 'S7 CK CD', 'D9 DK DD'];
+  it('ein Haufen Karten: Pech hört nur, wer ihn zieht, und dort geht es der Sieben vor', async () => {
+    // Zu zweit: h legt die erste Sieben, p1 die zweite, h zieht vier
+    const haende = ['H7 HK HA', 'S7 CK CD'];
     await setze(haende);
     await hoer(() => leg(st, 'H7'));
     expect(await hoer(() => leg(st, 'S7'))).toEqual(['mm_sieben']);
-    expect(await hoer(() => ok(st, { type: 'mmdraw' }))).toEqual(['draw', 'jfail_mm']);
+    expect(await hoer(() => ok(st, { type: 'mmdraw' }))).toEqual(me === 'h' ? ['draw', 'jfail_mm'] : ['draw']);
 
     // Beides in einem Schub, etwa nach einem kurzen Aussetzer der Verbindung
     await setze(haende);
@@ -161,7 +162,7 @@ describe.each([
       () => leg(st, 'S7'),
       () => ok(st, { type: 'mmdraw' }),
     );
-    expect(beides).toEqual(['card', 'jfail_mm']);
+    expect(beides).toEqual(me === 'h' ? ['card', 'jfail_mm'] : ['mm_sieben']);
   });
 
   it('„Mau“ gerufen und vergessen', async () => {
