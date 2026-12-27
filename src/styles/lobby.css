@@ -1820,6 +1820,10 @@ body:not(.ingame) #netcode {
 #scr-lobby .lp-game.f2 .lg-name {
   font-size: min(21px, 12.5cqi, (100cqi - 60px) / (var(--nl) * 0.57));
 }
+/* Der Name steht hier ganz oben, der Haken rückt darüber */
+#scr-lobby .lp-game.f2 .lg-check {
+  top: -19px;
+}
 #scr-lobby .lp-game.f3 .lgc-acts {
   flex-direction: row;
 }
