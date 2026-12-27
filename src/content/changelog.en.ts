@@ -34,6 +34,7 @@ export const CHANGELOG: readonly Release[] = [
       {
         h: 'At the table',
         items: [
+          'Durak has a new extra rule, cheating. Play what doesn’t fit and hope nobody notices. If someone taps the dodgy card, you’re busted. Never when coins are at stake.',
           'If you restart in the middle of a game and the host drops out after that, tonight’s ranking now survives.',
         ],
       },

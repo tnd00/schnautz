@@ -86,7 +86,15 @@ describe('Szene Durak: Wer dran ist, hat immer einen Zug, und jeder angebotene Z
     const bit = (k: number): boolean => ((g >> k) & 1) === 1;
     const transfer = !bit(0);
     if (g % 3 === 0) return { transfer };
-    return { transfer, show: !bit(1), near: bit(2), five: bit(3), six: !bit(4), deck: DK_DECKS[g % 4] };
+    return {
+      transfer,
+      show: !bit(1),
+      near: bit(2),
+      five: bit(3),
+      six: !bit(4),
+      deck: DK_DECKS[g % 4],
+      cheat: g % 3 === 1,
+    };
   };
 
   it('150 Zufallspartien mit 2 bis 6 Plätzen, mit und ohne Weiterschieben und Zusatzregeln', () => {
@@ -103,6 +111,10 @@ describe('Szene Durak: Wer dran ist, hat immer einen Zug, und jeder angebotene Z
       let guard = 0;
       while (st.phase === 'play' && guard++ < 3000) {
         const D = st.dk!;
+        if (D.end) {
+          expect(act(st, 'h', { type: 'dkunlock', id: D.end.id }, rng)).toBeNull();
+          continue;
+        }
         // Kleinster Trumpf: Der Stapel ist genau dann antippbar, wenn der Gastgeber den Tausch annimmt, auch ohne Zug
         for (const p of st.players) {
           const deck = ((scene(st, p.id, []).s.mitte as J).zonen as J[])[0];

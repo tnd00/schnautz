@@ -36,6 +36,7 @@ export const CHANGELOG: readonly Release[] = [
       {
         h: 'Am Tisch',
         items: [
+          'Durak hat eine neue Zusatzregel, das Schummeln. Leg etwas Unpassendes und hoff, dass es niemand merkt. Tippt jemand die faule Karte an, bist du ertappt. Um Coins geht das nie.',
           'Startest du mitten in einer Partie neu und fällt danach der Gastgeber aus, bleibt die Bilanz des Abends jetzt trotzdem da.',
         ],
       },

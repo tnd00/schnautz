@@ -194,7 +194,8 @@ it('300 Partien mit Schummlern: nichts verrät sie, keine Karte fehlt und die KI
       vollzaehlig(st);
       // Dieselbe Lage ohne Betrug sieht genau gleich aus, je Zug für eine andere Person
       const wen = st.players[guard % n].id;
-      const { fake: _, ...sauber } = D;
+      const sauber = { ...D };
+      delete sauber.fake;
       const v = JSON.stringify(viewFor(st, wen));
       if (v !== JSON.stringify(viewFor({ ...st, dk: sauber }, wen)) || /"fake"|"until"/.test(v)) expect(v).toBe('');
       const liegt = D.table.flatMap((p) => (p.d ? [p.a, p.d] : [p.a]));
