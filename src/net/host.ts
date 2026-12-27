@@ -780,11 +780,7 @@ function hostHeartbeat(): void {
   beat(App.code);
   dirSync();
   // Frage 106: War dieses Gerät um Coins selbst zu lange ohne Netz? (outage.ts)
-  if (st.rules.stake && st.phase !== 'lobby')
-    void import('./handover').then(
-      (m) => m.hostPulse(),
-      () => 0,
-    );
+  if (st.rules.stake && st.phase !== 'lobby') void import('./handover').then((m) => m.hostPulse()).catch(() => 0);
   const now = Date.now();
   let changed = false;
   st.players.slice().forEach((p) => {

@@ -656,7 +656,10 @@ function guestHeartbeat(): void {
   const [nf, ms] = [G.notFound > 0, hostLostMs(location.search)];
   const v = G.last;
   // Frage 106: Liegt es an diesem Gerät oder am Gastgeber? (outage.ts)
-  if (lost > HEARTBEAT_MS + 1000 && v?.rules.stake && abortable(v)) void handover().then((h) => h.guestPulse());
+  if (lost > HEARTBEAT_MS + 1000 && v?.rules.stake && abortable(v))
+    void handover()
+      .then((h) => h.guestPulse())
+      .catch(() => 0);
   if (G.ever && v && !G.conn?.open && G.peer?.open && hostGone(lost, nf, ms))
     void handover().then((h) => h.hostLost(lost, nf, ms));
   if (App.view && App.net !== 'online') {

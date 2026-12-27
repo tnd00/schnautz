@@ -122,6 +122,8 @@ describe('fehler', () => {
   it('übergeht Netz, Nachladen, Ton und alles, was kein Fehler ist', () => {
     for (const m of ['Load failed', 'Failed to fetch', 'Importing a module script failed.'])
       expect(fehlerText(new TypeError(m))).toBeNull();
+    // So weist der Tisch eine fremde Verbindung ab (net/ids.ts), sonst könnte jeder Fremde Berichte auslösen
+    expect(fehlerText(new Error('Verbindung abgelehnt, nur JSON'))).toBeNull();
     expect(fehlerText(new DOMException('play() abgelehnt', 'NotAllowedError'))).toBeNull();
     for (const x of [undefined, null, 'Text', { message: 'x' }]) expect(fehlerText(x)).toBeNull();
   });

@@ -128,6 +128,7 @@ describe('JSON-Beispiele der Brücke', () => {
       'knockEnd',
       'left',
       'ohne',
+      'klemmt',
       'update',
     ])
       expect(kinds, k).toContain(k);

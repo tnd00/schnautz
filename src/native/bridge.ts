@@ -1032,6 +1032,8 @@ type Ended = GameResult & { late?: true };
 let result: Ended | null = null;
 /** Frage 106: Dieses Ergebnis wartet noch darauf, ob der Tisch wirklich diesem Gastgeber gehört (outage.ts) */
 let unsure: Ended | null = null;
+/** Jemand anderes hat den Tisch, seine Wertung zu dieser Partie steht noch aus. Kommt sie nicht mehr, geht `ohne` hinaus */
+let turned: Ended | null = null;
 
 /**
  * W97: Die Partie, die dieses Gerät gerade mitspielt, bis ihr Ergebnis gemeldet ist (Schlüssel wie matchOf, eigener
@@ -1186,15 +1188,16 @@ function holdResult(): void {
   const r = result;
   if (!r || r === unsure || App.role !== 'host' || !H.live || !H.st?.rules.stake) return;
   unsure = r;
+  // Jetzt festhalten: Wer im Schlussablauf geht, hat den Tisch schon geschlossen, bis das Stück da ist
+  const { st, conns } = H;
   void import('../net/handover')
-    .then(
-      (h) => h.resultSure(),
-      () => 'yes' as const,
-    )
+    .then((h) => h.resultSure(st, conns))
+    .catch(() => 'yes' as const)
     .then((sure) => {
       if (result !== r) return;
       // `guest`: Der andere Gastgeber hat die Wertung, sie kommt über lateResult
       if (sure !== 'yes') result = null;
+      if (sure === 'guest') turned = r;
       unsure = null;
       if (sure === 'no') postNone(r);
       // Inzwischen in der Halle, der Stand nennt der App keinen Einsatz mehr
@@ -1371,6 +1374,11 @@ function check(): void {
   if (H.goAt && H.st?.phase !== 'lobby') stopAutoStart();
   // Wer noch vor der Enthüllung geht: das Ergebnis vor dem Stand ohne Tisch, denn der nimmt der App den Einsatz weg
   if (!App.view) sendResult();
+  if (turned && App.role !== 'guest') {
+    const p = playing();
+    if (p?.table === turned.table && p.n === turned.n) postNone(turned);
+    turned = null;
+  }
   const s = fresh();
   if (s) post({ e: 'state', state: s });
   arrive();
@@ -1882,10 +1890,7 @@ export function initBridge(): void {
     poke();
   });
   setInterval(check, TICK_MS);
-  // Frage 90: Klemmt der Tisch, steht es im Protokoll. An die App geht es nur, wenn sie es ansagt
-  const kl = (globalThis as { schnautzNative?: { klemmt?: unknown } }).schnautzNative?.klemmt === true;
-  void import('./klemmt').then(
-    (k) => k.wache((m) => kl && post(m)),
-    () => undefined,
-  );
+  // Frage 90: Klemmt der Tisch, erfährt es die App, wenn sie es ansagt
+  if ((globalThis as { schnautzNative?: { klemmt?: unknown } }).schnautzNative?.klemmt === true)
+    void import('./klemmt').then((k) => k.wache(post)).catch(() => undefined);
 }

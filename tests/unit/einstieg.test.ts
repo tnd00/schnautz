@@ -171,6 +171,8 @@ describe('Einstiegsstück', () => {
 
   it('lädt den Gastgeber-Wechsel (W27, src/net/handover.ts) nur nach', () => {
     expect(staticImports(/(?:^|\/)handover$/)).toEqual([]);
+    // Die Messung zu Frage 106 gehört zum selben Stück
+    expect([...new Set(staticImports(/(?:^|\/)outage$/).map((h) => h.split(':')[0]))]).toEqual(['net/handover.ts']);
   });
 
   it('lädt die Uhren um den Einsatz (W100, src/net/call.ts) nur nach', () => {

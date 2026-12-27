@@ -391,10 +391,19 @@ function heirsOf(v: View): string[] {
 /** Rang beim Rückfall nach einem Absturz: 0 der Nachfolger, 1 der danach usw., -1 gar nicht (KI, offline, weg) */
 export const heirRank = (v: View, me: string): number => heirsOf(v).indexOf(me);
 
+/** Läuft in dieser Ansicht eine Partie um Coins? */
+const forCoins = (v: View): boolean => !!v.rules.stake && abortable(v);
+
+/**
+ * Darf die Partie mit dem ganzen Stand weitergehen? Um Coins nur mit `moving`: Kam die Bestätigung nicht an, hat der
+ * alte Gastgeber sie nach ACK_MS abgebrochen und so gemeldet. Ein anderes Ende widerspräche dem.
+ */
+const mayGoOn = (): boolean => !!G.heir && (moving || !G.last || !forCoins(G.last));
+
 /** Übernehmen, sobald der alte Gastgeber seinen Peer zu hat (dann ist der Code frei), höchstens nach CLOSE_WAIT_MS. */
 export function heirTake(): void {
   const h = G.heir;
-  if (!h || taking || App.role !== 'guest') return;
+  if (!h || taking || App.role !== 'guest' || !mayGoOn()) return;
   G.heir = null;
   moving = false;
   taking = true;
@@ -418,10 +427,11 @@ export function heirTake(): void {
 export async function hostLost(lost: number, notFound: boolean, ms: number): Promise<void> {
   const v = G.last;
   if (!v || App.role !== 'guest' || taking || G.stopped) return;
-  if (G.heir) return heirTake();
+  if (mayGoOn()) return heirTake();
+  G.heir = null;
   const heirs = heirsOf(v);
   let rank = heirs.indexOf(App.me);
-  const net = v.rules.stake && abortable(v) ? guestNet() : null;
+  const net = forCoins(v) ? guestNet() : null;
   if (rank < 0 || net?.off) return;
   if (net?.away && heirs.length > 1) {
     // Ab der Rückkehr gerechnet, sonst machte gerade die Lücke ihn zum Schnellsten

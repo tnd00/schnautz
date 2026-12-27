@@ -1020,3 +1020,132 @@ describe('Frage 106: Woran ein Gerät merkt, dass es selbst ohne Netz war', () =
     expect([wo(neu), alles(neu)]).toEqual(['host online, anderer Platz, lobby', OHNE]);
   });
 });
+
+describe('Frage 106: Fälle aus der Durchsicht vom 27.12.', () => {
+  it.each([true, false])(
+    'Der Gast hat übernommen, der Gastgeber geht ohne Netz am Schluss (noch im Ablauf: %s): kein Ergebnis gegen den Abbruch',
+    async (haelt) => {
+      const [lena, ben] = await tisch('Lena', 'Ben');
+      funkloch(lena);
+      await hatCode(ben);
+      await warte(5000);
+      lena.haelt = haelt;
+      zuEnde(lena, lena, ben);
+      if (!haelt) await warte(3000);
+      bei(lena, () => lena.leave());
+      await warte(15_000);
+      expect([alles(lena), meldungen(ben)]).toEqual([OHNE, [ABBRUCH]]);
+    },
+  );
+
+  it('Er geht mit Netz sofort nach dem Schluss: Sein Ergebnis kommt trotzdem an', async () => {
+    const [lena, ben] = await tisch('Lena', 'Ben');
+    await warte(60_000);
+    zuEnde(lena, lena, ben);
+    bei(lena, () => lena.leave());
+    await warte(2000);
+    expect(meldungen(lena)).toEqual(['Ende 1: Lena 1, Ben 2']);
+  });
+
+  it('„Zur Lobby“, während das Ergebnis wartet: Es geht mit dem ersten Zeichen hinaus, der Sieg bleibt', async () => {
+    const [lena, ben] = await tisch('Lena', 'Ben');
+    funkloch(ben);
+    await warte(18_000);
+    funkloch(lena);
+    await warte(10_000);
+    zuEnde(lena, lena, ben);
+    await warte(3000);
+    act(lena, { type: 'tolobby' });
+    await warte(5000);
+    expect(alles(lena)).toEqual([]);
+    empfang(lena);
+    await warte(10_000);
+    expect(meldungen(lena)).toEqual(['Ende 1: Lena 1, Ben 2']);
+  });
+
+  it('Räumt die Lobby den stummen Gast ab, bleibt trotzdem offen, ob er übernommen hat', async () => {
+    const [lena, ben] = await tisch('Lena', 'Ben');
+    funkloch(lena);
+    await warte(20_000);
+    zuEnde(lena, lena, ben);
+    await warte(3000);
+    act(lena, { type: 'tolobby' });
+    await hatCode(ben);
+    // Länger als jede Frist für stumme Plätze
+    await warte(200_000);
+    expect(lena.H.st?.players.map((p) => p.id)).toEqual([lena.id]);
+    expect([alles(lena), meldungen(ben)]).toEqual([[], [ABBRUCH]]);
+    bei(lena, () => lena.leave());
+    await warte(15_000);
+    expect(alles(lena)).toEqual(OHNE);
+  });
+
+  it.each([20, 90])('%i s Lobby zwischen zwei Partien sind keine Lücke, der Tischcode bleibt vergeben', async (sek) => {
+    const [lena, ben] = await tisch('Lena', 'Ben');
+    await warte(10_000);
+    zuEnde(lena, lena, ben);
+    await warte(6000);
+    act(lena, { type: 'tolobby' });
+    await warte(sek * 1000);
+    const trennt = vi.spyOn(lena.H.peer!, 'disconnect');
+    act(ben, { type: 'ready' });
+    await warte(500);
+    funkloch(ben);
+    await warte(9000);
+    act(lena, { type: 'ready' });
+    await warte(6000);
+    expect([lena.H.st!.evening!.starts, trennt.mock.calls.length, gastgeber()]).toEqual([2, 0, 'Lena']);
+  });
+
+  it.each([
+    [2, 0],
+    [3, 0],
+    // Ben verliert gleich danach das Netz: Er übernimmt später, spielt die Partie aber nicht mit seinem Stand weiter
+    [2, 15],
+    [3, 15],
+  ])('Zu %i, die Bestätigung der Übergabe geht verloren (Ben %i s weg): Niemand widerspricht', async (n, weg) => {
+    const [lena, ben, mia] = await tisch(...['Lena', 'Ben', 'Mia'].slice(0, n));
+    if (mia) {
+      lena.H.st!.players[2].away = true;
+      bei(lena, lena.commit);
+      await warte(1000);
+    }
+    const c = ben.G.conn as unknown as { send: (m: Msg) => void };
+    const echt = c.send.bind(c);
+    c.send = (m) => void (m.t === 'handover-ok' || echt(m));
+    bei(lena, () => lena.leave());
+    for (let i = 0; i < 100 && !ben.G.heir; i++) {
+      await vi.advanceTimersByTimeAsync(5);
+      await flush(2);
+    }
+    expect(ben.G.heir).toBeTruthy();
+    if (weg) funkloch(ben);
+    await warte(15_000);
+    if (weg) {
+      empfang(ben);
+      await hatCode(ben);
+      await warte(5000);
+      expect(wo(ben)).toBe('host online, eigener Platz, lobby');
+    }
+    const abbruch = [mia ? 'Abbruch 1: Ben 1, Mia 1, Lena 3 weg' : ABBRUCH];
+    for (const d of mia ? [lena, mia] : [lena]) expect(meldungen(d), d.name).toEqual(abbruch);
+    if (weg) expect(alles(ben)).toEqual(OHNE);
+    else expect(meldungen(ben)).toEqual(abbruch);
+  });
+
+  it('Der neue Gastgeber geht, bevor der alte als Gast angekommen ist: Der meldet `ohne` statt gar nichts', async () => {
+    const [lena, ben] = await tisch('Lena', 'Ben');
+    funkloch(lena);
+    await warte(20_000);
+    zuEnde(lena, lena, ben);
+    await hatCode(ben);
+    await warte(5000);
+    empfang(lena);
+    await warte(300_000, () => lena.App.role === 'guest');
+    bei(ben, () => ben.leave());
+    await warte(300_000);
+    if (lena.App.role) bei(lena, () => lena.leave());
+    await warte(3000);
+    expect([alles(lena), meldungen(ben)]).toEqual([OHNE, [ABBRUCH]]);
+  });
+});

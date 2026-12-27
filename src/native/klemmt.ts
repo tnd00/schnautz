@@ -89,9 +89,12 @@ export class Stand {
 }
 
 const JS_FEHLER = ['TypeError', 'ReferenceError', 'RangeError'];
-/** Netz und Nachladen: Safari meldet beides als TypeError, ein Fehler im Code ist es nicht */
+/**
+ * Netz und Nachladen: Safari meldet beides als TypeError, ein Fehler im Code ist es nicht. „nur JSON“ weist eine fremde
+ * Verbindung ab (net/ids.ts), das ist Absicht
+ */
 const NETZ =
-  /module script|dynamically imported|load failed|failed to fetch|networkerror|network connection|preload css/i;
+  /module script|dynamically imported|load failed|failed to fetch|networkerror|network connection|preload css|nur JSON/i;
 
 /**
  * Text zu einem unbehandelten Fehler, null, wenn er nicht zählt. Den Wortlaut gibt es nur bei JS_FEHLER, andere können
