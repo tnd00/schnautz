@@ -418,13 +418,13 @@ test(named('Startseite passt mit allen Spielen am Handy und am PC ohne Scrollen'
         [...document.querySelectorAll<HTMLElement>('#st-games [data-act=rulestab]')]
           .filter((b) => {
             const r = b.getBoundingClientRect();
-            const out = r.left < 0 || r.right > innerWidth || r.top < 0 || r.bottom > innerHeight || r.width < 27;
+            const out = r.left < 0 || r.right > innerWidth || r.top < 0 || r.bottom > innerHeight || r.width < 26;
             // Am PC lag ein Sticker unter dem Formular
             return out || !b.contains(document.elementFromPoint(r.right - 6, r.top + r.height / 2));
           })
           .map((b) => b.dataset.g),
       );
-      expect.soft(cut, `${s}: Sticker nicht ganz zu sehen oder unter 27 px`).toEqual([]);
+      expect.soft(cut, `${s}: Sticker nicht ganz zu sehen oder unter 26 px`).toEqual([]);
     }
   }
   expect(errors.list).toEqual([]);

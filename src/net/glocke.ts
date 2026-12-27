@@ -209,11 +209,11 @@ const D = {
   read: false,
 };
 
-/** Uhr des Gastgebers in eigene Zeit (Date.now) umgerechnet, ohne brauchbaren Ping sofort */
+/** Uhr des Gastgebers in eigene Zeit (Date.now) umgerechnet. Ohne Ping (gerade beigetreten) dreht die Karte ganz um */
 export function glLocal(at: number): number {
   if (App.role !== 'guest') return at;
   const off = glOffset(G.pings);
-  return off === null ? 0 : at - off;
+  return off === null ? Infinity : at - off;
 }
 
 /** Neue Partie oder neuer Tisch: Die Bilder zählen von vorn (glReset in src/ui/glocke/logic.ts) */

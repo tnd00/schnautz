@@ -11,7 +11,7 @@ test.afterEach(closeAll);
 const shown = (page: Page) =>
   page.evaluate(() => [...document.querySelectorAll('#st-games [data-g]')].map((e) => (e as HTMLElement).dataset.g));
 
-test('Alle neun Spiele sind ohne Dev-Schalter zu sehen', async ({ browser }) => {
+test('Alle zehn Spiele sind ohne Dev-Schalter zu sehen', async ({ browser }) => {
   const page = await (await desktop(browser)).newPage();
   await page.goto(START);
   await startReady(page);

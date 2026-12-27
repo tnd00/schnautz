@@ -97,7 +97,9 @@ const tischFunde = (page: Page): Promise<string[]> =>
     const out: string[] = [];
     const box = (e: Element): DOMRect => e.getBoundingClientRect();
     const alle = (q: string): HTMLElement[] =>
-      [...document.querySelectorAll<HTMLElement>(q)].filter((e) => e.getClientRects().length);
+      [...document.querySelectorAll<HTMLElement>(q)].filter(
+        (e) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden',
+      );
     const heisst = (e: Element): string =>
       `${[...e.classList].join('.')}${e.closest('.opp') ? ` von ${e.closest('.opp')!.querySelector('.nm')?.textContent}` : ''}`;
     const cut = (a: DOMRect, b: DOMRect): boolean =>
@@ -110,7 +112,7 @@ const tischFunde = (page: Page): Promise<string[]> =>
             out.push(`${heisst(a)} liegt auf ${heisst(b)}`);
     };
     auf('#opps > .opp', '#opps > .opp, #center .glbell, #me');
-    auf('#opps .glopen', '#opps :is(.nm, .tag, .val)');
+    auf('#opps .glopen', '#opps :is(.nm, .tag, .val, .marks, .botb, .avi)');
     auf('#opps .val', '#opps .tag');
     auf('#center .glbell', '#center .cap, #center .cnt, #me, .fab');
     auf('#me .glopen', '#me .gldeck, #me .actions .btn, #me .mehead');
@@ -268,7 +270,7 @@ test('Klingelstreich mit Gast: umdrehen, Rennen, falsch geklingelt', async ({ br
     .poll(async () => host.evaluate(() => window.__schnautz!.H.st!.log.some((e) => e.k === 'glwin')))
     .toBe(true);
   const win = await host.evaluate(() => window.__schnautz!.H.st!.log.filter((e) => e.k === 'glwin').at(-1));
-  expect(win).toMatchObject({ p: ich, cnt: 3 });
+  expect(win, JSON.stringify(win)).toMatchObject({ p: ich, cnt: 3 });
   // Der zweite Schlag kam zu spät, er kostet nichts
   expect(await host.evaluate(() => window.__schnautz!.H.st!.log.some((e) => e.k === 'glfalse'))).toBe(false);
 
