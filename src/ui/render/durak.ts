@@ -151,6 +151,8 @@ function dkTag(v: View, D: DkView, p: Player, waiting: readonly string[]): TagMo
     return { text: T.def, kind: 'role', cls: on ? 'turn' : 'def', think };
   }
   if (p.id === D.att && !D.table.length) return { text: T.att, kind: 'turn', cls: 'turn', think };
+  // Schummeln: ertappt oder falsch beschuldigt
+  if (D.off?.includes(p.id)) return { text: T.off, kind: 'done', cls: 'done' };
   // Hängt nur an der Passen-Liste, nie an Handkarten
   if (D.table.length && D.done.includes(p.id)) return { text: T.passed, kind: 'done', cls: 'done' };
   if (D.table.length && on && dkCount(v, p.id)) return { text: T.add, kind: 'turn', cls: 'turn', think };

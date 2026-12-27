@@ -77,6 +77,11 @@ describe('Zusatzregeln', () => {
       let step = 0;
       for (; st.phase !== 'over' && step < 6000; step++) {
         if (st.sh?.win?.lock) act(st, st.host, { type: 'shunlock', id: st.sh.win.id }, rng);
+        if (st.dk?.end) {
+          // Eigener Schritt: Damit kann die Partie zu Ende sein
+          act(st, st.host, { type: 'dkunlock', id: st.dk.end.id }, rng);
+          continue;
+        }
         let moved = false;
         if (st.phase !== 'play' || wahl() > 0.1)
           for (const p of st.players) {

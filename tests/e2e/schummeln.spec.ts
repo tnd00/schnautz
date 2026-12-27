@@ -76,6 +76,8 @@ test('der Gast schummelt per Doppelschritt, der Gastgeber ertappt ihn mit einem 
   const wen = await myId(gast);
   const karte = gast.locator('#me .card[data-fk="hand:S9"]');
   await expect(karte).toHaveClass(/dim/);
+  // Beim Nachziehen fliegt sie erst ein und ist so lange unsichtbar
+  await expect(karte).toBeVisible();
 
   await reasonShown(gast, WARNUNG, () => karte.click({ force: true }));
   await bild(gast, 'warnung');

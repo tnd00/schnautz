@@ -78,6 +78,11 @@ export function trumpOwner(prev: View, v: View, fresh: readonly LogEntry[]): str
     if (e.k === 'dkattack' || e.k === 'dktransfer') add(e.p, e.cards.length);
     else if (e.k === 'dkdefend') add(e.p, 1);
     else if (e.k === 'dkpickup') add(e.p, -num(e.cnt));
+    // Schummeln: Ertappte Karten kommen vom Tisch zurück, nicht vom Stapel
+    else if (e.k === 'dkcatch' && e.ok) {
+      add(e.to, -1);
+      if (e.back) add(P.def, -1);
+    }
   });
   const ids = v.players.map((p) => p.id);
   const ai = Math.max(0, ids.indexOf(P.att));

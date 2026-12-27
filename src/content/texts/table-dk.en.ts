@@ -13,9 +13,9 @@ export const DK_TABLE = {
   /** Amtierender Durak am Platz, für den Vorleser */
   reign: 'reigning Durak',
   /** Etiketten, die es nur bei Durak gibt */
-  tag: { take: 'picks up', def: 'defends', att: 'attacks', passed: 'passed ✓', add: 'piles on?' },
+  tag: { take: 'picks up', def: 'defends', att: 'attacks', passed: 'passed ✓', add: 'piles on?', off: 'locked out' },
   /** Dieselben Etiketten am eigenen Platz, hinter „You“ */
-  meTag: { take: 'pick up', def: 'defend', att: 'attack', passed: 'passed ✓', add: 'can pile on' },
+  meTag: { take: 'pick up', def: 'defend', att: 'attack', passed: 'passed ✓', add: 'can pile on', off: 'locked out' },
   /** Fächer an der Kachel: Wort unter der Zahl und Hinweis beim Überfahren */
   fan: (n: number): { word: string; title: string } => {
     const word = n === 1 ? 'card' : 'cards';
