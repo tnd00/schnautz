@@ -102,6 +102,9 @@ const tischFunde = (page: Page): Promise<string[]> =>
       const wo = o.querySelector('.nm')?.textContent;
       if (r.height < 27) out.push(`Zeile von ${wo} nur ${r.height.toFixed(0)} px hoch`);
       if (r.top < T.top - 1 || r.bottom > T.bottom + 1) out.push(`Zeile von ${wo} ragt hinaus`);
+      const nm = o.querySelector('.nm')!;
+      if (nm.scrollWidth > nm.clientWidth && getComputedStyle(nm).overflowX === 'visible')
+        out.push(`Name ${wo} läuft über seinen Platz`);
       const teile = alle('.nm, .tag, .girow, .gipts, .val, .avi', o);
       teile.forEach((x, i) => {
         const q = box(x);

@@ -145,6 +145,9 @@
     line-height: 1.25;
     white-space: nowrap;
     overflow-wrap: normal;
+    /* Am PC liefe ein langer Name sonst auf die erste Karte */
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   /* Ohne Schild steht der Name in der Mitte */
   & .opp:has(> .tag[aria-hidden]) .nm {
