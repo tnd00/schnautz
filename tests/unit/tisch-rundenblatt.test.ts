@@ -1,12 +1,15 @@
 /*
- * Rundenende am nativen Tisch (Rommé, Mau-Mau, Gier): Das Blatt kommt erst, wenn die letzte Meldung weg ist, und es kommt
+ * Rundenende am nativen Tisch (Rommé, Mau-Mau, Gier, Schocken): Das Blatt kommt erst, wenn die letzte Meldung weg ist, und es kommt
  * auch wirklich von selbst. Der Zug geht durch applyView wie am echten Tisch. Gezeichnet wird hier nur so weit, wie das
  * Tischstück davon erfährt, der Web-Tisch weckt es also nicht.
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { addLog } from '../../src/game/state';
+import { act } from '../../src/game/actions';
+import { scShowMs } from '../../src/game/clock';
+import { addLog, addPlayer, newState, sanitizeRules } from '../../src/game/state';
 import type { State } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
+import { ffwdInLog } from '../../src/net/pace';
 import { type J, sheetWaitMs } from '../../src/native/tisch/base';
 import { command, flush, start, TISCH_STATE } from '../../src/native/tisch/index';
 import { App, watch } from '../../src/ui/app';
@@ -15,7 +18,8 @@ import { ANN, emit, skipAnnouncement } from '../../src/ui/feedback';
 import '../../src/ui/gier/index';
 import '../../src/ui/maumau/index';
 import '../../src/ui/romme/index';
-import './helpers';
+import '../../src/ui/schocken/index';
+import { rngF } from './helpers';
 import * as gier from './gier-tisch';
 import * as maumau from './maumau-tisch';
 import * as romme from './romme-tisch';
@@ -81,6 +85,29 @@ const FAELLE: Record<string, { lage(): State; zug(st: State): void }> = {
     },
     zug: (st) => gier.stopp(st),
   },
+  schocken: {
+    // p1 hat zwölf Deckel und wirft als Letzte schlechter als h: Mit dem Lüften ist die Hälfte vorbei
+    lage: () => {
+      const st = newState('h', 'Mia');
+      st.game = 'schocken';
+      st.rules = sanitizeRules({ turnSecs: 0, seats: 4 }, st.rules);
+      addPlayer(st, 'p1', 'P1');
+      expect(act(st, 'h', { type: 'start' }, rngF(2))).toBeNull();
+      const cups = { h: { d: [1, 1, 6], n: 1 } };
+      Object.assign(st.sc!, {
+        order: ['h', 'p1'],
+        cups,
+        P: { h: 1, p1: 12 },
+        pot: 0,
+        max: 2,
+        roll: 1,
+        dice: [2, 3, 6],
+      });
+      st.turn = 1;
+      return st;
+    },
+    zug: (st) => expect(act(st, 'p1', { type: 'scstand' })).toBeNull(),
+  },
 };
 
 let st: State;
@@ -101,12 +128,20 @@ async function auf(name: string, wer: string): Promise<void> {
   expect(scenes().every((s) => !s.ergebnis)).toBe(true);
   sent = [];
 }
-function letzterZug(): number {
+/** Letzter Zug bis zum Moment der Ansage, bei Schocken also samt Lüften. `vorher` läuft 200 ms davor */
+async function letzterZug(vorher?: () => void): Promise<number> {
+  const ab = st.log.at(-1)?.n ?? 0;
   FAELLE[st.game].zug(st);
   expect(st.phase).toBe('end');
-  const t = Date.now();
-  applyView(viewFor(st, ich));
-  return t;
+  const fresh = st.log.filter((e) => e.n > ab);
+  const show = scShowMs(fresh, ffwdInLog(st.log));
+  expect(show > 0).toBe(st.game === 'schocken');
+  if (show) applyView(viewFor(st, ich));
+  if (show) await wait(show - 200);
+  vorher?.();
+  if (show || vorher) await wait(200);
+  if (!show) applyView(viewFor(st, ich));
+  return Date.now();
 }
 /**
  * Bis wann die App ihre Meldungen zeigt: eine nach der anderen, eine große ganz, jede andere macht nach 0,9 s Platz,
@@ -127,7 +162,7 @@ const blatt = () => scenes().find((s) => s.ergebnis);
 
 // Die Stücke der App laden sonst erst mit der ersten Szene, und dann steht die Uhr des Tests schon still
 beforeAll(async () => {
-  for (const g of ['romme', 'maumau', 'gier']) await import(`../../src/native/tisch/${g}.ts`);
+  for (const g of Object.keys(FAELLE)) await import(`../../src/native/tisch/${g}.ts`);
 });
 beforeEach(() => {
   const ann = element();
@@ -164,7 +199,7 @@ const WER = Object.keys(FAELLE).flatMap((g) => ['h', 'p1'].map((p) => [g, p] as 
 describe.each(WER)('%s aus Sicht von %s', (name, wer) => {
   it('das Blatt kommt erst nach der letzten Meldung und dann von selbst', async () => {
     await auf(name, wer);
-    const t = letzterZug();
+    const t = await letzterZug();
     await wait(1700);
     expect(scenes().at(-1), 'die Szene selbst geht sofort hinaus').toBeDefined();
     expect(says().length, 'eine Meldung am Rundenende').toBeGreaterThan(0);
@@ -182,19 +217,20 @@ describe.each(WER)('%s aus Sicht von %s', (name, wer) => {
     ['eine große', 'big', 1],
   ] as const)('steht in der App davor noch %s Meldung, wartet das Blatt auf beide', async (_n, level, n) => {
     await auf(name, wer);
-    for (let i = 0; i < n; i++) emit({ level }, { text: `Vorher ${i}`, ms: 1800 });
-    await wait(200);
-    letzterZug();
+    await letzterZug(() => {
+      for (let i = 0; i < n; i++) emit({ level }, { text: `Vorher ${i}`, ms: 1800 });
+    });
     await wait(12_000);
     const b = blatt()!;
     expect(says().length).toBeGreaterThan(n);
     expect(b.t - gezeigtBis(), 'die letzte Meldung steht noch').toBeGreaterThanOrEqual(0);
-    expect(b.t - gezeigtBis(), 'und niemand wartet auf nichts').toBeLessThan(700);
+    // Der Web-Tisch rechnet je großer Meldung 260 ms Übergang dazu, bei zweien also 520, und danach 250
+    expect(b.t - gezeigtBis(), 'und niemand wartet auf nichts').toBeLessThan(800);
   });
 
   it('Meldungen nach dem Blatt nehmen es nicht wieder weg', async () => {
     await auf(name, wer);
-    letzterZug();
+    await letzterZug();
     await wait(6000);
     expect(scenes().at(-1)?.ergebnis).toBeDefined();
     for (let i = 0; i < 5; i++) emit({ level: 'small' }, { text: `Nachher ${i}` });
@@ -206,8 +242,9 @@ describe.each(WER)('%s aus Sicht von %s', (name, wer) => {
 
   it('dreißig Meldungen dicht hintereinander halten es höchstens 4 s länger auf und die KI gar nicht', async () => {
     await auf(name, wer);
-    for (let i = 0; i < 30; i++) emit({ level: 'small' }, { text: `Vorher ${i}` });
-    const t = letzterZug();
+    const t = await letzterZug(() => {
+      for (let i = 0; i < 30; i++) emit({ level: 'small' }, { text: `Vorher ${i}` });
+    });
     await wait(100);
     // Danach richtet sich die Taktung der KI (src/net/bots.ts)
     expect(App.holdUntil - t).toBeLessThan(5000);
@@ -219,7 +256,7 @@ describe.each(WER)('%s aus Sicht von %s', (name, wer) => {
     await auf(name, wer);
     const dran = st.players[st.turn].id;
     addLog(st, { k: 'timeout', p: dran });
-    letzterZug();
+    await letzterZug();
     await wait(10_000);
     const b = blatt()!;
     expect(b, 'das Blatt kommt').toBeDefined();
@@ -234,7 +271,7 @@ describe.each(WER)('%s aus Sicht von %s', (name, wer) => {
     // Der Wecker klingelt eine Millisekunde zu früh, und bei der n-ten Frage nach der Uhr ist die Zeit um
     for (let n = 0; n < 12; n++) {
       await auf(name, wer);
-      letzterZug();
+      await letzterZug();
       await wait(1000);
       const ende = Date.now() + sheetWaitMs(App.view!);
       await wait(ende - Date.now() - 1);
@@ -254,7 +291,7 @@ describe.each(WER)('%s aus Sicht von %s', (name, wer) => {
 
   it('nach einem Tipp auf die Meldung kommt es auch', async () => {
     await auf(name, wer);
-    letzterZug();
+    await letzterZug();
     await wait(300);
     if (ANN.busy) skipAnnouncement();
     // Die App zeigt danach vielleicht noch eine kleine
@@ -265,7 +302,9 @@ describe.each(WER)('%s aus Sicht von %s', (name, wer) => {
   it('beim Vorspulen gibt es keins, und nichts weckt den Tisch dafür', async () => {
     await auf(name, wer);
     addLog(st, { k: 'ffwd', p: 'h' });
-    letzterZug();
+    const t = await letzterZug();
+    // Sonst stünde die KI bei jeder Hälfte still (thinkTime in src/net/bots.ts)
+    if (name === 'schocken') expect(App.holdUntil - t).toBeLessThanOrEqual(250);
     await wait(6000);
     expect(blatt()).toBeUndefined();
   });
@@ -279,3 +318,18 @@ describe.each(WER)('%s aus Sicht von %s', (name, wer) => {
     expect(blatt()).toBeDefined();
   });
 });
+
+it.each(['h', 'p1'])(
+  'Schocken ohne Lüften, etwa nach dem Neuverbinden: Auch dann wartet das Blatt, Sicht von %s',
+  async (wer) => {
+    await auf('schocken', wer);
+    // Eine Runde verpasst: liftOf zeigt dann nur den neuen Stand
+    App.view!.sc!.r--;
+    FAELLE.schocken.zug(st);
+    applyView(viewFor(st, ich));
+    await wait(12_000);
+    expect(says().map((m) => m.stufe)).toContain('gross');
+    expect(blatt()!.t - gezeigtBis(), 'die letzte Meldung steht noch').toBeGreaterThanOrEqual(0);
+    expect(blatt()!.t - gezeigtBis(), 'und niemand wartet auf nichts').toBeLessThan(700);
+  },
+);

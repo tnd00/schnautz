@@ -562,7 +562,7 @@ export const reiheLeer = (): void => void Object.assign(REIHE, { ab: 0, bis: 0, 
  * holdOverlay. Danach schickt flush die Szene noch einmal. Die anderen Spiele haben dafür eigene Abläufe.
  */
 export function sheetWaitMs(v: View): number {
-  const waits = v.game === 'romme' || v.game === 'maumau' || v.game === 'gier';
+  const waits = v.game === 'romme' || v.game === 'maumau' || v.game === 'gier' || v.game === 'schocken';
   if (!waits || v.phase !== 'end' || ffwdInLog(v.log)) return 0;
   // Nur solange es ohnehin wartet, sonst nähme jede spätere Meldung („ist bereit“) es wieder weg. Höchstens 4 s mehr
   const hold = App.holdUntil;

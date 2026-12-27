@@ -4,6 +4,7 @@
  * in taunts/schocken.json.
  */
 import type { LogEntry, View } from '../../game/types';
+import { ffwdInLog } from '../../net/pace';
 import { SC_NAME } from '../../content/texts/common';
 import { SC_SAY, SC_UI } from '../../content/texts/schocken-say';
 import { confetti } from '../animations';
@@ -79,6 +80,8 @@ export function scSays(c: LevelCtx, e: LogEntry): boolean {
         ms: 1700,
         sfx: 'jfail_sc',
         taunt: me ? taunt('scHalfSelf', null, e.n) : taunt('scHalfOther', { name: nm(e.p) }, e.n),
+        // Das Blatt wartet auf die Ansage, beim Vorspulen kommt keins und die KI soll nicht warten
+        ...(ffwdInLog(v.log) ? {} : { hold: 250 }),
       });
     }
     case 'scnew':
