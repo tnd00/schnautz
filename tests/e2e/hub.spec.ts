@@ -23,6 +23,7 @@ test('Alle neun Spiele sind ohne Dev-Schalter zu sehen', async ({ browser }) => 
     'romme',
     'maumau',
     'gier',
+    'glocke',
     'pasch',
     'schocken',
   ]);

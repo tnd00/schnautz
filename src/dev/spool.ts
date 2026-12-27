@@ -8,6 +8,7 @@ import { act } from '../game/actions';
 import { betPart, hasBets, shCanBet } from '../game/bets';
 import { addLog } from '../game/state';
 import type { Action, GameKind, Rng, State } from '../game/types';
+import { GL_GATE, glIn } from '../game/glocke';
 import { viewFor } from '../game/view';
 import { unreachable } from '../game/games';
 
@@ -52,6 +53,13 @@ function step(st: State, rng: Rng): Move | null {
   }
   if (st.dk?.end) {
     const m: Move = { pid: st.host, a: { type: 'dkunlock', id: st.dk.end.id } };
+    return act(st, m.pid, m.a, rng) ? null : m;
+  }
+  // Klingelstreich: Um die Fünf geht es sonst in src/net/glocke.ts, hier entscheidet der Zufall
+  if (st.phase === 'play' && st.gl?.five !== undefined) {
+    const da = glIn(st.gl);
+    const v = { win: da[Math.floor(rng() * da.length)], ms: 500 + Math.floor(rng() * 900) };
+    const m: Move = { pid: st.host, a: { type: 'gljudge', v } };
     return act(st, m.pid, m.a, rng) ? null : m;
   }
   for (const p of st.players) {
@@ -142,6 +150,24 @@ export function spool(
   budgetMs = 2500,
 ): Spooled | null {
   if (spoolCheck(st0, goal, me)) return null;
+  // Die Sperre fürs Umdrehen gehört zum echten Tisch, nicht zur Kopie
+  const { shut } = GL_GATE;
+  GL_GATE.shut = null;
+  try {
+    return search(st0, me, goal, want, seed, budgetMs);
+  } finally {
+    GL_GATE.shut = shut;
+  }
+}
+
+function search(
+  st0: State,
+  me: string,
+  goal: SpoolGoal,
+  want: SpoolWant,
+  seed: number,
+  budgetMs: number,
+): Spooled | null {
   const t0 = Date.now();
   for (let i = 0; i < 80 && Date.now() - t0 < budgetMs; i++) {
     const s = seed + i * 7919;

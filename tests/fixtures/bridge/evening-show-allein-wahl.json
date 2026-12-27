@@ -152,6 +152,10 @@
       {
         "game": "gier",
         "weight": 1
+      },
+      {
+        "game": "glocke",
+        "weight": 1
       }
     ],
     "spin": 2,

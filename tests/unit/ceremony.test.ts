@@ -26,6 +26,7 @@ import tauntsRomme from '../../src/content/taunts/romme.json' with { type: 'json
 import tauntsMaumau from '../../src/content/taunts/maumau.json' with { type: 'json' };
 import tauntsGier from '../../src/content/taunts/gier.json' with { type: 'json' };
 import { giPlan } from '../../src/ui/gier/ceremony';
+import { glPlan } from '../../src/ui/glocke/ceremony';
 import { roPlan } from '../../src/ui/romme/ceremony';
 import { mmPlan } from '../../src/ui/maumau/ceremony';
 import { scPlan } from '../../src/ui/schocken/ceremony';
@@ -76,6 +77,7 @@ describe('Drehbuch je Spiel (planOf)', () => {
       romme: 'shame',
       maumau: 'shame',
       gier: 'shame',
+      glocke: 'shame',
     });
   });
 
@@ -116,6 +118,7 @@ describe('Drehbuch je Spiel (planOf)', () => {
       romme: 'roLoserAgain',
       maumau: 'mmLoserAgain',
       gier: 'giLoserAgain',
+      glocke: 'glLoserAgain',
     });
     const pots: Record<string, readonly string[]> = {
       ...TAUNTS.screen,
@@ -181,6 +184,7 @@ describe('Wartezeit bis zur Enthüllung (revealDelayOf)', () => {
         romme: roPlan.leadMs,
         maumau: mmPlan.leadMs,
         gier: giPlan.leadMs,
+        glocke: glPlan.leadMs,
       };
       expect(p.leadMs, g).toBe(eigen[g] ?? ZER_SHDONE_MS + 840);
       expect(revealDelayOf(g, [e({ k: p.endKind, p: 'c' } as Partial<LogEntry> & { k: string }, 1)], 0), g).toBe(

@@ -4,25 +4,27 @@
  * das Motiv, fx.ts nimmt ihn im richtigen Moment weg.
  */
 #table[data-game='glocke'] {
-  --cw: clamp(44px, 15vw, 92px);
-  --bell: clamp(120px, min(46vw, 27dvh), 260px);
+  --cw: clamp(44px, min(15vw, 9dvh), 92px);
+  --bell: clamp(120px, min(50vw, 40dvh - 60px), 260px);
+  --own: clamp(50px, min(21vw, 11dvh), 104px);
+  /* Ab fünf anderen zwei Reihen Kacheln, Klingel und eigener Stapel geben Höhe ab */
   &:has(.opp:nth-child(5)) {
-    --cw: clamp(38px, 11.5vw, 76px);
-    --bell: clamp(110px, min(40vw, 22dvh), 220px);
+    --cw: clamp(32px, min(11.5vw, 6.4dvh), 72px);
+    --bell: clamp(92px, min(48vw, 40dvh - 128px), 220px);
+    --own: clamp(46px, min(20vw, 9dvh), 96px);
   }
 
   & > .opps {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(23%, 150px), 1fr));
-    gap: 8px 6px;
-    margin-bottom: 0;
-    padding-block: 6px 4px;
+    justify-items: center;
+    /* Schild oben und Zahl unten ragen halb aus der Kachel */
+    gap: 22px 6px;
   }
   & .opp {
     width: 100%;
     min-width: 0;
-    max-width: none;
-    margin: 0;
+    max-width: 190px;
     rotate: none;
   }
   /* Offene Karten zählen auch nach dem Ausscheiden weiter */
@@ -110,7 +112,7 @@
     justify-content: center;
     align-items: center;
     gap: 18px;
-    --cw: clamp(62px, min(21vw, 13dvh), 108px);
+    --cw: var(--own);
   }
   & .gldeck {
     padding: 0;

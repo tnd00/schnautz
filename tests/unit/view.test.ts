@@ -102,8 +102,8 @@ describe('Nachrichtengröße', () => {
       expect(v.evening?.rows).toHaveLength(EVENING_ROWS);
       expect(Object.keys(v.evening?.hearts ?? {})).toHaveLength(8);
       // Seit 2.33 stehen 16 Zusatzregeln mehr in den Regeln (rund 200 Bytes), seit 2.34 Regeln und Bilanz von Schocken,
-      // seit 2.35 die von Rommé, danach die von Mau-Mau und Gier (je rund 400 Bytes). Für den Verlauf bleibt fast die Hälfte
-      expect(bytes({ ...v, log: [] })).toBeLessThan(8700);
+      // seit 2.35 die von Rommé, danach die von Mau-Mau, Gier und Klingelstreich (je rund 400 Bytes). Für den Verlauf bleibt gut ein Drittel
+      expect(bytes({ ...v, log: [] })).toBeLessThan(9400);
       act(st, 'h', { type: 'start' }, rngF(1));
       expect(viewFor(st, 'h').evening).toBeUndefined();
     }

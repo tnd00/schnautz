@@ -1,0 +1,275 @@
+/*
+ * Klingelstreich am Tisch der Webseite mit einem echten Browser: in jeder Größe sind alle offenen Karten zugleich zu
+ * sehen, ohne Scrollen und ohne dass etwas aufeinander liegt. Dazu ein Rennen zwischen Gastgeber und Gast, falsches
+ * Klingeln und Umdrehen per Tipp. Die Zeitrechnung selbst prüfen tests/unit/glocke-*.test.ts. Mit GLOCKE_SHOTS=<ordner>
+ * legt er je Größe eine Aufnahme ab.
+ */
+import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
+import { GL_ALL } from '../../src/game/glocke';
+import type { GlState } from '../../src/game/glocke-typen';
+import {
+  chooseGame,
+  closeAll,
+  desktop,
+  Errors,
+  fillWithBots,
+  fitFindings,
+  hostTable,
+  joinTable,
+  phone,
+  startGame,
+  view,
+} from './helpers';
+
+test.afterEach(closeAll);
+test.describe.configure({ mode: 'parallel' });
+
+const PHONE = ['390x844', '430x740', '393x660', '375x548', '360x640', '320x568'];
+const PC = ['1280x860', '1280x720', '1024x768'];
+const SHOTS = process.env.GLOCKE_SHOTS;
+
+interface Lage {
+  /** Offene Karten je Platz der Reihe nach, die letzte liegt oben */
+  offen: string[][];
+  /** Karten in der Mitte */
+  mitte?: number;
+  /** Dieser Platz hat gerade umgedreht */
+  neu?: number;
+  /** Dieser Platz ist raus, einer davon ich */
+  raus?: number;
+  /** So viele verdeckte Karten hat jeder */
+  n?: number;
+  hart?: boolean;
+}
+
+/** Läuft in der Seite des Gastgebers. Jede Karte gibt es einmal, was fehlt, liegt verdeckt */
+const stelleLage = ([l, alle]: readonly [Lage, readonly string[]]): void => {
+  const s = window.__schnautz!;
+  const st = s.H.st!;
+  const S = st.gl!;
+  const ids = st.players.map((p) => p.id);
+  const offen = l.offen.flat();
+  const frei = alle.filter((c) => !offen.includes(c));
+  S.pot = frei.slice(0, l.mitte ?? 0);
+  const n = Math.floor((alle.length - offen.length - S.pot.length) / ids.length);
+  ids.forEach((id, i) => {
+    const raus = l.raus === i;
+    S.P[id] = { n: raus ? 0 : (l.n ?? n), o: raus ? [] : [...(l.offen[i] ?? [])], ...(raus ? { out: 1 } : {}) };
+  });
+  S.t++;
+  const zahl: Record<string, number> = {};
+  for (const id of ids) {
+    const c = S.P[id].o.at(-1);
+    if (c) zahl[c[0]] = (zahl[c[0]] ?? 0) + Number(c[1]);
+  }
+  delete S.was;
+  delete S.five;
+  if (Object.values(zahl).includes(5)) S.five = S.t;
+  if (l.neu !== undefined) {
+    const p = ids[l.neu];
+    st.log.push({ k: 'glcard', p, c: S.P[p].o.at(-1)!, t: S.t, n: ++st.n } as never);
+  }
+  S.turn = ids[((l.neu ?? -1) + 1) % ids.length];
+  st.turn = ids.indexOf(S.turn);
+  if (l.hart) {
+    st.players.forEach((p, k) => (p.name = `Maximiliane-Ros${k}`));
+    st.reigns = { glocke: { win: ids[0], lose: ids[1], game: 'glocke' } };
+    st.players[0].cosm = { vis: true, avatar: 'narr', badge: true };
+  }
+  s.hostCommit();
+};
+const stelle = (host: Page, l: Lage): Promise<void> => host.evaluate(stelleLage, [l, GL_ALL] as const);
+const S = (host: Page): Promise<GlState> => host.evaluate(() => window.__schnautz!.H.st!.gl!);
+
+const ACHT = [['a11', 'a21'], ['b31'], ['c41', 'c12'], ['d11'], ['a12'], ['b12'], ['d21', 'd31'], ['c13']];
+const LAGEN: [name: string, l: Lage][] = [
+  ['ruhig', { offen: ACHT }],
+  ['mitte', { offen: ACHT, mitte: 9 }],
+  ['leer', { offen: [], mitte: 0 }],
+  ['letzte', { offen: ACHT, n: 0 }],
+  ['raus', { offen: ACHT, raus: 0 }],
+];
+
+/** Was fitFindings nicht sieht: Karten und Klingel aufeinander, abgeschnitten oder zu klein */
+const tischFunde = (page: Page): Promise<string[]> =>
+  page.evaluate(() => {
+    const out: string[] = [];
+    const box = (e: Element): DOMRect => e.getBoundingClientRect();
+    const alle = (q: string): HTMLElement[] =>
+      [...document.querySelectorAll<HTMLElement>(q)].filter((e) => e.getClientRects().length);
+    const heisst = (e: Element): string =>
+      `${[...e.classList].join('.')}${e.closest('.opp') ? ` von ${e.closest('.opp')!.querySelector('.nm')?.textContent}` : ''}`;
+    const cut = (a: DOMRect, b: DOMRect): boolean =>
+      Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 &&
+      Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
+    const auf = (oben: string, unten: string): void => {
+      for (const a of alle(oben))
+        for (const b of alle(unten))
+          if (a !== b && !a.contains(b) && !b.contains(a) && cut(box(a), box(b)))
+            out.push(`${heisst(a)} liegt auf ${heisst(b)}`);
+    };
+    auf('#opps > .opp', '#opps > .opp, #center .glbell, #me');
+    auf('#opps .glopen', '#opps :is(.nm, .tag, .val)');
+    auf('#opps .val', '#opps .tag');
+    auf('#center .glbell', '#center .cap, #center .cnt, #me, .fab');
+    auf('#me .glopen', '#me .gldeck, #me .actions .btn, #me .mehead');
+    auf('#me .gldeck', '#me .actions .btn, #me .mehead');
+    for (const e of alle('.glopen, .gldeck, .glbell')) {
+      const r = box(e);
+      if (r.left < -1 || r.right > innerWidth + 1) out.push(`${heisst(e)} ragt aus dem Bild`);
+      for (let a = e.parentElement; a && a !== document.body; a = a.parentElement) {
+        if (getComputedStyle(a).overflowY === 'visible') continue;
+        const k = box(a);
+        if (r.top < k.top - 1 || r.bottom > k.bottom + 1)
+          out.push(`${heisst(e)} abgeschnitten von ${a.id || a.className}`);
+      }
+    }
+    // Ein Tippziel im Rennen und Motive, die man auf einen Blick zählt
+    for (const b of alle('.glbell')) if (box(b).width < 88) out.push(`Klingel nur ${box(b).width.toFixed(0)} px`);
+    for (const c of alle('.glopen')) if (c.offsetWidth < 32) out.push(`${heisst(c)} nur ${c.offsetWidth} px breit`);
+    if (alle('#opps > .opp').length !== document.querySelectorAll('#opps > .opp').length) out.push('Kachel fehlt');
+    return out;
+  });
+
+async function miss(page: Page, sizes: string[], label: string, keys: string[]): Promise<void> {
+  for (const s of sizes) {
+    const [width, height] = s.split('x').map(Number);
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(450);
+    let last: string[] = [];
+    await expect
+      .poll(async () => (last = [...(await fitFindings(page, keys)), ...(await tischFunde(page))]), { timeout: 3000 })
+      .toEqual([])
+      .catch(() => undefined);
+    if (SHOTS || last.length) {
+      const body = await page.screenshot(SHOTS ? { path: `${SHOTS}/${label}-${s}.png` } : {});
+      if (last.length) await test.info().attach(`${label}-${s}`, { body, contentType: 'image/png' });
+    }
+    expect.soft(last, `${label} ${s}`).toEqual([]);
+  }
+}
+
+async function tischMitKi(page: Page, leute: number): Promise<void> {
+  await hostTable(page, 'Tahna');
+  await chooseGame(page, 'glocke');
+  await fillWithBots(page, leute);
+  await page.evaluate(() => void (window.__schnautz!.BOTS.hold = true));
+  await startGame(page);
+  await expect(page.locator('#table[data-game=glocke] #glbell img').first()).toBeVisible({ timeout: 15_000 });
+}
+
+const mitLook = async (ctx: BrowserContext, look: string): Promise<BrowserContext> => {
+  await ctx.addInitScript((l) => {
+    localStorage.setItem('schnautz:design', JSON.stringify(l === 'dunkel' ? 'sticker' : l));
+    if (l === 'dunkel') localStorage.setItem('schnautz:theme', '"dark"');
+  }, look);
+  return ctx;
+};
+
+for (const look of ['sticker', 'legacy', 'dunkel'])
+  test(`Klingelstreich zu acht zeigt am Handy alle Karten zugleich, ohne Scrollen [${look}]`, async ({ browser }) => {
+    test.setTimeout(4 * 60_000);
+    const errors = new Errors();
+    const page = errors.watch(await (await mitLook(await phone(browser), look)).newPage(), 'handy');
+    await tischMitKi(page, 8);
+    for (const [name, l] of LAGEN) {
+      await stelle(page, { ...l, hart: true });
+      await miss(page, PHONE, `acht-${look}-${name}`, ['#me', '#center']);
+    }
+    expect(errors.list).toEqual([]);
+  });
+
+for (const leute of [2, 4, 5])
+  test(`Klingelstreich zu ${leute} passt am Handy und am PC`, async ({ browser }) => {
+    test.setTimeout(3 * 60_000);
+    const errors = new Errors();
+    const page = errors.watch(await (await phone(browser)).newPage(), 'handy');
+    await tischMitKi(page, leute);
+    await stelle(page, { offen: ACHT.slice(0, leute), mitte: 5 });
+    await miss(page, [...PHONE, ...PC], `zu${leute}`, ['#me', '#center']);
+    expect(errors.list).toEqual([]);
+  });
+
+test('Klingelstreich zu acht passt am PC', async ({ browser }) => {
+  test.setTimeout(3 * 60_000);
+  const errors = new Errors();
+  const page = errors.watch(await (await desktop(browser)).newPage(), 'pc');
+  await tischMitKi(page, 8);
+  for (const [name, l] of LAGEN) {
+    await stelle(page, { ...l, hart: true });
+    await miss(page, PC, `pc-${name}`, ['#me', '#center']);
+  }
+  expect(errors.list).toEqual([]);
+});
+
+/** Gastgeber am PC, Gast am Handy, dazu eine KI, die stillhält */
+async function tischMitGast(browser: Browser, errors: Errors): Promise<{ host: Page; gast: Page; ids: string[] }> {
+  const host = errors.watch(await (await desktop(browser)).newPage(), 'host');
+  const code = await hostTable(host, 'Tahna');
+  await chooseGame(host, 'glocke');
+  await fillWithBots(host, 3);
+  const gast = errors.watch(await (await phone(browser)).newPage(), 'gast');
+  await joinTable(gast, code, 'Lena');
+  await expect.poll(async () => (await view(host))?.players.filter((p) => !p.bot).length).toBe(2);
+  await host.evaluate(() => void (window.__schnautz!.BOTS.hold = true));
+  await startGame(host);
+  for (const p of [host, gast]) await expect(p.locator('#glbell img').first()).toBeVisible({ timeout: 15_000 });
+  const ich = await gast.evaluate(() => window.__schnautz!.App.me);
+  const alle = (await view(host))!.players.map((p) => p.id);
+  const wirt = await host.evaluate(() => window.__schnautz!.App.me);
+  return { host, gast, ids: [wirt, ich, alle.find((id) => id !== wirt && id !== ich)!] };
+}
+/** Reihenfolge der Plätze im Stand, die Karten stehen je Person */
+const fuer = async (host: Page, ids: string[], o: string[][]): Promise<string[][]> => {
+  const alle = (await view(host))!.players.map((p) => p.id);
+  return alle.map((id) => o[ids.indexOf(id)]);
+};
+
+test('Klingelstreich mit Gast: umdrehen, Rennen, falsch geklingelt', async ({ browser }) => {
+  test.setTimeout(2 * 60_000);
+  const errors = new Errors();
+  const { host, gast, ids } = await tischMitGast(browser, errors);
+  const [wirt, ich] = ids;
+  const reihe = (await view(host))!.players.map((p) => p.id);
+
+  // Umdrehen per Tipp auf den eigenen Stapel, beim Gast liegt die Karte auch beim Gastgeber
+  await stelle(host, { offen: await fuer(host, ids, [[], [], []]), neu: undefined });
+  await host.evaluate((id) => {
+    const s = window.__schnautz!;
+    s.H.st!.gl!.turn = id;
+    s.H.st!.turn = s.H.st!.players.findIndex((p) => p.id === id);
+    s.hostCommit();
+  }, ich);
+  const stapel = gast.locator('#me .gldeck:not([aria-disabled])');
+  await expect(stapel).toBeVisible();
+  await stapel.click();
+  await expect.poll(async () => (await S(host)).P[ich].o.length).toBe(1);
+  await expect(gast.locator('#me .glopen .glc:not(.zu)')).toHaveCount(1);
+  await expect(host.locator(`#opps .opp[data-pid="${ich}"] .glopen .glc:not(.zu)`)).toHaveCount(1);
+
+  // Eine Fünf liegt: Der Gast klingelt, der Gastgeber erst danach. Der Haufen geht an den Gast
+  await stelle(host, {
+    offen: await fuer(host, ids, [['a21'], ['a31'], ['d11']]),
+    neu: reihe.indexOf(ich),
+  });
+  await expect(gast.locator('#me .glopen .glc:not(.zu)')).toHaveCount(1);
+  await gast.locator('#glbell').tap();
+  await gast.waitForTimeout(250);
+  await host.locator('#glbell').click();
+  await expect
+    .poll(async () => host.evaluate(() => window.__schnautz!.H.st!.log.some((e) => e.k === 'glwin')))
+    .toBe(true);
+  const win = await host.evaluate(() => window.__schnautz!.H.st!.log.filter((e) => e.k === 'glwin').at(-1));
+  expect(win).toMatchObject({ p: ich, cnt: 3 });
+  // Der zweite Schlag kam zu spät, er kostet nichts
+  expect(await host.evaluate(() => window.__schnautz!.H.st!.log.some((e) => e.k === 'glfalse'))).toBe(false);
+
+  // Keine Fünf: Wer klingelt, gibt allen anderen eine Karte
+  await stelle(host, { offen: await fuer(host, ids, [['a21'], ['b31'], ['d11']]), neu: reihe.indexOf(wirt), n: 10 });
+  await expect(gast.locator('#opps .glopen .glc.zu')).toHaveCount(0);
+  await gast.waitForTimeout(400);
+  await gast.locator('#glbell').tap();
+  await expect.poll(async () => (await S(host)).P[ich].n).toBe(8);
+  expect((await S(host)).P[wirt].n).toBe(11);
+  expect(errors.list).toEqual([]);
+});

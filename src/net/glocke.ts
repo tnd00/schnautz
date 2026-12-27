@@ -32,6 +32,7 @@ import { pIdx } from '../game/state';
 import type { State } from '../game/types';
 import { App } from '../ui/app';
 import type { Timer } from '../ui/dom';
+import { BOTS } from './bots';
 import { G, sendToHost } from './guest';
 import { H, hostCommit } from './host';
 import { ffwdInLog } from './pace';
@@ -113,6 +114,7 @@ function sync(st: State): void {
 
 /** Die KI schaut hin und plant ihren Schlag. Wer die Fünf schon übersehen hat, schaut nur jedes zweite Mal noch einmal hin */
 function plan(st: State, g: GlState, id: string, at: number, war: boolean): void {
+  if (BOTS.hold) return;
   const old = S.plan.get(id);
   // Fünf zugedeckt oder verzählt und schon ein neues Bild: Nur wer den Finger in Bewegung hat, klingelt noch
   if (old && old.bild !== g.five && old.um > at + GL_GRACE_MS) drop(id);
@@ -123,6 +125,7 @@ function plan(st: State, g: GlState, id: string, at: number, war: boolean): void
   const um = at + (ffwdInLog(st.log) ? ms / 2 : ms);
   const timer = setTimeout(() => {
     S.plan.delete(id);
+    if (BOTS.hold) return;
     const r = S.races.find((x) => x.bild === bild);
     hit(id, { bild, ms: Math.round(um - (r?.at ?? at)) });
   }, um - Date.now());

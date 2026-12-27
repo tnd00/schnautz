@@ -38,7 +38,18 @@ const PC = ['1280x860', '1280x720', '1024x768'];
 /** Ergebnisblatt: die kurzen Handys reichen, am PC das niedrigste Fenster */
 const SHEET_PHONE = ['390x844', '375x548', '360x640'];
 const SHEET_PC = ['1280x720'];
-const GAMES = ['shithead', 'durak', 'cabo', 'schnautz', 'pasch', 'schocken', 'romme', 'maumau', 'gier'] as const;
+const GAMES = [
+  'shithead',
+  'durak',
+  'cabo',
+  'schnautz',
+  'pasch',
+  'schocken',
+  'romme',
+  'maumau',
+  'gier',
+  'glocke',
+] as const;
 /** So viele, wie in das Spiel passen */
 const seats = (game: (typeof GAMES)[number]): number => (game === 'romme' ? 6 : 8);
 const wie = (game: (typeof GAMES)[number]): string => `${game} zu ${seats(game) === 6 ? 'sechst' : 'acht'}`;
@@ -296,7 +307,7 @@ async function tableOfEight(browser: Browser, errors: Errors, game: (typeof GAME
   const hctx = await pcCtx(browser, v);
   const gctx = await phoneCtx(browser, 'no-preference', v);
   // Bis zu seiner Version nur mit dem Dev-Schalter. Nicht für alle, sonst stünde in den anderen Lobbys ein Spiel mehr
-  if (game === 'maumau' || game === 'gier')
+  if (game === 'maumau' || game === 'gier' || game === 'glocke')
     for (const ctx of [hctx, gctx]) await ctx.addInitScript(() => localStorage.setItem('schnautz:allgames', 'true'));
   const host = errors.watch(await hctx.newPage(), 'host');
   const code = await hostTable(host, 'Tahna');
@@ -812,6 +823,7 @@ const SHEET_JUMP = {
   romme: 'ro-any',
   maumau: 'mm-lose',
   gier: 'gi-lose',
+  glocke: 'gl-lose',
 } as const;
 
 for (const v of LOOKS)

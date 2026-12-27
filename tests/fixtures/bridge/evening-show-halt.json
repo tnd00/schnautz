@@ -102,6 +102,10 @@
       {
         "game": "maumau",
         "weight": 1
+      },
+      {
+        "game": "glocke",
+        "weight": 1
       }
     ],
     "spin": 1,

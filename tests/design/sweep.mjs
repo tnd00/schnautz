@@ -81,6 +81,7 @@ const OVER = {
   romme: 'ro-any',
   maumau: 'mm-lose',
   gier: 'gi-lose',
+  glocke: 'gl-lose',
 };
 
 /** Warten, bis die gemessene Seite selbst am Zug ist. Die KIs spielen von allein. */
