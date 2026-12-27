@@ -4,7 +4,19 @@
  * Partien spielt tests/unit/tisch-romme-wache.test.ts. Mit ROMME_SHOTS=<ordner> legt er je Größe eine Aufnahme ab.
  */
 import { expect, test, type Page } from '@playwright/test';
-import { chooseGame, closeAll, Errors, fillWithBots, fitFindings, hostTable, phone, startGame } from './helpers';
+import { drag, dragIdle, dragReady } from './drag';
+import {
+  chooseGame,
+  closeAll,
+  Errors,
+  fillWithBots,
+  fitFindings,
+  hostTable,
+  joinTable,
+  phone,
+  startGame,
+  view,
+} from './helpers';
 
 test.afterEach(closeAll);
 test.describe.configure({ mode: 'parallel' });
@@ -133,7 +145,6 @@ async function miss(page: Page, sizes: string[], label: string): Promise<void> {
 }
 
 async function tischZuSechst(page: Page): Promise<void> {
-  await page.addInitScript(() => localStorage.setItem('schnautz:allgames', 'true'));
   await hostTable(page, 'Tahna');
   await chooseGame(page, 'romme');
   await fillWithBots(page, 6);
@@ -142,12 +153,56 @@ async function tischZuSechst(page: Page): Promise<void> {
   await expect(page.locator('#table[data-game=romme] .rohand .card').first()).toBeVisible({ timeout: 15_000 });
 }
 
-for (const look of ['sticker', 'legacy']) {
+/** Ich mache aus, die anderen sitzen auf vollen Händen und tragen lange Namen. Eine Runde heißt Partieende */
+const machAus = (page: Page, rounds: number): Promise<void> =>
+  page.evaluate((rounds) => {
+    const s = window.__schnautz!;
+    const st = s.H.st!;
+    const S = st.ro!;
+    const me = s.App.me;
+    st.rules.ro = { ...st.rules.ro!, rounds };
+    st.players.forEach((p, i) => {
+      if (p.id !== me) p.name = `Maximiliane-Ros${i}`;
+    });
+    const alle = [...Object.values(S.P).flat(), ...S.pile, ...S.deck, ...S.figs.flatMap((f) => f.c)];
+    const hand = alle.splice(alle.indexOf('H4'), 1);
+    S.P = Object.fromEntries(st.players.map((p) => [p.id, p.id === me ? hand : alle.splice(0, 19)]));
+    S.pile = alle.splice(0, 1);
+    Object.assign(S, { deck: alle, figs: [], ops: [], owe: 0, pts: 0, open: st.players.map((p) => p.id) });
+    S.drew = { from: 'deck' };
+    S.base = { hand: [...hand], figs: [] };
+    st.turn = st.players.findIndex((p) => p.id === me);
+    const e = s.act(st, me, { type: 'rodrop', card: 'H4' });
+    if (e) throw new Error(JSON.stringify(e));
+    s.hostCommit();
+  }, rounds);
+
+async function missBlatt(page: Page, sizes: string[], label: string): Promise<void> {
+  const blatt = page.locator('#overlay .paper.result');
+  await expect(async () => {
+    if (!(await blatt.isVisible())) await page.mouse.click(5, 5);
+    await expect(blatt).toBeVisible({ timeout: 3000 });
+  }).toPass({ timeout: 40_000 });
+  for (const s of sizes) {
+    const [width, height] = s.split('x').map(Number);
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(500);
+    const last = await fitFindings(page, ['#overlay .paper.result']);
+    const body = await page.screenshot(SHOTS ? { path: `${SHOTS}/${label}-${s}.png` } : {});
+    if (last.length) await test.info().attach(`${label}-${s}`, { body, contentType: 'image/png' });
+    expect.soft(last, `${label} ${s}`).toEqual([]);
+  }
+}
+
+for (const look of ['sticker', 'legacy', 'dunkel']) {
   test(`Rommé passt am Handy ohne Scrollen, leer, voll und mit großer Hand [${look}]`, async ({ browser }) => {
     test.setTimeout(3 * 60_000);
     const errors = new Errors();
     const ctx = await phone(browser);
-    await ctx.addInitScript((l) => localStorage.setItem('schnautz:design', JSON.stringify(l)), look);
+    await ctx.addInitScript((l) => {
+      localStorage.setItem('schnautz:design', JSON.stringify(l === 'dunkel' ? 'sticker' : l));
+      if (l === 'dunkel') localStorage.setItem('schnautz:theme', '"dark"');
+    }, look);
     const page = errors.watch(await ctx.newPage(), 'handy');
     await tischZuSechst(page);
     await miss(page, PHONE, `handy-${look}`);
@@ -162,6 +217,83 @@ test('Rommé passt am PC ohne Scrollen, leer, voll und mit großer Hand', async 
   const page = errors.watch(await ctx.newPage(), 'pc');
   await tischZuSechst(page);
   await miss(page, PC, 'pc');
+  expect(errors.list).toEqual([]);
+});
+
+for (const rounds of [3, 1]) {
+  test(`Rommé: Blatt am ${rounds > 1 ? 'Rundenende' : 'Partieende'} mit vollen Händen und langen Namen`, async ({
+    browser,
+  }) => {
+    test.setTimeout(2 * 60_000);
+    const errors = new Errors();
+    const page = errors.watch(await (await phone(browser)).newPage(), 'handy');
+    await tischZuSechst(page);
+    await machAus(page, rounds);
+    await missBlatt(page, ['390x844', '375x548', '360x640'], `blatt-${rounds}`);
+    expect(errors.list).toEqual([]);
+  });
+}
+
+test('Rommé per Ziehen als Gast: Ablage nehmen, an beide Enden anlegen, Joker tauschen, ablegen', async ({
+  browser,
+}) => {
+  test.setTimeout(2 * 60_000);
+  const errors = new Errors();
+  const host = errors.watch(await (await browser.newContext()).newPage(), 'host');
+  const code = await hostTable(host, 'Tahna');
+  await chooseGame(host, 'romme');
+  await fillWithBots(host, 4);
+  const page = errors.watch(await (await phone(browser)).newPage(), 'gast');
+  await joinTable(page, code, 'Lena');
+  await expect.poll(async () => (await view(host))?.players.filter((p) => !p.bot).length).toBe(2);
+  await host.evaluate(() => void (window.__schnautz!.BOTS.hold = true));
+  await startGame(host);
+  await dragReady(page);
+  const me = await page.evaluate(() => window.__schnautz!.App.me);
+  await host.evaluate((me) => {
+    const s = window.__schnautz!;
+    const st = s.H.st!;
+    const S = st.ro!;
+    const alle = [...Object.values(S.P).flat(), ...S.pile, ...S.deck, ...S.figs.flatMap((f) => f.c)];
+    const nimm = (cs: string[]): string[] => cs.map((c) => alle.splice(alle.indexOf(c), 1)[0]);
+    const hand = nimm(['C6:2', 'CA', 'S6:2', 'H9:2', 'D3']);
+    S.figs = [
+      { id: 1, by: me, k: 'run', c: nimm(['C2', 'C3', 'C4', 'C5']), at: 2 },
+      { id: 2, by: me, k: 'run', c: nimm(['S5', 'X1', 'S7']), at: 5 },
+    ];
+    S.pile = nimm(['D9']);
+    S.P = Object.fromEntries(st.players.map((p) => [p.id, p.id === me ? hand : alle.splice(0, 6)]));
+    Object.assign(S, { deck: alle, fid: 2, ops: [], owe: 0, pts: 0, open: st.players.map((p) => p.id) });
+    delete S.drew;
+    delete S.base;
+    S.t++;
+    st.turn = st.players.findIndex((p) => p.id === me);
+    s.hostCommit();
+  }, me);
+  const S = () => host.evaluate(() => window.__schnautz!.H.st!.ro!);
+  const hand = (c: string) => page.locator(`#me .card[data-fk="hand:${c}"]`);
+  const reihe = page.locator('#center .rofig[data-f="1"]');
+  await expect(hand('C6:2')).toBeVisible();
+  const zieh = async (a: Parameters<typeof drag>[1], b: Parameters<typeof drag>[2], x = 0.5): Promise<void> => {
+    await dragIdle(page);
+    // Karten gleiten 380 ms an ihre neue Stelle
+    await page.waitForTimeout(500);
+    await drag(page, a, b, { at: { x, y: 0.5 } });
+  };
+  await zieh(page.locator('#center .ropile .card'), page.locator('#me .rohand'));
+  await expect.poll(async () => (await S()).P[me]).toContain('D9');
+  // Die Sechs passt nur oben, das Ass nur unten: Die ganze Reihe nimmt sie, auch in der falschen Hälfte
+  await zieh(hand('C6:2'), reihe, 0.2);
+  await expect.poll(async () => (await S()).figs[0].c.at(-1)).toBe('C6:2');
+  await zieh(hand('CA'), reihe, 0.8);
+  await expect.poll(async () => (await S()).figs[0].c[0]).toBe('CA');
+  await zieh(hand('S6:2'), page.locator('#center .card[data-fk="fig:X1"]'), 0.3);
+  await expect.poll(async () => (await S()).figs[1].c).toEqual(['S5', 'S6:2', 'S7']);
+  // Der Joker liegt wieder auf der Hand und muss noch in diesem Zug hinaus, er passt an beide Enden: Hier unten
+  await zieh(hand('X1'), page.locator('#center .rofig[data-f="2"]'), 0.15);
+  await expect.poll(async () => (await S()).figs[1].c[0]).toBe('X1');
+  await zieh(hand('H9:2'), page.locator('#center .ropile'));
+  await expect.poll(async () => (await S()).pile.at(-1)).toBe('H9:2');
   expect(errors.list).toEqual([]);
 });
 
