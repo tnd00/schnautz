@@ -1,0 +1,105 @@
+/* English twin of gier-say.ts */
+import { GI_ALL_PTS, GI_BRAKE } from '../../game/gier-karten';
+
+const pts = (n: number): string => `${n} ${n === 1 ? 'point' : 'points'}`;
+const nums = (n: number): string => `${n} ${n === 1 ? 'number' : 'numbers'}`;
+
+export function giCard(k: string): string {
+  const n = Number(k.slice(1));
+  switch (k[0]) {
+    case 'z':
+      return n === 0 ? 'Zero' : n === 1 ? 'One' : String(n);
+    case 'p':
+      return `Cherry on top, plus ${n}`;
+    case 'm':
+      return 'Double dip, times two';
+    case 'h':
+      return 'Home time';
+    case 'd':
+      return 'Extra helping, three cards';
+    default:
+      return 'Lucky pig';
+  }
+}
+
+export const GI_UI = {
+  draw: 'Gimme!',
+  stop: "That'll do!",
+  keep: (n: number): string => `Keep ${pts(n)}`,
+  queued: 'queued',
+  left: (n: number): string => `${n} to go`,
+  who: 'Who gets it?',
+  whoHeim: "Who's going home?",
+  whoDrei: 'Who gets an extra helping?',
+  whoSchwein: 'Who gets the pig?',
+  self: 'Me',
+  seatInfo: (p: number, k: number): string => `${pts(p)}, ${nums(k)}`,
+  tag: { done: 'full', bust: 'toast', full: 'brimming', all: 'stuffed' },
+  roundPts: (n: number): string => `${pts(n)} this round`,
+  total: (n: number, goal: number): string => `${n} of ${goal} points`,
+  round: (r: number): string => `Round ${r}`,
+  row: (list: string): string => (list ? `Cards, ${list}` : 'No cards yet'),
+  deck: (n: number): string => (n ? `Deck, ${n} ${n === 1 ? 'card' : 'cards'}` : 'Deck empty'),
+  out: "You're not playing this game.",
+  notIn: 'not playing',
+  ai: 'AI',
+  loser: 'Crumb',
+};
+
+export const GI_LINE = {
+  first: "Take a card, you can't do anything without one.",
+  onlyPig: "Take a card, a pig alone won't fill you up.",
+  turn: (n: number): string => `${pts(n)}. Take or quit?`,
+  full: `Brimming! One more new number is worth ${GI_ALL_PTS} extra points.`,
+  pig: (n: number): string => `${pts(n)} and a pig. Go on, be brave.`,
+  wait: "Tap what you'll do next.",
+  cleared: 'New card, new choice.',
+  heim: 'Home time! Tap someone to send home.',
+  drei: 'Extra helping! Tap someone who looks hungry.',
+  schwein: 'You already have a pig. Give this one away.',
+  picks: (name: string): string => `${name} is picking someone.`,
+  must: (name: string | null, n: number): string =>
+    name === null ? `Extra helping, ${n} to go.` : `Extra helping for ${name}, ${n} to go.`,
+  safe: (n: number): string => (n === 1 ? '1 point is yours.' : `${n} points are yours.`),
+  bust: 'Nothing for you this round. Watching is fun, too.',
+  over: 'Any second now we find out who the Crumb is.',
+  roundOver: (r: number): string => `Round ${r} is over.`,
+};
+
+export const GI_SAY = {
+  deal: 'Everyone gets a card.',
+  begins: { text: 'goes first', mine: 'go first' },
+  lost: 'Everyone has a pig already. This one runs off.',
+  bust: 'Toast!',
+  busts: (name: string | null, n: string): string =>
+    name === null ? `${n} twice, you're toast.` : `${n} twice, ${name} is toast.`,
+  save: 'Lucky pig!',
+  saves: (name: string | null, n: string): string => `${n} twice, but ${name ?? 'you'} had a lucky pig.`,
+  all: 'Seven at one blow!',
+  allSub: 'The round is over.',
+  nobody: "Nobody's left, time to count.",
+  mix: 'The deck is empty, so the used cards get shuffled.',
+  dry: 'No cards left. Everyone is full.',
+  tied: 'Tied for the lead! Everyone plays another round.',
+  brake: `${GI_BRAKE} rounds are plenty. Whoever has the most wins.`,
+  timeStop: (n: number): string => `Time's up. ${pts(n)} ${n === 1 ? 'is' : 'are'} safe.`,
+  timeDraw: "Time's up. You got a card.",
+  timeMust: "Time's up. The rest of the helping comes by itself.",
+  timePick: (name: string): string => `Time's up. It goes to ${name}.`,
+};
+
+export const GI_SHEET = {
+  all: (name: string, me: boolean): string => `${me ? 'You' : name} got seven at one blow!`,
+  allBust: "Everyone's toast!",
+  need: (name: string | null, n: number): string =>
+    `${name === null ? 'You need' : `${name} needs`} ${n} more ${n === 1 ? 'point' : 'points'}.`,
+  tight: "It's tight at the top.",
+  loser: (name: string, me: boolean): string => (me ? 'You are the Crumb!' : `${name} is the Crumb!`),
+  noLoser: 'Several people share last place',
+  wins: (name: string, me: boolean, n: number): string => `${me ? 'You win' : `${name} wins`} with ${pts(n)}.`,
+  tie: 'Several people share the lead, so the crown stays put.',
+  core: (round: number, all: number): string => `+${round} · ${pts(all)}`,
+  bust: (all: number): string => `toast · ${pts(all)}`,
+  short: (all: number): string => `${all} pts`,
+  count: (n: number): string => `Crumb ${n === 1 ? 'once' : `${n} times`}`,
+};
