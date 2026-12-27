@@ -94,8 +94,9 @@ const stelle = (host: Page, lage: Lage): Promise<void> =>
 const S = (host: Page): Promise<MmState> => host.evaluate(() => window.__schnautz!.H.st!.mm!);
 
 /**
- * Was fitFindings nicht sieht: Schilder, Stapel und Etiketten am Kasten abgeschnitten oder aufeinander, Hand auf den
- * Knöpfen, Beschriftung breiter als ihr Knopf, offene Resthand breiter als ihre Kachel
+ * Was fitFindings nicht sieht: Schilder, Stapel und Etiketten am Kasten abgeschnitten oder aufeinander, Karten außerhalb
+ * der Mitte, Hand auf den Knöpfen oder falsch umbrochen, Beschriftung breiter als ihr Knopf oder auf zwei Zeilen, eigene
+ * Zeile unter der Leiste nach dem Blatt, offene Resthand breiter als ihre Kachel
  */
 const tischFunde = (page: Page): Promise<string[]> =>
   page.evaluate(() => {
@@ -127,24 +128,43 @@ const tischFunde = (page: Page): Promise<string[]> =>
         for (const b of alle(unten)) if (cut(box(a), box(b))) out.push(`${heisst(a)} liegt auf ${heisst(b)}`);
     };
     auf('#center :is(.mmwish, .mmpen)', '#center :is(.cap, .cnt), #opps > .opp');
-    auf('#center .deck', '#opps > .opp, #me .mmhand .card');
+    auf('#center .cap', '#center :is(.mmtop, .mmpile .card)');
+    auf('#center .card', '#opps > .opp, #me');
     auf('#me .mmhand .card', '#me .actions .btn, #me .mehead .pill');
+    auf('#me .mehead .pill', '.fab');
+    auf('.peek', '#me .mehead');
+    const C = box(document.querySelector('#center')!);
+    for (const c of alle('#center .card')) {
+      const r = box(c);
+      if (r.top < C.top || r.bottom > C.bottom || r.left < C.left || r.right > C.right)
+        out.push(`${heisst(c)} ragt aus der Mitte`);
+      if (c.offsetWidth < 40) out.push(`${heisst(c)} nur ${c.offsetWidth} px breit`);
+    }
+    // Ohne Karten im Stapel stünde dort „leer“, hier hat er immer welche
+    if (
+      !alle('#center .deck[data-k=deck] .mmtop').length ||
+      !document.querySelector<HTMLElement>('#center .deck')!.offsetWidth
+    )
+      out.push('Stapel fehlt');
     const M = box(document.querySelector('#me')!);
+    const reihen = new Set(alle('#me .mmhand .card').map((c) => c.offsetTop)).size;
+    const soll = document.querySelectorAll('#me .mmhand .hbr').length + 1;
+    if (reihen > soll) out.push(`Hand in ${reihen} Reihen statt ${soll}`);
     if (alle('#me .mmhand .card').some((c) => box(c).left < M.left - 1 || box(c).right > M.right + 1))
       out.push('Hand ragt aus dem Platz');
-    for (const b of alle('#me .actions .btn')) {
+    for (const b of alle('#me .actions .btn, #me .mehead .pill')) {
       const r = document.createRange();
       r.selectNodeContents(b);
       const t = [...r.getClientRects()].filter((x) => x.width);
-      if (t.some((x) => x.left < box(b).left - 1 || x.right > box(b).right + 1) || b.scrollHeight > b.clientHeight + 1)
-        out.push(`Beschriftung ragt aus dem Knopf: ${heisst(b)}`);
+      if (t.some((x) => x.left < box(b).left - 1 || x.right > box(b).right + 1))
+        out.push(`Beschriftung ragt hinaus: ${heisst(b)}`);
       // Bei den Farben steht das Zeichen über dem Namen, sonst reicht eine Zeile. Nach der Mitte, Emojis sind höher
       const mitten = t.map((x) => x.top + x.height / 2);
       if (
         !b.classList.contains('mmsuit') &&
         Math.max(...mitten) - Math.min(...mitten) > Math.min(...t.map((x) => x.height)) / 2
       )
-        out.push(`Knopf bricht um: ${heisst(b)}`);
+        out.push(`Beschriftung bricht um: ${heisst(b)}`);
     }
     for (const k of alle('#opps .mmshow')) {
       const o = box(k.closest('.opp')!);
@@ -189,6 +209,7 @@ const LAGEN: [name: string, lage: Lage, da: string][] = [
   ['mau', { hand: ['HK', 'C10'], pile: ['C7', 'S9', 'H9'] }, '#me .mmbar [data-act=mmmau]'],
   ['farbe', { hand: ['HK'], pile: ['S9', 'H9', 'CB'], S: { pick: true } }, '#me .mmpick .mmmau'],
   ['ziehpflicht', { hand: ['H7', 'C10'], bis: 14, pile: ['C7', 'S7', 'D7'], S: { pen: 8 } }, '#center .mmpen'],
+  ['ziehen-mau', { hand: ['H7', 'C10'], pile: ['C7', 'S7', 'D7'], S: { pen: 8 } }, '#me .mmbar [data-act=mmmau]'],
   ['wunsch', { hand: ['HK', 'C10', 'DB'], pile: ['S9', 'H9', 'CB'], S: { wish: 'D' } }, '#center .mmwish'],
   ['aussetzen', { hand: ['H8', 'C10', 'DB'], pile: ['S9', 'H9', 'C8'], S: { skip: true } }, '#me [data-act=mmsit]'],
   ['hand', { hand: ['HK'], bis: 26, pile: ['C7', 'S9', 'H9'] }, '#me .mmhand .card:nth-of-type(26)'],
@@ -284,7 +305,8 @@ for (const [rounds, r] of [
     // Nach einer Runde liefe hier schon die Uhr zur nächsten
     if (ende) {
       await page.locator('#overlay [data-act=peek]').click();
-      await expect(page.locator('#opps .mmshow').first()).toBeVisible();
+      // Die erste Kachel kann im Karussell gerade außerhalb liegen
+      await expect(page.locator('#opps .mmshow:visible').first()).toBeVisible();
       await miss(page, ['360x640', '375x548', '390x844', '1280x860'], `reste-${rounds}`, ['#center']);
     }
     expect(errors.list).toEqual([]);
