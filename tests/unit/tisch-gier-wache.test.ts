@@ -426,6 +426,14 @@ describe('Zuschauen', () => {
     expect(platz(s, 'neu').tap).toBeUndefined();
     expect(platz(s, 'neu').wert).toBeUndefined();
     expect(platz(s, 'neu').zustaende).toEqual(['zuschauer']);
+    // Ein fremder Gastgeber nennt ihn trotzdem als Ziel: Der Tisch zeichnet weiter
+    const frech = JSON.parse(JSON.stringify(st)) as State;
+    gi(frech).ask!.to.push('neu');
+    expect(
+      knopf(bild(frech, 'h').s, 'gipick')!
+        .auswahl!.optionen.map((o) => o.id)
+        .sort(),
+    ).toEqual(['h', 'p1']);
     const eigen = bild(st, 'neu', 'zuschauer-eigen').s;
     expect(knoepfe(eigen)).toEqual([]);
     expect(platz(eigen, 'neu').hinweis).toBe('Du spielst diese Partie nicht mit.');

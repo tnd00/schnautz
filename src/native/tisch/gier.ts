@@ -180,11 +180,14 @@ function choice(v: View, b: Built): J {
     ...{ id: 'gipick', text: GI_UI.who, art: 'los', ok: true },
     auswahl: {
       titel: WHO[giKind(c).tut ?? 'heim'],
-      optionen: to.map((id) => ({
-        id,
-        text: id === App.me ? GI_UI.self : nameOf(v, id),
-        zusatz: GI_UI.seatInfo(roundPts(v, id), giNums(S.P[id]).length),
-      })),
+      // Vom Gastgeber: Wer keine Reihe hat, ist kein Ziel
+      optionen: to
+        .filter((id) => S.P[id])
+        .map((id) => ({
+          id,
+          text: id === App.me ? GI_UI.self : nameOf(v, id),
+          zusatz: GI_UI.seatInfo(roundPts(v, id), giNums(S.P[id]).length),
+        })),
     },
   };
 }
