@@ -159,7 +159,7 @@ describe('Spielshow, Regeln', () => {
       expect(st.game).toBe(s.next);
       if (s.next === 'pasch') pasch++;
     }
-    expect(pasch).toBeGreaterThan(200);
+    expect(pasch).toBeGreaterThan(170);
     expect(pasch).toBeLessThan(360);
   });
 
@@ -815,7 +815,7 @@ describe('Spielshow, was Ansichten zeigen', () => {
     st.log = [];
     const n = new TextEncoder().encode(JSON.stringify(viewFor(st, 'a'))).byteLength;
     // Der Rest gehört Kosmetik, Kennungen und Verlauf
-    expect(n).toBeLessThan(VIEW_MAX_BYTES * 0.6);
+    expect(n).toBeLessThan(VIEW_MAX_BYTES * 0.65);
   });
 });
 

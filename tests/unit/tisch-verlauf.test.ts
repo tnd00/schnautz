@@ -37,7 +37,7 @@ beforeAll(async () => {
   vi.spyOn(LS, 'get').mockImplementation(((k: string, d: unknown) =>
     k === 'allgames' ? true : echt(k, d as never)) as never);
   start({ post: (m) => void posts.push(m as string | J), mine: vi.fn(), v: 1, chat: () => [], emote: vi.fn() });
-  command({ t: 'tisch', an: true, v: 1 });
+  command({ t: 'tisch', an: true, v: 1, kann: ['klingel'] });
   // Die Stücke der Spiele laden nach, die erste Szene kommt erst danach
   for (const game of PLAYABLE) {
     posts.length = 0;
@@ -199,7 +199,7 @@ describe('W85 Verlauf zur Szene', () => {
     expect(texts().length).toBeGreaterThan(0);
     command({ t: 'tisch', an: false });
     expect(verlauf()).toEqual({ zeilen: [] });
-    command({ t: 'tisch', an: true, v: 1 });
+    command({ t: 'tisch', an: true, v: 1, kann: ['klingel'] });
   });
 });
 
@@ -225,7 +225,7 @@ describe('Speicher am nativen Tisch: nichts mitschreiben, was dort niemand liest
   afterEach(() => {
     vi.stubGlobal('document', { ...DOKUMENT, hidden: false });
     start({ ...API, chat: () => [] });
-    command({ t: 'tisch', an: true, v: 1 });
+    command({ t: 'tisch', an: true, v: 1, kann: ['klingel'] });
   });
 
   it.each(PLAYABLE)('%s: Der Web-Verlauf ruht unter der Szene und steht nach tisch an:false voll da', async (game) => {
@@ -245,7 +245,7 @@ describe('Speicher am nativen Tisch: nichts mitschreiben, was dort niemand liest
     command({ t: 'tisch', an: false });
     renderLog(sit(st, 'a'));
     const vorher = zeilen();
-    command({ t: 'tisch', an: true, v: 1 });
+    command({ t: 'tisch', an: true, v: 1, kann: ['klingel'] });
     playOut(st, rngF(2), (s) => s.log.length > 25);
     const v = sit(st, 'a');
     renderLog(v);
@@ -284,7 +284,7 @@ describe('Speicher am nativen Tisch: nichts mitschreiben, was dort niemand liest
   it('hält die Grenze einer Szene in Bytes ein, auch wenn sie in Zeichen noch passt', () => {
     const schicke = (text: string): unknown => {
       start({ ...API, chat: () => [{ text }] as never });
-      command({ t: 'tisch', an: true, v: 1 });
+      command({ t: 'tisch', an: true, v: 1, kann: ['klingel'] });
       sit(table('durak'), 'a');
       posts.length = 0;
       flush();
@@ -332,6 +332,6 @@ describe('W84 Klang mit Absender', () => {
     show();
     expect(klaenge()).toEqual([]);
     expect(watch.fx).toBeUndefined();
-    command({ t: 'tisch', an: true, v: 1 });
+    command({ t: 'tisch', an: true, v: 1, kann: ['klingel'] });
   });
 });

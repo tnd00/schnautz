@@ -7,6 +7,7 @@
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import { GL_ALL } from '../../src/game/glocke';
 import type { GlState } from '../../src/game/glocke-typen';
+import { GL_GRACE_MS } from '../../src/game/glocke-zeit';
 import {
   chooseGame,
   closeAll,
@@ -225,6 +226,12 @@ const fuer = async (host: Page, ids: string[], o: string[][]): Promise<string[][
   return alle.map((id) => o[ids.indexOf(id)]);
 };
 
+/** Die Karte liegt offen, und so lange, dass ein Schlag ihr gilt und nicht mehr der davor (GL_GRACE_MS) */
+async function offen(page: Page, c: string): Promise<void> {
+  await expect(page.locator(`#table .glopen .glc[data-fk="gl:${c}"]:not(.zu)`)).toBeVisible();
+  await page.waitForTimeout(GL_GRACE_MS + 100);
+}
+
 test('Klingelstreich mit Gast: umdrehen, Rennen, falsch geklingelt', async ({ browser }) => {
   test.setTimeout(2 * 60_000);
   const errors = new Errors();
@@ -252,7 +259,8 @@ test('Klingelstreich mit Gast: umdrehen, Rennen, falsch geklingelt', async ({ br
     offen: await fuer(host, ids, [['a21'], ['a31'], ['d11']]),
     neu: reihe.indexOf(ich),
   });
-  await expect(gast.locator('#me .glopen .glc:not(.zu)')).toHaveCount(1);
+  await offen(gast, 'a31');
+  await offen(host, 'a31');
   await gast.locator('#glbell').tap();
   await gast.waitForTimeout(250);
   await host.locator('#glbell').click();
@@ -266,8 +274,7 @@ test('Klingelstreich mit Gast: umdrehen, Rennen, falsch geklingelt', async ({ br
 
   // Keine Fünf: Wer klingelt, gibt allen anderen eine Karte
   await stelle(host, { offen: await fuer(host, ids, [['a21'], ['b31'], ['d11']]), neu: reihe.indexOf(wirt), n: 10 });
-  await expect(gast.locator('#opps .glopen .glc.zu')).toHaveCount(0);
-  await gast.waitForTimeout(400);
+  await offen(gast, 'a21');
   await gast.locator('#glbell').tap();
   await expect.poll(async () => (await S(host)).P[ich].n).toBe(8);
   expect((await S(host)).P[wirt].n).toBe(11);
