@@ -61,6 +61,8 @@ function gameItems(game: GameKind, rules: Rules): LegendItem[] {
       return legendMaumau(rules);
     case 'gier':
       return legendGier(rules);
+    case 'glocke':
+      return LEGEND_GLOCKE;
     default:
       return unreachable(game);
   }
@@ -361,6 +363,13 @@ function legendGier(rules: Rules): LegendItem[] {
   return it;
 }
 
+const LEGEND_GLOCKE: LegendItem[] = [
+  ['🔔', 'Exactly five', 'If exactly five of the same picture are showing, ring. On one card or on several together.'],
+  ['6', 'Six is too many', "Then it's wrong again. Only the top card in front of each person counts."],
+  ['⚡', 'Same time', 'The pile goes to the middle. Whoever wins next gets it on top.'],
+  ['✋', 'Wrong ring', 'Everyone else gets a card from you.'],
+];
+
 export function legendTitle(game: GameKind): string {
   switch (game) {
     case 'shithead':
@@ -381,6 +390,8 @@ export function legendTitle(game: GameKind): string {
       return 'Special cards';
     case 'gier':
       return 'The cards';
+    case 'glocke':
+      return 'When to ring';
     default:
       return unreachable(game);
   }

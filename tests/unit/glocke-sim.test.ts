@@ -5,7 +5,8 @@
 import { describe, expect, it } from 'vitest';
 import type { BotLevel } from '../../src/bots/config';
 import { GL_BOT_MIN, botGlHit } from '../../src/bots/glocke';
-import { GL_BRAKE, GL_RULES, glPlaces, glStart } from '../../src/game/glocke';
+import { DEFAULT_RULES } from '../../src/game/constants';
+import { GL_BRAKE, glPlaces, glStart } from '../../src/game/glocke';
 import { type Bilanz, type Netz, partie, wuerfel } from './glocke-netz';
 
 const NETZ: Netz = { weg: [10, 150], verlust: 0.01 };
@@ -15,7 +16,7 @@ const alle = (
   N: number,
   netz = NETZ,
   lvl: (i: number) => BotLevel = () => 'normal',
-  hauls = GL_RULES.hauls,
+  hauls = DEFAULT_RULES.gl.hauls,
 ): Bilanz[] => Array.from({ length: N }, (_, i) => partie(n, { hauls }, 1000 * n + i, netz, lvl));
 
 describe('Ganze Partien über das Netz', () => {

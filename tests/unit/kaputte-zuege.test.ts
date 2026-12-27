@@ -108,6 +108,9 @@ const ANY: Record<string, string[]> = {
   gidraw: ['t'],
   gistop: ['t'],
   gipick: ['to', 't'],
+  glflip: [],
+  glhit: ['bild'],
+  gljudge: ['v'],
   constructor: [],
   __proto__x: ['id'],
 };
@@ -122,6 +125,7 @@ const OWN: Record<GameKind, RegExp> = {
   romme: /^ro/,
   maumau: /^mm/,
   gier: /^gi/,
+  glocke: /^gl/,
 };
 const GOOD: Record<string, unknown[]> = {
   from: ['hand', 'up', 'deck', 'pile', 'down'],

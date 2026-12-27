@@ -63,6 +63,7 @@ const LOAD: Partial<Record<GameKind, () => Promise<TischGame>>> = {
   romme: () => import('./romme').then((m) => m.romme),
   maumau: () => import('./maumau').then((m) => m.maumau),
   gier: () => import('./gier').then((m) => m.gier),
+  glocke: () => import('./glocke').then((m) => m.glocke),
 };
 const loading = new Set<GameKind>();
 
@@ -83,7 +84,11 @@ const pot: TischGame = {
  * Zeigt die App dieses Spiel als Szene? Ein Spiel, das es in ihrer Version noch nicht gibt, bleibt am Web-Tisch: Mit
  * unbekannten Bausteinen fiele sie sonst bis zum nächsten Tisch zurück statt nur für diese Partie
  */
-const hasScene = (g: GameKind): boolean => (!!GAMES[g] || !!LOAD[g]) && (!isLazy(g) || offeredGames().includes(g));
+const hasScene = (g: GameKind): boolean =>
+  (!!GAMES[g] || !!LOAD[g]) &&
+  (!isLazy(g) || offeredGames().includes(g)) &&
+  // Klingelstreich misst in der App, ohne das bleibt der Web-Tisch
+  (g !== 'glocke' || KANN.has('klingel'));
 
 function loadGame(g: GameKind): void {
   const load = LOAD[g];
@@ -437,6 +442,12 @@ const str = (x: unknown): x is string => typeof x === 'string' && x.length > 0 &
 
 /** Befehl der Tischsprache, ungeprüft aus der App */
 export function command(x: Record<string, unknown>): void {
+  // Klingelstreich: Zehnmal je Sekunde kommt „bis hier nichts“, das ist keine Eingabe. An jeder Sperre vorbei
+  if (x.t === 'gesehen' || x.t === 'gelesen' || x.t === 'klingeln' || x.t === 'still') {
+    if (x.t === 'klingeln') noteInput();
+    if (S.on && App.view) GAMES[App.view.game]?.zeit?.(App.view, x);
+    return;
+  }
   // W103: Der Zug-Ton „Wenn weg“ zählt auch, was in der App getippt wird
   if (x.t !== 'tisch') noteInput();
   // Q26: Ein Tipp klingt leise, außer die Aktion spielt im selben Moment selbst etwas (wie im Browser, ui/music.ts)
@@ -501,7 +512,7 @@ function uncover(): void {
 }
 
 function fail(v: View | null, r: Reject | null, code?: string, text?: string): void {
-  if (r?.e === 'gi.stale') return;
+  if (r?.e === 'gi.stale' || r?.e === 'gl.stale') return;
   // Wie am Web-Tisch (showReject). Während `sperre` bleibt es still, dort schluckt der Tisch den Tipp auch im Browser
   if (r) sfxCalm('nope', 400);
   S.api?.post({

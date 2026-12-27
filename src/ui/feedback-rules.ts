@@ -24,6 +24,7 @@ const HOLD_KINDS: ReadonlySet<string> = new Set([
   'mmend',
   'giscore',
   'giend',
+  'glend',
   'result',
   'szend',
   'cbround',

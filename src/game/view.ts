@@ -138,7 +138,7 @@ export function viewFor(st: State, pid: string, ownKnow = false): View {
     };
   }
   const ev = st.evening;
-  // Pasch, Schocken und Gier kommen mit `...copy` unverändert mit, dort ist nichts verdeckt
+  // Pasch, Schocken, Gier und Klingelstreich kommen mit `...copy` unverändert mit, dort ist nichts verdeckt
   return {
     ...copy,
     game: copy.game || 'schnautz',
@@ -152,6 +152,7 @@ export function viewFor(st: State, pid: string, ownKnow = false): View {
       ro: copy.rules.ro ?? { ...DEFAULT_RULES.ro },
       mm: copy.rules.mm ?? { ...DEFAULT_RULES.mm },
       gi: copy.rules.gi ?? { ...DEFAULT_RULES.gi },
+      gl: copy.rules.gl ?? { ...DEFAULT_RULES.gl },
       // W66, W70: abgeleitet, nie gespeichert (`strangerSits`)
       locked: strangerSits(st) ? true : undefined,
     },

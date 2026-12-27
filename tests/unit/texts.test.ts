@@ -24,6 +24,7 @@ import tauntsSchocken from '../../src/content/taunts/schocken.json' with { type:
 import tauntsRomme from '../../src/content/taunts/romme.json' with { type: 'json' };
 import tauntsMaumau from '../../src/content/taunts/maumau.json' with { type: 'json' };
 import tauntsGier from '../../src/content/taunts/gier.json' with { type: 'json' };
+import tauntsGlocke from '../../src/content/taunts/glocke.json' with { type: 'json' };
 import { TAUNTS as tauntsJson } from '../../src/content/taunts';
 import { cmpVersion } from '../../src/content/version';
 import { ctxOfState, REJECT_TEXT, rejectText } from '../../src/content/texts';
@@ -54,9 +55,10 @@ const TAUNT_FILES: readonly (readonly [string, { screen: Pots; bot: Pots }])[] =
   ['romme', tauntsRomme],
   ['maumau', tauntsMaumau],
   ['gier', tauntsGier],
+  ['glocke', tauntsGlocke],
 ];
 /** Töpfe nachgeladener Spiele: nicht in TAUNTS (Einstiegsstück), ihr Stück lädt sie selbst */
-const LAZY_POTS = new Set(['pasch', 'schocken', 'romme', 'maumau', 'gier']);
+const LAZY_POTS = new Set(['pasch', 'schocken', 'romme', 'maumau', 'gier', 'glocke']);
 
 /** Regeln aus CLAUDE.md und dem Glossar, sie gelten für jeden sichtbaren Text */
 const RULES: readonly (readonly [string, RegExp])[] = [
@@ -478,6 +480,28 @@ const SAMPLES: { [K in LogKind]: readonly Omit<Extract<LogEntry, { k: K }>, 'n'>
     { k: 'giend', w: 'b' },
     { k: 'giend', p: 'a' },
     { k: 'giend' },
+  ],
+  glcard: [{ k: 'glcard', p: 'a', c: 'a31', t: 4 }],
+  glwin: [
+    { k: 'glwin', p: 'a', cnt: 9, ms: 812, lead: 140 },
+    { k: 'glwin', p: 'a', cnt: 1, ms: 455, pot: 12, bare: true },
+  ],
+  gltie: [{ k: 'gltie', ps: ['a', 'b'], cnt: 9, ms: 812 }],
+  glfalse: [
+    { k: 'glfalse', p: 'a', who: ['b', 'c'] },
+    { k: 'glfalse', p: 'a', who: ['b'] },
+    { k: 'glfalse', p: 'a', who: [] },
+    { k: 'glfalse', p: 'a', who: ['b'], cnt: 14 },
+  ],
+  glout: [{ k: 'glout', p: 'a' }],
+  glre: [{ k: 'glre' }],
+  gllast: [{ k: 'gllast' }],
+  glend: [
+    { k: 'glend', p: 'a', w: 'b' },
+    { k: 'glend', p: 'a', w: 'b', again: true },
+    { k: 'glend', w: 'b' },
+    { k: 'glend', p: 'a' },
+    { k: 'glend' },
   ],
   rodeal: [{ k: 'rodeal', r: 2, start: 'b', top: 'H7' }],
   rodraw: [
@@ -946,6 +970,7 @@ const POT_GAME: readonly (readonly [GameKind, RegExp])[] = [
   ['romme', /^(?:mock)?[Rr]o[A-Z]/],
   ['maumau', /^(?:mock)?[Mm]m[A-Z]/],
   ['gier', /^(?:mock)?[Gg]i[A-Z]/],
+  ['glocke', /^(?:mock)?[Gg]l[A-Z]/],
 ];
 const potGame = (key: string): GameKind | null => POT_GAME.find(([, re]) => re.test(key))?.[0] ?? null;
 

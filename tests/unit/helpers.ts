@@ -23,6 +23,8 @@ import '../../src/ui/schocken/index';
 import '../../src/ui/romme/index';
 import '../../src/ui/maumau/index';
 import '../../src/ui/gier/index';
+import '../../src/ui/glocke/index';
+import { glIn } from '../../src/game/glocke';
 // Spicker-Tisch lädt nach wie Pasch (src/ui/cabo/index.ts), die Spiellogik steht im Einstieg
 import '../../src/ui/cabo/index';
 import '../../src/ui/durak/index';
@@ -99,6 +101,13 @@ export function playOut(st: State, rng: Rng, stop?: (st: State) => boolean): voi
     if (st.dk?.end) {
       // Eigener Schritt: Damit kann die Partie zu Ende sein
       act(st, st.host, { type: 'dkunlock', id: st.dk.end.id }, rng);
+      continue;
+    }
+    // Klingelstreich: Das Rennen führt sonst src/net/glocke.ts, hier gewinnt der Zufall
+    if (st.phase === 'play' && st.gl?.five !== undefined) {
+      const da = glIn(st.gl);
+      const win = da[Math.floor(rng() * da.length)];
+      act(st, st.host, { type: 'gljudge', v: { win, ms: 600 + Math.floor(rng() * 900) } }, rng);
       continue;
     }
     let moved = false;
@@ -310,6 +319,8 @@ export const REJECT_SAMPLES: Readonly<Record<RejectCode, RejectArgs | undefined>
   'gi.hasPig': { p: 'b' },
   'gi.selfPig': undefined,
   'gi.stale': undefined,
+  'gl.out': undefined,
+  'gl.stale': undefined,
   'ro.drawFirst': undefined,
   'ro.drawn': undefined,
   'ro.pileEmpty': undefined,

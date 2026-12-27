@@ -248,6 +248,9 @@ export const REJECT_CODES = [
   'gi.selfPig',
   // Doppeltipp oder alte Vorwahl, die Oberfläche zeigt dazu nichts (showReject)
   'gi.stale',
+  // Klingelstreich: ausgeschieden, und zu spät geklingelt (zeigt die Oberfläche nicht)
+  'gl.out',
+  'gl.stale',
   // Schnautz
   'sz.chosen',
   'sz.dealerOnly',

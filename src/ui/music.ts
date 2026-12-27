@@ -43,6 +43,8 @@ const URL: Record<Piece, string> = {
   maumau: tableRm,
   // shortcut: Pasch leiht seine Musik, bis assets ein eigenes Stück liefert (dann auch in FAV und LEN)
   gier: tablePa,
+  // shortcut: Schnautz leiht seine Musik, bis der User gewählt hat und assets ein eigenes Stück liefert (dann auch in FAV)
+  glocke: tableSz,
 };
 /** Kennung aus der App (W64, `musik.lobby-a`, `musik.pasch`) auf ein Stück, Unbekanntes und `standard` auf null */
 const FAV: Readonly<Record<string, Piece>> = {
@@ -84,6 +86,7 @@ const LEN: Record<Piece, number> = {
   romme: 58.774762,
   maumau: 58.774762,
   gier: 38.403265,
+  glocke: 76.809206,
 };
 /** Ein Stück liegt REPEAT Durchgänge lang in der Playlist */
 const span = (p: Piece): number => REPEAT * LEN[p];

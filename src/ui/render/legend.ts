@@ -62,6 +62,8 @@ function gameItems(game: GameKind, rules: Rules): LegendItem[] {
       return legendMaumau(rules);
     case 'gier':
       return legendGier(rules);
+    case 'glocke':
+      return LEGEND_GLOCKE;
     default:
       return unreachable(game);
   }
@@ -390,6 +392,13 @@ function legendGier(rules: Rules): LegendItem[] {
   return it;
 }
 
+const LEGEND_GLOCKE: LegendItem[] = [
+  ['🔔', 'Genau fünf', 'Liegen offen genau fünf gleiche Motive, klingle. Auf einer Karte oder auf mehreren zusammen.'],
+  ['6', 'Sechs sind zu viel', 'Dann ist es wieder falsch. Es zählt immer nur die oberste Karte vor jedem.'],
+  ['⚡', 'Zu zweit zugleich', 'Der Haufen wandert in die Mitte. Wer als Nächstes gewinnt, bekommt ihn dazu.'],
+  ['✋', 'Falsch geklingelt', 'Alle anderen bekommen eine Karte von dir.'],
+];
+
 export function legendTitle(game: GameKind): string {
   switch (game) {
     case 'shithead':
@@ -410,6 +419,8 @@ export function legendTitle(game: GameKind): string {
       return 'Sonderkarten';
     case 'gier':
       return 'Die Karten';
+    case 'glocke':
+      return 'Wann klingeln?';
     default:
       return unreachable(game);
   }

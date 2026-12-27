@@ -21,6 +21,8 @@ const ZOG = 'zog-';
 /** Gier: Wer dieser Person zuletzt selbst „Nachschlag“ gegeben hat, und wer in der Partie schon futsch war */
 const GAB = 'gab-';
 const FUTSCH = 'futsch-';
+/** Klingelstreich: So schnell geklingelt zählt als `fix`, nach dem ersten Ausprobieren noch einmal prüfen */
+const GL_FIX_MS = 700;
 /** Merker für ein Pasch-Endergebnis über 250, setzt paEnd (die Summe kennt nur das nachgeladene Spiel) */
 export const P250 = 'p250-';
 
@@ -214,6 +216,13 @@ function note(st: State, M: Momente, e: LogEntry, own: string | null): void {
       m[FUTSCH + e.p] = '1';
       if (e.by && m[GAB + e.p] === e.by) plus(M, e.by, 'nachschlag');
       delete m[GAB + e.p];
+      return;
+    // Klingelstreich: Das Urteil fällt der Gastgeber, geklingelt hat aber `p`
+    case 'glwin':
+      if (istKi(st, M, e.p)) return;
+      if (e.ms < GL_FIX_MS) plus(M, e.p, 'fix');
+      if (e.pot) plus(M, e.p, 'streich');
+      if (e.bare) plus(M, e.p, 'letzte');
       return;
     case 'giall':
       if (own) plus(M, own, 'sieben');

@@ -136,6 +136,7 @@ function gameEffect(c: LevelCtx, e: LogEntry): void {
     case 'romme':
     case 'maumau':
     case 'gier':
+    case 'glocke':
       needUI(c.v.game).effect(c, e);
       return;
     default:

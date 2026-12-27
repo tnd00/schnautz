@@ -51,6 +51,7 @@ import {
 import type { CbRules, DkRules, GameKind, PaRules, Rules, ShRules, View } from '../../game/types';
 import { CB_SNAP_GRACE_MS, CB_SNAP_SLOW_MS } from '../../game/cabo';
 import { CB_POWER_SECS, paFirstSecs } from '../../game/clock';
+import { GL_TIE_MS } from '../../game/glocke-zeit';
 import { LOSER_MARK, LOSER_NAME, ruleTags, unreachable } from '../../game/games';
 import { listJoin, num } from '../dom';
 import { zuWord } from '../helpers';
@@ -239,6 +240,8 @@ function timeText(g: GameKind, r: Rules): string {
       return `Jeder Zug hat ${s} Sekunden, fürs Aussuchen einer Farbe gibt es ${MM_WISH_SECS} dazu. Läuft die Zeit ab, ziehst du von selbst eine Karte oder die ganze Strafe. ${(r.mm ?? DEFAULT_RULES.mm).noplay ? '' : 'Hast du schon gezogen, behältst du die Karte. '}Gelegt wird nie für dich. Hast du nach einem Buben keine Farbe gewählt, gilt die, von der du am meisten hast. ${weiter[0].toUpperCase()}${weiter.slice(1)}`;
     case 'gier':
       return `Jeder Zug hat ${s} Sekunden. Läuft die Zeit ab, bist du satt. Liegt noch keine Zahl vor dir, bekommst du stattdessen eine Karte. ${(r.gi ?? DEFAULT_RULES.gi).plain ? '' : 'Ein angefangener Nachschlag läuft von selbst zu Ende. Hast du kein Opfer gewählt, entscheidet der Zufall. '}${weiter[0].toUpperCase()}${weiter.slice(1)}`;
+    case 'glocke':
+      return `Jeder Zug hat ${s} Sekunden. Läuft die Zeit ab, dreht sich deine Karte von selbst um. Geklingelt wird nie für dich. ${weiter[0].toUpperCase()}${weiter.slice(1)} Um eine Klingel läuft keine Uhr.`;
     case 'cabo':
       return `Jeder Zug hat ${s} Sekunden, das Ansehen zu Beginn jeder Runde ${s * 2}. Legst du eine Karte mit Fähigkeit ab, bekommst du ${CB_POWER_SECS} Sekunden dazu. ${ki} Die Uhr beginnt erst, wenn die Karten vom Zug davor liegen.`;
     case 'shithead':
@@ -257,6 +260,7 @@ type Secs = (RulesSection | null)[];
  */
 const LIKE: Partial<Record<GameKind, string>> = {
   gier: 'Wer Flip 7 kennt, ist sofort drin.',
+  glocke: 'Wer Halli Galli kennt, ist sofort drin.',
 };
 
 function sectionsOf(g: GameKind, r: Rules): Secs {
@@ -279,6 +283,8 @@ function sectionsOf(g: GameKind, r: Rules): Secs {
       return rulesMaumau(r);
     case 'gier':
       return rulesGier(r);
+    case 'glocke':
+      return rulesGlocke(r);
     default:
       return unreachable(g);
   }
@@ -1116,6 +1122,64 @@ function rulesGier(r: Rules): Secs {
     sec(
       'Revanche',
       'Wer am Ende die wenigsten Punkte hat, kann im Ergebnisfenster Revanche gegen den Sieger fordern. Das zählt als bereit, der Sieger wird gefragt. In der nächsten Partie gewinnt das Duell, wer den besseren Platz holt.',
+    ),
+  ];
+}
+
+function rulesGlocke(r: Rules): Secs {
+  const R = r.gl ?? DEFAULT_RULES.gl;
+  return [
+    sec(
+      'Worum es geht',
+      'Vor jedem liegt ein Stapel, in der Mitte steht eine Klingel. Liegen irgendwo genau fünf gleiche Motive offen, klingelst du so schnell du kannst. Die schnellste Person räumt alle offenen Karten ab.',
+      `Gespielt wird mit ${MIN_SEATS} bis ${MAX_SEATS.glocke} Leuten, an offenen Tischen mit höchstens ${OPEN_SEATS_MAX}.`,
+    ),
+    jsec(
+      'Karten',
+      'Die Karten',
+      'Auf jeder der 56 Karten sind ein bis fünf Pizzen, Pakete, Katzen oder Stiefel. Alle Karten werden gleichmäßig verteilt und liegen verdeckt vor euch.',
+    ),
+    jsec(
+      'Zug',
+      'Eine Karte umdrehen',
+      'Bist du dran, drehst du deine oberste Karte um. Sie deckt deine vorige zu. Es zählt also immer nur, was bei jedem ganz oben liegt.',
+      'Hat niemand mehr verdeckte Karten, drehen alle ihren offenen Stapel um und es geht weiter.',
+    ),
+    jsec(
+      'Klingeln',
+      'Klingeln',
+      'Zwei Pizzen bei dir und drei bei Lena sind fünf. Klingeln! Fünf auf einer einzigen Karte gelten auch. Sechs sind zu viel, vier zu wenig.',
+      'Klingeln darf jeder, egal wer dran ist. Gemessen wird ab dem Moment, in dem die Karte auf deinem Gerät zu sehen ist. Eine lahme Leitung kostet dich also nichts.',
+      'Wer den Haufen bekommt, legt ihn unter seine verdeckten Karten und dreht als Nächstes um.',
+    ),
+    sec(
+      'Gleichzeitig',
+      `Liegen zwei Leute höchstens ${GL_TIE_MS} Tausendstel auseinander, bekommt den Haufen erst mal niemand. Er wandert in die Mitte und gehört dem, der die nächste Fünf holt.`,
+    ),
+    jsec(
+      'Falsch',
+      'Falsch geklingelt',
+      'Waren es keine fünf, bekommen alle anderen eine Karte von dir. Bei derselben Karte zahlst du nur einmal, auch wenn der Finger nervös ist.',
+      'Klingelst du kurz nach dem Zudecken einer Fünf, war das nur Pech und kostet nichts.',
+    ),
+    jsec(
+      'Raus',
+      'Wer keine Karten mehr hat',
+      'Mit leerem Stapel bist du noch dabei, solange offene Karten vor dir liegen. Mit einer schnellen Klingel holst du dir alles zurück. Holt den Haufen jemand anders, bist du raus. Klingelst du ohne verdeckte Karte falsch, auch.',
+    ),
+    jsec(
+      'Ende',
+      'Wer gewinnt',
+      `Nach ${num(R.hauls)} Haufen ist Schluss. Sind vorher nur noch zwei übrig, spielen sie um einen letzten Haufen. Wer dabei falsch klingelt, schenkt ihn der anderen Person.`,
+      `Es gewinnt, wer die meisten Karten hat. Dafür gibt es die Krone 👑. Wer am wenigsten hat, ist der ${LOSER_NAME.glocke}. Teilen sich mehrere den letzten Platz, gibt es keinen.`,
+    ),
+    sec(
+      'Die KI',
+      'Die KI schummelt nicht. Sie braucht wie du einen Moment, bis sie die fünf sieht, und verzählt sich auch mal.',
+    ),
+    sec(
+      'Revanche',
+      'Wer am Ende die wenigsten Karten hat, kann im Ergebnisfenster Revanche gegen den Sieger fordern. Das zählt als bereit, der Sieger wird gefragt. In der nächsten Partie gewinnt das Duell, wer den besseren Platz holt.',
     ),
   ];
 }

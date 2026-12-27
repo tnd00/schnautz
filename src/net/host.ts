@@ -158,6 +158,8 @@ export const H = {
   showSync: null as ((st: State) => void) | null,
   /** Mau-Mau (src/net/mau.ts, trägt sich mit dem Spiel ein): Fristen zum Rufen, vor jedem Versand */
   mauSync: null as ((st: State) => void) | null,
+  /** Klingelstreich (src/net/glocke.ts, ebenso): vor jedem Versand, Meldung eines Geräts und ob ein Rennen läuft */
+  gl: null as { sync(st: State): void; msg(id: string, m: object): void; hot(): boolean } | null,
 };
 
 function info(conn: DataConnection): ConnInfo {
@@ -693,7 +695,7 @@ export function hostMsg(conn: DataConnection, raw: unknown): void {
   }
   switch (m.t) {
     case 'ping': {
-      hostSend(conn, { t: 'pong' });
+      hostSend(conn, { t: 'pong', at: Date.now() });
       const pp = st.players[pIdx(st, id)];
       if (pp && !pp.online) {
         pp.online = true;
@@ -703,6 +705,8 @@ export function hostMsg(conn: DataConnection, raw: unknown): void {
       }
       return;
     }
+    case 'gl':
+      return H.gl?.msg(id, m);
     case 'act': {
       const a = m.a as Action | undefined;
       const now = Date.now();
@@ -908,6 +912,7 @@ const STAT_KINDS = new Set([
   'roend',
   'mmend',
   'giend',
+  'glend',
   'abort',
 ]);
 /** Lädt das Stück fürs Spiel-Log gerade? Dann ist ein Ladefehler still (vite:preloadError in main.ts lädt nicht neu) */
@@ -1003,6 +1008,7 @@ export function hostCommit(): void {
   }
   H.showSync?.(st);
   H.mauSync?.(st);
+  H.gl?.sync(st);
   const fresh = st.log.filter((e) => e.n > H.commitN);
   H.commitN = st.n;
   // Vor dem Aufräumen der Schlüssel, sonst wäre der des Rausgeworfenen schon weg

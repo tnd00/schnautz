@@ -35,6 +35,7 @@ import { viewFor } from '../../src/game/view';
 import { cabo } from '../../src/native/tisch/cabo';
 import { durak } from '../../src/native/tisch/durak';
 import { gier } from '../../src/native/tisch/gier';
+import { glocke } from '../../src/native/tisch/glocke';
 import { maumau } from '../../src/native/tisch/maumau';
 import { pasch } from '../../src/native/tisch/pasch';
 import { romme } from '../../src/native/tisch/romme';
@@ -52,7 +53,7 @@ import { shitheadEffect } from '../../src/ui/shithead/effects';
 import { LAZY_SCREEN } from '../../src/ui/taunts';
 import { playOut, PLAYABLE, rngF } from './helpers';
 
-const SCENE = { cabo, durak, gier, maumau, pasch, romme, schnautz, schocken, shithead };
+const SCENE = { cabo, durak, gier, glocke, maumau, pasch, romme, schnautz, schocken, shithead };
 const IDS = ['h', 'a', 'b', 'c'];
 
 const effect = (c: LevelCtx, e: LogEntry): void => {

@@ -105,6 +105,8 @@ const SOURCES: Readonly<Record<GameKind, readonly DragKey[]>> = {
     { g: 'gier', from: 'deck' },
     { g: 'gier', from: 'card' },
   ],
+  // Klingelstreich: nichts zum Ziehen, Umdrehen ist ein Tipp
+  glocke: [],
 };
 
 /** Jedes Ziel einmal */

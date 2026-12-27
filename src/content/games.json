@@ -116,5 +116,19 @@
     "loserMark": "🍪",
     "loserName": "Krümel",
     "coins": false
+  },
+  "glocke": {
+    "name": "Klingelstreich",
+    "aka": "",
+    "tag": "Fünf Gleiche? Klingeln und weg!",
+    "mark": "🔔",
+    "category": "karten",
+    "color": "#6f8cff",
+    "since": "2.37.0",
+    "tilt": "st-l1",
+    "startTilt": 4,
+    "loserMark": "🚪",
+    "loserName": "Fußabtreter",
+    "coins": false
   }
 }

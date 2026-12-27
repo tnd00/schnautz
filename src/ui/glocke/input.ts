@@ -1,0 +1,91 @@
+/*
+ * Klingelstreich bedienen: umdrehen und klingeln. Beim Klingeln zählt der Beginn der Berührung (event.timeStamp), deshalb
+ * hört die Klingel selbst auf pointerdown statt auf den Klick. Der Klick bleibt der Weg für Vorleser. Leertaste klingelt
+ * immer, egal welcher Knopf gerade den Fokus hat.
+ */
+import type { View } from '../../game/types';
+import { glRing } from '../../net/glocke';
+import { doAct } from '../../net/dispatch';
+import { App } from '../app';
+import { $opt } from '../dom';
+import { noteTap, showReject } from '../feedback';
+import { sfx, unlockAudio } from '../sound';
+import { canRing, glBtnWhy, glOf, isOut } from './logic';
+
+/** So lange bleibt die Klingel gedrückt, und so lange gilt ein Klick danach als dieselbe Berührung */
+const PRESS_MS = 450;
+let last = -Infinity;
+let up: ReturnType<typeof setTimeout> | undefined;
+
+/** shortcut: geliehener Ton, bis der User die Klingel gewählt hat (~/Music/Claude/schnautz-sfx/klingel) */
+export const bell = (vol = 1): void => void sfx('thirtyone', vol);
+
+/** `at` in der Uhr, in der auch glSeen gemeldet wird. Erst der Ton, dann die Rechnung */
+export function ringAt(v: View, at: number): void {
+  if (!canRing(v)) return;
+  bell();
+  const el = $opt('#glbell');
+  el?.classList.add('an');
+  clearTimeout(up);
+  up = setTimeout(() => $opt('#glbell')?.classList.remove('an'), PRESS_MS);
+  glRing(at);
+}
+
+function ring(at: number): void {
+  const v = App.view;
+  if (!v || !glOf(v) || v.phase !== 'play') return;
+  last = performance.now();
+  unlockAudio();
+  if (canRing(v)) return ringAt(v, at);
+  if (!isOut(v, App.me)) return;
+  noteTap('glring', ['#glbell']);
+  showReject({ e: 'gl.out' }, 'glring');
+}
+
+const free = (t: EventTarget | null): boolean =>
+  !$opt('#modal > *') && !(t instanceof Element && t.closest('input, textarea, select, [contenteditable]'));
+
+if (typeof document !== 'undefined') {
+  document.addEventListener(
+    'pointerdown',
+    (e) => {
+      if (e.button === 0 && e.target instanceof Element && e.target.closest('#glbell')) ring(e.timeStamp);
+    },
+    { capture: true, passive: true },
+  );
+  const space = (e: KeyboardEvent): boolean =>
+    e.key === ' ' && App.view?.game === 'glocke' && App.view.phase === 'play' && free(e.target);
+  document.addEventListener('keydown', (e) => {
+    if (!space(e)) return;
+    e.preventDefault();
+    if (!e.repeat) ring(e.timeStamp);
+  });
+  // Sonst drückt der Browser beim Loslassen noch den Knopf mit dem Fokus
+  document.addEventListener('keyup', (e) => space(e) && e.preventDefault());
+}
+
+/** Tipp auf ein `[data-act]` am Tisch (GameUI.tap). true: erledigt */
+export function glTap(act: string): boolean {
+  const v = App.view;
+  if (!v || !glOf(v) || !act.startsWith('gl')) return false;
+  if (act === 'glring') {
+    if (performance.now() - last > PRESS_MS) ring(performance.now());
+    return true;
+  }
+  if (act !== 'glflip' && act !== 'gldeck') return false;
+  if (App.busy) return true;
+  const no = glBtnWhy(v);
+  if (no) {
+    noteTap('glflip', [`#table [data-act="${act}"]`]);
+    showReject(no, 'glflip');
+    return true;
+  }
+  glFlipNow();
+  return true;
+}
+
+export function glFlipNow(): void {
+  unlockAudio();
+  App.busy = true;
+  doAct({ type: 'glflip' });
+}

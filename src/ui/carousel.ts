@@ -64,6 +64,7 @@ function actorOf(v: View): string | null {
     case 'romme':
     case 'maumau':
     case 'gier':
+    case 'glocke':
       return v.phase === 'choose' ? dealerId(v) : v.phase === 'play' ? turnId(v) : null;
     case 'schocken':
       // Sagt alles über seine Spec: Beim Lüften ist niemand dran, der Stand verriete schon, wer verliert

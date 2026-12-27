@@ -12,6 +12,7 @@ import {
   DEFAULT_RULES,
   DK_DECKS,
   GI_GOALS,
+  GL_HAULS,
   openTurnSecs,
   MM_ROUNDS,
   RO_ROUNDS,
@@ -82,6 +83,8 @@ export function turnSub(s: number, game: GameKind): string {
       return `Danach ziehst du von selbst, ${AFK3}`;
     case 'gier':
       return `Danach bist du satt, ${AFK3}`;
+    case 'glocke':
+      return `Danach drehst du von selbst um, ${AFK3}`;
     default:
       return unreachable(game);
   }
@@ -97,7 +100,7 @@ const LIVES_MAX = 6;
 export type ExtraDef =
   | { key: 'lives'; title: string; sub: string; value: number; def: number }
   | {
-      key: 'cb.target' | 'dk.deck' | 'sc.halves' | 'ro.rounds' | 'mm.rounds' | 'gi.goal';
+      key: 'cb.target' | 'dk.deck' | 'sc.halves' | 'ro.rounds' | 'mm.rounds' | 'gi.goal' | 'gl.hauls';
       title: string;
       sub: string;
       value: number;
@@ -171,6 +174,15 @@ export function extraDef(r: Rules, g: GameKind): ExtraDef | null {
         value: (r.gi ?? DEFAULT_RULES.gi).goal,
         def: DEFAULT_RULES.gi.goal,
         options: GI_GOALS,
+      };
+    case 'glocke':
+      return {
+        key: 'gl.hauls',
+        title: 'Haufen',
+        sub: 'Nach so vielen gewonnenen Haufen ist Schluss',
+        value: (r.gl ?? DEFAULT_RULES.gl).hauls,
+        def: DEFAULT_RULES.gl.hauls,
+        options: GL_HAULS,
       };
     case 'shithead':
     case 'pasch':

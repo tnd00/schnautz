@@ -32,6 +32,7 @@ const TILT: Record<GameKind, string> = {
   romme: 'st-l3',
   maumau: 'st-r2',
   gier: 'st-l3',
+  glocke: 'st-r2',
 };
 
 /** Längstes Wort im Spielnamen, danach richtet sich die Schrift am Handy (rules.css). Mehrere Wörter brechen um */

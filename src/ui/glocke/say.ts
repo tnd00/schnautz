@@ -1,0 +1,43 @@
+/* Klingelstreich: Ansagen und Sprüche am Tisch über emit, die Stufe sagt cueOf (src/ui/levels.ts) */
+import type { LogEntry, View } from '../../game/types';
+import { GL_SAY, GL_UI } from '../../content/texts/glocke-say';
+import { App } from '../app';
+import { esc, listJoin } from '../dom';
+import { emit, type Msg } from '../feedback';
+import { nameOf } from '../helpers';
+import { cueOf, type LevelCtx } from '../levels';
+import { taunt } from '../taunts';
+
+/** „Du und Lena“ */
+const names = (v: View, ps: readonly string[]): string =>
+  listJoin([...ps].sort((a, b) => Number(b === App.me) - Number(a === App.me)).map((id) => nameOf(v, id)));
+
+export function glSays(c: LevelCtx, e: LogEntry): void {
+  const cue = cueOf(e, c);
+  if (!cue) return;
+  const say = (m: Msg): void => emit(cue, m);
+  const spruch = (pot: string, p: string, n?: number): string =>
+    p === App.me ? taunt(`${pot}Self`, { n }, e.n) : taunt(`${pot}Other`, { name: nameOf(c.v, p), n }, e.n);
+  switch (e.k) {
+    case 'glwin':
+      return say({ pid: e.p, ...GL_SAY.wins(e.cnt), taunt: spruch(e.pot ? 'glPot' : 'glHaul', e.p, e.cnt) });
+    case 'gltie': {
+      const text = GL_SAY.ties(names(c.v, e.ps), e.cnt);
+      return say({
+        ...{ text, title: GL_SAY.tie, sub: esc(text), icon: '🤝', ms: 1500 },
+        taunt: taunt('glTie', null, e.n),
+      });
+    }
+    case 'glfalse':
+      return say({ pid: e.p, ...GL_SAY.wrong, sfx: 'nope', taunt: spruch('glFalse', e.p) });
+    case 'glout':
+      return say({
+        ...{ pid: e.p, ...GL_SAY.out, title: GL_SAY.outTitle, sub: esc(GL_UI.out), icon: '🚪', ms: 1500 },
+        taunt: spruch('glOut', e.p),
+      });
+    case 'glre':
+      return say({ text: GL_SAY.again, sfx: 'deal' });
+    case 'gllast':
+      return say({ text: GL_SAY.last });
+  }
+}

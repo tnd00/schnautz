@@ -341,6 +341,9 @@ function thinkTime(st: State, who: Player, a: Action, watch = true): number {
     case 'dkpass':
       d = 600 + r * 600;
       break;
+    case 'glflip':
+      // Nie so schnell, dass niemand die vorige Karte zählen kann
+      return 1300 + r * 900;
     case 'cblook':
       return 900 + r * 900 + (ANN.busy ? 700 : 0);
     case 'dkcatch':
@@ -509,7 +512,9 @@ export function botTick(): void {
   const readyCount = st.players.filter((p) => p.ready).length;
   // Ohne die Zugart: Manche Wahl fällt mit Zufall (Geber bei Schnautz). Kippte sie im Schlüssel, finge die Denkpause bei
   // jeder Nachricht neu an, und ein Gast hielte mit Dauerfeuer den Tisch an
-  const key = [who.id, st.phase, st.turn, st.round, st.games, st.last?.n ?? st.gi?.t ?? 0, readyCount].join('|');
+  const key = [who.id, st.phase, st.turn, st.round, st.games, st.last?.n ?? st.gi?.t ?? st.gl?.t ?? 0, readyCount].join(
+    '|',
+  );
   if (BOTS.timer && BOTS.key === key) return;
   clearTurnTimer();
   BOTS.key = key;
@@ -556,6 +561,8 @@ export function botTick(): void {
       }
       // Für Abwesende zählt das Bereitmelden nicht als eigener Zug, sie bleiben weg
       const e = act(s, botId, isThrow(a) ? { ...a, fl: botFling() } : a, undefined, afk);
+      // Klingelstreich: Gerade hat jemand geklingelt, nach dem Urteil geht es weiter
+      if (e?.e === 'gl.stale') return botTick();
       if (e) {
         // Sollte nie passieren, aber das Spiel darf nicht hängen
         console.warn('KI-Zug abgelehnt', e, a);
@@ -697,6 +704,8 @@ export function botChatter(): void {
   const mmOver = fresh.some((e) => e.k === 'mmend');
   // Gier: dasselbe mit der letzten Runde
   const giOver = fresh.some((e) => e.k === 'giend');
+  // Klingelstreich: dasselbe mit dem letzten Haufen
+  const glOver = fresh.some((e) => e.k === 'glend');
   /** Gier: So lange zeigen alle noch die Karte, um die es geht, vorher verriete ein Spruch den Ausgang */
   const giWait = giShowMs(fresh);
   const paStich = Object.keys(fresh.find((e) => e.k === 'pastich')?.d ?? {});
@@ -955,6 +964,17 @@ export function botChatter(): void {
       case 'gibust':
         if (!giOver && !bot(e.p)) say(anyBot(), 'mockGiFutsch', 0.3, giWait);
         break;
+      case 'glfalse':
+        if (!glOver && !bot(e.p)) say(anyBot(), 'mockGlFalse', 0.3);
+        break;
+      case 'glend':
+        if (e.p && !bot(e.p)) {
+          say(anyBot(), 'mockGlLose', 0.8, endWait);
+          emo(anyBot(), '😂', 0.35, endWait);
+          toss(tossBot(), 'tomato', e.p, 0.4);
+          snd(tossBot(), 'sad', 0.35);
+        }
+        break;
       case 'giend':
         if (e.p && !bot(e.p)) {
           say(anyBot(), 'mockGiLose', 0.8, endWait);
@@ -1189,6 +1209,22 @@ export function botChatter(): void {
         break;
       case 'giall':
         if (!giOver) say(bot(e.p), 'giSieben', 0.7, giWait);
+        break;
+      case 'glwin':
+        if (!glOver) say(bot(e.p), 'glHaul', 0.2);
+        break;
+      case 'gltie':
+        say(bot(e.ps[0]), 'glTie', 0.4);
+        break;
+      case 'glfalse':
+        if (!glOver) say(bot(e.p), 'glFalse', 0.4);
+        break;
+      case 'glout':
+        if (!glOver) say(bot(e.p), 'glOut', 0.5);
+        break;
+      case 'glend':
+        say(bot(e.p), 'glLose', 0.75, endWait);
+        say(bot(e.w), 'glWin', 0.6, endWait);
         break;
       case 'giend':
         say(bot(e.p), 'giLose', 0.75, endWait);

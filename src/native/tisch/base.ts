@@ -97,6 +97,8 @@ export interface TischGame {
   ort?(v: View, nach: string): DropKey | undefined;
   /** Q27: Ein Knopf wird gehalten (`an`) oder losgelassen, nur für den Klang dazu */
   halten?(v: View, id: string, an: boolean): void;
+  /** Klingelstreich: Zeitpunkte aus der App (`gesehen`, `gelesen`, `klingeln`, `still`), ungeprüft */
+  zeit?(v: View, x: Record<string, unknown>): void;
   /** Tipp daneben: Auswahl loslassen. true, wenn es eine gab, dann zeichnet ./index.ts neu */
   away(): boolean;
 }
@@ -186,6 +188,7 @@ const SYMBOL: Readonly<Record<string, string>> = {
   '🫏': 'esel',
   '🐹': 'hamster',
   '🍪': 'kruemel',
+  '🚪': 'fussmatte',
   // Mau-Mau: vergessen und losgeworden
   '🙀': 'karten',
   '🐱': 'fertig',

@@ -106,6 +106,11 @@ function timeUp(key: string): void {
   if (App.role !== 'host' || !st) return;
   const turn = clockTurn(st);
   if (turn.key !== key) return;
+  // Klingelstreich: Erst das Urteil, dann dreht jemand um
+  if (H.gl?.hot()) {
+    CLOCK.t = setTimeout(() => timeUp(key), 300);
+    return;
+  }
   // Endet durch einen Ersatzzug der Angriff (Durak), haben die anderen im neuen Angriff wieder volle Zeit
   const bout = st.dk?.bout;
   turn.ids.forEach((id) => {

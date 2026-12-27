@@ -382,6 +382,8 @@ function ownAction(game: GameKind, type: string): boolean {
       return type.startsWith('mm');
     case 'gier':
       return type.startsWith('gi');
+    case 'glocke':
+      return type.startsWith('gl');
   }
 }
 
@@ -591,6 +593,7 @@ describe('Zufallspartien: jede Aktion an jeden Platz in jeder Phase', () => {
           romme: 'ro.',
           maumau: 'mm.',
           gier: 'gi.',
+          glocke: 'gl.',
         }[game];
         for (const e of ['any.notSeated', 'any.hostOnly', 'any.unknown', 'any.over']) expect(codes, e).toContain(e);
         expect([...codes].filter((e) => e.startsWith(prefix)).length).toBeGreaterThanOrEqual(3);

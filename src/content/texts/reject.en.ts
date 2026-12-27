@@ -42,9 +42,12 @@ export type RoReject = Extract<RejectCode, `ro.${string}`>;
 export type MmReject = Extract<RejectCode, `mm.${string}`>;
 /** Gründe von Gier, ebenso (gier.en.ts) */
 export type GiReject = Extract<RejectCode, `gi.${string}`>;
+export type GlReject = Extract<RejectCode, `gl.${string}`>;
 /** Gründe der Spielshow stehen in show.ts und kommen mit src/net/show.ts dazu */
 export type ShowReject = Extract<RejectCode, `show.${string}`>;
-export const REJECT_TEXT: Readonly<Record<Exclude<RejectCode, RoReject | MmReject | GiReject | ShowReject>, Tpl>> = {
+export const REJECT_TEXT: Readonly<
+  Record<Exclude<RejectCode, RoReject | MmReject | GiReject | GlReject | ShowReject>, Tpl>
+> = {
   'any.unknown': 'Unknown action.',
   'any.notSeated': "You're not at this table.",
   'any.noSuchSeat': "That person isn't at the table anymore.",

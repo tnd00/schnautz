@@ -425,6 +425,8 @@ export function ruleDefs(r: Rules, g: GameKind): RuleDef[] {
         t('noend', 'Keine Sonderkarte zum Schluss', '7, 8 und Bube dürfen nicht deine letzte Karte sein'),
       ];
     }
+    case 'glocke':
+      return [];
     default:
       return unreachable(g);
   }
@@ -449,6 +451,8 @@ export function ruleNote(g: GameKind): string {
       return `Bis ${num(MM_TWO_DECKS - 1)} Leute spielt ihr mit 32 Karten von der 7 bis zum Ass, ab ${num(MM_TWO_DECKS)} mit doppelt so vielen. Wer am Ende die meisten Punkte hat, ist der ${LOSER_NAME.maumau} und trägt den ${LOSER_MARK.maumau}.`;
     case 'gier':
       return `Bei Gleichstand an der Spitze spielt ihr weiter, höchstens ${num(GI_BRAKE)} Runden. Wer am Ende die wenigsten Punkte hat, ist der ${LOSER_NAME.gier} und trägt den ${LOSER_MARK.gier}.`;
+    case 'glocke':
+      return `Gespielt wird mit 56 Karten, die reihum verteilt werden. Wer am Ende die wenigsten hat, ist der ${LOSER_NAME.glocke} und trägt die ${LOSER_MARK.glocke}.`;
     case 'schnautz':
       return '';
     default:

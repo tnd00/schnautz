@@ -9,6 +9,7 @@ import {
   DEFAULT_RULES,
   DK_DECKS,
   GI_GOALS,
+  GL_HAULS,
   openTurnSecs,
   MM_ROUNDS,
   RO_ROUNDS,
@@ -76,6 +77,8 @@ export function turnSub(s: number, game: GameKind): string {
       return `Then you draw automatically, ${AFK3}`;
     case 'gier':
       return `Then you're full, ${AFK3}`;
+    case 'glocke':
+      return `Then your card flips by itself, ${AFK3}`;
     default:
       return unreachable(game);
   }
@@ -91,7 +94,7 @@ const LIVES_MAX = 6;
 export type ExtraDef =
   | { key: 'lives'; title: string; sub: string; value: number; def: number }
   | {
-      key: 'cb.target' | 'dk.deck' | 'sc.halves' | 'ro.rounds' | 'mm.rounds' | 'gi.goal';
+      key: 'cb.target' | 'dk.deck' | 'sc.halves' | 'ro.rounds' | 'mm.rounds' | 'gi.goal' | 'gl.hauls';
       title: string;
       sub: string;
       value: number;
@@ -165,6 +168,15 @@ export function extraDef(r: Rules, g: GameKind): ExtraDef | null {
         value: (r.gi ?? DEFAULT_RULES.gi).goal,
         def: DEFAULT_RULES.gi.goal,
         options: GI_GOALS,
+      };
+    case 'glocke':
+      return {
+        key: 'gl.hauls',
+        title: 'Piles',
+        sub: 'The game ends after this many piles have been won',
+        value: (r.gl ?? DEFAULT_RULES.gl).hauls,
+        def: DEFAULT_RULES.gl.hauls,
+        options: GL_HAULS,
       };
     case 'shithead':
     case 'pasch':

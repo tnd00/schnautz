@@ -29,10 +29,10 @@ export function lateOut(v: View, id: string): boolean {
   return !!App.zerHide && v.phase === 'over' && F.includes(id) && place(id) === place(F.at(-1));
 }
 
-/** Schocken, Rommé, Mau-Mau und Gier: Wer die Partie verloren hat, steht am Ende allein auf dem letzten Platz */
+/** Schocken, Rommé, Mau-Mau, Gier und Klingelstreich: Wer die Partie verloren hat, steht am Ende allein auf dem letzten Platz */
 const loserOf = (v: View): string | undefined =>
   v.phase === 'over'
-    ? v.players.find((p) => p.place === Object.keys((v.gi ?? v.mm ?? v.ro ?? v.sc)?.P ?? {}).length)?.id
+    ? v.players.find((p) => p.place === Object.keys((v.gl ?? v.gi ?? v.mm ?? v.ro ?? v.sc)?.P ?? {}).length)?.id
     : undefined;
 
 /** Steht am Partieende im Etikett der Titel samt Zeichen? Verlierer bei Shithead und Durak, König bei Cabo. */
@@ -48,6 +48,7 @@ export function labeled(v: View, id: string): boolean {
     case 'romme':
     case 'maumau':
     case 'gier':
+    case 'glocke':
       return loserOf(v) === id;
     case 'schnautz':
     case 'pasch':
@@ -70,6 +71,7 @@ export function crownTitle(game: GameKind): string {
     case 'romme':
     case 'maumau':
     case 'gier':
+    case 'glocke':
       return MARKS.lastWin;
     default:
       return unreachable(game);
@@ -91,6 +93,8 @@ export function loserCount(game: GameKind, p: Pick<Player, 'shc' | 'dkc' | 'stat
       return num(p.stats?.maumau?.lost);
     case 'gier':
       return num(p.stats?.gier?.lost);
+    case 'glocke':
+      return num(p.stats?.glocke?.lost);
     case 'schnautz':
     case 'cabo':
     case 'pasch':

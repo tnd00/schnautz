@@ -27,6 +27,7 @@ import { cosmFix } from '../game/cosmetics';
 import { cut } from '../game/names-filter';
 import { isAcc, MAX_SEATS_ALL, sanitizeRules } from '../game/state';
 import type { GiLog } from '../game/gier-typen';
+import type { GlLog } from '../game/glocke-typen';
 import type { MmLog } from '../game/maumau-typen';
 import type { RoLog } from '../game/romme-typen';
 import type { HostWhy, Player, State, View } from '../game/types';
@@ -121,7 +122,18 @@ export const GI_KINDS: readonly GiLog['k'][] = [
   ...(['giround', 'gicard', 'gibust', 'gisave', 'gigive', 'gilost'] as const),
   ...(['gistop', 'giall', 'gimix', 'gidry', 'giscore', 'giend'] as const),
 ];
-const KINDS = [...Object.keys(LOG), ...RO_KINDS, ...MM_KINDS, ...GI_KINDS];
+/** Klingelstreich: ebenso (texts/glocke.ts) */
+export const GL_KINDS: readonly GlLog['k'][] = [
+  'glcard',
+  'glwin',
+  'gltie',
+  'glfalse',
+  'glout',
+  'glre',
+  'gllast',
+  'glend',
+];
+const KINDS = [...Object.keys(LOG), ...RO_KINDS, ...MM_KINDS, ...GI_KINDS, ...GL_KINDS];
 const REASONS = ['feuer', 'schnautz', 'knock', 'shithead', 'durak', 'cabo'];
 const HAND_KINDS = ['none', 'feuer', 'drei', 'schnautz', 'normal'];
 const LIFE_TO = ['out', 'swim', 'life'];
@@ -352,6 +364,7 @@ function logEntry(x: unknown): void {
     case 'roend':
     case 'mmend':
     case 'giend':
+    case 'glend':
       if (e.w != null) e.w = id(e.w);
       break;
     case 'rodeal':
@@ -390,6 +403,22 @@ function logEntry(x: unknown): void {
       if (e.all != null) e.all = id(e.all);
       e.pts = rec(e.pts, num);
       e.sum = rec(e.sum, num);
+      break;
+    case 'glcard':
+      e.c = glCard(e.c);
+      numsIn(e, ['t']);
+      break;
+    case 'glwin':
+      numsIn(e, ['cnt', 'ms', 'lead', 'pot']);
+      if (e.bare !== true) delete e.bare;
+      break;
+    case 'gltie':
+      e.ps = ids(e.ps);
+      numsIn(e, ['cnt', 'ms']);
+      break;
+    case 'glfalse':
+      e.who = ids(e.who);
+      numsIn(e, ['cnt']);
       break;
     case 'gicard':
     case 'gibust':
@@ -713,6 +742,23 @@ function gi(x: unknown): void {
   }
 }
 
+const GL_CARD = /^[a-d][1-5][1-4]$/;
+const glCard = (x: unknown): string => (typeof x === 'string' && GL_CARD.test(x) ? x : bad());
+/** Klingelstreich: Auch hier ist nichts geheim (src/game/glocke.ts) */
+function gl(x: unknown): void {
+  const s = obj(x);
+  numsIn(s, ['t', 'ab', 'five', 'was', 'won', 'cnt', 'at']);
+  s.ids = ids(s.ids);
+  s.turn = id(s.turn);
+  s.bad = ids(s.bad);
+  s.pot = arr(s.pot).map(glCard);
+  s.P = rec(s.P, (y) => {
+    const p = obj(y);
+    return { n: count(p.n), o: arr(p.o).map(glCard), ...(p.out != null ? { out: num(p.out) } : {}) };
+  });
+  if (s.over !== true) delete s.over;
+}
+
 /** Was Ansicht und Stand gemeinsam haben. Wirft BAD, wenn etwas nicht passt */
 function common(t: O, whole: boolean): void {
   if (!isGame(t.game)) bad();
@@ -748,6 +794,7 @@ function common(t: O, whole: boolean): void {
   if (t.ro != null) ro(t.ro, whole);
   if (t.mm != null) mm(t.mm, whole);
   if (t.gi != null) gi(t.gi);
+  if (t.gl != null) gl(t.gl);
   // W97: Wertung der letzten Partie
   if (t.prev != null) {
     const p = obj(t.prev);

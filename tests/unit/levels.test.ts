@@ -194,6 +194,14 @@ const SAMPLES: { [K in LogKind]: Omit<Extract<LogEntry, { k: K }>, 'n'> } = {
   gidry: { k: 'gidry' },
   giscore: { k: 'giscore', r: 1, pts: { a: 0, b: 23, c: 61 }, sum: { a: 0, b: 23, c: 61 } },
   giend: { k: 'giend', p: 'a', w: 'b' },
+  glcard: { k: 'glcard', p: 'a', c: 'a31', t: 4 },
+  glwin: { k: 'glwin', p: 'a', cnt: 9, ms: 812, lead: 140 },
+  gltie: { k: 'gltie', ps: ['a', 'b'], cnt: 9, ms: 812 },
+  glfalse: { k: 'glfalse', p: 'a', who: ['b', 'c'] },
+  glout: { k: 'glout', p: 'a' },
+  glre: { k: 'glre' },
+  gllast: { k: 'gllast' },
+  glend: { k: 'glend', p: 'a', w: 'b' },
   dev: { k: 'dev', fx: 'confetti' },
 };
 
@@ -648,6 +656,7 @@ describe('Rückmeldestufen (levels.ts)', () => {
       giSatt: 25,
       giFrueh: 10,
       giEvery: 2,
+      glEvery: 2,
       burnBig: 10,
     });
   });

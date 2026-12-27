@@ -1,5 +1,5 @@
 /*
- * Glocke: Spiellogik ohne DOM, Netz, KI und Uhr. Regeln und Rechnungen: docs/spiele/glocke-recherche.md im Swift-Repo.
+ * Klingelstreich (Kennung `glocke`): Spiellogik ohne DOM, Netz, KI und Uhr. Regeln und Rechnungen: docs/spiele/glocke-recherche.md im Swift-Repo.
  *
  * VERTRAG
  *
@@ -24,8 +24,14 @@
  *   jemand falsch, bekommt ihn das Gegenüber. Es gewinnt, wer die meisten Karten hat (glPlaces).
  */
 import { rnd } from './cards';
-import type { GlClaim, GlCode, GlLog, GlRules, GlState, GlVerdict } from './glocke-typen';
-import type { Rng } from './types';
+import { DEFAULT_RULES, MAX_SEATS, MIN_SEATS } from './constants';
+import { setReign } from './games';
+import type { GlClaim, GlLog, GlRules, GlState, GlVerdict } from './glocke-typen';
+import type { GameLogic } from './lazy-games';
+import { phaseReject, rj } from './reject';
+import { offerRematch, settleDuel } from './rematch';
+import { addLog, countGame, pIdx, startSeats, statsOf } from './state';
+import type { ActResult, Action, Rng, State, Table } from './types';
 
 export const GL_FIVE = 5;
 /** Vier Motive, welche das sind, entscheidet die Oberfläche */
@@ -38,7 +44,14 @@ export const GL_ALL: readonly string[] = GL_SORTS.flatMap((s) =>
 );
 /** Notbremse: So viele Karten, dann endet die Partie nach Stand */
 export const GL_BRAKE = 900;
-export const GL_RULES: GlRules = { hauls: 10 };
+
+/**
+ * Tür des Gastgebers (src/net/glocke.ts): Solange er noch auf ein Urteil wartet oder Karten fliegen, dreht niemand um. In
+ * Tests und Simulation offen
+ */
+export const GL_GATE: { shut: (() => boolean) | null } = { shut: null };
+
+export const glRules = (t: Pick<Table, 'rules'>): GlRules => t.rules.gl ?? DEFAULT_RULES.gl;
 
 export const glKind = (c: string): { s: string; n: number } => ({ s: c[0], n: Number(c[1]) });
 
@@ -103,11 +116,8 @@ function again(S: GlState, log: GlLog[]): void {
   show(S);
 }
 
-/** Eine Karte umdrehen */
-export function glFlip(S: GlState, id: string, rng?: Rng): GlLog[] | GlCode {
-  if (S.over) return 'gl.over';
-  if (S.P[id]?.out) return 'gl.out';
-  if (S.turn !== id) return 'gl.notYourTurn';
+/** Eine Karte umdrehen, `id` ist am Zug */
+export function glFlip(S: GlState, id: string, rng?: Rng): GlLog[] {
   const log: GlLog[] = [];
   const P = S.P[id];
   if (!P.n) again(S, log);
@@ -186,6 +196,7 @@ export function glJudge(S: GlState, R: GlRules, v: GlVerdict): GlLog[] {
     ...{ k: 'glwin', p: v.win, cnt, ms: v.ms },
     ...(v.lead === undefined ? {} : { lead: v.lead }),
     ...(pot ? { pot } : {}),
+    ...(S.P[v.win].n ? {} : { bare: true as const }),
   });
   haul(S, R, v.win, log);
   return log;
@@ -231,3 +242,114 @@ export function glPlaces(S: GlState): Record<string, number> {
   const wert = (id: string): number => (S.P[id].out ? S.P[id].out! - 100 : glCards(S, id));
   return Object.fromEntries(S.ids.map((id) => [id, 1 + S.ids.filter((x) => wert(x) > wert(id)).length]));
 }
+
+// --- Am Tisch ---
+
+/** Wer am Zug ist und wer raus ist, steht auch an den Plätzen, der Rahmen liest es dort */
+function seat(st: State, S: GlState): void {
+  st.turn = S.over ? -1 : pIdx(st, S.turn);
+  for (const p of st.players) p.out = !!S.P[p.id]?.out;
+}
+
+function done(st: State, S: GlState, log: GlLog[]): ActResult {
+  for (const e of log) addLog(st, e);
+  if (S.over) end(st, S);
+  else seat(st, S);
+  return null;
+}
+
+function begin(st: State, rng: Rng | undefined, keepOffline: boolean): ActResult {
+  const keep = startSeats(st, keepOffline);
+  if (keep.length < MIN_SEATS) return rj('seat.tooFew', { min: MIN_SEATS });
+  if (keep.length > MAX_SEATS.glocke) return rj('seat.tooMany', { max: MAX_SEATS.glocke, g: 'glocke' });
+  st.players = keep;
+  st.players.forEach((p) => {
+    p.place = 0;
+    p.ready = false;
+  });
+  st.games = (st.games || 0) + 1;
+  st.round = 1;
+  st.winner = null;
+  st.result = null;
+  st.last = null;
+  st.phase = 'play';
+  addLog(st, { k: 'game', g: st.games, game: 'glocke' });
+  const ids = keep.map((p) => p.id);
+  st.gl = glStart(ids, ids[Math.floor(rnd(rng) * ids.length)]);
+  seat(st, st.gl);
+  return null;
+}
+
+/** Auch vom Platz des Gastgebers kommt nur, was am Tisch stimmen kann */
+const okVerdict = (S: GlState, v: GlVerdict | undefined): v is GlVerdict => {
+  const ids = !v ? [] : 'tie' in v ? v.tie : [v.win];
+  return Array.isArray(ids) && ids.length > 0 && ids.every((id) => S.P[id] && !S.P[id].out) && Number.isFinite(v?.ms);
+};
+
+function move(st: State, pid: string, _pi: number, a: Action, rng?: Rng): ActResult {
+  const S = st.gl;
+  const ph = phaseReject(st);
+  if (ph) return ph;
+  if (!S || !(pid in S.P)) return rj('any.unknown');
+  const R = glRules(st);
+  switch (a.type) {
+    case 'gljudge':
+      if (pid !== st.host || (S.five ?? S.was) === undefined) return rj('any.unknown');
+      return okVerdict(S, a.v) ? done(st, S, glJudge(S, R, a.v)) : rj('any.unknown');
+    case 'glhit':
+      if (S.P[pid].out) return rj('gl.out');
+      return glCheck(S, pid, a) === 'false' ? done(st, S, glFalse(S, R, pid)) : rj('gl.stale');
+    case 'glflip':
+      if (S.P[pid].out) return rj('gl.out');
+      if (S.turn !== pid) return rj('any.notYourTurn', { p: S.turn });
+      return GL_GATE.shut?.() ? rj('gl.stale') : done(st, S, glFlip(S, pid, rng));
+    default:
+      return rj('any.unknown');
+  }
+}
+
+function end(st: State, S: GlState): void {
+  st.phase = 'over';
+  st.turn = -1;
+  const place = glPlaces(S);
+  const da = st.players.filter((p) => p.id in place);
+  const max = Math.max(...da.map((p) => place[p.id]));
+  const first = da.filter((p) => place[p.id] === 1).map((p) => p.id);
+  const last = max === 1 ? [] : da.filter((p) => place[p.id] === max).map((p) => p.id);
+  const winner = first.length === 1 ? first[0] : null;
+  const loser = last.length === 1 ? last[0] : null;
+  const old = st.reigns?.glocke?.win ?? null;
+  st.winner = winner;
+  for (const p of da) {
+    p.out = false;
+    p.place = place[p.id];
+    if (p.id === winner) p.wins = (p.wins || 0) + 1;
+  }
+  setReign(st, 'glocke', winner ?? (old && last.includes(old) ? null : old), loser);
+  countGame(st, 'glocke', winner, loser ? [loser] : []);
+  for (const p of da) {
+    if (p.late) continue;
+    const ps = statsOf(p, 'glocke');
+    ps.places = (ps.places ?? 0) + (p.place ?? 0);
+    if (p.id === loser) ps.lost = (ps.lost ?? 0) + 1;
+  }
+  addLog(st, {
+    k: 'glend',
+    ...(loser ? { p: loser } : {}),
+    ...(winner ? { w: winner, ...(old === winner ? { again: true as const } : {}) } : {}),
+  });
+  settleDuel(st);
+  offerRematch(st, last);
+}
+
+export const glLogic: GameLogic = {
+  begin,
+  nextRound: () => undefined,
+  move,
+  // Umdrehen ist der einzige Zug, den jemand anders übernehmen kann. Gehauen wird nie für jemanden
+  auto: (st, pid, rng) => move(st, pid, 0, { type: 'glflip' }, rng),
+  waiting: (t) => (t.phase === 'play' && t.gl ? [t.gl.turn] : []),
+  live: (t) => t.players.filter((p) => t.gl?.P[p.id] && !t.gl.P[p.id].out),
+  resetRules: () => ({ gl: { ...DEFAULT_RULES.gl } }),
+  pts: (t, id) => (t.gl && id in t.gl.P ? (t.gl.P[id].out ? t.gl.P[id].out! - 100 : glCards(t.gl, id)) : 0),
+};

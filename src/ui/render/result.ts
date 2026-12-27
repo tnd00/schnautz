@@ -71,6 +71,7 @@ export function abortQuestion(v: View): string {
     case 'romme':
     case 'maumau':
     case 'gier':
+    case 'glocke':
     case 'pasch':
       return A.noWinner;
     case 'cabo':

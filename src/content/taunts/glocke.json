@@ -1,0 +1,100 @@
+{
+  "screen": {
+    "glHaulSelf": [
+      "Ding Dong! {n} Karten für dich.",
+      "Schneller Finger. Die Nachbarn sind begeistert.",
+      "Geklingelt und weg, mit {n} Karten unterm Arm.",
+      "Erwischt hat dich niemand. Abkassiert hast du trotzdem."
+    ],
+    "glHaulOther": [
+      "{name} klingelt und ist mit {n} Karten über alle Berge.",
+      "{name} war schneller. Du standest noch auf der Fußmatte.",
+      "Ding Dong! Das war {name}. Nicht du.",
+      "{name} sackt {n} Karten ein. Deine Finger schlafen noch."
+    ],
+    "glPotSelf": [
+      "Zwei Haufen, einmal klingeln. So geht Haustürgeschäft.",
+      "Erst lag es herum, jetzt gehört es dir.",
+      "Alles aus der Mitte gleich mit. {n} Karten!"
+    ],
+    "glPotOther": [
+      "{name} räumt gleich zwei Haufen ab. Unverschämt.",
+      "{name} nimmt alles mit, was vor der Tür lag.",
+      "{n} Karten auf einmal für {name}. Das tut weh."
+    ],
+    "glTie": [
+      "Gleichzeitig! Jetzt geht es um beide Haufen.",
+      "Zwei Finger, eine Klingel. Der Haufen bleibt liegen.",
+      "Unentschieden an der Haustür. Niemand macht auf."
+    ],
+    "glFalseSelf": [
+      "Falsch geklingelt. Eine Karte für alle, von dir.",
+      "Das waren keine fünf. Zählen hilft.",
+      "Ding Dong, niemand da. Zahl bitte.",
+      "Nervöser Finger? Kostet extra."
+    ],
+    "glFalseOther": [
+      "{name} klingelt an der falschen Tür.",
+      "Das waren keine fünf, {name}. Danke für die Karte!",
+      "{name} verteilt Geschenke. Unfreiwillig.",
+      "{name} kann klingeln. Zählen üben wir noch."
+    ],
+    "glOutSelf": [
+      "Keine Karten mehr. Du stehst vor der Tür.",
+      "Raus! Von hier draußen sieht man aber alles.",
+      "Tür zu, du draußen. Klopfen hilft nicht."
+    ],
+    "glOutOther": [
+      "{name} ist raus. Tür zu, es zieht.",
+      "{name} hat keine Karten mehr und wartet im Treppenhaus.",
+      "Für {name} macht niemand mehr auf."
+    ],
+    "glLoserSelf": [
+      "Du bist der Fußabtreter. Willkommen steht schon drauf 🚪",
+      "Die wenigsten Karten. Dafür liegst du wirklich schön flach.",
+      "Heute putzen sich alle an dir die Schuhe ab. Nimm es sportlich."
+    ],
+    "glLoserOther": [
+      "{name} ist der Fußabtreter. Schuhe bitte dort abputzen 🚪",
+      "{name} hat die wenigsten Karten. Liegt dafür schön flach.",
+      "Willkommen! Steht so auf {name}."
+    ],
+    "glLoserAgain": [
+      "{name} ist zum {n}. Mal der Fußabtreter. Langsam wird es gemütlich 🚪",
+      "Fußabtreter Nummer {n} für {name}. Das Muster passt zum Flur."
+    ],
+    "glWinSelf": [
+      "Gewonnen! Das ganze Haus kennt jetzt deinen Finger 🏆",
+      "Schnellste Hand im Treppenhaus. Die Krone steht dir.",
+      "Sieg! Und niemand hat dich erwischt."
+    ],
+    "glWinOther": [
+      "{name} gewinnt. Die Klingel ist noch warm.",
+      "Krone für {name}. Für dich gibt es den Briefkasten.",
+      "{name} hat die schnellsten Finger im Haus."
+    ]
+  },
+  "bot": {
+    "glHaul": [
+      "Ding Dong. Das war ich.",
+      "Fünf sind fünf. Ich zähle gern.",
+      "Und weg bin ich. Mit den Karten.",
+      "Wer macht jetzt auf?"
+    ],
+    "glFalse": [
+      "Von hier sah es aus wie fünf.",
+      "Mein Finger ist abgerutscht. Ehrlich.",
+      "Ich wollte nur testen, ob die Klingel geht."
+    ],
+    "glTie": ["Gleichzeitig? Gefühlt war ich schneller.", "Zwei Klingelkünstler, eine Klingel."],
+    "glOut": ["Ich warte dann im Treppenhaus.", "Kein Ding. Kein Dong.", "Sagt Bescheid, wenn jemand aufmacht."],
+    "glWin": ["Die Krone bitte an der Tür abgeben 👑", "Schnell, leise, weg. So macht man das."],
+    "glLose": ["Fußabtreter. Wenigstens liege ich bequem 🚪", "Tretet ein. Auf mich, offenbar."],
+    "mockGlFalse": [
+      "Zählen wir noch mal zusammen? Eins, zwei …",
+      "Da wohnt niemand, der fünf heißt.",
+      "Danke für die Karte 😇"
+    ],
+    "mockGlLose": ["Darf ich mir an dir die Schuhe abputzen? 🚪", "Du liegst da wirklich gut."]
+  }
+}

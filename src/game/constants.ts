@@ -66,6 +66,7 @@ export const DEFAULT_RULES: Readonly<Rules> = {
   ro: { rounds: 1, first40: false, klopfen: false, late: false, around: false, pure: false },
   mm: { rounds: 3, stack: true, jack: false, ace: false, nine: false, eight: false, noplay: false, noend: false },
   gi: { goal: 200, plain: false },
+  gl: { hauls: 10 },
 };
 
 export const EMOTES: readonly string[] = ['😂', '🫵', '🤡', '💩', '🔥', '😭', '👏', '🙈', '🤝', '🙏'];
@@ -163,6 +164,8 @@ export const SOUND_HOST_WINDOW_MS = 2100;
 export const SH_WIN_MS = 2000;
 /** Dasselbe mit „Mehr Zeit“ (`sh.slow`) */
 export const SH_WIN_SLOW_MS = 5000;
+/** Klingelstreich: Nach so vielen gewonnenen Haufen ist Schluss, zur Wahl */
+export const GL_HAULS: readonly number[] = [5, 10, 15];
 /** Gier: Wahl der Zielpunkte */
 export const GI_GOALS: readonly number[] = [100, 200, 300];
 /** Gier: so viel sind sieben verschiedene Zahlen extra wert, und nach so vielen Runden ist Schluss, auch ohne Ziel */
@@ -190,6 +193,7 @@ export const MAX_SEATS: Readonly<Record<GameKind, number>> = {
   romme: 6,
   maumau: 8,
   gier: 8,
+  glocke: 8,
 };
 /** Cabo: vier Karten je Person, ab so vielen Leuten zwei Decks, wählbare Zielpunkte */
 export const CB_HAND = 4;
@@ -219,9 +223,9 @@ export const DK_FIRST_MAX = 5;
 export const SH_TWO_DECKS = 6;
 /** Wählbare Zeiten pro Zug in Sekunden, 0 heißt aus. */
 export const TURN_SECS: readonly number[] = [0, 10, 15, 20, 30, 45, 60, 90];
-/** W61: Standardzeit pro Zug je Spiel. Pasch hat 30 s (pro Wurf), Rommé 45 s, Gier 15 s, alle anderen DEFAULT_RULES.turnSecs */
+/** W61: Standardzeit pro Zug je Spiel. Pasch hat 30 s (pro Wurf), Rommé 45 s, Gier und Klingelstreich 15 s, alle anderen DEFAULT_RULES.turnSecs */
 export const turnDefault = (g: GameKind): number =>
-  g === 'pasch' ? 30 : g === 'romme' ? 45 : g === 'gier' ? 15 : DEFAULT_RULES.turnSecs;
+  g === 'pasch' ? 30 : g === 'romme' ? 45 : g === 'gier' || g === 'glocke' ? 15 : DEFAULT_RULES.turnSecs;
 /** W62: An offenen Tischen gibt es nur diese drei Zeiten, ohne Zeitlimit geht dort nicht (konto.regeln_ok des Servers) */
 export const openTurnSecs = (g: GameKind): readonly number[] =>
   g === 'pasch' ? [20, 30, 45] : g === 'romme' ? [30, 45, 60] : [15, 20, 30];
@@ -331,6 +335,7 @@ export function cloneRules(r: Readonly<Rules> = DEFAULT_RULES): Rules {
     ro: { ...(r.ro ?? DEFAULT_RULES.ro) },
     mm: { ...(r.mm ?? DEFAULT_RULES.mm) },
     gi: { ...(r.gi ?? DEFAULT_RULES.gi) },
+    gl: { ...(r.gl ?? DEFAULT_RULES.gl) },
   };
 }
 

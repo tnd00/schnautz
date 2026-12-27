@@ -1,0 +1,92 @@
+{
+  "screen": {
+    "glHaulSelf": [
+      "Ding dong! {n} cards for you.",
+      "Quick finger. The neighbours are thrilled.",
+      "Rang and ran, with {n} cards under your arm.",
+      "Nobody caught you. You still cashed in."
+    ],
+    "glHaulOther": [
+      "{name} rings and is long gone with {n} cards.",
+      "{name} was faster. You were still wiping your feet.",
+      "Ding dong! That was {name}. Not you.",
+      "{name} bags {n} cards. Your fingers are still asleep."
+    ],
+    "glPotSelf": [
+      "Two piles, one ring. That's how you do doorstep business.",
+      "It was just lying around, now it's yours.",
+      "Everything in the middle too. {n} cards!"
+    ],
+    "glPotOther": [
+      "{name} clears two piles at once. Outrageous.",
+      "{name} takes everything left on the doorstep.",
+      "{n} cards in one go for {name}. That hurts."
+    ],
+    "glTie": [
+      "Same time! Now both piles are up for grabs.",
+      "Two fingers, one bell. The pile stays put.",
+      "A draw at the front door. Nobody's answering."
+    ],
+    "glFalseSelf": [
+      "Wrong door. One card for everyone, from you.",
+      "That wasn't five. Counting helps.",
+      "Ding dong, nobody home. Pay up.",
+      "Twitchy finger? That costs extra."
+    ],
+    "glFalseOther": [
+      "{name} rings at the wrong door.",
+      "That wasn't five, {name}. Thanks for the card!",
+      "{name} is giving out presents. Not on purpose.",
+      "{name} can ring. We'll work on the counting."
+    ],
+    "glOutSelf": [
+      "No cards left. You're out on the doorstep.",
+      "Out! At least you can see everything from here.",
+      "Door shut, you outside. Knocking won't help."
+    ],
+    "glOutOther": [
+      "{name} is out. Shut the door, there's a draught.",
+      "{name} has no cards left and waits in the hallway.",
+      "Nobody opens the door for {name} any more."
+    ],
+    "glLoserSelf": [
+      "You're the Doormat. It already says welcome 🚪",
+      "The fewest cards. You do lie nice and flat, though.",
+      "Everyone wipes their shoes on you today. Be a good sport."
+    ],
+    "glLoserOther": [
+      "{name} is the Doormat. Wipe your shoes there 🚪",
+      "{name} has the fewest cards. Lies nice and flat, though.",
+      "Welcome! That's what it says on {name}."
+    ],
+    "glLoserAgain": [
+      "{name} is the Doormat for the {n}. time. Getting comfy 🚪",
+      "Doormat number {n} for {name}. The pattern suits the hallway."
+    ],
+    "glWinSelf": [
+      "You win! The whole building knows your finger now 🏆",
+      "Fastest hand in the hallway. The crown suits you.",
+      "Victory! And nobody caught you."
+    ],
+    "glWinOther": [
+      "{name} wins. The bell is still warm.",
+      "Crown for {name}. You get the letterbox.",
+      "{name} has the fastest fingers in the building."
+    ]
+  },
+  "bot": {
+    "glHaul": [
+      "Ding dong. That was me.",
+      "Five is five. I like counting.",
+      "And I'm gone. With the cards.",
+      "So who's getting the door?"
+    ],
+    "glFalse": ["It looked like five from here.", "My finger slipped. Honestly.", "I was just testing the bell."],
+    "glTie": ["Same time? I felt faster.", "Two bell artists, one bell."],
+    "glOut": ["I'll wait in the hallway, then.", "No ding. No dong.", "Let me know if anyone answers."],
+    "glWin": ["Please leave the crown at the door 👑", "Quick, quiet, gone. That's how it's done."],
+    "glLose": ["Doormat. At least I'm comfy 🚪", "Step right in. On me, apparently."],
+    "mockGlFalse": ["Shall we count together? One, two …", "Nobody called Five lives there.", "Thanks for the card 😇"],
+    "mockGlLose": ["May I wipe my shoes on you? 🚪", "You really do lie there nicely."]
+  }
+}

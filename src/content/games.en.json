@@ -116,5 +116,19 @@
     "loserMark": "🍪",
     "loserName": "Crumb",
     "coins": false
+  },
+  "glocke": {
+    "name": "Ding Dong Ditch",
+    "aka": "",
+    "tag": "Five of a kind? Ring and run!",
+    "mark": "🔔",
+    "category": "karten",
+    "color": "#6f8cff",
+    "since": "2.37.0",
+    "tilt": "st-l1",
+    "startTilt": 4,
+    "loserMark": "🚪",
+    "loserName": "Doormat",
+    "coins": false
   }
 }

@@ -449,6 +449,28 @@ const SAMPLES: { [K in LogKind]: readonly Sample<K>[] } = {
     { k: 'giend', p: 'a' },
     { k: 'giend' },
   ],
+  glcard: [{ k: 'glcard', p: 'a', c: 'a31', t: 4 }],
+  glwin: [
+    { k: 'glwin', p: 'a', cnt: 9, ms: 812, lead: 140 },
+    { k: 'glwin', p: 'a', cnt: 1, ms: 455, pot: 12, bare: true },
+  ],
+  gltie: [{ k: 'gltie', ps: ['a', 'b'], cnt: 9, ms: 812 }],
+  glfalse: [
+    { k: 'glfalse', p: 'a', who: ['b', 'c'] },
+    { k: 'glfalse', p: 'a', who: ['b'] },
+    { k: 'glfalse', p: 'a', who: [] },
+    { k: 'glfalse', p: 'a', who: ['b'], cnt: 14 },
+  ],
+  glout: [{ k: 'glout', p: 'a' }],
+  glre: [{ k: 'glre' }],
+  gllast: [{ k: 'gllast' }],
+  glend: [
+    { k: 'glend', p: 'a', w: 'b' },
+    { k: 'glend', p: 'a', w: 'b', again: true },
+    { k: 'glend', w: 'b' },
+    { k: 'glend', p: 'a' },
+    { k: 'glend' },
+  ],
   rodeal: [{ k: 'rodeal', r: 2, start: 'b', top: 'H7' }],
   rodraw: [
     { k: 'rodraw', p: 'a', from: 'deck' },

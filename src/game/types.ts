@@ -6,6 +6,7 @@
  */
 import type { Reject } from './reject';
 import type { GiAction, GiLog, GiRules, GiState } from './gier-typen';
+import type { GlAction, GlLog, GlRules, GlState } from './glocke-typen';
 import type { MmAction, MmLog, MmRules, MmState, MmView } from './maumau-typen';
 import type { RoAction, RoLog, RoRules, RoState, RoView } from './romme-typen';
 
@@ -15,7 +16,8 @@ export type Card = string;
 export type Rank = string;
 export type Rng = () => number;
 
-export type GameKind = 'schnautz' | 'shithead' | 'durak' | 'cabo' | 'pasch' | 'schocken' | 'romme' | 'maumau' | 'gier';
+export type GameKind =
+  'schnautz' | 'shithead' | 'durak' | 'cabo' | 'pasch' | 'schocken' | 'romme' | 'maumau' | 'gier' | 'glocke';
 /** `peek`: Cabo, alle sehen sich zu Beginn der Runde zwei eigene Karten an */
 /**
  * `pot` (W124): nur um Coins. Die Partie hat ihre Nummer, alle setzen, gegeben ist noch nichts, kein Spiel hat einen Stand
@@ -168,6 +170,7 @@ export interface Rules {
   ro: RoRules;
   mm: MmRules;
   gi: GiRules;
+  gl: GlRules;
 }
 
 /** Bilanz in einem Spiel, seit der Tisch offen ist. Wie oft jemand Shithead war, steht in `Player.shc`. */
@@ -1011,6 +1014,8 @@ export type LogEntry = LogBase &
     | MmLog
     /** Gier, alle in gier-typen.ts */
     | GiLog
+    /** Klingelstreich, alle in glocke-typen.ts */
+    | GlLog
     // Nur der Host schreibt ihn direkt, es gibt keine Aktion dafür. Der Verlauf zeigt ihn nicht
     | { k: 'dev'; fx: DevFx; s?: string; to?: string }
   );
@@ -1055,6 +1060,8 @@ export interface State {
   mm?: MmState | null;
   /** Gier: Der ganze Stand liegt offen, er geht unverändert in jede Ansicht */
   gi?: GiState | null;
+  /** Klingelstreich: ebenso offen, verdeckte Karten sind nur gezählt */
+  gl?: GlState | null;
   /** Krone und Verlierer-Titel je Spiel, sie bleiben, bis dort jemand Neues gewinnt (src/game/games.ts) */
   reigns?: Partial<Record<GameKind, Reign>>;
   /** Nach der Partie: Revanche anbieten */
@@ -1144,7 +1151,7 @@ export type Action =
   | { type: 'sound'; s: string; bot?: boolean; quiet?: boolean }
   | {
       type: 'rules';
-      rules: Partial<Omit<Rules, 'sh' | 'dk' | 'cb' | 'pa' | 'sc' | 'ro' | 'mm' | 'gi'>> & {
+      rules: Partial<Omit<Rules, 'sh' | 'dk' | 'cb' | 'pa' | 'sc' | 'ro' | 'mm' | 'gi' | 'gl'>> & {
         sh?: Partial<ShRules>;
         dk?: Partial<DkRules>;
         cb?: Partial<CbRules>;
@@ -1153,6 +1160,7 @@ export type Action =
         ro?: Partial<RoRules>;
         mm?: Partial<MmRules>;
         gi?: Partial<GiRules>;
+        gl?: Partial<GlRules>;
       };
     }
   | { type: 'game'; game: GameKind }
@@ -1276,7 +1284,8 @@ export type Action =
   | { type: 'scturn' }
   | RoAction
   | MmAction
-  | GiAction;
+  | GiAction
+  | GlAction;
 
 export type ActionType = Action['type'];
 

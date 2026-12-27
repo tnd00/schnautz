@@ -74,6 +74,8 @@ export function playedSeats(v: Table): Player[] {
       return keys(v.mm?.P);
     case 'gier':
       return keys(v.gi?.sum);
+    case 'glocke':
+      return keys(v.gl?.P);
     default:
       return unreachable(v.game);
   }

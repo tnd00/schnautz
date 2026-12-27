@@ -49,6 +49,7 @@ import {
 import type { CbRules, DkRules, GameKind, PaRules, Rules, ShRules, View } from '../../game/types';
 import { CB_SNAP_GRACE_MS, CB_SNAP_SLOW_MS } from '../../game/cabo';
 import { CB_POWER_SECS, paFirstSecs } from '../../game/clock';
+import { GL_TIE_MS } from '../../game/glocke-zeit';
 import { LOSER_MARK, LOSER_NAME, ruleTags, unreachable } from '../../game/games';
 import { listJoin, num } from '../dom';
 import { legendItems, legendTitle } from './legend';
@@ -223,6 +224,8 @@ function timeText(g: GameKind, r: Rules): string {
       return `Every turn has ${s} seconds, and you get ${MM_WISH_SECS} more to pick a suit. When time runs out, you automatically draw a card or the whole penalty. ${(r.mm ?? DEFAULT_RULES.mm).noplay ? '' : "If you've already drawn, you keep the card. "}Cards are never played for you. If you didn't pick a suit after a Jack, it's the one you have the most of. ${weiter[0].toUpperCase()}${weiter.slice(1)}`;
     case 'gier':
       return `Every turn has ${s} seconds. When time runs out, you're full. If there's no number in front of you yet, you get a card instead. ${(r.gi ?? DEFAULT_RULES.gi).plain ? '' : "A started extra helping finishes by itself. If you didn't pick a victim, chance decides. "}${weiter[0].toUpperCase()}${weiter.slice(1)}`;
+    case 'glocke':
+      return `Every turn has ${s} seconds. When time runs out, your card flips by itself. The bell is never rung for you. ${weiter[0].toUpperCase()}${weiter.slice(1)} There's no clock on the bell.`;
     case 'cabo':
       return `Every turn has ${s} seconds, the first look in each round ${s * 2}. Discard a card with a power and you get ${CB_POWER_SECS} seconds more. ${ki} The clock only starts once the cards from the turn before have landed.`;
     case 'shithead':
@@ -237,6 +240,7 @@ type Secs = (RulesSection | null)[];
 
 const LIKE: Partial<Record<GameKind, string>> = {
   gier: "If you know Flip 7, you're in.",
+  glocke: "If you know Halli Galli, you're in.",
 };
 
 function sectionsOf(g: GameKind, r: Rules): Secs {
@@ -259,6 +263,8 @@ function sectionsOf(g: GameKind, r: Rules): Secs {
       return rulesMaumau(r);
     case 'gier':
       return rulesGier(r);
+    case 'glocke':
+      return rulesGlocke(r);
     default:
       return unreachable(g);
   }
@@ -1091,6 +1097,61 @@ function rulesGier(r: Rules): Secs {
     sec(
       'Rematch',
       'Whoever has the fewest points at the end can challenge the winner to a rematch from the result sheet. That counts as ready, the winner gets asked. In the next game, whoever finishes higher wins the duel.',
+    ),
+  ];
+}
+
+function rulesGlocke(r: Rules): Secs {
+  const R = r.gl ?? DEFAULT_RULES.gl;
+  return [
+    sec(
+      "What it's about",
+      "Everyone has a stack and there's a bell in the middle. As soon as exactly five of the same picture are showing, ring as fast as you can. The fastest person takes all the face-up cards.",
+      `You play with ${MIN_SEATS} to ${MAX_SEATS.glocke} people, at open tables with ${OPEN_SEATS_MAX} at most.`,
+    ),
+    jsec(
+      'Cards',
+      'The cards',
+      'Each of the 56 cards shows one to five pizzas, parcels, cats or boots. All cards are dealt out evenly and lie face down in front of you.',
+    ),
+    jsec(
+      'Turn',
+      'Flipping a card',
+      "On your turn you flip your top card. It covers your last one. So only what's on top in front of each person counts.",
+      'When nobody has face-down cards left, everyone turns their open pile over and you keep going.',
+    ),
+    jsec(
+      'Ringing',
+      'Ringing',
+      "Two pizzas in front of you and three in front of Lena make five. Ring! Five on a single card count too. Six is too many, four isn't enough.",
+      "Anyone may ring, no matter whose turn it is. Time is measured from the moment the card shows on your device. So a slow connection doesn't cost you anything.",
+      'Whoever gets the pile puts it under their face-down cards and flips next.',
+    ),
+    sec(
+      'Same time',
+      `If two people are no more than ${GL_TIE_MS} thousandths of a second apart, nobody gets the pile yet. It goes to the middle and belongs to whoever takes the next five.`,
+    ),
+    jsec(
+      'Wrong',
+      'Ringing at the wrong time',
+      "If it wasn't five, everyone else gets a card from you. You only pay once for the same card, however twitchy your finger is.",
+      'If you ring right after a five got covered, that was just bad luck and costs nothing.',
+    ),
+    jsec(
+      'Out',
+      'When you have no cards left',
+      "With an empty stack you're still in while you have open cards in front of you. One quick ring gets you everything back. If someone else takes the pile, you're out. The same goes if you ring wrongly without a face-down card.",
+    ),
+    jsec(
+      'The end',
+      'Who wins',
+      `The game ends after ${num(R.hauls)} piles. If only two people are left before that, they play for one last pile. Whoever rings wrongly there gives it to the other person.`,
+      `Whoever has the most cards wins and gets the crown 👑. Whoever has the fewest is the ${LOSER_NAME.glocke}. If several people share last place, there is none.`,
+    ),
+    sec('The AI', "The AI doesn't cheat. Like you, it needs a moment to spot the five, and sometimes it miscounts."),
+    sec(
+      'Rematch',
+      'Whoever has the fewest cards at the end can challenge the winner to a rematch in the results window. That counts as ready, and the winner gets asked. In the next game, whoever places better wins the duel.',
     ),
   ];
 }

@@ -111,6 +111,9 @@ function baseTurn(st: State): ClockTurn {
   // Gier: eine Entscheidung, eine Uhr. `last` gibt es dort nicht
   if (st.game === 'gier')
     return { ids: [p.id], key: `${base}|${i}|t${st.gi?.t ?? 0}`, swap: false, away: false, extra: 0 };
+  // Klingelstreich: eine Karte, eine Uhr
+  if (st.game === 'glocke')
+    return { ids: [p.id], key: `${base}|${i}|t${st.gl?.t ?? 0}`, swap: false, away: false, extra: 0 };
   // Jeder Zug setzt `last` neu, auch wenn dieselbe Person nochmal dran ist (etwa nach einer 10)
   return { ids: [p.id], key: `${base}|${i}|${st.last?.n ?? 0}`, swap: false, away: false, extra: 0 };
 }

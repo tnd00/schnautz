@@ -210,6 +210,8 @@ export const G = {
   /** Wann der letzte Ping rausging und wie lange die Antwort brauchte */
   pingAt: 0,
   rtt: 0,
+  /** Letzte Pings samt Uhr des Gastgebers (glOffset in src/game/glocke-zeit.ts) */
+  pings: [] as { sent: number; host: number; back: number }[],
   stopped: true,
   hb: null as ReturnType<typeof setInterval> | null,
   /** Mindestens einmal verbunden gewesen. */
@@ -685,6 +687,7 @@ export function guestMsg(raw: unknown): void {
     case 'pong':
       G.lastPong = Date.now();
       if (G.pingAt) G.rtt = G.lastPong - G.pingAt;
+      if (typeof m.at === 'number') G.pings = [...G.pings.slice(-9), { sent: G.pingAt, host: m.at, back: G.lastPong }];
       if (App.net !== 'online') setNet('online');
       return;
     case 'knock':

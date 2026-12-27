@@ -6,6 +6,7 @@ import {
   DEFAULT_RULES,
   DK_DECKS,
   GI_GOALS,
+  GL_HAULS,
   LOG_LIMIT,
   MAX_SEATS,
   MIN_SEATS,
@@ -391,6 +392,10 @@ export function sanitizeRules(r: unknown, old?: Rules, game?: unknown): Rules {
     if ('plain' in gi) o.gi.plain = !!gi.plain;
     if (GI_GOALS.includes(gi.goal as number)) o.gi.goal = gi.goal as number;
   }
+  if (src.gl && typeof src.gl === 'object') {
+    const { hauls } = src.gl as Record<string, unknown>;
+    if (GL_HAULS.includes(hauls as number)) o.gl.hauls = hauls as number;
+  }
   // Was an einer anderen Regel hängt, fällt mit ihr weg. Sonst zählte es unsichtbar als Sonderregel
   if (!o.sh.four) o.sh.slow = false;
   if (!o.cb.snap) o.cb.slow = false;
@@ -477,6 +482,7 @@ export function migrate(st: State): void {
   if (!st.rules.gi || typeof st.rules.gi !== 'object') st.rules.gi = { ...DEFAULT_RULES.gi };
   if (typeof st.rules.gi.plain !== 'boolean') st.rules.gi.plain = DEFAULT_RULES.gi.plain;
   if (!GI_GOALS.includes(st.rules.gi.goal)) st.rules.gi.goal = DEFAULT_RULES.gi.goal;
+  if (!GL_HAULS.includes(st.rules.gl?.hauls)) st.rules.gl = { ...DEFAULT_RULES.gl };
   (Object.keys(DEFAULT_RULES.sh) as (keyof ShRules)[]).forEach((k) => {
     if (!(k in st.rules.sh)) st.rules.sh[k] = DEFAULT_RULES.sh[k];
   });

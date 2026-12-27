@@ -379,6 +379,9 @@ function onAction(a: string, t: HTMLElement, viaCar = false): void {
     case 'gigoal':
       doAct({ type: 'rules', rules: { gi: { goal: Number(t.dataset.v) } } });
       break;
+    case 'glhauls':
+      doAct({ type: 'rules', rules: { gl: { hauls: Number(t.dataset.v) } } });
+      break;
     case 'shu':
       shTap('u', i);
       break;

@@ -1,6 +1,6 @@
 /*
- * Glocke: Typen. Nur Typen, kein Code. Der Vertrag dazu steht oben in glocke.ts, die Zeitmessung in glocke-zeit.ts.
- * Kennung bis zur Wahl des Namens: `glocke`, Kürzel `gl`.
+ * Klingelstreich (Kennung `glocke`, Kürzel `gl`): Typen. Nur Typen, kein Code. Der Vertrag dazu steht oben in glocke.ts,
+ * die Zeitmessung in glocke-zeit.ts, der Gastgeber in src/net/glocke.ts.
  */
 
 /** Glocke: Einstellungen in der Lobby */
@@ -41,6 +41,8 @@ export interface GlState {
   bad: string[];
   /** Umgedrehte Karten der Partie */
   cnt: number;
+  /** Uhr des Gastgebers: ab wann Bild `t` überall zu sehen ist. Setzt src/net/glocke.ts vor dem Versand */
+  at?: number;
   over?: true;
 }
 
@@ -56,8 +58,8 @@ export type GlVerdict = { win: string; ms: number; lead?: number } | { tie: stri
 export type GlLog =
   /** `p` deckt `c` auf, danach gilt Bild `t` */
   | { k: 'glcard'; p: string; c: string; t: number }
-  /** `p` bekommt den Haufen mit `cnt` Karten, davon `pot` vom letzten Mal */
-  | { k: 'glwin'; p: string; cnt: number; ms: number; lead?: number; pot?: number }
+  /** `p` bekommt den Haufen mit `cnt` Karten, davon `pot` vom letzten Mal. `bare`: hatte keine verdeckte Karte mehr */
+  | { k: 'glwin'; p: string; cnt: number; ms: number; lead?: number; pot?: number; bare?: true }
   /** Gleichzeitig: `cnt` Karten liegen jetzt in der Mitte, die nächste Fünf holt alles */
   | { k: 'gltie'; ps: string[]; cnt: number; ms: number }
   /**
@@ -69,10 +71,23 @@ export type GlLog =
   /** Niemand hat mehr verdeckte Karten, alle drehen ihren offenen Stapel um */
   | { k: 'glre' }
   /** Nur noch dieser Haufen, dann ist Schluss */
-  | { k: 'gllast' };
+  | { k: 'gllast' }
+  /** `p` hat die wenigsten, `w` die meisten Karten, beide nur allein */
+  | { k: 'glend'; p?: string; w?: string; again?: true };
+
+export type GlAction =
+  /** Karte umdrehen */
+  | { type: 'glflip' }
+  /**
+   * Falsch gehauen, Bild `bild`. Schläge auf eine Fünf kommen nie hierher, um sie läuft beim Gastgeber ein Rennen. Geräte
+   * schicken ihren Schlag deshalb als eigene Nachricht (`gl` in src/net/protocol.ts), nicht als Aktion
+   */
+  | { type: 'glhit'; bild: number }
+  /** Das Rennen ist entschieden, nur vom Platz des Gastgebers (Muster dkunlock) */
+  | { type: 'gljudge'; v: GlVerdict };
 
 export type GlCode =
-  | 'gl.notYourTurn'
   /** Ausgeschieden */
   | 'gl.out'
-  | 'gl.over';
+  /** Zu spät oder schon bezahlt, die Oberfläche zeigt dazu nichts */
+  | 'gl.stale';

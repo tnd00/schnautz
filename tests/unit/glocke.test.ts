@@ -1,20 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import {
-  GL_ALL,
-  GL_RULES,
-  glCheck,
-  glFalse,
-  glFive,
-  glFlip,
-  glJudge,
-  glKind,
-  glPlaces,
-  glStart,
-} from '../../src/game/glocke';
+import { DEFAULT_RULES } from '../../src/game/constants';
+import { GL_ALL, glCheck, glFalse, glFive, glFlip, glJudge, glKind, glPlaces, glStart } from '../../src/game/glocke';
 import type { GlLog, GlState } from '../../src/game/glocke-typen';
 import { pruef, wuerfel } from './glocke-netz';
 
-const R = GL_RULES;
+const R = DEFAULT_RULES.gl;
 const arten = (l: GlLog[] | string): string[] => (typeof l === 'string' ? [l] : l.map((e) => e.k));
 
 /** Ein Tisch mit festen offenen Karten, der Rest liegt verdeckt bei allen */
@@ -58,10 +48,9 @@ describe('Karten', () => {
 });
 
 describe('Umdrehen', () => {
-  it('geht reihum, nur wer dran ist, und deckt die eigene Karte zu', () => {
+  it('geht reihum und deckt die eigene Karte zu', () => {
     const S = glStart(['a', 'b'], 'a');
     const rng = wuerfel(1);
-    expect(glFlip(S, 'b', rng)).toBe('gl.notYourTurn');
     glFlip(S, 'a', rng);
     glFlip(S, 'b', rng);
     glFlip(S, 'a', rng);
@@ -150,7 +139,7 @@ describe('Urteil', () => {
     expect(S.turn).not.toBe('a');
     glFlip(S, S.turn, wuerfel(5));
     const w = glJudge(S, R, { win: 'a', ms: 600 });
-    expect(w[0]).toEqual({ k: 'glwin', p: 'a', cnt: 4, ms: 600, pot: 3 });
+    expect(w[0]).toEqual({ k: 'glwin', p: 'a', cnt: 4, ms: 600, pot: 3, bare: true });
     expect(S.pot).toEqual([]);
   });
 

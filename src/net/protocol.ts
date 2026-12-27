@@ -31,6 +31,8 @@ export type GuestMessage =
     }
   | { t: 'ping' }
   | { t: 'act'; a: Action }
+  /** Klingelstreich: bei Bild `b` nach `ms` geklingelt, mit `s` bis dahin nichts, `v`: wird vorgelesen (src/net/glocke.ts) */
+  | { t: 'gl'; b: number; ms: number; s?: 1; v?: 1 }
   | { t: 'bye' }
   /** W27: Der Nachfolger hat den ganzen Stand (src/net/handover.ts) */
   | { t: 'handover-ok' };
@@ -41,7 +43,8 @@ export type HostMessage =
   | { t: 'nonce'; n: string }
   | { t: 'welcome'; pid: string; v?: string }
   | { t: 'state'; s: View }
-  | { t: 'pong' }
+  /** `at`: Uhr des Gastgebers */
+  | { t: 'pong'; at?: number }
   /**
    * Abweisung beim Beitritt und abgelehnter Zug: Code `e` mit Argumenten `a`, beim Zug dazu `act`, der Typ der
    * abgelehnten Aktion. Beim Beitritt steht noch eine Stufe lang `msg` dabei, der fertige Text aus Sicht des Gastes,

@@ -43,6 +43,8 @@ export const FAST = {
   mmMove: 450,
   /** Gier: eine Karte */
   giMove: 450,
+  /** Klingelstreich: eine Karte umdrehen */
+  glMove: 600,
 } as const;
 
 /** Nur Chat, Reaktionen, Würfe, Klänge und Einträge drumherum: daran läuft keine Spielanimation. */
@@ -77,6 +79,8 @@ export function animFloor(game: GameKind, fresh: readonly LogEntry[], seqNew: nu
       return moved ? FAST.mmMove : 0;
     case 'gier':
       return moved ? FAST.giMove + giShowMs(fresh) : 0;
+    case 'glocke':
+      return moved ? FAST.glMove : 0;
     default:
       return unreachable(game);
   }
