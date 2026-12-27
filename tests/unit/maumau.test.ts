@@ -700,7 +700,7 @@ describe('Ende und Wertung', () => {
   });
 
   it('R11, E10: Die Notbremse zählt, niemand ist „raus“', () => {
-    expect([mmBrake(2), mmBrake(3), mmBrake(8)]).toEqual([60, 45, 30]);
+    expect([2, 3, 4, 5, 8].map(mmBrake)).toEqual([60, 45, 45, 30, 30]);
     const st = lage(['HK C10', 'C9 CA', 'D9 DA'], { n: 3 * 45 - 2 });
     leg(st, 'HK');
     expect(st.phase).toBe('play');

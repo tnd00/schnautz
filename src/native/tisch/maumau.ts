@@ -24,6 +24,7 @@ import {
   handOf,
   late,
   MM,
+  mmHint,
   mmNews,
   mmNote,
   type Move,
@@ -47,7 +48,6 @@ import {
   type J,
   newBuilt,
   own,
-  plain,
   sceneOf,
   seatOf,
   seatsOf,
@@ -166,9 +166,8 @@ function middle(v: View, b: Built): J {
         ...{ id: 'deck', art: 'stapel', sag: say.deck, teile: [], anzahl: S.deck },
         ...(S.deck ? { verdeckt: true } : {}),
         ...(S.pen ? { dazu: S.pen } : {}),
-        ...(mine
-          ? { tap: tapOf(v, drawMove(v)), ...ziehen(v, b, 'deck', { g: 'maumau', from: 'deck' }, `${App.me}:hand`) }
-          : {}),
+        // Ziehen kann die Tischsprache nur einzelne Karten, der Stapel nimmt den Tipp
+        ...(mine ? { tap: tapOf(v, drawMove(v)) } : {}),
       },
       {
         ...{ id: 'pile', art: 'stapel', sag: say.pile, anzahl: S.piles },
@@ -205,23 +204,25 @@ function build(v: View): Built {
   const b = newBuilt();
   const plaetze = seatsOf(v).map((p) => seat(v, p, b));
   const spec = { ...mmSpecBase, status: mmStatus, sheet: mmSheet };
-  const note = mmNote(v);
-  const news = mmNews(v);
+  const hint = mmHint(v);
   const sheet = mmSheet(v);
   b.szene = sceneOf(v, spec, plaetze, {
     mitte: middle(v, b),
     leiste: bar(v, b),
-    hinweis: note ? { text: note } : undefined,
+    hinweis: hint ? { text: hint } : undefined,
     ergebnis: sheetOf(v, b, sheet, {
       kopf: v.phase === 'end' ? 'karten' : sheet?.key === App.me ? 'hamster' : sheet?.key ? 'pokal' : 'handschlag',
       zeile: (r) => (r.tone === 'lose' ? 'hamster' : v.phase === 'over' && r.tone === 'win' ? 'krone' : undefined),
     }),
   });
   if (turns(v)) b.szene.drehung = v.mm!.rev ? -1 : 1;
-  // Unter dem Farbschild steht, wer sich was wünscht. Was ich tun kann, steht dann in der Zeile darüber
+  // Unter dem Farbschild steht, wer sich was wünscht, sonst im gewöhnlichen Zug, was passt. Besonderes steht im Hinweis,
+  // und wer aussetzt, sagt schon das Etikett am Platz
   if (v.phase === 'play' && myTurn(v)) {
-    const st = b.szene.status as J;
-    b.szene.status = { text: note || plain(mmStatus(v).main), ...(news ? { unter: news } : {}), ton: st.ton };
+    const st = { ...(b.szene.status as J) };
+    delete st.unter;
+    const unter = v.mm!.wish ? mmNews(v) : hint ? '' : mmNote(v);
+    b.szene.status = unter ? { ...st, unter } : st;
   }
   return b;
 }

@@ -167,9 +167,9 @@ export async function launch() {
 /**
  * Kontext passend zur Größe: bis 960 px wie ein Handy (Touch, isMobile), sonst wie ein PC. Dev-Menü frei. Mit
  * `look`, `deck` oder `theme` stehen `schnautz:design`, `schnautz:deck` und `schnautz:theme` vor dem ersten Laden im
- * Speicher (als JSON wie bei `LS.set`), ohne bleibt der Speicher, wie er ist.
+ * Speicher (als JSON wie bei `LS.set`), ohne bleibt der Speicher, wie er ist. `all` zeigt auch Spiele im Bau.
  */
-export async function context(browser, size, { look = null, theme = null, deck = DECK } = {}) {
+export async function context(browser, size, { look = null, theme = null, deck = DECK, all = false } = {}) {
   const phone = isPhoneSize(size);
   const ctx = await browser.newContext({
     viewport: parseSize(size),
@@ -179,15 +179,16 @@ export async function context(browser, size, { look = null, theme = null, deck =
     reducedMotion: REDUCE ? 'reduce' : 'no-preference',
   });
   await ctx.addInitScript(
-    ([l, k, t, kd, kr]) => {
+    ([l, k, t, kd, kr, all]) => {
       localStorage.setItem('schnautz:dev', 'true');
       if (l) localStorage.setItem('schnautz:design', JSON.stringify(l));
       if (k) localStorage.setItem('schnautz:deck', JSON.stringify(k));
       if (t) localStorage.setItem('schnautz:theme', JSON.stringify(t));
       if (kd) localStorage.setItem('schnautz:kd', JSON.stringify(kd));
       if (kr) localStorage.setItem('schnautz:kr', JSON.stringify(kr));
+      if (all) localStorage.setItem('schnautz:allgames', 'true');
     },
-    [look, deck, theme, KD, KR],
+    [look, deck, theme, KD, KR, all],
   );
   return ctx;
 }

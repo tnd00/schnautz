@@ -14,7 +14,7 @@ import { cueOf, type LevelCtx } from '../levels';
 import { sfx } from '../sound';
 import { taunt } from '../taunts';
 import { MM_OUT_MS } from './ceremony';
-import { handCount } from './logic';
+import { handCount, plays } from './logic';
 
 /** Ein Satz hinter einem Namen als ganzer Satz, für die Zeile unter einem großen Titel */
 const whole = (v: View, pid: string, m: { text: string; mine: string }): string =>
@@ -25,8 +25,8 @@ export function mmSays(c: LevelCtx, e: LogEntry): void {
   const say = (m: Msg): void => {
     if (cue) emit(cue, m);
   };
-  const spruch = (pot: string, p: string, n?: number, self = 'Self'): string =>
-    p === App.me ? taunt(pot + self, { n }, e.n) : taunt(`${pot}Other`, { name: nameOf(c.v, p), n }, e.n);
+  const spruch = (pot: string, p: string, d: { n?: number; what?: string } = {}, self = 'Self'): string =>
+    p === App.me ? taunt(pot + self, d, e.n) : taunt(`${pot}Other`, { name: nameOf(c.v, p), ...d }, e.n);
   switch (e.k) {
     case 'mmdeal':
       return say({ pid: e.start, ...MM_SAY.begins, delay: 700 });
@@ -49,7 +49,7 @@ export function mmSays(c: LevelCtx, e: LogEntry): void {
       return say({
         pid: e.p,
         ...MM_SAY.wish(suit),
-        taunt: spruch('mmJack', e.p).replace('{farbe}', () => suit),
+        taunt: spruch('mmJack', e.p, { what: suit }),
       });
     }
     case 'mmdraw': {
@@ -61,12 +61,17 @@ export function mmSays(c: LevelCtx, e: LogEntry): void {
         ...(chain
           ? { title: MM_SAY.chain(e.cnt), sub: whole(c.v, e.p, m), icon: '🃏', tone: 'red' as const, ms: 1700 }
           : {}),
-        taunt: chain ? spruch('mmChain', e.p, e.cnt) : spruch('mmSeven', e.p, e.cnt, 'Me'),
+        // Die Sprüche zur Sieben sagen „zwei“, bei leerem Stapel können es weniger sein
+        taunt: chain
+          ? spruch('mmChain', e.p, { n: e.cnt })
+          : e.cnt === 2
+            ? spruch('mmSeven', e.p, {}, 'Me')
+            : undefined,
       });
     }
     case 'mmsit': {
       // Zu zweit bin nach der Acht wieder ich dran
-      const two = e.p !== App.me && Object.keys(c.v.mm?.sum ?? {}).length === 2;
+      const two = e.p !== App.me && plays(c.v, App.me) && Object.keys(c.v.mm?.sum ?? {}).length === 2;
       return say({
         ...(two ? { text: MM_LINE.sitsTwo(nameOf(c.v, e.p)) } : { pid: e.p, ...MM_SAY.sits }),
         taunt: spruch('mmEight', e.p),

@@ -98,15 +98,14 @@ export function forgot(v: View, id: string): boolean {
   return v.phase === 'play' && e?.k === 'mmforgot' && e.p === id;
 }
 
-/** Was ich gerade tun kann oder worauf ich achten muss. Klartext, Namen unmaskiert */
-export function mmNote(v: View): string {
+/** Worauf ich gerade achten muss, leer in einem gewöhnlichen Zug. Klartext, Namen unmaskiert */
+export function mmHint(v: View): string {
   const S = v.mm;
   if (!S || v.phase !== 'play' || !plays(v, App.me)) return '';
   if (S.late.includes(App.me)) return MM_LINE.quick;
   if (!myTurn(v)) return S.pick ? MM_LINE.picks(nameOf(v, turnId(v))) : S.sat === App.me ? MM_LINE.sits : '';
   const R = mmRules(v);
   const hand = handOf(v);
-  const top = S.pile.at(-1)!;
   if (S.pick) return MM_LINE.pick;
   if (S.pen) return R.stack ? MM_LINE.seven(S.pen) : MM_LINE.sevenOff;
   if (S.skip) return MM_LINE.eight;
@@ -114,10 +113,18 @@ export function mmNote(v: View): string {
   if (!mmCanDraw(S)) return MM_LINE.empty;
   if (hand.length === 2 && !S.mau.includes(App.me) && mmPlayable(S, R, hand).length) return MM_LINE.think;
   if (S.more) return MM_LINE.ace;
-  if (S.wish) {
-    const jack = hand.some((c) => rankOf(c) === 'B' && !mmFits(S, R, hand, c));
-    return (jack ? MM_LINE.wishJack : MM_LINE.wish)(SUIT_NAME[S.wish]);
-  }
+  // Nur mit „Bube auf Bube“: Sonst liegt unter jedem Wunsch einer, auf den keiner darf
+  const jack = S.wish && hand.some((c) => rankOf(c) === 'B' && !mmFits(S, R, hand, c));
+  return jack ? MM_LINE.wishJack : '';
+}
+
+/** Dasselbe, im gewöhnlichen Zug mit dem, was passt */
+export function mmNote(v: View): string {
+  const S = v.mm;
+  const hint = mmHint(v);
+  if (hint || !S || !myTurn(v)) return hint;
+  if (S.wish) return MM_LINE.wish(SUIT_NAME[S.wish]);
+  const top = S.pile.at(-1)!;
   const suit = SUIT_NAME[suitOf(top)];
-  return rankOf(top) === 'B' && !R.jack ? MM_LINE.suit(suit) : MM_LINE.match(suit, RANK_NAME[rankOf(top)]);
+  return rankOf(top) === 'B' && !mmRules(v).jack ? MM_LINE.suit(suit) : MM_LINE.match(suit, RANK_NAME[rankOf(top)]);
 }
