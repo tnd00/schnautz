@@ -25,11 +25,9 @@ jobs:
       max-parallel: 7
       matrix:
         include:
-          - { n: 'bollen', g: 'bollen', p: 'chromium', os: 'ubuntu-latest' }
-          - { n: 'ruecken', g: 'ruecken', p: 'chromium', os: 'ubuntu-latest' }
-          - { n: 'ziehen-chromium', g: 'per Ziehen auf einer Seite', p: 'chromium', os: 'ubuntu-latest' }
-          - { n: 'ziehen-webkit', g: 'per Ziehen auf einer Seite', p: 'webkit', os: 'ubuntu-latest' }
-          - { n: 'items-webkit', g: '(items|weltall) hell\.', p: 'webkit', os: 'ubuntu-latest' }
+          - { n: 'mitte-hell', g: 'mitte hell', p: 'chromium', os: 'ubuntu-latest' }
+          - { n: 'mitte-legacy', g: 'mitte legacy', p: 'chromium', os: 'ubuntu-latest' }
+          - { n: 'stimme', g: 'Lobby mit Chat, Stimmen', p: 'chromium', os: 'ubuntu-latest' }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -45,7 +43,7 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p bilder
-          npx playwright test zz-kosm romme-drag -g "${{ matrix.g }}" --project=${{ matrix.p }} --workers=2 --retries=0 --reporter=list 2>&1 | tee bilder/ausgabe-${{ matrix.n }}.txt
+          npx playwright test zz-kosm fit.spec -g "${{ matrix.g }}" --project=${{ matrix.p }} --workers=2 --retries=0 --reporter=list 2>&1 | tee bilder/ausgabe-${{ matrix.n }}.txt
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:

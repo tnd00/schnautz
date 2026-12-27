@@ -909,3 +909,107 @@ for (const name of ['hell', 'dunkel', 'legacy'])
     writeFileSync(`bilder/${name}-bollen.json`, JSON.stringify(B, null, 1));
     expect(errors.list).toEqual([]);
   });
+
+/* Schilder am eigenen Platz: Kopf (Krone, Avatar, Du, Etikett, Pille) und Uhr gegen die Mitte des Platzes, alle Spiele */
+const SPIELE = ['schnautz', 'shithead', 'durak', 'cabo', 'pasch', 'schocken', 'romme'] as const;
+for (const name of ['hell', 'legacy'])
+  for (const g of SPIELE)
+    test(`mitte ${name} ${g}.`, async ({ browser }) => {
+      test.setTimeout(5 * 60_000);
+      const errors = new Errors();
+      const l = LOOKS[name];
+      const page = await seite(browser, l, errors, 'no-preference');
+      const L: string[] = [];
+      await hostTable(page, 'Tahna');
+      await chooseGame(page, g);
+      await fillWithBots(page, 4);
+      await page.evaluate(() => {
+        const s = window.__schnautz!;
+        const e = s.act(s.H.st!, s.App.me, { type: 'rules', rules: { turnSecs: 20 } });
+        if (e) throw new Error(JSON.stringify(e));
+        s.hostCommit();
+      });
+      await startGame(page);
+      const uhr = page.locator('#me > .clk.mine');
+      // Tauschrunde bei Shithead und Ansehen bei Spicker haben schon eine Uhr
+      if (g === 'shithead' || g === 'cabo') {
+        await expect(uhr).toBeVisible({ timeout: 60_000 });
+        await miss('anfang', ['390x844']);
+      }
+      // Ohne Tipp zieht die KI für mich, bis ich in der Partie mit Uhr dran bin
+      const dran = (): Promise<unknown> =>
+        page.waitForFunction(
+          () => {
+            const s = window.__schnautz!;
+            const v = s.App.view!;
+            return (
+              v.phase === 'play' && !s.SEQ.busy && !!document.querySelector('#me.turn > .clk.mine, #me > .clk.mine')
+            );
+          },
+          null,
+          { timeout: 150_000 },
+        );
+      await dran();
+      await page.evaluate((g) => {
+        const s = window.__schnautz!;
+        const st = s.H.st!;
+        s.BOTS.hold = true;
+        if (g === 'romme') {
+          const S = st.ro!;
+          st.rules.ro = { ...st.rules.ro!, rounds: 5 };
+          S.r = 5;
+          st.players.forEach((p, i) => {
+            S.sum[p.id] = 254 - i;
+            (S.bollen ??= {})[p.id] = (i % 4) + 1;
+          });
+        }
+        s.hostCommit();
+      }, g);
+      await miss('dran', ['320x568', '360x640', '390x844', '375x548', PC], dran);
+      // Härtefall: Krone und Avatar dazu
+      await page.evaluate((g) => {
+        const s = window.__schnautz!;
+        const st = s.H.st!;
+        st.reigns = { [g]: { win: s.App.me, lose: null, game: g } } as typeof st.reigns;
+        st.players.find((p) => p.id === s.App.me)!.cosm = { vis: true, avatar: 'narr' };
+        s.hostCommit();
+      }, g);
+      await miss('voll', ['320x568', '360x640', '390x844', PC], dran);
+      writeFileSync(`bilder/${name}-${g}-mitte.txt`, L.join('\n'));
+      expect(errors.list).toEqual([]);
+
+      async function miss(fall: string, sizes: string[], vorher?: () => Promise<unknown>): Promise<void> {
+        for (const s of sizes) {
+          const [width, height] = s.split('x').map(Number);
+          await page.setViewportSize({ width, height });
+          await page.waitForTimeout(700);
+          await vorher?.();
+          await belegt(page, l);
+          const m = await page.evaluate(() => {
+            const me = document.querySelector('#me')!.getBoundingClientRect();
+            const mitte = me.left + me.width / 2;
+            const um = (rs: DOMRect[]): string => {
+              const q = rs.filter((r) => r.width);
+              if (!q.length) return 'fehlt';
+              const [a, b] = [Math.min(...q.map((r) => r.left)), Math.max(...q.map((r) => r.right))];
+              return ((a + b) / 2 - mitte).toFixed(1);
+            };
+            const box = (sel: string): DOMRect[] =>
+              [...document.querySelectorAll(sel)].map((e) => e.getBoundingClientRect());
+            const kopf = document.querySelector('#me .mehead');
+            const uhr = document.querySelector('#me > .clk.mine')?.getBoundingClientRect();
+            const beruehrt =
+              uhr && box('#me .mehead > *').some((r) => r.top < uhr.bottom && r.left < uhr.right && r.right > uhr.left);
+            return (
+              `Platz ${(mitte - innerWidth / 2).toFixed(1)}, Kopf ${um(box('#me .mehead > *'))}, Uhr ${um(uhr ? [uhr] : [])}` +
+              `, Kopf ${kopf ? Math.round(kopf.getBoundingClientRect().height) : 0} hoch${beruehrt ? ', UHR BERÜHRT KOPF' : ''}: ` +
+              [...(kopf?.children ?? [])]
+                .map((e) => e.textContent?.trim() || `<${e.className || e.tagName}>`)
+                .join(' | ')
+            );
+          });
+          L.push(`${fall} ${s}: ${m}`);
+          await page.screenshot({ path: `bilder/${name}-${g}-${fall}-${s}.png`, animations: 'disabled' });
+        }
+      }
+    });
