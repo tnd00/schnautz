@@ -357,6 +357,8 @@ test('W78: Der Tisch im Web zeichnet mit und ohne Stück dasselbe HTML', async (
     }
     return app.evaluate(() => ['#opps', '#center', '#me'].map((q) => document.querySelector(q)!.innerHTML).join('\n'));
   };
+  // Die Liste fasst sonst nur 250 Einträge, Klänge und Bilder füllen sie schon vorher
+  await app.evaluate(() => performance.setResourceTimingBufferSize(2000));
   const loaded = () =>
     app.evaluate(() => performance.getEntriesByType('resource').some((e) => /\/tisch-[^/]*\.js$/.test(e.name)));
   const before = await redraw();
