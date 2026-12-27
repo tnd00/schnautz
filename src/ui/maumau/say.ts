@@ -89,7 +89,8 @@ export function mmSays(c: LevelCtx, e: LogEntry): void {
         pid: e.p,
         ...m,
         ...{ title: MM_SAY.forgot, sub: whole(c.v, e.p, m), icon: '🙀', tone: 'red' as const, ms: 1700 },
-        taunt: spruch('mmForgot', e.p),
+        // Wie bei der Sieben: Manche Sprüche sagen „zwei“
+        taunt: e.cnt === 2 ? spruch('mmForgot', e.p) : undefined,
       });
     }
     case 'mmout':
