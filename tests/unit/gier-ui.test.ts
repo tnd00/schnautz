@@ -11,6 +11,7 @@ import { viewFor } from '../../src/game/view';
 import { App } from '../../src/ui/app';
 import type { Msg } from '../../src/ui/feedback';
 import { uiOf } from '../../src/ui/game-ui';
+import { giAuto } from '../../src/ui/gier/input';
 import { GI, giReset } from '../../src/ui/gier/logic';
 import { giStatus } from '../../src/ui/gier/status';
 import { giBtns, giCenter, giMe, giSeat } from '../../src/ui/gier/table';
@@ -170,24 +171,61 @@ describe('Ablauf mit der doppelten Karte (GameUI.show)', () => {
     vi.useRealTimers();
   });
 
-  it('verlässt man den Tisch mittendrin, zeichnet nichts mehr nach', () => {
-    vi.useFakeTimers();
-    const st = tisch(2, 'z5 z6');
-    stopp(st);
-    const prev = seh(st);
+  /** Zwei fliegen in einem Schub raus, also zwei Zwischenbilder */
+  const zweiBilder = () => {
+    const st = tisch(3, 'z5 z6 z7');
+    const prev = seh(st, 'p2');
+    nimm(st, 'z5');
     nimm(st, 'z6');
-    const v = seh(st);
+    const v = seh(st, 'p2');
+    return {
+      v,
+      ab: uiOf('gier')!.show!(
+        prev,
+        v,
+        v.log.filter((e) => e.n > prev.n),
+      )!,
+    };
+  };
+
+  it.each([false, true])(
+    'zwei Bilder nacheinander, verlässt man den Tisch vorher (%s), zeichnet nichts nach',
+    (weg) => {
+      vi.useFakeTimers();
+      const { ab } = zweiBilder();
+      expect(ab.ms).toBe(2 * GI_SHOW.hold);
+      ab.start();
+      if (weg) uiOf('gier')!.reset!();
+      vi.advanceTimersByTime(ab.ms);
+      expect(net.render).toHaveBeenCalledTimes(weg ? 0 : 1);
+      ab.end();
+      vi.runAllTimers();
+      expect(GI.show).toBeNull();
+      vi.useRealTimers();
+    },
+  );
+
+  it('die Vorwahl geht erst hinaus, wenn die doppelte Karte vor mir zu sehen war, und nur einmal', () => {
+    vi.useFakeTimers();
+    const st = tisch(3, 'z5 z6 z7');
+    const prev = seh(st, 'p1');
+    expect(uiOf('gier')!.tap!('gipredraw', { dataset: {} } as unknown as HTMLElement, false)).toBe(true);
+    expect(GI.pre?.a).toBe('gidraw');
+    nimm(st, 'z5');
+    const v = seh(st, 'p1');
     const ab = uiOf('gier')!.show!(
       prev,
       v,
       v.log.filter((e) => e.n > prev.n),
     )!;
     ab.start();
-    uiOf('gier')!.reset!();
-    vi.runAllTimers();
+    giAuto();
+    vi.advanceTimersByTime(ab.ms);
+    expect(net.doAct).not.toHaveBeenCalled();
     ab.end();
     vi.runAllTimers();
-    expect(net.render).not.toHaveBeenCalled();
+    giAuto();
+    expect(net.doAct.mock.calls).toEqual([[{ type: 'gidraw', t: gi(st).t }]]);
     vi.useRealTimers();
   });
 });

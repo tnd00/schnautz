@@ -187,7 +187,8 @@ export function layoutOpps(v: View): void {
   // In der Tauschrunde am Handy stehen alle als Kacheln da, wenn sie groß genug werden (layoutSwapOpps). Die eigene
   // Kachel zählt dafür nicht mit
   const opps = el.querySelectorAll(':scope > .opp').length;
-  const on = opps > visible() && !el.dataset.grid;
+  // Gier: eine Zeile je Person, alle zugleich zu sehen (Tisch B, Wahl des Users 27.12.2026)
+  const on = opps > visible() && !el.dataset.grid && v.game !== 'gier';
   if (!on) {
     clear(el);
     CAR.n = n;

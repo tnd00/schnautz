@@ -1,5 +1,5 @@
 /*
- * Gier am Tisch: Kachel der anderen mit ihrer Reihe, Mitte mit Stapel und Sonderkarte, eigene Reihe und Knöpfe als
+ * Gier am Tisch: eine Zeile je Person (Tisch B), Mitte mit Stapel und Sonderkarte, eigene Reihe und Knöpfe als
  * Modelle für das Gerüst. Die Szene der App (src/native/tisch/gier.ts) liest davon nur Klartext. Alles liest `shown(v)`,
  * also auch die Zwischenbilder.
  */
@@ -60,11 +60,41 @@ export function giCardHTML(c: string, o: { bad?: boolean; twin?: boolean; drag?:
   );
 }
 
-export function rowHTML(P: GiSeat): string {
+/** Mehrere Pluskarten liegen als eine Summe da, der Vorleser nennt sie einzeln. Neue fliegen als letzte Karte ein */
+function plusHTML(cs: string[]): string {
+  if (cs.length < 2) return cs.map((c) => giCardHTML(c)).join('');
+  const sum = cs.reduce((n, c) => n + (giKind(c).v ?? 0), 0);
+  return (
+    `<span class="gic" data-fk="gi:${esc(cs[cs.length - 1])}" data-k="plus" data-art="bonus" role="img"` +
+    ` aria-label="${esc(cs.map(cardSay).join(', '))}">+${sum}</span>`
+  );
+}
+
+/** Ab so vielen Karten liegen Plus und ×2 halbhoch übereinander und das Schwein wird klein (Maße von design) */
+const TIGHT = 6;
+const SMALL = 0.6;
+
+/** Karten einer Reihe, sie überdecken sich nie. `--n` sind ihre Breiten zusammen, `--g` die Lücken (gier.css) */
+export function rowHTML(P: GiSeat, cls = '', attr = ''): string {
   const bad = P.bad ? giKey(P.bad) : null;
-  return rowOf(P)
-    .map((c) => giCardHTML(c, { bad: c === P.bad, twin: c !== P.bad && giKey(c) === bad }))
-    .join('');
+  const all = rowOf(P);
+  const of = (f: (c: string) => boolean): string[] => all.filter(f);
+  const nums = of((c) => giKind(c).art === 'zahl');
+  const plus = of((c) => giKind(c).art === 'bonus' && !giKind(c).mal);
+  const mal = of((c) => !!giKind(c).mal);
+  const pig = P.pig ? 1 : 0;
+  const bonus = (plus.length ? 1 : 0) + mal.length;
+  const tight = nums.length + bonus + pig >= TIGHT;
+  const stack = tight && bonus > 1;
+  const cols = nums.length + (stack ? 1 : bonus);
+  const extra = plusHTML(plus) + mal.map((c) => giCardHTML(c)).join('');
+  return (
+    `<div class="girow${cls}${tight ? ' tight' : ''}"${P.s === 'in' ? '' : ` data-s="${P.s}"`}${attr}` +
+    ` style="--n:${Math.max(1, cols + pig * (tight ? SMALL : 1))};--g:${Math.max(0, cols + pig - 1)}">` +
+    nums.map((c) => giCardHTML(c, { bad: c === P.bad, twin: c !== P.bad && giKey(c) === bad })).join('') +
+    (stack ? `<span class="gistk">${extra}</span>` : extra) +
+    `${P.pig ? giCardHTML(P.pig) : ''}</div>`
+  );
 }
 
 /** Schild am Platz: am Ende Krümel oder Platz, sonst satt, futsch, randvoll oder pappsatt */
@@ -140,8 +170,7 @@ export function giSeat(v0: View, p: Player): SeatModel | null {
     count: '',
     tag: giTag(v, p),
     body: P
-      ? `<div class="girow"${P.s === 'in' ? '' : ` data-s="${P.s}"`}>${rowHTML(P)}` +
-        `<b class="gipts" aria-hidden="true">${roundPts(v, p.id)}</b></div>${pickHTML(v, p.id, p.name)}`
+      ? `${rowHTML(P)}<b class="gipts" aria-hidden="true">${roundPts(v, p.id)}</b>${pickHTML(v, p.id, p.name)}`
       : `<div class="tnone">${GI_UI.notIn}</div>`,
     st,
     aim: v.players.some((q) => q.id === App.me),
@@ -207,9 +236,8 @@ export function giMe(v0: View): MeModel | MeOut | null {
       pill: `<span class="pill">${esc(totalText(v, me.id))}</span>`,
     },
     rows:
-      `<div class="girow gimine" role="group" aria-label="${esc(GI_UI.row(''))}"` +
-      `${P.s === 'in' ? '' : ` data-s="${P.s}"`}>${rowHTML(P)}</div>` +
-      `<b class="gipts" title="${esc(GI_UI.roundPts(n))}">${n}</b>`,
+      `<div class="giown">${rowHTML(P, ' gimine', ` role="group" aria-label="${esc(GI_UI.row(''))}"`)}` +
+      `<b class="gipts" title="${esc(GI_UI.roundPts(n))}">${n}</b></div>`,
     bar: giBar(v0),
     st: myTurn(v) ? ['turn'] : [],
     cls: ['shme', 'gime'],

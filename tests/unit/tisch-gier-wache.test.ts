@@ -198,6 +198,9 @@ describe('Zwischenbilder in der Szene', () => {
     expect(platz(s, 'h').zonen[0].wert!.zahl).toBe(13);
     expect(platz(s, 'h').zustaende).toEqual([]);
     expect(JSON.stringify(s)).not.toContain('blass');
+    // Beide Hälften des Paars zucken, nur solange der Ausgang offen ist (W133)
+    const marken = (x: typeof s) => platz(x, 'h').zonen[0].felder!.map((f) => (f as { marke?: string }).marke);
+    expect(marken(s)).toEqual([undefined, 'knall', 'knall']);
     expect(JSON.stringify(s)).not.toContain('futsch');
     expect(s.fokus).toBeUndefined();
     expect(knoepfe(s)).toEqual([]);
@@ -212,6 +215,7 @@ describe('Zwischenbilder in der Szene', () => {
       ['z8', false],
     ]);
     expect(platz(nach, 'h').etikett).toMatchObject({ text: 'futsch' });
+    expect(JSON.stringify(nach)).not.toContain('knall');
   });
 
   it('Sieben auf einen Streich: Im ersten Bild steht weder Ergebnis noch neue Summe', () => {

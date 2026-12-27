@@ -83,7 +83,8 @@ function row(v: View, id: string): J {
   const n = roundPts(v, id);
   const cards = rowOf(P);
   // Wer futsch ist: Nur das doppelte Paar bleibt kräftig, daran lag es
-  const pale = (c: string): boolean => P.s === 'bust' && (!P.bad || giKey(c) !== giKey(P.bad));
+  const pair = (c: string): boolean => !!P.bad && giKey(c) === giKey(P.bad);
+  const pale = (c: string): boolean => P.s === 'bust' && !pair(c);
   return {
     id: `${id}:reihe`,
     art: 'auslage',
@@ -93,6 +94,8 @@ function row(v: View, id: string): J {
     felder: cards.map((c) => ({
       id: `${id}:${c}`,
       teile: [{ ...giTeil(c), ...(pale(c) ? { blass: true } : {}) }],
+      // Liegt die doppelte Zahl nur erst da (GI.show), lässt die App beide zucken (W133)
+      ...(pair(c) && P.s === 'in' ? { marke: 'knall' } : {}),
     })),
   };
 }

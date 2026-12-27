@@ -7,6 +7,7 @@
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import { giAll } from '../../src/game/gier-karten';
 import type { GiState } from '../../src/game/gier-typen';
+import { ALLES, LAGEN, stelleLage, type Lage, type Stand } from './gier-lage';
 import { drag, dragIdle, dragReady, GUARD_MS } from './drag';
 import {
   chooseGame,
@@ -35,92 +36,14 @@ const imBau = async (ctx: BrowserContext): Promise<BrowserContext> => {
   return ctx;
 };
 
-type Stand = 'in' | 'done' | 'bust';
-interface Lage {
-  /** Wessen Reihe `reihe` ist, sonst der Gastgeber. Karten ohne Nummer (`z7`), bei `bust` ist die letzte die doppelte */
-  ich?: string;
-  reihe: string[];
-  s?: Stand;
-  /** So viele Zahlen liegen bei den anderen, dazu reihum ihr Stand */
-  andere?: number;
-  stand?: Stand[];
-  /** Nur diese Karten sind noch im Stapel, so steht die nächste fest */
-  stapel?: string[];
-  /** Diese Sonderkarte vergibt gerade, wer dran ist */
-  ask?: string;
-  /** „Nachschlag“ trifft mich, diese Sonderkarten warten */
-  held?: string[];
-  /** Ich bin dran, sonst die Person nach mir */
-  dran?: boolean;
-  sum?: number;
-  /** Härtefall: Namen mit 16 Zeichen, ich mit Krone, Avatar und Premium-Zeichen */
-  hart?: boolean;
-}
-
-/** Setzt die Lage beim Gastgeber und verschickt sie. Jede Karte gibt es einmal */
-const stelle = (host: Page, lage: Lage): Promise<void> =>
-  host.evaluate(
-    ([l, karten]) => {
-      const s = window.__schnautz!;
-      const st = s.H.st!;
-      const S = st.gi!;
-      const ids = st.players.map((p) => p.id);
-      const ich = l.ich ?? s.App.me;
-      const at = ids.indexOf(ich);
-      const alle = [...karten];
-      const nimm = (k: string): string => {
-        const i = alle.findIndex((c) => c.startsWith(`${k}:`));
-        if (i < 0) throw new Error(`${k} gibt es nicht mehr`);
-        return alle.splice(i, 1)[0];
-      };
-      /** Zahlen, von denen am meisten übrig sind, sonst reichten sie nicht für acht */
-      const zahlen = (n: number): string[] =>
-        Array.from({ length: 13 }, (_, v) => `z${v}`)
-          .map((k) => [k, alle.filter((c) => c.startsWith(`${k}:`)).length] as const)
-          .sort((a, b) => b[1] - a[1])
-          .slice(0, n)
-          .map(([k]) => nimm(k));
-      const platz = (c: string[], z: Stand, pig?: string): (typeof S.P)[string] => ({
-        ...{ c, s: z },
-        ...(pig ? { pig } : {}),
-      });
-      const meine = l.reihe.filter((k) => k !== 'schwein').map(nimm);
-      const bad = l.s === 'bust' ? meine.pop() : undefined;
-      S.P = { [ich]: { ...platz(meine, l.s ?? 'in', l.reihe.includes('schwein') ? nimm('schwein') : undefined) } };
-      if (bad) S.P[ich].bad = bad;
-      const ask = l.ask ? nimm(l.ask) : undefined;
-      const held = l.held?.map(nimm);
-      const stapel = l.stapel?.map(nimm);
-      let i = 0;
-      for (const id of ids) {
-        if (id === ich) continue;
-        const z = l.stand?.[i++ % l.stand.length] ?? 'in';
-        S.P[id] = platz(zahlen(l.andere ?? 2), z);
-        if (z === 'bust') S.P[id].bad = nimm(S.P[id].c[0].split(':')[0]);
-      }
-      delete S.ask;
-      delete S.res;
-      st.turn = l.dran === false ? (at + 1) % ids.length : at;
-      if (ask) S.ask = { c: ask, to: ids.filter((id) => S.P[id].s === 'in') };
-      const todo: typeof S.todo = held ? [{ k: 'take', p: ich, by: ich, left: 3, held }] : [];
-      Object.assign(S, { used: stapel ? alle : [], deal: [], todo, after: ids[st.turn], t: S.t + 1 });
-      if (l.sum !== undefined) S.sum = Object.fromEntries(ids.map((id) => [id, l.sum!]));
-      if (l.hart) {
-        st.players.forEach((p, k) => (p.name = `Maximiliane-Ros${k}`));
-        S.r = 12;
-        st.reigns = { gier: { win: ich, lose: ids[(at + 1) % ids.length], game: 'gier' } };
-        st.players[at].cosm = { vis: true, avatar: 'narr', badge: true };
-      }
-      s.hostCommit();
-    },
-    [lage, giAll(false)] as const,
-  );
+/** Setzt die Lage beim Gastgeber und verschickt sie */
+const stelle = (host: Page, lage: Lage): Promise<void> => host.evaluate(stelleLage, [lage, giAll(false)] as const);
 
 const S = (host: Page): Promise<GiState> => host.evaluate(() => window.__schnautz!.H.st!.gi!);
 
 /**
  * Was fitFindings nicht sieht: Karten, Zähler und Etiketten am Kasten abgeschnitten oder aufeinander, Karten außerhalb
- * ihrer Reihe oder so weit überdeckt, dass man ihren Wert nicht liest, Beschriftung breiter als ihr Knopf
+ * ihrer Reihe, übereinander oder zu klein, Zeilen zu flach oder nicht alle da, Beschriftung breiter als ihr Knopf
  */
 const tischFunde = (page: Page): Promise<string[]> =>
   page.evaluate(() => {
@@ -131,16 +54,10 @@ const tischFunde = (page: Page): Promise<string[]> =>
         (e) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden',
       );
     const heisst = (e: Element): string => `${[...e.classList].join('.')} „${e.textContent?.trim()}“`;
-    /** Das Karussell schiebt Kacheln gewollt seitlich hinaus */
-    const draussen = (e: Element): boolean => {
-      const o = e.closest('.opp');
-      return !!o && (box(o).left < 0 || box(o).right > innerWidth);
-    };
     const cut = (a: DOMRect, b: DOMRect): boolean =>
       Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 &&
       Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
     for (const e of alle('#center :is(.gic, .cnt, .cap), #opps > .opp :is(.tag, .gic), #me .gic')) {
-      if (draussen(e)) continue;
       const r = box(e);
       if (r.left < -1 || r.right > innerWidth + 1) out.push(`${heisst(e)} ragt aus dem Bild`);
       for (let a = e.parentElement; a && a !== document.body; a = a.parentElement) {
@@ -152,8 +69,7 @@ const tischFunde = (page: Page): Promise<string[]> =>
     }
     const auf = (oben: string, unten: string): void => {
       for (const a of alle(oben))
-        for (const b of alle(unten))
-          if (!draussen(a) && !draussen(b) && cut(box(a), box(b))) out.push(`${heisst(a)} liegt auf ${heisst(b)}`);
+        for (const b of alle(unten)) if (cut(box(a), box(b))) out.push(`${heisst(a)} liegt auf ${heisst(b)}`);
     };
     auf('#center .cap', '#center .gic');
     auf('#center .gic', '#opps > .opp, #me');
@@ -161,29 +77,52 @@ const tischFunde = (page: Page): Promise<string[]> =>
     auf('#center .giopen', '#center .gilater');
     auf('#me .gic', '#me :is(.actions .btn, .mehead .pill, .gipts)');
     auf('#me .mehead .pill', '.fab');
-    for (const o of alle('#opps > .opp'))
-      for (const t of alle('.tag, .ometa', o))
-        for (const c of alle('.gic', o))
-          if (!draussen(o) && cut(box(t), box(c))) out.push(`${heisst(t)} liegt auf Karte`);
+    auf('#opps > .opp', '#center, #me');
+    const schilder = alle('#center .cnt');
+    schilder.forEach((a, i) =>
+      schilder.slice(i + 1).forEach((b) => cut(box(a), box(b)) && out.push(`${heisst(a)} liegt auf ${heisst(b)}`)),
+    );
+    // Das Schild ist im Sticker-Look links und rechts 7 px breiter als der Name (base.css)
+    const schild = box(document.querySelector('.top .brand')!);
+    if (schild.right + 7 > box(document.querySelector('#netchip')!).left + 1)
+      out.push('Titelschild liegt auf dem Punkt');
     const C = box(document.querySelector('#center')!);
     for (const c of alle('#center .gic')) {
       const r = box(c);
       if (r.top < C.top - 1 || r.bottom > C.bottom + 1 || r.left < C.left - 1 || r.right > C.right + 1)
         out.push(`${heisst(c)} ragt aus der Mitte`);
-      if (c.offsetWidth < 28) out.push(`${heisst(c)} nur ${c.offsetWidth} px breit`);
+      if (c.offsetWidth < (c.closest('.gilater') ? 20 : 28)) out.push(`${heisst(c)} nur ${c.offsetWidth} px breit`);
     }
-    for (const reihe of alle('.girow')) {
-      if (draussen(reihe)) continue;
-      const k = alle('.gic', reihe);
-      const wo = reihe.closest('.opp')?.getAttribute('data-pid') ?? 'mir';
-      // Mit offsetLeft, die Kachel ist leicht gedreht
-      k.forEach((c, i) => {
-        const l = c.offsetLeft - (c.offsetParent === reihe ? 0 : reihe.offsetLeft);
-        if (l < -1 || l + c.offsetWidth > reihe.clientWidth + 1) out.push(`${heisst(c)} bei ${wo} ragt aus der Reihe`);
-        const frei = k[i + 1] ? k[i + 1].offsetLeft - c.offsetLeft : c.offsetWidth;
-        if (frei < 11) out.push(`${heisst(c)} bei ${wo} nur ${frei} px zu sehen`);
+    // Eine Zeile je Person, alle zugleich zu sehen
+    const T = box(document.querySelector('#opps')!);
+    const zeilen = document.querySelectorAll('#opps > .opp').length;
+    if (alle('#opps > .opp').length !== zeilen) out.push('Nicht alle Zeilen zu sehen');
+    for (const o of alle('#opps > .opp')) {
+      const r = box(o);
+      const wo = o.querySelector('.nm')?.textContent;
+      if (r.height < 27) out.push(`Zeile von ${wo} nur ${r.height.toFixed(0)} px hoch`);
+      if (r.top < T.top - 1 || r.bottom > T.bottom + 1) out.push(`Zeile von ${wo} ragt hinaus`);
+      const teile = alle('.nm, .tag, .girow, .gipts, .val, .avi', o);
+      teile.forEach((x, i) => {
+        const q = box(x);
+        if (q.top < r.top - 1 || q.bottom > r.bottom + 1 || q.right > r.right + 1)
+          out.push(`${heisst(x)} ragt aus der Zeile`);
+        for (const y of teile.slice(i + 1)) if (cut(q, box(y))) out.push(`${heisst(x)} liegt auf ${heisst(y)}`);
       });
-      if (new Set(k.map((c) => c.offsetTop)).size > 1) out.push(`Reihe bei ${wo} bricht um`);
+    }
+    // Karten überdecken sich nie und bleiben lesbar
+    for (const reihe of alle('.girow')) {
+      const k = alle('.gic', reihe);
+      const R = box(reihe);
+      const wo = reihe.closest('.opp')?.querySelector('.nm')?.textContent ?? 'mir';
+      k.forEach((c, i) => {
+        const r = box(c);
+        if (r.left < R.left - 1 || r.right > R.right + 1 || r.top < R.top - 1 || r.bottom > R.bottom + 1)
+          out.push(`${heisst(c)} bei ${wo} ragt aus der Reihe`);
+        if (c.dataset.art === 'zahl' && r.width < 14.5)
+          out.push(`${heisst(c)} bei ${wo} nur ${r.width.toFixed(1)} px breit`);
+        for (const d of k.slice(i + 1)) if (cut(r, box(d))) out.push(`${heisst(c)} bei ${wo} liegt auf ${heisst(d)}`);
+      });
     }
     // Jeder Text in Knopf und Pille für sich: Unter dem Ruf steht gewollt eine zweite Zeile
     for (const b of alle('#me .actions .btn, #me .mehead .pill')) {
@@ -194,7 +133,7 @@ const tischFunde = (page: Page): Promise<string[]> =>
         const t = [...r.getClientRects()].filter((x) => x.width);
         if (t.some((x) => x.left < box(b).left - 1 || x.right > box(b).right + 1))
           out.push(`Beschriftung ragt hinaus: ${heisst(b)}`);
-        if (t.some((x) => x.top < box(b).top - 1 || x.bottom > box(b).bottom + 1))
+        if (t.some((x) => x.top < box(b).top + 1 || x.bottom > box(b).bottom - 1))
           out.push(`Beschriftung höher als: ${heisst(b)}`);
         if (new Set(t.map((x) => Math.round(x.top))).size > 1) out.push(`Beschriftung bricht um: ${heisst(b)}`);
       }
@@ -221,22 +160,10 @@ async function miss(page: Page, sizes: string[], label: string, keys: string[]):
   }
 }
 
-const ALLES = ['z0', 'z1', 'z2', 'z3', 'z4', 'z5', 'p2', 'p4', 'p6', 'p8', 'p10', 'mal2', 'schwein'];
-/** Die Lagen zum Messen und woran man sieht, dass sie wirklich da sind */
-const LAGEN: [name: string, lage: Lage, da: string][] = [
-  ['zug', { reihe: ['z5', 'z9'], andere: 3, stand: ['in', 'done', 'bust'] }, '#me [data-act=gidraw]'],
-  ['voll', { reihe: ALLES, andere: 6, stand: ['in', 'done'] }, '#me .gimine .gic:nth-child(13)'],
-  ['vorwahl', { reihe: ALLES, andere: 6, dran: false }, '#me [data-act=gipredraw]'],
-  ['wahl', { reihe: ['z5', 'z9', 'schwein'], andere: 4, ask: 'heim' }, '#opps .gipick'],
-  ['wahl-schwein', { reihe: ['z5', 'z9', 'schwein'], andere: 5, ask: 'schwein' }, '#center .giopen .gic'],
-  ['nachschlag', { reihe: ALLES, andere: 5, held: ['heim', 'drei'] }, '#center .gilater .gic'],
-  ['futsch', { reihe: ['z1', 'z2', 'z3', 'z4', 'z5', 'z8', 'z8'], s: 'bust', andere: 4, dran: false }, '#me .gic.bad'],
-];
-
-async function tischZuAcht(page: Page): Promise<void> {
+async function tischZuAcht(page: Page, leute = 8): Promise<void> {
   await hostTable(page, 'Tahna');
   await chooseGame(page, 'gier');
-  await fillWithBots(page, 8);
+  await fillWithBots(page, leute);
   await page.evaluate(() => void (window.__schnautz!.BOTS.hold = true));
   await startGame(page);
   await expect(page.locator('#table[data-game=gier] #me .gimine')).toBeAttached({ timeout: 15_000 });
@@ -307,6 +234,65 @@ for (const ende of [false, true]) {
     expect(errors.list).toEqual([]);
   });
 }
+
+/** Nur mit GIER_SHOTS: Bilder zum Ansehen, mit 2, 5 und 8 Leuten in drei Designs */
+if (SHOTS)
+  for (const look of ['sticker', 'dunkel', 'kreide'])
+    for (const leute of [2, 5, 8])
+      test(`Gier: Bilder zu ${leute} [${look}]`, async ({ browser }) => {
+        test.setTimeout(3 * 60_000);
+        const ctx = await imBau(await phone(browser));
+        await ctx.addInitScript((l) => {
+          localStorage.setItem('schnautz:design', '"sticker"');
+          if (l !== 'sticker') localStorage.setItem('schnautz:theme', '"dark"');
+          if (l === 'kreide') localStorage.setItem('schnautz:kd', '"kreide"');
+        }, look);
+        const page = await ctx.newPage();
+        await tischZuAcht(page, leute);
+        // Der Aufkleber vom Start fliegt noch weg
+        await page.waitForTimeout(1500);
+        const sizes = leute === 8 ? ['390x844', '320x568', '360x640', '375x548'] : ['390x844'];
+        const fuer = { andere: 3, stand: ['in', 'done', 'in'] as Stand[], sum: [88, 41, 120, 63, 17] };
+        const bild = (name: string, s: string) =>
+          page.screenshot({ path: `${SHOTS}/bild-${look}-${leute}-${name}-${s}.png` });
+        for (const [name, l] of [
+          ['zug', { reihe: ['z5', 'z9', 'z12', 'p4'] }],
+          ['schwein', { reihe: ['z3', 'z8', 'z11', 'schwein'] }],
+          ['wahl', { reihe: ['z5', 'z9'], ask: 'heim' }],
+        ] as [string, Lage][]) {
+          await stelle(page, { ...fuer, ...l });
+          await miss(page, sizes, `bild-${look}-${leute}-${name}`, ['#me .actions', '#me .gimine', '#center']);
+        }
+        for (const s of sizes) {
+          const [width, height] = s.split('x').map(Number);
+          await page.setViewportSize({ width, height });
+          for (const [name, reihe, karte] of [
+            ['doppelt', ['z5', 'z9', 'z12'], 'z9'],
+            ['sieben', ['z1', 'z3', 'z5', 'z8', 'z9', 'z12'], 'z11'],
+          ] as const) {
+            // Die zweite Runde hier begänne sonst am Ergebnisblatt der ersten
+            await page.evaluate(() => void (window.__schnautz!.H.st!.phase = 'play'));
+            await stelle(page, { ...fuer, reihe: [...reihe], stapel: [karte] });
+            await page.waitForTimeout(500);
+            await druck(page, 'gidraw');
+            await expect(page.locator(`#me .gic[data-k=${karte}]`).first()).toBeVisible();
+            await page.waitForTimeout(450);
+            await bild(name, s);
+            await page.waitForTimeout(1200);
+            await bild(`${name}-danach`, s);
+            // Große Meldungen: ganz zu lesen, nichts abgeschnitten
+            const ab = await page.evaluate(() =>
+              [...document.querySelectorAll<HTMLElement>('#announce .ann:not(.out)')]
+                .filter((a) => a.scrollHeight > a.clientHeight + 2 || a.getBoundingClientRect().bottom > innerHeight)
+                .map((a) => a.textContent),
+            );
+            expect.soft(ab, `${name} ${s}: Meldung abgeschnitten`).toEqual([]);
+          }
+          await aufBlatt(page);
+          await page.waitForTimeout(500);
+          await bild('runde', s);
+        }
+      });
 
 /** Gastgeber am PC, Gast am Handy, dazu eine KI, die stillhält */
 async function tischMitGast(browser: Browser, errors: Errors): Promise<{ host: Page; gast: Page; ich: string }> {

@@ -24,6 +24,7 @@ import {
   type BandGeo,
   type BandIn,
   bandGeo,
+  FIELD_BIG,
   FIELD_MIN,
   firstFit,
   panelText,
@@ -215,7 +216,10 @@ function bandNow(min?: number): { g: BandGeo; left: number; width: number; pile:
   const v = App.view;
   if (!v || !atTable()) return null;
   const f = fieldBox();
-  if (slotOf({ swap: v.phase === 'swap', myMove: myMoveNow(v), field: f ? f.height : 0 }) !== 'band') return null;
+  // Gier hat zu acht nur rund 100 px frei: Die Spielfläche schnitte lange Meldungen ab, das Band lässt den Spruch weg
+  const flat = v.game === 'gier' && !!f && f.height < FIELD_BIG;
+  const field = f && !flat ? f.height : 0;
+  if (slotOf({ swap: v.phase === 'swap', myMove: myMoveNow(v), field }) !== 'band') return null;
   const b = bandIn();
   return b ? { g: bandGeo(b, min), left: b.left, width: b.width, pile: b.pile } : null;
 }

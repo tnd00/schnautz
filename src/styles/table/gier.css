@@ -1,96 +1,284 @@
 /*
- * Gier-Tisch, lädt nur mit dem Stück Gier (src/ui/gier/index.ts). Vor jeder Person liegt eine Reihe kleiner Karten, bei
- * Platzmangel überlappen sie. shortcut: Die Karten sind schlichte Schilder, bis der Kartensatz von design gewählt ist.
+ * Gier-Tisch, lädt nur mit dem Stück Gier (src/ui/gier/index.ts). Tisch B: eine Zeile je Person, alle zugleich zu sehen,
+ * ohne Karussell. Von links Gesicht, Name mit Schild, Karten, Punkte (Runde groß, gesamt klein). Maße von design
+ * (ZeilenRaster.swift). shortcut: Die Karten sind schlichte Schilder, bis der Kartensatz gewählt ist.
  */
 #table[data-game='gier'] {
+  /* Bis vier andere: hohe Zeilen und große Mitte. Ab fünf geben Mitte und eigene Reihe den Zeilen Höhe ab */
+  --rh: 74px;
+  --rg: 8px;
+  --face: 42px;
+  --mid: clamp(58px, 13dvh, 112px);
+  --own: clamp(56px, 12dvh, 100px);
+  &:has(.opp:nth-child(5)) {
+    --rg: clamp(3px, 0.7dvh, 5px);
+    --mid: clamp(42px, 9dvh, 84px);
+    --own: clamp(46px, 10dvh, 84px);
+  }
+
   & .gic {
-    --gw: 26px;
-    flex: 0 0 auto;
+    flex: none;
     display: inline-grid;
     place-items: center;
     width: var(--gw);
-    aspect-ratio: 5 / 7;
-    border-radius: calc(var(--gw) * 0.18);
+    height: calc(var(--gw) * 1.4);
+    border-radius: calc(var(--gw) * 0.16);
     background: var(--tb-num-bg);
     color: var(--tb-num-text);
     box-shadow: var(--tb-card-shadow);
     font-family: var(--ui);
-    font-size: calc(var(--gw) * 0.56);
+    font-size: calc(var(--gw) * 0.62);
     font-weight: 800;
     line-height: 1;
+    letter-spacing: -0.03em;
     font-variant-numeric: tabular-nums;
   }
   & .gic[data-art='bonus'] {
     background: var(--tb-accent);
     color: var(--tb-on-accent);
-    font-size: calc(var(--gw) * 0.44);
+    font-size: calc(var(--gw) * 0.48);
   }
   & .gic[data-art='aktion'],
   & .gic.back {
     background: var(--tb-deep);
   }
-  /* Die doppelte Zahl und ihr Zwilling */
-  & .gic:is(.bad, .twin) {
-    box-shadow: var(--tb-target-ring);
-    z-index: 1;
-  }
 
-  /* ---------- Reihen ---------- */
+  /* ---------- Reihe: so breit wie Platz ist, nie übereinander ---------- */
   & .girow {
-    --n: 7;
+    --gap: 3px;
+    --gw: min(var(--max), 100cqh / 1.4, (100cqi - var(--g) * var(--gap)) / var(--n));
+    container-type: size;
     display: flex;
     align-items: center;
-    justify-content: center;
-    width: 100%;
-    min-height: calc(var(--gw, 26px) * 1.4);
-    container-type: inline-size;
+    gap: var(--gap);
+    min-width: 0;
+    height: 100%;
   }
-  /* Jede Karte rückt so weit unter die nächste, dass alle in die Reihe passen */
-  & .girow .gic + .gic {
-    margin-left: min(3px, calc((100cqi - var(--n) * var(--gw)) / (var(--n) - 1)));
+  & .girow.tight {
+    --gap: 2px;
   }
-  & .girow:has(.gic:nth-child(8)) {
-    --n: 10;
+  & .girow .gistk {
+    flex: none;
+    display: grid;
+    gap: 2px;
   }
-  & .girow:has(.gic:nth-child(11)) {
-    --n: 15;
+  & .gistk .gic {
+    height: calc(var(--gw) * 0.7 - 1px);
+    font-size: calc(var(--gw) * 0.44);
+  }
+  & .girow.tight .gic[data-k='schwein'] {
+    width: calc(var(--gw) * 0.6);
+    height: calc(var(--gw) * 0.84);
+    font-size: calc(var(--gw) * 0.42);
+  }
+  /* Die doppelte Zahl und ihr Zwilling bleiben kräftig, der Rest tritt zurück */
+  & .gic:is(.bad, .twin) {
+    box-shadow: 0 0 0 2.5px var(--tb-num-text);
+    z-index: 1;
   }
   & .girow[data-s='bust'] .gic:not(.bad, .twin) {
-    filter: var(--tb-card-dim);
+    opacity: 0.45;
   }
-  & .opp .girow {
-    position: relative;
+  & .girow[data-s='bust'] + .gipts {
+    opacity: 0.5;
   }
-  & .opp .gipts {
+  & .gipts {
+    font-size: 25px;
+    font-weight: 800;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+  }
+
+  /* ---------- Zeilen der anderen ---------- */
+  & > .opps {
+    flex: 0 1 auto;
+    display: flex;
+    flex-flow: column nowrap;
+    gap: var(--rg);
+    min-height: 0;
+    margin-bottom: 0;
+    padding-block: 6px 4px;
+  }
+  & .opp {
+    flex: 0 1 var(--rh);
+    display: grid;
+    grid-template: minmax(0, 1fr) minmax(0, 1fr) / var(--face) 66px minmax(0, 1fr) 40px;
+    column-gap: 4px;
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    min-height: 0;
+    padding: 3px 6px;
+    border-radius: 14px;
+    rotate: none;
+  }
+  & .opp.out {
+    opacity: 1;
+  }
+  & .opp .ometa {
+    display: contents;
+  }
+  & .opp :is(.avi, .marks, .botb, .zz, .prem) {
+    grid-area: 1 / 1 / 3 / 2;
+    margin: 0;
+  }
+  & .opp .avi {
+    place-self: center;
+    width: 100%;
+    height: 100%;
+    max-height: var(--face);
+  }
+  & .opp > .ometa > :is(.marks, .botb, .zz) {
+    place-self: end start;
+    z-index: 1;
+  }
+  & .opp .prem {
+    place-self: start end;
+    z-index: 1;
+  }
+  & .opp .nm {
+    grid-area: 1 / 2;
+    place-self: end start;
+    max-width: 100%;
+    font-size: 12px;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow-wrap: normal;
+  }
+  /* Ohne Schild steht der Name in der Mitte */
+  & .opp:has(> .tag[aria-hidden]) .nm {
+    grid-row: 1 / 3;
+    place-self: center start;
+  }
+  & .opp .tag {
+    position: static;
+    grid-area: 2 / 2;
+    place-self: start;
+    max-width: 100%;
+    padding: 1px 6px;
+    font-size: 11px;
+    line-height: 1.3;
+    letter-spacing: 0;
+    transform: none;
+    rotate: none;
+  }
+  /* „randvoll“ ist eine Gefahr, „pappsatt“ ein Erfolg, beides sieht anders aus als „satt“ */
+  & .tag.knock {
+    background: var(--tb-risk-bg);
+    color: var(--tb-risk-text);
+  }
+  & .tag.king {
+    background: var(--tb-feat-bg);
+    color: var(--tb-feat-text);
+  }
+  /* Wer dran ist, zeigt schon der Rahmen, die Punkte dahinter liefen auf die Karten */
+  & .opp .tag .thinking {
     display: none;
   }
-  & .gimine .gic {
-    --gw: clamp(30px, calc(var(--u) * 11), 52px);
+  & .opp .girow {
+    --max: 42px;
+    grid-area: 1 / 3 / 3 / 4;
   }
-  & .gime .gipts {
-    font-size: 22px;
-    font-weight: 800;
-    font-variant-numeric: tabular-nums;
+  & .opp .gipts {
+    grid-area: 1 / 4;
+    place-self: end center;
+  }
+  & .opp > .val {
+    position: static;
+    grid-area: 2 / 4;
+    place-self: start center;
+    min-height: 0;
+    padding: 0;
+    background: none;
+    box-shadow: none;
+    color: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    transform: none;
+    rotate: none;
+  }
+  & .opp .tnone {
+    grid-area: 1 / 3 / 3 / 5;
+    place-self: center start;
+  }
+  &:has(.opp:nth-child(5)) .opp .gipts {
+    font-size: 20px;
   }
 
-  /* ---------- Mitte ---------- */
-  & .center .gic {
-    --gw: calc(var(--u) * 17);
+  /* ---------- Eigene Reihe, Punkte rechts daneben ---------- */
+  & .giown {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr) 40px;
+    column-gap: 6px;
+    align-items: center;
+    width: min(560px, 100%);
+    height: var(--own);
+    & .girow {
+      --max: 62px;
+      grid-column: 2;
+      justify-content: center;
+    }
+  }
+  & .mehead .pill {
+    white-space: nowrap;
   }
 
-  /* ---------- Zielwahl ---------- */
+  /* ---------- Mitte: flach, Runde links, dann Stapel, offene Karte und was wartet ---------- */
+  & > .center {
+    --gw: calc(var(--mid) / 1.4);
+    flex: none;
+    flex-flow: row nowrap;
+    align-items: center;
+    gap: 14px;
+    margin-block: auto;
+    padding: 8px 16px 14px;
+    border-radius: 20px;
+  }
+  /* „noch 3“ und „danach“ sind breiter als ihre Karten */
+  & > .center:has(.gilater) {
+    gap: 22px;
+  }
+  & .center .cap {
+    position: static;
+    transform: none;
+  }
+  & .center .deck {
+    display: flex;
+    width: auto;
+    height: auto;
+  }
+  & .center .cnt {
+    bottom: -9px;
+  }
+  /* Wartende Karten kleiner im Fächer, jede schaut fast halb heraus */
+  & .center .gilater .gic {
+    width: calc(var(--gw) * 0.7);
+    height: calc(var(--gw) * 0.98);
+    font-size: calc(var(--gw) * 0.4);
+    & + .gic {
+      margin-left: calc(var(--gw) * -0.25);
+    }
+  }
+
+  /* ---------- Zielwahl: die ganze Zeile ist die Tippfläche ---------- */
   & .gipick {
     position: absolute;
     inset: 0;
     z-index: 3;
     border: 0;
-    border-radius: var(--tb-seat-radius);
+    border-radius: 12px;
     background: none;
-    box-shadow: var(--tb-target-ring);
+    box-shadow:
+      inset 0 0 0 2.5px var(--tb-accent),
+      inset 0 0 0 4px var(--tb-pick-line);
     cursor: pointer;
   }
   & .gipick[aria-disabled='true'] {
     box-shadow: none;
+  }
+  & .opp:has(.gipick[aria-disabled='true']) {
+    opacity: 0.5;
   }
 
   /* ---------- Knöpfe ---------- */
@@ -106,17 +294,88 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
+    gap: 0;
     min-width: 0;
+    padding-block: 0;
+    line-height: 1.15;
     & small {
       font-size: 12px;
       font-weight: 600;
     }
   }
 
-  @media (max-width: 960px) {
-    & > .center {
-      flex: 1 1 0;
-      min-height: 0;
+  /* Am PC zwei Spalten, sonst wären sieben Zeilen zu flach und jede zu lang */
+  @media (min-width: 961px) {
+    --rh: clamp(44px, 7.4dvh, 66px);
+    & > .opps {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-auto-rows: var(--rh);
+      gap: 6px 10px;
+      max-width: 900px;
     }
+    & .opp {
+      grid-template-columns: var(--face) 108px minmax(0, 1fr) 40px;
+    }
+    & .opp:only-child {
+      grid-column: 1 / 3;
+      justify-self: center;
+      max-width: 450px;
+    }
+  }
+  @media (max-width: 960px) {
+    /* Die freie Höhe steht um die Mitte, nicht zusätzlich darüber und darunter (fit.css) */
+    &::before,
+    &::after {
+      content: none;
+    }
+    & > .me {
+      margin-top: 0;
+    }
+  }
+  /* Kleine Handys zu acht: ohne Gesicht, dafür bleiben die Zahlen lesbar */
+  @media (max-width: 960px) and (max-height: 660px) {
+    &:has(.opp:nth-child(5)) .opp {
+      --face: 16px;
+      grid-template-columns: var(--face) 62px minmax(0, 1fr) 34px;
+      padding-block: 2px;
+      & .avi {
+        display: none;
+      }
+      & > .ometa > :is(.marks, .botb, .zz) {
+        place-self: center;
+      }
+      & .nm {
+        font-size: 11px;
+        line-height: 1.15;
+      }
+      & .tag {
+        padding: 0 5px;
+        font-size: 10px;
+        line-height: 1.25;
+      }
+      /* Ziffern haben keine Unterlängen, der Kasten darf so hoch sein wie sie */
+      & .gipts {
+        font-size: 15px;
+        line-height: 0.75;
+      }
+      & > .val {
+        margin-top: 1px;
+        font-size: 10px;
+        line-height: 0.95;
+      }
+    }
+  }
+}
+
+/* „Gierschlund“ ist länger als die anderen Namen, das Schild stieß an den grünen Punkt */
+@media (max-width: 430px) {
+  body.ingame:has(#table[data-game='gier']) .top .brand {
+    font-size: 17px;
+  }
+}
+@media (max-width: 370px) {
+  body.ingame:has(#table[data-game='gier']) .top .brand {
+    font-size: 15px;
   }
 }

@@ -2,6 +2,7 @@
  * Stück Gier: lädt nach (src/ui/game-ui.ts) und trägt Spiellogik, KI und Texte in ihre Verzeichnisse ein. Regeln in
  * src/game/gier.ts, Karten in src/game/gier-karten.ts, KI in src/bots/gier.ts. Der Tisch steht in den Dateien daneben.
  */
+import '../../styles/table/tokens-rows.css';
 import '../../styles/table/gier.css';
 import { LOG } from '../../content/texts/log';
 import { REJECT_TEXT } from '../../content/texts/reject';
