@@ -77,6 +77,22 @@ describe('KI', () => {
 
 const N = Number(process.env.GLOCKE_ZAHLEN ?? 0);
 describe.runIf(N > 0)('Zahlen', () => {
+  it('Urteile', { timeout: 100_000 }, () => {
+    const netze: [string, Netz][] = [
+      ['Grundlage', NETZ],
+      ['300 bis 600 ms, 3 % Verlust', { weg: [150, 300], verlust: 0.03 }],
+    ];
+    for (const [was, netz] of netze) {
+      const B = [2, 3, 4, 5, 6, 7, 8].flatMap((n) => alle(n, N, netz));
+      const z = (k: 'urteile' | 'falsch' | 'frist' | 'fristFalsch' | 'unrecht' | 'ueberholt' | 'zugedeckt'): string =>
+        `${k} ${B.reduce((s, b) => s + b[k], 0)}`;
+      console.log(
+        `${was}: ${B.length} Partien,`,
+        (['urteile', 'falsch', 'frist', 'fristFalsch', 'unrecht', 'ueberholt', 'zugedeckt'] as const).map(z).join(', '),
+      );
+    }
+  });
+
   it('Dauer und Häufigkeiten', { timeout: 200_000 }, () => {
     const f = (x: number, d = 1): string => x.toFixed(d).replace('.', ',');
     console.log(

@@ -60,8 +60,11 @@ export type GlLog =
   | { k: 'glwin'; p: string; cnt: number; ms: number; lead?: number; pot?: number }
   /** Gleichzeitig: `cnt` Karten liegen jetzt in der Mitte, die nächste Fünf holt alles */
   | { k: 'gltie'; ps: string[]; cnt: number; ms: number }
-  /** Falsch gehauen. `to` bekommt je eine Karte. `all`: im letzten Duell bekommt das Gegenüber den ganzen Haufen */
-  | { k: 'glfalse'; p: string; to: string[]; all?: number }
+  /**
+   * Falsch gehauen. `who` bekommt je eine Karte. `cnt`: im letzten Duell bekommt das Gegenüber den ganzen Haufen. Nicht
+   * `to`, das ist überall genau eine Person (src/net/sanitize-view.ts)
+   */
+  | { k: 'glfalse'; p: string; who: string[]; cnt?: number }
   | { k: 'glout'; p: string }
   /** Niemand hat mehr verdeckte Karten, alle drehen ihren offenen Stapel um */
   | { k: 'glre' }

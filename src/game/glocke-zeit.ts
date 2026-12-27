@@ -5,7 +5,9 @@
  *   `touch` der Moment der Berührung. In der App liefert sie der native Tisch, im Browser requestAnimationFrame und
  *   event.timeStamp. Verschickt wird nur der Abstand, nie eine Uhrzeit. Solange eine Fünf zu sehen ist oder ein Schlag
  *   jetzt noch einer gälte und keiner kam, meldet das Gerät alle GL_STILL_MS „bis hier nichts“: glClaim mit dem jetzigen
- *   Moment, danach noch einmal. So widerspricht die Meldung nie einem Schlag, der kurz nach einem neuen Bild noch dem alten gilt.
+ *   Moment, danach noch einmal. So widerspricht die Meldung nie einem Schlag, der kurz nach einem neuen Bild noch dem
+ *   alten gilt. Wer die Berührung zuerst sieht, muss auch melden: Kommt ein Finger von 890 erst an, wenn „bis 900 nichts“
+ *   schon weg ist, zählt er als 900. Zeichnet die App den Tisch, meldet also die App und nicht das Web dahinter.
  *
  * BEIM GASTGEBER (GlRace): Je Fünf ein Rennen. Der Kanal ist geordnet, „nichts bis 900“ heißt also sicher, dass von dort
  *   kein schnellerer Schlag unterwegs ist. Das Urteil fällt, sobald alle geschlagen haben oder über der besten Zeit samt

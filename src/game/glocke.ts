@@ -202,18 +202,18 @@ export function glFalse(S: GlState, R: GlRules, id: string): GlLog[] {
     const cnt = sweep(S);
     S.P[to].n += cnt;
     S.won++;
-    log.push({ k: 'glfalse', p: id, to: [to], all: cnt });
+    log.push({ k: 'glfalse', p: id, who: [to], cnt });
     if (!P.n) out(S, id, log);
     fresh(S);
     S.over = true;
     return log;
   }
   const i = S.ids.indexOf(id);
-  const to = [...S.ids.slice(i + 1), ...S.ids.slice(0, i)].filter((x) => !S.P[x].out).slice(0, P.n);
-  for (const x of to) S.P[x].n++;
-  log.push({ k: 'glfalse', p: id, to });
+  const who = [...S.ids.slice(i + 1), ...S.ids.slice(0, i)].filter((x) => !S.P[x].out).slice(0, P.n);
+  for (const x of who) S.P[x].n++;
+  log.push({ k: 'glfalse', p: id, who });
   const leer = !P.n;
-  P.n -= to.length;
+  P.n -= who.length;
   if (leer || (!P.n && !P.o.length && !S.pot.length)) {
     out(S, id, log);
     if (glIn(S).length < 2) S.over = true;

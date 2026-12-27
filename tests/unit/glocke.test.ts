@@ -179,7 +179,7 @@ describe('Falsch gehauen', () => {
     const S = tisch({ a: ['a11'], b: ['b11'], c: ['c11'] });
     const vor = [S.P.a.n, S.P.b.n, S.P.c.n];
     expect(glCheck(S, 'b', { bild: 10 })).toBe('false');
-    expect(glFalse(S, R, 'b')).toEqual([{ k: 'glfalse', p: 'b', to: ['c', 'a'] }]);
+    expect(glFalse(S, R, 'b')).toEqual([{ k: 'glfalse', p: 'b', who: ['c', 'a'] }]);
     pruef(S);
     expect([S.P.a.n, S.P.b.n, S.P.c.n]).toEqual([vor[0] + 1, vor[1] - 2, vor[2] + 1]);
     expect(glCheck(S, 'b', { bild: 10 })).toBe('late');
@@ -187,7 +187,7 @@ describe('Falsch gehauen', () => {
 
   it('mit zu wenigen Karten bekommen nur die Nächsten eine', () => {
     const S = tisch({ a: ['a11'], b: ['b11'], c: ['c11'] }, { b: 1 });
-    expect(glFalse(S, R, 'b')[0]).toEqual({ k: 'glfalse', p: 'b', to: ['c'] });
+    expect(glFalse(S, R, 'b')[0]).toEqual({ k: 'glfalse', p: 'b', who: ['c'] });
     expect(S.P.b.out).toBeUndefined();
   });
 
@@ -204,7 +204,7 @@ describe('Falsch gehauen', () => {
   it('im letzten Duell bekommt das Gegenüber den ganzen Haufen', () => {
     const S = tisch({ a: ['a11', 'a21'], b: ['b11'] });
     S.won = R.hauls - 1;
-    expect(glFalse(S, R, 'a')).toEqual([{ k: 'glfalse', p: 'a', to: ['b'], all: 3 }]);
+    expect(glFalse(S, R, 'a')).toEqual([{ k: 'glfalse', p: 'a', who: ['b'], cnt: 3 }]);
     pruef(S);
     expect(S.over).toBe(true);
     expect(glPlaces(S)).toEqual({ a: 2, b: 1 });

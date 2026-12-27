@@ -11,6 +11,7 @@ import {
   GL_GRACE_MS,
   GL_STILL_MS,
   GL_TIE_MS,
+  GL_WAIT_MS,
   type GlRace,
   type GlSeen,
   glClaim,
@@ -69,8 +70,9 @@ export interface Bilanz {
   dauer: number;
   /** Urteile, die nicht die schnellste gemessene Hand trafen */
   falsch: number;
-  /** Urteile, bei denen jemand zu lange stumm blieb */
+  /** Urteile, bei denen jemand zu lange stumm blieb, und wie viele davon falsch waren */
   frist: number;
+  fristFalsch: number;
   urteile: number;
   /** Siege, deren Schlag später ankam als ein langsamerer */
   ueberholt: number;
@@ -98,6 +100,7 @@ export function partie(n: number, R: GlRules, seed: number, netz: Netz, lvl: (i:
     dauer: 0,
     falsch: 0,
     frist: 0,
+    fristFalsch: 0,
     urteile: 0,
     ueberholt: 0,
     zugedeckt: 0,
@@ -214,8 +217,11 @@ export function partie(n: number, R: GlRules, seed: number, netz: Netz, lvl: (i:
     b.urteile++;
     if ('win' in v && Object.keys(r.hit)[0] !== v.win) b.ueberholt++;
     if (r.bild === S.was) b.zugedeckt++;
-    if (now >= r.since! + 1500) b.frist++;
-    else if ('win' in v ? echt[v.win] > best : v.ms > best + GL_TIE_MS) b.falsch++;
+    const irrt = 'win' in v ? echt[v.win] > best : v.ms > best + GL_TIE_MS;
+    if (now >= r.since! + GL_WAIT_MS) {
+      b.frist++;
+      if (irrt) b.fristFalsch++;
+    } else if (irrt) b.falsch++;
     b.warten.push(now - erst.get(r.bild)!);
     schreib(glJudge(S, R, v));
     races = [];
