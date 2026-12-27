@@ -386,7 +386,6 @@ const OFFEN: string[] = [
   'kreide: Uhr am Gegner (shithead)', // 2.29
   'kreide: Uhr am Gegner (pasch)', // 2.89
   'kreide: Etikett passt', // 3.66
-  'kreide: Zahl der Handkarten', // 3.76
   'kreide: Weiterschieben', // 4.45
   'kreide: Blatt Zeile Sieg leise (schnautz)', // 4.43
   'kreide: Blatt Zeile Sieg leise (durak)', // 3.99
