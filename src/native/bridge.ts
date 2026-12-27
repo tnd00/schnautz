@@ -18,6 +18,7 @@
  * 2.28 (W94): gespeicherter Tisch als `saved` auf dem Startbildschirm, zurück mit resume.
  * Konto und Ausrüstung merkt die Brücke und schickt sie an jedem Tisch einmal an den eigenen Platz.
  */
+import type { Klemmt } from './klemmt';
 import type { Meldung } from './tisch/meldung';
 import { chatText } from '../content/chat-text';
 import { APP_VERSION } from '../content/version';
@@ -382,6 +383,7 @@ type Op =
   | 'update'
   | 'tisch';
 type Msg =
+  | Klemmt
   | { e: 'ready'; state: BridgeState; bridge: number; tisch?: number }
   | { e: 'state'; state: BridgeState }
   /** W102: Der neue Stand `build` ist geladen, umgeschaltet wird erst mit dem Befehl update. Kommt mehrmals, auch nach jedem ready */
@@ -1880,4 +1882,10 @@ export function initBridge(): void {
     poke();
   });
   setInterval(check, TICK_MS);
+  // Frage 90: Klemmt der Tisch, steht es im Protokoll. An die App geht es nur, wenn sie es ansagt
+  const kl = (globalThis as { schnautzNative?: { klemmt?: unknown } }).schnautzNative?.klemmt === true;
+  void import('./klemmt').then(
+    (k) => k.wache((m) => kl && post(m)),
+    () => undefined,
+  );
 }

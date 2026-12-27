@@ -111,6 +111,7 @@ describe('Einstiegsstück', () => {
 
   it('lädt die Wache für klemmende Tische (klemmt.ts) nie statisch', () => {
     expect(staticImports(/(?:^|\/)klemmt$/)).toEqual([]);
+    expect(SOURCES.find((s) => s.f === 'native/bridge.ts')?.text).toMatch(/import\('\.\/klemmt'\)/);
   });
 
   it('lädt die Bilder der Zustandszeichen (sign-pics.ts) nur per import() aus sign.ts nach', () => {
