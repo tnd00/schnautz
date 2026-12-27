@@ -63,6 +63,10 @@
   & .suit.red {
     color: var(--tb-suit-red);
   }
+  /* In Legacy sind die Farbknöpfe dunkel, das Rot der Karten wäre dort kaum zu sehen */
+  :root[data-look='legacy'] & .mmsuit .suit.red {
+    color: var(--tb-lose);
+  }
   & .mmwish {
     top: -14px;
     left: 50%;
