@@ -15,16 +15,21 @@ import { taunt } from '../taunts';
 import { RO_OUT_MS } from './ceremony';
 import { handCount } from './logic';
 
-/** So lange steht eine kleine Meldung ohne und mit Spruch (feedback.ts), am Rundenende wartet das Blatt sie ab */
+/** So lange steht eine kleine Meldung (feedback.ts), am Rundenende wartet das Blatt sie ab */
 const SMALL_MS = 1900;
-const TAUNT_MS = 3200;
 
 export function roSays(c: LevelCtx, e: LogEntry): void {
   const cue = cueOf(e, c);
   // Beim Vorspulen wartet das Blatt auf nichts
   const last = c.v.phase === 'end' && !ffwdInLog(c.v.log);
+  const wait = (): void => void (App.holdUntil = Math.max(App.holdUntil, Date.now() + SMALL_MS));
   const say = (m: Msg): void => {
-    if (cue) emit(cue, last ? { ...m, hold: 250 } : m);
+    if (!cue) return;
+    emit(cue, last ? { ...m, hold: 250 } : m);
+    if (!last || cue.level === 'big') return;
+    wait();
+    // Kleine Meldungen erscheinen erst nach dem Zeichnen, das dauert auf langsamen Geräten. Ab da zählt die Zeit
+    setTimeout(wait, 60);
   };
   const spruch = (pot: string, p: string, n?: number): string =>
     p === App.me ? taunt(`${pot}Self`, { n }, e.n) : taunt(`${pot}Other`, { name: nameOf(c.v, p), n }, e.n);
@@ -76,15 +81,16 @@ export function roSays(c: LevelCtx, e: LogEntry): void {
         const here = (): boolean => App.view?.phase === 'end' && App.view.games === c.v.games && App.view.ro?.r === e.r;
         setTimeout(() => here() && sfx('jfail_rm'), e.by ? RO_OUT_MS : 0);
       }
-      const text = e.by ? RO_LINE.roundOver(e.r) : RO_SAY.empty;
-      // Nach Hand-Rommé steht schon die große Meldung da. Der Satz käme erst nach ihr und läge auf dem Blatt
-      if (last && c.v.ro?.res?.hand) return tellCue({ level: 'small', kind: e.k }, { text });
-      const mock = !!stuck && !!cue?.taunt;
-      if (last) App.holdUntil = Math.max(App.holdUntil, Date.now() + (mock ? TAUNT_MS : SMALL_MS));
-      return say({
-        text,
-        ...(mock ? { taunt: spruch('roStuck', stuck, e.pts[stuck]) } : {}),
-      });
+      const m: Msg = {
+        text: e.by ? RO_LINE.roundOver(e.r) : RO_SAY.empty,
+        // Mit Spruch länger, sonst ist er nicht zu lesen
+        ...(stuck && cue?.taunt
+          ? { taunt: spruch('roStuck', stuck, e.pts[stuck]), ...(last ? { ms: 2600 } : {}) }
+          : {}),
+      };
+      // Nach Hand-Rommé käme der Satz erst nach der großen Meldung und hielte das Blatt auf. Die App bekommt ihn weiter
+      if (cue && last && c.v.ro?.res?.hand) return tellCue({ level: cue.level, kind: e.k }, m);
+      return say(m);
     }
   }
 }
