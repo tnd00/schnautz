@@ -807,3 +807,33 @@ for (const [name, l] of Object.entries(ITEMS)) {
     expect(errors.list).toEqual([]);
   });
 }
+
+/* Rücken „Spicker“ in Spicker, Tauschrunde und Rommé */
+for (const [name, l] of Object.entries({ hell: ITEMS.hell, dunkel: { ...LOOKS.dunkel, kr: 'spicker' } }))
+  test(`ruecken ${name}.`, async ({ browser }) => {
+    test.setTimeout(5 * 60_000);
+    const errors = new Errors();
+    const page = await seite(browser, l, errors, 'no-preference');
+    const B: Bericht = {};
+    await hostTable(page, 'Tahna');
+    await fillWithBots(page, 4);
+    await page.evaluate(() => (window.__schnautz!.BOTS.hold = true));
+    await plaetze(page, 'karten', ['spicker', 'vinyl', 'spicker']);
+    for (const g of ['cabo', 'shithead', 'romme'] as const) {
+      await chooseGame(page, g);
+      await startGame(page);
+      await page.waitForTimeout(6000);
+      await expect(page.locator('#table .card.back').first()).toBeVisible();
+      for (const s of [...PHONE, PC]) await bild(page, l, `${name}-ruecken-${g}`, s, B);
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.evaluate(() => {
+        const s = window.__schnautz!;
+        const e = s.act(s.H.st!, s.App.me, { type: 'tolobby' } as Parameters<typeof s.act>[2]);
+        if (e) throw new Error(JSON.stringify(e));
+        s.hostCommit();
+      });
+      await page.waitForTimeout(800);
+    }
+    writeFileSync(`bilder/${name}-ruecken.json`, JSON.stringify(B, null, 1));
+    expect(errors.list).toEqual([]);
+  });
