@@ -2,6 +2,7 @@
  * Vorspulen: Spielen nur noch KIs, drückt der Gastgeber „⏩ Vorspulen“ und die KIs spielen die Partie zügig aus.
  * Hier stehen die Takte als reine Funktionen ohne DOM, `src/net/bots.ts` setzt sie ein. Die Abläufe am Tisch
  * dürfen nicht abreißen, deshalb wartet jeder Zug mindestens, bis der letzte zu sehen war (Animationsboden).
+ * Dazu der Wächter, damit so eine Partie auch endet (`isLoop`).
  */
 import { SC_SHOW } from '../game/constants';
 import { livePlayers, onlyBotsPlaying, unreachable } from '../game/games';
@@ -118,4 +119,28 @@ export function fastOk(st: State, fast: number | null): boolean {
   if (st.phase !== 'end') return false;
   const live = livePlayers(st);
   return live.length > 0 && live.every((p) => p.bot);
+}
+
+/** Je Partie: wie oft die KIs in jeder Lage schon am Zug waren */
+const seen = new WeakMap<State, { games: number; laps: Map<string, number> }>();
+
+/**
+ * Vor jedem Zug einer KI einmal fragen. Bei leerem Stapel ziehen Durak- und Shithead-KIs fast ohne Zufall, ganz selten
+ * drehte sich ihr Endspiel deshalb ohne Ende im Kreis. Ab dem dritten Mal derselben Lage fällt die Karte per Los.
+ * Gezählt wird nur, solange kein Mensch mehr mitspielt.
+ */
+export function isLoop(st: State): boolean {
+  const { sh, dk } = st;
+  const S = st.game === 'shithead' ? sh : st.game === 'durak' ? dk : null;
+  if (!S || S.deck.length || !onlyBotsPlaying(st)) return false;
+  let s = seen.get(st);
+  if (s?.games !== st.games) seen.set(st, (s = { games: st.games, laps: new Map() }));
+  const lap = JSON.stringify(
+    st.game === 'shithead'
+      ? [st.turn, sh?.P, sh?.pile, sh?.rev]
+      : [dk?.P, dk?.table, dk?.att, dk?.def, dk?.take, dk?.done],
+  );
+  const n = (s.laps.get(lap) ?? 0) + 1;
+  s.laps.set(lap, n);
+  return n > 2;
 }

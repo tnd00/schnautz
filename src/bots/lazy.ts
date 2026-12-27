@@ -7,7 +7,7 @@ import type { LazyKind } from '../game/lazy-games';
 import type { Action, Rng, View } from '../game/types';
 import type { BotLevel } from './config';
 
-export type BotDecide = (v: View, rng: Rng | undefined, lvl: BotLevel) => Action | null;
+export type BotDecide = (v: View, rng: Rng | undefined, lvl: BotLevel, loose?: boolean) => Action | null;
 
 /** Auch Spicker und Durak: Die Spiellogik bleibt im Einstieg, die KI kommt mit dem Tisch (src/ui/<spiel>/index.ts) */
 type BotKind = LazyKind | 'cabo' | 'durak';

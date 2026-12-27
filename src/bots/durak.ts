@@ -120,7 +120,7 @@ function suspect(v: View): Card | null {
   return null;
 }
 
-export function botDurak(v: View, rng?: Rng, lvl: BotLevel = 'normal'): Action | null {
+export function botDurak(v: View, rng?: Rng, lvl: BotLevel = 'normal', loose = false): Action | null {
   const D = v.dk;
   if (!D || v.phase !== 'play' || !dkLive(v, v.me)) return null;
   const c = suspect(v);
@@ -166,6 +166,7 @@ export function botDurak(v: View, rng?: Rng, lvl: BotLevel = 'normal'): Action |
   // Angreifen am leeren Tisch
   if (!D.table.length) {
     if (me !== D.att) return null;
+    if (loose) return { type: 'dkattack', idx: [Math.floor(botRand(rng) * hand.length)] };
     return { type: 'dkattack', idx: lowestLead(hand, ts, dkRoom(D)) };
   }
 
