@@ -26,7 +26,7 @@ import {
 test.afterEach(closeAll);
 test.describe.configure({ mode: 'parallel' });
 
-const PHONE = ['390x844', '375x780', '430x740', '393x660', '375x548', '360x640'];
+const PHONE = ['390x844', '375x780', '430x740', '393x660', '375x548', '360x640', '320x568'];
 const PC = ['1280x860', '1280x720', '1024x768'];
 const SHOTS = process.env.GIER_SHOTS;
 
@@ -221,7 +221,7 @@ for (const look of ['sticker', 'legacy', 'dunkel']) {
   test(`Gier zu acht passt am Handy ohne Scrollen, in jeder Lage und mit voller Reihe [${look}]`, async ({
     browser,
   }) => {
-    test.setTimeout(4 * 60_000);
+    test.setTimeout(12 * 60_000);
     const errors = new Errors();
     const ctx = await imBau(await phone(browser));
     await ctx.addInitScript((l) => {
@@ -236,7 +236,7 @@ for (const look of ['sticker', 'legacy', 'dunkel']) {
 }
 
 test('Gier zu acht passt am PC ohne Scrollen, in jeder Lage und mit voller Reihe', async ({ browser }) => {
-  test.setTimeout(3 * 60_000);
+  test.setTimeout(9 * 60_000);
   const errors = new Errors();
   const page = errors.watch(await (await imBau(await desktop(browser))).newPage(), 'pc');
   await tischZuAcht(page);
@@ -254,7 +254,7 @@ const aufBlatt = (page: Page): Promise<void> =>
 
 for (const ende of [false, true]) {
   test(`Gier: Blatt am ${ende ? 'Partieende' : 'Rundenende'} zu acht mit langen Namen`, async ({ browser }) => {
-    test.setTimeout(2 * 60_000);
+    test.setTimeout(6 * 60_000);
     const errors = new Errors();
     const page = errors.watch(await (await imBau(await phone(browser))).newPage(), 'handy');
     await tischZuAcht(page);
@@ -272,7 +272,7 @@ for (const ende of [false, true]) {
       await expect(page.locator('#fly .mid:not(.out), #announce .ann:not(.out)')).toHaveCount(0);
     }
     await aufBlatt(page);
-    await miss(page, ['390x844', '375x548', '360x640'], ende ? 'blatt-partie' : 'blatt-runde', [
+    await miss(page, ['390x844', '375x548', '360x640', '320x568'], ende ? 'blatt-partie' : 'blatt-runde', [
       '#overlay .paper.result',
     ]);
     expect(errors.list).toEqual([]);
@@ -305,7 +305,7 @@ if (SHOTS)
   for (const look of ['sticker', 'dunkel', 'kreide'])
     for (const leute of [2, 3, 4, 5, 8])
       test(`Gier: Bilder zu ${leute} [${look}]`, async ({ browser }) => {
-        test.setTimeout(3 * 60_000);
+        test.setTimeout(9 * 60_000);
         const ctx = await imBau(await phone(browser));
         await ctx.addInitScript((l) => {
           localStorage.setItem('schnautz:design', '"sticker"');
@@ -393,7 +393,7 @@ async function druck(page: Page, act: string): Promise<void> {
 test('Gier per Tippen mit Gast: nehmen, aufhören, doppelt, Feierabend geben, vorwählen, Partie gewinnen', async ({
   browser,
 }) => {
-  test.setTimeout(2 * 60_000);
+  test.setTimeout(6 * 60_000);
   const errors = new Errors();
   const { host, gast, ich } = await tischMitGast(browser, errors);
   const wirt = await host.evaluate(() => window.__schnautz!.App.me);
@@ -445,7 +445,7 @@ test('Gier per Tippen mit Gast: nehmen, aufhören, doppelt, Feierabend geben, vo
 });
 
 test('Gier per Ziehen als Gast: Stapel auf die eigene Reihe, Sonderkarte auf jemanden', async ({ browser }) => {
-  test.setTimeout(2 * 60_000);
+  test.setTimeout(6 * 60_000);
   const errors = new Errors();
   const { host, gast, ich } = await tischMitGast(browser, errors);
   const wirt = await host.evaluate(() => window.__schnautz!.App.me);

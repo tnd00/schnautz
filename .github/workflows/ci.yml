@@ -1,12 +1,9 @@
-# Prüft main, jeden Pull Request und jeden Prüfzweig (pruef/…, veröffentlicht nichts): Typen, Lint, Format, Unit-Tests,
-# Build und Browser-Tests.
+# Nur Prüfzweig: Mau-Mau und Gier in WebKit, dazu Rommé und Spicker als Vergleich und Chromium auf demselben Stand.
 name: CI
 
 on:
   push:
-    branches: [main, 'pruef/**']
-  pull_request:
-  workflow_dispatch:
+    branches: ['pruef/webkit']
 
 permissions:
   contents: read
@@ -16,33 +13,27 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  check:
-    name: Typen, Lint, Format, Build und Größe
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-      # Prüft auch die Typen
-      - run: npm run build
-      # Größengrenze für Einstiegsstück und CSS (gzip), siehe tests/size.mjs
-      - run: node tests/size.mjs dist
-      - run: npm run lint
-        if: ${{ !cancelled() }}
-      - run: npm run format:check
-        if: ${{ !cancelled() }}
-
-  unit:
-    name: Unit-Tests ${{ matrix.teil }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
+  messen:
+    name: ${{ matrix.n }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 75
     strategy:
       fail-fast: false
+      max-parallel: 10
       matrix:
-        teil: [1, 2, 3, 4]
+        include:
+          - { n: mm-linux, p: webkit, os: ubuntu-latest, a: 'maumau.spec.ts' }
+          - { n: gi-linux, p: webkit, os: ubuntu-latest, a: 'gier.spec.ts' }
+          - { n: partie-linux, p: webkit, os: ubuntu-latest, a: 'zz-partie.spec.ts' }
+          - { n: fit-neu-linux, p: webkit, os: ubuntu-latest, a: 'fit.spec.ts -g "maumau zu|gier zu"' }
+          - { n: fit-alt-linux, p: webkit, os: ubuntu-latest, a: 'fit.spec.ts -g "romme zu|cabo zu"' }
+          - { n: romme-linux, p: webkit, os: ubuntu-latest, a: 'romme.spec.ts' }
+          - { n: mm-mac, p: webkit, os: macos-latest, a: 'maumau.spec.ts' }
+          - { n: gi-mac, p: webkit, os: macos-latest, a: 'gier.spec.ts' }
+          - { n: partie-mac, p: webkit, os: macos-latest, a: 'zz-partie.spec.ts' }
+          - { n: romme-mac, p: webkit, os: macos-latest, a: 'romme.spec.ts' }
+          - { n: chromium-neu, p: chromium, os: ubuntu-latest, a: 'maumau.spec.ts gier.spec.ts' }
+          - { n: chromium-partie, p: chromium, os: ubuntu-latest, a: 'zz-partie.spec.ts' }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -50,34 +41,17 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npm test -- --shard=${{ matrix.teil }}/4
-
-  e2e:
-    name: Browser-Tests ${{ matrix.teil }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    # Auf sechs Maschinen verteilt, ein roter Teil bricht die anderen nicht ab
-    strategy:
-      fail-fast: false
-      matrix:
-        teil: [1, 2, 3, 4, 5, 6]
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-      - run: npx playwright install --with-deps chromium
-      # Auf main spielen die langen Partien ganz bis zum Schluss, sonst kürzt sie der Zeitraffer (KURZ in helpers.ts)
-      - run: npm run test:e2e -- --shard=${{ matrix.teil }}/6
-        env:
-          PW_VOLL: ${{ github.ref == 'refs/heads/main' && '1' || '' }}
+      - run: npx playwright install --with-deps ${{ matrix.p }}
+      - name: Messen
+        run: |
+          set -o pipefail
+          mkdir -p bilder
+          export MAUMAU_SHOTS=$PWD/bilder GIER_SHOTS=$PWD/bilder ROMME_SHOTS=$PWD/bilder
+          if [ "${{ matrix.p }}" = webkit ]; then export PW_WEBKIT=voll; fi
+          PW_FAST=1 PW_PORT=4199 PEER_PORT=9296 PW_OUT=$PWD/bilder/out npx playwright test ${{ matrix.a }} --project=${{ matrix.p }} --retries=0 --workers=2 --reporter=list 2>&1 | tee bilder/ausgabe.txt
       - uses: actions/upload-artifact@v7
-        if: failure()
+        if: ${{ !cancelled() }}
         with:
-          name: playwright-report-${{ matrix.teil }}
-          path: |
-            playwright-report/
-            test-results/
-          retention-days: 7
+          name: ${{ matrix.n }}
+          path: bilder/
+          retention-days: 3

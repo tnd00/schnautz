@@ -76,8 +76,13 @@ export default defineConfig({
       : [
           {
             name: 'webkit',
-            use: { ...devices['iPhone 13'], launchOptions: {} },
-            grep: [/@drag\b/, /drag[\w-]*\.spec\.ts/],
+            // Nur Prüfzweig: PW_WEBKIT=voll fährt alle Tests, ihre Kontexte setzen Größe und Touch selbst
+            ...(process.env.PW_WEBKIT === 'voll'
+              ? { use: { ...devices['Desktop Safari'], launchOptions: {} } }
+              : {
+                  use: { ...devices['iPhone 13'], launchOptions: {} },
+                  grep: [/@drag\b/, /drag[\w-]*\.spec\.ts/],
+                }),
           },
         ]),
   ],

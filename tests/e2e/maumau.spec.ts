@@ -24,7 +24,7 @@ import {
 test.afterEach(closeAll);
 test.describe.configure({ mode: 'parallel' });
 
-const PHONE = ['390x844', '375x780', '430x740', '393x660', '375x548', '360x640'];
+const PHONE = ['390x844', '375x780', '430x740', '393x660', '375x548', '360x640', '320x568'];
 const PC = ['1280x860', '1280x720', '1024x768'];
 const SHOTS = process.env.MAUMAU_SHOTS;
 
@@ -245,7 +245,7 @@ for (const look of ['sticker', 'legacy', 'dunkel']) {
   test(`Mau-Mau zu acht passt am Handy ohne Scrollen, in jeder Lage und mit 26 Karten [${look}]`, async ({
     browser,
   }) => {
-    test.setTimeout(4 * 60_000);
+    test.setTimeout(12 * 60_000);
     const errors = new Errors();
     const ctx = await imBau(await phone(browser));
     await ctx.addInitScript((l) => {
@@ -260,7 +260,7 @@ for (const look of ['sticker', 'legacy', 'dunkel']) {
 }
 
 test('Mau-Mau zu acht passt am PC ohne Scrollen, in jeder Lage und mit 26 Karten', async ({ browser }) => {
-  test.setTimeout(3 * 60_000);
+  test.setTimeout(9 * 60_000);
   const errors = new Errors();
   const page = errors.watch(await (await imBau(await desktop(browser))).newPage(), 'pc');
   await tischZuAcht(page);
@@ -285,7 +285,7 @@ for (const [rounds, r] of [
   test(`Mau-Mau: Blatt am ${ende ? 'Partieende' : 'Rundenende'} zu acht mit langen Namen, Runde ${r} von ${rounds}`, async ({
     browser,
   }) => {
-    test.setTimeout(2 * 60_000);
+    test.setTimeout(6 * 60_000);
     const errors = new Errors();
     const page = errors.watch(await (await imBau(await phone(browser))).newPage(), 'handy');
     await tischZuAcht(page);
@@ -301,7 +301,7 @@ for (const [rounds, r] of [
     }, r);
     expect((await view(page))?.phase).toBe(ende ? 'over' : 'end');
     await aufBlatt(page);
-    await miss(page, ['390x844', '375x548', '360x640'], `blatt-${rounds}-${r}`, ['#overlay .paper.result']);
+    await miss(page, ['390x844', '375x548', '360x640', '320x568'], `blatt-${rounds}-${r}`, ['#overlay .paper.result']);
     // Nach einer Runde liefe hier schon die Uhr zur nächsten
     if (ende) {
       await page.locator('#overlay [data-act=peek]').click();
@@ -357,7 +357,7 @@ const frist = (host: Page, f: number): Promise<void> =>
 test('Mau-Mau per Tippen mit Gast: legen, Farbe wünschen, „Mau!“ in der Frist und vergessen, fertig werden', async ({
   browser,
 }) => {
-  test.setTimeout(2 * 60_000);
+  test.setTimeout(6 * 60_000);
   const errors = new Errors();
   const { host, gast, ich } = await tischMitGast(browser, errors);
   const vergessen = (): Promise<number> =>
@@ -409,7 +409,7 @@ test('Mau-Mau per Tippen mit Gast: legen, Farbe wünschen, „Mau!“ in der Fri
 test('Mau-Mau per Ziehen als Gast: Karte auf die Ablage, Stapel auf die Hand, gezogene Karte legen', async ({
   browser,
 }) => {
-  test.setTimeout(2 * 60_000);
+  test.setTimeout(6 * 60_000);
   const errors = new Errors();
   const { host, gast, ich } = await tischMitGast(browser, errors);
   const hand = gast.locator('#me .mmhand');

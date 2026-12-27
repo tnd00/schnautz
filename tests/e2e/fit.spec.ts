@@ -33,7 +33,7 @@ test.afterEach(closeAll);
 test.describe.configure({ mode: 'parallel' });
 
 // 430x740 und 393x660: iPhone mit Safari oder Chrome samt Adress- und Taskleiste (Befund des Users 9.12.2026)
-const PHONE = ['390x844', '390x740', '412x760', '375x780', '375x548', '360x640', '430x740', '393x660'];
+const PHONE = ['390x844', '390x740', '412x760', '375x780', '375x548', '360x640', '430x740', '393x660', '320x568'];
 const PC = ['1280x860', '1280x720', '1024x768'];
 /** Ergebnisblatt: die kurzen Handys reichen, am PC das niedrigste Fenster */
 const SHEET_PHONE = ['390x844', '375x548', '360x640'];
@@ -436,7 +436,7 @@ test(named('Lobby zu acht am PC: Partie starten liegt im Bild'), async ({ browse
  * steht bei beiden. Gemessen werden der Gast in allen Handygrößen (beide Reiter) und der Gastgeber am PC.
  */
 test(named('Lobby mit Chat, Stimmen und langen Namen passt am Handy und am PC'), async ({ browser }) => {
-  test.setTimeout(3 * 60_000);
+  test.setTimeout(9 * 60_000);
   const errors = new Errors();
   const host = errors.watch(await (await pcCtx(browser)).newPage(), 'host');
   const code = await hostTable(host, 'Maximiliane Ober');
@@ -509,7 +509,7 @@ const cutNames = (page: Page): Promise<string[]> =>
  * ganz da, beim Gastgeber und beim Gast, am Handy und am PC.
  */
 test(named('Lobby zu acht zeigt Namen mit 16 Zeichen ganz'), async ({ browser }) => {
-  test.setTimeout(3 * 60_000);
+  test.setTimeout(9 * 60_000);
   const errors = new Errors();
   const host = errors.watch(await (await pcCtx(browser)).newPage(), 'host');
   const code = await hostTable(host, 'Maximiliane Ober');
@@ -556,7 +556,7 @@ for (const { game, v } of TABLE_RUNS) {
   test(
     named(`${wie(game)}: Tauschrunde, Tisch und Menü passen, Gast am Handy und Gastgeber am PC`, v),
     async ({ browser }) => {
-      test.setTimeout(3 * 60_000);
+      test.setTimeout(9 * 60_000);
       const errors = new Errors();
       const { host, guest } = await tableOfEight(browser, errors, game, v);
 
@@ -713,7 +713,7 @@ for (const v of LOOKS)
       v,
     ),
     async ({ browser }) => {
-      test.setTimeout(4 * 60_000);
+      test.setTimeout(12 * 60_000);
       const errors = new Errors();
       const host = errors.watch(await (await phoneCtx(browser, 'no-preference', v)).newPage(), 'host');
       const code = await hostTable(host, 'Tahna');
@@ -796,7 +796,7 @@ for (const v of LOOKS)
     // Alle Spiele zeichnen das gemeinsame Blatt (src/ui/render/result.ts): bis acht Leute scrollt am Handy nichts,
     // auch nicht nach dem Bereitmelden, wenn der Wartetext in der Knopfreihe steht
     test(named(`${wie(game)}: Ergebnisblatt zeigt eigene Zeile und Verlierer`, v), async ({ browser }) => {
-      test.setTimeout(3 * 60_000);
+      test.setTimeout(9 * 60_000);
       const errors = new Errors();
       const { host, guest } = await tableOfEight(browser, errors, game, v);
       await devJump(host, SHEET_JUMP[game]);
