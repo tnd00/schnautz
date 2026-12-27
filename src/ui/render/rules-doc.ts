@@ -91,6 +91,8 @@ export function rulesDoc(game: GameKind, v: View | null): RulesDoc {
 
 export function rulesDocOf(g: GameKind, r: Rules, atTable: boolean): RulesDoc {
   const sections = sectionsOf(g, r).filter((s): s is RulesSection => !!s);
+  const like = LIKE[g];
+  if (like) sections[0].paragraphs.unshift(like);
   if (r.turnSecs) sections.push(sec('Zeitlimit', timeText(g, r)));
   // Auch ohne Uhr, die Sonderregel „Ohne Zeitlimit“ springt hierher
   else
@@ -248,6 +250,14 @@ function timeText(g: GameKind, r: Rules): string {
 
 /** Abschnitte je Spiel, `null` für Abschnitte, die es mit diesen Regeln nicht gibt. */
 type Secs = (RulesSection | null)[];
+
+/**
+ * Erster Satz der Anleitung: woher man das Spiel kennt (Wunsch des Users, 27.12.2026). Fremde Namen stehen nur hier und im
+ * Zwilling, eine Zeile weg und der Satz ist es auch
+ */
+const LIKE: Partial<Record<GameKind, string>> = {
+  gier: 'Wer Flip 7 kennt, ist sofort drin.',
+};
 
 function sectionsOf(g: GameKind, r: Rules): Secs {
   switch (g) {

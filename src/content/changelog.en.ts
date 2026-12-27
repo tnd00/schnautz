@@ -22,6 +22,7 @@ export const CHANGELOG: readonly Release[] = [
       {
         h: 'Tidied up',
         items: [
+          'The rules of Greedy Guts now start by telling you which game you might know it from.',
           'In Last Card and Greedy Guts, the settings now say what happens when your time runs out.',
           'Long game names in the rules now fit on small phones too.',
           'In Rummy, no quip gets in the way of the round sheet any more when someone goes out with a stolen joker.',
