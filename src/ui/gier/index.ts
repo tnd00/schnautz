@@ -18,7 +18,7 @@ import { shitheadCeremony } from '../ceremony';
 import { registerUI } from '../game-ui';
 import type { TableSpec } from '../table/spec';
 import { giPlan } from './ceremony';
-import { giFlights, giShow, giSnap, type GiSnap, giSync } from './fx';
+import { giFlights, giMusic, giShow, giSnap, type GiSnap, giSync } from './fx';
 import { giTap } from './input';
 import { giReset } from './logic';
 import { giSays } from './say';
@@ -46,6 +46,7 @@ registerUI('gier', {
   tap: giTap,
   sync: (_prev, v) => giSync(v),
   show: giShow,
+  music: giMusic,
   snap: giSnap,
   flights: (prev, v, snap) => giFlights(prev, v, snap as GiSnap),
   reset: giReset,

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { loadSamples, sampleStatus } from '../../src/ui/samples';
+import { loadSamples, sampleStatus, startSample } from '../../src/ui/samples';
 
 describe('Aufnahmen laden', () => {
   it('holt beim nächsten Versuch nach, was beim ersten Mal nicht ankam', async () => {
@@ -24,5 +24,24 @@ describe('Aufnahmen laden', () => {
     loadSamples(ac);
     await vi.waitFor(() => expect(sampleStatus().loaded).toBe(sampleStatus().total), slow);
     vi.unstubAllGlobals();
+  });
+
+  it('ohne Tempo streuen nur die häufigen Klänge, mit Tempo keiner', () => {
+    const src = { playbackRate: { value: 0 }, connect: vi.fn(), start: vi.fn() };
+    const ac = {
+      currentTime: 0,
+      createBufferSource: () => src,
+      createGain: () => ({ gain: { value: 0 }, connect: vi.fn() }),
+    } as unknown as AudioContext;
+    const tempo = (name: 'card' | 'knock', rate?: number): number => {
+      expect(startSample(ac, name, {} as AudioNode, 1, 0, false, rate)).not.toBeNull();
+      return src.playbackRate.value;
+    };
+    const zufall = vi.spyOn(Math, 'random').mockReturnValue(0.75);
+    expect(tempo('card')).toBeCloseTo(1.02);
+    expect(tempo('card', 1)).toBe(1);
+    expect(tempo('card', 2)).toBe(2);
+    expect(tempo('knock')).toBe(1);
+    zufall.mockRestore();
   });
 });

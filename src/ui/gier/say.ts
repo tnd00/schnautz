@@ -1,6 +1,6 @@
 /*
  * Gier: Ansagen und Sprüche am Tisch über emit, die Stufe sagt cueOf (src/ui/levels.ts). Karten sieht und hört man nur
- * (fx.ts). Am Partieende nennt hier nichts Punkte oder den Krümel.
+ * (fx.ts, klang.ts). Am Partieende nennt hier nichts Punkte oder den Krümel.
  */
 import { giOf } from '../../game/gier';
 import { giKey, giKind } from '../../game/gier-karten';
@@ -13,6 +13,7 @@ import { emit, holdForSmall, type Msg } from '../feedback';
 import { nameOf } from '../helpers';
 import { cueOf, type LevelCtx, SAY } from '../levels';
 import { taunt } from '../taunts';
+import { KLANG } from './klang';
 import { isFull } from './logic';
 
 const no = (c: string): number => Number(giKey(c).slice(1));
@@ -42,7 +43,7 @@ export function giSays(c: LevelCtx, e: LogEntry): void {
       return say({
         ...{ text, title: GI_SAY.bust, sub: esc(text), icon: '💥', tone: 'red' as const, ms: 1500 },
         taunt: spruch('giFutsch', e.p, no(e.c)),
-        ...(e.p === App.me ? { me: true as const, sfx: 'jfail_rm' as const } : {}),
+        ...(e.p === App.me ? { me: true as const, sfx: KLANG.futsch } : {}),
       });
     }
     case 'gisave':
@@ -62,6 +63,7 @@ export function giSays(c: LevelCtx, e: LogEntry): void {
     case 'gistop':
       return say({
         ...{ pid: e.p, ...GI_SAY.stops(e.pts) },
+        ...(KLANG.satt ? { sfx: KLANG.satt } : {}),
         taunt:
           e.p !== App.me && e.pts < SAY.giFrueh
             ? taunt('giFrueh', { name: nameOf(c.v, e.p), n: e.pts }, e.n)
@@ -76,7 +78,7 @@ export function giSays(c: LevelCtx, e: LogEntry): void {
     case 'giall':
       return say({
         ...{ pid: e.p, ...GI_SAY.alls, title: GI_SAY.all, sub: esc(GI_SAY.allSub) },
-        ...{ icon: '🏆', tone: 'gold' as const, ms: 1900, taunt: spruch('giSieben', e.p), sfx: 'jout_rm' as const },
+        ...{ icon: '🏆', tone: 'gold' as const, ms: 1900, taunt: spruch('giSieben', e.p), sfx: KLANG.alle },
       });
     case 'giscore':
       return say({ text: e.all ? GI_LINE.roundOver(e.r) : GI_SAY.nobody });

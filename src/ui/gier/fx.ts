@@ -2,30 +2,64 @@
  * Gier: Karten gleiten vom Stapel an ihren Platz, und bevor eine doppelte Zahl ihre Folge zeigt, liegt sie erst da
  * (Zwischenbilder aus src/game/gier-show.ts). Meldungen stehen in ./say.ts, sie kommen nach dem letzten Bild.
  */
+import { giNums, giOf } from '../../game/gier';
 import { giFrames } from '../../game/gier-show';
+import type { GiState } from '../../game/gier-typen';
 import type { LogEntry, View } from '../../game/types';
 import { App, watch } from '../app';
 import { $opt, reduceMotion } from '../dom';
 import { turnId } from '../helpers';
 import { render } from '../render/index';
-import { sfxCalm } from '../sound';
+import type { GameUI } from '../game-ui';
+import { musicSync, sfx } from '../sound';
 import { dragLanded } from '../table/drag';
 import { giAuto } from './input';
-import { GI, preStep } from './logic';
+import { giTones, KLANG } from './klang';
+import { GI, late, preStep, shown } from './logic';
 
 /** Wo jede offene Karte gerade liegt, nach ihrer Kennung */
 export type GiSnap = Map<string, DOMRect>;
 
 const MS = 380;
+/** Abstand, wenn ein Schub mehrere verschiedene Töne bringt */
+const TONE_GAP = 110;
 const cards = (): HTMLElement[] => Array.from(document.querySelectorAll<HTMLElement>('#table .gic[data-fk]'));
 
 export const giSnap = (): GiSnap => new Map(cards().map((el) => [el.dataset.fk!, el.getBoundingClientRect()]));
+
+/** Was von `a` nach `b` neu liegt, klingt, danach hört die Musik auf den neuen Stand */
+function giHear(a: GiState | undefined, b: GiState | undefined): void {
+  if (b)
+    giTones(a, b).forEach((t, i) => {
+      const play = (): void => void sfx(t.s, 1, t.rate);
+      if (i) setTimeout(play, i * TONE_GAP);
+      else play();
+    });
+  musicSync();
+}
+
+/**
+ * Musik (GameUI.music): Nach dem eigenen „Futsch“ ist bis zur nächsten Runde Ruhe, die Trommel schlägt für die Person am
+ * Zug, ab ihrer dritten Zahl
+ */
+export const giMusic: NonNullable<GameUI['music']> = (v0) => {
+  const v = shown(v0);
+  const P = giOf(v)?.P;
+  // Solange die entscheidende Karte liegt, schlägt sie weiter für die Person, die sie bekam
+  const who = GI.show ? turnId(GI.show.prev) : v.phase === 'play' ? turnId(v) : '';
+  const S = who ? P?.[who] : undefined;
+  const { trommel } = KLANG;
+  const gain = S?.s === 'in' ? trommel?.gain[Math.min(giNums(S).length, 6) - 3] : undefined;
+  return {
+    still: P?.[App.me]?.s === 'bust' && (v.phase === 'play' || v.phase === 'end' || late(v)),
+    ...(who && trommel && gain ? { drum: { name: trommel.name, gain, who } } : {}),
+  };
+};
 
 /** Neue Karten kommen vom Stapel, verschenkte von dort, wo sie lagen */
 export function giFly(from: GiSnap | null): void {
   if (!from) return;
   const els = cards();
-  if (els.some((el) => !from.has(el.dataset.fk!))) sfxCalm('card', 150);
   if (reduceMotion()) return;
   const deck = $opt('#center [data-k="deck"]')?.getBoundingClientRect();
   // Losgelassen startet die Karte dort, wo der Finger sie ließ
@@ -55,6 +89,7 @@ export function giSync(v: View): void {
 /** Nach dem Zeichnen (GameUI.flights) */
 export function giFlights(prev: View, v: View, snap: GiSnap | null): void {
   if (prev.games === v.games) giFly(snap);
+  giHear(giOf(prev), giOf(v));
   setTimeout(giAuto);
 }
 
@@ -74,6 +109,7 @@ export function giShow(prev: View, v: View, fresh: LogEntry[]): { ms: number; st
     ms: frames.reduce((ms, f) => ms + f.ms, 0),
     start: () => {
       giFly(before);
+      giHear(giOf(prev), frames[0].gi);
       let at = 0;
       frames.slice(0, -1).forEach((f, k) => {
         at += f.ms;
@@ -85,6 +121,7 @@ export function giShow(prev: View, v: View, fresh: LogEntry[]): { ms: number; st
           render();
           watch.table?.();
           giFly(old);
+          giHear(f.gi, frames[k + 1].gi);
         }, at);
       });
     },
@@ -95,6 +132,7 @@ export function giShow(prev: View, v: View, fresh: LogEntry[]): { ms: number; st
       // Gleich nach dem Ende zeichnet der Tisch den neuen Stand
       setTimeout(() => {
         if (App.view === v) giFly(old);
+        giHear(show.frames.at(-1)?.gi, giOf(v));
         giAuto();
       });
     },
