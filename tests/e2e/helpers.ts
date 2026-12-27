@@ -13,11 +13,28 @@ import { overlapFindings } from './overlap';
 /** Startseite mit lokalem PeerServer und ohne STUN (siehe playwright.config.ts, Port per PEER_PORT). */
 export const START = `./?peerhost=127.0.0.1&peerport=${process.env.PEER_PORT ?? 9000}&noice=1`;
 
+/** Was die Wache (src/native/klemmt.ts) in diesem Test meldete. Sie schreibt in die Konsole, das überlebt Neuladen */
+const KLEMMT: string[] = [];
+const horcht = new WeakSet<Browser>();
+
+/** Alle Fenster dieses Browsers abhören, auch künftige und solche, die der Test selbst wieder schließt */
+function horch(browser: Browser | null): void {
+  if (!browser || horcht.has(browser)) return;
+  horcht.add(browser);
+  const auf = (c: BrowserContext): void =>
+    void c.on('console', (m) => {
+      if (m.text().startsWith('Klemmt:')) KLEMMT.push(m.text());
+    });
+  browser.contexts().forEach(auf);
+  browser.on('context', auf);
+}
+
 /** Sammelt Fehler aus allen Seiten eines Tests, damit der Test am Ende darauf prüfen kann. */
 export class Errors {
   readonly list: string[] = [];
 
   watch(page: Page, label: string): Page {
+    horch(page.context().browser());
     page.on('pageerror', (e) => this.list.push(`[${label}] ${e.message}`));
     page.on('console', (m) => {
       if (m.type() === 'error') this.list.push(`[${label}] console: ${m.text()}`);
@@ -32,10 +49,14 @@ export class Errors {
 
 /**
  * Nach jedem Test alle Fenster schließen. Sonst spielen die Partien früherer Tests im selben Browser weiter und
- * bremsen die späteren aus. In jeder Spec-Datei: test.afterEach(closeAll).
+ * bremsen die späteren aus. In jeder Spec-Datei: test.afterEach(closeAll). Meldete die Wache einen klemmenden Tisch,
+ * wird der Test hier rot.
  */
 export async function closeAll({ browser }: { browser: Browser }): Promise<void> {
+  horch(browser);
   await Promise.all(browser.contexts().map((c) => c.close().catch(() => undefined)));
+  const k = KLEMMT.splice(0);
+  if (k.length) throw new Error(`Die Wache schlug an (src/native/klemmt.ts):\n${k.join('\n')}`);
 }
 
 /**
@@ -50,10 +71,12 @@ export function presetAt(origin: string): { storageState?: BrowserContextOptions
 }
 
 export async function desktop(browser: Browser): Promise<BrowserContext> {
+  horch(browser);
   return browser.newContext({ viewport: { width: 1280, height: 860 } });
 }
 
 export async function phone(browser: Browser): Promise<BrowserContext> {
+  horch(browser);
   return browser.newContext({
     viewport: { width: 390, height: 844 },
     deviceScaleFactor: 2,

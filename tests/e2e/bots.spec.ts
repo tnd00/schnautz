@@ -43,3 +43,28 @@ test('Schnautz gegen zwei KI-Gegner', async ({ browser }) => {
   await waitForPhase(host, ['choose', 'play', 'over'], 30_000);
   expect(errors.list).toEqual([]);
 });
+
+test('Bleibt die KI stehen, schlägt die Wache an und macht den Test rot', async ({ browser }) => {
+  const host = new Errors().watch(await (await desktop(browser)).newPage(), 'host');
+  await hostTable(host, 'Tahna');
+  await host.click('[data-act=addbot]');
+  await host.click('[data-act=addbot]');
+  await expect.poll(() => playerCount(host)).toBe(3);
+  await host.evaluate(() => {
+    const s = window.__schnautz!;
+    // Ein geplanter Zug, der nie kommt: botTick hält ihn für geplant und wartet
+    setInterval(() => {
+      if (s.BOTS.timer) clearTimeout(s.BOTS.timer);
+    }, 50);
+    s.act(s.H.st!, s.App.me, { type: 'game', game: 'durak' });
+    s.act(s.H.st!, s.App.me, { type: 'start' });
+    // Eröffnen soll sicher eine KI
+    const st = s.H.st!;
+    const ki = st.players.filter((p) => p.bot).map((p) => p.id);
+    [st.dk!.att, st.dk!.def] = [ki[0], ki[1]];
+    st.turn = st.players.findIndex((p) => p.id === ki[0]);
+    s.hostCommit();
+  });
+  await host.waitForEvent('console', { predicate: (m) => m.text().startsWith('Klemmt: ki'), timeout: 60_000 });
+  await expect(closeAll({ browser })).rejects.toThrow('Klemmt: ki');
+});

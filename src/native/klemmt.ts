@@ -13,7 +13,6 @@ import { BOTS } from '../net/bots';
 import { G } from '../net/guest';
 import { H } from '../net/host';
 import { App, watch } from '../ui/app';
-import { dlog } from '../ui/devlog';
 import { TABLE_ACT } from '../ui/reject-show';
 
 export type KlemmtArt = 'ki' | 'zug' | 'fehler';
@@ -107,7 +106,7 @@ export function fehlerText(e: unknown): string | null {
   return was.slice(0, 300 - wo.length) + wo;
 }
 
-/** Beginnt zu wachen. `melde` bekommt jedes Ereignis, dlog schreibt es in jedem Fall mit */
+/** Beginnt zu wachen. `melde` bekommt jedes Ereignis, in der Konsole steht es in jedem Fall */
 export function wache(melde: (k: Klemmt) => void): void {
   const ki = new Stand(KI_MS);
   const zug = new Stand(ZUG_MS);
@@ -116,7 +115,8 @@ export function wache(melde: (k: Klemmt) => void): void {
   let fehler = false;
 
   const sag = (art: KlemmtArt, sekunden: number, text?: string): void => {
-    dlog('err', `Klemmt: ${art}, ${sekunden} s`);
+    // Landet auch im Protokoll des Dev-Menüs (devlog.ts)
+    console.warn(`Klemmt: ${art}, ${sekunden} s${text ? `, ${text}` : ''}`);
     melde({ e: 'klemmt', art, sekunden, ...(text ? { fehler: text } : {}) });
   };
 
