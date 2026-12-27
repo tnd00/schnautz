@@ -22,10 +22,15 @@ jobs:
       max-parallel: 12
       matrix:
         include:
-          - { n: mm-webkit, p: webkit, os: ubuntu-latest, g: 'host', alt: '', a: 'maumau.spec.ts' }
-          - { n: mm-webkit-wirt, p: webkit, os: ubuntu-latest, g: 'gast', alt: '', a: 'maumau.spec.ts -g "mit Gast|als Gast"' }
-          - { n: mm-chromium, p: chromium, os: ubuntu-latest, g: '', alt: '', a: 'maumau.spec.ts' }
-          - { n: vorspulen, p: chromium, os: ubuntu-latest, g: '', alt: '', a: 'bots.spec.ts' }
+          - { n: en-mm-lagen, p: webkit, os: ubuntu-latest, g: '', alt: '', a: 'maumau.spec.ts -g "Handy|Blatt"' }
+          - { n: en-gi-lagen, p: webkit, os: ubuntu-latest, g: '', alt: '', a: 'gier.spec.ts -g "Handy|Blatt|wenigen"' }
+          - { n: en-gi-bilder, p: webkit, os: ubuntu-latest, g: '', alt: '', a: 'gier.spec.ts -g "Bilder zu (2|8) .(sticker|dunkel)"' }
+          - { n: en-regeln, p: webkit, os: ubuntu-latest, g: '', alt: '', a: 'zz-englisch.spec.ts -g Englisch' }
+          - { n: en-partie-mm-390, p: webkit, os: ubuntu-latest, g: '', alt: '', a: 'zz-partie.spec.ts -g "maumau zu . bei 390"' }
+          - { n: en-partie-mm-320, p: webkit, os: ubuntu-latest, g: '', alt: '', a: 'zz-partie.spec.ts -g "maumau zu . bei 320"' }
+          - { n: en-partie-gi-390, p: webkit, os: ubuntu-latest, g: '', alt: '', a: 'zz-partie.spec.ts -g "gier zu . bei 390"' }
+          - { n: en-partie-gi-320, p: webkit, os: ubuntu-latest, g: '', alt: '', a: 'zz-partie.spec.ts -g "gier zu . bei 320"' }
+          - { n: en-chromium, p: chromium, os: ubuntu-latest, g: '', alt: '', a: 'zz-englisch.spec.ts maumau.spec.ts gier.spec.ts -g "Englisch|dunkel|Blatt|zweit passt"' }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -43,7 +48,10 @@ jobs:
           mkdir -p bilder
           export MAUMAU_SHOTS=$PWD/bilder GIER_SHOTS=$PWD/bilder PW_GEGEN=${{ matrix.g }}
           if [ "${{ matrix.p }}" = webkit ]; then export PW_WEBKIT=voll; fi
-          PW_FAST=1 PW_PORT=4199 PEER_PORT=9296 PW_OUT=$RUNNER_TEMP/out npx playwright test ${{ matrix.a }} --project=${{ matrix.p }} --retries=0 --workers=2 --reporter=list 2>&1 | tee bilder/ausgabe.txt
+          PW_LANG=en PW_FAST=1 PW_PORT=4199 PEER_PORT=9296 PW_OUT=$RUNNER_TEMP/out npx playwright test ${{ matrix.a }} --project=${{ matrix.p }} --retries=0 --workers=2 --reporter=list 2>&1 | tee bilder/ausgabe.txt
+      - name: Bilder auf Bögen legen
+        if: ${{ !cancelled() }}
+        run: BOGEN=1 MAUMAU_SHOTS=$PWD/bilder PW_FAST=1 PW_PORT=4199 PEER_PORT=9296 npx playwright test zz-englisch.spec.ts -g Bogen --project=chromium --retries=0 --reporter=list || true
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:

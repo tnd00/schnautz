@@ -217,17 +217,20 @@ const LAGEN: [name: string, lage: Lage, da: string][] = [
   ['hand', { hand: ['HK'], bis: 26, pile: ['C7', 'S9', 'H9'] }, '#me .mmhand .card:nth-of-type(26)'],
 ];
 
-async function tischZuAcht(page: Page): Promise<void> {
+async function tischZuAcht(page: Page, leute = 8): Promise<void> {
   await hostTable(page, 'Tahna');
   await chooseGame(page, 'maumau');
-  await fillWithBots(page, 8);
+  await fillWithBots(page, leute);
   await page.evaluate(() => void (window.__schnautz!.BOTS.hold = true));
   await startGame(page);
   await expect(page.locator('#table[data-game=maumau] .mmhand .card').first()).toBeVisible({ timeout: 15_000 });
 }
 
 async function missLagen(page: Page, sizes: string[], label: string): Promise<void> {
+  const zwei = (await page.locator('#opps > .opp').count()) === 1;
   for (const [name, lage, da] of LAGEN) {
+    // 26 Karten gibt es zu zweit nicht, 32 sind im Spiel
+    if (zwei && name === 'hand') continue;
     await stelle(page, { ...lage, hart: true, regeln: { rounds: 3, nine: true, eight: true, stack: true } });
     // Zwei andere tragen ein Etikett, sonst fehlte dieser Fall an den Kacheln
     await page.evaluate(() => {
@@ -260,6 +263,13 @@ for (const look of ['sticker', 'legacy', 'dunkel']) {
     expect(errors.list).toEqual([]);
   });
 }
+
+test('Mau-Mau zu zweit passt am Handy, in jeder Lage', async ({ browser }) => {
+  test.setTimeout(9 * 60_000);
+  const page = await (await imBau(await phone(browser))).newPage();
+  await tischZuAcht(page, 2);
+  await missLagen(page, ['390x844', '320x568'], 'zwei-sticker');
+});
 
 test('Mau-Mau zu acht passt am PC ohne Scrollen, in jeder Lage und mit 26 Karten', async ({ browser }) => {
   test.setTimeout(9 * 60_000);

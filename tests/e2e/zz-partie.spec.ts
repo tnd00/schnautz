@@ -5,6 +5,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { giAll } from '../../src/game/gier-karten';
 import { stelleLage, type Lage as GiLage } from './gier-lage';
+import { bericht, wache } from './zz-textwache';
 import { drag, dragIdle, dragReady, GUARD_MS, tap } from './drag';
 import {
   chooseGame,
@@ -55,10 +56,23 @@ const lage = (page: Page): Promise<Lage> =>
     };
   });
 
+const EN = process.env.PW_LANG === 'en';
 for (const game of ['maumau', 'gier'] as const)
-  for (const leute of [2, 8]) {
+  for (const [leute, breite] of EN
+    ? [
+        [2, 390],
+        [8, 390],
+        [2, 320],
+        [8, 320],
+      ]
+    : [
+        [2, 390],
+        [8, 390],
+      ]) {
     const dunkel = leute === 8;
-    test(`Partie ${game} zu ${leute} über die Oberfläche [${dunkel ? 'dunkel' : 'hell'}]`, async ({ browser }) => {
+    test(`Partie ${game} zu ${leute} bei ${breite} über die Oberfläche [${dunkel ? 'dunkel' : 'hell'}]`, async ({
+      browser,
+    }) => {
       test.setTimeout(20 * 60_000);
       const errors = new Errors();
       const ctx = await phone(browser);
@@ -66,10 +80,43 @@ for (const game of ['maumau', 'gier'] as const)
         localStorage.setItem('schnautz:allgames', 'true');
         if (d) localStorage.setItem('schnautz:theme', '"dark"');
       }, dunkel);
+      if (EN) await wache(ctx);
       const page = errors.watch(await ctx.newPage(), 'handy');
+      if (EN) {
+        // Ein Bild je neuer Meldung, gleich wenn sie steht
+        const da = new Set<string>();
+        await page.exposeFunction('__meldung', async (t: string) => {
+          const k = t.replace(/\d+/g, '#').replace(/^\S+ /, '');
+          if (!SHOTS || da.has(k) || da.size >= 24) return;
+          da.add(k);
+          await page
+            .screenshot({ path: `${SHOTS}/meld-${game}-${leute}-${breite}-${String(da.size).padStart(2, '0')}.png` })
+            .catch(() => undefined);
+        });
+        await page.addInitScript(() =>
+          addEventListener('DOMContentLoaded', () =>
+            new MutationObserver((ms) => {
+              for (const m of ms)
+                for (const n of m.addedNodes)
+                  if (
+                    n instanceof HTMLElement &&
+                    n.closest('#fly, #announce') &&
+                    !n.matches('.card, .gic') &&
+                    !n.querySelector('.card, .gic') &&
+                    n.textContent
+                  )
+                    setTimeout(
+                      () => void (window as unknown as { __meldung: (t: string) => void }).__meldung(n.textContent!),
+                      350,
+                    );
+            }).observe(document.body, { childList: true, subtree: true }),
+          ),
+        );
+      }
       await hostTable(page, 'Tahna');
       await chooseGame(page, game);
       await fillWithBots(page, leute);
+      if (breite === 320) await page.setViewportSize({ width: 320, height: 568 });
       await quickBots(page);
       await startGame(page);
       await dragReady(page);
@@ -82,7 +129,7 @@ for (const game of ['maumau', 'gier'] as const)
       const bild = async (name: string): Promise<void> => {
         if (!SHOTS || gesehen.has(name)) return;
         gesehen.add(name);
-        await page.screenshot({ path: `${SHOTS}/partie-${game}-${leute}-${name}.png` });
+        await page.screenshot({ path: `${SHOTS}/partie-${game}-${leute}-${breite}-${name}.png` });
       };
       /** Führt eine Eingabe aus und wartet, bis der Stand weitergeht */
       const mach = async (name: string, f: () => Promise<unknown>): Promise<void> => {
@@ -232,6 +279,7 @@ for (const game of ['maumau', 'gier'] as const)
       console.log(
         `PARTIE ${game} zu ${leute}: ${runden + 1} Runden ${JSON.stringify(zahl)} verloren ${JSON.stringify(verloren)} Funde ${JSON.stringify(funde)}`,
       );
+      if (EN) expect.soft(await bericht(page, `${game}-${leute}-${breite}`), 'Texte').toEqual([]);
       expect.soft(verloren, 'Eingaben ohne Wirkung').toEqual([]);
       expect.soft(funde, 'Layout').toEqual({});
       expect.soft(errors.list).toEqual([]);
