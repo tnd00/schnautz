@@ -389,6 +389,11 @@ describe('Mau-Mau am nativen Tisch', () => {
     });
     expect(plaetze(s)[0].wert).toMatchObject({ art: 'punkte', zahl: 18, text: '18 Punkte' });
     expect(s.drehung).toBeUndefined();
+    // Wer dann dran ist, liest trotzdem, was passt (W6)
+    expect(blick(st, 'p2').status).toMatchObject({
+      text: 'Du bist dran.',
+      unter: 'Pik oder Acht, sonst zieh eine Karte.',
+    });
   });
 
   it('„Mau!“ geht vorher und in der Frist, auch wenn jemand anderes dran ist', () => {
@@ -419,6 +424,7 @@ describe('Mau-Mau am nativen Tisch', () => {
   });
 
   it('Meldungen: keine „0 Karten“, und „gleich noch mal dran“ liest nur, wer mitspielt', () => {
+    let spruch: string | undefined;
     const sagt = (st: State, ich: string, k: string): string => {
       zeige(structuredClone(sicht(st, ich)), ich);
       net.emit.mockClear();
@@ -426,12 +432,19 @@ describe('Mau-Mau am nativen Tisch', () => {
       const e = v.log.filter((x) => x.k === k).pop()!;
       // Die Stufe kann ein Spruch heben, gemeldet wird in jedem Fall
       mmSays({ v, prev: v, fresh: [e], me: ich } as never, e);
-      const m = net.emit.mock.calls.at(-1)?.[1] as { text: string } | undefined;
+      const m = net.emit.mock.calls.at(-1)?.[1] as { text: string; taunt?: string } | undefined;
+      spruch = m?.taunt;
       return m?.text ?? '';
     };
     const leer = lage(['HK C10', 'H10 SD', 'D9 DA'], { pile: 'H7', deck: '', pen: 2 });
     ok(leer, { type: 'mmdraw' });
     expect(sagt(leer, 'p1', 'mmdraw')).toBe('hat Glück, es gibt keine Karten mehr zum Ziehen');
+    // Die Sprüche zur Sieben sagen „zwei“, also nur bei genau zwei (W7)
+    expect(spruch).toBeUndefined();
+    const voll = lage(['HK C10', 'H10 SD', 'D9 DA'], { pile: 'H7', pen: 2 });
+    ok(voll, { type: 'mmdraw' });
+    expect(sagt(voll, 'p1', 'mmdraw')).toBe('zieht 2 Karten');
+    expect(spruch).toBeTruthy();
     const zwei = lage(['H8 CK CA', 'S7 CD']);
     zwei.phase = 'lobby';
     expect(addPlayer(zwei, 'z', 'Zoe')).toBeNull();

@@ -61,7 +61,12 @@ export function mmSays(c: LevelCtx, e: LogEntry): void {
         ...(chain
           ? { title: MM_SAY.chain(e.cnt), sub: whole(c.v, e.p, m), icon: '🃏', tone: 'red' as const, ms: 1700 }
           : {}),
-        taunt: chain ? spruch('mmChain', e.p, { n: e.cnt }) : spruch('mmSeven', e.p, {}, 'Me'),
+        // Die Sprüche zur Sieben sagen „zwei“, bei leerem Stapel können es weniger sein
+        taunt: chain
+          ? spruch('mmChain', e.p, { n: e.cnt })
+          : e.cnt === 2
+            ? spruch('mmSeven', e.p, {}, 'Me')
+            : undefined,
       });
     }
     case 'mmsit': {

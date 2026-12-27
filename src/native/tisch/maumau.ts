@@ -216,11 +216,12 @@ function build(v: View): Built {
     }),
   });
   if (turns(v)) b.szene.drehung = v.mm!.rev ? -1 : 1;
-  // Unter dem Farbschild steht, wer sich was wünscht, sonst im gewöhnlichen Zug, was passt. Besonderes steht im Hinweis
+  // Unter dem Farbschild steht, wer sich was wünscht, sonst im gewöhnlichen Zug, was passt. Besonderes steht im Hinweis,
+  // und wer aussetzt, sagt schon das Etikett am Platz
   if (v.phase === 'play' && myTurn(v)) {
     const st = { ...(b.szene.status as J) };
     delete st.unter;
-    const unter = mmNews(v) || (hint ? '' : mmNote(v));
+    const unter = v.mm!.wish ? mmNews(v) : hint ? '' : mmNote(v);
     b.szene.status = unter ? { ...st, unter } : st;
   }
   return b;
