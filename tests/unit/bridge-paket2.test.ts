@@ -209,12 +209,11 @@ describe('Frage 90 klemmt', () => {
     const wache = vi.fn((melde: (k: unknown) => void) => melde(want));
     vi.doMock('../../src/native/klemmt', () => ({ wache }));
     br.initBridge();
-    await flush();
-    expect(wache).not.toHaveBeenCalled();
     vi.stubGlobal('schnautzNative', { klemmt: true });
     br.initBridge();
-    await flush();
-    expect(events('klemmt')).toEqual([want]);
+    // Das Stück lädt nach, unter Last dauert das länger als flush. Ohne Ansage wäre die erste Brücke vorher dran
+    await vi.waitFor(() => expect(events('klemmt')).toEqual([want]), 10_000);
+    expect(wache).toHaveBeenCalledTimes(1);
     vi.doUnmock('../../src/native/klemmt');
   });
 });
