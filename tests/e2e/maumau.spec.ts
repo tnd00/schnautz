@@ -284,6 +284,7 @@ test('Mau-Mau zu acht passt am PC ohne Scrollen, in jeder Lage und mit 26 Karten
   expect(errors.list).toEqual([]);
 });
 
+type Gesehen = { alle: string[]; beides: string[] };
 const blatt = (page: Page) => page.locator('#overlay .paper.result');
 /** Ein Tipp überspringt die Zeremonie */
 const aufBlatt = (page: Page): Promise<void> =>
@@ -309,10 +310,14 @@ for (const [rounds, r] of [
     await stelle(page, { hand: ['HK'], andere: [7, 8], pile: ['H9'], regeln: { rounds }, hart: true });
     await page.evaluate((r) => {
       // Merkt sich jede Meldung, die zugleich mit dem Blatt dasteht
-      const beides: string[] = ((window as unknown as { __beides: string[] }).__beides = []);
+      const M: Gesehen = ((window as unknown as { __m: Gesehen }).__m = { alle: [], beides: [] });
       new MutationObserver(() => {
-        const m = document.querySelector('#fly .mid:not(.out), #announce .ann:not(.out)');
-        if (m && document.querySelector('#overlay .paper.result')) beides.push(m.textContent ?? '');
+        for (const m of document.querySelectorAll('#fly .mid:not(.out), #announce .ann:not(.out)')) {
+          const t = m.textContent?.trim();
+          if (!t) continue;
+          if (!M.alle.includes(t)) M.alle.push(t);
+          if (document.querySelector('#overlay .paper.result') && !M.beides.includes(t)) M.beides.push(t);
+        }
       }).observe(document.body, { childList: true, subtree: true });
       const s = window.__schnautz!;
       const st = s.H.st!;
@@ -320,13 +325,21 @@ for (const [rounds, r] of [
       const e = s.act(st, s.App.me, { type: 'mmplay', card: 'HK' });
       if (e) throw new Error(JSON.stringify(e));
       s.hostCommit();
+      // Wie ein langsames Gerät: Kleine Meldungen kommen erst, wenn das Zeichnen fertig ist
+      for (const bis = performance.now() + 900; performance.now() < bis;);
     }, r);
     expect((await view(page))?.phase).toBe(ende ? 'over' : 'end');
     if (!ende) {
       // Erst die Meldung, dann das Blatt, nie beides
       await expect(blatt(page)).toBeVisible({ timeout: 8000 });
-      await page.waitForTimeout(500);
-      expect(await page.evaluate(() => (window as unknown as { __beides: string[] }).__beides)).toEqual([]);
+      await page.waitForTimeout(2000);
+      const m = await page.evaluate(() => (window as unknown as { __m: Gesehen }).__m);
+      expect(m.alle, 'keine kleine Meldung gesehen').toContainEqual(
+        expect.stringMatching(/keine Karten mehr|out of cards/),
+      );
+      expect(m.beides, `gesehen: ${m.alle.join(' | ')}`).toEqual([]);
+      // Sonst beginnt beim Messen auf einem langsamen Rechner schon die nächste Runde
+      await page.evaluate(() => void (window.__schnautz!.H.st!.phase = 'over'));
     }
     await aufBlatt(page);
     await miss(page, ['390x844', '375x548', '360x640'], `blatt-${rounds}-${r}`, ['#overlay .paper.result']);
