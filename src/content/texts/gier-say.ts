@@ -75,14 +75,37 @@ export const GI_LINE = {
 };
 
 /** Meldungen am Tisch, `name` null: ich */
+type Tut = 'heim' | 'drei' | 'schwein';
+
+/** Wer wem eine Sonderkarte gibt, null: ich. `self`: an sich selbst */
+function gives(from: string | null, to: string | null, self: boolean, tut: Tut): string {
+  if (self) {
+    const own = { heim: 'Feierabend', drei: 'Nachschlag', schwein: 'ein Schwein' }[tut];
+    return from === null ? `Du nimmst dir selbst ${own}.` : `${from} nimmt sich selbst ${own}.`;
+  }
+  const what = {
+    heim: 'gibst|gibt|Feierabend',
+    drei: 'gibst|gibt|Nachschlag',
+    schwein: 'schenkst|schenkt|ein Schwein',
+  };
+  const [du, er, karte] = what[tut].split('|');
+  return `${from === null ? `Du ${du}` : `${from} ${er}`} ${to ?? 'dir'} ${karte}.`;
+}
+
 export const GI_SAY = {
-  deal: 'Alle bekommen eine Karte.',
   begins: { text: 'fängt an', mine: 'fängst an' },
+  fulls: { text: 'ist randvoll', mine: 'bist randvoll' },
+  gives,
+  stops: (n: number): { text: string; mine: string } => ({
+    text: n === 1 ? 'ist satt mit einem Punkt' : `ist satt mit ${n} Punkten`,
+    mine: n === 1 ? 'bist satt mit einem Punkt' : `bist satt mit ${n} Punkten`,
+  }),
+  alls: { text: 'hat sieben auf einen Streich', mine: 'hast sieben auf einen Streich' },
+  lostCard: 'Für diese Karte ist niemand mehr da.',
   lost: 'Alle haben schon ein Schwein. Das hier läuft weg.',
   bust: 'Futsch!',
   busts: (name: string | null, n: string): string =>
     name === null ? `Die ${n} doppelt, du bist futsch.` : `Die ${n} doppelt, ${name} ist futsch.`,
-  save: 'Schwein gehabt!',
   saves: (name: string | null, n: string): string =>
     name === null
       ? `Die ${n} doppelt, aber du hast Schwein gehabt.`
@@ -94,11 +117,6 @@ export const GI_SAY = {
   dry: 'Keine Karten mehr da. Alle sind satt.',
   tied: 'Gleichstand vorn! Alle spielen eine Runde weiter.',
   brake: `${GI_BRAKE} Runden sind genug. Wer am meisten hat, gewinnt.`,
-  timeStop: (n: number): string =>
-    n === 1 ? 'Zeit um. Ein Punkt ist gesichert.' : `Zeit um. ${n} Punkte sind gesichert.`,
-  timeDraw: 'Zeit um. Es gab eine Karte.',
-  timeMust: 'Zeit um. Der Rest vom Nachschlag kommt von selbst.',
-  timePick: (name: string): string => `Zeit um. Es trifft ${name}.`,
 };
 
 export const GI_SHEET = {

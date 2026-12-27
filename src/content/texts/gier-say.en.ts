@@ -66,14 +66,28 @@ export const GI_LINE = {
   roundOver: (r: number): string => `Round ${r} is over.`,
 };
 
+type Tut = 'heim' | 'drei' | 'schwein';
+
+function gives(from: string | null, to: string | null, self: boolean, tut: Tut): string {
+  const what = { heim: 'home time', drei: 'an extra helping', schwein: 'a pig' }[tut];
+  if (self) return from === null ? `You give yourself ${what}.` : `${from} takes ${what}.`;
+  return `${from === null ? 'You give' : `${from} gives`} ${to ?? 'you'} ${what}.`;
+}
+
 export const GI_SAY = {
-  deal: 'Everyone gets a card.',
   begins: { text: 'goes first', mine: 'go first' },
+  fulls: { text: 'is brimming', mine: 'are brimming' },
+  gives,
+  stops: (n: number): { text: string; mine: string } => ({
+    text: `is full with ${pts(n)}`,
+    mine: `are full with ${pts(n)}`,
+  }),
+  alls: { text: 'has seven at one blow', mine: 'have seven at one blow' },
+  lostCard: "There's nobody left for this card.",
   lost: 'Everyone has a pig already. This one runs off.',
   bust: 'Toast!',
   busts: (name: string | null, n: string): string =>
     name === null ? `${n} twice, you're toast.` : `${n} twice, ${name} is toast.`,
-  save: 'Lucky pig!',
   saves: (name: string | null, n: string): string => `${n} twice, but ${name ?? 'you'} had a lucky pig.`,
   all: 'Seven at one blow!',
   allSub: 'The round is over.',
@@ -82,10 +96,6 @@ export const GI_SAY = {
   dry: 'No cards left. Everyone is full.',
   tied: 'Tied for the lead! Everyone plays another round.',
   brake: `${GI_BRAKE} rounds are plenty. Whoever has the most wins.`,
-  timeStop: (n: number): string => `Time's up. ${pts(n)} ${n === 1 ? 'is' : 'are'} safe.`,
-  timeDraw: "Time's up. You got a card.",
-  timeMust: "Time's up. The rest of the helping comes by itself.",
-  timePick: (name: string): string => `Time's up. It goes to ${name}.`,
 };
 
 export const GI_SHEET = {

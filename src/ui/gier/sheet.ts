@@ -3,6 +3,7 @@
  * steht in `v.gi`, ein eigenes Ergebnis (`v.result`) gibt es nicht. Nach einer Runde ohne Spruch, die Runden sind kurz.
  */
 import { giOf, giRules } from '../../game/gier';
+import { GI_BRAKE } from '../../game/gier-karten';
 import type { GiLog } from '../../game/gier-typen';
 import type { View } from '../../game/types';
 import { GI_LINE, GI_SAY, GI_SHEET, GI_UI } from '../../content/texts/gier-say';
@@ -77,7 +78,9 @@ export function giSheet(v: View): Sheet | null {
     ...shared,
     icon: lose === App.me ? mark() : win ? sign('🏆') : sign('🤝'),
     title: lose ? GI_SHEET.loser(esc(name), lose === App.me) : GI_SHEET.noLoser,
-    lead: win ? GI_SHEET.wins(nm(win), win === App.me, num(sum[win])) : GI_SHEET.tie,
+    lead:
+      (S.r >= GI_BRAKE ? `${GI_SAY.brake} ` : '') +
+      (win ? GI_SHEET.wins(nm(win), win === App.me, num(sum[win])) : GI_SHEET.tie),
     key: lose,
     taunt:
       win === App.me
