@@ -91,6 +91,9 @@ export function pointe(m: Pick<Announcement, 'icon' | 'tone' | 'title' | 'sub'>)
   return true;
 }
 
+/** Rommé: Die Enthüllung wartet, bis „ausgemacht“ verklungen ist. `ms` samt den 240 ms, die der Platzhalter ausblendet */
+export const outWait = (ms: number): void => curtain(ms - 240, () => undefined);
+
 /** Cabo: Die Krönung wartet auf die Zählshow (kann übersprungen werden), dann läuft der Anlauf. */
 export function crownWait(v: View, gen: number): void {
   curtain((CBK.left?.() ?? 0) + CB_RUN_MS + 400, (end) => {

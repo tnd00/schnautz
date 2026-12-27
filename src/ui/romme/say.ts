@@ -1,6 +1,6 @@
 /*
  * Rommé: Ansagen und Sprüche am Tisch über emit, die Stufe sagt cueOf (src/ui/levels.ts). Auslegen, Anlegen, Tauschen und
- * Zurücknehmen bleiben still, bis der Zug gilt (rodrop). Am Partieende nennt hier nichts Punkte oder den Packesel.
+ * Zurücknehmen klingen nur (flights.ts) und melden nichts, bis der Zug gilt (rodrop). Am Partieende nennt hier nichts Punkte oder den Packesel.
  */
 import type { LogEntry } from '../../game/types';
 import { RO_LINE, RO_SAY } from '../../content/texts/romme-say';
@@ -9,7 +9,9 @@ import { esc } from '../dom';
 import { emit, type Msg } from '../feedback';
 import { nameOf } from '../helpers';
 import { cueOf, type LevelCtx } from '../levels';
+import { sfx } from '../sound';
 import { taunt } from '../taunts';
+import { RO_OUT_MS } from './ceremony';
 import { handCount } from './logic';
 
 export function roSays(c: LevelCtx, e: LogEntry): void {
@@ -56,10 +58,16 @@ export function roSays(c: LevelCtx, e: LogEntry): void {
             }
           : RO_SAY.out),
         taunt: spruch(e.hand ? 'roHand' : 'roOut', e.p),
+        sfx: 'jout_rm',
       });
     }
     case 'roscore': {
       const stuck = Object.entries(e.pts).sort((a, b) => b[1] - a[1])[0]?.[0];
+      // Pech klingt genau dann, wenn auch der Spruch dazu kommt, und erst nach „ausgemacht“. Am Partieende nie (Enthüllung)
+      if (cue?.taunt) {
+        const here = (): boolean => App.view?.phase === 'end' && App.view.games === c.v.games && App.view.ro?.r === e.r;
+        setTimeout(() => here() && sfx('jfail_rm'), e.by ? RO_OUT_MS : 0);
+      }
       return say({
         text: e.by ? RO_LINE.roundOver(e.r) : RO_SAY.empty,
         ...(stuck ? { taunt: spruch('roStuck', stuck) } : {}),

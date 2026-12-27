@@ -69,3 +69,23 @@ it('behält nur die Stücke der laufenden Musik und lädt die anderen beim Zurü
   expect(await to(true)).toEqual(['pasch']);
   App.muted = false;
 });
+
+it('Rommé spielt sein eigenes Stück, auch als Lieblingsstück aus der App an einem anderen Tisch', async () => {
+  const geholt = vi.fn((_url: string) => Promise.resolve({ arrayBuffer: () => Promise.resolve(new ArrayBuffer(0)) }));
+  vi.stubGlobal('fetch', geholt);
+  const { sync, musicStatus } = await import('../../src/ui/music');
+  const { App } = await import('../../src/ui/app');
+  const { MUSIC_FAV } = await import('../../src/ui/sound');
+  look.ingame = true;
+  App.view!.game = 'romme';
+  sync();
+  await vi.advanceTimersByTimeAsync(100);
+  expect(musicStatus().ready).toEqual(['romme']);
+  expect(geholt.mock.calls.map(([u]) => u)).toEqual([expect.stringContaining('table-rm')]);
+  App.view!.game = 'pasch';
+  MUSIC_FAV.piece = 'romme';
+  sync();
+  await vi.advanceTimersByTimeAsync(100);
+  expect(musicStatus().ready).toEqual(['romme']);
+  MUSIC_FAV.piece = '';
+});
