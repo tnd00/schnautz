@@ -26,6 +26,7 @@ jobs:
       matrix:
         include:
           - { n: klingel, x: spec, a: 'glocke.spec.ts --retries=0' }
+          - { n: neu2380, x: spec, a: 'zz-2380.spec.ts --retries=0' }
           - { n: start, x: spec, a: 'fit.spec.ts --retries=0 -g Startseite' }
     steps:
       - uses: actions/checkout@v7
