@@ -19,7 +19,14 @@
  * Kann jemand weder legen noch ziehen, ist der Zug von selbst vorbei (mmpass). Der Tisch wartet dann nie.
  *
  * Mau: `late` sind die offenen Fristen. Die Zeit misst nur der Gastgeber (src/net/mau.ts), nach MAU_MS schickt er
- * mmlate. In Ansichten steht nur, wessen Frist offen ist. `mau` hat gerufen, bis die Hand wächst.
+ * mmlate. In Ansichten steht nur, wessen Frist offen ist. `mau` hat gerufen, bis die Hand wächst. mmlate gilt nur vom
+ * Platz des Gastgebers und nur für eine offene Frist, sonst passiert nichts (Muster dkunlock in durak.ts).
+ *
+ * Uhr: Ein Zug, eine Uhr (`t`). Beim Farbwunsch kommen 10 Sekunden dazu, sie beginnt nicht neu. Ist die Zeit um, ruft der
+ * Gastgeber einmal `auto`, und danach muss der Zug vorbei sein: Wunsch setzen, Ziehpflicht ziehen, aussetzen oder eine
+ * Karte ziehen und behalten, nie legen.
+ *
+ * `pts` (Abbruch-Wertung) rechnet auch auf einer Ansicht, dort ist `P[id]` nur eine Zahl.
  *
  * Partieende in der festen Reihenfolge wie roEnd: mmout oder mmstop, mmscore, Plätze, setReign, Zähler, mmend, settleDuel,
  * offerRematch.
@@ -54,7 +61,7 @@ export interface MmState {
   P: Record<string, Card[]>;
   /** Runde ab 1 */
   r: number;
-  /** Zählt Züge und Farbwünsche der Partie, Schlüssel der Uhr. Rufen und Strafen ändern ihn nie */
+  /** Zählt die Züge der Partie, Schlüssel der Uhr. Noch mal nach dem Ass zählt als neuer Zug, Wunsch, Ruf und Strafe nie */
   t: number;
   /** Züge dieser Runde, für die Notbremse */
   n: number;
@@ -127,8 +134,8 @@ export type MmLog =
   | { k: 'mmplay'; p: string; c: Card; pen?: number; rev?: true; last?: true }
   /** `auto`: Die Zeit war um */
   | { k: 'mmwish'; p: string; s: Suit; auto?: true }
-  /** `cnt` wirklich gezogene Karten (0, wenn keine mehr da ist), `pen` aus einer Ziehpflicht */
-  | { k: 'mmdraw'; p: string; cnt: number; pen?: true }
+  /** `cnt` wirklich gezogene Karten (0, wenn keine mehr da ist), `must`: aus einer Ziehpflicht */
+  | { k: 'mmdraw'; p: string; cnt: number; must?: true }
   /** `p` setzt aus */
   | { k: 'mmsit'; p: string }
   /** `p` kann weder legen noch ziehen */
@@ -141,7 +148,7 @@ export type MmLog =
   /** `p` hat keine Karte mehr, `jack`: mit einem Buben */
   | { k: 'mmout'; p: string; jack?: true }
   /** Runde ohne Sieger vorbei: Notbremse oder niemand kann mehr */
-  | { k: 'mmstop'; why: 'brake' | 'stuck' }
+  | { k: 'mmstop'; how: 'brake' | 'stuck' }
   /** Runde gezählt, `by` fehlt nach mmstop */
   | { k: 'mmscore'; r: number; by?: string; pts: Record<string, number>; sum: Record<string, number> }
   /** Partieende wie `roend`: `p` hat die meisten Punkte, `w` gewinnt, `again`: Krone verteidigt */
