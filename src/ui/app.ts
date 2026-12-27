@@ -37,6 +37,8 @@ export const watch: {
   table?: () => void;
   /** W78: Zeigt die App dieses Spiel gerade als Szene? Dann sieht niemand den Web-Tisch darunter, auch keine Show */
   scene?: (g: GameKind) => boolean;
+  /** Bis wann die App noch Meldungen zeigt, sie stehen dort nacheinander (src/native/tisch) */
+  msgs?: () => number;
   /** Q4: Die App zeichnet den Würfel, der bei Pasch vom Tisch fällt (`kann` in `tisch an`) */
   falls?: boolean;
   /** W81, W84: Emote, Wurf oder Klang am Tisch, sobald er ankommt (liveFx), auch während ein Ablauf die Ansicht zurückhält */

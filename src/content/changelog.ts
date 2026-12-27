@@ -26,6 +26,19 @@ export const CHANGELOG: readonly Release[] = [
         h: 'Coins',
         items: ['Klingelstreich geht auch um Coins, dann mit mindestens 10 Haufen.'],
       },
+      {
+        h: 'Kosmetik',
+        items: [
+          'Neu zum Werfen gibt es ein Wollknäuel. Es fliegt nicht, es rollt quer über den Tisch und zieht einen Faden hinter sich her.',
+        ],
+      },
+      {
+        h: 'Aufgeräumt',
+        items: [
+          'Am Rundenende von Rommé, Mau-Mau und Gierschlund kommt das Ergebnis in der App erst, wenn du die letzte Meldung zu Ende lesen konntest.',
+          'Auf der Karte „Schwein gehabt“ sitzt jetzt ein eigenes Glücksschwein.',
+        ],
+      },
     ],
   },
   {

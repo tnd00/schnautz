@@ -5,7 +5,7 @@
  * wartet). Hier wird gemessen und gesetzt.
  */
 import { plain, resetSay, say, sayBatch, sentences } from './a11y/say';
-import { App } from './app';
+import { App, watch } from './app';
 import { $, $opt, esc, type Timer } from './dom';
 import { render } from './render/index';
 import type { Cue, Level } from './levels';
@@ -783,7 +783,7 @@ export function annLeft(): number {
 
 /** Ergebnisfenster erst zeigen, wenn alle Meldungen durch sind. */
 export function holdForAnnouncements(extra = 250): void {
-  App.holdUntil = Math.max(App.holdUntil, Date.now() + annLeft() + extra);
+  App.holdUntil = Math.max(App.holdUntil, Date.now() + annLeft() + extra, watch.msgs?.() ?? 0);
 }
 
 /**
@@ -791,7 +791,7 @@ export function holdForAnnouncements(extra = 250): void {
  * nach dem Zeichnen (emit), das dauert auf langsamen Geräten, deshalb zählt die Zeit ab da noch einmal.
  */
 export function holdForSmall(): void {
-  const wait = (): void => void (App.holdUntil = Math.max(App.holdUntil, Date.now() + 1900));
+  const wait = (): void => void (App.holdUntil = Math.max(App.holdUntil, Date.now() + 1900, watch.msgs?.() ?? 0));
   wait();
   setTimeout(wait, 60);
 }

@@ -24,6 +24,19 @@ export const CHANGELOG: readonly Release[] = [
         h: 'Coins',
         items: ['Ding Dong Ditch works for coins too, with at least 10 piles.'],
       },
+      {
+        h: 'Cosmetics',
+        items: [
+          'There is a new thing to throw, a ball of yarn. It does not fly, it rolls right across the table and trails a thread behind it.',
+        ],
+      },
+      {
+        h: 'Tidied up',
+        items: [
+          'At the end of a round of Rummy, Last Card or Greedy Guts, the app now waits with the result until you have had time to read the last message.',
+          'The lucky pig card now has a proper lucky pig on it.',
+        ],
+      },
     ],
   },
   {

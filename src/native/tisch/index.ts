@@ -207,7 +207,20 @@ function meldung(c: CueEvent, m: Msg): void {
   }, wait);
 }
 
+/**
+ * Die App zeigt Meldungen nacheinander: eine große ganz, jede andere macht nach 0,9 s Platz, wenn die nächste wartet
+ * (zeige und bleibt in App/Tisch/TischEreignisse.swift). `ab` dann ist Platz, `bis` dann ist die letzte weg
+ */
+const REIHE = { ab: 0, bis: 0 };
+function reihe(m: Meldung): void {
+  const an = Math.max(Date.now(), REIHE.ab);
+  const ms = m.dauerMs ?? 1800;
+  REIHE.ab = an + (m.stufe === 'gross' ? ms : Math.min(ms, m.art === 'timeout' ? 1800 : 900));
+  REIHE.bis = an + ms;
+}
+
 function say(m: Meldung): void {
+  reihe(m);
   if (S.prev) return S.api?.post(m);
   S.late.push(m);
   schedule();
@@ -294,6 +307,7 @@ function stop(): void {
   S.on = false;
   watch.table = undefined;
   watch.scene = undefined;
+  watch.msgs = undefined;
   watch.fx = undefined;
   watch.falls = undefined;
   hush(false);
@@ -468,6 +482,9 @@ export function command(x: Record<string, unknown>): void {
         uncover();
         watch.table = schedule;
         watch.scene = hasScene;
+        // Etwas Luft: Die App prüft alle 50 ms, ob eine weg darf
+        REIHE.ab = REIHE.bis = 0;
+        watch.msgs = () => REIHE.bis + 200;
         KANN.clear();
         if (Array.isArray(x.kann)) x.kann.forEach((k) => KANN.add(k));
         watch.falls = KANN.has('vomTisch');

@@ -177,6 +177,8 @@ describe('Einstiegsstück', () => {
     expect(staticImports(/(?:^|\/)symbols-map$/)).toEqual([]);
     // Deckelhut, Packesel, Bollen und Hamster hängen am Stück der Zustandszeichen, das selbst nachlädt
     expect(staticImports(/assets\/symbole\//)).toEqual([
+      // Karte „Schwein gehabt“, im nachgeladenen Stück von Gierschlund
+      "ui/gier/table.ts: import schwein from '../../assets/symbole/schwein.webp'",
       "ui/sign-pics.ts: import lidhat from '../assets/symbole/deckelhut.webp'",
       "ui/sign-pics.ts: import mule from '../assets/symbole/packesel.webp'",
       "ui/sign-pics.ts: import dung from '../assets/symbole/bollen.webp'",

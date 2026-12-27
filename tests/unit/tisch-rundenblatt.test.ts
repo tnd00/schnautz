@@ -11,7 +11,7 @@ import type { J } from '../../src/native/tisch/base';
 import { command, flush, start, TISCH_STATE } from '../../src/native/tisch/index';
 import { App, watch } from '../../src/ui/app';
 import { applyView } from '../../src/ui/apply';
-import { ANN, skipAnnouncement } from '../../src/ui/feedback';
+import { ANN, emit, skipAnnouncement } from '../../src/ui/feedback';
 import '../../src/ui/gier/index';
 import '../../src/ui/maumau/index';
 import '../../src/ui/romme/index';
@@ -108,6 +108,21 @@ function letzterZug(): number {
   applyView(viewFor(st, ich));
   return t;
 }
+/**
+ * Bis wann die App ihre Meldungen zeigt: eine nach der anderen, eine große ganz, jede andere macht nach 0,9 s Platz,
+ * wenn die nächste wartet (zeige und bleibt in App/Tisch/TischEreignisse.swift)
+ */
+function gezeigtBis(): number {
+  let ab = 0;
+  let bis = 0;
+  for (const m of says()) {
+    const an = Math.max(m.t, ab);
+    const ms = m.dauerMs ?? 1800;
+    ab = an + (m.stufe === 'gross' ? ms : Math.min(ms, 900));
+    bis = an + ms;
+  }
+  return bis;
+}
 const blatt = () => scenes().find((s) => s.ergebnis);
 
 // Die Stücke der App laden sonst erst mit der ersten Szene, und dann steht die Uhr des Tests schon still
@@ -159,6 +174,22 @@ describe.each(WER)('%s aus Sicht von %s', (name, wer) => {
     expect(b, 'das Blatt kommt').toBeDefined();
     expect(b.t - Math.max(...says().map((m) => m.t))).toBeGreaterThanOrEqual(1700);
     expect(b.t - t, 'und lässt nicht länger warten als nötig').toBeLessThan(5000);
+  });
+
+  it.each([
+    ['eine kleine', 'small', 1],
+    ['drei kleine', 'small', 3],
+    ['eine große', 'big', 1],
+  ] as const)('steht in der App davor noch %s Meldung, wartet das Blatt auf beide', async (_n, level, n) => {
+    await auf(name, wer);
+    for (let i = 0; i < n; i++) emit({ level }, { text: `Vorher ${i}`, ms: 1800 });
+    await wait(200);
+    letzterZug();
+    await wait(12_000);
+    const b = blatt()!;
+    expect(says().length).toBeGreaterThan(n);
+    expect(b.t - gezeigtBis(), 'die letzte Meldung steht noch').toBeGreaterThanOrEqual(0);
+    expect(b.t - gezeigtBis(), 'und niemand wartet auf nichts').toBeLessThan(700);
   });
 
   it('es wartet auch auf „Zeit um!“, wenn die KI den letzten Zug macht', async () => {
