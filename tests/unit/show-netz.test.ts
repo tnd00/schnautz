@@ -51,6 +51,7 @@ import type { Action, Show, State, View } from '../../src/game/types';
 import { asCommand, bridgeState, frame, type BridgeShow } from '../../src/native/bridge';
 import { BOTS } from '../../src/net/bots';
 import { H, hostCommit, hostNew } from '../../src/net/host';
+import { asSavedHost } from '../../src/net/protocol';
 import { App } from '../../src/ui/app';
 import { ende } from './show-hilfe';
 
@@ -361,6 +362,27 @@ describe('Fristen der Spielshow', () => {
     expect(H.show).toBe(0);
     await wait(60_000, 5000);
     expect(show().at).toBe('halt');
+  });
+
+  it('füllt der Start mit KI auf, geht die Show nach dem Gehen des Zweiten von selbst allein weiter', async () => {
+    Object.assign(st().rules, { fill: true, seats: 3 });
+    await spiel({ [App.me]: 1, [BEN]: 2 });
+    expect(st().players.filter((p) => p.bot)).toHaveLength(1);
+    quitPlayer(st(), BEN);
+    hostCommit();
+    await flush();
+    expect(show().at).toBe('wahl');
+    await warte(21_000);
+    expect(show()).toMatchObject({ at: 'rad', ki: true });
+    await warte(9000);
+    expect(show().at).toBe('spiel');
+    // Der Start hat den Platz wieder aufgefüllt, alle KIs beginnen bei null
+    const kis = st().players.filter((p) => p.bot);
+    expect(kis).toHaveLength(2);
+    for (const k of kis) expect(st().evening!.rows.find((r) => r.id === k.id)?.s).toBe(0);
+    // Neuladen mitten im Spiel: Das Zählwerk der KI ist gespeichert
+    const saved = asSavedHost(JSON.parse(JSON.stringify({ code: App.code, me: App.me, st: st(), ts: Date.now() })));
+    expect(saved?.st.mo?.k?.alle).toBe(true);
   });
 
   it('nach dem Fortsetzen läuft die Frist neu an, ein alter Timer trifft den neuen Tisch nie', async () => {

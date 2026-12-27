@@ -13,6 +13,7 @@ import { checkPeople, halt, showFew, wheelOf } from '../../src/game/show';
 import { addBot, addPlayer, countGame, maxSeats, newState, pIdx } from '../../src/game/state';
 import type { Evening, GameKind, Show, State } from '../../src/game/types';
 import { VIEW_MAX_BYTES, viewFor } from '../../src/game/view';
+import { sanitizeView } from '../../src/net/sanitize-view';
 import { codeOf, LIVE, paSkipOpen, playOut, rngF } from './helpers';
 import { ende } from './show-hilfe';
 
@@ -463,6 +464,31 @@ describe('Spielshow, allein gegen die KI', () => {
     spiele(st);
     expect(kis(st)).toHaveLength(3);
     for (const id of kis(st)) expect(stars(st)[id]).toBe(0);
+  });
+
+  it('am üblichen Tisch (nur „Freie Plätze mit KI füllen“) bleiben dieselben KIs die ganze Show und können gewinnen', () => {
+    const st = party(1);
+    Object.assign(st.rules, { fill: true, seats: 4 });
+    spiele(st);
+    const da = kis(st);
+    const [x, y, z] = da;
+    for (let i = 0; i < 3; i++) {
+      if (i) spiele(st, rngF(i + 1));
+      ende(st, { [x]: 1, h: 2, [y]: 3, [z]: 4 });
+      alleBereit(st);
+      expect(st.phase).toBe('lobby');
+      expect(kis(st)).toEqual(da);
+      if (i < 2) expect(stars(st)).toEqual({ [x]: 3 * (i + 1), h: 2 * (i + 1), [y]: i + 1, [z]: 0 });
+      // Ein gespeicherter Tisch bringt nach dem Neuladen alles wieder mit
+      expect(asEvening(JSON.parse(JSON.stringify(st.evening)))).toEqual(st.evening);
+    }
+    expect(show(st)).toMatchObject({ at: 'finale', win: [x] });
+    // Wer das Finale erst jetzt zu sehen bekommt, nimmt die Ansicht an, auch mit der KI als Siegerin
+    const id = seatGuest(st, 'b', 'Ben');
+    expect('id' in id).toBe(true);
+    const v = JSON.parse(JSON.stringify(viewFor(st, 'id' in id ? id.id : '')));
+    expect(sanitizeView(v)).toBeTruthy();
+    expect(asEvening(v.evening)!.show).toMatchObject({ ki: true, win: [expect.stringContaining(x)] });
   });
 
   it('das Rad passt für alle am Tisch, auch für die KI', () => {
