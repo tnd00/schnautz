@@ -1977,15 +1977,18 @@ body:not(.ingame) #netcode {
   & .lgc-face {
     position: relative;
     grid-template-areas: 'name';
-    min-height: 30px;
+    min-height: 28px;
   }
   & .lgc-face::before {
     content: '';
     position: absolute;
     inset: -14px 0 0;
   }
+  & .lgc-acts {
+    padding-bottom: 4px;
+  }
   & .lgc-b {
-    min-height: 34px;
+    min-height: 32px;
   }
   & .lgc-b::before {
     inset: -6px 0;
