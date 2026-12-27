@@ -144,6 +144,9 @@ for (const game of ['maumau', 'gier'] as const)
       };
       const gier = async (l: Lage, i: number): Promise<void> => {
         const ziele = page.locator('#opps .gipick:not([aria-disabled=true])');
+        // Eine doppelte Karte liegt erst eine Weile da, der eigene Zug beginnt danach. Erst dann steht fest, was dran ist
+        await expect(ziele.or(knopf('gidraw')).or(knopf('giself')).first()).toBeVisible();
+        await page.waitForTimeout(GUARD_MS + 50);
         if (await ziele.count()) {
           await bild('wahl');
           if (i % 2)

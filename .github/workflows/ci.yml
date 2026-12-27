@@ -22,13 +22,9 @@ jobs:
       max-parallel: 12
       matrix:
         include:
-          - { n: partie-mm-linux, p: webkit, os: ubuntu-latest, g: '', a: 'zz-partie.spec.ts -g "maumau"' }
-          - { n: partie-mm-linux-2, p: webkit, os: ubuntu-latest, g: '', a: 'zz-partie.spec.ts -g "maumau"' }
-          - { n: partie-mm-chromium, p: chromium, os: ubuntu-latest, g: '', a: 'zz-partie.spec.ts -g "maumau"' }
-          - { n: partie-mm-mac, p: webkit, os: macos-15-intel, g: '', a: 'zz-partie.spec.ts -g "maumau"' }
-          - { n: partie-gi-mac, p: webkit, os: macos-15-intel, g: '', a: 'zz-partie.spec.ts -g "gier|Gier"' }
-          - { n: mm-mac, p: webkit, os: macos-15-intel, g: '', a: 'maumau.spec.ts -g "zu acht|Blatt"' }
-          - { n: gi-mac, p: webkit, os: macos-15-intel, g: '', a: 'gier.spec.ts -g "Gier zu acht|Blatt|wenigen"' }
+          - { n: partie-gi-linux, p: webkit, os: ubuntu-latest, g: '', a: 'zz-partie.spec.ts -g "gier|Gier"' }
+          - { n: partie-gi-linux-2, p: webkit, os: ubuntu-latest, g: '', a: 'zz-partie.spec.ts -g "gier|Gier"' }
+          - { n: partie-gi-chromium, p: chromium, os: ubuntu-latest, g: '', a: 'zz-partie.spec.ts -g "gier|Gier"' }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
