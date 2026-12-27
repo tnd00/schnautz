@@ -571,7 +571,8 @@ body:not(.ingame) #netcode {
   text-overflow: ellipsis;
   white-space: nowrap;
   font-family: var(--st-display);
-  font-size: min(26px, 17cqi);
+  /* --nl: Buchstaben im Namen (lobby.ts), lange werden kleiner statt abgeschnitten */
+  font-size: min(26px, 17cqi, (100cqi - 26px) / (var(--nl) * 0.57));
   font-weight: 900;
   font-variation-settings: 'SOFT' 100;
   line-height: 1.05;
@@ -1817,7 +1818,7 @@ body:not(.ingame) #netcode {
   font-size: 26px;
 }
 #scr-lobby .lp-game.f2 .lg-name {
-  font-size: min(21px, 12.5cqi);
+  font-size: min(21px, 12.5cqi, (100cqi - 60px) / (var(--nl) * 0.57));
 }
 #scr-lobby .lp-game.f3 .lgc-acts {
   flex-direction: row;
@@ -1943,7 +1944,7 @@ body:not(.ingame) #netcode {
   padding: 5px 4px 3px;
 }
 #scr-lobby .lp-game.f9 .lgames:has(> :nth-child(5)) .lg-name {
-  font-size: min(19px, 16cqi);
+  font-size: min(19px, 16cqi, (100cqi - 9px) / (var(--nl) * 0.57));
 }
 #scr-lobby .lp-game.f9 .lgames:has(> :nth-child(5)) .lg-aka {
   display: none;

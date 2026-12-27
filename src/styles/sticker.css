@@ -193,36 +193,6 @@ body:not(.ingame) :is(#modal, .top) :focus-visible {
   rotate: var(--tilt);
 }
 
-/* Chips: kleine weiße Sticker mit Tintentext */
-.st-chip {
-  --tilt: 0deg;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 32px;
-  padding: 5px 12px 6px;
-  border-radius: 999px;
-  background: var(--st-paper);
-  color: var(--st-ink);
-  font-family: var(--ui);
-  font-size: 13px;
-  font-weight: 750;
-  line-height: 1.1;
-  white-space: nowrap;
-  box-shadow:
-    0 1px 1px rgba(26, 24, 48, 0.18),
-    0 5px 10px -4px rgba(26, 24, 48, 0.34);
-  rotate: var(--tilt, 0deg);
-}
-.st-chip svg {
-  width: 16px;
-  height: 16px;
-  flex: none;
-}
-.st-chip:is([class^='g-'], [class*=' g-']) {
-  background: var(--g);
-}
-
 /* ---------- Knöpfe als Sticker: Haupt in Tinte, Neben in Weiß ---------- */
 .st-btn {
   --tilt: 0deg;

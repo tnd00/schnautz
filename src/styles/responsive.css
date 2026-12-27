@@ -59,9 +59,6 @@
   .chip {
     padding: 5px 9px;
   }
-  .verdict {
-    margin-left: 16px;
-  }
   #announce {
     top: 13%;
   }
@@ -103,14 +100,24 @@
     min-width: 40px;
   }
 }
-/* Schmale Handys: Spielname am Tisch etwas kleiner, sonst stößt der Sticker an den ersten Knopf */
+/* Schmale Handys: Spielname am Tisch kleiner, sonst stößt der Sticker an den ersten Knopf. --nl: Buchstaben im Namen */
+@media (max-width: 420px) {
+  body.ingame .top .brand {
+    --bs: 21px;
+    --bx: 270px;
+    font-size: min(var(--bs), (100vw - var(--bx)) / (var(--nl, 8) * 0.56));
+  }
+}
 @media (max-width: 370px) {
   body.ingame .top .brand {
-    font-size: 18px;
+    --bs: 18px;
   }
 }
 /* Anzeigezoom am iPhone (320 px): Auch am Tisch reicht das Buch */
 @media (max-width: 340px) {
+  body.ingame .top .brand {
+    --bx: 208px;
+  }
   .rulesbtn span {
     display: none;
   }

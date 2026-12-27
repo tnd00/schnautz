@@ -58,7 +58,9 @@ export function render(): void {
     if (v.game !== 'shithead') clearSwapGrid();
     renderTable(v);
   }
-  $('#brand-name').textContent = GAME_NAME[v.game];
+  const brand = $('#brand-name');
+  brand.textContent = GAME_NAME[v.game];
+  brand.parentElement!.style.setProperty('--nl', String(GAME_NAME[v.game].length));
   $('#brand-badge').hidden = !spec.badge;
   // Spielfarbe --g für den Sticker-Look am Tisch, auch für Fenster und Ergebnisblatt über dem Tisch
   GAMES.forEach((g) => document.body.classList.toggle(`g-${g}`, v.phase !== 'lobby' && g === v.game));
