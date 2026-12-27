@@ -24,6 +24,7 @@ export const CHANGELOG: readonly Release[] = [
       {
         h: 'Aufgeräumt',
         items: [
+          'In den Regeln von Gierschlund steht jetzt gleich am Anfang, welches Spiel du dafür kennen könntest.',
           'Bei Mau-Mau und Gierschlund steht in den Einstellungen jetzt, was passiert, wenn deine Zeit abläuft.',
           'Lange Spielnamen sind in den Regeln auch auf kleinen Handys ganz zu lesen.',
           'Bei Rommé steht am Rundenende kein Spruch mehr im Weg, wenn jemand mit einem geklauten Joker ausmacht.',

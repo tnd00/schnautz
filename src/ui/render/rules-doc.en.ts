@@ -87,6 +87,8 @@ export function rulesDoc(game: GameKind, v: View | null): RulesDoc {
 
 export function rulesDocOf(g: GameKind, r: Rules, atTable: boolean): RulesDoc {
   const sections = sectionsOf(g, r).filter((s): s is RulesSection => !!s);
+  const like = LIKE[g];
+  if (like) sections[0].paragraphs.unshift(like);
   if (r.turnSecs) sections.push(sec('Time limit', timeText(g, r)));
   // Even without a clock, the house rule "No time limit" jumps here
   else
@@ -232,6 +234,10 @@ function timeText(g: GameKind, r: Rules): string {
 
 /** Sections per game, `null` for sections that don't exist with these rules. */
 type Secs = (RulesSection | null)[];
+
+const LIKE: Partial<Record<GameKind, string>> = {
+  gier: "If you know Flip 7, you're in.",
+};
 
 function sectionsOf(g: GameKind, r: Rules): Secs {
   switch (g) {
