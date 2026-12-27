@@ -1,5 +1,5 @@
 /* Zeitlimit: Wer hat gerade die Uhr? Die Uhr selbst läuft beim Host (src/net/clock.ts). Dazu AFK (2.9). */
-import { PA_ROLLS, SC_SHOW, TURN_SECS } from './constants';
+import { GI_SHOW, MM_WISH_SECS, PA_ROLLS, SC_SHOW, TURN_SECS } from './constants';
 import { dkWaiting } from './durak';
 import { addLog, pIdx } from './state';
 import type { LogEntry, State, Table } from './types';
@@ -103,6 +103,14 @@ function baseTurn(st: State): ClockTurn {
   // Rommé: ein Zug, eine Uhr. Ziehen, Auslegen und Zurücknehmen ändern nichts daran
   if (st.game === 'romme')
     return { ids: [p.id], key: `${base}|${i}|t${st.ro?.t ?? 0}`, swap: false, away: false, extra: 0 };
+  // Mau-Mau: ein Zug, eine Uhr. Fürs Aussuchen der Farbe gibt es Zeit dazu, Rufen und Strafen ändern nichts
+  if (st.game === 'maumau') {
+    const extra = st.mm?.pick ? MM_WISH_SECS * 1000 : 0;
+    return { ids: [p.id], key: `${base}|${i}|t${st.mm?.t ?? 0}`, swap: false, away: false, extra };
+  }
+  // Gier: eine Entscheidung, eine Uhr. `last` gibt es dort nicht
+  if (st.game === 'gier')
+    return { ids: [p.id], key: `${base}|${i}|t${st.gi?.t ?? 0}`, swap: false, away: false, extra: 0 };
   // Jeder Zug setzt `last` neu, auch wenn dieselbe Person nochmal dran ist (etwa nach einer 10)
   return { ids: [p.id], key: `${base}|${i}|${st.last?.n ?? 0}`, swap: false, away: false, extra: 0 };
 }
@@ -164,3 +172,11 @@ export function scShowMs(fresh: readonly LogEntry[], ffwd: boolean): number {
   const e = fresh.filter((x) => x.k === 'sclift').at(-1);
   return e?.k === 'sclift' ? scShow(Object.keys(e.w).length, ffwd).ms : 0;
 }
+
+/** Gier: So lange halten die Zwischenbilder dieses Schubs (gier-show.ts) den neuen Stand zurück */
+export const giShowMs = (fresh: readonly LogEntry[]): number =>
+  fresh.reduce((ms, e) => {
+    if (e.k === 'gibust' || e.k === 'gisave' || e.k === 'giall') return ms + GI_SHOW.hold;
+    if (e.k === 'giround' && e.r > 1) return ms + GI_SHOW.gone;
+    return ms + (e.k === 'gilost' || (e.k === 'gigive' && e.only) ? GI_SHOW.card : 0);
+  }, 0);

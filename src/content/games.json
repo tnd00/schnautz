@@ -89,5 +89,32 @@
     "startTilt": -2,
     "loserMark": "🫏",
     "loserName": "Packesel"
+  },
+  "maumau": {
+    "name": "Mau-Mau",
+    "aka": "In der Schweiz Tschau Sepp",
+    "tag": "Siebenen stapeln, Mau nicht verpennen",
+    "mark": "🐱",
+    "category": "karten",
+    "color": "#43b3b6",
+    "since": "2.36.0",
+    "tilt": "st-l2",
+    "startTilt": 3,
+    "loserMark": "🐹",
+    "loserName": "Hamster"
+  },
+  "gier": {
+    "name": "Gierschlund",
+    "aka": "",
+    "tag": "Gierig sein, bis es doppelt kommt",
+    "mark": "🐷",
+    "category": "karten",
+    "color": "#d9a066",
+    "since": "2.36.0",
+    "tilt": "st-r1",
+    "startTilt": -3,
+    "loserMark": "🍪",
+    "loserName": "Krümel",
+    "coins": false
   }
 }

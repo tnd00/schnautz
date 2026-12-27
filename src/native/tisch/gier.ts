@@ -246,7 +246,7 @@ function build(v0: View): Built {
 export const gier: TischGame = {
   build,
   commit(_v, a) {
-    giSend(a as unknown as GiAction);
+    giSend(a as GiAction);
   },
   away: () => false,
 };

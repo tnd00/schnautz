@@ -20,6 +20,18 @@ import {
   DK_FULL_DECK,
   DK_HAND,
   DK_MAX_ATTACK,
+  GI_ALL_PTS,
+  GI_BRAKE,
+  MAX_SEATS,
+  MIN_SEATS,
+  MM_BRAKE,
+  MM_BRAKE_FEW,
+  MM_BRAKE_TWO,
+  MM_HAND,
+  MM_MAU_MS,
+  MM_TWO_DECKS,
+  MM_WISH_SECS,
+  OPEN_SEATS_MAX,
   PA_BONUS,
   PA_BONUS_AT,
   PA_DICE,
@@ -133,8 +145,8 @@ const HOME: Record<string, string[]> = {
   three: ['Sonderkarten', 'Sechsen drehen'],
   seven: ['Sonderkarten'],
   ten: ['Sonderkarten'],
-  eight: ['Sonderkarten'],
-  nine: ['Sonderkarten', 'Was ein Wurf wert ist'],
+  eight: ['Sonderkarten', 'Die 8'],
+  nine: ['Sonderkarten', 'Was ein Wurf wert ist', 'Die 9'],
   luck: ['Ablauf'],
   four: ['4er reinwerfen', 'Sonderkarten'],
   // „Mehr Zeit“ heißt in Shithead und Spicker gleich
@@ -158,7 +170,7 @@ const HOME: Record<string, string[]> = {
   king: ['Hausregeln aus Cambio', 'Fähigkeiten'],
   steal: ['Hausregeln aus Cambio', 'Schnappen'],
   guard: ['Hausregeln aus Cambio', 'Spick rufen'],
-  rounds: ['Ende', 'Wertung und Ende'],
+  rounds: ['Ende', 'Wertung und Ende', 'Ende und Wertung'],
   among: ['Fähigkeiten'],
   fifth: ['Wertung'],
   // Pasch
@@ -184,6 +196,15 @@ const HOME: Record<string, string[]> = {
   klopfen: ['Klopfen'],
   late: ['Dein Zug'],
   around: ['Reihen und Sätze'],
+  // Mau-Mau, eight und nine stehen bei Shithead, rounds bei Spicker
+  stack: ['Die 7'],
+  jack: ['Der Bube'],
+  ace: ['Das Ass'],
+  noplay: ['Dein Zug'],
+  noend: ['Ende und Wertung'],
+  // Gier
+  goal: ['Wer gewinnt'],
+  plain: ['Die Karten'],
 };
 
 /** Zeilen der Übersicht aus den Einträgen der Legende, damit ihre Texte nur in legend.ts stehen */
@@ -212,6 +233,10 @@ function timeText(g: GameKind, r: Rules): string {
       return `Jeder Wurf hat ${s} Sekunden, danach beginnt die Uhr von vorn. ${ki} Nach dem Lüften wartet sie, bis die Deckel verteilt sind.`;
     case 'romme':
       return `Jeder Zug hat ${s} Sekunden. Läuft die Zeit ab, kommen unfertige Figuren zurück auf deine Hand. Die KI zieht dann für dich und legt eine Karte ab, ${weiter}`;
+    case 'maumau':
+      return `Jeder Zug hat ${s} Sekunden, fürs Aussuchen einer Farbe gibt es ${MM_WISH_SECS} dazu. Läuft die Zeit ab, ziehst du von selbst eine Karte oder die ganze Strafe. Gelegt wird nie für dich. Hast du nach einem Buben keine Farbe gewählt, gilt die, von der du am meisten hast. ${weiter[0].toUpperCase()}${weiter.slice(1)}`;
+    case 'gier':
+      return `Jeder Zug hat ${s} Sekunden. Läuft die Zeit ab, bist du satt. Liegt noch keine Zahl vor dir, bekommst du stattdessen eine Karte. ${(r.gi ?? DEFAULT_RULES.gi).plain ? '' : 'Ein angefangener Nachschlag läuft von selbst zu Ende. Hast du kein Opfer gewählt, entscheidet der Zufall. '}${weiter[0].toUpperCase()}${weiter.slice(1)}`;
     case 'cabo':
       return `Jeder Zug hat ${s} Sekunden, das Ansehen zu Beginn jeder Runde ${s * 2}. Legst du eine Karte mit Fähigkeit ab, bekommst du ${CB_POWER_SECS} Sekunden dazu. ${ki} Die Uhr beginnt erst, wenn die Karten vom Zug davor liegen.`;
     case 'shithead':
@@ -240,6 +265,10 @@ function sectionsOf(g: GameKind, r: Rules): Secs {
       return rulesSchocken(r);
     case 'romme':
       return rulesRomme(r);
+    case 'maumau':
+      return rulesMaumau(r);
+    case 'gier':
+      return rulesGier(r);
     default:
       return unreachable(g);
   }
@@ -896,6 +925,183 @@ function rulesRomme(r: Rules): Secs {
     sec(
       'Revanche',
       'Wer am Ende die meisten Punkte hat, kann im Ergebnisfenster Revanche gegen den Sieger fordern. Das zählt als bereit, der Sieger wird gefragt. In der nächsten Partie gewinnt das Duell, wer den besseren Platz holt.',
+    ),
+  ];
+}
+
+/** Mau-Mau: Wo eine Einstellung etwas ändert, steht die andere Fassung im selben Absatz */
+function rulesMaumau(r: Rules): Secs {
+  const R = r.mm ?? DEFAULT_RULES.mm;
+  const title = LOSER_NAME.maumau;
+  return [
+    sec(
+      'Worum es geht',
+      'Werd deine Karten los, bevor es jemand anderes schafft. Du legst eine Karte nach der anderen auf die Ablage, immer passend zur obersten. Und wenn nur noch eine übrig ist, ruf „Mau“!',
+      `Bis ${zuWord(MM_TWO_DECKS - 1)} wird mit 32 Karten gespielt, von der 7 bis zum Ass. Ab ${num(MM_TWO_DECKS)} Leuten sind es doppelt so viele, dann gibt es jede Karte zweimal.`,
+    ),
+    sec(
+      'Aufbau',
+      `Alle bekommen ${num(MM_HAND)} Karten. Eine Karte liegt offen auf der Ablage, der Rest ist der Stapel. ` +
+        (R.nine || R.ace
+          ? 'Zum Start liegt dort nie eine Karte, die etwas auslöst.'
+          : 'Zum Start liegt dort nie eine 7, eine 8 oder ein Bube.'),
+      'Wer anfängt, entscheidet der Zufall' + (R.rounds > 1 ? ', in den Runden danach geht es reihum.' : '.'),
+    ),
+    jsec(
+      'Zug',
+      'Dein Zug',
+      'Leg eine Karte, die in Farbe oder Wert zur obersten passt. Auf die Herz-9 geht also jedes Herz und jede 9.',
+      'Kannst oder willst du nicht, zieh eine Karte vom Stapel. ' +
+        (R.noplay
+          ? 'Damit ist dein Zug vorbei, auch wenn sie passt.'
+          : 'Passt sie, darfst du sie sofort legen. Sonst ist dein Zug vorbei.'),
+    ),
+    jsec(
+      '7',
+      'Die 7',
+      ...(R.stack
+        ? [
+            'Nach einer 7 zieht die nächste Person zwei Karten. Hat sie selbst eine 7, legt sie die drauf und die Strafe wandert weiter, dann sind es vier, sechs oder noch mehr. Etwas anderes geht nicht, auch kein Bube.',
+            'Wer zieht, legt in diesem Zug nichts mehr. Danach ist die Strafe weg.',
+          ]
+        : [
+            'Nach einer 7 zieht die nächste Person zwei Karten und legt in diesem Zug nichts mehr. Weitergeben geht an diesem Tisch nicht.',
+          ]),
+    ),
+    jsec(
+      '8',
+      'Die 8',
+      R.eight
+        ? 'Nach einer 8 setzt die nächste Person einmal aus. Wer selbst eine 8 hat, legt sie drauf. Dann setzt die Person danach aus.'
+        : 'Nach einer 8 setzt die nächste Person einmal aus. Zu zweit bist du gleich noch mal dran.',
+    ),
+    jsec(
+      'Bube',
+      'Der Bube',
+      (R.jack
+        ? 'Ein Bube passt auf alles, auch auf einen anderen Buben.'
+        : 'Ein Bube passt auf alles außer auf einen Buben.') +
+        ' Du wünschst dir eine Farbe, auch die alte ist erlaubt. Der Wunsch gilt, bis ihn jemand bedient.',
+    ),
+    R.nine ? sec('Die 9', 'Eine 9 dreht die Richtung um. Zu zweit passiert nichts.') : null,
+    R.ace
+      ? sec(
+          'Das Ass',
+          'Nach einem Ass legst du gleich noch eine Karte. ' +
+            (R.noplay
+              ? 'Passt keine, ziehst du eine und dein Zug ist vorbei.'
+              : 'Passt keine, ziehst du eine und darfst sie legen, wenn sie passt.') +
+            ' Ist das Ass deine letzte Karte, ziehst du eine nach. So einfach kommst du nicht davon.',
+        )
+      : null,
+    jsec(
+      'Mau',
+      '„Mau“ rufen',
+      `Legst du deine vorletzte Karte, ruf „Mau“. Das geht in deinem Zug schon vorher, sobald du nur noch zwei Karten hast. Danach bleiben dir noch ${num(MM_MAU_MS / 1000)} Sekunden.`,
+      'Wer es vergisst, bekommt zwei Strafkarten. Legst du deine letzte Karte, ohne vorher gerufen zu haben, gilt das auch als vergessen. Dann geht die Runde weiter, leider mit dir.',
+      'Das „Mau-Mau“ mit der letzten Karte ruft das Spiel für dich.',
+    ),
+    jsec(
+      'Ende',
+      'Ende und Wertung',
+      'Wer keine Karte mehr hat, gewinnt die Runde sofort. ' +
+        (R.noend
+          ? '7, 8 und Bube dürfen nicht die letzte Karte sein.'
+          : 'Jede Karte darf die letzte sein, ihre Wirkung verfällt.'),
+      'Bei allen anderen zählt, was auf der Hand bleibt. Ein Bube kostet 20 Punkte, ein Ass 11, König, Dame und 10 je 10, die anderen Zahlen ihren Wert.',
+      R.rounds > 1
+        ? `Nach ${num(R.rounds)} Runden ist die Partie vorbei. Wer zusammen die wenigsten Punkte hat, gewinnt und bekommt die Krone 👑. Wer die meisten hat, ist der ${title}.`
+        : `Wer gewinnt, bekommt die Krone 👑. Dahinter geht es nach Punkten, je weniger, desto besser. Wer die meisten hat, ist der ${title}.`,
+      'Bei gleich vielen Punkten ist besser dran, wer weniger Karten hat. Ist auch das gleich, teilen sie sich den Platz.',
+    ),
+    sec(
+      'Wenn der Stapel leer ist',
+      'Die oberste Karte der Ablage bleibt liegen, der Rest wird neu gemischt. Das geht beliebig oft.',
+      `Kann niemand mehr legen oder ziehen, endet die Runde und es wird gezählt. Dasselbe passiert nach ${num(MM_BRAKE)} Zügen für jeden, bis ${zuWord(MM_TWO_DECKS - 1)} nach ${num(MM_BRAKE_FEW)} und zu zweit nach ${num(MM_BRAKE_TWO)}. Damit zieht niemand bis zum Frühstück.`,
+    ),
+    sec(
+      'Die KI',
+      'Die KI schummelt nicht. Sie sieht nur ihre eigenen Karten und das, was offen auf dem Tisch liegt. Und ja, auch sie verpennt manchmal ihr „Mau“.',
+    ),
+    sec(
+      'Revanche',
+      'Wer am Ende die meisten Punkte hat, kann im Ergebnisfenster Revanche gegen den Sieger fordern. Das zählt als bereit, der Sieger wird gefragt. In der nächsten Partie gewinnt das Duell, wer den besseren Platz holt.',
+    ),
+  ];
+}
+
+/** Gier: Wo eine Einstellung etwas ändert, steht die andere Fassung im selben Absatz */
+function rulesGier(r: Rules): Secs {
+  const R = r.gi ?? DEFAULT_RULES.gi;
+  const goal = num(R.goal);
+  return [
+    sec(
+      'Worum es geht',
+      'Vor dir wächst eine Reihe aus Karten und mit jeder neuen Zahl wächst deine Beute. Nur doppelt darf keine kommen, sonst ist alles futsch. Hör auf, solange es noch schmeckt, oder riskier einen Happen mehr.',
+      `Wer zuerst ${goal} Punkte zusammenhat, ist nah am Sieg. Alle ziehen vom selben Stapel, mit ${MIN_SEATS} bis ${MAX_SEATS.gier} Leuten, an offenen Tischen mit höchstens ${OPEN_SEATS_MAX}.`,
+    ),
+    jsec(
+      'Karten',
+      'Die Karten',
+      'Jede Zahl sagt dir, wie oft du mit ihr rechnen musst: Die 9 steckt neunmal im Stapel, die 3 dreimal, die 1 einmal. Fette Beute ist also auch die gefährlichste. Die 0 ist ein Einzelstück.',
+      `Dazwischen stecken sechs Beilagen${R.plain ? '' : ' und neun Sonderkarten'}. Die sind harmlos, futsch macht dich nur eine doppelte Zahl.`,
+    ),
+    jsec(
+      'Runde',
+      'Eine Runde',
+      'Am Anfang bekommen alle reihum eine Karte. ' +
+        (R.plain
+          ? ''
+          : 'Wer dabei eine Sonderkarte verteilt, steht erst mal ohne da und muss im ersten Zug zugreifen. ') +
+        'Danach geht es im Kreis: Bist du dran, nimmst du eine Karte oder du bist satt.',
+      'Bist du satt, sind deine Punkte sicher und du schaust den anderen zu. Mit leerem Teller geht das nicht' +
+        (R.plain ? '.' : ' und vom Schwein allein wirst du auch nicht satt.'),
+      'Kommt eine Zahl, die du schon hast, bist du futsch. Dann gibt es für diese Runde null Punkte, auch für die Beilagen.',
+      'Während du wartest, darfst du schon tippen, was du als Nächstes tun willst. Ändert sich bis dahin etwas vor dir, gilt der Tipp nicht mehr.',
+    ),
+    jsec(
+      'Sieben',
+      'Sieben auf einen Streich',
+      `Mit der siebten neuen Zahl räumst du ab. Alle hören auf und du kassierst ${GI_ALL_PTS} Punkte Zugabe. Sogar die 0 hilft dir dabei. Die anderen gehen nicht leer aus: Was sie bis dahin haben, wird gezählt, außer sie sind futsch.`,
+    ),
+    sec(
+      'Beilagen',
+      'Sahnehäubchen bringen dir 2, 4, 6, 8 oder 10 Punkte obendrauf.',
+      `Doppelt gemoppelt verdoppelt deine Zahlen. Die Sahnehäubchen und die ${GI_ALL_PTS} Extrapunkte bleiben, wie sie sind.`,
+    ),
+    R.plain
+      ? null
+      : jsec(
+          'Sonderkarten',
+          'Sonderkarten',
+          'Mehr als ein **Schwein gehabt** hat niemand. Es wartet vor dir, bis eine Zahl doppelt kommt. Dann opfert es sich, nimmt die Zahl mit und du bleibst drin. Für diesen Zug bist du damit durch, nur ein angefangener Nachschlag geht weiter und die doppelte Zahl zählt dabei mit. Ziehst du noch ein Schwein, verschenk es sofort. Findest du niemanden ohne, läuft es weg. Aufheben für die nächste Runde geht nicht.',
+          'Ziehst du Feierabend oder Nachschlag, such dir ein Opfer unter allen, die noch nehmen. Du zählst mit. Ist sonst keiner da, bleibt die Karte an dir hängen.',
+          '**Feierabend** heißt ab nach Hause, mit allen Punkten im Gepäck. Dagegen hilft auch kein Schwein. Wer noch keine Punkte hat, geht mit null.',
+          'Bei **Nachschlag** kommen drei Karten auf den Teller und aufhören gilt nicht. Vorzeitig Schluss ist nur, wenn das Opfer futsch ist oder die siebte neue Zahl findet. Liegt dabei noch ein Feierabend oder Nachschlag, wird er zurückgelegt und erst nach der dritten Karte verteilt. Ist das Opfer futsch, verfällt er. Danach geht es bei der Person weiter, die nach dir dran ist.',
+        ),
+    jsec(
+      'Zählen',
+      'Zählen',
+      `Zuerst kommen deine Zahlen zusammen. Mit Doppelt gemoppelt zählen sie zweimal. Dann kommen die Sahnehäubchen dazu und ganz am Schluss die ${GI_ALL_PTS} für sieben verschiedene.`,
+      '12, 6 und ×2 sind zum Beispiel 36 Punkte. Mit einem +4 wären es 40.',
+    ),
+    jsec(
+      'Ende',
+      'Wer gewinnt',
+      `Ist am Rundenende die ${goal} geknackt, gewinnt, wer am meisten hat. Dafür gibt es die Krone 👑. Wer am wenigsten abbekommen hat, ist der ${LOSER_NAME.gier}.`,
+      `Liegen vorn mehrere gleichauf, spielen alle weiter, bis eine Person allein vorn ist. Nach ${num(GI_BRAKE)} Runden ist auf jeden Fall Schluss. Dann gewinnt, wer am meisten hat. Bei Gleichstand teilt ihr euch den Platz.`,
+    ),
+    sec(
+      'Wenn der Stapel leer ist',
+      'Der Stapel reicht über mehrere Runden. Ist er leer, werden die gespielten Karten gemischt. Was noch vor jemandem liegt, bleibt dort. Wer sich merkt, was schon weg ist, hat also etwas davon.',
+    ),
+    sec(
+      'Die KI',
+      'Die KI schummelt nicht. Welche Karte als Nächstes kommt, weiß sie nicht. Sie merkt sich nur gut, was schon weg ist.',
+    ),
+    sec(
+      'Revanche',
+      'Wer am Ende die wenigsten Punkte hat, kann im Ergebnisfenster Revanche gegen den Sieger fordern. Das zählt als bereit, der Sieger wird gefragt. In der nächsten Partie gewinnt das Duell, wer den besseren Platz holt.',
     ),
   ];
 }

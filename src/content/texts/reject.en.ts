@@ -19,6 +19,7 @@ export interface Fill {
   name: (k: string) => string | null;
   num: (k: string) => number | null;
   game: (k: string) => string | null;
+  raw: (k: string) => string | null;
 }
 
 /** Text mit Platzhaltern ({n}, {min}, {max}, {game} aus `g`, {p}, {on}) oder Funktion für Blickwinkel und Mehrzahl. */
@@ -37,9 +38,13 @@ const PA_UPPER_DAT: Readonly<Record<number, string>> = {
 
 /** Gründe von Rommé stehen in romme.ts und kommen mit dem Stück dazu */
 export type RoReject = Extract<RejectCode, `ro.${string}`>;
+/** Gründe von Mau-Mau, ebenso (maumau.ts) */
+export type MmReject = Extract<RejectCode, `mm.${string}`>;
+/** Gründe von Gier, ebenso (gier.en.ts) */
+export type GiReject = Extract<RejectCode, `gi.${string}`>;
 /** Gründe der Spielshow stehen in show.ts und kommen mit src/net/show.ts dazu */
 export type ShowReject = Extract<RejectCode, `show.${string}`>;
-export const REJECT_TEXT: Readonly<Record<Exclude<RejectCode, RoReject | ShowReject>, Tpl>> = {
+export const REJECT_TEXT: Readonly<Record<Exclude<RejectCode, RoReject | MmReject | GiReject | ShowReject>, Tpl>> = {
   'any.unknown': 'Unknown action.',
   'any.notSeated': "You're not at this table.",
   'any.noSuchSeat': "That person isn't at the table anymore.",
@@ -288,6 +293,7 @@ function fillOf(a: RejectArgs | undefined, ctx: RejectCtx): Fill {
       const v = a?.[k];
       return typeof v === 'number' && Number.isFinite(v) ? v : null;
     },
+    raw: (k) => (typeof a?.[k] === 'string' ? a[k] : null),
     game: (k) => {
       const v = a?.[k];
       return isGame(v) ? GAME_NAME[v] : null;

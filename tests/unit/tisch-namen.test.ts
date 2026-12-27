@@ -12,6 +12,7 @@ import { viewFor } from '../../src/game/view';
 import { SEAT } from '../../src/content/texts/seat';
 import { cabo } from '../../src/native/tisch/cabo';
 import { durak } from '../../src/native/tisch/durak';
+import { gier } from '../../src/native/tisch/gier';
 import { meldungOf } from '../../src/native/tisch/meldung';
 import { pasch } from '../../src/native/tisch/pasch';
 import { schnautz } from '../../src/native/tisch/schnautz';
@@ -22,7 +23,7 @@ import { sanitizeView } from '../../src/net/sanitize-view';
 import { App } from '../../src/ui/app';
 import { playOut, rngF } from './helpers';
 
-const SCENE = { cabo, durak, pasch, schnautz, shithead };
+const SCENE = { cabo, durak, gier, pasch, schnautz, shithead };
 
 function memStore(): Storage {
   const m = new Map<string, string>();
@@ -80,7 +81,7 @@ describe('Namen, die wie ein HTML-Zeichen aussehen', () => {
   const NO_CHAR = '&#9999999;';
   const HALF = '&#55357;';
 
-  for (const game of ['schnautz', 'shithead', 'durak', 'cabo', 'pasch'] as const)
+  for (const game of ['schnautz', 'shithead', 'durak', 'cabo', 'pasch', 'gier'] as const)
     it(`${game}: Die Szene der App entsteht für alle am Tisch`, () => {
       expect([NO_CHAR, HALF].map(cleanName)).toEqual([NO_CHAR, HALF]);
       const st = start(table(game, [NO_CHAR, HALF, 'Leo c']));

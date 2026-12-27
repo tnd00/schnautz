@@ -660,5 +660,5 @@ export const roLogic: GameLogic = {
     const lies = neu.length ? neu.filter((c) => !isJoker(c)).length - S.owe : 0;
     return -(1000 * S.sum[id] + (Array.isArray(h) ? h.length : h) + lies);
   },
-  view: roView,
+  view: (st, pid) => (st.ro ? { ro: roView(st.ro, pid, st.phase) } : {}),
 };

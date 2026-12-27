@@ -26,6 +26,8 @@ const CHANGED: Record<GameKind, Partial<Rules>> = {
   pasch: { pa: { ...DEFAULT_RULES.pa, call: !DEFAULT_RULES.pa.call } },
   schocken: { sc: { ...DEFAULT_RULES.sc, doof: !DEFAULT_RULES.sc.doof } },
   romme: { ro: { ...DEFAULT_RULES.ro, klopfen: true, rounds: 3 } },
+  maumau: { mm: { ...DEFAULT_RULES.mm, stack: false, nine: true, rounds: 1 } },
+  gier: { gi: { goal: 100, plain: true } },
 };
 
 /** Ansicht des Gastgebers an einem Tisch mit Spiel `g` und den Regeln aus `CHANGED` */

@@ -19,5 +19,7 @@ export const giPlan: Stage = {
   palette: 'brown',
   sfx: 'jwin_rm',
   taunts: { self: 'giLoserSelf', other: 'giLoserOther', again: 'giLoserAgain' },
+  // Erst liegt die letzte Karte da (giShowMs), dann kurz Luft, dann zieht die Bühne an
+  leadMs: 900,
   count: (v, id) => num(v.players.find((p) => p.id === id)?.stats?.gier?.lost),
 };

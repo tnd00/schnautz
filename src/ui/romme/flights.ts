@@ -16,6 +16,15 @@ import { handCount } from './logic';
 export type RoSnap = Map<string, DOMRect>;
 
 const MS = 380;
+/** Klang je Eintrag, bei allen am Tisch. Kommen mehrere im Schub, klingt nur der erste aus dieser Liste */
+const KLANG = [
+  ['roswap', 'rojoker'],
+  ['rolay', 'meld'],
+  ['roadd', 'layoff'],
+  ['roback', 'card'],
+  ['rodrop', 'card'],
+  ['rodraw', 'card'],
+] as const;
 const cards = (): HTMLElement[] =>
   Array.from(document.querySelectorAll<HTMLElement>('#center .card[data-fk], #me .rohand .card[data-fk]'));
 const codeOf = (el: HTMLElement): string => el.dataset.fk!.replace(/^\w+:/, '');
@@ -32,8 +41,10 @@ export function roFlights(prev: View, v: View, snap: RoSnap | null, fresh: reado
   if (!prev.ro || !v.ro || prev.games !== v.games || prev.ro.r !== v.ro.r) return;
   const drawn = fresh.some((e) => e.k === 'rodraw' && e.from === 'deck');
   if (drawn) sfxCalm('draw', 600);
-  else if (fresh.some((e) => ['rolay', 'roadd', 'roswap', 'roback', 'rodrop', 'rodraw'].includes(e.k)))
-    sfxCalm('card', 200);
+  else {
+    const s = KLANG.find(([k]) => fresh.some((e) => e.k === k))?.[1];
+    if (s) sfxCalm(s, 200);
+  }
   if (!snap || reduceMotion()) return;
   // Losgelassene Karten starten dort, wo der Finger sie ließ
   const land = dragLanded();

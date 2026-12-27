@@ -6,16 +6,11 @@
  * Alle drei Ausgänge halten gleich lange, sonst verriete die Pause das Ergebnis. Gehen Karten weg und kommen im selben
  * Schub neue, liegt ein Bild dazwischen: Die App paart Karten über ihr Bild, eine flöge sonst von Reihe zu Reihe.
  */
+import { GI_SHOW } from './constants';
 import { giHeld, giOf, giSeen } from './gier';
 import type { GiLog, GiSeat, GiState } from './gier-typen';
 import type { LogEntry, Table } from './types';
 
-/** Die entscheidende Karte liegt da, noch ohne Folge */
-export const GI_HOLD_MS = 1100;
-/** Karten sind weg, neue noch nicht da */
-export const GI_GONE_MS = 450;
-/** Eine Sonderkarte, die niemand verteilen muss, liegt kurz offen in der Mitte */
-export const GI_CARD_MS = 800;
 /** Wer mehr verpasst hat, sieht gleich den neuen Stand */
 const FRAMES_MAX = 6;
 
@@ -56,7 +51,7 @@ function took(S: GiState, p: string, c: string): void {
 function flash(S: GiState, c: string, see: (ms: number) => void): void {
   S.todo = S.todo.filter((d) => d.k !== 'give' || d.c !== c);
   S.ask = { c, to: [] };
-  see(GI_CARD_MS);
+  see(GI_SHOW.card);
   delete S.ask;
 }
 
@@ -78,7 +73,7 @@ function replay(S: GiState, all: readonly GiLog[], see: (ms: number) => void): v
         S.start = e.start;
         S.todo = [];
         delete S.res;
-        if (lag) see(GI_GONE_MS);
+        if (lag) see(GI_SHOW.gone);
         return;
       }
       case 'gimix':
@@ -91,7 +86,7 @@ function replay(S: GiState, all: readonly GiLog[], see: (ms: number) => void): v
         // Sonderkarten liegen nicht in der Reihe, das erste Schwein behält man ohne eigenen Eintrag
         if (/^[zpm]/.test(e.c)) lay(P, e.c, next?.k === 'gibust' || next?.k === 'gisave');
         else if (e.c.startsWith('schwein') && !P.pig) P.pig = e.c;
-        if (turns(next)) see(GI_HOLD_MS);
+        if (turns(next)) see(GI_SHOW.hold);
         return;
       case 'gibust':
         if (P) P.s = 'bust';
@@ -101,7 +96,7 @@ function replay(S: GiState, all: readonly GiLog[], see: (ms: number) => void): v
         if (!P) return;
         delete P.bad;
         delete P.pig;
-        if (more) see(GI_GONE_MS);
+        if (more) see(GI_SHOW.gone);
         return;
       case 'gigive': {
         const to = S.P[e.to];
@@ -136,14 +131,4 @@ export function giFrames(prev: Table, v: Table, fresh: readonly LogEntry[]): GiF
   replay(S, giLog(fresh), (ms) => out.push({ gi: copy(S), ms }));
   // Fehlt im Verlauf etwas (gekürzt, verpasst), passt das Ende nicht zum neuen Stand
   return out.length > FRAMES_MAX || seen(S) !== seen(to) ? [] : out;
-}
-
-/** So lange halten die Zwischenbilder den neuen Stand zurück, für Takt und Uhr beim Gastgeber */
-export function giShowMs(fresh: readonly LogEntry[]): number {
-  const all = giLog(fresh);
-  return all.reduce((ms, e) => {
-    if (turns(e)) return ms + GI_HOLD_MS;
-    if (e.k === 'giround' && e.r > 1) return ms + GI_GONE_MS;
-    return ms + (e.k === 'gilost' || (e.k === 'gigive' && e.only) ? GI_CARD_MS : 0);
-  }, 0);
 }

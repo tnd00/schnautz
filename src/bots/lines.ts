@@ -13,6 +13,8 @@ const LAZY: Record<LazyKind, { lines: Lines; wait: Promise<void> | null; load: (
   pasch: { lines: {}, wait: null, load: () => import('../content/taunts/pasch.json').then((m) => m.default.bot) },
   schocken: { lines: {}, wait: null, load: () => import('../content/taunts/schocken.json').then((m) => m.default.bot) },
   romme: { lines: {}, wait: null, load: () => import('../content/taunts/romme.json').then((m) => m.default.bot) },
+  maumau: { lines: {}, wait: null, load: () => import('../content/taunts/maumau.json').then((m) => m.default.bot) },
+  gier: { lines: {}, wait: null, load: () => import('../content/taunts/gier.json').then((m) => m.default.bot) },
 };
 
 /** Lädt die Sprüche eines Spiels höchstens einmal, ein Fehler gibt den nächsten Versuch frei */
@@ -28,9 +30,11 @@ export function loadLines(g: LazyKind): Promise<void> {
   return L.wait;
 }
 
-/** Zu welchem nachgeladenen Spiel ein Anlass gehört: Schocken sc… oder mockSc…, Rommé ro… oder mockRo…, sonst Pasch */
+/** Vorsilbe eines Anlasses je Spiel, mit oder ohne `mock` davor. Pasch hat keine, dort landet der Rest */
+const PRE: Readonly<Record<string, LazyKind>> = { sc: 'schocken', ro: 'romme', mm: 'maumau', gi: 'gier' };
+/** Zu welchem nachgeladenen Spiel ein Anlass gehört: Schocken sc… oder mockSc…, Rommé ro…, Mau-Mau mm…, Gier gi…, sonst Pasch */
 export const linesGame = (cat: string): LazyKind =>
-  /^(?:sc|mockSc)[A-Z]/.test(cat) ? 'schocken' : /^(?:ro|mockRo)[A-Z]/.test(cat) ? 'romme' : 'pasch';
+  PRE[/^(?:mock)?([a-z]{2}|[A-Z][a-z])[A-Z]/.exec(cat)?.[1].toLowerCase() ?? ''] ?? 'pasch';
 
 /** Sprüche zu einem Anlass aus den nachgeladenen Töpfen (TAUNTS.bot), dann die der nachgeladenen Spiele */
 export const botLines = (cat: string): readonly string[] | undefined => {

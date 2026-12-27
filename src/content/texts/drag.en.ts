@@ -47,6 +47,10 @@ const LABEL: Readonly<Record<DropSayCode, (a: Arg) => string>> = {
   'ro.back': () => 'Take back',
   'ro.drop': () => 'Discard',
   'ro.last': () => 'Go out',
+  'mm.play': () => 'Play',
+  'mm.draw': () => 'Draw',
+  'gi.take': () => 'Gimme!',
+  'gi.give': () => 'Give',
 };
 
 export function dragLabel(s: DropSay, ctx: DragCtx): string {

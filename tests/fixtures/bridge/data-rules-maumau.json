@@ -1,0 +1,127 @@
+{
+  "e": "data",
+  "what": "rules",
+  "game": "maumau",
+  "data": {
+    "game": "maumau",
+    "atTable": false,
+    "sonder": [],
+    "glance": {
+      "title": "Sonderkarten auf einen Blick",
+      "rows": [
+        {
+          "label": "7",
+          "text": "**Zwei ziehen** Die nächste Person zieht zwei Karten oder legt selbst eine 7 drauf. Dann werden es vier, sechs und mehr."
+        },
+        {
+          "label": "8",
+          "text": "**Aussetzen** Die nächste Person setzt einmal aus."
+        },
+        {
+          "label": "J",
+          "text": "**Farbe wünschen** Passt auf alles außer auf einen Buben. Du wünschst dir eine Farbe."
+        },
+        {
+          "label": "!",
+          "text": "**Mau** Vor deiner letzten Karte rufst du „Mau“. Vergessen kostet zwei Karten."
+        },
+        {
+          "label": "20",
+          "text": "**Bube auf der Hand** Bleibt er am Ende übrig, kostet er 20 Punkte."
+        },
+        {
+          "label": "💤",
+          "text": "**Dreimal Zeit um** Dann spielt die KI für dich, bis du wieder selbst spielst."
+        }
+      ]
+    },
+    "sections": [
+      {
+        "title": "Worum es geht",
+        "paragraphs": [
+          "Werd deine Karten los, bevor es jemand anderes schafft. Du legst eine Karte nach der anderen auf die Ablage, immer passend zur obersten. Und wenn nur noch eine übrig ist, ruf „Mau“!",
+          "Bis zu viert wird mit 32 Karten gespielt, von der 7 bis zum Ass. Ab 5 Leuten sind es doppelt so viele, dann gibt es jede Karte zweimal."
+        ]
+      },
+      {
+        "title": "Aufbau",
+        "paragraphs": [
+          "Alle bekommen 5 Karten. Eine Karte liegt offen auf der Ablage, der Rest ist der Stapel. Zum Start liegt dort nie eine 7, eine 8 oder ein Bube.",
+          "Wer anfängt, entscheidet der Zufall, in den Runden danach geht es reihum."
+        ]
+      },
+      {
+        "title": "Dein Zug",
+        "jump": "Zug",
+        "paragraphs": [
+          "Leg eine Karte, die in Farbe oder Wert zur obersten passt. Auf die Herz-9 geht also jedes Herz und jede 9.",
+          "Kannst oder willst du nicht, zieh eine Karte vom Stapel. Passt sie, darfst du sie sofort legen. Sonst ist dein Zug vorbei."
+        ]
+      },
+      {
+        "title": "Die 7",
+        "jump": "7",
+        "paragraphs": [
+          "Nach einer 7 zieht die nächste Person zwei Karten. Hat sie selbst eine 7, legt sie die drauf und die Strafe wandert weiter, dann sind es vier, sechs oder noch mehr. Etwas anderes geht nicht, auch kein Bube.",
+          "Wer zieht, legt in diesem Zug nichts mehr. Danach ist die Strafe weg."
+        ]
+      },
+      {
+        "title": "Die 8",
+        "jump": "8",
+        "paragraphs": ["Nach einer 8 setzt die nächste Person einmal aus. Zu zweit bist du gleich noch mal dran."]
+      },
+      {
+        "title": "Der Bube",
+        "jump": "Bube",
+        "paragraphs": [
+          "Ein Bube passt auf alles außer auf einen Buben. Du wünschst dir eine Farbe, auch die alte ist erlaubt. Der Wunsch gilt, bis ihn jemand bedient."
+        ]
+      },
+      {
+        "title": "„Mau“ rufen",
+        "jump": "Mau",
+        "paragraphs": [
+          "Legst du deine vorletzte Karte, ruf „Mau“. Das geht in deinem Zug schon vorher, sobald du nur noch zwei Karten hast. Danach bleiben dir noch 4 Sekunden.",
+          "Wer es vergisst, bekommt zwei Strafkarten. Legst du deine letzte Karte, ohne vorher gerufen zu haben, gilt das auch als vergessen. Dann geht die Runde weiter, leider mit dir.",
+          "Das „Mau-Mau“ mit der letzten Karte ruft das Spiel für dich."
+        ]
+      },
+      {
+        "title": "Ende und Wertung",
+        "jump": "Ende",
+        "paragraphs": [
+          "Wer keine Karte mehr hat, gewinnt die Runde sofort. Jede Karte darf die letzte sein, ihre Wirkung verfällt.",
+          "Bei allen anderen zählt, was auf der Hand bleibt. Ein Bube kostet 20 Punkte, ein Ass 11, König, Dame und 10 je 10, die anderen Zahlen ihren Wert.",
+          "Nach 3 Runden ist die Partie vorbei. Wer zusammen die wenigsten Punkte hat, gewinnt und bekommt die Krone 👑. Wer die meisten hat, ist der Hamster.",
+          "Bei gleich vielen Punkten ist besser dran, wer weniger Karten hat. Ist auch das gleich, teilen sie sich den Platz."
+        ]
+      },
+      {
+        "title": "Wenn der Stapel leer ist",
+        "paragraphs": [
+          "Die oberste Karte der Ablage bleibt liegen, der Rest wird neu gemischt. Das geht beliebig oft.",
+          "Kann niemand mehr legen oder ziehen, endet die Runde und es wird gezählt. Dasselbe passiert nach 30 Zügen für jeden, bis zu viert nach 45 und zu zweit nach 60. Damit zieht niemand bis zum Frühstück."
+        ]
+      },
+      {
+        "title": "Die KI",
+        "paragraphs": [
+          "Die KI schummelt nicht. Sie sieht nur ihre eigenen Karten und das, was offen auf dem Tisch liegt. Und ja, auch sie verpennt manchmal ihr „Mau“."
+        ]
+      },
+      {
+        "title": "Revanche",
+        "paragraphs": [
+          "Wer am Ende die meisten Punkte hat, kann im Ergebnisfenster Revanche gegen den Sieger fordern. Das zählt als bereit, der Sieger wird gefragt. In der nächsten Partie gewinnt das Duell, wer den besseren Platz holt."
+        ]
+      },
+      {
+        "title": "Zeitlimit",
+        "paragraphs": [
+          "Jeder Zug hat 20 Sekunden, fürs Aussuchen einer Farbe gibt es 10 dazu. Läuft die Zeit ab, ziehst du von selbst eine Karte oder die ganze Strafe. Gelegt wird nie für dich. Hast du nach einem Buben keine Farbe gewählt, gilt die, von der du am meisten hast. Danach spielst du ganz normal weiter. Läuft sie dreimal hintereinander ab, spielt die KI so lange für dich, bis du wieder selbst spielst, dich bereit meldest oder „Ich bin wieder da“ tippst."
+        ]
+      }
+    ]
+  }
+}

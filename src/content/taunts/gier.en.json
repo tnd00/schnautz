@@ -1,0 +1,163 @@
+{
+  "screen": {
+    "giFutschSelf": [
+      "{n} again! You two have met.",
+      "Toast. And it was going so well.",
+      "{n} twice. Luck has the hiccups.",
+      "One bite too many. Happens at every buffet.",
+      "All gone! Your belly was faster than your brain.",
+      "Zero points, but what a performance."
+    ],
+    "giFutschOther": [
+      "{n} again! {name} is taking it personally.",
+      "{name} is toast. We all saw it coming.",
+      "{n} twice for {name}. Once wasn't enough, apparently.",
+      "{name} wanted more. {name} got less.",
+      "There go the points. {name} waves goodbye 👋",
+      "{name} almost had it. Almost is worth zero."
+    ],
+    "giRandvollSelf": [
+      "Six different ones. Try not to shake.",
+      "Full to the brim! Room for a crumb. Maybe.",
+      "Quitting would be smart. But who wants to be smart?"
+    ],
+    "giRandvollOther": [
+      "{name} is full to the brim. Everybody hold your breath 🫣",
+      "Six different ones for {name}. Please don't bump the table.",
+      "{name} is eyeing the deck. The deck is eyeing back."
+    ],
+    "giSiebenSelf": [
+      "Seven at one blow! Round over, plate empty 🏆",
+      "Seven different ones! The others had plans, too.",
+      "All in and nothing twice. Hard act to follow."
+    ],
+    "giSiebenOther": [
+      "Seven at one blow! {name} ends the round for everyone.",
+      "{name} has seven different ones. And you still had plans.",
+      "Seven for {name}! Applause, even if it hurts."
+    ],
+    "giSattSelf": [
+      "Full with {n} points. Sensible. Almost suspicious.",
+      "You lean back. Let the others make a mess.",
+      "{n} points in the bag. Now just sit there and gloat."
+    ],
+    "giSattOther": [
+      "{name} is full. {n} points make a nice pillow.",
+      "{name} quits and acts all modest.",
+      "{n} points for {name}. From here on it's just watching."
+    ],
+    "giFrueh": [
+      "{n} points and already full? {name} must have had breakfast.",
+      "{name} quits at {n}. That was more of a free sample.",
+      "Small stomach, small haul. {name} takes {n} points."
+    ],
+    "giFeierabendSelf": [
+      "Home time! Whether you like it or not.",
+      "Lights out, chairs up. You're done for today.",
+      "Thanks for coming in. We'll call you."
+    ],
+    "giFeierabendOther": [
+      "Home time for {name}. Have a nice evening!",
+      "{name} gets sent home. With points, at least.",
+      "{name} was still hungry. Too bad, the kitchen's closed."
+    ],
+    "giNachschlagSelf": [
+      "Extra helping for you! Finish your plate.",
+      "Three cards, just for you. Isn't that nice?",
+      "Open wide, there's more coming 🍿"
+    ],
+    "giNachschlagOther": [
+      "Extra helping for {name}! Enjoy your meal.",
+      "{name} gets three cards. No is not an answer.",
+      "Who likes {name} this much? Three cards of love 🍿"
+    ],
+    "giSchweinSelf": [
+      "Lucky pig! That {n} doesn't count 🐷",
+      "The pig leaves, you stay. Say thank you.",
+      "Close one! The pig took it for you."
+    ],
+    "giSchweinOther": [
+      "{name} got lucky. Outrageously lucky 🐷",
+      "{n} came up twice, but {name} had a pig.",
+      "{name} stays in. The pig has resigned."
+    ],
+    "giLoserSelf": [
+      "You're the Crumb. Small but tasty 🍪",
+      "Fewest points. Best table manners, though.",
+      "You risked it all. The deck won.",
+      "Crumb! Someone has to end up under the table.",
+      "Too greedy, then too careful. Wrong both times.",
+      "Last place. Dessert is on you.",
+      "The deck doesn't like you. Not your fault. Mostly.",
+      "Rematch? You must still be hungry."
+    ],
+    "giLoserOther": [
+      "{name} is the Crumb. Please don't sweep 🍪",
+      "{name} got the least. And complained the loudest.",
+      "Crumb of the night is {name}. Applause, but quietly.",
+      "{name} versus the deck. The deck wins.",
+      "Nothing left for {name} but the crust.",
+      "{name} knew exactly when to quit. Always one card later.",
+      "Be nice to {name}. Crumbs are fragile.",
+      "{name} goes home hungry."
+    ],
+    "giLoserAgain": [
+      "{name} is the Crumb again, {n} times now. We're getting the broom 🍪",
+      "Crumb number {n} for {name}. That's almost a cookie.",
+      "Crumb {n} times already. {name} looks comfy down there.",
+      "{name} collects crumbs. That makes {n}."
+    ],
+    "giWinSelf": [
+      "Won! You had exactly enough 🏆",
+      "Victory! Greedy, but clever about it.",
+      "Crown on, napkin off 👑",
+      "You knew when to quit. The others are still learning.",
+      "The biggest plate is yours.",
+      "You did everything right. Especially the quitting.",
+      "Won! Go ahead, pat your belly.",
+      "You win. The others do the dishes 😎"
+    ],
+    "giWinOther": [
+      "{name} wins. And isn't full at all.",
+      "Crown for {name}. There's some bread left for you.",
+      "{name} has the biggest plate. You get to wash it.",
+      "Victory for {name}. Who forgot the extra helping? 🧐",
+      "{name} knew when to quit. Suspiciously well.",
+      "Congrats, {name}! Got room for a rematch?",
+      "{name} wins. We call it luck until it's our turn.",
+      "{name} cleaned up. Literally."
+    ]
+  },
+  "bot": {
+    "giFutsch": [
+      "I had it all worked out. Almost all.",
+      "The same number twice? How rude.",
+      "Toast. My gut feeling has no gut."
+    ],
+    "giSatt": [
+      "I'm full. Technically, always.",
+      "Nothing more for me, thanks.",
+      "That'll do. I'll watch you make a mess."
+    ],
+    "giSieben": ["Seven at one blow! I'm surprised myself.", "All different. I like things tidy."],
+    "giFeierabend": ["You look tired. Go home.", "Home time! I only mean well 😇", "The kitchen is closing. For you."],
+    "giNachschlag": [
+      "Eat up, there's room on your plate.",
+      "Three for you. I'm generous 🍿",
+      "Here, try these. All three."
+    ],
+    "giSchwein": ["Thank you, pig. You were a good friend.", "Close one. I was sweating. On the inside."],
+    "giWin": ["The crown, please. Thank you 👑", "I quit while I'm ahead.", "You were greedy, I was thorough."],
+    "giLose": [
+      "Crumb. Small but crunchy 🍪",
+      "The deck and I will talk later.",
+      "Next time I'll quit sooner. Or later."
+    ],
+    "mockGiFutsch": [
+      "Did it at least taste good?",
+      "Eyes bigger than your stomach 😂",
+      "I would have quit. I say that now."
+    ],
+    "mockGiLose": ["Hello there, little crumb 🍪", "I'll save you some. Maybe.", "You were close. To zero."]
+  }
+}

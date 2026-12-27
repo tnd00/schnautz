@@ -17,6 +17,7 @@ import { viewFor } from '../../src/game/view';
 import type { J } from '../../src/native/tisch/base';
 import { command, flush, start, TISCH_STATE } from '../../src/native/tisch/index';
 import { App } from '../../src/ui/app';
+import { LS } from '../../src/ui/storage';
 import { cupWhy, PA } from '../../src/ui/pasch/table';
 import { rngF } from './helpers';
 import { leer, RUHIG } from './tisch-pasch-hilfe';
@@ -57,6 +58,7 @@ const MUSS = {
   cabo: ['cblook', 'cbdraw', 'cbswap', 'cbdiscard', 'cbsnap', 'cbcabo', 'cbblind', 'cbblind-fremd'],
   pasch: ['paroll', 'pahold', 'pascore', 'pacall'],
   schocken: ['scthrow', 'schold', 'scturn', 'scstand'],
+  gier: ['gidraw', 'gistop', 'gipick'],
 };
 const IDS = ['h', 'a', 'b', 'c', 'd', 'e', 'f', 'g'];
 
@@ -285,6 +287,19 @@ function denkbar(st: State, pid: string): Action[] {
       // 14 Handkarten ergeben zu viele Auswahlen zum Durchprobieren. tisch-romme-wache.test.ts spielt stattdessen jeden
       // Zug der KI über die Szene
       return immer;
+    case 'maumau':
+      return [
+        ...immer,
+        ...(st.mm?.P[pid] ?? []).map((card): Action => ({ type: 'mmplay', card })),
+        ...(['mmdraw', 'mmkeep', 'mmsit', 'mmmau'] as const).map((type) => ({ type })),
+        ...(['C', 'S', 'H', 'D'] as const).map((s): Action => ({ type: 'mmwish', s })),
+      ];
+    case 'gier':
+      return [
+        ...immer,
+        ...(['gidraw', 'gistop'] as const).map((type) => ({ type, t: st.gi?.t })),
+        ...st.players.map((p): Action => ({ type: 'gipick', to: p.id, t: st.gi?.t })),
+      ];
   }
 }
 
@@ -353,6 +368,10 @@ function partie(game: GameKind, g: number): { st: State; rng: Rng } {
 }
 
 beforeAll(async () => {
+  // Auch Spiele, die es erst ab einer späteren Version gibt
+  const echt = LS.get.bind(LS);
+  vi.spyOn(LS, 'get').mockImplementation(((k: string, d: unknown) =>
+    k === 'allgames' ? true : echt(k, d as never)) as never);
   vi.stubGlobal('CSS', { escape: (x: string) => x });
   vi.stubGlobal('document', { ...RUHIG, hidden: false });
   vi.stubGlobal('innerWidth', 390);
@@ -368,7 +387,7 @@ beforeAll(async () => {
   });
   command({ t: 'tisch', an: true, v: 1 });
   App.code = 'WEGE1';
-  for (const g of ['shithead', 'schnautz', 'cabo', 'pasch', 'schocken'] as const) {
+  for (const g of ['shithead', 'schnautz', 'cabo', 'pasch', 'schocken', 'gier'] as const) {
     Object.assign(App, { me: 'h', role: 'host', view: viewFor(partie(g, 0).st, 'h') });
     post = [];
     flush();
@@ -382,7 +401,7 @@ afterAll(() => {
   vi.unstubAllGlobals();
 });
 
-describe.each(['schnautz', 'shithead', 'durak', 'cabo', 'pasch', 'schocken'] as const)('%s', (game) => {
+describe.each(['schnautz', 'shithead', 'durak', 'cabo', 'pasch', 'schocken', 'gier'] as const)('%s', (game) => {
   it('was der Gastgeber annähme, geht auch über die Szene', () => {
     const funde = new Map<string, string>();
     const geprueft: Record<string, number> = {};

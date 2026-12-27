@@ -5,6 +5,8 @@
  * gefilterte `View`, in der fremde Handkarten und verdeckte Karten durch Anzahlen ersetzt sind.
  */
 import type { Reject } from './reject';
+import type { GiAction, GiLog, GiRules, GiState } from './gier-typen';
+import type { MmAction, MmLog, MmRules, MmState, MmView } from './maumau-typen';
 import type { RoAction, RoLog, RoRules, RoState, RoView } from './romme-typen';
 
 export type Suit = 'C' | 'S' | 'H' | 'D';
@@ -13,7 +15,7 @@ export type Card = string;
 export type Rank = string;
 export type Rng = () => number;
 
-export type GameKind = 'schnautz' | 'shithead' | 'durak' | 'cabo' | 'pasch' | 'schocken' | 'romme';
+export type GameKind = 'schnautz' | 'shithead' | 'durak' | 'cabo' | 'pasch' | 'schocken' | 'romme' | 'maumau' | 'gier';
 /** `peek`: Cabo, alle sehen sich zu Beginn der Runde zwei eigene Karten an */
 /**
  * `pot` (W124): nur um Coins. Die Partie hat ihre Nummer, alle setzen, gegeben ist noch nichts, kein Spiel hat einen Stand
@@ -164,6 +166,8 @@ export interface Rules {
   pa: PaRules;
   sc: ScRules;
   ro: RoRules;
+  mm: MmRules;
+  gi: GiRules;
 }
 
 /** Bilanz in einem Spiel, seit der Tisch offen ist. Wie oft jemand Shithead war, steht in `Player.shc`. */
@@ -997,6 +1001,10 @@ export type LogEntry = LogBase &
     | { k: 'scend'; w?: string; again?: true }
     /** Rommé, alle in romme-typen.ts */
     | RoLog
+    /** Mau-Mau, alle in maumau-typen.ts */
+    | MmLog
+    /** Gier, alle in gier-typen.ts */
+    | GiLog
     // Nur der Host schreibt ihn direkt, es gibt keine Aktion dafür. Der Verlauf zeigt ihn nicht
     | { k: 'dev'; fx: DevFx; s?: string; to?: string }
   );
@@ -1037,6 +1045,10 @@ export interface State {
   sc?: ScState | null;
   /** Rommé: Hände, Stapel und der laufende Zug. In die Ansicht kommt davon nur `RoView` */
   ro?: RoState | null;
+  /** Mau-Mau: Hände und Stapel. In die Ansicht kommt davon nur `MmView` */
+  mm?: MmState | null;
+  /** Gier: Der ganze Stand liegt offen, er geht unverändert in jede Ansicht */
+  gi?: GiState | null;
   /** Krone und Verlierer-Titel je Spiel, sie bleiben, bis dort jemand Neues gewinnt (src/game/games.ts) */
   reigns?: Partial<Record<GameKind, Reign>>;
   /** Nach der Partie: Revanche anbieten */
@@ -1080,7 +1092,10 @@ export interface ShView extends Omit<ShState, 'deck' | 'burned' | 'P'> {
   P: Record<string, ShPlayerView>;
 }
 
-export interface View extends Omit<State, 'deck' | 'discard' | 'spare' | 'hands' | 'sh' | 'dk' | 'cb' | 'ro' | 'ban'> {
+export interface View extends Omit<
+  State,
+  'deck' | 'discard' | 'spare' | 'hands' | 'sh' | 'dk' | 'cb' | 'ro' | 'mm' | 'ban'
+> {
   deck: number;
   discard: number;
   spare: number;
@@ -1089,6 +1104,7 @@ export interface View extends Omit<State, 'deck' | 'discard' | 'spare' | 'hands'
   dk?: DkView | null;
   cb?: CbView | null;
   ro?: RoView | null;
+  mm?: MmView | null;
   me: string;
   /** Zeitlimit: wer gerade die Uhr hat, Restzeit und volle Zeit in ms (beim Host auch das Ende als `at`) */
   clock?: { ids: string[]; left: number; total: number; at?: number } | null;
@@ -1122,13 +1138,15 @@ export type Action =
   | { type: 'sound'; s: string; bot?: boolean; quiet?: boolean }
   | {
       type: 'rules';
-      rules: Partial<Omit<Rules, 'sh' | 'dk' | 'cb' | 'pa' | 'sc' | 'ro'>> & {
+      rules: Partial<Omit<Rules, 'sh' | 'dk' | 'cb' | 'pa' | 'sc' | 'ro' | 'mm' | 'gi'>> & {
         sh?: Partial<ShRules>;
         dk?: Partial<DkRules>;
         cb?: Partial<CbRules>;
         pa?: Partial<PaRules>;
         sc?: Partial<ScRules>;
         ro?: Partial<RoRules>;
+        mm?: Partial<MmRules>;
+        gi?: Partial<GiRules>;
       };
     }
   | { type: 'game'; game: GameKind }
@@ -1250,7 +1268,9 @@ export type Action =
   | { type: 'schold'; i: number }
   | { type: 'scstand' }
   | { type: 'scturn' }
-  | RoAction;
+  | RoAction
+  | MmAction
+  | GiAction;
 
 export type ActionType = Action['type'];
 

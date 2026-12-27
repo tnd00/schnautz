@@ -4,7 +4,7 @@
  * `figuren` (jede Figur mit `platz`, `form` und ihren zwei Enden), Joker als `bild: 'X'` und `frei` an der Hand (jede Karte
  * steht einzeln, man sortiert frei um). Bis zur Enthüllung nennt nichts Punkte, Plätze oder die Karten der anderen.
  */
-import { isJoker, roNeed, roOpened, roRules } from '../../game/romme';
+import { isJoker, roNeed, roRules } from '../../game/romme';
 import { roDropOf, roDropsFor, type RoDragKey, swaps } from '../../game/drop/romme';
 import type { DropKey } from '../../game/drop';
 import type { RoAction, RoFig } from '../../game/romme-typen';
@@ -38,7 +38,7 @@ import {
   tileMove,
 } from '../../ui/romme/logic';
 import { roSheet } from '../../ui/romme/sheet';
-import { roNote, roStatus } from '../../ui/romme/status';
+import { roSpecial, roStatus } from '../../ui/romme/status';
 import { roBrief, roBtns, roSeatSay, roSpecBase } from '../../ui/romme/table';
 import {
   barOf,
@@ -261,7 +261,7 @@ function middle(v: View, b: Built): J {
           ? {
               wert: {
                 ...{ art: 'punkte', zahl: S.pts, max: roNeed(R) },
-                text: roOpened(S, App.me, R) ? RO_UI.points(S.pts) : RO_UI.progress(S.pts, roNeed(R)),
+                text: RO_UI.progress(S.pts, roNeed(R)),
               },
             }
           : {}),
@@ -284,7 +284,7 @@ function build(v: View): Built {
   const plaetze = seatsOf(v).map((p) => seat(v, p, b));
   const live = v.phase === 'play' && plays(v, App.me);
   const spec = { ...roSpecBase, status: roStatus, sheet: roSheet };
-  const note = roNote(v);
+  const note = roSpecial(v);
   const sheet = roSheet(v);
   b.szene = sceneOf(v, spec, plaetze, {
     mitte: middle(v, b),

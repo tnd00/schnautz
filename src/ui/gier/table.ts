@@ -51,11 +51,11 @@ const face = (c: string): string => {
   return { heim: '🪑', drei: '🍿', schwein: '🐷' }[x.tut!];
 };
 
-export function giCardHTML(c: string, o: { bad?: boolean; twin?: boolean } = {}): string {
+export function giCardHTML(c: string, o: { bad?: boolean; twin?: boolean; drag?: boolean } = {}): string {
   const k = giKey(c);
   const cls = ['gic', o.bad ? 'bad' : '', o.twin ? 'twin' : ''].filter(Boolean).join(' ');
   return (
-    `<span class="${cls}" data-fk="gi:${esc(c)}" data-k="${esc(k)}" data-art="${giKind(c).art}" role="img"` +
+    `<span class="${cls}" data-fk="gi:${esc(c)}" data-k="${esc(k)}" data-art="${giKind(c).art}"${o.drag ? ' data-drag="pile"' : ''} role="img"` +
     ` aria-label="${esc(cardSay(c))}">${face(c)}</span>`
   );
 }
@@ -243,13 +243,18 @@ export function giCenter(v0: View): CenterModel | null {
     stacks: [
       {
         ...{ k: 'deck', cls: 'deck gideck', title: say.deck, cnt: { text: String(n) } },
-        body: `<span class="gic back" aria-hidden="true"></span>`,
+        body: `<span class="gic back"${draw ? ' data-drag="deck"' : ''} aria-hidden="true"></span>`,
         ...(draw ? { act: { act: 'gideck', label: `${GI_UI.draw} ${say.deck}` }, can: true } : {}),
       },
       ...(o
         ? [
             {
-              ...{ k: 'pile' as const, cls: 'deck giopen', title: say.card, body: giCardHTML(o.c) },
+              ...{
+                k: 'pile' as const,
+                cls: 'deck giopen',
+                title: say.card,
+                body: giCardHTML(o.c, { drag: picking(v) }),
+              },
               ...(o.left === undefined ? {} : { cnt: { text: GI_UI.left(o.left) } }),
             },
           ]
@@ -275,6 +280,5 @@ export const giSpecBase: Omit<NewTable, 'status' | 'sheet'> = {
   seat: giSeat,
   center: giCenter,
   me: giMe,
-  // Ziehen kommt mit src/game/drop/gier.ts, sobald das Gerüst die Kennung kennt
-  drag: null,
+  drag: true,
 };

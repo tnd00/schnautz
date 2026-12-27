@@ -29,7 +29,7 @@ import {
   sanitizeRules,
 } from './state';
 import type { Action, ActResult, LogEntry, Player, Rng, State, GameKind } from './types';
-import { GAME_SINCE, isGame, openRulesReject, unreachable } from './games';
+import { forCoins, GAME_SINCE, isGame, openRulesReject, unreachable } from './games';
 import { dkAct, dkAuto, dkWaiting } from './durak';
 import { CB_CLOCK, cbAct, cbAuto, cbBegin, cbWaiting } from './cabo';
 import { betPart } from './bets';
@@ -185,7 +185,9 @@ function perform(st: State, pid: string, a: Action, rng: Rng | undefined, auto: 
       // Damit auch kein Einsatz, den gibt es nur am offenen Tisch
       if (showOf(st) && openWant(a.rules, false)) return rj('show.private');
       // W37: Der Einsatz kommt mit dem Aufmachen und bleibt, solange der Tisch offen bleibt (zu schalten räumt ihn)
-      if (st.rules.open && openWant(a.rules, true) && stakeChange(a.rules, st.rules.stake)) return rj('stake.fixed');
+      // Spiele ohne Coins lehnen einen Einsatz nicht ab, sanitizeRules streicht ihn
+      if (st.rules.open && openWant(a.rules, true) && forCoins(st.game) && stakeChange(a.rules, st.rules.stake))
+        return rj('stake.fixed');
       if (st.rules.open !== openWant(a.rules, st.rules.open)) {
         // Offen schalten nur mit Wächter und passenden Namen am Tisch. W66, W70: Zu geht nicht, solange ein Fremder
         // aus der Liste als Mensch am Tisch sitzt
@@ -195,7 +197,7 @@ function perform(st: State, pid: string, a: Action, rng: Rng | undefined, auto: 
           return rj('open.seats', { max: OPEN_SEATS_MAX });
       }
       {
-        const next = sanitizeRules(a.rules, st.rules);
+        const next = sanitizeRules(a.rules, st.rules, st.game);
         // W62: Offene Tische nur mit Stufen und Sonderregeln nach Premium des Gastgebers, auch beim Aufmachen
         const vis = !!st.players[pIdx(st, st.host)]?.cosm?.vis;
         const bad =
@@ -458,7 +460,9 @@ function gameMove(st: State, pid: string, pi: number, a: Action, rng?: Rng): Act
       return schnautzMove(st, pid, pi, a, rng);
     case 'pasch':
     case 'schocken':
-    case 'romme': {
+    case 'romme':
+    case 'maumau':
+    case 'gier': {
       // Nicht mit ??: Ein gelungener Zug liefert null
       const L = logicOf(st.game);
       return L ? L.move(st, pid, pi, a, rng) : rj('net.loading', { g: st.game });
@@ -492,6 +496,8 @@ function plainMove(st: State, pid: string, rng?: Rng): void {
     case 'pasch':
     case 'schocken':
     case 'romme':
+    case 'maumau':
+    case 'gier':
       logicOf(st.game)?.auto(st, pid, rng);
       return;
     default:
@@ -538,7 +544,9 @@ function skipOffline(st: State, rng?: Rng): ActResult {
     }
     case 'pasch':
     case 'schocken':
-    case 'romme': {
+    case 'romme':
+    case 'maumau':
+    case 'gier': {
       const L = logicOf(st.game);
       const ids = L?.waiting(st) ?? [];
       const who = st.players.find((p) => ids.includes(p.id) && !p.online && !p.bot);

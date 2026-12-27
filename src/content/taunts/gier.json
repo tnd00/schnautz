@@ -1,0 +1,171 @@
+{
+  "screen": {
+    "giFutschSelf": [
+      "Die {n} schon wieder! Ihr kennt euch ja.",
+      "Futsch. Dabei lief es gerade so gut.",
+      "Zweimal die {n}. Das Glück hat Schluckauf.",
+      "Ein Happen zu viel. Kennt man vom Buffet.",
+      "Alles weg! Der Bauch war schneller als der Kopf.",
+      "Null Punkte, aber ein schöner Auftritt."
+    ],
+    "giFutschOther": [
+      "Die {n} schon wieder! {name} nimmt es persönlich.",
+      "{name} ist futsch. Wir haben es alle kommen sehen.",
+      "Zweimal die {n} für {name}. Einmal war wohl nicht genug.",
+      "{name} wollte mehr. Bekommen hat {name} weniger.",
+      "Weg sind sie, die Punkte. {name} winkt hinterher 👋",
+      "{name} hatte es fast. Fast gibt null Punkte."
+    ],
+    "giRandvollSelf": [
+      "Sechs verschiedene. Jetzt bloß nicht zittern.",
+      "Randvoll! Ein Krümel passt noch. Vielleicht.",
+      "Aufhören wäre klug. Aber wer will schon klug sein?"
+    ],
+    "giRandvollOther": [
+      "{name} ist randvoll. Alle mal kurz Luft anhalten 🫣",
+      "Sechs verschiedene bei {name}. Bitte nicht anstoßen.",
+      "{name} schielt auf den Stapel. Der Stapel schielt zurück."
+    ],
+    "giSiebenSelf": [
+      "Sieben auf einen Streich! Runde vorbei, Teller leer 🏆",
+      "Sieben verschiedene! Die anderen wollten eigentlich auch noch.",
+      "Alles rein und nichts doppelt. Das macht dir so schnell keiner nach."
+    ],
+    "giSiebenOther": [
+      "Sieben auf einen Streich! {name} beendet die Runde für alle.",
+      "{name} hat sieben verschiedene. Und du hattest noch Pläne.",
+      "Sieben bei {name}! Applaus, auch wenn es wehtut."
+    ],
+    "giSattSelf": [
+      "Satt mit {n} Punkten. Vernünftig. Fast schon verdächtig.",
+      "Du lehnst dich zurück. Sollen die anderen kleckern.",
+      "{n} Punkte im Trockenen. Jetzt nur noch schadenfroh gucken."
+    ],
+    "giSattOther": [
+      "{name} ist satt. Mit {n} Punkten lässt es sich gut dösen.",
+      "{name} hört auf und tut ganz bescheiden.",
+      "{n} Punkte für {name}. Ab jetzt wird nur noch zugeschaut."
+    ],
+    "giFrueh": [
+      "{n} Punkte und schon satt? {name} hat wohl gefrühstückt.",
+      "{name} hört bei {n} auf. Das war eher eine Kostprobe.",
+      "Kleiner Magen, kleine Beute. {name} nimmt {n} Punkte mit."
+    ],
+    "giFeierabendSelf": [
+      "Feierabend! Ob du willst oder nicht.",
+      "Licht aus, Stuhl hoch. Du bist fertig für heute.",
+      "Danke für deinen Einsatz. Wir melden uns."
+    ],
+    "giFeierabendOther": [
+      "Feierabend für {name}. Schönen Abend noch!",
+      "{name} wird nach Hause geschickt. Mit Punkten, immerhin.",
+      "{name} hatte noch Appetit. Pech, die Küche ist zu."
+    ],
+    "giNachschlagSelf": [
+      "Nachschlag für dich! Aufessen ist Pflicht.",
+      "Drei Karten, extra für dich. Nett, oder?",
+      "Mund auf, es kommt noch was 🍿"
+    ],
+    "giNachschlagOther": [
+      "Nachschlag für {name}! Guten Appetit.",
+      "{name} bekommt drei Karten. Nein sagen gilt nicht.",
+      "Wer hat {name} so gern? Drei Karten Liebe 🍿"
+    ],
+    "giSchweinSelf": [
+      "Schwein gehabt! Die {n} zählt nicht 🐷",
+      "Das Schwein geht, du bleibst. Bedank dich mal.",
+      "Knapp! Das Schwein hat sich für dich geopfert."
+    ],
+    "giSchweinOther": [
+      "{name} hat Schwein gehabt. Unverschämt viel sogar 🐷",
+      "Die {n} kam doppelt, aber {name} hatte ein Schwein.",
+      "{name} bleibt drin. Das Schwein hat gekündigt."
+    ],
+    "giLoserSelf": [
+      "Du bist der Krümel. Klein, aber fein 🍪",
+      "Die wenigsten Punkte. Dafür die beste Figur.",
+      "Du hast alles riskiert. Der Stapel hat gewonnen.",
+      "Krümel! Irgendwer muss ja unterm Tisch liegen.",
+      "Mal zu gierig, mal zu brav. Beides falsch getroffen.",
+      "Letzter Platz. Der Nachtisch geht auf dich.",
+      "Der Stapel mag dich nicht. Du kannst nichts dafür. Fast nichts.",
+      "Revanche? Du hast bestimmt noch Hunger."
+    ],
+    "giLoserOther": [
+      "{name} ist der Krümel. Bitte nicht wegwischen 🍪",
+      "{name} hat am wenigsten abbekommen. Und am lautesten gejammert.",
+      "Krümel des Abends ist {name}. Applaus, aber leise.",
+      "{name} gegen den Stapel. Der Stapel gewinnt.",
+      "Für {name} blieb nur der Rand übrig.",
+      "{name} wusste genau, wann Schluss ist. Immer eine Karte später.",
+      "Seid nett zu {name}. Krümel sind empfindlich.",
+      "{name} geht hungrig nach Hause."
+    ],
+    "giLoserAgain": [
+      "{name} ist zum {n}. Mal der Krümel. Wir holen den Besen 🍪",
+      "Krümel Nummer {n} für {name}. Das wird langsam ein Keks.",
+      "Schon {n}-mal Krümel. {name} liegt da ganz bequem.",
+      "{name} sammelt Krümel. Das ist der {n}."
+    ],
+    "giWinSelf": [
+      "Gewonnen! Du hast den Hals genau voll genug bekommen 🏆",
+      "Sieg! Gierig, aber mit Verstand.",
+      "Krone auf, Serviette ab 👑",
+      "Du wusstest, wann Schluss ist. Die anderen lernen das noch.",
+      "Der größte Teller gehört dir.",
+      "Alles richtig gemacht. Vor allem das Aufhören.",
+      "Gewonnen! Reib dir ruhig den Bauch.",
+      "Du gewinnst. Den Abwasch machen die anderen 😎"
+    ],
+    "giWinOther": [
+      "{name} gewinnt. Und ist kein bisschen satt.",
+      "Krone für {name}. Für dich gibt es noch Brot.",
+      "{name} hat den größten Teller. Du darfst ihn spülen.",
+      "Sieg für {name}. Wer hat da den Nachschlag vergessen? 🧐",
+      "{name} wusste, wann Schluss ist. Verdächtig genau.",
+      "Glückwunsch, {name}! Ist da noch Platz für Revanche?",
+      "{name} gewinnt. Wir nennen es Glück, bis wir dran sind.",
+      "{name} hat abgeräumt. Buchstäblich."
+    ]
+  },
+  "bot": {
+    "giFutsch": [
+      "Ich hatte alles berechnet. Fast alles.",
+      "Zweimal dieselbe Zahl? Frechheit.",
+      "Futsch. Mein Bauchgefühl hat keinen Bauch."
+    ],
+    "giSatt": [
+      "Ich bin satt. Technisch gesehen immer.",
+      "Danke, für mich nichts mehr.",
+      "Reicht mir. Ich schaue euch beim Kleckern zu."
+    ],
+    "giSieben": ["Sieben auf einen Streich! Ich bin selbst überrascht.", "Alles verschieden. Ordnung muss sein."],
+    "giFeierabend": [
+      "Du siehst müde aus. Geh nach Hause.",
+      "Feierabend! Ich meine es nur gut 😇",
+      "Die Küche schließt. Für dich."
+    ],
+    "giNachschlag": [
+      "Iss, da ist noch Platz auf deinem Teller.",
+      "Drei Stück für dich. Ich bin großzügig 🍿",
+      "Hier, probier mal. Alle drei."
+    ],
+    "giSchwein": ["Danke, Schwein. Du warst ein guter Freund.", "Knapp. Ich habe kurz geschwitzt. Innerlich."],
+    "giWin": [
+      "Die Krone, bitte. Danke 👑",
+      "Ich höre auf, wenn es am schönsten ist.",
+      "Ihr wart gierig, ich war gründlich."
+    ],
+    "giLose": [
+      "Krümel. Klein, aber knusprig 🍪",
+      "Der Stapel und ich reden später.",
+      "Nächstes Mal höre ich früher auf. Oder später."
+    ],
+    "mockGiFutsch": [
+      "Hat es wenigstens geschmeckt?",
+      "Augen größer als der Magen 😂",
+      "Ich hätte aufgehört. Sage ich jetzt."
+    ],
+    "mockGiLose": ["Na, kleiner Krümel? 🍪", "Ich hebe dir was auf. Vielleicht.", "Du warst nah dran. An null."]
+  }
+}

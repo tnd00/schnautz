@@ -29,14 +29,6 @@ vi.mock('../../src/ui/sound', async (orig) => ({
   unlockAudio: () => undefined,
   sfx: () => () => undefined,
 }));
-// Abend und Rahmen kennen das Spiel erst mit dem Gerüst, dann fallen die beiden hier weg
-vi.mock('../../src/game/games', async (orig) => ({
-  ...(await orig<object>()),
-  unreachable: () => undefined,
-  livePlayers: (t: View) => t.players,
-  onlyBotsPlaying: (t: View) => t.players.every((p) => p.bot),
-}));
-vi.mock('../../src/game/evening', async (orig) => ({ ...(await orig<object>()), countEvening: vi.fn() }));
 
 const OUT = process.env.TISCH_OUT;
 let sent: GiAction[] = [];

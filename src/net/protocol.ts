@@ -242,6 +242,7 @@ const REJECT_ARG: Readonly<Record<string, (v: unknown) => boolean>> = {
   c: isCardArg,
   a: isCardArg,
   top: isCardArg,
+  s: (v) => (SUITS as readonly unknown[]).includes(v),
 };
 
 /** Code und Argumente einer Ablehnung vom Gastgeber, streng geprüft. Unbekannter Code oder krumme Argumente: null. */

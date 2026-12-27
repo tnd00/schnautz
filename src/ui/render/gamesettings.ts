@@ -13,6 +13,8 @@ import {
   DEFAULT_RULES,
   DK_FIRST_MAX,
   DK_FULL_DECK,
+  GI_BRAKE,
+  MM_TWO_DECKS,
   PA_EXTRA,
   PA_EXTRA_BIG,
   PA_FIXED,
@@ -46,6 +48,23 @@ export const deckLabel = (n: number): string => (n ? String(n) : 'Auto');
 const halvesText = (n: number): string => `${num(n)} ${n === 1 ? 'Hälfte' : 'Hälften'}`;
 /** Runden bei Rommé */
 const roundsText = (n: number): string => `${num(n)} ${n === 1 ? 'Runde' : 'Runden'}`;
+/** Rommé und Mau-Mau: gewählte Runden, 0 bei der Vorgabe und in Spielen ohne Runden */
+const roundsDev = (r: Rules, g: GameKind): number => {
+  const k = g === 'romme' ? 'ro' : g === 'maumau' ? 'mm' : null;
+  if (!k) return 0;
+  const n = (r[k] ?? DEFAULT_RULES[k]).rounds;
+  return n === DEFAULT_RULES[k].rounds ? 0 : n;
+};
+/** Spicker und Gier: gewählte Zielpunkte, 0 bei der Vorgabe und in Spielen ohne Ziel */
+const targetDev = (r: Rules, g: GameKind): number => {
+  const [n, def] =
+    g === 'cabo'
+      ? [(r.cb ?? DEFAULT_RULES.cb).target, DEFAULT_RULES.cb.target]
+      : g === 'gier'
+        ? [(r.gi ?? DEFAULT_RULES.gi).goal, DEFAULT_RULES.gi.goal]
+        : [0, 0];
+  return n === def ? 0 : n;
+};
 /** Zeit pro Zug als Wort: „20 s“ oder „aus“. */
 export const turnLabel = (s: number): string => (s ? `${s} s` : 'aus');
 /** Bei Pasch läuft die Uhr je Wurf (src/game/clock.ts) */
@@ -55,7 +74,7 @@ export const turnText = (s: number, g: GameKind): string => (s ? `${s} Sekunden 
 
 /** Eine Regel als Schalter. Gesperrt bei Gästen. */
 export type RuleDef = {
-  attr: 'rule' | 'shrule' | 'dkrule' | 'cbrule' | 'parule' | 'scrule' | 'rorule';
+  attr: 'rule' | 'shrule' | 'dkrule' | 'cbrule' | 'parule' | 'scrule' | 'rorule' | 'mmrule' | 'girule';
   key: string;
   on: boolean;
   def: boolean;
@@ -365,6 +384,47 @@ export function ruleDefs(r: Rules, g: GameKind): RuleDef[] {
         t('pure', 'Ohne Joker auslegen', 'Beim ersten Mal zählen nur echte Karten, danach sind Joker erlaubt'),
       ];
     }
+    case 'gier':
+      return [
+        {
+          attr: 'girule',
+          key: 'plain',
+          on: (r.gi ?? DEFAULT_RULES.gi).plain,
+          def: DEFAULT_RULES.gi.plain,
+          label: 'Ohne Sonderkarten',
+          sub: 'Feierabend, Nachschlag und Schwein gehabt bleiben in der Schachtel',
+        },
+      ];
+    case 'maumau': {
+      const R = r.mm ?? DEFAULT_RULES.mm;
+      const t = (key: Exclude<keyof typeof R, 'rounds'>, label: string, sub: string, off?: string): RuleDef => ({
+        attr: 'mmrule',
+        key,
+        on: R[key],
+        def: DEFAULT_RULES.mm[key],
+        label,
+        sub,
+        ...(off ? { off } : {}),
+      });
+      return [
+        t(
+          'stack',
+          'Sieben weitergeben',
+          'Mit einer eigenen 7 wandert die Strafe weiter und wächst um zwei. Aus heißt, wer dran ist, zieht immer zwei',
+          'Nach einer 7 zieht die nächste Person immer zwei Karten, weitergeben geht nicht',
+        ),
+        t('jack', 'Bube auf Bube', 'Ein Bube darf auf einen Buben und wünscht neu'),
+        t(
+          'ace',
+          'Noch mal nach dem Ass',
+          'Nach einem Ass legst du gleich noch eine Karte. Passt keine, ziehst du eine',
+        ),
+        t('nine', '9 dreht die Richtung', 'Nach einer 9 geht es andersherum weiter. Zu zweit passiert nichts'),
+        t('eight', 'Acht weitergeben', 'Mit einer eigenen 8 setzt nicht du aus, sondern die Person nach dir'),
+        t('noplay', 'Ziehen beendet den Zug', 'Was du ziehst, bleibt erst mal auf der Hand, auch wenn es passt'),
+        t('noend', 'Keine Sonderkarte zum Schluss', '7, 8 und Bube dürfen nicht deine letzte Karte sein'),
+      ];
+    }
     default:
       return unreachable(g);
   }
@@ -385,6 +445,10 @@ export function ruleNote(g: GameKind): string {
       return 'Zu Beginn werfen alle einmal an, der niedrigste Wurf beginnt. Der letzte erlaubte Wurf bleibt unter dem Becher, bis alle fertig sind.';
     case 'romme':
       return `Gespielt wird mit zwei Decks und sechs Jokern, alle bekommen 13 Karten. Wer am Ende die meisten Punkte hat, ist der ${LOSER_NAME.romme} und trägt den ${LOSER_MARK.romme}.`;
+    case 'maumau':
+      return `Bis ${num(MM_TWO_DECKS - 1)} Leute spielt ihr mit 32 Karten von der 7 bis zum Ass, ab ${num(MM_TWO_DECKS)} mit doppelt so vielen. Wer am Ende die meisten Punkte hat, ist der ${LOSER_NAME.maumau} und trägt den ${LOSER_MARK.maumau}.`;
+    case 'gier':
+      return `Bei Gleichstand an der Spitze spielt ihr weiter, höchstens ${num(GI_BRAKE)} Runden. Wer am Ende die wenigsten Punkte hat, ist der ${LOSER_NAME.gier} und trägt den ${LOSER_MARK.gier}.`;
     case 'schnautz':
       return '';
     default:
@@ -403,11 +467,10 @@ export function deviations(r: Rules, g: GameKind): string[] {
     out.push(`<li class="rc on num">${num(r.lives)} Leben pro Person</li>`);
   if (g === 'durak' && r.dk?.deck) out.push(`<li class="rc on num">${num(r.dk.deck)} Karten</li>`);
   if (g === 'schocken' && r.sc?.halves) out.push(`<li class="rc on num">${halvesText(r.sc.halves)}</li>`);
-  const rounds = (r.ro ?? DEFAULT_RULES.ro).rounds;
-  if (g === 'romme' && rounds !== DEFAULT_RULES.ro.rounds) out.push(`<li class="rc on num">${roundsText(rounds)}</li>`);
-  const target = (r.cb ?? DEFAULT_RULES.cb).target;
-  if (g === 'cabo' && target !== DEFAULT_RULES.cb.target)
-    out.push(`<li class="rc on num">Bis ${num(target)} Punkte</li>`);
+  const rounds = roundsDev(r, g);
+  if (rounds) out.push(`<li class="rc on num">${roundsText(rounds)}</li>`);
+  const target = targetDev(r, g);
+  if (target) out.push(`<li class="rc on num">Bis ${num(target)} Punkte</li>`);
   if (s !== turnDefault(g))
     out.push(`<li class="rc on num">${ICON_CLOCK}${s ? `${num(s)} s ${perTurn(g)}` : 'Ohne Zeitlimit'}</li>`);
   ruleDefs(r, g)
@@ -428,10 +491,10 @@ export function deviationWords(r: Rules, g: GameKind): string[] {
   if (g === 'schnautz' && r.lives !== DEFAULT_RULES.lives) out.push(`${num(r.lives)} Leben`);
   if (g === 'durak' && r.dk?.deck) out.push(`${num(r.dk.deck)} Karten`);
   if (g === 'schocken' && r.sc?.halves) out.push(halvesText(r.sc.halves));
-  const rounds = (r.ro ?? DEFAULT_RULES.ro).rounds;
-  if (g === 'romme' && rounds !== DEFAULT_RULES.ro.rounds) out.push(roundsText(rounds));
-  const target = (r.cb ?? DEFAULT_RULES.cb).target;
-  if (g === 'cabo' && target !== DEFAULT_RULES.cb.target) out.push(`bis ${num(target)} Punkte`);
+  const rounds = roundsDev(r, g);
+  if (rounds) out.push(roundsText(rounds));
+  const target = targetDev(r, g);
+  if (target) out.push(`bis ${num(target)} Punkte`);
   if (r.turnSecs !== turnDefault(g)) out.push(r.turnSecs ? `${num(r.turnSecs)} s ${perTurn(g)}` : 'ohne Zeitlimit');
   ruleDefs(r, g)
     .filter((d) => d.on !== d.def)
@@ -472,19 +535,25 @@ export function deviationNotes(r: Rules, g: GameKind): DeviationNote[] {
           : 'Gespielt werden immer zwei Hälften, egal wie viele ihr seid.',
       rule: 'halves',
     });
-  const rounds = (r.ro ?? DEFAULT_RULES.ro).rounds;
-  if (g === 'romme' && rounds !== DEFAULT_RULES.ro.rounds)
+  const rounds = roundsDev(r, g);
+  if (rounds)
     out.push({
       title: roundsText(rounds),
-      text: `Gespielt werden ${num(rounds)} Runden, die Punkte zählen zusammen.`,
+      text:
+        rounds === 1
+          ? 'Gespielt wird nur eine Runde.'
+          : `Gespielt werden ${num(rounds)} Runden, die Punkte zählen zusammen.`,
       rule: 'rounds',
     });
-  const target = (r.cb ?? DEFAULT_RULES.cb).target;
-  if (g === 'cabo' && target !== DEFAULT_RULES.cb.target)
+  const target = targetDev(r, g);
+  if (target)
     out.push({
       title: `Bis ${num(target)} Punkte`,
-      text: `Wer zuerst über ${num(target)} Punkte kommt, beendet die Partie.`,
-      rule: 'target',
+      text:
+        g === 'gier'
+          ? `Sind am Rundenende ${num(target)} Punkte geknackt, gewinnt, wer am meisten hat.`
+          : `Wer zuerst über ${num(target)} Punkte kommt, beendet die Partie.`,
+      rule: g === 'gier' ? 'goal' : 'target',
     });
   if (r.turnSecs !== turnDefault(g))
     out.push(

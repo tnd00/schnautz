@@ -36,6 +36,7 @@ Bilder aus ByteDance Seedream 5.5 über ElevenLabs (Creator-Plan), Stil C wie di
 | melden.webp     | 🙋      | Stimmen in der Lobby                                | Seedream 5.5 über ElevenLabs, Generation qVIWjUYSHzUGlrxpdVIy                     |
 | schocken.webp   | 🥤      | Spielzeichen Schocken, Lederbecher                  | Eigene Zeichnung aus Code (schnautz-kosmetik, spielzeichen/lieferung.py)          |
 | romme.webp      | 🎴      | Spielzeichen Rommé, Joker in der Herz-Reihe         | Eigene Zeichnung aus Code (schnautz-kosmetik, spielzeichen/lieferung.py)          |
+| maumau.webp     | 🐱      | Spielzeichen Mau-Mau, Katze über der letzten Karte  | Eigene Zeichnung aus Code (schnautz-kosmetik, lieferung/maumau)                   |
 | deckelhut.webp  | 🎩      | Hut des Deckelkopfs bei Schocken                    | Eigene Zeichnung aus Code (schnautz-kosmetik, spielzeichen/deckelhut.py)          |
 | packesel.webp   | 🫏      | Packesel bei Rommé (src/ui/sign.ts)                 | Seedream 5.5 über ElevenLabs, Generation EbSmfGDVrWYPzLhekRDF                     |
 | bollen.webp     | 🟤      | Eselsbollen bei Rommé (src/ui/sign.ts)              | Seedream 5.5 über ElevenLabs, Generation idpwdPyltRiASGGGtDjQ                     |

@@ -1,0 +1,200 @@
+{
+  "screen": {
+    "mmSevenOther": [
+      "Eine Sieben, frisch verschrieben, {name} nimmt zwei und wird sie lieben.",
+      "Sieben gelegt und nett gelacht, {name} hat jetzt mehr Karten als gedacht.",
+      "Zwei für {name}, keine für mich, so eine Sieben lohnt sich."
+    ],
+    "mmSevenMe": [
+      "Die Sieben, die Sieben, zwei Karten sind dir geblieben.",
+      "Eine Sieben, ach wie fein, zwei Karten ziehen bei dir ein.",
+      "Sieben kommt und du wirst blass, zwei Karten extra, viel Spaß."
+    ],
+    "mmChainSelf": [
+      "{n} Karten auf einmal. Brauchst du einen Kartenhalter?",
+      "Alle haben weitergegeben. Und du hast einfach angenommen 📦",
+      "{n} Karten! Deine Hand braucht jetzt eine zweite Hand.",
+      "Lieferung für dich, {n} Stück. Unterschreiben musst du nicht.",
+      "Eine Sieben hätte gereicht. Stattdessen sind es {n} Karten 🫠"
+    ],
+    "mmChainOther": [
+      "{n} Karten für {name}. Bitte einmal in Ruhe sortieren.",
+      "Volle Ladung! {name} fächert jetzt mit beiden Händen 📦",
+      "{name} zieht {n} Karten und lächelt. Fast überzeugend.",
+      "{n} auf einen Streich. {name} hatte wohl keine Sieben.",
+      "Das waren {n} Karten für {name}. Wir haben alle geholfen 😇"
+    ],
+    "mmEightSelf": [
+      "Ene, mene, Acht, für dich wird Pause gemacht.",
+      "Die Acht, die Acht, hat dir Freizeit gebracht.",
+      "Eine Acht zur guten Nacht, du wirst kurz ins Bett gebracht."
+    ],
+    "mmEightOther": [
+      "Ene, mene, Acht, {name} hat kurz Pause gemacht.",
+      "Die Acht, die Acht, {name} sagt schon mal gute Nacht.",
+      "Kommt die Acht, wird {name} sacht auf die Wartebank gebracht."
+    ],
+    "mmJackSelf": [
+      "Der Bube kommt aus seiner Stube und wünscht sich heute {what}.",
+      "Bube raus und Wunsch dabei, {what} bitte, eins, zwei, drei.",
+      "Einmal {what}, bitte gleich, so ein Bube macht dich reich."
+    ],
+    "mmJackOther": [
+      "Der Bube kommt aus seiner Stube und {name} will jetzt {what}.",
+      "Bube raus und Wunsch dabei, {what} für {name}, eins, zwei, drei.",
+      "{name} wünscht sich {what}. Du dir vermutlich etwas anderes."
+    ],
+    "mmPullSelf": [
+      "Ziehen, ziehen, ziehen. Der Stapel kennt dich inzwischen beim Namen.",
+      "Drei Karten später und immer noch nichts. Bleib dran!",
+      "Du sammelst. Schade, dass es dafür nichts gibt."
+    ],
+    "mmPullOther": [
+      "{name} zieht und zieht. Irgendwann muss doch was passen.",
+      "Wieder eine Karte für {name}. Das wird ein schöner Fächer.",
+      "{name} und der Stapel, eine Liebesgeschichte."
+    ],
+    "mmMauSelf": [
+      "Mau! Jetzt gucken alle auf deine Karte.",
+      "Noch eine. Ganz ruhig bleiben, die riechen das 👀",
+      "Mau gerufen, Brust raus. Jetzt bloß keine Sieben."
+    ],
+    "mmMauOther": [
+      "{name} ruft Mau. Hat hier noch jemand eine Sieben?",
+      "Mau von {name}! Bitte jetzt nicht nett sein.",
+      "Eine Karte noch für {name}. Tut doch was!"
+    ],
+    "mmForgotSelf": [
+      "Mau verpennt! Zwei Karten fürs Schweigen 🙀",
+      "Ein Wort mit drei Buchstaben. Drei!",
+      "Du hättest nur Mau sagen müssen. Die Katze ist enttäuscht.",
+      "So kurz vorm Ziel und dann die Stimme weg."
+    ],
+    "mmForgotOther": [
+      "{name} hat Mau verpennt. Wir haben es genau gehört, nämlich nichts 🙀",
+      "Zwei Karten für {name}. Schweigen ist hier leider nicht Gold.",
+      "{name} war in Gedanken schon beim Jubeln.",
+      "Psst, {name}! Ach, zu spät."
+    ],
+    "mmOutSelf": [
+      "Mau-Mau! Hand leer, Grinsen voll.",
+      "Weg ist die letzte. Die anderen dürfen jetzt zählen.",
+      "Mau-Mau! Das kam für alle zu früh, nur nicht für dich 😎",
+      "Fertig! Deine Karten wohnen jetzt woanders."
+    ],
+    "mmOutOther": [
+      "Mau-Mau von {name}! Und du wolltest gerade loslegen.",
+      "{name} ist fertig. Schnell, wer hat noch Buben?",
+      "Letzte Karte weg bei {name}. Bei dir sind es noch ein paar mehr.",
+      "{name} sagt Mau-Mau und du sagst besser nichts 😏"
+    ],
+    "mmOutJackSelf": [
+      "Mit dem Buben raus! Wünschen darfst du dir jetzt alles 🤴",
+      "Ein Bube zum Schluss. Angeberei, aber schöne.",
+      "Kommt der Bube ganz am Ende, reiben sich nur deine Hände."
+    ],
+    "mmOutJackOther": [
+      "{name} geht mit dem Buben raus. Das war doch geplant 🤴",
+      "Der Bube zum Schluss! {name} hatte ihn die ganze Zeit.",
+      "{name} wünscht sich nichts mehr. Alles schon da."
+    ],
+    "mmLoserSelf": [
+      "Du bist der Hamster. Backen voll, Hände voll 🐹",
+      "Die meisten Punkte! Leider das falsche Spiel dafür.",
+      "Alle wollten Karten loswerden. Du hast sie aufgenommen.",
+      "Hamster. Wenigstens kommst du gut durch den Winter.",
+      "Den Buben hebst du dir auf, klar. Bis ganz zum Schluss.",
+      "Letzter Platz, aber der schönste Fächer am Tisch.",
+      "So viele Karten und keine wollte gehen.",
+      "Revanche? Das Rad im Käfig dreht sich noch."
+    ],
+    "mmLoserOther": [
+      "{name} ist der Hamster. Bitte nicht füttern 🐹",
+      "{name} hat die meisten Karten lieb gewonnen.",
+      "Hamster des Abends ist {name}. Vorräte bis Ostern.",
+      "{name} wollte legen. Die Karten wollten bleiben.",
+      "Applaus für {name}! Aber leise, Hamster erschrecken sich.",
+      "{name} hat nichts weggeworfen. Sehr nachhaltig.",
+      "Alle leer, nur {name} war gut bestückt.",
+      "Seid lieb zu {name}. Bei dir lag es auch nur an einer Sieben."
+    ],
+    "mmLoserAgain": [
+      "{name} ist zum {n}. Mal der Hamster. Das Rad ist schon geölt 🐹",
+      "Hamster Nummer {n} für {name}. Der Bau wird langsam eng.",
+      "Schon {n}-mal Hamster. {name} hat jetzt Vorräte für alle.",
+      "{name} sammelt nicht nur Karten, sondern auch Titel. Das ist der {n}."
+    ],
+    "mmWinSelf": [
+      "Gewonnen! Mau, Mau und noch mal Mau 🏆",
+      "Sieg! Du hast geliefert und zwar immer an die anderen.",
+      "Krone auf. Deine Hände sind ja frei 👑",
+      "Leer gespielt, laut gerufen, gewonnen.",
+      "Du gewinnst. Die anderen sortieren noch ihre Buben.",
+      "Alles richtig gemacht. Sogar das Rufen.",
+      "Sieben, Acht, Bube, Krone. In der Reihenfolge.",
+      "Gewonnen! Die Katze ist stolz auf dich 😺"
+    ],
+    "mmWinOther": [
+      "{name} gewinnt. Und hat sogar ans Rufen gedacht.",
+      "Krone für {name}. Deine Sieben kam eine Runde zu spät.",
+      "{name} hat leere Hände und volles Selbstbewusstsein.",
+      "Sieg für {name}. Wer hat da nicht gestoppt? Du warst dran 🧐",
+      "{name} gewinnt und du darfst mischen.",
+      "Glückwunsch, {name}. Wir wünschen uns jetzt Revanche. Und Herz.",
+      "{name} war schneller. Wir nennen es Glück, bis wir dran sind.",
+      "Die Katze schnurrt heute bei {name} 😺"
+    ]
+  },
+  "bot": {
+    "mmSeven": [
+      "Zwei für dich, gern geschehen.",
+      "Eine Sieben. Ich konnte nicht anders 😇",
+      "Hast du auch eine? Nein? Schade."
+    ],
+    "mmEight": [
+      "Kurze Pause für dich. Kaffee?",
+      "Bleib ruhig sitzen, ich mach das.",
+      "Du siehst müde aus. Hier, eine Acht."
+    ],
+    "mmJack": [
+      "Ich wünsche mir eine Farbe. Und Weltfrieden.",
+      "Diese Farbe, bitte. Ich frage auch ganz nett.",
+      "Mal sehen, wer die nicht hat 👀"
+    ],
+    "mmMau": ["Mau! Ich sag's ja nur.", "Mau. Bitte jetzt keine Aufregung.", "Mau! Bleibt alle ganz entspannt 😼"],
+    "mmForgot": [
+      "Mau! Oh. Zählt das noch?",
+      "Ich hab es gedacht. Sehr laut gedacht.",
+      "Künstliche Intelligenz, hieß es. Na ja 🙀"
+    ],
+    "mmOut": ["Mau-Mau! Wer räumt auf?", "Und tschüss, letzte Karte.", "Fertig. Hat noch jemand Buben? Oh, du."],
+    "mmWin": [
+      "Die Krone, bitte. Danke 👑",
+      "Ich hab nur gelegt, was gepasst hat.",
+      "Ihr zieht, ich gewinne. Gute Arbeitsteilung.",
+      "Miau. Ich meine, Mau."
+    ],
+    "mmLose": [
+      "Hamster. Immerhin sind die niedlich 🐹",
+      "Ich habe die Karten nur für euch aufgehoben.",
+      "Der Stapel und ich, wir verstehen uns einfach.",
+      "Beim nächsten Mal wünsche ich mir weniger Karten."
+    ],
+    "mockMmChain": [
+      "Soll ich dir ein paar abnehmen? Nein, warte. Nein.",
+      "Schöner Fächer. Zieht es da auch? 😂",
+      "Mit so vielen Karten kann man ein Haus bauen."
+    ],
+    "mockMmForgot": [
+      "Drei Buchstaben. Ich sag ja nur.",
+      "Hast du was gesagt? Eben.",
+      "Ich hätte dich ja erinnert. Hätte 😇"
+    ],
+    "mockMmLose": [
+      "Na, kleiner Hamster? 🐹",
+      "Du hast einfach zu viel Platz auf der Hand.",
+      "Den Buben hättest du ruhig mal rauslassen dürfen.",
+      "Hamster steht dir besser als mir."
+    ]
+  }
+}

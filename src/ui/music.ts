@@ -11,6 +11,7 @@ import cover from '../assets/cosmetics/avatar/krone.webp';
 import tableCb from '../assets/music/table-cb.mp3';
 import tableDk from '../assets/music/table-dk.mp3';
 import tablePa from '../assets/music/table-pa.mp3';
+import tableRm from '../assets/music/table-rm.mp3';
 import tableSc from '../assets/music/table-sc.mp3';
 import tableSh from '../assets/music/table-sh.mp3';
 import tableSz from '../assets/music/table-sz.mp3';
@@ -35,8 +36,11 @@ const URL: Record<Piece, string> = {
   cabo: tableCb,
   pasch: tablePa,
   schocken: tableSc,
-  // shortcut: Musik von Schnautz, bis Rommé eine eigene hat
-  romme: tableSz,
+  romme: tableRm,
+  // shortcut: Rommé leiht seine Musik, bis assets ein eigenes Stück liefert (dann auch in FAV und LEN)
+  maumau: tableRm,
+  // shortcut: Pasch leiht seine Musik, bis assets ein eigenes Stück liefert (dann auch in FAV und LEN)
+  gier: tablePa,
 };
 /** Kennung aus der App (W64, `musik.lobby-a`, `musik.pasch`) auf ein Stück, Unbekanntes und `standard` auf null */
 const FAV: Readonly<Record<string, Piece>> = {
@@ -48,6 +52,7 @@ const FAV: Readonly<Record<string, Piece>> = {
   cabo: 'cabo',
   pasch: 'pasch',
   schocken: 'schocken',
+  romme: 'romme',
 };
 const fav = (): Piece | null => (Object.hasOwn(FAV, MUSIC_FAV.piece) ? FAV[MUSIC_FAV.piece] : null);
 /**
@@ -74,7 +79,9 @@ const LEN: Record<Piece, number> = {
   cabo: 60.002721,
   pasch: 38.403265,
   schocken: 55.394512,
-  romme: 76.809206,
+  romme: 58.774762,
+  maumau: 58.774762,
+  gier: 38.403265,
 };
 /** Ein Stück liegt REPEAT Durchgänge lang in der Playlist */
 const span = (p: Piece): number => REPEAT * LEN[p];

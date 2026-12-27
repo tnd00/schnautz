@@ -8,6 +8,7 @@ import {
   CB_RESET_TO,
   CB_ROUNDS,
   DEFAULT_RULES,
+  GI_ALL_PTS,
   DK_FIRST_MAX,
   DK_FULL_DECK,
   DK_MAX_ATTACK,
@@ -21,22 +22,15 @@ import {
   shWinMs,
 } from '../../game/constants';
 import type { GameKind, Rules, View } from '../../game/types';
-import { $, esc, isMobile } from '../dom';
-import { LS } from '../storage';
+import { esc } from '../dom';
 import { unreachable } from '../../game/games';
 
 export type LegendItem = [badge: string, title: string, text: string, style?: 'e' | 'r'];
 
-/** On by default on desktop, closed by default on mobile. */
 /** Legende von Rommé, trägt sich aus legend-romme.ts ein: mit dem Tisch und mit den Regeln */
 let legendRomme: ((rules: Rules) => LegendItem[]) | null = null;
 export function addLegendRomme(f: (rules: Rules) => LegendItem[]): void {
   legendRomme = f;
-}
-
-export function legendOn(mobile: boolean): boolean {
-  const x = LS.get<boolean | null>(mobile ? 'legendM' : 'legend', null);
-  return x == null ? !mobile : x;
 }
 
 export function legendItems(game: GameKind, rules: Rules): LegendItem[] {
@@ -63,6 +57,10 @@ function gameItems(game: GameKind, rules: Rules): LegendItem[] {
       return legendSchocken(rules);
     case 'romme':
       return legendRomme?.(rules) ?? [];
+    case 'maumau':
+      return legendMaumau(rules);
+    case 'gier':
+      return legendGier(rules);
     default:
       return unreachable(game);
   }
@@ -315,6 +313,54 @@ export function legendGrid(game: GameKind, rules: Rules): string {
   return `<div class="lg">${rows.join('')}</div>`;
 }
 
+function legendMaumau(rules: Rules): LegendItem[] {
+  const R = rules.mm ?? DEFAULT_RULES.mm;
+  const it: LegendItem[] = [
+    [
+      '7',
+      'Draw two',
+      R.stack
+        ? "The next person draws two cards or plays a 7 on top. Then it's four, six and so on."
+        : 'The next person draws two cards.',
+    ],
+    [
+      '8',
+      'Sit out',
+      R.eight ? 'The next person sits out or passes it on with an 8.' : 'The next person sits out once.',
+    ],
+    [
+      'J',
+      'Call a suit',
+      R.jack ? 'Fits on anything, even a Jack. You call a suit.' : 'Fits on anything except a Jack. You call a suit.',
+    ],
+  ];
+  if (R.nine) it.push(['9', 'Turn around', 'Play goes the other way. With two people nothing happens.']);
+  if (R.ace) it.push(['A', 'Go again', 'Play another card right away. If none fits, draw one.']);
+  it.push(
+    ['!', 'Last card', "Call “Last card” when you're down to one. Forgetting costs two cards."],
+    ['20', 'Jack in hand', "If you're stuck with it at the end, it costs 20 points."],
+  );
+  return it;
+}
+
+function legendGier(rules: Rules): LegendItem[] {
+  const it: LegendItem[] = [
+    ['9', 'Numbers', 'The number is both score and count. A 9 scores nine and is in the deck nine times.'],
+    ['0', 'Zero', 'Counts zero, but fills one of the seven spots.'],
+    ['2×', 'Doubles', "If a number shows up twice, you're toast and get nothing this round."],
+    ['7', 'Seven different ones', `That cleans up. Everyone stops and you pocket ${GI_ALL_PTS} points on top.`],
+    ['+4', 'Cherry on top', 'Extra points, from 2 to 10. They never come up twice.'],
+    ['×2', 'Double dip', 'Doubles your numbers, but not the cherries on top.'],
+  ];
+  if (!(rules.gi ?? DEFAULT_RULES.gi).plain)
+    it.push(
+      ['🐷', 'Lucky pig', 'Saves you from doubles once. You can only keep one pig.'],
+      ['🪑', 'Home time', 'Sends someone home with all their points. You can pick yourself, too.'],
+      ['🍿', 'Extra helping', 'Someone has to take three cards.'],
+    );
+  return it;
+}
+
 export function legendTitle(game: GameKind): string {
   switch (game) {
     case 'shithead':
@@ -331,32 +377,19 @@ export function legendTitle(game: GameKind): string {
       return 'Rolls and lids';
     case 'romme':
       return 'Melds and points';
+    case 'maumau':
+      return 'Special cards';
+    case 'gier':
+      return 'The cards';
     default:
       return unreachable(game);
   }
 }
 
-function legendHTML(v: View, mobile: boolean): string {
-  const on = legendOn(mobile);
+export function legendHTML(v: View, mobile: boolean, on: boolean): string {
   let h =
     `<div class="legend-h"><span>${legendTitle(v.game)}</span>` +
     `<button type="button" data-act="legend" data-m="${mobile ? 1 : 0}">${on ? 'hide' : 'show'}</button></div>`;
   if (on) h += legendGrid(v.game, v.rules);
   return h;
-}
-
-let lastKey: string | null = null;
-
-/** Redraws the legend only when game, rules, toggle or screen width changed. */
-export function renderLegend(v: View, force = false): void {
-  const mobile = isMobile();
-  // The legend only depends on the game and its rules
-  const key = v.game + JSON.stringify(v.rules) + legendOn(mobile) + mobile;
-  if (!force && lastKey === key) return;
-  lastKey = key;
-  $('#legend').innerHTML = legendHTML(v, mobile);
-}
-
-export function resetLegend(): void {
-  lastKey = null;
 }

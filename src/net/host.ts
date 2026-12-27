@@ -80,6 +80,8 @@ import { gameMissing, loadGame } from '../ui/game-ui';
 const HEARTBEAT_MS = 5000;
 const GUEST_TIMEOUT_MS = 16000;
 const LOBBY_DROP_MS = 75000;
+/** P17: Zwischen zwei Spielen einer Show geht es von selbst weiter, so lange behält den Platz, wer gerade weg ist */
+const SHOW_DROP_MS = 600_000;
 const RESUME_WINDOW_MS = 8000;
 /** W31: So lange gilt nach einem Gastgeberwechsel als da, wer vorher online war (Suche des Gasts, RETRY_MS in guest.ts) */
 export const REJOIN_MS = 20_000;
@@ -154,6 +156,8 @@ export const H = {
   /** Spielshow (src/net/show.ts, trägt sich beim Laden ein): Ende der laufenden Frist, 0 ohne */
   show: 0,
   showSync: null as ((st: State) => void) | null,
+  /** Mau-Mau (src/net/mau.ts, trägt sich mit dem Spiel ein): Fristen zum Rufen, vor jedem Versand */
+  mauSync: null as ((st: State) => void) | null,
 };
 
 function info(conn: DataConnection): ConnInfo {
@@ -783,9 +787,8 @@ function hostHeartbeat(): void {
   if (st.rules.stake && st.phase !== 'lobby') void import('./handover').then((m) => m.hostPulse()).catch(() => 0);
   const now = Date.now();
   let changed = false;
-  // P17: Zwischen zwei Spielen einer Show geht es von selbst weiter, wer gerade weg ist, behält den Platz
   const show = st.evening?.show?.at;
-  const keep = show === 'wahl' || show === 'rad';
+  const dropMs = show === 'wahl' || show === 'rad' ? SHOW_DROP_MS : LOBBY_DROP_MS;
   st.players.slice().forEach((p) => {
     // W31: Wer nach dem Gastgeberwechsel nicht zurückkam, räumt den Platz beim Start wie alle, die offline sind
     if (p.rejoin && now > p.rejoin) {
@@ -806,7 +809,7 @@ function hostHeartbeat(): void {
       }
       hostDrop(p.id, true);
     }
-    if (!p.online && st.phase === 'lobby' && !keep && p.offSince && now - p.offSince > LOBBY_DROP_MS) {
+    if (!p.online && st.phase === 'lobby' && p.offSince && now - p.offSince > dropMs) {
       changed = true;
       removePlayer(st, p.id);
       syncSeats(st);
@@ -894,7 +897,19 @@ export function stopHostClocks(): void {
 
 /** Nach jeder Änderung: speichern, an alle senden, selbst anzeigen, KI anstoßen. */
 /** Was im Spiel-Log landet: Start, Ende und Abbruch einer Partie */
-const STAT_KINDS = new Set(['game', 'shend', 'dkend', 'cbend', 'szend', 'paend', 'scend', 'roend', 'abort']);
+const STAT_KINDS = new Set([
+  'game',
+  'shend',
+  'dkend',
+  'cbend',
+  'szend',
+  'paend',
+  'scend',
+  'roend',
+  'mmend',
+  'giend',
+  'abort',
+]);
 /** Lädt das Stück fürs Spiel-Log gerade? Dann ist ein Ladefehler still (vite:preloadError in main.ts lädt nicht neu) */
 let statLoads = 0;
 export const statsLoading = (): boolean => statLoads > 0;
@@ -987,6 +1002,7 @@ export function hostCommit(): void {
     return;
   }
   H.showSync?.(st);
+  H.mauSync?.(st);
   const fresh = st.log.filter((e) => e.n > H.commitN);
   H.commitN = st.n;
   // Vor dem Aufräumen der Schlüssel, sonst wäre der des Rausgeworfenen schon weg

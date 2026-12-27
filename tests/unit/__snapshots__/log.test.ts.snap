@@ -881,6 +881,438 @@ exports[`Verlauf aus dem Textkatalog > rendert jede Logart wortgleich zur Fassun
     "round",
     "Partie 4 beginnt · Spicker",
   ],
+  "giall {"k":"giall","p":"a"} aus Sicht von a (shithead)": [
+    "big",
+    "Sieben auf einen Streich! <b>Du</b> beendest die Runde.",
+  ],
+  "giall {"k":"giall","p":"a"} aus Sicht von b (shithead)": [
+    "big",
+    "Sieben auf einen Streich! <b>Lena</b> beendet die Runde.",
+  ],
+  "giall {"k":"giall","p":"a"} aus Sicht von o (shithead)": [
+    "big",
+    "Sieben auf einen Streich! <b>Lena</b> beendet die Runde.",
+  ],
+  "gibust {"k":"gibust","p":"a","c":"z12:12"} aus Sicht von a (shithead)": [
+    "big",
+    "<b>Du</b> hast die 12 doppelt und bist futsch.",
+  ],
+  "gibust {"k":"gibust","p":"a","c":"z12:12"} aus Sicht von b (shithead)": [
+    "big",
+    "<b>Lena</b> hat die 12 doppelt und ist futsch.",
+  ],
+  "gibust {"k":"gibust","p":"a","c":"z12:12"} aus Sicht von o (shithead)": [
+    "big",
+    "<b>Lena</b> hat die 12 doppelt und ist futsch.",
+  ],
+  "gicard {"k":"gicard","p":"a","c":"drei:2"} aus Sicht von a (shithead)": [
+    "",
+    "<b>Du</b> nimmst Nachschlag.",
+  ],
+  "gicard {"k":"gicard","p":"a","c":"drei:2"} aus Sicht von b (shithead)": [
+    "",
+    "<b>Lena</b> nimmt Nachschlag.",
+  ],
+  "gicard {"k":"gicard","p":"a","c":"drei:2"} aus Sicht von o (shithead)": [
+    "",
+    "<b>Lena</b> nimmt Nachschlag.",
+  ],
+  "gicard {"k":"gicard","p":"a","c":"heim:1"} aus Sicht von a (shithead)": [
+    "",
+    "<b>Du</b> nimmst Feierabend.",
+  ],
+  "gicard {"k":"gicard","p":"a","c":"heim:1"} aus Sicht von b (shithead)": [
+    "",
+    "<b>Lena</b> nimmt Feierabend.",
+  ],
+  "gicard {"k":"gicard","p":"a","c":"heim:1"} aus Sicht von o (shithead)": [
+    "",
+    "<b>Lena</b> nimmt Feierabend.",
+  ],
+  "gicard {"k":"gicard","p":"a","c":"mal2:1"} aus Sicht von a (shithead)": [
+    "",
+    "<b>Du</b> nimmst ×2.",
+  ],
+  "gicard {"k":"gicard","p":"a","c":"mal2:1"} aus Sicht von b (shithead)": [
+    "",
+    "<b>Lena</b> nimmt ×2.",
+  ],
+  "gicard {"k":"gicard","p":"a","c":"mal2:1"} aus Sicht von o (shithead)": [
+    "",
+    "<b>Lena</b> nimmt ×2.",
+  ],
+  "gicard {"k":"gicard","p":"a","c":"p10:1"} aus Sicht von a (shithead)": [
+    "",
+    "<b>Du</b> nimmst +10.",
+  ],
+  "gicard {"k":"gicard","p":"a","c":"p10:1"} aus Sicht von b (shithead)": [
+    "",
+    "<b>Lena</b> nimmt +10.",
+  ],
+  "gicard {"k":"gicard","p":"a","c":"p10:1"} aus Sicht von o (shithead)": [
+    "",
+    "<b>Lena</b> nimmt +10.",
+  ],
+  "gicard {"k":"gicard","p":"a","c":"schwein:3"} aus Sicht von a (shithead)": [
+    "",
+    "<b>Du</b> nimmst ein Schwein.",
+  ],
+  "gicard {"k":"gicard","p":"a","c":"schwein:3"} aus Sicht von b (shithead)": [
+    "",
+    "<b>Lena</b> nimmt ein Schwein.",
+  ],
+  "gicard {"k":"gicard","p":"a","c":"schwein:3"} aus Sicht von o (shithead)": [
+    "",
+    "<b>Lena</b> nimmt ein Schwein.",
+  ],
+  "gicard {"k":"gicard","p":"a","c":"z0:1"} aus Sicht von a (shithead)": [
+    "",
+    "<b>Du</b> nimmst die 0.",
+  ],
+  "gicard {"k":"gicard","p":"a","c":"z0:1"} aus Sicht von b (shithead)": [
+    "",
+    "<b>Lena</b> nimmt die 0.",
+  ],
+  "gicard {"k":"gicard","p":"a","c":"z0:1"} aus Sicht von o (shithead)": [
+    "",
+    "<b>Lena</b> nimmt die 0.",
+  ],
+  "gicard {"k":"gicard","p":"a","c":"z12:12"} aus Sicht von a (shithead)": [
+    "",
+    "<b>Du</b> nimmst die 12.",
+  ],
+  "gicard {"k":"gicard","p":"a","c":"z12:12"} aus Sicht von b (shithead)": [
+    "",
+    "<b>Lena</b> nimmt die 12.",
+  ],
+  "gicard {"k":"gicard","p":"a","c":"z12:12"} aus Sicht von o (shithead)": [
+    "",
+    "<b>Lena</b> nimmt die 12.",
+  ],
+  "gicard {"k":"gicard","p":"a","c":"z7:3","by":"b"} aus Sicht von a (shithead)": [
+    "",
+    "<b>Du</b> nimmst die 7.",
+  ],
+  "gicard {"k":"gicard","p":"a","c":"z7:3","by":"b"} aus Sicht von b (shithead)": [
+    "",
+    "<b>Lena</b> nimmt die 7.",
+  ],
+  "gicard {"k":"gicard","p":"a","c":"z7:3","by":"b"} aus Sicht von o (shithead)": [
+    "",
+    "<b>Lena</b> nimmt die 7.",
+  ],
+  "gicard {"k":"gicard","p":"a","c":"z7:3","deal":true} aus Sicht von a (shithead)": [
+    "",
+    "<b>Du</b> bekommst die 7.",
+  ],
+  "gicard {"k":"gicard","p":"a","c":"z7:3","deal":true} aus Sicht von b (shithead)": [
+    "",
+    "<b>Lena</b> bekommt die 7.",
+  ],
+  "gicard {"k":"gicard","p":"a","c":"z7:3","deal":true} aus Sicht von o (shithead)": [
+    "",
+    "<b>Lena</b> bekommt die 7.",
+  ],
+  "gicard {"k":"gicard","p":"a","c":"z7:3"} aus Sicht von a (shithead)": [
+    "",
+    "<b>Du</b> nimmst die 7.",
+  ],
+  "gicard {"k":"gicard","p":"a","c":"z7:3"} aus Sicht von b (shithead)": [
+    "",
+    "<b>Lena</b> nimmt die 7.",
+  ],
+  "gicard {"k":"gicard","p":"a","c":"z7:3"} aus Sicht von o (shithead)": [
+    "",
+    "<b>Lena</b> nimmt die 7.",
+  ],
+  "gidry {"k":"gidry"} aus Sicht von a (shithead)": [
+    "",
+    "Keine Karten mehr da. Alle sind satt.",
+  ],
+  "gidry {"k":"gidry"} aus Sicht von b (shithead)": [
+    "",
+    "Keine Karten mehr da. Alle sind satt.",
+  ],
+  "gidry {"k":"gidry"} aus Sicht von o (shithead)": [
+    "",
+    "Keine Karten mehr da. Alle sind satt.",
+  ],
+  "giend {"k":"giend","p":"a","w":"b","again":true} aus Sicht von a (shithead)": [
+    "big",
+    "🍪 <b>Du</b> bist der Krümel! 👑 <b>Tom &amp; Jo</b> verteidigt die Krone.",
+  ],
+  "giend {"k":"giend","p":"a","w":"b","again":true} aus Sicht von b (shithead)": [
+    "big",
+    "🍪 <b>Lena</b> ist der Krümel! 👑 <b>Du</b> verteidigst die Krone.",
+  ],
+  "giend {"k":"giend","p":"a","w":"b","again":true} aus Sicht von o (shithead)": [
+    "big",
+    "🍪 <b>Lena</b> ist der Krümel! 👑 <b>Tom &amp; Jo</b> verteidigt die Krone.",
+  ],
+  "giend {"k":"giend","p":"a","w":"b"} aus Sicht von a (shithead)": [
+    "big",
+    "🍪 <b>Du</b> bist der Krümel! 👑 <b>Tom &amp; Jo</b> holt sich die Krone.",
+  ],
+  "giend {"k":"giend","p":"a","w":"b"} aus Sicht von b (shithead)": [
+    "big",
+    "🍪 <b>Lena</b> ist der Krümel! 👑 <b>Du</b> holst dir die Krone.",
+  ],
+  "giend {"k":"giend","p":"a","w":"b"} aus Sicht von o (shithead)": [
+    "big",
+    "🍪 <b>Lena</b> ist der Krümel! 👑 <b>Tom &amp; Jo</b> holt sich die Krone.",
+  ],
+  "giend {"k":"giend","p":"a"} aus Sicht von a (shithead)": [
+    "big",
+    "🍪 <b>Du</b> bist der Krümel! Vorne liegen mehrere gleichauf, die Krone bleibt, wo sie ist.",
+  ],
+  "giend {"k":"giend","p":"a"} aus Sicht von b (shithead)": [
+    "big",
+    "🍪 <b>Lena</b> ist der Krümel! Vorne liegen mehrere gleichauf, die Krone bleibt, wo sie ist.",
+  ],
+  "giend {"k":"giend","p":"a"} aus Sicht von o (shithead)": [
+    "big",
+    "🍪 <b>Lena</b> ist der Krümel! Vorne liegen mehrere gleichauf, die Krone bleibt, wo sie ist.",
+  ],
+  "giend {"k":"giend","w":"b"} aus Sicht von a (shithead)": [
+    "big",
+    "Hinten liegen mehrere gleichauf, einen Krümel gibt es diesmal nicht. 👑 <b>Tom &amp; Jo</b> holt sich die Krone.",
+  ],
+  "giend {"k":"giend","w":"b"} aus Sicht von b (shithead)": [
+    "big",
+    "Hinten liegen mehrere gleichauf, einen Krümel gibt es diesmal nicht. 👑 <b>Du</b> holst dir die Krone.",
+  ],
+  "giend {"k":"giend","w":"b"} aus Sicht von o (shithead)": [
+    "big",
+    "Hinten liegen mehrere gleichauf, einen Krümel gibt es diesmal nicht. 👑 <b>Tom &amp; Jo</b> holt sich die Krone.",
+  ],
+  "giend {"k":"giend"} aus Sicht von a (shithead)": [
+    "big",
+    "Hinten liegen mehrere gleichauf, einen Krümel gibt es diesmal nicht. Vorne liegen mehrere gleichauf, die Krone bleibt, wo sie ist.",
+  ],
+  "giend {"k":"giend"} aus Sicht von b (shithead)": [
+    "big",
+    "Hinten liegen mehrere gleichauf, einen Krümel gibt es diesmal nicht. Vorne liegen mehrere gleichauf, die Krone bleibt, wo sie ist.",
+  ],
+  "giend {"k":"giend"} aus Sicht von o (shithead)": [
+    "big",
+    "Hinten liegen mehrere gleichauf, einen Krümel gibt es diesmal nicht. Vorne liegen mehrere gleichauf, die Krone bleibt, wo sie ist.",
+  ],
+  "gigive {"k":"gigive","p":"a","c":"drei:1","to":"a","only":true} aus Sicht von a (shithead)": [
+    "",
+    "<b>Du</b> nimmst dir selbst Nachschlag.",
+  ],
+  "gigive {"k":"gigive","p":"a","c":"drei:1","to":"a","only":true} aus Sicht von b (shithead)": [
+    "",
+    "<b>Lena</b> nimmt sich selbst Nachschlag.",
+  ],
+  "gigive {"k":"gigive","p":"a","c":"drei:1","to":"a","only":true} aus Sicht von o (shithead)": [
+    "",
+    "<b>Lena</b> nimmt sich selbst Nachschlag.",
+  ],
+  "gigive {"k":"gigive","p":"a","c":"drei:1","to":"b"} aus Sicht von a (shithead)": [
+    "",
+    "<b>Du</b> gibst <b>Tom &amp; Jo</b> Nachschlag.",
+  ],
+  "gigive {"k":"gigive","p":"a","c":"drei:1","to":"b"} aus Sicht von b (shithead)": [
+    "",
+    "<b>Lena</b> gibt dir Nachschlag.",
+  ],
+  "gigive {"k":"gigive","p":"a","c":"drei:1","to":"b"} aus Sicht von o (shithead)": [
+    "",
+    "<b>Lena</b> gibt <b>Tom &amp; Jo</b> Nachschlag.",
+  ],
+  "gigive {"k":"gigive","p":"a","c":"heim:1","to":"a","only":true} aus Sicht von a (shithead)": [
+    "",
+    "<b>Du</b> machst selbst Feierabend.",
+  ],
+  "gigive {"k":"gigive","p":"a","c":"heim:1","to":"a","only":true} aus Sicht von b (shithead)": [
+    "",
+    "<b>Lena</b> macht selbst Feierabend.",
+  ],
+  "gigive {"k":"gigive","p":"a","c":"heim:1","to":"a","only":true} aus Sicht von o (shithead)": [
+    "",
+    "<b>Lena</b> macht selbst Feierabend.",
+  ],
+  "gigive {"k":"gigive","p":"a","c":"heim:1","to":"b"} aus Sicht von a (shithead)": [
+    "",
+    "<b>Du</b> schickst <b>Tom &amp; Jo</b> in den Feierabend.",
+  ],
+  "gigive {"k":"gigive","p":"a","c":"heim:1","to":"b"} aus Sicht von b (shithead)": [
+    "",
+    "<b>Lena</b> schickt dich in den Feierabend.",
+  ],
+  "gigive {"k":"gigive","p":"a","c":"heim:1","to":"b"} aus Sicht von o (shithead)": [
+    "",
+    "<b>Lena</b> schickt <b>Tom &amp; Jo</b> in den Feierabend.",
+  ],
+  "gigive {"k":"gigive","p":"a","c":"schwein:1","to":"a","only":true} aus Sicht von a (shithead)": [
+    "",
+    "<b>Du</b> behältst das Schwein selbst.",
+  ],
+  "gigive {"k":"gigive","p":"a","c":"schwein:1","to":"a","only":true} aus Sicht von b (shithead)": [
+    "",
+    "<b>Lena</b> behält das Schwein selbst.",
+  ],
+  "gigive {"k":"gigive","p":"a","c":"schwein:1","to":"a","only":true} aus Sicht von o (shithead)": [
+    "",
+    "<b>Lena</b> behält das Schwein selbst.",
+  ],
+  "gigive {"k":"gigive","p":"a","c":"schwein:1","to":"b"} aus Sicht von a (shithead)": [
+    "",
+    "<b>Du</b> schenkst <b>Tom &amp; Jo</b> ein Schwein.",
+  ],
+  "gigive {"k":"gigive","p":"a","c":"schwein:1","to":"b"} aus Sicht von b (shithead)": [
+    "",
+    "<b>Lena</b> schenkt dir ein Schwein.",
+  ],
+  "gigive {"k":"gigive","p":"a","c":"schwein:1","to":"b"} aus Sicht von o (shithead)": [
+    "",
+    "<b>Lena</b> schenkt <b>Tom &amp; Jo</b> ein Schwein.",
+  ],
+  "gigive {"k":"gigive","p":"b","c":"drei:1","to":"a"} aus Sicht von a (shithead)": [
+    "",
+    "<b>Tom &amp; Jo</b> gibt dir Nachschlag.",
+  ],
+  "gigive {"k":"gigive","p":"b","c":"drei:1","to":"a"} aus Sicht von b (shithead)": [
+    "",
+    "<b>Du</b> gibst <b>Lena</b> Nachschlag.",
+  ],
+  "gigive {"k":"gigive","p":"b","c":"drei:1","to":"a"} aus Sicht von o (shithead)": [
+    "",
+    "<b>Tom &amp; Jo</b> gibt <b>Lena</b> Nachschlag.",
+  ],
+  "gigive {"k":"gigive","p":"b","c":"heim:1","to":"a"} aus Sicht von a (shithead)": [
+    "",
+    "<b>Tom &amp; Jo</b> schickt dich in den Feierabend.",
+  ],
+  "gigive {"k":"gigive","p":"b","c":"heim:1","to":"a"} aus Sicht von b (shithead)": [
+    "",
+    "<b>Du</b> schickst <b>Lena</b> in den Feierabend.",
+  ],
+  "gigive {"k":"gigive","p":"b","c":"heim:1","to":"a"} aus Sicht von o (shithead)": [
+    "",
+    "<b>Tom &amp; Jo</b> schickt <b>Lena</b> in den Feierabend.",
+  ],
+  "gigive {"k":"gigive","p":"b","c":"schwein:1","to":"a"} aus Sicht von a (shithead)": [
+    "",
+    "<b>Tom &amp; Jo</b> schenkt dir ein Schwein.",
+  ],
+  "gigive {"k":"gigive","p":"b","c":"schwein:1","to":"a"} aus Sicht von b (shithead)": [
+    "",
+    "<b>Du</b> schenkst <b>Lena</b> ein Schwein.",
+  ],
+  "gigive {"k":"gigive","p":"b","c":"schwein:1","to":"a"} aus Sicht von o (shithead)": [
+    "",
+    "<b>Tom &amp; Jo</b> schenkt <b>Lena</b> ein Schwein.",
+  ],
+  "gilost {"k":"gilost","p":"a","c":"drei:2"} aus Sicht von a (shithead)": [
+    "",
+    "Für Nachschlag ist niemand mehr da.",
+  ],
+  "gilost {"k":"gilost","p":"a","c":"drei:2"} aus Sicht von b (shithead)": [
+    "",
+    "Für Nachschlag ist niemand mehr da.",
+  ],
+  "gilost {"k":"gilost","p":"a","c":"drei:2"} aus Sicht von o (shithead)": [
+    "",
+    "Für Nachschlag ist niemand mehr da.",
+  ],
+  "gilost {"k":"gilost","p":"a","c":"schwein:2"} aus Sicht von a (shithead)": [
+    "",
+    "Alle haben schon ein Schwein, das hier läuft weg.",
+  ],
+  "gilost {"k":"gilost","p":"a","c":"schwein:2"} aus Sicht von b (shithead)": [
+    "",
+    "Alle haben schon ein Schwein, das hier läuft weg.",
+  ],
+  "gilost {"k":"gilost","p":"a","c":"schwein:2"} aus Sicht von o (shithead)": [
+    "",
+    "Alle haben schon ein Schwein, das hier läuft weg.",
+  ],
+  "gimix {"k":"gimix","cnt":40} aus Sicht von a (shithead)": [
+    "",
+    "Die gespielten Karten werden gemischt.",
+  ],
+  "gimix {"k":"gimix","cnt":40} aus Sicht von b (shithead)": [
+    "",
+    "Die gespielten Karten werden gemischt.",
+  ],
+  "gimix {"k":"gimix","cnt":40} aus Sicht von o (shithead)": [
+    "",
+    "Die gespielten Karten werden gemischt.",
+  ],
+  "giround {"k":"giround","r":2,"start":"b"} aus Sicht von a (shithead)": [
+    "round",
+    "Runde 2 · Tom &amp; Jo fängt an",
+  ],
+  "giround {"k":"giround","r":2,"start":"b"} aus Sicht von b (shithead)": [
+    "round",
+    "Runde 2 · Du fängst an",
+  ],
+  "giround {"k":"giround","r":2,"start":"b"} aus Sicht von o (shithead)": [
+    "round",
+    "Runde 2 · Tom &amp; Jo fängt an",
+  ],
+  "gisave {"k":"gisave","p":"a","c":"z7:4","pig":"schwein:1"} aus Sicht von a (shithead)": [
+    "",
+    "Das Schwein rettet dich vor der 7.",
+  ],
+  "gisave {"k":"gisave","p":"a","c":"z7:4","pig":"schwein:1"} aus Sicht von b (shithead)": [
+    "",
+    "Das Schwein rettet <b>Lena</b> vor der 7.",
+  ],
+  "gisave {"k":"gisave","p":"a","c":"z7:4","pig":"schwein:1"} aus Sicht von o (shithead)": [
+    "",
+    "Das Schwein rettet <b>Lena</b> vor der 7.",
+  ],
+  "giscore {"k":"giscore","r":1,"all":"b","pts":{"a":0,"b":63,"c":21},"sum":{"a":0,"b":63,"c":21}} aus Sicht von a (shithead)": [
+    "",
+    "Du 0, Tom &amp; Jo 63, Elfi 21 Punkte in dieser Runde.",
+  ],
+  "giscore {"k":"giscore","r":1,"all":"b","pts":{"a":0,"b":63,"c":21},"sum":{"a":0,"b":63,"c":21}} aus Sicht von b (shithead)": [
+    "",
+    "Lena 0, Du 63, Elfi 21 Punkte in dieser Runde.",
+  ],
+  "giscore {"k":"giscore","r":1,"all":"b","pts":{"a":0,"b":63,"c":21},"sum":{"a":0,"b":63,"c":21}} aus Sicht von o (shithead)": [
+    "",
+    "Lena 0, Tom &amp; Jo 63, Elfi 21 Punkte in dieser Runde.",
+  ],
+  "giscore {"k":"giscore","r":2,"pts":{"a":5,"b":23,"c":0},"sum":{"a":5,"b":86,"c":21}} aus Sicht von a (shithead)": [
+    "",
+    "Du 5, Tom &amp; Jo 23, Elfi 0 Punkte in dieser Runde.",
+  ],
+  "giscore {"k":"giscore","r":2,"pts":{"a":5,"b":23,"c":0},"sum":{"a":5,"b":86,"c":21}} aus Sicht von b (shithead)": [
+    "",
+    "Lena 5, Du 23, Elfi 0 Punkte in dieser Runde.",
+  ],
+  "giscore {"k":"giscore","r":2,"pts":{"a":5,"b":23,"c":0},"sum":{"a":5,"b":86,"c":21}} aus Sicht von o (shithead)": [
+    "",
+    "Lena 5, Tom &amp; Jo 23, Elfi 0 Punkte in dieser Runde.",
+  ],
+  "gistop {"k":"gistop","p":"a","pts":19} aus Sicht von a (shithead)": [
+    "",
+    "<b>Du</b> bist satt, 19 Punkte.",
+  ],
+  "gistop {"k":"gistop","p":"a","pts":19} aus Sicht von b (shithead)": [
+    "",
+    "<b>Lena</b> ist satt, 19 Punkte.",
+  ],
+  "gistop {"k":"gistop","p":"a","pts":19} aus Sicht von o (shithead)": [
+    "",
+    "<b>Lena</b> ist satt, 19 Punkte.",
+  ],
+  "gistop {"k":"gistop","p":"a","pts":1} aus Sicht von a (shithead)": [
+    "",
+    "<b>Du</b> bist satt, ein Punkt.",
+  ],
+  "gistop {"k":"gistop","p":"a","pts":1} aus Sicht von b (shithead)": [
+    "",
+    "<b>Lena</b> ist satt, ein Punkt.",
+  ],
+  "gistop {"k":"gistop","p":"a","pts":1} aus Sicht von o (shithead)": [
+    "",
+    "<b>Lena</b> ist satt, ein Punkt.",
+  ],
   "here {"k":"here","p":"a"} aus Sicht von a (shithead)": [
     "big",
     "<b>Du</b> bist wieder da und spielst selbst.",
@@ -1120,6 +1552,342 @@ exports[`Verlauf aus dem Textkatalog > rendert jede Logart wortgleich zur Fassun
   "lobby {"k":"lobby"} aus Sicht von o (shithead)": [
     "sys",
     "Zurück zur Spielauswahl.",
+  ],
+  "mmdeal {"k":"mmdeal","r":2,"start":"b","top":"H9"} aus Sicht von a (shithead)": [
+    "round",
+    "Runde 2 · Tom &amp; Jo fängt an",
+  ],
+  "mmdeal {"k":"mmdeal","r":2,"start":"b","top":"H9"} aus Sicht von b (shithead)": [
+    "round",
+    "Runde 2 · Du fängst an",
+  ],
+  "mmdeal {"k":"mmdeal","r":2,"start":"b","top":"H9"} aus Sicht von o (shithead)": [
+    "round",
+    "Runde 2 · Tom &amp; Jo fängt an",
+  ],
+  "mmdraw {"k":"mmdraw","p":"a","cnt":0} aus Sicht von a (shithead)": [
+    "",
+    "<b>Du</b> hast Glück, es gibt keine Karten mehr zum Ziehen.",
+  ],
+  "mmdraw {"k":"mmdraw","p":"a","cnt":0} aus Sicht von b (shithead)": [
+    "",
+    "<b>Lena</b> hat Glück, es gibt keine Karten mehr zum Ziehen.",
+  ],
+  "mmdraw {"k":"mmdraw","p":"a","cnt":0} aus Sicht von o (shithead)": [
+    "",
+    "<b>Lena</b> hat Glück, es gibt keine Karten mehr zum Ziehen.",
+  ],
+  "mmdraw {"k":"mmdraw","p":"a","cnt":1} aus Sicht von a (shithead)": [
+    "",
+    "<b>Du</b> ziehst eine Karte.",
+  ],
+  "mmdraw {"k":"mmdraw","p":"a","cnt":1} aus Sicht von b (shithead)": [
+    "",
+    "<b>Lena</b> zieht eine Karte.",
+  ],
+  "mmdraw {"k":"mmdraw","p":"a","cnt":1} aus Sicht von o (shithead)": [
+    "",
+    "<b>Lena</b> zieht eine Karte.",
+  ],
+  "mmdraw {"k":"mmdraw","p":"a","cnt":4,"must":true} aus Sicht von a (shithead)": [
+    "",
+    "<b>Du</b> ziehst 4 Karten.",
+  ],
+  "mmdraw {"k":"mmdraw","p":"a","cnt":4,"must":true} aus Sicht von b (shithead)": [
+    "",
+    "<b>Lena</b> zieht 4 Karten.",
+  ],
+  "mmdraw {"k":"mmdraw","p":"a","cnt":4,"must":true} aus Sicht von o (shithead)": [
+    "",
+    "<b>Lena</b> zieht 4 Karten.",
+  ],
+  "mmend {"k":"mmend","p":"a","w":"b","again":true} aus Sicht von a (shithead)": [
+    "big",
+    "🐹 <b>Du</b> bist der Hamster! 👑 <b>Tom &amp; Jo</b> verteidigt die Krone.",
+  ],
+  "mmend {"k":"mmend","p":"a","w":"b","again":true} aus Sicht von b (shithead)": [
+    "big",
+    "🐹 <b>Lena</b> ist der Hamster! 👑 <b>Du</b> verteidigst die Krone.",
+  ],
+  "mmend {"k":"mmend","p":"a","w":"b","again":true} aus Sicht von o (shithead)": [
+    "big",
+    "🐹 <b>Lena</b> ist der Hamster! 👑 <b>Tom &amp; Jo</b> verteidigt die Krone.",
+  ],
+  "mmend {"k":"mmend","p":"a","w":"b"} aus Sicht von a (shithead)": [
+    "big",
+    "🐹 <b>Du</b> bist der Hamster! 👑 <b>Tom &amp; Jo</b> holt sich die Krone.",
+  ],
+  "mmend {"k":"mmend","p":"a","w":"b"} aus Sicht von b (shithead)": [
+    "big",
+    "🐹 <b>Lena</b> ist der Hamster! 👑 <b>Du</b> holst dir die Krone.",
+  ],
+  "mmend {"k":"mmend","p":"a","w":"b"} aus Sicht von o (shithead)": [
+    "big",
+    "🐹 <b>Lena</b> ist der Hamster! 👑 <b>Tom &amp; Jo</b> holt sich die Krone.",
+  ],
+  "mmend {"k":"mmend","p":"a"} aus Sicht von a (shithead)": [
+    "big",
+    "🐹 <b>Du</b> bist der Hamster! Vorne liegen mehrere gleichauf, die Krone bleibt, wo sie ist.",
+  ],
+  "mmend {"k":"mmend","p":"a"} aus Sicht von b (shithead)": [
+    "big",
+    "🐹 <b>Lena</b> ist der Hamster! Vorne liegen mehrere gleichauf, die Krone bleibt, wo sie ist.",
+  ],
+  "mmend {"k":"mmend","p":"a"} aus Sicht von o (shithead)": [
+    "big",
+    "🐹 <b>Lena</b> ist der Hamster! Vorne liegen mehrere gleichauf, die Krone bleibt, wo sie ist.",
+  ],
+  "mmend {"k":"mmend","w":"b"} aus Sicht von a (shithead)": [
+    "big",
+    "Hinten liegen mehrere gleichauf, einen Hamster gibt es diesmal nicht. 👑 <b>Tom &amp; Jo</b> holt sich die Krone.",
+  ],
+  "mmend {"k":"mmend","w":"b"} aus Sicht von b (shithead)": [
+    "big",
+    "Hinten liegen mehrere gleichauf, einen Hamster gibt es diesmal nicht. 👑 <b>Du</b> holst dir die Krone.",
+  ],
+  "mmend {"k":"mmend","w":"b"} aus Sicht von o (shithead)": [
+    "big",
+    "Hinten liegen mehrere gleichauf, einen Hamster gibt es diesmal nicht. 👑 <b>Tom &amp; Jo</b> holt sich die Krone.",
+  ],
+  "mmend {"k":"mmend"} aus Sicht von a (shithead)": [
+    "big",
+    "Hinten liegen mehrere gleichauf, einen Hamster gibt es diesmal nicht. Vorne liegen mehrere gleichauf, die Krone bleibt, wo sie ist.",
+  ],
+  "mmend {"k":"mmend"} aus Sicht von b (shithead)": [
+    "big",
+    "Hinten liegen mehrere gleichauf, einen Hamster gibt es diesmal nicht. Vorne liegen mehrere gleichauf, die Krone bleibt, wo sie ist.",
+  ],
+  "mmend {"k":"mmend"} aus Sicht von o (shithead)": [
+    "big",
+    "Hinten liegen mehrere gleichauf, einen Hamster gibt es diesmal nicht. Vorne liegen mehrere gleichauf, die Krone bleibt, wo sie ist.",
+  ],
+  "mmforgot {"k":"mmforgot","p":"a","cnt":0} aus Sicht von a (shithead)": [
+    "big",
+    "<b>Du</b> hast „Mau“ vergessen, aber es ist keine Karte mehr da.",
+  ],
+  "mmforgot {"k":"mmforgot","p":"a","cnt":0} aus Sicht von b (shithead)": [
+    "big",
+    "<b>Lena</b> hat „Mau“ vergessen, aber es ist keine Karte mehr da.",
+  ],
+  "mmforgot {"k":"mmforgot","p":"a","cnt":0} aus Sicht von o (shithead)": [
+    "big",
+    "<b>Lena</b> hat „Mau“ vergessen, aber es ist keine Karte mehr da.",
+  ],
+  "mmforgot {"k":"mmforgot","p":"a","cnt":1} aus Sicht von a (shithead)": [
+    "big",
+    "<b>Du</b> hast „Mau“ vergessen und ziehst eine Strafkarte.",
+  ],
+  "mmforgot {"k":"mmforgot","p":"a","cnt":1} aus Sicht von b (shithead)": [
+    "big",
+    "<b>Lena</b> hat „Mau“ vergessen und zieht eine Strafkarte.",
+  ],
+  "mmforgot {"k":"mmforgot","p":"a","cnt":1} aus Sicht von o (shithead)": [
+    "big",
+    "<b>Lena</b> hat „Mau“ vergessen und zieht eine Strafkarte.",
+  ],
+  "mmforgot {"k":"mmforgot","p":"a","cnt":2} aus Sicht von a (shithead)": [
+    "big",
+    "<b>Du</b> hast „Mau“ vergessen und ziehst zwei Strafkarten.",
+  ],
+  "mmforgot {"k":"mmforgot","p":"a","cnt":2} aus Sicht von b (shithead)": [
+    "big",
+    "<b>Lena</b> hat „Mau“ vergessen und zieht zwei Strafkarten.",
+  ],
+  "mmforgot {"k":"mmforgot","p":"a","cnt":2} aus Sicht von o (shithead)": [
+    "big",
+    "<b>Lena</b> hat „Mau“ vergessen und zieht zwei Strafkarten.",
+  ],
+  "mmmau {"k":"mmmau","p":"a"} aus Sicht von a (shithead)": [
+    "",
+    "<b>Du</b> rufst „Mau“.",
+  ],
+  "mmmau {"k":"mmmau","p":"a"} aus Sicht von b (shithead)": [
+    "",
+    "<b>Lena</b> ruft „Mau“.",
+  ],
+  "mmmau {"k":"mmmau","p":"a"} aus Sicht von o (shithead)": [
+    "",
+    "<b>Lena</b> ruft „Mau“.",
+  ],
+  "mmmix {"k":"mmmix","cnt":20} aus Sicht von a (shithead)": [
+    "",
+    "Der Stapel ist leer, die Ablage wird gemischt.",
+  ],
+  "mmmix {"k":"mmmix","cnt":20} aus Sicht von b (shithead)": [
+    "",
+    "Der Stapel ist leer, die Ablage wird gemischt.",
+  ],
+  "mmmix {"k":"mmmix","cnt":20} aus Sicht von o (shithead)": [
+    "",
+    "Der Stapel ist leer, die Ablage wird gemischt.",
+  ],
+  "mmout {"k":"mmout","p":"a","jack":true} aus Sicht von a (shithead)": [
+    "big",
+    "Mau-Mau! <b>Du</b> hast keine Karten mehr, die letzte war ein Bube.",
+  ],
+  "mmout {"k":"mmout","p":"a","jack":true} aus Sicht von b (shithead)": [
+    "big",
+    "Mau-Mau! <b>Lena</b> hat keine Karten mehr, die letzte war ein Bube.",
+  ],
+  "mmout {"k":"mmout","p":"a","jack":true} aus Sicht von o (shithead)": [
+    "big",
+    "Mau-Mau! <b>Lena</b> hat keine Karten mehr, die letzte war ein Bube.",
+  ],
+  "mmout {"k":"mmout","p":"a"} aus Sicht von a (shithead)": [
+    "big",
+    "Mau-Mau! <b>Du</b> hast keine Karten mehr.",
+  ],
+  "mmout {"k":"mmout","p":"a"} aus Sicht von b (shithead)": [
+    "big",
+    "Mau-Mau! <b>Lena</b> hat keine Karten mehr.",
+  ],
+  "mmout {"k":"mmout","p":"a"} aus Sicht von o (shithead)": [
+    "big",
+    "Mau-Mau! <b>Lena</b> hat keine Karten mehr.",
+  ],
+  "mmpass {"k":"mmpass","p":"a"} aus Sicht von a (shithead)": [
+    "",
+    "<b>Du</b> legst nichts und ziehst nichts.",
+  ],
+  "mmpass {"k":"mmpass","p":"a"} aus Sicht von b (shithead)": [
+    "",
+    "<b>Lena</b> legt nichts und zieht nichts.",
+  ],
+  "mmpass {"k":"mmpass","p":"a"} aus Sicht von o (shithead)": [
+    "",
+    "<b>Lena</b> legt nichts und zieht nichts.",
+  ],
+  "mmplay {"k":"mmplay","p":"a","c":"H9","rev":true} aus Sicht von a (shithead)": [
+    "",
+    "<b>Du</b> legst <span class="cs r">♥9</span> und drehst die Richtung.",
+  ],
+  "mmplay {"k":"mmplay","p":"a","c":"H9","rev":true} aus Sicht von b (shithead)": [
+    "",
+    "<b>Lena</b> legt <span class="cs r">♥9</span> und dreht die Richtung.",
+  ],
+  "mmplay {"k":"mmplay","p":"a","c":"H9","rev":true} aus Sicht von o (shithead)": [
+    "",
+    "<b>Lena</b> legt <span class="cs r">♥9</span> und dreht die Richtung.",
+  ],
+  "mmplay {"k":"mmplay","p":"a","c":"H9"} aus Sicht von a (shithead)": [
+    "",
+    "<b>Du</b> legst <span class="cs r">♥9</span>.",
+  ],
+  "mmplay {"k":"mmplay","p":"a","c":"H9"} aus Sicht von b (shithead)": [
+    "",
+    "<b>Lena</b> legt <span class="cs r">♥9</span>.",
+  ],
+  "mmplay {"k":"mmplay","p":"a","c":"H9"} aus Sicht von o (shithead)": [
+    "",
+    "<b>Lena</b> legt <span class="cs r">♥9</span>.",
+  ],
+  "mmplay {"k":"mmplay","p":"a","c":"HB:2","last":true} aus Sicht von a (shithead)": [
+    "",
+    "<b>Du</b> legst <span class="cs r">♥J</span>.",
+  ],
+  "mmplay {"k":"mmplay","p":"a","c":"HB:2","last":true} aus Sicht von b (shithead)": [
+    "",
+    "<b>Lena</b> legt <span class="cs r">♥J</span>.",
+  ],
+  "mmplay {"k":"mmplay","p":"a","c":"HB:2","last":true} aus Sicht von o (shithead)": [
+    "",
+    "<b>Lena</b> legt <span class="cs r">♥J</span>.",
+  ],
+  "mmplay {"k":"mmplay","p":"a","c":"S7","pen":4} aus Sicht von a (shithead)": [
+    "",
+    "<b>Du</b> legst <span class="cs">♠7</span>, die Strafe steht bei 4.",
+  ],
+  "mmplay {"k":"mmplay","p":"a","c":"S7","pen":4} aus Sicht von b (shithead)": [
+    "",
+    "<b>Lena</b> legt <span class="cs">♠7</span>, die Strafe steht bei 4.",
+  ],
+  "mmplay {"k":"mmplay","p":"a","c":"S7","pen":4} aus Sicht von o (shithead)": [
+    "",
+    "<b>Lena</b> legt <span class="cs">♠7</span>, die Strafe steht bei 4.",
+  ],
+  "mmscore {"k":"mmscore","r":1,"by":"a","pts":{"a":0,"b":23,"c":61},"sum":{"a":0,"b":23,"c":61}} aus Sicht von a (shithead)": [
+    "",
+    "Du 0, Tom &amp; Jo 23, Elfi 61 Punkte in dieser Runde.",
+  ],
+  "mmscore {"k":"mmscore","r":1,"by":"a","pts":{"a":0,"b":23,"c":61},"sum":{"a":0,"b":23,"c":61}} aus Sicht von b (shithead)": [
+    "",
+    "Lena 0, Du 23, Elfi 61 Punkte in dieser Runde.",
+  ],
+  "mmscore {"k":"mmscore","r":1,"by":"a","pts":{"a":0,"b":23,"c":61},"sum":{"a":0,"b":23,"c":61}} aus Sicht von o (shithead)": [
+    "",
+    "Lena 0, Tom &amp; Jo 23, Elfi 61 Punkte in dieser Runde.",
+  ],
+  "mmscore {"k":"mmscore","r":1,"pts":{"a":5,"b":23,"c":0},"sum":{"a":5,"b":23,"c":0}} aus Sicht von a (shithead)": [
+    "",
+    "Du 5, Tom &amp; Jo 23, Elfi 0 Punkte in dieser Runde.",
+  ],
+  "mmscore {"k":"mmscore","r":1,"pts":{"a":5,"b":23,"c":0},"sum":{"a":5,"b":23,"c":0}} aus Sicht von b (shithead)": [
+    "",
+    "Lena 5, Du 23, Elfi 0 Punkte in dieser Runde.",
+  ],
+  "mmscore {"k":"mmscore","r":1,"pts":{"a":5,"b":23,"c":0},"sum":{"a":5,"b":23,"c":0}} aus Sicht von o (shithead)": [
+    "",
+    "Lena 5, Tom &amp; Jo 23, Elfi 0 Punkte in dieser Runde.",
+  ],
+  "mmsit {"k":"mmsit","p":"a"} aus Sicht von a (shithead)": [
+    "",
+    "<b>Du</b> setzt aus.",
+  ],
+  "mmsit {"k":"mmsit","p":"a"} aus Sicht von b (shithead)": [
+    "",
+    "<b>Lena</b> setzt aus.",
+  ],
+  "mmsit {"k":"mmsit","p":"a"} aus Sicht von o (shithead)": [
+    "",
+    "<b>Lena</b> setzt aus.",
+  ],
+  "mmstop {"k":"mmstop","how":"brake"} aus Sicht von a (shithead)": [
+    "",
+    "Genug Züge für eine Runde, jetzt wird gezählt.",
+  ],
+  "mmstop {"k":"mmstop","how":"brake"} aus Sicht von b (shithead)": [
+    "",
+    "Genug Züge für eine Runde, jetzt wird gezählt.",
+  ],
+  "mmstop {"k":"mmstop","how":"brake"} aus Sicht von o (shithead)": [
+    "",
+    "Genug Züge für eine Runde, jetzt wird gezählt.",
+  ],
+  "mmstop {"k":"mmstop","how":"stuck"} aus Sicht von a (shithead)": [
+    "",
+    "Niemand kann mehr legen oder ziehen, jetzt wird gezählt.",
+  ],
+  "mmstop {"k":"mmstop","how":"stuck"} aus Sicht von b (shithead)": [
+    "",
+    "Niemand kann mehr legen oder ziehen, jetzt wird gezählt.",
+  ],
+  "mmstop {"k":"mmstop","how":"stuck"} aus Sicht von o (shithead)": [
+    "",
+    "Niemand kann mehr legen oder ziehen, jetzt wird gezählt.",
+  ],
+  "mmwish {"k":"mmwish","p":"a","s":"C","auto":true} aus Sicht von a (shithead)": [
+    "",
+    "Zeit um. <b>Du</b> wünschst dir Kreuz.",
+  ],
+  "mmwish {"k":"mmwish","p":"a","s":"C","auto":true} aus Sicht von b (shithead)": [
+    "",
+    "Zeit um. <b>Lena</b> wünscht sich Kreuz.",
+  ],
+  "mmwish {"k":"mmwish","p":"a","s":"C","auto":true} aus Sicht von o (shithead)": [
+    "",
+    "Zeit um. <b>Lena</b> wünscht sich Kreuz.",
+  ],
+  "mmwish {"k":"mmwish","p":"a","s":"H"} aus Sicht von a (shithead)": [
+    "",
+    "<b>Du</b> wünschst dir Herz.",
+  ],
+  "mmwish {"k":"mmwish","p":"a","s":"H"} aus Sicht von b (shithead)": [
+    "",
+    "<b>Lena</b> wünscht sich Herz.",
+  ],
+  "mmwish {"k":"mmwish","p":"a","s":"H"} aus Sicht von o (shithead)": [
+    "",
+    "<b>Lena</b> wünscht sich Herz.",
   ],
   "pacall {"k":"pacall","p":"a","f":"full"} aus Sicht von a (shithead)": [
     "",

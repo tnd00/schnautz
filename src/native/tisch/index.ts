@@ -60,6 +60,8 @@ const LOAD: Partial<Record<GameKind, () => Promise<TischGame>>> = {
   pasch: () => import('./pasch').then((m) => m.pasch),
   schocken: () => import('./schocken').then((m) => m.schocken),
   romme: () => import('./romme').then((m) => m.romme),
+  maumau: () => import('./maumau').then((m) => m.maumau),
+  gier: () => import('./gier').then((m) => m.gier),
 };
 const loading = new Set<GameKind>();
 
@@ -491,6 +493,7 @@ function uncover(): void {
 }
 
 function fail(v: View | null, r: Reject | null, code?: string, text?: string): void {
+  if (r?.e === 'gi.stale') return;
   // Wie am Web-Tisch (showReject). Während `sperre` bleibt es still, dort schluckt der Tisch den Tipp auch im Browser
   if (r) sfxCalm('nope', 400);
   S.api?.post({

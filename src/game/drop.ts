@@ -45,11 +45,16 @@ export type DragKey =
   /** Rommé: Handkarten (bei Auswahl alle gewählten), eine vorläufige Karte vom Tisch, Stapel oder Ablage */
   | { g: 'romme'; from: 'hand'; cards: Card[] }
   | { g: 'romme'; from: 'fig'; c: Card }
-  | { g: 'romme'; from: 'deck' | 'pile' };
+  | { g: 'romme'; from: 'deck' | 'pile' }
+  /** Mau-Mau: eine Handkarte oder der Stapel */
+  | { g: 'maumau'; from: 'hand'; card: Card }
+  | { g: 'maumau'; from: 'deck' }
+  /** Gier: der Stapel oder die Sonderkarte, die gerade zu verteilen ist */
+  | { g: 'gier'; from: 'deck' | 'card' };
 
 /** Wohin ein Abwurf geht. `z` steht als `data-drop` am Ziel. */
 export type DropKey =
-  /** Shithead-Stapel, Cabo-Ablage */
+  /** Shithead-Stapel, Ablage bei Cabo und Mau-Mau */
   | { z: 'pile' }
   /** Shithead in der Tauschrunde: offene Tischkarte */
   | { z: 'up'; i: number }
@@ -67,10 +72,12 @@ export type DropKey =
   | { z: 'slot'; owner: string; id: number }
   /** Schnautz: Mittelkarte */
   | { z: 'mid'; i: number }
-  /** Rommé: Figur mit dieser Nummer, `lo` ist das untere Ende einer Reihe. Die eigene Hand ist `hand` mit 0 */
+  /** Rommé: Figur mit dieser Nummer, `lo` ist das untere Ende einer Reihe. Die eigene Hand ist `hand` mit 0, auch bei Mau-Mau */
   | { z: 'fig'; i: number; lo?: true }
   /** Rommé: der Joker `X<i>` in einer Figur */
-  | { z: 'joker'; i: number };
+  | { z: 'joker'; i: number }
+  /** Gier: der Platz, der die Sonderkarte bekommt, `id` steht als `data-o`. Die eigene Reihe ist `hand` mit 0 */
+  | { z: 'seat'; id: string };
 
 /** Codes fürs Etikett am Geist. Neue Codes kommen nur hier dazu, die Sätze stehen in src/content/texts/drag.ts. */
 export const DROP_SAY_CODES = [
@@ -109,6 +116,12 @@ export const DROP_SAY_CODES = [
   'ro.back',
   'ro.drop',
   'ro.last',
+  // Mau-Mau
+  'mm.play',
+  'mm.draw',
+  // Gier
+  'gi.take',
+  'gi.give',
 ] as const;
 
 export type DropSayCode = (typeof DROP_SAY_CODES)[number];
@@ -153,6 +166,8 @@ export function canDrag(v: View, me: string, src: DragKey): boolean {
     case 'pasch':
     case 'schocken':
     case 'romme':
+    case 'maumau':
+    case 'gier':
       return lazyOf(src)?.canDrag(v, me, src) ?? false;
     default:
       return unreachable(src);
@@ -174,6 +189,8 @@ export function dropOf(v: View, me: string, src: DragKey, dst: DropKey): DropRes
     case 'pasch':
     case 'schocken':
     case 'romme':
+    case 'maumau':
+    case 'gier':
       return lazyOf(src)?.dropOf(v, me, src, dst) ?? { ok: false, r: rj('net.loading') };
     default:
       return unreachable(src);
@@ -195,6 +212,8 @@ export function dropsFor(v: View, me: string, src: DragKey): DropKey[] {
     case 'pasch':
     case 'schocken':
     case 'romme':
+    case 'maumau':
+    case 'gier':
       return lazyOf(src)?.dropsFor(v, me, src) ?? [];
     default:
       return unreachable(src);
@@ -241,6 +260,8 @@ export function dropKeyOf(a: DropAttrs, me: string): DropKey | null {
       const owner = a.o || me;
       return id == null || !owner ? null : { z, owner, id };
     }
+    case 'seat':
+      return a.o ? { z, id: a.o } : null;
     case undefined:
       return null;
     default: {

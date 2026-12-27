@@ -14,14 +14,14 @@ import { cueOf, type LevelCtx, SAY } from '../levels';
 import { taunt } from '../taunts';
 import { isFull } from './logic';
 
-const no = (c: string): string => giKey(c).slice(1);
+const no = (c: string): number => Number(giKey(c).slice(1));
 const who = (v: View, id: string): string | null => (id === App.me ? null : nameOf(v, id));
 
 export function giSays(c: LevelCtx, e: LogEntry): void {
   const cue = cueOf(e, c);
   if (!cue) return;
   const say = (m: Msg): void => emit(cue, m);
-  const spruch = (pot: string, p: string, n?: string | number): string =>
+  const spruch = (pot: string, p: string, n?: number): string =>
     p === App.me ? taunt(`${pot}Self`, { n }, e.n) : taunt(`${pot}Other`, { name: nameOf(c.v, p), n }, e.n);
   switch (e.k) {
     case 'giround':
@@ -31,7 +31,7 @@ export function giSays(c: LevelCtx, e: LogEntry): void {
       return P && isFull(P) ? say({ pid: e.p, ...GI_SAY.fulls, taunt: spruch('giRandvoll', e.p) }) : undefined;
     }
     case 'gibust': {
-      const text = GI_SAY.busts(who(c.v, e.p), no(e.c));
+      const text = GI_SAY.busts(who(c.v, e.p), String(no(e.c)));
       return say({
         ...{ text, title: GI_SAY.bust, sub: esc(text), icon: '💥', tone: 'red' as const, ms: 1500 },
         taunt: spruch('giFutsch', e.p, no(e.c)),
@@ -40,7 +40,7 @@ export function giSays(c: LevelCtx, e: LogEntry): void {
     }
     case 'gisave':
       return say({
-        text: GI_SAY.saves(who(c.v, e.p), no(e.c)),
+        text: GI_SAY.saves(who(c.v, e.p), String(no(e.c))),
         taunt: spruch('giSchwein', e.p, no(e.c)),
         ...(e.p === App.me ? { me: true as const } : {}),
       });

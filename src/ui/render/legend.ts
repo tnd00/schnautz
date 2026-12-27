@@ -9,6 +9,7 @@ import {
   CB_RESET_TO,
   CB_ROUNDS,
   DEFAULT_RULES,
+  GI_ALL_PTS,
   DK_FIRST_MAX,
   DK_FULL_DECK,
   DK_MAX_ATTACK,
@@ -22,8 +23,7 @@ import {
   shWinMs,
 } from '../../game/constants';
 import type { GameKind, Rules, View } from '../../game/types';
-import { $, esc, isMobile } from '../dom';
-import { LS } from '../storage';
+import { esc } from '../dom';
 import { unreachable } from '../../game/games';
 
 export type LegendItem = [badge: string, title: string, text: string, style?: 'e' | 'r'];
@@ -32,12 +32,6 @@ export type LegendItem = [badge: string, title: string, text: string, style?: 'e
 let legendRomme: ((rules: Rules) => LegendItem[]) | null = null;
 export function addLegendRomme(f: (rules: Rules) => LegendItem[]): void {
   legendRomme = f;
-}
-
-/** Am Desktop standardmäßig an, mobil standardmäßig zu. */
-export function legendOn(mobile: boolean): boolean {
-  const x = LS.get<boolean | null>(mobile ? 'legendM' : 'legend', null);
-  return x == null ? !mobile : x;
 }
 
 export function legendItems(game: GameKind, rules: Rules): LegendItem[] {
@@ -64,6 +58,10 @@ function gameItems(game: GameKind, rules: Rules): LegendItem[] {
       return legendSchocken(rules);
     case 'romme':
       return legendRomme?.(rules) ?? [];
+    case 'maumau':
+      return legendMaumau(rules);
+    case 'gier':
+      return legendGier(rules);
     default:
       return unreachable(game);
   }
@@ -340,6 +338,58 @@ export function legendGrid(game: GameKind, rules: Rules): string {
   return `<div class="lg">${rows.join('')}</div>`;
 }
 
+function legendMaumau(rules: Rules): LegendItem[] {
+  const R = rules.mm ?? DEFAULT_RULES.mm;
+  const it: LegendItem[] = [
+    [
+      '7',
+      'Zwei ziehen',
+      R.stack
+        ? 'Die nächste Person zieht zwei Karten oder legt selbst eine 7 drauf. Dann werden es vier, sechs und mehr.'
+        : 'Die nächste Person zieht zwei Karten.',
+    ],
+    [
+      '8',
+      'Aussetzen',
+      R.eight
+        ? 'Die nächste Person setzt aus oder gibt es mit einer eigenen 8 weiter.'
+        : 'Die nächste Person setzt einmal aus.',
+    ],
+    [
+      'J',
+      'Farbe wünschen',
+      R.jack
+        ? 'Passt auf alles, auch auf einen Buben. Du wünschst dir eine Farbe.'
+        : 'Passt auf alles außer auf einen Buben. Du wünschst dir eine Farbe.',
+    ],
+  ];
+  if (R.nine) it.push(['9', 'Richtung drehen', 'Ab jetzt geht es andersherum. Zu zweit passiert nichts.']);
+  if (R.ace) it.push(['A', 'Noch mal', 'Leg gleich noch eine Karte. Passt keine, zieh eine.']);
+  it.push(
+    ['!', 'Mau', 'Vor deiner letzten Karte rufst du „Mau“. Vergessen kostet zwei Karten.'],
+    ['20', 'Bube auf der Hand', 'Bleibt er am Ende übrig, kostet er 20 Punkte.'],
+  );
+  return it;
+}
+
+function legendGier(rules: Rules): LegendItem[] {
+  const it: LegendItem[] = [
+    ['9', 'Zahlen', 'Die Zahl ist Punktwert und Stückzahl zugleich. Die 9 bringt neun und steckt neunmal drin.'],
+    ['0', 'Null', 'Zählt null, füllt aber einen der sieben Plätze.'],
+    ['2×', 'Doppelte Zahl', 'Kommt eine Zahl zum zweiten Mal, bist du futsch und bekommst in dieser Runde nichts.'],
+    ['7', 'Sieben verschiedene', `Damit räumst du ab. Alle hören auf und du kassierst ${GI_ALL_PTS} Punkte Zugabe.`],
+    ['+4', 'Sahnehäubchen', 'Punkte obendrauf, von 2 bis 10. Doppelt kommen sie nie.'],
+    ['×2', 'Doppelt gemoppelt', 'Verdoppelt deine Zahlen, die Sahnehäubchen nicht.'],
+  ];
+  if (!(rules.gi ?? DEFAULT_RULES.gi).plain)
+    it.push(
+      ['🐷', 'Schwein gehabt', 'Rettet dich einmal vor der doppelten Zahl. Mehr als ein Schwein passt nicht vor dich.'],
+      ['🪑', 'Feierabend', 'Schickt jemanden mit allen Punkten heim. Du darfst auch selbst gehen.'],
+      ['🍿', 'Nachschlag', 'Jemand muss drei Karten nehmen.'],
+    );
+  return it;
+}
+
 export function legendTitle(game: GameKind): string {
   switch (game) {
     case 'shithead':
@@ -356,32 +406,19 @@ export function legendTitle(game: GameKind): string {
       return 'Würfe und Deckel';
     case 'romme':
       return 'Figuren und Punkte';
+    case 'maumau':
+      return 'Sonderkarten';
+    case 'gier':
+      return 'Die Karten';
     default:
       return unreachable(game);
   }
 }
 
-function legendHTML(v: View, mobile: boolean): string {
-  const on = legendOn(mobile);
+export function legendHTML(v: View, mobile: boolean, on: boolean): string {
   let h =
     `<div class="legend-h"><span>${legendTitle(v.game)}</span>` +
     `<button type="button" data-act="legend" data-m="${mobile ? 1 : 0}">${on ? 'ausblenden' : 'einblenden'}</button></div>`;
   if (on) h += legendGrid(v.game, v.rules);
   return h;
-}
-
-let lastKey: string | null = null;
-
-/** Zeichnet die Legende nur neu, wenn sich Spiel, Regeln, Schalter oder Bildschirmbreite geändert haben. */
-export function renderLegend(v: View, force = false): void {
-  const mobile = isMobile();
-  // Die Legende hängt nur vom Spiel und seinen Regeln ab
-  const key = v.game + JSON.stringify(v.rules) + legendOn(mobile) + mobile;
-  if (!force && lastKey === key) return;
-  lastKey = key;
-  $('#legend').innerHTML = legendHTML(v, mobile);
-}
-
-export function resetLegend(): void {
-  lastKey = null;
 }

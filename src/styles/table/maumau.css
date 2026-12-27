@@ -1,0 +1,124 @@
+/*
+ * Mau-Mau-Tisch, lädt nur mit dem Stück Mau-Mau (src/ui/maumau/index.ts). In der Mitte liegen Stapel und Ablage groß, die
+ * Ablage größer. Auf der Ablage steht der Wunsch, auf dem Stapel, wie viele Karten gerade weitergereicht werden.
+ */
+#table[data-game='maumau'] {
+  /* ---------- Mitte ---------- */
+  & .center {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    justify-items: center;
+    align-content: center;
+    gap: calc(var(--u) * 4) calc(var(--u) * 7);
+  }
+  & .center .cap {
+    grid-column: 1 / -1;
+  }
+  & .center.mmfly {
+    z-index: 5;
+  }
+  & .center .deck[data-k='deck'] {
+    justify-self: end;
+    --mw: calc(var(--u) * 22);
+  }
+  & .center .mmpile {
+    justify-self: start;
+    --mw: calc(var(--u) * 28);
+  }
+  & .mmpile .card:nth-child(n) {
+    left: 0;
+    top: 0;
+  }
+  & .mmway {
+    display: inline-block;
+    font-size: 1.5em;
+    line-height: 1;
+    vertical-align: middle;
+  }
+  & .mmwish,
+  & .mmpen {
+    position: absolute;
+    z-index: 2;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: var(--tb-bubble-bg);
+    border: 2px solid var(--tb-accent);
+    color: var(--tb-bubble-text);
+    font-weight: 800;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  & .mmwish {
+    top: -14px;
+    left: 50%;
+    translate: -50% 0;
+    font-size: 17px;
+  }
+  & .mmpen {
+    top: 50%;
+    left: 50%;
+    translate: -50% -50%;
+    font-size: 22px;
+  }
+
+  /* ---------- Knöpfe ---------- */
+  & .actions.slots {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    width: min(520px, 100%);
+    margin-inline: auto;
+  }
+  & .actions.mmpick {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  & .actions .btn {
+    min-width: 0;
+    padding-inline: 6px;
+  }
+  /* Farbe über ihrem Namen, damit „Diamonds“ auch am schmalen Handy in eine Spalte passt */
+  & .mmsuit {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    font-size: 13px;
+    line-height: 1.15;
+    & .suit {
+      font-size: 20px;
+      line-height: 1;
+    }
+  }
+  /* Selten: „Mau!“ schon beim Wünschen. Dann eine eigene Zeile über den Farben */
+  & .mmpick .mmmau {
+    grid-column: 1 / -1;
+    order: -1;
+  }
+
+  /* ---------- Offene Resthand ---------- */
+  & .mmshow {
+    --gaps: 6;
+    --rest: 2px;
+    width: 100%;
+    container-type: inline-size;
+  }
+  & .mmshow:has(.more) {
+    --gaps: 5;
+    --rest: 32px;
+  }
+  & .mmshow .card {
+    --cw: min(var(--tw, 44px), 25cqi);
+  }
+  & .mmshow .card + .card {
+    margin-left: calc(min(var(--cw) * 0.38, (100cqi - var(--cw) - var(--rest)) / var(--gaps)) - var(--cw));
+  }
+
+  @media (max-width: 960px) {
+    & > .center {
+      flex: 1 1 0;
+      min-height: 0;
+    }
+  }
+}

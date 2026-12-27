@@ -8,7 +8,7 @@
 import { botDecide } from '../bots/index';
 import { act, fallbackMove } from '../game/actions';
 import { cbMemoMs } from '../game/cabo-show';
-import { clockTurn, countTimeout, noteTimeout, scShowMs, turnSecsOf } from '../game/clock';
+import { clockTurn, countTimeout, giShowMs, noteTimeout, scShowMs, turnSecsOf } from '../game/clock';
 import { pIdx } from '../game/state';
 import type { LogEntry, State, View } from '../game/types';
 import { viewFor } from '../game/view';
@@ -39,11 +39,11 @@ export function resetClock(): void {
 
 /**
  * Cabo-Merkpause (2.10): Nach jeder Änderung beim Host, vor `hostClock`, die Merkpause dieses Schubs vormerken
- * (`cbMemoMs`, `scShowMs`, `H.memoUntil`). Gibt die Restzeit zurück, die KI-Taktung (src/net/bots.ts) wartet sie ebenso ab.
+ * (`cbMemoMs`, `scShowMs`, `giShowMs`, `H.memoUntil`). Gibt die Restzeit zurück, die KI-Taktung (src/net/bots.ts) wartet sie ebenso ab.
  */
 export function noteMemo(st: State, fresh: readonly LogEntry[]): number {
-  // Schocken: solange die Becher hochgehen. Beim Vorspulen wartet schon animFloor
-  const ms = Math.max(cbMemoMs(st, fresh), ffwdInLog(st.log) ? 0 : scShowMs(fresh, false));
+  // Schocken: solange die Becher hochgehen. Gier: solange die Zwischenbilder laufen. Beim Vorspulen wartet animFloor
+  const ms = Math.max(cbMemoMs(st, fresh), ffwdInLog(st.log) ? 0 : scShowMs(fresh, false) + giShowMs(fresh));
   if (ms) H.memoUntil = Math.max(H.memoUntil, Date.now() + ms);
   return Math.max(0, H.memoUntil - Date.now());
 }
@@ -128,9 +128,26 @@ function autoMove(st: State, id: string, swap: boolean): void {
 }
 
 function playFor(st: State, id: string, swap: boolean): void {
-  // Rommé: Die KI legt für niemanden aus, sie zieht nur und legt ab (auto in src/game/romme.ts)
-  if (st.game === 'romme') {
+  // Rommé und Mau-Mau: Die KI legt für niemanden, was jemand vielleicht behalten will (auto im Kern). Bei Mau-Mau ist
+  // der Zug danach immer vorbei
+  if (st.game === 'romme' || st.game === 'maumau') {
     fallbackMove(st, id);
+    return;
+  }
+  // Gier: `auto` trifft genau eine Entscheidung. Eine offene Wahl und Pflichtkarten gehören zum selben Ablauf, vor der
+  // nächsten freien Entscheidung ist Schluss. Bleibt `t` stehen, ging der Ersatzzug nicht
+  if (st.game === 'gier') {
+    let t: number | undefined;
+    do {
+      t = st.gi?.t;
+      fallbackMove(st, id);
+    } while (
+      st.gi &&
+      st.gi.t !== t &&
+      st.phase === 'play' &&
+      st.players[st.turn]?.id === id &&
+      (st.gi.ask || st.gi.todo[0]?.k === 'take')
+    );
     return;
   }
   // Cabo, Pasch und Schocken: Die KI spielt den Zug (Zugnummer t) zu Ende, auch wenn die Uhr nur für einen Wurf galt

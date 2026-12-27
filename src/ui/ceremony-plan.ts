@@ -7,7 +7,7 @@
  * Wartezeit der KI in `revealDelayOf`.
  */
 import { cbShowMs } from '../game/cabo-show';
-import { scShowMs } from '../game/clock';
+import { giShowMs, scShowMs } from '../game/clock';
 import { SZ_SHOW, szShowMs } from '../game/schnautz-show';
 import { LOSER_NAME, unreachable } from '../game/games';
 import { ZER_UI } from '../content/texts/ui-core';
@@ -37,7 +37,7 @@ export const DK_FLY = { lead: 80, dur: 520, gap: 40, pack: 6 } as const;
 export const PA_STICH_MS = 1800;
 
 /** Logart, mit der eine Partie samt Zeremonie endet */
-export type EndKind = 'shend' | 'dkend' | 'cbend' | 'szend' | 'paend' | 'scend' | 'roend';
+export type EndKind = 'shend' | 'dkend' | 'cbend' | 'szend' | 'paend' | 'scend' | 'roend' | 'mmend' | 'giend';
 
 type PlayEntry = Extract<LogEntry, { k: 'shplay' | 'shthrow' | 'shbomb' }>;
 
@@ -45,8 +45,8 @@ type PlayEntry = Extract<LogEntry, { k: 'shplay' | 'shthrow' | 'shbomb' }>;
 export interface Stage {
   kind: 'shame' | 'crown';
   endKind: EndKind;
-  /** Kurze Fertig-Meldung direkt davor, sie steht dann ZER_SHDONE_MS. Bei Rommé die Punkte der Runde, die verrieten es */
-  doneKind: 'shdone' | 'dkout' | 'roscore' | null;
+  /** Kurze Fertig-Meldung direkt davor, sie steht dann ZER_SHDONE_MS. Bei Rommé, Mau-Mau und Gier die Punkte der Runde, die verrieten es */
+  doneKind: 'shdone' | 'dkout' | 'roscore' | 'mmscore' | 'giscore' | null;
   /** Was auf den Platz fällt */
   mark: string;
   /** Titel in der Meldung */
@@ -55,7 +55,7 @@ export interface Stage {
   /** Farben des Konfettis, je Look aus paletteOf (src/ui/look.ts) */
   palette: PaletteName;
   /** Jingle der Zeremonie je Spiel: Band mit Posaune beim Verlierer, Krönung beim Sieger (klingt ins Blatt aus) */
-  sfx: 'jlose_sh' | 'jlose_dk' | 'jwin_cb' | 'jwin_sz' | 'jwin_pa' | 'jwin_sc';
+  sfx: 'jlose_sh' | 'jlose_dk' | 'jwin_cb' | 'jwin_sz' | 'jwin_pa' | 'jwin_sc' | 'jwin_rm';
   /**
    * Spruchtöpfe, `stays` wenn der Cabo-König die Krone verteidigt, `again` ab dem zweiten Titel an diesem Tisch (mit
    * {name} und {n}, ersetzt dann die Zählerzeile)
@@ -182,6 +182,8 @@ export function planOf(game: GameKind): CeremonyPlan {
     case 'pasch':
     case 'schocken':
     case 'romme':
+    case 'maumau':
+    case 'gier':
       return needUI(game).plan;
     default:
       return unreachable(game);
@@ -226,7 +228,10 @@ export function revealDelayOf(game: GameKind, entries: readonly LogEntry[], seqM
     case 'scend':
       return seqMs + late + scShowMs(entries, ffwd) + plan.leadMs;
     case 'roend':
+    case 'mmend':
       return seqMs + late + plan.leadMs;
+    case 'giend':
+      return seqMs + late + giShowMs(entries) + plan.leadMs;
     case 'paend':
       // Das Stechen bei Gleichstand vorn läuft vor der Krönung, beim Vorspulen nicht
       return seqMs + late + (ffwd ? 0 : paStichMs(entries)) + plan.leadMs;

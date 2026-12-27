@@ -3,14 +3,15 @@ import { expect } from 'vitest';
 import { GI_CARDS, giAll } from '../../src/game/gier-karten';
 import { giDeck, giLogic, giOf, giRules, giSeen, giWhyNot } from '../../src/game/gier';
 import type { GiAction, GiLog, GiRules, GiSeat, GiState } from '../../src/game/gier-typen';
+import { DEFAULT_RULES } from '../../src/game/constants';
 import { addPlayer, newState } from '../../src/game/state';
 import type { Rng, State } from '../../src/game/types';
 
 export const gi = (st: State): GiState => giOf(st)!;
 export const dran = (st: State): string => st.players[st.turn]?.id;
-export const zug = (st: State, pid: string, a: GiAction, rng?: Rng) => giLogic.move(st, pid, 0, a as never, rng);
+export const zug = (st: State, pid: string, a: GiAction, rng?: Rng) => giLogic.move(st, pid, 0, a, rng);
 export const log = (st: State, ab = 0): GiLog[] =>
-  st.log.filter((e) => e.n > ab && String(e.k).startsWith('gi')) as unknown as GiLog[];
+  st.log.filter((e): e is typeof e & GiLog => e.n > ab && e.k.startsWith('gi'));
 export const arten = (st: State, ab = 0): string[] => log(st, ab).map((e) => e.k);
 
 /** Zufall für ganze Partien (mulberry32). Bei `rngF` ist die erste Zahl für kleine Seeds fast gleich, es begänne also immer dieselbe Person */
@@ -54,10 +55,9 @@ export function tisch(n: number, start: string, regeln: Partial<GiRules> = {}): 
 }
 export function roh(n: number, regeln: Partial<GiRules> = {}): State {
   const st = newState('h', 'Mia');
-  Object.assign(st.rules, { seats: 8, turnSecs: 0, gi: regeln });
+  st.game = 'gier';
+  Object.assign(st.rules, { seats: 8, turnSecs: 0, gi: { ...DEFAULT_RULES.gi, ...regeln } });
   for (let i = 1; i < n; i++) addPlayer(st, `p${i}`, `P${i}`);
-  // Erst jetzt, solange das Gerüst die Plätze dieses Spiels nicht kennt
-  Object.assign(st, { game: 'gier' });
   expect(st.players).toHaveLength(n);
   return st;
 }

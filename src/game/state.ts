@@ -5,9 +5,11 @@ import {
   cloneRules,
   DEFAULT_RULES,
   DK_DECKS,
+  GI_GOALS,
   LOG_LIMIT,
   MAX_SEATS,
   MIN_SEATS,
+  MM_ROUNDS,
   OPEN_SEATS_MAX,
   RO_ROUNDS,
   SC_HALVES,
@@ -15,7 +17,7 @@ import {
   TURN_SECS,
 } from './constants';
 import type { GameKind, LogEntry, LogInput, Player, PlayerStats, Rng, Rules, ShRules, State } from './types';
-import { isGame, setReign } from './games';
+import { forCoins, isGame, setReign } from './games';
 import { rj, type Reject } from './reject';
 import { dropLog } from './view';
 import { asEvening, countEvening, joinEvening, newEvening } from './evening';
@@ -299,9 +301,13 @@ const CB_BOOL_RULES = [
 const PA_BOOL_RULES = ['more', 'short', 'force', 'call', 'order', 'hundred', 'drop', 'save', 'served', 'low'] as const;
 const SC_BOOL_RULES = ['jule', 'doof', 'ones', 'nine', 'three', 'hand'] as const;
 const RO_BOOL_RULES = ['first40', 'klopfen', 'late', 'around', 'pure'] as const;
+const MM_BOOL_RULES = ['stack', 'jack', 'ace', 'nine', 'eight', 'noplay', 'noend'] as const;
 
-/** Übernimmt nur bekannte Regeln mit gültigen Werten, alles andere bleibt wie vorher. */
-export function sanitizeRules(r: unknown, old?: Rules): Rules {
+/**
+ * Übernimmt nur bekannte Regeln mit gültigen Werten, alles andere bleibt wie vorher. `game`: Spiel des Tisches, ohne
+ * Coins (`forCoins`) fällt der Einsatz weg
+ */
+export function sanitizeRules(r: unknown, old?: Rules, game?: unknown): Rules {
   const o = cloneRules(old ?? DEFAULT_RULES);
   if (!r || typeof r !== 'object') return o;
   const src = r as Record<string, unknown>;
@@ -321,7 +327,7 @@ export function sanitizeRules(r: unknown, old?: Rules): Rules {
     if (STAKES.includes(src.stake as number)) o.stake = src.stake as number;
     else delete o.stake;
   }
-  if (!o.open) delete o.stake;
+  if (!o.open || (isGame(game) && !forCoins(game))) delete o.stake;
   // W70: `locked` steht nur in der Ansicht (abgeleitet von strangerSits), nie in Regeln eines Stands
   delete o.locked;
   if (src.turnSecs != null) {
@@ -373,6 +379,18 @@ export function sanitizeRules(r: unknown, old?: Rules): Rules {
     });
     if (RO_ROUNDS.includes(ro.rounds as number)) o.ro.rounds = ro.rounds as number;
   }
+  if (src.mm && typeof src.mm === 'object') {
+    const mm = src.mm as Record<string, unknown>;
+    MM_BOOL_RULES.forEach((k) => {
+      if (k in mm) o.mm[k] = !!mm[k];
+    });
+    if (MM_ROUNDS.includes(mm.rounds as number)) o.mm.rounds = mm.rounds as number;
+  }
+  if (src.gi && typeof src.gi === 'object') {
+    const gi = src.gi as Record<string, unknown>;
+    if ('plain' in gi) o.gi.plain = !!gi.plain;
+    if (GI_GOALS.includes(gi.goal as number)) o.gi.goal = gi.goal as number;
+  }
   // Was an einer anderen Regel hängt, fällt mit ihr weg. Sonst zählte es unsichtbar als Sonderregel
   if (!o.sh.four) o.sh.slow = false;
   if (!o.cb.snap) o.cb.slow = false;
@@ -381,6 +399,8 @@ export function sanitizeRules(r: unknown, old?: Rules): Rules {
   if (o.pa.short) o.pa.served = false;
   // Um Coins gelten immer zwei Hälften, auch wenn der Einsatz erst danach dazukommt
   if (o.stake && o.sc.halves === 1) o.sc.halves = 0;
+  // Mau-Mau nie mit fünf Runden: Zwei Leute mit Absprache hätten dann fast kein Risiko mehr (server, 27.12.2026)
+  if (o.stake && o.mm.rounds === 5) o.mm.rounds = DEFAULT_RULES.mm.rounds;
   return o;
 }
 
@@ -400,6 +420,9 @@ export function migrate(st: State): void {
   // Neue Einträge zählen ab `n` weiter, hinter dem Verlauf sähe sie niemand (App.seenN). Aus dem Speicher ist beides ungeprüft
   const top = Math.max(0, ...st.log.map((e) => e?.n).filter(Number.isFinite));
   if (!(st.n >= top)) st.n = top;
+  // Vor den Plätzen: Ohne Einsatz steht dort kein Konto
+  if ('stake' in st.rules && (!st.rules.open || !STAKES.includes(st.rules.stake!) || !forCoins(st.game)))
+    delete st.rules.stake;
   st.players.forEach((p) => {
     if (typeof p.since !== 'number') stampSeat(st, p);
     // Das Konto steht nur an Tischen mit Einsatz am Platz (bis 2.30 an jedem)
@@ -415,7 +438,6 @@ export function migrate(st: State): void {
   if (typeof st.rules.seats !== 'number') st.rules.seats = Math.max(DEFAULT_RULES.seats, st.players.length);
   if (typeof st.rules.fill !== 'boolean') st.rules.fill = DEFAULT_RULES.fill;
   if (typeof st.rules.open !== 'boolean') st.rules.open = false;
-  if ('stake' in st.rules && (!st.rules.open || !STAKES.includes(st.rules.stake!))) delete st.rules.stake;
   // W70: steht nur in der Ansicht (strangerSits), die Plätze haben ihn oben schon übernommen
   delete st.rules.locked;
   if (typeof st.rules.turnSecs !== 'number') st.rules.turnSecs = DEFAULT_RULES.turnSecs;
@@ -447,6 +469,14 @@ export function migrate(st: State): void {
     if (typeof st.rules.ro[k] !== 'boolean') st.rules.ro[k] = DEFAULT_RULES.ro[k];
   });
   if (!RO_ROUNDS.includes(st.rules.ro.rounds)) st.rules.ro.rounds = DEFAULT_RULES.ro.rounds;
+  if (!st.rules.mm || typeof st.rules.mm !== 'object') st.rules.mm = { ...DEFAULT_RULES.mm };
+  MM_BOOL_RULES.forEach((k) => {
+    if (typeof st.rules.mm[k] !== 'boolean') st.rules.mm[k] = DEFAULT_RULES.mm[k];
+  });
+  if (!MM_ROUNDS.includes(st.rules.mm.rounds)) st.rules.mm.rounds = DEFAULT_RULES.mm.rounds;
+  if (!st.rules.gi || typeof st.rules.gi !== 'object') st.rules.gi = { ...DEFAULT_RULES.gi };
+  if (typeof st.rules.gi.plain !== 'boolean') st.rules.gi.plain = DEFAULT_RULES.gi.plain;
+  if (!GI_GOALS.includes(st.rules.gi.goal)) st.rules.gi.goal = DEFAULT_RULES.gi.goal;
   (Object.keys(DEFAULT_RULES.sh) as (keyof ShRules)[]).forEach((k) => {
     if (!(k in st.rules.sh)) st.rules.sh[k] = DEFAULT_RULES.sh[k];
   });

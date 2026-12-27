@@ -206,6 +206,8 @@ describe('Revanche', () => {
           pasch: (p) => pts(p) === worst,
           schocken: (p) => p.id === st.reigns?.schocken?.lose,
           romme: (p) => st.ro!.sum[p.id] === Math.max(...Object.values(st.ro!.sum)),
+          maumau: (p) => p.id === st.reigns?.maumau?.lose,
+          gier: (p) => st.gi!.sum[p.id] === Math.min(...Object.values(st.gi!.sum)),
         };
         const want = st.players.filter((p) => p.id !== st.winner && may[game](p)).map((p) => p.id);
         expect([...(st.rematch?.can ?? [])].sort(), `${game} ${seed}`).toEqual(want.sort());

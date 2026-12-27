@@ -1,14 +1,13 @@
 /* Zwischenbilder für den Tisch (src/game/gier-show.ts) */
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { botGier } from '../../src/bots/gier';
 import { giDeck, giHeld, giLogic, giPts, giRules } from '../../src/game/gier';
-import { GI_CARD_MS, GI_GONE_MS, GI_HOLD_MS, giFrames, giShowMs, type GiFrame } from '../../src/game/gier-show';
+import { giShowMs } from '../../src/game/clock';
+import { GI_SHOW } from '../../src/game/constants';
+import { giFrames, type GiFrame } from '../../src/game/gier-show';
 import type { State, View } from '../../src/game/types';
 import './helpers';
 import { dran, frisch, gi, kommt, log, nimm, stopp, tisch, wuerfel, zug } from './gier-tisch';
-
-// Der Abend kennt das Spiel erst mit dem Gerüst, dann fällt das hier weg
-vi.mock('../../src/game/evening', async (orig) => ({ ...(await orig<object>()), countEvening: vi.fn() }));
 
 const kopie = (st: State): State => JSON.parse(JSON.stringify(st)) as State;
 const bilder = (vor: State, st: State): GiFrame[] =>
@@ -25,7 +24,7 @@ describe('Zwischenbilder', () => {
     nimm(st, 'z5');
     const [b, ...rest] = bilder(vor, st);
     expect(rest).toEqual([]);
-    expect(b.ms).toBe(GI_HOLD_MS);
+    expect(b.ms).toBe(GI_SHOW.hold);
     expect(b.gi.P.h).toMatchObject({ s: 'in', bad: expect.stringMatching(/^z5/) });
     expect(giPts(b.gi.P.h)).toBe(5);
     expect(gi(st).P.h.s).toBe('bust');
@@ -52,7 +51,7 @@ describe('Zwischenbilder', () => {
     const [b] = bilder(vor, st);
     expect(b.gi.P.p1.c).toHaveLength(7);
     expect(b.gi.sum).toEqual({ h: 0, p1: 0 });
-    expect(b.ms).toBe(GI_HOLD_MS);
+    expect(b.ms).toBe(GI_SHOW.hold);
   });
 
   it('neue Runde: Zwischen alten und neuen Karten liegt ein leeres Bild', () => {
@@ -63,7 +62,7 @@ describe('Zwischenbilder', () => {
     giLogic.nextRound(st, kommt(st, 'z5 z6'));
     const [b, ...rest] = bilder(vor, st);
     expect(rest).toEqual([]);
-    expect(b.ms).toBe(GI_GONE_MS);
+    expect(b.ms).toBe(GI_SHOW.gone);
     expect(Object.values(b.gi.P).every((P) => !P.c.length)).toBe(true);
   });
 
@@ -93,8 +92,8 @@ describe('Zwischenbilder', () => {
     expect(rest).toEqual([]);
     expect(b.gi.ask).toEqual({ c: expect.stringMatching(/^heim/), to: [] });
     expect(b.gi.P.p1.s).toBe('in');
-    expect(b.ms).toBe(GI_CARD_MS);
-    expect(giShowMs(st.log.filter((e) => e.n > vor.n))).toBe(GI_CARD_MS);
+    expect(b.ms).toBe(GI_SHOW.card);
+    expect(giShowMs(st.log.filter((e) => e.n > vor.n))).toBe(GI_SHOW.card);
   });
 
   it('eine zurückgelegte Karte ohne Wahl liegt nur offen da und wartet nicht zugleich (GZ5)', () => {
@@ -127,14 +126,14 @@ describe('Zwischenbilder', () => {
         gezeigt += wichtig;
         // Die Zeit des Gastgebers reicht für alles, was die Tische zeigen
         expect(giShowMs(st.log.filter((e) => e.n > vor.n))).toBeGreaterThanOrEqual(
-          all.reduce((ms, b) => ms + (b.ms === GI_GONE_MS && vor.phase !== 'end' ? 0 : b.ms), 0),
+          all.reduce((ms, b) => ms + (b.ms === GI_SHOW.gone && vor.phase !== 'end' ? 0 : b.ms), 0),
         );
         // Karten kommen nur aus dem Stapel heraus, zurück geht es allein beim Mischen (GZ1)
         const stapel = [gi(vor), ...all.map((b) => b.gi), gi(st)].map((S) => giDeck(S, giRules(st)).length);
         if (!log(st, vor.n).some((e) => e.k === 'gimix'))
           stapel.slice(1).forEach((x, i) => expect(x, `Seed ${seed}`).toBeLessThanOrEqual(stapel[i]));
         // Wartende Sonderkarten bleiben auch im ersten Zwischenbild liegen (GZ3)
-        if (all[0]?.ms === GI_HOLD_MS && vor.phase === 'play')
+        if (all[0]?.ms === GI_SHOW.hold && vor.phase === 'play')
           expect(all[0].gi.todo.flatMap(giHeld)).toEqual(expect.arrayContaining(gi(vor).todo.flatMap(giHeld)));
         for (const { gi: B } of all) if (B.ask) expect(B.todo.flatMap(giHeld)).not.toContain(B.ask.c);
         const reihen = [gi(vor), ...all.map((b) => b.gi), gi(st)].map((S) =>

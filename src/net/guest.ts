@@ -744,7 +744,7 @@ export function guestMsg(raw: unknown): void {
         return;
       }
       // W42: Regeln kommen ungeprüft aus dem Netz und landen als HTML am Tisch, also wie beim Gastgeber bereinigen
-      m.s.rules = sanitizeRules(m.s.rules);
+      m.s.rules = sanitizeRules(m.s.rules, undefined, m.s.game);
       // W38: Ausrüstung ebenso, die Menüs lesen sie (menuOf)
       m.s.players.forEach(cosmFix);
       G.last = m.s;

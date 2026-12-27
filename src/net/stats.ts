@@ -58,7 +58,9 @@ export function statRows(st: State, fresh: readonly LogEntry[], code: string, no
       case 'szend':
       case 'paend':
       case 'scend':
-      case 'roend': {
+      case 'roend':
+      case 'mmend':
+      case 'giend': {
         const spiel = st.game;
         const r = st.reigns?.[spiel];
         const t = BEGIN.get(`${code}:${st.games}`);

@@ -9,13 +9,18 @@ import { pIdx } from './state';
 import type { LogEntry, Momente, State } from './types';
 
 /** Wege, die am Ergebnis hängen: nur ohne KI auf dem Platz, von Anfang bis Ende */
-const AM_ENDE = ['letztes', 'kein', 'hundert', 'p250', 'ruf'];
+const AM_ENDE = ['letztes', 'kein', 'hundert', 'p250', 'ruf', 'sauber'];
 
 /** Merker, wessen Hand bei Schnautz zuletzt die KI getauscht hat */
 const HAND = 'h-';
 /** Merker bei Schocken und Rommé: Die KI hat in diesem Zug oder in dieser Hälfte für den Platz gespielt */
 const KI = 'k-';
 const HALB = 'kh-';
+/** Mau-Mau: Diese Person hat in der Runde schon eine Karte gezogen */
+const ZOG = 'zog-';
+/** Gier: Wer dieser Person zuletzt selbst „Nachschlag“ gegeben hat, und wer in der Partie schon futsch war */
+const GAB = 'gab-';
+const FUTSCH = 'futsch-';
 /** Merker für ein Pasch-Endergebnis über 250, setzt paEnd (die Summe kennt nur das nachgeladene Spiel) */
 export const P250 = 'p250-';
 
@@ -154,6 +159,57 @@ function note(st: State, M: Momente, e: LogEntry, own: string | null): void {
         plus(M, e.p, 'anlegen', e.o ?? 0);
       }
       return;
+    // Mau-Mau: `lead` hat die letzte 7 selbst gelegt, `pen` ist die Ziehpflicht danach
+    case 'mmdeal':
+      for (const k of Object.keys(m)) delete m[k];
+      return;
+    case 'mmplay':
+      if (!own) m[KI + e.p] = '1';
+      if (!e.pen) return;
+      m.lead = own ?? '';
+      m.pen = String(e.pen);
+      return;
+    case 'mmdraw':
+      // Es zählt die Pflicht, auch wenn der Stapel nicht für alle Karten reicht
+      if (e.must && m.lead && Number(m.pen) >= 6) plus(M, m.lead, 'ladung');
+      if (e.must) delete m.lead;
+      if (!own) m[KI + e.p] = '1';
+      if (e.cnt) m[ZOG + e.p] = '1';
+      return;
+    case 'mmforgot':
+      if (e.cnt) m[ZOG + e.p] = '1';
+      return;
+    case 'mmout':
+      if (!own) return;
+      if (e.jack) plus(M, own, 'bube');
+      if (!m[ZOG + own] && !m[KI + own]) plus(M, own, 'trocken');
+      return;
+    // Gier: Karten beim Austeilen hat niemand genommen, sonst zählt jede fremde Entscheidung als KI (`sauber`)
+    case 'giround':
+      for (const k of Object.keys(m)) if (k.startsWith(GAB)) delete m[k];
+      return;
+    case 'gicard':
+      if (!own && !e.deal) m[KI + e.p] = '1';
+      return;
+    case 'gistop':
+      if (!own) m[KI + e.p] = '1';
+      return;
+    case 'gigive': {
+      const mine = own ?? (e.only && !st.players[pIdx(st, e.p)]?.bot ? e.p : null);
+      if (!mine) m[KI + e.p] = '1';
+      if (!e.c.startsWith('drei')) return;
+      if (mine && e.to !== e.p) m[GAB + e.to] = mine;
+      else delete m[GAB + e.to];
+      return;
+    }
+    case 'gibust':
+      m[FUTSCH + e.p] = '1';
+      if (e.by && m[GAB + e.p] === e.by) plus(M, e.by, 'nachschlag');
+      delete m[GAB + e.p];
+      return;
+    case 'giall':
+      if (own) plus(M, own, 'sieben');
+      return;
   }
 }
 
@@ -168,6 +224,9 @@ function finish(st: State, M: Momente): void {
     if (st.game === 'schnautz' && st.winner === p.id && p.lives === 0) plus(M, p.id, 'letztes');
     if (st.game === 'shithead' && st.sh?.finished.includes(p.id)) plus(M, p.id, 'kein');
     if (M.m[P250 + p.id]) plus(M, p.id, 'p250');
+    // Ab fünf Runden gewonnen, ohne einmal futsch zu sein, und jede Entscheidung selbst getroffen
+    if (st.game === 'gier' && st.winner === p.id && (st.gi?.r ?? 0) >= 5 && !M.m[FUTSCH + p.id] && !M.m[KI + p.id])
+      plus(M, p.id, 'sauber');
   }
   const mo = Object.fromEntries(Object.entries(M.n).filter(([, n]) => Object.keys(n).length));
   if (!Object.keys(mo).length) return;

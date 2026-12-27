@@ -17,6 +17,10 @@ import { registerLogic } from '../../src/game/lazy-games';
 import { paLogic } from '../../src/game/pasch';
 import { roLogic } from '../../src/game/romme';
 import { botRomme } from '../../src/bots/romme';
+import { mmLogic } from '../../src/game/maumau';
+import { botMaumau } from '../../src/bots/maumau';
+import { giLogic } from '../../src/game/gier';
+import { botGier } from '../../src/bots/gier';
 import { scLogic } from '../../src/game/schocken';
 import { botSchocken } from '../../src/bots/schocken';
 import { resultOf } from '../../src/game/result';
@@ -36,6 +40,10 @@ beforeAll(() => {
   registerBot('schocken', botSchocken);
   registerLogic('romme', roLogic);
   registerBot('romme', botRomme);
+  registerLogic('maumau', mmLogic);
+  registerBot('maumau', botMaumau);
+  registerLogic('gier', giLogic);
+  registerBot('gier', botGier);
 });
 
 const WEGE: Readonly<Record<GameKind, readonly string[]>> = {
@@ -46,6 +54,8 @@ const WEGE: Readonly<Record<GameKind, readonly string[]>> = {
   pasch: ['pasch', 'strasse', 'p250'],
   schocken: ['aus', 'eins', 'rein'],
   romme: ['joker', 'anlegen', 'hand'],
+  maumau: ['ladung', 'bube', 'trocken'],
+  gier: ['sieben', 'nachschlag', 'sauber'],
 };
 
 function table(game: GameKind, n = 3, rules: Record<string, unknown> = {}): State {

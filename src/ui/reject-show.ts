@@ -11,7 +11,7 @@ import { sfxCalm } from './sound';
 import { fixedLabel, shakeEl, TAP, toast } from './feedback';
 
 /** Aktionen am Tisch: Ablehnungen dazu erscheinen am Stapel, alles andere als Toast. */
-export const TABLE_ACT = /^(sh(?!bet)|dk|cb|pa|sc|ro)[a-z]*$|^(swap|swapAll|pass|knock|keep|take|skip)$/;
+export const TABLE_ACT = /^(sh(?!bet)|dk|cb|pa|sc|ro|mm|gi)[a-z]*$|^(swap|swapAll|pass|knock|keep|take|skip)$/;
 
 /** Ablehnungen, die nie an den Tisch gehören: Plätze und Netz. */
 const isSeatOrNet = (r: Reject): boolean => /^(seat|net)\./.test(r.e);
@@ -33,6 +33,8 @@ function rejectTargets(act: string | null): HTMLElement[] {
  * Stapel. Lobby, Plätze, Netz und alles in Fenstern bleiben Toasts. `act` ist der Typ der abgelehnten Aktion.
  */
 export function showReject(r: Reject, act?: string | null, fallback?: string): void {
+  // Gier: Doppeltipp oder alte Vorwahl. Der neue Stand ist schon da, dazu gibt es nichts zu sagen
+  if (r.e === 'gi.stale') return;
   const text = rejectText(r, ctxOfView(App.view), fallback);
   if (!text) return;
   watch.rej?.(r.e, act ?? null, text, r.a);

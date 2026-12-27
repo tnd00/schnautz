@@ -49,7 +49,7 @@ import { myTurn, pById } from './helpers';
 import { isApp } from './native';
 import { renderEmotes } from './render/emotes';
 import { render } from './render/index';
-import { legendOn, renderLegend } from './render/legend';
+import { legendOn, renderLegend } from './legend';
 import { fitLobby, renderLobby, turnLabel, turnText } from './render/lobby';
 import { openGameSettings, resetRulesFor } from './render/gamesettings';
 import { renderLog } from './render/log';
@@ -372,6 +372,12 @@ function onAction(a: string, t: HTMLElement, viaCar = false): void {
       break;
     case 'rorounds':
       doAct({ type: 'rules', rules: { ro: { rounds: Number(t.dataset.v) } } });
+      break;
+    case 'mmrounds':
+      doAct({ type: 'rules', rules: { mm: { rounds: Number(t.dataset.v) } } });
+      break;
+    case 'gigoal':
+      doAct({ type: 'rules', rules: { gi: { goal: Number(t.dataset.v) } } });
       break;
     case 'shu':
       shTap('u', i);
@@ -1231,6 +1237,14 @@ export function initEvents(): void {
     }
     if (t.dataset?.rorule) {
       doAct({ type: 'rules', rules: { ro: { [t.dataset.rorule]: t.checked } } });
+      return;
+    }
+    if (t.dataset?.mmrule) {
+      doAct({ type: 'rules', rules: { mm: { [t.dataset.mmrule]: t.checked } } });
+      return;
+    }
+    if (t.dataset?.girule) {
+      doAct({ type: 'rules', rules: { gi: { [t.dataset.girule]: t.checked } } });
       return;
     }
     if (t.dataset?.rule) doAct({ type: 'rules', rules: { [t.dataset.rule]: t.checked } });

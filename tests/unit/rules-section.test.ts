@@ -21,17 +21,9 @@ const clone = (r: Rules): Rules => structuredClone(r);
 /** Regeln mit umgelegtem Schalter */
 function flip(r: Rules, d: RuleDef): Rules {
   const n = clone(r);
-  const box = (d.attr === 'rule'
-    ? n
-    : d.attr === 'shrule'
-      ? n.sh
-      : d.attr === 'dkrule'
-        ? n.dk
-        : d.attr === 'cbrule'
-          ? n.cb
-          : d.attr === 'scrule'
-            ? n.sc
-            : n.pa) as unknown as Record<string, boolean>;
+  // `rorule` steht für `ro`, nur `rule` für die Regeln selbst. Ein unbekanntes Kürzel wirft, statt still nichts zu tun
+  const box = (d.attr === 'rule' ? n : n[d.attr.slice(0, 2) as 'ro']) as unknown as Record<string, boolean>;
+  expect(typeof box[d.key], `${d.attr} ${d.key}`).toBe('boolean');
   box[d.key] = !d.on;
   return n;
 }
@@ -46,6 +38,9 @@ function tables(g: GameKind): Rules[] {
   if (g === 'durak') out.push(...DK_DECKS.map((deck) => ({ ...clone(base), dk: { ...base.dk, deck } })));
   if (g === 'schnautz') out.push({ ...clone(base), lives: base.lives + 2 });
   if (g === 'schocken') out.push({ ...clone(base), sc: { ...base.sc, halves: 1 } });
+  if (g === 'romme') out.push({ ...clone(base), ro: { ...base.ro, rounds: 3 } });
+  if (g === 'maumau') out.push({ ...clone(base), mm: { ...base.mm, rounds: 5 } });
+  if (g === 'gier') out.push({ ...clone(base), gi: { ...base.gi, goal: 300 } });
   if (g === 'cabo')
     out.push({ ...clone(base), cb: { ...base.cb, target: CB_TARGETS.find((t) => t !== base.cb.target)! } });
   return out;
@@ -70,7 +65,8 @@ describe('Sonderregeln mit Sprungziel', () => {
       expect(ruleTags(r, g), g).toEqual(expect.arrayContaining(keys));
       expect(new Set(keys).size, g).toBe(keys.length);
     }
-    expect(n).toBeGreaterThan(2);
+    // Jeder Schalter einzeln und alle zusammen, dazu zweimal die Zeit
+    expect(n).toBeGreaterThanOrEqual(2 * ruleDefs(DEFAULT_RULES, g).length + 2);
   });
 
   it('W71: das Kürzel gehört zur Regel daneben', () => {

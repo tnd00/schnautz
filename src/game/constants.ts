@@ -64,6 +64,8 @@ export const DEFAULT_RULES: Readonly<Rules> = {
   },
   sc: { halves: 0, jule: true, doof: false, ones: false, nine: false, three: false, hand: false },
   ro: { rounds: 1, first40: false, klopfen: false, late: false, around: false, pure: false },
+  mm: { rounds: 3, stack: true, jack: false, ace: false, nine: false, eight: false, noplay: false, noend: false },
+  gi: { goal: 200, plain: false },
 };
 
 export const EMOTES: readonly string[] = ['😂', '🫵', '🤡', '💩', '🔥', '😭', '👏', '🙈', '🤝', '🙏'];
@@ -161,6 +163,16 @@ export const SOUND_HOST_WINDOW_MS = 2100;
 export const SH_WIN_MS = 2000;
 /** Dasselbe mit „Mehr Zeit“ (`sh.slow`) */
 export const SH_WIN_SLOW_MS = 5000;
+/** Gier: Wahl der Zielpunkte */
+export const GI_GOALS: readonly number[] = [100, 200, 300];
+/** Gier: so viel sind sieben verschiedene Zahlen extra wert, und nach so vielen Runden ist Schluss, auch ohne Ziel */
+export const GI_ALL_PTS = 15;
+export const GI_BRAKE = 25;
+/**
+ * Gier, Zwischenbilder (ms): So lange liegt die entscheidende Karte noch ohne Folge da (alle Ausgänge gleich lang), so
+ * lange ist die Reihe leer, bevor neue Karten kommen, und so lange liegt eine Sonderkarte ohne Wahl in der Mitte
+ */
+export const GI_SHOW = { hold: 1100, gone: 450, card: 800 } as const;
 /** Durak mit „Schummeln“: so lange liegt ein fertiger Angriff noch zum Hinsehen, immer, sonst verriete es den Betrug */
 export const DK_LOOK_MS = 2500;
 export const shWinMs = (r: Pick<Rules, 'sh'>): number => (r.sh?.slow ? SH_WIN_SLOW_MS : SH_WIN_MS);
@@ -176,6 +188,8 @@ export const MAX_SEATS: Readonly<Record<GameKind, number>> = {
   pasch: 8,
   schocken: 8,
   romme: 6,
+  maumau: 8,
+  gier: 8,
 };
 /** Cabo: vier Karten je Person, ab so vielen Leuten zwei Decks, wählbare Zielpunkte */
 export const CB_HAND = 4;
@@ -205,8 +219,9 @@ export const DK_FIRST_MAX = 5;
 export const SH_TWO_DECKS = 6;
 /** Wählbare Zeiten pro Zug in Sekunden, 0 heißt aus. */
 export const TURN_SECS: readonly number[] = [0, 10, 15, 20, 30, 45, 60, 90];
-/** W61: Standardzeit pro Zug je Spiel. Pasch hat 30 s (pro Wurf), Rommé 45 s, alle anderen DEFAULT_RULES.turnSecs */
-export const turnDefault = (g: GameKind): number => (g === 'pasch' ? 30 : g === 'romme' ? 45 : DEFAULT_RULES.turnSecs);
+/** W61: Standardzeit pro Zug je Spiel. Pasch hat 30 s (pro Wurf), Rommé 45 s, Gier 15 s, alle anderen DEFAULT_RULES.turnSecs */
+export const turnDefault = (g: GameKind): number =>
+  g === 'pasch' ? 30 : g === 'romme' ? 45 : g === 'gier' ? 15 : DEFAULT_RULES.turnSecs;
 /** W62: An offenen Tischen gibt es nur diese drei Zeiten, ohne Zeitlimit geht dort nicht (konto.regeln_ok des Servers) */
 export const openTurnSecs = (g: GameKind): readonly number[] =>
   g === 'pasch' ? [20, 30, 45] : g === 'romme' ? [30, 45, 60] : [15, 20, 30];
@@ -284,8 +299,24 @@ export const SC_HALVES: readonly number[] = [0, 1, 2];
 export const SC_SHOW = { lead: 900, cup: 700, look: 1000, caps: 2200, fast: 2000 } as const;
 /** Rommé: Wahl der Runden */
 export const RO_ROUNDS: readonly number[] = [1, 3, 5];
+/** Mau-Mau: Wahl der Runden. Fünf nie um Coins und nie als Vorgabe, der Server sieht nur Abweichungen (sanitizeRules) */
+export const MM_ROUNDS: readonly number[] = [1, 3, 5];
+/** Mau-Mau: fünf Handkarten, ab so vielen Leuten zwei Blätter */
+export const MM_HAND = 5;
+export const MM_TWO_DECKS = 5;
+/** Mau-Mau: so lange nach der vorletzten Karte darf man noch „Mau“ rufen, sonst kostet es so viele Karten */
+export const MM_MAU_MS = 4000;
+export const MM_FORGOT = 2;
+/** Mau-Mau, Notbremse: nach so vielen Zügen je Person wird gezählt, mit einem Blatt (bis vier) und zu zweit später */
+export const MM_BRAKE = 30;
+export const MM_BRAKE_FEW = 45;
+export const MM_BRAKE_TWO = 60;
+/** Mau-Mau: so viele Sekunden mehr fürs Aussuchen der Farbe */
+export const MM_WISH_SECS = 10;
 /** Schnautz und Cabo: so lange wartet die nächste Runde, wenn nicht alle bereit sind */
 export const AUTO_NEXT_MS = 10_000;
+/** Gier hat viele kurze Runden, dort geht es schneller weiter */
+export const autoNextMs = (g: GameKind): number => (g === 'gier' ? 5000 : AUTO_NEXT_MS);
 
 export const SUIT_ORD: Readonly<Record<Suit, number>> = { C: 0, S: 1, H: 2, D: 3 };
 
@@ -298,6 +329,8 @@ export function cloneRules(r: Readonly<Rules> = DEFAULT_RULES): Rules {
     pa: { ...(r.pa ?? DEFAULT_RULES.pa) },
     sc: { ...(r.sc ?? DEFAULT_RULES.sc) },
     ro: { ...(r.ro ?? DEFAULT_RULES.ro) },
+    mm: { ...(r.mm ?? DEFAULT_RULES.mm) },
+    gi: { ...(r.gi ?? DEFAULT_RULES.gi) },
   };
 }
 

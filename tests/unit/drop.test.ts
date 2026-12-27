@@ -96,6 +96,15 @@ const SOURCES: Readonly<Record<GameKind, readonly DragKey[]>> = {
     { g: 'romme', from: 'hand', cards: ['C7', 'S7:2', 'X1'] },
     { g: 'romme', from: 'fig', c: 'H7' },
   ],
+  maumau: [
+    { g: 'maumau', from: 'deck' },
+    { g: 'maumau', from: 'hand', card: 'H7' },
+    { g: 'maumau', from: 'hand', card: 'HB:2' },
+  ],
+  gier: [
+    { g: 'gier', from: 'deck' },
+    { g: 'gier', from: 'card' },
+  ],
 };
 
 /** Jedes Ziel einmal */
@@ -113,6 +122,7 @@ const DROPS: readonly DropKey[] = [
   { z: 'fig', i: 1 },
   { z: 'fig', i: 1, lo: true },
   { z: 'joker', i: 1 },
+  { z: 'seat', id: 'a' },
 ];
 
 describe('Weiche nach Spiel', () => {
@@ -204,6 +214,11 @@ describe('dropKeyOf liest die Attribute eines Ziels', () => {
     expect(dropKeyOf({ drop: 'slot', sid: '0' }, 'h')).toEqual({ z: 'slot', owner: 'h', id: 0 });
     expect(dropKeyOf({ drop: 'slot', o: 'a' }, 'h')).toBeNull();
     expect(dropKeyOf({ drop: 'slot', sid: '1' }, '')).toBeNull();
+  });
+
+  it('Gier: ein Platz mit data-o', () => {
+    expect(dropKeyOf({ drop: 'seat', o: 'a' }, 'h')).toEqual({ z: 'seat', id: 'a' });
+    expect(dropKeyOf({ drop: 'seat' }, 'h')).toBeNull();
   });
 
   it('Unbekanntes oder Fehlendes ist kein Ziel', () => {
