@@ -46,7 +46,7 @@ export function scSheet(v: View): Sheet | null {
     return {
       icon: hat(),
       title: lo ? SC_SHEET.half(nm(lo), mine, S.half) : '',
-      lead: same ? SC_SHEET.toFinal(listJoin(S.lost.map(nm)), rival(S.lost, nm)) : SC_SHEET.nextHalf,
+      lead: same ? SC_SHEET.toFinal(listJoin(S.lost.map(nm)), rival(S.lost, nm), ids.length > 2) : SC_SHEET.nextHalf,
       key: lo,
       taunt: lo
         ? {

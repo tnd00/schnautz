@@ -1969,11 +1969,20 @@ body:not(.ingame) #netcode {
 }
 /* Ab sieben Spielen drei Reihen: Das Spiel erkennt man an Farbe und Namen, tippbar bleiben 44 px */
 #scr-lobby .lp-game.f10 .lgames:has(> :nth-child(7)) {
+  row-gap: 10px;
+  padding-top: 10px;
   & .lg-mark {
     display: none;
   }
   & .lgc-face {
+    position: relative;
     grid-template-areas: 'name';
+    min-height: 30px;
+  }
+  & .lgc-face::before {
+    content: '';
+    position: absolute;
+    inset: -14px 0 0;
   }
   & .lgc-b {
     min-height: 34px;

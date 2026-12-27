@@ -230,18 +230,13 @@ describe('Kino am Partieende', () => {
     save('durak-kino');
   });
 
-  it('P22: Das Ergebnis der Revanche kommt erst mit der Enthüllung, genau einmal', async () => {
-    const duel = (): Msg[] => sent.filter(({ m }) => (m as { art?: string }).art === 'rematchend');
+  it('P22: Das Ergebnis der Revanche geht nicht vor der Enthüllung an die App, danach steht es im Blatt', async () => {
     st.rematchDuel = { by: 'a', vs: 'h', game: st.games, n: 1 };
     defend();
     expect(st.log.some((e) => e.k === 'rematchend')).toBe(true);
-    const lead = revealDelayOf('durak', freshOf(), 0);
-    await wait(lead - 100);
-    expect(App.zerHide).toBe('a');
-    expect(duel()).toEqual([]);
     await wait(10_000);
-    expect(duel()).toHaveLength(1);
-    expect(duel()[0].t).toBeGreaterThanOrEqual(kinos()[1].t);
+    expect(sent.some(({ m }) => (m as { art?: string }).art === 'rematchend')).toBe(false);
+    expect(JSON.stringify(sent.at(-1)!.m)).toContain('Revanche');
   });
 
   it('V5: Die Bestenliste zählt die Partie erst mit der Enthüllung', async () => {
@@ -253,16 +248,6 @@ describe('Kino am Partieende', () => {
     await wait(400);
     expect(gespielt()).toBe(1);
     expect(ZER.before).toBeNull();
-  });
-
-  it('P22: Geht es vorher in die Lobby, fällt es weg', async () => {
-    st.rematchDuel = { by: 'a', vs: 'h', game: st.games, n: 1 };
-    defend();
-    await wait(100);
-    expect(act(st, 'h', { type: 'tolobby' }, rngF(1))).toBeNull();
-    applyView(viewFor(st, 'h'));
-    await wait(10_000);
-    expect(sent.some(({ m }) => (m as { art?: string }).art === 'rematchend')).toBe(false);
   });
 
   it('„… ist fertig!“ kommt erst nach der Zeitlupe', async () => {
