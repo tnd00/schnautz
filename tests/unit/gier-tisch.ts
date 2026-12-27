@@ -5,7 +5,6 @@ import { giDeck, giLogic, giOf, giRules, giSeen, giWhyNot } from '../../src/game
 import type { GiAction, GiLog, GiRules, GiSeat, GiState } from '../../src/game/gier-typen';
 import { addPlayer, newState } from '../../src/game/state';
 import type { Rng, State } from '../../src/game/types';
-import { rngF } from './helpers';
 
 export const gi = (st: State): GiState => giOf(st)!;
 export const dran = (st: State): string => st.players[st.turn]?.id;
@@ -13,6 +12,17 @@ export const zug = (st: State, pid: string, a: GiAction, rng?: Rng) => giLogic.m
 export const log = (st: State, ab = 0): GiLog[] =>
   st.log.filter((e) => e.n > ab && String(e.k).startsWith('gi')) as unknown as GiLog[];
 export const arten = (st: State, ab = 0): string[] => log(st, ab).map((e) => e.k);
+
+/** Zufall für ganze Partien (mulberry32). Bei `rngF` ist die erste Zahl für kleine Seeds fast gleich, es begänne also immer dieselbe Person */
+export function wuerfel(seed: number): Rng {
+  let s = seed >>> 0;
+  return () => {
+    s = (s + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(s ^ (s >>> 15), s | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
 
 /** Zufall, der genau diese Karten bringt (`z7`), der Reihe nach. Eine zu viel ist ein Fehler im Test */
 export function kommt(st: State, karten: string): Rng {
@@ -53,7 +63,7 @@ export function roh(n: number, regeln: Partial<GiRules> = {}): State {
 }
 export function frisch(n: number, seed: number, regeln: Partial<GiRules> = {}): State {
   const st = roh(n, regeln);
-  expect(giLogic.begin(st, rngF(seed), true)).toBeNull();
+  expect(giLogic.begin(st, wuerfel(seed), true)).toBeNull();
   return st;
 }
 

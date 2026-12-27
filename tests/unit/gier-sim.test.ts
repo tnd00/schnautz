@@ -10,8 +10,8 @@ import { GI_BRAKE } from '../../src/game/gier-karten';
 import { giLogic, giMust } from '../../src/game/gier';
 import type { GiRules } from '../../src/game/gier-typen';
 import type { State, View } from '../../src/game/types';
-import { rngF } from './helpers';
-import { dran, frisch, gi, log, pruef, zug } from './gier-tisch';
+import './helpers';
+import { dran, frisch, gi, log, pruef, wuerfel, zug } from './gier-tisch';
 
 // Der Abend kennt das Spiel erst mit dem Gerüst, dann fällt das hier weg
 vi.mock('../../src/game/evening', async (orig) => ({ ...(await orig<object>()), countEvening: vi.fn() }));
@@ -37,7 +37,7 @@ interface Bilanz {
 
 function partie(n: number, R: Partial<GiRules>, seed: number, lvl: (id: string) => BotLevel): Bilanz {
   const st = frisch(n, seed, R);
-  const rng = rngF(seed * 7919 + 13);
+  const rng = wuerfel(seed * 7919 + 13);
   const b: Bilanz = {
     ...{ runden: 0, frei: 0, muss: 0, wahl: 0, karten: 0, sieben: [], nachschlag: [], gerettet: 0, raus: {} },
     ...{ gemischt: 0, gleich: 0, sieger: null, bremse: false },
@@ -115,17 +115,27 @@ describe('Ganze Partien', () => {
     expect(gut).toBeGreaterThan(schlecht * 1.15);
   });
 
+  it('jeder Platz gewinnt etwa gleich oft', () => {
+    const siege: Record<string, number> = {};
+    for (let seed = 1; seed <= 400; seed++) {
+      const b = partie(4, { goal: 100 }, seed, () => 'strong');
+      if (b.sieger) siege[b.sieger] = (siege[b.sieger] ?? 0) + 1;
+    }
+    // Erwartet 100, Streuung knapp 9
+    for (const id of ['h', 'p1', 'p2', 'p3']) expect(siege[id], id).toBeGreaterThan(70);
+  });
+
   it('die KI entscheidet gleich, ob jemand Mensch oder KI ist', () => {
     let wahlen = 0;
     for (let seed = 1; seed <= 40; seed++) {
       const st = frisch(4, seed);
-      const rng = rngF(seed);
+      const rng = wuerfel(seed);
       for (let i = 0; st.phase === 'play' && i < 200; i++) {
         const id = dran(st);
         const v = sicht(st, id);
-        const a = botGier(v, rngF(i), 'normal');
+        const a = botGier(v, wuerfel(i), 'normal');
         const alleKI = { ...v, players: v.players.map((p) => ({ ...p, bot: !p.bot })) };
-        expect(botGier(alleKI, rngF(i), 'normal')).toEqual(a);
+        expect(botGier(alleKI, wuerfel(i), 'normal')).toEqual(a);
         if (a!.type === 'gipick') wahlen++;
         zug(st, id, a!, rng);
       }
@@ -133,6 +143,14 @@ describe('Ganze Partien', () => {
     expect(wahlen).toBeGreaterThan(10);
   });
 });
+
+/**
+ * Minuten je Partie mit Leuten. Annahmen aus docs/spiele/weiterziehen-recherche.md im Swift-Repo: 1,8 s je
+ * Entscheidung (`f` ist der Teil, der nicht vorgewählt war), 2,5 s je Zielwahl. Dazu geschätzt: 0,6 s je Karte,
+ * 0,25 s je Startkarte, 0,8 s Tipp je Pflichtkarte, 5 s zwischen den Runden
+ */
+const dauer = (b: Bilanz, n: number, f: number): number =>
+  (b.frei * 1.8 * f + b.wahl * 2.5 + b.muss * 0.8 + (b.karten - b.runden * n) * 0.6 + b.runden * (n * 0.25 + 5)) / 60;
 
 const ZAHLEN = Number(process.env.GIER_ZAHLEN ?? 0);
 it.runIf(ZAHLEN > 0)('Zahlen für server und a0', { timeout: 230_000 }, () => {
@@ -164,13 +182,14 @@ it.runIf(ZAHLEN > 0)('Zahlen für server und a0', { timeout: 230_000 }, () => {
           pz(m((b) => +b.bremse)),
           pz(m((b) => +!!b.gleich)),
           m((b) => b.gemischt).toFixed(2),
+          ...[1, 0.3].map((f) => m((b) => dauer(b, n, f)).toFixed(1)),
         ].join(' | '),
       );
     }
   console.log(
     [
       `Partien je Zeile: ${ZAHLEN}`,
-      'Ziel | Leute | Runden | freie Entscheidungen | Pflichtkarten | Zielwahlen | Karten | sieben je Partie | sieben je Person | nachschlag je Partie | nachschlag je Person | ab 5 Runden | sauber je Person | raus je Person und Runde | Notbremse | Gleichstand über dem Ziel | gemischt',
+      'Ziel | Leute | Runden | freie Entscheidungen | Pflichtkarten | Zielwahlen | Karten | sieben je Partie | sieben je Person | nachschlag je Partie | nachschlag je Person | ab 5 Runden | sauber je Person | raus je Person und Runde | Notbremse | Gleichstand über dem Ziel | gemischt | Minuten ohne Vorwahl | Minuten mit',
       ...zeilen,
     ].join('\n'),
   );
