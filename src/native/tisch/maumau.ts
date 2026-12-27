@@ -166,9 +166,8 @@ function middle(v: View, b: Built): J {
         ...{ id: 'deck', art: 'stapel', sag: say.deck, teile: [], anzahl: S.deck },
         ...(S.deck ? { verdeckt: true } : {}),
         ...(S.pen ? { dazu: S.pen } : {}),
-        ...(mine
-          ? { tap: tapOf(v, drawMove(v)), ...ziehen(v, b, 'deck', { g: 'maumau', from: 'deck' }, `${App.me}:hand`) }
-          : {}),
+        // Ziehen kann die Tischsprache nur einzelne Karten, der Stapel nimmt den Tipp
+        ...(mine ? { tap: tapOf(v, drawMove(v)) } : {}),
       },
       {
         ...{ id: 'pile', art: 'stapel', sag: say.pile, anzahl: S.piles },

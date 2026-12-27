@@ -262,7 +262,7 @@ describe('Mau-Mau am nativen Tisch', () => {
     }
     expect([...funde].map(([k, d]) => `${k} | ${d}`)).toEqual([]);
     for (const k of [
-      ...['ablegen mmplay', 'ablegen mmdraw', 'antippen mmdraw', 'antippen mmplay', 'knopf mmdraw', 'knopf mmkeep'],
+      ...['ablegen mmplay', 'antippen mmdraw', 'antippen mmplay', 'knopf mmdraw', 'knopf mmkeep'],
       ...['knopf mmsit', 'knopf mmwish', 'knopf mmmau', 'ruf in der Frist', 'mmlate', 'setztAus', 'runde'],
     ])
       expect(zahl[k] ?? 0, k).toBeGreaterThan(0);
@@ -439,6 +439,31 @@ describe('Mau-Mau am nativen Tisch', () => {
     leg(zwei, 'H8');
     expect(sagt(zwei, 'h', 'mmsit')).toBe('P1 setzt aus, du bist gleich noch mal dran.');
     expect(sagt(zwei, 'z', 'mmsit')).toBe('setzt aus');
+  });
+
+  it('Neu gemischt: Die oberste Karte behält ihre Kennung, auch mit zwei Blättern und ihrem Zwilling im Stapel', () => {
+    for (const [n, top, rest] of [
+      [3, 'H9', 'C7 C8 CK'],
+      [5, 'H9:2', 'C7 H9 CK'],
+      [5, 'H9', 'C7 H9:2 CK'],
+    ] as const) {
+      const haende = ['HK C10 CD', 'S10 SD S8', 'D9 DA D8', 'SK SA S7', 'DK D10 D7'].slice(0, n);
+      const st = lage(haende, { pile: `${rest} ${top}`, deck: '' });
+      const oben = (ich: string): unknown => {
+        const p = zone(blick(st, ich), 'pile');
+        return [p.teile.at(-1)!.id, p.teile.filter((t) => t.id === `pile:${top}`).length];
+      };
+      const vorher = ['h', 'p1'].map(oben);
+      expect(vorher).toEqual([
+        [`pile:${top}`, 1],
+        [`pile:${top}`, 1],
+      ]);
+      ok(st, { type: 'mmdraw' });
+      expect(st.log.some((e) => e.k === 'mmmix')).toBe(true);
+      expect(mm(st).pile).toEqual([top]);
+      expect([...mm(st).deck, ...mm(st).P.h].filter((c) => c === top)).toEqual([]);
+      expect(['h', 'p1'].map(oben)).toEqual(vorher);
+    }
   });
 
   it('Zeile über der Hand: Übliches steht nur unter dem Status, Besonderes nur im Hinweis, der Status bleibt', () => {
