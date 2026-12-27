@@ -6,9 +6,12 @@ import { App } from '../../src/ui/app';
 import { fitFigs, GAP_X, GAP_Y, STEP } from '../../src/ui/romme/cards';
 import { roAway, roTap } from '../../src/ui/romme/input';
 import { RO, roReset } from '../../src/ui/romme/logic';
-import { roCenter, roMe } from '../../src/ui/romme/table';
+import { roSheet } from '../../src/ui/romme/sheet';
+import { roStatus } from '../../src/ui/romme/status';
+import { roCenter, roMe, roSpecBase } from '../../src/ui/romme/table';
 import { BAR } from '../../src/ui/table/bar';
 import { meHTML } from '../../src/ui/table/me';
+import { opponentsHTML } from '../../src/ui/table/opponents';
 import { centerHTML } from '../../src/ui/table/pile';
 import { type El, parseHTML, qsa, rngF } from './helpers';
 import { act, lage, sicht, zieh } from './romme-tisch';
@@ -123,6 +126,29 @@ describe('Web-Tisch', () => {
     expect(RO.sel).toEqual([]);
     expect(tipp('rodrop')).toBeUndefined();
     expect(net.showReject).toHaveBeenCalledWith({ e: 'any.pickCard' }, 'rodrop');
+  });
+
+  it('vor der Enthüllung verrät nichts fremde Karten, Punkte oder den Packesel', () => {
+    const st = lage({ h: 'S9', p1: 'H4 H5 D9', p2: 'CK SK', open: ['h'] }, { rounds: 1 });
+    zieh(st, 'D3');
+    st.ro!.P.h = ['S9'];
+    expect(act(st, 'h', { type: 'rodrop', card: 'S9' })).toBeNull();
+    expect(st.phase).toBe('over');
+    setze(st);
+    const html = (): string => {
+      const v = App.view!;
+      const spec = { ...roSpecBase, status: roStatus, sheet: roSheet };
+      return opponentsHTML(v, spec) + centerHTML(roCenter(v)!) + meHTML(roMe(v)!);
+    };
+    const verraten = (s: string): string[] =>
+      ['roshow', 'Herz 4', 'Herz 5', 'Kreuz K', 'Punkt', 'Packesel', '👑', ' · '].filter((x) => s.includes(x));
+    App.zerHide = 'p1';
+    expect(verraten(html())).toEqual([]);
+    // Gegenprobe: Danach liegen die Karten offen da
+    App.zerHide = '';
+    expect(verraten(html())).toEqual(
+      expect.arrayContaining(['roshow', 'Herz 4', 'Kreuz K', 'Punkt', 'Packesel', '👑']),
+    );
   });
 
   it('Klopfen steht bei der Ablage und nur, wenn es geht', () => {

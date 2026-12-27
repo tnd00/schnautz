@@ -3,7 +3,7 @@
  * Vertrag mit ./table.ts nur über data-Attribute, damit nichts aus dem Stück mit dem Motor zu jedem Kartenspiel kommt:
  * Karten tragen `data-fk` (hand:, fig:, pile:), Figuren `data-f`, gewählte Handkarten die Klasse `sel`.
  */
-import type { DragKey, DropKey } from '../../game/drop';
+import { dropOf, type DragKey, type DropKey } from '../../game/drop';
 import type { Action, View } from '../../game/types';
 import { doAct } from '../../net/dispatch';
 import { App } from '../app';
@@ -27,6 +27,14 @@ function source(el: HTMLElement): { key: DragKey; els: HTMLElement[] } | null {
   return el.closest('.rofig') ? { key: { g: 'romme', from: 'fig', c }, els: [el] } : null;
 }
 
+/** Passt die gezogene Karte auch ans andere Ende der Reihe? Sonst nimmt die ganze Reihe sie, nicht nur eine Hälfte */
+function bothEnds(dst: Extract<DropKey, { z: 'fig' }>): boolean {
+  const v = App.view;
+  const cards = [...document.querySelectorAll<HTMLElement>('#me .rohand .card.tb-dragsrc')].map(code);
+  const other: DropKey = dst.lo ? { z: 'fig', i: dst.i } : { z: 'fig', i: dst.i, lo: true };
+  return !!v && cards.length > 0 && dropOf(v, v.me, { g: 'romme', from: 'hand', cards }, other).ok;
+}
+
 function zone(dst: DropKey): HTMLElement | null {
   const q = (s: string): HTMLElement | null => document.querySelector<HTMLElement>(s);
   switch (dst.z) {
@@ -40,7 +48,7 @@ function zone(dst: DropKey): HTMLElement | null {
       return q(`#center .rofig .card[data-fk="fig:X${Number(dst.i)}"]`);
     case 'fig': {
       const f = `#center .rofig[data-f="${Number(dst.i)}"]`;
-      return q(`${f} > .roend.${dst.lo ? 'lo' : 'hi'}`) ?? q(f);
+      return (bothEnds(dst) ? q(`${f} > .roend.${dst.lo ? 'lo' : 'hi'}`) : null) ?? q(f);
     }
     default:
       return null;

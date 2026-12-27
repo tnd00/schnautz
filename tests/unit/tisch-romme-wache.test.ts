@@ -487,8 +487,8 @@ describe('Rommé am nativen Tisch', () => {
     const s = bild('muster-anlegen');
     expect(gib({ t: 'antippen', id: 'fig:X1' })).toEqual([{ type: 'roswap', f: 1, card: 'S6' }]);
     expect(figuren(s).map((f) => f.platz)).toEqual(['p1', 'p2', 'h']);
-    // Im Satz die erste Farbe, die noch fehlt, vorgelesen wird sie nicht
-    expect(figuren(s)[1].teile.at(-1)).toMatchObject({ id: 'fig:X3', fuer: 'C9', sag: 'Joker' });
+    // Im Satz die erste Farbe, die noch fehlt
+    expect(figuren(s)[1].teile.at(-1)).toMatchObject({ id: 'fig:X3', fuer: 'C9', sag: 'Joker als Kreuz 9' });
 
     roReset();
     const klopf = lage({ h: HAND, ...zwei, figs, open: ['h', 'p1', 'p2'] }, { klopfen: true });
