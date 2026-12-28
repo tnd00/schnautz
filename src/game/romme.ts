@@ -648,7 +648,6 @@ export const roLogic: GameLogic = {
   auto,
   waiting: (t) => (t.phase === 'play' && t.ro && t.players[t.turn] ? [t.players[t.turn].id] : []),
   live: (t) => t.players.filter((p) => p.id in (t.ro?.sum ?? {})),
-  resetRules: () => ({ ro: { ...DEFAULT_RULES.ro } }),
   pts: (t, id) => {
     const S = t.ro;
     if (!S || !(id in S.sum)) return 0;

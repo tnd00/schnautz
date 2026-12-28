@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { cloneRules, DEFAULT_RULES, turnDefault } from '../../src/game/constants';
 import { GAMES, ruleTags, RULE_TAGS_MAX } from '../../src/game/games';
+import { ruleDefs } from '../../src/ui/render/gamesettings';
 
 describe('W57 ruleTags', () => {
   it('Standard ergibt nichts', () => {
@@ -21,6 +22,18 @@ describe('W57 ruleTags', () => {
     const t = ruleTags(s, 'shithead');
     expect(t).toHaveLength(1);
     expect(t[0]).toMatch(new RegExp(`^sh\\.${String(key)}(=0)?$`));
+  });
+
+  // Hier ist kein Spiel nachgeladen, wie in der App ohne Tisch: Bei Pasch fehlten so alle Kürzel außer der Uhr
+  it('kennt jeden Schalter, auch bevor das Spiel nachgeladen ist', () => {
+    for (const g of GAMES)
+      for (const d of ruleDefs(DEFAULT_RULES, g)) {
+        const r = cloneRules(DEFAULT_RULES);
+        r.turnSecs = turnDefault(g);
+        const box = (d.attr === 'rule' ? r : r[d.attr.slice(0, 2) as 'ro']) as unknown as Record<string, boolean>;
+        box[d.key] = !box[d.key];
+        expect(ruleTags(r, g), `${g} ${d.key}`).toEqual([expect.stringMatching(new RegExp(`(^|\\.)${d.key}(=0)?$`))]);
+      }
   });
 
   it('nur erlaubte Zeichen und höchstens 16 Einträge', () => {

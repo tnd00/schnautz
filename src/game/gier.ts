@@ -412,7 +412,6 @@ export const giLogic: GameLogic = {
   auto,
   waiting: (t) => (t.phase === 'play' && giOf(t) && t.players[t.turn] ? [t.players[t.turn].id] : []),
   live: (t) => t.players.filter((p) => p.id in (giOf(t)?.sum ?? {})),
-  resetRules: () => ({ gi: { ...DEFAULT_RULES.gi } }),
   pts: (t, id) => {
     const S = giOf(t);
     if (!S || !(id in S.sum)) return 0;

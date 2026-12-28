@@ -4,7 +4,7 @@
  * im Fall eines solchen Spiels dieses Verzeichnis. Ist das Stück noch nicht da, liefert sie einen neutralen Wert oder
  * lehnt mit `net.loading` ab, die Spiellogik selbst lädt nie etwas.
  */
-import type { AbortSeat, ActResult, Action, Evening, GameKind, Player, Rng, Rules, State, Table, View } from './types';
+import type { AbortSeat, ActResult, Action, Evening, GameKind, Player, Rng, State, Table, View } from './types';
 
 /** Spiele, die nachladen */
 export type LazyKind = Extract<GameKind, 'pasch' | 'schocken' | 'romme' | 'maumau' | 'gier' | 'glocke'>;
@@ -26,8 +26,6 @@ export interface GameLogic {
   waiting(t: Table): string[];
   /** Wer in der laufenden Partie noch mitspielt */
   live(t: Table): Player[];
-  /** Die Regeln dieses Spiels wie im Standard, für „Auf Standard zurücksetzen“ */
-  resetRules(): Partial<Rules>;
   /** W37 Fall 12: Stand eines Platzes für die Abbruch-Wertung, mehr ist besser */
   pts(t: Table, id: string): number;
   /** Spiele mit verdeckten Karten: was Platz `pid` vom Stand sehen darf. `st` ist schon eine Kopie (viewFor) */

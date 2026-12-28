@@ -422,6 +422,5 @@ export const scLogic: GameLogic = {
   waiting: (t) => (t.phase === 'play' && t.sc && t.players[t.turn] ? [t.players[t.turn].id] : []),
   // Wer in dieser Hälfte raus ist, spielt die nächste wieder mit. Im Finale sind es nur noch zwei
   live: (t) => t.players.filter((p) => !!t.sc && p.id in t.sc.P && (t.sc.half < 3 || t.sc.lost.includes(p.id))),
-  resetRules: () => ({ sc: { ...DEFAULT_RULES.sc } }),
   pts: (t, id) => (t.sc && id in t.sc.P ? -(1000 * t.sc.lost.filter((x) => x === id).length + (t.sc.got[id] ?? 0)) : 0),
 };

@@ -499,7 +499,6 @@ export const mmLogic: GameLogic = {
   auto,
   waiting: (t) => (t.phase === 'play' && t.mm && t.players[t.turn] ? [t.players[t.turn].id] : []),
   live: (t) => t.players.filter((p) => p.id in (t.mm?.sum ?? {})),
-  resetRules: () => ({ mm: { ...DEFAULT_RULES.mm } }),
   view: (st, pid) => (st.mm ? { mm: mmView(st.mm, pid, st.phase) } : {}),
   pts: (t, pid) => {
     const S = t.mm;

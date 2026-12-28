@@ -356,6 +356,5 @@ export const glLogic: GameLogic = {
   auto: (st, pid, rng) => move(st, pid, 0, { type: 'glflip' }, rng),
   waiting: (t) => (t.phase === 'play' && t.gl ? [t.gl.turn] : []),
   live: (t) => t.players.filter((p) => t.gl?.P[p.id] && !t.gl.P[p.id].out),
-  resetRules: () => ({ gl: { ...DEFAULT_RULES.gl } }),
   pts: (t, id) => (t.gl && id in t.gl.P ? (t.gl.P[id].out ? t.gl.P[id].out! - 100 : glCards(t.gl, id)) : 0),
 };

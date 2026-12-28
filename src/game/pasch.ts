@@ -562,6 +562,5 @@ export const paLogic: GameLogic = {
   auto,
   waiting,
   live: (t) => (t.pa ? t.players.filter((p) => t.pa?.P[p.id]) : []),
-  resetRules: () => ({ pa: { ...DEFAULT_RULES.pa } }),
   pts: rankPts,
 };

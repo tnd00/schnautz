@@ -3,7 +3,7 @@ import { botPasch } from '../../src/bots/pasch';
 import { act, fallbackMove } from '../../src/game/actions';
 import { clockTurn, countTimeout } from '../../src/game/clock';
 import { DEFAULT_RULES, PA_FIELDS, PA_SHORT } from '../../src/game/constants';
-import { reignOf } from '../../src/game/games';
+import { reignOf, resetRulesFor } from '../../src/game/games';
 import { registerLogic } from '../../src/game/lazy-games';
 import { paExtra, paLogic, paOpen, paScore, paTotal, paUpper, paWhyNot } from '../../src/game/pasch';
 import { addPlayer, newState } from '../../src/game/state';
@@ -485,7 +485,7 @@ describe('Pasch: Rahmen', () => {
     act(st, 'h', { type: 'game', game: 'pasch' });
     act(st, 'h', { type: 'rules', rules: { pa: { short: true } } });
     expect(st.rules.pa).toEqual({ ...DEFAULT_RULES.pa, more: true, short: true });
-    expect(paLogic.resetRules()).toEqual({ pa: { ...DEFAULT_RULES.pa, more: true, short: false } });
+    expect(resetRulesFor('pasch')).toMatchObject({ pa: { ...DEFAULT_RULES.pa, more: true, short: false } });
   });
 });
 

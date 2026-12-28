@@ -160,7 +160,7 @@ export function resetRulesFor(g: GameKind): Partial<Rules> {
     case 'cabo':
       return { ...base, cb: d.cb };
     case 'pasch':
-      return { ...base, ...logicOf(g)?.resetRules() };
+      return { ...base, pa: d.pa };
     case 'schocken':
       return { ...base, sc: d.sc };
     case 'romme':
