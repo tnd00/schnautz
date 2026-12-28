@@ -8,6 +8,8 @@ export interface GiRules {
   goal: number;
   /** „Ohne Sonderkarten“ */
   plain: boolean;
+  /** „Reihum“: Jede Karte ist ein Zug, dann kommt die nächste Person. Ohne sie zieht man am Stück, bis man aufhört oder raus ist */
+  reihum: boolean;
 }
 
 /** Was vor einer Person liegt */
@@ -44,10 +46,14 @@ export interface GiState {
   todo: GiTodo[];
   /** Die Person am Zug (st.turn) wählt, wer `c` bekommt */
   ask?: { c: string; to: string[] };
-  /** Wer als Nächstes an der Reihe ist, nach dieser Person wird gesucht */
+  /** Wer als Nächstes an der Reihe ist, nach dieser Person wird gesucht. Am Stück liegt sie nach einer Karte vor der am Zug */
   after: string;
   /** Punkte je Platz-ID über die fertigen Runden */
   sum: Record<string, number>;
+  /** Wer in dieser Runde schon einen eigenen Zug hatte, Pflichtkarten zählen nicht */
+  dran?: string[];
+  /** Wer in dieser Runde alle sieben Zahlen hatte */
+  all?: string;
   /** Ergebnis der letzten Runde, bis die nächste beginnt */
   res?: GiResult;
 }
@@ -55,7 +61,7 @@ export interface GiState {
 export interface GiResult {
   /** Punkte dieser Runde je Platz-ID, wer raus war hat 0 */
   pts: Record<string, number>;
-  /** Wer alle sieben Zahlen hatte */
+  /** Wer alle sieben Zahlen hatte. Am Stück können das mehrere sein, dann die letzte Person */
   all?: string;
 }
 
@@ -74,13 +80,13 @@ export type GiLog =
   | { k: 'gibust'; p: string; c: string; by?: string }
   /** `c` war doppelt, `pig` hat gerettet, beide sind weg */
   | { k: 'gisave'; p: string; c: string; pig: string }
-  /** `p` gibt `c` an `to`. `only`: Es gab nur dieses Ziel, niemand hat gewählt */
-  | { k: 'gigive'; p: string; c: string; to: string; only?: true }
+  /** `p` gibt `c` an `to`. `only`: Es gab nur dieses Ziel, niemand hat gewählt. `vor`: heim, bevor `to` dran war */
+  | { k: 'gigive'; p: string; c: string; to: string; only?: true; vor?: true }
   /** Niemand kann `c` nehmen, sie ist weg */
   | { k: 'gilost'; p: string; c: string }
   | { k: 'gistop'; p: string; pts: number }
-  /** `p` hat sieben verschiedene Zahlen, die Runde ist vorbei */
-  | { k: 'giall'; p: string }
+  /** `p` hat sieben verschiedene Zahlen. `end`: Damit ist die Runde vorbei (reihum), sonst nur der eigene Zug */
+  | { k: 'giall'; p: string; end?: true }
   /** Der Stapel war leer, `cnt` gespielte Karten sind der neue */
   | { k: 'gimix'; cnt: number }
   /** Es gibt gar keine Karte mehr, alle hören auf */

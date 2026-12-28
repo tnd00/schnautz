@@ -427,7 +427,10 @@ function logEntry(x: unknown): void {
     case 'gilost':
       e.c = giCard(e.c);
       if ('pig' in e) e.pig = giCard(e.pig);
-      for (const f of ['deal', 'only']) if (e[f] !== true) delete e[f];
+      for (const f of ['deal', 'only', 'vor']) if (e[f] !== true) delete e[f];
+      break;
+    case 'giall':
+      if (e.end !== true) delete e.end;
       break;
     case 'mmdeal':
       e.top = card(e.top);
@@ -736,6 +739,8 @@ function gi(x: unknown): void {
     return { k: oneOf(d.k, ['take']), p: id(d.p), by: id(d.by), left: num(d.left), held: giCards(d.held) };
   });
   if (s.ask != null) s.ask = { c: giCard(obj(s.ask).c), to: ids(obj(s.ask).to) };
+  if (s.all != null) s.all = id(s.all);
+  if (s.dran != null) s.dran = ids(s.dran);
   if (s.res != null) {
     const r = obj(s.res);
     s.res = { pts: rec(r.pts, num), ...(r.all != null ? { all: id(r.all) } : {}) };

@@ -426,6 +426,7 @@ const SAMPLES: { [K in LogKind]: readonly Sample<K>[] } = {
     { k: 'gigive', p: 'a', c, to: 'b' } as const,
     { k: 'gigive', p: 'b', c, to: 'a' } as const,
     { k: 'gigive', p: 'a', c, to: 'a', only: true } as const,
+    ...(c.startsWith('heim') ? [{ k: 'gigive', p: 'a', c, to: 'b', vor: true } as const] : []),
   ]),
   gilost: [
     { k: 'gilost', p: 'a', c: 'schwein:2' },
@@ -435,7 +436,10 @@ const SAMPLES: { [K in LogKind]: readonly Sample<K>[] } = {
     { k: 'gistop', p: 'a', pts: 19 },
     { k: 'gistop', p: 'a', pts: 1 },
   ],
-  giall: [{ k: 'giall', p: 'a' }],
+  giall: [
+    { k: 'giall', p: 'a' },
+    { k: 'giall', p: 'a', end: true },
+  ],
   gimix: [{ k: 'gimix', cnt: 40 }],
   gidry: [{ k: 'gidry' }],
   giscore: [

@@ -382,6 +382,14 @@ export function ruleDefs(r: Rules, g: GameKind): RuleDef[] {
           label: 'No special cards',
           sub: 'Home time, extra helping and lucky pig stay in the box',
         },
+        {
+          attr: 'girule',
+          key: 'reihum',
+          on: (r.gi ?? DEFAULT_RULES.gi).reihum,
+          def: DEFAULT_RULES.gi.reihum,
+          label: 'One card each',
+          sub: "After every card it is the next person's turn, instead of taking card after card",
+        },
       ];
     case 'maumau': {
       const R = r.mm ?? DEFAULT_RULES.mm;

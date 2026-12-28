@@ -317,12 +317,17 @@ describe('Beim Gast', () => {
   });
 
   it('Zielpunkte und „Ohne Sonderkarten“ sind Abweichungen, Unbekanntes fällt weg', () => {
-    expect(sanitizeRules({ gi: { goal: 150, plain: 'x', fremd: 1 } }).gi).toEqual({ goal: 200, plain: true });
-    expect(ruleTags(sanitizeRules({ turnSecs: 15, gi: { goal: 100, plain: true } }), 'gier')).toEqual([
+    expect(sanitizeRules({ gi: { goal: 150, plain: 'x', fremd: 1 } }).gi).toEqual({
+      goal: 200,
+      plain: true,
+      reihum: false,
+    });
+    expect(ruleTags(sanitizeRules({ turnSecs: 15, gi: { goal: 100, plain: true, reihum: true } }), 'gier')).toEqual([
       'gi.goal=100',
       'gi.plain',
+      'gi.reihum',
     ]);
-    expect(DEFAULT_RULES.gi).toEqual({ goal: 200, plain: false });
+    expect(DEFAULT_RULES.gi).toEqual({ goal: 200, plain: false, reihum: false });
   });
 });
 

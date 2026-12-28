@@ -346,15 +346,20 @@ function legendMaumau(rules: Rules): LegendItem[] {
 }
 
 function legendGier(rules: Rules): LegendItem[] {
+  const R = rules.gi ?? DEFAULT_RULES.gi;
   const it: LegendItem[] = [
     ['9', 'Numbers', 'The number is both score and count. A 9 scores nine and is in the deck nine times.'],
     ['0', 'Zero', 'Counts zero, but fills one of the seven spots.'],
     ['9 9', 'Doubles', "If a number shows up twice, you're toast and get nothing this round."],
-    ['7', 'Seven different ones', `That cleans up. Everyone stops and you pocket ${GI_ALL_PTS} points on top.`],
+    [
+      '7',
+      'Seven different ones',
+      `That cleans up. ${R.reihum ? 'Everyone stops' : 'Your turn is over'} and you pocket ${GI_ALL_PTS} points on top.`,
+    ],
     ['+4', 'Cherry on top', 'Extra points, from 2 to 10. They never come up twice.'],
     ['×2', 'Double dip', 'Doubles your numbers, but not the cherries on top.'],
   ];
-  if (!(rules.gi ?? DEFAULT_RULES.gi).plain)
+  if (!R.plain)
     it.push(
       ['🐷', 'Lucky pig', 'Saves you from doubles once. You can only keep one pig.'],
       ['🪑', 'Home time', 'Sends someone home with all their points. You can pick yourself, too.'],

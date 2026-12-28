@@ -108,6 +108,15 @@ function replay(S: GiState, all: readonly GiLog[], see: (ms: number) => void): v
       case 'gistop':
         if (P) P.s = 'done';
         return;
+      case 'giall': {
+        // Reihum ist damit die Runde vorbei, niemand hört einzeln auf
+        if (!P || e.end) return;
+        P.s = 'done';
+        const d = S.todo[0];
+        if (d?.k === 'take' && d.p === e.p)
+          S.todo.splice(0, 1, ...d.held.map((x) => ({ k: 'give' as const, p: e.p, c: x })));
+        return;
+      }
       case 'gilost':
         flash(S, e.c, see);
         return;

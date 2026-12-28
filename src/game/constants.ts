@@ -65,7 +65,7 @@ export const DEFAULT_RULES: Readonly<Rules> = {
   sc: { halves: 0, jule: true, doof: false, ones: false, nine: false, three: false, hand: false },
   ro: { rounds: 1, first40: false, klopfen: false, late: false, around: false, pure: false },
   mm: { rounds: 3, stack: true, jack: false, ace: false, nine: false, eight: false, noplay: false, noend: false },
-  gi: { goal: 200, plain: false },
+  gi: { goal: 200, plain: false, reihum: false },
   gl: { hauls: 10 },
 };
 

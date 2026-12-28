@@ -375,15 +375,20 @@ function legendMaumau(rules: Rules): LegendItem[] {
 }
 
 function legendGier(rules: Rules): LegendItem[] {
+  const R = rules.gi ?? DEFAULT_RULES.gi;
   const it: LegendItem[] = [
     ['9', 'Zahlen', 'Die Zahl ist Punktwert und Stückzahl zugleich. Die 9 bringt neun und steckt neunmal drin.'],
     ['0', 'Null', 'Zählt null, füllt aber einen der sieben Plätze.'],
     ['9 9', 'Doppelte Zahl', 'Kommt eine Zahl zum zweiten Mal, bist du futsch und bekommst in dieser Runde nichts.'],
-    ['7', 'Sieben verschiedene', `Damit räumst du ab. Alle hören auf und du kassierst ${GI_ALL_PTS} Punkte Zugabe.`],
+    [
+      '7',
+      'Sieben verschiedene',
+      `Damit räumst du ab. ${R.reihum ? 'Alle hören auf' : 'Dein Zug ist vorbei'} und du kassierst ${GI_ALL_PTS} Punkte Zugabe.`,
+    ],
     ['+4', 'Sahnehäubchen', 'Punkte obendrauf, von 2 bis 10. Doppelt kommen sie nie.'],
     ['×2', 'Doppelt gemoppelt', 'Verdoppelt deine Zahlen, die Sahnehäubchen nicht.'],
   ];
-  if (!(rules.gi ?? DEFAULT_RULES.gi).plain)
+  if (!R.plain)
     it.push(
       ['🐷', 'Schwein gehabt', 'Rettet dich einmal vor der doppelten Zahl. Mehr als ein Schwein passt nicht vor dich.'],
       ['🪑', 'Feierabend', 'Schickt jemanden mit allen Punkten heim. Du darfst auch selbst gehen.'],

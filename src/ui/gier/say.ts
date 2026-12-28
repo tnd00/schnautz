@@ -55,8 +55,10 @@ export function giSays(c: LevelCtx, e: LogEntry): void {
     case 'gigive': {
       const tut = giKind(e.c).tut ?? 'heim';
       const pot = tut === 'heim' ? 'giFeierabend' : 'giNachschlag';
+      const [from, to] = [who(c.v, e.p), who(c.v, e.to)];
+      const text = e.vor ? GI_SAY.early(from, to) : GI_SAY.gives(from, to, e.p === e.to, tut);
       return say({
-        ...{ text: GI_SAY.gives(who(c.v, e.p), who(c.v, e.to), e.p === e.to, tut), to: e.to },
+        ...{ text, to: e.to },
         ...(tut === 'schwein' ? {} : { taunt: spruch(pot, e.to) }),
       });
     }
@@ -77,7 +79,7 @@ export function giSays(c: LevelCtx, e: LogEntry): void {
       return say({ text: GI_SAY.dry });
     case 'giall':
       return say({
-        ...{ pid: e.p, ...GI_SAY.alls, title: GI_SAY.all, sub: esc(GI_SAY.allSub) },
+        ...{ pid: e.p, ...GI_SAY.alls, title: GI_SAY.all, sub: esc(GI_SAY.allSub(!!e.end)) },
         ...{ icon: '🏆', tone: 'gold' as const, ms: 1900, taunt: spruch('giSieben', e.p), sfx: giEnde('alle') },
       });
     case 'giscore':

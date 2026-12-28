@@ -83,6 +83,10 @@ export const GI_SAY = {
   begins: { text: 'goes first', mine: 'go first' },
   fulls: { text: 'is brimming', mine: 'are brimming' },
   gives,
+  early: (from: string | null, to: string | null): string =>
+    to === null
+      ? `${from} sends you home before you even had a turn. Rude!`
+      : `${from === null ? 'You send' : `${from} sends`} ${to} home before their first turn.`,
   stops: (n: number): { text: string; mine: string } => ({
     text: `is full at ${pts(n)}`,
     mine: `are full at ${pts(n)}`,
@@ -95,7 +99,7 @@ export const GI_SAY = {
     name === null ? `${n} twice, you're toast.` : `${n} twice, ${name} is toast.`,
   saves: (name: string | null, n: string): string => `${n} twice, but ${name ?? 'you'} had a lucky pig.`,
   all: 'Seven at one blow!',
-  allSub: 'The round is over.',
+  allSub: (end: boolean): string => (end ? 'The round is over.' : `That's ${GI_ALL_PTS} points on top.`),
   nobody: "Nobody's left, time to count.",
   mix: 'The deck is empty, so the used cards get shuffled.',
   dry: 'No cards left. Everyone is full.',

@@ -881,17 +881,29 @@ exports[`Verlauf aus dem Textkatalog > rendert jede Logart wortgleich zur Fassun
     "round",
     "Partie 4 beginnt · Spicker",
   ],
-  "giall {"k":"giall","p":"a"} aus Sicht von a (shithead)": [
+  "giall {"k":"giall","p":"a","end":true} aus Sicht von a (shithead)": [
     "big",
     "Sieben auf einen Streich! <b>Du</b> beendest die Runde.",
   ],
-  "giall {"k":"giall","p":"a"} aus Sicht von b (shithead)": [
+  "giall {"k":"giall","p":"a","end":true} aus Sicht von b (shithead)": [
     "big",
     "Sieben auf einen Streich! <b>Lena</b> beendet die Runde.",
   ],
-  "giall {"k":"giall","p":"a"} aus Sicht von o (shithead)": [
+  "giall {"k":"giall","p":"a","end":true} aus Sicht von o (shithead)": [
     "big",
     "Sieben auf einen Streich! <b>Lena</b> beendet die Runde.",
+  ],
+  "giall {"k":"giall","p":"a"} aus Sicht von a (shithead)": [
+    "big",
+    "Sieben auf einen Streich! <b>Du</b> kassierst 15 Punkte Zugabe.",
+  ],
+  "giall {"k":"giall","p":"a"} aus Sicht von b (shithead)": [
+    "big",
+    "Sieben auf einen Streich! <b>Lena</b> kassiert 15 Punkte Zugabe.",
+  ],
+  "giall {"k":"giall","p":"a"} aus Sicht von o (shithead)": [
+    "big",
+    "Sieben auf einen Streich! <b>Lena</b> kassiert 15 Punkte Zugabe.",
   ],
   "gibust {"k":"gibust","p":"a","c":"z12:12"} aus Sicht von a (shithead)": [
     "big",
@@ -1132,6 +1144,18 @@ exports[`Verlauf aus dem Textkatalog > rendert jede Logart wortgleich zur Fassun
   "gigive {"k":"gigive","p":"a","c":"heim:1","to":"a","only":true} aus Sicht von o (shithead)": [
     "",
     "<b>Lena</b> macht selbst Feierabend.",
+  ],
+  "gigive {"k":"gigive","p":"a","c":"heim:1","to":"b","vor":true} aus Sicht von a (shithead)": [
+    "",
+    "<b>Du</b> schickst <b>Tom &amp; Jo</b> in den Feierabend, noch vor dem ersten Zug.",
+  ],
+  "gigive {"k":"gigive","p":"a","c":"heim:1","to":"b","vor":true} aus Sicht von b (shithead)": [
+    "",
+    "<b>Lena</b> schickt dich in den Feierabend, noch vor dem ersten Zug.",
+  ],
+  "gigive {"k":"gigive","p":"a","c":"heim:1","to":"b","vor":true} aus Sicht von o (shithead)": [
+    "",
+    "<b>Lena</b> schickt <b>Tom &amp; Jo</b> in den Feierabend, noch vor dem ersten Zug.",
   ],
   "gigive {"k":"gigive","p":"a","c":"heim:1","to":"b"} aus Sicht von a (shithead)": [
     "",

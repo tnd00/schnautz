@@ -302,6 +302,7 @@ const CB_BOOL_RULES = [
 const PA_BOOL_RULES = ['more', 'short', 'force', 'call', 'order', 'hundred', 'drop', 'save', 'served', 'low'] as const;
 const SC_BOOL_RULES = ['jule', 'doof', 'ones', 'nine', 'three', 'hand'] as const;
 const RO_BOOL_RULES = ['first40', 'klopfen', 'late', 'around', 'pure'] as const;
+const GI_BOOL_RULES = ['plain', 'reihum'] as const;
 const MM_BOOL_RULES = ['stack', 'jack', 'ace', 'nine', 'eight', 'noplay', 'noend'] as const;
 
 /**
@@ -389,7 +390,7 @@ export function sanitizeRules(r: unknown, old?: Rules, game?: unknown): Rules {
   }
   if (src.gi && typeof src.gi === 'object') {
     const gi = src.gi as Record<string, unknown>;
-    if ('plain' in gi) o.gi.plain = !!gi.plain;
+    for (const k of GI_BOOL_RULES) if (k in gi) o.gi[k] = !!gi[k];
     if (GI_GOALS.includes(gi.goal as number)) o.gi.goal = gi.goal as number;
   }
   if (src.gl && typeof src.gl === 'object') {
@@ -483,7 +484,9 @@ export function migrate(st: State): void {
   });
   if (!MM_ROUNDS.includes(st.rules.mm.rounds)) st.rules.mm.rounds = DEFAULT_RULES.mm.rounds;
   if (!st.rules.gi || typeof st.rules.gi !== 'object') st.rules.gi = { ...DEFAULT_RULES.gi };
-  if (typeof st.rules.gi.plain !== 'boolean') st.rules.gi.plain = DEFAULT_RULES.gi.plain;
+  GI_BOOL_RULES.forEach((k) => {
+    if (typeof st.rules.gi[k] !== 'boolean') st.rules.gi[k] = DEFAULT_RULES.gi[k];
+  });
   if (!GI_GOALS.includes(st.rules.gi.goal)) st.rules.gi.goal = DEFAULT_RULES.gi.goal;
   if (!GL_HAULS.includes(st.rules.gl?.hauls)) st.rules.gl = { ...DEFAULT_RULES.gl };
   (Object.keys(DEFAULT_RULES.sh) as (keyof ShRules)[]).forEach((k) => {

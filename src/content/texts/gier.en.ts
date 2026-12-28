@@ -1,5 +1,6 @@
 /* English twin of gier.ts */
 import { LOSER_MARK, LOSER_NAME } from '../../game/games';
+import { GI_ALL_PTS } from '../../game/gier-karten';
 import type { GiLog } from '../../game/gier-typen';
 import { num, type LogTexts, type P } from './log';
 import type { Fill, GiReject, Tpl } from './reject';
@@ -28,7 +29,9 @@ function gives(t: P, e: Extract<GiLog, { k: 'gigive' }>): string {
   const own = e.p === e.to;
   switch (e.c[0]) {
     case 'h':
-      return own ? t.vb(e.p, ' go home.', ' goes home.') : t.vb(e.p, ' send ', ' sends ') + t.whom(e.to) + ' home.';
+      return own
+        ? t.vb(e.p, ' go home.', ' goes home.')
+        : t.vb(e.p, ' send ', ' sends ') + t.whom(e.to) + (e.vor ? ' home before the first turn.' : ' home.');
     case 'd':
       return own
         ? t.vb(e.p, ' take', ' takes') + ' an extra helping.'
@@ -64,7 +67,14 @@ export const GI_LOG: LogTexts<GiLog['k']> = {
       : "There's nobody left for " + card(e.c) + '.',
   ],
   gistop: (t, e) => ['', t.who(e.p, e.name) + t.vb(e.p, ' are full, ', ' is full, ') + pts(e.pts) + '.'],
-  giall: (t, e) => ['big', 'Seven at one blow! ' + t.who(e.p, e.name) + t.vb(e.p, ' end', ' ends') + ' the round.'],
+  giall: (t, e) => [
+    'big',
+    'Seven at one blow! ' +
+      t.who(e.p, e.name) +
+      (e.end
+        ? t.vb(e.p, ' end', ' ends') + ' the round.'
+        : t.vb(e.p, ' pocket ', ' pockets ') + GI_ALL_PTS + ' points on top.'),
+  ],
   gimix: () => ['', 'The used cards get shuffled.'],
   gidry: () => ['', 'No cards left. Everyone is full.'],
   giscore: (t, e) => [

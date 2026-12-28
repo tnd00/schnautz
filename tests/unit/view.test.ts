@@ -187,8 +187,8 @@ describe('Nachrichtengröße', () => {
     expect(raw).toBeGreaterThan(PEER_LIMIT);
     expect(sent).toBeLessThanOrEqual(VIEW_MAX_BYTES + 20);
     expect(sent).toBeLessThan(PEER_LIMIT);
-    // Ohne Verlauf bleibt die Ansicht klein, damit für den Verlauf immer genug Platz ist (Mau-Mau: 100 Bytes Regeln)
-    expect(rest).toBeLessThan(6100);
+    // Ohne Verlauf bleibt die Ansicht klein, damit für den Verlauf immer genug Platz ist (Mau-Mau: 100 Bytes Regeln, Gier: 30)
+    expect(rest).toBeLessThan(6130);
   });
 });
 

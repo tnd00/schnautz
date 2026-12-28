@@ -53,10 +53,11 @@ export function tisch(n: number, start: string, regeln: Partial<GiRules> = {}): 
   expect(giLogic.begin(st, rng, true)).toBeNull();
   return st;
 }
+/** Ohne Angabe reihum, so sind die Fälle geschrieben. Am Stück steht in gier-stueck.test.ts */
 export function roh(n: number, regeln: Partial<GiRules> = {}): State {
   const st = newState('h', 'Mia');
   st.game = 'gier';
-  Object.assign(st.rules, { seats: 8, turnSecs: 0, gi: { ...DEFAULT_RULES.gi, ...regeln } });
+  Object.assign(st.rules, { seats: 8, turnSecs: 0, gi: { ...DEFAULT_RULES.gi, reihum: true, ...regeln } });
   for (let i = 1; i < n; i++) addPlayer(st, `p${i}`, `P${i}`);
   expect(st.players).toHaveLength(n);
   return st;

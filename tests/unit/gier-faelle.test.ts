@@ -265,7 +265,18 @@ describe('Ende und Geheimes', () => {
       return log(kopie, st.n).find((e) => e.k === 'gicard')!.c;
     };
     expect(new Set([0.05, 0.2, 0.4, 0.6, 0.8, 0.95].map(zieh)).size).toBeGreaterThan(3);
-    expect(Object.keys(gi(st)).sort()).toEqual(['P', 'after', 'deal', 'r', 'start', 'sum', 't', 'todo', 'used']);
+    expect(Object.keys(gi(st)).sort()).toEqual([
+      'P',
+      'after',
+      'deal',
+      'dran',
+      'r',
+      'start',
+      'sum',
+      't',
+      'todo',
+      'used',
+    ]);
   });
 
   it('jede Karte im Stapel kommt gleich oft', () => {

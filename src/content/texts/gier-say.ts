@@ -97,6 +97,11 @@ export const GI_SAY = {
   begins: { text: 'fängt an', mine: 'fängst an' },
   fulls: { text: 'ist randvoll', mine: 'bist randvoll' },
   gives,
+  /** Feierabend, bevor `to` dran war (null: ich). Sonst sähe es aus, als wäre der Zug verschluckt */
+  early: (from: string | null, to: string | null): string =>
+    to === null
+      ? `${from} schickt dich heim, bevor du dran warst. Frechheit!`
+      : `${from === null ? 'Du schickst' : `${from} schickt`} ${to} heim, noch vor dem ersten Zug.`,
   stops: (n: number): { text: string; mine: string } => ({
     text: n === 1 ? 'ist satt mit einem Punkt' : `ist satt mit ${n} Punkten`,
     mine: n === 1 ? 'bist satt mit einem Punkt' : `bist satt mit ${n} Punkten`,
@@ -112,7 +117,7 @@ export const GI_SAY = {
       ? `Die ${n} doppelt, aber du hast Schwein gehabt.`
       : `Die ${n} doppelt, aber ${name} hat Schwein gehabt.`,
   all: 'Sieben auf einen Streich!',
-  allSub: 'Die Runde ist vorbei.',
+  allSub: (end: boolean): string => (end ? 'Die Runde ist vorbei.' : `Das gibt ${GI_ALL_PTS} Punkte Zugabe.`),
   nobody: 'Niemand ist mehr drin, jetzt wird gezählt.',
   mix: 'Der Stapel ist leer, die gespielten Karten werden gemischt.',
   dry: 'Keine Karten mehr da. Alle sind satt.',

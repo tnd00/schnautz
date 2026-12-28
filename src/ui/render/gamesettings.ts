@@ -399,6 +399,14 @@ export function ruleDefs(r: Rules, g: GameKind): RuleDef[] {
           label: 'Ohne Sonderkarten',
           sub: 'Feierabend, Nachschlag und Schwein gehabt bleiben in der Schachtel',
         },
+        {
+          attr: 'girule',
+          key: 'reihum',
+          on: (r.gi ?? DEFAULT_RULES.gi).reihum,
+          def: DEFAULT_RULES.gi.reihum,
+          label: 'Reihum',
+          sub: 'Nach jeder Karte ist die nächste Person dran, statt am Stück zu ziehen',
+        },
       ];
     case 'maumau': {
       const R = r.mm ?? DEFAULT_RULES.mm;

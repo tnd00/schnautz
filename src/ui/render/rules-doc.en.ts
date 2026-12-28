@@ -198,6 +198,7 @@ const HOME: Record<string, string[]> = {
   // Greedy Guts
   goal: ['Who wins'],
   plain: ['The cards'],
+  reihum: ['A round'],
   // Ding Dong Ditch
   hauls: ['Who wins'],
 };
@@ -228,7 +229,7 @@ function timeText(g: GameKind, r: Rules): string {
     case 'maumau':
       return `Every turn has ${s} seconds, and you get ${MM_WISH_SECS} more to pick a suit. When time runs out, you automatically draw a card or the whole penalty. ${(r.mm ?? DEFAULT_RULES.mm).noplay ? '' : "If you've already drawn, you keep the card. "}Cards are never played for you. If you didn't pick a suit after a Jack, it's the one you have the most of. ${weiter[0].toUpperCase()}${weiter.slice(1)}`;
     case 'gier':
-      return `Every turn has ${s} seconds. When time runs out, you're full. If there's no number in front of you yet, you get a card instead. ${(r.gi ?? DEFAULT_RULES.gi).plain ? '' : "A started extra helping finishes by itself. If you didn't pick a victim, chance decides. "}${weiter[0].toUpperCase()}${weiter.slice(1)}`;
+      return `${(r.gi ?? DEFAULT_RULES.gi).reihum ? `Every turn has ${s} seconds` : `You have ${s} seconds for every card`}. When time runs out, you're full. If there's no number in front of you yet, you get a card instead. ${(r.gi ?? DEFAULT_RULES.gi).plain ? '' : "A started extra helping finishes by itself. If you didn't pick a victim, chance decides. "}${weiter[0].toUpperCase()}${weiter.slice(1)}`;
     case 'glocke':
       return `Every turn has ${s} seconds. When time runs out, your card flips by itself. The bell is never rung for you. ${weiter[0].toUpperCase()}${weiter.slice(1)} There's no clock on the bell.`;
     case 'cabo':
@@ -1052,7 +1053,9 @@ function rulesGier(r: Rules): Secs {
         (R.plain
           ? ''
           : 'If yours is a special card you hand out, you start with nothing and have to take one on your first turn. ') +
-        "After that you go around the table: on your turn you take a card, or you're full.",
+        (R.reihum
+          ? "After that you go around the table: on your turn you take a card, or you're full."
+          : "After that you eat one after the other: on your turn you take card after card until you're full or toast. Only then is the next person up."),
       "Once you're full, your points are safe and you watch the others. You can't do that with an empty plate" +
         (R.plain ? '.' : ", and a pig alone won't fill you up either.") +
         ' A side dish on its own is enough, though.',
@@ -1062,7 +1065,9 @@ function rulesGier(r: Rules): Secs {
     jsec(
       'Seven',
       'Seven at one blow',
-      `Your seventh new number cleans up. Everyone stops and you pocket ${GI_ALL_PTS} points on top. Even the 0 helps you get there. The others don't go home empty-handed: whatever they have by then counts, unless they're toast.`,
+      R.reihum
+        ? `Your seventh new number cleans up. Everyone stops and you pocket ${GI_ALL_PTS} points on top. Even the 0 helps you get there. The others don't go home empty-handed: whatever they have by then counts, unless they're toast.`
+        : `Your seventh new number cleans up and you pocket ${GI_ALL_PTS} points on top. Even the 0 helps you get there. That ends your turn, the others still get theirs as usual.`,
     ),
     sec(
       'Side dishes',
@@ -1074,10 +1079,15 @@ function rulesGier(r: Rules): Secs {
       : jsec(
           'Specials',
           'Special cards',
-          "Nobody has more than one **lucky pig**. It waits in front of you until a number shows up twice. Then it takes the fall, takes the number along and you stay in. That's it for your turn, only a started extra helping keeps going, and the double counts as one of its cards. Draw another pig and you give it away on the spot. If you can't find anyone without one, it runs off. You can't save it for the next round.",
+          'Nobody has more than one **lucky pig**. It waits in front of you until a number shows up twice. Then it takes the fall, takes the number along and you stay in. ' +
+            (R.reihum
+              ? "That's it for your turn, only a started extra helping keeps going, and the double counts as one of its cards. "
+              : 'Then you decide again, take or quit. In an extra helping, the double counts as one of the three cards. ') +
+            "Draw another pig and you give it away on the spot. If you can't find anyone without one, it runs off. You can't save it for the next round.",
           "Draw home time or extra helping and you get to pick a victim from everyone who's still eating. That includes you. If nobody else is left, you're stuck with it.",
-          '**Home time** means off you go, with all your points in the bag. Not even a pig can stop it. If you have no points yet, you leave with zero.',
-          "With an **extra helping**, three cards land on the plate, and quitting is not an option. It only ends early if the victim is toast or finds a seventh new number. Any home time or extra helping that turns up is set aside and handed out after the third card. If the victim is toast, it's lost. Then play goes on with the person after you.",
+          '**Home time** means off you go, with all your points in the bag. Not even a pig can stop it. If you have no points yet, you leave with zero. It can even hit you before you had a turn in the round.',
+          "With an **extra helping**, three cards land on the plate, and quitting is not an option. It only ends early if the victim is toast or finds a seventh new number. Any home time or extra helping that turns up is set aside and handed out after the third card. If the victim is toast, it's lost. " +
+            (R.reihum ? 'Then play goes on with the person after you.' : "Then your turn goes on, if you're still in."),
         ),
     jsec(
       'Counting',

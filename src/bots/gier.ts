@@ -70,11 +70,15 @@ function forced(D: readonly string[], P: GiSeat, n: number): number {
 /** Summe samt den Karten, die gerade daliegen */
 const total = (S: GiState, id: string): number => S.sum[id] + giPts(S.P[id]);
 
-/** Hätte `id` mit dem Aufhören die Partie sicher? Wer noch drin ist, holt selten mehr als 12 Punkte mit einer Karte */
+/**
+ * Hätte `id` mit dem Aufhören die Partie sicher? Wer noch drin ist, holt mit einer Karte selten mehr als 12 Punkte. Am
+ * Stück hat, wer noch drin ist, den ganzen Zug vor sich
+ */
 function wins(v: View, S: GiState, id: string): boolean {
   const mine = total(S, id);
   const rest = Object.keys(S.sum).filter((x) => x !== id);
-  return mine >= giRules(v).goal && rest.every((x) => mine >= total(S, x) + (S.P[x].s === 'in' ? 12 : 1));
+  const { goal, reihum } = giRules(v);
+  return mine >= goal && rest.every((x) => mine >= total(S, x) + (S.P[x].s !== 'in' ? 1 : reihum ? 12 : 35));
 }
 
 function goOn(v: View, S: GiState, rng: Rng | undefined, lvl: BotLevel): boolean {

@@ -1,5 +1,6 @@
 /* Gier: Sätze im Verlauf und Gründe. Laden mit dem Stück (src/ui/gier/index.ts), im Einstieg wäre kein Platz */
 import { LOSER_MARK, LOSER_NAME } from '../../game/games';
+import { GI_ALL_PTS } from '../../game/gier-karten';
 import type { GiLog } from '../../game/gier-typen';
 import { num, type LogTexts, type P } from './log';
 import type { Fill, GiReject, Tpl } from './reject';
@@ -32,7 +33,9 @@ function gives(t: P, e: Extract<GiLog, { k: 'gigive' }>): string {
     case 'h':
       return own
         ? t.vb(e.p, ' machst', ' macht') + ' selbst Feierabend.'
-        : t.vb(e.p, ' schickst ', ' schickt ') + t.whom(e.to) + ' in den Feierabend.';
+        : t.vb(e.p, ' schickst ', ' schickt ') +
+            t.whom(e.to) +
+            (e.vor ? ' in den Feierabend, noch vor dem ersten Zug.' : ' in den Feierabend.');
     case 'd':
       return own
         ? t.vb(e.p, ' nimmst dir', ' nimmt sich') + ' selbst Nachschlag.'
@@ -73,7 +76,11 @@ export const GI_LOG: LogTexts<GiLog['k']> = {
   gistop: (t, e) => ['', t.who(e.p, e.name) + t.vb(e.p, ' bist satt, ', ' ist satt, ') + pts(e.pts) + '.'],
   giall: (t, e) => [
     'big',
-    'Sieben auf einen Streich! ' + t.who(e.p, e.name) + t.vb(e.p, ' beendest', ' beendet') + ' die Runde.',
+    'Sieben auf einen Streich! ' +
+      t.who(e.p, e.name) +
+      (e.end
+        ? t.vb(e.p, ' beendest', ' beendet') + ' die Runde.'
+        : t.vb(e.p, ' kassierst ', ' kassiert ') + GI_ALL_PTS + ' Punkte Zugabe.'),
   ],
   gimix: () => ['', 'Die gespielten Karten werden gemischt.'],
   gidry: () => ['', 'Keine Karten mehr da. Alle sind satt.'],

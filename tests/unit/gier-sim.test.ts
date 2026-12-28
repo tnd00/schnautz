@@ -1,6 +1,6 @@
 /*
  * Gier: ganze Partien nur mit KIs. Nach jedem Schritt stimmen die 94 Karten, jeder Zug der KI wird angenommen und jede
- * Partie endet. Mit GIER_ZAHLEN=<Partien> kommen dazu die Häufigkeiten und Dauern für server und a0 heraus (Ausgabe
+ * Partie endet. Mit GIER_ZAHLEN=<Partien> kommen dazu die Häufigkeiten und Dauern für server und a0 heraus, mit GIER_REIHUM=1 für die Sonderregel (Ausgabe
  * nur mit --silent=false).
  */
 import { describe, expect, it } from 'vitest';
@@ -82,7 +82,7 @@ describe('Ganze Partien', () => {
       alle.push(
         partie(
           2 + (seed % 7),
-          { goal: [100, 200, 300][seed % 3], plain: seed % 4 === 0 },
+          { goal: [100, 200, 300][seed % 3], plain: seed % 4 === 0, reihum: seed % 2 > 0 },
           seed,
           () => (['weak', 'normal', 'strong'] as const)[(seed % 5) % 3],
         ),
@@ -100,22 +100,22 @@ describe('Ganze Partien', () => {
       expect(zahl, was).toBeGreaterThan(0);
   });
 
-  it('wer besser schätzt, gewinnt öfter', () => {
+  it.each([true, false])('wer besser schätzt, gewinnt öfter, reihum %s', (reihum) => {
     let gut = 0;
     let schlecht = 0;
     for (let seed = 1; seed <= 300; seed++) {
       const stark = seed % 2 ? 'h' : 'p1';
-      const b = partie(2, { goal: 100 }, seed, (id) => (id === stark ? 'strong' : 'weak'));
+      const b = partie(2, { goal: 100, reihum }, seed, (id) => (id === stark ? 'strong' : 'weak'));
       if (b.sieger === stark) gut++;
       else if (b.sieger) schlecht++;
     }
     expect(gut).toBeGreaterThan(schlecht * 1.15);
   });
 
-  it('jeder Platz gewinnt etwa gleich oft', () => {
+  it.each([true, false])('jeder Platz gewinnt etwa gleich oft, reihum %s', (reihum) => {
     const siege: Record<string, number> = {};
     for (let seed = 1; seed <= 400; seed++) {
-      const b = partie(4, { goal: 100 }, seed, () => 'strong');
+      const b = partie(4, { goal: 100, reihum }, seed, () => 'strong');
       if (b.sieger) siege[b.sieger] = (siege[b.sieger] ?? 0) + 1;
     }
     // Erwartet 100, Streuung knapp 9
@@ -152,10 +152,11 @@ const dauer = (b: Bilanz, n: number, f: number): number =>
 const ZAHLEN = Number(process.env.GIER_ZAHLEN ?? 0);
 it.runIf(ZAHLEN > 0)('Zahlen für server und a0', { timeout: 230_000 }, () => {
   const zeilen: string[] = [];
+  const reihum = process.env.GIER_REIHUM === '1';
   const pz = (x: number): string => `${(x * 100).toFixed(1)} %`;
   for (const goal of [100, 200, 300])
     for (const n of [2, 4, 6, 8]) {
-      const L = Array.from({ length: ZAHLEN }, (_, i) => partie(n, { goal }, i + 1, () => 'normal'));
+      const L = Array.from({ length: ZAHLEN }, (_, i) => partie(n, { goal, reihum }, i + 1, () => 'normal'));
       const m = (f: (b: Bilanz) => number): number => L.reduce((s, b) => s + f(b), 0) / L.length;
       const ids = ['h', ...Array.from({ length: n - 1 }, (_, i) => `p${i + 1}`)];
       const proPlatz = (f: (b: Bilanz, id: string) => boolean): number =>

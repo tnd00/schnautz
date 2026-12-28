@@ -15,12 +15,15 @@
  *   take    Pflichtkarten nehmen: nur gidraw, je Karte einmal
  *   sonst   gidraw oder gistop (mit mindestens einer Karte vor sich, ein Schwein zählt nicht)
  *
+ * Zugfolge: Wer dran ist, nimmt am Stück, bis er aufhört, raus ist oder alle sieben hat (User, 28.12.2026). Mit der
+ *   Sonderregel `reihum` ist jede Karte ein eigener Zug.
+ *
  * Eine Karte kommt (`come`): Zahl neu: liegt. Zahl doppelt: Schwein und Zahl gehen weg, sonst raus. Sieben verschiedene:
- *   Runde vorbei. Bonus: liegt. Schwein: Wer keins hat, behält es, sonst geht es an jemanden ohne. Heim und drei: verteilen,
+ *   fertig mit Bonus, reihum ist damit die ganze Runde vorbei. Bonus: liegt. Schwein: Wer keins hat, behält es, sonst geht es an jemanden ohne. Heim und drei: verteilen,
  *   mitten in Pflichtkarten erst danach. Gibt es nur ein Ziel, wählt niemand.
  *   Fliegt jemand raus, verfallen alle eigenen zurückgelegten Karten, die der anderen bleiben. Wer fertig ist, verteilt
  *   seine noch. Eine Kette von Pflichtkarten läuft erst ganz zu Ende, danach kommt die nächste zurückgelegte Karte.
- *   Weiter geht es immer nach der Person, deren Zug es war (`after`).
+ *   Weiter geht es immer bei der Person, deren Zug es war, solange sie noch drin ist, reihum bei der nächsten (`after`).
  *
  * Austeilen läuft von selbst und hält nur für eine Wahl oder Pflichtkarten an. Wer vorher nach Hause geschickt wird,
  *   bekommt keine Karte, wer Pflichtkarten hatte, bekommt seine trotzdem.
@@ -162,6 +165,7 @@ function round(st: State, S: GiState, start: string, rng?: Rng): void {
   S.P = Object.fromEntries(ids.map((id) => [id, { c: [], s: 'in' }]));
   S.deal = [...ids.slice(i), ...ids.slice(0, i)];
   S.todo = [];
+  S.dran = [];
   S.start = start;
   // Nach dem Austeilen sucht `turnTo` ab hier die nächste Person, also beginnt `start`
   S.after = S.deal[S.deal.length - 1];
@@ -199,6 +203,8 @@ function run(st: State, S: GiState, rng?: Rng): void {
 
 const turnTo = (st: State, id: string): void => void (st.turn = pIdx(st, id));
 
+const before = (st: State, id: string): string => st.players.at(pIdx(st, id) - 1)!.id;
+
 /** Die Sonderkarte `c` von `p` verteilen: fragen, von selbst oder gar nicht */
 function give(st: State, S: GiState, p: string, c: string): void {
   const to = giTargets(st, S, p, c);
@@ -212,8 +218,12 @@ function give(st: State, S: GiState, p: string, c: string): void {
 }
 
 function effect(st: State, S: GiState, p: string, c: string, to: string, only = false): void {
-  addLog(st, { k: 'gigive', p, c, to, ...(only ? { only: true as const } : {}) });
   const tut = giKind(c).tut!;
+  addLog(st, {
+    ...{ k: 'gigive' as const, p, c, to },
+    ...(only ? { only: true as const } : {}),
+    ...(tut === 'heim' && p !== to && !S.dran?.includes(to) ? { vor: true as const } : {}),
+  });
   if (tut === 'schwein') {
     S.P[to].pig = c;
     return;
@@ -259,9 +269,17 @@ function come(st: State, S: GiState, p: string, c: string, by?: string): void {
       if (!P.c.some((y) => giKey(y) === x.k)) {
         P.c.push(c);
         if (giNums(P).length < GI_ALL) return;
-        addLog(st, { k: 'giall', p });
-        clear(S);
-        return score(st, S, p);
+        S.all = p;
+        const end = giRules(st).reihum;
+        addLog(st, { k: 'giall', p, ...(end ? { end: true as const } : {}) });
+        if (end) {
+          clear(S);
+          return score(st, S);
+        }
+        P.s = 'done';
+        // Der Rest vom Nachschlag entfällt, was sie zurückgelegt hat, verteilt sie noch
+        if (must) must.left = 0;
+        return;
       }
       if (P.pig) {
         addLog(st, { k: 'gisave', p, c, pig: P.pig });
@@ -292,6 +310,10 @@ function clear(S: GiState): void {
   delete S.ask;
 }
 
+const own = (S: GiState, id: string): void => {
+  if (!S.dran?.includes(id)) S.dran = [...(S.dran ?? []), id];
+};
+
 function move(st: State, pid: string, _pi: number, act: unknown, rng?: Rng): ActResult {
   const a = act as GiAction;
   const why = giWhyNot(st, pid, a);
@@ -307,13 +329,17 @@ function move(st: State, pid: string, _pi: number, act: unknown, rng?: Rng): Act
     }
     case 'gistop':
       S.P[pid].s = 'done';
+      own(S, pid);
       S.after = pid;
       addLog(st, { k: 'gistop', p: pid, pts: giPts(S.P[pid]) });
       break;
     case 'gidraw': {
       const must = giMust(S);
       if (must) must.left--;
-      else S.after = pid;
+      else {
+        own(S, pid);
+        S.after = giRules(st).reihum ? pid : before(st, pid);
+      }
       take(st, S, pid, must ? { by: must.by } : {}, rng);
     }
   }
@@ -321,7 +347,9 @@ function move(st: State, pid: string, _pi: number, act: unknown, rng?: Rng): Act
   return null;
 }
 
-function score(st: State, S: GiState, all?: string): void {
+function score(st: State, S: GiState): void {
+  const { all } = S;
+  delete S.all;
   const pts = Object.fromEntries(Object.entries(S.P).map(([id, P]) => [id, giPts(P)]));
   for (const id of Object.keys(pts)) S.sum[id] += pts[id];
   const res: GiResult = { pts, ...(all ? { all } : {}) };

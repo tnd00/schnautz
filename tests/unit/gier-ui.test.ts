@@ -120,7 +120,8 @@ describe('Meldungen', () => {
     let prev = seh(st, 'p1');
     gib(st, 'p1');
     let m = meldet(prev, seh(st, 'p1'));
-    expect(m.map((x) => x.m.text)).toEqual(['Mia gibt dir Feierabend.']);
+    // P1 war in der Runde noch nicht dran, das sagt die Meldung
+    expect(m.map((x) => x.m.text)).toEqual(['Mia schickt dich heim, bevor du dran warst. Frechheit!']);
     expect(m[0].m.to).toBe('p1');
     nimm(st, 'drei');
     prev = seh(st, 'p1');

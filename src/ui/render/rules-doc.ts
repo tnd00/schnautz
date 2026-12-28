@@ -208,6 +208,7 @@ const HOME: Record<string, string[]> = {
   // Gier
   goal: ['Wer gewinnt'],
   plain: ['Die Karten'],
+  reihum: ['Eine Runde'],
   // Klingelstreich
   hauls: ['Wer gewinnt'],
 };
@@ -241,7 +242,7 @@ function timeText(g: GameKind, r: Rules): string {
     case 'maumau':
       return `Jeder Zug hat ${s} Sekunden, fürs Aussuchen einer Farbe gibt es ${MM_WISH_SECS} dazu. Läuft die Zeit ab, ziehst du von selbst eine Karte oder die ganze Strafe. ${(r.mm ?? DEFAULT_RULES.mm).noplay ? '' : 'Hast du schon gezogen, behältst du die Karte. '}Gelegt wird nie für dich. Hast du nach einem Buben keine Farbe gewählt, gilt die, von der du am meisten hast. ${weiter[0].toUpperCase()}${weiter.slice(1)}`;
     case 'gier':
-      return `Jeder Zug hat ${s} Sekunden. Läuft die Zeit ab, bist du satt. Liegt noch keine Zahl vor dir, bekommst du stattdessen eine Karte. ${(r.gi ?? DEFAULT_RULES.gi).plain ? '' : 'Ein angefangener Nachschlag läuft von selbst zu Ende. Hast du kein Opfer gewählt, entscheidet der Zufall. '}${weiter[0].toUpperCase()}${weiter.slice(1)}`;
+      return `${(r.gi ?? DEFAULT_RULES.gi).reihum ? `Jeder Zug hat ${s} Sekunden` : `Für jede Karte hast du ${s} Sekunden`}. Läuft die Zeit ab, bist du satt. Liegt noch keine Zahl vor dir, bekommst du stattdessen eine Karte. ${(r.gi ?? DEFAULT_RULES.gi).plain ? '' : 'Ein angefangener Nachschlag läuft von selbst zu Ende. Hast du kein Opfer gewählt, entscheidet der Zufall. '}${weiter[0].toUpperCase()}${weiter.slice(1)}`;
     case 'glocke':
       return `Jeder Zug hat ${s} Sekunden. Läuft die Zeit ab, dreht sich deine Karte von selbst um. Geklingelt wird nie für dich. ${weiter[0].toUpperCase()}${weiter.slice(1)} Um eine Klingel läuft keine Uhr.`;
     case 'cabo':
@@ -1074,7 +1075,9 @@ function rulesGier(r: Rules): Secs {
         (R.plain
           ? ''
           : 'Wer dabei eine Sonderkarte verteilt, steht erst mal ohne da und muss im ersten Zug zugreifen. ') +
-        'Danach geht es im Kreis: Bist du dran, nimmst du eine Karte oder du bist satt.',
+        (R.reihum
+          ? 'Danach geht es im Kreis: Bist du dran, nimmst du eine Karte oder du bist satt.'
+          : 'Danach isst einer nach dem anderen: Bist du dran, nimmst du Karte um Karte, bis du satt oder futsch bist. Erst dann kommt die nächste Person.'),
       'Bist du satt, sind deine Punkte sicher und du schaust den anderen zu. Mit leerem Teller geht das nicht' +
         (R.plain ? '.' : ' und vom Schwein allein wirst du auch nicht satt.') +
         ' Eine Beilage allein reicht dafür schon.',
@@ -1084,7 +1087,9 @@ function rulesGier(r: Rules): Secs {
     jsec(
       'Sieben',
       'Sieben auf einen Streich',
-      `Mit der siebten neuen Zahl räumst du ab. Alle hören auf und du kassierst ${GI_ALL_PTS} Punkte Zugabe. Sogar die 0 hilft dir dabei. Die anderen gehen nicht leer aus: Was sie bis dahin haben, wird gezählt, außer sie sind futsch.`,
+      R.reihum
+        ? `Mit der siebten neuen Zahl räumst du ab. Alle hören auf und du kassierst ${GI_ALL_PTS} Punkte Zugabe. Sogar die 0 hilft dir dabei. Die anderen gehen nicht leer aus: Was sie bis dahin haben, wird gezählt, außer sie sind futsch.`
+        : `Mit der siebten neuen Zahl räumst du ab und kassierst ${GI_ALL_PTS} Punkte Zugabe. Sogar die 0 hilft dir dabei. Dein Zug ist damit vorbei, die anderen kommen ganz normal noch dran.`,
     ),
     sec(
       'Beilagen',
@@ -1096,10 +1101,17 @@ function rulesGier(r: Rules): Secs {
       : jsec(
           'Sonderkarten',
           'Sonderkarten',
-          'Mehr als ein **Schwein gehabt** hat niemand. Es wartet vor dir, bis eine Zahl doppelt kommt. Dann opfert es sich, nimmt die Zahl mit und du bleibst drin. Für diesen Zug bist du damit durch, nur ein angefangener Nachschlag geht weiter und die doppelte Zahl zählt dabei mit. Ziehst du noch ein Schwein, verschenk es sofort. Findest du niemanden ohne, läuft es weg. Aufheben für die nächste Runde geht nicht.',
+          'Mehr als ein **Schwein gehabt** hat niemand. Es wartet vor dir, bis eine Zahl doppelt kommt. Dann opfert es sich, nimmt die Zahl mit und du bleibst drin. ' +
+            (R.reihum
+              ? 'Für diesen Zug bist du damit durch, nur ein angefangener Nachschlag geht weiter und die doppelte Zahl zählt dabei mit. '
+              : 'Danach entscheidest du neu, nehmen oder aufhören. In einem Nachschlag zählt die doppelte Zahl als eine der drei Karten. ') +
+            'Ziehst du noch ein Schwein, verschenk es sofort. Findest du niemanden ohne, läuft es weg. Aufheben für die nächste Runde geht nicht.',
           'Ziehst du Feierabend oder Nachschlag, such dir ein Opfer unter allen, die noch nehmen. Du zählst mit. Ist sonst niemand da, bleibt die Karte an dir hängen.',
-          '**Feierabend** heißt ab nach Hause, mit allen Punkten im Gepäck. Dagegen hilft auch kein Schwein. Wer noch keine Punkte hat, geht mit null.',
-          'Bei **Nachschlag** kommen drei Karten auf den Teller und aufhören gilt nicht. Vorzeitig Schluss ist nur, wenn das Opfer futsch ist oder die siebte neue Zahl findet. Liegt dabei noch ein Feierabend oder Nachschlag, wird er zurückgelegt und erst nach der dritten Karte verteilt. Ist das Opfer futsch, verfällt er. Danach geht es bei der Person weiter, die nach dir dran ist.',
+          '**Feierabend** heißt ab nach Hause, mit allen Punkten im Gepäck. Dagegen hilft auch kein Schwein. Wer noch keine Punkte hat, geht mit null. Das kann dich auch treffen, bevor du in der Runde überhaupt dran warst.',
+          'Bei **Nachschlag** kommen drei Karten auf den Teller und aufhören gilt nicht. Vorzeitig Schluss ist nur, wenn das Opfer futsch ist oder die siebte neue Zahl findet. Liegt dabei noch ein Feierabend oder Nachschlag, wird er zurückgelegt und erst nach der dritten Karte verteilt. Ist das Opfer futsch, verfällt er. ' +
+            (R.reihum
+              ? 'Danach geht es bei der Person weiter, die nach dir dran ist.'
+              : 'Danach geht dein Zug weiter, falls du noch drin bist.'),
         ),
     jsec(
       'Zählen',
