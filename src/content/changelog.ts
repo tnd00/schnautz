@@ -17,24 +17,23 @@ export const CHANGELOG: readonly Release[] = [
       {
         h: 'Spielshow',
         items: [
-          'Nach dem Rad startet nichts mehr von allein. Ihr seht das Spiel, lest die Regeln, stellt sie um und meldet euch bereit. Los geht es erst, wenn der Gastgeber startet.',
-          'Abstimmen geht jetzt schon vor dem ersten Spiel.',
+          'Nach dem Rad startet nichts von allein. Ihr seht das Spiel, lest die Regeln, stellt sie um und meldet euch bereit. Los geht es erst, wenn der Gastgeber startet.',
+          'Abstimmen geht schon vor dem ersten Spiel.',
           'Der Gastgeber kann Spiele vom Rad nehmen, zwei müssen bleiben. Wie viele Spiele die Show hat, lässt sich auch mittendrin noch ändern.',
         ],
       },
       {
         h: 'Gierschlund',
         items: [
-          'Bist du dran, ziehst du jetzt am Stück, Karte um Karte, bis du satt oder futsch bist. Erst dann kommt die nächste Person.',
-          'Lieber wie bisher jeder nur eine Karte? Dafür gibt es die Sonderregel „Reihum“.',
+          'Bist du dran, ziehst du am Stück, Karte um Karte, bis du satt oder futsch bist. Erst dann kommt die nächste Person.',
+          'Lieber reihum, jeder nur eine Karte? Dafür gibt es die Sonderregel „Reihum“.',
         ],
       },
       {
         h: 'Klingelstreich',
         items: [
-          'In der App ging dein Schlag auf die Klingel bisher ins Leere. Jetzt zählt er.',
           'Auf jeden Schlag kommt eine Antwort. Warst du zu langsam, steht da, wer wie viel schneller war. Hast du falsch geklingelt, steht da, was wirklich dalag.',
-          'Die KI hat nicht mehr ganz so flinke Finger, vor allem wenn mehrere davon am Tisch sitzen.',
+          'Die KI lässt dir an der Klingel eine faire Chance, auch wenn mehrere davon am Tisch sitzen.',
           'Ist gerade abgeräumt, kostet ein zu später Schlag auf den leeren Tisch keine Karten, auch wenn in dem Moment schon die nächste landet.',
         ],
       },
@@ -69,13 +68,6 @@ export const CHANGELOG: readonly Release[] = [
           'Neu zum Werfen gibt es ein Wollknäuel. Es fliegt nicht, es rollt quer über den Tisch und zieht einen Faden hinter sich her.',
         ],
       },
-      {
-        h: 'Aufgeräumt',
-        items: [
-          'Am Rundenende von Rommé, Mau-Mau, Gierschlund und Schocken kommt das Ergebnis in der App erst, wenn du die letzte Meldung zu Ende lesen konntest.',
-          'Gierschlund ist jetzt grün und hat ein kleines Monster als Zeichen. Auf der Karte „Schwein gehabt“ sitzt ein eigenes Glücksschwein.',
-        ],
-      },
     ],
   },
   {
@@ -86,33 +78,21 @@ export const CHANGELOG: readonly Release[] = [
       {
         h: 'Spielshow',
         items: [
-          'Die Party als Spielshow geht jetzt auch, wenn nur du am Tisch sitzt. Dann sammelt die KI Sterne wie ein Mensch, bekommt Bonussterne und schnappt dir im Finale vielleicht den Abend weg.',
-          'Setzt sich ein zweiter Mensch dazu, spielt die KI wie bisher außer Konkurrenz.',
+          'Die Party als Spielshow geht auch, wenn nur du am Tisch sitzt. Dann sammelt die KI Sterne wie ein Mensch, bekommt Bonussterne und schnappt dir im Finale vielleicht den Abend weg.',
+          'Setzt sich ein zweiter Mensch dazu, spielt die KI außer Konkurrenz.',
         ],
       },
       {
         h: 'Coins',
         items: [
-          'Gierschlund geht jetzt auch um Coins. Nur mit 100 Punkten als Ziel bleibt es beim Spaß, das wäre zu schnell vorbei.',
+          'Gierschlund geht auch um Coins. Nur mit 100 Punkten als Ziel bleibt es beim Spaß, das wäre zu schnell vorbei.',
         ],
       },
       {
         h: 'Klänge',
         items: [
-          'Gierschlund hat jetzt eigene Musik und eigene Klänge. Beim Aufdecken schmatzt es, mit jeder neuen Zahl ein Stück höher. Ab der dritten schlägt eine Trommel mit und bei „Futsch“ gibt es einen Rülpser.',
+          'Gierschlund hat eigene Musik und eigene Klänge. Beim Aufdecken schmatzt es, mit jeder neuen Zahl ein Stück höher. Ab der dritten schlägt eine Trommel mit und bei „Futsch“ gibt es einen Rülpser.',
           'Mau-Mau hat auch eigene Musik und eigene Klänge. Bei der letzten Karte miaut es. Musst du einen ganzen Haufen ziehen, hörst du das auch.',
-        ],
-      },
-      {
-        h: 'Aufgeräumt',
-        items: [
-          'In den Regeln von Gierschlund steht jetzt gleich am Anfang, welches Spiel du dafür kennen könntest.',
-          'Legst du bei Rommé die Karte ab, die du gerade erst genommen hast, sagt dir der Tisch in der App jetzt, warum das nicht geht.',
-          'Der Hamster bei Mau-Mau hat ein eigenes Bild.',
-          'Bei Mau-Mau und Gierschlund steht in den Einstellungen jetzt, was passiert, wenn deine Zeit abläuft.',
-          'Lange Spielnamen sind in den Regeln auch auf kleinen Handys ganz zu lesen.',
-          'Bei Rommé steht am Rundenende kein Spruch mehr im Weg, wenn jemand mit einem geklauten Joker ausmacht.',
-          'Auf Englisch lesen sich Mau-Mau und Gierschlund jetzt runder.',
         ],
       },
     ],
@@ -131,16 +111,13 @@ export const CHANGELOG: readonly Release[] = [
           'Dazu sieben Zusatzregeln und Partien über mehrere Runden.',
           'Gierschlund ist da, ein Kartenspiel für alle, die nicht aufhören können. Nimm Karte um Karte, jede neue Zahl bringt Punkte. Kommt eine doppelt, ist die ganze Runde futsch.',
           'Mit sieben verschiedenen Zahlen räumst du ab. Dazwischen stecken Sonderkarten, mit denen du andere nach Hause schickst oder ihnen Nachschlag gibst.',
-          'Wer am wenigsten abbekommt, ist der Krümel. Um Coins geht es in Gierschlund nie.',
+          'Wer am wenigsten abbekommt, ist der Krümel.',
         ],
       },
       {
         h: 'Am Tisch',
         items: [
           'Die Bestenliste zeigt das Ergebnis einer Partie jetzt erst, wenn es auch am Tisch enthüllt ist.',
-          'Machen es bei Schocken nur noch KIs unter sich aus, steht jetzt auch dort, dass der Gastgeber vorspulen kann.',
-          '„Gleich bist du dran“ steht bei Schocken nur noch da, wenn du in dieser Runde wirklich noch würfelst.',
-          'Bei Rommé über mehrere Runden siehst du in der App deine Punkte jetzt schon während der Runde.',
           'Habt ihr in der App „Nur ein Spiel“ gewählt, stimmt in der Lobby niemand mehr über das Spiel ab.',
           'Große Meldungen in der App haben mehr eigene Zeichen, zum Beispiel für den ersten Platz und für die Revanche.',
         ],
@@ -156,11 +133,11 @@ export const CHANGELOG: readonly Release[] = [
         h: 'Party',
         items: [
           'Eure Party ist jetzt eine Spielshow mit 3, 5 oder 7 Spielen. Welches Spiel drankommt, entscheidet das Glücksrad. Jede Stimme macht das Feld größer.',
-          'Nach jedem Spiel gibt es Sterne für die ersten drei Plätze. Die KI geht leer aus und wer neu dazukommt, fängt bei den wenigsten Sternen am Tisch an.',
+          'Nach jedem Spiel gibt es Sterne für die ersten drei Plätze. Ab zwei Menschen am Tisch geht die KI leer aus. Wer neu dazukommt, fängt bei den wenigsten Sternen am Tisch an.',
           'Im Finale kommen bis zu drei Extrasterne dazu, zum Beispiel für den Liebling des Abends oder den größten Pechvogel. Da ist auch von hinten noch alles drin.',
           'Einmal je Show darf der Gastgeber neu drehen. Spicker und Pasch laufen in der Show kürzer.',
           'Rad und Siegertreppe gibt es in der App. Wer an der Webseite sitzt, spielt mit und sammelt genauso Sterne.',
-          'Wer lieber ohne Rad und Finale spielt, nimmt „Ohne Ende“. Dann ist alles wie bisher.',
+          'Wer lieber ohne Rad und Finale spielt, nimmt „Freie Wahl“. Dann ist alles wie bisher.',
         ],
       },
       {

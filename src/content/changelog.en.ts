@@ -15,24 +15,23 @@ export const CHANGELOG: readonly Release[] = [
       {
         h: 'Game show',
         items: [
-          'Nothing starts by itself after the wheel anymore. You see the game, read the rules, change what you do not like and get ready. It only begins when the host starts it.',
-          'You can now vote before the very first game.',
+          'Nothing starts by itself after the wheel. You see the game, read the rules, change what you do not like and get ready. It only begins when the host starts it.',
+          'You can vote before the very first game.',
           'The host can take games off the wheel, two have to stay. You can also change how many games the show has while it is running.',
         ],
       },
       {
         h: 'Greedy Guts',
         items: [
-          'On your turn you now take card after card until you are full or toast. Only then is the next person up.',
-          'Prefer one card at a time, like before? Turn on the special rule “One card each”.',
+          'On your turn you take card after card until you are full or toast. Only then is the next person up.',
+          'Prefer one card at a time? Turn on the special rule “One card each”.',
         ],
       },
       {
         h: 'Ding Dong Ditch',
         items: [
-          'In the app, hitting the bell did nothing so far. Now it counts.',
           'Every ring gets an answer. Too slow? You see who was faster and by how much. Rang at the wrong time? You see what was really on the table.',
-          'The AI is not quite as quick on the bell anymore, especially when several of them are at the table.',
+          'The AI gives you a fair chance at the bell, even when several of them are at the table.',
           'When the table has just been cleared, ringing too late costs you no cards, even if the next one lands at that very moment.',
         ],
       },
@@ -67,13 +66,6 @@ export const CHANGELOG: readonly Release[] = [
           'There is a new thing to throw, a ball of yarn. It does not fly, it rolls right across the table and trails a thread behind it.',
         ],
       },
-      {
-        h: 'Tidied up',
-        items: [
-          'At the end of a round of Rummy, Last Card, Greedy Guts or Shock, the app now waits with the result until you have had time to read the last message.',
-          'Greedy Guts is green now and has a little monster as its sign. The lucky pig card has a proper lucky pig on it.',
-        ],
-      },
     ],
   },
   {
@@ -84,33 +76,21 @@ export const CHANGELOG: readonly Release[] = [
       {
         h: 'Game show',
         items: [
-          'The party as a game show now works even if you are the only person at the table. The AI then collects stars like a person, gets bonus stars and might just snatch the evening from you in the finale.',
-          'As soon as a second person sits down, the AI plays just for fun again, as before.',
+          'The party as a game show works even if you are the only person at the table. The AI then collects stars like a person, gets bonus stars and might just snatch the evening from you in the finale.',
+          'As soon as a second person sits down, the AI plays just for fun.',
         ],
       },
       {
         h: 'Coins',
         items: [
-          'You can now play Greedy Guts for coins. Only games to 100 points stay just for fun, they would be over too quickly.',
+          'You can play Greedy Guts for coins, too. Only games to 100 points stay just for fun, they would be over too quickly.',
         ],
       },
       {
         h: 'Sounds',
         items: [
-          'Greedy Guts now has its own music and its own sounds. Every card you flip gets a loud munch, one step higher with each new number. From the third on a drum joins in, and when you are toast, you get a burp.',
+          'Greedy Guts has its own music and its own sounds. Every card you flip gets a loud munch, one step higher with each new number. From the third on a drum joins in, and when you are toast, you get a burp.',
           'Last Card has its own music and its own sounds, too. The last card comes with a knock, and if you have to draw a whole pile, you will hear it.',
-        ],
-      },
-      {
-        h: 'Tidied up',
-        items: [
-          'The rules of Greedy Guts now start by telling you which game you might know it from.',
-          'If you try to discard the card you just picked up in Rummy, the table in the app now tells you why that does not work.',
-          'The Hamster in Last Card has its own picture.',
-          'In Last Card and Greedy Guts, the settings now say what happens when your time runs out.',
-          'Long game names in the rules now fit on small phones too.',
-          'In Rummy, no quip gets in the way of the round sheet any more when someone goes out with a stolen joker.',
-          'The English texts of Last Card and Greedy Guts read better now.',
         ],
       },
     ],
@@ -129,16 +109,13 @@ export const CHANGELOG: readonly Release[] = [
           'There are seven extra rules and games over several rounds.',
           'Greedy Guts is here, a card game for everyone who can’t stop. Take card after card, every new number scores. If one shows up twice, your whole round is gone.',
           'Seven different numbers clean up. Hidden in between are special cards that send others home or give them an extra helping.',
-          'Whoever gets the least is the Crumb. Greedy Guts is never played for coins.',
+          'Whoever gets the least is the Crumb.',
         ],
       },
       {
         h: 'At the table',
         items: [
           'The leaderboard now only shows the result of a game once it has been revealed at the table.',
-          'When only AIs are left in the final of Shock, you now see there too that the host can fast-forward.',
-          'In Shock, “You’re up next” only shows when you really still have to roll this round.',
-          'In Rummy over several rounds, the app now shows your points during the round.',
           'If you picked “One game” in the app, nobody votes on the game in the lobby any more.',
           'Big messages in the app have more symbols of their own, for example for first place and for the rematch.',
         ],
@@ -154,11 +131,11 @@ export const CHANGELOG: readonly Release[] = [
         h: 'Party',
         items: [
           'Your party is now a game show with 3, 5 or 7 games. The wheel decides what comes next, and every vote makes a slice bigger.',
-          'After each game the top three places earn stars. The AI gets none, and anyone who joins later starts with the lowest star count at the table.',
+          'After each game the top three places earn stars. With two or more people at the table, the AI gets none. Anyone who joins later starts with the lowest star count at the table.',
           'The finale adds up to three extra stars, for example for the crowd favorite or for the unluckiest person of the night. So even last place still has a shot.',
           'The host can spin again once per show. Sneak Peek and Yacht are shorter in the show.',
           'The wheel and the podium are in the app. If you’re playing on the website, you still join in and earn stars.',
-          'If you’d rather play without the wheel and the finale, pick “Endless”. Then everything works as before.',
+          'If you’d rather play without the wheel and the finale, choose “You pick”. Then everything works as before.',
         ],
       },
       {
