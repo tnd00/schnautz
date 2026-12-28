@@ -149,6 +149,11 @@ const tischFunde = (page: Page): Promise<string[]> =>
       const [r, k] = [box(e), box(e.closest('.opp')!)];
       if (r.left < k.left - 0.5 || r.right > k.right + 0.5) out.push(`${heisst(e)} ragt aus der Kachel`);
     }
+    for (const e of alle('.rafig, .raplatz, .rakopf')) {
+      const r = box(e);
+      if (Math.abs(r.width - r.height) > 0.6)
+        out.push(`${heisst(e)} ist oval (${r.width.toFixed(1)} x ${r.height.toFixed(1)})`);
+    }
     // Das Schild KI tragen alle KIs oder keine, an diesem Tisch sind alle anderen welche
     const ki = alle('#opps .botb').length;
     if (ki && ki !== alle('#opps > .opp').length) out.push(`nur ${ki} Mal das Schild KI`);

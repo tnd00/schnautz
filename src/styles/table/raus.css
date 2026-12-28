@@ -134,7 +134,7 @@
     }
     /* Das Siegel unten am Gesicht, oben stehen Krone oder Sofa */
     & > .prem {
-      top: calc(var(--av) - 11px);
+      top: calc(var(--av) - 7px);
     }
     /* Das Robotergesicht sagt schon KI, auch neben Krone oder Sofa */
     & > .marks:has(~ .avi) > .botb {
@@ -197,16 +197,17 @@
   }
   /* In einer schmalen Kachel werden die Plätze kleiner und bleiben rund */
   & .raplatz {
-    display: grid;
-    place-items: center;
+    position: relative;
     width: var(--platz);
     min-width: 0;
     aspect-ratio: 1;
     border-radius: 50%;
     box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 40%, transparent);
     & .rafig {
+      position: absolute;
+      inset: 1px;
       width: calc(100% - 2px);
-      aspect-ratio: 1;
+      height: calc(100% - 2px);
     }
   }
   /* So klein trägt eine Figur nur ihr Zeichen */
@@ -215,10 +216,9 @@
       display: none;
     }
     & .ramark {
-      position: static;
+      inset: 0;
       width: 100%;
-      height: auto;
-      aspect-ratio: 1;
+      height: 100%;
       box-shadow: none;
     }
   }
