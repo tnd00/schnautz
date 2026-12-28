@@ -58,9 +58,11 @@ const stelleLage = (l: Lage): void => {
   });
   st.turn = st.players.findIndex((p) => p.id === S.ids[l.wer]);
   S.t++;
+  // Ein neuer Zug, daran hängen die Sätze beim ersten Mal
+  S.z++;
   S.left = 1;
   S.d = l.wurf ?? S.d;
-  if (l.wurf) S.pick = true;
+  if (l.wurf) S.pick = S.mid = true;
   if (l.hart) {
     st.players.forEach((p, k) => (p.name = `Maximiliane-Ros${k}`));
     st.reigns = { raus: { win: S.ids[0], lose: S.ids[1], game: 'raus' } };
@@ -280,6 +282,94 @@ test('Rausschmiss zu acht passt am PC', async ({ browser }) => {
   }
   expect(errors.list).toEqual([]);
 });
+
+/**
+ * Meldungen mit echten Zügen: Die Lagen oben haben keinen Verlauf, dort steht nie eine. `i` zieht `wurf` Felder. Zu acht
+ * liegen die Tore 6 Felder auseinander, kein Feld ist doppelt belegt
+ */
+const RUHE = [
+  [2, 8, -1],
+  [8, 'z2', -1],
+  [4, 'z1', 'z2'],
+  [1, -1, -1],
+  [2, 'z0', -1],
+  [5, -1, -1],
+  [3, 'z1', -1],
+];
+const ZUEGE: [name: string, l: Lage, text: RegExp][] = [
+  // Zu Beginn meines Zugs, noch ohne Wurf
+  ['satz', { figs: [...RUHE, [4, -1, 'z2']], wer: 0 }, /Wirf alle raus|Mit einer Sechs|Dein Ziel liegt/],
+  ['anderer', { figs: [...RUHE, [4, -1, 'z2']], wer: 1, wurf: 2 }, /Ros1 wirft Maximiliane-Ros2 raus/],
+  ['mich', { figs: [...RUHE, [12, -1, 'z2']], wer: 7, wurf: 2 }, /Rausschmiss!/],
+  ['heim', { figs: [[22, 8, -1], ...RUHE.slice(1), [4, -1, 'z2']], wer: 0, wurf: 2 }, /Du bringst eine Figur ins Ziel/],
+];
+const MELDUNG = '#announce .ann:not(.out), #fly .mid:not(.out)';
+
+/** Worauf eine Meldung liegt und ob ihr Text abgeschnitten ist */
+const meldungFunde = (page: Page): Promise<string[]> =>
+  page.evaluate((q) => {
+    const out: string[] = [];
+    const auf: [string, string][] = [
+      ['Gegnerkachel', '#opps > .opp'],
+      ['eigener Platz', '#me .mehead, #me .rawarte'],
+      ['Knopf', '.fab'],
+      ['Becher', '#center .rabecher'],
+      ['meine Figur', '#center .rafig.kann'],
+      ['Kreuz', '#center .rakreuz'],
+    ];
+    for (const m of document.querySelectorAll<HTMLElement>(q)) {
+      const r = m.getBoundingClientRect();
+      const wer = `${m.classList[0]} „${(m.textContent ?? '').slice(0, 30)}“`;
+      if (r.left < 0 || r.right > innerWidth || r.top < 0 || r.bottom > innerHeight) out.push(`${wer} ragt heraus`);
+      for (const e of [m, ...m.querySelectorAll<HTMLElement>('*')])
+        if (e.scrollWidth > e.clientWidth + 2 && getComputedStyle(e).overflow !== 'visible')
+          out.push(`${wer} abgeschnitten`);
+      for (const [name, sel] of auf)
+        for (const e of document.querySelectorAll(sel)) {
+          const b = e.getBoundingClientRect();
+          const w = Math.min(r.right, b.right) - Math.max(r.left, b.left);
+          const h = Math.min(r.bottom, b.bottom) - Math.max(r.top, b.top);
+          if (b.width && w > 2 && h > 2) out.push(`${wer} deckt ${name} um ${w.toFixed(0)} x ${h.toFixed(0)}`);
+        }
+    }
+    return [...new Set(out)];
+  }, MELDUNG);
+
+for (const [art, sizes] of [
+  ['handy', ['320x568', '390x844', '375x548']],
+  ['pc', ['1280x860', '1024x768', '1280x720']],
+] as const)
+  test(`Rausschmiss zu acht: Meldungen decken nichts Wichtiges [${art}]`, async ({ browser }) => {
+    test.setTimeout(3 * 60_000);
+    const errors = new Errors();
+    const page = errors.watch(await (await frei(await (art === 'pc' ? desktop : phone)(browser))).newPage(), art);
+    await tischMitKi(page, 8);
+    // Würfe der KI legten sich sonst dazwischen
+    await page.evaluate(() => void (window.__schnautz!.BOTS.tossAll = Infinity));
+    for (const s of sizes) {
+      const [width, height] = s.split('x').map(Number);
+      await page.setViewportSize({ width, height });
+      for (const [name, l, text] of ZUEGE) {
+        await expect(page.locator(MELDUNG)).toHaveCount(0, { timeout: 10_000 });
+        await stelle(page, { ...l, hart: true });
+        if (l.wurf)
+          await page.evaluate((nr) => {
+            const w = window.__schnautz!;
+            const st = w.H.st!;
+            const r = w.act(st, st.ra!.ids[nr], { type: 'ramove', i: 0, t: st.ra!.t });
+            if (r) throw new Error(JSON.stringify(r));
+            w.hostCommit();
+          }, l.wer);
+        await expect(page.locator(MELDUNG).filter({ hasText: text }).first()).toBeVisible({ timeout: 8000 });
+        // Beim Einblenden rutscht sie noch, rund 200 ms lang
+        await page.waitForTimeout(300);
+        const funde = await meldungFunde(page);
+        if (SHOTS) await page.screenshot({ path: `${SHOTS}/meldung-${name}-${s}.png` });
+        expect.soft(funde, `${name} ${s}`).toEqual([]);
+      }
+    }
+    expect(errors.list).toEqual([]);
+  });
 
 async function tischMitGast(browser: Browser, errors: Errors): Promise<{ host: Page; gast: Page; gastNr: number }> {
   const host = errors.watch(await (await frei(await desktop(browser))).newPage(), 'host');
