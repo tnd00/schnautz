@@ -15,7 +15,7 @@
       "betPts": 0,
       "hearts": 0,
       "perGame": {
-        "gier": {
+        "glocke": {
           "games": 1,
           "wins": 0,
           "last": 0,
@@ -23,7 +23,7 @@
           "betHits": 0,
           "betPts": 0
         },
-        "schnautz": {
+        "shithead": {
           "games": 1,
           "wins": 0,
           "last": 0,
@@ -48,7 +48,7 @@
       "betPts": 0,
       "hearts": 0,
       "perGame": {
-        "gier": {
+        "glocke": {
           "games": 1,
           "wins": 0,
           "last": 0,
@@ -71,7 +71,7 @@
       "betPts": 0,
       "hearts": 0,
       "perGame": {
-        "gier": {
+        "glocke": {
           "games": 1,
           "wins": 0,
           "last": 0,
@@ -94,7 +94,7 @@
       "betPts": 0,
       "hearts": 0,
       "perGame": {
-        "gier": {
+        "glocke": {
           "games": 1,
           "wins": 1,
           "last": 0,
@@ -102,7 +102,7 @@
           "betHits": 0,
           "betPts": 0
         },
-        "schnautz": {
+        "shithead": {
           "games": 1,
           "wins": 1,
           "last": 0,
@@ -117,7 +117,7 @@
   ],
   "show": {
     "of": 3,
-    "played": ["schnautz"],
+    "played": ["shithead"],
     "at": "finale",
     "wheel": [],
     "spin": 2,

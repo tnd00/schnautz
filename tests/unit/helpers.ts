@@ -783,3 +783,19 @@ export function endFindings(
   }
   return out;
 }
+
+/** Steckt in Namen und Zahlen, wenn ein Test prüft, dass nichts davon als HTML ankommt */
+export const BAD = '<img src=x onerror=alert(1)>';
+/** Felder, in denen immer ein Name steht */
+export const NAMES = new Set(['name', 'fn', 'tn', 'onName']);
+
+/** Rohe Namen erst nach der Regel, als kämen sie an ihr vorbei. Dazu die beiden Felder, die nur in ihrer Logart ein Name sind */
+export function rawNames(x: unknown, name: string, key = ''): unknown {
+  if (!x || typeof x !== 'object' || key === 'cosm') return x;
+  const o = x as Record<string, unknown>;
+  for (const k of Object.keys(o))
+    if (NAMES.has(k) || key === 'names' || (o.k === 'takeover' && k === 'from') || (o.k === 'kick' && k === 'out'))
+      o[k] = name;
+    else rawNames(o[k], name, k);
+  return o;
+}

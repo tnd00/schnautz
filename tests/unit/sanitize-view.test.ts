@@ -1,8 +1,9 @@
 /*
  * W55: Der Gast bereinigt jede Ansicht vom Gastgeber (sanitizeView in src/net/sanitize-view.ts), der Nachfolger den
- * übergebenen Stand (sanitizeState). HTML in einem Zahlenfeld wird zur Zahl, HTML in Namen verliert seine
- * Spitzklammern, unpassende Karten, Kennungen, Aufzählungen oder Spiele verwerfen. Danach enthält kein Teil des Tischs,
+ * übergebenen Stand (sanitizeState). HTML in einem Zahlenfeld wird zur Zahl, aus Namen fallen alle Zeichen (cleanName),
+ * unpassende Karten, Kennungen, Aufzählungen oder Spiele verwerfen. Danach enthält kein Teil des Tischs,
  * kein Ergebnisblatt, keine Bestenliste und kein Verlauf ein eingeschleustes Element, und nichts wirft. Ohne DOM.
+ * Die Anzeige verlässt sich nicht auf die Namensregel: Rohe Namen, die an ihr vorbeikämen, stehen maskiert da.
  */
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { act } from '../../src/game/actions';
@@ -33,9 +34,7 @@ import { glSheet } from '../../src/ui/glocke/sheet';
 import { raSheet } from '../../src/ui/raus/sheet';
 import { roSheet } from '../../src/ui/romme/sheet';
 import { specOf } from '../../src/ui/table/spec';
-import { PLAYABLE, playOut, rngF } from './helpers';
-
-const BAD = '<img src=x onerror=alert(1)>';
+import { BAD, NAMES, PLAYABLE, playOut, rawNames, rngF } from './helpers';
 
 // Die bunten Zeichen (sign.ts) sind echte <img>, deshalb sucht der Test nur das eingeschleuste Tag. Fest geladen,
 // sonst hängt es vom Zufall ab, ob das Stück vor dem Zeichnen da ist (lokal nie, in CI schon)
@@ -55,7 +54,6 @@ const SHEET: Record<GameKind, (v: View) => Sheet | null> = {
 };
 /** Diese Teile bereinigen andere (sanitizeRules, cosmFix, asEvening) */
 const SKIP = new Set(['rules', 'evening', 'cosm']);
-const NAMES = new Set(['name', 'fn', 'tn', 'onName']);
 const QUOTE = 'Tom" onclick="x';
 
 /** Jede Zahl wird HTML, dazu alle Namen, auch im Verlauf */
@@ -69,12 +67,25 @@ function poison(x: unknown, key = '', name = `${BAD}Tom`): unknown {
   return o;
 }
 
+/** Aus der Regel kommt höchstens noch das Wort „onerror“, ohne Klammer und ohne Gleichheitszeichen */
+const EVIL = /<img src=x|onerror=/;
+
+/** Die Anzeige maskiert selbst: weder ein Element noch ein Attribut, der Name steht trotzdem da */
+function masked(v: View): void {
+  const tag = html(rawNames(structuredClone(v), `${BAD}Tom`) as View);
+  for (const h of tag) expect(h).not.toContain('<img src=x');
+  expect(tag.join('')).toContain('&lt;img src=x');
+  const quote = html(rawNames(structuredClone(v), QUOTE) as View);
+  for (const h of quote) expect(h).not.toContain('" onclick');
+}
+
 const plain = (v: View): string =>
   JSON.stringify({ ...v, rules: null, evening: null, players: v.players.map((p) => ({ ...p, cosm: null })) });
 
 /** Alles, was aus einer Ansicht HTML wird. Wirft ein Teil, schlägt der Test fehl */
 function html(v: View): string[] {
-  App.me = v.me;
+  // Mit Ansicht tragen Platz und Ergebniszeile auch das Ziel für Würfe (aimAttrs)
+  Object.assign(App, { me: v.me, view: v });
   const spec = specOf(v.game);
   const sheet = SHEET[v.game](v);
   const center = spec.center(v);
@@ -116,17 +127,15 @@ function check(st: State): void {
   expect(plain(v)).toContain('<img');
   expect(sanitizeView(v)).toBe(true);
   expect(plain(v)).not.toMatch(/[<>]/);
-  for (const h of html(v)) expect(h).not.toMatch(/<img src=x|onerror/);
-  // Anführungszeichen bleiben im Namen, landen aber nur maskiert im HTML
-  const q = poisonAll(viewFor(st, 'a'), QUOTE);
-  expect(sanitizeView(q)).toBe(true);
-  for (const h of html(q)) expect(h).not.toContain('" onclick');
+  expect(v.players.map((p) => p.name)).toEqual(v.players.map(() => 'img srcx onerror'));
+  for (const h of html(v)) expect(h).not.toMatch(EVIL);
+  masked(v);
   // Der ganze Stand bei einer Übergabe genauso
   const s = poisonAll(st);
   s.host = 'a';
   expect(sanitizeState(s)).toBe(true);
   migrate(s);
-  for (const h of html(viewFor(s, 'a'))) expect(h).not.toMatch(/<img src=x|onerror/);
+  for (const h of html(viewFor(s, 'a'))) expect(h).not.toMatch(EVIL);
 }
 
 type Path = (string | number)[];
@@ -156,7 +165,7 @@ function* poisoned<T>(base: T): Generator<T> {
 }
 
 afterEach(() => {
-  App.me = '';
+  Object.assign(App, { me: '', view: null });
   PEEK.pid = null;
 });
 
@@ -186,19 +195,38 @@ describe('sanitizeView (W55)', () => {
         for (const v of poisoned(viewFor(snap, 'a'))) {
           if (!sanitizeView(v)) continue;
           drawn++;
-          for (const h of html(v)) expect(h).not.toMatch(/<img src=x|onerror/);
+          for (const h of html(v)) expect(h).not.toMatch(EVIL);
         }
         for (const s of poisoned(snap)) {
           s.host = 'a';
           if (!sanitizeState(s)) continue;
           drawn++;
           migrate(s);
-          for (const h of html(viewFor(s, 'a'))) expect(h).not.toMatch(/<img src=x|onerror/);
+          for (const h of html(viewFor(s, 'a'))) expect(h).not.toMatch(EVIL);
         }
       }
       expect(drawn).toBeGreaterThan(100);
     });
   }
+
+  it('Namen in jeder Zeile des Verlaufs, die in keiner Partie von selbst vorkommt, stehen maskiert da', () => {
+    const v = viewFor(table('schnautz'), 'a');
+    const line = { p: 'b', name: 'Tom' };
+    v.log = [
+      { ...line, n: 1, k: 'join' },
+      { ...line, n: 2, k: 'leave' },
+      { ...line, n: 3, k: 'takeover', from: 'Eva' },
+      { ...line, n: 4, k: 'kick', to: 'a', out: 'Eva' },
+      { ...line, n: 5, k: 'host', from: 'h', fn: 'Eva', why: 'leave' },
+      { ...line, n: 6, k: 'away' },
+      { ...line, n: 7, k: 'here' },
+      { ...line, n: 8, k: 'rematch', to: 'a', tn: 'Eva', c: 1 },
+    ];
+    masked(v);
+    // Jede der Zeilen zeigt den rohen Namen auch wirklich, sonst prüfte der Fall nichts
+    const raw = rawNames(structuredClone(v), `${BAD}Tom`) as View;
+    for (const e of raw.log) expect((logLine(raw, e) ?? []).join('|'), e.k).toContain('&lt;img src=x');
+  });
 
   it('verwirft falsche Aufzählungen und Karten im Verlauf', () => {
     const fresh = (game: GameKind, n = 40) => {

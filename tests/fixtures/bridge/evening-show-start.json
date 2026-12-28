@@ -106,6 +106,10 @@
       {
         "game": "glocke",
         "weight": 1
+      },
+      {
+        "game": "raus",
+        "weight": 1
       }
     ],
     "spin": 0,
