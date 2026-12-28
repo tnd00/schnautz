@@ -12,20 +12,21 @@ export { registerGuard };
 
 export type OpenCmd = 'toggle' | 'tables' | 'report' | 'quick';
 
-/** Offener Tisch an oder aus. Der Wächter meldet sich vorher an, sonst lehnt act das Einschalten ab. */
-function toggleOpen(): void {
+/** Offener Tisch an oder aus. Der Wächter meldet sich vorher an, sonst lehnt act das Einschalten ab. `stake`: um Coins (App) */
+function toggleOpen(stake?: number): void {
   const v = App.view;
   if (!v) return;
   if (App.role !== 'host') return void toast(OPEN_TEXT.hostOnly);
   registerGuard();
-  doAct({ type: 'rules', rules: { open: !v.rules.open } });
+  // Der Einsatz gehört in dieselbe Aktion, danach steht er fest (stake.fixed)
+  doAct({ type: 'rules', rules: { open: !v.rules.open, ...(stake ? { stake } : {}) } });
   if (!v.rules.open && App.view?.rules.open) toast(OPEN_TEXT.on);
 }
 
-export function run(k: OpenCmd): void {
+export function run(k: OpenCmd, stake?: number): void {
   switch (k) {
     case 'toggle':
-      return toggleOpen();
+      return toggleOpen(stake);
     case 'tables':
       return openTables();
     case 'report':

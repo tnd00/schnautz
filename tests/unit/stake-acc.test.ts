@@ -67,6 +67,22 @@ describe('W37 Einsatz', () => {
     expect(o.rules.stake).toBeUndefined();
   });
 
+  it('eine private Party geht um Coins auf: „Bereit“ fällt bei allen, ohne Konto beginnt nichts, zurück auf privat ohne', () => {
+    const st = newState('h', 'Host');
+    addPlayer(st, 'a', 'Anna');
+    setOpenGuard(guard);
+    for (const id of ['h', 'a']) expect(act(st, id, { type: 'ready' })).toBeNull();
+    expect(st.players.map((p) => p.ready)).toEqual([true, true]);
+    expect(act(st, 'h', { type: 'rules', rules: { open: true, stake: 100 } })).toBeNull();
+    expect(st.rules.stake).toBe(100);
+    expect(st.players.map((p) => p.ready)).toEqual([false, false]);
+    expect(codeOf(act(st, 'a', { type: 'ready' }))).toBe('stake.noAcc');
+    expect(codeOf(act(st, 'h', { type: 'start' }))).toBe('stake.noAcc');
+    expect(st.phase).toBe('lobby');
+    expect(act(st, 'h', { type: 'rules', rules: { open: false } })).toBeNull();
+    expect(st.rules.stake).toBeUndefined();
+  });
+
   it('migrate wirft krumme Einsätze und Einsätze ohne offenen Tisch weg', () => {
     const st = openTable(400);
     st.rules.stake = 401;

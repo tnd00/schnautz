@@ -293,6 +293,24 @@ describe('Offen schalten (open)', () => {
     await vi.waitFor(() => expect(st.rules.open).toBe(false));
   });
 
+  it('mit `stake` geht die Party um Coins auf, ein krummer Einsatz öffnet nichts', async () => {
+    const st = await table('h', [{ id: 'h', name: 'Tina', bot: false }]);
+    for (const c of [
+      { t: 'open', on: true, stake: 150 },
+      { t: 'open', on: true, stake: '100' },
+      { t: 'open', on: false, stake: 100 },
+    ]) {
+      posted = [];
+      br.frame.send(br.asCommand(c)!);
+      expect(errors()).toEqual([{ ...load('nachricht-error-stake.json'), op: 'open' }]);
+    }
+    await flush();
+    expect(st.rules.open).toBe(false);
+    br.frame.send(br.asCommand({ t: 'open', on: true, stake: 100 })!);
+    await vi.waitFor(() => expect(st.rules.open).toBe(true));
+    expect(st.rules.stake).toBe(100);
+  });
+
   it('Namen, die nicht passen, kommen als error mit open.names', async () => {
     // Der echte Wächter (src/open/guard.ts) mit dem Namensfilter für offene Tische
     const st = await table('h', [

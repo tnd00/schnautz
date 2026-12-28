@@ -150,7 +150,8 @@ export type BridgeCommand =
   | { t: 'lang'; lang: string }
   /** W100: `why` geht ohne Rückfrage, der Server hat das Setzen abgelehnt. Der Gastgeber übergibt geordnet */
   | { t: 'leave'; why?: 'stake' }
-  | { t: 'open'; on: boolean }
+  /** `stake` (aus STAKES) nur mit `on: true`: Eine private Party geht auf und spielt ab dann um Coins */
+  | { t: 'open'; on: boolean; stake?: number }
   | { t: 'sheet'; name: string }
   | { t: 'hallMusic'; on: boolean }
   /** W77: Musik pausieren, solange die App ein Stück vorspielt */
@@ -838,7 +839,10 @@ export function asCommand(x: unknown): BridgeCommand | null {
     case 'leave':
       return o.why === 'stake' ? { t: 'leave', why: 'stake' } : { t: 'leave' };
     case 'open':
-      return typeof o.on === 'boolean' ? { t: 'open', on: o.on } : null;
+      // `stake` wie bei host erst beim Ausführen geprüft
+      return typeof o.on === 'boolean'
+        ? { t: 'open', on: o.on, ...(o.stake != null ? { stake: o.stake as number } : {}) }
+        : null;
     case 'shake':
       if (o.phase === 'start') return { t: 'shake', phase: 'start', ...(o.finger === true ? { finger: true } : {}) };
       return o.phase === 'end' || o.phase === 'stop' ? { t: 'shake', phase: o.phase } : null;
@@ -1670,10 +1674,12 @@ export const frame = {
         return askOut();
       }
       case 'open':
+        if (c.stake !== undefined && (!c.on || !STAKES.includes(c.stake)))
+          return post({ e: 'error', op: 'open', code: 'stake.invalid', text: BRIDGE_TEXT.stakeInvalid });
         if (c.on === !!App.view?.rules.open) return poke();
         // Wie der Knopf „Offener Tisch“ in der Lobby: Wächter anmelden, dann rules, Ablehnungen kommen als error
         mine('open', 'rules');
-        return openCmd('toggle');
+        return openCmd('toggle', c.stake);
       case 'sheet':
         return openSheet(c.name);
       case 'duck':
