@@ -12,14 +12,20 @@ const ac = {
   createBufferSource: node,
   decodeAudioData: () => Promise.resolve({}),
 };
-const { revive, dlog, geraet } = vi.hoisted(() => ({ revive: vi.fn(), dlog: vi.fn(), geraet: { app: true } }));
+const { revive, dlog, geraet, pause } = vi.hoisted(() => ({
+  revive: vi.fn(),
+  dlog: vi.fn(),
+  geraet: { app: true, lief: true },
+  pause: { on: false },
+}));
 
 vi.mock('../../src/ui/sound', () => ({
-  audio: () => ac,
+  audio: () => (ac.state === 'running' ? ac : null),
+  onceRan: () => (geraet.lief ? ac : null),
   master: () => ({}),
   MUSIC_FAV: { piece: '' },
   MUSIC_HALL: { on: false },
-  MUSIC_PAUSE: { on: false },
+  MUSIC_PAUSE: pause,
   revive,
   sfx: vi.fn(),
   sfxCount: () => 0,
@@ -38,7 +44,9 @@ beforeEach(() => {
   vi.useFakeTimers();
   revive.mockClear();
   dlog.mockClear();
-  geraet.app = true;
+  Object.assign(geraet, { app: true, lief: true });
+  pause.on = false;
+  ac.state = 'running';
   vi.stubGlobal('document', {
     hidden: false,
     addEventListener: () => undefined,
@@ -80,16 +88,70 @@ it('läuft die Uhr, fasst sie nichts an, steht sie, kommt ein Versuch je Prüfun
   expect(revive).toHaveBeenCalledTimes(ruhig + 1);
 });
 
-it('schweigt die Musik mit Absicht oder ist es der Browser, passiert nichts', async () => {
-  const { App } = await import('../../src/ui/app');
+it('meldet iOS eine Unterbrechung, kommt die Musik von allein zurück', async () => {
+  const { musicStatus, sync } = await import('../../src/ui/music');
+  sync();
+  warte(20, true);
+  // Anruf: Der Kontext heißt nicht mehr running, onstatechange ruft sync
+  ac.state = 'interrupted';
+  sync();
+  expect(musicStatus().want).toBe('');
+  // Die ersten zwei Versuche gehen ins Leere, der dritte klappt
+  revive.mockImplementation(() => {
+    if (revive.mock.calls.length < 3) return;
+    ac.state = 'running';
+    sync();
+  });
+  warte(5);
+  expect(revive).toHaveBeenCalledTimes(1);
+  warte(25);
+  expect(revive).toHaveBeenCalledTimes(3);
+  expect(musicStatus().want).toBe('lobby');
+  warte(60, true);
+  expect(revive).toHaveBeenCalledTimes(3);
+  revive.mockReset();
+});
+
+it('bleibt der Kontext nach dem Anhalten stehen (suspended), gibt es weitere Versuche', async () => {
   const { sync } = await import('../../src/ui/music');
   sync();
+  warte(20, true);
+  // Die Uhr steht, der Versuch hält ihn an und bekommt ihn nicht wieder zum Laufen
+  revive.mockImplementation(() => {
+    ac.state = 'suspended';
+    sync();
+  });
+  warte(9);
+  expect(revive).toHaveBeenCalledTimes(1);
+  warte(10);
+  expect(revive).toHaveBeenCalledTimes(2);
+  revive.mockReset();
+});
+
+it('schweigt die Musik mit Absicht, lief noch nie Ton oder ist es der Browser, passiert nichts', async () => {
+  const { App } = await import('../../src/ui/app');
+  const { sync } = await import('../../src/ui/music');
+  ac.state = 'suspended';
+  const ruhe = (): void => {
+    sync();
+    warte(300);
+    expect(revive).not.toHaveBeenCalled();
+  };
   App.muted = true;
-  sync();
-  warte(300);
+  ruhe();
   App.muted = false;
+  // Die App spielt ein Stück vor oder zeigt ein Video
+  pause.on = true;
+  ruhe();
+  pause.on = false;
+  geraet.lief = false;
+  ruhe();
+  geraet.lief = true;
   geraet.app = false;
+  ruhe();
+  // Gegenprobe: Ohne einen dieser Gründe käme ein Versuch
+  geraet.app = true;
   sync();
-  warte(300);
-  expect(revive).not.toHaveBeenCalled();
+  warte(5);
+  expect(revive).toHaveBeenCalledTimes(1);
 });

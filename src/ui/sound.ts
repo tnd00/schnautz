@@ -175,6 +175,9 @@ export function audio(): AudioContext | null {
   return AC && AC.state === 'running' ? AC : null;
 }
 
+/** Der Kontext in jedem Zustand, wenn er schon einmal lief. Vor dem ersten Ton null, da fehlt noch ein Tipp */
+export const onceRan = (): AudioContext | null => (AC && (AC.state === 'running' || AC.currentTime > 0) ? AC : null);
+
 /** Kontext existiert, läuft aber nicht (meist fehlt am Handy noch ein Tipp). */
 export function audioLocked(): boolean {
   return !AC || AC.state !== 'running';

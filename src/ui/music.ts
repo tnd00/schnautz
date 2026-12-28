@@ -25,7 +25,18 @@ import { $ } from './dom';
 import { prefs } from './prefs';
 import { type GameUI, lazyUI } from './game-ui';
 import { nextSwitch, where as at } from './playlist';
-import { audio, master, MUSIC_FAV, MUSIC_HALL, MUSIC_PAUSE, revive, sfx, sfxCount, unlockAudio } from './sound';
+import {
+  audio,
+  master,
+  MUSIC_FAV,
+  MUSIC_HALL,
+  MUSIC_PAUSE,
+  onceRan,
+  revive,
+  sfx,
+  sfxCount,
+  unlockAudio,
+} from './sound';
 import { dlog } from './devlog';
 import { isApp } from './native';
 import { screenNow } from './screens';
@@ -285,23 +296,26 @@ const level = (t: Track): number =>
 const WATCH_MS = 4000;
 const WATCH_MAX = 60_000;
 let watching: ReturnType<typeof setTimeout> | undefined;
+/** Musik soll laufen, egal ob der Kontext gerade mitmacht. `want` ist dagegen leer, solange er nicht läuft */
+let due = false;
 
 /**
  * App (N1): Den Stummschalter meldet iOS nicht, und nach ihm oder einem Anruf stand die Musik, bis jemand tippte.
- * Solange sie laufen soll, wirft das hier eine stehende Uhr von selbst wieder an, je Prüfung höchstens einmal
+ * Solange sie laufen soll, wirft das hier den Kontext von selbst wieder an, je Prüfung höchstens einmal: wenn er
+ * unterbrochen ist und wenn er angeblich läuft, seine Uhr aber steht
  */
 function watch(gap = WATCH_MS, last = -1): void {
-  if (watching || !isApp()) return;
+  if (watching || !due || !isApp()) return;
   watching = setTimeout(() => {
     watching = undefined;
-    const ac = audio();
-    if (!want || !ac) return;
-    const steht = ac.currentTime === last;
-    if (steht) {
-      dlog('audio', `Musik steht (${ac.state}), neuer Versuch`);
-      revive();
-    }
+    const ac = onceRan();
+    if (!due || !ac) return;
+    const steht = ac.state !== 'running' || ac.currentTime === last;
+    // Erst die nächste Prüfung stellen, sonst setzt ein sync aus dem Versuch heraus den Abstand zurück
     watch(steht ? Math.min(gap * 2, WATCH_MAX) : WATCH_MS, ac.currentTime);
+    if (!steht) return;
+    dlog('audio', `Musik steht (${ac.state}), neuer Versuch`);
+    revive();
   }, gap);
 }
 
@@ -331,11 +345,12 @@ export function sync(): void {
     READY.delete(k);
   }
   // W77: Pause der App blendet aus, fadeOut merkt die Stelle (POS)
-  want = ac && !App.muted && !document.hidden && !MUSIC_PAUSE.on ? track : '';
+  due = !!track && !App.muted && !document.hidden && !MUSIC_PAUSE.on;
+  want = ac && due ? track : '';
+  watch();
   // Tisch verlassen: Tischmusik sofort aus
   const leave = cur?.track === 'table' && want !== 'table';
   if (!want || !ac) return fadeOut(leave);
-  watch();
   // Läuft schon im selben Kontext: nur die Lautstärke nachführen (Regler, Jingle vorbei, Zeremonie vorbei)
   if (cur?.track === want && cur.key === list(want).join() && cur.g.context === ac) {
     // Leiser werden geht schnell, lauter weich
