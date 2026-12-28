@@ -35,7 +35,7 @@
       {
         "title": "Worum es geht",
         "paragraphs": [
-          "Würfeln, laufen und alle ärgern, die im Weg stehen.",
+          "Würfeln, laufen und alle nerven, die im Weg stehen.",
           "Bring alle deine Figuren ums Brett herum nach Hause. Wer unterwegs auf deinem Feld landet, wirft dich raus. Du darfst das natürlich auch.",
           "Gespielt wird mit 2 bis 8 Leuten, an offenen Tischen mit höchstens 6."
         ]
@@ -53,7 +53,7 @@
         "jump": "Start",
         "paragraphs": [
           "Eine Figur steht zu Beginn schon auf deinem Tor, die anderen warten. Mit einer Sechs kommt die nächste raus.",
-          "Würfelst du eine Sechs und wartet noch eine Figur, muss sie raus. Danach muss sie dein Tor räumen, sobald sie kann.",
+          "Würfelst du eine Sechs und wartet noch eine Figur, muss sie raus. Solange noch eine wartet, musst du dein Tor räumen, sobald es geht.",
           "Steht keine Figur auf der Bahn und geht im Ziel nichts mehr, hast du drei Würfe."
         ]
       },
@@ -86,6 +86,7 @@
         "jump": "Ende",
         "paragraphs": [
           "Wer zuerst alle Figuren im Ziel hat, gewinnt und bekommt die Krone 👑. Damit ist die Partie vorbei.",
+          "Nach 200 Runden ist auf jeden Fall Schluss. Dann gewinnt, wer am weitesten gekommen ist.",
           "Bei den anderen zählt, wie weit ihre Figuren gekommen sind. Wer am wenigsten geschafft hat, ist der Stubenhocker. Teilen sich mehrere den letzten Platz, gibt es keinen."
         ]
       },

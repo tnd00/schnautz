@@ -17,6 +17,10 @@ import { sanitizeView } from '../../src/net/sanitize-view';
 import { gameSettingsDoc } from '../../src/ui/render/gamesettings-doc';
 import { bodyHTML } from '../../src/ui/render/gamesettings-sheet';
 import { rulesDoc } from '../../src/ui/render/rules-doc';
+import games from '../../src/content/games.json' with { type: 'json' };
+import gamesEn from '../../src/content/games.en.json' with { type: 'json' };
+import taunts from '../../src/content/taunts/raus.json' with { type: 'json' };
+import tauntsEn from '../../src/content/taunts/raus.en.json' with { type: 'json' };
 import { rngF } from './helpers';
 
 const COINS = { open: true, stake: 100 } as const;
@@ -236,6 +240,11 @@ describe('Momente', () => {
 it('die Anleitung nennt den halben Weg ab derselben Zahl wie die Regeln', () => {
   expect(RA_FULL).toBe(4);
   expect(JSON.stringify(rulesDoc('raus', null))).toMatch(/Bis zu viert .* ab fünf Leuten/);
+});
+
+it('nichts am Spiel klingt nach der bekannten Marke', () => {
+  const texte = [rulesDoc('raus', null), taunts, tauntsEn, games.raus, gamesEn.raus].map((x) => JSON.stringify(x));
+  for (const t of texte) expect(t).not.toMatch(/ärger|annoy|mensch|pachisi|parcheesi|sorry/i);
 });
 
 it('Abbruch: Wer weiter ist, steht vorn', () => {

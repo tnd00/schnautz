@@ -7,7 +7,8 @@
 import { describe, expect, it } from 'vitest';
 import type { BotLevel } from '../../src/bots/config';
 import { botRaus } from '../../src/bots/raus';
-import { RA_BRAKE, raFeld, raMoves, raRules, raWhyNot } from '../../src/game/raus';
+import { RA_BRAKE } from '../../src/game/constants';
+import { raFeld, raMoves, raRules, raWhyNot } from '../../src/game/raus';
 import type { RaRules } from '../../src/game/raus-typen';
 import type { State, View } from '../../src/game/types';
 import { wuerfel } from './gier-tisch';

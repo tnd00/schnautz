@@ -181,6 +181,8 @@ export const GI_BRAKE = 25;
  * lange ist die Reihe leer, bevor neue Karten kommen, und so lange liegt eine Sonderkarte ohne Wahl in der Mitte
  */
 export const GI_SHOW = { hold: 1100, gone: 450, card: 800 } as const;
+/** Rausschmiss, Regel 15: Nach so vielen Runden wird gezählt */
+export const RA_BRAKE = 200;
 /** Rausschmiss: ein Wurf, je Feld beim Laufen, ein Rauswurf, Luft zwischen zwei Würfen beim Anwürfeln (raShowMs) */
 export const RA_SHOW = { roll: 1100, step: 150, kick: 900, open: 700 } as const;
 /** Durak mit „Schummeln“: so lange liegt ein fertiger Angriff noch zum Hinsehen, immer, sonst verriete es den Betrug */

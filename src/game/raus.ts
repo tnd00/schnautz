@@ -3,7 +3,7 @@
  * docs/spiele/laufspiel/plan.md im Swift-Repo. Der Zufall wird genau einmal je Wurf gefragt und einmal beim Start.
  */
 import { rnd } from './cards';
-import { DEFAULT_RULES, MAX_SEATS, MIN_SEATS } from './constants';
+import { DEFAULT_RULES, MAX_SEATS, MIN_SEATS, RA_BRAKE } from './constants';
 import { setReign } from './games';
 import type { GameLogic } from './lazy-games';
 import type { RaAction, RaHit, RaMove, RaRules, RaState } from './raus-typen';
@@ -16,8 +16,6 @@ import type { ActResult, PaFling, Rng, State, Table } from './types';
 export const RA_LEN: Readonly<Record<number, number>> = { 2: 16, 3: 12, 4: 10, 5: 8, 6: 7, 7: 6, 8: 6 };
 /** Bis zu so vielen Leuten läuft jede Figur ganz herum, darüber liegt das Ziel gegenüber */
 export const RA_FULL = 4;
-/** Regel 15: Nach so vielen Runden wird gezählt */
-export const RA_BRAKE = 200;
 /** Regel 9: So viele Würfe hat, wer nichts zum Ziehen hat */
 export const RA_TRIES = 3;
 

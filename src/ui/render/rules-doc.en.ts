@@ -40,6 +40,7 @@ import {
   PA_ROLLS,
   PA_SERVED,
   PA_SHORT,
+  RA_BRAKE,
   SC_AUTO_ONE,
   SC_CAPS,
   SH_TWO_DECKS,
@@ -255,7 +256,7 @@ type Secs = (RulesSection | null)[];
 const LIKE: Partial<Record<GameKind, string>> = {
   gier: "If you know blackjack, you're in.",
   glocke: 'Eyes open, finger on the bell.',
-  raus: 'Roll, run and annoy everyone who gets in your way.',
+  raus: 'Roll, run and bug everyone who gets in your way.',
 };
 
 function sectionsOf(g: GameKind, r: Rules): Secs {
@@ -1148,7 +1149,7 @@ function rulesRaus(r: Rules): Secs {
       R.sechs
         ? 'At the start all pieces wait. It takes a six to bring one out onto your gate.'
         : 'One piece already stands on your gate at the start, the others wait. A six brings out the next one.',
-      'If you roll a six and a piece is still waiting, it has to come out. After that it has to clear your gate as soon as it can.',
+      'If you roll a six and a piece is still waiting, it has to come out. As long as another one is waiting, you have to clear your gate as soon as you can.',
       'If none of your pieces is on the track and nothing can move at home, you get three rolls.',
     ),
     jsec(
@@ -1164,7 +1165,7 @@ function rulesRaus(r: Rules): Secs {
         ? "If you land exactly on someone else's piece, it gets kicked out. It lands on the last free gate behind it, or back at the start if there is none."
         : "If you land exactly on someone else's piece, it gets kicked out and has to start all over again.",
       zwang
-        ? 'You have to kick. If you can kick someone out, you must.'
+        ? 'You have to kick. If you can kick someone out, you must. Only a piece that has to come out or clear your gate goes first.'
         : "You may kick someone out, but you don't have to.",
     ),
     jsec(
@@ -1179,6 +1180,7 @@ function rulesRaus(r: Rules): Secs {
       'The end',
       'Who wins',
       'Whoever gets all their pieces home first wins and gets the crown 👑. That ends the game.',
+      `After ${RA_BRAKE} rounds it is over in any case. Then whoever got the furthest wins.`,
       `For everyone else it counts how far their pieces got. Whoever got the least far is the ${LOSER_NAME.raus}. If several people share last place, there is none.`,
     ),
     sec('The AI', "The AI doesn't cheat. It doesn't know the next roll either."),
