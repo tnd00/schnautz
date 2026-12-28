@@ -18,6 +18,7 @@ export const CHANGELOG: readonly Release[] = [
           'Greedy Guts, Ding Dong Ditch, Rummy and Last Card now put the winner up in big letters. Last place keeps its title and the teasing, just smaller.',
           'In Durak and Shithead the loser is still the star of the show. If you won, it now says so anyway.',
           'If you go under in the same round in Thirty-One, you now share the place in the results too.',
+          'In the app, the AI in Shock and Greedy Guts now saves its teasing until the outcome is actually on screen. In return, the result comes up faster.',
         ],
       },
       {
