@@ -233,6 +233,21 @@ describe('Einzelne Lagen', () => {
     expect(film.schritte[1]).not.toHaveProperty('gross');
   });
 
+  // Dieselbe Lage wie „wahl“ in tests/e2e/raus.spec.ts (VOLL), zum Vergleich mit dem Bild vom Web-Tisch
+  it.each([
+    ['acht', 3],
+    ['vier8', 4],
+  ])('volles Brett %s: die Eins trifft die Figur direkt vor meiner', (name, figs) => {
+    const st = tisch(8, { figs });
+    const { ids, W } = ra(st);
+    const voll = [[2, 8], [3, W + 2], [4, W + 1, W + 2], [1], [2, W], [5], [3, W + 1], [4, -1, W + 2]];
+    stell(st, Object.fromEntries(ids.map((id, q) => [id, Array.from({ length: figs }, (_, k) => voll[q][k] ?? -1)])));
+    wirf(st, 1);
+    const { s } = bild(st, 'h', `${name}-kreuz`);
+    expect(fig(s, 'h:f1').zug).toEqual({ nach: 'ring:9', weg: ['ring:9'], raus: 'p1:f0' });
+    expect(fig(s, 'p1:f0').ort).toBe('ring:9');
+  });
+
   it('gedreht: Für p1 liegt dessen Tor unten, wer zuschaut, sieht es wie die erste Person', () => {
     const st = tisch(4);
     stell(st, { h: [3, -1, -1], p1: [0, -1, -1] });
