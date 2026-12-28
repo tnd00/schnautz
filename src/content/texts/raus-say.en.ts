@@ -30,6 +30,17 @@ export const RA_LINE = {
   over: "We'll know who wins in a moment.",
 };
 
+export const RA_SAY = {
+  begins: { text: 'starts', mine: 'start' },
+  tied: 'Tied! The highest rolls go again.',
+  nothing: { text: "can't move", mine: "can't move" },
+  home: { text: 'brings a piece home', mine: 'bring a piece home' },
+  out: 'Kicked out!',
+  kicks: (from: string | null, to: string | null): string =>
+    `${from === null ? 'You kick' : `${from} kicks`} ${to ?? 'you'} out.`,
+  brake: 'This is taking too long. Now it counts who got the furthest.',
+};
+
 export const RA_SHEET = {
   loser: (name: string, me: boolean): string => (me ? "You're the Homebody!" : `${name} is the Homebody!`),
 };

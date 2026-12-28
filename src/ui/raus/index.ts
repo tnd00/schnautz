@@ -17,6 +17,7 @@ import { shitheadCeremony } from '../ceremony';
 import { registerUI } from '../game-ui';
 import { raPlan } from './ceremony';
 import { raShake, raTap } from './input';
+import { raKlang, raSays } from './say';
 import { raSheet } from './sheet';
 import { raSpecBase, raStatus } from './table';
 
@@ -31,6 +32,8 @@ void loadLines('raus').catch(() => {});
 registerUI('raus', {
   spec: { ...raSpecBase, status: raStatus, sheet: raSheet },
   effect: (c, e) => {
+    raKlang(c, e);
+    raSays(c, e);
     if (e.k === 'raend' && c.prev.phase !== 'over' && c.v.phase === 'over' && e.p) shitheadCeremony(c.v, e);
   },
   plan: raPlan,

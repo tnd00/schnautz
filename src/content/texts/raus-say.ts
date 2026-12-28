@@ -36,6 +36,18 @@ export const RA_LINE = {
   over: 'Gleich steht fest, wer gewinnt.',
 };
 
+/** Meldungen am Tisch. Namen als null heißen: ich */
+export const RA_SAY = {
+  begins: { text: 'fängt an', mine: 'fängst an' },
+  tied: 'Gleichstand! Die Höchsten werfen noch einmal.',
+  nothing: { text: 'kann nicht ziehen', mine: 'kannst nicht ziehen' },
+  home: { text: 'bringt eine Figur ins Ziel', mine: 'bringst eine Figur ins Ziel' },
+  out: 'Rausschmiss!',
+  kicks: (from: string | null, to: string | null): string =>
+    `${from === null ? 'Du wirfst' : `${from} wirft`} ${to ?? 'dich'} raus.`,
+  brake: 'Das dauert zu lange. Jetzt zählt, wer am weitesten gekommen ist.',
+};
+
 export const RA_SHEET = {
   loser: (name: string, me: boolean): string => (me ? 'Du bist der Stubenhocker!' : `${name} ist der Stubenhocker!`),
 };
