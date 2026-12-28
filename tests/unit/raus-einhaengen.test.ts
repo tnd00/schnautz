@@ -8,12 +8,15 @@ import { AFK_LIMIT, clockTurn, countTimeout, raShowMs } from '../../src/game/clo
 import { RA_SHOW } from '../../src/game/constants';
 import { openRulesReject, ruleTags } from '../../src/game/games';
 import { countMomente, newMomente } from '../../src/game/momente';
-import { raMoves, raOf, raRules } from '../../src/game/raus';
+import { RA_FULL, raMoves, raOf, raRules } from '../../src/game/raus';
 import { abortRanking } from '../../src/game/abort';
 import { addLog, addPlayer, newState, sanitizeRules } from '../../src/game/state';
 import type { LogEntry, Rules, State } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
 import { sanitizeView } from '../../src/net/sanitize-view';
+import { gameSettingsDoc } from '../../src/ui/render/gamesettings-doc';
+import { bodyHTML } from '../../src/ui/render/gamesettings-sheet';
+import { rulesDoc } from '../../src/ui/render/rules-doc';
 import { rngF } from './helpers';
 
 const COINS = { open: true, stake: 100 } as const;
@@ -62,6 +65,18 @@ describe('Regeln', () => {
     expect(alle.ra).toMatchObject({ haus: true, tor: true, sechs: true });
     expect(regeln({ open: true }, alle).ra).toMatchObject({ haus: false, tor: false, sechs: false });
   });
+});
+
+it('der Schalter ist um Coins gesperrt und nennt den Grund, sonst nicht', () => {
+  const st = newState('h', 'Mia');
+  act(st, 'h', { type: 'game', game: 'raus' }, rngF(1));
+  const zwang = () => gameSettingsDoc(viewFor(st, 'h')).items.find((i) => i.key === 'ra.zwang');
+  expect(zwang()).toMatchObject({ value: false });
+  expect(zwang()?.locked).toBeUndefined();
+  st.rules = regeln(COINS, st.rules);
+  expect(zwang()).toMatchObject({ value: true, locked: expect.stringContaining('Coins') });
+  expect(gameSettingsDoc(viewFor(st, 'h')).reset).toEqual({});
+  expect(bodyHTML(st.rules, 'raus', true, false)).toMatch(/data-rarule="zwang" checked disabled/);
 });
 
 describe('Gast prüft die Ansicht', () => {
@@ -216,6 +231,11 @@ describe('Momente', () => {
       ]),
     ).toEqual({ tuer: 1 });
   });
+});
+
+it('die Anleitung nennt den halben Weg ab derselben Zahl wie die Regeln', () => {
+  expect(RA_FULL).toBe(4);
+  expect(JSON.stringify(rulesDoc('raus', null))).toMatch(/Bis zu viert .* ab fünf Leuten/);
 });
 
 it('Abbruch: Wer weiter ist, steht vorn', () => {

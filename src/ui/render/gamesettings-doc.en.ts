@@ -250,6 +250,7 @@ function itemsOf(r: Rules, g: GameKind): GameSettingsItem[] {
       text: d.sub,
       kind: 'toggle',
       value: d.on,
+      ...(d.lock ? { locked: d.lock } : {}),
     })),
     {
       key: 'turnSecs',
@@ -271,7 +272,8 @@ function resetOf(r: Rules, g: GameKind): Record<string, Value> {
     if (d && typeof d === 'object') {
       const now = (cur[k] ?? DEFAULT_RULES[k as keyof Rules]) as Record<string, unknown>;
       for (const [sk, sd] of Object.entries(d as unknown as Record<string, Value>))
-        if (now[sk] !== sd) out[`${k}.${sk}`] = sd;
+        // Fixed with coins at stake, nothing to reset
+        if (now[sk] !== sd && !(r.stake && k === 'ra' && sk === 'zwang')) out[`${k}.${sk}`] = sd;
     } else if (cur[k] !== d) out[k] = d as Value;
   }
   return out;

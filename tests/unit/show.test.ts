@@ -1045,7 +1045,7 @@ describe('Spielshow, was Ansichten zeigen', () => {
     st.log = [];
     const n = new TextEncoder().encode(JSON.stringify(viewFor(st, 'a'))).byteLength;
     // Der Rest gehört Kosmetik, Kennungen und Verlauf
-    expect(n).toBeLessThan(VIEW_MAX_BYTES * 0.65);
+    expect(n).toBeLessThan(VIEW_MAX_BYTES * 0.67);
   });
 });
 

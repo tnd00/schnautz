@@ -102,8 +102,8 @@ describe('Nachrichtengröße', () => {
       expect(v.evening?.rows).toHaveLength(EVENING_ROWS);
       expect(Object.keys(v.evening?.hearts ?? {})).toHaveLength(8);
       // Seit 2.33 stehen 16 Zusatzregeln mehr in den Regeln (rund 200 Bytes), seit 2.34 Regeln und Bilanz von Schocken,
-      // seit 2.35 die von Rommé, danach die von Mau-Mau, Gier und Klingelstreich (je rund 400 Bytes). Für den Verlauf bleibt gut ein Drittel
-      expect(bytes({ ...v, log: [] })).toBeLessThan(9400);
+      // seit 2.35 die von Rommé, danach die von Mau-Mau, Gier, Klingelstreich und Rausschmiss (je rund 400 Bytes). Für den Verlauf bleibt ein Drittel
+      expect(bytes({ ...v, log: [] })).toBeLessThan(9900);
       act(st, 'h', { type: 'start' }, rngF(1));
       expect(viewFor(st, 'h').evening).toBeUndefined();
     }
@@ -119,8 +119,8 @@ describe('Nachrichtengröße', () => {
   it('kürzt den Verlauf von vorn, bis die Ansicht passt', () => {
     const st = fullTable('schnautz', 4);
     for (let i = 0; i < 80; i++) act(st, 'h', { type: 'chat', text: '🎉'.repeat(120) });
-    const v = fitView(viewFor(st, 'h'), 9000);
-    expect(bytes(v)).toBeLessThanOrEqual(9000);
+    const v = fitView(viewFor(st, 'h'), 10_000);
+    expect(bytes(v)).toBeLessThanOrEqual(10_000);
     expect(v.log[v.log.length - 1].n).toBe(st.n);
     expect(v.log.length).toBeLessThan(80);
   });
@@ -187,8 +187,8 @@ describe('Nachrichtengröße', () => {
     expect(raw).toBeGreaterThan(PEER_LIMIT);
     expect(sent).toBeLessThanOrEqual(VIEW_MAX_BYTES + 20);
     expect(sent).toBeLessThan(PEER_LIMIT);
-    // Ohne Verlauf bleibt die Ansicht klein, damit für den Verlauf immer genug Platz ist (Mau-Mau: 100 Bytes Regeln, Gier: 30)
-    expect(rest).toBeLessThan(6130);
+    // Ohne Verlauf bleibt die Ansicht klein, damit für den Verlauf immer genug Platz ist (Mau-Mau: 100 Bytes Regeln, Gier: 30, Rausschmiss: 70)
+    expect(rest).toBeLessThan(6200);
   });
 });
 

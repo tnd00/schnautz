@@ -1133,7 +1133,7 @@ function rulesRaus(r: Rules): Secs {
   return [
     sec(
       "What it's about",
-      'Take all your pieces once around the board and bring them home. Anyone who lands on your space kicks you out. Of course you can do that too.',
+      'Take all your pieces around the board and bring them home. Anyone who lands on your space kicks you out. Of course you can do that too.',
       `You play with ${MIN_SEATS} to ${MAX_SEATS.raus} people, at open tables with ${OPEN_SEATS_MAX} at most.`,
     ),
     jsec(
@@ -1148,7 +1148,7 @@ function rulesRaus(r: Rules): Secs {
       R.sechs
         ? 'At the start all pieces wait. It takes a six to bring one out onto your gate.'
         : 'One piece already stands on your gate at the start, the others wait. A six brings out the next one.',
-      'If you roll a six and someone is still waiting, a new piece has to come out. After that it has to clear your gate as soon as it can.',
+      'If you roll a six and a piece is still waiting, it has to come out. After that it has to clear your gate as soon as it can.',
       'If none of your pieces is on the track and nothing can move at home, you get three rolls.',
     ),
     jsec(
@@ -1170,7 +1170,7 @@ function rulesRaus(r: Rules): Secs {
     jsec(
       'Home',
       'Heading home',
-      'After one full lap you turn off into your home. You only get in with the exact number, and once inside you are safe.',
+      'With up to four people you go all the way around, from five people on your home is across from your gate. You only get in with the exact number, and once inside you are safe.',
       R.haus
         ? 'Nobody overtakes at home. So move your pieces in as far as you can.'
         : 'At home you can overtake your own pieces and still move up.',

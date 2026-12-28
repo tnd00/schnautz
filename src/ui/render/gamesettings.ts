@@ -92,6 +92,8 @@ export type RuleDef = {
   sub: string;
   /** Satz für die Karte „Sonderregeln“, wenn die Regel abgeschaltet ist und der Untertitel beide Fälle nennt */
   off?: string;
+  /** Fest an diesem Tisch, mit dem Grund */
+  lock?: string;
 };
 
 export function ruleDefs(r: Rules, g: GameKind): RuleDef[] {
@@ -454,6 +456,7 @@ export function ruleDefs(r: Rules, g: GameKind): RuleDef[] {
         def: DEFAULT_RULES.ra[key],
         label,
         sub,
+        ...(key === 'zwang' && r.stake ? { lock: 'Um Coins ist Rauswerfen immer Pflicht.' } : {}),
       });
       return [
         t('zwang', 'Rauswerfen ist Pflicht', 'Wer jemanden rauswerfen kann, muss. Um Coins gilt das immer'),

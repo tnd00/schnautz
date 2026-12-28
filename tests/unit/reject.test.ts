@@ -58,7 +58,7 @@ describe('Codeliste', () => {
       expect(e).toMatch(
         /^(?:any|seat|net|open|sh|dk|cb|sz|pa|sc|ro|mm|gi|gl|ra|bet|host|vote|chat|heart|stake|acc|show)\.[a-z][A-Za-z]+$/,
       );
-    expect(REJECT_CODES.length).toBe(250);
+    expect(REJECT_CODES.length).toBe(263);
   });
 
   it('erkennt Codes und Ablehnungen', () => {
@@ -488,7 +488,7 @@ function everyAction(st: State, pid: string, rng: Rng): Action[] {
     { type: 'glflip' },
     { type: 'raroll' },
     { type: 'rashake' },
-    { type: 'ramove', i: n(5) },
+    ...[0, 1, 2, 3, 4].map((i): Action => ({ type: 'ramove', i })),
     { type: 'ramove', i: 0, t: (st.ra?.t ?? 0) - 1 },
     { type: 'rago', t: st.ra?.t ?? 0 },
     { type: 'glhit', bild: st.gl?.t ?? 0 },

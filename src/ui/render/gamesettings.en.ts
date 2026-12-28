@@ -89,6 +89,8 @@ export type RuleDef = {
   sub: string;
   /** Sentence for the house rules card when the rule is off and the subtitle covers both cases */
   off?: string;
+  /** Fixed at this table, with the reason */
+  lock?: string;
 };
 
 export function ruleDefs(r: Rules, g: GameKind): RuleDef[] {
@@ -433,6 +435,7 @@ export function ruleDefs(r: Rules, g: GameKind): RuleDef[] {
         def: DEFAULT_RULES.ra[key],
         label,
         sub,
+        ...(key === 'zwang' && r.stake ? { lock: 'With coins at stake, kicking out is always a must.' } : {}),
       });
       return [
         t('zwang', 'You have to kick', 'If you can kick someone out, you must. With coins at stake this is always on'),

@@ -164,6 +164,18 @@ describe('Uhr', () => {
 
 describe('Um Coins', () => {
   const COINS = { open: true, stake: 100 } as const;
+  it('Klingelstreich geht nur um 100, das Spiel wechselt an einem Tisch um Coins nie', () => {
+    const hoch = { open: true, stake: 800 };
+    expect(sanitizeRules(hoch, undefined, 'glocke').stake).toBe(100);
+    expect(sanitizeRules(hoch, undefined, 'gier').stake).toBe(800);
+    expect(sanitizeRules({ stake: 800 }, undefined, 'glocke').stake).toBeUndefined();
+    const st = newState('h', 'Mia');
+    act(st, 'h', { type: 'game', game: 'gier' }, rngF(1));
+    st.rules = sanitizeRules(hoch, st.rules, 'gier');
+    expect(act(st, 'h', { type: 'game', game: 'glocke' }, rngF(1))?.e).toBe('open.game');
+    expect(st.rules.stake).toBe(800);
+  });
+
   it('jedes Spiel geht um Coins, die kurze Partie fällt dann auf die Vorgabe zurück', () => {
     expect(GAMES.filter((g) => !forCoins(g))).toEqual([]);
     expect(sanitizeRules({ ...COINS, gi: { goal: 100 } }, undefined, 'gier')).toMatchObject({

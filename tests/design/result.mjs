@@ -82,6 +82,7 @@ const JUMP = {
     maumau: 'mm-lose',
     gier: 'gi-lose',
     glocke: 'gl-lose',
+    raus: 'ra-lose',
   },
   overwin: {
     shithead: 'sh-win',
@@ -94,6 +95,7 @@ const JUMP = {
     maumau: 'mm-win',
     gier: 'gi-win',
     glocke: 'gl-win',
+    raus: 'ra-win',
   },
   overlose: { shithead: 'sh-lose' },
   round: { cabo: 'cb-round', schnautz: 'sz-round' },

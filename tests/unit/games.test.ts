@@ -43,7 +43,7 @@ describe('Steckbriefe und games.css', () => {
     const colors = GAMES.map((g) => GAME_INFO[g].color.toLowerCase());
     expect(new Set(colors).size).toBe(colors.length);
     for (const g of GAMES) {
-      expect(['karten', 'wuerfel']).toContain(GAME_INFO[g].category);
+      expect(['karten', 'wuerfel', 'brett']).toContain(GAME_INFO[g].category);
       expect(GAME_INFO[g].color).toMatch(/^#[0-9a-f]{6}$/i);
     }
   });

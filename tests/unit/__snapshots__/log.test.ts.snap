@@ -2303,6 +2303,249 @@ exports[`Verlauf aus dem Textkatalog > rendert jede Logart wortgleich zur Fassun
     "",
     "🎲 Stechen um den Sieg! <b>Lena</b> 20, <b>Tom &amp; Jo</b> 12.",
   ],
+  "raend {"k":"raend","last":"b"} aus Sicht von a (shithead)": [
+    "big",
+    "Vorne liegen mehrere gleichauf, die Krone bleibt, wo sie ist. 🛋️ <b>Tom &amp; Jo</b> ist der Stubenhocker.",
+  ],
+  "raend {"k":"raend","last":"b"} aus Sicht von b (shithead)": [
+    "big",
+    "Vorne liegen mehrere gleichauf, die Krone bleibt, wo sie ist. 🛋️ <b>Du</b> bist der Stubenhocker.",
+  ],
+  "raend {"k":"raend","last":"b"} aus Sicht von o (shithead)": [
+    "big",
+    "Vorne liegen mehrere gleichauf, die Krone bleibt, wo sie ist. 🛋️ <b>Tom &amp; Jo</b> ist der Stubenhocker.",
+  ],
+  "raend {"k":"raend","p":"a","last":"b","again":true} aus Sicht von a (shithead)": [
+    "big",
+    "👑 <b>Du</b> verteidigst die Krone. 🛋️ <b>Tom &amp; Jo</b> ist der Stubenhocker.",
+  ],
+  "raend {"k":"raend","p":"a","last":"b","again":true} aus Sicht von b (shithead)": [
+    "big",
+    "👑 <b>Lena</b> verteidigt die Krone. 🛋️ <b>Du</b> bist der Stubenhocker.",
+  ],
+  "raend {"k":"raend","p":"a","last":"b","again":true} aus Sicht von o (shithead)": [
+    "big",
+    "👑 <b>Lena</b> verteidigt die Krone. 🛋️ <b>Tom &amp; Jo</b> ist der Stubenhocker.",
+  ],
+  "raend {"k":"raend","p":"a","last":"b"} aus Sicht von a (shithead)": [
+    "big",
+    "👑 <b>Du</b> holst dir die Krone. 🛋️ <b>Tom &amp; Jo</b> ist der Stubenhocker.",
+  ],
+  "raend {"k":"raend","p":"a","last":"b"} aus Sicht von b (shithead)": [
+    "big",
+    "👑 <b>Lena</b> holt sich die Krone. 🛋️ <b>Du</b> bist der Stubenhocker.",
+  ],
+  "raend {"k":"raend","p":"a","last":"b"} aus Sicht von o (shithead)": [
+    "big",
+    "👑 <b>Lena</b> holt sich die Krone. 🛋️ <b>Tom &amp; Jo</b> ist der Stubenhocker.",
+  ],
+  "raend {"k":"raend","p":"a"} aus Sicht von a (shithead)": [
+    "big",
+    "👑 <b>Du</b> holst dir die Krone. Hinten liegen mehrere gleichauf, einen Stubenhocker gibt es diesmal nicht.",
+  ],
+  "raend {"k":"raend","p":"a"} aus Sicht von b (shithead)": [
+    "big",
+    "👑 <b>Lena</b> holt sich die Krone. Hinten liegen mehrere gleichauf, einen Stubenhocker gibt es diesmal nicht.",
+  ],
+  "raend {"k":"raend","p":"a"} aus Sicht von o (shithead)": [
+    "big",
+    "👑 <b>Lena</b> holt sich die Krone. Hinten liegen mehrere gleichauf, einen Stubenhocker gibt es diesmal nicht.",
+  ],
+  "raend {"k":"raend"} aus Sicht von a (shithead)": [
+    "big",
+    "Vorne liegen mehrere gleichauf, die Krone bleibt, wo sie ist. Hinten liegen mehrere gleichauf, einen Stubenhocker gibt es diesmal nicht.",
+  ],
+  "raend {"k":"raend"} aus Sicht von b (shithead)": [
+    "big",
+    "Vorne liegen mehrere gleichauf, die Krone bleibt, wo sie ist. Hinten liegen mehrere gleichauf, einen Stubenhocker gibt es diesmal nicht.",
+  ],
+  "raend {"k":"raend"} aus Sicht von o (shithead)": [
+    "big",
+    "Vorne liegen mehrere gleichauf, die Krone bleibt, wo sie ist. Hinten liegen mehrere gleichauf, einen Stubenhocker gibt es diesmal nicht.",
+  ],
+  "ramove {"k":"ramove","p":"a","i":0,"v":-1,"z":0} aus Sicht von a (shithead)": [
+    "",
+    "<b>Du</b> schickst eine neue Figur los.",
+  ],
+  "ramove {"k":"ramove","p":"a","i":0,"v":-1,"z":0} aus Sicht von b (shithead)": [
+    "",
+    "<b>Lena</b> schickt eine neue Figur los.",
+  ],
+  "ramove {"k":"ramove","p":"a","i":0,"v":-1,"z":0} aus Sicht von o (shithead)": [
+    "",
+    "<b>Lena</b> schickt eine neue Figur los.",
+  ],
+  "ramove {"k":"ramove","p":"a","i":0,"v":3,"z":4} aus Sicht von a (shithead)": [
+    "",
+    "<b>Du</b> ziehst ein Feld weiter.",
+  ],
+  "ramove {"k":"ramove","p":"a","i":0,"v":3,"z":4} aus Sicht von b (shithead)": [
+    "",
+    "<b>Lena</b> zieht ein Feld weiter.",
+  ],
+  "ramove {"k":"ramove","p":"a","i":0,"v":3,"z":4} aus Sicht von o (shithead)": [
+    "",
+    "<b>Lena</b> zieht ein Feld weiter.",
+  ],
+  "ramove {"k":"ramove","p":"a","i":0,"v":3,"z":8,"auto":true} aus Sicht von a (shithead)": [
+    "",
+    "<b>Du</b> ziehst 5 Felder weiter.",
+  ],
+  "ramove {"k":"ramove","p":"a","i":0,"v":3,"z":8,"auto":true} aus Sicht von b (shithead)": [
+    "",
+    "<b>Lena</b> zieht 5 Felder weiter.",
+  ],
+  "ramove {"k":"ramove","p":"a","i":0,"v":3,"z":8,"auto":true} aus Sicht von o (shithead)": [
+    "",
+    "<b>Lena</b> zieht 5 Felder weiter.",
+  ],
+  "ramove {"k":"ramove","p":"a","i":0,"v":3,"z":8,"to":"b","j":0,"at":10,"rest":20,"cnt":1} aus Sicht von a (shithead)": [
+    "big",
+    "<b>Du</b> wirfst <b>Tom &amp; Jo</b> raus.",
+  ],
+  "ramove {"k":"ramove","p":"a","i":0,"v":3,"z":8,"to":"b","j":0,"at":10,"rest":20,"cnt":1} aus Sicht von b (shithead)": [
+    "big",
+    "<b>Lena</b> wirft dich raus.",
+  ],
+  "ramove {"k":"ramove","p":"a","i":0,"v":3,"z":8,"to":"b","j":0,"at":10,"rest":20,"cnt":1} aus Sicht von o (shithead)": [
+    "big",
+    "<b>Lena</b> wirft <b>Tom &amp; Jo</b> raus.",
+  ],
+  "ramove {"k":"ramove","p":"a","i":0,"v":3,"z":8,"to":"b","j":0,"at":28,"rest":4,"cnt":1} aus Sicht von a (shithead)": [
+    "big",
+    "<b>Du</b> wirfst <b>Tom &amp; Jo</b> raus, kurz vor dem Ziel!",
+  ],
+  "ramove {"k":"ramove","p":"a","i":0,"v":3,"z":8,"to":"b","j":0,"at":28,"rest":4,"cnt":1} aus Sicht von b (shithead)": [
+    "big",
+    "<b>Lena</b> wirft dich raus, kurz vor dem Ziel!",
+  ],
+  "ramove {"k":"ramove","p":"a","i":0,"v":3,"z":8,"to":"b","j":0,"at":28,"rest":4,"cnt":1} aus Sicht von o (shithead)": [
+    "big",
+    "<b>Lena</b> wirft <b>Tom &amp; Jo</b> raus, kurz vor dem Ziel!",
+  ],
+  "ramove {"k":"ramove","p":"a","i":0,"v":3,"z":8,"to":"b","j":0,"at":28,"rest":4,"cnt":2,"tor":20,"rache":true} aus Sicht von a (shithead)": [
+    "big",
+    "<b>Du</b> wirfst <b>Tom &amp; Jo</b> raus. Das ist die Rache!",
+  ],
+  "ramove {"k":"ramove","p":"a","i":0,"v":3,"z":8,"to":"b","j":0,"at":28,"rest":4,"cnt":2,"tor":20,"rache":true} aus Sicht von b (shithead)": [
+    "big",
+    "<b>Lena</b> wirft dich raus. Das ist die Rache!",
+  ],
+  "ramove {"k":"ramove","p":"a","i":0,"v":3,"z":8,"to":"b","j":0,"at":28,"rest":4,"cnt":2,"tor":20,"rache":true} aus Sicht von o (shithead)": [
+    "big",
+    "<b>Lena</b> wirft <b>Tom &amp; Jo</b> raus. Das ist die Rache!",
+  ],
+  "ramove {"k":"ramove","p":"a","i":1,"v":30,"z":33,"home":1} aus Sicht von a (shithead)": [
+    "",
+    "<b>Du</b> bringst eine Figur ins Ziel.",
+  ],
+  "ramove {"k":"ramove","p":"a","i":1,"v":30,"z":33,"home":1} aus Sicht von b (shithead)": [
+    "",
+    "<b>Lena</b> bringt eine Figur ins Ziel.",
+  ],
+  "ramove {"k":"ramove","p":"a","i":1,"v":30,"z":33,"home":1} aus Sicht von o (shithead)": [
+    "",
+    "<b>Lena</b> bringt eine Figur ins Ziel.",
+  ],
+  "ramove {"k":"ramove","p":"a","i":1,"v":30,"z":33,"home":2} aus Sicht von a (shithead)": [
+    "",
+    "<b>Du</b> bringst eine Figur ins Ziel, die 2. ist da.",
+  ],
+  "ramove {"k":"ramove","p":"a","i":1,"v":30,"z":33,"home":2} aus Sicht von b (shithead)": [
+    "",
+    "<b>Lena</b> bringt eine Figur ins Ziel, die 2. ist da.",
+  ],
+  "ramove {"k":"ramove","p":"a","i":1,"v":30,"z":33,"home":2} aus Sicht von o (shithead)": [
+    "",
+    "<b>Lena</b> bringt eine Figur ins Ziel, die 2. ist da.",
+  ],
+  "raopen {"k":"raopen","w":{"a":6,"b":2},"first":"a"} aus Sicht von a (shithead)": [
+    "round",
+    "Du 6, Tom &amp; Jo 2 · Du fängst an",
+  ],
+  "raopen {"k":"raopen","w":{"a":6,"b":2},"first":"a"} aus Sicht von b (shithead)": [
+    "round",
+    "Lena 6, Du 2 · Lena fängt an",
+  ],
+  "raopen {"k":"raopen","w":{"a":6,"b":2},"first":"a"} aus Sicht von o (shithead)": [
+    "round",
+    "Lena 6, Tom &amp; Jo 2 · Lena fängt an",
+  ],
+  "raopen {"k":"raopen","w":{"a":6,"b":6}} aus Sicht von a (shithead)": [
+    "round",
+    "Du 6, Tom &amp; Jo 6 · Gleichstand, noch ein Wurf",
+  ],
+  "raopen {"k":"raopen","w":{"a":6,"b":6}} aus Sicht von b (shithead)": [
+    "round",
+    "Lena 6, Du 6 · Gleichstand, noch ein Wurf",
+  ],
+  "raopen {"k":"raopen","w":{"a":6,"b":6}} aus Sicht von o (shithead)": [
+    "round",
+    "Lena 6, Tom &amp; Jo 6 · Gleichstand, noch ein Wurf",
+  ],
+  "raroll {"k":"raroll","p":"a","x":3,"no":true,"left":2} aus Sicht von a (shithead)": [
+    "",
+    "<b>Du</b> würfelst eine 3. Da geht nichts, noch ein Wurf.",
+  ],
+  "raroll {"k":"raroll","p":"a","x":3,"no":true,"left":2} aus Sicht von b (shithead)": [
+    "",
+    "<b>Lena</b> würfelt eine 3. Da geht nichts, noch ein Wurf.",
+  ],
+  "raroll {"k":"raroll","p":"a","x":3,"no":true,"left":2} aus Sicht von o (shithead)": [
+    "",
+    "<b>Lena</b> würfelt eine 3. Da geht nichts, noch ein Wurf.",
+  ],
+  "raroll {"k":"raroll","p":"a","x":3,"no":true} aus Sicht von a (shithead)": [
+    "",
+    "<b>Du</b> würfelst eine 3. Da geht nichts.",
+  ],
+  "raroll {"k":"raroll","p":"a","x":3,"no":true} aus Sicht von b (shithead)": [
+    "",
+    "<b>Lena</b> würfelt eine 3. Da geht nichts.",
+  ],
+  "raroll {"k":"raroll","p":"a","x":3,"no":true} aus Sicht von o (shithead)": [
+    "",
+    "<b>Lena</b> würfelt eine 3. Da geht nichts.",
+  ],
+  "raroll {"k":"raroll","p":"a","x":5,"o":true} aus Sicht von a (shithead)": [
+    "",
+    "<b>Du</b> würfelst eine 5.",
+  ],
+  "raroll {"k":"raroll","p":"a","x":5,"o":true} aus Sicht von b (shithead)": [
+    "",
+    "<b>Lena</b> würfelt eine 5.",
+  ],
+  "raroll {"k":"raroll","p":"a","x":5,"o":true} aus Sicht von o (shithead)": [
+    "",
+    "<b>Lena</b> würfelt eine 5.",
+  ],
+  "raroll {"k":"raroll","p":"a","x":6,"neu":true} aus Sicht von a (shithead)": [
+    "",
+    "<b>Du</b> würfelst eine 6.",
+  ],
+  "raroll {"k":"raroll","p":"a","x":6,"neu":true} aus Sicht von b (shithead)": [
+    "",
+    "<b>Lena</b> würfelt eine 6.",
+  ],
+  "raroll {"k":"raroll","p":"a","x":6,"neu":true} aus Sicht von o (shithead)": [
+    "",
+    "<b>Lena</b> würfelt eine 6.",
+  ],
+  "rashake {"k":"rashake","p":"a"} aus Sicht von a (shithead)": null,
+  "rashake {"k":"rashake","p":"a"} aus Sicht von b (shithead)": null,
+  "rashake {"k":"rashake","p":"a"} aus Sicht von o (shithead)": null,
+  "rastop {"k":"rastop","r":200} aus Sicht von a (shithead)": [
+    "",
+    "200 Runden sind genug. Jetzt zählt, wer am weitesten gekommen ist.",
+  ],
+  "rastop {"k":"rastop","r":200} aus Sicht von b (shithead)": [
+    "",
+    "200 Runden sind genug. Jetzt zählt, wer am weitesten gekommen ist.",
+  ],
+  "rastop {"k":"rastop","r":200} aus Sicht von o (shithead)": [
+    "",
+    "200 Runden sind genug. Jetzt zählt, wer am weitesten gekommen ist.",
+  ],
   "rematch {"k":"rematch","p":"a","to":"b","tn":"Tom & Jo","c":1} aus Sicht von a (cabo)": [
     "big",
     "⚔️ Du forderst <b>Tom &amp; Jo</b> zur Revanche.",

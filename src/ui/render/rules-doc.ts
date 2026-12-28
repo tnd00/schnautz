@@ -252,7 +252,7 @@ function timeText(g: GameKind, r: Rules): string {
     case 'glocke':
       return `Jeder Zug hat ${s} Sekunden. Läuft die Zeit ab, dreht sich deine Karte von selbst um. Geklingelt wird nie für dich. ${weiter[0].toUpperCase()}${weiter.slice(1)} Um eine Klingel läuft keine Uhr.`;
     case 'raus':
-      return `Jeder Wurf und jeder Zug hat ${s} Sekunden. Läuft die Zeit ab, würfelt oder zieht die KI einmal für dich. Dreimal hintereinander gleich beim ersten Wurf, dann spielt sie weiter, bis du wieder selbst spielst, dich bereit meldest oder „Ich bin wieder da“ tippst.`;
+      return `Jeder Wurf und jeder Zug hat ${s} Sekunden. Läuft die Zeit ab, würfelt oder zieht die KI einmal für dich. Passiert das dreimal hintereinander schon beim ersten Wurf, spielt sie weiter, bis du wieder selbst spielst, dich bereit meldest oder „Ich bin wieder da“ tippst.`;
     case 'cabo':
       return `Jeder Zug hat ${s} Sekunden, das Ansehen zu Beginn jeder Runde ${s * 2}. Legst du eine Karte mit Fähigkeit ab, bekommst du ${CB_POWER_SECS} Sekunden dazu. ${ki} Die Uhr beginnt erst, wenn die Karten vom Zug davor liegen.`;
     case 'shithead':
@@ -1157,7 +1157,7 @@ function rulesRaus(r: Rules): Secs {
   return [
     sec(
       'Worum es geht',
-      'Bring alle deine Figuren einmal rund ums Brett nach Hause. Wer unterwegs auf deinem Feld landet, wirft dich raus. Du darfst das natürlich auch.',
+      'Bring alle deine Figuren ums Brett herum nach Hause. Wer unterwegs auf deinem Feld landet, wirft dich raus. Du darfst das natürlich auch.',
       `Gespielt wird mit ${MIN_SEATS} bis ${MAX_SEATS.raus} Leuten, an offenen Tischen mit höchstens ${OPEN_SEATS_MAX}.`,
     ),
     jsec(
@@ -1172,7 +1172,7 @@ function rulesRaus(r: Rules): Secs {
       R.sechs
         ? 'Am Anfang warten alle Figuren zu Hause. Erst mit einer Sechs kommt eine raus auf dein Tor.'
         : 'Eine Figur steht zu Beginn schon auf deinem Tor, die anderen warten. Mit einer Sechs kommt die nächste raus.',
-      'Würfelst du eine Sechs und wartet noch jemand, muss eine neue Figur raus. Danach muss sie dein Tor räumen, sobald sie kann.',
+      'Würfelst du eine Sechs und wartet noch eine Figur, muss sie raus. Danach muss sie dein Tor räumen, sobald sie kann.',
       'Steht keine Figur auf der Bahn und geht im Ziel nichts mehr, hast du drei Würfe.',
     ),
     jsec(
@@ -1194,7 +1194,7 @@ function rulesRaus(r: Rules): Secs {
     jsec(
       'Ziel',
       'Ab nach Hause',
-      'Nach einer ganzen Runde biegst du in dein Ziel ab. Rein geht es nur mit der genauen Zahl, dort bist du sicher.',
+      'Bis zu viert läufst du einmal ganz herum, ab fünf Leuten liegt dein Ziel gegenüber von deinem Tor. Rein geht es nur mit der genauen Zahl, dort bist du sicher.',
       R.haus
         ? 'Im Ziel überholt niemand. Stell deine Figuren also möglichst weit nach hinten.'
         : 'Im Ziel darfst du deine eigenen Figuren überholen und noch nachrücken.',

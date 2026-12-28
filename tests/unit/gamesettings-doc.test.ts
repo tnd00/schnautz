@@ -245,7 +245,11 @@ describe('gameSettingsDocFor (W67, ohne Tisch)', () => {
       const atTable = gameSettingsDoc(viewFor(st, 'h'));
       const doc = gameSettingsDocFor(g);
       expect(doc.game).toBe(g);
-      expect(doc.items.map((it) => it.key)).toEqual(atTable.items.map((it) => it.key));
+      // Rausschmiss: drei Regeln gibt es nur am privaten Tisch
+      const privat = ['ra.haus', 'ra.tor', 'ra.sechs'];
+      expect(doc.items.map((it) => it.key)).toEqual(
+        atTable.items.map((it) => it.key).filter((k) => !privat.includes(k)),
+      );
       expect(doc.reset).toEqual(atTable.reset);
       expect(doc.items.every((it) => !it.locked)).toBe(true);
       // Nur für offene Tische: die drei Stufen der Zugzeit

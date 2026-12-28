@@ -348,6 +348,8 @@ export function sanitizeRules(r: unknown, old?: Rules, game?: unknown): Rules {
     else delete o.stake;
   }
   if (!o.open || (isGame(game) && !forCoins(game))) delete o.stake;
+  // Klingelstreich geht nur um 100 (User, 28.12.2026). Mit einem anderen Einsatz setzt beim Server dort niemand
+  if (o.stake && game === 'glocke') o.stake = 100;
   // W70: `locked` steht nur in der Ansicht (abgeleitet von strangerSits), nie in Regeln eines Stands
   delete o.locked;
   if (src.turnSecs != null) {

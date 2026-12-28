@@ -44,7 +44,7 @@ function switchRow(d: RuleDef, edit: boolean): string {
   return (
     `<label class="rrow${dev ? ' dev' : ''}"><span class="rl"><span class="rt">${d.label}${dev && !edit ? DEV_TAG : ''}</span>` +
     `<small>${d.sub}</small></span>` +
-    `<input type="checkbox" class="switch" data-${d.attr}="${d.key}"${d.on ? ' checked' : ''}${dis(edit)}></label>`
+    `<input type="checkbox" class="switch" data-${d.attr}="${d.key}"${d.on ? ' checked' : ''}${dis(edit && !d.lock)}></label>`
   );
 }
 
