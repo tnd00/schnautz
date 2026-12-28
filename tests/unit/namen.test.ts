@@ -9,9 +9,13 @@ import type { View } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
 import { cleanName, nameChars } from '../../src/net/ids';
 import { sanitizeView } from '../../src/net/sanitize-view';
+import beispiele from '../fixtures/namen-beispiele.json' with { type: 'json' };
 import { rngF } from './helpers';
 
 describe('cleanName', () => {
+  // Dieselbe Datei prüft App und Server (Swift-Repo, supabase/web/namen/beispiele.json)
+  it.each(beispiele.bereinigt)('$fall', ({ ein, aus }) => expect(cleanName(ein)).toBe(aus));
+
   it.each([
     ['Tina 🎉', 'Tina'],
     ['👑 Kalle 👑', 'Kalle'],

@@ -134,5 +134,93 @@
     "Arsch\uFE0Floch",
     "Arsch\u3164loch",
     "Arsch\uDB40\uDC41loch"
+  ],
+  "bereinigt": [
+    { "ein": "Anna-Lena", "aus": "Anna-Lena", "fall": "Bindestrich bleibt" },
+    { "ein": "José", "aus": "José", "fall": "Akzent" },
+    { "ein": "Jose\u0301", "aus": "José", "fall": "zerlegter Akzent wird zusammengesetzt" },
+    { "ein": "Zoë", "aus": "Zoë", "fall": "Akzent" },
+    { "ein": "Łukasz", "aus": "Łukasz", "fall": "Buchstabe" },
+    { "ein": "Дмитрий", "aus": "Дмитрий", "fall": "andere Schrift" },
+    { "ein": "Nguyễn", "aus": "Nguyễn", "fall": "zwei Akzente in einem Zeichen" },
+    { "ein": "小明", "aus": "小明", "fall": "andere Schrift" },
+    { "ein": "श\u094Dर\u0940", "aus": "श\u094Dर\u0940", "fall": "Zusatzzeichen gehören zur Schrift" },
+    { "ein": "محمد", "aus": "محمد", "fall": "von rechts nach links" },
+    { "ein": "Lea 2010", "aus": "Lea 2010", "fall": "Ziffern" },
+    { "ein": "007", "aus": "007", "fall": "nur Ziffern" },
+    { "ein": "\u0663", "aus": "\u0663", "fall": "Ziffer einer anderen Schrift" },
+    { "ein": "Lea \uD83D\uDC4B\uD83C\uDFFD", "aus": "Lea", "fall": "Hand mit Hautfarbe" },
+    { "ein": "\uD83D\uDC4B\uD83C\uDFFD", "aus": "", "fall": "nur Hand mit Hautfarbe" },
+    { "ein": "\uD83C\uDDE9\uD83C\uDDEA Tom", "aus": "Tom", "fall": "Flagge" },
+    {
+      "ein": "\uD83C\uDFF4\uDB40\uDC67\uDB40\uDC62\uDB40\uDC65\uDB40\uDC6E\uDB40\uDC67\uDB40\uDC7FTom",
+      "aus": "Tom",
+      "fall": "Flagge aus Markierungen"
+    },
+    { "ein": "\uD83D\uDC68\u200D\uD83D\uDC69\u200D\uD83D\uDC67 Kim", "aus": "Kim", "fall": "Familie mit ZWJ" },
+    { "ein": "1\uFE0F\u20E3", "aus": "1", "fall": "Tasten-Emoji, die Ziffer bleibt" },
+    { "ein": "#\uFE0F\u20E3", "aus": "", "fall": "Tasten-Emoji ohne Ziffer" },
+    { "ein": "\u2139", "aus": "i", "fall": "NFKC macht daraus einen Buchstaben" },
+    { "ein": "\u2139\uFE0F", "aus": "i", "fall": "dasselbe als Emoji" },
+    { "ein": "\uD835\uDCD0\uD835\uDCF7\uD835\uDCF7\uD835\uDCEA", "aus": "Anna", "fall": "Zierschrift" },
+    { "ein": "\uFF21\uFF4E\uFF4E\uFF41", "aus": "Anna", "fall": "breite Schrift" },
+    { "ein": "\u24B6nna", "aus": "Anna", "fall": "Buchstabe im Kreis" },
+    { "ein": "\uD83C\uDD70nna", "aus": "nna", "fall": "Emoji-Buchstabe ohne NFKC fällt weg" },
+    { "ein": "\uD80C\uDD8F Tom", "aus": "Tom", "fall": "Hieroglyphe sieht wie ein Symbol aus" },
+    { "ein": "\u2605", "aus": "", "fall": "nur Symbol" },
+    { "ein": "\u2605 Anna \u2605", "aus": "Anna", "fall": "Symbole am Rand" },
+    { "ein": "Anna \u2764\uFE0F Lena", "aus": "Anna Lena", "fall": "Leerzeichen rücken zusammen" },
+    { "ein": "Anna\u2764\uFE0FLena", "aus": "AnnaLena", "fall": "ohne Leerzeichen bleibt keins" },
+    { "ein": "\uD83C\uDFB2\uD83C\uDFB2\uD83C\uDFB2", "aus": "", "fall": "nur Emojis" },
+    { "ein": "<b>", "aus": "b", "fall": "Klammern" },
+    { "ein": "O'Brien", "aus": "OBrien", "fall": "Apostroph fällt weg" },
+    { "ein": "Max_99!", "aus": "Max99", "fall": "Unterstrich und Satzzeichen" },
+    { "ein": "Anna\u2013Lena", "aus": "Anna-Lena", "fall": "langer Strich wird zum Bindestrich" },
+    { "ein": "Anna\u2014Lena", "aus": "Anna-Lena", "fall": "ganz langer Strich" },
+    { "ein": "Anna\u2212Lena", "aus": "Anna-Lena", "fall": "Minuszeichen" },
+    { "ein": "Anna\u2011Lena", "aus": "Anna-Lena", "fall": "geschützter Bindestrich" },
+    { "ein": "\u2014\u2014", "aus": "", "fall": "nur lange Striche" },
+    { "ein": "---", "aus": "", "fall": "nur Bindestriche" },
+    { "ein": "- -", "aus": "", "fall": "Bindestriche und Leerzeichen" },
+    { "ein": "", "aus": "", "fall": "leer" },
+    { "ein": "   ", "aus": "", "fall": "nur Leerzeichen" },
+    { "ein": "  Anna \t\n\u00A0 Lena ", "aus": "Anna Lena", "fall": "andere Leerzeichen" },
+    { "ein": "An\u200Bna\u202E", "aus": "Anna", "fall": "unsichtbar und Schriftrichtung" },
+    { "ein": "\u3164", "aus": "", "fall": "unsichtbarer Buchstabe" },
+    { "ein": "\u2800", "aus": "", "fall": "leeres Braille-Zeichen" },
+    {
+      "ein": "x\u0302\u0323\u0330\u0331\u0334y",
+      "aus": "x\u0334\u0323y",
+      "fall": "Zalgo, höchstens zwei Zusatzzeichen"
+    },
+    {
+      "ein": "Z\u0335\u0321\u0327a\u0300\u0301\u0302\u0303l",
+      "aus": "Z\u0335\u0321à\u0301\u0302l",
+      "fall": "Zalgo, höchstens zwei je Buchstabe"
+    },
+    { "ein": "\u0301Anna", "aus": "Anna", "fall": "Akzent am Anfang" },
+    { "ein": "1\u0301", "aus": "1", "fall": "Akzent hinter einer Ziffer" },
+    { "ein": "Anna\u00B4s", "aus": "Anna s", "fall": "einzelner Akzent wird zum Leerzeichen" },
+    { "ein": "e\u20E3\u0301", "aus": "é", "fall": "nach dem Entfernen wieder zusammensetzen" },
+    { "ein": "e\uFE0F\u0301", "aus": "é", "fall": "dasselbe mit Variantenzeichen" },
+    { "ein": "Maximilian Mustermann", "aus": "Maximilian Muste", "fall": "16 Zeichen" },
+    { "ein": "Donaudampfschiff fahrt", "aus": "Donaudampfschiff", "fall": "kein Leerzeichen am Ende" },
+    {
+      "ein": "\uD83C\uDFB2\uD83C\uDFB2\uD83C\uDFB2\uD83C\uDFB2\uD83C\uDFB2\uD83C\uDFB2\uD83C\uDFB2\uD83C\uDFB2\uD83C\uDFB2\uD83C\uDFB2\uD83C\uDFB2\uD83C\uDFB2\uD83C\uDFB2\uD83C\uDFB2\uD83C\uDFB2\uD83C\uDFB2Anna",
+      "aus": "Anna",
+      "fall": "erst bereinigen, dann kürzen"
+    },
+    {
+      "ein": "aaaaaaaaaaaaaaax\u0302",
+      "aus": "aaaaaaaaaaaaaaax",
+      "fall": "Akzent an Stelle 17 fällt weg, der Buchstabe bleibt"
+    },
+    { "ein": "aaaaaaaaaaaaaaae\u0301", "aus": "aaaaaaaaaaaaaaaé", "fall": "zusammengesetzt sind es 16" },
+    {
+      "ein": "a\uD842\uDFB7\uD842\uDFB7\uD842\uDFB7\uD842\uDFB7\uD842\uDFB7\uD842\uDFB7\uD842\uDFB7\uD842\uDFB7",
+      "aus": "a\uD842\uDFB7\uD842\uDFB7\uD842\uDFB7\uD842\uDFB7\uD842\uDFB7\uD842\uDFB7\uD842\uDFB7",
+      "fall": "16 UTF-16-Einheiten, nie mitten im Zeichen"
+    },
+    { "ein": "----------------a", "aus": "", "fall": "nach dem Kürzen bleibt kein Buchstabe" }
   ]
 }

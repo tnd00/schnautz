@@ -31,17 +31,20 @@ export const NAME_MAX = 16;
 
 /**
  * In Namen erlaubt (User 28.12.2026): Buchstaben aller Schriften mit höchstens zwei Akzenten, Ziffern, Leerzeichen und „-“.
- * Emojis, andere Zeichen und Unsichtbares fallen weg, Zierschrift wird normale Schrift. NFKC setzt auch ein ä aus a und
- * zwei Punkten zusammen, sonst zählt es doppelt (W113). Dieselbe Regel gilt in der App und am Server.
+ * Zierschrift wird normale Schrift, lange Striche werden „-“, Hieroglyphen zählen als Symbole. Schritt für Schritt wie
+ * `sauber` im Swift-Repo (tools/namensfilter.mjs), App und Server rechnen genauso, die Beispiele stehen in den Tests.
+ * NFC am Ende, weil ein gestrichenes Zeichen zwischen Buchstabe und Akzent gestanden haben kann.
  */
 export const nameChars = (s: string): string =>
   s
     .normalize('NFKC')
-    .replace(/\s+/g, ' ')
-    .replace(/[^\p{L}\p{Mn}\p{Mc}\p{Nd} -]|\p{DI}/gu, '')
-    .replace(/(\p{M}{2})\p{M}+/gu, '$1')
-    // Ein gestrichenes Zeichen kann zwischen Buchstabe und Akzent gestanden haben, der Gast bekäme sonst einen anderen Namen
-    .normalize('NFC');
+    .replace(/[\u2010-\u2015\u2212]/g, '-')
+    .replace(/[\p{DI}\u{13000}-\u{1467F}]/gu, '')
+    .replace(/\s/g, ' ')
+    .replace(/[^\p{L}\p{Mn}\p{Mc}\p{Nd} -]/gu, '')
+    .normalize('NFC')
+    .replace(/(^|[^\p{L}\p{M}])\p{M}+/gu, '$1')
+    .replace(/(\p{M}{2})\p{M}+/gu, '$1');
 
 /** Name beim Gastgeber wie beim Gast (sanitize-view.ts), leer ohne Buchstaben und Ziffern */
 export const cleanName = (s: unknown): string => {
