@@ -73,8 +73,9 @@ const stelleLage = (l: Lage): void => {
 const stelle = (host: Page, l: Lage): Promise<void> => host.evaluate(stelleLage, l);
 const S = (host: Page): Promise<RaState> => host.evaluate(() => window.__schnautz!.H.st!.ra!);
 
+/** Bei 2 bis 8 Leuten kein Feld doppelt. Eine 1 trifft zu siebt und acht jemanden, eine 2 zu sechst */
 const VOLL = [
-  [2, 9, -1],
+  [2, 8, -1],
   [3, 'z2', -1],
   [4, 'z1', 'z2'],
   [1, -1, -1],
@@ -84,7 +85,7 @@ const VOLL = [
   [4, -1, 'z2'],
 ];
 const LAGEN: [name: string, l: Lage][] = [
-  ['wahl', { figs: VOLL, wer: 0, wurf: 2 }],
+  ['wahl', { figs: VOLL, wer: 0, wurf: 1 }],
   ['wurf', { figs: VOLL, wer: 0 }],
   ['andere', { figs: VOLL, wer: 1 }],
   ['warten', { figs: [[-1, -1, -1]], wer: 0 }],
@@ -123,6 +124,15 @@ const tischFunde = (page: Page): Promise<string[]> =>
       if (!nah) out.push(`${heisst(f)} steht auf keinem Feld`);
       if (r.width < 19) out.push(`${heisst(f)} nur ${r.width.toFixed(0)} px breit`);
     }
+    // Auf einem Feld steht nie mehr als eine Figur, sonst stimmt schon die Lage nicht
+    const figuren = alle('#center .rabrett > .rafig');
+    figuren.forEach((a, i) =>
+      figuren.slice(0, i).forEach((b) => {
+        const [p, q] = [box(a), box(b)];
+        const d = Math.hypot(p.left + p.width / 2 - q.left - q.width / 2, p.top + p.height / 2 - q.top - q.height / 2);
+        if (d < p.width / 2) out.push(`${heisst(a)} und ${heisst(b)} stehen auf demselben Feld`);
+      }),
+    );
     const cut = (a: DOMRect, b: DOMRect): boolean =>
       Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 &&
       Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
@@ -203,6 +213,8 @@ async function tischMitKi(page: Page, leute: number, figs = 3): Promise<void> {
   }, figs);
   await startGame(page);
   await expect(page.locator('#table[data-game=raus] .rabrett .rafeld').first()).toBeVisible({ timeout: 15_000 });
+  // Der Sticker aus der Lobby zieht erst noch ab, er läge sonst auf der ersten Aufnahme
+  await expect(page.locator('.st-peel')).toHaveCount(0);
 }
 
 const mitLook = async (ctx: BrowserContext, look: string): Promise<BrowserContext> => {
