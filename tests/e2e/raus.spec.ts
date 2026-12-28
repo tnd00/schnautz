@@ -213,6 +213,8 @@ async function tischMitKi(page: Page, leute: number, figs = 3): Promise<void> {
   }, figs);
   await startGame(page);
   await expect(page.locator('#table[data-game=raus] .rabrett .rafeld').first()).toBeVisible({ timeout: 15_000 });
+  // Der Sticker aus der Lobby zieht erst noch ab, er läge sonst auf der ersten Aufnahme
+  await expect(page.locator('.st-peel')).toHaveCount(0);
 }
 
 const mitLook = async (ctx: BrowserContext, look: string): Promise<BrowserContext> => {
