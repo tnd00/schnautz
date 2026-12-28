@@ -1042,7 +1042,7 @@ for (const [wie, meine, andere, vorher] of [
     await host.click('[data-act=addbot]');
     await expect.poll(() => playerCount(host)).toBe(2);
     await host.evaluate(() => void (window.__schnautz!.BOTS.hold = true));
-    await host.click('[data-act=start]');
+    await startGame(host);
     await waitForPhase(host, ['peek'], 20_000);
     // Ich habe gerufen, die KI hat ihren letzten Zug noch vor sich
     const ki = await host.evaluate(
