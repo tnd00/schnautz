@@ -206,7 +206,9 @@ function kino(prev: View, v: View, fresh: readonly LogEntry[]): Kino | undefined
       });
     } else if (e.k === 'ramove') {
       const weg = wegOf(S, e.p, e as RaMove);
-      dazu(weg.length * RA_SHOW.step, { art: 'laufen', teil: figId(e.p, e.i), weg, proFeldMs: RA_SHOW.step });
+      dazu(weg.length * RA_SHOW.step, {
+        ...{ art: 'laufen', teil: figId(e.p, e.i), von: ortOf(S, e.p, e.i, e.v), weg, proFeldMs: RA_SHOW.step },
+      });
       if (e.to)
         dazu(RA_SHOW.kick, {
           ...{ art: 'rauswurf', teil: figId(e.to, e.j!), von: weg.at(-1), durch: e.p },
