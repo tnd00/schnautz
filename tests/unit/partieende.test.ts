@@ -26,6 +26,7 @@ import { gier } from '../../src/native/tisch/gier';
 import { glocke } from '../../src/native/tisch/glocke';
 import { maumau } from '../../src/native/tisch/maumau';
 import { pasch } from '../../src/native/tisch/pasch';
+import { raus } from '../../src/native/tisch/raus';
 import { romme } from '../../src/native/tisch/romme';
 import { schnautz } from '../../src/native/tisch/schnautz';
 import { schocken } from '../../src/native/tisch/schocken';
@@ -39,12 +40,13 @@ import '../../src/ui/cabo/index';
 import '../../src/ui/durak/index';
 import '../../src/ui/gier/index';
 import '../../src/ui/glocke/index';
+import '../../src/ui/raus/index';
 import '../../src/ui/maumau/index';
 import '../../src/ui/pasch/index';
 import '../../src/ui/romme/index';
 import '../../src/ui/schocken/index';
 
-const SPIEL = { cabo, durak, gier, glocke, maumau, pasch, romme, schnautz, schocken, shithead };
+const SPIEL = { cabo, durak, gier, glocke, maumau, pasch, raus, romme, schnautz, schocken, shithead };
 const VERLIERER: readonly GameKind[] = ['durak', 'shithead', 'schocken'];
 /** Hier hat der Letzte einen Titel, er steht klein unter dem Sieger */
 const MIT_LETZTEM: readonly GameKind[] = ['gier', 'glocke', 'maumau', 'romme'];

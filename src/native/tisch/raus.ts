@@ -32,7 +32,6 @@ import {
 } from '../../ui/raus/logic';
 import { raSheet } from '../../ui/raus/sheet';
 import { late, note, plays, raSpecBase, raStatus, seatSay, where } from '../../ui/raus/table';
-import { TAP_FLING } from '../../ui/pasch/dice3d';
 import {
   barOf,
   type Built,
@@ -50,6 +49,8 @@ import {
 } from './base';
 
 const spec = { ...raSpecBase, status: raStatus, sheet: raSheet };
+/** Wurf ohne Geste, dieselben Werte wie TAP_FLING bei Pasch (dessen Stück lädt hier nicht mit) */
+const TIPP_WURF = { a: 0, v: 50 };
 /** Grenze eines Kinos (v1.md) */
 const KINO_MAX = 12_000;
 
@@ -201,7 +202,7 @@ function kino(prev: View, v: View, fresh: readonly LogEntry[]): Kino | undefined
   for (const e of fresh) {
     if (e.k === 'rashake' && e.p !== App.me && S.shk) dazu(1000, { art: 'schuetteln', zone: 'schale', platz: e.p });
     else if (e.k === 'raroll') {
-      const { a, v: schwung } = e.fl ?? TAP_FLING;
+      const { a, v: schwung } = e.fl ?? TIPP_WURF;
       dazu(RA_SHOW.roll, {
         ...{ art: 'wuerfeln', zone: 'schale', platz: e.p, augen: [e.x], teile: ['mid:ra'], a, v: schwung },
       });

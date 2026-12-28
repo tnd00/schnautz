@@ -37,7 +37,7 @@ export const zugOf = (v: View, i: number): RaMove | null => (waehlt(v) ? raZug(v
 export function wuerfe(v: View): { nr: number; max: number } {
   const S = raOf(v);
   const id = turnId(v);
-  if (!S || S.s || v.phase !== 'play' || !S.P[id]) return { nr: 0, max: 1 };
+  if (!S || S.s || v.phase !== 'play' || !id || !S.P[id]) return { nr: 0, max: 1 };
   const max = Math.max(S.left, raTries(S, raRules(v), id));
   return { nr: Math.min(max, max - S.left + (S.pick ? 1 : 0)), max };
 }

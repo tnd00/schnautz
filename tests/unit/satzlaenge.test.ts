@@ -30,6 +30,7 @@ import { gier } from '../../src/native/tisch/gier';
 import { glocke } from '../../src/native/tisch/glocke';
 import { maumau } from '../../src/native/tisch/maumau';
 import { pasch } from '../../src/native/tisch/pasch';
+import { raus } from '../../src/native/tisch/raus';
 import { romme } from '../../src/native/tisch/romme';
 import { schocken } from '../../src/native/tisch/schocken';
 import { schnautz } from '../../src/native/tisch/schnautz';
@@ -37,7 +38,7 @@ import { shithead } from '../../src/native/tisch/shithead';
 import { App } from '../../src/ui/app';
 import { playOut, PLAYABLE, REJECT_SAMPLES, rngF } from './helpers';
 
-const SPIEL = { cabo, durak, gier, glocke, maumau, pasch, romme, schnautz, schocken, shithead };
+const SPIEL = { cabo, durak, gier, glocke, maumau, pasch, raus, romme, schnautz, schocken, shithead };
 const MAX = 90;
 const NAMEN =
   'Wolfgang-Amadeus Maximiliane-Rosa Friedrich-Wilhel Hannelore-Gerdau Konstantin-Jakob Annemarie-Luisen Leopold-Ferdinan Christiane-Paula';
@@ -53,10 +54,11 @@ const KURZ = {
   maumau: 'mm',
   gier: 'gi',
   glocke: 'gl',
+  raus: 'ra',
 };
 
 /** Jeder Schalter des Spiels zufällig an oder aus */
-function wuerfel(st: State, game: Exclude<GameKind, 'raus'>, rng: Rng): object {
+function wuerfel(st: State, game: GameKind, rng: Rng): object {
   const k = KURZ[game];
   const r = (k ? st.rules[k as 'sh'] : st.rules) as unknown as Record<string, unknown>;
   const an = Object.fromEntries(
@@ -69,7 +71,7 @@ function wuerfel(st: State, game: Exclude<GameKind, 'raus'>, rng: Rng): object {
 
 const lang = new Map<string, Set<string>>();
 const best: Partial<Record<GameKind, { n: number; szene: J }>> = {};
-function merk(game: Exclude<GameKind, 'raus'>, art: string, text: unknown): number {
+function merk(game: GameKind, art: string, text: unknown): number {
   if (typeof text !== 'string') return 0;
   const k = `${game} ${art}`;
   if (!lang.has(k)) lang.set(k, new Set());
@@ -77,7 +79,7 @@ function merk(game: Exclude<GameKind, 'raus'>, art: string, text: unknown): numb
   return text.length;
 }
 
-function partie(game: Exclude<GameKind, 'raus'>, seed: number, leute: number): void {
+function partie(game: GameKind, seed: number, leute: number): void {
   const rng = rngF(seed);
   const st: State = newState('h', LEUTE[0]);
   act(st, 'h', { type: 'game', game }, rng);
