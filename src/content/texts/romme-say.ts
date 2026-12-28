@@ -68,7 +68,7 @@ export const RO_LINE = {
   knocks: (name: string): string => `${name} klopft und will die Karte.`,
   /** Außer der Reihe, mit „Klopfen“ */
   mayKnock: 'Willst du die Ablage? Dann klopf.',
-  over: 'Gleich steht fest, wer der Packesel ist.',
+  over: 'Gleich steht fest, wer gewinnt.',
   roundOver: (r: number): string => `Runde ${r} ist vorbei.`,
 };
 
@@ -101,10 +101,6 @@ export const RO_SHEET = {
   next: (left: number): string => (left === 1 ? 'Noch eine Runde.' : `Noch ${left} Runden.`),
   loser: (name: string, me: boolean): string =>
     me ? `Du bist der ${LOSER_NAME.romme}!` : `${name} ist der ${LOSER_NAME.romme}!`,
-  tied: 'Hinten liegen mehrere gleichauf',
-  wins: (name: string, me: boolean, n: number): string =>
-    `${me ? 'Du gewinnst' : `${name} gewinnt`} mit ${n} ${n === 1 ? 'Punkt' : 'Punkten'}.`,
-  tie: 'Vorne liegen mehrere gleichauf, die Krone bleibt, wo sie ist.',
   /** Kernzahl: Punkte dieser Runde und zusammen */
   core: (round: number, sum: number, many: boolean): string => (many ? `+${round} · ${pts(sum)}` : pts(sum)),
   short: (sum: number): string => `${sum} P`,

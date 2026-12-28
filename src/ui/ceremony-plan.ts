@@ -39,6 +39,13 @@ export const PA_STICH_MS = 1800;
 /** Logart, mit der eine Partie samt Zeremonie endet */
 export type EndKind = 'shend' | 'dkend' | 'cbend' | 'szend' | 'paend' | 'scend' | 'roend' | 'mmend' | 'giend' | 'glend';
 
+/**
+ * Wen die Zeremonie zeigt. Bei Rommé, Mau-Mau, Gier und Klingelstreich geht es ums Gewinnen (User, 28.12.2026): `w` hat
+ * gewonnen, `p` ist der Letzte und steht nur im Blatt. Überall sonst steht die Hauptperson in `p`
+ */
+export const heroOf = (e: LogEntry): string | undefined =>
+  e.k === 'roend' || e.k === 'mmend' || e.k === 'giend' || e.k === 'glend' ? e.w : e.p;
+
 type PlayEntry = Extract<LogEntry, { k: 'shplay' | 'shthrow' | 'shbomb' }>;
 
 /** Eine Zeremonie: Schande für den Verlierer oder Krönung für den Sieger. */

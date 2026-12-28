@@ -24,6 +24,7 @@ import {
   glOf,
   isOut,
   lastPile,
+  late,
   myTurn,
   openSay,
   pileNo,
@@ -55,7 +56,7 @@ export function openHTML(v: View, id: string): string {
 }
 
 export function glTag(v: View, p: Player): TagModel | null {
-  if (!plays(v, p.id)) return null;
+  if (!plays(v, p.id) || late(v)) return null;
   if (v.phase === 'over') {
     if (endOf(v)?.p === p.id) return { text: GL_UI.loser, sign: '🚪', kind: 'loser', cls: 'outt' };
     return p.place ? { text: TABLE.tag.place(p.place), kind: 'plain' } : null;
@@ -72,7 +73,7 @@ export function glSeatSay(v: View, p: Player): string {
   if (!S || !plays(v, p.id)) return GL_UI.notIn;
   return [
     p.bot && p.id !== App.me ? GL_UI.ai : '',
-    reignOf(v)?.win === p.id ? TABLE.crown : '',
+    !late(v) && reignOf(v)?.win === p.id ? TABLE.crown : '',
     isOut(v, p.id) && !S.P[p.id].o.length ? '' : GL_UI.open(openSay(S, p.id)),
     isOut(v, p.id) ? '' : GL_UI.down(S.P[p.id].n),
     glTag(v, p)?.text ?? '',
@@ -96,7 +97,7 @@ export function glSeat(v: View, p: Player): SeatModel | null {
   return {
     id: p.id,
     name: p.name,
-    marks: reignHTML(v, p.id),
+    marks: late(v) ? '' : reignHTML(v, p.id),
     bot: !!p.bot,
     value: P && !P.out ? valueHTML({ k: 'cards', html: String(P.n), title: GL_UI.down(P.n) }) : '',
     count: '',
@@ -129,7 +130,7 @@ export function glMe(v: View): MeModel | MeOut | null {
   if (!me || !P) return { out: GL_UI.off, cls: ['shme', 'glme'] };
   return {
     head: {
-      marks: reignHTML(v, me.id),
+      marks: late(v) ? '' : reignHTML(v, me.id),
       pill: P.out ? '' : `<span class="pill">${esc(GL_UI.cards(P.n))}</span>`,
     },
     rows: P.out

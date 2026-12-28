@@ -212,7 +212,7 @@ function build(v: View): Built {
     leiste: bar(v, b),
     hinweis: hint ? { text: hint } : undefined,
     ergebnis: sheetOf(v, b, sheet, {
-      kopf: v.phase === 'end' ? 'karten' : sheet?.key === App.me ? 'hamster' : sheet?.key ? 'pokal' : 'handschlag',
+      kopf: v.phase === 'end' ? 'karten' : sheet?.key ? 'krone' : 'handschlag',
       zeile: (r) => (r.tone === 'lose' ? 'hamster' : v.phase === 'over' && r.tone === 'win' ? 'krone' : undefined),
     }),
   });

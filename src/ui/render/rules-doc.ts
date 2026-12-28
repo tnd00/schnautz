@@ -258,12 +258,12 @@ function timeText(g: GameKind, r: Rules): string {
 type Secs = (RulesSection | null)[];
 
 /**
- * Erster Satz der Anleitung: woher man das Spiel kennt (Wunsch des Users, 27.12.2026). Fremde Namen stehen nur hier und im
- * Zwilling, eine Zeile weg und der Satz ist es auch
+ * Erster Satz der Anleitung: womit man das Spiel vergleichen kann. Ohne die Namen der Vorbilder (User, 28.12.2026), die
+ * stehen nur auf den Spielkarten (`aka` in games.json)
  */
 const LIKE: Partial<Record<GameKind, string>> = {
-  gier: 'Wer Flip 7 kennt, ist sofort drin.',
-  glocke: 'Wer Halli Galli kennt, ist sofort drin.',
+  gier: 'Wer 17 und 4 kennt, ist sofort drin.',
+  glocke: 'Augen auf, Finger an die Klingel.',
 };
 
 function sectionsOf(g: GameKind, r: Rules): Secs {

@@ -24,7 +24,7 @@ export const GL_LINE = {
   turn: 'Flip your top card.',
   hint: 'Five of a kind? Ring any time!',
   bare: "No card left to flip. Ring, or you're out.",
-  over: "We're about to see who the Doormat is.",
+  over: "We're about to find out who wins.",
 };
 
 export const GL_SAY = {
@@ -45,9 +45,6 @@ export const GL_SAY = {
 
 export const GL_SHEET = {
   loser: (name: string, me: boolean): string => (me ? "You're the Doormat!" : `${name} is the Doormat!`),
-  noLoser: 'Several people are tied for last',
-  wins: (name: string, me: boolean, n: number): string => `${me ? 'You win' : `${name} wins`} with ${n} cards.`,
-  tie: 'Several people are tied for first, so the crown stays where it is.',
   core: (n: number): string => (n === 1 ? '1 card' : `${n} cards`),
   out: 'out',
   short: (n: number): string => String(n),

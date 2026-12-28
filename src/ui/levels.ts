@@ -12,6 +12,7 @@ import { paRollsOf } from '../game/clock';
 import { DK_MAX_ATTACK, PA_BONUS_AT, PA_ROLLS, PA_UPPER } from '../game/constants';
 import { unreachable } from '../game/games';
 import type { LogEntry, Table, View } from '../game/types';
+import { heroOf } from './ceremony-plan';
 
 export type Level = 'small' | 'mid' | 'big';
 
@@ -282,7 +283,7 @@ function endCue(
   c: LevelCtx,
 ): Cue | null {
   if (c.prev.phase === 'over' || c.v.phase !== 'over') return null;
-  if (e.p) return BIG;
+  if (heroOf(e)) return BIG;
   // Shithead ohne Shithead zeigt heute nichts, Durak und Cabo melden das Unentschieden
   return e.k === 'shend' ? null : BEAT;
 }

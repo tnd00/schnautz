@@ -1,5 +1,5 @@
-/* Drehbuch der Rommé-Zeremonie: Wer die meisten Punkte hat, bekommt den Titel. Ohne DOM, damit Node-Tests es nutzen */
-import { LOSER_MARK, LOSER_NAME } from '../../game/games';
+/* Drehbuch der Rommé-Zeremonie: Gekrönt wird, wer die wenigsten Punkte hat. Ohne DOM, damit Node-Tests es nutzen */
+import { ZER_UI } from '../../content/texts/ui-core';
 import { num } from '../dom';
 import type { Stage } from '../ceremony-plan';
 import roTaunts from '../../content/taunts/romme.json' with { type: 'json' };
@@ -12,15 +12,15 @@ Object.assign(LAZY_SCREEN, roTaunts.screen);
 export const RO_OUT_MS = 2240;
 
 export const roPlan: Stage = {
-  kind: 'shame',
+  kind: 'crown',
   endKind: 'roend',
   doneKind: 'roscore',
-  mark: LOSER_MARK.romme,
-  what: LOSER_NAME.romme,
-  tone: 'brown',
-  palette: 'brown',
+  mark: '👑',
+  what: ZER_UI.what.schnautz,
+  tone: 'gold',
+  palette: 'party',
   sfx: 'jwin_rm',
-  taunts: { self: 'roLoserSelf', other: 'roLoserOther', again: 'roLoserAgain' },
-  count: (v, id) => num(v.players.find((p) => p.id === id)?.stats?.romme?.lost),
+  taunts: { self: 'roWinSelf', other: 'roWinOther' },
+  count: (v, id) => num(v.players.find((p) => p.id === id)?.stats?.romme?.wins),
   leadMs: RO_OUT_MS,
 };

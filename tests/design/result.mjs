@@ -1,5 +1,5 @@
 /*
- * Ergebnisblätter der fünf Spiele bei Partieende und Rundenende, gemessen auf mehreren Größen, beim Gastgeber und
+ * Ergebnisblätter der Spiele bei Partieende und Rundenende, gemessen auf mehreren Größen, beim Gastgeber und
  * bei einem Gast. Der Weg dorthin ist der Zeitraffer aus dem Dev-Menü (src/dev/menu.ts), wie ihn ein Mensch antippen
  * würde.
  *
@@ -71,8 +71,30 @@ const roles = arg('roles', 'host').split(',');
 
 /** Welcher Sprung zu welchem Zustand führt. Ein Rundenende gibt es nur bei Schnautz und Cabo. */
 const JUMP = {
-  over: { shithead: 'sh-any', durak: 'dk-any', cabo: 'cb-lose', schnautz: 'sz-lose', pasch: 'pa-lose' },
-  overwin: { shithead: 'sh-win', durak: 'dk-win', cabo: 'cb-win', schnautz: 'sz-win', pasch: 'pa-win' },
+  over: {
+    shithead: 'sh-any',
+    durak: 'dk-any',
+    cabo: 'cb-lose',
+    schnautz: 'sz-lose',
+    pasch: 'pa-lose',
+    schocken: 'sc-lose',
+    romme: 'ro-lose',
+    maumau: 'mm-lose',
+    gier: 'gi-lose',
+    glocke: 'gl-lose',
+  },
+  overwin: {
+    shithead: 'sh-win',
+    durak: 'dk-win',
+    cabo: 'cb-win',
+    schnautz: 'sz-win',
+    pasch: 'pa-win',
+    schocken: 'sc-win',
+    romme: 'ro-win',
+    maumau: 'mm-win',
+    gier: 'gi-win',
+    glocke: 'gl-win',
+  },
   overlose: { shithead: 'sh-lose' },
   round: { cabo: 'cb-round', schnautz: 'sz-round' },
 };

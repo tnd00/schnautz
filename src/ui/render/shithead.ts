@@ -20,6 +20,7 @@ import { winLeft, winSecs } from '../shithead/window';
 import { taunt } from '../taunts';
 import { betActionHTML, betsOnMeSub, betSub } from './bets';
 import { betResultHTML, botsOnlyHTML, type Sheet, type SheetRow } from './result';
+import { RESULT } from '../../content/texts/ui-docs';
 import { STATUS, SH_SHEET, SH_STATUS, OFFLINE_WAIT, offline, playFor, waitWho } from '../../content/texts/status';
 import { SH_TABLE } from '../../content/texts/table-sh';
 import { SH_UI } from '../../content/texts/ui-sz-sh';
@@ -814,7 +815,8 @@ export function shSheet(v: View): Sheet | null {
   return {
     icon: sign(loser === App.me ? LOSER_MARK.shithead : loser ? '🏆' : '👋'),
     title,
-    lead: '',
+    // Groß steht der Shithead, mein eigener Sieg klein darunter (User, 28.12.2026)
+    lead: loser && first === App.me ? RESULT.youWin : '',
     key: loser,
     taunt: tt,
     bets: betResultHTML(v, r.bets, r.shithead, 'Shithead'),

@@ -74,10 +74,10 @@ describe('Drehbuch je Spiel (planOf)', () => {
       cabo: 'crown',
       pasch: 'crown',
       schocken: 'shame',
-      romme: 'shame',
-      maumau: 'shame',
-      gier: 'shame',
-      glocke: 'shame',
+      romme: 'crown',
+      maumau: 'crown',
+      gier: 'crown',
+      glocke: 'crown',
     });
   });
 
@@ -92,9 +92,9 @@ describe('Drehbuch je Spiel (planOf)', () => {
     expect(look('schnautz')).toEqual(['👑', 'szend', null, 'jwin_sz', 'Sieger']);
     expect(look('pasch')).toEqual(['👑', 'paend', null, 'jwin_pa', 'Sieger']);
     expect(look('schocken')).toEqual(['🎩', 'scend', null, 'jwin_sc', 'Deckelkopf']);
-    expect(look('romme')).toEqual(['🫏', 'roend', 'roscore', 'jwin_rm', 'Packesel']);
-    expect(look('maumau')).toEqual(['🐹', 'mmend', 'mmscore', 'jwin_mm', 'Hamster']);
-    expect(look('gier')).toEqual(['🍪', 'giend', 'giscore', 'jwin_gi', 'Krümel']);
+    expect(look('romme')).toEqual(['👑', 'roend', 'roscore', 'jwin_rm', 'Sieger']);
+    expect(look('maumau')).toEqual(['👑', 'mmend', 'mmscore', 'jwin_mm', 'Sieger']);
+    expect(look('gier')).toEqual(['👑', 'giend', 'giscore', 'jwin_gi', 'Sieger']);
     // Krönung ohne Limette (gehört Cabo), die Sprüche gibt es (Pasch-Töpfe laden mit dem Stück)
     expect(planOf('pasch')).toMatchObject({ tone: 'gold', palette: 'party' });
     const p = planOf('pasch');
@@ -115,10 +115,10 @@ describe('Drehbuch je Spiel (planOf)', () => {
       cabo: 'cbKingAgain',
       pasch: undefined,
       schocken: 'scLoserAgain',
-      romme: 'roLoserAgain',
-      maumau: 'mmLoserAgain',
-      gier: 'giLoserAgain',
-      glocke: 'glLoserAgain',
+      romme: undefined,
+      maumau: undefined,
+      gier: undefined,
+      glocke: undefined,
     });
     const pots: Record<string, readonly string[]> = {
       ...TAUNTS.screen,

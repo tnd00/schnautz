@@ -71,7 +71,7 @@ export const GI_LINE = {
     name === null ? `Nachschlag, noch ${n}.` : `Nachschlag für ${name}, noch ${n}.`,
   safe: (n: number): string => (n === 1 ? 'Ein Punkt ist dir sicher.' : `${n} Punkte sind dir sicher.`),
   bust: 'Diese Runde gibt es nichts. Zuschauen macht auch satt.',
-  over: 'Gleich steht fest, wer der Krümel ist.',
+  over: 'Gleich steht fest, wer gewinnt.',
   roundOver: (r: number): string => `Runde ${r} ist vorbei.`,
 };
 
@@ -134,10 +134,6 @@ export const GI_SHEET = {
     `${name === null ? 'Dir' : name} ${n === 1 ? 'fehlt noch ein Punkt' : `fehlen noch ${n} Punkte`}.`,
   tight: 'Vorn ist es eng.',
   loser: (name: string, me: boolean): string => (me ? 'Du bist der Krümel!' : `${name} ist der Krümel!`),
-  noLoser: 'Hinten liegen mehrere gleichauf',
-  wins: (name: string, me: boolean, n: number): string =>
-    `${me ? 'Du gewinnst' : `${name} gewinnt`} mit ${n} ${n === 1 ? 'Punkt' : 'Punkten'}.`,
-  tie: 'Vorn liegen mehrere gleichauf, die Krone bleibt, wo sie ist.',
   core: (round: number, all: number): string => `+${round} · ${sum(all)}`,
   bust: (all: number): string => `futsch · ${sum(all)}`,
   short: (all: number): string => `${all} P`,

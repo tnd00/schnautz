@@ -9,7 +9,7 @@ import { RO_SHEET, RO_UI } from '../../content/texts/romme-say';
 import { App } from '../app';
 import { esc, num } from '../dom';
 import { nameOf } from '../helpers';
-import type { Sheet, SheetRow } from '../render/result';
+import { type Sheet, type SheetRow, winHead } from '../render/result';
 import { sign } from '../sign';
 import { taunt } from '../taunts';
 import { bollen } from './logic';
@@ -68,10 +68,7 @@ export function roSheet(v: View): Sheet | null {
   const name = lose ? nameOf(v, lose) : '';
   const pot = lose === App.me ? 'roLoserSelf' : times >= 2 ? 'roLoserAgain' : 'roLoserOther';
   return {
-    icon: lose === App.me ? mark() : lose ? sign('🏆') : sign('🤝'),
-    title: lose ? RO_SHEET.loser(esc(name), lose === App.me) : RO_SHEET.tied,
-    lead: win ? RO_SHEET.wins(nm(win), win === App.me, num(sum[win])) : RO_SHEET.tie,
-    key: lose,
+    ...winHead(v, win, lose ? RO_SHEET.loser(esc(name), lose === App.me) : ''),
     taunt:
       win === App.me
         ? { text: taunt('roWinSelf', null, seed), good: true }

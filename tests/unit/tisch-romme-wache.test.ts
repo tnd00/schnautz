@@ -369,7 +369,7 @@ describe('Rommé am nativen Tisch', () => {
         prev = structuredClone(st);
         expect(act(st, dran(st), botRomme(sicht(st, dran(st)), rng, 'normal') as RoAction, rng)).toBeNull();
       }
-      if (!st.log.some((e) => e.k === 'roend' && e.p)) continue;
+      if (!st.log.some((e) => e.k === 'roend' && e.p && e.w)) continue;
       ende++;
       const ids = st.players.map((p) => p.id);
       const next = (id: string): string => ids[(ids.indexOf(id) + 1) % n];

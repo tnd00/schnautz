@@ -20,9 +20,11 @@ import { nameOf } from '../helpers';
 import { callSecs, nextSecs } from '../nextround';
 import { closePick } from '../toss';
 import { canChallenge, mustAccept, rematchLine, rematchMark } from './rematch';
+import { ZER_TEXT } from '../../content/texts/ceremony';
 import { BETS, listAnd, RESULT } from '../../content/texts/ui-docs';
 import { UI_TEXT } from '../../content/texts/ui-sheets';
 import { renderEmotes } from './emotes';
+import { sign } from '../sign';
 
 /** W100: Meine Frist am Knopf, solange die Uhr um Coins gegen mich läuft */
 function callLeft(v: View): string {
@@ -132,6 +134,17 @@ export function betResultHTML(v: View, raw: ShBetResult[] | undefined, loser: st
   const tip = n > 1 || (mine && n) ? ` title="${esc(listAnd(list))}"` : '';
   return `<p class="betres"${tip}>🔮 ${text}</p>`;
 }
+
+/**
+ * Kopf am Partieende, wo es ums Gewinnen geht (User, 28.12.2026): groß, wer gewinnt, klein der Letzte mit seinem Titel.
+ * `last` ist leer, wenn hinten mehrere gleichauf liegen
+ */
+export const winHead = (v: View, win: string | null, last: string): Pick<Sheet, 'icon' | 'title' | 'lead' | 'key'> => ({
+  icon: sign(win ? '👑' : '🤝'),
+  title: win ? ZER_TEXT.won(win === App.me ? '' : esc(nameOf(v, win))) : RESULT.tieTop,
+  lead: last || (win ? '' : RESULT.crownStays),
+  key: win,
+});
 
 /** Eine Zeile im Ergebnisblatt. */
 export interface SheetRow {
@@ -381,13 +394,18 @@ function fitRows(): void {
 
 function fitSheet(): void {
   const sheet = document.querySelector<HTMLElement>('#overlay .paper.result');
+  const lead = sheet?.querySelector<HTMLElement>('.lead');
+  const over = (): boolean => !!sheet && sheet.scrollHeight > sheet.clientHeight + 1;
   sheet?.classList.remove('dense');
+  if (lead) lead.hidden = false;
   fitRows();
   // Zu acht mit langen Namen reicht die Höhe am Handy nicht: dann die flachen Maße (`dense`, result.css)
-  if (sheet && sheet.scrollHeight > sheet.clientHeight + 1) {
-    sheet.classList.add('dense');
+  if (over()) {
+    sheet!.classList.add('dense');
     fitRows();
   }
+  // Reicht auch das nicht, geht die Zeile unter dem Titel: Wer gewonnen hat und wer Letzter ist, sagt auch die Liste
+  if (lead && over()) lead.hidden = true;
   fitWait();
 }
 

@@ -10,7 +10,7 @@ import { MM_SHEET } from '../../content/texts/maumau-say';
 import { App } from '../app';
 import { esc, num } from '../dom';
 import { nameOf, pById } from '../helpers';
-import type { Sheet, SheetRow } from '../render/result';
+import { type Sheet, type SheetRow, winHead } from '../render/result';
 import { sign } from '../sign';
 import { taunt } from '../taunts';
 
@@ -69,10 +69,7 @@ export function mmSheet(v: View): Sheet | null {
   const pot = lose === App.me ? 'mmLoserSelf' : times >= 2 ? 'mmLoserAgain' : 'mmLoserOther';
   return {
     ...shared,
-    icon: lose === App.me ? mark() : lose ? sign('🏆') : sign('🤝'),
-    title: lose ? MM_SHEET.loser(esc(name), lose === App.me) : MM_SHEET.tied,
-    lead: win ? MM_SHEET.wins(nm(win), win === App.me, num(sum[win])) : MM_SHEET.tie,
-    key: lose,
+    ...winHead(v, win, lose ? MM_SHEET.loser(esc(name), lose === App.me) : ''),
     taunt:
       win === App.me
         ? { text: taunt('mmWinSelf', null, seed), good: true }

@@ -29,6 +29,10 @@ export const RESULT = {
   /** Gäste, wenn nur noch KIs spielen */
   botsOnly: (fast: boolean): string =>
     `Nur noch KIs im Spiel. ${fast ? 'Die KIs spielen es gleich aus.' : 'Der Gastgeber kann vorspulen.'}`,
+  /** Blatt am Partieende: Vorne ist es niemand allein, in Durak und Shithead klein unter dem Verlierer mein Sieg */
+  tieTop: 'Vorne liegen mehrere gleichauf',
+  crownStays: 'Die Krone bleibt, wo sie ist.',
+  youWin: 'Du gewinnst!',
   /** Wer noch tippen kann, `names` schon maskiert, „Du“ steht vorn, wenn ich es bin */
   me: 'Du',
   canBet: (names: string[], meBets: boolean): string => {

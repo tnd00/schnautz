@@ -65,6 +65,7 @@ import { dkNudge, dkNudgeLit } from '../durak/nudge';
 import { betActionHTML, betsOnMeSub, betSub } from './bets';
 import { dkcHTML, lateOut, reignHTML } from './marks';
 import { betResultHTML, botsOnlyHTML, type Sheet, type SheetRow } from './result';
+import { RESULT } from '../../content/texts/ui-docs';
 import { sign } from '../sign';
 
 export type DkRole = 'lead' | 'throw' | 'defend' | 'taking' | 'wait' | 'done' | 'none';
@@ -667,10 +668,10 @@ export function dkSheet(v: View): Sheet | null {
   const names = r.names ?? {};
   const nm = (id: string) => esc(nameOf(v, id, names[id]));
   const title = loser ? DK_UI.sheetTitle(nm(loser), loser === App.me) : DK_TABLE.tie.title;
-  // Nur wer allein zuerst fertig war, gilt als Erster. Das zeigen Krone und Zeile, die Einleitung erklärt nur das
-  // Unentschieden, sonst kostet sie am Handy die Zeile, die zum Platz für acht fehlt
+  // Nur wer allein zuerst fertig war, gilt als Erster. Das zeigen Krone und Zeile, die Einleitung sagt nur meinen
+  // eigenen Sieg (User, 28.12.2026) und das Unentschieden, sonst kostet sie am Handy eine Zeile
   const first = v.winner;
-  const lead = loser ? '' : DK_UI.tieLead;
+  const lead = !loser ? DK_UI.tieLead : first === App.me ? RESULT.youWin : '';
   let tt: Sheet['taunt'] = null;
   // Ab dem zweiten Mal Durak der Wiederholungsspruch, die Zählerzeile des Durak fällt dann weg (der Spruch nennt sie)
   const again = loser ? num(pById(v, loser)?.dkc) : 0;

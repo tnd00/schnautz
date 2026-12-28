@@ -5,7 +5,7 @@ import { GL_SHEET, GL_UI } from '../../content/texts/glocke-say';
 import { App } from '../app';
 import { esc, num } from '../dom';
 import { nameOf, pById } from '../helpers';
-import type { Sheet, SheetRow } from '../render/result';
+import { type Sheet, type SheetRow, winHead } from '../render/result';
 import { sign } from '../sign';
 import { taunt } from '../taunts';
 import { cardsOf, endOf, glOf, isOut } from './logic';
@@ -38,10 +38,7 @@ export function glSheet(v: View): Sheet | null {
   const pot = lose === App.me ? 'glLoserSelf' : times >= 2 ? 'glLoserAgain' : 'glLoserOther';
   return {
     ...{ bets: '', rows, cls: 'glsheet' },
-    icon: lose === App.me ? mark() : win ? sign('🏆') : sign('🤝'),
-    title: lose ? GL_SHEET.loser(esc(name), lose === App.me) : GL_SHEET.noLoser,
-    lead: win ? GL_SHEET.wins(nm(win), win === App.me, cardsOf(v, win)) : GL_SHEET.tie,
-    key: lose,
+    ...winHead(v, win, lose ? GL_SHEET.loser(esc(name), lose === App.me) : ''),
     taunt:
       win === App.me
         ? { text: taunt('glWinSelf', null, seed), good: true }

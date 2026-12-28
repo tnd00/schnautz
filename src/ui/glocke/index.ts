@@ -41,7 +41,7 @@ registerUI('glocke', {
     // Wer selbst geklingelt hat, hat es schon gehört
     if (e.k === 'gltie' || ((e.k === 'glwin' || e.k === 'glfalse') && e.p !== App.me)) bell(0.7);
     glSays(c, e);
-    if (e.k === 'glend' && c.prev.phase !== 'over' && c.v.phase === 'over' && e.p) shitheadCeremony(c.v, e);
+    if (e.k === 'glend' && c.prev.phase !== 'over' && c.v.phase === 'over' && e.w) shitheadCeremony(c.v, e);
   },
   plan: glPlan,
   tap: glTap,

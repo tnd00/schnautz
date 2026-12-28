@@ -55,7 +55,7 @@ export const MM_LINE = {
   sits: 'You sit this one out.',
   sitsTwo: (name: string): string => `${name} sits out, so it's your turn again.`,
   empty: 'No cards left to draw. Play one.',
-  over: "We're about to find out who the Hamster is.",
+  over: "We're about to find out who wins.",
   roundOver: (r: number): string => `Round ${r} is over.`,
   wishBy: (name: string | null, suit: string): string =>
     name === null ? `You called ${suit}` : `${name} called ${suit}`,
@@ -101,9 +101,6 @@ export const MM_SHEET = {
   next: (left: number): string => (left === 1 ? 'One more round.' : `${left} more rounds.`),
   loser: (name: string, me: boolean): string =>
     me ? `You are the ${LOSER_NAME.maumau}!` : `${name} is the ${LOSER_NAME.maumau}!`,
-  tied: "It's a tie at the bottom",
-  wins: (name: string, me: boolean, n: number): string => `${me ? 'You win' : `${name} wins`} with ${pts(n)}.`,
-  tie: "It's a tie at the top, so the crown stays where it is.",
   core: (round: number, sum: number, many: boolean): string => (many ? `+${round} · ${pts(sum)}` : pts(sum)),
   short: (sum: number): string => `${sum} pts`,
   count: (n: number): string => `${LOSER_NAME.maumau} ${n === 1 ? 'once' : `${n} times`}`,

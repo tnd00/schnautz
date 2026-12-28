@@ -245,8 +245,8 @@ function timeText(g: GameKind, r: Rules): string {
 type Secs = (RulesSection | null)[];
 
 const LIKE: Partial<Record<GameKind, string>> = {
-  gier: "If you know Flip 7, you're in.",
-  glocke: "If you know Halli Galli, you're in.",
+  gier: "If you know blackjack, you're in.",
+  glocke: 'Eyes open, finger on the bell.',
 };
 
 function sectionsOf(g: GameKind, r: Rules): Secs {

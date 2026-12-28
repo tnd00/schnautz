@@ -32,6 +32,7 @@ import {
   CB_RUN_MS,
   DK_FLY,
   dkSlowMs,
+  heroOf,
   planOf,
   revealDelayOf,
   SZ_SINK_MS,
@@ -461,7 +462,7 @@ export function replay(): void {
   if (look.kind === 'none') return;
   for (let i = v.log.length - 1; i >= 0; i--) {
     const e = v.log[i];
-    if (e.k !== look.endKind || !e.p) continue;
+    if (e.k !== look.endKind || !heroOf(e)) continue;
     shitheadCeremony(v, e as Parameters<typeof shitheadCeremony>[1]);
     return;
   }

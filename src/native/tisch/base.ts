@@ -305,8 +305,10 @@ export function seatOf(v: View, p: Player, m: SeatModel | null, x: SeatBits): J 
   const tag = m?.tag;
   // Im Web steht 🔮 vor der Zahl der Tipps, ohne das Zeichen bliebe nur die Zahl
   const tips = tag?.kind === 'bet' ? TISCH.tips(Number(own(tag.text))) : '';
-  // Das neue Mal zählt erst nach der Enthüllung (dkcHTML), ein ganz fehlender Zähler verriete den Verlierer
-  const mal = x.wieOft ? loserCount(v.game, p) - (hide ? 1 : 0) : 0;
+  // Das neue Mal zählt erst nach der Enthüllung (dkcHTML), ein ganz fehlender Zähler verriete den Verlierer. Der ist
+  // nicht immer die Person, auf die alle warten (heroOf)
+  const neu = v.phase === 'over' ? !!App.zerHide && labeled(v, p.id) : hide;
+  const mal = x.wieOft ? loserCount(v.game, p) - (neu ? 1 : 0) : 0;
   if (tag?.think) st.add('denkt');
   if (p.away && !p.bot) st.add('weg');
   for (const s of x.st ?? []) st.add(s);

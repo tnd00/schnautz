@@ -63,7 +63,7 @@ export const GI_LINE = {
     name === null ? `Extra helping, ${n} to go.` : `Extra helping for ${name}, ${n} to go.`,
   safe: (n: number): string => (n === 1 ? '1 point is yours.' : `${n} points are yours.`),
   bust: 'Nothing for you this round. Watching is fun, too.',
-  over: 'Any second now we find out who the Crumb is.',
+  over: "We're about to find out who wins.",
   roundOver: (r: number): string => `Round ${r} is over.`,
 };
 
@@ -114,9 +114,6 @@ export const GI_SHEET = {
     `${name === null ? 'You need' : `${name} needs`} ${n} more ${n === 1 ? 'point' : 'points'}.`,
   tight: "It's tight at the top.",
   loser: (name: string, me: boolean): string => (me ? 'You are the Crumb!' : `${name} is the Crumb!`),
-  noLoser: 'Several people share last place',
-  wins: (name: string, me: boolean, n: number): string => `${me ? 'You win' : `${name} wins`} with ${pts(n)}.`,
-  tie: 'Several people share the lead, so the crown stays put.',
   core: (round: number, all: number): string => `+${round} · ${pts(all)}`,
   bust: (all: number): string => `toast · ${pts(all)}`,
   short: (all: number): string => `${all} pts`,

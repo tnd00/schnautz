@@ -25,6 +25,9 @@ export const RESULT = {
   botsOnly: (fast: boolean): string =>
     `Only AIs left in the game. ${fast ? 'The AIs will play it out.' : 'The host can fast-forward.'}`,
   me: 'You',
+  tieTop: 'Several people share the lead',
+  crownStays: 'The crown stays put.',
+  youWin: 'You win!',
   canBet: (names: string[], _meBets: boolean): string => `${waitWho(names)} can still bet.`,
   rematchTip: (vs: string): string =>
     vs ? `Challenge ${vs} to a duel, the next game decides` : 'Duel, the next game decides',
