@@ -18,6 +18,10 @@ export function glCardName(c: string): string {
   const n = num(c[1]);
   return n === 1 ? `${ein} ${eins}` : `${WORT[n] ?? n} ${viele}`;
 }
+export function glAt(motiv: string, n: number): string {
+  const [ein, eins, viele] = GL_NAME[motiv] ?? ['one', 'card', 'cards'];
+  return n === 1 ? `${ein} ${eins}` : `${WORT[n] ?? num(n)} ${viele}`;
+}
 export const glSecs = (ms: number): string => (num(ms) / 1000).toFixed(2) + ' s';
 const cards = (n: number): string => (num(n) === 1 ? 'one card' : num(n) + ' cards');
 const namen = (t: P, ps: string[]): string =>

@@ -347,7 +347,19 @@ describe('Klingeln über das Netz', () => {
       GL.open = true;
       zeit('klingeln', T0 + GL_FLIP_MS + 600);
       expect(satz()).toBe('klingelst bei vier Pizzen, nötig sind fünf');
-      expect([nearFive({ a: 3, b: 6 }), nearFive({ a: 2 }), nearFive({})]).toEqual(['6 Pakete', 'zwei Pizzen', '']);
+      expect([nearFive({ a: 3, b: 6 }), nearFive({ a: 2 }), nearFive({})]).toEqual(['6 Paketen', 'zwei Pizzen', '']);
+    });
+
+    it('nach „bei“ stimmt der Fall bei jedem Motiv, auch bei einem und ab zehn', () => {
+      const alle = Object.fromEntries(
+        ['a', 'b', 'c', 'd'].map((s) => [s, [1, 2, 4, 12].map((n) => nearFive({ [s]: n }))]),
+      );
+      expect(alle).toEqual({
+        a: ['einer Pizza', 'zwei Pizzen', 'vier Pizzen', '12 Pizzen'],
+        b: ['einem Paket', 'zwei Paketen', 'vier Paketen', '12 Paketen'],
+        c: ['einer Katze', 'zwei Katzen', 'vier Katzen', '12 Katzen'],
+        d: ['einem Stiefel', 'zwei Stiefeln', 'vier Stiefeln', '12 Stiefeln'],
+      });
     });
 
     it('knapp verloren: Die Meldung sagt, um wie viel', () => {

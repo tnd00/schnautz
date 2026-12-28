@@ -7,7 +7,7 @@ import type { GlClaim, GlLog, GlState } from '../../game/glocke-typen';
 import { GL_FLIP_MS, GL_GRACE_MS } from '../../game/glocke-zeit';
 import type { Reject } from '../../game/reject';
 import type { View } from '../../game/types';
-import { glCardName } from '../../content/texts/glocke';
+import { glAt, glCardName } from '../../content/texts/glocke';
 import { GL_FLY_MS, glForget, glLocal, glSinceFive } from '../../net/glocke';
 import { App } from '../app';
 import { turnId } from '../helpers';
@@ -144,10 +144,10 @@ export function noteHit(v: View, c: GlClaim): void {
   GL.hit = { ms: c.ms, five: glCheck(S, App.me, c) === 'five', sum: jetzt ? GL.sum : GL.sumVor };
 }
 
-/** Das Motiv, das der Fünf am nächsten kam: „vier Pizzen“ */
+/** Das Motiv, das der Fünf am nächsten kam, wie es nach „bei“ steht: „vier Paketen“ */
 export function nearFive(sum: Readonly<Record<string, number>>): string {
   const [s, n] = Object.entries(sum).sort((a, b) => Math.abs(a[1] - GL_FIVE) - Math.abs(b[1] - GL_FIVE))[0] ?? ['', 0];
-  return n ? glCardName(s + n) : '';
+  return n ? glAt(s, n) : '';
 }
 
 /** Das letzte Urteil dieser Partie, `n` ist seine Lognummer */

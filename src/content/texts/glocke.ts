@@ -23,6 +23,16 @@ export function glCardName(c: string): string {
   const n = num(c[1]);
   return n === 1 ? `${ein} ${eins}` : `${WORT[n] ?? n} ${viele}`;
 }
+/** Dasselbe nach „bei“: „vier Paketen“, „einer Katze“. `n` ist die Summe am Tisch, auch über neun */
+export function glAt(motiv: string, n: number): string {
+  const [eins, viele] = {
+    a: ['einer Pizza', 'Pizzen'],
+    b: ['einem Paket', 'Paketen'],
+    c: ['einer Katze', 'Katzen'],
+    d: ['einem Stiefel', 'Stiefeln'],
+  }[motiv] ?? ['einer Karte', 'Karten'];
+  return n === 1 ? eins : `${WORT[n] ?? num(n)} ${viele}`;
+}
 /** Sekunden mit zwei Stellen: „0,46 s“ */
 export const glSecs = (ms: number): string => (num(ms) / 1000).toFixed(2).replace('.', ',') + ' s';
 const cards = (n: number): string => (num(n) === 1 ? 'eine Karte' : num(n) + ' Karten');
