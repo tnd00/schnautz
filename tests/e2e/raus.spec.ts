@@ -313,9 +313,14 @@ const meldungFunde = (page: Page): Promise<string[]> =>
       ['Gegnerkachel', '#opps > .opp'],
       ['eigener Platz', '#me .mehead, #me .rawarte'],
       ['Knopf', '.fab'],
-      ['Becher', '#center .rabecher'],
-      ['meine Figur', '#center .rafig.kann'],
+      // Der Kreis um den Becher ist nur die Fläche zum Tippen
+      ['Becher', '#center .rabecher .pcupi'],
+      ['Würfel', '#center .rabecher .pdie'],
+      ['mein Tor', '#center [data-o="ring:0"]'],
+      ['Zielfeld', '#center .rafeld.hin'],
       ['Kreuz', '#center .rakreuz'],
+      // Ab fünf Leuten liegt mein Ziel oben, dort deckt die Meldung kurz auch, wer gerade angekommen ist
+      ['meine Figur', `#center .rabrett > .rafig[data-fig^="${window.__schnautz!.App.me}:"][class*=" ralr"]`],
     ];
     for (const m of document.querySelectorAll<HTMLElement>(q)) {
       const r = m.getBoundingClientRect();

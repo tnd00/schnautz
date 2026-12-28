@@ -227,6 +227,9 @@ function bandNow(min?: number): { g: BandGeo; left: number; width: number; pile:
   return b ? { g: bandGeo(b, min), left: b.left, width: b.width, pile: b.pile } : null;
 }
 
+/** Rausschmiss: Das Brett füllt die Spielfläche und hat kein Etikett. Alles steht oben, nie auf Becher und Würfel */
+const onBoard = (): boolean => App.view?.game === 'raus';
+
 /**
  * Kleine Meldungen (Kurzhinweis, Grund, Automatisches) stehen immer oben am Etikett des Stapels, auch am eigenen Zug,
  * in allen Spielen gleich (User 28.11.2026, Durak 101 und 103). Es steht ohnehin nur eine gleichzeitig (pillTurn).
@@ -479,7 +482,10 @@ function positionMessage(el: HTMLElement, mode: Mode, fresh = false): void {
   const cap = shown('#center .cap');
   // Etwas Luft zu den Pillen unter den Gegnern
   const opps = (oppsBottom() ?? area.top) + 3;
-  let top = mode === 'cap' && cap ? Math.max(opps, cap.bottom - h) : area.top + Math.max(0, (area.height - h) / 2);
+  let top =
+    mode === 'cap' && (cap || onBoard())
+      ? Math.max(opps, (cap?.bottom ?? 0) - h)
+      : area.top + Math.max(0, (area.height - h) / 2);
   const taken = [...document.querySelectorAll<HTMLElement>('#fly .mid')]
     .filter((o) => o !== el && !o.classList.contains('out') && o.style.top !== '-999px')
     .map(restBox);
@@ -1174,7 +1180,7 @@ function smallMsg(m: Msg, taunt: string, urgent: boolean): void {
     toast(labelText(m.pid, m.text, m.mine));
     return;
   }
-  if (taunt && bandNow() && !hintUp()) {
+  if (taunt && bandNow() && (!hintUp() || onBoard())) {
     comboLabel(labelText(m.pid, m.text, m.mine), taunt);
     return;
   }
