@@ -277,7 +277,8 @@ for (const look of ['sticker', 'legacy', 'dunkel'])
     await tischMitKi(page, 8);
     for (const [name, l] of LAGEN) {
       await stelle(page, { ...l, hart: true });
-      await miss(page, PHONE, `acht-${look}-${name}`);
+      // Figuren, Ringe und Schein sieht man in jedem Design auch groß
+      await miss(page, name === 'wahl' ? [...PHONE, PC[0]] : PHONE, `acht-${look}-${name}`);
     }
     expect(errors.list).toEqual([]);
   });
