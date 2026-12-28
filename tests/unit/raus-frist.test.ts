@@ -81,6 +81,20 @@ it('beginnt erst, wenn der Würfel liegt', () => {
   expect(weit(st)).toBe(7);
 });
 
+it('war der Gastgeber beim Ablauf nicht verbunden, beginnt die Zeit danach mit demselben Stand neu', () => {
+  const st = einer();
+  raSync(st);
+  H.live = false;
+  vi.advanceTimersByTime(RA_ALONE_MS);
+  expect(weit(st)).toBe(4);
+  H.live = true;
+  raSync(st);
+  vi.advanceTimersByTime(RA_ALONE_MS - 1);
+  expect(weit(st)).toBe(4);
+  vi.advanceTimersByTime(1);
+  expect(weit(st)).toBe(7);
+});
+
 it('nicht bei einer echten Wahl, nicht für die KI und nicht für jemanden, der weg ist', () => {
   const wahl = einer();
   stell(wahl, { p1: [4, 9, -1] }, 'p1');

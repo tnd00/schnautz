@@ -42,6 +42,7 @@ import {
   PA_ROLLS,
   PA_SERVED,
   PA_SHORT,
+  RA_BRAKE,
   SC_AUTO_ONE,
   SC_CAPS,
   SH_TWO_DECKS,
@@ -272,7 +273,7 @@ type Secs = (RulesSection | null)[];
 const LIKE: Partial<Record<GameKind, string>> = {
   gier: 'Wer 17 und 4 kennt, ist sofort drin.',
   glocke: 'Augen auf, Finger an die Klingel.',
-  raus: 'Würfeln, laufen und alle ärgern, die im Weg stehen.',
+  raus: 'Würfeln, laufen und alle nerven, die im Weg stehen.',
 };
 
 function sectionsOf(g: GameKind, r: Rules): Secs {
@@ -1172,7 +1173,7 @@ function rulesRaus(r: Rules): Secs {
       R.sechs
         ? 'Am Anfang warten alle Figuren zu Hause. Erst mit einer Sechs kommt eine raus auf dein Tor.'
         : 'Eine Figur steht zu Beginn schon auf deinem Tor, die anderen warten. Mit einer Sechs kommt die nächste raus.',
-      'Würfelst du eine Sechs und wartet noch eine Figur, muss sie raus. Danach muss sie dein Tor räumen, sobald sie kann.',
+      'Würfelst du eine Sechs und wartet noch eine Figur, muss sie raus. Solange noch eine wartet, musst du dein Tor räumen, sobald es geht.',
       'Steht keine Figur auf der Bahn und geht im Ziel nichts mehr, hast du drei Würfe.',
     ),
     jsec(
@@ -1188,7 +1189,7 @@ function rulesRaus(r: Rules): Secs {
         ? 'Landest du genau auf einer fremden Figur, fliegt sie raus. Sie landet auf dem letzten freien Tor hinter sich, sonst zu Hause.'
         : 'Landest du genau auf einer fremden Figur, fliegt sie raus und fängt zu Hause wieder von vorn an.',
       zwang
-        ? 'Rauswerfen ist Pflicht. Wer jemanden rauswerfen kann, muss es tun.'
+        ? 'Rauswerfen ist Pflicht. Wer jemanden rauswerfen kann, muss es tun. Nur eine Figur, die raus oder vom Tor weg muss, geht vor.'
         : 'Du darfst rauswerfen, musst aber nicht.',
     ),
     jsec(
@@ -1203,6 +1204,7 @@ function rulesRaus(r: Rules): Secs {
       'Ende',
       'Wer gewinnt',
       'Wer zuerst alle Figuren im Ziel hat, gewinnt und bekommt die Krone 👑. Damit ist die Partie vorbei.',
+      `Nach ${RA_BRAKE} Runden ist auf jeden Fall Schluss. Dann gewinnt, wer am weitesten gekommen ist.`,
       `Bei den anderen zählt, wie weit ihre Figuren gekommen sind. Wer am wenigsten geschafft hat, ist der ${LOSER_NAME.raus}. Teilen sich mehrere den letzten Platz, gibt es keinen.`,
     ),
     sec('Die KI', 'Die KI schummelt nicht. Den nächsten Wurf kennt auch sie nicht.'),
