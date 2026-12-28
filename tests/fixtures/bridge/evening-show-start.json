@@ -110,6 +110,7 @@
     ],
     "spin": 0,
     "canRespin": false,
+    "off": [],
     "few": false,
     "ki": false,
     "bonus": []

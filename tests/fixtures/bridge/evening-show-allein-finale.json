@@ -122,6 +122,7 @@
     "wheel": [],
     "spin": 2,
     "canRespin": false,
+    "off": [],
     "few": false,
     "ki": true,
     "bonus": [

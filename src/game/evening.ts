@@ -272,9 +272,10 @@ function asShow(x: unknown): Show | null {
       .map(([g, n]) => [g, n]);
   if (typeof o.pos === 'number' && o.pos >= 0 && o.pos <= 1) s.pos = o.pos;
   if (o.neu === true) s.neu = true;
+  if (o.frei === true) s.frei = true;
+  if (Array.isArray(o.off)) s.off = GAMES.filter((g) => (o.off as unknown[]).includes(g));
   if (o.ki === true) s.ki = true;
   if (typeof o.keep === 'boolean') s.keep = o.keep;
-  if (Array.isArray(o.ok)) s.ok = idList(o.ok);
   if (Array.isArray(o.res)) s.res = [idList(o.res[0]), idList(o.res[1])];
   if (Array.isArray(o.win)) s.win = idList(o.win);
   if (Array.isArray(o.bonus))

@@ -379,6 +379,8 @@ export const REJECT_SAMPLES: Readonly<Record<RejectCode, RejectArgs | undefined>
   'show.spun': undefined,
   'show.early': undefined,
   'show.private': undefined,
+  'show.least': undefined,
+  'show.length': undefined,
   'chat.word': undefined,
   'stake.fixed': undefined,
   'stake.pot': undefined,

@@ -330,7 +330,8 @@ export interface Show {
   of: number;
   /**
    * `start`: noch kein Spiel, der Gastgeber dreht. `wahl`: Siegertreppe, dann abstimmen. `rad`: Es dreht sich, das Spiel
-   * steht fest. `halt`: Partie abgebrochen oder zu wenige Menschen. Die App kennt nur diese, ein neuer braucht ihr Update
+   * steht fest. `halt`: Lobby mit dem gezogenen Spiel, auch nach einem Abbruch. Die App kennt nur diese, ein neuer
+   * braucht ihr Update
    */
   at: 'start' | 'wahl' | 'rad' | 'spiel' | 'halt' | 'finale';
   /** Beendete Spiele der Reihe nach */
@@ -344,10 +345,12 @@ export interface Show {
   dreh: number;
   /** Das eine Neudrehen dieser Show ist verbraucht */
   neu?: true;
+  /** Die Partie wurde abgebrochen, neu drehen kostet jetzt nichts */
+  frei?: true;
+  /** Spiele, die der Gastgeber vom Rad genommen hat */
+  off?: GameKind[];
   /** Was der Gastgeber vor der kurzen Fassung von `next` eingestellt hatte */
   keep?: boolean;
-  /** `wahl`: Plätze, die die Treppe übersprungen haben */
-  ok?: string[];
   /** Allein gegen die KI: Auch sie sammelt Sterne und Bonussterne und kann gewinnen. Fällt weg, sobald ein zweiter Mensch da ist */
   ki?: true;
   /** Zeilen der Ersten und Letzten im letzten Spiel, nur wer um Sterne spielt */
@@ -1177,11 +1180,11 @@ export type Action =
   | { type: 'vote'; game: GameKind | null }
   /** W40: Herz des Abends an eine Zeile des Abends (Mensch, nicht man selbst), `null` nimmt es zurück */
   | { type: 'heart'; to: string | null }
-  /** Spielshow: mit 3, 5 oder 7 Spielen beginnen, 0 heißt „Ohne Ende“. Rad drehen, jetzt Finale, Treppe überspringen */
-  | { type: 'show'; of: number }
+  /** Spielshow: mit 3, 5 oder 7 Spielen beginnen, 0 heißt „Ohne Ende“, `off` nimmt Spiele vom Rad. showset ändert die laufende */
+  | { type: 'show'; of: number; off?: GameKind[] }
+  | { type: 'showset'; of?: number; off?: GameKind[] }
   | { type: 'spin' }
   | { type: 'finale' }
-  | { type: 'weiter' }
   /** W37: Konto-Kennung des eigenen Platzes (UUID), `null` nimmt sie zurück */
   | { type: 'acc'; id: string | null }
   /** W38: eigene Kosmetik mit vollen Kennungen (`design.sticker`), `vis` macht sie für alle sichtbar */

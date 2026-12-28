@@ -44,15 +44,22 @@ test('App führt die Show, das Rad übersteht den Neustart der App, nach einem A
   expect(next).toBeTruthy();
   expect(spin).toBe(1);
 
-  // Die App startet neu, während sich das Rad dreht: Nach dem Fortsetzen laufen die neun Sekunden neu an
+  // Die App startet neu, während sich das Rad dreht: Nach dem Fortsetzen läuft seine Zeit neu an
   const ctx = app.context();
   await app.close();
   const back = errors.watch(await ctx.newPage(), 'app2');
   await back.goto(START);
   await startReady(back);
   await send(back, { t: 'resume', code });
-  await expect.poll(async () => (await kern(back))?.at, { timeout: 60_000 }).toMatch(/^(?:rad|spiel)$/);
+  await expect.poll(async () => (await kern(back))?.at, { timeout: 60_000 }).toBe('halt');
   expect(await kern(back)).toMatchObject({ next, dreh: 1 });
+  // Von allein beginnt nichts: Alle sitzen mit dem gezogenen Spiel in der Lobby, bis der Gastgeber startet
+  await expect.poll(async () => (await show(back))?.at).toBe('halt');
+  await expect
+    .poll(async () => (await view(back))?.players.filter((x) => x.online).length, { timeout: 30_000 })
+    .toBe(2);
+  expect((await view(guest))?.phase).toBe('lobby');
+  await send(back, { t: 'act', a: { type: 'start' } });
   await expect.poll(async () => (await kern(back))?.at, { timeout: 30_000 }).toBe('spiel');
   await expect.poll(async () => (await view(guest))?.phase, { timeout: 30_000 }).not.toBe('lobby');
   expect((await view(guest))?.game).toBe(next);

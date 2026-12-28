@@ -58,7 +58,7 @@ describe('Codeliste', () => {
       expect(e).toMatch(
         /^(?:any|seat|net|open|sh|dk|cb|sz|pa|sc|ro|mm|gi|gl|bet|host|vote|chat|heart|stake|acc|show)\.[a-z][A-Za-z]+$/,
       );
-    expect(REJECT_CODES.length).toBe(248);
+    expect(REJECT_CODES.length).toBe(250);
   });
 
   it('erkennt Codes und Ablehnungen', () => {

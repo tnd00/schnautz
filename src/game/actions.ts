@@ -95,7 +95,7 @@ const stakeChange = (r: unknown, cur?: number): boolean =>
   !!r && typeof r === 'object' && 'stake' in r && ((r as { stake?: unknown }).stake ?? undefined) !== cur;
 
 /** W90: „Bereit“ in der Lobby gilt nicht mehr */
-const unready = (st: State): void => st.players.forEach((p) => (p.ready = false));
+export const unready = (st: State): void => st.players.forEach((p) => (p.ready = false));
 
 export function act(st: State, pid: string, a: Action, rng?: Rng, auto = false): ActResult {
   const vor = st.n;
@@ -242,9 +242,9 @@ function perform(st: State, pid: string, a: Action, rng: Rng | undefined, auto: 
       if (st.phase !== 'lobby') return rj('any.running');
       return st.rules.stake ? setReady(st, me) : (showOf(st)?.start ?? startLobby)(st, rng);
     case 'show':
+    case 'showset':
     case 'spin':
-    case 'finale':
-    case 'weiter': {
+    case 'finale': {
       const S = showLogic();
       return S ? S.act(st, me, a, rng) : rj('net.loading', { g: st.game });
     }

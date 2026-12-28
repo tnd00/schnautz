@@ -135,7 +135,7 @@ it('Frage 87: Geht der Tisch unter einem Gast zu, meldet er der App kein `left`,
 describe('Der Gastgeber schweigt', () => {
   it('der Abend samt Show überlebt einen Neustart mitten in der Partie, am fremden Tisch gilt er nicht', async () => {
     st.phase = 'lobby';
-    st.evening!.show = { of: 3, at: 'rad', done: [], next: st.game, dreh: 1 };
+    st.evening!.show = { of: 3, at: 'halt', done: [], next: st.game, dreh: 1 };
     await beitritt();
     await amTisch();
     // Mitten in der Partie steht der Abend in keiner Ansicht, die neue Seite kennt ihn nur noch vom Gerät

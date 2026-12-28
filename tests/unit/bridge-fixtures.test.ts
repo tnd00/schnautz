@@ -102,7 +102,7 @@ describe('JSON-Beispiele der Brücke', () => {
       'show',
       'spin',
       'finale',
-      'weiter',
+      'showset',
       'frame',
       'account',
       'cosmetics',

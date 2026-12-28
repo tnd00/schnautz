@@ -228,6 +228,8 @@ exports[`Katalog > zeigt jeden Wortlaut im Schnappschuss, die Sätze für Gäste
   "show.early": "Fürs Finale müsst ihr erst ein Spiel zu Ende spielen.",
   "show.few": "Für die Show fehlt noch jemand am Tisch, eine KI reicht.",
   "show.game": "In der Show wählt das Glücksrad das Spiel.",
+  "show.least": "Zwei Spiele müssen aufs Rad.",
+  "show.length": "Dafür habt ihr schon zu viele Spiele gespielt.",
   "show.private": "Die Show gibt es nur am privaten Tisch und ohne Coins.",
   "show.spun": "Neu drehen geht nur einmal je Show.",
   "stake.app": "Hier geht es um Coins, das klappt nur in der App.",

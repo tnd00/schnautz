@@ -34,7 +34,7 @@ import { abortResultOf, lastResultOf, matchOf, resultOf, type GameResult } from 
 import { forCoins, GAME_INFO, isGame } from '../game/games';
 import { between, startPlan } from '../game/seats';
 import { isAcc, maxSeats, seatLimit, tableMax } from '../game/state';
-import { showFew, wheelOf } from '../game/show';
+import { canRespin, showFew, wheelOf } from '../game/show';
 import type { Action, CosmIn, Evening, GameKind, LogEntry, Show, View } from '../game/types';
 import { autoStart, stopAutoStart } from '../net/autostart';
 import { deviceHash } from '../net/device';
@@ -170,10 +170,12 @@ export type BridgeCommand =
   | { t: 'emote'; id: string; to?: string }
   /** W40: Herz des Abends an eine Zeile von `lobby.evening.rows`, `null` nimmt es zurück */
   | { t: 'heart'; to: string | null }
-  /** Spielshow: Gastgeber, `of` 3, 5 oder 7 Spiele, 0 heißt „Ohne Ende“ */
-  | { t: 'show'; of: number }
-  /** Spielshow: Rad drehen und „Jetzt Finale“ (Gastgeber), Siegertreppe überspringen (jeder) */
-  | { t: 'spin' | 'finale' | 'weiter' }
+  /** Spielshow: Gastgeber, `of` 3, 5 oder 7 Spiele, 0 heißt „Ohne Ende“. `off` nimmt Spiele vom Rad, ohne bleibt es dabei */
+  | { t: 'show'; of: number; off?: GameKind[] }
+  /** Spielshow: die laufende ändern, Sterne und gespielte Spiele bleiben */
+  | { t: 'showset'; of?: number; off?: GameKind[] }
+  /** Spielshow: Rad drehen und „Jetzt Finale“ (Gastgeber) */
+  | { t: 'spin' | 'finale' }
   /** W11: Ein Menü oder Bogen der App liegt über dem Tisch, Gesten und Hinweise pausieren */
   | { t: 'frame'; open: boolean }
   /** W37: Konto-Kennung aus Supabase Auth (UUID), `null` meldet ab. Nach jedem ready und bei Änderung */
@@ -292,7 +294,7 @@ export interface BridgeShow {
   /** Beendete Spiele der Reihe nach */
   played: GameKind[];
   at: Show['at'];
-  /** Bis es von selbst weitergeht. In `wahl` läuft über 15 noch die Siegertreppe */
+  /** Nur in `rad`: bis alle in der Lobby mit dem gezogenen Spiel sitzen. Danach geht nichts von allein weiter */
   secs?: number;
   next?: GameKind;
   /** Felder des Rads, vor dem Drehen mit den Stimmen von jetzt */
@@ -301,7 +303,10 @@ export interface BridgeShow {
   pos?: number;
   /** Zählt jede Drehung */
   spin: number;
+  /** Neu drehen geht noch (einmal je Show, nach einem Abbruch immer), in `rad` erst nach `SHOW_MS.spin` */
   canRespin: boolean;
+  /** Spiele, die der Gastgeber vom Rad genommen hat */
+  off: GameKind[];
   /** Zu wenige am Tisch, es geht erst weiter, wenn jemand dazukommt */
   few: boolean;
   /** Allein gegen die KI: Sie spielt um Sterne mit, steht auf der Treppe und kann den Abend gewinnen */
@@ -394,9 +399,9 @@ type Op =
   | 'emote'
   | 'heart'
   | 'show'
+  | 'showset'
   | 'spin'
   | 'finale'
-  | 'weiter'
   | 'account'
   | 'cosmetics'
   | 'knock'
@@ -616,7 +621,8 @@ function showOut(v: View, ev: Evening, s: Show): BridgeShow {
     wheel: wheel.map(([game, weight]) => ({ game, weight })),
     ...(s.pos === undefined ? {} : { pos: s.pos }),
     spin: s.dreh,
-    canRespin: at === 'halt' || (at === 'rad' && !s.neu),
+    canRespin: canRespin(s),
+    off: s.off ?? [],
     few: at !== 'finale' && showFew(v),
     ki: !!s.ki,
     bonus: s.bonus ?? [],
@@ -881,10 +887,15 @@ export function asCommand(x: unknown): BridgeCommand | null {
     case 'heart':
       return o.to === null || str('to') ? { t: 'heart', to: o.to as string | null } : null;
     case 'show':
-      return o.of === 0 || SHOW_OF.includes(o.of) ? { t: 'show', of: o.of as number } : null;
+    case 'showset': {
+      // Ein Spiel, das es hier noch nicht gibt, steht auf keinem Rad und fällt aus der Liste
+      if (o.off !== undefined && !Array.isArray(o.off)) return null;
+      const off = o.off ? { off: o.off.filter(isGame) } : {};
+      if (SHOW_OF.includes(o.of) || (o.t === 'show' && o.of === 0)) return { t: o.t, of: o.of as number, ...off };
+      return o.t === 'showset' && o.of === undefined && o.off ? { t: 'showset', ...off } : null;
+    }
     case 'spin':
     case 'finale':
-    case 'weiter':
       return { t: o.t };
     case 'knock':
       return str('id') && typeof o.ok === 'boolean' ? { t: 'knock', id: o.id as string, ok: o.ok } : null;
@@ -1615,7 +1626,8 @@ export const frame = {
             : c.a;
         const go = () => move('act', a);
         // Pasch lädt nach: erst das Stück holen wie der Tipp in der Lobby (case 'game' in src/ui/events.ts)
-        const g = c.a.type === 'game' ? c.a.game : null;
+        // In der Show hat das Rad gewählt, ihr Start holt das Stück nach, wenn es beim Drehen nicht kam
+        const g = c.a.type === 'game' ? c.a.game : c.a.type === 'start' ? H.st?.game : null;
         if (g && isGame(g) && gameMissing(g))
           return void loadGame(g).then(go, () => fail('act', 'net.unavailable', AGAIN));
         return go();
@@ -1735,10 +1747,11 @@ export const frame = {
       case 'heart':
         return move('heart', { type: 'heart', to: c.to });
       case 'show':
-        return move('show', { type: 'show', of: c.of });
+        return move('show', { type: 'show', of: c.of, off: c.off });
+      case 'showset':
+        return move('showset', { type: 'showset', of: c.of, off: c.off });
       case 'spin':
       case 'finale':
-      case 'weiter':
         // Ein Doppeltipp verbrauchte sonst das Neudrehen, solange sich das Rad noch dreht
         if (c.t === 'spin' && H.st?.evening?.show?.at === 'rad' && H.show - Date.now() > SHOW_MS.wheel - SHOW_MS.spin)
           return;

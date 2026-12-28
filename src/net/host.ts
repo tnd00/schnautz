@@ -80,7 +80,7 @@ import { gameMissing, loadGame } from '../ui/game-ui';
 const HEARTBEAT_MS = 5000;
 const GUEST_TIMEOUT_MS = 16000;
 const LOBBY_DROP_MS = 75000;
-/** P17: Zwischen zwei Spielen einer Show geht es von selbst weiter, so lange behält den Platz, wer gerade weg ist */
+/** P17: Zwischen zwei Spielen einer Show behält so lange den Platz, wer gerade weg ist */
 const SHOW_DROP_MS = 600_000;
 const RESUME_WINDOW_MS = 8000;
 /** W31: So lange gilt nach einem Gastgeberwechsel als da, wer vorher online war (Suche des Gasts, RETRY_MS in guest.ts) */
@@ -792,7 +792,7 @@ function hostHeartbeat(): void {
   const now = Date.now();
   let changed = false;
   const show = st.evening?.show?.at;
-  const dropMs = show === 'wahl' || show === 'rad' ? SHOW_DROP_MS : LOBBY_DROP_MS;
+  const dropMs = show === 'wahl' || show === 'rad' || show === 'halt' ? SHOW_DROP_MS : LOBBY_DROP_MS;
   st.players.slice().forEach((p) => {
     // W31: Wer nach dem Gastgeberwechsel nicht zurückkam, räumt den Platz beim Start wie alle, die offline sind
     if (p.rejoin && now > p.rejoin) {

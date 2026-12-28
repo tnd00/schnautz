@@ -119,7 +119,6 @@
     "of": 3,
     "played": ["schnautz"],
     "at": "wahl",
-    "secs": 21,
     "wheel": [
       {
         "game": "shithead",
@@ -160,6 +159,7 @@
     ],
     "spin": 2,
     "canRespin": false,
+    "off": [],
     "few": false,
     "ki": true,
     "bonus": [],

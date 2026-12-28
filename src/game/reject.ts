@@ -281,12 +281,14 @@ export const REJECT_CODES = [
   'heart.bot',
   'heart.unknown',
   // Spielshow: Das Rad wählt, allein braucht es eine KI, neu drehen einmal je Show, kein Finale vor dem ersten Spiel,
-  // nur privat und ohne Einsatz (in beide Richtungen)
+  // nur privat und ohne Einsatz (in beide Richtungen), zwei Spiele bleiben auf dem Rad, nie kürzer als schon gespielt
   'show.game',
   'show.few',
   'show.spun',
   'show.early',
   'show.private',
+  'show.least',
+  'show.length',
   // Chat in der Lobby (W28): ein Wort aus der Liste für Namen
   'chat.word',
   // Einsatz am offenen Tisch (W37): steht seit dem Aufmachen fest

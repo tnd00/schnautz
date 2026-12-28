@@ -7,4 +7,6 @@ export const SHOW_REJECT: Readonly<Record<ShowReject, Tpl>> = {
   'show.spun': 'Neu drehen geht nur einmal je Show.',
   'show.early': 'Fürs Finale müsst ihr erst ein Spiel zu Ende spielen.',
   'show.private': 'Die Show gibt es nur am privaten Tisch und ohne Coins.',
+  'show.least': 'Zwei Spiele müssen aufs Rad.',
+  'show.length': 'Dafür habt ihr schon zu viele Spiele gespielt.',
 };

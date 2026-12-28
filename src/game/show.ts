@@ -3,17 +3,20 @@
  * `st.evening.show` und in den Zeilen des Abends, gerechnet wird nur beim Gastgeber. Lädt nach und trägt sich in
  * lazy-games.ts ein, die Fristen liegen in src/net/show.ts. Vertrag mit der App: show-vertrag.md bei web-main.
  *
- *   start, wahl, halt ohne Spiel  --start-->  rad  --start-->  spiel  --Partieende-->  wahl oder finale
- *                                                              spiel  --Abbruch----->  halt (start: dasselbe Spiel)
+ *   start, wahl  --spin-->  rad  --6 Sekunden-->  halt  --start-->  spiel  --Partieende-->  wahl oder finale
+ *                                                                   spiel  --Abbruch----->  halt
+ *
+ * Seit 2.39 beginnt nichts von allein (User, 28.12.2026): Nach dem Rad sitzen alle mit dem gezogenen Spiel in der Lobby
+ * (`halt`), bis der Gastgeber startet oder neu dreht. Nur das Rad selbst hält nach seiner Zeit an.
  */
 import { APP_VERSION, cmpVersion } from '../content/version';
-import { logAbort, setGame, startLobby } from './actions';
+import { logAbort, setGame, startLobby, unready } from './actions';
 import { detachEvening, joinEvening, newEvening, rowOf, SHOW_OF, trimEvening } from './evening';
 import { toLobby } from './flow';
 import { GAME_SINCE, GAMES } from './games';
 import { registerShow, type ShowLogic } from './lazy-games';
 import { countMomente, newMomente } from './momente';
-import { rj } from './reject';
+import { rj, type Reject } from './reject';
 import { maxSeats } from './state';
 import type {
   AbortSeat,
@@ -107,6 +110,13 @@ function forget(r: EveningRow): void {
   if (r.bot) delete r.mo;
 }
 
+/** Spiele dieser Version, die mit so vielen gehen (`heads`) */
+const fits = (t: Table): GameKind[] =>
+  GAMES.filter((g) => cmpVersion(GAME_SINCE[g], APP_VERSION) <= 0 && heads(t) <= maxSeats(g));
+
+/** Neu drehen geht einmal je Show, nach einem Abbruch kostet es nichts */
+export const canRespin = (s: Show): boolean => !!s.next && (!!s.frei || !s.neu);
+
 /**
  * Felder des Rads: jedes Spiel dieser Version, das mit so vielen geht (`heads`), Gewicht 1 plus die Stimmen. Gespielte
  * fehlen, solange noch ein anderes übrig ist. `no` fehlt, wenn es sonst eins gibt (neu drehen)
@@ -114,8 +124,11 @@ function forget(r: EveningRow): void {
 export function wheelOf(t: Table, no?: GameKind): [GameKind, number][] {
   const done = t.evening?.show?.done ?? [];
   const votes = Object.values(t.votes ?? {});
-  const all = GAMES.filter((g) => cmpVersion(GAME_SINCE[g], APP_VERSION) <= 0 && heads(t) <= maxSeats(g));
-  const pool = all.length > 1 ? all.filter((g) => g !== no) : all;
+  const all = fits(t);
+  // Bleibt von der Auswahl des Gastgebers nichts übrig, das mit so vielen geht, dreht das Rad ohne sie
+  const an = all.filter((g) => !t.evening?.show?.off?.includes(g));
+  const base = an.length ? an : all;
+  const pool = base.length > 1 ? base.filter((g) => g !== no) : base;
   const neu = pool.filter((g) => !done.includes(g));
   return (neu.length ? neu : pool).map((g) => [g, 1 + votes.filter((x) => x === g).length]);
 }
@@ -136,7 +149,7 @@ function clearWheel(st: State, s: Show): void {
   delete s.next;
   delete s.w;
   delete s.pos;
-  delete s.ok;
+  delete s.frei;
 }
 
 /** Zurück auf „Ohne Ende“ oder auf Anfang: Alle Zahlen der Show sind weg */
@@ -159,6 +172,8 @@ function spin(st: State, rng: Rng = Math.random): ActResult {
   // Nie genau auf der Linie zum Nachbarfeld
   Object.assign(s, { at: 'rad', next, w, pos: Math.round(100 + rng() * 800) / 1000, dreh: s.dreh + 1 });
   setGame(st, next);
+  // Bereit war man für das Spiel davor, auch wenn das Rad dasselbe noch einmal zieht
+  unready(st);
   const keep = kurz(st, next, true);
   if (keep !== undefined) s.keep = keep;
   return null;
@@ -170,9 +185,11 @@ function start(st: State, rng?: Rng): ActResult {
     clearShow(st);
     return startLobby(st, rng);
   }
-  if ((s.at !== 'rad' && s.at !== 'halt') || !s.next) return spin(st, rng);
+  // Solange es sich dreht, startet nichts, auch kein Doppeltipp auf der Webseite (dort dreht derselbe Knopf)
+  if (s.at === 'rad') return null;
+  if (!s.next) return spin(st, rng);
   if (showFew(st)) return rj('show.few');
-  // Der Start kommt von selbst. Wessen Handy gerade gesperrt ist, der behält den Platz wie zwischen zwei Partien
+  // Wessen Handy gerade gesperrt ist, der behält Platz und Sterne wie zwischen zwei Partien
   // (der Merker gilt als abgelaufen und fällt mit dem nächsten Herzschlag weg)
   for (const p of people(st)) if (!p.online) p.rejoin ??= 1;
   const err = startLobby(st, rng);
@@ -240,6 +257,7 @@ function leave(st: State): void {
   if (s.at !== 'spiel') return;
   if (st.phase !== 'over') {
     s.at = 'halt';
+    s.frei = true;
     return;
   }
   // Endete die Partie an act() vorbei, fehlten sonst ihre Momente
@@ -249,21 +267,12 @@ function leave(st: State): void {
   s.at = 'wahl';
 }
 
-/** Zu wenige Menschen oder das Spiel ging nicht los: Jetzt entscheidet der Gastgeber (src/net/show.ts) */
+/** Das Rad steht (src/net/show.ts): Alle sitzen mit dem gezogenen Spiel in der Lobby, der Gastgeber startet */
 export function halt(st: State): void {
   const s = st.evening!.show!;
   s.at = 'halt';
   delete s.w;
   delete s.pos;
-  delete s.ok;
-}
-
-/** Zwischen zwei Spielen ging jemand und es sind zu wenige. true, wenn sich etwas geändert hat */
-export function checkPeople(st: State): boolean {
-  const at = st.evening!.show!.at;
-  if ((at !== 'wahl' && at !== 'rad') || !showFew(st)) return false;
-  halt(st);
-  return true;
 }
 
 /** Wer neu ist, beginnt mit den wenigsten Sternen am Tisch, wer schon dabei war, hat seine noch */
@@ -298,35 +307,54 @@ function lost(st: State, v: View): void {
     count(st, v.prev.rk);
     if (s.done.length >= s.of) return finale(st);
     clearWheel(st, s);
-  }
+  } else if (v.phase !== 'lobby') s.frei = true;
   halt(st);
 }
 
-function begin(st: State, of: number): ActResult {
+/** Spiele, die der Gastgeber vom Rad nimmt. Zwei müssen übrig bleiben, die mit allen am Tisch gehen */
+function offOf(st: State, x: unknown): GameKind[] | Reject {
+  const off = GAMES.filter((g) => Array.isArray(x) && x.includes(g));
+  return fits(st).filter((g) => !off.includes(g)).length < 2 ? rj('show.least') : off;
+}
+
+function begin(st: State, of: number, x: unknown): ActResult {
   if (st.rules.open || st.rules.stake) return rj('show.private');
   if (of && !SHOW_OF.includes(of)) return rj('any.unknown');
   const ev = (st.evening ??= newEvening());
+  const off = x === undefined ? ev.show?.off : offOf(st, x);
+  if (off && 'e' in off) return off;
   const dreh = ev.show?.dreh ?? 0;
   clearShow(st);
   if (!of) return null;
   for (const r of ev.rows) delete r.mo;
-  ev.show = { of, at: 'start', done: [], dreh };
+  ev.show = { of, at: 'start', done: [], dreh, ...(off?.length ? { off } : {}) };
   for (const p of people(st)) rowOf(ev, p).s = 0;
   syncKi(st);
   trimEvening(ev, st.players);
   return null;
 }
 
+/** Länge und Auswahl mitten in der Show, Sterne und gespielte Spiele bleiben */
+function set(st: State, s: Show, of: unknown, x: unknown): ActResult {
+  if (of !== undefined && !SHOW_OF.includes(of)) return rj('any.unknown');
+  if (of !== undefined && (of as number) <= s.done.length) return rj('show.length');
+  if (x !== undefined) {
+    const off = offOf(st, x);
+    if ('e' in off) return off;
+    if (off.length) s.off = off;
+    else delete s.off;
+  }
+  if (of !== undefined) s.of = of as number;
+  return null;
+}
+
 function move(st: State, me: Player, a: Action, rng?: Rng): ActResult {
   const s = st.evening?.show;
-  if (a.type === 'weiter') {
-    if (s?.at === 'wahl' && !me.bot && !s.ok?.includes(me.id)) (s.ok ??= []).push(me.id);
-    return null;
-  }
   if (me.id !== st.host) return rj('any.hostOnly');
   if (a.type !== 'finale' && st.phase !== 'lobby') return rj('any.lobbyOnly');
-  if (a.type === 'show') return begin(st, a.of);
+  if (a.type === 'show') return begin(st, a.of, a.off);
   if (!s || s.at === 'finale') return rj('any.unknown');
+  if (a.type === 'showset') return set(st, s, a.of, a.off);
   if (a.type === 'finale') {
     if (!s.done.length) return rj('show.early');
     if (st.phase !== 'lobby') {
@@ -337,10 +365,10 @@ function move(st: State, me: Player, a: Action, rng?: Rng): ActResult {
     if (!s.bonus) finale(st, rng);
     return null;
   }
-  const again = s.at === 'rad';
-  if (again && s.neu) return rj('show.spun');
+  if (s.next && !canRespin(s)) return rj('show.spun');
+  const kostet = !!s.next && !s.frei;
   const err = spin(st, rng);
-  if (!err && again) s.neu = true;
+  if (!err && kostet) s.neu = true;
   return err;
 }
 

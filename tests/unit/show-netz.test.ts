@@ -1,5 +1,5 @@
 /*
- * Spielshow am echten Gastgeber: Fristen (src/net/show.ts), was bei Gästen ankommt, und was die Brücke der App schickt.
+ * Spielshow am echten Gastgeber: Frist des Rads (src/net/show.ts), was bei Gästen ankommt, und was die Brücke der App schickt.
  * Die Beispiele evening-show-<zustand>.json (nur der Block `lobby.evening`) entstehen hier aus echten Nachrichten, neu schreiben mit
  * SHOW_FIX=1. Die Swift-App prüft an Kopien davon ihr Dekodieren.
  */
@@ -19,6 +19,7 @@ vi.mock('../../src/ui/screens', () => ({
   showScreen: vi.fn(),
   screenNow: 'lobby',
 }));
+vi.mock('../../src/ui/dom', async (o) => ({ ...(await o<object>()), $: () => ({}) }));
 vi.mock('../../src/ui/reset', () => ({ resetTableUI: vi.fn() }));
 vi.mock('../../src/ui/sound', async (o) => ({ ...(await o<object>()), sfx: vi.fn() }));
 vi.mock('../../src/ui/feedback', async (o) => ({
@@ -27,13 +28,15 @@ vi.mock('../../src/ui/feedback', async (o) => ({
   toast: vi.fn(),
   annLeft: () => 0,
 }));
-const stueck = vi.hoisted(() => ({ fehlt: false, dauert: 0 }));
+/** `da`: das Stück des gezogenen Spiels ist geladen, `fehlt`: Es lässt sich nicht laden */
+const stueck = vi.hoisted(() => ({ da: true, fehlt: false, geholt: [] as string[] }));
 vi.mock('../../src/ui/game-ui', async (o) => ({
   ...(await o<object>()),
-  gameMissing: () => false,
-  loadGame: async () => {
-    if (stueck.dauert) await new Promise((r) => setTimeout(r, stueck.dauert));
+  gameMissing: () => !stueck.da,
+  loadGame: async (g: string) => {
+    stueck.geholt.push(g);
     if (stueck.fehlt) throw new Error('fehlt');
+    stueck.da = true;
   },
 }));
 
@@ -48,7 +51,7 @@ import { APP_VERSION } from '../../src/content/version';
 import { quitPlayer } from '../../src/game/flow';
 import * as lazyGames from '../../src/game/lazy-games';
 import type { Action, Show, State, View } from '../../src/game/types';
-import { asCommand, bridgeState, frame, type BridgeShow } from '../../src/native/bridge';
+import { asCommand, bridgeState, frame, initBridge, type BridgeShow } from '../../src/native/bridge';
 import { BOTS } from '../../src/net/bots';
 import { H, hostCommit, hostNew } from '../../src/net/host';
 import { asSavedHost } from '../../src/net/protocol';
@@ -61,6 +64,7 @@ const st = (): State => H.st!;
 const show = (): Show => st().evening!.show!;
 const brueck = (): BridgeShow => bridgeState().lobby!.evening.show!;
 let ben: Leitung;
+let posted: Record<string, unknown>[] = [];
 
 async function kommt(name: string, pid: string): Promise<Leitung> {
   const l = new Leitung();
@@ -83,11 +87,18 @@ async function warte(ms: number, wer: Leitung[] = [ben]): Promise<void> {
 }
 const letzte = (l: Leitung): View => l.von('state').at(-1)!.s as View;
 
+/** Der Gastgeber startet das gezogene Spiel */
+async function los(): Promise<void> {
+  expect(show().at).toBe('halt');
+  frame.send({ t: 'act', a: { type: 'start' } });
+  await flush();
+  expect(show().at).toBe('spiel');
+}
 /** Vom Rad bis in die Lobby danach */
 async function spiel(platz: Record<string, number>, mo?: Record<string, Record<string, number>>): Promise<void> {
-  if (show().at !== 'rad') frame.send({ t: 'act', a: { type: 'start' } });
-  await warte(9000);
-  expect(show().at).toBe('spiel');
+  if (!show().next) frame.send({ t: 'spin' });
+  await warte(6000);
+  await los();
   ende(st(), platz, mo);
   hostCommit();
   await zug(ben, { type: 'ready' });
@@ -99,9 +110,11 @@ beforeEach(async () => {
   uhren();
   peers.length = 0;
   speicher();
-  Object.assign(stueck, { fehlt: false, dauert: 0 });
+  Object.assign(stueck, { da: true, fehlt: false, geholt: [] });
   vi.stubGlobal('window', globalThis);
   vi.stubGlobal('document', { querySelectorAll: () => [], body: { classList: { toggle: () => undefined } } });
+  posted = [];
+  vi.stubGlobal('webkit', { messageHandlers: { schnautz: { postMessage: (m: never) => posted.push(m) } } });
   vi.stubGlobal('location', { search: '', hash: '', pathname: '/', hostname: 'localhost' });
   BOTS.hold = true;
   hostNew('Lena');
@@ -128,25 +141,31 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('Fristen der Spielshow', () => {
-  it('nach 9 Sekunden Rad beginnt das Spiel von selbst, alle sehen die Zeit', async () => {
+describe('Ablauf der Spielshow', () => {
+  it('nach 6 Sekunden Rad sitzen alle in der Lobby mit dem Spiel, es beginnt erst, wenn der Gastgeber startet', async () => {
     await warte(30_000);
-    // Das erste Rad dreht der Gastgeber
+    // Das Rad dreht der Gastgeber
     expect(show().at).toBe('start');
     expect(letzte(ben).show).toBeUndefined();
     frame.send({ t: 'spin' });
     await flush();
-    expect(show().at).toBe('rad');
-    expect(letzte(ben)).toMatchObject({ phase: 'lobby', show: 9000, evening: { show: { at: 'rad', dreh: 1 } } });
-    await warte(8000);
+    expect(letzte(ben)).toMatchObject({ phase: 'lobby', show: 6000, evening: { show: { at: 'rad', dreh: 1 } } });
+    await warte(5000);
     expect(show().at).toBe('rad');
     // Neu gedreht läuft die Zeit neu
     frame.send({ t: 'spin' });
-    await warte(8000);
+    await warte(5000);
     expect(show()).toMatchObject({ at: 'rad', neu: true });
     await warte(1000);
-    expect(show().at).toBe('spiel');
-    expect(st().phase).not.toBe('lobby');
+    expect(letzte(ben)).toMatchObject({ phase: 'lobby', evening: { show: { at: 'halt', next: st().game } } });
+    expect(letzte(ben).show).toBeUndefined();
+    // Auch wenn alle bereit sind, startet nichts
+    await zug(ben, { type: 'ready' });
+    frame.send({ t: 'act', a: { type: 'ready' } });
+    await warte(120_000);
+    expect(show().at).toBe('halt');
+    expect(bridgeState().lobby!.seats.map((p) => p.ready)).toEqual([true, true]);
+    await los();
     expect(letzte(ben)).toMatchObject({ phase: st().phase });
     expect(letzte(ben).show).toBeUndefined();
   });
@@ -164,73 +183,24 @@ describe('Fristen der Spielshow', () => {
     expect(show()).toMatchObject({ at: 'rad', dreh: 2, neu: true });
   });
 
-  it('nach dem Spiel 6 Sekunden Treppe und 15 zum Abstimmen, dann dreht es', async () => {
+  it('nach dem Spiel wartet die Lobby, bis der Gastgeber dreht, auch wenn alle gestimmt haben', async () => {
     await spiel({ [App.me]: 1, [BEN]: 2 });
     expect(show().at).toBe('wahl');
-    expect(letzte(ben).show).toBe(21_000);
-    await warte(20_000);
+    expect(letzte(ben).show).toBeUndefined();
+    const [a] = LIVE.filter((g) => !show().done.includes(g));
+    await zug(ben, { type: 'vote', game: a });
+    frame.send({ t: 'vote', game: a });
+    await warte(300_000);
     expect(show().at).toBe('wahl');
-    await warte(1000);
-    expect(show().at).toBe('rad');
-    await warte(9000);
-    expect(show().at).toBe('spiel');
-  });
-
-  it('alle übersprungen: die 15 Sekunden beginnen sofort. Alle gestimmt: es dreht gleich, aber nie vor dem Ende der Treppe', async () => {
-    await spiel({ [App.me]: 1, [BEN]: 2 });
-    await zug(ben, { type: 'weiter' });
-    expect(letzte(ben).show).toBe(21_000);
-    await warte(2000);
-    frame.send({ t: 'weiter' });
+    expect(brueck().wheel).toContainEqual({ game: a, weight: 3 });
+    frame.send({ t: 'spin' });
     await flush();
-    expect(letzte(ben).show).toBe(15_000);
-    const offen = LIVE.filter((g) => !show().done.includes(g));
-    // Eine Stimme für das eben gespielte Spiel steht auf keinem Feld und zählt nicht als gestimmt
-    await zug(ben, { type: 'vote', game: show().done[0] });
-    frame.send({ t: 'vote', game: offen[0] });
-    await warte(1000);
-    expect(show().at).toBe('wahl');
-    await zug(ben, { type: 'vote', game: offen[1] });
-    await wait(1);
     expect(show().at).toBe('rad');
-    expect(offen).toContain(show().next);
-
-    await spiel({ [App.me]: 1, [BEN]: 2 });
-    const rest = offen.filter((g) => !show().done.includes(g));
-    await zug(ben, { type: 'vote', game: rest[0] });
-    frame.send({ t: 'vote', game: rest[0] });
-    await flush();
-    expect(letzte(ben).show).toBe(6000);
-    // Eine zurückgenommene Stimme gibt die Zeit zurück
-    await zug(ben, { type: 'vote', game: null });
-    expect(letzte(ben).show).toBe(21_000);
-    await zug(ben, { type: 'vote', game: rest[0] });
-    await warte(5000);
-    expect(show().at).toBe('wahl');
-    await warte(1000);
-    expect(show().at).toBe('rad');
-  });
-
-  it('wer weg oder offline ist, hält Treppe und Abstimmen nicht auf', async () => {
-    const eva = await kommt('Eva', EVA);
-    await spiel({ [App.me]: 1, [BEN]: 2, [EVA]: 3 });
-    // Eva hat sich nie bereit gemeldet, erst ohne ihre Verbindung geht es weiter
-    expect(st().phase).toBe('over');
-    eva.close();
-    await flush();
-    expect(show().at).toBe('wahl');
-    await zug(ben, { type: 'weiter' });
-    frame.send({ t: 'weiter' });
-    await flush();
-    expect(letzte(ben).show).toBe(15_000);
-    st().players.find((p) => p.id === BEN)!.away = true;
-    frame.send({ t: 'vote', game: LIVE.find((g) => !show().done.includes(g))! });
-    await warte(1000);
-    expect(show().at).toBe('rad');
-    // Ihr Platz bleibt beim Start trotzdem stehen
-    await warte(8000);
-    expect(show().at).toBe('spiel');
-    expect(st().players.map((p) => p.id)).toContain(EVA);
+    expect(st().votes).toEqual({ [App.me]: a, [BEN]: a });
+    await warte(6000);
+    await los();
+    // Der Start einer Partie leert die Stimmen
+    expect(st().votes).toBeUndefined();
   });
 
   it('P17: Wer bis nach dem Partieende über 75 Sekunden weg ist, sitzt mit seinen Sternen noch da, frei wird der Platz im Finale', async () => {
@@ -240,21 +210,26 @@ describe('Fristen der Spielshow', () => {
     const sterne = (): number | undefined => st().evening!.rows.find((r) => r.id === EVA)?.s;
     await spiel(platz);
     await zug(eva, { type: 'ready' });
+    frame.send({ t: 'spin' });
+    await warte(6000);
+    await los();
     eva.close();
-    await warte(30_000);
+    await warte(110_000);
     expect([show().at, sterne()]).toEqual(['spiel', 3]);
-    await warte(80_000);
     ende(st(), platz);
     hostCommit();
     await zug(ben, { type: 'ready' });
     frame.send({ t: 'act', a: { type: 'ready' } });
-    // Treppe, Abstimmen und Rad, der Herzschlag schlägt in jedem Teil mehrmals
-    await warte(20_000);
+    // Treppe, Rad und Lobby mit dem gezogenen Spiel, der Herzschlag schlägt in jedem Teil mehrmals
+    await warte(80_000);
     expect([show().at, sterne(), da()]).toEqual(['wahl', 6, true]);
-    await warte(8000);
-    expect([show().at, da()]).toEqual(['rad', true]);
+    frame.send({ t: 'spin' });
     await warte(5000);
-    expect([show().at, da()]).toEqual(['spiel', true]);
+    expect([show().at, da()]).toEqual(['rad', true]);
+    await warte(81_000);
+    expect([show().at, da()]).toEqual(['halt', true]);
+    await los();
+    expect(da()).toBe(true);
     const neu = await kommt('Eva', EVA);
     expect(neu.von('welcome')).toMatchObject([{ pid: EVA }]);
     expect(st().players.find((p) => p.id === EVA)).toMatchObject({ name: 'Eva', online: true });
@@ -272,7 +247,7 @@ describe('Fristen der Spielshow', () => {
     expect([show().at, sterne()! >= 9, da()]).toEqual(['finale', true, false]);
   });
 
-  it('P17: Nach 10 Minuten ist auch in der Show Schluss, der Platz wird auf der nächsten Treppe frei, zu zweit hält sie an', async () => {
+  it('P17: Nach 10 Minuten ist auch in der Show Schluss, der Platz wird auf der nächsten Treppe frei, ganz allein wartet sie', async () => {
     const eva = await kommt('Eva', EVA);
     const da = (pid: string): boolean => st().players.some((p) => p.id === pid);
     /** Ein Spiel dauert `ms`, dann melden sich alle bereit, die noch da sind */
@@ -286,13 +261,17 @@ describe('Fristen der Spielshow', () => {
       await warte(6000, wer);
     };
     frame.send({ t: 'show', of: 7 });
-    frame.send({ t: 'spin' });
-    await warte(9000);
+    const dreh = async (wer: Leitung[]): Promise<void> => {
+      frame.send({ t: 'spin' });
+      await warte(6000, wer);
+      await los();
+    };
+    await dreh([ben, eva]);
     eva.close();
     // Nach 9 Minuten sitzt sie noch da, und der Start des nächsten Spiels beginnt die Frist nicht neu
     await runde(540_000, [ben]);
     expect([show().at, da(EVA)]).toEqual(['wahl', true]);
-    await warte(24_000);
+    await dreh([ben]);
     await runde(60_000, [ben]);
     expect([show().at, da(EVA), da(BEN)]).toEqual(['wahl', false, true]);
     // Kommt sie doch noch, hat sie ihre Sterne
@@ -300,9 +279,10 @@ describe('Fristen der Spielshow', () => {
     expect(st().evening!.rows.find((r) => r.id === EVA)).toMatchObject({ name: 'Eva', s: 6 });
     neu.close();
     ben.close();
-    await warte(24_000, []);
+    await dreh([]);
     await runde(660_000, []);
-    expect([show().at, da(EVA), da(BEN)]).toEqual(['halt', false, false]);
+    expect([show().at, da(EVA), da(BEN)]).toEqual(['wahl', false, false]);
+    expect(brueck().few).toBe(true);
   });
 
   it('P17: Vor dem ersten Rad wird ein verlassener Platz wie sonst nach 75 Sekunden frei', async () => {
@@ -313,58 +293,47 @@ describe('Fristen der Spielshow', () => {
     expect(st().players.map((p) => p.id)).not.toContain(EVA);
   });
 
-  it('fehlt das Stück beim Start, wartet das Rad darauf, kommt es nicht, hält die Show an', async () => {
-    stueck.dauert = 9000;
-    frame.send({ t: 'spin' });
-    await warte(17_000);
-    expect(show().at).toBe('rad');
-    await warte(1000);
-    expect(show().at).toBe('spiel');
-    frame.send({ t: 'act', a: { type: 'tolobby' } });
-    await flush();
-    expect(show().at).toBe('halt');
-    // Auch ein Start, den der Kern ablehnt, bleibt nicht am Rad hängen
+  it('das Rad holt das Stück des gezogenen Spiels gleich, fehlt es beim Start noch, holt der Start es nach', async () => {
     frame.send({ t: 'spin' });
     await flush();
-    st().rules.seats = 8;
-    for (let i = 0; i < 7; i++) st().players.push({ ...structuredClone(st().players[1]), id: `x${i}`, name: `X${i}` });
-    await warte(19_000);
-    expect(show().at).toBe('halt');
-    expect(show().next).toBe(st().game);
-    expect(letzte(ben).evening?.show?.at).toBe('halt');
-  });
-
-  it('scheitert das Laden, beginnt nichts mit halbem Stück', async () => {
-    stueck.fehlt = true;
-    frame.send({ t: 'spin' });
-    await flush();
-    const logik = vi.spyOn(lazyGames, 'logicOf').mockReturnValue(null);
-    show().next = st().game = 'pasch';
-    await warte(9000);
-    expect(st().phase).toBe('lobby');
-    expect(show()).toMatchObject({ at: 'halt', next: 'pasch' });
-    expect(letzte(ben).show).toBeUndefined();
-    // Später noch einmal: dasselbe Spiel beginnt
-    logik.mockRestore();
-    stueck.fehlt = false;
+    expect(stueck.geholt).toEqual([show().next]);
+    await warte(6000);
+    // Das Laden beim Drehen ist gescheitert, auch beim ersten Start noch
+    Object.assign(stueck, { da: false, fehlt: true });
     frame.send({ t: 'act', a: { type: 'start' } });
     await flush();
-    expect(show().at).toBe('spiel');
+    expect([show().at, st().phase]).toEqual(['halt', 'lobby']);
+    expect(posted.at(-1)).toMatchObject({ e: 'error', op: 'act', code: 'net.unavailable' });
+    stueck.fehlt = false;
+    await los();
+    expect(stueck.geholt.slice(1)).toEqual([st().game, st().game]);
+  });
+
+  it('kennt der Kern das gezogene Spiel noch nicht, bleibt die Lobby stehen und dasselbe Spiel wartet', async () => {
+    frame.send({ t: 'spin' });
+    await warte(6000);
+    const logik = vi.spyOn(lazyGames, 'logicOf').mockReturnValue(null);
+    show().next = st().game = 'pasch';
+    frame.send({ t: 'act', a: { type: 'start' } });
+    await flush();
+    expect([st().phase, show().at, show().next]).toEqual(['lobby', 'halt', 'pasch']);
+    logik.mockRestore();
+    await los();
     expect(st().game).toBe('pasch');
   });
 
-  it('mit einem Menschen hält die Show an, kein Timer läuft weiter', async () => {
+  it('mit einem Menschen wartet die Show, kein Timer läuft weiter', async () => {
     await spiel({ [App.me]: 1, [BEN]: 2 });
     quitPlayer(st(), BEN);
     hostCommit();
-    await flush();
-    expect(show().at).toBe('halt');
-    expect(H.show).toBe(0);
     await wait(60_000, 5000);
-    expect(show().at).toBe('halt');
+    expect([show().at, H.show, brueck().few]).toEqual(['wahl', 0, true]);
+    frame.send({ t: 'spin' });
+    await flush();
+    expect(show().at).toBe('wahl');
   });
 
-  it('füllt der Start mit KI auf, geht die Show nach dem Gehen des Zweiten von selbst allein weiter', async () => {
+  it('füllt der Start mit KI auf, geht die Show nach dem Gehen des Zweiten allein weiter', async () => {
     Object.assign(st().rules, { fill: true, seats: 3 });
     await spiel({ [App.me]: 1, [BEN]: 2 });
     expect(st().players.filter((p) => p.bot)).toHaveLength(1);
@@ -372,10 +341,11 @@ describe('Fristen der Spielshow', () => {
     hostCommit();
     await flush();
     expect(show().at).toBe('wahl');
-    await warte(21_000);
+    frame.send({ t: 'spin' });
+    await flush();
     expect(show()).toMatchObject({ at: 'rad', ki: true });
-    await warte(9000);
-    expect(show().at).toBe('spiel');
+    await warte(6000);
+    await los();
     // Der Start hat den Platz wieder aufgefüllt, alle KIs beginnen bei null
     const kis = st().players.filter((p) => p.bot);
     expect(kis).toHaveLength(2);
@@ -393,21 +363,22 @@ describe('Fristen der Spielshow', () => {
     H.st = neu;
     await warte(3000);
     hostCommit();
-    expect(H.show - Date.now()).toBe(9000);
-    await warte(8000);
+    expect(H.show - Date.now()).toBe(6000);
+    await warte(5000);
     expect(alt.evening!.show!.at).toBe('rad');
     expect(neu.evening!.show!.at).toBe('rad');
     await warte(1000);
-    expect(neu.evening!.show!.at).toBe('spiel');
+    expect(neu.evening!.show!.at).toBe('halt');
     expect(alt.evening!.show!.at).toBe('rad');
   });
 
   it('ein Gast, der von der Show nichts weiß, kommt mit „bereit“ bis zum Finale', async () => {
     const phasen = (): string[] => ben.von('state').map((m) => (m.s as View).phase);
     for (let i = 0; i < 3; i++) {
-      if (!i) frame.send({ t: 'spin' });
-      await warte(30_000);
-      expect(show().at, `Spiel ${i + 1}`).toBe('spiel');
+      frame.send({ t: 'spin' });
+      await warte(6000);
+      expect(phasen().at(-1)).toBe('lobby');
+      await los();
       expect(phasen().at(-1)).toBe(st().phase);
       ende(st(), { [App.me]: 1, [BEN]: 2 });
       hostCommit();
@@ -425,9 +396,71 @@ describe('Fristen der Spielshow', () => {
 
 describe('Spielshow in der Brücke', () => {
   it('nimmt nur gültige Befehle an', () => {
-    for (const c of [{ t: 'show', of: 0 }, { t: 'show', of: 7 }, { t: 'spin' }, { t: 'finale' }, { t: 'weiter' }])
+    for (const c of [
+      ...[
+        { t: 'show', of: 0 },
+        { t: 'show', of: 7 },
+        { t: 'show', of: 5, off: ['pasch'] },
+        { t: 'spin' },
+        { t: 'finale' },
+      ],
+      ...[
+        { t: 'showset', of: 7 },
+        { t: 'showset', off: [] },
+        { t: 'showset', of: 5, off: ['pasch', 'cabo'] },
+      ],
+    ])
       expect(asCommand(c)).toEqual(c);
     for (const of of [1, 4, '5', null, undefined]) expect(asCommand({ t: 'show', of })).toBeNull();
+    for (const x of [{}, { of: 0 }, { of: 4 }, { of: 4, off: [] }, { off: 'pasch' }, { off: null }, { of: 7, off: {} }])
+      expect(asCommand({ t: 'showset', ...x }), JSON.stringify(x)).toBeNull();
+    // Ein Spiel, das es im Web noch nicht gibt, fällt nur aus der Liste
+    expect(asCommand({ t: 'show', of: 3, off: ['skat', 'pasch', 7] })).toEqual({ t: 'show', of: 3, off: ['pasch'] });
+    expect(asCommand({ t: 'weiter' })).toBeNull();
+    for (const [datei, cmd] of [
+      ['befehl-show-off.json', { t: 'show', of: 5, off: ['pasch'] }],
+      ['befehl-showset.json', { t: 'showset', of: 7, off: [] }],
+    ] as const)
+      expect(
+        asCommand(JSON.parse(readFileSync(new URL(`../fixtures/bridge/${datei}`, import.meta.url), 'utf8'))),
+      ).toEqual(cmd);
+  });
+
+  it('nimmt Spiele vom Rad, ändert die Länge und sagt, was nicht geht', async () => {
+    initBridge();
+    const zuletzt = async (x: object): Promise<unknown> => {
+      posted.length = 0;
+      frame.send(x);
+      await flush();
+      const e = posted.filter((m) => m.e === 'error').at(-1);
+      return e ? [e.op, e.code, e.text] : null;
+    };
+    const nur = (...an: string[]) => LIVE.filter((g) => !an.includes(g));
+    expect(await zuletzt({ t: 'showset', off: nur('durak', 'cabo') })).toBeNull();
+    expect(brueck().off).toEqual(nur('durak', 'cabo'));
+    expect(
+      brueck()
+        .wheel.map((w) => w.game)
+        .sort(),
+    ).toEqual(['cabo', 'durak']);
+    expect(letzte(ben).evening!.show!.off).toEqual(brueck().off);
+    expect(await zuletzt({ t: 'showset', off: nur('durak') })).toEqual([
+      ...['showset', 'show.least', 'Zwei Spiele müssen aufs Rad.'],
+    ]);
+    expect(await zuletzt({ t: 'show', of: 3, off: nur() })).toEqual(['show', 'show.least', expect.any(String)]);
+    for (let i = 0; i < 3; i++) {
+      if (i) expect(await zuletzt({ t: 'showset', of: 7 })).toBeNull();
+      await spiel({ [App.me]: 1, [BEN]: 2 });
+    }
+    expect(brueck()).toMatchObject({ of: 7, at: 'wahl' });
+    expect(await zuletzt({ t: 'showset', of: 3 })).toEqual(['showset', 'show.length', expect.any(String)]);
+    // Zu „Nur ein Spiel“: Die Sterne sind weg, der Abend bleibt
+    expect(await zuletzt({ t: 'show', of: 0 })).toBeNull();
+    expect(await zuletzt({ t: 'act', a: { type: 'game', game: 'durak' } })).toBeNull();
+    expect(await zuletzt({ t: 'act', a: { type: 'rules', rules: { fixed: true } } })).toBeNull();
+    expect(bridgeState().lobby).toMatchObject({ evening: { games: 3 } });
+    expect(bridgeState().lobby!.evening.show).toBeUndefined();
+    expect(st().rules.fixed).toBe(true);
   });
 
   it('sagt dem Gastgeber, warum es allein nicht losgeht', async () => {
@@ -480,6 +513,7 @@ describe('Spielshow in der Brücke', () => {
       wheel: LIVE.map((game) => ({ game, weight: game === 'pasch' ? 2 : 1 })),
       spin: 0,
       canRespin: false,
+      off: [],
       few: false,
       ki: false,
       bonus: [],
@@ -495,12 +529,17 @@ describe('Spielshow in der Brücke', () => {
     frame.send({ t: 'spin' });
     await flush();
     const rad = pruefe('rad');
-    expect(rad).toMatchObject({ secs: 9, next: st().game, spin: 1, canRespin: true });
+    expect(rad).toMatchObject({ secs: 6, next: st().game, spin: 1, canRespin: true });
     expect(rad.wheel).toHaveLength(LIVE.length);
     expect(rad.pos).toBeGreaterThan(0);
-    await warte(9000, wer);
+    await warte(6000, wer);
+    // Die Lobby danach: das gezogene Spiel, seine Stimmen und wer bereit ist
+    await zug(ben, { type: 'ready' });
+    const lobby = pruefe('halt', 'lobby');
+    expect(lobby).toMatchObject({ next: st().game, canRespin: true, spin: 1 });
+    expect(lobby.secs).toBeUndefined();
+    await los();
     // Mitten in der Partie gibt es keinen Lobby-Block, den Zustand sieht nur, wer neu dazukommt
-    expect(show().at).toBe('spiel');
     frame.send({ t: 'act', a: { type: 'tolobby' } });
     await flush();
     const halt = pruefe('halt');
@@ -513,7 +552,7 @@ describe('Spielshow in der Brücke', () => {
     ende(st(), { [ki.id]: 1, [App.me]: 2, [BEN]: 3, [EVA]: 4 }, { [BEN]: { bombe: 2, spion: 1 }, [EVA]: { s31: 3 } });
     await bereit();
     const wahl = pruefe('wahl');
-    expect(wahl).toMatchObject({ secs: 21, result: { first: [App.me], last: [EVA] }, bonus: [], canRespin: false });
+    expect(wahl).toMatchObject({ result: { first: [App.me], last: [EVA] }, bonus: [], canRespin: false });
     expect(wahl.next).toBeUndefined();
     expect(wahl.wheel.map((w) => w.game)).toEqual(LIVE.filter((g) => g !== wahl.played[0]));
     expect(zeilen().map((r) => [r.stars, r.newStars])).toEqual([
@@ -523,7 +562,7 @@ describe('Spielshow in der Brücke', () => {
       [undefined, undefined],
     ]);
     await wait(3000);
-    expect(brueck().secs).toBe(18);
+    expect(brueck().secs).toBeUndefined();
 
     await zug(eva, { type: 'heart', to: BEN });
     frame.send({ t: 'finale' });
@@ -541,8 +580,8 @@ describe('Spielshow in der Brücke', () => {
     quitPlayer(st(), EVA);
     frame.send({ t: 'show', of: 3 });
     frame.send({ t: 'spin' });
-    await flush();
-    await warte(9000);
+    await warte(6000);
+    await los();
     ende(st(), { [ki.id]: 1, [App.me]: 2 });
     frame.send({ t: 'act', a: { type: 'ready' } });
     await flush();
@@ -565,11 +604,13 @@ describe('Spielshow in der Brücke', () => {
     hostCommit();
     await flush();
     expect(brueck()).toMatchObject({ at: 'wahl', few: false, ki: false });
-    await warte(21_000);
+    frame.send({ t: 'spin' });
+    await flush();
     expect(show()).toMatchObject({ at: 'rad', ki: true });
-    // Die KI geht beim Rad: Es hält an und sagt, warum
+    // Die KI geht beim Rad: Es hält wie sonst an und die Lobby sagt, warum es nicht weitergeht
     frame.send({ t: 'act', a: { type: 'rmbot', id: st().players.find((p) => p.bot)!.id } });
     await flush();
+    await warte(6000, []);
     expect(brueck()).toMatchObject({ at: 'halt', few: true });
     expect(bridgeState().lobby).toMatchObject({ canStart: false, startWhy: 'show.few' });
   });

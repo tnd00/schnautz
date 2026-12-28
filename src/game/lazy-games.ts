@@ -48,7 +48,7 @@ export const logicOf = (g: LazyKind): GameLogic | null => LOGIC[g] ?? null;
  * hat das Stück, bevor eine Show beginnt oder weitergeht (src/net/show.ts, hostResume)
  */
 export interface ShowLogic {
-  /** show, spin, finale und weiter */
+  /** show, showset, spin und finale */
   act(st: State, me: Player, a: Action, rng?: Rng): ActResult;
   /** „Spiel starten“ in der Lobby treibt die Show immer weiter, auch ohne Oberfläche für sie */
   start(st: State, rng?: Rng): ActResult;

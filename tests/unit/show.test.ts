@@ -9,7 +9,7 @@ import { asEvening, EVENING_ROWS } from '../../src/game/evening';
 import { lobbyFromView, quitPlayer } from '../../src/game/flow';
 import { GAMES } from '../../src/game/games';
 import { reclaimSeat, seatGuest } from '../../src/game/seats';
-import { checkPeople, halt, showFew, wheelOf } from '../../src/game/show';
+import { canRespin, halt, showFew, wheelOf } from '../../src/game/show';
 import { addBot, addPlayer, countGame, maxSeats, newState, pIdx } from '../../src/game/state';
 import type { Evening, GameKind, Show, State } from '../../src/game/types';
 import { VIEW_MAX_BYTES, viewFor } from '../../src/game/view';
@@ -30,10 +30,11 @@ const stars = (st: State): Record<string, number | undefined> =>
   Object.fromEntries(st.evening!.rows.map((r) => [r.id, r.s]));
 
 const alleBereit = (st: State): void => st.players.forEach((p) => act(st, p.id, { type: 'ready' }));
-/** Rad drehen und das gezogene Spiel beginnen */
+/** Rad drehen, bis es steht (src/net/show.ts), und das gezogene Spiel beginnen */
 function spiele(st: State, rng = rngF(1)): GameKind {
-  if (show(st).at !== 'rad') expect(act(st, st.host, { type: 'start' }, rng)).toBeNull();
-  expect(show(st).at).toBe('rad');
+  if (!show(st).next) expect(act(st, st.host, { type: 'start' }, rng)).toBeNull();
+  if (show(st).at === 'rad') halt(st);
+  expect(show(st).at).toBe('halt');
   expect(act(st, st.host, { type: 'start' }, rng)).toBeNull();
   expect(show(st).at).toBe('spiel');
   return st.game;
@@ -62,7 +63,8 @@ describe('Spielshow, was im Stand bleibt', () => {
       neu: true,
       ki: true,
       keep: false,
-      ok: ['a'],
+      frei: true,
+      off: ['cabo'],
       res: [['h'], ['a']],
       bonus: [{ t: 'cabo.spion', n: 2, ids: ['h'] }],
       win: ['h'],
@@ -94,7 +96,8 @@ describe('Spielshow, was im Stand bleibt', () => {
       neu: 1,
       ki: 'ja',
       keep: 'ja',
-      ok: 'a',
+      frei: 1,
+      off: ['skat', 'pasch', 'pasch', 7],
       res: ['h'],
       win: [{}],
       bonus: [null, { t: 'x'.repeat(99), n: 1, ids: ['y'.repeat(99)] }, { t: 'a', n: -1, ids: [] }],
@@ -105,6 +108,7 @@ describe('Spielshow, was im Stand bleibt', () => {
       done: ['cabo'],
       dreh: 0,
       w: [['durak', 2]],
+      off: ['pasch'],
       res: [[], []],
       win: [],
       bonus: [{ t: 'x'.repeat(24), n: 1, ids: ['y'.repeat(40)] }],
@@ -171,6 +175,7 @@ describe('Spielshow, Regeln', () => {
     expect(act(st, 'h', { type: 'spin' }, () => 0)).toBeNull();
     expect(show(st).next).toBe('romme');
     expect(st.players.map((p) => !!p.bot)).toEqual([false, false, false, false, false, true]);
+    halt(st);
     expect(act(st, 'h', { type: 'start' })).toBeNull();
     expect(show(st).at).toBe('spiel');
     expect(wheelOf(party(6)).map(([g]) => g)).toContain('romme');
@@ -378,49 +383,202 @@ describe('Spielshow, Übergänge', () => {
     ]);
   });
 
-  it('zu wenige Menschen halten die Show an, zu zweit geht es weiter', () => {
+  it('mit zu wenigen Menschen wartet die Show, wo sie ist, zu zweit geht es weiter', () => {
     const st = party(2);
     spiele(st);
     ende(st, { h: 1, a: 2 });
     alleBereit(st);
-    expect(checkPeople(st)).toBe(false);
     quitPlayer(st, 'a');
-    expect(checkPeople(st)).toBe(true);
-    expect(checkPeople(st)).toBe(false);
-    expect(show(st).at).toBe('halt');
-    expect(codeOf(act(st, 'h', { type: 'start' }))).toBe('show.few');
+    for (const type of ['start', 'spin'] as const) expect(codeOf(act(st, 'h', { type }))).toBe('show.few');
+    expect(show(st).at).toBe('wahl');
     expect(addPlayer(st, 'b', 'Neu')).toBeNull();
-    // Ohne gezogenes Spiel dreht „start“
+    // Ohne gezogenes Spiel dreht „start“, dafür reicht auf der Webseite ein Knopf
     expect(act(st, 'h', { type: 'start' }, rngF(1))).toBeNull();
     expect(show(st).at).toBe('rad');
-    // Ging das Spiel nicht los (Stück fehlt), wartet es
-    const g = show(st).next;
     halt(st);
+    // Auch vor dem gezogenen Spiel wartet sie
+    quitPlayer(st, 'b');
+    expect(codeOf(act(st, 'h', { type: 'start' }))).toBe('show.few');
+    expect(addPlayer(st, 'c', 'Neuer')).toBeNull();
+    const g = show(st).next;
     expect(act(st, 'h', { type: 'start' }, rngF(1))).toBeNull();
-    expect(show(st).at).toBe('spiel');
-    expect(st.game).toBe(g);
+    expect([show(st).at, st.game]).toEqual(['spiel', g]);
+  });
+
+  it('nach dem Rad beginnt nichts von allein: Regeln ändern, bereit melden, der Gastgeber startet', () => {
+    const st = party(3);
+    act(st, 'a', { type: 'ready' });
+    act(st, 'h', { type: 'spin' }, rngF(1));
+    // Bereit war man vor dem Drehen, auch wenn das Rad dasselbe Spiel zieht, das zuletzt dran war
+    expect(st.players.some((p) => p.ready)).toBe(false);
+    // Ein zweiter Tipp auf „Spiel starten“ überspringt das Rad nicht
+    expect(act(st, 'h', { type: 'start' }, rngF(1))).toBeNull();
+    expect([st.phase, show(st).at]).toEqual(['lobby', 'rad']);
+    halt(st);
+    const { next } = show(st);
+    expect(show(st)).toMatchObject({ at: 'halt', next: st.game });
+    expect(show(st).w).toBeUndefined();
+    alleBereit(st);
+    expect([st.phase, show(st).at, show(st).next]).toEqual(['lobby', 'halt', next]);
+    expect(act(st, 'h', { type: 'rules', rules: { turnSecs: 45 } })).toBeNull();
+    expect(codeOf(act(st, 'a', { type: 'start' }))).toBe('any.hostOnly');
+    expect(act(st, 'h', { type: 'start' }, rngF(1))).toBeNull();
+    expect([st.game, st.rules.turnSecs]).toEqual([next, 45]);
+  });
+
+  it('dasselbe Spiel noch einmal gezogen: Auch dann gilt „Bereit“ von vorher nicht mehr', () => {
+    const st = party(2);
+    st.game = LIVE[2];
+    Object.assign(show(st), { done: [LIVE[0]], off: LIVE.filter((g) => g !== LIVE[2] && g !== LIVE[0]) });
+    alleBereit(st);
+    expect(act(st, 'h', { type: 'spin' }, rngF(1))).toBeNull();
+    expect(show(st).next).toBe(LIVE[2]);
+    expect(st.players.some((p) => p.ready)).toBe(false);
+  });
+
+  it('die kurze Fassung lässt sich vor dem Start ausschalten, nur für diese Partie', () => {
+    for (const von of [false, true]) {
+      const st = party(2);
+      st.rules.cb.rounds = von;
+      const felder = wheelOf(st).map(([g]) => g);
+      act(st, 'h', { type: 'spin' }, () => (felder.indexOf('cabo') + 0.5) / felder.length);
+      halt(st);
+      expect([show(st).next, st.rules.cb.rounds]).toEqual(['cabo', true]);
+      expect(act(st, 'h', { type: 'rules', rules: { cb: { ...st.rules.cb, rounds: false } } })).toBeNull();
+      act(st, 'h', { type: 'start' }, rngF(1));
+      expect(st.rules.cb.rounds).toBe(false);
+      // Abgebrochen gilt das für den zweiten Anlauf weiter
+      act(st, 'h', { type: 'tolobby' });
+      expect(st.rules.cb.rounds).toBe(false);
+      act(st, 'h', { type: 'spin' }, rngF(1));
+      expect(show(st).next).not.toBe('cabo');
+      expect(st.rules.cb.rounds).toBe(von);
+    }
+  });
+
+  it('neu drehen geht einmal, auch noch in der Lobby danach, und sagt vorher, ob es geht', () => {
+    const st = party(2);
+    expect(canRespin(show(st))).toBe(false);
+    act(st, 'h', { type: 'spin' }, rngF(1));
+    halt(st);
+    expect(canRespin(show(st))).toBe(true);
+    const eins = show(st).next;
+    expect(act(st, 'h', { type: 'spin' }, rngF(2))).toBeNull();
+    expect(show(st)).toMatchObject({ at: 'rad', neu: true });
+    expect(show(st).next).not.toBe(eins);
+    for (const weiter of [() => undefined, () => halt(st)]) {
+      weiter();
+      expect(canRespin(show(st))).toBe(false);
+      expect(codeOf(act(st, 'h', { type: 'spin' }))).toBe('show.spun');
+    }
+    // Nach einem Abbruch ist es wieder frei, aber nur bis zum nächsten Rad
+    act(st, 'h', { type: 'start' }, rngF(1));
+    act(st, 'h', { type: 'tolobby' });
+    expect(canRespin(show(st))).toBe(true);
+    expect(act(st, 'h', { type: 'spin' }, rngF(3))).toBeNull();
+    expect(canRespin(show(st))).toBe(false);
+    // Das erste Rad nach einem Spiel ist kein neues Drehen
+    spiele(st);
+    ende(st, { h: 1, a: 2 });
+    alleBereit(st);
+    expect(canRespin(show(st))).toBe(false);
+    expect(act(st, 'h', { type: 'spin' }, rngF(4))).toBeNull();
   });
 
   it('wessen Handy beim Start gerade gesperrt ist, der behält den Platz', () => {
     const st = party(3);
     act(st, 'h', { type: 'spin' }, rngF(1));
+    halt(st);
     st.players[pIdx(st, 'b')].online = false;
     expect(act(st, 'h', { type: 'start' }, rngF(1))).toBeNull();
     expect(pIdx(st, 'b')).toBeGreaterThanOrEqual(0);
   });
 
-  it('Treppe übersprungen merkt sich je Mensch einmal und nur in wahl', () => {
+  it('vom Rad genommene Spiele zieht es nie, zwei müssen bleiben, die Auswahl gilt auch für die nächste Show', () => {
+    const st = party(3);
+    const nur = (...an: GameKind[]): GameKind[] => LIVE.filter((g) => !an.includes(g));
+    expect(codeOf(act(st, 'a', { type: 'showset', off: [] }))).toBe('any.hostOnly');
+    for (const off of [nur(), nur('durak')])
+      for (const a of [{ type: 'showset', off } as const, { type: 'show', of: 5, off } as const])
+        expect(codeOf(act(st, 'h', a))).toBe('show.least');
+    expect(show(st)).toEqual({ of: 3, at: 'start', done: [], dreh: 0 });
+    expect(act(st, 'h', { type: 'showset', off: [...nur('durak', 'cabo'), 'skat' as never] })).toBeNull();
+    expect(show(st).off).toEqual(GAMES.filter((g) => nur('durak', 'cabo').includes(g)));
+    // Eine Stimme für ein herausgenommenes Spiel macht kein Feld auf
+    act(st, 'a', { type: 'vote', game: 'pasch' });
+    act(st, 'b', { type: 'vote', game: 'cabo' });
+    expect(Object.fromEntries(wheelOf(st))).toEqual({ durak: 1, cabo: 2 });
+    const da = new Set<GameKind>();
+    const rng = rngF(5);
+    for (let i = 0; i < 3; i++) {
+      da.add(spiele(st, rng));
+      ende(st, { h: 1, a: 2, b: 3 });
+      alleBereit(st);
+    }
+    expect([...da].sort()).toEqual(['cabo', 'durak']);
+    expect(show(st).at).toBe('finale');
+    expect(codeOf(act(st, 'h', { type: 'showset', of: 5 }))).toBe('any.unknown');
+    expect(act(st, 'h', { type: 'show', of: 3 })).toBeNull();
+    expect(wheelOf(st).map(([g]) => g)).toEqual(GAMES.filter((g) => g === 'durak' || g === 'cabo'));
+    expect(act(st, 'h', { type: 'show', of: 3, off: [] })).toBeNull();
+    expect(show(st).off).toBeUndefined();
+    expect(wheelOf(st)).toHaveLength(LIVE.length);
+  });
+
+  it('passt durch neue Leute kein übriges Spiel mehr, dreht das Rad ohne die Auswahl', () => {
+    const st = party(6);
+    const klein = LIVE.filter((g) => maxSeats(g) < 7);
+    expect(klein).toContain('romme');
+    expect(act(st, 'h', { type: 'showset', off: LIVE.filter((g) => g !== 'romme' && g !== 'durak') })).toBeNull();
+    show(st).off = LIVE.filter((g) => !klein.includes(g));
+    expect(wheelOf(st).map(([g]) => g)).toEqual(klein);
+    expect(addPlayer(st, 'x', 'Siebte')).toBeNull();
+    expect(wheelOf(st).map(([g]) => g)).toEqual(LIVE.filter((g) => !klein.includes(g)));
+    // Zwei übrige, von denen nur eins mit so vielen geht, sind zu wenig
+    const off = LIVE.filter((g) => g !== 'romme' && g !== 'durak');
+    expect(codeOf(act(st, 'h', { type: 'showset', off }))).toBe('show.least');
+  });
+
+  it('die Länge ändert sich mitten in der Show, Sterne und gespielte Spiele bleiben', () => {
+    const st = party(2, 5);
+    const g = [0, 1, 2].map((i) => {
+      const x = spiele(st, rngF(i + 1));
+      if (!i) expect(codeOf(act(st, 'h', { type: 'showset', of: 7 }))).toBe('any.lobbyOnly');
+      ende(st, { h: 1, a: 2 });
+      alleBereit(st);
+      return x;
+    });
+    expect(codeOf(act(st, 'h', { type: 'showset', of: 3 }))).toBe('show.length');
+    for (const of of [0, 4, '7' as never]) expect(codeOf(act(st, 'h', { type: 'showset', of }))).toBe('any.unknown');
+    expect(act(st, 'h', { type: 'showset', of: 7 })).toBeNull();
+    expect(show(st)).toMatchObject({ of: 7, at: 'wahl', done: g });
+    expect(stars(st)).toEqual({ h: 6, a: 0 });
+    expect(codeOf(act(newState('h', 'Mia'), 'h', { type: 'showset', of: 7 }))).toBe('any.unknown');
+  });
+
+  it('die Art der Party wechselt in jeder Lobby, die Siege des Abends bleiben', () => {
     const st = party(2);
-    expect(act(st, 'a', { type: 'weiter' })).toBeNull();
-    expect(show(st).ok).toBeUndefined();
-    spiele(st);
-    ende(st, { h: 1, a: 2 });
-    alleBereit(st);
-    act(st, 'a', { type: 'weiter' });
-    act(st, 'a', { type: 'weiter' });
-    expect(show(st).ok).toEqual(['a']);
-    act(st, 'h', { type: 'start' }, rngF(1));
-    expect(show(st).ok).toBeUndefined();
+    for (const bis of ['rad', 'halt', 'wahl'] as const) {
+      if (bis === 'wahl') {
+        spiele(st);
+        ende(st, { h: 1, a: 2 });
+        alleBereit(st);
+      } else act(st, 'h', { type: 'spin' }, rngF(1));
+      if (bis === 'halt') halt(st);
+      expect(show(st).at).toBe(bis);
+      const { games } = st.evening!;
+      // Nur ein Spiel
+      expect(act(st, 'h', { type: 'show', of: 0 })).toBeNull();
+      expect(act(st, 'h', { type: 'game', game: 'durak' })).toBeNull();
+      expect(act(st, 'h', { type: 'rules', rules: { fixed: true } })).toBeNull();
+      expect([st.rules.fixed, st.game, st.evening!.games]).toEqual([true, 'durak', games]);
+      expect([st.rules.cb.rounds, st.rules.pa.short]).toEqual([false, false]);
+      // und zurück
+      expect(act(st, 'h', { type: 'rules', rules: { fixed: false } })).toBeNull();
+      expect(act(st, 'h', { type: 'show', of: 3 })).toBeNull();
+      expect(show(st)).toMatchObject({ at: 'start', done: [] });
+    }
+    expect(st.evening!.games).toBe(1);
   });
 });
 
@@ -520,7 +678,6 @@ describe('Spielshow, allein gegen die KI', () => {
     expect(show(st).ki).toBeUndefined();
     expect(kis(st).map((id) => stars(st)[id])).toEqual(kis(st).map(() => undefined));
     alleBereit(st);
-    expect(checkPeople(st)).toBe(false);
     spiele(st);
     expect(show(st).ki).toBe(true);
     const drei = kis(st).slice(0, 2);
@@ -635,7 +792,6 @@ describe('Spielshow, allein gegen die KI', () => {
         if (rng() < 0.3) kommt();
         if (rng() < 0.4) geht();
         while (kis(st).length < 2) addBot(st, rng);
-        expect(checkPeople(st)).toBe(false);
         spiele(st, rng);
         if (leute().length === 1) {
           if (!soll && i) zahl.neuBeiNull++;
@@ -895,7 +1051,6 @@ describe('Spielshow, 200 zufällige Abende', () => {
         if (rng() < 0.3) kommt();
         if (rng() < 0.15) geht();
         while (da().length < 2) kommt();
-        checkPeople(st);
         if (rng() < 0.05) absturz(st.evening!);
         if (rng() < 0.1) {
           const l = st.players.filter((p) => !p.bot && p.id !== st.host);
@@ -910,7 +1065,10 @@ describe('Spielshow, 200 zufällige Abende', () => {
           const vor = [...show(st).done];
           expect(act(st, st.host, { type: 'start' }, rng)).toBeNull();
           // Was mit so vielen Menschen geht und noch nicht dran war
-          const offen = LIVE.filter((g) => !vor.includes(g) && st.players.filter((p) => !p.bot).length <= maxSeats(g));
+          const geht = LIVE.filter((g) => st.players.filter((p) => !p.bot).length <= maxSeats(g));
+          const an = geht.filter((g) => !show(st).off?.includes(g));
+          if (an.length) expect(an).toContain(show(st).next);
+          const offen = (an.length ? an : geht).filter((g) => !vor.includes(g));
           if (offen.length) expect(vor).not.toContain(show(st).next);
           if (!show(st).neu && rng() < 0.2) {
             const eins = show(st).next;
@@ -919,6 +1077,11 @@ describe('Spielshow, 200 zufällige Abende', () => {
             if (offen.some((g) => g !== eins)) expect(vor).not.toContain(show(st).next);
             zahl.neu++;
           }
+        }
+        if (show(st).at === 'rad') halt(st);
+        if (rng() < 0.1) {
+          act(st, st.host, { type: 'showset', off: LIVE.filter(() => rng() < 0.4) });
+          expect(show(st).next).toBeTruthy();
         }
         stimmt('vor der Partie');
         const abend = structuredClone(viewFor(st, st.host).evening!);
