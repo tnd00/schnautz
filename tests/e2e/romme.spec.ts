@@ -13,6 +13,7 @@ import {
   fitFindings,
   hostTable,
   joinTable,
+  merkMeldungen,
   phone,
   startGame,
   view,
@@ -379,18 +380,7 @@ for (const [width, height] of [
       await tischZuSechst(page);
       await page.setViewportSize({ width, height });
       await page.waitForTimeout(500);
-      // Merkt sich jede Meldung und jede, die zugleich mit dem Blatt dasteht
-      await page.evaluate(() => {
-        const M = ((window as unknown as { __m: object }).__m = { alle: [] as string[], beides: [] as string[] });
-        new MutationObserver(() => {
-          const da = [...document.querySelectorAll('#fly .mid:not(.out), #announce .ann:not(.out)')];
-          for (const m of da) {
-            const t = m.textContent ?? '';
-            if (!M.alle.includes(t)) M.alle.push(t);
-            if (document.querySelector('#overlay .paper.result') && !M.beides.includes(t)) M.beides.push(t);
-          }
-        }).observe(document.body, { childList: true, subtree: true });
-      });
+      await merkMeldungen(page);
       await machAus(page, 3, 1, wie);
       expect((await view(page))?.phase).toBe('end');
       await expect(page.locator('#overlay .paper.result')).toBeVisible({ timeout: 8000 });

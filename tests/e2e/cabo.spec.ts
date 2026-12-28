@@ -1042,7 +1042,8 @@ for (const [wie, meine, andere, vorher] of [
     await lobbyTab(host, 'table');
     await host.click('[data-act=addbot]');
     await expect.poll(() => playerCount(host)).toBe(2);
-    await host.evaluate(() => void (window.__schnautz!.BOTS.hold = true));
+    // Auch kein Wurf der KI, der noch vom Ruf her unterwegs ist (merkMeldungen)
+    await host.evaluate(() => void Object.assign(window.__schnautz!.BOTS, { hold: true, tossAll: Infinity }));
     await startGame(host);
     await waitForPhase(host, ['peek'], 20_000);
     // Ich habe gerufen, die KI hat ihren letzten Zug noch vor sich

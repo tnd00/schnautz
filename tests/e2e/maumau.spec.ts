@@ -316,7 +316,8 @@ for (const [rounds, r] of [
     // Sieben Karten passen ganz in die Kachel, bei acht sind es sechs und eine Zahl
     await stelle(page, { hand: ['HK'], andere: [7, 8], pile: ['H9'], regeln: { rounds }, hart: true });
     await page.evaluate((r) => {
-      // Merkt sich jede Meldung, die zugleich mit dem Blatt dasteht
+      // Merkt sich jede Meldung, die zugleich mit dem Blatt dasteht, ohne Würfe der KI (merkMeldungen)
+      window.__schnautz!.BOTS.tossAll = Infinity;
       const M: Gesehen = ((window as unknown as { __m: Gesehen }).__m = { alle: [], beides: [] });
       new MutationObserver(() => {
         for (const m of document.querySelectorAll('#fly .mid:not(.out), #announce .ann:not(.out)')) {

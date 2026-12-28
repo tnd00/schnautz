@@ -115,9 +115,13 @@ export async function quickBots(host: Page): Promise<void> {
 }
 
 type Gesehen = { alle: string[]; beides: string[] };
-/** Merkt sich ab jetzt jede Meldung und jede, die zugleich mit dem Blatt dasteht, auch wenn es nur kurz war */
+/**
+ * Merkt sich ab jetzt jede Meldung und jede, die zugleich mit dem Blatt dasteht, auch wenn es nur kurz war. Die KIs
+ * werfen dabei nichts: Würfe sind auch am Blatt erlaubt und melden sich dort, das zählt hier nicht
+ */
 export const merkMeldungen = (page: Page): Promise<void> =>
   page.evaluate(() => {
+    window.__schnautz!.BOTS.tossAll = Infinity;
     const M: Gesehen = ((window as unknown as { __m: Gesehen }).__m = { alle: [], beides: [] });
     new MutationObserver(() => {
       for (const m of document.querySelectorAll('#fly .mid:not(.out), #announce .ann:not(.out)')) {
