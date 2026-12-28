@@ -129,6 +129,8 @@ describe('Ablauf', () => {
 
   it('Wurf ohne Zug: Bis der Würfel liegt, nennt nichts die nächste Person', () => {
     const st = tisch(2);
+    // Alle warten und es ist der letzte Wurf: Mit einer 3 geht nichts
+    stell(st, { h: [-1, -1, -1] });
     ra(st).left = 1;
     const prev = sicht(st, 'p1');
     const vorher = raStatus(prev).main;

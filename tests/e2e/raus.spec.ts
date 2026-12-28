@@ -52,7 +52,9 @@ const stelleLage = (l: Lage): void => {
   delete S.pick;
   delete S.mid;
   S.ids.forEach((id, i) => {
-    S.P[id] = (l.figs[i % l.figs.length] ?? []).map((x) => (typeof x === 'string' ? S.W + Number(x[1]) : x));
+    const P = (l.figs[i % l.figs.length] ?? []).map((x) => (typeof x === 'string' ? S.W + Number(x[1]) : x));
+    // Spielt der Tisch mit vier Figuren, wartet die vierte
+    S.P[id] = S.P[id].map((_, k) => P[k] ?? -1);
   });
   st.turn = st.players.findIndex((p) => p.id === S.ids[l.wer]);
   S.t++;
@@ -183,11 +185,16 @@ async function miss(page: Page, sizes: string[], label: string): Promise<void> {
   }
 }
 
-async function tischMitKi(page: Page, leute: number): Promise<void> {
+async function tischMitKi(page: Page, leute: number, figs = 3): Promise<void> {
   await hostTable(page, 'Mia');
   await chooseGame(page, 'raus');
   await fillWithBots(page, leute);
-  await page.evaluate(() => void (window.__schnautz!.BOTS.hold = true));
+  await page.evaluate((n) => {
+    const s = window.__schnautz!;
+    s.BOTS.hold = true;
+    s.H.st!.rules.ra!.figs = n;
+    s.hostCommit();
+  }, figs);
   await startGame(page);
   await expect(page.locator('#table[data-game=raus] .rabrett .rafeld').first()).toBeVisible({ timeout: 15_000 });
 }
@@ -221,6 +228,20 @@ for (const leute of [2, 4, 5, 6, 7])
     await tischMitKi(page, leute);
     await stelle(page, { figs: VOLL, wer: 0, wurf: 2 });
     await miss(page, [...PHONE, ...PC], `zu${leute}`);
+    expect(errors.list).toEqual([]);
+  });
+
+for (const leute of [7, 8])
+  test(`Rausschmiss zu ${leute} mit vier Figuren passt am Handy und am PC`, async ({ browser }) => {
+    test.setTimeout(4 * 60_000);
+    const errors = new Errors();
+    const page = errors.watch(await (await frei(await phone(browser))).newPage(), 'handy');
+    await tischMitKi(page, leute, 4);
+    expect((await S(page)).P[(await S(page)).ids[0]]).toHaveLength(4);
+    for (const [name, l] of LAGEN.filter(([n]) => n === 'wahl' || n === 'warten')) {
+      await stelle(page, { ...l, hart: true });
+      await miss(page, [...PHONE, ...PC], `vier${leute}-${name}`);
+    }
     expect(errors.list).toEqual([]);
   });
 
