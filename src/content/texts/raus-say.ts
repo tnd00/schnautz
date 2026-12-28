@@ -16,6 +16,14 @@ export const RA_UI = {
   notIn: 'spielt nicht mit',
   ai: 'KI',
   loser: 'Stubenhocker',
+  /** Etikett am Platz: Am engsten Platz passt das Wort nur in zwei Zeilen, der weiche Strich zeigt die Stelle */
+  loserTag: 'Stuben\u00ADhocker',
+  board: (n: number): string => `Spielfeld mit ${n} Feldern`,
+  cup: 'Würfelbecher',
+  mine: (i: number, where: string): string => `Deine Figur ${i} ${where}`,
+  other: (name: string, i: number, where: string): string => `${name}, Figur ${i} ${where}`,
+  hits: (name: string): string => `wirft ${name} raus`,
+  threw: (n: number): string => `Hat eine ${n} geworfen`,
 };
 
 /** Zeilen am eigenen Platz und für den Vorleser */
@@ -26,6 +34,18 @@ export const RA_LINE = {
   pick: 'Such dir eine Figur aus.',
   only: 'Nur diese Figur kann ziehen, gleich läuft sie von selbst.',
   over: 'Gleich steht fest, wer gewinnt.',
+};
+
+/** Meldungen am Tisch. Namen als null heißen: ich */
+export const RA_SAY = {
+  begins: { text: 'fängt an', mine: 'fängst an' },
+  tied: 'Gleichstand! Die Höchsten werfen noch einmal.',
+  nothing: { text: 'kann nicht ziehen', mine: 'kannst nicht ziehen' },
+  home: { text: 'bringt eine Figur ins Ziel', mine: 'bringst eine Figur ins Ziel' },
+  out: 'Rausschmiss!',
+  kicks: (from: string | null, to: string | null): string =>
+    `${from === null ? 'Du wirfst' : `${from} wirft`} ${to ?? 'dich'} raus.`,
+  brake: 'Das dauert zu lange. Jetzt zählt, wer am weitesten gekommen ist.',
 };
 
 export const RA_SHEET = {

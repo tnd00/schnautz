@@ -4,7 +4,7 @@
  * nach dem Kern. Mit RAUS_ZAHLEN=<Partien> kommen dazu Dauer, Wahl, Momente und Runden heraus, mit RAUS_LEUTE=4,8 nur für
  * diese Zahlen von Leuten (Ausgabe nur mit --silent=false).
  */
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type { BotLevel } from '../../src/bots/config';
 import { botRaus } from '../../src/bots/raus';
 import { RA_BRAKE, raFeld, raMoves, raRules, raWhyNot } from '../../src/game/raus';
@@ -12,9 +12,6 @@ import type { RaRules } from '../../src/game/raus-typen';
 import type { State, View } from '../../src/game/types';
 import { wuerfel } from './gier-tisch';
 import { darf, dran, frisch, log, pruef, ra, zug } from './raus-tisch';
-
-// Der Abend kennt das Spiel erst mit dem Gerüst, dann fällt das hier weg
-vi.mock('../../src/game/evening', async (orig) => ({ ...(await orig<object>()), countEvening: vi.fn() }));
 
 const LEUTE = [2, 3, 4, 5, 6, 7, 8];
 const ALLE: Partial<RaRules> = { zwang: true, haus: true, tor: true, sechs: true };
@@ -137,7 +134,8 @@ const NUR = (process.env.RAUS_LEUTE ?? LEUTE.join()).split(',').map(Number);
 const pc = (x: number): string => `${(100 * x).toFixed(1)} %`;
 
 describe.runIf(N > 0)('Zahlen', () => {
-  const strong = (): BotLevel => 'strong';
+  // Am Tisch spielt normal, strong steht für Leute, die aufpassen
+  const ki = (): BotLevel => (process.env.RAUS_KI === 'normal' ? 'normal' : 'strong');
   const ARTEN: readonly [string, Partial<RaRules>][] = [
     ['Vorgabe', {}],
     ['zwang (um Coins)', { zwang: true }],
@@ -148,7 +146,7 @@ describe.runIf(N > 0)('Zahlen', () => {
   it.each(NUR.flatMap((n) => ARTEN.map(([name, R]) => [n, name, R] as const)))(
     'zu %i, %s',
     (n, name, R) => {
-      const g = Array.from({ length: N }, (_, s) => partie(n, R, 1e6 * n + s, strong, false));
+      const g = Array.from({ length: N }, (_, s) => partie(n, R, 1e6 * n + s, ki, false));
       const m = (f: (b: Bilanz) => number): number => g.reduce((a, b) => a + f(b), 0) / N;
       const runden = g.map((b) => b.runden).sort((a, b) => a - b);
       const je = (k: 'tuer' | 'rache' | 'doppel'): string => pc(m((b) => b[k].size / n));

@@ -12,6 +12,13 @@ export const RA_UI = {
   notIn: 'not playing',
   ai: 'AI',
   loser: 'Homebody',
+  loserTag: 'Home\u00ADbody',
+  board: (n: number): string => `Board with ${n} spaces`,
+  cup: 'Dice cup',
+  mine: (i: number, where: string): string => `Your piece ${i} ${where}`,
+  other: (name: string, i: number, where: string): string => `${name}, piece ${i} ${where}`,
+  hits: (name: string): string => `kicks out ${name}`,
+  threw: (n: number): string => `Rolled a ${n}`,
 };
 
 export const RA_LINE = {
@@ -21,6 +28,17 @@ export const RA_LINE = {
   pick: 'Pick one of your pieces.',
   only: 'Only this piece can move, it sets off by itself in a moment.',
   over: "We'll know who wins in a moment.",
+};
+
+export const RA_SAY = {
+  begins: { text: 'starts', mine: 'start' },
+  tied: 'Tied! The highest rolls go again.',
+  nothing: { text: "can't move", mine: "can't move" },
+  home: { text: 'brings a piece home', mine: 'bring a piece home' },
+  out: 'Kicked out!',
+  kicks: (from: string | null, to: string | null): string =>
+    `${from === null ? 'You kick' : `${from} kicks`} ${to ?? 'you'} out.`,
+  brake: 'This is taking too long. Now it counts who got the furthest.',
 };
 
 export const RA_SHEET = {

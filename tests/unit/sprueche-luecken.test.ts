@@ -38,6 +38,7 @@ import { gier } from '../../src/native/tisch/gier';
 import { glocke } from '../../src/native/tisch/glocke';
 import { maumau } from '../../src/native/tisch/maumau';
 import { pasch } from '../../src/native/tisch/pasch';
+import { raus } from '../../src/native/tisch/raus';
 import { romme } from '../../src/native/tisch/romme';
 import { schocken } from '../../src/native/tisch/schocken';
 import { schnautz } from '../../src/native/tisch/schnautz';
@@ -51,9 +52,9 @@ import { betEffect } from '../../src/ui/render/bets';
 import { schnautzEffect } from '../../src/ui/schnautz/effects';
 import { shitheadEffect } from '../../src/ui/shithead/effects';
 import { LAZY_SCREEN } from '../../src/ui/taunts';
-import { playOut, MIT_SZENE, rngF } from './helpers';
+import { playOut, PLAYABLE, rngF } from './helpers';
 
-const SCENE = { cabo, durak, gier, glocke, maumau, pasch, romme, schnautz, schocken, shithead };
+const SCENE = { cabo, durak, gier, glocke, maumau, pasch, raus, romme, schnautz, schocken, shithead };
 const IDS = ['h', 'a', 'b', 'c'];
 
 const effect = (c: LevelCtx, e: LogEntry): void => {
@@ -79,7 +80,7 @@ const oft = (v: View): View => {
   return x;
 };
 
-function partie(game: Exclude<GameKind, 'raus'>, seed: number): void {
+function partie(game: GameKind, seed: number): void {
   const rng = rngF(seed);
   const st: State = newState('h', 'Tina');
   act(st, 'h', { type: 'game', game }, rng);
@@ -131,7 +132,7 @@ beforeEach(async () => {
 const braucht = (s: string): string[] => ['name', 'n', 'what'].filter((k) => s.includes(`{${k}}`));
 
 it('jeder Spruch bekommt, was seine Platzhalter brauchen', () => {
-  for (const g of MIT_SZENE) for (let s = 1; s <= 12; s++) partie(g, s);
+  for (const g of PLAYABLE) for (let s = 1; s <= 12; s++) partie(g, s);
   const pots = { ...TAUNTS.screen, ...LAZY_SCREEN };
   const luecken: string[] = [];
   for (const [cat, daten] of calls)

@@ -18,7 +18,7 @@ import { liveFx } from '../../src/ui/livefx';
 import { logLine, renderLog, resetLog, shownLog } from '../../src/ui/render/log';
 import { SEQ } from '../../src/ui/shithead/sequence';
 import { LS } from '../../src/ui/storage';
-import { MIT_SZENE, playOut, rngF } from './helpers';
+import { PLAYABLE, playOut, rngF } from './helpers';
 import { DOKUMENT } from './tisch-cabo-hilfe';
 
 vi.mock('../../src/net/dispatch', () => ({ doAct: vi.fn() }));
@@ -39,7 +39,7 @@ beforeAll(async () => {
   start({ post: (m) => void posts.push(m as string | J), mine: vi.fn(), v: 1, chat: () => [], emote: vi.fn() });
   command({ t: 'tisch', an: true, v: 1, kann: ['klingel'] });
   // Die Stücke der Spiele laden nach, die erste Szene kommt erst danach
-  for (const game of MIT_SZENE) {
+  for (const game of PLAYABLE) {
     posts.length = 0;
     const st = table(game);
     sit(st, 'a');
@@ -82,7 +82,7 @@ const ids = (): number[] => verlauf().zeilen.map((z) => z.id);
 const texts = (): string[] => verlauf().zeilen.map((z) => z.text);
 
 describe('W85 Verlauf zur Szene', () => {
-  it.each(MIT_SZENE)('%s: Klartext, aufsteigend, ohne Chat, mit Köpfen und nie weiter als die letzte Szene', (game) => {
+  it.each(PLAYABLE)('%s: Klartext, aufsteigend, ohne Chat, mit Köpfen und nie weiter als die letzte Szene', (game) => {
     const rng = rngF(9);
     const st = table(game, 9);
     let n = 0;
@@ -128,7 +128,7 @@ describe('W85 Verlauf zur Szene', () => {
 
   it('verrät bis zur Enthüllung nicht, wie die Partie ausging, danach steht alles da', () => {
     let fertig = 0;
-    for (const game of MIT_SZENE)
+    for (const game of PLAYABLE)
       for (let seed = 1; seed <= 6; seed++) {
         const st = table(game, seed);
         const v0 = sit(st, 'a');
@@ -228,7 +228,7 @@ describe('Speicher am nativen Tisch: nichts mitschreiben, was dort niemand liest
     command({ t: 'tisch', an: true, v: 1, kann: ['klingel'] });
   });
 
-  it.each(MIT_SZENE)('%s: Der Web-Verlauf ruht unter der Szene und steht nach tisch an:false voll da', async (game) => {
+  it.each(PLAYABLE)('%s: Der Web-Verlauf ruht unter der Szene und steht nach tisch an:false voll da', async (game) => {
     const st = table(game);
     const v = sit(st, 'a');
     renderLog(v);
@@ -273,7 +273,7 @@ describe('Speicher am nativen Tisch: nichts mitschreiben, was dort niemand liest
     for (let i = 0; i < 40; i++) zeige('cabo');
     expect(shown.size).toBe(30);
     expect(shown.get(TISCH_STATE.seq)).toBe(App.view);
-    for (const game of MIT_SZENE.filter((g) => g !== 'cabo')) {
+    for (const game of PLAYABLE.filter((g) => g !== 'cabo')) {
       zeige('cabo');
       expect(shown.size, game).toBeGreaterThan(0);
       zeige(game);

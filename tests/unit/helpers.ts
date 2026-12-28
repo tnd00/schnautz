@@ -62,8 +62,6 @@ export function begin(st: State, rng?: Rng): ActResult {
 
 /** Spiele, die sich durchspielen lassen: alle, seit Pasch Logik und KI hat (Hub-Plan Stufe 1) */
 export const PLAYABLE: readonly GameKind[] = GAMES;
-// shortcut: Rausschmiss hat noch keine Szene. Mit src/native/tisch/raus.ts fällt die Ausnahme weg
-export const MIT_SZENE = PLAYABLE.filter((g): g is Exclude<GameKind, 'raus'> => g !== 'raus');
 
 /** Was es in dieser Version schon gibt, ohne Spiele im Bau */
 export const LIVE: readonly GameKind[] = GAMES.filter((g) => cmpVersion(GAME_SINCE[g], APP_VERSION) <= 0);

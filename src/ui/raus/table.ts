@@ -22,15 +22,17 @@ import type { NewTable } from '../table/spec';
 import type { CenterModel, MeModel, MeOut, SeatModel, TagModel } from '../table/types';
 
 export const raOfView = (v: View): RaState | null => raOf(v) ?? null;
-const plays = (v: View, id: string): boolean => !!raOf(v)?.P[id];
+export const plays = (v: View, id: string): boolean => !!raOf(v)?.P[id];
 /** Bis zur Enthüllung verrät der Tisch nicht, wer gewonnen hat */
-const late = (v: View): boolean => v.phase === 'over' && (!!App.zerHide || ceremonyOn());
+export const late = (v: View): boolean => v.phase === 'over' && (!!App.zerHide || ceremonyOn());
 
-const where = (S: RaState, x: number): string =>
+/** Wo eine Figur steht, für den Vorleser */
+export const where = (S: RaState, x: number): string =>
   x < 0 ? RA_UI.wait : x === 0 ? RA_UI.gate : x >= S.W ? RA_UI.home : RA_UI.left(S.W - x);
 const short = (S: RaState, x: number): string => (x < 0 ? '💤' : x >= S.W ? '🏠' : String(S.W - x));
 
-function note(v: View): string {
+/** Was für mich gerade ansteht */
+export function note(v: View): string {
   const S = raOf(v);
   if (!S || v.phase !== 'play' || turnId(v) !== App.me) return '';
   if (S.s) return RA_LINE.open;
@@ -42,21 +44,26 @@ function tag(v: View, p: Player): TagModel | null {
   if (!plays(v, p.id) || late(v)) return null;
   if (v.phase === 'over') {
     if (v.log.some((e) => e.k === 'raend' && e.last === p.id))
-      return { text: RA_UI.loser, sign: '🛋️', kind: 'loser', cls: 'outt' };
+      return { text: RA_UI.loserTag, title: RA_UI.loser, sign: '🛋️', kind: 'loser', cls: 'outt' };
     return p.place ? { text: TABLE.tag.place(p.place), kind: 'plain' } : null;
   }
-  if (v.phase !== 'play' || turnId(v) !== p.id) return null;
+  if (v.phase !== 'play') return null;
+  // Beim Anwürfeln steht an jedem Platz, was dort gefallen ist
+  const geworfen = raOf(v)?.s?.d[p.id];
+  if (geworfen) return { text: String(geworfen), title: RA_UI.threw(geworfen), sign: '🎲', kind: 'plain' };
+  if (turnId(v) !== p.id) return null;
   return { text: TABLE.tag.turn, kind: 'turn', cls: 'turn', ...(p.id === App.me ? {} : { think: true }) };
 }
 
-function seatSay(v: View, p: Player): string {
+export function seatSay(v: View, p: Player): string {
   const S = raOf(v);
   if (!S?.P[p.id]) return RA_UI.notIn;
+  const t = tag(v, p);
   return [
     p.bot && p.id !== App.me ? RA_UI.ai : '',
     !late(v) && reignOf(v)?.win === p.id ? TABLE.crown : '',
     ...S.P[p.id].map((x, i) => RA_UI.fig(i + 1, where(S, x))),
-    tag(v, p)?.text ?? '',
+    t?.title || t?.text || '',
   ]
     .filter(Boolean)
     .join(', ');

@@ -3,7 +3,7 @@
  * kommen, rauswerfen (je weiter jemand schon war, desto lieber), ins Ziel kommen, einer Gefahr davonlaufen und keine neue
  * suchen. Ob ein Mensch oder eine KI fliegt, ist ihr gleich. Die Zusatzregeln stecken schon in raMoves.
  *
- * Stufen: weak zieht oft irgendeine Figur, normal selten, strong nie.
+ * Stufen: weak zieht oft irgendeine Figur, normal selten, strong fast nie (BOT_CFG).
  */
 import { raFeld, raMoves, raOf, raRules } from '../game/raus';
 import type { RaAction, RaMove, RaState } from '../game/raus-typen';

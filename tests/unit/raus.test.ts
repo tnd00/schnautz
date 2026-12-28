@@ -2,12 +2,9 @@
  * Rausschmiss (src/game/raus.ts): die Regeln aus docs/spiele/laufspiel/plan.md im Swift-Repo der Reihe nach, dann die
  * Zusatzregeln und ihr Zusammenspiel. Die Augen legt `augen` fest, die Figuren stellt `stell` hin.
  */
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { RA_BRAKE, raFeld, raLogic, raRules, raRunde, raStand, raWeg } from '../../src/game/raus';
 import { augen, dran, darf, frisch, letzter, log, nein, ra, roh, stell, tisch, wirf, zieh, zug } from './raus-tisch';
-
-// Der Abend kennt das Spiel erst mit dem Gerüst, dann fällt das hier weg
-vi.mock('../../src/game/evening', async (orig) => ({ ...(await orig<object>()), countEvening: vi.fn() }));
 
 describe('Regel 2: Brett', () => {
   it.each([

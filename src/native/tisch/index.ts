@@ -67,6 +67,7 @@ const LOAD: Partial<Record<GameKind, () => Promise<TischGame>>> = {
   maumau: () => import('./maumau').then((m) => m.maumau),
   gier: () => import('./gier').then((m) => m.gier),
   glocke: () => import('./glocke').then((m) => m.glocke),
+  raus: () => import('./raus').then((m) => m.raus),
 };
 const loading = new Set<GameKind>();
 
