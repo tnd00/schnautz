@@ -141,6 +141,47 @@ const tischFunde = (page: Page): Promise<string[]> =>
     if (kreuze.length !== alle('#center .rafig.opfer').length) out.push('bedrohte Figur ohne Kreuz');
     for (const k of kreuze)
       for (const f of figuren) if (ebene(f) >= ebene(k)) out.push(`${heisst(f)} liegt über dem Kreuz`);
+    // Zu siebt und zu acht deckt keine Figur samt Ring und Schein eine andere, ihr Kreuz oder das Feld, auf das ich ziehen kann
+    if (alle('#opps > .opp').length > 5) {
+      const weit = (a: Element, b: Element): number => {
+        const [p, q] = [box(a), box(b)];
+        return Math.hypot(p.left + p.width / 2 - q.left - q.width / 2, p.top + p.height / 2 - q.top - q.height / 2);
+      };
+      /** Wie weit Ringe und Schein über den Kasten ragen, ohne Weichzeichner. Schlagschatten zählen nicht */
+      const ring = (e: Element): number =>
+        Math.max(
+          0,
+          ...getComputedStyle(e)
+            .boxShadow.split(/,(?![^(]*\))/)
+            .filter((s) => !s.includes('inset'))
+            .map((s) => [...s.replace(/[a-z-]+\([^)]*\)/g, '').matchAll(/(-?[\d.]+)px/g)].map((m) => Number(m[1])))
+            .map(([x, y, , mehr]) => (x || y ? 0 : (mehr ?? 0))),
+        );
+      const kreis = (e: Element): number => box(e).width / 2 + ring(e);
+      // In den engsten Ecken streifen Zeichen (gerechnet bis 1,4 px) und Kreuz (bis 1) den Rand der Nachbarin
+      const STREIFT = 1.5;
+      const frei = (a: HTMLElement, b: HTMLElement, erlaubt = 0.5): void => {
+        const d = weit(a, b);
+        const ueber = kreis(a) + box(b).width / 2 - d;
+        // Unter 2 px steht die Figur selbst auf dem Feld, etwa die, die gleich rausfliegt
+        if (d > 2 && ueber > erlaubt) out.push(`${heisst(a)} deckt ${heisst(b)} um ${ueber.toFixed(1)} px`);
+      };
+      for (const a of figuren) for (const b of [...figuren, ...alle('#center .rafeld.hin')]) if (a !== b) frei(a, b);
+      // Das Kreuz gehört zu der Figur, der es am nächsten ist, alle anderen lässt es frei und sie das Kreuz
+      for (const k of kreuze) {
+        const [, ...andere] = [...figuren].sort((a, b) => weit(a, k) - weit(b, k));
+        for (const f of andere) frei(f, k, STREIFT);
+      }
+      for (const a of figuren)
+        for (const m of a.querySelectorAll<HTMLElement>('.ramark'))
+          for (const b of figuren) if (a !== b) frei(b, m, STREIFT + ring(b));
+      // Die Fläche zum Tippen schrumpft nicht mit: ein Feldabstand und rund 8 px auf jeder Seite, höchstens 50 px
+      const schritt = weit(alle('[data-o="ring:0"]')[0], alle('[data-o="ring:1"]')[0]);
+      for (const f of alle('#center .rafig.kann')) {
+        const tipp = parseFloat(getComputedStyle(f, '::after').width);
+        if (!(tipp >= Math.min(schritt + 15.5, 50) - 1)) out.push(`${heisst(f)} nur ${tipp} px zum Tippen`);
+      }
+    }
     const cut = (a: DOMRect, b: DOMRect): boolean =>
       Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 &&
       Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
@@ -241,7 +282,8 @@ for (const look of ['sticker', 'legacy', 'dunkel'])
     await tischMitKi(page, 8);
     for (const [name, l] of LAGEN) {
       await stelle(page, { ...l, hart: true });
-      await miss(page, PHONE, `acht-${look}-${name}`);
+      // Figuren, Ringe und Schein sieht man in jedem Design auch groß
+      await miss(page, name === 'wahl' ? [...PHONE, PC[0]] : PHONE, `acht-${look}-${name}`);
     }
     expect(errors.list).toEqual([]);
   });
@@ -270,6 +312,34 @@ for (const leute of [7, 8])
     }
     expect(errors.list).toEqual([]);
   });
+
+/** Zwei Ecken des Rings voll besetzt, Feld 17 bis 20 und 41 bis 44. Meine Figur auf 18 wirft die auf 19 raus */
+const ECKE: Lage = {
+  figs: [
+    [18, -1, -1],
+    [13, -1, -1],
+    [5, -1, -1],
+    [2, -1, -1],
+    [18, -1, -1],
+    [13, -1, -1],
+    [5, -1, -1],
+    [2, -1, -1],
+  ],
+  wer: 0,
+  wurf: 1,
+  hart: true,
+};
+test('Rausschmiss zu acht: Nachbarn in den Ecken des Rings', async ({ browser }) => {
+  test.setTimeout(2 * 60_000);
+  const errors = new Errors();
+  const page = errors.watch(await (await frei(await phone(browser))).newPage(), 'handy');
+  await tischMitKi(page, 8);
+  await stelle(page, ECKE);
+  await expect(page.locator('#center [data-o="ring:19"].hin')).toHaveCount(1);
+  await expect(page.locator('#center .rakreuz')).toHaveCount(1);
+  await miss(page, ['320x568', '375x548', '390x844'], 'ecke');
+  expect(errors.list).toEqual([]);
+});
 
 test('Rausschmiss zu acht passt am PC', async ({ browser }) => {
   test.setTimeout(3 * 60_000);

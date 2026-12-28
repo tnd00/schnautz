@@ -11,6 +11,8 @@ export interface Brett {
   /** Durchmesser eines Felds und einer Figur in px */
   feld: number;
   figur: number;
+  /** Durchmesser der Fläche zum Tippen um eine Figur, die ziehen darf */
+  tipp: number;
   ring: Pt[];
   /** Zielfelder je Person in der Reihenfolge von `ein`, das erste liegt am Ring */
   ziele: Pt[][];
@@ -60,18 +62,29 @@ function rechteck(
 const abstand = (a: Pt, b: Pt): number => Math.hypot(a.x - b.x, a.y - b.y);
 const naechster = (p: Pt, alle: readonly Pt[]): number => alle.reduce((d, q) => Math.min(d, abstand(p, q)), Infinity);
 
+/**
+ * Ab so vielen Leuten sind die Figuren kleiner als ihr Feldabstand und Umriss und Ring liegen innen (`eng` in raus.css),
+ * sonst decken sie ihre Nachbarn zu (Wahl des Users 28.12.2026). Darunter bleibt alles, wie er es abgenommen hat
+ */
+export const ENG_AB = 7;
+const normal = (s: number): number => Math.min(s + 1.5, 36);
+/** 2 px Luft, auf ganz kleinen Flächen 1. Am Handy höchstens 27 px wie in der App, auf einem großen Brett bis 36 */
+const klein = (s: number): number => Math.min(Math.max(s - 2, Math.min(s - 1, 20)), Math.max(27, 1.5 * s - 37.5), 36);
+
 /** `ein`: hinter welchem Ringfeld die Zielfelder jeder Person liegen, `je`: wie viele es sind */
 export function brettPlan(ring: number, ein: readonly number[], je: number, w: number, h: number): Brett {
   // Der Rand hält Figur und Zeichen auf der Matte. Wie groß eine Figur ist, hängt selbst am Rand, zweimal rechnen reicht
   const bahn = (rand: number) => rechteck(w, h, rand, Math.max(8, Math.min(74, (Math.min(w, h) - 2 * rand) * 0.24)));
-  const rand = Math.min(bahn(20).U / ring + 1.5, 36) / 2 + 5;
+  const eng = ein.length >= ENG_AB;
+  const mass = eng ? klein : normal;
+  const rand = mass(bahn(20).U / ring) / 2 + 5;
   const { U, at } = bahn(rand);
   const s = U / ring;
-  const feld = Math.min(s - 3, 32);
-  const figur = Math.min(s + 1.5, 36);
+  const figur = mass(s);
+  const feld = Math.min(s - 3, 32, eng ? figur - 1 : 32);
   const felder: Pt[] = Array.from({ length: ring }, (_, i) => at(i * s));
   // Auf einem großen Brett rücken die Zielfelder zusammen, sonst reichten sie bis zur Mitte
-  const schritt = Math.min(s - 0.5, figur + 2);
+  const schritt = Math.min(eng ? s : s - 0.5, figur + 2);
   // Das erste Zielfeld liegt immer gerade vor seinem Ringfeld, so sieht man, wohin die Reihe gehört. Nur der Rest dreht sich
   const reihe = (e: number, grad: number): Pt[] => {
     const p = at(e * s);
@@ -109,5 +122,5 @@ export function brettPlan(ring: number, ein: readonly number[], je: number, w: n
       if (r - abstand(p, { x: w / 2, y: h / 2 }) * 0.15 > frei.r - abstand(frei, { x: w / 2, y: h / 2 }) * 0.15)
         frei = { ...p, r };
     }
-  return { feld, figur, ring: felder, ziele, frei };
+  return { feld, figur, tipp: normal(s) + 14, ring: felder, ziele, frei };
 }
