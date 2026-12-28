@@ -51,7 +51,7 @@ import { betEffect } from '../../src/ui/render/bets';
 import { schnautzEffect } from '../../src/ui/schnautz/effects';
 import { shitheadEffect } from '../../src/ui/shithead/effects';
 import { LAZY_SCREEN } from '../../src/ui/taunts';
-import { playOut, MIT_SZENE, rngF } from './helpers';
+import { playOut, PLAYABLE, rngF } from './helpers';
 
 const SCENE = { cabo, durak, gier, glocke, maumau, pasch, romme, schnautz, schocken, shithead };
 const IDS = ['h', 'a', 'b', 'c'];
@@ -131,7 +131,7 @@ beforeEach(async () => {
 const braucht = (s: string): string[] => ['name', 'n', 'what'].filter((k) => s.includes(`{${k}}`));
 
 it('jeder Spruch bekommt, was seine Platzhalter brauchen', () => {
-  for (const g of MIT_SZENE) for (let s = 1; s <= 12; s++) partie(g, s);
+  for (const g of PLAYABLE) for (let s = 1; s <= 12; s++) partie(g, s);
   const pots = { ...TAUNTS.screen, ...LAZY_SCREEN };
   const luecken: string[] = [];
   for (const [cat, daten] of calls)

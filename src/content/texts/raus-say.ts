@@ -16,6 +16,14 @@ export const RA_UI = {
   notIn: 'spielt nicht mit',
   ai: 'KI',
   loser: 'Stubenhocker',
+  /** Etikett am Platz: Am engsten Platz passt das Wort nur in zwei Zeilen, der weiche Strich zeigt die Stelle */
+  loserTag: 'Stuben\u00ADhocker',
+  board: (n: number): string => `Spielfeld mit ${n} Feldern`,
+  cup: 'Würfelbecher',
+  mine: (i: number, where: string): string => `Deine Figur ${i} ${where}`,
+  other: (name: string, i: number, where: string): string => `${name}, Figur ${i} ${where}`,
+  hits: (name: string): string => `wirft ${name} raus`,
+  threw: (n: number): string => `Hat eine ${n} geworfen`,
 };
 
 /** Zeilen am eigenen Platz und für den Vorleser */

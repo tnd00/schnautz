@@ -34,7 +34,7 @@ import { App } from '../../src/ui/app';
 import { hideShithead } from '../../src/ui/ceremony';
 import { heroOf, planOf } from '../../src/ui/ceremony-plan';
 import { winHead } from '../../src/ui/render/result';
-import { playOut, MIT_SZENE, rngF } from './helpers';
+import { playOut, PLAYABLE, rngF } from './helpers';
 import '../../src/ui/cabo/index';
 import '../../src/ui/durak/index';
 import '../../src/ui/gier/index';
@@ -83,7 +83,7 @@ beforeEach(async () => {
   await Promise.all([import('../../src/ui/shithead/kino'), import('../../src/ui/schnautz/kino')]);
 });
 
-describe.each(MIT_SZENE)('%s', (game) => {
+describe.each(PLAYABLE)('%s', (game) => {
   it('nennt groß die richtige Person, Plätze wie in der Wertung, und vorher verrät nichts den Ausgang', () => {
     let gekroent = 0;
     for (let s = 1; s <= 6; s++) {

@@ -12,6 +12,13 @@ export const RA_UI = {
   notIn: 'not playing',
   ai: 'AI',
   loser: 'Homebody',
+  loserTag: 'Home\u00ADbody',
+  board: (n: number): string => `Board with ${n} spaces`,
+  cup: 'Dice cup',
+  mine: (i: number, where: string): string => `Your piece ${i} ${where}`,
+  other: (name: string, i: number, where: string): string => `${name}, piece ${i} ${where}`,
+  hits: (name: string): string => `kicks out ${name}`,
+  threw: (n: number): string => `Rolled a ${n}`,
 };
 
 export const RA_LINE = {

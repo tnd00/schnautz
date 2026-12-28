@@ -35,7 +35,7 @@ import { schocken } from '../../src/native/tisch/schocken';
 import { schnautz } from '../../src/native/tisch/schnautz';
 import { shithead } from '../../src/native/tisch/shithead';
 import { App } from '../../src/ui/app';
-import { playOut, MIT_SZENE, REJECT_SAMPLES, rngF } from './helpers';
+import { playOut, PLAYABLE, REJECT_SAMPLES, rngF } from './helpers';
 
 const SPIEL = { cabo, durak, gier, glocke, maumau, pasch, romme, schnautz, schocken, shithead };
 const MAX = 90;
@@ -119,7 +119,7 @@ beforeEach(async () => {
 const zuLang = (k: string, texte: Iterable<string>): string[] =>
   [...texte].filter((t) => t.length > MAX).map((t) => `${t.length} ${k}: ${t}`);
 
-it.each(MIT_SZENE)(
+it.each(PLAYABLE)(
   '%s: kein Satz über der Hand ist länger als 90 Zeichen',
   (game) => {
     for (let s = 1; s <= 8; s++) partie(game, s, s % 4 ? maxSeats(game) : 2 + (s % 3));
