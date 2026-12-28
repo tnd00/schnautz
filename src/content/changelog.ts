@@ -34,10 +34,7 @@ export const CHANGELOG: readonly Release[] = [
       },
       {
         h: 'Aufgeräumt',
-        items: [
-          'Die Sätze über deiner Hand sind kürzer, auch zu acht und mit langen Namen.',
-          'Meldungen decken zu acht weder deinen Platz noch die Zahlen der anderen zu.',
-        ],
+        items: ['Die Sätze über deiner Hand sind kürzer, auch zu acht und mit langen Namen.'],
       },
     ],
   },

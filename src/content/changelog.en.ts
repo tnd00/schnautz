@@ -32,10 +32,7 @@ export const CHANGELOG: readonly Release[] = [
       },
       {
         h: 'Tidied up',
-        items: [
-          'The lines above your hand are shorter, even with eight people and long names.',
-          'With eight people, messages no longer cover your seat or the numbers of the others.',
-        ],
+        items: ['The lines above your hand are shorter, even with eight people and long names.'],
       },
     ],
   },
