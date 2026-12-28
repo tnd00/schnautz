@@ -4,7 +4,7 @@
  * nach dem Kern. Mit RAUS_ZAHLEN=<Partien> kommen dazu Dauer, Wahl, Momente und Runden heraus, mit RAUS_LEUTE=4,8 nur für
  * diese Zahlen von Leuten (Ausgabe nur mit --silent=false).
  */
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type { BotLevel } from '../../src/bots/config';
 import { botRaus } from '../../src/bots/raus';
 import { RA_BRAKE, raFeld, raMoves, raRules, raWhyNot } from '../../src/game/raus';
@@ -12,9 +12,6 @@ import type { RaRules } from '../../src/game/raus-typen';
 import type { State, View } from '../../src/game/types';
 import { wuerfel } from './gier-tisch';
 import { darf, dran, frisch, log, pruef, ra, zug } from './raus-tisch';
-
-// Der Abend kennt das Spiel erst mit dem Gerüst, dann fällt das hier weg
-vi.mock('../../src/game/evening', async (orig) => ({ ...(await orig<object>()), countEvening: vi.fn() }));
 
 const LEUTE = [2, 3, 4, 5, 6, 7, 8];
 const ALLE: Partial<RaRules> = { zwang: true, haus: true, tor: true, sechs: true };

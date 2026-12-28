@@ -29,11 +29,10 @@ export function augen(...soll: number[]): Rng {
 
 export function roh(n: number, regeln: Partial<RaRules> = {}): State {
   const st = newState('h', 'Mia');
+  st.game = 'raus';
   Object.assign(st.rules, { seats: 8, turnSecs: 0, ra: { ...VORGABE, ...regeln } });
   for (let i = 1; i < n; i++) addPlayer(st, `p${i}`, `P${i}`);
   expect(st.players).toHaveLength(n);
-  // Erst jetzt: Ohne das Gerüst kennt der Tisch das Spiel nicht und ließe nur zwei Leute zu
-  st.game = 'raus' as State['game'];
   return st;
 }
 /** Partie mit freiem Zufall, das Anwürfeln steht noch aus */

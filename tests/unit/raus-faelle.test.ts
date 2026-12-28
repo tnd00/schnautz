@@ -1,12 +1,9 @@
 /* Rausschmiss: die Härtefälle zu Regel 7, 8 und 9 mit jeder Zusatzregel (raus-faelle.ts), dazu die Folgen im Ganzen */
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { raFeld } from '../../src/game/raus';
 import type { RaRules } from '../../src/game/raus-typen';
 import { FAELLE } from './raus-faelle';
 import { darf, dran, letzter, ra, stell, tisch, wirf, zieh } from './raus-tisch';
-
-// Der Abend kennt das Spiel erst mit dem Gerüst, dann fällt das hier weg
-vi.mock('../../src/game/evening', async (orig) => ({ ...(await orig<object>()), countEvening: vi.fn() }));
 
 const regeln = (s: string): Partial<RaRules> => {
   const w = s.split(' ').filter(Boolean);
