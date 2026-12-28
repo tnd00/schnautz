@@ -133,6 +133,12 @@ const tischFunde = (page: Page): Promise<string[]> =>
         if (d < p.width / 2) out.push(`${heisst(a)} und ${heisst(b)} stehen auf demselben Feld`);
       }),
     );
+    // Jede bedrohte Figur trägt ein Kreuz, und keine Figur liegt darüber
+    const ebene = (e: Element): number => Number(getComputedStyle(e).zIndex) || 0;
+    const kreuze = alle('#center .rakreuz');
+    if (kreuze.length !== alle('#center .rafig.opfer').length) out.push('bedrohte Figur ohne Kreuz');
+    for (const k of kreuze)
+      for (const f of figuren) if (ebene(f) >= ebene(k)) out.push(`${heisst(f)} liegt über dem Kreuz`);
     const cut = (a: DOMRect, b: DOMRect): boolean =>
       Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 &&
       Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;

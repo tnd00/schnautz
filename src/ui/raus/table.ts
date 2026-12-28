@@ -105,13 +105,19 @@ export const lage = (S: RaState, ort: string): string => {
   return ort.startsWith('ring:') ? `ralr${k}` : `ralz${S.ids.indexOf(wer)}-${k}`;
 };
 
+/** Wen einer meiner Züge träfe */
+const trifft = (v: View, id: string, i: number): boolean => !laeuft() && zuege(v).some((m) => m.to === id && m.j === i);
+
 /** Eine Figur, auf dem Brett oder wartend am Platz. Meine sind Knöpfe, solange ich ziehen muss */
 function figur(v: View, S: RaState, id: string, i: number): string {
   const x = S.P[id][i];
   const fid = figId(id, i);
-  // Wen mein Zug träfe, trägt ein Kreuz, die Farbe des Felds darunter sieht man dann nicht
-  const opfer = !laeuft() && zuege(v).some((m) => m.to === id && m.j === i);
-  const cls = ['rafig', RF.luft.has(fid) ? 'luft' : '', opfer ? 'opfer' : '', x < 0 ? '' : lage(S, ortOf(S, id, i, x))];
+  const cls = [
+    'rafig',
+    RF.luft.has(fid) ? 'luft' : '',
+    trifft(v, id, i) ? 'opfer' : '',
+    x < 0 ? '' : lage(S, ortOf(S, id, i, x)),
+  ];
   const ich = id === App.me;
   const wo = where(S, steht(S, id, i));
   const was = ich ? RA_UI.mine(i + 1, wo) : RA_UI.other(nameOf(v, id), i + 1, wo);
@@ -198,12 +204,16 @@ function center(v: View): CenterModel | null {
   const da = S.ids.flatMap((id) => S.P[id].map((x, i) => ({ id, i, x }))).filter((f) => f.x >= 0);
   // Meine zuletzt, sie liegen oben
   da.sort((a, b) => Number(a.id === App.me) - Number(b.id === App.me));
+  // Wen mein Zug träfe, trägt ein Kreuz. Es liegt über allen Figuren, sonst deckt es meine Figur vom Feld daneben zu
+  const kreuze = da
+    .filter((f) => trifft(v, f.id, f.i))
+    .map((f) => `<i class="rakreuz ${lage(S, ortOf(S, f.id, f.i, f.x))}" aria-hidden="true">✕</i>`);
   return {
     ...{ cap: '', label: RA_UI.board(ringOf(S)) },
     stacks: [
       {
         ...{ k: 'table', cls: 'rabrett', title: '' },
-        body: felder(v, S) + da.map((f) => figur(v, S, f.id, f.i)).join('') + becher(v, S),
+        body: felder(v, S) + da.map((f) => figur(v, S, f.id, f.i)).join('') + kreuze.join('') + becher(v, S),
       },
     ],
   };
