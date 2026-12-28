@@ -3,6 +3,8 @@
  * Hier steht nur die Musik selbst, was Gier will, prüft gier-klang.test.ts.
  */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { GAMES } from '../../src/game/games';
+import type { GameKind } from '../../src/game/types';
 
 const param = () => ({ value: 1, setTargetAtTime: vi.fn(), setValueAtTime: vi.fn() });
 type Gain = { gain: ReturnType<typeof param>; connect: ReturnType<typeof vi.fn> };
@@ -222,4 +224,37 @@ it('neues Spiel, während das Stück des alten noch lädt: Es läuft das Stück 
   await vi.advanceTimersByTimeAsync(50);
   // Durak ist 60 Sekunden lang, Pasch 38
   expect(quellen.map((q) => Math.round(q.loopEnd - q.loopStart))).toEqual([60]);
+});
+
+/** Länge der Schleife in Sekunden, daran ist das Stück zu erkennen. Klingelstreich und Rausschmiss leihen es von Schnautz */
+const LANG: Record<GameKind, number> = {
+  schnautz: 77,
+  shithead: 77,
+  durak: 60,
+  cabo: 60,
+  pasch: 38,
+  schocken: 55,
+  romme: 59,
+  maumau: 56,
+  gier: 34,
+  glocke: 77,
+  raus: 77,
+};
+it.each(GAMES)('%s: Ohne Wahl und mit „Jedem Spiel seins“ läuft das eigene Stück, nie das der Lobby', async (g) => {
+  const geladen: string[] = [];
+  vi.stubGlobal('fetch', (u: string) => {
+    geladen.push(u);
+    return Promise.resolve({ arrayBuffer: () => Promise.resolve(new ArrayBuffer(0)) });
+  });
+  App.view = { game: g };
+  for (const piece of ['', 'standard']) {
+    MUSIC_FAV.piece = piece;
+    await laut();
+  }
+  expect(quellen.map((q) => Math.round(q.loopEnd - q.loopStart))).toEqual([LANG[g]]);
+  expect(geladen.join()).not.toContain('lobby');
+  // Gegenprobe: Ein gewähltes Lobby-Stück läuft am Tisch
+  MUSIC_FAV.piece = 'lobby-c';
+  await laut();
+  expect(geladen.at(-1)).toContain('lobby-c');
 });
