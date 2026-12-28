@@ -137,7 +137,8 @@ const NUR = (process.env.RAUS_LEUTE ?? LEUTE.join()).split(',').map(Number);
 const pc = (x: number): string => `${(100 * x).toFixed(1)} %`;
 
 describe.runIf(N > 0)('Zahlen', () => {
-  const strong = (): BotLevel => 'strong';
+  // Am Tisch spielt normal, strong steht für Leute, die aufpassen
+  const ki = (): BotLevel => (process.env.RAUS_KI === 'normal' ? 'normal' : 'strong');
   const ARTEN: readonly [string, Partial<RaRules>][] = [
     ['Vorgabe', {}],
     ['zwang (um Coins)', { zwang: true }],
@@ -148,7 +149,7 @@ describe.runIf(N > 0)('Zahlen', () => {
   it.each(NUR.flatMap((n) => ARTEN.map(([name, R]) => [n, name, R] as const)))(
     'zu %i, %s',
     (n, name, R) => {
-      const g = Array.from({ length: N }, (_, s) => partie(n, R, 1e6 * n + s, strong, false));
+      const g = Array.from({ length: N }, (_, s) => partie(n, R, 1e6 * n + s, ki, false));
       const m = (f: (b: Bilanz) => number): number => g.reduce((a, b) => a + f(b), 0) / N;
       const runden = g.map((b) => b.runden).sort((a, b) => a - b);
       const je = (k: 'tuer' | 'rache' | 'doppel'): string => pc(m((b) => b[k].size / n));
