@@ -213,12 +213,14 @@ async function menuFindings(page: Page): Promise<string[]> {
 }
 
 async function checkMenu(page: Page, where: string): Promise<void> {
+  let last: string[] = [];
   try {
-    await expect.poll(() => menuFindings(page), { timeout: 3000 }).toEqual([]);
+    await expect.poll(async () => (last = await menuFindings(page)), { timeout: 3000 }).toEqual([]);
   } catch {
     // Bleibt der Befund, meldet ihn die weiche Prüfung darunter mit Ort
   }
-  expect.soft(await menuFindings(page), where).toEqual([]);
+  // Die letzte Messung wie in check: Ein Hinweis startet beim Einblenden 8 px tiefer und streift kurz den Spruch
+  expect.soft(last, where).toEqual([]);
 }
 
 /** Menü ⋯ öffnen, alle Größen messen, wieder schließen. */
