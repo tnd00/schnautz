@@ -26,7 +26,7 @@ const ac = {
   decodeAudioData: () => Promise.resolve({}),
 };
 type Wunsch = { still: boolean; drum?: { gain: number; who: string } };
-const look = { ingame: true, tischmusik: true, wunsch: undefined as Wunsch | undefined };
+const look = { ingame: true, lobby: true, tischmusik: true, wunsch: undefined as Wunsch | undefined };
 const App = { muted: false, view: { game: 'gier' } as { game: string } | null };
 const MUSIC_PAUSE = { on: false };
 const MUSIC_FAV = { piece: '' };
@@ -54,7 +54,7 @@ vi.mock('../../src/ui/app', () => ({
   },
 }));
 vi.mock('../../src/ui/ceremony', () => ({ ZER: { on: false } }));
-vi.mock('../../src/ui/dom', () => ({ $: () => ({ hidden: false }) }));
+vi.mock('../../src/ui/dom', () => ({ $: () => ({ hidden: !look.lobby }) }));
 vi.mock('../../src/ui/screens', () => ({ screenNow: 'lobby' }));
 vi.mock('../../src/ui/native', () => ({ isApp: () => true }));
 vi.mock('../../src/ui/prefs', () => ({
@@ -77,7 +77,7 @@ beforeEach(() => {
   gains.length = 0;
   quellen.length = 0;
   ac.currentTime = 0;
-  Object.assign(look, { ingame: true, tischmusik: true, wunsch: undefined });
+  Object.assign(look, { ingame: true, lobby: true, tischmusik: true, wunsch: undefined });
   Object.assign(App, { muted: false, view: { game: 'gier' } });
   MUSIC_PAUSE.on = false;
   MUSIC_FAV.piece = '';
@@ -201,4 +201,25 @@ it.each([
   await laut();
   expect(quellen[1].stop).toHaveBeenCalledTimes(1);
   expect(quellen.filter((q) => q.loopEnd - q.loopStart < 10)).toHaveLength(1);
+});
+
+it('neues Spiel, während das Stück des alten noch lädt: Es läuft das Stück des neuen', async () => {
+  const { sync } = await import('../../src/ui/music');
+  const da: (() => void)[] = [];
+  vi.stubGlobal(
+    'fetch',
+    () => new Promise((r) => da.push(() => r({ arrayBuffer: () => Promise.resolve(new ArrayBuffer(0)) }))),
+  );
+  App.view = { game: 'pasch' };
+  sync();
+  look.ingame = false;
+  look.lobby = false;
+  sync();
+  look.ingame = true;
+  App.view = { game: 'durak' };
+  sync();
+  da.forEach((f) => f());
+  await vi.advanceTimersByTimeAsync(50);
+  // Durak ist 60 Sekunden lang, Pasch 38
+  expect(quellen.map((q) => Math.round(q.loopEnd - q.loopStart))).toEqual([60]);
 });

@@ -374,8 +374,10 @@ export function sync(): void {
   const out = master(ac);
   const { i, off } = where(t, POS[t]);
   const piece = list(t)[i];
+  const key = list(t).join();
   void load(ac, piece).then((b) => {
-    if (!b || want !== t || cur || ac.state !== 'running') return;
+    // Inzwischen kann ein anderes Spiel begonnen haben, dessen Stück holt sein eigener Aufruf
+    if (!b || want !== t || key !== list(t).join() || cur || ac.state !== 'running') return;
     const g = ac.createGain();
     g.gain.value = 0;
     // Weich einblenden, rund drei Sekunden
@@ -384,7 +386,7 @@ export function sync(): void {
     g.connect(out);
     cur = {
       track: t,
-      key: list(t).join(),
+      key,
       lv,
       ...source(ac, b, piece, g, 0, off),
       g,
