@@ -18,6 +18,7 @@ import type { J } from '../../src/native/tisch/base';
 import { command, flush, start, TISCH_STATE } from '../../src/native/tisch/index';
 import { App } from '../../src/ui/app';
 import { LS } from '../../src/ui/storage';
+import type { TischCmd } from '../../src/native/bridge';
 import { cupWhy, PA } from '../../src/ui/pasch/table';
 import { rngF } from './helpers';
 import { leer, RUHIG } from './tisch-pasch-hilfe';
@@ -168,7 +169,7 @@ function wege(st: State, pid: string): { da: Map<string, Action>; falsch: Action
       setze(w);
       Object.assign(TISCH_STATE, { hits, drops, gesten, free });
       sent = [];
-      command({ ...x });
+      command({ ...x } as TischCmd);
       if (!sent.length) offen.push(lies());
       for (const a of sent) {
         const s = nach(st, pid, a);

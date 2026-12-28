@@ -161,11 +161,11 @@ export const glocke: TischGame = {
   away: () => false,
   zeit(v, x) {
     const um = x.um;
-    if (typeof um !== 'number' || !Number.isFinite(um)) return;
+    if (typeof um !== 'number' || !Number.isFinite(um) || um < 0) return;
     if (x.t === 'klingeln') return ringAt(v, um);
     if (x.t === 'still') return glQuiet(um);
     const bild = x.bild as number;
-    // Nur ein Bild, das dieses Gerät wirklich bekommen hat
+    // Nur ein Bild, das dieses Gerät wirklich bekommen hat, alles andere steht nicht in der Liste
     if (!GL.five.has(bild)) return;
     const g = { t: bild, five: GL.five.get(bild) };
     if (x.t === 'gelesen') glRead(g, um);

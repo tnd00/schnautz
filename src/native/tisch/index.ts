@@ -48,6 +48,7 @@ import {
   type TischGame,
   type Tools,
 } from './base';
+import type { TischCmd } from '../bridge';
 import { durak } from './durak';
 import { type Meldung, meldungOf } from './meldung';
 
@@ -447,7 +448,7 @@ export function verlauf(): { zeilen: { id: number; text: string; kopf?: true }[]
 const str = (x: unknown): x is string => typeof x === 'string' && x.length > 0 && x.length <= 64;
 
 /** Befehl der Tischsprache, ungeprüft aus der App */
-export function command(x: Record<string, unknown>): void {
+export function command(x: TischCmd): void {
   // Klingelstreich: Zehnmal je Sekunde kommt „bis hier nichts“, das ist keine Eingabe. An jeder Sperre vorbei
   if (x.t === 'gesehen' || x.t === 'gelesen' || x.t === 'klingeln' || x.t === 'still') {
     if (x.t === 'klingeln') {

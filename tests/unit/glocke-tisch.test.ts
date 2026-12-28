@@ -13,6 +13,7 @@ import { GL_FLIP_MS, GL_READ_MS, GL_WAIT_MS } from '../../src/game/glocke-zeit';
 import { addPlayer, newState } from '../../src/game/state';
 import type { State, View } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
+import type { TischT } from '../../src/native/bridge';
 import type { J } from '../../src/native/tisch/base';
 import { glocke } from '../../src/native/tisch/glocke';
 import { GL_FLY_MS } from '../../src/net/glocke';
@@ -199,7 +200,7 @@ describe('Klingeln über das Netz', () => {
     leg({ h: ['a21'], p1: ['a31'], p2: ['c41'] }, 'p1');
   };
   /** Gerät `h` misst wie die App, die anderen melden fertige Abstände */
-  const zeit = (t: string, um: number, mehr: object = {}): void =>
+  const zeit = (t: TischT, um: number, mehr: object = {}): void =>
     glocke.zeit!(App.view!, { t, um, bild: gl().t, ...mehr });
 
   it('wer gerade beigetreten ist und die Uhr des Gastgebers nicht kennt, sieht die Karte nicht vor allen anderen', () => {

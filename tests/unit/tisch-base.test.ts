@@ -418,7 +418,7 @@ describe('Eingaben aus der App', () => {
       { t: 'knopf', id: 'nix' },
       { t: 'geste', art: 'wurf', id: 'nix', a: 0, v: 0 },
       { t: 'daneben' },
-    ]) {
+    ] as const) {
       command(x);
       expect(turnToneNow(), x.t).toBe(false);
       vi.advanceTimersByTime(3001);

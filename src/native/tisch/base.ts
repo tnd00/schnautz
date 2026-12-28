@@ -33,6 +33,7 @@ import { abortQuestion, newGame, sheetWaits, waitsFor, type Sheet, type SheetRow
 import type { Status, StatusTone } from '../../ui/status';
 import type { NewTable } from '../../ui/table/spec';
 import type { BarButton, SeatModel, TagKind } from '../../ui/table/types';
+import type { TischCmd } from '../bridge';
 import type { Meldung } from './meldung';
 
 /** Ein Objekt der Szene. Felder mit undefined fallen beim JSON-Text weg (fehlt heißt null, v1.md Schema) */
@@ -101,7 +102,7 @@ export interface TischGame {
   /** Q27: Ein Knopf wird gehalten (`an`) oder losgelassen, nur für den Klang dazu */
   halten?(v: View, id: string, an: boolean): void;
   /** Klingelstreich: Zeitpunkte aus der App (`gesehen`, `gelesen`, `klingeln`, `still`), ungeprüft */
-  zeit?(v: View, x: Record<string, unknown>): void;
+  zeit?(v: View, x: TischCmd): void;
   /** Tipp daneben: Auswahl loslassen. true, wenn es eine gab, dann zeichnet ./index.ts neu */
   away(): boolean;
 }

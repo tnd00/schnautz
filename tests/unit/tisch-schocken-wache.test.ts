@@ -14,6 +14,7 @@ import { SC_CAPS } from '../../src/game/constants';
 import { addPlayer, newState } from '../../src/game/state';
 import type { Action, State, View } from '../../src/game/types';
 import { viewFor } from '../../src/game/view';
+import type { TischCmd } from '../../src/native/bridge';
 import type { J } from '../../src/native/tisch/base';
 import { command, flush, start, TISCH_STATE, verlauf } from '../../src/native/tisch/index';
 import { App } from '../../src/ui/app';
@@ -336,7 +337,7 @@ describe('Schocken am nativen Tisch', () => {
           sent = [];
           post = [];
           App.busy = false;
-          command({ ...x });
+          command({ ...x } as TischCmd);
           SC.pend.clear();
           Object.assign(TISCH_STATE, { hits, drops, gesten });
           if (sent.length !== 1) {

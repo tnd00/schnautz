@@ -188,8 +188,21 @@ export type BridgeCommand =
   | { t: 'knock'; id: string; ok: boolean }
   /** W102: Jetzt auf den Stand aus dem Ereignis update umschalten. Die Seite lädt neu und meldet wieder ready */
   | { t: 'update' }
-  /** W78: Tischsprache (tisch, antippen, ablegen, knopf, geste, daneben), geprüft im nachgeladenen Stück src/native/tisch */
-  | { t: 'tisch'; x: Record<string, unknown> };
+  /** W78: Tischsprache, geprüft im nachgeladenen Stück src/native/tisch */
+  | { t: 'tisch'; x: TischCmd };
+
+/**
+ * Befehle der Tischsprache (v1.md und glocke-tisch.md im Swift-Repo). Nur was hier steht, kommt am Tisch an. `command`
+ * (tisch/index.ts) und `zeit` nehmen nur diese Namen, ein vergessener ist ein Typfehler: Bis 2.38 fehlten hier die vier
+ * von Klingelstreich und in der App kam kein Schlag an
+ */
+export const TISCH_T = [
+  ...(['tisch', 'antippen', 'ablegen', 'knopf', 'geste', 'daneben'] as const),
+  ...(['gesehen', 'gelesen', 'klingeln', 'still'] as const),
+] as const;
+export type TischT = (typeof TISCH_T)[number];
+export type TischCmd = Record<string, unknown> & { t: TischT };
+const isTisch = (o: Record<string, unknown>): o is TischCmd => TISCH_T.includes(o.t as TischT);
 
 export interface BridgeGame {
   id: string;
@@ -772,6 +785,7 @@ export function asCommand(x: unknown): BridgeCommand | null {
   const str = (k: string): boolean => typeof o[k] === 'string';
   const bool = (k: string): Record<string, boolean> => (typeof o[k] === 'boolean' ? { [k]: o[k] } : {});
   const dh = typeof o.dh === 'string' && /^[0-9a-f]{16}$/.test(o.dh) ? o.dh : '';
+  if (isTisch(o)) return { t: 'tisch', x: o };
   switch (o.t) {
     case 'host': {
       if (!str('name')) return null;
@@ -907,13 +921,6 @@ export function asCommand(x: unknown): BridgeCommand | null {
         ...(Object.keys(q).length ? {} : { empty: true }),
       };
     }
-    case 'tisch':
-    case 'antippen':
-    case 'ablegen':
-    case 'knopf':
-    case 'geste':
-    case 'daneben':
-      return { t: 'tisch', x: o };
     default:
       return null;
   }
@@ -928,7 +935,7 @@ const tischV = (): number => {
 /** Das Stück lädt erst mit `tisch an`, danach bekommt es jeden Tischbefehl */
 let tisch: typeof import('./tisch/index') | null = null;
 /** Letztes `tisch`, solange das Stück lädt: Ein `an:false` in der Zeit gilt */
-let tischX: Record<string, unknown> | null = null;
+let tischX: TischCmd | null = null;
 
 /** Szenen gehen als JSON-Text (v1.md, Transport), alles andere als Objekt */
 function post(m: Msg | string): void {

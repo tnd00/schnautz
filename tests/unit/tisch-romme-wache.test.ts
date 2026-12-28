@@ -11,6 +11,7 @@ import { botRomme } from '../../src/bots/romme';
 import { isJoker } from '../../src/game/romme';
 import type { RoAction, RoRules } from '../../src/game/romme-typen';
 import type { Card, LogEntry, State, View } from '../../src/game/types';
+import type { TischCmd } from '../../src/native/bridge';
 import type { J } from '../../src/native/tisch/base';
 import { command, flush, start, TISCH_STATE, verlauf } from '../../src/native/tisch/index';
 import { App } from '../../src/ui/app';
@@ -94,7 +95,7 @@ function gib(x: Input): RoAction[] {
   const { hits, drops, gesten } = TISCH_STATE;
   sent = [];
   App.busy = false;
-  command({ ...x });
+  command({ ...x } as TischCmd);
   Object.assign(TISCH_STATE, { hits, drops, gesten });
   return sent;
 }
