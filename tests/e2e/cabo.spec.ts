@@ -143,7 +143,8 @@ async function playToEnd(
       if (await cbMove(pages[i], v, ids[i], i === 0)) await pages[i].waitForTimeout(250);
     }
     if (over) return;
-    if (KURZ && genug()) return devJump(pages[0], 'cb-win', ['over']);
+    // Verlieren geht immer. Wer nach der ersten Runde weit hinten liegt, gewinnt in der Suche fast nie
+    if (KURZ && genug()) return devJump(pages[0], 'cb-lose', ['over']);
     await pages[0].waitForTimeout(150);
   }
   throw new Error('Cabo ist nicht zu Ende gegangen');
