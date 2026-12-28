@@ -11,7 +11,10 @@ const FLAECHEN: [number, number][] = [
   [363, 300],
   [380, 330],
   [378, 496],
+  [370, 558],
+  [612, 360],
   [700, 420],
+  [860, 476],
 ];
 
 describe.each(FLAECHEN)('Fläche %i x %i', (w, h) => {
@@ -33,6 +36,12 @@ describe.each(FLAECHEN)('Fläche %i x %i', (w, h) => {
             expect(d(p, q)).toBeGreaterThan(b.figur - 2.5);
           }
         });
+        // Reihen zweier Leute sehen nie aus wie eine: Mit bis zu drei Figuren passt fast noch ein Feld dazwischen
+        b.ziele.forEach((z, q) => {
+          const andere = b.ziele.filter((_, k) => k !== q).flat();
+          const luft = Math.min(...z.flatMap((p) => andere.map((o) => d(p, o))));
+          expect(luft).toBeGreaterThan(b.figur * (je < 4 ? 1.75 : 1.2));
+        });
         // Becher und Würfel stehen frei
         expect(b.frei.r).toBeGreaterThanOrEqual(28);
         for (const p of alle) expect(d(p, b.frei)).toBeGreaterThanOrEqual(b.frei.r + b.figur / 2 - 0.01);
@@ -42,7 +51,7 @@ describe.each(FLAECHEN)('Fläche %i x %i', (w, h) => {
         expect(b.ring[1].x).toBeLessThan(w / 2);
         // Das erste Zielfeld liegt neben seinem Ringfeld, jedes weitere weiter innen
         b.ziele.forEach((z, q) => {
-          expect(d(z[0], b.ring[ein[q]])).toBeLessThan(b.figur * 2);
+          expect(d(z[0], b.ring[ein[q]])).toBeLessThan(Math.max(b.figur * 2, d(b.ring[0], b.ring[1]) + 2));
           for (let k = 1; k < je; k++) expect(d(z[k], b.ring[ein[q]])).toBeGreaterThan(d(z[k - 1], b.ring[ein[q]]));
         });
       });

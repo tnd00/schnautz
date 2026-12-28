@@ -81,17 +81,21 @@ export function brettPlan(ring: number, ein: readonly number[], je: number, w: n
     });
   };
   const ziele = ein.map((e) => reihe(e, 0));
-  // An den Ecken laufen Reihen aufeinander zu. Wo Figuren sich überdecken würden, dreht sich die Reihe ein Stück weg
+  // An den Ecken laufen Reihen aufeinander zu und sähen aus wie eine. Eine Reihe dreht sich weg, bis ein Feld dazwischen
+  // Platz hätte, rückt dafür aber nie näher an den Ring als zwei Nachbarn dort
   for (let runde = 0; runde < 2; runde++)
     ein.forEach((e, q) => {
-      const andere = [...felder, ...ziele.flatMap((z, i) => (i === q ? [] : z))];
-      const luft = (z: Pt[]): number => Math.min(schritt, ...z.map((p) => naechster(p, andere)));
+      const andere = ziele.flatMap((z, i) => (i === q ? [] : z));
+      const luft = (z: Pt[]): number =>
+        20 * Math.min(0, ...z.map((p) => naechster(p, felder) - schritt)) +
+        Math.min(2 * schritt, ...z.map((p) => naechster(p, andere)));
       let best = luft(ziele[q]);
-      for (const grad of [8, -8, 16, -16, 24, -24, 32, -32]) {
-        const z = reihe(e, grad);
-        const l = luft(z);
-        if (l > best + 0.5) [ziele[q], best] = [z, l];
-      }
+      for (let grad = 4; grad <= 32; grad += 4)
+        for (const g of [grad, -grad]) {
+          const z = reihe(e, g);
+          const l = luft(z);
+          if (l > best + 0.5) [ziele[q], best] = [z, l];
+        }
     });
   const alle = [...felder, ...ziele.flat()];
   let frei = { x: w / 2, y: h / 2, r: 0 };
