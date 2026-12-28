@@ -92,11 +92,14 @@ export function glStart(ids: readonly string[], start: string): GlState {
   return { t: 1, ab: 1, ids: [...ids], turn: ids[i], P, pot: [], won: 0, bad: [], cnt: 0 };
 }
 
-/** Nach `id` ist dran, wer noch verdeckte Karten hat. Hat niemand welche, einfach die nächste Person */
+/**
+ * Nach `id` ist dran, wer noch verdeckte Karten hat. Hat niemand welche, werden gleich alle Stapel umgedreht, also wer
+ * offene hat, sonst käme danach keine Karte und ein Schlag auf den leeren Tisch kostete etwas
+ */
 function pass(S: GlState, id: string): void {
   const i = S.ids.indexOf(id);
   const kreis = [...S.ids.slice(i + 1), ...S.ids.slice(0, i + 1)].filter((x) => !S.P[x].out);
-  S.turn = kreis.find((x) => S.P[x].n) ?? kreis[0];
+  S.turn = kreis.find((x) => S.P[x].n) ?? kreis.find((x) => S.P[x].o.length) ?? kreis[0];
 }
 
 /** Niemand hat mehr verdeckte Karten: offene Stapel umdrehen. Liegt alles in der Mitte, wird das neu verteilt */

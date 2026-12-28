@@ -66,6 +66,15 @@ describe('Umdrehen', () => {
     expect(S.turn).toBe('c');
   });
 
+  it('hat niemand mehr verdeckte Karten, ist nur dran, wer offene hat: Nach dem Umdrehen liegt immer eine Karte da', () => {
+    // Nach einem Gleichstand kann jemand ganz ohne Karten dasitzen und ist trotzdem noch dabei
+    const S = tisch({ a: ['a11'], b: [], c: GL_ALL.slice(1, -1) }, { a: 1, b: 0, c: 0 });
+    glFlip(S, 'a', wuerfel(2));
+    expect(S.turn).toBe('c');
+    expect(arten(glFlip(S, 'c', wuerfel(3)))).toEqual(['glre', 'glcard']);
+    pruef(S);
+  });
+
   it('dreht alle offenen Stapel um, wenn niemand mehr verdeckte Karten hat', () => {
     const halb = GL_ALL.length / 2;
     const S = tisch({ a: GL_ALL.slice(0, halb), b: GL_ALL.slice(halb) });

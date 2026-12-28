@@ -135,6 +135,8 @@ export function partie(n: number, R: GlRules, seed: number, netz: Netz, lvl: (i:
     if (glHot(races)) return void (hebt = true);
     const l = glFlip(S, S.turn, rng);
     if (typeof l === 'string') throw new Error(l);
+    // Sonst läge ein leeres Bild da, auf dem ein Schlag etwas kostet
+    if (l.at(-1)?.k !== 'glcard') throw new Error('Umgedreht, aber keine Karte liegt da');
     schreib(l);
     const at = now + GL_FLIP_MS;
     if (S.five === S.t) races.push(glRace(S.t, at, glIn(S)));
