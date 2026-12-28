@@ -112,16 +112,17 @@ describe('Ablauf', () => {
     expect(mitte(v)).toContain(`data-n="${raOf(prev)!.d}"`);
     vi.advanceTimersByTime(RF.bis - Date.now() + 1);
     expect(mitte(v)).toContain('data-n="2"');
-    // Mein nächster Wurf: Bis der Würfel liegt, leuchtet nichts
+    // Mein nächster Wurf trifft p1: Bis der Würfel liegt, leuchtet nichts und niemand trägt ein Kreuz
     raReset();
-    stell(st, { h: [3, 8, -1], p1: [5, -1, -1] });
+    stell(st, { h: [ra(st).L - 2, 8, -1], p1: [0, -1, -1] });
     const p2 = sicht(st);
     wirf(st, 2);
     const v2 = sicht(st);
     raSync(p2, v2, neu(p2, v2));
-    expect(mitte(v2)).not.toMatch(/ (hin|kann)"/);
+    expect(mitte(v2)).not.toMatch(/ (hin|kann)"|opfer|rakreuz/);
     vi.advanceTimersByTime(RA_SHOW.roll + 1);
     expect(mitte(v2)).toMatch(/ hin"/);
+    expect(mitte(v2)).toContain('rakreuz');
   });
 
   const ich = (v: View) => raSpecBase.me(v) as MeModel;
