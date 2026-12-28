@@ -31,7 +31,7 @@ const start = (c: LevelCtx, e: LogEntry): number => (sofort(c) ? 0 : raShowMs(c.
 const lauf = (e: Extract<LogEntry, { k: 'ramove' }>): number => raShowMs([e]) - (e.to ? RA_SHOW.kick : 0);
 
 /** Ein Takt (gewürfelt, weitergezogen, der letzte Zug vor der Krone) ist zu sehen und wird nicht gemeldet */
-const meldet = (c: LevelCtx, e: LogEntry): boolean => !!cueOf(e, c) && !cueOf(e, c)!.beat;
+const meldet = (c: LevelCtx, e: LogEntry): boolean => !!cueOf(e, c);
 
 /** Klein und mittel warten über `delay`. Groß kennt das nicht, also kommt die ganze Meldung später */
 function melde(c: LevelCtx, e: LogEntry, ms: number, m: Msg): void {
