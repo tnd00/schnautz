@@ -1298,7 +1298,9 @@ export function initEvents(): void {
     if (cleanCode(codeInput.value).length === 5) $('#btn-join').click();
     else $('#btn-host').click();
   });
-  $('#btn-cancel').onclick = cancelConnect;
+  // Steht der Tisch schon und fehlt nur das Stück der Lobby, heißt Abbrechen Verlassen, mit Frage und Übergabe
+  $('#btn-cancel').onclick = () =>
+    App.view?.phase === 'lobby' && !lobbyUI() ? askLeave(confirmBox, leaveTable) : cancelConnect();
   $('#btn-rules').onclick = () => openRules();
   $('#modal').addEventListener('click', (e) => {
     if ((e.target as Element).classList.contains('modal')) $('#modal').innerHTML = '';

@@ -24,8 +24,8 @@ export let screenNow: Screen = 'start';
 export function showScreen(name: Screen): void {
   screenNow = name;
   watch.fn?.();
-  // Wer verbindet, kommt als Nächstes in die Lobby: Ihr Stück lädt neben der Verbindung statt danach
-  if (name === 'wait') loadGame('lobby', true).catch(() => {});
+  // Wer verbindet oder spielt, kommt als Nächstes in die Lobby: Ihr Stück lädt daneben statt erst dann
+  if (name === 'wait' || name === 'game') loadGame('lobby', true).catch(() => {});
   // Bildschirm bleibt an: beim Gastgeber ab der Lobby, sonst während der Partie (src/ui/wake.ts lädt nach)
   const awake = name === 'game' || (name === 'lobby' && App.role === 'host');
   if ('wakeLock' in navigator && (awake || wake))

@@ -104,6 +104,9 @@ test('App: Lädt die Lobby nicht, meldet die Brücke Warten, Verlassen geht und 
   await expect(app.locator('#scr-wait')).toContainText('Das Netz hakt gerade.', { timeout: 45_000 });
   expect((await now())?.screen).toBe('wait');
   expect((await now())?.lobby).toBeUndefined();
+  // Die App deckt den Weg zu, bis `connected` kommt: erst mit der Lobby, nicht schon mit der Verbindung
+  const da = async () => (await all()).filter((m) => m.e === 'connected').length;
+  expect(await da()).toBe(0);
   await send(app, { t: 'leave' });
   await expect.poll(async () => (await all()).filter((m) => m.e === 'ask' && m.op === 'leave').length).toBe(1);
   await send(app, { t: 'answer', yes: true });
@@ -113,4 +116,30 @@ test('App: Lädt die Lobby nicht, meldet die Brücke Warten, Verlassen geht und 
   await send(app, { t: 'host', name: 'Tina', game: 'schnautz' });
   await expect.poll(async () => (await now())?.screen, { timeout: 15_000 }).toBe('lobby');
   expect((await now())?.lobby).toBeTruthy();
+  await expect.poll(da).toBe(1);
+});
+
+test('Abbrechen, während nur die Lobby fehlt: Der Gastgeber wird gefragt, der Tisch geht an den Gast', async ({
+  browser,
+}) => {
+  const ctx = await desktop(browser);
+  await ctx.route(/\/assets\/lobby-[^/]*\.(?:css|js)$/, (r) => r.abort());
+  const host = await ctx.newPage();
+  await host.goto(START);
+  await startReady(host);
+  await host.fill('#name', 'Mia');
+  await host.click('#btn-host');
+  await expect(host.locator('#scr-wait')).toContainText('Das Netz hakt gerade.', { timeout: 45_000 });
+  const code = await host.evaluate(() => window.__schnautz?.App.code ?? '');
+
+  const guest = await (await desktop(browser)).newPage();
+  await joinTable(guest, code, 'Lena');
+  await expect.poll(async () => (await view(host))?.players.filter((p) => !p.bot).length).toBe(2);
+
+  await host.click('#btn-cancel');
+  await expect(host.locator('#modal')).toContainText('Lena');
+  await host.click('#cfm-ok');
+  await expect(host.locator('#scr-start')).toBeVisible();
+  await expect.poll(() => guest.evaluate(() => window.__schnautz?.App.role), { timeout: 20_000 }).toBe('host');
+  await expect(guest.locator('#scr-lobby')).toBeVisible();
 });
