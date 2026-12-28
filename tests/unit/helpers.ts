@@ -584,6 +584,11 @@ export function dropCandidates(v: View): DropKey[] {
     ...ten.map((i) => ({ z: 'fig' as const, i, lo: true as const })),
     ...v.players.flatMap((p) => ten.map((id) => ({ z: 'slot' as const, owner: p.id, id }))),
     ...v.players.map((p) => ({ z: 'seat' as const, id: p.id })),
+    // Rausschmiss: der größte Ring hat 48 Felder, dazu bis zu vier im Ziel jeder Person
+    ...(v.game === 'raus' ? [...Array(48).keys()].map((i) => ({ z: 'ort' as const, id: `ring:${i}` })) : []),
+    ...(v.game === 'raus'
+      ? v.players.flatMap((p) => ten.slice(0, 4).map((i) => ({ z: 'ort' as const, id: `${p.id}:ziel:${i}` })))
+      : []),
   ];
 }
 
