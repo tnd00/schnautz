@@ -111,6 +111,10 @@
     rotate: none;
     container-type: inline-size;
   }
+  /* Der helle Ring um die dunkle Figur verschwände in einer weißen Kachel */
+  & .opp [data-f='7'] {
+    --fe: var(--tb-seat-text);
+  }
   & .rakopf {
     grid-area: 1 / 1;
     width: calc(var(--av) - 4px);

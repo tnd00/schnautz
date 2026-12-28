@@ -73,8 +73,9 @@ const stelleLage = (l: Lage): void => {
 const stelle = (host: Page, l: Lage): Promise<void> => host.evaluate(stelleLage, l);
 const S = (host: Page): Promise<RaState> => host.evaluate(() => window.__schnautz!.H.st!.ra!);
 
+/** Bei 2 bis 8 Leuten kein Feld doppelt. Eine 1 trifft zu siebt und acht jemanden, eine 2 zu sechst */
 const VOLL = [
-  [2, 9, -1],
+  [2, 8, -1],
   [3, 'z2', -1],
   [4, 'z1', 'z2'],
   [1, -1, -1],
@@ -84,7 +85,7 @@ const VOLL = [
   [4, -1, 'z2'],
 ];
 const LAGEN: [name: string, l: Lage][] = [
-  ['wahl', { figs: VOLL, wer: 0, wurf: 2 }],
+  ['wahl', { figs: VOLL, wer: 0, wurf: 1 }],
   ['wurf', { figs: VOLL, wer: 0 }],
   ['andere', { figs: VOLL, wer: 1 }],
   ['warten', { figs: [[-1, -1, -1]], wer: 0 }],
