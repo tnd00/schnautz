@@ -816,7 +816,8 @@ for (const v of LOOKS)
 const SHEET_JUMP = {
   shithead: 'sh-any',
   durak: 'dk-any',
-  cabo: 'cb-win',
+  // Nicht `cb-win`: Zu acht gewinnt man nur jede achte Partie, auf langsamen Rechnern reichte die Suchzeit nicht
+  cabo: 'cb-lose',
   schnautz: 'sz-round',
   pasch: 'pa-any',
   schocken: 'sc-any',
