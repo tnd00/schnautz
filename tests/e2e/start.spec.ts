@@ -300,11 +300,12 @@ test('Startseite C: Leiste der Spiele, Beitreten mit Code fragt im Bogen nur den
   expect(errors.list).toEqual([]);
 });
 
-test('Startseite C: mit Spielen im Bau zwei Kategorien, Pasch unter Würfel', async ({ browser }) => {
+test('Startseite C: mit Spielen im Bau drei Kategorien, Pasch unter Würfel, Rausschmiss unter Brett', async ({ browser }) => {
   const ctx = await phone(browser);
   await ctx.addInitScript(() => localStorage.setItem('schnautz:allgames', 'true'));
   const page = await ctx.newPage();
   await page.goto(START);
-  await expect(page.locator('#st-games .st-cat-l')).toHaveText(['Karten', 'Würfel']);
-  await expect(page.locator('#st-games .st-cat').last().locator('[data-g=pasch]')).toBeVisible();
+  await expect(page.locator('#st-games .st-cat-l')).toHaveText(['Karten', 'Würfel', 'Brett']);
+  await expect(page.locator('#st-games .st-cat').nth(1).locator('[data-g=pasch]')).toBeVisible();
+  await expect(page.locator('#st-games .st-cat').nth(2).locator('[data-g=raus]')).toBeVisible();
 });

@@ -11,6 +11,7 @@
  * zusätzlich in Legacy und der Shithead-Tisch einmal mit dem Deck Klassisch.
  */
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
+import { GAMES as ALLE } from '../../src/game/games';
 import {
   chooseGame,
   closeAll,
@@ -38,6 +39,7 @@ const PC = ['1280x860', '1280x720', '1024x768'];
 /** Ergebnisblatt: die kurzen Handys reichen, am PC das niedrigste Fenster */
 const SHEET_PHONE = ['390x844', '375x548', '360x640'];
 const SHEET_PC = ['1280x720'];
+/** Spiele mit fertigem Web-Tisch. shortcut: Rausschmiss fehlt, bis sein Brett im Browser steht (src/ui/raus) */
 const GAMES = [
   'shithead',
   'durak',
@@ -437,7 +439,7 @@ test(named('Regeln: Alle Spielnamen auf den Reitern sind ganz zu lesen'), async 
   const page = errors.watch(await (await phoneCtx(browser)).newPage(), 'regeln');
   await page.goto(START);
   await page.click('#st-games [data-act=rulestab]');
-  await expect(page.locator('#modal .rtab')).toHaveCount(GAMES.length);
+  await expect(page.locator('#modal .rtab')).toHaveCount(ALLE.length);
   for (const s of ['320x568', ...PHONE]) {
     await resize(page, s);
     if (process.env.START_SHOTS) await page.screenshot({ path: `${process.env.START_SHOTS}/regeln-${s}.png` });
