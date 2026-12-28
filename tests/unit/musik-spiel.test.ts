@@ -3,6 +3,8 @@
  * Hier steht nur die Musik selbst, was Gier will, prüft gier-klang.test.ts.
  */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { GAMES } from '../../src/game/games';
+import type { GameKind } from '../../src/game/types';
 
 const param = () => ({ value: 1, setTargetAtTime: vi.fn(), setValueAtTime: vi.fn() });
 type Gain = { gain: ReturnType<typeof param>; connect: ReturnType<typeof vi.fn> };
@@ -26,7 +28,7 @@ const ac = {
   decodeAudioData: () => Promise.resolve({}),
 };
 type Wunsch = { still: boolean; drum?: { gain: number; who: string } };
-const look = { ingame: true, tischmusik: true, wunsch: undefined as Wunsch | undefined };
+const look = { ingame: true, lobby: true, tischmusik: true, wunsch: undefined as Wunsch | undefined };
 const App = { muted: false, view: { game: 'gier' } as { game: string } | null };
 const MUSIC_PAUSE = { on: false };
 const MUSIC_FAV = { piece: '' };
@@ -54,7 +56,7 @@ vi.mock('../../src/ui/app', () => ({
   },
 }));
 vi.mock('../../src/ui/ceremony', () => ({ ZER: { on: false } }));
-vi.mock('../../src/ui/dom', () => ({ $: () => ({ hidden: false }) }));
+vi.mock('../../src/ui/dom', () => ({ $: () => ({ hidden: !look.lobby }) }));
 vi.mock('../../src/ui/screens', () => ({ screenNow: 'lobby' }));
 vi.mock('../../src/ui/native', () => ({ isApp: () => true }));
 vi.mock('../../src/ui/prefs', () => ({
@@ -77,7 +79,7 @@ beforeEach(() => {
   gains.length = 0;
   quellen.length = 0;
   ac.currentTime = 0;
-  Object.assign(look, { ingame: true, tischmusik: true, wunsch: undefined });
+  Object.assign(look, { ingame: true, lobby: true, tischmusik: true, wunsch: undefined });
   Object.assign(App, { muted: false, view: { game: 'gier' } });
   MUSIC_PAUSE.on = false;
   MUSIC_FAV.piece = '';
@@ -201,4 +203,58 @@ it.each([
   await laut();
   expect(quellen[1].stop).toHaveBeenCalledTimes(1);
   expect(quellen.filter((q) => q.loopEnd - q.loopStart < 10)).toHaveLength(1);
+});
+
+it('neues Spiel, während das Stück des alten noch lädt: Es läuft das Stück des neuen', async () => {
+  const { sync } = await import('../../src/ui/music');
+  const da: (() => void)[] = [];
+  vi.stubGlobal(
+    'fetch',
+    () => new Promise((r) => da.push(() => r({ arrayBuffer: () => Promise.resolve(new ArrayBuffer(0)) }))),
+  );
+  App.view = { game: 'pasch' };
+  sync();
+  look.ingame = false;
+  look.lobby = false;
+  sync();
+  look.ingame = true;
+  App.view = { game: 'durak' };
+  sync();
+  da.forEach((f) => f());
+  await vi.advanceTimersByTimeAsync(50);
+  // Durak ist 60 Sekunden lang, Pasch 38
+  expect(quellen.map((q) => Math.round(q.loopEnd - q.loopStart))).toEqual([60]);
+});
+
+/** Länge der Schleife in Sekunden, daran ist das Stück zu erkennen. Klingelstreich und Rausschmiss leihen es von Schnautz */
+const LANG: Record<GameKind, number> = {
+  schnautz: 77,
+  shithead: 77,
+  durak: 60,
+  cabo: 60,
+  pasch: 38,
+  schocken: 55,
+  romme: 59,
+  maumau: 56,
+  gier: 34,
+  glocke: 77,
+  raus: 77,
+};
+it.each(GAMES)('%s: Ohne Wahl und mit „Jedem Spiel seins“ läuft das eigene Stück, nie das der Lobby', async (g) => {
+  const geladen: string[] = [];
+  vi.stubGlobal('fetch', (u: string) => {
+    geladen.push(u);
+    return Promise.resolve({ arrayBuffer: () => Promise.resolve(new ArrayBuffer(0)) });
+  });
+  App.view = { game: g };
+  for (const piece of ['', 'standard']) {
+    MUSIC_FAV.piece = piece;
+    await laut();
+  }
+  expect(quellen.map((q) => Math.round(q.loopEnd - q.loopStart))).toEqual([LANG[g]]);
+  expect(geladen.join()).not.toContain('lobby');
+  // Gegenprobe: Ein gewähltes Lobby-Stück läuft am Tisch
+  MUSIC_FAV.piece = 'lobby-c';
+  await laut();
+  expect(geladen.at(-1)).toContain('lobby-c');
 });
