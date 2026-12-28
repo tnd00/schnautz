@@ -339,7 +339,13 @@ test('Klingelstreich mit Gast: umdrehen, Rennen, falsch geklingelt', async ({ br
   }, ich);
   const stapel = gast.locator('#me .gldeck:not([aria-disabled])');
   await expect(stapel).toBeVisible();
+  await host.evaluate(() => {
+    const c = crypto as unknown as { getRandomValues?: unknown };
+    c.getRandomValues = (x: Uint32Array) => ((x[0] = Math.floor((13.5 / 56) * 4294967296)), x);
+    setTimeout(() => delete c.getRandomValues, 1500);
+  });
   await stapel.click();
+  await expect.poll(async () => (await S(host)).P[ich].o[0]?.[1]).toBe('5');
   await expect.poll(async () => (await S(host)).P[ich].o.length).toBe(1);
   await expect(gast.locator('#me .glopen .glc:not(.zu)')).toHaveCount(1);
   await expect(host.locator(`#opps .opp[data-pid="${ich}"] .glopen .glc:not(.zu)`)).toHaveCount(1);
